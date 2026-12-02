@@ -180,6 +180,8 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 
 Todos los documentos de técnicas están resumidos al mismo estilo.
 
+**Revisión del 2 de diciembre:** las normas pulidas (redacción, tercera persona y lo repetido en un solo sitio), sin quitar ni cambiar ninguna norma; detalle en la sección 20.
+
 **Decisión del 1 de diciembre:** virtudes y defectos sin grados (normas 7 y `normas-jugador.md` 7). Adinerado, Capacidad Sensorial Aumentada, Contactos, Ninja Prodigio, Pasado Influyente, Rasgo Diferente, Alergia, Comprador Impulsivo, Fobia y Pasado Oscuro quedan en una sola opción con valor medio; Ninja Prodigio conserva solo la misión de aprendizaje cada 2 misiones; la tabla de orígenes de 5.4 usa los valores nuevos; las fichas de `personajes-del-mundo.md` se reajustaron para seguir sumando 0.
 
 **Decisión del 21 de noviembre:** orígenes del PJ (normas 5.4 y `normas-jugador.md` 5.4): uno de cada uno de cinco bloques (Familia, Infancia, Academia, Marca del pasado, Vínculo), compatibles entre sí, con opción Normal en cada uno, de listas cerradas, elegidos antes de virtudes y defectos; quince fijan virtudes o defectos, el resto son solo narrativos; el gancho es interno de Claude y asoma en la misión de academia.
