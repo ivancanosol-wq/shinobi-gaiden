@@ -37,6 +37,8 @@ export interface EstadoPartida {
   } | null;
   avatarUrl: string | null;
   nombrePJ: string | null;
+  /** Subió de nivel y no ha repartido: no puede empezar otra sesión (se sube de nivel entre sesiones). */
+  puntosSinRepartir?: boolean;
   /** Aldea del PJ: decide el tema visual. Null o ausente = tema común. */
   aldea?: Aldea | null;
   /** El PJ es renegado de su aldea (normas 9.3): usa el tema de renegado. */

@@ -11,7 +11,7 @@ import type { DatosSesion } from './datos-sesion.js';
 import { cifrar, descifrar } from './cifrado.js';
 import { ErrorNarrador, type Narrador } from './claude.js';
 import { MODOS, type Datos } from './datos.js';
-import { calcularEstado } from './estado.js';
+import { calcularEstado, tienePuntosSinRepartir } from './estado.js';
 import { opcionesCreacion } from './creacion.js';
 import { terminarCreacion, type DatosFormulario } from './creacion-final.js';
 import type { Redactor } from './redactor.js';
@@ -209,6 +209,7 @@ export function construirServidor(deps: Dependencias) {
           throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
         }
         const partida = await deps.datos.partidaDe(req.jugadorId);
+        if (['SESION', 'APRENDIZAJE'].includes(modo)) comprobarRepartido(partida);
         try {
           const mensajes = await turno(
             {
@@ -236,6 +237,7 @@ export function construirServidor(deps: Dependencias) {
      * historia nueva sin que el jugador escriba nada (petición de Ivan, 01-12-2026).
      */
     privado.post('/chat/SESION/iniciar', async (req) => {
+      comprobarRepartido(await deps.datos.partidaDe(req.jugadorId));
       const apiKey = await claveDe(req.jugadorId);
       if (!apiKey) throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
       try {
@@ -351,6 +353,17 @@ export function construirServidor(deps: Dependencias) {
   });
 
   return app;
+}
+
+/**
+ * La EXP solo llega al terminar una misión, así que se sube de nivel entre
+ * sesiones: no se empieza otra sin repartir antes lo ganado en la Ficha
+ * (decisión del usuario, 2-12-2026). Una misión a medias sí se puede seguir.
+ */
+function comprobarRepartido(partida: { misionActiva: unknown; ficha: { pendientes?: unknown } | null }): void {
+  if (partida.misionActiva === null && tienePuntosSinRepartir(partida.ficha)) {
+    throw new ErrorConMotivo(409, 'Has subido de nivel: reparte antes tus puntos en la Ficha de personaje');
+  }
 }
 
 function leerModo(valor: string): (typeof MODOS)[number] {

@@ -105,6 +105,7 @@ function estado(): EstadoPartida {
     aldea: f?.aldea ?? null,
     renegado: false,
     temaLibre: true,
+    puntosSinRepartir: !!f && f.pendientes.atributos + f.pendientes.cuerpo + f.pendientes.nivelesRama > 0,
   };
 }
 
@@ -233,7 +234,7 @@ const PASOS_SESION = [
   'Extiendes el mapa y marcas el claro donde, según el instructor, se esconde el pergamino. Al salir por la puerta norte, el guardia te mira de arriba abajo y sonríe. «Suerte, chaval.»\n\n[Demo: Claude tiraría aquí un dado de Sigilo.]',
   'Entre los árboles oyes un crujido. Una sombra salta de rama en rama y un kunai se clava a un palmo de tu pie. Pierdes el equilibrio al esquivarlo y te raspas el brazo (−15 PV).',
   'Haces los sellos y el viento corta las hojas a tu alrededor. La sombra cae al suelo: es tu rival de la academia, que también busca el pergamino (−20 Chakra).',
-  'Coges el pergamino y vuelves a la aldea. El instructor lo desenrolla, asiente y te tiende una bandana. «Enhorabuena, genin.»\n\n(Misión terminada: +450 Ryos y +50 EXP. Ya eres Genin y subes a nivel 2: reparte tus puntos en la Ficha.)\n\n[Demo: aquí acaba la historia de ejemplo. En la app de verdad Claude sigue narrando con tu clave.]',
+  'Coges el pergamino y vuelves a la aldea. El instructor lo desenrolla, asiente y te tiende una bandana. «Enhorabuena, genin.»\n\n(Misión terminada: +450 Ryos y +50 EXP. Recuperas toda la Vida y el Chakra. Ya eres Genin y subes a nivel 2: antes de la próxima sesión, reparte tus puntos en la Ficha.)\n\n[Demo: aquí acaba la historia de ejemplo. En la app de verdad Claude sigue narrando con tu clave.]',
 ];
 
 function pasoSesion(): string {
@@ -249,6 +250,9 @@ function pasoSesion(): string {
     f.nivel = 2;
     f.expSiguiente = 150;
     f.pendientes = { atributos: 15, cuerpo: 1, nivelesRama: 1 };
+    // Normas 13.10: al terminar la misión se recuperan todos los PV y el Chakra.
+    f.vida = f.vidaMax;
+    f.chakra = f.chakraMax;
     s.misionActiva = false;
   }
   s.pasoSesion++;
@@ -476,6 +480,8 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
   if (ruta === '/tienda') return { datos: tienda() };
   if (ruta === '/chat/SESION/iniciar') {
     if (!s.ficha) return { codigo: 409, motivo: 'Aún no tienes ficha.' };
+    if (!s.misionActiva && estado().puntosSinRepartir)
+      return { codigo: 409, motivo: 'Has subido de nivel: reparte antes tus puntos en la Ficha de personaje' };
     if (s.misionActiva || s.pasoSesion > 0) return { datos: { mensajes: [], estado: estado() } };
     s.misionActiva = true;
     const m = msg('CLAUDE', APERTURA);

@@ -79,6 +79,7 @@ describe('herramientas del narrador', () => {
 
   it('misión de academia completa (normas 4.1): Genin, 450 Ryos, 50 EXP, nivel 2 y equipo', async () => {
     const { h, registro, partida } = preparar();
+    Object.assign(partida.ficha!, { vidaActual: 40, chakraActual: 10 });
     await expect(h('empezar_mision').ejecutar({ tipo: 'NORMAL', rango: 'D' })).rejects.toThrow(/academia/);
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     await expect(h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' })).rejects.toThrow(/una a la vez/);
@@ -89,6 +90,8 @@ describe('herramientas del narrador', () => {
     const fin = registro.misionesTerminadas[0]!;
     expect(fin.ficha).toMatchObject({ exp: 50, ryos: 1950, rango: 'GENIN', pendientes: { atributo: 15, cuerpo: 1, ramaGratis: 1 } });
     expect(fin.ficha.datos!.inventario).toEqual(['Bandana Ninja', 'Porta-Kunais', 'Porta-Utilidades Ninja']);
+    // Normas 13.10: al terminar la misión se recuperan todos los PV y el Chakra.
+    expect(fin.ficha).toMatchObject({ vidaActual: 195, chakraActual: 220 });
     // La de academia no cuenta para el aprendizaje (normas 11).
     expect(fin.contador).toBe(0);
     expect(registro.historia).toContain('Se graduó.');

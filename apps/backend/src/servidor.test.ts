@@ -519,6 +519,10 @@ describe('servidor', () => {
     const mal = await pedir('/ficha/reparto', token, 'POST', { atributos: { FUE: 16 } });
     expect(mal.statusCode).toBe(422);
     expect(mal.json().motivo).toMatch(/solo tienes 15/);
+    // Se sube de nivel entre sesiones: sin repartir no se empieza otra (decisión del usuario, 2-12-2026).
+    const bloqueada = await pedir('/chat/SESION/iniciar', token, 'POST');
+    expect(bloqueada.statusCode).toBe(409);
+    expect((await pedir('/partida/estado', token)).json().puntosSinRepartir).toBe(true);
     const bien = await pedir('/ficha/reparto', token, 'POST', { atributos: { FUE: 15 }, cuerpo: { salud: 1 } });
     expect(bien.statusCode).toBe(200);
     expect(bien.json().ficha.pendientes).toEqual({ atributos: 0, cuerpo: 0, nivelesRama: 0 });

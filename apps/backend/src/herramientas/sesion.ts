@@ -200,6 +200,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         datos.rangosRecorridos = [...new Set([...((datos.rangosRecorridos as string[]) ?? ['Academia']), 'Genin'])];
         datos.inventario = [...((datos.inventario as unknown[]) ?? []), 'Bandana Ninja', 'Porta-Kunais', 'Porta-Utilidades Ninja'];
       }
+      // Normas 13.10: al terminar la misión se recuperan todos los PV y el Chakra.
+      const barras = calcularEstado({ ...ctx.partida, ficha: f }).barras!;
+      const recuperado = { vidaActual: barras.vidaMax, chakraActual: barras.chakraMax };
       const contador = actualizarContador(ctx.partida.contadorAprendizaje, {
         tipo: academia ? 'academia' : 'normal',
         resultado,
@@ -207,11 +210,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       await ctx.sesion.terminarMision(ctx.partida.id, m.id, {
         resultado: resultado === 'exito' ? 'EXITO' : resultado === 'fracaso' ? 'FRACASO' : 'ABANDONO',
         rangoFinal,
-        ficha: { exp, ryos: f.ryos + premio.ryos, rango, pendientes: pend, datos },
+        ficha: { exp, ryos: f.ryos + premio.ryos, rango, pendientes: pend, datos, ...recuperado },
         contadorAprendizaje: contador,
       });
       if (typeof resumen === 'string' && resumen.trim()) await ctx.sesion.anotarHistoria(ctx.partida.id, fechaMundo(ctx.partida), resumen.trim());
-      Object.assign(f, { exp, ryos: f.ryos + premio.ryos, rango, pendientes: pend, datos });
+      Object.assign(f, { exp, ryos: f.ryos + premio.ryos, rango, pendientes: pend, datos, ...recuperado });
       ctx.partida.contadorAprendizaje = contador;
       ctx.partida.misionActiva = null;
       ctx.estado.mision = null;
@@ -221,7 +224,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         recompensa: { exp: premio.exp, ryos: premio.ryos },
         ...(academia ? { nuevoRango: 'Genin', equipo: ['Bandana Ninja', 'Porta-Kunais', 'Porta-Utilidades Ninja'] } : {}),
         ...(nivelDespues > nivelAntes
-          ? { subeDeNivel: nivelDespues, aviso: 'Dile al jugador que puede repartir sus puntos nuevos en «Ficha de personaje».' }
+          ? { subeDeNivel: nivelDespues, aviso: 'Dile al jugador que antes de la próxima sesión tiene que repartir sus puntos nuevos en «Ficha de personaje».' }
           : {}),
       };
     },
