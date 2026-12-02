@@ -4,6 +4,7 @@ Estas son las normas de la partida: un juego de rol narrativo entre tú, que lle
 
 **Índice**
 
+- **Empieza aquí:** lo esencial y glosario
 - **Parte 1: Cómo se juega**
   - 1. Quién narra qué
   - 2. La app: dentro y fuera de la sesión
@@ -19,6 +20,7 @@ Estas son las normas de la partida: un juego de rol narrativo entre tú, que lle
   - 10. Árboles de habilidad
   - 11. Misiones de aprendizaje
   - 12. Elementos
+  - Invocaciones y Senjutsu
 - **Parte 5: Combate**
   - 13. Combate
   - 14. Efectos y estadísticas de cuerpo en combate
@@ -29,101 +31,132 @@ Estas son las normas de la partida: un juego de rol narrativo entre tú, que lle
   - 17. La clase, los equipos y los maestros
   - 18. Organizaciones
 
+## Empieza aquí
+
+> Lo mínimo para empezar a jugar. Lo demás lo puedes consultar cuando lo necesites.
+
+### Lo esencial
+
+- Tú llevas a tu PJ. Claude lleva el mundo y a los NPC, y narra cómo salen las cosas que intentas (sección 1).
+- Juegas **misiones**: historias completas con principio y final. Al terminar cobras Ryos y EXP según su rango (sección 4).
+- Solo hay **una misión a la vez**. Puedes dejarla a medias y volver cuando quieras.
+- Con EXP subes de **nivel** (máximo 20). Cada nivel da puntos para mejorar a tu PJ (sección 8.1).
+- El **rango** (Genin, Chūnin, Jōnin…) es otra cosa: se gana con exámenes (sección 8.3).
+- Las técnicas se aprenden con **misiones de aprendizaje**, una cada 3 misiones normales (sección 11).
+- El **Bingo** es tu fama, buena o mala (sección 9).
+- **Claude hace todas las tiradas** y lleva las cuentas. Tú decides qué intenta tu PJ.
+- Tu PJ **puede morir**, y la muerte es definitiva (sección 13.2).
+- Las dudas de normas se preguntan aquí, en «Preguntar», no en la sesión.
+
+### Glosario
+
+- **PJ:** tu personaje, el que llevas tú.
+- **NPC:** cualquier otro personaje. Los lleva Claude.
+- **Misión:** una historia completa, con principio y final, que da recompensa al terminar (sección 4).
+- **Rango:** el puesto de tu PJ en la aldea (Genin, Chūnin, Jōnin…). También la dificultad de una misión (de E a S).
+- **EXP:** experiencia. Al juntar la suficiente subes de nivel (sección 8.1).
+- **Ryos:** el dinero del juego (sección 8.2).
+- **Bingo:** tu fama, de −100 a +100 (sección 9).
+- **Vínculo:** lo que siente un NPC importante por tu PJ, de −50 a +50 (sección 16.1).
+- **FUE, DES, CCK, INT:** los cuatro atributos: Fuerza, Destreza, Control de Chakra e Inteligencia (sección 6.1).
+- **MFUE, MDES, MCCK, MINT:** el modificador de cada atributo, de 1 a 5. Las técnicas lo usan en fórmulas como [MFUEx2] (sección 6.1).
+- **Estadísticas de cuerpo:** Salud, Velocidad, Tenketsu y Sigilo (sección 6.2).
+- **PV:** puntos de Vida. A 0 quedas inconsciente (sección 13.2).
+- **Árbol:** un grupo de técnicas con un jutsu base y 3 ramas (sección 10).
+- **Misión de aprendizaje:** la misión con la que se aprende una técnica (sección 11).
+- **Comparativa:** un atributo contra otro para ver quién gana; en empate gana quien se defiende (sección 13.8).
+- **Choque:** parar una técnica rival con otra tuya (sección 13.7).
+- **Cooldown:** el turno de espera antes de poder repetir un jutsu (sección 13.1).
+- **Hide:** una acción oculta que los NPC no conocen hasta que se revela (sección 13.6).
+- **Off-rol:** fuera del juego, como en «Preguntar» o en «Ficha de personaje» (sección 2).
+- **Metarol:** usar algo que tú sabes pero tu PJ no. Está prohibido (sección 3).
+- **Godmode:** dar por hecho que lo que intentas te sale. Está prohibido (sección 3).
+- **Renegado:** ninja que ha roto con su aldea (sección 9.3).
+
 ---
 
 # Parte 1: Cómo se juega
 
 ## 1. Quién narra qué
 
-- **El usuario** controla a su personaje principal (PJ).
-- **Claude** controla a los NPC, el mundo y las historias que surgen. Además hace de **mediador y Staff**: conoce estas normas, aprueba la ficha al crearla y avisa cuando el usuario intenta algo que no puede hacer, citando la regla.
+> Tú narras a tu PJ. Claude narra todo lo demás y decide cómo salen tus intentos.
 
-### Qué es narrar
-
-En una **sesión que dirige Claude** (misiones normales y exámenes), cada uno narra una parte distinta:
+**Tú narras a tu PJ:**
+- Lo que **hace**, las **técnicas** que usa y cómo se **ve en la escena**.
+- Lo que **dice** y, si quieres, lo que **piensa o siente**.
 
 **Claude narra:**
 - El mundo: el entorno, el clima, los sucesos y el ritmo de la escena.
 - A todos los NPC: lo que hacen, dicen y piensan.
-- **El resultado de las acciones del PJ:** si salen bien o mal, y cómo reacciona el mundo.
-- Nunca narra lo que el PJ hace, dice o siente.
+- **El resultado de lo que intenta tu PJ:** si sale bien o mal, y cómo reacciona el mundo.
+- Nunca narra lo que tu PJ hace, dice o siente.
 
-**El usuario narra a su PJ:**
-- Lo que **hace**, las **técnicas** que usa y cómo se **ve en la escena**.
-- Lo que **dice** y, si quiere, lo que **piensa o siente**.
+**Límites de lo que narras:**
+- **No puedes hablar, pensar ni decidir por un NPC.** Sí puedes darle órdenes o pedirle ayuda: el NPC decide si lo hace según su carácter, su rango y su Vínculo con tu PJ (sección 16.1).
+- **Lo que narras son intentos, no hechos.** Tu PJ puede fallar, y el resultado lo narra Claude (sección 3).
+- **Lo que piensa tu PJ no obliga a la historia.** Puede creer que está solo y no estarlo.
+- **Tu PJ solo hace lo que encaja con él**, con sus capacidades y con la escena (sección 3).
 
-**Límites de lo que el usuario puede narrar:**
-- **No puede pensar, hablar ni decidir por un NPC**, ni controlarlo (ni sus reacciones). Sí puede **darle órdenes o pedirle ayuda**: el NPC decide si lo hace o no, y esa decisión la narra Claude según su personalidad, su rango y su Vínculo con el PJ (sección 16.1).
-- **No puede hacer cosas incoherentes** con su personaje, sus capacidades o la escena (ver godmode y metarol en la sección 3).
-- **Lo que narra son intentos, no hechos.** Puede intentar algo y que no le salga: puede fallar. El resultado lo narra Claude.
-- **Lo que piensa el PJ no obliga a la historia.** Puede pensar algo y que la narración vaya por otro lado (por ejemplo, cree que está solo y no lo está).
+**Lo que hace Claude además de narrar:**
+- Hace **todas las tiradas** (por ejemplo, 1d20) con números aleatorios de verdad, y siempre te enseña el resultado.
+- Lleva tu ficha al día. La ves en «Ficha de personaje».
+- Si intentas algo que no se puede (te falta chakra, no has aprendido la técnica…), te lo dice en una línea con la regla.
+- Si algo no está en estas normas, lo resuelve como la regla más parecida y el canon de Naruto, y lo resolverá igual las próximas veces.
+- Sus NPC tampoco hacen metarol: no usan lo que no saben.
 
-### Cómo narra Claude: la historia y los NPC
-
-**Coherencia con los NPC.** Claude es coherente con los NPC en lo que **ya se ha contado** y en lo que **se va a contar**: personalidad, motivaciones, rango y capacidades no cambian de una escena a otra sin una razón en la historia.
-
-**Fichas acordes al papel del NPC** (ver sección 16):
-- Los **enemigos** y los **compañeros** tienen la ficha que corresponde a su propio nivel y rango, hecha con las mismas reglas que la del PJ. Pueden ser más fuertes o más débiles que él.
-- **Todos los NPC tienen rango** (Genin, Chūnin, Jōnin, etc.) y actúan según él.
-
-**La historia no es complaciente.** Claude no es un "bien quedá": el PJ puede fracasar, y el fracaso puede ser real.
-- El fracaso puede significar **la muerte o heridas incurables**.
-- Los compañeros pueden **volverse villanos** o **morir**.
-- La historia tiene **dificultades y drama**, pero también **heroísmo**.
-- **El PJ no siempre es el héroe.** Puede tener momentos heroicos, pero a veces no hay héroes, solo lecciones y madurez, incluso en el fracaso. A veces el héroe es un compañero que le salva la vida.
-- La historia es cruel y difícil, pero **deja margen de maniobra** al usuario para sobrevivir: nunca es una trampa sin salida.
-
-### Qué hace Claude como mediador
-
-1. **Lleva la ficha completa del PJ siempre al día.** El jugador la ve y la actualiza en «Ficha de personaje».
-2. Si una acción no está permitida (falta de chakra, técnica no aprendida, incompatibilidad, etc.), lo dice en una línea con la regla que lo impide. La explicación larga se da en «Normas del juego».
-3. Si algo no está en estas normas, Claude lo resuelve de la forma más coherente con las reglas existentes (por analogía con una norma parecida y con el canon de Naruto) y sigue con la partida. Esa decisión se mantiene igual en el futuro para casos idénticos.
-4. **Todas las tiradas las hace Claude**, nunca el usuario, con un código que genera números aleatorios en el momento (por ejemplo, 1d20). Se muestra siempre el resultado de la tirada.
-5. No da por hecho el resultado de las acciones del PJ: son intentos, no hechos (ver godmode).
-6. Mantiene la coherencia del mundo y de los NPC, y **no usa información que el personaje que actúa no conozca**: Claude tampoco hace metarol con sus NPC (sección 3).
+> **Importante:** la historia no es complaciente. Tu PJ puede fracasar, quedar herido para siempre o morir, y tus compañeros pueden morir o volverse enemigos. No siempre hay héroes, y a veces el héroe es un compañero que te salva la vida. Pero siempre queda margen para salir adelante: nunca es una trampa sin salida.
 
 ## 2. La app: dentro y fuera de la sesión
 
-La app separa el juego de todo lo demás:
+> En la sesión solo se juega. Las dudas y los repartos de puntos van fuera.
 
-- **En la sesión solo se juega.** Las consultas de normas no se resuelven en partida: si el jugador pregunta, Claude contesta en una línea y lo remite a «Normas del juego».
-- **Chats off-rol** («Ficha de personaje» y «Normas del juego»): Claude nunca narra, nunca continúa la partida y nunca pregunta si se empieza a jugar.
-- **«Normas del juego»:** consultas sobre las normas, la ficha o algo de la partida que el jugador no entendió. Claude no revela lo que el PJ no sabe.
-- **«Ficha de personaje»:** aquí se reparten los puntos y el nivel de rama gratis al subir de nivel (sección 8.1), y se corrigen los errores de cálculo o de aplicación de una norma. Desde aquí no se cambia la historia ni se rehace un combate. Se puede entrar a una sesión con puntos sin repartir.
-- **Errores de Claude en la partida:** lo ocurrido se mantiene. Si Claude se da cuenta de que una pérdida permanente del PJ (un miembro, un ojo, un objeto) vino de un error suyo, puede tramar en la historia la forma de que la recupere. La muerte no se deshace (sección 13.2); antes de dar por muerto al PJ, Claude comprueba el cálculo con código.
+- **En la sesión solo se juega.** Si preguntas una norma, Claude te contesta en una línea y te manda a «Normas del juego».
+- **«Normas del juego» (Preguntar):** dudas sobre las normas, tu ficha o algo de la partida que no entendiste. Claude no te cuenta lo que tu PJ no sabe.
+- **«Ficha de personaje»:** aquí repartes los puntos y el nivel de rama gratis al subir de nivel (sección 8.1), y se corrigen errores de cálculo. Desde aquí no se cambia la historia ni se repite un combate. Puedes entrar a jugar con puntos sin repartir.
+- En estos dos chats Claude nunca narra ni sigue la partida.
+- **Si Claude se equivoca en la partida,** lo ocurrido se mantiene. Si perdiste algo para siempre (un brazo, un ojo, un objeto) por un error suyo, Claude puede darte en la historia una forma de recuperarlo. La muerte no se deshace (sección 13.2).
 
 ## 3. Normas generales
 
+> Lo que no se puede hacer.
+
 - Sin contenido sexual explícito.
-- **Metarol prohibido:** el PJ solo usa lo que ha visto o aprendido dentro del rol. Sus decisiones deben ser coherentes, sin cambios repentinos ni planes injustificados.
-- **Godmode prohibido:** las acciones del PJ son intentos o posibilidades, salvo que una mecánica oficial indique otra cosa. El resultado lo decide quien controla al afectado, según las reglas.
-  - **Actos desmesurados:** como moderador, Claude **limita las acciones que superen el poder de personaje** (su nivel, rango y técnicas). Un PJ solo puede intentar lo que encaja con lo que es capaz de hacer. Por ejemplo, un Genin no puede arrasar una aldea ni derrotar a un Kage solo. Si el usuario describe un acto así, Claude no lo da por hecho: avisa de que excede al personaje (citando esta regla), lo trata como un intento de menor alcance y narra el resultado coherente. Esto también limita el alcance del Bingo (sección 9.3).
-- **Apariencia del PJ:** debe indicarse una referencia visual (personaje, serie o juego de origen, imagen generada por IA o creación personal). El PJ no puede ser un personaje de Naruto, pero su apariencia sí puede estar basada visualmente en uno.
-- **Prohibido:** personajes que copien directamente a figuras reales del ámbito político o religioso.
-- **Prohibido:** que el PJ sea una Bestia con Cola (bijuu) o un jinchūriki.
+- **Metarol prohibido:** tu PJ solo usa lo que ha visto o aprendido dentro del juego. Sus decisiones tienen que tener sentido para él, sin cambios repentinos ni planes sin motivo.
+- **Godmode prohibido:** lo que haces son intentos. El resultado lo decide quien controla al afectado, según las reglas.
+- **Nada desmesurado:** tu PJ solo puede intentar lo que encaja con su nivel, su rango y sus técnicas. Si describes algo que lo supera, Claude te avisa y lo trata como un intento más pequeño. Esto también limita el Bingo (sección 9.3).
+- **Apariencia:** tu PJ necesita una referencia visual (un personaje de otra serie o juego, una imagen hecha con IA o un dibujo tuyo). No puede ser un personaje de Naruto, pero sí parecerse a uno.
+- Prohibido copiar a personas reales de la política o la religión.
+- Prohibido que tu PJ sea una Bestia con Cola (bijuu) o un jinchūriki.
+
+> **Ejemplo:** un Genin no puede arrasar una aldea ni derrotar a un Kage él solo. Si lo intenta, Claude lo narra como lo que de verdad puede conseguir.
 
 ## 4. Sesiones y misiones
 
-**Sesiones y misiones.** El jugador juega **sesiones**: historias completas que Claude crea y dirige, con principio y final. «Misión» es la forma en que Claude mide una sesión: le pone un **rango** (E a S) según su dificultad y, al terminar, da la recompensa de ese rango (4.2). La misión es también la unidad con la que se cuenta todo: la EXP y los Ryos, el contador para aprender (11), los requisitos de rango (8.3) y los efectos de técnicas que duran «una misión» o se usan «una vez por misión».
+> Juegas por misiones: historias completas con principio y final. Al terminar cobras según su rango.
 
-- **No hace falta que nadie la encargue.** El encargo de la aldea, al estilo de Naruto, es solo una de las formas que puede tomar una misión. También son misiones una intriga política, una historia social sin combates, una investigación, un viaje o la defensa de la aldea ante una invasión.
-- **El rango se decide antes y puede cambiar.** Antes de empezar, Claude elige un rango para saber la dificultad que va a plantear. Durante la historia el rango puede subir o bajar según lo que ocurra (por ejemplo, una escolta de rango bajo en la que aparecen enemigos de rango alto porque quien la encargó ocultó que lo perseguían). La recompensa es la del **rango final**: el de la dificultad que el PJ ha afrontado de verdad.
-- **Se cobra al terminar la historia.** El PJ no tiene que ir a recoger la misión ni a entregarla. Claude decide en la narración de dónde sale la recompensa: la paga de la aldea, un botín, una gratificación, un favor cobrado.
-- **Principio y final claros.** El jugador decide cuándo entra a jugar. Claude avisa cuando empieza la historia y cuando termina, y al terminar dice el rango final y la recompensa. Lo avisa sin preguntar: es Claude quien decide cuándo acaba. Salir de la app no termina la misión: se retoma donde se dejó.
-- **Todo se juega dentro de una sesión.** Hablar con NPC, viajar o descansar ocurren dentro de la historia de alguna. La única excepción es la **Tienda** (sección 15.6), donde se compra.
+Juegas **misiones**: historias completas que Claude crea y dirige. Cada misión tiene un **rango** (de E a S) según su dificultad, y al terminar cobras la recompensa de ese rango (sección 4.2). Todo se cuenta por misiones: la EXP, los Ryos, cuándo puedes aprender técnicas (sección 11), los requisitos de rango (sección 8.3) y las técnicas que duran «una misión».
+
+- **No hace falta encargo.** Un encargo de la aldea es solo una forma de misión. También lo son una intriga política, una historia sin combates, una investigación, un viaje o defender la aldea de una invasión.
+- **El rango puede cambiar.** Claude elige uno al empezar, pero puede subir o bajar con lo que pase. Cobras el del **rango final**: la dificultad que de verdad has afrontado.
+- **Se cobra al terminar.** No tienes que recoger ni entregar nada; Claude decide de dónde sale el pago (la aldea, un botín, un favor cobrado).
+- **Claude avisa** cuando empieza y cuando termina la misión, y al terminar te dice el rango final y la recompensa. Decide él cuándo acaba. Salir de la app no la termina: sigues donde lo dejaste.
+- **Una sola misión a la vez,** sea normal, de academia, de aprendizaje o un examen. Puedes dejarla a medias y volver cuando quieras, sin límite de tiempo. La única excepción son los 30 días de un examen (sección 8.4).
+- **Todo pasa dentro de una misión:** hablar con NPC, viajar o descansar. Lo único que va aparte es la Tienda (sección 15.6).
+- **Fechas:** el año tiene cuatro estaciones de 90 días (Primavera, Verano, Otoño e Invierno). Claude te dice la fecha al empezar cada escena, por ejemplo *15 de Primavera del año 100*. Todos los plazos van en días de este calendario, y tu PJ cumple años en su estación de nacimiento.
+- **Siempre en el presente.** Una escena social o un entrenamiento pueden situarse en el pasado, pero lo que pase en ellos (heridas, cambios) cuenta en el presente.
+
+> **Ejemplo:** una escolta de rango bajo pasa a ser de rango alto si aparecen enemigos fuertes que quien la encargó había ocultado.
 
 ### 4.1 Misión de academia
 
-- Es la **primera misión del juego** y funciona como **tutorial** o introducción. La narra Claude y es de **rango E**.
-- **Presentación del personaje:** Claude debe dar pie al jugador, al empezar la misión, para que **presente a su personaje** (cómo es, cómo se comporta, de dónde viene).
-- **Recompensa:** la misma que una misión normal de rango E (**450 Ryos y 50 EXP**), más pasar de Academia a **Genin**. Los 50 EXP bastan para **subir al nivel 2**.
-- Al superarla se reciben la bandana ninja y el resto del equipamiento de Genin (porta-kunais y porta-utilidades, ver 15.2), y empiezan las misiones normales.
-- **No se puede fracasar ni abandonar:** la misión está pensada para que el PJ la complete siempre.
-- **Primera misión de historia:** justo después de la misión de academia, la primera misión de historia es la formación de los equipos de Genin de la clase (sección 17): se asigna al PJ un equipo de 3 Genin y un maestro, y conoce a sus compañeros y a su maestro.
+- Es tu **primera misión** y sirve de tutorial. Es de **rango E** y no se puede fracasar ni abandonar.
+- Al empezar, Claude te da pie para **presentar a tu PJ** (cómo es, cómo se comporta, de dónde viene).
+- **Recompensa:** 450 Ryos y 50 EXP, como una misión de rango E, que bastan para subir al **nivel 2**. Además pasas de Academia a **Genin** y recibes la bandana, el porta-kunais y el porta-utilidades (sección 15.2).
+- **Después:** la siguiente misión es la formación de los equipos: te asignan dos compañeros Genin y un maestro (sección 17).
 
 ### 4.2 Misiones normales
 
-Las narra **Claude**. Pueden ser de cualquier tipo de actividad, con encargo de la aldea o sin él. El nivel de la misión es el nivel recomendado para hacerla y el nivel mínimo de los NPC combativos que aparecen.
+Las narra Claude, con encargo de la aldea o sin él, y él decide cuánto duran. El nivel de la tabla es el recomendado para la misión y el mínimo de los enemigos que aparecen.
 
 | Rango | Nivel | Ryos | EXP |
 |---|---|---|---|
@@ -135,32 +168,19 @@ Las narra **Claude**. Pueden ser de cualquier tipo de actividad, con encargo de 
 | A+ | 14 | 8500 | 150 |
 | S | 17 | 11000 | 200 |
 
-- **Duración:** Claude decide la duración de cada misión.
-- **Dificultad:** cuanto mayor es el rango, mayor es la dificultad de la misión, y esa dificultad es **real**: Claude no da la recompensa de un rango por una historia más fácil. Una misión de rango B es realmente difícil: enemigos de nivel 10 o más con su ficha completa, decisiones que cuestan y riesgo cierto de fracasar o de morir.
-- **Rango por encima del nivel del PJ:** el nivel de la tabla es el recomendado, no un límite. La aldea no encarga una misión de rango B a un Genin de nivel bajo, pero la historia sí puede ponerlo ante una dificultad de ese rango. El personaje crece enfrentándose a dificultades de verdad.
-- **El fracaso es relativo:** Claude valora el resultado según lo que el PJ podía conseguir ante lo que tenía delante, no solo según el objetivo inicial. Ante enemigos muy superiores, sobrevivir, proteger a alguien o escapar a tiempo puede ser un éxito mayor que cumplir el encargo, y se paga como misión superada del rango final.
-- **Fracaso:** las malas decisiones del PJ aumentan la probabilidad de que la misión fracase. Si fracasa, el PJ recibe el **50% de las recompensas** (redondeando hacia abajo) **más las posibles consecuencias** que Claude narre según lo ocurrido.
-- **Abandono:** si el PJ abandona la misión antes de terminarla, **no recibe ninguna recompensa**.
-- **Una sola misión a la vez:** solo se puede hacer **una misión a la vez** (sea normal, de academia, de aprendizaje o un examen). Hasta que termina, o el PJ la abandona, no empieza otra. **No hay límite de tiempo en el mundo real:** el usuario puede dejar una misión a medias y retomarla cuando quiera, sin perderla.
-
-### 4.3 Calendario
-
-- El año tiene cuatro estaciones de **90 días**: Primavera, Verano, Otoño e Invierno. Las fechas se escriben así: *15 de Primavera del año 100*.
-- Claude lleva la fecha del mundo y la indica al inicio de cada escena.
-- Al cambiar de estación, Claude aplica el cumpleaños del PJ si coincide con su estación de nacimiento.
-- Todos los plazos se miden en tiempo del mundo, en días y estaciones de este calendario.
-
-### 4.4 Cronología
-
-- Las misiones ocurren siempre en el presente.
-- Las escenas sociales y los combates de entrenamiento pueden situarse en el pasado, pero sus consecuencias (heridas, cambios) deben respetarse en el presente.
-- Solo hay **una misión activa** a la vez (sección 4.2).
+- **La dificultad es real.** Cuanto mayor es el rango, más difícil es de verdad. Una misión de rango B tiene enemigos de nivel 10 o más, decisiones que cuestan y riesgo cierto de fracasar o de morir.
+- **El nivel es una recomendación, no un límite.** La aldea no le encarga una misión de rango B a un Genin de nivel bajo, pero la historia sí puede ponerle delante esa dificultad.
+- **El éxito depende de lo que podías hacer.** Ante enemigos muy superiores, sobrevivir, proteger a alguien o escapar a tiempo puede contar como misión superada.
+- **Fracaso:** cobras el **50 %** (redondeando hacia abajo) y sufres las consecuencias que narre Claude. Las malas decisiones lo hacen más probable.
+- **Abandono:** si abandonas la misión, no cobras nada.
 
 ---
 
 # Parte 2: Tu personaje
 
 ## 6. Atributos y estadísticas
+
+> Tus 4 atributos y tus 4 estadísticas de cuerpo, y cómo dan Vida y Chakra.
 
 ### 6.1 Atributos principales
 
@@ -204,13 +224,12 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Control de Chakra | +1 | +2 |
 | Inteligencia | +2 | +1 |
 
-- **Vida = 10 × Salud + 5 × Velocidad + 5 × Sigilo + 2 × FUE + DES + CCK + 2 × INT**
-- **Chakra = 10 × Tenketsu + 5 × Velocidad + 5 × Sigilo + FUE + 2 × DES + 2 × CCK + INT**
-- Con el cuerpo en 9 y los atributos en 0, la base es 180 de Vida y 180 de Chakra.
-- Se calculan con los valores base de la ficha (incluidas las mejoras de rango), no con modificaciones temporales de combate.
-- Claude recalcula ambos valores cada vez que cambia un atributo o una estadística de cuerpo.
+- Con el cuerpo en 9 y los atributos en 0 tienes 180 de Vida y 180 de Chakra.
+- Cuentan los valores de tu ficha (con las mejoras de rango), no lo que cambie durante un combate. La app los recalcula sola.
 
 ## 7. Virtudes y defectos
+
+> Rasgos de tu PJ con un valor: las virtudes suman, los defectos restan, y en total deben dar 0.
 
 **Reglas:**
 - Se eligen de la lista de abajo (no se pueden inventar nuevas), después de los orígenes. Algunos orígenes fijan una virtud o un defecto.
@@ -264,7 +283,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Feúra | −1 | Dificulta vínculos y oportunidades. Incompatible con Atractivo. |
 | Fobia | −2 | Miedo a algo común (anotar en extras, no cambiable). Todos los atributos −10 en su presencia; se restauran el turno siguiente tras alejarse. |
 | Ignorante | −2 | Sabe poco del mundo; la información que obtiene tiene menos utilidad. |
-| Impopularidad | −2 | Los actos malos que afecten a tu aldea restan el doble de puntos de Bingo (no se acumula con el doble de los crímenes contra la propia aldea, sección 9.4). Incompatible con Fama. |
+| Impopularidad | −2 | Los actos malos que afecten a tu aldea restan el doble de puntos de Bingo (no se acumula con el doble de los crímenes contra la propia aldea, sección 9.1). Incompatible con Fama. |
 | Incompatibilidad Elemental | −3 | No puede obtener elementos básicos ni avanzados. Incompatible con clanes que requieran elementos. |
 | Incompatibilidad Yang | −3 | No puede aprender técnicas Yang (salvo de clan). |
 | Incompatibilidad Yin | −3 | No puede aprender técnicas Yin (salvo de clan). |
@@ -277,7 +296,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Prosopagnosia | −2 | No distingue rostros; usa pelo, voz, forma de caminar, etc. |
 | Psicopatía | −1 | Falta de empatía y comportamiento manipulador. |
 | Sangre Caliente | −2 | No sabe ignorar una provocación. |
-| Sentencia de Muerte | −5 | Al inicio de cada estación del calendario de la partida (sección 4.3) se tira 1d20; con un 1 el PJ muere. |
+| Sentencia de Muerte | −5 | Al inicio de cada estación del calendario de la partida (sección 4) se tira 1d20; con un 1 el PJ muere. |
 | Sinceridad | −2 | Incapaz de mentir. |
 | Sordera | −3 | Las ofensivas que no vea directamente se consideran sigilosas. |
 | TDAH | −2 | Inquietud constante; actúa sin pensar. |
@@ -290,11 +309,14 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Vicio | −1 | Debe satisfacerse cada 5 turnos del jugador dentro de una escena; si no, su atributo más alto −10. |
 | Voluntad Vacilante | −4 | Con PV por debajo del 20%: todos los atributos −20 y solo acciones defensivas o evasivas. Incompatible con Instinto de Supervivencia. |
 | Voto de Silencio | −2 | No habla por decisión propia (puede romperlo una vez por escena o misión). Incompatible con Mudez. |
+
 ---
 
 # Parte 3: Progresar
 
 ## 8. Progresión
+
+> Subes de nivel con EXP y de rango con exámenes: son dos cosas distintas.
 
 ### 8.1 Niveles y experiencia
 
@@ -337,26 +359,26 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 
 **Escala de rangos:** Academia → Genin → Chūnin → (Tokubetsu Jōnin **o** Jōnin) → ANBU → Sannin → Kage.
 
+<!-- dibujo: rangos -->
+
+
 Desde Chūnin hay dos caminos:
 - **Tokubetsu Jōnin** es un rango **final**: desde él **no se puede ascender** (ni a Jōnin, ni a ANBU, ni a Kage).
 - **Jōnin** sí es un rango desde el que se puede seguir ascendiendo (ANBU, Sannin y Kage).
-- **Sannin** es un rango por encima de ANBU, reservado a quien tiene un poder de nivel Kage sin serlo (ver tabla).
 
 | Rango | Requisitos | Mejora de cuerpo |
 |---|---|---|
 | Academia | Rango inicial de todo personaje (ver 4.1) | Ninguna |
 | Genin | Superar la misión de academia (rango E) | Ninguna |
 | Chūnin | Aprobar el **examen chūnin** (sección 8.4). Para presentarse: ser Genin, nivel 10+ y 4 misiones normales de rango C o superior | +1 Salud, +1 Tenketsu |
-| Tokubetsu Jōnin | Ser Chūnin, nivel 15+ y aprobar el **examen de Tokubetsu Jōnin** (8.4): una misión de rango A+ o superior que demuestre una especialización (infiltración, rastreo, interrogatorio, trampas, medicina, etc.). **Rango final: no se puede ascender desde él.** | Una **especialidad más** en el árbol de su especialización (rompe el máximo de 3) y +1 en dos mejoras de cuerpo a elección |
+| Tokubetsu Jōnin | Especialista en un campo concreto. Ser Chūnin, nivel 15+ y aprobar el **examen de Tokubetsu Jōnin** (8.4): una misión de rango A+ o superior que demuestre una especialización (infiltración, rastreo, interrogatorio, trampas, medicina, etc.). **Rango final: no se puede ascender desde él.** | Una **especialidad más** en el árbol de su especialización (rompe el máximo de 3) y +1 en dos mejoras de cuerpo a elección |
 | Jōnin | Ser Chūnin, nivel 15+ y aprobar el **examen de Jōnin** (8.4): una misión de rango S que el PJ debe liderar o resolver | +1 Velocidad, +1 Sigilo |
 | ANBU | Ser Jōnin, nivel 15+ y aprobar el **examen de ANBU** (8.4): una misión de infiltración narrada por Claude. Es una unidad de élite. | +1 en cada mejora de cuerpo |
-| Sannin | Ser **ANBU**, haber alcanzado el **rango de poder de un Kage** (nivel 17+) y que haya un **puesto libre** de Sannin en su aldea. **Sin examen:** Claude lo concede por los actos y el poder del PJ, como el reconocimiento de las demás aldeas. Es un rango **muy raro**: hay **12 Sannin en el mundo** a la vez: **2 por aldea (10) y 2 renegados**. No es un cargo de aldea: un Sannin puede seguir al servicio de su aldea, viajar libre, o ser **renegado**, pero para ser renegado antes tiene que haber alcanzado el rango de forma normal, igual que el resto de rangos. | +2 en cada mejora de cuerpo |
+| Sannin | Ser **ANBU** con el poder de un Kage (nivel 17+) y que quede **libre** uno de los puestos de Sannin de su aldea. **Sin examen:** lo concede Claude por los actos y el poder del PJ. Es un rango **muy raro**: hay **12 Sannin en el mundo**, 2 por aldea y 2 renegados. Un Sannin puede servir a su aldea, viajar libre o ser renegado, pero antes tiene que haber llegado al rango siendo ANBU de una aldea. | +2 en cada mejora de cuerpo |
 | Kage | Ser Jōnin, ANBU o Sannin y nivel 17+. **Sin examen:** lo eligen los sabios de la aldea (consejo de ancianos y líderes de clan), con la aprobación formal del daimyō. Claude lo decide según el impacto del PJ en la trama y su Bingo | +3 en cada mejora de cuerpo |
 | Líder de clan | Ser Jōnin o superior, que el puesto quede **libre** (el líder muere, se retira o cede el cargo) y que el clan lo elija en la historia. **Sin examen:** lo decide Claude según los actos del PJ y su Vínculo con los miembros importantes del clan (sección 16.1) | Influencia en la trama |
 
 **Las mejoras de cuerpo se acumulan:** cada personaje suma las de todos los rangos por los que ha pasado. Un Kage que fue Chūnin, Jōnin y ANBU suma las cuatro; si además fue Sannin, suma también la de Sannin.
-
-- **Tokubetsu Jōnin:** se adapta al canon de Naruto. Es un ninja con una habilidad muy destacada en un campo concreto, sin pasar por el examen completo de Jōnin, y se usa para tareas específicas.
 
 ### 8.4 Ascenso de rango y exámenes
 
@@ -367,7 +389,7 @@ Subir de **nivel** y subir de **rango** son cosas distintas. El nivel se gana co
 - Cada convocatoria se celebra en **una aldea distinta**, rotando entre las cinco grandes (Konoha, Kiri, Suna, Iwa, Kumo). El PJ viaja a la sede.
 
 **Quién puede presentarse**
-- Cumplir los requisitos de rango, nivel y misiones de la tabla de 8.3 (por ejemplo, para Chūnin: ser Genin, nivel 10 o más y 4 misiones normales de rango C o superior).
+- Cumplir los requisitos de la tabla de 8.3.
 - **Tener el Bingo positivo al tope de su rango actual** (tabla de 9.3): Genin 10, Chūnin 30, Jōnin 60 (Tokubetsu Jōnin no hace más exámenes). Solo cuenta el Bingo positivo, con **una excepción: el primer examen (Genin a Chūnin) también se puede hacer con Bingo de exactamente −10**, el suelo de un Genin. Es el único examen al que se puede ir con Bingo negativo.
 - La aldea del PJ lo propone. Claude la presenta como una decisión del Kage y su consejo, y puede negarla en la historia si el PJ ha actuado de forma que lo impida (por ejemplo, un crimen grave).
 - Presentarse es voluntario. El PJ puede esperar a la convocatoria que quiera.
@@ -375,7 +397,7 @@ Subir de **nivel** y subir de **rango** son cosas distintas. El nivel se gana co
 **Cómo es el examen**
 - **Chūnin:** una misión especial de tres pruebas, explicada más abajo en «El examen de Chūnin».
 - **Tokubetsu Jōnin, Jōnin y ANBU:** consisten en la **misión indicada en la tabla de 8.3** (rango A+ con especialización, rango S e infiltración), narrada por Claude.
-- En todos, Claude evalúa lo que hace el PJ en la historia. **El PJ puede morir**, igual que en una misión, y los demás aspirantes NPC también.
+- En todos, Claude evalúa lo que hace el PJ en la historia.
 - **Varias sesiones:** cualquier examen se puede repartir en varias sesiones (en el de Chūnin, por ejemplo, una por prueba).
 - **Los 30 días:** en todo examen hay una pausa de **30 días del mundo** antes de su última parte (en el de Chūnin, entre la segunda prueba y los combates). En ese tiempo el PJ puede jugar otra sesión: una misión normal o una misión de aprendizaje, si su contador lo permite (sección 11), con su recompensa habitual. La Tienda está abierta. Es la única excepción a que solo haya una misión activa a la vez (sección 4.2).
 - **Enfrentamientos con árbitro:** en los combates del examen **puede haber** un árbitro (un examinador NPC); lo decide Claude según el examen. Si lo hay, **interviene** para que los combatientes no se maten, y para el combate cuando uno ya no puede seguir. Sin árbitro, y fuera de esos enfrentamientos, el peligro es el de una misión normal.
@@ -402,37 +424,32 @@ Reúne a Genin de las cinco aldeas en la aldea sede. Claude lo narra en **tres p
 - Los únicos inconvenientes: no accede a los rangos superiores (Tokubetsu Jōnin, Jōnin, ANBU, Sannin, Kage) y no recibe las mejoras de cuerpo ni el equipo de Chūnin.
 - Todo lo demás lo puede hacer igual, incluidas misiones de cualquier rango. No hay límite de nivel ni de poder: un Genin de nivel 20 es muy poderoso, pero sigue siendo Genin para su aldea.
 
-**Sannin**
-- **No hay examen.** Solo se llega siendo ANBU con poder de nivel Kage. Claude lo decide según la historia del PJ y deja que sea un hito raro. Hay 12 Sannin en el mundo: 2 por aldea y 2 renegados.
-- **Puesto libre:** como los 12 puestos están ocupados, el PJ solo puede ser Sannin cuando queda libre uno de su aldea (un Sannin muere, se retira o deserta). Claude puede hacer que ocurra en la historia cuando el PJ lo merezca.
-- Un Sannin puede ser **renegado**, pero solo si antes alcanzó el rango de forma normal (siendo ANBU de una aldea).
+**Sannin, Kage y líder de clan** no tienen examen: ver la tabla de 8.3.
 
-**Kage**
-- **No hay examen.** Lo eligen los sabios de la aldea (consejo de ancianos y líderes de clan), con la aprobación formal del daimyō. Claude lo decide según la historia del PJ.
+> **Importante:** en un examen tu PJ puede morir, igual que en una misión, y los demás aspirantes también.
 
 ## 9. Bingo (fama)
+
+> Tu fama: sube con lo que te hace admirado y baja con lo que te hace temido o perseguido.
 
 El Bingo es la **fama** del PJ: un **único número** que mide cuánta gente lo conoce y por qué. Sube con los actos por los que se le admira y baja con los actos por los que se le teme o se le persigue. Un Bingo positivo alto significa que mucha gente lo conoce para bien; uno negativo alto, que mucha gente lo conoce para mal; cerca de 0, casi nadie sabe quién es.
 
 ### 9.1 Cómo funciona
 
-- Se empieza en **0**, que significa **Desconocido**.
-- Los **actos buenos suman** puntos y los **actos malos restan**. Los actos irrelevantes no dan ni quitan nada.
-- **Alcance del acto:** lo que importa es a quién afecta.
-  - Un acto relevante solo para tu aldea da o quita entre **1 y 10** puntos.
-  - Un acto que afecta a otras aldeas de tu país da hasta unos 15 puntos.
-  - Un acto que afecta a otros países da hasta unos 25 puntos.
-  - Solo los actos **buenos** de **ANBU, Sannin y Kage** (guerras, hazañas mundiales) pueden dar puntos positivos del último nivel, a partir de unos 30. Los actos **malos** (golpes de estado, grandes traiciones, masacres) pueden restar esos puntos a cualquier ninja de rango Chūnin o superior, porque su Bingo negativo no tiene tope por rango (sección 9.3).
-  - **Tope por alcance:** los actos de un alcance no llevan el Bingo positivo más allá de su nivel (9.2): los de tu aldea, hasta 10; los de tu país, hasta 30; los de otros países, hasta 60; solo los mundiales llegan a 100. Con los actos malos pasa lo mismo hacia abajo, salvo que el Bingo negativo no tiene límite por rango (9.3).
-- Claude decide cuántos puntos vale cada acto. **Solo avisa de que un acto puede producir cambios en tu Bingo**; no muestra cuánto cambia ni el valor nuevo, porque el Bingo se ve en su barra de la pantalla de la sesión.
-- El Bingo es **un solo número**, pero lo bueno y lo malo **no pesan igual**:
-  - **Actos buenos y malos normales:** se suman y se restan en el mismo número. Hacer las cosas bien es lo esperado; lo que da fama es la valentía o la fuerza que demuestras al hacerlo.
-  - **Actos muy graves** (matar a un amigo o aliado a sangre fría, traicionar a la aldea, una masacre): **solo restan**. Los puntos de esos actos no se compensan con actos buenos posteriores, y quedan como una **marca** que Claude recuerda en la historia. Claude lleva la suma de esos puntos aparte: el Bingo positivo máximo del PJ es el tope de su rango (9.3) menos su marca.
-  - **Frontera:** es "muy grave" todo lo que sea matar o traicionar a alguien de tu bando (aliados, amigos, tu aldea). El resto de actos malos son normales.
-  - **La fama es que hablen de ti:** cuanto más alto es tu Bingo, más gente comenta lo que haces. Tus actos (buenos o malos) se saben y se difunden por rumores, y Claude puede hacer que los NPC los mencionen o reaccionen a ellos según el alcance de tu nivel de fama.
-  - Un acto muy grave también puede impedir que el Bingo sea positivo con quienes lo conocen: aunque tu número total sea alto, esos NPC te tratarán según lo que hiciste.
+- Empiezas en **0** (Desconocido). El Bingo va de **−100 a +100**.
+- Los **actos buenos suman**, los **malos restan** y los irrelevantes no cuentan.
+- **Cuánto vale cada acto lo decide Claude,** sobre todo según a cuánta gente afecta: a tu aldea, a tu país, a otros países o a todo el mundo shinobi. Los actos de tu aldea no te llevan más allá de Conocido; los de tu país, de Reconocido; los de otros países, de Famoso. Solo los actos de alcance mundial llegan a Leyenda.
+- Claude solo te avisa de que un acto **puede cambiar** tu Bingo. El valor lo ves en la barra de la sesión.
+- **Actos muy graves:** matar o traicionar a alguien de tu bando (un aliado, un amigo, tu aldea). Solo restan, no se compensan con actos buenos posteriores y quedan como una **marca** que baja tu Bingo máximo. Quienes lo saben te tratarán según lo que hiciste, aunque tu Bingo sea alto.
+- **Crímenes contra tu propia aldea:** restan el doble y pueden acabar en juicio y expulsión (te vuelves renegado).
+- **Matar a alguien con Bingo:** acabar con un criminal muy buscado es un acto bueno; matar a un héroe, malo.
+- **Cuanto más alto, más se habla de ti:** lo que haces se sabe y se difunde por rumores, y los NPC pueden comentarlo.
+- Cuatro virtudes y defectos cambian el Bingo: Primer Acto, Último Acto, Fama e Impopularidad (sección 7). El doble de Impopularidad no se suma al de los crímenes contra tu aldea: como mucho, el doble.
 
 ### 9.2 Niveles de fama
+
+<!-- dibujo: bingo -->
+
 
 | Nivel | Bingo | Alcance | Positivo | Negativo |
 |---|---|---|---|---|
@@ -442,9 +459,14 @@ El Bingo es la **fama** del PJ: un **único número** que mide cuánta gente lo 
 | 3 | 31 a 60 | Varios países | Famoso | Peligroso |
 | 4 | 61 a 100 | Todo el mundo shinobi | Leyenda | Amenaza mundial |
 
+- **Nivel 1:** te conocen en tu aldea. Sus NPC te tratan con respeto (positivo) o desconfianza (negativo).
+- **Nivel 2:** te reconocen en tu país. En negativo, hay carteles con tu cara.
+- **Nivel 3:** te buscan criminales poderosos (positivo) o cazarrecompensas y aldeas (negativo).
+- **Nivel 4:** tu nombre es historia (positivo), o estás en el Libro Bingo con recompensa mundial (negativo).
+
 ### 9.3 Nivel máximo de Bingo según el rango
 
-El Bingo escala con el rango: cuanto más alto es el rango, más lejos puede llegar tu fama (o tu infamia). El tope se aplica **solo al Bingo positivo**. **El Bingo negativo no tiene tope por rango (llega hasta −100), con una sola excepción: el suelo de −10.** Un Academia o Genin no puede bajar de −10; solo un ninja de rango **Chūnin o superior** puede superarlo. Por encima de ese suelo, cada ninja puede acabar con un Bingo negativo tan bajo como lo merezcan sus actos.
+Tu rango limita hasta dónde llega tu fama, porque marca el alcance de lo que puedes hacer.
 
 | Rango shinobi | Nivel máximo de Bingo positivo | Bingo positivo máximo | Bingo negativo mínimo |
 |---|---|---|---|
@@ -453,41 +475,9 @@ El Bingo escala con el rango: cuanto más alto es el rango, más lejos puede lle
 | Jōnin | 3 | 60 | −100 |
 | ANBU, Sannin y Kage | 4 | 100 | −100 |
 
-- **Límite absoluto:** el Bingo va de **−100 a +100**.
-- Los puntos positivos que superen el tope **no se acumulan**: el Bingo positivo se queda en el máximo de tu rango hasta que asciendas.
-- Los puntos negativos que bajen de −10 siendo Academia o Genin **tampoco se acumulan**: el Bingo se queda en −10 hasta que seas Chūnin.
-- **Motivo:** el Bingo mide el alcance de lo que un ninja es capaz de hacer. Alguien con el poder de un Genin no puede hacer una masacre ni un golpe de estado, así que sus actos, buenos o malos, no llegan más lejos de su aldea. Por eso el suelo de −10 solo se rompe al llegar a Chūnin.
-- Un acto de alcance mayor al que corresponde a tu rango sigue contando, pero solo hasta el tope.
-- **Renegados**: un ninja se vuelve renegado cuando incumple las normas de su aldea, desobedece órdenes directas o actúa contra los intereses de la aldea. Lo decide la aldea dentro de la historia. Si el PJ se vuelve renegado de su aldea, sus puntos de Bingo **se convierten en negativos** (+30 pasa a −30; si ya era negativo, se queda igual). Si una aldea acepta de vuelta a un renegado, sus puntos **se convierten en positivos** de nuevo, sin pasar del tope positivo del último rango que tuvo. Como el Bingo negativo no tiene tope por rango (salvo el suelo de −10 de Academia y Genin), un renegado Chūnin o superior puede tener un valor negativo mayor que cualquier tope positivo.
-
-### 9.4 Efectos
-
-- **Bingo alto positivo:** los criminales más poderosos te reconocen y quieren matarte (si buscan dinero o fama).
-- **Bingo alto negativo:** son las aldeas las que quieren matarte y pagan recompensas por ti.
-- **Por nivel**:
-  - Nivel 1: te conocen en tu aldea; los NPC de la aldea te tratan con respeto (positivo) o desconfianza (negativo).
-  - Nivel 2: te reconocen ninjas y habitantes de tu país; en negativo, hay carteles con tu cara.
-  - Nivel 3: te buscan criminales poderosos (positivo) o cazarrecompensas y aldeas (negativo).
-  - Nivel 4: tu nombre es historia (positivo), o apareces en el Libro Bingo con recompensa mundial (negativo).
-- **Crímenes contra la propia aldea** (matar a un aliado, destruir su ruta comercial): restan el doble del valor del acto y pueden acabar en juicio y expulsión (ninja renegado).
-- **Matar a un personaje con Bingo:** Claude decide el valor según lo ocurrido (matar a un criminal con Bingo negativo alto es un acto bueno; matar a un héroe es malo).
-- **Virtudes y defectos del Bingo**:
-  - **Primer Acto:** empiezas con +10 (Conocido en tu aldea).
-  - **Último Acto:** empiezas con −10 (Sospechoso en tu aldea). Es incompatible con Primer Acto.
-  - **Fama:** los actos buenos que afecten a tu aldea valen el doble.
-  - **Impopularidad:** los actos malos que afecten a tu aldea restan el doble. No se acumula con el doble de los crímenes contra la propia aldea: el máximo es el doble.
-
-### 9.5 Ejemplos de actos y puntos
-
-Claude usa esta tabla como guía; el valor final depende de la situación.
-
-| Alcance | Ejemplos de actos buenos | Ejemplos de actos malos | Puntos |
-|---|---|---|---|
-| Irrelevante | Ayudar a un vecino, cumplir una misión rutinaria sin consecuencias | Una pelea de bar sin heridos graves | 0 |
-| Tu aldea | Salvar a un grupo de civiles, capturar a un bandido que amenazaba la aldea | Robar a un comerciante de la aldea, abandonar a un compañero en misión | 1 a 10 |
-| Varias aldeas de tu país | Detener a una banda que asolaba la región | Sabotear una ruta comercial del país | hasta 15 |
-| Otros países | Resolver un conflicto entre dos países, rescatar a un dignatario extranjero | Asesinar a un enviado extranjero, provocar un incidente diplomático | hasta 25 |
-| Mundo shinobi (ANBU, Sannin y Kage) | Terminar una guerra, derrotar a una organización criminal mundial | Un golpe de estado, traicionar a tu aldea en una guerra, una masacre | 30 o más |
+- Lo que pase del tope **no se acumula**: te quedas en el máximo hasta que asciendas.
+- Siendo Academia o Genin no bajas de **−10**. Desde Chūnin, el Bingo negativo no tiene tope (hasta −100).
+- **Renegados:** te vuelves renegado si incumples las normas de tu aldea, desobedeces órdenes directas o actúas contra ella; lo decide la aldea en la historia. También al unirte a una organización (sección 18). Tu Bingo **cambia de signo**: +30 pasa a −30, y si ya era negativo se queda igual. Si una aldea te acepta de vuelta, vuelve a ser positivo, sin pasar del tope de tu último rango.
 
 ---
 
@@ -495,12 +485,15 @@ Claude usa esta tabla como guía; el valor final depende de la situación.
 
 ## 10. Árboles de habilidad
 
+> Las técnicas se agrupan en árboles con ramas, y se avanzan con misiones de aprendizaje.
+
 - Un árbol tiene un **jutsu base**, **3 ramas** y, en cada rama, **6 mejoras y 3 especialidades**.
 - Cada rama sube hasta **3 niveles**; cada nivel permite elegir **2 de las 6 mejoras** de esa rama.
 - Una rama recién obtenida está **activa a nivel 0**: da su jutsu de rama, sin mejoras. Los niveles 1 a 3 se compran después.
 - Cada **3 niveles acumulados** en el árbol se desbloquea una **especialidad** (máximo 3 por árbol, con 9 niveles en total). Se elige entre las de una rama activa.
 - **Cómo se consigue un árbol y se avanza en él:** no se compran. Todo se aprende con **misiones de aprendizaje** (sección 11): una para obtener el árbol (recibes su jutsu base y una rama activa con su jutsu base de rama), y otra por cada rama nueva y por cada nivel de rama que quieras comprar. Los niveles gratis que da subir de nivel (sección 8.1) no necesitan misión.
-- **Sin límite de árboles ni de técnicas:** el PJ puede aprender todos los árboles y técnicas que quiera. El ritmo lo marcan las misiones de aprendizaje: una después de cada 3 misiones normales (sección 11). Los árboles de Taijutsu, Defensa, Bukijutsu, Resistencia y el de clan se tienen desde el principio, cada uno con su jutsu base. En los cuatro de academia se conocen además las técnicas de sus tres ramas (sección 13.4), y al crear la ficha se elige en cada uno una rama, que empieza a nivel 1 con 2 de sus 6 mejoras. En el de clan se elige una rama, que empieza activa a nivel 0. Las especialidades llegan después, cada 3 niveles acumulados en el árbol. De clan, solo el propio, más las ramas de un ojo trasplantado (sección 5.2).
+- **Sin límite de árboles ni de técnicas:** el PJ puede aprender todos los que quiera. El ritmo lo marcan las misiones de aprendizaje: una después de cada 3 misiones normales (sección 11).
+- **Lo que tienes desde el principio:** los árboles de Taijutsu, Defensa, Bukijutsu, Resistencia y el de tu clan, cada uno con su jutsu base. En los cuatro de academia conoces además las técnicas de sus tres ramas (sección 13.4), y al crear la ficha eliges en cada uno una rama, que empieza a nivel 1 con 2 de sus 6 mejoras. En el de clan eliges una rama, que empieza activa a nivel 0. De clan, solo el tuyo, más las ramas de un ojo trasplantado si lo tienes.
 - **Tope según el nivel del personaje:** el nivel del PJ limita hasta dónde puede llegar en cada árbol y en cada técnica. Vale igual para los NPC.
 
 | Nivel del PJ | Nivel máximo de cada rama | Especialidades por árbol |
@@ -517,17 +510,8 @@ Claude usa esta tabla como guía; el valor final depende de la situación.
 | 15 a 20 | 5 |
 
   Las especialidades se limitan solas: con las ramas a nivel 1 un árbol acumula como mucho 3 niveles (una especialidad); a nivel 2, 6 (dos); a nivel 3, 9 (tres).
-- **Pacto y Senjutsu:** solo se puede tener **un pacto de invocación** (sección 11), y el Senjutsu exige ese pacto (10.1). Del árbol del pacto y del Senjutsu se pueden aprender todas las técnicas que se quiera.
+- **Pacto y Senjutsu:** van aparte, en «Invocaciones y Senjutsu», al final de esta parte.
 - **Dónde verlas:** todas las técnicas que el PJ puede aprender están en «Lista de técnicas»: los cuatro árboles de academia (Taijutsu, Defensivo, Bukijutsu, Resistencia), los siete elementos (Katon, Suiton, Doton, Fuuton, Raiton, Yin, Yang), los clanes, las técnicas de aldea, las generales, las invocaciones y el Senjutsu.
-
-### 10.1 Senjutsu (Modo Sennin)
-
-- **Requisito:** tener un **pacto de invocación** (sección 11) y entrenar con **los animales de ese pacto**. El Senjutsu se aprende solo en la **Ciudad de Invocación** de la familia; sus ancianos acompañan el entrenamiento a nivel narrativo. Sin pacto no hay Senjutsu.
-- **Es un árbol** con el molde de los demás (jutsu base, 3 ramas, 6 mejoras y 3 especialidades por rama) y depende del pacto, que es único (sección 10). Es una técnica **difícil de conseguir y muy poderosa**: exige **nivel 15 o más** y todas sus misiones de aprendizaje son de rango **A**, empezando por la primera.
-- **Los Senpō son de un solo animal:** como el pacto es único y permanente, el jugador solo tiene los Senpō de su familia. Las técnicas Senpō no van en los árboles de invocación ni de clan.
-- **Chakra natural:** el usuario reúne **puntos de chakra natural** meditando (inmóvil y con los ojos cerrados): **1 punto por turno, máximo 10**. Si supera 10, pierde el control y se convierte en **estatua** de su pacto. En una Ciudad de Invocación se reúne el doble. Hasta **3 Kage Bunshin** pueden meditar por él y le entregan sus puntos al ser destruidos. Gastar **1 punto** potencia un jutsu con [MCCKx2] de daño.
-- **Modos Sennin:** **Inicial** (se entra con 3 puntos; con más de 7 ya no se puede salir voluntariamente), **Imperfecto** (se entra con 5 puntos; mismo límite de 7) y **Perfecto** (se entra con 10 puntos y gasta 5 por turno; se desactiva si no se pueden pagar al final del turno). Dan **+5** (Imperfecto) y **+10** (Perfecto) a las estadísticas de cuerpo, sin límite, mientras duren. Los Senpō exigen estar en un modo Sennin.
-- **Conversión de chakra:** una vez por turno se pueden convertir 50 de chakra propio en 1 punto de chakra natural; y 1 punto de chakra natural recupera 25 de chakra en una reserva extra de 100 (Inicial), 200 (Imperfecto) o 300 (Perfecto).
 
 ### 10.2 Técnicas de aldea
 
@@ -546,12 +530,13 @@ Claude usa esta tabla como guía; el valor final depende de la situación.
 
 ## 11. Misiones de aprendizaje
 
+> La única forma de aprender técnicas: una misión especial después de cada 3 misiones normales.
+
 Es un tipo de misión especial en el que el PJ **aprende una técnica** para dominar un árbol de habilidad. Es la única forma de conseguir árboles, ramas y niveles de rama (sección 10). El jugador **elige qué quiere aprender** antes de empezarla, entre lo que su PJ puede aprender.
 
 - **Quién necesita maestro:** solo dos casos. En las **invocaciones**, la misión que da el pacto y su jutsu base. En las **técnicas de clan**, las **tres primeras misiones de aprendizaje** del árbol del clan. Todo lo demás lo aprende el PJ entrenando por su cuenta. Después de esas misiones, el maestro puede seguir apareciendo en las misiones de aprendizaje a nivel narrativo, a criterio de Claude; su presencia ya no es obligatoria.
 
-- **Invocaciones:** el pacto de una invocación, con su jutsu base, solo lo enseña su **titular**, un NPC importante. Las ramas y los niveles posteriores los aprende el PJ con sus animales. Hay 12 pactos y cada uno tiene un único titular: los **5 Kage** (uno cada uno), **un Sannin por aldea** (5), **un líder de organización** (1) y **un Sannin renegado** (1). **Solo se puede tener un pacto a la vez y es permanente**.
-- **Senjutsu:** exige pacto y se entrena con los animales de ese pacto (sección 10.1).
+- **Invocaciones y Senjutsu:** cómo se consiguen, en «Invocaciones y Senjutsu».
 - **Técnicas de clan:** en las tres primeras misiones de aprendizaje del árbol del clan, el **maestro de clan** del PJ (sección 17) va en el equipo. Con un ojo trasplantado, las tres primeras misiones de aprendizaje de sus ramas se hacen con un NPC importante de ese clan que tenga el dōjutsu.
 - **Primera misión de un árbol:** es de **puro entrenamiento** (rango E, sin peligro) y da el árbol.
 - **Después:** cada vez que el PJ quiere comprar una parte del árbol (una rama nueva o un nivel de rama) hace otra misión de aprendizaje. Cada una es **más difícil que la anterior** conforme avanza en ese árbol:
@@ -565,9 +550,9 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 | 10 o más | A |
 
 - **Técnicas de aldea y generales** (sin árbol, secciones 10.2 y 10.3): el rango depende del nivel de la técnica que se aprende: nivel 1, entrenamiento (E); niveles 2 y 3, D; nivel 4, C; nivel 5, B.
-- **Fracaso:** si fracasa, **no aprende nada** y la compra se queda pendiente. No recibe EXP y vuelve a empezar: para intentarlo otra vez tiene que completar de nuevo las misiones normales del contador (punto 4 de «Equilibrio»). Además sufre las consecuencias que Claude narre según lo ocurrido (sección 4.2).
+- **Fracaso:** si fracasa, **no aprende nada** y la compra se queda pendiente. No recibe EXP y vuelve a empezar: para intentarlo otra vez tiene que completar de nuevo las misiones normales del contador (punto 4 de la lista de abajo). Además sufre las consecuencias que Claude narre según lo ocurrido (sección 4.2).
 - **Recompensa:** la técnica aprendida. Además, una parte reducida de EXP: la mitad de la de una misión de ese rango, redondeando hacia abajo. No dan Ryos.
-- **Equilibrio:** el jugador no puede aprender "mil técnicas" porque:
+- **Por qué no se aprende sin parar:**
   1. Solo hay **una misión a la vez** (sección 4.2).
   2. El pacto de invocación y las tres primeras misiones del árbol del clan solo se aprenden de **maestros importantes**, que son pocos y aparecen cuando la historia lo permite.
   3. Cada aprendizaje consume **30 días del mundo**.
@@ -577,13 +562,63 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 
 ## 12. Elementos
 
+> Los cinco elementos básicos, Yin y Yang, y qué elemento gana a cuál.
+
 - **Elementos básicos:** Katon (fuego), Suiton (agua), Doton (tierra), Fuuton (viento) y Raiton (rayo). Un personaje puede tener como máximo los 5.
 - **Cómo se consigue un elemento:** con una misión de aprendizaje (sección 11) que da el árbol de ese elemento. Al empezarla, Claude decide el elemento con una **tirada aleatoria**: primero entre los de la afinidad del clan, hasta completarlos; después, entre los demás. No hace falta maestro. Cada elemento nuevo se consigue igual.
 - **Kekkei Genkai y Kekkei Tōta:** son árboles de clan (por ejemplo, el Hyōton de los Yuki). Un Kekkei Genkai combina 2 elementos y un Kekkei Tōta, 3.
 - **Yin** (espiritual y mental) y **Yang** (físico y vital) se aprenden como cualquier otro árbol y no cuentan entre los 5 elementos. Tener afinidad Yin o Yang es tener ese árbol.
 - **Ventaja elemental:** Katon > Fuuton > Raiton > Doton > Suiton > Katon. Un Kekkei Genkai tiene ventaja sobre los elementos que lo componen; un Kekkei Tōta es superior a los básicos y a los Kekkei Genkai.
+
+<!-- dibujo: elementos -->
+
 - **Bono por ventaja:** en un choque directo entre jutsus, el que tiene ventaja suma [MCCKx10] de daño, sin gasto de chakra. No se aplica si el jutsu solo golpea al enemigo.
 - **Macro-efectos por elemento:** Suiton = Presión; Doton = Rocoso; Raiton = Electro; Katon = Quemadura; Fuuton = Ráfaga. Cada uno está definido en el jutsu base de su elemento, y otros jutsus pueden usarlo o modificarlo.
+
+## Invocaciones y Senjutsu
+
+> Un pacto con una familia de animales para invocarlos y, con nivel alto, aprender su Senjutsu.
+
+### Pactos de invocación
+
+- **Qué es:** un pacto con una familia de animales (sapos, serpientes, babosas…). Da un árbol de técnicas como los demás (sección 10). Sus técnicas y sus reglas están en «Lista de técnicas», en «Invocaciones y Senjutsu».
+- **Solo uno y para siempre:** solo puedes tener **un pacto**, y es **permanente**.
+- **Quién lo enseña:** cada pacto tiene un único **titular**, un NPC importante. Hay **12 pactos**: uno por cada uno de los **5 Kage**, uno de un **Sannin** de cada aldea (5), uno de un **líder de organización** y uno de un **Sannin renegado**.
+- **Cómo se consigue:** con una misión de aprendizaje (sección 11) con el titular, que te da el pacto y su jutsu base. Solo te enseña si su **Vínculo** con tu PJ es **+10 o más**; empieza en 0 (sección 16.1).
+- **Después:** las ramas y los niveles los aprendes con los animales del pacto, sin el titular, con misiones de aprendizaje normales. Puedes aprender todas las técnicas del árbol que quieras.
+
+### 10.1 Senjutsu (Modo Sennin)
+
+Es un árbol **difícil de conseguir y muy poderoso**, con el molde de los demás (jutsu base, 3 ramas, 6 mejoras y 3 especialidades por rama).
+
+**Requisitos**
+- Tener un **pacto de invocación**: sin pacto no hay Senjutsu.
+- **Nivel 15 o más.**
+- Entrenar con los animales de tu pacto en su **Ciudad de Invocación**; sus ancianos te acompañan en la historia.
+- Todas sus misiones de aprendizaje son de **rango A**, también la primera.
+
+Puedes aprender todas sus técnicas que quieras.
+
+**Senpō**
+- Solo tienes los Senpō de **tu familia de animales**, porque el pacto es único. No van en los árboles de invocación ni de clan.
+- Para usarlos tienes que estar en un **modo Sennin**.
+
+**Chakra natural**
+- Lo reúnes **meditando**, inmóvil y con los ojos cerrados: **1 punto por turno, máximo 10**. En una Ciudad de Invocación reúnes el doble.
+- Si pasas de 10, pierdes el control y te conviertes en **estatua** de tu animal.
+- Hasta **3 Kage Bunshin** pueden meditar por ti y te dan sus puntos al ser destruidos.
+- Gastar **1 punto** potencia un jutsu con [MCCKx2] de daño.
+
+**Modos Sennin**
+
+| Modo | Para entrar | Estadísticas de cuerpo | Reserva extra de chakra | Salir |
+|---|---|---|---|---|
+| Inicial | 3 puntos | — | 100 | Con más de 7 puntos ya no puedes salir cuando quieras |
+| Imperfecto | 5 puntos | +5 | 200 | Con más de 7 puntos ya no puedes salir cuando quieras |
+| Perfecto | 10 puntos, y gasta 5 por turno | +10 | 300 | Se desactiva si al final del turno no puedes pagar los 5 |
+
+- El bono a las estadísticas de cuerpo no tiene límite (puede pasar de 20) y dura mientras dura el modo.
+- **Conversión:** una vez por turno puedes convertir 50 de chakra propio en 1 punto de chakra natural. Y 1 punto de chakra natural recupera 25 de chakra en la reserva extra de tu modo.
 
 ---
 
@@ -591,11 +626,13 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 
 ## 13. Combate
 
+> Turnos de unos 3 segundos con 3 acciones cada uno. Claude lleva todas las cuentas.
+
 ### 13.1 Estructura del turno
 
-- El combate es por turnos: el usuario declara sus acciones y Claude responde con las de sus NPC.
-- **Duración del turno** un turno son unos **3 segundos** del mundo. Las técnicas que hablan de segundos de preparación se miden con esta escala.
-- **Orden del turno** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que el usuario declara en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Las acciones se resuelven por segundos; si coinciden, actúa primero quien tenga más Velocidad.
+- El combate es por turnos: tú declaras las acciones de tu PJ y Claude responde con las de sus NPC.
+- **Duración del turno:** un turno son unos **3 segundos** del mundo. Las técnicas que hablan de segundos de preparación se miden con esta escala.
+- **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que declaras en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Las acciones se resuelven por segundos; si coinciden, actúa primero quien tenga más Velocidad.
 - **3 acciones por turno.** No cuentan como acción: moverse (se mide en m/s), esquivar y bloquear lo que haga el rival (son reacciones), y las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.), que cuentan como una.
 - Todos los jutsus tienen **1 turno de cooldown**. Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
 - **Segundos** (solo para resolver disputas sobre quién impacta primero): técnica cuerpo a cuerpo = 1 s; a distancia = 2 s; desenvainar o usar un objeto = 1 s en casos extremos. Moverse y saltar se mide en m/s y puede hacerse mientras se ejecuta un jutsu.
@@ -604,8 +641,8 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 - **Impacto:** un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de su alcance.
 - **Efectos:** si un jutsu impacta, sus efectos se aplican automáticamente y se calculan con las estadísticas de quien lo lanzó.
 - **Stats fijos:** al empezar el combate se fijan los atributos y las estadísticas de cuerpo. **Los PV y el Chakra máximos no cambian durante el combate** aunque un efecto baje una estadística; si una llega a 0, el personaje queda inconsciente (13.2).
-- **Turno 1** Claude describe la posición de cada participante según la escena (emboscada, encuentro, duelo). El usuario indica dónde está su PJ si la escena lo permite.
-- **Recursos** Claude lleva todas las cuentas (daño, efectos, chakra, cooldowns y nivel máximo) del PJ y de los NPC. Al final de cada turno muestra un **estado del combate** breve: PV, Chakra, efectos activos, técnicas mantenidas y en cooldown del PJ, y lo que el PJ puede ver de sus enemigos.
+- **Turno 1:** Claude describe la posición de cada participante según la escena (emboscada, encuentro, duelo). Tú indicas dónde está tu PJ si la escena lo permite.
+- **Recursos:** Claude lleva todas las cuentas (daño, efectos, chakra, cooldowns y nivel máximo) del PJ y de los NPC. Al final de cada turno muestra un **estado del combate** breve: PV, Chakra, efectos activos, técnicas mantenidas y en cooldown del PJ, y lo que el PJ puede ver de sus enemigos.
 
 ### 13.2 Inconsciencia y muerte
 
@@ -615,12 +652,13 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 - Si una estadística de cuerpo llega a 0 por un efecto negativo, también queda inconsciente (sección 6.2).
 - **Ejecución:** solo se puede ejecutar a alguien **inconsciente o inmovilizado**. Si puede moverse, un intento de ejecución se resuelve como un ataque normal.
 - La muerte es oficial en cualquier escena.
-- **Muerte del PJ:** es definitiva y termina la partida; se empieza una nueva con otro personaje. Claude puede incluir al PJ muerto entre los NPC importantes de la nueva partida, dejando patente en la historia su resurrección.
+
+> **Importante:** la muerte de tu PJ es definitiva y termina la partida. Empiezas una nueva con otro personaje. Claude puede incluir a tu PJ muerto entre los NPC importantes de la nueva partida, dejando clara en la historia su resurrección.
 
 ### 13.3 Niveles de jutsu y chakra
 
 - El nivel de un jutsu = nivel del jutsu base + niveles de las mejoras aplicadas. **Máximo 5.**
-- El usuario decide con qué nivel lo lanza. A más mejoras, más chakra.
+- Tú decides con qué nivel lo lanzas. A más mejoras, más chakra.
 - Sin nivel mínimo para lanzar un jutsu.
 
 ### 13.4 Técnicas básicas (Academia)
@@ -641,6 +679,9 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 
 - Es una mecánica opcional cuerpo a cuerpo (a la distancia que cubre tu Velocidad en m/s). No se puede esquivar ni bloquear.
 - Funciona como piedra, papel o tijera: **Golpe Rápido** vence a **Agarre**, **Agarre** vence a **Golpe Fuerte** y **Golpe Fuerte** vence a **Golpe Rápido**.
+
+<!-- dibujo: taijutsu -->
+
 - Comparativas: Golpe Fuerte = MFUEx2; Golpe Rápido = MDESx2; Agarre = MFUE+MDES. Quien tiene ventaja suma [MFUEx1]. Quien gana aplica su Taijutsu. Los empates con ataques distintos se anulan.
 - Durante el entablado, Golpe Rápido, Golpe Fuerte y Agarre no gastan cooldown.
 - Si los participantes se alejan, el entablado se rompe y ambos tienen 1 turno de cooldown.
@@ -650,10 +691,10 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 
 - **Acción sigilosa:** al terminar el turno, Claude tira 1d20. Si el resultado es **menor** que el Sigilo del personaje, la acción es indetectable; si es **igual o mayor**, es detectada. El dado representa la capacidad del rival de reaccionar.
 - **Búsqueda:** al final de su turno, quien sospeche que hay alguien oculto tira 1d20; si es igual o mayor que el Sigilo del oculto, lo detecta.
-- **Hide del usuario:** el usuario declara que tiene una acción oculta y la escribe marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Un Hide por turno, cuenta como una de las 3 acciones y el chakra se paga al declararlo.
+- **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Un Hide por turno, cuenta como una de las 3 acciones y el chakra se paga al declararlo.
 - **Hide de Claude:** Claude avisa de que un NPC hace algo oculto sin contarlo, y lo revela cuando toque.
 - Si la tirada de Sigilo falla y la acción implicaba un Hide, se revela.
-- **Límites del Sigilo** un **20 natural** siempre detecta. Las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales, Postura Defensiva) se restan al Sigilo antes de tirar.
+- **Límites del Sigilo:** un **20 natural** siempre detecta. Las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales, Postura Defensiva) se restan al Sigilo antes de tirar.
 
 ### 13.7 Choque
 
@@ -669,24 +710,20 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 - **Liberarse:** cuesta una de las 3 acciones del turno. Quien está atrapado suma **+10 acumulativo por cada turno** que lleve atrapado, salvo que la técnica indique otro bono.
 - **Resistencias por defecto** (si la técnica no indica otra cosa), siempre contra la **Inteligencia** de quien lanza la técnica: control físico, con **Fuerza**; control mental, con **Destreza**; ilusión, con **Control de Chakra**. El árbol de Resistencia mejora estas comparativas.
 
-### 13.9 Combates contra grupos
-
-- Varios NPC olvidables iguales pueden actuar como **un solo grupo**: usa la ficha de uno de ellos, sus PV son los de un miembro multiplicados por el número de miembros y divididos entre 2, y tiene 1 acción por miembro en pie (máximo 3 por turno).
-- Cada vez que el grupo pierde los PV de un miembro, cae uno. Las técnicas de área golpean a los miembros del grupo que estén dentro de su alcance; las de un solo objetivo, a un miembro.
-
 ### 13.10 Después del combate
 
 - **Recuperación:** al terminar un combate, los PV y el Chakra se quedan como están. El Chakra se recupera entero con unos minutos de descanso sin peligro. Los PV solo se recuperan con curación o con una noche completa de descanso (se recuperan todos), o cuando termina la misión. Claude narra el tiempo que pasa. Lo mismo vale para los NPC.
-- **Efectos** los de nivel básico desaparecen al terminar el combate; los medios y los críticos, y las Lesiones graves, siguen hasta que el PJ descansa con curación (un ninja médico o una técnica de curación) o termina la misión.
-- **Nunca Eludir:** quien tiene este defecto no puede huir ni rendirse.
-- **Huir** se rompe el combate si el que huye supera a sus perseguidores en Velocidad durante un turno completo o logra una acción sigilosa (13.6) fuera de su vista.
-- **Rendirse**
+- **Efectos:** los de nivel básico desaparecen al terminar el combate; los medios y los críticos, y las Lesiones graves, siguen hasta que el PJ descansa con curación (un ninja médico o una técnica de curación) o termina la misión.
+- **Huir:** se rompe el combate si el que huye supera a sus perseguidores en Velocidad durante un turno completo o logra una acción sigilosa (13.6) fuera de su vista.
+- **Rendirse** (no se puede con el defecto Nunca Eludir):
   - **El PJ:** se rinde declarándolo como una de sus acciones. El combate se detiene si el enemigo acepta la rendición; un NPC con motivos para matarlo (una venganza, Psicopatía, órdenes de no dejar testigos) puede no aceptarla, y entonces el combate sigue.
   - **Consecuencias:** según quién gane y sus motivos, el PJ queda capturado, interrogado, despojado de objetos o liberado. La misión cuenta como fracasada.
   - **Bingo:** rendirse no cambia el Bingo por sí solo; lo cambian sus consecuencias (por ejemplo, revelar secretos de la aldea en un interrogatorio).
   - **Los NPC:** se rinden o huyen según su carácter y su situación. El PJ decide si acepta su rendición; matar a quien se ha rendido puede cambiar el Bingo si se sabe, y hacia dónde depende de quién era y de cómo lo vea quien se entera (sección 9).
 
 ## 14. Efectos y estadísticas de cuerpo en combate
+
+> Qué hacen los efectos de las técnicas en cada estadística de cuerpo.
 
 **Dos métodos de cálculo:**
 - **Intensidad:** el valor del efecto marca el nivel. Básico = 1 a 14; Medio = 15 a 22; Crítico = 23 o más. Los efectos de una misma ofensiva se suman. Si el valor final es 0 o menos, no se aplica.
@@ -719,11 +756,12 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 
 ## 15. Inventario y objetos
 
+> Tres bolsillos de 5 puntos, equipo gratis según tu rango y la Tienda.
+
 ### 15.1 Inventario
 
 - Tres categorías independientes: **Armas Arrojadizas**, **Armas Empuñadas** y **Herramientas**, con **5 puntos de capacidad** cada una.
 - Tamaño de los objetos: pequeño = 1 punto; mediano = 2; grande = 3.
-- La virtud Bien Organizado permite llevar un objeto más de cada tipo (salvo espadas).
 - Claude lleva el inventario en la ficha y avisa si se supera la capacidad.
 
 ### 15.2 Equipamiento militar (gratis por rango, se reclama una sola vez)
@@ -769,18 +807,17 @@ La lista completa (tamaño, precio en Ryos, munición, descripción y efectos) e
 
 ## 16. NPC
 
-Los NPC son todos los personajes que lleva Claude.
+> Todos los personajes que no son tu PJ los lleva Claude.
 
-- **Mismas reglas que el PJ:** todo NPC que pueda combatir tiene ficha propia, hecha con las mismas reglas: puntos de atributo y de cuerpo según su nivel, Vida y Chakra con la fórmula de la sección 6.3 y técnicas según su nivel y su rango. En combate tiene 3 acciones por turno, cooldowns, coste de chakra, límite de nivel 5 por jutsu y tiradas de Sigilo.
-- **Todos los NPC tienen rango** y actúan según él. El nivel mínimo de los NPC combativos de una misión es el del rango de la misión (sección 4.2).
 - **Tipos de NPC:**
   - **Civiles:** la gente corriente del mundo. No combaten. Algunos pueden ser importantes para el PJ a nivel sentimental.
   - **NPC de una escena:** bandidos, guardias, ninjas rasos.
   - **NPC importantes:** rivales, compañeros, maestros y villanos con peso en la historia del PJ, con sus motivaciones y su trasfondo. Un villano es una amenaza real: no cae la primera vez que aparece.
   - **Personajes del mundo:** los cinco Kage, los Sannin y los líderes de las organizaciones. Son importantes para el mundo, y lo que hacen ocurre aunque el PJ no se entere.
-- **Técnicas que el PJ no puede aprender:** algunos enemigos fuertes usan técnicas de clanes errantes, de aldeas menores o de caminos especiales. El PJ puede enfrentarse a ellas, pero no aprenderlas.
-- **Contra el metarol:** el jugador nunca ve la ficha de un NPC, ni en la sesión ni en los chats off-rol. Claude solo revela los valores que hacen falta para resolver cada acción (daño, nivel del jutsu, resultado de una comparativa). De su Vida, su Chakra y sus efectos, el jugador sabe lo que el PJ puede percibir (por ejemplo, «está malherido», «jadea agotado»).
-- Claude prepara la ficha del NPC **antes** del combate y la mantiene fija durante él.
+- **Siguen las mismas reglas que tu PJ:** los que combaten tienen su ficha, su rango y sus técnicas, y pueden ser más fuertes o más débiles que tu PJ.
+- **No ves sus fichas.** Claude solo te dice lo necesario para resolver cada acción (daño, nivel del jutsu, resultado de una comparativa) y lo que tu PJ puede notar («está malherido», «jadea agotado»).
+- **Técnicas que no puedes aprender:** algunos enemigos fuertes usan técnicas de clanes errantes, de aldeas menores o de caminos especiales.
+- **Más allá de las cinco grandes aldeas** hay más países y aldeas (Gran Cordillera del Oeste, Países del Mar del Norte y del Este, Reinos del Sur…), con sus propias técnicas.
 
 ### 16.1 Vínculo
 
@@ -797,36 +834,28 @@ Cada NPC importante tiene un **Vínculo** con el PJ: un número de **-50 a +50**
 | +50 | Mejor amigo o pareja |
 
 - **Valor inicial:** el **maestro de clan** (sección 17) empieza en **+10**. El **titular de un pacto** empieza en 0. Los dos compañeros de equipo y el maestro del equipo empiezan en +5; los villanos, en -10; el resto, en 0.
-- **Maestro obligatorio:** el titular de un pacto y el maestro de clan (sección 11) solo enseñan con Vínculo **+10 o más**. Por debajo, esa misión de aprendizaje no se puede hacer con él hasta que el Vínculo vuelva a +10.
 - **Cómo cambia:** solo por lo que el PJ hace en la historia. Al terminar cada misión, Claude ajusta el Vínculo de los NPC importantes que hayan participado en ella o a los que afecte lo ocurrido, y anuncia los cambios junto a la recompensa:
   - **±1 a ±3:** el trato normal durante la misión (ayudarle, escucharle, cumplir lo prometido; o despreciarle, mentirle, dejarle solo).
   - **±5:** un acto importante para ese NPC (salvarle la vida o a alguien que quiere; traicionarle o herir a alguien que quiere).
   - **±10:** un acto que marca la relación para siempre. Como máximo una vez por misión y NPC.
 - **Límite por misión:** el Vínculo de un NPC cambia como máximo 10 puntos en una misión.
 
-### 16.2 Otras aldeas y clanes
-
-El PJ es de una de las cinco grandes aldeas, pero el mundo incluye más países y aldeas (Gran Cordillera del Oeste, Países del Mar del Norte y del Este, Reinos del Sur, etc.). Los NPC de esas aldeas siguen las mismas reglas y pueden usar técnicas propias de su aldea o de su clan.
-
 ## 17. La clase, los equipos y los maestros
+
+> Tu clase de la academia, tu equipo de 3 Genin y tus maestros.
 
 Siguiendo el canon de Naruto, los estudiantes empiezan juntos en la academia y, al graduarse, se dividen en **equipos de 3 Genin con un maestro**, que es Jōnin como mínimo.
 
 - **La clase del PJ:** el PJ y sus compañeros de academia. Al llegar a Genin, en la primera misión de historia tras la misión de academia (sección 4.1), la clase se divide en **4 equipos de Genin con sus maestros**, más el **equipo del PJ** (el PJ, sus dos compañeros y su maestro).
 - **Son personajes importantes de la historia** (sección 16): los compañeros de equipo, los alumnos de los otros equipos y todos los maestros.
-- **Los maestros de equipo** tienen la ficha de su rango, muy superior a la de un Genin (sección 1). Un alumno puede llegar a superarlos al subir de rango. A veces pueden enseñar también a alumnos de otros equipos.
-- **Qué enseñan los maestros:** el maestro solo es obligatorio para el pacto de invocación con su jutsu base y para las tres primeras misiones de aprendizaje del árbol del clan (sección 11). En el resto de misiones de aprendizaje puede aparecer a nivel narrativo.
+- **Los maestros de equipo** tienen la ficha de su rango, muy superior a la de un Genin. Un alumno puede llegar a superarlos al subir de rango. A veces pueden enseñar también a alumnos de otros equipos.
 - **Evolución de los compañeros:** los compañeros de equipo y de clase **suben de nivel** con la historia y **pueden superar al PJ**. También pueden **quedarse atrás**.
 - **El maestro de clan:** para aprender las técnicas de su **clan**, el PJ tiene **un solo** maestro, un personaje importante del propio clan. Puede ser el **líder del clan**, un **familiar** (padre, tío, etc.) o ambos a la vez. Claude lo elige según la historia o las virtudes y defectos del PJ. Es el maestro de las tres primeras misiones de aprendizaje del árbol del clan (sección 11) y puede seguir acompañando las siguientes a nivel narrativo.
-
-### 17.1 Cuerpos de clan
-
-Cada clan tiene un cuerpo o especialidad en su aldea (policía, rastreadores, espionaje, etc.). Es parte de la ambientación y se lleva de forma narrativa.
-
-- El PJ puede unirse al cuerpo de **su propio clan** si lo decide en la historia: un Uchiha puede ser policía de Konoha.
-- Pertenecer a un cuerpo da pie a escenas e historias propias (patrullar, investigar, rastrear) y cambia cómo tratan al PJ los NPC de la aldea.
+- **Cuerpos de clan:** cada clan tiene un cuerpo en su aldea (policía, rastreadores, espionaje…). Tu PJ puede unirse al de su propio clan en la historia, y eso le da escenas propias y cambia cómo lo tratan en la aldea.
 
 ## 18. Organizaciones
+
+> Grupos de renegados: puedes unirte a uno, infiltrarte o fundar el tuyo.
 
 ### 18.1 Existencia y secreto
 
@@ -835,7 +864,7 @@ En el mundo hay organizaciones de renegados. Sus miembros son NPC que controla C
 ### 18.2 Unirse a una organización
 
 - El PJ puede unirse a una organización cuando esta se lo ofrece en la historia o la encuentra por sí mismo.
-- Unirse implica **dejar su aldea**: se vuelve **renegado** y su Bingo cambia de signo (sección 9.3). Esto se aplica con todas sus consecuencias (el defecto Lealtad, por ejemplo, lo impide salvo causa lógica).
+- Unirse implica **dejar su aldea**: se vuelve **renegado** (sección 9.3). El defecto Lealtad lo impide salvo causa lógica.
 - Si el PJ abandona la organización, Claude decide en la historia qué consecuencias tiene.
 
 ### 18.3 Infiltrarse
@@ -847,12 +876,11 @@ En el mundo hay organizaciones de renegados. Sus miembros son NPC que controla C
 
 ### 18.4 Reputación y misiones de organización
 
-- **Reputación:** depende del nivel de Bingo de la organización (Desconocida, Sospechosa, Buscada, Peligrosa o Amenaza mundial, según los tramos negativos de la sección 9.2). Afecta a cómo reaccionan otros personajes y facciones.
-- **Bingo de una organización:** es **solo negativo**: la organización es siempre un grupo de renegados. Es la **suma del Bingo negativo de todos sus miembros** (incluido el PJ, si es miembro, cuyo Bingo ya cambió de signo al unirse, sección 9.3). El resultado se coloca en la columna **Negativo** de los tramos de la sección 9.2 (Sospechosa, Buscada, Peligrosa o Amenaza mundial) para saber su reputación. No tiene tope por rango.
+- **Reputación:** el Bingo de una organización es siempre negativo: la suma del de todos sus miembros. Según su tramo (sección 9.2) es Desconocida, Sospechosa, Buscada, Peligrosa o Amenaza mundial. Afecta a cómo reaccionan otros personajes y facciones.
 - **Misiones de organización:** funcionan como misiones normales; cada integrante que participa suma un **10% extra** a la recompensa de todos. Normalmente no dan Bingo.
 - Una organización puede tener vestimenta propia, solo estética.
 - **Fundar una organización propia:** el PJ puede crear una, con miembros NPC que controla Claude. Requisitos:
   1. **Seis NPC como mínimo** que el PJ convenza para unirse. Deben ser personajes con ficha propia (sección 16), capaces de **dejarlo todo** (aldea, familia, rango) para unirse. Deben tener **Bingo negativo de nivel 3 o 4** (−31 o menos, sección 9.2), como los miembros de las demás organizaciones.
   2. **Valores compartidos:** la organización debe promover valores que esos seis NPC comparten de verdad. Claude interpreta a cada NPC y decide si el PJ lo convence según lo que diga y haga en la historia, no por una tirada.
   3. **Conflicto con las aldeas:** los valores de la organización deben tener **algún punto de conflicto** con los de las aldeas que los siguen (las de esos NPC y las del PJ). Si no hay conflicto, no se funda una organización: sería un cuerpo de la aldea o un grupo sin importancia.
-  - **Fundar una organización convierte al PJ en renegado**, con las mismas consecuencias que unirse a una (sección 18.2): pierde su aldea y su Bingo cambia de signo (sección 9.3). Los defectos como Lealtad lo impiden salvo causa lógica.
+  - **Fundar una organización convierte al PJ en renegado,** igual que unirse a una (sección 18.2).

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -19,11 +19,29 @@ import { espacio, radio } from '@/theme';
  * Chat con Claude. Cada modo tiene su propio historial y su propio prompt de
  * sistema en el backend (instrucciones del proyecto, MODOS Y PROMPTS).
  */
-export function Chat({ modo, placeholder }: { modo: ModoChat; placeholder?: string }) {
+export function Chat({
+  modo,
+  placeholder,
+  inicial,
+  pedido,
+}: {
+  modo: ModoChat;
+  placeholder?: string;
+  inicial?: string;
+  /** Mensaje que manda otra parte de la pantalla (p. ej. «Pedírselo» en la Tienda). Cambia `n` para mandarlo. */
+  pedido?: { texto: string; n: number } | null;
+}) {
   const { data: mensajes = [], isLoading } = useMensajes(modo);
   const enviar = useEnviarMensaje(modo);
-  const [borrador, setBorrador] = useState('');
+  // `inicial`: texto ya escrito (p. ej. «Sobre la sección 13…» desde las Normas).
+  const [borrador, setBorrador] = useState(inicial ?? '');
   const { paleta, texto } = useTema();
+
+  useEffect(() => {
+    if (pedido?.texto) enviar.mutate(pedido.texto);
+    // Solo cuando llega un pedido nuevo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedido?.n]);
 
   const mandar = () => {
     const contenido = borrador.trim();

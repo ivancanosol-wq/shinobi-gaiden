@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { queryClient } from '@/api/consultas';
 import { ProveedorSesion } from '@/api/sesion';
 import { SimboloAldea } from '@/aldeas';
+import { ProveedorEnlacesNormas } from '@/components/enlaces-normas';
 import { FondoTema, ProveedorTema, useTema } from '@/components/tema';
 import { fuentes } from '@/theme';
 
@@ -17,7 +18,9 @@ export default function Layout() {
     <QueryClientProvider client={queryClient}>
       <ProveedorSesion>
         <ProveedorTema>
-          <Navegacion />
+          <ProveedorEnlacesNormas>
+            <Navegacion />
+          </ProveedorEnlacesNormas>
         </ProveedorTema>
       </ProveedorSesion>
     </QueryClientProvider>

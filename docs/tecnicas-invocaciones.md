@@ -8,17 +8,16 @@ Las **12 familias** de invocación: Gama, Serpientes, Babosas, Gatos, Arañas, M
 
 ## Reglas generales de las invocaciones
 
-- **Una familia animal = un árbol de invocación.** Tener el árbol es tener el **pacto**, y se pueden aprender todas sus técnicas.
+- **Una familia animal = un árbol de invocación = un pacto.** Solo se puede tener **un pacto**, y es **permanente**: no se puede abandonar, cambiar ni combinar con otra familia. Del árbol del pacto se pueden aprender todas las técnicas.
 - **El pacto se firma en la primera misión de aprendizaje** (sección 11). El maestro es el **titular** de ese pacto, un NPC importante. Hay **12 pactos con 12 titulares**: los 5 Kage (uno cada uno), un Sannin por aldea (5), un líder de organización (1) y un Sannin renegado (1). El reparto de animales está en `personajes-del-mundo.md`.
-- **Solo un pacto a la vez:** un personaje solo puede tener **un árbol de invocación**, es decir, un único pacto. No se pueden combinar familias. **El pacto es permanente:** no se puede abandonar ni cambiar.
 - **Jutsu base (Kuchiyose):** invoca al animal. Usa las **estadísticas del invocador**, como el Ninken. **Actúa en el turno del invocador**, gastando una de sus 3 acciones.
 - **Tamaño y Vida de la invocación:** la Vida es un porcentaje de la Vida máxima del invocador.
 
 | Tamaño | Vida | Coste de Chakra | Cómo se consigue |
 |---|---|---|---|
 | Pequeño | 20% | 15 + 5 por turno | Jutsu base |
-| Mediano | 40% | 30 + 10 por turno | Rama 1, nivel 2 |
-| Grande | 70% | 45 + 15 por turno | Rama 1, nivel 4 |
+| Mediano | 40% | 30 + 10 por turno | Mejora «Invocación mediana» de la rama 1 (nivel 2) |
+| Grande | 70% | 45 + 15 por turno | Mejora «Invocación grande» de la rama 1 (nivel 4; requiere la mediana) |
 
 - **Los jefes de invocación no acuden por capricho:** los sapos jefe (y los de las demás familias) son personajes con voluntad. Aunque el invocador tenga el pacto, **solo aparecen si la situación es realmente importante** y si lo considera Claude según su carácter y su relación con el invocador. Si no acuden, Claude lo narra. **También pueden aparecer y marcharse** cuando consideren que ya no hace falta su ayuda, o si el invocador los trata mal o abusa de ellos. En ese caso el invocador pierde la acción pero no gasta el Chakra. Los sapos normales (pequeño, mediano y grande) sí acuden siempre.
 - **Se desinvoca** al llegar a 0 de Vida, por decisión del invocador o cuando este se queda sin Chakra para mantenerla.
@@ -56,7 +55,7 @@ El sapo usa los **atributos del invocador** (FUE, DES, CCK, INT), como el Ninken
 - Se empieza con el **jutsu base** y una rama activa con su jutsu de rama (sección 10 de las normas).
 - Cada **nivel de rama** (hasta 3) permite elegir **2 de las 6 mejoras** de esa rama.
 - Cada **3 niveles acumulados** en el árbol se desbloquea una **especialidad** (máximo 3), de cualquier rama.
-- Cada rama nueva y cada nivel de rama se aprenden con una misión de aprendizaje con el titular del pacto (sección 11).
+- La primera misión de aprendizaje (el pacto y su jutsu base) se hace con el titular del pacto; cada rama nueva y cada nivel de rama se aprenden después con los animales del pacto, sin el titular (sección 11).
 
 ### Jutsu base del árbol
 
