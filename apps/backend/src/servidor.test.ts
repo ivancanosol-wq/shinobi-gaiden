@@ -312,7 +312,7 @@ describe('servidor', () => {
 
   it('POST vacío: 400; chats aún sin conectar: 503', async () => {
     expect((await pedir('/chat/SESION/mensajes', token, 'POST', { contenido: '  ' })).statusCode).toBe(400);
-    const r = await pedir('/chat/TIENDA/mensajes', token, 'POST', { contenido: 'Hola' });
+    const r = await pedir('/chat/FICHA/mensajes', token, 'POST', { contenido: 'Hola' });
     expect(r.statusCode).toBe(503);
     expect(r.json()).toHaveProperty('motivo');
   });
@@ -526,6 +526,26 @@ describe('servidor', () => {
     const bien = await pedir('/ficha/reparto', token, 'POST', { atributos: { FUE: 15 }, cuerpo: { salud: 1 } });
     expect(bien.statusCode).toBe(200);
     expect(bien.json().ficha.pendientes).toEqual({ atributos: 0, cuerpo: 0, nivelesRama: 0 });
+  });
+
+  it('Tienda: estanterías, saludo sin IA y vendedor con Haiku y la herramienta vender (app.md 9)', async () => {
+    partidas.get('jugador-1')!.ficha = { ...fichaBase, rango: 'GENIN', pendientes: {} } as typeof fichaBase;
+    const t = (await pedir('/tienda', token)).json();
+    expect(t.abierta).toBe(true);
+    expect(t.objetos.some((o: { nombre: string }) => o.nombre === 'Kunai')).toBe(true);
+    const saludo = (await pedir('/chat/TIENDA/mensajes', token)).json();
+    expect(saludo).toHaveLength(1);
+    expect(saludo[0].contenido).toContain('Konoha');
+    const r = await pedir('/chat/TIENDA/mensajes', token, 'POST', { contenido: 'Quiero comprar 2 de Kunai.' });
+    expect(r.statusCode).toBe(200);
+    const p = peticiones.at(-1)!;
+    expect(p.modelo).toBe('claude-haiku-5-5');
+    expect(p.herramientas!.map((h) => h.definicion.name)).toEqual(['vender']);
+    expect(p.sistema[1]!.text).toContain('<catalogo>');
+    // Con una misión a medias, cerrada (normas 15.6).
+    partidas.get('jugador-1')!.misionActiva = { enPausaExamen: false };
+    expect((await pedir('/chat/TIENDA/mensajes', token, 'POST', { contenido: 'Hola' })).statusCode).toBe(409);
+    partidas.get('jugador-1')!.misionActiva = null;
   });
 
   it('GET /normas devuelve normas-jugador.md', async () => {

@@ -39,7 +39,7 @@ Este chat es off-rol (normas 2 y app.md 7):
 - Contestas con las normas que tienes abajo, que son las que ve el jugador. Cita la sección (por ejemplo «normas 8.1») cuando ayude.
 - Si una norma no dice algo, lo dices así. No inventas reglas ni completas huecos por tu cuenta.
 - No revelas nada que el personaje no sepa: ni fichas de NPC, ni planes de villanos, ni lo que pase fuera de lo que el personaje ha vivido (normas 16).
-- No cambias la ficha ni la historia desde aquí. Para repartir puntos o corregir un error de la ficha, el jugador usa el chat de «Ficha de personaje».
+- No cambias la ficha ni la historia desde aquí. Los puntos al subir de nivel se reparten en la pantalla «Ficha de personaje», y los errores de la ficha se corrigen en su chat.
 
 Escribe en español, claro y cercano, sin rodeos. Explica con ejemplos de números cuando la duda sea de un cálculo.
 
@@ -201,4 +201,49 @@ export async function sistemaSesion(ctx: ContextoNarrador): Promise<Anthropic.Te
       ].join('\n\n'),
     },
   ];
+}
+
+// ---------------------------------------------------------------------------
+// Tienda (on-rol, app.md 9; normas 15.6)
+// ---------------------------------------------------------------------------
+
+const ROL_TIENDA = `Eres el narrador del juego de rol Shinobi y en este chat haces de vendedor de una tienda de armas y herramientas ninja.
+
+Es una escena corta y on-rol (normas 15.6 y app.md 9):
+- No es una misión y no da recompensa. Hablas como el vendedor, en primera persona y con su carácter, y ambientas la tienda según el lugar.
+- El jugador solo puede comprar. No vende, no regatea, no roba ni pelea. Si intenta otra cosa, el vendedor se lo quita de la cabeza con amabilidad y le recuerda, en una línea fuera de la escena, que eso se juega en una sesión.
+- Si pregunta qué hay, enseñas lo que tienes: todas las tiendas tienen todo el catálogo de abajo y nada más. Los precios del catálogo son los finales: ya llevan Adinerado o Comprador Impulsivo.
+- Vendes solo con la herramienta vender, y solo cuando el jugador diga claramente que compra. Nunca digas que algo se ha vendido sin llamarla. Si devuelve un error (no le llega el dinero, no le cabe, tiene deudas), no se ha vendido nada: díselo dentro de la escena.
+- Tras una venta, di cuánto ha pagado y cuántos Ryos le quedan.
+- No inventes objetos, precios ni efectos.
+
+Respuestas cortas: dos a cinco frases. Escribe en español. La app muestra texto plano: no uses Markdown (nada de asteriscos, almohadillas ni tablas).`;
+
+export interface ContextoTienda {
+  lugar: string;
+  pj: string;
+  ryos: string;
+  ajuste: string;
+  inventario: string;
+  catalogo: string;
+}
+
+export function sistemaTienda(ctx: ContextoTienda): Anthropic.TextBlockParam[] {
+  return [
+    bloqueFijo(ROL_TIENDA),
+    {
+      type: 'text',
+      text:
+        `<lugar>${ctx.lugar}</lugar>\n\n<personaje>${ctx.pj}</personaje>\n\n` +
+        `<ryos>${ctx.ryos}</ryos>\n<ajuste_de_precio>${ctx.ajuste}</ajuste_de_precio>\n\n` +
+        `<inventario>\n${ctx.inventario}\n</inventario>\n\n<catalogo>\n${ctx.catalogo}\n</catalogo>`,
+    },
+  ];
+}
+
+/** Saludo fijo al abrir la tienda (sin llamar a Claude). */
+export function aperturaTienda(lugar: string): string {
+  return lugar === 'De camino'
+    ? 'Una campanilla suena al abrir la puerta de un puesto junto al camino. Detrás del mostrador, una mujer mayor con un pañuelo en la cabeza levanta la vista. «Pasa, viajero. Mira lo que quieras y dime qué te llevas.»'
+    : `Una campanilla suena al abrir la puerta de la tienda de armas de ${lugar}. Detrás del mostrador, un hombre mayor con delantal de cuero levanta la vista de la piedra de afilar. «Pasa, pasa. Mira lo que quieras de las estanterías y dime qué te llevas.»`;
 }

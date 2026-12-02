@@ -264,6 +264,8 @@ export interface FichaPJ {
   tecnicasGenerales: TecnicaNivelPJ[];
   invocacion: string | null;
   inventario: { arrojadizas: ObjetoPJ[]; empunadas: ObjetoPJ[]; herramientas: ObjetoPJ[] };
+  /** Normas 15.2: equipo por rango (bandana, porta-kunais…). Solo estético: no ocupa espacio. */
+  equipo?: string[];
   /** Puntos por categoría: 5 (normas 15.1). */
   capacidad: number;
   perfil: { psicologia: string; apariencia: string; historia: string };

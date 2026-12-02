@@ -93,8 +93,12 @@ necesita; usa caché de prompt para la parte fija (normas y técnicas).
   pantalla (`app/tienda.tsx`) tiene mostrador, estanterías con buscador y el chat
   del vendedor; «Pedírselo» escribe «Quiero comprar…». Lo acumulable (arrojadizas
   y herramientas con munición > 1) se compra con cantidad; cada compra ocupa su
-  tamaño. Lógica en `src/api/tienda-logica.ts`. Falta en el backend: `GET /tienda`
-  (`EstadoTienda`) y la herramienta de venta del modo TIENDA usando esa lógica.
+  tamaño. Reglas en `packages/motor/src/tienda.ts` (las usan el servidor y la demo;
+  la app las importa con `@shinobi/motor` gracias a `apps/mobile/metro.config.js`).
+  Servidor (`apps/backend/src/tienda.ts`): `GET /tienda` (`EstadoTienda`) y modo
+  TIENDA con Haiku 5.5, saludo fijo sin IA y la herramienta `vender`. Las compras se
+  guardan en `datos.inventario` como `{ nombre, categoria, tamano, municion }`; el
+  equipo por rango (normas 15.2) va aparte (`FichaPJ.equipo`) y no ocupa espacio.
 - Fracaso en misión de aprendizaje: sin EXP ni Ryos, vuelve a empezar y el
   contador se reinicia (normas 11).
 - Neon en vez de Supabase; Prisma como ORM; Neon Auth gratis (60.000 MAU).

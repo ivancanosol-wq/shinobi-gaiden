@@ -250,6 +250,8 @@ function pasoSesion(): string {
     f.nivel = 2;
     f.expSiguiente = 150;
     f.pendientes = { atributos: 15, cuerpo: 1, nivelesRama: 1 };
+    // Normas 4.1 y 15.2: al superar la academia recibe su equipo de Genin.
+    f.equipo = ['Bandana Ninja', 'Porta-Kunais', 'Porta-Utilidades Ninja'];
     // Normas 13.10: al terminar la misión se recuperan todos los PV y el Chakra.
     f.vida = f.vidaMax;
     f.chakra = f.chakraMax;
@@ -380,7 +382,7 @@ const FRASES_VENTA = [
   'Hecho. Vuelve cuando quieras, shinobi.',
 ];
 
-/** En la app de verdad esto lo hace Claude con una herramienta que usa tienda-logica. */
+/** En la app de verdad vende Claude con la herramienta «vender» del servidor, con las mismas reglas del motor. */
 function venta(texto: string): string {
   const t = texto.toLowerCase();
   const objeto = [...CATALOGO].sort((a, b) => b.nombre.length - a.nombre.length).find((o) => t.includes(o.nombre.toLowerCase()));
