@@ -8,6 +8,7 @@ import type {
   DatosFormulario,
   DocumentoTecnicas,
   EstadoPartida,
+  EstadoTienda,
   FichaPJ,
   InfoClave,
   MensajeChat,
@@ -60,6 +61,11 @@ export function useEnviarMensaje(modo: ModoChat) {
       ]);
       // Claude cambia el estado con herramientas: refrescamos barras y bloqueos.
       cliente.setQueryData(claves.estado, respuesta.estado);
+      // En la Tienda el vendedor puede haber vendido algo: Ryos e inventario.
+      if (modo === 'TIENDA') {
+        cliente.invalidateQueries({ queryKey: ['tienda'] });
+        cliente.invalidateQueries({ queryKey: claves.ficha });
+      }
     },
   });
 }
@@ -107,7 +113,13 @@ export function useGuardarClave() {
         : api<InfoClave>('/jugador/clave', { method: 'PUT', body: JSON.stringify({ clave }) }),
     onSuccess: (info) => {
       cliente.setQueryData(claves.clave, info);
-      cliente.invalidateQueries({ queryKey: claves.estado });
+      // Se espera al estado nuevo antes de volver al menú (si no, el menú ve
+      // aún «sin clave» y vuelve a mandar a /clave).
+      return cliente.fetchQuery({
+        queryKey: claves.estado,
+        queryFn: () => api<EstadoPartida>('/partida/estado'),
+        staleTime: 0,
+      });
     },
   });
 }
@@ -203,5 +215,13 @@ export function useDocumentoTecnicas(documento: string, parte?: string) {
       ),
     staleTime: 60 * 60 * 1000,
     enabled: !!documento,
+  });
+}
+
+/** Tienda (app.md 9): lo que se ve en las estanterías, con precios ya ajustados al PJ, Ryos e inventario. */
+export function useTienda() {
+  return useQuery({
+    queryKey: ['tienda'],
+    queryFn: () => api<EstadoTienda>('/tienda'),
   });
 }

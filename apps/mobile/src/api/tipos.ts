@@ -312,3 +312,44 @@ export interface DocumentoTecnicas {
   intro: string;
   secciones: SeccionDocumento[];
 }
+
+/* ------------------------------------------------------------------------ */
+/* Tienda (app.md 9; normas 15): Claude de vendedor.                          */
+/* ------------------------------------------------------------------------ */
+
+export type CategoriaTienda = 'arrojadizas' | 'empunadas' | 'herramientas';
+
+/** Un objeto del catálogo de objetos.md que se puede comprar. */
+export interface ObjetoTienda {
+  nombre: string;
+  categoria: CategoriaTienda;
+  tamano: 1 | 2 | 3;
+  /** Unidades o usos por compra. */
+  municion: number;
+  /** Se puede comprar varias veces de golpe (arrojadizas y herramientas con munición > 1). */
+  acumulable: boolean;
+  /** Cuántos se pueden comprar ahora (Ryos y espacio), hasta 10; 1 si no es acumulable. */
+  maximo: number;
+  /** Precio de objetos.md, sin dividir. */
+  precioCatalogo: number;
+  /** Precio en la Tienda (entre 4, normas 15.5), sin Adinerado ni Comprador. */
+  precio: number;
+  descripcion: string;
+  efectos: string[];
+}
+
+/** GET /tienda: lo que se ve en las estanterías. Las compras las hace el vendedor (Claude) en el chat. */
+export interface EstadoTienda {
+  abierta: boolean;
+  motivoCerrada: string | null;
+  /** Dónde está el PJ al terminar su última misión (normas 15.6). */
+  lugar: string;
+  ryos: number;
+  /** Adinerado −10 %, Comprador Impulsivo +20 % (normas 7). */
+  ajuste: { porcentaje: number; motivo: string | null };
+  inventario: FichaPJ['inventario'];
+  capacidad: number;
+  bienOrganizado: boolean;
+  objetos: ObjetoTienda[];
+}
+

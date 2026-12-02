@@ -49,6 +49,18 @@ documentos del proyecto «App De Shinobi Gaiden» de claude.ai y los ponga ahí.
 - Fichas de PJ y NPC en JSON con esquema fijo (normas 5.3). Las de NPC nunca se
   envían a la app.
 
+## Demo web (para probar en el móvil sin instalar nada)
+
+- La versión **web** de la app es la demo: `src/api/cliente.web.ts`, `auth.web.ts` y
+  `sesion.web.tsx` sustituyen al backend y a Neon Auth por `src/api/demo/demo.ts`
+  (backend simulado en memoria). Android usa los `.ts` normales y nunca carga la demo.
+- Los datos de la demo (normas, técnicas, objetos, opciones de creación) salen de
+  `docs/` con `cd apps/backend && npx tsx scripts/datos-demo.ts` →
+  `apps/mobile/src/api/demo/datos-demo.json`. Regenéralo si cambian los docs.
+- Publicar: `cd apps/mobile && npx expo export -p web` y meter el JS y los PNG/TTF
+  en un solo HTML (con `history.replaceState(null,'','/')` en el head).
+  Enlace: https://claude.ai/artifact/JrR65Vz5SpLvaQ8v2zdyU2
+
 ## Modos y prompts
 
 Cada botón abre un chat con su prompt de sistema. On-rol: Creación, Sesión,
@@ -76,6 +88,12 @@ necesita; usa caché de prompt para la parte fija (normas y técnicas).
 
 - Tienda: precio de `objetos.md` ÷ 4 hacia abajo; Adinerado y Comprador
   Impulsivo se aplican después y se redondea hacia arriba (normas 15.5).
+- Tienda con IA (decisión del usuario, 2-12-2026): Claude hace de vendedor. La
+  pantalla (`app/tienda.tsx`) tiene mostrador, estanterías con buscador y el chat
+  del vendedor; «Pedírselo» escribe «Quiero comprar…». Lo acumulable (arrojadizas
+  y herramientas con munición > 1) se compra con cantidad; cada compra ocupa su
+  tamaño. Lógica en `src/api/tienda-logica.ts`. Falta en el backend: `GET /tienda`
+  (`EstadoTienda`) y la herramienta de venta del modo TIENDA usando esa lógica.
 - Fracaso en misión de aprendizaje: sin EXP ni Ryos, vuelve a empezar y el
   contador se reinicia (normas 11).
 - Neon en vez de Supabase; Prisma como ORM; Neon Auth gratis (60.000 MAU).
