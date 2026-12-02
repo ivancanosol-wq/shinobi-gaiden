@@ -4,31 +4,34 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useFicha } from '@/api/consultas';
 import { Chat } from '@/components/chat';
 import { FichaPersonaje } from '@/components/ficha-pj';
+import { FormularioReparto } from '@/components/formulario-reparto';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes } from '@/theme';
 
 /**
  * Ficha de personaje (app.md 6): la ficha completa, dibujada con el tema de la
- * aldea, y un chat off-rol para repartir puntos al subir de nivel y corregir
- * errores de cálculo. Si el backend aún no manda la ficha con datos, se
- * muestra el texto tal cual.
+ * aldea, y un chat off-rol para corregir errores. Lo ganado al subir de nivel
+ * se reparte con un formulario, sin IA (decisión del usuario, 2-12-2026). Si
+ * el backend aún no manda la ficha con datos, se muestra el texto tal cual.
  */
 export default function Ficha() {
   const { data, isLoading } = useFicha();
-  const [vista, setVista] = useState<'ficha' | 'chat'>('ficha');
+  const [vista, setVista] = useState<'ficha' | 'chat' | 'reparto'>('ficha');
   const { paleta, texto } = useTema();
   return (
     <View style={styles.contenedor}>
       <View style={[styles.pestanas, { borderBottomColor: paleta.borde, backgroundColor: paleta.superficieAlta }]}>
-        <Pestana activa={vista === 'ficha'} titulo="Ficha" onPress={() => setVista('ficha')} />
+        <Pestana activa={vista !== 'chat'} titulo="Ficha" onPress={() => setVista('ficha')} />
         <Pestana activa={vista === 'chat'} titulo="Preguntar" onPress={() => setVista('chat')} />
       </View>
       {vista === 'chat' ? (
-        <Chat modo="FICHA" placeholder="Reparte puntos o señala un error…" />
+        <Chat modo="FICHA" placeholder="Señala un error de tu ficha…" />
+      ) : vista === 'reparto' ? (
+        <FormularioReparto alTerminar={() => setVista('ficha')} />
       ) : isLoading ? (
         <ActivityIndicator style={{ marginTop: espacio.xl }} color={paleta.acento} />
       ) : data?.ficha ? (
-        <FichaPersonaje ficha={data.ficha} />
+        <FichaPersonaje ficha={data.ficha} alRepartir={() => setVista('reparto')} />
       ) : (
         <ScrollView
           contentContainerStyle={[styles.documento, { backgroundColor: paleta.superficie, borderColor: paleta.borde }]}

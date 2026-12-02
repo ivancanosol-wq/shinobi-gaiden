@@ -5,11 +5,12 @@
  *
  * Uso (desde apps/backend): npx tsx scripts/datos-demo.ts
  */
-import { readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { opcionesCreacion } from '../src/creacion.js';
+import { detalleRama } from '../src/reparto.js';
 import { catalogoTecnicas, documentoTecnicas } from '../src/tecnicas.js';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
@@ -29,11 +30,23 @@ for (const c of categorias) {
   }
 }
 
+// Reparto al subir de nivel: mejoras y especialidades de cada rama de academia y de clan, por «árbol|rama».
+const ramas: Record<string, unknown> = {};
+for (const arbol of ['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia']) {
+  for (const r of [1, 2, 3]) ramas[`${arbol}|${r}`] = await detalleRama(docs, 'tecnicas-academia', arbol, r);
+}
+for (const archivo of (await readdir(docs)).filter((f) => /^clan-.*\.md$/.test(f))) {
+  const titulo = /^#\s+(.+?)\s*(\(|$)/m.exec(await readFile(path.join(docs, archivo), 'utf8'))?.[1]?.trim();
+  if (!titulo) continue;
+  for (const r of [1, 2, 3]) ramas[`${titulo}|${r}`] = await detalleRama(docs, archivo.replace(/\.md$/, ''), titulo, r);
+}
+
 const datos = {
   normas: await readFile(path.join(docs, 'normas-jugador.md'), 'utf8'),
   objetos: await readFile(path.join(docs, 'objetos.md'), 'utf8'),
   tecnicas: { categorias, documentos },
   opcionesCreacion: await opcionesCreacion(docs),
+  ramas,
 };
 await writeFile(salida, JSON.stringify(datos));
 console.log(`Escrito ${path.relative(raiz, salida)}: ${Object.keys(documentos).length} listas de técnicas.`);

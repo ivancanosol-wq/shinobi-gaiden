@@ -1,3 +1,4 @@
+import type { Atributos, Cuerpo } from '@shinobi/motor';
 import { Prisma, type PrismaClient, type RangoMision, type RangoShinobi, type TipoMision } from '@prisma/client';
 
 /**
@@ -41,6 +42,9 @@ export interface CambiosFicha {
   ryos?: number;
   rango?: RangoShinobi;
   pendientes?: Record<string, number>;
+  /** Reparto al subir de nivel (normas 8.1): atributos y cuerpo base. */
+  atributos?: Atributos;
+  cuerpo?: Cuerpo;
   datos?: Record<string, unknown>;
 }
 
@@ -88,6 +92,8 @@ export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
     ...(c.ryos !== undefined ? { ryos: c.ryos } : {}),
     ...(c.rango !== undefined ? { rango: c.rango } : {}),
     ...(c.pendientes !== undefined ? { pendientes: json(c.pendientes) } : {}),
+    ...(c.atributos !== undefined ? { atributos: json(c.atributos) } : {}),
+    ...(c.cuerpo !== undefined ? { cuerpo: json(c.cuerpo) } : {}),
     ...(c.datos !== undefined ? { datos: json(c.datos) } : {}),
   });
 

@@ -6,6 +6,7 @@ import { ALDEAS } from '@/aldeas';
 import { Avatar } from '@/components/avatar';
 import { BarraBingo } from '@/components/barra-bingo';
 import { BarraRecurso } from '@/components/barra-recurso';
+import { Boton } from '@/components/boton';
 import {
   CategoriaInventario,
   Dato,
@@ -38,7 +39,7 @@ type IdSeccion = (typeof SECCIONES)[number]['id'];
  * Ficha completa del PJ (normas 5.3, app.md 6) con el estilo de la aldea:
  * cabecera con medallón, índice de secciones y paneles de papel.
  */
-export function FichaPersonaje({ ficha }: { ficha: FichaPJ }) {
+export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepartir?: () => void }) {
   const { paleta, texto } = useTema();
   const scroll = useRef<ScrollViewInstance>(null);
   const posiciones = useRef<Partial<Record<IdSeccion, number>>>({});
@@ -87,8 +88,9 @@ export function FichaPersonaje({ ficha }: { ficha: FichaPJ }) {
             ]
               .filter(Boolean)
               .join(' · ')}
-            . Repártelos en la pestaña «Preguntar».
+            .
           </Text>
+          {alRepartir ? <Boton titulo="Repartir ahora" onPress={alRepartir} /> : null}
         </View>
       ) : null}
 

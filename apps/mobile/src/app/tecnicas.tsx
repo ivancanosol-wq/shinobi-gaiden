@@ -142,7 +142,7 @@ function ListaMias({ ficha }: { ficha: FichaPJ }) {
         {ficha.pendientes.nivelesRama > 0 ? (
           <Text style={[styles.mini, { color: paleta.sello }]}>
             Tienes {ficha.pendientes.nivelesRama} {ficha.pendientes.nivelesRama === 1 ? 'nivel de rama' : 'niveles de rama'} gratis
-            por repartir en el chat de la Ficha.
+            por repartir en la Ficha (botón «Repartir ahora»).
           </Text>
         ) : null}
       </Panel>

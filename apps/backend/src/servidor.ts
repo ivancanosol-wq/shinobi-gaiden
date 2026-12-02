@@ -16,6 +16,7 @@ import { opcionesCreacion } from './creacion.js';
 import { terminarCreacion, type DatosFormulario } from './creacion-final.js';
 import type { Redactor } from './redactor.js';
 import { fichaParaApp } from './ficha-datos.js';
+import { aplicarReparto, opcionesReparto, type PedidoRepartoApp } from './reparto.js';
 import { textoFicha } from './ficha-texto.js';
 import { catalogoTecnicas, documentoTecnicas } from './tecnicas.js';
 import { comprobarBorrador, type Borrador } from './herramientas/ficha.js';
@@ -311,6 +312,23 @@ export function construirServidor(deps: Dependencias) {
       if (!partida.ficha) throw new ErrorConMotivo(404, 'Todavía no tienes personaje');
       // Ficha con datos para la pantalla de Ficha y el texto de normas 5.3.
       return { ficha: await fichaParaApp(partida.ficha, partida, deps.rutaDocs), texto: textoFicha(partida.ficha, partida) };
+    });
+
+    // Reparto al subir de nivel (app.md 6, normas 8.1): formulario sin IA.
+    privado.get('/ficha/reparto', async (req) => {
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      if (!partida.ficha) throw new ErrorConMotivo(404, 'Todavía no tienes personaje');
+      return opcionesReparto(partida.ficha, deps.rutaDocs);
+    });
+
+    privado.post<{ Body: PedidoRepartoApp | undefined }>('/ficha/reparto', async (req) => {
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      if (!partida.ficha) throw new ErrorConMotivo(404, 'Todavía no tienes personaje');
+      const { problemas, cambios } = await aplicarReparto(partida.ficha, req.body ?? {}, deps.rutaDocs);
+      if (!cambios) throw new ErrorConMotivo(422, problemas.join('. '));
+      await deps.sesion.actualizarFicha(partida.id, cambios);
+      const ficha = { ...partida.ficha, ...cambios } as typeof partida.ficha;
+      return { ficha: await fichaParaApp(ficha, partida, deps.rutaDocs), texto: textoFicha(ficha, partida) };
     });
 
     // Lista de técnicas (app.md 8): catálogo y cada lista, leídos de los docs de técnicas.
