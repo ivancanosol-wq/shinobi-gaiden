@@ -1,0 +1,62 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+import { ErrorHerramienta } from './claude.js';
+import { buscarSeccion, seccionesDe, tecnicasPJ, trocear } from './documentos.js';
+import { leerDocumento, leerNorma, leerTecnica } from './herramientas/documentos.js';
+
+const rutaDocs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'docs');
+
+describe('trocear', () => {
+  it('saca secciones numeradas con sus subsecciones y salta los bloques de código', () => {
+    const s = trocear('# T\n## 1. Uno\nA\n### 1.1 Sub\nB\n```\n## no es título\n```\n## 2. Dos\nC');
+    expect(s.map((x) => x.id)).toEqual(['1', '1.1', '2']);
+    expect(s[0]!.texto).toContain('B');
+    expect(s[0]!.texto).toContain('## no es título');
+    expect(s[1]!.texto).not.toContain('Dos');
+  });
+
+  it('busca por número, por título y sin acentos', async () => {
+    const normas = await seccionesDe(rutaDocs, 'normas-jugador.md');
+    expect(buscarSeccion(normas, '8.1')!.titulo).toContain('Niveles');
+    expect(buscarSeccion(normas, 'normas 13')!.id).toBe('13');
+    const clanes = await seccionesDe(rutaDocs, 'resumen-clanes.md');
+    expect(buscarSeccion(clanes, 'hyuga')!.titulo).toBe('Hyūga');
+  });
+});
+
+describe('técnicas por ID', () => {
+  it('encuentra técnicas de clan, academia e invocaciones, sin las de NPC', async () => {
+    const t = await tecnicasPJ(rutaDocs);
+    expect(t.get('HYUG101B')!.nombre).toContain('Byakugan');
+    expect(t.get('INGA001R')!.nombre).toBe('Gamagakure No Jutsu');
+    expect(t.get('TAIJ101B')).toBeDefined();
+    expect([...t.values()].some((x) => x.documento === 'tecnicas-npc.md')).toBe(false);
+  });
+});
+
+describe('herramientas de documentos', () => {
+  it('leer_norma devuelve la sección pedida y el índice si no existe', async () => {
+    const r = (await leerNorma(rutaDocs).ejecutar({ secciones: ['8.1', '99'] })) as string;
+    expect(r).toContain('### 8.1');
+    expect(r).toContain('No existe la sección «99»');
+  });
+
+  it('leer_documento: sección, índice, clan entero y documentos prohibidos', async () => {
+    const h = leerDocumento(rutaDocs);
+    expect(await h.ejecutar({ documento: 'resumen-clanes', seccion: 'Konoha' })).toContain('Yamanaka');
+    expect(await h.ejecutar({ documento: 'tecnicas-academia', seccion: '' })).toContain('Índice');
+    expect(await h.ejecutar({ documento: 'clan-konoha-hyuga', seccion: '' })).toContain('HYUG001R');
+    await expect(h.ejecutar({ documento: 'tecnicas-npc', seccion: '' })).rejects.toThrow(ErrorHerramienta);
+    await expect(h.ejecutar({ documento: 'personajes-del-mundo', seccion: '' })).rejects.toThrow(ErrorHerramienta);
+    await expect(h.ejecutar({ documento: '../backend/.env', seccion: '' })).rejects.toThrow(ErrorHerramienta);
+  });
+
+  it('leer_tecnica', async () => {
+    const r = (await leerTecnica(rutaDocs).ejecutar({ ids: ['hyug001r', 'XXXX000X'] })) as string;
+    expect(r).toContain('Hakke No Jutsu');
+    expect(r).toContain('No existe la técnica «XXXX000X»');
+  });
+});

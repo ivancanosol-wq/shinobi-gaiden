@@ -1,0 +1,199 @@
+import Anthropic from '@anthropic-ai/sdk';
+
+/**
+ * Llamada a la API de Anthropic. Solo vive en el backend: la clave está en
+ * apps/backend/.env y la app nunca habla con Claude (CLAUDE.md, Arquitectura).
+ *
+ * Claude solo cambia el estado con herramientas que el backend valida: si una
+ * llamada incumple una norma, se le devuelve el motivo como error y lo corrige.
+ */
+
+/** Modelo por defecto (Creación, Sesión…). */
+export const MODELO = 'claude-opus-5-5';
+/** Modelo para chats de consulta como Normas (decisión de Ivan, 19-11-2026). */
+export const MODELO_CONSULTAS = 'claude-haiku-5-5';
+/** Modelo del chat final de la creación (decisión de Ivan, 19-11-2026). */
+export const MODELO_CREACION = 'claude-sonnet-5-5';
+export type Modelo = typeof MODELO | typeof MODELO_CONSULTAS | typeof MODELO_CREACION;
+/** Profundidad de razonamiento. En Opus 5.5 el valor por defecto es medium. */
+export const ESFUERZO = 'medium' as const;
+/** Tope de rondas de herramientas en un mismo turno, por si Claude se atasca. */
+const MAX_RONDAS = 12;
+
+export interface Herramienta {
+  definicion: Anthropic.Beta.BetaTool;
+  /**
+   * Ejecuta la herramienta con la entrada de Claude (ya parseada, sin validar).
+   * Lanza ErrorHerramienta si la entrada incumple una norma.
+   */
+  ejecutar(entrada: unknown): Promise<unknown>;
+}
+
+/** Rechazo de una herramienta: el motivo vuelve a Claude para que corrija. */
+export class ErrorHerramienta extends Error {}
+
+export interface PeticionNarrador {
+  /** Bloques de sistema: primero lo fijo (con caché), después lo que cambia. */
+  sistema: Anthropic.TextBlockParam[];
+  mensajes: Anthropic.MessageParam[];
+  herramientas?: Herramienta[];
+  /** Por defecto, MODELO. */
+  modelo?: Modelo;
+}
+
+export interface Uso {
+  entrada: number;
+  salida: number;
+  cacheEscrita: number;
+  cacheLeida: number;
+}
+
+export interface LlamadaHerramienta {
+  nombre: string;
+  entrada: unknown;
+  resultado: unknown;
+  error: boolean;
+}
+
+export interface RespuestaNarrador {
+  texto: string;
+  /** Uso de tokens sumado de todas las rondas, para vigilar caché y gasto. */
+  uso: Uso;
+  /** Lo que Claude hizo con herramientas en este turno (solo backend). */
+  llamadas?: LlamadaHerramienta[];
+  /** Modelo que ha contestado, para calcular el gasto. */
+  modelo?: Modelo;
+}
+
+export type Narrador = (peticion: PeticionNarrador) => Promise<RespuestaNarrador>;
+
+/** Claude no ha podido contestar (rechazo, límite o fallo de la API). */
+export class ErrorNarrador extends Error {
+  constructor(
+    public estado: number,
+    motivo: string,
+  ) {
+    super(motivo);
+  }
+}
+
+/** Narrador que usa la clave de Anthropic del jugador. */
+export function narradorConClave(apiKey: string): Narrador {
+  return crearNarrador(new Anthropic({ apiKey }));
+}
+
+/** Comprueba que una clave funciona sin gastar tokens (lista de modelos). */
+export async function comprobarClave(apiKey: string): Promise<'ok' | 'no_valida' | 'error'> {
+  try {
+    await new Anthropic({ apiKey, maxRetries: 1 }).models.list({ limit: 1 });
+    return 'ok';
+  } catch (error) {
+    if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) return 'no_valida';
+    return 'error';
+  }
+}
+
+export function crearNarrador(cliente = new Anthropic()): Narrador {
+  return async ({ sistema, mensajes, herramientas = [], modelo = MODELO }) => {
+    const porNombre = new Map(herramientas.map((h) => [h.definicion.name, h]));
+    const conversacion: Anthropic.Beta.BetaMessageParam[] = [...mensajes];
+    const uso: Uso = { entrada: 0, salida: 0, cacheEscrita: 0, cacheLeida: 0 };
+    const llamadas: LlamadaHerramienta[] = [];
+    const textos: string[] = [];
+
+    for (let ronda = 0; ronda < MAX_RONDAS; ronda++) {
+      const respuesta = await pedir(cliente, modelo, sistema, conversacion, herramientas);
+      sumarUso(uso, respuesta.usage);
+
+      if (respuesta.stop_reason === 'refusal') {
+        throw new ErrorNarrador(422, 'Claude no puede contestar a eso.');
+      }
+      for (const b of respuesta.content) if (b.type === 'text' && b.text.trim()) textos.push(b.text.trim());
+
+      const usos = respuesta.content.filter(
+        (b): b is Anthropic.Beta.BetaToolUseBlock => b.type === 'tool_use',
+      );
+      if (respuesta.stop_reason !== 'tool_use' || usos.length === 0) {
+        const texto = textos.join('\n\n');
+        if (!texto) throw new ErrorNarrador(502, 'Claude ha devuelto una respuesta vacía.');
+        return { texto, uso, llamadas, modelo };
+      }
+
+      // Se devuelve el contenido completo (también el razonamiento) tal cual.
+      conversacion.push({ role: 'assistant', content: respuesta.content });
+      const resultados: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+      for (const u of usos) {
+        const herramienta = porNombre.get(u.name);
+        let resultado: unknown;
+        let error = false;
+        try {
+          if (!herramienta) throw new ErrorHerramienta(`No existe la herramienta ${u.name}`);
+          resultado = await herramienta.ejecutar(u.input);
+        } catch (e) {
+          if (!(e instanceof ErrorHerramienta)) throw e;
+          resultado = e.message;
+          error = true;
+        }
+        llamadas.push({ nombre: u.name, entrada: u.input, resultado, error });
+        resultados.push({
+          type: 'tool_result',
+          tool_use_id: u.id,
+          content: typeof resultado === 'string' ? resultado : JSON.stringify(resultado),
+          ...(error ? { is_error: true } : {}),
+        });
+      }
+      // Todos los resultados en un solo mensaje.
+      conversacion.push({ role: 'user', content: resultados });
+    }
+    throw new ErrorNarrador(502, 'Claude no ha terminado el turno. Prueba de nuevo.');
+  };
+}
+
+async function pedir(
+  cliente: Anthropic,
+  modelo: Modelo,
+  sistema: Anthropic.TextBlockParam[],
+  mensajes: Anthropic.Beta.BetaMessageParam[],
+  herramientas: Herramienta[],
+): Promise<Anthropic.Beta.BetaMessage> {
+  try {
+    return await cliente.beta.messages.create({
+      model: modelo,
+      max_tokens: 16000,
+      output_config: { effort: ESFUERZO },
+      // Si un filtro de seguridad rechaza la petición, la API la repite con
+      // otro modelo en la misma llamada. Haiku no tiene esta opción.
+      ...(modelo !== MODELO_CONSULTAS ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
+      // Caché automática del final de la conversación; el bloque fijo del
+      // sistema lleva su propio punto de caché.
+      cache_control: { type: 'ephemeral' },
+      system: sistema,
+      messages: mensajes,
+      ...(herramientas.length ? { tools: herramientas.map((h) => h.definicion) } : {}),
+    });
+  } catch (error) {
+    if (error instanceof Anthropic.RateLimitError) {
+      throw new ErrorNarrador(503, 'Claude está saturado. Prueba de nuevo en un momento.');
+    }
+    if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
+      throw new ErrorNarrador(402, 'Tu clave de Anthropic no es válida. Cámbiala en Ajustes.');
+    }
+    // Cuenta sin saldo: Anthropic contesta 400 con este texto.
+    if (error instanceof Anthropic.BadRequestError && /credit balance/i.test(error.message)) {
+      throw new ErrorNarrador(402, 'Tu cuenta de Anthropic no tiene saldo. Añádelo en console.anthropic.com.');
+    }
+    if (error instanceof Anthropic.APIError) {
+      // El detalle va al registro del servidor; a la app solo llega el código.
+      console.error('Error de la API de Anthropic:', error.status, error.message);
+      throw new ErrorNarrador(502, `Claude no ha podido contestar (error ${error.status}).`);
+    }
+    throw error;
+  }
+}
+
+function sumarUso(total: Uso, u: Anthropic.Beta.BetaUsage) {
+  total.entrada += u.input_tokens;
+  total.salida += u.output_tokens;
+  total.cacheEscrita += u.cache_creation_input_tokens ?? 0;
+  total.cacheLeida += u.cache_read_input_tokens ?? 0;
+}

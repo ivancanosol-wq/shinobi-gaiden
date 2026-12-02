@@ -1,0 +1,15 @@
+node_modules/
+.env
+*.log
+.expo/
+dist/
+**/.env
+**/.env.*
+!**/.env.example
+web-build/
+android/
+ios/
+.DS_Store
+coverage/
+**/*.keystore
+**/*.jks

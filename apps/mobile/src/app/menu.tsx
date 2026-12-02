@@ -1,0 +1,84 @@
+import { Redirect, router } from 'expo-router';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { useEstadoPartida } from '@/api/consultas';
+import { useSesion } from '@/api/sesion';
+import { Boton } from '@/components/boton';
+import { EncabezadoPJ } from '@/components/encabezado-pj';
+import { Losa, Mosaico } from '@/components/mosaico';
+import { useTema } from '@/components/tema';
+import { espacio } from '@/theme';
+
+/**
+ * Menú de entrada (app.md, sección 2). Sin ficha lleva a la creación de
+ * personaje. Los bloqueos los decide el backend con el motor (normas 11, 15.6).
+ */
+export default function Menu() {
+  const { usuario, salir } = useSesion();
+  const { data: estado, isLoading, isError, refetch } = useEstadoPartida();
+  const { paleta, texto } = useTema();
+
+  if (!usuario) return <Redirect href="/entrar" />;
+  if (isLoading) {
+    return (
+      <View style={styles.centro}>
+        <ActivityIndicator color={paleta.acento} />
+      </View>
+    );
+  }
+  if (isError || !estado) {
+    return (
+      <View style={[styles.centro, { padding: espacio.xl, gap: espacio.l }]}>
+        <Text style={texto.cuerpo}>No se pudo conectar con el servidor.</Text>
+        <Boton titulo="Reintentar" onPress={() => refetch()} />
+      </View>
+    );
+  }
+  // Sin clave de Anthropic propia no se puede jugar: primero la pantalla de la clave.
+  if (!estado.tieneClave) return <Redirect href="/clave" />;
+  if (!estado.tieneFicha) return <Redirect href="/creacion" />;
+
+  const faltan = estado.misionesParaAprender;
+  return (
+    <ScrollView contentContainerStyle={styles.contenedor}>
+      <EncabezadoPJ nombre={estado.nombrePJ} avatarUrl={estado.avatarUrl} />
+      <Boton
+        titulo={estado.misionActiva ? 'Continuar la sesión' : 'Entrar a la sesión'}
+        onPress={() => router.push('/sesion')}
+      />
+      <Mosaico>
+        <Losa
+          titulo="Misión de aprendizaje"
+          icono="aprendizaje"
+          bloqueado={!estado.puedeAprender}
+          motivoBloqueo={
+            faltan > 0
+              ? `Te ${faltan === 1 ? 'falta 1 misión' : `faltan ${faltan} misiones`} normales.`
+              : 'Termina antes la misión en curso.'
+          }
+          onPress={() => router.push('/aprendizaje')}
+        />
+        <Losa titulo="Ficha de personaje" icono="ficha" onPress={() => router.push('/ficha')} />
+        <Losa titulo="Normas del juego" icono="normas" onPress={() => router.push('/normas')} />
+        <Losa titulo="Lista de técnicas" icono="tecnicas" onPress={() => router.push('/tecnicas')} />
+        <Losa
+          titulo="Tienda"
+          icono="tienda"
+          bloqueado={!estado.tiendaAbierta}
+          motivoBloqueo="Cerrada mientras tengas una misión a medias."
+          onPress={() => router.push('/tienda')}
+        />
+        <Losa titulo="Ajustes" icono="ajustes" onPress={() => router.push('/ajustes')} />
+      </Mosaico>
+      <Text style={[texto.suave, styles.salir]} onPress={salir} accessibilityRole="button">
+        Cerrar sesión
+      </Text>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  contenedor: { padding: espacio.l, gap: espacio.l },
+  centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  salir: { textAlign: 'center', marginTop: espacio.l, textDecorationLine: 'underline' },
+});

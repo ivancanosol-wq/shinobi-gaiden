@@ -1,0 +1,208 @@
+import { Prisma, PrismaClient, type ModoChat } from '@prisma/client';
+import type { Atributos, Cuerpo } from '@shinobi/motor';
+
+import type { FichaParaEstado, PartidaParaEstado } from './estado.js';
+import type { FechaMundo, FichaParaTexto } from './ficha-texto.js';
+import type { Borrador } from './herramientas/ficha.js';
+
+/**
+ * Acceso a la base de datos. Las rutas solo usan esta interfaz, así las pruebas
+ * pueden usar una versión en memoria sin tocar Neon.
+ */
+
+export const MODOS = ['CREACION', 'SESION', 'APRENDIZAJE', 'TIENDA', 'FICHA', 'NORMAS'] as const;
+
+export interface MensajeChat {
+  id: string;
+  autor: 'JUGADOR' | 'CLAUDE' | 'SISTEMA';
+  contenido: string;
+  creadoEn: string;
+}
+
+export interface PartidaCargada extends PartidaParaEstado, FechaMundo {
+  id: string;
+  ficha: (FichaParaTexto & FichaParaEstado) | null;
+  /** Parte mecánica de la creación ya elegida en los formularios. */
+  borradorCreacion: Borrador | null;
+}
+
+export interface Datos {
+  /** La partida en curso del jugador; si no tiene, se crea (normas 13.2: una por PJ). */
+  partidaDe(jugadorId: string): Promise<PartidaCargada>;
+  /** Historial visible de un chat, del más antiguo al más nuevo. */
+  mensajes(partidaId: string, modo: ModoChat): Promise<MensajeChat[]>;
+  /** Guarda varios mensajes seguidos, en orden y todos o ninguno. */
+  guardarMensajes(partidaId: string, modo: ModoChat, nuevos: MensajeNuevo[]): Promise<MensajeChat[]>;
+  /** Guarda la ficha recién creada (ya comprobada con el motor). */
+  guardarFicha(partidaId: string, ficha: FichaNueva): Promise<void>;
+  /** Guarda la parte mecánica de la creación (ya comprobada con el motor). */
+  guardarBorrador(partidaId: string, borrador: Borrador): Promise<void>;
+  /** Clave de Anthropic (cifrada) y gasto del jugador; null si nunca la ha puesto. */
+  jugador(jugadorId: string): Promise<DatosJugador | null>;
+  guardarClave(jugadorId: string, claveCifrada: string, claveFinal: string): Promise<void>;
+  borrarClave(jugadorId: string): Promise<void>;
+  /** Borrar personaje: la partida en curso pasa a terminada y la próxima vez se crea otra. */
+  terminarPartida(jugadorId: string): Promise<void>;
+  sumarGasto(jugadorId: string, micro: number): Promise<void>;
+  /** Recompensa off-rol: el jugador ha llevado un PJ a nivel 10 (se queda para siempre). */
+  desbloquearTemaLibre(jugadorId: string): Promise<void>;
+}
+
+export interface DatosJugador {
+  claveCifrada: string | null;
+  claveFinal: string | null;
+  /** Millonésimas de dólar. */
+  gastoMicro: number;
+  /** Ha llevado alguna vez un PJ a nivel 10: puede elegir el tema de la app. */
+  temaLibre: boolean;
+}
+
+/** Ficha nueva de nivel 1, rango Academia y 0 EXP (normas 5.3). */
+export interface FichaNueva {
+  nombre: string;
+  aldea: 'KONOHA' | 'KIRI' | 'SUNA' | 'IWA' | 'KUMO';
+  clan: string;
+  ryos: number;
+  bingo: number;
+  vidaActual: number;
+  chakraActual: number;
+  atributos: Atributos;
+  cuerpo: Cuerpo;
+  datos: Record<string, unknown>;
+}
+
+export interface MensajeNuevo {
+  autor: MensajeChat['autor'];
+  contenido: string;
+  /** Solo backend: llamadas a herramientas, uso de tokens… Nunca va a la app. */
+  interno?: Record<string, unknown>;
+}
+
+export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(): Promise<void> } {
+  const incluir = {
+    ficha: true,
+    misiones: { where: { activa: true }, take: 1, orderBy: { creadaEn: 'desc' as const } },
+  };
+
+  return {
+    async partidaDe(jugadorId) {
+      const partida =
+        (await prisma.partida.findFirst({
+          where: { jugadorId, terminada: false },
+          orderBy: { creadaEn: 'desc' },
+          include: incluir,
+        })) ?? (await prisma.partida.create({ data: { jugadorId }, include: incluir }));
+      const mision = partida.misiones[0];
+      return {
+        id: partida.id,
+        contadorAprendizaje: partida.contadorAprendizaje,
+        borradorCreacion: (partida.borradorCreacion as Borrador | null) ?? null,
+        diaMundo: partida.diaMundo,
+        estacionMundo: partida.estacionMundo,
+        anioMundo: partida.anioMundo,
+        ficha: partida.ficha,
+        misionActiva: mision ? { enPausaExamen: mision.enPausaExamen } : null,
+      };
+    },
+
+    async mensajes(partidaId, modo) {
+      const filas = await prisma.mensaje.findMany({
+        where: { partidaId, modo },
+        orderBy: { creadoEn: 'asc' },
+        // Las llamadas a herramientas nunca se mandan a la app (solo backend).
+        select: { id: true, autor: true, contenido: true, creadoEn: true },
+      });
+      return filas.map((m) => ({ ...m, creadoEn: m.creadoEn.toISOString() }));
+    },
+
+    async guardarMensajes(partidaId, modo, nuevos) {
+      const ahora = Date.now();
+      const filas = await prisma.$transaction(
+        nuevos.map((m, i) =>
+          prisma.mensaje.create({
+            data: {
+              partidaId,
+              modo,
+              autor: m.autor,
+              contenido: m.contenido,
+              herramientas: (m.interno as Prisma.InputJsonValue | undefined) ?? Prisma.JsonNull,
+              // Un milisegundo de diferencia para que el orden sea estable.
+              creadoEn: new Date(ahora + i),
+            },
+            select: { id: true, autor: true, contenido: true, creadoEn: true },
+          }),
+        ),
+      );
+      return filas.map((m) => ({ ...m, creadoEn: m.creadoEn.toISOString() }));
+    },
+
+    async guardarBorrador(partidaId, borrador) {
+      await prisma.partida.update({
+        where: { id: partidaId },
+        data: { borradorCreacion: borrador as unknown as Prisma.InputJsonValue },
+      });
+    },
+
+    async guardarFicha(partidaId, ficha) {
+      await prisma.fichaPJ.create({
+        data: {
+          partidaId,
+          nombre: ficha.nombre,
+          aldea: ficha.aldea,
+          clan: ficha.clan,
+          ryos: ficha.ryos,
+          bingo: ficha.bingo,
+          vidaActual: ficha.vidaActual,
+          chakraActual: ficha.chakraActual,
+          atributos: { ...ficha.atributos },
+          cuerpo: { ...ficha.cuerpo },
+          // Normas 8.1: todo repartido al crear; nada pendiente en el nivel 1.
+          pendientes: { atributo: 0, cuerpo: 0, ramaGratis: 0 },
+          datos: ficha.datos as Prisma.InputJsonValue,
+        },
+      });
+    },
+
+    async jugador(jugadorId) {
+      const j = await prisma.jugador.findUnique({ where: { id: jugadorId } });
+      return j
+        ? { claveCifrada: j.claveCifrada, claveFinal: j.claveFinal, gastoMicro: Number(j.gastoMicro), temaLibre: j.temaLibre }
+        : null;
+    },
+
+    async guardarClave(jugadorId, claveCifrada, claveFinal) {
+      await prisma.jugador.upsert({
+        where: { id: jugadorId },
+        create: { id: jugadorId, claveCifrada, claveFinal },
+        update: { claveCifrada, claveFinal },
+      });
+    },
+
+    async terminarPartida(jugadorId) {
+      // No se borra nada: queda guardada como terminada (por si hubiera que recuperarla).
+      await prisma.partida.updateMany({ where: { jugadorId, terminada: false }, data: { terminada: true } });
+    },
+
+    async borrarClave(jugadorId) {
+      await prisma.jugador.updateMany({ where: { id: jugadorId }, data: { claveCifrada: null, claveFinal: null } });
+    },
+
+    async desbloquearTemaLibre(jugadorId) {
+      await prisma.jugador.upsert({
+        where: { id: jugadorId },
+        create: { id: jugadorId, temaLibre: true },
+        update: { temaLibre: true },
+      });
+    },
+
+    async sumarGasto(jugadorId, micro) {
+      await prisma.jugador.upsert({
+        where: { id: jugadorId },
+        create: { id: jugadorId, gastoMicro: BigInt(micro) },
+        update: { gastoMicro: { increment: BigInt(micro) } },
+      });
+    },
+
+    cerrar: () => prisma.$disconnect(),
+  };
+}

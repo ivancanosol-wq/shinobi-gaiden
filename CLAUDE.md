@@ -1,0 +1,135 @@
+# App de Shinobi Gaiden — contexto para Claude Code
+
+App móvil (iOS y Android) para jugar a un rol narrativo de ninjas en el que
+Claude, a través de la API de Anthropic, hace de narrador y Staff, y el jugador
+lleva a su PJ. Interfaz y comentarios en español.
+
+## Documentos de referencia (`docs/`)
+
+- `app.md`: pantallas y qué hace Claude en cada una. Manda en el diseño.
+- `normas-juego-shinobi.md`: reglas completas. Fuente de verdad del motor.
+- `normas-jugador.md`: lo que la app enseña en «Normas del juego».
+- Técnicas (`clan-*`, `elemento-*`, `tecnicas-*`), `objetos.md`,
+  `resumen-clanes.md`, `personajes-del-mundo.md` (casos de prueba), `lore.md`.
+
+Si el código choca con las normas, mandan las normas. No inventes reglas: si
+falta una, pregunta. Si `docs/` está vacío, pide al usuario que descargue los
+documentos del proyecto «App De Shinobi Gaiden» de claude.ai y los ponga ahí.
+
+## Arquitectura
+
+- `packages/motor`: reglas deterministas en TypeScript puro, con pruebas
+  (Vitest). Cada regla cita su sección de las normas en un comentario.
+- `apps/mobile`: Expo SDK 58, Expo Router (`src/app` solo rutas), React Query,
+  tema único en `src/theme.ts`, Neon Auth (correo y Google) con `@neon/neon-js`.
+  Instala paquetes con `npx expo install`. Lee `apps/mobile/AGENTS.md`.
+- `apps/backend`: Node + TypeScript + Prisma 6 sobre Neon (Postgres, Frankfurt,
+  proyecto `shinobi`, id `divine-hill-17278380`). El esquema está en
+  `prisma/schema.prisma` y la migración `inicio` ya está aplicada.
+  Servidor Fastify en `src/` (`npm run dev`, puerto 3000): `servidor.ts`
+  (rutas), `auth.ts` (JWT con jose), `datos.ts` (Prisma), `estado.ts` y
+  `ficha-texto.ts` (puros, con pruebas). Una sola partida viva por jugador;
+  si el PJ muere se crea otra.
+- La clave de Anthropic vive solo en `apps/backend/.env`, nunca en la app.
+- La app no habla con Claude: llama al backend, que monta el prompt, llama a la
+  API y guarda el resultado. El backend verifica el JWT de Neon Auth con
+  `NEON_AUTH_JWKS_URL`.
+
+## Reparto entre código y Claude
+
+- Código: dados, Vida y Chakra, modificadores, puntos por nivel, EXP y Ryos,
+  topes de ramas y técnicas, contador de aprendizaje, Tienda, virtudes y
+  defectos (suman 0).
+- Claude: historia, NPC, rango de cada misión, resultado de las acciones y lo
+  que las normas dejan a su criterio. Cambia el estado solo con herramientas
+  (tool use) que el backend valida: tirar_dado, aplicar_daño, gastar_chakra,
+  dar_recompensa, cambiar_bingo, cambiar_vinculo, empezar_mision,
+  terminar_mision, guardar_npc… El backend rechaza lo que incumpla una norma y
+  devuelve el motivo.
+- Fichas de PJ y NPC en JSON con esquema fijo (normas 5.3). Las de NPC nunca se
+  envían a la app.
+
+## Modos y prompts
+
+Cada botón abre un chat con su prompt de sistema. On-rol: Creación, Sesión,
+Misión de aprendizaje, Tienda. Off-rol: Ficha y Normas (Claude nunca narra ni
+pregunta si se empieza a jugar). Cada prompt lleva solo lo que su modo
+necesita; usa caché de prompt para la parte fija (normas y técnicas).
+
+## Contrato app ↔ backend (ya usado por la app)
+
+- `GET /partida/estado` → `EstadoPartida` (`apps/mobile/src/api/tipos.ts`)
+- `GET /chat/:modo/mensajes` → `MensajeChat[]`
+- `POST /chat/:modo/mensajes` `{ contenido }` → `{ mensajes, estado }`
+- `GET /ficha` → `{ texto }` · `GET /normas` → `{ texto }`
+- `GET /tecnicas` → `{ categorias }` y `GET /tecnicas/:documento?parte=` → `DocumentoTecnicas` (`src/tecnicas.ts`): Lista de técnicas (app.md 8) leída de los docs de técnicas, sin `tecnicas-npc.md`. La app la enseña en `tecnicas.tsx` (pestañas «Mis técnicas» y «Catálogo»), `tecnicas-lista.tsx` y `tecnicas-documento.tsx`; es solo consulta.
+- `GET|PUT|DELETE /jugador/clave` (`PUT { clave }`) → `InfoClave`. Sin clave
+  propia, `POST /chat` devuelve 402 y `EstadoPartida.tieneClave` es false (la
+  app lleva a `/clave`). Clave cifrada con `CLAVE_CIFRADO`; la del servidor
+  solo para los ids de `CLAVE_SERVIDOR_PARA`.
+- `EstadoPartida` lleva también `aldea`, `renegado` (normas 9.3, de `datos.renegado` de la ficha) y `temaLibre` (recompensa off-rol: un PJ llegó a nivel 10; columna `Jugador.temaLibre`, se conserva aunque el PJ muera).
+- `DELETE /partida` → `EstadoPartida`: borrar personaje (Ajustes). La partida pasa a `terminada` (no se borra de la base de datos) y la siguiente vez empieza la creación.
+- `POST /chat/SESION/iniciar` → `{ mensajes, estado }`: si no hay misión en curso, el narrador abre la escena sin que el jugador escriba (la app lo llama al entrar en Sesión). Narrador: `chat.ts` (peticionSesion, Sonnet 5.5), `prompts.ts` (sistemaSesion), `herramientas/sesion.ts` (tirar_dado, cambiar_vida_chakra, empezar/terminar_mision, cambiar_rango_mision, guardar_npc, cambiar_vinculo, cambiar_bingo, anotar_historia, muerte_del_pj), `datos-sesion.ts`.
+- Errores: `{ motivo }` con el código HTTP adecuado.
+
+## Decisiones tomadas
+
+- Tienda: precio de `objetos.md` ÷ 4 hacia abajo; Adinerado y Comprador
+  Impulsivo se aplican después y se redondea hacia arriba (normas 15.5).
+- Fracaso en misión de aprendizaje: sin EXP ni Ryos, vuelve a empezar y el
+  contador se reinicia (normas 11).
+- Neon en vez de Supabase; Prisma como ORM; Neon Auth gratis (60.000 MAU).
+- Nada de servicios de pago de EAS (Hosting, Simulator…). Probar con Expo Go
+  o el emulador de Android Studio (el usuario usa Windows).
+- No ejecutar `npm audit fix --force` (bajaría Expo). Las vulnerabilidades
+  restantes son de herramientas de compilación de Expo/Metro y de Prisma 6.
+- npm 11 exige aprobar scripts: `npm install-scripts approve <paquete>`.
+
+## Calidad
+
+- Pruebas unitarias para cada fórmula y regla, con casos de las normas y de
+  `personajes-del-mundo.md`.
+- Antes de dar algo por terminado: compila (`npm run typecheck`), pasan las
+  pruebas (`npm test`) y se ha probado en el móvil o el emulador.
+
+## Forma de trabajar
+
+- Di en una frase qué vas a hacer y trabaja sin pedir permiso para los pasos
+  intermedios. Pregunta solo si la decisión cambia mucho el resultado o no se
+  puede deshacer (esquema de datos, proveedor, coste).
+- Al terminar: qué está hecho, qué has decidido tú y qué necesitas del usuario.
+
+## Siguiente paso
+
+1. ~~Servidor del backend~~ hecho (18-11-2026). `POST /chat` devuelve 503
+   hasta el paso 2.
+2. Llamada a Claude con herramientas validadas y caché de prompt. Hecho el
+   chat de Normas (`claude.ts`, `prompts.ts`, `chat.ts`; Haiku 5.5 por decisión del usuario; el resto Opus 5.5, esfuerzo
+   medium, caché del bloque fijo comprobada). Hecho Creación: apertura fija
+   con la ficha vacía al abrir el chat, herramientas `calcular_ficha`,
+   `comprobar_virtudes` y `leer_clan` (`herramientas/creacion.ts`). Falta
+   guardar la ficha (paso 4) y los demás modos.
+
+Regla 8.1 decidida por el usuario (19-11-2026): 1 punto de cuerpo también en
+el nivel 1, al crear la ficha; cuerpo = 9 + nivel + mejoras de rango.
+3. ~~Script que convierte las técnicas de Markdown a JSON para «Lista de técnicas»~~ hecho
+   (01-12-2026) sin script aparte: `src/tecnicas.ts` trocea los docs al vuelo.
+4. ~~Esquema JSON de la ficha y catálogo de virtudes y defectos~~ hecho
+   (19-11-2026): `herramientas/ficha.ts` (guardar_ficha, comprueba todo con el
+   motor; si falla, Claude corrige solo y reintenta), `rasgos.ts` (catálogo
+   leído de normas 6). Normas a demanda: `documentos.ts` y
+   `herramientas/documentos.ts` (leer_norma, leer_documento, leer_tecnica).
+5. ~~Clave propia de cada jugador~~ hecho (19-11-2026): pantalla `/clave`
+   antes de jugar y `/ajustes`. La app es gratis.
+6. ~~Creación barata~~ hecho (19-11-2026): formularios sin IA
+   (`components/asistente-creacion.tsx`, rutas `/creacion/opciones`,
+   `/creacion/comprobar`, `PUT /creacion/borrador`, columna
+   `Partida.borradorCreacion`). El final ya no es un chat: paso «Tu ninja»
+   (`components/formulario-datos.tsx`: datos básicos, rasgos de personalidad,
+   imagen propia o retrato de Claude) y `POST /creacion/terminar`
+   (`creacion-final.ts` + `redactor.ts`): una sola llamada a Sonnet 5.5 con
+   salida JSON escribe el perfil y el SVG; unos 2 céntimos por creación.
+   Elección de elementos para Hyouji, Jiki y Pakura (`afinidad.ts`); al menos
+   una virtud y un defecto (decisión del usuario).
+7. Siguiente: Ficha (repartir puntos) y Sesión/Historia (misión de academia,
+   memoria de NPC y Vínculo, comparar Sonnet y Opus).

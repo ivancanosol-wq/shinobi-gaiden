@@ -1,0 +1,740 @@
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { router } from 'expo-router';
+
+import { useComprobarBorrador, useOpcionesCreacion, useTerminarCreacion } from '@/api/consultas';
+import type {
+  Atributos,
+  BloqueOrigen,
+  Borrador,
+  ComprobacionBorrador,
+  Cuerpo,
+  DatosFormulario,
+  OpcionClan,
+  OpcionesCreacion,
+  OpcionRama,
+  OpcionRasgo,
+} from '@/api/tipos';
+import { Boton } from '@/components/boton';
+import { DATOS_VACIOS, faltaEnDatos, FormularioDatos } from '@/components/formulario-datos';
+import { useTema } from '@/components/tema';
+import { espacio, radio } from '@/theme';
+
+/**
+ * Parte mecánica de la creación (app.md 3; normas 5 a 10) en formularios, sin
+ * IA: aldea, clan, virtudes y defectos, puntos y ramas iniciales. El backend lo
+ * comprueba con el motor. Después, el chat con Claude completa el perfil.
+ */
+
+const PASOS = ['Aldea', 'Clan', 'Orígenes', 'Virtudes y defectos', 'Puntos', 'Ramas', 'Tu ninja', 'Resumen'] as const;
+type Ramas = Borrador['ramasIniciales'];
+
+/** Sin acentos ni mayúsculas, para comparar nombres de clan. */
+function normalizar(t: string): string {
+  return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+export function AsistenteCreacion() {
+  const { paleta, texto } = useTema();
+  const { data: op, isLoading, isError, refetch } = useOpcionesCreacion();
+  const comprobar = useComprobarBorrador();
+  const guardar = useTerminarCreacion();
+
+  const [paso, setPaso] = useState(0);
+  const [aldea, setAldea] = useState<string | null>(null);
+  const [clan, setClan] = useState<string | null>(null);
+  const [rasgos, setRasgos] = useState<OpcionRasgo[]>([]);
+  const [origenes, setOrigenes] = useState<Partial<Record<BloqueOrigen, string>>>({});
+  const [atributos, setAtributos] = useState<Atributos>({ FUE: 0, DES: 0, CCK: 0, INT: 0 });
+  const [cuerpo, setCuerpo] = useState<Cuerpo>({ salud: 9, velocidad: 9, tenketsu: 9, sigilo: 9 });
+  const [ramas, setRamas] = useState<Partial<Ramas>>({});
+  const [elementos, setElementos] = useState<string[]>([]);
+  const [mejoras, setMejoras] = useState<NonNullable<Borrador['mejorasIniciales']>>({});
+  const [datos, setDatos] = useState<DatosFormulario>(DATOS_VACIOS);
+  const [comprobacion, setComprobacion] = useState<ComprobacionBorrador | null>(null);
+
+  const aldeaElegida = op?.aldeas.find((a) => a.id === aldea);
+  const clanElegido = aldeaElegida?.clanes.find((c) => c.nombre === clan);
+  const suma = rasgos.reduce((s, r) => s + r.valor, 0);
+
+  const borrador = (): Borrador => ({
+    aldea: aldeaElegida?.nombre ?? '',
+    clan: clan ?? '',
+    virtudesDefectos: rasgos.map((r) => ({ nombre: r.nombre, valor: r.valor })),
+    atributos,
+    cuerpo,
+    ramasIniciales: ramas as Ramas,
+    origenes,
+    mejorasIniciales: mejoras,
+    ...(clanElegido?.eleccionAfinidad ? { eleccionElemental: elementos } : {}),
+  });
+
+  if (isLoading) return <ActivityIndicator style={{ marginTop: espacio.xl }} color={paleta.acento} />;
+  if (isError || !op) {
+    return (
+      <View style={styles.contenedor}>
+        <Text style={texto.cuerpo}>No se pudieron cargar las opciones.</Text>
+        <Boton titulo="Reintentar" onPress={() => refetch()} />
+      </View>
+    );
+  }
+
+  const puntosAtr = op.puntos.atributo - (atributos.FUE + atributos.DES + atributos.CCK + atributos.INT);
+  const puntosCuerpo =
+    op.puntos.cuerpo - (cuerpo.salud + cuerpo.velocidad + cuerpo.tenketsu + cuerpo.sigilo - 4 * op.puntos.cuerpoBase);
+  const ramasCompletas =
+    ['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia', 'Clan'].every((a) => ramas[a as keyof Ramas]) &&
+    op.arbolesAcademia.every((a) => (mejoras[a.arbol]?.length ?? 0) === 2);
+
+  /** Puede pasar al siguiente paso. */
+  const eleccion = clanElegido?.eleccionAfinidad ?? null;
+  const eleccionHecha = !eleccion || elementos.length === eleccion.cuantos;
+  const tipos = new Set(rasgos.map((r) => r.tipo));
+  const rasgosOk = suma === 0 && tipos.has('virtud') && tipos.has('defecto');
+  const faltaDatos = faltaEnDatos(datos);
+  const origenesOk = op.origenes.every((b) => origenes[b.bloque]);
+  const listo = [aldea !== null, clan !== null && eleccionHecha, origenesOk, rasgosOk, puntosAtr === 0 && puntosCuerpo === 0, ramasCompletas, !faltaDatos, true][paso];
+  const motivo = [
+    'Elige una aldea.',
+    clan === null ? 'Elige un clan.' : `Elige ${eleccion?.cuantos} ${eleccion?.cuantos === 1 ? 'elemento' : 'elementos'} de tu afinidad.`,
+    'Elige un origen de cada bloque.',
+    suma !== 0
+      ? `Las virtudes y defectos deben sumar 0 (ahora suman ${suma > 0 ? '+' : ''}${suma}).`
+      : 'Elige al menos una virtud y un defecto.',
+    'Reparte todos los puntos.',
+    'En cada árbol de academia elige una rama y 2 mejoras; en el clan, una rama.',
+    faltaDatos ?? '',
+    '',
+  ][paso];
+
+  const siguiente = () => {
+    const nuevo = paso + 1;
+    setPaso(nuevo);
+    if (PASOS[nuevo] === 'Resumen') {
+      setComprobacion(null);
+      comprobar.mutate(borrador(), { onSuccess: setComprobacion });
+    }
+  };
+
+  return (
+    <ScrollView contentContainerStyle={styles.contenedor}>
+      <Text style={texto.suave}>
+        Paso {paso + 1} de {PASOS.length}: {PASOS[paso]}
+      </Text>
+
+      {paso === 0 && (
+        <>
+          <Text style={texto.cuerpo}>Tu aldea fija los clanes que puedes elegir y tus técnicas de aldea. No se cambia después.</Text>
+          {op.aldeas.map((a) => (
+            <Tarjeta
+              key={a.id}
+              titulo={a.nombre}
+              detalle={`${a.pais} · ${a.clanes.length} clanes`}
+              elegida={aldea === a.id}
+              onPress={() => {
+                if (aldea !== a.id) {
+                  setClan(null);
+                  setRamas((r) => ({ ...r, Clan: undefined }));
+                }
+                setAldea(a.id);
+              }}
+            />
+          ))}
+        </>
+      )}
+
+      {paso === 1 && aldeaElegida && (
+        <>
+          <Text style={texto.cuerpo}>
+            El clan fija tus técnicas propias y tu afinidad elemental, que decide qué elementos te pueden tocar al aprenderlos. No se cambia después.
+          </Text>
+          {aldeaElegida.clanes.map((c) => (
+            <Tarjeta
+              key={c.nombre}
+              titulo={c.nombre}
+              detalle={`Afinidad: ${c.afinidad}`}
+              descripcion={c.jutsuBase.descripcion}
+              elegida={clan === c.nombre}
+              onPress={() => {
+                if (clan !== c.nombre) {
+                  setRamas((r) => ({ ...r, Clan: undefined }));
+                  setElementos([]);
+                }
+                setClan(c.nombre);
+                // Quita los rasgos que el nuevo clan no permite.
+                setRasgos((rs) => rs.filter((r) => !r.clanesIncompatibles.includes(normalizar(c.nombre))));
+              }}
+            />
+          ))}
+        </>
+      )}
+
+      {paso === 1 && eleccion ? (
+        <View style={styles.grupo}>
+          <Text style={texto.subtitulo}>
+            Elige {eleccion.cuantos} {eleccion.cuantos === 1 ? 'elemento' : 'elementos'} de tu afinidad
+          </Text>
+          <Text style={texto.suave}>{eleccion.texto}</Text>
+          {eleccion.opciones.map((e) => {
+            const elegido = elementos.includes(e);
+            const lleno = !elegido && elementos.length >= eleccion.cuantos;
+            return (
+              <Tarjeta
+                key={e}
+                titulo={e}
+                elegida={elegido}
+                desactivada={lleno}
+                onPress={() => setElementos(elegido ? elementos.filter((x) => x !== e) : [...elementos, e])}
+              />
+            );
+          })}
+        </View>
+      ) : null}
+
+      {paso === 2 && (
+        <SelectorOrigenes
+          bloques={op.origenes}
+          elegidos={origenes}
+          elegir={(bloque, nombre) => {
+            // Normas 5.4: el origen trae fijadas sus virtudes y defectos; al cambiarlo se quitan las del anterior.
+            const anterior = op.origenes.find((b) => b.bloque === bloque)?.opciones.find((o) => o.nombre === origenes[bloque]);
+            const nuevo = op.origenes.find((b) => b.bloque === bloque)?.opciones.find((o) => o.nombre === nombre);
+            const quitar = new Set((anterior?.fija ?? []).map((x) => x.nombre));
+            const poner = (nuevo?.fija ?? []).map((x) => op.rasgos.find((r) => r.nombre === x.nombre)).filter((r): r is OpcionRasgo => Boolean(r));
+            setRasgos((rs) => [...rs.filter((r) => !quitar.has(r.nombre) && !poner.some((p) => p.nombre === r.nombre)), ...poner]);
+            setOrigenes({ ...origenes, [bloque]: nombre });
+          }}
+        />
+      )}
+
+      {paso === 3 && (
+        <SelectorRasgos
+          rasgos={op.rasgos}
+          elegidos={rasgos}
+          setElegidos={setRasgos}
+          clan={clan ?? ''}
+          suma={suma}
+          fijados={fijadosPorOrigen(op.origenes, origenes)}
+        />
+      )}
+
+      {paso === 4 && (
+        <>
+          <Text style={texto.cuerpo}>
+            Reparte {op.puntos.atributo} puntos de atributo y {op.puntos.cuerpo} de cuerpo. El cuerpo empieza en {op.puntos.cuerpoBase} y llega como mucho a {op.puntos.cuerpoMax}.
+          </Text>
+          <Text style={texto.subtitulo}>Atributos (te quedan {puntosAtr})</Text>
+          {(['FUE', 'DES', 'CCK', 'INT'] as const).map((k) => (
+            <Contador
+              key={k}
+              etiqueta={{ FUE: 'Fuerza', DES: 'Destreza', CCK: 'Control de Chakra', INT: 'Inteligencia' }[k]}
+              valor={atributos[k]}
+              menos={atributos[k] > 0}
+              mas={puntosAtr > 0}
+              cambiar={(d) => setAtributos({ ...atributos, [k]: atributos[k] + d })}
+            />
+          ))}
+          <Text style={texto.subtitulo}>Cuerpo (te quedan {puntosCuerpo})</Text>
+          {(['salud', 'velocidad', 'tenketsu', 'sigilo'] as const).map((k) => (
+            <Contador
+              key={k}
+              etiqueta={{ salud: 'Salud', velocidad: 'Velocidad', tenketsu: 'Tenketsu', sigilo: 'Sigilo' }[k]}
+              valor={cuerpo[k]}
+              menos={cuerpo[k] > op.puntos.cuerpoBase}
+              mas={puntosCuerpo > 0 && cuerpo[k] < op.puntos.cuerpoMax}
+              cambiar={(d) => setCuerpo({ ...cuerpo, [k]: cuerpo[k] + d })}
+            />
+          ))}
+        </>
+      )}
+
+      {paso === 5 && clanElegido && (
+        <>
+          <Text style={texto.cuerpo}>
+            En los árboles de academia ya tienes su jutsu base y las técnicas de sus tres ramas. En cada uno, elige una rama para subirla a nivel 1 y 2 de sus mejoras.
+          </Text>
+          {op.arbolesAcademia.map((a) => (
+            <GrupoAcademia
+              key={a.arbol}
+              arbol={a.arbol}
+              ramas={a.ramas}
+              rama={ramas[a.arbol]}
+              mejoras={mejoras[a.arbol] ?? []}
+              cambiar={(rama, elegidas) => {
+                setRamas({ ...ramas, [a.arbol]: rama });
+                setMejoras({ ...mejoras, [a.arbol]: elegidas });
+              }}
+            />
+          ))}
+          <Text style={texto.subtitulo}>Clan {clanElegido.nombre}</Text>
+          <Tarjeta
+            titulo={`${clanElegido.jutsuBase.nombre} (ya lo tienes)`}
+            descripcion={clanElegido.jutsuBase.descripcion}
+            elegida
+            onPress={() => {}}
+          />
+          <GrupoRamas
+            titulo="Elige una rama del clan"
+            ramas={clanElegido.ramas}
+            elegida={ramas.Clan}
+            elegir={(r) => setRamas({ ...ramas, Clan: r })}
+          />
+        </>
+      )}
+
+      {paso === 6 && <FormularioDatos datos={datos} cambiar={setDatos} />}
+
+      {paso === 7 && (
+        <Resumen
+          nombre={datos.nombre}
+          clan={clanElegido}
+          aldea={aldeaElegida?.nombre ?? ''}
+          rasgos={rasgos}
+          comprobacion={comprobacion}
+          cargando={comprobar.isPending}
+        />
+      )}
+
+      {guardar.isError ? <Text style={{ color: paleta.error }}>{guardar.error.message}</Text> : null}
+
+      <View style={styles.navegacion}>
+        {paso === PASOS.length - 1 ? (
+          <Boton
+            titulo="Crear mi personaje"
+            bloqueado={!comprobacion?.resumen}
+            motivoBloqueo={comprobacion?.problemas.join(' ')}
+            cargando={guardar.isPending}
+            onPress={() => guardar.mutate({ borrador: borrador(), datos }, { onSuccess: () => router.replace('/menu') })}
+          />
+        ) : (
+          <Boton titulo="Siguiente" bloqueado={!listo} motivoBloqueo={motivo} onPress={siguiente} />
+        )}
+        {paso > 0 ? <Boton titulo="Atrás" variante="secundario" onPress={() => setPaso(paso - 1)} /> : null}
+      </View>
+    </ScrollView>
+  );
+}
+
+function Tarjeta({
+  titulo,
+  detalle,
+  descripcion,
+  efecto,
+  elegida,
+  desactivada,
+  onPress,
+}: {
+  titulo: string;
+  detalle?: string;
+  descripcion?: string;
+  efecto?: string;
+  elegida: boolean;
+  desactivada?: boolean;
+  onPress: () => void;
+}) {
+  const { paleta, texto } = useTema();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={desactivada}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: elegida, disabled: desactivada }}
+      style={[
+        styles.tarjeta,
+        { backgroundColor: paleta.superficie, borderColor: elegida ? paleta.acento : paleta.borde },
+        elegida && styles.tarjetaElegida,
+        desactivada && styles.desactivada,
+      ]}
+    >
+      <Text style={texto.subtitulo}>{titulo}</Text>
+      {detalle ? <Text style={texto.suave}>{detalle}</Text> : null}
+      {descripcion ? <Text style={texto.cuerpo}>{descripcion}</Text> : null}
+      {efecto ? <Text style={texto.suave}>Efecto: {efecto}</Text> : null}
+    </Pressable>
+  );
+}
+
+/** Rasgo → origen que lo fija (normas 5.4). */
+function fijadosPorOrigen(
+  bloques: OpcionesCreacion['origenes'],
+  elegidos: Partial<Record<BloqueOrigen, string>>,
+): Map<string, string> {
+  const m = new Map<string, string>();
+  for (const b of bloques) {
+    const o = b.opciones.find((x) => x.nombre === elegidos[b.bloque]);
+    for (const f of o?.fija ?? []) m.set(f.nombre, o!.nombre);
+  }
+  return m;
+}
+
+/** Normas 5.4: un origen de cada bloque, cada uno en un desplegable. */
+function SelectorOrigenes({
+  bloques,
+  elegidos,
+  elegir,
+}: {
+  bloques: OpcionesCreacion['origenes'];
+  elegidos: Partial<Record<BloqueOrigen, string>>;
+  elegir: (bloque: BloqueOrigen, nombre: string) => void;
+}) {
+  const { texto } = useTema();
+  return (
+    <>
+      <Text style={texto.cuerpo}>
+        Elige un origen de cada bloque: juntos forman el pasado de tu personaje. Algunos traen fijada una virtud o un defecto. No se cambian después.
+      </Text>
+      {bloques.map((b) => (
+        <BloqueOrigenDesplegable key={b.bloque} bloque={b.bloque} opciones={b.opciones} elegido={elegidos[b.bloque]} elegir={(n) => elegir(b.bloque, n)} />
+      ))}
+    </>
+  );
+}
+
+function BloqueOrigenDesplegable({
+  bloque,
+  opciones,
+  elegido,
+  elegir,
+}: {
+  bloque: string;
+  opciones: OpcionesCreacion['origenes'][number]['opciones'];
+  elegido: string | undefined;
+  elegir: (nombre: string) => void;
+}) {
+  const { paleta, texto } = useTema();
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <View style={styles.grupo}>
+      <Pressable
+        onPress={() => setAbierto(!abierto)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: abierto }}
+        style={[styles.cabecera, { backgroundColor: paleta.superficieAlta, borderColor: paleta.borde }]}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={texto.subtitulo}>{bloque}</Text>
+          <Text style={[texto.suave, !elegido && { color: paleta.error }]}>{elegido ?? 'Sin elegir'}</Text>
+        </View>
+        <Text style={texto.subtitulo}>{abierto ? '▾' : '▸'}</Text>
+      </Pressable>
+      {abierto
+        ? opciones.map((o) => (
+            <Tarjeta
+              key={o.nombre}
+              titulo={o.nombre}
+              descripcion={o.significado}
+              detalle={o.fija.length ? `Fija: ${o.fija.map((x) => `${x.nombre} (${x.valor > 0 ? '+' : ''}${x.valor})`).join(' y ')}` : undefined}
+              elegida={elegido === o.nombre}
+              onPress={() => {
+                elegir(o.nombre);
+                setAbierto(false);
+              }}
+            />
+          ))
+        : null}
+    </View>
+  );
+}
+
+function SelectorRasgos({
+  rasgos,
+  elegidos,
+  setElegidos,
+  clan,
+  suma,
+  fijados,
+}: {
+  rasgos: OpcionRasgo[];
+  elegidos: OpcionRasgo[];
+  setElegidos: (r: OpcionRasgo[]) => void;
+  clan: string;
+  suma: number;
+  /** Rasgo → origen que lo fija: no se puede quitar (normas 5.4). */
+  fijados: Map<string, string>;
+}) {
+  const { paleta, texto } = useTema();
+  const [tipo, setTipo] = useState<'virtud' | 'defecto'>('virtud');
+  const nombres = useMemo(() => new Set(elegidos.map((e) => e.nombre)), [elegidos]);
+
+  /** Por qué no se puede elegir (incompatible con lo elegido o con el clan). */
+  const bloqueo = (r: OpcionRasgo): string | null => {
+    if (r.clanesIncompatibles.includes(normalizar(clan))) return `No compatible con ${clan}`;
+    const choque = elegidos.find((e) => e.nombre !== r.nombre && r.incompatibles.includes(e.nombre));
+    return choque ? `Incompatible con ${choque.nombre}` : null;
+  };
+
+  return (
+    <>
+      <Text style={texto.cuerpo}>
+        Opcional. Las virtudes suman y los defectos restan; el total tiene que ser 0. No se cambian después.
+      </Text>
+      <Text style={[texto.subtitulo, { color: suma === 0 ? paleta.texto : paleta.error }]}>
+        Total: {suma > 0 ? '+' : ''}
+        {suma}
+      </Text>
+      {elegidos.length ? <Text style={texto.suave}>Elegidos: {elegidos.map((e) => `${e.nombre} (${e.valor > 0 ? '+' : ''}${e.valor})`).join(', ')}</Text> : null}
+      <View style={styles.fila}>
+        <Boton titulo="Virtudes" variante={tipo === 'virtud' ? 'principal' : 'secundario'} onPress={() => setTipo('virtud')} />
+        <Boton titulo="Defectos" variante={tipo === 'defecto' ? 'principal' : 'secundario'} onPress={() => setTipo('defecto')} />
+      </View>
+      {rasgos
+        .filter((r) => r.tipo === tipo)
+        .map((r) => {
+          const elegido = nombres.has(r.nombre);
+          const porOrigen = fijados.get(r.nombre);
+          const motivo = porOrigen ? `Fijado por tu origen «${porOrigen}»` : elegido ? null : bloqueo(r);
+          return (
+            <Tarjeta
+              key={r.nombre}
+              titulo={`${r.nombre} (${r.valor > 0 ? '+' : ''}${r.valor})`}
+              detalle={motivo ?? undefined}
+              descripcion={r.efecto}
+              elegida={elegido}
+              desactivada={Boolean(motivo) && !porOrigen}
+              onPress={() => {
+                if (porOrigen) return;
+                setElegidos(elegido ? elegidos.filter((e) => e.nombre !== r.nombre) : [...elegidos, r]);
+              }}
+            />
+          );
+        })}
+    </>
+  );
+}
+
+function Contador({
+  etiqueta,
+  valor,
+  menos,
+  mas,
+  cambiar,
+}: {
+  etiqueta: string;
+  valor: number;
+  menos: boolean;
+  mas: boolean;
+  cambiar: (d: number) => void;
+}) {
+  const { paleta, texto } = useTema();
+  const boton = (signo: string, activo: boolean, d: number) => (
+    <Pressable
+      onPress={() => cambiar(d)}
+      disabled={!activo}
+      accessibilityRole="button"
+      accessibilityLabel={`${d > 0 ? 'Subir' : 'Bajar'} ${etiqueta}`}
+      style={[styles.paso, { backgroundColor: paleta.superficieAlta, borderColor: paleta.borde }, !activo && styles.desactivada]}
+    >
+      <Text style={texto.subtitulo}>{signo}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={[styles.contador, { borderColor: paleta.borde }]}>
+      <Text style={[texto.cuerpo, { flex: 1 }]}>{etiqueta}</Text>
+      {boton('−', menos, -1)}
+      <Text style={[texto.subtitulo, styles.valor]}>{valor}</Text>
+      {boton('+', mas, 1)}
+    </View>
+  );
+}
+
+function GrupoRamas({
+  titulo,
+  ramas,
+  elegida,
+  elegir,
+}: {
+  titulo: string;
+  ramas: OpcionRama[];
+  elegida: number | undefined;
+  elegir: (r: number) => void;
+}) {
+  const { paleta, texto } = useTema();
+  const [abierto, setAbierto] = useState(false);
+  const nombreElegida = ramas.find((r) => r.rama === elegida)?.nombre;
+  return (
+    <View style={styles.grupo}>
+      <Pressable
+        onPress={() => setAbierto(!abierto)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: abierto }}
+        style={[styles.cabecera, { backgroundColor: paleta.superficieAlta, borderColor: paleta.borde }]}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={texto.subtitulo}>{titulo}</Text>
+          <Text style={[texto.suave, !nombreElegida && { color: paleta.error }]}>
+            {nombreElegida ? `Elegida: ${nombreElegida}` : 'Sin elegir'}
+          </Text>
+        </View>
+        <Text style={texto.subtitulo}>{abierto ? '▾' : '▸'}</Text>
+      </Pressable>
+      {abierto
+        ? ramas.map((r) => (
+            <Tarjeta
+              key={r.rama}
+              titulo={`Rama ${r.rama}: ${r.nombre}`}
+              descripcion={r.descripcion}
+              elegida={elegida === r.rama}
+              onPress={() => {
+                elegir(r.rama);
+                setAbierto(false);
+              }}
+            />
+          ))
+        : null}
+    </View>
+  );
+}
+
+/**
+ * Árbol de academia como desplegable (normas 10): se conocen las tres ramas y
+ * se elige una para subirla a nivel 1 con 2 de sus 6 mejoras.
+ */
+function GrupoAcademia({
+  arbol,
+  ramas,
+  rama,
+  mejoras,
+  cambiar,
+}: {
+  arbol: string;
+  ramas: OpcionRama[];
+  rama: number | undefined;
+  mejoras: number[];
+  cambiar: (rama: number, mejoras: number[]) => void;
+}) {
+  const { paleta, texto } = useTema();
+  const [abierto, setAbierto] = useState(false);
+  const elegida = ramas.find((r) => r.rama === rama);
+  const nombres = mejoras.map((i) => elegida?.mejoras?.[i]?.nombre).filter(Boolean);
+  const resumen = !elegida
+    ? 'Sin elegir'
+    : `${elegida.nombre} a nivel 1${nombres.length === 2 ? `: ${nombres.join(' y ')}` : ` (elige ${2 - nombres.length} ${2 - nombres.length === 1 ? 'mejora' : 'mejoras'} más)`}`;
+
+  /** Marca o desmarca una mejora; si es de otra rama, cambia de rama. */
+  const tocar = (r: number, i: number) => {
+    if (r !== rama) return cambiar(r, [i]);
+    if (mejoras.includes(i)) return cambiar(r, mejoras.filter((x) => x !== i));
+    if (mejoras.length < 2) {
+      const nuevas = [...mejoras, i];
+      cambiar(r, nuevas);
+      if (nuevas.length === 2) setAbierto(false);
+    }
+  };
+
+  return (
+    <View style={styles.grupo}>
+      <Pressable
+        onPress={() => setAbierto(!abierto)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: abierto }}
+        style={[styles.cabecera, { backgroundColor: paleta.superficieAlta, borderColor: paleta.borde }]}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={texto.subtitulo}>{arbol}</Text>
+          <Text style={[texto.suave, nombres.length !== 2 && { color: paleta.error }]}>{resumen}</Text>
+        </View>
+        <Text style={texto.subtitulo}>{abierto ? '▾' : '▸'}</Text>
+      </Pressable>
+      {abierto
+        ? ramas.map((r) => (
+            <View
+              key={r.rama}
+              style={[styles.tarjeta, { backgroundColor: paleta.superficie, borderColor: r.rama === rama ? paleta.acento : paleta.borde }]}
+            >
+              <Text style={texto.subtitulo}>
+                Rama {r.rama}: {r.nombre}
+              </Text>
+              <Text style={texto.cuerpo}>{r.descripcion}</Text>
+              <Text style={texto.suave}>Mejoras (elige 2 para el nivel 1):</Text>
+              {(r.mejoras ?? []).map((m) => {
+                const marcada = r.rama === rama && mejoras.includes(m.indice);
+                const llena = r.rama === rama && !marcada && mejoras.length >= 2;
+                return (
+                  <Pressable
+                    key={m.indice}
+                    onPress={() => tocar(r.rama, m.indice)}
+                    disabled={llena}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: marcada, disabled: llena }}
+                    style={[
+                      styles.mejora,
+                      { borderColor: marcada ? paleta.acento : paleta.borde, backgroundColor: marcada ? paleta.superficieAlta : 'transparent' },
+                      llena && styles.desactivada,
+                    ]}
+                  >
+                    <Text style={texto.cuerpo}>
+                      {marcada ? '☑' : '☐'} {m.nombre}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))
+        : null}
+    </View>
+  );
+}
+
+function Resumen({
+  nombre,
+  aldea,
+  clan,
+  rasgos,
+  comprobacion,
+  cargando,
+}: {
+  nombre: string;
+  aldea: string;
+  clan: OpcionClan | undefined;
+  rasgos: OpcionRasgo[];
+  comprobacion: ComprobacionBorrador | null;
+  cargando: boolean;
+}) {
+  const { paleta, texto } = useTema();
+  if (cargando || !comprobacion) return <ActivityIndicator color={paleta.acento} />;
+  if (!comprobacion.resumen) {
+    return (
+      <View style={styles.grupo}>
+        <Text style={texto.subtitulo}>Hay que corregir algo</Text>
+        {comprobacion.problemas.map((p) => (
+          <Text key={p} style={{ color: paleta.error }}>
+            - {p}
+          </Text>
+        ))}
+      </View>
+    );
+  }
+  const r = comprobacion.resumen;
+  return (
+    <View style={styles.grupo}>
+      <Text style={texto.cuerpo}>
+        {aldea}, clan {r.clan}
+        {clan ? ` (afinidad: ${clan.afinidad})` : ''}.
+      </Text>
+      <Text style={texto.cuerpo}>Vida {r.vida} · Chakra {r.chakra} · Ryos {r.ryos} · Bingo {r.bingo}</Text>
+      <Text style={texto.cuerpo}>
+        Virtudes y defectos: {rasgos.length ? rasgos.map((x) => x.nombre).join(', ') : 'ninguno'}
+      </Text>
+      {nombre ? <Text style={texto.cuerpo}>Nombre: {nombre}</Text> : null}
+      <Text style={texto.suave}>
+        Al crear el personaje, Claude escribe su perfil (psicología, apariencia e historia) y, si no has subido imagen, su retrato. Tarda unos segundos. Después no se puede cambiar nada de esto.
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  contenedor: { padding: espacio.xl, gap: espacio.m },
+  navegacion: { gap: espacio.s, marginTop: espacio.l },
+  tarjeta: { padding: espacio.m, borderRadius: radio.m, borderWidth: 1, gap: espacio.xs },
+  tarjetaElegida: { borderWidth: 3 },
+  desactivada: { opacity: 0.45 },
+  fila: { flexDirection: 'row', gap: espacio.s },
+  contador: { flexDirection: 'row', alignItems: 'center', gap: espacio.m, paddingVertical: espacio.xs, borderBottomWidth: 1 },
+  paso: { width: 40, height: 40, borderRadius: radio.m, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  valor: { minWidth: 32, textAlign: 'center' },
+  grupo: { gap: espacio.s, marginTop: espacio.s },
+  mejora: { paddingHorizontal: espacio.m, paddingVertical: espacio.s, borderRadius: radio.m, borderWidth: 1 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', gap: espacio.m, padding: espacio.m, borderRadius: radio.m, borderWidth: 1 },
+});

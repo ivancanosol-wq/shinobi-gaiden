@@ -1,0 +1,168 @@
+import { Prisma, type PrismaClient, type RangoMision, type RangoShinobi, type TipoMision } from '@prisma/client';
+
+/**
+ * Acceso a la base de datos para la Sesión: la misión en curso, los NPC
+ * importantes con su Vínculo (normas 16), el resumen de la historia
+ * (normas 19) y los cambios de la ficha que hace el narrador con herramientas.
+ * Las fichas de NPC nunca se mandan a la app.
+ */
+
+export interface MisionSesion {
+  id: string;
+  tipo: TipoMision;
+  rangoInicial: RangoMision;
+  rangoFinal: RangoMision | null;
+  /** Estado libre de la misión: Vínculo cambiado en esta misión, notas… */
+  estado: Record<string, unknown>;
+}
+
+export interface NpcSesion {
+  id: string;
+  nombre: string;
+  papel: string;
+  rango: RangoShinobi;
+  vinculo: number;
+  estado: string;
+  ficha: Record<string, unknown>;
+}
+
+export interface ContextoSesion {
+  mision: MisionSesion | null;
+  npcs: NpcSesion[];
+  historia: { fechaMundo: string; resumen: string }[];
+  marcaBingo: number;
+}
+
+export interface CambiosFicha {
+  vidaActual?: number;
+  chakraActual?: number;
+  bingo?: number;
+  exp?: number;
+  ryos?: number;
+  rango?: RangoShinobi;
+  pendientes?: Record<string, number>;
+  datos?: Record<string, unknown>;
+}
+
+export interface DatosSesion {
+  contexto(partidaId: string): Promise<ContextoSesion>;
+  empezarMision(partidaId: string, tipo: TipoMision, rango: RangoMision): Promise<MisionSesion>;
+  actualizarMision(misionId: string, cambios: { rangoFinal?: RangoMision; estado?: Record<string, unknown> }): Promise<void>;
+  /** Cierra la misión y aplica a la ficha y a la partida lo que ganó, todo junto. */
+  terminarMision(
+    partidaId: string,
+    misionId: string,
+    fin: { resultado: 'EXITO' | 'FRACASO' | 'ABANDONO'; rangoFinal: RangoMision; ficha: CambiosFicha; contadorAprendizaje: number },
+  ): Promise<void>;
+  actualizarFicha(partidaId: string, cambios: CambiosFicha): Promise<void>;
+  actualizarPartida(partidaId: string, cambios: { marcaBingo?: number; terminada?: boolean }): Promise<void>;
+  guardarNpc(partidaId: string, npc: Omit<NpcSesion, 'id'>): Promise<NpcSesion>;
+  actualizarNpc(npcId: string, cambios: { vinculo?: number; estado?: string; ficha?: Record<string, unknown> }): Promise<void>;
+  anotarHistoria(partidaId: string, fechaMundo: string, resumen: string): Promise<void>;
+}
+
+const json = (v: unknown) => v as Prisma.InputJsonValue;
+
+export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
+  const aMision = (m: { id: string; tipo: TipoMision; rangoInicial: RangoMision; rangoFinal: RangoMision | null; estado: unknown }): MisionSesion => ({
+    id: m.id,
+    tipo: m.tipo,
+    rangoInicial: m.rangoInicial,
+    rangoFinal: m.rangoFinal,
+    estado: (m.estado as Record<string, unknown>) ?? {},
+  });
+  const aNpc = (n: { id: string; nombre: string; papel: string; rango: RangoShinobi; vinculo: number; estado: string; ficha: unknown }): NpcSesion => ({
+    id: n.id,
+    nombre: n.nombre,
+    papel: n.papel,
+    rango: n.rango,
+    vinculo: n.vinculo,
+    estado: n.estado,
+    ficha: (n.ficha as Record<string, unknown>) ?? {},
+  });
+  const datosFicha = (c: CambiosFicha) => ({
+    ...(c.vidaActual !== undefined ? { vidaActual: c.vidaActual } : {}),
+    ...(c.chakraActual !== undefined ? { chakraActual: c.chakraActual } : {}),
+    ...(c.bingo !== undefined ? { bingo: c.bingo } : {}),
+    ...(c.exp !== undefined ? { exp: c.exp } : {}),
+    ...(c.ryos !== undefined ? { ryos: c.ryos } : {}),
+    ...(c.rango !== undefined ? { rango: c.rango } : {}),
+    ...(c.pendientes !== undefined ? { pendientes: json(c.pendientes) } : {}),
+    ...(c.datos !== undefined ? { datos: json(c.datos) } : {}),
+  });
+
+  return {
+    async contexto(partidaId) {
+      const [partida, mision, npcs, historia] = await Promise.all([
+        prisma.partida.findUniqueOrThrow({ where: { id: partidaId }, select: { marcaBingo: true } }),
+        prisma.mision.findFirst({ where: { partidaId, activa: true }, orderBy: { creadaEn: 'desc' } }),
+        prisma.npcImportante.findMany({ where: { partidaId }, orderBy: { actualizadoEn: 'desc' } }),
+        prisma.entradaHistoria.findMany({ where: { partidaId }, orderBy: { creadaEn: 'asc' } }),
+      ]);
+      return {
+        mision: mision ? aMision(mision) : null,
+        npcs: npcs.map(aNpc),
+        historia: historia.map((h) => ({ fechaMundo: h.fechaMundo, resumen: h.resumen })),
+        marcaBingo: partida.marcaBingo,
+      };
+    },
+
+    async empezarMision(partidaId, tipo, rango) {
+      return aMision(await prisma.mision.create({ data: { partidaId, tipo, rangoInicial: rango, rangoFinal: rango } }));
+    },
+
+    async actualizarMision(misionId, cambios) {
+      await prisma.mision.update({
+        where: { id: misionId },
+        data: {
+          ...(cambios.rangoFinal ? { rangoFinal: cambios.rangoFinal } : {}),
+          ...(cambios.estado ? { estado: json(cambios.estado) } : {}),
+        },
+      });
+    },
+
+    async terminarMision(partidaId, misionId, fin) {
+      await prisma.$transaction([
+        prisma.mision.update({
+          where: { id: misionId },
+          data: { activa: false, resultado: fin.resultado, rangoFinal: fin.rangoFinal, terminadaEn: new Date() },
+        }),
+        prisma.fichaPJ.update({ where: { partidaId }, data: datosFicha(fin.ficha) }),
+        prisma.partida.update({ where: { id: partidaId }, data: { contadorAprendizaje: fin.contadorAprendizaje } }),
+      ]);
+    },
+
+    async actualizarFicha(partidaId, cambios) {
+      await prisma.fichaPJ.update({ where: { partidaId }, data: datosFicha(cambios) });
+    },
+
+    async actualizarPartida(partidaId, cambios) {
+      await prisma.partida.update({ where: { id: partidaId }, data: cambios });
+    },
+
+    async guardarNpc(partidaId, npc) {
+      const existente = await prisma.npcImportante.findFirst({ where: { partidaId, nombre: npc.nombre } });
+      const data = { nombre: npc.nombre, papel: npc.papel, rango: npc.rango, ficha: json(npc.ficha) };
+      return aNpc(
+        existente
+          ? await prisma.npcImportante.update({ where: { id: existente.id }, data })
+          : await prisma.npcImportante.create({ data: { ...data, partidaId, vinculo: npc.vinculo } }),
+      );
+    },
+
+    async actualizarNpc(npcId, cambios) {
+      await prisma.npcImportante.update({
+        where: { id: npcId },
+        data: {
+          ...(cambios.vinculo !== undefined ? { vinculo: cambios.vinculo } : {}),
+          ...(cambios.estado !== undefined ? { estado: cambios.estado as never } : {}),
+          ...(cambios.ficha !== undefined ? { ficha: json(cambios.ficha) } : {}),
+        },
+      });
+    },
+
+    async anotarHistoria(partidaId, fechaMundo, resumen) {
+      await prisma.entradaHistoria.create({ data: { partidaId, fechaMundo, resumen } });
+    },
+  };
+}

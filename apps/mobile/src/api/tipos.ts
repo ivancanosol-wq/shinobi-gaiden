@@ -1,0 +1,314 @@
+/**
+ * Contrato entre la app y el backend. La app solo recibe lo que el PJ puede
+ * saber: nunca fichas de NPC (instrucciones del proyecto, DATOS; normas 16).
+ */
+
+/** Aldeas jugables (enum Aldea del esquema Prisma). */
+export type Aldea = 'KONOHA' | 'KIRI' | 'SUNA' | 'IWA' | 'KUMO';
+
+export type ModoChat = 'CREACION' | 'SESION' | 'APRENDIZAJE' | 'TIENDA' | 'FICHA' | 'NORMAS';
+
+export interface MensajeChat {
+  id: string;
+  autor: 'JUGADOR' | 'CLAUDE' | 'SISTEMA';
+  contenido: string;
+  creadoEn: string;
+}
+
+/** Lo que necesita el menú y la pantalla de sesión. */
+export interface EstadoPartida {
+  /** La app es gratis: cada jugador usa su propia clave de Anthropic. */
+  tieneClave: boolean;
+  tieneFicha: boolean;
+  misionActiva: boolean;
+  /** Normas 8.4: los 30 días de un examen abren la Tienda. */
+  enPausaExamen: boolean;
+  /** Normas 11 y app.md 5: lo calcula el motor con el contador. */
+  puedeAprender: boolean;
+  misionesParaAprender: number;
+  /** Normas 15.6 y app.md 9. */
+  tiendaAbierta: boolean;
+  barras: {
+    vida: number;
+    vidaMax: number;
+    chakra: number;
+    chakraMax: number;
+    bingo: number;
+  } | null;
+  avatarUrl: string | null;
+  nombrePJ: string | null;
+  /** Aldea del PJ: decide el tema visual. Null o ausente = tema común. */
+  aldea?: Aldea | null;
+  /** El PJ es renegado de su aldea (normas 9.3): usa el tema de renegado. */
+  renegado?: boolean;
+  /**
+   * Recompensa off-rol: el jugador ya llevó algún personaje a nivel 10 y puede
+   * elegir el tema de la app en Ajustes (se conserva aunque el PJ muera).
+   */
+  temaLibre?: boolean;
+}
+
+/** Clave de Anthropic del jugador (nunca vuelve entera) y lo gastado. */
+export interface InfoClave {
+  tieneClave: boolean;
+  /** Últimos 4 caracteres, para reconocerla. */
+  claveFinal: string | null;
+  /** Estimación según los tokens usados. */
+  gastoDolares: number;
+}
+
+export interface RespuestaChat {
+  mensajes: MensajeChat[];
+  estado: EstadoPartida;
+}
+
+// ---------------------------------------------------------------------------
+// Creación por formularios (la parte mecánica, sin IA)
+// ---------------------------------------------------------------------------
+
+/** Técnica tal como se enseña en los formularios de la creación. */
+export interface OpcionTecnica {
+  nombre: string;
+  /** Tipo, nivel y coste: «Taijutsu · Nivel 1 · 15 de Chakra». */
+  meta: string;
+  descripcion: string;
+  efecto: string;
+}
+
+export interface OpcionRama extends OpcionTecnica {
+  rama: number;
+  /** Solo en academia: las 6 mejoras de la rama; al crear se eligen 2 (normas 10). */
+  mejoras?: { indice: number; nombre: string; nivel: string; coste: string; efecto: string }[];
+}
+
+export interface OpcionClan {
+  nombre: string;
+  afinidad: string;
+  /** Si la afinidad obliga a elegir elementos al crear la ficha (por ejemplo Hyouji). */
+  eleccionAfinidad: { cuantos: number; opciones: string[]; texto: string } | null;
+  jutsuBase: OpcionTecnica;
+  ramas: OpcionRama[];
+}
+
+export interface OpcionRasgo {
+  nombre: string;
+  valor: number;
+  tipo: 'virtud' | 'defecto';
+  efecto: string;
+  incompatibles: string[];
+  /** Clanes que no pueden tenerlo, sin acentos y en minúsculas. */
+  clanesIncompatibles: string[];
+}
+
+/** Normas 5.4: opciones de cada bloque de orígenes (sin el gancho, que es de Claude). */
+export interface OpcionOrigen {
+  nombre: string;
+  significado: string;
+  /** Virtudes o defectos que trae fijados. */
+  fija: { nombre: string; valor: number }[];
+}
+
+export interface OpcionesCreacion {
+  origenes: { bloque: BloqueOrigen; opciones: OpcionOrigen[] }[];
+  aldeas: { id: string; nombre: string; pais: string; clanes: OpcionClan[] }[];
+  rasgos: OpcionRasgo[];
+  arbolesAcademia: { arbol: 'Taijutsu' | 'Defensivo' | 'Bukijutsu' | 'Resistencia'; ramas: OpcionRama[] }[];
+  puntos: { atributo: number; cuerpo: number; cuerpoBase: number; cuerpoMax: number };
+}
+
+export interface Atributos {
+  FUE: number;
+  DES: number;
+  CCK: number;
+  INT: number;
+}
+
+export interface Cuerpo {
+  salud: number;
+  velocidad: number;
+  tenketsu: number;
+  sigilo: number;
+}
+
+export interface Borrador {
+  aldea: string;
+  clan: string;
+  virtudesDefectos: { nombre: string; valor: number }[];
+  atributos: Atributos;
+  cuerpo: Cuerpo;
+  ramasIniciales: { Taijutsu: number; Defensivo: number; Bukijutsu: number; Resistencia: number; Clan: number };
+  /** Normas 10: en academia, las 2 mejoras (posición 0 a 5) del nivel 1 de la rama elegida. */
+  mejorasIniciales?: Partial<Record<'Taijutsu' | 'Defensivo' | 'Bukijutsu' | 'Resistencia', number[]>>;
+  /** Elementos elegidos si la afinidad del clan obliga a elegir. */
+  eleccionElemental?: string[];
+  /** Normas 5.4: un origen de cada bloque. */
+  origenes?: Partial<Record<BloqueOrigen, string>>;
+}
+
+export interface ComprobacionBorrador {
+  problemas: string[];
+  resumen?: { clan: string; ryos: number; bingo: number; vida: number; chakra: number };
+}
+
+/** Datos básicos, personalidad y retrato del PJ (normas 5.1). */
+export interface DatosFormulario {
+  nombre: string;
+  apodo: string;
+  edad: number;
+  estacionCumple: string;
+  sexoGenero: string;
+  estatura: string;
+  peso: string;
+  personalidad: string;
+  apariencia: string;
+  imagen: { tipo: 'image/jpeg' | 'image/png' | 'image/webp'; base64: string } | null;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Ficha del PJ (normas 5.3): lo que ve el jugador en la pantalla de Ficha.  */
+/* ------------------------------------------------------------------------ */
+
+export type Estacion = 'Primavera' | 'Verano' | 'Otoño' | 'Invierno';
+
+/** Los cinco bloques de orígenes (normas 5.4). */
+export type BloqueOrigen = 'Familia' | 'Infancia' | 'Academia' | 'Marca del pasado' | 'Vínculo';
+
+export interface OrigenPJ {
+  bloque: BloqueOrigen;
+  nombre: string;
+  /** «Qué significa» de la tabla. El gancho es secreto de Claude y no llega. */
+  significado: string;
+}
+
+/** Virtud o defecto, ya sin grados (normas 7). */
+export interface RasgoPJ {
+  nombre: string;
+  /** Positivo en virtudes, negativo en defectos. */
+  valor: number;
+  /** Dato que obligan algunos: fobia, alergia, sentido, vicio… */
+  detalle?: string;
+  /** Origen que lo fija (no se puede quitar ni cambiar). */
+  porOrigen?: string;
+}
+
+export interface RamaPJ {
+  nombre: string;
+  /** 0 = activa sin mejoras; 1 a 3 = niveles comprados (normas 10). */
+  nivel: number;
+  /** Mejoras elegidas (2 por nivel). */
+  mejoras: string[];
+}
+
+export type TipoArbol = 'ACADEMIA' | 'CLAN' | 'ELEMENTO' | 'YIN_YANG' | 'INVOCACION' | 'SENJUTSU' | 'OTRO';
+
+export interface ArbolPJ {
+  nombre: string;
+  tipo: TipoArbol;
+  /** Jutsu base del árbol. */
+  base: string;
+  ramas: RamaPJ[];
+  especialidades: string[];
+}
+
+export interface TecnicaNivelPJ {
+  nombre: string;
+  nivel: number;
+}
+
+export interface ObjetoPJ {
+  nombre: string;
+  /** 1 pequeño, 2 mediano, 3 grande (normas 15.1). */
+  tamano: 1 | 2 | 3;
+  municion?: number;
+}
+
+export interface FichaPJ {
+  nombre: string;
+  apodo: string | null;
+  avatarUrl: string | null;
+  edad: number;
+  estacionCumpleanos: Estacion;
+  sexo: string;
+  estatura: string;
+  peso: string;
+  aldea: Aldea;
+  clan: string;
+  renegado: boolean;
+  rango: string;
+  nivel: number;
+  exp: number;
+  /** EXP acumulada para el siguiente nivel (normas 8.1); null en el 20. */
+  expSiguiente: number | null;
+  fechaMundo: string;
+  atributos: { FUE: number; DES: number; CCK: number; INT: number };
+  /** Ya con las mejoras de rango sumadas (normas 8.3). */
+  cuerpo: { salud: number; velocidad: number; tenketsu: number; sigilo: number };
+  /** Parte de `cuerpo` que viene de los rangos (pasa del tope de 20). */
+  cuerpoRango: { salud: number; velocidad: number; tenketsu: number; sigilo: number };
+  vida: number;
+  vidaMax: number;
+  chakra: number;
+  chakraMax: number;
+  bingo: number;
+  ryos: number;
+  /** Lo que queda por repartir en el chat de la Ficha (app.md 4). */
+  pendientes: { atributos: number; cuerpo: number; nivelesRama: number };
+  origenes: OrigenPJ[];
+  virtudes: RasgoPJ[];
+  defectos: RasgoPJ[];
+  arboles: ArbolPJ[];
+  elementos: string[];
+  tecnicasAldea: TecnicaNivelPJ[];
+  tecnicasGenerales: TecnicaNivelPJ[];
+  invocacion: string | null;
+  inventario: { arrojadizas: ObjetoPJ[]; empunadas: ObjetoPJ[]; herramientas: ObjetoPJ[] };
+  /** Puntos por categoría: 5 (normas 15.1). */
+  capacidad: number;
+  perfil: { psicologia: string; apariencia: string; historia: string };
+  extras: string[];
+}
+
+/* ------------------------------------------------------------------------ */
+/* Lista de técnicas (app.md 8): sale de los documentos de técnicas.         */
+/* ------------------------------------------------------------------------ */
+
+export type IdCategoriaTecnicas = 'academia' | 'generales' | 'clan' | 'aldeas' | 'elementales' | 'invocaciones';
+
+/** Un botón del catálogo: un documento entero o una parte «##» de él. */
+export interface EntradaCatalogo {
+  documento: string;
+  parte?: string;
+  titulo: string;
+  subtitulo?: string;
+}
+
+export interface CategoriaCatalogo {
+  id: IdCategoriaTecnicas;
+  titulo: string;
+  grupos: { titulo?: string; entradas: EntradaCatalogo[] }[];
+}
+
+export interface TecnicaCatalogo {
+  tipo: 'tecnica';
+  nombre: string;
+  /** Lo que va entre paréntesis: «Yin», «Nivel 1», «40 de Chakra»… */
+  datos: string[];
+  id: string | null;
+  /** Descripción, efecto, niveles y variantes, en Markdown. */
+  cuerpo: string;
+}
+
+export type BloqueDocumento = TecnicaCatalogo | { tipo: 'texto'; texto: string };
+
+export interface SeccionDocumento {
+  titulo: string;
+  /** 2 = encabezado de grupo; 3 = sección plegable («Rama 1»…). */
+  nivel: 2 | 3;
+  bloques: BloqueDocumento[];
+}
+
+export interface DocumentoTecnicas {
+  titulo: string;
+  intro: string;
+  secciones: SeccionDocumento[];
+}

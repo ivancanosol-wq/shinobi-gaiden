@@ -1,0 +1,48 @@
+/**
+ * Tiradas de dados y sigilo.
+ * Referencia: normas-juego-shinobi.md, secciones 1 (conducta, punto 4) y 13.6.
+ */
+
+/** Fuente de aleatoriedad inyectable: devuelve un número en [0, 1). */
+export type Aleatorio = () => number;
+
+/**
+ * Normas 1 (punto 4): todas las tiradas las hace el código con números
+ * aleatorios generados en el momento. Devuelve un entero de 1 a `caras`.
+ */
+export function tirarDado(caras: number, rng: Aleatorio = Math.random): number {
+  if (!Number.isInteger(caras) || caras < 2) {
+    throw new RangeError("Un dado necesita al menos 2 caras");
+  }
+  return Math.floor(rng() * caras) + 1;
+}
+
+export type ResultadoSigilo = "indetectable" | "detectada";
+
+/**
+ * Normas 13.6: acción sigilosa. Con 1d20 menor que el Sigilo, la acción es
+ * indetectable; igual o mayor, detectada. Un 20 natural siempre detecta.
+ * Las reducciones de sigilo del rival se restan antes de tirar.
+ */
+export function resolverSigilo(
+  sigilo: number,
+  tirada: number,
+  reduccionDelRival = 0,
+): ResultadoSigilo {
+  if (tirada === 20) return "detectada";
+  const sigiloEfectivo = sigilo - reduccionDelRival;
+  return tirada < sigiloEfectivo ? "indetectable" : "detectada";
+}
+
+/**
+ * Normas 13.6: búsqueda. Quien busca tira 1d20; si es igual o mayor que el
+ * Sigilo del oculto, lo detecta. Un 20 natural siempre detecta.
+ */
+export function resolverBusqueda(
+  sigiloDelOculto: number,
+  tirada: number,
+  reduccionDelBuscador = 0,
+): boolean {
+  if (tirada === 20) return true;
+  return tirada >= sigiloDelOculto - reduccionDelBuscador;
+}

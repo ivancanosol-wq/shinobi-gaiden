@@ -1,0 +1,208 @@
+# Índice y guía de trabajo (documento interno de Claude)
+
+**Léelo el primero en cada sesión**, antes de tocar ningún otro documento. Dice qué hay, dónde está cada cosa, qué convenciones se usan y cómo trabajar con los documentos. No contiene reglas: las reglas están en `normas-juego-shinobi.md`. Si este índice y un documento se contradicen, **manda el documento** y el índice se corrige.
+
+Última revisión: miércoles 18 de noviembre de 2026.
+
+---
+
+## 1. Mapa de documentos
+
+Todos están en la carpeta `claude/`. Dentro de los documentos se citan por su nombre, sin la carpeta.
+
+| Documento | Qué contiene | Cuándo leerlo |
+|---|---|---|
+| `normas-juego-shinobi.md` | **Todas las reglas** (20 secciones, ver punto 3). Fuente de verdad. | Ante cualquier duda de regla; antes de editar otro documento |
+| `lore.md` | Canon de Naruto, aldeas, clanes y sus especialidades, y la época del juego (Kage actuales, organizaciones) | Ambientación, clanes, aldeas, policía de cada aldea |
+| `personajes-del-mundo.md` | Situación del mundo, 5 Kage, 12 Sannin, 3 organizaciones con 12 fichas, 6 villanos preparados, 13 fichas de sabios y jefes invocados | Crear historias; fichas de personajes del mundo y bosses |
+| `resumen-clanes.md` | Los 45 clanes: afinidad elemental, jutsu base y 3 ramas | Consulta rápida antes de abrir un archivo de clan |
+| `clan-<aldea>-<clan>.md` | **Un archivo por clan (45)**: su árbol completo. Lista en el punto 1.1 | Solo el clan del PJ o del NPC que haga falta |
+| `tecnicas-academia.md` | Los 4 árboles con los que empiezan todos: Taijutsu (con Entablar Taijutsu), Defensivo, Bukijutsu, Resistencia | Árboles iniciales de cualquier ficha |
+| `elemento-<nombre>.md` | **Un archivo por elemento (7)**: katon, suiton, doton, fuuton, raiton, yin, yang | Solo el elemento que haga falta |
+| `tecnicas-aldeas.md` | 8 técnicas por aldea (Ninjutsu, Genjutsu, Taijutsu y los 5 elementos), niveles 1–5, sin árbol. Reglas en normas 10.2 | Técnicas de aldea de un PJ o NPC |
+| `tecnicas-generales.md` | 10 técnicas de utilidad para cualquier PJ, niveles 1–5. Reglas en normas 10.3 | Técnicas de utilidad |
+| `tecnicas-invocaciones.md` | Las 12 familias de invocación, con reglas generales | Cualquier pacto o técnica de invocación |
+| `tecnicas-senjutsu.md` | Árbol de Senjutsu: base, rama Sennin, rama Chakura y la rama 3 de Senpō de cada pacto. Reglas en normas 10.1 | Senjutsu, Modo Sennin, Senpō |
+| `tecnicas-npc.md` | Solo para NPC fuertes: 8 caminos especiales y 13 clanes errantes y de aldeas menores. Un NPC tiene un solo camino o clan errante; el PJ no las aprende. Normas 17 | Villanos, bosses, renegados, líderes |
+| `objetos.md` | Catálogo por categorías con tamaño, precio (se divide entre 4), munición y efectos | Compras e inventario |
+| `normas-jugador.md` | Las normas tal como las ve el jugador en «Normas del juego»: mismo texto, mismas 7 partes y misma numeración que las normas (secciones 1 a 18), sin fichas de NPC, villanos, personajes del mundo, método de creación de NPC ni documentos de la partida. Escrito para el jugador | Al cambiar una norma que el jugador ve, para copiar el cambio |
+| `app.md` | La app: pantalla de inicio, menú de entrada y qué hace Claude en cada botón (sesión, misión de aprendizaje, ficha, normas, lista de técnicas, tienda) y en la creación de personaje | Para saber dónde ocurre cada cosa y qué se enseña al jugador |
+
+**Documentos de la partida** (se crean al jugar, normas 19, también en `claude/`): `estado-partida.md`, `historia-personaje.md` y `npcs-importantes.md`.
+
+### 1.1 Archivos de clan
+
+- **Konoha:** `clan-konoha-` aburame, akimichi, hyuga, inuzuka, nara, sarutobi, senju, uchiha, yamanaka.
+- **Kiri:** `clan-kiri-` akizu, funato, heizu, hoshigaki, hozuki, kaguya, kodon, terumi, yuki.
+- **Suna:** `clan-suna-` amagiri, jiki, jinsoku, maki, pakura, shijin, shoku, tatsumaki, yoichi.
+- **Iwa:** `clan-iwa-` iburi, ichigi, kamizuru, kazan, konjiki, kusarizoku, onikuma, origami, ryotenbin.
+- **Kumo:** `clan-kumo-` arashi, chinoike, fuuma, hyouji, kido, miroku, tajuken, tokage, yotsuki.
+
+El nombre va en minúsculas y sin acentos ni macrones (Hyūga = `hyuga`, Hōzuki = `hozuki`, Kidō = `kido`).
+
+---
+
+## 2. Guía: «si necesito X, voy a Y»
+
+| Necesito... | Voy a... |
+|---|---|
+| Una regla (combate, Bingo, rangos, misiones...) | `normas-juego-shinobi.md`, sección según el punto 3 |
+| Fórmula de Vida y Chakra | normas 6.3 |
+| Estructura de un árbol y topes por nivel | normas 10 |
+| Qué significa un efecto de una técnica (Inmovilización, Daño por Turno...) | normas 14 |
+| Cómo se aprende una técnica, un elemento o un pacto, y cuándo hace falta maestro | normas 11 y 12 |
+| Qué es una misión y cuándo empieza y termina | normas 4 (inicio) |
+| Cuándo un ninja es renegado | normas 9.3 |
+| Qué técnicas se pueden copiar | `clan-konoha-uchiha.md` (Sharingan), `clan-konoha-yamanaka.md` (Kioku Tansa), `tecnicas-invocaciones.md` (Ketsuen) |
+| Qué Bingo permite presentarse a un examen | normas 8.4 y 9.3 |
+| Cuánto cuesta un objeto | `objetos.md` ÷ 4 (normas 15.5) |
+| Una virtud o un defecto | normas 7 (listas cerradas) |
+| Datos de un clan (historia, especialidad) | `lore.md` 8.3 |
+| Técnicas de un clan | `resumen-clanes.md` para lo rápido; `clan-<aldea>-<clan>.md` para el árbol completo |
+| Una invocación o su jefe | `tecnicas-invocaciones.md`; ficha del jefe en `personajes-del-mundo.md` sección 6 |
+| Un Kage, un Sannin o una organización | `personajes-del-mundo.md` secciones 2, 3 y 4 |
+| Un villano ya preparado | `personajes-del-mundo.md` sección 5 |
+| Un nombre propio (Kage, líderes, jefes) | punto 6.3 de este índice |
+| Qué hace Claude en cada pantalla de la app | `app.md` |
+| Qué es on-rol y qué off-rol, consultas en partida, errores de Claude | normas 2 |
+| Comprar objetos | normas 15.6 (Tienda) y `objetos.md` |
+| El estado del trabajo | punto 7 de este índice y normas 20 |
+
+---
+
+## 3. Mapa de `normas-juego-shinobi.md`
+
+Las normas están ordenadas en 7 partes, siguiendo el camino del jugador, más dos secciones solo de Claude.
+
+**Parte 1: Cómo se juega**
+1. Quién narra qué: papel de cada uno, qué es narrar, cómo narra Claude, instrucciones de conducta
+2. La app: dentro y fuera de la sesión (en la sesión solo se juega, chats off-rol, errores de Claude)
+3. Normas generales (metarol, godmode, prohibiciones)
+4. Sesiones y misiones: el rango se decide antes, puede cambiar y se cobra el final; 4.1 misión de academia; 4.2 misiones normales (dificultad real, rango por encima del nivel, fracaso relativo); 4.3 calendario; 4.4 cronología
+
+**Parte 2: Tu personaje**
+5. Creación de personaje: 5.1 pasos, 5.2 clanes disponibles (afinidades en `resumen-clanes.md`) y dōjutsu de un ojo, 5.3 plantilla de ficha, 5.4 orígenes del PJ (cinco bloques, gancho para Claude)
+6. Atributos y estadísticas, Vida y Chakra (fórmula 6.3)
+7. Virtudes (26) y defectos (36), con sus reglas
+
+**Parte 3: Progresar**
+8. Progresión: niveles y EXP (8.1), Ryos (8.2), rangos y líder de clan (8.3), exámenes en varias sesiones con 30 días intermedios, y las tres pruebas del de Chūnin (8.4)
+9. Bingo (la fama del PJ): funcionamiento, niveles, tope por rango y renegados (9.3), efectos, ejemplos
+
+**Parte 4: Aprender técnicas**
+10. Árboles de habilidad: sin límite de árboles (de clan, solo el propio, más las ramas de un ojo trasplantado), rama activa a nivel 0, tope de ramas y técnicas según el nivel (10.1 Senjutsu; 10.2 técnicas de aldea; 10.3 técnicas generales)
+11. Misiones de aprendizaje: contador, rango según lo avanzado del árbol y quién necesita maestro
+12. Elementos (cómo se consiguen, ventaja elemental, macro-efectos)
+
+**Parte 5: Combate**
+13. Combate: turno, inconsciencia y muerte (nada automático), niveles de jutsu, técnicas básicas, Entablar Taijutsu, Sigilo y Hide, 13.7 Choque, 13.8 Ventajas y comparativas, 13.9 Grupos, 13.10 Después del combate
+14. Efectos y estadísticas de cuerpo en combate; glosario de efectos de las técnicas
+
+**Parte 6: Objetos y Tienda**
+15. Inventario y objetos, precios en Ryos (15.5), Tienda (15.6)
+
+**Parte 7: El mundo**
+16. NPC y personajes del mundo: tipos, los 30 importantes, villanos preparados, cuántas compras tiene un NPC según su nivel y su rango (técnicas raras de NPC fuertes en `tecnicas-npc.md`); 16.1 Vínculo con el PJ de -50 a +50; 16.2 otras aldeas y clanes
+17. La clase, los equipos y los maestros (maestro obligatorio solo en el pacto de invocación y en las tres primeras misiones del árbol del clan); 17.1 cuerpos de clan (narrativos)
+18. Organizaciones: 18.1 existencia y secreto, 18.2 unirse, 18.3 infiltrarse, 18.4 reputación y misiones
+
+**Documentos de Claude**
+19. Memoria de la partida (documentos que Claude usa al jugar, con `estado-partida.md`)
+20. Estado del trabajo
+
+### 3.1 `normas-jugador.md`
+
+Tiene las mismas 7 partes, las mismas secciones 1 a 18 y la misma numeración que las normas, con el texto para el jugador. Las secciones 19 y 20 de las normas son solo de Claude.
+
+---
+
+## 4. Mapa de `personajes-del-mundo.md` y `tecnicas-invocaciones.md`
+
+**`personajes-del-mundo.md`:** 1 Situación del mundo · fichas con árboles, técnicas de aldea y técnicas generales, revisadas con las reglas actuales · 2 Cinco Kage (fichas) · 3 Sannin (12 fichas) y tabla de titulares · 4 Organizaciones (Ichigan, Kakusei, Yuugure: ideal, origen, ganchos y 4 fichas cada una) · 5 Villanos preparados (6 fichas con el detalle de sus árboles) · 6 Sabios invocados (13 fichas: Fukasaku, Shima, Hebi Hime, Katsuyu, Nekomata Shiori, Jorōgumo Kinuyo, Yamikōmori Kurohane, Makami, Hayabusa, Gozan, Hanzaki, Genbu, Enma).
+
+**`tecnicas-invocaciones.md`:** reglas generales (líneas ~9–28) y 12 familias, cada una con tabla de tamaños, jutsu base, 3 ramas (jutsu, 6 mejoras, 3 especialidades) y boss. Orden: Gama, Serpientes, Babosas, Gatos, Arañas, Murciélagos, Lobos, Aves, Osos, Salamandras, Tortugas, Monos.
+
+---
+
+## 5. Cómo leo durante la partida
+
+Leer un documento lo trae entero, así que se lee lo mínimo y en este orden:
+
+1. Este índice.
+2. `estado-partida.md` (ficha del PJ, fecha, contadores y decisiones tomadas).
+3. Lo que pida la escena, y nada más: `historia-personaje.md` al empezar una misión; la entrada del NPC en `npcs-importantes.md` antes de narrarlo; el archivo del clan o del elemento solo del personaje que va a actuar.
+4. Las normas no se releen enteras en cada sesión. Para una duda concreta se usa `project_search` con el nombre de la regla; se lee el documento completo solo si la búsqueda no basta.
+5. Para una sola técnica basta `project_search` con su nombre. Para montar una ficha se lee el archivo del clan entero.
+
+Al terminar cada misión se actualizan `estado-partida.md`, `historia-personaje.md` y las entradas de `npcs-importantes.md` que hayan cambiado.
+
+---
+
+## 6. Convenciones
+
+### 6.1 Estado de lo escrito
+Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que invento se marca **[PROPUESTO]** y se lo presento antes de usarlo; cuando lo confirma, se quita la marca.
+
+### 6.2 Notación y números
+- El jugador juega **sesiones**; «misión» es cómo Claude mide cada sesión: le pone un rango antes de empezar, el rango puede cambiar según lo que ocurra y la recompensa es la del rango final (normas 4). **«Misión»** significa siempre una sesión de juego: una historia completa que Claude dirige y que da recompensa al terminar, haya o no encargo de la aldea (normas 4). El encargo dentro del mundo se llama «encargo de la aldea».
+- Modificadores: [MFUE], [MDES], [MCCK], [MINT] valen 1 + atributo÷25 (máx. 5). Daño con fórmulas como [CCKx1], [CCK/2] o [MCCKx5]. El significado de cada efecto está en normas 14.
+- **Costes de chakra:** nivel 1 = 15–25; nivel 3 = 35–45; nivel 5 = 55–65. Boss invocado = 90 + 45 por turno.
+- Fórmulas de ficha: 15 puntos de atributo por nivel; cuerpo 9 + nivel + mejoras de rango acumuladas (Chūnin +1 Salud y Tenketsu; Jōnin +1 Velocidad y Sigilo; ANBU +1 a todo; Sannin +2 a todo; Kage +3 a todo); Vida = 10×Salud+5×Vel+5×Sig+2×FUE+DES+CCK+2×INT; Chakra = 10×Tenketsu+5×Vel+5×Sig+FUE+2×DES+2×CCK+INT. Virtudes y defectos suman 0.
+- «Vínculo» es lo que un NPC importante siente por el PJ, de -50 a +50 (normas 16.1); un maestro obligatorio enseña con +10 o más. «Afinidad» se reserva para los elementos.
+- Ningún jutsu pasa de nivel 5. Maestro obligatorio solo en dos casos: el pacto de invocación con su jutsu base (el titular) y las tres primeras misiones de aprendizaje del árbol del clan (el maestro de clan); después su presencia es narrativa.
+- Moneda única: Ryos. Precio de objeto = `objetos.md` ÷ 4. Ryos iniciales: 1500.
+
+### 6.3 Nombres que no deben cambiar
+- **Kage:** Hokage Rikuo Shirakawa (13º) · Mizukage Kaede Mizushima (9ª) · Kazekage Tsubasa Sabaku (11º) · Tsuchikage Gōrō Ishizuka (9º) · Raikage Raijin Ōtori (10º).
+- **Organizaciones y líderes:** Ichigan (Renji Yamanaka), Kakusei (Akane Hōzuki), Yuugure (Tōma Jiki). Todos ANBU o Jōnin renegados, Bingo ≤ −31.
+- **Pactos de invocación (12 titulares):** Hokage–Monos · Mizukage–Tortugas · Kazekage–Arañas · Tsuchikage–Osos · Raikage–Lobos · Sannin de Konoha–Gama · Sannin de Kiri–Salamandras · Sannin de Suna–Murciélagos · Sannin de Iwa–Aves · Sannin de Kumo–Gatos · Akane Hōzuki–Babosas · Sannin renegado–Serpientes. Hay **12 Sannin** (2 por aldea y 2 renegados); los 6 sin invocación tienen un camino especial de `tecnicas-npc.md`.
+- **Sannin:** Konoha: Tetsuya Akimichi (Gama) y Ren Uchiha (Tensai) · Kiri: Shizuku Hoshigaki (Salamandras) y Fuyumi Yuki (Juinjutsu) · Suna: Yoru Shijin (Murciélagos) y Akira Maki (Yobidashi) · Iwa: Tsubame Origami (Aves) y Ganseki Kazan (Pseudo Jinchuuriki) · Kumo: Nao Miroku (Gatos) y Takeru Arashi (Tokubetsu) · Renegados: Akeno Chinoike (Serpientes, antes de Kumo) y Jūzō Kusarizoku (Jashin, antes de Iwa).
+- **Clan de los Kage:** Hokage Senju · Mizukage Terumi · Kazekage Tatsumaki · Tsuchikage Onikuma · Raikage Yotsuki.
+- **Villanos preparados:** Hibari Suzume (nivel 6), Shigure Higasa (7), Gōken Rakan (11), Mujina Dōka (13), Jinpachi Kuzuhara (16, Jiongu) y Sōma Kaguya con su gemelo Rōma (18, Kazoku).
+- **Bosses:** Fukasaku y Shima (Gama), Hebi Hime, Katsuyu, Nekomata Shiori, Jorōgumo Kinuyo, Yamikōmori Kurohane, Makami, Hayabusa, Gozan, Hanzaki, Genbu, Enma.
+
+### 6.4 Reglas de diseño que ya están fijadas
+- Un animal = un árbol de invocación. Solo un pacto a la vez, y es permanente. Solo lo enseña su titular.
+- Las técnicas Senpō (Modo Sennin) **no** van en las invocaciones: están en `tecnicas-senjutsu.md`.
+- Los bosses no acuden por capricho y pueden irse; tienen ficha propia y gastan el chakra del invocador.
+- El jugador narra solo a su PJ; Claude narra el mundo, los NPC y los resultados.
+- **Redacción de las normas:** solo se escribe lo que existe. Si algo no existe en el juego (una regla, un objeto, un rasgo), no se menciona ni se explica que no existe. Esto vale para todos los documentos.
+
+---
+
+## 7. Estado del trabajo
+
+**Hecho:** normas completas y revisadas · 45 clanes, 7 elementos, academia, técnicas de aldea, generales, invocaciones, Senjutsu y técnicas de NPC · fichas del mundo (5 Kage, 12 Sannin, 3 organizaciones, 6 villanos preparados, 13 jefes invocados), todas con el detalle de sus árboles · catálogo de objetos.
+
+**Pendiente:**
+
+- **Blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`.
+
+Todos los documentos de técnicas están resumidos al mismo estilo.
+
+**Decisión del 1 de diciembre:** virtudes y defectos sin grados (normas 7 y `normas-jugador.md` 7). Adinerado, Capacidad Sensorial Aumentada, Contactos, Ninja Prodigio, Pasado Influyente, Rasgo Diferente, Alergia, Comprador Impulsivo, Fobia y Pasado Oscuro quedan en una sola opción con valor medio; Ninja Prodigio conserva solo la misión de aprendizaje cada 2 misiones; la tabla de orígenes de 5.4 usa los valores nuevos; las fichas de `personajes-del-mundo.md` se reajustaron para seguir sumando 0.
+
+**Decisión del 21 de noviembre:** orígenes del PJ (normas 5.4 y `normas-jugador.md` 5.4): uno de cada uno de cinco bloques (Familia, Infancia, Academia, Marca del pasado, Vínculo), compatibles entre sí, con opción Normal en cada uno, de listas cerradas, elegidos antes de virtudes y defectos; quince fijan virtudes o defectos, el resto son solo narrativos; el gancho es interno de Claude y asoma en la misión de academia.
+ 
+**Decisiones del 18 de noviembre:** descuentos y recargos de la Tienda sobre el precio ÷ 4, redondeando hacia arriba (15.5); el fracaso en una misión de aprendizaje no da EXP y reinicia el contador (11); los IDs del clan Senju pasan de SENJ a SNJU para no repetir los del árbol de Senjutsu; las técnicas de invocación llevan ID con el prefijo IN y el código de su familia (INGA, INSE, INBA, INGT, INAR, INMU, INLO, INAV, INOS, INSA, INTO, INMO) y la misma numeración que los clanes.
+
+**Revisión con las normas del jugador (15 de noviembre):** el jugador juega sesiones y la misión es la medida de Claude (rango previo que puede cambiar, se cobra el final) · la dificultad de cada rango es real · examen de Chūnin en tres pruebas (información, supervivencia, combates), · todos los exámenes se pueden jugar en varias sesiones y tienen 30 días intermedios en los que cabe otra misión · las sesiones de examen dan recompensa y cuentan para el aprendizaje · el árbitro es opcional · el jugador nunca ve la ficha de un NPC · el PJ puede dar órdenes o pedir ayuda a un NPC, que decide · maestro de equipo Jōnin como mínimo, superable · líder de clan con puesto libre y elección del clan · el nivel gratis solo en una rama que ya se tenga · el rango marca el nivel recomendado, no un límite · el fracaso es relativo: sobrevivir ante enemigos muy superiores se paga como misión superada · los cuerpos de clan son narrativos, sin sueldo extra · el Bingo es la fama del PJ · las técnicas de área golpean a los miembros de un grupo dentro de su alcance · matar a quien se rinde cambia el Bingo según quién era y quién se entera · las normas y `normas-jugador.md` reordenados en las mismas 7 partes, siguiendo el camino del jugador, con la misma numeración; todas las referencias de los demás documentos actualizadas.
+
+**Normas del jugador (14 de noviembre):** `normas-jugador.md` sale de las normas y se mantiene a la par: cada cambio de una norma que el jugador ve se copia también allí.
+
+**Diseño de la app (14 de noviembre, `app.md`):** en la sesión solo se juega y las consultas van a «Normas del juego» · chats off-rol de Ficha y Normas · los puntos y ramas se reparten en el chat de la Ficha · la misión de aprendizaje tiene botón propio y se juega · Tienda on-rol, solo comprar, bloqueada con misión a medias, única excepción a «todo se juega dentro de una misión» · la muerte del PJ termina la partida · una pérdida permanente por error de Claude se arregla desde la historia · la creación de personaje es por chat · en la sesión se ven el avatar y las barras de Vida, Chakra y Bingo (roja, con el 0 en el centro).
+
+**Decisiones de la última revisión (13 de noviembre):** «misión» es una sesión de juego y todo se juega dentro de una · sin sección de viajes · renegado por incumplir normas, desobedecer órdenes o ir contra la aldea · maestro obligatorio solo para el pacto de invocación con su jutsu base y las tres primeras misiones de aprendizaje del árbol del clan (14 de noviembre) · Vínculo de -50 a +50 de los NPC importantes con el PJ (normas 16.1, 4 de noviembre) · sin estilos ni Clan Híbrido: las técnicas de un clan no se enseñan a otros clanes, salvo las ramas de un ojo trasplantado · ningún jutsu pasa de nivel 5 · nada automático, salvo con condiciones evitables · reparto de la copia de técnicas entre Uchiha, Yamanaka y murciélagos · el coste de regeneración de los Senju se cuenta en misiones.
+
+Las tareas nuevas se añaden aquí y en la sección 20 de las normas.
+
+---
+
+## 8. Cómo edito los documentos del proyecto
+
+1. Leer el documento con `project_read` y guardarlo en un archivo local.
+2. Editar la copia local con código (`replace` con `assert` de que el texto existe) y comprobar con código todo lo que sea cálculo antes de publicar.
+3. Publicar con `project_write` con `local_path`; el mismo `path` reemplaza el documento. Se escribe siempre el documento completo.
+4. Todos los documentos, también los nuevos, van en `claude/`.
+5. Si se cambia una norma que el jugador ve, el mismo cambio se hace en `normas-jugador.md`.
+6. Al terminar cada sesión de trabajo: actualizar el punto 7 de este índice y la sección 20 de las normas.

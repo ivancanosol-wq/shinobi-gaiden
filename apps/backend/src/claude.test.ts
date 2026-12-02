@@ -1,0 +1,70 @@
+import type Anthropic from '@anthropic-ai/sdk';
+import { describe, expect, it } from 'vitest';
+
+import { crearNarrador, ErrorHerramienta, type Herramienta } from './claude.js';
+
+const uso = { input_tokens: 10, output_tokens: 5, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
+
+/** Cliente falso que devuelve las respuestas en orden y apunta las peticiones. */
+function clienteFalso(respuestas: object[]) {
+  const peticiones: Anthropic.Beta.MessageCreateParams[] = [];
+  const cliente = {
+    beta: {
+      messages: {
+        create: async (p: Anthropic.Beta.MessageCreateParams) => {
+          peticiones.push(structuredClone(p));
+          return respuestas.shift();
+        },
+      },
+    },
+  } as unknown as Anthropic;
+  return { cliente, peticiones };
+}
+
+const sumar: Herramienta = {
+  definicion: { name: 'sumar', description: 'suma', input_schema: { type: 'object', properties: {} } },
+  async ejecutar(e) {
+    const { a, b } = e as { a: number; b: number };
+    if (a < 0) throw new ErrorHerramienta('a no puede ser negativo');
+    return { total: a + b };
+  },
+};
+
+describe('narrador con herramientas', () => {
+  it('ejecuta las herramientas, devuelve resultados y errores, y junta el texto', async () => {
+    const { cliente, peticiones } = clienteFalso([
+      {
+        stop_reason: 'tool_use',
+        usage: uso,
+        content: [
+          { type: 'tool_use', id: 't1', name: 'sumar', input: { a: 2, b: 3 } },
+          { type: 'tool_use', id: 't2', name: 'sumar', input: { a: -1, b: 3 } },
+        ],
+      },
+      { stop_reason: 'end_turn', usage: uso, content: [{ type: 'text', text: 'Son 5.' }] },
+    ]);
+    const r = await crearNarrador(cliente)({
+      sistema: [{ type: 'text', text: 's' }],
+      mensajes: [{ role: 'user', content: 'hola' }],
+      herramientas: [sumar],
+    });
+    expect(r.texto).toBe('Son 5.');
+    expect(r.uso.entrada).toBe(20);
+    expect(r.llamadas!.map((l) => l.error)).toEqual([false, true]);
+
+    // Segunda petición: assistant con los tool_use y un único user con los dos resultados.
+    const segunda = peticiones[1]!.messages;
+    expect(segunda.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+    expect(segunda[2]!.content).toEqual([
+      { type: 'tool_result', tool_use_id: 't1', content: '{"total":5}' },
+      { type: 'tool_result', tool_use_id: 't2', content: 'a no puede ser negativo', is_error: true },
+    ]);
+  });
+
+  it('un rechazo de seguridad llega como error con motivo', async () => {
+    const { cliente } = clienteFalso([{ stop_reason: 'refusal', usage: uso, content: [] }]);
+    await expect(
+      crearNarrador(cliente)({ sistema: [], mensajes: [{ role: 'user', content: 'x' }] }),
+    ).rejects.toMatchObject({ estado: 422 });
+  });
+});

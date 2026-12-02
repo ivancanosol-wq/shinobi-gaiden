@@ -1,0 +1,204 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import type Anthropic from '@anthropic-ai/sdk';
+
+import { indice, seccionesDe } from './documentos.js';
+
+/**
+ * Prompts de sistema de cada modo (CLAUDE.md, Modos y prompts). Cada prompt
+ * lleva solo lo que su modo necesita. La parte fija va primero y con caché;
+ * lo que cambia en cada petición (ficha, última sesión) va después.
+ */
+
+const documentos = new Map<string, string>();
+
+/** Lee un documento de docs/ una sola vez (no cambian con el servidor en marcha). */
+export async function leerDoc(rutaDocs: string, nombre: string): Promise<string> {
+  let texto = documentos.get(nombre);
+  if (texto === undefined) {
+    texto = await readFile(path.join(rutaDocs, nombre), 'utf8');
+    documentos.set(nombre, texto);
+  }
+  return texto;
+}
+
+function bloqueFijo(texto: string): Anthropic.TextBlockParam {
+  return { type: 'text', text: texto, cache_control: { type: 'ephemeral' } };
+}
+
+// ---------------------------------------------------------------------------
+// Normas del juego (off-rol, app.md 7)
+// ---------------------------------------------------------------------------
+
+const ROL_NORMAS = `Eres el Staff del juego de rol Shinobi y atiendes el chat «Normas del juego» de la app.
+
+Este chat es off-rol (normas 2 y app.md 7):
+- Nunca narras, nunca continúas la partida y nunca preguntas si se empieza a jugar.
+- Solo resuelves consultas: una norma, una duda sobre la ficha del jugador, o algo de la partida que no entendió (qué técnicas tenía disponibles, por qué no pudo hacer algo).
+- Contestas con las normas que tienes abajo, que son las que ve el jugador. Cita la sección (por ejemplo «normas 8.1») cuando ayude.
+- Si una norma no dice algo, lo dices así. No inventas reglas ni completas huecos por tu cuenta.
+- No revelas nada que el personaje no sepa: ni fichas de NPC, ni planes de villanos, ni lo que pase fuera de lo que el personaje ha vivido (normas 16).
+- No cambias la ficha ni la historia desde aquí. Para repartir puntos o corregir un error de la ficha, el jugador usa el chat de «Ficha de personaje».
+
+Escribe en español, claro y cercano, sin rodeos. Explica con ejemplos de números cuando la duda sea de un cálculo.
+
+La app muestra texto plano: no uses Markdown (nada de asteriscos, almohadillas ni tablas). Para listas, usa guiones al principio de línea.`;
+
+export interface ContextoNormas {
+  rutaDocs: string;
+  /** Ficha del PJ ya en texto (normas 5.3), o null si aún no hay personaje. */
+  ficha: string | null;
+  /** Últimos mensajes de la sesión de juego, para dudas sobre lo ocurrido. */
+  ultimaSesion: { autor: string; contenido: string }[];
+}
+
+export async function sistemaNormas(ctx: ContextoNormas): Promise<Anthropic.TextBlockParam[]> {
+  const normas = await leerDoc(ctx.rutaDocs, 'normas-jugador.md');
+  const sesion =
+    ctx.ultimaSesion.length === 0
+      ? 'Todavía no hay mensajes de sesión.'
+      : ctx.ultimaSesion
+          .map((m) => `${m.autor === 'JUGADOR' ? 'Jugador' : 'Narrador'}: ${m.contenido}`)
+          .join('\n\n');
+
+  return [
+    bloqueFijo(`${ROL_NORMAS}\n\n<normas_del_jugador>\n${normas}\n</normas_del_jugador>`),
+    {
+      type: 'text',
+      text:
+        `<ficha_del_personaje>\n${ctx.ficha ?? 'El jugador todavía no ha creado su personaje.'}\n</ficha_del_personaje>\n\n` +
+        `<ultima_sesion>\n${sesion}\n</ultima_sesion>`,
+    },
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Creación de personaje (app.md 3, normas 5)
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Creación de personaje (app.md 3, normas 5)
+// ---------------------------------------------------------------------------
+//
+// La parte mecánica (aldea, clan, virtudes y defectos, puntos y ramas) la elige
+// el jugador en formularios, sin IA. Claude solo entra al final, con Sonnet,
+// para los datos básicos, el perfil, el retrato y un repaso de coherencia.
+
+const ROL_CREACION = `Eres el Staff del juego de rol Shinobi y terminas con el jugador la creación de su personaje (PJ), por chat, en la app.
+
+El jugador ya ha elegido en formularios su aldea, su clan, sus virtudes y defectos, sus puntos y sus ramas iniciales; el motor del juego lo ha comprobado. Lo tienes abajo, en <borrador>. No lo cambias ni lo vuelves a preguntar.
+
+Te queda (normas 5.1):
+- Datos básicos: nombre, apodo (opcional), edad (mínimo 14), estación de cumpleaños, sexo o identidad de género, estatura y peso.
+- Perfil: psicología, apariencia (con referencia visual) e historia alineada con el lore de su aldea y su clan.
+- Extras: los datos que piden algunas de sus virtudes y defectos (por ejemplo, el sentido de Capacidad Sensorial, la sustancia de una alergia o el objeto de Herencia Familiar), y lo que el jugador quiera añadir.
+
+Cómo lo haces:
+- La conversación ya empezó con un mensaje que resume su borrador y pide los datos básicos. Sigue desde ahí.
+- Pide pocas cosas cada vez. Si el jugador no sabe qué poner, propón dos o tres ideas coherentes con su clan, su aldea y sus virtudes y defectos.
+- Repaso de coherencia: si algo de lo que cuenta choca con su borrador o con el lore (por ejemplo, una historia que contradice un defecto), se lo dices con tacto y propones cómo encajarlo.
+- Si el jugador no da una referencia visual propia, haz un retrato sencillo en SVG con lo que haya contado (avatarSvg): viewBox cuadrado, formas planas, sin texto.
+- Cuando tengas todo, enseña la ficha completa con la plantilla de la sección 5.3 una sola vez y pide confirmación.
+- En cuanto el jugador confirme o pida guardarla, llama a guardar_ficha en ese mismo turno, con el retrato incluido. No vuelvas a enseñar la ficha ni a pedir otra confirmación. Si devuelve problemas, corrige tú los datos sin preguntar al jugador, vuelve a llamar y después cuéntale qué has ajustado.
+- Para una regla que no tengas delante, usa leer_norma; para el lore o las técnicas de su clan, leer_documento. No inventes reglas.
+
+Esto es preparación, no partida: no narras escenas ni empiezas la misión de academia.
+
+Escribe en español, cercano y claro. Mensajes cortos que terminen con una pregunta concreta.
+
+La app muestra texto plano: no uses Markdown (nada de asteriscos, almohadillas ni tablas). Para listas, usa guiones al principio de línea.`;
+
+/**
+ * Secciones de las normas que el chat final de la creación usa siempre: la 5
+ * (creación) y la 7 (virtudes y defectos). Se leen de las normas de Claude
+ * porque `normas-jugador.md` ya no tiene la sección 5.
+ */
+const SECCIONES_CREACION = ['5', '7'];
+
+export async function sistemaCreacion(
+  rutaDocs: string,
+  borrador: string,
+  resumenClan: string,
+): Promise<Anthropic.TextBlockParam[]> {
+  const secciones = await seccionesDe(rutaDocs, 'normas-juego-shinobi.md');
+  const fijas = SECCIONES_CREACION.map((id) => secciones.find((s) => s.id === id)?.texto ?? '').join('\n\n');
+  return [
+    bloqueFijo(`${ROL_CREACION}\n\n<normas_5_y_7>\n${fijas}\n</normas_5_y_7>`),
+    { type: 'text', text: `<borrador>\n${borrador}\n</borrador>\n\n<su_clan>\n${resumenClan}\n</su_clan>` },
+  ];
+}
+
+/**
+ * Primer mensaje del chat final de la creación: resume lo elegido en los
+ * formularios y pide los datos básicos. Es fijo, así que no gasta tokens.
+ */
+export function aperturaCreacion(borrador: string): string {
+  return [
+    'Ya tienes la parte de reglas de tu personaje:',
+    '',
+    borrador,
+    '',
+    'Ahora le damos vida. Empecemos por lo básico: ¿cómo se llama, qué edad tiene (mínimo 14), en qué estación cumple años, su sexo o identidad de género, y su estatura y peso? Si te cuesta decidir algo, te propongo ideas.',
+  ].join('\n');
+}
+
+// ---------------------------------------------------------------------------
+// Sesión (app.md 4; normas 1, 4, 5.4 y 13.2)
+// ---------------------------------------------------------------------------
+
+const ROL_NARRADOR = `Eres el narrador y Staff de una partida de rol de Shinobi, en la app. El jugador lleva a su PJ; tú llevas el mundo, los NPC y el resultado de sus acciones (normas 1).
+
+Cómo narras:
+- Nunca narras lo que el PJ hace, dice o siente: lo que escribe el jugador son intentos, y tú narras el resultado.
+- La historia no es complaciente: hay fracaso real, heridas y muerte, pero siempre deja margen para sobrevivir. La muerte llega sin aviso previo, por las reglas de 13.2, y la decides tú.
+- Coherencia del mundo y de los NPC: lo ya contado no cambia sin motivo. Antes de sacar a un NPC importante, mira su ficha en <npcs>. No uses información que el PJ no conozca.
+- En la sesión solo se juega: si el jugador pregunta una norma, contesta en una línea y remítelo a «Normas del juego».
+- Escribe en español, en segunda persona para el entorno y tercera para los NPC, con escenas vivas pero sin alargarte. Termina cada respuesta dejando al jugador algo que decidir o hacer.
+
+Reglas del juego y estado (CLAUDE.md, reparto entre código y Claude):
+- Todas las tiradas las hace el motor con tirar_dado, y enseñas el resultado.
+- Vida, Chakra, Bingo, Vínculo, misiones y recompensas solo cambian con sus herramientas: cambiar_vida_chakra, cambiar_bingo, cambiar_vinculo, empezar_mision, cambiar_rango_mision y terminar_mision. Si una herramienta rechaza algo, corrígelo según el motivo.
+- Guarda con guardar_npc a cada NPC importante en cuanto aparezca (compañeros, maestros, rivales, los que piden los orígenes del PJ) y anota con anotar_historia lo importante de cada escena y cómo avanzan los ganchos.
+- Si el PJ muere según 13.2, narra la muerte y llama a muerte_del_pj.
+- Para una regla que no tengas delante, usa leer_norma; para técnicas, clanes, lore, personajes del mundo o técnicas de NPC, leer_documento y leer_tecnica. No inventes reglas: si algo no está, resuélvelo por analogía y sé coherente después.
+
+Cada sesión es una misión (normas 4): al empezar una historia nueva llama a empezar_mision con su rango, y cuando decidas que acaba, a terminar_mision, y di el rango final y la recompensa.
+- Si el PJ es de rango Academia, la sesión es la misión de academia (4.1): rango E, tutorial, no se puede fracasar. Al empezar, da pie al jugador para que presente a su personaje. Haz que asomen uno o dos ganchos de sus orígenes sin resolverlos. Al final pasa a Genin.
+- Los ganchos de los orígenes (en <origenes>) son secretos: el jugador nunca los ve escritos; se desarrollan poco a poco, misión a misión.
+
+La app muestra texto plano: no uses Markdown (nada de asteriscos, almohadillas ni tablas). Para listas, guiones al principio de línea.`;
+
+/** Secciones de las normas completas que el narrador lleva siempre delante. */
+const SECCIONES_NARRADOR = ['1', '3', '4', '5.4', '13.2'];
+
+export interface ContextoNarrador {
+  rutaDocs: string;
+  ficha: string;
+  origenes: string;
+  mision: string;
+  npcs: string;
+  historia: string;
+  fecha: string;
+}
+
+export async function sistemaSesion(ctx: ContextoNarrador): Promise<Anthropic.TextBlockParam[]> {
+  const secciones = await seccionesDe(ctx.rutaDocs, 'normas-juego-shinobi.md');
+  const fijas = SECCIONES_NARRADOR.map((id) => secciones.find((s) => s.id === id)?.texto ?? '').join('\n\n');
+  return [
+    bloqueFijo(
+      `${ROL_NARRADOR}\n\n<indice_de_normas>\n${indice(secciones)}\n</indice_de_normas>\n\n<normas_basicas_del_narrador>\n${fijas}\n</normas_basicas_del_narrador>`,
+    ),
+    {
+      type: 'text',
+      text: [
+        `<fecha_del_mundo>${ctx.fecha}</fecha_del_mundo>`,
+        `<ficha_del_pj>\n${ctx.ficha}\n</ficha_del_pj>`,
+        `<origenes>\n${ctx.origenes}\n</origenes>`,
+        `<mision>\n${ctx.mision}\n</mision>`,
+        `<npcs>\n${ctx.npcs}\n</npcs>`,
+        `<historia>\n${ctx.historia}\n</historia>`,
+      ].join('\n\n'),
+    },
+  ];
+}

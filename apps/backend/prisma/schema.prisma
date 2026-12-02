@@ -1,0 +1,236 @@
+// Esquema de la base de datos (Postgres en Neon).
+// Referencia: instrucciones del proyecto (DATOS) y normas-juego-shinobi.md, sección 19.
+// Las fichas son JSON con esquema fijo (normas 5.3); la validación vive en el backend.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_DIRECT")
+}
+
+/// Una partida = un PJ. Si el PJ muere, se empieza otra partida (normas 13.2).
+model Partida {
+  id            String   @id @default(uuid())
+  jugadorId     String
+  creadaEn      DateTime @default(now())
+  actualizadaEn DateTime @updatedAt
+  terminada     Boolean  @default(false)
+
+  /// Fecha del mundo (normas 4.3): día 1–90, estación y año.
+  diaMundo      Int      @default(1)
+  estacionMundo Estacion @default(PRIMAVERA)
+  anioMundo     Int      @default(100)
+
+  /// Normas 11: misiones normales desde la última de aprendizaje.
+  contadorAprendizaje Int @default(0)
+  /// Normas 9.1: suma de los actos muy graves.
+  marcaBingo          Int @default(0)
+  /// Normas 1 (punto 3): decisiones por analogía, para repetirlas igual.
+  decisionesAnalogia  Json @default("[]")
+  /// Parte mecánica de la creación (aldea, clan, virtudes y defectos, puntos y
+  /// ramas), elegida en formularios antes del chat final con Claude.
+  borradorCreacion    Json?
+
+  ficha     FichaPJ?
+  npcs      NpcImportante[]
+  historia  EntradaHistoria[]
+  mensajes  Mensaje[]
+  misiones  Mision[]
+
+  @@index([jugadorId])
+}
+
+/// Ficha del PJ (normas 5.3). Los números van en columnas para validarlos y
+/// pintar las barras; el resto (árboles, inventario, perfil) en JSON tipado.
+model FichaPJ {
+  id        String  @id @default(uuid())
+  partidaId String  @unique
+  partida   Partida @relation(fields: [partidaId], references: [id], onDelete: Cascade)
+
+  nombre    String
+  aldea     Aldea
+  clan      String
+  rango     RangoShinobi @default(ACADEMIA)
+  exp       Int          @default(0)
+  ryos      Int
+  bingo     Int          @default(0)
+
+  vidaActual   Int
+  chakraActual Int
+
+  /// { FUE, DES, CCK, INT } y { salud, velocidad, tenketsu, sigilo } base.
+  atributos Json
+  cuerpo    Json
+  /// Puntos de atributo, de cuerpo y niveles de rama gratis sin repartir.
+  pendientes Json @default("{\"atributo\":0,\"cuerpo\":0,\"ramaGratis\":0}")
+
+  /// Resto de la ficha completa: datos básicos, virtudes/defectos, árboles,
+  /// elementos, técnicas de aldea/generales, inventario, perfil y extras.
+  datos     Json
+
+  actualizadaEn DateTime @updatedAt
+}
+
+/// NPC importantes (normas 16 y 17). Nunca se envían a la app.
+model NpcImportante {
+  id        String   @id @default(uuid())
+  partidaId String
+  partida   Partida  @relation(fields: [partidaId], references: [id], onDelete: Cascade)
+
+  nombre    String
+  papel     String
+  rango     RangoShinobi
+  /// Normas 16.1: −50 a +50.
+  vinculo   Int      @default(0)
+  estado    EstadoNpc @default(VIVO)
+  /// Ficha completa, motivaciones y trasfondo (normas 16).
+  ficha     Json
+  /// true si viene de personajes-del-mundo.md (conserva su ficha).
+  delMundo  Boolean  @default(false)
+  /// Civiles con importancia sentimental: sin ficha (normas 16, 19).
+  esCivil   Boolean  @default(false)
+
+  actualizadoEn DateTime @updatedAt
+
+  @@index([partidaId])
+}
+
+/// Resumen cronológico de la historia del PJ (normas 19).
+model EntradaHistoria {
+  id        String   @id @default(uuid())
+  partidaId String
+  partida   Partida  @relation(fields: [partidaId], references: [id], onDelete: Cascade)
+  fechaMundo String
+  resumen   String
+  creadaEn  DateTime @default(now())
+
+  @@index([partidaId, creadaEn])
+}
+
+/// Misiones (normas 4 y 11). Solo una activa a la vez, salvo los 30 días de
+/// un examen (normas 8.4): esa regla la aplica el backend.
+model Mision {
+  id         String       @id @default(uuid())
+  partidaId  String
+  partida    Partida      @relation(fields: [partidaId], references: [id], onDelete: Cascade)
+  tipo       TipoMision
+  rangoInicial RangoMision
+  rangoFinal   RangoMision?
+  resultado  ResultadoMision?
+  activa     Boolean      @default(true)
+  /// Estado para retomar a mitad de misión: escena, combate, efectos, cooldowns.
+  estado     Json         @default("{}")
+  /// Aprendizaje: qué se quiere aprender (árbol, rama, nivel o técnica).
+  objetivoAprendizaje Json?
+  /// Examen: pausa de 30 días antes de la última parte (normas 8.4).
+  enPausaExamen Boolean   @default(false)
+  creadaEn   DateTime     @default(now())
+  terminadaEn DateTime?
+
+  mensajes   Mensaje[]
+
+  @@index([partidaId, activa])
+}
+
+/// Mensajes de cada chat. Cada modo tiene su propio historial.
+model Mensaje {
+  id        String   @id @default(uuid())
+  partidaId String
+  partida   Partida  @relation(fields: [partidaId], references: [id], onDelete: Cascade)
+  misionId  String?
+  mision    Mision?  @relation(fields: [misionId], references: [id], onDelete: SetNull)
+  modo      ModoChat
+  autor     Autor
+  /// Texto visible para el jugador.
+  contenido String
+  /// Llamadas a herramientas y resultados (solo backend).
+  herramientas Json?
+  creadoEn  DateTime @default(now())
+
+  @@index([partidaId, modo, creadoEn])
+}
+
+enum Estacion {
+  PRIMAVERA
+  VERANO
+  OTONO
+  INVIERNO
+}
+enum Aldea {
+  KONOHA
+  KIRI
+  SUNA
+  IWA
+  KUMO
+}
+enum RangoShinobi {
+  ACADEMIA
+  GENIN
+  CHUNIN
+  TOKUBETSU_JONIN
+  JONIN
+  ANBU
+  SANNIN
+  KAGE
+}
+enum RangoMision {
+  E
+  D
+  C
+  B
+  A
+  A_PLUS
+  S
+}
+enum TipoMision {
+  ACADEMIA
+  NORMAL
+  EXAMEN
+  APRENDIZAJE
+}
+enum ResultadoMision {
+  EXITO
+  FRACASO
+  ABANDONO
+}
+enum EstadoNpc {
+  VIVO
+  MUERTO
+  VILLANO
+  DESAPARECIDO
+}
+enum ModoChat {
+  CREACION
+  SESION
+  APRENDIZAJE
+  TIENDA
+  FICHA
+  NORMAS
+}
+enum Autor {
+  JUGADOR
+  CLAUDE
+  SISTEMA
+}
+
+/// Datos del jugador fuera de la partida: su clave de Anthropic (cifrada) y
+/// lo que lleva gastado. La app es gratis y cada jugador paga su uso de Claude.
+model Jugador {
+  /// El `sub` del JWT de Neon Auth.
+  id            String   @id
+  /// Clave de Anthropic cifrada con AES-256-GCM (CLAVE_CIFRADO del .env).
+  claveCifrada  String?
+  /// Últimos 4 caracteres, para que el jugador reconozca su clave.
+  claveFinal    String?
+  /// Gasto acumulado en millonésimas de dólar, según los tokens usados.
+  gastoMicro    BigInt   @default(0)
+  /// Recompensa off-rol: ha llevado alguna vez un PJ a nivel 10. Desbloquea
+  /// elegir el tema de la app. Va por cuenta y se conserva aunque el PJ muera.
+  temaLibre     Boolean  @default(false)
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}

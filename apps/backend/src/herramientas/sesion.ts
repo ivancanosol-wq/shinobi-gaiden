@@ -1,0 +1,361 @@
+import type { RangoMision, RangoShinobi, TipoMision } from '@prisma/client';
+import {
+  actualizarContador,
+  aplicarCambioBingo,
+  aplicarCambioVinculo,
+  nivelPorExp,
+  premioDeNivel,
+  recompensaAcademia,
+  recompensaMision,
+  tirarDado,
+  tratoPorVinculo,
+  vinculoInicial,
+  type PapelNPC,
+  type RangoMision as RangoMisionMotor,
+  type RangoShinobi as RangoShinobiMotor,
+} from '@shinobi/motor';
+
+import { ErrorHerramienta, type Herramienta } from '../claude.js';
+import type { PartidaCargada } from '../datos.js';
+import type { DatosSesion, NpcSesion } from '../datos-sesion.js';
+import { calcularEstado } from '../estado.js';
+
+/**
+ * Herramientas del narrador en la Sesión (CLAUDE.md, Reparto entre código y
+ * Claude). Claude cuenta la historia; los números y los cambios de estado los
+ * hace el motor, que rechaza lo que incumpla una norma y devuelve el motivo.
+ */
+
+export const RANGO_MOTOR: Record<RangoShinobi, RangoShinobiMotor> = {
+  ACADEMIA: 'Academia',
+  GENIN: 'Genin',
+  CHUNIN: 'Chunin',
+  TOKUBETSU_JONIN: 'Tokubetsu Jonin',
+  JONIN: 'Jonin',
+  ANBU: 'ANBU',
+  SANNIN: 'Sannin',
+  KAGE: 'Kage',
+};
+const MISION_MOTOR: Record<RangoMision, RangoMisionMotor> = { E: 'E', D: 'D', C: 'C', B: 'B', A: 'A', A_PLUS: 'A+', S: 'S' };
+const MISION_PRISMA: Record<string, RangoMision> = { E: 'E', D: 'D', C: 'C', B: 'B', A: 'A', 'A+': 'A_PLUS', S: 'S' };
+const RANGOS_NPC = Object.keys(RANGO_MOTOR) as RangoShinobi[];
+const PAPELES: PapelNPC[] = ['maestro_clan', 'titular_pacto', 'companero_equipo', 'maestro_equipo', 'villano', 'otro'];
+
+export interface ContextoHerramientas {
+  sesion: DatosSesion;
+  partida: PartidaCargada;
+  /** Se va actualizando dentro del turno para que cada herramienta vea lo último. */
+  estado: Awaited<ReturnType<DatosSesion['contexto']>>;
+}
+
+function texto(v: unknown, nombre: string): string {
+  if (typeof v !== 'string' || !v.trim()) throw new ErrorHerramienta(`Falta «${nombre}»`);
+  return v.trim();
+}
+
+function entero(v: unknown, nombre: string): number {
+  if (typeof v !== 'number' || !Number.isInteger(v)) throw new ErrorHerramienta(`«${nombre}» debe ser un número entero`);
+  return v;
+}
+
+function ficha(ctx: ContextoHerramientas) {
+  if (!ctx.partida.ficha) throw new ErrorHerramienta('El jugador todavía no tiene personaje');
+  return ctx.partida.ficha as NonNullable<PartidaCargada['ficha']> & { rango: RangoShinobi; exp: number; ryos: number; pendientes?: unknown };
+}
+
+const esquema = (props: Record<string, object>, requeridos = Object.keys(props)) => ({
+  type: 'object' as const,
+  properties: props,
+  required: requeridos,
+  additionalProperties: false,
+});
+
+function fechaMundo(p: PartidaCargada): string {
+  const estaciones: Record<string, string> = { PRIMAVERA: 'primavera', VERANO: 'verano', OTONO: 'otoño', INVIERNO: 'invierno' };
+  return `día ${p.diaMundo} de ${estaciones[p.estacionMundo] ?? p.estacionMundo}, año ${p.anioMundo}`;
+}
+
+export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
+  const tirar: Herramienta = {
+    definicion: {
+      name: 'tirar_dado',
+      description: 'Tira un dado con el motor (normas 1, punto 4: todas las tiradas las hace el código). Enseña siempre el resultado en la narración.',
+      input_schema: esquema({ caras: { type: 'integer' }, motivo: { type: 'string' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const { caras, motivo } = (e ?? {}) as { caras?: unknown; motivo?: unknown };
+      const c = entero(caras, 'caras');
+      if (c < 2 || c > 100) throw new ErrorHerramienta('El dado tiene que tener entre 2 y 100 caras');
+      return { tirada: `1d${c}`, resultado: tirarDado(c), motivo: texto(motivo, 'motivo') };
+    },
+  };
+
+  const recursos: Herramienta = {
+    definicion: {
+      name: 'cambiar_vida_chakra',
+      description:
+        'Suma o resta Vida (PV) y Chakra al PJ con el motor: daño recibido, chakra gastado en una técnica, curación o descanso. Usa números negativos para restar. Nunca pasan del máximo ni bajan de 0. Con PV o Chakra a 0 el PJ queda inconsciente (normas 13.2); la muerte no es automática: la decides tú con las reglas de 13.2.',
+      input_schema: esquema({ vida: { type: 'integer' }, chakra: { type: 'integer' }, motivo: { type: 'string' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const f = ficha(ctx);
+      const { vida, chakra, motivo } = (e ?? {}) as { vida?: unknown; chakra?: unknown; motivo?: unknown };
+      const dv = entero(vida, 'vida');
+      const dc = entero(chakra, 'chakra');
+      texto(motivo, 'motivo');
+      const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
+      const nuevaVida = Math.max(0, Math.min(barras!.vidaMax, f.vidaActual + dv));
+      const nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual + dc));
+      await ctx.sesion.actualizarFicha(ctx.partida.id, { vidaActual: nuevaVida, chakraActual: nuevoChakra });
+      f.vidaActual = nuevaVida;
+      f.chakraActual = nuevoChakra;
+      return {
+        vida: `${nuevaVida} / ${barras!.vidaMax}`,
+        chakra: `${nuevoChakra} / ${barras!.chakraMax}`,
+        ...(nuevaVida === 0 || nuevoChakra === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
+      };
+    },
+  };
+
+  const empezar: Herramienta = {
+    definicion: {
+      name: 'empezar_mision',
+      description:
+        'Empieza una misión (normas 4). Solo puede haber una a la vez. Un PJ de rango Academia solo puede hacer la misión de academia (tipo ACADEMIA, rango E, normas 4.1). Para el resto, tipo NORMAL y el rango que decidas antes de empezar.',
+      input_schema: esquema({ tipo: { type: 'string', enum: ['ACADEMIA', 'NORMAL'] }, rango: { type: 'string', enum: ['E', 'D', 'C', 'B', 'A', 'A+', 'S'] } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const f = ficha(ctx);
+      const { tipo, rango } = (e ?? {}) as { tipo?: string; rango?: string };
+      if (ctx.estado.mision) throw new ErrorHerramienta('Ya hay una misión en curso: solo se puede hacer una a la vez (normas 4.2)');
+      const r = MISION_PRISMA[rango ?? ''];
+      if (!r || (tipo !== 'ACADEMIA' && tipo !== 'NORMAL')) throw new ErrorHerramienta('Tipo o rango no válidos');
+      if (f.rango === 'ACADEMIA' && (tipo !== 'ACADEMIA' || r !== 'E')) {
+        throw new ErrorHerramienta('Un PJ de rango Academia empieza por la misión de academia, de rango E (normas 4.1)');
+      }
+      if (f.rango !== 'ACADEMIA' && tipo === 'ACADEMIA') throw new ErrorHerramienta('La misión de academia solo se hace una vez (normas 4.1)');
+      ctx.estado.mision = await ctx.sesion.empezarMision(ctx.partida.id, tipo as TipoMision, r);
+      ctx.partida.misionActiva = { enPausaExamen: false };
+      return { empezada: true, tipo, rango, fecha: fechaMundo(ctx.partida) };
+    },
+  };
+
+  const rangoMision: Herramienta = {
+    definicion: {
+      name: 'cambiar_rango_mision',
+      description: 'Cambia el rango de la misión en curso si la historia la hace más fácil o más difícil (normas 4). Se cobra el rango final. La misión de academia es siempre de rango E.',
+      input_schema: esquema({ rango: { type: 'string', enum: ['E', 'D', 'C', 'B', 'A', 'A+', 'S'] }, motivo: { type: 'string' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const m = ctx.estado.mision;
+      if (!m) throw new ErrorHerramienta('No hay ninguna misión en curso');
+      if (m.tipo === 'ACADEMIA') throw new ErrorHerramienta('La misión de academia es siempre de rango E (normas 4.1)');
+      const r = MISION_PRISMA[String((e as { rango?: unknown })?.rango ?? '')];
+      if (!r) throw new ErrorHerramienta('Rango no válido');
+      await ctx.sesion.actualizarMision(m.id, { rangoFinal: r });
+      m.rangoFinal = r;
+      return { rango: MISION_MOTOR[r] };
+    },
+  };
+
+  const terminar: Herramienta = {
+    definicion: {
+      name: 'terminar_mision',
+      description:
+        'Termina la misión en curso cuando tú decides que la historia acaba (normas 4). El motor calcula y da la recompensa del rango final: EXP y Ryos (4.2), la misión de academia da además el rango Genin y su equipo (4.1, 15.2). La de academia no se puede fracasar ni abandonar. Después cuenta en la narración el rango final y la recompensa.',
+      input_schema: esquema({ resultado: { type: 'string', enum: ['exito', 'fracaso', 'abandono'] }, resumen: { type: 'string' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const f = ficha(ctx);
+      const m = ctx.estado.mision;
+      if (!m) throw new ErrorHerramienta('No hay ninguna misión en curso');
+      const { resultado, resumen } = (e ?? {}) as { resultado?: string; resumen?: unknown };
+      if (resultado !== 'exito' && resultado !== 'fracaso' && resultado !== 'abandono') throw new ErrorHerramienta('Resultado no válido');
+      const academia = m.tipo === 'ACADEMIA';
+      if (academia && resultado !== 'exito') throw new ErrorHerramienta('La misión de academia no se puede fracasar ni abandonar (normas 4.1)');
+      const rangoFinal = m.rangoFinal ?? m.rangoInicial;
+      const premio = academia ? recompensaAcademia() : recompensaMision(MISION_MOTOR[rangoFinal], resultado);
+
+      // Normas 8.1: cada nivel que se sube da 15 puntos de atributo, 1 de cuerpo y 1 nivel de rama gratis.
+      const nivelAntes = nivelPorExp(f.exp);
+      const exp = f.exp + premio.exp;
+      const nivelDespues = nivelPorExp(exp);
+      const pend = { atributo: 0, cuerpo: 0, ramaGratis: 0, ...((f.pendientes as Record<string, number>) ?? {}) };
+      for (let n = nivelAntes + 1; n <= nivelDespues; n++) {
+        const p = premioDeNivel(n);
+        pend.atributo += p.puntosAtributo;
+        pend.cuerpo += p.puntosCuerpo;
+        pend.ramaGratis += p.nivelRamaGratis;
+      }
+      const datos = { ...((f.datos as Record<string, unknown>) ?? {}) };
+      let rango = f.rango;
+      if (academia) {
+        // Normas 4.1 y 15.2: pasa a Genin y recibe su equipamiento.
+        rango = 'GENIN';
+        datos.rangosRecorridos = [...new Set([...((datos.rangosRecorridos as string[]) ?? ['Academia']), 'Genin'])];
+        datos.inventario = [...((datos.inventario as unknown[]) ?? []), 'Bandana Ninja', 'Porta-Kunais', 'Porta-Utilidades Ninja'];
+      }
+      const contador = actualizarContador(ctx.partida.contadorAprendizaje, {
+        tipo: academia ? 'academia' : 'normal',
+        resultado,
+      });
+      await ctx.sesion.terminarMision(ctx.partida.id, m.id, {
+        resultado: resultado === 'exito' ? 'EXITO' : resultado === 'fracaso' ? 'FRACASO' : 'ABANDONO',
+        rangoFinal,
+        ficha: { exp, ryos: f.ryos + premio.ryos, rango, pendientes: pend, datos },
+        contadorAprendizaje: contador,
+      });
+      if (typeof resumen === 'string' && resumen.trim()) await ctx.sesion.anotarHistoria(ctx.partida.id, fechaMundo(ctx.partida), resumen.trim());
+      Object.assign(f, { exp, ryos: f.ryos + premio.ryos, rango, pendientes: pend, datos });
+      ctx.partida.contadorAprendizaje = contador;
+      ctx.partida.misionActiva = null;
+      ctx.estado.mision = null;
+      return {
+        terminada: true,
+        rangoFinal: MISION_MOTOR[rangoFinal],
+        recompensa: { exp: premio.exp, ryos: premio.ryos },
+        ...(academia ? { nuevoRango: 'Genin', equipo: ['Bandana Ninja', 'Porta-Kunais', 'Porta-Utilidades Ninja'] } : {}),
+        ...(nivelDespues > nivelAntes
+          ? { subeDeNivel: nivelDespues, aviso: 'Dile al jugador que puede repartir sus puntos nuevos en «Ficha de personaje».' }
+          : {}),
+      };
+    },
+  };
+
+  const npc: Herramienta = {
+    definicion: {
+      name: 'guardar_npc',
+      description:
+        'Guarda o actualiza un NPC importante (normas 16) para recordarlo entre sesiones: compañeros, maestros, rivales, familiares, villanos, los que piden los orígenes del PJ. Su Vínculo inicial lo pone el motor según su papel (16.1). La ficha y las notas nunca las ve el jugador.',
+      input_schema: esquema({
+        nombre: { type: 'string' },
+        papel: { type: 'string', enum: PAPELES },
+        rango: { type: 'string', enum: RANGOS_NPC },
+        descripcion: { type: 'string', description: 'Quién es, personalidad, motivaciones y relación con el PJ' },
+        notas: { type: 'string', description: 'Secretos, planes, nivel y técnicas: solo para ti' },
+      }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const d = (e ?? {}) as Record<string, unknown>;
+      const nombre = texto(d.nombre, 'nombre');
+      const papel = d.papel as PapelNPC;
+      if (!PAPELES.includes(papel)) throw new ErrorHerramienta('Papel no válido');
+      const rango = d.rango as RangoShinobi;
+      if (!RANGOS_NPC.includes(rango)) throw new ErrorHerramienta('Rango no válido');
+      // Normas 1: el maestro del equipo es Jōnin como mínimo.
+      if (papel === 'maestro_equipo' && ['ACADEMIA', 'GENIN', 'CHUNIN', 'TOKUBETSU_JONIN'].includes(rango)) {
+        throw new ErrorHerramienta('El maestro del equipo es Jōnin como mínimo (normas 1)');
+      }
+      const existente = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === nombre.toLowerCase());
+      const guardado = await ctx.sesion.guardarNpc(ctx.partida.id, {
+        nombre,
+        papel,
+        rango,
+        vinculo: existente?.vinculo ?? vinculoInicial(papel),
+        estado: existente?.estado ?? 'VIVO',
+        ficha: { descripcion: texto(d.descripcion, 'descripcion'), notas: typeof d.notas === 'string' ? d.notas : '' },
+      });
+      ctx.estado.npcs = [guardado, ...ctx.estado.npcs.filter((n) => n.id !== guardado.id)];
+      return { guardado: nombre, vinculo: guardado.vinculo, trato: tratoPorVinculo(guardado.vinculo) };
+    },
+  };
+
+  const vinculo: Herramienta = {
+    definicion: {
+      name: 'cambiar_vinculo',
+      description:
+        'Cambia el Vínculo de un NPC importante con el PJ por lo que ha pasado en la historia (normas 16.1). El motor respeta el rango de −50 a +50 y el máximo de 10 puntos de cambio por misión.',
+      input_schema: esquema({ nombre: { type: 'string' }, cambio: { type: 'integer' }, motivo: { type: 'string' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const d = (e ?? {}) as Record<string, unknown>;
+      const nombre = texto(d.nombre, 'nombre');
+      const n: NpcSesion | undefined = ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === nombre.toLowerCase());
+      if (!n) throw new ErrorHerramienta(`No hay ningún NPC importante llamado «${nombre}». Guárdalo antes con guardar_npc.`);
+      const m = ctx.estado.mision;
+      const acumulados = ((m?.estado.vinculos as Record<string, number>) ?? {}) as Record<string, number>;
+      const r = aplicarCambioVinculo(n.vinculo, entero(d.cambio, 'cambio'), acumulados[n.id] ?? 0);
+      await ctx.sesion.actualizarNpc(n.id, { vinculo: r.nuevo });
+      n.vinculo = r.nuevo;
+      if (m) {
+        m.estado = { ...m.estado, vinculos: { ...acumulados, [n.id]: r.acumuladoMision } };
+        await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+      }
+      return { nombre: n.nombre, vinculo: r.nuevo, trato: tratoPorVinculo(r.nuevo), ...(r.recorte ? { recorte: r.recorte } : {}) };
+    },
+  };
+
+  const bingo: Herramienta = {
+    definicion: {
+      name: 'cambiar_bingo',
+      description:
+        'Cambia el Bingo (la fama) del PJ por un acto que la gente conoce (normas 9). Usa la tabla de 9.5 como guía. Los actos muy graves solo restan y dejan marca (9.1). El motor aplica los topes por rango (9.3).',
+      input_schema: esquema({ cambio: { type: 'integer' }, motivo: { type: 'string' }, muyGrave: { type: 'boolean' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const f = ficha(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const cambio = entero(d.cambio, 'cambio');
+      texto(d.motivo, 'motivo');
+      let r;
+      try {
+        r = aplicarCambioBingo({ valor: f.bingo, marca: ctx.estado.marcaBingo }, cambio, RANGO_MOTOR[f.rango], { muyGrave: d.muyGrave === true });
+      } catch (error) {
+        throw new ErrorHerramienta(error instanceof Error ? error.message : 'Cambio de Bingo no válido');
+      }
+      await ctx.sesion.actualizarFicha(ctx.partida.id, { bingo: r.valor });
+      if (r.marca !== ctx.estado.marcaBingo) await ctx.sesion.actualizarPartida(ctx.partida.id, { marcaBingo: r.marca });
+      const recortado = r.valor !== f.bingo + cambio;
+      f.bingo = r.valor;
+      ctx.estado.marcaBingo = r.marca;
+      return { bingo: r.valor, ...(recortado ? { nota: 'Recortado por el tope de su rango (normas 9.3)' } : {}) };
+    },
+  };
+
+  const historia: Herramienta = {
+    definicion: {
+      name: 'anotar_historia',
+      description:
+        'Anota en la memoria de la partida un hecho importante para no perder el hilo entre sesiones (normas 19): qué ha pasado, decisiones del PJ, cómo avanza un gancho de sus orígenes, tramas abiertas.',
+      input_schema: esquema({ resumen: { type: 'string' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const resumen = texto((e as { resumen?: unknown })?.resumen, 'resumen');
+      await ctx.sesion.anotarHistoria(ctx.partida.id, fechaMundo(ctx.partida), resumen);
+      ctx.estado.historia.push({ fechaMundo: fechaMundo(ctx.partida), resumen });
+      return { anotado: true };
+    },
+  };
+
+  const muerte: Herramienta = {
+    definicion: {
+      name: 'muerte_del_pj',
+      description:
+        'Registra la muerte del PJ cuando ocurre según las reglas de 13.2 (daño con 0 PV o ejecución estando inconsciente o inmovilizado). Es definitiva y termina la partida: el jugador tendrá que crear otro personaje. Narra la muerte antes de llamarla.',
+      input_schema: esquema({ causa: { type: 'string' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const f = ficha(ctx);
+      const causa = texto((e as { causa?: unknown })?.causa, 'causa');
+      if (f.vidaActual > 0 && f.chakraActual > 0) {
+        throw new ErrorHerramienta('El PJ no está inconsciente: solo muere con 0 PV o ejecutado estando inconsciente o inmovilizado (normas 13.2). Si lo está por inmovilización, ponle antes los PV que corresponda.');
+      }
+      await ctx.sesion.anotarHistoria(ctx.partida.id, fechaMundo(ctx.partida), `Muerte de ${f.nombre}: ${causa}`);
+      await ctx.sesion.actualizarFicha(ctx.partida.id, { datos: { ...((f.datos as Record<string, unknown>) ?? {}), muerto: true, causaMuerte: causa } });
+      await ctx.sesion.actualizarPartida(ctx.partida.id, { terminada: true });
+      return { muerto: true, aviso: 'La partida ha terminado. Despídete del personaje; el jugador creará otro.' };
+    },
+  };
+
+  return [tirar, recursos, empezar, rangoMision, terminar, npc, vinculo, bingo, historia, muerte];
+}

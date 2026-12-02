@@ -1,0 +1,65 @@
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { useFicha } from '@/api/consultas';
+import { Chat } from '@/components/chat';
+import { FichaPersonaje } from '@/components/ficha-pj';
+import { useTema } from '@/components/tema';
+import { espacio, fuentes } from '@/theme';
+
+/**
+ * Ficha de personaje (app.md 6): la ficha completa, dibujada con el tema de la
+ * aldea, y un chat off-rol para repartir puntos al subir de nivel y corregir
+ * errores de cálculo. Si el backend aún no manda la ficha con datos, se
+ * muestra el texto tal cual.
+ */
+export default function Ficha() {
+  const { data, isLoading } = useFicha();
+  const [vista, setVista] = useState<'ficha' | 'chat'>('ficha');
+  const { paleta, texto } = useTema();
+  return (
+    <View style={styles.contenedor}>
+      <View style={[styles.pestanas, { borderBottomColor: paleta.borde, backgroundColor: paleta.superficieAlta }]}>
+        <Pestana activa={vista === 'ficha'} titulo="Ficha" onPress={() => setVista('ficha')} />
+        <Pestana activa={vista === 'chat'} titulo="Preguntar" onPress={() => setVista('chat')} />
+      </View>
+      {vista === 'chat' ? (
+        <Chat modo="FICHA" placeholder="Reparte puntos o señala un error…" />
+      ) : isLoading ? (
+        <ActivityIndicator style={{ marginTop: espacio.xl }} color={paleta.acento} />
+      ) : data?.ficha ? (
+        <FichaPersonaje ficha={data.ficha} />
+      ) : (
+        <ScrollView
+          contentContainerStyle={[styles.documento, { backgroundColor: paleta.superficie, borderColor: paleta.borde }]}
+        >
+          <Text style={texto.cuerpo} selectable>
+            {data?.texto ?? 'No se pudo cargar la ficha.'}
+          </Text>
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+function Pestana({ activa, titulo, onPress }: { activa: boolean; titulo: string; onPress: () => void }) {
+  const { paleta } = useTema();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: activa }}
+      style={[styles.pestana, activa && { borderBottomWidth: 3, borderBottomColor: paleta.acento }]}
+    >
+      <Text style={[styles.pestanaTexto, { color: activa ? paleta.texto : paleta.textoSuave }]}>{titulo}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  contenedor: { flex: 1 },
+  pestanas: { flexDirection: 'row', borderBottomWidth: 1 },
+  pestana: { flex: 1, paddingVertical: espacio.m, alignItems: 'center' },
+  pestanaTexto: { fontFamily: fuentes.titulo, fontSize: 15 },
+  documento: { margin: espacio.m, padding: espacio.l, borderWidth: 1, borderRadius: 4 },
+});

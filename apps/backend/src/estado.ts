@@ -1,0 +1,170 @@
+import {
+  calcularChakra,
+  calcularVida,
+  misionesNecesariasParaAprender,
+  puedeHacerAprendizaje,
+  tiendaDisponible,
+  type Atributos,
+  type Cuerpo,
+  type RasgoElegido,
+} from '@shinobi/motor';
+
+/**
+ * Cálculo del estado que ve la app (contrato `EstadoPartida` de
+ * apps/mobile/src/api/tipos.ts). Funciones puras: no tocan la base de datos.
+ */
+
+export interface FichaParaEstado {
+  nombre: string;
+  /** Enum Aldea de Prisma: KONOHA, KIRI, SUNA, IWA o KUMO. */
+  aldea?: string;
+  vidaActual: number;
+  chakraActual: number;
+  bingo: number;
+  atributos: unknown;
+  cuerpo: unknown;
+  datos: unknown;
+}
+
+export interface PartidaParaEstado {
+  contadorAprendizaje: number;
+  /** Durante la creación, la aldea ya elegida en los formularios. */
+  borradorCreacion?: { aldea?: string } | null;
+  ficha: FichaParaEstado | null;
+  /** Misión activa, si la hay (solo una a la vez, salvo exámenes: normas 8.4). */
+  misionActiva: { enPausaExamen: boolean } | null;
+}
+
+export interface EstadoPartida {
+  tieneFicha: boolean;
+  misionActiva: boolean;
+  enPausaExamen: boolean;
+  puedeAprender: boolean;
+  misionesParaAprender: number;
+  tiendaAbierta: boolean;
+  barras: {
+    vida: number;
+    vidaMax: number;
+    chakra: number;
+    chakraMax: number;
+    bingo: number;
+  } | null;
+  avatarUrl: string | null;
+  nombrePJ: string | null;
+  /** Aldea del PJ (o la elegida en la creación): la app cambia el tema con ella. */
+  aldea: 'KONOHA' | 'KIRI' | 'SUNA' | 'IWA' | 'KUMO' | null;
+  /** Normas 9.3: renegado de su aldea (lo decide la aldea en la historia; la app cambia el tema). */
+  renegado: boolean;
+}
+
+function objeto(valor: unknown): Record<string, unknown> {
+  return valor && typeof valor === 'object' && !Array.isArray(valor)
+    ? (valor as Record<string, unknown>)
+    : {};
+}
+
+function numero(valor: unknown): number {
+  return typeof valor === 'number' && Number.isFinite(valor) ? valor : 0;
+}
+
+export function leerAtributos(valor: unknown): Atributos {
+  const a = objeto(valor);
+  return { FUE: numero(a.FUE), DES: numero(a.DES), CCK: numero(a.CCK), INT: numero(a.INT) };
+}
+
+/**
+ * Cuerpo tal como está guardado en la ficha. Pendiente del esquema JSON de la
+ * ficha (siguiente paso 4): decidir si aquí ya van sumadas las mejoras de rango
+ * (normas 8.3) o se suman al calcular.
+ */
+export function leerCuerpo(valor: unknown): Cuerpo {
+  const c = objeto(valor);
+  return {
+    salud: numero(c.salud),
+    velocidad: numero(c.velocidad),
+    tenketsu: numero(c.tenketsu),
+    sigilo: numero(c.sigilo),
+  };
+}
+
+/** Virtudes y defectos de la ficha; porOrigen dice qué origen lo fija (normas 5.4). */
+export function leerRasgos(datos: unknown): (RasgoElegido & { porOrigen?: string })[] {
+  const lista = objeto(datos).virtudesDefectos;
+  if (!Array.isArray(lista)) return [];
+  return lista
+    .map((r) => objeto(r))
+    .filter((r) => typeof r.nombre === 'string')
+    .map((r) => ({
+      nombre: r.nombre as string,
+      valor: numero(r.valor),
+      ...(typeof r.porOrigen === 'string' ? { porOrigen: r.porOrigen } : {}),
+    }));
+}
+
+/** Normas 7 y 11: Ninja Prodigio baja el contador de 3 a 2. */
+export function tieneNinjaProdigio(datos: unknown): boolean {
+  return leerRasgos(datos).some((r) => r.nombre.trim().toLowerCase() === 'ninja prodigio');
+}
+
+export function calcularEstado(partida: PartidaParaEstado): EstadoPartida {
+  const { ficha } = partida;
+  const misionActiva = partida.misionActiva !== null;
+  const enPausaExamen = partida.misionActiva?.enPausaExamen ?? false;
+
+  // Normas 11 (punto 4): una misión de aprendizaje cada 3 normales (2 con Ninja Prodigio).
+  const prodigio = ficha ? tieneNinjaProdigio(ficha.datos) : false;
+  const necesarias = misionesNecesariasParaAprender(prodigio);
+  // Solo una misión a la vez, salvo los 30 días de un examen (normas 8.4, app.md 4).
+  const libre = !misionActiva || enPausaExamen;
+  const puedeAprender =
+    ficha !== null && libre && puedeHacerAprendizaje(partida.contadorAprendizaje, prodigio);
+
+  let barras: EstadoPartida['barras'] = null;
+  let avatarUrl: string | null = null;
+  if (ficha) {
+    const atributos = leerAtributos(ficha.atributos);
+    const cuerpo = leerCuerpo(ficha.cuerpo);
+    // Normas 6.3: los máximos salen de la fórmula; los actuales, de la ficha.
+    barras = {
+      vida: ficha.vidaActual,
+      vidaMax: calcularVida(cuerpo, atributos),
+      chakra: ficha.chakraActual,
+      chakraMax: calcularChakra(cuerpo, atributos),
+      bingo: ficha.bingo,
+    };
+    const perfil = objeto(objeto(ficha.datos).perfil);
+    const url = perfil.avatarUrl;
+    const svg = perfil.avatarSvg;
+    const imagen = perfil.avatarImagen;
+    if (typeof url === 'string' && url.startsWith('https://')) avatarUrl = url;
+    // Imagen del jugador, guardada como data URI al crear la ficha.
+    else if (typeof imagen === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(imagen)) avatarUrl = imagen;
+    // Retrato SVG de Claude (ya limpiado al guardar la ficha).
+    else if (typeof svg === 'string' && svg.trim().startsWith('<svg')) {
+      avatarUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+    }
+  }
+
+  return {
+    tieneFicha: ficha !== null,
+    misionActiva,
+    enPausaExamen,
+    puedeAprender,
+    misionesParaAprender: Math.max(0, necesarias - partida.contadorAprendizaje),
+    // Normas 15.6 y 8.4: Tienda cerrada con misión a medias, salvo la pausa de examen.
+    tiendaAbierta:
+      ficha !== null && tiendaDisponible({ misionActiva, enPausaDe30DiasDeExamen: enPausaExamen }),
+    barras,
+    avatarUrl,
+    nombrePJ: ficha?.nombre ?? null,
+    aldea: aldeaDe(ficha?.aldea ?? partida.borradorCreacion?.aldea),
+    renegado: ficha ? objeto(ficha.datos).renegado === true : false,
+  };
+}
+
+const ALDEAS = ['KONOHA', 'KIRI', 'SUNA', 'IWA', 'KUMO'] as const;
+
+function aldeaDe(valor: string | undefined): EstadoPartida['aldea'] {
+  const a = (valor ?? '').toUpperCase();
+  return (ALDEAS as readonly string[]).includes(a) ? (a as EstadoPartida['aldea']) : null;
+}

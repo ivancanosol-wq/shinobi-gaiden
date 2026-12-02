@@ -1,0 +1,108 @@
+# La app
+
+Cómo es la app donde se juega y qué hace Claude en cada pantalla. Las reglas del juego están en `normas-juego-shinobi.md`; este documento solo describe dónde ocurre cada cosa.
+
+---
+
+## 1. Flujo
+
+1. **Pantalla de inicio:** una imagen y el botón de inicio.
+2. **Menú de entrada:** los botones de la sección 2. Si el jugador no tiene ficha, el menú lleva a la **creación de personaje** (sección 3).
+
+---
+
+## 2. Menú de entrada
+
+| Botón | Tipo | Qué hace |
+|---|---|---|
+| Entrar a la sesión | On-rol | Empieza una misión nueva o continúa la que está a medias (sección 4) |
+| Misión de aprendizaje | On-rol | Abre una misión de aprendizaje (sección 5) |
+| Ficha de personaje | Off-rol | Muestra la ficha y abre un chat (sección 6) |
+| Normas del juego | Off-rol | Muestra las normas del jugador y abre un chat de consultas (sección 7) |
+| Lista de técnicas | Consulta | Botones por categoría hasta la lista de técnicas (sección 8) |
+| Tienda | On-rol | Escena de compra con Claude de vendedor (sección 9) |
+
+`historia-personaje.md` y `npcs-importantes.md` son internos de Claude y no tienen botón.
+
+**Regla general de los chats off-rol (Ficha y Normas):** Claude nunca narra, nunca continúa la partida y nunca pregunta si se empieza a jugar. Al abrirse, la app muestra primero el documento y debajo queda el chat.
+
+---
+
+## 3. Creación de personaje
+
+Se hace por chat, paso a paso, siguiendo los pasos de la ficha (normas, sección 5.1).
+
+1. Claude enseña la **ficha vacía** (normas, sección 5.3) y explica que se va a rellenar entre los dos.
+2. Claude pregunta **poco a poco**, un paso cada vez: aldea, clan, datos básicos, orígenes (normas, sección 5.4), perfil, virtudes y defectos, puntos de atributo y de cuerpo, y la rama inicial de cada árbol.
+3. Antes de cada **decisión importante**, Claude avisa y resume lo que implica:
+   - **Aldea:** fija el entorno, los clanes disponibles y las técnicas de aldea. No se cambia después.
+   - **Clan:** fija las técnicas más específicas y la afinidad elemental (`resumen-clanes.md`), que decide qué elementos salen primero al aprenderlos (normas, sección 12). No se cambia después.
+   - **Virtudes y defectos:** tienen que sumar 0; Claude señala las que cambian mucho la partida.
+   - **Puntos:** Claude calcula Vida y Chakra en el momento.
+4. Al terminar, Claude comprueba la ficha con código, la guarda en `estado-partida.md`, crea los NPC importantes (normas, secciones 17 y 16) y queda disponible «Entrar a la sesión» con la misión de academia.
+
+---
+
+## 4. Entrar a la sesión
+
+- Es el chat de la partida. En pantalla solo hay el **avatar** del PJ (su referencia visual), la **barra de Vida** (verde), la **barra de Chakra** (azul) y, abajo, la **barra de Bingo** (roja), con el 0 en el centro: el Bingo positivo la llena hacia un lado y el negativo hacia el otro.
+- Las barras de Vida y Chakra salen de sus valores actuales y máximos de la ficha, que Claude actualiza tras cada turno. La de Bingo sale del Bingo de `estado-partida.md` (normas, sección 9).
+- Efectos, cooldowns, acciones del turno y técnicas disponibles los lleva Claude y los cuenta en la narración.
+- De los NPC solo se muestra lo que el PJ puede percibir (normas, sección 16).
+- **Exámenes:** se pueden repartir en varias sesiones; en sus 30 días intermedios el jugador puede entrar a una misión normal o a una de aprendizaje (normas, sección 8.4).
+- **Guardado:** Claude actualiza `estado-partida.md` también a mitad de misión, para poder continuar donde se dejó.
+- **Consultas:** en la sesión solo se juega. Si el jugador hace una consulta de normas, Claude contesta en una línea y lo remite a «Normas del juego».
+- Se puede entrar con puntos o ramas sin repartir; quedan guardados en la ficha.
+
+---
+
+## 5. Misión de aprendizaje
+
+- El botón está **bloqueado** hasta que el contador de misiones normales lo permite (normas, sección 11).
+- Al pulsarlo, el jugador **elige qué aprender**: un árbol nuevo, una rama, un nivel de rama o una técnica de aldea o general. Claude ofrece solo lo que el PJ puede aprender por su nivel.
+- Si el aprendizaje exige maestro, Claude comprueba su Vínculo (normas, sección 16.1).
+- Después **se juega** como una sesión, con su rango, su posible fracaso y su recompensa (normas, sección 11).
+
+---
+
+## 6. Ficha de personaje
+
+- Muestra la **ficha completa** del PJ, con sus objetos, sacada de `estado-partida.md`. Para que la app la muestre, Claude guarda la ficha siempre con la misma estructura (normas, sección 5.3).
+- El chat es **off-rol** y sirve para:
+  - **Repartir** los puntos de atributo, el punto de cuerpo y el nivel de rama gratis al subir de nivel. Claude comprueba los límites y recalcula Vida y Chakra.
+  - **Corregir errores** de cálculo o de aplicación de una norma: una suma mal hecha, una técnica o un nivel mal anotado, Ryos, EXP u objetos mal apuntados. Claude lo comprueba con las normas, explica qué estaba mal y actualiza la ficha.
+- Desde este chat no se cambia la historia (lo ocurrido en una misión, el Vínculo, el Bingo) ni se rehace un combate.
+
+---
+
+## 7. Normas del juego
+
+- Muestra las **normas del jugador** (`normas-jugador.md`): una versión de `normas-juego-shinobi.md` para el jugador, que sigue siendo la fuente de verdad. Cada cambio de una norma que el jugador ve se copia también en `normas-jugador.md`.
+  - **Incluye:** ficha, niveles, misiones y recompensas, combate, sigilo, árboles y aprendizaje, elementos, efectos, rangos, Bingo, renegados, Vínculo, y las reglas contra el metarol y el godmode (el jugador no las usa y Claude tampoco).
+  - **Deja fuera:** las fichas de NPC, los villanos preparados, los personajes del mundo y sus planes, cómo construye Claude a los NPC y los documentos de la partida.
+- El chat es **off-rol** y solo de consultas: una norma, una duda sobre la ficha, o algo de la partida que el jugador no entendió (qué técnicas tenía disponibles, por qué no pudo hacer algo). Para contestar, Claude lee las normas, la ficha y lo último ocurrido en la sesión.
+- Claude no revela aquí nada que el PJ no sepa, y nunca enseña la ficha de un NPC (normas, sección 16).
+
+---
+
+## 8. Lista de técnicas
+
+- Botones por categoría, y dentro más botones hasta llegar a la lista con sus descripciones:
+  - **Academia:** los cuatro árboles iniciales.
+  - **Generales.**
+  - **Clan:** las aldeas, y dentro de cada una sus nueve clanes.
+  - **Aldeas:** las cinco aldeas.
+  - **Elementales:** los siete elementos.
+  - **Invocaciones y Senjutsu.**
+- Sale de los archivos de técnicas del proyecto. No se muestran `tecnicas-npc.md` ni `personajes-del-mundo.md`.
+
+---
+
+## 9. Tienda
+
+- Es una escena **on-rol** en la que Claude hace de vendedor. El jugador **solo puede comprar**; no vende ni hace nada más. Si intenta otra cosa, Claude le recuerda que eso se juega en una sesión.
+- El botón está **bloqueado con una misión a medias**, salvo en los 30 días de un examen (normas, sección 8.4).
+- La tienda está **donde esté el PJ** al terminar su última misión; eso cambia la ambientación y el vendedor. Todas tienen **todo el catálogo** (normas, sección 15.5).
+- Si el jugador pregunta, el vendedor le enseña lo que tiene.
+- Al comprar, Claude descuenta los Ryos de la ficha, añade el objeto al inventario respetando la capacidad (normas, sección 15.1) y actualiza `estado-partida.md`.
+- Con Ryos en negativo no se puede comprar (normas, sección 8.2).

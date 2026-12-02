@@ -1,0 +1,344 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import cors from '@fastify/cors';
+import { nivelPorExp } from '@shinobi/motor';
+import Fastify from 'fastify';
+
+import type { VerificarToken } from './auth.js';
+import { abrirChat, estaConectado, iniciarSesion, turno } from './chat.js';
+import type { DatosSesion } from './datos-sesion.js';
+import { cifrar, descifrar } from './cifrado.js';
+import { ErrorNarrador, type Narrador } from './claude.js';
+import { MODOS, type Datos } from './datos.js';
+import { calcularEstado } from './estado.js';
+import { opcionesCreacion } from './creacion.js';
+import { terminarCreacion, type DatosFormulario } from './creacion-final.js';
+import type { Redactor } from './redactor.js';
+import { fichaParaApp } from './ficha-datos.js';
+import { textoFicha } from './ficha-texto.js';
+import { catalogoTecnicas, documentoTecnicas } from './tecnicas.js';
+import { comprobarBorrador, type Borrador } from './herramientas/ficha.js';
+
+/**
+ * Servidor HTTP con el contrato app ↔ backend de CLAUDE.md.
+ * Todas las rutas salvo /salud piden el JWT de Neon Auth.
+ * Los errores van siempre como `{ motivo }` con su código HTTP.
+ */
+
+export interface Dependencias {
+  verificarToken: VerificarToken;
+  datos: Datos;
+  /** Narrador que usa la clave de Anthropic que se le pasa. */
+  narradorPara: (apiKey: string) => Narrador;
+  /** Misión, NPC y memoria de la partida (Sesión). */
+  sesion: DatosSesion;
+  /** Llamada única con salida JSON (final de la creación). */
+  redactorPara: (apiKey: string) => Redactor;
+  /** Comprueba una clave nueva antes de guardarla. */
+  comprobarClave: (apiKey: string) => Promise<'ok' | 'no_valida' | 'error'>;
+  /** CLAVE_CIFRADO del .env. */
+  claveMaestra: string;
+  /** La clave del servidor, solo para los jugadores de pruebas (CLAVE_SERVIDOR_PARA). */
+  claveServidor?: { clave: string; jugadores: string[] };
+  rutaDocs: string;
+  registros?: boolean;
+}
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    jugadorId: string;
+  }
+}
+
+/** Nivel del PJ que desbloquea elegir el tema de la app. */
+const NIVEL_TEMA_LIBRE = 10;
+
+/** Tope técnico para no mandar a Claude textos enormes por error. */
+const LARGO_MAXIMO_MENSAJE = 4000;
+
+export class ErrorConMotivo extends Error {
+  constructor(
+    public estado: number,
+    motivo: string,
+  ) {
+    super(motivo);
+  }
+}
+
+export function construirServidor(deps: Dependencias) {
+  const app = Fastify({ logger: deps.registros ?? false });
+
+  /** La clave con la que se llama a Claude por este jugador, o null si no tiene. */
+  async function claveDe(jugadorId: string): Promise<string | null> {
+    const j = await deps.datos.jugador(jugadorId);
+    if (j?.claveCifrada) return descifrar(j.claveCifrada, deps.claveMaestra);
+    if (deps.claveServidor?.jugadores.includes(jugadorId)) return deps.claveServidor.clave;
+    return null;
+  }
+
+  async function estadoDe(jugadorId: string) {
+    const [partida, clave, jugador] = await Promise.all([
+      deps.datos.partidaDe(jugadorId),
+      claveDe(jugadorId),
+      deps.datos.jugador(jugadorId),
+    ]);
+    // Recompensa off-rol (decisión de Ivan, 01-12-2026): llevar un PJ a nivel 10
+    // desbloquea para siempre elegir el tema de la app, aunque el PJ muera.
+    let temaLibre = jugador?.temaLibre ?? false;
+    if (!temaLibre && partida.ficha && nivelPorExp(partida.ficha.exp) >= NIVEL_TEMA_LIBRE) {
+      await deps.datos.desbloquearTemaLibre(jugadorId);
+      temaLibre = true;
+    }
+    return { ...calcularEstado(partida), tieneClave: clave !== null, temaLibre };
+  }
+
+  async function infoClave(jugadorId: string) {
+    const j = await deps.datos.jugador(jugadorId);
+    const propia = Boolean(j?.claveCifrada);
+    return {
+      tieneClave: propia || Boolean(deps.claveServidor?.jugadores.includes(jugadorId)),
+      claveFinal: propia ? j!.claveFinal : null,
+      gastoDolares: (j?.gastoMicro ?? 0) / 1e6,
+    };
+  }
+
+  // La app nativa no necesita CORS; esto es para probar desde Expo web.
+  // PUT y DELETE hacen falta para guardar o borrar la clave de Anthropic.
+  app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE'] });
+
+  app.decorateRequest('jugadorId', '');
+
+  // La app manda Content-Type JSON también en DELETE sin cuerpo: se acepta vacío.
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, cuerpo, hecho) => {
+    const texto = String(cuerpo ?? '');
+    if (!texto.trim()) return hecho(null, undefined);
+    try {
+      hecho(null, JSON.parse(texto));
+    } catch {
+      hecho(Object.assign(new Error('El cuerpo no es un JSON válido'), { statusCode: 400 }), undefined);
+    }
+  });
+
+  app.setErrorHandler((error: Error & { statusCode?: number }, _req, reply) => {
+    if (error instanceof ErrorConMotivo) {
+      return reply.code(error.estado).send({ motivo: error.message });
+    }
+    const estado = error.statusCode && error.statusCode < 500 ? error.statusCode : 500;
+    if (estado === 500) app.log.error(error);
+    return reply
+      .code(estado)
+      .send({ motivo: estado === 500 ? 'Error interno del servidor' : error.message });
+  });
+
+  app.setNotFoundHandler((_req, reply) => reply.code(404).send({ motivo: 'Ruta no encontrada' }));
+
+  app.get('/salud', async () => ({ ok: true }));
+
+  // Todo lo demás exige sesión de Neon Auth.
+  app.register(async (privado) => {
+    privado.addHook('onRequest', async (req, reply) => {
+      const [tipo, token] = (req.headers.authorization ?? '').split(' ');
+      if (tipo !== 'Bearer' || !token) {
+        return reply.code(401).send({ motivo: 'Falta la sesión: vuelve a entrar' });
+      }
+      try {
+        req.jugadorId = await deps.verificarToken(token);
+      } catch {
+        return reply.code(401).send({ motivo: 'La sesión no es válida o ha caducado' });
+      }
+    });
+
+    privado.get('/partida/estado', async (req) => estadoDe(req.jugadorId));
+
+    // La app es gratis: cada jugador usa su propia clave de Anthropic.
+    privado.get('/jugador/clave', async (req) => infoClave(req.jugadorId));
+
+    privado.put<{ Body: { clave?: unknown } | undefined }>('/jugador/clave', async (req) => {
+      const clave = typeof req.body?.clave === 'string' ? req.body.clave.trim() : '';
+      if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(clave)) {
+        throw new ErrorConMotivo(400, 'Eso no parece una clave de Anthropic. Empieza por «sk-ant-».');
+      }
+      const prueba = await deps.comprobarClave(clave);
+      if (prueba === 'no_valida') throw new ErrorConMotivo(400, 'Anthropic no reconoce esa clave. Revisa que la has copiado entera.');
+      if (prueba === 'error') throw new ErrorConMotivo(502, 'No he podido comprobar la clave con Anthropic. Prueba de nuevo en un momento.');
+      await deps.datos.guardarClave(req.jugadorId, cifrar(clave, deps.claveMaestra), clave.slice(-4));
+      return infoClave(req.jugadorId);
+    });
+
+    /**
+     * Borrar personaje (decisión de Ivan, 01-12-2026): para el jugador y para
+     * pruebas. La partida en curso pasa a terminada y la próxima vez se empieza
+     * la creación de cero. La clave, el gasto y la recompensa de tema se quedan.
+     */
+    privado.delete('/partida', async (req) => {
+      await deps.datos.terminarPartida(req.jugadorId);
+      return estadoDe(req.jugadorId);
+    });
+
+    privado.delete('/jugador/clave', async (req) => {
+      await deps.datos.borrarClave(req.jugadorId);
+      return infoClave(req.jugadorId);
+    });
+
+    privado.get<{ Params: { modo: string } }>('/chat/:modo/mensajes', async (req) => {
+      const modo = leerModo(req.params.modo);
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      // Algunos chats empiezan con un mensaje de Claude (app.md 3).
+      return abrirChat({ datos: deps.datos, rutaDocs: deps.rutaDocs, partida }, modo);
+    });
+
+    privado.post<{ Params: { modo: string }; Body: { contenido?: unknown } | undefined }>(
+      '/chat/:modo/mensajes',
+      async (req) => {
+        const modo = leerModo(req.params.modo);
+        const contenido = req.body?.contenido;
+        if (typeof contenido !== 'string' || contenido.trim() === '') {
+          throw new ErrorConMotivo(400, 'El mensaje está vacío');
+        }
+        if (contenido.length > LARGO_MAXIMO_MENSAJE) {
+          throw new ErrorConMotivo(400, `El mensaje es demasiado largo (máximo ${LARGO_MAXIMO_MENSAJE} caracteres)`);
+        }
+        // Paso 2 de CLAUDE.md: los chats se van conectando poco a poco.
+        if (!estaConectado(modo)) {
+          throw new ErrorConMotivo(503, 'Este chat todavía no está conectado');
+        }
+        const apiKey = await claveDe(req.jugadorId);
+        if (!apiKey) {
+          throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
+        }
+        const partida = await deps.datos.partidaDe(req.jugadorId);
+        try {
+          const mensajes = await turno(
+            {
+              datos: deps.datos,
+              narrador: deps.narradorPara(apiKey),
+              rutaDocs: deps.rutaDocs,
+              partida,
+              jugadorId: req.jugadorId,
+              sesion: deps.sesion,
+            },
+            modo,
+            contenido.trim(),
+          );
+          // Claude puede haber cambiado la partida (por ejemplo, guardar la ficha).
+          return { mensajes, estado: await estadoDe(req.jugadorId) };
+        } catch (error) {
+          if (error instanceof ErrorNarrador) throw new ErrorConMotivo(error.estado, error.message);
+          throw error;
+        }
+      },
+    );
+
+    /**
+     * Botón «Entrar a la sesión»: si no hay misión en curso, el narrador abre una
+     * historia nueva sin que el jugador escriba nada (petición de Ivan, 01-12-2026).
+     */
+    privado.post('/chat/SESION/iniciar', async (req) => {
+      const apiKey = await claveDe(req.jugadorId);
+      if (!apiKey) throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
+      try {
+        const mensajes = await iniciarSesion({
+          datos: deps.datos,
+          narrador: deps.narradorPara(apiKey),
+          rutaDocs: deps.rutaDocs,
+          partida: await deps.datos.partidaDe(req.jugadorId),
+          jugadorId: req.jugadorId,
+          sesion: deps.sesion,
+        });
+        return { mensajes, estado: await estadoDe(req.jugadorId) };
+      } catch (error) {
+        if (error instanceof ErrorNarrador) throw new ErrorConMotivo(error.estado, error.message);
+        throw error;
+      }
+    });
+
+    // Creación: la parte mecánica se elige en formularios, sin IA (app.md 3).
+    privado.get('/creacion/opciones', async () => opcionesCreacion(deps.rutaDocs));
+
+    /** Comprueba un borrador (completo o a medias) con el motor; no guarda nada. */
+    privado.post<{ Body: Partial<Borrador> | undefined }>('/creacion/comprobar', async (req) =>
+      comprobarBorrador(req.body ?? {}, deps.rutaDocs),
+    );
+
+    privado.put<{ Body: Borrador | undefined }>('/creacion/borrador', async (req) => {
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      if (partida.ficha) throw new ErrorConMotivo(409, 'Tu personaje ya está creado');
+      const b = req.body;
+      const { problemas, resumen } = await comprobarBorrador(b ?? {}, deps.rutaDocs);
+      if (!b || !resumen) throw new ErrorConMotivo(400, problemas.join('. '));
+      // Solo se guarda lo que el formulario manda; nada más.
+      const limpio: Borrador = {
+        aldea: b.aldea,
+        clan: b.clan,
+        virtudesDefectos: b.virtudesDefectos.map((r) => ({ nombre: r.nombre, valor: r.valor })),
+        atributos: { FUE: b.atributos.FUE, DES: b.atributos.DES, CCK: b.atributos.CCK, INT: b.atributos.INT },
+        cuerpo: { salud: b.cuerpo.salud, velocidad: b.cuerpo.velocidad, tenketsu: b.cuerpo.tenketsu, sigilo: b.cuerpo.sigilo },
+        ramasIniciales: { ...b.ramasIniciales },
+        ...(b.mejorasIniciales ? { mejorasIniciales: { ...b.mejorasIniciales } } : {}),
+        ...(b.origenes ? { origenes: { ...b.origenes } } : {}),
+        ...(Array.isArray(b.eleccionElemental) ? { eleccionElemental: b.eleccionElemental.map(String) } : {}),
+      };
+      await deps.datos.guardarBorrador(partida.id, limpio);
+      return { problemas: [], resumen };
+    });
+
+    /** Final de la creación sin chat: Claude escribe el perfil y el retrato y se guarda la ficha. */
+    privado.post<{ Body: { borrador?: Borrador; datos?: DatosFormulario } | undefined }>('/creacion/terminar', async (req) => {
+      const apiKey = await claveDe(req.jugadorId);
+      if (!apiKey) throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
+      const { borrador, datos } = req.body ?? {};
+      if (!borrador || !datos) throw new ErrorConMotivo(400, 'Faltan los datos de la creación');
+      try {
+        await terminarCreacion({
+          datos: deps.datos,
+          redactor: deps.redactorPara(apiKey),
+          rutaDocs: deps.rutaDocs,
+          partida: await deps.datos.partidaDe(req.jugadorId),
+          jugadorId: req.jugadorId,
+          borrador,
+          formulario: datos,
+        });
+      } catch (error) {
+        if (error instanceof ErrorNarrador) throw new ErrorConMotivo(error.estado, error.message);
+        throw error;
+      }
+      return estadoDe(req.jugadorId);
+    });
+
+    privado.get('/ficha', async (req) => {
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      if (!partida.ficha) throw new ErrorConMotivo(404, 'Todavía no tienes personaje');
+      // Ficha con datos para la pantalla de Ficha y el texto de normas 5.3.
+      return { ficha: await fichaParaApp(partida.ficha, partida, deps.rutaDocs), texto: textoFicha(partida.ficha, partida) };
+    });
+
+    // Lista de técnicas (app.md 8): catálogo y cada lista, leídos de los docs de técnicas.
+    privado.get('/tecnicas', async () => ({ categorias: await catalogoTecnicas(deps.rutaDocs) }));
+
+    privado.get<{ Params: { documento: string }; Querystring: { parte?: string } }>(
+      '/tecnicas/:documento',
+      async (req) => {
+        const doc = await documentoTecnicas(deps.rutaDocs, req.params.documento, req.query.parte);
+        if (!doc) throw new ErrorConMotivo(404, 'Esa lista de técnicas no existe');
+        return doc;
+      },
+    );
+
+    privado.get('/normas', async () => {
+      // app.md 7: la app enseña normas-jugador.md, no las normas completas.
+      const texto = await readFile(path.join(deps.rutaDocs, 'normas-jugador.md'), 'utf8');
+      return { texto };
+    });
+  });
+
+  return app;
+}
+
+function leerModo(valor: string): (typeof MODOS)[number] {
+  const modo = valor.toUpperCase();
+  if (!(MODOS as readonly string[]).includes(modo)) {
+    throw new ErrorConMotivo(404, `No existe el chat «${valor}»`);
+  }
+  return modo as (typeof MODOS)[number];
+}
