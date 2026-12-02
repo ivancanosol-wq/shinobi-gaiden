@@ -7,8 +7,9 @@ import { espacio, fuentes, radio } from '@/theme';
 
 /** Tarjeta del PJ arriba del menú: medallón, nombre y aldea. */
 export function EncabezadoPJ({ nombre, avatarUrl }: { nombre: string | null; avatarUrl: string | null }) {
-  const { tema, paleta, renegado } = useTema();
-  const aldea = tema === 'COMUN' ? null : ALDEAS[tema];
+  // La aldea del PJ, no la del tema elegido (el tema solo cambia los colores).
+  const { simbolo, paleta, renegado } = useTema();
+  const aldea = simbolo ? ALDEAS[simbolo] : null;
   return (
     <View style={[styles.tarjeta, { backgroundColor: paleta.cabecera }]}>
       <Avatar url={avatarUrl} tamano={72} />
