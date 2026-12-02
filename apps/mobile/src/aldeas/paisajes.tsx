@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
+import type { Aldea } from '@/api/tipos';
 import type { Paleta, IdTema } from '@/theme';
 import { SimboloAldea } from './simbolos';
 
@@ -217,11 +218,15 @@ export const Paisaje = memo(function Paisaje({
   tema,
   paleta,
   renegado = false,
+  simbolo,
 }: {
   tema: IdTema;
   paleta: Paleta;
   renegado?: boolean;
+  /** Símbolo de la marca de agua: la aldea del PJ (por defecto, la del tema). */
+  simbolo?: Aldea | null;
 }) {
+  const marca = simbolo ?? (tema === 'COMUN' ? null : tema);
   const Escena = ESCENAS[tema];
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: paleta.fondo }]} pointerEvents="none">
@@ -241,10 +246,10 @@ export const Paisaje = memo(function Paisaje({
           />
         ) : null}
       </Svg>
-      {tema !== 'COMUN' ? (
+      {tema !== 'COMUN' && marca ? (
         <View style={styles.marcaAgua}>
           <SimboloAldea
-            aldea={tema}
+            aldea={marca}
             tamano={220}
             color={paleta.decor}
             opacidad={renegado ? 0.08 : 0.05}

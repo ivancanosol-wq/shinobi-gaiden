@@ -10,7 +10,7 @@ import { useTema } from '@/components/tema';
  * derecha, una placa con el símbolo. Sin imagen, una silueta de shinobi.
  */
 export function Avatar({ url, tamano = 64 }: { url: string | null | undefined; tamano?: number }) {
-  const { tema, paleta, renegado } = useTema();
+  const { simbolo, paleta, renegado } = useTema();
   const placa = Math.round(tamano * 0.38);
   return (
     <View style={{ width: tamano, height: tamano }}>
@@ -32,7 +32,7 @@ export function Avatar({ url, tamano = 64 }: { url: string | null | undefined; t
           <Silueta tinta={paleta.textoSuave} fondo={paleta.superficieAlta} />
         )}
       </View>
-      {tema !== 'COMUN' ? (
+      {simbolo ? (
         <View
           style={[
             styles.placa,
@@ -46,7 +46,7 @@ export function Avatar({ url, tamano = 64 }: { url: string | null | undefined; t
           ]}
         >
           <SimboloAldea
-            aldea={tema}
+            aldea={simbolo}
             tamano={placa * 0.72}
             color={paleta.cabeceraTexto}
             grosor={8}

@@ -16,6 +16,12 @@ interface ValorTema {
   texto: ReturnType<typeof estilosTexto>;
   /** Aldea del PJ según el backend (null si aún no tiene). */
   aldea: Aldea | null;
+  /**
+   * Símbolo que identifica al PJ (avatar, cabecera, tarjeta del menú): siempre
+   * el de su aldea, aunque haya elegido otro tema. El tema solo cambia colores
+   * y paisaje. Null en las pantallas comunes.
+   */
+  simbolo: Aldea | null;
   /** El PJ es renegado: tema de ceniza y símbolo tachado. */
   renegado: boolean;
   /** Recompensa de nivel 10: puede elegir el tema en Ajustes. */
@@ -95,6 +101,7 @@ export function ProveedorTema({ children }: { children: ReactNode }) {
       paleta,
       texto: estilosTexto(paleta),
       aldea,
+      simbolo: tema === 'COMUN' ? null : (aldea ?? tema),
       renegado,
       temaLibre,
       elegido,
@@ -117,6 +124,7 @@ export function useTema(): ValorTema {
       paleta,
       texto: estilosTexto(paleta),
       aldea: null,
+      simbolo: null,
       renegado: false,
       temaLibre: false,
       elegido: null,
@@ -131,10 +139,10 @@ export function useTema(): ValorTema {
 
 /** Envuelve cada pantalla con el papel y el paisaje del tema activo. */
 export function FondoTema({ children }: { children: ReactNode }) {
-  const { tema, paleta, renegado } = useTema();
+  const { tema, simbolo, paleta, renegado } = useTema();
   return (
     <View style={{ flex: 1, backgroundColor: paleta.fondo }}>
-      <Paisaje tema={tema} paleta={paleta} renegado={renegado} />
+      <Paisaje tema={tema} paleta={paleta} renegado={renegado} simbolo={simbolo} />
       {children}
     </View>
   );

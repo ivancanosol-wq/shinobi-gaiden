@@ -29,7 +29,7 @@ export default function Layout() {
 
 /** Pila de pantallas con los colores, la cabecera y el fondo del tema activo. */
 function Navegacion() {
-  const { tema, paleta, renegado } = useTema();
+  const { simbolo, paleta, renegado } = useTema();
   const ruta = usePathname();
   const temaNavegacion = {
     ...DefaultTheme,
@@ -56,12 +56,12 @@ function Navegacion() {
           headerShadowVisible: false,
           contentStyle: { backgroundColor: 'transparent' },
           headerRight:
-            tema === 'COMUN'
+            !simbolo
               ? undefined
               : () => (
                   <View style={{ paddingHorizontal: 4 }}>
                     <SimboloAldea
-                      aldea={tema}
+                      aldea={simbolo}
                       tamano={28}
                       color={paleta.cabeceraTexto}
                       grosor={7}
