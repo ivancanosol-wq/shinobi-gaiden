@@ -9,3 +9,4 @@ export * from "./rangos.js";
 export * from "./ryos.js";
 export * from "./virtudes.js";
 export * from "./reparto.js";
+export * from "./tienda.js";

@@ -17,6 +17,7 @@ import { terminarCreacion, type DatosFormulario } from './creacion-final.js';
 import type { Redactor } from './redactor.js';
 import { fichaParaApp } from './ficha-datos.js';
 import { aplicarReparto, opcionesReparto, type PedidoRepartoApp } from './reparto.js';
+import { estadoTienda } from './tienda.js';
 import { textoFicha } from './ficha-texto.js';
 import { catalogoTecnicas, documentoTecnicas } from './tecnicas.js';
 import { comprobarBorrador, type Borrador } from './herramientas/ficha.js';
@@ -332,6 +333,9 @@ export function construirServidor(deps: Dependencias) {
       const ficha = { ...partida.ficha, ...cambios } as typeof partida.ficha;
       return { ficha: await fichaParaApp(ficha, partida, deps.rutaDocs), texto: textoFicha(ficha, partida) };
     });
+
+    // Tienda (app.md 9): las estanterías. Las compras las hace el vendedor (Claude) en el chat.
+    privado.get('/tienda', async (req) => estadoTienda(await deps.datos.partidaDe(req.jugadorId), deps.rutaDocs));
 
     // Lista de técnicas (app.md 8): catálogo y cada lista, leídos de los docs de técnicas.
     privado.get('/tecnicas', async () => ({ categorias: await catalogoTecnicas(deps.rutaDocs) }));

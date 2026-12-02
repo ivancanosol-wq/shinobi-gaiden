@@ -237,6 +237,9 @@ export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepart
             objetos={ficha.inventario.herramientas}
             capacidad={ficha.capacidad}
           />
+          {ficha.equipo?.length ? (
+            <Text style={texto.suave}>Equipo de rango (no ocupa espacio): {ficha.equipo.join(', ')}.</Text>
+          ) : null}
         </Panel>
       </Seccion>
 

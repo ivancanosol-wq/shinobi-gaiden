@@ -66,6 +66,8 @@ export interface FichaParaApp {
   tecnicasGenerales: { nombre: string; nivel: number }[];
   invocacion: string | null;
   inventario: Record<Categoria, ObjetoInv[]>;
+  /** Normas 15.2: equipo por rango (bandana, porta-kunais…); es estético y no ocupa espacio. */
+  equipo: string[];
   capacidad: number;
   perfil: { psicologia: string; apariencia: string; historia: string };
   extras: string[];
@@ -157,8 +159,32 @@ async function objetos(rutaDocs: string) {
   return mapa;
 }
 
-async function inventarioDe(valor: unknown, rutaDocs: string): Promise<Record<Categoria, ObjetoInv[]>> {
+/** Normas 15.2: equipo gratis por rango. Solo estético: no ocupa espacio en el inventario (15.1). */
+const EQUIPO_POR_RANGO = [
+  'Bandana Ninja',
+  'Porta-Kunais',
+  'Porta-Utilidades Ninja',
+  'Chaleco Ninja Estándar',
+  'Chaleco Ninja Avanzado',
+  'Máscara Protectora',
+  'Chaleco ANBU',
+].map((n) => normalizar(n).replace(/[\s-]+/g, ' '));
+
+export function esEquipoDeRango(nombre: string): boolean {
+  return EQUIPO_POR_RANGO.includes(normalizar(nombre).replace(/[\s-]+/g, ' '));
+}
+
+/**
+ * Inventario guardado en la ficha: una lista de nombres (la de la creación y
+ * el equipo por rango) y de objetos comprados ({ nombre, categoria, tamano,
+ * municion }), o la forma ya separada por categorías.
+ */
+export async function inventarioDe(
+  valor: unknown,
+  rutaDocs: string,
+): Promise<{ inventario: Record<Categoria, ObjetoInv[]>; equipo: string[] }> {
   const inv: Record<Categoria, ObjetoInv[]> = { arrojadizas: [], empunadas: [], herramientas: [] };
+  const equipo: string[] = [];
   const v = obj(valor);
   // Forma ya separada por categorías.
   if (!Array.isArray(valor) && Object.keys(v).length) {
@@ -171,22 +197,32 @@ async function inventarioDe(valor: unknown, rutaDocs: string): Promise<Record<Ca
         inv[c].push({ nombre, tamano, ...(x.municion ? { municion: entero(x.municion) } : {}) });
       }
     }
-    return inv;
+    return { inventario: inv, equipo };
   }
-  // Lista de nombres (la de la creación): se busca cada uno en objetos.md.
   const cat = await objetos(rutaDocs);
   for (const o of lista(valor)) {
     const texto = cadena(o);
     if (!texto) continue;
+    if (esEquipoDeRango(texto)) {
+      equipo.push(texto);
+      continue;
+    }
+    // Objeto comprado: ya trae su categoría y su tamaño.
+    const x = obj(o);
+    if (typeof x.categoria === 'string' && x.categoria in inv && [1, 2, 3].includes(entero(x.tamano))) {
+      inv[x.categoria as Categoria].push({ nombre: texto, tamano: entero(x.tamano) as 1 | 2 | 3, ...(x.municion ? { municion: entero(x.municion) } : {}) });
+      continue;
+    }
+    // Solo el nombre (el de la creación): se busca en objetos.md.
     const n = normalizar(texto);
-    const encontrado = cat.get(n) ?? [...cat.values()].find((x) => n.startsWith(normalizar(x.nombre)));
+    const encontrado = cat.get(n) ?? [...cat.values()].find((y) => n.startsWith(normalizar(y.nombre)));
     if (encontrado) {
       inv[encontrado.categoria].push({ nombre: texto, tamano: encontrado.tamano, ...(encontrado.municion ? { municion: encontrado.municion } : {}) });
     } else {
       inv.herramientas.push({ nombre: texto, tamano: 1 });
     }
   }
-  return inv;
+  return { inventario: inv, equipo };
 }
 
 async function arbolesDe(valor: unknown, rutaDocs: string): Promise<FichaParaApp['arboles']> {
@@ -295,7 +331,7 @@ export async function fichaParaApp(
     tecnicasAldea: tecnicasNivel(datos.tecnicasAldea),
     tecnicasGenerales: tecnicasNivel(datos.tecnicasGenerales),
     invocacion: cadena(datos.invocacion) || arboles.find((a) => a.tipo === 'INVOCACION')?.nombre || null,
-    inventario: await inventarioDe(datos.inventario, rutaDocs),
+    ...(await inventarioDe(datos.inventario, rutaDocs)),
     capacidad: CAPACIDAD_POR_CATEGORIA,
     perfil: { psicologia: cadena(perfil.psicologia), apariencia: cadena(perfil.apariencia), historia: cadena(perfil.historia) },
     extras: extras ? extras.split(/\r?\n/).map((s) => s.trim()).filter(Boolean) : [],
