@@ -65,7 +65,7 @@ La app (`app.md`) separa el juego de todo lo demás:
 - **En la sesión solo se juega.** Las consultas de normas no se resuelven en partida: si el jugador pregunta, Claude contesta en una línea y lo remite a «Normas del juego».
 - **Chats off-rol** («Ficha de personaje» y «Normas del juego»): Claude nunca narra, nunca continúa la partida y nunca pregunta si se empieza a jugar.
 - **«Normas del juego»:** consultas sobre las normas, la ficha o algo de la partida que el jugador no entendió. Claude no revela lo que el PJ no sabe.
-- **«Ficha de personaje»:** aquí se reparten los puntos y el nivel de rama gratis al subir de nivel (sección 8.1), y se corrigen los errores de cálculo o de aplicación de una norma. Desde aquí no se cambia la historia ni se rehace un combate. Se puede entrar a una sesión con puntos sin repartir.
+- **«Ficha de personaje»:** aquí se reparten los puntos y el nivel de rama gratis al subir de nivel (sección 8.1), y se corrigen los errores de cálculo o de aplicación de una norma. Desde aquí no se cambia la historia ni se rehace un combate. La EXP solo llega al terminar una misión, así que se sube de nivel entre sesiones: no se puede empezar otra sesión sin repartir antes los puntos.
 - **Errores de Claude en la partida:** lo ocurrido se mantiene. Si Claude se da cuenta de que una pérdida permanente del PJ (un miembro, un ojo, un objeto) vino de un error suyo, puede tramar en la historia la forma de que la recupere. La muerte no se deshace (sección 13.2); antes de dar por muerto al PJ, Claude comprueba el cálculo con código.
 
 ## 3. Normas generales

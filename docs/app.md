@@ -52,7 +52,7 @@ Se hace por chat, paso a paso, siguiendo los pasos de la ficha (normas, sección
 - **Exámenes:** se pueden repartir en varias sesiones; en sus 30 días intermedios el jugador puede entrar a una misión normal o a una de aprendizaje (normas, sección 8.4).
 - **Guardado:** Claude actualiza `estado-partida.md` también a mitad de misión, para poder continuar donde se dejó.
 - **Consultas:** en la sesión solo se juega. Si el jugador hace una consulta de normas, Claude contesta en una línea y lo remite a «Normas del juego».
-- Se puede entrar con puntos o ramas sin repartir; quedan guardados en la ficha.
+- La EXP solo llega al terminar una misión, así que se sube de nivel entre sesiones. **No se puede entrar a una sesión ni a una misión de aprendizaje con puntos o ramas sin repartir:** primero se reparten en «Ficha de personaje» (sección 6). Una misión a medias sí se puede continuar.
 
 ---
 
@@ -68,8 +68,8 @@ Se hace por chat, paso a paso, siguiendo los pasos de la ficha (normas, sección
 ## 6. Ficha de personaje
 
 - Muestra la **ficha completa** del PJ, con sus objetos, sacada de `estado-partida.md`. Para que la app la muestre, Claude guarda la ficha siempre con la misma estructura (normas, sección 5.3).
+- **Repartir** los puntos de atributo, el punto de cuerpo y el nivel de rama gratis al subir de nivel: se hace con un **formulario, sin IA** (botón «Repartir ahora»). El código comprueba los límites y recalcula Vida y Chakra.
 - El chat es **off-rol** y sirve para:
-  - **Repartir** los puntos de atributo, el punto de cuerpo y el nivel de rama gratis al subir de nivel. Claude comprueba los límites y recalcula Vida y Chakra.
   - **Corregir errores** de cálculo o de aplicación de una norma: una suma mal hecha, una técnica o un nivel mal anotado, Ryos, EXP u objetos mal apuntados. Claude lo comprueba con las normas, explica qué estaba mal y actualiza la ficha.
 - Desde este chat no se cambia la historia (lo ocurrido en una misión, el Vínculo, el Bingo) ni se rehace un combate.
 

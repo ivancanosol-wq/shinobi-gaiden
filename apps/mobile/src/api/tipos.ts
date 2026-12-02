@@ -37,6 +37,8 @@ export interface EstadoPartida {
   } | null;
   avatarUrl: string | null;
   nombrePJ: string | null;
+  /** Subió de nivel y no ha repartido: no puede empezar otra sesión (se sube de nivel entre sesiones). */
+  puntosSinRepartir?: boolean;
   /** Aldea del PJ: decide el tema visual. Null o ausente = tema común. */
   aldea?: Aldea | null;
   /** El PJ es renegado de su aldea (normas 9.3): usa el tema de renegado. */
@@ -353,3 +355,49 @@ export interface EstadoTienda {
   objetos: ObjetoTienda[];
 }
 
+
+/* ------------------------------------------------------------------------ */
+/* Reparto al subir de nivel (app.md 6; normas 6.2, 8.1 y 10): formulario.     */
+/* ------------------------------------------------------------------------ */
+
+export interface MejoraRama {
+  indice: number;
+  nombre: string;
+  nivel: string;
+  coste: string;
+  efecto: string;
+  tomada: boolean;
+}
+
+export interface RamaReparto {
+  /** «posición del árbol:número de rama», para mandarlo de vuelta. */
+  id: string;
+  arbol: string;
+  rama: number;
+  nombre: string;
+  nivel: number;
+  nivelMax: number;
+  mejoras: MejoraRama[];
+  /** Subirla desbloquea una especialidad (cada 3 niveles en el árbol). */
+  pideEspecialidad: boolean;
+  especialidades: { nombre: string; descripcion: string; rama: number }[];
+  motivoBloqueo: string | null;
+}
+
+/** GET /ficha/reparto */
+export interface OpcionesReparto {
+  nivel: number;
+  pendientes: FichaPJ['pendientes'];
+  atributos: FichaPJ['atributos'];
+  /** Cuerpo base, sin las mejoras de rango. */
+  cuerpo: FichaPJ['cuerpo'];
+  cuerpoMax: number;
+  ramas: RamaReparto[];
+}
+
+/** POST /ficha/reparto → { ficha, texto } */
+export interface PedidoReparto {
+  atributos?: Partial<FichaPJ['atributos']>;
+  cuerpo?: Partial<FichaPJ['cuerpo']>;
+  rama?: { id: string; mejoras: number[]; especialidad?: string };
+}

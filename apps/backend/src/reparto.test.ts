@@ -1,0 +1,83 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+import { aplicarReparto, opcionesReparto, type FichaParaReparto } from './reparto.js';
+
+const rutaDocs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'docs');
+
+/** PJ Nara recién subido al nivel 2 (50 EXP): 15 de atributo, 1 de cuerpo, 1 nivel de rama (normas 8.1). */
+function ficha(): FichaParaReparto {
+  return {
+    exp: 50,
+    atributos: { FUE: 3, DES: 4, CCK: 4, INT: 4 },
+    cuerpo: { salud: 10, velocidad: 9, tenketsu: 9, sigilo: 9 },
+    pendientes: { atributo: 15, cuerpo: 1, ramaGratis: 1 },
+    vidaActual: 150,
+    chakraActual: 200,
+    datos: {
+      arboles: [
+        { arbol: 'Taijutsu', documento: 'tecnicas-academia', ramas: [{ rama: 1, nivel: 1, mejoras: [{ indice: 0, nombre: '[MDESx1] Daño' }, { indice: 3, nombre: 'x' }] }], especialidades: [] },
+        { arbol: 'Clan Nara', documento: 'clan-konoha-nara', ramas: [{ rama: 1, nivel: 0, mejoras: [] }], especialidades: [] },
+      ],
+    },
+  };
+}
+
+describe('reparto al subir de nivel (app.md 6, normas 8.1)', () => {
+  it('ofrece las ramas con sus mejoras de los documentos', async () => {
+    const o = await opcionesReparto(ficha(), rutaDocs);
+    expect(o.nivel).toBe(2);
+    expect(o.pendientes).toEqual({ atributos: 15, cuerpo: 1, nivelesRama: 1 });
+    const tai = o.ramas.find((r) => r.arbol === 'Taijutsu')!;
+    expect(tai.nombre).toBe('Golpe Rápido');
+    expect(tai.mejoras.filter((m) => m.tomada).map((m) => m.indice)).toEqual([0, 3]);
+    // Normas 10: con nivel 2 una rama llega como mucho a nivel 1.
+    expect(tai.motivoBloqueo).toMatch(/como mucho a nivel 1/);
+    const nara = o.ramas.find((r) => r.arbol === 'Nara')!;
+    expect(nara.nombre).toBe('Kōrin');
+    expect(nara.mejoras).toHaveLength(6);
+    expect(nara.motivoBloqueo).toBeNull();
+    expect(nara.pideEspecialidad).toBe(false);
+  });
+
+  it('aplica el reparto y sube Vida y Chakra con la fórmula (normas 6.3)', async () => {
+    const { problemas, cambios } = await aplicarReparto(
+      ficha(),
+      { atributos: { FUE: 10, INT: 5 }, cuerpo: { salud: 1 }, rama: { id: '1:1', mejoras: [1, 4] } },
+      rutaDocs,
+    );
+    expect(problemas).toEqual([]);
+    expect(cambios!.atributos).toEqual({ FUE: 13, DES: 4, CCK: 4, INT: 9 });
+    expect(cambios!.cuerpo!.salud).toBe(11);
+    expect(cambios!.pendientes).toEqual({ atributo: 0, cuerpo: 0, ramaGratis: 0 });
+    // Vida: +2×10 FUE +2×5 INT +10 Salud = +40; Chakra: +10 +5 = +15.
+    expect(cambios!.vidaActual).toBe(190);
+    expect(cambios!.chakraActual).toBe(215);
+    const nara = (cambios!.datos!.arboles as { ramas: { nivel: number; mejoras: { indice: number }[] }[] }[])[1]!;
+    expect(nara.ramas[0]!.nivel).toBe(1);
+    expect(nara.ramas[0]!.mejoras.map((m) => m.indice)).toEqual([1, 4]);
+  });
+
+  it('rechaza lo que incumple las normas sin cambiar nada', async () => {
+    const r = await aplicarReparto(ficha(), { atributos: { FUE: 20 }, rama: { id: '0:1', mejoras: [1, 2] } }, rutaDocs);
+    expect(r.cambios).toBeUndefined();
+    expect(r.problemas.join(' ')).toMatch(/solo tienes 15/);
+    expect(r.problemas.join(' ')).toMatch(/como mucho a nivel 1/);
+    expect((await aplicarReparto(ficha(), { rama: { id: '5:1', mejoras: [0, 1] } }, rutaDocs)).problemas[0]).toMatch(/ya tienes/);
+  });
+
+  it('pide especialidad al llegar a 3 niveles en el árbol (normas 10)', async () => {
+    const f = ficha();
+    f.exp = 2250; // nivel 10
+    (f.datos as { arboles: { ramas: unknown[] }[] }).arboles[1]!.ramas = [{ rama: 1, nivel: 2, mejoras: [0, 1, 2, 3] }];
+    const o = await opcionesReparto(f, rutaDocs);
+    const nara = o.ramas.find((r) => r.arbol === 'Nara')!;
+    expect(nara.pideEspecialidad).toBe(true);
+    expect(nara.especialidades.map((e) => e.nombre)).toEqual(['Junbi', 'Kagesō', 'Enkaku Enshū No Jin']);
+    const r = await aplicarReparto(f, { rama: { id: '1:1', mejoras: [4, 5], especialidad: 'Kagesō' } }, rutaDocs);
+    expect(r.problemas).toEqual([]);
+    expect((r.cambios!.datos!.arboles as { especialidades: string[] }[])[1]!.especialidades).toEqual(['Kagesō']);
+  });
+});

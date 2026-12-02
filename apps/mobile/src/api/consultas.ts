@@ -13,6 +13,8 @@ import type {
   InfoClave,
   MensajeChat,
   ModoChat,
+  OpcionesReparto,
+  PedidoReparto,
   OpcionesCreacion,
   RespuestaChat,
 } from '@/api/tipos';
@@ -223,5 +225,28 @@ export function useTienda() {
   return useQuery({
     queryKey: ['tienda'],
     queryFn: () => api<EstadoTienda>('/tienda'),
+  });
+}
+
+/** Lo que se puede repartir al subir de nivel (app.md 6, normas 8.1). */
+export function useOpcionesReparto() {
+  return useQuery({
+    queryKey: [...claves.ficha, 'reparto'],
+    queryFn: () => api<OpcionesReparto>('/ficha/reparto'),
+  });
+}
+
+/** Guarda el reparto; el backend lo comprueba con las normas. */
+export function useRepartir() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (pedido: PedidoReparto) =>
+      api<{ ficha: FichaPJ; texto: string }>('/ficha/reparto', { method: 'POST', body: JSON.stringify(pedido) }),
+    onSuccess: (r) => {
+      cliente.setQueryData([...claves.ficha, 'datos'], r);
+      cliente.invalidateQueries({ queryKey: [...claves.ficha, 'reparto'] });
+      // Vida y Chakra máximos cambian: barras del menú y de la sesión.
+      cliente.invalidateQueries({ queryKey: claves.estado });
+    },
   });
 }

@@ -22,12 +22,16 @@ import type {
   MensajeChat,
   ModoChat,
   OpcionesCreacion,
+  OpcionesReparto,
+  PedidoReparto,
   RasgoPJ,
 } from '@/api/tipos';
 
 type Resultado = { datos: unknown } | { codigo: number; motivo: string };
 
 const OPCIONES = datos.opcionesCreacion as unknown as OpcionesCreacion;
+type DetalleRama = { nombre: string; mejoras: { indice: number; nombre: string; nivel: string; coste: string; efecto: string }[]; especialidades: { nombre: string; descripcion: string; rama: number }[] };
+const RAMAS = datos.ramas as unknown as Record<string, DetalleRama>;
 const CATALOGO = leerCatalogo(datos.objetos);
 const ALDEA_ID: Record<string, Aldea> = { konoha: 'KONOHA', kiri: 'KIRI', suna: 'SUNA', iwa: 'IWA', kumo: 'KUMO' };
 const NOMBRE_ALDEA: Record<Aldea, string> = { KONOHA: 'Konoha', KIRI: 'Kiri', SUNA: 'Suna', IWA: 'Iwa', KUMO: 'Kumo' };
@@ -60,6 +64,8 @@ function estadoInicial() {
     borrador: null as Borrador | null,
     misionActiva: false,
     pasoSesion: 0,
+    /** Árboles con número de rama y mejoras por posición, para el reparto (la ficha de la app solo lleva nombres). */
+    arboles: [] as ArbolDemo[],
     gasto: 0,
     chats: {
       CREACION: [],
@@ -99,10 +105,13 @@ function estado(): EstadoPartida {
     aldea: f?.aldea ?? null,
     renegado: false,
     temaLibre: true,
+    puntosSinRepartir: !!f && f.pendientes.atributos + f.pendientes.cuerpo + f.pendientes.nivelesRama > 0,
   };
 }
 
 const info = (): InfoClave => ({ tieneClave: !!s.clave, claveFinal: s.clave ? s.clave.slice(-4) : null, gastoDolares: s.gasto });
+
+type ArbolDemo = { nombre: string; ramas: { rama: number; nivel: number; mejoras: number[] }[]; especialidades: string[] };
 
 /* ---------------------------------------------------------------- Creación */
 
@@ -138,8 +147,9 @@ function comprobar(b: Partial<Borrador>): ComprobacionBorrador {
 }
 
 function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
-  const aldeaOp = OPCIONES.aldeas.find((a) => a.id === b.aldea);
-  const aldea = ALDEA_ID[b.aldea] ?? 'KONOHA';
+  // El formulario manda el nombre de la aldea («Konoha»).
+  const aldeaOp = OPCIONES.aldeas.find((a) => a.id === b.aldea || a.nombre === b.aldea);
+  const aldea = ALDEA_ID[(aldeaOp?.id ?? b.aldea).toLowerCase()] ?? 'KONOHA';
   const clanOp = aldeaOp?.clanes.find((c) => c.nombre === b.clan);
   const academia: ArbolPJ[] = OPCIONES.arbolesAcademia.map((a) => {
     const rama = a.ramas.find((r) => r.rama === b.ramasIniciales[a.arbol]) ?? a.ramas[0];
@@ -224,7 +234,7 @@ const PASOS_SESION = [
   'Extiendes el mapa y marcas el claro donde, según el instructor, se esconde el pergamino. Al salir por la puerta norte, el guardia te mira de arriba abajo y sonríe. «Suerte, chaval.»\n\n[Demo: Claude tiraría aquí un dado de Sigilo.]',
   'Entre los árboles oyes un crujido. Una sombra salta de rama en rama y un kunai se clava a un palmo de tu pie. Pierdes el equilibrio al esquivarlo y te raspas el brazo (−15 PV).',
   'Haces los sellos y el viento corta las hojas a tu alrededor. La sombra cae al suelo: es tu rival de la academia, que también busca el pergamino (−20 Chakra).',
-  'Coges el pergamino y vuelves a la aldea. El instructor lo desenrolla, asiente y te tiende una bandana. «Enhorabuena, genin.»\n\n(Misión terminada: +250 Ryos. Ya eres Genin.)\n\n[Demo: aquí acaba la historia de ejemplo. En la app de verdad Claude sigue narrando con tu clave.]',
+  'Coges el pergamino y vuelves a la aldea. El instructor lo desenrolla, asiente y te tiende una bandana. «Enhorabuena, genin.»\n\n(Misión terminada: +450 Ryos y +50 EXP. Recuperas toda la Vida y el Chakra. Ya eres Genin y subes a nivel 2: antes de la próxima sesión, reparte tus puntos en la Ficha.)\n\n[Demo: aquí acaba la historia de ejemplo. En la app de verdad Claude sigue narrando con tu clave.]',
 ];
 
 function pasoSesion(): string {
@@ -233,12 +243,117 @@ function pasoSesion(): string {
   if (s.pasoSesion === 1) f.vida = Math.max(0, f.vida - 15);
   if (s.pasoSesion === 2) f.chakra = Math.max(0, f.chakra - 20);
   if (s.pasoSesion === 3) {
-    f.ryos += 250;
+    // Normas 4.1 y 4.2: la misión de academia da lo de una de rango E; 50 EXP es el nivel 2 (normas 8.1).
+    f.ryos += 450;
     f.rango = 'Genin';
+    f.exp += 50;
+    f.nivel = 2;
+    f.expSiguiente = 150;
+    f.pendientes = { atributos: 15, cuerpo: 1, nivelesRama: 1 };
+    // Normas 13.10: al terminar la misión se recuperan todos los PV y el Chakra.
+    f.vida = f.vidaMax;
+    f.chakra = f.chakraMax;
     s.misionActiva = false;
   }
   s.pasoSesion++;
   return r;
+}
+
+/* ----------------------------------------------------------------- Reparto */
+
+const sinAcentos = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const detalle = (arbol: string, rama: number): DetalleRama =>
+  RAMAS[`${arbol}|${rama}`] ??
+  Object.entries(RAMAS).find(([k]) => sinAcentos(k) === sinAcentos(`${arbol}|${rama}`))?.[1] ?? { nombre: `Rama ${rama}`, mejoras: [], especialidades: [] };
+// Normas 10 (las mismas reglas que packages/motor/src/reparto.ts).
+const topeRama = (nivel: number) => (nivel <= 4 ? 1 : nivel <= 9 ? 2 : 3);
+const pideEspecialidad = (a: ArbolDemo) =>
+  Math.min(3, Math.floor((a.ramas.reduce((t, r) => t + r.nivel, 0) + 1) / 3)) > a.especialidades.length;
+const especialidadesLibres = (a: ArbolDemo) =>
+  a.ramas.flatMap((r) => detalle(a.nombre, r.rama).especialidades).filter((e) => !a.especialidades.includes(e.nombre));
+const cuerpoBase = (f: FichaPJ) =>
+  Object.fromEntries((Object.keys(f.cuerpo) as (keyof FichaPJ['cuerpo'])[]).map((k) => [k, f.cuerpo[k] - f.cuerpoRango[k]])) as FichaPJ['cuerpo'];
+
+function opcionesReparto(f: FichaPJ): OpcionesReparto {
+  return {
+    nivel: f.nivel,
+    pendientes: f.pendientes,
+    atributos: f.atributos,
+    cuerpo: cuerpoBase(f),
+    cuerpoMax: 20,
+    ramas: s.arboles.flatMap((a, i) =>
+      a.ramas.map((r) => {
+        const d = detalle(a.nombre, r.rama);
+        const pide = pideEspecialidad(a);
+        const tope = topeRama(f.nivel);
+        return {
+          id: `${i}:${r.rama}`,
+          arbol: a.nombre.replace(/^Clan /, ''),
+          rama: r.rama,
+          nombre: d.nombre,
+          nivel: r.nivel,
+          nivelMax: tope,
+          mejoras: d.mejoras.map((m) => ({ ...m, tomada: r.mejoras.includes(m.indice) })),
+          pideEspecialidad: pide,
+          especialidades: pide ? especialidadesLibres(a) : [],
+          motivoBloqueo:
+            r.nivel >= tope
+              ? `Con nivel ${f.nivel} una rama llega como mucho a nivel ${tope} (normas 10)`
+              : d.mejoras.length - r.mejoras.length < 2
+                ? 'No quedan mejoras libres en esta rama'
+                : null,
+        };
+      }),
+    ),
+  };
+}
+
+function repartirDemo(f: FichaPJ, p: PedidoReparto): string | null {
+  const op = opcionesReparto(f);
+  const sumar = (o?: Record<string, number | undefined>) => Object.values(o ?? {}).reduce<number>((t, v) => t + (v ?? 0), 0);
+  if (sumar(p.atributos) > f.pendientes.atributos) return `Solo tienes ${f.pendientes.atributos} puntos de atributo (normas 8.1)`;
+  if (sumar(p.cuerpo) > f.pendientes.cuerpo) return `Solo tienes ${f.pendientes.cuerpo} puntos de cuerpo (normas 8.1)`;
+  const base = cuerpoBase(f);
+  for (const k of Object.keys(p.cuerpo ?? {}) as (keyof FichaPJ['cuerpo'])[])
+    if (base[k] + (p.cuerpo![k] ?? 0) > 20) return 'El cuerpo llega como mucho a 20 (normas 6.2)';
+  const rama = p.rama ? op.ramas.find((r) => r.id === p.rama!.id) : undefined;
+  if (p.rama) {
+    if (!rama || f.pendientes.nivelesRama < 1) return 'No puedes subir esa rama';
+    if (rama.motivoBloqueo) return rama.motivoBloqueo;
+    const m = [...new Set(p.rama.mejoras)];
+    if (m.length !== 2 || m.some((i) => rama.mejoras[i]?.tomada !== false)) return 'Elige 2 mejoras nuevas de la rama (normas 10)';
+    if (rama.pideEspecialidad && !rama.especialidades.some((e) => e.nombre === p.rama!.especialidad)) return 'Elige una especialidad (normas 10)';
+  }
+  const antesV = vidaDe(f.cuerpo, f.atributos);
+  const antesC = chakraDe(f.cuerpo, f.atributos);
+  for (const k of Object.keys(p.atributos ?? {}) as (keyof FichaPJ['atributos'])[]) f.atributos[k] += p.atributos![k] ?? 0;
+  for (const k of Object.keys(p.cuerpo ?? {}) as (keyof FichaPJ['cuerpo'])[]) f.cuerpo[k] += p.cuerpo![k] ?? 0;
+  f.vidaMax = vidaDe(f.cuerpo, f.atributos);
+  f.chakraMax = chakraDe(f.cuerpo, f.atributos);
+  f.vida += f.vidaMax - antesV;
+  f.chakra += f.chakraMax - antesC;
+  f.pendientes = {
+    atributos: f.pendientes.atributos - sumar(p.atributos),
+    cuerpo: f.pendientes.cuerpo - sumar(p.cuerpo),
+    nivelesRama: f.pendientes.nivelesRama - (rama ? 1 : 0),
+  };
+  if (rama && p.rama) {
+    const [pos] = rama.id.split(':').map(Number);
+    const a = s.arboles[pos];
+    const r = a.ramas.find((x) => x.rama === rama.rama)!;
+    r.nivel += 1;
+    r.mejoras.push(...p.rama.mejoras);
+    if (p.rama.especialidad) a.especialidades.push(p.rama.especialidad);
+    // La ficha de la app: el árbol en la misma posición.
+    const enFicha = f.arboles[pos];
+    const rf = enFicha?.ramas.find((x) => x.nombre === rama.nombre) ?? enFicha?.ramas[0];
+    if (enFicha && rf) {
+      rf.nivel = r.nivel;
+      rf.mejoras = [...rf.mejoras, ...p.rama.mejoras.map((i) => rama.mejoras[i].nombre)];
+      enFicha.especialidades = [...a.especialidades];
+    }
+  }
+  return null;
 }
 
 /* ------------------------------------------------------------------ Tienda */
@@ -327,7 +442,28 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     const c = comprobar(b);
     if (c.problemas.length) return { codigo: 400, motivo: c.problemas.join(' ') };
     s.ficha = crearFicha(b, d);
+    s.arboles = [
+      ...OPCIONES.arbolesAcademia.map((a) => ({
+        nombre: a.arbol,
+        ramas: [{ rama: b.ramasIniciales[a.arbol] ?? 1, nivel: 1, mejoras: b.mejorasIniciales?.[a.arbol] ?? [] }],
+        especialidades: [],
+      })),
+      { nombre: `Clan ${b.clan}`, ramas: [{ rama: b.ramasIniciales.Clan ?? 1, nivel: 0, mejoras: [] }], especialidades: [] },
+    ];
     return { datos: estado() };
+  }
+  if (ruta === '/ficha/reparto') {
+    if (!s.ficha) return { codigo: 404, motivo: 'Todavía no tienes personaje' };
+    if (metodo === 'GET') return { datos: opcionesReparto(s.ficha) };
+    const f = structuredClone(s.ficha);
+    const arboles = structuredClone(s.arboles);
+    const motivo = repartirDemo(f, cuerpo ?? {});
+    if (motivo) {
+      s.arboles = arboles;
+      return { codigo: 422, motivo };
+    }
+    s.ficha = f;
+    return { datos: { ficha: f, texto: textoFicha(f) } };
   }
   if (ruta === '/ficha') {
     if (!s.ficha) return { datos: { ficha: null, texto: 'Aún no tienes ficha.' } };
@@ -344,6 +480,8 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
   if (ruta === '/tienda') return { datos: tienda() };
   if (ruta === '/chat/SESION/iniciar') {
     if (!s.ficha) return { codigo: 409, motivo: 'Aún no tienes ficha.' };
+    if (!s.misionActiva && estado().puntosSinRepartir)
+      return { codigo: 409, motivo: 'Has subido de nivel: reparte antes tus puntos en la Ficha de personaje' };
     if (s.misionActiva || s.pasoSesion > 0) return { datos: { mensajes: [], estado: estado() } };
     s.misionActiva = true;
     const m = msg('CLAUDE', APERTURA);

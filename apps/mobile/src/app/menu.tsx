@@ -39,20 +39,28 @@ export default function Menu() {
   if (!estado.tieneFicha) return <Redirect href="/creacion" />;
 
   const faltan = estado.misionesParaAprender;
+  const sinRepartir = !!estado.puntosSinRepartir && !estado.misionActiva;
   return (
     <ScrollView contentContainerStyle={styles.contenedor}>
       <EncabezadoPJ nombre={estado.nombrePJ} avatarUrl={estado.avatarUrl} />
-      <Boton
-        titulo={estado.misionActiva ? 'Continuar la sesión' : 'Entrar a la sesión'}
-        onPress={() => router.push('/sesion')}
-      />
+      {/* La EXP llega al terminar la misión: se sube de nivel entre sesiones y hay que repartir antes de jugar otra. */}
+      {sinRepartir ? (
+        <Boton titulo="Reparte tus puntos para seguir" onPress={() => router.push('/ficha')} />
+      ) : (
+        <Boton
+          titulo={estado.misionActiva ? 'Continuar la sesión' : 'Entrar a la sesión'}
+          onPress={() => router.push('/sesion')}
+        />
+      )}
       <Mosaico>
         <Losa
           titulo="Misión de aprendizaje"
           icono="aprendizaje"
-          bloqueado={!estado.puedeAprender}
+          bloqueado={!estado.puedeAprender || sinRepartir}
           motivoBloqueo={
-            faltan > 0
+            sinRepartir
+              ? 'Antes reparte tus puntos en la Ficha.'
+              : faltan > 0
               ? `Te ${faltan === 1 ? 'falta 1 misión' : `faltan ${faltan} misiones`} normales.`
               : 'Termina antes la misión en curso.'
           }

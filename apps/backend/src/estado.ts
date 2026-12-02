@@ -24,6 +24,8 @@ export interface FichaParaEstado {
   atributos: unknown;
   cuerpo: unknown;
   datos: unknown;
+  /** Puntos de atributo, de cuerpo y niveles de rama gratis sin repartir (normas 8.1). */
+  pendientes?: unknown;
 }
 
 export interface PartidaParaEstado {
@@ -55,6 +57,18 @@ export interface EstadoPartida {
   aldea: 'KONOHA' | 'KIRI' | 'SUNA' | 'IWA' | 'KUMO' | null;
   /** Normas 9.3: renegado de su aldea (lo decide la aldea en la historia; la app cambia el tema). */
   renegado: boolean;
+  /**
+   * Subió de nivel al terminar la última misión y aún no ha repartido lo ganado:
+   * no puede empezar otra sesión hasta repartirlo en la Ficha (decisión del usuario, 2-12-2026).
+   */
+  puntosSinRepartir: boolean;
+}
+
+/** Normas 8.1: ¿le queda algo por repartir (atributos, cuerpo o nivel de rama)? */
+export function tienePuntosSinRepartir(ficha: Pick<FichaParaEstado, 'pendientes'> | null): boolean {
+  if (!ficha) return false;
+  const p = objeto(ficha.pendientes);
+  return numero(p.atributo) + numero(p.cuerpo) + numero(p.ramaGratis) > 0;
 }
 
 function objeto(valor: unknown): Record<string, unknown> {
@@ -159,6 +173,7 @@ export function calcularEstado(partida: PartidaParaEstado): EstadoPartida {
     nombrePJ: ficha?.nombre ?? null,
     aldea: aldeaDe(ficha?.aldea ?? partida.borradorCreacion?.aldea),
     renegado: ficha ? objeto(ficha.datos).renegado === true : false,
+    puntosSinRepartir: tienePuntosSinRepartir(ficha),
   };
 }
 
