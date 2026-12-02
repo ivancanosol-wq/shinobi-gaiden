@@ -2,13 +2,13 @@
 
 **Léelo el primero en cada sesión**, antes de tocar ningún otro documento. Dice qué hay, dónde está cada cosa, qué convenciones se usan y cómo trabajar con los documentos. No contiene reglas: las reglas están en `normas-juego-shinobi.md`. Si este índice y un documento se contradicen, **manda el documento** y el índice se corrige.
 
-Última revisión: miércoles 18 de noviembre de 2026.
+Última revisión: miércoles 2 de diciembre de 2026.
 
 ---
 
 ## 1. Mapa de documentos
 
-Todos están en la carpeta `claude/`. Dentro de los documentos se citan por su nombre, sin la carpeta.
+Todos están en la carpeta `docs/` del repositorio `shinobi-gaiden` (fuente común de la app y de la demo; en el proyecto de claude.ai, la carpeta `claude/`). Dentro de los documentos se citan por su nombre, sin la carpeta.
 
 | Documento | Qué contiene | Cuándo leerlo |
 |---|---|---|
@@ -25,8 +25,8 @@ Todos están en la carpeta `claude/`. Dentro de los documentos se citan por su n
 | `tecnicas-senjutsu.md` | Árbol de Senjutsu: base, rama Sennin, rama Chakura y la rama 3 de Senpō de cada pacto. Reglas en normas 10.1 | Senjutsu, Modo Sennin, Senpō |
 | `tecnicas-npc.md` | Solo para NPC fuertes: 8 caminos especiales y 13 clanes errantes y de aldeas menores. Un NPC tiene un solo camino o clan errante; el PJ no las aprende. Normas 17 | Villanos, bosses, renegados, líderes |
 | `objetos.md` | Catálogo por categorías con tamaño, precio (se divide entre 4), munición y efectos | Compras e inventario |
-| `normas-jugador.md` | Las normas tal como las ve el jugador en «Normas del juego»: mismo texto, mismas 7 partes y misma numeración que las normas (secciones 1 a 18), sin fichas de NPC, villanos, personajes del mundo, método de creación de NPC ni documentos de la partida. Escrito para el jugador | Al cambiar una norma que el jugador ve, para copiar el cambio |
-| `app.md` | La app: pantalla de inicio, menú de entrada y qué hace Claude en cada botón (sesión, misión de aprendizaje, ficha, normas, lista de técnicas, tienda) y en la creación de personaje | Para saber dónde ocurre cada cosa y qué se enseña al jugador |
+| `normas-jugador.md` | Las normas tal como las ve el jugador en «Normas del juego»: versión simplificada, de «tú», con las mismas 7 partes y los mismos números de sección que las normas (con huecos donde se quitó algo). Ver punto 3.1 | Al cambiar una norma que el jugador ve, para copiar el cambio |
+| `app.md` | La app: pantalla de inicio, menú de entrada, creación de personaje (formularios y perfil escrito por Claude al final) y qué hace Claude en cada botón (sesión, misión de aprendizaje, ficha con reparto de puntos por formulario, normas, lista de técnicas, tienda) | Para saber dónde ocurre cada cosa y qué se enseña al jugador |
 
 **Documentos de la partida** (se crean al jugar, normas 19, también en `claude/`): `estado-partida.md`, `historia-personaje.md` y `npcs-importantes.md`.
 
@@ -76,12 +76,12 @@ Las normas están ordenadas en 7 partes, siguiendo el camino del jugador, más d
 
 **Parte 1: Cómo se juega**
 1. Quién narra qué: papel de cada uno, qué es narrar, cómo narra Claude, instrucciones de conducta
-2. La app: dentro y fuera de la sesión (en la sesión solo se juega, chats off-rol, errores de Claude)
+2. La app: dentro y fuera de la sesión (en la sesión solo se juega, chats off-rol, reparto de puntos en la Ficha, errores de Claude)
 3. Normas generales (metarol, godmode, prohibiciones)
 4. Sesiones y misiones: el rango se decide antes, puede cambiar y se cobra el final; 4.1 misión de academia; 4.2 misiones normales (dificultad real, rango por encima del nivel, fracaso relativo); 4.3 calendario; 4.4 cronología
 
 **Parte 2: Tu personaje**
-5. Creación de personaje: 5.1 pasos, 5.2 clanes disponibles (afinidades en `resumen-clanes.md`) y dōjutsu de un ojo, 5.3 plantilla de ficha, 5.4 orígenes del PJ (cinco bloques, gancho para Claude)
+5. Creación de personaje: 5.1 pasos (formularios y perfil escrito por Claude), 5.2 clanes disponibles (afinidades en `resumen-clanes.md`) y dōjutsu de un ojo, 5.3 plantilla de ficha, 5.4 orígenes del PJ (cinco bloques, gancho para Claude)
 6. Atributos y estadísticas, Vida y Chakra (fórmula 6.3)
 7. Virtudes (26) y defectos (36), con sus reglas
 
@@ -95,7 +95,7 @@ Las normas están ordenadas en 7 partes, siguiendo el camino del jugador, más d
 12. Elementos (cómo se consiguen, ventaja elemental, macro-efectos)
 
 **Parte 5: Combate**
-13. Combate: turno, inconsciencia y muerte (nada automático), niveles de jutsu, técnicas básicas, Entablar Taijutsu, Sigilo y Hide, 13.7 Choque, 13.8 Ventajas y comparativas, 13.9 Grupos, 13.10 Después del combate
+13. Combate: turno, inconsciencia y muerte (nada automático), niveles de jutsu, técnicas básicas, Entablar Taijutsu, Sigilo y Hide, 13.7 Choque, 13.8 Ventajas y comparativas, 13.9 Grupos, 13.10 Después del combate (recuperación de Vida y Chakra, huir y rendirse)
 14. Efectos y estadísticas de cuerpo en combate; glosario de efectos de las técnicas
 
 **Parte 6: Objetos y Tienda**
@@ -112,7 +112,12 @@ Las normas están ordenadas en 7 partes, siguiendo el camino del jugador, más d
 
 ### 3.1 `normas-jugador.md`
 
-Tiene las mismas 7 partes, las mismas secciones 1 a 18 y la misma numeración que las normas, con el texto para el jugador. Las secciones 19 y 20 de las normas son solo de Claude.
+Es la versión para el jugador (revisada el 2 de diciembre): escrita de «tú», sin instrucciones para Claude y con lo repetido en un solo sitio. Tiene las mismas 7 partes y conserva los números de sección de las normas, con huecos: no tiene la sección 5 (creación) ni 9.4, 9.5, 13.9, 16.2 y 17.1 enteras. Las secciones 19 y 20 son solo de Claude.
+
+- Empieza con **«Empieza aquí»** (lo esencial y un glosario) antes de la Parte 1.
+- **«Invocaciones y Senjutsu»** es una sección propia sin número al final de la Parte 4 (pactos de invocación y 10.1 Senjutsu); 10 y 11 remiten allí.
+- Convenciones que la app interpreta: `> frase` al principio de una sección es su resumen; `> **Importante:**` y `> **Ejemplo:**` son cajas; `<!-- dibujo: nombre -->` pide un dibujo; el glosario va como `- **Término, Alias:** definición`.
+- Al cambiar una norma que el jugador ve, se cambia también aquí, con su redacción.
 
 ---
 
@@ -179,6 +184,10 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 - **Blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`.
 
 Todos los documentos de técnicas están resumidos al mismo estilo.
+
+**Decisiones del 2 de diciembre:** la creación de personaje va con formularios y Claude solo escribe al final el perfil y el retrato (normas 5.1, `app.md` 3) · los puntos y el nivel de rama gratis se reparten en la Ficha con un formulario sin IA, y no se puede empezar otra sesión ni una misión de aprendizaje sin repartirlos (normas 2, `app.md` 4 y 6) · `normas-jugador.md` simplificada (punto 3.1) · si un documento de técnicas choca con las normas en un tema concreto, mandan las normas.
+
+**Revisión del 2 de diciembre:** las normas pulidas (redacción, tercera persona y lo repetido en un solo sitio), sin quitar ni cambiar ninguna norma; detalle en la sección 20.
 
 **Decisión del 1 de diciembre:** virtudes y defectos sin grados (normas 7 y `normas-jugador.md` 7). Adinerado, Capacidad Sensorial Aumentada, Contactos, Ninja Prodigio, Pasado Influyente, Rasgo Diferente, Alergia, Comprador Impulsivo, Fobia y Pasado Oscuro quedan en una sola opción con valor medio; Ninja Prodigio conserva solo la misión de aprendizaje cada 2 misiones; la tabla de orígenes de 5.4 usa los valores nuevos; las fichas de `personajes-del-mundo.md` se reajustaron para seguir sumando 0.
 
