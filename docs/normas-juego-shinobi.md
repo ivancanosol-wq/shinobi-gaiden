@@ -147,7 +147,7 @@ Las narra **Claude**. Pueden ser de cualquier tipo de actividad, con encargo de 
 6. **Virtudes y defectos:** ver sección 7.
 7. **Extras:** espacio libre para relaciones, frases, datos narrativos, ideas futuras y los datos que obligan algunas virtudes y defectos (sentido aumentado, alergia, fobia, adicción, etc.).
 
-La ficha se crea **por chat** (`app.md`, sección 3): Claude enseña la ficha vacía, pregunta paso a paso y, antes de cada decisión importante (aldea, clan, orígenes, virtudes y defectos, puntos), avisa y resume lo que implica.
+La ficha se crea con **formularios** (`app.md`, sección 3): el jugador elige aldea, clan, orígenes, virtudes y defectos, puntos y ramas, y rellena sus datos básicos, un par de rasgos de personalidad y, si quiere, su imagen. Al final, Claude escribe el perfil (psicología, apariencia, historia y extras) y, si no hay imagen, un retrato sencillo.
 
 ### 5.2 Clanes disponibles
 

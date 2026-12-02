@@ -30,16 +30,16 @@ Cómo es la app donde se juega y qué hace Claude en cada pantalla. Las reglas d
 
 ## 3. Creación de personaje
 
-Se hace por chat, paso a paso, siguiendo los pasos de la ficha (normas, sección 5.1).
+Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (normas, sección 5.1). Claude solo interviene al final.
 
-1. Claude enseña la **ficha vacía** (normas, sección 5.3) y explica que se va a rellenar entre los dos.
-2. Claude pregunta **poco a poco**, un paso cada vez: aldea, clan, datos básicos, orígenes (normas, sección 5.4), perfil, virtudes y defectos, puntos de atributo y de cuerpo, y la rama inicial de cada árbol.
-3. Antes de cada **decisión importante**, Claude avisa y resume lo que implica:
+1. **Formularios:** aldea, clan (y elementos si el clan los elige), orígenes (normas, sección 5.4), virtudes y defectos, puntos de atributo y de cuerpo, y la rama inicial de cada árbol. Cada paso explica lo que implica la decisión y no deja seguir hasta que es válido:
    - **Aldea:** fija el entorno, los clanes disponibles y las técnicas de aldea. No se cambia después.
    - **Clan:** fija las técnicas más específicas y la afinidad elemental (`resumen-clanes.md`), que decide qué elementos salen primero al aprenderlos (normas, sección 12). No se cambia después.
-   - **Virtudes y defectos:** tienen que sumar 0; Claude señala las que cambian mucho la partida.
-   - **Puntos:** Claude calcula Vida y Chakra en el momento.
-4. Al terminar, Claude comprueba la ficha con código, la guarda en `estado-partida.md`, crea los NPC importantes (normas, secciones 17 y 16) y queda disponible «Entrar a la sesión» con la misión de academia.
+   - **Virtudes y defectos:** tienen que sumar 0, con al menos una virtud y un defecto.
+   - **Puntos:** la app calcula Vida y Chakra en el momento.
+2. **Tu ninja:** datos básicos (nombre, apodo, edad, estación de cumpleaños, sexo o género, estatura y peso), un par de rasgos de personalidad y, si quiere, su propia imagen y cómo es por fuera.
+3. **Resumen:** la app comprueba la ficha con código y enseña lo que falta o falla.
+4. **El toque de Claude:** al confirmar, Claude escribe el perfil (psicología, apariencia, historia que une los cinco orígenes y extras que piden las virtudes y defectos) y, si no hay imagen, un retrato sencillo en SVG. No cambia nada de lo elegido. La ficha se guarda en `estado-partida.md`, Claude crea los NPC importantes (normas, secciones 17 y 16) y queda disponible «Entrar a la sesión» con la misión de academia.
 
 ---
 
