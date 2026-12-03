@@ -1,0 +1,27 @@
+# Servidor de Shinobi Gaiden en Render (plan gratis). Render lee este archivo
+# al crear el servicio con «New > Blueprint» y el repositorio shinobi-gaiden.
+# Los secretos (sync: false) se pegan a mano en Render; nunca van al repositorio.
+services:
+  - type: web
+    name: shinobi-backend
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci -w @shinobi/backend -w @shinobi/motor --include-workspace-root && npm run prisma:generate -w @shinobi/backend
+    startCommand: npm start -w @shinobi/backend
+    healthCheckPath: /salud
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PUERTO
+        value: "10000"
+      - key: NEON_AUTH_JWKS_URL
+        value: https://ep-shy-unit-basnlsf8.neonauth.c-8.eu-central-1.aws.neon.tech/neondb/auth/.well-known/jwks.json
+      # Cadena de Neon con pooler (la misma que DATABASE_URL en apps/backend/.env).
+      - key: DATABASE_URL
+        sync: false
+      # La misma que en apps/backend/.env: si cambia, las claves de Anthropic
+      # guardadas no se pueden descifrar y cada jugador tiene que volver a ponerla.
+      - key: CLAVE_CIFRADO
+        sync: false

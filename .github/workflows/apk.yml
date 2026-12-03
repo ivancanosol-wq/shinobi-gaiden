@@ -1,0 +1,69 @@
+# Compila la APK de Android sin cuenta de Expo y la publica en «Releases»
+# (versión «apk-ultima»), para descargarla e instalarla desde el móvil.
+# Se lanza sola al cambiar la app en main, o a mano en Actions > APK > Run workflow.
+name: APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, despliegue]
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/motor/**'
+      - 'package-lock.json'
+      - '.github/workflows/apk.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Dirección del servidor en Render. Si Render le da otro nombre, cámbiala
+      # en Settings > Secrets and variables > Actions > Variables > API_URL.
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL || 'https://shinobi-backend.onrender.com' }}
+      # Neon Auth: dirección pública, no es un secreto.
+      EXPO_PUBLIC_NEON_AUTH_URL: https://ep-shy-unit-basnlsf8.neonauth.c-8.eu-central-1.aws.neon.tech/neondb/auth
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar dependencias
+        run: npm ci --include=dev
+
+      - name: Generar el proyecto Android
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Compilar la APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk shinobi-gaiden.apk
+          NOTAS="Compilada desde ${GITHUB_REF_NAME} (${GITHUB_SHA::7}) el $(date -u +'%d-%m-%Y %H:%M') UTC. Servidor: ${EXPO_PUBLIC_API_URL}"
+          if gh release view apk-ultima >/dev/null 2>&1; then
+            gh release upload apk-ultima shinobi-gaiden.apk --clobber
+            gh release edit apk-ultima --notes "$NOTAS"
+          else
+            gh release create apk-ultima shinobi-gaiden.apk --title "Shinobi Gaiden (APK de prueba)" --notes "$NOTAS" --prerelease
+          fi
