@@ -1,16 +1,22 @@
 // Metro con el motor de reglas compartido (packages/motor): sus archivos
 // importan con «.js» (TypeScript en ESM) y Metro busca el .ts sin extensión.
-const path = require('node:path');
+// Para cualquier import relativo acabado en .js se prueba antes sin la
+// extensión y, si no existe, se resuelve de la forma normal.
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
-const motor = `${path.sep}packages${path.sep}motor${path.sep}`;
+const resolverPrevio = config.resolver.resolveRequest;
 
 config.resolver.resolveRequest = (context, nombre, plataforma) => {
-  if (nombre.startsWith('.') && nombre.endsWith('.js') && context.originModulePath.includes(motor)) {
-    return context.resolveRequest(context, nombre.slice(0, -3), plataforma);
+  const resolver = resolverPrevio ?? context.resolveRequest;
+  if (nombre.startsWith('.') && nombre.endsWith('.js')) {
+    try {
+      return resolver(context, nombre.slice(0, -3), plataforma);
+    } catch {
+      // cae a la resolución normal
+    }
   }
-  return context.resolveRequest(context, nombre, plataforma);
+  return resolver(context, nombre, plataforma);
 };
 
 module.exports = config;

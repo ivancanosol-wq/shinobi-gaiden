@@ -1,0 +1,42 @@
+# Compila el APK de Android en GitHub (gratis, sin PC ni EAS).
+# Actions > «APK de Android» > Run workflow, con la URL del backend.
+# El APK sale en «Artifacts» al final de la ejecución.
+name: APK de Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: URL del backend (por ejemplo https://shinobi-backend.onrender.com)
+        required: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_API_URL: ${{ inputs.api_url }}
+      # Neon Auth del proyecto shinobi (pública, no es un secreto).
+      EXPO_PUBLIC_NEON_AUTH_URL: https://ep-shy-unit-basnlsf8.neonauth.c-8.eu-central-1.aws.neon.tech/neondb/auth
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Proyecto nativo de Android
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install
+      - name: Compilar el APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shinobi-gaiden-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk

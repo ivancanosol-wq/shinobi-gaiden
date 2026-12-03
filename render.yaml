@@ -1,0 +1,33 @@
+# Backend en Render (plan gratis, Frankfurt, junto a Neon).
+# Se crea desde el panel de Render: New > Blueprint > este repositorio.
+# Los valores con sync: false se piden al crear el servicio (no van al repo).
+services:
+  - type: web
+    name: shinobi-backend
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci --workspace=@shinobi/backend --include-workspace-root && npx prisma generate --schema apps/backend/prisma/schema.prisma
+    startCommand: npm run start --workspace=@shinobi/backend
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0
+      - key: PUERTO
+        value: "10000"
+      - key: PORT
+        value: "10000"
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_DIRECT
+        sync: false
+      - key: NEON_AUTH_JWKS_URL
+        sync: false
+      - key: CLAVE_CIFRADO
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: CLAVE_SERVIDOR_PARA
+        sync: false
