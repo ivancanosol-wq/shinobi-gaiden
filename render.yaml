@@ -21,7 +21,8 @@ services:
       # Cadena de Neon con pooler (la misma que DATABASE_URL en apps/backend/.env).
       - key: DATABASE_URL
         sync: false
-      # La misma que en apps/backend/.env: si cambia, las claves de Anthropic
-      # guardadas no se pueden descifrar y cada jugador tiene que volver a ponerla.
+      # Render la genera (32 bytes en base64). Es distinta de la del .env del PC:
+      # una clave de Anthropic guardada desde el PC hay que volver a ponerla en
+      # Ajustes. Si se quiere la misma, se cambia a mano en Render.
       - key: CLAVE_CIFRADO
-        sync: false
+        generateValue: true
