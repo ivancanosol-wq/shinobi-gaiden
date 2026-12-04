@@ -32,8 +32,8 @@ export const MODOS_CONECTADOS = ['NORMAS', 'FICHA', 'CREACION', 'SESION', 'TIEND
 /** Vendedor de la Tienda: escena corta, barata (Haiku). */
 export const MODELO_TIENDA = MODELO_CONSULTAS;
 
-/** Modelo del narrador. Ivan quiere comparar Sonnet y Opus en la misión de academia. */
-export const MODELO_SESION = MODELO_CREACION;
+/** Modelo del narrador: Opus 5.5, elegido por Ivan tras compararlo con Sonnet (04-12-2026). */
+export const MODELO_SESION = MODELO;
 /** Mensajes de la sesión que se mandan a Claude; lo anterior está resumido en la memoria (<historia>). */
 const MENSAJES_DE_SESION = 40;
 /** Lo que recibe el narrador cuando el jugador pulsa «Entrar a la sesión» sin escribir nada. */
