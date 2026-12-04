@@ -38,6 +38,10 @@ function crearVentana() {
       shell.openExternal(url);
     }
   });
+  // F12: herramientas de desarrollo, para ver qué falla si algo no conecta.
+  v.webContents.on('before-input-event', (_evento, tecla) => {
+    if (tecla.type === 'keyDown' && tecla.key === 'F12') v.webContents.toggleDevTools();
+  });
   v.loadURL(ORIGEN + '/');
   return v;
 }

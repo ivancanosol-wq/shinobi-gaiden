@@ -35,13 +35,32 @@ const TIPOS = {
   '.map': 'application/json',
 };
 
-/** Cookie de Neon Auth reescrita para localhost: sin Domain ni Partitioned, SameSite=Lax. */
+// Los prefijos __Secure- y __Host- exigen https, y la app va por http://localhost:
+// en el navegador las cookies se guardan con un nombre sin prefijo y, al reenviarlas
+// a Neon, se les devuelve el suyo.
+const PREFIJOS = [
+  ['__Secure-', 'sgS-'],
+  ['__Host-', 'sgH-'],
+];
+
+/** Cookie de Neon Auth reescrita para localhost: sin prefijo, Secure, Domain ni Partitioned. */
 function cookieLocal(cookie) {
-  return cookie
-    .split(';')
-    .map((p) => p.trim())
-    .filter((p) => p && !/^(domain|partitioned|samesite|path)(=|$)/i.test(p))
+  let [par, ...atributos] = cookie.split(';').map((p) => p.trim());
+  for (const [neon, local] of PREFIJOS) if (par.startsWith(neon)) par = local + par.slice(neon.length);
+  return [par, ...atributos.filter((p) => p && !/^(domain|partitioned|samesite|path|secure)(=|$)/i.test(p))]
     .concat('Path=/', 'SameSite=Lax')
+    .join('; ');
+}
+
+/** Cabecera Cookie del navegador con los nombres que espera Neon. */
+function cookiesParaNeon(cabecera) {
+  return cabecera
+    .split(';')
+    .map((c) => {
+      const t = c.trim();
+      for (const [neon, local] of PREFIJOS) if (t.startsWith(local)) return neon + t.slice(local.length);
+      return t;
+    })
     .join('; ');
 }
 
@@ -50,6 +69,7 @@ function proxyNeon(peticion, respuesta) {
   const destino = new URL(NEON_AUTH + peticion.url.slice(RUTA_PROXY.length));
   const cabeceras = { ...peticion.headers, host: destino.host };
   delete cabeceras['accept-encoding']; // respuestas sin comprimir: más simple
+  if (cabeceras.cookie) cabeceras.cookie = cookiesParaNeon(cabeceras.cookie);
   const salida = https.request(destino, { method: peticion.method, headers: cabeceras }, (r) => {
     const h = { ...r.headers };
     if (h['set-cookie']) h['set-cookie'] = h['set-cookie'].map(cookieLocal);
@@ -121,4 +141,4 @@ function arrancarServidor(carpeta = CARPETA_WEB, vueltaGoogle = () => {}) {
   });
 }
 
-module.exports = { PUERTO, ORIGEN, NEON_AUTH, RUTA_VUELTA_GOOGLE, arrancarServidor, cookieLocal };
+module.exports = { PUERTO, ORIGEN, NEON_AUTH, RUTA_VUELTA_GOOGLE, arrancarServidor, cookieLocal, cookiesParaNeon };
