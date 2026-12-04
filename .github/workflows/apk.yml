@@ -27,7 +27,7 @@ jobs:
     env:
       # Dirección del servidor en Render. Si Render le da otro nombre, cámbiala
       # en Settings > Secrets and variables > Actions > Variables > API_URL.
-      EXPO_PUBLIC_API_URL: ${{ vars.API_URL || 'https://shinobi-backend.onrender.com' }}
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL || 'https://shinobi-backend-7yyg.onrender.com' }}
       # Neon Auth: dirección pública, no es un secreto.
       EXPO_PUBLIC_NEON_AUTH_URL: https://ep-shy-unit-basnlsf8.neonauth.c-8.eu-central-1.aws.neon.tech/neondb/auth
       NODE_ENV: production
