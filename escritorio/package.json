@@ -15,6 +15,7 @@
     "productName": "Shinobi Gaiden",
     "files": [
       "main.js",
+      "servidor.js",
       "icono.png",
       "web/**/*"
     ],

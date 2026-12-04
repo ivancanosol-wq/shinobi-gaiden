@@ -72,6 +72,11 @@ jobs:
         run: |
           rm -rf web && cp -r ../apps/mobile/dist web
           npx electron-builder --win --publish never
+          # Comprueba que el paquete lleva todos los archivos que main.js necesita.
+          npx --yes @electron/asar list dist/win-unpacked/resources/app.asar | tr '\\' / | tr -d '\r' > contenido.txt
+          for f in /main.js /servidor.js /icono.png /web/index.html; do
+            grep -qxF "$f" contenido.txt || { echo "Falta $f en el paquete"; exit 1; }
+          done
 
       - name: Guardar el .exe (prueba)
         if: github.ref != 'refs/heads/main'
