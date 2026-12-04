@@ -28,7 +28,7 @@ const PASOS: string[][] = [
   [
     'Un último aviso: el botón **«Entrar a la sesión»** empieza la partida.',
     'Dentro de la sesión **no puedes consultar las normas ni la ficha**, pero puedes **volver atrás** cuando quieras, mirar lo que necesites y seguir donde lo dejaste.',
-    'Eso es todo. ¡Que la historia empiece!',
+    'Eso es todo. Te dejo que consultes las normas básicas y tu ficha antes de empezar la misión.',
   ],
 ];
 
