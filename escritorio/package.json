@@ -1,0 +1,38 @@
+{
+  "name": "shinobi-gaiden-escritorio",
+  "productName": "Shinobi Gaiden",
+  "version": "1.0.0",
+  "description": "Shinobi Gaiden para Windows",
+  "main": "main.js",
+  "private": true,
+  "author": "Shinobi Gaiden",
+  "scripts": {
+    "start": "electron .",
+    "exe": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "com.shinobigaiden.escritorio",
+    "productName": "Shinobi Gaiden",
+    "files": [
+      "main.js",
+      "icono.png",
+      "web/**/*"
+    ],
+    "icon": "icono.png",
+    "win": {
+      "target": "nsis",
+      "artifactName": "shinobi-gaiden-instalador.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Shinobi Gaiden"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}

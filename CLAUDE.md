@@ -61,6 +61,20 @@ documentos del proyecto «App De Shinobi Gaiden» de claude.ai y los ponga ahí.
   en un solo HTML (con `history.replaceState(null,'','/')` en el head).
   Enlace: https://claude.ai/artifact/JrR65Vz5SpLvaQ8v2zdyU2
 
+## App de escritorio (Windows)
+
+- `escritorio/`: Electron (fuera de los workspaces) que abre la web **de verdad**:
+  `EXPO_PUBLIC_WEB_REAL=1` (`src/api/modo.ts`) hace que los `.web.ts` usen
+  `cliente-real.ts`, `auth-real.ts` y `sesion-real.tsx` en vez de la demo. Sin esa
+  variable la web sigue siendo la demo.
+- `servidor.js` sirve la web en `http://localhost:47321` (puerto fijo) y reenvía
+  `/neon-auth` a Neon Auth para que la cookie de sesión sea de localhost (Neon Auth
+  tiene «allow localhost»). Google: la ventana va a Google y vuelve por el dominio de
+  Neon, que redirige a localhost con `neon_auth_session_verifier`; para eso
+  `main.js` copia las cookies de Neon también a su dominio y se presenta como Chrome.
+- `.github/workflows/escritorio.yml` compila el instalador en Windows y lo publica en
+  Releases: `releases/download/escritorio-ultima/shinobi-gaiden-instalador.exe`.
+
 ## Modos y prompts
 
 Cada botón abre un chat con su prompt de sistema. On-rol: Creación, Sesión,

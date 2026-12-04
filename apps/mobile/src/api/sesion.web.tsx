@@ -1,6 +1,8 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import { reiniciarDemo } from '@/api/demo/demo';
+import { WEB_REAL } from '@/api/modo';
+import * as real from '@/api/sesion-real';
 
 interface Usuario {
   id: string;
@@ -19,8 +21,8 @@ interface ContextoSesion {
 
 const Contexto = createContext<ContextoSesion | null>(null);
 
-/** Versión web = DEMO (Android usa sesion.tsx): cualquier correo y contraseña entran; no se envía nada a ningún sitio. */
-export function ProveedorSesion({ children }: { children: ReactNode }) {
+/** Demo web: cualquier correo y contraseña entran; no se envía nada a ningún sitio. */
+function ProveedorDemo({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const dentro = async (email: string, nombre?: string) => {
     setUsuario({ id: 'demo', email, name: nombre ?? email.split('@')[0] });
@@ -45,8 +47,12 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   );
 }
 
-export function useSesion() {
+function useSesionDemo() {
   const c = useContext(Contexto);
   if (!c) throw new Error('useSesion fuera de ProveedorSesion');
   return c;
 }
+
+/** Web: la app de escritorio usa la sesión de verdad (sesion-real.tsx); la demo, la simulada. */
+export const ProveedorSesion = WEB_REAL ? real.ProveedorSesion : ProveedorDemo;
+export const useSesion: () => ContextoSesion = WEB_REAL ? real.useSesion : useSesionDemo;
