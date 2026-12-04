@@ -3,7 +3,8 @@
 // - Neon Auth deja entrar desde localhost (ajuste «allow localhost» del proyecto).
 // - Las llamadas a Neon Auth pasan por /neon-auth en este mismo servidor, así la
 //   cookie de sesión es de localhost (primera parte) y no se pierde al cerrar.
-// - El puerto es fijo para que la sesión y los ajustes se conserven entre usos.
+// - El puerto es fijo para que la sesión y los ajustes se conserven entre usos, y
+//   para que el navegador pueda volver de Google a /vuelta-google (ver main.js).
 const http = require('node:http');
 const https = require('node:https');
 const fs = require('node:fs');
@@ -14,8 +15,9 @@ const ORIGEN = `http://localhost:${PUERTO}`;
 const NEON_AUTH = 'https://ep-shy-unit-basnlsf8.neonauth.c-8.eu-central-1.aws.neon.tech/neondb/auth';
 const RUTA_PROXY = '/neon-auth';
 let CARPETA_WEB = path.join(__dirname, 'web');
-// main.js copia aquí las cookies originales de Neon a su propio dominio (Google, ver main.js).
-let alRecibirCookies = () => {};
+// main.js recibe aquí el verifier de Neon cuando el navegador vuelve de Google.
+let alVolverDeGoogle = () => {};
+const RUTA_VUELTA_GOOGLE = '/vuelta-google';
 
 const TIPOS = {
   '.html': 'text/html; charset=utf-8',
@@ -50,10 +52,7 @@ function proxyNeon(peticion, respuesta) {
   delete cabeceras['accept-encoding']; // respuestas sin comprimir: más simple
   const salida = https.request(destino, { method: peticion.method, headers: cabeceras }, (r) => {
     const h = { ...r.headers };
-    if (h['set-cookie']) {
-      alRecibirCookies(h['set-cookie']);
-      h['set-cookie'] = h['set-cookie'].map(cookieLocal);
-    }
+    if (h['set-cookie']) h['set-cookie'] = h['set-cookie'].map(cookieLocal);
     if (h.location && h.location.startsWith(NEON_AUTH)) {
       h.location = ORIGEN + RUTA_PROXY + h.location.slice(NEON_AUTH.length);
     }
@@ -65,6 +64,27 @@ function proxyNeon(peticion, respuesta) {
     respuesta.end(JSON.stringify({ message: 'No se pudo conectar con el servicio de cuentas.' }));
   });
   peticion.pipe(salida);
+}
+
+/**
+ * Página que ve el navegador al volver de Google: pasa el verifier a la ventana
+ * de la app (main.js) y le dice al jugador que vuelva a ella.
+ */
+function paginaVueltaGoogle(peticion, respuesta) {
+  const url = new URL(peticion.url, ORIGEN);
+  const verifier = url.searchParams.get('neon_auth_session_verifier');
+  if (verifier) alVolverDeGoogle(verifier);
+  const titulo = verifier ? 'Ya has entrado' : 'No se pudo entrar con Google';
+  const texto = verifier
+    ? 'Vuelve a la ventana de Shinobi Gaiden. Ya puedes cerrar esta pestaña.'
+    : `Vuelve a Shinobi Gaiden e inténtalo otra vez, o entra con correo y contraseña.${
+        url.searchParams.get('error') ? ` (${url.searchParams.get('error').replace(/[<>&"]/g, '')})` : ''
+      }`;
+  respuesta.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+  respuesta.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Shinobi Gaiden</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#EFE4CC;color:#3b2a1a;font-family:Georgia,serif;text-align:center}
+main{max-width:420px;padding:24px}h1{font-size:28px}</style></head>
+<body><main><h1>${titulo}</h1><p>${texto}</p></main></body></html>`);
 }
 
 /** Archivos de la web; cualquier otra ruta devuelve index.html (rutas de Expo Router). */
@@ -83,13 +103,15 @@ function servirWeb(peticion, respuesta) {
   fs.createReadStream(archivo).pipe(respuesta);
 }
 
-function arrancarServidor(carpeta = CARPETA_WEB, copiarCookies = () => {}) {
+function arrancarServidor(carpeta = CARPETA_WEB, vueltaGoogle = () => {}) {
   CARPETA_WEB = carpeta;
-  alRecibirCookies = copiarCookies;
+  alVolverDeGoogle = vueltaGoogle;
   return new Promise((resolver, rechazar) => {
     const servidor = http.createServer((peticion, respuesta) => {
       if (peticion.url === RUTA_PROXY || peticion.url.startsWith(RUTA_PROXY + '/')) {
         proxyNeon(peticion, respuesta);
+      } else if (peticion.url.startsWith(RUTA_VUELTA_GOOGLE)) {
+        paginaVueltaGoogle(peticion, respuesta);
       } else {
         servirWeb(peticion, respuesta);
       }
@@ -99,4 +121,4 @@ function arrancarServidor(carpeta = CARPETA_WEB, copiarCookies = () => {}) {
   });
 }
 
-module.exports = { PUERTO, ORIGEN, NEON_AUTH, arrancarServidor, cookieLocal };
+module.exports = { PUERTO, ORIGEN, NEON_AUTH, RUTA_VUELTA_GOOGLE, arrancarServidor, cookieLocal };
