@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { usePathname } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { almacen } from '@/components/almacen';
 import { api } from '@/api/cliente';
 import type { Aldea, EstadoPartida } from '@/api/tipos';
 import { useSesion } from '@/api/sesion';
@@ -66,11 +66,11 @@ export function ProveedorTema({ children }: { children: ReactNode }) {
   const [guardado, setGuardado] = useState<{ cuenta: string; tema: IdTema | null } | null>(null);
   const elegido = usuario && guardado?.cuenta === usuario.id ? guardado.tema : null;
 
-  // Carga el tema elegido de esta cuenta (SecureStore no existe en la web).
+  // Carga el tema elegido de esta cuenta.
   useEffect(() => {
     if (!usuario) return;
     const cuenta = usuario.id;
-    SecureStore.getItemAsync(claveElegido(cuenta))
+    almacen.leer(claveElegido(cuenta))
       .then((v) => setGuardado({ cuenta, tema: v && TEMAS_VALIDOS.has(v) ? (v as IdTema) : null }))
       .catch(() => {});
   }, [usuario]);
@@ -80,7 +80,7 @@ export function ProveedorTema({ children }: { children: ReactNode }) {
       if (!usuario) return;
       setGuardado({ cuenta: usuario.id, tema: t });
       const clave = claveElegido(usuario.id);
-      (t ? SecureStore.setItemAsync(clave, t) : SecureStore.deleteItemAsync(clave)).catch(() => {});
+      (t ? almacen.guardar(clave, t) : almacen.borrar(clave)).catch(() => {});
     },
     [usuario],
   );

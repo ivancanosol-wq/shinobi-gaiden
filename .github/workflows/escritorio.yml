@@ -1,0 +1,95 @@
+# Compila la app de escritorio para Windows (instalador .exe) sin servicios de pago
+# y la publica en «Releases» (versión «escritorio-ultima»), con enlace fijo:
+# releases/download/escritorio-ultima/shinobi-gaiden-instalador.exe
+# Se lanza sola al cambiar la app en main. En un PR solo comprueba que compila
+# (el .exe queda en los «Artifacts» de la ejecución). A mano: Actions > Escritorio > Run workflow.
+name: Escritorio
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/motor/**'
+      - 'escritorio/**'
+      - 'package-lock.json'
+      - '.github/workflows/escritorio.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/motor/**'
+      - 'escritorio/**'
+      - '.github/workflows/escritorio.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: escritorio-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      # La web de verdad (no la demo), conectada al servidor de Render como la APK.
+      EXPO_PUBLIC_WEB_REAL: '1'
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL || 'https://shinobi-backend-7yyg.onrender.com' }}
+      # Neon Auth pasa por el servidor local de la app (escritorio/servidor.js).
+      EXPO_PUBLIC_NEON_AUTH_URL: http://localhost:47321/neon-auth
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            escritorio/package-lock.json
+
+      - name: Instalar dependencias de la app
+        run: npm ci --include=dev
+
+      - name: Exportar la web
+        working-directory: apps/mobile
+        run: npx expo export -p web
+
+      - name: Instalar Electron
+        working-directory: escritorio
+        run: npm ci --include=dev
+
+      - name: Compilar el instalador
+        working-directory: escritorio
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          rm -rf web && cp -r ../apps/mobile/dist web
+          npx electron-builder --win --publish never
+
+      - name: Guardar el .exe (PR)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shinobi-gaiden-instalador
+          path: escritorio/dist/shinobi-gaiden-instalador.exe
+
+      - name: Publicar en Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EXE=escritorio/dist/shinobi-gaiden-instalador.exe
+          NOTAS="Compilada desde ${GITHUB_REF_NAME} (${GITHUB_SHA::7}) el $(date -u +'%d-%m-%Y %H:%M') UTC. Servidor: ${EXPO_PUBLIC_API_URL}"
+          if gh release view escritorio-ultima >/dev/null 2>&1; then
+            gh release upload escritorio-ultima "$EXE" --clobber
+            gh release edit escritorio-ultima --notes "$NOTAS"
+          else
+            gh release create escritorio-ultima "$EXE" --title "Shinobi Gaiden para Windows" --notes "$NOTAS" --prerelease
+          fi
