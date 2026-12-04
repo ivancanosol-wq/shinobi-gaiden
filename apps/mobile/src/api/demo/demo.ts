@@ -133,8 +133,9 @@ function rasgos(b: Borrador) {
 function comprobar(b: Partial<Borrador>): ComprobacionBorrador {
   const problemas: string[] = [];
   const atr = b.atributos;
-  if (atr && atr.FUE + atr.DES + atr.CCK + atr.INT !== OPCIONES.puntos.atributo)
-    problemas.push(`Tienes que repartir exactamente ${OPCIONES.puntos.atributo} puntos de atributo.`);
+  // Lo que no se reparte al crear queda pendiente para la Ficha (Ivan, 4-12-2026).
+  if (atr && atr.FUE + atr.DES + atr.CCK + atr.INT > OPCIONES.puntos.atributo)
+    problemas.push(`Solo hay ${OPCIONES.puntos.atributo} puntos de atributo.`);
   const suma = (b.virtudesDefectos ?? []).reduce((t, r) => t + r.valor, 0);
   if (b.virtudesDefectos && suma !== 0) problemas.push(`Las virtudes y los defectos tienen que sumar 0 (ahora suman ${suma}).`);
   if (problemas.length || !b.aldea || !b.clan || !atr || !b.cuerpo) return { problemas };
@@ -200,7 +201,14 @@ function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
     chakraMax: resumen.chakra,
     bingo: 0,
     ryos: resumen.ryos,
-    pendientes: { atributos: 0, cuerpo: 0, nivelesRama: 0 },
+    // Normas 8.1: los puntos del nivel 1 se reparten en la Ficha al terminar la creación.
+    pendientes: {
+      atributos: OPCIONES.puntos.atributo - (b.atributos.FUE + b.atributos.DES + b.atributos.CCK + b.atributos.INT),
+      cuerpo:
+        OPCIONES.puntos.cuerpo -
+        (b.cuerpo.salud + b.cuerpo.velocidad + b.cuerpo.tenketsu + b.cuerpo.sigilo - 4 * OPCIONES.puntos.cuerpoBase),
+      nivelesRama: 0,
+    },
     origenes: OPCIONES.origenes.map((bl) => {
       const o = bl.opciones.find((x) => x.nombre === b.origenes?.[bl.bloque]);
       return { bloque: bl.bloque, nombre: o?.nombre ?? 'Normal', significado: o?.significado ?? '' };
