@@ -49,9 +49,10 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   };
 
   const entrarConGoogle = async () => {
-    // En el PC (web) Neon Auth vuelve a la propia app con un «verifier» de un solo
-    // uso, que getSession canjea al cargar; en Android, por el esquema de la app.
-    const callbackURL = Platform.OS === 'web' ? `${window.location.origin}/` : 'shinobigaiden://';
+    // En el PC (app de escritorio) Google se abre en el navegador y vuelve a
+    // /vuelta-google del servidor local (escritorio/servidor.js); en Android,
+    // por el esquema de la app.
+    const callbackURL = Platform.OS === 'web' ? `${window.location.origin}/vuelta-google` : 'shinobigaiden://';
     const r = await authClient.signIn.social({ provider: 'google', callbackURL });
     if (r.error) return traducirError(r.error.message);
     await refrescar();

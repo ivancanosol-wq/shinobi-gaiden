@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { router } from 'expo-router';
 
 import { useComprobarBorrador, useOpcionesCreacion, useTerminarCreacion } from '@/api/consultas';
+import { useSesion } from '@/api/sesion';
 import type {
   Atributos,
   BloqueOrigen,
@@ -42,6 +43,7 @@ export function AsistenteCreacion() {
   const guardar = useTerminarCreacion();
 
   const [paso, setPaso] = useState(0);
+  const { salir } = useSesion();
   const [aldea, setAldea] = useState<string | null>(null);
   const [clan, setClan] = useState<string | null>(null);
   const [rasgos, setRasgos] = useState<OpcionRasgo[]>([]);
@@ -310,7 +312,12 @@ export function AsistenteCreacion() {
         ) : (
           <Boton titulo="Siguiente" bloqueado={!listo} motivoBloqueo={motivo} onPress={siguiente} />
         )}
-        {paso > 0 ? <Boton titulo="Atrás" variante="secundario" onPress={() => setPaso(paso - 1)} /> : null}
+        {/* Siempre hay un botón para volver: en el primer paso, a la pantalla de entrada. */}
+        {paso > 0 ? (
+          <Boton titulo="Atrás" variante="secundario" onPress={() => setPaso(paso - 1)} />
+        ) : (
+          <Boton titulo="Volver (cerrar sesión)" variante="secundario" onPress={() => salir().then(() => router.replace('/entrar'))} />
+        )}
       </View>
     </ScrollView>
   );

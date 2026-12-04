@@ -15,7 +15,7 @@ import { espacio } from '@/theme';
  */
 export default function Menu() {
   const { usuario, salir } = useSesion();
-  const { data: estado, isLoading, isError, refetch } = useEstadoPartida();
+  const { data: estado, isLoading, isError, error, refetch } = useEstadoPartida();
   const { paleta, texto } = useTema();
 
   if (!usuario) return <Redirect href="/entrar" />;
@@ -29,8 +29,11 @@ export default function Menu() {
   if (isError || !estado) {
     return (
       <View style={[styles.centro, { padding: espacio.xl, gap: espacio.l }]}>
-        <Text style={texto.cuerpo}>No se pudo conectar con el servidor.</Text>
+        <Text style={[texto.cuerpo, { textAlign: 'center' }]}>No se pudo conectar con el servidor.</Text>
+        {/* El motivo ayuda a saber si es la sesión, el servidor dormido o la red. */}
+        {error?.message ? <Text style={[texto.suave, { textAlign: 'center' }]}>{error.message}</Text> : null}
         <Boton titulo="Reintentar" onPress={() => refetch()} />
+        <Boton titulo="Cerrar sesión" variante="secundario" onPress={salir} />
       </View>
     );
   }
