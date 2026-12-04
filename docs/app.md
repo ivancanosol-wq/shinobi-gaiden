@@ -24,7 +24,7 @@ Cómo es la app donde se juega y qué hace Claude en cada pantalla. Las reglas d
 
 `historia-personaje.md` y `npcs-importantes.md` son internos de Claude y no tienen botón.
 
-**Mini tutorial:** la primera vez que el jugador llega al menú con su personaje creado, el guía ninja (Claude fuera de la partida: todo de negro, sin bandana, pelo blanco con puntas rojas) sale en una hoja abajo. Avisa de que es un rol narrativo, dice que leer las normas («Empieza aquí» y «Cómo se juega») es una ventaja para jugar mejor y que también se aprende jugando preguntándole en Normas y Ficha. Por último, avisa de que «Entrar a la sesión» empieza la partida y que dentro de la sesión no se pueden consultar las normas ni la ficha. Se puede saltar y no vuelve a salir.
+**Mini tutorial:** la primera vez que el jugador llega al menú con su personaje creado, el guía ninja (Claude fuera de la partida: todo de negro, sin bandana, pelo blanco con puntas rojas) sale en una hoja abajo. Avisa de que es un rol narrativo, dice que leer las normas («Empieza aquí» y «Cómo se juega») es una ventaja para jugar mejor y que también se aprende jugando preguntándole en Normas y Ficha. Por último, avisa de que «Entrar a la sesión» empieza la partida y que dentro de la sesión no se pueden consultar las normas ni la ficha, pero se puede volver atrás, consultarlas y seguir donde se dejó. Se puede saltar y no vuelve a salir.
 
 **Regla general de los chats off-rol (Ficha y Normas):** Claude nunca narra, nunca continúa la partida y nunca pregunta si se empieza a jugar. Al abrirse, la app muestra primero el documento y debajo queda el chat.
 
