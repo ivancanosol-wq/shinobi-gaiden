@@ -166,16 +166,25 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'terminar_mision',
       description:
-        'Termina la misión en curso cuando tú decides que la historia acaba (normas 4). El motor calcula y da la recompensa del rango final: EXP y Ryos (4.2), la misión de academia da además el rango Genin y su equipo (4.1, 15.2). La de academia no se puede fracasar ni abandonar. Después cuenta en la narración el rango final y la recompensa.',
-      input_schema: esquema({ resultado: { type: 'string', enum: ['exito', 'fracaso', 'abandono'] }, resumen: { type: 'string' } }),
+        'Termina la misión en curso cuando tú decides que la historia acaba (normas 4). El motor calcula y da la recompensa del rango final: EXP y Ryos (4.2), la misión de academia da además el rango Genin y su equipo (4.1, 15.2). La de academia no se puede fracasar ni abandonar. El resumen es obligatorio y lo verá el jugador en su diario: en 3 a 6 frases, qué pasó, qué decidió el PJ, qué NPC cambiaron con él y qué queda abierto, sin revelar nada que el PJ no sepa. Lo secreto (cómo avanzan los ganchos, planes de los NPC) va en notasSecretas, que solo leerás tú al empezar la próxima sesión. Después cuenta en la narración el rango final y la recompensa.',
+      input_schema: esquema({
+        resultado: { type: 'string', enum: ['exito', 'fracaso', 'abandono'] },
+        resumen: { type: 'string', description: 'Para el diario del jugador, sin secretos' },
+        notasSecretas: { type: 'string', description: 'Solo para ti; vacío si no hay nada' },
+      }),
       strict: true,
     },
     async ejecutar(e) {
       const f = ficha(ctx);
       const m = ctx.estado.mision;
       if (!m) throw new ErrorHerramienta('No hay ninguna misión en curso');
-      const { resultado, resumen } = (e ?? {}) as { resultado?: string; resumen?: unknown };
+      const { resultado, resumen, notasSecretas } = (e ?? {}) as { resultado?: string; resumen?: unknown; notasSecretas?: unknown };
+      const secretas = typeof notasSecretas === 'string' ? notasSecretas.trim() : '';
       if (resultado !== 'exito' && resultado !== 'fracaso' && resultado !== 'abandono') throw new ErrorHerramienta('Resultado no válido');
+      const textoResumen = typeof resumen === 'string' ? resumen.trim() : '';
+      if (textoResumen.length < 80) {
+        throw new ErrorHerramienta('Falta el resumen de la misión (3 a 6 frases): qué pasó, qué decidió el PJ, qué NPC cambiaron y qué queda abierto. Sin él no se cierra.');
+      }
       const academia = m.tipo === 'ACADEMIA';
       if (academia && resultado !== 'exito') throw new ErrorHerramienta('La misión de academia no se puede fracasar ni abandonar (normas 4.1)');
       const rangoFinal = m.rangoFinal ?? m.rangoInicial;
@@ -212,8 +221,20 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         rangoFinal,
         ficha: { exp, ryos: f.ryos + premio.ryos, rango, pendientes: pend, datos, ...recuperado },
         contadorAprendizaje: contador,
+        resumen: textoResumen,
+        notasSecretas: secretas,
+        recompensa: { exp: premio.exp, ryos: premio.ryos, fechaMundo: fechaMundo(ctx.partida), ...(academia ? { nuevoRango: 'Genin' } : {}) },
       });
-      if (typeof resumen === 'string' && resumen.trim()) await ctx.sesion.anotarHistoria(ctx.partida.id, fechaMundo(ctx.partida), resumen.trim());
+      ctx.estado.diario.push({
+        tipo: m.tipo,
+        rangoFinal,
+        resultado: resultado === 'exito' ? 'EXITO' : resultado === 'fracaso' ? 'FRACASO' : 'ABANDONO',
+        resumen: textoResumen,
+        notasSecretas: secretas,
+        recompensa: { exp: premio.exp, ryos: premio.ryos, fechaMundo: fechaMundo(ctx.partida) },
+        terminadaEn: new Date().toISOString(),
+      });
+      ctx.estado.historia = [];
       Object.assign(f, { exp, ryos: f.ryos + premio.ryos, rango, pendientes: pend, datos, ...recuperado });
       ctx.partida.contadorAprendizaje = contador;
       ctx.partida.misionActiva = null;
@@ -241,6 +262,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         rango: { type: 'string', enum: RANGOS_NPC },
         descripcion: { type: 'string', description: 'Quién es, personalidad, motivaciones y relación con el PJ' },
         notas: { type: 'string', description: 'Secretos, planes, nivel y técnicas: solo para ti' },
+        conocido: { type: 'boolean', description: 'true si el PJ ya lo conoce; false si aún no ha aparecido ante él (por ejemplo, un villano que preparas)' },
       }),
       strict: true,
     },
@@ -262,7 +284,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         rango,
         vinculo: existente?.vinculo ?? vinculoInicial(papel),
         estado: existente?.estado ?? 'VIVO',
-        ficha: { descripcion: texto(d.descripcion, 'descripcion'), notas: typeof d.notas === 'string' ? d.notas : '' },
+        ficha: { descripcion: texto(d.descripcion, 'descripcion'), notas: typeof d.notas === 'string' ? d.notas : '', conocido: d.conocido !== false },
       });
       ctx.estado.npcs = [guardado, ...ctx.estado.npcs.filter((n) => n.id !== guardado.id)];
       return { guardado: nombre, vinculo: guardado.vinculo, trato: tratoPorVinculo(guardado.vinculo) };
@@ -360,5 +382,25 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [tirar, recursos, empezar, rangoMision, terminar, npc, vinculo, bingo, historia, muerte];
+  const consultar: Herramienta = {
+    definicion: {
+      name: 'consultar_npc',
+      description:
+        'Devuelve la ficha actualizada de un NPC importante: descripción, notas secretas, rango, estado y Vínculo con el PJ. Consúltala antes de sacar a un NPC en escena, o al empezar la escena si ya sabes qué personajes van a salir, para que sea coherente con lo ya contado.',
+      input_schema: esquema({ nombres: { type: 'array', items: { type: 'string' } } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const nombres = (e as { nombres?: unknown })?.nombres;
+      if (!Array.isArray(nombres) || nombres.length === 0) throw new ErrorHerramienta('Indica al menos un nombre');
+      return nombres.slice(0, 8).map((n) => {
+        const x = ctx.estado.npcs.find((npc) => npc.nombre.toLowerCase() === String(n).trim().toLowerCase());
+        return x
+          ? { nombre: x.nombre, papel: x.papel, rango: x.rango, estado: x.estado, vinculo: x.vinculo, trato: tratoPorVinculo(x.vinculo), ...x.ficha }
+          : { nombre: String(n), error: 'No hay ningún NPC importante con ese nombre' };
+      });
+    },
+  };
+
+  return [tirar, recursos, empezar, rangoMision, terminar, npc, consultar, vinculo, bingo, historia, muerte];
 }

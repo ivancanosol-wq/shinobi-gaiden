@@ -27,9 +27,25 @@ export interface NpcSesion {
   ficha: Record<string, unknown>;
 }
 
+/** Una misión terminada en el diario de la partida (normas 19). */
+export interface EntradaDiario {
+  tipo: TipoMision;
+  rangoFinal: RangoMision;
+  resultado: 'EXITO' | 'FRACASO' | 'ABANDONO';
+  resumen: string;
+  /** Solo para el narrador: nunca se mandan a la app. */
+  notasSecretas: string;
+  /** Lo que dio el motor y la fecha del mundo en que acabó. */
+  recompensa: { exp: number; ryos: number; fechaMundo: string; nuevoRango?: string };
+  terminadaEn: string;
+}
+
 export interface ContextoSesion {
   mision: MisionSesion | null;
   npcs: NpcSesion[];
+  /** Diario: resumen de cada misión terminada, de la más antigua a la última. */
+  diario: EntradaDiario[];
+  /** Hechos anotados desde que terminó la última misión (la misión en curso). */
   historia: { fechaMundo: string; resumen: string }[];
   marcaBingo: number;
 }
@@ -56,7 +72,15 @@ export interface DatosSesion {
   terminarMision(
     partidaId: string,
     misionId: string,
-    fin: { resultado: 'EXITO' | 'FRACASO' | 'ABANDONO'; rangoFinal: RangoMision; ficha: CambiosFicha; contadorAprendizaje: number },
+    fin: {
+      resultado: 'EXITO' | 'FRACASO' | 'ABANDONO';
+      rangoFinal: RangoMision;
+      ficha: CambiosFicha;
+      contadorAprendizaje: number;
+      resumen: string;
+      notasSecretas: string;
+      recompensa: EntradaDiario['recompensa'];
+    },
   ): Promise<void>;
   actualizarFicha(partidaId: string, cambios: CambiosFicha): Promise<void>;
   actualizarPartida(partidaId: string, cambios: { marcaBingo?: number; terminada?: boolean }): Promise<void>;
@@ -84,6 +108,15 @@ export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
     estado: n.estado,
     ficha: (n.ficha as Record<string, unknown>) ?? {},
   });
+  const aDiario = (m: { tipo: TipoMision; rangoFinal: RangoMision | null; rangoInicial: RangoMision; resultado: string | null; resumen: string | null; recompensa: unknown; estado: unknown; terminadaEn: Date | null }): EntradaDiario => ({
+    tipo: m.tipo,
+    rangoFinal: m.rangoFinal ?? m.rangoInicial,
+    resultado: (m.resultado ?? 'EXITO') as EntradaDiario['resultado'],
+    resumen: m.resumen ?? '',
+    notasSecretas: String(((m.estado as Record<string, unknown>) ?? {}).notasSecretas ?? ''),
+    recompensa: (m.recompensa as EntradaDiario['recompensa']) ?? { exp: 0, ryos: 0, fechaMundo: '' },
+    terminadaEn: (m.terminadaEn ?? new Date(0)).toISOString(),
+  });
   const datosFicha = (c: CambiosFicha) => ({
     ...(c.vidaActual !== undefined ? { vidaActual: c.vidaActual } : {}),
     ...(c.chakraActual !== undefined ? { chakraActual: c.chakraActual } : {}),
@@ -99,15 +132,19 @@ export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
 
   return {
     async contexto(partidaId) {
-      const [partida, mision, npcs, historia] = await Promise.all([
+      const [partida, mision, npcs, terminadas] = await Promise.all([
         prisma.partida.findUniqueOrThrow({ where: { id: partidaId }, select: { marcaBingo: true } }),
         prisma.mision.findFirst({ where: { partidaId, activa: true }, orderBy: { creadaEn: 'desc' } }),
         prisma.npcImportante.findMany({ where: { partidaId }, orderBy: { actualizadoEn: 'desc' } }),
-        prisma.entradaHistoria.findMany({ where: { partidaId }, orderBy: { creadaEn: 'asc' } }),
+        prisma.mision.findMany({ where: { partidaId, activa: false, terminadaEn: { not: null } }, orderBy: { terminadaEn: 'asc' } }),
       ]);
+      // Lo de misiones ya cerradas está en su resumen: solo se pasan los hechos posteriores.
+      const desde = terminadas.at(-1)?.terminadaEn ?? new Date(0);
+      const historia = await prisma.entradaHistoria.findMany({ where: { partidaId, creadaEn: { gt: desde } }, orderBy: { creadaEn: 'asc' } });
       return {
         mision: mision ? aMision(mision) : null,
         npcs: npcs.map(aNpc),
+        diario: terminadas.map(aDiario),
         historia: historia.map((h) => ({ fechaMundo: h.fechaMundo, resumen: h.resumen })),
         marcaBingo: partida.marcaBingo,
       };
@@ -131,7 +168,15 @@ export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
       await prisma.$transaction([
         prisma.mision.update({
           where: { id: misionId },
-          data: { activa: false, resultado: fin.resultado, rangoFinal: fin.rangoFinal, terminadaEn: new Date() },
+          data: {
+            activa: false,
+            resultado: fin.resultado,
+            rangoFinal: fin.rangoFinal,
+            terminadaEn: new Date(),
+            resumen: fin.resumen,
+            recompensa: json(fin.recompensa),
+            estado: json({ notasSecretas: fin.notasSecretas }),
+          },
         }),
         prisma.fichaPJ.update({ where: { partidaId }, data: datosFicha(fin.ficha) }),
         prisma.partida.update({ where: { id: partidaId }, data: { contadorAprendizaje: fin.contadorAprendizaje } }),

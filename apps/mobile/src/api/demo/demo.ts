@@ -476,6 +476,7 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     if (!s.ficha) return { datos: { ficha: null, texto: 'Aún no tienes ficha.' } };
     return { datos: { ficha: s.ficha, texto: textoFicha(s.ficha) } };
   }
+  if (ruta === '/historia') return { datos: { diario: [], npcs: [], misionEnCurso: null } };
   if (ruta === '/normas') return { datos: { texto: datos.normas } };
   if (ruta === '/tecnicas') return { datos: { categorias: datos.tecnicas.categorias } };
   const doc = ruta.match(/^\/tecnicas\/([^?]+)(?:\?parte=(.+))?$/);

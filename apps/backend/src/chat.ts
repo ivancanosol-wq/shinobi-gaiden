@@ -206,9 +206,14 @@ async function peticionSesion(ctx: ContextoTurno, previos: MensajeChat[], conten
       : `No hay misión en curso. El PJ es de rango ${RANGO_MOTOR[(f as { rango: keyof typeof RANGO_MOTOR }).rango]}.`,
     npcs:
       estado.npcs
-        .map((n) => `- ${n.nombre} (${n.papel}, ${n.rango}, ${n.estado}). Vínculo ${n.vinculo}: ${tratoPorVinculo(n.vinculo)}. ${String(n.ficha.descripcion ?? '')}${n.ficha.notas ? ` Notas: ${String(n.ficha.notas)}` : ''}`)
+        // Solo quién es y cómo trata al PJ; la ficha completa se pide con consultar_npc.
+        .map((n) => `- ${n.nombre} (${n.papel}, ${n.rango}, ${n.estado}). Vínculo ${n.vinculo}: ${tratoPorVinculo(n.vinculo)}.`)
         .join('\n') || 'Todavía ninguno.',
-    historia: estado.historia.map((h) => `- ${h.fechaMundo}: ${h.resumen}`).join('\n') || 'La historia aún no ha empezado.',
+    diario:
+      estado.diario
+        .map((d, i) => `${i + 1}. ${d.recompensa.fechaMundo}, ${d.tipo === 'ACADEMIA' ? 'misión de academia' : `misión ${d.rangoFinal}`} (${d.resultado.toLowerCase()}): ${d.resumen}${d.notasSecretas ? ` [Secreto: ${d.notasSecretas}]` : ''}`)
+        .join('\n') || 'Todavía no ha terminado ninguna misión.',
+    historia: estado.historia.map((h) => `- ${h.fechaMundo}: ${h.resumen}`).join('\n') || 'Nada anotado todavía en esta misión.',
   });
   return {
     sistema,

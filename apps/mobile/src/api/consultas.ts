@@ -8,6 +8,7 @@ import type {
   DatosFormulario,
   DocumentoTecnicas,
   EstadoPartida,
+  HistoriaPJ,
   EstadoTienda,
   FichaPJ,
   InfoClave,
@@ -249,4 +250,9 @@ export function useRepartir() {
       cliente.invalidateQueries({ queryKey: claves.estado });
     },
   });
+}
+
+/** Diario de misiones y NPC conocidos (pantalla «Historia»). */
+export function useHistoria() {
+  return useQuery({ queryKey: ['historia'], queryFn: () => api<HistoriaPJ>('/historia') });
 }

@@ -130,6 +130,9 @@ model Mision {
   enPausaExamen Boolean   @default(false)
   creadaEn   DateTime     @default(now())
   terminadaEn DateTime?
+  /// Diario (normas 19): resumen obligatorio al terminar y la recompensa que dio el motor.
+  resumen    String?
+  recompensa Json?
 
   mensajes   Mensaje[]
 

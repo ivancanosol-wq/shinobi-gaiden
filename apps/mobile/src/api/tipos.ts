@@ -403,3 +403,19 @@ export interface PedidoReparto {
   cuerpo?: Partial<FichaPJ['cuerpo']>;
   rama?: { id: string; mejoras: number[]; especialidad?: string };
 }
+
+/** Pantalla «Historia»: diario de misiones y NPC que conoce el PJ (sin secretos). */
+export interface HistoriaPJ {
+  diario: {
+    tipo: 'ACADEMIA' | 'NORMAL' | 'EXAMEN' | 'APRENDIZAJE';
+    rango: string;
+    resultado: 'EXITO' | 'FRACASO' | 'ABANDONO';
+    resumen: string;
+    fechaMundo: string;
+    exp: number;
+    ryos: number;
+    nuevoRango?: string;
+  }[];
+  npcs: { nombre: string; papel: string; estado: string; trato: string }[];
+  misionEnCurso: { tipo: string; rango: string } | null;
+}

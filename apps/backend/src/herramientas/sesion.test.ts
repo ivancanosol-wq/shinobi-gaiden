@@ -9,17 +9,17 @@ import { herramientasSesion } from './sesion.js';
 export function sesionFalsa() {
   const registro = {
     ficha: [] as CambiosFicha[],
-    misionesTerminadas: [] as { resultado: string; ficha: CambiosFicha; contador: number }[],
+    misionesTerminadas: [] as { resultado: string; ficha: CambiosFicha; contador: number; resumen: string; notasSecretas: string }[],
     historia: [] as string[],
     partida: [] as Record<string, unknown>[],
   };
   let n = 0;
   const sesion: DatosSesion = {
-    contexto: async () => ({ mision: null, npcs: [], historia: [], marcaBingo: 0 }),
+    contexto: async () => ({ mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0 }),
     empezarMision: async (_p, tipo, rango): Promise<MisionSesion> => ({ id: `m${++n}`, tipo, rangoInicial: rango, rangoFinal: rango, estado: {} }),
     actualizarMision: async () => {},
     terminarMision: async (_p, _m, fin) => {
-      registro.misionesTerminadas.push({ resultado: fin.resultado, ficha: fin.ficha, contador: fin.contadorAprendizaje });
+      registro.misionesTerminadas.push({ resultado: fin.resultado, ficha: fin.ficha, contador: fin.contadorAprendizaje, resumen: fin.resumen, notasSecretas: fin.notasSecretas });
     },
     actualizarFicha: async (_p, c) => {
       registro.ficha.push(c);
@@ -61,7 +61,7 @@ function preparar() {
       datos: { inventario: [] },
     } as never,
   };
-  const estado: ContextoSesion = { mision: null, npcs: [], historia: [], marcaBingo: 0 };
+  const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0 };
   const herramientas = herramientasSesion({ sesion, partida, estado });
   const h = (nombre: string) => herramientas.find((x) => x.definicion.name === nombre) as Herramienta;
   return { h, registro, partida, estado };
@@ -78,14 +78,16 @@ describe('herramientas del narrador', () => {
   });
 
   it('misión de academia completa (normas 4.1): Genin, 450 Ryos, 50 EXP, nivel 2 y equipo', async () => {
-    const { h, registro, partida } = preparar();
+    const { h, registro, partida, estado } = preparar();
     Object.assign(partida.ficha!, { vidaActual: 40, chakraActual: 10 });
     await expect(h('empezar_mision').ejecutar({ tipo: 'NORMAL', rango: 'D' })).rejects.toThrow(/academia/);
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     await expect(h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' })).rejects.toThrow(/una a la vez/);
     await expect(h('cambiar_rango_mision').ejecutar({ rango: 'C', motivo: 'x' })).rejects.toThrow(/siempre de rango E/);
-    await expect(h('terminar_mision').ejecutar({ resultado: 'fracaso', resumen: '' })).rejects.toThrow(/no se puede fracasar/);
-    const r = (await h('terminar_mision').ejecutar({ resultado: 'exito', resumen: 'Se graduó.' })) as Record<string, unknown>;
+    // Sin resumen no se cierra (diario obligatorio).
+    await expect(h('terminar_mision').ejecutar({ resultado: 'exito', resumen: 'Se graduó.', notasSecretas: '' })).rejects.toThrow(/Falta el resumen/);
+    await expect(h('terminar_mision').ejecutar({ resultado: 'fracaso', resumen: 'Hinoka llegó tarde, superó el circuito y el examen de kunai, se enfrentó a su rival Ren y se graduó como Genin ante el profesor.', notasSecretas: '' })).rejects.toThrow(/no se puede fracasar/);
+    const r = (await h('terminar_mision').ejecutar({ resultado: 'exito', resumen: 'Hinoka llegó tarde, superó el circuito y el examen de kunai, se enfrentó a su rival Ren y se graduó como Genin ante el profesor.', notasSecretas: 'La carta sigue sin abrir.' })) as Record<string, unknown>;
     expect(r).toMatchObject({ rangoFinal: 'E', recompensa: { exp: 50, ryos: 450 }, nuevoRango: 'Genin', subeDeNivel: 2 });
     const fin = registro.misionesTerminadas[0]!;
     expect(fin.ficha).toMatchObject({ exp: 50, ryos: 1950, rango: 'GENIN', pendientes: { atributo: 15, cuerpo: 1, ramaGratis: 1 } });
@@ -94,7 +96,8 @@ describe('herramientas del narrador', () => {
     expect(fin.ficha).toMatchObject({ vidaActual: 195, chakraActual: 220 });
     // La de academia no cuenta para el aprendizaje (normas 11).
     expect(fin.contador).toBe(0);
-    expect(registro.historia).toContain('Se graduó.');
+    expect(registro.misionesTerminadas[0]).toMatchObject({ resumen: expect.stringContaining('se graduó'), notasSecretas: 'La carta sigue sin abrir.' });
+    expect(estado.diario).toHaveLength(1);
     expect(partida.misionActiva).toBeNull();
     // Ya no se repite.
     await expect(h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' })).rejects.toThrow(/solo se hace una vez/);
@@ -105,7 +108,7 @@ describe('herramientas del narrador', () => {
     (partida.ficha as { rango: string }).rango = 'GENIN';
     await h('empezar_mision').ejecutar({ tipo: 'NORMAL', rango: 'D' });
     await h('cambiar_rango_mision').ejecutar({ rango: 'C', motivo: 'aparecen ninjas renegados' });
-    const r = (await h('terminar_mision').ejecutar({ resultado: 'fracaso', resumen: '' })) as Record<string, unknown>;
+    const r = (await h('terminar_mision').ejecutar({ resultado: 'fracaso', resumen: 'Hinoka llegó tarde, superó el circuito y el examen de kunai, se enfrentó a su rival Ren y se graduó como Genin ante el profesor.', notasSecretas: '' })) as Record<string, unknown>;
     expect(r).toMatchObject({ rangoFinal: 'C', recompensa: { exp: 45, ryos: 1000 } });
     expect(registro.misionesTerminadas[0]!.contador).toBe(1);
   });
@@ -130,9 +133,14 @@ describe('herramientas del narrador', () => {
     const { h } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     await expect(
-      h('guardar_npc').ejecutar({ nombre: 'Kaito', papel: 'maestro_equipo', rango: 'CHUNIN', descripcion: 'x', notas: '' }),
+      h('guardar_npc').ejecutar({ nombre: 'Kaito', papel: 'maestro_equipo', rango: 'CHUNIN', descripcion: 'x', notas: '', conocido: true }),
     ).rejects.toThrow(/Jōnin como mínimo/);
-    expect(await h('guardar_npc').ejecutar({ nombre: 'Ren', papel: 'companero_equipo', rango: 'ACADEMIA', descripcion: 'Rival', notas: '' })).toMatchObject({ vinculo: 5 });
+    expect(await h('guardar_npc').ejecutar({ nombre: 'Ren', papel: 'companero_equipo', rango: 'ACADEMIA', descripcion: 'Rival', notas: 'Envidia secreta', conocido: true })).toMatchObject({ vinculo: 5 });
+    // La ficha completa se pide cuando va a salir en escena.
+    expect(await h('consultar_npc').ejecutar({ nombres: ['ren', 'Nadie'] })).toEqual([
+      expect.objectContaining({ nombre: 'Ren', descripcion: 'Rival', notas: 'Envidia secreta', trato: 'Neutral' }),
+      expect.objectContaining({ nombre: 'Nadie', error: expect.any(String) }),
+    ]);
     await expect(h('cambiar_vinculo').ejecutar({ nombre: 'Nadie', cambio: 3, motivo: 'x' })).rejects.toThrow(/guardar_npc/);
     expect(await h('cambiar_vinculo').ejecutar({ nombre: 'ren', cambio: 8, motivo: 'le salvó' })).toMatchObject({ vinculo: 13 });
     const r = await h('cambiar_vinculo').ejecutar({ nombre: 'Ren', cambio: 8, motivo: 'otra vez' });

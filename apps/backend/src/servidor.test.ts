@@ -8,6 +8,7 @@ import { historialParaClaude } from './chat.js';
 import { ErrorNarrador, type Narrador, type PeticionNarrador } from './claude.js';
 import type { Datos, DatosJugador, FichaNueva, MensajeChat, PartidaCargada } from './datos.js';
 import type { PeticionRedactor } from './redactor.js';
+import type { ContextoSesion } from './datos-sesion.js';
 import { calcularEstado } from './estado.js';
 import { textoFicha } from './ficha-texto.js';
 import { construirServidor } from './servidor.js';
@@ -126,6 +127,7 @@ describe('servidor', () => {
   const CLAVE_BUENA = 'sk-ant-api03-' + 'a'.repeat(40);
   const fichasGuardadas: { partidaId: string; ficha: FichaNueva }[] = [];
   const peticionesRedactor: PeticionRedactor[] = [];
+  let contextoFalso: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0 };
   let fallo: ErrorNarrador | null = null;
 
   const datos: Datos = {
@@ -202,7 +204,7 @@ describe('servidor', () => {
         return narrador;
       },
       sesion: {
-        contexto: async () => ({ mision: null, npcs: [], historia: [], marcaBingo: 0 }),
+        contexto: async () => contextoFalso,
         empezarMision: async () => {
           throw new Error('no se usa');
         },
@@ -503,6 +505,38 @@ describe('servidor', () => {
     expect((await pedir('/chat/SESION/iniciar', token, 'POST')).json().mensajes).toEqual([]);
     expect(peticiones.length).toBe(antes);
     p.misionActiva = null;
+  });
+
+  it('GET /historia: diario y NPC conocidos, sin secretos', async () => {
+    partidas.get('jugador-1')!.ficha = fichaBase;
+    contextoFalso = {
+      mision: null,
+      marcaBingo: 0,
+      historia: [],
+      diario: [
+        {
+          tipo: 'ACADEMIA',
+          rangoFinal: 'E',
+          resultado: 'EXITO',
+          resumen: 'Se graduó como Genin.',
+          notasSecretas: 'La carta esconde la verdad sobre su madre.',
+          recompensa: { exp: 50, ryos: 450, fechaMundo: 'día 3 de primavera, año 100', nuevoRango: 'Genin' },
+          terminadaEn: '2026-12-04T00:00:00.000Z',
+        },
+      ],
+      npcs: [
+        { id: 'a', nombre: 'Ren', papel: 'companero_equipo', rango: 'GENIN', vinculo: 15, estado: 'VIVO', ficha: { descripcion: 'Rival', notas: 'Le tiene envidia', conocido: true } },
+        { id: 'b', nombre: 'Sombra', papel: 'villano', rango: 'JONIN', vinculo: -10, estado: 'VIVO', ficha: { descripcion: 'Villano', notas: 'Plan', conocido: false } },
+      ],
+    };
+    const r = await pedir('/historia', token);
+    expect(r.statusCode).toBe(200);
+    const h = r.json();
+    expect(h.diario).toEqual([expect.objectContaining({ resumen: 'Se graduó como Genin.', exp: 50, nuevoRango: 'Genin', rango: 'E' })]);
+    expect(h.npcs).toEqual([{ nombre: 'Ren', papel: 'companero_equipo', estado: 'VIVO', trato: 'Aprecio' }]);
+    const texto = JSON.stringify(h);
+    for (const secreto of ['carta esconde', 'envidia', 'Sombra', 'Plan']) expect(texto).not.toContain(secreto);
+    contextoFalso = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0 };
   });
 
   it('GET /ficha con personaje', async () => {
