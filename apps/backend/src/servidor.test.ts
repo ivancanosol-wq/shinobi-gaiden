@@ -490,7 +490,7 @@ describe('servidor', () => {
     // Solo se guarda lo que narra Claude, no la orden de inicio.
     expect(r.json().mensajes.map((m: MensajeChat) => m.autor)).toEqual(['CLAUDE']);
     const pet = peticiones.at(-1)!;
-    expect(pet.modelo).toBe('claude-sonnet-5-5');
+    expect(pet.modelo).toBe('claude-opus-5-5');
     expect(pet.mensajes.at(-1)!.content).toContain('Empieza una historia nueva');
     expect(pet.herramientas!.map((h) => h.definicion.name)).toEqual(
       expect.arrayContaining(['tirar_dado', 'empezar_mision', 'terminar_mision', 'guardar_npc', 'cambiar_vinculo', 'muerte_del_pj', 'leer_norma']),
