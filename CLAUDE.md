@@ -69,7 +69,9 @@ documentos del proyecto «App De Shinobi Gaiden» de claude.ai y los ponga ahí.
   variable la web sigue siendo la demo.
 - `servidor.js` sirve la web en `http://localhost:47321` (puerto fijo) y reenvía
   `/neon-auth` a Neon Auth para que la cookie de sesión sea de localhost (Neon Auth
-  tiene «allow localhost»). Sin Google en escritorio (no puede volver a la app).
+  tiene «allow localhost»). Google: la ventana va a Google y vuelve por el dominio de
+  Neon, que redirige a localhost con `neon_auth_session_verifier`; para eso
+  `main.js` copia las cookies de Neon también a su dominio y se presenta como Chrome.
 - `.github/workflows/escritorio.yml` compila el instalador en Windows y lo publica en
   Releases: `releases/download/escritorio-ultima/shinobi-gaiden-instalador.exe`.
 

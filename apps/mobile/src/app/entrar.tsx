@@ -1,8 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { WEB_REAL } from '@/api/modo';
 import { useSesion } from '@/api/sesion';
 import { Boton } from '@/components/boton';
 import { Pergamino } from '@/components/pergamino';
@@ -58,10 +57,7 @@ export default function Entrar() {
         <Campo etiqueta="Contraseña" valor={clave} onChange={setClave} secreto />
         {error ? <Text style={{ color: paleta.error }}>{error}</Text> : null}
         <Boton titulo={modo === 'entrar' ? 'Entrar' : 'Crear cuenta'} onPress={enviar} cargando={cargando} />
-        {/* En el PC (app de escritorio) Google no puede volver a la app: solo correo. */}
-        {Platform.OS === 'web' && WEB_REAL ? null : (
-          <Boton titulo="Continuar con Google" variante="secundario" onPress={google} />
-        )}
+        <Boton titulo="Continuar con Google" variante="secundario" onPress={google} />
         <Text
           style={[texto.suave, styles.cambiar]}
           onPress={() => setModo(modo === 'entrar' ? 'registro' : 'entrar')}

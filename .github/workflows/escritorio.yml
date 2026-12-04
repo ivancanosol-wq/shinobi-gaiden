@@ -1,14 +1,14 @@
 # Compila la app de escritorio para Windows (instalador .exe) sin servicios de pago
 # y la publica en «Releases» (versión «escritorio-ultima»), con enlace fijo:
 # releases/download/escritorio-ultima/shinobi-gaiden-instalador.exe
-# Se lanza sola al cambiar la app en main. En un PR solo comprueba que compila
-# (el .exe queda en los «Artifacts» de la ejecución). A mano: Actions > Escritorio > Run workflow.
+# Se lanza sola al cambiar la app en main. En otras ramas y en los PR solo comprueba
+# que compila (el .exe queda en los «Artifacts» de la ejecución). A mano: Actions > Escritorio > Run workflow.
 name: Escritorio
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
     paths:
       - 'apps/mobile/**'
       - 'packages/motor/**'
@@ -73,15 +73,15 @@ jobs:
           rm -rf web && cp -r ../apps/mobile/dist web
           npx electron-builder --win --publish never
 
-      - name: Guardar el .exe (PR)
-        if: github.event_name == 'pull_request'
+      - name: Guardar el .exe (prueba)
+        if: github.ref != 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: shinobi-gaiden-instalador
           path: escritorio/dist/shinobi-gaiden-instalador.exe
 
       - name: Publicar en Releases
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

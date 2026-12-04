@@ -14,6 +14,8 @@ const ORIGEN = `http://localhost:${PUERTO}`;
 const NEON_AUTH = 'https://ep-shy-unit-basnlsf8.neonauth.c-8.eu-central-1.aws.neon.tech/neondb/auth';
 const RUTA_PROXY = '/neon-auth';
 let CARPETA_WEB = path.join(__dirname, 'web');
+// main.js copia aquí las cookies originales de Neon a su propio dominio (Google, ver main.js).
+let alRecibirCookies = () => {};
 
 const TIPOS = {
   '.html': 'text/html; charset=utf-8',
@@ -48,7 +50,10 @@ function proxyNeon(peticion, respuesta) {
   delete cabeceras['accept-encoding']; // respuestas sin comprimir: más simple
   const salida = https.request(destino, { method: peticion.method, headers: cabeceras }, (r) => {
     const h = { ...r.headers };
-    if (h['set-cookie']) h['set-cookie'] = h['set-cookie'].map(cookieLocal);
+    if (h['set-cookie']) {
+      alRecibirCookies(h['set-cookie']);
+      h['set-cookie'] = h['set-cookie'].map(cookieLocal);
+    }
     if (h.location && h.location.startsWith(NEON_AUTH)) {
       h.location = ORIGEN + RUTA_PROXY + h.location.slice(NEON_AUTH.length);
     }
@@ -78,8 +83,9 @@ function servirWeb(peticion, respuesta) {
   fs.createReadStream(archivo).pipe(respuesta);
 }
 
-function arrancarServidor(carpeta = CARPETA_WEB) {
+function arrancarServidor(carpeta = CARPETA_WEB, copiarCookies = () => {}) {
   CARPETA_WEB = carpeta;
+  alRecibirCookies = copiarCookies;
   return new Promise((resolver, rechazar) => {
     const servidor = http.createServer((peticion, respuesta) => {
       if (peticion.url === RUTA_PROXY || peticion.url.startsWith(RUTA_PROXY + '/')) {
@@ -93,4 +99,4 @@ function arrancarServidor(carpeta = CARPETA_WEB) {
   });
 }
 
-module.exports = { PUERTO, ORIGEN, arrancarServidor, cookieLocal };
+module.exports = { PUERTO, ORIGEN, NEON_AUTH, arrancarServidor, cookieLocal };
