@@ -6,6 +6,7 @@ import { useSesion } from '@/api/sesion';
 import { Boton } from '@/components/boton';
 import { EncabezadoPJ } from '@/components/encabezado-pj';
 import { Losa, Mosaico } from '@/components/mosaico';
+import { Tutorial } from '@/components/tutorial';
 import { useTema } from '@/components/tema';
 import { espacio } from '@/theme';
 
@@ -84,6 +85,8 @@ export default function Menu() {
       <Text style={[texto.suave, styles.salir]} onPress={salir} accessibilityRole="button">
         Cerrar sesión
       </Text>
+      {/* Solo la primera vez que se llega al menú con el personaje creado. */}
+      <Tutorial />
     </ScrollView>
   );
 }

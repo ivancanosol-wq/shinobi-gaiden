@@ -11,7 +11,8 @@ import { comprobarBorrador, guardarFicha } from './herramientas/ficha.js';
 import { buscarSeccion, seccionesDe } from './documentos.js';
 import type { DatosSesion } from './datos-sesion.js';
 import { herramientasSesion, RANGO_MOTOR } from './herramientas/sesion.js';
-import { aperturaCreacion, aperturaTienda, sistemaCreacion, sistemaNormas, sistemaSesion, sistemaTienda } from './prompts.js';
+import { aperturaCreacion, aperturaTienda, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion, sistemaTienda } from './prompts.js';
+import { calcularEstado } from './estado.js';
 import { catalogoParaVendedor, compradorDe, estadoTienda, herramientaVender, motivoTiendaCerrada, textoInventario } from './tienda.js';
 import { formatoRyos } from '@shinobi/motor';
 import { tratoPorVinculo } from '@shinobi/motor';
@@ -26,7 +27,7 @@ import { tratoPorVinculo } from '@shinobi/motor';
 const MENSAJES_DE_SESION_EN_NORMAS = 30;
 
 /** Modos que ya hablan con Claude. Los demás contestan 503. */
-export const MODOS_CONECTADOS = ['NORMAS', 'CREACION', 'SESION', 'TIENDA'] as const;
+export const MODOS_CONECTADOS = ['NORMAS', 'FICHA', 'CREACION', 'SESION', 'TIENDA'] as const;
 
 /** Vendedor de la Tienda: escena corta, barata (Haiku). */
 export const MODELO_TIENDA = MODELO_CONSULTAS;
@@ -131,6 +132,34 @@ async function peticionNormas(ctx: ContextoTurno, previos: MensajeChat[], conten
   return { sistema, mensajes: historialParaClaude(previos, contenido), modelo: MODELO_CONSULTAS };
 }
 
+/** Mensajes del chat de Ficha que se mandan a Claude: son consultas sueltas. */
+const MENSAJES_DE_FICHA = 20;
+
+async function peticionFicha(ctx: ContextoTurno, previos: MensajeChat[], contenido: string): Promise<PeticionNarrador> {
+  const f = ctx.partida.ficha;
+  if (!f) throw new ErrorNarrador(409, 'Primero crea tu personaje');
+  const estado = calcularEstado(ctx.partida);
+  const p = ((f as { pendientes?: unknown }).pendientes ?? {}) as Record<string, unknown>;
+  const n = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const progreso = [
+    estado.puntosSinRepartir
+      ? `Puntos sin repartir: ${n(p.atributo)} de atributos, ${n(p.cuerpo)} de cuerpo y ${n(p.ramaGratis)} niveles de rama gratis (se reparten con «Repartir ahora»).`
+      : 'No tiene puntos sin repartir.',
+    estado.misionActiva ? 'Tiene una misión en curso.' : 'No tiene ninguna misión en curso.',
+    estado.puedeAprender
+      ? 'Ya puede hacer una misión de aprendizaje.'
+      : estado.misionesParaAprender > 0
+        ? `Le ${estado.misionesParaAprender === 1 ? 'falta 1 misión normal' : `faltan ${estado.misionesParaAprender} misiones normales`} para la siguiente misión de aprendizaje.`
+        : 'Ahora no puede hacer una misión de aprendizaje.',
+  ].join('\n');
+  return {
+    sistema: await sistemaFicha({ rutaDocs: ctx.rutaDocs, ficha: textoFicha(f, ctx.partida), progreso }),
+    mensajes: historialParaClaude(previos.slice(-MENSAJES_DE_FICHA), contenido),
+    modelo: MODELO_CONSULTAS,
+    herramientas: [leerNorma(ctx.rutaDocs), leerDocumento(ctx.rutaDocs), leerTecnica(ctx.rutaDocs)],
+  };
+}
+
 async function peticionCreacion(ctx: ContextoTurno, previos: MensajeChat[], contenido: string): Promise<PeticionNarrador> {
   if (ctx.partida.ficha) throw new ErrorNarrador(409, 'Tu personaje ya está creado');
   const borrador = await borradorEnTexto(ctx);
@@ -226,6 +255,7 @@ const PETICIONES: Record<
   (ctx: ContextoTurno, previos: MensajeChat[], contenido: string) => Promise<PeticionNarrador>
 > = {
   NORMAS: peticionNormas,
+  FICHA: peticionFicha,
   CREACION: peticionCreacion,
   SESION: peticionSesion,
   TIENDA: peticionTienda,

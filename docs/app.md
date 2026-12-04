@@ -24,6 +24,8 @@ Cómo es la app donde se juega y qué hace Claude en cada pantalla. Las reglas d
 
 `historia-personaje.md` y `npcs-importantes.md` son internos de Claude y no tienen botón.
 
+**Mini tutorial:** la primera vez que el jugador llega al menú con su personaje creado, el guía ninja (Claude fuera de la partida: todo de negro, sin bandana, pelo blanco con puntas rojas) sale en una hoja abajo. Avisa de que es un rol narrativo, dice que leer las normas («Empieza aquí» y «Cómo se juega») es una ventaja para jugar mejor y que también se aprende jugando preguntándole en Normas y Ficha. Por último, avisa de que «Entrar a la sesión» empieza la partida y que dentro de la sesión no se pueden consultar las normas ni la ficha. Se puede saltar y no vuelve a salir.
+
 **Regla general de los chats off-rol (Ficha y Normas):** Claude nunca narra, nunca continúa la partida y nunca pregunta si se empieza a jugar. Al abrirse, la app muestra primero el documento y debajo queda el chat.
 
 ---
@@ -69,8 +71,9 @@ Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (norma
 
 - Muestra la **ficha completa** del PJ, con sus objetos, sacada de `estado-partida.md`. Para que la app la muestre, Claude guarda la ficha siempre con la misma estructura (normas, sección 5.3).
 - **Repartir** los puntos de atributo, el punto de cuerpo y el nivel de rama gratis al subir de nivel: se hace con un **formulario, sin IA** (botón «Repartir ahora»). El código comprueba los límites y recalcula Vida y Chakra.
-- El chat es **off-rol** y sirve para:
-  - **Corregir errores** de cálculo o de aplicación de una norma: una suma mal hecha, una técnica o un nivel mal anotado, Ryos, EXP u objetos mal apuntados. Claude lo comprueba con las normas, explica qué estaba mal y actualiza la ficha.
+- El chat («Preguntar») es **off-rol**, lo atiende el guía ninja (Claude, con Haiku) y sirve para:
+  - **Entender la ficha:** qué técnicas tiene el PJ, cuáles podrá aprender al subir de nivel o en la próxima misión de aprendizaje, de dónde sale cada número y qué hacen sus virtudes y defectos. Claude lee los documentos de técnicas de sus árboles para no inventar nada.
+  - **Detectar errores** de cálculo o de aplicación de una norma: Claude lo comprueba con las normas y explica qué valor debería tener. Por ahora no cambia la ficha desde aquí.
 - Desde este chat no se cambia la historia (lo ocurrido en una misión, el Vínculo, el Bingo) ni se rehace un combate.
 
 ---

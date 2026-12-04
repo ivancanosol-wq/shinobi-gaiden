@@ -232,6 +232,7 @@ export default function Normas() {
           modo="NORMAS"
           placeholder="Pregunta una duda sobre las normas…"
           inicial={pregunta?.texto}
+          saludo="¿Alguna duda? Te resumo una norma, te la explico con un ejemplo o te digo dónde está. Pregunta sin miedo."
         />
       ) : isLoading ? (
         <ActivityIndicator style={{ marginTop: espacio.xl }} color={paleta.acento} />

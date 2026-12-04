@@ -12,8 +12,9 @@ import {
 
 import type { MensajeChat, ModoChat } from '@/api/tipos';
 import { useEnviarMensaje, useMensajes } from '@/api/consultas';
+import { AvatarGuia, NOMBRE_GUIA } from '@/components/guia-ninja';
 import { useTema } from '@/components/tema';
-import { espacio, radio } from '@/theme';
+import { espacio, fuentes, radio } from '@/theme';
 
 /**
  * Chat con Claude. Cada modo tiene su propio historial y su propio prompt de
@@ -24,8 +25,11 @@ export function Chat({
   placeholder,
   inicial,
   pedido,
+  saludo,
 }: {
   modo: ModoChat;
+  /** Primer mensaje del guía ninja si el chat está vacío (chats off-rol: Normas y Ficha). */
+  saludo?: string;
   placeholder?: string;
   inicial?: string;
   /** Mensaje que manda otra parte de la pantalla (p. ej. «Pedírselo» en la Tienda). Cambia `n` para mandarlo. */
@@ -36,6 +40,13 @@ export function Chat({
   // `inicial`: texto ya escrito (p. ej. «Sobre la sección 13…» desde las Normas).
   const [borrador, setBorrador] = useState(inicial ?? '');
   const { paleta, texto } = useTema();
+  // En los chats off-rol responde el guía ninja (Claude fuera de la partida).
+  const guia = modo === 'NORMAS' || modo === 'FICHA';
+  // El saludo no se guarda: solo se ve mientras el chat está vacío.
+  const conSaludo: MensajeChat[] =
+    guia && saludo && !isLoading && mensajes.length === 0
+      ? [{ id: 'saludo', autor: 'CLAUDE', contenido: saludo } as MensajeChat]
+      : mensajes;
 
   useEffect(() => {
     if (pedido?.texto) enviar.mutate(pedido.texto);
@@ -57,15 +68,13 @@ export function Chat({
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
       <FlatList
-        data={[...mensajes].reverse()}
+        data={[...conSaludo].reverse()}
         inverted
         keyExtractor={(m) => m.id}
         contentContainerStyle={styles.lista}
-        renderItem={({ item }) => <Burbuja mensaje={item} />}
+        renderItem={({ item }) => <Burbuja mensaje={item} guia={guia} />}
         ListEmptyComponent={
-          <Text style={[texto.suave, styles.vacio]}>
-            {isLoading ? 'Cargando…' : 'Escribe para empezar.'}
-          </Text>
+          <Text style={[texto.suave, styles.vacio]}>{isLoading ? 'Cargando…' : 'Escribe para empezar.'}</Text>
         }
       />
       {enviar.isError ? (
@@ -101,10 +110,21 @@ export function Chat({
  * El jugador escribe en papel tintado; el narrador, en papel claro con una
  * franja del color de la aldea, como una página de pergamino.
  */
-function Burbuja({ mensaje }: { mensaje: MensajeChat }) {
+function Burbuja({ mensaje, guia }: { mensaje: MensajeChat; guia?: boolean }) {
   const { paleta, texto } = useTema();
   const propio = mensaje.autor === 'JUGADOR';
   const sistema = mensaje.autor === 'SISTEMA';
+  if (guia && mensaje.autor === 'CLAUDE') {
+    return (
+      <View style={styles.filaGuia}>
+        <AvatarGuia tamano={36} />
+        <View style={[styles.burbuja, styles.ajena, styles.burbujaGuia, { backgroundColor: paleta.superficie, borderColor: paleta.borde, borderLeftColor: paleta.acento }]}>
+          <Text style={[styles.nombreGuia, { color: paleta.acento }]}>{NOMBRE_GUIA}</Text>
+          <Text style={texto.cuerpo}>{mensaje.contenido}</Text>
+        </View>
+      </View>
+    );
+  }
   return (
     <View
       style={[
@@ -136,6 +156,9 @@ const styles = StyleSheet.create({
   propia: { alignSelf: 'flex-end', borderBottomRightRadius: 2 },
   ajena: { alignSelf: 'flex-start', borderLeftWidth: 4, borderTopLeftRadius: 2, borderBottomLeftRadius: 2 },
   error: { textAlign: 'center', paddingHorizontal: espacio.l },
+  filaGuia: { flexDirection: 'row', alignItems: 'flex-start', gap: espacio.s, maxWidth: '94%' },
+  burbujaGuia: { flexShrink: 1, maxWidth: undefined },
+  nombreGuia: { fontFamily: fuentes.titulo, fontSize: 13, marginBottom: 2 },
   entrada: {
     flexDirection: 'row',
     gap: espacio.s,
