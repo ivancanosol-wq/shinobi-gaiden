@@ -1,0 +1,22 @@
+{
+  "name": "shinobi-conector-local",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prueba: conector local de Shinobi Gaiden para Claude Desktop (versión PC sin servidor).",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/servidor.ts --bundle --platform=node --target=node18 --format=esm --outfile=paquete/servidor.mjs",
+    "pack": "npm run build && mcpb pack paquete shinobi-prueba.mcpb",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "2.1.2",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0",
+    "vitest": "^3.2.0"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "manifest_version": "0.2",
+  "name": "shinobi-gaiden",
+  "display_name": "Shinobi Gaiden (prueba)",
+  "version": "0.1.0",
+  "description": "Prueba del narrador de Shinobi Gaiden con tu Claude: tira dados y guarda Vida y Chakra en tu PC.",
+  "author": { "name": "Shinobi Gaiden" },
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "servidor.mjs",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/servidor.mjs"] }
+  },
+  "tools": [
+    { "name": "empezar_sesion", "description": "Abre la partida con la ficha y la escena." },
+    { "name": "ver_ficha", "description": "Enseña la ficha del PJ." },
+    { "name": "tirar_dado", "description": "Tira dados con números aleatorios del código." },
+    { "name": "cambiar_vida_chakra", "description": "Cambia Vida y Chakra sin pasar de los límites." },
+    { "name": "reiniciar_prueba", "description": "Deja la partida de prueba como al principio." }
+  ],
+  "prompts": [
+    { "name": "empezar", "description": "Abre la escena de la partida.", "text": "/empezar" }
+  ],
+  "compatibility": { "platforms": ["win32", "darwin"], "runtimes": { "node": ">=18.0.0" } },
+  "license": "UNLICENSED"
+}
