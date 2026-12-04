@@ -26,6 +26,10 @@ const PASOS: string[][] = [
     'Pero no hace falta saberlo todo antes. También puedes **aprender mientras juegas**: búscame en **Normas** y en tu **Ficha**, en «Preguntar». Te resumo una norma, te aclaro qué técnicas tiene tu personaje o qué podrá aprender al subir de nivel.',
   ],
   [
+    'Y no te olvides de **tu ficha**: no son solo números.',
+    'Lee sus **orígenes** y el **perfil** que escribí para tu personaje (su personalidad y su historia). Conocerlo bien te ayudará a **interpretarlo mejor** en la partida.',
+  ],
+  [
     'Un último aviso: el botón **«Entrar a la sesión»** empieza la partida.',
     'Dentro de la sesión **no puedes consultar las normas ni la ficha**, pero puedes **volver atrás** cuando quieras, mirar lo que necesites y seguir donde lo dejaste.',
     'Eso es todo. Te dejo que consultes las normas básicas y tu ficha antes de empezar la misión.',
