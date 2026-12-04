@@ -34,33 +34,34 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     refrescar().finally(() => setCargando(false));
   }, [refrescar]);
 
-  const entrar = async (email: string, clave: string) => {
-    const r = await authClient.signIn.email({ email, password: clave });
-    if (r.error) return traducirError(r.error.message);
-    await refrescar();
-    return null;
+  // Neon Auth a veces devuelve { error } y a veces lanza una excepción (por
+  // ejemplo, con la contraseña mal): las dos acaban en un mensaje para el jugador.
+  const intentar = async (accion: () => Promise<{ error?: { message?: string } | null }>) => {
+    try {
+      const r = await accion();
+      if (r.error) return traducirError(r.error.message);
+      await refrescar();
+      return null;
+    } catch (e) {
+      return traducirError(e instanceof Error ? e.message : undefined);
+    }
   };
 
-  const registrarse = async (email: string, clave: string, nombre: string) => {
-    const r = await authClient.signUp.email({ email, password: clave, name: nombre });
-    if (r.error) return traducirError(r.error.message);
-    await refrescar();
-    return null;
-  };
+  const entrar = (email: string, clave: string) => intentar(() => authClient.signIn.email({ email, password: clave }));
+
+  const registrarse = (email: string, clave: string, nombre: string) =>
+    intentar(() => authClient.signUp.email({ email, password: clave, name: nombre }));
 
   const entrarConGoogle = async () => {
     // En el PC (app de escritorio) Google se abre en el navegador y vuelve a
     // /vuelta-google del servidor local (escritorio/servidor.js); en Android,
     // por el esquema de la app.
     const callbackURL = Platform.OS === 'web' ? `${window.location.origin}/vuelta-google` : 'shinobigaiden://';
-    const r = await authClient.signIn.social({ provider: 'google', callbackURL });
-    if (r.error) return traducirError(r.error.message);
-    await refrescar();
-    return null;
+    return intentar(() => authClient.signIn.social({ provider: 'google', callbackURL }));
   };
 
   const salir = async () => {
-    await authClient.signOut();
+    await authClient.signOut().catch(() => {});
     setUsuario(null);
   };
 
