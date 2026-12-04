@@ -52,12 +52,17 @@ function cookieLocal(cookie) {
     .join('; ');
 }
 
-/** Cabecera Cookie del navegador con los nombres que espera Neon. */
+/**
+ * Cabecera Cookie del navegador con los nombres que espera Neon. Las cookies que ya
+ * llegan con prefijo son restos de versiones anteriores de la app: se descartan
+ * para que Neon no reciba dos session_token y se quede con el viejo.
+ */
 function cookiesParaNeon(cabecera) {
   return cabecera
     .split(';')
-    .map((c) => {
-      const t = c.trim();
+    .map((c) => c.trim())
+    .filter((t) => t && !PREFIJOS.some(([neon]) => t.startsWith(neon)))
+    .map((t) => {
       for (const [neon, local] of PREFIJOS) if (t.startsWith(local)) return neon + t.slice(local.length);
       return t;
     })

@@ -8,7 +8,7 @@
 // manda el navegador a http://localhost:PUERTO/vuelta-google con un «verifier» de
 // un solo uso; servidor.js se lo pasa aquí y la ventana lo canjea por la sesión
 // (con la cookie «session_challenge» que guardó al empezar, por el proxy).
-const { app, BrowserWindow, Menu, shell, dialog } = require('electron');
+const { app, BrowserWindow, Menu, shell, dialog, session } = require('electron');
 const path = require('node:path');
 
 const { PUERTO, ORIGEN, arrancarServidor } = require('./servidor');
@@ -53,11 +53,33 @@ function traerAlFrente() {
   ventana.focus();
 }
 
-/** Vuelta de Google desde el navegador: la ventana canjea el verifier y entra. */
-function alVolverDeGoogle(verifier) {
+/**
+ * Vuelta de Google desde el navegador: se canjea el verifier por la sesión con
+ * las cookies de la ventana (la respuesta de Neon trae la cookie de sesión pero
+ * no los datos) y después se recarga la app, que ya entra con esa cookie.
+ */
+async function alVolverDeGoogle(verifier) {
   if (!ventana) return;
-  ventana.loadURL(`${ORIGEN}/?neon_auth_session_verifier=${encodeURIComponent(verifier)}`);
+  try {
+    await session.defaultSession.fetch(
+      `${ORIGEN}/neon-auth/get-session?neon_auth_session_verifier=${encodeURIComponent(verifier)}`,
+      { headers: { Origin: ORIGEN }, credentials: 'include' },
+    );
+  } catch {
+    // Si falla, la app se abre sin sesión y el jugador puede volver a intentarlo.
+  }
+  ventana.loadURL(ORIGEN + '/');
   traerAlFrente();
+}
+
+/** Borra cookies de versiones anteriores de la app que estorban a la sesión actual. */
+async function limpiarCookiesViejas() {
+  const cookies = await session.defaultSession.cookies.get({ url: ORIGEN }).catch(() => []);
+  for (const c of cookies) {
+    if (c.name.startsWith('__Secure-') || c.name.startsWith('__Host-')) {
+      await session.defaultSession.cookies.remove(ORIGEN, c.name).catch(() => {});
+    }
+  }
 }
 
 // Una sola ventana: si se abre otra vez, se trae al frente la que ya está.
@@ -67,6 +89,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', traerAlFrente);
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
+    await limpiarCookiesViejas();
     try {
       await arrancarServidor(undefined, alVolverDeGoogle);
     } catch (e) {
