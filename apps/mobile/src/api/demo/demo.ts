@@ -408,6 +408,11 @@ function responder(modo: ModoChat, texto: string): MensajeChat[] {
   s.gasto += 0.004;
   if (modo === 'TIENDA') return [msg('CLAUDE', venta(texto))];
   if (modo === 'SESION' && s.ficha) return [msg('CLAUDE', pasoSesion())];
+  if (modo === 'FICHA' || modo === 'NORMAS') {
+    return [
+      msg('CLAUDE', `[Demo] Buena pregunta. En la app de verdad te la contesto leyendo ${modo === 'FICHA' ? 'tu ficha y tus árboles de técnicas' : 'las normas'}, con tu propia clave de Anthropic. Aquí, en la prueba, solo puedo saludarte.`),
+    ];
+  }
   return [
     msg('CLAUDE', '[Demo] En la versión de prueba Claude no responde en este chat. En la app de verdad contestará con tu propia clave de Anthropic.'),
   ];

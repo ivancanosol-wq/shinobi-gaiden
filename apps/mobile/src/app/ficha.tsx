@@ -10,7 +10,7 @@ import { espacio, fuentes } from '@/theme';
 
 /**
  * Ficha de personaje (app.md 6): la ficha completa, dibujada con el tema de la
- * aldea, y un chat off-rol para corregir errores. Lo ganado al subir de nivel
+ * aldea, y el chat off-rol «Preguntar», donde el guía ninja explica la ficha (Haiku). Lo ganado al subir de nivel
  * se reparte con un formulario, sin IA (decisión del usuario, 2-12-2026). Si
  * el backend aún no manda la ficha con datos, se muestra el texto tal cual.
  */
@@ -25,7 +25,11 @@ export default function Ficha() {
         <Pestana activa={vista === 'chat'} titulo="Preguntar" onPress={() => setVista('chat')} />
       </View>
       {vista === 'chat' ? (
-        <Chat modo="FICHA" placeholder="Señala un error de tu ficha…" />
+        <Chat
+          modo="FICHA"
+          placeholder="Pregunta sobre tu ficha…"
+          saludo="Pregúntame lo que quieras de tu ficha: qué técnicas tienes, cuáles podrás aprender al subir de nivel, de dónde sale cada número… Si ves algo raro, dímelo y lo miramos."
+        />
       ) : vista === 'reparto' ? (
         <FormularioReparto alTerminar={() => setVista('ficha')} />
       ) : isLoading ? (

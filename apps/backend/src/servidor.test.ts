@@ -312,7 +312,7 @@ describe('servidor', () => {
 
   it('POST vacío: 400; chats aún sin conectar: 503', async () => {
     expect((await pedir('/chat/SESION/mensajes', token, 'POST', { contenido: '  ' })).statusCode).toBe(400);
-    const r = await pedir('/chat/FICHA/mensajes', token, 'POST', { contenido: 'Hola' });
+    const r = await pedir('/chat/APRENDIZAJE/mensajes', token, 'POST', { contenido: 'Hola' });
     expect(r.statusCode).toBe(503);
     expect(r.json()).toHaveProperty('motivo');
   });
@@ -546,6 +546,20 @@ describe('servidor', () => {
     partidas.get('jugador-1')!.misionActiva = { enPausaExamen: false };
     expect((await pedir('/chat/TIENDA/mensajes', token, 'POST', { contenido: 'Hola' })).statusCode).toBe(409);
     partidas.get('jugador-1')!.misionActiva = null;
+  });
+
+  it('Ficha: chat «Preguntar» con Haiku, solo para explicar (decisión de Ivan, 4-12-2026)', async () => {
+    partidas.get('jugador-1')!.ficha = { ...fichaBase, pendientes: { atributo: 15, cuerpo: 1, ramaGratis: 0 } } as typeof fichaBase;
+    const r = await pedir('/chat/FICHA/mensajes', token, 'POST', { contenido: '¿Qué técnicas puedo aprender?' });
+    expect(r.statusCode).toBe(200);
+    const p = peticiones.at(-1)!;
+    expect(p.modelo).toBe('claude-haiku-5-5');
+    expect(p.herramientas!.map((h) => h.definicion.name)).toEqual(['leer_norma', 'leer_documento', 'leer_tecnica']);
+    expect(p.sistema[0]!.cache_control).toBeTruthy();
+    expect(p.sistema[1]!.text).toContain('FICHA DE PERSONAJE');
+    expect(p.sistema[1]!.text).toContain('15 de atributos');
+    partidas.get('jugador-1')!.ficha = null;
+    expect((await pedir('/chat/FICHA/mensajes', token, 'POST', { contenido: 'Hola' })).statusCode).toBe(409);
   });
 
   it('GET /normas devuelve normas-jugador.md', async () => {

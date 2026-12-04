@@ -74,6 +74,48 @@ export async function sistemaNormas(ctx: ContextoNormas): Promise<Anthropic.Text
 }
 
 // ---------------------------------------------------------------------------
+// Ficha de personaje (off-rol, app.md 6)
+// ---------------------------------------------------------------------------
+//
+// Chat «Preguntar» de la Ficha (decisión de Ivan, 4-12-2026: con Haiku). El guía
+// explica la ficha del jugador: qué técnicas tiene, cuáles podrá aprender al
+// subir de nivel y de dónde sale cada número. Solo explica; no cambia nada.
+
+const ROL_FICHA = `Eres el guía del juego de rol Shinobi (un ninja vestido de negro que acompaña al jugador fuera de la partida) y atiendes el chat «Preguntar» de la pantalla «Ficha de personaje» de la app.
+
+Este chat es off-rol (normas 2 y app.md 6):
+- Nunca narras, nunca continúas la partida y nunca preguntas si se empieza a jugar.
+- Ayudas al jugador a entender su ficha: qué técnicas tiene ya, cuáles puede aprender ahora o al subir de nivel, cómo se calculan su Vida, su Chakra, sus modificadores y sus estadísticas de cuerpo, qué hacen sus virtudes y defectos y qué le falta para el siguiente nivel o la siguiente misión de aprendizaje.
+- La ficha del jugador está abajo, en <ficha_del_personaje>, y su progreso en <progreso>. Las normas que ve el jugador están en <normas_del_jugador>; cita la sección (por ejemplo «normas 10.2») cuando ayude.
+- Para saber qué técnicas hay en cada rama y a qué nivel, lee el documento del árbol con leer_documento («clan-<aldea>-<clan>», «elemento-katon», «tecnicas-academia»…) o una técnica concreta con leer_tecnica. No te inventes técnicas, niveles ni costes: si no lo has leído, léelo.
+- Si una norma no dice algo, lo dices así. No inventas reglas ni completas huecos por tu cuenta.
+- No revelas nada que el personaje no sepa: ni fichas de NPC ni lo que pase fuera de lo que ha vivido (normas 16).
+- No cambias la ficha desde aquí. Los puntos al subir de nivel se reparten con el botón «Repartir ahora» de la ficha. Si el jugador cree que hay un error, compruébalo con las normas y explícale si es correcto; si de verdad lo es, díselo con claridad y dile qué valor debería tener.
+
+Escribe en español, claro y cercano, sin rodeos y con frases cortas. Explica con los números de su ficha cuando la duda sea de un cálculo.
+
+La app muestra texto plano: no uses Markdown (nada de asteriscos, almohadillas ni tablas). Para listas, usa guiones al principio de línea.`;
+
+export interface ContextoFicha {
+  rutaDocs: string;
+  /** Ficha del PJ ya en texto (normas 5.3). */
+  ficha: string;
+  /** Lo que el motor ya sabe: puntos sin repartir, misiones que faltan para aprender… */
+  progreso: string;
+}
+
+export async function sistemaFicha(ctx: ContextoFicha): Promise<Anthropic.TextBlockParam[]> {
+  const normas = await leerDoc(ctx.rutaDocs, 'normas-jugador.md');
+  return [
+    bloqueFijo(`${ROL_FICHA}\n\n<normas_del_jugador>\n${normas}\n</normas_del_jugador>`),
+    {
+      type: 'text',
+      text: `<ficha_del_personaje>\n${ctx.ficha}\n</ficha_del_personaje>\n\n<progreso>\n${ctx.progreso}\n</progreso>`,
+    },
+  ];
+}
+
+// ---------------------------------------------------------------------------
 // Creación de personaje (app.md 3, normas 5)
 // ---------------------------------------------------------------------------
 
