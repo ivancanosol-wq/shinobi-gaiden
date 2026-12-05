@@ -68,6 +68,8 @@ export interface FichaNueva {
   chakraActual: number;
   atributos: Atributos;
   cuerpo: Cuerpo;
+  /** Normas 8.1: lo que queda por repartir en la Ficha. Sin él, nada. */
+  pendientes?: { atributo: number; cuerpo: number; ramaGratis: number };
   datos: Record<string, unknown>;
 }
 
@@ -156,8 +158,8 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
           chakraActual: ficha.chakraActual,
           atributos: { ...ficha.atributos },
           cuerpo: { ...ficha.cuerpo },
-          // Normas 8.1: todo repartido al crear; nada pendiente en el nivel 1.
-          pendientes: { atributo: 0, cuerpo: 0, ramaGratis: 0 },
+          // Normas 8.1: los puntos del nivel 1 que no se repartieron al crear se reparten en la Ficha.
+          pendientes: { ...(ficha.pendientes ?? { atributo: 0, cuerpo: 0, ramaGratis: 0 }) },
           datos: ficha.datos as Prisma.InputJsonValue,
         },
       });

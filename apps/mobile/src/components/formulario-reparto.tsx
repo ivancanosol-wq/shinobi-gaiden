@@ -75,7 +75,11 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
   return (
     <ScrollView contentContainerStyle={styles.contenido}>
       <Text style={texto.cuerpo}>
-        Nivel {op.nivel}. Reparte lo que has ganado al subir de nivel. Si quieres, deja una parte para más tarde: se queda guardada.
+        Nivel {op.nivel}.{' '}
+        {/* Nivel 1: son los puntos de la creación, que se reparten aquí antes de la primera misión (Ivan, 4-12-2026). */}
+        {op.nivel === 1
+          ? 'Reparte los puntos con los que empieza tu ninja. Hasta que no los repartas todos no podrás empezar tu primera misión.'
+          : 'Reparte lo que has ganado al subir de nivel. Si quieres, deja una parte para más tarde: se queda guardada.'}
       </Text>
 
       {p.atributos > 0 ? (
