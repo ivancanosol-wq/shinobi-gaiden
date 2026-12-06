@@ -356,14 +356,26 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     async ejecutar(e) {
       const resumen = texto((e as { resumen?: unknown })?.resumen, 'resumen');
       const pedidos = (e as { personajes?: unknown })?.personajes;
-      // Se guardan con el nombre exacto del NPC importante, si existe.
-      const personajes = [...new Set((Array.isArray(pedidos) ? pedidos : []).map((n) => {
-        const x = ctx.estado.npcs.find((npc) => npc.nombre.toLowerCase() === String(n).trim().toLowerCase());
-        return x ? x.nombre : String(n).trim();
-      }).filter(Boolean))];
+      // Solo se liga a NPC importantes ya guardados (con su nombre exacto): si no,
+      // el hecho no saldría nunca, porque consultar_npc solo conoce a esos.
+      const nombres = (Array.isArray(pedidos) ? pedidos : []).map((n) => String(n).trim()).filter(Boolean);
+      const personajes: string[] = [];
+      const sinFicha: string[] = [];
+      for (const n of nombres) {
+        const x = ctx.estado.npcs.find((npc) => npc.nombre.toLowerCase() === n.toLowerCase());
+        if (x) {
+          if (!personajes.includes(x.nombre)) personajes.push(x.nombre);
+        } else if (!sinFicha.includes(n)) sinFicha.push(n);
+      }
       await ctx.sesion.anotarHistoria(ctx.partida.id, fechaMundo(ctx.partida), resumen, personajes);
       if (personajes.length === 0) ctx.estado.historia.push({ fechaMundo: fechaMundo(ctx.partida), resumen });
-      return { anotado: true, ...(personajes.length ? { ligadoA: personajes } : {}) };
+      return {
+        anotado: true,
+        ...(personajes.length ? { ligadoA: personajes } : {}),
+        ...(sinFicha.length
+          ? { aviso: `Sin ficha de NPC importante: ${sinFicha.join(', ')}. ${personajes.length ? 'No se ha ligado a ellos.' : 'Se guarda como hecho general.'} Si son importantes, guárdalos con guardar_npc.` }
+          : {}),
+      };
     },
   };
 

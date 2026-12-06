@@ -142,6 +142,9 @@ describe('herramientas del narrador', () => {
     // Un hecho ligado a Ren no va a la historia general: sale con su ficha.
     expect(await h('anotar_historia').ejecutar({ resumen: 'Ren le robó el turno en el examen.', personajes: ['ren'] })).toMatchObject({ ligadoA: ['Ren'] });
     expect(estado.historia).toEqual([]);
+    // Un nombre sin ficha no se pierde: el hecho queda como general.
+    expect(await h('anotar_historia').ejecutar({ resumen: 'Un mercader les sigue.', personajes: ['Mercader'] })).toMatchObject({ aviso: expect.stringMatching(/hecho general/) });
+    expect(estado.historia).toEqual([expect.objectContaining({ resumen: 'Un mercader les sigue.' })]);
     // La ficha completa se pide cuando va a salir en escena.
     expect(await h('consultar_npc').ejecutar({ nombres: ['ren', 'Nadie'] })).toEqual([
       expect.objectContaining({ nombre: 'Ren', descripcion: 'Rival', notas: 'Envidia secreta', trato: 'Neutral', hechos: ['día 1: Ren le robó el turno en el examen.'] }),
