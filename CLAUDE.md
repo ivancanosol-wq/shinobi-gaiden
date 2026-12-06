@@ -105,14 +105,16 @@ necesita; usa caché de prompt para la parte fija (normas y técnicas).
 
 - Tienda: precio de `objetos.md` ÷ 4 hacia abajo; Adinerado y Comprador
   Impulsivo se aplican después y se redondea hacia arriba (normas 15.5).
-- Tienda con IA (decisión del usuario, 2-12-2026): Claude hace de vendedor. La
-  pantalla (`app/tienda.tsx`) tiene mostrador, estanterías con buscador y el chat
-  del vendedor; «Pedírselo» escribe «Quiero comprar…». Lo acumulable (arrojadizas
-  y herramientas con munición > 1) se compra con cantidad; cada compra ocupa su
-  tamaño. Reglas en `packages/motor/src/tienda.ts` (las usan el servidor y la demo;
-  la app las importa con `@shinobi/motor` gracias a `apps/mobile/metro.config.js`).
-  Servidor (`apps/backend/src/tienda.ts`): `GET /tienda` (`EstadoTienda`) y modo
-  TIENDA con Haiku 5.5, saludo fijo sin IA y la herramienta `vender`. Las compras se
+- Tienda automática, sin IA (decisión del usuario, 6-12-2026; sustituye a la del
+  vendedor con Claude del 2-12-2026). La pantalla (`app/tienda.tsx`) tiene mostrador,
+  estanterías con buscador y, abajo, lo que dice el vendedor con frases fijas
+  (`saludoVendedor`, `fraseVenta`, `fraseRechazo` del motor). «Comprar» llama a
+  `POST /tienda/comprar` `{ objeto, cantidad }` → `{ compra, tienda, estado }`; no hay
+  chat de Tienda (modo TIENDA sin conectar: 503). Lo acumulable (arrojadizas y
+  herramientas con munición > 1) se compra con cantidad; cada compra ocupa su tamaño.
+  Reglas en `packages/motor/src/tienda.ts` (las usan el servidor y la demo; la app las
+  importa con `@shinobi/motor` gracias a `apps/mobile/metro.config.js`). Servidor:
+  `apps/backend/src/tienda.ts` (`GET /tienda` y `comprarEnTienda`). Las compras se
   guardan en `datos.inventario` como `{ nombre, categoria, tamano, municion }`; el
   equipo por rango (normas 15.2) va aparte (`FichaPJ.equipo`) y no ocupa espacio.
 - Fracaso en misión de aprendizaje: sin EXP ni Ryos, vuelve a empezar y el

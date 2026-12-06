@@ -20,7 +20,7 @@ Cómo es la app donde se juega y qué hace Claude en cada pantalla. Las reglas d
 | Ficha de personaje | Off-rol | Muestra la ficha y abre un chat (sección 6) |
 | Normas del juego | Off-rol | Muestra las normas del jugador y abre un chat de consultas (sección 7) |
 | Lista de técnicas | Consulta | Botones por categoría hasta la lista de técnicas (sección 8) |
-| Tienda | On-rol | Escena de compra con Claude de vendedor (sección 9) |
+| Tienda | On-rol | Tienda automática, sin IA: catálogo y compra directa (sección 9) |
 
 `historia-personaje.md` y `npcs-importantes.md` son internos de Claude y no tienen botón.
 
@@ -103,9 +103,9 @@ Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (norma
 
 ## 9. Tienda
 
-- Es una escena **on-rol** en la que Claude hace de vendedor. El jugador **solo puede comprar**; no vende ni hace nada más. Si intenta otra cosa, Claude le recuerda que eso se juega en una sesión.
+- Es **automática, sin IA** (decisión del usuario, 6-12-2026): estanterías con todo el catálogo, buscador y selector de cantidad para lo acumulable. El jugador **solo puede comprar**; no vende ni hace nada más.
+- El vendedor contesta con **frases fijas**: saludo al entrar, la venta y, si no se puede, el motivo. No hay chat para escribirle.
 - El botón está **bloqueado con una misión a medias**, salvo en los 30 días de un examen (normas, sección 8.4).
-- La tienda está **donde esté el PJ** al terminar su última misión; eso cambia la ambientación y el vendedor. Todas tienen **todo el catálogo** (normas, sección 15.5).
-- Si el jugador pregunta, el vendedor le enseña lo que tiene.
-- Al comprar, Claude descuenta los Ryos de la ficha, añade el objeto al inventario respetando la capacidad (normas, sección 15.1) y actualiza `estado-partida.md`.
+- La tienda está **donde esté el PJ** al terminar su última misión; eso cambia el saludo. Todas tienen **todo el catálogo** (normas, sección 15.5).
+- Al comprar, el código descuenta los Ryos de la ficha y añade el objeto al inventario respetando la capacidad (normas, sección 15.1).
 - Con Ryos en negativo no se puede comprar (normas, sección 8.2).
