@@ -6,11 +6,9 @@ import { router } from 'expo-router';
 import { useComprobarBorrador, useOpcionesCreacion, useTerminarCreacion } from '@/api/consultas';
 import { useSesion } from '@/api/sesion';
 import type {
-  Atributos,
   BloqueOrigen,
   Borrador,
   ComprobacionBorrador,
-  Cuerpo,
   DatosFormulario,
   OpcionClan,
   OpcionesCreacion,
@@ -24,11 +22,13 @@ import { espacio, radio } from '@/theme';
 
 /**
  * Parte mecánica de la creación (app.md 3; normas 5 a 10) en formularios, sin
- * IA: aldea, clan, virtudes y defectos, puntos y ramas iniciales. El backend lo
- * comprueba con el motor. Después, el chat con Claude completa el perfil.
+ * IA: aldea, clan, orígenes, virtudes y defectos y ramas iniciales. El backend
+ * lo comprueba con el motor. Los puntos del nivel 1 (normas 8.1) no se reparten
+ * aquí: el personaje se crea con ellos pendientes y el jugador los reparte en la
+ * Ficha antes de su primera sesión (decisión de Ivan, 4-12-2026).
  */
 
-const PASOS = ['Aldea', 'Clan', 'Orígenes', 'Virtudes y defectos', 'Puntos', 'Ramas', 'Tu ninja', 'Resumen'] as const;
+const PASOS = ['Aldea', 'Clan', 'Orígenes', 'Virtudes y defectos', 'Ramas', 'Tu ninja', 'Resumen'] as const;
 type Ramas = Borrador['ramasIniciales'];
 
 /** Sin acentos ni mayúsculas, para comparar nombres de clan. */
@@ -48,8 +48,6 @@ export function AsistenteCreacion() {
   const [clan, setClan] = useState<string | null>(null);
   const [rasgos, setRasgos] = useState<OpcionRasgo[]>([]);
   const [origenes, setOrigenes] = useState<Partial<Record<BloqueOrigen, string>>>({});
-  const [atributos, setAtributos] = useState<Atributos>({ FUE: 0, DES: 0, CCK: 0, INT: 0 });
-  const [cuerpo, setCuerpo] = useState<Cuerpo>({ salud: 9, velocidad: 9, tenketsu: 9, sigilo: 9 });
   const [ramas, setRamas] = useState<Partial<Ramas>>({});
   const [elementos, setElementos] = useState<string[]>([]);
   const [mejoras, setMejoras] = useState<NonNullable<Borrador['mejorasIniciales']>>({});
@@ -64,8 +62,9 @@ export function AsistenteCreacion() {
     aldea: aldeaElegida?.nombre ?? '',
     clan: clan ?? '',
     virtudesDefectos: rasgos.map((r) => ({ nombre: r.nombre, valor: r.valor })),
-    atributos,
-    cuerpo,
+    // Normas 8.1: sin repartir; quedan pendientes para la Ficha.
+    atributos: { FUE: 0, DES: 0, CCK: 0, INT: 0 },
+    cuerpo: { salud: op?.puntos.cuerpoBase ?? 9, velocidad: op?.puntos.cuerpoBase ?? 9, tenketsu: op?.puntos.cuerpoBase ?? 9, sigilo: op?.puntos.cuerpoBase ?? 9 },
     ramasIniciales: ramas as Ramas,
     origenes,
     mejorasIniciales: mejoras,
@@ -82,9 +81,6 @@ export function AsistenteCreacion() {
     );
   }
 
-  const puntosAtr = op.puntos.atributo - (atributos.FUE + atributos.DES + atributos.CCK + atributos.INT);
-  const puntosCuerpo =
-    op.puntos.cuerpo - (cuerpo.salud + cuerpo.velocidad + cuerpo.tenketsu + cuerpo.sigilo - 4 * op.puntos.cuerpoBase);
   const ramasCompletas =
     ['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia', 'Clan'].every((a) => ramas[a as keyof Ramas]) &&
     op.arbolesAcademia.every((a) => (mejoras[a.arbol]?.length ?? 0) === 2);
@@ -96,7 +92,7 @@ export function AsistenteCreacion() {
   const rasgosOk = suma === 0 && tipos.has('virtud') && tipos.has('defecto');
   const faltaDatos = faltaEnDatos(datos);
   const origenesOk = op.origenes.every((b) => origenes[b.bloque]);
-  const listo = [aldea !== null, clan !== null && eleccionHecha, origenesOk, rasgosOk, puntosAtr === 0 && puntosCuerpo === 0, ramasCompletas, !faltaDatos, true][paso];
+  const listo = [aldea !== null, clan !== null && eleccionHecha, origenesOk, rasgosOk, ramasCompletas, !faltaDatos, true][paso];
   const motivo = [
     'Elige una aldea.',
     clan === null ? 'Elige un clan.' : `Elige ${eleccion?.cuantos} ${eleccion?.cuantos === 1 ? 'elemento' : 'elementos'} de tu afinidad.`,
@@ -104,7 +100,6 @@ export function AsistenteCreacion() {
     suma !== 0
       ? `Las virtudes y defectos deben sumar 0 (ahora suman ${suma > 0 ? '+' : ''}${suma}).`
       : 'Elige al menos una virtud y un defecto.',
-    'Reparte todos los puntos.',
     'En cada árbol de academia elige una rama y 2 mejoras; en el clan, una rama.',
     faltaDatos ?? '',
     '',
@@ -221,37 +216,7 @@ export function AsistenteCreacion() {
         />
       )}
 
-      {paso === 4 && (
-        <>
-          <Text style={texto.cuerpo}>
-            Reparte {op.puntos.atributo} puntos de atributo y {op.puntos.cuerpo} de cuerpo. El cuerpo empieza en {op.puntos.cuerpoBase} y llega como mucho a {op.puntos.cuerpoMax}.
-          </Text>
-          <Text style={texto.subtitulo}>Atributos (te quedan {puntosAtr})</Text>
-          {(['FUE', 'DES', 'CCK', 'INT'] as const).map((k) => (
-            <Contador
-              key={k}
-              etiqueta={{ FUE: 'Fuerza', DES: 'Destreza', CCK: 'Control de Chakra', INT: 'Inteligencia' }[k]}
-              valor={atributos[k]}
-              menos={atributos[k] > 0}
-              mas={puntosAtr > 0}
-              cambiar={(d) => setAtributos({ ...atributos, [k]: atributos[k] + d })}
-            />
-          ))}
-          <Text style={texto.subtitulo}>Cuerpo (te quedan {puntosCuerpo})</Text>
-          {(['salud', 'velocidad', 'tenketsu', 'sigilo'] as const).map((k) => (
-            <Contador
-              key={k}
-              etiqueta={{ salud: 'Salud', velocidad: 'Velocidad', tenketsu: 'Tenketsu', sigilo: 'Sigilo' }[k]}
-              valor={cuerpo[k]}
-              menos={cuerpo[k] > op.puntos.cuerpoBase}
-              mas={puntosCuerpo > 0 && cuerpo[k] < op.puntos.cuerpoMax}
-              cambiar={(d) => setCuerpo({ ...cuerpo, [k]: cuerpo[k] + d })}
-            />
-          ))}
-        </>
-      )}
-
-      {paso === 5 && clanElegido && (
+      {paso === 4 && clanElegido && (
         <>
           <Text style={texto.cuerpo}>
             En los árboles de academia ya tienes su jutsu base y las técnicas de sus tres ramas. En cada uno, elige una rama para subirla a nivel 1 y 2 de sus mejoras.
@@ -285,14 +250,15 @@ export function AsistenteCreacion() {
         </>
       )}
 
-      {paso === 6 && <FormularioDatos datos={datos} cambiar={setDatos} />}
+      {paso === 5 && <FormularioDatos datos={datos} cambiar={setDatos} />}
 
-      {paso === 7 && (
+      {paso === 6 && (
         <Resumen
           nombre={datos.nombre}
           clan={clanElegido}
           aldea={aldeaElegida?.nombre ?? ''}
           rasgos={rasgos}
+          puntos={op.puntos}
           comprobacion={comprobacion}
           cargando={comprobar.isPending}
         />
@@ -510,41 +476,6 @@ function SelectorRasgos({
   );
 }
 
-function Contador({
-  etiqueta,
-  valor,
-  menos,
-  mas,
-  cambiar,
-}: {
-  etiqueta: string;
-  valor: number;
-  menos: boolean;
-  mas: boolean;
-  cambiar: (d: number) => void;
-}) {
-  const { paleta, texto } = useTema();
-  const boton = (signo: string, activo: boolean, d: number) => (
-    <Pressable
-      onPress={() => cambiar(d)}
-      disabled={!activo}
-      accessibilityRole="button"
-      accessibilityLabel={`${d > 0 ? 'Subir' : 'Bajar'} ${etiqueta}`}
-      style={[styles.paso, { backgroundColor: paleta.superficieAlta, borderColor: paleta.borde }, !activo && styles.desactivada]}
-    >
-      <Text style={texto.subtitulo}>{signo}</Text>
-    </Pressable>
-  );
-  return (
-    <View style={[styles.contador, { borderColor: paleta.borde }]}>
-      <Text style={[texto.cuerpo, { flex: 1 }]}>{etiqueta}</Text>
-      {boton('−', menos, -1)}
-      <Text style={[texto.subtitulo, styles.valor]}>{valor}</Text>
-      {boton('+', mas, 1)}
-    </View>
-  );
-}
-
 function GrupoRamas({
   titulo,
   ramas,
@@ -688,6 +619,7 @@ function Resumen({
   aldea,
   clan,
   rasgos,
+  puntos,
   comprobacion,
   cargando,
 }: {
@@ -695,6 +627,7 @@ function Resumen({
   aldea: string;
   clan: OpcionClan | undefined;
   rasgos: OpcionRasgo[];
+  puntos: OpcionesCreacion['puntos'];
   comprobacion: ComprobacionBorrador | null;
   cargando: boolean;
 }) {
@@ -719,13 +652,17 @@ function Resumen({
         {aldea}, clan {r.clan}
         {clan ? ` (afinidad: ${clan.afinidad})` : ''}.
       </Text>
-      <Text style={texto.cuerpo}>Vida {r.vida} · Chakra {r.chakra} · Ryos {r.ryos} · Bingo {r.bingo}</Text>
+      <Text style={texto.cuerpo}>Ryos {r.ryos} · Bingo {r.bingo}</Text>
       <Text style={texto.cuerpo}>
         Virtudes y defectos: {rasgos.length ? rasgos.map((x) => x.nombre).join(', ') : 'ninguno'}
       </Text>
       {nombre ? <Text style={texto.cuerpo}>Nombre: {nombre}</Text> : null}
       <Text style={texto.suave}>
         Al crear el personaje, Claude escribe su perfil (psicología, apariencia e historia) y, si no has subido imagen, su retrato. Tarda unos segundos. Después no se puede cambiar nada de esto.
+      </Text>
+      {/* Normas 8.1: los puntos del nivel 1 se reparten en la Ficha, y sin repartirlos no se empieza a jugar. */}
+      <Text style={texto.cuerpo}>
+        Después, en tu Ficha, repartirás {puntos.atributo} puntos de atributo y {puntos.cuerpo} de cuerpo. Hasta entonces no podrás empezar tu primera misión.
       </Text>
     </View>
   );
@@ -738,9 +675,6 @@ const styles = StyleSheet.create({
   tarjetaElegida: { borderWidth: 3 },
   desactivada: { opacity: 0.45 },
   fila: { flexDirection: 'row', gap: espacio.s },
-  contador: { flexDirection: 'row', alignItems: 'center', gap: espacio.m, paddingVertical: espacio.xs, borderBottomWidth: 1 },
-  paso: { width: 40, height: 40, borderRadius: radio.m, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  valor: { minWidth: 32, textAlign: 'center' },
   grupo: { gap: espacio.s, marginTop: espacio.s },
   mejora: { paddingHorizontal: espacio.m, paddingVertical: espacio.s, borderRadius: radio.m, borderWidth: 1 },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: espacio.m, padding: espacio.m, borderRadius: radio.m, borderWidth: 1 },

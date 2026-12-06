@@ -97,6 +97,8 @@ export interface ResumenBorrador {
   bingo: number;
   vida: number;
   chakra: number;
+  /** Normas 8.1: puntos del nivel 1 que quedan para la Ficha (Ivan, 4-12-2026: se reparten al final, fuera de la creación). */
+  pendientes: { atributo: number; cuerpo: number; ramaGratis: number };
 }
 
 const str = { type: 'string' };
@@ -176,14 +178,15 @@ export async function comprobarBorrador(
   if (!atrOk) {
     p.push('Los atributos deben ser enteros de 0 o más');
   } else {
+    // Decisión de Ivan (4-12-2026): los puntos del nivel 1 se pueden dejar para la Ficha; lo que falte queda pendiente.
     const suma = valoresAtr.reduce((a, c) => a + c, 0);
-    if (suma !== premio.puntosAtributo) p.push(`Los atributos suman ${suma}; en el nivel 1 se reparten ${premio.puntosAtributo} (normas 8.1)`);
+    if (suma > premio.puntosAtributo) p.push(`Los atributos suman ${suma}; en el nivel 1 se reparten ${premio.puntosAtributo} (normas 8.1)`);
   }
   if (!cuerpoOk) {
     p.push(`Cada estadística de cuerpo va de ${CUERPO_BASE} a ${CUERPO_MAX_BASE} (normas 6.2)`);
   } else {
     const extra = valoresCuerpo.reduce((a, c) => a + c, 0) - 4 * CUERPO_BASE;
-    if (extra !== premio.puntosCuerpo) p.push(`Hay ${extra} puntos de cuerpo repartidos; en el nivel 1 se reparte ${premio.puntosCuerpo} (normas 8.1)`);
+    if (extra > premio.puntosCuerpo) p.push(`Hay ${extra} puntos de cuerpo repartidos; en el nivel 1 se reparte ${premio.puntosCuerpo} (normas 8.1)`);
   }
 
   // Normas 7: virtudes y defectos.
@@ -234,6 +237,11 @@ export async function comprobarBorrador(
       // Normas 6.3.
       vida: calcularVida(cuerpo, atr),
       chakra: calcularChakra(cuerpo, atr),
+      pendientes: {
+        atributo: premio.puntosAtributo - valoresAtr.reduce((a, c) => a + c, 0),
+        cuerpo: premio.puntosCuerpo - (valoresCuerpo.reduce((a, c) => a + c, 0) - 4 * CUERPO_BASE),
+        ramaGratis: 0,
+      },
     },
   };
 }
@@ -277,6 +285,7 @@ export async function comprobarFicha(
       chakraActual: resumen.chakra,
       atributos: e.atributos,
       cuerpo: e.cuerpo,
+      pendientes: resumen.pendientes,
       datos: {
         basicos: {
           apodo: e.apodo?.trim() ?? '',

@@ -95,6 +95,17 @@ describe('comprobarFicha', () => {
     }
   });
 
+  it('los puntos del nivel 1 sin repartir quedan pendientes para la Ficha (normas 8.1; Ivan, 4-12-2026)', async () => {
+    const completa = await comprobarFicha(hyuga(), rutaDocs);
+    expect(completa.ficha!.pendientes).toEqual({ atributo: 0, cuerpo: 0, ramaGratis: 0 });
+    const sinRepartir = await comprobarFicha(
+      hyuga({ atributos: { FUE: 0, DES: 0, CCK: 0, INT: 0 }, cuerpo: { salud: 9, velocidad: 9, tenketsu: 9, sigilo: 9 } }),
+      rutaDocs,
+    );
+    expect(sinRepartir.problemas).toEqual([]);
+    expect(sinRepartir.ficha!.pendientes).toEqual({ atributo: 15, cuerpo: 1, ramaGratis: 0 });
+  });
+
   it('Primer Acto empieza con +10 de Bingo (normas 9.4)', async () => {
     const { ficha } = await comprobarFicha(
       hyuga({ virtudesDefectos: [{ nombre: 'Primer Acto', valor: 3 }, { nombre: 'Último Acto', valor: -3 }] }),
