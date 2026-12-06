@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import cors from '@fastify/cors';
-import { nivelPorExp } from '@shinobi/motor';
+import { nivelPorExp, tratoPorVinculo } from '@shinobi/motor';
 import Fastify from 'fastify';
 
 import type { VerificarToken } from './auth.js';
@@ -308,6 +308,33 @@ export function construirServidor(deps: Dependencias) {
         throw error;
       }
       return estadoDe(req.jugadorId);
+    });
+
+    /**
+     * Pantalla «Historia» (decisión de Ivan, 04-12-2026): el diario de misiones y
+     * los NPC que conoce el PJ con su trato. Sin secretos: ni notas del narrador,
+     * ni ganchos, ni fichas de NPC (normas 16).
+     */
+    privado.get('/historia', async (req) => {
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      if (!partida.ficha) throw new ErrorConMotivo(404, 'Todavía no tienes personaje');
+      const c = await deps.sesion.contexto(partida.id);
+      return {
+        diario: c.diario.map((d) => ({
+          tipo: d.tipo,
+          rango: d.rangoFinal === 'A_PLUS' ? 'A+' : d.rangoFinal,
+          resultado: d.resultado,
+          resumen: d.resumen,
+          fechaMundo: d.recompensa.fechaMundo,
+          exp: d.recompensa.exp,
+          ryos: d.recompensa.ryos,
+          ...(d.recompensa.nuevoRango ? { nuevoRango: d.recompensa.nuevoRango } : {}),
+        })),
+        npcs: c.npcs
+          .filter((n) => n.ficha.conocido !== false)
+          .map((n) => ({ nombre: n.nombre, papel: n.papel, estado: n.estado, trato: tratoPorVinculo(n.vinculo) })),
+        misionEnCurso: c.mision ? { tipo: c.mision.tipo, rango: c.mision.rangoFinal === 'A_PLUS' ? 'A+' : (c.mision.rangoFinal ?? c.mision.rangoInicial) } : null,
+      };
     });
 
     privado.get('/ficha', async (req) => {
