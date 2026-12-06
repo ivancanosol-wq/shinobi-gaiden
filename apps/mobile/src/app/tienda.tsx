@@ -1,22 +1,21 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { useEstadoPartida, useTienda } from '@/api/consultas';
-import { formatoRyos, puntosOcupados } from '@/api/tienda-logica';
+import { useComprar, useEstadoPartida, useTienda } from '@/api/consultas';
+import { formatoRyos, fraseRechazo, puntosOcupados, saludoVendedor } from '@/api/tienda-logica';
 import type { CategoriaTienda, EstadoTienda, ObjetoTienda } from '@/api/tipos';
 import { SimboloAldea } from '@/aldeas';
-import { Chat } from '@/components/chat';
 import { DibujoObjeto } from '@/components/dibujos-objetos';
 import { Icono } from '@/components/iconos';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
 
 /**
- * Tienda (app.md 9; normas 15.6): escena on-rol con Claude de vendedor.
- * Arriba el mostrador (lugar, Ryos y espacio libre), en medio las estanterías
- * con todo el catálogo (15.5) y abajo el chat con el vendedor. Tocar un objeto
- * enseña qué hace; «Pedírselo» escribe al vendedor. Quien vende y descuenta
- * los Ryos es el vendedor (Claude), con las reglas de tienda-logica.
+ * Tienda (app.md 9; normas 15.6): automática, sin IA (decisión del usuario,
+ * 6-12-2026). Arriba el mostrador (lugar, Ryos), en medio las estanterías con
+ * todo el catálogo (15.5) y abajo lo que dice el vendedor, con frases fijas.
+ * Tocar un objeto enseña qué hace; «Comprar» llama a POST /tienda/comprar, que
+ * comprueba Ryos, espacio y deudas con el motor.
  */
 const CATEGORIAS: { id: CategoriaTienda; titulo: string }[] = [
   { id: 'arrojadizas', titulo: 'Arrojadizas' },
@@ -34,13 +33,24 @@ export default function Tienda() {
   const [categoria, setCategoria] = useState<CategoriaTienda>('arrojadizas');
   const [elegido, setElegido] = useState<ObjetoTienda | null>(null);
   const [busqueda, setBusqueda] = useState('');
-  const [pedido, setPedido] = useState<{ texto: string; n: number } | null>(null);
+  const [lineas, setLineas] = useState<Linea[]>([]);
+  const comprarObjeto = useComprar();
   const { paleta, texto } = useTema();
 
+  const anadir = (...nuevas: Omit<Linea, 'id'>[]) =>
+    setLineas((l) => [...l, ...nuevas.map((n, i) => ({ ...n, id: `${Date.now()}-${l.length + i}` }))]);
+
   const pedir = (o: ObjetoTienda, cantidad: number) => {
-    const texto = cantidad > 1 ? `Quiero comprar ${cantidad} de ${o.nombre}.` : `Quiero comprar ${o.nombre}.`;
-    setPedido((p) => ({ texto, n: (p?.n ?? 0) + 1 }));
+    if (comprarObjeto.isPending) return;
+    anadir({ autor: 'jugador', texto: cantidad > 1 ? `Me llevo ${cantidad} de ${o.nombre}.` : `Me llevo ${o.nombre}.` });
     setElegido(null);
+    comprarObjeto.mutate(
+      { objeto: o.nombre, cantidad },
+      {
+        onSuccess: (r) => anadir({ autor: 'vendedor', texto: r.compra.mensaje }),
+        onError: (e) => anadir({ autor: 'vendedor', texto: fraseRechazo((e as Error).message) }),
+      },
+    );
   };
 
   return (
@@ -98,8 +108,46 @@ export default function Tienda() {
           {elegido ? <Detalle key={elegido.nombre} objeto={elegido} tienda={data} pedir={pedir} cerrar={() => setElegido(null)} /> : null}
         </>
       )}
-      <Chat modo="TIENDA" placeholder="Habla con el vendedor…" pedido={pedido} />
+      {data ? <Vendedor saludo={saludoVendedor(data.lugar)} lineas={lineas} ocupado={comprarObjeto.isPending} /> : null}
     </View>
+  );
+}
+
+/** Lo que se ha dicho en el mostrador (solo en pantalla; no se guarda). */
+interface Linea {
+  id: string;
+  autor: 'vendedor' | 'jugador';
+  texto: string;
+}
+
+/** El vendedor contesta con frases fijas, sin IA: saludo, venta o por qué no se puede. */
+function Vendedor({ saludo, lineas, ocupado }: { saludo: string; lineas: Linea[]; ocupado: boolean }) {
+  const { paleta } = useTema();
+  const todas: Linea[] = [{ id: 'saludo', autor: 'vendedor', texto: saludo }, ...lineas];
+  return (
+    <FlatList
+      style={{ flex: 1 }}
+      data={[...todas].reverse()}
+      inverted
+      keyExtractor={(l) => l.id}
+      contentContainerStyle={styles.lineas}
+      ListHeaderComponent={ocupado ? <Text style={[styles.mini, { color: paleta.textoSuave, padding: espacio.s }]}>El vendedor lo busca…</Text> : undefined}
+      renderItem={({ item }) => {
+        const propia = item.autor === 'jugador';
+        return (
+          <View
+            style={[
+              styles.linea,
+              propia
+                ? { alignSelf: 'flex-end', backgroundColor: paleta.superficieAlta, borderColor: paleta.borde }
+                : { alignSelf: 'flex-start', backgroundColor: paleta.superficie, borderColor: paleta.borde, borderLeftColor: paleta.acento, borderLeftWidth: 3 },
+            ]}
+          >
+            <Text style={[styles.lineaTexto, { color: paleta.texto }]}>{item.texto}</Text>
+          </View>
+        );
+      }}
+    />
   );
 }
 
@@ -184,7 +232,7 @@ function Estanteria({
   );
 }
 
-/** Lo que hace el objeto elegido, y «Pedírselo» al vendedor. */
+/** Lo que hace el objeto elegido, y «Comprar». */
 function Detalle({
   objeto,
   tienda,
@@ -262,12 +310,16 @@ function Detalle({
         ) : null}
         <Pressable
           onPress={() => pedir(objeto, cantidad)}
-          disabled={!tienda.abierta}
+          disabled={!!aviso}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.pedir, { backgroundColor: paleta.acento }, pressed && { opacity: 0.85 }]}
+          style={({ pressed }) => [
+            styles.pedir,
+            { backgroundColor: aviso ? paleta.bloqueado : paleta.acento },
+            pressed && { opacity: 0.85 },
+          ]}
         >
           <Text style={[styles.pedirTexto, { color: paleta.acentoTexto }]}>
-            Pedírselo{cantidad > 1 ? ` · ${formatoRyos(objeto.precio * cantidad)}` : ' al vendedor'}
+            Comprar · {formatoRyos(objeto.precio * cantidad)} Ryos
           </Text>
         </Pressable>
       </View>
@@ -355,4 +407,7 @@ const styles = StyleSheet.create({
   numero: { fontSize: 16, fontWeight: '700', minWidth: 22, textAlign: 'center' },
   pedir: { flex: 1, borderRadius: radio.s, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   pedirTexto: { fontFamily: fuentes.titulo, fontSize: 14 },
+  lineas: { padding: espacio.m, gap: espacio.s },
+  linea: { maxWidth: '88%', borderWidth: 1, borderRadius: radio.m, paddingHorizontal: espacio.m, paddingVertical: espacio.s },
+  lineaTexto: { fontSize: 14, lineHeight: 20 },
 });

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { CambiosFicha, DatosSesion } from './datos-sesion.js';
 import { fichaParaApp } from './ficha-datos.js';
-import { estadoTienda, herramientaVender } from './tienda.js';
+import { comprarEnTienda, estadoTienda } from './tienda.js';
 
 const rutaDocs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'docs');
 
@@ -53,26 +53,30 @@ describe('Tienda en el servidor (app.md 9, normas 15)', () => {
     expect((await estadoTienda({ misionActiva: { enPausaExamen: true }, ficha: ficha() }, rutaDocs)).abierta).toBe(true);
   });
 
-  it('vender: descuenta los Ryos y guarda los objetos; la ficha los enseña en su categoría', async () => {
+  it('comprar: descuenta los Ryos, guarda los objetos y el vendedor contesta con una frase fija', async () => {
     const f = ficha();
     const { sesion, cambios } = sesionFalsa();
-    const vender = herramientaVender({ sesion, rutaDocs, partidaId: 'p1', ficha: f });
-    const r = (await vender.ejecutar({ objeto: 'kunai', cantidad: 2 })) as { precio: number; ryosQuedan: number };
-    expect(r.ryosQuedan).toBe(1000 - r.precio);
-    expect(cambios[0]!.ryos).toBe(r.ryosQuedan);
-    const app = await fichaParaApp({ ...f, pendientes: {} } as never, { diaMundo: 1, estacionMundo: 'PRIMAVERA', anioMundo: 100 }, rutaDocs);
+    const r = await comprarEnTienda(sesion, { id: 'p1', misionActiva: null, ficha: f }, { objeto: 'kunai', cantidad: 2 }, rutaDocs);
+    expect(r.ryos).toBe(1000 - r.precio);
+    expect(r.mensaje).toContain('2 de Kunai');
+    expect(cambios[0]!.ryos).toBe(r.ryos);
+    const datos = cambios[0]!.datos as typeof f.datos;
+    const app = await fichaParaApp({ ...f, datos, pendientes: {} } as never, { diaMundo: 1, estacionMundo: 'PRIMAVERA', anioMundo: 100 }, rutaDocs);
     expect(app.inventario.arrojadizas.map((o) => o.nombre)).toEqual(['Kunai', 'Kunai']);
     expect(app.equipo).toEqual(['Bandana Ninja', 'Porta-Kunais', 'Porta-Utilidades Ninja']);
   });
 
-  it('vender: rechaza sin dinero, con deudas, sin espacio o si no existe, sin cambiar nada', async () => {
+  it('comprar: rechaza sin dinero, con deudas, sin espacio, cerrada o si no existe, sin cambiar nada', async () => {
     const { sesion, cambios } = sesionFalsa();
-    const vender = (f: ReturnType<typeof ficha>) => herramientaVender({ sesion, rutaDocs, partidaId: 'p1', ficha: f });
-    await expect(vender(ficha({ ryos: 1 })).ejecutar({ objeto: 'Katana' })).rejects.toThrow(/Te faltan/);
-    await expect(vender(ficha({ ryos: -10 })).ejecutar({ objeto: 'Kunai' })).rejects.toThrow(/deudas/);
-    await expect(vender(ficha({ ryos: 99999 })).ejecutar({ objeto: 'Kunai', cantidad: 6 })).rejects.toThrow(/No cabe/);
-    await expect(vender(ficha()).ejecutar({ objeto: 'Katana', cantidad: 2 })).rejects.toThrow(/de uno en uno/);
-    await expect(vender(ficha()).ejecutar({ objeto: 'Rasengan' })).rejects.toThrow(/catálogo/);
+    const comprar = (f: ReturnType<typeof ficha>, pedido: { objeto?: unknown; cantidad?: unknown }, mision: { enPausaExamen: boolean } | null = null) =>
+      comprarEnTienda(sesion, { id: 'p1', misionActiva: mision, ficha: f }, pedido, rutaDocs);
+    await expect(comprar(ficha({ ryos: 1 }), { objeto: 'Katana' })).rejects.toThrow(/Te faltan/);
+    await expect(comprar(ficha({ ryos: -10 }), { objeto: 'Kunai' })).rejects.toThrow(/deudas/);
+    await expect(comprar(ficha({ ryos: 99999 }), { objeto: 'Kunai', cantidad: 6 })).rejects.toThrow(/No cabe/);
+    await expect(comprar(ficha(), { objeto: 'Katana', cantidad: 2 })).rejects.toThrow(/de uno en uno/);
+    await expect(comprar(ficha(), { objeto: 'Kunai', cantidad: 0 })).rejects.toThrow(/Cantidad/);
+    await expect(comprar(ficha(), { objeto: 'Rasengan' })).rejects.toThrow(/catálogo/);
+    await expect(comprar(ficha(), { objeto: 'Kunai' }, { enPausaExamen: false })).rejects.toThrow(/cerrada/);
     expect(cambios).toEqual([]);
   });
 });

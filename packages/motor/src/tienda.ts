@@ -2,8 +2,9 @@
  * Tienda: catálogo, precios, espacio y compras.
  * Referencia: normas-juego-shinobi.md, secciones 7, 8.2, 15.1, 15.5 y 15.6.
  *
- * Lo usan el servidor (herramienta de venta del vendedor) y la demo web de la
- * app, así que las reglas son las mismas en los dos sitios.
+ * Lo usan el servidor (POST /tienda/comprar) y la demo web de la app, así que
+ * las reglas son las mismas en los dos sitios. La Tienda es automática, sin IA:
+ * el vendedor contesta con frases ya escritas (decisión del usuario, 6-12-2026).
  */
 import { CAPACIDAD_POR_CATEGORIA, DESCUENTO_ADINERADO, precioTienda, RECARGO_COMPRADOR_IMPULSIVO } from "./ryos.js";
 
@@ -216,4 +217,37 @@ export function maximoCompra(c: Comprador, objeto: ObjetoCatalogo): number {
 export function buscarObjeto(catalogo: readonly ObjetoCatalogo[], nombre: string): ObjetoCatalogo | undefined {
   const n = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
   return catalogo.find((o) => n(o.nombre) === n(nombre));
+}
+
+/* ------------------------------------------------------------------ Vendedor */
+/* Frases predefinidas del vendedor (sin IA, decisión del usuario, 6-12-2026). */
+
+/** Saludo al entrar en la tienda (normas 15.6: tienda del lugar donde está el PJ). */
+export function saludoVendedor(lugar: string): string {
+  return lugar === "De camino"
+    ? "Una campanilla suena al abrir la puerta de un puesto junto al camino. Detrás del mostrador, una mujer mayor con un pañuelo en la cabeza levanta la vista. «Pasa, viajero. Mira lo que quieras y dime qué te llevas.»"
+    : `Una campanilla suena al abrir la puerta de la tienda de armas de ${lugar}. Detrás del mostrador, un hombre mayor con delantal de cuero levanta la vista de la piedra de afilar. «Pasa, pasa. Mira lo que quieras de las estanterías y dime qué te llevas.»`;
+}
+
+const CIERRES_VENTA = [
+  "Buena elección. Cuídalo, que no hago devoluciones.",
+  "Aquí tienes. Que te traiga suerte en la próxima misión.",
+  "Hecho. Vuelve cuando quieras, shinobi.",
+  "Trato hecho. Úsalo con cabeza.",
+];
+
+/** Lo que dice el vendedor tras una compra. `turno` elige la frase (0, 1, 2…). */
+export function fraseVenta(nombre: string, cantidad: number, precio: number, ryosQuedan: number, turno = 0): string {
+  const que = cantidad > 1 ? `${cantidad} de ${nombre}` : nombre;
+  const cierre = CIERRES_VENTA[Math.abs(turno) % CIERRES_VENTA.length];
+  return `El vendedor deja ${que} sobre el mostrador. «Son ${formatoRyos(precio)} Ryos. ${cierre}» Te quedan ${formatoRyos(ryosQuedan)} Ryos.`;
+}
+
+/** Lo que dice el vendedor cuando no puede venderte algo; `motivo` sale del motor. */
+export function fraseRechazo(motivo: string): string {
+  if (/deudas/i.test(motivo)) return `El vendedor cruza los brazos. «Primero paga lo que debes, shinobi.» (${motivo})`;
+  if (/faltan/i.test(motivo)) return `El vendedor cuenta tus monedas y niega con la cabeza. «No te llega.» (${motivo})`;
+  if (/cabe/i.test(motivo)) return `El vendedor mira tu equipo. «¿Y dónde piensas meterlo?» (${motivo})`;
+  if (/cerrada/i.test(motivo)) return `La puerta está cerrada. (${motivo})`;
+  return `El vendedor niega con la cabeza. «Eso no puede ser.» (${motivo})`;
 }

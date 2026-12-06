@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
-import { ajustePrecio, buscarObjeto, comprarVarios, formatoRyos, leerCatalogo, maximoCompra, motivoNoCompra, precioFinal, type Comprador } from "./tienda.js";
+import { ajustePrecio, buscarObjeto, comprarVarios, fraseRechazo, fraseVenta, saludoVendedor, formatoRyos, leerCatalogo, maximoCompra, motivoNoCompra, precioFinal, type Comprador } from "./tienda.js";
 
 const md = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../docs/objetos.md"), "utf8");
 const catalogo = leerCatalogo(md);
@@ -55,5 +55,17 @@ describe("Tienda (normas 15)", () => {
     expect(maximoCompra(vacio(), kunai)).toBe(5);
     expect(maximoCompra({ ...vacio(), ryos: kunai.precio * 2 }, kunai)).toBe(2);
     expect(formatoRyos(12500)).toBe("12.500");
+  });
+
+  it("vendedor sin IA: frases fijas de saludo, venta y rechazo (decisión del usuario, 6-12-2026)", () => {
+    expect(saludoVendedor("Konoha")).toContain("Konoha");
+    expect(saludoVendedor("De camino")).toContain("camino");
+    const v = fraseVenta("Kunai", 2, 1250, 1750, 5);
+    expect(v).toContain("2 de Kunai");
+    expect(v).toContain("1.250 Ryos");
+    expect(v).toContain("Te quedan 1.750 Ryos");
+    expect(fraseRechazo("Te faltan 10 Ryos.")).toContain("Te faltan 10 Ryos.");
+    expect(fraseRechazo("Tienes deudas: con Ryos en negativo no se puede comprar.")).toContain("Primero paga");
+    expect(fraseRechazo("No cabe: te quedan 0 puntos libres y ocupa 1.")).toContain("meterlo");
   });
 });

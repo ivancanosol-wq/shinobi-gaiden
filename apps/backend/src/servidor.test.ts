@@ -563,23 +563,24 @@ describe('servidor', () => {
     expect(bien.json().ficha.pendientes).toEqual({ atributos: 0, cuerpo: 0, nivelesRama: 0 });
   });
 
-  it('Tienda: estanterías, saludo sin IA y vendedor con Haiku y la herramienta vender (app.md 9)', async () => {
+  it('Tienda automática sin IA: estanterías y compra directa (decisión del usuario, 6-12-2026)', async () => {
     partidas.get('jugador-1')!.ficha = { ...fichaBase, rango: 'GENIN', pendientes: {} } as typeof fichaBase;
     const t = (await pedir('/tienda', token)).json();
     expect(t.abierta).toBe(true);
     expect(t.objetos.some((o: { nombre: string }) => o.nombre === 'Kunai')).toBe(true);
-    const saludo = (await pedir('/chat/TIENDA/mensajes', token)).json();
-    expect(saludo).toHaveLength(1);
-    expect(saludo[0].contenido).toContain('Konoha');
-    const r = await pedir('/chat/TIENDA/mensajes', token, 'POST', { contenido: 'Quiero comprar 2 de Kunai.' });
+    const antes = peticiones.length;
+    const r = await pedir('/tienda/comprar', token, 'POST', { objeto: 'Kunai', cantidad: 2 });
     expect(r.statusCode).toBe(200);
-    const p = peticiones.at(-1)!;
-    expect(p.modelo).toBe('claude-haiku-5-5');
-    expect(p.herramientas!.map((h) => h.definicion.name)).toEqual(['vender']);
-    expect(p.sistema[1]!.text).toContain('<catalogo>');
+    expect(r.json().compra).toMatchObject({ objeto: 'Kunai', cantidad: 2 });
+    expect(r.json().compra.mensaje).toContain('2 de Kunai');
+    // Sin llamar a Claude.
+    expect(peticiones.length).toBe(antes);
+    // El chat de la Tienda ya no existe.
+    expect((await pedir('/chat/TIENDA/mensajes', token, 'POST', { contenido: 'Hola' })).statusCode).toBe(503);
+    expect((await pedir('/tienda/comprar', token, 'POST', { objeto: 'Rasengan' })).statusCode).toBe(404);
     // Con una misión a medias, cerrada (normas 15.6).
     partidas.get('jugador-1')!.misionActiva = { enPausaExamen: false };
-    expect((await pedir('/chat/TIENDA/mensajes', token, 'POST', { contenido: 'Hola' })).statusCode).toBe(409);
+    expect((await pedir('/tienda/comprar', token, 'POST', { objeto: 'Kunai' })).statusCode).toBe(409);
     partidas.get('jugador-1')!.misionActiva = null;
   });
 

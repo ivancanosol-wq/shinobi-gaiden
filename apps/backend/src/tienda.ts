@@ -3,7 +3,7 @@ import {
   buscarObjeto,
   CAPACIDAD_POR_CATEGORIA,
   comprarVarios,
-  formatoRyos,
+  fraseVenta,
   leerCatalogo,
   MAXIMO_POR_COMPRA,
   maximoCompra,
@@ -13,17 +13,16 @@ import {
   type ObjetoCatalogo,
 } from '@shinobi/motor';
 
-import { ErrorHerramienta, type Herramienta } from './claude.js';
 import type { DatosSesion } from './datos-sesion.js';
 import { leerRasgos, type FichaParaEstado } from './estado.js';
 import { inventarioDe } from './ficha-datos.js';
 import { leerDoc } from './prompts.js';
 
 /**
- * Tienda (app.md 9; normas 15): las estanterías (GET /tienda) y la venta.
- * Claude hace de vendedor y vende solo con la herramienta `vender`, que
- * comprueba con el motor los Ryos, el espacio y las deudas (decisión del
- * usuario, 2-12-2026).
+ * Tienda (app.md 9; normas 15): las estanterías (GET /tienda) y la compra
+ * (POST /tienda/comprar). Automática, sin IA: el motor comprueba los Ryos, el
+ * espacio y las deudas, y el vendedor contesta con frases fijas (decisión del
+ * usuario, 6-12-2026; sustituye al vendedor con Claude del 2-12-2026).
  */
 
 const NOMBRE_ALDEA: Record<string, string> = { KONOHA: 'Konoha', KIRI: 'Kiri', SUNA: 'Suna', IWA: 'Iwa', KUMO: 'Kumo' };
@@ -86,96 +85,54 @@ export async function estadoTienda(partida: PartidaParaTienda, rutaDocs: string)
     inventario: c?.inventario ?? { arrojadizas: [], empunadas: [], herramientas: [] },
     capacidad: CAPACIDAD_POR_CATEGORIA,
     bienOrganizado: c?.rasgos.includes('Bien Organizado') ?? false,
-    // Precio con Adinerado o Comprador ya aplicado, como lo cobra el vendedor.
+    // Precio con Adinerado o Comprador ya aplicado, como se cobra.
     objetos: catalogo.map((o) => ({ ...o, precio: precioFinal(o.precio, ajuste.porcentaje), maximo: c ? maximoCompra(c, o) : 1 })),
   };
 }
 
-/** Catálogo en texto para el vendedor: nombre, precio final, tamaño y unidades. */
-export async function catalogoParaVendedor(ficha: FichaParaEstado & { ryos: number }, rutaDocs: string): Promise<string> {
-  const c = await compradorDe(ficha, rutaDocs);
-  const { porcentaje } = ajustePrecio(c.rasgos);
-  const catalogo = await catalogoTienda(rutaDocs);
-  const titulo = { arrojadizas: 'Arrojadizas', empunadas: 'Empuñadas', herramientas: 'Herramientas' } as const;
-  return (Object.keys(titulo) as (keyof typeof titulo)[])
-    .map(
-      (cat) =>
-        `${titulo[cat]}:\n` +
-        catalogo
-          .filter((o) => o.categoria === cat)
-          .map((o) => `- ${o.nombre}: ${formatoRyos(precioFinal(o.precio, porcentaje))} Ryos, ocupa ${o.tamano}${o.municion > 1 ? `, ${o.municion} unidades` : ''}${o.acumulable ? ', se puede comprar varias veces' : ''}. ${o.efectos.join(' · ')}`)
-          .join('\n'),
-    )
-    .join('\n\n');
-}
-
-export function textoInventario(c: Comprador): string {
-  const t = { arrojadizas: 'Arrojadizas', empunadas: 'Empuñadas', herramientas: 'Herramientas' } as const;
-  return (Object.keys(t) as (keyof typeof t)[])
-    .map((k) => {
-      const l = c.inventario[k];
-      const usado = l.reduce((s, o) => s + o.tamano, 0);
-      return `- ${t[k]} (${usado}/${c.capacidad ?? CAPACIDAD_POR_CATEGORIA}): ${l.map((o) => o.nombre).join(', ') || 'vacío'}`;
-    })
-    .join('\n');
-}
-
-export interface ContextoVenta {
-  sesion: DatosSesion;
-  rutaDocs: string;
-  partidaId: string;
-  /** La ficha en memoria: se actualiza tras cada venta para la siguiente. */
-  ficha: FichaParaEstado & { ryos: number };
-}
-
 /**
- * Herramienta del vendedor. Normas 15.6: al comprar se descuentan los Ryos y
- * el objeto entra en el inventario respetando la capacidad (15.1); con deudas
- * no se compra (8.2). Si algo falla, no se vende nada y Claude recibe el motivo.
+ * POST /tienda/comprar (app.md 9; normas 15.6): compra directa, sin IA
+ * (decisión del usuario, 6-12-2026). Normas 15.6: se descuentan los Ryos y el
+ * objeto entra en el inventario respetando la capacidad (15.1); con deudas no
+ * se compra (8.2). Si algo falla no se compra nada y se lanza el motivo.
  */
-export function herramientaVender(ctx: ContextoVenta): Herramienta {
-  return {
-    definicion: {
-      name: 'vender',
-      description:
-        'Vende al jugador un objeto del catálogo. Úsala solo cuando el jugador diga claramente que lo compra (por ejemplo «Quiero comprar 2 de Kunai»). El backend comprueba los Ryos, el espacio del inventario y las deudas, descuenta el dinero y guarda el objeto. Si devuelve un error, no se ha vendido nada: díselo al jugador dentro de la escena.',
-      input_schema: {
-        type: 'object',
-        properties: {
-          objeto: { type: 'string', description: 'Nombre exacto del objeto, como en el catálogo' },
-          cantidad: { type: 'integer', minimum: 1, maximum: MAXIMO_POR_COMPRA, description: 'Solo más de 1 en objetos que se pueden comprar varias veces' },
-        },
-        required: ['objeto'],
-      },
-    },
-    async ejecutar(entrada) {
-      const { objeto, cantidad = 1 } = (entrada ?? {}) as { objeto?: unknown; cantidad?: unknown };
-      const catalogo = await catalogoTienda(ctx.rutaDocs);
-      const o = typeof objeto === 'string' ? buscarObjeto(catalogo, objeto) : undefined;
-      if (!o) throw new ErrorHerramienta('Ese objeto no está en el catálogo de la tienda');
-      const n = Number(cantidad);
-      const antes = await compradorDe(ctx.ficha, ctx.rutaDocs);
-      let r;
-      try {
-        r = comprarVarios(antes, o, n);
-      } catch (e) {
-        throw new ErrorHerramienta((e as Error).message);
-      }
-      const datos = { ...((ctx.ficha.datos as Record<string, unknown>) ?? {}) };
-      const lista = Array.isArray(datos.inventario) ? [...(datos.inventario as unknown[])] : guardadoComoLista(antes);
-      for (let i = 0; i < n; i++) lista.push({ nombre: o.nombre, categoria: o.categoria, tamano: o.tamano, municion: o.municion });
-      datos.inventario = lista;
-      const ryos = r.comprador.ryos;
-      await ctx.sesion.actualizarFicha(ctx.partidaId, { ryos, datos });
-      Object.assign(ctx.ficha, { ryos, datos });
-      return {
-        vendido: `${n > 1 ? `${n} × ` : ''}${o.nombre}`,
-        precio: r.precio,
-        ryosQuedan: ryos,
-        inventario: textoInventario(r.comprador),
-      };
-    },
-  };
+export async function comprarEnTienda(
+  sesion: Pick<DatosSesion, 'actualizarFicha'>,
+  partida: PartidaParaTienda & { id: string },
+  pedido: { objeto?: unknown; cantidad?: unknown },
+  rutaDocs: string,
+): Promise<{ objeto: string; cantidad: number; precio: number; ryos: number; mensaje: string }> {
+  const cerrada = motivoTiendaCerrada(partida);
+  if (cerrada) throw new ErrorTienda(409, cerrada);
+  const ficha = partida.ficha!;
+  const catalogo = await catalogoTienda(rutaDocs);
+  const o = typeof pedido.objeto === 'string' ? buscarObjeto(catalogo, pedido.objeto) : undefined;
+  if (!o) throw new ErrorTienda(404, 'Ese objeto no está en el catálogo de la tienda.');
+  const n = pedido.cantidad === undefined ? 1 : Number(pedido.cantidad);
+  if (!Number.isInteger(n) || n < 1 || n > MAXIMO_POR_COMPRA) throw new ErrorTienda(400, 'Cantidad no válida.');
+  const antes = await compradorDe(ficha, rutaDocs);
+  let r;
+  try {
+    r = comprarVarios(antes, o, n);
+  } catch (e) {
+    throw new ErrorTienda(422, (e as Error).message);
+  }
+  const datos = { ...((ficha.datos as Record<string, unknown>) ?? {}) };
+  const lista = Array.isArray(datos.inventario) ? [...(datos.inventario as unknown[])] : guardadoComoLista(antes);
+  for (let i = 0; i < n; i++) lista.push({ nombre: o.nombre, categoria: o.categoria, tamano: o.tamano, municion: o.municion });
+  datos.inventario = lista;
+  const ryos = r.comprador.ryos;
+  await sesion.actualizarFicha(partida.id, { ryos, datos });
+  return { objeto: o.nombre, cantidad: n, precio: r.precio, ryos, mensaje: fraseVenta(o.nombre, n, r.precio, ryos, lista.length) };
+}
+
+export class ErrorTienda extends Error {
+  constructor(
+    readonly estado: number,
+    mensaje: string,
+  ) {
+    super(mensaje);
+  }
 }
 
 /** Si el inventario estaba guardado por categorías, pasa a lista para seguir añadiendo. */

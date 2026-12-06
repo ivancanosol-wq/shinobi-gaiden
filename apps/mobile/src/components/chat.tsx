@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -24,7 +24,6 @@ export function Chat({
   modo,
   placeholder,
   inicial,
-  pedido,
   saludo,
 }: {
   modo: ModoChat;
@@ -32,8 +31,6 @@ export function Chat({
   saludo?: string;
   placeholder?: string;
   inicial?: string;
-  /** Mensaje que manda otra parte de la pantalla (p. ej. «Pedírselo» en la Tienda). Cambia `n` para mandarlo. */
-  pedido?: { texto: string; n: number } | null;
 }) {
   const { data: mensajes = [], isLoading } = useMensajes(modo);
   const enviar = useEnviarMensaje(modo);
@@ -47,12 +44,6 @@ export function Chat({
     guia && saludo && !isLoading && mensajes.length === 0
       ? [{ id: 'saludo', autor: 'CLAUDE', contenido: saludo } as MensajeChat]
       : mensajes;
-
-  useEffect(() => {
-    if (pedido?.texto) enviar.mutate(pedido.texto);
-    // Solo cuando llega un pedido nuevo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pedido?.n]);
 
   const mandar = () => {
     const contenido = borrador.trim();
