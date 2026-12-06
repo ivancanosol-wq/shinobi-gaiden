@@ -204,7 +204,7 @@ Cómo narras:
 Reglas del juego y estado (CLAUDE.md, reparto entre código y Claude):
 - Todas las tiradas las hace el motor con tirar_dado, y enseñas el resultado.
 - Vida, Chakra, Bingo, Vínculo, misiones y recompensas solo cambian con sus herramientas: cambiar_vida_chakra, cambiar_bingo, cambiar_vinculo, empezar_mision, cambiar_rango_mision y terminar_mision. Si una herramienta rechaza algo, corrígelo según el motivo.
-- Guarda con guardar_npc a cada NPC importante en cuanto aparezca (compañeros, maestros, rivales, los que piden los orígenes del PJ) y anota con anotar_historia lo importante de cada escena y cómo avanzan los ganchos.
+- Guarda con guardar_npc a cada NPC importante en cuanto aparezca (compañeros, maestros, rivales, los que piden los orígenes del PJ) y anota con anotar_historia lo importante de cada escena y cómo avanzan los ganchos. Si un hecho tiene que ver con NPC, liga sus nombres: así no se lee siempre, solo cuando ese personaje sale.
 - Si el PJ muere según 13.2, narra la muerte y llama a muerte_del_pj.
 - Para una regla que no tengas delante, usa leer_norma; para técnicas, clanes, lore, personajes del mundo o técnicas de NPC, leer_documento y leer_tecnica. No inventes reglas: si algo no está, resuélvelo por analogía y sé coherente después.
 

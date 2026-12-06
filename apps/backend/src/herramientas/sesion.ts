@@ -349,15 +349,21 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'anotar_historia',
       description:
-        'Anota en la memoria de la partida un hecho importante para no perder el hilo entre sesiones (normas 19): qué ha pasado, decisiones del PJ, cómo avanza un gancho de sus orígenes, tramas abiertas.',
-      input_schema: esquema({ resumen: { type: 'string' } }),
+        'Anota en la memoria de la partida un hecho importante para no perder el hilo entre sesiones (normas 19): qué ha pasado, decisiones del PJ, cómo avanza un gancho de sus orígenes, tramas abiertas. Si el hecho tiene que ver con NPC importantes, pon sus nombres en personajes: así se guarda con ellos y lo verás al consultar su ficha cuando vuelvan a salir. Los hechos generales (sin personajes) son los que lees al empezar la sesión.',
+      input_schema: esquema({ resumen: { type: 'string' }, personajes: { type: 'array', items: { type: 'string' } } }),
       strict: true,
     },
     async ejecutar(e) {
       const resumen = texto((e as { resumen?: unknown })?.resumen, 'resumen');
-      await ctx.sesion.anotarHistoria(ctx.partida.id, fechaMundo(ctx.partida), resumen);
-      ctx.estado.historia.push({ fechaMundo: fechaMundo(ctx.partida), resumen });
-      return { anotado: true };
+      const pedidos = (e as { personajes?: unknown })?.personajes;
+      // Se guardan con el nombre exacto del NPC importante, si existe.
+      const personajes = [...new Set((Array.isArray(pedidos) ? pedidos : []).map((n) => {
+        const x = ctx.estado.npcs.find((npc) => npc.nombre.toLowerCase() === String(n).trim().toLowerCase());
+        return x ? x.nombre : String(n).trim();
+      }).filter(Boolean))];
+      await ctx.sesion.anotarHistoria(ctx.partida.id, fechaMundo(ctx.partida), resumen, personajes);
+      if (personajes.length === 0) ctx.estado.historia.push({ fechaMundo: fechaMundo(ctx.partida), resumen });
+      return { anotado: true, ...(personajes.length ? { ligadoA: personajes } : {}) };
     },
   };
 
@@ -386,19 +392,35 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'consultar_npc',
       description:
-        'Devuelve la ficha actualizada de un NPC importante: descripción, notas secretas, rango, estado y Vínculo con el PJ. Consúltala antes de sacar a un NPC en escena, o al empezar la escena si ya sabes qué personajes van a salir, para que sea coherente con lo ya contado.',
+        'Devuelve la ficha actualizada de un NPC importante (descripción, notas secretas, rango, estado y Vínculo con el PJ) y los hechos anotados con él en toda la partida. Consúltala antes de sacar a un NPC en escena, o al empezar la escena si ya sabes qué personajes van a salir, para que sea coherente con lo ya contado.',
       input_schema: esquema({ nombres: { type: 'array', items: { type: 'string' } } }),
       strict: true,
     },
     async ejecutar(e) {
       const nombres = (e as { nombres?: unknown })?.nombres;
       if (!Array.isArray(nombres) || nombres.length === 0) throw new ErrorHerramienta('Indica al menos un nombre');
-      return nombres.slice(0, 8).map((n) => {
-        const x = ctx.estado.npcs.find((npc) => npc.nombre.toLowerCase() === String(n).trim().toLowerCase());
-        return x
-          ? { nombre: x.nombre, papel: x.papel, rango: x.rango, estado: x.estado, vinculo: x.vinculo, trato: tratoPorVinculo(x.vinculo), ...x.ficha }
-          : { nombre: String(n), error: 'No hay ningún NPC importante con ese nombre' };
-      });
+      const encontrados = nombres.slice(0, 8).map((n) => ({
+        pedido: String(n),
+        npc: ctx.estado.npcs.find((npc) => npc.nombre.toLowerCase() === String(n).trim().toLowerCase()),
+      }));
+      const hechos = await ctx.sesion.hechosDe(
+        ctx.partida.id,
+        encontrados.flatMap((x) => (x.npc ? [x.npc.nombre] : [])),
+      );
+      return encontrados.map(({ pedido, npc: x }) =>
+        x
+          ? {
+              nombre: x.nombre,
+              papel: x.papel,
+              rango: x.rango,
+              estado: x.estado,
+              vinculo: x.vinculo,
+              trato: tratoPorVinculo(x.vinculo),
+              ...x.ficha,
+              hechos: hechos.filter((h) => h.personajes.includes(x.nombre)).map((h) => `${h.fechaMundo}: ${h.resumen}`),
+            }
+          : { nombre: pedido, error: 'No hay ningún NPC importante con ese nombre' },
+      );
     },
   };
 

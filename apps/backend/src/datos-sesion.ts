@@ -86,7 +86,10 @@ export interface DatosSesion {
   actualizarPartida(partidaId: string, cambios: { marcaBingo?: number; terminada?: boolean }): Promise<void>;
   guardarNpc(partidaId: string, npc: Omit<NpcSesion, 'id'>): Promise<NpcSesion>;
   actualizarNpc(npcId: string, cambios: { vinculo?: number; estado?: string; ficha?: Record<string, unknown> }): Promise<void>;
-  anotarHistoria(partidaId: string, fechaMundo: string, resumen: string): Promise<void>;
+  /** Anota un hecho; si se refiere a NPC, va ligado a ellos y solo se lee cuando salen. */
+  anotarHistoria(partidaId: string, fechaMundo: string, resumen: string, personajes?: string[]): Promise<void>;
+  /** Hechos ligados a estos NPC, de toda la partida (para cuando van a salir en escena). */
+  hechosDe(partidaId: string, nombres: string[]): Promise<{ fechaMundo: string; resumen: string; personajes: string[] }[]>;
 }
 
 const json = (v: unknown) => v as Prisma.InputJsonValue;
@@ -140,7 +143,11 @@ export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
       ]);
       // Lo de misiones ya cerradas está en su resumen: solo se pasan los hechos posteriores.
       const desde = terminadas.at(-1)?.terminadaEn ?? new Date(0);
-      const historia = await prisma.entradaHistoria.findMany({ where: { partidaId, creadaEn: { gt: desde } }, orderBy: { creadaEn: 'asc' } });
+      // Solo los hechos generales: los ligados a un NPC se leen con su ficha (consultar_npc).
+      const historia = await prisma.entradaHistoria.findMany({
+        where: { partidaId, creadaEn: { gt: desde }, personajes: { isEmpty: true } },
+        orderBy: { creadaEn: 'asc' },
+      });
       return {
         mision: mision ? aMision(mision) : null,
         npcs: npcs.map(aNpc),
@@ -212,8 +219,17 @@ export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
       });
     },
 
-    async anotarHistoria(partidaId, fechaMundo, resumen) {
-      await prisma.entradaHistoria.create({ data: { partidaId, fechaMundo, resumen } });
+    async anotarHistoria(partidaId, fechaMundo, resumen, personajes = []) {
+      await prisma.entradaHistoria.create({ data: { partidaId, fechaMundo, resumen, personajes } });
+    },
+
+    async hechosDe(partidaId, nombres) {
+      if (nombres.length === 0) return [];
+      const filas = await prisma.entradaHistoria.findMany({
+        where: { partidaId, personajes: { hasSome: nombres } },
+        orderBy: { creadaEn: 'asc' },
+      });
+      return filas.map((h) => ({ fechaMundo: h.fechaMundo, resumen: h.resumen, personajes: h.personajes }));
     },
   };
 }

@@ -11,6 +11,7 @@ export function sesionFalsa() {
     ficha: [] as CambiosFicha[],
     misionesTerminadas: [] as { resultado: string; ficha: CambiosFicha; contador: number; resumen: string; notasSecretas: string }[],
     historia: [] as string[],
+    hechos: [] as { fechaMundo: string; resumen: string; personajes: string[] }[],
     partida: [] as Record<string, unknown>[],
   };
   let n = 0;
@@ -29,9 +30,11 @@ export function sesionFalsa() {
     },
     guardarNpc: async (_p, npc): Promise<NpcSesion> => ({ id: `npc${++n}`, ...npc }),
     actualizarNpc: async () => {},
-    anotarHistoria: async (_p, _f, r) => {
+    anotarHistoria: async (_p, _f, r, personajes = []) => {
       registro.historia.push(r);
+      registro.hechos.push({ fechaMundo: 'día 1', resumen: r, personajes });
     },
+    hechosDe: async (_p, nombres) => registro.hechos.filter((h) => h.personajes.some((n) => nombres.includes(n))),
   };
   return { sesion, registro };
 }
@@ -130,15 +133,18 @@ describe('herramientas del narrador', () => {
   });
 
   it('NPC: Vínculo inicial por papel y máximo 10 de cambio por misión (normas 16.1)', async () => {
-    const { h } = preparar();
+    const { h, estado } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     await expect(
       h('guardar_npc').ejecutar({ nombre: 'Kaito', papel: 'maestro_equipo', rango: 'CHUNIN', descripcion: 'x', notas: '', conocido: true }),
     ).rejects.toThrow(/Jōnin como mínimo/);
     expect(await h('guardar_npc').ejecutar({ nombre: 'Ren', papel: 'companero_equipo', rango: 'ACADEMIA', descripcion: 'Rival', notas: 'Envidia secreta', conocido: true })).toMatchObject({ vinculo: 5 });
+    // Un hecho ligado a Ren no va a la historia general: sale con su ficha.
+    expect(await h('anotar_historia').ejecutar({ resumen: 'Ren le robó el turno en el examen.', personajes: ['ren'] })).toMatchObject({ ligadoA: ['Ren'] });
+    expect(estado.historia).toEqual([]);
     // La ficha completa se pide cuando va a salir en escena.
     expect(await h('consultar_npc').ejecutar({ nombres: ['ren', 'Nadie'] })).toEqual([
-      expect.objectContaining({ nombre: 'Ren', descripcion: 'Rival', notas: 'Envidia secreta', trato: 'Neutral' }),
+      expect.objectContaining({ nombre: 'Ren', descripcion: 'Rival', notas: 'Envidia secreta', trato: 'Neutral', hechos: ['día 1: Ren le robó el turno en el examen.'] }),
       expect.objectContaining({ nombre: 'Nadie', error: expect.any(String) }),
     ]);
     await expect(h('cambiar_vinculo').ejecutar({ nombre: 'Nadie', cambio: 3, motivo: 'x' })).rejects.toThrow(/guardar_npc/);

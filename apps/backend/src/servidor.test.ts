@@ -217,6 +217,7 @@ describe('servidor', () => {
         },
         actualizarNpc: async () => {},
         anotarHistoria: async () => {},
+        hechosDe: async () => [],
       },
       redactorPara: () => async (p) => {
         peticionesRedactor.push(p);
