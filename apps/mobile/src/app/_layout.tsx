@@ -82,6 +82,7 @@ function Navegacion() {
         <Stack.Screen name="aprendizaje" options={{ title: 'Misión de aprendizaje' }} />
         <Stack.Screen name="ficha" options={{ title: 'Ficha de personaje' }} />
         <Stack.Screen name="normas" options={{ title: 'Normas del juego' }} />
+        <Stack.Screen name="historia" options={{ title: 'Historia' }} />
         <Stack.Screen name="tecnicas" options={{ title: 'Lista de técnicas' }} />
         <Stack.Screen name="tecnicas-lista" options={{ title: 'Técnicas' }} />
         <Stack.Screen name="tecnicas-documento" options={{ title: 'Técnicas' }} />

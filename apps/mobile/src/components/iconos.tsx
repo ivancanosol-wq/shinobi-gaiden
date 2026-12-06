@@ -8,6 +8,8 @@ const TRAZOS = {
   aprendizaje: ['M12 21v-9', 'M12 12c0-4 3-6 7-6 0 4-3 6-7 6z', 'M12 14c0-3-2-5-6-5 0 3 2 5 6 5z', 'M8 21h8'],
   // Tarjeta con retrato: la ficha.
   ficha: ['M3 6h18v12H3z', 'M8 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M5 16c.6-1.6 1.7-2.2 3-2.2s2.4.6 3 2.2', 'M14 10h4M14 13h4'],
+  // Pluma: la historia del personaje.
+  historia: ['M5 19c3-6 7-11 14-15-1 7-6 11-12 13', 'M5 19l4-4', 'M4 21h6'],
   // Libro abierto: las normas.
   normas: ['M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z', 'M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z'],
   // Kunai: las técnicas.

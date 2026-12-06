@@ -71,6 +71,7 @@ export default function Menu() {
           onPress={() => router.push('/aprendizaje')}
         />
         <Losa titulo="Ficha de personaje" icono="ficha" onPress={() => router.push('/ficha')} />
+        <Losa titulo="Historia" icono="historia" onPress={() => router.push('/historia')} />
         <Losa titulo="Normas del juego" icono="normas" onPress={() => router.push('/normas')} />
         <Losa titulo="Lista de técnicas" icono="tecnicas" onPress={() => router.push('/tecnicas')} />
         <Losa

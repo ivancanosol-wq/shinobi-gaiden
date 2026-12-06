@@ -18,6 +18,7 @@ import type {
   EstadoPartida,
   EstadoTienda,
   FichaPJ,
+  HistoriaPJ,
   InfoClave,
   MensajeChat,
   ModoChat,
@@ -483,6 +484,33 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
   if (ruta === '/ficha') {
     if (!s.ficha) return { datos: { ficha: null, texto: 'Aún no tienes ficha.' } };
     return { datos: { ficha: s.ficha, texto: textoFicha(s.ficha) } };
+  }
+  if (ruta === '/historia') {
+    // Historia de ejemplo: sale lo que va pasando en la sesión de la demo.
+    const datos: HistoriaPJ = {
+      diario:
+        s.pasoSesion > 3
+          ? [
+              {
+                tipo: 'ACADEMIA',
+                rango: 'E',
+                resultado: 'EXITO',
+                resumen:
+                  'Examen final de la academia: recuperó el pergamino del bosque del norte tras un encontronazo con su rival, que también lo buscaba. El instructor le entregó la bandana.',
+                fechaMundo: 'Día 1',
+                exp: 50,
+                ryos: 450,
+                nuevoRango: 'Genin',
+              },
+            ]
+          : [],
+      npcs: [
+        ...(s.pasoSesion > 0 ? [{ nombre: 'Instructor de la academia', papel: 'otro', estado: 'VIVO', trato: 'Neutral' }] : []),
+        ...(s.pasoSesion > 2 ? [{ nombre: 'Rival de la academia', papel: 'companero_equipo', estado: 'VIVO', trato: 'Neutral' }] : []),
+      ],
+      misionEnCurso: s.misionActiva ? { tipo: 'ACADEMIA', rango: 'E' } : null,
+    };
+    return { datos };
   }
   if (ruta === '/normas') return { datos: { texto: datos.normas } };
   if (ruta === '/tecnicas') return { datos: { categorias: datos.tecnicas.categorias } };
