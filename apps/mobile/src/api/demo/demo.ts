@@ -8,7 +8,7 @@
  * La app de Android nunca carga este archivo (solo lo importan los .web.ts).
  */
 import datos from '@/api/demo/datos-demo.json';
-import { ajustePrecio, comprarVarios, formatoRyos, leerCatalogo, maximoCompra, precioFinal } from '@/api/tienda-logica';
+import { ajustePrecio, buscarObjeto, comprarVarios, fraseVenta, leerCatalogo, maximoCompra, precioFinal } from '@/api/tienda-logica';
 import type {
   Aldea,
   ArbolPJ,
@@ -67,16 +67,12 @@ function estadoInicial() {
     /** Árboles con número de rama y mejoras por posición, para el reparto (la ficha de la app solo lleva nombres). */
     arboles: [] as ArbolDemo[],
     gasto: 0,
+    compras: 0,
     chats: {
       CREACION: [],
       SESION: [],
       APRENDIZAJE: [],
-      TIENDA: [
-        msg(
-          'CLAUDE',
-          'Una campanilla suena al abrir la puerta. Detrás del mostrador, un hombre mayor con delantal de cuero levanta la vista de la piedra de afilar. «Pasa, pasa. Mira lo que quieras de las estanterías y dime qué te llevas.»',
-        ),
-      ],
+      TIENDA: [],
       FICHA: [],
       NORMAS: [],
     } as Record<ModoChat, MensajeChat[]>,
@@ -384,37 +380,33 @@ function tienda(): EstadoTienda {
   };
 }
 
-const FRASES_VENTA = [
-  'Buena elección. Cuídalo, que no hago devoluciones.',
-  'Aquí tienes. Que te traiga suerte en la próxima misión.',
-  'Hecho. Vuelve cuando quieras, shinobi.',
-];
-
-/** En la app de verdad vende Claude con la herramienta «vender» del servidor, con las mismas reglas del motor. */
-function venta(texto: string): string {
-  const t = texto.toLowerCase();
-  const objeto = [...CATALOGO].sort((a, b) => b.nombre.length - a.nombre.length).find((o) => t.includes(o.nombre.toLowerCase()));
+/** POST /tienda/comprar: las mismas reglas del motor que el servidor, sin IA. */
+function comprarDemo(cuerpo: { objeto?: unknown; cantidad?: unknown } | undefined): Resultado {
   const f = s.ficha;
-  if (!objeto || !f) {
-    if (/compr|quiero|dame|vend/.test(t)) return 'El vendedor se rasca la barba. «Eso no lo tengo. Mira las estanterías, todo lo que vendo está ahí.»';
-    return 'El vendedor apoya los codos en el mostrador. «Aquí se viene a comprar, shinobi. Dime qué te llevas.»\n\n[Demo: en la app de verdad el vendedor es Claude y contesta a lo que le digas.]';
-  }
-  const num = t.match(/(\d+)/);
-  const cantidad = num ? Math.min(10, Number(num[1])) : 1;
+  if (!f) return { codigo: 409, motivo: 'Primero crea tu personaje.' };
+  if (s.misionActiva) return { codigo: 409, motivo: 'La tienda está cerrada mientras tengas una misión a medias.' };
+  const o = typeof cuerpo?.objeto === 'string' ? buscarObjeto(CATALOGO, cuerpo.objeto) : undefined;
+  if (!o) return { codigo: 404, motivo: 'Ese objeto no está en el catálogo de la tienda.' };
+  const n = cuerpo?.cantidad === undefined ? 1 : Number(cuerpo.cantidad);
   try {
-    const r = comprarVarios(f, objeto, cantidad);
+    const r = comprarVarios(f, o, n);
     s.ficha = r.ficha;
-    const frase = FRASES_VENTA[Math.floor(Math.random() * FRASES_VENTA.length)];
-    const que = cantidad > 1 ? `${cantidad} de ${objeto.nombre.toLowerCase()}` : objeto.nombre.toLowerCase();
-    return `El vendedor saca ${que} de la estantería y lo deja sobre el mostrador. «Son ${formatoRyos(r.precio)} Ryos. ${frase}»\n\n(−${formatoRyos(r.precio)} Ryos · ${cantidad > 1 ? `${cantidad} × ` : ''}${objeto.nombre} al inventario)`;
+    s.compras++;
+    const ryos = r.ficha.ryos;
+    return {
+      datos: {
+        compra: { objeto: o.nombre, cantidad: n, precio: r.precio, ryos, mensaje: fraseVenta(o.nombre, n, r.precio, ryos, s.compras) },
+        tienda: tienda(),
+        estado: estado(),
+      },
+    };
   } catch (e) {
-    return `El vendedor niega con la cabeza. «No puede ser.» (${(e as Error).message})`;
+    return { codigo: 422, motivo: (e as Error).message };
   }
 }
 
 function responder(modo: ModoChat, texto: string): MensajeChat[] {
   s.gasto += 0.004;
-  if (modo === 'TIENDA') return [msg('CLAUDE', venta(texto))];
   if (modo === 'SESION' && s.ficha) return [msg('CLAUDE', pasoSesion())];
   if (modo === 'FICHA' || modo === 'NORMAS') {
     return [
@@ -493,6 +485,7 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     return d ? { datos: d } : { codigo: 404, motivo: 'Esa lista de técnicas no existe' };
   }
   if (ruta === '/tienda') return { datos: tienda() };
+  if (ruta === '/tienda/comprar' && metodo === 'POST') return comprarDemo(cuerpo);
   if (ruta === '/chat/SESION/iniciar') {
     if (!s.ficha) return { codigo: 409, motivo: 'Aún no tienes ficha.' };
     if (!s.misionActiva && estado().puntosSinRepartir)

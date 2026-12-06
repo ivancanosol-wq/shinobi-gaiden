@@ -318,7 +318,7 @@ export interface DocumentoTecnicas {
 }
 
 /* ------------------------------------------------------------------------ */
-/* Tienda (app.md 9; normas 15): Claude de vendedor.                          */
+/* Tienda (app.md 9; normas 15): automática, sin IA (6-12-2026).             */
 /* ------------------------------------------------------------------------ */
 
 export type CategoriaTienda = 'arrojadizas' | 'empunadas' | 'herramientas';
@@ -342,7 +342,7 @@ export interface ObjetoTienda {
   efectos: string[];
 }
 
-/** GET /tienda: lo que se ve en las estanterías. Las compras las hace el vendedor (Claude) en el chat. */
+/** GET /tienda: lo que se ve en las estanterías. Se compra con POST /tienda/comprar. */
 export interface EstadoTienda {
   abierta: boolean;
   motivoCerrada: string | null;
@@ -402,4 +402,11 @@ export interface PedidoReparto {
   atributos?: Partial<FichaPJ['atributos']>;
   cuerpo?: Partial<FichaPJ['cuerpo']>;
   rama?: { id: string; mejoras: number[]; especialidad?: string };
+}
+
+/** POST /tienda/comprar `{ objeto, cantidad }`: compra directa validada por el motor. */
+export interface RespuestaCompra {
+  compra: { objeto: string; cantidad: number; precio: number; ryos: number; mensaje: string };
+  tienda: EstadoTienda;
+  estado: EstadoPartida;
 }

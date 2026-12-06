@@ -17,6 +17,7 @@ import type {
   PedidoReparto,
   OpcionesCreacion,
   RespuestaChat,
+  RespuestaCompra,
 } from '@/api/tipos';
 
 export const queryClient = new QueryClient({
@@ -63,11 +64,6 @@ export function useEnviarMensaje(modo: ModoChat) {
       ]);
       // Claude cambia el estado con herramientas: refrescamos barras y bloqueos.
       cliente.setQueryData(claves.estado, respuesta.estado);
-      // En la Tienda el vendedor puede haber vendido algo: Ryos e inventario.
-      if (modo === 'TIENDA') {
-        cliente.invalidateQueries({ queryKey: ['tienda'] });
-        cliente.invalidateQueries({ queryKey: claves.ficha });
-      }
     },
   });
 }
@@ -225,6 +221,20 @@ export function useTienda() {
   return useQuery({
     queryKey: ['tienda'],
     queryFn: () => api<EstadoTienda>('/tienda'),
+  });
+}
+
+/** Compra directa en la Tienda, sin IA: el backend la comprueba con el motor (normas 15). */
+export function useComprar() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (pedido: { objeto: string; cantidad: number }) =>
+      api<RespuestaCompra>('/tienda/comprar', { method: 'POST', body: JSON.stringify(pedido) }),
+    onSuccess: (r) => {
+      cliente.setQueryData(['tienda'], r.tienda);
+      cliente.setQueryData(claves.estado, r.estado);
+      cliente.invalidateQueries({ queryKey: claves.ficha });
+    },
   });
 }
 

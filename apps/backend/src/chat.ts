@@ -11,10 +11,8 @@ import { comprobarBorrador, guardarFicha } from './herramientas/ficha.js';
 import { buscarSeccion, seccionesDe } from './documentos.js';
 import type { DatosSesion } from './datos-sesion.js';
 import { herramientasSesion, RANGO_MOTOR } from './herramientas/sesion.js';
-import { aperturaCreacion, aperturaTienda, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion, sistemaTienda } from './prompts.js';
+import { aperturaCreacion, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
-import { catalogoParaVendedor, compradorDe, estadoTienda, herramientaVender, motivoTiendaCerrada, textoInventario } from './tienda.js';
-import { formatoRyos } from '@shinobi/motor';
 import { tratoPorVinculo } from '@shinobi/motor';
 
 /**
@@ -27,10 +25,9 @@ import { tratoPorVinculo } from '@shinobi/motor';
 const MENSAJES_DE_SESION_EN_NORMAS = 30;
 
 /** Modos que ya hablan con Claude. Los demás contestan 503. */
-export const MODOS_CONECTADOS = ['NORMAS', 'FICHA', 'CREACION', 'SESION', 'TIENDA'] as const;
+/** La Tienda no tiene chat: es automática, sin IA (decisión del usuario, 6-12-2026). */
+export const MODOS_CONECTADOS = ['NORMAS', 'FICHA', 'CREACION', 'SESION'] as const;
 
-/** Vendedor de la Tienda: escena corta, barata (Haiku). */
-export const MODELO_TIENDA = MODELO_CONSULTAS;
 
 /** Modelo del narrador: Opus 5.5, elegido por Ivan tras compararlo con Sonnet (04-12-2026). */
 export const MODELO_SESION = MODELO;
@@ -113,11 +110,6 @@ export async function abrirChat(
     return ctx.datos.guardarMensajes(ctx.partida.id, 'CREACION', [
       { autor: 'CLAUDE', contenido: aperturaCreacion(borrador.texto) },
     ]);
-  }
-  // La Tienda empieza con el saludo del vendedor, sin llamar a Claude (app.md 9).
-  if (mensajes.length === 0 && modo === 'TIENDA' && ctx.partida.ficha) {
-    const { lugar } = await estadoTienda(ctx.partida, ctx.rutaDocs);
-    return ctx.datos.guardarMensajes(ctx.partida.id, 'TIENDA', [{ autor: 'CLAUDE', contenido: aperturaTienda(lugar) }]);
   }
   return mensajes;
 }
@@ -223,33 +215,6 @@ async function peticionSesion(ctx: ContextoTurno, previos: MensajeChat[], conten
   };
 }
 
-/** Mensajes de la Tienda que se mandan a Claude: es una escena corta. */
-const MENSAJES_DE_TIENDA = 20;
-
-async function peticionTienda(ctx: ContextoTurno, previos: MensajeChat[], contenido: string): Promise<PeticionNarrador> {
-  const f = ctx.partida.ficha;
-  if (!f) throw new ErrorNarrador(409, 'Primero crea tu personaje');
-  if (!ctx.sesion) throw new Error('Falta el acceso a los datos de la ficha');
-  const cerrada = motivoTiendaCerrada(ctx.partida);
-  if (cerrada) throw new ErrorNarrador(409, cerrada);
-  const estado = await estadoTienda(ctx.partida, ctx.rutaDocs);
-  const c = await compradorDe(f, ctx.rutaDocs);
-  const ficha = f as typeof f & { ryos: number; rango?: string };
-  return {
-    sistema: sistemaTienda({
-      lugar: estado.lugar,
-      pj: `${f.nombre}, ${ficha.rango ? `${RANGO_MOTOR[ficha.rango as keyof typeof RANGO_MOTOR] ?? ficha.rango} ` : ''}de ${estado.lugar === 'De camino' ? 'ninguna aldea' : estado.lugar}`,
-      ryos: `${formatoRyos(ficha.ryos)}${ficha.ryos < 0 ? ' (tiene deudas: no puede comprar, normas 8.2)' : ''}`,
-      ajuste: estado.ajuste.motivo ? `${estado.ajuste.motivo}: ${estado.ajuste.porcentaje > 0 ? '+' : ''}${estado.ajuste.porcentaje} % (ya aplicado en el catálogo)` : 'ninguno',
-      inventario: textoInventario(c),
-      catalogo: await catalogoParaVendedor(ficha, ctx.rutaDocs),
-    }),
-    mensajes: historialParaClaude(previos.slice(-MENSAJES_DE_TIENDA), contenido),
-    modelo: MODELO_TIENDA,
-    herramientas: [herramientaVender({ sesion: ctx.sesion, rutaDocs: ctx.rutaDocs, partidaId: ctx.partida.id, ficha })],
-  };
-}
-
 const PETICIONES: Record<
   ModoConectado,
   (ctx: ContextoTurno, previos: MensajeChat[], contenido: string) => Promise<PeticionNarrador>
@@ -258,7 +223,6 @@ const PETICIONES: Record<
   FICHA: peticionFicha,
   CREACION: peticionCreacion,
   SESION: peticionSesion,
-  TIENDA: peticionTienda,
 };
 
 export async function turno(

@@ -17,7 +17,7 @@ import { terminarCreacion, type DatosFormulario } from './creacion-final.js';
 import type { Redactor } from './redactor.js';
 import { fichaParaApp } from './ficha-datos.js';
 import { aplicarReparto, opcionesReparto, type PedidoRepartoApp } from './reparto.js';
-import { estadoTienda } from './tienda.js';
+import { comprarEnTienda, ErrorTienda, estadoTienda } from './tienda.js';
 import { textoFicha } from './ficha-texto.js';
 import { catalogoTecnicas, documentoTecnicas } from './tecnicas.js';
 import { comprobarBorrador, type Borrador } from './herramientas/ficha.js';
@@ -334,8 +334,19 @@ export function construirServidor(deps: Dependencias) {
       return { ficha: await fichaParaApp(ficha, partida, deps.rutaDocs), texto: textoFicha(ficha, partida) };
     });
 
-    // Tienda (app.md 9): las estanterías. Las compras las hace el vendedor (Claude) en el chat.
+    // Tienda (app.md 9): las estanterías y la compra directa, sin IA (decisión del usuario, 6-12-2026).
     privado.get('/tienda', async (req) => estadoTienda(await deps.datos.partidaDe(req.jugadorId), deps.rutaDocs));
+    privado.post<{ Body: { objeto?: unknown; cantidad?: unknown } | undefined }>('/tienda/comprar', async (req) => {
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      try {
+        const compra = await comprarEnTienda(deps.sesion, partida, req.body ?? {}, deps.rutaDocs);
+        const despues = await deps.datos.partidaDe(req.jugadorId);
+        return { compra, tienda: await estadoTienda(despues, deps.rutaDocs), estado: await estadoDe(req.jugadorId) };
+      } catch (e) {
+        if (e instanceof ErrorTienda) throw new ErrorConMotivo(e.estado, e.message);
+        throw e;
+      }
+    });
 
     // Lista de técnicas (app.md 8): catálogo y cada lista, leídos de los docs de técnicas.
     privado.get('/tecnicas', async () => ({ categorias: await catalogoTecnicas(deps.rutaDocs) }));
