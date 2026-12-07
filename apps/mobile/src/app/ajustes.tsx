@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { useState } from 'react';
 
 import { useBorrarPersonaje, useClave, useEstadoPartida, useGuardarClave } from '@/api/consultas';
+import { AjustePantalla } from '@/components/ajuste-pantalla';
 import { Boton } from '@/components/boton';
 import { FormularioClave } from '@/components/formulario-clave';
 import { Panel, TituloSeccion } from '@/components/panel';
@@ -37,6 +38,8 @@ export default function Ajustes() {
       </Panel>
 
       <SelectorTema />
+
+      <AjustePantalla />
 
       {estado?.tieneFicha ? (
         <Panel titulo="Personaje">

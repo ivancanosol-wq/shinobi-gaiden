@@ -16,6 +16,7 @@
     "files": [
       "main.js",
       "servidor.js",
+      "preload.js",
       "icono.png",
       "web/**/*"
     ],
