@@ -66,6 +66,9 @@ function crearVentana() {
     if (tecla.key === 'F11') v.setFullScreen(!v.isFullScreen());
     if (tecla.key === 'Escape' && v.isFullScreen()) v.setFullScreen(false);
   });
+  // Avisa a la página para enseñar u ocultar los botones de minimizar y cerrar.
+  v.on('enter-full-screen', () => v.webContents.send('ventana:pantalla-completa', true));
+  v.on('leave-full-screen', () => v.webContents.send('ventana:pantalla-completa', false));
   // Modo ventana: ventana normal, maximizada para que se vea entera.
   if (!quierePantallaCompleta()) v.maximize();
   v.loadURL(ORIGEN + '/');
@@ -83,6 +86,10 @@ function registrarAjustes() {
     }
     return activa;
   });
+  // Botones de la ventana en pantalla completa (Ivan, 7-12-2026), dibujados por preload.js.
+  ipcMain.handle('ventana:estado', () => Boolean(ventana && ventana.isFullScreen()));
+  ipcMain.on('ventana:minimizar', () => ventana && ventana.minimize());
+  ipcMain.on('ventana:cerrar', () => ventana && ventana.close());
 }
 
 function traerAlFrente() {
