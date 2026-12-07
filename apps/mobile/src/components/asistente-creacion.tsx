@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { ColorValue, ScrollViewInstance } from 'react-native';
 
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 
 import { useComprobarBorrador, useOpcionesCreacion, useTerminarCreacion } from '@/api/consultas';
 import { useSesion } from '@/api/sesion';
@@ -16,6 +17,7 @@ import type {
   OpcionRasgo,
 } from '@/api/tipos';
 import { Boton } from '@/components/boton';
+import { BotonAtras } from '@/components/boton-atras';
 import { DATOS_VACIOS, faltaEnDatos, FormularioDatos } from '@/components/formulario-datos';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
@@ -53,6 +55,26 @@ export function AsistenteCreacion() {
   const [mejoras, setMejoras] = useState<NonNullable<Borrador['mejorasIniciales']>>({});
   const [datos, setDatos] = useState<DatosFormulario>(DATOS_VACIOS);
   const [comprobacion, setComprobacion] = useState<ComprobacionBorrador | null>(null);
+  const navegacion = useNavigation();
+  const scroll = useRef<ScrollViewInstance>(null);
+
+  // La flecha de la cabecera (y el botón atrás de Android) lleva al paso
+  // anterior; en el primero, cierra la sesión como el botón de abajo.
+  useLayoutEffect(() => {
+    const atras = () => (paso > 0 ? setPaso(paso - 1) : salir().then(() => router.replace('/entrar')));
+    navegacion.setOptions({ headerLeft: ({ tintColor }: { tintColor?: ColorValue }) => <BotonAtras color={tintColor} onPress={atras} /> });
+    if (paso === 0) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setPaso(paso - 1);
+      return true;
+    });
+    return () => sub.remove();
+  }, [navegacion, paso, salir]);
+
+  // Cada paso empieza arriba, aunque se viniera del final de una lista larga.
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [paso]);
 
   const aldeaElegida = op?.aldeas.find((a) => a.id === aldea);
   const clanElegido = aldeaElegida?.clanes.find((c) => c.nombre === clan);
@@ -115,7 +137,7 @@ export function AsistenteCreacion() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.contenedor}>
+    <ScrollView ref={scroll} contentContainerStyle={styles.contenedor}>
       <Text style={texto.suave}>
         Paso {paso + 1} de {PASOS.length}: {PASOS[paso]}
       </Text>

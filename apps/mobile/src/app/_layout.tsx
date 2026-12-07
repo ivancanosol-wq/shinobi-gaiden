@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { queryClient } from '@/api/consultas';
 import { ProveedorSesion } from '@/api/sesion';
 import { SimboloAldea } from '@/aldeas';
+import { AtrasCabecera } from '@/components/boton-atras';
 import { ProveedorEnlacesNormas } from '@/components/enlaces-normas';
 import { FondoTema, ProveedorTema, useTema } from '@/components/tema';
 import { fuentes } from '@/theme';
@@ -54,6 +55,8 @@ function Navegacion() {
           headerTintColor: paleta.cabeceraTexto,
           headerTitleStyle: { fontFamily: fuentes.titulo, fontSize: 18 },
           headerShadowVisible: false,
+          // Flecha de volver en todas las pantallas, aunque no haya una anterior en la pila.
+          headerLeft: ({ tintColor }) => <AtrasCabecera color={tintColor} />,
           contentStyle: { backgroundColor: 'transparent' },
           headerRight:
             !simbolo
@@ -74,8 +77,8 @@ function Navegacion() {
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="entrar" options={{ title: 'Entrar' }} />
-        <Stack.Screen name="menu" options={{ title: 'Menú', headerBackVisible: false }} />
-        <Stack.Screen name="clave" options={{ title: 'Tu clave de Anthropic', headerBackVisible: false }} />
+        <Stack.Screen name="menu" options={{ title: 'Menú' }} />
+        <Stack.Screen name="clave" options={{ title: 'Tu clave de Anthropic' }} />
         <Stack.Screen name="ajustes" options={{ title: 'Ajustes' }} />
         <Stack.Screen name="creacion" options={{ title: 'Creación de personaje' }} />
         <Stack.Screen name="sesion" options={{ title: 'Sesión' }} />
