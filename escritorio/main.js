@@ -25,6 +25,8 @@ function crearVentana() {
     backgroundColor: '#EFE4CC',
     icon: path.join(__dirname, 'icono.png'),
     autoHideMenuBar: true,
+    // Se abre en pantalla completa (Ivan, 7-12-2026). F11 o Esc salen; F11 vuelve a entrar.
+    fullscreen: true,
     webPreferences: { contextIsolation: true, sandbox: true },
   });
   // Todo lo que no es la propia app (Google, enlaces) se abre en el navegador.
@@ -38,9 +40,12 @@ function crearVentana() {
       shell.openExternal(url);
     }
   });
-  // F12: herramientas de desarrollo, para ver qué falla si algo no conecta.
+  // F12: herramientas de desarrollo, para ver qué falla si algo no conecta. F11 y Esc: pantalla completa.
   v.webContents.on('before-input-event', (_evento, tecla) => {
-    if (tecla.type === 'keyDown' && tecla.key === 'F12') v.webContents.toggleDevTools();
+    if (tecla.type !== 'keyDown') return;
+    if (tecla.key === 'F12') v.webContents.toggleDevTools();
+    if (tecla.key === 'F11') v.setFullScreen(!v.isFullScreen());
+    if (tecla.key === 'Escape' && v.isFullScreen()) v.setFullScreen(false);
   });
   v.loadURL(ORIGEN + '/');
   return v;
