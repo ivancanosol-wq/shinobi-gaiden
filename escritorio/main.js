@@ -8,12 +8,31 @@
 // manda el navegador a http://localhost:PUERTO/vuelta-google con un «verifier» de
 // un solo uso; servidor.js se lo pasa aquí y la ventana lo canjea por la sesión
 // (con la cookie «session_challenge» que guardó al empezar, por el proxy).
-const { app, BrowserWindow, Menu, shell, dialog, session } = require('electron');
+const { app, BrowserWindow, Menu, shell, dialog, session, ipcMain } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 
 const { PUERTO, ORIGEN, arrancarServidor } = require('./servidor');
 
 let ventana = null;
+
+// Preferencia de pantalla completa (Ajustes). Por defecto, sí (Ivan, 7-12-2026).
+const RUTA_PREFERENCIAS = () => path.join(app.getPath('userData'), 'preferencias.json');
+function leerPreferencias() {
+  try {
+    return JSON.parse(fs.readFileSync(RUTA_PREFERENCIAS(), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+function guardarPreferencias(cambios) {
+  try {
+    fs.writeFileSync(RUTA_PREFERENCIAS(), JSON.stringify({ ...leerPreferencias(), ...cambios }));
+  } catch {
+    // Si no se puede guardar, solo se pierde la preferencia para la próxima vez.
+  }
+}
+const quierePantallaCompleta = () => leerPreferencias().pantallaCompleta !== false;
 
 function crearVentana() {
   const v = new BrowserWindow({
@@ -25,9 +44,9 @@ function crearVentana() {
     backgroundColor: '#EFE4CC',
     icon: path.join(__dirname, 'icono.png'),
     autoHideMenuBar: true,
-    // Se abre en pantalla completa (Ivan, 7-12-2026). F11 o Esc salen; F11 vuelve a entrar.
-    fullscreen: true,
-    webPreferences: { contextIsolation: true, sandbox: true },
+    // Se abre en pantalla completa salvo que se quite en Ajustes. F11 o Esc salen; F11 vuelve a entrar.
+    fullscreen: quierePantallaCompleta(),
+    webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.js') },
   });
   // Todo lo que no es la propia app (Google, enlaces) se abre en el navegador.
   v.webContents.setWindowOpenHandler(({ url }) => {
@@ -47,8 +66,23 @@ function crearVentana() {
     if (tecla.key === 'F11') v.setFullScreen(!v.isFullScreen());
     if (tecla.key === 'Escape' && v.isFullScreen()) v.setFullScreen(false);
   });
+  // Modo ventana: ventana normal, maximizada para que se vea entera.
+  if (!quierePantallaCompleta()) v.maximize();
   v.loadURL(ORIGEN + '/');
   return v;
+}
+
+// Ajustes de la web: leer y cambiar la pantalla completa; el cambio se recuerda.
+function registrarAjustes() {
+  ipcMain.handle('pantalla-completa:leer', () => quierePantallaCompleta());
+  ipcMain.handle('pantalla-completa:poner', (_evento, activa) => {
+    guardarPreferencias({ pantallaCompleta: activa });
+    if (ventana) {
+      ventana.setFullScreen(activa);
+      if (!activa) ventana.maximize();
+    }
+    return activa;
+  });
 }
 
 function traerAlFrente() {
@@ -105,6 +139,7 @@ if (!app.requestSingleInstanceLock()) {
       app.quit();
       return;
     }
+    registrarAjustes();
     ventana = crearVentana();
   });
   app.on('window-all-closed', () => app.quit());
