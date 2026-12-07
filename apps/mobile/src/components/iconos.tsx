@@ -18,6 +18,8 @@ const TRAZOS = {
   tienda: ['M9 4h6l-2 3h-2z', 'M11 7C6 9 4 13 5 17c.5 2 2 3 4 3h6c2 0 3.5-1 4-3 1-4-1-8-6-10', 'M12 11v6M10 12.5c0-1 4-1 4 .5s-4 1-4 2.5 4 1 4 0'],
   // Rueda dentada: los ajustes.
   ajustes: ['M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'],
+  // Flecha: volver atrás.
+  atras: ['M19 12H5', 'M11 6l-6 6 6 6'],
   candado: ['M6 11h12v9H6z', 'M8 11V8a4 4 0 0 1 8 0v3', 'M12 15v2'],
   // Categorías de técnicas.
   academia: ['M2 10l10-6 10 6', 'M4 10v9h16v-9', 'M10 19v-5h4v5'],
