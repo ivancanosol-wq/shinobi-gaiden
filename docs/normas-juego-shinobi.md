@@ -725,6 +725,8 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 | 7 a 9 | B |
 | 10 o más | A |
 
+Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su misión tiene el rango que corresponde a las compras ya hechas en ese árbol, y no sube el de las siguientes.
+
 - **Técnicas de aldea y generales** (sin árbol, secciones 10.2 y 10.3): el rango depende del nivel de la técnica que se aprende: nivel 1, entrenamiento (E); niveles 2 y 3, D; nivel 4, C; nivel 5, B.
 - **Fracaso:** si fracasa, **no aprende nada** y la compra se queda pendiente. No recibe EXP y vuelve a empezar: para intentarlo otra vez tiene que completar de nuevo las misiones normales del contador (punto 4 de «Equilibrio»). Además sufre las consecuencias que Claude narre según lo ocurrido (sección 4.2).
 - **Recompensa:** la técnica aprendida. Además, una parte reducida de EXP: la mitad de la de una misión de ese rango, redondeando hacia abajo. No dan Ryos.
@@ -1082,7 +1084,7 @@ Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tar
 
 Revisión del 2 de diciembre: redacción más clara, tercera persona en todo el documento y lo repetido en un solo sitio (Sannin y Kage en 8.4, efectos de las virtudes del Bingo en 7, ventaja elemental en 12, suelo de −10 en 9.3, maestro obligatorio en 11, límite de camino especial en 16). No se quitó ni cambió ninguna norma.
 
-Decisión del 8 de diciembre: al crear la ficha se elige gratis una especialidad de la rama inicial de uno de los cuatro árboles de academia (10). Es un extra que se suma a las que dan los niveles, sin pasar del máximo de 3 por árbol ni del tope por nivel. Ninja Prodigio (7) pasa a dar solo dos especialidades gratis en vez de una, de árboles distintos, y ya no adelanta la misión de aprendizaje: siempre cada 3 misiones normales (11). Las especialidades que desbloquean los niveles del árbol no son gratis: se aprenden con misión de aprendizaje, como una compra más del árbol (10 y 11). Igual en `normas-jugador.md`.
+Decisión del 8 de diciembre: al crear la ficha se elige gratis una especialidad de la rama inicial de uno de los cuatro árboles de academia (10). Es un extra que se suma a las que dan los niveles, sin pasar del máximo de 3 por árbol ni del tope por nivel. Ninja Prodigio (7) pasa a dar solo dos especialidades gratis en vez de una, de árboles distintos, y ya no adelanta la misión de aprendizaje: siempre cada 3 misiones normales (11). Las especialidades que desbloquean los niveles del árbol no son gratis: se aprenden con misión de aprendizaje, que no cuenta como compra para el rango de las siguientes (10 y 11). Igual en `normas-jugador.md`.
 
 Decisión del 1 de diciembre: `normas-jugador.md` ya no incluye la sección 5 (creación de personaje: pasos, clanes, plantilla y orígenes), porque el jugador no necesita saberlo todo; la creación la guían los formularios de la app. En estas normas sigue igual.
 

@@ -549,6 +549,8 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 | 7 a 9 | B |
 | 10 o más | A |
 
+Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su misión tiene el rango que corresponde a las compras ya hechas en ese árbol, y no sube el de las siguientes.
+
 - **Técnicas de aldea y generales** (sin árbol, secciones 10.2 y 10.3): el rango depende del nivel de la técnica que se aprende: nivel 1, entrenamiento (E); niveles 2 y 3, D; nivel 4, C; nivel 5, B.
 - **Fracaso:** si fracasa, **no aprende nada** y la compra se queda pendiente. No recibe EXP y vuelve a empezar: para intentarlo otra vez tiene que completar de nuevo las misiones normales del contador (punto 4 de la lista de abajo). Además sufre las consecuencias que Claude narre según lo ocurrido (sección 4.2).
 - **Recompensa:** la técnica aprendida. Además, una parte reducida de EXP: la mitad de la de una misión de ese rango, redondeando hacia abajo. No dan Ryos.
