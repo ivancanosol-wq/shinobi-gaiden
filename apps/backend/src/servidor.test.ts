@@ -309,7 +309,7 @@ describe('servidor', () => {
 
   it('POST vacío: 400; chats aún sin conectar: 503', async () => {
     expect((await pedir('/chat/SESION/mensajes', token, 'POST', { contenido: '  ' })).statusCode).toBe(400);
-    const r = await pedir('/chat/APRENDIZAJE/mensajes', token, 'POST', { contenido: 'Hola' });
+    const r = await pedir('/chat/TIENDA/mensajes', token, 'POST', { contenido: 'Hola' });
     expect(r.statusCode).toBe(503);
     expect(r.json()).toHaveProperty('motivo');
   });
