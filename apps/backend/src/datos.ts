@@ -103,7 +103,7 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
         estacionMundo: partida.estacionMundo,
         anioMundo: partida.anioMundo,
         ficha: partida.ficha,
-        misionActiva: mision ? { enPausaExamen: mision.enPausaExamen } : null,
+        misionActiva: mision ? { enPausaExamen: mision.enPausaExamen, tipo: mision.tipo } : null,
       };
     },
 

@@ -34,7 +34,7 @@ export interface PartidaParaEstado {
   borradorCreacion?: { aldea?: string } | null;
   ficha: FichaParaEstado | null;
   /** Misión activa, si la hay (solo una a la vez, salvo exámenes: normas 8.4). */
-  misionActiva: { enPausaExamen: boolean } | null;
+  misionActiva: { enPausaExamen: boolean; tipo?: string } | null;
 }
 
 export interface EstadoPartida {
@@ -43,6 +43,8 @@ export interface EstadoPartida {
   enPausaExamen: boolean;
   puedeAprender: boolean;
   misionesParaAprender: number;
+  /** La misión en curso es de aprendizaje: se sigue en su pantalla, no en Sesión (app.md 5). */
+  aprendizajeEnCurso: boolean;
   tiendaAbierta: boolean;
   barras: {
     vida: number;
@@ -156,6 +158,7 @@ export function calcularEstado(partida: PartidaParaEstado): EstadoPartida {
   return {
     tieneFicha: ficha !== null,
     misionActiva,
+    aprendizajeEnCurso: partida.misionActiva?.tipo === 'APRENDIZAJE',
     enPausaExamen,
     puedeAprender,
     misionesParaAprender: Math.max(0, necesarias - partida.contadorAprendizaje),

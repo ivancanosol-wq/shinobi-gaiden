@@ -6,7 +6,9 @@ import { nivelPorExp, tratoPorVinculo } from '@shinobi/motor';
 import Fastify from 'fastify';
 
 import type { VerificarToken } from './auth.js';
-import { abrirChat, estaConectado, iniciarSesion, turno } from './chat.js';
+import { abrirChat, estaConectado, iniciarAprendizaje, iniciarSesion, turno, type ContextoTurno } from './chat.js';
+import { comprobarObjetivo, entradaAprendizaje, motivoNoDisponible, opcionesApp, tirarElementoNuevo } from './aprendizaje.js';
+import { MISION_PRISMA } from './herramientas/sesion.js';
 import type { DatosSesion } from './datos-sesion.js';
 import { cifrar, descifrar } from './cifrado.js';
 import { ErrorNarrador, type Narrador } from './claude.js';
@@ -251,6 +253,67 @@ export function construirServidor(deps: Dependencias) {
           sesion: deps.sesion,
         });
         return { mensajes, estado: await estadoDe(req.jugadorId) };
+      } catch (error) {
+        if (error instanceof ErrorNarrador) throw new ErrorConMotivo(error.estado, error.message);
+        throw error;
+      }
+    });
+
+    /** Misión de aprendizaje (app.md 5; normas 10, 11 y 12): formulario y requisitos por el motor. */
+    const aprendizajeDe = async (jugadorId: string) => {
+      const partida = await deps.datos.partidaDe(jugadorId);
+      if (!partida.ficha) throw new ErrorConMotivo(404, 'Todavía no tienes personaje');
+      const { npcs } = await deps.sesion.contexto(partida.id);
+      const f = partida.ficha as typeof partida.ficha & { exp: number; clan: string; aldea: string };
+      const entrada = await entradaAprendizaje(f, npcs, deps.rutaDocs);
+      const motivo = motivoNoDisponible({
+        contadorAprendizaje: partida.contadorAprendizaje,
+        misionActiva: partida.misionActiva !== null,
+        puntosSinRepartir: tienePuntosSinRepartir(partida.ficha),
+      });
+      return { partida, entrada, motivo };
+    };
+
+    privado.get('/aprendizaje/opciones', async (req) => {
+      const { entrada, motivo } = await aprendizajeDe(req.jugadorId);
+      return opcionesApp(entrada, motivo);
+    });
+
+    /** Normas 12: la tirada del elemento nuevo se hace al elegir, antes de empezar la misión. */
+    privado.post('/aprendizaje/tirar-elemento', async (req) => {
+      const { partida, entrada, motivo } = await aprendizajeDe(req.jugadorId);
+      if (motivo) throw new ErrorConMotivo(409, motivo);
+      const r = tirarElementoNuevo(entrada, partida.ficha!.datos);
+      if ('motivo' in r) throw new ErrorConMotivo(409, r.motivo);
+      await deps.sesion.actualizarFicha(partida.id, { datos: r.datos });
+      const despues = await aprendizajeDe(req.jugadorId);
+      return { elemento: r.elemento, opciones: opcionesApp(despues.entrada, despues.motivo) };
+    });
+
+    privado.post<{ Body: { objetivo?: unknown } | undefined }>('/aprendizaje/empezar', async (req) => {
+      const { partida, entrada, motivo } = await aprendizajeDe(req.jugadorId);
+      if (motivo) throw new ErrorConMotivo(409, motivo);
+      const op = comprobarObjetivo(entrada, req.body?.objetivo);
+      if ('motivo' in op) throw new ErrorConMotivo(422, op.motivo);
+      const rango = MISION_PRISMA[op.rango];
+      if (!rango) throw new ErrorConMotivo(500, 'Rango de misión no válido');
+      await deps.sesion.empezarMision(partida.id, 'APRENDIZAJE', rango, { ...op.objetivo, titulo: op.titulo, maestro: op.maestro });
+      return { estado: await estadoDe(req.jugadorId) };
+    });
+
+    privado.post('/chat/APRENDIZAJE/iniciar', async (req) => {
+      const apiKey = await claveDe(req.jugadorId);
+      if (!apiKey) throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
+      const ctx: ContextoTurno = {
+        datos: deps.datos,
+        narrador: deps.narradorPara(apiKey),
+        rutaDocs: deps.rutaDocs,
+        partida: await deps.datos.partidaDe(req.jugadorId),
+        jugadorId: req.jugadorId,
+        sesion: deps.sesion,
+      };
+      try {
+        return { mensajes: await iniciarAprendizaje(ctx), estado: await estadoDe(req.jugadorId) };
       } catch (error) {
         if (error instanceof ErrorNarrador) throw new ErrorConMotivo(error.estado, error.message);
         throw error;

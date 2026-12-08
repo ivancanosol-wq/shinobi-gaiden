@@ -156,7 +156,7 @@ function indicesTomados(guardadas: unknown[], tabla: Mejora[]): number[] {
   return usados;
 }
 
-interface ArbolLeido {
+export interface ArbolLeido {
   posicion: number;
   nombre: string;
   documento: string;
@@ -164,7 +164,7 @@ interface ArbolLeido {
   detalles: Map<number, DetalleRama>;
 }
 
-async function arbolesLeidos(datos: Objeto, rutaDocs: string): Promise<ArbolLeido[]> {
+export async function arbolesLeidos(datos: Objeto, rutaDocs: string): Promise<ArbolLeido[]> {
   const res: ArbolLeido[] = [];
   for (const [posicion, a] of lista(datos.arboles).entries()) {
     const o = obj(a);

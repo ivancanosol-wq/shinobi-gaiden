@@ -14,7 +14,7 @@ import type { DatosSesion } from './datos-sesion.js';
 import { herramientasSesion, RANGO_MOTOR } from './herramientas/sesion.js';
 import { aperturaCreacion, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
-import { estadoCombate, tratoPorVinculo, type Combate } from '@shinobi/motor';
+import { estadoCombate, textoObjetivo, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
 
 /**
  * Un turno de chat: monta el prompt del modo, llama a Claude y guarda el
@@ -27,7 +27,7 @@ const MENSAJES_DE_SESION_EN_NORMAS = 30;
 
 /** Modos que ya hablan con Claude. Los demás contestan 503. */
 /** La Tienda no tiene chat: es automática, sin IA (decisión del usuario, 6-12-2026). */
-export const MODOS_CONECTADOS = ['NORMAS', 'FICHA', 'CREACION', 'SESION'] as const;
+export const MODOS_CONECTADOS = ['NORMAS', 'FICHA', 'CREACION', 'SESION', 'APRENDIZAJE'] as const;
 
 
 /** Modelo del narrador: Opus 5.5, elegido por Ivan tras compararlo con Sonnet (04-12-2026). */
@@ -36,6 +36,8 @@ export const MODELO_SESION = MODELO;
 const MENSAJES_DE_SESION = 40;
 /** Lo que recibe el narrador cuando el jugador pulsa «Entrar a la sesión» sin escribir nada. */
 export const ORDEN_DE_INICIO = '(El jugador entra en la sesión. Empieza una historia nueva: abre la escena.)';
+/** Lo que recibe el narrador al empezar una misión de aprendizaje elegida en el formulario. */
+export const ORDEN_DE_APRENDIZAJE = '(El jugador empieza la misión de aprendizaje que ha elegido. Abre la escena del entrenamiento.)';
 export type ModoConectado = (typeof MODOS_CONECTADOS)[number];
 
 export function estaConectado(modo: string): modo is ModoConectado {
@@ -188,20 +190,50 @@ async function peticionCreacion(ctx: ContextoTurno, previos: MensajeChat[], cont
   };
 }
 
-async function peticionSesion(ctx: ContextoTurno, previos: MensajeChat[], contenido: string): Promise<PeticionNarrador> {
+/** Texto de la misión de aprendizaje para el narrador (normas 11). */
+function textoAprendizaje(m: { rangoInicial: string; rangoFinal: string | null; objetivoAprendizaje?: Record<string, unknown> | null }): string {
+  const o = (m.objetivoAprendizaje ?? {}) as ObjetivoAprendizaje & { maestro?: { nombre?: string | null } | null };
+  const rango = m.rangoFinal ?? m.rangoInicial;
+  return [
+    `En curso: misión de aprendizaje, rango ${rango}${rango === 'E' ? ' (entrenamiento, sin peligro)' : ''}. El rango lo fija la tabla de normas 11 y no se cambia.`,
+    `Lo que aprende si aprueba (lo eligió el jugador; el motor lo apunta en la ficha al cerrar con éxito): ${textoObjetivo(o)}.`,
+    o.maestro?.nombre ? `Maestro obligatorio en el equipo: ${o.maestro.nombre} (maestro de clan, normas 11).` : 'No hace falta maestro: entrena por su cuenta, aunque un NPC puede aparecer si la historia lo pide.',
+    'Narra el entrenamiento con la dificultad real de su rango y que el aprendizaje se gane con lo que hace el PJ. Consume 30 días del mundo. Al acabar, terminar_mision con «exito» o «fracaso» (si fracasa no aprende nada).',
+  ].join('\n');
+}
+
+async function peticionAprendizaje(ctx: ContextoTurno, previos: MensajeChat[], contenido: string): Promise<PeticionNarrador> {
+  return peticionSesion(ctx, previos, contenido, 'APRENDIZAJE');
+}
+
+async function peticionSesion(
+  ctx: ContextoTurno,
+  previos: MensajeChat[],
+  contenido: string,
+  modo: 'SESION' | 'APRENDIZAJE' = 'SESION',
+): Promise<PeticionNarrador> {
   const f = ctx.partida.ficha;
   if (!f) throw new ErrorNarrador(409, 'Primero crea tu personaje');
   if (!ctx.sesion) throw new Error('Falta el acceso a los datos de la sesión');
   const estado = await ctx.sesion.contexto(ctx.partida.id);
   const datos = (f.datos ?? {}) as { origenes?: { bloque: string; nombre: string; significado: string; gancho?: string }[] };
   const m = estado.mision;
+  // La misión de aprendizaje va en su propia pantalla (app.md 5).
+  if (modo === 'SESION' && m?.tipo === 'APRENDIZAJE') {
+    throw new ErrorNarrador(409, 'Tienes una misión de aprendizaje en curso: síguela en «Misión de aprendizaje».');
+  }
+  if (modo === 'APRENDIZAJE' && m?.tipo !== 'APRENDIZAJE') {
+    throw new ErrorNarrador(409, 'Primero elige qué quieres aprender en «Misión de aprendizaje».');
+  }
   const sistema = await sistemaSesion({
     rutaDocs: ctx.rutaDocs,
     fecha: `día ${ctx.partida.diaMundo}, ${ctx.partida.estacionMundo.toLowerCase()}, año ${ctx.partida.anioMundo}`,
     ficha: await fichaConPasivas(f, ctx),
     origenes: (datos.origenes ?? []).map((o) => `- ${o.bloque}: ${o.nombre}. ${o.significado}${o.gancho ? ` Gancho secreto: ${o.gancho}` : ''}`).join('\n') || 'Sin orígenes.',
     mision: m
-      ? `En curso: ${m.tipo === 'ACADEMIA' ? 'misión de academia' : 'misión normal'}, rango ${m.rangoFinal ?? m.rangoInicial}.` +
+      ? (m.tipo === 'APRENDIZAJE'
+          ? textoAprendizaje(m)
+          : `En curso: ${m.tipo === 'ACADEMIA' ? 'misión de academia' : 'misión normal'}, rango ${m.rangoFinal ?? m.rangoInicial}.`) +
         (m.estado.combate ? `\nCombate en curso, turno ${(m.estado.combate as Combate).turno}:\n${estadoCombate(m.estado.combate as Combate)}` : '')
       : `No hay misión en curso. El PJ es de rango ${RANGO_MOTOR[(f as { rango: keyof typeof RANGO_MOTOR }).rango]}.`,
     npcs:
@@ -211,7 +243,7 @@ async function peticionSesion(ctx: ContextoTurno, previos: MensajeChat[], conten
         .join('\n') || 'Todavía ninguno.',
     diario:
       estado.diario
-        .map((d, i) => `${i + 1}. ${d.recompensa.fechaMundo}, ${d.tipo === 'ACADEMIA' ? 'misión de academia' : `misión ${d.rangoFinal}`} (${d.resultado.toLowerCase()}): ${d.resumen}${d.notasSecretas ? ` [Secreto: ${d.notasSecretas}]` : ''}`)
+        .map((d, i) => `${i + 1}. ${d.recompensa.fechaMundo}, ${d.tipo === 'ACADEMIA' ? 'misión de academia' : d.tipo === 'APRENDIZAJE' ? `misión de aprendizaje ${d.rangoFinal}` : `misión ${d.rangoFinal}`} (${d.resultado.toLowerCase()}): ${d.resumen}${d.notasSecretas ? ` [Secreto: ${d.notasSecretas}]` : ''}`)
         .join('\n') || 'Todavía no ha terminado ninguna misión.',
     historia: estado.historia.map((h) => `- ${h.fechaMundo}: ${h.resumen}`).join('\n') || 'Nada anotado todavía en esta misión.',
   });
@@ -235,7 +267,8 @@ const PETICIONES: Record<
   NORMAS: peticionNormas,
   FICHA: peticionFicha,
   CREACION: peticionCreacion,
-  SESION: peticionSesion,
+  SESION: (ctx, previos, contenido) => peticionSesion(ctx, previos, contenido),
+  APRENDIZAJE: peticionAprendizaje,
 };
 
 export async function turno(
@@ -270,4 +303,21 @@ export async function iniciarSesion(ctx: ContextoTurno): Promise<MensajeChat[]> 
   if (!ctx.partida.ficha) throw new ErrorNarrador(409, 'Primero crea tu personaje');
   if (ctx.partida.misionActiva) return [];
   return turno(ctx, 'SESION', ORDEN_DE_INICIO, true);
+}
+
+/**
+ * Al empezar la misión de aprendizaje (formulario de app.md 5), el narrador
+ * abre la escena sin que el jugador escriba. Solo una vez por misión.
+ */
+export async function iniciarAprendizaje(ctx: ContextoTurno): Promise<MensajeChat[]> {
+  if (!ctx.partida.ficha) throw new ErrorNarrador(409, 'Primero crea tu personaje');
+  if (!ctx.sesion) throw new Error('Falta el acceso a los datos de la sesión');
+  const { mision } = await ctx.sesion.contexto(ctx.partida.id);
+  if (mision?.tipo !== 'APRENDIZAJE') throw new ErrorNarrador(409, 'Primero elige qué quieres aprender.');
+  if (mision.estado.abierta) return [];
+  const mensajes = await turno(ctx, 'APRENDIZAJE', ORDEN_DE_APRENDIZAJE, true);
+  // Puede que el narrador haya cerrado ya la misión; si sigue, se marca abierta.
+  const { mision: sigue } = await ctx.sesion.contexto(ctx.partida.id);
+  if (sigue?.id === mision.id) await ctx.sesion.actualizarMision(mision.id, { estado: { ...sigue.estado, abierta: true } });
+  return mensajes;
 }
