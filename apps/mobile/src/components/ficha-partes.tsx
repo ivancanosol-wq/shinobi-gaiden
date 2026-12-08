@@ -188,7 +188,7 @@ export function TarjetaArbol({ arbol, nivelPJ }: { arbol: ArbolPJ; nivelPJ: numb
           {arbol.especialidades.join(', ')}
         </Text>
       ) : especialidadesPosibles > 0 ? (
-        <Text style={[styles.mini, { color: paleta.sello }]}>Tiene una especialidad por elegir</Text>
+        <Text style={[styles.mini, { color: paleta.sello }]}>Puede aprender una especialidad en una misión de aprendizaje</Text>
       ) : null}
     </View>
   );

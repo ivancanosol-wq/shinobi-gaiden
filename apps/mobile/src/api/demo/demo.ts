@@ -8,6 +8,7 @@
  * La app de Android nunca carga este archivo (solo lo importan los .web.ts).
  */
 import datos from '@/api/demo/datos-demo.json';
+import { calcularEfecto, especialidadesIniciales } from '@shinobi/motor';
 import { ajustePrecio, buscarObjeto, comprarVarios, fraseVenta, leerCatalogo, maximoCompra, precioFinal } from '@/api/tienda-logica';
 import type {
   Aldea,
@@ -108,7 +109,7 @@ function estado(): EstadoPartida {
 
 const info = (): InfoClave => ({ tieneClave: !!s.clave, claveFinal: s.clave ? s.clave.slice(-4) : null, gastoDolares: s.gasto });
 
-type ArbolDemo = { nombre: string; ramas: { rama: number; nivel: number; mejoras: number[] }[]; especialidades: string[] };
+type ArbolDemo = { nombre: string; ramas: { rama: number; nivel: number; mejoras: number[] }[]; especialidades: string[]; regaladas?: number };
 
 /* ---------------------------------------------------------------- Creación */
 
@@ -135,13 +136,34 @@ function comprobar(b: Partial<Borrador>): ComprobacionBorrador {
     problemas.push(`Solo hay ${OPCIONES.puntos.atributo} puntos de atributo.`);
   const suma = (b.virtudesDefectos ?? []).reduce((t, r) => t + r.valor, 0);
   if (b.virtudesDefectos && suma !== 0) problemas.push(`Las virtudes y los defectos tienen que sumar 0 (ahora suman ${suma}).`);
+  // Normas 10 y 7 (Ivan, 8-12-2026): 1 especialidad de academia gratis; 2 con Ninja Prodigio.
+  const cuantas = especialidadesIniciales((b.virtudesDefectos ?? []).some((r) => r.nombre === 'Ninja Prodigio'));
+  if (Object.keys(b.especialidadesIniciales ?? {}).length !== cuantas)
+    problemas.push(cuantas === 2 ? 'Con Ninja Prodigio elige 2 especialidades de academia, en árboles distintos.' : 'Elige 1 especialidad de academia.');
   if (problemas.length || !b.aldea || !b.clan || !atr || !b.cuerpo) return { problemas };
   const nombres = (b.virtudesDefectos ?? []).map((r) => r.nombre);
   const ryos = 1500 + (nombres.includes('Adinerado') ? 2000 : 0) - (nombres.includes('Comprador Impulsivo') ? 2000 : 0);
   return {
     problemas,
-    resumen: { clan: b.clan, ryos, bingo: 0, vida: vidaDe(b.cuerpo, atr), chakra: chakraDe(b.cuerpo, atr) },
+    resumen: {
+      clan: b.clan,
+      ryos,
+      bingo: 0,
+      vida: vidaDe(b.cuerpo, atr),
+      chakra: chakraDe(b.cuerpo, atr),
+      especialidades: Object.entries(b.especialidadesIniciales ?? {}).map(([arbol, nombre]) => ({ arbol, nombre: nombre! })),
+    },
   };
+}
+
+/** Pasiva del jutsu base del clan con los números calculados por el motor (como pasivas.ts del backend). */
+function conPasivas(f: FichaPJ): FichaPJ {
+  const base = OPCIONES.aldeas.flatMap((a) => a.clanes).find((c) => c.nombre === f.clan)?.jutsuBase;
+  const pasivas =
+    base && /^Pasiva\b/.test(base.meta)
+      ? [{ arbol: f.clan, nombre: base.nombre, id: base.nombre, efecto: calcularEfecto(base.efecto, f.atributos), descripcion: base.descripcion }]
+      : [];
+  return { ...f, pasivas };
 }
 
 function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
@@ -159,7 +181,7 @@ function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
       ramas: rama
         ? [{ nombre: rama.nombre, nivel: 1, mejoras: indices.map((i) => rama.mejoras?.find((m) => m.indice === i)?.nombre ?? '').filter(Boolean) }]
         : [],
-      especialidades: [],
+      especialidades: b.especialidadesIniciales?.[a.arbol] ? [b.especialidadesIniciales[a.arbol]!] : [],
     };
   });
   const ramaClan = clanOp?.ramas.find((r) => r.rama === b.ramasIniciales.Clan) ?? clanOp?.ramas[0];
@@ -274,10 +296,6 @@ const detalle = (arbol: string, rama: number): DetalleRama =>
   Object.entries(RAMAS).find(([k]) => sinAcentos(k) === sinAcentos(`${arbol}|${rama}`))?.[1] ?? { nombre: `Rama ${rama}`, mejoras: [], especialidades: [] };
 // Normas 10 (las mismas reglas que packages/motor/src/reparto.ts).
 const topeRama = (nivel: number) => (nivel <= 4 ? 1 : nivel <= 9 ? 2 : 3);
-const pideEspecialidad = (a: ArbolDemo) =>
-  Math.min(3, Math.floor((a.ramas.reduce((t, r) => t + r.nivel, 0) + 1) / 3)) > a.especialidades.length;
-const especialidadesLibres = (a: ArbolDemo) =>
-  a.ramas.flatMap((r) => detalle(a.nombre, r.rama).especialidades).filter((e) => !a.especialidades.includes(e.nombre));
 const cuerpoBase = (f: FichaPJ) =>
   Object.fromEntries((Object.keys(f.cuerpo) as (keyof FichaPJ['cuerpo'])[]).map((k) => [k, f.cuerpo[k] - f.cuerpoRango[k]])) as FichaPJ['cuerpo'];
 
@@ -291,7 +309,6 @@ function opcionesReparto(f: FichaPJ): OpcionesReparto {
     ramas: s.arboles.flatMap((a, i) =>
       a.ramas.map((r) => {
         const d = detalle(a.nombre, r.rama);
-        const pide = pideEspecialidad(a);
         const tope = topeRama(f.nivel);
         return {
           id: `${i}:${r.rama}`,
@@ -301,8 +318,6 @@ function opcionesReparto(f: FichaPJ): OpcionesReparto {
           nivel: r.nivel,
           nivelMax: tope,
           mejoras: d.mejoras.map((m) => ({ ...m, tomada: r.mejoras.includes(m.indice) })),
-          pideEspecialidad: pide,
-          especialidades: pide ? especialidadesLibres(a) : [],
           motivoBloqueo:
             r.nivel >= tope
               ? `Con nivel ${f.nivel} una rama llega como mucho a nivel ${tope} (normas 10)`
@@ -329,7 +344,6 @@ function repartirDemo(f: FichaPJ, p: PedidoReparto): string | null {
     if (rama.motivoBloqueo) return rama.motivoBloqueo;
     const m = [...new Set(p.rama.mejoras)];
     if (m.length !== 2 || m.some((i) => rama.mejoras[i]?.tomada !== false)) return 'Elige 2 mejoras nuevas de la rama (normas 10)';
-    if (rama.pideEspecialidad && !rama.especialidades.some((e) => e.nombre === p.rama!.especialidad)) return 'Elige una especialidad (normas 10)';
   }
   const antesV = vidaDe(f.cuerpo, f.atributos);
   const antesC = chakraDe(f.cuerpo, f.atributos);
@@ -350,14 +364,12 @@ function repartirDemo(f: FichaPJ, p: PedidoReparto): string | null {
     const r = a.ramas.find((x) => x.rama === rama.rama)!;
     r.nivel += 1;
     r.mejoras.push(...p.rama.mejoras);
-    if (p.rama.especialidad) a.especialidades.push(p.rama.especialidad);
     // La ficha de la app: el árbol en la misma posición.
     const enFicha = f.arboles[pos];
     const rf = enFicha?.ramas.find((x) => x.nombre === rama.nombre) ?? enFicha?.ramas[0];
     if (enFicha && rf) {
       rf.nivel = r.nivel;
       rf.mejoras = [...rf.mejoras, ...p.rama.mejoras.map((i) => rama.mejoras[i].nombre)];
-      enFicha.especialidades = [...a.especialidades];
     }
   }
   return null;
@@ -454,7 +466,9 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
       ...OPCIONES.arbolesAcademia.map((a) => ({
         nombre: a.arbol,
         ramas: [{ rama: b.ramasIniciales[a.arbol] ?? 1, nivel: 1, mejoras: b.mejorasIniciales?.[a.arbol] ?? [] }],
-        especialidades: [],
+        // Normas 10 (Ivan, 8-12-2026): la especialidad regalada al crear es un extra.
+        especialidades: b.especialidadesIniciales?.[a.arbol] ? [b.especialidadesIniciales[a.arbol]!] : [],
+        regaladas: b.especialidadesIniciales?.[a.arbol] ? 1 : 0,
       })),
       { nombre: `Clan ${b.clan}`, ramas: [{ rama: b.ramasIniciales.Clan ?? 1, nivel: 0, mejoras: [] }], especialidades: [] },
     ];
@@ -471,11 +485,11 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
       return { codigo: 422, motivo };
     }
     s.ficha = f;
-    return { datos: { ficha: f, texto: textoFicha(f) } };
+    return { datos: { ficha: conPasivas(f), texto: textoFicha(f) } };
   }
   if (ruta === '/ficha') {
     if (!s.ficha) return { datos: { ficha: null, texto: 'Aún no tienes ficha.' } };
-    return { datos: { ficha: s.ficha, texto: textoFicha(s.ficha) } };
+    return { datos: { ficha: conPasivas(s.ficha), texto: textoFicha(s.ficha) } };
   }
   if (ruta === '/historia') {
     // Historia de ejemplo: sale lo que va pasando en la sesión de la demo.

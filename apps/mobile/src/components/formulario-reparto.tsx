@@ -41,13 +41,12 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
   const [cuerpo, setCuerpo] = useState<Cuerpo>(CERO_CUERPO);
   const [ramaId, setRamaId] = useState<string | null>(null);
   const [mejoras, setMejoras] = useState<number[]>([]);
-  const [especialidad, setEspecialidad] = useState<string | null>(null);
 
   const suma = (o: Record<string, number>) => Object.values(o).reduce((s, v) => s + v, 0);
   const quedanAtr = op.pendientes.atributos - suma(atr);
   const quedanCuerpo = op.pendientes.cuerpo - suma(cuerpo);
   const rama = op.ramas.find((r) => r.id === ramaId);
-  const ramaCompleta = !rama || (mejoras.length === 2 && (!rama.pideEspecialidad || !!especialidad));
+  const ramaCompleta = !rama || mejoras.length === 2;
   const algo = suma(atr) + suma(cuerpo) > 0 || !!rama;
   const todos = { ...atr, ...cuerpo };
   const subeVida = (Object.keys(todos) as (keyof typeof VIDA)[]).reduce((s, k) => s + todos[k] * VIDA[k], 0);
@@ -56,7 +55,6 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
   const elegirRama = (r: RamaReparto) => {
     setRamaId(ramaId === r.id ? null : r.id);
     setMejoras([]);
-    setEspecialidad(null);
   };
   const tocarMejora = (i: number) =>
     setMejoras(mejoras.includes(i) ? mejoras.filter((x) => x !== i) : mejoras.length < 2 ? [...mejoras, i] : mejoras);
@@ -66,7 +64,7 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
       {
         ...(suma(atr) ? { atributos: atr } : {}),
         ...(suma(cuerpo) ? { cuerpo } : {}),
-        ...(rama ? { rama: { id: rama.id, mejoras, ...(especialidad ? { especialidad } : {}) } } : {}),
+        ...(rama ? { rama: { id: rama.id, mejoras } } : {}),
       },
       { onSuccess: alTerminar },
     );
@@ -171,32 +169,6 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
                         </Pressable>
                       );
                     })}
-                    {r.pideEspecialidad ? (
-                      <>
-                        <Text style={[texto.subtitulo, { marginTop: espacio.s }]}>Desbloqueas una especialidad</Text>
-                        <Text style={texto.suave}>Con este nivel llegas a 3 en el árbol. Elige una de sus ramas activas:</Text>
-                        {r.especialidades.map((e) => {
-                          const marcada = especialidad === e.nombre;
-                          return (
-                            <Pressable
-                              key={e.nombre}
-                              onPress={() => setEspecialidad(marcada ? null : e.nombre)}
-                              accessibilityRole="radio"
-                              accessibilityState={{ checked: marcada }}
-                              style={[
-                                styles.mejora,
-                                { borderColor: marcada ? paleta.acento : paleta.borde, backgroundColor: marcada ? paleta.superficieAlta : 'transparent' },
-                              ]}
-                            >
-                              <Text style={texto.cuerpo}>
-                                {marcada ? '◉' : '○'} {e.nombre} <Text style={texto.suave}>· rama {e.rama}</Text>
-                              </Text>
-                              {e.descripcion ? <Text style={texto.suave}>{e.descripcion}</Text> : null}
-                            </Pressable>
-                          );
-                        })}
-                      </>
-                    ) : null}
                   </View>
                 ) : null}
               </View>

@@ -16,6 +16,7 @@ import { normalizar, tecnicasDe } from './documentos.js';
 import { calcularEstado, leerAtributos, leerCuerpo, leerRasgos, type FichaParaEstado } from './estado.js';
 import { NOMBRE_ESTACION, NOMBRE_RANGO, type FechaMundo, type FichaParaTexto } from './ficha-texto.js';
 import { ARBOLES_ACADEMIA } from './herramientas/ficha.js';
+import { pasivasDelPJ, type PasivaPJ } from './pasivas.js';
 import { leerDoc } from './prompts.js';
 
 /**
@@ -60,6 +61,8 @@ export interface FichaParaApp {
   origenes: { bloque: string; nombre: string; significado: string }[];
   virtudes: { nombre: string; valor: number }[];
   defectos: { nombre: string; valor: number }[];
+  /** Pasivas de sus árboles con los números calculados (pasivas.ts). */
+  pasivas: PasivaPJ[];
   arboles: { nombre: string; tipo: TipoArbol; base: string; ramas: { nombre: string; nivel: number; mejoras: string[] }[]; especialidades: string[] }[];
   elementos: string[];
   tecnicasAldea: { nombre: string; nivel: number }[];
@@ -327,6 +330,7 @@ export async function fichaParaApp(
     virtudes: rasgos.filter((r) => r.valor > 0),
     defectos: rasgos.filter((r) => r.valor < 0),
     arboles,
+    pasivas: await pasivasDelPJ(ficha, rutaDocs),
     elementos: lista(datos.elementos).map(cadena).filter(Boolean),
     tecnicasAldea: tecnicasNivel(datos.tecnicasAldea),
     tecnicasGenerales: tecnicasNivel(datos.tecnicasGenerales),
