@@ -1,12 +1,14 @@
 /**
  * Reparto de lo ganado al subir de nivel: puntos de atributo, punto de cuerpo
- * y nivel de rama gratis (con sus 2 mejoras y, si toca, una especialidad).
+ * y nivel de rama gratis (con sus 2 mejoras). Las especialidades no se dan
+ * aquí: los niveles solo las desbloquean para aprenderlas en una misión de
+ * aprendizaje (normas 10 y 11; Ivan, 8-12-2026).
  * Referencia: normas-juego-shinobi.md, secciones 6.2, 8.1 y 10.
  *
  * Se puede repartir solo una parte y dejar el resto para más tarde (app.md 4:
  * «Se puede entrar con puntos o ramas sin repartir»).
  */
-import { nivelMaxRama, MEJORAS_POR_NIVEL_DE_RAMA, especialidadesDesbloqueadas } from "./arboles.js";
+import { nivelMaxRama, MEJORAS_POR_NIVEL_DE_RAMA, especialidadesDesbloqueadas, maxEspecialidadesPorArbol } from "./arboles.js";
 import { CUERPO_MAX_BASE, type Atributos, type Cuerpo } from "./atributos.js";
 
 export interface Pendientes {
@@ -25,6 +27,8 @@ export interface RamaEstado {
 export interface ArbolEstado {
   ramas: RamaEstado[];
   especialidades: string[];
+  /** Especialidades regaladas al crear la ficha (normas 10; Ivan, 8-12-2026). */
+  regaladas?: number;
 }
 
 export interface PedidoNivelRama {
@@ -33,9 +37,6 @@ export interface PedidoNivelRama {
   mejoras: number[];
   /** Cuántas mejoras tiene la tabla de esa rama (normalmente 6). */
   mejorasEnTabla: number;
-  especialidad?: string;
-  /** Especialidades de las ramas activas del árbol que aún no tiene. */
-  especialidadesDisponibles: string[];
 }
 
 export interface PedidoReparto {
@@ -77,12 +78,22 @@ export function nivelesDelArbol(arbol: ArbolEstado): number {
 }
 
 /**
- * Normas 10: si subir un nivel en este árbol desbloquea una especialidad nueva
- * (cada 3 niveles acumulados, máximo 3), hay que elegirla.
+ * Normas 10: especialidades que puede tener un árbol: una desbloqueada cada 3
+ * niveles acumulados (se aprende en misión de aprendizaje), más las regaladas al crear (un extra, decisión de Ivan del
+ * 8-12-2026), sin pasar del tope por nivel del PJ ni de 3 por árbol.
  */
-export function subirDesbloqueaEspecialidad(arbol: ArbolEstado): boolean {
-  const despues = especialidadesDesbloqueadas(nivelesDelArbol(arbol) + 1);
-  return despues > arbol.especialidades.length;
+export function especialidadesPermitidas(arbol: ArbolEstado, nivelPJ: number): number {
+  const ganadas = (arbol.regaladas ?? 0) + especialidadesDesbloqueadas(nivelesDelArbol(arbol));
+  return Math.min(3, maxEspecialidadesPorArbol(nivelPJ), ganadas);
+}
+
+/**
+ * Normas 10 y 11 (Ivan, 8-12-2026): el árbol tiene una especialidad
+ * desbloqueada que aún no ha aprendido. No es gratis: se aprende con una
+ * misión de aprendizaje.
+ */
+export function puedeAprenderEspecialidad(arbol: ArbolEstado, nivelPJ: number): boolean {
+  return especialidadesPermitidas(arbol, nivelPJ) > arbol.especialidades.length;
 }
 
 /** Normas 8.1 y 10: por qué no se puede subir esta rama con el nivel gratis, o null. */
@@ -158,19 +169,13 @@ export function repartir(
       } else if (elegidas.some((i) => rama.mejoras.includes(i))) {
         problemas.push("Ya tienes esa mejora");
       }
-      // Normas 10: cada 3 niveles acumulados en el árbol, una especialidad de una rama activa.
-      const toca = subirDesbloqueaEspecialidad(a);
-      if (toca && !p.especialidad) problemas.push("Este nivel desbloquea una especialidad: elige una (normas 10)");
-      if (toca && p.especialidad && !p.especialidadesDisponibles.includes(p.especialidad)) {
-        problemas.push("Esa especialidad no es de una rama activa del árbol o ya la tienes (normas 10)");
-      }
-      if (!toca && p.especialidad) problemas.push("Este nivel no desbloquea ninguna especialidad (normas 10)");
       if (!problemas.length) {
         arbol = {
           ramas: a.ramas.map((r) =>
             r.rama === p.rama ? { ...r, nivel: r.nivel + 1, mejoras: [...r.mejoras, ...elegidas] } : r,
           ),
-          especialidades: toca && p.especialidad ? [...a.especialidades, p.especialidad] : a.especialidades,
+          especialidades: a.especialidades,
+          ...(a.regaladas ? { regaladas: a.regaladas } : {}),
         };
         pend.ramaGratis -= 1;
       }

@@ -1,7 +1,7 @@
 import {
   calcularChakra,
   calcularVida,
-  misionesNecesariasParaAprender,
+  MISIONES_PARA_APRENDER,
   puedeHacerAprendizaje,
   tiendaDisponible,
   type Atributos,
@@ -115,23 +115,17 @@ export function leerRasgos(datos: unknown): (RasgoElegido & { porOrigen?: string
     }));
 }
 
-/** Normas 7 y 11: Ninja Prodigio baja el contador de 3 a 2. */
-export function tieneNinjaProdigio(datos: unknown): boolean {
-  return leerRasgos(datos).some((r) => r.nombre.trim().toLowerCase() === 'ninja prodigio');
-}
-
 export function calcularEstado(partida: PartidaParaEstado): EstadoPartida {
   const { ficha } = partida;
   const misionActiva = partida.misionActiva !== null;
   const enPausaExamen = partida.misionActiva?.enPausaExamen ?? false;
 
-  // Normas 11 (punto 4): una misión de aprendizaje cada 3 normales (2 con Ninja Prodigio).
-  const prodigio = ficha ? tieneNinjaProdigio(ficha.datos) : false;
-  const necesarias = misionesNecesariasParaAprender(prodigio);
+  // Normas 11 (punto 4): una misión de aprendizaje cada 3 normales.
+  const necesarias = MISIONES_PARA_APRENDER;
   // Solo una misión a la vez, salvo los 30 días de un examen (normas 8.4, app.md 4).
   const libre = !misionActiva || enPausaExamen;
   const puedeAprender =
-    ficha !== null && libre && puedeHacerAprendizaje(partida.contadorAprendizaje, prodigio);
+    ficha !== null && libre && puedeHacerAprendizaje(partida.contadorAprendizaje);
 
   let barras: EstadoPartida['barras'] = null;
   let avatarUrl: string | null = null;

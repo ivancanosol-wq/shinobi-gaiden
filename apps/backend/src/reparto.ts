@@ -6,7 +6,6 @@ import {
   nivelMaxRama,
   nivelPorExp,
   repartir,
-  subirDesbloqueaEspecialidad,
   type ArbolEstado,
   type Atributos,
   type Cuerpo,
@@ -44,9 +43,6 @@ export interface RamaReparto {
   nivel: number;
   nivelMax: number;
   mejoras: (Mejora & { tomada: boolean })[];
-  /** Normas 10: subirla desbloquea una especialidad, que se elige a la vez. */
-  pideEspecialidad: boolean;
-  especialidades: EspecialidadOpcion[];
   motivoBloqueo: string | null;
 }
 
@@ -65,7 +61,7 @@ export interface OpcionesReparto {
 export interface PedidoRepartoApp {
   atributos?: Partial<Atributos>;
   cuerpo?: Partial<Cuerpo>;
-  rama?: { id: string; mejoras: number[]; especialidad?: string };
+  rama?: { id: string; mejoras: number[] };
 }
 
 export interface FichaParaReparto {
@@ -184,17 +180,16 @@ async function arbolesLeidos(datos: Objeto, rutaDocs: string): Promise<ArbolLeid
       posicion,
       nombre,
       documento,
-      estado: { ramas, especialidades: lista(o.especialidades).map(texto).filter(Boolean) },
+      estado: {
+        ramas,
+        especialidades: lista(o.especialidades).map(texto).filter(Boolean),
+        // Normas 10 (Ivan, 8-12-2026): la especialidad de academia regalada al crear.
+        regaladas: entero(o.especialidadesRegaladas),
+      },
       detalles,
     });
   }
   return res;
-}
-
-function especialidadesLibres(a: ArbolLeido): EspecialidadOpcion[] {
-  // Normas 10: se elige entre las de una rama activa del árbol.
-  const tomadas = new Set(a.estado.especialidades.map(normalizar));
-  return [...a.detalles.values()].flatMap((d) => d.especialidades).filter((e) => !tomadas.has(normalizar(e.nombre)));
 }
 
 export async function opcionesReparto(ficha: FichaParaReparto, rutaDocs: string): Promise<OpcionesReparto> {
@@ -204,7 +199,6 @@ export async function opcionesReparto(ficha: FichaParaReparto, rutaDocs: string)
   const ramas: RamaReparto[] = arboles.flatMap((a) =>
     a.estado.ramas.map((r) => {
       const d = a.detalles.get(r.rama)!;
-      const pide = subirDesbloqueaEspecialidad(a.estado);
       return {
         id: `${a.posicion}:${r.rama}`,
         arbol: a.nombre.replace(/^Clan\s+/, ''),
@@ -213,8 +207,6 @@ export async function opcionesReparto(ficha: FichaParaReparto, rutaDocs: string)
         nivel: r.nivel,
         nivelMax: nivelMaxRama(nivel),
         mejoras: d.mejoras.map((m) => ({ ...m, tomada: r.mejoras.includes(m.indice) })),
-        pideEspecialidad: pide,
-        especialidades: pide ? especialidadesLibres(a) : [],
         motivoBloqueo: d.mejoras.length ? motivoNoSubirRama(nivel, r, d.mejoras.length) : 'No se encuentran las mejoras de esta rama en los documentos',
       };
     }),
@@ -251,15 +243,12 @@ export async function aplicarReparto(
     const arboles = await arbolesLeidos(datos, rutaDocs);
     arbolLeido = arboles.find((a) => a.posicion === pos);
     if (!arbolLeido || !arbolLeido.detalles.has(num!)) return { problemas: ['El nivel gratis solo sirve para una rama que ya tienes (normas 8.1)'] };
-    const libres = especialidadesLibres(arbolLeido).map((e) => e.nombre);
     nivelRama = {
       arbol: arbolLeido.estado,
       pedido: {
         rama: num!,
         mejoras: Array.isArray(pedido.rama.mejoras) ? pedido.rama.mejoras : [],
         mejorasEnTabla: arbolLeido.detalles.get(num!)!.mejoras.length,
-        ...(pedido.rama.especialidad ? { especialidad: pedido.rama.especialidad } : {}),
-        especialidadesDisponibles: libres,
       },
     };
   }
@@ -286,7 +275,6 @@ export async function aplicarReparto(
           const nuevas = pedido.rama!.mejoras.map((i) => ({ indice: i, nombre: tabla[i]!.nombre }));
           return { ...rx, nivel: entero(rx.nivel) + 1, mejoras: [...lista(rx.mejoras), ...nuevas] };
         }),
-        especialidades: r.arbol!.especialidades,
       };
     });
     datosNuevos = { ...datos, arboles: arbolesGuardados };
