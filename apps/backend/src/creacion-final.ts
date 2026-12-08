@@ -1,4 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import { nombreConClan } from '@shinobi/motor';
 
 import { ErrorNarrador } from './claude.js';
 import { opcionesCreacion, textoBorrador } from './creacion.js';
@@ -95,6 +96,8 @@ export async function terminarCreacion(ctx: {
   const delFormulario = problemasFormulario(f);
   if (!resumen || delFormulario.length) throw new ErrorNarrador(400, [...problemas, ...delFormulario].join('. '));
 
+  // Normas 5.1: el apellido es el del clan; el jugador solo escribe el nombre de pila.
+  const nombre = nombreConClan(f.nombre, resumen.clan);
   const borradorTexto = textoBorrador(borrador, resumen, await opcionesCreacion(ctx.rutaDocs));
   const clan = buscarSeccion(await seccionesDe(ctx.rutaDocs, 'resumen-clanes.md'), resumen.clan)?.texto ?? resumen.clan;
   const sistema: Anthropic.TextBlockParam[] = [
@@ -107,7 +110,7 @@ export async function terminarCreacion(ctx: {
     },
   ];
   const datosTexto = [
-    `Nombre: ${f.nombre}${f.apodo?.trim() ? ` (apodo: ${f.apodo.trim()})` : ''}`,
+    `Nombre: ${nombre}${f.apodo?.trim() ? ` (apodo: ${f.apodo.trim()})` : ''}`,
     `Edad: ${f.edad}. Estación de cumpleaños: ${f.estacionCumple}. Sexo o identidad de género: ${f.sexoGenero}. Estatura: ${f.estatura}. Peso: ${f.peso}.`,
     `Personalidad, en palabras del jugador: ${f.personalidad.trim()}`,
     f.apariencia?.trim() ? `Apariencia, en palabras del jugador: ${f.apariencia.trim()}` : 'El jugador no describe su apariencia.',
@@ -130,7 +133,7 @@ export async function terminarCreacion(ctx: {
     const { problemas: finales, ficha } = await comprobarFicha(
       {
         ...borrador,
-        nombre: f.nombre,
+        nombre,
         apodo: f.apodo ?? '',
         edad: f.edad,
         estacionCumple: f.estacionCumple,
