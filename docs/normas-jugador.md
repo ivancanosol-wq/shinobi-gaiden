@@ -1,6 +1,6 @@
 # Normas del juego
 
-Estas son las normas de la partida: un juego de rol narrativo entre tú, que llevas a tu personaje (PJ), y Claude, que lleva el mundo. Está ambientado 100 años después del final de Naruto, sin Boruto.
+Estas son las normas de la partida: un juego de rol narrativo entre tú, que llevas a tu personaje (PJ), y Claude, que lleva el mundo.
 
 **Índice**
 
