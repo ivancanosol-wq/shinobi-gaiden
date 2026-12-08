@@ -273,10 +273,15 @@ export function usoDeTecnica(
   atr: Atr,
   arboles: ArbolPasivas[] = [],
   extra = 0,
+  /** Normas 10: nivel máximo de técnica según el nivel del usuario (nivelMaxTecnica). */
+  tope = NIVEL_MAXIMO_JUTSU,
 ): UsoTecnica | { motivo: string } {
   const nivel = numeroDeNivel(tecnica.datos.nivel) + mejoras.reduce((s, m) => s + numeroDeNivel(m.nivel), 0);
   if (nivel > NIVEL_MAXIMO_JUTSU) {
     return { motivo: `Con esas mejoras el jutsu sería de nivel ${nivel}; el máximo es ${NIVEL_MAXIMO_JUTSU} (normas 13.3).` };
+  }
+  if (nivel > tope) {
+    return { motivo: `Con esas mejoras el jutsu sería de nivel ${nivel}; a su nivel el máximo es ${tope} (normas 10).` };
   }
   const costeMejoras = modo === "activar" ? mejoras.reduce((s, m) => s + (leerCosteTecnica(m.coste).activacion ?? 0), 0) : 0;
   const coste = costeConPasivas(tecnica.datos, modo, arboles, Math.max(0, extra) + costeMejoras);

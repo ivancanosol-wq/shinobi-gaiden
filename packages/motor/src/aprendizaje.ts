@@ -1,0 +1,366 @@
+/**
+ * Misión de aprendizaje: qué puede aprender el PJ, con qué requisitos y de qué
+ * rango es la misión, y cómo queda la ficha al aprobar.
+ * Referencia: normas-juego-shinobi.md, secciones 10, 10.2, 10.3, 11, 12 y 16.1;
+ * app.md 5. El jugador elige antes de empezar (normas 11); las mejoras de un
+ * nivel de rama también se eligen antes, como en el reparto.
+ */
+import { mejorasAlSubirRama, nivelMaxRama, nivelMaxTecnica } from "./arboles.js";
+import { tirarDado, type Aleatorio } from "./dados.js";
+import { rangoAprendizajeArbol, rangoAprendizajeTecnica, type RangoMision } from "./misiones.js";
+import { puedeAprenderEspecialidad, type ArbolEstado } from "./reparto.js";
+
+export const ELEMENTOS_BASICOS = ["Katon", "Suiton", "Doton", "Fuuton", "Raiton"] as const;
+export type ElementoBasico = (typeof ELEMENTOS_BASICOS)[number];
+
+/** Normas 11 (punto 5) y 16.1: el maestro obligatorio enseña con Vínculo +10 o más. */
+export const VINCULO_PARA_ENSEÑAR = 10;
+/** Normas 11: las tres primeras misiones del árbol del clan, con su maestro de clan. */
+export const MISIONES_CON_MAESTRO_CLAN = 3;
+
+export type TipoArbolAprendizaje = "ACADEMIA" | "CLAN" | "ELEMENTO" | "YIN_YANG" | "OTRO";
+
+export interface ArbolDelPJ {
+  nombre: string;
+  documento: string;
+  tipo: TipoArbolAprendizaje;
+  estado: ArbolEstado;
+  /** Misiones de aprendizaje ya hechas en este árbol (normas 11, tabla de rangos). */
+  compras: number;
+}
+
+/** Lo que dicen los documentos de un árbol. */
+export interface ArbolDoc {
+  nombre: string;
+  documento: string;
+  tipo: TipoArbolAprendizaje;
+  ramas: { rama: number; nombre: string; mejoras: string[]; especialidades: string[] }[];
+}
+
+export interface TecnicaSuelta {
+  nombre: string;
+  /** Elemento que exige (técnicas elementales de aldea, normas 10.2), o null. */
+  elemento: string | null;
+}
+
+export interface NpcParaAprender {
+  nombre: string;
+  papel: string;
+  vinculo: number;
+  vivo: boolean;
+}
+
+export interface SituacionAprendizaje {
+  nivelPJ: number;
+  clan: string;
+  elementos: string[];
+  /** Elementos de la afinidad del clan (resumen-clanes.md), o todos. */
+  afinidad: string[];
+  /** Elemento ya tirado y aún no aprendido (normas 12: tirada al empezar). */
+  elementoPendiente: string | null;
+  /** Normas 12 (Hi No Ishi, SARU101B): los Sarutobi eligen Katon, Fuuton o Doton sin tirada. */
+  eligeElemento: string[];
+  arboles: ArbolDelPJ[];
+  tecnicasAldea: { nombre: string; nivel: number }[];
+  tecnicasGenerales: { nombre: string; nivel: number }[];
+  npcs: NpcParaAprender[];
+}
+
+export interface CatalogoAprendizaje {
+  /** Árboles con documento propio que se pueden obtener o en los que se avanza. */
+  arboles: ArbolDoc[];
+  tecnicasAldea: TecnicaSuelta[];
+  tecnicasGenerales: TecnicaSuelta[];
+}
+
+/** Lo que se aprende: se guarda en la misión y se aplica al aprobar. */
+export type ObjetivoAprendizaje =
+  | { tipo: "arbol"; documento: string; nombre: string; arbolTipo: TipoArbolAprendizaje; rama: number }
+  | { tipo: "rama"; documento: string; arbol: string; rama: number }
+  | { tipo: "nivel"; documento: string; arbol: string; rama: number; mejoras: number[] }
+  | { tipo: "especialidad"; documento: string; arbol: string; especialidad: string }
+  | { tipo: "tecnica"; clase: "aldea" | "general"; nombre: string; nivel: number };
+
+export interface OpcionAprendizaje {
+  /** Qué se pide al empezar (sin las mejoras, que se eligen en el formulario). */
+  objetivo: ObjetivoAprendizaje;
+  grupo: "Árbol nuevo" | "Rama nueva" | "Nivel de rama" | "Especialidad" | "Técnica de aldea" | "Técnica general";
+  titulo: string;
+  rango: RangoMision;
+  /** Maestro obligatorio (normas 11) y si puede enseñar. */
+  maestro: { papel: "maestro_clan"; nombre: string | null } | null;
+  /** Por qué no se puede ahora; null si se puede. */
+  bloqueo: string | null;
+  /** Nivel de rama: mejoras libres que se pueden elegir (posición y nombre). */
+  mejorasLibres?: { indice: number; nombre: string }[];
+}
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/ū/g, "uu")
+    .replace(/futon/, "fuuton")
+    .trim();
+
+function maestroClan(s: SituacionAprendizaje): { nombre: string | null; bloqueo: string | null } {
+  const m = s.npcs.filter((n) => n.papel === "maestro_clan" && n.vivo).sort((a, b) => b.vinculo - a.vinculo)[0];
+  if (!m) return { nombre: null, bloqueo: "Necesitas a tu maestro de clan (normas 11) y aún no ha salido en la historia." };
+  if (m.vinculo < VINCULO_PARA_ENSEÑAR) {
+    return { nombre: m.nombre, bloqueo: `${m.nombre} solo te enseña con Vínculo +${VINCULO_PARA_ENSEÑAR} o más; ahora tienes ${m.vinculo} (normas 16.1).` };
+  }
+  return { nombre: m.nombre, bloqueo: null };
+}
+
+/** Rango y maestro de una compra en un árbol que ya tiene (normas 11). */
+function compraEnArbol(s: SituacionAprendizaje, a: ArbolDelPJ) {
+  const rango = rangoAprendizajeArbol(a.compras);
+  if (a.tipo !== "CLAN" || a.compras >= MISIONES_CON_MAESTRO_CLAN) return { rango, maestro: null, bloqueo: null };
+  const m = maestroClan(s);
+  return { rango, maestro: { papel: "maestro_clan" as const, nombre: m.nombre }, bloqueo: m.bloqueo };
+}
+
+/**
+ * Todo lo que el PJ podría aprender ahora, con su rango y, si no puede, el
+ * motivo (app.md 5: «solo lo que el PJ puede aprender por su nivel»).
+ */
+export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprendizaje): OpcionAprendizaje[] {
+  const res: OpcionAprendizaje[] = [];
+  const tiene = (doc: string) => s.arboles.find((a) => a.documento === doc && a.tipo !== "ACADEMIA");
+  const elementos = new Set(s.elementos.map(norm));
+
+  // Árboles nuevos: Yin y Yang (no cuentan entre los 5 elementos) y el elemento tirado o elegido (normas 12).
+  for (const doc of cat.arboles) {
+    if (doc.tipo !== "YIN_YANG" && doc.tipo !== "ELEMENTO") continue;
+    if (tiene(doc.documento)) continue;
+    if (doc.tipo === "ELEMENTO") {
+      const n = norm(doc.nombre);
+      const tirado = s.elementoPendiente && norm(s.elementoPendiente) === n;
+      const elegible = s.eligeElemento.some((e) => norm(e) === n) && !elementos.has(n);
+      if (!tirado && !elegible) continue;
+    }
+    for (const r of doc.ramas) {
+      res.push({
+        objetivo: { tipo: "arbol", documento: doc.documento, nombre: doc.nombre, arbolTipo: doc.tipo, rama: r.rama },
+        grupo: "Árbol nuevo",
+        titulo: `${doc.nombre}, empezando por la rama ${r.rama} (${r.nombre})`,
+        // Normas 11: la primera misión de un árbol es de puro entrenamiento.
+        rango: rangoAprendizajeArbol(0),
+        maestro: null,
+        bloqueo: null,
+      });
+    }
+  }
+
+  // Ramas, niveles y especialidades de los árboles que ya tiene.
+  for (const a of s.arboles) {
+    const doc = cat.arboles.find((d) => d.documento === a.documento && (a.tipo !== "ACADEMIA" || norm(d.nombre) === norm(a.nombre)));
+    if (!doc) continue;
+    const compra = compraEnArbol(s, a);
+    for (const r of doc.ramas) {
+      const activa = a.estado.ramas.find((x) => x.rama === r.rama);
+      if (!activa) {
+        res.push({
+          objetivo: { tipo: "rama", documento: a.documento, arbol: a.nombre, rama: r.rama },
+          grupo: "Rama nueva",
+          titulo: `${a.nombre}: rama ${r.rama} (${r.nombre})`,
+          ...compra,
+        });
+        continue;
+      }
+      const tope = nivelMaxRama(s.nivelPJ);
+      const libres = r.mejoras.map((nombre, indice) => ({ indice, nombre })).filter((m) => !activa.mejoras.includes(m.indice));
+      res.push({
+        objetivo: { tipo: "nivel", documento: a.documento, arbol: a.nombre, rama: r.rama, mejoras: [] },
+        grupo: "Nivel de rama",
+        titulo: `${a.nombre}: rama ${r.rama} (${r.nombre}) a nivel ${activa.nivel + 1}`,
+        ...compra,
+        bloqueo:
+          activa.nivel >= tope
+            ? `Con nivel ${s.nivelPJ} una rama llega como mucho a nivel ${tope} (normas 10).`
+            : compra.bloqueo,
+        mejorasLibres: libres,
+      });
+    }
+    if (puedeAprenderEspecialidad(a.estado, s.nivelPJ)) {
+      const tomadas = new Set(a.estado.especialidades.map(norm));
+      for (const r of doc.ramas.filter((x) => a.estado.ramas.some((y) => y.rama === x.rama))) {
+        for (const e of r.especialidades.filter((x) => !tomadas.has(norm(x)))) {
+          res.push({
+            objetivo: { tipo: "especialidad", documento: a.documento, arbol: a.nombre, especialidad: e },
+            grupo: "Especialidad",
+            titulo: `${a.nombre}: ${e} (rama ${r.rama})`,
+            ...compra,
+          });
+        }
+      }
+    }
+  }
+
+  // Técnicas de aldea y generales (normas 10.2 y 10.3): nivel 1 al aprenderla y +1 cada vez.
+  const tope = Math.min(5, nivelMaxTecnica(s.nivelPJ));
+  const sueltas: [TecnicaSuelta[], { nombre: string; nivel: number }[], "aldea" | "general"][] = [
+    [cat.tecnicasAldea, s.tecnicasAldea, "aldea"],
+    [cat.tecnicasGenerales, s.tecnicasGenerales, "general"],
+  ];
+  for (const [lista, tenidas, clase] of sueltas) {
+    for (const t of lista) {
+      const actual = tenidas.find((x) => norm(x.nombre) === norm(t.nombre))?.nivel ?? 0;
+      if (actual >= 5) continue;
+      const nivel = actual + 1;
+      const sinElemento = t.elemento && !elementos.has(norm(t.elemento));
+      res.push({
+        objetivo: { tipo: "tecnica", clase, nombre: t.nombre, nivel },
+        grupo: clase === "aldea" ? "Técnica de aldea" : "Técnica general",
+        titulo: `${t.nombre} ${actual ? `a nivel ${nivel}` : "(nivel 1)"}`,
+        rango: rangoAprendizajeTecnica(nivel),
+        maestro: null,
+        bloqueo: sinElemento
+          ? `Exige tener ${t.elemento} (normas 10.2).`
+          : nivel > tope
+            ? `Con nivel ${s.nivelPJ} una técnica llega como mucho a nivel ${tope} (normas 10).`
+            : null,
+      });
+    }
+  }
+  return res;
+}
+
+/** Normas 12: puede conseguir otro elemento básico (máximo 5) y aún no lo ha tirado. */
+export function puedeTirarElemento(s: SituacionAprendizaje): boolean {
+  return !s.elementoPendiente && s.eligeElemento.length === 0 && ELEMENTOS_BASICOS.some((e) => !s.elementos.map(norm).includes(norm(e)));
+}
+
+/**
+ * Normas 12: el elemento nuevo sale de una tirada aleatoria, primero entre los
+ * de la afinidad del clan que aún no tiene y, cuando los tiene todos, entre los
+ * demás. Devuelve null si ya tiene los 5.
+ */
+export function tirarElemento(elementos: string[], afinidad: string[], rng?: Aleatorio): ElementoBasico | null {
+  const tiene = new Set(elementos.map(norm));
+  const faltan = ELEMENTOS_BASICOS.filter((e) => !tiene.has(norm(e)));
+  if (!faltan.length) return null;
+  const deAfinidad = faltan.filter((e) => afinidad.some((a) => norm(a) === norm(e) || norm(a) === "todos"));
+  const bolsa = deAfinidad.length ? deAfinidad : faltan;
+  return bolsa[tirarDado(Math.max(2, bolsa.length), rng) - 1] ?? bolsa[0]!;
+}
+
+/**
+ * Comprueba lo pedido contra las opciones: que exista, que no esté bloqueado y,
+ * en un nivel de rama, que elija 2 mejoras libres. Devuelve la opción o el motivo.
+ */
+export function comprobarPedido(opciones: OpcionAprendizaje[], pedido: ObjetivoAprendizaje): OpcionAprendizaje | { motivo: string } {
+  const igual = (o: ObjetivoAprendizaje) => {
+    if (o.tipo !== pedido.tipo) return false;
+    switch (o.tipo) {
+      case "arbol":
+        return pedido.tipo === "arbol" && o.documento === pedido.documento && o.rama === pedido.rama;
+      case "rama":
+        return pedido.tipo === "rama" && o.documento === pedido.documento && norm(o.arbol) === norm(pedido.arbol) && o.rama === pedido.rama;
+      case "nivel":
+        return pedido.tipo === "nivel" && o.documento === pedido.documento && norm(o.arbol) === norm(pedido.arbol) && o.rama === pedido.rama;
+      case "especialidad":
+        return pedido.tipo === "especialidad" && norm(o.arbol) === norm(pedido.arbol) && norm(o.especialidad) === norm(pedido.especialidad);
+      case "tecnica":
+        return pedido.tipo === "tecnica" && o.clase === pedido.clase && norm(o.nombre) === norm(pedido.nombre);
+    }
+  };
+  const op = opciones.find((o) => igual(o.objetivo));
+  if (!op) return { motivo: "Eso no está entre lo que tu PJ puede aprender ahora." };
+  if (op.bloqueo) return { motivo: op.bloqueo };
+  if (pedido.tipo === "nivel") {
+    const libres = new Set((op.mejorasLibres ?? []).map((m) => m.indice));
+    const elegidas = [...new Set(pedido.mejoras)];
+    const toca = mejorasAlSubirRama(libres.size);
+    if (elegidas.length !== toca || !elegidas.every((i) => libres.has(i))) {
+      return { motivo: `Elige ${toca} mejoras libres de esa rama (normas 10).` };
+    }
+    return { ...op, objetivo: { ...op.objetivo, mejoras: elegidas } as ObjetivoAprendizaje };
+  }
+  return op;
+}
+
+/** Árbol guardado en la ficha (datos.arboles), tal como lo usa el resto del código. */
+export interface ArbolGuardado {
+  arbol: string;
+  documento: string;
+  ramas: { rama: number; nivel: number; mejoras: { indice: number; nombre: string }[] }[];
+  especialidades: string[];
+  compras?: number;
+  [otro: string]: unknown;
+}
+
+export interface FichaAprendizaje {
+  arboles: ArbolGuardado[];
+  elementos: string[];
+  tecnicasAldea: { nombre: string; nivel: number }[];
+  tecnicasGenerales: { nombre: string; nivel: number }[];
+  elementoPendiente?: string | null;
+}
+
+/**
+ * Aplica a la ficha lo aprendido al aprobar (normas 11: «la técnica aprendida»)
+ * y suma una compra al árbol (salvo las especialidades). `nombresMejoras` da el nombre de cada mejora.
+ */
+export function aplicarAprendizaje(f: FichaAprendizaje, o: ObjetivoAprendizaje, nombresMejoras: string[] = []): FichaAprendizaje {
+  const r: FichaAprendizaje = structuredClone(f);
+  const buscar = (doc: string, nombre: string) =>
+    r.arboles.find((a) => a.documento === doc && (doc !== "tecnicas-academia" || norm(a.arbol) === norm(nombre)));
+  switch (o.tipo) {
+    case "arbol": {
+      // Normas 10: obtener el árbol da su jutsu base y una rama activa a nivel 0.
+      r.arboles.push({ arbol: o.nombre, documento: o.documento, ramas: [{ rama: o.rama, nivel: 0, mejoras: [] }], especialidades: [], compras: 1 });
+      if (o.arbolTipo === "ELEMENTO" && !r.elementos.some((e) => norm(e) === norm(o.nombre))) r.elementos.push(o.nombre);
+      if (o.arbolTipo === "ELEMENTO") r.elementoPendiente = null;
+      break;
+    }
+    case "rama": {
+      const a = buscar(o.documento, o.arbol);
+      if (!a) throw new RangeError("El PJ no tiene ese árbol");
+      a.ramas.push({ rama: o.rama, nivel: 0, mejoras: [] });
+      a.compras = (a.compras ?? 0) + 1;
+      break;
+    }
+    case "nivel": {
+      const a = buscar(o.documento, o.arbol);
+      const rama = a?.ramas.find((x) => x.rama === o.rama);
+      if (!a || !rama) throw new RangeError("El PJ no tiene esa rama");
+      rama.nivel += 1;
+      rama.mejoras.push(...o.mejoras.map((indice) => ({ indice, nombre: nombresMejoras[indice] ?? "" })));
+      a.compras = (a.compras ?? 0) + 1;
+      break;
+    }
+    case "especialidad": {
+      const a = buscar(o.documento, o.arbol);
+      if (!a) throw new RangeError("El PJ no tiene ese árbol");
+      // Normas 11 (Ivan, 8-12-2026): aprender una especialidad no cuenta como compra para el rango.
+      a.especialidades.push(o.especialidad);
+      break;
+    }
+    case "tecnica": {
+      const lista = o.clase === "aldea" ? r.tecnicasAldea : r.tecnicasGenerales;
+      const t = lista.find((x) => norm(x.nombre) === norm(o.nombre));
+      if (t) t.nivel = o.nivel;
+      else lista.push({ nombre: o.nombre, nivel: o.nivel });
+      break;
+    }
+  }
+  return r;
+}
+
+/** Una línea para el narrador y el jugador: qué se aprende. */
+export function textoObjetivo(o: ObjetivoAprendizaje): string {
+  switch (o.tipo) {
+    case "arbol":
+      return `obtener el árbol ${o.nombre} (con su jutsu base y la rama ${o.rama})`;
+    case "rama":
+      return `la rama ${o.rama} del árbol ${o.arbol}`;
+    case "nivel":
+      return `un nivel más en la rama ${o.rama} del árbol ${o.arbol}`;
+    case "especialidad":
+      return `la especialidad ${o.especialidad} del árbol ${o.arbol}`;
+    case "tecnica":
+      return `${o.nombre} a nivel ${o.nivel}`;
+  }
+}

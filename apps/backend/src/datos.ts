@@ -69,7 +69,7 @@ export interface FichaNueva {
   atributos: Atributos;
   cuerpo: Cuerpo;
   /** Normas 8.1: lo que queda por repartir en la Ficha. Sin él, nada. */
-  pendientes?: { atributo: number; cuerpo: number; ramaGratis: number };
+  pendientes?: { atributo: number; cuerpo: number; ramaGratis: number; mejoraSuelta?: number };
   datos: Record<string, unknown>;
 }
 

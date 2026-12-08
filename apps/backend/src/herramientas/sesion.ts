@@ -12,6 +12,7 @@ import {
   registrarTecnica,
   textoEfecto,
   usoDeTecnica,
+  nivelMaxTecnica,
   type TecnicaLanzada,
   tirarDado,
   tratoPorVinculo,
@@ -185,7 +186,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const cd = motivoCooldown(yo, t.tecnica.id);
         if (cd) throw new ErrorHerramienta(cd);
       }
-      const uso = usoDeTecnica(t, elegidas, modo, leerAtributos(f.atributos), enFicha.arboles, masChakra);
+      const uso = usoDeTecnica(t, elegidas, modo, leerAtributos(f.atributos), enFicha.arboles, masChakra, nivelMaxTecnica(nivelPorExp(f.exp)));
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
       const nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual - uso.chakra));
@@ -336,16 +337,17 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const rangoFinal = m.rangoFinal ?? m.rangoInicial;
       const premio = academia ? recompensaAcademia() : recompensaMision(MISION_MOTOR[rangoFinal], resultado);
 
-      // Normas 8.1: cada nivel que se sube da 15 puntos de atributo, 1 de cuerpo y 1 nivel de rama gratis.
+      // Normas 8.1: cada nivel que se sube da 15 puntos de atributo, 1 de cuerpo, 1 nivel de rama gratis y 1 mejora suelta.
       const nivelAntes = nivelPorExp(f.exp);
       const exp = f.exp + premio.exp;
       const nivelDespues = nivelPorExp(exp);
-      const pend = { atributo: 0, cuerpo: 0, ramaGratis: 0, ...((f.pendientes as Record<string, number>) ?? {}) };
+      const pend = { atributo: 0, cuerpo: 0, ramaGratis: 0, mejoraSuelta: 0, ...((f.pendientes as Record<string, number>) ?? {}) };
       for (let n = nivelAntes + 1; n <= nivelDespues; n++) {
         const p = premioDeNivel(n);
         pend.atributo += p.puntosAtributo;
         pend.cuerpo += p.puntosCuerpo;
         pend.ramaGratis += p.nivelRamaGratis;
+        pend.mejoraSuelta += p.mejoraSuelta;
       }
       const datos = { ...((f.datos as Record<string, unknown>) ?? {}) };
       let rango = f.rango;

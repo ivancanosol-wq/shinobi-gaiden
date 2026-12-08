@@ -49,6 +49,14 @@ export function especialidadesDesbloqueadas(
 export const MEJORAS_POR_NIVEL_DE_RAMA = 2;
 
 /**
+ * Mejoras que se eligen al subir un nivel de rama: 2, o las que queden libres
+ * si ya se cogieron mejoras sueltas al subir de nivel (Ivan, 8-12-2026).
+ */
+export function mejorasAlSubirRama(libres: number): number {
+  return Math.max(0, Math.min(MEJORAS_POR_NIVEL_DE_RAMA, libres));
+}
+
+/**
  * Normas 10 (decisión de Ivan, 8-12-2026): al crear la ficha se elige gratis
  * una especialidad de la rama inicial de un árbol de academia; con Ninja
  * Prodigio (normas 7), dos, en árboles distintos. Es un extra que se suma a

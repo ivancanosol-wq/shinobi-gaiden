@@ -43,6 +43,8 @@ export interface PremioDeNivel {
   puntosCuerpo: number;
   /** Normas 8.1: +1 nivel gratis en una rama ya obtenida, desde el nivel 2. */
   nivelRamaGratis: number;
+  /** +1 mejora suelta en una rama ya obtenida, desde el nivel 2 (Ivan, 8-12-2026). */
+  mejoraSuelta: number;
 }
 
 /** Lo que da alcanzar `nivel` (normas 8.1). */
@@ -54,5 +56,6 @@ export function premioDeNivel(nivel: number): PremioDeNivel {
     puntosAtributo: 15,
     puntosCuerpo: 1,
     nivelRamaGratis: nivel >= 2 ? 1 : 0,
+    mejoraSuelta: nivel >= 2 ? 1 : 0,
   };
 }

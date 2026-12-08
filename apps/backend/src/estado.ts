@@ -68,7 +68,7 @@ export interface EstadoPartida {
 export function tienePuntosSinRepartir(ficha: Pick<FichaParaEstado, 'pendientes'> | null): boolean {
   if (!ficha) return false;
   const p = objeto(ficha.pendientes);
-  return numero(p.atributo) + numero(p.cuerpo) + numero(p.ramaGratis) > 0;
+  return numero(p.atributo) + numero(p.cuerpo) + numero(p.ramaGratis) + numero(p.mejoraSuelta) > 0;
 }
 
 function objeto(valor: unknown): Record<string, unknown> {
