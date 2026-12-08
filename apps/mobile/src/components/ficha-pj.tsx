@@ -210,6 +210,17 @@ export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepart
             <TarjetaArbol key={a.nombre} arbol={a} nivelPJ={ficha.nivel} />
           ))}
         </Panel>
+        {ficha.pasivas?.length ? (
+          <Panel titulo="Pasivas">
+            {ficha.pasivas.map((p) => (
+              <View key={p.id} style={styles.origen}>
+                <Text style={[styles.bloque, { color: paleta.textoSuave }]}>{p.arbol.toUpperCase()}</Text>
+                <Text style={[styles.origenNombre, { color: paleta.texto }]}>{p.nombre}</Text>
+                <Text style={[texto.cuerpo, { fontWeight: '700' }]}>{p.efecto}</Text>
+              </View>
+            ))}
+          </Panel>
+        ) : null}
         <Panel titulo="Elementos e invocación">
           <Dato etiqueta="Elementos" valor={ficha.elementos.length ? ficha.elementos.join(', ') : 'Ninguno todavía'} />
           <Dato etiqueta="Pacto de invocación" valor={ficha.invocacion ?? 'Ninguno'} />

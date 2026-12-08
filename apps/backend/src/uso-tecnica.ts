@@ -1,0 +1,106 @@
+import { leerDatosTecnica, type ArbolPasivas, type DatosTecnica, type MejoraTecnica } from '@shinobi/motor';
+
+import { opcionTecnica } from './creacion.js';
+import { normalizar, tecnicasPJ, type Tecnica } from './documentos.js';
+import { mejorasDeTexto } from './mejoras.js';
+import { textoRama } from './reparto.js';
+
+/**
+ * Lo que hace falta para usar una técnica (usar_tecnica y calcular_tecnica_npc):
+ * su coste y nivel, su efecto y las mejoras de su rama, leídos de los docs.
+ */
+export interface TecnicaParaUso {
+  tecnica: Tecnica;
+  datos: DatosTecnica;
+  efecto: string;
+  /** «elemento-yang», «tecnicas-academia»… */
+  documento: string;
+  /** Árbol de tecnicas-academia («Taijutsu»), que comparten documento. */
+  arbolAcademia: string | null;
+  /** Rama de la técnica (1-3), o null si es el jutsu base u otra técnica suelta. */
+  rama: number | null;
+  /** Tabla de mejoras de su rama. */
+  mejorasRama: MejoraTecnica[];
+}
+
+export async function tecnicaParaUso(rutaDocs: string, id: string): Promise<TecnicaParaUso | { motivo: string }> {
+  const clave = id.trim().toUpperCase();
+  const tecnica = (await tecnicasPJ(rutaDocs)).get(clave);
+  if (!tecnica) return { motivo: `No hay ninguna técnica con el ID «${clave}». Búscala con leer_tecnica o leer_documento.` };
+  const linea = tecnica.texto.split('\n')[0] ?? '';
+  const parentesis = new RegExp(`\\((.*·\\s*${clave})\\)`).exec(linea)?.[1];
+  const datos = parentesis ? leerDatosTecnica(parentesis) : null;
+  if (!datos) return { motivo: `No se ha podido leer el coste de «${tecnica.nombre}»; usa cambiar_vida_chakra.` };
+  const documento = tecnica.documento.replace(/\.md$/, '');
+  const partes = tecnica.lugar.split('›').map((s) => s.trim());
+  const arbolAcademia = documento === 'tecnicas-academia' ? (partes[1] ?? null) : null;
+  const rama = Number(/Rama (\d)/.exec(tecnica.lugar)?.[1]) || null;
+  let mejorasRama: MejoraTecnica[] = [];
+  if (rama) {
+    const t = await textoRama(rutaDocs, documento, arbolAcademia ?? '', rama).catch(() => null);
+    mejorasRama = t ? mejorasDeTexto(t) : [];
+  }
+  return { tecnica, datos, efecto: opcionTecnica(tecnica).efecto, documento, arbolAcademia, rama, mejorasRama };
+}
+
+/** Mejoras pedidas por su posición en la tabla de la rama (0-5). */
+export function mejorasPedidas(t: TecnicaParaUso, indices: number[]): MejoraTecnica[] | { motivo: string } {
+  if (!indices.length) return [];
+  if (!t.rama || !t.mejorasRama.length) return { motivo: `«${t.tecnica.nombre}» no tiene mejoras de rama que aplicar.` };
+  if (new Set(indices).size !== indices.length) return { motivo: 'Una mejora no se puede aplicar dos veces.' };
+  const res: MejoraTecnica[] = [];
+  for (const i of indices) {
+    const m = t.mejorasRama[i];
+    if (!m) return { motivo: `La rama ${t.rama} tiene las mejoras 0 a ${t.mejorasRama.length - 1}; no existe la ${i}.` };
+    res.push(m);
+  }
+  return res;
+}
+
+const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const cadena = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
+/** Documentos de árbol: para usarlos hay que tener el árbol (normas 10). */
+const DE_ARBOL = /^(clan-|elemento-|tecnicas-(academia|invocaciones|senjutsu)$)/;
+
+/**
+ * Comprueba en la ficha del PJ que puede usar la técnica y las mejoras pedidas:
+ * tiene el árbol, la rama activa (salvo academia, que conoce sus tres ramas,
+ * normas 10) y ha comprado esas mejoras. Devuelve sus árboles para las pasivas.
+ */
+export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: number[]): { arboles: ArbolPasivas[] } | { motivo: string } {
+  const crudos = lista((datos as { arboles?: unknown } | null)?.arboles).map((a) => (a ?? {}) as Record<string, unknown>);
+  const arboles: ArbolPasivas[] = crudos.map((o) => ({
+    nombre: cadena(o.arbol) || cadena(o.nombre),
+    documento: cadena(o.documento) || undefined,
+    ramas: lista(o.ramas).map((r) => ({ nivel: Number((r as { nivel?: unknown })?.nivel) || 0 })),
+  }));
+  if (!DE_ARBOL.test(t.documento)) {
+    // Técnicas de aldea y generales: van sueltas, sin árbol ni mejoras de rama.
+    return indices.length ? { motivo: 'Esta técnica no tiene mejoras de rama.' } : { arboles };
+  }
+  const arbol = crudos.find(
+    (o) => cadena(o.documento) === t.documento && (!t.arbolAcademia || normalizar(cadena(o.arbol) || cadena(o.nombre)) === normalizar(t.arbolAcademia)),
+  );
+  if (!arbol) return { motivo: `El PJ no tiene el árbol de «${t.tecnica.nombre}» (${t.tecnica.lugar}).` };
+  if (!t.rama) return indices.length ? { motivo: 'El jutsu base no tiene mejoras de rama.' } : { arboles };
+  const rama = lista(arbol.ramas)
+    .map((r) => (r ?? {}) as Record<string, unknown>)
+    .find((r) => Number(r.rama) === t.rama);
+  if (!rama && !t.arbolAcademia) return { motivo: `El PJ no tiene activa la rama ${t.rama} de ese árbol.` };
+  const tomadas = new Set<number>();
+  for (const g of lista(rama?.mejoras)) {
+    const o = (g ?? {}) as { indice?: unknown };
+    if (typeof o.indice === 'number') tomadas.add(o.indice);
+    else {
+      const n = normalizar(cadena(g));
+      const i = t.mejorasRama.findIndex((m, k) => normalizar(m.nombre) === n && !tomadas.has(k));
+      if (i >= 0) tomadas.add(i);
+    }
+  }
+  const sinComprar = indices.filter((i) => !tomadas.has(i));
+  if (sinComprar.length) {
+    return { motivo: `El PJ no tiene comprada${sinComprar.length > 1 ? 's las mejoras' : ' la mejora'} ${sinComprar.join(', ')} de esa rama. Tiene: ${[...tomadas].sort().join(', ') || 'ninguna'}.` };
+  }
+  return { arboles };
+}

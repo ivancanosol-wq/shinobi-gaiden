@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { repartir, subirDesbloqueaEspecialidad, type ArbolEstado } from "./reparto.js";
+import { especialidadesPermitidas, puedeAprenderEspecialidad, repartir, type ArbolEstado } from "./reparto.js";
 
 const atr = { FUE: 10, DES: 5, CCK: 0, INT: 0 };
 const cuerpo = { salud: 10, velocidad: 9, tenketsu: 9, sigilo: 9 };
@@ -35,7 +35,7 @@ describe("reparto al subir de nivel (normas 6.2, 8.1 y 10)", () => {
 
   it("sube la rama de clan de 0 a 1 con 2 mejoras", () => {
     const r = repartir(2, atr, cuerpo, pend, {
-      nivelRama: { arbol: clan, pedido: { rama: 2, mejoras: [0, 3], mejorasEnTabla: 6, especialidadesDisponibles: [] } },
+      nivelRama: { arbol: clan, pedido: { rama: 2, mejoras: [0, 3], mejorasEnTabla: 6 } },
     });
     expect(r.problemas).toEqual([]);
     expect(r.arbol!.ramas[0]).toEqual({ rama: 2, nivel: 1, mejoras: [0, 3] });
@@ -44,7 +44,7 @@ describe("reparto al subir de nivel (normas 6.2, 8.1 y 10)", () => {
 
   it("respeta el tope de rama por nivel del PJ (nivel 1 hasta el nivel 4)", () => {
     const academia: ArbolEstado = { ramas: [{ rama: 1, nivel: 1, mejoras: [0, 1] }], especialidades: [] };
-    const pedido = { rama: 1, mejoras: [2, 3], mejorasEnTabla: 6, especialidadesDisponibles: [] };
+    const pedido = { rama: 1, mejoras: [2, 3], mejorasEnTabla: 6 };
     expect(repartir(4, atr, cuerpo, pend, { nivelRama: { arbol: academia, pedido } }).problemas[0]).toMatch(/nivel 1/);
     expect(repartir(5, atr, cuerpo, pend, { nivelRama: { arbol: academia, pedido } }).problemas).toEqual([]);
   });
@@ -52,7 +52,7 @@ describe("reparto al subir de nivel (normas 6.2, 8.1 y 10)", () => {
   it("pide 2 mejoras distintas que no tenga ya", () => {
     const a: ArbolEstado = { ramas: [{ rama: 1, nivel: 1, mejoras: [0, 1] }], especialidades: [] };
     const p = (mejoras: number[]) =>
-      repartir(5, atr, cuerpo, pend, { nivelRama: { arbol: a, pedido: { rama: 1, mejoras, mejorasEnTabla: 6, especialidadesDisponibles: [] } } }).problemas;
+      repartir(5, atr, cuerpo, pend, { nivelRama: { arbol: a, pedido: { rama: 1, mejoras, mejorasEnTabla: 6 } } }).problemas;
     expect(p([2])).toHaveLength(1);
     expect(p([2, 2])).toHaveLength(1);
     expect(p([1, 2])).toEqual(["Ya tienes esa mejora"]);
@@ -60,26 +60,38 @@ describe("reparto al subir de nivel (normas 6.2, 8.1 y 10)", () => {
   });
 
   it("solo sirve para una rama que ya tiene y si quedan niveles gratis", () => {
-    const pedido = { rama: 3, mejoras: [0, 1], mejorasEnTabla: 6, especialidadesDisponibles: [] };
+    const pedido = { rama: 3, mejoras: [0, 1], mejorasEnTabla: 6 };
     expect(repartir(2, atr, cuerpo, pend, { nivelRama: { arbol: clan, pedido } }).problemas[0]).toMatch(/ya tienes/);
     expect(
       repartir(2, atr, cuerpo, { ...pend, ramaGratis: 0 }, { nivelRama: { arbol: clan, pedido: { ...pedido, rama: 2 } } }).problemas[0],
     ).toMatch(/No tienes niveles/);
   });
 
-  it("al llegar a 3 niveles en el árbol pide una especialidad de una rama activa", () => {
+  it("subir a 3 niveles desbloquea una especialidad, pero no la da: se aprende en misión de aprendizaje (Ivan, 8-12-2026)", () => {
     const a: ArbolEstado = { ramas: [{ rama: 1, nivel: 2, mejoras: [0, 1, 2, 3] }], especialidades: [] };
-    expect(subirDesbloqueaEspecialidad(a)).toBe(true);
-    const base = { rama: 1, mejoras: [4, 5], mejorasEnTabla: 6, especialidadesDisponibles: ["Junbi", "Kagesō"] };
-    expect(repartir(10, atr, cuerpo, pend, { nivelRama: { arbol: a, pedido: base } }).problemas[0]).toMatch(/especialidad/);
-    expect(repartir(10, atr, cuerpo, pend, { nivelRama: { arbol: a, pedido: { ...base, especialidad: "Otra" } } }).problemas).toHaveLength(1);
-    const r = repartir(10, atr, cuerpo, pend, { nivelRama: { arbol: a, pedido: { ...base, especialidad: "Junbi" } } });
+    expect(puedeAprenderEspecialidad(a, 10)).toBe(false);
+    const r = repartir(10, atr, cuerpo, pend, { nivelRama: { arbol: a, pedido: { rama: 1, mejoras: [4, 5], mejorasEnTabla: 6 } } });
     expect(r.problemas).toEqual([]);
-    expect(r.arbol!.especialidades).toEqual(["Junbi"]);
+    expect(r.arbol!.especialidades).toEqual([]);
+    expect(puedeAprenderEspecialidad(r.arbol!, 10)).toBe(true);
   });
 
-  it("no da especialidad si el nivel no la desbloquea", () => {
-    const pedido = { rama: 2, mejoras: [0, 1], mejorasEnTabla: 6, especialidad: "Junbi", especialidadesDisponibles: ["Junbi"] };
-    expect(repartir(2, atr, cuerpo, pend, { nivelRama: { arbol: clan, pedido } }).problemas[0]).toMatch(/no desbloquea/);
+  it("la especialidad regalada al crear es un extra que respeta los topes (Ivan, 8-12-2026)", () => {
+    const regalo = (niveles: number[], especialidades: string[]): ArbolEstado => ({
+      ramas: niveles.map((nivel, i) => ({ rama: i + 1, nivel, mejoras: [] })),
+      especialidades,
+      regaladas: 1,
+    });
+    // Recién creada: rama a nivel 1 y la regalada; nada más que aprender.
+    expect(especialidadesPermitidas(regalo([1], ["Uke Nagashi"]), 1)).toBe(1);
+    expect(puedeAprenderEspecialidad(regalo([1], ["Uke Nagashi"]), 1)).toBe(false);
+    // A 3 niveles se desbloquea otra, pero hasta nivel 4 el tope es 1 por árbol: espera al nivel 5.
+    expect(puedeAprenderEspecialidad(regalo([1, 1, 1], ["Uke Nagashi"]), 4)).toBe(false);
+    expect(puedeAprenderEspecialidad(regalo([1, 1, 1], ["Uke Nagashi"]), 5)).toBe(true);
+    // A 6 niveles, la tercera (con nivel 10 o más); nunca más de 3.
+    expect(puedeAprenderEspecialidad(regalo([3, 3], ["A", "B"]), 10)).toBe(true);
+    expect(puedeAprenderEspecialidad(regalo([3, 3, 3], ["A", "B", "C"]), 20)).toBe(false);
+    // Sin regalo, como siempre: a 3 niveles, una.
+    expect(puedeAprenderEspecialidad({ ramas: [{ rama: 1, nivel: 1, mejoras: [] }, { rama: 2, nivel: 1, mejoras: [] }, { rama: 3, nivel: 1, mejoras: [] }], especialidades: [] }, 4)).toBe(true);
   });
 });

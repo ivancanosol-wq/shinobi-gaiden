@@ -28,6 +28,8 @@ export interface OpcionRama extends OpcionTecnica {
   rama: number;
   /** Solo en academia: las 6 mejoras de la rama; al crear se eligen 2 (normas 10). */
   mejoras?: Mejora[];
+  /** Solo en academia: las 3 especialidades de la rama; al crear se regala una (normas 10, Ivan 8-12-2026). */
+  especialidades?: OpcionTecnica[];
 }
 
 export interface OpcionClan {
@@ -133,6 +135,9 @@ export async function opcionesCreacion(rutaDocs: string): Promise<OpcionesCreaci
         arbolDe(academia, `› ${arbol} ›`).ramas.map(async (r) => ({
           ...r,
           mejoras: await mejorasAcademia(rutaDocs, arbol, r.rama),
+          especialidades: academia
+            .filter((t) => t.lugar.endsWith(`› ${arbol} › Rama ${r.rama}`) && /\(Especialidad\b/.test(t.texto.split(/\r?\n/)[0] ?? ''))
+            .map(opcionTecnica),
         })),
       ),
     })),
@@ -176,7 +181,8 @@ export function textoBorrador(b: Borrador, r: ResumenBorrador, opciones: Opcione
       const rama = a.ramas.find((x) => x.rama === b.ramasIniciales[a.arbol as keyof Borrador['ramasIniciales']]);
       const elegidas = b.mejorasIniciales?.[a.arbol as keyof NonNullable<Borrador['mejorasIniciales']>] ?? [];
       const nombres = elegidas.map((i) => rama?.mejoras?.[i]?.nombre).filter(Boolean).join(' y ');
-      return `${a.arbol}: ${rama?.nombre} a nivel 1${nombres ? ` (${nombres})` : ''}`;
+      const esp = b.especialidadesIniciales?.[a.arbol as keyof NonNullable<Borrador['especialidadesIniciales']>];
+      return `${a.arbol}: ${rama?.nombre} a nivel 1${nombres ? ` (${nombres})` : ''}${esp ? `, con la especialidad ${esp}` : ''}`;
     })
     .join('; ');
   const eleccion = b.eleccionElemental?.length ? ` Elementos elegidos: ${b.eleccionElemental.join(' y ')}.` : '';
