@@ -5,6 +5,7 @@ import {
   calcularVida,
   CUERPO_BASE,
   CUERPO_MAX_BASE,
+  especialidadesIniciales,
   MEJORAS_POR_NIVEL_DE_RAMA,
   premioDeNivel,
   ryosIniciales,
@@ -15,7 +16,7 @@ import {
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { Datos, FichaNueva } from '../datos.js';
 import { buscarSeccion, normalizar, seccionesDe } from '../documentos.js';
-import { mejorasAcademia } from '../mejoras.js';
+import { especialidadesAcademia, mejorasAcademia } from '../mejoras.js';
 import { eleccionAfinidadDe, problemasDeEleccion, type EleccionAfinidad } from '../afinidad.js';
 import { origenesDe, problemasDeOrigenes, type Bloque, type Origen } from '../origenes.js';
 import { catalogoRasgos, problemasDeRasgos, type RasgoElegido } from '../rasgos.js';
@@ -58,6 +59,11 @@ export interface Borrador {
   ramasIniciales: RamasIniciales;
   /** Normas 10: en academia, las 2 mejoras (posición 0 a 5) del nivel 1 de la rama elegida. */
   mejorasIniciales?: Partial<Record<(typeof ARBOLES_ACADEMIA)[number], number[]>>;
+  /**
+   * Normas 10 (Ivan, 8-12-2026): especialidad gratis de la rama inicial de un
+   * árbol de academia (dos, en árboles distintos, con Ninja Prodigio).
+   */
+  especialidadesIniciales?: Partial<Record<(typeof ARBOLES_ACADEMIA)[number], string>>;
   /** Normas 5.4: un origen de cada bloque (Familia, Infancia, Academia, Marca del pasado, Vínculo). */
   origenes?: Partial<Record<Bloque, string>>;
   /** Elementos elegidos cuando la afinidad del clan obliga a elegir (por ejemplo Hyouji). */
@@ -89,6 +95,8 @@ export interface ResumenBorrador {
   /** Ramas activas definitivas (en academia, la de la especialidad elegida). */
   ramas: RamasIniciales;
   mejoras: { arbol: string; mejoras: { indice: number; nombre: string }[] }[];
+  /** Normas 10: especialidades de academia regaladas al crear, por árbol. */
+  especialidades: { arbol: string; nombre: string }[];
   aldea: (typeof ALDEAS)[keyof typeof ALDEAS];
   /** Nombre bien escrito, como en el resumen de clanes («Hyūga»). */
   clan: string;
@@ -214,6 +222,32 @@ export async function comprobarBorrador(
     }
     mejorasElegidas.push({ arbol, mejoras: elegidas.map((i) => ({ indice: i, nombre: disponibles[i]!.nombre })) });
   }
+  // Normas 10 y 7 (Ivan, 8-12-2026): 1 especialidad de academia gratis, 2 con Ninja Prodigio, en árboles distintos.
+  const cuantas = especialidadesIniciales(tiene('ninja prodigio'));
+  const pedidas = Object.entries(b.especialidadesIniciales ?? {}).filter(([, n]) => typeof n === 'string' && n.trim());
+  const especialidadesElegidas: { arbol: string; nombre: string }[] = [];
+  if (pedidas.length !== cuantas) {
+    p.push(
+      cuantas === 2
+        ? 'Con Ninja Prodigio elige 2 especialidades de academia, en árboles distintos (normas 10)'
+        : 'Elige 1 especialidad de academia (normas 10)',
+    );
+  }
+  for (const [arbol, nombre] of pedidas) {
+    const a = ARBOLES_ACADEMIA.find((x) => x === arbol);
+    if (!a) {
+      p.push(`«${arbol}» no es un árbol de academia (normas 10)`);
+      continue;
+    }
+    if (![1, 2, 3].includes(ramas[a])) continue; // ya avisa la comprobación de ramas
+    const disponibles = await especialidadesAcademia(rutaDocs, a, ramas[a]);
+    const real = disponibles.find((x) => normalizar(x) === normalizar(String(nombre)));
+    if (!real) {
+      p.push(`La especialidad «${nombre}» no es de la rama elegida de ${a} (normas 10)`);
+      continue;
+    }
+    especialidadesElegidas.push({ arbol: a, nombre: real });
+  }
   for (const arbol of [...ARBOLES_ACADEMIA, 'Clan'] as const) {
     if (![1, 2, 3].includes(ramas[arbol])) {
       p.push(`Elige la rama inicial (1, 2 o 3) del árbol ${arbol === 'Clan' ? 'del clan' : arbol} (normas 10)`);
@@ -227,6 +261,7 @@ export async function comprobarBorrador(
       origenes,
       ramas,
       mejoras: mejorasElegidas,
+      especialidades: especialidadesElegidas,
       aldea: ALDEAS[aldea],
       clan,
       documentoClan,
@@ -310,7 +345,9 @@ export async function comprobarFicha(
             ramas: [{ rama: ramas[a], nivel: 1, mejoras: resumen.mejoras.find((x) => x.arbol === a)?.mejoras ?? [] }],
             // Normas 10 y 13.4: en academia se conocen las técnicas de las tres ramas.
             tecnicasConocidas: [1, 2, 3],
-            especialidades: [],
+            // Normas 10 (Ivan, 8-12-2026): la especialidad regalada al crear.
+            especialidades: resumen.especialidades.filter((x) => x.arbol === a).map((x) => x.nombre),
+            ...(resumen.especialidades.some((x) => x.arbol === a) ? { especialidadesRegaladas: 1 } : {}),
           })),
           {
             arbol: `Clan ${resumen.clan}`,

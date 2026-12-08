@@ -38,6 +38,7 @@ Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (norma
    - **Aldea:** fija el entorno, los clanes disponibles y las técnicas de aldea. No se cambia después.
    - **Clan:** fija las técnicas más específicas y la afinidad elemental (`resumen-clanes.md`), que decide qué elementos salen primero al aprenderlos (normas, sección 12). No se cambia después.
    - **Virtudes y defectos:** tienen que sumar 0, con al menos una virtud y un defecto.
+   - **Ramas:** en cada árbol de academia, una rama a nivel 1 con 2 mejoras, y una especialidad gratis de una de esas ramas (dos, de árboles distintos, con Ninja Prodigio; normas, sección 10); en el clan, una rama.
 2. **Tu ninja:** datos básicos (nombre, apodo, edad, estación de cumpleaños, sexo o género, estatura y peso), un par de rasgos de personalidad y, si quiere, su propia imagen y cómo es por fuera.
 3. **Resumen:** la app comprueba la ficha con código y enseña lo que falta o falla.
 4. **El toque de Claude:** al confirmar, Claude escribe el perfil (psicología, apariencia, historia que une los cinco orígenes y extras que piden las virtudes y defectos) y, si no hay imagen, un retrato sencillo en SVG. No cambia nada de lo elegido. La ficha se guarda en `estado-partida.md`, Claude crea los NPC importantes (normas, secciones 17 y 16) y queda disponible «Entrar a la sesión» con la misión de academia.

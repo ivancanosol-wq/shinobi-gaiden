@@ -101,10 +101,11 @@ export function recompensaAprendizaje(
   return { ryos: 0, exp: Math.floor(RECOMPENSAS[rango].exp / 2) };
 }
 
-/** Normas 11 (punto 4): normalmente 3 misiones normales; 2 con Ninja Prodigio. */
-export function misionesNecesariasParaAprender(ninjaProdigio: boolean): number {
-  return ninjaProdigio ? 2 : 3;
-}
+/**
+ * Normas 11 (punto 4): 3 misiones normales para cada misión de aprendizaje,
+ * para todos (Ivan, 8-12-2026: Ninja Prodigio ya no lo baja a 2).
+ */
+export const MISIONES_PARA_APRENDER = 3;
 
 export interface MisionTerminada {
   tipo: "academia" | "normal" | "examen" | "aprendizaje";
@@ -127,11 +128,8 @@ export function actualizarContador(
 }
 
 /** Normas 11 y app.md sección 5: el botón se desbloquea al cumplir el contador. */
-export function puedeHacerAprendizaje(
-  contador: number,
-  ninjaProdigio: boolean,
-): boolean {
-  return contador >= misionesNecesariasParaAprender(ninjaProdigio);
+export function puedeHacerAprendizaje(contador: number): boolean {
+  return contador >= MISIONES_PARA_APRENDER;
 }
 
 /** Normas 11 (punto 4): los contadores no se acumulan; tras aprender vuelve a 0. */

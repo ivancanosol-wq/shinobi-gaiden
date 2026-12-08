@@ -81,6 +81,8 @@ export interface OpcionRama extends OpcionTecnica {
   rama: number;
   /** Solo en academia: las 6 mejoras de la rama; al crear se eligen 2 (normas 10). */
   mejoras?: { indice: number; nombre: string; nivel: string; coste: string; efecto: string }[];
+  /** Solo en academia: las 3 especialidades de la rama; al crear se regala una (normas 10, Ivan 8-12-2026). */
+  especialidades?: OpcionTecnica[];
 }
 
 export interface OpcionClan {
@@ -141,6 +143,8 @@ export interface Borrador {
   ramasIniciales: { Taijutsu: number; Defensivo: number; Bukijutsu: number; Resistencia: number; Clan: number };
   /** Normas 10: en academia, las 2 mejoras (posición 0 a 5) del nivel 1 de la rama elegida. */
   mejorasIniciales?: Partial<Record<'Taijutsu' | 'Defensivo' | 'Bukijutsu' | 'Resistencia', number[]>>;
+  /** Normas 10: especialidad gratis de academia (dos, en árboles distintos, con Ninja Prodigio). */
+  especialidadesIniciales?: Partial<Record<'Taijutsu' | 'Defensivo' | 'Bukijutsu' | 'Resistencia', string>>;
   /** Elementos elegidos si la afinidad del clan obliga a elegir. */
   eleccionElemental?: string[];
   /** Normas 5.4: un origen de cada bloque. */
@@ -149,7 +153,7 @@ export interface Borrador {
 
 export interface ComprobacionBorrador {
   problemas: string[];
-  resumen?: { clan: string; ryos: number; bingo: number; vida: number; chakra: number };
+  resumen?: { clan: string; ryos: number; bingo: number; vida: number; chakra: number; especialidades?: { arbol: string; nombre: string }[] };
 }
 
 /** Datos básicos, personalidad y retrato del PJ (normas 5.1). */
@@ -382,9 +386,6 @@ export interface RamaReparto {
   nivel: number;
   nivelMax: number;
   mejoras: MejoraRama[];
-  /** Subirla desbloquea una especialidad (cada 3 niveles en el árbol). */
-  pideEspecialidad: boolean;
-  especialidades: { nombre: string; descripcion: string; rama: number }[];
   motivoBloqueo: string | null;
 }
 
@@ -403,7 +404,7 @@ export interface OpcionesReparto {
 export interface PedidoReparto {
   atributos?: Partial<FichaPJ['atributos']>;
   cuerpo?: Partial<FichaPJ['cuerpo']>;
-  rama?: { id: string; mejoras: number[]; especialidad?: string };
+  rama?: { id: string; mejoras: number[] };
 }
 
 /** POST /tienda/comprar `{ objeto, cantidad }`: compra directa validada por el motor. */

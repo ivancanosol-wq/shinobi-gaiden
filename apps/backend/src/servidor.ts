@@ -280,6 +280,7 @@ export function construirServidor(deps: Dependencias) {
         cuerpo: { salud: b.cuerpo.salud, velocidad: b.cuerpo.velocidad, tenketsu: b.cuerpo.tenketsu, sigilo: b.cuerpo.sigilo },
         ramasIniciales: { ...b.ramasIniciales },
         ...(b.mejorasIniciales ? { mejorasIniciales: { ...b.mejorasIniciales } } : {}),
+        ...(b.especialidadesIniciales ? { especialidadesIniciales: { ...b.especialidadesIniciales } } : {}),
         ...(b.origenes ? { origenes: { ...b.origenes } } : {}),
         ...(Array.isArray(b.eleccionElemental) ? { eleccionElemental: b.eleccionElemental.map(String) } : {}),
       };

@@ -119,6 +119,12 @@ necesita; usa caché de prompt para la parte fija (normas y técnicas).
   `apps/backend/src/tienda.ts` (`GET /tienda` y `comprarEnTienda`). Las compras se
   guardan en `datos.inventario` como `{ nombre, categoria, tamano, municion }`; el
   equipo por rango (normas 15.2) va aparte (`FichaPJ.equipo`) y no ocupa espacio.
+- Especialidades (decisión del usuario, 8-12-2026): al crear se elige gratis 1 especialidad
+  de la rama inicial de un árbol de academia (2, en árboles distintos, con Ninja Prodigio,
+  que ya no adelanta el aprendizaje: siempre cada 3 misiones). Se guarda en el árbol con
+  `especialidadesRegaladas` y es un extra que respeta el máximo de 3 y el tope por nivel
+  (`especialidadesPermitidas` del motor). Las que desbloquean los niveles no se dan al
+  repartir: se aprenden en misión de aprendizaje (`puedeAprenderEspecialidad`).
 - Fracaso en misión de aprendizaje: sin EXP ni Ryos, vuelve a empezar y el
   contador se reinicia (normas 11).
 - Neon en vez de Supabase; Prisma como ORM; Neon Auth gratis (60.000 MAU).

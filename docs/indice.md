@@ -185,6 +185,8 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 
 Todos los documentos de técnicas están resumidos al mismo estilo.
 
+**Decisión del 8 de diciembre:** especialidad de academia gratis al crear la ficha, de la rama inicial de uno de los cuatro árboles; es un extra sin pasar del máximo de 3 ni del tope por nivel (normas 10) · Ninja Prodigio da dos especialidades gratis, de árboles distintos, y ya no adelanta la misión de aprendizaje (normas 7 y 11) · las especialidades que desbloquean los niveles se aprenden con misión de aprendizaje (normas 10 y 11). Igual en `normas-jugador.md`.
+
 **Decisiones del 2 de diciembre:** la creación de personaje va con formularios y Claude solo escribe al final el perfil y el retrato (normas 5.1, `app.md` 3) · los puntos y el nivel de rama gratis se reparten en la Ficha con un formulario sin IA, y no se puede empezar otra sesión ni una misión de aprendizaje sin repartirlos (normas 2, `app.md` 4 y 6) · `normas-jugador.md` simplificada (punto 3.1) · si un documento de técnicas choca con las normas en un tema concreto, mandan las normas.
 
 **Revisión del 2 de diciembre:** las normas pulidas (redacción, tercera persona y lo repetido en un solo sitio), sin quitar ni cambiar ninguna norma; detalle en la sección 20.

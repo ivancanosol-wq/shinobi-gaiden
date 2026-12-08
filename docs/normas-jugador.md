@@ -259,7 +259,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Médium | +4 | Una vez por escena o misión puede contactar con el espíritu de un fallecido (información limitada, a discreción de Claude). |
 | Mentira Convincente | +2 | Facilidad para sostener mentiras bajo presión. |
 | Nadador de Corriente | +2 | [MFUEx1] de Velocidad en el agua. No compatible con Hoshigaki. |
-| Ninja Prodigio | +4 | Puede hacer una misión de aprendizaje después de cada **2** misiones normales en lugar de 3 (sección 11). |
+| Ninja Prodigio | +4 | Al crear la ficha elige **2** especialidades gratis de los árboles de academia en lugar de 1, en árboles distintos (sección 10). |
 | Pasado Influyente | +2 | Familia de prestigio: NPC propio familiar de máx. nivel 12 y rango Chūnin o Tokubetsu Jōnin. Sin parentesco con NPC relevantes del lore. Incompatible con Pasado Oscuro. |
 | Presencia Carismática | +1 | Genera simpatía o respeto al inicio de las interacciones. |
 | Presencia Intimidante | +1 | Su presencia tensa el ambiente. |
@@ -490,10 +490,10 @@ Tu rango limita hasta dónde llega tu fama, porque marca el alcance de lo que pu
 - Un árbol tiene un **jutsu base**, **3 ramas** y, en cada rama, **6 mejoras y 3 especialidades**.
 - Cada rama sube hasta **3 niveles**; cada nivel permite elegir **2 de las 6 mejoras** de esa rama.
 - Una rama recién obtenida está **activa a nivel 0**: da su jutsu de rama, sin mejoras. Los niveles 1 a 3 se compran después.
-- Cada **3 niveles acumulados** en el árbol se desbloquea una **especialidad** (máximo 3 por árbol, con 9 niveles en total). Se elige entre las de una rama activa.
-- **Cómo se consigue un árbol y se avanza en él:** no se compran. Todo se aprende con **misiones de aprendizaje** (sección 11): una para obtener el árbol (recibes su jutsu base y una rama activa con su jutsu base de rama), y otra por cada rama nueva y por cada nivel de rama que quieras comprar. Los niveles gratis que da subir de nivel (sección 8.1) no necesitan misión.
+- Cada **3 niveles acumulados** en el árbol se desbloquea una **especialidad** (máximo 3 por árbol, con 9 niveles en total). Desbloquearla no la da: se aprende con una misión de aprendizaje (sección 11), eligiéndola entre las de una rama activa. Las únicas especialidades gratis son las de la creación (abajo), que se suman a las desbloqueadas sin pasar del máximo de 3 ni del tope por nivel de la tabla.
+- **Cómo se consigue un árbol y se avanza en él:** no se compran. Todo se aprende con **misiones de aprendizaje** (sección 11): una para obtener el árbol (recibes su jutsu base y una rama activa con su jutsu base de rama), y otra por cada rama nueva, por cada nivel de rama y por cada especialidad desbloqueada que quieras comprar. Los niveles gratis que da subir de nivel (sección 8.1) no necesitan misión.
 - **Sin límite de árboles ni de técnicas:** el PJ puede aprender todos los que quiera. El ritmo lo marcan las misiones de aprendizaje: una después de cada 3 misiones normales (sección 11).
-- **Lo que tienes desde el principio:** los árboles de Taijutsu, Defensa, Bukijutsu, Resistencia y el de tu clan, cada uno con su jutsu base. En los cuatro de academia conoces además las técnicas de sus tres ramas (sección 13.4), y al crear la ficha eliges en cada uno una rama, que empieza a nivel 1 con 2 de sus 6 mejoras. En el de clan eliges una rama, que empieza activa a nivel 0. De clan, solo el tuyo, más las ramas de un ojo trasplantado si lo tienes.
+- **Lo que tienes desde el principio:** los árboles de Taijutsu, Defensa, Bukijutsu, Resistencia y el de tu clan, cada uno con su jutsu base. En los cuatro de academia conoces además las técnicas de sus tres ramas (sección 13.4), y al crear la ficha eliges en cada uno una rama, que empieza a nivel 1 con 2 de sus 6 mejoras. Además eliges **gratis una especialidad** de una de esas cuatro ramas (con Ninja Prodigio, dos, de árboles distintos; sección 7). En el de clan eliges una rama, que empieza activa a nivel 0. De clan, solo el tuyo, más las ramas de un ojo trasplantado si lo tienes.
 - **Tope según el nivel del personaje:** el nivel del PJ limita hasta dónde puede llegar en cada árbol y en cada técnica. Vale igual para los NPC.
 
 | Nivel del PJ | Nivel máximo de cada rama | Especialidades por árbol |
@@ -509,7 +509,7 @@ Tu rango limita hasta dónde llega tu fama, porque marca el alcance de lo que pu
 | 10 a 14 | 4 |
 | 15 a 20 | 5 |
 
-  Las especialidades se limitan solas: con las ramas a nivel 1 un árbol acumula como mucho 3 niveles (una especialidad); a nivel 2, 6 (dos); a nivel 3, 9 (tres).
+  Las especialidades se limitan solas: con las ramas a nivel 1 un árbol acumula como mucho 3 niveles (una especialidad); a nivel 2, 6 (dos); a nivel 3, 9 (tres). En el árbol con la especialidad gratis de la creación manda la tabla: una especialidad desbloqueada que el tope aún no permite se puede aprender cuando el nivel del PJ ya la permita.
 - **Pacto y Senjutsu:** van aparte, en «Invocaciones y Senjutsu», al final de esta parte.
 - **Dónde verlas:** todas las técnicas que el PJ puede aprender están en «Lista de técnicas»: los cuatro árboles de academia (Taijutsu, Defensivo, Bukijutsu, Resistencia), los siete elementos (Katon, Suiton, Doton, Fuuton, Raiton, Yin, Yang), los clanes, las técnicas de aldea, las generales, las invocaciones y el Senjutsu.
 
@@ -532,14 +532,14 @@ Tu rango limita hasta dónde llega tu fama, porque marca el alcance de lo que pu
 
 > La única forma de aprender técnicas: una misión especial después de cada 3 misiones normales.
 
-Es un tipo de misión especial en el que el PJ **aprende una técnica** para dominar un árbol de habilidad. Es la única forma de conseguir árboles, ramas y niveles de rama (sección 10). El jugador **elige qué quiere aprender** antes de empezarla, entre lo que su PJ puede aprender.
+Es un tipo de misión especial en el que el PJ **aprende una técnica** para dominar un árbol de habilidad. Es la única forma de conseguir árboles, ramas, niveles de rama y especialidades (sección 10), salvo las especialidades gratis de la creación. El jugador **elige qué quiere aprender** antes de empezarla, entre lo que su PJ puede aprender.
 
 - **Quién necesita maestro:** solo dos casos. En las **invocaciones**, la misión que da el pacto y su jutsu base. En las **técnicas de clan**, las **tres primeras misiones de aprendizaje** del árbol del clan. Todo lo demás lo aprende el PJ entrenando por su cuenta. Después de esas misiones, el maestro puede seguir apareciendo en las misiones de aprendizaje a nivel narrativo, a criterio de Claude; su presencia ya no es obligatoria.
 
 - **Invocaciones y Senjutsu:** cómo se consiguen, en «Invocaciones y Senjutsu».
 - **Técnicas de clan:** en las tres primeras misiones de aprendizaje del árbol del clan, el **maestro de clan** del PJ (sección 17) va en el equipo. Con un ojo trasplantado, las tres primeras misiones de aprendizaje de sus ramas se hacen con un NPC importante de ese clan que tenga el dōjutsu.
 - **Primera misión de un árbol:** es de **puro entrenamiento** (rango E, sin peligro) y da el árbol.
-- **Después:** cada vez que el PJ quiere comprar una parte del árbol (una rama nueva o un nivel de rama) hace otra misión de aprendizaje. Cada una es **más difícil que la anterior** conforme avanza en ese árbol:
+- **Después:** cada vez que el PJ quiere comprar una parte del árbol (una rama nueva, un nivel de rama o una especialidad desbloqueada) hace otra misión de aprendizaje. Cada una es **más difícil que la anterior** conforme avanza en ese árbol:
 
 | Compras ya hechas en ese árbol | Rango de la misión |
 |---|---|
@@ -556,7 +556,7 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
   1. Solo hay **una misión a la vez** (sección 4.2).
   2. El pacto de invocación y las tres primeras misiones del árbol del clan solo se aprenden de **maestros importantes**, que son pocos y aparecen cuando la historia lo permite.
   3. Cada aprendizaje consume **30 días del mundo**.
-  4. Se puede hacer **una misión de aprendizaje después de cada 3 misiones normales** completadas (sección 4.2); con Ninja Prodigio, después de cada 2. No se acumulan. Cuentan las misiones normales terminadas, con éxito o con fracaso; no cuentan la de academia ni las abandonadas. Las sesiones de un examen cuentan como misiones normales.
+  4. Se puede hacer **una misión de aprendizaje después de cada 3 misiones normales** completadas (sección 4.2). No se acumulan. Cuentan las misiones normales terminadas, con éxito o con fracaso; no cuentan la de academia ni las abandonadas. Las sesiones de un examen cuentan como misiones normales.
   5. Cuando el maestro es obligatorio, tiene que querer enseñar: su Vínculo con el PJ debe ser +10 o más (sección 16.1).
   6. El nivel del PJ limita el nivel de las ramas y de las técnicas (sección 10).
 
