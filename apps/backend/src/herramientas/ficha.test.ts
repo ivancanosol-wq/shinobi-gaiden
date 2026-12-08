@@ -31,6 +31,7 @@ function hyuga(cambios: Partial<EntradaFicha> = {}): EntradaFicha {
     ],
     ramasIniciales: { Taijutsu: 1, Defensivo: 2, Bukijutsu: 1, Resistencia: 3, Clan: 3 },
     mejorasIniciales: { Taijutsu: [0, 3], Defensivo: [0, 1], Bukijutsu: [1, 4], Resistencia: [0, 3] },
+    especialidadesIniciales: { Taijutsu: 'Uke Nagashi' },
     origenes: { Familia: 'Normal', Infancia: 'Normal', Academia: 'Normal', 'Marca del pasado': 'Normal', Vínculo: 'Normal' },
     inventario: [],
     perfil: { psicologia: 'Seria y tenaz', apariencia: 'Pelo negro largo, ojos blancos', historia: 'Rama secundaria' },
@@ -85,7 +86,9 @@ describe('comprobarFicha', () => {
     const taijutsu = arboles.find((a) => a.arbol === 'Taijutsu')!;
     expect(taijutsu.ramas[0]).toMatchObject({ rama: 1, nivel: 1 });
     expect(taijutsu.ramas[0]!.mejoras.map((m) => m.nombre)).toEqual(['[MDESx1] Daño', '[1] Comparativa en entablar taijutsu']);
-    expect(taijutsu.especialidades).toEqual([]);
+    // Ivan, 8-12-2026: la especialidad de academia regalada al crear.
+    expect(taijutsu.especialidades).toEqual(['Uke Nagashi']);
+    expect(arboles.find((a) => a.arbol === 'Defensivo')!.especialidades).toEqual([]);
     // El clan sigue a nivel 0.
     expect(arboles.find((a) => a.arbol.startsWith('Clan'))!.ramas[0]!.nivel).toBe(0);
     // Una sola mejora, repetida o fuera de la tabla: no vale.
@@ -93,6 +96,29 @@ describe('comprobarFicha', () => {
     for (const arbol of ['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia']) {
       expect(mal.problemas).toContain(`Elige 2 mejoras de la rama de ${arbol} (normas 10)`);
     }
+  });
+
+  it('especialidad de academia gratis: 1, o 2 en árboles distintos con Ninja Prodigio (normas 10; Ivan, 8-12-2026)', async () => {
+    const sin = await comprobarFicha(hyuga({ especialidadesIniciales: {} }), rutaDocs);
+    expect(sin.problemas).toContain('Elige 1 especialidad de academia (normas 10)');
+    const dos = await comprobarFicha(hyuga({ especialidadesIniciales: { Taijutsu: 'Uke Nagashi', Defensivo: 'Gōtei No Tate' } }), rutaDocs);
+    expect(dos.problemas).toContain('Elige 1 especialidad de academia (normas 10)');
+    // Tiene que ser de la rama elegida (Taijutsu rama 1; Zutsū Uchi es de la rama 2).
+    const otraRama = await comprobarFicha(hyuga({ especialidadesIniciales: { Taijutsu: 'Zutsū Uchi' } }), rutaDocs);
+    expect(otraRama.problemas).toContain('La especialidad «Zutsū Uchi» no es de la rama elegida de Taijutsu (normas 10)');
+    const prodigio = (esp: Record<string, string>) =>
+      hyuga({
+        virtudesDefectos: [
+          { nombre: 'Ninja Prodigio', valor: 4 },
+          { nombre: 'Sinceridad', valor: -2 },
+          { nombre: 'Fobia', valor: -2 },
+        ],
+        especialidadesIniciales: esp,
+      });
+    const una = await comprobarFicha(prodigio({ Taijutsu: 'Uke Nagashi' }), rutaDocs);
+    expect(una.problemas).toContain('Con Ninja Prodigio elige 2 especialidades de academia, en árboles distintos (normas 10)');
+    const ok = await comprobarFicha(prodigio({ Taijutsu: 'Uke Nagashi', Defensivo: 'Gōtei No Tate' }), rutaDocs);
+    expect(ok.problemas).toEqual([]);
   });
 
   it('los puntos del nivel 1 sin repartir quedan pendientes para la Ficha (normas 8.1; Ivan, 4-12-2026)', async () => {
@@ -157,8 +183,8 @@ describe('guardar_ficha', () => {
       tiene = true;
     },
   } as unknown as Datos;
-  const { aldea, clan, virtudesDefectos, atributos, cuerpo, ramasIniciales, mejorasIniciales, ...personales } = hyuga();
-  const borrador = { aldea, clan, virtudesDefectos, atributos, cuerpo, ramasIniciales, mejorasIniciales };
+  const { aldea, clan, virtudesDefectos, atributos, cuerpo, ramasIniciales, mejorasIniciales, especialidadesIniciales, ...personales } = hyuga();
+  const borrador = { aldea, clan, virtudesDefectos, atributos, cuerpo, ramasIniciales, mejorasIniciales, especialidadesIniciales };
   const herramienta = guardarFicha({ datos, rutaDocs, partidaId: 'p1', borrador: () => borrador, yaTieneFicha: () => tiene });
 
   it('si algo no cuadra, devuelve los problemas a Claude y no guarda', async () => {

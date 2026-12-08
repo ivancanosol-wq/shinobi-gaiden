@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+
+import { pasivasDelPJ, textoPasivas } from './pasivas.js';
+
+const rutaDocs = new URL('../../../docs', import.meta.url).pathname;
+
+describe('pasivas del PJ (jutsu base «Pasiva» de sus árboles)', () => {
+  it('calcula los números con sus atributos y el descuento de Yang', async () => {
+    const ficha = {
+      // FUE 30 → M2, CCK 80 → M4
+      atributos: { FUE: 30, DES: 10, CCK: 80, INT: 10 },
+      datos: {
+        arboles: [
+          { arbol: 'Bukijutsu', documento: 'tecnicas-academia', ramas: [{ rama: 1, nivel: 0 }] },
+          { arbol: 'Taijutsu', documento: 'tecnicas-academia', ramas: [{ rama: 1, nivel: 0 }] },
+          { arbol: 'Clan Hoshigaki', documento: 'clan-kiri-hoshigaki', ramas: [{ rama: 1, nivel: 0 }] },
+          { arbol: 'Yang', documento: 'elemento-yang', ramas: [{ rama: 1, nivel: 2 }, { rama: 2, nivel: 0 }] },
+        ],
+      },
+    };
+    const p = await pasivasDelPJ(ficha, rutaDocs);
+    // Taijutsu no tiene jutsu base pasivo: no sale.
+    expect(p.map((x) => x.id)).toEqual(['BUKI101B', 'HOSH101B', 'YANG101B']);
+    expect(p[1]).toMatchObject({ arbol: 'Hoshigaki', efecto: '2 de Velocidad - 2 de Daño' });
+    expect(p[2]!.efecto).toMatch(/−3 de Chakra/);
+    expect(textoPasivas(p)).toContain('Same No Ketsumyaku (Hoshigaki, HOSH101B)');
+  });
+});

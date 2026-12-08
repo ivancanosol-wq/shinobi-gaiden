@@ -53,6 +53,7 @@ export function AsistenteCreacion() {
   const [ramas, setRamas] = useState<Partial<Ramas>>({});
   const [elementos, setElementos] = useState<string[]>([]);
   const [mejoras, setMejoras] = useState<NonNullable<Borrador['mejorasIniciales']>>({});
+  const [especialidades, setEspecialidades] = useState<NonNullable<Borrador['especialidadesIniciales']>>({});
   const [datos, setDatos] = useState<DatosFormulario>(DATOS_VACIOS);
   const [comprobacion, setComprobacion] = useState<ComprobacionBorrador | null>(null);
   const navegacion = useNavigation();
@@ -90,6 +91,7 @@ export function AsistenteCreacion() {
     ramasIniciales: ramas as Ramas,
     origenes,
     mejorasIniciales: mejoras,
+    especialidadesIniciales: especialidades,
     ...(clanElegido?.eleccionAfinidad ? { eleccionElemental: elementos } : {}),
   });
 
@@ -103,9 +105,12 @@ export function AsistenteCreacion() {
     );
   }
 
+  // Normas 10 y 7 (Ivan, 8-12-2026): 1 especialidad de academia gratis; 2 con Ninja Prodigio.
+  const cuantasEspecialidades = rasgos.some((r) => normalizar(r.nombre) === 'ninja prodigio') ? 2 : 1;
   const ramasCompletas =
     ['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia', 'Clan'].every((a) => ramas[a as keyof Ramas]) &&
-    op.arbolesAcademia.every((a) => (mejoras[a.arbol]?.length ?? 0) === 2);
+    op.arbolesAcademia.every((a) => (mejoras[a.arbol]?.length ?? 0) === 2) &&
+    Object.keys(especialidades).length === cuantasEspecialidades;
 
   /** Puede pasar al siguiente paso. */
   const eleccion = clanElegido?.eleccionAfinidad ?? null;
@@ -122,7 +127,7 @@ export function AsistenteCreacion() {
     suma !== 0
       ? `Las virtudes y defectos deben sumar 0 (ahora suman ${suma > 0 ? '+' : ''}${suma}).`
       : 'Elige al menos una virtud y un defecto.',
-    'En cada árbol de academia elige una rama y 2 mejoras; en el clan, una rama.',
+    `En cada árbol de academia elige una rama y 2 mejoras; ${cuantasEspecialidades === 2 ? '2 especialidades de academia en árboles distintos' : '1 especialidad de academia'}; en el clan, una rama.`,
     faltaDatos ?? '',
     '',
   ][paso];
@@ -251,11 +256,23 @@ export function AsistenteCreacion() {
               rama={ramas[a.arbol]}
               mejoras={mejoras[a.arbol] ?? []}
               cambiar={(rama, elegidas) => {
+                // Al cambiar de rama, la especialidad elegida en ese árbol ya no vale.
+                if (rama !== ramas[a.arbol]) {
+                  const { [a.arbol]: _quitada, ...resto } = especialidades;
+                  setEspecialidades(resto);
+                }
                 setRamas({ ...ramas, [a.arbol]: rama });
                 setMejoras({ ...mejoras, [a.arbol]: elegidas });
               }}
             />
           ))}
+          <GrupoEspecialidades
+            arboles={op.arbolesAcademia}
+            ramas={ramas}
+            cuantas={cuantasEspecialidades}
+            elegidas={especialidades}
+            cambiar={setEspecialidades}
+          />
           <Text style={texto.subtitulo}>Clan {clanElegido.nombre}</Text>
           <Tarjeta
             titulo={`${clanElegido.jutsuBase.nombre} (ya lo tienes)`}
@@ -636,6 +653,78 @@ function GrupoAcademia({
   );
 }
 
+/**
+ * Especialidad de academia gratis al crear (normas 10; Ivan, 8-12-2026): de la
+ * rama elegida en un árbol de academia. Con Ninja Prodigio, dos, en árboles
+ * distintos.
+ */
+function GrupoEspecialidades({
+  arboles,
+  ramas,
+  cuantas,
+  elegidas,
+  cambiar,
+}: {
+  arboles: OpcionesCreacion['arbolesAcademia'];
+  ramas: Partial<Ramas>;
+  cuantas: number;
+  elegidas: NonNullable<Borrador['especialidadesIniciales']>;
+  cambiar: (e: NonNullable<Borrador['especialidadesIniciales']>) => void;
+}) {
+  const { paleta, texto } = useTema();
+  const llevas = Object.keys(elegidas).length;
+  type Arbol = keyof typeof elegidas;
+
+  const tocar = (arbol: Arbol, nombre: string) => {
+    if (elegidas[arbol] === nombre) {
+      const { [arbol]: _quitada, ...resto } = elegidas;
+      return cambiar(resto);
+    }
+    // Con una sola, elegir otra la cambia; con dos, se cambia la de ese árbol o se añade si queda hueco.
+    if (cuantas === 1) return cambiar({ [arbol]: nombre });
+    if (elegidas[arbol] || llevas < cuantas) return cambiar({ ...elegidas, [arbol]: nombre });
+  };
+
+  return (
+    <View style={styles.grupo}>
+      <Text style={texto.subtitulo}>{cuantas === 2 ? 'Especialidades gratis (Ninja Prodigio)' : 'Especialidad gratis'}</Text>
+      <Text style={[texto.suave, llevas !== cuantas && { color: paleta.error }]}>
+        {cuantas === 2
+          ? `Elige 2 especialidades de las ramas que has cogido, en árboles distintos (${llevas} de 2).`
+          : `Elige 1 especialidad de una de las ramas que has cogido (${llevas} de 1).`}{' '}
+        Es un extra: las que desbloquees después al subir en un árbol las aprenderás en misiones de aprendizaje, hasta 3 por árbol.
+      </Text>
+      {arboles.map((a) => {
+        const rama = a.ramas.find((r) => r.rama === ramas[a.arbol]);
+        if (!rama?.especialidades?.length) return null;
+        return (
+          <View key={a.arbol} style={{ gap: espacio.s }}>
+            <Text style={texto.suave}>
+              {a.arbol} · {rama.nombre}
+            </Text>
+            {rama.especialidades.map((e) => {
+              const marcada = elegidas[a.arbol] === e.nombre;
+              const desactivada = !marcada && cuantas === 2 && !elegidas[a.arbol] && llevas >= cuantas;
+              return (
+                <Tarjeta
+                  key={e.nombre}
+                  titulo={e.nombre}
+                  detalle={e.meta}
+                  descripcion={e.descripcion}
+                  efecto={e.efecto || undefined}
+                  elegida={marcada}
+                  desactivada={desactivada}
+                  onPress={() => tocar(a.arbol, e.nombre)}
+                />
+              );
+            })}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 function Resumen({
   nombre,
   aldea,
@@ -678,6 +767,11 @@ function Resumen({
       <Text style={texto.cuerpo}>
         Virtudes y defectos: {rasgos.length ? rasgos.map((x) => x.nombre).join(', ') : 'ninguno'}
       </Text>
+      {r.especialidades?.length ? (
+        <Text style={texto.cuerpo}>
+          {r.especialidades.length === 1 ? 'Especialidad gratis' : 'Especialidades gratis'}: {r.especialidades.map((e) => `${e.nombre} (${e.arbol})`).join(', ')}
+        </Text>
+      ) : null}
       {nombre ? <Text style={texto.cuerpo}>Nombre: {nombre}</Text> : null}
       <Text style={texto.suave}>
         Al crear el personaje, Claude escribe su perfil (psicología, apariencia e historia) y, si no has subido imagen, su retrato. Tarda unos segundos. Después no se puede cambiar nada de esto.

@@ -26,6 +26,7 @@ const entrada: EntradaFicha = {
   ],
   ramasIniciales: { Taijutsu: 1, Defensivo: 2, Bukijutsu: 1, Resistencia: 3, Clan: 3 },
   mejorasIniciales: { Taijutsu: [0, 3], Defensivo: [0, 1], Bukijutsu: [1, 4], Resistencia: [0, 3] },
+  especialidadesIniciales: { Taijutsu: 'Uke Nagashi' },
   origenes: { Familia: 'Normal', Infancia: 'Normal', Academia: 'Normal', 'Marca del pasado': 'Normal', Vínculo: 'Normal' },
   inventario: ['Kunai', 'Bomba de humo', 'Amuleto de la abuela'],
   perfil: { psicologia: 'Seria y tenaz', apariencia: 'Pelo negro largo', historia: 'Rama secundaria' },

@@ -47,3 +47,14 @@ export function especialidadesDesbloqueadas(
 
 /** Normas 10: cada nivel de rama permite elegir 2 de las 6 mejoras de esa rama. */
 export const MEJORAS_POR_NIVEL_DE_RAMA = 2;
+
+/**
+ * Normas 10 (decisión de Ivan, 8-12-2026): al crear la ficha se elige gratis
+ * una especialidad de la rama inicial de un árbol de academia; con Ninja
+ * Prodigio (normas 7), dos, en árboles distintos. Es un extra que se suma a
+ * las que desbloquean los niveles, sin saltarse el tope por nivel ni el
+ * máximo de 3 por árbol (reparto.ts, especialidadesPermitidas).
+ */
+export function especialidadesIniciales(ninjaProdigio: boolean): number {
+  return ninjaProdigio ? 2 : 1;
+}

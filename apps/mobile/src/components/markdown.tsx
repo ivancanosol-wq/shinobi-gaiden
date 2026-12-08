@@ -204,13 +204,18 @@ function Enriquecido({ texto, antes = '' }: { texto: string; antes?: string }): 
   return <>{trozos}</>;
 }
 
-export function Markdown({ texto }: { texto: string }) {
+/** Con true, toda tabla sale en tarjetas aunque sea estrecha (Catálogo de técnicas: todas las ramas iguales). */
+const ContextoTarjetas = createContext(false);
+
+export function Markdown({ texto, tablasEnTarjetas = false }: { texto: string; tablasEnTarjetas?: boolean }) {
   return (
-    <View style={styles.contenedor}>
-      {analizar(texto).map((b, k) => (
-        <PintaBloque key={k} bloque={b} />
-      ))}
-    </View>
+    <ContextoTarjetas.Provider value={tablasEnTarjetas}>
+      <View style={styles.contenedor}>
+        {analizar(texto).map((b, k) => (
+          <PintaBloque key={k} bloque={b} />
+        ))}
+      </View>
+    </ContextoTarjetas.Provider>
   );
 }
 
@@ -341,9 +346,10 @@ function TablaFilas({ cabecera, filas }: { cabecera: string[]; filas: string[][]
   const tuya = (f: string[]) => !!extras?.resaltar?.(cabecera, f);
   const largo = Math.max(...filas.flat().map((c) => c.length), ...cabecera.map((c) => c.length));
   const sinTitulo = !cabecera[0];
+  const soloTarjetas = useContext(ContextoTarjetas);
 
   // Tabla estrecha: rejilla de verdad.
-  if (cabecera.length <= 4 && largo <= 18) {
+  if (!soloTarjetas && cabecera.length <= 4 && largo <= 18) {
     return (
       <View style={[styles.rejilla, { borderColor: paleta.borde }]}>
         <View style={[styles.filaRejilla, { backgroundColor: paleta.superficieAlta }]}>

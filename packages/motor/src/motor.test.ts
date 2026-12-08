@@ -12,6 +12,7 @@ import {
   calcularVida,
   cumpleBingoParaExamen,
   especialidadesDesbloqueadas,
+  especialidadesIniciales,
   etiquetaDeFama,
   expAcumuladaParaNivel,
   expParaSiguienteNivel,
@@ -225,11 +226,10 @@ describe("misiones de aprendizaje (normas 11)", () => {
     c = actualizarContador(c, { tipo: "normal", resultado: "fracaso" });
     c = actualizarContador(c, { tipo: "normal", resultado: "abandono" });
     expect(c).toBe(2);
-    expect(puedeHacerAprendizaje(c, false)).toBe(false);
-    expect(puedeHacerAprendizaje(c, true)).toBe(true); // Ninja Prodigio
+    expect(puedeHacerAprendizaje(c)).toBe(false);
     c = actualizarContador(c, { tipo: "examen", resultado: "fracaso" });
     expect(c).toBe(3);
-    expect(puedeHacerAprendizaje(c, false)).toBe(true);
+    expect(puedeHacerAprendizaje(c)).toBe(true);
   });
 
   it("las misiones de aprendizaje no suman al contador", () => {
@@ -267,6 +267,9 @@ describe("topes de árboles y técnicas (normas 10)", () => {
   it("una especialidad cada 3 niveles acumulados, máximo 3", () => {
     expect(especialidadesDesbloqueadas(2)).toBe(0);
     expect(especialidadesDesbloqueadas(3)).toBe(1);
+    // Ivan, 8-12-2026: al crear, 1 especialidad de academia gratis; 2 con Ninja Prodigio.
+    expect(especialidadesIniciales(false)).toBe(1);
+    expect(especialidadesIniciales(true)).toBe(2);
     expect(especialidadesDesbloqueadas(6)).toBe(2);
     expect(especialidadesDesbloqueadas(9)).toBe(3);
     expect(especialidadesDesbloqueadas(12)).toBe(3);

@@ -59,21 +59,15 @@ describe('calcularEstado', () => {
     expect(e.nombrePJ).toBe('Kenta');
   });
 
-  it('Ninja Prodigio: aprendizaje tras 2 misiones normales (normas 11)', () => {
-    expect(calcularEstado(partida({ ficha: fichaBase, contadorAprendizaje: 1 }))).toMatchObject({
+  it('aprendizaje tras 3 misiones normales, también con Ninja Prodigio (normas 11; Ivan, 8-12-2026)', () => {
+    expect(calcularEstado(partida({ ficha: fichaBase, contadorAprendizaje: 2 }))).toMatchObject({
       puedeAprender: false,
       misionesParaAprender: 1,
     });
-    expect(calcularEstado(partida({ ficha: fichaBase, contadorAprendizaje: 2 }))).toMatchObject({
+    expect(calcularEstado(partida({ ficha: fichaBase, contadorAprendizaje: 3 }))).toMatchObject({
       puedeAprender: true,
       misionesParaAprender: 0,
     });
-  });
-
-  it('sin Ninja Prodigio hacen falta 3 (normas 11)', () => {
-    const ficha = { ...fichaBase, datos: {} };
-    expect(calcularEstado(partida({ ficha, contadorAprendizaje: 2 })).puedeAprender).toBe(false);
-    expect(calcularEstado(partida({ ficha, contadorAprendizaje: 3 })).puedeAprender).toBe(true);
   });
 
   it('misión a medias: Tienda y aprendizaje cerrados (normas 15.6)', () => {
@@ -367,6 +361,7 @@ describe('servidor', () => {
     cuerpo: { salud: 9, velocidad: 9, tenketsu: 10, sigilo: 9 },
     ramasIniciales: { Taijutsu: 1, Defensivo: 1, Bukijutsu: 1, Resistencia: 1, Clan: 3 },
     mejorasIniciales: { Taijutsu: [0, 3], Defensivo: [0, 1], Bukijutsu: [1, 4], Resistencia: [0, 3] },
+    especialidadesIniciales: { Taijutsu: 'Uke Nagashi' },
     origenes: { Familia: 'Normal', Infancia: 'Normal', Academia: 'Normal', 'Marca del pasado': 'Normal', Vínculo: 'Normal' },
   };
 

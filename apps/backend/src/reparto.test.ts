@@ -39,7 +39,6 @@ describe('reparto al subir de nivel (app.md 6, normas 8.1)', () => {
     expect(nara.nombre).toBe('Kōrin');
     expect(nara.mejoras).toHaveLength(6);
     expect(nara.motivoBloqueo).toBeNull();
-    expect(nara.pideEspecialidad).toBe(false);
   });
 
   it('aplica el reparto y sube Vida y Chakra con la fórmula (normas 6.3)', async () => {
@@ -68,16 +67,14 @@ describe('reparto al subir de nivel (app.md 6, normas 8.1)', () => {
     expect((await aplicarReparto(ficha(), { rama: { id: '5:1', mejoras: [0, 1] } }, rutaDocs)).problemas[0]).toMatch(/ya tienes/);
   });
 
-  it('pide especialidad al llegar a 3 niveles en el árbol (normas 10)', async () => {
+  it('llegar a 3 niveles no da especialidad: se aprende en misión de aprendizaje (normas 10 y 11; Ivan, 8-12-2026)', async () => {
     const f = ficha();
     f.exp = 2250; // nivel 10
     (f.datos as { arboles: { ramas: unknown[] }[] }).arboles[1]!.ramas = [{ rama: 1, nivel: 2, mejoras: [0, 1, 2, 3] }];
-    const o = await opcionesReparto(f, rutaDocs);
-    const nara = o.ramas.find((r) => r.arbol === 'Nara')!;
-    expect(nara.pideEspecialidad).toBe(true);
-    expect(nara.especialidades.map((e) => e.nombre)).toEqual(['Junbi', 'Kagesō', 'Enkaku Enshū No Jin']);
-    const r = await aplicarReparto(f, { rama: { id: '1:1', mejoras: [4, 5], especialidad: 'Kagesō' } }, rutaDocs);
+    const r = await aplicarReparto(f, { rama: { id: '1:1', mejoras: [4, 5] } }, rutaDocs);
     expect(r.problemas).toEqual([]);
-    expect((r.cambios!.datos!.arboles as { especialidades: string[] }[])[1]!.especialidades).toEqual(['Kagesō']);
+    const arbol = (r.cambios!.datos!.arboles as { especialidades: string[]; ramas: { nivel: number }[] }[])[1]!;
+    expect(arbol.ramas[0]!.nivel).toBe(3);
+    expect(arbol.especialidades).toEqual([]);
   });
 });
