@@ -127,21 +127,33 @@ describe('herramientas del narrador', () => {
   });
 
   it('usar_tecnica: coste de los docs con la pasiva Yang (YANG101B)', async () => {
-    const yang = { arboles: [{ arbol: 'Yang', documento: 'elemento-yang', ramas: [{ rama: 1, nivel: 3, mejoras: [] }] }] };
+    const yang = { arboles: [{ arbol: 'Yang', documento: 'elemento-yang', ramas: [{ rama: 1, nivel: 3, mejoras: [{ indice: 1, nombre: '[MCCKx1] Curación' }] }] }] };
     const { h, registro } = preparar(yang);
     // Seijun No Shinzō: 15 de Chakra, 5 por turno; rama Yang a nivel 3 → −4.
-    expect(await h('usar_tecnica').ejecutar({ id: 'yang001r', modo: 'activar', extra: 0, motivo: 'curarse' })).toMatchObject({
+    expect(await h('usar_tecnica').ejecutar({ id: 'yang001r', modo: 'activar', mejoras: [], extra: 0, motivo: 'curarse' })).toMatchObject({
       coste: 11,
       sinPasivas: 15,
       chakra: '209 / 220',
     });
-    expect(await h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'mantener', extra: 0, motivo: 'sigue' })).toMatchObject({ coste: 1, chakra: '208 / 220' });
+    expect(await h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'mantener', mejoras: [], extra: 0, motivo: 'sigue' })).toMatchObject({ coste: 1, chakra: '208 / 220' });
     expect(registro.ficha.at(-1)).toEqual({ chakraActual: 208 });
-    // Sin árbol Yang no hay rebaja.
+    // CCK 10 → M1: [MCCKx1] de Curación + mejora 1 ([MCCKx1], nivel 1, 15 de Chakra).
+    expect(await h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'activar', mejoras: [1], extra: 0, motivo: 'x' })).toMatchObject({
+      nivel: 1,
+      efectos: ['2 de Curación'],
+      coste: 26,
+    });
+    expect(await h('calcular_tecnica_npc').ejecutar({ npc: 'Ren', id: 'YANG001R', mejoras: [0, 1], FUE: 0, DES: 0, CCK: 50, INT: 0 })).toMatchObject({
+      efectos: ['9 de Curación'],
+      chakra: 45,
+    });
+    // Mejoras: solo las compradas; suman coste, nivel y efecto.
+    await expect(h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'activar', mejoras: [0], extra: 0, motivo: 'x' })).rejects.toThrow(/no tiene comprada/);
+    // Sin el árbol no se puede usar.
     const sin = preparar();
-    expect(await sin.h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'activar', extra: 0, motivo: 'x' })).toMatchObject({ coste: 15 });
-    await expect(sin.h('usar_tecnica').ejecutar({ id: 'NADA001R', modo: 'activar', extra: 0, motivo: 'x' })).rejects.toThrow(ErrorHerramienta);
-    await expect(sin.h('usar_tecnica').ejecutar({ id: 'YANG101B', modo: 'activar', extra: 0, motivo: 'x' })).rejects.toThrow(/coste fijo/);
+    await expect(sin.h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'activar', mejoras: [], extra: 0, motivo: 'x' })).rejects.toThrow(/no tiene el árbol/);
+    await expect(sin.h('usar_tecnica').ejecutar({ id: 'NADA001R', modo: 'activar', mejoras: [], extra: 0, motivo: 'x' })).rejects.toThrow(ErrorHerramienta);
+    await expect(h('usar_tecnica').ejecutar({ id: 'YANG101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'x' })).rejects.toThrow(/coste fijo/);
   });
 
   it('muerte_del_pj solo con el PJ inconsciente (normas 13.2)', async () => {

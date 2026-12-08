@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { calcularEfecto, calcularFormula, costeConPasivas, descuentoYinYang, leerCosteTecnica, leerDatosTecnica, type ArbolPasivas } from "./pasivas.js";
+import { calcularEfecto, calcularFormula, costeConPasivas, usoDeTecnica, descuentoYinYang, leerCosteTecnica, leerDatosTecnica, type ArbolPasivas } from "./pasivas.js";
 
 describe("coste de las técnicas (elemento-yang.md, elemento-yin.md)", () => {
   it("lee los formatos de coste de los documentos", () => {
@@ -83,5 +83,43 @@ describe("fórmulas de los efectos (normas 6.1)", () => {
   it("cambia las fórmulas de un efecto por números", () => {
     expect(calcularEfecto("[MFUEx1] de Velocidad - [MFUEx1] de Daño", atr)).toBe("2 de Velocidad - 2 de Daño");
     expect(calcularEfecto("[1] de Tenketsu por [II]", atr)).toBe("1 de Tenketsu por [II]");
+  });
+});
+
+describe("usar una técnica con mejoras (normas 13.3)", () => {
+  const atr = { FUE: 30, DES: 10, CCK: 80, INT: 30 }; // MCCK 4, MINT 2
+  const seijun = {
+    datos: leerDatosTecnica("Yang · Nivel cero · 15 de Chakra, 5 de Chakra por Turno · YANG001R")!,
+    efecto: "[MCCKx1] de Curación",
+  };
+  const m = (indice: number, nombre: string, nivel: string, coste: string, efecto: string) => ({ indice, nombre, nivel, coste, efecto });
+  const mejoras = [m(0, "[MCCKx1] Curación", "CERO", "15 de Chakra", "[MCCKx1] de Curación"), m(3, "[MINTx1] Curación", "1", "15 de Chakra", "[MINTx1] de Curación")];
+
+  it("suma coste, nivel y efectos de las mejoras, y aplica la pasiva Yang", () => {
+    const r = usoDeTecnica(seijun, mejoras, "activar", atr, [{ nombre: "Yang", ramas: [{ nivel: 1 }] }]);
+    expect(r).toMatchObject({ chakra: 43, sinPasivas: 45, nivel: 1 });
+    expect((r as { efectos: unknown[] }).efectos).toEqual([{ valor: 10, tipo: "de Curación" }]);
+  });
+
+  it("al mantener cobra solo el coste por turno", () => {
+    expect(usoDeTecnica(seijun, mejoras, "mantener", atr)).toMatchObject({ chakra: 5 });
+  });
+
+  it("«por Nivel del Jutsu» se multiplica por el nivel", () => {
+    const tetsu = {
+      datos: leerDatosTecnica("Yang · Nivel cero · 30 de Chakra, 20 de Chakra por Turno · YANG002R")!,
+      efecto: "[MCCKx1] de Resistencia - [+1] de Daño por Nivel del Jutsu",
+    };
+    const r = usoDeTecnica(tetsu, [m(2, "x", "2", "25 de Chakra", "[MCCKx4] de Resistencia")], "activar", atr);
+    expect(r).toMatchObject({ chakra: 55, nivel: 2 });
+    expect((r as { efectos: unknown[] }).efectos).toEqual([
+      { valor: 20, tipo: "de Resistencia" },
+      { valor: 2, tipo: "de Daño" },
+    ]);
+  });
+
+  it("no deja pasar de nivel 5", () => {
+    const tres = [m(0, "a", "2", "10 de Chakra", ""), m(1, "b", "2", "10 de Chakra", ""), m(2, "c", "2", "10 de Chakra", "")];
+    expect(usoDeTecnica(seijun, tres, "activar", atr)).toHaveProperty("motivo");
   });
 });

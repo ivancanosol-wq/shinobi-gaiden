@@ -175,3 +175,112 @@ export function calcularEfecto(efecto: string, atr: Atr): string {
     return n === null ? todo : String(n);
   });
 }
+
+// ---------------------------------------------------------------------------
+// Usar una técnica: coste, nivel y efectos con números (normas 13.3)
+// ---------------------------------------------------------------------------
+
+/** Una mejora de la tabla de su rama: «[MCCKx1] Curación | 1 | 15 de Chakra | [MCCKx1] de Curación». */
+export interface MejoraTecnica {
+  indice: number;
+  nombre: string;
+  nivel: string;
+  coste: string;
+  efecto: string;
+}
+
+/** «Nivel cero», «CERO», «Nivel 2», «1» → número. */
+export function numeroDeNivel(texto: string): number {
+  const t = texto.trim().toLowerCase();
+  if (/cero|^0$|nivel 0/.test(t)) return 0;
+  const n = /(\d+)/.exec(t);
+  return n ? Number(n[1]) : 0;
+}
+
+/** Normas 13.3: el nivel de un jutsu es como mucho 5. */
+export const NIVEL_MAXIMO_JUTSU = 5;
+
+export interface EfectoCalculado {
+  valor: number | null;
+  /** «de Curación», «de Daño»… */
+  tipo: string;
+}
+
+/**
+ * Trocea un efecto («[MCCKx1] de Resistencia - [+1] de Daño por Nivel del
+ * Jutsu») y calcula cada parte con los atributos. «por Nivel del Jutsu» se
+ * multiplica por el nivel con que se lanza.
+ */
+export function efectosDe(efecto: string, atr: Atr, nivel: number): EfectoCalculado[] {
+  return efecto
+    .split(/\s+-\s+/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => {
+      const m = /^\[([^\[\]]+)\]\s*(.*)$/.exec(p);
+      if (!m) return { valor: null, tipo: calcularEfecto(p, atr) };
+      let valor = calcularFormula(m[1]!, atr);
+      let tipo = m[2]!.trim();
+      if (valor !== null && /\s+por\s+nivel\s+del\s+jutsu$/i.test(tipo)) {
+        valor *= nivel;
+        tipo = tipo.replace(/\s+por\s+nivel\s+del\s+jutsu$/i, "");
+      }
+      return valor === null ? { valor: null, tipo: p } : { valor, tipo: calcularEfecto(tipo, atr) };
+    });
+}
+
+const claveTipo = (t: string) =>
+  t
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/^de\s+/, "")
+    .trim();
+
+/** Suma los efectos del mismo tipo (la técnica y sus mejoras). */
+export function sumarEfectos(listas: EfectoCalculado[][]): EfectoCalculado[] {
+  const res: EfectoCalculado[] = [];
+  for (const e of listas.flat()) {
+    const igual = e.valor !== null ? res.find((r) => r.valor !== null && claveTipo(r.tipo) === claveTipo(e.tipo)) : undefined;
+    if (igual) igual.valor! += e.valor!;
+    else res.push({ ...e });
+  }
+  return res;
+}
+
+export const textoEfecto = (e: EfectoCalculado) => (e.valor === null ? e.tipo : `${e.valor} ${e.tipo}`);
+
+export interface UsoTecnica {
+  /** Chakra que se cobra, ya con las pasivas. */
+  chakra: number;
+  sinPasivas: number;
+  pasivas: PasivaAplicada[];
+  /** Nivel del jutsu: el suyo más el de las mejoras aplicadas (normas 13.3). */
+  nivel: number;
+  efectos: EfectoCalculado[];
+}
+
+/**
+ * Usar una técnica con las mejoras que el usuario aplica esta vez (normas 13.3:
+ * él decide el nivel; a más mejoras, más Chakra). Al activar se paga la técnica
+ * más cada mejora; al mantener, solo su coste por turno. Los efectos salen con
+ * los números del usuario, sumando los del mismo tipo.
+ */
+export function usoDeTecnica(
+  tecnica: { datos: DatosTecnica; efecto: string },
+  mejoras: MejoraTecnica[],
+  modo: "activar" | "mantener",
+  atr: Atr,
+  arboles: ArbolPasivas[] = [],
+  extra = 0,
+): UsoTecnica | { motivo: string } {
+  const nivel = numeroDeNivel(tecnica.datos.nivel) + mejoras.reduce((s, m) => s + numeroDeNivel(m.nivel), 0);
+  if (nivel > NIVEL_MAXIMO_JUTSU) {
+    return { motivo: `Con esas mejoras el jutsu sería de nivel ${nivel}; el máximo es ${NIVEL_MAXIMO_JUTSU} (normas 13.3).` };
+  }
+  const costeMejoras = modo === "activar" ? mejoras.reduce((s, m) => s + (leerCosteTecnica(m.coste).activacion ?? 0), 0) : 0;
+  const coste = costeConPasivas(tecnica.datos, modo, arboles, Math.max(0, extra) + costeMejoras);
+  if ("motivo" in coste) return coste;
+  const efectos = sumarEfectos([efectosDe(tecnica.efecto, atr, nivel), ...mejoras.map((m) => efectosDe(m.efecto, atr, nivel))]);
+  return { ...coste, nivel, efectos };
+}
