@@ -103,7 +103,7 @@ function estado(): EstadoPartida {
     aldea: f?.aldea ?? null,
     renegado: false,
     temaLibre: true,
-    puntosSinRepartir: !!f && f.pendientes.atributos + f.pendientes.cuerpo + f.pendientes.nivelesRama > 0,
+    puntosSinRepartir: !!f && f.pendientes.atributos + f.pendientes.cuerpo + f.pendientes.nivelesRama + (f.pendientes.mejorasSueltas ?? 0) > 0,
   };
 }
 
@@ -227,6 +227,7 @@ function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
         OPCIONES.puntos.cuerpo -
         (b.cuerpo.salud + b.cuerpo.velocidad + b.cuerpo.tenketsu + b.cuerpo.sigilo - 4 * OPCIONES.puntos.cuerpoBase),
       nivelesRama: 0,
+      mejorasSueltas: 0,
     },
     origenes: OPCIONES.origenes.map((bl) => {
       const o = bl.opciones.find((x) => x.nombre === b.origenes?.[bl.bloque]);
@@ -276,7 +277,7 @@ function pasoSesion(): string {
     f.exp += 50;
     f.nivel = 2;
     f.expSiguiente = 150;
-    f.pendientes = { atributos: 15, cuerpo: 1, nivelesRama: 1 };
+    f.pendientes = { atributos: 15, cuerpo: 1, nivelesRama: 1, mejorasSueltas: 1 };
     // Normas 4.1 y 15.2: al superar la academia recibe su equipo de Genin.
     f.equipo = ['Bandana Ninja', 'Porta-Kunais', 'Porta-Utilidades Ninja'];
     // Normas 13.10: al terminar la misión se recuperan todos los PV y el Chakra.
@@ -319,11 +320,7 @@ function opcionesReparto(f: FichaPJ): OpcionesReparto {
           nivelMax: tope,
           mejoras: d.mejoras.map((m) => ({ ...m, tomada: r.mejoras.includes(m.indice) })),
           motivoBloqueo:
-            r.nivel >= tope
-              ? `Con nivel ${f.nivel} una rama llega como mucho a nivel ${tope} (normas 10)`
-              : d.mejoras.length - r.mejoras.length < 2
-                ? 'No quedan mejoras libres en esta rama'
-                : null,
+            r.nivel >= tope ? `Con nivel ${f.nivel} una rama llega como mucho a nivel ${tope} (normas 10)` : null,
         };
       }),
     ),
@@ -343,7 +340,16 @@ function repartirDemo(f: FichaPJ, p: PedidoReparto): string | null {
     if (!rama || f.pendientes.nivelesRama < 1) return 'No puedes subir esa rama';
     if (rama.motivoBloqueo) return rama.motivoBloqueo;
     const m = [...new Set(p.rama.mejoras)];
-    if (m.length !== 2 || m.some((i) => rama.mejoras[i]?.tomada !== false)) return 'Elige 2 mejoras nuevas de la rama (normas 10)';
+    const libres = rama.mejoras.filter((x) => !x.tomada && !(p.mejoraSuelta?.id === rama.id && p.mejoraSuelta.mejora === x.indice)).length;
+    const toca = Math.min(2, libres);
+    if (m.length !== toca || m.some((i) => rama.mejoras[i]?.tomada !== false)) return `Elige ${toca} mejoras nuevas de la rama (normas 10)`;
+  }
+  // Mejora suelta: 1 por nivel en una rama que ya tiene (Ivan, 8-12-2026).
+  const ramaSuelta = p.mejoraSuelta ? op.ramas.find((r) => r.id === p.mejoraSuelta!.id) : undefined;
+  if (p.mejoraSuelta) {
+    if (!ramaSuelta || (f.pendientes.mejorasSueltas ?? 0) < 1) return 'No puedes coger esa mejora suelta';
+    const i = p.mejoraSuelta.mejora;
+    if (ramaSuelta.mejoras[i]?.tomada !== false || (p.rama?.id === ramaSuelta.id && p.rama.mejoras.includes(i))) return 'Esa mejora no está libre';
   }
   const antesV = vidaDe(f.cuerpo, f.atributos);
   const antesC = chakraDe(f.cuerpo, f.atributos);
@@ -357,6 +363,7 @@ function repartirDemo(f: FichaPJ, p: PedidoReparto): string | null {
     atributos: f.pendientes.atributos - sumar(p.atributos),
     cuerpo: f.pendientes.cuerpo - sumar(p.cuerpo),
     nivelesRama: f.pendientes.nivelesRama - (rama ? 1 : 0),
+    mejorasSueltas: (f.pendientes.mejorasSueltas ?? 0) - (ramaSuelta ? 1 : 0),
   };
   if (rama && p.rama) {
     const [pos] = rama.id.split(':').map(Number);
@@ -371,6 +378,14 @@ function repartirDemo(f: FichaPJ, p: PedidoReparto): string | null {
       rf.nivel = r.nivel;
       rf.mejoras = [...rf.mejoras, ...p.rama.mejoras.map((i) => rama.mejoras[i].nombre)];
     }
+  }
+  if (ramaSuelta && p.mejoraSuelta) {
+    const [pos] = ramaSuelta.id.split(':').map(Number);
+    const r = s.arboles[pos].ramas.find((x) => x.rama === ramaSuelta.rama)!;
+    r.mejoras.push(p.mejoraSuelta.mejora);
+    const enFicha = f.arboles[pos];
+    const rf = enFicha?.ramas.find((x) => x.nombre === ramaSuelta.nombre) ?? enFicha?.ramas[0];
+    if (enFicha && rf) rf.mejoras = [...rf.mejoras, ramaSuelta.mejoras[p.mejoraSuelta.mejora].nombre];
   }
   return null;
 }
