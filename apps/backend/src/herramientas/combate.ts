@@ -1,0 +1,301 @@
+import {
+  buscarParticipante,
+  curar,
+  desactivarMantenida,
+  empezarCombate,
+  estadoCombate,
+  finDeTurno,
+  resistir,
+  resolverAtaque,
+  tiradaSigilo,
+  type Combate,
+  type DatosLuchador,
+  type Defensa,
+  type Participante,
+  type TipoResistencia,
+} from '@shinobi/motor';
+
+import { ErrorHerramienta, type Herramienta } from '../claude.js';
+import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
+import type { ContextoHerramientas } from './sesion.js';
+
+/**
+ * Combate por el motor (decisión del usuario, 8-12-2026): la IA decide lo que
+ * hacen los NPC sin saber lo que hará el PJ y narra; el motor enfrenta las
+ * acciones con los números de las técnicas y las normas 13 y 14. El estado del
+ * combate va en la misión en curso (Mision.estado.combate). Cada NPC lucha con
+ * su ficha; el PJ, con la suya.
+ */
+
+const esquema = (props: Record<string, object>, requeridos = Object.keys(props)) => ({
+  type: 'object' as const,
+  properties: props,
+  required: requeridos,
+  additionalProperties: false,
+});
+
+export const NUMEROS_FICHA = ['FUE', 'DES', 'CCK', 'INT', 'salud', 'velocidad', 'tenketsu', 'sigilo'] as const;
+/** Atributos y cuerpo de una ficha de NPC (normas 16), para guardar_npc y empezar_combate. */
+export const ESQUEMA_NUMEROS = esquema(Object.fromEntries(NUMEROS_FICHA.map((k) => [k, { type: 'integer' }])));
+
+/** Lee los números de combate de un NPC (guardados en su ficha o pasados ahora). */
+export function numerosDe(v: unknown): Pick<DatosLuchador, 'atributos' | 'cuerpo'> | null {
+  const o = (v ?? {}) as Record<string, unknown>;
+  if (!NUMEROS_FICHA.every((k) => typeof o[k] === 'number' && Number.isInteger(o[k]))) return null;
+  const n = (k: string) => o[k] as number;
+  if (['FUE', 'DES', 'CCK', 'INT'].some((k) => n(k) < 0 || n(k) > 100)) return null;
+  if (['salud', 'velocidad', 'tenketsu', 'sigilo'].some((k) => n(k) < 1)) return null;
+  return {
+    atributos: { FUE: n('FUE'), DES: n('DES'), CCK: n('CCK'), INT: n('INT') },
+    cuerpo: { salud: n('salud'), velocidad: n('velocidad'), tenketsu: n('tenketsu'), sigilo: n('sigilo') },
+  };
+}
+
+export function combateDe(ctx: ContextoHerramientas): Combate | null {
+  return (ctx.estado.mision?.estado.combate as Combate | undefined) ?? null;
+}
+
+/** Guarda el combate en la misión y copia la Vida y el Chakra del PJ a su ficha. */
+export async function guardarCombate(ctx: ContextoHerramientas, c: Combate | null): Promise<void> {
+  const m = ctx.estado.mision;
+  if (!m) throw new ErrorHerramienta('No hay misión en curso');
+  const { combate: _quitar, ...resto } = m.estado;
+  m.estado = c ? { ...resto, combate: c } : resto;
+  await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+  const pj = c?.participantes.find((p) => p.esPJ);
+  const f = ctx.partida.ficha as { vidaActual: number; chakraActual: number } | null;
+  if (pj && f && (f.vidaActual !== pj.vida || f.chakraActual !== pj.chakra)) {
+    await ctx.sesion.actualizarFicha(ctx.partida.id, { vidaActual: pj.vida, chakraActual: pj.chakra });
+    f.vidaActual = pj.vida;
+    f.chakraActual = pj.chakra;
+  }
+}
+
+function texto(v: unknown, nombre: string): string {
+  if (typeof v !== 'string' || !v.trim()) throw new ErrorHerramienta(`Falta «${nombre}»`);
+  return v.trim();
+}
+
+function enCombate(ctx: ContextoHerramientas): Combate {
+  const c = combateDe(ctx);
+  if (!c) throw new ErrorHerramienta('No hay ningún combate en curso: empiézalo con empezar_combate.');
+  return c;
+}
+
+function participante(c: Combate, nombre: unknown, campo: string): Participante {
+  const n = texto(nombre, campo);
+  const p = buscarParticipante(c, n);
+  if (!p) throw new ErrorHerramienta(`«${n}» no está en el combate. Están: ${c.participantes.map((x) => x.nombre).join(', ')}.`);
+  return p;
+}
+
+export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
+  const empezar: Herramienta = {
+    definicion: {
+      name: 'empezar_combate',
+      description:
+        'Empieza un combate dentro de la misión (normas 13). El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3.',
+      input_schema: esquema({
+        rivales: {
+          type: 'array',
+          items: esquema({
+            nombre: { type: 'string' },
+            miembros: { type: 'integer' },
+            ...ESQUEMA_NUMEROS.properties,
+          }),
+        },
+      }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      if (!ctx.estado.mision) throw new ErrorHerramienta('Solo se combate dentro de una misión: empiézala antes.');
+      if (combateDe(ctx)) throw new ErrorHerramienta('Ya hay un combate en curso: termínalo con terminar_combate.');
+      const f = ctx.partida.ficha;
+      if (!f) throw new ErrorHerramienta('El jugador todavía no tiene personaje');
+      const lista = ((e ?? {}) as { rivales?: unknown }).rivales;
+      if (!Array.isArray(lista) || !lista.length) throw new ErrorHerramienta('Hace falta al menos un rival');
+      const rivales: DatosLuchador[] = lista.map((r) => {
+        const o = (r ?? {}) as Record<string, unknown>;
+        const nombre = texto(o.nombre, 'nombre');
+        const guardado = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === nombre.toLowerCase());
+        const numeros = numerosDe(guardado?.ficha.combate) ?? numerosDe(o);
+        if (!numeros) throw new ErrorHerramienta(`Faltan los atributos (0-100) o el cuerpo (1 o más) de «${nombre}».`);
+        const miembros = typeof o.miembros === 'number' && o.miembros > 1 ? Math.min(50, Math.floor(o.miembros)) : 1;
+        return { nombre: guardado?.nombre ?? nombre, ...numeros, miembros };
+      });
+      const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
+      let c: Combate;
+      try {
+        c = empezarCombate(
+          { nombre: f.nombre, atributos: leerAtributos(f.atributos), cuerpo: leerCuerpo(f.cuerpo), vida: f.vidaActual, chakra: f.chakraActual },
+          rivales,
+        );
+      } catch (err) {
+        throw new ErrorHerramienta((err as Error).message);
+      }
+      // El PJ, con los máximos de su ficha.
+      const pj = c.participantes[0]!;
+      pj.vidaMax = barras!.vidaMax;
+      pj.chakraMax = barras!.chakraMax;
+      await guardarCombate(ctx, c);
+      return { turno: c.turno, estado: estadoCombate(c) };
+    },
+  };
+
+  const ataque: Herramienta = {
+    definicion: {
+      name: 'resolver_ataque',
+      description:
+        'Enfrenta la última técnica que ha lanzado el atacante (usar_tecnica o tecnica_npc) con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance». La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo. Llámala una vez por objetivo.',
+      input_schema: esquema({
+        atacante: { type: 'string' },
+        objetivo: { type: 'string' },
+        defensa: { type: 'string', enum: ['ninguna', 'esquiva', 'bloqueo', 'choque', 'fuera_de_alcance'] },
+      }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const r = resolverAtaque(c, texto(d.atacante, 'atacante'), texto(d.objetivo, 'objetivo'), d.defensa as Defensa);
+      if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+      await guardarCombate(ctx, c);
+      const receptorPJ = r.receptor && buscarParticipante(c, r.receptor)?.esPJ;
+      return {
+        ...r,
+        efectos: r.efectos.map((x) => `${x.nombre} ${x.nivel ?? x.valor}`),
+        ...(receptorPJ && r.muerte ? { aviso: 'El PJ estaba a 0 PV y ha recibido daño: muere (normas 13.2). Llama a muerte_del_pj.' } : {}),
+      };
+    },
+  };
+
+  const curacion: Herramienta = {
+    definicion: {
+      name: 'aplicar_curacion',
+      description:
+        'Aplica la Curación de la última técnica que ha lanzado «usuario» (con usar_tecnica o tecnica_npc) a «objetivo» (puede ser él mismo). El motor suma los PV sin pasar del máximo.',
+      input_schema: esquema({ usuario: { type: 'string' }, objetivo: { type: 'string' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const u = participante(c, d.usuario, 'usuario');
+      const o = participante(c, d.objetivo, 'objetivo');
+      const cura = (u.ultima?.efectos ?? []).filter((x) => x.valor !== null && /curaci[oó]n$/i.test(x.tipo)).reduce((s, x) => s + x.valor!, 0);
+      if (!cura) throw new ErrorHerramienta(`La última técnica de ${u.nombre} no tiene Curación.`);
+      const recuperado = curar(o, cura);
+      await guardarCombate(ctx, c);
+      return { objetivo: o.nombre, recuperado, vida: `${o.vida} / ${o.vidaMax}` };
+    },
+  };
+
+  const resistencia: Herramienta = {
+    definicion: {
+      name: 'resistir_control',
+      description:
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (más la comparativa de su técnica). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado e intenta liberarse (+10 por turno atrapado; cuesta una acción). Si la técnica indica otra comparativa, sigue la técnica.',
+      input_schema: esquema({
+        atacante: { type: 'string' },
+        objetivo: { type: 'string' },
+        tipo: { type: 'string', enum: ['control_fisico', 'control_mental', 'ilusion'] },
+        liberandose: { type: 'boolean' },
+      }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const a = participante(c, d.atacante, 'atacante');
+      const o = participante(c, d.objetivo, 'objetivo');
+      const r = resistir(a, o, d.tipo as TipoResistencia, d.liberandose === true);
+      if (r.gana === 'atacante') o.atrapado += 1;
+      else o.atrapado = 0;
+      await guardarCombate(ctx, c);
+      return { ...r, resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : `${o.nombre} resiste.` };
+    },
+  };
+
+  const sigilo: Herramienta = {
+    definicion: {
+      name: 'tirada_sigilo',
+      description:
+        'Tirada de Sigilo (normas 13.6) de una acción sigilosa o de una búsqueda: 1d20 contra el Sigilo actual de «personaje» (con sus efectos). reduccion: lo que resta el rival (dōjutsu, sensorial, Postura Defensiva); 0 si nada. Un 20 natural siempre detecta.',
+      input_schema: esquema({ personaje: { type: 'string' }, reduccion: { type: 'integer' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const d = (e ?? {}) as Record<string, unknown>;
+      const c = combateDe(ctx);
+      let valor: number;
+      let nombre: string;
+      if (c) {
+        const p = participante(c, d.personaje, 'personaje');
+        valor = p.cuerpoActual.sigilo;
+        nombre = p.nombre;
+      } else {
+        const f = ctx.partida.ficha;
+        if (!f) throw new ErrorHerramienta('El jugador todavía no tiene personaje');
+        nombre = texto(d.personaje, 'personaje');
+        if (nombre.toLowerCase() !== f.nombre.toLowerCase() && nombre.toLowerCase() !== 'pj') {
+          throw new ErrorHerramienta('Fuera de combate solo se tira el Sigilo del PJ; el de un NPC, dentro de un combate.');
+        }
+        valor = leerCuerpo(f.cuerpo).sigilo;
+      }
+      const r = tiradaSigilo(valor, typeof d.reduccion === 'number' ? d.reduccion : 0);
+      return { personaje: nombre, ...r, resultado: r.detectada ? 'Detectada' : 'Indetectable' };
+    },
+  };
+
+  const desactivar: Herramienta = {
+    definicion: {
+      name: 'desactivar_tecnica',
+      description: 'Desactiva una técnica mantenida de un participante. Entra en cooldown 1 turno (normas 13.1).',
+      input_schema: esquema({ usuario: { type: 'string' }, id: { type: 'string' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.usuario, 'usuario');
+      if (!desactivarMantenida(p, texto(d.id, 'id').toUpperCase())) throw new ErrorHerramienta(`${p.nombre} no mantiene esa técnica.`);
+      await guardarCombate(ctx, c);
+      return { estado: estadoCombate(c) };
+    },
+  };
+
+  const turno: Herramienta = {
+    definicion: {
+      name: 'fin_de_turno',
+      description:
+        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, aplica Sangrado y efectos con duración. Devuelve el estado del combate para enseñárselo al jugador.',
+      input_schema: esquema({}),
+      strict: true,
+    },
+    async ejecutar() {
+      const c = enCombate(ctx);
+      const avisos = finDeTurno(c);
+      await guardarCombate(ctx, c);
+      return { turno: c.turno, estado: estadoCombate(c), ...(avisos.length ? { avisos } : {}) };
+    },
+  };
+
+  const terminar: Herramienta = {
+    definicion: {
+      name: 'terminar_combate',
+      description:
+        'Termina el combate (huida, rendición o todos los rivales fuera de combate). Normas 13.10: los PV y el Chakra se quedan como están y los efectos básicos desaparecen.',
+      input_schema: esquema({ motivo: { type: 'string' } }),
+      strict: true,
+    },
+    async ejecutar() {
+      const c = enCombate(ctx);
+      const final = estadoCombate(c);
+      await guardarCombate(ctx, c); // copia la Vida y el Chakra del PJ
+      await guardarCombate(ctx, null);
+      return { terminado: true, estadoFinal: final };
+    },
+  };
+
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, turno, terminar];
+}

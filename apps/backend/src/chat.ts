@@ -14,7 +14,7 @@ import type { DatosSesion } from './datos-sesion.js';
 import { herramientasSesion, RANGO_MOTOR } from './herramientas/sesion.js';
 import { aperturaCreacion, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
-import { tratoPorVinculo } from '@shinobi/motor';
+import { estadoCombate, tratoPorVinculo, type Combate } from '@shinobi/motor';
 
 /**
  * Un turno de chat: monta el prompt del modo, llama a Claude y guarda el
@@ -201,7 +201,8 @@ async function peticionSesion(ctx: ContextoTurno, previos: MensajeChat[], conten
     ficha: await fichaConPasivas(f, ctx),
     origenes: (datos.origenes ?? []).map((o) => `- ${o.bloque}: ${o.nombre}. ${o.significado}${o.gancho ? ` Gancho secreto: ${o.gancho}` : ''}`).join('\n') || 'Sin orígenes.',
     mision: m
-      ? `En curso: ${m.tipo === 'ACADEMIA' ? 'misión de academia' : 'misión normal'}, rango ${m.rangoFinal ?? m.rangoInicial}.`
+      ? `En curso: ${m.tipo === 'ACADEMIA' ? 'misión de academia' : 'misión normal'}, rango ${m.rangoFinal ?? m.rangoInicial}.` +
+        (m.estado.combate ? `\nCombate en curso, turno ${(m.estado.combate as Combate).turno}:\n${estadoCombate(m.estado.combate as Combate)}` : '')
       : `No hay misión en curso. El PJ es de rango ${RANGO_MOTOR[(f as { rango: keyof typeof RANGO_MOTOR }).rango]}.`,
     npcs:
       estado.npcs
