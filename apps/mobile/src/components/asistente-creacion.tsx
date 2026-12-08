@@ -692,7 +692,7 @@ function GrupoEspecialidades({
         {cuantas === 2
           ? `Elige 2 especialidades de las ramas que has cogido, en árboles distintos (${llevas} de 2).`
           : `Elige 1 especialidad de una de las ramas que has cogido (${llevas} de 1).`}{' '}
-        Es un extra: las que ganes después al subir siguen llegando igual, hasta 3 por árbol.
+        Es un extra: las que desbloquees después al subir en un árbol las aprenderás en misiones de aprendizaje, hasta 3 por árbol.
       </Text>
       {arboles.map((a) => {
         const rama = a.ramas.find((r) => r.rama === ramas[a.arbol]);
