@@ -1,6 +1,6 @@
 # Normas del juego
 
-Estas son las normas de la partida: un juego de rol narrativo entre tú, que llevas a tu personaje (PJ), y Claude, que lleva el mundo. Está ambientado 100 años después del final de Naruto, sin Boruto.
+Estas son las normas de la partida: un juego de rol narrativo entre tú, que llevas a tu personaje (PJ), y Claude, que lleva el mundo.
 
 **Índice**
 
@@ -112,9 +112,8 @@ Estas son las normas de la partida: un juego de rol narrativo entre tú, que lle
 
 - **En la sesión solo se juega.** Si preguntas una norma, Claude te contesta en una línea y te manda a «Normas del juego».
 - **«Normas del juego» (Preguntar):** dudas sobre las normas, tu ficha o algo de la partida que no entendiste. Claude no te cuenta lo que tu PJ no sabe.
-- **«Ficha de personaje»:** aquí repartes los puntos y el nivel de rama gratis al subir de nivel (sección 8.1), y se corrigen errores de cálculo. Desde aquí no se cambia la historia ni se repite un combate. Como la EXP solo llega al terminar una misión, subes de nivel entre sesiones: antes de empezar la siguiente tienes que repartir los puntos.
+- **«Ficha de personaje»:** aquí repartes los puntos y el nivel de rama gratis al subir de nivel (sección 8.1). Desde aquí no se cambia la historia ni se repite un combate. Como la EXP solo llega al terminar una misión, subes de nivel entre sesiones: antes de empezar la siguiente tienes que repartir los puntos.
 - En estos dos chats Claude nunca narra ni sigue la partida.
-- **Si Claude se equivoca en la partida,** lo ocurrido se mantiene. Si perdiste algo para siempre (un brazo, un ojo, un objeto) por un error suyo, Claude puede darte en la historia una forma de recuperarlo. La muerte no se deshace (sección 13.2).
 
 ## 3. Normas generales
 

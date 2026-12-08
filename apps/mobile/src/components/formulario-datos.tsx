@@ -40,7 +40,16 @@ export function faltaEnDatos(d: DatosFormulario): string | null {
 
 const ESTACIONES = ['Primavera', 'Verano', 'Otoño', 'Invierno'];
 
-export function FormularioDatos({ datos, cambiar }: { datos: DatosFormulario; cambiar: (d: DatosFormulario) => void }) {
+export function FormularioDatos({
+  datos,
+  cambiar,
+  clan,
+}: {
+  datos: DatosFormulario;
+  cambiar: (d: DatosFormulario) => void;
+  /** El apellido del PJ es el de su clan: no se escribe. */
+  clan: string;
+}) {
   const { paleta, texto } = useTema();
   const [errorImagen, setErrorImagen] = useState<string | null>(null);
   const poner = <K extends keyof DatosFormulario>(k: K, v: DatosFormulario[K]) => cambiar({ ...datos, [k]: v });
@@ -62,7 +71,25 @@ export function FormularioDatos({ datos, cambiar }: { datos: DatosFormulario; ca
 
   return (
     <View style={styles.contenedor}>
-      <Campo etiqueta="Nombre" valor={datos.nombre} onChange={(v) => poner('nombre', v)} />
+      <View style={styles.campo}>
+        <Text style={texto.suave}>Nombre (el apellido es el de tu clan)</Text>
+        <View style={styles.fila}>
+          <TextInput
+            style={[styles.input, { flex: 1, backgroundColor: paleta.superficie, borderColor: paleta.borde, color: paleta.texto }]}
+            value={datos.nombre}
+            onChangeText={(v) => poner('nombre', v)}
+            placeholder="Ren"
+            placeholderTextColor={paleta.textoSuave}
+            maxLength={40}
+            accessibilityLabel="Nombre"
+          />
+          {clan ? (
+            <View style={[styles.input, styles.apellido, { borderColor: paleta.borde }]} accessibilityLabel={`Apellido: ${clan}`}>
+              <Text style={texto.cuerpo}>{clan}</Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
       <Campo etiqueta="Apodo (opcional)" valor={datos.apodo} onChange={(v) => poner('apodo', v)} />
       <Campo
         etiqueta="Edad (mínimo 14)"
@@ -183,5 +210,6 @@ const styles = StyleSheet.create({
   multilinea: { minHeight: 80, paddingTop: espacio.s, textAlignVertical: 'top' },
   fila: { flexDirection: 'row', gap: espacio.s, flexWrap: 'wrap', alignItems: 'center' },
   chip: { paddingHorizontal: espacio.m, paddingVertical: espacio.s, borderRadius: radio.redondo, borderWidth: 1 },
+  apellido: { justifyContent: 'center', borderStyle: 'dashed', opacity: 0.85 },
   retrato: { width: 96, height: 96, borderRadius: radio.m, borderWidth: 1 },
 });
