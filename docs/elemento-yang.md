@@ -90,7 +90,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 |---|---|---|---|
 | [1] Sigilo | 1 | 15 de Chakra | [1] de Sigilo |
 | [1] Sigilo | 1 | 15 de Chakra | [1] de Sigilo |
-| [1] Sigilo | 1 | 15 de Chakra} | [1] de Sigilo |
+| [1] Sigilo | 1 | 15 de Chakra | [1] de Sigilo |
 | [1] Fusión yin | 1 | 15 de Chakra | [1] de Fusión Yin |
 | [1] Fusión yin | 1 | 15 de Chakra | [1] de Fusión Yin |
 | [1] Fusión yin | 1 | 15 de Chakra | [1] de Fusión Yin |

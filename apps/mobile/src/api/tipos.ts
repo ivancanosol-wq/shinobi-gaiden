@@ -259,6 +259,8 @@ export interface FichaPJ {
   virtudes: RasgoPJ[];
   defectos: RasgoPJ[];
   arboles: ArbolPJ[];
+  /** Pasivas de sus árboles con los números ya calculados por el motor (backend pasivas.ts). */
+  pasivas?: { arbol: string; nombre: string; id: string; efecto: string; descripcion: string }[];
   elementos: string[];
   tecnicasAldea: TecnicaNivelPJ[];
   tecnicasGenerales: TecnicaNivelPJ[];

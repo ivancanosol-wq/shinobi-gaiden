@@ -39,7 +39,9 @@ export function sesionFalsa() {
   return { sesion, registro };
 }
 
-function preparar() {
+const rutaDocs = new URL('../../../../docs', import.meta.url).pathname;
+
+function preparar(datos: Record<string, unknown> = { inventario: [] }) {
   const { sesion, registro } = sesionFalsa();
   const partida: PartidaCargada = {
     id: 'p1',
@@ -61,11 +63,11 @@ function preparar() {
       chakraActual: 220,
       atributos: { FUE: 0, DES: 5, CCK: 10, INT: 0 },
       cuerpo: { salud: 9, velocidad: 9, tenketsu: 10, sigilo: 9 },
-      datos: { inventario: [] },
+      datos,
     } as never,
   };
   const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0 };
-  const herramientas = herramientasSesion({ sesion, partida, estado });
+  const herramientas = herramientasSesion({ sesion, partida, estado, rutaDocs });
   const h = (nombre: string) => herramientas.find((x) => x.definicion.name === nombre) as Herramienta;
   return { h, registro, partida, estado };
 }
@@ -122,6 +124,76 @@ describe('herramientas del narrador', () => {
     const r = await h('cambiar_vida_chakra').ejecutar({ vida: -500, chakra: -30, motivo: 'golpe' });
     expect(r).toMatchObject({ vida: '0 / 195', chakra: '190 / 220' });
     expect(r).toHaveProperty('aviso');
+  });
+
+  it('usar_tecnica: coste de los docs con la pasiva Yang (YANG101B)', async () => {
+    const yang = { arboles: [{ arbol: 'Yang', documento: 'elemento-yang', ramas: [{ rama: 1, nivel: 3, mejoras: [{ indice: 1, nombre: '[MCCKx1] Curación' }] }] }] };
+    const { h, registro } = preparar(yang);
+    // Seijun No Shinzō: 15 de Chakra, 5 por turno; rama Yang a nivel 3 → −4.
+    expect(await h('usar_tecnica').ejecutar({ id: 'yang001r', modo: 'activar', mejoras: [], extra: 0, motivo: 'curarse' })).toMatchObject({
+      coste: 11,
+      sinPasivas: 15,
+      chakra: '209 / 220',
+    });
+    expect(await h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'mantener', mejoras: [], extra: 0, motivo: 'sigue' })).toMatchObject({ coste: 1, chakra: '208 / 220' });
+    expect(registro.ficha.at(-1)).toEqual({ chakraActual: 208 });
+    // CCK 10 → M1: [MCCKx1] de Curación + mejora 1 ([MCCKx1], nivel 1, 15 de Chakra).
+    expect(await h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'activar', mejoras: [1], extra: 0, motivo: 'x' })).toMatchObject({
+      nivel: 1,
+      efectos: ['2 de Curación'],
+      coste: 26,
+    });
+    expect(await h('tecnica_npc').ejecutar({ npc: 'Ren', id: 'YANG001R', mejoras: [0, 1], numeros: { FUE: 0, DES: 0, CCK: 50, INT: 0, salud: 9, velocidad: 9, tenketsu: 9, sigilo: 9 } })).toMatchObject({
+      efectos: ['9 de Curación'],
+      coste: 45,
+    });
+    // Mejoras: solo las compradas; suman coste, nivel y efecto.
+    await expect(h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'activar', mejoras: [0], extra: 0, motivo: 'x' })).rejects.toThrow(/no tiene comprada/);
+    // Sin el árbol no se puede usar.
+    const sin = preparar();
+    await expect(sin.h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'activar', mejoras: [], extra: 0, motivo: 'x' })).rejects.toThrow(/no tiene el árbol/);
+    await expect(sin.h('usar_tecnica').ejecutar({ id: 'NADA001R', modo: 'activar', mejoras: [], extra: 0, motivo: 'x' })).rejects.toThrow(ErrorHerramienta);
+    await expect(h('usar_tecnica').ejecutar({ id: 'YANG101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'x' })).rejects.toThrow(/coste fijo/);
+  });
+
+  it('combate: cada uno con su ficha, defensas, cooldown y fin de turno (normas 13)', async () => {
+    // PJ con Defensivo (Esquiva y Bloqueo) y Katon. CCK 10, DES 5 → M1.
+    const datos = {
+      arboles: [
+        { arbol: 'Defensivo', documento: 'tecnicas-academia', ramas: [{ rama: 1, nivel: 1, mejoras: [{ indice: 0 }] }, { rama: 2, nivel: 0, mejoras: [] }] },
+        { arbol: 'Katon', documento: 'elemento-katon', ramas: [{ rama: 1, nivel: 0, mejoras: [] }] },
+      ],
+    };
+    const { h, partida, registro } = preparar(datos);
+    await expect(h('empezar_combate').ejecutar({ rivales: [] })).rejects.toThrow(/misión/);
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    // Ren, NPC importante con su ficha guardada.
+    await h('guardar_npc').ejecutar({
+      nombre: 'Ren', papel: 'villano', rango: 'GENIN', descripcion: 'x', notas: '', conocido: true,
+      combate: { FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 },
+    });
+    const ini = (await h('empezar_combate').ejecutar({
+      rivales: [{ nombre: 'Ren', miembros: 1, FUE: 0, DES: 0, CCK: 0, INT: 0, salud: 1, velocidad: 1, tenketsu: 1, sigilo: 1 }],
+    })) as { estado: string };
+    // Ren lucha con su ficha guardada (Vida 6.3 con sus números), no con la del PJ ni con los pasados.
+    expect(ini.estado).toContain(`Ren: 400/400 PV`);
+    expect(ini.estado).toContain('Hinoka (PJ): 195/195 PV');
+
+    // Ren lanza una técnica Katon con su CCK (M3).
+    const katon = (await h('tecnica_npc').ejecutar({ npc: 'Ren', id: 'KATO001R', mejoras: [] })) as { efectos: string[] };
+    expect(katon.efectos.length).toBeGreaterThan(0);
+    // El PJ se defiende con la Esquiva (DEFE001R) que acaba de activar.
+    await h('usar_tecnica').ejecutar({ id: 'DEFE001R', modo: 'activar', mejoras: [], extra: 0, motivo: 'esquivar' });
+    const r = (await h('resolver_ataque').ejecutar({ atacante: 'Ren', objetivo: 'Hinoka', defensa: 'esquiva' })) as { daño: number };
+    expect(r.daño).toBe(0);
+    // Cooldown de 1 turno (normas 13.1).
+    await expect(h('usar_tecnica').ejecutar({ id: 'DEFE001R', modo: 'activar', mejoras: [], extra: 0, motivo: 'otra' })).rejects.toThrow(/cooldown/);
+    expect(registro.ficha.at(-1)).toEqual({ vidaActual: 195, chakraActual: 200 });
+    const fin = (await h('fin_de_turno').ejecutar({})) as { turno: number };
+    expect(fin.turno).toBe(2);
+    expect(partida.ficha!.chakraActual).toBe(200);
+    await h('terminar_combate').ejecutar({ motivo: 'huye' });
+    await expect(h('fin_de_turno').ejecutar({})).rejects.toThrow(/No hay ningún combate/);
   });
 
   it('muerte_del_pj solo con el PJ inconsciente (normas 13.2)', async () => {

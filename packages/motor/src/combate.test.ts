@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  efectosAlCuerpo,
+  empezarCombate,
+  estadoCombate,
+  finDeTurno,
+  motivoCooldown,
+  nivelIntensidad,
+  registrarTecnica,
+  resistir,
+  resolverAtaque,
+  tieneVentajaElemental,
+  tiradaSigilo,
+  type TecnicaLanzada,
+} from "./combate.js";
+
+const cuerpo = { salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 };
+// PJ: DES 30 (M2), INT 30 (M2) → potencial de Esquiva 4; FUE 20 + CCK 40 → Bloqueo 60.
+const pj = { nombre: "Takeo", atributos: { FUE: 20, DES: 30, CCK: 40, INT: 30 }, cuerpo };
+// NPC con su propia ficha: CCK 50 → M3.
+const ren = { nombre: "Ren", atributos: { FUE: 10, DES: 10, CCK: 50, INT: 60 }, cuerpo };
+
+const tec = (id: string, nombre: string, naturaleza: string, nivel: number, efectos: [number | null, string][]): TecnicaLanzada => ({
+  id,
+  nombre,
+  naturaleza,
+  nivel,
+  efectos: efectos.map(([valor, tipo]) => ({ valor, tipo })),
+});
+const katon = tec("KATO001R", "Bola de fuego", "Katon", 1, [[40, "de Daño"], [6, "de nivel de Lesión por Quemadura"]]);
+const fuuton = tec("FUUT001R", "Ráfaga", "Fuuton", 1, [[45, "de Daño"]]);
+const esquiva = tec("DEFE001R", "Esquiva", "Taijutsu", 1, [[4, "de Potencial de Esquiva"]]);
+const bloqueo = tec("DEFE002R", "Bloqueo", "Taijutsu", 0, [[60, "de Resistencia"]]);
+
+describe("combate (normas 13 y 14)", () => {
+  it("cada luchador usa su propia ficha: Vida y Chakra con la fórmula 6.3", () => {
+    const c = empezarCombate(pj, [ren, { ...ren, nombre: "Bandidos", miembros: 3 }]);
+    const [t, r, g] = c.participantes;
+    expect(t!.esPJ).toBe(true);
+    expect(t!.vidaMax).toBe(10 * 10 + 5 * 10 + 5 * 10 + 2 * 20 + 30 + 40 + 2 * 30);
+    expect(r!.vidaMax).toBe(10 * 10 + 5 * 10 + 5 * 10 + 2 * 10 + 10 + 50 + 2 * 60);
+    // 13.9: grupo de 3 → PV de uno × 3 ÷ 2.
+    expect(g!.vidaMax).toBe(Math.floor((r!.vidaMax * 3) / 2));
+  });
+
+  it("sin defensa impacta siempre, con daño y efectos (13.1)", () => {
+    const c = empezarCombate(pj, [ren]);
+    registrarTecnica(c.participantes[1]!, katon);
+    const r = resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    expect(r).toMatchObject({ daño: 40, receptor: "Takeo", efectos: [{ nombre: "Lesión", valor: 6, nivel: "básico" }] });
+    expect(c.participantes[0]!.cuerpoActual.velocidad).toBe(9);
+  });
+
+  it("esquiva: nivel suficiente y potencial; +1 con ventaja de Velocidad (13.4, 13.8)", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, esquiva);
+    registrarTecnica(r!, katon);
+    expect(resolverAtaque(c, "Ren", "Takeo", "esquiva")).toMatchObject({ daño: 0 });
+    expect(t!.esquiva!.potencial).toBe(3);
+    registrarTecnica(r!, { ...katon, nivel: 2 });
+    expect(resolverAtaque(c, "Ren", "Takeo", "esquiva")).toHaveProperty("motivo");
+    registrarTecnica(r!, { ...katon, efectos: [...katon.efectos, { valor: 2, tipo: "de Velocidad" }] });
+    resolverAtaque(c, "Ren", "Takeo", "esquiva");
+    expect(t!.esquiva!.potencial).toBe(1);
+    expect(resolverAtaque(c, "Ren", "Takeo", "esquiva")).toHaveProperty("motivo");
+  });
+
+  it("bloqueo: la resistencia se gasta y el excedente pasa con los efectos", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, bloqueo);
+    registrarTecnica(r!, katon);
+    expect(resolverAtaque(c, "Ren", "Takeo", "bloqueo")).toMatchObject({ daño: 0, efectos: [] });
+    expect(t!.bloqueo!.resistencia).toBe(20);
+    expect(resolverAtaque(c, "Ren", "Takeo", "bloqueo")).toMatchObject({ daño: 20, efectos: [{ nombre: "Lesión" }] });
+  });
+
+  it("choque: la diferencia sigue y la ventaja elemental suma MCCKx10 (12, 13.7)", () => {
+    expect(tieneVentajaElemental("Katon", "Fuuton")).toBe(true);
+    expect(tieneVentajaElemental("Fūton", "Katon")).toBe(false);
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(r!, katon); // 40 + 30 (Ren, M3) = 70
+    registrarTecnica(t!, fuuton); // 45
+    const res = resolverAtaque(c, "Ren", "Takeo", "choque");
+    expect(res).toMatchObject({ daño: 25, receptor: "Takeo" });
+  });
+
+  it("cooldown de 1 turno y final de turno", () => {
+    const c = empezarCombate(pj, [ren]);
+    const t = c.participantes[0]!;
+    registrarTecnica(t, esquiva);
+    expect(motivoCooldown(t, "DEFE001R")).toMatch(/cooldown/);
+    finDeTurno(c);
+    expect(motivoCooldown(t, "DEFE001R")).toMatch(/cooldown/);
+    expect(t.esquiva).not.toBeNull();
+    finDeTurno(c);
+    expect(motivoCooldown(t, "DEFE001R")).toBeNull();
+    expect(t.esquiva).toBeNull();
+    expect(c.turno).toBe(3);
+    expect(estadoCombate(c)).toContain("Takeo (PJ)");
+  });
+
+  it("mantenidas: se pagan cada turno y se desactivan si no llega", () => {
+    const c = empezarCombate(pj, [ren]);
+    const t = c.participantes[0]!;
+    registrarTecnica(t, tec("YANG002R", "Tetsu No Ishi", "Yang", 0, []), { porTurno: 20 });
+    const antes = t.chakra;
+    finDeTurno(c);
+    expect(t.chakra).toBe(antes - 20);
+    t.chakra = 5;
+    expect(finDeTurno(c).join(" ")).toMatch(/se desactiva/);
+    expect(t.mantenidas).toEqual([]);
+  });
+
+  it("efectos por Intensidad (14) y «a elegir» que no se aplican solos", () => {
+    expect([nivelIntensidad(0), nivelIntensidad(14), nivelIntensidad(15), nivelIntensidad(23)]).toEqual([null, "básico", "medio", "crítico"]);
+    expect(efectosAlCuerpo([{ valor: 9, tipo: "de Sangrado o Lesión" }])).toEqual([]);
+    expect(efectosAlCuerpo([{ valor: 3, tipo: "de Parálisis por Electro" }])).toEqual([{ nombre: "Parálisis", valor: 3, nivel: null, turnos: 1 }]);
+    expect(efectosAlCuerpo([{ valor: 10, tipo: "de Sangrado" }, { valor: 8, tipo: "de Sangrado" }])).toEqual([
+      { nombre: "Sangrado", valor: 18, nivel: "medio", turnos: null },
+    ]);
+  });
+
+  it("resistencias contra la INT de quien lanza; empate para el defensor (13.8)", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    expect(resistir(r!, t!, "ilusion")).toMatchObject({ atacante: 60, defensor: 40, gana: "atacante" });
+    t!.atrapado = 2;
+    expect(resistir(r!, t!, "ilusion", true)).toMatchObject({ defensor: 60, gana: "defensor" });
+  });
+
+  it("sigilo: menor que el Sigilo pasa; un 20 siempre detecta (13.6)", () => {
+    expect(tiradaSigilo(10, 0, () => 0.3)).toMatchObject({ dado: 7, detectada: false });
+    expect(tiradaSigilo(10, 4, () => 0.3)).toMatchObject({ sigilo: 6, detectada: true });
+    expect(tiradaSigilo(25, 0, () => 0.99)).toMatchObject({ dado: 20, detectada: true });
+  });
+});

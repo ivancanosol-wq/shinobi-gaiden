@@ -1,0 +1,62 @@
+import { calcularEfecto, descuentoYinYang, leerDatosTecnica, naturalezaYinYang, type Atributos } from '@shinobi/motor';
+
+import { arbolDe, opcionTecnica } from './creacion.js';
+import { tecnicasDe } from './documentos.js';
+import { leerDoc } from './prompts.js';
+
+/**
+ * Pasivas del PJ (decisión del usuario, 8-12-2026: «números al motor, el resto
+ * avisado»). Son los jutsu base marcados «Pasiva» de los árboles que tiene.
+ * El motor calcula sus números con los atributos del PJ; el narrador decide
+ * cuándo se cumplen las condiciones de la escena (bajo el agua, de noche…).
+ * El descuento de Yin y Yang lo cobra directamente usar_tecnica.
+ */
+export interface PasivaPJ {
+  arbol: string;
+  nombre: string;
+  id: string;
+  /** Efecto con los números ya calculados: «4 de Velocidad - 4 de Daño». */
+  efecto: string;
+  descripcion: string;
+}
+
+const ACADEMIA = ['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia'];
+const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const cadena = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
+export async function pasivasDelPJ(ficha: { atributos: unknown; datos: unknown }, rutaDocs: string): Promise<PasivaPJ[]> {
+  const a = (ficha.atributos ?? {}) as Partial<Atributos>;
+  const atr: Atributos = { FUE: Number(a.FUE) || 0, DES: Number(a.DES) || 0, CCK: Number(a.CCK) || 0, INT: Number(a.INT) || 0 };
+  const res: PasivaPJ[] = [];
+  for (const x of lista((ficha.datos as { arboles?: unknown } | null)?.arboles)) {
+    const o = (x ?? {}) as Record<string, unknown>;
+    const nombre = cadena(o.arbol) || cadena(o.nombre);
+    const documento = cadena(o.documento);
+    // Las invocaciones tienen un jutsu base por pacto en el mismo documento: no se sabe cuál sin más datos.
+    if (!documento || documento === 'tecnicas-invocaciones') continue;
+    let tecnicas;
+    try {
+      tecnicas = tecnicasDe(`${documento}.md`, await leerDoc(rutaDocs, `${documento}.md`));
+    } catch {
+      continue;
+    }
+    const prefijo = ACADEMIA.includes(nombre) ? `› ${nombre} ›` : '';
+    const base = tecnicas.filter((t) => t.lugar.includes(prefijo)).find((t) => /Jutsu base/i.test(t.lugar));
+    if (!base) continue;
+    const parentesis = new RegExp(`\\((.*·\\s*${base.id})\\)`).exec(base.texto.split('\n')[0] ?? '')?.[1];
+    if (!parentesis || leerDatosTecnica(parentesis)?.naturaleza !== 'Pasiva') continue;
+    const op = opcionTecnica(base);
+    const yy = naturalezaYinYang(op.nombre);
+    const efecto = yy
+      ? `Técnicas ${yy}: −${descuentoYinYang(lista(o.ramas).map((r) => ({ nivel: Number((r as { nivel?: unknown })?.nivel) || 0 })))} de Chakra (lo cobra usar_tecnica)`
+      : calcularEfecto(op.efecto, atr);
+    res.push({ arbol: nombre.replace(/^Clan\s+/, ''), nombre: op.nombre, id: base.id, efecto, descripcion: op.descripcion });
+  }
+  return res;
+}
+
+/** Para los prompts: una línea por pasiva. */
+export function textoPasivas(pasivas: PasivaPJ[]): string {
+  if (!pasivas.length) return 'Ninguna.';
+  return pasivas.map((p) => `- ${p.nombre} (${p.arbol}, ${p.id}): ${p.efecto}. ${p.descripcion}`).join('\n');
+}

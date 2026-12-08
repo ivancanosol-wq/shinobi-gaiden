@@ -1,0 +1,532 @@
+/**
+ * Combate: impacto, esquiva, bloqueo, choque, comparativas, efectos y turnos.
+ * Referencia: normas-juego-shinobi.md, secciones 12 (ventaja elemental), 13 y 14;
+ * Esquiva, Bloqueo y Choque de `tecnicas-academia.md` (DEFE001R-003R).
+ *
+ * Decisión del usuario (8-12-2026): la IA decide lo que hacen los NPC, sin saber
+ * lo que hará el PJ, y narra; el motor enfrenta las acciones con los números de
+ * las técnicas y las normas. El estado del combate se guarda en la misión.
+ */
+import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "./atributos.js";
+import { tirarDado, type Aleatorio } from "./dados.js";
+import type { EfectoCalculado } from "./pasivas.js";
+
+export const ID_ESQUIVA = "DEFE001R";
+export const ID_BLOQUEO = "DEFE002R";
+
+/** Lo último que ha lanzado un participante, para enfrentarlo con las defensas. */
+export interface TecnicaLanzada {
+  id: string;
+  nombre: string;
+  /** Naturaleza: «Katon», «Taijutsu», «Yang»… */
+  naturaleza: string;
+  nivel: number;
+  efectos: EfectoCalculado[];
+}
+
+export interface EfectoActivo {
+  /** «Sangrado», «Lesión», «Parálisis»… */
+  nombre: string;
+  valor: number;
+  /** «básico», «medio», «crítico» si va por Intensidad (normas 14). */
+  nivel: NivelIntensidad | null;
+  /** Turnos que le quedan; null = hasta que termine el combate o se cure. */
+  turnos: number | null;
+  /** Sangrado crítico: lo que resta este turno (−1, −2, −3… normas 14). */
+  acumulado?: number;
+}
+
+export interface Participante {
+  nombre: string;
+  esPJ: boolean;
+  atributos: Atributos;
+  /** Cuerpo al empezar (normas 13.1: stats fijos) y el actual con los efectos. */
+  cuerpo: Cuerpo;
+  cuerpoActual: Cuerpo;
+  vida: number;
+  vidaMax: number;
+  chakra: number;
+  chakraMax: number;
+  /** Esquiva activa: nivel y potencial que le queda (DEFE001R). */
+  esquiva: { nivel: number; potencial: number } | null;
+  /** Bloqueo activo: resistencia que le queda (DEFE002R). */
+  bloqueo: { resistencia: number } | null;
+  /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
+  cooldowns: Record<string, number>;
+  /** Técnicas mantenidas: se pagan al final de cada turno. */
+  mantenidas: { id: string; nombre: string; porTurno: number }[];
+  efectos: EfectoActivo[];
+  ultima: TecnicaLanzada | null;
+  /** Turnos que lleva atrapado (normas 13.8: +10 por turno al liberarse). */
+  atrapado: number;
+}
+
+export interface Combate {
+  turno: number;
+  participantes: Participante[];
+}
+
+// ---------------------------------------------------------------------------
+// Preparar el combate
+// ---------------------------------------------------------------------------
+
+export interface DatosLuchador {
+  nombre: string;
+  atributos: Atributos;
+  cuerpo: Cuerpo;
+  /** PV y Chakra actuales (el PJ los trae de su ficha); si faltan, al máximo. */
+  vida?: number;
+  chakra?: number;
+  /** Normas 13.9: varios NPC olvidables iguales como un solo grupo. */
+  miembros?: number;
+}
+
+export function nuevoParticipante(d: DatosLuchador, esPJ = false): Participante {
+  const miembros = Math.max(1, d.miembros ?? 1);
+  const vidaUno = calcularVida(d.cuerpo, d.atributos);
+  // Normas 13.9: PV de un miembro × miembros ÷ 2.
+  const vidaMax = miembros > 1 ? Math.floor((vidaUno * miembros) / 2) : vidaUno;
+  const chakraMax = calcularChakra(d.cuerpo, d.atributos);
+  return {
+    nombre: d.nombre,
+    esPJ,
+    atributos: { ...d.atributos },
+    cuerpo: { ...d.cuerpo },
+    cuerpoActual: { ...d.cuerpo },
+    vida: Math.min(vidaMax, d.vida ?? vidaMax),
+    vidaMax,
+    chakra: Math.min(chakraMax, d.chakra ?? chakraMax),
+    chakraMax,
+    esquiva: null,
+    bloqueo: null,
+    cooldowns: {},
+    mantenidas: [],
+    efectos: [],
+    ultima: null,
+    atrapado: 0,
+  };
+}
+
+export function empezarCombate(pj: DatosLuchador, rivales: DatosLuchador[]): Combate {
+  const nombres = new Set<string>();
+  for (const n of [pj, ...rivales].map((x) => x.nombre.trim().toLowerCase())) {
+    if (nombres.has(n)) throw new RangeError(`Hay dos participantes llamados «${n}»`);
+    nombres.add(n);
+  }
+  return { turno: 1, participantes: [nuevoParticipante(pj, true), ...rivales.map((r) => nuevoParticipante(r))] };
+}
+
+export function buscarParticipante(c: Combate, nombre: string): Participante | undefined {
+  const n = nombre.trim().toLowerCase();
+  return c.participantes.find((p) => p.nombre.toLowerCase() === n) ?? (n === "pj" ? c.participantes.find((p) => p.esPJ) : undefined);
+}
+
+// ---------------------------------------------------------------------------
+// Reglas sueltas
+// ---------------------------------------------------------------------------
+
+export type NivelIntensidad = "básico" | "medio" | "crítico";
+
+/** Normas 14: Intensidad. Básico 1-14, medio 15-22, crítico 23 o más; 0 o menos no se aplica. */
+export function nivelIntensidad(valor: number): NivelIntensidad | null {
+  if (valor <= 0) return null;
+  return valor <= 14 ? "básico" : valor <= 22 ? "medio" : "crítico";
+}
+
+const CICLO = ["katon", "fuuton", "raiton", "doton", "suiton"];
+const normal = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/ū/g, "uu")
+    .replace(/futon/, "fuuton");
+
+/** Normas 12: Katon > Fuuton > Raiton > Doton > Suiton > Katon. */
+export function tieneVentajaElemental(a: string, b: string): boolean {
+  const i = CICLO.indexOf(normal(a));
+  const j = CICLO.indexOf(normal(b));
+  return i >= 0 && j >= 0 && CICLO[(i + 1) % CICLO.length] === CICLO[j];
+}
+
+/** Normas 12: en un choque directo entre jutsus, quien tiene ventaja suma [MCCKx10]. */
+export const bonoVentajaElemental = (atr: Atributos) => modificador(atr.CCK) * 10;
+
+/** Normas 13.4: Potencial de Esquiva = MDES + MINT. */
+export const potencialEsquiva = (atr: Atributos) => modificador(atr.DES) + modificador(atr.INT);
+
+/** Normas 13.4: Resistencia del Bloqueo = FUE + CCK. */
+export const resistenciaBloqueo = (atr: Atributos) => atr.FUE + atr.CCK;
+
+/** Normas 13.8: gana el mayor; en empate, quien se defiende o resiste. */
+export function ganaComparativa(atacante: number, defensor: number): "atacante" | "defensor" {
+  return atacante > defensor ? "atacante" : "defensor";
+}
+
+const valorDe = (efectos: EfectoCalculado[], tipo: RegExp) =>
+  efectos.filter((e) => e.valor !== null && tipo.test(normal(e.tipo))).reduce((s, e) => s + e.valor!, 0);
+
+export const dañoDe = (t: TecnicaLanzada) => valorDe(t.efectos, /^de dano$/);
+export const resistenciaDe = (t: TecnicaLanzada) => valorDe(t.efectos, /^de resistencia$/);
+
+/** Normas 13.8: una técnica ofensiva con mejoras de Velocidad o Destreza tiene esa ventaja. */
+export const tieneVentajaVelocidad = (t: TecnicaLanzada) => valorDe(t.efectos, /^de (velocidad|destreza)$/) > 0;
+
+// ---------------------------------------------------------------------------
+// Usar técnicas dentro del combate
+// ---------------------------------------------------------------------------
+
+/**
+ * Normas 13.1: todo jutsu tiene 1 turno de cooldown; un mantenido entra en
+ * cooldown al desactivarlo. Devuelve el motivo si no se puede usar.
+ */
+export function motivoCooldown(p: Participante, id: string): string | null {
+  const c = p.cooldowns[id] ?? 0;
+  return c > 0 ? `${p.nombre} tiene esa técnica en cooldown (${c} turno${c > 1 ? "s" : ""}, normas 13.1).` : null;
+}
+
+/**
+ * Apunta en el combate una técnica ya pagada: cooldown, mantenida, defensa activa
+ * (Esquiva da potencial y nivel; Bloqueo, resistencia) y la deja como la última
+ * lanzada, para enfrentarla después con resolverAtaque.
+ */
+export function registrarTecnica(
+  p: Participante,
+  t: TecnicaLanzada,
+  opciones: { porTurno?: number | null; mantener?: boolean } = {},
+): void {
+  if (opciones.mantener) return; // pagar un turno más no cambia nada más
+  p.ultima = t;
+  if (opciones.porTurno) {
+    p.mantenidas = p.mantenidas.filter((m) => m.id !== t.id).concat({ id: t.id, nombre: t.nombre, porTurno: opciones.porTurno });
+  } else {
+    p.cooldowns[t.id] = 2; // este turno y el siguiente (baja a 1 al terminar este)
+  }
+  if (t.id === ID_ESQUIVA) {
+    // DEFE001R: nivel 1 de base, +1 por cada mejora «+1 Nivel» aplicada.
+    p.esquiva = { nivel: Math.max(1, t.nivel), potencial: potencialEsquiva(p.atributos) };
+  } else if (t.id === ID_BLOQUEO) {
+    p.bloqueo = { resistencia: resistenciaDe(t) || resistenciaBloqueo(p.atributos) };
+  }
+}
+
+/** Desactiva una técnica mantenida: entra en cooldown 1 turno (normas 13.1). */
+export function desactivarMantenida(p: Participante, id: string): boolean {
+  const antes = p.mantenidas.length;
+  p.mantenidas = p.mantenidas.filter((m) => m.id !== id);
+  if (p.mantenidas.length === antes) return false;
+  p.cooldowns[id] = 2;
+  if (id === ID_BLOQUEO) p.bloqueo = null;
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// Enfrentar un ataque con la defensa del objetivo
+// ---------------------------------------------------------------------------
+
+export type Defensa = "ninguna" | "esquiva" | "bloqueo" | "choque" | "fuera_de_alcance";
+
+export interface ResultadoAtaque {
+  /** Lo que ha pasado, en una frase, para el narrador. */
+  resumen: string;
+  /** Daño que llega al objetivo (o al atacante, si pierde un choque). */
+  daño: number;
+  /** Quién recibe el daño y los efectos. */
+  receptor: string | null;
+  /** Efectos aplicados al receptor (solo si la técnica llega al cuerpo). */
+  efectos: EfectoActivo[];
+  vidaReceptor?: string;
+  inconsciente?: boolean;
+  /** El receptor ya estaba a 0 PV y ha recibido daño (normas 13.2). */
+  muerte?: boolean;
+}
+
+/** Efectos de la normas 14 que se apuntan: nombre de la estadística o del efecto. */
+const EFECTOS_INTENSIDAD = ["sangrado", "lesion", "confusion", "restriccion"];
+const EFECTOS_DIRECTOS = ["paralisis", "bloqueo", "mareo", "infeccion"];
+const MACRO: Record<string, string> = { quemadura: "Lesión", rafaga: "Sangrado", electro: "Parálisis" };
+
+/** De los efectos de una técnica, los que se aplican al cuerpo (normas 14), sumando los de la ofensiva. */
+export function efectosAlCuerpo(efectos: EfectoCalculado[]): EfectoActivo[] {
+  const suma = new Map<string, { nombre: string; valor: number; turnos: number | null }>();
+  for (const e of efectos) {
+    if (e.valor === null) continue;
+    const t = normal(e.tipo).replace(/^de\s+(nivel de\s+)?/, "");
+    const [primera = "", ...resto] = t.split(/\s+/);
+    let nombre: string | null = null;
+    let turnos: number | null = null;
+    if (EFECTOS_INTENSIDAD.includes(primera) || EFECTOS_DIRECTOS.includes(primera)) {
+      // «Sangrado o Lesión» es a elegir: no se aplica solo.
+      if (resto[0] === "o") continue;
+      nombre = { sangrado: "Sangrado", lesion: "Lesión", confusion: "Confusión", restriccion: "Restricción", paralisis: "Parálisis", bloqueo: "Bloqueo", mareo: "Mareo", infeccion: "Infección" }[primera]!;
+      const macro = Object.keys(MACRO).find((m) => resto.includes(m));
+      if (macro === "electro") turnos = 1; // normas 14: Electro, Parálisis 1 turno
+    }
+    if (!nombre) continue;
+    const previo = suma.get(nombre);
+    suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor, turnos: previo?.turnos ?? turnos });
+  }
+  const res: EfectoActivo[] = [];
+  for (const { nombre, valor, turnos } of suma.values()) {
+    const porIntensidad = ["Sangrado", "Lesión", "Confusión", "Restricción"].includes(nombre);
+    const nivel = porIntensidad ? nivelIntensidad(valor) : null;
+    if (porIntensidad && !nivel) continue; // normas 14: 0 o menos no se aplica
+    if (!porIntensidad && valor <= 0) continue;
+    res.push({ nombre, valor, nivel, turnos });
+  }
+  return res;
+}
+
+const RESTA_LESION: Record<NivelIntensidad, number> = { básico: 1, medio: 3, crítico: 5 };
+const RESTA_CONFUSION: Record<NivelIntensidad, number> = { básico: 5, medio: 7, crítico: 10 };
+
+/** Aplica al cuerpo lo que restan los efectos al recibirlos (normas 14). */
+function aplicarEfecto(p: Participante, e: EfectoActivo): void {
+  const c = p.cuerpoActual;
+  switch (e.nombre) {
+    case "Sangrado":
+      c.salud -= 1; // básico: −1; medio y crítico, además, por turno (finDeTurno)
+      break;
+    case "Lesión":
+      c.velocidad -= RESTA_LESION[e.nivel!];
+      break;
+    case "Confusión":
+      c.sigilo -= RESTA_CONFUSION[e.nivel!];
+      break;
+    case "Parálisis":
+      c.velocidad -= e.valor;
+      break;
+    case "Bloqueo":
+      c.tenketsu -= e.valor;
+      break;
+    case "Mareo":
+      c.sigilo -= e.valor;
+      break;
+  }
+  for (const k of Object.keys(c) as (keyof Cuerpo)[]) c[k] = Math.max(0, c[k]);
+  p.efectos.push(e);
+}
+
+/** Normas 13.2 y 6.2: PV, Chakra o una estadística de cuerpo a 0 → inconsciente. */
+export function estaInconsciente(p: Participante): boolean {
+  const c = p.cuerpoActual;
+  return p.vida <= 0 || p.chakra <= 0 || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
+}
+
+function recibir(p: Participante, daño: number, efectos: EfectoActivo[]): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte"> {
+  const yaA0 = p.vida <= 0;
+  p.vida = Math.max(0, p.vida - Math.max(0, daño));
+  for (const e of efectos) aplicarEfecto(p, e);
+  return {
+    vidaReceptor: `${p.vida} / ${p.vidaMax}`,
+    ...(estaInconsciente(p) ? { inconsciente: true } : {}),
+    ...(yaA0 && daño > 0 ? { muerte: true } : {}),
+  };
+}
+
+/**
+ * Enfrenta la última técnica del atacante con la defensa del objetivo
+ * (normas 13.1, 13.4, 13.7, 13.8). Para «choque», el objetivo tiene que haber
+ * lanzado ya su técnica de choque (registrarTecnica). Cambia el combate.
+ */
+export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
+  const atq = buscarParticipante(c, nombreAtacante);
+  const obj = buscarParticipante(c, nombreObjetivo);
+  if (!atq) return { motivo: `«${nombreAtacante}» no está en el combate.` };
+  if (!obj) return { motivo: `«${nombreObjetivo}» no está en el combate.` };
+  const t = atq.ultima;
+  if (!t) return { motivo: `${atq.nombre} no ha lanzado ninguna técnica: primero usar_tecnica o tecnica_npc.` };
+  const daño = dañoDe(t);
+  const efectos = efectosAlCuerpo(t.efectos);
+
+  if (defensa === "fuera_de_alcance") {
+    return { resumen: `${t.nombre} no alcanza a ${obj.nombre}.`, daño: 0, receptor: null, efectos: [] };
+  }
+
+  if (defensa === "esquiva") {
+    if (!obj.esquiva) return { motivo: `${obj.nombre} no tiene la Esquiva activa: primero tiene que usarla (DEFE001R).` };
+    if (t.nivel > obj.esquiva.nivel) {
+      return { motivo: `La Esquiva de ${obj.nombre} es de nivel ${obj.esquiva.nivel} y ${t.nombre} es de nivel ${t.nivel}: no puede esquivarla (normas 13.4).` };
+    }
+    // DEFE001R: cuesta el nivel actual de la Esquiva; un jutsu de nivel 0 cuesta 1. Normas 13.8: +1 con ventaja.
+    const coste = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) ? 1 : 0);
+    if (obj.esquiva.potencial < coste) {
+      return { motivo: `A ${obj.nombre} le quedan ${obj.esquiva.potencial} puntos de potencial de Esquiva y hacen falta ${coste}: no puede esquivar.` };
+    }
+    obj.esquiva.potencial -= coste;
+    return {
+      resumen: `${obj.nombre} esquiva ${t.nombre} (gasta ${coste} de potencial; le quedan ${obj.esquiva.potencial}).`,
+      daño: 0,
+      receptor: null,
+      efectos: [],
+    };
+  }
+
+  if (defensa === "bloqueo") {
+    if (!obj.bloqueo) return { motivo: `${obj.nombre} no tiene el Bloqueo activo: primero tiene que usarlo (DEFE002R).` };
+    const aguanta = obj.bloqueo.resistencia;
+    obj.bloqueo.resistencia = Math.max(0, aguanta - daño);
+    const excedente = Math.max(0, daño - aguanta);
+    // DEFE002R: el excedente pasa al usuario; los efectos, si el ataque toca su cuerpo.
+    const alCuerpo = excedente > 0 ? efectos : [];
+    return {
+      resumen:
+        excedente > 0
+          ? `${obj.nombre} bloquea ${t.nombre}, pero el Bloqueo se rompe y le llegan ${excedente} de daño.`
+          : `${obj.nombre} bloquea ${t.nombre} entero (al Bloqueo le quedan ${obj.bloqueo.resistencia} de resistencia).`,
+      daño: excedente,
+      receptor: obj.nombre,
+      efectos: alCuerpo,
+      ...recibir(obj, excedente, alCuerpo),
+    };
+  }
+
+  if (defensa === "choque") {
+    const suya = obj.ultima;
+    if (!suya || suya === t) return { motivo: `${obj.nombre} no ha lanzado ninguna técnica con la que chocar: primero úsala.` };
+    const defensiva = dañoDe(suya) === 0 && resistenciaDe(suya) > 0;
+    let a = daño;
+    let d = defensiva ? resistenciaDe(suya) : dañoDe(suya);
+    // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
+    if (tieneVentajaElemental(t.naturaleza, suya.naturaleza)) a += bonoVentajaElemental(atq.atributos);
+    if (tieneVentajaElemental(suya.naturaleza, t.naturaleza)) d += bonoVentajaElemental(obj.atributos);
+    if (a === d) {
+      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [] };
+    }
+    if (a > d) {
+      const resto = a - d;
+      return {
+        resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño contra ${obj.nombre}.`,
+        daño: resto,
+        receptor: obj.nombre,
+        efectos,
+        ...recibir(obj, resto, efectos),
+      };
+    }
+    const resto = d - a;
+    if (defensiva) {
+      return { resumen: `${suya.nombre} (${d}) aguanta ${t.nombre} (${a}).`, daño: 0, receptor: null, efectos: [] };
+    }
+    const suyos = efectosAlCuerpo(suya.efectos);
+    return {
+      resumen: `${suya.nombre} (${d}) gana el choque a ${t.nombre} (${a}) y sigue con ${resto} de daño contra ${atq.nombre}.`,
+      daño: resto,
+      receptor: atq.nombre,
+      efectos: suyos,
+      ...recibir(atq, resto, suyos),
+    };
+  }
+
+  // Sin defensa: normas 13.1, impacta siempre.
+  return {
+    resumen: `${t.nombre} impacta a ${obj.nombre}${daño ? ` con ${daño} de daño` : ""}.`,
+    daño,
+    receptor: obj.nombre,
+    efectos,
+    ...recibir(obj, daño, efectos),
+  };
+}
+
+/** Curación de una técnica (normas 14: PV recuperados), sin pasar del máximo. */
+export function curar(p: Participante, cantidad: number): number {
+  const antes = p.vida;
+  p.vida = Math.min(p.vidaMax, p.vida + Math.max(0, cantidad));
+  return p.vida - antes;
+}
+
+// ---------------------------------------------------------------------------
+// Comparativas (normas 13.8) y Sigilo (13.6)
+// ---------------------------------------------------------------------------
+
+export type TipoResistencia = "control_fisico" | "control_mental" | "ilusion";
+const ATRIBUTO_RESISTE: Record<TipoResistencia, keyof Atributos> = { control_fisico: "FUE", control_mental: "DES", ilusion: "CCK" };
+
+/**
+ * Normas 13.8: resistencia por defecto contra la Inteligencia de quien lanza:
+ * control físico con Fuerza, control mental con Destreza, ilusión con Control de
+ * Chakra. Al liberarse, +10 acumulativo por turno atrapado.
+ */
+export function resistir(atacante: Participante, defensor: Participante, tipo: TipoResistencia, liberandose = false) {
+  const valorAtq = atacante.atributos.INT + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/);
+  const valorDef = defensor.atributos[ATRIBUTO_RESISTE[tipo]] + (liberandose ? 10 * defensor.atrapado : 0);
+  const gana = ganaComparativa(valorAtq, valorDef);
+  return { atacante: valorAtq, defensor: valorDef, gana };
+}
+
+/**
+ * Normas 13.6: 1d20; menor que el Sigilo, indetectable; igual o mayor, detectada.
+ * Un 20 natural siempre detecta. Las reducciones del rival se restan antes.
+ */
+export function tiradaSigilo(sigilo: number, reduccion = 0, rng?: Aleatorio) {
+  const dado = tirarDado(20, rng);
+  const efectivo = sigilo - Math.max(0, reduccion);
+  const detectada = dado === 20 || dado >= efectivo;
+  return { dado, sigilo: efectivo, detectada };
+}
+
+// ---------------------------------------------------------------------------
+// Final del turno y del combate
+// ---------------------------------------------------------------------------
+
+/**
+ * Final del turno (normas 13.1 y 14): baja los cooldowns (al acabar el de la
+ * Esquiva o el Bloqueo se recupera su potencial o su resistencia), cobra las
+ * mantenidas (si no llega, se desactivan), aplica Sangrado medio y crítico,
+ * Confusión que se recupera y efectos con duración.
+ */
+export function finDeTurno(c: Combate): string[] {
+  const avisos: string[] = [];
+  for (const p of c.participantes) {
+    for (const [id, n] of Object.entries(p.cooldowns)) {
+      if (n <= 1) {
+        delete p.cooldowns[id];
+        if (id === ID_ESQUIVA) p.esquiva = null;
+        if (id === ID_BLOQUEO) p.bloqueo = null;
+      } else p.cooldowns[id] = n - 1;
+    }
+    for (const m of [...p.mantenidas]) {
+      if (p.chakra >= m.porTurno) p.chakra -= m.porTurno;
+      else {
+        desactivarMantenida(p, m.id);
+        avisos.push(`${p.nombre} no puede pagar ${m.nombre} (${m.porTurno} de Chakra): se desactiva.`);
+      }
+    }
+    for (const e of p.efectos) {
+      if (e.nombre === "Sangrado" && e.nivel === "medio") p.cuerpoActual.salud -= 1;
+      if (e.nombre === "Sangrado" && e.nivel === "crítico") {
+        e.acumulado = (e.acumulado ?? 0) + 1; // −1 por turno acumulativo (+1 cada turno)
+        p.cuerpoActual.salud -= e.acumulado;
+      }
+      if (e.nombre === "Confusión" && p.cuerpoActual.sigilo < p.cuerpo.sigilo) p.cuerpoActual.sigilo += 1;
+      if (e.turnos !== null) e.turnos -= 1;
+    }
+    for (const e of p.efectos.filter((x) => x.turnos !== null && x.turnos <= 0)) {
+      if (e.nombre === "Parálisis") p.cuerpoActual.velocidad = Math.min(p.cuerpo.velocidad, p.cuerpoActual.velocidad + e.valor);
+    }
+    p.efectos = p.efectos.filter((x) => x.turnos === null || x.turnos > 0);
+    for (const k of Object.keys(p.cuerpoActual) as (keyof Cuerpo)[]) p.cuerpoActual[k] = Math.max(0, p.cuerpoActual[k]);
+    if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
+  }
+  c.turno += 1;
+  return avisos;
+}
+
+/** Normas 13.1: estado breve del combate al final de cada turno. */
+export function estadoCombate(c: Combate, verRivales = true): string {
+  return c.participantes
+    .map((p) => {
+      const partes = [`${p.nombre}${p.esPJ ? " (PJ)" : ""}: ${p.vida}/${p.vidaMax} PV`];
+      if (p.esPJ || verRivales) partes.push(`${p.chakra}/${p.chakraMax} de Chakra`);
+      if (p.esquiva) partes.push(`Esquiva nivel ${p.esquiva.nivel} (${p.esquiva.potencial} de potencial)`);
+      if (p.bloqueo) partes.push(`Bloqueo ${p.bloqueo.resistencia}`);
+      if (p.mantenidas.length) partes.push(`mantiene ${p.mantenidas.map((m) => m.nombre).join(", ")}`);
+      const cd = Object.keys(p.cooldowns);
+      if (cd.length) partes.push(`en cooldown: ${cd.join(", ")}`);
+      if (p.efectos.length) partes.push(`efectos: ${p.efectos.map((e) => `${e.nombre} ${e.nivel ?? e.valor}`).join(", ")}`);
+      const c0 = p.cuerpoActual;
+      partes.push(`cuerpo S${c0.salud} V${c0.velocidad} T${c0.tenketsu} Si${c0.sigilo}`);
+      if (estaInconsciente(p)) partes.push("INCONSCIENTE");
+      return `- ${partes.join(" · ")}`;
+    })
+    .join("\n");
+}
