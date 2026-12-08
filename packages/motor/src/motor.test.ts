@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  nombreConClan,
   aplicarCambioBingo,
   aplicarCambioVinculo,
   actualizarContador,
@@ -496,5 +497,19 @@ describe("virtudes y defectos (normas 7)", () => {
 
   it("una ficha sin rasgos es válida", () => {
     expect(validarSumaRasgos([])).toEqual({ ok: true });
+  });
+});
+
+describe('nombreConClan (normas 5.1)', () => {
+  it('pone el apellido del clan detrás del nombre', () => {
+    expect(nombreConClan('Ren', 'Uchiha')).toBe('Ren Uchiha');
+    expect(nombreConClan('  Akane  ', 'Hōzuki')).toBe('Akane Hōzuki');
+  });
+  it('no lo repite si ya lo trae', () => {
+    expect(nombreConClan('Ren Uchiha', 'Uchiha')).toBe('Ren Uchiha');
+    expect(nombreConClan('Akane Hozuki', 'Hōzuki')).toBe('Akane Hozuki');
+  });
+  it('sin clan deja el nombre tal cual', () => {
+    expect(nombreConClan('Ren', '')).toBe('Ren');
   });
 });

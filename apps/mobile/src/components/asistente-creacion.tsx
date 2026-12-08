@@ -289,7 +289,7 @@ export function AsistenteCreacion() {
         </>
       )}
 
-      {paso === 5 && <FormularioDatos datos={datos} cambiar={setDatos} />}
+      {paso === 5 && <FormularioDatos datos={datos} cambiar={setDatos} clan={clanElegido?.nombre ?? ''} />}
 
       {paso === 6 && (
         <Resumen

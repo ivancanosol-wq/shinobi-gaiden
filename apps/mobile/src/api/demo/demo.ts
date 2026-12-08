@@ -7,6 +7,8 @@
  * con el script apps/backend/scripts/datos-demo.ts, así que son los de verdad.
  * La app de Android nunca carga este archivo (solo lo importan los .web.ts).
  */
+import { nombreConClan } from '@shinobi/motor';
+
 import datos from '@/api/demo/datos-demo.json';
 import { calcularEfecto, especialidadesIniciales } from '@shinobi/motor';
 import { ajustePrecio, buscarObjeto, comprarVarios, fraseVenta, leerCatalogo, maximoCompra, precioFinal } from '@/api/tienda-logica';
@@ -195,7 +197,7 @@ function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
   const resumen = comprobar(b).resumen!;
   const imagen = d.imagen ? `data:${d.imagen.tipo};base64,${d.imagen.base64}` : null;
   return {
-    nombre: d.nombre,
+    nombre: nombreConClan(d.nombre, b.clan),
     apodo: d.apodo || null,
     avatarUrl: imagen,
     edad: d.edad,
