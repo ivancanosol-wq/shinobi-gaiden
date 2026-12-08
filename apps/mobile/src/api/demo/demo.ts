@@ -8,6 +8,7 @@
  * La app de Android nunca carga este archivo (solo lo importan los .web.ts).
  */
 import datos from '@/api/demo/datos-demo.json';
+import { calcularEfecto } from '@shinobi/motor';
 import { ajustePrecio, buscarObjeto, comprarVarios, fraseVenta, leerCatalogo, maximoCompra, precioFinal } from '@/api/tienda-logica';
 import type {
   Aldea,
@@ -142,6 +143,16 @@ function comprobar(b: Partial<Borrador>): ComprobacionBorrador {
     problemas,
     resumen: { clan: b.clan, ryos, bingo: 0, vida: vidaDe(b.cuerpo, atr), chakra: chakraDe(b.cuerpo, atr) },
   };
+}
+
+/** Pasiva del jutsu base del clan con los números calculados por el motor (como pasivas.ts del backend). */
+function conPasivas(f: FichaPJ): FichaPJ {
+  const base = OPCIONES.aldeas.flatMap((a) => a.clanes).find((c) => c.nombre === f.clan)?.jutsuBase;
+  const pasivas =
+    base && /^Pasiva\b/.test(base.meta)
+      ? [{ arbol: f.clan, nombre: base.nombre, id: base.nombre, efecto: calcularEfecto(base.efecto, f.atributos), descripcion: base.descripcion }]
+      : [];
+  return { ...f, pasivas };
 }
 
 function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
@@ -471,11 +482,11 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
       return { codigo: 422, motivo };
     }
     s.ficha = f;
-    return { datos: { ficha: f, texto: textoFicha(f) } };
+    return { datos: { ficha: conPasivas(f), texto: textoFicha(f) } };
   }
   if (ruta === '/ficha') {
     if (!s.ficha) return { datos: { ficha: null, texto: 'Aún no tienes ficha.' } };
-    return { datos: { ficha: s.ficha, texto: textoFicha(s.ficha) } };
+    return { datos: { ficha: conPasivas(s.ficha), texto: textoFicha(s.ficha) } };
   }
   if (ruta === '/historia') {
     // Historia de ejemplo: sale lo que va pasando en la sesión de la demo.

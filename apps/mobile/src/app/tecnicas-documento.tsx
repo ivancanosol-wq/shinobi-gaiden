@@ -133,7 +133,7 @@ function Documento({ doc, academia }: { doc: DocumentoTecnicas; academia: boolea
                   abiertaAlInicio={tecnicas === 1}
                 />
               ) : (
-                <Markdown key={k} texto={b.texto} />
+                <Markdown key={k} texto={b.texto} tablasEnTarjetas />
               ),
             )}
           </SeccionPlegable>

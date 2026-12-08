@@ -39,7 +39,9 @@ export function sesionFalsa() {
   return { sesion, registro };
 }
 
-function preparar() {
+const rutaDocs = new URL('../../../../docs', import.meta.url).pathname;
+
+function preparar(datos: Record<string, unknown> = { inventario: [] }) {
   const { sesion, registro } = sesionFalsa();
   const partida: PartidaCargada = {
     id: 'p1',
@@ -61,11 +63,11 @@ function preparar() {
       chakraActual: 220,
       atributos: { FUE: 0, DES: 5, CCK: 10, INT: 0 },
       cuerpo: { salud: 9, velocidad: 9, tenketsu: 10, sigilo: 9 },
-      datos: { inventario: [] },
+      datos,
     } as never,
   };
   const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0 };
-  const herramientas = herramientasSesion({ sesion, partida, estado });
+  const herramientas = herramientasSesion({ sesion, partida, estado, rutaDocs });
   const h = (nombre: string) => herramientas.find((x) => x.definicion.name === nombre) as Herramienta;
   return { h, registro, partida, estado };
 }
@@ -122,6 +124,24 @@ describe('herramientas del narrador', () => {
     const r = await h('cambiar_vida_chakra').ejecutar({ vida: -500, chakra: -30, motivo: 'golpe' });
     expect(r).toMatchObject({ vida: '0 / 195', chakra: '190 / 220' });
     expect(r).toHaveProperty('aviso');
+  });
+
+  it('usar_tecnica: coste de los docs con la pasiva Yang (YANG101B)', async () => {
+    const yang = { arboles: [{ arbol: 'Yang', documento: 'elemento-yang', ramas: [{ rama: 1, nivel: 3, mejoras: [] }] }] };
+    const { h, registro } = preparar(yang);
+    // Seijun No Shinzō: 15 de Chakra, 5 por turno; rama Yang a nivel 3 → −4.
+    expect(await h('usar_tecnica').ejecutar({ id: 'yang001r', modo: 'activar', extra: 0, motivo: 'curarse' })).toMatchObject({
+      coste: 11,
+      sinPasivas: 15,
+      chakra: '209 / 220',
+    });
+    expect(await h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'mantener', extra: 0, motivo: 'sigue' })).toMatchObject({ coste: 1, chakra: '208 / 220' });
+    expect(registro.ficha.at(-1)).toEqual({ chakraActual: 208 });
+    // Sin árbol Yang no hay rebaja.
+    const sin = preparar();
+    expect(await sin.h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'activar', extra: 0, motivo: 'x' })).toMatchObject({ coste: 15 });
+    await expect(sin.h('usar_tecnica').ejecutar({ id: 'NADA001R', modo: 'activar', extra: 0, motivo: 'x' })).rejects.toThrow(ErrorHerramienta);
+    await expect(sin.h('usar_tecnica').ejecutar({ id: 'YANG101B', modo: 'activar', extra: 0, motivo: 'x' })).rejects.toThrow(/coste fijo/);
   });
 
   it('muerte_del_pj solo con el PJ inconsciente (normas 13.2)', async () => {

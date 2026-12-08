@@ -7,9 +7,12 @@ import {
   premioDeNivel,
   recompensaAcademia,
   recompensaMision,
+  costeConPasivas,
+  leerDatosTecnica,
   tirarDado,
   tratoPorVinculo,
   vinculoInicial,
+  type ArbolPasivas,
   type PapelNPC,
   type RangoMision as RangoMisionMotor,
   type RangoShinobi as RangoShinobiMotor,
@@ -18,6 +21,7 @@ import {
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { PartidaCargada } from '../datos.js';
 import type { DatosSesion, NpcSesion } from '../datos-sesion.js';
+import { tecnicasPJ } from '../documentos.js';
 import { calcularEstado } from '../estado.js';
 
 /**
@@ -46,6 +50,21 @@ export interface ContextoHerramientas {
   partida: PartidaCargada;
   /** Se va actualizando dentro del turno para que cada herramienta vea lo último. */
   estado: Awaited<ReturnType<DatosSesion['contexto']>>;
+  /** Carpeta docs/, para leer el coste de las técnicas (usar_tecnica). */
+  rutaDocs?: string;
+}
+
+/** Árboles de la ficha (datos.arboles) con lo que mira el motor para las pasivas. */
+function arbolesPasivas(datos: unknown): ArbolPasivas[] {
+  const lista = (v: unknown) => (Array.isArray(v) ? v : []);
+  return lista((datos as { arboles?: unknown } | null)?.arboles).map((a) => {
+    const o = (a ?? {}) as { arbol?: unknown; nombre?: unknown; documento?: unknown; ramas?: unknown };
+    return {
+      nombre: String(o.arbol ?? o.nombre ?? ''),
+      documento: typeof o.documento === 'string' ? o.documento : undefined,
+      ramas: lista(o.ramas).map((r) => ({ nivel: Number((r as { nivel?: unknown })?.nivel) || 0 })),
+    };
+  });
 }
 
 function texto(v: unknown, nombre: string): string {
@@ -115,6 +134,52 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         vida: `${nuevaVida} / ${barras!.vidaMax}`,
         chakra: `${nuevoChakra} / ${barras!.chakraMax}`,
         ...(nuevaVida === 0 || nuevoChakra === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
+      };
+    },
+  };
+
+  const usarTecnica: Herramienta = {
+    definicion: {
+      name: 'usar_tecnica',
+      description:
+        'El PJ usa o mantiene una técnica: el motor lee su coste en los documentos, aplica las pasivas del PJ (por ejemplo, el jutsu base Yin o Yang rebaja las técnicas de esa naturaleza) y resta el Chakra. Úsala siempre que el PJ gaste Chakra en una técnica con ID, en vez de cambiar_vida_chakra. modo «activar» cobra el coste al usarla; «mantener», el de un turno más. extra: Chakra que la técnica suma aparte (mejoras aplicadas, por clon, por arma…); 0 si nada.',
+      input_schema: esquema({
+        id: { type: 'string', description: 'ID de la técnica, por ejemplo «YANG001R».' },
+        modo: { type: 'string', enum: ['activar', 'mantener'] },
+        extra: { type: 'integer' },
+        motivo: { type: 'string' },
+      }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const f = ficha(ctx);
+      const { id, modo, extra, motivo } = (e ?? {}) as { id?: unknown; modo?: unknown; extra?: unknown; motivo?: unknown };
+      const clave = texto(id, 'id').toUpperCase();
+      if (modo !== 'activar' && modo !== 'mantener') throw new ErrorHerramienta('«modo» debe ser «activar» o «mantener»');
+      const masChakra = entero(extra, 'extra');
+      if (masChakra < 0) throw new ErrorHerramienta('«extra» no puede ser negativo');
+      texto(motivo, 'motivo');
+      if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
+      const tecnica = (await tecnicasPJ(ctx.rutaDocs)).get(clave);
+      if (!tecnica) throw new ErrorHerramienta(`No hay ninguna técnica de PJ con el ID «${clave}». Búscala con leer_tecnica o leer_documento.`);
+      const linea = tecnica.texto.split('\n')[0] ?? '';
+      const parentesis = new RegExp(`\\((.*·\\s*${clave})\\)`).exec(linea)?.[1];
+      const datos = parentesis ? leerDatosTecnica(parentesis) : null;
+      if (!datos) throw new ErrorHerramienta(`No se ha podido leer el coste de «${tecnica.nombre}»; usa cambiar_vida_chakra.`);
+      const coste = costeConPasivas(datos, modo, arbolesPasivas(f.datos), masChakra);
+      if ('motivo' in coste) throw new ErrorHerramienta(coste.motivo);
+      const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
+      const nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual - coste.chakra));
+      await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: nuevoChakra });
+      f.chakraActual = nuevoChakra;
+      return {
+        tecnica: `${tecnica.nombre} (${clave})`,
+        coste: coste.chakra,
+        ...(coste.pasivas.length
+          ? { pasivas: coste.pasivas.map((p) => `${p.nombre}: −${p.descuento}`).join(', '), sinPasivas: coste.sinPasivas }
+          : {}),
+        chakra: `${nuevoChakra} / ${barras!.chakraMax}`,
+        ...(nuevoChakra === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
       };
     },
   };
@@ -436,5 +501,5 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [tirar, recursos, empezar, rangoMision, terminar, npc, consultar, vinculo, bingo, historia, muerte];
+  return [tirar, recursos, usarTecnica, empezar, rangoMision, terminar, npc, consultar, vinculo, bingo, historia, muerte];
 }

@@ -5,6 +5,7 @@ import { ErrorNarrador, MODELO, MODELO_CONSULTAS, MODELO_CREACION, type Narrador
 import { opcionesCreacion, textoBorrador } from './creacion.js';
 import type { Datos, MensajeChat, PartidaCargada } from './datos.js';
 import { textoFicha } from './ficha-texto.js';
+import { pasivasDelPJ, textoPasivas } from './pasivas.js';
 import { gastoMicro } from './gasto.js';
 import { leerDocumento, leerNorma, leerTecnica } from './herramientas/documentos.js';
 import { comprobarBorrador, guardarFicha } from './herramientas/ficha.js';
@@ -50,6 +51,12 @@ export interface ContextoTurno {
   jugadorId: string;
   /** Solo la Sesión: misión, NPC y memoria de la partida. */
   sesion?: DatosSesion;
+}
+
+/** Ficha en texto con sus pasivas ya calculadas por el motor. */
+async function fichaConPasivas(f: NonNullable<PartidaCargada['ficha']>, ctx: ContextoTurno): Promise<string> {
+  const pasivas = await pasivasDelPJ(f, ctx.rutaDocs);
+  return `${textoFicha(f, ctx.partida)}\n\nPasivas (números calculados por el motor con sus atributos; tú decides si la escena cumple la condición):\n${textoPasivas(pasivas)}`;
 }
 
 /** El historial guardado pasa a la API como turnos de jugador y de Claude. */
@@ -145,7 +152,7 @@ async function peticionFicha(ctx: ContextoTurno, previos: MensajeChat[], conteni
         : 'Ahora no puede hacer una misión de aprendizaje.',
   ].join('\n');
   return {
-    sistema: await sistemaFicha({ rutaDocs: ctx.rutaDocs, ficha: textoFicha(f, ctx.partida), progreso }),
+    sistema: await sistemaFicha({ rutaDocs: ctx.rutaDocs, ficha: await fichaConPasivas(f, ctx), progreso }),
     mensajes: historialParaClaude(previos.slice(-MENSAJES_DE_FICHA), contenido),
     modelo: MODELO_CONSULTAS,
     herramientas: [leerNorma(ctx.rutaDocs), leerDocumento(ctx.rutaDocs), leerTecnica(ctx.rutaDocs)],
@@ -191,7 +198,7 @@ async function peticionSesion(ctx: ContextoTurno, previos: MensajeChat[], conten
   const sistema = await sistemaSesion({
     rutaDocs: ctx.rutaDocs,
     fecha: `día ${ctx.partida.diaMundo}, ${ctx.partida.estacionMundo.toLowerCase()}, año ${ctx.partida.anioMundo}`,
-    ficha: textoFicha(f, ctx.partida),
+    ficha: await fichaConPasivas(f, ctx),
     origenes: (datos.origenes ?? []).map((o) => `- ${o.bloque}: ${o.nombre}. ${o.significado}${o.gancho ? ` Gancho secreto: ${o.gancho}` : ''}`).join('\n') || 'Sin orígenes.',
     mision: m
       ? `En curso: ${m.tipo === 'ACADEMIA' ? 'misión de academia' : 'misión normal'}, rango ${m.rangoFinal ?? m.rangoInicial}.`
@@ -212,7 +219,7 @@ async function peticionSesion(ctx: ContextoTurno, previos: MensajeChat[], conten
     mensajes: historialParaClaude(previos.slice(-MENSAJES_DE_SESION), contenido),
     modelo: MODELO_SESION,
     herramientas: [
-      ...herramientasSesion({ sesion: ctx.sesion, partida: ctx.partida, estado }),
+      ...herramientasSesion({ sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs }),
       leerNorma(ctx.rutaDocs, 'normas-juego-shinobi.md'),
       leerDocumento(ctx.rutaDocs, { narrador: true }),
       leerTecnica(ctx.rutaDocs),
