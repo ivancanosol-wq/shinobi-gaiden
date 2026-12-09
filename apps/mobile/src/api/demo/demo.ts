@@ -7,7 +7,7 @@
  * con el script apps/backend/scripts/datos-demo.ts, así que son los de verdad.
  * La app de Android nunca carga este archivo (solo lo importan los .web.ts).
  */
-import { nombreConClan } from '@shinobi/motor';
+import { avanzarFecha, DIAS_APRENDIZAJE, nombreConClan, type FechaMundo } from '@shinobi/motor';
 
 import datos from '@/api/demo/datos-demo.json';
 import {
@@ -86,6 +86,8 @@ function estadoInicial() {
     contador: 0,
     aprendizaje: null as { objetivo: ObjetivoMotor; titulo: string; rango: string; paso: number; abierta?: boolean } | null,
     elementoPendiente: null as string | null,
+    /** Fecha del mundo (normas 4.3); cada aprendizaje consume 30 días (normas 11). */
+    fecha: { dia: 12, estacion: 'PRIMAVERA', anio: 100 } as FechaMundo,
     comprasArbol: {} as Record<string, number>,
     /** Árboles con número de rama y mejoras por posición, para el reparto (la ficha de la app solo lleva nombres). */
     arboles: [] as ArbolDemo[],
@@ -232,7 +234,7 @@ function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
     nivel: 1,
     exp: 0,
     expSiguiente: 50,
-    fechaMundo: '12 de Primavera del año 100',
+    fechaMundo: textoFecha(s.fecha),
     atributos: b.atributos,
     cuerpo: b.cuerpo,
     cuerpoRango: { salud: 0, velocidad: 0, tenketsu: 0, sigilo: 0 },
@@ -601,6 +603,13 @@ function terminarAprendizajeDemo() {
   f.chakra = f.chakraMax;
   s.contador = 0;
   s.aprendizaje = null;
+  s.fecha = avanzarFecha(s.fecha, DIAS_APRENDIZAJE).fecha;
+  f.fechaMundo = textoFecha(s.fecha);
+}
+
+const NOMBRE_ESTACION: Record<string, string> = { PRIMAVERA: 'Primavera', VERANO: 'Verano', OTONO: 'Otoño', INVIERNO: 'Invierno' };
+function textoFecha(f: FechaMundo): string {
+  return `${f.dia} de ${NOMBRE_ESTACION[f.estacion]} del año ${f.anio}`;
 }
 
 /* ------------------------------------------------------------------- Rutas */

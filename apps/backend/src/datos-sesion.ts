@@ -79,6 +79,8 @@ export interface DatosSesion {
       rangoFinal: RangoMision;
       ficha: CambiosFicha;
       contadorAprendizaje: number;
+      /** Fecha del mundo nueva (normas 4.3 y 11: 30 días por aprendizaje). */
+      fecha?: { diaMundo: number; estacionMundo: 'PRIMAVERA' | 'VERANO' | 'OTONO' | 'INVIERNO'; anioMundo: number };
       resumen: string;
       notasSecretas: string;
       recompensa: EntradaDiario['recompensa'];
@@ -193,7 +195,7 @@ export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
           },
         }),
         prisma.fichaPJ.update({ where: { partidaId }, data: datosFicha(fin.ficha) }),
-        prisma.partida.update({ where: { id: partidaId }, data: { contadorAprendizaje: fin.contadorAprendizaje } }),
+        prisma.partida.update({ where: { id: partidaId }, data: { contadorAprendizaje: fin.contadorAprendizaje, ...(fin.fecha ?? {}) } }),
       ]);
     },
 

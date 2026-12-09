@@ -98,5 +98,8 @@ describe('misión de aprendizaje en el backend (normas 10, 11 y 12)', () => {
     expect(fin.contador).toBe(0);
     expect(fin.ficha.ryos).toBe(100);
     expect((fin.ficha.datos as { tecnicasGenerales: unknown[] }).tecnicasGenerales).toEqual([{ nombre: 'Shunshin No Jutsu', nivel: 1 }]);
+    // Normas 11: pasan 30 días del mundo.
+    expect(partida.diaMundo).toBe(31);
+    expect(r.fechaMundo).toMatch(/día 31 de primavera, año 100/);
   });
 });

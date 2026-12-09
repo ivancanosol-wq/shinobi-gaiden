@@ -1,5 +1,9 @@
 import type { RangoMision, RangoShinobi, TipoMision } from '@prisma/client';
 import {
+  avanzarFecha,
+  cumpleanosPasados,
+  DIAS_APRENDIZAJE,
+  type EstacionMundo,
   actualizarContador,
   contadorTrasAprendizaje,
   recompensaAprendizaje,
@@ -463,6 +467,20 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
         datos = await datosTrasAprender(datos, objetivo, ctx.rutaDocs);
       }
+      // Normas 4.3 y 11: cada aprendizaje (con éxito o fracaso) consume 30 días del mundo; si entra la estación
+      // de su cumpleaños, el PJ cumple un año más.
+      let fecha: { diaMundo: number; estacionMundo: EstacionMundo; anioMundo: number } | undefined;
+      let cumple = 0;
+      let estacionesNuevas: string[] = [];
+      if (aprendizaje && resultado !== 'abandono') {
+        const av = avanzarFecha({ dia: ctx.partida.diaMundo, estacion: ctx.partida.estacionMundo as EstacionMundo, anio: ctx.partida.anioMundo }, DIAS_APRENDIZAJE);
+        fecha = { diaMundo: av.fecha.dia, estacionMundo: av.fecha.estacion, anioMundo: av.fecha.anio };
+        estacionesNuevas = av.estacionesNuevas.map((x) => x.estacion);
+        const basicos = { ...((datos.basicos as Record<string, unknown>) ?? {}) };
+        cumple = cumpleanosPasados(av, typeof basicos.estacionCumple === 'string' ? basicos.estacionCumple : '');
+        const edad = Number(basicos.edad);
+        if (cumple && Number.isFinite(edad)) datos = { ...datos, basicos: { ...basicos, edad: edad + cumple } };
+      }
       let rango = f.rango;
       if (academia) {
         // Normas 4.1 y 15.2: pasa a Genin y recibe su equipamiento.
@@ -484,6 +502,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         rangoFinal,
         ficha: { exp, ryos: f.ryos + premio.ryos, rango, pendientes: pend, datos, ...recuperado },
         contadorAprendizaje: contador,
+        ...(fecha ? { fecha } : {}),
         resumen: textoResumen,
         notasSecretas: secretas,
         recompensa: { exp: premio.exp, ryos: premio.ryos, fechaMundo: fechaMundo(ctx.partida), ...(academia ? { nuevoRango: 'Genin' } : {}) },
@@ -500,6 +519,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       ctx.estado.historia = [];
       Object.assign(f, { exp, ryos: f.ryos + premio.ryos, rango, pendientes: pend, datos, ...recuperado });
       ctx.partida.contadorAprendizaje = contador;
+      if (fecha) Object.assign(ctx.partida, fecha);
       ctx.partida.misionActiva = null;
       ctx.estado.mision = null;
       return {
@@ -511,6 +531,13 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ? resultado === 'exito'
             ? { aprendido: textoObjetivo(objetivo) }
             : { noAprendido: `No aprende ${textoObjetivo(objetivo)}; la compra queda pendiente (normas 11).` }
+          : {}),
+        ...(fecha
+          ? {
+              fechaMundo: `Pasan 30 días: ahora es ${fechaMundo(ctx.partida)} (normas 11).`,
+              ...(estacionesNuevas.length ? { estacionNueva: `Empieza una estación nueva (${estacionesNuevas.join(', ').toLowerCase()}); aplica lo que dependa de ello (normas 4.3).` } : {}),
+              ...(cumple ? { cumpleanos: `El PJ cumple años: ya tiene ${(datos.basicos as Record<string, unknown>).edad}.` } : {}),
+            }
           : {}),
         ...(nivelDespues > nivelAntes
           ? { subeDeNivel: nivelDespues, aviso: 'Dile al jugador que antes de la próxima sesión tiene que repartir sus puntos nuevos en «Ficha de personaje».' }
