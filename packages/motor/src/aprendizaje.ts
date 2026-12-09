@@ -41,6 +41,8 @@ export interface TecnicaSuelta {
   nombre: string;
   /** Elemento que exige (técnicas elementales de aldea, normas 10.2), o null. */
   elemento: string | null;
+  /** Variantes y nivel desde el que se eligen (normas 10.2: una al aprender ese nivel). */
+  variantes?: { nombre: string; desde: number }[];
 }
 
 export interface NpcParaAprender {
@@ -79,7 +81,7 @@ export type ObjetivoAprendizaje =
   | { tipo: "rama"; documento: string; arbol: string; rama: number }
   | { tipo: "nivel"; documento: string; arbol: string; rama: number; mejoras: number[] }
   | { tipo: "especialidad"; documento: string; arbol: string; especialidad: string }
-  | { tipo: "tecnica"; clase: "aldea" | "general"; nombre: string; nivel: number };
+  | { tipo: "tecnica"; clase: "aldea" | "general"; nombre: string; nivel: number; variante?: string | null };
 
 export interface OpcionAprendizaje {
   /** Qué se pide al empezar (sin las mejoras, que se eligen en el formulario). */
@@ -93,6 +95,8 @@ export interface OpcionAprendizaje {
   bloqueo: string | null;
   /** Nivel de rama: mejoras libres que se pueden elegir (posición y nombre). */
   mejorasLibres?: { indice: number; nombre: string }[];
+  /** Técnica de aldea o general: variantes que se pueden elegir al aprender este nivel (o ninguna). */
+  variantes?: string[];
 }
 
 const norm = (s: string) =>
@@ -202,13 +206,14 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
 
   // Técnicas de aldea y generales (normas 10.2 y 10.3): nivel 1 al aprenderla y +1 cada vez.
   const tope = Math.min(5, nivelMaxTecnica(s.nivelPJ));
-  const sueltas: [TecnicaSuelta[], { nombre: string; nivel: number }[], "aldea" | "general"][] = [
+  const sueltas: [TecnicaSuelta[], { nombre: string; nivel: number; variantes?: string[] }[], "aldea" | "general"][] = [
     [cat.tecnicasAldea, s.tecnicasAldea, "aldea"],
     [cat.tecnicasGenerales, s.tecnicasGenerales, "general"],
   ];
   for (const [lista, tenidas, clase] of sueltas) {
     for (const t of lista) {
-      const actual = tenidas.find((x) => norm(x.nombre) === norm(t.nombre))?.nivel ?? 0;
+      const tenida = tenidas.find((x) => norm(x.nombre) === norm(t.nombre));
+      const actual = tenida?.nivel ?? 0;
       if (actual >= 5) continue;
       const nivel = actual + 1;
       const sinElemento = t.elemento && !elementos.has(norm(t.elemento));
@@ -218,6 +223,8 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
         titulo: `${t.nombre} ${actual ? `a nivel ${nivel}` : "(nivel 1)"}`,
         rango: rangoAprendizajeTecnica(nivel),
         maestro: null,
+        // Normas 10.2 y 10.3: una variante al aprender un nivel, entre las que van «desde» ese nivel o uno menor y aún no tiene.
+        ...variantesPosibles(t, nivel, tenida?.variantes ?? []),
         bloqueo: sinElemento
           ? `Exige tener ${t.elemento} (normas 10.2).`
           : nivel > tope
@@ -280,6 +287,11 @@ export function comprobarPedido(opciones: OpcionAprendizaje[], pedido: ObjetivoA
     }
     return { ...op, objetivo: { ...op.objetivo, mejoras: elegidas } as ObjetivoAprendizaje };
   }
+  if (pedido.tipo === "tecnica" && pedido.variante) {
+    const v = (op.variantes ?? []).find((x) => norm(x) === norm(pedido.variante!));
+    if (!v) return { motivo: `Al aprender este nivel no se puede elegir la variante «${pedido.variante}».` };
+    return { ...op, objetivo: { ...op.objetivo, variante: v } as ObjetivoAprendizaje };
+  }
   return op;
 }
 
@@ -296,8 +308,8 @@ export interface ArbolGuardado {
 export interface FichaAprendizaje {
   arboles: ArbolGuardado[];
   elementos: string[];
-  tecnicasAldea: { nombre: string; nivel: number }[];
-  tecnicasGenerales: { nombre: string; nivel: number }[];
+  tecnicasAldea: { nombre: string; nivel: number; variantes?: string[] }[];
+  tecnicasGenerales: { nombre: string; nivel: number; variantes?: string[] }[];
   elementoPendiente?: string | null;
 }
 
@@ -343,8 +355,11 @@ export function aplicarAprendizaje(f: FichaAprendizaje, o: ObjetivoAprendizaje, 
     case "tecnica": {
       const lista = o.clase === "aldea" ? r.tecnicasAldea : r.tecnicasGenerales;
       const t = lista.find((x) => norm(x.nombre) === norm(o.nombre));
-      if (t) t.nivel = o.nivel;
-      else lista.push({ nombre: o.nombre, nivel: o.nivel });
+      const variantes = [...(t?.variantes ?? []), ...(o.variante ? [o.variante] : [])];
+      if (t) {
+        t.nivel = o.nivel;
+        if (variantes.length) t.variantes = variantes;
+      } else lista.push({ nombre: o.nombre, nivel: o.nivel, ...(variantes.length ? { variantes } : {}) });
       break;
     }
   }
@@ -363,6 +378,12 @@ export function textoObjetivo(o: ObjetivoAprendizaje): string {
     case "especialidad":
       return `la especialidad ${o.especialidad} del árbol ${o.arbol}`;
     case "tecnica":
-      return `${o.nombre} a nivel ${o.nivel}`;
+      return `${o.nombre} a nivel ${o.nivel}${o.variante ? ` (variante ${o.variante})` : ''}`;
   }
+}
+
+/** Variantes que se pueden elegir al aprender `nivel` (normas 10.2: «desde nivel N»), sin repetir las aprendidas. */
+function variantesPosibles(t: TecnicaSuelta, nivel: number, tenidas: string[]): { variantes?: string[] } {
+  const v = (t.variantes ?? []).filter((x) => x.desde <= nivel && !tenidas.some((y) => norm(y) === norm(x.nombre))).map((x) => x.nombre);
+  return v.length ? { variantes: v } : {};
 }

@@ -70,6 +70,7 @@ function Elegir({ op }: { op: OpcionesAprendizaje }) {
   const tirar = useTirarElemento();
   const [elegida, setElegida] = useState<number | null>(null);
   const [mejoras, setMejoras] = useState<number[]>([]);
+  const [variante, setVariante] = useState<string | null>(null);
   const [verBloqueadas, setVerBloqueadas] = useState(false);
 
   const grupos = useMemo(() => {
@@ -85,13 +86,19 @@ function Elegir({ op }: { op: OpcionesAprendizaje }) {
   const elegir = (i: number) => {
     setElegida(elegida === i ? null : i);
     setMejoras([]);
+    setVariante(null);
   };
   const tocarMejora = (i: number) =>
     setMejoras(mejoras.includes(i) ? mejoras.filter((x) => x !== i) : mejoras.length < toca ? [...mejoras, i] : mejoras);
 
   const confirmar = () => {
     if (!actual) return;
-    const objetivo = actual.objetivo.tipo === 'nivel' ? { ...actual.objetivo, mejoras } : actual.objetivo;
+    const objetivo =
+      actual.objetivo.tipo === 'nivel'
+        ? { ...actual.objetivo, mejoras }
+        : actual.objetivo.tipo === 'tecnica'
+          ? { ...actual.objetivo, variante }
+          : actual.objetivo;
     empezar.mutate(objetivo);
   };
 
@@ -147,6 +154,27 @@ function Elegir({ op }: { op: OpcionesAprendizaje }) {
                       >
                         <Text style={texto.cuerpo}>
                           {marcada ? '☑' : '☐'} {m.nombre}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+              {elegida === i && o.objetivo.tipo === 'tecnica' && o.variantes?.length ? (
+                <View style={styles.detalle}>
+                  <Text style={texto.suave}>Puedes aprender también una variante de este nivel (opcional):</Text>
+                  {o.variantes.map((v) => {
+                    const marcada = variante === v;
+                    return (
+                      <Pressable
+                        key={v}
+                        onPress={() => setVariante(marcada ? null : v)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: marcada }}
+                        style={[styles.mejora, { borderColor: marcada ? paleta.acento : paleta.borde, backgroundColor: marcada ? paleta.superficieAlta : 'transparent' }]}
+                      >
+                        <Text style={texto.cuerpo}>
+                          {marcada ? '◉' : '○'} {v}
                         </Text>
                       </Pressable>
                     );

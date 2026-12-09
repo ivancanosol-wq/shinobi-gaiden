@@ -444,7 +444,7 @@ export type ObjetivoAprendizaje =
   | { tipo: 'rama'; documento: string; arbol: string; rama: number }
   | { tipo: 'nivel'; documento: string; arbol: string; rama: number; mejoras: number[] }
   | { tipo: 'especialidad'; documento: string; arbol: string; especialidad: string }
-  | { tipo: 'tecnica'; clase: 'aldea' | 'general'; nombre: string; nivel: number };
+  | { tipo: 'tecnica'; clase: 'aldea' | 'general'; nombre: string; nivel: number; variante?: string | null };
 
 export interface OpcionAprendizaje {
   objetivo: ObjetivoAprendizaje;
@@ -454,6 +454,8 @@ export interface OpcionAprendizaje {
   maestro: { papel: string; nombre: string | null } | null;
   bloqueo: string | null;
   mejorasLibres?: { indice: number; nombre: string }[];
+  /** Variantes que se pueden aprender junto a este nivel (técnicas de aldea y generales). */
+  variantes?: string[];
 }
 
 /** GET /aprendizaje/opciones */

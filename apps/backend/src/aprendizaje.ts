@@ -23,6 +23,7 @@ import type { NpcSesion } from './datos-sesion.js';
 import { normalizar, seccionesDe } from './documentos.js';
 import { ARBOLES_ACADEMIA } from './herramientas/ficha.js';
 import { arbolesLeidos, detalleRama } from './reparto.js';
+import { tecnicasSueltas } from './tecnicas-sueltas.js';
 
 /**
  * Misión de aprendizaje (app.md 5; normas 10, 11 y 12): el backend lee de los
@@ -81,19 +82,29 @@ export async function tecnicasDeAldea(rutaDocs: string, aldea: string): Promise<
   const a = normalizar(aldea);
   const suya = secciones.find((s) => s.nivel === 2 && a && (a.startsWith(normalizar(s.titulo)) || normalizar(s.titulo).startsWith(a)));
   if (!suya) return [];
+  const sueltas = [...(await tecnicasSueltas(rutaDocs)).values()];
   return secciones
     .filter((s) => s.nivel === 3 && suya.texto.includes(s.texto))
     .map((s) => {
       const [tipo, ...resto] = s.titulo.split(':');
       const elemento = ELEMENTOS.find((e) => normalizar(e) === normalizar(tipo ?? '')) ?? null;
-      return { nombre: resto.join(':').trim() || s.titulo, elemento };
+      const nombre = resto.join(':').trim() || s.titulo;
+      const variantes = sueltas.find((t) => t.texto === s.texto)?.variantes.map((v) => ({ nombre: v.nombre, desde: v.desde })) ?? [];
+      return { nombre, elemento, variantes };
     });
 }
 
 /** Normas 10.3: técnicas generales (cada «###» del documento). */
 export async function tecnicasGenerales(rutaDocs: string): Promise<TecnicaSuelta[]> {
   const secciones = await seccionesDe(rutaDocs, 'tecnicas-generales.md');
-  return secciones.filter((s) => s.nivel === 3).map((s) => ({ nombre: s.titulo.trim(), elemento: null }));
+  const sueltas = [...(await tecnicasSueltas(rutaDocs)).values()];
+  return secciones
+    .filter((s) => s.nivel === 3)
+    .map((s) => ({
+      nombre: s.titulo.trim(),
+      elemento: null,
+      variantes: sueltas.find((t) => t.texto === s.texto)?.variantes.map((v) => ({ nombre: v.nombre, desde: v.desde })) ?? [],
+    }));
 }
 
 /** Elementos de la afinidad del clan (resumen-clanes.md): «Katon, Doton» o «Todos». */
@@ -140,7 +151,10 @@ export async function entradaAprendizaje(ficha: FichaParaAprendizaje, npcs: NpcS
     if (!docs.some((d) => d.documento === documento)) docs.push(await arbolDoc(rutaDocs, documento, e));
   }
 
-  const nivelDe = (v: unknown) => lista(v).map((t) => ({ nombre: cadena(t), nivel: entero(obj(t).nivel) || 1 })).filter((t) => t.nombre);
+  const nivelDe = (v: unknown) =>
+    lista(v)
+      .map((t) => ({ nombre: cadena(t), nivel: entero(obj(t).nivel) || 1, variantes: lista(obj(t).variantes).map(cadena).filter(Boolean) }))
+      .filter((t) => t.nombre);
   const situacion: SituacionAprendizaje = {
     nivelPJ: nivelPorExp(ficha.exp),
     clan: ficha.clan,
@@ -205,6 +219,12 @@ export function comprobarObjetivo(e: EntradaAprendizaje, pedido: unknown): Opcio
   return comprobarPedido(opcionesAprendizaje(e.situacion, e.catalogo), p as unknown as ObjetivoAprendizaje);
 }
 
+/** Técnica suelta guardada: nombre, nivel y variantes aprendidas. */
+function conVariantes(t: unknown): { nombre: string; nivel: number; variantes?: string[] } {
+  const v = lista(obj(t).variantes).filter((x): x is string => typeof x === 'string');
+  return { nombre: cadena(t), nivel: entero(obj(t).nivel) || 1, ...(v.length ? { variantes: v } : {}) };
+}
+
 /** Al aprobar: lo aprendido entra en la ficha (normas 11) y suma la compra del árbol. */
 export async function datosTrasAprender(datos: unknown, objetivo: ObjetivoAprendizaje, rutaDocs: string): Promise<Objeto> {
   const d = obj(datos);
@@ -215,8 +235,8 @@ export async function datosTrasAprender(datos: unknown, objetivo: ObjetivoAprend
   const ficha: FichaAprendizaje = {
     arboles: lista(d.arboles) as ArbolGuardado[],
     elementos: lista(d.elementos).map(cadena).filter(Boolean),
-    tecnicasAldea: lista(d.tecnicasAldea).map((t) => ({ nombre: cadena(t), nivel: entero(obj(t).nivel) || 1 })),
-    tecnicasGenerales: lista(d.tecnicasGenerales).map((t) => ({ nombre: cadena(t), nivel: entero(obj(t).nivel) || 1 })),
+    tecnicasAldea: lista(d.tecnicasAldea).map(conVariantes),
+    tecnicasGenerales: lista(d.tecnicasGenerales).map(conVariantes),
     elementoPendiente: cadena(d.elementoPendiente) || null,
   };
   // El árbol guardado lleva «arbol» (los de academia) o «nombre»: el motor busca por «arbol».

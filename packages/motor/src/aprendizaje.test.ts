@@ -124,4 +124,19 @@ describe("misión de aprendizaje (normas 10, 11 y 12)", () => {
     expect(d.arboles[0]!.compras).toBe(1);
     expect(f.arboles[0]!.ramas[0]!.nivel).toBe(1); // no cambia el original
   });
+
+  it("variantes de técnicas de aldea: se eligen al aprender su nivel y quedan en la ficha (normas 10.2)", () => {
+    const c: CatalogoAprendizaje = { ...cat, tecnicasAldea: [{ nombre: "Rasengan", elemento: null, variantes: [{ nombre: "Hien", desde: 1 }, { nombre: "Chakra No Hari", desde: 2 }] }] };
+    const sinVariante = opcionesAprendizaje({ ...base(), nivelPJ: 5, tecnicasAldea: [{ nombre: "Rasengan", nivel: 1 }] }, c);
+    expect(sinVariante.find((x) => x.titulo.startsWith("Rasengan"))!.variantes).toEqual(["Hien", "Chakra No Hari"]);
+    const s = { ...base(), nivelPJ: 5, tecnicasAldea: [{ nombre: "Rasengan", nivel: 1, variantes: ["Hien"] }] };
+    const o = opcionesAprendizaje(s, c);
+    const op = o.find((x) => x.titulo.startsWith("Rasengan"))!;
+    expect(op.variantes).toEqual(["Chakra No Hari"]);
+    expect(comprobarPedido(o, { tipo: "tecnica", clase: "aldea", nombre: "Rasengan", nivel: 2, variante: "Hien" })).toHaveProperty("motivo");
+    const ok = comprobarPedido(o, { tipo: "tecnica", clase: "aldea", nombre: "Rasengan", nivel: 2, variante: "Chakra No Hari" });
+    if ("motivo" in ok) throw new Error(ok.motivo);
+    const f = aplicarAprendizaje({ arboles: [], elementos: [], tecnicasAldea: [{ nombre: "Rasengan", nivel: 1, variantes: ["Hien"] }], tecnicasGenerales: [] }, ok.objetivo);
+    expect(f.tecnicasAldea).toEqual([{ nombre: "Rasengan", nivel: 2, variantes: ["Hien", "Chakra No Hari"] }]);
+  });
 });
