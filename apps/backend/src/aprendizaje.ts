@@ -57,6 +57,8 @@ export function tipoDeArbol(documento: string): TipoArbolAprendizaje {
   if (documento.startsWith('clan-')) return 'CLAN';
   if (documento === 'elemento-yin' || documento === 'elemento-yang') return 'YIN_YANG';
   if (documento.startsWith('elemento-')) return 'ELEMENTO';
+  if (documento === 'tecnicas-invocaciones') return 'INVOCACION';
+  if (documento === 'tecnicas-senjutsu') return 'SENJUTSU';
   return 'OTRO';
 }
 
@@ -107,6 +109,15 @@ export async function tecnicasGenerales(rutaDocs: string): Promise<TecnicaSuelta
     }));
 }
 
+/** Normas 11: las 12 familias de invocación («## Gama (sapos del Monte Myōboku)» → «Gama»). */
+export async function familiasDeInvocacion(rutaDocs: string): Promise<string[]> {
+  const secciones = await seccionesDe(rutaDocs, 'tecnicas-invocaciones.md');
+  return secciones
+    .filter((s) => s.nivel === 2 && !/^reglas/i.test(normalizar(s.titulo)))
+    .map((s) => s.titulo.split(' (')[0]!.trim())
+    .filter(Boolean);
+}
+
 /** Elementos de la afinidad del clan (resumen-clanes.md): «Katon, Doton» o «Todos». */
 async function afinidadDelClan(rutaDocs: string, clan: string): Promise<string[]> {
   const op = await opcionesCreacion(rutaDocs);
@@ -143,8 +154,15 @@ export async function entradaAprendizaje(ficha: FichaParaAprendizaje, npcs: NpcS
 
   const docs: ArbolDoc[] = [];
   for (const nombre of ARBOLES_ACADEMIA) docs.push(await arbolDoc(rutaDocs, 'tecnicas-academia', nombre));
-  for (const a of arboles.filter((x) => x.tipo === 'CLAN' || x.tipo === 'ELEMENTO' || x.tipo === 'YIN_YANG')) {
+  for (const a of arboles.filter((x) => ['CLAN', 'ELEMENTO', 'YIN_YANG', 'INVOCACION', 'SENJUTSU'].includes(x.tipo))) {
     docs.push(await arbolDoc(rutaDocs, a.documento, a.nombre));
+  }
+  // Normas 11 y 10.1: sin pacto, los 12 pactos (cada uno con su titular); con pacto, su Senjutsu.
+  const pacto = arboles.find((a) => a.tipo === 'INVOCACION')?.nombre ?? null;
+  if (!pacto) {
+    for (const f of await familiasDeInvocacion(rutaDocs)) docs.push(await arbolDoc(rutaDocs, 'tecnicas-invocaciones', f));
+  } else if (!arboles.some((a) => a.tipo === 'SENJUTSU')) {
+    docs.push(await arbolDoc(rutaDocs, 'tecnicas-senjutsu', `Senjutsu (${pacto})`));
   }
   for (const e of ['Yin', 'Yang', ...ELEMENTOS]) {
     const documento = `elemento-${e.toLowerCase()}`;
@@ -161,12 +179,19 @@ export async function entradaAprendizaje(ficha: FichaParaAprendizaje, npcs: NpcS
     elementos: lista(datos.elementos).map(cadena).filter(Boolean),
     afinidad: await afinidadDelClan(rutaDocs, ficha.clan),
     elementoPendiente: cadena(datos.elementoPendiente) || null,
+    pacto,
     // Normas 12 (Hi No Ishi, SARU101B): los Sarutobi eligen Katon, Fuuton o Doton sin tirada.
     eligeElemento: normalizar(ficha.clan) === 'sarutobi' ? ['Katon', 'Fuuton', 'Doton'] : [],
     arboles,
     tecnicasAldea: nivelDe(datos.tecnicasAldea),
     tecnicasGenerales: nivelDe(datos.tecnicasGenerales),
-    npcs: npcs.map((n) => ({ nombre: n.nombre, papel: n.papel, vinculo: n.vinculo, vivo: n.estado !== 'MUERTO' })),
+    npcs: npcs.map((n) => ({
+      nombre: n.nombre,
+      papel: n.papel,
+      vinculo: n.vinculo,
+      vivo: n.estado !== 'MUERTO',
+      pacto: typeof n.ficha.pacto === 'string' ? n.ficha.pacto : null,
+    })),
   };
   const catalogo: CatalogoAprendizaje = {
     arboles: docs,

@@ -90,7 +90,7 @@ export function arbolDe(tecnicas: Tecnica[], prefijoLugar: string): { base: Opci
   const delArbol = tecnicas.filter((t) => t.lugar.includes(prefijoLugar));
   const base = delArbol.find((t) => /Jutsu base/i.test(t.lugar));
   const ramas = [1, 2, 3].flatMap((rama) => {
-    const t = delArbol.find((x) => x.lugar.endsWith(`Rama ${rama}`) || x.lugar.includes(`Rama ${rama} `));
+    const t = delArbol.find((x) => x.lugar.endsWith(`Rama ${rama}`) || x.lugar.includes(`Rama ${rama} `) || x.lugar.includes(`Rama ${rama}:`));
     return t ? [{ rama, ...opcionTecnica(t) }] : [];
   });
   return { base: base ? opcionTecnica(base) : null, ramas };

@@ -32,15 +32,15 @@ export async function pasivasDelPJ(ficha: { atributos: unknown; datos: unknown }
     const o = (x ?? {}) as Record<string, unknown>;
     const nombre = cadena(o.arbol) || cadena(o.nombre);
     const documento = cadena(o.documento);
-    // Las invocaciones tienen un jutsu base por pacto en el mismo documento: no se sabe cuál sin más datos.
-    if (!documento || documento === 'tecnicas-invocaciones') continue;
+    if (!documento) continue;
     let tecnicas;
     try {
       tecnicas = tecnicasDe(`${documento}.md`, await leerDoc(rutaDocs, `${documento}.md`));
     } catch {
       continue;
     }
-    const prefijo = ACADEMIA.includes(nombre) ? `› ${nombre} ›` : '';
+    // Las invocaciones tienen un jutsu base por pacto en el mismo documento: el del árbol que se tiene.
+    const prefijo = ACADEMIA.includes(nombre) ? `› ${nombre} ›` : documento === 'tecnicas-invocaciones' ? `› ${nombre} (` : '';
     const base = tecnicas.filter((t) => t.lugar.includes(prefijo)).find((t) => /Jutsu base/i.test(t.lugar));
     if (!base) continue;
     const parentesis = new RegExp(`\\((.*·\\s*${base.id})\\)`).exec(base.texto.split('\n')[0] ?? '')?.[1];

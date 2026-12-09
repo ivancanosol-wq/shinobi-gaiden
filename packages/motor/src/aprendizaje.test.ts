@@ -139,4 +139,57 @@ describe("misión de aprendizaje (normas 10, 11 y 12)", () => {
     const f = aplicarAprendizaje({ arboles: [], elementos: [], tecnicasAldea: [{ nombre: "Rasengan", nivel: 1, variantes: ["Hien"] }], tecnicasGenerales: [] }, ok.objetivo);
     expect(f.tecnicasAldea).toEqual([{ nombre: "Rasengan", nivel: 2, variantes: ["Hien", "Chakra No Hari"] }]);
   });
+  it("pacto de invocación: lo enseña su titular con Vínculo +10, solo uno y permanente (normas 11 y 16.1)", () => {
+    const c: CatalogoAprendizaje = {
+      ...cat,
+      arboles: [
+        ...cat.arboles,
+        { nombre: "Gama", documento: "tecnicas-invocaciones", tipo: "INVOCACION", ramas: ramas("Gama") },
+        { nombre: "Serpientes", documento: "tecnicas-invocaciones", tipo: "INVOCACION", ramas: ramas("Ser") },
+      ],
+    };
+    const sin = opcionesAprendizaje(base(), c).filter((o) => o.titulo.startsWith("Pacto de Gama"));
+    expect(sin).toHaveLength(3);
+    expect(sin[0]!.bloqueo).toMatch(/titular/);
+    expect(sin[0]!.rango).toBe("E");
+    const flojo = opcionesAprendizaje({ ...base(), npcs: [{ nombre: "Jiro", papel: "titular_pacto", vinculo: 4, vivo: true, pacto: "Gama" }] }, c);
+    expect(flojo.find((o) => o.titulo.startsWith("Pacto de Gama"))!.bloqueo).toMatch(/Vínculo \+10/);
+    const s = { ...base(), npcs: [{ nombre: "Jiro", papel: "titular_pacto", vinculo: 12, vivo: true, pacto: "Gama" }] };
+    const o = opcionesAprendizaje(s, c);
+    const gama = o.find((x) => x.titulo.startsWith("Pacto de Gama"))!;
+    expect(gama.bloqueo).toBeNull();
+    expect(gama.maestro).toEqual({ papel: "titular_pacto", nombre: "Jiro" });
+    expect(o.find((x) => x.titulo.startsWith("Pacto de Serpientes"))!.bloqueo).toMatch(/titular/);
+    const pedido = comprobarPedido(o, { tipo: "arbol", documento: "tecnicas-invocaciones", nombre: "Gama", arbolTipo: "INVOCACION", rama: 1 });
+    if ("motivo" in pedido) throw new Error(pedido.motivo);
+    expect((pedido.objetivo as { nombre: string }).nombre).toBe("Gama");
+    // Con el pacto ya firmado no sale ningún otro; sí las ramas del suyo.
+    const con: SituacionAprendizaje = {
+      ...s,
+      pacto: "Gama",
+      arboles: [...s.arboles, { nombre: "Gama", documento: "tecnicas-invocaciones", tipo: "INVOCACION", compras: 1, estado: { ramas: [{ rama: 1, nivel: 0, mejoras: [] }], especialidades: [] } }],
+    };
+    const o2 = opcionesAprendizaje(con, c);
+    expect(o2.some((x) => x.titulo.startsWith("Pacto de"))).toBe(false);
+    expect(o2.find((x) => x.titulo === "Gama: rama 2 (Gama 2)")!.rango).toBe("D");
+    expect(o2.some((x) => x.titulo.startsWith("Serpientes:"))).toBe(false);
+  });
+
+  it("Senjutsu: exige pacto y nivel 15; todas sus misiones son de rango A (normas 10.1)", () => {
+    const c: CatalogoAprendizaje = { ...cat, arboles: [...cat.arboles, { nombre: "Senjutsu (Gama)", documento: "tecnicas-senjutsu", tipo: "SENJUTSU", ramas: ramas("Sen") }] };
+    const sinPacto = opcionesAprendizaje({ ...base(), nivelPJ: 16 }, c).find((x) => x.titulo.startsWith("Senjutsu"))!;
+    expect(sinPacto.bloqueo).toMatch(/pacto/);
+    expect(sinPacto.rango).toBe("A");
+    expect(opcionesAprendizaje({ ...base(), pacto: "Gama", nivelPJ: 14 }, c).find((x) => x.titulo.startsWith("Senjutsu"))!.bloqueo).toMatch(/nivel 15/);
+    expect(opcionesAprendizaje({ ...base(), pacto: "Gama", nivelPJ: 15 }, c).find((x) => x.titulo.startsWith("Senjutsu"))!.bloqueo).toBeNull();
+    const con: SituacionAprendizaje = {
+      ...base(),
+      pacto: "Gama",
+      nivelPJ: 15,
+      arboles: [{ nombre: "Senjutsu (Gama)", documento: "tecnicas-senjutsu", tipo: "SENJUTSU", compras: 1, estado: { ramas: [{ rama: 1, nivel: 0, mejoras: [] }], especialidades: [] } }],
+    };
+    const o = opcionesAprendizaje(con, c).filter((x) => x.titulo.startsWith("Senjutsu (Gama):"));
+    expect(o.length).toBeGreaterThan(0);
+    expect(o.every((x) => x.rango === "A")).toBe(true);
+  });
 });

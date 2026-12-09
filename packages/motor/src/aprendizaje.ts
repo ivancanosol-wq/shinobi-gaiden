@@ -18,7 +18,12 @@ export const VINCULO_PARA_ENSEÑAR = 10;
 /** Normas 11: las tres primeras misiones del árbol del clan, con su maestro de clan. */
 export const MISIONES_CON_MAESTRO_CLAN = 3;
 
-export type TipoArbolAprendizaje = "ACADEMIA" | "CLAN" | "ELEMENTO" | "YIN_YANG" | "OTRO";
+export type TipoArbolAprendizaje = "ACADEMIA" | "CLAN" | "ELEMENTO" | "YIN_YANG" | "INVOCACION" | "SENJUTSU" | "OTRO";
+
+/** Normas 10.1: el Senjutsu exige nivel 15 o más. */
+export const NIVEL_SENJUTSU = 15;
+/** Normas 10.1: todas las misiones de aprendizaje del Senjutsu son de rango A. */
+export const RANGO_SENJUTSU: RangoMision = "A";
 
 export interface ArbolDelPJ {
   nombre: string;
@@ -50,6 +55,8 @@ export interface NpcParaAprender {
   papel: string;
   vinculo: number;
   vivo: boolean;
+  /** Titular de un pacto (normas 11): la familia cuyo pacto enseña («Gama», «Serpientes»…). */
+  pacto?: string | null;
 }
 
 export interface SituacionAprendizaje {
@@ -58,6 +65,8 @@ export interface SituacionAprendizaje {
   elementos: string[];
   /** Elementos de la afinidad del clan (resumen-clanes.md), o todos. */
   afinidad: string[];
+  /** Familia del pacto de invocación que ya tiene (normas 11: solo uno y permanente), o null. */
+  pacto?: string | null;
   /** Elemento ya tirado y aún no aprendido (normas 12: tirada al empezar). */
   elementoPendiente: string | null;
   /** Normas 12 (Hi No Ishi, SARU101B): los Sarutobi eligen Katon, Fuuton o Doton sin tirada. */
@@ -90,7 +99,7 @@ export interface OpcionAprendizaje {
   titulo: string;
   rango: RangoMision;
   /** Maestro obligatorio (normas 11) y si puede enseñar. */
-  maestro: { papel: "maestro_clan"; nombre: string | null } | null;
+  maestro: { papel: "maestro_clan" | "titular_pacto"; nombre: string | null } | null;
   /** Por qué no se puede ahora; null si se puede. */
   bloqueo: string | null;
   /** Nivel de rama: mejoras libres que se pueden elegir (posición y nombre). */
@@ -117,8 +126,20 @@ function maestroClan(s: SituacionAprendizaje): { nombre: string | null; bloqueo:
   return { nombre: m.nombre, bloqueo: null };
 }
 
+/** Normas 11 y 16.1: el titular del pacto enseña el pacto con Vínculo +10 o más. */
+function titularPacto(s: SituacionAprendizaje, familia: string): { nombre: string | null; bloqueo: string | null } {
+  const t = s.npcs.filter((n) => n.papel === "titular_pacto" && n.vivo && n.pacto && norm(n.pacto) === norm(familia)).sort((a, b) => b.vinculo - a.vinculo)[0];
+  if (!t) return { nombre: null, bloqueo: `El pacto de ${familia} solo lo enseña su titular (normas 11), y aún no ha salido en la historia.` };
+  if (t.vinculo < VINCULO_PARA_ENSEÑAR) {
+    return { nombre: t.nombre, bloqueo: `${t.nombre} solo te enseña con Vínculo +${VINCULO_PARA_ENSEÑAR} o más; ahora tienes ${t.vinculo} (normas 16.1).` };
+  }
+  return { nombre: t.nombre, bloqueo: null };
+}
+
 /** Rango y maestro de una compra en un árbol que ya tiene (normas 11). */
 function compraEnArbol(s: SituacionAprendizaje, a: ArbolDelPJ) {
+  // Normas 10.1: todas las misiones del Senjutsu son de rango A.
+  if (a.tipo === "SENJUTSU") return { rango: RANGO_SENJUTSU, maestro: null, bloqueo: null };
   // Normas 11 (Ivan, 9-12-2026): en un árbol que se tiene desde la creación, la
   // primera compra también es de entrenamiento (E); después, la tabla.
   const rango = rangoAprendizajeArbol(a.compras);
@@ -159,9 +180,47 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
     }
   }
 
+  // Pacto de invocación (normas 11): uno solo y permanente; lo enseña su titular con Vínculo +10.
+  if (!s.pacto && !s.arboles.some((a) => a.tipo === "INVOCACION")) {
+    for (const doc of cat.arboles.filter((d) => d.tipo === "INVOCACION")) {
+      const t = titularPacto(s, doc.nombre);
+      for (const r of doc.ramas) {
+        res.push({
+          objetivo: { tipo: "arbol", documento: doc.documento, nombre: doc.nombre, arbolTipo: "INVOCACION", rama: r.rama },
+          grupo: "Árbol nuevo",
+          titulo: `Pacto de ${doc.nombre}, empezando por la rama ${r.rama} (${r.nombre})`,
+          rango: rangoAprendizajeArbol(0),
+          maestro: { papel: "titular_pacto", nombre: t.nombre },
+          bloqueo: t.bloqueo,
+        });
+      }
+    }
+  }
+
+  // Senjutsu (normas 10.1): exige el pacto, nivel 15 o más, y sus misiones son de rango A desde la primera.
+  if (!s.arboles.some((a) => a.tipo === "SENJUTSU")) {
+    for (const doc of cat.arboles.filter((d) => d.tipo === "SENJUTSU")) {
+      for (const r of doc.ramas) {
+        res.push({
+          objetivo: { tipo: "arbol", documento: doc.documento, nombre: doc.nombre, arbolTipo: "SENJUTSU", rama: r.rama },
+          grupo: "Árbol nuevo",
+          titulo: `${doc.nombre}, empezando por la rama ${r.rama} (${r.nombre})`,
+          rango: RANGO_SENJUTSU,
+          maestro: null,
+          bloqueo: !s.pacto
+            ? "El Senjutsu exige tener un pacto de invocación (normas 10.1)."
+            : s.nivelPJ < NIVEL_SENJUTSU
+              ? `El Senjutsu exige nivel ${NIVEL_SENJUTSU} o más; tienes nivel ${s.nivelPJ} (normas 10.1).`
+              : null,
+        });
+      }
+    }
+  }
+
   // Ramas, niveles y especialidades de los árboles que ya tiene.
   for (const a of s.arboles) {
-    const doc = cat.arboles.find((d) => d.documento === a.documento && (a.tipo !== "ACADEMIA" || norm(d.nombre) === norm(a.nombre)));
+    // Academia e invocaciones comparten documento entre varios árboles: se busca también por nombre.
+    const doc = cat.arboles.find((d) => d.documento === a.documento && ((a.tipo !== "ACADEMIA" && a.tipo !== "INVOCACION") || norm(d.nombre) === norm(a.nombre)));
     if (!doc) continue;
     const compra = compraEnArbol(s, a);
     for (const r of doc.ramas) {
@@ -264,7 +323,7 @@ export function comprobarPedido(opciones: OpcionAprendizaje[], pedido: ObjetivoA
     if (o.tipo !== pedido.tipo) return false;
     switch (o.tipo) {
       case "arbol":
-        return pedido.tipo === "arbol" && o.documento === pedido.documento && o.rama === pedido.rama;
+        return pedido.tipo === "arbol" && o.documento === pedido.documento && o.rama === pedido.rama && (!pedido.nombre || norm(o.nombre) === norm(pedido.nombre));
       case "rama":
         return pedido.tipo === "rama" && o.documento === pedido.documento && norm(o.arbol) === norm(pedido.arbol) && o.rama === pedido.rama;
       case "nivel":

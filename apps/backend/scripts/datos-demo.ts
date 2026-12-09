@@ -9,7 +9,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { tecnicasDeAldea, tecnicasGenerales } from '../src/aprendizaje.js';
+import { familiasDeInvocacion, tecnicasDeAldea, tecnicasGenerales } from '../src/aprendizaje.js';
 import { opcionesCreacion } from '../src/creacion.js';
 import { detalleRama } from '../src/reparto.js';
 import { catalogoTecnicas, documentoTecnicas } from '../src/tecnicas.js';
@@ -46,7 +46,13 @@ for (const archivo of (await readdir(docs)).filter((f) => /^clan-.*\.md$/.test(f
 for (const e of ['Yin', 'Yang', 'Katon', 'Suiton', 'Doton', 'Fuuton', 'Raiton']) {
   for (const r of [1, 2, 3]) ramas[`${e}|${r}`] = await detalleRama(docs, `elemento-${e.toLowerCase()}`, e, r);
 }
+// Pactos de invocación (normas 11): en la demo salen bloqueados porque no hay titulares guardados.
+const pactos = await familiasDeInvocacion(docs);
+for (const f of pactos) {
+  for (const r of [1, 2, 3]) ramas[`${f}|${r}`] = await detalleRama(docs, 'tecnicas-invocaciones', f, r);
+}
 const aprendizaje = {
+  pactos,
   aldeas: Object.fromEntries(
     await Promise.all(['KONOHA', 'SUNA', 'KIRI', 'IWA', 'KUMO'].map(async (a) => [a, await tecnicasDeAldea(docs, a)])),
   ),

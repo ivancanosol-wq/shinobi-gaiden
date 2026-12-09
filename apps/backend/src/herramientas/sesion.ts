@@ -35,7 +35,8 @@ import {
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { PartidaCargada } from '../datos.js';
 import type { DatosSesion, NpcSesion } from '../datos-sesion.js';
-import { datosTrasAprender } from '../aprendizaje.js';
+import { datosTrasAprender, familiasDeInvocacion } from '../aprendizaje.js';
+import { normalizar } from '../documentos.js';
 import { calcularEstado, leerAtributos } from '../estado.js';
 import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
@@ -559,6 +560,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         notas: { type: 'string', description: 'Secretos, planes, nivel y técnicas: solo para ti' },
         conocido: { type: 'boolean', description: 'true si el PJ ya lo conoce; false si aún no ha aparecido ante él (por ejemplo, un villano que preparas)' },
         combate: { ...ESQUEMA_NUMEROS, description: 'Atributos (0-100) y cuerpo de su ficha (normas 16), para que el motor lo use en combate. Pásalo si puede combatir.' },
+        pacto: {
+          type: 'string',
+          description:
+            'Solo para papel titular_pacto: la familia cuyo pacto tiene y enseña (Gama, Serpientes, Babosas, Gatos, Arañas, Murciélagos, Lobos, Aves, Osos, Salamandras, Tortugas o Monos; normas 11). Sin esto no puede enseñar el pacto en una misión de aprendizaje.',
+        },
       }, ['nombre', 'papel', 'rango', 'descripcion', 'notas', 'conocido']),
       strict: true,
     },
@@ -577,6 +583,17 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         throw new ErrorHerramienta('«combate»: atributos de 0 a 100 y cuerpo de 1 o más (normas 6 y 16).');
       }
       const existente = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === nombre.toLowerCase());
+      // Normas 11: cada pacto tiene un único titular.
+      let pacto: string | null = typeof existente?.ficha.pacto === 'string' ? existente.ficha.pacto : null;
+      if (typeof d.pacto === 'string' && d.pacto.trim()) {
+        if (papel !== 'titular_pacto') throw new ErrorHerramienta('«pacto» solo vale para un NPC con papel titular_pacto.');
+        const familias = ctx.rutaDocs ? await familiasDeInvocacion(ctx.rutaDocs) : [];
+        const f = familias.find((x) => normalizar(x) === normalizar(String(d.pacto)));
+        if (familias.length && !f) throw new ErrorHerramienta(`No hay ningún pacto «${d.pacto}». Son: ${familias.join(', ')}.`);
+        const otro = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() !== nombre.toLowerCase() && n.estado !== 'MUERTO' && typeof n.ficha.pacto === 'string' && normalizar(n.ficha.pacto) === normalizar(f ?? String(d.pacto)));
+        if (otro) throw new ErrorHerramienta(`El pacto de ${f ?? d.pacto} ya tiene titular: ${otro.nombre} (normas 11).`);
+        pacto = f ?? String(d.pacto).trim();
+      }
       const guardado = await ctx.sesion.guardarNpc(ctx.partida.id, {
         nombre,
         papel,
@@ -588,6 +605,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           notas: typeof d.notas === 'string' ? d.notas : '',
           conocido: d.conocido !== false,
           ...(numerosDe(d.combate) ? { combate: d.combate } : existente?.ficha.combate ? { combate: existente.ficha.combate } : {}),
+          ...(pacto && papel === 'titular_pacto' ? { pacto } : {}),
         },
       });
       ctx.estado.npcs = [guardado, ...ctx.estado.npcs.filter((n) => n.id !== guardado.id)];

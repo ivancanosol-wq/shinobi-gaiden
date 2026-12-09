@@ -501,7 +501,7 @@ const tipoDe = (nombre: string): ArbolDoc['tipo'] =>
         : 'ELEMENTO';
 
 function entradaDemo(f: FichaPJ) {
-  const apr = datos.aprendizaje as { aldeas: Record<string, { nombre: string; elemento: string | null }[]>; generales: { nombre: string; elemento: null }[] };
+  const apr = datos.aprendizaje as { pactos: string[]; aldeas: Record<string, { nombre: string; elemento: string | null }[]>; generales: { nombre: string; elemento: null }[] };
   const situacion: SituacionAprendizaje = {
     nivelPJ: f.nivel,
     clan: f.clan,
@@ -525,6 +525,8 @@ function entradaDemo(f: FichaPJ) {
     arboles: [
       ...s.arboles.map((a) => docArbol(a.nombre, documentoDe(a.nombre), tipoDe(a.nombre))),
       ...['Yin', 'Yang', ...ELEMENTOS_DEMO].filter((e) => !s.arboles.some((a) => a.nombre === e)).map((e) => docArbol(e, `elemento-${e.toLowerCase()}`, tipoDe(e))),
+      // Normas 11: los pactos (en la demo, bloqueados: no hay titular guardado).
+      ...apr.pactos.map((p) => docArbol(p, 'tecnicas-invocaciones', 'INVOCACION')),
     ],
     tecnicasAldea: apr.aldeas[sinAcentos(String(f.aldea)).toUpperCase()] ?? [],
     tecnicasGenerales: apr.generales,
