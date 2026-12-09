@@ -15,7 +15,10 @@ export interface TecnicaParaUso {
   efecto: string;
   /** «elemento-yang», «tecnicas-academia»… */
   documento: string;
-  /** Árbol de tecnicas-academia («Taijutsu»), que comparten documento. */
+  /**
+   * Árbol dentro de un documento compartido: el de academia («Taijutsu»), la
+   * familia de invocación («Gama») o, en la rama 3 del Senjutsu, «Senjutsu (Gama)».
+   */
   arbolAcademia: string | null;
   /** Rama de la técnica (1-3), o null si es el jutsu base u otra técnica suelta. */
   rama: number | null;
@@ -33,7 +36,15 @@ export async function tecnicaParaUso(rutaDocs: string, id: string): Promise<Tecn
   if (!datos) return { motivo: `No se ha podido leer el coste de «${tecnica.nombre}»; usa cambiar_vida_chakra.` };
   const documento = tecnica.documento.replace(/\.md$/, '');
   const partes = tecnica.lugar.split('›').map((s) => s.trim());
-  const arbolAcademia = documento === 'tecnicas-academia' ? (partes[1] ?? null) : null;
+  const pactoSenpo = documento === 'tecnicas-senjutsu' ? /pacto de ([^:]+)/i.exec(partes[1] ?? '')?.[1]?.trim() : undefined;
+  const arbolAcademia =
+    documento === 'tecnicas-academia'
+      ? (partes[1] ?? null)
+      : documento === 'tecnicas-invocaciones'
+        ? (partes[1]?.split(' (')[0]?.trim() ?? null)
+        : pactoSenpo
+          ? `Senjutsu (${pactoSenpo})`
+          : null;
   const rama = Number(/Rama (\d)/.exec(tecnica.lugar)?.[1]) || null;
   let mejorasRama: MejoraTecnica[] = [];
   if (rama) {
@@ -68,13 +79,20 @@ const DE_ARBOL = /^(clan-|elemento-|tecnicas-(academia|invocaciones|senjutsu)$)/
  * tiene el árbol, la rama activa (salvo academia, que conoce sus tres ramas,
  * normas 10) y ha comprado esas mejoras. Devuelve sus árboles para las pasivas.
  */
+/** Árboles del PJ tal como los leen las pasivas (Yin, Yang). */
+export function arbolesParaPasivas(datos: unknown): ArbolPasivas[] {
+  return lista((datos as { arboles?: unknown } | null)?.arboles)
+    .map((a) => (a ?? {}) as Record<string, unknown>)
+    .map((o) => ({
+      nombre: cadena(o.arbol) || cadena(o.nombre),
+      documento: cadena(o.documento) || undefined,
+      ramas: lista(o.ramas).map((r) => ({ nivel: Number((r as { nivel?: unknown })?.nivel) || 0 })),
+    }));
+}
+
 export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: number[]): { arboles: ArbolPasivas[] } | { motivo: string } {
   const crudos = lista((datos as { arboles?: unknown } | null)?.arboles).map((a) => (a ?? {}) as Record<string, unknown>);
-  const arboles: ArbolPasivas[] = crudos.map((o) => ({
-    nombre: cadena(o.arbol) || cadena(o.nombre),
-    documento: cadena(o.documento) || undefined,
-    ramas: lista(o.ramas).map((r) => ({ nivel: Number((r as { nivel?: unknown })?.nivel) || 0 })),
-  }));
+  const arboles = arbolesParaPasivas(datos);
   if (!DE_ARBOL.test(t.documento)) {
     // Técnicas de aldea y generales: van sueltas, sin árbol ni mejoras de rama.
     return indices.length ? { motivo: 'Esta técnica no tiene mejoras de rama.' } : { arboles };
@@ -87,7 +105,7 @@ export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: num
   const rama = lista(arbol.ramas)
     .map((r) => (r ?? {}) as Record<string, unknown>)
     .find((r) => Number(r.rama) === t.rama);
-  if (!rama && !t.arbolAcademia) return { motivo: `El PJ no tiene activa la rama ${t.rama} de ese árbol.` };
+  if (!rama && t.documento !== 'tecnicas-academia') return { motivo: `El PJ no tiene activa la rama ${t.rama} de ese árbol.` };
   const tomadas = new Set<number>();
   for (const g of lista(rama?.mejoras)) {
     const o = (g ?? {}) as { indice?: unknown };

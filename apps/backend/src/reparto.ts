@@ -103,7 +103,8 @@ export function especialidadesDeTexto(textoRama: string, rama: number): Especial
   const res: EspecialidadOpcion[] = [];
   const lineas = textoRama.split(/\r?\n/);
   lineas.forEach((l, i) => {
-    const m = /^-\s+\*\*(.+?)\*\*\s*\(Especialidad\b/.exec(l);
+    // «(Especialidad · …)» o, en las invocaciones, por el ID que acaba en E («· INGA101E)»).
+    const m = /^-\s+\*\*(.+?)\*\*\s*\((?:Especialidad\b|[^)]*·\s*[A-Z]{2,8}\d{3}E\))/.exec(l);
     if (!m) return;
     const descripcion = (lineas[i + 1] ?? '').replace(/^\s*-\s*/, '').trim();
     res.push({ nombre: m[1]!.trim(), descripcion, rama });
@@ -118,10 +119,20 @@ export function especialidadesDeTexto(textoRama: string, rama: number): Especial
  */
 export async function textoRama(rutaDocs: string, documento: string, arbol: string, rama: number): Promise<string | null> {
   const secciones = await seccionesDe(rutaDocs, `${documento}.md`);
-  let candidatas = secciones.filter((s) => s.nivel === 3 && normalizar(s.titulo) === `rama ${rama}`);
-  if (documento === 'tecnicas-academia') {
-    const delArbol = secciones.find((s) => s.nivel === 2 && normalizar(s.titulo) === normalizar(arbol));
-    candidatas = delArbol ? candidatas.filter((s) => delArbol.texto.includes(s.texto)) : [];
+  // «### Rama 1» o «### Rama 1: Invocación».
+  let candidatas = secciones.filter((s) => s.nivel === 3 && new RegExp(`^rama ${rama}(:|$)`).test(normalizar(s.titulo)));
+  const dentroDe = (titulo: (t: string) => boolean) => {
+    const sec = secciones.find((s) => s.nivel === 2 && titulo(normalizar(s.titulo)));
+    candidatas = sec ? candidatas.filter((s) => sec.texto.includes(s.texto)) : [];
+  };
+  if (documento === 'tecnicas-academia') dentroDe((t) => t === normalizar(arbol));
+  // Invocaciones: un árbol por familia («## Gama (sapos del Monte Myōboku)»).
+  if (documento === 'tecnicas-invocaciones') dentroDe((t) => t.split(' (')[0] === normalizar(arbol));
+  // Senjutsu (normas 10.1): ramas 1 y 2 comunes; la 3 es la Senpō del pacto («Senjutsu (Gama)»).
+  if (documento === 'tecnicas-senjutsu') {
+    const pacto = normalizar(/\((.+)\)/.exec(arbol)?.[1] ?? '');
+    if (rama === 3) dentroDe((t) => !!pacto && t.startsWith(`rama 3 del pacto de ${pacto}`));
+    else dentroDe((t) => t === 'senjutsu');
   }
   return candidatas[0]?.texto ?? null;
 }

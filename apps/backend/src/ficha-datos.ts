@@ -240,9 +240,15 @@ async function arbolesDe(valor: unknown, rutaDocs: string): Promise<FichaParaApp
     if (documento) {
       try {
         const tecnicas = tecnicasDe(`${documento}.md`, await leerDoc(rutaDocs, `${documento}.md`));
-        const arbol = arbolDe(tecnicas, tipo === 'ACADEMIA' ? `› ${nombreGuardado} ›` : '');
+        // Documentos con varios árboles: academia, una familia por pacto y el Senjutsu (rama 3 según el pacto).
+        const prefijo =
+          tipo === 'ACADEMIA' ? `› ${nombreGuardado} ›` : tipo === 'INVOCACION' ? `› ${nombreGuardado} (` : tipo === 'SENJUTSU' ? '› Senjutsu ›' : '';
+        const arbol = arbolDe(tecnicas, prefijo);
         base ||= arbol.base?.nombre ?? '';
         nombresRama = Object.fromEntries(arbol.ramas.map((r) => [r.rama, r.nombre]));
+        const pacto = tipo === 'SENJUTSU' ? /\((.+)\)/.exec(nombreGuardado)?.[1] : undefined;
+        const senpo = pacto ? arbolDe(tecnicas, `pacto de ${pacto}:`).ramas.find((r) => r.rama === 3) : undefined;
+        if (senpo) nombresRama[3] = senpo.nombre;
       } catch {
         // Documento que no está: se enseñan los números de rama.
       }

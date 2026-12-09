@@ -730,6 +730,7 @@ Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su m
 
 - **Técnicas de aldea y generales** (sin árbol, secciones 10.2 y 10.3): el rango depende del nivel de la técnica que se aprende: nivel 1, entrenamiento (E); niveles 2 y 3, D; nivel 4, C; nivel 5, B.
 - **Fracaso:** si fracasa, **no aprende nada** y la compra se queda pendiente. No recibe EXP y vuelve a empezar: para intentarlo otra vez tiene que completar de nuevo las misiones normales del contador (punto 4 de «Equilibrio»). Además sufre las consecuencias que Claude narre según lo ocurrido (sección 4.2).
+- **Abandono:** si la abandona, tampoco aprende nada ni recibe EXP, pero el contador no se reinicia: puede volver a intentarlo sin repetir las misiones normales.
 - **Recompensa:** la técnica aprendida. Además, una parte reducida de EXP: la mitad de la de una misión de ese rango, redondeando hacia abajo. No dan Ryos.
 - **Equilibrio:** el jugador no puede aprender "mil técnicas" porque:
   1. Solo hay **una misión a la vez** (sección 4.2).

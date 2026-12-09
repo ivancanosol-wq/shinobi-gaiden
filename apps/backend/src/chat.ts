@@ -192,13 +192,13 @@ async function peticionCreacion(ctx: ContextoTurno, previos: MensajeChat[], cont
 
 /** Texto de la misión de aprendizaje para el narrador (normas 11). */
 function textoAprendizaje(m: { rangoInicial: string; rangoFinal: string | null; objetivoAprendizaje?: Record<string, unknown> | null }): string {
-  const o = (m.objetivoAprendizaje ?? {}) as ObjetivoAprendizaje & { maestro?: { nombre?: string | null } | null };
+  const o = (m.objetivoAprendizaje ?? {}) as ObjetivoAprendizaje & { maestro?: { nombre?: string | null; papel?: string } | null };
   const rango = m.rangoFinal ?? m.rangoInicial;
   return [
     `En curso: misión de aprendizaje, rango ${rango}${rango === 'E' ? ' (entrenamiento, sin peligro)' : ''}. El rango lo fija la tabla de normas 11 y no se cambia.`,
     `Lo que aprende si aprueba (lo eligió el jugador; el motor lo apunta en la ficha al cerrar con éxito): ${textoObjetivo(o)}.`,
-    o.maestro?.nombre ? `Maestro obligatorio en el equipo: ${o.maestro.nombre} (maestro de clan, normas 11).` : 'No hace falta maestro: entrena por su cuenta, aunque un NPC puede aparecer si la historia lo pide.',
-    'Narra el entrenamiento con la dificultad real de su rango y que el aprendizaje se gane con lo que hace el PJ. Consume 30 días del mundo. Al acabar, terminar_mision con «exito» o «fracaso» (si fracasa no aprende nada).',
+    o.maestro?.nombre ? `Maestro obligatorio en el equipo: ${o.maestro.nombre} (${o.maestro.papel === 'titular_pacto' ? 'titular del pacto' : 'maestro de clan'}, normas 11).` : 'No hace falta maestro: entrena por su cuenta, aunque un NPC puede aparecer si la historia lo pide.',
+    'Narra el entrenamiento con la dificultad real de su rango y que el aprendizaje se gane con lo que hace el PJ. Consume 30 días del mundo (el motor avanza la fecha al cerrarla). Al acabar, terminar_mision con «exito» o «fracaso» (si fracasa no aprende nada).',
   ].join('\n');
 }
 

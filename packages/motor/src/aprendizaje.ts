@@ -18,7 +18,12 @@ export const VINCULO_PARA_ENSEÑAR = 10;
 /** Normas 11: las tres primeras misiones del árbol del clan, con su maestro de clan. */
 export const MISIONES_CON_MAESTRO_CLAN = 3;
 
-export type TipoArbolAprendizaje = "ACADEMIA" | "CLAN" | "ELEMENTO" | "YIN_YANG" | "OTRO";
+export type TipoArbolAprendizaje = "ACADEMIA" | "CLAN" | "ELEMENTO" | "YIN_YANG" | "INVOCACION" | "SENJUTSU" | "OTRO";
+
+/** Normas 10.1: el Senjutsu exige nivel 15 o más. */
+export const NIVEL_SENJUTSU = 15;
+/** Normas 10.1: todas las misiones de aprendizaje del Senjutsu son de rango A. */
+export const RANGO_SENJUTSU: RangoMision = "A";
 
 export interface ArbolDelPJ {
   nombre: string;
@@ -41,6 +46,8 @@ export interface TecnicaSuelta {
   nombre: string;
   /** Elemento que exige (técnicas elementales de aldea, normas 10.2), o null. */
   elemento: string | null;
+  /** Variantes y nivel desde el que se eligen (normas 10.2: una al aprender ese nivel). */
+  variantes?: { nombre: string; desde: number }[];
 }
 
 export interface NpcParaAprender {
@@ -48,6 +55,8 @@ export interface NpcParaAprender {
   papel: string;
   vinculo: number;
   vivo: boolean;
+  /** Titular de un pacto (normas 11): la familia cuyo pacto enseña («Gama», «Serpientes»…). */
+  pacto?: string | null;
 }
 
 export interface SituacionAprendizaje {
@@ -56,6 +65,8 @@ export interface SituacionAprendizaje {
   elementos: string[];
   /** Elementos de la afinidad del clan (resumen-clanes.md), o todos. */
   afinidad: string[];
+  /** Familia del pacto de invocación que ya tiene (normas 11: solo uno y permanente), o null. */
+  pacto?: string | null;
   /** Elemento ya tirado y aún no aprendido (normas 12: tirada al empezar). */
   elementoPendiente: string | null;
   /** Normas 12 (Hi No Ishi, SARU101B): los Sarutobi eligen Katon, Fuuton o Doton sin tirada. */
@@ -79,7 +90,7 @@ export type ObjetivoAprendizaje =
   | { tipo: "rama"; documento: string; arbol: string; rama: number }
   | { tipo: "nivel"; documento: string; arbol: string; rama: number; mejoras: number[] }
   | { tipo: "especialidad"; documento: string; arbol: string; especialidad: string }
-  | { tipo: "tecnica"; clase: "aldea" | "general"; nombre: string; nivel: number };
+  | { tipo: "tecnica"; clase: "aldea" | "general"; nombre: string; nivel: number; variante?: string | null };
 
 export interface OpcionAprendizaje {
   /** Qué se pide al empezar (sin las mejoras, que se eligen en el formulario). */
@@ -88,11 +99,13 @@ export interface OpcionAprendizaje {
   titulo: string;
   rango: RangoMision;
   /** Maestro obligatorio (normas 11) y si puede enseñar. */
-  maestro: { papel: "maestro_clan"; nombre: string | null } | null;
+  maestro: { papel: "maestro_clan" | "titular_pacto"; nombre: string | null } | null;
   /** Por qué no se puede ahora; null si se puede. */
   bloqueo: string | null;
   /** Nivel de rama: mejoras libres que se pueden elegir (posición y nombre). */
   mejorasLibres?: { indice: number; nombre: string }[];
+  /** Técnica de aldea o general: variantes que se pueden elegir al aprender este nivel (o ninguna). */
+  variantes?: string[];
 }
 
 const norm = (s: string) =>
@@ -113,8 +126,20 @@ function maestroClan(s: SituacionAprendizaje): { nombre: string | null; bloqueo:
   return { nombre: m.nombre, bloqueo: null };
 }
 
+/** Normas 11 y 16.1: el titular del pacto enseña el pacto con Vínculo +10 o más. */
+function titularPacto(s: SituacionAprendizaje, familia: string): { nombre: string | null; bloqueo: string | null } {
+  const t = s.npcs.filter((n) => n.papel === "titular_pacto" && n.vivo && n.pacto && norm(n.pacto) === norm(familia)).sort((a, b) => b.vinculo - a.vinculo)[0];
+  if (!t) return { nombre: null, bloqueo: `El pacto de ${familia} solo lo enseña su titular (normas 11), y aún no ha salido en la historia.` };
+  if (t.vinculo < VINCULO_PARA_ENSEÑAR) {
+    return { nombre: t.nombre, bloqueo: `${t.nombre} solo te enseña con Vínculo +${VINCULO_PARA_ENSEÑAR} o más; ahora tienes ${t.vinculo} (normas 16.1).` };
+  }
+  return { nombre: t.nombre, bloqueo: null };
+}
+
 /** Rango y maestro de una compra en un árbol que ya tiene (normas 11). */
 function compraEnArbol(s: SituacionAprendizaje, a: ArbolDelPJ) {
+  // Normas 10.1: todas las misiones del Senjutsu son de rango A.
+  if (a.tipo === "SENJUTSU") return { rango: RANGO_SENJUTSU, maestro: null, bloqueo: null };
   // Normas 11 (Ivan, 9-12-2026): en un árbol que se tiene desde la creación, la
   // primera compra también es de entrenamiento (E); después, la tabla.
   const rango = rangoAprendizajeArbol(a.compras);
@@ -155,9 +180,47 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
     }
   }
 
+  // Pacto de invocación (normas 11): uno solo y permanente; lo enseña su titular con Vínculo +10.
+  if (!s.pacto && !s.arboles.some((a) => a.tipo === "INVOCACION")) {
+    for (const doc of cat.arboles.filter((d) => d.tipo === "INVOCACION")) {
+      const t = titularPacto(s, doc.nombre);
+      for (const r of doc.ramas) {
+        res.push({
+          objetivo: { tipo: "arbol", documento: doc.documento, nombre: doc.nombre, arbolTipo: "INVOCACION", rama: r.rama },
+          grupo: "Árbol nuevo",
+          titulo: `Pacto de ${doc.nombre}, empezando por la rama ${r.rama} (${r.nombre})`,
+          rango: rangoAprendizajeArbol(0),
+          maestro: { papel: "titular_pacto", nombre: t.nombre },
+          bloqueo: t.bloqueo,
+        });
+      }
+    }
+  }
+
+  // Senjutsu (normas 10.1): exige el pacto, nivel 15 o más, y sus misiones son de rango A desde la primera.
+  if (!s.arboles.some((a) => a.tipo === "SENJUTSU")) {
+    for (const doc of cat.arboles.filter((d) => d.tipo === "SENJUTSU")) {
+      for (const r of doc.ramas) {
+        res.push({
+          objetivo: { tipo: "arbol", documento: doc.documento, nombre: doc.nombre, arbolTipo: "SENJUTSU", rama: r.rama },
+          grupo: "Árbol nuevo",
+          titulo: `${doc.nombre}, empezando por la rama ${r.rama} (${r.nombre})`,
+          rango: RANGO_SENJUTSU,
+          maestro: null,
+          bloqueo: !s.pacto
+            ? "El Senjutsu exige tener un pacto de invocación (normas 10.1)."
+            : s.nivelPJ < NIVEL_SENJUTSU
+              ? `El Senjutsu exige nivel ${NIVEL_SENJUTSU} o más; tienes nivel ${s.nivelPJ} (normas 10.1).`
+              : null,
+        });
+      }
+    }
+  }
+
   // Ramas, niveles y especialidades de los árboles que ya tiene.
   for (const a of s.arboles) {
-    const doc = cat.arboles.find((d) => d.documento === a.documento && (a.tipo !== "ACADEMIA" || norm(d.nombre) === norm(a.nombre)));
+    // Academia e invocaciones comparten documento entre varios árboles: se busca también por nombre.
+    const doc = cat.arboles.find((d) => d.documento === a.documento && ((a.tipo !== "ACADEMIA" && a.tipo !== "INVOCACION") || norm(d.nombre) === norm(a.nombre)));
     if (!doc) continue;
     const compra = compraEnArbol(s, a);
     for (const r of doc.ramas) {
@@ -202,13 +265,14 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
 
   // Técnicas de aldea y generales (normas 10.2 y 10.3): nivel 1 al aprenderla y +1 cada vez.
   const tope = Math.min(5, nivelMaxTecnica(s.nivelPJ));
-  const sueltas: [TecnicaSuelta[], { nombre: string; nivel: number }[], "aldea" | "general"][] = [
+  const sueltas: [TecnicaSuelta[], { nombre: string; nivel: number; variantes?: string[] }[], "aldea" | "general"][] = [
     [cat.tecnicasAldea, s.tecnicasAldea, "aldea"],
     [cat.tecnicasGenerales, s.tecnicasGenerales, "general"],
   ];
   for (const [lista, tenidas, clase] of sueltas) {
     for (const t of lista) {
-      const actual = tenidas.find((x) => norm(x.nombre) === norm(t.nombre))?.nivel ?? 0;
+      const tenida = tenidas.find((x) => norm(x.nombre) === norm(t.nombre));
+      const actual = tenida?.nivel ?? 0;
       if (actual >= 5) continue;
       const nivel = actual + 1;
       const sinElemento = t.elemento && !elementos.has(norm(t.elemento));
@@ -218,6 +282,8 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
         titulo: `${t.nombre} ${actual ? `a nivel ${nivel}` : "(nivel 1)"}`,
         rango: rangoAprendizajeTecnica(nivel),
         maestro: null,
+        // Normas 10.2 y 10.3: una variante al aprender un nivel, entre las que van «desde» ese nivel o uno menor y aún no tiene.
+        ...variantesPosibles(t, nivel, tenida?.variantes ?? []),
         bloqueo: sinElemento
           ? `Exige tener ${t.elemento} (normas 10.2).`
           : nivel > tope
@@ -257,7 +323,7 @@ export function comprobarPedido(opciones: OpcionAprendizaje[], pedido: ObjetivoA
     if (o.tipo !== pedido.tipo) return false;
     switch (o.tipo) {
       case "arbol":
-        return pedido.tipo === "arbol" && o.documento === pedido.documento && o.rama === pedido.rama;
+        return pedido.tipo === "arbol" && o.documento === pedido.documento && o.rama === pedido.rama && (!pedido.nombre || norm(o.nombre) === norm(pedido.nombre));
       case "rama":
         return pedido.tipo === "rama" && o.documento === pedido.documento && norm(o.arbol) === norm(pedido.arbol) && o.rama === pedido.rama;
       case "nivel":
@@ -280,6 +346,11 @@ export function comprobarPedido(opciones: OpcionAprendizaje[], pedido: ObjetivoA
     }
     return { ...op, objetivo: { ...op.objetivo, mejoras: elegidas } as ObjetivoAprendizaje };
   }
+  if (pedido.tipo === "tecnica" && pedido.variante) {
+    const v = (op.variantes ?? []).find((x) => norm(x) === norm(pedido.variante!));
+    if (!v) return { motivo: `Al aprender este nivel no se puede elegir la variante «${pedido.variante}».` };
+    return { ...op, objetivo: { ...op.objetivo, variante: v } as ObjetivoAprendizaje };
+  }
   return op;
 }
 
@@ -296,8 +367,8 @@ export interface ArbolGuardado {
 export interface FichaAprendizaje {
   arboles: ArbolGuardado[];
   elementos: string[];
-  tecnicasAldea: { nombre: string; nivel: number }[];
-  tecnicasGenerales: { nombre: string; nivel: number }[];
+  tecnicasAldea: { nombre: string; nivel: number; variantes?: string[] }[];
+  tecnicasGenerales: { nombre: string; nivel: number; variantes?: string[] }[];
   elementoPendiente?: string | null;
 }
 
@@ -343,8 +414,11 @@ export function aplicarAprendizaje(f: FichaAprendizaje, o: ObjetivoAprendizaje, 
     case "tecnica": {
       const lista = o.clase === "aldea" ? r.tecnicasAldea : r.tecnicasGenerales;
       const t = lista.find((x) => norm(x.nombre) === norm(o.nombre));
-      if (t) t.nivel = o.nivel;
-      else lista.push({ nombre: o.nombre, nivel: o.nivel });
+      const variantes = [...(t?.variantes ?? []), ...(o.variante ? [o.variante] : [])];
+      if (t) {
+        t.nivel = o.nivel;
+        if (variantes.length) t.variantes = variantes;
+      } else lista.push({ nombre: o.nombre, nivel: o.nivel, ...(variantes.length ? { variantes } : {}) });
       break;
     }
   }
@@ -363,6 +437,12 @@ export function textoObjetivo(o: ObjetivoAprendizaje): string {
     case "especialidad":
       return `la especialidad ${o.especialidad} del árbol ${o.arbol}`;
     case "tecnica":
-      return `${o.nombre} a nivel ${o.nivel}`;
+      return `${o.nombre} a nivel ${o.nivel}${o.variante ? ` (variante ${o.variante})` : ''}`;
   }
+}
+
+/** Variantes que se pueden elegir al aprender `nivel` (normas 10.2: «desde nivel N»), sin repetir las aprendidas. */
+function variantesPosibles(t: TecnicaSuelta, nivel: number, tenidas: string[]): { variantes?: string[] } {
+  const v = (t.variantes ?? []).filter((x) => x.desde <= nivel && !tenidas.some((y) => norm(y) === norm(x.nombre))).map((x) => x.nombre);
+  return v.length ? { variantes: v } : {};
 }

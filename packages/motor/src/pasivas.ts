@@ -138,7 +138,7 @@ export function costeConPasivas(
 // Efectos con números: «[MCCKx1] de Daño» → «4 de Daño» con los atributos del PJ
 // ---------------------------------------------------------------------------
 
-type Atr = { FUE: number; DES: number; CCK: number; INT: number };
+export type Atr = { FUE: number; DES: number; CCK: number; INT: number };
 const ATRIBUTO = "(M?)(FUE|DES|CCK|INT)";
 
 function valorAtributo(m: string, nombre: keyof Atr, atr: Atr): number {

@@ -98,5 +98,52 @@ describe('misión de aprendizaje en el backend (normas 10, 11 y 12)', () => {
     expect(fin.contador).toBe(0);
     expect(fin.ficha.ryos).toBe(100);
     expect((fin.ficha.datos as { tecnicasGenerales: unknown[] }).tecnicasGenerales).toEqual([{ nombre: 'Shunshin No Jutsu', nivel: 1 }]);
+    // Normas 11: pasan 30 días del mundo.
+    expect(partida.diaMundo).toBe(31);
+    expect(r.fechaMundo).toMatch(/día 31 de primavera, año 100/);
+  });
+
+  it('pacto con su titular y después el Senjutsu de ese pacto (normas 10.1 y 11)', async () => {
+    const titular = { id: 'n1', nombre: 'Jiraiya', papel: 'titular_pacto', rango: 'JONIN' as const, vinculo: 12, estado: 'VIVO', ficha: { pacto: 'Gama' } };
+    const e = await entradaAprendizaje(ficha, [titular], rutaDocs);
+    const o = opcionesApp(e, null).opciones;
+    const gama = o.find((x) => x.titulo.startsWith('Pacto de Gama'))!;
+    expect(gama.bloqueo).toBeNull();
+    expect(gama.maestro).toEqual({ papel: 'titular_pacto', nombre: 'Jiraiya' });
+    expect(o.filter((x) => x.titulo.startsWith('Pacto de')).map((x) => x.titulo.split(',')[0])).toContain('Pacto de Monos');
+    const op = comprobarObjetivo(e, gama.objetivo);
+    if ('motivo' in op) throw new Error(op.motivo);
+    const d = await datosTrasAprender(ficha.datos, op.objetivo, rutaDocs);
+    // Con el pacto: ya no hay más pactos, y el Senjutsu (Gama) pide nivel 15.
+    const e2 = await entradaAprendizaje({ ...ficha, exp: 1000, datos: d }, [titular], rutaDocs);
+    const o2 = opcionesApp(e2, null).opciones;
+    expect(o2.some((x) => x.titulo.startsWith('Pacto de'))).toBe(false);
+    expect(o2.some((x) => x.grupo === 'Rama nueva' && x.titulo.startsWith('Gama: rama 2'))).toBe(true);
+    const sen = o2.find((x) => x.titulo.startsWith('Senjutsu (Gama), empezando por la rama 3'))!;
+    expect(sen.titulo).toMatch(/Gama Kempo/);
+    expect(sen.rango).toBe('A');
+    expect(sen.bloqueo).toMatch(/nivel 15/);
+  });
+});
+
+describe('técnicas de invocación y Senjutsu en usar_tecnica (normas 10.1 y 11)', () => {
+  it('solo las de su pacto, y la rama 3 del Senjutsu según el pacto', async () => {
+    const { tecnicaParaUso, comprobarEnFicha } = await import('./uso-tecnica.js');
+    const d = {
+      arboles: [
+        { arbol: 'Gama', documento: 'tecnicas-invocaciones', ramas: [{ rama: 1, nivel: 1, mejoras: [{ indice: 0, nombre: '' }] }] },
+        { arbol: 'Senjutsu (Gama)', documento: 'tecnicas-senjutsu', ramas: [{ rama: 3, nivel: 0, mejoras: [] }] },
+      ],
+    };
+    const comprobar = async (id: string, mejoras: number[] = []) => {
+      const t = await tecnicaParaUso(rutaDocs, id);
+      if ('motivo' in t) throw new Error(t.motivo);
+      return comprobarEnFicha(d, t, mejoras);
+    };
+    expect(await comprobar('INGA001R', [0])).not.toHaveProperty('motivo');
+    expect(await comprobar('INSE001R')).toHaveProperty('motivo');
+    expect(await comprobar('SPGA003R')).not.toHaveProperty('motivo');
+    expect(await comprobar('SPSE003R')).toHaveProperty('motivo');
+    expect(await comprobar('SENJ001R')).toHaveProperty('motivo');
   });
 });

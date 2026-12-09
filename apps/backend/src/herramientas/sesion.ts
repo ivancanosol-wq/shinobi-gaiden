@@ -1,5 +1,9 @@
 import type { RangoMision, RangoShinobi, TipoMision } from '@prisma/client';
 import {
+  avanzarFecha,
+  cumpleanosPasados,
+  DIAS_APRENDIZAJE,
+  type EstacionMundo,
   actualizarContador,
   contadorTrasAprendizaje,
   recompensaAprendizaje,
@@ -16,6 +20,8 @@ import {
   registrarTecnica,
   textoEfecto,
   usoDeTecnica,
+  usoTecnicaSuelta,
+  type UsoSuelta,
   nivelMaxTecnica,
   type TecnicaLanzada,
   tirarDado,
@@ -29,9 +35,11 @@ import {
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { PartidaCargada } from '../datos.js';
 import type { DatosSesion, NpcSesion } from '../datos-sesion.js';
-import { datosTrasAprender } from '../aprendizaje.js';
+import { datosTrasAprender, familiasDeInvocacion } from '../aprendizaje.js';
+import { normalizar } from '../documentos.js';
 import { calcularEstado, leerAtributos } from '../estado.js';
-import { comprobarEnFicha, mejorasPedidas, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
+import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
+import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
 import { combateDe, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe } from './combate.js';
 
 /**
@@ -62,6 +70,11 @@ export interface ContextoHerramientas {
   estado: Awaited<ReturnType<DatosSesion['contexto']>>;
   /** Carpeta docs/, para leer el coste de las técnicas (usar_tecnica). */
   rutaDocs?: string;
+}
+
+/** Técnica de aldea o general lanzada (normas 10.2 y 10.3). */
+function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
+  return { id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, nivel: uso.nivel, efectos: uso.efectos };
 }
 
 /** Lo que queda apuntado en el combate de una técnica lanzada. */
@@ -159,14 +172,19 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'usar_tecnica',
       description:
-        'El PJ usa o mantiene una técnica. Tú eliges la técnica (por su ID) y las mejoras de su rama que aplica esta vez (normas 13.3: a más mejoras, más nivel y más Chakra). El motor lee los números de los documentos: cobra el Chakra (técnica + mejoras, menos pasivas como Yin o Yang), calcula el nivel del jutsu y devuelve sus efectos con los números del PJ (daño, curación, resistencia…). Usa esos números tal cual: no los inventes ni los cambies. Normas 13.1: impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de alcance. modo «activar» al usarla; «mantener» cobra un turno más. mejoras: posiciones (0-5) en la tabla de mejoras de su rama, solo las que el PJ tiene compradas; [] si ninguna. extra: Chakra que la técnica suma aparte (por clon, por arma…); 0 si nada.',
-      input_schema: esquema({
-        id: { type: 'string', description: 'ID de la técnica, por ejemplo «YANG001R».' },
-        modo: { type: 'string', enum: ['activar', 'mantener'] },
-        mejoras: { type: 'array', items: { type: 'integer' } },
-        extra: { type: 'integer' },
-        motivo: { type: 'string' },
-      }),
+        'El PJ usa o mantiene una técnica. Tú eliges la técnica (por su ID) y las mejoras de su rama que aplica esta vez (normas 13.3: a más mejoras, más nivel y más Chakra). El motor lee los números de los documentos: cobra el Chakra (técnica + mejoras, menos pasivas como Yin o Yang), calcula el nivel del jutsu y devuelve sus efectos con los números del PJ (daño, curación, resistencia…). Usa esos números tal cual: no los inventes ni los cambies. Normas 13.1: impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de alcance. modo «activar» al usarla; «mantener» cobra un turno más. mejoras: posiciones (0-5) en la tabla de mejoras de su rama, solo las que el PJ tiene compradas; [] si ninguna. extra: Chakra que la técnica suma aparte (por clon, por arma…); 0 si nada. Técnicas de aldea y generales (ID como «KONNIN» o «GENBUN», o su nombre): sin mejoras; pasa «nivel» (1 hasta el que tiene) y, si usa una variante que aprendió, «variante».',
+      input_schema: esquema(
+        {
+          id: { type: 'string', description: 'ID de la técnica, por ejemplo «YANG001R» o «KONNIN».' },
+          modo: { type: 'string', enum: ['activar', 'mantener'] },
+          mejoras: { type: 'array', items: { type: 'integer' } },
+          extra: { type: 'integer' },
+          motivo: { type: 'string' },
+          nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
+          variante: { type: 'string', description: 'Solo técnicas de aldea y generales: variante aprendida que usa.' },
+        },
+        ['id', 'modo', 'mejoras', 'extra', 'motivo'],
+      ),
       strict: true,
     },
     async ejecutar(e) {
@@ -178,6 +196,51 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (masChakra < 0) throw new ErrorHerramienta('«extra» no puede ser negativo');
       texto(motivo, 'motivo');
       if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
+      // Normas 10.2 y 10.3: técnicas de aldea y generales, sueltas y por niveles.
+      const suelta = await tecnicaSuelta(ctx.rutaDocs, texto(id, 'id'));
+      if (suelta) {
+        if (indices.length) throw new ErrorHerramienta('Las técnicas de aldea y generales no tienen mejoras de rama.');
+        const tiene = sueltaEnFicha(f.datos, suelta);
+        if (!tiene) throw new ErrorHerramienta(`El PJ no ha aprendido «${suelta.nombre}» (se aprende en una misión de aprendizaje).`);
+        const d = (e ?? {}) as { nivel?: unknown; variante?: unknown };
+        const nivelPedido = d.nivel === undefined || d.nivel === null ? tiene.nivel : entero(d.nivel, 'nivel');
+        const combateS = combateDe(ctx);
+        const yoS = combateS?.participantes.find((p) => p.esPJ);
+        if (yoS) {
+          if (modo === 'mantener') throw new ErrorHerramienta('En combate las técnicas mantenidas se cobran solas en fin_de_turno.');
+          const cd = motivoCooldown(yoS, suelta.id);
+          if (cd) throw new ErrorHerramienta(cd);
+        }
+        const usoS = usoTecnicaSuelta(
+          suelta,
+          { nivel: nivelPedido, variante: typeof d.variante === 'string' && d.variante.trim() ? d.variante.trim() : null },
+          tiene,
+          leerAtributos(f.atributos),
+          arbolesParaPasivas(f.datos),
+          nivelMaxTecnica(nivelPorExp(f.exp)),
+        );
+        if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
+        const coste = modo === 'mantener' ? (usoS.porTurno ?? 0) : usoS.chakra + Math.max(0, masChakra);
+        if (modo === 'mantener' && usoS.porTurno === null) throw new ErrorHerramienta(`«${suelta.nombre}» no tiene coste por turno.`);
+        const { barras: b } = calcularEstado({ ...ctx.partida, misionActiva: null });
+        const chakraS = Math.max(0, Math.min(b!.chakraMax, f.chakraActual - coste));
+        if (combateS && yoS) {
+          yoS.chakra = chakraS;
+          registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
+          await guardarCombate(ctx, combateS);
+        } else {
+          await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: chakraS });
+          f.chakraActual = chakraS;
+        }
+        return {
+          tecnica: `${suelta.nombre} (${suelta.id})${usoS.variante ? `, variante ${usoS.variante}` : ''}`,
+          nivel: usoS.nivel,
+          efectos: usoS.efectos.map(textoEfecto),
+          coste,
+          ...(usoS.pasivas.length ? { pasivas: usoS.pasivas.map((p) => `${p.nombre}: −${p.descuento}`).join(', '), sinPasivas: usoS.sinPasivas } : {}),
+          chakra: `${chakraS} / ${b!.chakraMax}`,
+        };
+      }
       const t = await tecnicaParaUso(ctx.rutaDocs, texto(id, 'id'));
       if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
       const enFicha = comprobarEnFicha(f.datos, t, modo === 'activar' ? indices : []);
@@ -222,13 +285,15 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'tecnica_npc',
       description:
-        'Un NPC usa una técnica: el motor calcula con SU ficha (no la del PJ) el nivel, el Chakra y los efectos (daño, curación…). En combate le cobra el Chakra, le pone el cooldown y la deja lista para resolver_ataque. Úsala siempre antes de que un NPC haga daño, para no inventar los números. Los atributos salen del combate o de su ficha guardada; si no tiene, pásalos en «numeros». mejoras: posiciones (0-5) en la tabla de su rama que aplica; [] si ninguna. Las técnicas de tecnicas-npc.md no están: léelas con leer_documento.',
+        'Un NPC usa una técnica: el motor calcula con SU ficha (no la del PJ) el nivel, el Chakra y los efectos (daño, curación…). En combate le cobra el Chakra, le pone el cooldown y la deja lista para resolver_ataque. Úsala siempre antes de que un NPC haga daño, para no inventar los números. Los atributos salen del combate o de su ficha guardada; si no tiene, pásalos en «numeros». mejoras: posiciones (0-5) en la tabla de su rama que aplica; [] si ninguna. Las técnicas de tecnicas-npc.md no están: léelas con leer_documento. Técnicas de aldea y generales (ID como «KONNIN»): pasa «nivel» y, si quieres, «variante».',
       input_schema: esquema(
         {
           npc: { type: 'string' },
           id: { type: 'string' },
           mejoras: { type: 'array', items: { type: 'integer' } },
           numeros: ESQUEMA_NUMEROS,
+          nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
+          variante: { type: 'string', description: 'Solo técnicas de aldea y generales.' },
         },
         ['npc', 'id', 'mejoras'],
       ),
@@ -238,6 +303,40 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const d = (e ?? {}) as Record<string, unknown>;
       const npc = texto(d.npc, 'npc');
       if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
+      const suelta = await tecnicaSuelta(ctx.rutaDocs, texto(d.id, 'id'));
+      if (suelta) {
+        const combateS = combateDe(ctx);
+        const pS = combateS ? buscarParticipante(combateS, npc) : undefined;
+        if (pS?.esPJ) throw new ErrorHerramienta('Para el PJ usa usar_tecnica.');
+        const guardadoS = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === npc.toLowerCase());
+        const atrS = pS?.atributos ?? numerosDe(guardadoS?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
+        if (!atrS) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
+        if (pS) {
+          const cd = motivoCooldown(pS, suelta.id);
+          if (cd) throw new ErrorHerramienta(cd);
+        }
+        const usoS = usoTecnicaSuelta(
+          suelta,
+          { nivel: d.nivel === undefined || d.nivel === null ? 1 : entero(d.nivel, 'nivel'), variante: typeof d.variante === 'string' && d.variante.trim() ? d.variante.trim() : null },
+          null,
+          atrS,
+        );
+        if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
+        if (combateS && pS) {
+          if (pS.chakra < usoS.chakra) throw new ErrorHerramienta(`${pS.nombre} tiene ${pS.chakra} de Chakra y la técnica cuesta ${usoS.chakra}.`);
+          pS.chakra -= usoS.chakra;
+          registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
+          await guardarCombate(ctx, combateS);
+        }
+        return {
+          npc,
+          tecnica: `${suelta.nombre} (${suelta.id})${usoS.variante ? `, variante ${usoS.variante}` : ''}`,
+          nivel: usoS.nivel,
+          efectos: usoS.efectos.map(textoEfecto),
+          coste: usoS.chakra,
+          ...(pS ? { chakra: `${pS.chakra} / ${pS.chakraMax}` } : {}),
+        };
+      }
       const t = await tecnicaParaUso(ctx.rutaDocs, texto(d.id, 'id'));
       if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
       const elegidas = mejorasPedidas(t, enteros(d.mejoras, 'mejoras'));
@@ -369,6 +468,20 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
         datos = await datosTrasAprender(datos, objetivo, ctx.rutaDocs);
       }
+      // Normas 4.3 y 11: cada aprendizaje (con éxito o fracaso) consume 30 días del mundo; si entra la estación
+      // de su cumpleaños, el PJ cumple un año más.
+      let fecha: { diaMundo: number; estacionMundo: EstacionMundo; anioMundo: number } | undefined;
+      let cumple = 0;
+      let estacionesNuevas: string[] = [];
+      if (aprendizaje && resultado !== 'abandono') {
+        const av = avanzarFecha({ dia: ctx.partida.diaMundo, estacion: ctx.partida.estacionMundo as EstacionMundo, anio: ctx.partida.anioMundo }, DIAS_APRENDIZAJE);
+        fecha = { diaMundo: av.fecha.dia, estacionMundo: av.fecha.estacion, anioMundo: av.fecha.anio };
+        estacionesNuevas = av.estacionesNuevas.map((x) => x.estacion);
+        const basicos = { ...((datos.basicos as Record<string, unknown>) ?? {}) };
+        cumple = cumpleanosPasados(av, typeof basicos.estacionCumple === 'string' ? basicos.estacionCumple : '');
+        const edad = Number(basicos.edad);
+        if (cumple && Number.isFinite(edad)) datos = { ...datos, basicos: { ...basicos, edad: edad + cumple } };
+      }
       let rango = f.rango;
       if (academia) {
         // Normas 4.1 y 15.2: pasa a Genin y recibe su equipamiento.
@@ -390,6 +503,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         rangoFinal,
         ficha: { exp, ryos: f.ryos + premio.ryos, rango, pendientes: pend, datos, ...recuperado },
         contadorAprendizaje: contador,
+        ...(fecha ? { fecha } : {}),
         resumen: textoResumen,
         notasSecretas: secretas,
         recompensa: { exp: premio.exp, ryos: premio.ryos, fechaMundo: fechaMundo(ctx.partida), ...(academia ? { nuevoRango: 'Genin' } : {}) },
@@ -406,6 +520,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       ctx.estado.historia = [];
       Object.assign(f, { exp, ryos: f.ryos + premio.ryos, rango, pendientes: pend, datos, ...recuperado });
       ctx.partida.contadorAprendizaje = contador;
+      if (fecha) Object.assign(ctx.partida, fecha);
       ctx.partida.misionActiva = null;
       ctx.estado.mision = null;
       return {
@@ -417,6 +532,13 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ? resultado === 'exito'
             ? { aprendido: textoObjetivo(objetivo) }
             : { noAprendido: `No aprende ${textoObjetivo(objetivo)}; la compra queda pendiente (normas 11).` }
+          : {}),
+        ...(fecha
+          ? {
+              fechaMundo: `Pasan 30 días: ahora es ${fechaMundo(ctx.partida)} (normas 11).`,
+              ...(estacionesNuevas.length ? { estacionNueva: `Empieza una estación nueva (${estacionesNuevas.join(', ').toLowerCase()}); aplica lo que dependa de ello (normas 4.3).` } : {}),
+              ...(cumple ? { cumpleanos: `El PJ cumple años: ya tiene ${(datos.basicos as Record<string, unknown>).edad}.` } : {}),
+            }
           : {}),
         ...(nivelDespues > nivelAntes
           ? { subeDeNivel: nivelDespues, aviso: 'Dile al jugador que antes de la próxima sesión tiene que repartir sus puntos nuevos en «Ficha de personaje».' }
@@ -438,6 +560,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         notas: { type: 'string', description: 'Secretos, planes, nivel y técnicas: solo para ti' },
         conocido: { type: 'boolean', description: 'true si el PJ ya lo conoce; false si aún no ha aparecido ante él (por ejemplo, un villano que preparas)' },
         combate: { ...ESQUEMA_NUMEROS, description: 'Atributos (0-100) y cuerpo de su ficha (normas 16), para que el motor lo use en combate. Pásalo si puede combatir.' },
+        pacto: {
+          type: 'string',
+          description:
+            'Solo para papel titular_pacto: la familia cuyo pacto tiene y enseña (Gama, Serpientes, Babosas, Gatos, Arañas, Murciélagos, Lobos, Aves, Osos, Salamandras, Tortugas o Monos; normas 11). Sin esto no puede enseñar el pacto en una misión de aprendizaje.',
+        },
       }, ['nombre', 'papel', 'rango', 'descripcion', 'notas', 'conocido']),
       strict: true,
     },
@@ -456,6 +583,17 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         throw new ErrorHerramienta('«combate»: atributos de 0 a 100 y cuerpo de 1 o más (normas 6 y 16).');
       }
       const existente = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === nombre.toLowerCase());
+      // Normas 11: cada pacto tiene un único titular.
+      let pacto: string | null = typeof existente?.ficha.pacto === 'string' ? existente.ficha.pacto : null;
+      if (typeof d.pacto === 'string' && d.pacto.trim()) {
+        if (papel !== 'titular_pacto') throw new ErrorHerramienta('«pacto» solo vale para un NPC con papel titular_pacto.');
+        const familias = ctx.rutaDocs ? await familiasDeInvocacion(ctx.rutaDocs) : [];
+        const f = familias.find((x) => normalizar(x) === normalizar(String(d.pacto)));
+        if (familias.length && !f) throw new ErrorHerramienta(`No hay ningún pacto «${d.pacto}». Son: ${familias.join(', ')}.`);
+        const otro = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() !== nombre.toLowerCase() && n.estado !== 'MUERTO' && typeof n.ficha.pacto === 'string' && normalizar(n.ficha.pacto) === normalizar(f ?? String(d.pacto)));
+        if (otro) throw new ErrorHerramienta(`El pacto de ${f ?? d.pacto} ya tiene titular: ${otro.nombre} (normas 11).`);
+        pacto = f ?? String(d.pacto).trim();
+      }
       const guardado = await ctx.sesion.guardarNpc(ctx.partida.id, {
         nombre,
         papel,
@@ -467,6 +605,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           notas: typeof d.notas === 'string' ? d.notas : '',
           conocido: d.conocido !== false,
           ...(numerosDe(d.combate) ? { combate: d.combate } : existente?.ficha.combate ? { combate: existente.ficha.combate } : {}),
+          ...(pacto && papel === 'titular_pacto' ? { pacto } : {}),
         },
       });
       ctx.estado.npcs = [guardado, ...ctx.estado.npcs.filter((n) => n.id !== guardado.id)];
