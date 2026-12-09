@@ -126,6 +126,21 @@ describe('herramientas del narrador', () => {
     expect(r).toHaveProperty('aviso');
   });
 
+  it('usar_tecnica: técnicas de aldea por niveles (normas 10.2), con el tope y las variantes aprendidas', async () => {
+    const { h } = preparar({ arboles: [], tecnicasAldea: [{ nombre: 'Rasengan', nivel: 2, variantes: ['Hien'] }] });
+    // CCK 10 → [CCK/2] = 5; nivel 2 cuesta 35.
+    expect(await h('usar_tecnica').ejecutar({ id: 'KONNIN', modo: 'activar', mejoras: [], extra: 0, motivo: 'x' })).toMatchObject({
+      nivel: 2,
+      coste: 35,
+      chakra: '185 / 220',
+    });
+    expect((await h('usar_tecnica').ejecutar({ id: 'Rasengan', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', nivel: 1, variante: 'Hien' })) as Record<string, unknown>).toMatchObject({ coste: 25 });
+    await expect(h('usar_tecnica').ejecutar({ id: 'KONNIN', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', nivel: 3 })).rejects.toThrow(/nivel 2/);
+    await expect(h('usar_tecnica').ejecutar({ id: 'KONNIN', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', nivel: 2, variante: 'Chakra No Hari' })).rejects.toThrow(/No ha aprendido/);
+    await expect(h('usar_tecnica').ejecutar({ id: 'GENBUN', modo: 'activar', mejoras: [], extra: 0, motivo: 'x' })).rejects.toThrow(/no ha aprendido/);
+    expect(await h('tecnica_npc').ejecutar({ npc: 'Ren', id: 'GENBUN', mejoras: [], nivel: 3, numeros: { FUE: 0, DES: 0, CCK: 50, INT: 0, salud: 9, velocidad: 9, tenketsu: 9, sigilo: 9 } })).toMatchObject({ coste: 15, nivel: 3 });
+  });
+
   it('usar_tecnica: coste de los docs con la pasiva Yang (YANG101B)', async () => {
     const yang = { arboles: [{ arbol: 'Yang', documento: 'elemento-yang', ramas: [{ rama: 1, nivel: 3, mejoras: [{ indice: 1, nombre: '[MCCKx1] Curación' }] }] }] };
     const { h, registro } = preparar(yang);

@@ -68,13 +68,20 @@ const DE_ARBOL = /^(clan-|elemento-|tecnicas-(academia|invocaciones|senjutsu)$)/
  * tiene el árbol, la rama activa (salvo academia, que conoce sus tres ramas,
  * normas 10) y ha comprado esas mejoras. Devuelve sus árboles para las pasivas.
  */
+/** Árboles del PJ tal como los leen las pasivas (Yin, Yang). */
+export function arbolesParaPasivas(datos: unknown): ArbolPasivas[] {
+  return lista((datos as { arboles?: unknown } | null)?.arboles)
+    .map((a) => (a ?? {}) as Record<string, unknown>)
+    .map((o) => ({
+      nombre: cadena(o.arbol) || cadena(o.nombre),
+      documento: cadena(o.documento) || undefined,
+      ramas: lista(o.ramas).map((r) => ({ nivel: Number((r as { nivel?: unknown })?.nivel) || 0 })),
+    }));
+}
+
 export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: number[]): { arboles: ArbolPasivas[] } | { motivo: string } {
   const crudos = lista((datos as { arboles?: unknown } | null)?.arboles).map((a) => (a ?? {}) as Record<string, unknown>);
-  const arboles: ArbolPasivas[] = crudos.map((o) => ({
-    nombre: cadena(o.arbol) || cadena(o.nombre),
-    documento: cadena(o.documento) || undefined,
-    ramas: lista(o.ramas).map((r) => ({ nivel: Number((r as { nivel?: unknown })?.nivel) || 0 })),
-  }));
+  const arboles = arbolesParaPasivas(datos);
   if (!DE_ARBOL.test(t.documento)) {
     // Técnicas de aldea y generales: van sueltas, sin árbol ni mejoras de rama.
     return indices.length ? { motivo: 'Esta técnica no tiene mejoras de rama.' } : { arboles };

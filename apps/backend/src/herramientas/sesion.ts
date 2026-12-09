@@ -16,6 +16,8 @@ import {
   registrarTecnica,
   textoEfecto,
   usoDeTecnica,
+  usoTecnicaSuelta,
+  type UsoSuelta,
   nivelMaxTecnica,
   type TecnicaLanzada,
   tirarDado,
@@ -31,7 +33,8 @@ import type { PartidaCargada } from '../datos.js';
 import type { DatosSesion, NpcSesion } from '../datos-sesion.js';
 import { datosTrasAprender } from '../aprendizaje.js';
 import { calcularEstado, leerAtributos } from '../estado.js';
-import { comprobarEnFicha, mejorasPedidas, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
+import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
+import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
 import { combateDe, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe } from './combate.js';
 
 /**
@@ -62,6 +65,11 @@ export interface ContextoHerramientas {
   estado: Awaited<ReturnType<DatosSesion['contexto']>>;
   /** Carpeta docs/, para leer el coste de las técnicas (usar_tecnica). */
   rutaDocs?: string;
+}
+
+/** Técnica de aldea o general lanzada (normas 10.2 y 10.3). */
+function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
+  return { id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, nivel: uso.nivel, efectos: uso.efectos };
 }
 
 /** Lo que queda apuntado en el combate de una técnica lanzada. */
@@ -159,14 +167,19 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'usar_tecnica',
       description:
-        'El PJ usa o mantiene una técnica. Tú eliges la técnica (por su ID) y las mejoras de su rama que aplica esta vez (normas 13.3: a más mejoras, más nivel y más Chakra). El motor lee los números de los documentos: cobra el Chakra (técnica + mejoras, menos pasivas como Yin o Yang), calcula el nivel del jutsu y devuelve sus efectos con los números del PJ (daño, curación, resistencia…). Usa esos números tal cual: no los inventes ni los cambies. Normas 13.1: impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de alcance. modo «activar» al usarla; «mantener» cobra un turno más. mejoras: posiciones (0-5) en la tabla de mejoras de su rama, solo las que el PJ tiene compradas; [] si ninguna. extra: Chakra que la técnica suma aparte (por clon, por arma…); 0 si nada.',
-      input_schema: esquema({
-        id: { type: 'string', description: 'ID de la técnica, por ejemplo «YANG001R».' },
-        modo: { type: 'string', enum: ['activar', 'mantener'] },
-        mejoras: { type: 'array', items: { type: 'integer' } },
-        extra: { type: 'integer' },
-        motivo: { type: 'string' },
-      }),
+        'El PJ usa o mantiene una técnica. Tú eliges la técnica (por su ID) y las mejoras de su rama que aplica esta vez (normas 13.3: a más mejoras, más nivel y más Chakra). El motor lee los números de los documentos: cobra el Chakra (técnica + mejoras, menos pasivas como Yin o Yang), calcula el nivel del jutsu y devuelve sus efectos con los números del PJ (daño, curación, resistencia…). Usa esos números tal cual: no los inventes ni los cambies. Normas 13.1: impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de alcance. modo «activar» al usarla; «mantener» cobra un turno más. mejoras: posiciones (0-5) en la tabla de mejoras de su rama, solo las que el PJ tiene compradas; [] si ninguna. extra: Chakra que la técnica suma aparte (por clon, por arma…); 0 si nada. Técnicas de aldea y generales (ID como «KONNIN» o «GENBUN», o su nombre): sin mejoras; pasa «nivel» (1 hasta el que tiene) y, si usa una variante que aprendió, «variante».',
+      input_schema: esquema(
+        {
+          id: { type: 'string', description: 'ID de la técnica, por ejemplo «YANG001R» o «KONNIN».' },
+          modo: { type: 'string', enum: ['activar', 'mantener'] },
+          mejoras: { type: 'array', items: { type: 'integer' } },
+          extra: { type: 'integer' },
+          motivo: { type: 'string' },
+          nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
+          variante: { type: 'string', description: 'Solo técnicas de aldea y generales: variante aprendida que usa.' },
+        },
+        ['id', 'modo', 'mejoras', 'extra', 'motivo'],
+      ),
       strict: true,
     },
     async ejecutar(e) {
@@ -178,6 +191,51 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (masChakra < 0) throw new ErrorHerramienta('«extra» no puede ser negativo');
       texto(motivo, 'motivo');
       if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
+      // Normas 10.2 y 10.3: técnicas de aldea y generales, sueltas y por niveles.
+      const suelta = await tecnicaSuelta(ctx.rutaDocs, texto(id, 'id'));
+      if (suelta) {
+        if (indices.length) throw new ErrorHerramienta('Las técnicas de aldea y generales no tienen mejoras de rama.');
+        const tiene = sueltaEnFicha(f.datos, suelta);
+        if (!tiene) throw new ErrorHerramienta(`El PJ no ha aprendido «${suelta.nombre}» (se aprende en una misión de aprendizaje).`);
+        const d = (e ?? {}) as { nivel?: unknown; variante?: unknown };
+        const nivelPedido = d.nivel === undefined || d.nivel === null ? tiene.nivel : entero(d.nivel, 'nivel');
+        const combateS = combateDe(ctx);
+        const yoS = combateS?.participantes.find((p) => p.esPJ);
+        if (yoS) {
+          if (modo === 'mantener') throw new ErrorHerramienta('En combate las técnicas mantenidas se cobran solas en fin_de_turno.');
+          const cd = motivoCooldown(yoS, suelta.id);
+          if (cd) throw new ErrorHerramienta(cd);
+        }
+        const usoS = usoTecnicaSuelta(
+          suelta,
+          { nivel: nivelPedido, variante: typeof d.variante === 'string' && d.variante.trim() ? d.variante.trim() : null },
+          tiene,
+          leerAtributos(f.atributos),
+          arbolesParaPasivas(f.datos),
+          nivelMaxTecnica(nivelPorExp(f.exp)),
+        );
+        if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
+        const coste = modo === 'mantener' ? (usoS.porTurno ?? 0) : usoS.chakra + Math.max(0, masChakra);
+        if (modo === 'mantener' && usoS.porTurno === null) throw new ErrorHerramienta(`«${suelta.nombre}» no tiene coste por turno.`);
+        const { barras: b } = calcularEstado({ ...ctx.partida, misionActiva: null });
+        const chakraS = Math.max(0, Math.min(b!.chakraMax, f.chakraActual - coste));
+        if (combateS && yoS) {
+          yoS.chakra = chakraS;
+          registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
+          await guardarCombate(ctx, combateS);
+        } else {
+          await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: chakraS });
+          f.chakraActual = chakraS;
+        }
+        return {
+          tecnica: `${suelta.nombre} (${suelta.id})${usoS.variante ? `, variante ${usoS.variante}` : ''}`,
+          nivel: usoS.nivel,
+          efectos: usoS.efectos.map(textoEfecto),
+          coste,
+          ...(usoS.pasivas.length ? { pasivas: usoS.pasivas.map((p) => `${p.nombre}: −${p.descuento}`).join(', '), sinPasivas: usoS.sinPasivas } : {}),
+          chakra: `${chakraS} / ${b!.chakraMax}`,
+        };
+      }
       const t = await tecnicaParaUso(ctx.rutaDocs, texto(id, 'id'));
       if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
       const enFicha = comprobarEnFicha(f.datos, t, modo === 'activar' ? indices : []);
@@ -222,13 +280,15 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'tecnica_npc',
       description:
-        'Un NPC usa una técnica: el motor calcula con SU ficha (no la del PJ) el nivel, el Chakra y los efectos (daño, curación…). En combate le cobra el Chakra, le pone el cooldown y la deja lista para resolver_ataque. Úsala siempre antes de que un NPC haga daño, para no inventar los números. Los atributos salen del combate o de su ficha guardada; si no tiene, pásalos en «numeros». mejoras: posiciones (0-5) en la tabla de su rama que aplica; [] si ninguna. Las técnicas de tecnicas-npc.md no están: léelas con leer_documento.',
+        'Un NPC usa una técnica: el motor calcula con SU ficha (no la del PJ) el nivel, el Chakra y los efectos (daño, curación…). En combate le cobra el Chakra, le pone el cooldown y la deja lista para resolver_ataque. Úsala siempre antes de que un NPC haga daño, para no inventar los números. Los atributos salen del combate o de su ficha guardada; si no tiene, pásalos en «numeros». mejoras: posiciones (0-5) en la tabla de su rama que aplica; [] si ninguna. Las técnicas de tecnicas-npc.md no están: léelas con leer_documento. Técnicas de aldea y generales (ID como «KONNIN»): pasa «nivel» y, si quieres, «variante».',
       input_schema: esquema(
         {
           npc: { type: 'string' },
           id: { type: 'string' },
           mejoras: { type: 'array', items: { type: 'integer' } },
           numeros: ESQUEMA_NUMEROS,
+          nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
+          variante: { type: 'string', description: 'Solo técnicas de aldea y generales.' },
         },
         ['npc', 'id', 'mejoras'],
       ),
@@ -238,6 +298,40 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const d = (e ?? {}) as Record<string, unknown>;
       const npc = texto(d.npc, 'npc');
       if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
+      const suelta = await tecnicaSuelta(ctx.rutaDocs, texto(d.id, 'id'));
+      if (suelta) {
+        const combateS = combateDe(ctx);
+        const pS = combateS ? buscarParticipante(combateS, npc) : undefined;
+        if (pS?.esPJ) throw new ErrorHerramienta('Para el PJ usa usar_tecnica.');
+        const guardadoS = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === npc.toLowerCase());
+        const atrS = pS?.atributos ?? numerosDe(guardadoS?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
+        if (!atrS) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
+        if (pS) {
+          const cd = motivoCooldown(pS, suelta.id);
+          if (cd) throw new ErrorHerramienta(cd);
+        }
+        const usoS = usoTecnicaSuelta(
+          suelta,
+          { nivel: d.nivel === undefined || d.nivel === null ? 1 : entero(d.nivel, 'nivel'), variante: typeof d.variante === 'string' && d.variante.trim() ? d.variante.trim() : null },
+          null,
+          atrS,
+        );
+        if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
+        if (combateS && pS) {
+          if (pS.chakra < usoS.chakra) throw new ErrorHerramienta(`${pS.nombre} tiene ${pS.chakra} de Chakra y la técnica cuesta ${usoS.chakra}.`);
+          pS.chakra -= usoS.chakra;
+          registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
+          await guardarCombate(ctx, combateS);
+        }
+        return {
+          npc,
+          tecnica: `${suelta.nombre} (${suelta.id})${usoS.variante ? `, variante ${usoS.variante}` : ''}`,
+          nivel: usoS.nivel,
+          efectos: usoS.efectos.map(textoEfecto),
+          coste: usoS.chakra,
+          ...(pS ? { chakra: `${pS.chakra} / ${pS.chakraMax}` } : {}),
+        };
+      }
       const t = await tecnicaParaUso(ctx.rutaDocs, texto(d.id, 'id'));
       if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
       const elegidas = mejorasPedidas(t, enteros(d.mejoras, 'mejoras'));

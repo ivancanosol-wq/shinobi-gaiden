@@ -3,6 +3,7 @@ import { readdir } from 'node:fs/promises';
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import { buscarSeccion, indice, seccionesDe, tecnicasPJ } from '../documentos.js';
 import { leerDoc } from '../prompts.js';
+import { tecnicasSueltas } from '../tecnicas-sueltas.js';
 
 /**
  * Herramientas para que Claude lea solo el trozo de los documentos que necesita
@@ -88,7 +89,7 @@ export function leerTecnica(rutaDocs: string): Herramienta {
     definicion: {
       name: 'leer_tecnica',
       description:
-        'Devuelve una o varias técnicas por su ID (por ejemplo «HYUG001R» o «INGA101B»), con su árbol y rama.',
+        'Devuelve una o varias técnicas por su ID (por ejemplo «HYUG001R», «INGA101B» o, de aldea y generales, «KONNIN»), con su árbol y rama.',
       input_schema: {
         type: 'object',
         properties: { ids: { type: 'array', items: { type: 'string' } } },
@@ -101,11 +102,15 @@ export function leerTecnica(rutaDocs: string): Herramienta {
       const ids = (entrada as { ids?: unknown })?.ids;
       if (!Array.isArray(ids) || ids.length === 0) throw new ErrorHerramienta('Indica al menos un ID');
       const tecnicas = await tecnicasPJ(rutaDocs);
+      const sueltas = await tecnicasSueltas(rutaDocs);
       return ids
         .slice(0, 20)
         .map((id) => {
-          const t = tecnicas.get(String(id).trim().toUpperCase());
-          return t ? `${t.lugar} (${t.documento})\n${t.texto}` : `No existe la técnica «${id}».`;
+          const clave = String(id).trim().toUpperCase();
+          const t = tecnicas.get(clave);
+          if (t) return `${t.lugar} (${t.documento})\n${t.texto}`;
+          const s = sueltas.get(clave);
+          return s ? `${s.clase === 'aldea' ? `Técnica de aldea (${s.aldea})` : 'Técnica general'}\n${s.texto}` : `No existe la técnica «${id}».`;
         })
         .join('\n\n');
     },
