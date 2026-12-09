@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { comprobarObjetivo, datosTrasAprender, entradaAprendizaje, motivoNoDisponible, opcionesApp, tirarElementoNuevo } from './aprendizaje.js';
@@ -7,7 +8,7 @@ import type { ContextoSesion } from './datos-sesion.js';
 import { sesionFalsa } from './herramientas/sesion.test.js';
 import { herramientasSesion } from './herramientas/sesion.js';
 
-const rutaDocs = new URL('../../../docs', import.meta.url).pathname;
+const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
 
 const datos = () => ({
   arboles: [

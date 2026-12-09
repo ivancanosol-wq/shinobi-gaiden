@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
@@ -39,7 +40,7 @@ export function sesionFalsa() {
   return { sesion, registro };
 }
 
-const rutaDocs = new URL('../../../../docs', import.meta.url).pathname;
+const rutaDocs = fileURLToPath(new URL('../../../../docs', import.meta.url));
 
 function preparar(datos: Record<string, unknown> = { inventario: [] }) {
   const { sesion, registro } = sesionFalsa();

@@ -1,8 +1,9 @@
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { pasivasDelPJ, textoPasivas } from './pasivas.js';
 
-const rutaDocs = new URL('../../../docs', import.meta.url).pathname;
+const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
 
 describe('pasivas del PJ (jutsu base «Pasiva» de sus árboles)', () => {
   it('calcula los números con sus atributos y el descuento de Yang', async () => {
