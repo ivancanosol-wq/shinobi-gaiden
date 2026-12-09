@@ -26,6 +26,8 @@ export interface EstadoPartida {
   /** Normas 11 y app.md 5: lo calcula el motor con el contador. */
   puedeAprender: boolean;
   misionesParaAprender: number;
+  /** La misión en curso es de aprendizaje: se sigue en su pantalla (app.md 5). */
+  aprendizajeEnCurso?: boolean;
   /** Normas 15.6 y app.md 9. */
   tiendaAbierta: boolean;
   barras: {
@@ -431,4 +433,34 @@ export interface HistoriaPJ {
   }[];
   npcs: { nombre: string; papel: string; estado: string; trato: string }[];
   misionEnCurso: { tipo: string; rango: string } | null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Misión de aprendizaje (app.md 5; normas 10, 11 y 12): formulario + motor.   */
+/* -------------------------------------------------------------------------- */
+
+export type ObjetivoAprendizaje =
+  | { tipo: 'arbol'; documento: string; nombre: string; arbolTipo: string; rama: number }
+  | { tipo: 'rama'; documento: string; arbol: string; rama: number }
+  | { tipo: 'nivel'; documento: string; arbol: string; rama: number; mejoras: number[] }
+  | { tipo: 'especialidad'; documento: string; arbol: string; especialidad: string }
+  | { tipo: 'tecnica'; clase: 'aldea' | 'general'; nombre: string; nivel: number };
+
+export interface OpcionAprendizaje {
+  objetivo: ObjetivoAprendizaje;
+  grupo: string;
+  titulo: string;
+  rango: string;
+  maestro: { papel: string; nombre: string | null } | null;
+  bloqueo: string | null;
+  mejorasLibres?: { indice: number; nombre: string }[];
+}
+
+/** GET /aprendizaje/opciones */
+export interface OpcionesAprendizaje {
+  disponible: boolean;
+  motivo: string | null;
+  puedeTirarElemento: boolean;
+  elementoPendiente: string | null;
+  opciones: OpcionAprendizaje[];
 }

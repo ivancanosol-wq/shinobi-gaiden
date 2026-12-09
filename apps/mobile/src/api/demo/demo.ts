@@ -10,7 +10,20 @@
 import { nombreConClan } from '@shinobi/motor';
 
 import datos from '@/api/demo/datos-demo.json';
-import { calcularEfecto, especialidadesIniciales } from '@shinobi/motor';
+import {
+  aplicarAprendizaje,
+  calcularEfecto,
+  comprobarPedido,
+  especialidadesIniciales,
+  opcionesAprendizaje,
+  puedeTirarElemento,
+  recompensaAprendizaje,
+  textoObjetivo,
+  tirarElemento,
+  type ArbolDoc,
+  type ObjetivoAprendizaje as ObjetivoMotor,
+  type SituacionAprendizaje,
+} from '@shinobi/motor';
 import { ajustePrecio, buscarObjeto, comprarVarios, fraseVenta, leerCatalogo, maximoCompra, precioFinal } from '@/api/tienda-logica';
 import type {
   Aldea,
@@ -27,6 +40,7 @@ import type {
   ModoChat,
   OpcionesCreacion,
   OpcionesReparto,
+  OpcionesAprendizaje,
   PedidoReparto,
   RasgoPJ,
 } from '@/api/tipos';
@@ -68,6 +82,11 @@ function estadoInicial() {
     borrador: null as Borrador | null,
     misionActiva: false,
     pasoSesion: 0,
+    /** Normas 11: misiones normales desde la última de aprendizaje (la demo deja probarla tras la academia). */
+    contador: 0,
+    aprendizaje: null as { objetivo: ObjetivoMotor; titulo: string; rango: string; paso: number; abierta?: boolean } | null,
+    elementoPendiente: null as string | null,
+    comprasArbol: {} as Record<string, number>,
     /** Árboles con número de rama y mejoras por posición, para el reparto (la ficha de la app solo lleva nombres). */
     arboles: [] as ArbolDemo[],
     gasto: 0,
@@ -96,8 +115,9 @@ function estado(): EstadoPartida {
     tieneFicha: !!f,
     misionActiva: s.misionActiva,
     enPausaExamen: false,
-    puedeAprender: false,
-    misionesParaAprender: 3,
+    puedeAprender: !!f && !s.misionActiva && !s.aprendizaje && s.contador >= 3,
+    misionesParaAprender: Math.max(0, 3 - s.contador),
+    aprendizajeEnCurso: !!s.aprendizaje,
     tiendaAbierta: !s.misionActiva,
     barras: f ? { vida: f.vida, vidaMax: f.vidaMax, chakra: f.chakra, chakraMax: f.chakraMax, bingo: f.bingo } : null,
     avatarUrl: f?.avatarUrl ?? null,
@@ -286,6 +306,8 @@ function pasoSesion(): string {
     f.vida = f.vidaMax;
     f.chakra = f.chakraMax;
     s.misionActiva = false;
+    // Demo: deja probar la misión de aprendizaje justo después de la academia.
+    s.contador = 3;
   }
   s.pasoSesion++;
   return r;
@@ -438,6 +460,7 @@ function comprarDemo(cuerpo: { objeto?: unknown; cantidad?: unknown } | undefine
 function responder(modo: ModoChat, texto: string): MensajeChat[] {
   s.gasto += 0.004;
   if (modo === 'SESION' && s.ficha) return [msg('CLAUDE', pasoSesion())];
+  if (modo === 'APRENDIZAJE' && s.aprendizaje) return [msg('CLAUDE', pasoAprendizaje())];
   if (modo === 'FICHA' || modo === 'NORMAS') {
     return [
       msg('CLAUDE', `[Demo] Buena pregunta. En la app de verdad te la contesto leyendo ${modo === 'FICHA' ? 'tu ficha y tus árboles de técnicas' : 'las normas'}, con tu propia clave de Anthropic. Aquí, en la prueba, solo puedo saludarte.`),
@@ -446,6 +469,138 @@ function responder(modo: ModoChat, texto: string): MensajeChat[] {
   return [
     msg('CLAUDE', '[Demo] En la versión de prueba Claude no responde en este chat. En la app de verdad contestará con tu propia clave de Anthropic.'),
   ];
+}
+
+/* ------------------------------------------------------------ Aprendizaje */
+
+const ELEMENTOS_DEMO = ['Katon', 'Suiton', 'Doton', 'Fuuton', 'Raiton'];
+const docArbol = (nombre: string, documento: string, tipo: ArbolDoc['tipo']): ArbolDoc => ({
+  nombre,
+  documento,
+  tipo,
+  ramas: [1, 2, 3].map((rama) => {
+    const d = detalle(nombre, rama);
+    return { rama, nombre: d.nombre, mejoras: d.mejoras.map((m) => m.nombre), especialidades: d.especialidades.map((e) => e.nombre) };
+  }),
+});
+const documentoDe = (nombre: string) =>
+  ['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia'].includes(nombre)
+    ? 'tecnicas-academia'
+    : nombre.startsWith('Clan ')
+      ? `clan-${sinAcentos(nombre.slice(5))}`
+      : `elemento-${nombre.toLowerCase()}`;
+const tipoDe = (nombre: string): ArbolDoc['tipo'] =>
+  ['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia'].includes(nombre)
+    ? 'ACADEMIA'
+    : nombre.startsWith('Clan ')
+      ? 'CLAN'
+      : nombre === 'Yin' || nombre === 'Yang'
+        ? 'YIN_YANG'
+        : 'ELEMENTO';
+
+function entradaDemo(f: FichaPJ) {
+  const apr = datos.aprendizaje as { aldeas: Record<string, { nombre: string; elemento: string | null }[]>; generales: { nombre: string; elemento: null }[] };
+  const situacion: SituacionAprendizaje = {
+    nivelPJ: f.nivel,
+    clan: f.clan,
+    elementos: f.elementos,
+    afinidad: ['Todos'],
+    elementoPendiente: s.elementoPendiente,
+    eligeElemento: sinAcentos(f.clan) === 'sarutobi' ? ['Katon', 'Fuuton', 'Doton'] : [],
+    arboles: s.arboles.map((a) => ({
+      nombre: a.nombre,
+      documento: documentoDe(a.nombre),
+      tipo: tipoDe(a.nombre),
+      estado: { ramas: a.ramas, especialidades: a.especialidades, regaladas: a.regaladas },
+      compras: s.comprasArbol[a.nombre] ?? 0,
+    })),
+    tecnicasAldea: f.tecnicasAldea,
+    tecnicasGenerales: f.tecnicasGenerales,
+    // Demo: no hay NPC guardados, así que el clan pedirá maestro.
+    npcs: [],
+  };
+  const catalogo = {
+    arboles: [
+      ...s.arboles.map((a) => docArbol(a.nombre, documentoDe(a.nombre), tipoDe(a.nombre))),
+      ...['Yin', 'Yang', ...ELEMENTOS_DEMO].filter((e) => !s.arboles.some((a) => a.nombre === e)).map((e) => docArbol(e, `elemento-${e.toLowerCase()}`, tipoDe(e))),
+    ],
+    tecnicasAldea: apr.aldeas[sinAcentos(String(f.aldea)).toUpperCase()] ?? [],
+    tecnicasGenerales: apr.generales,
+  };
+  return { situacion, catalogo };
+}
+
+function opcionesAprendizajeDemo(): OpcionesAprendizaje {
+  const f = s.ficha!;
+  const e = entradaDemo(f);
+  const motivo = s.misionActiva || s.aprendizaje
+    ? 'Tienes una misión a medias: termínala antes (normas 4.2).'
+    : estado().puntosSinRepartir
+      ? 'Reparte antes en la Ficha lo que ganaste al subir de nivel.'
+      : s.contador < 3
+        ? 'Necesitas 3 misiones normales terminadas desde la última de aprendizaje (normas 11). En la demo, termina la misión de academia.'
+        : null;
+  return {
+    disponible: motivo === null,
+    motivo,
+    puedeTirarElemento: puedeTirarElemento(e.situacion),
+    elementoPendiente: s.elementoPendiente,
+    opciones: opcionesAprendizaje(e.situacion, e.catalogo) as OpcionesAprendizaje['opciones'],
+  };
+}
+
+const PASOS_APRENDIZAJE = [
+  'Te alejas de la aldea con los primeros rayos de sol. Durante días repites los movimientos hasta que te arden los brazos.\n\n[Demo: Claude narraría aquí el entrenamiento con la dificultad de su rango.]',
+  'Una tarde, por fin, el chakra responde como querías. Lo repites diez veces seguidas sin fallar.\n\n(Misión de aprendizaje superada. El motor apunta en tu ficha lo aprendido; da la mitad de la EXP de su rango y ningún Ryo.)\n\n[Demo: en la app de verdad Claude sigue narrando con tu clave.]',
+];
+
+function pasoAprendizaje(): string {
+  const a = s.aprendizaje!;
+  const r = PASOS_APRENDIZAJE[Math.min(a.paso, PASOS_APRENDIZAJE.length - 1)];
+  a.paso++;
+  if (a.paso === PASOS_APRENDIZAJE.length) terminarAprendizajeDemo();
+  return r;
+}
+
+/** Al aprobar, lo mismo que hace el backend: el motor lo apunta en la ficha (normas 11). */
+function terminarAprendizajeDemo() {
+  const f = s.ficha!;
+  const a = s.aprendizaje!;
+  const o = a.objetivo;
+  const guardados = s.arboles.map((x) => ({
+    arbol: x.nombre,
+    documento: documentoDe(x.nombre),
+    ramas: x.ramas.map((r) => ({ ...r, mejoras: r.mejoras.map((indice) => ({ indice, nombre: '' })) })),
+    especialidades: x.especialidades,
+    compras: s.comprasArbol[x.nombre] ?? 0,
+  }));
+  const r = aplicarAprendizaje(
+    { arboles: guardados, elementos: f.elementos, tecnicasAldea: f.tecnicasAldea, tecnicasGenerales: f.tecnicasGenerales, elementoPendiente: s.elementoPendiente },
+    o,
+    o.tipo === 'nivel' ? detalle(o.arbol, o.rama).mejoras.map((m) => m.nombre) : [],
+  );
+  s.arboles = r.arboles.map((x) => {
+    const antes = s.arboles.find((y) => y.nombre === x.arbol);
+    s.comprasArbol[x.arbol] = x.compras ?? 0;
+    return { nombre: x.arbol, ramas: x.ramas.map((rr) => ({ rama: rr.rama, nivel: rr.nivel, mejoras: rr.mejoras.map((m) => m.indice) })), especialidades: x.especialidades, regaladas: antes?.regaladas };
+  });
+  f.elementos = r.elementos;
+  f.tecnicasAldea = r.tecnicasAldea;
+  f.tecnicasGenerales = r.tecnicasGenerales;
+  s.elementoPendiente = r.elementoPendiente ?? null;
+  // La ficha de la app: árboles nuevos y ramas nuevas, con nombre.
+  f.arboles = s.arboles.map((x) => {
+    const previo = f.arboles.find((y) => y.nombre === x.nombre);
+    return previo
+      ? { ...previo, ramas: x.ramas.map((rr) => ({ ...(previo.ramas.find((p) => p.nombre === detalle(x.nombre, rr.rama).nombre) ?? previo.ramas[0]), nombre: detalle(x.nombre, rr.rama).nombre, nivel: rr.nivel, mejoras: rr.mejoras.map((i) => detalle(x.nombre, rr.rama).mejoras[i]?.nombre ?? '') })), especialidades: x.especialidades.map((n) => ({ nombre: n, descripcion: '' })) as never }
+      : ({ nombre: x.nombre, tipo: tipoDe(x.nombre), jutsuBase: null, ramas: x.ramas.map((rr) => ({ nombre: detalle(x.nombre, rr.rama).nombre, nivel: rr.nivel, mejoras: [] })), especialidades: [] } as never);
+  });
+  const { exp } = recompensaAprendizaje(a.rango as never, 'exito');
+  f.exp += exp;
+  f.vida = f.vidaMax;
+  f.chakra = f.chakraMax;
+  s.contador = 0;
+  s.aprendizaje = null;
 }
 
 /* ------------------------------------------------------------------- Rutas */
@@ -545,6 +700,32 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
   }
   if (ruta === '/tienda') return { datos: tienda() };
   if (ruta === '/tienda/comprar' && metodo === 'POST') return comprarDemo(cuerpo);
+  if (ruta === '/aprendizaje/opciones') {
+    if (!s.ficha) return { codigo: 404, motivo: 'Todavía no tienes personaje' };
+    return { datos: opcionesAprendizajeDemo() };
+  }
+  if (ruta === '/aprendizaje/tirar-elemento' && metodo === 'POST') {
+    const e = entradaDemo(s.ficha!);
+    if (!puedeTirarElemento(e.situacion)) return { codigo: 409, motivo: 'Ahora no puedes tirar por un elemento nuevo (normas 12).' };
+    s.elementoPendiente = tirarElemento(e.situacion.elementos, e.situacion.afinidad);
+    return { datos: { elemento: s.elementoPendiente, opciones: opcionesAprendizajeDemo() } };
+  }
+  if (ruta === '/aprendizaje/empezar' && metodo === 'POST') {
+    const op = opcionesAprendizajeDemo();
+    if (!op.disponible) return { codigo: 409, motivo: op.motivo ?? 'No disponible' };
+    const r = comprobarPedido(op.opciones as never, cuerpo?.objetivo);
+    if ('motivo' in r) return { codigo: 422, motivo: r.motivo };
+    s.aprendizaje = { objetivo: r.objetivo, titulo: r.titulo, rango: r.rango, paso: 0 };
+    return { datos: { estado: estado() } };
+  }
+  if (ruta === '/chat/APRENDIZAJE/iniciar') {
+    if (!s.aprendizaje) return { codigo: 409, motivo: 'Primero elige qué quieres aprender.' };
+    if (s.aprendizaje.abierta) return { datos: { mensajes: [], estado: estado() } };
+    s.aprendizaje.abierta = true;
+    const m = msg('CLAUDE', `Empiezas tu misión de aprendizaje (rango ${s.aprendizaje.rango}): ${textoObjetivo(s.aprendizaje.objetivo)}. Buscas un claro tranquilo en el bosque y te preparas para entrenar. ¿Cómo empiezas?`);
+    s.chats.APRENDIZAJE.push(m);
+    return { datos: { mensajes: [m], estado: estado() } };
+  }
   if (ruta === '/chat/SESION/iniciar') {
     if (!s.ficha) return { codigo: 409, motivo: 'Aún no tienes ficha.' };
     if (!s.misionActiva && estado().puntosSinRepartir)

@@ -9,6 +9,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { tecnicasDeAldea, tecnicasGenerales } from '../src/aprendizaje.js';
 import { opcionesCreacion } from '../src/creacion.js';
 import { detalleRama } from '../src/reparto.js';
 import { catalogoTecnicas, documentoTecnicas } from '../src/tecnicas.js';
@@ -41,12 +42,24 @@ for (const archivo of (await readdir(docs)).filter((f) => /^clan-.*\.md$/.test(f
   for (const r of [1, 2, 3]) ramas[`${titulo}|${r}`] = await detalleRama(docs, archivo.replace(/\.md$/, ''), titulo, r);
 }
 
+// Misión de aprendizaje: ramas de Yin, Yang y los 5 elementos, y técnicas de aldea y generales.
+for (const e of ['Yin', 'Yang', 'Katon', 'Suiton', 'Doton', 'Fuuton', 'Raiton']) {
+  for (const r of [1, 2, 3]) ramas[`${e}|${r}`] = await detalleRama(docs, `elemento-${e.toLowerCase()}`, e, r);
+}
+const aprendizaje = {
+  aldeas: Object.fromEntries(
+    await Promise.all(['KONOHA', 'SUNA', 'KIRI', 'IWA', 'KUMO'].map(async (a) => [a, await tecnicasDeAldea(docs, a)])),
+  ),
+  generales: await tecnicasGenerales(docs),
+};
+
 const datos = {
   normas: await readFile(path.join(docs, 'normas-jugador.md'), 'utf8'),
   objetos: await readFile(path.join(docs, 'objetos.md'), 'utf8'),
   tecnicas: { categorias, documentos },
   opcionesCreacion: await opcionesCreacion(docs),
   ramas,
+  aprendizaje,
 };
 await writeFile(salida, JSON.stringify(datos));
 console.log(`Escrito ${path.relative(raiz, salida)}: ${Object.keys(documentos).length} listas de técnicas.`);

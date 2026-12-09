@@ -115,7 +115,9 @@ function maestroClan(s: SituacionAprendizaje): { nombre: string | null; bloqueo:
 
 /** Rango y maestro de una compra en un árbol que ya tiene (normas 11). */
 function compraEnArbol(s: SituacionAprendizaje, a: ArbolDelPJ) {
-  const rango = rangoAprendizajeArbol(a.compras);
+  // Normas 11: «0 compras» es obtener el árbol. Los árboles que se tienen desde la
+  // creación (academia y clan) no pasaron por esa misión: su primera compra ya es D.
+  const rango = rangoAprendizajeArbol(Math.max(1, a.compras));
   if (a.tipo !== "CLAN" || a.compras >= MISIONES_CON_MAESTRO_CLAN) return { rango, maestro: null, bloqueo: null };
   const m = maestroClan(s);
   return { rango, maestro: { papel: "maestro_clan" as const, nombre: m.nombre }, bloqueo: m.bloqueo };

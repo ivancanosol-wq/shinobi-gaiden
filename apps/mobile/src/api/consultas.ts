@@ -15,6 +15,8 @@ import type {
   MensajeChat,
   ModoChat,
   OpcionesReparto,
+  OpcionesAprendizaje,
+  ObjetivoAprendizaje,
   PedidoReparto,
   OpcionesCreacion,
   RespuestaChat,
@@ -265,4 +267,46 @@ export function useRepartir() {
 /** Diario de misiones y NPC conocidos (pantalla «Historia»). */
 export function useHistoria() {
   return useQuery({ queryKey: ['historia'], queryFn: () => api<HistoriaPJ>('/historia') });
+}
+
+/** Misión de aprendizaje (app.md 5): lo que el PJ puede aprender, con rango y motivo de bloqueo del motor. */
+export function useOpcionesAprendizaje() {
+  return useQuery({
+    queryKey: ['aprendizaje'],
+    queryFn: () => api<OpcionesAprendizaje>('/aprendizaje/opciones'),
+  });
+}
+
+/** Normas 12: tirada del elemento nuevo (se guarda hasta aprenderlo). */
+export function useTirarElemento() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<{ elemento: string; opciones: OpcionesAprendizaje }>('/aprendizaje/tirar-elemento', { method: 'POST' }),
+    onSuccess: (r) => cliente.setQueryData(['aprendizaje'], r.opciones),
+  });
+}
+
+/** Empieza la misión con lo elegido; el backend lo comprueba con el motor. */
+export function useEmpezarAprendizaje() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (objetivo: ObjetivoAprendizaje) =>
+      api<{ estado: EstadoPartida }>('/aprendizaje/empezar', { method: 'POST', body: JSON.stringify({ objetivo }) }),
+    onSuccess: (r) => {
+      cliente.setQueryData(claves.estado, r.estado);
+      cliente.invalidateQueries({ queryKey: ['aprendizaje'] });
+    },
+  });
+}
+
+/** El narrador abre la escena de la misión de aprendizaje (una vez por misión). */
+export function useIniciarAprendizaje() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<RespuestaChat>('/chat/APRENDIZAJE/iniciar', { method: 'POST' }),
+    onSuccess: (respuesta) => {
+      cliente.setQueryData<MensajeChat[]>(claves.mensajes('APRENDIZAJE'), (previos = []) => [...previos, ...respuesta.mensajes]);
+      cliente.setQueryData(claves.estado, respuesta.estado);
+    },
+  });
 }

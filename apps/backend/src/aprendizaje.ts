@@ -76,7 +76,7 @@ async function arbolDoc(rutaDocs: string, documento: string, nombre: string): Pr
 }
 
 /** Normas 10.2: técnicas de la aldea del PJ («### Katon: Gōryūka» bajo «## Konoha»). */
-async function tecnicasDeAldea(rutaDocs: string, aldea: string): Promise<TecnicaSuelta[]> {
+export async function tecnicasDeAldea(rutaDocs: string, aldea: string): Promise<TecnicaSuelta[]> {
   const secciones = await seccionesDe(rutaDocs, 'tecnicas-aldeas.md');
   const a = normalizar(aldea);
   const suya = secciones.find((s) => s.nivel === 2 && a && (a.startsWith(normalizar(s.titulo)) || normalizar(s.titulo).startsWith(a)));
@@ -91,7 +91,7 @@ async function tecnicasDeAldea(rutaDocs: string, aldea: string): Promise<Tecnica
 }
 
 /** Normas 10.3: técnicas generales (cada «###» del documento). */
-async function tecnicasGenerales(rutaDocs: string): Promise<TecnicaSuelta[]> {
+export async function tecnicasGenerales(rutaDocs: string): Promise<TecnicaSuelta[]> {
   const secciones = await seccionesDe(rutaDocs, 'tecnicas-generales.md');
   return secciones.filter((s) => s.nivel === 3).map((s) => ({ nombre: s.titulo.trim(), elemento: null }));
 }
