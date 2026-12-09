@@ -369,7 +369,7 @@ describe('servidor', () => {
     const o = (await pedir('/creacion/opciones', token)).json();
     expect(o.aldeas).toHaveLength(5);
     expect(o.aldeas[0].clanes).toHaveLength(9);
-    expect(o.rasgos).toHaveLength(62);
+    expect(o.rasgos).toHaveLength(61);
     expect(o.arbolesAcademia[0].ramas.map((r: { nombre: string }) => r.nombre)).toEqual(['Golpe Rápido', 'Golpe Fuerte', 'Agarre']);
     expect(o.puntos).toEqual({ atributo: 15, cuerpo: 1, cuerpoBase: 9, cuerpoMax: 20 });
   });

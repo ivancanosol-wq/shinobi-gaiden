@@ -295,7 +295,6 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Prosopagnosia | −2 | No distingue rostros; usa pelo, voz, forma de caminar, etc. |
 | Psicopatía | −1 | Falta de empatía y comportamiento manipulador. |
 | Sangre Caliente | −2 | No sabe ignorar una provocación. |
-| Sentencia de Muerte | −5 | Al inicio de cada estación del calendario de la partida (sección 4) se tira 1d20; con un 1 el PJ muere. |
 | Sinceridad | −2 | Incapaz de mentir. |
 | Sordera | −3 | Las ofensivas que no vea directamente se consideran sigilosas. |
 | TDAH | −2 | Inquietud constante; actúa sin pensar. |
