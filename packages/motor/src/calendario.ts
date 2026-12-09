@@ -19,7 +19,7 @@ export const DIAS_APRENDIZAJE = 30;
 
 export interface AvanceFecha {
   fecha: FechaMundo;
-  /** Estaciones en las que se ha entrado por el camino, en orden (para cumpleaños y Sentencia de Muerte). */
+  /** Estaciones en las que se ha entrado por el camino, en orden (para los cumpleaños). */
   estacionesNuevas: { estacion: EstacionMundo; anio: number }[];
 }
 

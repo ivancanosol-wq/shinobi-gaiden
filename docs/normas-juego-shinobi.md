@@ -440,7 +440,6 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Prosopagnosia | −2 | No distingue rostros; usa pelo, voz, forma de caminar, etc. |
 | Psicopatía | −1 | Falta de empatía y comportamiento manipulador. |
 | Sangre Caliente | −2 | No sabe ignorar una provocación. |
-| Sentencia de Muerte | −5 | Al inicio de cada estación del calendario de la partida (sección 4.3) se tira 1d20; con un 1 el PJ muere. |
 | Sinceridad | −2 | Incapaz de mentir. |
 | Sordera | −3 | Las ofensivas que no vea directamente se consideran sigilosas. |
 | TDAH | −2 | Inquietud constante; actúa sin pensar. |
@@ -1093,6 +1092,8 @@ Decisión del 1 de diciembre: `normas-jugador.md` ya no incluye la sección 5 (c
 Decisión del 1 de diciembre: atributos y estadísticas pasan a ser la sección 6 (6.1 a 6.3) y virtudes y defectos la 7, en estas normas y en `normas-jugador.md`; referencias corregidas en los documentos.
 
 Decisión del 1 de diciembre: en `normas-jugador.md` (sección 1, «Fichas acordes al papel del NPC») se quitan el punto del maestro del equipo y el de que los enemigos que superan en número o dividen al grupo tienen menos nivel; en estas normas se mantienen.
+
+Decisión del 9 de diciembre: se quita el defecto Sentencia de Muerte (7).
 
 Decisión del 1 de diciembre: virtudes y defectos sin grados (7). Adinerado, Capacidad Sensorial Aumentada, Contactos, Ninja Prodigio, Pasado Influyente, Rasgo Diferente, Alergia, Comprador Impulsivo, Fobia y Pasado Oscuro quedan en una sola opción con valor medio; Ninja Prodigio conserva solo la misión de aprendizaje cada 2 misiones; la tabla de orígenes de 5.4 usa los valores nuevos; las fichas de `personajes-del-mundo.md` se reajustaron para seguir sumando 0.
 

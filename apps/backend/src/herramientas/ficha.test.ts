@@ -42,11 +42,11 @@ function hyuga(cambios: Partial<EntradaFicha> = {}): EntradaFicha {
 }
 
 describe('catálogo de virtudes y defectos (normas 7)', () => {
-  it('tiene las 26 virtudes y los 36 defectos, sin grados', async () => {
+  it('tiene las 26 virtudes y los 35 defectos (sin Sentencia de Muerte, 9-12-2026), sin grados', async () => {
     const c = await catalogoRasgos(rutaDocs);
     const v = [...c.values()];
     expect(v.filter((r) => r.tipo === 'virtud')).toHaveLength(26);
-    expect(v.filter((r) => r.tipo === 'defecto')).toHaveLength(36);
+    expect(v.filter((r) => r.tipo === 'defecto')).toHaveLength(35);
     expect(c.get('alergia')!.valor).toBe(-3);
     expect(c.get('ninja prodigio')!.valor).toBe(4);
   });
