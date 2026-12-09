@@ -44,7 +44,7 @@ describe("misión de aprendizaje (normas 10, 11 y 12)", () => {
     const o = opcionesAprendizaje(base(), cat);
     expect(o.filter((x) => x.objetivo.tipo === "arbol").map((x) => x.titulo)).toHaveLength(3); // Yang, 3 ramas
     const rama = o.find((x) => x.objetivo.tipo === "rama" && x.objetivo.documento === "clan-konoha-nara")!;
-    expect(rama.rango).toBe("D") // árbol de la creación: la primera compra ya es D;
+    expect(rama.rango).toBe("E") // árbol de la creación: la primera compra es de entrenamiento (Ivan, 9-12-2026);
     expect(rama.bloqueo).toMatch(/maestro de clan/);
     const s = base();
     s.npcs = [{ nombre: "Shikaku", papel: "maestro_clan", vinculo: 8, vivo: true }];
@@ -65,7 +65,7 @@ describe("misión de aprendizaje (normas 10, 11 y 12)", () => {
     s.nivelPJ = 5;
     const ok = opcionesAprendizaje(s, cat);
     expect(comprobarPedido(ok, { tipo: "nivel", documento: "tecnicas-academia", arbol: "Taijutsu", rama: 1, mejoras: [0, 2] })).toHaveProperty("motivo");
-    expect(comprobarPedido(ok, { tipo: "nivel", documento: "tecnicas-academia", arbol: "Taijutsu", rama: 1, mejoras: [2, 3] })).toMatchObject({ rango: "D" });
+    expect(comprobarPedido(ok, { tipo: "nivel", documento: "tecnicas-academia", arbol: "Taijutsu", rama: 1, mejoras: [2, 3] })).toMatchObject({ rango: "E" });
   });
 
   it("especialidad: solo si está desbloqueada (3 niveles en el árbol)", () => {
