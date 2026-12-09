@@ -15,6 +15,8 @@ export interface MisionSesion {
   rangoFinal: RangoMision | null;
   /** Estado libre de la misión: Vínculo cambiado en esta misión, notas… */
   estado: Record<string, unknown>;
+  /** Misión de aprendizaje: lo que se aprende al aprobar (normas 11), elegido en el formulario. */
+  objetivoAprendizaje?: Record<string, unknown> | null;
 }
 
 export interface NpcSesion {
@@ -66,7 +68,7 @@ export interface CambiosFicha {
 
 export interface DatosSesion {
   contexto(partidaId: string): Promise<ContextoSesion>;
-  empezarMision(partidaId: string, tipo: TipoMision, rango: RangoMision): Promise<MisionSesion>;
+  empezarMision(partidaId: string, tipo: TipoMision, rango: RangoMision, objetivoAprendizaje?: Record<string, unknown>): Promise<MisionSesion>;
   actualizarMision(misionId: string, cambios: { rangoFinal?: RangoMision; estado?: Record<string, unknown> }): Promise<void>;
   /** Cierra la misión y aplica a la ficha y a la partida lo que ganó, todo junto. */
   terminarMision(
@@ -95,12 +97,13 @@ export interface DatosSesion {
 const json = (v: unknown) => v as Prisma.InputJsonValue;
 
 export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
-  const aMision = (m: { id: string; tipo: TipoMision; rangoInicial: RangoMision; rangoFinal: RangoMision | null; estado: unknown }): MisionSesion => ({
+  const aMision = (m: { id: string; tipo: TipoMision; rangoInicial: RangoMision; rangoFinal: RangoMision | null; estado: unknown; objetivoAprendizaje?: unknown }): MisionSesion => ({
     id: m.id,
     tipo: m.tipo,
     rangoInicial: m.rangoInicial,
     rangoFinal: m.rangoFinal,
     estado: (m.estado as Record<string, unknown>) ?? {},
+    objetivoAprendizaje: (m.objetivoAprendizaje as Record<string, unknown> | null) ?? null,
   });
   const aNpc = (n: { id: string; nombre: string; papel: string; rango: RangoShinobi; vinculo: number; estado: string; ficha: unknown }): NpcSesion => ({
     id: n.id,
@@ -157,8 +160,12 @@ export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
       };
     },
 
-    async empezarMision(partidaId, tipo, rango) {
-      return aMision(await prisma.mision.create({ data: { partidaId, tipo, rangoInicial: rango, rangoFinal: rango } }));
+    async empezarMision(partidaId, tipo, rango, objetivoAprendizaje) {
+      return aMision(
+        await prisma.mision.create({
+          data: { partidaId, tipo, rangoInicial: rango, rangoFinal: rango, ...(objetivoAprendizaje ? { objetivoAprendizaje: json(objetivoAprendizaje) } : {}) },
+        }),
+      );
     },
 
     async actualizarMision(misionId, cambios) {

@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+
+import { comprobarObjetivo, datosTrasAprender, entradaAprendizaje, motivoNoDisponible, opcionesApp, tirarElementoNuevo } from './aprendizaje.js';
+import type { Herramienta } from './claude.js';
+import type { PartidaCargada } from './datos.js';
+import type { ContextoSesion } from './datos-sesion.js';
+import { sesionFalsa } from './herramientas/sesion.test.js';
+import { herramientasSesion } from './herramientas/sesion.js';
+
+const rutaDocs = new URL('../../../docs', import.meta.url).pathname;
+
+const datos = () => ({
+  arboles: [
+    { arbol: 'Taijutsu', documento: 'tecnicas-academia', ramas: [{ rama: 1, nivel: 1, mejoras: [{ indice: 0, nombre: 'a' }, { indice: 1, nombre: 'b' }] }], especialidades: [] },
+    { arbol: 'Clan Nara', documento: 'clan-konoha-nara', ramas: [{ rama: 1, nivel: 0, mejoras: [] }], especialidades: [] },
+  ],
+  elementos: [],
+  tecnicasAldea: [],
+  tecnicasGenerales: [],
+});
+const ficha = { exp: 50, clan: 'Nara', aldea: 'KONOHA', datos: datos() };
+
+describe('misión de aprendizaje en el backend (normas 10, 11 y 12)', () => {
+  it('lee de los docs árboles, técnicas de su aldea y generales', async () => {
+    const e = await entradaAprendizaje(ficha, [], rutaDocs);
+    expect(e.situacion.nivelPJ).toBe(2);
+    expect(e.situacion.afinidad.length).toBeGreaterThan(0);
+    expect(e.catalogo.tecnicasAldea.map((t) => t.nombre)).toContain('Rasengan');
+    expect(e.catalogo.tecnicasAldea.find((t) => t.nombre === 'Chidori')?.elemento).toBe('Raiton');
+    expect(e.catalogo.tecnicasGenerales.length).toBeGreaterThan(5);
+    const o = opcionesApp(e, null);
+    expect(o.opciones.some((x) => x.grupo === 'Árbol nuevo' && x.titulo.startsWith('Yang'))).toBe(true);
+    // El clan pide maestro con Vínculo +10 y aún no hay ninguno.
+    expect(o.opciones.find((x) => x.grupo === 'Rama nueva' && x.objetivo.tipo === 'rama' && x.objetivo.arbol === 'Clan Nara')?.bloqueo).toMatch(/maestro de clan/);
+    expect(o.puedeTirarElemento).toBe(true);
+  });
+
+  it('no deja empezar sin el contador ni con misión a medias', () => {
+    expect(motivoNoDisponible({ contadorAprendizaje: 2, misionActiva: false, puntosSinRepartir: false })).toMatch(/3 misiones/);
+    expect(motivoNoDisponible({ contadorAprendizaje: 3, misionActiva: true, puntosSinRepartir: false })).toMatch(/a medias/);
+    expect(motivoNoDisponible({ contadorAprendizaje: 3, misionActiva: false, puntosSinRepartir: false })).toBeNull();
+  });
+
+  it('tira el elemento, lo ofrece como árbol nuevo y al aprobar lo apunta', async () => {
+    const e = await entradaAprendizaje(ficha, [], rutaDocs);
+    const t = tirarElementoNuevo(e, ficha.datos);
+    if ('motivo' in t) throw new Error(t.motivo);
+    const e2 = await entradaAprendizaje({ ...ficha, datos: t.datos }, [], rutaDocs);
+    const doc = `elemento-${t.elemento.toLowerCase()}`;
+    const op = comprobarObjetivo(e2, { tipo: 'arbol', documento: doc, nombre: t.elemento, arbolTipo: 'ELEMENTO', rama: 1 });
+    if ('motivo' in op) throw new Error(op.motivo);
+    expect(op.rango).toBe('E');
+    const d = await datosTrasAprender(t.datos, op.objetivo, rutaDocs);
+    expect(d.elementos).toEqual([t.elemento]);
+    expect(d.elementoPendiente).toBeNull();
+    expect((d.arboles as { documento: string; compras?: number }[]).find((a) => a.documento === doc)?.compras).toBe(1);
+  });
+
+  it('nivel de rama: pide las mejoras y las guarda con su nombre', async () => {
+    const f = { ...ficha, exp: 300 }; // nivel 3: rama hasta nivel 1
+    const e = await entradaAprendizaje(f, [], rutaDocs);
+    expect(comprobarObjetivo(e, { tipo: 'nivel', documento: 'tecnicas-academia', arbol: 'Taijutsu', rama: 1, mejoras: [2, 3] })).toHaveProperty('motivo');
+    const f5 = { ...ficha, exp: 1000 };
+    const e5 = await entradaAprendizaje(f5, [], rutaDocs);
+    expect(comprobarObjetivo(e5, { tipo: 'nivel', documento: 'tecnicas-academia', arbol: 'Taijutsu', rama: 1, mejoras: [2] })).toHaveProperty('motivo');
+    const op = comprobarObjetivo(e5, { tipo: 'nivel', documento: 'tecnicas-academia', arbol: 'Taijutsu', rama: 1, mejoras: [2, 3] });
+    if ('motivo' in op) throw new Error(op.motivo);
+    const d = await datosTrasAprender(f5.datos, op.objetivo, rutaDocs);
+    const rama = (d.arboles as { ramas: { nivel: number; mejoras: { indice: number; nombre: string }[] }[] }[])[0]!.ramas[0]!;
+    expect(rama.nivel).toBe(2);
+    expect(rama.mejoras.map((m) => m.indice)).toEqual([0, 1, 2, 3]);
+    expect(rama.mejoras[2]!.nombre).not.toBe('');
+  });
+
+  it('terminar_mision de aprendizaje: media EXP, sin Ryos, contador a 0 y lo aprendido en la ficha', async () => {
+    const { sesion, registro } = sesionFalsa();
+    const partida: PartidaCargada = {
+      id: 'p1',
+      contadorAprendizaje: 3,
+      diaMundo: 1,
+      estacionMundo: 'PRIMAVERA',
+      anioMundo: 100,
+      misionActiva: { enPausaExamen: false, tipo: 'APRENDIZAJE' },
+      borradorCreacion: null,
+      ficha: { nombre: 'Shika', aldea: 'KONOHA', clan: 'Nara', rango: 'GENIN', exp: 50, ryos: 100, bingo: 0, vidaActual: 100, chakraActual: 100, atributos: { FUE: 5, DES: 5, CCK: 5, INT: 5 }, cuerpo: { salud: 9, velocidad: 9, tenketsu: 9, sigilo: 10 }, datos: datos() } as never,
+    };
+    const estado: ContextoSesion = {
+      mision: { id: 'm1', tipo: 'APRENDIZAJE', rangoInicial: 'D', rangoFinal: 'D', estado: {}, objetivoAprendizaje: { tipo: 'tecnica', clase: 'general', nombre: 'Shunshin No Jutsu', nivel: 1 } },
+      npcs: [],
+      diario: [],
+      historia: [],
+      marcaBingo: 0,
+    };
+    const h = herramientasSesion({ sesion, partida, estado, rutaDocs }).find((x) => x.definicion.name === 'terminar_mision') as Herramienta;
+    const r = (await h.ejecutar({ resultado: 'exito', resumen: 'Shika pasó un mes entrenando en el bosque Nara hasta dominar el Shunshin y volvió a la aldea agotado pero contento.', notasSecretas: '' })) as Record<string, unknown>;
+    expect(r.aprendido).toMatch(/Shunshin/);
+    const fin = registro.misionesTerminadas[0]!;
+    expect(fin.contador).toBe(0);
+    expect(fin.ficha.ryos).toBe(100);
+    expect((fin.ficha.datos as { tecnicasGenerales: unknown[] }).tecnicasGenerales).toEqual([{ nombre: 'Shunshin No Jutsu', nivel: 1 }]);
+  });
+});

@@ -26,6 +26,8 @@ export interface EstadoPartida {
   /** Normas 11 y app.md 5: lo calcula el motor con el contador. */
   puedeAprender: boolean;
   misionesParaAprender: number;
+  /** La misión en curso es de aprendizaje: se sigue en su pantalla (app.md 5). */
+  aprendizajeEnCurso?: boolean;
   /** Normas 15.6 y app.md 9. */
   tiendaAbierta: boolean;
   barras: {
@@ -258,7 +260,8 @@ export interface FichaPJ {
   bingo: number;
   ryos: number;
   /** Lo que queda por repartir en el chat de la Ficha (app.md 4). */
-  pendientes: { atributos: number; cuerpo: number; nivelesRama: number };
+  /** mejorasSueltas: 1 por nivel subido (Ivan, 8-12-2026). */
+  pendientes: { atributos: number; cuerpo: number; nivelesRama: number; mejorasSueltas?: number };
   origenes: OrigenPJ[];
   virtudes: RasgoPJ[];
   defectos: RasgoPJ[];
@@ -405,6 +408,8 @@ export interface PedidoReparto {
   atributos?: Partial<FichaPJ['atributos']>;
   cuerpo?: Partial<FichaPJ['cuerpo']>;
   rama?: { id: string; mejoras: number[] };
+  /** Mejora suelta en una rama que ya tiene (Ivan, 8-12-2026). */
+  mejoraSuelta?: { id: string; mejora: number };
 }
 
 /** POST /tienda/comprar `{ objeto, cantidad }`: compra directa validada por el motor. */
@@ -428,4 +433,34 @@ export interface HistoriaPJ {
   }[];
   npcs: { nombre: string; papel: string; estado: string; trato: string }[];
   misionEnCurso: { tipo: string; rango: string } | null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Misión de aprendizaje (app.md 5; normas 10, 11 y 12): formulario + motor.   */
+/* -------------------------------------------------------------------------- */
+
+export type ObjetivoAprendizaje =
+  | { tipo: 'arbol'; documento: string; nombre: string; arbolTipo: string; rama: number }
+  | { tipo: 'rama'; documento: string; arbol: string; rama: number }
+  | { tipo: 'nivel'; documento: string; arbol: string; rama: number; mejoras: number[] }
+  | { tipo: 'especialidad'; documento: string; arbol: string; especialidad: string }
+  | { tipo: 'tecnica'; clase: 'aldea' | 'general'; nombre: string; nivel: number };
+
+export interface OpcionAprendizaje {
+  objetivo: ObjetivoAprendizaje;
+  grupo: string;
+  titulo: string;
+  rango: string;
+  maestro: { papel: string; nombre: string | null } | null;
+  bloqueo: string | null;
+  mejorasLibres?: { indice: number; nombre: string }[];
+}
+
+/** GET /aprendizaje/opciones */
+export interface OpcionesAprendizaje {
+  disponible: boolean;
+  motivo: string | null;
+  puedeTirarElemento: boolean;
+  elementoPendiente: string | null;
+  opciones: OpcionAprendizaje[];
 }

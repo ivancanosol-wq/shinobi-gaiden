@@ -52,15 +52,15 @@ export default function Menu() {
         <Boton titulo="Reparte tus puntos para seguir" onPress={() => router.push('/ficha')} />
       ) : (
         <Boton
-          titulo={estado.misionActiva ? 'Continuar la sesión' : 'Entrar a la sesión'}
-          onPress={() => router.push('/sesion')}
+          titulo={estado.aprendizajeEnCurso ? 'Continuar el aprendizaje' : estado.misionActiva ? 'Continuar la sesión' : 'Entrar a la sesión'}
+          onPress={() => router.push(estado.aprendizajeEnCurso ? '/aprendizaje' : '/sesion')}
         />
       )}
       <Mosaico>
         <Losa
           titulo="Misión de aprendizaje"
           icono="aprendizaje"
-          bloqueado={!estado.puedeAprender || sinRepartir}
+          bloqueado={!estado.aprendizajeEnCurso && (!estado.puedeAprender || sinRepartir)}
           motivoBloqueo={
             sinRepartir
               ? 'Antes reparte tus puntos en la Ficha.'

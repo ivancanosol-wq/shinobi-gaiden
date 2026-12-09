@@ -51,7 +51,7 @@ export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepart
 
   const sumaRasgos = [...ficha.virtudes, ...ficha.defectos].reduce((s, r) => s + r.valor, 0);
   const { pendientes } = ficha;
-  const hayPendientes = pendientes.atributos + pendientes.cuerpo + pendientes.nivelesRama > 0;
+  const hayPendientes = pendientes.atributos + pendientes.cuerpo + pendientes.nivelesRama + (pendientes.mejorasSueltas ?? 0) > 0;
   const arbolesAcademia = ficha.arboles.filter((a) => a.tipo === 'ACADEMIA');
   const otrosArboles = ficha.arboles.filter((a) => a.tipo !== 'ACADEMIA');
 
@@ -85,6 +85,7 @@ export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepart
               pendientes.atributos ? `${pendientes.atributos} de atributos` : null,
               pendientes.cuerpo ? `${pendientes.cuerpo} de cuerpo` : null,
               pendientes.nivelesRama ? `${pendientes.nivelesRama} nivel de rama gratis` : null,
+              pendientes.mejorasSueltas ? `${pendientes.mejorasSueltas} mejora suelta` : null,
             ]
               .filter(Boolean)
               .join(' · ')}

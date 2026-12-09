@@ -20,7 +20,8 @@ import { mejorasDeTexto, type Mejora } from './mejoras.js';
 /**
  * Reparto al subir de nivel desde la pantalla de Ficha (app.md 6), con un
  * formulario y sin IA (decisión del usuario, 2-12-2026): 15 puntos de
- * atributo, 1 de cuerpo y 1 nivel de rama gratis por nivel (normas 8.1). Las
+ * atributo, 1 de cuerpo, 1 nivel de rama gratis (normas 8.1) y 1 mejora suelta
+ * (Ivan, 8-12-2026) por nivel. Las
  * reglas están en el motor (`repartir`); aquí se leen las ramas de los
  * documentos de técnicas y se traduce a la ficha guardada.
  */
@@ -49,7 +50,7 @@ export interface RamaReparto {
 /** GET /ficha/reparto */
 export interface OpcionesReparto {
   nivel: number;
-  pendientes: { atributos: number; cuerpo: number; nivelesRama: number };
+  pendientes: { atributos: number; cuerpo: number; nivelesRama: number; mejorasSueltas: number };
   atributos: Atributos;
   /** Cuerpo base, sin las mejoras de rango (normas 6.2: máximo 20). */
   cuerpo: Cuerpo;
@@ -62,6 +63,8 @@ export interface PedidoRepartoApp {
   atributos?: Partial<Atributos>;
   cuerpo?: Partial<Cuerpo>;
   rama?: { id: string; mejoras: number[] };
+  /** Mejora suelta (Ivan, 8-12-2026): rama por su id y posición de la mejora. */
+  mejoraSuelta?: { id: string; mejora: number };
 }
 
 export interface FichaParaReparto {
@@ -92,7 +95,7 @@ function entero(v: unknown): number {
 
 export function leerPendientes(v: unknown): Pendientes {
   const p = obj(v);
-  return { atributo: entero(p.atributo), cuerpo: entero(p.cuerpo), ramaGratis: entero(p.ramaGratis) };
+  return { atributo: entero(p.atributo), cuerpo: entero(p.cuerpo), ramaGratis: entero(p.ramaGratis), mejoraSuelta: entero(p.mejoraSuelta) };
 }
 
 /** Normas 10: las especialidades de una rama, del bloque «**Especialidades**». */
@@ -153,7 +156,7 @@ function indicesTomados(guardadas: unknown[], tabla: Mejora[]): number[] {
   return usados;
 }
 
-interface ArbolLeido {
+export interface ArbolLeido {
   posicion: number;
   nombre: string;
   documento: string;
@@ -161,7 +164,7 @@ interface ArbolLeido {
   detalles: Map<number, DetalleRama>;
 }
 
-async function arbolesLeidos(datos: Objeto, rutaDocs: string): Promise<ArbolLeido[]> {
+export async function arbolesLeidos(datos: Objeto, rutaDocs: string): Promise<ArbolLeido[]> {
   const res: ArbolLeido[] = [];
   for (const [posicion, a] of lista(datos.arboles).entries()) {
     const o = obj(a);
@@ -213,7 +216,7 @@ export async function opcionesReparto(ficha: FichaParaReparto, rutaDocs: string)
   );
   return {
     nivel,
-    pendientes: { atributos: pend.atributo, cuerpo: pend.cuerpo, nivelesRama: pend.ramaGratis },
+    pendientes: { atributos: pend.atributo, cuerpo: pend.cuerpo, nivelesRama: pend.ramaGratis, mejorasSueltas: pend.mejoraSuelta ?? 0 },
     atributos: leerAtributos(ficha.atributos),
     cuerpo: leerCuerpo(ficha.cuerpo),
     cuerpoMax: CUERPO_MAX_BASE,
@@ -237,10 +240,23 @@ export async function aplicarReparto(
   const datos = obj(ficha.datos);
 
   let nivelRama: Parameters<typeof repartir>[4]['nivelRama'];
+  let mejoraSuelta: Parameters<typeof repartir>[4]['mejoraSuelta'];
   let arbolLeido: ArbolLeido | undefined;
+  let arbolSuelta: ArbolLeido | undefined;
+  const arboles = pedido.rama || pedido.mejoraSuelta ? await arbolesLeidos(datos, rutaDocs) : [];
+  if (pedido.mejoraSuelta) {
+    const [pos, num] = String(pedido.mejoraSuelta.id).split(':').map(Number);
+    arbolSuelta = arboles.find((a) => a.posicion === pos);
+    if (!arbolSuelta || !arbolSuelta.detalles.has(num!)) return { problemas: ['La mejora suelta solo sirve para una rama que ya tienes'] };
+    mejoraSuelta = {
+      arbol: arbolSuelta.estado,
+      rama: num!,
+      mejora: Number(pedido.mejoraSuelta.mejora),
+      mejorasEnTabla: arbolSuelta.detalles.get(num!)!.mejoras.length,
+    };
+  }
   if (pedido.rama) {
     const [pos, num] = String(pedido.rama.id).split(':').map(Number);
-    const arboles = await arbolesLeidos(datos, rutaDocs);
     arbolLeido = arboles.find((a) => a.posicion === pos);
     if (!arbolLeido || !arbolLeido.detalles.has(num!)) return { problemas: ['El nivel gratis solo sirve para una rama que ya tienes (normas 8.1)'] };
     nivelRama = {
@@ -257,28 +273,31 @@ export async function aplicarReparto(
     ...(pedido.atributos ? { atributos: pedido.atributos } : {}),
     ...(pedido.cuerpo ? { cuerpo: pedido.cuerpo } : {}),
     ...(nivelRama ? { nivelRama } : {}),
+    ...(mejoraSuelta ? { mejoraSuelta } : {}),
   });
   if (r.problemas.length) return { problemas: r.problemas };
 
+  // Se guarda en la ficha: +1 nivel y sus mejoras en la rama subida, y la mejora suelta.
   let datosNuevos: Objeto | undefined;
-  if (r.arbol && arbolLeido && pedido.rama) {
-    const num = Number(String(pedido.rama.id).split(':')[1]);
-    const tabla = arbolLeido.detalles.get(num)!.mejoras;
-    const arbolesGuardados = lista(datos.arboles).map((a, i) => {
-      if (i !== arbolLeido!.posicion) return a;
+  const cambiosRama = (leido: ArbolLeido, num: number, mejoras: number[], subeNivel: boolean) => {
+    const tabla = leido.detalles.get(num)!.mejoras;
+    const guardados = lista((datosNuevos ?? datos).arboles).map((a, i) => {
+      if (i !== leido.posicion) return a;
       const o = obj(a);
       return {
         ...o,
         ramas: lista(o.ramas).map((x) => {
           const rx = obj(x);
           if (entero(rx.rama) !== num) return x;
-          const nuevas = pedido.rama!.mejoras.map((i) => ({ indice: i, nombre: tabla[i]!.nombre }));
-          return { ...rx, nivel: entero(rx.nivel) + 1, mejoras: [...lista(rx.mejoras), ...nuevas] };
+          const nuevas = mejoras.map((i) => ({ indice: i, nombre: tabla[i]!.nombre }));
+          return { ...rx, nivel: entero(rx.nivel) + (subeNivel ? 1 : 0), mejoras: [...lista(rx.mejoras), ...nuevas] };
         }),
       };
     });
-    datosNuevos = { ...datos, arboles: arbolesGuardados };
-  }
+    datosNuevos = { ...(datosNuevos ?? datos), arboles: guardados };
+  };
+  if (arbolLeido && pedido.rama && nivelRama) cambiosRama(arbolLeido, nivelRama.pedido.rama, pedido.rama.mejoras, true);
+  if (arbolSuelta && mejoraSuelta) cambiosRama(arbolSuelta, mejoraSuelta.rama, [mejoraSuelta.mejora], false);
 
   const subeVida = calcularVida(r.cuerpo, r.atributos) - calcularVida(cuerpo, atributos);
   const subeChakra = calcularChakra(r.cuerpo, r.atributos) - calcularChakra(cuerpo, atributos);

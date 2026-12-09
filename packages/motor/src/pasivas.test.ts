@@ -122,4 +122,10 @@ describe("usar una técnica con mejoras (normas 13.3)", () => {
     const tres = [m(0, "a", "2", "10 de Chakra", ""), m(1, "b", "2", "10 de Chakra", ""), m(2, "c", "2", "10 de Chakra", "")];
     expect(usoDeTecnica(seijun, tres, "activar", atr)).toHaveProperty("motivo");
   });
+
+  it("respeta el tope de nivel de técnica del usuario (normas 10)", () => {
+    const dos = [m(0, "a", "2", "10 de Chakra", ""), m(1, "b", "1", "10 de Chakra", "")];
+    expect(usoDeTecnica(seijun, dos, "activar", atr, [], 0, 2)).toHaveProperty("motivo");
+    expect(usoDeTecnica(seijun, dos, "activar", atr, [], 0, 3)).toMatchObject({ nivel: 3 });
+  });
 });

@@ -1,6 +1,10 @@
 import type { RangoMision, RangoShinobi, TipoMision } from '@prisma/client';
 import {
   actualizarContador,
+  contadorTrasAprendizaje,
+  recompensaAprendizaje,
+  textoObjetivo,
+  type ObjetivoAprendizaje,
   aplicarCambioBingo,
   aplicarCambioVinculo,
   nivelPorExp,
@@ -12,6 +16,7 @@ import {
   registrarTecnica,
   textoEfecto,
   usoDeTecnica,
+  nivelMaxTecnica,
   type TecnicaLanzada,
   tirarDado,
   tratoPorVinculo,
@@ -24,6 +29,7 @@ import {
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { PartidaCargada } from '../datos.js';
 import type { DatosSesion, NpcSesion } from '../datos-sesion.js';
+import { datosTrasAprender } from '../aprendizaje.js';
 import { calcularEstado, leerAtributos } from '../estado.js';
 import { comprobarEnFicha, mejorasPedidas, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
 import { combateDe, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe } from './combate.js';
@@ -45,7 +51,7 @@ export const RANGO_MOTOR: Record<RangoShinobi, RangoShinobiMotor> = {
   KAGE: 'Kage',
 };
 const MISION_MOTOR: Record<RangoMision, RangoMisionMotor> = { E: 'E', D: 'D', C: 'C', B: 'B', A: 'A', A_PLUS: 'A+', S: 'S' };
-const MISION_PRISMA: Record<string, RangoMision> = { E: 'E', D: 'D', C: 'C', B: 'B', A: 'A', 'A+': 'A_PLUS', S: 'S' };
+export const MISION_PRISMA: Record<string, RangoMision> = { E: 'E', D: 'D', C: 'C', B: 'B', A: 'A', 'A+': 'A_PLUS', S: 'S' };
 const RANGOS_NPC = Object.keys(RANGO_MOTOR) as RangoShinobi[];
 const PAPELES: PapelNPC[] = ['maestro_clan', 'titular_pacto', 'companero_equipo', 'maestro_equipo', 'villano', 'otro'];
 
@@ -185,7 +191,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const cd = motivoCooldown(yo, t.tecnica.id);
         if (cd) throw new ErrorHerramienta(cd);
       }
-      const uso = usoDeTecnica(t, elegidas, modo, leerAtributos(f.atributos), enFicha.arboles, masChakra);
+      const uso = usoDeTecnica(t, elegidas, modo, leerAtributos(f.atributos), enFicha.arboles, masChakra, nivelMaxTecnica(nivelPorExp(f.exp)));
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
       const nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual - uso.chakra));
@@ -300,6 +306,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const m = ctx.estado.mision;
       if (!m) throw new ErrorHerramienta('No hay ninguna misión en curso');
       if (m.tipo === 'ACADEMIA') throw new ErrorHerramienta('La misión de academia es siempre de rango E (normas 4.1)');
+      if (m.tipo === 'APRENDIZAJE') throw new ErrorHerramienta('El rango de una misión de aprendizaje lo fija la tabla de normas 11; no se cambia.');
       const r = MISION_PRISMA[String((e as { rango?: unknown })?.rango ?? '')];
       if (!r) throw new ErrorHerramienta('Rango no válido');
       await ctx.sesion.actualizarMision(m.id, { rangoFinal: r });
@@ -312,7 +319,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'terminar_mision',
       description:
-        'Termina la misión en curso cuando tú decides que la historia acaba (normas 4). El motor calcula y da la recompensa del rango final: EXP y Ryos (4.2), la misión de academia da además el rango Genin y su equipo (4.1, 15.2). La de academia no se puede fracasar ni abandonar. El resumen es obligatorio y lo verá el jugador en su diario: en 3 a 6 frases, qué pasó, qué decidió el PJ, qué NPC cambiaron con él y qué queda abierto, sin revelar nada que el PJ no sepa. Lo secreto (cómo avanzan los ganchos, planes de los NPC) va en notasSecretas, que solo leerás tú al empezar la próxima sesión. Después cuenta en la narración el rango final y la recompensa.',
+        'Termina la misión en curso cuando tú decides que la historia acaba (normas 4). El motor calcula y da la recompensa del rango final: EXP y Ryos (4.2), la misión de academia da además el rango Genin y su equipo (4.1, 15.2). La de academia no se puede fracasar ni abandonar. La de aprendizaje da la mitad de la EXP y ningún Ryo; con éxito el motor apunta en la ficha lo aprendido y, con éxito o fracaso, el contador de aprendizaje vuelve a 0 (normas 11). El resumen es obligatorio y lo verá el jugador en su diario: en 3 a 6 frases, qué pasó, qué decidió el PJ, qué NPC cambiaron con él y qué queda abierto, sin revelar nada que el PJ no sepa. Lo secreto (cómo avanzan los ganchos, planes de los NPC) va en notasSecretas, que solo leerás tú al empezar la próxima sesión. Después cuenta en la narración el rango final y la recompensa.',
       input_schema: esquema({
         resultado: { type: 'string', enum: ['exito', 'fracaso', 'abandono'] },
         resumen: { type: 'string', description: 'Para el diario del jugador, sin secretos' },
@@ -333,21 +340,35 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       }
       const academia = m.tipo === 'ACADEMIA';
       if (academia && resultado !== 'exito') throw new ErrorHerramienta('La misión de academia no se puede fracasar ni abandonar (normas 4.1)');
+      const aprendizaje = m.tipo === 'APRENDIZAJE';
+      const objetivo = aprendizaje ? (m.objetivoAprendizaje as ObjetivoAprendizaje | null | undefined) : null;
+      if (aprendizaje && !objetivo) throw new ErrorHerramienta('La misión de aprendizaje no tiene objetivo guardado');
       const rangoFinal = m.rangoFinal ?? m.rangoInicial;
-      const premio = academia ? recompensaAcademia() : recompensaMision(MISION_MOTOR[rangoFinal], resultado);
+      // Normas 4.2 y 11: la de aprendizaje da la mitad de la EXP y ningún Ryo.
+      const premio = academia
+        ? recompensaAcademia()
+        : aprendizaje
+          ? recompensaAprendizaje(MISION_MOTOR[rangoFinal], resultado)
+          : recompensaMision(MISION_MOTOR[rangoFinal], resultado);
 
-      // Normas 8.1: cada nivel que se sube da 15 puntos de atributo, 1 de cuerpo y 1 nivel de rama gratis.
+      // Normas 8.1: cada nivel que se sube da 15 puntos de atributo, 1 de cuerpo, 1 nivel de rama gratis y 1 mejora suelta.
       const nivelAntes = nivelPorExp(f.exp);
       const exp = f.exp + premio.exp;
       const nivelDespues = nivelPorExp(exp);
-      const pend = { atributo: 0, cuerpo: 0, ramaGratis: 0, ...((f.pendientes as Record<string, number>) ?? {}) };
+      const pend = { atributo: 0, cuerpo: 0, ramaGratis: 0, mejoraSuelta: 0, ...((f.pendientes as Record<string, number>) ?? {}) };
       for (let n = nivelAntes + 1; n <= nivelDespues; n++) {
         const p = premioDeNivel(n);
         pend.atributo += p.puntosAtributo;
         pend.cuerpo += p.puntosCuerpo;
         pend.ramaGratis += p.nivelRamaGratis;
+        pend.mejoraSuelta += p.mejoraSuelta;
       }
-      const datos = { ...((f.datos as Record<string, unknown>) ?? {}) };
+      let datos = { ...((f.datos as Record<string, unknown>) ?? {}) };
+      // Normas 11: al aprobar, lo aprendido entra en la ficha (con las mejoras elegidas en el formulario).
+      if (aprendizaje && objetivo && resultado === 'exito') {
+        if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
+        datos = await datosTrasAprender(datos, objetivo, ctx.rutaDocs);
+      }
       let rango = f.rango;
       if (academia) {
         // Normas 4.1 y 15.2: pasa a Genin y recibe su equipamiento.
@@ -358,10 +379,12 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       // Normas 13.10: al terminar la misión se recuperan todos los PV y el Chakra.
       const barras = calcularEstado({ ...ctx.partida, ficha: f }).barras!;
       const recuperado = { vidaActual: barras.vidaMax, chakraActual: barras.chakraMax };
-      const contador = actualizarContador(ctx.partida.contadorAprendizaje, {
-        tipo: academia ? 'academia' : 'normal',
-        resultado,
-      });
+      // Normas 11: tras una de aprendizaje (con éxito o fracaso) el contador vuelve a 0.
+      const contador = aprendizaje
+        ? resultado === 'abandono'
+          ? ctx.partida.contadorAprendizaje
+          : contadorTrasAprendizaje()
+        : actualizarContador(ctx.partida.contadorAprendizaje, { tipo: academia ? 'academia' : 'normal', resultado });
       await ctx.sesion.terminarMision(ctx.partida.id, m.id, {
         resultado: resultado === 'exito' ? 'EXITO' : resultado === 'fracaso' ? 'FRACASO' : 'ABANDONO',
         rangoFinal,
@@ -390,6 +413,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         rangoFinal: MISION_MOTOR[rangoFinal],
         recompensa: { exp: premio.exp, ryos: premio.ryos },
         ...(academia ? { nuevoRango: 'Genin', equipo: ['Bandana Ninja', 'Porta-Kunais', 'Porta-Utilidades Ninja'] } : {}),
+        ...(aprendizaje && objetivo
+          ? resultado === 'exito'
+            ? { aprendido: textoObjetivo(objetivo) }
+            : { noAprendido: `No aprende ${textoObjetivo(objetivo)}; la compra queda pendiente (normas 11).` }
+          : {}),
         ...(nivelDespues > nivelAntes
           ? { subeDeNivel: nivelDespues, aviso: 'Dile al jugador que antes de la próxima sesión tiene que repartir sus puntos nuevos en «Ficha de personaje».' }
           : {}),

@@ -322,6 +322,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 - Nivel máximo: **20**.
 - Cada nivel da **15 puntos de atributos** (el nivel 1 incluido; 300 en total al nivel 20), sin mínimo obligatorio en ninguno.
 - Cada nivel da además **1 punto de cuerpo** (Salud, Velocidad, Tenketsu o Sigilo; el del nivel 1 se reparte al crear la ficha) y **+1 nivel gratis en una rama que el PJ ya tenga** (2 mejoras de las 6 de esa rama), respetando el tope de la sección 10. El nivel gratis no da árboles ni ramas nuevas: esos se consiguen con misiones de aprendizaje (sección 11). El primer nivel gratis llega al subir al nivel 2.
+- Cada nivel da también **1 mejora suelta**: una mejora más de una rama que el PJ ya tenga, sin subir su nivel. Llega desde el nivel 2, como el nivel gratis. Una rama no pasa nunca de sus 6 mejoras: si al subirla de nivel le quedan menos de 2 libres, se eligen solo las que queden.
 
 | Nivel | EXP para subir | EXP acumulada |
 |---|---|---|
@@ -487,7 +488,7 @@ Tu rango limita hasta dónde llega tu fama, porque marca el alcance de lo que pu
 > Las técnicas se agrupan en árboles con ramas, y se avanzan con misiones de aprendizaje.
 
 - Un árbol tiene un **jutsu base**, **3 ramas** y, en cada rama, **6 mejoras y 3 especialidades**.
-- Cada rama sube hasta **3 niveles**; cada nivel permite elegir **2 de las 6 mejoras** de esa rama.
+- Cada rama sube hasta **3 niveles**; cada nivel permite elegir **2 de las 6 mejoras** de esa rama. Las mejoras sueltas de la sección 8.1 permiten tener más antes de llegar a nivel 3.
 - Una rama recién obtenida está **activa a nivel 0**: da su jutsu de rama, sin mejoras. Los niveles 1 a 3 se compran después.
 - Cada **3 niveles acumulados** en el árbol se desbloquea una **especialidad** (máximo 3 por árbol, con 9 niveles en total). Desbloquearla no la da: se aprende con una misión de aprendizaje (sección 11), eligiéndola entre las de una rama activa. Las únicas especialidades gratis son las de la creación (abajo), que se suman a las desbloqueadas sin pasar del máximo de 3 ni del tope por nivel de la tabla.
 - **Cómo se consigue un árbol y se avanza en él:** no se compran. Todo se aprende con **misiones de aprendizaje** (sección 11): una para obtener el árbol (recibes su jutsu base y una rama activa con su jutsu base de rama), y otra por cada rama nueva, por cada nivel de rama y por cada especialidad desbloqueada que quieras comprar. Los niveles gratis que da subir de nivel (sección 8.1) no necesitan misión.
