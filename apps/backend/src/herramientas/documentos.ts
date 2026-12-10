@@ -48,14 +48,14 @@ export function leerNorma(rutaDocs: string, documento = 'normas-jugador.md'): He
 const CONSULTABLES = /^(resumen-clanes|tecnicas-(academia|aldeas|generales|invocaciones|senjutsu)|elemento-[a-z]+|clan-[a-z]+-[a-z]+)$/;
 
 /** Solo para el narrador de la Sesión (decisión de Ivan, 19-11-2026): nunca en Creación ni en Normas. */
-const DEL_NARRADOR = /^(personajes-del-mundo|tecnicas-npc|lore)$/;
+const DEL_NARRADOR = /^(personajes-del-mundo|tecnicas-npc|lore|fichas-npc)$/;
 
 export function leerDocumento(rutaDocs: string, opciones: { narrador?: boolean } = {}): Herramienta {
   return {
     definicion: {
       name: 'leer_documento',
       description:
-        'Lee una sección de un documento de consulta: «resumen-clanes» (secciones por aldea o por clan, por ejemplo «Konoha» o «Hyūga»), «tecnicas-academia» (por árbol: «Taijutsu», «Defensivo», «Bukijutsu», «Resistencia»), «tecnicas-aldeas», «tecnicas-generales», «elemento-katon»… y «clan-<aldea>-<clan>» (por ejemplo «clan-konoha-hyuga»). Sin sección, devuelve el índice del documento.',
+        'Lee una sección de un documento de consulta: «resumen-clanes» (secciones por aldea o por clan, por ejemplo «Konoha» o «Hyūga»), «tecnicas-academia» (por árbol: «Taijutsu», «Defensivo», «Bukijutsu», «Resistencia»), «tecnicas-aldeas», «tecnicas-generales», «elemento-katon»… y «clan-<aldea>-<clan>» (por ejemplo «clan-konoha-hyuga»). El narrador también: «personajes-del-mundo», «tecnicas-npc», «lore» y «fichas-npc» (cómo crear la ficha de un NPC, entero). Sin sección, devuelve el índice del documento.',
       input_schema: {
         type: 'object',
         properties: { documento: { type: 'string' }, seccion: { type: 'string' } },
@@ -73,7 +73,7 @@ export function leerDocumento(rutaDocs: string, opciones: { narrador?: boolean }
       const archivo = `${nombre}.md`;
       if (!(await readdir(rutaDocs)).includes(archivo)) throw new ErrorHerramienta(`No existe el documento «${nombre}»`);
       // Los archivos de clan y de elemento son un solo árbol: se devuelven enteros.
-      if (/^(clan|elemento)-/.test(nombre)) return leerDoc(rutaDocs, archivo);
+      if (/^(clan|elemento)-|^fichas-npc$/.test(nombre)) return leerDoc(rutaDocs, archivo);
       const secciones = await seccionesDe(rutaDocs, archivo);
       const consulta = typeof e.seccion === 'string' ? e.seccion.trim() : '';
       if (!consulta) return `Índice de ${nombre}:\n${indice(secciones)}`;

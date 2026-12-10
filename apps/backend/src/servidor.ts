@@ -366,6 +366,7 @@ export function construirServidor(deps: Dependencias) {
           jugadorId: req.jugadorId,
           borrador,
           formulario: datos,
+          sesion: deps.sesion,
         });
       } catch (error) {
         if (error instanceof ErrorNarrador) throw new ErrorConMotivo(error.estado, error.message);

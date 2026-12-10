@@ -7,6 +7,8 @@ import type { Datos, PartidaCargada } from './datos.js';
 import { buscarSeccion, seccionesDe } from './documentos.js';
 import { gastoMicro } from './gasto.js';
 import { comprobarBorrador, comprobarFicha, problemasPersonales, type Borrador } from './herramientas/ficha.js';
+import type { DatosSesion } from './datos-sesion.js';
+import { proponerNpcsIniciales } from './npcs-iniciales.js';
 import type { Redactor } from './redactor.js';
 
 /**
@@ -89,6 +91,8 @@ export async function terminarCreacion(ctx: {
   jugadorId: string;
   borrador: Borrador;
   formulario: DatosFormulario;
+  /** Para guardar los NPC importantes iniciales (normas 16); sin él no se preparan. */
+  sesion?: DatosSesion;
 }): Promise<void> {
   const { borrador, formulario: f } = ctx;
   if (ctx.partida.ficha) throw new ErrorNarrador(409, 'Tu personaje ya está creado');
@@ -121,6 +125,23 @@ export async function terminarCreacion(ctx: {
     { type: 'text', text: datosTexto },
   ];
 
+  // Normas 16 (decisión de Ivan, 10-12-2026): a la vez que el perfil, Claude prepara
+  // los unos 20 NPC importantes iniciales. Si falla, la creación sigue y el
+  // narrador los crea sobre la marcha.
+  const npcs = ctx.sesion
+    ? proponerNpcsIniciales({
+        datos: ctx.datos,
+        redactor: ctx.redactor,
+        rutaDocs: ctx.rutaDocs,
+        jugadorId: ctx.jugadorId,
+        pj: datosTexto,
+        resumen,
+      }).catch((error: unknown) => {
+        console.error('No se han podido preparar los NPC iniciales:', error);
+        return [];
+      })
+    : Promise.resolve([]);
+
   // Una llamada; si lo que devuelve no pasa la comprobación, una segunda con los motivos.
   let ultimo: string[] = [];
   for (let intento = 0; intento < 2; intento++) {
@@ -152,6 +173,7 @@ export async function terminarCreacion(ctx: {
         (ficha.datos.perfil as Record<string, unknown>).avatarImagen = `data:${f.imagen.tipo};base64,${f.imagen.base64}`;
       }
       await ctx.datos.guardarFicha(ctx.partida.id, ficha);
+      for (const n of await npcs) await ctx.sesion!.guardarNpc(ctx.partida.id, n).catch((e: unknown) => console.error('NPC inicial no guardado:', n.nombre, e));
       return;
     }
     ultimo = finales;

@@ -24,6 +24,7 @@ Todos están en la carpeta `docs/` del repositorio `shinobi-gaiden` (fuente com�
 | `tecnicas-invocaciones.md` | Las 12 familias de invocación, con reglas generales | Cualquier pacto o técnica de invocación |
 | `tecnicas-senjutsu.md` | Árbol de Senjutsu: base, rama Sennin, rama Chakura y la rama 3 de Senpō de cada pacto. Reglas en normas 10.1 | Senjutsu, Modo Sennin, Senpō |
 | `tecnicas-npc.md` | Solo para NPC fuertes: 8 caminos especiales y 13 clanes errantes y de aldeas menores. Un NPC tiene un solo camino o clan errante; el PJ no las aprende. Normas 17 | Villanos, bosses, renegados, líderes |
+| `fichas-npc.md` | Cómo crear la ficha de un NPC paso a paso: papel, cálculos, compras y cómo guardarla. Lo usan la preparación de los NPC al crear al PJ y el narrador | Al crear un NPC |
 | `objetos.md` | Catálogo por categorías con tamaño, precio (se divide entre 4), munición y efectos | Compras e inventario |
 | `normas-jugador.md` | Las normas tal como las ve el jugador en «Normas del juego»: versión simplificada, de «tú», con las mismas 7 partes y los mismos números de sección que las normas (con huecos donde se quitó algo). Ver punto 3.1 | Al cambiar una norma que el jugador ve, para copiar el cambio |
 | `app.md` | La app: pantalla de inicio, menú de entrada, creación de personaje (formularios y perfil escrito por Claude al final) y qué hace Claude en cada botón (sesión, misión de aprendizaje, ficha con reparto de puntos por formulario, normas, lista de técnicas, tienda) | Para saber dónde ocurre cada cosa y qué se enseña al jugador |

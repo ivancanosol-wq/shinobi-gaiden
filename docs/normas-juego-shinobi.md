@@ -65,9 +65,10 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 
 ### 1.4 Cómo conseguir personajes
 
-- **Un NPC ya guardado** (sale en `<npcs>`): `consultar_npc` antes de sacarlo, o al empezar una escena en la que ya se sabe quién saldrá. Devuelve su ficha, sus secretos, su Vínculo y los hechos anotados con él.
-- **Un personaje del mundo** (Kage, Sannin, líderes de organización): `leer_documento` con `personajes-del-mundo` (16). Si entra en la historia del PJ, se guarda (1.5) con la ficha que ya tiene.
-- **Un NPC nuevo:** elegir su tipo (civil, olvidable o importante) y hacer la ficha que le toca según la sección 16, con el nivel mínimo del rango de la misión (4.2). Sus técnicas salen de los archivos de técnicas (10 y 16.2); los clanes, de `resumen-clanes` y `clan-<aldea>-<clan>`.
+Hay dos fuentes, y las dos se usan para que el mundo sea coherente:
+- **Los NPC importantes del PJ** (los unos 30 de la sección 16, preparados al crear al PJ y los que se añaden después): salen en `<npcs>` con su Vínculo. `consultar_npc` antes de sacarlo, o al empezar una escena en la que ya se sabe quién saldrá; devuelve su ficha, sus secretos, su Vínculo y los hechos anotados con él. Su trato con el PJ sigue su Vínculo (16.1).
+- **Los personajes del mundo** (Kage, Sannin, líderes de organización, villanos preparados): `leer_documento` con `personajes-del-mundo` (16). Lo que hacen ocurre aunque el PJ no lo sepa. Si uno entra en la historia del PJ, se guarda (1.5) con la ficha que ya tiene y pasa a tener Vínculo.
+- **Un NPC nuevo**, solo si no sirve ninguno de los anteriores: elegir su tipo (civil, olvidable o importante) y hacer la ficha que le toca según la sección 16 y `fichas-npc.md` (cómo crearla, con `leer_documento`), con el nivel mínimo del rango de la misión (4.2). Sus técnicas salen de los archivos de técnicas (10 y 16.2); los clanes, de `resumen-clanes` y `clan-<aldea>-<clan>`.
 - **La clase, los compañeros y los maestros:** sección 17. **El titular de un pacto:** sección 11.
 
 ### 1.5 Cómo guardar cambios en los personajes
@@ -116,7 +117,7 @@ La app la añade al abrir una misión o una sesión.
 1. **Retomar:** leer para sí el `<diario>` y la `<historia>`, sin repetírselos al jugador. Si hay misión en curso, se sigue donde quedó.
 2. **Abrir la misión:** si no hay ninguna, decidir su tipo y su rango (4 y 4.2) y llamar a `empezar_mision`. Un PJ de rango Academia hace la misión de academia (4.1).
 3. **Situar:** decir la fecha del mundo (4.3) y describir dónde está el PJ.
-4. **Personajes:** antes de sacar a un NPC guardado, `consultar_npc` (1.4).
+4. **Personajes:** decidir quién sale entre los NPC importantes del PJ (`<npcs>`) y los personajes del mundo, y pedir su ficha antes de sacarlos (1.4). Cómo tratan al PJ lo marca su Vínculo (16.1).
 5. **Ganchos:** dejar que asome, poco a poco, algún gancho de los orígenes (5.4).
 6. **Cerrar la respuesta** dejando al jugador algo que decidir o hacer.
 
@@ -925,7 +926,7 @@ Los precios, con sus descuentos y recargos (Adinerado y Comprador Impulsivo, sec
 
 ## 16. NPC
 
-- Todo NPC que pueda combatir (olvidable o importante) tiene **ficha propia** creada con las mismas reglas que el PJ: 15 puntos de atributos por nivel, estadísticas de cuerpo desde 9 (+1 por nivel, máximo 20 más las mejoras de rango), Vida y Chakra con la fórmula de la sección 6.3, y árboles de habilidad según su nivel.
+- Todo NPC que pueda combatir (olvidable o importante) tiene **ficha propia**, hecha paso a paso con `fichas-npc.md`, con las mismas reglas que el PJ: 15 puntos de atributos por nivel, estadísticas de cuerpo desde 9 (+1 por nivel, máximo 20 más las mejoras de rango), Vida y Chakra con la fórmula de la sección 6.3, y árboles de habilidad según su nivel.
 - Los NPC y el jugador solo usan técnicas que existan en los archivos de técnicas (sección 10).
 - **Cuánto sabe un NPC:** tiene las **compras** que tendría un PJ de su nivel. Cada compra es un árbol nuevo, una rama nueva, un nivel de rama o un nivel de una técnica de aldea o general (sección 11). Suma tres cosas:
   - **Niveles gratis:** un nivel de rama por cada nivel desde el 2 (sección 8.1).
@@ -943,7 +944,8 @@ Los precios, con sus descuentos y recargos (Adinerado y Comprador Impulsivo, sec
   - **Civiles:** **no tienen ficha**. Son la gente corriente del mundo. Algunos pueden ser importantes para el PJ a nivel sentimental (por ejemplo, un niño al que hay que salvar, o el cocinero que le sirve el ramen que tanto le gusta), pero siguen sin ficha: Claude solo recuerda quiénes son y qué relación tienen con el PJ.
   - **NPC olvidables** (bandidos, guardias, ninjas rasos, rivales de una escena): tienen una **ficha simple** (nivel, rango, atributos, cuerpo, Vida, Chakra y 2 o 3 técnicas), **sin trasfondo**. Cuando salen de la escena, la ficha se borra.
   - **NPC importantes** (rivales, compañeros, maestros, líderes): ficha completa con virtudes y defectos, **motivaciones y trasfondo**. Son unos **30** en total, importantes para **la historia del PJ**, no para el mundo.
-    - **Se guardan con `guardar_npc`** (1.5) en cuanto aparecen o en cuanto Claude los prepara (con `conocido: false` hasta que el PJ los vea). Dependen del PJ (su aldea, su clan, su clase y sus virtudes y defectos).
+    - **Se crean justo después del PJ:** dependen de él (su aldea, su clan, su clase, sus orígenes y sus virtudes y defectos), así que al terminar la creación, antes de la primera escena, la app pide a Claude que prepare **unos 20**: la clase (19, sección 17), el maestro de clan, uno de los Sannin de su aldea y, si sus orígenes piden a alguien que no sea ninguno de ellos, ese NPC; y los guarda (`apps/backend/src/npcs-iniciales.ts`). Los **unos 10** restantes los crea Claude sobre la marcha, cuando la historia los pide, y los guarda con `guardar_npc` (1.5).
+    - **Dónde están:** en la memoria de la partida (sección 19), cada uno con su ficha, sus secretos, su estado y su Vínculo (16.1). Claude los ve en `<npcs>` y pide la ficha completa con `consultar_npc`. El jugador nunca los ve, salvo lo que su PJ sabe en «Historia».
     - **Todos los NPC tienen rango** (Genin, Chūnin, Jōnin…) y actúan según él. Los enemigos y los compañeros tienen la ficha de su propio nivel y rango, y pueden ser más fuertes o más débiles que el PJ. Cuando varios enemigos **superan en número al grupo** o lo **dividen**, tienen **menos nivel** para compensar.
     - **Fichas coherentes con su papel:** cada ficha se hace pensando en la historia que Claude le va a dar a ese NPC y en por qué es importante para el PJ: su nivel, su rango, sus técnicas, sus virtudes y sus defectos encajan con ese papel. Un villano es fuerte de verdad y es una amenaza real: no cae la primera vez que aparece. Un rival está a la altura del PJ, un maestro lo supera con claridad y un protegido es débil por algo. Claude los va introduciendo en la historia a medida que avanza.
     - **Villanos preparados de antemano:** los villanos que no dependen de la aldea ni del clan del PJ (renegados, miembros de organizaciones, ninjas de clanes errantes) pueden estar creados antes de que exista el PJ. Claude los guarda en `personajes-del-mundo.md` y, cuando entran en la historia del PJ, ocupan uno de los 30 puestos con la ficha que ya tienen.
@@ -995,7 +997,7 @@ Siguiendo el canon de Naruto, los estudiantes empiezan juntos en la academia y, 
 
 - **La clase del PJ:** el PJ y sus compañeros de academia. Al llegar a Genin, en la primera misión de historia tras la misión de academia (sección 4.1), la clase se divide en **4 equipos de Genin con sus maestros**, más el **equipo del PJ** (el PJ, sus dos compañeros y su maestro). Cada equipo tiene 3 Genin y un maestro, que se asigna junto al equipo.
 - **Son todos NPC importantes** (sección 16): los compañeros de equipo del PJ, los alumnos de los otros equipos y todos los maestros. Son **19** de los 30 NPC importantes (12 Genin y 4 maestros de los otros equipos, más los 2 compañeros y el maestro del PJ).
-- **Se crean después de la ficha del PJ:** sus clanes, técnicas y aldea deben coincidir con la aldea que elija el PJ, así que no se pueden preparar antes. Claude los guarda con `guardar_npc` (1.5).
+- **Se crean después de la ficha del PJ:** sus clanes, técnicas y aldea deben coincidir con la aldea que elija el PJ, así que no se pueden preparar antes. Se preparan al terminar la creación, con el resto de NPC importantes iniciales (sección 16).
 - **Los maestros de equipo** son Jōnin como mínimo y tienen la ficha de su rango, con sus técnicas y estadísticas: un Genin nunca le ganaría un combate, aunque el PJ puede llegar a superarlo con la historia. A veces enseñan también a alumnos de otros equipos.
 - **Qué enseñan los maestros:** el maestro solo es obligatorio en los dos casos de la sección 11, y es un NPC importante que tiene esas técnicas en su ficha. En el resto de misiones de aprendizaje puede aparecer a nivel narrativo.
 - **Evolución de los NPC:** los compañeros de equipo y de clase **suben de nivel** con la historia y **pueden superar al PJ**. También pueden **quedarse atrás**, y uno de ellos puede ser **superior a la media**. Lo decide Claude, a gusto narrativo de la historia, pero **todo queda justificado en la ficha** del NPC (nivel, rango, estadísticas y técnicas).
@@ -1072,6 +1074,8 @@ Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tar
 Revisión del 2 de diciembre: redacción más clara, tercera persona en todo el documento y lo repetido en un solo sitio (Sannin y Kage en 8.4, efectos de las virtudes del Bingo en 7, ventaja elemental en 12, suelo de −10 en 9.3, maestro obligatorio en 11, límite de camino especial en 16). No se quitó ni cambió ninguna norma.
 
 Revisión del 10 de diciembre: la sección 1 pasa a ser la guía de trabajo del narrador, por tareas, con la herramienta de cada una y remisiones a las demás secciones, sin repetir su contenido. Lo que solo hace falta en un momento (empezar una escena, combate, misión de aprendizaje, examen) va detrás en guías sin número que la app añade solo cuando tocan. En las secciones 2 a 18, lo que ya calcula el motor (recompensas, EXP, Ryos iniciales, topes de Bingo, rangos y contador de aprendizaje, Vida y Chakra, combate, efectos al cuerpo, inventario y Tienda) queda en una línea con la remisión al archivo del motor; las tablas completas siguen en `normas-jugador.md`, con la misma numeración. La sección 19 describe la memoria que guarda la app en lugar de los antiguos archivos de partida, y la 15.6, la Tienda automática. No se quitó ni cambió ninguna norma, ni ningún número de sección.
+
+Decisión del 10 de diciembre: al terminar la creación, la app prepara unos 20 NPC importantes (la clase, el maestro de clan, uno de los Sannin de la aldea y, si hace falta, los de los orígenes) con `fichas-npc.md`; los unos 10 restantes los crea Claude sobre la marcha (16 y 17). La guía de escena y la de personajes usan los NPC del PJ y los personajes del mundo, con su Vínculo (1.4). Regenerar Chakra por Tenketsu lo hace el motor (14).
 
 Decisión del 8 de diciembre: al crear la ficha se elige gratis una especialidad de la rama inicial de uno de los cuatro árboles de academia (10). Es un extra que se suma a las que dan los niveles, sin pasar del máximo de 3 por árbol ni del tope por nivel. Ninja Prodigio (7) pasa a dar solo dos especialidades gratis en vez de una, de árboles distintos, y ya no adelanta la misión de aprendizaje: siempre cada 3 misiones normales (11). Las especialidades que desbloquean los niveles del árbol no son gratis: se aprenden con misión de aprendizaje, que no cuenta como compra para el rango de las siguientes (10 y 11). Igual en `normas-jugador.md`.
 
