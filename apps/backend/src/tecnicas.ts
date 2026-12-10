@@ -160,6 +160,7 @@ export async function catalogoTecnicas(rutaDocs: string): Promise<CategoriaCatal
 /** «- **Nombre** (Yin · Nivel 1 · 40 de Chakra | 30 por Turno · UCHI101B)», a veces con texto detrás. */
 const INICIO_TECNICA = /^- \*\*(.+?)\*\*\s*\(/;
 const ID = /^[A-Z]{3,}(\d{3}[A-Z])?$/;
+const NOTA_INTERNA = /^\*[^*]+\*$/;
 
 /** Nombre, lo de dentro del paréntesis (respetando paréntesis anidados) y lo que va detrás. */
 function leerLineaTecnica(linea: string): { nombre: string; datos: string; resto: string } | null {
@@ -174,7 +175,11 @@ function leerLineaTecnica(linea: string): { nombre: string; datos: string; resto
   if (nivel > 0) return null;
   const datos = linea.slice(m[0].length, k - 1);
   if (!datos.includes('·')) return null;
-  return { nombre: m[1]!, datos, resto: linea.slice(k).replace(/^[\s.:—–-]+/, '').trim() };
+  let resto = linea.slice(k).replace(/^[\s.:—–-]+/, '').trim();
+  // Una nota entera en cursiva detrás de los datos es una aclaración del documento
+  // (p. ej. de dónde sale el nombre): la lee el narrador, pero no la ve el jugador.
+  if (NOTA_INTERNA.test(resto)) resto = '';
+  return { nombre: m[1]!, datos, resto };
 }
 
 /** Quita la sangría de la técnica; las tablas se pegan al margen para el Markdown de la app. */

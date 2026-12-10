@@ -68,6 +68,13 @@ describe('Lista de técnicas (app.md 8)', () => {
     expect(total).toBeGreaterThan(900);
   });
 
+  it('no enseña al jugador las notas en cursiva del documento (Kōsoku Shime)', async () => {
+    const t = (await documentoTecnicas(rutaDocs, 'tecnicas-academia', 'Taijutsu'))!;
+    const k = t.secciones.flatMap((s) => s.bloques).find((b) => b.tipo === 'tecnica' && b.nombre === 'Kōsoku Shime');
+    expect(k?.tipo === 'tecnica' && k.cuerpo).toMatch(/^- La primera vez que un oponente/);
+    expect(k?.tipo === 'tecnica' && k.cuerpo).not.toMatch(/foro|renombrada/);
+  });
+
   it('documento o parte que no existe: null', async () => {
     expect(await documentoTecnicas(rutaDocs, 'tecnicas-npc')).toBeNull();
     expect(await documentoTecnicas(rutaDocs, 'tecnicas-aldeas', 'Atlantis')).toBeNull();
