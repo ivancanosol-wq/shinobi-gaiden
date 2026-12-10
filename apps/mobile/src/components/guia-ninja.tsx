@@ -52,7 +52,8 @@ function Brazo({ manga }: { manga: string }) {
  * Trajes del mismo personaje (idea de Ivan, 10-12-2026): Claude es siempre él.
  * - ninja: narrador de la partida (Sesión y Aprendizaje) y tutorial.
  * - sensei: chats off-rol de Normas y Ficha, con haori y un pergamino.
- * - vendedor: la Tienda, con chaqueta de tendero, farolillos y un ryo en la mano.
+ * - vendedor: la Tienda, con sugegasa (sombrero de paja), chaqueta de tendero,
+ *   farolillos y un ryo en la mano.
  */
 export type TrajeGuia = 'ninja' | 'sensei' | 'vendedor';
 
@@ -153,6 +154,10 @@ export function AvatarGuia({
             <Stop offset="0" stopColor="#26211E" />
             <Stop offset="1" stopColor="#0A0908" />
           </LinearGradient>
+          {/* Con sombrero no asoma el pelo de arriba */}
+          <ClipPath id="guiaBajoSombrero">
+            <Rect x={0} y={28} width={100} height={72} />
+          </ClipPath>
           <ClipPath id="guiaCirculo">
             <Circle cx={50} cy={50} r={50} />
           </ClipPath>
@@ -180,6 +185,7 @@ export function AvatarGuia({
               <Path d="M8 15 L16 15 M8 23 L16 23 M84 17 L92 17 M84 25 L92 25" stroke="#7A1A18" strokeWidth={0.8} />
             </>
           ) : null}
+          <G clipPath={traje === 'vendedor' ? 'url(#guiaBajoSombrero)' : undefined}>
           {/* Pelo de atrás */}
           <Path
             d="M32 50 L15 44 L27 38 L9 26 L29 27 L20 8 L38 20 L45 0 L53 18 L66 3 L65 21 L85 10 L73 29 L93 29 L73 39 L85 47 L68 50 Z"
@@ -191,6 +197,7 @@ export function AvatarGuia({
               fill={GUIA.puntas}
             />
           ) : null}
+          </G>
           {/* Camisa negra de cuello alto y malla */}
           <Path d="M6 100 C9 82 25 72 40 69 L60 69 C75 72 91 82 94 100 Z" fill="url(#guiaTraje)" />
           <Path d="M42 70 L50 82 L58 70 Z" fill="#45403C" />
@@ -218,6 +225,7 @@ export function AvatarGuia({
           ) : (
             <Path d="M47 53.6 L53 53.4" stroke="#4A2C22" strokeWidth={1} fill="none" strokeLinecap="round" />
           )}
+          <G clipPath={traje === 'vendedor' ? 'url(#guiaBajoSombrero)' : undefined}>
           {/* Flequillo y mechones */}
           <Path
             d="M33.5 44 L31 29 C34 22 42 18 50 18 C58 18 66 22 69 29 L66.5 44 L63 34.5 L60 41.5 L56.5 31.5 L52.5 39.5 L47.5 30.5 L44 39 L40 32.5 L37 41.5 Z"
@@ -234,6 +242,22 @@ export function AvatarGuia({
             strokeLinecap="round"
             opacity={0.9}
           />
+          </G>
+          {traje === 'vendedor' ? (
+            <G>
+              {/* Sugegasa: sombrero cónico de paja del tendero */}
+              <Path d="M8 32 L50 4 L92 32 Z" fill="#D4AE62" />
+              <Path d="M50 4 L92 32 L70 32 Z" fill="#B48C40" opacity={0.55} />
+              <Path
+                d="M50 4 L22 32 M50 4 L36 32 M50 4 L50 33 M50 4 L64 32 M50 4 L78 32 M29 18 L71 18 M19 25 L81 25"
+                stroke="#8E6A2A"
+                strokeWidth={0.7}
+                opacity={0.8}
+              />
+              <Ellipse cx={50} cy={32.5} rx={45} ry={4.5} fill="#C9A255" stroke="#8E6A2A" strokeWidth={0.8} />
+              <Circle cx={50} cy={4.5} r={2} fill="#8E6A2A" />
+            </G>
+          ) : null}
           {/* Brazos y sello de manos con chakra */}
           <Brazo manga={t.manga} />
           <G transform="translate(100 0) scale(-1 1)">
