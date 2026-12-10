@@ -10,7 +10,8 @@ import { gastoMicro } from './gasto.js';
 import { leerDocumento, leerNorma, leerTecnica } from './herramientas/documentos.js';
 import { comprobarBorrador, guardarFicha } from './herramientas/ficha.js';
 import { buscarSeccion, seccionesDe } from './documentos.js';
-import type { DatosSesion } from './datos-sesion.js';
+import type { DatosSesion, EntradaDiario } from './datos-sesion.js';
+import { diarioParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type Antecedentes, type MisionDiario } from './memoria.js';
 import { herramientasSesion, RANGO_MOTOR } from './herramientas/sesion.js';
 import { aperturaCreacion, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
@@ -206,6 +207,35 @@ async function peticionAprendizaje(ctx: ContextoTurno, previos: MensajeChat[], c
   return peticionSesion(ctx, previos, contenido, 'APRENDIZAJE');
 }
 
+function misionDelDiario(d: EntradaDiario): MisionDiario {
+  const titulo = d.tipo === 'ACADEMIA' ? 'misión de academia' : d.tipo === 'APRENDIZAJE' ? `misión de aprendizaje ${d.rangoFinal}` : `misión ${d.rangoFinal}`;
+  return { titulo, fechaMundo: d.recompensa.fechaMundo, resultado: d.resultado.toLowerCase(), resumen: d.resumen, notasSecretas: d.notasSecretas };
+}
+
+/** Junta las misiones viejas en un párrafo con una llamada barata a Claude y lo guarda. */
+async function rehacerAntecedentes(ctx: ContextoTurno, diario: MisionDiario[], previos: Antecedentes | null): Promise<Antecedentes | null> {
+  const { texto, hasta } = pedidoAntecedentes(diario, previos);
+  try {
+    const r = await ctx.narrador({
+      modelo: MODELO_CONSULTAS,
+      sistema: [
+        {
+          type: 'text',
+          text: 'Eres el narrador de una partida de rol de Shinobi y llevas tu propia memoria. Junta los antecedentes que ya tenías y las misiones nuevas en un solo párrafo de 6 a 10 frases: lo que sigue importando para la historia (relaciones, promesas, deudas, enemigos, secretos y ganchos abiertos, cambios del PJ). Deja fuera lo que ya no tiene consecuencias. Puedes incluir secretos: solo lo lees tú. Texto plano, en español, sin introducción.',
+        },
+      ],
+      mensajes: [{ role: 'user', content: texto }],
+    });
+    await ctx.datos.sumarGasto(ctx.jugadorId, gastoMicro(r.modelo ?? MODELO_CONSULTAS, r.uso));
+    await ctx.sesion!.guardarAntecedentes(ctx.partida.id, r.texto, hasta);
+    return { texto: r.texto, hasta };
+  } catch (error) {
+    // Si falla, se sigue con lo que había: las misiones viejas salen en una línea.
+    if (error instanceof ErrorNarrador) return previos;
+    throw error;
+  }
+}
+
 async function peticionSesion(
   ctx: ContextoTurno,
   previos: MensajeChat[],
@@ -216,6 +246,12 @@ async function peticionSesion(
   if (!f) throw new ErrorNarrador(409, 'Primero crea tu personaje');
   if (!ctx.sesion) throw new Error('Falta el acceso a los datos de la sesión');
   const estado = await ctx.sesion.contexto(ctx.partida.id);
+  const diario = estado.diario.map(misionDelDiario);
+  estado.antecedentes ??= null;
+  // Cada cinco misiones viejas, Claude (Haiku) las junta en el párrafo de antecedentes.
+  if (tocaRehacerAntecedentes(diario.length, estado.antecedentes ?? null)) {
+    estado.antecedentes = await rehacerAntecedentes(ctx, diario, estado.antecedentes ?? null);
+  }
   const datos = (f.datos ?? {}) as { origenes?: { bloque: string; nombre: string; significado: string; gancho?: string }[] };
   const m = estado.mision;
   // La misión de aprendizaje va en su propia pantalla (app.md 5).
@@ -241,10 +277,8 @@ async function peticionSesion(
         // Solo quién es y cómo trata al PJ; la ficha completa se pide con consultar_npc.
         .map((n) => `- ${n.nombre} (${n.papel}, ${n.rango}, ${n.estado}). Vínculo ${n.vinculo}: ${tratoPorVinculo(n.vinculo)}.`)
         .join('\n') || 'Todavía ninguno.',
-    diario:
-      estado.diario
-        .map((d, i) => `${i + 1}. ${d.recompensa.fechaMundo}, ${d.tipo === 'ACADEMIA' ? 'misión de academia' : d.tipo === 'APRENDIZAJE' ? `misión de aprendizaje ${d.rangoFinal}` : `misión ${d.rangoFinal}`} (${d.resultado.toLowerCase()}): ${d.resumen}${d.notasSecretas ? ` [Secreto: ${d.notasSecretas}]` : ''}`)
-        .join('\n') || 'Todavía no ha terminado ninguna misión.',
+    // Memoria que envejece: la última misión entera, las 4 anteriores en una línea, el resto en antecedentes.
+    diario: diarioParaNarrador(diario, estado.antecedentes ?? null),
     historia: estado.historia.map((h) => `- ${h.fechaMundo}: ${h.resumen}`).join('\n') || 'Nada anotado todavía en esta misión.',
   });
   return {
