@@ -220,13 +220,14 @@ export function buscarObjeto(catalogo: readonly ObjetoCatalogo[], nombre: string
 }
 
 /* ------------------------------------------------------------------ Vendedor */
-/* Frases predefinidas del vendedor (sin IA, decisión del usuario, 6-12-2026). */
+/* Frases predefinidas del vendedor (sin IA, decisión del usuario, 6-12-2026).
+   El vendedor es Claude disfrazado de tendero, como su avatar (Ivan, 10-12-2026). */
 
 /** Saludo al entrar en la tienda (normas 15.6: tienda del lugar donde está el PJ). */
 export function saludoVendedor(lugar: string): string {
   return lugar === "De camino"
-    ? "Una campanilla suena al abrir la puerta de un puesto junto al camino. Detrás del mostrador, una mujer mayor con un pañuelo en la cabeza levanta la vista. «Pasa, viajero. Mira lo que quieras y dime qué te llevas.»"
-    : `Una campanilla suena al abrir la puerta de la tienda de armas de ${lugar}. Detrás del mostrador, un hombre mayor con delantal de cuero levanta la vista de la piedra de afilar. «Pasa, pasa. Mira lo que quieras de las estanterías y dime qué te llevas.»`;
+    ? "Una campanilla suena al abrir la puerta de un puesto junto al camino. Detrás del mostrador, un tendero joven de ojos rojos, con un sombrero cónico de paja sobre el pelo blanco y chaqueta parda de comerciante, hace girar un ryo entre los dedos. «Pasa, viajero. Mira lo que quieras y dime qué te llevas.»"
+    : `Una campanilla suena al abrir la puerta de la tienda de armas de ${lugar}. Detrás del mostrador, un tendero joven de ojos rojos, con un sombrero cónico de paja sobre el pelo blanco y chaqueta parda de comerciante, levanta la vista de la piedra de afilar. «Pasa, pasa. Mira lo que quieras de las estanterías y dime qué te llevas.»`;
 }
 
 const CIERRES_VENTA = [
