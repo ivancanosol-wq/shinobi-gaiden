@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
+import { useCatalogoTecnicas } from '@/api/consultas';
 import type { FichaPJ } from '@/api/tipos';
 import { ALDEAS } from '@/aldeas';
 import { Avatar } from '@/components/avatar';
@@ -18,6 +19,7 @@ import {
   nombreFama,
 } from '@/components/ficha-partes';
 import { Icono } from '@/components/iconos';
+import { abrirTecnicaEn, entradaDeArbol } from '@/components/tecnicas-partes';
 import { Panel } from '@/components/panel';
 import { Pergamino } from '@/components/pergamino';
 import { useTema } from '@/components/tema';
@@ -52,6 +54,12 @@ export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepart
   const sumaRasgos = [...ficha.virtudes, ...ficha.defectos].reduce((s, r) => s + r.valor, 0);
   const { pendientes } = ficha;
   const hayPendientes = pendientes.atributos + pendientes.cuerpo + pendientes.nivelesRama + (pendientes.mejorasSueltas ?? 0) > 0;
+  const { data: catalogo } = useCatalogoTecnicas();
+  /** Cada técnica de la ficha lleva a su ficha en el catálogo. */
+  const abrirDe = (a: FichaPJ['arboles'][number]) => {
+    const entrada = entradaDeArbol(catalogo, a);
+    return entrada ? (t: string) => abrirTecnicaEn(entrada, t) : undefined;
+  };
   const arbolesAcademia = ficha.arboles.filter((a) => a.tipo === 'ACADEMIA');
   const otrosArboles = ficha.arboles.filter((a) => a.tipo !== 'ACADEMIA');
 
@@ -204,19 +212,25 @@ export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepart
       <Seccion id="tecnicas" marcar={marcar}>
         <Panel titulo="Árboles de habilidad">
           {otrosArboles.map((a) => (
-            <TarjetaArbol key={a.nombre} arbol={a} nivelPJ={ficha.nivel} />
+            <TarjetaArbol key={a.nombre} arbol={a} nivelPJ={ficha.nivel} abrirTecnica={abrirDe(a)} />
           ))}
           <Text style={[styles.subtitulo, { color: paleta.texto }]}>Árboles de la academia</Text>
           {arbolesAcademia.map((a) => (
-            <TarjetaArbol key={a.nombre} arbol={a} nivelPJ={ficha.nivel} />
+            <TarjetaArbol key={a.nombre} arbol={a} nivelPJ={ficha.nivel} abrirTecnica={abrirDe(a)} />
           ))}
         </Panel>
         {ficha.pasivas?.length ? (
           <Panel titulo="Pasivas">
             {ficha.pasivas.map((p) => (
               <View key={p.id} style={styles.origen}>
-                <Text style={[styles.bloque, { color: paleta.textoSuave }]}>{p.arbol.toUpperCase()}</Text>
-                <Text style={[styles.origenNombre, { color: paleta.texto }]}>{p.nombre}</Text>
+                {/* El árbol solo si se llama distinto que la técnica (Bukijutsu, Katon… no se repiten). */}
+                <Text style={[styles.origenNombre, { color: paleta.texto }]}>
+                  {p.nombre}
+                  {p.arbol.toLowerCase() !== p.nombre.toLowerCase() ? (
+                    <Text style={[texto.cuerpo, { color: paleta.textoSuave, fontWeight: '400' }]}>{` · ${p.arbol}`}</Text>
+                  ) : null}
+                </Text>
+                {p.resumen ? <Text style={texto.cuerpo}>{p.resumen}</Text> : null}
                 <Text style={[texto.cuerpo, { fontWeight: '700' }]}>{p.efecto}</Text>
               </View>
             ))}

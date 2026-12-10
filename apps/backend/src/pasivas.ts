@@ -1,4 +1,4 @@
-import { calcularEfecto, descuentoYinYang, leerDatosTecnica, naturalezaYinYang, type Atributos } from '@shinobi/motor';
+import { calcularEfecto, descuentoYinYang, leerDatosTecnica, naturalezaYinYang, resumenPasiva, type Atributos } from '@shinobi/motor';
 
 import { arbolDe, opcionTecnica } from './creacion.js';
 import { tecnicasDe } from './documentos.js';
@@ -18,6 +18,8 @@ export interface PasivaPJ {
   /** Efecto con los números ya calculados: «4 de Velocidad - 4 de Daño». */
   efecto: string;
   descripcion: string;
+  /** Una frase para el jugador (motor resumen-pasivas.ts). */
+  resumen: string;
 }
 
 const ACADEMIA = ['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia'];
@@ -50,7 +52,7 @@ export async function pasivasDelPJ(ficha: { atributos: unknown; datos: unknown }
     const efecto = yy
       ? `Técnicas ${yy}: −${descuentoYinYang(lista(o.ramas).map((r) => ({ nivel: Number((r as { nivel?: unknown })?.nivel) || 0 })))} de Chakra (lo cobra usar_tecnica)`
       : calcularEfecto(op.efecto, atr);
-    res.push({ arbol: nombre.replace(/^Clan\s+/, ''), nombre: op.nombre, id: base.id, efecto, descripcion: op.descripcion });
+    res.push({ arbol: nombre.replace(/^Clan\s+/, ''), nombre: op.nombre, id: base.id, efecto, descripcion: op.descripcion, resumen: resumenPasiva(base.id) });
   }
   return res;
 }
