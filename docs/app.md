@@ -70,7 +70,7 @@ Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (norma
 
 ## 6. Ficha de personaje
 
-- Muestra la **ficha completa** del PJ, con sus objetos, sacada de la base de datos, con la estructura fija de las normas (sección 5.3).
+- Muestra la **ficha completa** del PJ, con sus objetos, sacada de la base de datos, con la estructura fija de las normas (sección 5.3). De las técnicas solo enseña las **pasivas**; los árboles y las técnicas se ven en «Lista de técnicas» (pestaña «Mis técnicas»).
 - **Repartir** los puntos de atributo, el punto de cuerpo, el nivel de rama gratis y la mejora suelta al subir de nivel: se hace con un **formulario, sin IA** (botón «Repartir ahora»). El código comprueba los límites y recalcula Vida y Chakra.
 - El chat («Preguntar») es **off-rol**, lo atiende el guía ninja (Claude, con Haiku) y sirve para:
   - **Entender la ficha:** qué técnicas tiene el PJ, cuáles podrá aprender al subir de nivel o en la próxima misión de aprendizaje, de dónde sale cada número y qué hacen sus virtudes y defectos. Claude lee los documentos de técnicas de sus árboles para no inventar nada.
