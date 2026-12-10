@@ -170,6 +170,9 @@ export function calcularFormula(formula: string, atr: Atr): number | null {
     const r = m[3] === "/" ? a / n : m[3] === "+" ? a + n : m[3] === "-" ? a - n : a * n;
     return Math.floor(r);
   }
+  // «MFUE+MDES», «MDES+MINT»: suma de dos (Agarre, Esquiva).
+  m = new RegExp(`^${ATRIBUTO}\\+${ATRIBUTO}$`).exec(f);
+  if (m) return valorAtributo(m[1]!, m[2] as "FUE" | "DES" | "CCK" | "INT", atr) + valorAtributo(m[3]!, m[4] as "FUE" | "DES" | "CCK" | "INT", atr);
   m = new RegExp(`^(\\d+)-${ATRIBUTO}$`).exec(f);
   if (m) return Number(m[1]) - valorAtributo(m[2]!, m[3] as "FUE" | "DES" | "CCK" | "INT", atr);
   return null;
@@ -220,7 +223,7 @@ export interface EfectoCalculado {
  */
 export function efectosDe(efecto: string, atr: Atr, nivel: number): EfectoCalculado[] {
   return efecto
-    .split(/\s+-\s+/)
+    .split(/\s+-\s+|,\s+(?=\[)/) // «… - […]» y «…, […]» (Golpe Rápido, Agarre)
     .map((p) => p.trim())
     .filter(Boolean)
     .map((p) => {

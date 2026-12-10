@@ -6,6 +6,8 @@ import {
   curar,
   desactivarMantenida,
   empezarCombate,
+  entablarTaijutsu,
+  romperEntablado,
   estadoCombate,
   efectosDe,
   finDeTurno,
@@ -366,5 +368,53 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, turno, terminar];
+  const entablar: Herramienta = {
+    definicion: {
+      name: 'entablar_taijutsu',
+      description:
+        'Entablar Taijutsu (normas 13.5). «resolver»: los dos han lanzado ya su maniobra con usar_tecnica o tecnica_npc (Golpe Rápido TAIJ001R, Golpe Fuerte TAIJ002R o Agarre TAIJ003R, con sus mejoras), elegida sin saber la del otro. El motor compara: comparativa de la maniobra, +[MFUEx1] a quien vence en el piedra, papel o tijera y a quien ganó el anterior con Agarre; con la misma maniobra, Golpe Rápido y Golpe Fuerte comparan el daño. Quien gana aplica su Taijutsu sin esquiva ni bloqueo; empate, se anulan. Dentro del entablado las maniobras no gastan cooldown. tecnicasA/tecnicasB: IDs de otras técnicas que suben la comparativa de ese lado (por ejemplo Uke Nagashi, TAIJ101E); [] si ninguna. «romper»: a se aleja; los dos pasan 1 turno sin poder entablar (b se ignora). Quien está agarrado no puede romperlo.',
+      input_schema: esquema({
+        accion: { type: 'string', enum: ['resolver', 'romper'] },
+        a: { type: 'string' },
+        b: { type: 'string' },
+        tecnicasA: { type: 'array', items: { type: 'string' } },
+        tecnicasB: { type: 'array', items: { type: 'string' } },
+      }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      if (d.accion === 'romper') {
+        const r = romperEntablado(c, texto(d.a, 'a'));
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        await guardarCombate(ctx, c);
+        return { ...r, estado: estadoCombate(c) };
+      }
+      if (d.accion !== 'resolver') throw new ErrorHerramienta('«accion» debe ser «resolver» o «romper»');
+      const a = participante(c, d.a, 'a');
+      const b = participante(c, d.b, 'b');
+      const extra = async (p: Participante, ids: unknown) => {
+        let suma = 0;
+        for (const id of Array.isArray(ids) ? ids : []) {
+          if (typeof id !== 'string' || !id.trim()) continue;
+          if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
+          const t = await tecnicaParaUso(ctx.rutaDocs, id);
+          if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
+          const v = efectosDe(t.efecto, atributosEnCombate(p), numeroDeNivel(t.datos.nivel))
+            .filter((x) => x.valor !== null && /comparativa/i.test(x.tipo) && !/control/i.test(x.tipo))
+            .reduce((s2, x) => s2 + x.valor!, 0);
+          if (v <= 0) throw new ErrorHerramienta(`${t.tecnica.nombre} (${t.tecnica.id}) no sube la comparativa en Entablar Taijutsu.`);
+          suma += v;
+        }
+        return suma;
+      };
+      const r = entablarTaijutsu(c, a.nombre, b.nombre, { a: await extra(a, d.tecnicasA), b: await extra(b, d.tecnicasB) });
+      if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+      await guardarCombate(ctx, c);
+      return { ...r, estado: estadoCombate(c) };
+    },
+  };
+
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, turno, terminar];
 }

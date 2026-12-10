@@ -4,6 +4,8 @@ import {
   atributosEnCombate,
   cambiarTamano,
   efectosAlCuerpo,
+  entablarTaijutsu,
+  romperEntablado,
   motivoSoloDefensa,
   empezarCombate,
   estadoCombate,
@@ -289,5 +291,50 @@ describe("Instinto de Supervivencia, Voluntad Vacilante, Gigante y Diminuto (nor
     registrarTecnica(t!, bloqueo);
     registrarTecnica(r!, katon);
     expect(resolverAtaque(c, r!.nombre, t!.nombre, "bloqueo")).toHaveProperty("motivo");
+  });
+});
+
+describe("Entablar Taijutsu (normas 13.5)", () => {
+  // Takeo: FUE 20 (M1), DES 30 (M2). Ren: FUE 10 (M1), DES 10 (M1).
+  const rapido = (fue: number, des: number) => tec("TAIJ001R", "Golpe Rápido", "Taijutsu", 0, [[Math.floor(fue / 2), "de Daño"], [des * 2, "de Comparativa en Entablar Taijutsu"]]);
+  const fuerte = (fue: number, mfue: number) => tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[fue, "de Daño"], [mfue * 2, "de Comparativa en Entablar Taijutsu"]]);
+  const agarre = (n: number) => tec("TAIJ003R", "Agarre", "Taijutsu", 1, [[n, "de Comparativa en Entablar Taijutsu"]]);
+
+  it("piedra, papel o tijera: quien vence suma [MFUEx1] y aplica su Taijutsu", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, rapido(20, 2)); // 4 + MFUE 1 (vence a Agarre) = 5
+    registrarTecnica(r!, agarre(2)); // MFUE+MDES = 2
+    const res = entablarTaijutsu(c, t!.nombre, r!.nombre);
+    expect(res).toMatchObject({ receptor: "Ren", daño: 10, comparativas: { Takeo: 5, Ren: 2 } });
+    expect(t!.entablado).toBe("Ren");
+    expect(t!.cooldowns.TAIJ001R).toBeUndefined();
+  });
+
+  it("Agarre que gana: ventaja en la siguiente y el rival no puede romper", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, fuerte(20, 1)); // 2
+    registrarTecnica(r!, agarre(2)); // 2 + 1 = 3
+    expect(entablarTaijutsu(c, t!.nombre, r!.nombre)).toMatchObject({ receptor: "Takeo", daño: 0 });
+    expect(romperEntablado(c, t!.nombre)).toHaveProperty("motivo");
+    registrarTecnica(t!, fuerte(20, 1));
+    registrarTecnica(r!, fuerte(10, 1));
+    // misma maniobra: comparan daño; Ren suma su ventaja del Agarre (+1): 20 contra 11
+    expect(entablarTaijutsu(c, t!.nombre, r!.nombre)).toMatchObject({ comparativas: { Takeo: 20, Ren: 11 }, receptor: "Ren" });
+    expect(romperEntablado(c, r!.nombre)).toHaveProperty("resumen");
+    registrarTecnica(t!, rapido(20, 2));
+    registrarTecnica(r!, rapido(10, 1));
+    expect(entablarTaijutsu(c, t!.nombre, r!.nombre)).toHaveProperty("motivo");
+  });
+
+  it("empate con maniobras distintas: se anulan; un Gigante solo entabla con otro", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, fuerte(20, 1)); // 2 + 1 (vence a Rápido) = 3
+    registrarTecnica(r!, rapido(10, 1)); // 2 + extra 1 = 3
+    expect(entablarTaijutsu(c, t!.nombre, r!.nombre, { b: 1 })).toMatchObject({ daño: 0, receptor: null });
+    cambiarTamano(t!, "gigante");
+    expect(entablarTaijutsu(c, t!.nombre, r!.nombre)).toHaveProperty("motivo");
   });
 });

@@ -55,7 +55,7 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 | Rango de la misión | `empezar_mision` y `cambiar_rango_mision` |
 | EXP, Ryos, rango Genin, lo aprendido | `terminar_mision` (1.7) |
 
-**Lo que decide Claude:** lo que hacen los NPC, el resultado de los intentos que no tienen número, si algo está al alcance o se percibe, los efectos que solo son texto, las pasivas de escena (1.6), el rango de cada misión, cuántos puntos de Bingo o de Vínculo vale un acto y el Entablar Taijutsu (13.5).
+**Lo que decide Claude:** lo que hacen los NPC, el resultado de los intentos que no tienen número, si algo está al alcance o se percibe, los efectos que solo son texto, las pasivas de escena (1.6), el rango de cada misión, cuántos puntos de Bingo o de Vínculo vale un acto y cuándo se entabla o se rompe el Taijutsu (13.5).
 
 **Cuando el PJ intenta algo que no puede** (le falta Chakra, no tiene la técnica, supera su poder): decirlo en una línea con la regla y tratarlo como un intento menor (sección 3). Si lo rechaza una herramienta, el motivo que devuelve es esa regla.
 
@@ -128,7 +128,7 @@ La app la añade mientras hay un combate en curso; para empezarlo, Claude la lee
 1. Decir claramente que empieza el combate.
 2. Guardar con `guardar_npc`, con `combate`, a los NPC importantes que luchen; después, `empezar_combate` (los olvidables iguales pueden ir como grupo, 13.9).
 3. **Cada turno** (13.1): decidir primero lo que hacen los NPC, solo con lo que sabían al empezar el turno; después leer lo que hace el PJ.
-4. Lanzar las técnicas con `usar_tecnica` y `tecnica_npc`, y enfrentar cada una con `resolver_ataque`, una vez por objetivo (la reacción del PJ es la que declara el jugador). Controles e ilusiones: `resistir_control`; curaciones: `aplicar_curacion`; Sigilo: `tirada_sigilo`; regenerar Chakra por Tenketsu: `regenerar_chakra`; pasar a Gigante o Diminuto (o volver): `cambiar_tamano`; apagar una técnica mantenida: `desactivar_tecnica`.
+4. Lanzar las técnicas con `usar_tecnica` y `tecnica_npc`, y enfrentar cada una con `resolver_ataque`, una vez por objetivo (la reacción del PJ es la que declara el jugador). Controles e ilusiones: `resistir_control`; curaciones: `aplicar_curacion`; Sigilo: `tirada_sigilo`; regenerar Chakra por Tenketsu: `regenerar_chakra`; pasar a Gigante o Diminuto (o volver): `cambiar_tamano`; Entablar Taijutsu: `entablar_taijutsu`; apagar una técnica mantenida: `desactivar_tecnica`.
 5. Cerrar el turno con `fin_de_turno` y enseñar el estado que devuelve, con lo que el PJ puede percibir de los enemigos (16).
 6. Al acabar, `terminar_combate`, decirlo y volver a narrar libre (13.10).
 
@@ -777,10 +777,10 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 
 - El combate es por turnos: el usuario declara sus acciones y Claude responde con las de sus NPC.
 - **Duración del turno:** un turno son unos **3 segundos** del mundo. Las técnicas que hablan de segundos de preparación se miden con esta escala.
-- **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que el usuario declara en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Las acciones se resuelven por segundos; si coinciden, actúa primero quien tenga más Velocidad.
+- **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que el usuario declara en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Quién impacta antes: primero lo cuerpo a cuerpo, después lo de distancia; si son del mismo tipo, quien tenga más Velocidad (con la misma, quien tenga ventaja de Velocidad o de Destreza, 13.8).
 - **3 acciones por turno.** No cuentan como acción: moverse (se mide en m/s), esquivar y bloquear lo que haga el rival (son reacciones), y las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.), que cuentan como una.
 - Todos los jutsus tienen **1 turno de cooldown**. Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
-- **Segundos** (solo para resolver disputas sobre quién impacta primero): técnica cuerpo a cuerpo = 1 s; a distancia = 2 s; desenvainar o usar un objeto = 1 s en casos extremos. Moverse y saltar se mide en m/s y puede hacerse mientras se ejecuta un jutsu.
+- **Moverse y saltar** se mide en m/s y puede hacerse mientras se ejecuta un jutsu. Desenvainar o sacar un objeto va junto con la acción que lo usa.
 - **Manos:** lanzar un jutsu requiere ambas manos, salvo que la técnica diga lo contrario.
 - **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.).
 - **Impacto:** un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de su alcance.
@@ -818,6 +818,7 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 - Durante el entablado, Golpe Rápido, Golpe Fuerte y Agarre no gastan cooldown.
 - Si los participantes se alejan, el entablado se rompe y ambos tienen 1 turno de cooldown.
 - Las elecciones se declaran en un Hide y se revelan al resolver.
+- Lo resuelve el motor con `entablar_taijutsu` (`packages/motor/src/combate.ts`): cada uno lanza antes su maniobra con `usar_tecnica` o `tecnica_npc` (la del NPC, sin saber la del PJ). Con la misma maniobra, Golpe Rápido y Golpe Fuerte comparan el daño. Si gana un Agarre, el que gana tiene ventaja en la siguiente maniobra y el rival no puede romper el entablado.
 
 ### 13.6 Sigilo y Hide
 
@@ -829,12 +830,12 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 
 ### 13.7 Choque
 
-- Chocar es usar una técnica propia para interceptar una técnica del rival. Es una reacción y no cuenta como acción, pero la técnica gasta su chakra y entra en cooldown. Tiene que llegar a tiempo (segundos, 13.1).
+- Chocar es usar una técnica propia para interceptar una técnica del rival. Es una reacción y no cuenta como acción, pero la técnica gasta su chakra y entra en cooldown. Tiene que llegar a tiempo: una técnica de distancia no intercepta una cuerpo a cuerpo que ya está encima (orden de 13.1).
 - **Gana la más fuerte y la diferencia sigue su trayectoria;** si empatan, se anulan. Los efectos de la ganadora solo se aplican si llega al cuerpo. Lo calcula el motor en `resolver_ataque`, con la ventaja elemental (12).
 
 ### 13.8 Ventajas y comparativas
 
-- **Ventaja de Velocidad o de Destreza:** en una disputa de segundos o de movimiento, quien la tiene gana el empate. En la Esquiva la aplica el motor.
+- **Ventaja de Velocidad o de Destreza:** en una disputa de quién llega antes o de movimiento, quien la tiene gana el empate. En la Esquiva la aplica el motor.
 - **Comparativa:** un atributo contra otro; **en empate gana quien se defiende o resiste**. Las resistencias a controles e ilusiones se resuelven con `resistir_control` (`packages/motor/src/combate.ts`).
 - **Liberarse:** cuesta una de las 3 acciones del turno (`resistir_control` con `liberandose`).
 
@@ -1076,6 +1077,8 @@ Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tar
 Revisión del 2 de diciembre: redacción más clara, tercera persona en todo el documento y lo repetido en un solo sitio (Sannin y Kage en 8.4, efectos de las virtudes del Bingo en 7, ventaja elemental en 12, suelo de −10 en 9.3, maestro obligatorio en 11, límite de camino especial en 16). No se quitó ni cambió ninguna norma.
 
 Revisión del 10 de diciembre: la sección 1 pasa a ser la guía de trabajo del narrador, por tareas, con la herramienta de cada una y remisiones a las demás secciones, sin repetir su contenido. Lo que solo hace falta en un momento (empezar una escena, combate, misión de aprendizaje, examen) va detrás en guías sin número que la app añade solo cuando tocan. En las secciones 2 a 18, lo que ya calcula el motor (recompensas, EXP, Ryos iniciales, topes de Bingo, rangos y contador de aprendizaje, Vida y Chakra, combate, efectos al cuerpo, inventario y Tienda) queda en una línea con la remisión al archivo del motor; las tablas completas siguen en `normas-jugador.md`, con la misma numeración. La sección 19 describe la memoria que guarda la app en lugar de los antiguos archivos de partida, y la 15.6, la Tienda automática. No se quitó ni cambió ninguna norma, ni ningún número de sección.
+
+Combate al motor (decisión del 10 de diciembre): el motor cobra el Daño por Turno (14), aplica Gigante y Diminuto (14), Instinto de Supervivencia y Voluntad Vacilante (7) y resuelve el Entablar Taijutsu (13.5). Los segundos de 13.1 se sustituyen por un orden: cuerpo a cuerpo antes que distancia y, si son del mismo tipo, más Velocidad.
 
 Decisión del 10 de diciembre: al terminar la creación, la app prepara unos 20 NPC importantes (la clase, el maestro de clan, uno de los Sannin de la aldea y, si hace falta, los de los orígenes) con `fichas-npc.md`; los unos 10 restantes los crea Claude sobre la marcha (16 y 17). La guía de escena y la de personajes usan los NPC del PJ y los personajes del mundo, con su Vínculo (1.4). Regenerar Chakra por Tenketsu lo hace el motor (14).
 
