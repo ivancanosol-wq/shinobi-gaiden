@@ -12,8 +12,9 @@ import {
 } from 'react-native';
 
 import type { MensajeChat, ModoChat } from '@/api/tipos';
-import { useEnviarMensaje, useMensajes } from '@/api/consultas';
+import { useEnviarMensaje, useEstadoPartida, useMensajes } from '@/api/consultas';
 import { ErrorApi } from '@/api/error-api';
+import { Avatar } from '@/components/avatar';
 import { AvatarGuia, NOMBRE_GUIA } from '@/components/guia-ninja';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
@@ -41,6 +42,13 @@ export function Chat({
   const { paleta, texto } = useTema();
   // En los chats off-rol responde el guía ninja (Claude fuera de la partida).
   const guia = modo === 'NORMAS' || modo === 'FICHA';
+  // En los chats on-rol habla el narrador y cada mensaje del jugador lleva el
+  // avatar de su PJ (el de la creación: imagen subida o retrato SVG).
+  const narrador = modo === 'SESION' || modo === 'APRENDIZAJE';
+  const { data: estado } = useEstadoPartida();
+  const pj: DatosPJ | undefined = narrador
+    ? { avatarUrl: estado?.avatarUrl ?? null, nombre: estado?.nombrePJ ?? null }
+    : undefined;
   // El saludo no se guarda: solo se ve mientras el chat está vacío.
   const base: MensajeChat[] =
     guia && saludo && !isLoading && mensajes.length === 0 && !enviar.isPending
@@ -84,7 +92,11 @@ export function Chat({
         keyExtractor={(m) => m.id}
         contentContainerStyle={styles.lista}
         renderItem={({ item }) =>
-          item.id === 'pensando' ? <Pensando guia={guia} /> : <Burbuja mensaje={item} guia={guia} />
+          item.id === 'pensando' ? (
+            <Pensando guia={guia} narrador={narrador} />
+          ) : (
+            <Burbuja mensaje={item} guia={guia} pj={pj} />
+          )
         }
         ListEmptyComponent={
           <Text style={[texto.suave, styles.vacio]}>{isLoading ? 'Cargando…' : 'Escribe para empezar.'}</Text>
@@ -120,7 +132,7 @@ export function Chat({
 }
 
 /** Burbuja de espera mientras Claude contesta. */
-function Pensando({ guia }: { guia?: boolean }) {
+function Pensando({ guia, narrador }: { guia?: boolean; narrador?: boolean }) {
   const { paleta, texto } = useTema();
   // El servidor gratuito se duerme si nadie lo usa y tarda en despertar: lo avisamos.
   const [lento, setLento] = useState(false);
@@ -128,9 +140,11 @@ function Pensando({ guia }: { guia?: boolean }) {
     const t = setTimeout(() => setLento(true), 12_000);
     return () => clearTimeout(t);
   }, []);
+  const conAvatar = guia || narrador;
+  const nombre = guia ? NOMBRE_GUIA : narrador ? NOMBRE_NARRADOR : null;
   const burbuja = (
-    <View style={[styles.burbuja, styles.ajena, guia && styles.burbujaGuia, { backgroundColor: paleta.superficie, borderColor: paleta.borde, borderLeftColor: paleta.acento }]}>
-      {guia ? <Text style={[styles.nombreGuia, { color: paleta.acento }]}>{NOMBRE_GUIA}</Text> : null}
+    <View style={[styles.burbuja, styles.ajena, conAvatar && styles.burbujaConAvatar, { backgroundColor: paleta.superficie, borderColor: paleta.borde, borderLeftColor: paleta.acento }]}>
+      {nombre ? <Text style={[styles.nombre, { color: paleta.acento }]}>{nombre}</Text> : null}
       <View style={styles.filaPensando}>
         <ActivityIndicator size="small" color={paleta.acento} />
         <Text style={[texto.suave, { fontStyle: 'italic' }]}>{guia ? 'Pensando…' : 'Escribiendo…'}</Text>
@@ -142,35 +156,60 @@ function Pensando({ guia }: { guia?: boolean }) {
       ) : null}
     </View>
   );
-  return guia ? (
-    <View style={styles.filaGuia}>
-      <AvatarGuia tamano={36} />
+  if (!conAvatar) return burbuja;
+  return (
+    <View style={styles.filaAjena}>
+      <AvatarGuia tamano={TAMANO_AVATAR} traje={guia ? 'sensei' : 'ninja'} borde={paleta.acento} />
       {burbuja}
     </View>
-  ) : (
-    burbuja
   );
 }
 
+/** El narrador es el mismo personaje que el guía, con su traje de ninja. */
+const NOMBRE_NARRADOR = 'Narrador';
+
+type DatosPJ = { avatarUrl: string | null; nombre: string | null };
+
+const TAMANO_AVATAR = 38;
+
 /**
  * El jugador escribe en papel tintado; el narrador, en papel claro con una
- * franja del color de la aldea, como una página de pergamino.
+ * franja del color de la aldea, como una página de pergamino. En los chats
+ * on-rol (`pj` presente) el narrador sale a la izquierda con su avatar y el
+ * jugador a la derecha con el de su PJ; en Normas y Ficha habla el guía ninja.
  */
-function Burbuja({ mensaje, guia }: { mensaje: MensajeChat; guia?: boolean }) {
+function Burbuja({ mensaje, guia, pj }: { mensaje: MensajeChat; guia?: boolean; pj?: DatosPJ }) {
   const { paleta, texto } = useTema();
   const propio = mensaje.autor === 'JUGADOR';
   const sistema = mensaje.autor === 'SISTEMA';
-  if (guia && mensaje.autor === 'CLAUDE') {
+  const deClaude = mensaje.autor === 'CLAUDE';
+
+  if (deClaude && (guia || pj)) {
     return (
-      <View style={styles.filaGuia}>
-        <AvatarGuia tamano={36} />
-        <View style={[styles.burbuja, styles.ajena, styles.burbujaGuia, { backgroundColor: paleta.superficie, borderColor: paleta.borde, borderLeftColor: paleta.acento }]}>
-          <Text style={[styles.nombreGuia, { color: paleta.acento }]}>{NOMBRE_GUIA}</Text>
+      <View style={styles.filaAjena}>
+        <AvatarGuia tamano={TAMANO_AVATAR} traje={guia ? 'sensei' : 'ninja'} borde={paleta.acento} />
+        <View style={[styles.burbuja, styles.ajena, styles.burbujaConAvatar, { backgroundColor: paleta.superficie, borderColor: paleta.borde, borderLeftColor: paleta.acento }]}>
+          <Text style={[styles.nombre, { color: paleta.acento }]}>{guia ? NOMBRE_GUIA : NOMBRE_NARRADOR}</Text>
           <Text style={texto.cuerpo}>{mensaje.contenido}</Text>
         </View>
       </View>
     );
   }
+
+  if (propio && pj) {
+    return (
+      <View style={styles.filaPropia}>
+        <View style={[styles.burbuja, styles.propia, styles.burbujaConAvatar, { backgroundColor: paleta.superficieAlta, borderColor: paleta.borde }]}>
+          {pj.nombre ? (
+            <Text style={[styles.nombre, styles.nombrePropio, { color: paleta.textoSuave }]}>{pj.nombre}</Text>
+          ) : null}
+          <Text style={texto.cuerpo}>{mensaje.contenido}</Text>
+        </View>
+        <Avatar url={pj.avatarUrl} tamano={TAMANO_AVATAR} placa={false} />
+      </View>
+    );
+  }
+
   return (
     <View
       style={[
@@ -202,11 +241,19 @@ const styles = StyleSheet.create({
   propia: { alignSelf: 'flex-end', borderBottomRightRadius: 2 },
   ajena: { alignSelf: 'flex-start', borderLeftWidth: 4, borderTopLeftRadius: 2, borderBottomLeftRadius: 2 },
   error: { textAlign: 'center', paddingHorizontal: espacio.l },
-  filaGuia: { flexDirection: 'row', alignItems: 'flex-start', gap: espacio.s, maxWidth: '94%' },
-  burbujaGuia: { flexShrink: 1, maxWidth: undefined },
+  filaAjena: { flexDirection: 'row', alignItems: 'flex-start', gap: espacio.s, maxWidth: '94%' },
+  filaPropia: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: espacio.s,
+    maxWidth: '94%',
+    alignSelf: 'flex-end',
+  },
+  burbujaConAvatar: { flexShrink: 1, maxWidth: undefined },
   aviso: { fontSize: 13, marginTop: espacio.xs },
   filaPensando: { flexDirection: 'row', alignItems: 'center', gap: espacio.s },
-  nombreGuia: { fontFamily: fuentes.titulo, fontSize: 13, marginBottom: 2 },
+  nombre: { fontFamily: fuentes.titulo, fontSize: 13, marginBottom: 2 },
+  nombrePropio: { textAlign: 'right' },
   entrada: {
     flexDirection: 'row',
     gap: espacio.s,

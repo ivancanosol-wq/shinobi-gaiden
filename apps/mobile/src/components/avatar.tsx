@@ -9,7 +9,16 @@ import { useTema } from '@/components/tema';
  * Avatar del PJ en un medallón: aro del color de la aldea y, abajo a la
  * derecha, una placa con el símbolo. Sin imagen, una silueta de shinobi.
  */
-export function Avatar({ url, tamano = 64 }: { url: string | null | undefined; tamano?: number }) {
+export function Avatar({
+  url,
+  tamano = 64,
+  placa: conPlaca = true,
+}: {
+  url: string | null | undefined;
+  tamano?: number;
+  /** false: sin la placa del símbolo (avatares pequeños, como en el chat). */
+  placa?: boolean;
+}) {
   const { simbolo, paleta, renegado } = useTema();
   const placa = Math.round(tamano * 0.38);
   return (
@@ -32,7 +41,7 @@ export function Avatar({ url, tamano = 64 }: { url: string | null | undefined; t
           <Silueta tinta={paleta.textoSuave} fondo={paleta.superficieAlta} />
         )}
       </View>
-      {simbolo ? (
+      {simbolo && conPlaca ? (
         <View
           style={[
             styles.placa,

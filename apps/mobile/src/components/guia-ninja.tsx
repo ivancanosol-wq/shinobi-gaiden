@@ -5,8 +5,9 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, Rect, St
  * El guía (idea de Ivan, 4-12-2026): Claude fuera de la partida, como un
  * shinobi de anime todo de negro, sin bandana y con el pelo blanco en punta, de puntas rojas. Camisa de
  * cuello alto con malla, sello de manos con chakra y una
- * aldea al atardecer de fondo. Sale en el tutorial y en los chats off-rol
- * (Normas y Ficha). Personaje propio, no copia de ninguno del anime.
+ * aldea al atardecer de fondo. Sale en el tutorial, de narrador en Sesión y
+ * Aprendizaje, de sensei en Normas y Ficha y de vendedor en la Tienda.
+ * Personaje propio, no copia de ninguno del anime.
  */
 export const NOMBRE_GUIA = 'Claude';
 
@@ -38,16 +39,96 @@ function Ojo() {
   );
 }
 
-function Brazo() {
+function Brazo({ manga }: { manga: string }) {
   return (
     <>
-      <Path d="M10 100 C16 91 30 88 41.5 88.5 L41.5 99 L14 100 Z" fill="#1F1B19" />
+      <Path d="M10 100 C16 91 30 88 41.5 88.5 L41.5 99 L14 100 Z" fill={manga} />
       <Path d="M34 88.6 L35.5 99 M37 88.4 L38.5 99" stroke="#CFC6B8" strokeWidth={1.6} />
     </>
   );
 }
 
-export function AvatarGuia({ tamano = 56 }: { tamano?: number }) {
+/**
+ * Trajes del mismo personaje (idea de Ivan, 10-12-2026): Claude es siempre él.
+ * - ninja: narrador de la partida (Sesión y Aprendizaje) y tutorial.
+ * - sensei: chats off-rol de Normas y Ficha, con haori y un pergamino.
+ * - vendedor: la Tienda, con chaqueta de tendero, farolillos y un ryo en la mano.
+ */
+export type TrajeGuia = 'ninja' | 'sensei' | 'vendedor';
+
+const TRAJES: Record<TrajeGuia, { nombre: string; chaqueta: string | null; ribete: string; manga: string }> = {
+  ninja: { nombre: 'narrador', chaqueta: null, ribete: '', manga: '#1F1B19' },
+  sensei: { nombre: 'sensei', chaqueta: '#2C3550', ribete: '#EDE4D0', manga: '#2C3550' },
+  vendedor: { nombre: 'vendedor', chaqueta: '#8A4A22', ribete: '#F1E3C2', manga: '#8A4A22' },
+};
+
+/** Haori o chaqueta abierta sobre la camisa (sensei y vendedor). */
+function Chaqueta({ color, ribete, ancho }: { color: string; ribete: string; ancho: number }) {
+  return (
+    <>
+      <Path d="M6 100 C9 82 25 72 40 69 L44 70 L37 100 Z" fill={color} />
+      <Path d="M94 100 C91 82 75 72 60 69 L56 70 L63 100 Z" fill={color} />
+      <Path d="M43 70 L36.5 100 M57 70 L63.5 100" stroke={ribete} strokeWidth={ancho} />
+    </>
+  );
+}
+
+/** Lo que lleva en las manos: sello de chakra, pergamino o una moneda. */
+function Manos({ traje }: { traje: TrajeGuia }) {
+  if (traje === 'sensei') {
+    return (
+      <G>
+        <Rect x={37} y={86} width={26} height={9} fill="#EDE4D0" />
+        <Rect x={34} y={84.5} width={4} height={12} rx={1.5} fill="#7A2A1F" />
+        <Rect x={62} y={84.5} width={4} height={12} rx={1.5} fill="#7A2A1F" />
+        <Path d="M43 88 L43 93 M48 88 L48 92 M53 88 L53 93" stroke="#2A2420" strokeWidth={1} strokeLinecap="round" />
+        <Rect x={39} y={93} width={8} height={6} rx={2.5} fill="#EAC7A2" />
+        <Rect x={53} y={93} width={8} height={6} rx={2.5} fill="#EAC7A2" />
+      </G>
+    );
+  }
+  if (traje === 'vendedor') {
+    return (
+      <G>
+        <Ellipse cx={50} cy={86} rx={7} ry={9} fill="#E3B341" stroke="#9C7420" strokeWidth={1.2} />
+        <Rect x={48} y={83.5} width={4} height={4} fill="#9C7420" />
+        <Rect x={42} y={91} width={16} height={9} rx={4} fill="#EAC7A2" />
+      </G>
+    );
+  }
+  return (
+    <>
+      <Path
+        d="M40 84 C38 89 41 94 45 96 M60 84 C62 89 59 94 55 96"
+        stroke={GUIA.chakra}
+        strokeWidth={1.1}
+        fill="none"
+        opacity={0.7}
+        strokeLinecap="round"
+      />
+      <G transform="translate(12.5 24) scale(0.75)">
+        <Rect x={41} y={85} width={18} height={13} rx={5} fill="#EAC7A2" />
+        <Path
+          d="M45 87 L45 74.5 Q45 72 47.3 72 Q49.6 72 49.6 74.5 L49.6 87 Z M50.4 87 L50.4 74.5 Q50.4 72 52.7 72 Q55 72 55 74.5 L55 87 Z"
+          fill={PIEL}
+        />
+        <Path d="M47.3 74 L47.3 86 M52.7 74 L52.7 86 M50 73 L50 87 M43 90 L57 90" stroke={LINEA} strokeWidth={0.6} />
+      </G>
+    </>
+  );
+}
+
+export function AvatarGuia({
+  tamano = 56,
+  traje = 'ninja',
+  borde = '#141210',
+}: {
+  tamano?: number;
+  traje?: TrajeGuia;
+  /** Color del aro (el de la aldea en los chats; negro en el tutorial). */
+  borde?: string;
+}) {
+  const t = TRAJES[traje];
   return (
     <View
       style={{
@@ -55,11 +136,11 @@ export function AvatarGuia({ tamano = 56 }: { tamano?: number }) {
         height: tamano,
         borderRadius: tamano / 2,
         borderWidth: Math.max(2, Math.round(tamano / 20)),
-        borderColor: '#141210',
+        borderColor: borde,
         overflow: 'hidden',
         backgroundColor: '#2B1513',
       }}
-      accessibilityLabel={`${NOMBRE_GUIA}, tu guía`}
+      accessibilityLabel={`${NOMBRE_GUIA}, ${t.nombre}`}
     >
       <Svg width="100%" height="100%" viewBox="0 0 100 100">
         <Defs>
@@ -90,6 +171,15 @@ export function AvatarGuia({ tamano = 56 }: { tamano?: number }) {
             fill="#E9B44C"
             opacity={0.85}
           />
+          {traje === 'vendedor' ? (
+            <>
+              {/* Farolillos de la tienda */}
+              <Path d="M12 6 L12 12 M88 8 L88 14" stroke="#1B110F" strokeWidth={1.2} />
+              <Ellipse cx={12} cy={19} rx={5.5} ry={7.5} fill="#C4282A" />
+              <Ellipse cx={88} cy={21} rx={5.5} ry={7.5} fill="#C4282A" />
+              <Path d="M8 15 L16 15 M8 23 L16 23 M84 17 L92 17 M84 25 L92 25" stroke="#7A1A18" strokeWidth={0.8} />
+            </>
+          ) : null}
           {/* Pelo de atrás */}
           <Path
             d="M32 50 L15 44 L27 38 L9 26 L29 27 L20 8 L38 20 L45 0 L53 18 L66 3 L65 21 L85 10 L73 29 L93 29 L73 39 L85 47 L68 50 Z"
@@ -111,6 +201,7 @@ export function AvatarGuia({ tamano = 56 }: { tamano?: number }) {
           />
           <Path d="M44 57 L56 57 L57 66 L43 66 Z" fill="#D8B594" />
           <Path d="M39.5 62 C44 60 56 60 60.5 62 L62 70 C56 68 44 68 38 70 Z" fill="#141110" />
+          {t.chaqueta ? <Chaqueta color={t.chaqueta} ribete={t.ribete} ancho={traje === 'vendedor' ? 4 : 2.5} /> : null}
           {/* Cara */}
           <Ellipse cx={35.6} cy={42.5} rx={2.2} ry={3.6} fill="#EBC9A6" />
           <Ellipse cx={64.4} cy={42.5} rx={2.2} ry={3.6} fill="#EBC9A6" />
@@ -121,7 +212,12 @@ export function AvatarGuia({ tamano = 56 }: { tamano?: number }) {
             <Ojo />
           </G>
           <Path d="M50.2 45.5 L51.2 48.8 L49.6 49.1" stroke={LINEA} strokeWidth={0.8} fill="none" strokeLinecap="round" />
-          <Path d="M47 53.6 L53 53.4" stroke="#4A2C22" strokeWidth={1} fill="none" strokeLinecap="round" />
+          {traje === 'vendedor' ? (
+            // El tendero sonríe un poco.
+            <Path d="M46.8 53 Q50 55.6 53.2 53" stroke="#4A2C22" strokeWidth={1} fill="none" strokeLinecap="round" />
+          ) : (
+            <Path d="M47 53.6 L53 53.4" stroke="#4A2C22" strokeWidth={1} fill="none" strokeLinecap="round" />
+          )}
           {/* Flequillo y mechones */}
           <Path
             d="M33.5 44 L31 29 C34 22 42 18 50 18 C58 18 66 22 69 29 L66.5 44 L63 34.5 L60 41.5 L56.5 31.5 L52.5 39.5 L47.5 30.5 L44 39 L40 32.5 L37 41.5 Z"
@@ -139,26 +235,11 @@ export function AvatarGuia({ tamano = 56 }: { tamano?: number }) {
             opacity={0.9}
           />
           {/* Brazos y sello de manos con chakra */}
-          <Brazo />
+          <Brazo manga={t.manga} />
           <G transform="translate(100 0) scale(-1 1)">
-            <Brazo />
+            <Brazo manga={t.manga} />
           </G>
-          <Path
-            d="M40 84 C38 89 41 94 45 96 M60 84 C62 89 59 94 55 96"
-            stroke={GUIA.chakra}
-            strokeWidth={1.1}
-            fill="none"
-            opacity={0.7}
-            strokeLinecap="round"
-          />
-          <G transform="translate(12.5 24) scale(0.75)">
-            <Rect x={41} y={85} width={18} height={13} rx={5} fill="#EAC7A2" />
-            <Path
-              d="M45 87 L45 74.5 Q45 72 47.3 72 Q49.6 72 49.6 74.5 L49.6 87 Z M50.4 87 L50.4 74.5 Q50.4 72 52.7 72 Q55 72 55 74.5 L55 87 Z"
-              fill={PIEL}
-            />
-            <Path d="M47.3 74 L47.3 86 M52.7 74 L52.7 86 M50 73 L50 87 M43 90 L57 90" stroke={LINEA} strokeWidth={0.6} />
-          </G>
+          <Manos traje={traje} />
         </G>
       </Svg>
     </View>

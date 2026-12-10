@@ -3,6 +3,8 @@ import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, T
 
 import { useComprar, useEstadoPartida, useTienda } from '@/api/consultas';
 import { formatoRyos, fraseRechazo, puntosOcupados, saludoVendedor } from '@/api/tienda-logica';
+import { Avatar } from '@/components/avatar';
+import { AvatarGuia } from '@/components/guia-ninja';
 import type { CategoriaTienda, EstadoTienda, ObjetoTienda } from '@/api/tipos';
 import { SimboloAldea } from '@/aldeas';
 import { DibujoObjeto } from '@/components/dibujos-objetos';
@@ -123,6 +125,7 @@ interface Linea {
 /** El vendedor contesta con frases fijas, sin IA: saludo, venta o por qué no se puede. */
 function Vendedor({ saludo, lineas, ocupado }: { saludo: string; lineas: Linea[]; ocupado: boolean }) {
   const { paleta } = useTema();
+  const avatarUrl = useEstadoPartida().data?.avatarUrl ?? null;
   const todas: Linea[] = [{ id: 'saludo', autor: 'vendedor', texto: saludo }, ...lineas];
   return (
     <FlatList
@@ -134,7 +137,10 @@ function Vendedor({ saludo, lineas, ocupado }: { saludo: string; lineas: Linea[]
       ListHeaderComponent={ocupado ? <Text style={[styles.mini, { color: paleta.textoSuave, padding: espacio.s }]}>El vendedor lo busca…</Text> : undefined}
       renderItem={({ item }) => {
         const propia = item.autor === 'jugador';
+        // Claude disfrazado de vendedor a la izquierda y el PJ a la derecha (Ivan, 10-12-2026).
         return (
+          <View style={[styles.filaLinea, propia && { alignSelf: 'flex-end' }]}>
+            {propia ? null : <AvatarGuia tamano={32} traje="vendedor" borde={paleta.acento} />}
           <View
             style={[
               styles.linea,
@@ -144,6 +150,8 @@ function Vendedor({ saludo, lineas, ocupado }: { saludo: string; lineas: Linea[]
             ]}
           >
             <Text style={[styles.lineaTexto, { color: paleta.texto }]}>{item.texto}</Text>
+          </View>
+            {propia ? <Avatar url={avatarUrl} tamano={32} placa={false} /> : null}
           </View>
         );
       }}
@@ -333,6 +341,7 @@ function Detalle({
 }
 
 const styles = StyleSheet.create({
+  filaLinea: { flexDirection: 'row', alignItems: 'flex-end', gap: espacio.s, maxWidth: '94%', alignSelf: 'flex-start' },
   mostrador: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -408,6 +417,6 @@ const styles = StyleSheet.create({
   pedir: { flex: 1, borderRadius: radio.s, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   pedirTexto: { fontFamily: fuentes.titulo, fontSize: 14 },
   lineas: { padding: espacio.m, gap: espacio.s },
-  linea: { maxWidth: '88%', borderWidth: 1, borderRadius: radio.m, paddingHorizontal: espacio.m, paddingVertical: espacio.s },
+  linea: { flexShrink: 1, borderWidth: 1, borderRadius: radio.m, paddingHorizontal: espacio.m, paddingVertical: espacio.s },
   lineaTexto: { fontSize: 14, lineHeight: 20 },
 });
