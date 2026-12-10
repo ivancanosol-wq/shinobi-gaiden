@@ -128,7 +128,7 @@ La app la añade mientras hay un combate en curso; para empezarlo, Claude la lee
 1. Decir claramente que empieza el combate.
 2. Guardar con `guardar_npc`, con `combate`, a los NPC importantes que luchen; después, `empezar_combate` (los olvidables iguales pueden ir como grupo, 13.9).
 3. **Cada turno** (13.1): decidir primero lo que hacen los NPC, solo con lo que sabían al empezar el turno; después leer lo que hace el PJ.
-4. Lanzar las técnicas con `usar_tecnica` y `tecnica_npc`, y enfrentar cada una con `resolver_ataque`, una vez por objetivo (la reacción del PJ es la que declara el jugador). Controles e ilusiones: `resistir_control`; curaciones: `aplicar_curacion`; Sigilo: `tirada_sigilo`; regenerar Chakra por Tenketsu: `regenerar_chakra`; apagar una técnica mantenida: `desactivar_tecnica`.
+4. Lanzar las técnicas con `usar_tecnica` y `tecnica_npc`, y enfrentar cada una con `resolver_ataque`, una vez por objetivo (la reacción del PJ es la que declara el jugador). Controles e ilusiones: `resistir_control`; curaciones: `aplicar_curacion`; Sigilo: `tirada_sigilo`; regenerar Chakra por Tenketsu: `regenerar_chakra`; pasar a Gigante o Diminuto (o volver): `cambiar_tamano`; apagar una técnica mantenida: `desactivar_tecnica`.
 5. Cerrar el turno con `fin_de_turno` y enseñar el estado que devuelve, con lo que el PJ puede percibir de los enemigos (16).
 6. Al acabar, `terminar_combate`, decirlo y volver a narrar libre (13.10).
 
@@ -452,6 +452,7 @@ Los jutsus usan fórmulas como [MFUEx2]. Los efectos de la misma categoría se s
 - Al crear la ficha se elige **al menos una virtud y un defecto**.
 - Las elegidas al crear la ficha **no se pueden cambiar**.
 - Se pueden ganar o perder por la historia (por ejemplo, la amputación de un brazo).
+- En combate, el motor aplica Instinto de Supervivencia y Voluntad Vacilante (`packages/motor/src/combate.ts`): con menos del 20 % de Vida cambia los atributos y rechaza las técnicas con daño. Los efectos de las demás los aplica Claude.
 
 ### Virtudes (26)
 
@@ -484,7 +485,7 @@ Los jutsus usan fórmulas como [MFUEx2]. Los efectos de la misma categoría se s
 | Rostro Común | +1 | Pasa desapercibido salvo en lugares donde no debería estar. |
 | Voluntad Férrea | +1 | Resiste amenazas, presión e intimidación. |
 
-### Defectos (36)
+### Defectos (35)
 
 | Defecto | Valor | Efecto resumido |
 |---|---|---|
@@ -875,6 +876,7 @@ Los efectos al cuerpo los aplica el motor en combate (`packages/motor/src/combat
 - **Control e Ilusión** (principalmente Yin): mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.
 - **Gigante:** tamaño de 2 a 4 veces; +5 a las estadísticas de cuerpo; +1 a todos los modificadores; Escudo [FUE+CCK] que se regenera cada turno; no esquiva ofensivas de no gigantes; solo puede Entablar Taijutsu con otro gigante.
 - **Diminuto:** +5 Sigilo; −5 al resto de estadísticas de cuerpo; +1 MDES y MINT; −1 MFUE y MCCK; su daño se calcula al 50%; sin cooldown de Esquiva; no puede bloquear daño de no diminutos.
+- Gigante y Diminuto los aplica el motor con `cambiar_tamano` cuando una técnica lo dice (`packages/motor/src/combate.ts`); que un Gigante solo entable Taijutsu con otro lo aplica Claude.
 
 ---
 

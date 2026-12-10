@@ -1,5 +1,7 @@
 import {
+  atributosEnCombate,
   buscarParticipante,
+  cambiarTamano,
   chakraRegenerado,
   curar,
   desactivarMantenida,
@@ -56,6 +58,12 @@ export function numerosDe(v: unknown): Pick<DatosLuchador, 'atributos' | 'cuerpo
   };
 }
 
+/** Normas 7: virtudes y defectos del PJ que cambian números en combate. */
+function rasgosDe(datos: unknown): string[] {
+  const lista = ((datos ?? {}) as { virtudesDefectos?: unknown }).virtudesDefectos;
+  return Array.isArray(lista) ? lista.map((x) => (x as { nombre?: unknown })?.nombre).filter((n): n is string => typeof n === 'string') : [];
+}
+
 export function combateDe(ctx: ContextoHerramientas): Combate | null {
   return (ctx.estado.mision?.estado.combate as Combate | undefined) ?? null;
 }
@@ -99,13 +107,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3.',
+        'Empieza un combate dentro de la misión (normas 13). El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas.',
       input_schema: esquema({
         rivales: {
           type: 'array',
           items: esquema({
             nombre: { type: 'string' },
             miembros: { type: 'integer' },
+            rasgos: { type: 'array', items: { type: 'string', enum: ['Instinto de Supervivencia', 'Voluntad Vacilante'] } },
             ...ESQUEMA_NUMEROS.properties,
           }),
         },
@@ -126,13 +135,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const numeros = numerosDe(guardado?.ficha.combate) ?? numerosDe(o);
         if (!numeros) throw new ErrorHerramienta(`Faltan los atributos (0-100) o el cuerpo (1 o más) de «${nombre}».`);
         const miembros = typeof o.miembros === 'number' && o.miembros > 1 ? Math.min(50, Math.floor(o.miembros)) : 1;
-        return { nombre: guardado?.nombre ?? nombre, ...numeros, miembros };
+        const rasgos = Array.isArray(o.rasgos) ? o.rasgos.filter((x): x is string => typeof x === 'string') : [];
+        return { nombre: guardado?.nombre ?? nombre, ...numeros, miembros, rasgos };
       });
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
       let c: Combate;
       try {
         c = empezarCombate(
-          { nombre: f.nombre, atributos: leerAtributos(f.atributos), cuerpo: leerCuerpo(f.cuerpo), vida: f.vidaActual, chakra: f.chakraActual },
+          { nombre: f.nombre, atributos: leerAtributos(f.atributos), cuerpo: leerCuerpo(f.cuerpo), vida: f.vidaActual, chakra: f.chakraActual, rasgos: rasgosDe(f.datos) },
           rivales,
         );
       } catch (err) {
@@ -288,7 +298,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
         const t = await tecnicaParaUso(ctx.rutaDocs, id);
         if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
-        const suma = chakraRegenerado(efectosDe(t.efecto, p.atributos, numeroDeNivel(t.datos.nivel))).alRegenerar;
+        const suma = chakraRegenerado(efectosDe(t.efecto, atributosEnCombate(p), numeroDeNivel(t.datos.nivel))).alRegenerar;
         if (suma <= 0) throw new ErrorHerramienta(`${t.tecnica.nombre} (${t.tecnica.id}) no suma «Chakra Regenerado» al regenerar.`);
         extra += suma;
         sumadas.push(`${t.tecnica.nombre}: +${suma}`);
@@ -337,5 +347,24 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, turno, terminar];
+  const tamano: Herramienta = {
+    definicion: {
+      name: 'cambiar_tamano',
+      description:
+        'Un participante pasa a Gigante o Diminuto (normas 14) porque una técnica lo dice, o vuelve a su tamaño («normal») cuando termina. El motor aplica los números: Gigante, +5 a las estadísticas de cuerpo, +1 a todos los modificadores, Escudo [FUE+CCK] que para el daño y se rellena cada turno, y no esquiva ofensivas de no gigantes; Diminuto, +5 Sigilo y −5 al resto, +1 MDES y MINT, −1 MFUE y MCCK, daño al 50 %, Esquiva sin cooldown y no bloquea a no diminutos. Que un Gigante solo entable Taijutsu con otro Gigante lo aplicas tú.',
+      input_schema: esquema({ participante: { type: 'string' }, tamano: { type: 'string', enum: ['gigante', 'diminuto', 'normal'] } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.participante, 'participante');
+      if (d.tamano !== 'gigante' && d.tamano !== 'diminuto' && d.tamano !== 'normal') throw new ErrorHerramienta('«tamano» debe ser gigante, diminuto o normal');
+      cambiarTamano(p, d.tamano === 'normal' ? null : d.tamano);
+      await guardarCombate(ctx, c);
+      return { estado: estadoCombate(c) };
+    },
+  };
+
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, turno, terminar];
 }

@@ -9,7 +9,7 @@
  */
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "./atributos.js";
 import { tirarDado, type Aleatorio } from "./dados.js";
-import type { EfectoCalculado } from "./pasivas.js";
+import type { Atr, EfectoCalculado } from "./pasivas.js";
 
 export const ID_ESQUIVA = "DEFE001R";
 export const ID_BLOQUEO = "DEFE002R";
@@ -63,7 +63,15 @@ export interface Participante {
   atrapado: number;
   /** Ya ha regenerado Chakra por Tenketsu este turno (normas 14: una vez por turno). */
   regenerado?: boolean;
+  /** Virtudes y defectos que cambian números en combate (normas 7). */
+  rasgos?: string[];
+  /** Normas 14: Gigante o Diminuto, mientras dure la técnica que lo da. */
+  tamano?: TamanoCombate | null;
+  /** Escudo del Gigante [FUE+CCK]: para el daño antes que la Vida y se rellena cada turno. */
+  escudo?: number;
 }
+
+export type TamanoCombate = "gigante" | "diminuto";
 
 export interface Combate {
   turno: number;
@@ -83,6 +91,8 @@ export interface DatosLuchador {
   chakra?: number;
   /** Normas 13.9: varios NPC olvidables iguales como un solo grupo. */
   miembros?: number;
+  /** Virtudes y defectos (solo cuentan Instinto de Supervivencia y Voluntad Vacilante). */
+  rasgos?: string[];
 }
 
 export function nuevoParticipante(d: DatosLuchador, esPJ = false): Participante {
@@ -108,6 +118,7 @@ export function nuevoParticipante(d: DatosLuchador, esPJ = false): Participante 
     efectos: [],
     ultima: null,
     atrapado: 0,
+    ...(d.rasgos?.length ? { rasgos: d.rasgos.filter((r) => RASGOS_COMBATE.includes(r)) } : {}),
   };
 }
 
@@ -154,13 +165,80 @@ export function tieneVentajaElemental(a: string, b: string): boolean {
 }
 
 /** Normas 12: en un choque directo entre jutsus, quien tiene ventaja suma [MCCKx10]. */
-export const bonoVentajaElemental = (atr: Atributos) => modificador(atr.CCK) * 10;
+export const bonoVentajaElemental = (atr: Atr) => modDe(atr, "CCK") * 10;
 
 /** Normas 13.4: Potencial de Esquiva = MDES + MINT. */
-export const potencialEsquiva = (atr: Atributos) => modificador(atr.DES) + modificador(atr.INT);
+export const potencialEsquiva = (atr: Atr) => modDe(atr, "DES") + modDe(atr, "INT");
 
 /** Normas 13.4: Resistencia del Bloqueo = FUE + CCK. */
-export const resistenciaBloqueo = (atr: Atributos) => atr.FUE + atr.CCK;
+export const resistenciaBloqueo = (atr: Atr) => atr.FUE + atr.CCK;
+
+/** Modificador en combate: el de normas 6.1 más lo que sumen los estados (Gigante, Diminuto). */
+function modDe(atr: Atr, k: "FUE" | "DES" | "CCK" | "INT"): number {
+  return modificador(Math.max(0, Math.min(100, atr[k]))) + (atr.bonusM?.[k] ?? 0);
+}
+
+// ---------------------------------------------------------------------------
+// Estados que cambian los números (normas 7 y 14)
+// ---------------------------------------------------------------------------
+
+const RASGOS_COMBATE = ["Instinto de Supervivencia", "Voluntad Vacilante"];
+
+/** Normas 7: con PV por debajo del 20 %, Instinto de Supervivencia o Voluntad Vacilante. */
+export function rasgoActivo(p: Participante): string | null {
+  if (p.vida <= 0 || p.vida * 5 >= p.vidaMax) return null;
+  return p.rasgos?.find((r) => RASGOS_COMBATE.includes(r)) ?? null;
+}
+
+/**
+ * Atributos con los que lucha ahora (los que usan las técnicas y las comparativas):
+ * Instinto de Supervivencia +10 a todos, Voluntad Vacilante −20 (normas 7);
+ * Gigante +1 a todos los modificadores; Diminuto +1 MDES y MINT, −1 MFUE y MCCK (normas 14).
+ */
+export function atributosEnCombate(p: Participante): Atr {
+  const r = rasgoActivo(p);
+  const suma = r === "Instinto de Supervivencia" ? 10 : r === "Voluntad Vacilante" ? -20 : 0;
+  const a = p.atributos;
+  const atr: Atr = { FUE: Math.max(0, a.FUE + suma), DES: Math.max(0, a.DES + suma), CCK: Math.max(0, a.CCK + suma), INT: Math.max(0, a.INT + suma) };
+  if (p.tamano === "gigante") atr.bonusM = { FUE: 1, DES: 1, CCK: 1, INT: 1 };
+  if (p.tamano === "diminuto") atr.bonusM = { FUE: -1, DES: 1, CCK: -1, INT: 1 };
+  return atr;
+}
+
+/** Normas 7: con el rasgo activo solo se hacen acciones defensivas o evasivas (nada con daño). */
+export function motivoSoloDefensa(p: Participante, efectos: EfectoCalculado[]): string | null {
+  const r = rasgoActivo(p);
+  if (!r) return null;
+  const daño = efectos.filter((e) => e.valor !== null && /^de dano( por turno)?\b/.test(normal(e.tipo))).length;
+  return daño ? `${p.nombre} tiene menos del 20 % de Vida y ${r}: solo puede hacer acciones defensivas o evasivas (normas 7).` : null;
+}
+
+const CAMBIO_TAMANO: Record<TamanoCombate, Cuerpo> = {
+  gigante: { salud: 5, velocidad: 5, tenketsu: 5, sigilo: 5 },
+  diminuto: { salud: -5, velocidad: -5, tenketsu: -5, sigilo: 5 },
+};
+
+/**
+ * Normas 14: pasa a Gigante o Diminuto (o vuelve a su tamaño con null) cuando
+ * una técnica lo dice. Cambia las estadísticas de cuerpo; el Gigante tiene un
+ * Escudo [FUE+CCK] que se rellena cada turno.
+ */
+export function cambiarTamano(p: Participante, tamano: TamanoCombate | null): void {
+  const mover = (t: TamanoCombate, signo: number) => {
+    for (const k of Object.keys(CAMBIO_TAMANO[t]) as (keyof Cuerpo)[]) {
+      p.cuerpo[k] = Math.max(0, p.cuerpo[k] + signo * CAMBIO_TAMANO[t][k]);
+      p.cuerpoActual[k] = Math.max(0, p.cuerpoActual[k] + signo * CAMBIO_TAMANO[t][k]);
+    }
+  };
+  if (p.tamano) mover(p.tamano, -1);
+  p.tamano = tamano;
+  delete p.escudo;
+  if (tamano) mover(tamano, 1);
+  if (tamano === "gigante") {
+    const a = atributosEnCombate(p);
+    p.escudo = a.FUE + a.CCK;
+  }
+}
 
 /** Normas 13.8: gana el mayor; en empate, quien se defiende o resiste. */
 export function ganaComparativa(atacante: number, defensor: number): "atacante" | "defensor" {
@@ -210,9 +288,10 @@ export function registrarTecnica(
   }
   if (t.id === ID_ESQUIVA) {
     // DEFE001R: nivel 1 de base, +1 por cada mejora «+1 Nivel» aplicada.
-    p.esquiva = { nivel: Math.max(1, t.nivel), potencial: potencialEsquiva(p.atributos) };
+    p.esquiva = { nivel: Math.max(1, t.nivel), potencial: potencialEsquiva(atributosEnCombate(p)) };
+    if (p.tamano === "diminuto") delete p.cooldowns[t.id]; // normas 14: sin cooldown de Esquiva
   } else if (t.id === ID_BLOQUEO) {
-    p.bloqueo = { resistencia: resistenciaDe(t) || resistenciaBloqueo(p.atributos) };
+    p.bloqueo = { resistencia: resistenciaDe(t) || resistenciaBloqueo(atributosEnCombate(p)) };
   }
 }
 
@@ -332,6 +411,12 @@ export function estaInconsciente(p: Participante): boolean {
 
 function recibir(p: Participante, daño: number, efectos: EfectoActivo[]): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte"> {
   const yaA0 = p.vida <= 0;
+  // Normas 14: el Escudo del Gigante para el daño antes que la Vida.
+  if (p.escudo && daño > 0) {
+    const para = Math.min(p.escudo, daño);
+    p.escudo -= para;
+    daño -= para;
+  }
   p.vida = Math.max(0, p.vida - Math.max(0, daño));
   for (const e of efectos) aplicarEfecto(p, e);
   return {
@@ -353,7 +438,8 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   if (!obj) return { motivo: `«${nombreObjetivo}» no está en el combate.` };
   const t = atq.ultima;
   if (!t) return { motivo: `${atq.nombre} no ha lanzado ninguna técnica: primero usar_tecnica o tecnica_npc.` };
-  const daño = dañoDe(t);
+  // Normas 14: el daño de un Diminuto se calcula al 50 %.
+  const daño = atq.tamano === "diminuto" ? Math.floor(dañoDe(t) / 2) : dañoDe(t);
   const efectos = efectosAlCuerpo(t.efectos, t.id);
 
   if (defensa === "fuera_de_alcance") {
@@ -362,6 +448,7 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
 
   if (defensa === "esquiva") {
     if (!obj.esquiva) return { motivo: `${obj.nombre} no tiene la Esquiva activa: primero tiene que usarla (DEFE001R).` };
+    if (obj.tamano === "gigante" && atq.tamano !== "gigante") return { motivo: `${obj.nombre} es Gigante: no puede esquivar ofensivas de quien no lo es (normas 14).` };
     if (t.nivel > obj.esquiva.nivel) {
       return { motivo: `La Esquiva de ${obj.nombre} es de nivel ${obj.esquiva.nivel} y ${t.nombre} es de nivel ${t.nivel}: no puede esquivarla (normas 13.4).` };
     }
@@ -381,6 +468,7 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
 
   if (defensa === "bloqueo") {
     if (!obj.bloqueo) return { motivo: `${obj.nombre} no tiene el Bloqueo activo: primero tiene que usarlo (DEFE002R).` };
+    if (obj.tamano === "diminuto" && atq.tamano !== "diminuto") return { motivo: `${obj.nombre} es Diminuto: no puede bloquear el daño de quien no lo es (normas 14).` };
     const aguanta = obj.bloqueo.resistencia;
     obj.bloqueo.resistencia = Math.max(0, aguanta - daño);
     const excedente = Math.max(0, daño - aguanta);
@@ -403,10 +491,10 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
     if (!suya || suya === t) return { motivo: `${obj.nombre} no ha lanzado ninguna técnica con la que chocar: primero úsala.` };
     const defensiva = dañoDe(suya) === 0 && resistenciaDe(suya) > 0;
     let a = daño;
-    let d = defensiva ? resistenciaDe(suya) : dañoDe(suya);
+    let d = defensiva ? resistenciaDe(suya) : obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya);
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
-    if (tieneVentajaElemental(t.naturaleza, suya.naturaleza)) a += bonoVentajaElemental(atq.atributos);
-    if (tieneVentajaElemental(suya.naturaleza, t.naturaleza)) d += bonoVentajaElemental(obj.atributos);
+    if (tieneVentajaElemental(t.naturaleza, suya.naturaleza)) a += bonoVentajaElemental(atributosEnCombate(atq));
+    if (tieneVentajaElemental(suya.naturaleza, t.naturaleza)) d += bonoVentajaElemental(atributosEnCombate(obj));
     if (a === d) {
       return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [] };
     }
@@ -464,8 +552,8 @@ const ATRIBUTO_RESISTE: Record<TipoResistencia, keyof Atributos> = { control_fis
  * Chakra. Al liberarse, +10 acumulativo por turno atrapado.
  */
 export function resistir(atacante: Participante, defensor: Participante, tipo: TipoResistencia, liberandose = false) {
-  const valorAtq = atacante.atributos.INT + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/);
-  const valorDef = defensor.atributos[ATRIBUTO_RESISTE[tipo]] + (liberandose ? 10 * defensor.atrapado : 0);
+  const valorAtq = atributosEnCombate(atacante).INT + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/);
+  const valorDef = atributosEnCombate(defensor)[ATRIBUTO_RESISTE[tipo]] + (liberandose ? 10 * defensor.atrapado : 0);
   const gana = ganaComparativa(valorAtq, valorDef);
   return { atacante: valorAtq, defensor: valorDef, gana };
 }
@@ -547,6 +635,10 @@ export function finDeTurno(c: Combate): string[] {
   const avisos: string[] = [];
   for (const p of c.participantes) {
     p.regenerado = false;
+    if (p.tamano === "gigante") {
+      const g = atributosEnCombate(p);
+      p.escudo = g.FUE + g.CCK; // normas 14: el Escudo se regenera cada turno
+    }
     // Técnicas mantenidas con «Chakra Regenerado por Turno»: se recupera solo.
     const solo = p.mantenidas.reduce((s, m) => s + chakraRegenerado(m.efectos ?? []).porTurno, 0);
     if (solo > 0 && !estaInconsciente(p)) p.chakra = Math.min(p.chakraMax, p.chakra + solo);
@@ -598,6 +690,9 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (p.esPJ || verRivales) partes.push(`${p.chakra}/${p.chakraMax} de Chakra`);
       if (p.esquiva) partes.push(`Esquiva nivel ${p.esquiva.nivel} (${p.esquiva.potencial} de potencial)`);
       if (p.bloqueo) partes.push(`Bloqueo ${p.bloqueo.resistencia}`);
+      if (p.tamano) partes.push(p.tamano === "gigante" ? `Gigante (Escudo ${p.escudo ?? 0})` : "Diminuto");
+      const r = rasgoActivo(p);
+      if (r) partes.push(`${r} activo: solo acciones defensivas o evasivas`);
       if (p.mantenidas.length) partes.push(`mantiene ${p.mantenidas.map((m) => m.nombre).join(", ")}`);
       const cd = Object.keys(p.cooldowns);
       if (cd.length) partes.push(`en cooldown: ${cd.join(", ")}`);

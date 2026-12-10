@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  atributosEnCombate,
+  cambiarTamano,
   efectosAlCuerpo,
+  motivoSoloDefensa,
   empezarCombate,
   estadoCombate,
   finDeTurno,
@@ -235,5 +238,56 @@ describe("Daño por Turno (normas 14)", () => {
     t!.vida = 0;
     const avisos = finDeTurno(c);
     expect(avisos.some((a) => a.includes("muere") && a.includes("muerte_del_pj"))).toBe(true);
+  });
+});
+
+describe("Instinto de Supervivencia, Voluntad Vacilante, Gigante y Diminuto (normas 7 y 14)", () => {
+  it("con menos del 20 % de Vida: +10 o −20 a los atributos y solo acciones defensivas", () => {
+    const c = empezarCombate({ ...pj, rasgos: ["Instinto de Supervivencia"] }, [{ ...ren, rasgos: ["Voluntad Vacilante"] }]);
+    const [t, r] = c.participantes;
+    expect(atributosEnCombate(t!)).toEqual({ FUE: 20, DES: 30, CCK: 40, INT: 30 });
+    t!.vida = Math.floor(t!.vidaMax / 5) - 1;
+    r!.vida = Math.floor(r!.vidaMax / 5) - 1;
+    expect(atributosEnCombate(t!)).toEqual({ FUE: 30, DES: 40, CCK: 50, INT: 40 });
+    expect(atributosEnCombate(r!)).toEqual({ FUE: 0, DES: 0, CCK: 30, INT: 40 });
+    expect(motivoSoloDefensa(t!, katon.efectos)).toMatch(/defensivas/);
+    expect(motivoSoloDefensa(t!, bloqueo.efectos)).toBeNull();
+    expect(estadoCombate(c)).toMatch(/Instinto de Supervivencia activo/);
+  });
+
+  it("Gigante: +5 al cuerpo, +1 a los modificadores, Escudo [FUE+CCK] que se rellena y no esquiva a no gigantes", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    cambiarTamano(t!, "gigante");
+    expect(t!.cuerpoActual).toEqual({ salud: 15, velocidad: 15, tenketsu: 15, sigilo: 15 });
+    expect(t!.escudo).toBe(60);
+    registrarTecnica(t!, esquiva);
+    expect(t!.esquiva?.potencial).toBe(6); // (2+1) + (2+1)
+    registrarTecnica(r!, fuuton);
+    expect(resolverAtaque(c, r!.nombre, t!.nombre, "esquiva")).toHaveProperty("motivo");
+    const vida = t!.vida;
+    resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    expect(t!.escudo).toBe(15);
+    expect(t!.vida).toBe(vida);
+    finDeTurno(c);
+    expect(t!.escudo).toBe(60);
+    cambiarTamano(t!, null);
+    expect(t!.cuerpoActual).toEqual(cuerpo);
+    expect(t!.escudo).toBeUndefined();
+  });
+
+  it("Diminuto: daño al 50 %, Esquiva sin cooldown y no bloquea a quien no es diminuto", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    cambiarTamano(t!, "diminuto");
+    expect(t!.cuerpoActual).toEqual({ salud: 5, velocidad: 5, tenketsu: 5, sigilo: 15 });
+    registrarTecnica(t!, esquiva);
+    expect(t!.cooldowns.DEFE001R).toBeUndefined();
+    registrarTecnica(t!, fuuton);
+    const res = resolverAtaque(c, t!.nombre, r!.nombre, "ninguna");
+    expect("daño" in res && res.daño).toBe(22);
+    registrarTecnica(t!, bloqueo);
+    registrarTecnica(r!, katon);
+    expect(resolverAtaque(c, r!.nombre, t!.nombre, "bloqueo")).toHaveProperty("motivo");
   });
 });

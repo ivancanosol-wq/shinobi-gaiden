@@ -18,6 +18,8 @@ import {
   buscarParticipante,
   motivoCooldown,
   registrarTecnica,
+  atributosEnCombate,
+  motivoSoloDefensa,
   textoEfecto,
   usoDeTecnica,
   usoTecnicaSuelta,
@@ -216,11 +218,13 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           suelta,
           { nivel: nivelPedido, variante: typeof d.variante === 'string' && d.variante.trim() ? d.variante.trim() : null },
           tiene,
-          leerAtributos(f.atributos),
+          yoS ? atributosEnCombate(yoS) : leerAtributos(f.atributos),
           arbolesParaPasivas(f.datos),
           nivelMaxTecnica(nivelPorExp(f.exp)),
         );
         if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
+        const soloDefS = yoS && motivoSoloDefensa(yoS, usoS.efectos);
+        if (soloDefS) throw new ErrorHerramienta(soloDefS);
         const coste = modo === 'mantener' ? (usoS.porTurno ?? 0) : usoS.chakra + Math.max(0, masChakra);
         if (modo === 'mantener' && usoS.porTurno === null) throw new ErrorHerramienta(`«${suelta.nombre}» no tiene coste por turno.`);
         const { barras: b } = calcularEstado({ ...ctx.partida, misionActiva: null });
@@ -255,8 +259,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const cd = motivoCooldown(yo, t.tecnica.id);
         if (cd) throw new ErrorHerramienta(cd);
       }
-      const uso = usoDeTecnica(t, elegidas, modo, leerAtributos(f.atributos), enFicha.arboles, masChakra, nivelMaxTecnica(nivelPorExp(f.exp)));
+      const uso = usoDeTecnica(t, elegidas, modo, yo ? atributosEnCombate(yo) : leerAtributos(f.atributos), enFicha.arboles, masChakra, nivelMaxTecnica(nivelPorExp(f.exp)));
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
+      const soloDef = yo && motivoSoloDefensa(yo, uso.efectos);
+      if (soloDef) throw new ErrorHerramienta(soloDef);
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
       const nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual - uso.chakra));
       if (combate && yo) {
@@ -310,7 +316,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const pS = combateS ? buscarParticipante(combateS, npc) : undefined;
         if (pS?.esPJ) throw new ErrorHerramienta('Para el PJ usa usar_tecnica.');
         const guardadoS = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === npc.toLowerCase());
-        const atrS = pS?.atributos ?? numerosDe(guardadoS?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
+        const atrS = (pS && atributosEnCombate(pS)) ?? numerosDe(guardadoS?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
         if (!atrS) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
         if (pS) {
           const cd = motivoCooldown(pS, suelta.id);
@@ -323,6 +329,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           atrS,
         );
         if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
+        const soloDefN = pS && motivoSoloDefensa(pS, usoS.efectos);
+        if (soloDefN) throw new ErrorHerramienta(soloDefN);
         if (combateS && pS) {
           if (pS.chakra < usoS.chakra) throw new ErrorHerramienta(`${pS.nombre} tiene ${pS.chakra} de Chakra y la técnica cuesta ${usoS.chakra}.`);
           pS.chakra -= usoS.chakra;
@@ -346,7 +354,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const p = combate ? buscarParticipante(combate, npc) : undefined;
       if (p?.esPJ) throw new ErrorHerramienta('Para el PJ usa usar_tecnica.');
       const guardado = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === npc.toLowerCase());
-      const atr = p?.atributos ?? numerosDe(guardado?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
+      const atr = (p && atributosEnCombate(p)) ?? numerosDe(guardado?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
       if (!atr) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
       if (p) {
         const cd = motivoCooldown(p, t.tecnica.id);
@@ -354,6 +362,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
+      const soloDefP = p && motivoSoloDefensa(p, uso.efectos);
+      if (soloDefP) throw new ErrorHerramienta(soloDefP);
       if (combate && p) {
         if (p.chakra < uso.chakra) throw new ErrorHerramienta(`${p.nombre} tiene ${p.chakra} de Chakra y la técnica cuesta ${uso.chakra}.`);
         p.chakra -= uso.chakra;

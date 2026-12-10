@@ -268,7 +268,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Rostro Común | +1 | Pasa desapercibido salvo en lugares donde no debería estar. |
 | Voluntad Férrea | +1 | Resiste amenazas, presión e intimidación. |
 
-### Defectos (36)
+### Defectos (35)
 
 | Defecto | Valor | Efecto resumido |
 |---|---|---|
