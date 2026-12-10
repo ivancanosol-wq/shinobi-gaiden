@@ -138,12 +138,19 @@ export function costeConPasivas(
 // Efectos con números: «[MCCKx1] de Daño» → «4 de Daño» con los atributos del PJ
 // ---------------------------------------------------------------------------
 
-export type Atr = { FUE: number; DES: number; CCK: number; INT: number };
+export type Atr = {
+  FUE: number;
+  DES: number;
+  CCK: number;
+  INT: number;
+  /** En combate: lo que suman los estados a cada modificador (Gigante +1, Diminuto ±1; normas 14). */
+  bonusM?: Partial<Record<"FUE" | "DES" | "CCK" | "INT", number>>;
+};
 const ATRIBUTO = "(M?)(FUE|DES|CCK|INT)";
 
-function valorAtributo(m: string, nombre: keyof Atr, atr: Atr): number {
-  const v = atr[nombre];
-  return m ? modificador(Math.max(0, v)) : v; // normas 6.1
+function valorAtributo(m: string, nombre: "FUE" | "DES" | "CCK" | "INT", atr: Atr): number {
+  const v = atr[nombre] as number;
+  return m ? modificador(Math.max(0, Math.min(100, v))) + (atr.bonusM?.[nombre] ?? 0) : v; // normas 6.1
 }
 
 /**
@@ -157,14 +164,17 @@ export function calcularFormula(formula: string, atr: Atr): number | null {
   if (/^[+-]?\d+$/.test(f)) return Number(f);
   let m = new RegExp(`^${ATRIBUTO}(?:([x*/+-])(\\d+(?:,\\d+)?))?$`).exec(f);
   if (m) {
-    const a = valorAtributo(m[1]!, m[2] as keyof Atr, atr);
+    const a = valorAtributo(m[1]!, m[2] as "FUE" | "DES" | "CCK" | "INT", atr);
     const n = m[4] ? Number(m[4].replace(",", ".")) : null;
     if (n === null) return a;
     const r = m[3] === "/" ? a / n : m[3] === "+" ? a + n : m[3] === "-" ? a - n : a * n;
     return Math.floor(r);
   }
+  // «MFUE+MDES», «MDES+MINT»: suma de dos (Agarre, Esquiva).
+  m = new RegExp(`^${ATRIBUTO}\\+${ATRIBUTO}$`).exec(f);
+  if (m) return valorAtributo(m[1]!, m[2] as "FUE" | "DES" | "CCK" | "INT", atr) + valorAtributo(m[3]!, m[4] as "FUE" | "DES" | "CCK" | "INT", atr);
   m = new RegExp(`^(\\d+)-${ATRIBUTO}$`).exec(f);
-  if (m) return Number(m[1]) - valorAtributo(m[2]!, m[3] as keyof Atr, atr);
+  if (m) return Number(m[1]) - valorAtributo(m[2]!, m[3] as "FUE" | "DES" | "CCK" | "INT", atr);
   return null;
 }
 
@@ -213,7 +223,7 @@ export interface EfectoCalculado {
  */
 export function efectosDe(efecto: string, atr: Atr, nivel: number): EfectoCalculado[] {
   return efecto
-    .split(/\s+-\s+/)
+    .split(/\s+-\s+|,\s+(?=\[)/) // «… - […]» y «…, […]» (Golpe Rápido, Agarre)
     .map((p) => p.trim())
     .filter(Boolean)
     .map((p) => {

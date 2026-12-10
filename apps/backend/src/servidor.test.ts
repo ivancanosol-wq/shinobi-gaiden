@@ -121,6 +121,7 @@ describe('servidor', () => {
   const CLAVE_BUENA = 'sk-ant-api03-' + 'a'.repeat(40);
   const fichasGuardadas: { partidaId: string; ficha: FichaNueva }[] = [];
   const peticionesRedactor: PeticionRedactor[] = [];
+  const npcsGuardados: { nombre: string; rango: string; ficha: Record<string, unknown> }[] = [];
   let contextoFalso: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
   let fallo: ErrorNarrador | null = null;
 
@@ -206,8 +207,9 @@ describe('servidor', () => {
         terminarMision: async () => {},
         actualizarFicha: async () => {},
         actualizarPartida: async () => {},
-        guardarNpc: async () => {
-          throw new Error('no se usa');
+        guardarNpc: async (_partida, npc) => {
+          npcsGuardados.push(npc);
+          return { id: `n${npcsGuardados.length}`, ...npc };
         },
         actualizarNpc: async () => {},
         anotarHistoria: async () => {},
@@ -216,6 +218,32 @@ describe('servidor', () => {
       },
       redactorPara: () => async (p) => {
         peticionesRedactor.push(p);
+        if ('npcs' in ((p.esquema as { properties?: object }).properties ?? {})) {
+          const combate = { FUE: 15, DES: 0, CCK: 0, INT: 0, salud: 10, velocidad: 9, tenketsu: 9, sigilo: 9 };
+          const jonin = { FUE: 100, DES: 60, CCK: 60, INT: 5, salud: 15, velocidad: 15, tenketsu: 15, sigilo: 10 };
+          const npc = (i: number, papel: string, rango = 'ACADEMIA') => ({
+            nombre: `Npc ${i}`,
+            papel,
+            rango,
+            nivel: rango === 'ACADEMIA' ? 1 : 15,
+            descripcion: 'x',
+            notas: 'y',
+            conocido: true,
+            combate: rango === 'ACADEMIA' ? combate : jonin,
+          });
+          const npcs = [
+            npc(1, 'companero_equipo'),
+            npc(2, 'companero_equipo'),
+            npc(3, 'maestro_equipo', 'JONIN'),
+            ...Array.from({ length: 16 }, (_, i) => (i % 4 === 3 ? npc(4 + i, 'otro', 'JONIN') : npc(4 + i, 'otro'))),
+            npc(20, 'maestro_clan', 'JONIN'),
+          ];
+          return {
+            modelo: 'claude-sonnet-5-5',
+            uso: { entrada: 100, salida: 50, cacheEscrita: 0, cacheLeida: 0 },
+            datos: { npcs, sannin: { nombre: 'Tetsuya Akimichi', descripcion: 'Sannin de su aldea', notas: 'Le vigila' } },
+          };
+        }
         return {
           modelo: 'claude-sonnet-5-5',
           uso: { entrada: 100, salida: 50, cacheEscrita: 0, cacheLeida: 0 },
@@ -438,8 +466,12 @@ describe('servidor', () => {
     expect(r.statusCode).toBe(200);
     expect(r.json()).toMatchObject({ tieneFicha: true, nombrePJ: 'Hinoka Hyūga' });
     expect(r.json().avatarUrl).toMatch(/^data:image\/svg\+xml/);
-    expect(peticionesRedactor).toHaveLength(1);
+    // Una llamada para el perfil y otra, a la vez, para los NPC importantes iniciales (normas 16).
+    expect(peticionesRedactor).toHaveLength(2);
     expect(JSON.stringify(peticionesRedactor[0]!.contenido)).toContain('Seria, tenaz');
+    expect(npcsGuardados).toHaveLength(21);
+    expect(npcsGuardados.at(-1)).toMatchObject({ nombre: 'Tetsuya Akimichi', rango: 'SANNIN' });
+    expect(npcsGuardados.at(-1)!.ficha.combate).toMatchObject({ FUE: 90, CCK: 100, salud: 20 });
     expect(fichasGuardadas.at(-1)!.ficha).toMatchObject({ clan: 'Hyūga', ryos: 3500 });
     // Ya no se puede volver a crear.
     expect((await pedir('/creacion/terminar', token, 'POST', { borrador: borradorValido, datos })).statusCode).toBe(409);

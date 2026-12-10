@@ -1,10 +1,18 @@
 import {
+  atributosEnCombate,
   buscarParticipante,
+  cambiarTamano,
+  chakraRegenerado,
   curar,
   desactivarMantenida,
   empezarCombate,
+  entablarTaijutsu,
+  romperEntablado,
   estadoCombate,
+  efectosDe,
   finDeTurno,
+  numeroDeNivel,
+  regenerarChakra,
   resistir,
   resolverAtaque,
   tiradaSigilo,
@@ -17,6 +25,7 @@ import {
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
+import { tecnicaParaUso } from '../uso-tecnica.js';
 import type { ContextoHerramientas } from './sesion.js';
 
 /**
@@ -49,6 +58,12 @@ export function numerosDe(v: unknown): Pick<DatosLuchador, 'atributos' | 'cuerpo
     atributos: { FUE: n('FUE'), DES: n('DES'), CCK: n('CCK'), INT: n('INT') },
     cuerpo: { salud: n('salud'), velocidad: n('velocidad'), tenketsu: n('tenketsu'), sigilo: n('sigilo') },
   };
+}
+
+/** Normas 7: virtudes y defectos del PJ que cambian números en combate. */
+function rasgosDe(datos: unknown): string[] {
+  const lista = ((datos ?? {}) as { virtudesDefectos?: unknown }).virtudesDefectos;
+  return Array.isArray(lista) ? lista.map((x) => (x as { nombre?: unknown })?.nombre).filter((n): n is string => typeof n === 'string') : [];
 }
 
 export function combateDe(ctx: ContextoHerramientas): Combate | null {
@@ -94,13 +109,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3.',
+        'Empieza un combate dentro de la misión (normas 13). El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas.',
       input_schema: esquema({
         rivales: {
           type: 'array',
           items: esquema({
             nombre: { type: 'string' },
             miembros: { type: 'integer' },
+            rasgos: { type: 'array', items: { type: 'string', enum: ['Instinto de Supervivencia', 'Voluntad Vacilante'] } },
             ...ESQUEMA_NUMEROS.properties,
           }),
         },
@@ -121,13 +137,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const numeros = numerosDe(guardado?.ficha.combate) ?? numerosDe(o);
         if (!numeros) throw new ErrorHerramienta(`Faltan los atributos (0-100) o el cuerpo (1 o más) de «${nombre}».`);
         const miembros = typeof o.miembros === 'number' && o.miembros > 1 ? Math.min(50, Math.floor(o.miembros)) : 1;
-        return { nombre: guardado?.nombre ?? nombre, ...numeros, miembros };
+        const rasgos = Array.isArray(o.rasgos) ? o.rasgos.filter((x): x is string => typeof x === 'string') : [];
+        return { nombre: guardado?.nombre ?? nombre, ...numeros, miembros, rasgos };
       });
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
       let c: Combate;
       try {
         c = empezarCombate(
-          { nombre: f.nombre, atributos: leerAtributos(f.atributos), cuerpo: leerCuerpo(f.cuerpo), vida: f.vidaActual, chakra: f.chakraActual },
+          { nombre: f.nombre, atributos: leerAtributos(f.atributos), cuerpo: leerCuerpo(f.cuerpo), vida: f.vidaActual, chakra: f.chakraActual, rasgos: rasgosDe(f.datos) },
           rivales,
         );
       } catch (err) {
@@ -264,11 +281,46 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
+  const regenerar: Herramienta = {
+    definicion: {
+      name: 'regenerar_chakra',
+      description:
+        'Un participante regenera Chakra por Tenketsu (normas 14): 4 × su Tenketsu actual (el efecto Bloqueo lo reduce), una vez por turno, en un segundo en el que no gasta Chakra ni puede defenderse: tenlo en cuenta al narrar y al resolver los ataques de ese segundo. El motor suma solo las técnicas mantenidas con «Chakra Regenerado». tecnicas: IDs de otras técnicas que tenga y que sumen «Chakra Regenerado» al regenerar (por ejemplo el Oni Keitaigaku de los Onikuma, «ONIK101B»); el motor calcula su número con los atributos de quien regenera; [] si ninguna. doble: true solo si una técnica dice que ese turno regenera el doble y se cumple su condición (por ejemplo, comer con la Gordura al máximo, AKIM003R).',
+      input_schema: esquema({ participante: { type: 'string' }, tecnicas: { type: 'array', items: { type: 'string' } }, doble: { type: 'boolean' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.participante, 'participante');
+      let extra = 0;
+      const sumadas: string[] = [];
+      for (const id of Array.isArray(d.tecnicas) ? d.tecnicas : []) {
+        if (typeof id !== 'string' || !id.trim()) continue;
+        if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
+        const t = await tecnicaParaUso(ctx.rutaDocs, id);
+        if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
+        const suma = chakraRegenerado(efectosDe(t.efecto, atributosEnCombate(p), numeroDeNivel(t.datos.nivel))).alRegenerar;
+        if (suma <= 0) throw new ErrorHerramienta(`${t.tecnica.nombre} (${t.tecnica.id}) no suma «Chakra Regenerado» al regenerar.`);
+        extra += suma;
+        sumadas.push(`${t.tecnica.nombre}: +${suma}`);
+      }
+      let r;
+      try {
+        r = regenerarChakra(p, { extra, doble: d.doble === true });
+      } catch (err) {
+        throw new ErrorHerramienta((err as Error).message);
+      }
+      await guardarCombate(ctx, c);
+      return { participante: p.nombre, ...r, ...(sumadas.length ? { tecnicasSumadas: sumadas } : {}) };
+    },
+  };
+
   const turno: Herramienta = {
     definicion: {
       name: 'fin_de_turno',
       description:
-        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, aplica Sangrado y efectos con duración. Devuelve el estado del combate para enseñárselo al jugador.',
+        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): permite volver a regenerar Chakra, suma el Chakra que las mantenidas regeneran por turno, baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, cobra el Daño por Turno (si alguien ya estaba a 0 PV, muere: con el PJ, muerte_del_pj), aplica Sangrado y efectos con duración. Devuelve el estado del combate para enseñárselo al jugador.',
       input_schema: esquema({}),
       strict: true,
     },
@@ -297,5 +349,72 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, turno, terminar];
+  const tamano: Herramienta = {
+    definicion: {
+      name: 'cambiar_tamano',
+      description:
+        'Un participante pasa a Gigante o Diminuto (normas 14) porque una técnica lo dice, o vuelve a su tamaño («normal») cuando termina. El motor aplica los números: Gigante, +5 a las estadísticas de cuerpo, +1 a todos los modificadores, Escudo [FUE+CCK] que para el daño y se rellena cada turno, y no esquiva ofensivas de no gigantes; Diminuto, +5 Sigilo y −5 al resto, +1 MDES y MINT, −1 MFUE y MCCK, daño al 50 %, Esquiva sin cooldown y no bloquea a no diminutos. Que un Gigante solo entable Taijutsu con otro Gigante lo aplicas tú.',
+      input_schema: esquema({ participante: { type: 'string' }, tamano: { type: 'string', enum: ['gigante', 'diminuto', 'normal'] } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.participante, 'participante');
+      if (d.tamano !== 'gigante' && d.tamano !== 'diminuto' && d.tamano !== 'normal') throw new ErrorHerramienta('«tamano» debe ser gigante, diminuto o normal');
+      cambiarTamano(p, d.tamano === 'normal' ? null : d.tamano);
+      await guardarCombate(ctx, c);
+      return { estado: estadoCombate(c) };
+    },
+  };
+
+  const entablar: Herramienta = {
+    definicion: {
+      name: 'entablar_taijutsu',
+      description:
+        'Entablar Taijutsu (normas 13.5). «resolver»: los dos han lanzado ya su maniobra con usar_tecnica o tecnica_npc (Golpe Rápido TAIJ001R, Golpe Fuerte TAIJ002R o Agarre TAIJ003R, con sus mejoras), elegida sin saber la del otro. El motor compara: comparativa de la maniobra, +[MFUEx1] a quien vence en el piedra, papel o tijera y a quien ganó el anterior con Agarre; con la misma maniobra, Golpe Rápido y Golpe Fuerte comparan el daño. Quien gana aplica su Taijutsu sin esquiva ni bloqueo; empate, se anulan. Dentro del entablado las maniobras no gastan cooldown. tecnicasA/tecnicasB: IDs de otras técnicas que suben la comparativa de ese lado (por ejemplo Uke Nagashi, TAIJ101E); [] si ninguna. «romper»: a se aleja; los dos pasan 1 turno sin poder entablar (b se ignora). Quien está agarrado no puede romperlo.',
+      input_schema: esquema({
+        accion: { type: 'string', enum: ['resolver', 'romper'] },
+        a: { type: 'string' },
+        b: { type: 'string' },
+        tecnicasA: { type: 'array', items: { type: 'string' } },
+        tecnicasB: { type: 'array', items: { type: 'string' } },
+      }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      if (d.accion === 'romper') {
+        const r = romperEntablado(c, texto(d.a, 'a'));
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        await guardarCombate(ctx, c);
+        return { ...r, estado: estadoCombate(c) };
+      }
+      if (d.accion !== 'resolver') throw new ErrorHerramienta('«accion» debe ser «resolver» o «romper»');
+      const a = participante(c, d.a, 'a');
+      const b = participante(c, d.b, 'b');
+      const extra = async (p: Participante, ids: unknown) => {
+        let suma = 0;
+        for (const id of Array.isArray(ids) ? ids : []) {
+          if (typeof id !== 'string' || !id.trim()) continue;
+          if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
+          const t = await tecnicaParaUso(ctx.rutaDocs, id);
+          if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
+          const v = efectosDe(t.efecto, atributosEnCombate(p), numeroDeNivel(t.datos.nivel))
+            .filter((x) => x.valor !== null && /comparativa/i.test(x.tipo) && !/control/i.test(x.tipo))
+            .reduce((s2, x) => s2 + x.valor!, 0);
+          if (v <= 0) throw new ErrorHerramienta(`${t.tecnica.nombre} (${t.tecnica.id}) no sube la comparativa en Entablar Taijutsu.`);
+          suma += v;
+        }
+        return suma;
+      };
+      const r = entablarTaijutsu(c, a.nombre, b.nombre, { a: await extra(a, d.tecnicasA), b: await extra(b, d.tecnicasB) });
+      if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+      await guardarCombate(ctx, c);
+      return { ...r, estado: estadoCombate(c) };
+    },
+  };
+
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, turno, terminar];
 }

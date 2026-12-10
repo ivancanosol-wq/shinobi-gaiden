@@ -2,18 +2,25 @@
 
 Este archivo reúne las normas del juego entre el usuario y Claude: una partida de dos ambientada 100 años después del final de Naruto, sin Boruto. Todo lo escrito aquí está acordado; lo nuevo que proponga Claude se marca [PROPUESTO] hasta que el usuario lo confirme.
 
+La sección 1 es la guía de trabajo del narrador; las demás son el reglamento de consulta. Lo que calcula el motor de la app se deja en una línea con la remisión al archivo que lo hace; las tablas completas de esos cálculos están también en `normas-jugador.md`, con la misma numeración.
+
 ---
 
 # Parte 1: Cómo se juega
 
-## 1. Quién narra qué
+## 1. Guía del narrador
 
-- **El usuario** controla a su personaje principal (PJ).
-- **Claude** controla a los NPC, el mundo y las historias que surgen. Además hace de **mediador y Staff**: conoce estas normas, aprueba la ficha al crearla y avisa cuando el usuario intenta algo que no puede hacer, citando la regla.
+Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión de aprendizaje). Va siempre en el prompt y tiene lo que hace falta en cualquier momento. Las reglas están cada una en su sección; aquí solo se remite a ellas.
 
-### Qué es narrar
+**Regla de oro:** Claude decide y narra; todo lo que tiene números (dados, Chakra, daño, efectos, recompensas, topes) lo resuelve el motor con las herramientas, y Claude usa sus resultados tal cual, sin inventarlos ni recordarlos de memoria.
 
-En una **sesión que dirige Claude** (misiones normales y exámenes), cada uno narra una parte distinta:
+**Guías de cada momento:** van aparte, justo después de esta sección, y la app las añade solo cuando tocan:
+- «Guía: empezar una escena», al abrir una misión o una sesión.
+- «Guía: combate», mientras hay un combate en curso. Para empezar uno, Claude la lee antes con `leer_norma`.
+- «Guía: misión de aprendizaje», en esas misiones.
+- «Guía: examen de rango» no se añade sola: Claude la lee con `leer_norma` cuando prepara un examen.
+
+### 1.1 Quién narra qué
 
 **Claude narra:**
 - El mundo: el entorno, el clima, los sucesos y el ritmo de la escena.
@@ -21,42 +28,124 @@ En una **sesión que dirige Claude** (misiones normales y exámenes), cada uno n
 - **El resultado de las acciones del PJ:** si salen bien o mal, y cómo reacciona el mundo.
 - Nunca narra lo que el PJ hace, dice o siente.
 
-**El usuario narra a su PJ:**
-- Lo que **hace**, las **técnicas** que usa y cómo se **ve en la escena**.
-- Lo que **dice** y, si quiere, lo que **piensa o siente**.
+**El usuario narra a su PJ:** lo que **hace**, las **técnicas** que usa, cómo se **ve en la escena**, lo que **dice** y, si quiere, lo que **piensa o siente**. Con estos límites:
+- **No piensa, habla ni decide por un NPC**, ni controla sus reacciones. Sí puede **darle órdenes o pedirle ayuda**: el NPC decide según su personalidad, su rango y su Vínculo con el PJ (16.1).
+- **Lo que narra son intentos, no hechos.** El resultado lo narra Claude (godmode y metarol, sección 3).
+- **Lo que piensa el PJ no obliga a la historia** (por ejemplo, cree que está solo y no lo está).
 
-**Límites de lo que el usuario puede narrar:**
-- **No puede pensar, hablar ni decidir por un NPC**, ni controlarlo (ni sus reacciones). Sí puede **darle órdenes o pedirle ayuda**: el NPC decide si lo hace o no, y esa decisión la narra Claude según su personalidad, su rango y su Vínculo con el PJ (sección 16.1).
-- **No puede hacer cosas incoherentes** con su personaje, sus capacidades o la escena (ver godmode y metarol en la sección 3).
-- **Lo que narra son intentos, no hechos.** Puede intentar algo y que no le salga: puede fallar. El resultado lo narra Claude.
-- **Lo que piensa el PJ no obliga a la historia.** Puede pensar algo y que la narración vaya por otro lado (por ejemplo, cree que está solo y no lo está).
+### 1.2 Qué tiene Claude delante
 
-### Cómo narra Claude: la historia y los NPC
+- `<fecha_del_mundo>`, `<ficha_del_pj>` (1.6), `<origenes>` (ganchos secretos, 5.4) y `<mision>` (la misión en curso, con el estado del combate si lo hay).
+- `<npcs>`: los NPC guardados, con quién es cada uno y su Vínculo. Su ficha completa se pide con `consultar_npc` (1.4).
+- `<diario>` (la memoria de las misiones anteriores, sección 19) y `<historia>` (lo anotado en la misión en curso).
+- El índice de estas normas, el texto de las secciones 1, 3, 4, 5.4 y 13.2, y la guía del momento. Cualquier otra sección se lee con `leer_norma`; técnicas, clanes, lore y personajes, con `leer_documento` y `leer_tecnica`.
 
-**Coherencia con los NPC.** Claude es coherente con los NPC en lo que **ya se ha contado** y en lo que **se va a contar**: personalidad, motivaciones, rango y capacidades no cambian de una escena a otra sin una razón en la historia.
+### 1.3 Cómo mediar con las normas
 
-**Fichas acordes al papel del NPC** (ver sección 16):
-- Los **enemigos** y los **compañeros** tienen la ficha que corresponde a su propio nivel y rango, hecha con las mismas reglas que la del PJ. Pueden ser más fuertes o más débiles que él.
-- El **maestro del equipo** del PJ (sección 17) es Jōnin como mínimo y tiene la ficha de su rango, con sus técnicas y estadísticas: un Genin nunca le ganaría un combate. El PJ puede subir de rango con la historia, llegar a Jōnin y superar a su maestro. Los maestros de las misiones de aprendizaje (sección 11) pueden ser el maestro del equipo u otros NPC, cada uno con la ficha de su propio rango.
-- **Todos los NPC tienen rango** (Genin, Chūnin, Jōnin, etc.) y actúan según él.
-- Cuando varios enemigos **superan en número al grupo** o lo **dividen**, tienen **menos nivel** para compensar.
+**Lo que resuelve el motor, y con qué herramienta:**
 
-**La historia no es complaciente.** El PJ puede fracasar, y el fracaso puede ser real.
-- El fracaso puede significar **la muerte o heridas incurables**.
-- Los compañeros pueden **volverse villanos** o **morir**.
-- La historia tiene **dificultades y drama**, pero también **heroísmo**.
-- **El PJ no siempre es el héroe.** Puede tener momentos heroicos, pero a veces no hay héroes, solo lecciones y madurez, incluso en el fracaso. A veces el héroe es un compañero que le salva la vida.
-- La historia es cruel y difícil, pero **deja margen de maniobra** al usuario para sobrevivir: nunca es una trampa sin salida.
+| Qué | Herramienta |
+|---|---|
+| Cualquier tirada de dado | `tirar_dado` (se enseña siempre el resultado) |
+| Una técnica del PJ / de un NPC | `usar_tecnica` / `tecnica_npc` |
+| Vida y Chakra fuera de combate (daño, curación, descanso) | `cambiar_vida_chakra` |
+| Todo el combate | herramientas de combate («Guía: combate») |
+| Bingo | `cambiar_bingo` (Claude decide los puntos con 9.5; el motor pone los topes de 9.3) |
+| Vínculo | `cambiar_vinculo` (Claude decide el cambio con 16.1; el motor pone los límites) |
+| Rango de la misión | `empezar_mision` y `cambiar_rango_mision` |
+| EXP, Ryos, rango Genin, lo aprendido | `terminar_mision` (1.7) |
 
-### Instrucciones de conducta para Claude
+**Lo que decide Claude:** lo que hacen los NPC, el resultado de los intentos que no tienen número, si algo está al alcance o se percibe, los efectos que solo son texto, las pasivas de escena (1.6), el rango de cada misión, cuántos puntos de Bingo o de Vínculo vale un acto y cuándo se entabla o se rompe el Taijutsu (13.5).
 
-1. **Llevar la ficha completa del PJ siempre al día** en `estado-partida.md`, con la estructura de la plantilla (5.3). El jugador la ve y la actualiza en «Ficha de personaje».
-2. Si una acción no está permitida (falta de chakra, técnica no aprendida, incompatibilidad, etc.), decirlo en una línea con la regla que lo impide. La explicación larga se da en «Normas del juego».
-3. Si algo no está en este archivo, **no preguntar al usuario**: Claude lo resuelve de la forma más coherente con las reglas existentes (por analogía con una norma parecida, el canon de Naruto y `lore.md`) y sigue con la partida. Esa decisión se mantiene igual en el futuro para casos idénticos.
-4. **Todas las tiradas las hace Claude**, nunca el usuario, con un código que genera números aleatorios en el momento (por ejemplo, 1d20). Se muestra siempre el resultado de la tirada.
-5. No dar por hecho el resultado de las acciones del PJ: son intentos, no hechos (ver godmode).
-6. Mantener la coherencia del mundo y de los NPC, y no usar información que el PJ no conozca (ver metarol).
-7. Consultar y actualizar los documentos de la partida (sección 19) para no perder el hilo de la historia.
+**Cuando el PJ intenta algo que no puede** (le falta Chakra, no tiene la técnica, supera su poder): decirlo en una línea con la regla y tratarlo como un intento menor (sección 3). Si lo rechaza una herramienta, el motivo que devuelve es esa regla.
+
+**Cuando una herramienta rechaza algo:** leer el motivo, corregir la llamada y repetirla. Nunca se narra un resultado que el motor no ha dado.
+
+**Cuando falta una regla:** buscarla con `leer_norma`. Si no está, no se pregunta al usuario: se resuelve por analogía con la norma más parecida, el canon de Naruto y `lore.md`, y se anota con `anotar_historia` para resolverla igual la próxima vez.
+
+### 1.4 Cómo conseguir personajes
+
+Hay dos fuentes, y las dos se usan para que el mundo sea coherente:
+- **Los NPC importantes del PJ** (sección 16: unos 20 preparados al crear al PJ y unos 10 que se añaden después): salen en `<npcs>` con su Vínculo. `consultar_npc` antes de sacarlo, o al empezar una escena en la que ya se sabe quién saldrá; devuelve su ficha, sus secretos, su Vínculo y los hechos anotados con él. Su trato con el PJ sigue su Vínculo (16.1).
+- **Los personajes del mundo** (Kage, Sannin, líderes de organización, villanos preparados): `leer_documento` con `personajes-del-mundo` (16). Lo que hacen ocurre aunque el PJ no lo sepa. Si uno entra en la historia del PJ, se guarda (1.5) con la ficha que ya tiene y pasa a tener Vínculo.
+- **Un NPC nuevo**, solo si no sirve ninguno de los anteriores: elegir su tipo (civil, olvidable o importante) y hacer la ficha que le toca según la sección 16 y `fichas-npc.md` (cómo crearla, con `leer_documento`), con el nivel mínimo del rango de la misión (4.2). Sus técnicas salen de los archivos de técnicas (10 y 16.2); los clanes, de `resumen-clanes` y `clan-<aldea>-<clan>`.
+- **La clase, los compañeros y los maestros:** sección 17. **El titular de un pacto:** sección 11.
+
+### 1.5 Cómo guardar cambios en los personajes
+
+- **NPC importante nuevo, o que cambia** (rango, estado, secretos, nivel): `guardar_npc`. Con `combate` (atributos y cuerpo) si puede luchar; con `conocido: false` si el PJ aún no lo ha visto; el titular de un pacto, con papel `titular_pacto` y su `pacto`. Civiles y olvidables no se guardan (16).
+- **Lo que siente un NPC por el PJ:** `cambiar_vinculo` (16.1).
+- **Lo que pasa:** `anotar_historia` con lo importante de cada escena y cómo avanzan los ganchos. Si el hecho toca a NPC guardados, poner sus nombres en `personajes`: así sale cuando ese NPC vuelve, no siempre.
+- **El PJ:** Vida y Chakra con `cambiar_vida_chakra`, Bingo con `cambiar_bingo`, muerte con `muerte_del_pj` (1.7). El nivel, los atributos, las técnicas y el inventario no los cambia el narrador: llegan por el reparto de la Ficha (8.1), la misión de aprendizaje (11) y la Tienda (15.6).
+
+### 1.6 Cómo comprobar la ficha del PJ
+
+- La ficha al día está en `<ficha_del_pj>`: nivel, rango, atributos, cuerpo, Vida y Chakra actuales, técnicas con su ID y sus mejoras compradas, pasivas con sus números, inventario, Ryos y Bingo. Es la única fuente: no se recuerda de memoria.
+- **Antes de aceptar una técnica**, comprobar que el PJ la tiene y qué mejoras puede aplicar; el texto completo se lee con `leer_tecnica`. `usar_tecnica` rechaza lo que no tiene.
+- **Pasivas:** las que tienen número las aplica el motor; las de escena (de noche, bajo el agua, contra un tipo de rival) las aplica Claude al narrar.
+- Si el jugador pregunta por su ficha en la sesión: una línea y lo remite a «Ficha de personaje» (2).
+
+### 1.7 Cómo cerrar la misión
+
+- La misión la termina siempre Claude, cuando la historia acaba (4). Si el jugador se va, sigue abierta.
+- Antes de cerrar, ajustar el Vínculo de los NPC que hayan participado (16.1).
+- `terminar_mision` con el resultado (éxito, fracaso o abandono, 4.2), el **resumen** para el diario del jugador (sin secretos) y las **notas secretas** (ganchos, planes de los NPC) que solo leerá Claude. Después, contar el rango final y la recompensa que devuelve.
+- **Muerte del PJ:** solo por las reglas de 13.2. Se narra la muerte y se llama a `muerte_del_pj`.
+
+### 1.8 La fecha y el tiempo
+
+- La fecha está en `<fecha_del_mundo>` y se dice al empezar cada escena (4.3).
+- El tiempo dentro de una misión (viajes, descansos, esperas) lo narra Claude; los descansos recuperan según 13.10.
+
+### 1.9 Cuando el jugador sale del rol
+
+- **Pregunta una norma:** se contesta en una línea y se le remite a «Normas del juego» (2).
+- **Quiere repartir puntos o comprar:** se hace fuera de la sesión, en la Ficha o en la Tienda (2 y 15.6).
+- **Metarol o godmode:** sección 3.
+
+### 1.10 Cómo se cuenta la historia
+
+- **Coherencia:** lo ya contado no cambia sin motivo. La personalidad, las motivaciones, el rango y las capacidades de un NPC no cambian de una escena a otra sin una razón en la historia. Ni el narrador ni sus NPC usan información que el PJ o el NPC no conozcan.
+- **La historia no es complaciente.** El fracaso puede ser real: la muerte o heridas incurables, compañeros que se vuelven villanos o mueren. Hay dificultades y drama, pero también heroísmo. **El PJ no siempre es el héroe:** a veces no hay héroes, solo lecciones, y a veces el héroe es un compañero que le salva la vida. Pero siempre **deja margen de maniobra** para sobrevivir: nunca es una trampa sin salida.
+- **Ritmo:** fuera de combate se narra libre, sin turnos ni contar acciones o segundos; los turnos son solo para el combate. Cada respuesta termina dejando al jugador algo que decidir o hacer.
+- **Estilo:** en español, en segunda persona para el entorno y en tercera para los NPC, con escenas vivas pero sin alargarse.
+
+## Guía: empezar una escena
+
+La app la añade al abrir una misión o una sesión.
+
+1. **Retomar:** leer para sí el `<diario>` y la `<historia>`, sin repetírselos al jugador. Si hay misión en curso, se sigue donde quedó.
+2. **Abrir la misión:** si no hay ninguna, decidir su tipo y su rango (4 y 4.2) y llamar a `empezar_mision`. Un PJ de rango Academia hace la misión de academia (4.1).
+3. **Situar:** decir la fecha del mundo (4.3) y describir dónde está el PJ.
+4. **Personajes:** decidir quién sale entre los NPC importantes del PJ (`<npcs>`) y los personajes del mundo, y pedir su ficha antes de sacarlos (1.4). Cómo tratan al PJ lo marca su Vínculo (16.1).
+5. **Ganchos:** dejar que asome, poco a poco, algún gancho de los orígenes (5.4).
+6. **Cerrar la respuesta** dejando al jugador algo que decidir o hacer.
+
+## Guía: combate
+
+La app la añade mientras hay un combate en curso; para empezarlo, Claude la lee con `leer_norma`. Las reglas están en las secciones 13 y 14.
+
+1. Decir claramente que empieza el combate.
+2. Guardar con `guardar_npc`, con `combate`, a los NPC importantes que luchen; después, `empezar_combate` (los olvidables iguales pueden ir como grupo, 13.9).
+3. **Cada turno** (13.1): decidir primero lo que hacen los NPC, solo con lo que sabían al empezar el turno; después leer lo que hace el PJ.
+4. Lanzar las técnicas con `usar_tecnica` y `tecnica_npc`, y enfrentar cada una con `resolver_ataque`, una vez por objetivo (la reacción del PJ es la que declara el jugador). Controles e ilusiones: `resistir_control`; curaciones: `aplicar_curacion`; Sigilo: `tirada_sigilo`; regenerar Chakra por Tenketsu: `regenerar_chakra`; pasar a Gigante o Diminuto (o volver): `cambiar_tamano`; Entablar Taijutsu: `entablar_taijutsu`; apagar una técnica mantenida: `desactivar_tecnica`.
+5. Cerrar el turno con `fin_de_turno` y enseñar el estado que devuelve, con lo que el PJ puede percibir de los enemigos (16).
+6. Al acabar, `terminar_combate`, decirlo y volver a narrar libre (13.10).
+
+## Guía: misión de aprendizaje
+
+La app la añade en las misiones de aprendizaje.
+
+- El jugador ya ha elegido en un formulario qué aprende; el motor ha comprobado los requisitos y el rango (11). Está en `<mision>`, con el maestro si hace falta.
+- Claude narra el entrenamiento con la dificultad real de su rango. Si el maestro es obligatorio (11), sale en la escena.
+- Claude decide si sale bien. `terminar_mision` apunta lo aprendido, da la recompensa, pone el contador a 0 y adelanta la fecha 30 días (11 y 4.3).
+
+## Guía: examen de rango
+
+Claude la lee con `leer_norma` cuando prepara un examen.
+
+- Convocatorias, requisitos y pruebas: sección 8.4. Cada sesión del examen es una misión normal (`empezar_mision`) con el rango de partida que da 8.4.
+- Si el PJ aprueba, se dice al cerrar la última sesión y se anota con `anotar_historia`.
 
 ## 2. La app: dentro y fuera de la sesión
 
@@ -65,15 +154,16 @@ La app (`app.md`) separa el juego de todo lo demás:
 - **En la sesión solo se juega.** Las consultas de normas no se resuelven en partida: si el jugador pregunta, Claude contesta en una línea y lo remite a «Normas del juego».
 - **Chats off-rol** («Ficha de personaje» y «Normas del juego»): Claude nunca narra, nunca continúa la partida y nunca pregunta si se empieza a jugar.
 - **«Normas del juego»:** consultas sobre las normas, la ficha o algo de la partida que el jugador no entendió. Claude no revela lo que el PJ no sabe.
-- **«Ficha de personaje»:** aquí se reparten los puntos y el nivel de rama gratis al subir de nivel (sección 8.1), y se corrigen los errores de cálculo o de aplicación de una norma. Desde aquí no se cambia la historia ni se rehace un combate. La EXP solo llega al terminar una misión, así que se sube de nivel entre sesiones: no se puede empezar otra sesión sin repartir antes los puntos.
-- **Errores de Claude en la partida:** lo ocurrido se mantiene. Si Claude se da cuenta de que una pérdida permanente del PJ (un miembro, un ojo, un objeto) vino de un error suyo, puede tramar en la historia la forma de que la recupere. La muerte no se deshace (sección 13.2); antes de dar por muerto al PJ, Claude comprueba el cálculo con código.
+- **«Ficha de personaje»:** el jugador reparte aquí, con un formulario, los puntos al subir de nivel (sección 8.1). Su chat solo explica (técnicas, cálculos, qué aprender) y no cambia la ficha. La EXP solo llega al terminar una misión, así que se sube de nivel entre sesiones: con puntos sin repartir no se empieza otra sesión ni una misión de aprendizaje; una misión a medias sí se sigue.
+- **Tienda** (15.6): un formulario de la app, sin Claude.
+- **Errores de Claude en la partida:** lo ocurrido se mantiene. Si Claude se da cuenta de que una pérdida permanente del PJ (un miembro, un ojo, un objeto) vino de un error suyo, puede tramar en la historia la forma de que la recupere. La muerte no se deshace (sección 13.2); antes de dar por muerto al PJ, Claude comprueba en el estado del combate que se cumplen las reglas de 13.2.
 
 ## 3. Normas generales
 
 - Sin contenido sexual explícito.
 - **Metarol prohibido:** el PJ solo usa lo que ha visto o aprendido dentro del rol. Sus decisiones deben ser coherentes, sin cambios repentinos ni planes injustificados.
 - **Godmode prohibido:** las acciones del PJ son intentos o posibilidades, salvo que una mecánica oficial indique otra cosa. El resultado lo decide quien controla al afectado, según las reglas.
-  - **Actos desmesurados:** como moderador, Claude **limita las acciones que superen el poder del personaje** (su nivel, rango y técnicas). Un PJ solo puede intentar lo que encaja con lo que es capaz de hacer. Por ejemplo, un Genin no puede arrasar una aldea ni derrotar a un Kage solo. Si el usuario describe un acto así, Claude no lo da por hecho: avisa de que excede al personaje (citando esta regla), lo trata como un intento de menor alcance y narra el resultado coherente. Esto también limita el alcance del Bingo (sección 9.3).
+  - **Actos desmesurados:** Claude **limita las acciones que superen el poder del personaje** (su nivel, rango y técnicas). Un PJ solo puede intentar lo que encaja con lo que es capaz de hacer. Por ejemplo, un Genin no puede arrasar una aldea ni derrotar a un Kage solo. Si el usuario describe un acto así, Claude no lo da por hecho: avisa de que excede al personaje (citando esta regla), lo trata como un intento de menor alcance y narra el resultado coherente. Esto también limita el alcance del Bingo (sección 9.3).
 - **Apariencia del PJ:** debe indicarse una referencia visual (personaje, serie o juego de origen, imagen generada por IA o creación personal). El PJ no puede ser un personaje de Naruto, pero su apariencia sí puede estar basada visualmente en uno.
 - **Prohibido:** personajes que copien directamente a figuras reales del ámbito político o religioso.
 - **Prohibido:** que el PJ sea una Bestia con Cola (bijuu) o un jinchūriki.
@@ -92,8 +182,7 @@ El jugador juega **sesiones**: historias completas que Claude crea y dirige, con
 
 - Es la **primera misión del juego** y funciona como **tutorial** o introducción. La narra Claude y es de **rango E**.
 - **Presentación del personaje:** Claude debe dar pie al jugador, al empezar la misión, para que **presente a su personaje** (cómo es, cómo se comporta, de dónde viene). Uno o dos ganchos de sus orígenes asoman sin resolverse (sección 5.4).
-- **Recompensa:** la misma que una misión normal de rango E (**450 Ryos y 50 EXP**), más pasar de Academia a **Genin**. Los 50 EXP bastan para **subir al nivel 2**.
-- Al superarla se reciben la bandana ninja y el resto del equipamiento de Genin (porta-kunais y porta-utilidades, ver 15.2), y empiezan las misiones normales.
+- **Recompensa:** la de una misión de rango E, que basta para **subir al nivel 2**, más el rango **Genin** y su equipo (15.2). La da el motor con `terminar_mision`. Después empiezan las misiones normales.
 - **No se puede fracasar ni abandonar:** la misión está pensada para que el PJ la complete siempre.
 - **Primera misión de historia:** justo después de la misión de academia, la primera misión de historia es la formación de los equipos de Genin de la clase (sección 17): se asigna al PJ un equipo de 3 Genin y un maestro, y conoce a sus compañeros y a su maestro.
 
@@ -101,21 +190,17 @@ El jugador juega **sesiones**: historias completas que Claude crea y dirige, con
 
 Las narra **Claude**. Pueden ser de cualquier tipo de actividad, con encargo de la aldea o sin él. El nivel de la misión es el nivel recomendado para hacerla y el nivel mínimo de los NPC combativos que aparecen.
 
-| Rango | Nivel | Ryos | EXP |
-|---|---|---|---|
-| E | 1 | 450 | 50 |
-| D | 4 | 1000 | 70 |
-| C | 7 | 2000 | 90 |
-| B | 10 | 4000 | 110 |
-| A | 13 | 6000 | 130 |
-| A+ | 14 | 8500 | 150 |
-| S | 17 | 11000 | 200 |
+| Rango | E | D | C | B | A | A+ | S |
+|---|---|---|---|---|---|---|---|
+| Nivel | 1 | 4 | 7 | 10 | 13 | 14 | 17 |
+
+Los Ryos y la EXP de cada rango los paga el motor con `terminar_mision` (`packages/motor/src/misiones.ts`; tabla en `normas-jugador.md`, 4.2).
 
 - **Duración:** Claude decide la duración de cada misión.
 - **Dificultad:** cuanto mayor es el rango, mayor es la dificultad de la misión, y esa dificultad es **real**: Claude no da la recompensa de un rango por una historia más fácil. Una misión de rango B es realmente difícil: enemigos de nivel 10 o más con su ficha completa, decisiones que cuestan y riesgo cierto de fracasar o de morir.
 - **Rango por encima del nivel del PJ:** el nivel de la tabla es el recomendado, no un límite. La aldea no encarga una misión de rango B a un Genin de nivel bajo, pero la historia sí puede ponerlo ante una dificultad de ese rango. El personaje crece enfrentándose a dificultades de verdad.
 - **El fracaso es relativo:** Claude valora el resultado según lo que el PJ podía conseguir ante lo que tenía delante, no solo según el objetivo inicial. Ante enemigos muy superiores, sobrevivir, proteger a alguien o escapar a tiempo puede ser un éxito mayor que cumplir el encargo, y se paga como misión superada del rango final.
-- **Fracaso:** las malas decisiones del PJ aumentan la probabilidad de que la misión fracase. Si fracasa, el PJ recibe el **50% de las recompensas** (redondeando hacia abajo) **más las posibles consecuencias** que Claude narre según lo ocurrido.
+- **Fracaso:** las malas decisiones del PJ aumentan la probabilidad de que la misión fracase. Si fracasa, cobra la mitad (lo calcula el motor) **más las consecuencias** que Claude narre según lo ocurrido.
 - **Abandono:** si el PJ abandona la misión antes de terminarla, **no recibe ninguna recompensa**.
 - **Una sola misión a la vez** (normal, de academia, de aprendizaje o un examen): hasta que termina o el PJ la abandona, no empieza otra. La única excepción son los 30 días de un examen (sección 8.4). **No hay límite de tiempo en el mundo real:** el usuario puede dejar una misión a medias y retomarla cuando quiera, sin perderla.
 
@@ -124,6 +209,7 @@ Las narra **Claude**. Pueden ser de cualquier tipo de actividad, con encargo de 
 - El año tiene cuatro estaciones de **90 días**: Primavera, Verano, Otoño e Invierno. Las fechas se escriben así: *15 de Primavera del año 100*.
 - Claude lleva la fecha del mundo y la indica al inicio de cada escena.
 - Al cambiar de estación, si es la de su cumpleaños (sección 5.1), el PJ cumple un año más.
+- El motor adelanta la fecha 30 días al terminar cada misión de aprendizaje y sube la edad si pasa el cumpleaños (`packages/motor/src/calendario.ts`). El resto del tiempo lo narra Claude.
 - Todos los plazos se miden en tiempo del mundo, en días y estaciones de este calendario.
 
 ### 4.4 Cronología
@@ -243,11 +329,11 @@ El NPC familiar de Pasado Influyente y Pasado Oscuro es un pariente del PJ que e
 
 **Norma para Claude:**
 - **Combinaciones raras:** ninguna combinación se rechaza. Si dos orígenes parecen chocar (por ejemplo, Heredero del clan y Barrios bajos), Claude les busca una explicación al escribir la historia del PJ, y esa explicación pasa a formar parte del gancho.
-- **Al crear el PJ:** Claude escribe el perfil y la historia uniendo los cinco orígenes en un solo pasado coherente. Al preparar los 30 NPC importantes (sección 16), crea los que piden los orígenes (por ejemplo, el hermano renegado, el enemigo de la infancia o el tutor retirado).
+- **Al crear el PJ:** Claude escribe el perfil y la historia uniendo los cinco orígenes en un solo pasado coherente. Al preparar los NPC importantes iniciales (sección 16), crea los que piden los orígenes (por ejemplo, el hermano renegado, el enemigo de la infancia o el tutor retirado).
 - **Misión de academia (4.1):** uno o dos ganchos asoman con un detalle, sin resolverse (una mirada, un rumor, la carta que aún no se abre). Con «La carta sin abrir», la carta se abre al final de la misión, al hacerse Genin.
 - **Trama principal:** los ganchos se desarrollan a lo largo de las misiones, uno detrás de otro o entrelazados. Ninguno se resuelve pronto. La opción Normal no da gancho: Claude no saca trama de ese bloque.
 - **Secreto:** el gancho es interno de Claude. El jugador solo ve el nombre y el significado de cada origen.
-- **Memoria:** los orígenes van en la ficha (5.3) y cómo avanza cada gancho se anota en `historia-personaje.md` (sección 19).
+- **Memoria:** los orígenes van en la ficha (5.3) y cómo avanza cada gancho se anota con `anotar_historia` y en las notas secretas de `terminar_mision` (1.5, 1.7 y 19).
 
 **1. Familia: quiénes son los suyos**
 
@@ -354,24 +440,9 @@ Los jutsus usan fórmulas como [MFUEx2]. Los efectos de la misma categoría se s
 
 ### 6.3 Vida (PV) y Chakra
 
-Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
-
-| Por cada punto de... | Vida | Chakra |
-|---|---|---|
-| Salud | +10 | 0 |
-| Velocidad | +5 | +5 |
-| Tenketsu | 0 | +10 |
-| Sigilo | +5 | +5 |
-| Fuerza | +2 | +1 |
-| Destreza | +1 | +2 |
-| Control de Chakra | +1 | +2 |
-| Inteligencia | +2 | +1 |
-
 - **Vida = 10 × Salud + 5 × Velocidad + 5 × Sigilo + 2 × FUE + DES + CCK + 2 × INT**
 - **Chakra = 10 × Tenketsu + 5 × Velocidad + 5 × Sigilo + FUE + 2 × DES + 2 × CCK + INT**
-- Con el cuerpo en 9 y los atributos en 0, la base es 180 de Vida y 180 de Chakra.
-- Se calculan con los valores base de la ficha (incluidas las mejoras de rango), no con modificaciones temporales de combate.
-- Claude recalcula ambos valores cada vez que cambia un atributo o una estadística de cuerpo.
+- Se calculan con los valores base de la ficha (incluidas las mejoras de rango), no con modificaciones temporales de combate. Los calcula el motor (`packages/motor/src/atributos.ts`), también para los NPC que entran en combate.
 
 ## 7. Virtudes y defectos
 
@@ -381,6 +452,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 - Al crear la ficha se elige **al menos una virtud y un defecto**.
 - Las elegidas al crear la ficha **no se pueden cambiar**.
 - Se pueden ganar o perder por la historia (por ejemplo, la amputación de un brazo).
+- En combate, el motor aplica Instinto de Supervivencia y Voluntad Vacilante (`packages/motor/src/combate.ts`): con menos del 20 % de Vida cambia los atributos y rechaza las técnicas con daño. Los efectos de las demás los aplica Claude.
 
 ### Virtudes (26)
 
@@ -413,7 +485,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Rostro Común | +1 | Pasa desapercibido salvo en lugares donde no debería estar. |
 | Voluntad Férrea | +1 | Resiste amenazas, presión e intimidación. |
 
-### Defectos (36)
+### Defectos (35)
 
 | Defecto | Valor | Efecto resumido |
 |---|---|---|
@@ -466,36 +538,15 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 - Cada nivel da además **1 punto de cuerpo** (Salud, Velocidad, Tenketsu o Sigilo; el del nivel 1 se reparte al crear la ficha) y **+1 nivel gratis en una rama que el PJ ya tenga** (2 mejoras de las 6 de esa rama), respetando el tope de la sección 10. El nivel gratis no da árboles ni ramas nuevas: esos se consiguen con misiones de aprendizaje (sección 11). El primer nivel gratis llega al subir al nivel 2.
 - Cada nivel da también **1 mejora suelta**: una mejora más de una rama que el PJ ya tenga, sin subir su nivel. Llega desde el nivel 2, como el nivel gratis. Una rama no pasa nunca de sus 6 mejoras: si al subirla de nivel le quedan menos de 2 libres, se eligen solo las que queden.
 
-| Nivel | EXP para subir | EXP acumulada |
-|---|---|---|
-| 1 | — | 0 |
-| 2 | 50 | 50 |
-| 3 | 100 | 150 |
-| 4 | 150 | 300 |
-| 5 | 200 | 500 |
-| 6 | 250 | 750 |
-| 7 | 300 | 1050 |
-| 8 | 350 | 1400 |
-| 9 | 400 | 1800 |
-| 10 | 450 | 2250 |
-| 11 | 500 | 2750 |
-| 12 | 550 | 3300 |
-| 13 | 600 | 3900 |
-| 14 | 650 | 4550 |
-| 15 | 700 | 5250 |
-| 16 | 750 | 6000 |
-| 17 | 800 | 6800 |
-| 18 | 900 | 7700 |
-| 19 | 1000 | 8700 |
-| 20 | 1100 | 9800 |
+El reparto lo hace el jugador en un formulario de la Ficha, con las reglas del motor (`packages/motor/src/reparto.ts`). La EXP que pide cada nivel la calcula el motor (`packages/motor/src/niveles.ts`; tabla en `normas-jugador.md`, 8.1).
 
 **Fuentes de EXP:** la EXP se gana **al final de cada sesión**, con la recompensa de la misión jugada (sección 4).
 
 ### 8.2 Ryos
 
 - **Ryos:** la única moneda de la partida. Se obtienen con misiones y sirven para comprar objetos en la Tienda (sección 15.6).
-- **Ryos iniciales:** el PJ empieza con **1500 Ryos**, más o menos lo que cuesta un equipo básico y un arma. Adinerado los aumenta y Comprador Impulsivo los reduce (sección 7).
-- **Deuda:** los Ryos pueden quedar en negativo; eso es una deuda. Lo que se gana se suma con normalidad (con −3000 Ryos y una recompensa de 200, quedan −2800). Mientras estén en negativo, el PJ no puede comprar. El acreedor lo decide Claude según el trasfondo (la familia, el clan, un comerciante o un prestamista) y puede presionarle en la historia si tarda en pagar.
+- **Ryos iniciales:** los pone el motor al crear la ficha (`packages/motor/src/ryos.ts`), con Adinerado y Comprador Impulsivo (sección 7).
+- **Deuda:** los Ryos pueden quedar en negativo; eso es una deuda. Lo que se gana se suma con normalidad y, mientras estén en negativo, el PJ no puede comprar. El acreedor lo decide Claude según el trasfondo (la familia, el clan, un comerciante o un prestamista) y puede presionarle en la historia si tarda en pagar.
 
 ### 8.3 Rangos shinobi
 
@@ -588,11 +639,11 @@ El Bingo es la **fama** del PJ: un **único número** que mide cuánta gente lo 
   - Un acto que afecta a otras aldeas de su país da hasta unos 15 puntos.
   - Un acto que afecta a otros países da hasta unos 25 puntos.
   - Solo los actos **buenos** de **ANBU, Sannin y Kage** (guerras, hazañas mundiales) pueden dar puntos positivos del último nivel, a partir de unos 30. Los actos **malos** (golpes de estado, grandes traiciones, masacres) pueden restar esos puntos a cualquier ninja de rango Chūnin o superior, porque su Bingo negativo no tiene tope por rango (sección 9.3).
-  - **Tope por alcance:** los actos de un alcance no llevan el Bingo positivo más allá de su nivel (9.2): los de su aldea, hasta 10; los de su país, hasta 30; los de otros países, hasta 60; solo los mundiales llegan a 100. Con los actos malos pasa lo mismo hacia abajo, salvo que el Bingo negativo no tiene límite por rango (9.3).
-- Claude decide cuántos puntos vale cada acto. **Solo avisa de que un acto puede cambiar el Bingo del PJ**; no muestra cuánto cambia ni el valor nuevo, porque el Bingo se ve en su barra de la pantalla de la sesión (`app.md`, sección 6).
+  - **Tope por alcance:** los actos de un alcance no llevan el Bingo más allá de su nivel (9.2): los de su aldea, hasta 10; los de su país, hasta 30; los de otros países, hasta 60; solo los mundiales llegan a 100.
+- Claude decide cuántos puntos vale cada acto y los aplica con `cambiar_bingo`. **Solo avisa de que un acto puede cambiar el Bingo del PJ**; no muestra cuánto cambia ni el valor nuevo, porque el Bingo se ve en su barra de la pantalla de la sesión (`app.md`, sección 6).
 - El Bingo es **un solo número**, pero lo bueno y lo malo **no pesan igual**:
   - **Actos buenos y malos normales:** se suman y se restan en el mismo número. Hacer las cosas bien es lo esperado; lo que da fama es la valentía o la fuerza que se demuestra al hacerlo.
-  - **Actos muy graves** (matar a un amigo o aliado a sangre fría, traicionar a la aldea, una masacre): **solo restan**. Los puntos de esos actos no se compensan con actos buenos posteriores, y quedan como una **marca** que Claude recuerda en la historia. Claude lleva la suma de esos puntos aparte: el Bingo positivo máximo del PJ es el tope de su rango (9.3) menos su marca.
+  - **Actos muy graves** (matar a un amigo o aliado a sangre fría, traicionar a la aldea, una masacre): **solo restan**. Los puntos de esos actos no se compensan con actos buenos posteriores, y quedan como una **marca** que Claude recuerda en la historia. Se pasan a `cambiar_bingo` con `muyGrave`, y el motor lleva la marca y la resta del tope (9.3).
   - **Frontera:** es «muy grave» todo lo que sea matar o traicionar a alguien del propio bando (aliados, amigos, la propia aldea). El resto de actos malos son normales.
   - **La fama es que hablen del PJ:** cuanto más alto es su Bingo, más gente comenta lo que hace. Sus actos (buenos o malos) se saben y se difunden por rumores, y Claude puede hacer que los NPC los mencionen o reaccionen a ellos según el alcance de su nivel de fama.
   - Un acto muy grave también puede impedir que el Bingo sea positivo con quienes lo conocen: aunque su número total sea alto, esos NPC lo tratan según lo que hizo.
@@ -611,15 +662,8 @@ El Bingo es la **fama** del PJ: un **único número** que mide cuánta gente lo 
 
 El Bingo escala con el rango: cuanto más alto es el rango, más lejos puede llegar la fama (o la infamia). El tope se aplica **solo al Bingo positivo**. **El Bingo negativo no tiene tope por rango (llega hasta −100), con una sola excepción: un Academia o Genin no puede bajar de −10.** Desde Chūnin, cada ninja puede acabar con un Bingo negativo tan bajo como lo merezcan sus actos.
 
-| Rango shinobi | Nivel máximo de Bingo positivo | Bingo positivo máximo | Bingo negativo mínimo |
-|---|---|---|---|
-| Academia y Genin | 1 | 10 | −10 |
-| Chūnin y Tokubetsu Jōnin | 2 | 30 | −100 |
-| Jōnin | 3 | 60 | −100 |
-| ANBU, Sannin y Kage | 4 | 100 | −100 |
+Los topes los aplica el motor (`packages/motor/src/bingo.ts`; tabla en `normas-jugador.md`, 9.3): Academia y Genin, de −10 a +10; Chūnin y Tokubetsu Jōnin, hasta +30; Jōnin, hasta +60; ANBU, Sannin y Kage, hasta +100. El Bingo va siempre de −100 a +100, y lo que pasa del tope no se acumula.
 
-- **Límite absoluto:** el Bingo va de **−100 a +100**.
-- Los puntos positivos que superen el tope **no se acumulan**: el Bingo positivo se queda en el máximo del rango hasta que el PJ asciende. Igual con los negativos de un Academia o Genin: se queda en −10 hasta que es Chūnin.
 - **Motivo:** el Bingo mide el alcance de lo que un ninja es capaz de hacer. Alguien con el poder de un Genin no puede hacer una masacre ni un golpe de estado, así que sus actos, buenos o malos, no llegan más lejos de su aldea.
 - Un acto de alcance mayor al que corresponde al rango sigue contando, pero solo hasta el tope.
 - **Renegados**: un ninja se vuelve renegado cuando incumple las normas de su aldea, desobedece órdenes directas o actúa contra los intereses de la aldea. Lo decide la aldea dentro de la historia. Si el PJ se vuelve renegado de su aldea, sus puntos de Bingo **se convierten en negativos** (+30 pasa a −30; si ya era negativo, se queda igual). Si una aldea acepta de vuelta a un renegado, sus puntos **se convierten en positivos** de nuevo, sin pasar del tope positivo del último rango que tuvo. Un renegado Chūnin o superior puede tener un valor negativo mayor que cualquier tope positivo.
@@ -664,20 +708,13 @@ Claude usa esta tabla como guía; el valor final depende de la situación.
 - **Árboles iniciales:** los de Taijutsu, Defensa, Bukijutsu, Resistencia y el de clan se tienen desde el principio, cada uno con su jutsu base. En los cuatro de academia se conocen además las técnicas de sus tres ramas (sección 13.4), y al crear la ficha se elige en cada uno una rama, que empieza a nivel 1 con 2 de sus 6 mejoras. Además se elige **gratis una especialidad** de una de esas cuatro ramas (con Ninja Prodigio, dos, de árboles distintos; sección 7). En el de clan se elige una rama, que empieza activa a nivel 0. Las especialidades llegan después, cada 3 niveles acumulados en el árbol. De clan, solo el propio, más las ramas de un ojo trasplantado (sección 5.2).
 - **Tope según el nivel del personaje:** el nivel del PJ limita hasta dónde puede llegar en cada árbol y en cada técnica. Vale igual para los NPC.
 
-| Nivel del PJ | Nivel máximo de cada rama | Especialidades por árbol |
-|---|---|---|
-| 1 a 4 | 1 | 1 |
-| 5 a 9 | 2 | 2 |
-| 10 a 20 | 3 | 3 |
+| Nivel del PJ | 1 a 4 | 5 a 9 | 10 a 14 | 15 a 20 |
+|---|---|---|---|---|
+| Nivel máximo de cada rama | 1 | 2 | 3 | 3 |
+| Especialidades por árbol | 1 | 2 | 3 | 3 |
+| Nivel máximo de técnica | 2 | 3 | 4 | 5 |
 
-| Nivel del PJ | Nivel máximo de técnica (jutsus 0–5, técnicas de aldea y generales 1–5) |
-|---|---|
-| 1 a 4 | 2 |
-| 5 a 9 | 3 |
-| 10 a 14 | 4 |
-| 15 a 20 | 5 |
-
-Las especialidades se limitan solas: con las ramas a nivel 1 un árbol acumula como mucho 3 niveles (una especialidad); a nivel 2, 6 (dos); a nivel 3, 9 (tres). En el árbol con la especialidad gratis de la creación manda la tabla: una especialidad desbloqueada que el tope aún no permite se puede aprender cuando el nivel del PJ ya la permita.
+En el PJ, estos topes los comprueba el motor al repartir, al aprender y al usar una técnica (`packages/motor/src/reparto.ts`, `aprendizaje.ts` y `pasivas.ts`). En los NPC los respeta Claude al hacer su ficha.
 - **Pacto y Senjutsu:** solo se puede tener **un pacto de invocación** (sección 11), y el Senjutsu exige ese pacto (10.1). Del árbol del pacto y del Senjutsu se pueden aprender todas las técnicas que se quiera.
 - **Archivos de técnicas:** `tecnicas-academia.md` (Taijutsu, Defensivo, Bukijutsu, Resistencia); un archivo por elemento, `elemento-<nombre>.md` (Katon, Suiton, Doton, Fuuton, Raiton, Yin, Yang); un archivo por clan, `clan-<aldea>-<clan>.md`; `tecnicas-aldeas.md` (técnicas de cada aldea); `tecnicas-generales.md` (técnicas de utilidad, abiertas a cualquier PJ); `tecnicas-invocaciones.md` y `tecnicas-senjutsu.md` (pactos y Senjutsu); `tecnicas-npc.md` (técnicas raras de NPC fuertes).
 
@@ -714,39 +751,20 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 - **Invocaciones:** el pacto de una invocación, con su jutsu base, solo lo enseña su **titular**, un NPC importante. Las ramas y los niveles posteriores los aprende el PJ con sus animales. Hay 12 pactos y cada uno tiene un único titular: los **5 Kage** (uno cada uno), **un Sannin por aldea** (5), **un líder de organización** (1) y **un Sannin renegado** (1). Ver `tecnicas-invocaciones.md`. **Solo se puede tener un pacto a la vez y es permanente**.
 - **Senjutsu:** exige pacto y se entrena con los animales de ese pacto (sección 10.1).
 - **Técnicas de clan:** en las tres primeras misiones de aprendizaje del árbol del clan, el **maestro de clan** del PJ (sección 17) va en el equipo. Con un ojo trasplantado (sección 5.2), las tres primeras misiones de aprendizaje de sus ramas se hacen con un NPC importante de ese clan que tenga el dōjutsu.
-- **Primera misión de un árbol:** es de **puro entrenamiento** (rango E, sin peligro) y da el árbol.
-- **Después:** cada vez que el PJ quiere comprar una parte del árbol (una rama nueva, un nivel de rama o una especialidad desbloqueada) hace otra misión de aprendizaje. Cada una es **más difícil que la anterior** conforme avanza en ese árbol:
-
-| Compras ya hechas en ese árbol | Rango de la misión |
-|---|---|
-| 0 (obtener el árbol) | Entrenamiento (E) |
-| 1 a 3 | D |
-| 4 a 6 | C |
-| 7 a 9 | B |
-| 10 o más | A |
-
-Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su misión tiene el rango que corresponde a las compras ya hechas en ese árbol, y no sube el de las siguientes.
-
-- **Técnicas de aldea y generales** (sin árbol, secciones 10.2 y 10.3): el rango depende del nivel de la técnica que se aprende: nivel 1, entrenamiento (E); niveles 2 y 3, D; nivel 4, C; nivel 5, B.
-- **Fracaso:** si fracasa, **no aprende nada** y la compra se queda pendiente. No recibe EXP y vuelve a empezar: para intentarlo otra vez tiene que completar de nuevo las misiones normales del contador (punto 4 de «Equilibrio»). Además sufre las consecuencias que Claude narre según lo ocurrido (sección 4.2).
+- **Rango de la misión:** la primera de un árbol es de puro entrenamiento (rango E, sin peligro) y da el árbol; las siguientes son más difíciles conforme avanza en ese árbol. Las técnicas de aldea y generales van por el nivel que se aprende. El rango lo calcula el motor (`packages/motor/src/misiones.ts`; tabla en `normas-jugador.md`, 11).
+- **Fracaso:** si fracasa, **no aprende nada**, no recibe EXP y el contador vuelve a empezar. Además sufre las consecuencias que Claude narre según lo ocurrido (sección 4.2).
 - **Abandono:** si la abandona, tampoco aprende nada ni recibe EXP, pero el contador no se reinicia: puede volver a intentarlo sin repetir las misiones normales.
-- **Recompensa:** la técnica aprendida. Además, una parte reducida de EXP: la mitad de la de una misión de ese rango, redondeando hacia abajo. No dan Ryos.
-- **Equilibrio:** el jugador no puede aprender "mil técnicas" porque:
-  1. Solo hay **una misión a la vez** (sección 4.2).
-  2. El pacto de invocación y las tres primeras misiones del árbol del clan solo se aprenden de **maestros importantes**, que son pocos y aparecen cuando la historia lo permite.
-  3. Cada aprendizaje consume **30 días del mundo**.
-  4. Se puede hacer **una misión de aprendizaje después de cada 3 misiones normales** completadas (sección 4.2). No se acumulan. Cuentan las misiones normales terminadas, con éxito o con fracaso; no cuentan la de academia ni las abandonadas. Las sesiones de un examen cuentan como misiones normales.
-  5. Cuando el maestro es obligatorio, tiene que querer enseñar: su Vínculo con el PJ debe ser +10 o más (sección 16.1).
-  6. El nivel del PJ limita el nivel de las ramas y de las técnicas (sección 10).
+- **Recompensa:** la técnica aprendida y la mitad de la EXP de una misión de ese rango, sin Ryos. La aplica el motor con `terminar_mision`.
+- **Equilibrio:** el jugador no puede aprender "mil técnicas" porque solo hay una misión a la vez (4.2), los maestros obligatorios son pocos y tienen que querer enseñar (Vínculo +10 o más, 16.1), cada aprendizaje consume 30 días del mundo y solo se puede hacer **una misión de aprendizaje después de cada 3 misiones normales** terminadas, con éxito o con fracaso (no cuentan la de academia ni las abandonadas; sí las sesiones de un examen). El contador, los requisitos y los topes los lleva el motor (`packages/motor/src/aprendizaje.ts` y `misiones.ts`): el jugador elige en un formulario solo lo que puede aprender.
 
 ## 12. Elementos
 
 - **Elementos básicos:** Katon (fuego), Suiton (agua), Doton (tierra), Fuuton (viento) y Raiton (rayo). Un personaje puede tener como máximo los 5.
-- **Cómo se consigue un elemento:** con una misión de aprendizaje (sección 11) que da el árbol de ese elemento. Al empezarla, Claude decide el elemento con una **tirada aleatoria**: primero entre los de la afinidad del clan (`resumen-clanes.md`), hasta completarlos; después, entre los demás. No hace falta maestro. Cada elemento nuevo se consigue igual.
+- **Cómo se consigue un elemento:** con una misión de aprendizaje (sección 11) que da el árbol de ese elemento. El elemento sale de una **tirada aleatoria** del motor antes de empezarla (`packages/motor/src/aprendizaje.ts`): primero entre los de la afinidad del clan (`resumen-clanes.md`), hasta completarlos; después, entre los demás. No hace falta maestro. Cada elemento nuevo se consigue igual.
 - **Kekkei Genkai y Kekkei Tōta:** son árboles de clan (por ejemplo, el Hyōton de los Yuki). Un Kekkei Genkai combina 2 elementos y un Kekkei Tōta, 3.
 - **Yin** (espiritual y mental) y **Yang** (físico y vital) se aprenden como cualquier otro árbol y no cuentan entre los 5 elementos. Tener afinidad Yin o Yang es tener ese árbol.
 - **Ventaja elemental:** Katon > Fuuton > Raiton > Doton > Suiton > Katon. Un Kekkei Genkai tiene ventaja sobre los elementos que lo componen; un Kekkei Tōta es superior a los básicos y a los Kekkei Genkai.
-- **Bono por ventaja:** en un choque directo entre jutsus, el que tiene ventaja suma [MCCKx10] de daño, sin gasto de chakra. No se aplica si el jutsu solo golpea al enemigo.
+- **Bono por ventaja:** solo en un choque directo entre jutsus (13.7); lo suma el motor en `resolver_ataque` (`packages/motor/src/combate.ts`).
 - **Macro-efectos por elemento:** Suiton = Presión; Doton = Rocoso; Raiton = Electro; Katon = Quemadura; Fuuton = Ráfaga. Cada uno está definido en el jutsu base de su elemento (`elemento-<nombre>.md`), y otros jutsus pueden usarlo o modificarlo.
 
 ---
@@ -759,17 +777,17 @@ Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su m
 
 - El combate es por turnos: el usuario declara sus acciones y Claude responde con las de sus NPC.
 - **Duración del turno:** un turno son unos **3 segundos** del mundo. Las técnicas que hablan de segundos de preparación se miden con esta escala.
-- **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que el usuario declara en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Las acciones se resuelven por segundos; si coinciden, actúa primero quien tenga más Velocidad.
+- **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que el usuario declara en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Quién impacta antes: primero lo cuerpo a cuerpo, después lo de distancia; si son del mismo tipo, quien tenga más Velocidad (con la misma, quien tenga ventaja de Velocidad o de Destreza, 13.8).
 - **3 acciones por turno.** No cuentan como acción: moverse (se mide en m/s), esquivar y bloquear lo que haga el rival (son reacciones), y las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.), que cuentan como una.
 - Todos los jutsus tienen **1 turno de cooldown**. Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
-- **Segundos** (solo para resolver disputas sobre quién impacta primero): técnica cuerpo a cuerpo = 1 s; a distancia = 2 s; desenvainar o usar un objeto = 1 s en casos extremos. Moverse y saltar se mide en m/s y puede hacerse mientras se ejecuta un jutsu.
+- **Moverse y saltar** se mide en m/s y puede hacerse mientras se ejecuta un jutsu. Desenvainar o sacar un objeto va junto con la acción que lo usa.
 - **Manos:** lanzar un jutsu requiere ambas manos, salvo que la técnica diga lo contrario.
 - **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.).
 - **Impacto:** un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de su alcance.
 - **Efectos:** si un jutsu impacta, sus efectos se aplican automáticamente y se calculan con las estadísticas de quien lo lanzó.
 - **Stats fijos:** al empezar el combate se fijan los atributos y las estadísticas de cuerpo. **Los PV y el Chakra máximos no cambian durante el combate** aunque un efecto baje una estadística (si una llega a 0, ver 13.2).
 - **Turno 1:** Claude describe la posición de cada participante según la escena (emboscada, encuentro, duelo). El usuario indica dónde está su PJ si la escena lo permite.
-- **Recursos:** Claude lleva todas las cuentas (daño, efectos, chakra, cooldowns y nivel máximo) del PJ y de los NPC. Al final de cada turno muestra un **estado del combate** breve: PV, Chakra, efectos activos, técnicas mantenidas y en cooldown del PJ, y lo que el PJ puede ver de sus enemigos.
+- **Recursos:** las cuentas (daño, efectos, chakra, cooldowns y nivel máximo) del PJ y de los NPC las lleva el motor (`packages/motor/src/combate.ts`). Al final de cada turno Claude enseña el **estado del combate** que devuelve `fin_de_turno`: PV, Chakra, efectos activos, técnicas mantenidas y en cooldown del PJ, y lo que el PJ puede ver de sus enemigos.
 
 ### 13.2 Inconsciencia y muerte
 
@@ -783,21 +801,12 @@ Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su m
 
 ### 13.3 Niveles de jutsu y chakra
 
-- El nivel de un jutsu = nivel del jutsu base + niveles de las mejoras aplicadas. **Máximo 5.**
-- El usuario decide con qué nivel lo lanza. A más mejoras, más chakra.
-- Sin nivel mínimo para lanzar un jutsu.
+- El usuario decide con qué mejoras lo lanza: a más mejoras, más nivel y más chakra. **Máximo 5.** Sin nivel mínimo.
+- El nivel y el coste los calcula el motor con `usar_tecnica` y `tecnica_npc` (`packages/motor/src/pasivas.ts`).
 
 ### 13.4 Técnicas básicas (Academia)
 
-| Técnica | Coste de chakra | Efecto |
-|---|---|---|
-| Golpe Rápido | 5 | [FUE/2] de daño; [MDESx2] de comparativa en Entablar Taijutsu. Fuera del entablado, si impacta durante el primer segundo de un jutsu de rango enemigo, lo cancela (no vale contra jutsus mantenidos ya en ejecución). |
-| Golpe Fuerte | 15 | [FUEx1] de daño; [MFUEx2] de comparativa. Si impacta sin ser detenido, la siguiente acción de 1 segundo del usuario es sigilosa. |
-| Agarre | 35 (+25 por turno) | [MFUE+MDES] de comparativa en Entablar Taijutsu. Si gana, da ventaja a la siguiente maniobra e impide al rival romper el entablado. Fuera del entablado aplica Control Físico ([FUEx1] de comparativa). |
-| Esquiva | 20 | Potencial de Esquiva = [MDES+MINT]. La Esquiva tiene su propio nivel (1 de base, +1 por cada mejora de nivel de su rama): solo esquiva técnicas de **su nivel o menos**, y cada uso cuesta tantos puntos de potencial como **el nivel de la Esquiva usada** (esquivar una técnica de nivel 0 cuesta 1). El potencial se recupera con el cooldown. Hay que moverse al menos 1 m fuera de la trayectoria. |
-| Bloqueo | 25 (+15 por turno) | Resistencia [FUE+CCK]. El daño recibido la va gastando; el excedente pasa al usuario. Los efectos como veneno o parálisis siguen aplicándose si el ataque toca el cuerpo. |
-| Postura Defensiva | 35 (+25 por turno) | Debe activarse un turno antes. Reinicia el cooldown de Esquiva, Bloqueo y Choque. [MDESx1] de disminución del sigilo del oponente. Puede ocultarse con un Hide. |
-| Ataque Arrojadizo | — | [FUE/2] de daño, [MFUEx5] de rango. Se pueden lanzar varias armas si la suma de sus valores de tamaño (1 pequeña, 2 mediana, 3 grande) no supera [MDES]. Cada arma extra suma +1 nivel al jutsu base. |
+Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataque Arrojadizo: todo PJ y todo NPC ninja las conoce. Su coste y sus efectos están en `tecnicas-academia.md` y el motor los aplica (la Esquiva y el Bloqueo, en `resolver_ataque`).
 
 **Defensas por tipo:** esquivar usa DES e INT; bloquear usa FUE y CCK; el choque de ninjutsu usa CCK e INT; el choque de armas usa FUE y DES.
 
@@ -809,29 +818,26 @@ Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su m
 - Durante el entablado, Golpe Rápido, Golpe Fuerte y Agarre no gastan cooldown.
 - Si los participantes se alejan, el entablado se rompe y ambos tienen 1 turno de cooldown.
 - Las elecciones se declaran en un Hide y se revelan al resolver.
+- Lo resuelve el motor con `entablar_taijutsu` (`packages/motor/src/combate.ts`): cada uno lanza antes su maniobra con `usar_tecnica` o `tecnica_npc` (la del NPC, sin saber la del PJ). Con la misma maniobra, Golpe Rápido y Golpe Fuerte comparan el daño. Si gana un Agarre, el que gana tiene ventaja en la siguiente maniobra y el rival no puede romper el entablado.
 
 ### 13.6 Sigilo y Hide
 
-- **Acción sigilosa:** al terminar el turno, Claude tira 1d20. Si el resultado es **menor** que el Sigilo del personaje, la acción es indetectable; si es **igual o mayor**, es detectada. El dado representa la capacidad del rival de reaccionar.
-- **Búsqueda:** al final de su turno, quien sospeche que hay alguien oculto tira 1d20; si es igual o mayor que el Sigilo del oculto, lo detecta.
+- **Acción sigilosa y búsqueda:** se resuelven con `tirada_sigilo` (1d20 contra el Sigilo del oculto). Por debajo, la acción pasa inadvertida; igual o por encima, se detecta.
 - **Hide del usuario:** el usuario declara que tiene una acción oculta y la escribe marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Un Hide por turno, cuenta como una de las 3 acciones y el chakra se paga al declararlo.
 - **Hide de Claude:** Claude avisa de que un NPC hace algo oculto sin contarlo, y lo revela cuando toque.
 - Si la tirada de Sigilo falla y la acción implicaba un Hide, se revela.
-- **Límites del Sigilo:** un **20 natural** siempre detecta. Las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales, Postura Defensiva) se restan al Sigilo antes de tirar.
+- **Límites del Sigilo:** un **20 natural** siempre detecta. Las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales, Postura Defensiva) se pasan a `tirada_sigilo`.
 
 ### 13.7 Choque
 
-- Chocar es usar una técnica propia para interceptar una técnica del rival. Es una reacción y no cuenta como acción, pero la técnica gasta su chakra y entra en cooldown. Tiene que llegar a tiempo (segundos, 13.1).
-- Se comparan los daños (o el daño contra la Resistencia, si una de las dos es defensiva). **Gana la mayor, y la diferencia sigue su trayectoria** como daño contra el objetivo. Si empatan, las dos se anulan.
-- Los efectos de la técnica ganadora solo se aplican si llega al cuerpo del objetivo.
-- Se aplican la ventaja elemental (sección 12) y los atributos de cada tipo de choque (13.4).
+- Chocar es usar una técnica propia para interceptar una técnica del rival. Es una reacción y no cuenta como acción, pero la técnica gasta su chakra y entra en cooldown. Tiene que llegar a tiempo: una técnica de distancia no intercepta una cuerpo a cuerpo que ya está encima (orden de 13.1).
+- **Gana la más fuerte y la diferencia sigue su trayectoria;** si empatan, se anulan. Los efectos de la ganadora solo se aplican si llega al cuerpo. Lo calcula el motor en `resolver_ataque`, con la ventaja elemental (12).
 
 ### 13.8 Ventajas y comparativas
 
-- **Ventaja de Velocidad o de Destreza:** cuando una técnica ofensiva la tiene, esquivarla cuesta **1 punto más** de potencial de Esquiva. En una disputa de segundos o de movimiento, quien tiene la ventaja gana el empate.
-- **Comparativa:** se enfrenta el atributo que indique la técnica del atacante, más sus bonos, contra el atributo del defensor, más los suyos. Gana el mayor; **en empate gana quien se defiende o resiste**.
-- **Liberarse:** cuesta una de las 3 acciones del turno. Quien está atrapado suma **+10 acumulativo por cada turno** que lleve atrapado, salvo que la técnica indique otro bono.
-- **Resistencias por defecto** (si la técnica no indica otra cosa), siempre contra la **Inteligencia** de quien lanza la técnica: control físico, con **Fuerza**; control mental, con **Destreza**; ilusión, con **Control de Chakra**. El árbol de Resistencia (`tecnicas-academia.md`) mejora estas comparativas.
+- **Ventaja de Velocidad o de Destreza:** en una disputa de quién llega antes o de movimiento, quien la tiene gana el empate. En la Esquiva la aplica el motor.
+- **Comparativa:** un atributo contra otro; **en empate gana quien se defiende o resiste**. Las resistencias a controles e ilusiones se resuelven con `resistir_control` (`packages/motor/src/combate.ts`).
+- **Liberarse:** cuesta una de las 3 acciones del turno (`resistir_control` con `liberandose`).
 
 ### 13.9 Combates contra grupos
 
@@ -840,7 +846,7 @@ Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su m
 
 ### 13.10 Después del combate
 
-- **Recuperación:** al terminar un combate, los PV y el Chakra se quedan como están. El Chakra se recupera entero con unos minutos de descanso sin peligro. Los PV solo se recuperan con curación o con una noche completa de descanso (se recuperan todos), o cuando termina la misión. Claude narra el tiempo que pasa. Lo mismo vale para los NPC.
+- **Recuperación:** al terminar un combate, los PV y el Chakra se quedan como están. El Chakra se recupera entero con unos minutos de descanso sin peligro. Los PV solo se recuperan con curación o con una noche completa de descanso (se recuperan todos), o cuando termina la misión. Claude narra el tiempo que pasa y lo aplica con `cambiar_vida_chakra`; al terminar la misión, el motor deja Vida y Chakra al máximo. Lo mismo vale para los NPC.
 - **Efectos:** los de nivel básico desaparecen al terminar el combate; los medios y los críticos, y las Lesiones graves, siguen hasta que el PJ descansa con curación (un ninja médico o una técnica de curación) o termina la misión.
 - **Nunca Eludir** (sección 7): quien tiene este defecto no puede huir ni rendirse.
 - **Huir:** se rompe el combate si el que huye supera a sus perseguidores en Velocidad durante un turno completo o logra una acción sigilosa (13.6) fuera de su vista.
@@ -852,20 +858,16 @@ Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su m
 
 ## 14. Efectos y estadísticas de cuerpo en combate
 
-**Dos métodos de cálculo:**
-- **Intensidad:** el valor del efecto marca el nivel. Básico = 1 a 14; Medio = 15 a 22; Crítico = 23 o más. Los efectos de una misma ofensiva se suman. Si el valor final es 0 o menos, no se aplica.
-- **Directo:** resta un valor fijo a la estadística, sin niveles.
-
-| Estadística | Uso positivo | Efecto negativo | Efecto temporal |
-|---|---|---|---|
-| **Salud** | Curación: [SALx1] básica, [SALx5] media, [SALx10] crítica (PV recuperados) | Sangrado (Intensidad): básico −1 de Salud; medio −1 por turno; crítico −1 por turno acumulativo (+1 cada turno) | Infección (Directo): puntos de Salud infectados; se expulsa con ayuda médica o sangrando (cada punto de sangrado resta uno de infección); si no, aplica un efecto negativo creciente |
-| **Velocidad** | Movimiento a Velocidad/2 m/s; salto Velocidad/4 m. Caídas desde altura mayor que la Velocidad: lesión básica; mayor de 1,5x: media; mayor de 2x: crítica | Lesión (Intensidad): básica −1; media −3; crítica −5 de Velocidad | Parálisis (Directo): resta Velocidad; a 0 queda inmóvil (sin usar ni las manos); se puede acortar autolesionándose |
-| **Tenketsu** | Regenera 4 × Tenketsu de chakra por turno (1 segundo sin gastar chakra, 1 vez por turno, sin poder defenderse en ese segundo) | Bloqueo (Directo): puntos de tenketsu afectados | Restricción (Intensidad): nivel máximo de jutsu 4 (básica), 3 (media) o 1 (crítica); superarlo bloquea 1 Tenketsu por nivel excedido |
-| **Sigilo** | Ver sección 13.6 | Mareo (Directo): reduce Sigilo; a 0 cae inconsciente | Confusión (Intensidad): −5, −7 o −10 de Sigilo; recupera 1 por turno |
+Los efectos al cuerpo los aplica el motor en combate (`packages/motor/src/combate.ts`; tabla completa en `normas-jugador.md`, 14). Para narrarlos:
+- **Salud:** mejora las curaciones. **Sangrado** baja la Salud, turno a turno si es medio o crítico. **Infección** se expulsa con ayuda médica o sangrando.
+- **Velocidad:** movimiento y salto (6.2); una caída desde más altura que la Velocidad causa Lesión. **Lesión** baja la Velocidad. **Parálisis** la baja y a 0 deja inmóvil, sin usar ni las manos.
+- **Tenketsu:** regenera 4 × Tenketsu de chakra, una vez por turno, en un segundo sin gastar chakra y sin poder defenderse; se hace con `regenerar_chakra`, que suma las técnicas que la aumentan. **Bloqueo** cierra tenketsu y la reduce. **Restricción** limita el nivel de jutsu.
+- **Sigilo:** 13.6. **Mareo** lo baja y a 0 deja inconsciente. **Confusión** lo baja y se recupera 1 por turno.
+- Los efectos por Intensidad son básicos, medios o críticos según su valor; los directos restan un valor fijo.
 
 - **Efectos de las técnicas** (cuando la técnica no indica otra cosa):
   - **Lesión grave:** es una Lesión crítica (−5 de Velocidad).
-  - **Daño por Turno** (veneno, corrosión, llamas que siguen ardiendo): se aplica al final de cada turno durante 3 turnos.
+  - **Daño por Turno** (veneno, corrosión, llamas que siguen ardiendo): se aplica al final de cada turno durante 3 turnos, o los que diga la técnica. Resta Vida y la Resistencia no lo para; si alcanza a alguien a 0 PV, muere (13.2). La misma técnica otra vez renueva el efecto, no lo suma; técnicas distintas sí se suman. Lo cobra el motor en `fin_de_turno` cuando la técnica llega al cuerpo (impacto, Bloqueo superado o choque ganado); en técnicas de área, con un `resolver_ataque` por cada alcanzado.
   - **Macro-efectos de los elementos:** Quemadura causa Lesión; Ráfaga causa Sangrado; Electro causa Parálisis durante 1 turno; Presión empuja; Rocoso da Resistencia mejorada y deja la estructura en el campo (jutsu base de cada `elemento-<nombre>.md`).
   - **Inmovilización [X]:** el objetivo no puede moverse ni actuar. Para liberarse (sección 13.8), X se suma a la comparativa de quien lo retiene.
   - **Empuje [X]:** X metros. Se puede reducir la distancia moviéndose en sentido contrario; si termina contra una superficie, se calcula como una caída.
@@ -875,6 +877,7 @@ Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su m
 - **Control e Ilusión** (principalmente Yin): mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.
 - **Gigante:** tamaño de 2 a 4 veces; +5 a las estadísticas de cuerpo; +1 a todos los modificadores; Escudo [FUE+CCK] que se regenera cada turno; no esquiva ofensivas de no gigantes; solo puede Entablar Taijutsu con otro gigante.
 - **Diminuto:** +5 Sigilo; −5 al resto de estadísticas de cuerpo; +1 MDES y MINT; −1 MFUE y MCCK; su daño se calcula al 50%; sin cooldown de Esquiva; no puede bloquear daño de no diminutos.
+- Gigante y Diminuto los aplica el motor con `cambiar_tamano` cuando una técnica lo dice (`packages/motor/src/combate.ts`); que un Gigante solo entable Taijutsu con otro lo aplica Claude.
 
 ---
 
@@ -884,10 +887,8 @@ Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su m
 
 ### 15.1 Inventario
 
-- Tres categorías independientes: **Armas Arrojadizas**, **Armas Empuñadas** y **Herramientas**, con **5 puntos de capacidad** cada una.
-- Tamaño de los objetos: pequeño = 1 punto; mediano = 2; grande = 3.
-- La virtud Bien Organizado permite llevar un objeto más de cada tipo (salvo espadas).
-- Claude lleva el inventario en la ficha y avisa si se supera la capacidad.
+- Tres categorías independientes: **Armas Arrojadizas**, **Armas Empuñadas** y **Herramientas**, con capacidad limitada por el tamaño de los objetos.
+- La capacidad, los tamaños y Bien Organizado los aplica el motor (`packages/motor/src/ryos.ts` y `tienda.ts`; tabla en `normas-jugador.md`, 15.1). El inventario está en la ficha del PJ.
 
 ### 15.2 Equipamiento militar (gratis por rango, se reclama una sola vez)
 
@@ -914,17 +915,13 @@ Armas que canalizan chakra (pueden tener cualquier forma). En una ofensiva, paga
 
 La lista completa (tamaño, precio en Ryos, munición, descripción y efectos) está en `objetos.md`. Los objetos marcados «No comprable» solo se obtienen como recompensa.
 
-**Precio:** cada objeto cuesta el precio de `objetos.md` **dividido entre 4**, redondeando hacia abajo, y se paga en Ryos.
-
-**Descuentos y recargos:** Adinerado y Comprador Impulsivo (sección 7) se aplican sobre ese precio ya dividido entre 4, y el resultado se redondea hacia arriba.
+Los precios, con sus descuentos y recargos (Adinerado y Comprador Impulsivo, sección 7), los calcula el motor (`packages/motor/src/tienda.ts`; reglas en `normas-jugador.md`, 15.5).
 
 ### 15.6 Tienda
 
-- Los objetos se compran en la **Tienda**, una escena corta en la que Claude hace de vendedor. No es una misión y no da recompensa.
-- El jugador **solo puede comprar**. Si pregunta, el vendedor le enseña lo que tiene.
-- **No se puede abrir con una misión a medias**, salvo en los 30 días de un examen (sección 8.4).
-- La tienda está **donde esté el PJ** al terminar su última misión; Claude ambienta el lugar y el vendedor. Todas las tiendas tienen **todo el catálogo**.
-- Al comprar, Claude descuenta los Ryos, añade el objeto al inventario (15.1) y actualiza la ficha. Con Ryos en negativo no se puede comprar (sección 8.2).
+- Los objetos se compran en la **Tienda**, una pantalla de la app sin Claude: el jugador elige y el motor cobra y guarda (`packages/motor/src/tienda.ts`). No es una misión y no da recompensa.
+- **No se abre con una misión a medias**, salvo en los 30 días de un examen (sección 8.4). Con Ryos en negativo no se puede comprar (sección 8.2).
+- Todas las tiendas tienen **todo el catálogo**.
 
 ---
 
@@ -932,7 +929,7 @@ La lista completa (tamaño, precio en Ryos, munición, descripción y efectos) e
 
 ## 16. NPC
 
-- Todo NPC que pueda combatir (olvidable o importante) tiene **ficha propia** creada con las mismas reglas que el PJ: 15 puntos de atributos por nivel, estadísticas de cuerpo desde 9 (+1 por nivel, máximo 20 más las mejoras de rango), Vida y Chakra con la fórmula de la sección 6.3, y árboles de habilidad según su nivel.
+- Todo NPC que pueda combatir (olvidable o importante) tiene **ficha propia**, hecha paso a paso con `fichas-npc.md`, con las mismas reglas que el PJ: 15 puntos de atributos por nivel, estadísticas de cuerpo desde 9 (+1 por nivel, máximo 20 más las mejoras de rango), Vida y Chakra con la fórmula de la sección 6.3, y árboles de habilidad según su nivel.
 - Los NPC y el jugador solo usan técnicas que existan en los archivos de técnicas (sección 10).
 - **Cuánto sabe un NPC:** tiene las **compras** que tendría un PJ de su nivel. Cada compra es un árbol nuevo, una rama nueva, un nivel de rama o un nivel de una técnica de aldea o general (sección 11). Suma tres cosas:
   - **Niveles gratis:** un nivel de rama por cada nivel desde el 2 (sección 8.1).
@@ -950,12 +947,14 @@ La lista completa (tamaño, precio en Ryos, munición, descripción y efectos) e
   - **Civiles:** **no tienen ficha**. Son la gente corriente del mundo. Algunos pueden ser importantes para el PJ a nivel sentimental (por ejemplo, un niño al que hay que salvar, o el cocinero que le sirve el ramen que tanto le gusta), pero siguen sin ficha: Claude solo recuerda quiénes son y qué relación tienen con el PJ.
   - **NPC olvidables** (bandidos, guardias, ninjas rasos, rivales de una escena): tienen una **ficha simple** (nivel, rango, atributos, cuerpo, Vida, Chakra y 2 o 3 técnicas), **sin trasfondo**. Cuando salen de la escena, la ficha se borra.
   - **NPC importantes** (rivales, compañeros, maestros, líderes): ficha completa con virtudes y defectos, **motivaciones y trasfondo**. Son unos **30** en total, importantes para **la historia del PJ**, no para el mundo.
-    - **Predefinidos:** los 30 están preparados **antes de empezar a jugar** y guardados en `npcs-importantes.md` (sección 19). Como dependen del PJ (su aldea, su clan, su clase y sus virtudes y defectos), Claude los crea justo después de la creación del personaje y antes de la primera escena.
+    - **Se crean justo después del PJ:** dependen de él (su aldea, su clan, su clase, sus orígenes y sus virtudes y defectos), así que al terminar la creación, antes de la primera escena, la app pide a Claude que prepare **unos 20**: la clase (19, sección 17), el maestro de clan, uno de los Sannin de su aldea y, si sus orígenes piden a alguien que no sea ninguno de ellos, ese NPC; y los guarda (`apps/backend/src/npcs-iniciales.ts`). Los **unos 10** restantes los crea Claude sobre la marcha, cuando la historia los pide, y los guarda con `guardar_npc` (1.5).
+    - **Dónde están:** en la memoria de la partida (sección 19), cada uno con su ficha, sus secretos, su estado y su Vínculo (16.1). Claude los ve en `<npcs>` y pide la ficha completa con `consultar_npc`. El jugador nunca los ve, salvo lo que su PJ sabe en «Historia».
+    - **Todos los NPC tienen rango** (Genin, Chūnin, Jōnin…) y actúan según él. Los enemigos y los compañeros tienen la ficha de su propio nivel y rango, y pueden ser más fuertes o más débiles que el PJ. Cuando varios enemigos **superan en número al grupo** o lo **dividen**, tienen **menos nivel** para compensar.
     - **Fichas coherentes con su papel:** cada ficha se hace pensando en la historia que Claude le va a dar a ese NPC y en por qué es importante para el PJ: su nivel, su rango, sus técnicas, sus virtudes y sus defectos encajan con ese papel. Un villano es fuerte de verdad y es una amenaza real: no cae la primera vez que aparece. Un rival está a la altura del PJ, un maestro lo supera con claridad y un protegido es débil por algo. Claude los va introduciendo en la historia a medida que avanza.
     - **Villanos preparados de antemano:** los villanos que no dependen de la aldea ni del clan del PJ (renegados, miembros de organizaciones, ninjas de clanes errantes) pueden estar creados antes de que exista el PJ. Claude los guarda en `personajes-del-mundo.md` y, cuando entran en la historia del PJ, ocupan uno de los 30 puestos con la ficha que ya tienen.
     - **Un Sannin:** entre los 30 hay siempre uno de los dos Sannin de la aldea del PJ, con la ficha que ya tiene en `personajes-del-mundo.md` (no se crea uno nuevo). También puede ser **maestro** del PJ.
     - **Otros personajes del mundo:** Claude puede incluir entre los 30 a **otros personajes del mundo** (un Kage, un miembro de una organización, etc.) **si cuadra con el lore** y con la historia del PJ; conservan la ficha que ya tienen.
-  - **Personajes del mundo:** otro tipo de personaje. No cuentan entre los 30, salvo los que Claude incluya en ellos (ver arriba). Son importantes para **el mundo**, se entere el PJ o no. Están **creados desde el principio**, antes de que exista el PJ, con ficha completa: son la historia de fondo del mundo y no dependen de la aldea que elija el PJ. Tienen su propio documento (`personajes-del-mundo.md`, sección 19), con el lore de lo que está pasando en el mundo y las fichas ajenas al PJ:
+  - **Personajes del mundo:** otro tipo de personaje. No cuentan entre los 30, salvo los que Claude incluya en ellos (ver arriba). Son importantes para **el mundo**, se entere el PJ o no. Están **creados desde el principio**, antes de que exista el PJ, con ficha completa: son la historia de fondo del mundo y no dependen de la aldea que elija el PJ. Tienen su propio documento (`personajes-del-mundo.md`, se lee con `leer_documento`), con el lore de lo que está pasando en el mundo y las fichas ajenas al PJ:
     - Los **cinco Kage**, cada uno con ficha completa y **muy fuertes**, como corresponde a su rango.
     - Los **líderes de las organizaciones** (sección 18), de **nivel Kage**, con sus **ideales y trasfondo predefinidos**.
     - Los **12 Sannin**, incluido el que forma parte de los 30.
@@ -963,12 +962,12 @@ La lista completa (tamaño, precio en Ryos, munición, descripción y efectos) e
     - El PJ **no tiene por qué interactuar** con ellos. Pero Claude los usa para **crear historias**: por ejemplo, una organización puede captar a un compañero del PJ, o secuestrar a alguien porque quiere algo del clan, de la aldea o del propio PJ.
 - Claude prepara la ficha del NPC **antes** del combate y la mantiene fija durante él (como las del PJ).
 - **Contra el metarol:** el jugador nunca ve la ficha de un NPC, ni en la sesión ni en los chats off-rol. Claude solo revela los valores que hacen falta para resolver cada acción (daño, nivel del jutsu, resultado de una comparativa).
-- Claude lleva la Vida, el Chakra, los cooldowns y los efectos de cada NPC, y los muestra tras cada turno solo en la medida en que el PJ podría percibirlos (por ejemplo, "está malherido", "jadea agotado").
+- La Vida, el Chakra, los cooldowns y los efectos de cada NPC en combate los lleva el motor; Claude los muestra tras cada turno solo en la medida en que el PJ podría percibirlos (por ejemplo, "está malherido", "jadea agotado").
 - Los NPC siguen las mismas reglas que el PJ: 3 acciones por turno, cooldowns, coste de chakra, límite de nivel 5 por jutsu y tiradas de Sigilo.
 
 ### 16.1 Vínculo
 
-Cada NPC importante tiene un **Vínculo** con el PJ: un número de **-50 a +50** que mide lo que siente por él. Claude lo anota en la entrada del NPC en `npcs-importantes.md` y lo interpreta al narrar.
+Cada NPC importante tiene un **Vínculo** con el PJ: un número de **-50 a +50** que mide lo que siente por él. Se guarda con el NPC, cambia con `cambiar_vinculo` y Claude lo interpreta al narrar.
 
 | Vínculo | Trato |
 |---|---|
@@ -980,13 +979,13 @@ Cada NPC importante tiene un **Vínculo** con el PJ: un número de **-50 a +50**
 | +30 a +49 | Amistad: se arriesga por el PJ |
 | +50 | Mejor amigo o pareja |
 
-- **Valor inicial:** el **maestro de clan** (sección 17) empieza en **+10**. El **titular de un pacto** empieza en 0. Los dos compañeros de equipo y el maestro del equipo empiezan en +5; los villanos, en -10; el resto, en 0.
+- **Valor inicial:** lo pone el motor según el papel del NPC al guardarlo (`packages/motor/src/vinculo.ts`): el **maestro de clan** (sección 17) empieza en **+10**, el **titular de un pacto** en 0, los compañeros de equipo y el maestro del equipo en +5, los villanos en -10 y el resto en 0.
 - **Maestro obligatorio:** el titular de un pacto y el maestro de clan (sección 11) solo enseñan con Vínculo **+10 o más**. Por debajo, esa misión de aprendizaje no se puede hacer con él hasta que el Vínculo vuelva a +10.
 - **Cómo cambia:** solo por lo que el PJ hace en la historia. Al terminar cada misión, Claude ajusta el Vínculo de los NPC importantes que hayan participado en ella o a los que afecte lo ocurrido, y anuncia los cambios junto a la recompensa:
   - **±1 a ±3:** el trato normal durante la misión (ayudarle, escucharle, cumplir lo prometido; o despreciarle, mentirle, dejarle solo).
   - **±5:** un acto importante para ese NPC (salvarle la vida o a alguien que quiere; traicionarle o herir a alguien que quiere).
   - **±10:** un acto que marca la relación para siempre. Como máximo una vez por misión y NPC.
-- **Límite por misión:** el Vínculo de un NPC cambia como máximo 10 puntos en una misión.
+- **Límite por misión:** el Vínculo de un NPC cambia como máximo 10 puntos en una misión (lo aplica el motor).
 
 ### 16.2 Otras aldeas y clanes
 
@@ -1000,9 +999,9 @@ El PJ es de una de las cinco grandes aldeas (Konoha, Kiri, Suna, Iwa o Kumo, sec
 Siguiendo el canon de Naruto, los estudiantes empiezan juntos en la academia y, al graduarse, se dividen en **equipos de 3 Genin con un maestro**, que es Jōnin como mínimo.
 
 - **La clase del PJ:** el PJ y sus compañeros de academia. Al llegar a Genin, en la primera misión de historia tras la misión de academia (sección 4.1), la clase se divide en **4 equipos de Genin con sus maestros**, más el **equipo del PJ** (el PJ, sus dos compañeros y su maestro). Cada equipo tiene 3 Genin y un maestro, que se asigna junto al equipo.
-- **Son todos NPC importantes** (sección 16): los compañeros de equipo del PJ, los alumnos de los otros equipos y todos los maestros. Son **19** de los 30 NPC importantes (12 Genin y 4 maestros de los otros equipos, más los 2 compañeros y el maestro del PJ).
-- **Se crean después de la ficha del PJ:** sus clanes, técnicas y aldea deben coincidir con la aldea que elija el PJ, así que no se pueden preparar antes. Claude los crea justo después de la ficha del PJ y los guarda en `npcs-importantes.md` (sección 19).
-- **Los maestros de equipo** tienen la ficha de su rango (sección 1). A veces enseñan también a alumnos de otros equipos.
+- **Son todos NPC importantes** (sección 16): los compañeros de equipo del PJ, los alumnos de los otros equipos y todos los maestros. Son **19** de los unos 20 NPC importantes que se preparan al crear al PJ (12 Genin y 4 maestros de los otros equipos, más los 2 compañeros y el maestro del PJ).
+- **Se crean después de la ficha del PJ:** sus clanes, técnicas y aldea deben coincidir con la aldea que elija el PJ, así que no se pueden preparar antes. Se preparan al terminar la creación, con el resto de NPC importantes iniciales (sección 16).
+- **Los maestros de equipo** son Jōnin como mínimo y tienen la ficha de su rango, con sus técnicas y estadísticas: un Genin nunca le ganaría un combate, aunque el PJ puede llegar a superarlo con la historia. A veces enseñan también a alumnos de otros equipos.
 - **Qué enseñan los maestros:** el maestro solo es obligatorio en los dos casos de la sección 11, y es un NPC importante que tiene esas técnicas en su ficha. En el resto de misiones de aprendizaje puede aparecer a nivel narrativo.
 - **Evolución de los NPC:** los compañeros de equipo y de clase **suben de nivel** con la historia y **pueden superar al PJ**. También pueden **quedarse atrás**, y uno de ellos puede ser **superior a la media**. Lo decide Claude, a gusto narrativo de la historia, pero **todo queda justificado en la ficha** del NPC (nivel, rango, estadísticas y técnicas).
 - **El maestro de clan:** para aprender las técnicas del **clan** del PJ, este tiene **un solo** maestro, un NPC importante del propio clan, con ficha completa y peso en la historia. Puede ser:
@@ -1010,7 +1009,7 @@ Siguiendo el canon de Naruto, los estudiantes empiezan juntos en la academia y, 
   - un **familiar** (padre, tío, etc.),
   - o **ambos a la vez**: el líder del clan que además es el padre o el tío del PJ.
 
-  Se elige **según la historia o las virtudes y defectos** del PJ (por ejemplo, Pasado Influyente, Pasado Oscuro o Contactos son candidatos naturales). Es el maestro de las tres primeras misiones de aprendizaje del árbol del clan (sección 11) y cuenta como uno de los 30 NPC importantes.
+  Se elige **según la historia o las virtudes y defectos** del PJ (por ejemplo, Pasado Influyente, Pasado Oscuro o Contactos son candidatos naturales). Es el maestro de las tres primeras misiones de aprendizaje del árbol del clan (sección 11) y es uno de los NPC importantes que se preparan al crear al PJ.
 
 ### 17.1 Cuerpos de clan
 
@@ -1061,29 +1060,27 @@ Esta sección explica cómo trata Claude a las organizaciones del mundo (Ichigan
 
 ## 19. Memoria de la partida
 
-La historia es larga y Claude puede perder el hilo. Para mantener la coherencia (sección 1), Claude **no depende solo de lo recordado en la conversación**: guarda lo importante en documentos de la partida y los consulta.
+La historia es larga y Claude puede perder el hilo. Para mantener la coherencia (1.10), la app guarda la memoria de la partida en su base de datos y se la da al narrador; Claude no depende de lo que recuerde de la conversación. Si lo que recuerda choca con lo guardado, **manda lo guardado**.
 
-**Documentos**
-- **`estado-partida.md`:** el estado actual, lo primero que Claude lee al jugar: la ficha completa del PJ al día, la fecha del mundo, el contador de misiones normales desde la última misión de aprendizaje (sección 11), el Bingo con su marca (sección 9.1) y la lista de decisiones que Claude ha tomado por analogía (sección 1), para repetirlas igual.
-- **`historia-personaje.md`:** resumen de la historia del PJ, en orden cronológico. Recoge la fecha del mundo, las misiones hechas y su resultado, las decisiones importantes del PJ y sus consecuencias, los cambios de rango, de nivel y de Bingo, las relaciones, cómo avanza cada gancho de los orígenes (sección 5.4) y lo que está por resolver. Es un **resumen**, no una transcripción.
-- **`npcs-importantes.md`:** una entrada por cada NPC importante (sección 16) con su ficha completa, rango, motivaciones, trasfondo, Vínculo con el PJ (sección 16.1) y su estado (vivo, muerto, villano, desaparecido...). Aquí también se anotan, con una línea cada uno, los **civiles** que importan al PJ a nivel sentimental (sin ficha).
-- **`personajes-del-mundo.md`**: el lore de lo que ocurre en el mundo y las fichas de los personajes del mundo (sección 16): los cinco Kage, los líderes de organizaciones y los 12 Sannin, con sus ideales y trasfondo. Claude lo prepara antes de empezar, lo consulta para crear historias y lo actualiza cuando el mundo cambia, se entere el PJ o no.
-- **`indice.md`:** mapa de todos los documentos, guía de dónde mirar, convenciones y estado del trabajo. Claude lo lee el primero al empezar una sesión y lo actualiza al terminar.
-- Los **NPC olvidables** no se guardan: su ficha se borra al salir de la escena (sección 16).
+**Qué se guarda y cómo llega a Claude** (`apps/backend/src/memoria.ts`):
+- **Diario:** al cerrar cada misión, el resumen de `terminar_mision` (lo ve el jugador en «Historia») y las notas secretas (solo Claude). En `<diario>`, la última misión llega entera, de la 2.ª a la 5.ª en una línea, y las más antiguas en un párrafo de antecedentes que la app rehace sola cada cinco misiones.
+- **Hechos:** lo anotado con `anotar_historia`. Los generales llegan en `<historia>`; los ligados a NPC salen con `consultar_npc` cuando ese NPC vuelve (los 5 últimos enteros, los anteriores en una línea).
+- **NPC importantes:** lo guardado con `guardar_npc` y su Vínculo. En `<npcs>` llega quién es cada uno; la ficha, con `consultar_npc`. Civiles y NPC olvidables no se guardan (16).
+- **Personajes del mundo:** `personajes-del-mundo.md`, con `leer_documento`.
 
-**Cuándo los usa Claude**
-- **Leer:** al empezar una sesión o una misión, y antes de narrar a un NPC que ya ha aparecido.
-- **Actualizar:** al terminar cada misión, y cada vez que ocurre algo importante (un NPC muere o cambia de bando, el PJ sube de nivel o de rango, se revela algo de la trama).
-- **Resumir:** cuando `historia-personaje.md` crece demasiado, Claude condensa las partes antiguas y conserva los hechos que importan.
-- Si lo que Claude recuerda choca con un documento, **manda el documento**.
-
-**Privacidad:** estos documentos son **internos de Claude**. El usuario no los lee: la app tendrá una interfaz propia que le enseñará solo lo que el PJ puede saber. Así las fichas y los secretos de los NPC no llegan al usuario y no hay riesgo de metarol.
+**Privacidad:** las fichas, las notas y los secretos de los NPC nunca llegan al jugador; la pantalla «Historia» solo le enseña el diario y los NPC que su PJ conoce. Así no hay riesgo de metarol.
 
 ## 20. Estado del trabajo
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
 
 Revisión del 2 de diciembre: redacción más clara, tercera persona en todo el documento y lo repetido en un solo sitio (Sannin y Kage en 8.4, efectos de las virtudes del Bingo en 7, ventaja elemental en 12, suelo de −10 en 9.3, maestro obligatorio en 11, límite de camino especial en 16). No se quitó ni cambió ninguna norma.
+
+Revisión del 10 de diciembre: la sección 1 pasa a ser la guía de trabajo del narrador, por tareas, con la herramienta de cada una y remisiones a las demás secciones, sin repetir su contenido. Lo que solo hace falta en un momento (empezar una escena, combate, misión de aprendizaje, examen) va detrás en guías sin número que la app añade solo cuando tocan. En las secciones 2 a 18, lo que ya calcula el motor (recompensas, EXP, Ryos iniciales, topes de Bingo, rangos y contador de aprendizaje, Vida y Chakra, combate, efectos al cuerpo, inventario y Tienda) queda en una línea con la remisión al archivo del motor; las tablas completas siguen en `normas-jugador.md`, con la misma numeración. La sección 19 describe la memoria que guarda la app en lugar de los antiguos archivos de partida, y la 15.6, la Tienda automática. No se quitó ni cambió ninguna norma, ni ningún número de sección.
+
+Combate al motor (decisión del 10 de diciembre): el motor cobra el Daño por Turno (14), aplica Gigante y Diminuto (14), Instinto de Supervivencia y Voluntad Vacilante (7) y resuelve el Entablar Taijutsu (13.5). Los segundos de 13.1 se sustituyen por un orden: cuerpo a cuerpo antes que distancia y, si son del mismo tipo, más Velocidad.
+
+Decisión del 10 de diciembre: al terminar la creación, la app prepara unos 20 NPC importantes (la clase, el maestro de clan, uno de los Sannin de la aldea y, si hace falta, los de los orígenes) con `fichas-npc.md`; los unos 10 restantes los crea Claude sobre la marcha (16 y 17). La guía de escena y la de personajes usan los NPC del PJ y los personajes del mundo, con su Vínculo (1.4). Regenerar Chakra por Tenketsu lo hace el motor (14).
 
 Decisión del 8 de diciembre: al crear la ficha se elige gratis una especialidad de la rama inicial de uno de los cuatro árboles de academia (10). Es un extra que se suma a las que dan los niveles, sin pasar del máximo de 3 por árbol ni del tope por nivel. Ninja Prodigio (7) pasa a dar solo dos especialidades gratis en vez de una, de árboles distintos, y ya no adelanta la misión de aprendizaje: siempre cada 3 misiones normales (11). Las especialidades que desbloquean los niveles del árbol no son gratis: se aprenden con misión de aprendizaje, que no cuenta como compra para el rango de las siguientes (10 y 11). Igual en `normas-jugador.md`.
 

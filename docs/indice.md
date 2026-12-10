@@ -24,11 +24,12 @@ Todos están en la carpeta `docs/` del repositorio `shinobi-gaiden` (fuente com�
 | `tecnicas-invocaciones.md` | Las 12 familias de invocación, con reglas generales | Cualquier pacto o técnica de invocación |
 | `tecnicas-senjutsu.md` | Árbol de Senjutsu: base, rama Sennin, rama Chakura y la rama 3 de Senpō de cada pacto. Reglas en normas 10.1 | Senjutsu, Modo Sennin, Senpō |
 | `tecnicas-npc.md` | Solo para NPC fuertes: 8 caminos especiales y 13 clanes errantes y de aldeas menores. Un NPC tiene un solo camino o clan errante; el PJ no las aprende. Normas 17 | Villanos, bosses, renegados, líderes |
+| `fichas-npc.md` | Cómo crear la ficha de un NPC paso a paso: papel, cálculos, compras y cómo guardarla. Lo usan la preparación de los NPC al crear al PJ y el narrador | Al crear un NPC |
 | `objetos.md` | Catálogo por categorías con tamaño, precio (se divide entre 4), munición y efectos | Compras e inventario |
 | `normas-jugador.md` | Las normas tal como las ve el jugador en «Normas del juego»: versión simplificada, de «tú», con las mismas 7 partes y los mismos números de sección que las normas (con huecos donde se quitó algo). Ver punto 3.1 | Al cambiar una norma que el jugador ve, para copiar el cambio |
 | `app.md` | La app: pantalla de inicio, menú de entrada, creación de personaje (formularios y perfil escrito por Claude al final) y qué hace Claude en cada botón (sesión, misión de aprendizaje, ficha con reparto de puntos por formulario, normas, lista de técnicas, tienda) | Para saber dónde ocurre cada cosa y qué se enseña al jugador |
 
-**Documentos de la partida** (se crean al jugar, normas 19, también en `claude/`): `estado-partida.md`, `historia-personaje.md` y `npcs-importantes.md`.
+**Memoria de la partida:** la guarda la app en su base de datos (diario, hechos y NPC importantes) y se la da al narrador; ver normas 19.
 
 ### 1.1 Archivos de clan
 
@@ -75,7 +76,7 @@ El nombre va en minúsculas y sin acentos ni macrones (Hyūga = `hyuga`, Hōzuki
 Las normas están ordenadas en 7 partes, siguiendo el camino del jugador, más dos secciones solo de Claude.
 
 **Parte 1: Cómo se juega**
-1. Quién narra qué: papel de cada uno, qué es narrar, cómo narra Claude, instrucciones de conducta
+1. Guía del narrador (siempre en el prompt), por tareas y con la herramienta de cada una: 1.1 quién narra qué, 1.2 qué tiene delante, 1.3 mediar con las normas (qué hace el motor y qué decide Claude), 1.4 conseguir personajes, 1.5 guardar cambios, 1.6 comprobar la ficha del PJ, 1.7 cerrar la misión, 1.8 fecha, 1.9 cuando el jugador sale del rol, 1.10 cómo se cuenta la historia. Detrás, sin número, las guías de cada momento, que la app añade solo cuando tocan: «Guía: empezar una escena», «Guía: combate», «Guía: misión de aprendizaje» y «Guía: examen de rango» (esta, con `leer_norma`)
 2. La app: dentro y fuera de la sesión (en la sesión solo se juega, chats off-rol, reparto de puntos en la Ficha, errores de Claude)
 3. Normas generales (metarol, godmode, prohibiciones)
 4. Sesiones y misiones: el rango se decide antes, puede cambiar y se cobra el final; 4.1 misión de academia; 4.2 misiones normales (dificultad real, rango por encima del nivel, fracaso relativo); 4.3 calendario; 4.4 cronología
@@ -107,7 +108,7 @@ Las normas están ordenadas en 7 partes, siguiendo el camino del jugador, más d
 18. Organizaciones: 18.1 existencia y secreto, 18.2 unirse, 18.3 infiltrarse, 18.4 reputación y misiones
 
 **Documentos de Claude**
-19. Memoria de la partida (documentos que Claude usa al jugar, con `estado-partida.md`)
+19. Memoria de la partida (lo que guarda la app y cómo llega al narrador)
 20. Estado del trabajo
 
 ### 3.1 `normas-jugador.md`
@@ -133,13 +134,12 @@ Es la versión para el jugador (revisada el 2 de diciembre): escrita de «tú»,
 
 Leer un documento lo trae entero, así que se lee lo mínimo y en este orden:
 
-1. Este índice.
-2. `estado-partida.md` (ficha del PJ, fecha, contadores y decisiones tomadas).
-3. Lo que pida la escena, y nada más: `historia-personaje.md` al empezar una misión; la entrada del NPC en `npcs-importantes.md` antes de narrarlo; el archivo del clan o del elemento solo del personaje que va a actuar.
-4. Las normas no se releen enteras en cada sesión. Para una duda concreta se usa `project_search` con el nombre de la regla; se lee el documento completo solo si la búsqueda no basta.
-5. Para una sola técnica basta `project_search` con su nombre. Para montar una ficha se lee el archivo del clan entero.
+1. La ficha del PJ, la fecha, la misión, los NPC y el diario llegan ya en el prompt del narrador (normas 1.2 y 19).
+2. Lo que pida la escena, y nada más: la ficha de un NPC con `consultar_npc` antes de narrarlo; el archivo del clan o del elemento solo del personaje que va a actuar.
+3. Las normas no se releen enteras en cada sesión. Para una duda concreta se usa `project_search` con el nombre de la regla; se lee el documento completo solo si la búsqueda no basta.
+4. Para una sola técnica basta `project_search` con su nombre. Para montar una ficha se lee el archivo del clan entero.
 
-Al terminar cada misión se actualizan `estado-partida.md`, `historia-personaje.md` y las entradas de `npcs-importantes.md` que hayan cambiado.
+Al terminar cada misión, `terminar_mision` guarda el resumen y las notas secretas; los NPC y los hechos se guardan durante la misión con `guardar_npc`, `cambiar_vinculo` y `anotar_historia`.
 
 ---
 
@@ -184,6 +184,8 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 - **Blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`.
 
 Todos los documentos de técnicas están resumidos al mismo estilo.
+
+**Revisión del 10 de diciembre:** la sección 1 de las normas pasa a ser la guía de trabajo del narrador, por tareas; en las secciones 2 a 18 lo que calcula el motor queda en una línea con la remisión al archivo que lo hace (las tablas completas siguen en `normas-jugador.md`); la 19 describe la memoria real de la app. Sin cambiar ninguna norma ni ningún número de sección.
 
 **Decisión del 8 de diciembre:** especialidad de academia gratis al crear la ficha, de la rama inicial de uno de los cuatro árboles; es un extra sin pasar del máximo de 3 ni del tope por nivel (normas 10) · Ninja Prodigio da dos especialidades gratis, de árboles distintos, y ya no adelanta la misión de aprendizaje (normas 7 y 11) · las especialidades que desbloquean los niveles se aprenden con misión de aprendizaje (normas 10 y 11). Igual en `normas-jugador.md`.
 

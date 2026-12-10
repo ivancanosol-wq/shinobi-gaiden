@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  atributosEnCombate,
+  cambiarTamano,
   efectosAlCuerpo,
+  entablarTaijutsu,
+  romperEntablado,
+  motivoSoloDefensa,
   empezarCombate,
   estadoCombate,
   finDeTurno,
   motivoCooldown,
   nivelIntensidad,
   registrarTecnica,
+  regenerarChakra,
   resistir,
   resolverAtaque,
   tieneVentajaElemental,
@@ -136,5 +142,199 @@ describe("combate (normas 13 y 14)", () => {
     expect(tiradaSigilo(10, 0, () => 0.3)).toMatchObject({ dado: 7, detectada: false });
     expect(tiradaSigilo(10, 4, () => 0.3)).toMatchObject({ sigilo: 6, detectada: true });
     expect(tiradaSigilo(25, 0, () => 0.99)).toMatchObject({ dado: 20, detectada: true });
+  });
+});
+
+describe("regenerar Chakra por Tenketsu (normas 14)", () => {
+  const gastado = () => {
+    const c = empezarCombate(pj, [ren]);
+    const t = c.participantes[0]!;
+    t.chakra -= 150;
+    return { c, t };
+  };
+
+  it("4 × Tenketsu actual, una vez por turno, sin pasar del máximo", () => {
+    const { c, t } = gastado();
+    const antes = t.chakra;
+    const r = regenerarChakra(t);
+    expect(r.base).toBe(40);
+    expect(t.chakra).toBe(antes + 40);
+    expect(() => regenerarChakra(t)).toThrow(/una vez por turno/);
+    finDeTurno(c);
+    t.chakra = t.chakraMax - 5;
+    expect(regenerarChakra(t).ganado).toBe(5);
+  });
+
+  it("el Bloqueo de tenketsu la reduce", () => {
+    const { t } = gastado();
+    t.cuerpoActual.tenketsu = 6;
+    expect(regenerarChakra(t).base).toBe(24);
+  });
+
+  it("suman las mantenidas con «Chakra Regenerado», el extra y el doble", () => {
+    const { t } = gastado();
+    registrarTecnica(t, tec("ONIK001R", "Cuernos", "Taijutsu", 0, [[3, "de Chakra Regenerado"]]), { porTurno: 5 });
+    const r = regenerarChakra(t, { extra: 2, doble: true });
+    expect(r.base).toBe(80);
+    expect(r.tecnicas).toBe(5);
+    expect(r.ganado).toBe(85);
+  });
+
+  it("lo «Regenerado por Turno» de una mantenida se recupera solo al final del turno", () => {
+    const { c, t } = gastado();
+    registrarTecnica(t, tec("KAMI001R", "Jalea real", "Ninjutsu", 1, [[6, "de Salud y Chakra Regenerados por Turno"]]), { porTurno: 4 });
+    const antes = t.chakra;
+    finDeTurno(c);
+    expect(t.chakra).toBe(antes + 6 - 4);
+  });
+
+  it("inconsciente no regenera", () => {
+    const { t } = gastado();
+    t.vida = 0;
+    expect(() => regenerarChakra(t)).toThrow(/inconsciente/);
+  });
+});
+
+describe("Daño por Turno (normas 14)", () => {
+  const veneno = tec("ABUR003R", "Aguja envenenada", "Ninjutsu", 1, [[10, "de Daño"], [3, "de Daño por Turno (Veneno)"]]);
+  const llamas = tec("KATO009R", "Llamas", "Katon", 1, [[4, "de Daño por Turno (2 turnos)"]]);
+
+  it("se reconoce con 3 turnos, o los que diga la técnica, y no cuenta como daño inmediato", () => {
+    expect(efectosAlCuerpo(veneno.efectos, "X")).toEqual([{ nombre: "Daño por Turno", valor: 3, nivel: null, turnos: 3, origen: "X" }]);
+    expect(efectosAlCuerpo(llamas.efectos)[0]).toMatchObject({ valor: 4, turnos: 2 });
+    expect(efectosAlCuerpo([{ valor: 5, tipo: "Daño por Turno al usuario mientras dure" }])).toEqual([]);
+  });
+
+  it("resta Vida al final de cada turno durante 3 turnos", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(r!, veneno);
+    const res = resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    expect("daño" in res && res.daño).toBe(10);
+    const tras = t!.vida;
+    for (let i = 0; i < 4; i++) finDeTurno(c);
+    expect(t!.vida).toBe(tras - 9);
+    expect(t!.efectos.find((e) => e.nombre === "Daño por Turno")).toBeUndefined();
+  });
+
+  it("la misma técnica renueva el efecto y otra distinta se suma", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(r!, veneno);
+    resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    finDeTurno(c);
+    r!.cooldowns = {};
+    registrarTecnica(r!, veneno);
+    resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    registrarTecnica(r!, llamas);
+    resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    const dots = t!.efectos.filter((e) => e.nombre === "Daño por Turno");
+    expect(dots.map((e) => [e.valor, e.turnos])).toEqual([[3, 3], [4, 2]]);
+  });
+
+  it("si alcanza a alguien a 0 PV, avisa de su muerte (13.2)", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(r!, veneno);
+    resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    t!.vida = 0;
+    const avisos = finDeTurno(c);
+    expect(avisos.some((a) => a.includes("muere") && a.includes("muerte_del_pj"))).toBe(true);
+  });
+});
+
+describe("Instinto de Supervivencia, Voluntad Vacilante, Gigante y Diminuto (normas 7 y 14)", () => {
+  it("con menos del 20 % de Vida: +10 o −20 a los atributos y solo acciones defensivas", () => {
+    const c = empezarCombate({ ...pj, rasgos: ["Instinto de Supervivencia"] }, [{ ...ren, rasgos: ["Voluntad Vacilante"] }]);
+    const [t, r] = c.participantes;
+    expect(atributosEnCombate(t!)).toEqual({ FUE: 20, DES: 30, CCK: 40, INT: 30 });
+    t!.vida = Math.floor(t!.vidaMax / 5) - 1;
+    r!.vida = Math.floor(r!.vidaMax / 5) - 1;
+    expect(atributosEnCombate(t!)).toEqual({ FUE: 30, DES: 40, CCK: 50, INT: 40 });
+    expect(atributosEnCombate(r!)).toEqual({ FUE: 0, DES: 0, CCK: 30, INT: 40 });
+    expect(motivoSoloDefensa(t!, katon.efectos)).toMatch(/defensivas/);
+    expect(motivoSoloDefensa(t!, bloqueo.efectos)).toBeNull();
+    expect(estadoCombate(c)).toMatch(/Instinto de Supervivencia activo/);
+  });
+
+  it("Gigante: +5 al cuerpo, +1 a los modificadores, Escudo [FUE+CCK] que se rellena y no esquiva a no gigantes", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    cambiarTamano(t!, "gigante");
+    expect(t!.cuerpoActual).toEqual({ salud: 15, velocidad: 15, tenketsu: 15, sigilo: 15 });
+    expect(t!.escudo).toBe(60);
+    registrarTecnica(t!, esquiva);
+    expect(t!.esquiva?.potencial).toBe(6); // (2+1) + (2+1)
+    registrarTecnica(r!, fuuton);
+    expect(resolverAtaque(c, r!.nombre, t!.nombre, "esquiva")).toHaveProperty("motivo");
+    const vida = t!.vida;
+    resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    expect(t!.escudo).toBe(15);
+    expect(t!.vida).toBe(vida);
+    finDeTurno(c);
+    expect(t!.escudo).toBe(60);
+    cambiarTamano(t!, null);
+    expect(t!.cuerpoActual).toEqual(cuerpo);
+    expect(t!.escudo).toBeUndefined();
+  });
+
+  it("Diminuto: daño al 50 %, Esquiva sin cooldown y no bloquea a quien no es diminuto", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    cambiarTamano(t!, "diminuto");
+    expect(t!.cuerpoActual).toEqual({ salud: 5, velocidad: 5, tenketsu: 5, sigilo: 15 });
+    registrarTecnica(t!, esquiva);
+    expect(t!.cooldowns.DEFE001R).toBeUndefined();
+    registrarTecnica(t!, fuuton);
+    const res = resolverAtaque(c, t!.nombre, r!.nombre, "ninguna");
+    expect("daño" in res && res.daño).toBe(22);
+    registrarTecnica(t!, bloqueo);
+    registrarTecnica(r!, katon);
+    expect(resolverAtaque(c, r!.nombre, t!.nombre, "bloqueo")).toHaveProperty("motivo");
+  });
+});
+
+describe("Entablar Taijutsu (normas 13.5)", () => {
+  // Takeo: FUE 20 (M1), DES 30 (M2). Ren: FUE 10 (M1), DES 10 (M1).
+  const rapido = (fue: number, des: number) => tec("TAIJ001R", "Golpe Rápido", "Taijutsu", 0, [[Math.floor(fue / 2), "de Daño"], [des * 2, "de Comparativa en Entablar Taijutsu"]]);
+  const fuerte = (fue: number, mfue: number) => tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[fue, "de Daño"], [mfue * 2, "de Comparativa en Entablar Taijutsu"]]);
+  const agarre = (n: number) => tec("TAIJ003R", "Agarre", "Taijutsu", 1, [[n, "de Comparativa en Entablar Taijutsu"]]);
+
+  it("piedra, papel o tijera: quien vence suma [MFUEx1] y aplica su Taijutsu", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, rapido(20, 2)); // 4 + MFUE 1 (vence a Agarre) = 5
+    registrarTecnica(r!, agarre(2)); // MFUE+MDES = 2
+    const res = entablarTaijutsu(c, t!.nombre, r!.nombre);
+    expect(res).toMatchObject({ receptor: "Ren", daño: 10, comparativas: { Takeo: 5, Ren: 2 } });
+    expect(t!.entablado).toBe("Ren");
+    expect(t!.cooldowns.TAIJ001R).toBeUndefined();
+  });
+
+  it("Agarre que gana: ventaja en la siguiente y el rival no puede romper", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, fuerte(20, 1)); // 2
+    registrarTecnica(r!, agarre(2)); // 2 + 1 = 3
+    expect(entablarTaijutsu(c, t!.nombre, r!.nombre)).toMatchObject({ receptor: "Takeo", daño: 0 });
+    expect(romperEntablado(c, t!.nombre)).toHaveProperty("motivo");
+    registrarTecnica(t!, fuerte(20, 1));
+    registrarTecnica(r!, fuerte(10, 1));
+    // misma maniobra: comparan daño; Ren suma su ventaja del Agarre (+1): 20 contra 11
+    expect(entablarTaijutsu(c, t!.nombre, r!.nombre)).toMatchObject({ comparativas: { Takeo: 20, Ren: 11 }, receptor: "Ren" });
+    expect(romperEntablado(c, r!.nombre)).toHaveProperty("resumen");
+    registrarTecnica(t!, rapido(20, 2));
+    registrarTecnica(r!, rapido(10, 1));
+    expect(entablarTaijutsu(c, t!.nombre, r!.nombre)).toHaveProperty("motivo");
+  });
+
+  it("empate con maniobras distintas: se anulan; un Gigante solo entabla con otro", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, fuerte(20, 1)); // 2 + 1 (vence a Rápido) = 3
+    registrarTecnica(r!, rapido(10, 1)); // 2 + extra 1 = 3
+    expect(entablarTaijutsu(c, t!.nombre, r!.nombre, { b: 1 })).toMatchObject({ daño: 0, receptor: null });
+    cambiarTamano(t!, "gigante");
+    expect(entablarTaijutsu(c, t!.nombre, r!.nombre)).toHaveProperty("motivo");
   });
 });

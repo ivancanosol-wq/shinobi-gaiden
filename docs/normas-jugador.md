@@ -268,7 +268,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Rostro Común | +1 | Pasa desapercibido salvo en lugares donde no debería estar. |
 | Voluntad Férrea | +1 | Resiste amenazas, presión e intimidación. |
 
-### Defectos (36)
+### Defectos (35)
 
 | Defecto | Valor | Efecto resumido |
 |---|---|---|
@@ -634,10 +634,10 @@ Puedes aprender todas sus técnicas que quieras.
 
 - El combate es por turnos: tú declaras las acciones de tu PJ y Claude responde con las de sus NPC.
 - **Duración del turno:** un turno son unos **3 segundos** del mundo. Las técnicas que hablan de segundos de preparación se miden con esta escala.
-- **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que declaras en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Las acciones se resuelven por segundos; si coinciden, actúa primero quien tenga más Velocidad.
+- **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que declaras en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Quién impacta antes: primero lo cuerpo a cuerpo, después lo de distancia; si son del mismo tipo, quien tenga más Velocidad (con la misma, quien tenga ventaja de Velocidad o de Destreza, 13.8).
 - **3 acciones por turno.** No cuentan como acción: moverse (se mide en m/s), esquivar y bloquear lo que haga el rival (son reacciones), y las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.), que cuentan como una.
 - Todos los jutsus tienen **1 turno de cooldown**. Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
-- **Segundos** (solo para resolver disputas sobre quién impacta primero): técnica cuerpo a cuerpo = 1 s; a distancia = 2 s; desenvainar o usar un objeto = 1 s en casos extremos. Moverse y saltar se mide en m/s y puede hacerse mientras se ejecuta un jutsu.
+- **Moverse y saltar** se mide en m/s y puede hacerse mientras se ejecuta un jutsu. Desenvainar o sacar un objeto va junto con la acción que lo usa.
 - **Manos:** lanzar un jutsu requiere ambas manos, salvo que la técnica diga lo contrario.
 - **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.).
 - **Impacto:** un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de su alcance.
@@ -700,14 +700,14 @@ Puedes aprender todas sus técnicas que quieras.
 
 ### 13.7 Choque
 
-- Chocar es usar una técnica propia para interceptar una técnica del rival. Es una reacción y no cuenta como acción, pero la técnica gasta su chakra y entra en cooldown. Tiene que llegar a tiempo (segundos, 13.1).
+- Chocar es usar una técnica propia para interceptar una técnica del rival. Es una reacción y no cuenta como acción, pero la técnica gasta su chakra y entra en cooldown. Tiene que llegar a tiempo: una técnica de distancia no intercepta una cuerpo a cuerpo que ya está encima (orden de 13.1).
 - Se comparan los daños (o el daño contra la Resistencia, si una de las dos es defensiva). **Gana la mayor, y la diferencia sigue su trayectoria** como daño contra el objetivo. Si empatan, las dos se anulan.
 - Los efectos de la técnica ganadora solo se aplican si llega al cuerpo del objetivo.
 - La ventaja elemental suma [MCCKx10] de daño a quien la tiene (sección 12). El choque de ninjutsu usa CCK e INT y el de armas, FUE y DES (13.4).
 
 ### 13.8 Ventajas y comparativas
 
-- **Ventaja de Velocidad o de Destreza:** cuando una técnica ofensiva la tiene, esquivarla cuesta **1 punto más** de potencial de Esquiva. En una disputa de segundos o de movimiento, quien tiene la ventaja gana el empate.
+- **Ventaja de Velocidad o de Destreza:** cuando una técnica ofensiva la tiene, esquivarla cuesta **1 punto más** de potencial de Esquiva. En una disputa de quién llega antes o de movimiento, quien tiene la ventaja gana el empate.
 - **Comparativa:** se enfrenta el atributo que indique la técnica del atacante, más sus bonos, contra el atributo del defensor, más los suyos. Gana el mayor; **en empate gana quien se defiende o resiste**.
 - **Liberarse:** cuesta una de las 3 acciones del turno. Quien está atrapado suma **+10 acumulativo por cada turno** que lleve atrapado, salvo que la técnica indique otro bono.
 - **Resistencias por defecto** (si la técnica no indica otra cosa), siempre contra la **Inteligencia** de quien lanza la técnica: control físico, con **Fuerza**; control mental, con **Destreza**; ilusión, con **Control de Chakra**. El árbol de Resistencia mejora estas comparativas.
@@ -740,7 +740,7 @@ Puedes aprender todas sus técnicas que quieras.
 
 - **Efectos de las técnicas** (cuando la técnica no indica otra cosa):
   - **Lesión grave:** es una Lesión crítica (−5 de Velocidad).
-  - **Daño por Turno** (veneno, corrosión, llamas que siguen ardiendo): se aplica al final de cada turno durante 3 turnos.
+  - **Daño por Turno** (veneno, corrosión, llamas que siguen ardiendo): se aplica al final de cada turno durante 3 turnos, o los que diga la técnica. Resta Vida y la Resistencia no lo para; si alcanza a alguien a 0 PV, muere (13.2). La misma técnica otra vez renueva el efecto, no lo suma; técnicas distintas sí se suman.
   - **Macro-efectos de los elementos:** Quemadura causa Lesión; Ráfaga causa Sangrado; Electro causa Parálisis durante 1 turno; Presión empuja; Rocoso da Resistencia mejorada y deja la estructura en el campo (jutsu base de cada elemento).
   - **Inmovilización [X]:** el objetivo no puede moverse ni actuar. Para liberarse (sección 13.8), X se suma a la comparativa de quien lo retiene.
   - **Empuje [X]:** X metros.

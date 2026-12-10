@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { ModoChat } from '@prisma/client';
 
-import { ErrorNarrador, MODELO, MODELO_CONSULTAS, MODELO_CREACION, type Narrador, type PeticionNarrador } from './claude.js';
+import { ErrorNarrador, MODELO, MODELO_CONSULTAS, MODELO_CREACION, type Herramienta, type Narrador, type PeticionNarrador } from './claude.js';
 import { opcionesCreacion, textoBorrador } from './creacion.js';
 import type { Datos, MensajeChat, PartidaCargada } from './datos.js';
 import { textoFicha } from './ficha-texto.js';
@@ -236,6 +236,22 @@ async function rehacerAntecedentes(ctx: ContextoTurno, diario: MisionDiario[], p
   }
 }
 
+/**
+ * Guías de cada momento (normas, detrás de la sección 1; petición de Ivan,
+ * 10-12-2026): solo van en el prompt cuando tocan.
+ */
+export function guiasDelMomento(
+  m: { tipo: string; estado: Record<string, unknown> } | null | undefined,
+  contenido: string,
+  modo: 'SESION' | 'APRENDIZAJE',
+): string[] {
+  const guias: string[] = [];
+  if (!m || contenido === ORDEN_DE_INICIO || contenido === ORDEN_DE_APRENDIZAJE) guias.push('Guía: empezar una escena');
+  if (modo === 'APRENDIZAJE') guias.push('Guía: misión de aprendizaje');
+  if (m?.estado.combate) guias.push('Guía: combate');
+  return guias;
+}
+
 async function peticionSesion(
   ctx: ContextoTurno,
   previos: MensajeChat[],
@@ -280,18 +296,45 @@ async function peticionSesion(
     // Memoria que envejece: la última misión entera, las 4 anteriores en una línea, el resto en antecedentes.
     diario: diarioParaNarrador(diario, estado.antecedentes ?? null),
     historia: estado.historia.map((h) => `- ${h.fechaMundo}: ${h.resumen}`).join('\n') || 'Nada anotado todavía en esta misión.',
+    guias: guiasDelMomento(m, contenido, modo),
   });
   return {
     sistema,
     mensajes: historialParaClaude(previos.slice(-MENSAJES_DE_SESION), contenido),
     modelo: MODELO_SESION,
-    herramientas: [
+    herramientas: herramientasNarrador([
       ...herramientasSesion({ sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs }),
       leerNorma(ctx.rutaDocs, 'normas-juego-shinobi.md'),
       leerDocumento(ctx.rutaDocs, { narrador: true }),
       leerTecnica(ctx.rutaDocs),
-    ],
+    ]),
   };
+}
+
+/**
+ * La API admite como mucho 20 herramientas con `strict: true` por petición (y 24
+ * parámetros opcionales entre todas); con más, contesta 400 y el narrador no
+ * responde. Las de consulta y las que no llevan números van sin strict: el
+ * backend valida su entrada igualmente.
+ */
+export const SIN_STRICT = new Set([
+  'leer_norma',
+  'leer_documento',
+  'leer_tecnica',
+  'consultar_npc',
+  'anotar_historia',
+  'cambiar_rango_mision',
+  'desactivar_tecnica',
+  'fin_de_turno',
+  'terminar_combate',
+  'tirada_sigilo',
+]);
+export const MAX_STRICT = 20;
+
+export function herramientasNarrador(lista: Herramienta[]): Herramienta[] {
+  return lista.map((h) =>
+    SIN_STRICT.has(h.definicion.name) ? { ...h, definicion: { ...h.definicion, strict: false } } : h,
+  );
 }
 
 const PETICIONES: Record<

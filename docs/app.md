@@ -22,7 +22,7 @@ Cómo es la app donde se juega y qué hace Claude en cada pantalla. Las reglas d
 | Lista de técnicas | Consulta | Botones por categoría hasta la lista de técnicas (sección 8) |
 | Tienda | On-rol | Tienda automática, sin IA: catálogo y compra directa (sección 9) |
 
-`historia-personaje.md` y `npcs-importantes.md` son internos de Claude y no tienen botón.
+La memoria del narrador (notas secretas y fichas de los NPC) es interna de Claude; el jugador solo ve su diario y los NPC que conoce en «Historia».
 
 **Mini tutorial:** la primera vez que el jugador llega al menú con su personaje creado, el guía ninja (Claude fuera de la partida: todo de negro, sin bandana, pelo blanco con puntas rojas) sale en una hoja abajo. Avisa de que es un rol narrativo, dice que leer las normas («Empieza aquí» y «Cómo se juega») es una ventaja para jugar mejor y que también se aprende jugando preguntándole en Normas y Ficha. Recomienda leer la ficha, sobre todo los orígenes y el perfil (personalidad e historia), para interpretar mejor al personaje. Por último, avisa de que «Entrar a la sesión» empieza la partida y que dentro de la sesión no se pueden consultar las normas ni la ficha, pero se puede volver atrás, consultarlas y seguir donde se dejó. Se puede saltar y no vuelve a salir.
 
@@ -41,7 +41,7 @@ Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (norma
    - **Ramas:** en cada árbol de academia, una rama a nivel 1 con 2 mejoras, y una especialidad gratis de una de esas ramas (dos, de árboles distintos, con Ninja Prodigio; normas, sección 10); en el clan, una rama.
 2. **Tu ninja:** datos básicos (nombre, apodo, edad, estación de cumpleaños, sexo o género, estatura y peso), un par de rasgos de personalidad y, si quiere, su propia imagen y cómo es por fuera.
 3. **Resumen:** la app comprueba la ficha con código y enseña lo que falta o falla.
-4. **El toque de Claude:** al confirmar, Claude escribe el perfil (psicología, apariencia, historia que une los cinco orígenes y extras que piden las virtudes y defectos) y, si no hay imagen, un retrato sencillo en SVG. No cambia nada de lo elegido. La ficha se guarda en `estado-partida.md`, Claude crea los NPC importantes (normas, secciones 17 y 16) y queda disponible «Entrar a la sesión» con la misión de academia.
+4. **El toque de Claude:** al confirmar, Claude escribe el perfil (psicología, apariencia, historia que une los cinco orígenes y extras que piden las virtudes y defectos) y, si no hay imagen, un retrato sencillo en SVG. No cambia nada de lo elegido. La ficha se guarda en la base de datos; a la vez, Claude prepara los unos 20 NPC importantes iniciales (normas 16 y 17, con `fichas-npc.md`), que se guardan sin que el jugador los vea, y queda disponible «Entrar a la sesión» con la misión de academia.
 5. **Reparto de puntos en la Ficha** (decisión de Ivan, 4-12-2026): los 15 puntos de atributo y el punto de cuerpo del nivel 1 (normas, sección 8.1) no se reparten en la creación. El personaje se crea con ellos pendientes y el menú lleva a «Ficha de personaje» («Repartir ahora», sección 6); hasta repartirlos no se puede empezar la primera sesión.
 
 ---
@@ -49,11 +49,11 @@ Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (norma
 ## 4. Entrar a la sesión
 
 - Es el chat de la partida. En pantalla solo hay el **avatar** del PJ (su referencia visual), la **barra de Vida** (verde), la **barra de Chakra** (azul) y, abajo, la **barra de Bingo** (roja), con el 0 en el centro: el Bingo positivo la llena hacia un lado y el negativo hacia el otro.
-- Las barras de Vida y Chakra salen de sus valores actuales y máximos de la ficha, que Claude actualiza tras cada turno. La de Bingo sale del Bingo de `estado-partida.md` (normas, sección 9).
-- Efectos, cooldowns, acciones del turno y técnicas disponibles los lleva Claude y los cuenta en la narración.
+- Las barras de Vida y Chakra salen de sus valores actuales y máximos de la ficha, que el motor actualiza con cada herramienta. La de Bingo sale del Bingo de la ficha (normas, sección 9).
+- Efectos, cooldowns y técnicas mantenidas los lleva el motor en el combate; Claude enseña su estado al final de cada turno y lo cuenta en la narración.
 - De los NPC solo se muestra lo que el PJ puede percibir (normas, sección 16).
 - **Exámenes:** se pueden repartir en varias sesiones; en sus 30 días intermedios el jugador puede entrar a una misión normal o a una de aprendizaje (normas, sección 8.4).
-- **Guardado:** Claude actualiza `estado-partida.md` también a mitad de misión, para poder continuar donde se dejó.
+- **Guardado:** la app guarda cada cambio al momento (la ficha, la misión y el combate), para poder continuar donde se dejó.
 - **Consultas:** en la sesión solo se juega. Si el jugador hace una consulta de normas, Claude contesta en una línea y lo remite a «Normas del juego».
 - La EXP solo llega al terminar una misión, así que se sube de nivel entre sesiones. **No se puede entrar a una sesión ni a una misión de aprendizaje con puntos o ramas sin repartir:** primero se reparten en «Ficha de personaje» (sección 6). Una misión a medias sí se puede continuar.
 
@@ -70,7 +70,7 @@ Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (norma
 
 ## 6. Ficha de personaje
 
-- Muestra la **ficha completa** del PJ, con sus objetos, sacada de `estado-partida.md`. Para que la app la muestre, Claude guarda la ficha siempre con la misma estructura (normas, sección 5.3).
+- Muestra la **ficha completa** del PJ, con sus objetos, sacada de la base de datos, con la estructura fija de las normas (sección 5.3). De las técnicas solo enseña las **pasivas**; los árboles y las técnicas se ven en «Lista de técnicas» (pestaña «Mis técnicas»).
 - **Repartir** los puntos de atributo, el punto de cuerpo, el nivel de rama gratis y la mejora suelta al subir de nivel: se hace con un **formulario, sin IA** (botón «Repartir ahora»). El código comprueba los límites y recalcula Vida y Chakra.
 - El chat («Preguntar») es **off-rol**, lo atiende el guía ninja (Claude, con Haiku) y sirve para:
   - **Entender la ficha:** qué técnicas tiene el PJ, cuáles podrá aprender al subir de nivel o en la próxima misión de aprendizaje, de dónde sale cada número y qué hacen sus virtudes y defectos. Claude lee los documentos de técnicas de sus árboles para no inventar nada.

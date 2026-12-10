@@ -1,7 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
-import { useCatalogoTecnicas } from '@/api/consultas';
 import type { FichaPJ } from '@/api/tipos';
 import { ALDEAS } from '@/aldeas';
 import { Avatar } from '@/components/avatar';
@@ -13,13 +12,10 @@ import {
   Dato,
   FilaCuerpo,
   FilaRasgo,
-  TarjetaArbol,
   TarjetaAtributo,
   Vacio,
   nombreFama,
 } from '@/components/ficha-partes';
-import { Icono } from '@/components/iconos';
-import { abrirTecnicaEn, entradaDeArbol } from '@/components/tecnicas-partes';
 import { Panel } from '@/components/panel';
 import { Pergamino } from '@/components/pergamino';
 import { useTema } from '@/components/tema';
@@ -31,7 +27,7 @@ const SECCIONES = [
   { id: 'atributos', titulo: 'Atributos' },
   { id: 'origenes', titulo: 'Orígenes' },
   { id: 'rasgos', titulo: 'Virtudes' },
-  { id: 'tecnicas', titulo: 'Técnicas' },
+  { id: 'tecnicas', titulo: 'Pasivas' },
   { id: 'inventario', titulo: 'Inventario' },
   { id: 'perfil', titulo: 'Perfil' },
 ] as const;
@@ -54,14 +50,6 @@ export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepart
   const sumaRasgos = [...ficha.virtudes, ...ficha.defectos].reduce((s, r) => s + r.valor, 0);
   const { pendientes } = ficha;
   const hayPendientes = pendientes.atributos + pendientes.cuerpo + pendientes.nivelesRama + (pendientes.mejorasSueltas ?? 0) > 0;
-  const { data: catalogo } = useCatalogoTecnicas();
-  /** Cada técnica de la ficha lleva a su ficha en el catálogo. */
-  const abrirDe = (a: FichaPJ['arboles'][number]) => {
-    const entrada = entradaDeArbol(catalogo, a);
-    return entrada ? (t: string) => abrirTecnicaEn(entrada, t) : undefined;
-  };
-  const arbolesAcademia = ficha.arboles.filter((a) => a.tipo === 'ACADEMIA');
-  const otrosArboles = ficha.arboles.filter((a) => a.tipo !== 'ACADEMIA');
 
   return (
     <ScrollView ref={scroll} contentContainerStyle={styles.contenido} stickyHeaderIndices={[1]}>
@@ -210,15 +198,7 @@ export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepart
       </Seccion>
 
       <Seccion id="tecnicas" marcar={marcar}>
-        <Panel titulo="Árboles de habilidad">
-          {otrosArboles.map((a) => (
-            <TarjetaArbol key={a.nombre} arbol={a} nivelPJ={ficha.nivel} abrirTecnica={abrirDe(a)} />
-          ))}
-          <Text style={[styles.subtitulo, { color: paleta.texto }]}>Árboles de la academia</Text>
-          {arbolesAcademia.map((a) => (
-            <TarjetaArbol key={a.nombre} arbol={a} nivelPJ={ficha.nivel} abrirTecnica={abrirDe(a)} />
-          ))}
-        </Panel>
+        {/* Las técnicas se ven en «Lista de técnicas» (Mis técnicas); aquí solo las pasivas (decisión del usuario, 10-12-2026). */}
         {ficha.pasivas?.length ? (
           <Panel titulo="Pasivas">
             {ficha.pasivas.map((p) => (
@@ -239,10 +219,6 @@ export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepart
         <Panel titulo="Elementos e invocación">
           <Dato etiqueta="Elementos" valor={ficha.elementos.length ? ficha.elementos.join(', ') : 'Ninguno todavía'} />
           <Dato etiqueta="Pacto de invocación" valor={ficha.invocacion ?? 'Ninguno'} />
-        </Panel>
-        <Panel titulo="Técnicas de aldea y generales">
-          <ListaTecnicas titulo={`De ${ALDEAS[ficha.aldea].nombre}`} lista={ficha.tecnicasAldea} />
-          <ListaTecnicas titulo="Generales" lista={ficha.tecnicasGenerales} />
         </Panel>
       </Seccion>
 
@@ -367,23 +343,6 @@ function Resumen({ etiqueta, valor, nota }: { etiqueta: string; valor: string; n
       <Text style={[styles.resumenEtiqueta, { color: paleta.textoSuave }]}>{etiqueta}</Text>
       <Text style={[styles.resumenValor, { color: paleta.texto }]}>{valor}</Text>
       <Text style={[styles.resumenEtiqueta, { color: paleta.textoSuave }]}>{nota}</Text>
-    </View>
-  );
-}
-
-function ListaTecnicas({ titulo, lista }: { titulo: string; lista: { nombre: string; nivel: number }[] }) {
-  const { paleta } = useTema();
-  return (
-    <View style={{ gap: 4 }}>
-      <View style={styles.listaCabecera}>
-        <Icono nombre={titulo === 'Generales' ? 'generales' : 'aldeas'} tamano={18} color={paleta.acento} />
-        <Text style={[styles.subtitulo, { color: paleta.texto }]}>{titulo}</Text>
-      </View>
-      {lista.length ? (
-        lista.map((t) => <Dato key={t.nombre} etiqueta={t.nombre} valor={`Nivel ${t.nivel}`} />)
-      ) : (
-        <Vacio>Aún ninguna. Se aprenden con misiones de aprendizaje.</Vacio>
-      )}
     </View>
   );
 }
