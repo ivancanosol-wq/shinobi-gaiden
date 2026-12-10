@@ -236,6 +236,22 @@ async function rehacerAntecedentes(ctx: ContextoTurno, diario: MisionDiario[], p
   }
 }
 
+/**
+ * Guías de cada momento (normas, detrás de la sección 1; petición de Ivan,
+ * 10-12-2026): solo van en el prompt cuando tocan.
+ */
+export function guiasDelMomento(
+  m: { tipo: string; estado: Record<string, unknown> } | null | undefined,
+  contenido: string,
+  modo: 'SESION' | 'APRENDIZAJE',
+): string[] {
+  const guias: string[] = [];
+  if (!m || contenido === ORDEN_DE_INICIO || contenido === ORDEN_DE_APRENDIZAJE) guias.push('Guía: empezar una escena');
+  if (modo === 'APRENDIZAJE') guias.push('Guía: misión de aprendizaje');
+  if (m?.estado.combate) guias.push('Guía: combate');
+  return guias;
+}
+
 async function peticionSesion(
   ctx: ContextoTurno,
   previos: MensajeChat[],
@@ -280,6 +296,7 @@ async function peticionSesion(
     // Memoria que envejece: la última misión entera, las 4 anteriores en una línea, el resto en antecedentes.
     diario: diarioParaNarrador(diario, estado.antecedentes ?? null),
     historia: estado.historia.map((h) => `- ${h.fechaMundo}: ${h.resumen}`).join('\n') || 'Nada anotado todavía en esta misión.',
+    guias: guiasDelMomento(m, contenido, modo),
   });
   return {
     sistema,

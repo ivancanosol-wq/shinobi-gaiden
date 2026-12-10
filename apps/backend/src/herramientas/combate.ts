@@ -1,10 +1,14 @@
 import {
   buscarParticipante,
+  chakraRegenerado,
   curar,
   desactivarMantenida,
   empezarCombate,
   estadoCombate,
+  efectosDe,
   finDeTurno,
+  numeroDeNivel,
+  regenerarChakra,
   resistir,
   resolverAtaque,
   tiradaSigilo,
@@ -17,6 +21,7 @@ import {
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
+import { tecnicaParaUso } from '../uso-tecnica.js';
 import type { ContextoHerramientas } from './sesion.js';
 
 /**
@@ -264,11 +269,46 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
+  const regenerar: Herramienta = {
+    definicion: {
+      name: 'regenerar_chakra',
+      description:
+        'Un participante regenera Chakra por Tenketsu (normas 14): 4 × su Tenketsu actual (el efecto Bloqueo lo reduce), una vez por turno, en un segundo en el que no gasta Chakra ni puede defenderse: tenlo en cuenta al narrar y al resolver los ataques de ese segundo. El motor suma solo las técnicas mantenidas con «Chakra Regenerado». tecnicas: IDs de otras técnicas que tenga y que sumen «Chakra Regenerado» al regenerar (por ejemplo el Oni Keitaigaku de los Onikuma, «ONIK101B»); el motor calcula su número con los atributos de quien regenera; [] si ninguna. doble: true solo si una técnica dice que ese turno regenera el doble y se cumple su condición (por ejemplo, comer con la Gordura al máximo, AKIM003R).',
+      input_schema: esquema({ participante: { type: 'string' }, tecnicas: { type: 'array', items: { type: 'string' } }, doble: { type: 'boolean' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.participante, 'participante');
+      let extra = 0;
+      const sumadas: string[] = [];
+      for (const id of Array.isArray(d.tecnicas) ? d.tecnicas : []) {
+        if (typeof id !== 'string' || !id.trim()) continue;
+        if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
+        const t = await tecnicaParaUso(ctx.rutaDocs, id);
+        if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
+        const suma = chakraRegenerado(efectosDe(t.efecto, p.atributos, numeroDeNivel(t.datos.nivel))).alRegenerar;
+        if (suma <= 0) throw new ErrorHerramienta(`${t.tecnica.nombre} (${t.tecnica.id}) no suma «Chakra Regenerado» al regenerar.`);
+        extra += suma;
+        sumadas.push(`${t.tecnica.nombre}: +${suma}`);
+      }
+      let r;
+      try {
+        r = regenerarChakra(p, { extra, doble: d.doble === true });
+      } catch (err) {
+        throw new ErrorHerramienta((err as Error).message);
+      }
+      await guardarCombate(ctx, c);
+      return { participante: p.nombre, ...r, ...(sumadas.length ? { tecnicasSumadas: sumadas } : {}) };
+    },
+  };
+
   const turno: Herramienta = {
     definicion: {
       name: 'fin_de_turno',
       description:
-        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, aplica Sangrado y efectos con duración. Devuelve el estado del combate para enseñárselo al jugador.',
+        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): permite volver a regenerar Chakra, suma el Chakra que las mantenidas regeneran por turno, baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, aplica Sangrado y efectos con duración. Devuelve el estado del combate para enseñárselo al jugador.',
       input_schema: esquema({}),
       strict: true,
     },
@@ -297,5 +337,5 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, turno, terminar];
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, turno, terminar];
 }

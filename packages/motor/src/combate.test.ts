@@ -8,6 +8,7 @@ import {
   motivoCooldown,
   nivelIntensidad,
   registrarTecnica,
+  regenerarChakra,
   resistir,
   resolverAtaque,
   tieneVentajaElemental,
@@ -136,5 +137,55 @@ describe("combate (normas 13 y 14)", () => {
     expect(tiradaSigilo(10, 0, () => 0.3)).toMatchObject({ dado: 7, detectada: false });
     expect(tiradaSigilo(10, 4, () => 0.3)).toMatchObject({ sigilo: 6, detectada: true });
     expect(tiradaSigilo(25, 0, () => 0.99)).toMatchObject({ dado: 20, detectada: true });
+  });
+});
+
+describe("regenerar Chakra por Tenketsu (normas 14)", () => {
+  const gastado = () => {
+    const c = empezarCombate(pj, [ren]);
+    const t = c.participantes[0]!;
+    t.chakra -= 150;
+    return { c, t };
+  };
+
+  it("4 × Tenketsu actual, una vez por turno, sin pasar del máximo", () => {
+    const { c, t } = gastado();
+    const antes = t.chakra;
+    const r = regenerarChakra(t);
+    expect(r.base).toBe(40);
+    expect(t.chakra).toBe(antes + 40);
+    expect(() => regenerarChakra(t)).toThrow(/una vez por turno/);
+    finDeTurno(c);
+    t.chakra = t.chakraMax - 5;
+    expect(regenerarChakra(t).ganado).toBe(5);
+  });
+
+  it("el Bloqueo de tenketsu la reduce", () => {
+    const { t } = gastado();
+    t.cuerpoActual.tenketsu = 6;
+    expect(regenerarChakra(t).base).toBe(24);
+  });
+
+  it("suman las mantenidas con «Chakra Regenerado», el extra y el doble", () => {
+    const { t } = gastado();
+    registrarTecnica(t, tec("ONIK001R", "Cuernos", "Taijutsu", 0, [[3, "de Chakra Regenerado"]]), { porTurno: 5 });
+    const r = regenerarChakra(t, { extra: 2, doble: true });
+    expect(r.base).toBe(80);
+    expect(r.tecnicas).toBe(5);
+    expect(r.ganado).toBe(85);
+  });
+
+  it("lo «Regenerado por Turno» de una mantenida se recupera solo al final del turno", () => {
+    const { c, t } = gastado();
+    registrarTecnica(t, tec("KAMI001R", "Jalea real", "Ninjutsu", 1, [[6, "de Salud y Chakra Regenerados por Turno"]]), { porTurno: 4 });
+    const antes = t.chakra;
+    finDeTurno(c);
+    expect(t.chakra).toBe(antes + 6 - 4);
+  });
+
+  it("inconsciente no regenera", () => {
+    const { t } = gastado();
+    t.vida = 0;
+    expect(() => regenerarChakra(t)).toThrow(/inconsciente/);
   });
 });

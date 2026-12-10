@@ -54,11 +54,13 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[] }[];
   efectos: EfectoActivo[];
   ultima: TecnicaLanzada | null;
   /** Turnos que lleva atrapado (normas 13.8: +10 por turno al liberarse). */
   atrapado: number;
+  /** Ya ha regenerado Chakra por Tenketsu este turno (normas 14: una vez por turno). */
+  regenerado?: boolean;
 }
 
 export interface Combate {
@@ -198,7 +200,9 @@ export function registrarTecnica(
   if (opciones.mantener) return; // pagar un turno más no cambia nada más
   p.ultima = t;
   if (opciones.porTurno) {
-    p.mantenidas = p.mantenidas.filter((m) => m.id !== t.id).concat({ id: t.id, nombre: t.nombre, porTurno: opciones.porTurno });
+    p.mantenidas = p.mantenidas
+      .filter((m) => m.id !== t.id)
+      .concat({ id: t.id, nombre: t.nombre, porTurno: opciones.porTurno, efectos: t.efectos });
   } else {
     p.cooldowns[t.id] = 2; // este turno y el siguiente (baja a 1 al terminar este)
   }
@@ -465,11 +469,63 @@ export function tiradaSigilo(sigilo: number, reduccion = 0, rng?: Aleatorio) {
 }
 
 // ---------------------------------------------------------------------------
+// Regenerar Chakra por Tenketsu (normas 14)
+// ---------------------------------------------------------------------------
+
+/**
+ * «Chakra Regenerado» de una lista de efectos: lo que suma a la regeneración
+ * por Tenketsu y, aparte, lo que se recupera solo al final de cada turno
+ * («… Regenerados por Turno»).
+ */
+export function chakraRegenerado(efectos: EfectoCalculado[]): { alRegenerar: number; porTurno: number } {
+  let alRegenerar = 0;
+  let porTurno = 0;
+  for (const e of efectos) {
+    if (e.valor === null) continue;
+    const t = normal(e.tipo).replace(/^de\s+/, "");
+    if (!/^(salud y )?chakra regenerad/.test(t)) continue;
+    if (/por turno/.test(t)) porTurno += e.valor;
+    else alRegenerar += e.valor;
+  }
+  return { alRegenerar, porTurno };
+}
+
+export interface ResultadoRegenerar {
+  /** 4 × Tenketsu actual (con el Bloqueo de tenketsu ya restado). */
+  base: number;
+  /** Lo que suman las técnicas: mantenidas, pasivas o el extra que se pasa. */
+  tecnicas: number;
+  /** Lo que de verdad recupera, sin pasar del máximo. */
+  ganado: number;
+  chakra: string;
+}
+
+/**
+ * Normas 14: regenera 4 × Tenketsu de Chakra, una vez por turno, en un segundo
+ * en el que no gasta Chakra ni puede defenderse. Cuenta el Tenketsu actual, así
+ * que el efecto Bloqueo la reduce. Suman las técnicas mantenidas con «Chakra
+ * Regenerado» y el extra (pasivas, técnicas que el motor no lleva); «doble»,
+ * cuando una técnica dice que ese turno regenera el doble.
+ */
+export function regenerarChakra(p: Participante, opciones: { extra?: number; doble?: boolean } = {}): ResultadoRegenerar {
+  if (estaInconsciente(p)) throw new RangeError(`${p.nombre} está inconsciente y no puede regenerar Chakra (normas 13.2).`);
+  if (p.regenerado) throw new RangeError(`${p.nombre} ya ha regenerado Chakra este turno (normas 14: una vez por turno).`);
+  const base = 4 * p.cuerpoActual.tenketsu * (opciones.doble ? 2 : 1);
+  const deMantenidas = p.mantenidas.reduce((s, m) => s + chakraRegenerado(m.efectos ?? []).alRegenerar, 0);
+  const tecnicas = deMantenidas + Math.max(0, Math.floor(opciones.extra ?? 0));
+  const ganado = Math.max(0, Math.min(base + tecnicas, p.chakraMax - p.chakra));
+  p.chakra += ganado;
+  p.regenerado = true;
+  return { base, tecnicas, ganado, chakra: `${p.chakra} / ${p.chakraMax}` };
+}
+
+// ---------------------------------------------------------------------------
 // Final del turno y del combate
 // ---------------------------------------------------------------------------
 
 /**
- * Final del turno (normas 13.1 y 14): baja los cooldowns (al acabar el de la
+ * Final del turno (normas 13.1 y 14): permite volver a regenerar Chakra, suma
+ * el Chakra que las mantenidas regeneran por turno, baja los cooldowns (al acabar el de la
  * Esquiva o el Bloqueo se recupera su potencial o su resistencia), cobra las
  * mantenidas (si no llega, se desactivan), aplica Sangrado medio y crítico,
  * Confusión que se recupera y efectos con duración.
@@ -477,6 +533,10 @@ export function tiradaSigilo(sigilo: number, reduccion = 0, rng?: Aleatorio) {
 export function finDeTurno(c: Combate): string[] {
   const avisos: string[] = [];
   for (const p of c.participantes) {
+    p.regenerado = false;
+    // Técnicas mantenidas con «Chakra Regenerado por Turno»: se recupera solo.
+    const solo = p.mantenidas.reduce((s, m) => s + chakraRegenerado(m.efectos ?? []).porTurno, 0);
+    if (solo > 0 && !estaInconsciente(p)) p.chakra = Math.min(p.chakraMax, p.chakra + solo);
     for (const [id, n] of Object.entries(p.cooldowns)) {
       if (n <= 1) {
         delete p.cooldowns[id];

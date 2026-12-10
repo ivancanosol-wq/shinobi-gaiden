@@ -75,7 +75,7 @@ El nombre va en minúsculas y sin acentos ni macrones (Hyūga = `hyuga`, Hōzuki
 Las normas están ordenadas en 7 partes, siguiendo el camino del jugador, más dos secciones solo de Claude.
 
 **Parte 1: Cómo se juega**
-1. Guía del narrador, por tareas y con la herramienta de cada una: 1.1 quién narra qué, 1.2 qué tiene delante, 1.3 crear una escena, 1.4 mediar con las normas (qué hace el motor y qué decide Claude), 1.5 conseguir personajes, 1.6 guardar cambios, 1.7 comprobar la ficha del PJ, 1.8 combate, 1.9 cerrar la misión, 1.10 exámenes, 1.11 misión de aprendizaje, 1.12 fecha, 1.13 cuando el jugador sale del rol, 1.14 cómo se cuenta la historia
+1. Guía del narrador (siempre en el prompt), por tareas y con la herramienta de cada una: 1.1 quién narra qué, 1.2 qué tiene delante, 1.3 mediar con las normas (qué hace el motor y qué decide Claude), 1.4 conseguir personajes, 1.5 guardar cambios, 1.6 comprobar la ficha del PJ, 1.7 cerrar la misión, 1.8 fecha, 1.9 cuando el jugador sale del rol, 1.10 cómo se cuenta la historia. Detrás, sin número, las guías de cada momento, que la app añade solo cuando tocan: «Guía: empezar una escena», «Guía: combate», «Guía: misión de aprendizaje» y «Guía: examen de rango» (esta, con `leer_norma`)
 2. La app: dentro y fuera de la sesión (en la sesión solo se juega, chats off-rol, reparto de puntos en la Ficha, errores de Claude)
 3. Normas generales (metarol, godmode, prohibiciones)
 4. Sesiones y misiones: el rango se decide antes, puede cambiar y se cobra el final; 4.1 misión de academia; 4.2 misiones normales (dificultad real, rango por encima del nivel, fracaso relativo); 4.3 calendario; 4.4 cronología
@@ -133,13 +133,12 @@ Es la versión para el jugador (revisada el 2 de diciembre): escrita de «tú»,
 
 Leer un documento lo trae entero, así que se lee lo mínimo y en este orden:
 
-1. Este índice.
-2. `estado-partida.md` (ficha del PJ, fecha, contadores y decisiones tomadas).
-3. Lo que pida la escena, y nada más: `historia-personaje.md` al empezar una misión; la entrada del NPC en `npcs-importantes.md` antes de narrarlo; el archivo del clan o del elemento solo del personaje que va a actuar.
-4. Las normas no se releen enteras en cada sesión. Para una duda concreta se usa `project_search` con el nombre de la regla; se lee el documento completo solo si la búsqueda no basta.
-5. Para una sola técnica basta `project_search` con su nombre. Para montar una ficha se lee el archivo del clan entero.
+1. La ficha del PJ, la fecha, la misión, los NPC y el diario llegan ya en el prompt del narrador (normas 1.2 y 19).
+2. Lo que pida la escena, y nada más: la ficha de un NPC con `consultar_npc` antes de narrarlo; el archivo del clan o del elemento solo del personaje que va a actuar.
+3. Las normas no se releen enteras en cada sesión. Para una duda concreta se usa `project_search` con el nombre de la regla; se lee el documento completo solo si la búsqueda no basta.
+4. Para una sola técnica basta `project_search` con su nombre. Para montar una ficha se lee el archivo del clan entero.
 
-Al terminar cada misión se actualizan `estado-partida.md`, `historia-personaje.md` y las entradas de `npcs-importantes.md` que hayan cambiado.
+Al terminar cada misión, `terminar_mision` guarda el resumen y las notas secretas; los NPC y los hechos se guardan durante la misión con `guardar_npc`, `cambiar_vinculo` y `anotar_historia`.
 
 ---
 
