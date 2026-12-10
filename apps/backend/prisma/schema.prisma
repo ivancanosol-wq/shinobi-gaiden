@@ -34,6 +34,10 @@ model Partida {
   /// Parte mecánica de la creación (aldea, clan, virtudes y defectos, puntos y
   /// ramas), elegida en formularios antes del chat final con Claude.
   borradorCreacion    Json?
+  /// Memoria que envejece: párrafo con las misiones antiguas, rehecho por Claude
+  /// cada cinco, y cuántas misiones (desde la primera) recoge.
+  antecedentes        String?
+  antecedentesHasta   Int @default(0)
 
   ficha     FichaPJ?
   npcs      NpcImportante[]

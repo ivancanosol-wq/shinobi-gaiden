@@ -121,7 +121,7 @@ describe('servidor', () => {
   const CLAVE_BUENA = 'sk-ant-api03-' + 'a'.repeat(40);
   const fichasGuardadas: { partidaId: string; ficha: FichaNueva }[] = [];
   const peticionesRedactor: PeticionRedactor[] = [];
-  let contextoFalso: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0 };
+  let contextoFalso: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
   let fallo: ErrorNarrador | null = null;
 
   const datos: Datos = {
@@ -212,6 +212,7 @@ describe('servidor', () => {
         actualizarNpc: async () => {},
         anotarHistoria: async () => {},
         hechosDe: async () => [],
+        guardarAntecedentes: async () => {},
       },
       redactorPara: () => async (p) => {
         peticionesRedactor.push(p);
@@ -532,7 +533,7 @@ describe('servidor', () => {
     expect(h.npcs).toEqual([{ nombre: 'Ren', papel: 'companero_equipo', estado: 'VIVO', trato: 'Aprecio' }]);
     const texto = JSON.stringify(h);
     for (const secreto of ['carta esconde', 'envidia', 'Sombra', 'Plan']) expect(texto).not.toContain(secreto);
-    contextoFalso = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0 };
+    contextoFalso = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
   });
 
   it('GET /ficha con personaje', async () => {

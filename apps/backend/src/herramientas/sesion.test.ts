@@ -17,7 +17,7 @@ export function sesionFalsa() {
   };
   let n = 0;
   const sesion: DatosSesion = {
-    contexto: async () => ({ mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0 }),
+    contexto: async () => ({ mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null }),
     empezarMision: async (_p, tipo, rango): Promise<MisionSesion> => ({ id: `m${++n}`, tipo, rangoInicial: rango, rangoFinal: rango, estado: {} }),
     actualizarMision: async () => {},
     terminarMision: async (_p, _m, fin) => {
@@ -35,6 +35,7 @@ export function sesionFalsa() {
       registro.historia.push(r);
       registro.hechos.push({ fechaMundo: 'día 1', resumen: r, personajes });
     },
+    guardarAntecedentes: async () => {},
     hechosDe: async (_p, nombres) => registro.hechos.filter((h) => h.personajes.some((n) => nombres.includes(n))),
   };
   return { sesion, registro };
@@ -67,7 +68,7 @@ function preparar(datos: Record<string, unknown> = { inventario: [] }) {
       datos,
     } as never,
   };
-  const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0 };
+  const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
   const herramientas = herramientasSesion({ sesion, partida, estado, rutaDocs });
   const h = (nombre: string) => herramientas.find((x) => x.definicion.name === nombre) as Herramienta;
   return { h, registro, partida, estado };

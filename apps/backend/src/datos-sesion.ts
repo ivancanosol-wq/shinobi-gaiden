@@ -50,6 +50,8 @@ export interface ContextoSesion {
   /** Hechos anotados desde que terminó la última misión (la misión en curso). */
   historia: { fechaMundo: string; resumen: string }[];
   marcaBingo: number;
+  /** Párrafo con las misiones antiguas (memoria que envejece). */
+  antecedentes?: { texto: string; hasta: number } | null;
 }
 
 export interface CambiosFicha {
@@ -92,6 +94,8 @@ export interface DatosSesion {
   actualizarNpc(npcId: string, cambios: { vinculo?: number; estado?: string; ficha?: Record<string, unknown> }): Promise<void>;
   /** Anota un hecho; si se refiere a NPC, va ligado a ellos y solo se lee cuando salen. */
   anotarHistoria(partidaId: string, fechaMundo: string, resumen: string, personajes?: string[]): Promise<void>;
+  /** Guarda el párrafo de antecedentes rehecho (memoria que envejece). */
+  guardarAntecedentes(partidaId: string, texto: string, hasta: number): Promise<void>;
   /** Hechos ligados a estos NPC, de toda la partida (para cuando van a salir en escena). */
   hechosDe(partidaId: string, nombres: string[]): Promise<{ fechaMundo: string; resumen: string; personajes: string[] }[]>;
 }
@@ -141,7 +145,7 @@ export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
   return {
     async contexto(partidaId) {
       const [partida, mision, npcs, terminadas] = await Promise.all([
-        prisma.partida.findUniqueOrThrow({ where: { id: partidaId }, select: { marcaBingo: true } }),
+        prisma.partida.findUniqueOrThrow({ where: { id: partidaId }, select: { marcaBingo: true, antecedentes: true, antecedentesHasta: true } }),
         prisma.mision.findFirst({ where: { partidaId, activa: true }, orderBy: { creadaEn: 'desc' } }),
         prisma.npcImportante.findMany({ where: { partidaId }, orderBy: { actualizadoEn: 'desc' } }),
         prisma.mision.findMany({ where: { partidaId, activa: false, terminadaEn: { not: null } }, orderBy: { terminadaEn: 'asc' } }),
@@ -159,6 +163,7 @@ export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
         diario: terminadas.map(aDiario),
         historia: historia.map((h) => ({ fechaMundo: h.fechaMundo, resumen: h.resumen })),
         marcaBingo: partida.marcaBingo,
+        antecedentes: partida.antecedentes ? { texto: partida.antecedentes, hasta: partida.antecedentesHasta } : null,
       };
     },
 
@@ -226,6 +231,10 @@ export function crearDatosSesionPrisma(prisma: PrismaClient): DatosSesion {
           ...(cambios.ficha !== undefined ? { ficha: json(cambios.ficha) } : {}),
         },
       });
+    },
+
+    async guardarAntecedentes(partidaId, texto, hasta) {
+      await prisma.partida.update({ where: { id: partidaId }, data: { antecedentes: texto, antecedentesHasta: hasta } });
     },
 
     async anotarHistoria(partidaId, fechaMundo, resumen, personajes = []) {
