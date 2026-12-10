@@ -7,7 +7,10 @@ lleva a su PJ. Interfaz y comentarios en español.
 ## Documentos de referencia (`docs/`)
 
 - `app.md`: pantallas y qué hace Claude en cada una. Manda en el diseño.
-- `normas-juego-shinobi.md`: reglas completas. Fuente de verdad del motor.
+- `normas-juego-shinobi.md`: reglas completas, las que lee el narrador. La sección 1 es su guía de
+  trabajo por tareas (herramientas y remisiones); lo que calcula el motor queda en una línea con
+  la remisión al archivo. Las tablas de esos cálculos están en `normas-jugador.md` (misma
+  numeración) y en `packages/motor`.
 - `normas-jugador.md`: lo que la app enseña en «Normas del juego».
 - Técnicas (`clan-*`, `elemento-*`, `tecnicas-*`), `objetos.md`,
   `resumen-clanes.md`, `personajes-del-mundo.md` (casos de prueba), `lore.md`.

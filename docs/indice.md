@@ -28,7 +28,7 @@ Todos están en la carpeta `docs/` del repositorio `shinobi-gaiden` (fuente com�
 | `normas-jugador.md` | Las normas tal como las ve el jugador en «Normas del juego»: versión simplificada, de «tú», con las mismas 7 partes y los mismos números de sección que las normas (con huecos donde se quitó algo). Ver punto 3.1 | Al cambiar una norma que el jugador ve, para copiar el cambio |
 | `app.md` | La app: pantalla de inicio, menú de entrada, creación de personaje (formularios y perfil escrito por Claude al final) y qué hace Claude en cada botón (sesión, misión de aprendizaje, ficha con reparto de puntos por formulario, normas, lista de técnicas, tienda) | Para saber dónde ocurre cada cosa y qué se enseña al jugador |
 
-**Documentos de la partida** (se crean al jugar, normas 19, también en `claude/`): `estado-partida.md`, `historia-personaje.md` y `npcs-importantes.md`.
+**Memoria de la partida:** la guarda la app en su base de datos (diario, hechos y NPC importantes) y se la da al narrador; ver normas 19.
 
 ### 1.1 Archivos de clan
 
@@ -75,7 +75,7 @@ El nombre va en minúsculas y sin acentos ni macrones (Hyūga = `hyuga`, Hōzuki
 Las normas están ordenadas en 7 partes, siguiendo el camino del jugador, más dos secciones solo de Claude.
 
 **Parte 1: Cómo se juega**
-1. Quién narra qué: papel de cada uno, qué es narrar, cómo narra Claude, instrucciones de conducta
+1. Guía del narrador, por tareas y con la herramienta de cada una: 1.1 quién narra qué, 1.2 qué tiene delante, 1.3 crear una escena, 1.4 mediar con las normas (qué hace el motor y qué decide Claude), 1.5 conseguir personajes, 1.6 guardar cambios, 1.7 comprobar la ficha del PJ, 1.8 combate, 1.9 cerrar la misión, 1.10 exámenes, 1.11 misión de aprendizaje, 1.12 fecha, 1.13 cuando el jugador sale del rol, 1.14 cómo se cuenta la historia
 2. La app: dentro y fuera de la sesión (en la sesión solo se juega, chats off-rol, reparto de puntos en la Ficha, errores de Claude)
 3. Normas generales (metarol, godmode, prohibiciones)
 4. Sesiones y misiones: el rango se decide antes, puede cambiar y se cobra el final; 4.1 misión de academia; 4.2 misiones normales (dificultad real, rango por encima del nivel, fracaso relativo); 4.3 calendario; 4.4 cronología
@@ -107,7 +107,7 @@ Las normas están ordenadas en 7 partes, siguiendo el camino del jugador, más d
 18. Organizaciones: 18.1 existencia y secreto, 18.2 unirse, 18.3 infiltrarse, 18.4 reputación y misiones
 
 **Documentos de Claude**
-19. Memoria de la partida (documentos que Claude usa al jugar, con `estado-partida.md`)
+19. Memoria de la partida (lo que guarda la app y cómo llega al narrador)
 20. Estado del trabajo
 
 ### 3.1 `normas-jugador.md`
@@ -184,6 +184,8 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 - **Blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`.
 
 Todos los documentos de técnicas están resumidos al mismo estilo.
+
+**Revisión del 10 de diciembre:** la sección 1 de las normas pasa a ser la guía de trabajo del narrador, por tareas; en las secciones 2 a 18 lo que calcula el motor queda en una línea con la remisión al archivo que lo hace (las tablas completas siguen en `normas-jugador.md`); la 19 describe la memoria real de la app. Sin cambiar ninguna norma ni ningún número de sección.
 
 **Decisión del 8 de diciembre:** especialidad de academia gratis al crear la ficha, de la rama inicial de uno de los cuatro árboles; es un extra sin pasar del máximo de 3 ni del tope por nivel (normas 10) · Ninja Prodigio da dos especialidades gratis, de árboles distintos, y ya no adelanta la misión de aprendizaje (normas 7 y 11) · las especialidades que desbloquean los niveles se aprenden con misión de aprendizaje (normas 10 y 11). Igual en `normas-jugador.md`.
 
