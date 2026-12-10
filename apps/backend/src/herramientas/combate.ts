@@ -308,7 +308,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'fin_de_turno',
       description:
-        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): permite volver a regenerar Chakra, suma el Chakra que las mantenidas regeneran por turno, baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, aplica Sangrado y efectos con duración. Devuelve el estado del combate para enseñárselo al jugador.',
+        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): permite volver a regenerar Chakra, suma el Chakra que las mantenidas regeneran por turno, baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, cobra el Daño por Turno (si alguien ya estaba a 0 PV, muere: con el PJ, muerte_del_pj), aplica Sangrado y efectos con duración. Devuelve el estado del combate para enseñárselo al jugador.',
       input_schema: esquema({}),
       strict: true,
     },

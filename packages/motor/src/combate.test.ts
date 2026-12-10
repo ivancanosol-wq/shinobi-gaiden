@@ -189,3 +189,51 @@ describe("regenerar Chakra por Tenketsu (normas 14)", () => {
     expect(() => regenerarChakra(t)).toThrow(/inconsciente/);
   });
 });
+
+describe("Daño por Turno (normas 14)", () => {
+  const veneno = tec("ABUR003R", "Aguja envenenada", "Ninjutsu", 1, [[10, "de Daño"], [3, "de Daño por Turno (Veneno)"]]);
+  const llamas = tec("KATO009R", "Llamas", "Katon", 1, [[4, "de Daño por Turno (2 turnos)"]]);
+
+  it("se reconoce con 3 turnos, o los que diga la técnica, y no cuenta como daño inmediato", () => {
+    expect(efectosAlCuerpo(veneno.efectos, "X")).toEqual([{ nombre: "Daño por Turno", valor: 3, nivel: null, turnos: 3, origen: "X" }]);
+    expect(efectosAlCuerpo(llamas.efectos)[0]).toMatchObject({ valor: 4, turnos: 2 });
+    expect(efectosAlCuerpo([{ valor: 5, tipo: "Daño por Turno al usuario mientras dure" }])).toEqual([]);
+  });
+
+  it("resta Vida al final de cada turno durante 3 turnos", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(r!, veneno);
+    const res = resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    expect("daño" in res && res.daño).toBe(10);
+    const tras = t!.vida;
+    for (let i = 0; i < 4; i++) finDeTurno(c);
+    expect(t!.vida).toBe(tras - 9);
+    expect(t!.efectos.find((e) => e.nombre === "Daño por Turno")).toBeUndefined();
+  });
+
+  it("la misma técnica renueva el efecto y otra distinta se suma", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(r!, veneno);
+    resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    finDeTurno(c);
+    r!.cooldowns = {};
+    registrarTecnica(r!, veneno);
+    resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    registrarTecnica(r!, llamas);
+    resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    const dots = t!.efectos.filter((e) => e.nombre === "Daño por Turno");
+    expect(dots.map((e) => [e.valor, e.turnos])).toEqual([[3, 3], [4, 2]]);
+  });
+
+  it("si alcanza a alguien a 0 PV, avisa de su muerte (13.2)", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(r!, veneno);
+    resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    t!.vida = 0;
+    const avisos = finDeTurno(c);
+    expect(avisos.some((a) => a.includes("muere") && a.includes("muerte_del_pj"))).toBe(true);
+  });
+});

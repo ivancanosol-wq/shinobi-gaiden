@@ -34,6 +34,8 @@ export interface EfectoActivo {
   turnos: number | null;
   /** Sangrado crítico: lo que resta este turno (−1, −2, −3… normas 14). */
   acumulado?: number;
+  /** Técnica que lo causó: el Daño por Turno de la misma técnica se renueva, no se suma. */
+  origen?: string;
 }
 
 export interface Participante {
@@ -251,11 +253,20 @@ const EFECTOS_DIRECTOS = ["paralisis", "bloqueo", "mareo", "infeccion"];
 const MACRO: Record<string, string> = { quemadura: "Lesión", rafaga: "Sangrado", electro: "Parálisis" };
 
 /** De los efectos de una técnica, los que se aplican al cuerpo (normas 14), sumando los de la ofensiva. */
-export function efectosAlCuerpo(efectos: EfectoCalculado[]): EfectoActivo[] {
+export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string): EfectoActivo[] {
   const suma = new Map<string, { nombre: string; valor: number; turnos: number | null }>();
   for (const e of efectos) {
     if (e.valor === null) continue;
     const t = normal(e.tipo).replace(/^de\s+(nivel de\s+)?/, "");
+    // Normas 14: Daño por Turno, al final de cada turno durante 3 turnos (o los que diga la técnica).
+    // El que daña al propio usuario no se aplica al rival.
+    if (/^dano por turno\b/.test(t)) {
+      if (/\busuario\b/.test(t)) continue;
+      const n = t.match(/(\d+)\s*turnos?/);
+      const previo = suma.get("Daño por Turno");
+      suma.set("Daño por Turno", { nombre: "Daño por Turno", valor: (previo?.valor ?? 0) + e.valor, turnos: previo?.turnos ?? (n ? Number(n[1]) : 3) });
+      continue;
+    }
     const [primera = "", ...resto] = t.split(/\s+/);
     let nombre: string | null = null;
     let turnos: number | null = null;
@@ -276,7 +287,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[]): EfectoActivo[] {
     const nivel = porIntensidad ? nivelIntensidad(valor) : null;
     if (porIntensidad && !nivel) continue; // normas 14: 0 o menos no se aplica
     if (!porIntensidad && valor <= 0) continue;
-    res.push({ nombre, valor, nivel, turnos });
+    res.push({ nombre, valor, nivel, turnos, ...(nombre === "Daño por Turno" && origen ? { origen } : {}) });
   }
   return res;
 }
@@ -308,6 +319,8 @@ function aplicarEfecto(p: Participante, e: EfectoActivo): void {
       break;
   }
   for (const k of Object.keys(c) as (keyof Cuerpo)[]) c[k] = Math.max(0, c[k]);
+  // Daño por Turno de la misma técnica: se renueva (valor y turnos), no se acumula.
+  if (e.nombre === "Daño por Turno" && e.origen) p.efectos = p.efectos.filter((x) => !(x.nombre === e.nombre && x.origen === e.origen));
   p.efectos.push(e);
 }
 
@@ -341,7 +354,7 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   const t = atq.ultima;
   if (!t) return { motivo: `${atq.nombre} no ha lanzado ninguna técnica: primero usar_tecnica o tecnica_npc.` };
   const daño = dañoDe(t);
-  const efectos = efectosAlCuerpo(t.efectos);
+  const efectos = efectosAlCuerpo(t.efectos, t.id);
 
   if (defensa === "fuera_de_alcance") {
     return { resumen: `${t.nombre} no alcanza a ${obj.nombre}.`, daño: 0, receptor: null, efectos: [] };
@@ -411,7 +424,7 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
     if (defensiva) {
       return { resumen: `${suya.nombre} (${d}) aguanta ${t.nombre} (${a}).`, daño: 0, receptor: null, efectos: [] };
     }
-    const suyos = efectosAlCuerpo(suya.efectos);
+    const suyos = efectosAlCuerpo(suya.efectos, suya.id);
     return {
       resumen: `${suya.nombre} (${d}) gana el choque a ${t.nombre} (${a}) y sigue con ${resto} de daño contra ${atq.nombre}.`,
       daño: resto,
@@ -527,7 +540,7 @@ export function regenerarChakra(p: Participante, opciones: { extra?: number; dob
  * Final del turno (normas 13.1 y 14): permite volver a regenerar Chakra, suma
  * el Chakra que las mantenidas regeneran por turno, baja los cooldowns (al acabar el de la
  * Esquiva o el Bloqueo se recupera su potencial o su resistencia), cobra las
- * mantenidas (si no llega, se desactivan), aplica Sangrado medio y crítico,
+ * mantenidas (si no llega, se desactivan), cobra el Daño por Turno, aplica Sangrado medio y crítico,
  * Confusión que se recupera y efectos con duración.
  */
 export function finDeTurno(c: Combate): string[] {
@@ -552,6 +565,12 @@ export function finDeTurno(c: Combate): string[] {
       }
     }
     for (const e of p.efectos) {
+      if (e.nombre === "Daño por Turno") {
+        // Normas 14 y 13.2: resta Vida al final del turno; si ya estaba a 0 PV, muere.
+        if (p.vida <= 0) avisos.push(`${p.nombre} estaba a 0 PV y recibe ${e.valor} de Daño por Turno: muere (normas 13.2${p.esPJ ? "; muerte_del_pj" : ""}).`);
+        p.vida = Math.max(0, p.vida - e.valor);
+        avisos.push(`${p.nombre} recibe ${e.valor} de Daño por Turno (${p.vida} / ${p.vidaMax} PV).`);
+      }
       if (e.nombre === "Sangrado" && e.nivel === "medio") p.cuerpoActual.salud -= 1;
       if (e.nombre === "Sangrado" && e.nivel === "crítico") {
         e.acumulado = (e.acumulado ?? 0) + 1; // −1 por turno acumulativo (+1 cada turno)

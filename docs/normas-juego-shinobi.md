@@ -865,7 +865,7 @@ Los efectos al cuerpo los aplica el motor en combate (`packages/motor/src/combat
 
 - **Efectos de las técnicas** (cuando la técnica no indica otra cosa):
   - **Lesión grave:** es una Lesión crítica (−5 de Velocidad).
-  - **Daño por Turno** (veneno, corrosión, llamas que siguen ardiendo): se aplica al final de cada turno durante 3 turnos.
+  - **Daño por Turno** (veneno, corrosión, llamas que siguen ardiendo): se aplica al final de cada turno durante 3 turnos, o los que diga la técnica. Resta Vida y la Resistencia no lo para; si alcanza a alguien a 0 PV, muere (13.2). La misma técnica otra vez renueva el efecto, no lo suma; técnicas distintas sí se suman. Lo cobra el motor en `fin_de_turno` cuando la técnica llega al cuerpo (impacto, Bloqueo superado o choque ganado); en técnicas de área, con un `resolver_ataque` por cada alcanzado.
   - **Macro-efectos de los elementos:** Quemadura causa Lesión; Ráfaga causa Sangrado; Electro causa Parálisis durante 1 turno; Presión empuja; Rocoso da Resistencia mejorada y deja la estructura en el campo (jutsu base de cada `elemento-<nombre>.md`).
   - **Inmovilización [X]:** el objetivo no puede moverse ni actuar. Para liberarse (sección 13.8), X se suma a la comparativa de quien lo retiene.
   - **Empuje [X]:** X metros. Se puede reducir la distancia moviéndose en sentido contrario; si termina contra una superficie, se calcula como una caída.
