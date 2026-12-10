@@ -66,7 +66,7 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 ### 1.4 Cómo conseguir personajes
 
 Hay dos fuentes, y las dos se usan para que el mundo sea coherente:
-- **Los NPC importantes del PJ** (los unos 30 de la sección 16, preparados al crear al PJ y los que se añaden después): salen en `<npcs>` con su Vínculo. `consultar_npc` antes de sacarlo, o al empezar una escena en la que ya se sabe quién saldrá; devuelve su ficha, sus secretos, su Vínculo y los hechos anotados con él. Su trato con el PJ sigue su Vínculo (16.1).
+- **Los NPC importantes del PJ** (sección 16: unos 20 preparados al crear al PJ y unos 10 que se añaden después): salen en `<npcs>` con su Vínculo. `consultar_npc` antes de sacarlo, o al empezar una escena en la que ya se sabe quién saldrá; devuelve su ficha, sus secretos, su Vínculo y los hechos anotados con él. Su trato con el PJ sigue su Vínculo (16.1).
 - **Los personajes del mundo** (Kage, Sannin, líderes de organización, villanos preparados): `leer_documento` con `personajes-del-mundo` (16). Lo que hacen ocurre aunque el PJ no lo sepa. Si uno entra en la historia del PJ, se guarda (1.5) con la ficha que ya tiene y pasa a tener Vínculo.
 - **Un NPC nuevo**, solo si no sirve ninguno de los anteriores: elegir su tipo (civil, olvidable o importante) y hacer la ficha que le toca según la sección 16 y `fichas-npc.md` (cómo crearla, con `leer_documento`), con el nivel mínimo del rango de la misión (4.2). Sus técnicas salen de los archivos de técnicas (10 y 16.2); los clanes, de `resumen-clanes` y `clan-<aldea>-<clan>`.
 - **La clase, los compañeros y los maestros:** sección 17. **El titular de un pacto:** sección 11.
@@ -329,7 +329,7 @@ El NPC familiar de Pasado Influyente y Pasado Oscuro es un pariente del PJ que e
 
 **Norma para Claude:**
 - **Combinaciones raras:** ninguna combinación se rechaza. Si dos orígenes parecen chocar (por ejemplo, Heredero del clan y Barrios bajos), Claude les busca una explicación al escribir la historia del PJ, y esa explicación pasa a formar parte del gancho.
-- **Al crear el PJ:** Claude escribe el perfil y la historia uniendo los cinco orígenes en un solo pasado coherente. Al preparar los 30 NPC importantes (sección 16), crea los que piden los orígenes (por ejemplo, el hermano renegado, el enemigo de la infancia o el tutor retirado).
+- **Al crear el PJ:** Claude escribe el perfil y la historia uniendo los cinco orígenes en un solo pasado coherente. Al preparar los NPC importantes iniciales (sección 16), crea los que piden los orígenes (por ejemplo, el hermano renegado, el enemigo de la infancia o el tutor retirado).
 - **Misión de academia (4.1):** uno o dos ganchos asoman con un detalle, sin resolverse (una mirada, un rumor, la carta que aún no se abre). Con «La carta sin abrir», la carta se abre al final de la misión, al hacerse Genin.
 - **Trama principal:** los ganchos se desarrollan a lo largo de las misiones, uno detrás de otro o entrelazados. Ninguno se resuelve pronto. La opción Normal no da gancho: Claude no saca trama de ese bloque.
 - **Secreto:** el gancho es interno de Claude. El jugador solo ve el nombre y el significado de cada origen.
