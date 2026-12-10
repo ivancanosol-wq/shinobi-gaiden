@@ -996,7 +996,7 @@ El PJ es de una de las cinco grandes aldeas (Konoha, Kiri, Suna, Iwa o Kumo, sec
 Siguiendo el canon de Naruto, los estudiantes empiezan juntos en la academia y, al graduarse, se dividen en **equipos de 3 Genin con un maestro**, que es Jōnin como mínimo.
 
 - **La clase del PJ:** el PJ y sus compañeros de academia. Al llegar a Genin, en la primera misión de historia tras la misión de academia (sección 4.1), la clase se divide en **4 equipos de Genin con sus maestros**, más el **equipo del PJ** (el PJ, sus dos compañeros y su maestro). Cada equipo tiene 3 Genin y un maestro, que se asigna junto al equipo.
-- **Son todos NPC importantes** (sección 16): los compañeros de equipo del PJ, los alumnos de los otros equipos y todos los maestros. Son **19** de los 30 NPC importantes (12 Genin y 4 maestros de los otros equipos, más los 2 compañeros y el maestro del PJ).
+- **Son todos NPC importantes** (sección 16): los compañeros de equipo del PJ, los alumnos de los otros equipos y todos los maestros. Son **19** de los unos 20 NPC importantes que se preparan al crear al PJ (12 Genin y 4 maestros de los otros equipos, más los 2 compañeros y el maestro del PJ).
 - **Se crean después de la ficha del PJ:** sus clanes, técnicas y aldea deben coincidir con la aldea que elija el PJ, así que no se pueden preparar antes. Se preparan al terminar la creación, con el resto de NPC importantes iniciales (sección 16).
 - **Los maestros de equipo** son Jōnin como mínimo y tienen la ficha de su rango, con sus técnicas y estadísticas: un Genin nunca le ganaría un combate, aunque el PJ puede llegar a superarlo con la historia. A veces enseñan también a alumnos de otros equipos.
 - **Qué enseñan los maestros:** el maestro solo es obligatorio en los dos casos de la sección 11, y es un NPC importante que tiene esas técnicas en su ficha. En el resto de misiones de aprendizaje puede aparecer a nivel narrativo.
@@ -1006,7 +1006,7 @@ Siguiendo el canon de Naruto, los estudiantes empiezan juntos en la academia y, 
   - un **familiar** (padre, tío, etc.),
   - o **ambos a la vez**: el líder del clan que además es el padre o el tío del PJ.
 
-  Se elige **según la historia o las virtudes y defectos** del PJ (por ejemplo, Pasado Influyente, Pasado Oscuro o Contactos son candidatos naturales). Es el maestro de las tres primeras misiones de aprendizaje del árbol del clan (sección 11) y cuenta como uno de los 30 NPC importantes.
+  Se elige **según la historia o las virtudes y defectos** del PJ (por ejemplo, Pasado Influyente, Pasado Oscuro o Contactos son candidatos naturales). Es el maestro de las tres primeras misiones de aprendizaje del árbol del clan (sección 11) y es uno de los NPC importantes que se preparan al crear al PJ.
 
 ### 17.1 Cuerpos de clan
 
