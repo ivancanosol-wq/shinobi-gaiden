@@ -9,7 +9,7 @@ import { Dato, TarjetaArbol, Vacio, topeRama } from '@/components/ficha-partes';
 import { Icono, type NombreIcono } from '@/components/iconos';
 import { Losa, Mosaico } from '@/components/mosaico';
 import { Panel } from '@/components/panel';
-import { abrirEntrada, buscarEntrada, entradaDeArbol, FilaBoton, topeTecnica } from '@/components/tecnicas-partes';
+import { abrirEntrada, abrirTecnicaEn, buscarEntrada, entradaDeArbol, FilaBoton, topeTecnica } from '@/components/tecnicas-partes';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes } from '@/theme';
 
@@ -106,17 +106,19 @@ function ListaMias({ ficha }: { ficha: FichaPJ }) {
   const arbol = (a: FichaPJ['arboles'][number]) => {
     const entrada = entradaDeArbol(catalogo, a);
     return (
-      <Pressable
-        key={`${a.tipo}-${a.nombre}`}
-        onPress={entrada ? () => abrirEntrada(entrada) : undefined}
-        disabled={!entrada}
-        accessibilityRole="button"
-        accessibilityHint="Abre todas las técnicas de este árbol"
-        style={({ pressed }) => pressed && { opacity: 0.85 }}
-      >
-        <TarjetaArbol arbol={a} nivelPJ={ficha.nivel} />
-        {entrada ? <Text style={[styles.verArbol, { color: paleta.acento }]}>Ver el árbol completo ›</Text> : null}
-      </Pressable>
+      <View key={`${a.tipo}-${a.nombre}`}>
+        <TarjetaArbol arbol={a} nivelPJ={ficha.nivel} abrirTecnica={entrada ? (t) => abrirTecnicaEn(entrada, t) : undefined} />
+        {entrada ? (
+          <Pressable
+            onPress={() => abrirEntrada(entrada)}
+            accessibilityRole="button"
+            accessibilityHint="Abre todas las técnicas de este árbol"
+            style={({ pressed }) => pressed && { opacity: 0.7 }}
+          >
+            <Text style={[styles.verArbol, { color: paleta.acento }]}>Ver el árbol completo ›</Text>
+          </Pressable>
+        ) : null}
+      </View>
     );
   };
 

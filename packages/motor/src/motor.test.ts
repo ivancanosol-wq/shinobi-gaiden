@@ -513,3 +513,22 @@ describe('nombreConClan (normas 5.1)', () => {
     expect(nombreConClan('Ren', '')).toBe('Ren');
   });
 });
+
+describe('Resumen de pasivas para la Ficha', () => {
+  it('cada jutsu base «Pasiva» de los docs tiene su resumen (por ID y por nombre)', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { fileURLToPath } = await import('node:url');
+    const { resumenPasiva } = await import('./resumen-pasivas.js');
+    const docs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'docs');
+    let n = 0;
+    for (const f of fs.readdirSync(docs).filter((x) => /^(clan-|elemento-|tecnicas-(academia|invocaciones))/.test(x))) {
+      for (const m of fs.readFileSync(path.join(docs, f), 'utf8').matchAll(/^- \*\*(.+?)\*\* \(Pasiva · Nivel cero · .*?([A-Z]{3,}101B)\)/gm)) {
+        n++;
+        expect(resumenPasiva(m[2]!), `${f}: ${m[1]}`).not.toBe('');
+        if (!m[2]!.startsWith('IN')) expect(resumenPasiva(m[1]!), `${f}: ${m[1]}`).toBe(resumenPasiva(m[2]!));
+      }
+    }
+    expect(n).toBeGreaterThan(40);
+  });
+});

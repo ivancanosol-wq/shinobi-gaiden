@@ -20,6 +20,14 @@ export function abrirEntrada(e: EntradaCatalogo) {
   });
 }
 
+/** Abre la lista del árbol con esa técnica buscada y desplegada. */
+export function abrirTecnicaEn(e: EntradaCatalogo, tecnica: string) {
+  router.push({
+    pathname: '/tecnicas-documento',
+    params: { documento: e.documento, ...(e.parte ? { parte: e.parte } : {}), titulo: e.titulo, tecnica },
+  });
+}
+
 /** Normas 10: nivel máximo de cada técnica según el nivel del PJ. */
 export const topeTecnica = (nivelPJ: number) => (nivelPJ >= 15 ? 5 : nivelPJ >= 10 ? 4 : nivelPJ >= 5 ? 3 : 2);
 

@@ -17,7 +17,7 @@ import { espacio, radio } from '@/theme';
  * tocarla. Lo que el PJ ya tiene sale con el sello «Aprendida».
  */
 export default function TecnicasDocumento() {
-  const { documento, parte, titulo } = useLocalSearchParams<{ documento: string; parte?: string; titulo?: string }>();
+  const { documento, parte, titulo, tecnica } = useLocalSearchParams<{ documento: string; parte?: string; titulo?: string; tecnica?: string }>();
   const { data, isLoading, error } = useDocumentoTecnicas(documento ?? '', parte || undefined);
   const { paleta, texto } = useTema();
   return (
@@ -28,7 +28,7 @@ export default function TecnicasDocumento() {
       ) : error || !data ? (
         <Text style={[texto.suave, styles.nota]}>No se pudo cargar esta lista de técnicas.</Text>
       ) : (
-        <Documento doc={data} academia={documento === 'tecnicas-academia'} />
+        <Documento doc={data} academia={documento === 'tecnicas-academia'} tecnica={tecnica || undefined} />
       )}
     </>
   );
@@ -36,10 +36,11 @@ export default function TecnicasDocumento() {
 
 const esTecnica = (b: SeccionDocumento['bloques'][number]): b is TecnicaCatalogo => b.tipo === 'tecnica';
 
-function Documento({ doc, academia }: { doc: DocumentoTecnicas; academia: boolean }) {
+function Documento({ doc, academia, tecnica }: { doc: DocumentoTecnicas; academia: boolean; tecnica?: string }) {
   const { paleta } = useTema();
   const { data: datosFicha } = useFicha();
-  const [busqueda, setBusqueda] = useState('');
+  // Si se llega desde una técnica de la ficha, sale buscada y desplegada; al borrar la búsqueda se ve el árbol entero.
+  const [busqueda, setBusqueda] = useState(tecnica ?? '');
   const [abiertas, setAbiertas] = useState<Set<number>>(() => {
     // Se abre la primera sección de técnicas; las reglas («##») quedan plegadas.
     let primera = doc.secciones.findIndex((s) => s.nivel === 3);
@@ -83,7 +84,7 @@ function Documento({ doc, academia }: { doc: DocumentoTecnicas; academia: boolea
 
   return (
     <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
-      {total > 6 ? (
+      {total > 6 || tecnica ? (
         <TextInput
           value={busqueda}
           onChangeText={setBusqueda}
@@ -130,7 +131,7 @@ function Documento({ doc, academia }: { doc: DocumentoTecnicas; academia: boolea
                   key={`${b.id ?? b.nombre}-${k}`}
                   tecnica={b}
                   conocida={conocidas.has(normalizar(b.nombre))}
-                  abiertaAlInicio={tecnicas === 1}
+                  abiertaAlInicio={tecnicas === 1 || (!!tecnica && normalizar(b.nombre) === normalizar(tecnica))}
                 />
               ) : (
                 <Markdown key={k} texto={b.texto} tablasEnTarjetas />

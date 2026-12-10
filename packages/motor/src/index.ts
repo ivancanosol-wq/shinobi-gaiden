@@ -16,3 +16,4 @@ export * from "./combate.js";
 export * from "./aprendizaje.js";
 export * from "./sueltas.js";
 export * from "./calendario";
+export * from "./resumen-pasivas.js";

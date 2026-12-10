@@ -13,6 +13,7 @@ import datos from '@/api/demo/datos-demo.json';
 import {
   aplicarAprendizaje,
   calcularEfecto,
+  resumenPasiva,
   comprobarPedido,
   especialidadesIniciales,
   opcionesAprendizaje,
@@ -185,7 +186,7 @@ function conPasivas(f: FichaPJ): FichaPJ {
   const base = OPCIONES.aldeas.flatMap((a) => a.clanes).find((c) => c.nombre === f.clan)?.jutsuBase;
   const pasivas =
     base && /^Pasiva\b/.test(base.meta)
-      ? [{ arbol: f.clan, nombre: base.nombre, id: base.nombre, efecto: calcularEfecto(base.efecto, f.atributos), descripcion: base.descripcion }]
+      ? [{ arbol: f.clan, nombre: base.nombre, id: base.nombre, efecto: calcularEfecto(base.efecto, f.atributos), descripcion: base.descripcion, resumen: resumenPasiva(base.nombre) }]
       : [];
   return { ...f, pasivas };
 }

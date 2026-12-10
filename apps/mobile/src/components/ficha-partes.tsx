@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ArbolPJ, ObjetoPJ, RasgoPJ, TipoArbol } from '@/api/tipos';
 import { useTema } from '@/components/tema';
@@ -144,28 +144,38 @@ const ETIQUETA_ARBOL: Record<TipoArbol, string> = {
   OTRO: 'Árbol',
 };
 
-/** Un árbol de habilidad: base, ramas con su nivel (0–3) y especialidades. */
-export function TarjetaArbol({ arbol, nivelPJ }: { arbol: ArbolPJ; nivelPJ: number }) {
+/**
+ * Un árbol de habilidad. Mandan las técnicas que tiene el PJ (petición del
+ * usuario, 10-12-2026): el árbol va como rótulo pequeño y cada técnica (jutsu
+ * base, la de cada rama y las especialidades) sale en grande y, si se pasa
+ * `abrirTecnica`, se toca para verla en el catálogo.
+ */
+export function TarjetaArbol({
+  arbol,
+  nivelPJ,
+  abrirTecnica,
+}: {
+  arbol: ArbolPJ;
+  nivelPJ: number;
+  abrirTecnica?: (nombre: string) => void;
+}) {
   const { paleta } = useTema();
   const acumulados = arbol.ramas.reduce((s, r) => s + r.nivel, 0);
   const especialidadesPosibles = Math.min(Math.floor(acumulados / 3), topeRama(nivelPJ), 3);
   return (
     <View style={[styles.arbol, { borderColor: paleta.borde, backgroundColor: paleta.fondo }]}>
       <View style={styles.arbolCabecera}>
-        <Text style={[styles.arbolNombre, { color: paleta.texto }]}>{arbol.nombre}</Text>
+        <Text style={[styles.arbolNombre, { color: paleta.textoSuave }]}>{arbol.nombre.toUpperCase()}</Text>
         <View style={[styles.etiqueta, { borderColor: paleta.borde, backgroundColor: paleta.superficieAlta }]}>
           <Text style={[styles.etiquetaTexto, { color: paleta.textoSuave }]}>{ETIQUETA_ARBOL[arbol.tipo]}</Text>
         </View>
       </View>
-      <Text style={[styles.mini, { color: paleta.textoSuave }]}>Jutsu base: {arbol.base}</Text>
+      {arbol.base ? <FilaTecnica nombre={arbol.base} etiqueta="Jutsu base" abrir={abrirTecnica} /> : null}
       {arbol.ramas.map((rama) => (
         <View key={rama.nombre} style={[styles.rama, { borderLeftColor: paleta.acento }]}>
-          <View style={styles.ramaCabecera}>
-            <Text style={[styles.ramaNombre, { color: paleta.texto }]}>{rama.nombre}</Text>
-            <NivelRama nivel={rama.nivel} />
-          </View>
+          <FilaTecnica nombre={rama.nombre} abrir={abrirTecnica} derecha={<NivelRama nivel={rama.nivel} />} />
           {rama.nivel === 0 ? (
-            <Text style={[styles.mini, { color: paleta.textoSuave }]}>Activa, sin mejoras todavía</Text>
+            <Text style={[styles.mini, { color: paleta.textoSuave }]}>Sin mejoras todavía</Text>
           ) : rama.mejoras.length > 0 ? (
             <View style={styles.chips}>
               {rama.mejoras.map((m, i) => (
@@ -182,15 +192,46 @@ export function TarjetaArbol({ arbol, nivelPJ }: { arbol: ArbolPJ; nivelPJ: numb
           )}
         </View>
       ))}
-      {arbol.especialidades.length > 0 ? (
-        <Text style={[styles.mini, { color: paleta.texto }]}>
-          <Text style={{ fontWeight: '700' }}>Especialidades: </Text>
-          {arbol.especialidades.join(', ')}
-        </Text>
-      ) : especialidadesPosibles > 0 ? (
+      {arbol.especialidades.map((e) => (
+        <FilaTecnica key={e} nombre={e} etiqueta="Especialidad" abrir={abrirTecnica} />
+      ))}
+      {arbol.especialidades.length === 0 && especialidadesPosibles > 0 ? (
         <Text style={[styles.mini, { color: paleta.sello }]}>Puede aprender una especialidad en una misión de aprendizaje</Text>
       ) : null}
     </View>
+  );
+}
+
+/** Una técnica del PJ: nombre en grande, qué es en pequeño y «›» si abre el catálogo. */
+function FilaTecnica({
+  nombre,
+  etiqueta,
+  abrir,
+  derecha,
+}: {
+  nombre: string;
+  etiqueta?: string;
+  abrir?: (nombre: string) => void;
+  derecha?: ReactNode;
+}) {
+  const { paleta } = useTema();
+  return (
+    <Pressable
+      onPress={abrir ? () => abrir(nombre) : undefined}
+      disabled={!abrir}
+      accessibilityRole={abrir ? 'link' : undefined}
+      accessibilityHint={abrir ? 'Abre esta técnica en el catálogo' : undefined}
+      style={({ pressed }) => [styles.filaTecnica, pressed && { opacity: 0.7 }]}
+    >
+      <View style={{ flexShrink: 1 }}>
+        {etiqueta ? <Text style={[styles.tecnicaEtiqueta, { color: paleta.textoSuave }]}>{etiqueta}</Text> : null}
+        <Text style={[styles.tecnicaNombre, { color: abrir ? paleta.acento : paleta.texto }]}>
+          {nombre}
+          {abrir ? ' ›' : ''}
+        </Text>
+      </View>
+      {derecha}
+    </Pressable>
   );
 }
 
@@ -301,12 +342,13 @@ const styles = StyleSheet.create({
   rasgoNombre: { fontSize: 15, fontWeight: '600' },
   arbol: { borderWidth: 1, borderRadius: radio.s, padding: espacio.m, gap: espacio.s },
   arbolCabecera: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  arbolNombre: { fontFamily: fuentes.titulo, fontSize: 16 },
+  arbolNombre: { fontSize: 12, fontWeight: '700', letterSpacing: 1 },
+  filaTecnica: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: espacio.s },
+  tecnicaEtiqueta: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 },
+  tecnicaNombre: { fontFamily: fuentes.titulo, fontSize: 17 },
   etiqueta: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radio.redondo, borderWidth: 1 },
   etiquetaTexto: { fontSize: 12 },
   rama: { borderLeftWidth: 3, paddingLeft: espacio.m, gap: 4 },
-  ramaCabecera: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: espacio.s },
-  ramaNombre: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
   rombos: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   rombo: { width: 9, height: 9, borderWidth: 1.5, transform: [{ rotate: '45deg' }] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
