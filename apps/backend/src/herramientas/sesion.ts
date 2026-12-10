@@ -38,6 +38,7 @@ import type { DatosSesion, NpcSesion } from '../datos-sesion.js';
 import { datosTrasAprender, familiasDeInvocacion } from '../aprendizaje.js';
 import { normalizar } from '../documentos.js';
 import { calcularEstado, leerAtributos } from '../estado.js';
+import { hechosParaNarrador } from '../memoria.js';
 import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
 import { combateDe, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe } from './combate.js';
@@ -751,7 +752,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
               vinculo: x.vinculo,
               trato: tratoPorVinculo(x.vinculo),
               ...x.ficha,
-              hechos: hechos.filter((h) => h.personajes.includes(x.nombre)).map((h) => `${h.fechaMundo}: ${h.resumen}`),
+              // Memoria que envejece: los últimos enteros, los anteriores en una línea.
+              hechos: hechosParaNarrador(hechos.filter((h) => h.personajes.includes(x.nombre))),
             }
           : { nombre: pedido, error: 'No hay ningún NPC importante con ese nombre' },
       );
