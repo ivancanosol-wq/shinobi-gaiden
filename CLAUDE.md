@@ -80,7 +80,7 @@ documentos del proyecto «App De Shinobi Gaiden» de claude.ai y los ponga ahí.
   `WebBrowser.openAuthSessionAsync`, Neon vuelve a `GET /vuelta-google` del backend (dominio de Render
   en los de confianza de Neon Auth), que redirige a `shinobigaiden://vuelta-google?neon_auth_session_verifier=…`;
   el verifier se canjea con `get-session`. Hermes no trae `crypto`: `apps/mobile/index.ts` carga
-  `src/polyfill-crypto.ts` (expo-crypto) antes de Expo Router.
+  `src/polyfills.ts` (crypto con expo-crypto, `Response.json`, `structuredClone`, `AbortSignal.timeout`) antes de Expo Router.
 - `.github/workflows/escritorio.yml` compila el instalador en Windows y lo publica en
   Releases: `releases/download/escritorio-ultima/shinobi-gaiden-instalador.exe`.
 

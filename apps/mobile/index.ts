@@ -1,3 +1,3 @@
 // Entrada de la app: primero los polyfills, luego Expo Router.
-import './src/polyfill-crypto';
+import './src/polyfills';
 import 'expo-router/entry';
