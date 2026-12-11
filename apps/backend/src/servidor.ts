@@ -139,6 +139,28 @@ export function construirServidor(deps: Dependencias) {
 
   app.get('/salud', async () => ({ ok: true }));
 
+  // Android: Neon Auth vuelve aquí tras entrar con Google (este dominio está entre
+  // los de confianza de Neon Auth) y se reenvía a la app con el verifier. Va con
+  // redirección 302 (Chrome la sigue a la app sin otro toque) y un enlace por si acaso.
+  app.get('/vuelta-google', async (req, reply) => {
+    const consulta = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    const destino = `shinobigaiden://vuelta-google${consulta}`;
+    const enlace = destino.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    return reply
+      .code(302)
+      .header('location', destino)
+      .header('cache-control', 'no-store')
+      .type('text/html; charset=utf-8')
+      .send(
+        `<!doctype html><html lang="es"><head><meta charset="utf-8">` +
+          `<meta name="viewport" content="width=device-width,initial-scale=1">` +
+          `<title>Shinobi Gaiden</title></head>` +
+          `<body style="font-family:sans-serif;text-align:center;padding:3em 1em;background:#EFE4CC">` +
+          `<p>Volviendo a Shinobi Gaiden…</p><p><a href="${enlace}">Pulsa aquí si no vuelve sola</a></p>` +
+          `</body></html>`,
+      );
+  });
+
   // Todo lo demás exige sesión de Neon Auth.
   app.register(async (privado) => {
     privado.addHook('onRequest', async (req, reply) => {

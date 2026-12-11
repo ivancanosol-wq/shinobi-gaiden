@@ -285,6 +285,12 @@ describe('servidor', () => {
     expect((await pedir('/salud')).statusCode).toBe(200);
   });
 
+  it('reenvía la vuelta de Google a la app con el verifier', async () => {
+    const r = await pedir('/vuelta-google?neon_auth_session_verifier=abc');
+    expect(r.statusCode).toBe(302);
+    expect(r.headers.location).toBe('shinobigaiden://vuelta-google?neon_auth_session_verifier=abc');
+  });
+
   it('sin token: 401 con motivo', async () => {
     const r = await pedir('/partida/estado');
     expect(r.statusCode).toBe(401);

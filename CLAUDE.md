@@ -76,6 +76,11 @@ documentos del proyecto «App De Shinobi Gaiden» de claude.ai y los ponga ahí.
   navegador del PC, Neon vuelve a `localhost:47321/vuelta-google?neon_auth_session_verifier=…`
   y `main.js` carga la app con ese verifier, que se canjea por la sesión gracias a la
   cookie `session_challenge` guardada por el proxy.
+- Google en Android (11-12-2026): `sesion-real.tsx` pide la URL con `disableRedirect`, la abre con
+  `WebBrowser.openAuthSessionAsync`, Neon vuelve a `GET /vuelta-google` del backend (dominio de Render
+  en los de confianza de Neon Auth), que redirige a `shinobigaiden://vuelta-google?neon_auth_session_verifier=…`;
+  el verifier se canjea con `get-session`. Hermes no trae `crypto`: `apps/mobile/index.ts` carga
+  `src/polyfill-crypto.ts` (expo-crypto) antes de Expo Router.
 - `.github/workflows/escritorio.yml` compila el instalador en Windows y lo publica en
   Releases: `releases/download/escritorio-ultima/shinobi-gaiden-instalador.exe`.
 
