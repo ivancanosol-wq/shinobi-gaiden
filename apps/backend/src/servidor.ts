@@ -140,23 +140,28 @@ export function construirServidor(deps: Dependencias) {
   app.get('/salud', async () => ({ ok: true }));
 
   // Android: Neon Auth vuelve aquí tras entrar con Google (este dominio está entre
-  // los de confianza de Neon Auth) y se reenvía a la app con el verifier. Va con
-  // redirección 302 (Chrome la sigue a la app sin otro toque) y un enlace por si acaso.
+  // los de confianza de Neon Auth) y la página devuelve a la app con el verifier.
+  // Chrome no siempre abre la app solo (sin toque del jugador no deja saltar a
+  // otra app), así que se intenta solo y, si no, el botón grande lo hace.
   app.get('/vuelta-google', async (req, reply) => {
     const consulta = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
     const destino = `shinobigaiden://vuelta-google${consulta}`;
-    const enlace = destino.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    const intento = `intent://vuelta-google${consulta}#Intent;scheme=shinobigaiden;end`;
+    const attr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    const js = (t: string) => JSON.stringify(t).replace(/</g, '\\u003c');
     return reply
-      .code(302)
-      .header('location', destino)
       .header('cache-control', 'no-store')
       .type('text/html; charset=utf-8')
       .send(
         `<!doctype html><html lang="es"><head><meta charset="utf-8">` +
           `<meta name="viewport" content="width=device-width,initial-scale=1">` +
           `<title>Shinobi Gaiden</title></head>` +
-          `<body style="font-family:sans-serif;text-align:center;padding:3em 1em;background:#EFE4CC">` +
-          `<p>Volviendo a Shinobi Gaiden…</p><p><a href="${enlace}">Pulsa aquí si no vuelve sola</a></p>` +
+          `<body style="font-family:sans-serif;text-align:center;padding:3em 1.5em;background:#EFE4CC;color:#1E1A16">` +
+          `<h2>Ya has entrado con Google</h2><p>Pulsa el botón para volver al juego.</p>` +
+          `<a href="${attr(intento)}" style="display:block;margin:2em auto;max-width:320px;padding:1em;` +
+          `background:#B3362E;color:#fff;border-radius:10px;font-size:1.2em;text-decoration:none">Volver a Shinobi Gaiden</a>` +
+          `<p><a href="${attr(destino)}" style="color:#1E1A16">Si no funciona, pulsa aquí</a></p>` +
+          `<script>setTimeout(function(){location.href=${js(destino)}},300);</script>` +
           `</body></html>`,
       );
   });
