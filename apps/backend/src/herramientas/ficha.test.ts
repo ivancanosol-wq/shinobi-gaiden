@@ -51,6 +51,13 @@ describe('catálogo de virtudes y defectos (normas 7)', () => {
     expect(c.get('ninja prodigio')!.valor).toBe(4);
   });
 
+  it('Incompatibilidad Elemental no vale con clanes que requieren elementos (decisión del usuario, 12-12-2026)', async () => {
+    const c = await catalogoRasgos(rutaDocs);
+    const r = [{ nombre: 'Incompatibilidad Elemental', valor: -3 }];
+    expect(problemasDeRasgos(r, c, 'Sarutobi').some((p) => p.includes('no es compatible con el clan'))).toBe(true);
+    expect(problemasDeRasgos(r, c, 'Hyūga').some((p) => p.includes('no es compatible con el clan'))).toBe(false);
+  });
+
   it('incompatibilidades en los dos sentidos', async () => {
     const c = await catalogoRasgos(rutaDocs);
     const choca = (a: string, b: string) => problemasDeRasgos([{ nombre: a, valor: c.get(normalizar(a))!.valor }, { nombre: b, valor: c.get(normalizar(b))!.valor }], c).some((p) => p.includes('incompatibles'));
