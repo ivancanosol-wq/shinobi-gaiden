@@ -38,6 +38,8 @@ const MENSAJES_DE_SESION = 40;
 /** Lo que recibe el narrador cuando el jugador pulsa «Entrar a la sesión» sin escribir nada. */
 export const ORDEN_DE_INICIO = '(El jugador entra en la sesión. Empieza una historia nueva: abre la escena.)';
 /** Lo que recibe el narrador al empezar una misión de aprendizaje elegida en el formulario. */
+/** Reintento tras una apertura que falló cuando la misión ya estaba empezada. */
+export const ORDEN_DE_REAPERTURA = '(El jugador entra en la sesión. La misión ya está empezada pero aún no has abierto la escena: ábrela ahora, sin volver a empezar la misión.)';
 export const ORDEN_DE_APRENDIZAJE = '(El jugador empieza la misión de aprendizaje que ha elegido. Abre la escena del entrenamiento.)';
 export type ModoConectado = (typeof MODOS_CONECTADOS)[number];
 
@@ -427,8 +429,27 @@ export async function turno(
  */
 export async function iniciarSesion(ctx: ContextoTurno): Promise<MensajeChat[]> {
   if (!ctx.partida.ficha) throw new ErrorNarrador(409, 'Primero crea tu personaje');
-  if (ctx.partida.misionActiva) return [];
-  return turno(ctx, 'SESION', ORDEN_DE_INICIO, true);
+  if (ctx.partida.misionActiva) {
+    // Si la apertura anterior falló después de empezar_mision, la misión quedó sin escena:
+    // se abre ahora (petición de Ivan, 12-12-2026). Si no, la sesión sigue donde estaba.
+    const mision = ctx.sesion ? (await ctx.sesion.contexto(ctx.partida.id)).mision : null;
+    if (!mision?.estado.sinAbrir || !ctx.sesion) return [];
+    const mensajes = await turno(ctx, 'SESION', ORDEN_DE_REAPERTURA, true);
+    const { mision: sigue } = await ctx.sesion.contexto(ctx.partida.id);
+    if (sigue?.id === mision.id) {
+      const { sinAbrir: _, ...estado } = sigue.estado;
+      await ctx.sesion.actualizarMision(mision.id, { estado });
+    }
+    return mensajes;
+  }
+  try {
+    return await turno(ctx, 'SESION', ORDEN_DE_INICIO, true);
+  } catch (error) {
+    // Si el narrador llegó a empezar la misión antes de fallar, se marca para abrirla al reintentar.
+    const mision = ctx.sesion ? (await ctx.sesion.contexto(ctx.partida.id).catch(() => null))?.mision : null;
+    if (mision && ctx.sesion) await ctx.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, sinAbrir: true } }).catch(() => {});
+    throw error;
+  }
 }
 
 /**
