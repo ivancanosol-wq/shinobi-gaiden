@@ -49,7 +49,9 @@ function texto(valor: unknown): string {
     const o = valor as Record<string, unknown>;
     if (typeof o.nombre === 'string') {
       const nivel = typeof o.nivel === 'number' ? ` ${o.nivel}` : '';
-      return `${o.nombre}${nivel}`;
+      // Objetos del inventario: lo que les queda (cambiar_inventario).
+      const quedan = typeof o.municion === 'number' && o.municion > 1 ? ` (quedan ${o.municion})` : '';
+      return `${o.nombre}${nivel}${quedan}`;
     }
     return Object.entries(o).map(([k, v]) => `${k}: ${texto(v)}`).join('; ');
   }

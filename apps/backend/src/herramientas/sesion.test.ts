@@ -250,4 +250,18 @@ describe('herramientas del narrador', () => {
     const { h } = preparar();
     expect(await h('cambiar_bingo').ejecutar({ cambio: 25, motivo: 'salva a la aldea', muyGrave: false })).toMatchObject({ bingo: 10, nota: expect.any(String) });
   });
+
+  it('cambiar_inventario: recibe del catálogo, gasta munición y guarda la lista (normas 15)', async () => {
+    const { h, registro, partida } = preparar({ inventario: ['Bandana Ninja'] });
+    const r = await h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'kunai', cantidad: 1, motivo: 'se lo da su maestro' });
+    expect(r).toMatchObject({ objeto: 'Kunai', quedan: expect.any(Number) });
+    const total = (r as { quedan: number }).quedan;
+    const g = await h('cambiar_inventario').ejecutar({ accion: 'gastar', objeto: 'Kunai', cantidad: 1, motivo: 'lo lanza' });
+    expect(g).toMatchObject({ quedan: total - 1 });
+    const datos = (partida.ficha as { datos: { inventario: unknown[] } }).datos;
+    expect(datos.inventario[0]).toBe('Bandana Ninja');
+    expect(registro.ficha.length).toBe(2);
+    await expect(h('cambiar_inventario').ejecutar({ accion: 'gastar', objeto: 'Shuriken', cantidad: 1, motivo: 'x' })).rejects.toThrow(ErrorHerramienta);
+    await expect(h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'Espada legendaria', cantidad: 1, motivo: 'x' })).rejects.toThrow('objetos.md');
+  });
 });
