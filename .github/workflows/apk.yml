@@ -1,6 +1,9 @@
 # Compila la APK de Android sin cuenta de Expo y la publica en «Releases»
 # (versión «apk-ultima»), para descargarla e instalarla desde el móvil.
 # Se lanza sola al cambiar la app en main, o a mano en Actions > APK > Run workflow.
+# Antes de publicarla: revisa que el JS no use funciones de navegador que Android
+# no tiene y la abre en un emulador de Android; si se cierra, no se publica y la
+# de Releases sigue siendo la anterior.
 name: APK
 
 on:
@@ -47,6 +50,10 @@ jobs:
       - name: Instalar dependencias
         run: npm ci --include=dev
 
+      - name: Revisar funciones que Android no tiene
+        working-directory: apps/mobile
+        run: node scripts/comprobar-apis-android.mjs
+
       - name: Generar el proyecto Android
         working-directory: apps/mobile
         run: npx expo prebuild --platform android --no-install
@@ -55,11 +62,55 @@ jobs:
         working-directory: apps/mobile/android
         run: ./gradlew assembleRelease --no-daemon
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 3
+
+  probar:
+    # Abre la APK en un emulador y mira si se cierra al arrancar (como pasó con `crypto`).
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+
+      - name: Activar KVM para el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Abrir la app en el emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            AAPT=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)aapt; PKG=$($AAPT dump badging app-release.apk | sed -n "s/^package: name='\([^']*\)'.*/\1/p"); echo "Paquete: $PKG"; adb install -r app-release.apk; adb logcat -c; adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1; sleep 40; adb logcat -d > logcat.txt; if grep -E "FATAL EXCEPTION|JavascriptException|ReferenceError|TypeError: undefined is not a function" logcat.txt; then echo "La app se ha cerrado o ha dado un error de JavaScript al arrancar."; exit 1; fi; if [ -z "$(adb shell pidof $PKG)" ]; then echo "La app no sigue abierta."; tail -200 logcat.txt; exit 1; fi; echo "La app arranca sin errores."
+
+  publicar:
+    needs: probar
+    runs-on: ubuntu-latest
+    env:
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL || 'https://shinobi-backend-7yyg.onrender.com' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+
       - name: Publicar en Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk shinobi-gaiden.apk
+          cp app-release.apk shinobi-gaiden.apk
           NOTAS="Compilada desde ${GITHUB_REF_NAME} (${GITHUB_SHA::7}) el $(date -u +'%d-%m-%Y %H:%M') UTC. Servidor: ${EXPO_PUBLIC_API_URL}"
           if gh release view apk-ultima >/dev/null 2>&1; then
             gh release upload apk-ultima shinobi-gaiden.apk --clobber
