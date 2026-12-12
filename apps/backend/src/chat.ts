@@ -300,19 +300,21 @@ async function peticionSesion(
     historia: estado.historia.map((h) => `- ${h.fechaMundo}: ${h.resumen}`).join('\n') || 'Nada anotado todavía en esta misión.',
     guias: guiasDelMomento(m, contenido, modo),
   });
+  const todas = [
+    ...herramientasSesion({ sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs }),
+    leerNorma(ctx.rutaDocs, 'normas-juego-shinobi.md'),
+    leerDocumento(ctx.rutaDocs, { narrador: true }),
+    leerTecnica(ctx.rutaDocs),
+  ];
+  // estado.mision se actualiza dentro del turno (empezar_combate, terminar_combate).
+  const faseDe = (): FaseNarrador => (estado.mision?.estado.combate ? 'combate' : 'fuera');
   return {
     sistema,
     mensajes: historialParaClaude(previos.slice(-MENSAJES_DE_SESION), contenido),
     modelo: MODELO_SESION,
-    herramientas: herramientasNarrador(
-      [
-        ...herramientasSesion({ sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs }),
-        leerNorma(ctx.rutaDocs, 'normas-juego-shinobi.md'),
-        leerDocumento(ctx.rutaDocs, { narrador: true }),
-        leerTecnica(ctx.rutaDocs),
-      ],
-      m?.estado.combate ? 'combate' : 'fuera',
-    ),
+    herramientas: herramientasNarrador(todas, faseDe()),
+    // Al empezar o terminar un combate, las de la nueva fase llegan en la siguiente ronda del mismo turno.
+    herramientasTras: () => herramientasNarrador(todas, faseDe()),
   };
 }
 
@@ -324,8 +326,9 @@ async function peticionSesion(
  * narrador solo recibe las de su momento:
  * - fuera de combate, las de misión y empezar_combate, sin las de combate;
  * - en combate, las de combate, sin empezar ni cambiar la misión.
- * Las herramientas no cambian dentro de un mismo turno (caché y razonamiento):
- * tras empezar_combate, las de combate llegan en el siguiente mensaje.
+ * Cambian dentro del mismo turno (petición de Ivan, 12-12-2026): tras
+ * empezar_combate, la siguiente ronda ya lleva las de combate, para resolver
+ * en ese mismo mensaje la acción del jugador que lo empezó.
  */
 export type FaseNarrador = 'fuera' | 'combate';
 

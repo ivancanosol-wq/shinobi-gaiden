@@ -158,9 +158,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       return {
         turno: c.turno,
         estado: estadoCombate(c),
-        // El narrador recibe las herramientas de combate a partir del siguiente mensaje (chat.ts, fases).
+        // Las herramientas de combate llegan en la siguiente ronda de este mismo turno (chat.ts, fases).
         aviso:
-          'Combate empezado. resolver_ataque, fin_de_turno y las demás de combate estarán en tu siguiente respuesta: ahora narra cómo empieza y pregunta al jugador qué hace.',
+          'Combate empezado. Ya tienes resolver_ataque, resistir_control, fin_de_turno y las demás de combate: resuelve ahora, en este mismo turno, lo que ha hecho el jugador (decide antes lo que hacen los NPC) y cierra con fin_de_turno.',
       };
     },
   };

@@ -39,6 +39,11 @@ export interface PeticionNarrador {
   sistema: Anthropic.TextBlockParam[];
   mensajes: Anthropic.MessageParam[];
   herramientas?: Herramienta[];
+  /**
+   * Tras cada ronda de herramientas, las de la ronda siguiente (fases del narrador:
+   * al empezar o terminar un combate cambian dentro del mismo turno).
+   */
+  herramientasTras?: () => Herramienta[];
   /** Por defecto, MODELO. */
   modelo?: Modelo;
 }
@@ -96,8 +101,9 @@ export async function comprobarClave(apiKey: string): Promise<'ok' | 'no_valida'
 }
 
 export function crearNarrador(cliente = new Anthropic()): Narrador {
-  return async ({ sistema, mensajes, herramientas = [], modelo = MODELO }) => {
-    const porNombre = new Map(herramientas.map((h) => [h.definicion.name, h]));
+  return async ({ sistema, mensajes, herramientas: iniciales = [], herramientasTras, modelo = MODELO }) => {
+    let herramientas = iniciales;
+    let porNombre = new Map(herramientas.map((h) => [h.definicion.name, h]));
     const conversacion: Anthropic.Beta.BetaMessageParam[] = [...mensajes];
     const uso: Uso = { entrada: 0, salida: 0, cacheEscrita: 0, cacheLeida: 0 };
     const llamadas: LlamadaHerramienta[] = [];
@@ -151,6 +157,10 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
       }
       // Todos los resultados en un solo mensaje.
       conversacion.push({ role: 'user', content: resultados });
+      if (herramientasTras) {
+        herramientas = herramientasTras();
+        porNombre = new Map(herramientas.map((h) => [h.definicion.name, h]));
+      }
     }
     throw new ErrorNarrador(502, 'Claude no ha terminado el turno. Prueba de nuevo.');
   };
