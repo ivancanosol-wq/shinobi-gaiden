@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { useEstadoPartida, useIniciarSesion } from '@/api/consultas';
+import { Boton } from '@/components/boton';
 import { CabeceraSesion, PieSesion } from '@/components/cabecera-sesion';
 import { Chat } from '@/components/chat';
 import { useTema } from '@/components/tema';
@@ -17,9 +18,10 @@ export default function Sesion() {
   const iniciar = useIniciarSesion();
   const pedido = useRef(false);
 
-  // Al entrar sin misión en curso, el narrador abre la escena solo (una vez).
+  // Al entrar, el narrador abre la escena solo (una vez por entrada). Se pide también con
+  // misión en curso: el servidor no hace nada salvo si la apertura anterior falló a medias.
   useEffect(() => {
-    if (!estado || pedido.current || !estado.tieneFicha || estado.misionActiva) return;
+    if (!estado || pedido.current || !estado.tieneFicha) return;
     pedido.current = true;
     iniciar.mutate();
   }, [estado, iniciar]);
@@ -34,7 +36,10 @@ export default function Sesion() {
         </View>
       ) : null}
       {iniciar.isError ? (
-        <Text style={[texto.cuerpo, styles.aviso, { color: paleta.error }]}>{iniciar.error.message}</Text>
+        <View style={styles.error}>
+          <Text style={[texto.cuerpo, { color: paleta.error }]}>{iniciar.error.message}</Text>
+          <Boton titulo="Reintentar" variante="secundario" onPress={() => iniciar.mutate()} />
+        </View>
       ) : null}
       <Chat modo="SESION" placeholder="¿Qué hace tu personaje?" />
       <PieSesion bingo={estado?.barras?.bingo ?? 0} />
@@ -44,5 +49,6 @@ export default function Sesion() {
 
 const styles = StyleSheet.create({
   contenedor: { flex: 1 },
+  error: { gap: espacio.s, padding: espacio.m },
   aviso: { flexDirection: 'row', gap: espacio.s, alignItems: 'center', justifyContent: 'center', padding: espacio.m },
 });
