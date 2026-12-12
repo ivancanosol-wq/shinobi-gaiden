@@ -29,6 +29,11 @@ import {
   tirarDado,
   tratoPorVinculo,
   vinculoInicial,
+  buscarObjeto,
+  gastarUnidades,
+  perderObjetos,
+  recibirObjetos,
+  unidadesDe,
   type PapelNPC,
   type RangoMision as RangoMisionMotor,
   type RangoShinobi as RangoShinobiMotor,
@@ -43,6 +48,8 @@ import { calcularEstado, leerAtributos } from '../estado.js';
 import { hechosParaNarrador } from '../memoria.js';
 import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
+import { catalogoTienda, compradorDe } from '../tienda.js';
+import { inventarioDe } from '../ficha-datos.js';
 import { combateDe, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe } from './combate.js';
 
 /**
@@ -678,6 +685,57 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
+
+  const inventario: Herramienta = {
+    definicion: {
+      name: 'cambiar_inventario',
+      description:
+        'Cambia el inventario del PJ con el motor (normas 15; decisión de Ivan, 12-12-2026). gastar: usa unidades o usos (kunais lanzados, sellos explosivos, píldoras); el paquete que llega a 0 sale y libera espacio. perder: pierde objetos enteros (se rompen, se los quitan). recibir: objetos de objetos.md que el PJ encuentra o le dan; tienen que caber (15.1). El motor comprueba que lo lleva o que cabe; si falla, no cambia nada y lo cuentas así en la narración. Llámala cada vez que el PJ gaste, pierda o reciba un objeto.',
+      input_schema: esquema({
+        accion: { type: 'string', enum: ['gastar', 'perder', 'recibir'] },
+        objeto: { type: 'string' },
+        cantidad: { type: 'integer' },
+        motivo: { type: 'string' },
+      }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const f = ficha(ctx);
+      if (!ctx.rutaDocs) throw new Error('Falta la carpeta de documentos');
+      const d = (e ?? {}) as Record<string, unknown>;
+      const accion = texto(d.accion, 'accion');
+      const nombre = texto(d.objeto, 'objeto');
+      const cantidad = entero(d.cantidad, 'cantidad');
+      texto(d.motivo, 'motivo');
+      const fp = f as unknown as Parameters<typeof compradorDe>[0];
+      const antes = await compradorDe(fp, ctx.rutaDocs);
+      const { equipo } = await inventarioDe((f.datos as Record<string, unknown> | null)?.inventario, ctx.rutaDocs);
+      let inv;
+      let nombreFinal = nombre;
+      try {
+        if (accion === 'gastar') inv = gastarUnidades(antes.inventario, nombre, cantidad);
+        else if (accion === 'perder') inv = perderObjetos(antes.inventario, nombre, cantidad);
+        else if (accion === 'recibir') {
+          if (cantidad > 10) throw new Error('Como mucho 10 de golpe.');
+          const o = buscarObjeto(await catalogoTienda(ctx.rutaDocs), nombre);
+          if (!o) throw new Error(`«${nombre}» no está en objetos.md: solo se reciben objetos del catálogo. Lo demás va en la narración o en anotar_historia.`);
+          nombreFinal = o.nombre;
+          inv = recibirObjetos(antes, o, cantidad).inventario;
+        } else throw new Error('accion debe ser gastar, perder o recibir');
+      } catch (error) {
+        throw new ErrorHerramienta(error instanceof Error ? error.message : 'Cambio de inventario no válido');
+      }
+      const lista: unknown[] = [
+        ...equipo,
+        ...(Object.keys(inv) as (keyof typeof inv)[]).flatMap((categoria) => inv[categoria].map((o) => ({ ...o, categoria }))),
+      ];
+      const datos = { ...((f.datos as Record<string, unknown>) ?? {}), inventario: lista };
+      await ctx.sesion.actualizarFicha(ctx.partida.id, { datos });
+      f.datos = datos as typeof f.datos;
+      return { objeto: nombreFinal, accion, cantidad, quedan: unidadesDe(inv, nombreFinal) };
+    },
+  };
+
   const historia: Herramienta = {
     definicion: {
       name: 'anotar_historia',
@@ -770,5 +828,5 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [tirar, recursos, usarTecnica, tecnicaNpc, ...herramientasCombate(ctx), empezar, rangoMision, terminar, npc, consultar, vinculo, bingo, historia, muerte];
+  return [tirar, recursos, usarTecnica, tecnicaNpc, ...herramientasCombate(ctx), empezar, rangoMision, terminar, npc, consultar, vinculo, bingo, inventario, historia, muerte];
 }

@@ -51,6 +51,7 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 | Vida y Chakra fuera de combate (daño, curación, descanso) | `cambiar_vida_chakra` |
 | Todo el combate | herramientas de combate («Guía: combate») |
 | Bingo | `cambiar_bingo` (Claude decide los puntos con 9.5; el motor pone los topes de 9.3) |
+| Inventario | `cambiar_inventario` (gastar munición o usos, perder, recibir objetos de `objetos.md`; el motor comprueba lo que lleva y el espacio de 15.1) |
 | Vínculo | `cambiar_vinculo` (Claude decide el cambio con 16.1; el motor pone los límites) |
 | Rango de la misión | `empezar_mision` y `cambiar_rango_mision` |
 | EXP, Ryos, rango Genin, lo aprendido | `terminar_mision` (1.7) |
@@ -76,7 +77,7 @@ Hay dos fuentes, y las dos se usan para que el mundo sea coherente:
 - **NPC importante nuevo, o que cambia** (rango, estado, secretos, nivel): `guardar_npc`. Con `combate` (atributos y cuerpo) si puede luchar; con `conocido: false` si el PJ aún no lo ha visto; el titular de un pacto, con papel `titular_pacto` y su `pacto`. Civiles y olvidables no se guardan (16).
 - **Lo que siente un NPC por el PJ:** `cambiar_vinculo` (16.1).
 - **Lo que pasa:** `anotar_historia` con lo importante de cada escena y cómo avanzan los ganchos. Si el hecho toca a NPC guardados, poner sus nombres en `personajes`: así sale cuando ese NPC vuelve, no siempre.
-- **El PJ:** Vida y Chakra con `cambiar_vida_chakra`, Bingo con `cambiar_bingo`, muerte con `muerte_del_pj` (1.7). El nivel, los atributos, las técnicas y el inventario no los cambia el narrador: llegan por el reparto de la Ficha (8.1), la misión de aprendizaje (11) y la Tienda (15.6).
+- **El PJ:** Vida y Chakra con `cambiar_vida_chakra`, Bingo con `cambiar_bingo`, muerte con `muerte_del_pj` (1.7), y lo que gasta, pierde o recibe del inventario con `cambiar_inventario` (kunais lanzados, sellos usados, objetos de `objetos.md` que encuentra o le dan; el motor comprueba munición y espacio, 15.1). El nivel, los atributos y las técnicas no los cambia el narrador: llegan por el reparto de la Ficha (8.1) y la misión de aprendizaje (11); comprar es solo en la Tienda (15.6).
 
 ### 1.6 Cómo comprobar la ficha del PJ
 

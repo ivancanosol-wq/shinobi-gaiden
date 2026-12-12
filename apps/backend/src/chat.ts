@@ -367,6 +367,7 @@ export const SIN_STRICT: Record<FaseNarrador, Set<string>> = {
     'leer_tecnica',
     'consultar_npc',
     'anotar_historia',
+    'cambiar_inventario',
     'tirada_sigilo',
     'desactivar_tecnica',
     'fin_de_turno',
