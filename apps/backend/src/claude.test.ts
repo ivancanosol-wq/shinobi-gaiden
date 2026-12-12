@@ -67,4 +67,30 @@ describe('narrador con herramientas', () => {
       crearNarrador(cliente)({ sistema: [], mensajes: [{ role: 'user', content: 'x' }] }),
     ).rejects.toMatchObject({ estado: 422 });
   });
+
+  it('cambia las herramientas dentro del mismo turno (fases: empezar_combate)', async () => {
+    const restar: Herramienta = { ...sumar, definicion: { ...sumar.definicion, name: 'restar' } };
+    let fase = 'fuera';
+    const empezar: Herramienta = {
+      definicion: { name: 'empezar', description: 'e', input_schema: { type: 'object', properties: {} } },
+      async ejecutar() {
+        fase = 'combate';
+        return { ok: true };
+      },
+    };
+    const { cliente, peticiones } = clienteFalso([
+      { stop_reason: 'tool_use', usage: uso, content: [{ type: 'tool_use', id: 't1', name: 'empezar', input: {} }] },
+      { stop_reason: 'tool_use', usage: uso, content: [{ type: 'tool_use', id: 't2', name: 'restar', input: { a: 3, b: 1 } }] },
+      { stop_reason: 'end_turn', usage: uso, content: [{ type: 'text', text: 'Hecho.' }] },
+    ]);
+    const r = await crearNarrador(cliente)({
+      sistema: [{ type: 'text', text: 's' }],
+      mensajes: [{ role: 'user', content: 'ataco' }],
+      herramientas: [empezar],
+      herramientasTras: () => (fase === 'combate' ? [restar] : [empezar]),
+    });
+    expect(r.llamadas!.map((l) => l.error)).toEqual([false, false]);
+    expect(peticiones[1]!.tools!.map((t) => (t as { name: string }).name)).toEqual(['restar']);
+  });
 });
+
