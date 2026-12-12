@@ -824,11 +824,11 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 
 ### 13.6 Sigilo y Hide
 
-- **Acción sigilosa y búsqueda:** se resuelven con `tirada_sigilo` (1d20 contra el Sigilo del oculto). Por debajo, la acción pasa inadvertida; igual o por encima, se detecta.
+- **Acción sigilosa y búsqueda:** se resuelven con `tirada_sigilo`, Sigilo contra Sigilo (decisión de Ivan, 12-12-2026): 1d20 + Sigilo del oculto contra 1d20 + Sigilo del que busca. Si el que busca saca menos, la acción pasa inadvertida; si iguala o supera, se detecta. En combate todos están atentos sin buscar: el rival es aquel contra quien va la acción (si pueden notarla varios, el de más Sigilo). Fuera de combate, quien vigila o busca (un NPC guardado con `combate`).
 - **Hide del usuario:** el usuario declara que tiene una acción oculta y la escribe marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Un Hide por turno, cuenta como una de las 3 acciones y el chakra se paga al declararlo.
 - **Hide de Claude:** Claude avisa de que un NPC hace algo oculto sin contarlo, y lo revela cuando toque.
 - Si la tirada de Sigilo falla y la acción implicaba un Hide, se revela.
-- **Límites del Sigilo:** un **20 natural** siempre detecta. Las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales, Postura Defensiva) se pasan a `tirada_sigilo`.
+- **Límites del Sigilo:** un **20 natural** del que busca siempre detecta. Las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales, Postura Defensiva) se pasan a `tirada_sigilo`.
 
 ### 13.7 Choque
 

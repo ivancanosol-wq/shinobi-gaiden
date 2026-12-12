@@ -565,14 +565,19 @@ export function resistir(atacante: Participante, defensor: Participante, tipo: T
 }
 
 /**
- * Normas 13.6: 1d20; menor que el Sigilo, indetectable; igual o mayor, detectada.
- * Un 20 natural siempre detecta. Las reducciones del rival se restan antes.
+ * Normas 13.6 (decisión del usuario, 12-12-2026: Sigilo contra Sigilo): el que se
+ * oculta tira 1d20 + su Sigilo (menos las reducciones del rival) y el que busca
+ * 1d20 + su Sigilo. Si el que busca iguala o supera, detecta. Un 20 natural del
+ * que busca siempre detecta.
  */
-export function tiradaSigilo(sigilo: number, reduccion = 0, rng?: Aleatorio) {
-  const dado = tirarDado(20, rng);
+export function tiradaSigilo(sigilo: number, reduccion = 0, rng?: Aleatorio, sigiloBusca = 0) {
+  const dadoOculto = tirarDado(20, rng);
+  const dadoBusca = tirarDado(20, rng);
   const efectivo = sigilo - Math.max(0, reduccion);
-  const detectada = dado === 20 || dado >= efectivo;
-  return { dado, sigilo: efectivo, detectada };
+  const oculto = dadoOculto + efectivo;
+  const busca = dadoBusca + sigiloBusca;
+  const detectada = dadoBusca === 20 || busca >= oculto;
+  return { dadoOculto, dadoBusca, sigilo: efectivo, sigiloBusca, oculto, busca, detectada };
 }
 
 // ---------------------------------------------------------------------------

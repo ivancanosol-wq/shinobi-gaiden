@@ -139,9 +139,12 @@ describe("combate (normas 13 y 14)", () => {
   });
 
   it("sigilo: menor que el Sigilo pasa; un 20 siempre detecta (13.6)", () => {
-    expect(tiradaSigilo(10, 0, () => 0.3)).toMatchObject({ dado: 7, detectada: false });
-    expect(tiradaSigilo(10, 4, () => 0.3)).toMatchObject({ sigilo: 6, detectada: true });
-    expect(tiradaSigilo(25, 0, () => 0.99)).toMatchObject({ dado: 20, detectada: true });
+    // Sigilo contra Sigilo: 1d20 + Sigilo de cada uno; el que busca gana con empate.
+    expect(tiradaSigilo(10, 0, () => 0.3, 9)).toMatchObject({ oculto: 17, busca: 16, detectada: false });
+    expect(tiradaSigilo(10, 1, () => 0.3, 9)).toMatchObject({ sigilo: 9, oculto: 16, busca: 16, detectada: true });
+    expect(tiradaSigilo(10, 0, () => 0.3, 25)).toMatchObject({ detectada: true });
+    // 20 natural del que busca: detecta siempre.
+    expect(tiradaSigilo(40, 0, () => 0.99, 0)).toMatchObject({ dadoBusca: 20, detectada: true });
   });
 });
 

@@ -243,30 +243,37 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'tirada_sigilo',
       description:
-        'Tirada de Sigilo (normas 13.6) de una acción sigilosa o de una búsqueda: 1d20 contra el Sigilo actual de «personaje» (con sus efectos). reduccion: lo que resta el rival (dōjutsu, sensorial, Postura Defensiva); 0 si nada. Un 20 natural siempre detecta.',
-      input_schema: esquema({ personaje: { type: 'string' }, reduccion: { type: 'integer' } }),
+        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 natural del buscador siempre detecta). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu, sensorial o Postura Defensiva del buscador; 0 si nada.',
+      input_schema: esquema({ personaje: { type: 'string' }, buscador: { type: 'string' }, reduccion: { type: 'integer' } }),
       strict: true,
     },
     async ejecutar(e) {
       const d = (e ?? {}) as Record<string, unknown>;
       const c = combateDe(ctx);
-      let valor: number;
-      let nombre: string;
-      if (c) {
-        const p = participante(c, d.personaje, 'personaje');
-        valor = p.cuerpoActual.sigilo;
-        nombre = p.nombre;
-      } else {
+      const sigiloDe = (campo: 'personaje' | 'buscador'): { nombre: string; valor: number } => {
+        const n = texto(d[campo], campo);
+        if (c) {
+          const p = participante(c, n, campo);
+          return { nombre: p.nombre, valor: p.cuerpoActual.sigilo };
+        }
         const f = ctx.partida.ficha;
         if (!f) throw new ErrorHerramienta('El jugador todavía no tiene personaje');
-        nombre = texto(d.personaje, 'personaje');
-        if (nombre.toLowerCase() !== f.nombre.toLowerCase() && nombre.toLowerCase() !== 'pj') {
-          throw new ErrorHerramienta('Fuera de combate solo se tira el Sigilo del PJ; el de un NPC, dentro de un combate.');
+        if (n.toLowerCase() === f.nombre.toLowerCase() || n.toLowerCase() === 'pj') return { nombre: f.nombre, valor: leerCuerpo(f.cuerpo).sigilo };
+        const npc = ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === n.toLowerCase());
+        const numeros = numerosDe(npc?.ficha.combate);
+        if (!npc || !numeros) {
+          throw new ErrorHerramienta(`No tengo el Sigilo de «${n}»: guárdalo antes con guardar_npc y su «combate» (atributos y cuerpo de su ficha, normas 16).`);
         }
-        valor = leerCuerpo(f.cuerpo).sigilo;
-      }
-      const r = tiradaSigilo(valor, typeof d.reduccion === 'number' ? d.reduccion : 0);
-      return { personaje: nombre, ...r, resultado: r.detectada ? 'Detectada' : 'Indetectable' };
+        return { nombre: npc.nombre, valor: numeros.cuerpo.sigilo };
+      };
+      const oculto = sigiloDe('personaje');
+      const busca = sigiloDe('buscador');
+      const r = tiradaSigilo(oculto.valor, typeof d.reduccion === 'number' ? d.reduccion : 0, undefined, busca.valor);
+      return {
+        oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo} = ${r.oculto}`,
+        buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca} = ${r.busca}`,
+        resultado: r.detectada ? 'Detectada' : 'Indetectable',
+      };
     },
   };
 
