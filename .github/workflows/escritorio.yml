@@ -84,6 +84,7 @@ jobs:
         with:
           name: shinobi-gaiden-instalador
           path: escritorio/dist/shinobi-gaiden-instalador.exe
+          retention-days: 1
 
       - name: Publicar en Releases
         if: github.ref == 'refs/heads/main'
