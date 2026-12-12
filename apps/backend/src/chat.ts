@@ -407,7 +407,42 @@ export async function turno(
   /** true: el mensaje es la orden de inicio, no algo que escribió el jugador; no se guarda. */
   inicio = false,
 ): Promise<MensajeChat[]> {
-  const previos = await abrirChat(ctx, modo);
+  // Un turno a la vez por chat: si llega otro mientras el narrador contesta (doble toque,
+  // reenvío tras un corte), no se gasta otro turno (petición de Ivan, 12-12-2026).
+  const clave = `${ctx.partida.id}:${modo}`;
+  if (EN_CURSO.has(clave)) throw new ErrorNarrador(409, 'El narrador todavía está contestando a tu mensaje anterior. Espera a su respuesta.');
+  EN_CURSO.add(clave);
+  try {
+    const previos = await abrirChat(ctx, modo);
+    if (!inicio && esRepetido(previos, contenido)) {
+      throw new ErrorNarrador(409, 'Ese mensaje es igual que el anterior y el narrador ya lo contestó, así que no se ha enviado otra vez. Escribe lo que hace tu personaje ahora.');
+    }
+    return await turnoSinBloqueo(ctx, modo, contenido, inicio, previos);
+  } finally {
+    EN_CURSO.delete(clave);
+  }
+}
+
+const EN_CURSO = new Set<string>();
+
+/** El último mensaje del jugador es el mismo texto, ya contestado, y de hace menos de 10 minutos. */
+export function esRepetido(previos: MensajeChat[], contenido: string): boolean {
+  const igual = (t: string) => t.trim().replace(/\s+/g, ' ').toLowerCase();
+  const visibles = previos.filter((m) => m.autor !== 'SISTEMA');
+  const i = visibles.map((m) => m.autor).lastIndexOf('JUGADOR');
+  if (i < 0 || igual(visibles[i]!.contenido) !== igual(contenido)) return false;
+  const contestado = visibles.slice(i + 1).some((m) => m.autor === 'CLAUDE');
+  const reciente = Date.now() - new Date(visibles[i]!.creadoEn).getTime() < 10 * 60 * 1000;
+  return contestado && reciente;
+}
+
+async function turnoSinBloqueo(
+  ctx: ContextoTurno,
+  modo: ModoConectado,
+  contenido: string,
+  inicio: boolean,
+  previos: MensajeChat[],
+): Promise<MensajeChat[]> {
   const peticion = await PETICIONES[modo](ctx, previos, contenido);
   const respuesta = await ctx.narrador(peticion);
   // Lo que ha costado este turno, para enseñárselo al jugador en Ajustes.

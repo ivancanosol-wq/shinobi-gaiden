@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -68,13 +68,22 @@ export function Chat({
         ]
       : base;
 
+  // Un doble toque llega antes de que isPending cambie: la marca evita mandar dos veces.
+  const enviando = useRef(false);
   const mandar = () => {
     const contenido = borrador.trim();
-    if (!contenido || enviar.isPending) return;
+    if (!contenido || enviar.isPending || enviando.current) return;
+    enviando.current = true;
     setBorrador('');
     enviar.mutate(contenido, {
-      // Si falla, el texto vuelve al campo para reenviarlo sin escribirlo otra vez.
-      onError: () => setBorrador((actual) => actual || contenido),
+      // Si falla, el texto vuelve al campo para reenviarlo sin escribirlo otra vez
+      // (salvo si era repetido o el narrador aún contestaba: 409).
+      onError: (e) => {
+        if (!(e instanceof ErrorApi && e.estado === 409)) setBorrador((actual) => actual || contenido);
+      },
+      onSettled: () => {
+        enviando.current = false;
+      },
     });
   };
   const motivoError =
