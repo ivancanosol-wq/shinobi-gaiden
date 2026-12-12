@@ -126,11 +126,14 @@ function fechaMundo(p: PartidaCargada): string {
   return `día ${p.diaMundo} de ${estaciones[p.estacionMundo] ?? p.estacionMundo}, año ${p.anioMundo}`;
 }
 
+const AVISO_SIN_COMBATE =
+  'No hay combate. Si esta técnica va contra un personaje (ataque, control, ilusión, inmovilizar), no la resuelvas tú ni con tirar_dado: lo decide el motor con las estadísticas. Di que empieza el combate y llama a empezar_combate antes de lanzarla; en el siguiente mensaje la lanzas y la enfrentas con resolver_ataque o resistir_control.';
+
 export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
   const tirar: Herramienta = {
     definicion: {
       name: 'tirar_dado',
-      description: 'Tira un dado con el motor (normas 1, punto 4: todas las tiradas las hace el código). Enseña siempre el resultado en la narración.',
+      description: 'Tira un dado con el motor (normas 1, punto 4: todas las tiradas las hace el código). Solo para las tiradas que piden las normas (Despistado, Traicionable…) y para azar que no enfrenta a nadie (el tiempo, qué pasa por la calle). NUNCA para decidir una acción entre personajes (atacar, esquivar, controlar, inmovilizar, liberarse, ganar un forcejeo): eso es combate y lo resuelve el motor con las estadísticas (empezar_combate y luego resolver_ataque o resistir_control). Enseña siempre el resultado en la narración.',
       input_schema: esquema({ caras: { type: 'integer' }, motivo: { type: 'string' } }),
       strict: true,
     },
@@ -251,6 +254,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           coste,
           ...(usoS.pasivas.length ? { pasivas: usoS.pasivas.map((p) => `${p.nombre}: −${p.descuento}`).join(', '), sinPasivas: usoS.sinPasivas } : {}),
           chakra: `${chakraS} / ${b!.chakraMax}`,
+          ...(combateS ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
         };
       }
       const t = await tecnicaParaUso(ctx.rutaDocs, texto(id, 'id'));
@@ -291,6 +295,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           : {}),
         chakra: `${nuevoChakra} / ${barras!.chakraMax}`,
         ...(nuevoChakra === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
+        ...(combate ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
       };
     },
   };

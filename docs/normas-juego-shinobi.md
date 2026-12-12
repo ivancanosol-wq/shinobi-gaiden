@@ -46,7 +46,8 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 
 | Qué | Herramienta |
 |---|---|
-| Cualquier tirada de dado | `tirar_dado` (se enseña siempre el resultado) |
+| Tiradas que piden las normas (Despistado, Traicionable) y azar sin rival | `tirar_dado` (se enseña siempre el resultado) |
+| Cualquier acción contra otro personaje (atacar, controlar, inmovilizar, ilusión, forcejeo) | Es combate: `empezar_combate` y el motor la resuelve con las estadísticas. **Nunca** con `tirar_dado` |
 | Una técnica del PJ / de un NPC | `usar_tecnica` / `tecnica_npc` |
 | Vida y Chakra fuera de combate (daño, curación, descanso) | `cambiar_vida_chakra` |
 | Todo el combate | herramientas de combate («Guía: combate») |
