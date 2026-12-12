@@ -155,7 +155,13 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       pj.vidaMax = barras!.vidaMax;
       pj.chakraMax = barras!.chakraMax;
       await guardarCombate(ctx, c);
-      return { turno: c.turno, estado: estadoCombate(c) };
+      return {
+        turno: c.turno,
+        estado: estadoCombate(c),
+        // El narrador recibe las herramientas de combate a partir del siguiente mensaje (chat.ts, fases).
+        aviso:
+          'Combate empezado. resolver_ataque, fin_de_turno y las demás de combate estarán en tu siguiente respuesta: ahora narra cómo empieza y pregunta al jugador qué hace.',
+      };
     },
   };
 

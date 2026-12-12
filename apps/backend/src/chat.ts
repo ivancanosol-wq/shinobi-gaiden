@@ -302,46 +302,88 @@ async function peticionSesion(
     sistema,
     mensajes: historialParaClaude(previos.slice(-MENSAJES_DE_SESION), contenido),
     modelo: MODELO_SESION,
-    herramientas: herramientasNarrador([
-      ...herramientasSesion({ sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs }),
-      leerNorma(ctx.rutaDocs, 'normas-juego-shinobi.md'),
-      leerDocumento(ctx.rutaDocs, { narrador: true }),
-      leerTecnica(ctx.rutaDocs),
-    ]),
+    herramientas: herramientasNarrador(
+      [
+        ...herramientasSesion({ sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs }),
+        leerNorma(ctx.rutaDocs, 'normas-juego-shinobi.md'),
+        leerDocumento(ctx.rutaDocs, { narrador: true }),
+        leerTecnica(ctx.rutaDocs),
+      ],
+      m?.estado.combate ? 'combate' : 'fuera',
+    ),
   };
 }
 
 /**
- * La API admite como mucho 20 herramientas con `strict: true` por petición (y 24
- * parámetros opcionales entre todas) y una gramática compilada de tamaño
- * limitado; si se pasa, contesta 400 y el narrador no responde. Las de consulta y las que no llevan números van sin strict: el
- * backend valida su entrada igualmente.
+ * Herramientas del narrador por fases (propuesta aceptada por Ivan, 12-12-2026).
+ * La API admite como mucho 20 herramientas `strict` por petición, 24 parámetros
+ * opcionales entre todas y una gramática compilada de tamaño limitado (con las
+ * 27 a la vez contestaba 400 «compiled grammar is too large»). Así que el
+ * narrador solo recibe las de su momento:
+ * - fuera de combate, las de misión y empezar_combate, sin las de combate;
+ * - en combate, las de combate, sin empezar ni cambiar la misión.
+ * Las herramientas no cambian dentro de un mismo turno (caché y razonamiento):
+ * tras empezar_combate, las de combate llegan en el siguiente mensaje.
  */
-export const SIN_STRICT = new Set([
-  // Las de esquema grande: con ellas en strict la API contestaba 400 («The
-  // compiled grammar is too large», 12-12-2026). claude.ts comprueba su entrada.
-  'usar_tecnica',
-  'tecnica_npc',
-  'empezar_combate',
-  'entablar_taijutsu',
-  'guardar_npc',
-  'leer_norma',
-  'leer_documento',
-  'leer_tecnica',
-  'consultar_npc',
-  'anotar_historia',
-  'cambiar_rango_mision',
+export type FaseNarrador = 'fuera' | 'combate';
+
+/** Solo existen dentro de un combate (enCombate en herramientas/combate.ts). */
+const SOLO_COMBATE = new Set([
+  'resolver_ataque',
+  'aplicar_curacion',
+  'resistir_control',
   'desactivar_tecnica',
+  'regenerar_chakra',
   'fin_de_turno',
   'terminar_combate',
-  'tirada_sigilo',
+  'cambiar_tamano',
+  'entablar_taijutsu',
 ]);
+/** No tienen sentido con un combate en curso. */
+const SOLO_FUERA = new Set(['empezar_combate', 'empezar_mision', 'cambiar_rango_mision']);
+
+/**
+ * Van sin strict (claude.ts comprueba su entrada contra el esquema): las de
+ * consulta, las de texto libre y las de esquema grande que no caben en la
+ * gramática de su fase.
+ */
+export const SIN_STRICT: Record<FaseNarrador, Set<string>> = {
+  fuera: new Set([
+    'leer_norma',
+    'leer_documento',
+    'leer_tecnica',
+    'consultar_npc',
+    'anotar_historia',
+    'cambiar_rango_mision',
+    'tirada_sigilo',
+    'guardar_npc',
+    'tecnica_npc',
+  ]),
+  combate: new Set([
+    'leer_norma',
+    'leer_documento',
+    'leer_tecnica',
+    'consultar_npc',
+    'anotar_historia',
+    'tirada_sigilo',
+    'desactivar_tecnica',
+    'fin_de_turno',
+    'terminar_combate',
+    'terminar_mision',
+    'guardar_npc',
+    'cambiar_tamano',
+    'entablar_taijutsu',
+  ]),
+};
 export const MAX_STRICT = 20;
 
-export function herramientasNarrador(lista: Herramienta[]): Herramienta[] {
-  return lista.map((h) =>
-    SIN_STRICT.has(h.definicion.name) ? { ...h, definicion: { ...h.definicion, strict: false } } : h,
-  );
+export function herramientasNarrador(lista: Herramienta[], fase: FaseNarrador = 'fuera'): Herramienta[] {
+  const fuera = fase === 'combate' ? SOLO_FUERA : SOLO_COMBATE;
+  return lista
+    .filter((h) => !fuera.has(h.definicion.name))
+    .map((h) =>
+      SIN_STRICT[fase].has(h.definicion.name) ? { ...h, definicion: { ...h.definicion, strict: false } } : h,
+    );
 }
 
 const PETICIONES: Record<
