@@ -72,6 +72,11 @@ export interface SituacionAprendizaje {
   /** Normas 12 (Hi No Ishi, SARU101B): los Sarutobi eligen Katon, Fuuton o Doton sin tirada. */
   eligeElemento: string[];
   arboles: ArbolDelPJ[];
+  /**
+   * Normas 7: Incompatibilidad Elemental (sin elementos), Incompatibilidad Yin e
+   * Incompatibilidad Yang (sin esos árboles; las de clan sí). Nombres de sus defectos.
+   */
+  defectos?: string[];
   tecnicasAldea: { nombre: string; nivel: number }[];
   tecnicasGenerales: { nombre: string; nivel: number }[];
   npcs: NpcParaAprender[];
@@ -152,8 +157,19 @@ function compraEnArbol(s: SituacionAprendizaje, a: ArbolDelPJ) {
  * Todo lo que el PJ podría aprender ahora, con su rango y, si no puede, el
  * motivo (app.md 5: «solo lo que el PJ puede aprender por su nivel»).
  */
+/** Normas 7: qué le cierran sus defectos de incompatibilidad. */
+export function incompatibilidades(s: Pick<SituacionAprendizaje, "defectos">): { elementos: boolean; yin: boolean; yang: boolean } {
+  const d = new Set((s.defectos ?? []).map(norm));
+  return {
+    elementos: d.has(norm("Incompatibilidad Elemental")),
+    yin: d.has(norm("Incompatibilidad Yin")),
+    yang: d.has(norm("Incompatibilidad Yang")),
+  };
+}
+
 export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprendizaje): OpcionAprendizaje[] {
   const res: OpcionAprendizaje[] = [];
+  const inc = incompatibilidades(s);
   const tiene = (doc: string) => s.arboles.find((a) => a.documento === doc && a.tipo !== "ACADEMIA");
   const elementos = new Set(s.elementos.map(norm));
 
@@ -161,6 +177,8 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
   for (const doc of cat.arboles) {
     if (doc.tipo !== "YIN_YANG" && doc.tipo !== "ELEMENTO") continue;
     if (tiene(doc.documento)) continue;
+    if (doc.tipo === "ELEMENTO" && inc.elementos) continue;
+    if (doc.tipo === "YIN_YANG" && (norm(doc.documento).includes("yin") ? inc.yin : inc.yang)) continue;
     if (doc.tipo === "ELEMENTO") {
       const n = norm(doc.nombre);
       const tirado = s.elementoPendiente && norm(s.elementoPendiente) === n;
@@ -285,7 +303,9 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
         // Normas 10.2 y 10.3: una variante al aprender un nivel, entre las que van «desde» ese nivel o uno menor y aún no tiene.
         ...variantesPosibles(t, nivel, tenida?.variantes ?? []),
         bloqueo: sinElemento
-          ? `Exige tener ${t.elemento} (normas 10.2).`
+          ? inc.elementos
+            ? `Exige ${t.elemento}, y la Incompatibilidad Elemental no deja tener elementos (normas 7).`
+            : `Exige tener ${t.elemento} (normas 10.2).`
           : nivel > tope
             ? `Con nivel ${s.nivelPJ} una técnica llega como mucho a nivel ${tope} (normas 10).`
             : null,
@@ -297,6 +317,7 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
 
 /** Normas 12: puede conseguir otro elemento básico (máximo 5) y aún no lo ha tirado. */
 export function puedeTirarElemento(s: SituacionAprendizaje): boolean {
+  if (incompatibilidades(s).elementos) return false;
   return !s.elementoPendiente && s.eligeElemento.length === 0 && ELEMENTOS_BASICOS.some((e) => !s.elementos.map(norm).includes(norm(e)));
 }
 

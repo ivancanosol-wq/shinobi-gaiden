@@ -517,6 +517,7 @@ function entradaDemo(f: FichaPJ) {
       estado: { ramas: a.ramas, especialidades: a.especialidades, regaladas: a.regaladas },
       compras: s.comprasArbol[a.nombre] ?? 0,
     })),
+    defectos: f.defectos.map((d) => d.nombre),
     tecnicasAldea: f.tecnicasAldea,
     tecnicasGenerales: f.tecnicasGenerales,
     // Demo: no hay NPC guardados, así que el clan pedirá maestro.

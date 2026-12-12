@@ -193,3 +193,13 @@ describe("misión de aprendizaje (normas 10, 11 y 12)", () => {
     expect(o.every((x) => x.rango === "A")).toBe(true);
   });
 });
+
+describe("incompatibilidades al aprender (normas 7)", () => {
+  it("Incompatibilidad Elemental: no tira ni aprende elementos", async () => {
+    const { incompatibilidades, puedeTirarElemento } = await import("./aprendizaje.js");
+    const s = { defectos: ["Incompatibilidad Elemental"], elementoPendiente: null, eligeElemento: [], elementos: [] } as never;
+    expect(incompatibilidades(s)).toEqual({ elementos: true, yin: false, yang: false });
+    expect(puedeTirarElemento(s)).toBe(false);
+    expect(puedeTirarElemento({ ...(s as object), defectos: [] } as never)).toBe(true);
+  });
+});
