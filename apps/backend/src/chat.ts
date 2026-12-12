@@ -313,11 +313,18 @@ async function peticionSesion(
 
 /**
  * La API admite como mucho 20 herramientas con `strict: true` por petición (y 24
- * parámetros opcionales entre todas); con más, contesta 400 y el narrador no
- * responde. Las de consulta y las que no llevan números van sin strict: el
+ * parámetros opcionales entre todas) y una gramática compilada de tamaño
+ * limitado; si se pasa, contesta 400 y el narrador no responde. Las de consulta y las que no llevan números van sin strict: el
  * backend valida su entrada igualmente.
  */
 export const SIN_STRICT = new Set([
+  // Las de esquema grande: con ellas en strict la API contestaba 400 («The
+  // compiled grammar is too large», 12-12-2026). claude.ts comprueba su entrada.
+  'usar_tecnica',
+  'tecnica_npc',
+  'empezar_combate',
+  'entablar_taijutsu',
+  'guardar_npc',
   'leer_norma',
   'leer_documento',
   'leer_tecnica',

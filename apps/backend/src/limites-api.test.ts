@@ -16,6 +16,16 @@ function opcionales(s: unknown): number {
   return n;
 }
 
+/** Nodos del esquema (cada propiedad, elemento y el propio objeto): mide el tamaño de la gramática. */
+function nodos(s: unknown): number {
+  const o = (s ?? {}) as { properties?: Record<string, unknown>; items?: unknown; anyOf?: unknown[] };
+  let n = 1;
+  for (const v of Object.values(o.properties ?? {})) n += nodos(v);
+  if (o.items) n += nodos(o.items);
+  for (const v of o.anyOf ?? []) n += nodos(v);
+  return n;
+}
+
 describe('límites de la API en la petición del narrador', () => {
   it('como mucho 20 herramientas strict y 24 parámetros opcionales (si no, 400 y no contesta)', () => {
     const lista = herramientasNarrador([
@@ -27,5 +37,8 @@ describe('límites de la API en la petición del narrador', () => {
     const strict = lista.filter((h) => h.definicion.strict);
     expect(strict.length).toBeLessThanOrEqual(MAX_STRICT);
     expect(strict.reduce((n, h) => n + opcionales(h.definicion.input_schema), 0)).toBeLessThanOrEqual(24);
+    // «The compiled grammar is too large» (12-12-2026) con 109 nodos de esquema en strict.
+    // Con las de esquema grande fuera de strict quedaban unos 45; no subir mucho de ahí.
+    expect(strict.reduce((n, h) => n + nodos(h.definicion.input_schema), 0)).toBeLessThanOrEqual(60);
   });
 });

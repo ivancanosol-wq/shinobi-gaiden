@@ -1,5 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 
+import { problemaDeEntrada } from './validar-entrada.js';
+
 /**
  * Llamada a la API de Anthropic. Solo vive en el backend: la clave está en
  * apps/backend/.env y la app nunca habla con Claude (CLAUDE.md, Arquitectura).
@@ -128,6 +130,11 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
         let error = false;
         try {
           if (!herramienta) throw new ErrorHerramienta(`No existe la herramienta ${u.name}`);
+          // Sin strict, la API no garantiza el esquema: se comprueba aquí.
+          if (!herramienta.definicion.strict) {
+            const problema = problemaDeEntrada(herramienta.definicion.input_schema, u.input);
+            if (problema) throw new ErrorHerramienta(`Entrada no válida: ${problema}.`);
+          }
           resultado = await herramienta.ejecutar(u.input);
         } catch (e) {
           if (!(e instanceof ErrorHerramienta)) throw e;
