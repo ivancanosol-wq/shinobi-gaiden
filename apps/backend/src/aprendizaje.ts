@@ -23,6 +23,7 @@ import type { NpcSesion } from './datos-sesion.js';
 import { normalizar, seccionesDe } from './documentos.js';
 import { ARBOLES_ACADEMIA } from './herramientas/ficha.js';
 import { arbolesLeidos, detalleRama } from './reparto.js';
+import { leerRasgos } from './estado.js';
 import { tecnicasSueltas } from './tecnicas-sueltas.js';
 
 /**
@@ -183,6 +184,7 @@ export async function entradaAprendizaje(ficha: FichaParaAprendizaje, npcs: NpcS
     // Normas 12 (Hi No Ishi, SARU101B): los Sarutobi eligen Katon, Fuuton o Doton sin tirada.
     eligeElemento: normalizar(ficha.clan) === 'sarutobi' ? ['Katon', 'Fuuton', 'Doton'] : [],
     arboles,
+    defectos: leerRasgos(ficha.datos).filter((r) => r.valor < 0).map((r) => r.nombre),
     tecnicasAldea: nivelDe(datos.tecnicasAldea),
     tecnicasGenerales: nivelDe(datos.tecnicasGenerales),
     npcs: npcs.map((n) => ({
