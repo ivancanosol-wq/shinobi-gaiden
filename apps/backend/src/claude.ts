@@ -185,7 +185,13 @@ async function pedir(
     if (error instanceof Anthropic.APIError) {
       // El detalle va al registro del servidor; a la app solo llega el código.
       console.error('Error de la API de Anthropic:', error.status, error.message);
-      throw new ErrorNarrador(502, `Claude no ha podido contestar (error ${error.status}).`);
+      // Un 400 es un fallo de la petición que monta el servidor (no del jugador):
+      // se enseña el motivo de Anthropic para poder arreglarlo sin mirar el registro.
+      const detalle =
+        error instanceof Anthropic.BadRequestError
+          ? `: ${String((error.error as { error?: { message?: string } } | undefined)?.error?.message ?? error.message).slice(0, 300)}`
+          : '';
+      throw new ErrorNarrador(502, `Claude no ha podido contestar (error ${error.status}${detalle}).`);
     }
     throw error;
   }
