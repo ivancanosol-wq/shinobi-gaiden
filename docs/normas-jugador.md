@@ -691,12 +691,12 @@ Puedes aprender todas sus técnicas que quieras.
 
 ### 13.6 Sigilo y Hide
 
-- **Acción sigilosa:** al terminar el turno, Claude tira 1d20. Si el resultado es **menor** que el Sigilo del personaje, la acción es indetectable; si es **igual o mayor**, es detectada. El dado representa la capacidad del rival de reaccionar.
-- **Búsqueda:** al final de su turno, quien sospeche que hay alguien oculto tira 1d20; si es igual o mayor que el Sigilo del oculto, lo detecta.
+- **Acción sigilosa:** Sigilo contra Sigilo. El que se oculta tira 1d20 + su Sigilo y el rival que podría notarlo tira 1d20 + su Sigilo. Si el rival saca **menos**, la acción es indetectable; si **iguala o supera**, es detectada. En combate todos están atentos: el rival es aquel contra quien va la acción, sin que tenga que buscar. Así, un Jōnin descubre mucho mejor que un Genin.
+- **Búsqueda:** al final de su turno, quien sospeche que hay alguien oculto hace la misma tirada enfrentada; si iguala o supera al oculto, lo detecta.
 - **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Un Hide por turno, cuenta como una de las 3 acciones y el chakra se paga al declararlo.
 - **Hide de Claude:** Claude avisa de que un NPC hace algo oculto sin contarlo, y lo revela cuando toque.
 - Si la tirada de Sigilo falla y la acción implicaba un Hide, se revela.
-- **Límites del Sigilo:** un **20 natural** siempre detecta. Las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales, Postura Defensiva) se restan al Sigilo antes de tirar.
+- **Límites del Sigilo:** un **20 natural** del que busca siempre detecta. Las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales, Postura Defensiva) se restan al Sigilo del oculto antes de tirar.
 
 ### 13.7 Choque
 
