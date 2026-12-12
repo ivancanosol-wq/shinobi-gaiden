@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -82,11 +83,13 @@ export function Chat({
       : 'No se pudo enviar. Revisa la conexión e inténtalo otra vez.';
 
   const margen = useSafeAreaInsets();
+  const tecladoAbierto = useTecladoAbierto();
 
   return (
     <KeyboardAvoidingView
       style={styles.contenedor}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      // Android (edge-to-edge) ya no encoge la ventana con el teclado: el chat sube él solo.
+      behavior="padding"
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
       <FlatList
@@ -112,7 +115,7 @@ export function Chat({
         style={[
           styles.entrada,
           // En Android la barra del móvil va encima de la app: la entrada sube su alto.
-          { borderTopColor: paleta.borde, backgroundColor: paleta.superficieAlta, paddingBottom: espacio.m + margen.bottom },
+          { borderTopColor: paleta.borde, backgroundColor: paleta.superficieAlta, paddingBottom: espacio.m + (tecladoAbierto ? 0 : margen.bottom) },
         ]}
       >
         <TextInput
@@ -286,3 +289,17 @@ const styles = StyleSheet.create({
   },
   enviarTexto: { fontWeight: '700' },
 });
+
+/** Con el teclado abierto, la barra del móvil queda debajo y la entrada no necesita su hueco. */
+function useTecladoAbierto() {
+  const [abierto, setAbierto] = useState(false);
+  useEffect(() => {
+    const mostrar = Keyboard.addListener('keyboardDidShow', () => setAbierto(true));
+    const ocultar = Keyboard.addListener('keyboardDidHide', () => setAbierto(false));
+    return () => {
+      mostrar.remove();
+      ocultar.remove();
+    };
+  }, []);
+  return abierto;
+}
