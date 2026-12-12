@@ -139,6 +139,8 @@ export interface RasgoElegido {
  * el valor sea el suyo, que no se repitan, que no haya incompatibles, que el
  * clan los permita y que sumen 0. Devuelve la lista de problemas.
  */
+const CLANES_CON_ELEMENTOS = ['Hyouji', 'Jiki', 'Pakura', 'Sarutobi'].map(normalizar);
+
 export function problemasDeRasgos(
   elegidos: RasgoElegido[],
   cat: Map<string, Rasgo>,
@@ -156,7 +158,10 @@ export function problemasDeRasgos(
     if (r.valor !== e.valor) problemas.push(`«${r.nombre}» vale ${r.valor > 0 ? '+' : ''}${r.valor}, no ${e.valor} (normas 7)`);
     if (vistos.has(k)) problemas.push(`«${r.nombre}» está repetida`);
     vistos.add(k);
-    if (clan && r.clanesIncompatibles.has(normalizar(clan))) {
+    // «Incompatible con clanes que requieran elementos» (normas 7): los que eligen elemento
+    // al crear y Sarutobi (decisión del usuario, 12-12-2026).
+    const requiereElementos = clan && CLANES_CON_ELEMENTOS.includes(normalizar(clan));
+    if (clan && (r.clanesIncompatibles.has(normalizar(clan)) || (k === normalizar('Incompatibilidad Elemental') && requiereElementos))) {
       problemas.push(`«${r.nombre}» no es compatible con el clan ${clan} (normas 7)`);
     }
   }
