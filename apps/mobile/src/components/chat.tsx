@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { MensajeChat, ModoChat } from '@/api/tipos';
 import { useEnviarMensaje, useEstadoPartida, useMensajes } from '@/api/consultas';
@@ -80,6 +81,8 @@ export function Chat({
       ? enviar.error.message
       : 'No se pudo enviar. Revisa la conexión e inténtalo otra vez.';
 
+  const margen = useSafeAreaInsets();
+
   return (
     <KeyboardAvoidingView
       style={styles.contenedor}
@@ -105,7 +108,13 @@ export function Chat({
       {enviar.isError ? (
         <Text style={[styles.error, { color: paleta.error }]}>{motivoError}</Text>
       ) : null}
-      <View style={[styles.entrada, { borderTopColor: paleta.borde, backgroundColor: paleta.superficieAlta }]}>
+      <View
+        style={[
+          styles.entrada,
+          // En Android la barra del móvil va encima de la app: la entrada sube su alto.
+          { borderTopColor: paleta.borde, backgroundColor: paleta.superficieAlta, paddingBottom: espacio.m + margen.bottom },
+        ]}
+      >
         <TextInput
           style={[
             styles.campo,
