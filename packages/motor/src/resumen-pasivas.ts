@@ -11,6 +11,7 @@ const RESUMENES: Record<string, string> = {
   // Elementos
   DOTO101B: 'Tus jutsus Doton son Rocosos (más Resistencia y se quedan en el campo) y ganan a Suiton.',
   KATO101B: 'Tus jutsus Katon queman (Lesión) y ganan a Fuuton.',
+  FUUT101B: 'Tus jutsus Fuuton cortan (Sangrado) y ganan a Raiton.',
   RAIT101B: 'Tus jutsus Raiton paralizan 1 turno y ganan a Doton.',
   SUIT101B: 'Tus jutsus Suiton empujan y ganan a Katon.',
   YANG101B: 'Tus técnicas Yang cuestan menos Chakra (más descuento con cada nivel de rama, hasta 10).',
@@ -45,7 +46,7 @@ const RESUMENES: Record<string, string> = {
 
 /** Nombre del jutsu base → ID, para quien no tiene el ID a mano (la demo web). */
 const POR_NOMBRE: Record<string, string> = {
-  Bukijutsu: 'BUKI101B', 'Instinto De Supervivencia': 'RESI101B', Doton: 'DOTO101B', Katon: 'KATO101B', Raiton: 'RAIT101B',
+  Bukijutsu: 'BUKI101B', 'Instinto De Supervivencia': 'RESI101B', Doton: 'DOTO101B', Katon: 'KATO101B', Fuuton: 'FUUT101B', Raiton: 'RAIT101B',
   Suiton: 'SUIT101B', Yang: 'YANG101B', Yin: 'YIN101B', Kikaichu: 'ABUR101B', 'Karorī Kontorōru': 'AKIM101B', 'Hi No Ishi': 'SARU101B',
   Byakugō: 'SNJU101B', 'Kyōdai No En': 'AKIZ101B', 'Sakon No Chigiri': 'FUNA101B', 'Same No Ketsumyaku': 'HOSH101B',
   'Mizu Junkan': 'HOZU101B', Shikotsumyaku: 'KAGU101B', 'Saigenzai: Kotaro': 'KODO101B', 'Kiriki Shihai': 'TERU101B',

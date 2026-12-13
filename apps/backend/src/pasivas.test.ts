@@ -1,6 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+
+import { ESPECIALIDADES_PASIVAS } from '@shinobi/motor';
 import { describe, expect, it } from 'vitest';
 
+import { esDocumentoDeTecnicasPJ, tecnicasDe } from './documentos.js';
 import { pasivasDelPJ, textoPasivas } from './pasivas.js';
 
 const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
@@ -25,5 +29,33 @@ describe('pasivas del PJ (jutsu base «Pasiva» de sus árboles)', () => {
     expect(p[1]).toMatchObject({ arbol: 'Hoshigaki', efecto: '2 de Velocidad - 2 de Daño' });
     expect(p[2]!.efecto).toMatch(/−3 de Chakra/);
     expect(textoPasivas(p)).toContain('Same No Ketsumyaku (Hoshigaki, HOSH101B)');
+  });
+
+  it('añade las especialidades aprendidas que actúan como pasivas, no las demás', async () => {
+    const ficha = {
+      atributos: { FUE: 10, DES: 10, CCK: 10, INT: 10 },
+      datos: {
+        arboles: [
+          // Kansetsu Uchi es pasiva; Uke Nagashi es una maniobra que se declara.
+          { arbol: 'Taijutsu', documento: 'tecnicas-academia', ramas: [{ rama: 1, nivel: 1 }], especialidades: ['Kansetsu Uchi', 'Uke Nagashi'] },
+          { arbol: 'Fuuton', documento: 'elemento-fuuton', ramas: [{ rama: 1, nivel: 1 }], especialidades: ['Aramijutsu'] },
+        ],
+      },
+    };
+    const p = await pasivasDelPJ(ficha, rutaDocs);
+    expect(p.map((x) => x.id)).toEqual(['TAIJ203E', 'FUUT101B', 'FUUT301E']);
+    expect(p[0]!.resumen).toMatch(/Golpes Fuertes/);
+    expect(textoPasivas(p)).toContain('Kansetsu Uchi (Taijutsu, TAIJ203E): 1 de Lesión. En Entablar');
+  });
+
+  it('la lista de especialidades pasivas solo tiene especialidades que existen', () => {
+    const dir = `${rutaDocs}/`;
+    const todas = new Map<string, string>();
+    for (const f of readdirSync(dir).filter(esDocumentoDeTecnicasPJ)) {
+      for (const t of tecnicasDe(f, readFileSync(dir + f, 'utf8'))) todas.set(t.id, t.texto.split('\n')[0]!);
+    }
+    for (const id of ESPECIALIDADES_PASIVAS) {
+      expect(todas.get(id), id).toMatch(/\(Especialidad · /);
+    }
   });
 });

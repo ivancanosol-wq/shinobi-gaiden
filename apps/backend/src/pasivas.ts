@@ -1,4 +1,4 @@
-import { calcularEfecto, descuentoYinYang, leerDatosTecnica, naturalezaYinYang, resumenPasiva, type Atributos } from '@shinobi/motor';
+import { calcularEfecto, descuentoYinYang, esEspecialidadPasiva, leerDatosTecnica, naturalezaYinYang, resumenPasiva, type Atributos } from '@shinobi/motor';
 
 import { arbolDe, opcionTecnica } from './creacion.js';
 import { tecnicasDe } from './documentos.js';
@@ -9,7 +9,8 @@ import { leerDoc } from './prompts.js';
  * avisado»). Son los jutsu base marcados «Pasiva» de los árboles que tiene.
  * El motor calcula sus números con los atributos del PJ; el narrador decide
  * cuándo se cumplen las condiciones de la escena (bajo el agua, de noche…).
- * El descuento de Yin y Yang lo cobra directamente usar_tecnica.
+ * El descuento de Yin y Yang lo cobra directamente usar_tecnica. Detrás de cada
+ * jutsu base van las especialidades aprendidas que actúan como pasivas.
  */
 export interface PasivaPJ {
   arbol: string;
@@ -43,16 +44,33 @@ export async function pasivasDelPJ(ficha: { atributos: unknown; datos: unknown }
     }
     // Las invocaciones tienen un jutsu base por pacto en el mismo documento: el del árbol que se tiene.
     const prefijo = ACADEMIA.includes(nombre) ? `› ${nombre} ›` : documento === 'tecnicas-invocaciones' ? `› ${nombre} (` : '';
-    const base = tecnicas.filter((t) => t.lugar.includes(prefijo)).find((t) => /Jutsu base/i.test(t.lugar));
-    if (!base) continue;
+    const delArbol = tecnicas.filter((t) => t.lugar.includes(prefijo));
+    // Especialidades aprendidas que funcionan solas (motor especialidades-pasivas.ts, Ivan 13-12-2026).
+    const normal = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const suyas = new Set(lista(o.especialidades).map((e) => normal(cadena(e))));
+    const especiales: PasivaPJ[] = [];
+    for (const t of delArbol) {
+      if (!esEspecialidadPasiva(t.id) || !suyas.has(normal(t.nombre))) continue;
+      const op = opcionTecnica(t);
+      especiales.push({ arbol: nombre.replace(/^Clan\s+/, ''), nombre: op.nombre, id: t.id, efecto: op.efecto ? calcularEfecto(op.efecto, atr) : '', descripcion: op.descripcion, resumen: op.descripcion });
+    }
+    const base = delArbol.find((t) => /Jutsu base/i.test(t.lugar));
+    if (!base) {
+      res.push(...especiales);
+      continue;
+    }
     const parentesis = new RegExp(`\\((.*·\\s*${base.id})\\)`).exec(base.texto.split('\n')[0] ?? '')?.[1];
-    if (!parentesis || leerDatosTecnica(parentesis)?.naturaleza !== 'Pasiva') continue;
+    if (!parentesis || leerDatosTecnica(parentesis)?.naturaleza !== 'Pasiva') {
+      res.push(...especiales);
+      continue;
+    }
     const op = opcionTecnica(base);
     const yy = naturalezaYinYang(op.nombre);
     const efecto = yy
       ? `Técnicas ${yy}: −${descuentoYinYang(lista(o.ramas).map((r) => ({ nivel: Number((r as { nivel?: unknown })?.nivel) || 0 })))} de Chakra (lo cobra usar_tecnica)`
       : calcularEfecto(op.efecto, atr);
     res.push({ arbol: nombre.replace(/^Clan\s+/, ''), nombre: op.nombre, id: base.id, efecto, descripcion: op.descripcion, resumen: resumenPasiva(base.id) });
+    res.push(...especiales);
   }
   return res;
 }
@@ -60,5 +78,5 @@ export async function pasivasDelPJ(ficha: { atributos: unknown; datos: unknown }
 /** Para los prompts: una línea por pasiva. */
 export function textoPasivas(pasivas: PasivaPJ[]): string {
   if (!pasivas.length) return 'Ninguna.';
-  return pasivas.map((p) => `- ${p.nombre} (${p.arbol}, ${p.id}): ${p.efecto}. ${p.descripcion}`).join('\n');
+  return pasivas.map((p) => `- ${p.nombre} (${p.arbol}, ${p.id}): ${p.efecto ? `${p.efecto}. ` : ''}${p.descripcion}`).join('\n');
 }
