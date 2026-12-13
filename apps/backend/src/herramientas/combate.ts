@@ -16,6 +16,10 @@ import {
   resolverAtaque,
   tiradaSigilo,
   aplicarHeridasNPC,
+  intentarHuir,
+  cambiarRespiracion,
+  gastarAccion,
+  gastarHide,
   tirarIniciativa,
   accionSenjutsu,
   type AccionSenjutsu,
@@ -336,7 +340,13 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       };
       const oculto = sigiloDe('personaje');
       const busca = sigiloDe('buscador');
+      // Normas 13.6: en combate, un Hide por personaje y turno.
+      if (c) {
+        const m = gastarHide(participante(c, d.personaje, 'personaje'));
+        if (m) throw new ErrorHerramienta(m);
+      }
       const r = tiradaSigilo(oculto.valor, typeof d.reduccion === 'number' ? d.reduccion : 0, undefined, busca.valor);
+      if (c) await guardarCombate(ctx, c);
       return {
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo} = ${r.oculto}`,
         buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca} = ${r.busca}`,
@@ -545,7 +555,33 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, turno, terminar, senjutsu];
+  const situacion: Herramienta = {
+    definicion: {
+      name: 'huir_o_respirar',
+      description:
+        'accion «huir»: un participante declara que huye (normas 13.10; cuenta como acción). El motor compara su Velocidad con la de sus perseguidores y, en fin_de_turno, si sigue siendo más rápido que todos, escapa. Quien tiene Nunca Eludir no puede. accion «sin_aire»: empieza a aguantar la respiración (bajo el agua, en una nube de veneno; 13.1): aguanta 3 turnos y desde el 4.º pierde el 10 % de su Vida máxima por turno, que cobra fin_de_turno. accion «respira»: vuelve a respirar.',
+      input_schema: esquema({ participante: { type: 'string' }, accion: { type: 'string', enum: ['huir', 'sin_aire', 'respira'] } }),
+      strict: false,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.participante, 'participante');
+      let resumen: string;
+      if (d.accion === 'huir') {
+        const r = intentarHuir(p, c, p.esPJ ? rasgosDe(ctx.partida.ficha?.datos) : (p.rasgos ?? []));
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        const m = gastarAccion(p);
+        if (m) throw new ErrorHerramienta(m);
+        resumen = r.resumen;
+      } else if (d.accion === 'sin_aire' || d.accion === 'respira') resumen = cambiarRespiracion(p, d.accion === 'sin_aire');
+      else throw new ErrorHerramienta('«accion» debe ser huir, sin_aire o respira');
+      await guardarCombate(ctx, c);
+      return { resumen };
+    },
+  };
+
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, turno, terminar, senjutsu, situacion];
 }
 
 /** Normas 10.1: el PJ tiene Senjutsu si aprendió su árbol («Senjutsu (Gama)»). */

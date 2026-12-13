@@ -337,6 +337,7 @@ export type FaseNarrador = 'fuera' | 'combate';
 /** Solo existen dentro de un combate (enCombate en herramientas/combate.ts). */
 const SOLO_COMBATE = new Set([
   'senjutsu',
+  'huir_o_respirar',
   'resolver_ataque',
   'resistir_control',
   'desactivar_tecnica',
@@ -357,6 +358,7 @@ const SOLO_FUERA = new Set(['empezar_combate', 'empezar_mision', 'cambiar_rango_
 export const SIN_STRICT: Record<FaseNarrador, Set<string>> = {
   fuera: new Set([
     'prueba_atributo',
+    'cambiar_bingo',
     'pasar_dias',
     'leer_norma',
     'leer_documento',
@@ -370,6 +372,7 @@ export const SIN_STRICT: Record<FaseNarrador, Set<string>> = {
   ]),
   combate: new Set([
     'prueba_atributo',
+    'cambiar_vida_chakra',
     'leer_norma',
     'leer_documento',
     'leer_tecnica',

@@ -542,3 +542,17 @@ describe("pruebas fuera de combate (decisión de Ivan, 13-12-2026)", () => {
     expect(() => pruebaAtributo(1, 0)).toThrow();
   });
 });
+
+describe("tablas de Bingo y Vínculo (decisión de Ivan, 13-12-2026)", () => {
+  it("Bingo por alcance y gravedad; Vínculo por tipo de acto, marca una vez", async () => {
+    const { puntosBingo } = await import("./bingo.js");
+    const { puntosVinculo } = await import("./vinculo.js");
+    expect(puntosBingo("aldea", "grave", true)).toBe(10);
+    expect(puntosBingo("pais", "leve", false)).toBe(-11);
+    expect(puntosBingo("mundo", "media", true)).toBe(35);
+    expect(puntosBingo("irrelevante", "grave", false)).toBe(-0);
+    expect(puntosVinculo("trato", false)).toBe(-2);
+    expect(puntosVinculo("marca", true)).toBe(10);
+    expect(puntosVinculo("marca", true, true)).toHaveProperty("motivo");
+  });
+});

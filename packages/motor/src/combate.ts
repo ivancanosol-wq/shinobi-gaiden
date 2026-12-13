@@ -77,6 +77,15 @@ export interface Participante {
   agarradoPor?: string | null;
   /** Normas 10.1: Senjutsu, solo si lo tiene. */
   senjutsu?: EstadoSenjutsu;
+  /** Normas 13.9: grupo de NPC olvidables iguales (miembros al empezar). */
+  miembros?: number;
+  /** Turnos que lleva sin respirar (13.1); undefined si respira. */
+  sinAire?: number | null;
+  /** Intenta huir este turno (13.10). */
+  huyendo?: boolean;
+  /** Acciones (13.1) y Hide (13.6) que lleva este turno. */
+  acciones?: number;
+  hides?: number;
 }
 
 export type ModoSennin = "inicial" | "imperfecto" | "perfecto";
@@ -169,6 +178,7 @@ export function nuevoParticipante(d: DatosLuchador, esPJ = false): Participante 
     efectos: [],
     ultima: null,
     atrapado: 0,
+    ...(miembros > 1 ? { miembros } : {}),
     ...(d.rasgos?.length ? { rasgos: d.rasgos.filter((r) => RASGOS_COMBATE.includes(r)) } : {}),
   };
 }
@@ -430,8 +440,17 @@ function aplicarEfecto(p: Participante, e: EfectoActivo): void {
   const c = p.cuerpoActual;
   switch (e.nombre) {
     case "Sangrado":
-      c.salud -= 1; // básico: −1; medio y crítico, además, por turno (finDeTurno)
+      sangrar(p, 1); // básico: −1; medio y crítico, además, por turno (finDeTurno)
       break;
+    case "Infección": {
+      // Normas 14: los puntos de Infección se suman en uno solo.
+      const previa = p.efectos.find((x) => x.nombre === "Infección");
+      if (previa) {
+        previa.valor += e.valor;
+        return;
+      }
+      break;
+    }
     case "Lesión":
       c.velocidad -= RESTA_LESION[e.nivel!];
       break;
@@ -691,6 +710,8 @@ export function finDeTurno(c: Combate): string[] {
   const avisos: string[] = [];
   for (const p of c.participantes) {
     p.regenerado = false;
+    p.acciones = 0;
+    p.hides = 0;
     avisos.push(...finDeTurnoSenjutsu(p));
     if (p.tamano === "gigante") {
       const g = atributosEnCombate(p);
@@ -720,13 +741,44 @@ export function finDeTurno(c: Combate): string[] {
         p.vida = Math.max(0, p.vida - e.valor);
         avisos.push(`${p.nombre} recibe ${e.valor} de Daño por Turno (${p.vida} / ${p.vidaMax} PV).`);
       }
-      if (e.nombre === "Sangrado" && e.nivel === "medio") p.cuerpoActual.salud -= 1;
+      if (e.nombre === "Sangrado" && e.nivel === "medio") sangrar(p, 1);
       if (e.nombre === "Sangrado" && e.nivel === "crítico") {
         e.acumulado = (e.acumulado ?? 0) + 1; // −1 por turno acumulativo (+1 cada turno)
-        p.cuerpoActual.salud -= e.acumulado;
+        sangrar(p, e.acumulado);
       }
       if (e.nombre === "Confusión" && p.cuerpoActual.sigilo < p.cuerpo.sigilo) p.cuerpoActual.sigilo += 1;
       if (e.turnos !== null) e.turnos -= 1;
+    }
+    // Infección (decisión de Ivan, 13-12-2026): resta tantos PV como puntos al final del turno y sube 1.
+    const inf = p.efectos.find((x) => x.nombre === "Infección");
+    if (inf && inf.valor > 0) {
+      if (p.vida <= 0) avisos.push(`${p.nombre} estaba a 0 PV y la Infección le sigue dañando: muere (normas 13.2${p.esPJ ? "; muerte_del_pj" : ""}).`);
+      p.vida = Math.max(0, p.vida - inf.valor);
+      avisos.push(`${p.nombre} pierde ${inf.valor} PV por la Infección (${p.vida} / ${p.vidaMax} PV).`);
+      inf.valor += 1;
+    }
+    // Respiración (13.1; decisión de Ivan, 13-12-2026): aguanta 3 turnos; desde el 4.º pierde el 10 % de su Vida máxima por turno.
+    if (p.sinAire !== undefined && p.sinAire !== null) {
+      p.sinAire += 1;
+      if (p.sinAire > 3) {
+        const pierde = Math.max(1, Math.floor(p.vidaMax / 10));
+        if (p.vida <= 0) avisos.push(`${p.nombre} estaba a 0 PV y sigue sin aire: muere (normas 13.2${p.esPJ ? "; muerte_del_pj" : ""}).`);
+        p.vida = Math.max(0, p.vida - pierde);
+        avisos.push(`${p.nombre} lleva ${p.sinAire} turnos sin respirar: pierde ${pierde} PV (${p.vida} / ${p.vidaMax}).`);
+      } else avisos.push(`${p.nombre} lleva ${p.sinAire} de 3 turnos sin respirar.`);
+    }
+    // Huida (13.10): si sigue más rápido que todos sus perseguidores al acabar el turno, escapa.
+    if (p.huyendo) {
+      const persiguen = c.participantes.filter((x) => x.esPJ !== p.esPJ && !estaInconsciente(x));
+      if (estaInconsciente(p) || p.efectos.some((x) => x.nombre === "Parálisis" && p.cuerpoActual.velocidad <= 0)) {
+        p.huyendo = false;
+        avisos.push(`${p.nombre} no puede seguir huyendo.`);
+      } else if (persiguen.every((x) => p.cuerpoActual.velocidad > x.cuerpoActual.velocidad)) {
+        avisos.push(`${p.nombre} supera en Velocidad a sus perseguidores durante el turno completo: escapa (normas 13.10). ${p.esPJ ? "Termina el combate con terminar_combate." : "Ya no está en la escena."}`);
+      } else {
+        p.huyendo = false;
+        avisos.push(`${p.nombre} no consigue dejar atrás a sus perseguidores.`);
+      }
     }
     for (const e of p.efectos.filter((x) => x.turnos !== null && x.turnos <= 0)) {
       if (e.nombre === "Parálisis") p.cuerpoActual.velocidad = Math.min(p.cuerpo.velocidad, p.cuerpoActual.velocidad + e.valor);
@@ -747,6 +799,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (p.esPJ || verRivales) partes.push(`${p.chakra}/${p.chakraMax} de Chakra`);
       if (p.esquiva) partes.push(`Esquiva nivel ${p.esquiva.nivel} (${p.esquiva.potencial} de potencial)`);
       if (p.bloqueo) partes.push(`Bloqueo ${p.bloqueo.resistencia}`);
+      if (p.miembros) partes.push(`grupo: ${enPie(p)} de ${p.miembros} en pie (${accionesMaximas(p)} acciones por turno)`);
       if (p.tamano) partes.push(p.tamano === "gigante" ? `Gigante (Escudo ${p.escudo ?? 0})` : "Diminuto");
       const sj = (p.esPJ || verRivales) && textoSenjutsu(p);
       if (sj) partes.push(sj);
@@ -1002,6 +1055,8 @@ export function aplicarCuracion(p: Participante, efectos: EfectoCalculado[]): { 
       else for (const e of suyas) p.cuerpoActual.velocidad = Math.min(p.cuerpo.velocidad, p.cuerpoActual.velocidad + RESTA_LESION[e.nivel!]);
     }
   }
+  // Normas 14: la ayuda médica expulsa la Infección.
+  if (c.nivel && expulsarInfeccion(p)) curadas.push("Infección");
   return { pv, salud: p.cuerpoActual.salud - saludAntes, nivel: c.nivel, curadas };
 }
 
@@ -1194,4 +1249,108 @@ export function textoSenjutsu(p: Participante): string | null {
   if (!s) return null;
   if (s.estatua) return "estatua";
   return `chakra natural ${s.puntos}/${MAX_CHAKRA_NATURAL}${s.modo ? `, Modo Sennin ${s.modo} (reserva ${s.reserva}/${RESERVA_MODO[s.modo]})` : ""}`;
+}
+
+// ---------------------------------------------------------------------------
+// Acciones por turno, grupos y Restricción (normas 13.1, 13.6, 13.9 y 14)
+// ---------------------------------------------------------------------------
+
+/**
+ * Normas 13.9: miembros de un grupo que siguen en pie. Cada vez que el grupo
+ * pierde los PV de un miembro (PV del grupo ÷ miembros), cae uno.
+ */
+export function enPie(p: Participante): number {
+  if (!p.miembros) return p.vida > 0 ? 1 : 0;
+  const porMiembro = p.vidaMax / p.miembros;
+  return Math.max(0, Math.min(p.miembros, Math.ceil(p.vida / porMiembro - 1e-9)));
+}
+
+/** Normas 13.1 y 13.9: 3 acciones por turno; un grupo, 1 por miembro en pie (máximo 3). */
+export function accionesMaximas(p: Participante): number {
+  return p.miembros ? Math.min(3, enPie(p)) : 3;
+}
+
+/**
+ * Cuenta una acción del turno. Las reacciones (Esquiva, Bloqueo, choque) no
+ * cuentan. Devuelve el motivo si ya no le quedan.
+ */
+export function gastarAccion(p: Participante): string | null {
+  const max = accionesMaximas(p);
+  if ((p.acciones ?? 0) >= max) {
+    return p.miembros
+      ? `${p.nombre} ya ha hecho sus ${max} acciones este turno (1 por miembro en pie, normas 13.9).`
+      : `${p.nombre} ya ha hecho sus 3 acciones este turno (normas 13.1). Las reacciones (esquivar, bloquear, chocar) no cuentan.`;
+  }
+  p.acciones = (p.acciones ?? 0) + 1;
+  return null;
+}
+
+/** Normas 13.6: un Hide por turno. */
+export function gastarHide(p: Participante): string | null {
+  if ((p.hides ?? 0) >= 1) return `${p.nombre} ya ha hecho una acción oculta este turno (normas 13.6: un Hide por turno).`;
+  p.hides = (p.hides ?? 0) + 1;
+  return null;
+}
+
+const TOPE_RESTRICCION: Record<NivelIntensidad, number> = { básico: 4, medio: 3, crítico: 1 };
+
+/** Normas 14: con Restricción, nivel máximo de jutsu 4 (básica), 3 (media) o 1 (crítica). */
+export function topeRestriccion(p: Participante): number | null {
+  const r = p.efectos.filter((e) => e.nombre === "Restricción" && e.nivel);
+  return r.length ? Math.min(...r.map((e) => TOPE_RESTRICCION[e.nivel!])) : null;
+}
+
+/** Normas 14: superar el tope de Restricción bloquea 1 Tenketsu por nivel excedido. */
+export function castigoRestriccion(p: Participante, nivel: number): string | null {
+  const tope = topeRestriccion(p);
+  if (tope === null || nivel <= tope) return null;
+  const exceso = nivel - tope;
+  aplicarEfecto(p, { nombre: "Bloqueo", valor: exceso, nivel: null, turnos: null });
+  p.cuerpoActual.tenketsu = Math.max(0, p.cuerpoActual.tenketsu);
+  return `${p.nombre} lanza a nivel ${nivel} con Restricción (máximo ${tope}): se le bloquean ${exceso} Tenketsu (normas 14).`;
+}
+
+/** Pierde Salud por Sangrado; cada punto expulsa uno de Infección (normas 14). */
+function sangrar(p: Participante, n: number): void {
+  p.cuerpoActual.salud -= n;
+  const inf = p.efectos.find((x) => x.nombre === "Infección");
+  if (inf) {
+    inf.valor -= n;
+    if (inf.valor <= 0) p.efectos = p.efectos.filter((x) => x !== inf);
+  }
+}
+
+/** Normas 14: la ayuda médica expulsa la Infección. */
+export function expulsarInfeccion(p: Participante): boolean {
+  const antes = p.efectos.length;
+  p.efectos = p.efectos.filter((x) => x.nombre !== "Infección");
+  return p.efectos.length < antes;
+}
+
+/** Respiración (13.1): empieza o deja de aguantar la respiración. */
+export function cambiarRespiracion(p: Participante, sinAire: boolean): string {
+  if (sinAire) {
+    if (p.sinAire === undefined || p.sinAire === null) p.sinAire = 0;
+    return `${p.nombre} aguanta la respiración (${p.sinAire} de 3 turnos).`;
+  }
+  p.sinAire = null;
+  return `${p.nombre} vuelve a respirar.`;
+}
+
+/**
+ * Huir (normas 13.10): se declara como acción. Escapa si supera en Velocidad
+ * a todos sus perseguidores durante el turno completo (se comprueba en
+ * finDeTurno). Quien tiene Nunca Eludir no puede (normas 7).
+ */
+export function intentarHuir(p: Participante, c: Combate, rasgos: string[] = []): { resumen: string } | { motivo: string } {
+  if (rasgos.includes("Nunca Eludir")) return { motivo: `${p.nombre} tiene Nunca Eludir: no puede huir ni rendirse (normas 7).` };
+  if (estaInconsciente(p)) return { motivo: `${p.nombre} está inconsciente.` };
+  const persiguen = c.participantes.filter((x) => x.esPJ !== p.esPJ && !estaInconsciente(x));
+  const mas = persiguen.filter((x) => x.cuerpoActual.velocidad >= p.cuerpoActual.velocidad);
+  p.huyendo = true;
+  return {
+    resumen: mas.length
+      ? `${p.nombre} intenta huir, pero ${mas.map((x) => x.nombre).join(", ")} es igual o más rápido: si nada cambia, no escapará al final del turno.`
+      : `${p.nombre} huye con Velocidad ${p.cuerpoActual.velocidad}, más que sus perseguidores: si nadie lo frena este turno, escapa al final (fin_de_turno). También puede escapar con una acción sigilosa fuera de su vista (tirada_sigilo).`,
+  };
 }

@@ -522,3 +522,81 @@ describe("iniciativa (decisión de Ivan, 13-12-2026)", () => {
     expect(tirarIniciativa(c2, () => 0.5).empiezaPJ).toBe(true);
   });
 });
+
+describe("acciones, grupos, Restricción, Infección, respiración y huida", () => {
+  it("3 acciones por turno, un Hide; un grupo, 1 acción por miembro en pie", async () => {
+    const { gastarAccion, gastarHide, enPie, accionesMaximas } = await import("./combate.js");
+    const c = empezarCombate(pj, [{ ...ren, nombre: "Bandidos", miembros: 4 }]);
+    const [yo, g] = c.participantes as [ReturnType<typeof empezarCombate>["participantes"][0], ReturnType<typeof empezarCombate>["participantes"][0]];
+    expect(gastarAccion(yo)).toBeNull();
+    expect(gastarAccion(yo)).toBeNull();
+    expect(gastarAccion(yo)).toBeNull();
+    expect(gastarAccion(yo)).toMatch(/3 acciones/);
+    expect(gastarHide(yo)).toBeNull();
+    expect(gastarHide(yo)).toMatch(/un Hide/);
+    finDeTurno(c);
+    expect(gastarAccion(yo)).toBeNull();
+    // Grupo de 4: PV = 4 × vida ÷ 2; cae uno cada vez que pierde los PV de un miembro.
+    expect(enPie(g)).toBe(4);
+    expect(accionesMaximas(g)).toBe(3);
+    g.vida = Math.floor(g.vidaMax / 4); // queda uno
+    expect(enPie(g)).toBe(1);
+    expect(accionesMaximas(g)).toBe(1);
+    expect(gastarAccion(g)).toBeNull();
+    expect(gastarAccion(g)).toMatch(/miembro en pie/);
+  });
+
+  it("Restricción: tope de nivel y Tenketsu bloqueado por nivel excedido", async () => {
+    const { castigoRestriccion, topeRestriccion } = await import("./combate.js");
+    const yo = empezarCombate(pj, [ren]).participantes[0]!;
+    expect(castigoRestriccion(yo, 5)).toBeNull();
+    yo.efectos.push({ nombre: "Restricción", valor: 16, nivel: "medio", turnos: null });
+    expect(topeRestriccion(yo)).toBe(3);
+    expect(castigoRestriccion(yo, 3)).toBeNull();
+    expect(castigoRestriccion(yo, 5)).toMatch(/2 Tenketsu/);
+    expect(yo.cuerpoActual.tenketsu).toBe(8);
+  });
+
+  it("Infección: PV por turno que crecen; el Sangrado la expulsa y la cura médica también", async () => {
+    const { aplicarCuracion } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const yo = c.participantes[0]!;
+    yo.efectos.push({ nombre: "Infección", valor: 3, nivel: null, turnos: null });
+    const v = yo.vida;
+    finDeTurno(c);
+    expect(yo.vida).toBe(v - 3);
+    expect(yo.efectos.find((e) => e.nombre === "Infección")!.valor).toBe(4);
+    yo.efectos.push({ nombre: "Sangrado", valor: 16, nivel: "medio", turnos: null });
+    finDeTurno(c); // −5 PV, sube a 5; el Sangrado medio resta 1 de Salud y 1 de Infección
+    expect(yo.efectos.find((e) => e.nombre === "Infección")!.valor).toBe(4);
+    expect(aplicarCuracion(yo, [{ valor: 3, tipo: "de Curación" }]).curadas).toContain("Infección");
+  });
+
+  it("respiración: 3 turnos y después 10 % de la Vida máxima por turno", async () => {
+    const { cambiarRespiracion } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const yo = c.participantes[0]!;
+    cambiarRespiracion(yo, true);
+    finDeTurno(c);
+    finDeTurno(c);
+    finDeTurno(c);
+    expect(yo.vida).toBe(yo.vidaMax);
+    finDeTurno(c);
+    expect(yo.vida).toBe(yo.vidaMax - Math.floor(yo.vidaMax / 10));
+    cambiarRespiracion(yo, false);
+    finDeTurno(c);
+    expect(yo.vida).toBe(yo.vidaMax - Math.floor(yo.vidaMax / 10));
+  });
+
+  it("huir: escapa si es más rápido que todos al final del turno; Nunca Eludir no puede", async () => {
+    const { intentarHuir } = await import("./combate.js");
+    const c = empezarCombate({ ...pj, cuerpo: { ...cuerpo, velocidad: 15 } }, [ren]);
+    const yo = c.participantes[0]!;
+    expect(intentarHuir(yo, c, ["Nunca Eludir"])).toHaveProperty("motivo");
+    expect(intentarHuir(yo, c)).toHaveProperty("resumen");
+    expect(finDeTurno(c).join(" ")).toMatch(/escapa/);
+    const c2 = empezarCombate(pj, [ren]);
+    intentarHuir(c2.participantes[0]!, c2);
+    expect(finDeTurno(c2).join(" ")).toMatch(/no consigue/);
+  });
+});

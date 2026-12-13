@@ -310,16 +310,21 @@ describe('herramientas del narrador', () => {
       expect.objectContaining({ nombre: 'Ren', descripcion: 'Rival', notas: 'Envidia secreta', trato: 'Neutral', hechos: ['día 1: Ren le robó el turno en el examen.'] }),
       expect.objectContaining({ nombre: 'Nadie', error: expect.any(String) }),
     ]);
-    await expect(h('cambiar_vinculo').ejecutar({ nombre: 'Nadie', cambio: 3, motivo: 'x' })).rejects.toThrow(/guardar_npc/);
-    expect(await h('cambiar_vinculo').ejecutar({ nombre: 'ren', cambio: 8, motivo: 'le salvó' })).toMatchObject({ vinculo: 13 });
-    const r = await h('cambiar_vinculo').ejecutar({ nombre: 'Ren', cambio: 8, motivo: 'otra vez' });
-    expect(r).toMatchObject({ vinculo: 15 });
+    await expect(h('cambiar_vinculo').ejecutar({ nombre: 'Nadie', acto: 'trato', bueno: true, motivo: 'x' })).rejects.toThrow(/guardar_npc/);
+    // Tabla de Ivan (13-12-2026): importante ±5, marca ±10 (una vez por misión y NPC).
+    expect(await h('cambiar_vinculo').ejecutar({ nombre: 'ren', acto: 'importante', bueno: true, motivo: 'le salvó' })).toMatchObject({ cambio: 5, vinculo: 10 });
+    const r = await h('cambiar_vinculo').ejecutar({ nombre: 'Ren', acto: 'marca', bueno: true, motivo: 'otra vez' });
+    expect(r).toMatchObject({ cambio: 5, vinculo: 15 });
     expect(r).toHaveProperty('recorte');
+    await expect(h('cambiar_vinculo').ejecutar({ nombre: 'Ren', acto: 'marca', bueno: false, motivo: 'traición' })).rejects.toThrow(/una vez por misión/);
   });
 
   it('cambiar_bingo: tope de +10 para Academia (normas 9.3)', async () => {
     const { h } = preparar();
-    expect(await h('cambiar_bingo').ejecutar({ cambio: 25, motivo: 'salva a la aldea', muyGrave: false })).toMatchObject({ bingo: 10, nota: expect.any(String) });
+    // Tabla de Ivan (13-12-2026): otros países, grave = 25.
+    expect(await h('cambiar_bingo').ejecutar({ alcance: 'otros_paises', gravedad: 'grave', bueno: true, motivo: 'rescata a un dignatario', muyGrave: false })).toMatchObject({ cambio: 25, bingo: 10, nota: expect.any(String) });
+    expect(await h('cambiar_bingo').ejecutar({ alcance: 'aldea', gravedad: 'media', bueno: false, motivo: 'roba a un comerciante', muyGrave: false })).toMatchObject({ cambio: -5, bingo: 5 });
+    await expect(h('cambiar_bingo').ejecutar({ alcance: 'mundo', gravedad: 'grave', bueno: true, motivo: 'x', muyGrave: true })).rejects.toThrow(/solo resta/);
   });
 
   it('cambiar_inventario: recibe del catálogo, gasta munición y guarda la lista (normas 15)', async () => {
