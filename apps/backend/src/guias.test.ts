@@ -28,6 +28,8 @@ describe('guías de cada momento del narrador', () => {
     const base = { rutaDocs, ficha: 'f', origenes: 'o', mision: 'm', npcs: 'n', diario: 'd', historia: 'h', fecha: 'día 1' };
     const [fijo, variable] = await sistemaSesion({ ...base, guias: ['Guía: combate'] });
     expect(fijo!.text).toContain('## 1. Guía del narrador');
+    // El ritmo lo marca el jugador (normas 1.11, decisión de Ivan, 13-12-2026): va siempre.
+    expect(fijo!.text).toContain('### 1.11 El ritmo lo marca el jugador');
     expect(fijo!.text).not.toContain('## Guía: combate');
     expect(variable!.text).toContain('## Guía: combate');
     const [, sinGuia] = await sistemaSesion(base);
