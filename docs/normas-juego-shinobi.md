@@ -690,7 +690,7 @@ Los topes los aplica el motor (`packages/motor/src/bingo.ts`; tabla en `normas-j
   - Nivel 2: lo reconocen ninjas y habitantes de su país; en negativo, hay carteles con su cara.
   - Nivel 3: lo buscan criminales poderosos (positivo) o cazarrecompensas y aldeas (negativo).
   - Nivel 4: su nombre es historia (positivo), o aparece en el Libro Bingo con recompensa mundial (negativo).
-- **Crímenes contra la propia aldea** (matar a un aliado, destruir su ruta comercial): pueden acabar en juicio y expulsión (ninja renegado).
+- **Crímenes contra la propia aldea** (matar a un aliado, destruir su ruta comercial): la aldea es su casa, su familia y sus compañeros, así que suelen ir con gravedad «grave» y, si son matar o traicionar a alguien de su bando, como muy graves (9.1). Pueden acabar en juicio y expulsión (ninja renegado).
 - **Matar a un personaje con Bingo:** Claude decide el valor según lo ocurrido (matar a un criminal con Bingo negativo alto es un acto bueno; matar a un héroe es malo).
 - **Virtudes y defectos del Bingo** (sección 7): Primer Acto, Último Acto, Fama e Impopularidad. El doble de Fama y de Impopularidad en los actos de alcance «aldea» lo aplica `cambiar_bingo`.
 
