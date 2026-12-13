@@ -498,6 +498,7 @@ Tu rango limita hasta dónde llega tu fama, porque marca el alcance de lo que pu
 - **Sin límite de árboles ni de técnicas:** el PJ puede aprender todos los que quiera. El ritmo lo marcan las misiones de aprendizaje: una después de cada 3 misiones normales (sección 11).
 - **Lo que tienes desde el principio:** los árboles de Taijutsu, Defensa, Bukijutsu, Resistencia y el de tu clan, cada uno con su jutsu base. En los cuatro de academia conoces además las técnicas de sus tres ramas (sección 13.4), y al crear la ficha eliges en cada uno una rama, que empieza a nivel 1 con 2 de sus 6 mejoras. Además eliges **gratis una especialidad** de una de esas cuatro ramas (con Ninja Prodigio, dos, de árboles distintos; sección 7). En el de clan eliges una rama, que empieza activa a nivel 0. De clan, solo el tuyo, más las ramas de un ojo trasplantado si lo tienes.
 - **Tope según el nivel del personaje:** el nivel del PJ limita hasta dónde puede llegar en cada árbol y en cada técnica. Vale igual para los NPC.
+- **Especialidades en combate:** las que funcionan solas salen en tu ficha entre las pasivas y se aplican sin decir nada. Las que se usan cuando quieres (encadenar Golpes Rápidos, repartir una esfera en varias…) basta con decirlo al usar la técnica. Solo cuentan las que tienes; vale igual para los NPC.
 
 | Nivel del PJ | Nivel máximo de cada rama | Especialidades por árbol |
 |---|---|---|
@@ -612,7 +613,7 @@ Puedes aprender todas sus técnicas que quieras.
 **Chakra natural**
 - Lo reúnes **meditando**, inmóvil y con los ojos cerrados: **1 punto por turno, máximo 10**. En una Ciudad de Invocación reúnes el doble.
 - Si pasas de 10, pierdes el control y te conviertes en **estatua** de tu animal.
-- Hasta **3 Kage Bunshin** pueden meditar por ti y te dan sus puntos al ser destruidos.
+- Con la especialidad Bunshin Meisō, hasta **3 Kage Bunshin** pueden meditar por ti y te dan sus puntos al ser destruidos.
 - Gastar **1 punto** potencia un jutsu con [MCCKx2] de daño.
 
 **Modos Sennin**
@@ -641,7 +642,7 @@ Puedes aprender todas sus técnicas que quieras.
 - **Duración del turno:** un turno son unos **3 segundos** del mundo. Las técnicas que hablan de segundos de preparación se miden con esta escala.
 - **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que declaras en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Quién impacta antes: primero lo cuerpo a cuerpo, después lo de distancia; si son del mismo tipo, quien tenga más Velocidad (con la misma, quien tenga ventaja de Velocidad o de Destreza, 13.8).
 - **3 acciones por turno.** No cuentan como acción: moverse (se mide en m/s), esquivar y bloquear lo que haga el rival (son reacciones), y las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.), que cuentan como una.
-- Todos los jutsus tienen **1 turno de cooldown**. Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
+- Todos los jutsus tienen **1 turno de cooldown**, salvo lo que una especialidad deja sin él (los sellos Senju, los Golpes Rápidos encadenados con Rensoku Dageki). Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
 - **Moverse y saltar** se mide en m/s y puede hacerse mientras se ejecuta un jutsu. Desenvainar o sacar un objeto va junto con la acción que lo usa.
 - **Manos:** lanzar un jutsu requiere ambas manos, salvo que la técnica diga lo contrario.
 - **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.). Desde el cuarto pierde cada turno la décima parte de su Vida máxima.
@@ -716,7 +717,7 @@ Puedes aprender todas sus técnicas que quieras.
 - **Ventaja de Velocidad o de Destreza:** cuando una técnica ofensiva la tiene, esquivarla cuesta **1 punto más** de potencial de Esquiva. En una disputa de quién llega antes o de movimiento, quien tiene la ventaja gana el empate.
 - **Comparativa:** se enfrenta el atributo que indique la técnica del atacante, más sus bonos, contra el atributo del defensor, más los suyos. Gana el mayor; **en empate gana quien se defiende o resiste**.
 - **Liberarse:** cuesta una de las 3 acciones del turno. Quien está atrapado suma **+10 acumulativo por cada turno** que lleve atrapado, salvo que la técnica indique otro bono.
-- **Resistencias por defecto** (si la técnica no indica otra cosa), siempre contra la **Inteligencia** de quien lanza la técnica: control físico, con **Fuerza**; control mental, con **Destreza**; ilusión, con **Control de Chakra**. El árbol de Resistencia mejora estas comparativas.
+- **Resistencias por defecto** (si la técnica no indica otra cosa), siempre contra la **Inteligencia** de quien lanza la técnica (los controles del clan Nara, contra su **Control de Chakra**): control físico, con **Fuerza**; control mental, con **Destreza**; ilusión, con **Control de Chakra**. El árbol de Resistencia mejora estas comparativas.
 
 ### 13.10 Después del combate
 
