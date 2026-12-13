@@ -294,7 +294,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (más la comparativa de su técnica). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; más la comparativa de su técnica). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -326,7 +326,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const DEF = { control_fisico: 'FUE', control_mental: 'DES', ilusion: 'CCK' } as const;
       return {
         ...r,
-        comparan: `${NOMBRE[atr(d.atributo_atacante) ?? 'INT']} de ${a.nombre} contra ${NOMBRE[atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
+        comparan: `${NOMBRE[atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
         resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
       };
     },

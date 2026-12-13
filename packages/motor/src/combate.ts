@@ -912,7 +912,9 @@ export function resistir(
   con: { atacante?: keyof Atributos; defensor?: keyof Atributos } = {},
 ) {
   // Normas 14: al liberarse de una Inmovilización [X], X se suma a quien lo retiene.
-  const valorAtq = atributosEnCombate(atacante)[con.atacante ?? "INT"] + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/) + (liberandose ? inmovilizacion(defensor) : 0);
+  // Clan Nara (decisión de Ivan, 13-12-2026): sus controles van contra el Control de Chakra.
+  const porDefecto: keyof Atributos = atacante.ultima?.id.startsWith("NARA") ? "CCK" : "INT";
+  const valorAtq = atributosEnCombate(atacante)[con.atacante ?? porDefecto] + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/) + (liberandose ? inmovilizacion(defensor) : 0);
   const valorDef = atributosEnCombate(defensor)[con.defensor ?? ATRIBUTO_RESISTE[tipo]] + (liberandose ? 10 * defensor.atrapado : 0);
   const gana = ganaComparativa(valorAtq, valorDef);
   return { atacante: valorAtq, defensor: valorDef, gana };

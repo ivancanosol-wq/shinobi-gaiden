@@ -2,6 +2,8 @@
 
 Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama permite elegir 2 de sus 6 mejoras.
 
+Los controles de las técnicas Nara se resisten contra el **Control de Chakra** del usuario, no contra su Inteligencia (decisión de Ivan, 13-12-2026): el objetivo compara su atributo de resistencia (Fuerza ante un control físico) con el Control de Chakra del Nara.
+
 ### Jutsu base del árbol
 
 - **Kagemane No Jutsu** (Yin · Nivel cero · 25 de Chakra | 15 de Chakra por Turno · NARA101B)

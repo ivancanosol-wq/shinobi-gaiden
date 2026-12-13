@@ -771,4 +771,11 @@ describe("especialidades que aplica el motor (especialidades.ts)", () => {
     // Con la de la técnica: Control de Chakra de Ren (50).
     expect(resistir(r!, t!, "control_fisico", false, { atacante: "CCK" })).toMatchObject({ atacante: 50, defensor: 20 });
   });
+
+  it("los controles Nara se resisten contra el Control de Chakra", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(r!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[15, "de Rango"]]));
+    expect(resistir(r!, t!, "control_fisico")).toMatchObject({ atacante: 50, defensor: 20 });
+  });
 });
