@@ -389,6 +389,7 @@ export const SIN_STRICT: Record<FaseNarrador, Set<string>> = {
     'cambiar_tamano',
     'entablar_taijutsu',
     'regenerar_chakra',
+    'tecnica_npc',
   ]),
 };
 export const MAX_STRICT = 20;

@@ -11,6 +11,8 @@ import {
   estadoCombate,
   finDeTurno,
   motivoCooldown,
+  motivoDeclaradas,
+  declaradaIgnoraCooldown,
   nivelIntensidad,
   registrarTecnica,
   regenerarChakra,
@@ -460,6 +462,8 @@ describe("Senjutsu (normas 10.1)", () => {
     const yo = c.participantes[0]!;
     expect(accionSenjutsu(yo, { tipo: "meditar" })).toHaveProperty("motivo");
     yo.senjutsu = { puntos: 0, modo: null, reserva: 0 };
+    expect(accionSenjutsu(yo, { tipo: "meditar", clones: 1 })).toHaveProperty("motivo"); // sin Bunshin Meisō
+    yo.especialidades = ["SENJ201E"];
     accionSenjutsu(yo, { tipo: "meditar", ciudad: true, clones: 3 }); // 2 + 3
     expect(yo.senjutsu.puntos).toBe(5);
     expect(accionSenjutsu(yo, { tipo: "entrar", modo: "perfecto" })).toHaveProperty("motivo");
@@ -777,5 +781,56 @@ describe("especialidades que aplica el motor (especialidades.ts)", () => {
     const [t, r] = c.participantes;
     registrarTecnica(r!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[15, "de Rango"]]));
     expect(resistir(r!, t!, "control_fisico")).toMatchObject({ atacante: 50, defensor: 20 });
+  });
+
+  it("especialidades que se declaran: solo si las tiene y con la técnica que toca", () => {
+    const c = empezarCombate({ ...pj, especialidades: ["HYUG201E", "TAIJ103E", "RAIT102E"] }, [ren]);
+    const [t, r] = c.participantes;
+    expect(motivoDeclaradas(r!, { id: "HYUG002R", naturaleza: "Yang" }, ["HYUG201E"])).toMatch(/no tiene/);
+    expect(motivoDeclaradas(t!, { id: "TAIJ002R", naturaleza: "Taijutsu" }, ["TAIJ103E"])).toMatch(/no se puede usar/);
+    expect(motivoDeclaradas(t!, { id: "TAIJ001R", naturaleza: "Taijutsu" }, ["KATO202E"])).toMatch(/no es una especialidad que se declare/);
+    expect(motivoDeclaradas(t!, { id: "TAIJ001R", naturaleza: "Taijutsu" }, ["TAIJ103E"])).toBeNull();
+  });
+
+  it("Kaiten: el Hakke Kūshō dobla su daño base, una vez por combate", () => {
+    const c = empezarCombate({ ...pj, especialidades: ["HYUG201E"] }, [ren]);
+    const [t] = c.participantes;
+    const kusho = () => ({ ...tec("HYUG002R", "Hakke Kūshō", "Yang", 1, [[40, "de Daño"], [5, "de Rango"]]), dañoBase: 40 });
+    const a = kusho();
+    expect(registrarTecnica(t!, a, { con: ["HYUG201E"] })[0]).toMatch(/HYUG201E/);
+    expect(a.efectos[0]).toEqual({ valor: 80, tipo: "de Daño" });
+    expect(motivoDeclaradas(t!, { id: "HYUG002R", naturaleza: "Yang" }, ["HYUG201E"])).toMatch(/ya usó/);
+  });
+
+  it("Rensoku Dageki: Golpe Rápido encadenado sin daño base, con Empuje y sin cooldown", () => {
+    const c = empezarCombate({ ...pj, especialidades: ["TAIJ103E"] }, [ren]);
+    const [t] = c.participantes;
+    const golpe = () => ({ ...tec("TAIJ001R", "Golpe Rápido", "Taijutsu", 0, [[10, "de Daño"]]), dañoBase: 10 });
+    registrarTecnica(t!, golpe());
+    expect(motivoCooldown(t!, "TAIJ001R")).toMatch(/cooldown/);
+    expect(declaradaIgnoraCooldown(t!, "TAIJ001R", ["TAIJ103E"])).toBe(true);
+    const g = { ...tec("TAIJ001R", "Golpe Rápido", "Taijutsu", 1, [[16, "de Daño"]]), dañoBase: 10 }; // 6 de una mejora
+    registrarTecnica(t!, g, { con: ["TAIJ103E"] });
+    expect(g.efectos.find((e) => e.tipo === "de Daño")?.valor).toBe(6);
+    expect(g.efectos.some((e) => /Empuje/.test(e.tipo))).toBe(true);
+  });
+
+  it("Raikyū: el daño del Denkō Tama se reparte entre las esferas y el Electro sigue entero", () => {
+    const c = empezarCombate({ ...pj, especialidades: ["RAIT102E"] }, [ren]);
+    const [t] = c.participantes;
+    expect(motivoDeclaradas(t!, { id: "RAIT001R", naturaleza: "Raiton" }, ["RAIT102E"])).toMatch(/cuántas partes/);
+    expect(motivoDeclaradas(t!, { id: "RAIT001R", naturaleza: "Raiton" }, ["RAIT102E:99"])).toMatch(/cuántas partes/);
+    const bola = tec("RAIT001R", "Denkō Tama No Jutsu", "Raiton", 1, [[20, "de Daño"], [2, "de Parálisis por Electro"]]);
+    registrarTecnica(t!, bola, { con: ["RAIT102E:2"] });
+    expect(bola.efectos).toEqual([{ valor: 10, tipo: "de Daño" }, { valor: 2, tipo: "de Parálisis por Electro" }]);
+  });
+
+  it("Kansetsu Dageki: el Agarre hace daño y Lesión fuera del entablado", () => {
+    const c = empezarCombate({ ...pj, especialidades: ["TAIJ302E"] }, [ren]);
+    const [t] = c.participantes;
+    const agarre = tec("TAIJ003R", "Agarre", "Taijutsu", 1, [[20, "de Comparativa en Control Físico"]]);
+    registrarTecnica(t!, agarre, { porTurno: 25 });
+    expect(agarre.efectos.some((e) => e.tipo === "de Daño")).toBe(true);
+    expect(agarre.efectos.some((e) => /Lesión/.test(e.tipo))).toBe(true);
   });
 });
