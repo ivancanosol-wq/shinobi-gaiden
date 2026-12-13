@@ -213,6 +213,77 @@ describe('herramientas del narrador', () => {
     await expect(h('fin_de_turno').ejecutar({})).rejects.toThrow(/No hay ningún combate/);
   });
 
+  it('después del combate: heridas, tratamientos, noches y NPC que repiten (normas 13.10)', async () => {
+    const { h, partida, estado } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const rival = { nombre: 'Bandido', miembros: 1, rasgos: [], FUE: 10, DES: 10, CCK: 10, INT: 10, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 };
+    await h('empezar_combate').ejecutar({ rivales: [rival] });
+    type P = { vida: number; efectos: { nombre: string }[]; cuerpoActual: { velocidad: number; salud: number } };
+    const enCombate = () => (estado.mision!.estado.combate as { participantes: P[] }).participantes;
+    // Le dejan una Lesión crítica (−5 Velocidad) y un Sangrado básico; el Bandido queda a 30 PV.
+    const yo = enCombate()[0]!;
+    yo.efectos.push({ nombre: 'Lesión', valor: 30, nivel: 'crítico', turnos: null } as never, { nombre: 'Sangrado', valor: 2, nivel: 'básico', turnos: null } as never);
+    yo.cuerpoActual.velocidad -= 5;
+    yo.cuerpoActual.salud -= 1;
+    enCombate()[1]!.vida = 30;
+    await expect(h('cambiar_vida_chakra').ejecutar({ vida: 0, chakra: 0, tratamiento: 'vendaje', motivo: 'x' })).rejects.toThrow(/fuera de combate/);
+    await expect(h('pasar_dias').ejecutar({ dias: 1, descansa: true, motivo: 'x' })).rejects.toThrow(/combate/);
+    const fin = (await h('terminar_combate').ejecutar({ motivo: 'huye' })) as Record<string, unknown>;
+    expect(fin.secuelasPJ).toBe('Lesión crítico, Sangrado básico (Velocidad −5, Salud −1)');
+    // Siguiente combate: el PJ entra herido y el Bandido, con los PV que le quedaban.
+    await h('empezar_combate').ejecutar({ rivales: [rival] });
+    expect(enCombate()[0]!.cuerpoActual).toMatchObject({ velocidad: 4, salud: 8 });
+    expect(enCombate()[1]!.vida).toBe(30);
+    await h('terminar_combate').ejecutar({ motivo: 'gana' });
+    // El vendaje cura el Sangrado leve, no la Lesión crítica.
+    expect(await h('cambiar_vida_chakra').ejecutar({ vida: 0, chakra: 0, tratamiento: 'vendaje', motivo: 'venda' })).toMatchObject({ curado: 'Sangrado básico', heridas: expect.stringContaining('Lesión') });
+    // Una noche: PV y Chakra al máximo, y el Bandido también descansa.
+    Object.assign(partida.ficha!, { vidaActual: 50, chakraActual: 20 });
+    expect(await h('pasar_dias').ejecutar({ dias: 2, descansa: true, motivo: 'viaje' })).toMatchObject({ fecha: 'día 3, primavera, año 100', vida: '195 / 195', chakra: '220 / 220' });
+    expect(partida.diaMundo).toBe(3);
+    expect(estado.mision!.estado.heridasNPC).toBeUndefined();
+    // El hospital cura la Lesión crítica.
+    expect(await h('cambiar_vida_chakra').ejecutar({ vida: 0, chakra: 0, tratamiento: 'hospital', motivo: 'hospital' })).toMatchObject({ curado: 'Lesión crítico' });
+    expect(estado.mision!.estado.secuelasPJ).toBeUndefined();
+  });
+
+  it('prueba_atributo: 1d20 + modificador, como mucho una por respuesta', async () => {
+    const { h } = preparar();
+    const r = (await h('prueba_atributo').ejecutar({ atributo: 'CCK', dificultad: 15, motivo: 'caminar por el agua' })) as { tirada: string; resultado: string };
+    expect(r.tirada).toMatch(/^1d20 \(\d+\) \+ MCCK \(1\) = \d+ contra 15$/);
+    expect(['lo logra', 'falla']).toContain(r.resultado);
+    await expect(h('prueba_atributo').ejecutar({ atributo: 'FUE', dificultad: 10, motivo: 'otra' })).rejects.toThrow(/como mucho una/);
+  });
+
+  it('fuera de combate, una técnica sanadora (Katsuyu) cura PV y cierra heridas críticas', async () => {
+    const { h, partida, estado } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await expect(h('aplicar_curacion').ejecutar({ usuario: 'Tsunade', objetivo: 'Hinoka' })).rejects.toThrow(/No hay ninguna técnica sanadora/);
+    estado.mision!.estado.secuelasPJ = { efectos: [{ nombre: 'Lesión', valor: 30, nivel: 'crítico', turnos: null }], resta: { velocidad: 5 } };
+    Object.assign(partida.ficha!, { vidaActual: 20 });
+    const numeros = { FUE: 20, DES: 30, CCK: 60, INT: 50, salud: 12, velocidad: 12, tenketsu: 12, sigilo: 12 };
+    const t = (await h('tecnica_npc').ejecutar({ npc: 'Tsunade', id: 'INBA001R', mejoras: [], numeros })) as { efectos: string[] };
+    expect(t.efectos.join(' ')).toMatch(/120/);
+    const r = await h('aplicar_curacion').ejecutar({ usuario: 'Tsunade', objetivo: 'Hinoka' });
+    expect(r).toMatchObject({ recuperado: 120, vida: '140 / 195', nivel: 'crítico', heridasCuradas: 'Lesión crítico' });
+    expect(estado.mision!.estado.secuelasPJ).toBeUndefined();
+    expect(estado.mision!.estado.curacion).toBeUndefined();
+  });
+
+  it('pasar_dias: cumpleaños y sin descanso no recupera', async () => {
+    const { h, partida } = preparar({ inventario: [], basicos: { edad: 12, estacionCumple: 'Verano' } });
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    Object.assign(partida.ficha!, { vidaActual: 50 });
+    const r = await h('pasar_dias').ejecutar({ dias: 90, descansa: false, motivo: 'vigilancia' });
+    expect(r).toMatchObject({ vida: '50 / 195', cumpleanos: expect.stringContaining('13') });
+  });
+
+  it('cambiar_vida_chakra: daño con 0 PV avisa de muerte (normas 13.2)', async () => {
+    const { h } = preparar();
+    await h('cambiar_vida_chakra').ejecutar({ vida: -999, chakra: 0, tratamiento: 'ninguno', motivo: 'golpe' });
+    expect(await h('cambiar_vida_chakra').ejecutar({ vida: -1, chakra: 0, tratamiento: 'ninguno', motivo: 'otro golpe' })).toHaveProperty('muerte');
+  });
+
   it('muerte_del_pj solo con el PJ inconsciente (normas 13.2)', async () => {
     const { h, registro } = preparar();
     await expect(h('muerte_del_pj').ejecutar({ causa: 'x' })).rejects.toThrow(ErrorHerramienta);
@@ -239,16 +310,21 @@ describe('herramientas del narrador', () => {
       expect.objectContaining({ nombre: 'Ren', descripcion: 'Rival', notas: 'Envidia secreta', trato: 'Neutral', hechos: ['día 1: Ren le robó el turno en el examen.'] }),
       expect.objectContaining({ nombre: 'Nadie', error: expect.any(String) }),
     ]);
-    await expect(h('cambiar_vinculo').ejecutar({ nombre: 'Nadie', cambio: 3, motivo: 'x' })).rejects.toThrow(/guardar_npc/);
-    expect(await h('cambiar_vinculo').ejecutar({ nombre: 'ren', cambio: 8, motivo: 'le salvó' })).toMatchObject({ vinculo: 13 });
-    const r = await h('cambiar_vinculo').ejecutar({ nombre: 'Ren', cambio: 8, motivo: 'otra vez' });
-    expect(r).toMatchObject({ vinculo: 15 });
+    await expect(h('cambiar_vinculo').ejecutar({ nombre: 'Nadie', acto: 'trato', bueno: true, motivo: 'x' })).rejects.toThrow(/guardar_npc/);
+    // Tabla de Ivan (13-12-2026): importante ±5, marca ±10 (una vez por misión y NPC).
+    expect(await h('cambiar_vinculo').ejecutar({ nombre: 'ren', acto: 'importante', bueno: true, motivo: 'le salvó' })).toMatchObject({ cambio: 5, vinculo: 10 });
+    const r = await h('cambiar_vinculo').ejecutar({ nombre: 'Ren', acto: 'marca', bueno: true, motivo: 'otra vez' });
+    expect(r).toMatchObject({ cambio: 5, vinculo: 15 });
     expect(r).toHaveProperty('recorte');
+    await expect(h('cambiar_vinculo').ejecutar({ nombre: 'Ren', acto: 'marca', bueno: false, motivo: 'traición' })).rejects.toThrow(/una vez por misión/);
   });
 
   it('cambiar_bingo: tope de +10 para Academia (normas 9.3)', async () => {
     const { h } = preparar();
-    expect(await h('cambiar_bingo').ejecutar({ cambio: 25, motivo: 'salva a la aldea', muyGrave: false })).toMatchObject({ bingo: 10, nota: expect.any(String) });
+    // Tabla de Ivan (13-12-2026): otros países, grave = 25.
+    expect(await h('cambiar_bingo').ejecutar({ alcance: 'otros_paises', gravedad: 'grave', bueno: true, motivo: 'rescata a un dignatario', muyGrave: false })).toMatchObject({ cambio: 25, bingo: 10, nota: expect.any(String) });
+    expect(await h('cambiar_bingo').ejecutar({ alcance: 'aldea', gravedad: 'media', bueno: false, motivo: 'roba a un comerciante', muyGrave: false })).toMatchObject({ cambio: -5, bingo: 5 });
+    await expect(h('cambiar_bingo').ejecutar({ alcance: 'mundo', gravedad: 'grave', bueno: true, motivo: 'x', muyGrave: true })).rejects.toThrow(/solo resta/);
   });
 
   it('cambiar_inventario: recibe del catálogo, gasta munición y guarda la lista (normas 15)', async () => {

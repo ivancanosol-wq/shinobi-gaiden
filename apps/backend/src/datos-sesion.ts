@@ -1,5 +1,5 @@
 import type { Atributos, Cuerpo } from '@shinobi/motor';
-import { Prisma, type PrismaClient, type RangoMision, type RangoShinobi, type TipoMision } from '@prisma/client';
+import { Prisma, type Estacion, type PrismaClient, type RangoMision, type RangoShinobi, type TipoMision } from '@prisma/client';
 
 /**
  * Acceso a la base de datos para la Sesión: la misión en curso, los NPC
@@ -89,7 +89,7 @@ export interface DatosSesion {
     },
   ): Promise<void>;
   actualizarFicha(partidaId: string, cambios: CambiosFicha): Promise<void>;
-  actualizarPartida(partidaId: string, cambios: { marcaBingo?: number; terminada?: boolean }): Promise<void>;
+  actualizarPartida(partidaId: string, cambios: { marcaBingo?: number; terminada?: boolean; diaMundo?: number; estacionMundo?: Estacion; anioMundo?: number }): Promise<void>;
   guardarNpc(partidaId: string, npc: Omit<NpcSesion, 'id'>): Promise<NpcSesion>;
   actualizarNpc(npcId: string, cambios: { vinculo?: number; estado?: string; ficha?: Record<string, unknown> }): Promise<void>;
   /** Anota un hecho; si se refiere a NPC, va ligado a ellos y solo se lee cuando salen. */

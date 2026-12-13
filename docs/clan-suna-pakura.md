@@ -2,12 +2,12 @@
 
 Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama permite elegir 2 de sus 6 mejoras.
 
-**Afinidad elemental:** Shakuton (Kekkei Genkai que fusiona Katon y Fūton); ambos elementos son obligatorios y se elige uno como inicial. **Se puede enseñar como estilo:** No (depende de rasgos biológicos).
+**Afinidad elemental:** Shakuton (Kekkei Genkai que fusiona Katon y Fuuton); ambos elementos son obligatorios y se elige uno como inicial. **Se puede enseñar como estilo:** No (depende de rasgos biológicos).
 
 ### Jutsu base del árbol
 
 - **Pasiva Pakura** (Pasiva · Nivel cero · Sin coste indicado · PAKU101B)
-  - La sangre de los Pakura se mantiene siempre a 50 grados centígrados y forma el elemento Shakuton (Quemar), resultado de Katon y Fūton. Su temperatura y su total control de la llama les dan resistencia a las técnicas Katon. Además, su sangre quema al contacto: quien la toque recibe daño por quemadura.
+  - La sangre de los Pakura se mantiene siempre a 50 grados centígrados y forma el elemento Shakuton (Quemar), resultado de Katon y Fuuton. Su temperatura y su total control de la llama les dan resistencia a las técnicas Katon. Además, su sangre quema al contacto: quien la toque recibe daño por quemadura.
   - **Efecto:** [MCCKx1] de Daño por Sangre - [MCCKx1] de Resistencia a Katon
 
 ### Rama 1
@@ -49,10 +49,10 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Shakuton: Hinotama** (Especialidad · Nivel 2 · 20 de Chakra por Sol · PAKU201E)
   - Mejora del Boru Kasai No Jutsu; requiere haber lanzado los soles. Tras lanzarlos, el usuario junta las palmas en un sello y emite chakra hacia los soles para hacerlos explotar en 5 metros de radio.
-  - **Efecto:** [CCK/2] de Daño por Explosión - [MCCKx1] de Radio
+  - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Radio
 - **Shakuton: Kajosatsu** (Especialidad · Nivel 4 · 45 de Chakra por Sol, 30 de Chakra por Turno por Sol · PAKU202E)
   - El usuario crea tres soles de medio metro que levitan formando un círculo a su alrededor. Salen disparados en línea recta cuando él quiere; si no, se quedan a su lado. Cuando uno impacta, penetra en el cuerpo del enemigo y empieza a deshidratarlo rápidamente, reduciendo su Fuerza y su Velocidad.
-  - **Efecto:** [CCK/2] de Daño por Sol - [-1] de Fuerza y Velocidad por Sol Impactado
+  - **Efecto:** [CCK/2] de Daño - [-1] de Fuerza y Velocidad por Sol Impactado
 - **Shakuton: Shokyaku No Bureizu** (Especialidad · Nivel 5 · 65 de Chakra · PAKU203E)
   - El usuario genera en la palma de su mano un sol de 5 metros de diámetro y puede lanzarlo hasta 40 metros. Al impactar provoca una explosión de 15 metros de radio que daña a todos los que estén en el área.
   - **Efecto:** [CCKx2] de Daño - [MCCKx10] de Radio

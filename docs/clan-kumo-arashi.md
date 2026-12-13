@@ -14,7 +14,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Ranton: Reizumi** (Ninjutsu · Nivel 1 · 10 de Chakra · ARAS001R)
   - El shinobi alza dos dedos hacia una dirección y lanza una bola de rayo contenido y fluido, capaz de rebotar dos veces con bastante precisión. Con cada rebote, su daño aumenta.
-  - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Daño por Rebote
+  - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Daño
 
 **Especialidades**
 
@@ -23,10 +23,10 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCK/2] de Daño (Cerca) - [MCCKx1] de Daño (Lejos)
 - **Ranton: Reizā Sākasu** (Especialidad · Nivel 4 · 85 de Chakra · ARAS102E)
   - Tras una tanda de sellos, el shinobi acumula chakra en las manos unidas durante dos segundos. Lanza una salva de 5 rayos, uno tras otro con medio segundo de retardo, en un cono de 40 metros. Si dañan al rival, paralizan la zona afectada durante un turno; si recibe más de un impacto, queda paralizado por completo un turno. Puede dirigir con un poco de precisión los 5 rayos para elegir mejor a su rival dentro del cono, sin giros bruscos.
-  - **Efecto:** [CCK/2] de Daño por Rayo - [MDESx1] de Parálisis en Turnos
+  - **Efecto:** [CCK/2] de Daño - [MDESx1] de Parálisis en Turnos
 - **Ranton: Kōga / Hibana Kyuu** (Especialidad · Nivel 4 · 80 de Chakra · ARAS103E)
   - Kōga: el usuario inspira aire y, tras dos segundos, exhala un fino rayo de energía por la boca, capaz de atravesar el cuerpo humano e incluso cortarlo como una sierra si está expuesto. Hibana Kyuu: concentra chakra eléctrico en las manos durante un turno y, al siguiente, crea entre ellas una esfera de Ranton celeste y violácea de 30 centímetros que lanza hasta 60 metros. Al impactar explota y crea un área de electricidad descontrolada de 10 metros de radio; si acierta de lleno, causa una Lesión grave en el miembro alcanzado.
-  - **Efecto:** [CCKx1] de Daño (Kōga) - [CCKx2] de Daño y Lesión grave - [MCCKx10] de Radio (Hibana Kyuu)
+  - **Efecto:** [CCKx1] de Daño (Kōga) - [CCKx2] de Daño - Lesión grave - [MCCKx10] de Radio (Hibana Kyuu)
 
 **Mejoras**
 
@@ -42,17 +42,17 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Rama 2
 
 - **Ranton: Kouten / Ranton: Reizāmaku** (Ninjutsu · Nivel 2 · 45 de Chakra (Kouten), 60 de Chakra (Reizāmaku) · ARAS002R)
-  - Kouten: tras una tanda de sellos, el shinobi genera una capa de chakra Ranton que recubre su cuerpo durante 2 turnos. Bloquea armas arrojadizas, cortantes o contundentes de metal, así como un taijutsu por turno de nivel igual o inferior, desviándolo con una leve descarga que no causa daño, y reduce el daño de ninjutsus (el Fūton la ignora). Reizāmaku (el shinobi carga los puños con chakra brillante y los clava en el suelo): crea un segundo después una formación de plasma, a elegir entre una barrera de 2 metros de alto y 3 de ancho, o un cubo de 2x2 abierto por arriba que se cierra tras dos segundos.
+  - Kouten: tras una tanda de sellos, el shinobi genera una capa de chakra Ranton que recubre su cuerpo durante 2 turnos. Bloquea armas arrojadizas, cortantes o contundentes de metal, así como un taijutsu por turno de nivel igual o inferior, desviándolo con una leve descarga que no causa daño, y reduce el daño de ninjutsus (el Fuuton la ignora). Reizāmaku (el shinobi carga los puños con chakra brillante y los clava en el suelo): crea un segundo después una formación de plasma, a elegir entre una barrera de 2 metros de alto y 3 de ancho, o un cubo de 2x2 abierto por arriba que se cierra tras dos segundos.
   - **Efecto:** [CCKx1] de Resistencia
 
 **Especialidades**
 
 - **Ranton: Raiunkōha** (Especialidad · Nivel 2 · 35 de Chakra, 20 de Chakra por Turno · ARAS201E)
   - El ninja convoca una cúpula de nubes de tormenta a su alrededor, de 1 metro de radio. Se electrifica y electrocuta a quien se acerque demasiado. Al ser muy oscuras, impiden la visión.
-  - **Efecto:** [CCK/2] de Daño al Contacto - [MDESx1] de Reducción de Visión
+  - **Efecto:** [CCK/2] de Daño - [MDESx1] de Reducción de Visión
 - **Ranton: Reisenkaku** (Especialidad · Nivel 3 · 45 de Chakra, 30 de Chakra por Turno · ARAS202E)
   - Tras los sellos, el usuario expulsa una pequeña nube de tormenta de 1 metro de radio que puede dirigir en cualquier momento a un máximo de 25 metros de distancia y 30 de altura. Solo con apuntar hacia ella, ejecuta remotamente cualquier jutsu Ranton de nivel igual o inferior a 3, con daño potenciado.
-  - **Efecto:** [MCCKx2] de Daño Remoto
+  - **Efecto:** [MCCKx2] de Daño
 - **Kesshou No Sensen** (Especialidad · Nivel 3 · 45 de Chakra, 30 de Chakra por Turno · ARAS203E)
   - El usuario acumula ráfagas de energía Ranton en manos y piernas y puede elevarse por los aires al liberarlas. Su Velocidad de vuelo depende de su Control de Chakra y requiere las cuatro extremidades para moverse bien. Durante el vuelo puede realizar técnicas con normalidad, pero si moldea chakra con las manos o hace sellos, queda estático donde esté. Altura máxima de vuelo: 35 metros.
   - **Efecto:** [MCCKx1] de Velocidad en Vuelo
@@ -81,7 +81,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCKx1] de Daño - [MCCKx5] de Radio
 - **Ranton: Renzokusen** (Especialidad · Nivel 5 · 120 de Chakra · ARAS302E)
   - Sin necesidad de sellos, el shinobi apunta a un objetivo con dos dedos y carga energía Ranton en la punta. Tras dos segundos de concentración, dispara cinco rayos eléctricos que siguen un recorrido rápido y recto, de hasta 80 metros, uno tras otro con medio segundo de diferencia; puede mover la mano siguiendo al objetivo sin moverse del sitio. Si hace sellos antes de la técnica, lanza en su lugar un único rayo más poderoso y concentrado.
-  - **Efecto:** [CCK/2] de Daño por Rayo - [CCKx2] de Daño y Lesión (Rayo Único)
+  - **Efecto:** [CCK/2] de Daño - [CCKx2] de Daño y Lesión (Rayo Único)
 - **Ranton: Rankiryū** (Especialidad · Nivel 5 · 135 de Chakra · ARAS303E)
   - Tras los sellos, el usuario convoca una nube de tormenta que se eleva hasta el cielo y crece hasta abarcar 30 metros de radio. Durante el primer turno chisporrotea y se oyen truenos. En el segundo turno descarga una lluvia de relámpagos en todo el área bajo ella, con ventaja de Destreza, dejando un cráter. A quien impacta a 5 metros del epicentro le causa una Lesión grave.
   - **Efecto:** [CCKx2] de Daño - [MCCKx10] de Radio - Lesión grave en el Epicentro

@@ -4,7 +4,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 ### Jutsu base del árbol
 
-- **Fuuton** (Base · Nivel cero · Sin coste indicado · FUUT101B)
+- **Fuuton** (Pasiva · Nivel cero · Sin coste indicado · FUUT101B)
   - Los jutsus que aplican Ráfaga causan daño por Sangrado al objetivo. Todo jutsu de naturaleza Fuuton aplica Ráfaga automáticamente al impactar. Los jutsus Fuuton tienen ventaja elemental sobre los Raiton y hacen daño adicional al chocar contra ellos.
   - **Efecto:** [MCCKx1] de Sangrado por Ráfaga - [MCCKx10] de Daño por Ventaja Elemental: Raiton
 

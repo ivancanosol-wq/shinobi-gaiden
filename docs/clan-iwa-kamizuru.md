@@ -21,11 +21,13 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Hachikuton No Jutsu** (Especialidad · Nivel 2 · 25 de Chakra por Abeja · KAMI101E)
-  - Primera técnica en la que el género del shinobi afecta al resultado. Estas Ninhachi se camuflan en los enjambres y pueden separarse. Masculino: el shinobi invoca abejas explosivas que dañan al rival. Femenino: la shinobi invoca abejas venenosas que, al explotar, drenan chakra del rival. Crea 1 abeja y gana una más con los niveles que adquiera en el árbol, hasta un máximo de 4.
-  - **Efecto:** [CCK/2] de Daño repartido entre las Abejas (Masculino) - [CCK/2] de Chakra Drenado repartido entre las Abejas (Femenino)
+  - Primera técnica en la que el género del shinobi afecta al resultado. Estas Ninhachi se camuflan en los enjambres y pueden separarse. Masculino: el shinobi invoca abejas explosivas que dañan al rival. Femenino: la shinobi invoca abejas venenosas que, al explotar, drenan chakra del rival. Crea 1 abeja y gana una más con los niveles que adquiera en el árbol, hasta un máximo de 4. El efecto se reparte entre las abejas.
+  - **Efecto (Masculino):** [CCK/2] de Daño
+  - **Efecto (Femenino):** [CCK/2] de Chakra Drenado
 - **Yochu No Jutsu** (Especialidad · Nivel 3 · 45 de Chakra · KAMI102E)
   - También depende del género. Masculino: el shinobi alza las manos al cielo y de sus antebrazos salen aguijones de Ninhachi que puede usar como katanas, cubriendo sus manos (no puede hacer sellos); si golpea al rival le introduce un potente veneno que dura 2 turnos. Femenino: la shinobi invoca larvas de Ninhachi y, tras poner las manos en el suelo, se esparcen en un radio de 25 metros y drenan chakra a todos los shinobi que no sean Kamizuru durante 3 turnos.
-  - **Efecto:** [CCKx1] de Daño y Veneno (Masculino) - [MCCKx5] de Radio y [CCK/2] de Chakra Drenado (Femenino)
+  - **Efecto (Masculino):** [CCKx1] de Daño - Veneno 2 turnos
+  - **Efecto (Femenino):** [CCK/2] de Chakra Drenado por Turno - [MCCKx5] de Radio
 - **Mitsubachi Dai Shūdan No Jutsu** (Especialidad · Nivel 4 · 50 de Chakra, 40 de Chakra por Turno · KAMI103E)
   - Tras los sellos, el shinobi alza los brazos y convoca una cantidad masiva de Ninhachi que lo rodean y atacan indiscriminadamente a los enemigos en un área de 45 metros durante 3 turnos, siempre que no realice otra técnica. Las Ninhachi son más violentas y tienen un veneno muy superior al de los enjambres normales, que reduce la Velocidad durante 4 turnos.
   - **Efecto:** [CCK/2] de Daño por Turno - [MDESx2] de Reducción de Velocidad - [MCCKx10] de Radio
@@ -83,10 +85,11 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [MCCKx2] de Daño del Clan - [MCCKx2] de Rango - [MDESx1] de Destreza
 - **Roiyaruzeri No Hachi** (Especialidad · Nivel 4 · 50 de Chakra · KAMI302E)
   - También depende del género, con el mismo procedimiento: el shinobi acumula chakra en la boca tras los sellos y toma la forma de jalea real, que puede consumir cualquier shinobi. Masculino: quien la toma gana Velocidad y más daño en sus ataques cuerpo a cuerpo durante 3 turnos. Femenino: quien la toma regenera Salud y Chakra cada turno durante 3 turnos.
-  - **Efecto:** [MDESx1] de Velocidad y [MCCKx1] de Daño Cuerpo a Cuerpo (Masculino) - [MCCKx2] de Salud y Chakra Regenerados por Turno (Femenino)
+  - **Efecto (Masculino):** [MDESx1] de Velocidad - [MCCKx1] de Daño Cuerpo a Cuerpo
+  - **Efecto (Femenino):** [MCCKx2] de Salud y Chakra Regenerados por Turno
 - **Suzumebachi** (Especialidad · Nivel 5 · 65 de Chakra, 45 de Chakra por Turno y 45 de Chakra por Punzada · KAMI303E)
   - Tras los sellos y el procedimiento de un Kuchiyose no Jutsu, el usuario invoca una Abeja Ninja Gigante, la Kyodaibachi, que combate a su lado. Mide dos metros, vuela hasta 40 metros de altura y se mueve con ventaja de Velocidad. Recubriendo su aguijón de chakra forma dos lanzas en sus patas con las que ensarta al enemigo, causando un inmenso dolor y un veneno que le daña cada turno.
-  - **Efecto:** [CCKx2] de Daño (Punzada) - [MCCKx2] de Daño por Veneno por Turno
+  - **Efecto:** [CCKx2] de Daño (Punzada) - [MCCKx2] de Daño por Turno
 
 **Mejoras**
 

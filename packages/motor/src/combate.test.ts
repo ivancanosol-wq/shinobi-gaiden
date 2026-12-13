@@ -341,3 +341,406 @@ describe("Entablar Taijutsu (normas 13.5)", () => {
     expect(entablarTaijutsu(c, t!.nombre, r!.nombre)).toHaveProperty("motivo");
   });
 });
+
+describe("después del combate (normas 13.10)", () => {
+  it("Sangrado y Lesión siguen tras el combate con lo que restan; lo demás acaba", async () => {
+    const { secuelasDelCombate, aplicarSecuelas } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const yo = c.participantes[0]!;
+    yo.efectos.push(
+      { nombre: "Lesión", valor: 20, nivel: "crítico", turnos: null },
+      { nombre: "Sangrado", valor: 3, nivel: "básico", turnos: null },
+      { nombre: "Daño por Turno", valor: 10, nivel: null, turnos: 2, origen: "X" },
+    );
+    yo.cuerpoActual.velocidad -= 5;
+    yo.cuerpoActual.salud -= 1;
+    const s = secuelasDelCombate(yo)!;
+    // Sangrado y Lesión siguen, de cualquier nivel; el Daño por Turno acaba.
+    expect(s.efectos.map((e) => e.nombre)).toEqual(["Lesión", "Sangrado"]);
+    expect(s.resta).toEqual({ velocidad: 5, salud: 1 });
+    // Siguiente combate de la misión: entra con la Velocidad baja y la Lesión.
+    const otro = empezarCombate(pj, [ren]).participantes[0]!;
+    aplicarSecuelas(otro, s);
+    expect(otro.cuerpoActual.velocidad).toBe(5);
+    expect(otro.cuerpoActual.salud).toBe(9);
+    expect(otro.efectos).toHaveLength(2);
+  });
+
+  it("sin heridas no quedan secuelas; Gigante vuelve a su tamaño", async () => {
+    const { secuelasDelCombate } = await import("./combate.js");
+    const yo = empezarCombate(pj, [ren]).participantes[0]!;
+    cambiarTamano(yo, "gigante");
+    yo.efectos.push({ nombre: "Lesión", valor: 20, nivel: "medio", turnos: null });
+    yo.cuerpoActual.velocidad -= 3;
+    expect(secuelasDelCombate(yo)!.resta).toEqual({ velocidad: 3 });
+    expect(secuelasDelCombate(empezarCombate(pj, [ren]).participantes[0]!)).toBeNull();
+  });
+
+  it("cambiarRecursos: sin pasar del máximo ni de 0, y daño con 0 PV mata", async () => {
+    const { cambiarRecursos } = await import("./combate.js");
+    const r = { vida: 40, vidaMax: 200, chakra: 10, chakraMax: 150 };
+    expect(cambiarRecursos(r, { vida: -500, chakra: 500 })).toEqual({ vida: 0, chakra: 150, muerte: false });
+    expect(cambiarRecursos({ ...r, vida: 0 }, { vida: -5, chakra: 0 })).toMatchObject({ vida: 0, muerte: true });
+    expect(cambiarRecursos({ ...r, vida: 0 }, { vida: 5, chakra: 0 })).toMatchObject({ vida: 5, muerte: false });
+  });
+
+  it("tratamientos: cada uno cura las heridas hasta su gravedad", async () => {
+    const { tratarSecuelas, curarSecuelas } = await import("./combate.js");
+    const s = {
+      efectos: [
+        { nombre: "Sangrado", valor: 5, nivel: "básico" as const, turnos: null },
+        { nombre: "Lesión", valor: 30, nivel: "crítico" as const, turnos: null },
+      ],
+      resta: { salud: 1, velocidad: 5 },
+    };
+    const v = tratarSecuelas(s, "vendaje");
+    expect(v.curadas.map((e) => e.nombre)).toEqual(["Sangrado"]);
+    expect(v.quedan).toEqual({ efectos: [s.efectos[1]], resta: { velocidad: 5 } });
+    expect(curarSecuelas(s, "medio").quedan!.efectos).toHaveLength(1);
+    // Salud curada sin cerrar el Sangrado: devuelve los puntos.
+    expect(curarSecuelas({ efectos: [{ nombre: "Sangrado", valor: 30, nivel: "crítico", turnos: null }], resta: { salud: 4 } }, "básico", 3).quedan!.resta).toEqual({ salud: 1 });
+    expect(tratarSecuelas(s, "hospital").quedan).toBeNull();
+  });
+
+  it("los NPC vuelven al siguiente combate como quedaron; tras una noche, con Vida y Chakra", async () => {
+    const { heridasDeRivales, aplicarHeridasNPC, nocheParaNPC } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const r = c.participantes[1]!;
+    r.vida = 50;
+    r.chakra = 20;
+    r.efectos.push({ nombre: "Lesión", valor: 16, nivel: "medio", turnos: null });
+    r.cuerpoActual.velocidad -= 3;
+    const h = heridasDeRivales(c);
+    expect(h.ren).toMatchObject({ vida: 50, chakra: 20 });
+    const otra = empezarCombate(pj, [ren]).participantes[1]!;
+    aplicarHeridasNPC(otra, h.ren);
+    expect(otra).toMatchObject({ vida: 50, chakra: 20 });
+    expect(otra.cuerpoActual.velocidad).toBe(7);
+    const tras = nocheParaNPC(h);
+    const descansado = empezarCombate(pj, [ren]).participantes[1]!;
+    aplicarHeridasNPC(descansado, tras.ren);
+    expect(descansado.vida).toBe(descansado.vidaMax);
+    expect(descansado.cuerpoActual.velocidad).toBe(7);
+  });
+});
+
+describe("curaciones (normas 14 y decisión de Ivan, 13-12-2026)", () => {
+  it("Curación por nivel: Salud ×1, ×5, ×10; Vida curada directa; Salud Curada", async () => {
+    const { curacionDe } = await import("./combate.js");
+    expect(curacionDe([{ valor: 3, tipo: "de Curación" }], 10)).toEqual({ pv: 10, salud: 0, nivel: "básico" });
+    expect(curacionDe([{ valor: 15, tipo: "de Curación" }], 10)).toMatchObject({ pv: 50, nivel: "medio" });
+    expect(curacionDe([{ valor: 30, tipo: "de Curación" }], 10)).toMatchObject({ pv: 100, nivel: "crítico" });
+    // Iryō Suraggu de Katsuyu: [CCKx2] de Vida curada.
+    expect(curacionDe([{ valor: 120, tipo: "de Vida curada" }], 10)).toEqual({ pv: 120, salud: 0, nivel: "crítico" });
+    expect(curacionDe([{ valor: 5, tipo: "de Salud Curada" }], 10)).toEqual({ pv: 0, salud: 5, nivel: "básico" });
+    expect(curacionDe([{ valor: 40, tipo: "de Daño" }], 10)).toEqual({ pv: 0, salud: 0, nivel: null });
+  });
+
+  it("en combate, cierra las heridas que no pasan de su nivel", async () => {
+    const { aplicarCuracion } = await import("./combate.js");
+    const yo = empezarCombate(pj, [ren]).participantes[0]!;
+    yo.vida = 50;
+    yo.efectos.push({ nombre: "Lesión", valor: 16, nivel: "medio", turnos: null }, { nombre: "Sangrado", valor: 30, nivel: "crítico", turnos: null });
+    yo.cuerpoActual.velocidad -= 3;
+    yo.cuerpoActual.salud -= 4;
+    const r = aplicarCuracion(yo, [{ valor: 15, tipo: "de Curación" }]);
+    // Media: Salud 6 × 5 = 30 PV; cierra la Lesión media, no el Sangrado crítico.
+    expect(r).toMatchObject({ pv: 30, nivel: "medio", curadas: ["Lesión medio"] });
+    expect(yo.cuerpoActual).toMatchObject({ velocidad: 10, salud: 6 });
+    const k = aplicarCuracion(yo, [{ valor: 120, tipo: "de Vida curada" }]);
+    expect(k.curadas).toEqual(["Sangrado crítico"]);
+    expect(yo.cuerpoActual.salud).toBe(10);
+  });
+});
+
+describe("Senjutsu (normas 10.1)", () => {
+  it("meditar, entrar en modo, reserva que se gasta antes, potenciar y Perfecto que cuesta 5 por turno", async () => {
+    const { accionSenjutsu, pagarChakra, chakraDisponible } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const yo = c.participantes[0]!;
+    expect(accionSenjutsu(yo, { tipo: "meditar" })).toHaveProperty("motivo");
+    yo.senjutsu = { puntos: 0, modo: null, reserva: 0 };
+    accionSenjutsu(yo, { tipo: "meditar", ciudad: true, clones: 3 }); // 2 + 3
+    expect(yo.senjutsu.puntos).toBe(5);
+    expect(accionSenjutsu(yo, { tipo: "entrar", modo: "perfecto" })).toHaveProperty("motivo");
+    accionSenjutsu(yo, { tipo: "entrar", modo: "imperfecto" });
+    expect(yo.cuerpoActual.velocidad).toBe(15);
+    // Conversión: una vez por turno.
+    const antes = yo.chakra;
+    accionSenjutsu(yo, { tipo: "convertir" });
+    expect(yo.chakra).toBe(antes - 50);
+    expect(accionSenjutsu(yo, { tipo: "convertir" })).toHaveProperty("motivo");
+    accionSenjutsu(yo, { tipo: "recargar" });
+    expect(yo.senjutsu).toMatchObject({ puntos: 5, reserva: 25 });
+    expect(chakraDisponible(yo)).toBe(yo.chakra + 25);
+    const ch = yo.chakra;
+    pagarChakra(yo, 30);
+    expect(yo.senjutsu.reserva).toBe(0);
+    expect(yo.chakra).toBe(ch - 5);
+    // Potenciar: +[MCCKx2] (CCK 40 → M2 → +4) a la última técnica.
+    registrarTecnica(yo, tec("KATO001R", "Katon", "Katon", 1, [[10, "de Daño"]]));
+    accionSenjutsu(yo, { tipo: "potenciar" });
+    expect(yo.ultima!.efectos.at(-1)).toEqual({ valor: 4, tipo: "de Daño" });
+    // Con más de 7 no puede salir del Imperfecto; con 4 sí.
+    accionSenjutsu(yo, { tipo: "salir" });
+    expect(yo.senjutsu.modo).toBeNull();
+    expect(yo.cuerpoActual.velocidad).toBe(10);
+  });
+
+  it("más de 10 puntos: estatua; el Perfecto se apaga si no paga", async () => {
+    const { accionSenjutsu } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const yo = c.participantes[0]!;
+    yo.senjutsu = { puntos: 10, modo: null, reserva: 0 };
+    accionSenjutsu(yo, { tipo: "entrar", modo: "perfecto" });
+    finDeTurno(c);
+    expect(yo.senjutsu.puntos).toBe(5);
+    finDeTurno(c);
+    expect(yo.senjutsu.puntos).toBe(0);
+    const av = finDeTurno(c);
+    expect(yo.senjutsu.modo).toBeNull();
+    expect(av.join(" ")).toMatch(/Perfecto: se desactiva/);
+    yo.senjutsu.puntos = 10;
+    expect(accionSenjutsu(yo, { tipo: "meditar" })).toMatchObject({ resumen: expect.stringContaining("estatua") });
+  });
+});
+
+describe("iniciativa (decisión de Ivan, 13-12-2026)", () => {
+  it("1d20 + Velocidad contra el rival más rápido; empate, más Velocidad y luego el PJ", async () => {
+    const { tirarIniciativa } = await import("./combate.js");
+    const rapido = { nombre: "Kaze", atributos: ren.atributos, cuerpo: { ...cuerpo, velocidad: 14 } };
+    const c = empezarCombate(pj, [ren, rapido]);
+    const tiradas = [0.5, 0.2]; // PJ 11, rival 5
+    const ini = tirarIniciativa(c, () => tiradas.shift()!);
+    expect(ini).toMatchObject({ pj: { tirada: 11, velocidad: 10, total: 21 }, rival: { nombre: "Kaze", tirada: 5, total: 19 }, empiezaPJ: true, empieza: "Takeo" });
+    // 17 + 10 = 27 contra 13 + 14 = 27: empata y gana Kaze por Velocidad.
+    const t2 = [0.8, 0.6];
+    expect(tirarIniciativa(c, () => t2.shift()!)).toMatchObject({ empiezaPJ: false, empieza: "Kaze" });
+    expect(c.iniciativa!.empieza).toBe("Kaze");
+    // Misma Velocidad y mismo total: el PJ.
+    const c2 = empezarCombate(pj, [ren]);
+    expect(tirarIniciativa(c2, () => 0.5).empiezaPJ).toBe(true);
+  });
+});
+
+describe("acciones, grupos, Restricción, Infección, respiración y huida", () => {
+  it("3 acciones por turno, un Hide; un grupo, 1 acción por miembro en pie", async () => {
+    const { gastarAccion, gastarHide, enPie, accionesMaximas } = await import("./combate.js");
+    const c = empezarCombate(pj, [{ ...ren, nombre: "Bandidos", miembros: 4 }]);
+    const [yo, g] = c.participantes as [ReturnType<typeof empezarCombate>["participantes"][0], ReturnType<typeof empezarCombate>["participantes"][0]];
+    expect(gastarAccion(yo)).toBeNull();
+    expect(gastarAccion(yo)).toBeNull();
+    expect(gastarAccion(yo)).toBeNull();
+    expect(gastarAccion(yo)).toMatch(/3 acciones/);
+    expect(gastarHide(yo)).toBeNull();
+    expect(gastarHide(yo)).toMatch(/un Hide/);
+    finDeTurno(c);
+    expect(gastarAccion(yo)).toBeNull();
+    // Grupo de 4: PV = 4 × vida ÷ 2; cae uno cada vez que pierde los PV de un miembro.
+    expect(enPie(g)).toBe(4);
+    expect(accionesMaximas(g)).toBe(3);
+    g.vida = Math.floor(g.vidaMax / 4); // queda uno
+    expect(enPie(g)).toBe(1);
+    expect(accionesMaximas(g)).toBe(1);
+    expect(gastarAccion(g)).toBeNull();
+    expect(gastarAccion(g)).toMatch(/miembro en pie/);
+  });
+
+  it("Restricción: tope de nivel y Tenketsu bloqueado por nivel excedido", async () => {
+    const { castigoRestriccion, topeRestriccion } = await import("./combate.js");
+    const yo = empezarCombate(pj, [ren]).participantes[0]!;
+    expect(castigoRestriccion(yo, 5)).toBeNull();
+    yo.efectos.push({ nombre: "Restricción", valor: 16, nivel: "medio", turnos: null });
+    expect(topeRestriccion(yo)).toBe(3);
+    expect(castigoRestriccion(yo, 3)).toBeNull();
+    expect(castigoRestriccion(yo, 5)).toMatch(/2 Tenketsu/);
+    expect(yo.cuerpoActual.tenketsu).toBe(8);
+  });
+
+  it("Infección: PV por turno que crecen; el Sangrado la expulsa y la cura médica también", async () => {
+    const { aplicarCuracion } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const yo = c.participantes[0]!;
+    yo.efectos.push({ nombre: "Infección", valor: 3, nivel: null, turnos: null });
+    const v = yo.vida;
+    finDeTurno(c);
+    expect(yo.vida).toBe(v - 3);
+    expect(yo.efectos.find((e) => e.nombre === "Infección")!.valor).toBe(4);
+    yo.efectos.push({ nombre: "Sangrado", valor: 16, nivel: "medio", turnos: null });
+    finDeTurno(c); // −5 PV, sube a 5; el Sangrado medio resta 1 de Salud y 1 de Infección
+    expect(yo.efectos.find((e) => e.nombre === "Infección")!.valor).toBe(4);
+    expect(aplicarCuracion(yo, [{ valor: 3, tipo: "de Curación" }]).curadas).toContain("Infección");
+  });
+
+  it("respiración: 3 turnos y después 10 % de la Vida máxima por turno", async () => {
+    const { cambiarRespiracion } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const yo = c.participantes[0]!;
+    cambiarRespiracion(yo, true);
+    finDeTurno(c);
+    finDeTurno(c);
+    finDeTurno(c);
+    expect(yo.vida).toBe(yo.vidaMax);
+    finDeTurno(c);
+    expect(yo.vida).toBe(yo.vidaMax - Math.floor(yo.vidaMax / 10));
+    cambiarRespiracion(yo, false);
+    finDeTurno(c);
+    expect(yo.vida).toBe(yo.vidaMax - Math.floor(yo.vidaMax / 10));
+  });
+
+  it("huir: escapa si es más rápido que todos al final del turno; Nunca Eludir no puede", async () => {
+    const { intentarHuir } = await import("./combate.js");
+    const c = empezarCombate({ ...pj, cuerpo: { ...cuerpo, velocidad: 15 } }, [ren]);
+    const yo = c.participantes[0]!;
+    expect(intentarHuir(yo, c, ["Nunca Eludir"])).toHaveProperty("motivo");
+    expect(intentarHuir(yo, c)).toHaveProperty("resumen");
+    expect(finDeTurno(c).join(" ")).toMatch(/escapa/);
+    const c2 = empezarCombate(pj, [ren]);
+    intentarHuir(c2.participantes[0]!, c2);
+    expect(finDeTurno(c2).join(" ")).toMatch(/no consigue/);
+  });
+});
+
+describe("Reducción, Chakra drenado, Inmovilización, Empuje y mejoras propias (normas 14)", () => {
+  it("Reducción instantánea: resta hasta el final del turno siguiente y vuelve", async () => {
+    const { atributosEnCombate: atr } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const [yo, r] = c.participantes;
+    registrarTecnica(r!, tec("KAMI001R", "Hachi Senbon", "Ninjutsu", 1, [[10, "de Daño"], [3, "de Reducción de Velocidad"], [5, "de Reducción de Fuerza"]]));
+    resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    expect(yo!.cuerpoActual.velocidad).toBe(7);
+    expect(atr(yo!).FUE).toBe(15);
+    finDeTurno(c);
+    expect(yo!.cuerpoActual.velocidad).toBe(7);
+    finDeTurno(c);
+    expect(yo!.cuerpoActual.velocidad).toBe(10);
+    expect(atr(yo!).FUE).toBe(20);
+  });
+
+  it("«a elegir» (Fuerza o Destreza) no se aplica solo; «Velocidad y Destreza», las dos", () => {
+    expect(efectosAlCuerpo([{ valor: 4, tipo: "de Reducción de Fuerza o Destreza" }])).toEqual([]);
+    expect(efectosAlCuerpo([{ valor: 4, tipo: "de Reducción de Velocidad y Destreza" }]).map((e) => e.nombre)).toEqual(["Reducción de Velocidad", "Reducción de Destreza"]);
+  });
+
+  it("lo de una técnica mantenida dura mientras el atacante la mantenga", async () => {
+    const { desactivarMantenida } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const [yo, r] = c.participantes;
+    registrarTecnica(r!, tec("MAKI002R", "Tsukamaeru", "Ninjutsu", 1, [[4, "de Chakra Drenado por Turno"], [3, "de Reducción de Velocidad"]]), { porTurno: 10 });
+    resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    const chakra = yo!.chakra;
+    finDeTurno(c);
+    finDeTurno(c);
+    finDeTurno(c);
+    expect(yo!.chakra).toBe(chakra - 12);
+    expect(yo!.cuerpoActual.velocidad).toBe(7);
+    desactivarMantenida(r!, "MAKI002R");
+    const avisos = finDeTurno(c);
+    expect(avisos.join(" ")).toMatch(/ya no mantiene/);
+    expect(yo!.cuerpoActual.velocidad).toBe(10);
+  });
+
+  it("Chakra drenado de una vez", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [yo, r] = c.participantes;
+    const antes = yo!.chakra;
+    registrarTecnica(r!, tec("ONIK102E", "Tsugikomu Kanabō", "Nintaijutsu", 3, [[20, "de Daño"], [25, "de Chakra Drenado"]]));
+    resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    expect(yo!.chakra).toBe(antes - 25);
+    expect(yo!.efectos).toEqual([]);
+  });
+
+  it("Inmovilización: no esquiva; al liberarse, X suma a quien retiene y si gana queda libre", async () => {
+    const { motivoInmovilizado, liberar, intentarHuir } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const [yo, r] = c.participantes;
+    registrarTecnica(yo!, esquiva);
+    registrarTecnica(r!, tec("ORIG302E", "Kami No Kirigami", "Ninjutsu", 4, [[30, "de Daño"], [8, "de Inmovilización"]]));
+    resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    expect(motivoInmovilizado(yo!)).toMatch(/inmovilizado/);
+    registrarTecnica(r!, fuuton);
+    expect(resolverAtaque(c, "Ren", "Takeo", "esquiva")).toHaveProperty("motivo");
+    expect(intentarHuir(yo!, c)).toHaveProperty("motivo");
+    // Ren INT 60 + 8 contra FUE 20 de Takeo.
+    expect(resistir(r!, yo!, "control_fisico", true)).toMatchObject({ atacante: 68, defensor: 20, gana: "atacante" });
+    liberar(yo!);
+    expect(motivoInmovilizado(yo!)).toBeNull();
+  });
+
+  it("Empuje: los metros salen en el resumen, sin daño por caída", () => {
+    const c = empezarCombate(pj, [ren]);
+    registrarTecnica(c.participantes[1]!, tec("SUIT001R", "Ola", "Suiton", 1, [[20, "de Daño"], [6, "de Empuje por Presión"]]));
+    const r = resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    expect(r).toMatchObject({ daño: 20 });
+    expect((r as { resumen: string }).resumen).toMatch(/empuja 6 metros/);
+  });
+
+  it("mejoras propias de una técnica mantenida: suben mientras dura y bajan al desactivarla", async () => {
+    const { desactivarMantenida, reduccionDeteccion } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const yo = c.participantes[0]!;
+    registrarTecnica(yo, tec("HOZU002R", "Gōsuiwan", "Suiton", 0, [[3, "de Daño de Taijutsu o Bukijutsu"], [3, "de Fuerza"], [4, "de Velocidad"]]), { porTurno: 15 });
+    expect(atributosEnCombate(yo).FUE).toBe(23);
+    expect(yo.cuerpoActual.velocidad).toBe(14);
+    desactivarMantenida(yo, "HOZU002R");
+    expect(atributosEnCombate(yo).FUE).toBe(20);
+    expect(yo.cuerpoActual.velocidad).toBe(10);
+    // Una técnica que no se mantiene: Velocidad es ventaja, no sube nada.
+    registrarTecnica(yo, tec("X", "Golpe", "Taijutsu", 1, [[10, "de Daño"], [2, "de Velocidad"]]));
+    expect(yo.cuerpoActual.velocidad).toBe(10);
+    // Detección: lo mantenido resta al Sigilo del que se oculta.
+    registrarTecnica(yo, tec("INUZ002R", "Olfato", "Ninjutsu", 1, [[3, "de Reducción de Sigilo"]]), { porTurno: 5 });
+    expect(reduccionDeteccion(yo)).toBe(3);
+  });
+});
+
+describe("el daño es daño (decisión de Ivan, 13-12-2026)", () => {
+  it("«Daño por Caída», «por Electro»… suman al Daño; el Daño por Turno y lo del agresor, no", async () => {
+    const { dañoDe } = await import("./combate.js");
+    const t = tec("X", "Prueba", "Fuuton", 1, [
+      [10, "de Daño"],
+      [40, "de Daño por Caída"],
+      [5, "de Daño por Electro"],
+      [3, "de Daño por Turno"],
+      [7, "de Daño por Veneno al Agresor"],
+      [2, "de Daño por Punto de Hidratación"],
+    ]);
+    expect(dañoDe(t)).toBe(55);
+  });
+});
+
+describe("efectos de cada elemento (normas 12)", () => {
+  it("todo jutsu Katon, Fūton, Raiton o Suiton aplica su macro-efecto con el MCCK de quien lo lanza", async () => {
+    const { efectoElemental } = await import("./pasivas.js");
+    const atr = { FUE: 10, DES: 10, CCK: 50, INT: 10 }; // MCCK 3
+    expect(efectoElemental("Katon", [{ valor: 20, tipo: "de Daño" }], atr)).toEqual([{ valor: 3, tipo: "de Lesión por Quemadura" }]);
+    expect(efectoElemental("Fūton", [], atr)).toEqual([{ valor: 3, tipo: "de Sangrado por Ráfaga" }]);
+    expect(efectoElemental("Raiton", [{ valor: 2, tipo: "de Parálisis por Electro" }], atr)).toEqual([]);
+    expect(efectoElemental("Ninjutsu", [], atr)).toEqual([]);
+    expect(efectosAlCuerpo(efectoElemental("Raiton", [], atr))).toMatchObject([{ nombre: "Parálisis", valor: 3, turnos: 1 }]);
+    expect(tieneVentajaElemental("Fūton", "Raiton")).toBe(true);
+  });
+});
+
+describe("especialidades que aplica el motor (especialidades.ts)", () => {
+  it("solo las que tiene el luchador: Nisen duplica el Electro del Inazuma Te", () => {
+    const c = empezarCombate({ ...pj, especialidades: ["RAIT303E"] }, [ren]);
+    const [t, r] = c.participantes;
+    const inazuma = () => tec("RAIT003R", "Inazuma Te No Jutsu", "Raiton", 1, [[20, "de Daño"], [2, "de Parálisis por Electro"]]);
+    const a = inazuma();
+    expect(registrarTecnica(t!, a)[0]).toMatch(/RAIT303E/);
+    expect(a.efectos.filter((e) => /Electro/.test(e.tipo))).toHaveLength(2);
+    const b = inazuma();
+    expect(registrarTecnica(r!, b)).toEqual([]);
+    expect(b.efectos).toHaveLength(2);
+  });
+
+  it("Kiba No Hifu: quien la golpea con Taijutsu recibe Sangrado", () => {
+    const c = empezarCombate(pj, [{ ...ren, especialidades: ["HOSH103E"] }]);
+    const [t] = c.participantes;
+    registrarTecnica(t!, tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[20, "de Daño"]]));
+    const res = resolverAtaque(c, "Takeo", "Ren", "ninguna");
+    expect(res).toHaveProperty("resumen");
+    expect((res as { resumen: string }).resumen).toMatch(/Takeo recibe 1 de Sangrado/);
+  });
+});

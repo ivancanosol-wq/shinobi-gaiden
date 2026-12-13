@@ -99,11 +99,11 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 
 - **Senpō: Zessenzan** (Especialidad · Nivel 4 · 80 de Chakra · SPGA302E)
   - Requiere el Modo Sennin Inicial. El chakra senjutsu endurece y alarga la lengua del usuario: tras 2 segundos la extiende en un instante hasta 30 metros en un latigazo que corta roca, acero y carne, y deja una herida profunda.
-  - **Efecto:** [CCKx1] de Daño y Lesión grave - 30 metros de Alcance
+  - **Efecto:** [CCKx1] de Daño - Lesión grave - 30 metros de Alcance
 
 - **Senpō: Goemon** (Especialidad · Nivel 5 · 100 de Chakra · SPGA303E)
-  - Requiere el Modo Sennin Inicial. Shima y Fukasaku se colocan en los hombros del usuario (se invocan un momento si no estaban). El usuario exhala una inmensa cantidad de aceite que Shima prende y Fukasaku aviva con Fūton, formando olas de hasta diez metros que arrollan un área de 40x40 metros, causan severas quemaduras durante 3 turnos y dejan un lago de aceite en llamas que sigue quemando a quien permanezca dentro.
-  - **Efecto:** [CCKx2] de Daño - [MCCKx1] de Daño por Turno (Quemadura) - [MCCKx10] de Radio
+  - Requiere el Modo Sennin Inicial. Shima y Fukasaku se colocan en los hombros del usuario (se invocan un momento si no estaban). El usuario exhala una inmensa cantidad de aceite que Shima prende y Fukasaku aviva con Fuuton, formando olas de hasta diez metros que arrollan un área de 40x40 metros, causan severas quemaduras durante 3 turnos y dejan un lago de aceite en llamas que sigue quemando a quien permanezca dentro.
+  - **Efecto:** [CCKx2] de Daño - [MCCKx1] de Daño por Turno - [MCCKx10] de Radio
 
 **Mejoras**
 
@@ -169,7 +169,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 
 - **Senpō: Iryō Suraimu Shuriken** (Especialidad · Nivel 4 · 70 de Chakra · SPBA301E)
   - Requiere el Modo Sennin Inicial. El líquido baboso forma un torbellino de un metro de diámetro de mil hilos que se mueven al tiempo. Al golpear a un enemigo lo lanza por los aires hasta 100 metros dando vueltas antes de explotar y volverse corrosivo; si cae en el terreno, destroza un radio de 25 metros.
-  - **Efecto:** [CCKx1] de Daño y Empuje - [MCCKx1] de Daño por Turno (Corrosión) - [MCCKx10] de Radio
+  - **Efecto:** [CCKx1] de Daño - [CCKx1] de Empuje - [MCCKx1] de Daño por Turno - [MCCKx10] de Radio
 
 - **Senpō: Satsujin Namekuji** (Especialidad · Nivel 5 · 65 de Chakra y 20 de Chakra por Turno · SPBA302E)
   - Requiere el Modo Sennin Inicial. Imitando una lluvia, el usuario crea una nube de 40x40 metros de la que caen gotas de baba rojiza que, al tocar al enemigo, le extraen chakra y vida como sanguijuelas cada turno. Mientras dure, el usuario debe permanecer quieto dentro del área (no le afecta).
@@ -237,7 +237,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 
 - **Senpō: Mibōjin No Himitsu** (Ninjutsu · Nivel 3 · 30 de Chakra y 10 de Chakra por Turno · SPAR003R)
   - Requiere el Modo Sennin Imperfecto. El usuario relaja su respiración y se mueve con más sigilo, siendo más difícil predecir sus ataques y detectarlo por métodos convencionales. Cuando el oponente necesite Presencia contra un ataque del usuario, este hace daño extra.
-  - **Efecto:** [MDESx2] de Sigilo - [MCCKx1] de Daño Extra
+  - **Efecto:** [MDESx2] de Sigilo - [MCCKx1] de Daño
 
 **Especialidades**
 
@@ -274,7 +274,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 
 - **Senpō: Kyoketsuki** (Ninjutsu · Nivel 3 · 45 de Chakra y 15 de Chakra por Turno · SPMU003R)
   - Requiere el Modo Sennin Imperfecto. Con un solo sello, el shinobi obtiene las habilidades de los quirópteros mientras mantenga la técnica: se comunica con sus invocaciones por ultrasonido, mapea la zona en 150 metros (detecta movimiento, no chakra), sus colmillos crecen y atraviesan la carne con facilidad (daño de su Fuerza) y pueden almacenar sangre, y sus ojos captan la temperatura con visión infrarroja.
-  - **Efecto:** [MCCKx10] de Rango de Mapeo - [MFUEx1] de Daño de Colmillos
+  - **Efecto:** [MCCKx10] de Rango de Mapeo - [MFUEx1] de Daño
 
 **Especialidades**
 
@@ -354,7 +354,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 
 - **Senpō: Hane Chishi** (Especialidad · Nivel 4 · 70 de Chakra · SPAV301E)
   - Requiere el Modo Sennin Imperfecto. Con un gesto de la mano, el shinobi dispara una ráfaga de plumas cortantes de viento condensado hasta 50 metros que desgarran lo que encuentran. Si impactan, puede atraerlas de vuelta con otro gesto: no se puede evitar el segundo daño, que causa sangrado durante 3 turnos.
-  - **Efecto:** [CCKx1] de Daño - [MCCKx1] de Daño por Turno (Sangrado, segundo daño)
+  - **Efecto:** [CCKx1] de Daño - [MCCKx1] de Daño por Turno
 
 - **Senpō: Hōyō No Suzaku / Fukkatsu Fushichō** (Especialidad · Nivel 5 · 60 de Chakra (Hōyō No Suzaku), 100 de Chakra (Fukkatsu Fushichō) · SPAV302E)
   - Requiere el Modo Sennin Imperfecto (Hōyō No Suzaku) o Perfecto (Fukkatsu Fushichō). Hōyō No Suzaku: tras canalizar chakra, unas alas escarlata cubren al usuario o a un aliado durante 3 segundos y sanan sus heridas; resisten daño y, si se destruyen antes, no hay curación. Fukkatsu Fushichō: si el shinobi cae inconsciente mientras usa senjutsu, renace entre llamas con una quinta parte de su vida máxima y suma [MDESx1] a sus estadísticas base durante 2 turnos; una vez por combate y de forma preventiva, estando consciente.
@@ -391,7 +391,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 
 - **Senpō: Senjin No Haburi** (Especialidad · Nivel 4 · 75 de Chakra · SPOS301E)
   - Requiere el Modo Sennin Imperfecto. El invocador canaliza chakra en una cabeza de oso espectral que lanza desde la palma, rugiendo por el campo hasta un objetivo a muy alta velocidad ([MDESx1] de Destreza). Alcance máximo de 80 metros; al impactar, empuja 30 metros hacia atrás.
-  - **Efecto:** [CCK/2] de Daño y Empuje - 80 metros de Alcance
+  - **Efecto:** [CCK/2] de Daño - [CCK/2] de Empuje - 80 metros de Alcance
 
 - **Senpō: Yama No Kigahen** (Especialidad · Nivel 5 · 50 de Chakra y 20 de Chakra por Turno · SPOS302E)
   - Requiere el Modo Sennin Perfecto. Transformación final: se activa automáticamente transcurridos dos turnos en Saka No Kigahen. Más pelo, brazos largos, piernas más poderosas y zarpas, hocico alargado y ojos que siguen llorando sangre. Mantiene las ventajas de Saka No Kigahen, cura [MCCKx1] de Salud al acertar con un golpe físico (una vez por turno) y corre a cuatro patas ([MDESx1] de Velocidad) o a dos y puede hacer sellos.
@@ -431,7 +431,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
   - **Efecto:** [MCCKx5] de Rango de Detección de Chakra
 
 - **Senpō: Doku-Kyū Shotto** (Especialidad · Nivel 4 · 60 de Chakra · SPSA302E)
-  - Requiere el Modo Sennin Imperfecto. El usuario forma 4 esferas de 50 centímetros que alcanzan hasta 50 metros; al impactar destilan un gas venenoso de 5 metros de radio que nubla la visión (no se ve a más de 5 metros). El gas dura 4 turnos, daña a quien esté dentro (salvo al usuario) y se disipa con Fūton o jutsus que muevan masas de aire.
+  - Requiere el Modo Sennin Imperfecto. El usuario forma 4 esferas de 50 centímetros que alcanzan hasta 50 metros; al impactar destilan un gas venenoso de 5 metros de radio que nubla la visión (no se ve a más de 5 metros). El gas dura 4 turnos, daña a quien esté dentro (salvo al usuario) y se disipa con Fuuton o jutsus que muevan masas de aire.
   - **Efecto:** [MCCKx1] de Daño por Turno - [MCCKx5] de Radio - [MDESx2] de Reducción de Visión
 
 - **Senpō: Dokubutsu Kyūnyū / Doku Kikan No Gisei** (Especialidad · Nivel 5 · 35 de Chakra por Turno (Dokubutsu Kyūnyū), 100 de Chakra (Doku Kikan No Gisei) · SPSA303E)
@@ -473,7 +473,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 
 - **Senpō: Shidan Kagami / Kame Kousou** (Especialidad · Nivel 5 · 110 de Chakra (Shidan Kagami), 100 de Chakra (Kame Kousou) · SPTO303E)
   - Requiere el Modo Sennin Perfecto (Kame Koukaku en Shidan Kagami). Shidan Kagami: el usuario gira sobre sí mismo y refuerza el caparazón de su espalda con chakra natural; si le va a acertar un ninjutsu de hasta [CCKx1] de daño, lo refleja ([MDESx1] de Destreza) en la dirección que desee, salvo hacia el lanzador original, con un desvío máximo de 90º. Kame Kousou: tras acumular chakra natural un turno entero en cuello y cabeza, el usuario estira el cuello hasta 5 metros ([MDESx1] de Velocidad) y lanza un mordisco devastador que desgarra y causa una Lesión grave; durante la ejecución, piel y cabeza son inmunes al daño de armas y sellos explosivos.
-  - **Efecto:** [CCKx1] de Ninjutsu reflejado (Shidan Kagami) - [CCKx2] de Daño y Lesión grave - 5 metros de Alcance (Kame Kousou)
+  - **Efecto:** [CCKx1] de Ninjutsu reflejado (Shidan Kagami) - [CCKx2] de Daño - Lesión grave - 5 metros de Alcance (Kame Kousou)
 
 **Mejoras**
 

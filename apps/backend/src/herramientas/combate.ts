@@ -3,7 +3,6 @@ import {
   buscarParticipante,
   cambiarTamano,
   chakraRegenerado,
-  curar,
   desactivarMantenida,
   empezarCombate,
   entablarTaijutsu,
@@ -16,6 +15,28 @@ import {
   resistir,
   resolverAtaque,
   tiradaSigilo,
+  aplicarHeridasNPC,
+  intentarHuir,
+  liberar,
+  reduccionDeteccion,
+  cambiarRespiracion,
+  gastarAccion,
+  gastarHide,
+  tirarIniciativa,
+  accionSenjutsu,
+  type AccionSenjutsu,
+  type ModoSennin,
+  aplicarCuracion,
+  curacionDe,
+  curarSecuelas,
+  tieneCuracion,
+  type EfectoCalculado,
+  aplicarSecuelas,
+  heridasDeRivales,
+  secuelasDelCombate,
+  type HeridasNPC,
+  textoSecuelas,
+  type Secuelas,
   type Combate,
   type DatosLuchador,
   type Defensa,
@@ -109,7 +130,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas.',
+        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas.',
       input_schema: esquema({
         rivales: {
           type: 'array',
@@ -154,13 +175,31 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const pj = c.participantes[0]!;
       pj.vidaMax = barras!.vidaMax;
       pj.chakraMax = barras!.chakraMax;
+      // Normas 13.10: entra con los efectos medios y críticos de un combate anterior de la misión.
+      const secuelas = ctx.estado.mision.estado.secuelasPJ as Secuelas | undefined;
+      aplicarSecuelas(pj, secuelas);
+      // Lo mismo vale para los NPC: si ya lucharon en esta misión, vuelven como quedaron.
+      const heridos = (ctx.estado.mision.estado.heridasNPC as Record<string, HeridasNPC> | undefined) ?? {};
+      for (const p of c.participantes.slice(1)) aplicarHeridasNPC(p, heridos[p.nombre.toLowerCase()]);
+      // Normas 10.1: Senjutsu para quien lo tiene (el PJ con el árbol; los NPC guardados que lo nombran en su ficha).
+      if (tieneSenjutsuPJ(f.datos)) pj.senjutsu = { puntos: 0, modo: null, reserva: 0 };
+      for (const p of c.participantes.slice(1)) {
+        const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
+        if (g && /senjutsu|sennin|senp[oō]/i.test(JSON.stringify(g.ficha))) p.senjutsu = { puntos: 0, modo: null, reserva: 0 };
+      }
+      // Decisión de Ivan (13-12-2026): quién empieza se tira con la Velocidad.
+      const ini = tirarIniciativa(c);
       await guardarCombate(ctx, c);
+      const tirada = `${f.nombre}: 1d20 (${ini.pj.tirada}) + Velocidad ${ini.pj.velocidad} = ${ini.pj.total} · ${ini.rival.nombre}: 1d20 (${ini.rival.tirada}) + Velocidad ${ini.rival.velocidad} = ${ini.rival.total}`;
       return {
         turno: c.turno,
         estado: estadoCombate(c),
+        iniciativa: tirada,
+        empieza: ini.empieza,
         // Las herramientas de combate llegan en la siguiente ronda de este mismo turno (chat.ts, fases).
-        aviso:
-          'Combate empezado. Ya tienes resolver_ataque, resistir_control, fin_de_turno y las demás de combate: resuelve ahora, en este mismo turno, lo que ha hecho el jugador (decide antes lo que hacen los NPC) y cierra con fin_de_turno.',
+        aviso: ini.empiezaPJ
+          ? 'Combate empezado y empieza el PJ. Enséñale al jugador la tirada de iniciativa, describe dónde está cada uno (13.1, turno 1) y dile que empieza él. Termina ahí tu respuesta: no resuelvas ni lances nada todavía. Cuando el jugador declare, decides lo que hacen los NPC (solo con lo que sabían al empezar el turno) y lo resuelves todo con las herramientas de combate.'
+          : `Combate empezado y empieza ${ini.empieza}. Enséñale al jugador la tirada de iniciativa y describe dónde está cada uno (13.1, turno 1). Ya tienes las herramientas de combate: decide ahora lo que hacen los NPC y lanza sus técnicas con tecnica_npc, pero no resuelvas todavía los impactos sobre el PJ. Cuéntale al jugador lo que le viene encima y pregúntale cómo reacciona y qué hace. En su respuesta lo resuelves todo con resolver_ataque y cierras con fin_de_turno.`,
       };
     },
   };
@@ -169,7 +208,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta la última técnica que ha lanzado el atacante (usar_tecnica o tecnica_npc) con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance». La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo. Llámala una vez por objetivo.',
+        'Enfrenta la última técnica que ha lanzado el atacante (usar_tecnica o tecnica_npc) con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance». La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -196,20 +235,55 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'aplicar_curacion',
       description:
-        'Aplica la Curación de la última técnica que ha lanzado «usuario» (con usar_tecnica o tecnica_npc) a «objetivo» (puede ser él mismo). El motor suma los PV sin pasar del máximo.',
+        'Aplica la cura de la última técnica sanadora que ha lanzado «usuario» (con usar_tecnica o tecnica_npc) a «objetivo» (puede ser él mismo). Normas 14: «Curación» recupera Salud ×1, ×5 o ×10 en PV según su nivel (básica, media, crítica); «Vida curada» son PV directos; «Salud Curada» devuelve Salud. Además cierra las heridas (Sangrado y Lesión) que no pasan de su nivel: una básica, las leves; una media, también las medias; una crítica, todas (decisión de Ivan, 13-12-2026). Fuera de combate, solo sobre el PJ.',
       input_schema: esquema({ usuario: { type: 'string' }, objetivo: { type: 'string' } }),
       strict: true,
     },
     async ejecutar(e) {
-      const c = enCombate(ctx);
       const d = (e ?? {}) as Record<string, unknown>;
-      const u = participante(c, d.usuario, 'usuario');
-      const o = participante(c, d.objetivo, 'objetivo');
-      const cura = (u.ultima?.efectos ?? []).filter((x) => x.valor !== null && /curaci[oó]n$/i.test(x.tipo)).reduce((s, x) => s + x.valor!, 0);
-      if (!cura) throw new ErrorHerramienta(`La última técnica de ${u.nombre} no tiene Curación.`);
-      const recuperado = curar(o, cura);
-      await guardarCombate(ctx, c);
-      return { objetivo: o.nombre, recuperado, vida: `${o.vida} / ${o.vidaMax}` };
+      const c = combateDe(ctx);
+      if (c) {
+        const u = participante(c, d.usuario, 'usuario');
+        const o = participante(c, d.objetivo, 'objetivo');
+        if (!u.ultima || !tieneCuracion(u.ultima.efectos)) throw new ErrorHerramienta(`La última técnica de ${u.nombre} no cura.`);
+        const r = aplicarCuracion(o, u.ultima.efectos);
+        await guardarCombate(ctx, c);
+        return { objetivo: o.nombre, recuperado: r.pv, vida: `${o.vida} / ${o.vidaMax}`, nivel: r.nivel, ...(r.salud ? { salud: `+${r.salud}` } : {}), ...(r.curadas.length ? { heridasCuradas: r.curadas.join(', ') } : {}) };
+      }
+      // Fuera de combate: la cura guardada al lanzar la técnica, sobre el PJ.
+      const m = ctx.estado.mision;
+      const f = ctx.partida.ficha;
+      const guardada = m?.estado.curacion as { usuario: string; efectos: EfectoCalculado[] } | undefined;
+      if (!m || !f || !guardada) throw new ErrorHerramienta('No hay ninguna técnica sanadora lanzada: lánzala antes con usar_tecnica o tecnica_npc.');
+      if (texto(d.usuario, 'usuario').toLowerCase() !== guardada.usuario.toLowerCase()) throw new ErrorHerramienta(`La última técnica sanadora la lanzó ${guardada.usuario}.`);
+      const objetivo = texto(d.objetivo, 'objetivo');
+      if (!f.nombre.toLowerCase().startsWith(objetivo.toLowerCase()) && objetivo.toLowerCase() !== f.nombre.toLowerCase()) throw new ErrorHerramienta('Fuera de combate solo se cura al PJ con el motor; a los NPC, nárralo.');
+      const secuelas = (m.estado.secuelasPJ as Secuelas | undefined) ?? null;
+      const cuerpo = leerCuerpo(f.cuerpo);
+      const cura = curacionDe(guardada.efectos, cuerpo.salud - (secuelas?.resta.salud ?? 0));
+      const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
+      const vida = Math.min(barras!.vidaMax, f.vidaActual + cura.pv);
+      const recuperado = vida - f.vidaActual;
+      await ctx.sesion.actualizarFicha(ctx.partida.id, { vidaActual: vida });
+      f.vidaActual = vida;
+      const { curacion: _usada, secuelasPJ: _antes, ...resto } = m.estado;
+      let quedan = secuelas;
+      let curadas: string[] = [];
+      if (secuelas && cura.nivel) {
+        const t = curarSecuelas(secuelas, cura.nivel, cura.salud);
+        quedan = t.quedan;
+        curadas = t.curadas.map((x) => `${x.nombre} ${x.nivel}`);
+      }
+      m.estado = quedan ? { ...resto, secuelasPJ: quedan } : resto;
+      await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+      return {
+        objetivo: f.nombre,
+        recuperado,
+        vida: `${vida} / ${barras!.vidaMax}`,
+        nivel: cura.nivel,
+        ...(curadas.length ? { heridasCuradas: curadas.join(', ') } : {}),
+        ...(quedan ? { heridas: `Sigue con ${textoSecuelas(quedan)}.` } : {}),
+      };
     },
   };
 
@@ -217,7 +291,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (más la comparativa de su técnica). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado e intenta liberarse (+10 por turno atrapado; cuesta una acción). Si la técnica indica otra comparativa, sigue la técnica.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (más la comparativa de su técnica). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si la técnica indica otra comparativa, sigue la técnica.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -231,11 +305,21 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const d = (e ?? {}) as Record<string, unknown>;
       const a = participante(c, d.atacante, 'atacante');
       const o = participante(c, d.objetivo, 'objetivo');
-      const r = resistir(a, o, d.tipo as TipoResistencia, d.liberandose === true);
+      const liberandose = d.liberandose === true;
+      // Normas 13.8: liberarse cuesta una de las 3 acciones.
+      if (liberandose) {
+        const m = gastarAccion(o);
+        if (m) throw new ErrorHerramienta(m);
+      }
+      const r = resistir(a, o, d.tipo as TipoResistencia, liberandose);
       if (r.gana === 'atacante') o.atrapado += 1;
+      else if (liberandose) liberar(o);
       else o.atrapado = 0;
       await guardarCombate(ctx, c);
-      return { ...r, resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : `${o.nombre} resiste.` };
+      return {
+        ...r,
+        resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
+      };
     },
   };
 
@@ -243,7 +327,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'tirada_sigilo',
       description:
-        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 natural del buscador siempre detecta). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu, sensorial o Postura Defensiva del buscador; 0 si nada.',
+        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 natural del buscador siempre detecta). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu, sensorial o Postura Defensiva del buscador que no esté ya mantenido en el combate (lo mantenido lo suma el motor); 0 si nada.',
       input_schema: esquema({ personaje: { type: 'string' }, buscador: { type: 'string' }, reduccion: { type: 'integer' } }),
       strict: true,
     },
@@ -268,7 +352,15 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       };
       const oculto = sigiloDe('personaje');
       const busca = sigiloDe('buscador');
-      const r = tiradaSigilo(oculto.valor, typeof d.reduccion === 'number' ? d.reduccion : 0, undefined, busca.valor);
+      // Normas 13.6: en combate, un Hide por personaje y turno.
+      if (c) {
+        const m = gastarHide(participante(c, d.personaje, 'personaje'));
+        if (m) throw new ErrorHerramienta(m);
+      }
+      // Normas 13.6: las técnicas mantenidas del buscador (dōjutsu, sensoriales) restan solas.
+      const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador')) : 0;
+      const r = tiradaSigilo(oculto.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, busca.valor);
+      if (c) await guardarCombate(ctx, c);
       return {
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo} = ${r.oculto}`,
         buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca} = ${r.busca}`,
@@ -349,7 +441,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'terminar_combate',
       description:
-        'Termina el combate (huida, rendición o todos los rivales fuera de combate). Normas 13.10: los PV y el Chakra se quedan como están y los efectos básicos desaparecen.',
+        'Termina el combate (huida, rendición o todos los rivales fuera de combate). Normas 13.10: los PV y el Chakra se quedan como están; el Sangrado y la Lesión del PJ siguen (también en el siguiente combate de la misión) hasta que lo traten (cambiar_vida_chakra con tratamiento) o termine la misión. Al terminar no se recupera nada: una noche de descanso (pasar_dias) recupera PV y Chakra. Los rivales que vuelvan a luchar en esta misión entran como han quedado.',
       input_schema: esquema({ motivo: { type: 'string' } }),
       strict: true,
     },
@@ -357,8 +449,19 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const c = enCombate(ctx);
       const final = estadoCombate(c);
       await guardarCombate(ctx, c); // copia la Vida y el Chakra del PJ
+      const pj = c.participantes.find((p) => p.esPJ);
+      const secuelas = pj ? secuelasDelCombate(pj) : null;
+      const rivales = heridasDeRivales(c);
       await guardarCombate(ctx, null);
-      return { terminado: true, estadoFinal: final };
+      const m = ctx.estado.mision!;
+      const { secuelasPJ: _antes, heridasNPC: previas, ...resto } = m.estado;
+      const heridasNPC = { ...((previas as Record<string, HeridasNPC> | undefined) ?? {}) };
+      // Quien luchó ahora se guarda como ha quedado (sin heridas, se borra).
+      for (const p of c.participantes.filter((x) => !x.esPJ)) delete heridasNPC[p.nombre.toLowerCase()];
+      Object.assign(heridasNPC, rivales);
+      m.estado = { ...resto, ...(secuelas ? { secuelasPJ: secuelas } : {}), ...(Object.keys(heridasNPC).length ? { heridasNPC } : {}) };
+      await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+      return { terminado: true, estadoFinal: final, ...(secuelas ? { secuelasPJ: textoSecuelas(secuelas) } : {}) };
     },
   };
 
@@ -429,5 +532,74 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, turno, terminar];
+  const senjutsu: Herramienta = {
+    definicion: {
+      name: 'senjutsu',
+      description:
+        'Senjutsu en combate (normas 10.1), para quien lo tiene. accion: «meditar» (inmóvil y con los ojos cerrados: +1 punto de chakra natural, el doble en la Ciudad de Invocación con ciudad true; clones = Kage Bunshin que meditaban y se deshacen, hasta 3; con más de 10 puntos, estatua); «convertir» (una vez por turno, 50 de Chakra → 1 punto); «entrar_inicial», «entrar_imperfecto», «entrar_perfecto» (hacen falta 3, 5 o 10 puntos; Imperfecto +5 y Perfecto +10 a las estadísticas de cuerpo; el Perfecto gasta 5 puntos al final de cada turno); «salir» (no con más de 7 puntos en Inicial o Imperfecto); «recargar» (1 punto → 25 de Chakra en la reserva del modo: 100, 200 o 300; las técnicas la gastan antes que el Chakra); «potenciar» (1 punto → +[MCCKx2] de Daño a la última técnica lanzada, antes de resolver_ataque). Los Senpō exigen un Modo Sennin.',
+      input_schema: esquema(
+        {
+          participante: { type: 'string' },
+          accion: { type: 'string', enum: ['meditar', 'convertir', 'entrar_inicial', 'entrar_imperfecto', 'entrar_perfecto', 'salir', 'recargar', 'potenciar'] },
+          ciudad: { type: 'boolean' },
+          clones: { type: 'integer' },
+        },
+        ['participante', 'accion'],
+      ),
+      strict: false,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.participante, 'participante');
+      const acc = String(d.accion ?? '');
+      const accion: AccionSenjutsu | null =
+        acc === 'meditar'
+          ? { tipo: 'meditar', ciudad: d.ciudad === true, clones: typeof d.clones === 'number' ? d.clones : 0 }
+          : acc.startsWith('entrar_')
+            ? { tipo: 'entrar', modo: acc.slice(7) as ModoSennin }
+            : ['convertir', 'salir', 'recargar', 'potenciar'].includes(acc)
+              ? ({ tipo: acc } as AccionSenjutsu)
+              : null;
+      if (!accion || (accion.tipo === 'entrar' && !['inicial', 'imperfecto', 'perfecto'].includes(accion.modo))) throw new ErrorHerramienta('«accion» no válida');
+      const r = accionSenjutsu(p, accion);
+      if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+      await guardarCombate(ctx, c);
+      return { resumen: r.resumen, estado: estadoCombate(c) };
+    },
+  };
+
+  const situacion: Herramienta = {
+    definicion: {
+      name: 'huir_o_respirar',
+      description:
+        'accion «huir»: un participante declara que huye (normas 13.10; cuenta como acción). El motor compara su Velocidad con la de sus perseguidores y, en fin_de_turno, si sigue siendo más rápido que todos, escapa. Quien tiene Nunca Eludir no puede. accion «sin_aire»: empieza a aguantar la respiración (bajo el agua, en una nube de veneno; 13.1): aguanta 3 turnos y desde el 4.º pierde el 10 % de su Vida máxima por turno, que cobra fin_de_turno. accion «respira»: vuelve a respirar.',
+      input_schema: esquema({ participante: { type: 'string' }, accion: { type: 'string', enum: ['huir', 'sin_aire', 'respira'] } }),
+      strict: false,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.participante, 'participante');
+      let resumen: string;
+      if (d.accion === 'huir') {
+        const r = intentarHuir(p, c, p.esPJ ? rasgosDe(ctx.partida.ficha?.datos) : (p.rasgos ?? []));
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        const m = gastarAccion(p);
+        if (m) throw new ErrorHerramienta(m);
+        resumen = r.resumen;
+      } else if (d.accion === 'sin_aire' || d.accion === 'respira') resumen = cambiarRespiracion(p, d.accion === 'sin_aire');
+      else throw new ErrorHerramienta('«accion» debe ser huir, sin_aire o respira');
+      await guardarCombate(ctx, c);
+      return { resumen };
+    },
+  };
+
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, turno, terminar, senjutsu, situacion];
+}
+
+/** Normas 10.1: el PJ tiene Senjutsu si aprendió su árbol («Senjutsu (Gama)»). */
+function tieneSenjutsuPJ(datos: unknown): boolean {
+  const arboles = ((datos ?? {}) as { arboles?: unknown }).arboles;
+  return Array.isArray(arboles) && arboles.some((a) => /^senjutsu/i.test(String((a as { nombre?: unknown })?.nombre ?? '')));
 }

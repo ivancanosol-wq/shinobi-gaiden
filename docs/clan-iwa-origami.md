@@ -20,7 +20,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Kamienzan / Tenshi No Fukuin** (Especialidad · Nivel 3 · 45 de Chakra, 35 de Chakra por Turno · ORIG101E)
   - Tras el sello, el ninja levanta un brazo al cielo y reúne papeles para formar un chakram afilado, que lanza hasta 40 metros y controla con una mano en todo momento. Con Tenshi No Fukuin (60 de Chakra) acumula durante 3 segundos una lanza de papel muy afilada con alcance de 40 metros; con mayor dominio perfora con facilidad el cuerpo humano y causa Lesión. Con mayor dominio, el chakram causa sangrado 2 turnos.
-  - **Efecto:** [CCKx1] de Daño - [MCCKx1] de Daño por Turno (Sangrado)
+  - **Efecto:** [CCKx1] de Daño - [MCCKx1] de Daño por Turno
 - **Kami No Tatsumaki** (Especialidad · Nivel 4 · 80 de Chakra · ORIG102E)
   - El usuario apunta con una o ambas manos al enemigo y lanza un torrente vertiginoso de papeles. Alcance de 50 metros y diámetro de 2 metros del tornado horizontal.
   - **Efecto:** [CCKx2] de Daño - [MDESx1] de Reducción de Velocidad

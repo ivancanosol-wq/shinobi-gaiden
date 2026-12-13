@@ -211,7 +211,7 @@ export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepart
                   ) : null}
                 </Text>
                 {p.resumen ? <Text style={texto.cuerpo}>{p.resumen}</Text> : null}
-                <Text style={[texto.cuerpo, { fontWeight: '700' }]}>{p.efecto}</Text>
+                {p.efecto ? <Text style={[texto.cuerpo, { fontWeight: '700' }]}>{p.efecto}</Text> : null}
               </View>
             ))}
           </Panel>

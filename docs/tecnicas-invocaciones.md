@@ -202,14 +202,14 @@ El sapo usa los **atributos del invocador** (FUE, DES, CCK, INT), como el Ninken
 
 - **Hebi No Hari** (Yang · Nivel 3 · 45 de Chakra · INSE002R)
   - Una serpiente sale del tobillo del usuario, avanza hasta 20 m y lanza un cono de escamas afiladas (10 m de largo, 1 m de base) que cortan la piel y causan sangrado fuerte.
-  - **Efecto:** [CCK/2] de Daño · Sangrado de [MCCKx1] por turno durante 3 turnos
+  - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Daño por Turno
 
 | Mejora | Nivel | Coste | Efecto |
 |---|---|---|---|
 | [MCCKx1] Daño | CERO | 10 de Chakra | [MCCKx1] de Daño |
 | [MCCKx2] Daño | 1 | 15 de Chakra | [MCCKx2] de Daño |
 | [MCCKx3] Daño | 2 | 20 de Chakra | [MCCKx3] de Daño |
-| Sangrado profundo | 1 | 10 de Chakra | +[MCCKx1] de Sangrado por turno |
+| Sangrado profundo | 1 | 10 de Chakra | +[MCCKx1] de Daño por Turno |
 | Cono ancho | 1 | 10 de Chakra | La base del cono pasa a 3 m |
 | [MCCKx5] Rango | 2 | 15 de Chakra | +[MCCKx5] de Rango |
 

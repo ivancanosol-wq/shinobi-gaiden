@@ -155,6 +155,9 @@ Juegas **misiones**: historias completas que Claude crea y dirige. Cada misión 
 
 ### 4.2 Misiones normales
 
+- **Pruebas** (decisión de Ivan, 13-12-2026): cuando el PJ intenta algo difícil que no enfrenta a nadie (saltar un barranco, escalar, convencer), a veces se tira **1d20 + el modificador** del atributo que toque contra una dificultad: 10 fácil, 15 normal, 20 difícil. Igualar basta. No se tira por todo: como mucho una prueba por mensaje del narrador. El Sigilo va aparte y se tira siempre que toque (13.6).
+- **El tiempo pasa:** los viajes y las esperas avanzan la fecha del mundo, y una noche de descanso recupera Vida y Chakra (13.10).
+
 Las narra Claude, con encargo de la aldea o sin él, y él decide cuánto duran. El nivel de la tabla es el recomendado para la misión y el mínimo de los enemigos que aparecen.
 
 | Rango | Nivel | Ryos | EXP |
@@ -282,7 +285,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Feúra | −1 | Dificulta vínculos y oportunidades. Incompatible con Atractivo. |
 | Fobia | −2 | Miedo a algo común (anotar en extras, no cambiable). Todos los atributos −10 en su presencia; se restauran el turno siguiente tras alejarse. |
 | Ignorante | −2 | Sabe poco del mundo; la información que obtiene tiene menos utilidad. |
-| Impopularidad | −2 | Los actos malos que afecten a tu aldea restan el doble de puntos de Bingo (no se acumula con el doble de los crímenes contra la propia aldea, sección 9.1). Incompatible con Fama. |
+| Impopularidad | −2 | Los actos malos que afecten a tu aldea restan el doble de puntos de Bingo. Incompatible con Fama. |
 | Incompatibilidad Elemental | −3 | No puede obtener elementos básicos ni avanzados. Incompatible con clanes que requieran elementos. |
 | Incompatibilidad Yang | −3 | No puede aprender técnicas Yang (salvo de clan). |
 | Incompatibilidad Yin | −3 | No puede aprender técnicas Yin (salvo de clan). |
@@ -440,10 +443,10 @@ El Bingo es la **fama** del PJ: un **único número** que mide cuánta gente lo 
 - **Cuánto vale cada acto lo decide Claude,** sobre todo según a cuánta gente afecta: a tu aldea, a tu país, a otros países o a todo el mundo shinobi. Los actos de tu aldea no te llevan más allá de Conocido; los de tu país, de Reconocido; los de otros países, de Famoso. Solo los actos de alcance mundial llegan a Leyenda.
 - Claude solo te avisa de que un acto **puede cambiar** tu Bingo. El valor lo ves en la barra de la sesión.
 - **Actos muy graves:** matar o traicionar a alguien de tu bando (un aliado, un amigo, tu aldea). Solo restan, no se compensan con actos buenos posteriores y quedan como una **marca** que baja tu Bingo máximo. Quienes lo saben te tratarán según lo que hiciste, aunque tu Bingo sea alto.
-- **Crímenes contra tu propia aldea:** restan el doble y pueden acabar en juicio y expulsión (te vuelves renegado).
+- **Crímenes contra tu propia aldea:** pueden acabar en juicio y expulsión (te vuelves renegado).
 - **Matar a alguien con Bingo:** acabar con un criminal muy buscado es un acto bueno; matar a un héroe, malo.
 - **Cuanto más alto, más se habla de ti:** lo que haces se sabe y se difunde por rumores, y los NPC pueden comentarlo.
-- Cuatro virtudes y defectos cambian el Bingo: Primer Acto, Último Acto, Fama e Impopularidad (sección 7). El doble de Impopularidad no se suma al de los crímenes contra tu aldea: como mucho, el doble.
+- Cuatro virtudes y defectos cambian el Bingo: Primer Acto, Último Acto, Fama e Impopularidad (sección 7).
 
 ### 9.2 Niveles de fama
 
@@ -632,6 +635,7 @@ Puedes aprender todas sus técnicas que quieras.
 
 ### 13.1 Estructura del turno
 
+- **Quién empieza:** al empezar el combate se tira **1d20 + Velocidad** tuya contra la del rival más rápido. Si ganas, empiezas tú; si gana el rival, te cuenta lo que hace y tú reaccionas. En empate empieza quien tenga más Velocidad (y si también empatan, tú).
 - El combate es por turnos: tú declaras las acciones de tu PJ y Claude responde con las de sus NPC.
 - **Duración del turno:** un turno son unos **3 segundos** del mundo. Las técnicas que hablan de segundos de preparación se miden con esta escala.
 - **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que declaras en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Quién impacta antes: primero lo cuerpo a cuerpo, después lo de distancia; si son del mismo tipo, quien tenga más Velocidad (con la misma, quien tenga ventaja de Velocidad o de Destreza, 13.8).
@@ -639,7 +643,7 @@ Puedes aprender todas sus técnicas que quieras.
 - Todos los jutsus tienen **1 turno de cooldown**. Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
 - **Moverse y saltar** se mide en m/s y puede hacerse mientras se ejecuta un jutsu. Desenvainar o sacar un objeto va junto con la acción que lo usa.
 - **Manos:** lanzar un jutsu requiere ambas manos, salvo que la técnica diga lo contrario.
-- **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.).
+- **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.). Desde el cuarto pierde cada turno la décima parte de su Vida máxima.
 - **Impacto:** un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de su alcance.
 - **Efectos:** si un jutsu impacta, sus efectos se aplican automáticamente y se calculan con las estadísticas de quien lo lanzó.
 - **Stats fijos:** al empezar el combate se fijan los atributos y las estadísticas de cuerpo. **Los PV y el Chakra máximos no cambian durante el combate** aunque un efecto baje una estadística; si una llega a 0, el personaje queda inconsciente (13.2).
@@ -662,6 +666,7 @@ Puedes aprender todas sus técnicas que quieras.
 - El nivel de un jutsu = nivel del jutsu base + niveles de las mejoras aplicadas. **Máximo 5.**
 - Tú decides con qué nivel lo lanzas. A más mejoras, más chakra.
 - Sin nivel mínimo para lanzar un jutsu.
+- Si te queda menos Chakra del que cuesta, el jutsu sale igual, pero te quedas a 0 y caes inconsciente.
 
 ### 13.4 Técnicas básicas (Academia)
 
@@ -714,9 +719,9 @@ Puedes aprender todas sus técnicas que quieras.
 
 ### 13.10 Después del combate
 
-- **Recuperación:** al terminar un combate, los PV y el Chakra se quedan como están. El Chakra se recupera entero con unos minutos de descanso sin peligro. Los PV solo se recuperan con curación o con una noche completa de descanso (se recuperan todos), o cuando termina la misión. Claude narra el tiempo que pasa. Lo mismo vale para los NPC.
-- **Efectos:** los de nivel básico desaparecen al terminar el combate; los medios y los críticos, y las Lesiones graves, siguen hasta que el PJ descansa con curación (un ninja médico o una técnica de curación) o termina la misión.
-- **Huir:** se rompe el combate si el que huye supera a sus perseguidores en Velocidad durante un turno completo o logra una acción sigilosa (13.6) fuera de su vista.
+- **Recuperación** (decisión de Ivan, 13-12-2026): al terminar un combate no se recupera nada: los PV y el Chakra se quedan como están. Una **noche** completa de descanso recupera todos los PV y el Chakra, y al **terminar la misión** se recupera todo. Entre medias, solo las curaciones devuelven PV. Lo mismo vale para los NPC: si vuelven a luchar en la misma misión, lo hacen como quedaron.
+- **Heridas:** el **Sangrado** y la **Lesión** (de cualquier nivel) siguen después del combate hasta que los traten o termine la misión; el resto de efectos acaban con el combate. Un **vendaje** o primeros auxilios curan las leves (básicas); una **técnica sanadora** las cura según su nivel: básica, las leves; media, también las medias; crítica, todas (como la de Katsuyu); el **hospital** las cura todas.
+- **Huir** (cuesta una acción; no se puede con el defecto Nunca Eludir): se rompe el combate si el que huye supera a sus perseguidores en Velocidad durante un turno completo o logra una acción sigilosa (13.6) fuera de su vista.
 - **Rendirse** (no se puede con el defecto Nunca Eludir):
   - **El PJ:** se rinde declarándolo como una de sus acciones. El combate se detiene si el enemigo acepta la rendición; un NPC con motivos para matarlo (una venganza, Psicopatía, órdenes de no dejar testigos) puede no aceptarla, y entonces el combate sigue.
   - **Consecuencias:** según quién gane y sus motivos, el PJ queda capturado, interrogado, despojado de objetos o liberado. La misión cuenta como fracasada.
@@ -733,8 +738,8 @@ Puedes aprender todas sus técnicas que quieras.
 
 | Estadística | Uso positivo | Efecto negativo | Efecto temporal |
 |---|---|---|---|
-| **Salud** | Curación: [SALx1] básica, [SALx5] media, [SALx10] crítica (PV recuperados) | Sangrado (Intensidad): básico −1 de Salud; medio −1 por turno; crítico −1 por turno acumulativo (+1 cada turno) | Infección (Directo): puntos de Salud infectados; se expulsa con ayuda médica o sangrando (cada punto de sangrado resta uno de infección); si no, aplica un efecto negativo creciente |
-| **Velocidad** | Movimiento a Velocidad/2 m/s; salto Velocidad/4 m. Caídas desde altura mayor que la Velocidad: lesión básica; mayor de 1,5x: media; mayor de 2x: crítica | Lesión (Intensidad): básica −1; media −3; crítica −5 de Velocidad | Parálisis (Directo): resta Velocidad; a 0 queda inmóvil (sin usar ni las manos); se puede acortar autolesionándose |
+| **Salud** | Curación: [SALx1] básica, [SALx5] media, [SALx10] crítica (PV recuperados) | Sangrado (Intensidad): básico −1 de Salud; medio −1 por turno; crítico −1 por turno acumulativo (+1 cada turno) | Infección (Directo): puntos de Salud infectados; se expulsa con una curación o sangrando (cada punto de sangrado resta uno de infección); si no, al final de cada turno quita tantos PV como puntos tiene y sube 1 |
+| **Velocidad** | Movimiento a Velocidad/2 m/s; salto Velocidad/4 m | Lesión (Intensidad): básica −1; media −3; crítica −5 de Velocidad | Parálisis (Directo): resta Velocidad; a 0 queda inmóvil (sin usar ni las manos); se puede acortar autolesionándose |
 | **Tenketsu** | Regenera 4 x Tenketsu de chakra por turno (1 segundo sin gastar chakra, 1 vez por turno, sin poder defenderse en ese segundo) | Bloqueo (Directo): puntos de tenketsu afectados | Restricción (Intensidad): nivel máximo de jutsu 4 (básica), 3 (media) o 1 (crítica); superarlo bloquea 1 Tenketsu por nivel excedido |
 | **Sigilo** | Ver sección 13.6 | Mareo (Directo): reduce Sigilo; a 0 cae inconsciente | Confusión (Intensidad): −5, −7 o −10 de Sigilo; recupera 1 por turno |
 
@@ -747,7 +752,7 @@ Puedes aprender todas sus técnicas que quieras.
   - **Reducción de una estadística o atributo [X]:** resta X puntos mientras dure la técnica; si es instantánea, hasta el final del turno siguiente.
   - **Resistencia [X]:** el daño que aguanta una defensa, una barrera o una creación antes de romperse (como el Bloqueo, sección 13.4).
   - **Radio, Alcance, Rango y Detección [X]:** X metros.
-- Empujes: se puede reducir la distancia moviéndose en sentido contrario. Si el empuje termina contra una superficie, se calcula como una caída.
+- Empujes: se puede reducir la distancia moviéndose en sentido contrario.
 - **Control e Ilusión** (principalmente Yin): mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.
 - **Gigante:** tamaño de 2 a 4 veces; +5 a las estadísticas de cuerpo; +1 a todos los modificadores; Escudo [FUE+CCK] que se regenera cada turno; no esquiva ofensivas de no gigantes; solo puede Entablar Taijutsu con otro gigante.
 - **Diminuto:** +5 Sigilo; −5 al resto de estadísticas de cuerpo; +1 MDES y MINT; −1 MFUE y MCCK; su daño se calcula al 50%; sin cooldown de Esquiva; no puede bloquear daño de no diminutos.

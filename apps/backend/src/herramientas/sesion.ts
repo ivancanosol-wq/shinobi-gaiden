@@ -27,6 +27,30 @@ import {
   nivelMaxTecnica,
   type TecnicaLanzada,
   tirarDado,
+  pruebaAtributo,
+  puntosBingo,
+  puntosVinculo,
+  type ActoVinculo,
+  type AlcanceActo,
+  type GravedadActo,
+  gastarAccion,
+  castigoRestriccion,
+  motivoInmovilizado,
+  ID_ESQUIVA,
+  ID_BLOQUEO,
+  type Participante,
+  pagarChakra,
+  tieneCuracion,
+  type EfectoCalculado,
+  type Atr,
+  modificador,
+  cambiarRecursos,
+  nocheParaNPC,
+  textoSecuelas,
+  tratarSecuelas,
+  type HeridasNPC,
+  type Secuelas,
+  type Tratamiento,
   tratoPorVinculo,
   vinculoInicial,
   buscarObjeto,
@@ -41,12 +65,12 @@ import {
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { PartidaCargada } from '../datos.js';
-import type { DatosSesion, NpcSesion } from '../datos-sesion.js';
+import type { CambiosFicha, DatosSesion, NpcSesion } from '../datos-sesion.js';
 import { datosTrasAprender, familiasDeInvocacion } from '../aprendizaje.js';
 import { normalizar } from '../documentos.js';
 import { calcularEstado, leerAtributos } from '../estado.js';
 import { hechosParaNarrador } from '../memoria.js';
-import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
+import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
 import { catalogoTienda, compradorDe } from '../tienda.js';
 import { inventarioDe } from '../ficha-datos.js';
@@ -127,13 +151,13 @@ function fechaMundo(p: PartidaCargada): string {
 }
 
 const AVISO_SIN_COMBATE =
-  'No hay combate. Si esta técnica va contra un personaje (ataque, control, ilusión, inmovilizar), no la resuelvas tú ni con tirar_dado: lo decide el motor con las estadísticas. Di que empieza el combate y llama a empezar_combate antes de lanzarla; en el siguiente mensaje la lanzas y la enfrentas con resolver_ataque o resistir_control.';
+  'No hay combate. Si esta técnica va contra un personaje (ataque, control, ilusión, inmovilizar), no la resuelvas tú ni con tirar_dado: lo decide el motor con las estadísticas. Di que empieza el combate y llama a empezar_combate: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza y cómo seguir.';
 
 export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
   const tirar: Herramienta = {
     definicion: {
       name: 'tirar_dado',
-      description: 'Tira un dado con el motor (normas 1, punto 4: todas las tiradas las hace el código). Solo para las tiradas que piden las normas (Despistado, Traicionable…) y para azar que no enfrenta a nadie (el tiempo, qué pasa por la calle). NUNCA para decidir una acción entre personajes (atacar, esquivar, controlar, inmovilizar, liberarse, ganar un forcejeo): eso es combate y lo resuelve el motor con las estadísticas (empezar_combate y luego resolver_ataque o resistir_control). Enseña siempre el resultado en la narración.',
+      description: 'Tira un dado con el motor (normas 1, punto 4: todas las tiradas las hace el código). Solo para las tiradas que piden las normas (Despistado, Traicionable…) y para azar que no depende del PJ (el tiempo, qué pasa por la calle); si el PJ intenta algo difícil, prueba_atributo. NUNCA para decidir una acción entre personajes (atacar, esquivar, controlar, inmovilizar, liberarse, ganar un forcejeo): eso es combate y lo resuelve el motor con las estadísticas (empezar_combate y luego resolver_ataque o resistir_control). Enseña siempre el resultado en la narración.',
       input_schema: esquema({ caras: { type: 'integer' }, motivo: { type: 'string' } }),
       strict: true,
     },
@@ -145,38 +169,146 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  const recursos: Herramienta = {
+  // Ivan (13-12-2026): como mucho una prueba por respuesta del narrador.
+  let pruebasEnEsteTurno = 0;
+  const prueba: Herramienta = {
     definicion: {
-      name: 'cambiar_vida_chakra',
+      name: 'prueba_atributo',
       description:
-        'Suma o resta Vida (PV) y Chakra al PJ con el motor: daño recibido, chakra gastado en una técnica, curación o descanso. Usa números negativos para restar. Nunca pasan del máximo ni bajan de 0. Con PV o Chakra a 0 el PJ queda inconsciente (normas 13.2); la muerte no es automática: la decides tú con las reglas de 13.2.',
-      input_schema: esquema({ vida: { type: 'integer' }, chakra: { type: 'integer' }, motivo: { type: 'string' } }),
+        'Prueba de una acción que no enfrenta a nadie (saltar un barranco, escalar, nadar contra corriente, forzar una cerradura, recordar algo, convencer a alguien que no se opone con técnicas; decisión de Ivan, 13-12-2026). El motor tira 1d20 + el modificador del atributo del PJ (1-5, normas 6.1) contra la dificultad que pones tú: 10 fácil, 15 normal, 20 difícil, 25 casi imposible. Atributo: FUE (fuerza física), DES (agilidad, precisión), CCK (control de chakra), INT (ingenio, memoria, trato). Las acciones contra personajes son combate. El Sigilo va siempre con tirada_sigilo, cada vez que toque, y no cuenta para este límite. No se tira por todo: solo de vez en cuando, cuando el resultado está en duda y da emoción a la escena; como mucho UNA por respuesta. Enseña la tirada en la narración.',
+      input_schema: esquema({ atributo: { type: 'string', enum: ['FUE', 'DES', 'CCK', 'INT'] }, dificultad: { type: 'integer' }, motivo: { type: 'string' } }),
       strict: true,
     },
     async ejecutar(e) {
       const f = ficha(ctx);
-      const { vida, chakra, motivo } = (e ?? {}) as { vida?: unknown; chakra?: unknown; motivo?: unknown };
+      const { atributo, dificultad, motivo } = (e ?? {}) as Record<string, unknown>;
+      if (atributo !== 'FUE' && atributo !== 'DES' && atributo !== 'CCK' && atributo !== 'INT') throw new ErrorHerramienta('«atributo» debe ser FUE, DES, CCK o INT');
+      const dif = entero(dificultad, 'dificultad');
+      if (dif < 1 || dif > 30) throw new ErrorHerramienta('La dificultad va de 1 a 30 (10 fácil, 15 normal, 20 difícil)');
+      texto(motivo, 'motivo');
+      if (pruebasEnEsteTurno >= 1) throw new ErrorHerramienta('Ya has hecho una prueba en esta respuesta: como mucho una (decisión de Ivan). Resuelve el resto narrando.');
+      pruebasEnEsteTurno += 1;
+      const yo = combateDe(ctx)?.participantes.find((p) => p.esPJ);
+      const atr: Atr = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
+      const r = pruebaAtributo(modificador(atr[atributo]) + (atr.bonusM?.[atributo] ?? 0), dif);
+      return { tirada: `1d20 (${r.tirada}) + M${atributo} (${r.modificador}) = ${r.total} contra ${r.dificultad}`, resultado: r.exito ? 'lo logra' : 'falla' };
+    },
+  };
+
+  const recursos: Herramienta = {
+    definicion: {
+      name: 'cambiar_vida_chakra',
+      description:
+        'Vida (PV) y Chakra del PJ fuera de los golpes del combate, con el motor (normas 13.10). vida y chakra: lo que sumas o restas (daño de una trampa, curación de una técnica, chakra gastado sin técnica), negativo para restar; 0 si nada. Al terminar un combate no se recupera nada solo: una noche de descanso (pasar_dias) recupera PV y Chakra, y el final de la misión lo recupera todo. tratamiento: cura las heridas (Sangrado y Lesión) que siguen del combate: «vendaje» (vendaje o primeros auxilios) las leves; «hospital» todas; «ninguno» si no hay tratamiento. Una técnica sanadora (del PJ o de un ninja médico) se lanza con usar_tecnica o tecnica_npc y se aplica con aplicar_curacion: cierra las heridas según su nivel. Nunca pasan del máximo ni bajan de 0. Con PV o Chakra a 0 el PJ queda inconsciente; si recibe daño con 0 PV, muere (normas 13.2: el motor lo avisa y llamas a muerte_del_pj).',
+      input_schema: esquema({
+        vida: { type: 'integer' },
+        chakra: { type: 'integer' },
+        tratamiento: { type: 'string', enum: ['ninguno', 'vendaje', 'hospital'] },
+        motivo: { type: 'string' },
+      }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const f = ficha(ctx);
+      const { vida, chakra, tratamiento, motivo } = (e ?? {}) as { vida?: unknown; chakra?: unknown; tratamiento?: unknown; motivo?: unknown };
       const dv = entero(vida, 'vida');
       const dc = entero(chakra, 'chakra');
+      const trato = (tratamiento ?? 'ninguno') as Tratamiento | 'ninguno';
+      if (!['ninguno', 'vendaje', 'hospital'].includes(trato)) throw new ErrorHerramienta('«tratamiento» debe ser ninguno, vendaje u hospital');
       texto(motivo, 'motivo');
-      const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
-      const nuevaVida = Math.max(0, Math.min(barras!.vidaMax, f.vidaActual + dv));
-      const nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual + dc));
-      await ctx.sesion.actualizarFicha(ctx.partida.id, { vidaActual: nuevaVida, chakraActual: nuevoChakra });
-      f.vidaActual = nuevaVida;
-      f.chakraActual = nuevoChakra;
-      // En combate, el PJ del combate lleva los mismos PV y Chakra.
       const combate = combateDe(ctx);
       const yo = combate?.participantes.find((p) => p.esPJ);
+      if (combate && trato !== 'ninguno') throw new ErrorHerramienta('Las heridas se tratan fuera de combate: termínalo antes (terminar_combate). En combate, las curaciones van con aplicar_curacion.');
+      const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
+      const r = cambiarRecursos({ vida: f.vidaActual, vidaMax: barras!.vidaMax, chakra: f.chakraActual, chakraMax: barras!.chakraMax }, { vida: dv, chakra: dc });
+      await ctx.sesion.actualizarFicha(ctx.partida.id, { vidaActual: r.vida, chakraActual: r.chakra });
+      f.vidaActual = r.vida;
+      f.chakraActual = r.chakra;
+      // En combate, el PJ del combate lleva los mismos PV y Chakra.
       if (combate && yo) {
-        yo.vida = nuevaVida;
-        yo.chakra = nuevoChakra;
+        yo.vida = r.vida;
+        yo.chakra = r.chakra;
         await guardarCombate(ctx, combate);
       }
+      const m = ctx.estado.mision;
+      let secuelas = (m?.estado.secuelasPJ as Secuelas | undefined) ?? null;
+      let curado: string | null = null;
+      if (m && secuelas && trato !== 'ninguno') {
+        const t = tratarSecuelas(secuelas, trato);
+        if (t.curadas.length) curado = t.curadas.map((x) => `${x.nombre} ${x.nivel}`).join(', ');
+        secuelas = t.quedan;
+        const { secuelasPJ: _quitar, ...resto } = m.estado;
+        m.estado = secuelas ? { ...resto, secuelasPJ: secuelas } : resto;
+        await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+      }
       return {
-        vida: `${nuevaVida} / ${barras!.vidaMax}`,
-        chakra: `${nuevoChakra} / ${barras!.chakraMax}`,
-        ...(nuevaVida === 0 || nuevoChakra === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
+        vida: `${r.vida} / ${barras!.vidaMax}`,
+        chakra: `${r.chakra} / ${barras!.chakraMax}`,
+        ...(curado ? { curado } : {}),
+        ...(secuelas ? { heridas: `Sigue con ${textoSecuelas(secuelas)} hasta que lo traten (${trato === 'ninguno' ? 'vendaje, técnica sanadora u hospital' : 'hace falta una cura mayor'}) o termine la misión.` } : {}),
+        ...(r.muerte
+          ? { muerte: 'El PJ ya estaba a 0 PV y ha recibido daño: muere (normas 13.2). Llama a muerte_del_pj.' }
+          : r.vida === 0 || r.chakra === 0
+            ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' }
+            : {}),
+      };
+    },
+  };
+
+  const pasarDias: Herramienta = {
+    definicion: {
+      name: 'pasar_dias',
+      description:
+        'Pasa días del mundo dentro de una misión normal o de academia (viajes, esperas, vigilancias; normas 4.3), con el motor: avanza la fecha y, si entra la estación de su cumpleaños, sube la edad del PJ. descansa: true si el PJ duerme al menos una noche sin peligro: recupera toda la Vida y el Chakra (normas 13.10), y los NPC de la misión también; las heridas siguen hasta que las traten. Fuera de combate. Las misiones de aprendizaje ya pasan sus 30 días al terminar.',
+      input_schema: esquema({ dias: { type: 'integer' }, descansa: { type: 'boolean' }, motivo: { type: 'string' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const f = ficha(ctx);
+      const { dias, descansa, motivo } = (e ?? {}) as { dias?: unknown; descansa?: unknown; motivo?: unknown };
+      const n = entero(dias, 'dias');
+      if (n < 1 || n > 90) throw new ErrorHerramienta('«dias» va de 1 a 90');
+      if (typeof descansa !== 'boolean') throw new ErrorHerramienta('Falta «descansa» (true o false)');
+      texto(motivo, 'motivo');
+      const m = ctx.estado.mision;
+      if (!m) throw new ErrorHerramienta('Solo pasan días dentro de una misión: empiézala antes.');
+      if (m.tipo === 'APRENDIZAJE') throw new ErrorHerramienta('La misión de aprendizaje pasa sus 30 días sola al terminar (normas 11).');
+      if (combateDe(ctx)) throw new ErrorHerramienta('Hay un combate en curso: termínalo antes.');
+      const av = avanzarFecha({ dia: ctx.partida.diaMundo, estacion: ctx.partida.estacionMundo as EstacionMundo, anio: ctx.partida.anioMundo }, n);
+      const fecha = { diaMundo: av.fecha.dia, estacionMundo: av.fecha.estacion, anioMundo: av.fecha.anio };
+      await ctx.sesion.actualizarPartida(ctx.partida.id, fecha);
+      Object.assign(ctx.partida, fecha);
+      const datos = { ...((f.datos as Record<string, unknown>) ?? {}) };
+      const basicos = { ...((datos.basicos as Record<string, unknown>) ?? {}) };
+      const cumple = cumpleanosPasados(av, typeof basicos.estacionCumple === 'string' ? basicos.estacionCumple : '');
+      const edad = Number(basicos.edad);
+      const cambios: CambiosFicha = {};
+      if (cumple && Number.isFinite(edad)) {
+        cambios.datos = { ...datos, basicos: { ...basicos, edad: edad + cumple } };
+      }
+      const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
+      if (descansa) {
+        cambios.vidaActual = barras!.vidaMax;
+        cambios.chakraActual = barras!.chakraMax;
+        const heridos = m.estado.heridasNPC as Record<string, HeridasNPC> | undefined;
+        if (heridos) {
+          const quedan = nocheParaNPC(heridos);
+          const { heridasNPC: _quitar, ...resto } = m.estado;
+          m.estado = Object.keys(quedan).length ? { ...resto, heridasNPC: quedan } : resto;
+          await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+        }
+      }
+      if (Object.keys(cambios).length) {
+        await ctx.sesion.actualizarFicha(ctx.partida.id, cambios);
+        Object.assign(f, cambios);
+      }
+      const secuelas = m.estado.secuelasPJ as Secuelas | undefined;
+      return {
+        fecha: `día ${av.fecha.dia}, ${av.fecha.estacion.toLowerCase()}, año ${av.fecha.anio}`,
+        ...(cumple ? { cumpleanos: `El PJ cumple ${cumple === 1 ? 'un año' : `${cumple} años`}${Number.isFinite(edad) ? `: ahora tiene ${edad + cumple}` : ''}.` } : {}),
+        vida: `${f.vidaActual} / ${barras!.vidaMax}`,
+        chakra: `${f.chakraActual} / ${barras!.chakraMax}`,
+        ...(secuelas ? { heridas: `Sigue con ${textoSecuelas(secuelas)} hasta que lo traten.` } : {}),
       };
     },
   };
@@ -195,6 +327,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           motivo: { type: 'string' },
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
           variante: { type: 'string', description: 'Solo técnicas de aldea y generales: variante aprendida que usa.' },
+          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta una de las 3 acciones.' },
         },
         ['id', 'modo', 'mejoras', 'extra', 'motivo'],
       ),
@@ -238,14 +371,18 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const coste = modo === 'mantener' ? (usoS.porTurno ?? 0) : usoS.chakra + Math.max(0, masChakra);
         if (modo === 'mantener' && usoS.porTurno === null) throw new ErrorHerramienta(`«${suelta.nombre}» no tiene coste por turno.`);
         const { barras: b } = calcularEstado({ ...ctx.partida, misionActiva: null });
-        const chakraS = Math.max(0, Math.min(b!.chakraMax, f.chakraActual - coste));
+        let chakraS = Math.max(0, Math.min(b!.chakraMax, f.chakraActual - coste));
+        let avisoS: string | null = null;
         if (combateS && yoS) {
-          yoS.chakra = chakraS;
+          avisoS = accionEnCombate(yoS, suelta.id, reaccionDe(d), usoS.nivel, modo === 'mantener');
+          pagarChakra(yoS, coste); // primero la reserva del Modo Sennin (normas 10.1)
+          chakraS = yoS.chakra;
           registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
           await guardarCombate(ctx, combateS);
         } else {
           await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: chakraS });
           f.chakraActual = chakraS;
+          await recordarCuracion(ctx, f.nombre, usoS.efectos);
         }
         return {
           tecnica: `${suelta.nombre} (${suelta.id})${usoS.variante ? `, variante ${usoS.variante}` : ''}`,
@@ -254,10 +391,14 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           coste,
           ...(usoS.pasivas.length ? { pasivas: usoS.pasivas.map((p) => `${p.nombre}: −${p.descuento}`).join(', '), sinPasivas: usoS.sinPasivas } : {}),
           chakra: `${chakraS} / ${b!.chakraMax}`,
+          ...(avisoS ? { restriccion: avisoS } : {}),
+          ...(chakraS === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
           ...(combateS ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
         };
       }
-      const t = await tecnicaParaUso(ctx.rutaDocs, texto(id, 'id'));
+      const t0 = await tecnicaParaUso(ctx.rutaDocs, texto(id, 'id'));
+      if ('motivo' in t0) throw new ErrorHerramienta(t0.motivo);
+      const t = segunSexo(t0, sexoDe(((f.datos as { basicos?: { sexoGenero?: unknown } } | null)?.basicos ?? {}).sexoGenero));
       if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
       const enFicha = comprobarEnFicha(f.datos, t, modo === 'activar' ? indices : []);
       if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
@@ -275,14 +416,18 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const soloDef = yo && motivoSoloDefensa(yo, uso.efectos);
       if (soloDef) throw new ErrorHerramienta(soloDef);
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
-      const nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual - uso.chakra));
+      let nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual - uso.chakra));
+      let avisoT: string | null = null;
       if (combate && yo) {
-        yo.chakra = nuevoChakra;
+        avisoT = accionEnCombate(yo, t.tecnica.id, reaccionDe(e), uso.nivel, false);
+        pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
+        nuevoChakra = yo.chakra;
         registrarTecnica(yo, lanzada(t, uso), { porTurno: t.datos.coste.porTurno });
         await guardarCombate(ctx, combate);
       } else {
         await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: nuevoChakra });
         f.chakraActual = nuevoChakra;
+        await recordarCuracion(ctx, f.nombre, uso.efectos);
       }
       return {
         tecnica: `${t.tecnica.nombre} (${t.tecnica.id})`,
@@ -294,6 +439,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ? { pasivas: uso.pasivas.map((p) => `${p.nombre}: −${p.descuento}`).join(', '), sinPasivas: uso.sinPasivas }
           : {}),
         chakra: `${nuevoChakra} / ${barras!.chakraMax}`,
+        ...(avisoT ? { restriccion: avisoT } : {}),
         ...(nuevoChakra === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
         ...(combate ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
       };
@@ -313,6 +459,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           numeros: ESQUEMA_NUMEROS,
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
           variante: { type: 'string', description: 'Solo técnicas de aldea y generales.' },
+          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta acción.' },
         },
         ['npc', 'id', 'mejoras'],
       ),
@@ -343,12 +490,14 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
         const soloDefN = pS && motivoSoloDefensa(pS, usoS.efectos);
         if (soloDefN) throw new ErrorHerramienta(soloDefN);
+        let avisoN: string | null = null;
         if (combateS && pS) {
-          if (pS.chakra < usoS.chakra) throw new ErrorHerramienta(`${pS.nombre} tiene ${pS.chakra} de Chakra y la técnica cuesta ${usoS.chakra}.`);
-          pS.chakra -= usoS.chakra;
+          avisoN = accionEnCombate(pS, suelta.id, reaccionDe(d), usoS.nivel, false);
+          // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
+          pagarChakra(pS, usoS.chakra);
           registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
           await guardarCombate(ctx, combateS);
-        }
+        } else if (!combateS) await recordarCuracion(ctx, npc, usoS.efectos);
         return {
           npc,
           tecnica: `${suelta.nombre} (${suelta.id})${usoS.variante ? `, variante ${usoS.variante}` : ''}`,
@@ -356,9 +505,14 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           efectos: usoS.efectos.map(textoEfecto),
           coste: usoS.chakra,
           ...(pS ? { chakra: `${pS.chakra} / ${pS.chakraMax}` } : {}),
+          ...(pS && pS.chakra === 0 ? { aviso: `${pS.nombre} se queda sin Chakra: inconsciente (normas 13.2).` } : {}),
+          ...(avisoN ? { restriccion: avisoN } : {}),
         };
       }
-      const t = await tecnicaParaUso(ctx.rutaDocs, texto(d.id, 'id'));
+      const t0 = await tecnicaParaUso(ctx.rutaDocs, texto(d.id, 'id'));
+      if ('motivo' in t0) throw new ErrorHerramienta(t0.motivo);
+      const fichaNPC = (ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === npc.toLowerCase())?.ficha ?? {}) as Record<string, unknown>;
+      const t = segunSexo(t0, sexoDe(fichaNPC.sexo) ?? sexoDe(fichaNPC.descripcion));
       if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
       const elegidas = mejorasPedidas(t, enteros(d.mejoras, 'mejoras'));
       if ('motivo' in elegidas) throw new ErrorHerramienta(elegidas.motivo);
@@ -376,12 +530,14 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
       const soloDefP = p && motivoSoloDefensa(p, uso.efectos);
       if (soloDefP) throw new ErrorHerramienta(soloDefP);
+      let avisoP: string | null = null;
       if (combate && p) {
-        if (p.chakra < uso.chakra) throw new ErrorHerramienta(`${p.nombre} tiene ${p.chakra} de Chakra y la técnica cuesta ${uso.chakra}.`);
-        p.chakra -= uso.chakra;
+        avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false);
+        // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
+        pagarChakra(p, uso.chakra);
         registrarTecnica(p, lanzada(t, uso), { porTurno: t.datos.coste.porTurno });
         await guardarCombate(ctx, combate);
-      }
+      } else if (!combate) await recordarCuracion(ctx, guardado?.nombre ?? npc, uso.efectos);
       return {
         npc: p?.nombre ?? npc,
         tecnica: `${t.tecnica.nombre} (${t.tecnica.id})`,
@@ -389,6 +545,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         efectos: uso.efectos.map(textoEfecto),
         coste: uso.chakra,
         ...(p ? { chakra: `${p.chakra} / ${p.chakraMax}` } : {}),
+        ...(p && p.chakra === 0 ? { aviso: `${p.nombre} se queda sin Chakra: inconsciente (normas 13.2).` } : {}),
+        ...(avisoP ? { restriccion: avisoP } : {}),
       };
     },
   };
@@ -582,6 +740,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         descripcion: { type: 'string', description: 'Quién es, personalidad, motivaciones y relación con el PJ' },
         notas: { type: 'string', description: 'Secretos, planes, nivel y técnicas: solo para ti' },
         conocido: { type: 'boolean', description: 'true si el PJ ya lo conoce; false si aún no ha aparecido ante él (por ejemplo, un villano que preparas)' },
+        sexo: { type: 'string', enum: ['masculino', 'femenino'], description: 'Algunas técnicas cambian según el sexo de quien las lanza (Kamizuru)' },
         combate: { ...ESQUEMA_NUMEROS, description: 'Atributos (0-100) y cuerpo de su ficha (normas 16), para que el motor lo use en combate. Pásalo si puede combatir.' },
         pacto: {
           type: 'string',
@@ -629,6 +788,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           conocido: d.conocido !== false,
           ...(numerosDe(d.combate) ? { combate: d.combate } : existente?.ficha.combate ? { combate: existente.ficha.combate } : {}),
           ...(pacto && papel === 'titular_pacto' ? { pacto } : {}),
+          ...(d.sexo === 'masculino' || d.sexo === 'femenino' ? { sexo: d.sexo } : typeof existente?.ficha.sexo === 'string' ? { sexo: existente.ficha.sexo } : {}),
         },
       });
       ctx.estado.npcs = [guardado, ...ctx.estado.npcs.filter((n) => n.id !== guardado.id)];
@@ -640,8 +800,13 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'cambiar_vinculo',
       description:
-        'Cambia el Vínculo de un NPC importante con el PJ por lo que ha pasado en la historia (normas 16.1). El motor respeta el rango de −50 a +50 y el máximo de 10 puntos de cambio por misión.',
-      input_schema: esquema({ nombre: { type: 'string' }, cambio: { type: 'integer' }, motivo: { type: 'string' } }),
+        'Cambia el Vínculo de un NPC importante con el PJ por lo que ha pasado en la historia (normas 16.1). Tú eliges el tipo de acto y si es bueno o malo para ese NPC; el motor pone los puntos (tabla de Ivan, 13-12-2026): trato_leve ±1, trato ±2, trato_notable ±3 (el trato durante la misión: ayudarle, escucharle, cumplir lo prometido; o despreciarle, mentirle, dejarle solo), importante ±5 (salvarle la vida o a alguien que quiere; traicionarle o herir a alguien que quiere), marca ±10 (marca la relación para siempre; una vez por misión y NPC). El motor respeta el rango de −50 a +50 y el máximo de 10 puntos de cambio por misión.',
+      input_schema: esquema({
+        nombre: { type: 'string' },
+        acto: { type: 'string', enum: ['trato_leve', 'trato', 'trato_notable', 'importante', 'marca'] },
+        bueno: { type: 'boolean' },
+        motivo: { type: 'string' },
+      }),
       strict: true,
     },
     async ejecutar(e) {
@@ -651,14 +816,21 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (!n) throw new ErrorHerramienta(`No hay ningún NPC importante llamado «${nombre}». Guárdalo antes con guardar_npc.`);
       const m = ctx.estado.mision;
       const acumulados = ((m?.estado.vinculos as Record<string, number>) ?? {}) as Record<string, number>;
-      const r = aplicarCambioVinculo(n.vinculo, entero(d.cambio, 'cambio'), acumulados[n.id] ?? 0);
+      const marcas = ((m?.estado.marcasVinculo as string[]) ?? []) as string[];
+      const acto = d.acto as ActoVinculo;
+      if (!['trato_leve', 'trato', 'trato_notable', 'importante', 'marca'].includes(acto)) throw new ErrorHerramienta('«acto» no válido');
+      if (typeof d.bueno !== 'boolean') throw new ErrorHerramienta('Falta «bueno» (true o false)');
+      texto(d.motivo, 'motivo');
+      const puntos = puntosVinculo(acto, d.bueno, marcas.includes(n.id));
+      if (typeof puntos !== 'number') throw new ErrorHerramienta(puntos.motivo);
+      const r = aplicarCambioVinculo(n.vinculo, puntos, acumulados[n.id] ?? 0);
       await ctx.sesion.actualizarNpc(n.id, { vinculo: r.nuevo });
       n.vinculo = r.nuevo;
       if (m) {
-        m.estado = { ...m.estado, vinculos: { ...acumulados, [n.id]: r.acumuladoMision } };
+        m.estado = { ...m.estado, vinculos: { ...acumulados, [n.id]: r.acumuladoMision }, ...(acto === 'marca' ? { marcasVinculo: [...marcas, n.id] } : {}) };
         await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
       }
-      return { nombre: n.nombre, vinculo: r.nuevo, trato: tratoPorVinculo(r.nuevo), ...(r.recorte ? { recorte: r.recorte } : {}) };
+      return { nombre: n.nombre, cambio: r.aplicado, vinculo: r.nuevo, trato: tratoPorVinculo(r.nuevo), ...(r.recorte ? { recorte: r.recorte } : {}) };
     },
   };
 
@@ -666,15 +838,28 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'cambiar_bingo',
       description:
-        'Cambia el Bingo (la fama) del PJ por un acto que la gente conoce (normas 9). Usa la tabla de 9.5 como guía. Los actos muy graves solo restan y dejan marca (9.1). El motor aplica los topes por rango (9.3).',
-      input_schema: esquema({ cambio: { type: 'integer' }, motivo: { type: 'string' }, muyGrave: { type: 'boolean' } }),
+        'Cambia el Bingo (la fama) del PJ por un acto que la gente conoce (normas 9). Tú eliges el alcance del acto (9.5: irrelevante, aldea, pais = varias aldeas de su país, otros_paises, mundo), su gravedad (leve, media, grave) y si es bueno; el motor pone los puntos (tabla de Ivan, 13-12-2026: aldea 2/5/10, país 11/13/15, otros países 17/21/25, mundo 30/35/40). Fama e Impopularidad doblan los de alcance aldea (normas 7). Los actos muy graves solo restan y dejan marca (9.1). El motor aplica los topes por rango (9.3).',
+      input_schema: esquema({
+        alcance: { type: 'string', enum: ['irrelevante', 'aldea', 'pais', 'otros_paises', 'mundo'] },
+        gravedad: { type: 'string', enum: ['leve', 'media', 'grave'] },
+        bueno: { type: 'boolean' },
+        motivo: { type: 'string' },
+        muyGrave: { type: 'boolean' },
+      }),
       strict: true,
     },
     async ejecutar(e) {
       const f = ficha(ctx);
       const d = (e ?? {}) as Record<string, unknown>;
-      const cambio = entero(d.cambio, 'cambio');
+      const alcance = d.alcance as AlcanceActo;
+      const gravedad = d.gravedad as GravedadActo;
+      if (!['irrelevante', 'aldea', 'pais', 'otros_paises', 'mundo'].includes(alcance)) throw new ErrorHerramienta('«alcance» no válido');
+      if (!['leve', 'media', 'grave'].includes(gravedad)) throw new ErrorHerramienta('«gravedad» no válida');
+      if (typeof d.bueno !== 'boolean') throw new ErrorHerramienta('Falta «bueno» (true o false)');
       texto(d.motivo, 'motivo');
+      if (d.muyGrave === true && d.bueno) throw new ErrorHerramienta('Un acto muy grave solo resta (normas 9.1).');
+      const rasgos = ((f.datos as { virtudesDefectos?: { nombre?: string }[] } | null)?.virtudesDefectos ?? []).map((x) => x?.nombre ?? '');
+      const cambio = puntosBingo(alcance, gravedad, d.bueno, rasgos);
       let r;
       try {
         r = aplicarCambioBingo({ valor: f.bingo, marca: ctx.estado.marcaBingo }, cambio, RANGO_MOTOR[f.rango], { muyGrave: d.muyGrave === true });
@@ -686,7 +871,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const recortado = r.valor !== f.bingo + cambio;
       f.bingo = r.valor;
       ctx.estado.marcaBingo = r.marca;
-      return { bingo: r.valor, ...(recortado ? { nota: 'Recortado por el tope de su rango (normas 9.3)' } : {}) };
+      return { cambio, bingo: r.valor, ...(recortado ? { nota: 'Recortado por el tope de su rango (normas 9.3)' } : {}) };
     },
   };
 
@@ -833,5 +1018,36 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [tirar, recursos, usarTecnica, tecnicaNpc, ...herramientasCombate(ctx), empezar, rangoMision, terminar, npc, consultar, vinculo, bingo, inventario, historia, muerte];
+  return [tirar, prueba, recursos, pasarDias, usarTecnica, tecnicaNpc, ...herramientasCombate(ctx), empezar, rangoMision, terminar, npc, consultar, vinculo, bingo, inventario, historia, muerte];
+}
+
+/**
+ * Fuera de combate, la última técnica con curación que se ha lanzado (del PJ o
+ * de un NPC) queda lista para aplicar_curacion sobre el PJ (normas 13.10).
+ */
+async function recordarCuracion(ctx: ContextoHerramientas, usuario: string, efectos: EfectoCalculado[]): Promise<void> {
+  const m = ctx.estado.mision;
+  if (!m || !tieneCuracion(efectos)) return;
+  m.estado = { ...m.estado, curacion: { usuario, efectos } };
+  await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+}
+
+/** ¿Lanza la técnica como reacción (choque)? */
+function reaccionDe(e: unknown): boolean {
+  return ((e ?? {}) as { reaccion?: unknown }).reaccion === true;
+}
+
+/**
+ * En combate: gasta una de las acciones del turno (13.1; 13.9 en grupos), salvo
+ * reacciones (Esquiva, Bloqueo, choque) y mantener, y aplica la Restricción
+ * (14). Devuelve el aviso de la Restricción, si lo hay.
+ */
+function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean): string | null {
+  const inm = motivoInmovilizado(p);
+  if (inm && !mantener) throw new ErrorHerramienta(inm);
+  if (!mantener && !reaccion && id !== ID_ESQUIVA && id !== ID_BLOQUEO) {
+    const m = gastarAccion(p);
+    if (m) throw new ErrorHerramienta(m);
+  }
+  return castigoRestriccion(p, nivel);
 }

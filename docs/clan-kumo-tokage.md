@@ -23,10 +23,10 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [MCCKx2] de Daño a Golpe Básico - [MCCKx1] de Daño a Taijutsu - [MDESx1] de Velocidad
 - **Pawā Wippu** (Especialidad · Nivel 3 · 55 de Chakra · TOKA102E)
   - Heredando el concepto de Shita Nameru, el shinobi extiende la longitud de su brazo con chakra como un látigo mientras rota bruscamente sobre sí mismo y hace un corte circular a su alrededor que podría destruir rocas y causa una hemorragia durante 3 turnos.
-  - **Efecto:** [CCKx1] de Daño - [MCCKx1] de Daño por Turno (Hemorragia)
+  - **Efecto:** [CCKx1] de Daño - [MCCKx1] de Daño por Turno
 - **Aian Tēru** (Especialidad · Nivel 4 · 100 de Chakra · TOKA103E)
   - Variante final de los coletazos del clan: con cualquier extremidad, el shinobi da un salto rotando sobre sí mismo y libera un poderoso látigo al extenderse la extremidad como si fuera de puro chakra. El movimiento se extiende en vertical como una rueda, alcanzando al objetivo y su dirección opuesta, así como la altura. Corta el acero como si fuera papel y causa una Lesión grave.
-  - **Efecto:** [CCKx2] de Daño y Lesión grave
+  - **Efecto:** [CCKx2] de Daño - Lesión grave
 
 **Mejoras**
 
@@ -49,7 +49,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Dokudoku No Kiba** (Especialidad · Nivel 3 · 55 de Chakra, 40 de Chakra por Turno · TOKA201E)
   - Durante dos segundos, el shinobi concentra chakra en sus dientes o extremidades formando una partícula venenosa de toxinas y bacterias no nocivas para ellos, pero sí para los demás. Se aplica con golpes blancos o taijutsus que empleen la zona cubierta, incluidos los latigazos del clan. El veneno agota a las víctimas: consumen chakra extra en sus técnicas mientras pierden Salud lentamente.
-  - **Efecto:** [MCCKx1] de Daño por Turno (Veneno) - [MCCKx1] de Coste Extra de Chakra en el Rival
+  - **Efecto:** [MCCKx1] de Daño por Turno - [MCCKx1] de Coste Extra de Chakra en el Rival
 - **Ikari** (Especialidad · Nivel 3 · 45 de Chakra, 30 de Chakra por Turno · TOKA202E)
   - El shinobi y los lagartos, como buenos cazadores, debilitan a su presa y aumentan la intensidad de la batalla cuanto más débil está. Siempre que su oponente esté herido, el usuario gana más daño contra esa persona, y el efecto crece según las heridas. Con el rival por debajo de la mitad de su Salud, el aumento se duplica. Con sangrado o veneno, cada golpe prolonga el efecto 1 turno y aumenta su daño.
   - **Efecto:** [MCCKx2] de Daño contra Heridos
@@ -83,7 +83,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - Primera transformación de los miembros del clan: despiertan algo ancestral en sus genes y su chakra, y aumentan ligeramente su tamaño. Aparecen escamas por el cuerpo (a su elección), un par de cuernos en la cabeza, colmillos más largos y una cola de chakra de unos 2 metros. Aumenta su Fuerza y Resistencia, su Control de Chakra y su Velocidad.
   - **Efecto:** [MDESx2] de Fuerza y Resistencia - [MDESx1] de Control de Chakra y Velocidad - [MCCKx1] de Daño
 - **Musoku Ryu / Ryūseigun** (Especialidad · Nivel 5 · 90 de Chakra, 75 de Chakra por Turno (Musoku Ryu) · 115 de Chakra (Ryūseigun) · TOKA303E)
-  - Musoku Ryu: tras una tanda de sellos, una gran explosión de humo lo cubre y de él emerge la figura serpenteante y voladora de un dragón, de unos 20 metros, gracias a la sangre de dragón. Vuela hasta 50 metros de altura; gana Fuerza, Resistencia y Control de Chakra; por encima de los 20 metros de altura vuela a máxima velocidad con ventaja de Velocidad; la resistencia de las escamas le reduce el daño y el poder de sus ofensivas aumenta. Solo usa jutsus del clan, y en esta forma aflora su lado más combativo y orgulloso. Ryūseigun: durante 3 segundos concentra en sus fauces chakra elemental y exhala un estallido que explota en el punto de impacto en 20 metros de radio (30 si está transformado en dragón). Tiene la naturaleza de uno de sus elementos: Suiton (inunda el área y entumece), Katon (quemadura y Lesión grave), Fūton (más radio y hemorragia durante 5 turnos), Doton (más daño a barreras y armaduras) o Raiton (parálisis durante 4 segundos).
+  - Musoku Ryu: tras una tanda de sellos, una gran explosión de humo lo cubre y de él emerge la figura serpenteante y voladora de un dragón, de unos 20 metros, gracias a la sangre de dragón. Vuela hasta 50 metros de altura; gana Fuerza, Resistencia y Control de Chakra; por encima de los 20 metros de altura vuela a máxima velocidad con ventaja de Velocidad; la resistencia de las escamas le reduce el daño y el poder de sus ofensivas aumenta. Solo usa jutsus del clan, y en esta forma aflora su lado más combativo y orgulloso. Ryūseigun: durante 3 segundos concentra en sus fauces chakra elemental y exhala un estallido que explota en el punto de impacto en 20 metros de radio (30 si está transformado en dragón). Tiene la naturaleza de uno de sus elementos: Suiton (inunda el área y entumece), Katon (quemadura y Lesión grave), Fuuton (más radio y hemorragia durante 5 turnos), Doton (más daño a barreras y armaduras) o Raiton (parálisis durante 4 segundos).
   - **Efecto:** [MDESx3] de Fuerza y Resistencia - [MCCKx2] de Daño (Musoku Ryu) - [CCKx2] de Daño - [MCCKx10] de Radio (Ryūseigun)
 
 **Mejoras**

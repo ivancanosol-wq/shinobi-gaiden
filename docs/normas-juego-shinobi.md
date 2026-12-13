@@ -49,15 +49,18 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 | Tiradas que piden las normas (Despistado, Traicionable) y azar sin rival | `tirar_dado` (se enseña siempre el resultado) |
 | Cualquier acción contra otro personaje (atacar, controlar, inmovilizar, ilusión, forcejeo) | Es combate: `empezar_combate` y el motor la resuelve con las estadísticas. **Nunca** con `tirar_dado` |
 | Una técnica del PJ / de un NPC | `usar_tecnica` / `tecnica_npc` |
-| Vida y Chakra fuera de combate (daño, curación, descanso) | `cambiar_vida_chakra` |
+| Vida y Chakra fuera de combate (daño, curación) y tratamientos (vendaje, hospital) | `cambiar_vida_chakra` (13.10) |
+| Pasar días en una misión (viajes, esperas, una noche de descanso) | `pasar_dias` (4.3 y 13.10) |
+| Pruebas fuera de combate (saltar, escalar, convencer): de vez en cuando, como mucho una por respuesta | `prueba_atributo` (1d20 + modificador contra 10, 15, 20 o 25; 4.5) |
+| Técnicas sanadoras | `usar_tecnica` o `tecnica_npc`, y después `aplicar_curacion` |
 | Todo el combate | herramientas de combate («Guía: combate») |
-| Bingo | `cambiar_bingo` (Claude decide los puntos con 9.5; el motor pone los topes de 9.3) |
+| Bingo | `cambiar_bingo` (Claude elige el alcance y la gravedad del acto con 9.5 y si es bueno; los puntos de la tabla de 9.5 y los topes de 9.3 los pone el motor) |
 | Inventario | `cambiar_inventario` (gastar munición o usos, perder, recibir objetos de `objetos.md`; el motor comprueba lo que lleva y el espacio de 15.1) |
-| Vínculo | `cambiar_vinculo` (Claude decide el cambio con 16.1; el motor pone los límites) |
+| Vínculo | `cambiar_vinculo` (Claude elige el tipo de acto con 16.1 y si es bueno; los puntos y los límites los pone el motor) |
 | Rango de la misión | `empezar_mision` y `cambiar_rango_mision` |
 | EXP, Ryos, rango Genin, lo aprendido | `terminar_mision` (1.7) |
 
-**Lo que decide Claude:** lo que hacen los NPC, el resultado de los intentos que no tienen número, si algo está al alcance o se percibe, los efectos que solo son texto, las pasivas de escena (1.6), el rango de cada misión, cuántos puntos de Bingo o de Vínculo vale un acto y cuándo se entabla o se rompe el Taijutsu (13.5).
+**Lo que decide Claude:** lo que hacen los NPC, el resultado de los intentos que no tienen número, si algo está al alcance o se percibe, los efectos que solo son texto, las pasivas de escena (1.6), el rango de cada misión, el alcance y la gravedad de un acto para el Bingo, el tipo de acto para el Vínculo y cuándo se entabla o se rompe el Taijutsu (13.5).
 
 **Cuando el PJ intenta algo que no puede** (le falta Chakra, no tiene la técnica, supera su poder): decirlo en una línea con la regla y tratarlo como un intento menor (sección 3). Si lo rechaza una herramienta, el motivo que devuelve es esa regla.
 
@@ -97,7 +100,7 @@ Hay dos fuentes, y las dos se usan para que el mundo sea coherente:
 ### 1.8 La fecha y el tiempo
 
 - La fecha está en `<fecha_del_mundo>` y se dice al empezar cada escena (4.3).
-- El tiempo dentro de una misión (viajes, descansos, esperas) lo narra Claude; los descansos recuperan según 13.10.
+- El tiempo dentro de una misión (viajes, descansos, esperas) lo narra Claude y lo pasa con `pasar_dias`, que avanza la fecha y los cumpleaños; con `descansa`, una noche recupera Vida y Chakra (13.10).
 
 ### 1.9 Cuando el jugador sale del rol
 
@@ -127,10 +130,12 @@ La app la añade al abrir una misión o una sesión.
 
 La app la añade mientras hay un combate en curso; para empezarlo, Claude la lee con `leer_norma`. Las reglas están en las secciones 13 y 14.
 
-1. Decir claramente que empieza el combate.
+1. Decir claramente que empieza el combate y llamar a `empezar_combate` en ese mismo mensaje, antes de resolver nada.
+   - **Iniciativa** (decisión de Ivan, 13-12-2026): el motor tira 1d20 + Velocidad del PJ contra 1d20 + Velocidad del rival más rápido (empate: más Velocidad; si no, el PJ). Claude enseña la tirada. Si gana el PJ, le dice que empieza él y termina el mensaje. Si gana un rival, Claude decide y lanza lo que hacen los NPC, se lo cuenta al jugador sin resolver aún los impactos y le pregunta cómo reacciona; en su respuesta lo resuelve todo.
 2. Guardar con `guardar_npc`, con `combate`, a los NPC importantes que luchen; después, `empezar_combate` (los olvidables iguales pueden ir como grupo, 13.9).
 3. **Cada turno** (13.1): decidir primero lo que hacen los NPC, solo con lo que sabían al empezar el turno; después leer lo que hace el PJ.
-4. Lanzar las técnicas con `usar_tecnica` y `tecnica_npc`, y enfrentar cada una con `resolver_ataque`, una vez por objetivo (la reacción del PJ es la que declara el jugador). Controles e ilusiones: `resistir_control`; curaciones: `aplicar_curacion`; Sigilo: `tirada_sigilo`; regenerar Chakra por Tenketsu: `regenerar_chakra`; pasar a Gigante o Diminuto (o volver): `cambiar_tamano`; Entablar Taijutsu: `entablar_taijutsu`; apagar una técnica mantenida: `desactivar_tecnica`.
+   - **Hide (13.6), de los dos lados:** el Sigilo es una mecánica central. Lo que el jugador marca como [HIDE] no existe para los NPC hasta que se revela: no lo usan para decidir ni para reaccionar. Los NPC también actúan ocultos: Claude avisa de que un NPC hace algo sin contarlo y lo revela al resolverse. Cada acción oculta, del PJ o de un NPC, se resuelve con `tirada_sigilo` contra el rival al que va; si falla, se revela en ese momento. Un Hide por personaje y turno, cuenta como una de sus 3 acciones y su Chakra se paga al declararlo.
+4. Lanzar las técnicas con `usar_tecnica` y `tecnica_npc`, y enfrentar cada una con `resolver_ataque`, una vez por objetivo (la reacción del PJ es la que declara el jugador). Controles e ilusiones: `resistir_control`; curaciones: `aplicar_curacion`; Sigilo: `tirada_sigilo`; regenerar Chakra por Tenketsu: `regenerar_chakra`; pasar a Gigante o Diminuto (o volver): `cambiar_tamano`; Entablar Taijutsu: `entablar_taijutsu`; apagar una técnica mantenida: `desactivar_tecnica`; huir, aguantar la respiración o volver a respirar: `huir_o_respirar`; Modo Sennin (meditar, convertir, entrar, salir, recargar, potenciar): `senjutsu`, que solo aparece si alguien en el combate lo tiene (10.1). Cada técnica que no es reacción (Esquiva, Bloqueo, choque con `reaccion`) ni mantener gasta una de las 3 acciones; el motor rechaza la cuarta.
 5. Cerrar el turno con `fin_de_turno` y enseñar el estado que devuelve, con lo que el PJ puede percibir de los enemigos (16).
 6. Al acabar, `terminar_combate`, decirlo y volver a narrar libre (13.10).
 
@@ -218,6 +223,12 @@ Los Ryos y la EXP de cada rango los paga el motor con `terminar_mision` (`packag
 
 - Las misiones ocurren siempre en el presente.
 - Las escenas sociales y los combates de entrenamiento pueden situarse en el pasado, pero sus consecuencias (heridas, cambios) se respetan en el presente.
+
+### 4.5 Pruebas fuera de combate
+
+- Decisión de Ivan (13-12-2026): cuando el PJ intenta algo difícil que no enfrenta a nadie, el motor tira 1d20 + el modificador del atributo (6.1) contra la dificultad que pone Claude: 10 fácil, 15 normal, 20 difícil, 25 casi imposible (`prueba_atributo`). Igualar basta.
+- No se tira por todo: solo de vez en cuando, cuando el resultado está en duda y da emoción a la escena; como mucho una por respuesta. El Sigilo es aparte (13.6) y se tira siempre que toque.
+- Las acciones contra otro personaje son combate (13).
 
 ---
 
@@ -454,7 +465,7 @@ Los jutsus usan fórmulas como [MFUEx2]. Los efectos de la misma categoría se s
 - Al crear la ficha se elige **al menos una virtud y un defecto**.
 - Las elegidas al crear la ficha **no se pueden cambiar**.
 - Se pueden ganar o perder por la historia (por ejemplo, la amputación de un brazo).
-- En combate, el motor aplica Instinto de Supervivencia y Voluntad Vacilante (`packages/motor/src/combate.ts`): con menos del 20 % de Vida cambia los atributos y rechaza las técnicas con daño. Los efectos de las demás los aplica Claude.
+- En combate, el motor aplica Instinto de Supervivencia y Voluntad Vacilante (`packages/motor/src/combate.ts`): con menos del 20 % de Vida cambia los atributos y rechaza las técnicas con daño. También aplica Nunca Eludir al huir (`huir_o_respirar`). Fuera de combate, al crear la ficha y en el aprendizaje, aplica Incompatibilidad Elemental (no deja elegir los clanes que requieren elementos: Hyouji, Jiki, Pakura y Sarutobi; ni tirar elementos) e Incompatibilidad Yin y Yang. Los efectos de las demás los aplica Claude.
 
 ### Virtudes (26)
 
@@ -501,7 +512,7 @@ Los jutsus usan fórmulas como [MFUEx2]. Los efectos de la misma categoría se s
 | Feúra | −1 | Dificulta vínculos y oportunidades. Incompatible con Atractivo. |
 | Fobia | −2 | Miedo a algo común (anotar en extras, no cambiable). Todos los atributos −10 en su presencia; se restauran el turno siguiente tras alejarse. |
 | Ignorante | −2 | Sabe poco del mundo; la información que obtiene tiene menos utilidad. |
-| Impopularidad | −2 | Los actos malos que afecten a su aldea restan el doble de puntos de Bingo (no se acumula con el doble de los crímenes contra la propia aldea, sección 9.4). Incompatible con Fama. |
+| Impopularidad | −2 | Los actos malos que afecten a su aldea restan el doble de puntos de Bingo. Incompatible con Fama. |
 | Incompatibilidad Elemental | −3 | No puede obtener elementos básicos ni avanzados. Incompatible con clanes que requieran elementos. |
 | Incompatibilidad Yang | −3 | No puede aprender técnicas Yang (salvo de clan). |
 | Incompatibilidad Yin | −3 | No puede aprender técnicas Yin (salvo de clan). |
@@ -642,7 +653,7 @@ El Bingo es la **fama** del PJ: un **único número** que mide cuánta gente lo 
   - Un acto que afecta a otros países da hasta unos 25 puntos.
   - Solo los actos **buenos** de **ANBU, Sannin y Kage** (guerras, hazañas mundiales) pueden dar puntos positivos del último nivel, a partir de unos 30. Los actos **malos** (golpes de estado, grandes traiciones, masacres) pueden restar esos puntos a cualquier ninja de rango Chūnin o superior, porque su Bingo negativo no tiene tope por rango (sección 9.3).
   - **Tope por alcance:** los actos de un alcance no llevan el Bingo más allá de su nivel (9.2): los de su aldea, hasta 10; los de su país, hasta 30; los de otros países, hasta 60; solo los mundiales llegan a 100.
-- Claude decide cuántos puntos vale cada acto y los aplica con `cambiar_bingo`. **Solo avisa de que un acto puede cambiar el Bingo del PJ**; no muestra cuánto cambia ni el valor nuevo, porque el Bingo se ve en su barra de la pantalla de la sesión (`app.md`, sección 6).
+- Claude decide el alcance y la gravedad de cada acto, y `cambiar_bingo` pone los puntos con la tabla de 9.5. **Solo avisa de que un acto puede cambiar el Bingo del PJ**; no muestra cuánto cambia ni el valor nuevo, porque el Bingo se ve en su barra de la pantalla de la sesión (`app.md`, sección 6).
 - El Bingo es **un solo número**, pero lo bueno y lo malo **no pesan igual**:
   - **Actos buenos y malos normales:** se suman y se restan en el mismo número. Hacer las cosas bien es lo esperado; lo que da fama es la valentía o la fuerza que se demuestra al hacerlo.
   - **Actos muy graves** (matar a un amigo o aliado a sangre fría, traicionar a la aldea, una masacre): **solo restan**. Los puntos de esos actos no se compensan con actos buenos posteriores, y quedan como una **marca** que Claude recuerda en la historia. Se pasan a `cambiar_bingo` con `muyGrave`, y el motor lleva la marca y la resta del tope (9.3).
@@ -679,21 +690,21 @@ Los topes los aplica el motor (`packages/motor/src/bingo.ts`; tabla en `normas-j
   - Nivel 2: lo reconocen ninjas y habitantes de su país; en negativo, hay carteles con su cara.
   - Nivel 3: lo buscan criminales poderosos (positivo) o cazarrecompensas y aldeas (negativo).
   - Nivel 4: su nombre es historia (positivo), o aparece en el Libro Bingo con recompensa mundial (negativo).
-- **Crímenes contra la propia aldea** (matar a un aliado, destruir su ruta comercial): restan el doble del valor del acto y pueden acabar en juicio y expulsión (ninja renegado).
+- **Crímenes contra la propia aldea** (matar a un aliado, destruir su ruta comercial): la aldea es su casa, su familia y sus compañeros, así que suelen ir con gravedad «grave» y, si son matar o traicionar a alguien de su bando, como muy graves (9.1). Pueden acabar en juicio y expulsión (ninja renegado).
 - **Matar a un personaje con Bingo:** Claude decide el valor según lo ocurrido (matar a un criminal con Bingo negativo alto es un acto bueno; matar a un héroe es malo).
-- **Virtudes y defectos del Bingo** (sección 7): Primer Acto, Último Acto, Fama e Impopularidad. El doble de Impopularidad no se acumula con el de los crímenes contra la propia aldea: el máximo es el doble.
+- **Virtudes y defectos del Bingo** (sección 7): Primer Acto, Último Acto, Fama e Impopularidad. El doble de Fama y de Impopularidad en los actos de alcance «aldea» lo aplica `cambiar_bingo`.
 
 ### 9.5 Ejemplos de actos y puntos
 
-Claude usa esta tabla como guía; el valor final depende de la situación.
+Claude elige el alcance y la gravedad (leve, media o grave) del acto; los puntos los pone el motor con esta tabla (decisión de Ivan, 13-12-2026; `packages/motor/src/bingo.ts`). Los actos buenos suman y los malos restan.
 
-| Alcance | Ejemplos de actos buenos | Ejemplos de actos malos | Puntos |
-|---|---|---|---|
-| Irrelevante | Ayudar a un vecino, cumplir una misión rutinaria sin consecuencias | Una pelea de bar sin heridos graves | 0 |
-| Su aldea | Salvar a un grupo de civiles, capturar a un bandido que amenazaba la aldea | Robar a un comerciante de la aldea, abandonar a un compañero en misión | 1 a 10 |
-| Varias aldeas de su país | Detener a una banda que asolaba la región | Sabotear una ruta comercial del país | hasta 15 |
-| Otros países | Resolver un conflicto entre dos países, rescatar a un dignatario extranjero | Asesinar a un enviado extranjero, provocar un incidente diplomático | hasta 25 |
-| Mundo shinobi (ANBU, Sannin y Kage) | Terminar una guerra, derrotar a una organización criminal mundial | Un golpe de estado, traicionar a la propia aldea en una guerra, una masacre | 30 o más |
+| Alcance | Ejemplos de actos buenos | Ejemplos de actos malos | Leve | Media | Grave |
+|---|---|---|---|---|---|
+| Irrelevante | Ayudar a un vecino, cumplir una misión rutinaria sin consecuencias | Una pelea de bar sin heridos graves | 0 | 0 | 0 |
+| Su aldea | Salvar a un grupo de civiles, capturar a un bandido que amenazaba la aldea | Robar a un comerciante de la aldea, abandonar a un compañero en misión | 2 | 5 | 10 |
+| Varias aldeas de su país | Detener a una banda que asolaba la región | Sabotear una ruta comercial del país | 11 | 13 | 15 |
+| Otros países | Resolver un conflicto entre dos países, rescatar a un dignatario extranjero | Asesinar a un enviado extranjero, provocar un incidente diplomático | 17 | 21 | 25 |
+| Mundo shinobi (ANBU, Sannin y Kage) | Terminar una guerra, derrotar a una organización criminal mundial | Un golpe de estado, traicionar a la propia aldea en una guerra, una masacre | 30 | 35 | 40 |
 
 ---
 
@@ -727,6 +738,7 @@ En el PJ, estos topes los comprueba el motor al repartir, al aprender y al usar 
 - **Los Senpō son de un solo animal:** como el pacto es único y permanente, el jugador solo tiene los Senpō de su familia. Las técnicas Senpō no van en los árboles de invocación ni de clan.
 - **Chakra natural:** el usuario reúne **puntos de chakra natural** meditando (inmóvil y con los ojos cerrados): **1 punto por turno, máximo 10**. Si supera 10, pierde el control y se convierte en **estatua** de su pacto. En una Ciudad de Invocación se reúne el doble. Hasta **3 Kage Bunshin** pueden meditar por él y le entregan sus puntos al ser destruidos. Gastar **1 punto** potencia un jutsu con [MCCKx2] de daño.
 - **Modos Sennin:** **Inicial** (se entra con 3 puntos; con más de 7 ya no se puede salir voluntariamente), **Imperfecto** (se entra con 5 puntos; mismo límite de 7) y **Perfecto** (se entra con 10 puntos y gasta 5 por turno; se desactiva si no se pueden pagar al final del turno). Dan **+5** (Imperfecto) y **+10** (Perfecto) a las estadísticas de cuerpo, sin límite, mientras duren. Los Senpō exigen estar en un modo Sennin.
+- En combate lo lleva el motor con `senjutsu` (meditar, convertir, entrar y salir de los modos, recargar la reserva y potenciar), que solo aparece si alguien del combate tiene Senjutsu. Decisión de Ivan (13-12-2026): entrar en un modo exige tener los puntos, no los gasta; la reserva del modo se gasta antes que el Chakra propio.
 - **Conversión de chakra:** una vez por turno se pueden convertir 50 de chakra propio en 1 punto de chakra natural; y 1 punto de chakra natural recupera 25 de chakra en una reserva extra de 100 (Inicial), 200 (Imperfecto) o 300 (Perfecto).
 
 ### 10.2 Técnicas de aldea
@@ -780,11 +792,11 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 - El combate es por turnos: el usuario declara sus acciones y Claude responde con las de sus NPC.
 - **Duración del turno:** un turno son unos **3 segundos** del mundo. Las técnicas que hablan de segundos de preparación se miden con esta escala.
 - **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que el usuario declara en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Quién impacta antes: primero lo cuerpo a cuerpo, después lo de distancia; si son del mismo tipo, quien tenga más Velocidad (con la misma, quien tenga ventaja de Velocidad o de Destreza, 13.8).
-- **3 acciones por turno.** No cuentan como acción: moverse (se mide en m/s), esquivar y bloquear lo que haga el rival (son reacciones), y las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.), que cuentan como una.
+- **3 acciones por turno.** Las cuenta el motor: cada técnica gasta una, salvo Esquiva, Bloqueo, un choque (`reaccion`) y mantener una técnica activa. No cuentan como acción: moverse (se mide en m/s), esquivar y bloquear lo que haga el rival (son reacciones), y las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.), que cuentan como una.
 - Todos los jutsus tienen **1 turno de cooldown**. Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
 - **Moverse y saltar** se mide en m/s y puede hacerse mientras se ejecuta un jutsu. Desenvainar o sacar un objeto va junto con la acción que lo usa.
 - **Manos:** lanzar un jutsu requiere ambas manos, salvo que la técnica diga lo contrario.
-- **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.).
+- **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.). Desde el cuarto pierde cada turno la décima parte de su Vida máxima (mínimo 1). Lo lleva el motor con `huir_o_respirar` (decisión de Ivan, 13-12-2026).
 - **Impacto:** un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de su alcance.
 - **Efectos:** si un jutsu impacta, sus efectos se aplican automáticamente y se calculan con las estadísticas de quien lo lanzó.
 - **Stats fijos:** al empezar el combate se fijan los atributos y las estadísticas de cuerpo. **Los PV y el Chakra máximos no cambian durante el combate** aunque un efecto baje una estadística (si una llega a 0, ver 13.2).
@@ -794,7 +806,7 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 ### 13.2 Inconsciencia y muerte
 
 - **PV a 0:** el personaje queda inconsciente; no puede defenderse ni actuar. Si recibe daño estando a 0 PV, muere. También puede ser ejecutado con una acción directa (por ejemplo, una estocada al corazón).
-- **Chakra a 0:** queda inconsciente. Si aún tiene PV, solo muere por una ejecución narrada.
+- **Chakra a 0:** queda inconsciente. Si aún tiene PV, solo muere por una ejecución narrada. Vale también para los NPC: si lanzan una técnica sin Chakra suficiente, la lanzan y caen inconscientes (13.3).
 - **Nada automático:** ninguna técnica mata, mutila ni deja inconsciente de forma automática, solo por usarse o por impactar. Sus efectos son Daño, Lesión, Inmovilización, etc., y la muerte llega solo por las reglas de esta sección. Una técnica puede matar o mutilar solo si exige condiciones que el rival puede evitar (por ejemplo, alcanzar un umbral de Lesión o mantenerlo atrapado varios turnos). Excepciones: el sacrificio voluntario de Tenrou Tensei y la ejecución directa con una acción narrada.
 - Si una estadística de cuerpo llega a 0 por un efecto negativo, también queda inconsciente (sección 6.2).
 - **Ejecución:** solo se puede ejecutar a alguien **inconsciente o inmovilizado**. Si puede moverse, un intento de ejecución se resuelve como un ataque normal.
@@ -805,6 +817,7 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 
 - El usuario decide con qué mejoras lo lanza: a más mejoras, más nivel y más chakra. **Máximo 5.** Sin nivel mínimo.
 - El nivel y el coste los calcula el motor con `usar_tecnica` y `tecnica_npc` (`packages/motor/src/pasivas.ts`).
+- **Sin Chakra suficiente** (decisión de Ivan, 13-12-2026): la técnica se lanza igual, el Chakra queda a 0 y el personaje cae inconsciente (13.2).
 
 ### 13.4 Técnicas básicas (Academia)
 
@@ -843,15 +856,15 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 
 ### 13.9 Combates contra grupos
 
-- Varios NPC olvidables iguales pueden actuar como **un solo grupo**: usa la ficha de uno de ellos, sus PV son los de un miembro multiplicados por el número de miembros y divididos entre 2, y tiene 1 acción por miembro en pie (máximo 3 por turno).
+- Varios NPC olvidables iguales pueden actuar como **un solo grupo**: usa la ficha de uno de ellos, sus PV son los de un miembro multiplicados por el número de miembros y divididos entre 2, y tiene 1 acción por miembro en pie (máximo 3 por turno). El motor cuenta los miembros en pie y sus acciones.
 - Cada vez que el grupo pierde los PV de un miembro, cae uno. Las técnicas de área golpean a los miembros del grupo que estén dentro de su alcance; las de un solo objetivo, a un miembro.
 
 ### 13.10 Después del combate
 
-- **Recuperación:** al terminar un combate, los PV y el Chakra se quedan como están. El Chakra se recupera entero con unos minutos de descanso sin peligro. Los PV solo se recuperan con curación o con una noche completa de descanso (se recuperan todos), o cuando termina la misión. Claude narra el tiempo que pasa y lo aplica con `cambiar_vida_chakra`; al terminar la misión, el motor deja Vida y Chakra al máximo. Lo mismo vale para los NPC.
-- **Efectos:** los de nivel básico desaparecen al terminar el combate; los medios y los críticos, y las Lesiones graves, siguen hasta que el PJ descansa con curación (un ninja médico o una técnica de curación) o termina la misión.
+- **Recuperación** (decisión de Ivan, 13-12-2026): al terminar un combate no se recupera nada; los PV y el Chakra se quedan como están. Una noche completa de descanso recupera todos los PV y el Chakra (`pasar_dias` con `descansa`), y al terminar la misión el motor lo deja todo al máximo. Entre medias, solo las curaciones devuelven PV. Lo mismo vale para los NPC: el motor guarda cómo quedan (`heridasNPC` de la misión) y vuelven así al siguiente combate de la misión; tras una noche recuperan PV y Chakra.
+- **Heridas** (decisión de Ivan, 13-12-2026): el Sangrado y la Lesión, de cualquier nivel (la Lesión grave es una Lesión crítica), siguen hasta que los traten o termine la misión; el resto de efectos acaba con el combate. El motor los guarda en `terminar_combate` y el PJ entra con ellos en el siguiente combate. Curan: vendaje o primeros auxilios, las leves (`cambiar_vida_chakra` con `tratamiento` «vendaje»); hospital, todas («hospital»); una técnica sanadora, según su nivel por Intensidad (básica las leves, media también las medias, crítica todas), con `aplicar_curacion`.
 - **Nunca Eludir** (sección 7): quien tiene este defecto no puede huir ni rendirse.
-- **Huir:** se rompe el combate si el que huye supera a sus perseguidores en Velocidad durante un turno completo o logra una acción sigilosa (13.6) fuera de su vista.
+- **Huir:** se rompe el combate si el que huye supera a sus perseguidores en Velocidad durante un turno completo o logra una acción sigilosa (13.6) fuera de su vista. Se declara con `huir_o_respirar` (gasta una acción); el motor comprueba en `fin_de_turno` que sigue siendo más rápido que todos sus perseguidores conscientes y rechaza la huida con Nunca Eludir.
 - **Rendirse:**
   - **El PJ:** se rinde declarándolo como una de sus acciones. El combate se detiene si el enemigo acepta la rendición; un NPC con motivos para matarlo (una venganza, Psicopatía, órdenes de no dejar testigos) puede no aceptarla, y entonces el combate sigue.
   - **Consecuencias:** según quién gane y sus motivos, el PJ queda capturado, interrogado, despojado de objetos o liberado. La misión cuenta como fracasada.
@@ -861,19 +874,23 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 ## 14. Efectos y estadísticas de cuerpo en combate
 
 Los efectos al cuerpo los aplica el motor en combate (`packages/motor/src/combate.ts`; tabla completa en `normas-jugador.md`, 14). Para narrarlos:
-- **Salud:** mejora las curaciones. **Sangrado** baja la Salud, turno a turno si es medio o crítico. **Infección** se expulsa con ayuda médica o sangrando.
-- **Velocidad:** movimiento y salto (6.2); una caída desde más altura que la Velocidad causa Lesión. **Lesión** baja la Velocidad. **Parálisis** la baja y a 0 deja inmóvil, sin usar ni las manos.
-- **Tenketsu:** regenera 4 × Tenketsu de chakra, una vez por turno, en un segundo sin gastar chakra y sin poder defenderse; se hace con `regenerar_chakra`, que suma las técnicas que la aumentan. **Bloqueo** cierra tenketsu y la reduce. **Restricción** limita el nivel de jutsu.
+- **Salud:** mejora las curaciones: «Curación» va por Intensidad y recupera Salud ×1, ×5 o ×10 en PV (básica, media, crítica); «Vida curada» son PV directos; «Salud Curada» devuelve puntos de Salud. El nivel de la cura decide qué heridas cierra (13.10). Lo calcula `aplicar_curacion`, que solo aparece cuando alguien ha lanzado una técnica que cura. **Sangrado** baja la Salud, turno a turno si es medio o crítico. **Infección** (decisión de Ivan, 13-12-2026): al final de cada turno quita tantos PV como puntos tiene y sube 1; varias Infecciones se suman en una. Se expulsa con una cura (`aplicar_curacion`) o sangrando: cada punto de Sangrado quita uno de Infección. Lo lleva el motor.
+- **Velocidad:** movimiento y salto (6.2). **Lesión** baja la Velocidad. **Parálisis** la baja y a 0 deja inmóvil, sin usar ni las manos.
+- **Tenketsu:** regenera 4 × Tenketsu de chakra, una vez por turno, en un segundo sin gastar chakra y sin poder defenderse; se hace con `regenerar_chakra`, que suma las técnicas que la aumentan. **Bloqueo** cierra tenketsu y la reduce. **Restricción** limita el nivel de jutsu: 4 (básica), 3 (media) o 1 (crítica); quien lo supera bloquea 1 Tenketsu por nivel de más. Lo aplica el motor.
 - **Sigilo:** 13.6. **Mareo** lo baja y a 0 deja inconsciente. **Confusión** lo baja y se recupera 1 por turno.
 - Los efectos por Intensidad son básicos, medios o críticos según su valor; los directos restan un valor fijo.
 
 - **Efectos de las técnicas** (cuando la técnica no indica otra cosa):
   - **Lesión grave:** es una Lesión crítica (−5 de Velocidad).
   - **Daño por Turno** (veneno, corrosión, llamas que siguen ardiendo): se aplica al final de cada turno durante 3 turnos, o los que diga la técnica. Resta Vida y la Resistencia no lo para; si alcanza a alguien a 0 PV, muere (13.2). La misma técnica otra vez renueva el efecto, no lo suma; técnicas distintas sí se suman. Lo cobra el motor en `fin_de_turno` cuando la técnica llega al cuerpo (impacto, Bloqueo superado o choque ganado); en técnicas de área, con un `resolver_ataque` por cada alcanzado.
-  - **Macro-efectos de los elementos:** Quemadura causa Lesión; Ráfaga causa Sangrado; Electro causa Parálisis durante 1 turno; Presión empuja; Rocoso da Resistencia mejorada y deja la estructura en el campo (jutsu base de cada `elemento-<nombre>.md`).
-  - **Inmovilización [X]:** el objetivo no puede moverse ni actuar. Para liberarse (sección 13.8), X se suma a la comparativa de quien lo retiene.
-  - **Empuje [X]:** X metros. Se puede reducir la distancia moviéndose en sentido contrario; si termina contra una superficie, se calcula como una caída.
-  - **Reducción de una estadística o atributo [X]:** resta X puntos mientras dure la técnica; si es instantánea, hasta el final del turno siguiente.
+  - **Macro-efectos de los elementos:** Quemadura causa Lesión; Ráfaga causa Sangrado; Electro causa Parálisis durante 1 turno; Presión empuja; Rocoso da Resistencia mejorada y deja la estructura en el campo (jutsu base de cada `elemento-<nombre>.md`). El motor los añade solo a todo jutsu Katon, Fuuton, Raiton y Suiton, con [MCCKx1] de quien lo lanza, si la técnica no los trae ya; el Rocoso lo narra Claude.
+  - **Inmovilización [X]:** el objetivo no puede moverse ni actuar. Para liberarse (sección 13.8), X se suma a la comparativa de quien lo retiene. El motor la aplica al impactar, rechaza cualquier otra acción del inmovilizado y lo libera si gana `resistir_control` con `liberandose`.
+  - **Empuje [X]:** X metros (también «por Presión» o «por Ráfaga»). `resolver_ataque` dice los metros y Claude lo narra. Se puede reducir la distancia moviéndose en sentido contrario.
+  - **Reducción de una estadística o atributo [X]:** resta X puntos mientras dure la técnica; si es instantánea, hasta el final del turno siguiente. La aplica el motor al impactar (también «Velocidad y Destreza» y listas así; «Fuerza o Destreza» es a elegir y la narra Claude). Lo mantenido acaba cuando el atacante deja de mantenerlo. La Reducción de Sigilo de una técnica mantenida del que busca (dōjutsu, olfato, sensoriales) la resta el motor en `tirada_sigilo`.
+  - **Chakra drenado [X]:** quita X de Chakra al impactar; «por Turno», al final de cada turno mientras el atacante la mantenga (3 turnos si no se mantiene). Lo aplica el motor.
+  - **Daño y Lesión grave / Daño y Lesión / Daño y Sangrado / Daño y Empuje [X]:** X de Daño y, además, ese efecto con el mismo valor (la Lesión grave, crítica). Lo aplica el motor.
+  - **Mejoras propias:** una técnica mantenida que da «[X] de Velocidad», «de Fuerza», «de Destreza», etc. sube eso a quien la mantiene mientras dure; lo aplica el motor (decisión de Ivan, 13-12-2026). En una técnica que no se mantiene, Velocidad y Destreza son ventaja (13.8).
+  - Los efectos que el motor no aplica solo (condicionales, a elegir o de variantes) los narra Claude; la lista está en `apps/backend/src/efectos-tecnicas.test.ts`.
   - **Resistencia [X]:** el daño que aguanta una defensa, una barrera o una creación antes de romperse (como el Bloqueo, sección 13.4).
   - **Radio, Alcance, Rango y Detección [X]:** X metros.
 - **Control e Ilusión** (principalmente Yin): mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.
@@ -890,7 +907,7 @@ Los efectos al cuerpo los aplica el motor en combate (`packages/motor/src/combat
 ### 15.1 Inventario
 
 - Tres categorías independientes: **Armas Arrojadizas**, **Armas Empuñadas** y **Herramientas**, con capacidad limitada por el tamaño de los objetos.
-- La capacidad, los tamaños y Bien Organizado los aplica el motor (`packages/motor/src/ryos.ts` y `tienda.ts`; tabla en `normas-jugador.md`, 15.1). El inventario está en la ficha del PJ.
+- La capacidad, los tamaños y Bien Organizado los aplica el motor (`packages/motor/src/ryos.ts` y `tienda.ts`; tabla en `normas-jugador.md`, 15.1). El inventario está en la ficha del PJ. La mejora de Bukijutsu «Herramienta o arma extra» da 1 herramienta o arma más **en ese uso**, no espacio de inventario (decisión de Ivan, 12-12-2026).
 
 ### 15.2 Equipamiento militar (gratis por rango, se reclama una sola vez)
 
@@ -965,7 +982,7 @@ Los precios, con sus descuentos y recargos (Adinerado y Comprador Impulsivo, sec
 - Claude prepara la ficha del NPC **antes** del combate y la mantiene fija durante él (como las del PJ).
 - **Contra el metarol:** el jugador nunca ve la ficha de un NPC, ni en la sesión ni en los chats off-rol. Claude solo revela los valores que hacen falta para resolver cada acción (daño, nivel del jutsu, resultado de una comparativa).
 - La Vida, el Chakra, los cooldowns y los efectos de cada NPC en combate los lleva el motor; Claude los muestra tras cada turno solo en la medida en que el PJ podría percibirlos (por ejemplo, "está malherido", "jadea agotado").
-- Los NPC siguen las mismas reglas que el PJ: 3 acciones por turno, cooldowns, coste de chakra, límite de nivel 5 por jutsu y tiradas de Sigilo.
+- Los NPC siguen las mismas reglas que el PJ, y el motor se las aplica igual: 3 acciones por turno, un Hide por turno, cooldowns, coste de chakra, límite de nivel 5 por jutsu y tiradas de Sigilo.
 
 ### 16.1 Vínculo
 
@@ -984,16 +1001,17 @@ Cada NPC importante tiene un **Vínculo** con el PJ: un número de **-50 a +50**
 - **Valor inicial:** lo pone el motor según el papel del NPC al guardarlo (`packages/motor/src/vinculo.ts`): el **maestro de clan** (sección 17) empieza en **+10**, el **titular de un pacto** en 0, los compañeros de equipo y el maestro del equipo en +5, los villanos en -10 y el resto en 0.
 - **Maestro obligatorio:** el titular de un pacto y el maestro de clan (sección 11) solo enseñan con Vínculo **+10 o más**. Por debajo, esa misión de aprendizaje no se puede hacer con él hasta que el Vínculo vuelva a +10.
 - **Cómo cambia:** solo por lo que el PJ hace en la historia. Al terminar cada misión, Claude ajusta el Vínculo de los NPC importantes que hayan participado en ella o a los que afecte lo ocurrido, y anuncia los cambios junto a la recompensa:
-  - **±1 a ±3:** el trato normal durante la misión (ayudarle, escucharle, cumplir lo prometido; o despreciarle, mentirle, dejarle solo).
-  - **±5:** un acto importante para ese NPC (salvarle la vida o a alguien que quiere; traicionarle o herir a alguien que quiere).
-  - **±10:** un acto que marca la relación para siempre. Como máximo una vez por misión y NPC.
+  - **Trato leve, trato y trato notable (±1, ±2 y ±3):** el trato normal durante la misión (ayudarle, escucharle, cumplir lo prometido; o despreciarle, mentirle, dejarle solo).
+  - **Importante (±5):** un acto importante para ese NPC (salvarle la vida o a alguien que quiere; traicionarle o herir a alguien que quiere).
+  - **Marca (±10):** un acto que marca la relación para siempre. Como máximo una vez por misión y NPC.
+  - Claude elige el tipo de acto y si es bueno; los puntos los pone el motor (`acto` de `cambiar_vinculo`, `packages/motor/src/vinculo.ts`; decisión de Ivan, 13-12-2026), y rechaza una segunda marca en la misma misión.
 - **Límite por misión:** el Vínculo de un NPC cambia como máximo 10 puntos en una misión (lo aplica el motor).
 
 ### 16.2 Otras aldeas y clanes
 
 El PJ es de una de las cinco grandes aldeas (Konoha, Kiri, Suna, Iwa o Kumo, sección 5), cuyos clanes están en sus archivos de técnicas de clan, pero el mundo incluye más países y aldeas (Gran Cordillera del Oeste, Países del Mar del Norte y del Este, Reinos del Sur, etc.).
 
-- **NPC de las demás aldeas** (aldeas menores y renegados): se crean con las mismas reglas de ficha (sección 16) y pueden usar las técnicas generales (Academia, Yin, Yang y `tecnicas-generales.md`), las de su aldea (`tecnicas-aldeas.md`; las aldeas menores, en `tecnicas-npc.md`), las de su clan (archivos de clan o clanes errantes de `tecnicas-npc.md`) y las de su elemento o elementos (`elemento-<nombre>.md`). Además, `tecnicas-npc.md` reúne los caminos especiales (religiones como la de Jashin, sellos malditos, pseudo jinchūriki, etc.), que puede tener un NPC fuerte (con el límite de uno solo, sección 16). Su elemento suele seguir la tradición de su país (por ejemplo, Iwa con Doton, Kumo con Raiton, Suna con Fūton), sin ser obligatorio.
+- **NPC de las demás aldeas** (aldeas menores y renegados): se crean con las mismas reglas de ficha (sección 16) y pueden usar las técnicas generales (Academia, Yin, Yang y `tecnicas-generales.md`), las de su aldea (`tecnicas-aldeas.md`; las aldeas menores, en `tecnicas-npc.md`), las de su clan (archivos de clan o clanes errantes de `tecnicas-npc.md`) y las de su elemento o elementos (`elemento-<nombre>.md`). Además, `tecnicas-npc.md` reúne los caminos especiales (religiones como la de Jashin, sellos malditos, pseudo jinchūriki, etc.), que puede tener un NPC fuerte (con el límite de uno solo, sección 16). Su elemento suele seguir la tradición de su país (por ejemplo, Iwa con Doton, Kumo con Raiton, Suna con Fuuton), sin ser obligatorio.
 - **Ambientación:** para países, aldeas y clanes que no aparecen en `lore.md`, Claude se basa en el canon de Naruto adaptado a la época de la partida (100 años después del final de Naruto, con su propia historia). Si algo choca con `lore.md`, manda `lore.md`.
 
 ## 17. La clase, los equipos y los maestros
@@ -1079,6 +1097,8 @@ Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tar
 Revisión del 2 de diciembre: redacción más clara, tercera persona en todo el documento y lo repetido en un solo sitio (Sannin y Kage en 8.4, efectos de las virtudes del Bingo en 7, ventaja elemental en 12, suelo de −10 en 9.3, maestro obligatorio en 11, límite de camino especial en 16). No se quitó ni cambió ninguna norma.
 
 Revisión del 10 de diciembre: la sección 1 pasa a ser la guía de trabajo del narrador, por tareas, con la herramienta de cada una y remisiones a las demás secciones, sin repetir su contenido. Lo que solo hace falta en un momento (empezar una escena, combate, misión de aprendizaje, examen) va detrás en guías sin número que la app añade solo cuando tocan. En las secciones 2 a 18, lo que ya calcula el motor (recompensas, EXP, Ryos iniciales, topes de Bingo, rangos y contador de aprendizaje, Vida y Chakra, combate, efectos al cuerpo, inventario y Tienda) queda en una línea con la remisión al archivo del motor; las tablas completas siguen en `normas-jugador.md`, con la misma numeración. La sección 19 describe la memoria que guarda la app en lugar de los antiguos archivos de partida, y la 15.6, la Tienda automática. No se quitó ni cambió ninguna norma, ni ningún número de sección.
+
+Decisiones del 12 y 13 de diciembre (motor): al terminar un combate no se recupera nada; una noche de descanso (`pasar_dias`) llena Vida y Chakra y al terminar la misión, todo; Sangrado y Lesión siguen hasta vendaje, técnica sanadora según su nivel u hospital (13.10) · sin Chakra suficiente la técnica se lanza y se cae inconsciente, también los NPC (13.2 y 13.3) · pruebas fuera de combate 1d20 + modificador, como mucho una por respuesta, y el Sigilo siempre aparte (4.5) · iniciativa 1d20 + Velocidad (13.1) · Senjutsu en combate por el motor (10.1) · el motor cuenta las 3 acciones y el Hide de cada turno, los miembros en pie de un grupo, la Restricción, la Infección, la respiración y la huida con Nunca Eludir (13.1, 13.9, 13.10, 14) · puntos de Bingo y de Vínculo por tabla del motor (9.5 y 16.1) · Incompatibilidad Elemental, Yin y Yang aplicadas al crear y aprender (7) · los crímenes contra la propia aldea ya no restan el doble (9.4 y 7) · el motor aplica también Reducción, Chakra drenado, Inmovilización, Empuje, «Daño y Lesión grave» y las mejoras propias de las técnicas mantenidas (14) · se quita el daño por caída (14 y técnicas) · la mejora «Herramienta o arma extra» es 1 más en ese uso, no espacio (15.1). En `normas-jugador.md` solo lo que el jugador tiene que saber.
 
 Combate al motor (decisión del 10 de diciembre): el motor cobra el Daño por Turno (14), aplica Gigante y Diminuto (14), Instinto de Supervivencia y Voluntad Vacilante (7) y resuelve el Entablar Taijutsu (13.5). Los segundos de 13.1 se sustituyen por un orden: cuerpo a cuerpo antes que distancia y, si son del mismo tipo, más Velocidad.
 

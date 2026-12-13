@@ -5,13 +5,13 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Jutsu base del árbol
 
 - **Hi No Ishi** (Pasiva · Nivel cero · Sin coste indicado · SARU101B)
-  - Los Sarutobi se crían en la Voluntad de Fuego. Siempre que el Sarutobi luche en defensa de Konoha o en una misión de guerra por Konoha, todos sus ataques y defensas ganan un aumento pasivo de daño y de resistencia. Si además está protegiendo algo, el aumento se aplica otra vez. Aparte, cada vez que obtiene un elemento nuevo puede elegir libremente entre Katon, Fūton y Doton, sin tirada aleatoria, mientras le falte alguno de los tres.
+  - Los Sarutobi se crían en la Voluntad de Fuego. Siempre que el Sarutobi luche en defensa de Konoha o en una misión de guerra por Konoha, todos sus ataques y defensas ganan un aumento pasivo de daño y de resistencia. Si además está protegiendo algo, el aumento se aplica otra vez. Aparte, cada vez que obtiene un elemento nuevo puede elegir libremente entre Katon, Fuuton y Doton, sin tirada aleatoria, mientras le falte alguno de los tres.
   - **Efecto:** [MCCKx1] de Daño/Resistencia
 
 ### Rama 1
 
 - **Hien** (Fuuton · Nivel cero · 35 de Chakra, 25 de Chakra por Turno · SARU001R)
-  - El Sarutobi recubre de chakra armas pequeñas y les da el efecto Ráfaga, que aumenta su Sangrado en todos los jutsus con Ráfaga. Si tiene el elemento Fūton, puede declarar esta técnica como de naturaleza Fūton. Todo Sarutobi recibe al graduarse una Chakura Tō – Nudillera Kunai; al usar el jutsu con ella, cuenta como arma mediana.
+  - El Sarutobi recubre de chakra armas pequeñas y les da el efecto Ráfaga, que aumenta su Sangrado en todos los jutsus con Ráfaga. Si tiene el elemento Fuuton, puede declarar esta técnica como de naturaleza Fuuton. Todo Sarutobi recibe al graduarse una Chakura Tō – Nudillera Kunai; al usar el jutsu con ella, cuenta como arma mediana.
   - **Efecto:** [MDESx1] de Sangrado por Ráfaga
 
 **Especialidades**
@@ -20,7 +20,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - De forma pasiva, el efecto Ráfaga del usuario gana Empuje. Con sus Chakura Tō – Nudilleras Kunai puede redirigir ese Empuje: empuñándolas, lo usa para arremeter más rápido; al arrojarlas, aumenta el alcance del proyectil. En ambos casos el daño aumenta según el valor de Empuje de las nudilleras.
   - **Efecto:** [MCCKx1] de Empuje por Ráfaga
 - **Burakku Sabatto** (Especialidad · Nivel cero · Sin coste indicado · SARU102E)
-  - Tras arrojar sus Chakura Tō – Nudilleras Kunai, el usuario las controla a distancia con chakra y las mueve libremente por el campo. Si tiene el elemento Fūton, puede atacar con ellas mientras las maniobra, con el daño que tenían al ser arrojadas. Si no, no hacen daño directo, pero sirven para activar trampas, recuperar herramientas o sorprender.
+  - Tras arrojar sus Chakura Tō – Nudilleras Kunai, el usuario las controla a distancia con chakra y las mueve libremente por el campo. Si tiene el elemento Fuuton, puede atacar con ellas mientras las maniobra, con el daño que tenían al ser arrojadas. Si no, no hacen daño directo, pero sirven para activar trampas, recuperar herramientas o sorprender.
   - **Efecto:** [MCCKx5] de Rango
 - **Tekken-Ryū** (Especialidad · Nivel cero · Sin coste indicado · SARU103E)
   - El usuario sustituye por completo los kunais por nudilleras kunai y nunca se queda sin ellas. Puede hacer sellos de mano sin soltarlas. Mientras las empuña, cada vez que un oponente esquive uno de sus ataques debe esquivar además, como ataque sigiloso, el efecto Ráfaga: cada puñetazo lleva una hoja de chakra más larga de lo que parece.
@@ -45,8 +45,8 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 **Especialidades**
 
-- **Fūton: Fūjin No Jutsu** (Especialidad · Nivel cero · Sin coste indicado · SARU201E)
-  - Variante del Haisekishō: en vez de una nube en un área, el jutsu avanza en línea recta hacia el objetivo, como técnica de rango, y aplica su daño al impactar, sin detonación posterior. De forma pasiva, si el usuario tiene los elementos Fūton y Katon, tanto el Haisekishō como el Fūjin No Jutsu llevan sus efectos de Quemadura y de Ráfaga: en el Haisekishō, el viento refuerza la onda expansiva de la explosión; en el Fūjin No Jutsu, la ceniza aplica la Quemadura al contacto.
+- **Fuuton: Fūjin No Jutsu** (Especialidad · Nivel cero · Sin coste indicado · SARU201E)
+  - Variante del Haisekishō: en vez de una nube en un área, el jutsu avanza en línea recta hacia el objetivo, como técnica de rango, y aplica su daño al impactar, sin detonación posterior. De forma pasiva, si el usuario tiene los elementos Fuuton y Katon, tanto el Haisekishō como el Fūjin No Jutsu llevan sus efectos de Quemadura y de Ráfaga: en el Haisekishō, el viento refuerza la onda expansiva de la explosión; en el Fūjin No Jutsu, la ceniza aplica la Quemadura al contacto.
   - **Efecto:** [MCCKx5] de Rango
 - **Hi No Ishi No Keishō** (Especialidad · Nivel cero · Sin coste indicado · SARU202E)
   - El Sarutobi extiende su Voluntad de Fuego a sus aliados, que aplican los efectos de la pasiva una vez más, siempre que él cumpla las condiciones para activar la suya. Según su rango: un Genin influye a un aliado; un Chūnin, a dos; un Jōnin, a tres; un Tokubetsu Jōnin o un ANBU, a todo el escuadrón que esté bajo su mando; un Kage, a toda la aldea, incluso sin estar presente en la misión. Solo se activa cuando el aliado está defendiendo Konoha, en una misión de guerra o protegiendo algo de gran valor. Si el Sarutobi muere mientras influía a alguien, la influencia sigue activa mientras los aliados se enfrenten al responsable de su muerte. No es acumulable, y se calcula con las estadísticas de cada aliado, no con las del Sarutobi.

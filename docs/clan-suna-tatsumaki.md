@@ -2,19 +2,19 @@
 
 Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama permite elegir 2 de sus 6 mejoras.
 
-**Afinidad elemental:** Fūton. **Se puede enseñar como estilo:** Sí (sin el abanico ni Kamatari).
+**Afinidad elemental:** Fuuton. **Se puede enseñar como estilo:** Sí (sin el abanico ni Kamatari).
 
 **Reglas del clan:** Kamatari se queda en el árbol del clan, no en invocaciones.
 
 ### Jutsu base del árbol
 
 - **Kyodai Sensu** (Pasiva · Nivel cero · Sin coste indicado · TATS101B)
-  - Los Tatsumaki crecen en las tierras ventosas de Suna y heredan un dominio innato del Fūton: sus técnicas Fūton son más potentes y, con solo sentir la brisa, anticipan los cambios de clima. Su arma es el Kyodai Sensu, un abanico gigante de fabricación ancestral, imprescindible para toda técnica del clan. Canaliza cualquier cantidad de chakra Fūton: el usuario ejecuta cualquier jutsu Fūton sin sellos, moviendo el abanico, en el mismo tiempo que con sellos más 1 segundo de preparación. También puede golpear con él, con el daño de un Bo. El abanico tiene 3 lunas. Abrir cada una cuesta chakra (10, 20 y 30) y libera una ráfaga que desvía armas arrojadizas y jutsus basados en ellas: la primera luna hasta nivel 1, la segunda hasta nivel 2 y la tercera hasta nivel 3. Cada luna abierta aumenta el daño de los jutsus Fūton, y desde la segunda también su Destreza al ejecutarlos. Si se abren varias lunas a la vez, solo se paga el coste de la última.
-  - **Efecto:** [MCCKx1] de Daño Fūton - [MDESx1] de Destreza por Luna (desde la segunda)
+  - Los Tatsumaki crecen en las tierras ventosas de Suna y heredan un dominio innato del Fuuton: sus técnicas Fuuton son más potentes y, con solo sentir la brisa, anticipan los cambios de clima. Su arma es el Kyodai Sensu, un abanico gigante de fabricación ancestral, imprescindible para toda técnica del clan. Canaliza cualquier cantidad de chakra Fuuton: el usuario ejecuta cualquier jutsu Fuuton sin sellos, moviendo el abanico, en el mismo tiempo que con sellos más 1 segundo de preparación. También puede golpear con él, con el daño de un Bo. El abanico tiene 3 lunas. Abrir cada una cuesta chakra (10, 20 y 30) y libera una ráfaga que desvía armas arrojadizas y jutsus basados en ellas: la primera luna hasta nivel 1, la segunda hasta nivel 2 y la tercera hasta nivel 3. Cada luna abierta aumenta el daño de los jutsus Fuuton, y desde la segunda también su Destreza al ejecutarlos. Si se abren varias lunas a la vez, solo se paga el coste de la última.
+  - **Efecto:** [MCCKx1] de Daño Fuuton - [MDESx1] de Destreza por Luna (desde la segunda)
 
 ### Rama 1
 
-- **Fuudageki** (Fūton · Nivel 1 · 25 de Chakra · TATS001R)
+- **Fuudageki** (Fuuton · Nivel 1 · 25 de Chakra · TATS001R)
   - Es el centro del estilo de combate básico del clan. Con el abanico desplegado, el usuario crea fuertes corrientes de aire que hacen cortes superficiales en la piel y repelen armas arrojadizas pequeñas. Cubre 10x10 metros; con +10 de Chakra se amplía a 20x20 metros.
   - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Radio
 
@@ -43,7 +43,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 ### Rama 2
 
-- **Kakeami / Ookakeami** (Fūton · Nivel 1 · 30 de Chakra · TATS002R)
+- **Kakeami / Ookakeami** (Fuuton · Nivel 1 · 30 de Chakra · TATS002R)
   - El usuario abanica su tessen tantas veces como necesite y crea finas ráfagas de aire comprimido de dos metros de largo y diez centímetros de grosor. Sacrifica alcance y capacidad destructiva por precisión, y tiene un poder de corte y penetración mucho mayor. Produce sangrado por turno hasta recibir tratamiento médico. La versión Ookakeami (+20 de Chakra) exige abanicar al menos 2 veces en direcciones contrarias: las dos corrientes colisionan y forman una red cuadriculada de viento de 2 metros de alto y 10 de largo, que se lanza en línea recta, envuelve al objetivo y le hace profundos cortes. Si varios usuarios la ejecutan juntos, sus daños se suman y el tamaño de la red se multiplica por cada ejecutor.
   - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Sangrado
 
@@ -72,7 +72,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 ### Rama 3
 
-- **Kuchiyose: Kamatari** (Fūton · Nivel 1 · 35 de Chakra, 25 de Chakra por Turno · TATS003R)
+- **Kuchiyose: Kamatari** (Fuuton · Nivel 1 · 35 de Chakra, 25 de Chakra por Turno · TATS003R)
   - Como paso previo al movimiento de abanico, el usuario hace una ofrenda de sangre dibujando un símbolo sobre su abanico que cubre las 3 lunas. Con ese sacrificio invoca al espíritu comadreja de Kamatari, la primera y más poderosa comadreja que sirvió al clan. Aunque falleció hace mucho, su espíritu sigue vinculado a este mundo y se mantiene leal al clan. Aparece con un kimono negro y rojo, una venda en la cabeza, linternas flotando a su alrededor y una gran guadaña. Ayuda al usuario a ejecutar cualquier jutsu, aumentando su poder y su velocidad, y viaja junto al viento controlándolo para que el poder y el alcance de los jutsus no afecten a los aliados.
   - **Efecto:** [MDESx1] de Destreza - [MCCKx1] de Daño
 

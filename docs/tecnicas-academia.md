@@ -154,7 +154,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
   - **Efecto:** [MFUEx5] de Daño Desviado
 - **Kōgeki No Kōtai** (Especialidad · Nivel 1 · Sin coste indicado · DEFE203E)
   - Tras un bloqueo exitoso, el usuario responde con un contragolpe inmediato. Solo puede ser un Taijutsu, es sigiloso y exige estar a rango y no haber sido desplazado por el ataque. De forma pasiva, parte del daño del ataque pasa directamente al usuario sin reducir la resistencia del bloqueo, que así dura más.
-  - **Efecto:** [MFUEx10] de Daño Directo
+  - **Efecto:** [MFUEx10] de Daño
 
 **Mejoras**
 

@@ -15,7 +15,7 @@ import { diarioParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type A
 import { herramientasSesion, RANGO_MOTOR } from './herramientas/sesion.js';
 import { aperturaCreacion, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
-import { estadoCombate, textoObjetivo, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
+import { estadoCombate, textoObjetivo, textoSecuelas, tieneCuracion, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
 
 /**
  * Un turno de chat: monta el prompt del modo, llama a Claude y guarda el
@@ -288,7 +288,8 @@ async function peticionSesion(
       ? (m.tipo === 'APRENDIZAJE'
           ? textoAprendizaje(m)
           : `En curso: ${m.tipo === 'ACADEMIA' ? 'misión de academia' : 'misión normal'}, rango ${m.rangoFinal ?? m.rangoInicial}.`) +
-        (m.estado.combate ? `\nCombate en curso, turno ${(m.estado.combate as Combate).turno}:\n${estadoCombate(m.estado.combate as Combate)}` : '')
+        (m.estado.combate ? `\nCombate en curso, turno ${(m.estado.combate as Combate).turno}:\n${estadoCombate(m.estado.combate as Combate)}` : '') +
+        (!m.estado.combate && m.estado.secuelasPJ ? `\nEl PJ sigue con ${textoSecuelas(m.estado.secuelasPJ as Secuelas)} de un combate anterior (normas 13.10).` : '')
       : `No hay misión en curso. El PJ es de rango ${RANGO_MOTOR[(f as { rango: keyof typeof RANGO_MOTOR }).rango]}.`,
     npcs:
       estado.npcs
@@ -312,9 +313,10 @@ async function peticionSesion(
     sistema,
     mensajes: historialParaClaude(previos.slice(-MENSAJES_DE_SESION), contenido),
     modelo: MODELO_SESION,
-    herramientas: herramientasNarrador(todas, faseDe()),
-    // Al empezar o terminar un combate, las de la nueva fase llegan en la siguiente ronda del mismo turno.
-    herramientasTras: () => herramientasNarrador(todas, faseDe()),
+    herramientas: herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision), haySenjutsu(estado.mision)),
+    // Al empezar o terminar un combate, las de la nueva fase llegan en la siguiente ronda del mismo turno;
+    // aplicar_curacion, en cuanto alguien lanza una técnica que cura.
+    herramientasTras: () => herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision), haySenjutsu(estado.mision)),
   };
 }
 
@@ -334,8 +336,9 @@ export type FaseNarrador = 'fuera' | 'combate';
 
 /** Solo existen dentro de un combate (enCombate en herramientas/combate.ts). */
 const SOLO_COMBATE = new Set([
+  'senjutsu',
+  'huir_o_respirar',
   'resolver_ataque',
-  'aplicar_curacion',
   'resistir_control',
   'desactivar_tecnica',
   'regenerar_chakra',
@@ -345,7 +348,7 @@ const SOLO_COMBATE = new Set([
   'entablar_taijutsu',
 ]);
 /** No tienen sentido con un combate en curso. */
-const SOLO_FUERA = new Set(['empezar_combate', 'empezar_mision', 'cambiar_rango_mision']);
+const SOLO_FUERA = new Set(['empezar_combate', 'empezar_mision', 'cambiar_rango_mision', 'pasar_dias']);
 
 /**
  * Van sin strict (claude.ts comprueba su entrada contra el esquema): las de
@@ -354,6 +357,9 @@ const SOLO_FUERA = new Set(['empezar_combate', 'empezar_mision', 'cambiar_rango_
  */
 export const SIN_STRICT: Record<FaseNarrador, Set<string>> = {
   fuera: new Set([
+    'prueba_atributo',
+    'cambiar_bingo',
+    'pasar_dias',
     'leer_norma',
     'leer_documento',
     'leer_tecnica',
@@ -365,6 +371,8 @@ export const SIN_STRICT: Record<FaseNarrador, Set<string>> = {
     'tecnica_npc',
   ]),
   combate: new Set([
+    'prueba_atributo',
+    'cambiar_vida_chakra',
     'leer_norma',
     'leer_documento',
     'leer_tecnica',
@@ -383,10 +391,27 @@ export const SIN_STRICT: Record<FaseNarrador, Set<string>> = {
 };
 export const MAX_STRICT = 20;
 
-export function herramientasNarrador(lista: Herramienta[], fase: FaseNarrador = 'fuera'): Herramienta[] {
+/**
+ * aplicar_curacion solo aparece cuando hay una cura que aplicar (idea de Ivan,
+ * 13-12-2026): en combate, si la última técnica de alguien cura; fuera, si se
+ * acaba de lanzar una técnica sanadora.
+ */
+export function hayCuracion(mision: { estado: Record<string, unknown> } | null | undefined): boolean {
+  const c = mision?.estado.combate as Combate | undefined;
+  if (c) return c.participantes.some((p) => p.ultima && tieneCuracion(p.ultima.efectos));
+  return Boolean(mision?.estado.curacion);
+}
+
+/** La herramienta senjutsu solo aparece si alguien del combate tiene Senjutsu. */
+export function haySenjutsu(mision: { estado: Record<string, unknown> } | null | undefined): boolean {
+  const c = mision?.estado.combate as Combate | undefined;
+  return Boolean(c?.participantes.some((p) => p.senjutsu));
+}
+
+export function herramientasNarrador(lista: Herramienta[], fase: FaseNarrador = 'fuera', curacion = true, senjutsu = true): Herramienta[] {
   const fuera = fase === 'combate' ? SOLO_FUERA : SOLO_COMBATE;
   return lista
-    .filter((h) => !fuera.has(h.definicion.name))
+    .filter((h) => !fuera.has(h.definicion.name) && (curacion || h.definicion.name !== 'aplicar_curacion') && (senjutsu || h.definicion.name !== 'senjutsu'))
     .map((h) =>
       SIN_STRICT[fase].has(h.definicion.name) ? { ...h, definicion: { ...h.definicion, strict: false } } : h,
     );

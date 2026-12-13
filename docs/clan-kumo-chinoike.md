@@ -25,7 +25,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCK/2] de Daño (Lanza o Chorros) - [CCK/2] de Resistencia (Escudo)
 - **Akehabai** (Especialidad · Nivel 4 · 50 de Chakra, 15 de Chakra por Turno y coste de Salud · CHIN102E · Requiere Ketsuryugan activado)
   - El usuario crea desde las palmas dos katanas de sangre y hierro que puede usar en combate (incluso para kenjutsu) o lanzar hasta 40 metros, con objetivos distintos. Si golpean, cortan o se clavan, generan una explosión de 10 metros de radio cada una. Tras lanzar una espada, puede hacer un único sello para que vuelva como un boomerang (no puede haberse separado más de 35 metros), con las mismas reglas de explosión.
-  - **Efecto:** [CCKx1] de Daño por Katana - [CCKx1] de Daño por Explosión
+  - **Efecto:** [CCKx1] de Daño por Katana - [CCKx1] de Daño
 - **Ningen No Bakuhatsu** (Especialidad · Nivel 4 · 100 de Chakra · CHIN103E · Requiere Ketsuryugan activado)
   - Solo puede usarse si el rival ha recibido daño relevante en el combate, está a la vista con heridas abiertas y a un máximo de 15 metros. Tras los sellos, el usuario introduce su chakra en el cuerpo de su enemigo, que baja su Resistencia, Fuerza y Velocidad, y recibe daño por turno al mutar la sangre de su cuerpo durante 2 turnos. No puede volver a usarse sobre la misma persona en el mismo combate.
   - **Efecto:** [MDESx2] de Reducción de Resistencia y Fuerza - [MDESx1] de Reducción de Velocidad - [CCK/2] de Daño por Turno
@@ -54,7 +54,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCK/2] de Daño - [CCK/2] de Salud Curada
 - **Bakemonochi** (Especialidad · Nivel 3 · 75 de Chakra · CHIN202E · Requiere Ketsuryugan activado)
   - Tras el sello, el usuario genera 4 hidras de 5 metros de alto que surgen de cualquier cadáver, charco o acumulación de sangre a 20 metros. Duran un máximo de 3 turnos o hasta la cancelación. Controla cada una; pueden alargarse hasta 10 metros sin abandonar el charco donde nacieron. Intentan morder al rival, que sufre un sangrado durante dos turnos (no acumulable en el mismo turno).
-  - **Efecto:** [CCK/2] de Daño por Hidra - [MCCKx1] de Daño por Turno (Sangrado)
+  - **Efecto:** [CCK/2] de Daño por Hidra - [MCCKx1] de Daño por Turno
 - **Shikyomai** (Especialidad · Nivel 5 · 150 de Chakra · CHIN203E · Requiere Ketsuryugan activado)
   - Tras los sellos, el usuario extiende los brazos mientras sus ojos sangran. Dos segundos después, todos los que estén a 35 metros (amigos o enemigos) sienten cómo su sangre es drenada por heridas abiertas o vías respiratorias hasta el Chinoike, que la absorbe por las manos. Es rápida y cura al portador según la sangre drenada. No hace falta tener a la vista a los objetivos: siente el hierro de su sangre. También puede tomar sangre de cadáveres o charcos (los charcos desaparecen). Las barreras naturales, artificiales o de chakra no se traspasan. Regenera un máximo de Salud.
   - **Efecto:** [CCKx1] de Daño y [CCK/2] de Salud Curada por Charco o Enemigo - [MCCKx10] de Radio

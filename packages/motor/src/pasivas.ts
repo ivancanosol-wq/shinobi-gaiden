@@ -223,20 +223,39 @@ export interface EfectoCalculado {
  */
 export function efectosDe(efecto: string, atr: Atr, nivel: number): EfectoCalculado[] {
   return efecto
-    .split(/\s+-\s+|,\s+(?=\[)/) // «… - […]» y «…, […]» (Golpe Rápido, Agarre)
+    .split(/\s+-\s+|,\s+(?=\[)|\s+·\s+(?=\[|\d)/) // «… - […]», «…, […]» (Golpe Rápido, Agarre) y «… · 1 de …»
     .map((p) => p.trim())
     .filter(Boolean)
-    .map((p) => {
+    .flatMap((p) => {
+      // «1 de Reducción de Velocidad»: un número suelto también es un valor.
+      const suelto = /^(\d+)\s+(de\s.*)$/.exec(p);
+      if (suelto) return compuesto({ valor: Number(suelto[1]), tipo: suelto[2]!.trim() });
+      // «Lesión grave» sin número: es una Lesión crítica (normas 14).
+      if (/^lesi(?:ó|o)n grave$/i.test(p)) return [{ valor: 23, tipo: "de Lesión" }];
       const m = /^\[([^\[\]]+)\]\s*(.*)$/.exec(p);
-      if (!m) return { valor: null, tipo: calcularEfecto(p, atr) };
+      if (!m) return [{ valor: null, tipo: calcularEfecto(p, atr) }];
       let valor = calcularFormula(m[1]!, atr);
       let tipo = m[2]!.trim();
       if (valor !== null && /\s+por\s+nivel\s+del\s+jutsu$/i.test(tipo)) {
         valor *= nivel;
         tipo = tipo.replace(/\s+por\s+nivel\s+del\s+jutsu$/i, "");
       }
-      return valor === null ? { valor: null, tipo: p } : { valor, tipo: calcularEfecto(tipo, atr) };
+      return valor === null ? [{ valor: null, tipo: p }] : compuesto({ valor, tipo: calcularEfecto(tipo, atr) });
     });
+}
+
+/**
+ * «[X] de Daño y Lesión Grave», «de Daño y Sangrado», «de Daño y Empuje»: X de
+ * Daño y, además, el efecto (normas 14: la Lesión grave es una Lesión crítica).
+ */
+function compuesto(e: EfectoCalculado): EfectoCalculado[] {
+  const m = /^de da(?:ñ|n)o y (lesi(?:ó|o)n grave|lesi(?:ó|o)n|sangrado|empuje)$/i.exec(e.tipo.trim());
+  if (!m || e.valor === null) return [e];
+  const otro = m[1]!.toLowerCase();
+  const segundo: EfectoCalculado = /grave/.test(otro)
+    ? { valor: Math.max(23, e.valor), tipo: "de Lesión" }
+    : { valor: e.valor, tipo: `de ${otro.charAt(0).toUpperCase()}${otro.slice(1)}` };
+  return [{ valor: e.valor, tipo: "de Daño" }, segundo];
 }
 
 const claveTipo = (t: string) =>
@@ -259,6 +278,32 @@ export function sumarEfectos(listas: EfectoCalculado[][]): EfectoCalculado[] {
 }
 
 export const textoEfecto = (e: EfectoCalculado) => (e.valor === null ? e.tipo : `${e.valor} ${e.tipo}`);
+
+/**
+ * Normas 12 y jutsu base de cada elemento: todo jutsu Katon aplica Quemadura
+ * ([MCCKx1] de Lesión), Fūton Ráfaga ([MCCKx1] de Sangrado), Raiton Electro
+ * ([MCCKx1] de Parálisis, 1 turno) y Suiton Presión ([MCCKx1] de Empuje) al
+ * impactar, con el Control de Chakra de quien lo lanza. Si la técnica ya lo
+ * trae, no se repite. El Rocoso del Doton lo narra Claude.
+ */
+const MACRO_ELEMENTAL: Record<string, { tipo: string; clave: RegExp }> = {
+  katon: { tipo: "de Lesión por Quemadura", clave: /quemadura/i },
+  fuuton: { tipo: "de Sangrado por Ráfaga", clave: /r(á|a)faga/i },
+  raiton: { tipo: "de Parálisis por Electro", clave: /electro/i },
+  suiton: { tipo: "de Empuje por Presión", clave: /presi(ó|o)n|empuje/i },
+};
+
+export function naturalezaElemental(naturaleza: string): string {
+  const n = naturaleza.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return n === "futon" ? "fuuton" : n;
+}
+
+export function efectoElemental(naturaleza: string, efectos: EfectoCalculado[], atr: Atr): EfectoCalculado[] {
+  const m = MACRO_ELEMENTAL[naturalezaElemental(naturaleza)];
+  if (!m || efectos.some((e) => m.clave.test(e.tipo))) return [];
+  const valor = calcularFormula("MCCKx1", atr);
+  return valor && valor > 0 ? [{ valor, tipo: m.tipo }] : [];
+}
 
 export interface UsoTecnica {
   /** Chakra que se cobra, ya con las pasivas. */
@@ -296,6 +341,7 @@ export function usoDeTecnica(
   const costeMejoras = modo === "activar" ? mejoras.reduce((s, m) => s + (leerCosteTecnica(m.coste).activacion ?? 0), 0) : 0;
   const coste = costeConPasivas(tecnica.datos, modo, arboles, Math.max(0, extra) + costeMejoras);
   if ("motivo" in coste) return coste;
-  const efectos = sumarEfectos([efectosDe(tecnica.efecto, atr, nivel), ...mejoras.map((m) => efectosDe(m.efecto, atr, nivel))]);
+  const propios = sumarEfectos([efectosDe(tecnica.efecto, atr, nivel), ...mejoras.map((m) => efectosDe(m.efecto, atr, nivel))]);
+  const efectos = [...propios, ...efectoElemental(tecnica.datos.naturaleza, propios, atr)];
   return { ...coste, nivel, efectos };
 }

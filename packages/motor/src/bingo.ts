@@ -146,3 +146,30 @@ export function cumpleBingoParaExamen(
   if (valor === topePositivoEfectivo(rango, marca)) return true;
   return rango === "Genin" && valor === BINGO_SUELO_GENIN;
 }
+
+/** Normas 9.5: alcance de un acto. */
+export type AlcanceActo = "irrelevante" | "aldea" | "pais" | "otros_paises" | "mundo";
+export type GravedadActo = "leve" | "media" | "grave";
+
+/**
+ * Normas 9.5 (tabla decidida por Ivan, 13-12-2026): puntos de Bingo de un acto
+ * según su alcance y su gravedad. El narrador elige alcance, gravedad y si es
+ * bueno o malo; el motor pone los puntos.
+ */
+export const PUNTOS_BINGO: Record<AlcanceActo, Record<GravedadActo, number>> = {
+  irrelevante: { leve: 0, media: 0, grave: 0 },
+  aldea: { leve: 2, media: 5, grave: 10 },
+  pais: { leve: 11, media: 13, grave: 15 },
+  otros_paises: { leve: 17, media: 21, grave: 25 },
+  mundo: { leve: 30, media: 35, grave: 40 },
+};
+
+/**
+ * Normas 7: Fama dobla los actos buenos que afectan a su aldea e
+ * Impopularidad, los malos.
+ */
+export function puntosBingo(alcance: AlcanceActo, gravedad: GravedadActo, bueno: boolean, rasgos: string[] = []): number {
+  let n = PUNTOS_BINGO[alcance][gravedad];
+  if (alcance === "aldea" && rasgos.includes(bueno ? "Fama" : "Impopularidad")) n *= 2;
+  return bueno ? n : -n;
+}

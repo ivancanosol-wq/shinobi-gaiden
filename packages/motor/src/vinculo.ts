@@ -91,3 +91,18 @@ export function tratoPorVinculo(v: number): string {
 export function maestroDispuestoAEnsenar(vinculo: number): boolean {
   return vinculo >= VINCULO_PARA_ENSENAR;
 }
+
+/** Normas 16.1: tipo de acto que cambia el Vínculo. */
+export type ActoVinculo = "trato_leve" | "trato" | "trato_notable" | "importante" | "marca";
+
+/** Normas 16.1 (tabla decidida por Ivan, 13-12-2026): puntos de cada tipo de acto. */
+export const PUNTOS_VINCULO: Record<ActoVinculo, number> = { trato_leve: 1, trato: 2, trato_notable: 3, importante: 5, marca: 10 };
+
+/**
+ * Puntos de un acto, con signo. El de «marca» (±10) solo una vez por misión y
+ * NPC: si ya hubo uno, devuelve el motivo.
+ */
+export function puntosVinculo(acto: ActoVinculo, bueno: boolean, yaHuboMarca = false): number | { motivo: string } {
+  if (acto === "marca" && yaHuboMarca) return { motivo: "Un acto que marca la relación (±10) solo una vez por misión y NPC (normas 16.1)." };
+  return bueno ? PUNTOS_VINCULO[acto] : -PUNTOS_VINCULO[acto];
+}

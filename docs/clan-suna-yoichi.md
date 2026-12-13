@@ -8,7 +8,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Amanoyumi Shiro** (Pasiva · Nivel cero · 5 de Chakra por Flecha · YOIC101B)
   - Los Yoichi tienen un excelente control de chakra y se especializan en concentrarlo con precisión en una zona. De ahí nace su mecanismo ofensivo y de utilidad, basado en la imagen de los antiguos arqueros. El estilo predeterminado es el Amanoyumi o Arco Divino: el usuario levanta uno de sus brazos apuntando al objetivo y simula tensar un arco. El chakra se forma entre sus dedos como una flecha blanca de tamaño medio, con un tenue destello de luz, que es la base de todo el poder del clan. Canalizar y disparar una flecha lleva 1 segundo. Si canaliza más tiempo, gana más alcance: 5 metros por cada segundo adicional, hasta un máximo de 10 segundos. Las técnicas con el prefijo «Amanoyumi» se ejecutan sobre esta flecha y aplican sus daños, alcances y demás efectos, al ser modificaciones especiales de ella. Puede usarse más de una técnica Amanoyumi al mismo tiempo, pero sus efectos no se superponen en una misma flecha. El usuario modula a voluntad la intensidad de la flecha. Gracias a su puntería, los Yoichi ganan además alcance en los jutsus de 10 metros o más.
-  - **Efecto:** [MCCKx1] de Daño por Flecha - [MCCKx5] de Rango
+  - **Efecto:** [MCCKx1] de Daño - [MCCKx5] de Rango
 
 ### Rama 1
 
@@ -84,7 +84,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCKx1] de Daño - [MCCKx10] de Distancia entre Objetivos
 - **Daburu Ya / Daburu Shotto** (Especialidad · Nivel 3 · 35 de Chakra · YOIC303E)
   - Dos formas de duplicar la flecha. En Daburu Ya, con un único sello, el usuario desdobla una flecha del Amanoyumi Shiro o sus variantes antes de disparar y acierta a un segundo objetivo, siempre que ambos estén a menos de 15 metros entre sí. En Daburu Shotto, duplica los segundos de formación y crea dos flechas simultáneas, que dispara a dos objetivos diferentes a un máximo de 20 metros entre sí, o sobre el mismo. Las flechas pueden ser de variantes distintas de Amanoyumi y se paga el coste de cada una como si se disparara individualmente.
-  - **Efecto:** [MCCKx1] de Daño por Proyectil
+  - **Efecto:** [MCCKx1] de Daño
 
 **Mejoras**
 
