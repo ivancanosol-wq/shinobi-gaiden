@@ -145,7 +145,15 @@ describe("patrones de daño escrito de otra forma (Ivan, 13-12-2026)", async () 
   it("lo que son variantes o condiciones queda para Claude", () => {
     expect(efectosDe("[MDESx1] de Daño (Pequeño) - [MDESx2] de Daño (Mediano)", atr, 1).map((e) => e.tipo)).toEqual(["de Daño (Pequeño)", "de Daño (Mediano)"]);
     expect(efectosDe("[CCKx1] de Daño (si choca)", atr, 1)[0]!.tipo).toBe("de Daño (si choca)");
-    expect(efectosDe("[CCK/2] de Daño y [MCCKx1] de Daño por Turno (Tsuyoi Doku) - [MDESx2] de Reducción de Velocidad (Shinkei Doku)", atr, 1)[0]!.tipo).toMatch(/Tsuyoi/);
+    expect(efectosDe("[CCK/2] de Daño y [MCCKx1] de Daño por Turno (Tsuyoi Doku) - [MDESx2] de Reducción de Velocidad (Shinkei Doku)", atr, 1).some((e) => /Tsuyoi/.test(e.tipo))).toBe(true);
     expect(efectosDe("[CCKx1] de Daño y 5 de Salud Curada por charco o enemigo", atr, 1)).toHaveLength(1);
+  });
+  it("variantes: Claude dice cuál y el motor toma solo su grupo", async () => {
+    const { variantesDe, efectoDeVariante } = await import("./pasivas.js");
+    const e = "[MDESx3] de Fuerza y Resistencia - [MCCKx2] de Daño (Musoku Ryu) - [CCKx2] de Daño - [MCCKx10] de Radio (Ryūseigun)";
+    expect(variantesDe(e)).toEqual(["Musoku Ryu", "Ryūseigun"]);
+    expect(efectoDeVariante(e, "ryuseigun")).toBe("[CCKx2] de Daño - [MCCKx10] de Radio");
+    expect(efectoDeVariante(e, "Otra")).toHaveProperty("motivo");
+    expect(variantesDe("[CCKx1] de Daño (si choca)")).toEqual([]);
   });
 });
