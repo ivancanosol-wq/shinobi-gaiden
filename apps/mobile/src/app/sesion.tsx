@@ -41,8 +41,11 @@ export default function Sesion() {
           <Boton titulo="Reintentar" variante="secundario" onPress={() => iniciar.mutate()} />
         </View>
       ) : null}
-      <Chat modo="SESION" placeholder="¿Qué hace tu personaje?" />
-      <PieSesion bingo={estado?.barras?.bingo ?? 0} />
+      <Chat
+        modo="SESION"
+        placeholder="¿Qué hace tu personaje?"
+        pie={<PieSesion bingo={estado?.barras?.bingo ?? 0} />}
+      />
     </View>
   );
 }
