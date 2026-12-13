@@ -346,7 +346,7 @@ const SOLO_COMBATE = new Set([
   'entablar_taijutsu',
 ]);
 /** No tienen sentido con un combate en curso. */
-const SOLO_FUERA = new Set(['empezar_combate', 'empezar_mision', 'cambiar_rango_mision']);
+const SOLO_FUERA = new Set(['empezar_combate', 'empezar_mision', 'cambiar_rango_mision', 'pasar_dias']);
 
 /**
  * Van sin strict (claude.ts comprueba su entrada contra el esquema): las de

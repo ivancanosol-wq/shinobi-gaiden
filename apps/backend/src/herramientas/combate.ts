@@ -16,8 +16,11 @@ import {
   resistir,
   resolverAtaque,
   tiradaSigilo,
+  aplicarHeridasNPC,
   aplicarSecuelas,
+  heridasDeRivales,
   secuelasDelCombate,
+  type HeridasNPC,
   textoSecuelas,
   type Secuelas,
   type Combate,
@@ -161,6 +164,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Normas 13.10: entra con los efectos medios y críticos de un combate anterior de la misión.
       const secuelas = ctx.estado.mision.estado.secuelasPJ as Secuelas | undefined;
       aplicarSecuelas(pj, secuelas);
+      // Lo mismo vale para los NPC: si ya lucharon en esta misión, vuelven como quedaron.
+      const heridos = (ctx.estado.mision.estado.heridasNPC as Record<string, HeridasNPC> | undefined) ?? {};
+      for (const p of c.participantes.slice(1)) aplicarHeridasNPC(p, heridos[p.nombre.toLowerCase()]);
       await guardarCombate(ctx, c);
       return {
         turno: c.turno,
@@ -356,7 +362,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'terminar_combate',
       description:
-        'Termina el combate (huida, rendición o todos los rivales fuera de combate). Normas 13.10: los PV y el Chakra se quedan como están; los efectos básicos desaparecen y los medios y críticos del PJ siguen (también en el siguiente combate de la misión) hasta que lo curen (cambiar_vida_chakra con descanso «curacion») o termine la misión. Para recuperar Chakra o PV después, cambiar_vida_chakra con descanso «corto» o «noche».',
+        'Termina el combate (huida, rendición o todos los rivales fuera de combate). Normas 13.10: los PV y el Chakra se quedan como están; el Sangrado y la Lesión del PJ siguen (también en el siguiente combate de la misión) hasta que lo traten (cambiar_vida_chakra con tratamiento) o termine la misión. Al terminar no se recupera nada: una noche de descanso (pasar_dias) recupera PV y Chakra. Los rivales que vuelvan a luchar en esta misión entran como han quedado.',
       input_schema: esquema({ motivo: { type: 'string' } }),
       strict: true,
     },
@@ -366,10 +372,15 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       await guardarCombate(ctx, c); // copia la Vida y el Chakra del PJ
       const pj = c.participantes.find((p) => p.esPJ);
       const secuelas = pj ? secuelasDelCombate(pj) : null;
+      const rivales = heridasDeRivales(c);
       await guardarCombate(ctx, null);
       const m = ctx.estado.mision!;
-      const { secuelasPJ: _antes, ...resto } = m.estado;
-      m.estado = secuelas ? { ...resto, secuelasPJ: secuelas } : resto;
+      const { secuelasPJ: _antes, heridasNPC: previas, ...resto } = m.estado;
+      const heridasNPC = { ...((previas as Record<string, HeridasNPC> | undefined) ?? {}) };
+      // Quien luchó ahora se guarda como ha quedado (sin heridas, se borra).
+      for (const p of c.participantes.filter((x) => !x.esPJ)) delete heridasNPC[p.nombre.toLowerCase()];
+      Object.assign(heridasNPC, rivales);
+      m.estado = { ...resto, ...(secuelas ? { secuelasPJ: secuelas } : {}), ...(Object.keys(heridasNPC).length ? { heridasNPC } : {}) };
       await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
       return { terminado: true, estadoFinal: final, ...(secuelas ? { secuelasPJ: textoSecuelas(secuelas) } : {}) };
     },

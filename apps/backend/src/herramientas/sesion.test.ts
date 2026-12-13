@@ -213,38 +213,52 @@ describe('herramientas del narrador', () => {
     await expect(h('fin_de_turno').ejecutar({})).rejects.toThrow(/No hay ningún combate/);
   });
 
-  it('descansos y secuelas después del combate (normas 13.10)', async () => {
+  it('después del combate: heridas, tratamientos, noches y NPC que repiten (normas 13.10)', async () => {
     const { h, partida, estado } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     const rival = { nombre: 'Bandido', miembros: 1, rasgos: [], FUE: 10, DES: 10, CCK: 10, INT: 10, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 };
     await h('empezar_combate').ejecutar({ rivales: [rival] });
-    // Le dejan una Lesión crítica (−5 Velocidad) y un Sangrado básico.
-    const yo = (estado.mision!.estado.combate as { participantes: { efectos: unknown[]; cuerpoActual: { velocidad: number; salud: number } }[] }).participantes[0]!;
-    yo.efectos.push({ nombre: 'Lesión', valor: 20, nivel: 'crítico', turnos: null }, { nombre: 'Sangrado', valor: 2, nivel: 'básico', turnos: null });
+    type P = { vida: number; efectos: { nombre: string }[]; cuerpoActual: { velocidad: number; salud: number } };
+    const enCombate = () => (estado.mision!.estado.combate as { participantes: P[] }).participantes;
+    // Le dejan una Lesión crítica (−5 Velocidad) y un Sangrado básico; el Bandido queda a 30 PV.
+    const yo = enCombate()[0]!;
+    yo.efectos.push({ nombre: 'Lesión', valor: 30, nivel: 'crítico', turnos: null } as never, { nombre: 'Sangrado', valor: 2, nivel: 'básico', turnos: null } as never);
     yo.cuerpoActual.velocidad -= 5;
     yo.cuerpoActual.salud -= 1;
-    await expect(h('cambiar_vida_chakra').ejecutar({ vida: 0, chakra: 0, descanso: 'corto', motivo: 'x' })).rejects.toThrow(/En combate no se descansa/);
+    enCombate()[1]!.vida = 30;
+    await expect(h('cambiar_vida_chakra').ejecutar({ vida: 0, chakra: 0, tratamiento: 'vendaje', motivo: 'x' })).rejects.toThrow(/fuera de combate/);
+    await expect(h('pasar_dias').ejecutar({ dias: 1, descansa: true, motivo: 'x' })).rejects.toThrow(/combate/);
     const fin = (await h('terminar_combate').ejecutar({ motivo: 'huye' })) as Record<string, unknown>;
-    expect(fin.secuelasPJ).toBe('Lesión crítico (Velocidad −5)');
-    // Siguiente combate: entra con la Velocidad baja, sin el Sangrado básico.
+    expect(fin.secuelasPJ).toBe('Lesión crítico, Sangrado básico (Velocidad −5, Salud −1)');
+    // Siguiente combate: el PJ entra herido y el Bandido, con los PV que le quedaban.
     await h('empezar_combate').ejecutar({ rivales: [rival] });
-    const otra = (estado.mision!.estado.combate as { participantes: { efectos: { nombre: string }[]; cuerpoActual: { velocidad: number; salud: number } }[] }).participantes[0]!;
-    expect(otra.cuerpoActual).toMatchObject({ velocidad: 4, salud: 9 });
-    expect(otra.efectos.map((e) => e.nombre)).toEqual(['Lesión']);
+    expect(enCombate()[0]!.cuerpoActual).toMatchObject({ velocidad: 4, salud: 8 });
+    expect(enCombate()[1]!.vida).toBe(30);
     await h('terminar_combate').ejecutar({ motivo: 'gana' });
-    // Descansos: unos minutos llenan el Chakra; una noche, también los PV.
+    // El vendaje cura el Sangrado leve, no la Lesión crítica.
+    expect(await h('cambiar_vida_chakra').ejecutar({ vida: 0, chakra: 0, tratamiento: 'vendaje', motivo: 'venda' })).toMatchObject({ curado: 'Sangrado básico', heridas: expect.stringContaining('Lesión') });
+    // Una noche: PV y Chakra al máximo, y el Bandido también descansa.
     Object.assign(partida.ficha!, { vidaActual: 50, chakraActual: 20 });
-    expect(await h('cambiar_vida_chakra').ejecutar({ vida: 0, chakra: 0, descanso: 'corto', motivo: 'respira' })).toMatchObject({ vida: '50 / 195', chakra: '220 / 220', secuelas: expect.stringContaining('Lesión') });
-    expect(await h('cambiar_vida_chakra').ejecutar({ vida: 0, chakra: 0, descanso: 'noche', motivo: 'duerme' })).toMatchObject({ vida: '195 / 195' });
-    // La curación quita la Lesión.
-    expect(await h('cambiar_vida_chakra').ejecutar({ vida: 0, chakra: 0, descanso: 'curacion', motivo: 'ninja médico' })).toMatchObject({ curado: 'Lesión crítico (Velocidad −5)' });
+    expect(await h('pasar_dias').ejecutar({ dias: 2, descansa: true, motivo: 'viaje' })).toMatchObject({ fecha: 'día 3, primavera, año 100', vida: '195 / 195', chakra: '220 / 220' });
+    expect(partida.diaMundo).toBe(3);
+    expect(estado.mision!.estado.heridasNPC).toBeUndefined();
+    // El hospital cura la Lesión crítica.
+    expect(await h('cambiar_vida_chakra').ejecutar({ vida: 0, chakra: 0, tratamiento: 'hospital', motivo: 'hospital' })).toMatchObject({ curado: 'Lesión crítico' });
     expect(estado.mision!.estado.secuelasPJ).toBeUndefined();
+  });
+
+  it('pasar_dias: cumpleaños y sin descanso no recupera', async () => {
+    const { h, partida } = preparar({ inventario: [], basicos: { edad: 12, estacionCumple: 'Verano' } });
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    Object.assign(partida.ficha!, { vidaActual: 50 });
+    const r = await h('pasar_dias').ejecutar({ dias: 90, descansa: false, motivo: 'vigilancia' });
+    expect(r).toMatchObject({ vida: '50 / 195', cumpleanos: expect.stringContaining('13') });
   });
 
   it('cambiar_vida_chakra: daño con 0 PV avisa de muerte (normas 13.2)', async () => {
     const { h } = preparar();
-    await h('cambiar_vida_chakra').ejecutar({ vida: -999, chakra: 0, descanso: 'ninguno', motivo: 'golpe' });
-    expect(await h('cambiar_vida_chakra').ejecutar({ vida: -1, chakra: 0, descanso: 'ninguno', motivo: 'otro golpe' })).toHaveProperty('muerte');
+    await h('cambiar_vida_chakra').ejecutar({ vida: -999, chakra: 0, tratamiento: 'ninguno', motivo: 'golpe' });
+    expect(await h('cambiar_vida_chakra').ejecutar({ vida: -1, chakra: 0, tratamiento: 'ninguno', motivo: 'otro golpe' })).toHaveProperty('muerte');
   });
 
   it('muerte_del_pj solo con el PJ inconsciente (normas 13.2)', async () => {

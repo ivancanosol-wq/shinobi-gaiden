@@ -27,10 +27,13 @@ import {
   nivelMaxTecnica,
   type TecnicaLanzada,
   tirarDado,
-  descansar,
+  cambiarRecursos,
+  nocheParaNPC,
   textoSecuelas,
-  type Descanso,
+  tratarSecuelas,
+  type HeridasNPC,
   type Secuelas,
+  type Tratamiento,
   tratoPorVinculo,
   vinculoInicial,
   buscarObjeto,
@@ -45,7 +48,7 @@ import {
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { PartidaCargada } from '../datos.js';
-import type { DatosSesion, NpcSesion } from '../datos-sesion.js';
+import type { CambiosFicha, DatosSesion, NpcSesion } from '../datos-sesion.js';
 import { datosTrasAprender, familiasDeInvocacion } from '../aprendizaje.js';
 import { normalizar } from '../documentos.js';
 import { calcularEstado, leerAtributos } from '../estado.js';
@@ -153,28 +156,28 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'cambiar_vida_chakra',
       description:
-        'Vida (PV) y Chakra del PJ fuera de los golpes del combate (normas 13.10), con el motor. descanso: «corto» = unos minutos sin peligro, el Chakra vuelve entero; «noche» = una noche completa, PV y Chakra al máximo; «curacion» = lo cura un ninja médico o una técnica, quita los efectos medios y críticos que le quedan de un combate (los PV que cure van en vida); «ninguno» si no descansa. vida y chakra: lo que sumas o restas aparte (daño de una caída, curación, chakra gastado sin técnica), negativo para restar; 0 si nada. Nunca pasan del máximo ni bajan de 0. Con PV o Chakra a 0 el PJ queda inconsciente; si recibe daño con 0 PV, muere (normas 13.2: el motor lo avisa y llamas a muerte_del_pj).',
+        'Vida (PV) y Chakra del PJ fuera de los golpes del combate, con el motor (normas 13.10). vida y chakra: lo que sumas o restas (daño de una caída, curación de una técnica, chakra gastado sin técnica), negativo para restar; 0 si nada. Al terminar un combate no se recupera nada solo: una noche de descanso (pasar_dias) recupera PV y Chakra, y el final de la misión lo recupera todo. tratamiento: cura las heridas (Sangrado y Lesión) que siguen del combate: «vendaje» (vendaje o primeros auxilios) las leves; «sanadora» (técnica sanadora o ninja médico) leves y medias; «hospital» todas; «ninguno» si no hay tratamiento. Nunca pasan del máximo ni bajan de 0. Con PV o Chakra a 0 el PJ queda inconsciente; si recibe daño con 0 PV, muere (normas 13.2: el motor lo avisa y llamas a muerte_del_pj).',
       input_schema: esquema({
         vida: { type: 'integer' },
         chakra: { type: 'integer' },
-        descanso: { type: 'string', enum: ['ninguno', 'corto', 'noche', 'curacion'] },
+        tratamiento: { type: 'string', enum: ['ninguno', 'vendaje', 'sanadora', 'hospital'] },
         motivo: { type: 'string' },
       }),
       strict: true,
     },
     async ejecutar(e) {
       const f = ficha(ctx);
-      const { vida, chakra, descanso, motivo } = (e ?? {}) as { vida?: unknown; chakra?: unknown; descanso?: unknown; motivo?: unknown };
+      const { vida, chakra, tratamiento, motivo } = (e ?? {}) as { vida?: unknown; chakra?: unknown; tratamiento?: unknown; motivo?: unknown };
       const dv = entero(vida, 'vida');
       const dc = entero(chakra, 'chakra');
-      const tipo = (descanso ?? 'ninguno') as Descanso;
-      if (!['ninguno', 'corto', 'noche', 'curacion'].includes(tipo)) throw new ErrorHerramienta('«descanso» debe ser ninguno, corto, noche o curacion');
+      const trato = (tratamiento ?? 'ninguno') as Tratamiento | 'ninguno';
+      if (!['ninguno', 'vendaje', 'sanadora', 'hospital'].includes(trato)) throw new ErrorHerramienta('«tratamiento» debe ser ninguno, vendaje, sanadora u hospital');
       texto(motivo, 'motivo');
       const combate = combateDe(ctx);
       const yo = combate?.participantes.find((p) => p.esPJ);
-      if (combate && tipo !== 'ninguno') throw new ErrorHerramienta('En combate no se descansa: termina antes el combate (terminar_combate).');
+      if (combate && trato !== 'ninguno') throw new ErrorHerramienta('Las heridas se tratan fuera de combate: termínalo antes (terminar_combate). En combate, las curaciones van con aplicar_curacion.');
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
-      const r = descansar({ vida: f.vidaActual, vidaMax: barras!.vidaMax, chakra: f.chakraActual, chakraMax: barras!.chakraMax }, tipo, { vida: dv, chakra: dc });
+      const r = cambiarRecursos({ vida: f.vidaActual, vidaMax: barras!.vidaMax, chakra: f.chakraActual, chakraMax: barras!.chakraMax }, { vida: dv, chakra: dc });
       await ctx.sesion.actualizarFicha(ctx.partida.id, { vidaActual: r.vida, chakraActual: r.chakra });
       f.vidaActual = r.vida;
       f.chakraActual = r.chakra;
@@ -185,23 +188,84 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         await guardarCombate(ctx, combate);
       }
       const m = ctx.estado.mision;
-      const secuelas = m?.estado.secuelasPJ as Secuelas | undefined;
-      let curadas: string | null = null;
-      if (m && secuelas && r.quitaSecuelas) {
-        curadas = textoSecuelas(secuelas);
+      let secuelas = (m?.estado.secuelasPJ as Secuelas | undefined) ?? null;
+      let curado: string | null = null;
+      if (m && secuelas && trato !== 'ninguno') {
+        const t = tratarSecuelas(secuelas, trato);
+        if (t.curadas.length) curado = t.curadas.map((x) => `${x.nombre} ${x.nivel}`).join(', ');
+        secuelas = t.quedan;
         const { secuelasPJ: _quitar, ...resto } = m.estado;
-        m.estado = resto;
+        m.estado = secuelas ? { ...resto, secuelasPJ: secuelas } : resto;
         await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
       }
       return {
         vida: `${r.vida} / ${barras!.vidaMax}`,
         chakra: `${r.chakra} / ${barras!.chakraMax}`,
-        ...(curadas ? { curado: curadas } : !r.quitaSecuelas && secuelas ? { secuelas: `Sigue con ${textoSecuelas(secuelas)} hasta que lo curen o termine la misión.` } : {}),
+        ...(curado ? { curado } : {}),
+        ...(secuelas ? { heridas: `Sigue con ${textoSecuelas(secuelas)} hasta que lo traten (${trato === 'ninguno' ? 'vendaje, técnica sanadora u hospital' : 'hace falta un tratamiento mayor'}) o termine la misión.` } : {}),
         ...(r.muerte
           ? { muerte: 'El PJ ya estaba a 0 PV y ha recibido daño: muere (normas 13.2). Llama a muerte_del_pj.' }
           : r.vida === 0 || r.chakra === 0
             ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' }
             : {}),
+      };
+    },
+  };
+
+  const pasarDias: Herramienta = {
+    definicion: {
+      name: 'pasar_dias',
+      description:
+        'Pasa días del mundo dentro de una misión normal o de academia (viajes, esperas, vigilancias; normas 4.3), con el motor: avanza la fecha y, si entra la estación de su cumpleaños, sube la edad del PJ. descansa: true si el PJ duerme al menos una noche sin peligro: recupera toda la Vida y el Chakra (normas 13.10), y los NPC de la misión también; las heridas siguen hasta que las traten. Fuera de combate. Las misiones de aprendizaje ya pasan sus 30 días al terminar.',
+      input_schema: esquema({ dias: { type: 'integer' }, descansa: { type: 'boolean' }, motivo: { type: 'string' } }),
+      strict: true,
+    },
+    async ejecutar(e) {
+      const f = ficha(ctx);
+      const { dias, descansa, motivo } = (e ?? {}) as { dias?: unknown; descansa?: unknown; motivo?: unknown };
+      const n = entero(dias, 'dias');
+      if (n < 1 || n > 90) throw new ErrorHerramienta('«dias» va de 1 a 90');
+      if (typeof descansa !== 'boolean') throw new ErrorHerramienta('Falta «descansa» (true o false)');
+      texto(motivo, 'motivo');
+      const m = ctx.estado.mision;
+      if (!m) throw new ErrorHerramienta('Solo pasan días dentro de una misión: empiézala antes.');
+      if (m.tipo === 'APRENDIZAJE') throw new ErrorHerramienta('La misión de aprendizaje pasa sus 30 días sola al terminar (normas 11).');
+      if (combateDe(ctx)) throw new ErrorHerramienta('Hay un combate en curso: termínalo antes.');
+      const av = avanzarFecha({ dia: ctx.partida.diaMundo, estacion: ctx.partida.estacionMundo as EstacionMundo, anio: ctx.partida.anioMundo }, n);
+      const fecha = { diaMundo: av.fecha.dia, estacionMundo: av.fecha.estacion, anioMundo: av.fecha.anio };
+      await ctx.sesion.actualizarPartida(ctx.partida.id, fecha);
+      Object.assign(ctx.partida, fecha);
+      const datos = { ...((f.datos as Record<string, unknown>) ?? {}) };
+      const basicos = { ...((datos.basicos as Record<string, unknown>) ?? {}) };
+      const cumple = cumpleanosPasados(av, typeof basicos.estacionCumple === 'string' ? basicos.estacionCumple : '');
+      const edad = Number(basicos.edad);
+      const cambios: CambiosFicha = {};
+      if (cumple && Number.isFinite(edad)) {
+        cambios.datos = { ...datos, basicos: { ...basicos, edad: edad + cumple } };
+      }
+      const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
+      if (descansa) {
+        cambios.vidaActual = barras!.vidaMax;
+        cambios.chakraActual = barras!.chakraMax;
+        const heridos = m.estado.heridasNPC as Record<string, HeridasNPC> | undefined;
+        if (heridos) {
+          const quedan = nocheParaNPC(heridos);
+          const { heridasNPC: _quitar, ...resto } = m.estado;
+          m.estado = Object.keys(quedan).length ? { ...resto, heridasNPC: quedan } : resto;
+          await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+        }
+      }
+      if (Object.keys(cambios).length) {
+        await ctx.sesion.actualizarFicha(ctx.partida.id, cambios);
+        Object.assign(f, cambios);
+      }
+      const secuelas = m.estado.secuelasPJ as Secuelas | undefined;
+      return {
+        fecha: `día ${av.fecha.dia}, ${av.fecha.estacion.toLowerCase()}, año ${av.fecha.anio}`,
+        ...(cumple ? { cumpleanos: `El PJ cumple ${cumple === 1 ? 'un año' : `${cumple} años`}${Number.isFinite(edad) ? `: ahora tiene ${edad + cumple}` : ''}.` } : {}),
+        vida: `${f.vidaActual} / ${barras!.vidaMax}`,
+        chakra: `${f.chakraActual} / ${barras!.chakraMax}`,
+        ...(secuelas ? { heridas: `Sigue con ${textoSecuelas(secuelas)} hasta que lo traten.` } : {}),
       };
     },
   };
@@ -859,5 +923,5 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [tirar, recursos, usarTecnica, tecnicaNpc, ...herramientasCombate(ctx), empezar, rangoMision, terminar, npc, consultar, vinculo, bingo, inventario, historia, muerte];
+  return [tirar, recursos, pasarDias, usarTecnica, tecnicaNpc, ...herramientasCombate(ctx), empezar, rangoMision, terminar, npc, consultar, vinculo, bingo, inventario, historia, muerte];
 }

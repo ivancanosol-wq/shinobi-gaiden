@@ -343,7 +343,7 @@ describe("Entablar Taijutsu (normas 13.5)", () => {
 });
 
 describe("después del combate (normas 13.10)", () => {
-  it("los efectos básicos desaparecen; los medios y críticos siguen con lo que restan", async () => {
+  it("Sangrado y Lesión siguen tras el combate con lo que restan; lo demás acaba", async () => {
     const { secuelasDelCombate, aplicarSecuelas } = await import("./combate.js");
     const c = empezarCombate(pj, [ren]);
     const yo = c.participantes[0]!;
@@ -355,17 +355,18 @@ describe("después del combate (normas 13.10)", () => {
     yo.cuerpoActual.velocidad -= 5;
     yo.cuerpoActual.salud -= 1;
     const s = secuelasDelCombate(yo)!;
-    expect(s.efectos.map((e) => e.nombre)).toEqual(["Lesión"]);
-    expect(s.resta).toEqual({ velocidad: 5 });
+    // Sangrado y Lesión siguen, de cualquier nivel; el Daño por Turno acaba.
+    expect(s.efectos.map((e) => e.nombre)).toEqual(["Lesión", "Sangrado"]);
+    expect(s.resta).toEqual({ velocidad: 5, salud: 1 });
     // Siguiente combate de la misión: entra con la Velocidad baja y la Lesión.
     const otro = empezarCombate(pj, [ren]).participantes[0]!;
     aplicarSecuelas(otro, s);
     expect(otro.cuerpoActual.velocidad).toBe(5);
-    expect(otro.cuerpoActual.salud).toBe(10);
-    expect(otro.efectos).toHaveLength(1);
+    expect(otro.cuerpoActual.salud).toBe(9);
+    expect(otro.efectos).toHaveLength(2);
   });
 
-  it("sin efectos medios ni críticos no quedan secuelas; Gigante vuelve a su tamaño", async () => {
+  it("sin heridas no quedan secuelas; Gigante vuelve a su tamaño", async () => {
     const { secuelasDelCombate } = await import("./combate.js");
     const yo = empezarCombate(pj, [ren]).participantes[0]!;
     cambiarTamano(yo, "gigante");
@@ -375,13 +376,48 @@ describe("después del combate (normas 13.10)", () => {
     expect(secuelasDelCombate(empezarCombate(pj, [ren]).participantes[0]!)).toBeNull();
   });
 
-  it("descansos: corto llena el Chakra, noche todo, y daño con 0 PV mata", async () => {
-    const { descansar } = await import("./combate.js");
+  it("cambiarRecursos: sin pasar del máximo ni de 0, y daño con 0 PV mata", async () => {
+    const { cambiarRecursos } = await import("./combate.js");
     const r = { vida: 40, vidaMax: 200, chakra: 10, chakraMax: 150 };
-    expect(descansar(r, "corto", { vida: 0, chakra: 0 })).toMatchObject({ vida: 40, chakra: 150, muerte: false });
-    expect(descansar(r, "noche", { vida: 0, chakra: 0 })).toMatchObject({ vida: 200, chakra: 150 });
-    expect(descansar(r, "curacion", { vida: 30, chakra: 0 })).toMatchObject({ vida: 70, chakra: 10, quitaSecuelas: true });
-    expect(descansar({ ...r, vida: 0 }, "ninguno", { vida: -5, chakra: 0 })).toMatchObject({ vida: 0, muerte: true });
-    expect(descansar(r, "ninguno", { vida: -500, chakra: 500 })).toMatchObject({ vida: 0, chakra: 150, muerte: false });
+    expect(cambiarRecursos(r, { vida: -500, chakra: 500 })).toEqual({ vida: 0, chakra: 150, muerte: false });
+    expect(cambiarRecursos({ ...r, vida: 0 }, { vida: -5, chakra: 0 })).toMatchObject({ vida: 0, muerte: true });
+    expect(cambiarRecursos({ ...r, vida: 0 }, { vida: 5, chakra: 0 })).toMatchObject({ vida: 5, muerte: false });
+  });
+
+  it("tratamientos: cada uno cura las heridas hasta su gravedad", async () => {
+    const { tratarSecuelas } = await import("./combate.js");
+    const s = {
+      efectos: [
+        { nombre: "Sangrado", valor: 5, nivel: "básico" as const, turnos: null },
+        { nombre: "Lesión", valor: 30, nivel: "crítico" as const, turnos: null },
+      ],
+      resta: { salud: 1, velocidad: 5 },
+    };
+    const v = tratarSecuelas(s, "vendaje");
+    expect(v.curadas.map((e) => e.nombre)).toEqual(["Sangrado"]);
+    expect(v.quedan).toEqual({ efectos: [s.efectos[1]], resta: { velocidad: 5 } });
+    expect(tratarSecuelas(s, "sanadora").quedan!.efectos).toHaveLength(1);
+    expect(tratarSecuelas(s, "hospital").quedan).toBeNull();
+  });
+
+  it("los NPC vuelven al siguiente combate como quedaron; tras una noche, con Vida y Chakra", async () => {
+    const { heridasDeRivales, aplicarHeridasNPC, nocheParaNPC } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const r = c.participantes[1]!;
+    r.vida = 50;
+    r.chakra = 20;
+    r.efectos.push({ nombre: "Lesión", valor: 16, nivel: "medio", turnos: null });
+    r.cuerpoActual.velocidad -= 3;
+    const h = heridasDeRivales(c);
+    expect(h.ren).toMatchObject({ vida: 50, chakra: 20 });
+    const otra = empezarCombate(pj, [ren]).participantes[1]!;
+    aplicarHeridasNPC(otra, h.ren);
+    expect(otra).toMatchObject({ vida: 50, chakra: 20 });
+    expect(otra.cuerpoActual.velocidad).toBe(7);
+    const tras = nocheParaNPC(h);
+    const descansado = empezarCombate(pj, [ren]).participantes[1]!;
+    aplicarHeridasNPC(descansado, tras.ren);
+    expect(descansado.vida).toBe(descansado.vidaMax);
+    expect(descansado.cuerpoActual.velocidad).toBe(7);
   });
 });
