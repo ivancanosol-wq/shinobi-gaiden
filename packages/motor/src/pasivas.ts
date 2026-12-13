@@ -222,8 +222,12 @@ export interface EfectoCalculado {
  * multiplica por el nivel con que se lanza.
  */
 export function efectosDe(efecto: string, atr: Atr, nivel: number): EfectoCalculado[] {
+  return conPatronesDeDaño(efectosSueltos(efecto, atr, nivel));
+}
+
+function efectosSueltos(efecto: string, atr: Atr, nivel: number): EfectoCalculado[] {
   return efecto
-    .split(/\s+-\s+|,\s+(?=\[)|\s+·\s+(?=\[|\d)/) // «… - […]», «…, […]» (Golpe Rápido, Agarre) y «… · 1 de …»
+    .split(/\s+-\s+|,\s+(?=\[)|\s+·\s+(?=\[|\d|[−-]\d)/) // «… - […]», «…, […]» (Golpe Rápido, Agarre) y «… · 1 de …»
     .map((p) => p.trim())
     .filter(Boolean)
     .flatMap((p) => {
@@ -247,15 +251,63 @@ export function efectosDe(efecto: string, atr: Atr, nivel: number): EfectoCalcul
 /**
  * «[X] de Daño y Lesión Grave», «de Daño y Sangrado», «de Daño y Empuje»: X de
  * Daño y, además, el efecto (normas 14: la Lesión grave es una Lesión crítica).
+ * Patrón «Daño y N de efecto»: «de Daño y 1 de Sangrado» → X de Daño y 1 de Sangrado.
  */
 function compuesto(e: EfectoCalculado): EfectoCalculado[] {
-  const m = /^de da(?:ñ|n)o y (lesi(?:ó|o)n grave|lesi(?:ó|o)n|sangrado|empuje)$/i.exec(e.tipo.trim());
+  const t = e.tipo.trim();
+  const n = /^de da(?:ñ|n)o y (\d+) (de [^()+]+)$/i.exec(t);
+  if (n && e.valor !== null && !/\b(por|o|si|con|contra|a|al)\b/i.test(n[2]!.replace(/^de\s+/i, ""))) return [{ valor: e.valor, tipo: "de Daño" }, { valor: Number(n[1]), tipo: n[2]!.trim() }];
+  const m = /^de da(?:ñ|n)o y (lesi(?:ó|o)n grave|lesi(?:ó|o)n|sangrado|empuje)$/i.exec(t);
   if (!m || e.valor === null) return [e];
   const otro = m[1]!.toLowerCase();
   const segundo: EfectoCalculado = /grave/.test(otro)
     ? { valor: Math.max(23, e.valor), tipo: "de Lesión" }
     : { valor: e.valor, tipo: `de ${otro.charAt(0).toUpperCase()}${otro.slice(1)}` };
   return [{ valor: e.valor, tipo: "de Daño" }, segundo];
+}
+
+/**
+ * Patrones de daño escrito de otra forma (petición de Ivan, 13-12-2026: «ve
+ * creando patrones según lo que encuentres»). Cada uno dice cómo se lee; antes
+ * de crear uno nuevo, mirar si encaja en alguno de estos. Lo que depende de una
+ * condición (contra armas, al chocar, en un modo, «o») no entra: lo narra Claude.
+ *
+ * 1. Etiqueta: «de Daño (Punzada)», «de Daño y Lesión grave (Genshi No Ikari)».
+ *    El paréntesis solo nombra la forma del golpe; se quita. Solo si es el único
+ *    daño de la línea (con dos, «(Cerca)» y «(Lejos)», son alternativas) y no hay
+ *    otra etiqueta distinta en la línea (serían variantes de la técnica).
+ * 2. Repartido: «de Daño repartido entre las esferas». Es el daño total; si se
+ *    reparte entre varios blancos, Claude llama a resolver_ataque con cada parte.
+ * 3. Dónde: «de Daño en área», «de Daño en el impacto»: es daño sin más.
+ * 4. Por golpe: «de Daño (por golpe)», «(por mano)», «(por serie)»: el daño de cada
+ *    golpe; Claude llama a resolver_ataque con cada uno.
+ * 5. Daño y otro efecto: «de Daño y 1 de Sangrado» se separa en los dos (compuesto).
+ */
+const ETIQUETA_CONDICION = /\b(si|con|contra|por(?! (golpe|mano|serie)\b)|o|al|x\d|choca|choque|contraataque|atrapado|modo|turnos?|sin)\b/;
+
+function patronDeDaño(tipo: string): string | null {
+  const t = claveTipo(tipo);
+  if (!/^dano\b/.test(t) || /^dano por turno\b/.test(t)) return null;
+  const etiqueta = /^(.*?)\s*\(([^()]*)\)$/.exec(tipo.trim());
+  if (etiqueta) {
+    if (ETIQUETA_CONDICION.test(claveTipo(etiqueta[2]!))) return null;
+    const base = etiqueta[1]!.trim();
+    if (patronDeDaño(base)) return patronDeDaño(base);
+    return /^de da(?:ñ|n)o$/i.test(base) || compuesto({ valor: 1, tipo: base }).length > 1 ? base : null;
+  }
+  if (/^dano repartido entre (los|las) \S+$/.test(t)) return "de Daño";
+  if (/^dano en (area|el impacto)$/.test(t)) return "de Daño";
+  return null;
+}
+
+function conPatronesDeDaño(efectos: EfectoCalculado[]): EfectoCalculado[] {
+  const candidatos = efectos.filter((e) => e.valor !== null && patronDeDaño(e.tipo) !== null);
+  const otrosDaños = efectos.filter((e) => e.valor !== null && /^dano\b/.test(claveTipo(e.tipo)) && !/^dano por turno\b/.test(claveTipo(e.tipo)));
+  if (candidatos.length !== 1 || otrosDaños.length !== 1) return efectos;
+  // Dos etiquetas distintas en la línea («(Tsuyoi Doku)» y «(Shinkei Doku)») son variantes: las elige Claude.
+  const etiquetas = new Set(efectos.flatMap((e) => /\(([^()]*)\)\s*$/.exec(e.tipo)?.[1]?.toLowerCase() ?? []));
+  if (etiquetas.size > 1) return efectos;
+  return efectos.flatMap((e) => (e === candidatos[0] ? compuesto({ valor: e.valor, tipo: patronDeDaño(e.tipo)! }) : [e]));
 }
 
 const claveTipo = (t: string) =>
