@@ -7,7 +7,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Jutsu base del árbol
 
 - **Jinton: Mōmoku** (Ninjutsu · Nivel cero · 15 de Chakra · RYOT101B)
-  - Con un sello de manos en forma de cuadrado, el shinobi dispara por el hueco una ráfaga de polvo a los ojos del oponente, a 2 metros de distancia, que lo ciega durante 1 turno (2 turnos con mayor dominio). Los Ryotenbin pueden flotar ligeramente: al comprobar daño por caída usan Fuerza + Control de Chakra, y en el aire ganan ventaja de Velocidad.
+  - Con un sello de manos en forma de cuadrado, el shinobi dispara por el hueco una ráfaga de polvo a los ojos del oponente, a 2 metros de distancia, que lo ciega durante 1 turno (2 turnos con mayor dominio). Los Ryotenbin pueden flotar ligeramente: en el aire ganan ventaja de Velocidad, y si los lanzan contra el suelo su Resistencia a Caídas resta de ese daño [PROPUESTO].
   - **Efecto:** [MDESx1] de Reducción de Visión - [MCCKx1] de Resistencia a Caídas
 
 ### Rama 1
