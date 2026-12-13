@@ -643,7 +643,7 @@ Puedes aprender todas sus técnicas que quieras.
 - Todos los jutsus tienen **1 turno de cooldown**. Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
 - **Moverse y saltar** se mide en m/s y puede hacerse mientras se ejecuta un jutsu. Desenvainar o sacar un objeto va junto con la acción que lo usa.
 - **Manos:** lanzar un jutsu requiere ambas manos, salvo que la técnica diga lo contrario.
-- **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.).
+- **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.). Desde el cuarto pierde cada turno la décima parte de su Vida máxima.
 - **Impacto:** un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de su alcance.
 - **Efectos:** si un jutsu impacta, sus efectos se aplican automáticamente y se calculan con las estadísticas de quien lo lanzó.
 - **Stats fijos:** al empezar el combate se fijan los atributos y las estadísticas de cuerpo. **Los PV y el Chakra máximos no cambian durante el combate** aunque un efecto baje una estadística; si una llega a 0, el personaje queda inconsciente (13.2).
@@ -721,7 +721,7 @@ Puedes aprender todas sus técnicas que quieras.
 
 - **Recuperación** (decisión de Ivan, 13-12-2026): al terminar un combate no se recupera nada: los PV y el Chakra se quedan como están. Una **noche** completa de descanso recupera todos los PV y el Chakra, y al **terminar la misión** se recupera todo. Entre medias, solo las curaciones devuelven PV. Lo mismo vale para los NPC: si vuelven a luchar en la misma misión, lo hacen como quedaron.
 - **Heridas:** el **Sangrado** y la **Lesión** (de cualquier nivel) siguen después del combate hasta que los traten o termine la misión; el resto de efectos acaban con el combate. Un **vendaje** o primeros auxilios curan las leves (básicas); una **técnica sanadora** las cura según su nivel: básica, las leves; media, también las medias; crítica, todas (como la de Katsuyu); el **hospital** las cura todas.
-- **Huir:** se rompe el combate si el que huye supera a sus perseguidores en Velocidad durante un turno completo o logra una acción sigilosa (13.6) fuera de su vista.
+- **Huir** (cuesta una acción; no se puede con el defecto Nunca Eludir): se rompe el combate si el que huye supera a sus perseguidores en Velocidad durante un turno completo o logra una acción sigilosa (13.6) fuera de su vista.
 - **Rendirse** (no se puede con el defecto Nunca Eludir):
   - **El PJ:** se rinde declarándolo como una de sus acciones. El combate se detiene si el enemigo acepta la rendición; un NPC con motivos para matarlo (una venganza, Psicopatía, órdenes de no dejar testigos) puede no aceptarla, y entonces el combate sigue.
   - **Consecuencias:** según quién gane y sus motivos, el PJ queda capturado, interrogado, despojado de objetos o liberado. La misión cuenta como fracasada.
@@ -738,7 +738,7 @@ Puedes aprender todas sus técnicas que quieras.
 
 | Estadística | Uso positivo | Efecto negativo | Efecto temporal |
 |---|---|---|---|
-| **Salud** | Curación: [SALx1] básica, [SALx5] media, [SALx10] crítica (PV recuperados) | Sangrado (Intensidad): básico −1 de Salud; medio −1 por turno; crítico −1 por turno acumulativo (+1 cada turno) | Infección (Directo): puntos de Salud infectados; se expulsa con ayuda médica o sangrando (cada punto de sangrado resta uno de infección); si no, aplica un efecto negativo creciente |
+| **Salud** | Curación: [SALx1] básica, [SALx5] media, [SALx10] crítica (PV recuperados) | Sangrado (Intensidad): básico −1 de Salud; medio −1 por turno; crítico −1 por turno acumulativo (+1 cada turno) | Infección (Directo): puntos de Salud infectados; se expulsa con una curación o sangrando (cada punto de sangrado resta uno de infección); si no, al final de cada turno quita tantos PV como puntos tiene y sube 1 |
 | **Velocidad** | Movimiento a Velocidad/2 m/s; salto Velocidad/4 m. Caídas desde altura mayor que la Velocidad: lesión básica; mayor de 1,5x: media; mayor de 2x: crítica | Lesión (Intensidad): básica −1; media −3; crítica −5 de Velocidad | Parálisis (Directo): resta Velocidad; a 0 queda inmóvil (sin usar ni las manos); se puede acortar autolesionándose |
 | **Tenketsu** | Regenera 4 x Tenketsu de chakra por turno (1 segundo sin gastar chakra, 1 vez por turno, sin poder defenderse en ese segundo) | Bloqueo (Directo): puntos de tenketsu afectados | Restricción (Intensidad): nivel máximo de jutsu 4 (básica), 3 (media) o 1 (crítica); superarlo bloquea 1 Tenketsu por nivel excedido |
 | **Sigilo** | Ver sección 13.6 | Mareo (Directo): reduce Sigilo; a 0 cae inconsciente | Confusión (Intensidad): −5, −7 o −10 de Sigilo; recupera 1 por turno |
