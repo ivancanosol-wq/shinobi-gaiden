@@ -17,7 +17,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Zanka** (Especialidad · Nivel cero · -- · RAIT101E)
-  - Cuando un jutsu con efecto Electro gana un choque contra otro jutsu, la energía sobrante se suma al impacto final: recibe daño extra automáticamente.
+  - Cuando un jutsu con efecto Electro gana un choque contra otro jutsu, la energía sobrante se suma al impacto final: el jutsu llega con todo su daño, sin restarle el del jutsu vencido.
   - **Efecto:** --
 - **Raikyū** (Especialidad · Nivel cero · -- · RAIT102E)
   - El usuario genera varias esferas eléctricas a la vez, que flotan a su alrededor y puede lanzar en momentos distintos. El daño total del jutsu se reparte a partes iguales entre las esferas de ese lanzamiento (con dos, la mitad cada una; con cuatro, una cuarta parte). Cada esfera aplica el efecto Electro completo al impactar.
