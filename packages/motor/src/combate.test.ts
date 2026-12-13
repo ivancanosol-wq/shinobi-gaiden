@@ -693,3 +693,18 @@ describe("Reducción, Chakra drenado, Inmovilización, Empuje y mejoras propias 
     expect(reduccionDeteccion(yo)).toBe(3);
   });
 });
+
+describe("el daño es daño (decisión de Ivan, 13-12-2026)", () => {
+  it("«Daño por Caída», «por Electro»… suman al Daño; el Daño por Turno y lo del agresor, no", async () => {
+    const { dañoDe } = await import("./combate.js");
+    const t = tec("X", "Prueba", "Fuuton", 1, [
+      [10, "de Daño"],
+      [40, "de Daño por Caída"],
+      [5, "de Daño por Electro"],
+      [3, "de Daño por Turno"],
+      [7, "de Daño por Veneno al Agresor"],
+      [2, "de Daño por Punto de Hidratación"],
+    ]);
+    expect(dañoDe(t)).toBe(55);
+  });
+});

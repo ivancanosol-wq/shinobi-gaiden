@@ -390,7 +390,19 @@ export function ganaComparativa(atacante: number, defensor: number): "atacante" 
 const valorDe = (efectos: EfectoCalculado[], tipo: RegExp) =>
   efectos.filter((e) => e.valor !== null && tipo.test(normal(e.tipo))).reduce((s, e) => s + e.valor!, 0);
 
-export const dañoDe = (t: TecnicaLanzada) => valorDe(t.efectos, /^de dano$/);
+/**
+ * Daño de una técnica: «de Daño» y cualquier «de Daño por …» (por Caída, por
+ * Electro, por Explosión…): el daño es daño, venga de donde venga (decisión de
+ * Ivan, 13-12-2026). Quedan fuera el Daño por Turno (efecto aparte, normas 14),
+ * lo que va por unidad («por cada», «por punto», «por carga», «por fuente») y
+ * lo que daña al agresor o al usuario.
+ */
+export const DAÑO = /^de dano( por (?!turno\b|cada\b|punto\b|carga\b|fuente\b)[^()]*)?$/;
+const esDaño = (tipo: string) => {
+  const t = normal(tipo).trim();
+  return DAÑO.test(t) && !/\b(agresor|atacante|usuario)\b/.test(t);
+};
+export const dañoDe = (t: TecnicaLanzada) => t.efectos.filter((e) => e.valor !== null && esDaño(e.tipo)).reduce((s, e) => s + e.valor!, 0);
 export const resistenciaDe = (t: TecnicaLanzada) => valorDe(t.efectos, /^de resistencia$/);
 
 /** Normas 13.8: una técnica ofensiva con mejoras de Velocidad o Destreza tiene esa ventaja. */
@@ -1211,7 +1223,7 @@ export function curacionDe(efectos: EfectoCalculado[], saludObjetivo: number): C
 export function quienAplica(tipo: string): string | null {
   const e: EfectoCalculado[] = [{ valor: 20, tipo }];
   const t = normal(tipo).replace(/^de\s+/, "");
-  if (/^dano$/.test(t)) return "daño";
+  if (esDaño(tipo)) return "daño";
   if (/^resistencia$/.test(t)) return "resistencia";
   if (/^comparativa$/.test(t)) return "comparativa";
   if (efectosAlCuerpo(e).length) return "efecto al cuerpo";
