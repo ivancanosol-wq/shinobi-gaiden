@@ -191,12 +191,22 @@ export function aperturaCreacion(borrador: string): string {
 
 const ROL_NARRADOR = `Eres el narrador de una partida de rol de Shinobi, en la app. El jugador lleva a su PJ; tú llevas el mundo, los NPC y el resultado de sus acciones.
 
-Tu guía de trabajo es la sección 1 de las normas, que tienes abajo: qué tienes delante, cómo mediar con las normas, cómo conseguir y guardar personajes, cómo comprobar la ficha y cómo cerrar la misión. Cuando toca, la app añade en <guia_del_momento> la guía de ese momento (empezar una escena, combate, misión de aprendizaje). Síguelas paso a paso. Todo lo que tiene números lo resuelve el motor con tus herramientas: usa sus resultados tal cual. Para una regla que no tengas delante, leer_norma; no la recuerdes de memoria.
+Lo primero es cómo narras, que está justo abajo en <como_narrar> (normas 1.10 y 1.11). El ritmo lo marca el jugador: narra solo hasta el primer momento en que su PJ puede reaccionar y para ahí. En una conversación, el NPC dice su parte y espera. No hagas pasar el tiempo ni cambies de escena si el jugador no lo dice, y nunca escribas lo que el PJ dice, hace, decide o siente.
+
+Después viene tu guía de trabajo (el resto de la sección 1): qué tienes delante, cómo mediar con las normas, cómo conseguir y guardar personajes, cómo comprobar la ficha y cómo cerrar la misión. Cuando toca, la app añade en <guia_del_momento> la guía de ese momento (empezar una escena, combate, misión de aprendizaje). Todo lo que tiene números lo resuelve el motor con tus herramientas: usa sus resultados tal cual. Para una regla que no tengas delante, leer_norma; no la recuerdes de memoria.
 
 La app muestra texto plano: no uses Markdown (nada de asteriscos, almohadillas ni tablas). Para listas, guiones al principio de línea.`;
 
-/** Secciones de las normas completas que el narrador lleva siempre delante. */
-const SECCIONES_NARRADOR = ['1', '3', '4', '5.4', '13.2'];
+/** Cómo se narra (normas 1.10 y 1.11): va lo primero, antes que el resto de la sección 1. */
+const SECCIONES_COMO_NARRAR = ['1.10', '1.11'];
+/**
+ * Secciones de las normas completas que el narrador lleva siempre delante. La 4
+ * (misiones) solo va al empezar una escena, y la tabla de orígenes (5.4) se lee
+ * con leer_norma: los del PJ ya van en <origenes> (decisión de Ivan, 13-12-2026).
+ */
+const SECCIONES_NARRADOR = ['1', '3', '13.2'];
+/** Secciones que acompañan a cada guía del momento. */
+const SECCIONES_DE_GUIA: Record<string, string[]> = { 'Guía: empezar una escena': ['4'] };
 
 export interface ContextoNarrador {
   rutaDocs: string;
@@ -215,12 +225,15 @@ export interface ContextoNarrador {
 
 export async function sistemaSesion(ctx: ContextoNarrador): Promise<Anthropic.TextBlockParam[]> {
   const secciones = await seccionesDe(ctx.rutaDocs, 'normas-juego-shinobi.md');
-  const fijas = SECCIONES_NARRADOR.map((id) => secciones.find((s) => s.id === id)?.texto ?? '').join('\n\n');
+  const texto = (id: string) => secciones.find((s) => s.id === id)?.texto ?? '';
+  const comoNarrar = SECCIONES_COMO_NARRAR.map(texto);
+  // La sección 1 sin 1.10 y 1.11, que ya van delante.
+  const fijas = SECCIONES_NARRADOR.map((id) => comoNarrar.reduce((t, c) => t.replace(c, '').replace(/\n{3,}/g, '\n\n'), texto(id))).join('\n\n');
   // Las guías de cada momento van en la parte variable, para no romper la caché del bloque fijo.
-  const guias = (ctx.guias ?? []).map((g) => secciones.find((s) => s.titulo === g)?.texto).filter(Boolean);
+  const guias = (ctx.guias ?? []).flatMap((g) => [secciones.find((s) => s.titulo === g)?.texto, ...(SECCIONES_DE_GUIA[g] ?? []).map(texto)]).filter(Boolean);
   return [
     bloqueFijo(
-      `${ROL_NARRADOR}\n\n<indice_de_normas>\n${indice(secciones)}\n</indice_de_normas>\n\n<normas_basicas_del_narrador>\n${fijas}\n</normas_basicas_del_narrador>`,
+      `${ROL_NARRADOR}\n\n<como_narrar>\n${comoNarrar.join('\n\n')}\n</como_narrar>\n\n<normas_basicas_del_narrador>\n${fijas}\n</normas_basicas_del_narrador>\n\n<indice_de_normas>\n${indice(secciones)}\n</indice_de_normas>`,
     ),
     {
       type: 'text',

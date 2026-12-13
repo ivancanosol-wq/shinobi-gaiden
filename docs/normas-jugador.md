@@ -90,6 +90,7 @@ Estas son las normas de la partida: un juego de rol narrativo entre tú, que lle
 - A todos los NPC: lo que hacen, dicen y piensan.
 - **El resultado de lo que intenta tu PJ:** si sale bien o mal, y cómo reacciona el mundo.
 - Nunca narra lo que tu PJ hace, dice o siente.
+- **Va a tu ritmo:** cada respuesta se para cuando tu PJ puede reaccionar, las conversaciones con los NPC van frase a frase y el tiempo no avanza si tú no lo dices.
 
 **Límites de lo que narras:**
 - **No puedes hablar, pensar ni decidir por un NPC.** Sí puedes darle órdenes o pedirle ayuda: el NPC decide si lo hace según su carácter, su rango y su Vínculo con tu PJ (sección 16.1).

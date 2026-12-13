@@ -23,6 +23,8 @@ import { comprarEnTienda, ErrorTienda, estadoTienda } from './tienda.js';
 import { textoFicha } from './ficha-texto.js';
 import { catalogoTecnicas, documentoTecnicas } from './tecnicas.js';
 import { comprobarBorrador, type Borrador } from './herramientas/ficha.js';
+import { TurnosEnCurso } from './turnos.js';
+import type { MensajeChat } from './datos.js';
 
 /**
  * Servidor HTTP con el contrato app ↔ backend de CLAUDE.md.
@@ -47,6 +49,8 @@ export interface Dependencias {
   claveServidor?: { clave: string; jugadores: string[] };
   rutaDocs: string;
   registros?: boolean;
+  /** Cuánto espera el servidor al narrador antes de contestar «pendiente» (turnos.ts). */
+  esperaTurnoMs?: number;
 }
 
 declare module 'fastify' {
@@ -60,6 +64,11 @@ const NIVEL_TEMA_LIBRE = 10;
 
 /** Tope técnico para no mandar a Claude textos enormes por error. */
 const LARGO_MAXIMO_MENSAJE = 4000;
+
+/** Id de un envío de la app (para reconocer los reenvíos), o null. */
+function leerId(id: unknown): string | null {
+  return typeof id === 'string' && id.length > 0 && id.length <= 64 ? id : null;
+}
 
 export class ErrorConMotivo extends Error {
   constructor(
@@ -138,6 +147,37 @@ export function construirServidor(deps: Dependencias) {
   app.setNotFoundHandler((_req, reply) => reply.code(404).send({ motivo: 'Ruta no encontrada' }));
 
   app.get('/salud', async () => ({ ok: true }));
+
+  // Turnos del narrador que siguen aunque se corte la conexión (turnos.ts).
+  const turnos = new TurnosEnCurso((e) => {
+    if (e instanceof ErrorNarrador || e instanceof ErrorConMotivo) return { codigo: e.estado, motivo: e.message };
+    app.log.error(e);
+    return null;
+  });
+  const OCUPADO = 'El narrador todavía está contestando a tu mensaje anterior. Espera a su respuesta.';
+
+  /** Lanza un turno del narrador: responde con los mensajes o, si tarda, con «pendiente» (202). */
+  async function conTurno(
+    reply: { code: (n: number) => unknown },
+    jugadorId: string,
+    partidaId: string,
+    modo: string,
+    id: string | null,
+    contenido: string | null,
+    crear: () => Promise<MensajeChat[]>,
+  ) {
+    try {
+      const r = await turnos.lanzar(`${partidaId}:${modo}`, id, contenido, crear, deps.esperaTurnoMs ?? 20_000, () => new ErrorConMotivo(409, OCUPADO));
+      if (!r.listo) {
+        reply.code(202);
+        return { pendiente: true, id, estado: await estadoDe(jugadorId) };
+      }
+      return { mensajes: r.valor, estado: await estadoDe(jugadorId) };
+    } catch (error) {
+      if (error instanceof ErrorNarrador) throw new ErrorConMotivo(error.estado, error.message);
+      throw error;
+    }
+  }
 
   // Android: Neon Auth vuelve aquí tras entrar con Google (este dominio está entre
   // los de confianza de Neon Auth) y la página devuelve a la app con el verifier.
@@ -219,9 +259,16 @@ export function construirServidor(deps: Dependencias) {
       return abrirChat({ datos: deps.datos, rutaDocs: deps.rutaDocs, partida }, modo);
     });
 
-    privado.post<{ Params: { modo: string }; Body: { contenido?: unknown } | undefined }>(
+    /** ¿Sigue el narrador con el último turno de este chat? (turnos.ts) */
+    privado.get<{ Params: { modo: string } }>('/chat/:modo/turno', async (req) => {
+      const modo = leerModo(req.params.modo);
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      return turnos.estado(`${partida.id}:${modo}`);
+    });
+
+    privado.post<{ Params: { modo: string }; Body: { contenido?: unknown; id?: unknown } | undefined }>(
       '/chat/:modo/mensajes',
-      async (req) => {
+      async (req, reply) => {
         const modo = leerModo(req.params.modo);
         const contenido = req.body?.contenido;
         if (typeof contenido !== 'string' || contenido.trim() === '') {
@@ -240,25 +287,18 @@ export function construirServidor(deps: Dependencias) {
         }
         const partida = await deps.datos.partidaDe(req.jugadorId);
         if (['SESION', 'APRENDIZAJE'].includes(modo)) comprobarRepartido(partida);
-        try {
-          const mensajes = await turno(
-            {
-              datos: deps.datos,
-              narrador: deps.narradorPara(apiKey),
-              rutaDocs: deps.rutaDocs,
-              partida,
-              jugadorId: req.jugadorId,
-              sesion: deps.sesion,
-            },
-            modo,
-            contenido.trim(),
-          );
-          // Claude puede haber cambiado la partida (por ejemplo, guardar la ficha).
-          return { mensajes, estado: await estadoDe(req.jugadorId) };
-        } catch (error) {
-          if (error instanceof ErrorNarrador) throw new ErrorConMotivo(error.estado, error.message);
-          throw error;
-        }
+        const ctx: ContextoTurno = {
+          datos: deps.datos,
+          narrador: deps.narradorPara(apiKey),
+          rutaDocs: deps.rutaDocs,
+          partida,
+          jugadorId: req.jugadorId,
+          sesion: deps.sesion,
+        };
+        // Claude puede haber cambiado la partida (por ejemplo, guardar la ficha): el estado va con la respuesta.
+        return conTurno(reply, req.jugadorId, partida.id, modo, leerId(req.body?.id), contenido.trim(), () =>
+          turno(ctx, modo, contenido.trim()),
+        );
       },
     );
 
@@ -266,24 +306,20 @@ export function construirServidor(deps: Dependencias) {
      * Botón «Entrar a la sesión»: si no hay misión en curso, el narrador abre una
      * historia nueva sin que el jugador escriba nada (petición de Ivan, 01-12-2026).
      */
-    privado.post('/chat/SESION/iniciar', async (req) => {
-      comprobarRepartido(await deps.datos.partidaDe(req.jugadorId));
+    privado.post<{ Body: { id?: unknown } | undefined }>('/chat/SESION/iniciar', async (req, reply) => {
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      comprobarRepartido(partida);
       const apiKey = await claveDe(req.jugadorId);
       if (!apiKey) throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
-      try {
-        const mensajes = await iniciarSesion({
-          datos: deps.datos,
-          narrador: deps.narradorPara(apiKey),
-          rutaDocs: deps.rutaDocs,
-          partida: await deps.datos.partidaDe(req.jugadorId),
-          jugadorId: req.jugadorId,
-          sesion: deps.sesion,
-        });
-        return { mensajes, estado: await estadoDe(req.jugadorId) };
-      } catch (error) {
-        if (error instanceof ErrorNarrador) throw new ErrorConMotivo(error.estado, error.message);
-        throw error;
-      }
+      const ctx: ContextoTurno = {
+        datos: deps.datos,
+        narrador: deps.narradorPara(apiKey),
+        rutaDocs: deps.rutaDocs,
+        partida,
+        jugadorId: req.jugadorId,
+        sesion: deps.sesion,
+      };
+      return conTurno(reply, req.jugadorId, partida.id, 'SESION', leerId(req.body?.id), null, () => iniciarSesion(ctx));
     });
 
     /** Misión de aprendizaje (app.md 5; normas 10, 11 y 12): formulario y requisitos por el motor. */
@@ -328,23 +364,19 @@ export function construirServidor(deps: Dependencias) {
       return { estado: await estadoDe(req.jugadorId) };
     });
 
-    privado.post('/chat/APRENDIZAJE/iniciar', async (req) => {
+    privado.post<{ Body: { id?: unknown } | undefined }>('/chat/APRENDIZAJE/iniciar', async (req, reply) => {
       const apiKey = await claveDe(req.jugadorId);
       if (!apiKey) throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
+      const partida = await deps.datos.partidaDe(req.jugadorId);
       const ctx: ContextoTurno = {
         datos: deps.datos,
         narrador: deps.narradorPara(apiKey),
         rutaDocs: deps.rutaDocs,
-        partida: await deps.datos.partidaDe(req.jugadorId),
+        partida,
         jugadorId: req.jugadorId,
         sesion: deps.sesion,
       };
-      try {
-        return { mensajes: await iniciarAprendizaje(ctx), estado: await estadoDe(req.jugadorId) };
-      } catch (error) {
-        if (error instanceof ErrorNarrador) throw new ErrorConMotivo(error.estado, error.message);
-        throw error;
-      }
+      return conTurno(reply, req.jugadorId, partida.id, 'APRENDIZAJE', leerId(req.body?.id), null, () => iniciarAprendizaje(ctx));
     });
 
     // Creación: la parte mecánica se elige en formularios, sin IA (app.md 3).

@@ -34,7 +34,8 @@ export const MODOS_CONECTADOS = ['NORMAS', 'FICHA', 'CREACION', 'SESION', 'APREN
 /** Modelo del narrador: Opus 5.5, elegido por Ivan tras compararlo con Sonnet (04-12-2026). */
 export const MODELO_SESION = MODELO;
 /** Mensajes de la sesión que se mandan a Claude; lo anterior está resumido en la memoria (<historia>). */
-const MENSAJES_DE_SESION = 40;
+// 20 (antes 40) por decisión de Ivan, 13-12-2026: menos mensajes largos que imitar.
+const MENSAJES_DE_SESION = 20;
 /** Lo que recibe el narrador cuando el jugador pulsa «Entrar a la sesión» sin escribir nada. */
 export const ORDEN_DE_INICIO = '(El jugador entra en la sesión. Empieza una historia nueva: abre la escena.)';
 /** Lo que recibe el narrador al empezar una misión de aprendizaje elegida en el formulario. */

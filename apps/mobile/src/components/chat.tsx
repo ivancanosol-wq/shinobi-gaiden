@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { MensajeChat, ModoChat } from '@/api/tipos';
-import { useEnviarMensaje, useEstadoPartida, useMensajes } from '@/api/consultas';
+import { useEnviarMensaje, useEstadoPartida, useMensajes, useTurnoEnCurso } from '@/api/consultas';
 import { ErrorApi } from '@/api/error-api';
 import { Avatar } from '@/components/avatar';
 import { AvatarGuia, NOMBRE_GUIA } from '@/components/guia-ninja';
@@ -30,8 +30,11 @@ export function Chat({
   placeholder,
   inicial,
   saludo,
+  pie,
 }: {
   modo: ModoChat;
+  /** Lo que va debajo de la entrada (la barra de Bingo en Sesión). Se esconde con el teclado abierto. */
+  pie?: ReactNode;
   /** Primer mensaje del guía ninja si el chat está vacío (chats off-rol: Normas y Ficha). */
   saludo?: string;
   placeholder?: string;
@@ -59,20 +62,23 @@ export function Chat({
   // Mientras Claude contesta (puede tardar medio minuto si lee documentos), el
   // mensaje del jugador ya se ve y debajo aparece «pensando…». Antes el texto
   // desaparecía sin dejar rastro y parecía que no se había enviado.
-  const conSaludo: MensajeChat[] =
-    enviar.isPending && typeof enviar.variables === 'string'
-      ? [
-          ...base,
-          { id: 'enviando', autor: 'JUGADOR', contenido: enviar.variables } as MensajeChat,
-          { id: 'pensando', autor: 'CLAUDE', contenido: '' } as MensajeChat,
-        ]
-      : base;
+  // Si se salió a mitad de un turno, al volver sigue el «pensando…» hasta que el narrador acaba.
+  const turnoAjeno = useTurnoEnCurso(modo);
+  const pendiente = enviar.isPending && typeof enviar.variables === 'string' ? enviar.variables : turnoAjeno?.contenido ?? null;
+  const ocupado = enviar.isPending || turnoAjeno !== null;
+  const conSaludo: MensajeChat[] = ocupado
+    ? [
+        ...base,
+        ...(pendiente ? [{ id: 'enviando', autor: 'JUGADOR', contenido: pendiente } as MensajeChat] : []),
+        { id: 'pensando', autor: 'CLAUDE', contenido: '' } as MensajeChat,
+      ]
+    : base;
 
   // Un doble toque llega antes de que isPending cambie: la marca evita mandar dos veces.
   const enviando = useRef(false);
   const mandar = () => {
     const contenido = borrador.trim();
-    if (!contenido || enviar.isPending || enviando.current) return;
+    if (!contenido || ocupado || enviando.current) return;
     enviando.current = true;
     setBorrador('');
     enviar.mutate(contenido, {
@@ -92,20 +98,24 @@ export function Chat({
       : 'No se pudo enviar. Revisa la conexión e inténtalo otra vez.';
 
   const margen = useSafeAreaInsets();
-  const tecladoAbierto = useTecladoAbierto();
+  const altoTeclado = useAltoTeclado();
+  const tecladoAbierto = altoTeclado > 0;
+  // Android (edge-to-edge, SDK 58) no encoge la ventana con el teclado y el
+  // KeyboardAvoidingView no se entera: dejamos debajo de la entrada un hueco del
+  // alto del teclado más la barra de navegación del móvil (RN da el alto del
+  // teclado sin esa barra). Con el teclado cerrado, el hueco es solo la barra
+  // del móvil, para que la entrada (o el pie) no quede debajo de ella.
+  const ios = Platform.OS === 'ios';
+  const hueco = ios ? (tecladoAbierto ? 0 : margen.bottom) : altoTeclado + margen.bottom;
 
-  return (
-    <KeyboardAvoidingView
-      style={styles.contenedor}
-      // Android (edge-to-edge) ya no encoge la ventana con el teclado: el chat sube él solo.
-      behavior="padding"
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
-    >
+  const contenido = (
+    <>
       <FlatList
         data={[...conSaludo].reverse()}
         inverted
         keyExtractor={(m) => m.id}
         contentContainerStyle={styles.lista}
+        keyboardShouldPersistTaps="handled"
         renderItem={({ item }) =>
           item.id === 'pensando' ? (
             <Pensando guia={guia} narrador={narrador} />
@@ -120,13 +130,7 @@ export function Chat({
       {enviar.isError ? (
         <Text style={[styles.error, { color: paleta.error }]}>{motivoError}</Text>
       ) : null}
-      <View
-        style={[
-          styles.entrada,
-          // En Android la barra del móvil va encima de la app: la entrada sube su alto.
-          { borderTopColor: paleta.borde, backgroundColor: paleta.superficieAlta, paddingBottom: espacio.m + (tecladoAbierto ? 0 : margen.bottom) },
-        ]}
-      >
+      <View style={[styles.entrada, { borderTopColor: paleta.borde, backgroundColor: paleta.superficieAlta }]}>
         <TextInput
           style={[
             styles.campo,
@@ -140,15 +144,33 @@ export function Chat({
         />
         <Pressable
           onPress={mandar}
-          disabled={!borrador.trim() || enviar.isPending}
+          disabled={!borrador.trim() || ocupado}
           accessibilityRole="button"
           accessibilityLabel="Enviar"
           style={({ pressed }) => [styles.enviar, { backgroundColor: paleta.acento }, pressed && { opacity: 0.8 }]}
         >
-          <Text style={[styles.enviarTexto, { color: paleta.acentoTexto }]}>{enviar.isPending ? '…' : 'Enviar'}</Text>
+          <Text style={[styles.enviarTexto, { color: paleta.acentoTexto }]}>{ocupado ? '…' : 'Enviar'}</Text>
         </Pressable>
       </View>
+      {/* Con el teclado abierto el pie se esconde: deja sitio al chat y la entrada queda pegada al teclado. */}
+      {pie && !tecladoAbierto ? pie : null}
+      {hueco > 0 ? (
+        <View
+          style={{
+            height: hueco,
+            backgroundColor: pie && !tecladoAbierto ? paleta.superficie : paleta.superficieAlta,
+          }}
+        />
+      ) : null}
+    </>
+  );
+
+  return ios ? (
+    <KeyboardAvoidingView style={styles.contenedor} behavior="padding" keyboardVerticalOffset={90}>
+      {contenido}
     </KeyboardAvoidingView>
+  ) : (
+    <View style={styles.contenedor}>{contenido}</View>
   );
 }
 
@@ -299,16 +321,22 @@ const styles = StyleSheet.create({
   enviarTexto: { fontWeight: '700' },
 });
 
-/** Con el teclado abierto, la barra del móvil queda debajo y la entrada no necesita su hueco. */
-function useTecladoAbierto() {
-  const [abierto, setAbierto] = useState(false);
+/**
+ * Alto del teclado en pantalla (0 si está cerrado). En Android, React Native lo
+ * da sin la barra de navegación del móvil (ReactRootView.checkForKeyboardEvents).
+ */
+function useAltoTeclado() {
+  const [alto, setAlto] = useState(0);
   useEffect(() => {
-    const mostrar = Keyboard.addListener('keyboardDidShow', () => setAbierto(true));
-    const ocultar = Keyboard.addListener('keyboardDidHide', () => setAbierto(false));
+    const ios = Platform.OS === 'ios';
+    const mostrar = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) =>
+      setAlto(Math.max(1, e.endCoordinates?.height ?? 0)),
+    );
+    const ocultar = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setAlto(0));
     return () => {
       mostrar.remove();
       ocultar.remove();
     };
   }, []);
-  return abierto;
+  return alto;
 }
