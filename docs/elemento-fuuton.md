@@ -73,7 +73,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Aramijutsu** (Especialidad · Nivel cero · Sin coste indicado · FUUT301E)
-  - Cualquier jutsu con efecto Ráfaga puede usar las mejoras del Tatsumaki como propias, sea ofensivo, defensivo o de control. Además, el usuario puede redirigir hacia arriba todo empuje causado por una Ráfaga: lanza al enemigo en vertical y puede causarle daño por caída.
+  - Cualquier jutsu con efecto Ráfaga puede usar las mejoras del Tatsumaki como propias, sea ofensivo, defensivo o de control. Además, el usuario puede redirigir hacia arriba todo empuje causado por una Ráfaga: lanza al enemigo en vertical.
 - **Senpū** (Especialidad · Nivel cero · Sin coste indicado · FUUT302E)
   - El usuario puede generar el tornado en cualquier punto dentro de su rango máximo y moverlo libremente por esa zona. Lejos de su cuerpo, el tornado pierde sus propiedades defensivas: no sirve de escudo ni repele ataques cuerpo a cuerpo. Controlarlo a distancia exige concentración constante, lo que limita el uso simultáneo de otras técnicas complejas.
   - **Efecto:** [MDESx5] de Rango

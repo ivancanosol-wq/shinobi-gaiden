@@ -552,7 +552,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
   return res;
 }
 
-/** Normas 14: Empuje [X] metros (también «por Presión» o «por Ráfaga»). Lo narra Claude; sin daño por caída (Ivan, 13-12-2026). */
+/** Normas 14: Empuje [X] metros (también «por Presión» o «por Ráfaga»). Lo narra Claude; no hay daño por caída (Ivan, 13-12-2026). */
 export function empujeDe(efectos: EfectoCalculado[]): number {
   return efectos
     .filter((e) => e.valor !== null && /^(de )?empuje( por (presion|rafaga))?$/.test(normal(e.tipo)))
