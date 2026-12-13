@@ -9,7 +9,8 @@
  */
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "./atributos.js";
 import { tirarDado, type Aleatorio } from "./dados.js";
-import type { Atr, EfectoCalculado } from "./pasivas.js";
+import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "./pasivas.js";
+import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "./especialidades.js";
 
 export const ID_ESQUIVA = "DEFE001R";
 export const ID_BLOQUEO = "DEFE002R";
@@ -69,6 +70,8 @@ export interface Participante {
   regenerado?: boolean;
   /** Virtudes y defectos que cambian números en combate (normas 7). */
   rasgos?: string[];
+  /** Especialidades con efecto en el motor (especialidades.ts). */
+  especialidades?: string[];
   /** Normas 14: Gigante o Diminuto, mientras dure la técnica que lo da. */
   tamano?: TamanoCombate | null;
   /** Escudo del Gigante [FUE+CCK]: para el daño antes que la Vida y se rellena cada turno. */
@@ -101,6 +104,8 @@ export interface EstadoSenjutsu {
   reserva: number;
   /** Ya ha convertido Chakra en chakra natural este turno. */
   convertido?: boolean;
+  /** Conversiones hechas este turno (Chakura Kōkan permite 2). */
+  conversiones?: number;
   /** Ha superado 10 puntos: estatua de su pacto. */
   estatua?: boolean;
 }
@@ -157,6 +162,8 @@ export interface DatosLuchador {
   miembros?: number;
   /** Virtudes y defectos (solo cuentan Instinto de Supervivencia y Voluntad Vacilante). */
   rasgos?: string[];
+  /** IDs de las especialidades que tiene (las que el motor aplica: especialidades.ts). */
+  especialidades?: string[];
 }
 
 export function nuevoParticipante(d: DatosLuchador, esPJ = false): Participante {
@@ -184,6 +191,7 @@ export function nuevoParticipante(d: DatosLuchador, esPJ = false): Participante 
     atrapado: 0,
     ...(miembros > 1 ? { miembros } : {}),
     ...(d.rasgos?.length ? { rasgos: d.rasgos.filter((r) => RASGOS_COMBATE.includes(r)) } : {}),
+    ...(d.especialidades?.some((e) => reglaEspecialidad(e)) ? { especialidades: d.especialidades.filter((e) => reglaEspecialidad(e)) } : {}),
   };
 }
 
@@ -302,7 +310,8 @@ function moverAumento(p: Participante, aumento: Record<string, number> | undefin
  * sensoriales) restan al Sigilo del que se oculta.
  */
 export function reduccionDeteccion(p: Participante): number {
-  return reduccionDeteccionDe(p.mantenidas.flatMap((m) => m.efectos ?? []));
+  const esp = reglasDe(p).reduce((s, r) => s + (r.regla.reduceSigilo ? formulaDe(p, r.regla.reduceSigilo) : 0), 0);
+  return reduccionDeteccionDe(p.mantenidas.flatMap((m) => m.efectos ?? [])) + esp;
 }
 
 function reduccionDeteccionDe(efectos: EfectoCalculado[]): number {
@@ -422,6 +431,57 @@ export function motivoCooldown(p: Participante, id: string): string | null {
   return c > 0 ? `${p.nombre} tiene esa técnica en cooldown (${c} turno${c > 1 ? "s" : ""}, normas 13.1).` : null;
 }
 
+// ---------------------------------------------------------------------------
+// Especialidades que aplica el motor (especialidades.ts, Ivan 13-12-2026)
+// ---------------------------------------------------------------------------
+
+export function reglasDe(p: Participante): { id: string; regla: ReglaEspecialidad }[] {
+  return (p.especialidades ?? []).flatMap((id) => {
+    const regla = reglaEspecialidad(id);
+    return regla ? [{ id, regla }] : [];
+  });
+}
+
+const tieneEfecto = (efectos: EfectoCalculado[], tipo: string) => efectos.some((e) => new RegExp(`\\b${tipo}\\b`).test(normal(e.tipo)));
+
+export function cumpleCondicion(p: Participante, t: { id: string; naturaleza: string; efectos: EfectoCalculado[] }, c: CondicionEsp): boolean {
+  if (c.ids && !c.ids.includes(t.id)) return false;
+  if (c.naturalezas && !c.naturalezas.some((n) => normal(n) === normal(t.naturaleza))) return false;
+  if (c.efecto && !tieneEfecto(t.efectos, c.efecto)) return false;
+  if (c.mantiene && !c.mantiene.some((id) => p.mantenidas.some((m) => m.id === id))) return false;
+  return true;
+}
+
+/** Suma a la técnica lo que le añaden las especialidades del que la lanza. Devuelve una nota por cada una. */
+export function reforzarPorEspecialidades(p: Participante, t: TecnicaLanzada): string[] {
+  const notas: string[] = [];
+  const atr = atributosEnCombate(p);
+  for (const { id, regla } of reglasDe(p)) {
+    const a = regla.alLanzar;
+    if (!a || !cumpleCondicion(p, t, a.cond)) continue;
+    if (a.siFalta && tieneEfecto(t.efectos, a.siFalta)) continue;
+    const antes = t.efectos.length;
+    if (a.añade) t.efectos.push(...efectosDe(a.añade, atr, t.nivel));
+    if (a.duplica) t.efectos.push(...t.efectos.filter((e) => new RegExp(`\\b${a.duplica}\\b`).test(normal(e.tipo))).map((e) => ({ ...e })));
+    if (a.dañoPorVelocidad) {
+      const v = p.cuerpoActual.velocidad;
+      if (v > 0) t.efectos.push({ valor: v, tipo: "de Daño" });
+    }
+    if (t.efectos.length > antes) notas.push(`${id}: ${t.efectos.slice(antes).map((e) => (e.valor === null ? e.tipo : `${e.valor} ${e.tipo}`)).join(", ")}`);
+  }
+  return notas;
+}
+
+/** Técnica que una especialidad del usuario deja sin coste de Chakra ni cooldown (Senju). */
+export function gratisPorEspecialidad(p: Participante | undefined, id: string): string | null {
+  return p ? (reglasDe(p).find((r) => r.regla.sinCoste?.includes(id))?.id ?? null) : null;
+}
+
+/** Valor de una fórmula de especialidad («[MINTx5]») con los atributos del usuario en combate. */
+function formulaDe(p: Participante, f: string): number {
+  return calcularFormula(f.replace(/^\[|\]$/g, ""), atributosEnCombate(p)) ?? 0;
+}
+
 /**
  * Apunta en el combate una técnica ya pagada: cooldown, mantenida, defensa activa
  * (Esquiva da potencial y nivel; Bloqueo, resistencia) y la deja como la última
@@ -431,8 +491,9 @@ export function registrarTecnica(
   p: Participante,
   t: TecnicaLanzada,
   opciones: { porTurno?: number | null; mantener?: boolean } = {},
-): void {
-  if (opciones.mantener) return; // pagar un turno más no cambia nada más
+): string[] {
+  if (opciones.mantener) return []; // pagar un turno más no cambia nada más
+  const notas = reforzarPorEspecialidades(p, t);
   p.ultima = t;
   if (opciones.porTurno) {
     moverAumento(p, p.mantenidas.find((m) => m.id === t.id)?.aumento, -1);
@@ -441,7 +502,7 @@ export function registrarTecnica(
     p.mantenidas = p.mantenidas
       .filter((m) => m.id !== t.id)
       .concat({ id: t.id, nombre: t.nombre, porTurno: opciones.porTurno, efectos: t.efectos, ...(Object.keys(aumento).length ? { aumento } : {}) });
-  } else if (!(p.entablado && MANIOBRAS.includes(t.id))) {
+  } else if (!(p.entablado && MANIOBRAS.includes(t.id)) && !gratisPorEspecialidad(p, t.id)) {
     p.cooldowns[t.id] = 2; // este turno y el siguiente (baja a 1 al terminar este)
   }
   if (t.id === ID_ESQUIVA) {
@@ -451,6 +512,7 @@ export function registrarTecnica(
   } else if (t.id === ID_BLOQUEO) {
     p.bloqueo = { resistencia: resistenciaDe(t) || resistenciaBloqueo(atributosEnCombate(p)) };
   }
+  return notas;
 }
 
 /** Desactiva una técnica mantenida: entra en cooldown 1 turno (normas 13.1). */
@@ -694,8 +756,11 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
     const inm = motivoInmovilizado(obj);
     if (inm) return { motivo: inm };
     if (obj.tamano === "gigante" && atq.tamano !== "gigante") return { motivo: `${obj.nombre} es Gigante: no puede esquivar ofensivas de quien no lo es (normas 14).` };
-    if (t.nivel > obj.esquiva.nivel) {
-      return { motivo: `La Esquiva de ${obj.nombre} es de nivel ${obj.esquiva.nivel} y ${t.nombre} es de nivel ${t.nivel}: no puede esquivarla (normas 13.4).` };
+    // Yokushi Gainen (UCHI302E): sus jutsus ofensivos cuentan más nivel contra la Esquiva, sin pasar de 5.
+    const masNivel = dañoDe(t) > 0 ? reglasDe(atq).reduce((s, r) => s + (r.regla.nivelContraEsquiva ?? 0), 0) : 0;
+    const nivelT = Math.min(5, t.nivel + masNivel);
+    if (nivelT > obj.esquiva.nivel) {
+      return { motivo: `La Esquiva de ${obj.nombre} es de nivel ${obj.esquiva.nivel} y ${t.nombre} es de nivel ${nivelT}${masNivel ? " (Yokushi Gainen)" : ""}: no puede esquivarla (normas 13.4).` };
     }
     // DEFE001R: cuesta el nivel actual de la Esquiva; un jutsu de nivel 0 cuesta 1. Normas 13.8: +1 con ventaja.
     const coste = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) ? 1 : 0);
@@ -719,7 +784,7 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
     const excedente = Math.max(0, daño - aguanta);
     // DEFE002R: el excedente pasa al usuario; los efectos, si el ataque toca su cuerpo.
     const alCuerpo = excedente > 0 ? efectos : [];
-    return {
+    const golpe = {
       resumen:
         excedente > 0
           ? `${obj.nombre} bloquea ${t.nombre}, pero el Bloqueo se rompe y le llegan ${excedente} de daño.`
@@ -729,6 +794,8 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
       efectos: alCuerpo,
       ...recibir(obj, excedente, alCuerpo),
     };
+    const contactoB = excedente > 0 ? alContacto(atq, obj, t) : null;
+    return contactoB ? { ...golpe, resumen: `${golpe.resumen} ${contactoB}` } : golpe;
   }
 
   if (defensa === "choque") {
@@ -740,26 +807,33 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
     if (tieneVentajaElemental(t.naturaleza, suya.naturaleza)) a += bonoVentajaElemental(atributosEnCombate(atq));
     if (tieneVentajaElemental(suya.naturaleza, t.naturaleza)) d += bonoVentajaElemental(atributosEnCombate(obj));
+    // Taimetsu Bunseki (UCHI303E): el jutsu que choca contra uno suyo pierde daño.
+    const reduce = (p: Participante) => reglasDe(p).reduce((s, r) => s + (r.regla.choque?.reduceRival ? formulaDe(p, r.regla.choque.reduceRival) : 0), 0);
+    if (!defensiva) a = Math.max(0, a - reduce(obj));
+    d = Math.max(0, d - reduce(atq));
+    // Utsushi No Kage (DEFE303E): quien gana el choque arrastra los efectos del jutsu vencido.
+    const arrastra = (p: Participante) => reglasDe(p).some((r) => r.regla.choque?.arrastraEfectos);
     if (a === d) {
       return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [] };
     }
     if (a > d) {
       const resto = a - d;
+      const conArrastre = arrastra(atq) ? [...efectos, ...efectosAlCuerpo(suya.efectos, suya.id)] : efectos;
       return {
-        resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño contra ${obj.nombre}.`,
+        resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño contra ${obj.nombre}${conArrastre !== efectos ? `, con los efectos de ${suya.nombre} (Utsushi No Kage)` : ""}.`,
         daño: resto,
         receptor: obj.nombre,
-        efectos,
-        ...recibir(obj, resto, efectos),
+        efectos: conArrastre,
+        ...recibir(obj, resto, conArrastre),
       };
     }
     const resto = d - a;
     if (defensiva) {
       return { resumen: `${suya.nombre} (${d}) aguanta ${t.nombre} (${a}).`, daño: 0, receptor: null, efectos: [] };
     }
-    const suyos = efectosAlCuerpo(suya.efectos, suya.id);
+    const suyos = [...efectosAlCuerpo(suya.efectos, suya.id), ...(arrastra(obj) ? efectos : [])];
     return {
-      resumen: `${suya.nombre} (${d}) gana el choque a ${t.nombre} (${a}) y sigue con ${resto} de daño contra ${atq.nombre}.`,
+      resumen: `${suya.nombre} (${d}) gana el choque a ${t.nombre} (${a}) y sigue con ${resto} de daño contra ${atq.nombre}${arrastra(obj) ? `, con los efectos de ${t.nombre} (Utsushi No Kage)` : ""}.`,
       daño: resto,
       receptor: atq.nombre,
       efectos: suyos,
@@ -769,13 +843,29 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
 
   // Sin defensa: normas 13.1, impacta siempre.
   const empuje = empujeDe(t.efectos);
-  return {
+  const res = {
     resumen: `${t.nombre} impacta a ${obj.nombre}${daño ? ` con ${daño} de daño` : ""}${empuje ? ` y lo empuja ${empuje} metros` : ""}.`,
     daño,
     receptor: obj.nombre,
     efectos,
     ...recibir(obj, daño, efectos),
   };
+  const contacto = alContacto(atq, obj, t);
+  return contacto ? { ...res, resumen: `${res.resumen} ${contacto}` } : res;
+}
+
+/**
+ * Kiba No Hifu (HOSH103E) y parecidas: quien golpea cuerpo a cuerpo (Taijutsu)
+ * a alguien con esa especialidad recibe su efecto. Devuelve la frase o null.
+ */
+function alContacto(atq: Participante, obj: Participante, t: TecnicaLanzada): string | null {
+  if (normal(t.naturaleza) !== "taijutsu") return null;
+  const atrObj = atributosEnCombate(obj);
+  const efectos = reglasDe(obj).flatMap((r) => (r.regla.alContacto ? efectosDe(r.regla.alContacto, atrObj, 0) : []));
+  if (!efectos.length) return null;
+  const alCuerpo = efectosAlCuerpo(efectos, "contacto");
+  recibir(atq, 0, alCuerpo);
+  return `Al tocar a ${obj.nombre}, ${atq.nombre} recibe ${efectos.map((e) => `${e.valor} ${e.tipo}`).join(", ")}.`;
 }
 
 /** Curación de una técnica (normas 14: PV recuperados), sin pasar del máximo. */
@@ -1053,6 +1143,8 @@ export function entablarTaijutsu(
   let vb = misma && tb.id !== "TAIJ003R" ? daño(b, tb) : comp(tb) + (extra.b ?? 0);
   if (VENCE_A[ta.id] === tb.id) va += modDe(atributosEnCombate(a), "FUE");
   if (VENCE_A[tb.id] === ta.id) vb += modDe(atributosEnCombate(b), "FUE");
+  const ventajaA = !!a.ventajaEntablado;
+  const ventajaB = !!b.ventajaEntablado;
   if (a.ventajaEntablado) va += modDe(atributosEnCombate(a), "FUE");
   if (b.ventajaEntablado) vb += modDe(atributosEnCombate(b), "FUE");
   for (const p of [a, b]) {
@@ -1067,7 +1159,12 @@ export function entablarTaijutsu(
   if (va === vb) return { resumen: `${texto}: empatan y se anulan.`, daño: 0, receptor: null, efectos: [], comparativas };
   const [gana, pierde, t] = va > vb ? [a, b, ta] : [b, a, tb];
   const d = daño(gana, t);
-  const efectos = efectosAlCuerpo(t.efectos, t.id);
+  // Kansetsu Uchi (TAIJ203E): su Golpe Fuerte ganado con ventaja y directo causa además Lesión.
+  const conVentaja = VENCE_A[t.id] === (gana === a ? tb : ta).id || (gana === a ? ventajaA : ventajaB);
+  const extraEsp = conVentaja
+    ? reglasDe(gana).flatMap((r) => (r.regla.entablarConVentaja?.maniobra === t.id ? efectosDe(r.regla.entablarConVentaja.añade, atributosEnCombate(gana), t.nivel) : []))
+    : [];
+  const efectos = efectosAlCuerpo([...t.efectos, ...extraEsp], t.id);
   if (t.id === "TAIJ003R") {
     gana.ventajaEntablado = true;
     pierde.agarradoPor = gana.nombre;
@@ -1324,6 +1421,8 @@ const RESERVA_MODO: Record<ModoSennin, number> = { inicial: 100, imperfecto: 200
 const PUNTOS_PARA_ENTRAR: Record<ModoSennin, number> = { inicial: 3, imperfecto: 5, perfecto: 10 };
 const BONO_CUERPO: Record<ModoSennin, number> = { inicial: 0, imperfecto: 5, perfecto: 10 };
 export const MAX_CHAKRA_NATURAL = 10;
+/** Shizen Kokyū (SENJ202E) sube el máximo de 10 a 12. */
+export const maxNatural = (p: Participante) => Math.max(MAX_CHAKRA_NATURAL, ...reglasDe(p).map((r) => r.regla.senjutsu?.maxNatural ?? 0));
 
 /** Chakra que puede gastar: el suyo y la reserva del modo Sennin. */
 export function chakraDisponible(p: Participante): number {
@@ -1382,23 +1481,25 @@ export function accionSenjutsu(p: Participante, a: AccionSenjutsu): { resumen: s
       const clones = Math.max(0, Math.min(3, Math.floor(a.clones ?? 0)));
       const suma = (a.ciudad ? 2 : 1) + clones;
       s.puntos += suma;
-      if (s.puntos > MAX_CHAKRA_NATURAL) {
+      if (s.puntos > maxNatural(p)) {
         s.estatua = true;
         return { resumen: `${p.nombre} reúne demasiado chakra natural (${s.puntos}): pierde el control y se convierte en estatua de su pacto (normas 10.1).` };
       }
-      return { resumen: `${p.nombre} medita, inmóvil y con los ojos cerrados: +${suma} de chakra natural (${s.puntos}/${MAX_CHAKRA_NATURAL}).` };
+      return { resumen: `${p.nombre} medita, inmóvil y con los ojos cerrados: +${suma} de chakra natural (${s.puntos}/${maxNatural(p)}).` };
     }
     case "convertir": {
-      if (s.convertido) return { motivo: "Solo se convierte una vez por turno (normas 10.1)." };
+      const maxConv = Math.max(1, ...reglasDe(p).map((r) => r.regla.senjutsu?.conversiones ?? 1));
+      if ((s.conversiones ?? (s.convertido ? 1 : 0)) >= maxConv) return { motivo: maxConv > 1 ? `Solo se convierte ${maxConv} veces por turno (Chakura Kōkan).` : "Solo se convierte una vez por turno (normas 10.1)." };
       if (chakraDisponible(p) < 50) return { motivo: `${p.nombre} no tiene 50 de Chakra para convertir.` };
       pagarChakra(p, 50);
       s.convertido = true;
+      s.conversiones = (s.conversiones ?? 0) + 1;
       s.puntos += 1;
-      if (s.puntos > MAX_CHAKRA_NATURAL) {
+      if (s.puntos > maxNatural(p)) {
         s.estatua = true;
-        return { resumen: `${p.nombre} pasa de 10 puntos de chakra natural: se convierte en estatua de su pacto (normas 10.1).` };
+        return { resumen: `${p.nombre} pasa de ${maxNatural(p)} puntos de chakra natural: se convierte en estatua de su pacto (normas 10.1).` };
       }
-      return { resumen: `${p.nombre} convierte 50 de Chakra en 1 punto de chakra natural (${s.puntos}/${MAX_CHAKRA_NATURAL}).` };
+      return { resumen: `${p.nombre} convierte 50 de Chakra en 1 punto de chakra natural (${s.puntos}/${maxNatural(p)}).` };
     }
     case "entrar": {
       if (s.modo) return { motivo: `${p.nombre} ya está en Modo Sennin ${s.modo}.` };
@@ -1440,6 +1541,7 @@ function finDeTurnoSenjutsu(p: Participante): string[] {
   const s = p.senjutsu;
   if (!s) return [];
   s.convertido = false;
+  s.conversiones = 0;
   if (s.modo !== "perfecto") return [];
   if (s.puntos >= 5) {
     s.puntos -= 5;
@@ -1456,7 +1558,7 @@ export function textoSenjutsu(p: Participante): string | null {
   const s = p.senjutsu;
   if (!s) return null;
   if (s.estatua) return "estatua";
-  return `chakra natural ${s.puntos}/${MAX_CHAKRA_NATURAL}${s.modo ? `, Modo Sennin ${s.modo} (reserva ${s.reserva}/${RESERVA_MODO[s.modo]})` : ""}`;
+  return `chakra natural ${s.puntos}/${maxNatural(p)}${s.modo ? `, Modo Sennin ${s.modo} (reserva ${s.reserva}/${RESERVA_MODO[s.modo]})` : ""}`;
 }
 
 // ---------------------------------------------------------------------------

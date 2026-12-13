@@ -721,3 +721,26 @@ describe("efectos de cada elemento (normas 12)", () => {
     expect(tieneVentajaElemental("Fūton", "Raiton")).toBe(true);
   });
 });
+
+describe("especialidades que aplica el motor (especialidades.ts)", () => {
+  it("solo las que tiene el luchador: Nisen duplica el Electro del Inazuma Te", () => {
+    const c = empezarCombate({ ...pj, especialidades: ["RAIT303E"] }, [ren]);
+    const [t, r] = c.participantes;
+    const inazuma = () => tec("RAIT003R", "Inazuma Te No Jutsu", "Raiton", 1, [[20, "de Daño"], [2, "de Parálisis por Electro"]]);
+    const a = inazuma();
+    expect(registrarTecnica(t!, a)[0]).toMatch(/RAIT303E/);
+    expect(a.efectos.filter((e) => /Electro/.test(e.tipo))).toHaveLength(2);
+    const b = inazuma();
+    expect(registrarTecnica(r!, b)).toEqual([]);
+    expect(b.efectos).toHaveLength(2);
+  });
+
+  it("Kiba No Hifu: quien la golpea con Taijutsu recibe Sangrado", () => {
+    const c = empezarCombate(pj, [{ ...ren, especialidades: ["HOSH103E"] }]);
+    const [t] = c.participantes;
+    registrarTecnica(t!, tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[20, "de Daño"]]));
+    const res = resolverAtaque(c, "Takeo", "Ren", "ninguna");
+    expect(res).toHaveProperty("resumen");
+    expect((res as { resumen: string }).resumen).toMatch(/Takeo recibe 1 de Sangrado/);
+  });
+});

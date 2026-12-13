@@ -1,0 +1,116 @@
+/**
+ * Especialidades que el motor aplica solo (petición del usuario, 13-12-2026:
+ * «si la gracia de esa rama es que hace algo, que lo haga», «de todas las
+ * técnicas», «pero solo las que posea ese PJ»). Cada luchador lleva en combate
+ * los IDs de las especialidades que tiene (Participante.especialidades) y el
+ * motor mira aquí qué cambian. Los números salen de la línea de Efecto de cada
+ * especialidad en los docs, copiada tal cual; lo que es narración (trayectorias,
+ * terreno, sigilo de escena, objetos únicos) lo sigue llevando el narrador.
+ */
+
+/** A qué técnicas afecta: por ID, por naturaleza o por un efecto que ya lleven. */
+export interface CondicionEsp {
+  ids?: string[];
+  naturalezas?: string[];
+  /** Tipo de efecto (normalizado, sin «de »): «electro», «quemadura», «rafaga», «presion»… */
+  efecto?: string;
+  /** Solo mientras el usuario mantiene una de estas técnicas (por ID). */
+  mantiene?: string[];
+}
+
+export interface ReglaEspecialidad {
+  /** Al lanzar una técnica que cumple la condición: suma efectos y notas. */
+  alLanzar?: {
+    cond: CondicionEsp;
+    /** Efecto que se suma, con las fórmulas de los docs: «[MFUEx1] de Daño». */
+    añade?: string;
+    /** Solo si la técnica no lleva ya un efecto de este tipo (normalizado). */
+    siFalta?: string;
+    /** Repite el efecto de este tipo (una segunda aplicación). */
+    duplica?: string;
+    /** Suma tanto Daño como la Velocidad del usuario al impactar. */
+    dañoPorVelocidad?: boolean;
+  };
+  /** Técnicas que pasan a no costar Chakra ni tener cooldown. */
+  sinCoste?: string[];
+  /** Efecto que recibe quien golpea al usuario cuerpo a cuerpo (Taijutsu). */
+  alContacto?: string;
+  /** En un choque de técnicas del usuario. */
+  choque?: { reduceRival?: string; arrastraEfectos?: boolean };
+  /** Niveles de más que cuentan sus técnicas ofensivas contra la Esquiva rival. */
+  nivelContraEsquiva?: number;
+  /** Lo que resta al Sigilo de quien se oculta de él. */
+  reduceSigilo?: string;
+  /** Puede aplicar las mejoras de la rama de esta técnica a otras que cumplan la condición. */
+  mejorasDe?: { tecnica: string; cond: CondicionEsp };
+  /** Golpe ganado en Entablar Taijutsu con ventaja (piedra, papel o tijera o Agarre previo). */
+  entablarConVentaja?: { maniobra: string; añade: string };
+  /** Senjutsu (normas 10.1). */
+  senjutsu?: { maxNatural?: number; conversiones?: number };
+}
+
+const TAIJUTSU = { naturalezas: ["Taijutsu"] };
+
+export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
+  // --- Academia ---
+  // Kansetsu Uchi: Golpes Fuertes con ventaja y directos causan Lesión.
+  TAIJ203E: { entablarConVentaja: { maniobra: "TAIJ002R", añade: "[MFUEx1] de Lesión" } },
+  // Utsushi No Kage: al ganar un choque suma los efectos del jutsu vencido.
+  DEFE303E: { choque: { arrastraEfectos: true } },
+
+  // --- Elementos ---
+  // Kinzoku Raijutsu No Gokui: mejoras del Inazuma Te en todo jutsu Raiton.
+  RAIT301E: { mejorasDe: { tecnica: "RAIT003R", cond: { naturalezas: ["Raiton"] } } },
+  // Kindengekiryū No Gokui: mientras controla el Inazuma Te, sus Taijutsus aplican Electro.
+  RAIT302E: { alLanzar: { cond: { ...TAIJUTSU, mantiene: ["RAIT003R"] }, añade: "[MCCKx1] de Parálisis por Electro", siFalta: "electro" } },
+  // Nisen: el Inazuma Te aplica Electro dos veces.
+  RAIT303E: { alLanzar: { cond: { ids: ["RAIT003R"] }, duplica: "electro" } },
+  // Gōka Fūyō: mejoras del Gōka Dan en cualquier técnica que cause Quemadura.
+  KATO302E: { mejorasDe: { tecnica: "KATO003R", cond: { efecto: "quemadura" } } },
+  // Aramijutsu: mejoras del Tatsumaki en cualquier jutsu con Ráfaga.
+  FUUT301E: { mejorasDe: { tecnica: "FUUT003R", cond: { efecto: "rafaga" } } },
+  // Suiatsu Renkei: mejoras del Suikōsen en cualquier jutsu con Presión.
+  SUIT102E: { mejorasDe: { tecnica: "SUIT001R", cond: { efecto: "presion" } } },
+  // Suichū Suioku: el Kaihō Suishō empuja más.
+  SUIT202E: { alLanzar: { cond: { ids: ["SUIT002R"] }, añade: "[MDESx1] de Empuje por Presión" } },
+
+  // --- Senjutsu ---
+  SENJ202E: { senjutsu: { maxNatural: 12 } },
+  SENJ203E: { senjutsu: { conversiones: 2 } },
+
+  // --- Kiri ---
+  // Atsuryoku No Kōgeki: Taijutsu reforzado por el Samehada No Hifu, más daño.
+  HOSH101E: { alLanzar: { cond: { ...TAIJUTSU, mantiene: ["HOSH001R"] }, añade: "[MFUEx1] de Daño" } },
+  // Kiba No Hifu: todo contacto físico directo con el usuario causa Sangrado, en los dos sentidos.
+  HOSH103E: { alLanzar: { cond: TAIJUTSU, añade: "[MFUEx1] de Sangrado" }, alContacto: "[MFUEx1] de Sangrado" },
+  // Kyoukaku No Geki: las embestidas de los tiburones causan Lesión y Sangrado.
+  HOSH202E: { alLanzar: { cond: { ids: ["HOSH002R"] }, añade: "[MCCKx1] de Lesión - [MCCKx1] de Sangrado" } },
+  // Teshi Sawarabi No Mai: el Teshi Sendan gana Ráfaga.
+  KAGU203E: { alLanzar: { cond: { ids: ["KAGU002R"] }, añade: "[MDESx1] de Sangrado por Ráfaga" } },
+  // Jiritsu Suiryū: la Presión de sus Suiton gana un empuje mínimo aunque no lo tuviera.
+  TERU202E: { alLanzar: { cond: { naturalezas: ["Suiton"], efecto: "presion" }, añade: "[MCCKx1] de Empuje por Presión", siFalta: "empuje" } },
+  // Hyōton: Kōri No Kyōka: cada Taijutsu que conecta reduce 1 la Velocidad.
+  YUKI203E: { alLanzar: { cond: TAIJUTSU, añade: "1 de Reducción de Velocidad" } },
+
+  // --- Konoha ---
+  // Kikaichū No Gekido: las técnicas con enjambres ganan daño (por enjambre: el narrador suma los demás).
+  ABUR101E: { alLanzar: { cond: { ids: ["ABUR001R", "ABUR002R", "ABUR003R"] }, añade: "[MCCKx1] de Daño" } },
+  // Chō Nikudan Sensha: +1 de daño por punto de Velocidad.
+  AKIM202E: { alLanzar: { cond: { ids: ["AKIM002R"] }, dañoPorVelocidad: true } },
+  // Garōga Kaidō: el Tsūga suma la Fuerza del usuario.
+  INUZ302E: { alLanzar: { cond: { ids: ["INUZ003R"] }, añade: "[FUE/2] de Daño" } },
+  // Hien No Tsubame: su Ráfaga gana Empuje.
+  SARU101E: { alLanzar: { cond: { efecto: "rafaga" }, añade: "[MCCKx1] de Empuje por Ráfaga" } },
+  // Senju, Gōgeki/Chisui/Onmyō: el sello pasa a ser pasivo, sin coste ni cooldown.
+  SNJU101E: { sinCoste: ["SNJU001R"] },
+  SNJU201E: { sinCoste: ["SNJU002R"] },
+  SNJU301E: { sinCoste: ["SNJU003R"] },
+  // Meikō No Shinsō: reduce aún más el Sigilo de lo que ve.
+  UCHI301E: { reduceSigilo: "[MINTx1]" },
+  // Yokushi Gainen: +1 nivel a sus jutsus ofensivos contra la Esquiva.
+  UCHI302E: { nivelContraEsquiva: 1 },
+  // Taimetsu Bunseki: el jutsu que choca contra uno suyo pierde daño.
+  UCHI303E: { choque: { reduceRival: "[MINTx5]" } },
+};
+
+export const reglaEspecialidad = (id: string): ReglaEspecialidad | undefined => REGLAS_ESPECIALIDAD[id];

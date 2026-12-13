@@ -19,3 +19,4 @@ export * from "./calendario";
 export * from "./resumen-pasivas.js";
 export * from "./inventario.js";
 export * from "./especialidades-pasivas.js";
+export * from "./especialidades.js";
