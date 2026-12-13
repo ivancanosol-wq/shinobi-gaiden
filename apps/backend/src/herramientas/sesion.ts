@@ -70,7 +70,7 @@ import { datosTrasAprender, familiasDeInvocacion } from '../aprendizaje.js';
 import { normalizar } from '../documentos.js';
 import { calcularEstado, leerAtributos } from '../estado.js';
 import { hechosParaNarrador } from '../memoria.js';
-import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
+import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
 import { catalogoTienda, compradorDe } from '../tienda.js';
 import { inventarioDe } from '../ficha-datos.js';
@@ -396,7 +396,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ...(combateS ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
         };
       }
-      const t = await tecnicaParaUso(ctx.rutaDocs, texto(id, 'id'));
+      const t0 = await tecnicaParaUso(ctx.rutaDocs, texto(id, 'id'));
+      if ('motivo' in t0) throw new ErrorHerramienta(t0.motivo);
+      const t = segunSexo(t0, sexoDe(((f.datos as { basicos?: { sexoGenero?: unknown } } | null)?.basicos ?? {}).sexoGenero));
       if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
       const enFicha = comprobarEnFicha(f.datos, t, modo === 'activar' ? indices : []);
       if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
@@ -507,7 +509,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ...(avisoN ? { restriccion: avisoN } : {}),
         };
       }
-      const t = await tecnicaParaUso(ctx.rutaDocs, texto(d.id, 'id'));
+      const t0 = await tecnicaParaUso(ctx.rutaDocs, texto(d.id, 'id'));
+      if ('motivo' in t0) throw new ErrorHerramienta(t0.motivo);
+      const fichaNPC = (ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === npc.toLowerCase())?.ficha ?? {}) as Record<string, unknown>;
+      const t = segunSexo(t0, sexoDe(fichaNPC.sexo) ?? sexoDe(fichaNPC.descripcion));
       if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
       const elegidas = mejorasPedidas(t, enteros(d.mejoras, 'mejoras'));
       if ('motivo' in elegidas) throw new ErrorHerramienta(elegidas.motivo);
@@ -735,6 +740,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         descripcion: { type: 'string', description: 'Quién es, personalidad, motivaciones y relación con el PJ' },
         notas: { type: 'string', description: 'Secretos, planes, nivel y técnicas: solo para ti' },
         conocido: { type: 'boolean', description: 'true si el PJ ya lo conoce; false si aún no ha aparecido ante él (por ejemplo, un villano que preparas)' },
+        sexo: { type: 'string', enum: ['masculino', 'femenino'], description: 'Algunas técnicas cambian según el sexo de quien las lanza (Kamizuru)' },
         combate: { ...ESQUEMA_NUMEROS, description: 'Atributos (0-100) y cuerpo de su ficha (normas 16), para que el motor lo use en combate. Pásalo si puede combatir.' },
         pacto: {
           type: 'string',
@@ -782,6 +788,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           conocido: d.conocido !== false,
           ...(numerosDe(d.combate) ? { combate: d.combate } : existente?.ficha.combate ? { combate: existente.ficha.combate } : {}),
           ...(pacto && papel === 'titular_pacto' ? { pacto } : {}),
+          ...(d.sexo === 'masculino' || d.sexo === 'femenino' ? { sexo: d.sexo } : typeof existente?.ficha.sexo === 'string' ? { sexo: existente.ficha.sexo } : {}),
         },
       });
       ctx.estado.npcs = [guardado, ...ctx.estado.npcs.filter((n) => n.id !== guardado.id)];

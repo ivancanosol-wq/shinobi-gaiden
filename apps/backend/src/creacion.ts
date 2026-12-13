@@ -22,6 +22,8 @@ export interface OpcionTecnica {
   meta: string;
   descripcion: string;
   efecto: string;
+  /** Técnicas que cambian según el sexo de quien la lanza («**Efecto (Masculino):**»). */
+  efectoSexo?: Record<string, string>;
 }
 
 export interface OpcionRama extends OpcionTecnica {
@@ -72,16 +74,27 @@ export function opcionTecnica(t: Tecnica): OpcionTecnica {
   const [cabecera = '', ...resto] = t.texto.split(/\r?\n/);
   const meta = /\(([^)]*)\)/.exec(cabecera.slice(cabecera.indexOf(t.nombre) + t.nombre.length))?.[1] ?? '';
   const lineas = resto.map((l) => l.replace(/^\s*-\s*/, ''));
-  const efecto = lineas.find((l) => /^\*\*Efecto:\*\*/.test(l)) ?? '';
+  // «**Efecto (Masculino):**» y «**Efecto (Femenino):**»: un efecto por sexo de quien la lanza.
+  const porSexo = lineas.filter((l) => /^\*\*Efecto \((Masculino|Femenino)\):\*\*/.test(l));
+  const efecto =
+    lineas.find((l) => /^\*\*Efecto:\*\*/.test(l)) ??
+    (porSexo.length ? `**Efecto:** ${porSexo.map((l) => l.replace(/^\*\*Efecto \((\w+)\):\*\*\s*/, '$1: ')).join(' / ')}` : '');
   // Algunas técnicas llevan la descripción en la misma línea que el título.
   const enCabecera = cabecera.slice(cabecera.lastIndexOf(')') + 1).replace(/^[.\s]+/, '');
   const descripcion = lineas.filter((l) => l !== efecto && !/^\*\*/.test(l)).join(' ') || enCabecera;
+  const efectoSexo = Object.fromEntries(
+    porSexo.map((l) => {
+      const m = /^\*\*Efecto \((\w+)\):\*\*\s*(.*)$/.exec(l)!;
+      return [m[1]!.toLowerCase(), limpio(m[2]!)];
+    }),
+  );
   return {
     nombre: limpio(t.nombre),
     // Sin el ID: no le dice nada al jugador.
     meta: limpio(meta.replace(/\s*·\s*[A-Z]{4}\d{3}[A-Z]\b.*$/, '')),
     descripcion: limpio(descripcion),
     efecto: limpio(efecto.replace(/^\*\*Efecto:\*\*\s*/, '')),
+    ...(porSexo.length ? { efectoSexo } : {}),
   };
 }
 

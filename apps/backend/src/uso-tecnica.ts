@@ -24,6 +24,24 @@ export interface TecnicaParaUso {
   rama: number | null;
   /** Tabla de mejoras de su rama. */
   mejorasRama: MejoraTecnica[];
+  /** Efecto según el sexo de quien la lanza (masculino / femenino). */
+  efectoSexo?: Record<string, string>;
+}
+
+/** «Mujer», «femenino», «chica» → femenino; «Hombre», «masculino», «varón» → masculino. */
+export function sexoDe(texto: unknown): 'masculino' | 'femenino' | null {
+  const t = typeof texto === 'string' ? normalizar(texto) : '';
+  if (/mujer|femen|chica|nina\b|kunoichi/.test(t)) return 'femenino';
+  if (/hombre|mascul|chico|varon|nino\b/.test(t)) return 'masculino';
+  return null;
+}
+
+/** La técnica con el efecto que toca según el sexo de quien la lanza (lo decide la ficha). */
+export function segunSexo(t: TecnicaParaUso, sexo: 'masculino' | 'femenino' | null): TecnicaParaUso | { motivo: string } {
+  if (!t.efectoSexo) return t;
+  const e = sexo ? t.efectoSexo[sexo] : undefined;
+  if (!e) return { motivo: `«${t.tecnica.nombre}» cambia según el sexo de quien la lanza y su ficha no lo dice. Guarda el NPC con guardar_npc y su «sexo».` };
+  return { ...t, efecto: e };
 }
 
 export async function tecnicaParaUso(rutaDocs: string, id: string): Promise<TecnicaParaUso | { motivo: string }> {
@@ -51,7 +69,8 @@ export async function tecnicaParaUso(rutaDocs: string, id: string): Promise<Tecn
     const t = await textoRama(rutaDocs, documento, arbolAcademia ?? '', rama).catch(() => null);
     mejorasRama = t ? mejorasDeTexto(t) : [];
   }
-  return { tecnica, datos, efecto: opcionTecnica(tecnica).efecto, documento, arbolAcademia, rama, mejorasRama };
+  const op = opcionTecnica(tecnica);
+  return { tecnica, datos, efecto: op.efecto, documento, arbolAcademia, rama, mejorasRama, ...(op.efectoSexo ? { efectoSexo: op.efectoSexo } : {}) };
 }
 
 /** Mejoras pedidas por su posición en la tabla de la rama (0-5). */

@@ -24,7 +24,6 @@ const LOS_APLICA_CLAUDE = new Set([
   "de chakra drenado (durante el sellado)",
   "de chakra drenado por sangrado",
   "de chakra drenado por turno · la tela tiene 2 de resistencia.",
-  "de chakra drenado repartido entre las abejas (femenino)",
   "de chakra por turno · −1 de fuerza durante la infección",
   "de curación realizada",
   "de daño repartido / 5 de daño concentrado y 1 de reducción de velocidad o destreza",
@@ -41,7 +40,6 @@ const LOS_APLICA_CLAUDE = new Set([
   "de empuje por ráfaga 10 de daño",
   "de inmovilización (kawazu naki)",
   "de inmovilización con 2 de control de chakra (kongō fūin",
-  "de radio y 5 de chakra drenado (femenino)",
   "de reducción al jutsu objetivo por turno",
   "de reducción de chakra regenerado (con raiton chakura mōdo)",
   "de reducción de coste con clima",
@@ -78,6 +76,19 @@ const LOS_APLICA_CLAUDE = new Set([
   "de velocidad y sangrado en modo sotoro",
   "y 1 de reducción de fuerza y velocidad",
 ]);
+
+describe('técnicas que cambian según el sexo (Kamizuru)', () => {
+  it('el motor coge el efecto que dice la ficha', async () => {
+    const { segunSexo, sexoDe } = await import('./uso-tecnica.js');
+    const t = await tecnicaParaUso(rutaDocs, 'KAMI101E');
+    if ('motivo' in t) throw new Error(t.motivo);
+    expect(sexoDe('Mujer')).toBe('femenino');
+    expect(sexoDe('Hombre')).toBe('masculino');
+    expect(segunSexo(t, 'femenino')).toMatchObject({ efecto: '[CCK/2] de Chakra Drenado' });
+    expect(segunSexo(t, 'masculino')).toMatchObject({ efecto: '[CCK/2] de Daño' });
+    expect(segunSexo(t, null)).toHaveProperty('motivo');
+  });
+});
 
 describe('efectos de las técnicas y el motor (normas 14)', () => {
   it('todo efecto de la normas 14 de los docs de técnicas lo reconoce el motor o está en la lista de Claude', async () => {
