@@ -708,3 +708,16 @@ describe("el daño es daño (decisión de Ivan, 13-12-2026)", () => {
     expect(dañoDe(t)).toBe(55);
   });
 });
+
+describe("efectos de cada elemento (normas 12)", () => {
+  it("todo jutsu Katon, Fūton, Raiton o Suiton aplica su macro-efecto con el MCCK de quien lo lanza", async () => {
+    const { efectoElemental } = await import("./pasivas.js");
+    const atr = { FUE: 10, DES: 10, CCK: 50, INT: 10 }; // MCCK 3
+    expect(efectoElemental("Katon", [{ valor: 20, tipo: "de Daño" }], atr)).toEqual([{ valor: 3, tipo: "de Lesión por Quemadura" }]);
+    expect(efectoElemental("Fūton", [], atr)).toEqual([{ valor: 3, tipo: "de Sangrado por Ráfaga" }]);
+    expect(efectoElemental("Raiton", [{ valor: 2, tipo: "de Parálisis por Electro" }], atr)).toEqual([]);
+    expect(efectoElemental("Ninjutsu", [], atr)).toEqual([]);
+    expect(efectosAlCuerpo(efectoElemental("Raiton", [], atr))).toMatchObject([{ nombre: "Parálisis", valor: 3, turnos: 1 }]);
+    expect(tieneVentajaElemental("Fūton", "Raiton")).toBe(true);
+  });
+});

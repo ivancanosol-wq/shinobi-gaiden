@@ -224,8 +224,9 @@ const normal = (s: string) =>
 
 /** Normas 12: Katon > Fuuton > Raiton > Doton > Suiton > Katon. */
 export function tieneVentajaElemental(a: string, b: string): boolean {
-  const i = CICLO.indexOf(normal(a));
-  const j = CICLO.indexOf(normal(b));
+  // «Fūton» y «Fuuton» son lo mismo.
+  const i = CICLO.indexOf(normal(a).replace(/^futon$/, "fuuton"));
+  const j = CICLO.indexOf(normal(b).replace(/^futon$/, "fuuton"));
   return i >= 0 && j >= 0 && CICLO[(i + 1) % CICLO.length] === CICLO[j];
 }
 

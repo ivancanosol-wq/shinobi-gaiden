@@ -5,7 +5,7 @@
  * se eligen al aprender el nivel indicado y sustituyen el efecto base, al coste
  * del nivel con que se lanza.
  */
-import {
+import { efectoElemental,
   costeConPasivas,
   efectosDe,
   leerCosteTecnica,
@@ -122,5 +122,7 @@ export function usoTecnicaSuelta(
   }
   const coste = costeConPasivas({ naturaleza: t.naturaleza, coste: fila.coste }, "activar", arboles);
   if ("motivo" in coste) return coste;
-  return { ...coste, nivel, efectos: efectosSuelta(efecto, atr, nivel), porTurno, variante };
+  const propios = efectosSuelta(efecto, atr, nivel);
+  // Normas 12: el macro-efecto de su elemento, como cualquier jutsu de esa naturaleza.
+  return { ...coste, nivel, efectos: [...propios, ...efectoElemental(t.naturaleza, propios, atr)], porTurno, variante };
 }
