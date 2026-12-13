@@ -219,16 +219,16 @@ Los Ryos y la EXP de cada rango los paga el motor con `terminar_mision` (`packag
 - El motor adelanta la fecha 30 días al terminar cada misión de aprendizaje y sube la edad si pasa el cumpleaños (`packages/motor/src/calendario.ts`). El resto del tiempo lo narra Claude.
 - Todos los plazos se miden en tiempo del mundo, en días y estaciones de este calendario.
 
+### 4.4 Cronología
+
+- Las misiones ocurren siempre en el presente.
+- Las escenas sociales y los combates de entrenamiento pueden situarse en el pasado, pero sus consecuencias (heridas, cambios) se respetan en el presente.
+
 ### 4.5 Pruebas fuera de combate
 
 - Decisión de Ivan (13-12-2026): cuando el PJ intenta algo difícil que no enfrenta a nadie, el motor tira 1d20 + el modificador del atributo (6.1) contra la dificultad que pone Claude: 10 fácil, 15 normal, 20 difícil, 25 casi imposible (`prueba_atributo`). Igualar basta.
 - No se tira por todo: solo de vez en cuando, cuando el resultado está en duda y da emoción a la escena; como mucho una por respuesta. El Sigilo es aparte (13.6) y se tira siempre que toque.
 - Las acciones contra otro personaje son combate (13).
-
-### 4.4 Cronología
-
-- Las misiones ocurren siempre en el presente.
-- Las escenas sociales y los combates de entrenamiento pueden situarse en el pasado, pero sus consecuencias (heridas, cambios) se respetan en el presente.
 
 ---
 

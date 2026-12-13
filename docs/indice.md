@@ -76,34 +76,34 @@ El nombre va en minúsculas y sin acentos ni macrones (Hyūga = `hyuga`, Hōzuki
 Las normas están ordenadas en 7 partes, siguiendo el camino del jugador, más dos secciones solo de Claude.
 
 **Parte 1: Cómo se juega**
-1. Guía del narrador (siempre en el prompt), por tareas y con la herramienta de cada una: 1.1 quién narra qué, 1.2 qué tiene delante, 1.3 mediar con las normas (qué hace el motor y qué decide Claude), 1.4 conseguir personajes, 1.5 guardar cambios, 1.6 comprobar la ficha del PJ, 1.7 cerrar la misión, 1.8 fecha, 1.9 cuando el jugador sale del rol, 1.10 cómo se cuenta la historia. Detrás, sin número, las guías de cada momento, que la app añade solo cuando tocan: «Guía: empezar una escena», «Guía: combate», «Guía: misión de aprendizaje» y «Guía: examen de rango» (esta, con `leer_norma`)
+1. Guía del narrador (siempre en el prompt), por tareas y con la herramienta de cada una: 1.1 quién narra qué, 1.2 qué tiene delante, 1.3 mediar con las normas (qué hace el motor y qué decide Claude), 1.4 conseguir personajes, 1.5 guardar cambios, 1.6 comprobar la ficha del PJ, 1.7 cerrar la misión, 1.8 fecha y tiempo (`pasar_dias`), 1.9 cuando el jugador sale del rol, 1.10 cómo se cuenta la historia. Detrás, sin número, las guías de cada momento, que la app añade solo cuando tocan: «Guía: empezar una escena», «Guía: combate», «Guía: misión de aprendizaje» y «Guía: examen de rango» (esta, con `leer_norma`)
 2. La app: dentro y fuera de la sesión (en la sesión solo se juega, chats off-rol, reparto de puntos en la Ficha, errores de Claude)
 3. Normas generales (metarol, godmode, prohibiciones)
-4. Sesiones y misiones: el rango se decide antes, puede cambiar y se cobra el final; 4.1 misión de academia; 4.2 misiones normales (dificultad real, rango por encima del nivel, fracaso relativo); 4.3 calendario; 4.4 cronología
+4. Sesiones y misiones: el rango se decide antes, puede cambiar y se cobra el final; 4.1 misión de academia; 4.2 misiones normales (dificultad real, rango por encima del nivel, fracaso relativo); 4.3 calendario; 4.5 pruebas fuera de combate (1d20 + modificador, Sigilo aparte); 4.4 cronología
 
 **Parte 2: Tu personaje**
 5. Creación de personaje: 5.1 pasos (formularios y perfil escrito por Claude), 5.2 clanes disponibles (afinidades en `resumen-clanes.md`) y dōjutsu de un ojo, 5.3 plantilla de ficha, 5.4 orígenes del PJ (cinco bloques, gancho para Claude)
 6. Atributos y estadísticas, Vida y Chakra (fórmula 6.3)
-7. Virtudes (26) y defectos (36), con sus reglas
+7. Virtudes (26) y defectos (35), con sus reglas (las que aplica el motor, dichas en 7)
 
 **Parte 3: Progresar**
 8. Progresión: niveles y EXP (8.1), Ryos (8.2), rangos y líder de clan (8.3), exámenes en varias sesiones con 30 días intermedios, y las tres pruebas del de Chūnin (8.4)
-9. Bingo (la fama del PJ): funcionamiento, niveles, tope por rango y renegados (9.3), efectos, ejemplos
+9. Bingo (la fama del PJ): funcionamiento, niveles, tope por rango y renegados (9.3), efectos, tabla de puntos por alcance y gravedad que aplica el motor (9.5)
 
 **Parte 4: Aprender técnicas**
-10. Árboles de habilidad: sin límite de árboles (de clan, solo el propio, más las ramas de un ojo trasplantado), rama activa a nivel 0, tope de ramas y técnicas según el nivel (10.1 Senjutsu; 10.2 técnicas de aldea; 10.3 técnicas generales)
+10. Árboles de habilidad: sin límite de árboles (de clan, solo el propio, más las ramas de un ojo trasplantado), rama activa a nivel 0, tope de ramas y técnicas según el nivel (10.1 Senjutsu, que en combate lleva el motor; 10.2 técnicas de aldea; 10.3 técnicas generales)
 11. Misiones de aprendizaje: contador, rango según lo avanzado del árbol y quién necesita maestro
 12. Elementos (cómo se consiguen, ventaja elemental, macro-efectos)
 
 **Parte 5: Combate**
-13. Combate: turno, inconsciencia y muerte (nada automático), niveles de jutsu, técnicas básicas, Entablar Taijutsu, Sigilo y Hide, 13.7 Choque, 13.8 Ventajas y comparativas, 13.9 Grupos, 13.10 Después del combate (recuperación de Vida y Chakra, huir y rendirse)
+13. Combate: turno (iniciativa, 3 acciones y un Hide, respiración), inconsciencia y muerte (nada automático), niveles de jutsu, técnicas básicas, Entablar Taijutsu, Sigilo y Hide, 13.7 Choque, 13.8 Ventajas y comparativas, 13.9 Grupos, 13.10 Después del combate (recuperación de Vida y Chakra, heridas y tratamientos, huir y rendirse)
 14. Efectos y estadísticas de cuerpo en combate; glosario de efectos de las técnicas
 
 **Parte 6: Objetos y Tienda**
 15. Inventario y objetos, precios en Ryos (15.5), Tienda (15.6)
 
 **Parte 7: El mundo**
-16. NPC y personajes del mundo: tipos, los 30 importantes, villanos preparados, cuántas compras tiene un NPC según su nivel y su rango (técnicas raras de NPC fuertes en `tecnicas-npc.md`); 16.1 Vínculo con el PJ de -50 a +50; 16.2 otras aldeas y clanes
+16. NPC y personajes del mundo: tipos, los 30 importantes, villanos preparados, cuántas compras tiene un NPC según su nivel y su rango (técnicas raras de NPC fuertes en `tecnicas-npc.md`); 16.1 Vínculo con el PJ de -50 a +50, con los puntos por tipo de acto que aplica el motor; 16.2 otras aldeas y clanes
 17. La clase, los equipos y los maestros (maestro obligatorio solo en el pacto de invocación y en las tres primeras misiones del árbol del clan); 17.1 cuerpos de clan (narrativos)
 18. Organizaciones: 18.1 existencia y secreto, 18.2 unirse, 18.3 infiltrarse, 18.4 reputación y misiones
 
