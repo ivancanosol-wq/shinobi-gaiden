@@ -428,13 +428,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'fin_de_turno',
       description:
-        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): permite volver a regenerar Chakra, suma el Chakra que las mantenidas regeneran por turno, baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, cobra el Daño por Turno (si alguien ya estaba a 0 PV, muere: con el PJ, muerte_del_pj), aplica Sangrado y efectos con duración. Devuelve el estado del combate para enseñárselo al jugador.',
-      input_schema: esquema({}),
+        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): permite volver a regenerar Chakra, suma el Chakra que las mantenidas regeneran por turno, baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, cobra el Daño por Turno (si alguien ya estaba a 0 PV, muere: con el PJ, muerte_del_pj), aplica Sangrado y efectos con duración. Devuelve el estado del combate para enseñárselo al jugador. en_llamas: si hay una zona en llamas (Enryūka), los que siguen dentro; [] si nadie.',
+      input_schema: esquema({ en_llamas: { type: 'array', items: { type: 'string' } } }),
       strict: true,
     },
-    async ejecutar() {
+    async ejecutar(e) {
       const c = enCombate(ctx);
-      const avisos = finDeTurno(c);
+      const llamas = ((e ?? {}) as { en_llamas?: unknown }).en_llamas;
+      const avisos = finDeTurno(c, Array.isArray(llamas) ? llamas.filter((x): x is string => typeof x === 'string') : []);
       await guardarCombate(ctx, c);
       return { turno: c.turno, estado: estadoCombate(c), ...(avisos.length ? { avisos } : {}) };
     },

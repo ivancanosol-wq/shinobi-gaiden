@@ -115,6 +115,8 @@ export type TamanoCombate = "gigante" | "diminuto";
 export interface Combate {
   turno: number;
   participantes: Participante[];
+  /** Zonas en llamas (Enryūka, KATO202E): Quemadura por turno a quien siga dentro. */
+  zonas?: { de: string; tecnica: string; quemadura: number; turnos: number }[];
   /** Quién empieza (decisión de Ivan, 13-12-2026). */
   iniciativa?: Iniciativa;
 }
@@ -851,7 +853,9 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
     ...recibir(obj, daño, efectos),
   };
   const contacto = alContacto(atq, obj, t);
-  return contacto ? { ...res, resumen: `${res.resumen} ${contacto}` } : res;
+  const llamas = dejarEnLlamas(c, atq, t);
+  const extra = [contacto, llamas].filter(Boolean).join(" ");
+  return extra ? { ...res, resumen: `${res.resumen} ${extra}` } : res;
 }
 
 /**
@@ -866,6 +870,17 @@ function alContacto(atq: Participante, obj: Participante, t: TecnicaLanzada): st
   const alCuerpo = efectosAlCuerpo(efectos, "contacto");
   recibir(atq, 0, alCuerpo);
   return `Al tocar a ${obj.nombre}, ${atq.nombre} recibe ${efectos.map((e) => `${e.valor} ${e.tipo}`).join(", ")}.`;
+}
+
+/** Enryūka (KATO202E): una técnica que quema deja la zona en llamas unos turnos. */
+function dejarEnLlamas(c: Combate, atq: Participante, t: TecnicaLanzada): string | null {
+  const r = reglasDe(atq).find((x) => x.regla.zonaEnLlamas);
+  if (!r) return null;
+  const quemadura = t.efectos.filter((e) => e.valor !== null && /\bquemadura\b/.test(normal(e.tipo))).reduce((s, e) => s + e.valor!, 0);
+  if (!quemadura) return null;
+  const turnos = Math.max(1, formulaDe(atq, r.regla.zonaEnLlamas!));
+  c.zonas = (c.zonas ?? []).filter((z) => !(z.de === atq.nombre && z.tecnica === t.nombre)).concat({ de: atq.nombre, tecnica: t.nombre, quemadura, turnos });
+  return `Las llamas de ${t.nombre} se quedan ${turnos} turno${turnos > 1 ? "s" : ""} (Enryūka): en fin_de_turno di quién sigue dentro.`;
 }
 
 /** Curación de una técnica (normas 14: PV recuperados), sin pasar del máximo. */
@@ -973,8 +988,19 @@ export function regenerarChakra(p: Participante, opciones: { extra?: number; dob
  * mantenidas (si no llega, se desactivan), cobra el Daño por Turno, aplica Sangrado medio y crítico,
  * Confusión que se recupera y efectos con duración.
  */
-export function finDeTurno(c: Combate): string[] {
+export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
   const avisos: string[] = [];
+  // Enryūka: quien sigue dentro de una zona en llamas recibe solo la Quemadura (Lesión por Quemadura).
+  if (c.zonas?.length) {
+    for (const nombre of enLlamas) {
+      const p = buscarParticipante(c, nombre);
+      const z = c.zonas[c.zonas.length - 1]!;
+      if (!p) continue;
+      recibir(p, 0, efectosAlCuerpo([{ valor: z.quemadura, tipo: "de Lesión por Quemadura" }], "zona en llamas"));
+      avisos.push(`${p.nombre} sigue en las llamas de ${z.tecnica}: ${z.quemadura} de Lesión por Quemadura.`);
+    }
+    c.zonas = c.zonas.map((z) => ({ ...z, turnos: z.turnos - 1 })).filter((z) => z.turnos > 0);
+  }
   for (const p of c.participantes) {
     p.regenerado = false;
     p.acciones = 0;

@@ -743,4 +743,15 @@ describe("especialidades que aplica el motor (especialidades.ts)", () => {
     expect(res).toHaveProperty("resumen");
     expect((res as { resumen: string }).resumen).toMatch(/Takeo recibe 1 de Sangrado/);
   });
+
+  it("Enryūka: la técnica que quema deja la zona en llamas y quien sigue dentro recibe la Quemadura", () => {
+    const c = empezarCombate({ ...pj, especialidades: ["KATO202E"] }, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, tec("KATO001R", "Bola de fuego", "Katon", 1, [[40, "de Daño"], [6, "de Lesión por Quemadura"]]));
+    expect((resolverAtaque(c, "Takeo", "Ren", "ninguna") as { resumen: string }).resumen).toMatch(/Enryūka/);
+    expect(c.zonas).toHaveLength(1);
+    const antes = r!.efectos.length;
+    expect(finDeTurno(c, ["Ren"]).join(" ")).toMatch(/Ren sigue en las llamas/);
+    expect(r!.efectos.length).toBeGreaterThanOrEqual(antes);
+  });
 });

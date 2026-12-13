@@ -45,6 +45,8 @@ export interface ReglaEspecialidad {
   mejorasDe?: { tecnica: string; cond: CondicionEsp };
   /** Golpe ganado en Entablar Taijutsu con ventaja (piedra, papel o tijera o Agarre previo). */
   entablarConVentaja?: { maniobra: string; añade: string };
+  /** Las llamas de sus técnicas que causan Quemadura se quedan en el sitio tantos turnos (Enryūka). */
+  zonaEnLlamas?: string;
   /** Senjutsu (normas 10.1). */
   senjutsu?: { maxNatural?: number; conversiones?: number };
 }
@@ -65,6 +67,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   RAIT302E: { alLanzar: { cond: { ...TAIJUTSU, mantiene: ["RAIT003R"] }, añade: "[MCCKx1] de Parálisis por Electro", siFalta: "electro" } },
   // Nisen: el Inazuma Te aplica Electro dos veces.
   RAIT303E: { alLanzar: { cond: { ids: ["RAIT003R"] }, duplica: "electro" } },
+  // Enryūka: las llamas se quedan [MINTx1] turnos; quien sigue dentro (lo dice el narrador) recibe la Quemadura.
+  KATO202E: { zonaEnLlamas: "[MINTx1]" },
   // Gōka Fūyō: mejoras del Gōka Dan en cualquier técnica que cause Quemadura.
   KATO302E: { mejorasDe: { tecnica: "KATO003R", cond: { efecto: "quemadura" } } },
   // Aramijutsu: mejoras del Tatsumaki en cualquier jutsu con Ráfaga.
