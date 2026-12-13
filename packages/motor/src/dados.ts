@@ -46,3 +46,15 @@ export function resolverBusqueda(
   if (tirada === 20) return true;
   return tirada >= sigiloDelOculto - reduccionDelBuscador;
 }
+
+/**
+ * Pruebas fuera de combate (decisión de Ivan, 13-12-2026): saltar, escalar,
+ * convencer… 1d20 + modificador del atributo (normas 6.1) contra una dificultad
+ * que pone el narrador (10 fácil, 15 normal, 20 difícil). Iguala o supera: lo logra.
+ */
+export function pruebaAtributo(modificadorAtributo: number, dificultad: number, rng: Aleatorio = Math.random) {
+  if (!Number.isInteger(dificultad) || dificultad < 1 || dificultad > 30) throw new RangeError("La dificultad va de 1 a 30");
+  const tirada = tirarDado(20, rng);
+  const total = tirada + modificadorAtributo;
+  return { tirada, modificador: modificadorAtributo, total, dificultad, exito: total >= dificultad };
+}

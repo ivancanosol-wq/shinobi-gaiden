@@ -532,3 +532,13 @@ describe('Resumen de pasivas para la Ficha', () => {
     expect(n).toBeGreaterThan(40);
   });
 });
+
+describe("pruebas fuera de combate (decisión de Ivan, 13-12-2026)", () => {
+  it("1d20 + modificador contra la dificultad; igualar basta", async () => {
+    const { pruebaAtributo } = await import("./dados.js");
+    expect(pruebaAtributo(3, 15, () => 0.6)).toEqual({ tirada: 13, modificador: 3, total: 16, dificultad: 15, exito: true });
+    expect(pruebaAtributo(2, 15, () => 0.6)).toMatchObject({ total: 15, exito: true });
+    expect(pruebaAtributo(1, 20, () => 0)).toMatchObject({ tirada: 1, total: 2, exito: false });
+    expect(() => pruebaAtributo(1, 0)).toThrow();
+  });
+});

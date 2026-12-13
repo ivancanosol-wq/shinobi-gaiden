@@ -385,7 +385,7 @@ describe("después del combate (normas 13.10)", () => {
   });
 
   it("tratamientos: cada uno cura las heridas hasta su gravedad", async () => {
-    const { tratarSecuelas } = await import("./combate.js");
+    const { tratarSecuelas, curarSecuelas } = await import("./combate.js");
     const s = {
       efectos: [
         { nombre: "Sangrado", valor: 5, nivel: "básico" as const, turnos: null },
@@ -396,7 +396,9 @@ describe("después del combate (normas 13.10)", () => {
     const v = tratarSecuelas(s, "vendaje");
     expect(v.curadas.map((e) => e.nombre)).toEqual(["Sangrado"]);
     expect(v.quedan).toEqual({ efectos: [s.efectos[1]], resta: { velocidad: 5 } });
-    expect(tratarSecuelas(s, "sanadora").quedan!.efectos).toHaveLength(1);
+    expect(curarSecuelas(s, "medio").quedan!.efectos).toHaveLength(1);
+    // Salud curada sin cerrar el Sangrado: devuelve los puntos.
+    expect(curarSecuelas({ efectos: [{ nombre: "Sangrado", valor: 30, nivel: "crítico", turnos: null }], resta: { salud: 4 } }, "básico", 3).quedan!.resta).toEqual({ salud: 1 });
     expect(tratarSecuelas(s, "hospital").quedan).toBeNull();
   });
 
@@ -419,5 +421,34 @@ describe("después del combate (normas 13.10)", () => {
     aplicarHeridasNPC(descansado, tras.ren);
     expect(descansado.vida).toBe(descansado.vidaMax);
     expect(descansado.cuerpoActual.velocidad).toBe(7);
+  });
+});
+
+describe("curaciones (normas 14 y decisión de Ivan, 13-12-2026)", () => {
+  it("Curación por nivel: Salud ×1, ×5, ×10; Vida curada directa; Salud Curada", async () => {
+    const { curacionDe } = await import("./combate.js");
+    expect(curacionDe([{ valor: 3, tipo: "de Curación" }], 10)).toEqual({ pv: 10, salud: 0, nivel: "básico" });
+    expect(curacionDe([{ valor: 15, tipo: "de Curación" }], 10)).toMatchObject({ pv: 50, nivel: "medio" });
+    expect(curacionDe([{ valor: 30, tipo: "de Curación" }], 10)).toMatchObject({ pv: 100, nivel: "crítico" });
+    // Iryō Suraggu de Katsuyu: [CCKx2] de Vida curada.
+    expect(curacionDe([{ valor: 120, tipo: "de Vida curada" }], 10)).toEqual({ pv: 120, salud: 0, nivel: "crítico" });
+    expect(curacionDe([{ valor: 5, tipo: "de Salud Curada" }], 10)).toEqual({ pv: 0, salud: 5, nivel: "básico" });
+    expect(curacionDe([{ valor: 40, tipo: "de Daño" }], 10)).toEqual({ pv: 0, salud: 0, nivel: null });
+  });
+
+  it("en combate, cierra las heridas que no pasan de su nivel", async () => {
+    const { aplicarCuracion } = await import("./combate.js");
+    const yo = empezarCombate(pj, [ren]).participantes[0]!;
+    yo.vida = 50;
+    yo.efectos.push({ nombre: "Lesión", valor: 16, nivel: "medio", turnos: null }, { nombre: "Sangrado", valor: 30, nivel: "crítico", turnos: null });
+    yo.cuerpoActual.velocidad -= 3;
+    yo.cuerpoActual.salud -= 4;
+    const r = aplicarCuracion(yo, [{ valor: 15, tipo: "de Curación" }]);
+    // Media: Salud 6 × 5 = 30 PV; cierra la Lesión media, no el Sangrado crítico.
+    expect(r).toMatchObject({ pv: 30, nivel: "medio", curadas: ["Lesión medio"] });
+    expect(yo.cuerpoActual).toMatchObject({ velocidad: 10, salud: 6 });
+    const k = aplicarCuracion(yo, [{ valor: 120, tipo: "de Vida curada" }]);
+    expect(k.curadas).toEqual(["Sangrado crítico"]);
+    expect(yo.cuerpoActual.salud).toBe(10);
   });
 });

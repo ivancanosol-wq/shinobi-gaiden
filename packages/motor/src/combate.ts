@@ -866,27 +866,95 @@ export function textoSecuelas(s: Secuelas | null | undefined): string | null {
   return `${s.efectos.map((e) => `${e.nombre} ${e.nivel}`).join(", ")}${restas.length ? ` (${restas.join(", ")})` : ""}`;
 }
 
-/** Tratamientos fuera de combate (normas 13.10). */
-export type Tratamiento = "vendaje" | "sanadora" | "hospital";
+/** Tratamientos fuera de combate sin técnica (normas 13.10). */
+export type Tratamiento = "vendaje" | "hospital";
 /**
  * Hasta qué gravedad cura cada uno (decisión de Ivan, 13-12-2026): vendaje o
- * primeros auxilios, las leves; técnica sanadora o ninja médico, también las
- * medias; hospital, todas.
+ * primeros auxilios, las leves; hospital, todas. Las técnicas, según su nivel
+ * (curacionDe).
  */
-export const CURA_TRATAMIENTO: Record<Tratamiento, NivelIntensidad> = { vendaje: "básico", sanadora: "medio", hospital: "crítico" };
+export const CURA_TRATAMIENTO: Record<Tratamiento, NivelIntensidad> = { vendaje: "básico", hospital: "crítico" };
 
 /**
- * Normas 13.10: un tratamiento cura las heridas de una estadística cuando
- * ninguna pasa de lo que cura; entonces la estadística vuelve entera.
+ * Normas 13.10: una cura de nivel N cierra las heridas de una estadística
+ * cuando ninguna pasa de N; entonces la estadística vuelve entera.
  */
-export function tratarSecuelas(s: Secuelas, t: Tratamiento): { quedan: Secuelas | null; curadas: EfectoActivo[]; sinCurar: EfectoActivo[] } {
-  const tope = GRAVEDAD[CURA_TRATAMIENTO[t]];
+export function curarSecuelas(s: Secuelas, nivel: NivelIntensidad, saludCurada = 0): { quedan: Secuelas | null; curadas: EfectoActivo[] } {
+  const tope = GRAVEDAD[nivel];
   const curable = (k: keyof Cuerpo) => s.efectos.filter((e) => ESTADISTICA_DE[e.nombre] === k).every((e) => GRAVEDAD[e.nivel!] <= tope);
   const curadas = s.efectos.filter((e) => curable(ESTADISTICA_DE[e.nombre]!));
   const sinCurar = s.efectos.filter((e) => !curable(ESTADISTICA_DE[e.nombre]!));
   const resta: Partial<Cuerpo> = {};
-  for (const [k, v] of Object.entries(s.resta) as [keyof Cuerpo, number][]) if (!curable(k)) resta[k] = v;
-  return { quedan: sinCurar.length ? { efectos: sinCurar, resta } : null, curadas, sinCurar };
+  for (const [k, v] of Object.entries(s.resta) as [keyof Cuerpo, number][]) {
+    const queda = curable(k) ? 0 : k === "salud" ? v - Math.max(0, saludCurada) : v;
+    if (queda > 0) resta[k] = queda;
+  }
+  return { quedan: sinCurar.length || Object.keys(resta).length ? { efectos: sinCurar, resta } : null, curadas };
+}
+
+export function tratarSecuelas(s: Secuelas, t: Tratamiento) {
+  return curarSecuelas(s, CURA_TRATAMIENTO[t]);
+}
+
+/** Lo que cura una técnica (normas 14, tabla de Salud). */
+export interface Curacion {
+  /** PV que recupera. */
+  pv: number;
+  /** Puntos de Salud que devuelve («Salud Curada»). */
+  salud: number;
+  /** Nivel por Intensidad: decide qué heridas cierra (decisión de Ivan, 13-12-2026). */
+  nivel: NivelIntensidad | null;
+}
+
+const PV_POR_NIVEL: Record<NivelIntensidad, number> = { básico: 1, medio: 5, crítico: 10 };
+
+/**
+ * Normas 14: «Curación» va por Intensidad y recupera Salud ×1 (básica), ×5
+ * (media) o ×10 (crítica) en PV, con la Salud de quien la recibe; «Vida
+ * curada» son PV directos (Iryō Suraggu de Katsuyu); «Salud Curada» devuelve
+ * puntos de Salud. El nivel de la cura es el mayor de sus partes.
+ */
+export function curacionDe(efectos: EfectoCalculado[], saludObjetivo: number): Curacion {
+  const suma = (re: RegExp) => efectos.filter((e) => e.valor !== null && re.test(normal(e.tipo))).reduce((n, e) => n + e.valor!, 0);
+  const cura = suma(/^(de )?curacion$/);
+  const vida = suma(/^(de )?vida curada\b/);
+  const salud = suma(/^(de )?salud curada\b/);
+  const niveles = [cura, vida, salud].map(nivelIntensidad).filter((n): n is NivelIntensidad => n !== null);
+  const nivelCura = nivelIntensidad(cura);
+  return {
+    pv: (nivelCura ? Math.max(0, saludObjetivo) * PV_POR_NIVEL[nivelCura] : 0) + Math.max(0, vida),
+    salud: Math.max(0, salud),
+    nivel: niveles.length ? niveles.reduce((a, b) => (GRAVEDAD[b] > GRAVEDAD[a] ? b : a)) : null,
+  };
+}
+
+/** ¿Tiene la técnica algo que cure? */
+export function tieneCuracion(efectos: EfectoCalculado[]): boolean {
+  return efectos.some((e) => e.valor !== null && /^(de )?(curacion|vida curada|salud curada)\b/.test(normal(e.tipo)));
+}
+
+/**
+ * En combate: aplica una cura a un participante. Suma PV y Salud sin pasar de
+ * su máximo y cierra las heridas (Sangrado y Lesión) que no pasan de su nivel.
+ */
+export function aplicarCuracion(p: Participante, efectos: EfectoCalculado[]): { pv: number; salud: number; nivel: NivelIntensidad | null; curadas: string[] } {
+  const c = curacionDe(efectos, p.cuerpoActual.salud);
+  const pv = curar(p, c.pv);
+  const saludAntes = p.cuerpoActual.salud;
+  p.cuerpoActual.salud = Math.min(p.cuerpo.salud, p.cuerpoActual.salud + c.salud);
+  const curadas: string[] = [];
+  if (c.nivel) {
+    const tope = GRAVEDAD[c.nivel];
+    for (const k of ["salud", "velocidad"] as const) {
+      const suyas = p.efectos.filter((e) => ESTADISTICA_DE[e.nombre] === k && e.nivel);
+      if (!suyas.length || !suyas.every((e) => GRAVEDAD[e.nivel!] <= tope)) continue;
+      p.efectos = p.efectos.filter((e) => !suyas.includes(e));
+      curadas.push(...suyas.map((e) => `${e.nombre} ${e.nivel}`));
+      if (k === "salud") p.cuerpoActual.salud = p.cuerpo.salud;
+      else for (const e of suyas) p.cuerpoActual.velocidad = Math.min(p.cuerpo.velocidad, p.cuerpoActual.velocidad + RESTA_LESION[e.nivel!]);
+    }
+  }
+  return { pv, salud: p.cuerpoActual.salud - saludAntes, nivel: c.nivel, curadas };
 }
 
 /**

@@ -3,7 +3,6 @@ import {
   buscarParticipante,
   cambiarTamano,
   chakraRegenerado,
-  curar,
   desactivarMantenida,
   empezarCombate,
   entablarTaijutsu,
@@ -17,6 +16,11 @@ import {
   resolverAtaque,
   tiradaSigilo,
   aplicarHeridasNPC,
+  aplicarCuracion,
+  curacionDe,
+  curarSecuelas,
+  tieneCuracion,
+  type EfectoCalculado,
   aplicarSecuelas,
   heridasDeRivales,
   secuelasDelCombate,
@@ -209,20 +213,55 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'aplicar_curacion',
       description:
-        'Aplica la Curación de la última técnica que ha lanzado «usuario» (con usar_tecnica o tecnica_npc) a «objetivo» (puede ser él mismo). El motor suma los PV sin pasar del máximo.',
+        'Aplica la cura de la última técnica sanadora que ha lanzado «usuario» (con usar_tecnica o tecnica_npc) a «objetivo» (puede ser él mismo). Normas 14: «Curación» recupera Salud ×1, ×5 o ×10 en PV según su nivel (básica, media, crítica); «Vida curada» son PV directos; «Salud Curada» devuelve Salud. Además cierra las heridas (Sangrado y Lesión) que no pasan de su nivel: una básica, las leves; una media, también las medias; una crítica, todas (decisión de Ivan, 13-12-2026). Fuera de combate, solo sobre el PJ.',
       input_schema: esquema({ usuario: { type: 'string' }, objetivo: { type: 'string' } }),
       strict: true,
     },
     async ejecutar(e) {
-      const c = enCombate(ctx);
       const d = (e ?? {}) as Record<string, unknown>;
-      const u = participante(c, d.usuario, 'usuario');
-      const o = participante(c, d.objetivo, 'objetivo');
-      const cura = (u.ultima?.efectos ?? []).filter((x) => x.valor !== null && /curaci[oó]n$/i.test(x.tipo)).reduce((s, x) => s + x.valor!, 0);
-      if (!cura) throw new ErrorHerramienta(`La última técnica de ${u.nombre} no tiene Curación.`);
-      const recuperado = curar(o, cura);
-      await guardarCombate(ctx, c);
-      return { objetivo: o.nombre, recuperado, vida: `${o.vida} / ${o.vidaMax}` };
+      const c = combateDe(ctx);
+      if (c) {
+        const u = participante(c, d.usuario, 'usuario');
+        const o = participante(c, d.objetivo, 'objetivo');
+        if (!u.ultima || !tieneCuracion(u.ultima.efectos)) throw new ErrorHerramienta(`La última técnica de ${u.nombre} no cura.`);
+        const r = aplicarCuracion(o, u.ultima.efectos);
+        await guardarCombate(ctx, c);
+        return { objetivo: o.nombre, recuperado: r.pv, vida: `${o.vida} / ${o.vidaMax}`, nivel: r.nivel, ...(r.salud ? { salud: `+${r.salud}` } : {}), ...(r.curadas.length ? { heridasCuradas: r.curadas.join(', ') } : {}) };
+      }
+      // Fuera de combate: la cura guardada al lanzar la técnica, sobre el PJ.
+      const m = ctx.estado.mision;
+      const f = ctx.partida.ficha;
+      const guardada = m?.estado.curacion as { usuario: string; efectos: EfectoCalculado[] } | undefined;
+      if (!m || !f || !guardada) throw new ErrorHerramienta('No hay ninguna técnica sanadora lanzada: lánzala antes con usar_tecnica o tecnica_npc.');
+      if (texto(d.usuario, 'usuario').toLowerCase() !== guardada.usuario.toLowerCase()) throw new ErrorHerramienta(`La última técnica sanadora la lanzó ${guardada.usuario}.`);
+      const objetivo = texto(d.objetivo, 'objetivo');
+      if (!f.nombre.toLowerCase().startsWith(objetivo.toLowerCase()) && objetivo.toLowerCase() !== f.nombre.toLowerCase()) throw new ErrorHerramienta('Fuera de combate solo se cura al PJ con el motor; a los NPC, nárralo.');
+      const secuelas = (m.estado.secuelasPJ as Secuelas | undefined) ?? null;
+      const cuerpo = leerCuerpo(f.cuerpo);
+      const cura = curacionDe(guardada.efectos, cuerpo.salud - (secuelas?.resta.salud ?? 0));
+      const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
+      const vida = Math.min(barras!.vidaMax, f.vidaActual + cura.pv);
+      const recuperado = vida - f.vidaActual;
+      await ctx.sesion.actualizarFicha(ctx.partida.id, { vidaActual: vida });
+      f.vidaActual = vida;
+      const { curacion: _usada, secuelasPJ: _antes, ...resto } = m.estado;
+      let quedan = secuelas;
+      let curadas: string[] = [];
+      if (secuelas && cura.nivel) {
+        const t = curarSecuelas(secuelas, cura.nivel, cura.salud);
+        quedan = t.quedan;
+        curadas = t.curadas.map((x) => `${x.nombre} ${x.nivel}`);
+      }
+      m.estado = quedan ? { ...resto, secuelasPJ: quedan } : resto;
+      await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+      return {
+        objetivo: f.nombre,
+        recuperado,
+        vida: `${vida} / ${barras!.vidaMax}`,
+        nivel: cura.nivel,
+        ...(curadas.length ? { heridasCuradas: curadas.join(', ') } : {}),
+        ...(quedan ? { heridas: `Sigue con ${textoSecuelas(quedan)}.` } : {}),
+      };
     },
   };
 

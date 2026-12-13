@@ -247,6 +247,29 @@ describe('herramientas del narrador', () => {
     expect(estado.mision!.estado.secuelasPJ).toBeUndefined();
   });
 
+  it('prueba_atributo: 1d20 + modificador, como mucho una por respuesta', async () => {
+    const { h } = preparar();
+    const r = (await h('prueba_atributo').ejecutar({ atributo: 'CCK', dificultad: 15, motivo: 'caminar por el agua' })) as { tirada: string; resultado: string };
+    expect(r.tirada).toMatch(/^1d20 \(\d+\) \+ MCCK \(1\) = \d+ contra 15$/);
+    expect(['lo logra', 'falla']).toContain(r.resultado);
+    await expect(h('prueba_atributo').ejecutar({ atributo: 'FUE', dificultad: 10, motivo: 'otra' })).rejects.toThrow(/como mucho una/);
+  });
+
+  it('fuera de combate, una técnica sanadora (Katsuyu) cura PV y cierra heridas críticas', async () => {
+    const { h, partida, estado } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await expect(h('aplicar_curacion').ejecutar({ usuario: 'Tsunade', objetivo: 'Hinoka' })).rejects.toThrow(/No hay ninguna técnica sanadora/);
+    estado.mision!.estado.secuelasPJ = { efectos: [{ nombre: 'Lesión', valor: 30, nivel: 'crítico', turnos: null }], resta: { velocidad: 5 } };
+    Object.assign(partida.ficha!, { vidaActual: 20 });
+    const numeros = { FUE: 20, DES: 30, CCK: 60, INT: 50, salud: 12, velocidad: 12, tenketsu: 12, sigilo: 12 };
+    const t = (await h('tecnica_npc').ejecutar({ npc: 'Tsunade', id: 'INBA001R', mejoras: [], numeros })) as { efectos: string[] };
+    expect(t.efectos.join(' ')).toMatch(/120/);
+    const r = await h('aplicar_curacion').ejecutar({ usuario: 'Tsunade', objetivo: 'Hinoka' });
+    expect(r).toMatchObject({ recuperado: 120, vida: '140 / 195', nivel: 'crítico', heridasCuradas: 'Lesión crítico' });
+    expect(estado.mision!.estado.secuelasPJ).toBeUndefined();
+    expect(estado.mision!.estado.curacion).toBeUndefined();
+  });
+
   it('pasar_dias: cumpleaños y sin descanso no recupera', async () => {
     const { h, partida } = preparar({ inventario: [], basicos: { edad: 12, estacionCumple: 'Verano' } });
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
