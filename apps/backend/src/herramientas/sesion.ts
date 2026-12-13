@@ -830,7 +830,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'cambiar_bingo',
       description:
-        'Cambia el Bingo (la fama) del PJ por un acto que la gente conoce (normas 9). Tú eliges el alcance del acto (9.5: irrelevante, aldea, pais = varias aldeas de su país, otros_paises, mundo), su gravedad (leve, media, grave) y si es bueno; el motor pone los puntos (tabla de Ivan, 13-12-2026: aldea 2/5/10, país 11/13/15, otros países 17/21/25, mundo 30/35/40). Los actos muy graves solo restan y dejan marca (9.1). El motor aplica los topes por rango (9.3).',
+        'Cambia el Bingo (la fama) del PJ por un acto que la gente conoce (normas 9). Tú eliges el alcance del acto (9.5: irrelevante, aldea, pais = varias aldeas de su país, otros_paises, mundo), su gravedad (leve, media, grave) y si es bueno; el motor pone los puntos (tabla de Ivan, 13-12-2026: aldea 2/5/10, país 11/13/15, otros países 17/21/25, mundo 30/35/40). Fama e Impopularidad doblan los de alcance aldea (normas 7). Los actos muy graves solo restan y dejan marca (9.1). El motor aplica los topes por rango (9.3).',
       input_schema: esquema({
         alcance: { type: 'string', enum: ['irrelevante', 'aldea', 'pais', 'otros_paises', 'mundo'] },
         gravedad: { type: 'string', enum: ['leve', 'media', 'grave'] },
@@ -850,7 +850,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (typeof d.bueno !== 'boolean') throw new ErrorHerramienta('Falta «bueno» (true o false)');
       texto(d.motivo, 'motivo');
       if (d.muyGrave === true && d.bueno) throw new ErrorHerramienta('Un acto muy grave solo resta (normas 9.1).');
-      const cambio = puntosBingo(alcance, gravedad, d.bueno);
+      const rasgos = ((f.datos as { virtudesDefectos?: { nombre?: string }[] } | null)?.virtudesDefectos ?? []).map((x) => x?.nombre ?? '');
+      const cambio = puntosBingo(alcance, gravedad, d.bueno, rasgos);
       let r;
       try {
         r = aplicarCambioBingo({ valor: f.bingo, marca: ctx.estado.marcaBingo }, cambio, RANGO_MOTOR[f.rango], { muyGrave: d.muyGrave === true });

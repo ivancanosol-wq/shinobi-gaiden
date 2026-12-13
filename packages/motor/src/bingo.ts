@@ -164,7 +164,12 @@ export const PUNTOS_BINGO: Record<AlcanceActo, Record<GravedadActo, number>> = {
   mundo: { leve: 30, media: 35, grave: 40 },
 };
 
-export function puntosBingo(alcance: AlcanceActo, gravedad: GravedadActo, bueno: boolean): number {
-  const n = PUNTOS_BINGO[alcance][gravedad];
+/**
+ * Normas 7: Fama dobla los actos buenos que afectan a su aldea e
+ * Impopularidad, los malos.
+ */
+export function puntosBingo(alcance: AlcanceActo, gravedad: GravedadActo, bueno: boolean, rasgos: string[] = []): number {
+  let n = PUNTOS_BINGO[alcance][gravedad];
+  if (alcance === "aldea" && rasgos.includes(bueno ? "Fama" : "Impopularidad")) n *= 2;
   return bueno ? n : -n;
 }

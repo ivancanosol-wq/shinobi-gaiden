@@ -512,7 +512,7 @@ Los jutsus usan fórmulas como [MFUEx2]. Los efectos de la misma categoría se s
 | Feúra | −1 | Dificulta vínculos y oportunidades. Incompatible con Atractivo. |
 | Fobia | −2 | Miedo a algo común (anotar en extras, no cambiable). Todos los atributos −10 en su presencia; se restauran el turno siguiente tras alejarse. |
 | Ignorante | −2 | Sabe poco del mundo; la información que obtiene tiene menos utilidad. |
-| Impopularidad | −2 | Los actos malos que afecten a su aldea restan el doble de puntos de Bingo (no se acumula con el doble de los crímenes contra la propia aldea, sección 9.4). Incompatible con Fama. |
+| Impopularidad | −2 | Los actos malos que afecten a su aldea restan el doble de puntos de Bingo. Incompatible con Fama. |
 | Incompatibilidad Elemental | −3 | No puede obtener elementos básicos ni avanzados. Incompatible con clanes que requieran elementos. |
 | Incompatibilidad Yang | −3 | No puede aprender técnicas Yang (salvo de clan). |
 | Incompatibilidad Yin | −3 | No puede aprender técnicas Yin (salvo de clan). |
@@ -690,9 +690,9 @@ Los topes los aplica el motor (`packages/motor/src/bingo.ts`; tabla en `normas-j
   - Nivel 2: lo reconocen ninjas y habitantes de su país; en negativo, hay carteles con su cara.
   - Nivel 3: lo buscan criminales poderosos (positivo) o cazarrecompensas y aldeas (negativo).
   - Nivel 4: su nombre es historia (positivo), o aparece en el Libro Bingo con recompensa mundial (negativo).
-- **Crímenes contra la propia aldea** (matar a un aliado, destruir su ruta comercial): restan el doble del valor del acto y pueden acabar en juicio y expulsión (ninja renegado).
+- **Crímenes contra la propia aldea** (matar a un aliado, destruir su ruta comercial): pueden acabar en juicio y expulsión (ninja renegado).
 - **Matar a un personaje con Bingo:** Claude decide el valor según lo ocurrido (matar a un criminal con Bingo negativo alto es un acto bueno; matar a un héroe es malo).
-- **Virtudes y defectos del Bingo** (sección 7): Primer Acto, Último Acto, Fama e Impopularidad. El doble de Impopularidad no se acumula con el de los crímenes contra la propia aldea: el máximo es el doble.
+- **Virtudes y defectos del Bingo** (sección 7): Primer Acto, Último Acto, Fama e Impopularidad. El doble de Fama y de Impopularidad en los actos de alcance «aldea» lo aplica `cambiar_bingo`.
 
 ### 9.5 Ejemplos de actos y puntos
 
@@ -1094,7 +1094,7 @@ Revisión del 2 de diciembre: redacción más clara, tercera persona en todo el 
 
 Revisión del 10 de diciembre: la sección 1 pasa a ser la guía de trabajo del narrador, por tareas, con la herramienta de cada una y remisiones a las demás secciones, sin repetir su contenido. Lo que solo hace falta en un momento (empezar una escena, combate, misión de aprendizaje, examen) va detrás en guías sin número que la app añade solo cuando tocan. En las secciones 2 a 18, lo que ya calcula el motor (recompensas, EXP, Ryos iniciales, topes de Bingo, rangos y contador de aprendizaje, Vida y Chakra, combate, efectos al cuerpo, inventario y Tienda) queda en una línea con la remisión al archivo del motor; las tablas completas siguen en `normas-jugador.md`, con la misma numeración. La sección 19 describe la memoria que guarda la app en lugar de los antiguos archivos de partida, y la 15.6, la Tienda automática. No se quitó ni cambió ninguna norma, ni ningún número de sección.
 
-Decisiones del 12 y 13 de diciembre (motor): al terminar un combate no se recupera nada; una noche de descanso (`pasar_dias`) llena Vida y Chakra y al terminar la misión, todo; Sangrado y Lesión siguen hasta vendaje, técnica sanadora según su nivel u hospital (13.10) · sin Chakra suficiente la técnica se lanza y se cae inconsciente, también los NPC (13.2 y 13.3) · pruebas fuera de combate 1d20 + modificador, como mucho una por respuesta, y el Sigilo siempre aparte (4.5) · iniciativa 1d20 + Velocidad (13.1) · Senjutsu en combate por el motor (10.1) · el motor cuenta las 3 acciones y el Hide de cada turno, los miembros en pie de un grupo, la Restricción, la Infección, la respiración y la huida con Nunca Eludir (13.1, 13.9, 13.10, 14) · puntos de Bingo y de Vínculo por tabla del motor (9.5 y 16.1) · Incompatibilidad Elemental, Yin y Yang aplicadas al crear y aprender (7) · la mejora «Herramienta o arma extra» es 1 más en ese uso, no espacio (15.1). En `normas-jugador.md` solo lo que el jugador tiene que saber.
+Decisiones del 12 y 13 de diciembre (motor): al terminar un combate no se recupera nada; una noche de descanso (`pasar_dias`) llena Vida y Chakra y al terminar la misión, todo; Sangrado y Lesión siguen hasta vendaje, técnica sanadora según su nivel u hospital (13.10) · sin Chakra suficiente la técnica se lanza y se cae inconsciente, también los NPC (13.2 y 13.3) · pruebas fuera de combate 1d20 + modificador, como mucho una por respuesta, y el Sigilo siempre aparte (4.5) · iniciativa 1d20 + Velocidad (13.1) · Senjutsu en combate por el motor (10.1) · el motor cuenta las 3 acciones y el Hide de cada turno, los miembros en pie de un grupo, la Restricción, la Infección, la respiración y la huida con Nunca Eludir (13.1, 13.9, 13.10, 14) · puntos de Bingo y de Vínculo por tabla del motor (9.5 y 16.1) · Incompatibilidad Elemental, Yin y Yang aplicadas al crear y aprender (7) · los crímenes contra la propia aldea ya no restan el doble (9.4 y 7) · la mejora «Herramienta o arma extra» es 1 más en ese uso, no espacio (15.1). En `normas-jugador.md` solo lo que el jugador tiene que saber.
 
 Combate al motor (decisión del 10 de diciembre): el motor cobra el Daño por Turno (14), aplica Gigante y Diminuto (14), Instinto de Supervivencia y Voluntad Vacilante (7) y resuelve el Entablar Taijutsu (13.5). Los segundos de 13.1 se sustituyen por un orden: cuerpo a cuerpo antes que distancia y, si son del mismo tipo, más Velocidad.
 

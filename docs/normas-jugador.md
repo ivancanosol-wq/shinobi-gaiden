@@ -285,7 +285,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Feúra | −1 | Dificulta vínculos y oportunidades. Incompatible con Atractivo. |
 | Fobia | −2 | Miedo a algo común (anotar en extras, no cambiable). Todos los atributos −10 en su presencia; se restauran el turno siguiente tras alejarse. |
 | Ignorante | −2 | Sabe poco del mundo; la información que obtiene tiene menos utilidad. |
-| Impopularidad | −2 | Los actos malos que afecten a tu aldea restan el doble de puntos de Bingo (no se acumula con el doble de los crímenes contra la propia aldea, sección 9.1). Incompatible con Fama. |
+| Impopularidad | −2 | Los actos malos que afecten a tu aldea restan el doble de puntos de Bingo. Incompatible con Fama. |
 | Incompatibilidad Elemental | −3 | No puede obtener elementos básicos ni avanzados. Incompatible con clanes que requieran elementos. |
 | Incompatibilidad Yang | −3 | No puede aprender técnicas Yang (salvo de clan). |
 | Incompatibilidad Yin | −3 | No puede aprender técnicas Yin (salvo de clan). |
@@ -443,10 +443,10 @@ El Bingo es la **fama** del PJ: un **único número** que mide cuánta gente lo 
 - **Cuánto vale cada acto lo decide Claude,** sobre todo según a cuánta gente afecta: a tu aldea, a tu país, a otros países o a todo el mundo shinobi. Los actos de tu aldea no te llevan más allá de Conocido; los de tu país, de Reconocido; los de otros países, de Famoso. Solo los actos de alcance mundial llegan a Leyenda.
 - Claude solo te avisa de que un acto **puede cambiar** tu Bingo. El valor lo ves en la barra de la sesión.
 - **Actos muy graves:** matar o traicionar a alguien de tu bando (un aliado, un amigo, tu aldea). Solo restan, no se compensan con actos buenos posteriores y quedan como una **marca** que baja tu Bingo máximo. Quienes lo saben te tratarán según lo que hiciste, aunque tu Bingo sea alto.
-- **Crímenes contra tu propia aldea:** restan el doble y pueden acabar en juicio y expulsión (te vuelves renegado).
+- **Crímenes contra tu propia aldea:** pueden acabar en juicio y expulsión (te vuelves renegado).
 - **Matar a alguien con Bingo:** acabar con un criminal muy buscado es un acto bueno; matar a un héroe, malo.
 - **Cuanto más alto, más se habla de ti:** lo que haces se sabe y se difunde por rumores, y los NPC pueden comentarlo.
-- Cuatro virtudes y defectos cambian el Bingo: Primer Acto, Último Acto, Fama e Impopularidad (sección 7). El doble de Impopularidad no se suma al de los crímenes contra tu aldea: como mucho, el doble.
+- Cuatro virtudes y defectos cambian el Bingo: Primer Acto, Último Acto, Fama e Impopularidad (sección 7).
 
 ### 9.2 Niveles de fama
 
