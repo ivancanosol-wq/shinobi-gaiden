@@ -819,10 +819,11 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
       return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [] };
     }
     if (a > d) {
-      const resto = a - d;
+      const zanka = reglasDe(atq).find((r) => r.regla.choque?.dañoCompletoCon && tieneEfecto(t.efectos, r.regla.choque.dañoCompletoCon));
+      const resto = zanka ? a : a - d;
       const conArrastre = arrastra(atq) ? [...efectos, ...efectosAlCuerpo(suya.efectos, suya.id)] : efectos;
       return {
-        resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño contra ${obj.nombre}${conArrastre !== efectos ? `, con los efectos de ${suya.nombre} (Utsushi No Kage)` : ""}.`,
+        resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño${zanka ? " (Zanka: todo su daño)" : ""} contra ${obj.nombre}${conArrastre !== efectos ? `, con los efectos de ${suya.nombre} (Utsushi No Kage)` : ""}.`,
         daño: resto,
         receptor: obj.nombre,
         efectos: conArrastre,

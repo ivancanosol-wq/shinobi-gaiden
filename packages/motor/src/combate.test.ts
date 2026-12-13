@@ -754,4 +754,12 @@ describe("especialidades que aplica el motor (especialidades.ts)", () => {
     expect(finDeTurno(c, ["Ren"]).join(" ")).toMatch(/Ren sigue en las llamas/);
     expect(r!.efectos.length).toBeGreaterThanOrEqual(antes);
   });
+
+  it("Zanka: el jutsu con Electro que gana un choque sigue con todo su daño", () => {
+    const c = empezarCombate({ ...pj, especialidades: ["RAIT101E"] }, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, tec("RAIT001R", "Rayo", "Raiton", 1, [[60, "de Daño"], [2, "de Parálisis por Electro"]]));
+    registrarTecnica(r!, tec("KATO001R", "Fuego", "Katon", 1, [[30, "de Daño"]]));
+    expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ daño: 60, receptor: "Ren" });
+  });
 });

@@ -36,7 +36,7 @@ export interface ReglaEspecialidad {
   /** Efecto que recibe quien golpea al usuario cuerpo a cuerpo (Taijutsu). */
   alContacto?: string;
   /** En un choque de técnicas del usuario. */
-  choque?: { reduceRival?: string; arrastraEfectos?: boolean };
+  choque?: { reduceRival?: string; arrastraEfectos?: boolean; dañoCompletoCon?: string };
   /** Niveles de más que cuentan sus técnicas ofensivas contra la Esquiva rival. */
   nivelContraEsquiva?: number;
   /** Lo que resta al Sigilo de quien se oculta de él. */
@@ -67,6 +67,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   RAIT302E: { alLanzar: { cond: { ...TAIJUTSU, mantiene: ["RAIT003R"] }, añade: "[MCCKx1] de Parálisis por Electro", siFalta: "electro" } },
   // Nisen: el Inazuma Te aplica Electro dos veces.
   RAIT303E: { alLanzar: { cond: { ids: ["RAIT003R"] }, duplica: "electro" } },
+  // Zanka (decisión de Ivan, 13-12-2026): un jutsu con Electro que gana un choque sigue con todo su daño, no solo la diferencia.
+  RAIT101E: { choque: { dañoCompletoCon: "electro" } },
   // Enryūka: las llamas se quedan [MINTx1] turnos; quien sigue dentro (lo dice el narrador) recibe la Quemadura.
   KATO202E: { zonaEnLlamas: "[MINTx1]" },
   // Gōka Fūyō: mejoras del Gōka Dan en cualquier técnica que cause Quemadura.
