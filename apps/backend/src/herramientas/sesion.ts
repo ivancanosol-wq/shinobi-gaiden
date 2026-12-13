@@ -18,6 +18,7 @@ import {
   buscarParticipante,
   motivoCooldown,
   registrarTecnica,
+  gratisPorEspecialidad,
   atributosEnCombate,
   motivoSoloDefensa,
   textoEfecto,
@@ -373,11 +374,12 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const { barras: b } = calcularEstado({ ...ctx.partida, misionActiva: null });
         let chakraS = Math.max(0, Math.min(b!.chakraMax, f.chakraActual - coste));
         let avisoS: string | null = null;
+        let espS: string[] = [];
         if (combateS && yoS) {
           avisoS = accionEnCombate(yoS, suelta.id, reaccionDe(d), usoS.nivel, modo === 'mantener');
           pagarChakra(yoS, coste); // primero la reserva del Modo Sennin (normas 10.1)
           chakraS = yoS.chakra;
-          registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
+          espS = registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
           await guardarCombate(ctx, combateS);
         } else {
           await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: chakraS });
@@ -392,6 +394,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ...(usoS.pasivas.length ? { pasivas: usoS.pasivas.map((p) => `${p.nombre}: −${p.descuento}`).join(', '), sinPasivas: usoS.sinPasivas } : {}),
           chakra: `${chakraS} / ${b!.chakraMax}`,
           ...(avisoS ? { restriccion: avisoS } : {}),
+          ...(espS.length ? { especialidades: espS } : {}),
           ...(chakraS === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
           ...(combateS ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
         };
@@ -418,11 +421,17 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
       let nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual - uso.chakra));
       let avisoT: string | null = null;
+      let espT: string[] = [];
+      let gratis: string | null = null;
       if (combate && yo) {
         avisoT = accionEnCombate(yo, t.tecnica.id, reaccionDe(e), uso.nivel, false);
+        // Especialidades del PJ que dejan la técnica sin coste (Senju: el sello pasa a ser pasivo).
+        gratis = gratisPorEspecialidad(yo, t.tecnica.id);
+        if (gratis) uso.chakra = 0;
         pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         nuevoChakra = yo.chakra;
-        registrarTecnica(yo, lanzada(t, uso), { porTurno: t.datos.coste.porTurno });
+        espT = registrarTecnica(yo, lanzada(t, uso), { porTurno: t.datos.coste.porTurno });
+        if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else {
         await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: nuevoChakra });
@@ -440,6 +449,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           : {}),
         chakra: `${nuevoChakra} / ${barras!.chakraMax}`,
         ...(avisoT ? { restriccion: avisoT } : {}),
+        ...(gratis ? { sinCoste: `Sin Chakra ni cooldown por ${gratis}.` } : {}),
+        ...(espT.length ? { especialidades: espT } : {}),
         ...(nuevoChakra === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
         ...(combate ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
       };
@@ -491,11 +502,12 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const soloDefN = pS && motivoSoloDefensa(pS, usoS.efectos);
         if (soloDefN) throw new ErrorHerramienta(soloDefN);
         let avisoN: string | null = null;
+        let espN: string[] = [];
         if (combateS && pS) {
           avisoN = accionEnCombate(pS, suelta.id, reaccionDe(d), usoS.nivel, false);
           // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
           pagarChakra(pS, usoS.chakra);
-          registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
+          espN = registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
           await guardarCombate(ctx, combateS);
         } else if (!combateS) await recordarCuracion(ctx, npc, usoS.efectos);
         return {
@@ -507,6 +519,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ...(pS ? { chakra: `${pS.chakra} / ${pS.chakraMax}` } : {}),
           ...(pS && pS.chakra === 0 ? { aviso: `${pS.nombre} se queda sin Chakra: inconsciente (normas 13.2).` } : {}),
           ...(avisoN ? { restriccion: avisoN } : {}),
+          ...(espN.length ? { especialidades: espN } : {}),
         };
       }
       const t0 = await tecnicaParaUso(ctx.rutaDocs, texto(d.id, 'id'));
@@ -531,11 +544,16 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const soloDefP = p && motivoSoloDefensa(p, uso.efectos);
       if (soloDefP) throw new ErrorHerramienta(soloDefP);
       let avisoP: string | null = null;
+      let espP: string[] = [];
+      let gratisP: string | null = null;
       if (combate && p) {
         avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false);
         // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
+        gratisP = gratisPorEspecialidad(p, t.tecnica.id);
+        if (gratisP) uso.chakra = 0;
         pagarChakra(p, uso.chakra);
-        registrarTecnica(p, lanzada(t, uso), { porTurno: t.datos.coste.porTurno });
+        espP = registrarTecnica(p, lanzada(t, uso), { porTurno: t.datos.coste.porTurno });
+        if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else if (!combate) await recordarCuracion(ctx, guardado?.nombre ?? npc, uso.efectos);
       return {
@@ -547,6 +565,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         ...(p ? { chakra: `${p.chakra} / ${p.chakraMax}` } : {}),
         ...(p && p.chakra === 0 ? { aviso: `${p.nombre} se queda sin Chakra: inconsciente (normas 13.2).` } : {}),
         ...(avisoP ? { restriccion: avisoP } : {}),
+        ...(espP.length ? { especialidades: espP } : {}),
       };
     },
   };

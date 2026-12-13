@@ -120,6 +120,10 @@ export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: num
     (o) => cadena(o.documento) === t.documento && (!t.arbolAcademia || normalizar(cadena(o.arbol) || cadena(o.nombre)) === normalizar(t.arbolAcademia)),
   );
   if (!arbol) return { motivo: `El PJ no tiene el árbol de «${t.tecnica.nombre}» (${t.tecnica.lugar}).` };
+  // Una especialidad solo la usa quien la ha aprendido (Ivan, 13-12-2026).
+  if (/^[A-Z]{4}\d{3}E$/.test(t.tecnica.id) && !lista(arbol.especialidades).some((x) => normalizar(cadena(x)) === normalizar(t.tecnica.nombre))) {
+    return { motivo: `El PJ no ha aprendido la especialidad «${t.tecnica.nombre}» (se aprende en una misión de aprendizaje).` };
+  }
   if (!t.rama) return indices.length ? { motivo: 'El jutsu base no tiene mejoras de rama.' } : { arboles };
   const rama = lista(arbol.ramas)
     .map((r) => (r ?? {}) as Record<string, unknown>)

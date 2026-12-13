@@ -46,6 +46,7 @@ import {
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
+import { especialidadesDeNPC, especialidadesDelPJ } from '../especialidades.js';
 import { tecnicaParaUso } from '../uso-tecnica.js';
 import type { ContextoHerramientas } from './sesion.js';
 
@@ -130,7 +131,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas.',
+        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc.',
       input_schema: esquema({
         rivales: {
           type: 'array',
@@ -151,7 +152,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if (!f) throw new ErrorHerramienta('El jugador todavía no tiene personaje');
       const lista = ((e ?? {}) as { rivales?: unknown }).rivales;
       if (!Array.isArray(lista) || !lista.length) throw new ErrorHerramienta('Hace falta al menos un rival');
-      const rivales: DatosLuchador[] = lista.map((r) => {
+      const rivales: DatosLuchador[] = await Promise.all(lista.map(async (r) => {
         const o = (r ?? {}) as Record<string, unknown>;
         const nombre = texto(o.nombre, 'nombre');
         const guardado = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === nombre.toLowerCase());
@@ -159,13 +160,15 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (!numeros) throw new ErrorHerramienta(`Faltan los atributos (0-100) o el cuerpo (1 o más) de «${nombre}».`);
         const miembros = typeof o.miembros === 'number' && o.miembros > 1 ? Math.min(50, Math.floor(o.miembros)) : 1;
         const rasgos = Array.isArray(o.rasgos) ? o.rasgos.filter((x): x is string => typeof x === 'string') : [];
-        return { nombre: guardado?.nombre ?? nombre, ...numeros, miembros, rasgos };
-      });
+        // Especialidades que aplica el motor: solo las que tiene su ficha (Ivan, 13-12-2026).
+        const especialidades = guardado && ctx.rutaDocs ? await especialidadesDeNPC(guardado.ficha, ctx.rutaDocs) : [];
+        return { nombre: guardado?.nombre ?? nombre, ...numeros, miembros, rasgos, especialidades };
+      }));
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
       let c: Combate;
       try {
         c = empezarCombate(
-          { nombre: f.nombre, atributos: leerAtributos(f.atributos), cuerpo: leerCuerpo(f.cuerpo), vida: f.vidaActual, chakra: f.chakraActual, rasgos: rasgosDe(f.datos) },
+          { nombre: f.nombre, atributos: leerAtributos(f.atributos), cuerpo: leerCuerpo(f.cuerpo), vida: f.vidaActual, chakra: f.chakraActual, rasgos: rasgosDe(f.datos), especialidades: ctx.rutaDocs ? await especialidadesDelPJ(f.datos, ctx.rutaDocs) : [] },
           rivales,
         );
       } catch (err) {
