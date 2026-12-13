@@ -1,4 +1,4 @@
-import { REGLAS_ESPECIALIDAD } from '@shinobi/motor';
+import { REGLAS_ESPECIALIDAD, type CondicionEsp } from '@shinobi/motor';
 
 import { tecnicasPJ } from './documentos.js';
 
@@ -42,4 +42,29 @@ export async function especialidadesDeNPC(ficha: unknown, rutaDocs: string): Pro
     if (t && enTexto.includes(normal(t.nombre))) ids.add(id);
   }
   return [...ids];
+}
+
+/** Macro-efecto que todo jutsu de cada elemento lleva (normas 14). */
+const MACRO: Record<string, string> = { katon: 'quemadura', fuuton: 'rafaga', raiton: 'electro', suiton: 'presion' };
+
+/**
+ * Mejoras prestadas (Gōka Fūyō, Aramijutsu, Suiatsu Renkei, Kinzoku Raijutsu):
+ * de entre las especialidades del PJ, la que deja usar en esta técnica las
+ * mejoras de otra. Devuelve el ID de la especialidad y el de la técnica que presta.
+ */
+export function prestamoDeMejoras(
+  especialidades: string[],
+  t: { id: string; naturaleza: string; efecto: string },
+): { especialidad: string; tecnica: string } | null {
+  const nat = normal(t.naturaleza).replace(/futon/, 'fuuton');
+  const texto = `${normal(t.efecto)} ${MACRO[nat] ?? ''}`;
+  const cumple = (c: CondicionEsp) =>
+    (!c.ids || c.ids.includes(t.id)) &&
+    (!c.naturalezas || c.naturalezas.some((n) => normal(n) === nat)) &&
+    (!c.efecto || new RegExp(`\\b${c.efecto}\\b`).test(texto));
+  for (const id of especialidades) {
+    const m = REGLAS_ESPECIALIDAD[id]?.mejorasDe;
+    if (m && m.tecnica !== t.id && cumple(m.cond)) return { especialidad: id, tecnica: m.tecnica };
+  }
+  return null;
 }

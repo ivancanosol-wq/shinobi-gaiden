@@ -72,6 +72,7 @@ import { normalizar } from '../documentos.js';
 import { calcularEstado, leerAtributos } from '../estado.js';
 import { hechosParaNarrador } from '../memoria.js';
 import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
+import { especialidadesDelPJ, prestamoDeMejoras } from '../especialidades.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
 import { catalogoTienda, compradorDe } from '../tienda.js';
 import { inventarioDe } from '../ficha-datos.js';
@@ -329,6 +330,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
           variante: { type: 'string', description: 'Solo técnicas de aldea y generales: variante aprendida que usa.' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta una de las 3 acciones.' },
+          prestadas: {
+            type: 'array',
+            items: { type: 'integer' },
+            description: 'Solo con una especialidad que presta mejoras de otra técnica (Gōka Fūyō, Aramijutsu, Suiatsu Renkei, Kinzoku Raijutsu): posiciones (0-5) de las mejoras compradas de esa otra técnica.',
+          },
         },
         ['id', 'modo', 'mejoras', 'extra', 'motivo'],
       ),
@@ -407,6 +413,21 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
       const elegidas = mejorasPedidas(t, modo === 'activar' ? indices : []);
       if ('motivo' in elegidas) throw new ErrorHerramienta(elegidas.motivo);
+      // Mejoras prestadas por una especialidad del PJ (Gōka Fūyō, Aramijutsu…).
+      const prestadas = modo === 'activar' && (e as { prestadas?: unknown })?.prestadas ? enteros((e as { prestadas?: unknown }).prestadas, 'prestadas') : [];
+      let prestamo: string | null = null;
+      if (prestadas.length) {
+        const pres = prestamoDeMejoras(await especialidadesDelPJ(f.datos, ctx.rutaDocs), { id: t.tecnica.id, naturaleza: t.datos.naturaleza, efecto: t.efecto });
+        if (!pres) throw new ErrorHerramienta(`El PJ no tiene ninguna especialidad que le preste mejoras para «${t.tecnica.nombre}».`);
+        const donante = await tecnicaParaUso(ctx.rutaDocs, pres.tecnica);
+        if ('motivo' in donante) throw new ErrorHerramienta(donante.motivo);
+        const enFichaD = comprobarEnFicha(f.datos, donante, prestadas);
+        if ('motivo' in enFichaD) throw new ErrorHerramienta(enFichaD.motivo);
+        const deOtra = mejorasPedidas(donante, prestadas);
+        if ('motivo' in deOtra) throw new ErrorHerramienta(deOtra.motivo);
+        elegidas.push(...deOtra);
+        prestamo = `${deOtra.map((m) => m.nombre).join(', ')} de ${donante.tecnica.nombre} (${pres.especialidad})`;
+      }
       const combate = combateDe(ctx);
       const yo = combate?.participantes.find((p) => p.esPJ);
       if (yo) {
@@ -443,6 +464,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         nivel: uso.nivel,
         efectos: uso.efectos.map(textoEfecto),
         ...(elegidas.length ? { mejoras: elegidas.map((m) => m.nombre) } : {}),
+        ...(prestamo ? { prestadas: prestamo } : {}),
         coste: uso.chakra,
         ...(uso.pasivas.length
           ? { pasivas: uso.pasivas.map((p) => `${p.nombre}: −${p.descuento}`).join(', '), sinPasivas: uso.sinPasivas }

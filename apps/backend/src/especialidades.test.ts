@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { especialidadesDeNPC, especialidadesDelPJ } from './especialidades.js';
+import { especialidadesDeNPC, especialidadesDelPJ, prestamoDeMejoras } from './especialidades.js';
 import { comprobarEnFicha, tecnicaParaUso } from './uso-tecnica.js';
 
 const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
@@ -26,5 +26,14 @@ describe('especialidades de cada luchador (solo las suyas)', () => {
     const t = await tecnicaParaUso(rutaDocs, 'RAIT302E');
     if ('motivo' in t) throw new Error(t.motivo);
     expect(comprobarEnFicha(datos, t, [])).toHaveProperty('motivo');
+  });
+
+  it('mejoras prestadas: Gōka Fūyō en técnicas que queman, Aramijutsu en las de Ráfaga', () => {
+    // Un Katon quema siempre (macro-efecto), aunque su línea de Efecto no lo diga.
+    expect(prestamoDeMejoras(['KATO302E'], { id: 'KATO001R', naturaleza: 'Katon', efecto: '[MCCKx10] de Daño' })).toEqual({ especialidad: 'KATO302E', tecnica: 'KATO003R' });
+    expect(prestamoDeMejoras(['KATO302E'], { id: 'SUIT001R', naturaleza: 'Suiton', efecto: '[MCCKx10] de Daño' })).toBeNull();
+    expect(prestamoDeMejoras(['FUUT301E'], { id: 'FUUT001R', naturaleza: 'Fuuton', efecto: '[MCCKx10] de Daño' })).toEqual({ especialidad: 'FUUT301E', tecnica: 'FUUT003R' });
+    // Sin la especialidad, nada.
+    expect(prestamoDeMejoras([], { id: 'KATO001R', naturaleza: 'Katon', efecto: '' })).toBeNull();
   });
 });
