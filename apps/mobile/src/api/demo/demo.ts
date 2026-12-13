@@ -743,12 +743,15 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     if (!s.ficha) return { codigo: 409, motivo: 'Aún no tienes ficha.' };
     if (!s.misionActiva && estado().puntosSinRepartir)
       return { codigo: 409, motivo: 'Has subido de nivel: reparte antes tus puntos en la Ficha de personaje' };
-    if (s.misionActiva || s.pasoSesion > 0) return { datos: { mensajes: [], estado: estado() } };
+    if (s.misionActiva) return { datos: { mensajes: [], estado: estado() } };
+    if (s.pasoSesion > 0) return { codigo: 409, motivo: 'En la demo solo hay una misión de ejemplo.' };
     s.misionActiva = true;
     const m = msg('CLAUDE', APERTURA);
     s.chats.SESION.push(m);
     return { datos: { mensajes: [m], estado: estado() } };
   }
+  // La demo contesta al momento: nunca deja un turno del narrador a medias.
+  if (/^\/chat\/[A-Z]+\/turno$/.test(ruta)) return { datos: { estado: 'libre' } };
   const m = ruta.match(/^\/chat\/([A-Z]+)\/mensajes$/);
   if (m) {
     const modo = m[1] as ModoChat;

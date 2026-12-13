@@ -1,6 +1,8 @@
-import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 import { api } from '@/api/cliente';
+import { ErrorApi } from '@/api/error-api';
 import type {
   Borrador,
   CategoriaCatalogo,
@@ -8,6 +10,7 @@ import type {
   DatosFormulario,
   DocumentoTecnicas,
   EstadoPartida,
+  EstadoTurno,
   HistoriaPJ,
   EstadoTienda,
   FichaPJ,
@@ -21,6 +24,7 @@ import type {
   OpcionesCreacion,
   RespuestaChat,
   RespuestaCompra,
+  RespuestaPendiente,
 } from '@/api/tipos';
 
 export const queryClient = new QueryClient({
@@ -34,6 +38,7 @@ const claves = {
   mensajes: (modo: ModoChat) => ['mensajes', modo] as const,
   ficha: ['ficha'] as const,
   clave: ['clave'] as const,
+  turno: (modo: ModoChat) => ['turno', modo] as const,
 };
 
 /** Estado de la partida: menú, bloqueos y barras. */
@@ -55,20 +60,112 @@ export function useMensajes(modo: ModoChat) {
 export function useEnviarMensaje(modo: ModoChat) {
   const cliente = useQueryClient();
   return useMutation({
-    mutationFn: (contenido: string) =>
-      api<RespuestaChat>(`/chat/${modo}/mensajes`, {
-        method: 'POST',
-        body: JSON.stringify({ contenido }),
-      }),
-    onSuccess: (respuesta) => {
-      cliente.setQueryData<MensajeChat[]>(claves.mensajes(modo), (previos = []) => [
-        ...previos,
-        ...respuesta.mensajes,
-      ]);
-      // Claude cambia el estado con herramientas: refrescamos barras y bloqueos.
-      cliente.setQueryData(claves.estado, respuesta.estado);
-    },
+    mutationKey: claves.turno(modo),
+    mutationFn: (contenido: string) => turnoNarrador(cliente, modo, `/chat/${modo}/mensajes`, { contenido }),
   });
+}
+
+// ---------------------------------------------------------------------------
+// Turnos del narrador (petición de Ivan, 13-12-2026). Un turno con Opus puede
+// tardar más de un minuto y Android reenviaba solo la petición si la conexión se
+// quedaba colgada: el reenvío chocaba con el primero (error) y la respuesta no
+// salía hasta volver a entrar. Ahora cada envío lleva su id (un reenvío es el
+// mismo turno) y, si el narrador tarda, el servidor contesta «pendiente» y la app
+// pregunta con GET /chat/:modo/turno hasta que acaba (backend turnos.ts).
+
+const PAUSA_TURNO_MS = 2500;
+const LIMITE_TURNO_MS = 8 * 60_000;
+
+function nuevoId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** Corte de red o del proxy: el servidor puede seguir con el turno. */
+function esCorte(e: unknown): boolean {
+  if (!(e instanceof ErrorApi)) return true;
+  return e.estado === 502 || e.estado === 504 || (e.estado >= 520 && e.estado <= 524);
+}
+
+const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function recargarChat(cliente: QueryClient, modo: ModoChat) {
+  await Promise.all([
+    cliente.fetchQuery({ queryKey: claves.mensajes(modo), queryFn: () => api<MensajeChat[]>(`/chat/${modo}/mensajes`), staleTime: 0 }),
+    cliente.fetchQuery({ queryKey: claves.estado, queryFn: () => api<EstadoPartida>('/partida/estado'), staleTime: 0 }),
+  ]);
+}
+
+/** Espera a que el servidor acabe el turno `id`; lanza el error del narrador si lo hubo. */
+async function esperarTurno(modo: ModoChat, id: string) {
+  const limite = Date.now() + LIMITE_TURNO_MS;
+  let fallos = 0;
+  while (Date.now() < limite) {
+    await pausa(PAUSA_TURNO_MS);
+    let t: EstadoTurno;
+    try {
+      t = await api<EstadoTurno>(`/chat/${modo}/turno`);
+      fallos = 0;
+    } catch (e) {
+      if (++fallos > 6) throw e;
+      continue;
+    }
+    const nuestro = 'id' in t && t.id === id;
+    if (t.estado === 'en_curso' && nuestro) continue;
+    if (t.estado === 'terminado' && nuestro) return;
+    if (t.estado === 'error' && nuestro) throw new ErrorApi(t.codigo, t.motivo);
+    // El servidor no conoce este envío: no llegó (o el servidor se reinició).
+    throw new ErrorApi(0, 'El mensaje no llegó al narrador. Vuelve a enviarlo.');
+  }
+  throw new ErrorApi(0, 'El narrador está tardando demasiado. Sal y vuelve a entrar en la Sesión dentro de un rato.');
+}
+
+/** Manda un turno al narrador y deja el chat y el estado al día cuando acaba. */
+async function turnoNarrador(cliente: QueryClient, modo: ModoChat, ruta: string, cuerpo: object = {}): Promise<void> {
+  const id = nuevoId();
+  let r: RespuestaChat | RespuestaPendiente;
+  try {
+    r = await api<RespuestaChat | RespuestaPendiente>(ruta, { method: 'POST', body: JSON.stringify({ ...cuerpo, id }) });
+  } catch (e) {
+    if (!esCorte(e)) throw e;
+    r = { pendiente: true, id, estado: undefined as unknown as EstadoPartida };
+  }
+  if ('mensajes' in r) {
+    cliente.setQueryData<MensajeChat[]>(claves.mensajes(modo), (previos = []) => [...previos, ...r.mensajes]);
+    // Claude cambia el estado con herramientas: refrescamos barras y bloqueos.
+    cliente.setQueryData(claves.estado, r.estado);
+    return;
+  }
+  try {
+    await esperarTurno(modo, id);
+    await recargarChat(cliente, modo);
+  } finally {
+    cliente.setQueryData<EstadoTurno>(claves.turno(modo), { estado: 'libre' });
+  }
+}
+
+/**
+ * Al volver a un chat mientras el narrador sigue con un turno (se salió a mitad),
+ * devuelve ese turno para enseñar «Escribiendo…» y recarga el chat cuando acaba.
+ */
+export function useTurnoEnCurso(modo: ModoChat): Extract<EstadoTurno, { estado: 'en_curso' }> | null {
+  const cliente = useQueryClient();
+  // Mientras este móvil espera su propio turno, ya pregunta él: aquí no.
+  const propios = useIsMutating({ mutationKey: claves.turno(modo) });
+  const q = useQuery({
+    queryKey: claves.turno(modo),
+    queryFn: () => api<EstadoTurno>(`/chat/${modo}/turno`),
+    enabled: propios === 0,
+    staleTime: 0,
+    retry: false,
+    refetchInterval: (consulta) => (consulta.state.data?.estado === 'en_curso' ? PAUSA_TURNO_MS : false),
+  });
+  const turno = propios === 0 && q.data?.estado === 'en_curso' ? q.data : null;
+  const antes = useRef(false);
+  useEffect(() => {
+    if (antes.current && !turno) void recargarChat(cliente, modo).catch(() => {});
+    antes.current = Boolean(turno);
+  }, [turno, cliente, modo]);
+  return turno;
 }
 
 /** Ficha visible del PJ (normas 5.3) ya formateada, sin datos internos de Claude. */
@@ -189,11 +286,8 @@ export function useBorrarPersonaje() {
 export function useIniciarSesion() {
   const cliente = useQueryClient();
   return useMutation({
-    mutationFn: () => api<RespuestaChat>('/chat/SESION/iniciar', { method: 'POST' }),
-    onSuccess: (respuesta) => {
-      cliente.setQueryData<MensajeChat[]>(claves.mensajes('SESION'), (previos = []) => [...previos, ...respuesta.mensajes]);
-      cliente.setQueryData(claves.estado, respuesta.estado);
-    },
+    mutationKey: claves.turno('SESION'),
+    mutationFn: () => turnoNarrador(cliente, 'SESION', '/chat/SESION/iniciar'),
   });
 }
 
@@ -303,10 +397,7 @@ export function useEmpezarAprendizaje() {
 export function useIniciarAprendizaje() {
   const cliente = useQueryClient();
   return useMutation({
-    mutationFn: () => api<RespuestaChat>('/chat/APRENDIZAJE/iniciar', { method: 'POST' }),
-    onSuccess: (respuesta) => {
-      cliente.setQueryData<MensajeChat[]>(claves.mensajes('APRENDIZAJE'), (previos = []) => [...previos, ...respuesta.mensajes]);
-      cliente.setQueryData(claves.estado, respuesta.estado);
-    },
+    mutationKey: claves.turno('APRENDIZAJE'),
+    mutationFn: () => turnoNarrador(cliente, 'APRENDIZAJE', '/chat/APRENDIZAJE/iniciar'),
   });
 }
