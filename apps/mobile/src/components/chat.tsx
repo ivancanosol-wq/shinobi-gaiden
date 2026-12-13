@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { MensajeChat, ModoChat } from '@/api/tipos';
-import { useEnviarMensaje, useEstadoPartida, useMensajes } from '@/api/consultas';
+import { useEnviarMensaje, useEstadoPartida, useMensajes, useTurnoEnCurso } from '@/api/consultas';
 import { ErrorApi } from '@/api/error-api';
 import { Avatar } from '@/components/avatar';
 import { AvatarGuia, NOMBRE_GUIA } from '@/components/guia-ninja';
@@ -62,20 +62,23 @@ export function Chat({
   // Mientras Claude contesta (puede tardar medio minuto si lee documentos), el
   // mensaje del jugador ya se ve y debajo aparece «pensando…». Antes el texto
   // desaparecía sin dejar rastro y parecía que no se había enviado.
-  const conSaludo: MensajeChat[] =
-    enviar.isPending && typeof enviar.variables === 'string'
-      ? [
-          ...base,
-          { id: 'enviando', autor: 'JUGADOR', contenido: enviar.variables } as MensajeChat,
-          { id: 'pensando', autor: 'CLAUDE', contenido: '' } as MensajeChat,
-        ]
-      : base;
+  // Si se salió a mitad de un turno, al volver sigue el «pensando…» hasta que el narrador acaba.
+  const turnoAjeno = useTurnoEnCurso(modo);
+  const pendiente = enviar.isPending && typeof enviar.variables === 'string' ? enviar.variables : turnoAjeno?.contenido ?? null;
+  const ocupado = enviar.isPending || turnoAjeno !== null;
+  const conSaludo: MensajeChat[] = ocupado
+    ? [
+        ...base,
+        ...(pendiente ? [{ id: 'enviando', autor: 'JUGADOR', contenido: pendiente } as MensajeChat] : []),
+        { id: 'pensando', autor: 'CLAUDE', contenido: '' } as MensajeChat,
+      ]
+    : base;
 
   // Un doble toque llega antes de que isPending cambie: la marca evita mandar dos veces.
   const enviando = useRef(false);
   const mandar = () => {
     const contenido = borrador.trim();
-    if (!contenido || enviar.isPending || enviando.current) return;
+    if (!contenido || ocupado || enviando.current) return;
     enviando.current = true;
     setBorrador('');
     enviar.mutate(contenido, {
@@ -141,12 +144,12 @@ export function Chat({
         />
         <Pressable
           onPress={mandar}
-          disabled={!borrador.trim() || enviar.isPending}
+          disabled={!borrador.trim() || ocupado}
           accessibilityRole="button"
           accessibilityLabel="Enviar"
           style={({ pressed }) => [styles.enviar, { backgroundColor: paleta.acento }, pressed && { opacity: 0.8 }]}
         >
-          <Text style={[styles.enviarTexto, { color: paleta.acentoTexto }]}>{enviar.isPending ? '…' : 'Enviar'}</Text>
+          <Text style={[styles.enviarTexto, { color: paleta.acentoTexto }]}>{ocupado ? '…' : 'Enviar'}</Text>
         </Pressable>
       </View>
       {/* Con el teclado abierto el pie se esconde: deja sitio al chat y la entrada queda pegada al teclado. */}

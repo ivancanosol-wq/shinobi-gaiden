@@ -66,6 +66,20 @@ export interface RespuestaChat {
   estado: EstadoPartida;
 }
 
+/** Si el narrador tarda, el servidor contesta «pendiente» (202) y sigue con el turno. */
+export interface RespuestaPendiente {
+  pendiente: true;
+  id: string | null;
+  estado: EstadoPartida;
+}
+
+/** GET /chat/:modo/turno: cómo va el último turno del narrador en ese chat. */
+export type EstadoTurno =
+  | { estado: 'libre' }
+  | { estado: 'en_curso'; id: string | null; contenido: string | null }
+  | { estado: 'terminado'; id: string | null }
+  | { estado: 'error'; id: string | null; codigo: number; motivo: string };
+
 // ---------------------------------------------------------------------------
 // Creación por formularios (la parte mecánica, sin IA)
 // ---------------------------------------------------------------------------

@@ -175,8 +175,10 @@ describe('servidor', () => {
     },
   };
 
+  let lento = 0;
   const narrador: Narrador = async (p) => {
     peticiones.push(p);
+    if (lento) await new Promise((r) => setTimeout(r, lento));
     if (fallo) throw fallo;
     return { texto: 'Respuesta de prueba', uso: { entrada: 1, salida: 1, cacheEscrita: 0, cacheLeida: 0 } };
   };
@@ -194,6 +196,7 @@ describe('servidor', () => {
     servidor = construirServidor({
       rutaDocs,
       datos,
+      esperaTurnoMs: 30,
       narradorPara: (clave) => {
         clavesUsadas.push(clave);
         return narrador;
@@ -384,6 +387,24 @@ describe('servidor', () => {
     expect(r.statusCode).toBe(503);
     expect(r.json().motivo).toBe('Claude está saturado.');
     expect(guardados.get('p-jugador-1/NORMAS')!.length).toBe(antes);
+  });
+
+  it('si el narrador tarda: 202 pendiente, el reenvío no repite el turno y se pregunta con /turno', async () => {
+    const antes = peticiones.length;
+    lento = 120;
+    const r = await pedir('/chat/NORMAS/mensajes', token, 'POST', { contenido: 'Pregunta lenta', id: 'envio-1' });
+    expect(r.statusCode).toBe(202);
+    expect(r.json()).toMatchObject({ pendiente: true, id: 'envio-1' });
+    // Android reenvía la misma petición: es el mismo turno.
+    expect((await pedir('/chat/NORMAS/mensajes', token, 'POST', { contenido: 'Pregunta lenta', id: 'envio-1' })).statusCode).toBe(202);
+    // Otro mensaje mientras tanto: 409.
+    expect((await pedir('/chat/NORMAS/mensajes', token, 'POST', { contenido: 'Otra', id: 'envio-2' })).statusCode).toBe(409);
+    expect((await pedir('/chat/NORMAS/turno', token)).json()).toMatchObject({ estado: 'en_curso', id: 'envio-1' });
+    await new Promise((res) => setTimeout(res, 200));
+    lento = 0;
+    expect((await pedir('/chat/NORMAS/turno', token)).json()).toEqual({ estado: 'terminado', id: 'envio-1' });
+    expect(peticiones.length).toBe(antes + 1);
+    expect(guardados.get('p-jugador-1/NORMAS')!.at(-1)!.contenido).toBe('Respuesta de prueba');
   });
 
   const borradorValido = {
