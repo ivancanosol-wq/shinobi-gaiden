@@ -743,8 +743,7 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     if (!s.ficha) return { codigo: 409, motivo: 'Aún no tienes ficha.' };
     if (!s.misionActiva && estado().puntosSinRepartir)
       return { codigo: 409, motivo: 'Has subido de nivel: reparte antes tus puntos en la Ficha de personaje' };
-    if (s.misionActiva) return { datos: { mensajes: [], estado: estado() } };
-    if (s.pasoSesion > 0) return { codigo: 409, motivo: 'En la demo solo hay una misión de ejemplo.' };
+    if (s.misionActiva || s.pasoSesion > 0) return { datos: { mensajes: [], estado: estado() } };
     s.misionActiva = true;
     const m = msg('CLAUDE', APERTURA);
     s.chats.SESION.push(m);
