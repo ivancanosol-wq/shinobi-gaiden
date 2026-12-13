@@ -16,6 +16,10 @@ export interface CondicionEsp {
   efecto?: string;
   /** Solo mientras el usuario mantiene una de estas técnicas (por ID). */
   mantiene?: string[];
+  /** Solo fuera de Entablar Taijutsu. */
+  fueraDeEntablado?: boolean;
+  /** Solo dentro de Entablar Taijutsu. */
+  enEntablado?: boolean;
 }
 
 export interface ReglaEspecialidad {
@@ -30,6 +34,23 @@ export interface ReglaEspecialidad {
     duplica?: string;
     /** Suma tanto Daño como la Velocidad del usuario al impactar. */
     dañoPorVelocidad?: boolean;
+  };
+  /**
+   * Especialidades que se declaran en cada uso (el narrador las pasa en «con»
+   * de usar_tecnica o tecnica_npc). Solo cuentan si el usuario las tiene.
+   */
+  alDeclarar?: {
+    cond: CondicionEsp;
+    añade?: string;
+    /** Pierde el daño base del jutsu (conserva el de las mejoras). */
+    sinDañoBase?: boolean;
+    /** Suma otra vez el daño base del jutsu (Kaiten: [CCKx2] en vez de [CCKx1]). */
+    dobleDañoBase?: boolean;
+    /** El daño se reparte entre las partes que declara el narrador, hasta esta fórmula (Raikyū). */
+    partesHasta?: string;
+    /** Se puede repetir aunque la técnica esté en cooldown, y no la pone en cooldown (Rensoku Dageki). */
+    ignoraCooldown?: boolean;
+    unaVezPorCombate?: boolean;
   };
   /** Técnicas que pasan a no costar Chakra ni tener cooldown. */
   sinCoste?: string[];
@@ -48,7 +69,7 @@ export interface ReglaEspecialidad {
   /** Las llamas de sus técnicas que causan Quemadura se quedan en el sitio tantos turnos (Enryūka). */
   zonaEnLlamas?: string;
   /** Senjutsu (normas 10.1). */
-  senjutsu?: { maxNatural?: number; conversiones?: number };
+  senjutsu?: { maxNatural?: number; conversiones?: number; clones?: boolean };
 }
 
 const TAIJUTSU = { naturalezas: ["Taijutsu"] };
@@ -57,6 +78,12 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   // --- Academia ---
   // Kansetsu Uchi: Golpes Fuertes con ventaja y directos causan Lesión.
   TAIJ203E: { entablarConVentaja: { maniobra: "TAIJ002R", añade: "[MFUEx1] de Lesión" } },
+  // Uke Nagashi: en Entablar Taijutsu, bloquea y contraataca con un Golpe Rápido que gana a la comparativa.
+  TAIJ101E: { alDeclarar: { cond: { ids: ["TAIJ001R"], enEntablado: true }, añade: "[MDESx1] de Comparativa en Entablar Taijutsu" } },
+  // Rensoku Dageki: Golpes Rápidos encadenados fuera del entablado, sin daño base, con Empuje.
+  TAIJ103E: { alDeclarar: { cond: { ids: ["TAIJ001R"], fueraDeEntablado: true }, sinDañoBase: true, añade: "[MFUEx1] de Empuje", ignoraCooldown: true } },
+  // Kansetsu Dageki: los Agarres hacen daño y Lesión (fuera del entablado, donde el Agarre no daña).
+  TAIJ302E: { alLanzar: { cond: { ids: ["TAIJ003R"], fueraDeEntablado: true }, añade: "[FUE/2] de Daño - [MFUEx1] de Lesión" } },
   // Utsushi No Kage: al ganar un choque suma los efectos del jutsu vencido.
   DEFE303E: { choque: { arrastraEfectos: true } },
 
@@ -111,6 +138,12 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   SNJU101E: { sinCoste: ["SNJU001R"] },
   SNJU201E: { sinCoste: ["SNJU002R"] },
   SNJU301E: { sinCoste: ["SNJU003R"] },
+  // Raikyū: el daño del Denkō Tama se reparte entre varias esferas (hasta [MDESx1]); cada una lleva el Electro entero.
+  RAIT102E: { alDeclarar: { cond: { ids: ["RAIT001R"] }, partesHasta: "[MDESx1]" } },
+  // Jūkenhō Ōgi: Kaiten: Hakke Kūshō a dos palmas, daño base doble, una vez por combate.
+  HYUG201E: { alDeclarar: { cond: { ids: ["HYUG002R"] }, dobleDañoBase: true, unaVezPorCombate: true } },
+  // Bunshin Meisō: hasta 3 Kage Bunshin que meditan y entregan su chakra natural.
+  SENJ201E: { senjutsu: { clones: true } },
   // Meikō No Shinsō: reduce aún más el Sigilo de lo que ve.
   UCHI301E: { reduceSigilo: "[MINTx1]" },
   // Yokushi Gainen: +1 nivel a sus jutsus ofensivos contra la Esquiva.

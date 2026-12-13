@@ -23,6 +23,8 @@ export interface TecnicaLanzada {
   naturaleza: string;
   nivel: number;
   efectos: EfectoCalculado[];
+  /** Daño de la línea de Efecto de la técnica, sin mejoras (para especialidades que lo quitan o lo doblan). */
+  dañoBase?: number;
 }
 
 export interface EfectoActivo {
@@ -72,6 +74,8 @@ export interface Participante {
   rasgos?: string[];
   /** Especialidades con efecto en el motor (especialidades.ts). */
   especialidades?: string[];
+  /** Especialidades de un uso por combate ya gastadas (Kaiten). */
+  gastadas?: string[];
   /** Normas 14: Gigante o Diminuto, mientras dure la técnica que lo da. */
   tamano?: TamanoCombate | null;
   /** Escudo del Gigante [FUE+CCK]: para el daño antes que la Vida y se rellena cada turno. */
@@ -451,6 +455,8 @@ export function cumpleCondicion(p: Participante, t: { id: string; naturaleza: st
   if (c.naturalezas && !c.naturalezas.some((n) => normal(n) === normal(t.naturaleza))) return false;
   if (c.efecto && !tieneEfecto(t.efectos, c.efecto)) return false;
   if (c.mantiene && !c.mantiene.some((id) => p.mantenidas.some((m) => m.id === id))) return false;
+  if (c.fueraDeEntablado && p.entablado) return false;
+  if (c.enEntablado && !p.entablado) return false;
   return true;
 }
 
@@ -474,6 +480,78 @@ export function reforzarPorEspecialidades(p: Participante, t: TecnicaLanzada): s
   return notas;
 }
 
+/** «RAIT102E:3» → { id: "RAIT102E", partes: 3 }. */
+function leerDeclarada(d: string): { id: string; partes: number | null } {
+  const [id, n] = d.trim().toUpperCase().split(":");
+  const partes = n === undefined ? null : Math.floor(Number(n));
+  return { id: id!, partes: Number.isFinite(partes) ? partes : null };
+}
+
+/**
+ * Comprueba las especialidades que el narrador declara para este uso («con»):
+ * que el usuario las tenga, que sean de las que se declaran, que valgan para
+ * esta técnica y que no se hayan gastado. Devuelve el motivo si alguna falla.
+ */
+export function motivoDeclaradas(p: Participante, t: { id: string; naturaleza: string }, con: string[]): string | null {
+  for (const d of con) {
+    const { id, partes } = leerDeclarada(d);
+    const regla = reglaEspecialidad(id)?.alDeclarar;
+    if (!regla) return `${id} no es una especialidad que se declare al usar una técnica.`;
+    if (!(p.especialidades ?? []).includes(id)) return `${p.nombre} no tiene la especialidad ${id}.`;
+    if (!cumpleCondicion(p, { ...t, efectos: [] }, { ...regla.cond, efecto: undefined })) return `${id} no se puede usar con esa técnica${regla.cond.enEntablado ? " (solo en Entablar Taijutsu)" : regla.cond.fueraDeEntablado ? " (solo fuera de Entablar Taijutsu)" : ""}.`;
+    if (regla.unaVezPorCombate && p.gastadas?.includes(id)) return `${p.nombre} ya usó ${id} en este combate (una vez por combate).`;
+    if (regla.partesHasta) {
+      const max = Math.max(1, formulaDe(p, regla.partesHasta));
+      if (partes === null || partes < 1 || partes > max) return `Con ${id} di en cuántas partes se reparte: «${id}:N», con N de 1 a ${max}.`;
+    }
+  }
+  return null;
+}
+
+/** Alguna especialidad declarada deja repetir la técnica aunque esté en cooldown (Rensoku Dageki). */
+export function declaradaIgnoraCooldown(p: Participante, id: string, con: string[]): boolean {
+  return con.some((d) => {
+    const r = reglaEspecialidad(leerDeclarada(d).id)?.alDeclarar;
+    return !!r?.ignoraCooldown && (p.especialidades ?? []).includes(leerDeclarada(d).id) && (!r.cond.ids || r.cond.ids.includes(id));
+  });
+}
+
+/** Aplica a la técnica las especialidades declaradas (ya comprobadas con motivoDeclaradas). */
+function aplicarDeclaradas(p: Participante, t: TecnicaLanzada, con: string[]): string[] {
+  const notas: string[] = [];
+  const atr = atributosEnCombate(p);
+  for (const d of con) {
+    const { id, partes } = leerDeclarada(d);
+    const r = reglaEspecialidad(id)?.alDeclarar;
+    if (!r) continue;
+    const base = t.dañoBase ?? 0;
+    const daño = t.efectos.find((e) => e.valor !== null && normal(e.tipo).trim() === "de dano");
+    const cambios: string[] = [];
+    if (r.sinDañoBase && daño && base > 0) {
+      daño.valor = Math.max(0, daño.valor! - base);
+      if (daño.valor === 0) t.efectos.splice(t.efectos.indexOf(daño), 1);
+      cambios.push(`sin los ${base} de daño base`);
+    }
+    if (r.dobleDañoBase && base > 0) {
+      if (daño) daño.valor! += base;
+      else t.efectos.push({ valor: base, tipo: "de Daño" });
+      cambios.push(`+${base} de Daño (daño base doble)`);
+    }
+    if (r.añade) {
+      const nuevos = efectosDe(r.añade, atr, t.nivel);
+      t.efectos.push(...nuevos);
+      cambios.push(nuevos.map((e) => (e.valor === null ? e.tipo : `${e.valor} ${e.tipo}`)).join(", "));
+    }
+    if (r.partesHasta && partes && partes > 1) {
+      for (const e of t.efectos) if (e.valor !== null && esDaño(e.tipo)) e.valor = Math.floor(e.valor / partes);
+      cambios.push(`daño repartido en ${partes} partes; llama a resolver_ataque una vez por cada una`);
+    }
+    if (r.unaVezPorCombate) p.gastadas = [...(p.gastadas ?? []), id];
+    notas.push(`${id}: ${cambios.join(", ") || "declarada"}`);
+  }
+  return notas;
+}
+
 /** Técnica que una especialidad del usuario deja sin coste de Chakra ni cooldown (Senju). */
 export function gratisPorEspecialidad(p: Participante | undefined, id: string): string | null {
   return p ? (reglasDe(p).find((r) => r.regla.sinCoste?.includes(id))?.id ?? null) : null;
@@ -492,10 +570,11 @@ function formulaDe(p: Participante, f: string): number {
 export function registrarTecnica(
   p: Participante,
   t: TecnicaLanzada,
-  opciones: { porTurno?: number | null; mantener?: boolean } = {},
+  opciones: { porTurno?: number | null; mantener?: boolean; con?: string[] } = {},
 ): string[] {
   if (opciones.mantener) return []; // pagar un turno más no cambia nada más
-  const notas = reforzarPorEspecialidades(p, t);
+  const con = opciones.con ?? [];
+  const notas = [...aplicarDeclaradas(p, t, con), ...reforzarPorEspecialidades(p, t)];
   p.ultima = t;
   if (opciones.porTurno) {
     moverAumento(p, p.mantenidas.find((m) => m.id === t.id)?.aumento, -1);
@@ -504,7 +583,7 @@ export function registrarTecnica(
     p.mantenidas = p.mantenidas
       .filter((m) => m.id !== t.id)
       .concat({ id: t.id, nombre: t.nombre, porTurno: opciones.porTurno, efectos: t.efectos, ...(Object.keys(aumento).length ? { aumento } : {}) });
-  } else if (!(p.entablado && MANIOBRAS.includes(t.id)) && !gratisPorEspecialidad(p, t.id)) {
+  } else if (!(p.entablado && MANIOBRAS.includes(t.id)) && !gratisPorEspecialidad(p, t.id) && !declaradaIgnoraCooldown(p, t.id, con)) {
     p.cooldowns[t.id] = 2; // este turno y el siguiente (baja a 1 al terminar este)
   }
   if (t.id === ID_ESQUIVA) {
@@ -1514,6 +1593,9 @@ export function accionSenjutsu(p: Participante, a: AccionSenjutsu): { resumen: s
   switch (a.tipo) {
     case "meditar": {
       if (estaInconsciente(p)) return { motivo: `${p.nombre} está inconsciente.` };
+      // Kage Bunshin que meditan: solo con Bunshin Meisō (SENJ201E).
+      const conClones = reglasDe(p).some((r) => r.regla.senjutsu?.clones);
+      if ((a.clones ?? 0) > 0 && !conClones) return { motivo: `${p.nombre} no tiene Bunshin Meisō (SENJ201E): sus clones no reúnen chakra natural.` };
       const clones = Math.max(0, Math.min(3, Math.floor(a.clones ?? 0)));
       const suma = (a.ciudad ? 2 : 1) + clones;
       s.puntos += suma;

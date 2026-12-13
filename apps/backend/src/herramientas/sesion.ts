@@ -19,6 +19,10 @@ import {
   motivoCooldown,
   registrarTecnica,
   gratisPorEspecialidad,
+  motivoDeclaradas,
+  declaradaIgnoraCooldown,
+  dañoDe,
+  efectosDe,
   atributosEnCombate,
   motivoSoloDefensa,
   textoEfecto,
@@ -114,9 +118,20 @@ function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
 }
 
 /** Lo que queda apuntado en el combate de una técnica lanzada. */
-function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos'] }): TecnicaLanzada {
-  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos };
+function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos'] }, atr?: Atr): TecnicaLanzada {
+  const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
+  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}) };
 }
+
+/** Especialidades que el narrador declara en este uso («con»: «TAIJ103E», «RAIT102E:3»). */
+function declaradas(v: unknown): string[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) throw new ErrorHerramienta('«con» debe ser una lista de IDs de especialidad');
+  return (v as string[]).map((x) => x.trim()).filter(Boolean);
+}
+
+const DESCRIPCION_CON =
+  'Especialidades que declara en este uso y que tiene: Rensoku Dageki (TAIJ103E, Golpe Rápido encadenado fuera del entablado), Uke Nagashi (TAIJ101E, en el entablado), Kaiten (HYUG201E, una vez por combate), Raikyū con el número de esferas («RAIT102E:3»). Solo en combate.';
 
 function texto(v: unknown, nombre: string): string {
   if (typeof v !== 'string' || !v.trim()) throw new ErrorHerramienta(`Falta «${nombre}»`);
@@ -335,6 +350,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
             items: { type: 'integer' },
             description: 'Solo con una especialidad que presta mejoras de otra técnica (Gōka Fūyō, Aramijutsu, Suiatsu Renkei, Kinzoku Raijutsu): posiciones (0-5) de las mejoras compradas de esa otra técnica.',
           },
+          con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
         },
         ['id', 'modo', 'mejoras', 'extra', 'motivo'],
       ),
@@ -430,9 +446,13 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       }
       const combate = combateDe(ctx);
       const yo = combate?.participantes.find((p) => p.esPJ);
+      const con = modo === 'activar' ? declaradas((e as { con?: unknown })?.con) : [];
+      if (con.length && !yo) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       if (yo) {
         if (modo === 'mantener') throw new ErrorHerramienta('En combate las técnicas mantenidas se cobran solas en fin_de_turno.');
-        const cd = motivoCooldown(yo, t.tecnica.id);
+        const mal = motivoDeclaradas(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza }, con);
+        if (mal) throw new ErrorHerramienta(mal);
+        const cd = declaradaIgnoraCooldown(yo, t.tecnica.id, con) ? null : motivoCooldown(yo, t.tecnica.id);
         if (cd) throw new ErrorHerramienta(cd);
       }
       const uso = usoDeTecnica(t, elegidas, modo, yo ? atributosEnCombate(yo) : leerAtributos(f.atributos), enFicha.arboles, masChakra, nivelMaxTecnica(nivelPorExp(f.exp)));
@@ -451,7 +471,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (gratis) uso.chakra = 0;
         pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         nuevoChakra = yo.chakra;
-        espT = registrarTecnica(yo, lanzada(t, uso), { porTurno: t.datos.coste.porTurno });
+        espT = registrarTecnica(yo, lanzada(t, uso, atributosEnCombate(yo)), { porTurno: t.datos.coste.porTurno, con });
         if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else {
@@ -493,6 +513,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
           variante: { type: 'string', description: 'Solo técnicas de aldea y generales.' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta acción.' },
+          con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
         },
         ['npc', 'id', 'mejoras'],
       ),
@@ -557,8 +578,12 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const guardado = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === npc.toLowerCase());
       const atr = (p && atributosEnCombate(p)) ?? numerosDe(guardado?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
       if (!atr) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
+      const conN = declaradas(d.con);
+      if (conN.length && !p) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       if (p) {
-        const cd = motivoCooldown(p, t.tecnica.id);
+        const mal = motivoDeclaradas(p, { id: t.tecnica.id, naturaleza: t.datos.naturaleza }, conN);
+        if (mal) throw new ErrorHerramienta(mal);
+        const cd = declaradaIgnoraCooldown(p, t.tecnica.id, conN) ? null : motivoCooldown(p, t.tecnica.id);
         if (cd) throw new ErrorHerramienta(cd);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
@@ -574,7 +599,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
         if (gratisP) uso.chakra = 0;
         pagarChakra(p, uso.chakra);
-        espP = registrarTecnica(p, lanzada(t, uso), { porTurno: t.datos.coste.porTurno });
+        espP = registrarTecnica(p, lanzada(t, uso, atributosEnCombate(p)), { porTurno: t.datos.coste.porTurno, con: conN });
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else if (!combate) await recordarCuracion(ctx, guardado?.nombre ?? npc, uso.efectos);
