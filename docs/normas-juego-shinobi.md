@@ -38,7 +38,8 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 - `<fecha_del_mundo>`, `<ficha_del_pj>` (1.6), `<origenes>` (ganchos secretos, 5.4) y `<mision>` (la misión en curso, con el estado del combate si lo hay).
 - `<npcs>`: los NPC guardados, con quién es cada uno y su Vínculo. Su ficha completa se pide con `consultar_npc` (1.4).
 - `<diario>` (la memoria de las misiones anteriores, sección 19) y `<historia>` (lo anotado en la misión en curso).
-- El índice de estas normas, el texto de las secciones 1, 3, 4, 5.4 y 13.2, y la guía del momento. Cualquier otra sección se lee con `leer_norma`; técnicas, clanes, lore y personajes, con `leer_documento` y `leer_tecnica`.
+- Primero, cómo narrar (1.10 y 1.11); después, el resto de esta sección, las secciones 3 y 13.2, el índice de estas normas y la guía del momento (al empezar una escena, también la sección 4). Los orígenes del PJ están en `<origenes>`; la tabla completa (5.4) y cualquier otra sección se leen con `leer_norma`; técnicas, clanes, lore y personajes, con `leer_documento` y `leer_tecnica`.
+- Los últimos 20 mensajes de la sesión; lo anterior de la misión está en `<historia>`, así que lo importante de cada escena se anota (1.5).
 
 ### 1.3 Cómo mediar con las normas
 
@@ -1109,6 +1110,8 @@ Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tar
 Revisión del 2 de diciembre: redacción más clara, tercera persona en todo el documento y lo repetido en un solo sitio (Sannin y Kage en 8.4, efectos de las virtudes del Bingo en 7, ventaja elemental en 12, suelo de −10 en 9.3, maestro obligatorio en 11, límite de camino especial en 16). No se quitó ni cambió ninguna norma.
 
 Revisión del 10 de diciembre: la sección 1 pasa a ser la guía de trabajo del narrador, por tareas, con la herramienta de cada una y remisiones a las demás secciones, sin repetir su contenido. Lo que solo hace falta en un momento (empezar una escena, combate, misión de aprendizaje, examen) va detrás en guías sin número que la app añade solo cuando tocan. En las secciones 2 a 18, lo que ya calcula el motor (recompensas, EXP, Ryos iniciales, topes de Bingo, rangos y contador de aprendizaje, Vida y Chakra, combate, efectos al cuerpo, inventario y Tienda) queda en una línea con la remisión al archivo del motor; las tablas completas siguen en `normas-jugador.md`, con la misma numeración. La sección 19 describe la memoria que guarda la app en lugar de los antiguos archivos de partida, y la 15.6, la Tienda automática. No se quitó ni cambió ninguna norma, ni ningún número de sección.
+
+Decisión del 13 de diciembre: el narrador recibe primero cómo narrar (1.10 y 1.11); la sección 4 solo al empezar una escena, la tabla de orígenes (5.4) con `leer_norma` y los últimos 20 mensajes en vez de 40 (1.2).
 
 Decisión del 13 de diciembre: el ritmo lo marca el jugador (1.11). Cada respuesta del narrador se para en el primer momento en que el PJ puede reaccionar, las conversaciones van intercambio a intercambio, el tiempo no avanza si el jugador no lo dice, nunca se narra ni se decide por el PJ, el largo depende del momento (no del coste) y la narración se escribe una vez, después de las herramientas. Sin turnos fuera de combate.
 
