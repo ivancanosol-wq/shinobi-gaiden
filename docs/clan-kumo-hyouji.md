@@ -25,10 +25,10 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCKx1] de Daño - [MDESx1] de Parálisis
 - **Gensora Shinban: Daburu Kuropansa** (Especialidad · Nivel 4 · 90 de Chakra, 35 de Chakra por Turno · HYOU102E)
   - Tras una tanda de sellos, el shinobi acumula Kuroi Kaminari en ambas manos y surgen dos panteras negras de 2 metros y medio de alto, con ventaja de Velocidad, que pueden dirigirse a dos objetivos distintos. Al morder o dar un zarpazo, explotan en una descarga de 2 metros de radio. Su mordisco retiene a quien tenga poca Fuerza.
-  - **Efecto:** [CCK/2] de Daño por Ataque - [CCKx1] de Daño por Explosión - [MCCKx5] de Radio
+  - **Efecto:** [CCK/2] de Daño por Ataque - [CCKx1] de Daño - [MCCKx5] de Radio
 - **Kenja No Tatū** (Especialidad · Nivel 4 · 20 de Chakra al activar, 20 de Chakra por Turno · HYOU103E)
   - Los portadores de este tatuaje están en la cúspide del adiestramiento Hyouji y sus beneficios son muchísimo mejores. Sustituye a los tatuajes anteriores. Raiton: las técnicas de Kuroi Kaminari ganan mucho más daño y se hacen con sellos más rápidos; reduce su desventaja elemental. Suiton: el Denki-Mizu ralentiza más, causa entumecimiento y más daño, sin debilidad ante el Doton. Katon: aumenta aún más el daño del arma imbuida y causa quemaduras por proximidad al filo; las armas convencionales de poco daño se derriten al contacto tras un par de segundos.
-  - **Efecto:** [MCCKx3] de Daño del Camino - [MDESx2] de Reducción de Velocidad (Denki-Mizu)
+  - **Efecto:** [MCCKx3] de Daño - [MDESx2] de Reducción de Velocidad (Denki-Mizu)
 
 **Mejoras**
 
@@ -57,7 +57,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCK/2] de Daño por Turno - [MDESx1] de Parálisis - [MCCKx10] de Radio
 - **Tatsujin No Tatū** (Especialidad · Nivel 3 · 15 de Chakra al activar, 15 de Chakra por Turno · HYOU203E)
   - Tercer logro en el adiestramiento de un Hyouji, por su gran destreza en combate. Sustituye a los tatuajes anteriores. Raiton: ejecuta sellos más rápido y mantiene el daño extra en técnicas de Kuroi Kaminari. Suiton: refina la mezcla de chakra: el Denki-Mizu ralentiza más y su daño aumenta. Katon: el daño del arma sube y causa quemaduras con solo estar cerca del filo; las armas convencionales de poco daño se derriten al contacto.
-  - **Efecto:** [MCCKx2] de Daño del Camino - [MDESx1] de Reducción de Velocidad (Denki-Mizu)
+  - **Efecto:** [MCCKx2] de Daño - [MDESx1] de Reducción de Velocidad (Denki-Mizu)
 
 **Mejoras**
 
@@ -83,7 +83,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCKx1] de Daño - [MDESx1] de Velocidad
 - **Gensora Shinban: Kumoryū Uragiri** (Especialidad · Nivel 4 · 100 de Chakra · HYOU302E)
   - No requiere sellos. Durante tres segundos el ninja gana ventaja de Presencia y, con el arma imbuida en Katon, realiza una de las técnicas más emblemáticas del Moeru Honō: un amago de corte horizontal hacia delante, para darse la vuelta con ventaja de Velocidad o Destreza. Es lo bastante potente y diestro como para causar una Lesión grave en una extremidad.
-  - **Efecto:** [CCKx2] de Daño y Lesión grave - [MDESx1] de Presencia
+  - **Efecto:** [CCKx2] de Daño - Lesión grave - [MDESx1] de Presencia
 - **Kazoku No Tatū** (Especialidad · Nivel 5 · 75 de Chakra · HYOU303E)
   - Marca "superior" de la jerarquía Hyouji. Suele dibujarse solo a quienes han librado combates a muerte y resultado victoriosos. Cada vez que el shinobi elimina a un personaje con estadísticas, asimila una parte de su Salud o Chakra de forma pasiva, con tope. Cada vez que vence a un ninja puede sobrescribir las mejoras anteriores con las nuevas o mantener las anteriores.
   - **Efecto:** [MCCKx1] de Salud o Chakra Asimilado por Victoria (con tope)

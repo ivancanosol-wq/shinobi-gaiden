@@ -49,7 +49,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Yānfīrudo / Sureddo No Ō** (Especialidad · Nivel 3 · 50 de Chakra, 30 de Chakra por Turno · FUUM201E)
   - El usuario mueve las manos durante tres segundos y cubre de hilos la zona donde se encuentra, hasta 20 metros de radio. Puede hacerlo dentro de una nube de humo, aunque no es invisible a los dōjutsu que ven el chakra. Reduce la Velocidad del enemigo. Si el rival se desplaza por el campo, recibe daño ese turno. El campo tiene resistencia propia o dura 3 turnos; no funciona como escudo ni choca con técnicas. Con Sureddo No Ō, el usuario salta sobre un hilo del campo y se desplaza por él con ventaja para esquivar y atacar.
-  - **Efecto:** [CCK/2] de Daño por Movimiento - [MDESx2] de Reducción de Velocidad - [MCCKx10] de Radio
+  - **Efecto:** [CCK/2] de Daño - [MDESx2] de Reducción de Velocidad - [MCCKx10] de Radio
 - **Sureddokēji** (Especialidad · Nivel 4 · 70 de Chakra, 50 de Chakra por Turno · FUUM202E)
   - El usuario rodea de hilos una zona de 20 metros durante un turno entero y crea una jaula que reduce su tamaño drásticamente hacia el centro. El usuario es expulsado por un lateral mediante uno de sus hilos, y la jaula se cierra por completo al siguiente turno, troceando todo lo que queda dentro. No se puede salir por los huecos entre los hilos, demasiado pequeños.
   - **Efecto:** [CCKx2] de Daño - [MDESx2] de Inmovilización - [MCCKx10] de Radio

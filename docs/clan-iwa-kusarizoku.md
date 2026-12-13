@@ -78,7 +78,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Semeku** (Especialidad · Nivel 3 · 85 de Chakra · KUSA301E)
   - Tras los sellos las cadenas se introducen bajo el suelo y viajan hacia el objetivo, alrededor del cual surgen una decena desde todas direcciones, atrapando partes del cuerpo y desgarrando piel y carne con un fuerte tirón. Lo hacen caer de rodillas, sangrando y recibiendo daño durante 2 turnos. Después las cadenas vuelven a su longitud previa.
-  - **Efecto:** [CCKx1] de Daño - [CCK/2] de Daño por Turno (Sangrado)
+  - **Efecto:** [CCKx1] de Daño - [CCK/2] de Daño por Turno
 - **Kinkouu** (Especialidad · Nivel 4 · 105 de Chakra · KUSA302E · Requiere Kusari)
   - Tras el sello los extremos de las cadenas pegados a los brazos se alargan y se desprenden. El usuario los coge y golpea el suelo, elevándose hasta 15 metros con las cadenas rígidas. Con los otros extremos realiza una lluvia de latigazos contra el objetivo en un área de 15 metros de radio; la rápida sucesión de golpes da la sensación de ser casi simultáneos.
   - **Efecto:** [CCKx2] de Daño - [MCCKx5] de Radio

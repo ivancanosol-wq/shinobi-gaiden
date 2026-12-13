@@ -38,7 +38,6 @@ const LOS_APLICA_CLAUDE = new Set([
   "de daño y lesión grave (genshi no ikari)",
   "de daño y lesión grave + 1 por par de brazos (akuma ryoushi kinya)",
   "de daño y lesión grave dentro del cubo",
-  "de daño · sangrado de 1 por turno durante 3 turnos",
   "de empuje por ráfaga 10 de daño",
   "de inmovilización (kawazu naki)",
   "de inmovilización con 2 de control de chakra (kongō fūin",

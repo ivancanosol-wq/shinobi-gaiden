@@ -27,10 +27,10 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCK/2] de Daño repartido entre las Columnas - Hiru: [MCCKx1] de Daño por Turno
 - **Taiyou Enkan** (Especialidad · Nivel 3 · 45 de Chakra, 30 de Chakra por Turno · SHOK102E)
   - Tras los sellos, el usuario extiende una mano e invoca, a unos 20 centímetros de la palma, un anillo cortante de chakra de medio metro de diámetro. El anillo se mantiene siempre a esa distancia, pero puede lanzarlo con un gesto rápido del brazo, usando su Destreza para impactar, y hacerlo volver con otro gesto, como tirando de una cuerda. También puede usarse cuerpo a cuerpo, usando la Velocidad para impactar. Dura hasta que el usuario lo desconvoque o sea destruido, y siempre debe volver a su mano tras usarlo. Hiru: del anillo salen hojas curvas de chakra, como los rayos de un sol, que aumentan el daño. Yoru: al impactar, el anillo se fragmenta en cientos de trozos que se adhieren al objetivo como pequeñas estrellas, y el usuario puede, con un gesto del brazo, lanzar al oponente hasta 15 metros en la dirección que elija.
-  - **Efecto:** [CCKx1] de Daño - Hiru: [CCK/2] de Daño Extra - Yoru: [MCCKx5] de Empuje
+  - **Efecto:** [CCKx1] de Daño - Hiru: [CCK/2] de Daño - Yoru: [MCCKx5] de Empuje
 - **Ankokuki** (Especialidad · Genjutsu · Nivel 2 · 30 de Chakra · SHOK103E)
   - Es un genjutsu no realista. Tras los sellos, el oponente ve cómo ocurre un eclipse, lunar o solar, y el usuario se vuelve un ente divino que ataca al rival. Hiru: el eclipse solar se refleja en el pecho del ente, y sus ataques hacen arder al oponente, lo que inflige daño extra a su mente. Yoru: el eclipse lunar también congela todo el terreno a la vista y reduce la Velocidad del oponente durante 2 turnos.
-  - **Efecto:** [CCK/2] de Daño Mental - Hiru: [MCCKx1] de Daño Extra - Yoru: [MDESx1] de Reducción de Velocidad
+  - **Efecto:** [CCK/2] de Daño - Hiru: [MCCKx1] de Daño - Yoru: [MDESx1] de Reducción de Velocidad
 
 **Mejoras**
 

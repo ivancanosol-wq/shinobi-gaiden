@@ -25,7 +25,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCK/2] de Daño repartido entre las Esferas
 - **Hyakuman Reeza** (Especialidad · Nivel 3 · 20 de Chakra por Haz · MIRO102E)
   - Versión simplificada del Ichijou Ranpu: múltiples haces de chakra simultáneos, más débiles, que persiguen distintos objetivos con precisión o atacan desde distintos flancos a una sola víctima. Hasta 3 haces (5 con mayor dominio) con ventaja de Destreza.
-  - **Efecto:** [CCK/2] de Daño por Haz - [MDESx1] de Destreza
+  - **Efecto:** [CCK/2] de Daño - [MDESx1] de Destreza
 - **Chousenki** (Especialidad · Nivel 4 · 90 de Chakra · MIRO103E)
   - Tras el sello entre las dos manos, el chakra del usuario forma una gran esfera de chakra púrpura y rosado, caótica y frenética, sobre un núcleo extremadamente brillante, de 1 metro de radio. La lanza hasta 20 metros y crea una explosión de 5 metros de radio al impactar. Las víctimas son purificadas por el chakra sagrado y pierden chakra máximo (más si es una criatura de chakra o un espíritu).
   - **Efecto:** [CCKx1] de Daño - [MCCKx5] de Radio - [CCK/2] de Chakra Drenado

@@ -28,7 +28,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCK/2] de Daño - [MCCKx5] de Radio
 - **Katto** (Especialidad · Nivel 3 · 55 de Chakra · ICHI103E)
   - Un tajo volador de chakra sale desde delante del shinobi hacia la persona a la que dirige la palabra, con alcance de 25 metros. Es lo bastante fuerte como para causar una hemorragia durante 3 turnos.
-  - **Efecto:** [CCKx1] de Daño - [MCCKx1] de Daño por Turno (Hemorragia)
+  - **Efecto:** [CCKx1] de Daño - [MCCKx1] de Daño por Turno
 
 **Mejoras**
 

@@ -23,10 +23,10 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [MCCKx2] de Daño a Golpe Básico - [MCCKx1] de Daño a Taijutsu - [MDESx1] de Velocidad
 - **Pawā Wippu** (Especialidad · Nivel 3 · 55 de Chakra · TOKA102E)
   - Heredando el concepto de Shita Nameru, el shinobi extiende la longitud de su brazo con chakra como un látigo mientras rota bruscamente sobre sí mismo y hace un corte circular a su alrededor que podría destruir rocas y causa una hemorragia durante 3 turnos.
-  - **Efecto:** [CCKx1] de Daño - [MCCKx1] de Daño por Turno (Hemorragia)
+  - **Efecto:** [CCKx1] de Daño - [MCCKx1] de Daño por Turno
 - **Aian Tēru** (Especialidad · Nivel 4 · 100 de Chakra · TOKA103E)
   - Variante final de los coletazos del clan: con cualquier extremidad, el shinobi da un salto rotando sobre sí mismo y libera un poderoso látigo al extenderse la extremidad como si fuera de puro chakra. El movimiento se extiende en vertical como una rueda, alcanzando al objetivo y su dirección opuesta, así como la altura. Corta el acero como si fuera papel y causa una Lesión grave.
-  - **Efecto:** [CCKx2] de Daño y Lesión grave
+  - **Efecto:** [CCKx2] de Daño - Lesión grave
 
 **Mejoras**
 
@@ -49,7 +49,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Dokudoku No Kiba** (Especialidad · Nivel 3 · 55 de Chakra, 40 de Chakra por Turno · TOKA201E)
   - Durante dos segundos, el shinobi concentra chakra en sus dientes o extremidades formando una partícula venenosa de toxinas y bacterias no nocivas para ellos, pero sí para los demás. Se aplica con golpes blancos o taijutsus que empleen la zona cubierta, incluidos los latigazos del clan. El veneno agota a las víctimas: consumen chakra extra en sus técnicas mientras pierden Salud lentamente.
-  - **Efecto:** [MCCKx1] de Daño por Turno (Veneno) - [MCCKx1] de Coste Extra de Chakra en el Rival
+  - **Efecto:** [MCCKx1] de Daño por Turno - [MCCKx1] de Coste Extra de Chakra en el Rival
 - **Ikari** (Especialidad · Nivel 3 · 45 de Chakra, 30 de Chakra por Turno · TOKA202E)
   - El shinobi y los lagartos, como buenos cazadores, debilitan a su presa y aumentan la intensidad de la batalla cuanto más débil está. Siempre que su oponente esté herido, el usuario gana más daño contra esa persona, y el efecto crece según las heridas. Con el rival por debajo de la mitad de su Salud, el aumento se duplica. Con sangrado o veneno, cada golpe prolonga el efecto 1 turno y aumenta su daño.
   - **Efecto:** [MCCKx2] de Daño contra Heridos

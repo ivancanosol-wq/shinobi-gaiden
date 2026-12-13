@@ -18,7 +18,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Atsuryoku No Kōgeki** (Especialidad · Nivel cero · Sin coste indicado · HOSH101E)
   - Todos los jutsus y ataques de Taijutsu reforzados por el Samehada No Hifu aplican el efecto Presión. Si el jutsu, sea Taijutsu o Ninjutsu, ya tenía Presión, el efecto se amplifica y causa más daño del habitual.
-  - **Efecto:** [MFUEx1] de Daño por Presión
+  - **Efecto:** [MFUEx1] de Daño
 - **Same No Yūgō** (Especialidad · Nivel 1 · 30 de Chakra | 20 de Chakra por Turno · HOSH102E)
   - Al activar el Samehada No Hifu bajo el agua, el usuario adopta una forma más de tiburón y duplica los efectos del Same No Ketsumyaku. Además puede fusionarse con cualquier arma u objeto que lleve el nombre «Samehada» y formar una cola armada, con la que hace Taijutsu o Bukijutsu: la cola hereda el rango del arma y sus mejoras de alcance, solo en la cola. Fuera del agua, si sigue fusionado con Samehada conserva los beneficios del Same No Ketsumyaku, pero pierde la cola.
 - **Kiba No Hifu** (Especialidad · Nivel cero · Sin coste indicado · HOSH103E)

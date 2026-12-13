@@ -57,7 +57,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCKx1] de Daño - Desarme (con Raiton Chakura Mōdo)
 - **Raigā Bomu** (Especialidad · Nivel 4 · 95 de Chakra · YOTS203E)
   - El usuario toma a su víctima del cuello y de la cintura, la eleva por los aires durante dos segundos y la estrella con gran violencia y velocidad contra el suelo. El golpe crea un cráter de 2 metros de profundidad y 20 de radio. Quienes estén en el área del cráter caen al suelo por la destrucción del terreno y sufren daño por descargas eléctricas.
-  - **Efecto:** [CCKx2] de Daño y Lesión grave - [CCK/2] de Daño en Área - [MCCKx10] de Radio
+  - **Efecto:** [CCKx2] de Daño - Lesión grave - [CCK/2] de Daño - [MCCKx10] de Radio
 
 **Mejoras**
 

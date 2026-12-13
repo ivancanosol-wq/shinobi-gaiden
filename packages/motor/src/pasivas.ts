@@ -230,6 +230,8 @@ export function efectosDe(efecto: string, atr: Atr, nivel: number): EfectoCalcul
       // «1 de Reducción de Velocidad»: un número suelto también es un valor.
       const suelto = /^(\d+)\s+(de\s.*)$/.exec(p);
       if (suelto) return compuesto({ valor: Number(suelto[1]), tipo: suelto[2]!.trim() });
+      // «Lesión grave» sin número: es una Lesión crítica (normas 14).
+      if (/^lesi(?:ó|o)n grave$/i.test(p)) return [{ valor: 23, tipo: "de Lesión" }];
       const m = /^\[([^\[\]]+)\]\s*(.*)$/.exec(p);
       if (!m) return [{ valor: null, tipo: calcularEfecto(p, atr) }];
       let valor = calcularFormula(m[1]!, atr);

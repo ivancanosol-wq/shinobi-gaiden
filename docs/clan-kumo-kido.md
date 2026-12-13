@@ -20,7 +20,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Kumo Sōka** (Especialidad · Nivel 2 · 15 de Chakra por Red · KIDO101E)
   - El shinobi dispara telas de araña blancas que forman rápidamente en el aire una red con un patrón de tejido que recuerda a una flor. Puede disparar hasta 3 redes simultáneas contra distintos objetivos o el mismo. Cada una inmoviliza durante 2 segundos; si varias impactan en un mismo objetivo, el tiempo se suma.
-  - **Efecto:** [CCK/2] de Daño por Red - [MDESx1] de Inmovilización
+  - **Efecto:** [CCK/2] de Daño - [MDESx1] de Inmovilización
 - **Kumo Mayu** (Especialidad · Nivel 3 · 45 de Chakra · KIDO102E)
   - El shinobi amasa en su boca grandes cantidades de tela de araña y dispara incontables hilos que se amarran al objetivo, enredándolo y dejándolo atrapado en un capullo de seda. La víctima queda paralizada dentro del capullo durante 3 segundos y puede soltarse con un Liberar de Fuerza contra el Control de Chakra del usuario. Desde fuera, el capullo tiene resistencia propia para liberar a la presa; el Katon tiene ventaja elemental sobre las telas.
   - **Efecto:** [CCKx1] de Daño - [MDESx2] de Inmovilización
@@ -78,7 +78,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Dokumo** (Especialidad · Nivel 3 · 20 de Chakra por Turno · KIDO301E)
   - Gracias a su chakra, los miembros del clan crean una sustancia tóxica que se desprende de los poros de su piel. El veneno se aplica con los golpes físicos del usuario o sobre sus armas o proyectiles creados con la fibra dorada. Causa daño a lo largo de 5 turnos y nubla la visión de las víctimas, reduciendo su Presencia durante 2 turnos.
-  - **Efecto:** [MCCKx1] de Daño por Turno (Veneno) - [MDESx1] de Reducción de Visión
+  - **Efecto:** [MCCKx1] de Daño por Turno - [MDESx1] de Reducción de Visión
 - **Amagumo** (Especialidad · Nivel 4 · 80 de Chakra, 65 de Chakra por Turno · KIDO302E)
   - Desde el cielo, el shinobi hace caer una lluvia de arañas de chakra muy venenosas que atacan a los presentes en un área de 15 metros de radio con él siempre de epicentro. Dado lo numerosas y pequeñas, es casi imposible chocar este jutsu: se considera una técnica ambiental. Además del daño, aplican el veneno de Dokumo.
   - **Efecto:** [CCKx1] de Daño - [MCCKx5] de Radio - Veneno de Dokumo

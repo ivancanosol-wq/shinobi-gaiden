@@ -30,9 +30,9 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 | Mejora | Nivel | Coste | Efecto |
 |---|---|---|---|
-| [MCCKx1] Daño por electro | CERO | 10 de Chakra | [MCCKx1] de Daño por Electro |
-| [MCCKx2] Daño por electro | 1 | 15 de Chakra | [MCCKx2] de Daño por Electro |
-| [MCCKx3] Daño por electro | 1 | 20 de Chakra | [MCCKx3] de Daño por Electro |
+| [MCCKx1] Daño por electro | CERO | 10 de Chakra | [MCCKx1] de Daño |
+| [MCCKx2] Daño por electro | 1 | 15 de Chakra | [MCCKx2] de Daño |
+| [MCCKx3] Daño por electro | 1 | 20 de Chakra | [MCCKx3] de Daño |
 | [MCCKx1] Daño | CERO | 10 de Chakra | [MCCKx1] de Daño |
 | [MCCKx2] Daño | 1 | 15 de Chakra | [MCCKx2] de Daño |
 | [MCCKx3] Daño | 1 | 20 de Chakra | [MCCKx3] de Daño |

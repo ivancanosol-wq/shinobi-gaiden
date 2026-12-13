@@ -72,7 +72,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Yōton: Shakuryūhōgan** (Ninjutsu · Nivel 3 · 85 de Chakra · KAZA003R)
   - El shinobi mantiene los sellos y, desde su posición hasta el objetivo (máximo 20 metros), el terreno se funde levemente. Al llegar al enemigo se levanta una pequeña erupción de roca fundida y lava.
-  - **Efecto:** [CCKx1] de Daño y Lesión
+  - **Efecto:** [CCKx1] de Daño - [CCKx1] de Lesión
 
 **Especialidades**
 
@@ -81,10 +81,10 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCKx1] de Daño - [MDESx1] de Reducción de Velocidad
 - **Yōton: Yōkai No Jutsu** (Especialidad · Nivel 4 · 135 de Chakra · KAZA302E)
   - Tras los sellos, el usuario escupe al aire (2 metros o más) una lámina de lava que cae sobre el oponente e impide que escape saltando hacia arriba. Se dispara a un máximo de 10 metros y cubre un radio de 2 metros al caer. Si golpea de lleno, causa una Lesión grave.
-  - **Efecto:** [CCKx2] de Daño y Lesión grave
+  - **Efecto:** [CCKx2] de Daño - Lesión grave
 - **Yōton: Shakugaikōken** (Especialidad · Nivel 5 · 130 de Chakra, 15 de Chakra por Turno · KAZA303E)
   - El shinobi junta las manos y, tras 2 segundos, activa una armadura de lava fulgurante a su alrededor y se convierte en una figura de magma con un aura de chakra caliente a 20 centímetros. Se lanza contra el oponente para encajar un golpe devastador con toda su fuerza, causando daño incluso si solo roza (por el aura). Si el golpe encaja de lleno, derrite la zona del impacto.
-  - **Efecto:** [CCKx2] de Daño y Lesión - [MCCKx1] de Daño por Aura
+  - **Efecto:** [CCKx2] de Daño - [CCKx2] de Lesión - [MCCKx1] de Daño
 
 **Mejoras**
 

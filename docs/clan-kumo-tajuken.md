@@ -20,7 +20,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Rendaringu** (Especialidad · Nivel 2 · 20 de Chakra · TAJU101E)
   - El usuario asesta un corte al enemigo en una extremidad, le encaja un fuerte golpe en el torso y un segundo corte en el mismo sitio. Si se completa, deja un sangrado en el torso durante 2 turnos.
-  - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Daño por Turno (Sangrado)
+  - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Daño por Turno
 - **Sutoraiki** (Especialidad · Nivel 2 · 30 de Chakra · TAJU102E)
   - El usuario asesta tres cortes rápidos y seguidos, dirigidos a un mismo punto del cuerpo o repartidos. Los efectos y el daño varían según dónde acierten: todos en una pierna reducen la Velocidad del enemigo un turno; todos en un brazo reducen su Destreza el mismo tiempo.
   - **Efecto:** [CCK/2] de Daño repartido / [CCK/2] de Daño concentrado y [MDESx1] de Reducción de Velocidad o Destreza
@@ -84,7 +84,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCKx1] de Daño - [MDESx2] de Reducción de Velocidad - Lesión grave
 - **Chou-No-Yō-Ni-Mae / Densetsu Rendan** (Especialidad · Nivel 5 · 90 de Chakra (Chou-No-Yō-Ni-Mae) · 150 de Chakra (Densetsu Rendan) · TAJU303E · Requiere Bunkai activado y mínimo de shirasaya)
   - Chou-No-Yō-Ni-Mae (mínimo 5 shirasaya): el usuario se lanza a la carga para romper las defensas con gran cantidad de cortes. Primera fase: dos cortes rápidos en los brazos y, agachado, un corte en el muslo. Segunda fase: dos cortes en la cintura y un golpe en la cara. Tercera fase: cinco shirasaya clavadas en el torso. Densetsu Rendan (mínimo 3 shirasaya): a una distancia de no más de dos metros, el usuario canaliza chakra en los pies durante tres segundos y realiza un embate rapidísimo. Una voltereta hacia atrás mientras cruza la cara del enemigo con dos shirasaya de los pies y las rodillas (cegándolo un tiempo), para impulsarse hacia delante y rematar con un preciso corte en el cuello que causa Lesión grave.
-  - **Efecto:** [CCKx2] de Daño en tres Fases (Chou-No-Yō-Ni-Mae) - [CCKx2] de Daño y Lesión grave - [MDESx1] de Reducción de Visión (Densetsu Rendan)
+  - **Efecto:** [CCKx2] de Daño en tres Fases (Chou-No-Yō-Ni-Mae) - [CCKx2] de Daño - Lesión grave - [MDESx1] de Reducción de Visión (Densetsu Rendan)
 
 **Mejoras**
 

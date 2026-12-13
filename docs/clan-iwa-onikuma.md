@@ -14,7 +14,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Bachiatari Kari** (Taijutsu · Nivel 1 · 20 de Chakra, 5 de Chakra por Turno · ONIK001R)
   - Tras 2 segundos de concentración en el Kanabō o en una mano, se produce un cambio físico: las púas del Kanabō se alargan y se afilan, o las uñas se endurecen y alargan. Quien resulta dañado sangra durante 3 turnos.
-  - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Daño por Turno (Sangrado)
+  - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Daño por Turno
 
 **Especialidades**
 

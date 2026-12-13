@@ -86,7 +86,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [MDESx1] de Velocidad y [MCCKx1] de Daño Cuerpo a Cuerpo (Masculino) - [MCCKx2] de Salud y Chakra Regenerados por Turno (Femenino)
 - **Suzumebachi** (Especialidad · Nivel 5 · 65 de Chakra, 45 de Chakra por Turno y 45 de Chakra por Punzada · KAMI303E)
   - Tras los sellos y el procedimiento de un Kuchiyose no Jutsu, el usuario invoca una Abeja Ninja Gigante, la Kyodaibachi, que combate a su lado. Mide dos metros, vuela hasta 40 metros de altura y se mueve con ventaja de Velocidad. Recubriendo su aguijón de chakra forma dos lanzas en sus patas con las que ensarta al enemigo, causando un inmenso dolor y un veneno que le daña cada turno.
-  - **Efecto:** [CCKx2] de Daño (Punzada) - [MCCKx2] de Daño por Veneno por Turno
+  - **Efecto:** [CCKx2] de Daño (Punzada) - [MCCKx2] de Daño por Turno
 
 **Mejoras**
 

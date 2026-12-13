@@ -26,7 +26,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCKx2] de Daño y Lesión grave dentro del cubo
 - **Jinton: Genkai Hakuri: Hashira** (Especialidad · Nivel 5 · 200 de Chakra · RYOT103E)
   - Evolución del Genkai Hakuri No Jutsu. En 3 segundos el usuario realiza un círculo con las manos y el jutsu se lanza de forma cilíndrica (2 metros de diámetro), más rápido. Pulveriza a nivel molecular lo que toca.
-  - **Efecto:** [CCKx2] de Daño y Lesión - [MDESx1] de Destreza
+  - **Efecto:** [CCKx2] de Daño - [CCKx2] de Lesión - [MDESx1] de Destreza
 
 **Mejoras**
 
@@ -78,7 +78,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Jinton: Chiri No Yoroi** (Especialidad · Nivel 3 · 40 de Chakra, 20 de Chakra por Turno · RYOT301E)
   - Una capa de polvo cubre el cuerpo del shinobi y desgasta lo que la toca.
-  - **Efecto:** [CCKx1] de Resistencia - [MCCKx1] de Daño al Contacto
+  - **Efecto:** [CCKx1] de Resistencia - [MCCKx1] de Daño
 - **Jinton: Kuchihate No Te** (Especialidad · Nivel 4 · 55 de Chakra · RYOT302E)
   - La mano del shinobi desintegra un arma o un objeto no vivo, salvo armas legendarias.
   - **Efecto:** [MCCKx2] de Reducción de Resistencia al Objeto

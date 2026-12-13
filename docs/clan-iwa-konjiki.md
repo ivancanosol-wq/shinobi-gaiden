@@ -28,7 +28,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCKx1] de Daño (Perforante)
 - **Kōton: Hagane Kurokuzoku** (Especialidad · Nivel 5 · 65 de Chakra, 45 de Chakra por Turno · KONJ103E)
   - El usuario crea en su brazo una garra de acero negro azabache, una aleación especial que solo los más expertos dominan. Es indestructible y sus cortes igualan a los de las katanas más afiladas, dejando una Lesión grave en la zona golpeada. Mientras la mantiene no puede realizar sellos.
-  - **Efecto:** [CCKx2] de Daño y Lesión
+  - **Efecto:** [CCKx2] de Daño - [CCKx2] de Lesión
 
 **Mejoras**
 

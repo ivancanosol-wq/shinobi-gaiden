@@ -211,7 +211,7 @@ Detalle completo en los archivos `clan-suna-<clan>.md`.
 ### Yoichi
 
 - **Afinidad elemental:** Todos
-- **Jutsu base: Amanoyumi Shiro** (Pasiva). Flecha de chakra (Arco Divino) con alcance creciente según los segundos de canalización; base de todas las técnicas Amanoyumi. *Efecto:* [MCCKx1] de Daño por Flecha - [MCCKx5] de Rango
+- **Jutsu base: Amanoyumi Shiro** (Pasiva). Flecha de chakra (Arco Divino) con alcance creciente según los segundos de canalización; base de todas las técnicas Amanoyumi. *Efecto:* [MCCKx1] de Daño - [MCCKx5] de Rango
 - **Rama 1: Amanoyumi: Bakuha** (Ninjutsu · nivel 1 · 30 de Chakra). Flecha explosiva. Especialidades: Amanoyumi: Ao, Amanoyumi: Midori (nivel 4), Ame No Ya (nivel 5). *Efecto:* [CCK/2] de Daño - [MCCKx5] de Radio
 - **Rama 2: Amanoyumi: Aka** (Ninjutsu · nivel 1 · 20 de Chakra). Infusión de chakra que actúa como veneno. Especialidades: Amanoyumi: Murasaki, Ryoushi No Rakuin, Hayai Shotto / Chāji Shotto. *Efecto:* [MCCKx1] de Daño por Turno - [MDESx1] de Reducción de Velocidad
 - **Rama 3: Itten** (Ninjutsu · nivel 1 · 15 de Chakra). Cambio de trayectoria de la flecha. Especialidades: Manzen Shotto, Kusari No Ya (nivel 5), Daburu Ya / Daburu Shotto. *Efecto:* [MCCKx5] de Desvío
@@ -282,7 +282,7 @@ Detalle completo en los archivos `clan-iwa-<clan>.md`.
 - **Jutsu base: Yōton: Kaisekifū No Jutsu** (Ninjutsu). Ceniza que inmoviliza; el Doton gana daño con propiedades Katon. *Efecto:* [MDESx1] de Reducción de Velocidad - [MCCKx1] de Daño al Doton
 - **Rama 1: Yōton: Gomurōpu** (nivel 1). Goma. Especialidades: Gomumari, Gomuheki, Gomudama. *Efecto:* [CCK/2] de Daño
 - **Rama 2: Yōton: Kagandan** (nivel 2). Lava y cal. Especialidades: Sekkaigyō No Jutsu, Shakugaryūgan No Jutsu, Yōgan Gurōbu (nivel 4). *Efecto:* [CCK/2] de Daño
-- **Rama 3: Yōton: Shakuryūhōgan** (nivel 3). Erupciones y armadura de lava. Especialidades: Funka No Hashira (nueva), Yōkai No Jutsu (nivel 4), Shakugaikōken (nivel 5). *Efecto:* [CCKx1] de Daño y Lesión
+- **Rama 3: Yōton: Shakuryūhōgan** (nivel 3). Erupciones y armadura de lava. Especialidades: Funka No Hashira (nueva), Yōkai No Jutsu (nivel 4), Shakugaikōken (nivel 5). *Efecto:* [CCKx1] de Daño - [CCKx1] de Lesión
 
 ### Origami
 
@@ -304,7 +304,7 @@ Detalle completo en los archivos `clan-iwa-<clan>.md`.
 
 - **Afinidad elemental:** Todos
 - **Jutsu base: Oni Keitaigaku** (Taijutsu). Kanabō y cuernos (1 o 2). *Efecto:* [MDESx1] de Control de Chakra e Inteligencia (1 cuerno) - [MDESx1] de Fuerza (2 cuernos) - [MCCKx1] de Chakra Regenerado
-- **Rama 1: Bachiatari Kari** (nivel 1). Kanabō y sangrado. Especialidades: Oni Gokko, Tsugikomu Kanabō, Iki Kanabō (nivel 4). *Efecto:* [CCK/2] de Daño - [MCCKx1] de Daño por Turno (Sangrado)
+- **Rama 1: Bachiatari Kari** (nivel 1). Kanabō y sangrado. Especialidades: Oni Gokko, Tsugikomu Kanabō, Iki Kanabō (nivel 4). *Efecto:* [CCK/2] de Daño - [MCCKx1] de Daño por Turno
 - **Rama 2: Aku No Kousen** (nivel 2). Chakra maldito. Especialidades: Aku No Kyuutai, Kimon, Onitsuki (nivel 4). *Efecto:* [CCK/2] de Daño
 - **Rama 3: Oni Dankai** (nivel 2). Transformaciones. Especialidades: Koudo Oni Dankai, Junsei Oni Dankai (nivel 5), Denrai Oni / Seirei Oni (nivel 5). *Efecto:* mejoras de Oni Keitaigaku sin coste
 
@@ -324,7 +324,7 @@ Detalle completo en los archivos `clan-kumo-<clan>.md`.
 
 - **Afinidad elemental:** Ranton (Raiton y Suiton)
 - **Jutsu base: Ranton: Reihan** (Ninjutsu). Senbon de rayo; menos coste con clima de tormenta. *Efecto:* [MDESx1] de Destreza - [CCK/2] de Daño por Senbon - [MCCKx1] de Reducción de Coste con Clima
-- **Rama 1: Ranton: Reizumi** (nivel 1). Bolas y rayos. Especialidades: Kesshou No Myaku, Ranton: Reizā Sākasu, Ranton: Kōga / Hibana Kyuu (nivel 4). *Efecto:* [CCK/2] de Daño - [MCCKx1] de Daño por Rebote
+- **Rama 1: Ranton: Reizumi** (nivel 1). Bolas y rayos. Especialidades: Kesshou No Myaku, Ranton: Reizā Sākasu, Ranton: Kōga / Hibana Kyuu (nivel 4). *Efecto:* [CCK/2] de Daño - [MCCKx1] de Daño
 - **Rama 2: Ranton: Kouten / Ranton: Reizāmaku** (nivel 2). Defensa de tormenta. Especialidades: Ranton: Raiunkōha, Ranton: Reisenkaku, Kesshou No Sensen. *Efecto:* [CCKx1] de Resistencia
 - **Rama 3: Ranton: Neonraito** (nivel 2). Esferas y bestias de rayo. Especialidades: Raiga Hantingu, Ranton: Renzokusen (nivel 5), Ranton: Rankiryū (nivel 5). *Efecto:* [CCK/2] de Daño repartido entre las Esferas
 
