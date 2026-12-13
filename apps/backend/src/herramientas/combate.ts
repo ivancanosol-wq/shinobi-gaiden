@@ -16,6 +16,10 @@ import {
   resolverAtaque,
   tiradaSigilo,
   aplicarHeridasNPC,
+  tirarIniciativa,
+  accionSenjutsu,
+  type AccionSenjutsu,
+  type ModoSennin,
   aplicarCuracion,
   curacionDe,
   curarSecuelas,
@@ -120,7 +124,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas.',
+        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas.',
       input_schema: esquema({
         rivales: {
           type: 'array',
@@ -171,13 +175,25 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Lo mismo vale para los NPC: si ya lucharon en esta misión, vuelven como quedaron.
       const heridos = (ctx.estado.mision.estado.heridasNPC as Record<string, HeridasNPC> | undefined) ?? {};
       for (const p of c.participantes.slice(1)) aplicarHeridasNPC(p, heridos[p.nombre.toLowerCase()]);
+      // Normas 10.1: Senjutsu para quien lo tiene (el PJ con el árbol; los NPC guardados que lo nombran en su ficha).
+      if (tieneSenjutsuPJ(f.datos)) pj.senjutsu = { puntos: 0, modo: null, reserva: 0 };
+      for (const p of c.participantes.slice(1)) {
+        const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
+        if (g && /senjutsu|sennin|senp[oō]/i.test(JSON.stringify(g.ficha))) p.senjutsu = { puntos: 0, modo: null, reserva: 0 };
+      }
+      // Decisión de Ivan (13-12-2026): quién empieza se tira con la Velocidad.
+      const ini = tirarIniciativa(c);
       await guardarCombate(ctx, c);
+      const tirada = `${f.nombre}: 1d20 (${ini.pj.tirada}) + Velocidad ${ini.pj.velocidad} = ${ini.pj.total} · ${ini.rival.nombre}: 1d20 (${ini.rival.tirada}) + Velocidad ${ini.rival.velocidad} = ${ini.rival.total}`;
       return {
         turno: c.turno,
         estado: estadoCombate(c),
+        iniciativa: tirada,
+        empieza: ini.empieza,
         // Las herramientas de combate llegan en la siguiente ronda de este mismo turno (chat.ts, fases).
-        aviso:
-          'Combate empezado. Ya tienes resolver_ataque, resistir_control, fin_de_turno y las demás de combate: resuelve ahora, en este mismo turno, lo que ha hecho el jugador (decide antes lo que hacen los NPC) y cierra con fin_de_turno.',
+        aviso: ini.empiezaPJ
+          ? 'Combate empezado y empieza el PJ. Enséñale al jugador la tirada de iniciativa, describe dónde está cada uno (13.1, turno 1) y dile que empieza él. Termina ahí tu respuesta: no resuelvas ni lances nada todavía. Cuando el jugador declare, decides lo que hacen los NPC (solo con lo que sabían al empezar el turno) y lo resuelves todo con las herramientas de combate.'
+          : `Combate empezado y empieza ${ini.empieza}. Enséñale al jugador la tirada de iniciativa y describe dónde está cada uno (13.1, turno 1). Ya tienes las herramientas de combate: decide ahora lo que hacen los NPC y lanza sus técnicas con tecnica_npc, pero no resuelvas todavía los impactos sobre el PJ. Cuéntale al jugador lo que le viene encima y pregúntale cómo reacciona y qué hace. En su respuesta lo resuelves todo con resolver_ataque y cierras con fin_de_turno.`,
       };
     },
   };
@@ -492,5 +508,48 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, turno, terminar];
+  const senjutsu: Herramienta = {
+    definicion: {
+      name: 'senjutsu',
+      description:
+        'Senjutsu en combate (normas 10.1), para quien lo tiene. accion: «meditar» (inmóvil y con los ojos cerrados: +1 punto de chakra natural, el doble en la Ciudad de Invocación con ciudad true; clones = Kage Bunshin que meditaban y se deshacen, hasta 3; con más de 10 puntos, estatua); «convertir» (una vez por turno, 50 de Chakra → 1 punto); «entrar_inicial», «entrar_imperfecto», «entrar_perfecto» (hacen falta 3, 5 o 10 puntos; Imperfecto +5 y Perfecto +10 a las estadísticas de cuerpo; el Perfecto gasta 5 puntos al final de cada turno); «salir» (no con más de 7 puntos en Inicial o Imperfecto); «recargar» (1 punto → 25 de Chakra en la reserva del modo: 100, 200 o 300; las técnicas la gastan antes que el Chakra); «potenciar» (1 punto → +[MCCKx2] de Daño a la última técnica lanzada, antes de resolver_ataque). Los Senpō exigen un Modo Sennin.',
+      input_schema: esquema(
+        {
+          participante: { type: 'string' },
+          accion: { type: 'string', enum: ['meditar', 'convertir', 'entrar_inicial', 'entrar_imperfecto', 'entrar_perfecto', 'salir', 'recargar', 'potenciar'] },
+          ciudad: { type: 'boolean' },
+          clones: { type: 'integer' },
+        },
+        ['participante', 'accion'],
+      ),
+      strict: false,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.participante, 'participante');
+      const acc = String(d.accion ?? '');
+      const accion: AccionSenjutsu | null =
+        acc === 'meditar'
+          ? { tipo: 'meditar', ciudad: d.ciudad === true, clones: typeof d.clones === 'number' ? d.clones : 0 }
+          : acc.startsWith('entrar_')
+            ? { tipo: 'entrar', modo: acc.slice(7) as ModoSennin }
+            : ['convertir', 'salir', 'recargar', 'potenciar'].includes(acc)
+              ? ({ tipo: acc } as AccionSenjutsu)
+              : null;
+      if (!accion || (accion.tipo === 'entrar' && !['inicial', 'imperfecto', 'perfecto'].includes(accion.modo))) throw new ErrorHerramienta('«accion» no válida');
+      const r = accionSenjutsu(p, accion);
+      if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+      await guardarCombate(ctx, c);
+      return { resumen: r.resumen, estado: estadoCombate(c) };
+    },
+  };
+
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, turno, terminar, senjutsu];
+}
+
+/** Normas 10.1: el PJ tiene Senjutsu si aprendió su árbol («Senjutsu (Gama)»). */
+function tieneSenjutsuPJ(datos: unknown): boolean {
+  const arboles = ((datos ?? {}) as { arboles?: unknown }).arboles;
+  return Array.isArray(arboles) && arboles.some((a) => /^senjutsu/i.test(String((a as { nombre?: unknown })?.nombre ?? '')));
 }

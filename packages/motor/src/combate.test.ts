@@ -452,3 +452,73 @@ describe("curaciones (normas 14 y decisión de Ivan, 13-12-2026)", () => {
     expect(yo.cuerpoActual.salud).toBe(10);
   });
 });
+
+describe("Senjutsu (normas 10.1)", () => {
+  it("meditar, entrar en modo, reserva que se gasta antes, potenciar y Perfecto que cuesta 5 por turno", async () => {
+    const { accionSenjutsu, pagarChakra, chakraDisponible } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const yo = c.participantes[0]!;
+    expect(accionSenjutsu(yo, { tipo: "meditar" })).toHaveProperty("motivo");
+    yo.senjutsu = { puntos: 0, modo: null, reserva: 0 };
+    accionSenjutsu(yo, { tipo: "meditar", ciudad: true, clones: 3 }); // 2 + 3
+    expect(yo.senjutsu.puntos).toBe(5);
+    expect(accionSenjutsu(yo, { tipo: "entrar", modo: "perfecto" })).toHaveProperty("motivo");
+    accionSenjutsu(yo, { tipo: "entrar", modo: "imperfecto" });
+    expect(yo.cuerpoActual.velocidad).toBe(15);
+    // Conversión: una vez por turno.
+    const antes = yo.chakra;
+    accionSenjutsu(yo, { tipo: "convertir" });
+    expect(yo.chakra).toBe(antes - 50);
+    expect(accionSenjutsu(yo, { tipo: "convertir" })).toHaveProperty("motivo");
+    accionSenjutsu(yo, { tipo: "recargar" });
+    expect(yo.senjutsu).toMatchObject({ puntos: 5, reserva: 25 });
+    expect(chakraDisponible(yo)).toBe(yo.chakra + 25);
+    const ch = yo.chakra;
+    pagarChakra(yo, 30);
+    expect(yo.senjutsu.reserva).toBe(0);
+    expect(yo.chakra).toBe(ch - 5);
+    // Potenciar: +[MCCKx2] (CCK 40 → M2 → +4) a la última técnica.
+    registrarTecnica(yo, tec("KATO001R", "Katon", "Katon", 1, [[10, "de Daño"]]));
+    accionSenjutsu(yo, { tipo: "potenciar" });
+    expect(yo.ultima!.efectos.at(-1)).toEqual({ valor: 4, tipo: "de Daño" });
+    // Con más de 7 no puede salir del Imperfecto; con 4 sí.
+    accionSenjutsu(yo, { tipo: "salir" });
+    expect(yo.senjutsu.modo).toBeNull();
+    expect(yo.cuerpoActual.velocidad).toBe(10);
+  });
+
+  it("más de 10 puntos: estatua; el Perfecto se apaga si no paga", async () => {
+    const { accionSenjutsu } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const yo = c.participantes[0]!;
+    yo.senjutsu = { puntos: 10, modo: null, reserva: 0 };
+    accionSenjutsu(yo, { tipo: "entrar", modo: "perfecto" });
+    finDeTurno(c);
+    expect(yo.senjutsu.puntos).toBe(5);
+    finDeTurno(c);
+    expect(yo.senjutsu.puntos).toBe(0);
+    const av = finDeTurno(c);
+    expect(yo.senjutsu.modo).toBeNull();
+    expect(av.join(" ")).toMatch(/Perfecto: se desactiva/);
+    yo.senjutsu.puntos = 10;
+    expect(accionSenjutsu(yo, { tipo: "meditar" })).toMatchObject({ resumen: expect.stringContaining("estatua") });
+  });
+});
+
+describe("iniciativa (decisión de Ivan, 13-12-2026)", () => {
+  it("1d20 + Velocidad contra el rival más rápido; empate, más Velocidad y luego el PJ", async () => {
+    const { tirarIniciativa } = await import("./combate.js");
+    const rapido = { nombre: "Kaze", atributos: ren.atributos, cuerpo: { ...cuerpo, velocidad: 14 } };
+    const c = empezarCombate(pj, [ren, rapido]);
+    const tiradas = [0.5, 0.2]; // PJ 11, rival 5
+    const ini = tirarIniciativa(c, () => tiradas.shift()!);
+    expect(ini).toMatchObject({ pj: { tirada: 11, velocidad: 10, total: 21 }, rival: { nombre: "Kaze", tirada: 5, total: 19 }, empiezaPJ: true, empieza: "Takeo" });
+    // 17 + 10 = 27 contra 13 + 14 = 27: empata y gana Kaze por Velocidad.
+    const t2 = [0.8, 0.6];
+    expect(tirarIniciativa(c, () => t2.shift()!)).toMatchObject({ empiezaPJ: false, empieza: "Kaze" });
+    expect(c.iniciativa!.empieza).toBe("Kaze");
+    // Misma Velocidad y mismo total: el PJ.
+    const c2 = empezarCombate(pj, [ren]);
+    expect(tirarIniciativa(c2, () => 0.5).empiezaPJ).toBe(true);
+  });
+});

@@ -155,6 +155,9 @@ Juegas **misiones**: historias completas que Claude crea y dirige. Cada misión 
 
 ### 4.2 Misiones normales
 
+- **Pruebas** (decisión de Ivan, 13-12-2026): cuando el PJ intenta algo difícil que no enfrenta a nadie (saltar un barranco, escalar, convencer), a veces se tira **1d20 + el modificador** del atributo que toque contra una dificultad: 10 fácil, 15 normal, 20 difícil. Igualar basta. No se tira por todo: como mucho una prueba por mensaje del narrador. El Sigilo va aparte y se tira siempre que toque (13.6).
+- **El tiempo pasa:** los viajes y las esperas avanzan la fecha del mundo, y una noche de descanso recupera Vida y Chakra (13.10).
+
 Las narra Claude, con encargo de la aldea o sin él, y él decide cuánto duran. El nivel de la tabla es el recomendado para la misión y el mínimo de los enemigos que aparecen.
 
 | Rango | Nivel | Ryos | EXP |
@@ -632,6 +635,7 @@ Puedes aprender todas sus técnicas que quieras.
 
 ### 13.1 Estructura del turno
 
+- **Quién empieza:** al empezar el combate se tira **1d20 + Velocidad** tuya contra la del rival más rápido. Si ganas, empiezas tú; si gana el rival, te cuenta lo que hace y tú reaccionas. En empate empieza quien tenga más Velocidad (y si también empatan, tú).
 - El combate es por turnos: tú declaras las acciones de tu PJ y Claude responde con las de sus NPC.
 - **Duración del turno:** un turno son unos **3 segundos** del mundo. Las técnicas que hablan de segundos de preparación se miden con esta escala.
 - **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que declaras en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Quién impacta antes: primero lo cuerpo a cuerpo, después lo de distancia; si son del mismo tipo, quien tenga más Velocidad (con la misma, quien tenga ventaja de Velocidad o de Destreza, 13.8).
@@ -715,8 +719,8 @@ Puedes aprender todas sus técnicas que quieras.
 
 ### 13.10 Después del combate
 
-- **Recuperación:** al terminar un combate, los PV y el Chakra se quedan como están. El Chakra se recupera entero con unos minutos de descanso sin peligro. Los PV solo se recuperan con curación o con una noche completa de descanso (se recuperan todos), o cuando termina la misión. Claude narra el tiempo que pasa. Lo mismo vale para los NPC.
-- **Efectos:** los de nivel básico desaparecen al terminar el combate; los medios y los críticos, y las Lesiones graves, siguen hasta que el PJ descansa con curación (un ninja médico o una técnica de curación) o termina la misión.
+- **Recuperación** (decisión de Ivan, 13-12-2026): al terminar un combate no se recupera nada: los PV y el Chakra se quedan como están. Una **noche** completa de descanso recupera todos los PV y el Chakra, y al **terminar la misión** se recupera todo. Entre medias, solo las curaciones devuelven PV. Lo mismo vale para los NPC: si vuelven a luchar en la misma misión, lo hacen como quedaron.
+- **Heridas:** el **Sangrado** y la **Lesión** (de cualquier nivel) siguen después del combate hasta que los traten o termine la misión; el resto de efectos acaban con el combate. Un **vendaje** o primeros auxilios curan las leves (básicas); una **técnica sanadora** las cura según su nivel: básica, las leves; media, también las medias; crítica, todas (como la de Katsuyu); el **hospital** las cura todas.
 - **Huir:** se rompe el combate si el que huye supera a sus perseguidores en Velocidad durante un turno completo o logra una acción sigilosa (13.6) fuera de su vista.
 - **Rendirse** (no se puede con el defecto Nunca Eludir):
   - **El PJ:** se rinde declarándolo como una de sus acciones. El combate se detiene si el enemigo acepta la rendición; un NPC con motivos para matarlo (una venganza, Psicopatía, órdenes de no dejar testigos) puede no aceptarla, y entonces el combate sigue.

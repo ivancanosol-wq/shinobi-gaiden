@@ -313,10 +313,10 @@ async function peticionSesion(
     sistema,
     mensajes: historialParaClaude(previos.slice(-MENSAJES_DE_SESION), contenido),
     modelo: MODELO_SESION,
-    herramientas: herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision)),
+    herramientas: herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision), haySenjutsu(estado.mision)),
     // Al empezar o terminar un combate, las de la nueva fase llegan en la siguiente ronda del mismo turno;
     // aplicar_curacion, en cuanto alguien lanza una técnica que cura.
-    herramientasTras: () => herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision)),
+    herramientasTras: () => herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision), haySenjutsu(estado.mision)),
   };
 }
 
@@ -336,6 +336,7 @@ export type FaseNarrador = 'fuera' | 'combate';
 
 /** Solo existen dentro de un combate (enCombate en herramientas/combate.ts). */
 const SOLO_COMBATE = new Set([
+  'senjutsu',
   'resolver_ataque',
   'resistir_control',
   'desactivar_tecnica',
@@ -398,10 +399,16 @@ export function hayCuracion(mision: { estado: Record<string, unknown> } | null |
   return Boolean(mision?.estado.curacion);
 }
 
-export function herramientasNarrador(lista: Herramienta[], fase: FaseNarrador = 'fuera', curacion = true): Herramienta[] {
+/** La herramienta senjutsu solo aparece si alguien del combate tiene Senjutsu. */
+export function haySenjutsu(mision: { estado: Record<string, unknown> } | null | undefined): boolean {
+  const c = mision?.estado.combate as Combate | undefined;
+  return Boolean(c?.participantes.some((p) => p.senjutsu));
+}
+
+export function herramientasNarrador(lista: Herramienta[], fase: FaseNarrador = 'fuera', curacion = true, senjutsu = true): Herramienta[] {
   const fuera = fase === 'combate' ? SOLO_FUERA : SOLO_COMBATE;
   return lista
-    .filter((h) => !fuera.has(h.definicion.name) && (curacion || h.definicion.name !== 'aplicar_curacion'))
+    .filter((h) => !fuera.has(h.definicion.name) && (curacion || h.definicion.name !== 'aplicar_curacion') && (senjutsu || h.definicion.name !== 'senjutsu'))
     .map((h) =>
       SIN_STRICT[fase].has(h.definicion.name) ? { ...h, definicion: { ...h.definicion, strict: false } } : h,
     );

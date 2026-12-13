@@ -49,7 +49,10 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 | Tiradas que piden las normas (Despistado, Traicionable) y azar sin rival | `tirar_dado` (se enseña siempre el resultado) |
 | Cualquier acción contra otro personaje (atacar, controlar, inmovilizar, ilusión, forcejeo) | Es combate: `empezar_combate` y el motor la resuelve con las estadísticas. **Nunca** con `tirar_dado` |
 | Una técnica del PJ / de un NPC | `usar_tecnica` / `tecnica_npc` |
-| Vida y Chakra fuera de combate (daño, curación, descanso) | `cambiar_vida_chakra` |
+| Vida y Chakra fuera de combate (daño, curación) y tratamientos (vendaje, hospital) | `cambiar_vida_chakra` (13.10) |
+| Pasar días en una misión (viajes, esperas, una noche de descanso) | `pasar_dias` (4.3 y 13.10) |
+| Pruebas fuera de combate (saltar, escalar, convencer): de vez en cuando, como mucho una por respuesta | `prueba_atributo` (1d20 + modificador contra 10, 15, 20 o 25; 4.5) |
+| Técnicas sanadoras | `usar_tecnica` o `tecnica_npc`, y después `aplicar_curacion` |
 | Todo el combate | herramientas de combate («Guía: combate») |
 | Bingo | `cambiar_bingo` (Claude decide los puntos con 9.5; el motor pone los topes de 9.3) |
 | Inventario | `cambiar_inventario` (gastar munición o usos, perder, recibir objetos de `objetos.md`; el motor comprueba lo que lleva y el espacio de 15.1) |
@@ -97,7 +100,7 @@ Hay dos fuentes, y las dos se usan para que el mundo sea coherente:
 ### 1.8 La fecha y el tiempo
 
 - La fecha está en `<fecha_del_mundo>` y se dice al empezar cada escena (4.3).
-- El tiempo dentro de una misión (viajes, descansos, esperas) lo narra Claude; los descansos recuperan según 13.10.
+- El tiempo dentro de una misión (viajes, descansos, esperas) lo narra Claude y lo pasa con `pasar_dias`, que avanza la fecha y los cumpleaños; con `descansa`, una noche recupera Vida y Chakra (13.10).
 
 ### 1.9 Cuando el jugador sale del rol
 
@@ -127,9 +130,11 @@ La app la añade al abrir una misión o una sesión.
 
 La app la añade mientras hay un combate en curso; para empezarlo, Claude la lee con `leer_norma`. Las reglas están en las secciones 13 y 14.
 
-1. Decir claramente que empieza el combate.
+1. Decir claramente que empieza el combate y llamar a `empezar_combate` en ese mismo mensaje, antes de resolver nada.
+   - **Iniciativa** (decisión de Ivan, 13-12-2026): el motor tira 1d20 + Velocidad del PJ contra 1d20 + Velocidad del rival más rápido (empate: más Velocidad; si no, el PJ). Claude enseña la tirada. Si gana el PJ, le dice que empieza él y termina el mensaje. Si gana un rival, Claude decide y lanza lo que hacen los NPC, se lo cuenta al jugador sin resolver aún los impactos y le pregunta cómo reacciona; en su respuesta lo resuelve todo.
 2. Guardar con `guardar_npc`, con `combate`, a los NPC importantes que luchen; después, `empezar_combate` (los olvidables iguales pueden ir como grupo, 13.9).
 3. **Cada turno** (13.1): decidir primero lo que hacen los NPC, solo con lo que sabían al empezar el turno; después leer lo que hace el PJ.
+   - **Hide (13.6), de los dos lados:** el Sigilo es una mecánica central. Lo que el jugador marca como [HIDE] no existe para los NPC hasta que se revela: no lo usan para decidir ni para reaccionar. Los NPC también actúan ocultos: Claude avisa de que un NPC hace algo sin contarlo y lo revela al resolverse. Cada acción oculta, del PJ o de un NPC, se resuelve con `tirada_sigilo` contra el rival al que va; si falla, se revela en ese momento. Un Hide por personaje y turno, cuenta como una de sus 3 acciones y su Chakra se paga al declararlo.
 4. Lanzar las técnicas con `usar_tecnica` y `tecnica_npc`, y enfrentar cada una con `resolver_ataque`, una vez por objetivo (la reacción del PJ es la que declara el jugador). Controles e ilusiones: `resistir_control`; curaciones: `aplicar_curacion`; Sigilo: `tirada_sigilo`; regenerar Chakra por Tenketsu: `regenerar_chakra`; pasar a Gigante o Diminuto (o volver): `cambiar_tamano`; Entablar Taijutsu: `entablar_taijutsu`; apagar una técnica mantenida: `desactivar_tecnica`.
 5. Cerrar el turno con `fin_de_turno` y enseñar el estado que devuelve, con lo que el PJ puede percibir de los enemigos (16).
 6. Al acabar, `terminar_combate`, decirlo y volver a narrar libre (13.10).
@@ -213,6 +218,12 @@ Los Ryos y la EXP de cada rango los paga el motor con `terminar_mision` (`packag
 - Al cambiar de estación, si es la de su cumpleaños (sección 5.1), el PJ cumple un año más.
 - El motor adelanta la fecha 30 días al terminar cada misión de aprendizaje y sube la edad si pasa el cumpleaños (`packages/motor/src/calendario.ts`). El resto del tiempo lo narra Claude.
 - Todos los plazos se miden en tiempo del mundo, en días y estaciones de este calendario.
+
+### 4.5 Pruebas fuera de combate
+
+- Decisión de Ivan (13-12-2026): cuando el PJ intenta algo difícil que no enfrenta a nadie, el motor tira 1d20 + el modificador del atributo (6.1) contra la dificultad que pone Claude: 10 fácil, 15 normal, 20 difícil, 25 casi imposible (`prueba_atributo`). Igualar basta.
+- No se tira por todo: solo de vez en cuando, cuando el resultado está en duda y da emoción a la escena; como mucho una por respuesta. El Sigilo es aparte (13.6) y se tira siempre que toque.
+- Las acciones contra otro personaje son combate (13).
 
 ### 4.4 Cronología
 
@@ -727,6 +738,7 @@ En el PJ, estos topes los comprueba el motor al repartir, al aprender y al usar 
 - **Los Senpō son de un solo animal:** como el pacto es único y permanente, el jugador solo tiene los Senpō de su familia. Las técnicas Senpō no van en los árboles de invocación ni de clan.
 - **Chakra natural:** el usuario reúne **puntos de chakra natural** meditando (inmóvil y con los ojos cerrados): **1 punto por turno, máximo 10**. Si supera 10, pierde el control y se convierte en **estatua** de su pacto. En una Ciudad de Invocación se reúne el doble. Hasta **3 Kage Bunshin** pueden meditar por él y le entregan sus puntos al ser destruidos. Gastar **1 punto** potencia un jutsu con [MCCKx2] de daño.
 - **Modos Sennin:** **Inicial** (se entra con 3 puntos; con más de 7 ya no se puede salir voluntariamente), **Imperfecto** (se entra con 5 puntos; mismo límite de 7) y **Perfecto** (se entra con 10 puntos y gasta 5 por turno; se desactiva si no se pueden pagar al final del turno). Dan **+5** (Imperfecto) y **+10** (Perfecto) a las estadísticas de cuerpo, sin límite, mientras duren. Los Senpō exigen estar en un modo Sennin.
+- En combate lo lleva el motor con `senjutsu` (meditar, convertir, entrar y salir de los modos, recargar la reserva y potenciar), que solo aparece si alguien del combate tiene Senjutsu. Decisiones de Claude a falta de norma: entrar en un modo exige tener los puntos, no los gasta; la reserva del modo se gasta antes que el Chakra propio.
 - **Conversión de chakra:** una vez por turno se pueden convertir 50 de chakra propio en 1 punto de chakra natural; y 1 punto de chakra natural recupera 25 de chakra en una reserva extra de 100 (Inicial), 200 (Imperfecto) o 300 (Perfecto).
 
 ### 10.2 Técnicas de aldea
@@ -849,8 +861,8 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 
 ### 13.10 Después del combate
 
-- **Recuperación:** al terminar un combate, los PV y el Chakra se quedan como están. El Chakra se recupera entero con unos minutos de descanso sin peligro. Los PV solo se recuperan con curación o con una noche completa de descanso (se recuperan todos), o cuando termina la misión. Claude narra el tiempo que pasa y lo aplica con `cambiar_vida_chakra` y su `descanso` (corto: Chakra lleno; noche: PV y Chakra llenos; curación: quita los efectos medios y críticos); al terminar la misión, el motor deja Vida y Chakra al máximo. Lo mismo vale para los NPC.
-- **Efectos:** los de nivel básico desaparecen al terminar el combate; los medios y los críticos, y las Lesiones graves, siguen hasta que el PJ descansa con curación (un ninja médico o una técnica de curación) o termina la misión. El motor los guarda al terminar el combate (`terminar_combate`) y el PJ entra con ellos en el siguiente combate de la misión.
+- **Recuperación** (decisión de Ivan, 13-12-2026): al terminar un combate no se recupera nada; los PV y el Chakra se quedan como están. Una noche completa de descanso recupera todos los PV y el Chakra (`pasar_dias` con `descansa`), y al terminar la misión el motor lo deja todo al máximo. Entre medias, solo las curaciones devuelven PV. Lo mismo vale para los NPC: el motor guarda cómo quedan (`heridasNPC` de la misión) y vuelven así al siguiente combate de la misión; tras una noche recuperan PV y Chakra.
+- **Heridas** (decisión de Ivan, 13-12-2026): el Sangrado y la Lesión, de cualquier nivel (la Lesión grave es una Lesión crítica), siguen hasta que los traten o termine la misión; el resto de efectos acaba con el combate. El motor los guarda en `terminar_combate` y el PJ entra con ellos en el siguiente combate. Curan: vendaje o primeros auxilios, las leves (`cambiar_vida_chakra` con `tratamiento` «vendaje»); hospital, todas («hospital»); una técnica sanadora, según su nivel por Intensidad (básica las leves, media también las medias, crítica todas), con `aplicar_curacion`.
 - **Nunca Eludir** (sección 7): quien tiene este defecto no puede huir ni rendirse.
 - **Huir:** se rompe el combate si el que huye supera a sus perseguidores en Velocidad durante un turno completo o logra una acción sigilosa (13.6) fuera de su vista.
 - **Rendirse:**
@@ -862,7 +874,7 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 ## 14. Efectos y estadísticas de cuerpo en combate
 
 Los efectos al cuerpo los aplica el motor en combate (`packages/motor/src/combate.ts`; tabla completa en `normas-jugador.md`, 14). Para narrarlos:
-- **Salud:** mejora las curaciones. **Sangrado** baja la Salud, turno a turno si es medio o crítico. **Infección** se expulsa con ayuda médica o sangrando.
+- **Salud:** mejora las curaciones: «Curación» va por Intensidad y recupera Salud ×1, ×5 o ×10 en PV (básica, media, crítica); «Vida curada» son PV directos; «Salud Curada» devuelve puntos de Salud. El nivel de la cura decide qué heridas cierra (13.10). Lo calcula `aplicar_curacion`, que solo aparece cuando alguien ha lanzado una técnica que cura. **Sangrado** baja la Salud, turno a turno si es medio o crítico. **Infección** se expulsa con ayuda médica o sangrando.
 - **Velocidad:** movimiento y salto (6.2); una caída desde más altura que la Velocidad causa Lesión. **Lesión** baja la Velocidad. **Parálisis** la baja y a 0 deja inmóvil, sin usar ni las manos.
 - **Tenketsu:** regenera 4 × Tenketsu de chakra, una vez por turno, en un segundo sin gastar chakra y sin poder defenderse; se hace con `regenerar_chakra`, que suma las técnicas que la aumentan. **Bloqueo** cierra tenketsu y la reduce. **Restricción** limita el nivel de jutsu.
 - **Sigilo:** 13.6. **Mareo** lo baja y a 0 deja inconsciente. **Confusión** lo baja y se recupera 1 por turno.
