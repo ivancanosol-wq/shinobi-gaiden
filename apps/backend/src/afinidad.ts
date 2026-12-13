@@ -4,7 +4,7 @@
  * de los 3 caminos)»; Jiki: «hay que elegir uno de los dos como elemento inicial».
  */
 
-const ELEMENTOS = ['Katon', 'Fūton', 'Doton', 'Suiton', 'Raiton'] as const;
+const ELEMENTOS = ['Katon', 'Fuuton', 'Doton', 'Suiton', 'Raiton'] as const;
 const NUMEROS: Record<string, number> = { uno: 1, una: 1, dos: 2, tres: 3, '1': 1, '2': 2, '3': 3 };
 
 export interface EleccionAfinidad {

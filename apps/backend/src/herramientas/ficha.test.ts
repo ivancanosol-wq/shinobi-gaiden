@@ -211,7 +211,7 @@ describe('afinidad con elección (resumen de clanes)', () => {
   it('lee cuántos elementos hay que elegir y entre cuáles', async () => {
     const { eleccionAfinidadDe } = await import('../afinidad.js');
     expect(eleccionAfinidadDe('Raiton, Katon o Suiton (elegir 2 de los 3 caminos)')).toMatchObject({ cuantos: 2, opciones: ['Katon', 'Suiton', 'Raiton'] });
-    expect(eleccionAfinidadDe('Shakuton (Katon y Fūton obligatorios; se elige uno como inicial)')).toMatchObject({ cuantos: 1, opciones: ['Katon', 'Fūton'] });
+    expect(eleccionAfinidadDe('Shakuton (Katon y Fuuton obligatorios; se elige uno como inicial)')).toMatchObject({ cuantos: 1, opciones: ['Katon', 'Fuuton'] });
     expect(eleccionAfinidadDe('Todos')).toBeNull();
     expect(eleccionAfinidadDe('Jinton de velocidad (Raiton obligatorio como elemento primario)')).toBeNull();
   });

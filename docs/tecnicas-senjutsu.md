@@ -102,7 +102,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
   - **Efecto:** [CCKx1] de Daño - Lesión grave - 30 metros de Alcance
 
 - **Senpō: Goemon** (Especialidad · Nivel 5 · 100 de Chakra · SPGA303E)
-  - Requiere el Modo Sennin Inicial. Shima y Fukasaku se colocan en los hombros del usuario (se invocan un momento si no estaban). El usuario exhala una inmensa cantidad de aceite que Shima prende y Fukasaku aviva con Fūton, formando olas de hasta diez metros que arrollan un área de 40x40 metros, causan severas quemaduras durante 3 turnos y dejan un lago de aceite en llamas que sigue quemando a quien permanezca dentro.
+  - Requiere el Modo Sennin Inicial. Shima y Fukasaku se colocan en los hombros del usuario (se invocan un momento si no estaban). El usuario exhala una inmensa cantidad de aceite que Shima prende y Fukasaku aviva con Fuuton, formando olas de hasta diez metros que arrollan un área de 40x40 metros, causan severas quemaduras durante 3 turnos y dejan un lago de aceite en llamas que sigue quemando a quien permanezca dentro.
   - **Efecto:** [CCKx2] de Daño - [MCCKx1] de Daño por Turno - [MCCKx10] de Radio
 
 **Mejoras**
@@ -431,7 +431,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
   - **Efecto:** [MCCKx5] de Rango de Detección de Chakra
 
 - **Senpō: Doku-Kyū Shotto** (Especialidad · Nivel 4 · 60 de Chakra · SPSA302E)
-  - Requiere el Modo Sennin Imperfecto. El usuario forma 4 esferas de 50 centímetros que alcanzan hasta 50 metros; al impactar destilan un gas venenoso de 5 metros de radio que nubla la visión (no se ve a más de 5 metros). El gas dura 4 turnos, daña a quien esté dentro (salvo al usuario) y se disipa con Fūton o jutsus que muevan masas de aire.
+  - Requiere el Modo Sennin Imperfecto. El usuario forma 4 esferas de 50 centímetros que alcanzan hasta 50 metros; al impactar destilan un gas venenoso de 5 metros de radio que nubla la visión (no se ve a más de 5 metros). El gas dura 4 turnos, daña a quien esté dentro (salvo al usuario) y se disipa con Fuuton o jutsus que muevan masas de aire.
   - **Efecto:** [MCCKx1] de Daño por Turno - [MCCKx5] de Radio - [MDESx2] de Reducción de Visión
 
 - **Senpō: Dokubutsu Kyūnyū / Doku Kikan No Gisei** (Especialidad · Nivel 5 · 35 de Chakra por Turno (Dokubutsu Kyūnyū), 100 de Chakra (Doku Kikan No Gisei) · SPSA303E)

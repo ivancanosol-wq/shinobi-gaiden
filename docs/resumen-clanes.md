@@ -60,7 +60,7 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 
 ### Sarutobi
 
-- **Afinidad elemental:** Katon, Fūton, Doton
+- **Afinidad elemental:** Katon, Fuuton, Doton
 - **Jutsu base: Hi No Ishi** (Pasiva). Desde su infancia, los Sarutobi son criados bajo los ideales de la Voluntad de Fuego, convirtiéndose en fervientes protectores de sus tierras y de la aldea. Este profundo lazo con Konoha se refleja en combate, donde su espíritu arde más fuerte que el de cualquier otro. Los Sarutobi nunca dejan de hablar ni de recordar la Voluntad de Fuego, que los define como guerreros y como clan. *Efecto:* [MCCKx1] de Daño/Resistencia
 - **Rama 1: Hien** (Fuuton · nivel cero · 35 de Chakra, 25 de Chakra por Turno). El Sarutobi es capaz de recubrir armas pequeñas con chakra, lo que les otorga el efecto Ráfaga, incrementando su sangrado para todos los jutsus con efecto Ráfaga. *Efecto:* [MDESx1] de Sangrado por Ráfaga
 - **Rama 2: Katon: Haisekishō** (Katon · nivel 3 · 45 de Chakra). El usuario genera una nube de cenizas frente a sí, cubriendo el área y provocando que cualquier persona dentro o detrás de ella tenga su visión seriamente reducida. *Efecto:* [CCKx1] de Daño - [MCCKx3] de Radio
@@ -158,7 +158,7 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 
 ### Yuki
 
-- **Afinidad elemental:** Suiton, Fūton (Hyōton)
+- **Afinidad elemental:** Suiton, Fuuton (Hyōton)
 - **Jutsu base: Hyōton**. El Hyōton es una naturaleza de chakra avanzada que se origina de la fusión simultánea de Suiton (Agua) y Fuuton (Viento), dando lugar al elemento hielo. Esta combinación permite generar y manipular estructuras de hielo mediante la compresión y enfriamiento del agua a través del viento, integrando tanto los Efectos de Presión del Suiton como los Efectos de Ráfaga del Fuuton. *Efecto:* [MCCKx1] de Turnos de Duración del Jutsu - [MCCKx10] de Daño por Ventaja Elemental: Katon y/o Raiton
 - **Rama 1: Hyōton: Kōri No Tate** (Hyoton · nivel 1 · 15 de Chakra). El usuario moldea chakra Hyōton tras la ejecución de sellos, generando una estructura de hielo de tamaño humano en un punto dentro de un radio de hasta 1 metro a su alrededor, la cual actúa como una barrera defensiva capaz de interceptar ataques directos. *Efecto:* [CCKx1] de Resistencia - [MCCKx1] de Estructuras Simultaneas
 - **Rama 2: Hyōton: Kōri Shunpō** (Hyoton · nivel cero · 5 de Chakra). El usuario canaliza chakra Hyōton hacia sus pies, reduciendo la fricción entre su cuerpo y la superficie mediante una fina capa de hielo, lo que le permite potenciar explosivamente su desplazamiento al ejecutar un Salto. *Efecto:* [MDESx1] de Velocidad
@@ -170,7 +170,7 @@ Detalle completo en los archivos `clan-suna-<clan>.md`.
 
 ### Jiki
 
-- **Afinidad elemental:** Jiton (Kekkei Genkai), que fusiona Fūton y Doton; hay que elegir uno de los dos como elemento inicial.
+- **Afinidad elemental:** Jiton (Kekkei Genkai), que fusiona Fuuton y Doton; hay que elegir uno de los dos como elemento inicial.
 - **Jutsu base: Jiton: Kurogane No Jutsu** (Pasiva). Los Jiki controlan la Satetsu (arena metálica) con un campo magnético de chakra. Portan 2 Unidades de Satetsu y cada técnica exige un mínimo de Unidades disponibles. Resistencia extra en defensas Jiton y sentido de orientación perfecto. *Efecto:* [MCCKx5] de Rango del Campo Magnético - [MCCKx1] de Resistencia en Defensas Jiton
 - **Rama 1: Jiton: Sensa Kaibyō** (Yang · nivel 1 · 25 de Chakra, 15 de Chakra por Turno). Detección de todo movimiento dentro del campo magnético. Especialidades: Sabaku Tansaku (rastreo), Sabakuha (recolectar Satetsu), Shinra Banshō (material propio). *Efecto:* [MCCKx1] de Reducción de Sigilo Oponente - [MCCKx5] de Rango
 - **Rama 2: Jiton: Sabaku No Yoroi** (Doton · nivel 1 · 30 de Chakra, 20 de Chakra por Turno). Armadura fina de Satetsu, escudos y cúpulas. Especialidades: Sabaku Bunshin, Sabaku Fuyū, Raijinga (gigante de arena, nivel 3). *Efecto:* [CCKx1] de Resistencia
@@ -186,15 +186,15 @@ Detalle completo en los archivos `clan-suna-<clan>.md`.
 
 ### Tatsumaki
 
-- **Afinidad elemental:** Fūton
-- **Jutsu base: Kyodai Sensu** (Pasiva). Abanico gigante de 3 lunas que permite lanzar jutsus Fūton sin sellos, desvía armas arrojadizas y aumenta el daño Fūton. *Efecto:* [MCCKx1] de Daño Fūton - [MDESx1] de Destreza por Luna (desde la segunda)
-- **Rama 1: Fuudageki** (Fūton · nivel 1 · 25 de Chakra). Ráfagas de viento cortantes. Especialidades: Kamaitachi / Dai Kamaitachi, Ookamaitachi, Tatsu No Oshigoto (nivel 5). *Efecto:* [CCK/2] de Daño - [MCCKx1] de Radio
-- **Rama 2: Kakeami / Ookakeami** (Fūton · nivel 1 · 30 de Chakra). Cortes finos y redes de viento con sangrado. Especialidades: Senkou Hanabi, Tatsumaki Ouji, Gōfū Bōheki. *Efecto:* [CCK/2] de Daño - [MCCKx1] de Sangrado
-- **Rama 3: Kuchiyose: Kamatari** (Fūton · nivel 1 · 35 de Chakra, 25 de Chakra por Turno). Espíritu comadreja ancestral que potencia los jutsus. Especialidades: Tamashī No Kyōmei (nivel 4), Kirikiri Mai (nivel 5), Kaze No Kotoba. *Efecto:* [MDESx1] de Destreza - [MCCKx1] de Daño
+- **Afinidad elemental:** Fuuton
+- **Jutsu base: Kyodai Sensu** (Pasiva). Abanico gigante de 3 lunas que permite lanzar jutsus Fuuton sin sellos, desvía armas arrojadizas y aumenta el daño Fuuton. *Efecto:* [MCCKx1] de Daño Fuuton - [MDESx1] de Destreza por Luna (desde la segunda)
+- **Rama 1: Fuudageki** (Fuuton · nivel 1 · 25 de Chakra). Ráfagas de viento cortantes. Especialidades: Kamaitachi / Dai Kamaitachi, Ookamaitachi, Tatsu No Oshigoto (nivel 5). *Efecto:* [CCK/2] de Daño - [MCCKx1] de Radio
+- **Rama 2: Kakeami / Ookakeami** (Fuuton · nivel 1 · 30 de Chakra). Cortes finos y redes de viento con sangrado. Especialidades: Senkou Hanabi, Tatsumaki Ouji, Gōfū Bōheki. *Efecto:* [CCK/2] de Daño - [MCCKx1] de Sangrado
+- **Rama 3: Kuchiyose: Kamatari** (Fuuton · nivel 1 · 35 de Chakra, 25 de Chakra por Turno). Espíritu comadreja ancestral que potencia los jutsus. Especialidades: Tamashī No Kyōmei (nivel 4), Kirikiri Mai (nivel 5), Kaze No Kotoba. *Efecto:* [MDESx1] de Destreza - [MCCKx1] de Daño
 
 ### Pakura
 
-- **Afinidad elemental:** Shakuton (Katon y Fūton obligatorios; se elige uno como inicial)
+- **Afinidad elemental:** Shakuton (Katon y Fuuton obligatorios; se elige uno como inicial)
 - **Jutsu base: Pasiva Pakura** (Pasiva). Sangre a 50 °C: quema al contacto y da resistencia a Katon. *Efecto:* [MCCKx1] de Daño por Sangre - [MCCKx1] de Resistencia a Katon
 - **Rama 1: Nekketsu No Jutsu** (Nintaijutsu · nivel 1 · 30 de Chakra, 25 de Chakra por Turno). Cuerpo ardiente que quema al contacto. Especialidades: Futto Moyasu, Kaseigan-So, Kottan (nivel 5). *Efecto:* [MCCKx2] de Daño
 - **Rama 2: Boru Kasai No Jutsu** (Shakuton · nivel 1 · 15 de Chakra por Sol). Soles que se lanzan y explotan. Especialidades: Hinotama, Kajosatsu (nivel 4), Shokyaku No Bureizu (nivel 5). *Efecto:* [CCK/2] de Daño repartido entre los Soles - [MCCKx5] de Rango
@@ -262,15 +262,15 @@ Detalle completo en los archivos `clan-iwa-<clan>.md`.
 
 ### Iburi
 
-- **Afinidad elemental:** Todos, excepto Fūton
-- **Jutsu base: Kemukan** (Pasiva). Ver y sentir dentro del humo del clan; resistencia al Fūton en estado de Humo. *Efecto:* visión total dentro del humo - [MCCKx1] de Resistencia al Fūton en estado de Humo
+- **Afinidad elemental:** Todos, excepto Fuuton
+- **Jutsu base: Kemukan** (Pasiva). Ver y sentir dentro del humo del clan; resistencia al Fuuton en estado de Humo. *Efecto:* visión total dentro del humo - [MCCKx1] de Resistencia al Fuuton en estado de Humo
 - **Rama 1: Kerumi No Henka** (nivel 1). Transformación en humo. Especialidades: Kerumi Nakami / Sumōkushuriken, Kerumi Dasshutsu Suru, Kerumi Datsu Busshitsu-Ka. *Efecto:* [CCKx1] de Resistencia - [MDESx1] de Velocidad
 - **Rama 2: Kerumi No Jutsu** (nivel 1). Nube de humo. Especialidades: Kerumi No Baratsuki, Kerumi No Keimusho, Taihen Kerumi No Arashi (nivel 5). *Efecto:* [MCCKx5] de Radio - [MDESx1] de Reducción de Visión
 - **Rama 3: Kerumi Yoriai** (nivel 1). Presa de humo. Especialidades: Kerumi No Bunshin, Iburi No Hogo, Ibushimi No Jutsu (nivel 4). *Efecto:* [MDESx1] de Inmovilización
 
 ### Ryotenbin
 
-- **Afinidad elemental:** Jinton de polvo (Doton, Katon y Fūton)
+- **Afinidad elemental:** Jinton de polvo (Doton, Katon y Fuuton)
 - **Jutsu base: Jinton: Mōmoku** (Ninjutsu). Ráfaga de polvo que ciega; flotación ligera. *Efecto:* [MDESx1] de Reducción de Visión - [MCCKx1] de Resistencia a Caídas
 - **Rama 1: Jinton: Bunsan** (nivel 2). Bolitas de polvo. Especialidades: Jinmu No Kiri, Genkai Hakuri No Jutsu, Genkai Hakuri: Hashira (nivel 5). *Efecto:* [CCK/2] de Daño
 - **Rama 2: Jinton: Fujō No Jutsu** (nivel 1). Vuelo con polvo. Especialidades: Kasumi No Kumo, Kōka No Hane, Chiri No Shunpo. *Efecto:* [MDESx1] de Reducción de Velocidad en Vuelo

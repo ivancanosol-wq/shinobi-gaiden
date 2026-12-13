@@ -21,7 +21,7 @@ Este archivo reúne el lore de la partida. La base es el **canon de Naruto** (la
 ## 3. Chakra y las artes shinobi [CANON]
 
 - **Chakra:** energía que nace de combinar la energía física y la espiritual. Se moldea con sellos de mano y se usa en **ninjutsu**, **genjutsu** (ilusiones) y **taijutsu** (combate cuerpo a cuerpo).
-- **Elementos básicos:** Katon (fuego), Fūton (viento), Raiton (rayo), Doton (tierra) y Suiton (agua). Cada uno tiene ventaja sobre otro. Se pueden combinar para dar origen a **Kekkei Genkai** (como Hyōton o Mokuton) y, con tres elementos, **Kekkei Tōta**.
+- **Elementos básicos:** Katon (fuego), Fuuton (viento), Raiton (rayo), Doton (tierra) y Suiton (agua). Cada uno tiene ventaja sobre otro. Se pueden combinar para dar origen a **Kekkei Genkai** (como Hyōton o Mokuton) y, con tres elementos, **Kekkei Tōta**.
 - **Yin y Yang:** el espíritu y la vida/forma física. Juntos forman el **Yin-Yang**, la base de las técnicas más poderosas.
 - **Dōjutsu:** técnicas oculares de algunos clanes (Sharingan, Byakugan, Rinnegan).
 - **Tenketsu:** puntos del cuerpo por donde sale y entra el chakra.
@@ -62,7 +62,7 @@ Cada gran país tiene una aldea oculta y un líder con título de Kage. La parti
 ### Suna (Sunagakure) · País del Viento
 - Líder: **Kazekage**. Aldea del desierto, famosa por sus marionetistas y sus venenos.
 - País pobre en recursos, ligado a Konoha por una alianza formada después de la invasión de Orochimaru. **Gaara**, antiguo jinchūriki, fue el Quinto Kazekage.
-- Especialidad: Fūton, marionetas, venenos e imanes (Jiton).
+- Especialidad: Fuuton, marionetas, venenos e imanes (Jiton).
 
 ### Iwa (Iwagakure) · País de la Tierra
 - Líder: **Tsuchikage**. Aldea de montañas rocosas y gran rivalidad con Konoha desde las guerras.

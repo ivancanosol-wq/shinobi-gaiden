@@ -15,7 +15,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Rama 1 (camino Raiton: Kuroi Kaminari)
 
 - **Gensora Shinban: Kuroraiheki** (Ninjutsu · Nivel 2 · 30 de Chakra · HYOU001R)
-  - Tras una tanda de sellos, el usuario genera un muro de Kuroi Kaminari de 2 metros de alto y 3 de ancho, que dura 3 turnos y no tiene debilidad ante el Fūton. Desde esta técnica puede generar cualquier técnica de este camino.
+  - Tras una tanda de sellos, el usuario genera un muro de Kuroi Kaminari de 2 metros de alto y 3 de ancho, que dura 3 turnos y no tiene debilidad ante el Fuuton. Desde esta técnica puede generar cualquier técnica de este camino.
   - **Efecto:** [CCKx1] de Resistencia
 
 **Especialidades**

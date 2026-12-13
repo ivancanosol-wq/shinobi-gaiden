@@ -2,7 +2,7 @@
 
 Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama permite elegir 2 de sus 6 mejoras.
 
-**Afinidad elemental:** Jinton (Doton, Katon y Fūton). **Se puede enseñar como estilo:** No (depende de rasgos biológicos).
+**Afinidad elemental:** Jinton (Doton, Katon y Fuuton). **Se puede enseñar como estilo:** No (depende de rasgos biológicos).
 
 ### Jutsu base del árbol
 

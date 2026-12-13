@@ -71,7 +71,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Rama 3
 
 - **Bunkai** (Ninjutsu · Nivel 2 · 30 de Chakra, 15 de Chakra por Turno · TAJU003R)
-  - Tras dos segundos de concentración, el usuario potencia una de sus shirasaya con chakra elemental y consigue beneficios y más daño al atacar con ella, a su elección y siempre que tenga el elemento. Katon: filo al rojo vivo que causa quemadura. Fūton: filo más cortante, que aumenta el daño de corte. Raiton: filo cubierto de rayos, que aumenta el daño de perforación. Doton: filo cubierto de piedras aserradas, que causa sangrado durante los dos turnos siguientes. Suiton: filo cubierto de agua, que aumenta la Destreza. Con mayor dominio, por el doble de coste, potencia una segunda espada a la vez, incluso con otro elemento.
+  - Tras dos segundos de concentración, el usuario potencia una de sus shirasaya con chakra elemental y consigue beneficios y más daño al atacar con ella, a su elección y siempre que tenga el elemento. Katon: filo al rojo vivo que causa quemadura. Fuuton: filo más cortante, que aumenta el daño de corte. Raiton: filo cubierto de rayos, que aumenta el daño de perforación. Doton: filo cubierto de piedras aserradas, que causa sangrado durante los dos turnos siguientes. Suiton: filo cubierto de agua, que aumenta la Destreza. Con mayor dominio, por el doble de coste, potencia una segunda espada a la vez, incluso con otro elemento.
   - **Efecto:** [MCCKx1] de Daño o Destreza según el Elemento
 
 **Especialidades**

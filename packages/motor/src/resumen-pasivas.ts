@@ -18,7 +18,7 @@ const RESUMENES: Record<string, string> = {
   // Clanes de Konoha
   ABUR101B: 'Llevas enjambres de Kikaichū que atacan como armas y bloquean los tenketsu del rival.',
   AKIM101B: 'Tienes puntos de Gordura que suben el daño de tus jutsus Akimichi; si llegan a 0, lo pierdes.',
-  SARU101B: 'Defendiendo Konoha ganas daño y resistencia (el doble si proteges algo); eliges Katon, Fūton o Doton sin tirar.',
+  SARU101B: 'Defendiendo Konoha ganas daño y resistencia (el doble si proteges algo); eliges Katon, Fuuton o Doton sin tirar.',
   SNJU101B: 'Acumulas chakra en el sello Byakugō; al liberarlo usas los efectos especiales de tus especialidades.',
   // Clanes de Kiri
   AKIZ101B: 'Sois un solo personaje en dos cuerpos: os movéis por separado, pero atacáis como uno.',
@@ -36,10 +36,10 @@ const RESUMENES: Record<string, string> = {
   PAKU101B: 'Tu sangre quema a quien la toca y resistes las técnicas Katon.',
   SHIJ101B: 'Tocas melodías con chakra con tu instrumento para ayudar o perjudicar a quien las oye.',
   SHOK101B: 'Tus técnicas cambian de día y de noche; con poco Chakra ganas Control (de día) o Velocidad (de noche).',
-  TATS101B: 'Usas un abanico gigante: Fūton sin sellos, y cada luna abierta da más daño y desvía ataques.',
+  TATS101B: 'Usas un abanico gigante: Fuuton sin sellos, y cada luna abierta da más daño y desvía ataques.',
   YOIC101B: 'Disparas flechas de chakra con un arco imaginario; tus técnicas Amanoyumi se hacen sobre ellas.',
   // Clanes de Iwa
-  IBUR101B: 'Ves y sientes todo lo que pasa dentro del humo y resistes el Fūton en estado de Humo.',
+  IBUR101B: 'Ves y sientes todo lo que pasa dentro del humo y resistes el Fuuton en estado de Humo.',
   KAMI101B: 'Invocas enjambres de abejas que atacan, y resistes los venenos.',
 };
 

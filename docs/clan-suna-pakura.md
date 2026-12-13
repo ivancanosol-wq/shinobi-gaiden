@@ -2,12 +2,12 @@
 
 Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama permite elegir 2 de sus 6 mejoras.
 
-**Afinidad elemental:** Shakuton (Kekkei Genkai que fusiona Katon y Fūton); ambos elementos son obligatorios y se elige uno como inicial. **Se puede enseñar como estilo:** No (depende de rasgos biológicos).
+**Afinidad elemental:** Shakuton (Kekkei Genkai que fusiona Katon y Fuuton); ambos elementos son obligatorios y se elige uno como inicial. **Se puede enseñar como estilo:** No (depende de rasgos biológicos).
 
 ### Jutsu base del árbol
 
 - **Pasiva Pakura** (Pasiva · Nivel cero · Sin coste indicado · PAKU101B)
-  - La sangre de los Pakura se mantiene siempre a 50 grados centígrados y forma el elemento Shakuton (Quemar), resultado de Katon y Fūton. Su temperatura y su total control de la llama les dan resistencia a las técnicas Katon. Además, su sangre quema al contacto: quien la toque recibe daño por quemadura.
+  - La sangre de los Pakura se mantiene siempre a 50 grados centígrados y forma el elemento Shakuton (Quemar), resultado de Katon y Fuuton. Su temperatura y su total control de la llama les dan resistencia a las técnicas Katon. Además, su sangre quema al contacto: quien la toque recibe daño por quemadura.
   - **Efecto:** [MCCKx1] de Daño por Sangre - [MCCKx1] de Resistencia a Katon
 
 ### Rama 1

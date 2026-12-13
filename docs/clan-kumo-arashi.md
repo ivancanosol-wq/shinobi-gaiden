@@ -42,7 +42,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Rama 2
 
 - **Ranton: Kouten / Ranton: Reizāmaku** (Ninjutsu · Nivel 2 · 45 de Chakra (Kouten), 60 de Chakra (Reizāmaku) · ARAS002R)
-  - Kouten: tras una tanda de sellos, el shinobi genera una capa de chakra Ranton que recubre su cuerpo durante 2 turnos. Bloquea armas arrojadizas, cortantes o contundentes de metal, así como un taijutsu por turno de nivel igual o inferior, desviándolo con una leve descarga que no causa daño, y reduce el daño de ninjutsus (el Fūton la ignora). Reizāmaku (el shinobi carga los puños con chakra brillante y los clava en el suelo): crea un segundo después una formación de plasma, a elegir entre una barrera de 2 metros de alto y 3 de ancho, o un cubo de 2x2 abierto por arriba que se cierra tras dos segundos.
+  - Kouten: tras una tanda de sellos, el shinobi genera una capa de chakra Ranton que recubre su cuerpo durante 2 turnos. Bloquea armas arrojadizas, cortantes o contundentes de metal, así como un taijutsu por turno de nivel igual o inferior, desviándolo con una leve descarga que no causa daño, y reduce el daño de ninjutsus (el Fuuton la ignora). Reizāmaku (el shinobi carga los puños con chakra brillante y los clava en el suelo): crea un segundo después una formación de plasma, a elegir entre una barrera de 2 metros de alto y 3 de ancho, o un cubo de 2x2 abierto por arriba que se cierra tras dos segundos.
   - **Efecto:** [CCKx1] de Resistencia
 
 **Especialidades**
