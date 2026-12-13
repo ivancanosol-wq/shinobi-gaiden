@@ -18,6 +18,7 @@ import {
   buscarParticipante,
   motivoCooldown,
   registrarTecnica,
+  gratisPorEspecialidad,
   atributosEnCombate,
   motivoSoloDefensa,
   textoEfecto,
@@ -71,6 +72,7 @@ import { normalizar } from '../documentos.js';
 import { calcularEstado, leerAtributos } from '../estado.js';
 import { hechosParaNarrador } from '../memoria.js';
 import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
+import { especialidadesDelPJ, prestamoDeMejoras } from '../especialidades.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
 import { catalogoTienda, compradorDe } from '../tienda.js';
 import { inventarioDe } from '../ficha-datos.js';
@@ -328,6 +330,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
           variante: { type: 'string', description: 'Solo técnicas de aldea y generales: variante aprendida que usa.' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta una de las 3 acciones.' },
+          prestadas: {
+            type: 'array',
+            items: { type: 'integer' },
+            description: 'Solo con una especialidad que presta mejoras de otra técnica (Gōka Fūyō, Aramijutsu, Suiatsu Renkei, Kinzoku Raijutsu): posiciones (0-5) de las mejoras compradas de esa otra técnica.',
+          },
         },
         ['id', 'modo', 'mejoras', 'extra', 'motivo'],
       ),
@@ -373,11 +380,12 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const { barras: b } = calcularEstado({ ...ctx.partida, misionActiva: null });
         let chakraS = Math.max(0, Math.min(b!.chakraMax, f.chakraActual - coste));
         let avisoS: string | null = null;
+        let espS: string[] = [];
         if (combateS && yoS) {
           avisoS = accionEnCombate(yoS, suelta.id, reaccionDe(d), usoS.nivel, modo === 'mantener');
           pagarChakra(yoS, coste); // primero la reserva del Modo Sennin (normas 10.1)
           chakraS = yoS.chakra;
-          registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
+          espS = registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
           await guardarCombate(ctx, combateS);
         } else {
           await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: chakraS });
@@ -392,6 +400,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ...(usoS.pasivas.length ? { pasivas: usoS.pasivas.map((p) => `${p.nombre}: −${p.descuento}`).join(', '), sinPasivas: usoS.sinPasivas } : {}),
           chakra: `${chakraS} / ${b!.chakraMax}`,
           ...(avisoS ? { restriccion: avisoS } : {}),
+          ...(espS.length ? { especialidades: espS } : {}),
           ...(chakraS === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
           ...(combateS ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
         };
@@ -404,6 +413,21 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
       const elegidas = mejorasPedidas(t, modo === 'activar' ? indices : []);
       if ('motivo' in elegidas) throw new ErrorHerramienta(elegidas.motivo);
+      // Mejoras prestadas por una especialidad del PJ (Gōka Fūyō, Aramijutsu…).
+      const prestadas = modo === 'activar' && (e as { prestadas?: unknown })?.prestadas ? enteros((e as { prestadas?: unknown }).prestadas, 'prestadas') : [];
+      let prestamo: string | null = null;
+      if (prestadas.length) {
+        const pres = prestamoDeMejoras(await especialidadesDelPJ(f.datos, ctx.rutaDocs), { id: t.tecnica.id, naturaleza: t.datos.naturaleza, efecto: t.efecto });
+        if (!pres) throw new ErrorHerramienta(`El PJ no tiene ninguna especialidad que le preste mejoras para «${t.tecnica.nombre}».`);
+        const donante = await tecnicaParaUso(ctx.rutaDocs, pres.tecnica);
+        if ('motivo' in donante) throw new ErrorHerramienta(donante.motivo);
+        const enFichaD = comprobarEnFicha(f.datos, donante, prestadas);
+        if ('motivo' in enFichaD) throw new ErrorHerramienta(enFichaD.motivo);
+        const deOtra = mejorasPedidas(donante, prestadas);
+        if ('motivo' in deOtra) throw new ErrorHerramienta(deOtra.motivo);
+        elegidas.push(...deOtra);
+        prestamo = `${deOtra.map((m) => m.nombre).join(', ')} de ${donante.tecnica.nombre} (${pres.especialidad})`;
+      }
       const combate = combateDe(ctx);
       const yo = combate?.participantes.find((p) => p.esPJ);
       if (yo) {
@@ -418,11 +442,17 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
       let nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual - uso.chakra));
       let avisoT: string | null = null;
+      let espT: string[] = [];
+      let gratis: string | null = null;
       if (combate && yo) {
         avisoT = accionEnCombate(yo, t.tecnica.id, reaccionDe(e), uso.nivel, false);
+        // Especialidades del PJ que dejan la técnica sin coste (Senju: el sello pasa a ser pasivo).
+        gratis = gratisPorEspecialidad(yo, t.tecnica.id);
+        if (gratis) uso.chakra = 0;
         pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         nuevoChakra = yo.chakra;
-        registrarTecnica(yo, lanzada(t, uso), { porTurno: t.datos.coste.porTurno });
+        espT = registrarTecnica(yo, lanzada(t, uso), { porTurno: t.datos.coste.porTurno });
+        if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else {
         await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: nuevoChakra });
@@ -434,12 +464,15 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         nivel: uso.nivel,
         efectos: uso.efectos.map(textoEfecto),
         ...(elegidas.length ? { mejoras: elegidas.map((m) => m.nombre) } : {}),
+        ...(prestamo ? { prestadas: prestamo } : {}),
         coste: uso.chakra,
         ...(uso.pasivas.length
           ? { pasivas: uso.pasivas.map((p) => `${p.nombre}: −${p.descuento}`).join(', '), sinPasivas: uso.sinPasivas }
           : {}),
         chakra: `${nuevoChakra} / ${barras!.chakraMax}`,
         ...(avisoT ? { restriccion: avisoT } : {}),
+        ...(gratis ? { sinCoste: `Sin Chakra ni cooldown por ${gratis}.` } : {}),
+        ...(espT.length ? { especialidades: espT } : {}),
         ...(nuevoChakra === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
         ...(combate ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
       };
@@ -491,11 +524,12 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const soloDefN = pS && motivoSoloDefensa(pS, usoS.efectos);
         if (soloDefN) throw new ErrorHerramienta(soloDefN);
         let avisoN: string | null = null;
+        let espN: string[] = [];
         if (combateS && pS) {
           avisoN = accionEnCombate(pS, suelta.id, reaccionDe(d), usoS.nivel, false);
           // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
           pagarChakra(pS, usoS.chakra);
-          registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
+          espN = registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
           await guardarCombate(ctx, combateS);
         } else if (!combateS) await recordarCuracion(ctx, npc, usoS.efectos);
         return {
@@ -507,6 +541,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ...(pS ? { chakra: `${pS.chakra} / ${pS.chakraMax}` } : {}),
           ...(pS && pS.chakra === 0 ? { aviso: `${pS.nombre} se queda sin Chakra: inconsciente (normas 13.2).` } : {}),
           ...(avisoN ? { restriccion: avisoN } : {}),
+          ...(espN.length ? { especialidades: espN } : {}),
         };
       }
       const t0 = await tecnicaParaUso(ctx.rutaDocs, texto(d.id, 'id'));
@@ -531,11 +566,16 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const soloDefP = p && motivoSoloDefensa(p, uso.efectos);
       if (soloDefP) throw new ErrorHerramienta(soloDefP);
       let avisoP: string | null = null;
+      let espP: string[] = [];
+      let gratisP: string | null = null;
       if (combate && p) {
         avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false);
         // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
+        gratisP = gratisPorEspecialidad(p, t.tecnica.id);
+        if (gratisP) uso.chakra = 0;
         pagarChakra(p, uso.chakra);
-        registrarTecnica(p, lanzada(t, uso), { porTurno: t.datos.coste.porTurno });
+        espP = registrarTecnica(p, lanzada(t, uso), { porTurno: t.datos.coste.porTurno });
+        if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else if (!combate) await recordarCuracion(ctx, guardado?.nombre ?? npc, uso.efectos);
       return {
@@ -547,6 +587,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         ...(p ? { chakra: `${p.chakra} / ${p.chakraMax}` } : {}),
         ...(p && p.chakra === 0 ? { aviso: `${p.nombre} se queda sin Chakra: inconsciente (normas 13.2).` } : {}),
         ...(avisoP ? { restriccion: avisoP } : {}),
+        ...(espP.length ? { especialidades: espP } : {}),
       };
     },
   };

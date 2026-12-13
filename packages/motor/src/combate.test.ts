@@ -743,4 +743,39 @@ describe("especialidades que aplica el motor (especialidades.ts)", () => {
     expect(res).toHaveProperty("resumen");
     expect((res as { resumen: string }).resumen).toMatch(/Takeo recibe 1 de Sangrado/);
   });
+
+  it("Enryūka: la técnica que quema deja la zona en llamas y quien sigue dentro recibe la Quemadura", () => {
+    const c = empezarCombate({ ...pj, especialidades: ["KATO202E"] }, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, tec("KATO001R", "Bola de fuego", "Katon", 1, [[40, "de Daño"], [6, "de Lesión por Quemadura"]]));
+    expect((resolverAtaque(c, "Takeo", "Ren", "ninguna") as { resumen: string }).resumen).toMatch(/Enryūka/);
+    expect(c.zonas).toHaveLength(1);
+    const antes = r!.efectos.length;
+    expect(finDeTurno(c, ["Ren"]).join(" ")).toMatch(/Ren sigue en las llamas/);
+    expect(r!.efectos.length).toBeGreaterThanOrEqual(antes);
+  });
+
+  it("Zanka: el jutsu con Electro que gana un choque sigue con todo su daño", () => {
+    const c = empezarCombate({ ...pj, especialidades: ["RAIT101E"] }, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, tec("RAIT001R", "Rayo", "Raiton", 1, [[60, "de Daño"], [2, "de Parálisis por Electro"]]));
+    registrarTecnica(r!, tec("KATO001R", "Fuego", "Katon", 1, [[30, "de Daño"]]));
+    expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ daño: 60, receptor: "Ren" });
+  });
+
+  it("resistir con la comparativa que indica la técnica (Maki: Fuerza contra Control de Chakra)", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    // Por defecto: Inteligencia de Ren (60) contra Fuerza de Takeo (20).
+    expect(resistir(r!, t!, "control_fisico")).toMatchObject({ atacante: 60, defensor: 20 });
+    // Con la de la técnica: Control de Chakra de Ren (50).
+    expect(resistir(r!, t!, "control_fisico", false, { atacante: "CCK" })).toMatchObject({ atacante: 50, defensor: 20 });
+  });
+
+  it("los controles Nara se resisten contra el Control de Chakra", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(r!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[15, "de Rango"]]));
+    expect(resistir(r!, t!, "control_fisico")).toMatchObject({ atacante: 50, defensor: 20 });
+  });
 });

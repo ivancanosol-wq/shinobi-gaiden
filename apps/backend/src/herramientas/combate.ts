@@ -46,6 +46,7 @@ import {
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
+import { especialidadesDeNPC, especialidadesDelPJ } from '../especialidades.js';
 import { tecnicaParaUso } from '../uso-tecnica.js';
 import type { ContextoHerramientas } from './sesion.js';
 
@@ -130,7 +131,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas.',
+        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc.',
       input_schema: esquema({
         rivales: {
           type: 'array',
@@ -151,7 +152,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if (!f) throw new ErrorHerramienta('El jugador todavía no tiene personaje');
       const lista = ((e ?? {}) as { rivales?: unknown }).rivales;
       if (!Array.isArray(lista) || !lista.length) throw new ErrorHerramienta('Hace falta al menos un rival');
-      const rivales: DatosLuchador[] = lista.map((r) => {
+      const rivales: DatosLuchador[] = await Promise.all(lista.map(async (r) => {
         const o = (r ?? {}) as Record<string, unknown>;
         const nombre = texto(o.nombre, 'nombre');
         const guardado = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === nombre.toLowerCase());
@@ -159,13 +160,15 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (!numeros) throw new ErrorHerramienta(`Faltan los atributos (0-100) o el cuerpo (1 o más) de «${nombre}».`);
         const miembros = typeof o.miembros === 'number' && o.miembros > 1 ? Math.min(50, Math.floor(o.miembros)) : 1;
         const rasgos = Array.isArray(o.rasgos) ? o.rasgos.filter((x): x is string => typeof x === 'string') : [];
-        return { nombre: guardado?.nombre ?? nombre, ...numeros, miembros, rasgos };
-      });
+        // Especialidades que aplica el motor: solo las que tiene su ficha (Ivan, 13-12-2026).
+        const especialidades = guardado && ctx.rutaDocs ? await especialidadesDeNPC(guardado.ficha, ctx.rutaDocs) : [];
+        return { nombre: guardado?.nombre ?? nombre, ...numeros, miembros, rasgos, especialidades };
+      }));
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
       let c: Combate;
       try {
         c = empezarCombate(
-          { nombre: f.nombre, atributos: leerAtributos(f.atributos), cuerpo: leerCuerpo(f.cuerpo), vida: f.vidaActual, chakra: f.chakraActual, rasgos: rasgosDe(f.datos) },
+          { nombre: f.nombre, atributos: leerAtributos(f.atributos), cuerpo: leerCuerpo(f.cuerpo), vida: f.vidaActual, chakra: f.chakraActual, rasgos: rasgosDe(f.datos), especialidades: ctx.rutaDocs ? await especialidadesDelPJ(f.datos, ctx.rutaDocs) : [] },
           rivales,
         );
       } catch (err) {
@@ -291,12 +294,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (más la comparativa de su técnica). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si la técnica indica otra comparativa, sigue la técnica.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; más la comparativa de su técnica). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
         tipo: { type: 'string', enum: ['control_fisico', 'control_mental', 'ilusion'] },
         liberandose: { type: 'boolean' },
+        atributo_atacante: { type: 'string', enum: ['FUE', 'DES', 'CCK', 'INT'] },
+        atributo_objetivo: { type: 'string', enum: ['FUE', 'DES', 'CCK', 'INT'] },
       }),
       strict: true,
     },
@@ -311,13 +316,17 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const m = gastarAccion(o);
         if (m) throw new ErrorHerramienta(m);
       }
-      const r = resistir(a, o, d.tipo as TipoResistencia, liberandose);
+      const atr = (v: unknown) => (v === 'FUE' || v === 'DES' || v === 'CCK' || v === 'INT' ? v : undefined);
+      const r = resistir(a, o, d.tipo as TipoResistencia, liberandose, { atacante: atr(d.atributo_atacante), defensor: atr(d.atributo_objetivo) });
       if (r.gana === 'atacante') o.atrapado += 1;
       else if (liberandose) liberar(o);
       else o.atrapado = 0;
       await guardarCombate(ctx, c);
+      const NOMBRE = { FUE: 'Fuerza', DES: 'Destreza', CCK: 'Control de Chakra', INT: 'Inteligencia' } as const;
+      const DEF = { control_fisico: 'FUE', control_mental: 'DES', ilusion: 'CCK' } as const;
       return {
         ...r,
+        comparan: `${NOMBRE[atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
         resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
       };
     },
@@ -425,13 +434,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'fin_de_turno',
       description:
-        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): permite volver a regenerar Chakra, suma el Chakra que las mantenidas regeneran por turno, baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, cobra el Daño por Turno (si alguien ya estaba a 0 PV, muere: con el PJ, muerte_del_pj), aplica Sangrado y efectos con duración. Devuelve el estado del combate para enseñárselo al jugador.',
-      input_schema: esquema({}),
+        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): permite volver a regenerar Chakra, suma el Chakra que las mantenidas regeneran por turno, baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, cobra el Daño por Turno (si alguien ya estaba a 0 PV, muere: con el PJ, muerte_del_pj), aplica Sangrado y efectos con duración. Devuelve el estado del combate para enseñárselo al jugador. en_llamas: si hay una zona en llamas (Enryūka), los que siguen dentro; [] si nadie.',
+      input_schema: esquema({ en_llamas: { type: 'array', items: { type: 'string' } } }),
       strict: true,
     },
-    async ejecutar() {
+    async ejecutar(e) {
       const c = enCombate(ctx);
-      const avisos = finDeTurno(c);
+      const llamas = ((e ?? {}) as { en_llamas?: unknown }).en_llamas;
+      const avisos = finDeTurno(c, Array.isArray(llamas) ? llamas.filter((x): x is string => typeof x === 'string') : []);
       await guardarCombate(ctx, c);
       return { turno: c.turno, estado: estadoCombate(c), ...(avisos.length ? { avisos } : {}) };
     },
