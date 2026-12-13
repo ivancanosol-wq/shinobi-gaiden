@@ -810,3 +810,82 @@ export function romperEntablado(c: Combate, nombre: string): { resumen: string }
   }
   return { resumen: `Se rompe el entablado entre ${p.nombre}${otro ? ` y ${otro.nombre}` : ""}: 1 turno sin poder entablar.` };
 }
+
+// ---------------------------------------------------------------------------
+// Después del combate (normas 13.10)
+// ---------------------------------------------------------------------------
+
+/**
+ * Lo que le queda al PJ al terminar un combate (normas 13.10): los efectos
+ * básicos desaparecen; los medios y los críticos (la Lesión grave es una
+ * Lesión crítica) siguen hasta que descansa con curación o termina la misión.
+ * Se guardan con lo que aún restan a su estadística de cuerpo.
+ */
+export interface Secuelas {
+  efectos: EfectoActivo[];
+  /** Puntos que restan a cada estadística de cuerpo. */
+  resta: Partial<Cuerpo>;
+}
+
+/** Efecto por Intensidad → estadística de cuerpo que baja (normas 14). */
+const ESTADISTICA_DE: Record<string, keyof Cuerpo> = { Sangrado: "salud", Lesión: "velocidad", Confusión: "sigilo" };
+
+/**
+ * Normas 13.10: secuelas de un participante al terminar el combate. Solo los
+ * efectos por Intensidad medios o críticos que no se acaban solos; los de
+ * duración fija y el Daño por Turno terminan con el combate. Con Gigante o
+ * Diminuto, vuelve antes a su tamaño. Devuelve null si no le queda nada.
+ */
+export function secuelasDelCombate(p: Participante): Secuelas | null {
+  if (p.tamano) cambiarTamano(p, null);
+  const efectos = p.efectos
+    .filter((e) => (e.nivel === "medio" || e.nivel === "crítico") && e.turnos === null && ESTADISTICA_DE[e.nombre])
+    .map((e) => ({ ...e }));
+  if (!efectos.length) return null;
+  const resta: Partial<Cuerpo> = {};
+  for (const e of efectos) {
+    const k = ESTADISTICA_DE[e.nombre]!;
+    const falta = p.cuerpo[k] - p.cuerpoActual[k];
+    if (falta > 0) resta[k] = falta;
+  }
+  return { efectos, resta };
+}
+
+/** Normas 13.10: el PJ entra en el siguiente combate de la misión con sus secuelas. */
+export function aplicarSecuelas(p: Participante, s: Secuelas | null | undefined): void {
+  if (!s) return;
+  for (const [k, v] of Object.entries(s.resta) as [keyof Cuerpo, number][]) p.cuerpoActual[k] = Math.max(0, p.cuerpoActual[k] - v);
+  p.efectos.push(...s.efectos.map((e) => ({ ...e })));
+}
+
+/** Texto corto de las secuelas para el narrador y el jugador. */
+export function textoSecuelas(s: Secuelas | null | undefined): string | null {
+  if (!s) return null;
+  const nombres: Record<keyof Cuerpo, string> = { salud: "Salud", velocidad: "Velocidad", tenketsu: "Tenketsu", sigilo: "Sigilo" };
+  const restas = (Object.entries(s.resta) as [keyof Cuerpo, number][]).map(([k, v]) => `${nombres[k]} −${v}`);
+  return `${s.efectos.map((e) => `${e.nombre} ${e.nivel}`).join(", ")}${restas.length ? ` (${restas.join(", ")})` : ""}`;
+}
+
+/** Descansos fuera de combate (normas 13.10). */
+export type Descanso = "ninguno" | "corto" | "noche" | "curacion";
+
+/**
+ * Normas 13.10: unos minutos sin peligro recuperan todo el Chakra; una noche
+ * completa recupera también todos los PV; la curación (ninja médico o técnica)
+ * quita las secuelas. Lo que el narrador sume o reste aparte va en vida y chakra.
+ */
+export function descansar(
+  r: { vida: number; vidaMax: number; chakra: number; chakraMax: number },
+  descanso: Descanso,
+  cambio: { vida: number; chakra: number },
+): { vida: number; chakra: number; quitaSecuelas: boolean; muerte: boolean } {
+  let vida = r.vida;
+  let chakra = r.chakra;
+  if (descanso === "corto" || descanso === "noche") chakra = r.chakraMax;
+  if (descanso === "noche") vida = r.vidaMax;
+  // Normas 13.2: daño con 0 PV → muere.
+  const muerte = vida <= 0 && cambio.vida < 0;
+  vida = Math.max(0, Math.min(r.vidaMax, vida + cambio.vida));
+  chakra = Math.max(0, Math.min(r.chakraMax, chakra + cambio.chakra));
+  return { vida, chakra, quitaSecuelas: descanso === "curacion", muerte };
+}

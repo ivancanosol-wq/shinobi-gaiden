@@ -805,6 +805,7 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 
 - El usuario decide con qué mejoras lo lanza: a más mejoras, más nivel y más chakra. **Máximo 5.** Sin nivel mínimo.
 - El nivel y el coste los calcula el motor con `usar_tecnica` y `tecnica_npc` (`packages/motor/src/pasivas.ts`).
+- **Sin Chakra suficiente** (decisión de Ivan, 13-12-2026): la técnica se lanza igual, el Chakra queda a 0 y el personaje cae inconsciente (13.2).
 
 ### 13.4 Técnicas básicas (Academia)
 
@@ -848,8 +849,8 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 
 ### 13.10 Después del combate
 
-- **Recuperación:** al terminar un combate, los PV y el Chakra se quedan como están. El Chakra se recupera entero con unos minutos de descanso sin peligro. Los PV solo se recuperan con curación o con una noche completa de descanso (se recuperan todos), o cuando termina la misión. Claude narra el tiempo que pasa y lo aplica con `cambiar_vida_chakra`; al terminar la misión, el motor deja Vida y Chakra al máximo. Lo mismo vale para los NPC.
-- **Efectos:** los de nivel básico desaparecen al terminar el combate; los medios y los críticos, y las Lesiones graves, siguen hasta que el PJ descansa con curación (un ninja médico o una técnica de curación) o termina la misión.
+- **Recuperación:** al terminar un combate, los PV y el Chakra se quedan como están. El Chakra se recupera entero con unos minutos de descanso sin peligro. Los PV solo se recuperan con curación o con una noche completa de descanso (se recuperan todos), o cuando termina la misión. Claude narra el tiempo que pasa y lo aplica con `cambiar_vida_chakra` y su `descanso` (corto: Chakra lleno; noche: PV y Chakra llenos; curación: quita los efectos medios y críticos); al terminar la misión, el motor deja Vida y Chakra al máximo. Lo mismo vale para los NPC.
+- **Efectos:** los de nivel básico desaparecen al terminar el combate; los medios y los críticos, y las Lesiones graves, siguen hasta que el PJ descansa con curación (un ninja médico o una técnica de curación) o termina la misión. El motor los guarda al terminar el combate (`terminar_combate`) y el PJ entra con ellos en el siguiente combate de la misión.
 - **Nunca Eludir** (sección 7): quien tiene este defecto no puede huir ni rendirse.
 - **Huir:** se rompe el combate si el que huye supera a sus perseguidores en Velocidad durante un turno completo o logra una acción sigilosa (13.6) fuera de su vista.
 - **Rendirse:**

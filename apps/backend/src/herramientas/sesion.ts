@@ -27,6 +27,10 @@ import {
   nivelMaxTecnica,
   type TecnicaLanzada,
   tirarDado,
+  descansar,
+  textoSecuelas,
+  type Descanso,
+  type Secuelas,
   tratoPorVinculo,
   vinculoInicial,
   buscarObjeto,
@@ -149,34 +153,55 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'cambiar_vida_chakra',
       description:
-        'Suma o resta Vida (PV) y Chakra al PJ con el motor: daño recibido, chakra gastado en una técnica, curación o descanso. Usa números negativos para restar. Nunca pasan del máximo ni bajan de 0. Con PV o Chakra a 0 el PJ queda inconsciente (normas 13.2); la muerte no es automática: la decides tú con las reglas de 13.2.',
-      input_schema: esquema({ vida: { type: 'integer' }, chakra: { type: 'integer' }, motivo: { type: 'string' } }),
+        'Vida (PV) y Chakra del PJ fuera de los golpes del combate (normas 13.10), con el motor. descanso: «corto» = unos minutos sin peligro, el Chakra vuelve entero; «noche» = una noche completa, PV y Chakra al máximo; «curacion» = lo cura un ninja médico o una técnica, quita los efectos medios y críticos que le quedan de un combate (los PV que cure van en vida); «ninguno» si no descansa. vida y chakra: lo que sumas o restas aparte (daño de una caída, curación, chakra gastado sin técnica), negativo para restar; 0 si nada. Nunca pasan del máximo ni bajan de 0. Con PV o Chakra a 0 el PJ queda inconsciente; si recibe daño con 0 PV, muere (normas 13.2: el motor lo avisa y llamas a muerte_del_pj).',
+      input_schema: esquema({
+        vida: { type: 'integer' },
+        chakra: { type: 'integer' },
+        descanso: { type: 'string', enum: ['ninguno', 'corto', 'noche', 'curacion'] },
+        motivo: { type: 'string' },
+      }),
       strict: true,
     },
     async ejecutar(e) {
       const f = ficha(ctx);
-      const { vida, chakra, motivo } = (e ?? {}) as { vida?: unknown; chakra?: unknown; motivo?: unknown };
+      const { vida, chakra, descanso, motivo } = (e ?? {}) as { vida?: unknown; chakra?: unknown; descanso?: unknown; motivo?: unknown };
       const dv = entero(vida, 'vida');
       const dc = entero(chakra, 'chakra');
+      const tipo = (descanso ?? 'ninguno') as Descanso;
+      if (!['ninguno', 'corto', 'noche', 'curacion'].includes(tipo)) throw new ErrorHerramienta('«descanso» debe ser ninguno, corto, noche o curacion');
       texto(motivo, 'motivo');
-      const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
-      const nuevaVida = Math.max(0, Math.min(barras!.vidaMax, f.vidaActual + dv));
-      const nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual + dc));
-      await ctx.sesion.actualizarFicha(ctx.partida.id, { vidaActual: nuevaVida, chakraActual: nuevoChakra });
-      f.vidaActual = nuevaVida;
-      f.chakraActual = nuevoChakra;
-      // En combate, el PJ del combate lleva los mismos PV y Chakra.
       const combate = combateDe(ctx);
       const yo = combate?.participantes.find((p) => p.esPJ);
+      if (combate && tipo !== 'ninguno') throw new ErrorHerramienta('En combate no se descansa: termina antes el combate (terminar_combate).');
+      const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
+      const r = descansar({ vida: f.vidaActual, vidaMax: barras!.vidaMax, chakra: f.chakraActual, chakraMax: barras!.chakraMax }, tipo, { vida: dv, chakra: dc });
+      await ctx.sesion.actualizarFicha(ctx.partida.id, { vidaActual: r.vida, chakraActual: r.chakra });
+      f.vidaActual = r.vida;
+      f.chakraActual = r.chakra;
+      // En combate, el PJ del combate lleva los mismos PV y Chakra.
       if (combate && yo) {
-        yo.vida = nuevaVida;
-        yo.chakra = nuevoChakra;
+        yo.vida = r.vida;
+        yo.chakra = r.chakra;
         await guardarCombate(ctx, combate);
       }
+      const m = ctx.estado.mision;
+      const secuelas = m?.estado.secuelasPJ as Secuelas | undefined;
+      let curadas: string | null = null;
+      if (m && secuelas && r.quitaSecuelas) {
+        curadas = textoSecuelas(secuelas);
+        const { secuelasPJ: _quitar, ...resto } = m.estado;
+        m.estado = resto;
+        await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+      }
       return {
-        vida: `${nuevaVida} / ${barras!.vidaMax}`,
-        chakra: `${nuevoChakra} / ${barras!.chakraMax}`,
-        ...(nuevaVida === 0 || nuevoChakra === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
+        vida: `${r.vida} / ${barras!.vidaMax}`,
+        chakra: `${r.chakra} / ${barras!.chakraMax}`,
+        ...(curadas ? { curado: curadas } : !r.quitaSecuelas && secuelas ? { secuelas: `Sigue con ${textoSecuelas(secuelas)} hasta que lo curen o termine la misión.` } : {}),
+        ...(r.muerte
+          ? { muerte: 'El PJ ya estaba a 0 PV y ha recibido daño: muere (normas 13.2). Llama a muerte_del_pj.' }
+          : r.vida === 0 || r.chakra === 0
+            ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' }
+            : {}),
       };
     },
   };
@@ -254,6 +279,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           coste,
           ...(usoS.pasivas.length ? { pasivas: usoS.pasivas.map((p) => `${p.nombre}: −${p.descuento}`).join(', '), sinPasivas: usoS.sinPasivas } : {}),
           chakra: `${chakraS} / ${b!.chakraMax}`,
+          ...(chakraS === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
           ...(combateS ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
         };
       }

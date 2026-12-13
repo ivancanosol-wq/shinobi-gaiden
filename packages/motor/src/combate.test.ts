@@ -341,3 +341,47 @@ describe("Entablar Taijutsu (normas 13.5)", () => {
     expect(entablarTaijutsu(c, t!.nombre, r!.nombre)).toHaveProperty("motivo");
   });
 });
+
+describe("después del combate (normas 13.10)", () => {
+  it("los efectos básicos desaparecen; los medios y críticos siguen con lo que restan", async () => {
+    const { secuelasDelCombate, aplicarSecuelas } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const yo = c.participantes[0]!;
+    yo.efectos.push(
+      { nombre: "Lesión", valor: 20, nivel: "crítico", turnos: null },
+      { nombre: "Sangrado", valor: 3, nivel: "básico", turnos: null },
+      { nombre: "Daño por Turno", valor: 10, nivel: null, turnos: 2, origen: "X" },
+    );
+    yo.cuerpoActual.velocidad -= 5;
+    yo.cuerpoActual.salud -= 1;
+    const s = secuelasDelCombate(yo)!;
+    expect(s.efectos.map((e) => e.nombre)).toEqual(["Lesión"]);
+    expect(s.resta).toEqual({ velocidad: 5 });
+    // Siguiente combate de la misión: entra con la Velocidad baja y la Lesión.
+    const otro = empezarCombate(pj, [ren]).participantes[0]!;
+    aplicarSecuelas(otro, s);
+    expect(otro.cuerpoActual.velocidad).toBe(5);
+    expect(otro.cuerpoActual.salud).toBe(10);
+    expect(otro.efectos).toHaveLength(1);
+  });
+
+  it("sin efectos medios ni críticos no quedan secuelas; Gigante vuelve a su tamaño", async () => {
+    const { secuelasDelCombate } = await import("./combate.js");
+    const yo = empezarCombate(pj, [ren]).participantes[0]!;
+    cambiarTamano(yo, "gigante");
+    yo.efectos.push({ nombre: "Lesión", valor: 20, nivel: "medio", turnos: null });
+    yo.cuerpoActual.velocidad -= 3;
+    expect(secuelasDelCombate(yo)!.resta).toEqual({ velocidad: 3 });
+    expect(secuelasDelCombate(empezarCombate(pj, [ren]).participantes[0]!)).toBeNull();
+  });
+
+  it("descansos: corto llena el Chakra, noche todo, y daño con 0 PV mata", async () => {
+    const { descansar } = await import("./combate.js");
+    const r = { vida: 40, vidaMax: 200, chakra: 10, chakraMax: 150 };
+    expect(descansar(r, "corto", { vida: 0, chakra: 0 })).toMatchObject({ vida: 40, chakra: 150, muerte: false });
+    expect(descansar(r, "noche", { vida: 0, chakra: 0 })).toMatchObject({ vida: 200, chakra: 150 });
+    expect(descansar(r, "curacion", { vida: 30, chakra: 0 })).toMatchObject({ vida: 70, chakra: 10, quitaSecuelas: true });
+    expect(descansar({ ...r, vida: 0 }, "ninguno", { vida: -5, chakra: 0 })).toMatchObject({ vida: 0, muerte: true });
+    expect(descansar(r, "ninguno", { vida: -500, chakra: 500 })).toMatchObject({ vida: 0, chakra: 150, muerte: false });
+  });
+});

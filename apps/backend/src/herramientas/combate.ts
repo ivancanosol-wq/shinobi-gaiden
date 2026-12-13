@@ -16,6 +16,10 @@ import {
   resistir,
   resolverAtaque,
   tiradaSigilo,
+  aplicarSecuelas,
+  secuelasDelCombate,
+  textoSecuelas,
+  type Secuelas,
   type Combate,
   type DatosLuchador,
   type Defensa,
@@ -154,6 +158,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const pj = c.participantes[0]!;
       pj.vidaMax = barras!.vidaMax;
       pj.chakraMax = barras!.chakraMax;
+      // Normas 13.10: entra con los efectos medios y críticos de un combate anterior de la misión.
+      const secuelas = ctx.estado.mision.estado.secuelasPJ as Secuelas | undefined;
+      aplicarSecuelas(pj, secuelas);
       await guardarCombate(ctx, c);
       return {
         turno: c.turno,
@@ -349,7 +356,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'terminar_combate',
       description:
-        'Termina el combate (huida, rendición o todos los rivales fuera de combate). Normas 13.10: los PV y el Chakra se quedan como están y los efectos básicos desaparecen.',
+        'Termina el combate (huida, rendición o todos los rivales fuera de combate). Normas 13.10: los PV y el Chakra se quedan como están; los efectos básicos desaparecen y los medios y críticos del PJ siguen (también en el siguiente combate de la misión) hasta que lo curen (cambiar_vida_chakra con descanso «curacion») o termine la misión. Para recuperar Chakra o PV después, cambiar_vida_chakra con descanso «corto» o «noche».',
       input_schema: esquema({ motivo: { type: 'string' } }),
       strict: true,
     },
@@ -357,8 +364,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const c = enCombate(ctx);
       const final = estadoCombate(c);
       await guardarCombate(ctx, c); // copia la Vida y el Chakra del PJ
+      const pj = c.participantes.find((p) => p.esPJ);
+      const secuelas = pj ? secuelasDelCombate(pj) : null;
       await guardarCombate(ctx, null);
-      return { terminado: true, estadoFinal: final };
+      const m = ctx.estado.mision!;
+      const { secuelasPJ: _antes, ...resto } = m.estado;
+      m.estado = secuelas ? { ...resto, secuelasPJ: secuelas } : resto;
+      await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+      return { terminado: true, estadoFinal: final, ...(secuelas ? { secuelasPJ: textoSecuelas(secuelas) } : {}) };
     },
   };
 

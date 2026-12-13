@@ -15,7 +15,7 @@ import { diarioParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type A
 import { herramientasSesion, RANGO_MOTOR } from './herramientas/sesion.js';
 import { aperturaCreacion, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
-import { estadoCombate, textoObjetivo, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
+import { estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
 
 /**
  * Un turno de chat: monta el prompt del modo, llama a Claude y guarda el
@@ -288,7 +288,8 @@ async function peticionSesion(
       ? (m.tipo === 'APRENDIZAJE'
           ? textoAprendizaje(m)
           : `En curso: ${m.tipo === 'ACADEMIA' ? 'misión de academia' : 'misión normal'}, rango ${m.rangoFinal ?? m.rangoInicial}.`) +
-        (m.estado.combate ? `\nCombate en curso, turno ${(m.estado.combate as Combate).turno}:\n${estadoCombate(m.estado.combate as Combate)}` : '')
+        (m.estado.combate ? `\nCombate en curso, turno ${(m.estado.combate as Combate).turno}:\n${estadoCombate(m.estado.combate as Combate)}` : '') +
+        (!m.estado.combate && m.estado.secuelasPJ ? `\nEl PJ sigue con ${textoSecuelas(m.estado.secuelasPJ as Secuelas)} de un combate anterior (normas 13.10).` : '')
       : `No hay misión en curso. El PJ es de rango ${RANGO_MOTOR[(f as { rango: keyof typeof RANGO_MOTOR }).rango]}.`,
     npcs:
       estado.npcs

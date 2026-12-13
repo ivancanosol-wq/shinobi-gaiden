@@ -662,6 +662,7 @@ Puedes aprender todas sus técnicas que quieras.
 - El nivel de un jutsu = nivel del jutsu base + niveles de las mejoras aplicadas. **Máximo 5.**
 - Tú decides con qué nivel lo lanzas. A más mejoras, más chakra.
 - Sin nivel mínimo para lanzar un jutsu.
+- Si te queda menos Chakra del que cuesta, el jutsu sale igual, pero te quedas a 0 y caes inconsciente.
 
 ### 13.4 Técnicas básicas (Academia)
 
