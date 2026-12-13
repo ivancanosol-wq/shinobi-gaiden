@@ -294,12 +294,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (más la comparativa de su técnica). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si la técnica indica otra comparativa, sigue la técnica.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (más la comparativa de su técnica). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
         tipo: { type: 'string', enum: ['control_fisico', 'control_mental', 'ilusion'] },
         liberandose: { type: 'boolean' },
+        atributo_atacante: { type: 'string', enum: ['FUE', 'DES', 'CCK', 'INT'] },
+        atributo_objetivo: { type: 'string', enum: ['FUE', 'DES', 'CCK', 'INT'] },
       }),
       strict: true,
     },
@@ -314,13 +316,17 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const m = gastarAccion(o);
         if (m) throw new ErrorHerramienta(m);
       }
-      const r = resistir(a, o, d.tipo as TipoResistencia, liberandose);
+      const atr = (v: unknown) => (v === 'FUE' || v === 'DES' || v === 'CCK' || v === 'INT' ? v : undefined);
+      const r = resistir(a, o, d.tipo as TipoResistencia, liberandose, { atacante: atr(d.atributo_atacante), defensor: atr(d.atributo_objetivo) });
       if (r.gana === 'atacante') o.atrapado += 1;
       else if (liberandose) liberar(o);
       else o.atrapado = 0;
       await guardarCombate(ctx, c);
+      const NOMBRE = { FUE: 'Fuerza', DES: 'Destreza', CCK: 'Control de Chakra', INT: 'Inteligencia' } as const;
+      const DEF = { control_fisico: 'FUE', control_mental: 'DES', ilusion: 'CCK' } as const;
       return {
         ...r,
+        comparan: `${NOMBRE[atr(d.atributo_atacante) ?? 'INT']} de ${a.nombre} contra ${NOMBRE[atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
         resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
       };
     },

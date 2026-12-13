@@ -762,4 +762,13 @@ describe("especialidades que aplica el motor (especialidades.ts)", () => {
     registrarTecnica(r!, tec("KATO001R", "Fuego", "Katon", 1, [[30, "de Daño"]]));
     expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ daño: 60, receptor: "Ren" });
   });
+
+  it("resistir con la comparativa que indica la técnica (Maki: Fuerza contra Control de Chakra)", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    // Por defecto: Inteligencia de Ren (60) contra Fuerza de Takeo (20).
+    expect(resistir(r!, t!, "control_fisico")).toMatchObject({ atacante: 60, defensor: 20 });
+    // Con la de la técnica: Control de Chakra de Ren (50).
+    expect(resistir(r!, t!, "control_fisico", false, { atacante: "CCK" })).toMatchObject({ atacante: 50, defensor: 20 });
+  });
 });

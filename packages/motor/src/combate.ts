@@ -903,10 +903,17 @@ const ATRIBUTO_RESISTE: Record<TipoResistencia, keyof Atributos> = { control_fis
  * control físico con Fuerza, control mental con Destreza, ilusión con Control de
  * Chakra. Al liberarse, +10 acumulativo por turno atrapado.
  */
-export function resistir(atacante: Participante, defensor: Participante, tipo: TipoResistencia, liberandose = false) {
+export function resistir(
+  atacante: Participante,
+  defensor: Participante,
+  tipo: TipoResistencia,
+  liberandose = false,
+  /** Si la técnica indica otra comparativa (Maki: Fuerza contra Control de Chakra), sus atributos. */
+  con: { atacante?: keyof Atributos; defensor?: keyof Atributos } = {},
+) {
   // Normas 14: al liberarse de una Inmovilización [X], X se suma a quien lo retiene.
-  const valorAtq = atributosEnCombate(atacante).INT + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/) + (liberandose ? inmovilizacion(defensor) : 0);
-  const valorDef = atributosEnCombate(defensor)[ATRIBUTO_RESISTE[tipo]] + (liberandose ? 10 * defensor.atrapado : 0);
+  const valorAtq = atributosEnCombate(atacante)[con.atacante ?? "INT"] + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/) + (liberandose ? inmovilizacion(defensor) : 0);
+  const valorDef = atributosEnCombate(defensor)[con.defensor ?? ATRIBUTO_RESISTE[tipo]] + (liberandose ? 10 * defensor.atrapado : 0);
   const gana = ganaComparativa(valorAtq, valorDef);
   return { atacante: valorAtq, defensor: valorDef, gana };
 }
