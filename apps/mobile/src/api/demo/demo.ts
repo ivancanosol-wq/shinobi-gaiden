@@ -749,6 +749,8 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     s.chats.SESION.push(m);
     return { datos: { mensajes: [m], estado: estado() } };
   }
+  // La demo contesta al momento: nunca deja un turno del narrador a medias.
+  if (/^\/chat\/[A-Z]+\/turno$/.test(ruta)) return { datos: { estado: 'libre' } };
   const m = ruta.match(/^\/chat\/([A-Z]+)\/mensajes$/);
   if (m) {
     const modo = m[1] as ModoChat;
