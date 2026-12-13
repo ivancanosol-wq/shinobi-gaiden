@@ -739,7 +739,7 @@ Puedes aprender todas sus técnicas que quieras.
 | Estadística | Uso positivo | Efecto negativo | Efecto temporal |
 |---|---|---|---|
 | **Salud** | Curación: [SALx1] básica, [SALx5] media, [SALx10] crítica (PV recuperados) | Sangrado (Intensidad): básico −1 de Salud; medio −1 por turno; crítico −1 por turno acumulativo (+1 cada turno) | Infección (Directo): puntos de Salud infectados; se expulsa con una curación o sangrando (cada punto de sangrado resta uno de infección); si no, al final de cada turno quita tantos PV como puntos tiene y sube 1 |
-| **Velocidad** | Movimiento a Velocidad/2 m/s; salto Velocidad/4 m. Caídas desde altura mayor que la Velocidad: lesión básica; mayor de 1,5x: media; mayor de 2x: crítica | Lesión (Intensidad): básica −1; media −3; crítica −5 de Velocidad | Parálisis (Directo): resta Velocidad; a 0 queda inmóvil (sin usar ni las manos); se puede acortar autolesionándose |
+| **Velocidad** | Movimiento a Velocidad/2 m/s; salto Velocidad/4 m | Lesión (Intensidad): básica −1; media −3; crítica −5 de Velocidad | Parálisis (Directo): resta Velocidad; a 0 queda inmóvil (sin usar ni las manos); se puede acortar autolesionándose |
 | **Tenketsu** | Regenera 4 x Tenketsu de chakra por turno (1 segundo sin gastar chakra, 1 vez por turno, sin poder defenderse en ese segundo) | Bloqueo (Directo): puntos de tenketsu afectados | Restricción (Intensidad): nivel máximo de jutsu 4 (básica), 3 (media) o 1 (crítica); superarlo bloquea 1 Tenketsu por nivel excedido |
 | **Sigilo** | Ver sección 13.6 | Mareo (Directo): reduce Sigilo; a 0 cae inconsciente | Confusión (Intensidad): −5, −7 o −10 de Sigilo; recupera 1 por turno |
 
@@ -752,7 +752,7 @@ Puedes aprender todas sus técnicas que quieras.
   - **Reducción de una estadística o atributo [X]:** resta X puntos mientras dure la técnica; si es instantánea, hasta el final del turno siguiente.
   - **Resistencia [X]:** el daño que aguanta una defensa, una barrera o una creación antes de romperse (como el Bloqueo, sección 13.4).
   - **Radio, Alcance, Rango y Detección [X]:** X metros.
-- Empujes: se puede reducir la distancia moviéndose en sentido contrario. Si el empuje termina contra una superficie, se calcula como una caída.
+- Empujes: se puede reducir la distancia moviéndose en sentido contrario.
 - **Control e Ilusión** (principalmente Yin): mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.
 - **Gigante:** tamaño de 2 a 4 veces; +5 a las estadísticas de cuerpo; +1 a todos los modificadores; Escudo [FUE+CCK] que se regenera cada turno; no esquiva ofensivas de no gigantes; solo puede Entablar Taijutsu con otro gigante.
 - **Diminuto:** +5 Sigilo; −5 al resto de estadísticas de cuerpo; +1 MDES y MINT; −1 MFUE y MCCK; su daño se calcula al 50%; sin cooldown de Esquiva; no puede bloquear daño de no diminutos.

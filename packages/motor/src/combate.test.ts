@@ -600,3 +600,96 @@ describe("acciones, grupos, Restricción, Infección, respiración y huida", () 
     expect(finDeTurno(c2).join(" ")).toMatch(/no consigue/);
   });
 });
+
+describe("Reducción, Chakra drenado, Inmovilización, Empuje y mejoras propias (normas 14)", () => {
+  it("Reducción instantánea: resta hasta el final del turno siguiente y vuelve", async () => {
+    const { atributosEnCombate: atr } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const [yo, r] = c.participantes;
+    registrarTecnica(r!, tec("KAMI001R", "Hachi Senbon", "Ninjutsu", 1, [[10, "de Daño"], [3, "de Reducción de Velocidad"], [5, "de Reducción de Fuerza"]]));
+    resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    expect(yo!.cuerpoActual.velocidad).toBe(7);
+    expect(atr(yo!).FUE).toBe(15);
+    finDeTurno(c);
+    expect(yo!.cuerpoActual.velocidad).toBe(7);
+    finDeTurno(c);
+    expect(yo!.cuerpoActual.velocidad).toBe(10);
+    expect(atr(yo!).FUE).toBe(20);
+  });
+
+  it("«a elegir» (Fuerza o Destreza) no se aplica solo; «Velocidad y Destreza», las dos", () => {
+    expect(efectosAlCuerpo([{ valor: 4, tipo: "de Reducción de Fuerza o Destreza" }])).toEqual([]);
+    expect(efectosAlCuerpo([{ valor: 4, tipo: "de Reducción de Velocidad y Destreza" }]).map((e) => e.nombre)).toEqual(["Reducción de Velocidad", "Reducción de Destreza"]);
+  });
+
+  it("lo de una técnica mantenida dura mientras el atacante la mantenga", async () => {
+    const { desactivarMantenida } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const [yo, r] = c.participantes;
+    registrarTecnica(r!, tec("MAKI002R", "Tsukamaeru", "Ninjutsu", 1, [[4, "de Chakra Drenado por Turno"], [3, "de Reducción de Velocidad"]]), { porTurno: 10 });
+    resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    const chakra = yo!.chakra;
+    finDeTurno(c);
+    finDeTurno(c);
+    finDeTurno(c);
+    expect(yo!.chakra).toBe(chakra - 12);
+    expect(yo!.cuerpoActual.velocidad).toBe(7);
+    desactivarMantenida(r!, "MAKI002R");
+    const avisos = finDeTurno(c);
+    expect(avisos.join(" ")).toMatch(/ya no mantiene/);
+    expect(yo!.cuerpoActual.velocidad).toBe(10);
+  });
+
+  it("Chakra drenado de una vez", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [yo, r] = c.participantes;
+    const antes = yo!.chakra;
+    registrarTecnica(r!, tec("ONIK102E", "Tsugikomu Kanabō", "Nintaijutsu", 3, [[20, "de Daño"], [25, "de Chakra Drenado"]]));
+    resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    expect(yo!.chakra).toBe(antes - 25);
+    expect(yo!.efectos).toEqual([]);
+  });
+
+  it("Inmovilización: no esquiva; al liberarse, X suma a quien retiene y si gana queda libre", async () => {
+    const { motivoInmovilizado, liberar, intentarHuir } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const [yo, r] = c.participantes;
+    registrarTecnica(yo!, esquiva);
+    registrarTecnica(r!, tec("ORIG302E", "Kami No Kirigami", "Ninjutsu", 4, [[30, "de Daño"], [8, "de Inmovilización"]]));
+    resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    expect(motivoInmovilizado(yo!)).toMatch(/inmovilizado/);
+    registrarTecnica(r!, fuuton);
+    expect(resolverAtaque(c, "Ren", "Takeo", "esquiva")).toHaveProperty("motivo");
+    expect(intentarHuir(yo!, c)).toHaveProperty("motivo");
+    // Ren INT 60 + 8 contra FUE 20 de Takeo.
+    expect(resistir(r!, yo!, "control_fisico", true)).toMatchObject({ atacante: 68, defensor: 20, gana: "atacante" });
+    liberar(yo!);
+    expect(motivoInmovilizado(yo!)).toBeNull();
+  });
+
+  it("Empuje: los metros salen en el resumen, sin daño por caída", () => {
+    const c = empezarCombate(pj, [ren]);
+    registrarTecnica(c.participantes[1]!, tec("SUIT001R", "Ola", "Suiton", 1, [[20, "de Daño"], [6, "de Empuje por Presión"]]));
+    const r = resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    expect(r).toMatchObject({ daño: 20 });
+    expect((r as { resumen: string }).resumen).toMatch(/empuja 6 metros/);
+  });
+
+  it("mejoras propias de una técnica mantenida: suben mientras dura y bajan al desactivarla", async () => {
+    const { desactivarMantenida, reduccionDeteccion } = await import("./combate.js");
+    const c = empezarCombate(pj, [ren]);
+    const yo = c.participantes[0]!;
+    registrarTecnica(yo, tec("HOZU002R", "Gōsuiwan", "Suiton", 0, [[3, "de Daño de Taijutsu o Bukijutsu"], [3, "de Fuerza"], [4, "de Velocidad"]]), { porTurno: 15 });
+    expect(atributosEnCombate(yo).FUE).toBe(23);
+    expect(yo.cuerpoActual.velocidad).toBe(14);
+    desactivarMantenida(yo, "HOZU002R");
+    expect(atributosEnCombate(yo).FUE).toBe(20);
+    expect(yo.cuerpoActual.velocidad).toBe(10);
+    // Una técnica que no se mantiene: Velocidad es ventaja, no sube nada.
+    registrarTecnica(yo, tec("X", "Golpe", "Taijutsu", 1, [[10, "de Daño"], [2, "de Velocidad"]]));
+    expect(yo.cuerpoActual.velocidad).toBe(10);
+    // Detección: lo mantenido resta al Sigilo del que se oculta.
+    registrarTecnica(yo, tec("INUZ002R", "Olfato", "Ninjutsu", 1, [[3, "de Reducción de Sigilo"]]), { porTurno: 5 });
+    expect(reduccionDeteccion(yo)).toBe(3);
+  });
+});

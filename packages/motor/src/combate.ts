@@ -36,6 +36,10 @@ export interface EfectoActivo {
   acumulado?: number;
   /** Técnica que lo causó: el Daño por Turno de la misma técnica se renueva, no se suma. */
   origen?: string;
+  /** Quien la lanzó, si la mantiene: el efecto dura mientras la mantenga (normas 14). */
+  de?: string;
+  /** Chakra drenado: «por turno» se cobra en fin_de_turno; si no, de una vez. */
+  porTurno?: boolean;
 }
 
 export interface Participante {
@@ -56,7 +60,7 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[] }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number> }[];
   efectos: EfectoActivo[];
   ultima: TecnicaLanzada | null;
   /** Turnos que lleva atrapado (normas 13.8: +10 por turno al liberarse). */
@@ -245,6 +249,77 @@ function modDe(atr: Atr, k: "FUE" | "DES" | "CCK" | "INT"): number {
 
 const RASGOS_COMBATE = ["Instinto de Supervivencia", "Voluntad Vacilante"];
 
+/** Estadísticas y atributos que una técnica puede subir o reducir (normas 14). */
+const NOMBRE_ATR = { FUE: "Fuerza", DES: "Destreza", CCK: "Control de Chakra", INT: "Inteligencia" } as const;
+const ESTADISTICA: Record<string, keyof Cuerpo | keyof typeof NOMBRE_ATR> = {
+  velocidad: "velocidad",
+  sigilo: "sigilo",
+  salud: "salud",
+  tenketsu: "tenketsu",
+  fuerza: "FUE",
+  destreza: "DES",
+  "control de chakra": "CCK",
+  inteligencia: "INT",
+};
+const NOMBRE_CUERPO: Record<keyof Cuerpo, string> = { velocidad: "Velocidad", sigilo: "Sigilo", salud: "Salud", tenketsu: "Tenketsu" };
+const esCuerpo = (k: string): k is keyof Cuerpo => k in NOMBRE_CUERPO;
+const nombreEstadistica = (k: keyof Cuerpo | keyof typeof NOMBRE_ATR) => (esCuerpo(k) ? NOMBRE_CUERPO[k] : NOMBRE_ATR[k]);
+
+/** «velocidad y destreza», «control de chakra, velocidad y destreza» → claves; null si alguna no es una estadística o es a elegir («o»). */
+function estadisticasDe(t: string): (keyof Cuerpo | keyof typeof NOMBRE_ATR)[] | null {
+  if (/\so\s/.test(` ${t} `)) return null;
+  const partes = t.split(/,\s*|\s+y\s+/).map((x) => x.trim());
+  const claves = partes.map((x) => ESTADISTICA[x]);
+  return claves.every(Boolean) ? (claves as (keyof Cuerpo | keyof typeof NOMBRE_ATR)[]) : null;
+}
+
+/**
+ * Normas 14 (decisión de Ivan, 13-12-2026): una técnica mantenida que da
+ * «[X] de Velocidad», «de Fuerza»… sube esa estadística o atributo de quien la
+ * mantiene mientras dure. En una técnica que no se mantiene, Velocidad y
+ * Destreza son ventaja (13.8) y el resto lo narra Claude.
+ */
+export function aumentoDeMantenida(efectos: EfectoCalculado[]): Record<string, number> {
+  const res: Record<string, number> = {};
+  for (const e of efectos) {
+    if (e.valor === null) continue;
+    const t = normal(e.tipo).replace(/^de\s+/, "").replace(/^aumento de\s+/, "");
+    const k = ESTADISTICA[t];
+    if (k) res[k] = (res[k] ?? 0) + e.valor;
+  }
+  return res;
+}
+
+function moverAumento(p: Participante, aumento: Record<string, number> | undefined, signo: number): void {
+  for (const [k, v] of Object.entries(aumento ?? {})) {
+    if (esCuerpo(k)) p.cuerpoActual[k] = Math.max(0, p.cuerpoActual[k] + signo * v);
+  }
+}
+
+/**
+ * Normas 13.6: lo que las técnicas mantenidas del que busca (dōjutsu, olfato,
+ * sensoriales) restan al Sigilo del que se oculta.
+ */
+export function reduccionDeteccion(p: Participante): number {
+  return reduccionDeteccionDe(p.mantenidas.flatMap((m) => m.efectos ?? []));
+}
+
+function reduccionDeteccionDe(efectos: EfectoCalculado[]): number {
+  return efectos
+    .filter((e) => e.valor !== null && /^(de )?reduccion (de|al|del) sigilo( oponente| de los detectados)?$/.test(normal(e.tipo)))
+    .reduce((s, e) => s + e.valor!, 0);
+}
+
+/** Normas 14: Inmovilización [X]: no puede moverse ni actuar hasta liberarse (13.8). */
+export function inmovilizacion(p: Participante): number {
+  return p.efectos.filter((e) => e.nombre === "Inmovilización").reduce((s, e) => Math.max(s, e.valor), 0);
+}
+
+export function motivoInmovilizado(p: Participante): string | null {
+  const x = inmovilizacion(p);
+  return x ? `${p.nombre} está inmovilizado (Inmovilización ${x}): no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (normas 13.8 y 14).` : null;
+}
+
 /** Normas 7: con PV por debajo del 20 %, Instinto de Supervivencia o Voluntad Vacilante. */
 export function rasgoActivo(p: Participante): string | null {
   if (p.vida <= 0 || p.vida * 5 >= p.vidaMax) return null;
@@ -261,6 +336,12 @@ export function atributosEnCombate(p: Participante): Atr {
   const suma = r === "Instinto de Supervivencia" ? 10 : r === "Voluntad Vacilante" ? -20 : 0;
   const a = p.atributos;
   const atr: Atr = { FUE: Math.max(0, a.FUE + suma), DES: Math.max(0, a.DES + suma), CCK: Math.max(0, a.CCK + suma), INT: Math.max(0, a.INT + suma) };
+  // Normas 14: lo que suman las técnicas mantenidas propias y lo que restan las Reducciones.
+  for (const k of ["FUE", "DES", "CCK", "INT"] as const) {
+    const mas = p.mantenidas.reduce((s, m) => s + (m.aumento?.[k] ?? 0), 0);
+    const menos = p.efectos.filter((e) => e.nombre === `Reducción de ${NOMBRE_ATR[k]}`).reduce((s, e) => s + e.valor, 0);
+    atr[k] = Math.max(0, atr[k] + mas - menos);
+  }
   if (p.tamano === "gigante") atr.bonusM = { FUE: 1, DES: 1, CCK: 1, INT: 1 };
   if (p.tamano === "diminuto") atr.bonusM = { FUE: -1, DES: 1, CCK: -1, INT: 1 };
   return atr;
@@ -341,9 +422,12 @@ export function registrarTecnica(
   if (opciones.mantener) return; // pagar un turno más no cambia nada más
   p.ultima = t;
   if (opciones.porTurno) {
+    moverAumento(p, p.mantenidas.find((m) => m.id === t.id)?.aumento, -1);
+    const aumento = aumentoDeMantenida(t.efectos);
+    moverAumento(p, aumento, 1);
     p.mantenidas = p.mantenidas
       .filter((m) => m.id !== t.id)
-      .concat({ id: t.id, nombre: t.nombre, porTurno: opciones.porTurno, efectos: t.efectos });
+      .concat({ id: t.id, nombre: t.nombre, porTurno: opciones.porTurno, efectos: t.efectos, ...(Object.keys(aumento).length ? { aumento } : {}) });
   } else if (!(p.entablado && MANIOBRAS.includes(t.id))) {
     p.cooldowns[t.id] = 2; // este turno y el siguiente (baja a 1 al terminar este)
   }
@@ -358,9 +442,10 @@ export function registrarTecnica(
 
 /** Desactiva una técnica mantenida: entra en cooldown 1 turno (normas 13.1). */
 export function desactivarMantenida(p: Participante, id: string): boolean {
-  const antes = p.mantenidas.length;
-  p.mantenidas = p.mantenidas.filter((m) => m.id !== id);
-  if (p.mantenidas.length === antes) return false;
+  const m = p.mantenidas.find((x) => x.id === id);
+  if (!m) return false;
+  moverAumento(p, m.aumento, -1);
+  p.mantenidas = p.mantenidas.filter((x) => x.id !== id);
   p.cooldowns[id] = 2;
   if (id === ID_BLOQUEO) p.bloqueo = null;
   return true;
@@ -393,8 +478,11 @@ const EFECTOS_DIRECTOS = ["paralisis", "bloqueo", "mareo", "infeccion"];
 const MACRO: Record<string, string> = { quemadura: "Lesión", rafaga: "Sangrado", electro: "Parálisis" };
 
 /** De los efectos de una técnica, los que se aplican al cuerpo (normas 14), sumando los de la ofensiva. */
-export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string): EfectoActivo[] {
-  const suma = new Map<string, { nombre: string; valor: number; turnos: number | null }>();
+export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, mantenidaDe?: string): EfectoActivo[] {
+  const suma = new Map<string, { nombre: string; valor: number; turnos: number | null; porTurno?: boolean }>();
+  // Normas 14: lo que dura «mientras dure la técnica» va ligado a quien la mantiene;
+  // si es instantánea, la Reducción dura hasta el final del turno siguiente.
+  const ligada = mantenidaDe ? null : 2;
   for (const e of efectos) {
     if (e.valor === null) continue;
     const t = normal(e.tipo).replace(/^de\s+(nivel de\s+)?/, "");
@@ -405,6 +493,29 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string): Ef
       const n = t.match(/(\d+)\s*turnos?/);
       const previo = suma.get("Daño por Turno");
       suma.set("Daño por Turno", { nombre: "Daño por Turno", valor: (previo?.valor ?? 0) + e.valor, turnos: previo?.turnos ?? (n ? Number(n[1]) : 3) });
+      continue;
+    }
+    // Reducción de una estadística o atributo [X] (normas 14).
+    const red = /^reduccion de (.+)$/.exec(t);
+    if (red) {
+      for (const k of estadisticasDe(red[1]!) ?? []) {
+        const nombre = `Reducción de ${nombreEstadistica(k)}`;
+        const previo = suma.get(nombre);
+        suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor, turnos: ligada });
+      }
+      continue;
+    }
+    // Chakra drenado [X] (de una vez) o por turno.
+    const dren = /^chakra drenado( por turno)?$/.exec(t);
+    if (dren) {
+      const nombre = dren[1] ? "Chakra drenado por turno" : "Chakra drenado";
+      const previo = suma.get(nombre);
+      suma.set(nombre, { nombre: "Chakra drenado", valor: (previo?.valor ?? 0) + e.valor, turnos: dren[1] ? (mantenidaDe ? null : 3) : 0, porTurno: !!dren[1] });
+      continue;
+    }
+    if (t === "inmovilizacion") {
+      const previo = suma.get("Inmovilización");
+      suma.set("Inmovilización", { nombre: "Inmovilización", valor: (previo?.valor ?? 0) + e.valor, turnos: null });
       continue;
     }
     const [primera = "", ...resto] = t.split(/\s+/);
@@ -422,14 +533,30 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string): Ef
     suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor, turnos: previo?.turnos ?? turnos });
   }
   const res: EfectoActivo[] = [];
-  for (const { nombre, valor, turnos } of suma.values()) {
+  for (const { nombre, valor, turnos, porTurno } of suma.values()) {
     const porIntensidad = ["Sangrado", "Lesión", "Confusión", "Restricción"].includes(nombre);
     const nivel = porIntensidad ? nivelIntensidad(valor) : null;
     if (porIntensidad && !nivel) continue; // normas 14: 0 o menos no se aplica
     if (!porIntensidad && valor <= 0) continue;
-    res.push({ nombre, valor, nivel, turnos, ...(nombre === "Daño por Turno" && origen ? { origen } : {}) });
+    const ligar = mantenidaDe && (nombre.startsWith("Reducción") || nombre === "Inmovilización" || porTurno);
+    res.push({
+      nombre,
+      valor,
+      nivel,
+      turnos,
+      ...((nombre === "Daño por Turno" || ligar) && origen ? { origen } : {}),
+      ...(ligar ? { de: mantenidaDe } : {}),
+      ...(porTurno ? { porTurno } : {}),
+    });
   }
   return res;
+}
+
+/** Normas 14: Empuje [X] metros (también «por Presión» o «por Ráfaga»). Lo narra Claude; sin daño por caída (Ivan, 13-12-2026). */
+export function empujeDe(efectos: EfectoCalculado[]): number {
+  return efectos
+    .filter((e) => e.valor !== null && /^(de )?empuje( por (presion|rafaga))?$/.test(normal(e.tipo)))
+    .reduce((s, e) => s + e.valor!, 0);
 }
 
 const RESTA_LESION: Record<NivelIntensidad, number> = { básico: 1, medio: 3, crítico: 5 };
@@ -466,11 +593,44 @@ function aplicarEfecto(p: Participante, e: EfectoActivo): void {
     case "Mareo":
       c.sigilo -= e.valor;
       break;
+    case "Chakra drenado":
+      if (!e.porTurno) {
+        p.chakra = Math.max(0, p.chakra - e.valor);
+        return;
+      }
+      break;
+    default:
+      if (e.nombre.startsWith("Reducción de ")) {
+        const k = Object.entries(NOMBRE_CUERPO).find(([, n]) => e.nombre === `Reducción de ${n}`)?.[0] as keyof Cuerpo | undefined;
+        if (k) c[k] -= e.valor;
+        // Reducción de la misma técnica: se renueva, no se suma.
+        const previa = p.efectos.find((x) => x.nombre === e.nombre && x.origen && x.origen === e.origen);
+        if (previa) {
+          quitarEfecto(p, previa);
+          p.efectos = p.efectos.filter((x) => x !== previa);
+        }
+      }
+      if (e.nombre === "Inmovilización") p.atrapado = 0;
   }
   for (const k of Object.keys(c) as (keyof Cuerpo)[]) c[k] = Math.max(0, c[k]);
   // Daño por Turno de la misma técnica: se renueva (valor y turnos), no se acumula.
   if (e.nombre === "Daño por Turno" && e.origen) p.efectos = p.efectos.filter((x) => !(x.nombre === e.nombre && x.origen === e.origen));
   p.efectos.push(e);
+}
+
+/** Devuelve al cuerpo lo que restaba un efecto que se acaba (Parálisis, Reducción). */
+function quitarEfecto(p: Participante, e: EfectoActivo): void {
+  if (e.nombre === "Parálisis") p.cuerpoActual.velocidad = Math.min(p.cuerpo.velocidad, p.cuerpoActual.velocidad + e.valor);
+  const k = Object.entries(NOMBRE_CUERPO).find(([, n]) => e.nombre === `Reducción de ${n}`)?.[0] as keyof Cuerpo | undefined;
+  if (k) p.cuerpoActual[k] = Math.min(p.cuerpo[k] + (p.mantenidas.reduce((s, m) => s + (m.aumento?.[k] ?? 0), 0)), p.cuerpoActual[k] + e.valor);
+}
+
+/** Normas 13.8: quien se libera deja de estar inmovilizado. */
+export function liberar(p: Participante): boolean {
+  const antes = p.efectos.length;
+  p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización");
+  p.atrapado = 0;
+  return p.efectos.length < antes;
 }
 
 /** Normas 13.2 y 6.2: PV, Chakra o una estadística de cuerpo a 0 → inconsciente. */
@@ -510,7 +670,7 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   if (!t) return { motivo: `${atq.nombre} no ha lanzado ninguna técnica: primero usar_tecnica o tecnica_npc.` };
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(dañoDe(t) / 2) : dañoDe(t);
-  const efectos = efectosAlCuerpo(t.efectos, t.id);
+  const efectos = efectosAlCuerpo(t.efectos, t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined);
 
   if (defensa === "fuera_de_alcance") {
     return { resumen: `${t.nombre} no alcanza a ${obj.nombre}.`, daño: 0, receptor: null, efectos: [] };
@@ -518,6 +678,8 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
 
   if (defensa === "esquiva") {
     if (!obj.esquiva) return { motivo: `${obj.nombre} no tiene la Esquiva activa: primero tiene que usarla (DEFE001R).` };
+    const inm = motivoInmovilizado(obj);
+    if (inm) return { motivo: inm };
     if (obj.tamano === "gigante" && atq.tamano !== "gigante") return { motivo: `${obj.nombre} es Gigante: no puede esquivar ofensivas de quien no lo es (normas 14).` };
     if (t.nivel > obj.esquiva.nivel) {
       return { motivo: `La Esquiva de ${obj.nombre} es de nivel ${obj.esquiva.nivel} y ${t.nombre} es de nivel ${t.nivel}: no puede esquivarla (normas 13.4).` };
@@ -593,8 +755,9 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   }
 
   // Sin defensa: normas 13.1, impacta siempre.
+  const empuje = empujeDe(t.efectos);
   return {
-    resumen: `${t.nombre} impacta a ${obj.nombre}${daño ? ` con ${daño} de daño` : ""}.`,
+    resumen: `${t.nombre} impacta a ${obj.nombre}${daño ? ` con ${daño} de daño` : ""}${empuje ? ` y lo empuja ${empuje} metros` : ""}.`,
     daño,
     receptor: obj.nombre,
     efectos,
@@ -622,7 +785,8 @@ const ATRIBUTO_RESISTE: Record<TipoResistencia, keyof Atributos> = { control_fis
  * Chakra. Al liberarse, +10 acumulativo por turno atrapado.
  */
 export function resistir(atacante: Participante, defensor: Participante, tipo: TipoResistencia, liberandose = false) {
-  const valorAtq = atributosEnCombate(atacante).INT + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/);
+  // Normas 14: al liberarse de una Inmovilización [X], X se suma a quien lo retiene.
+  const valorAtq = atributosEnCombate(atacante).INT + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/) + (liberandose ? inmovilizacion(defensor) : 0);
   const valorDef = atributosEnCombate(defensor)[ATRIBUTO_RESISTE[tipo]] + (liberandose ? 10 * defensor.atrapado : 0);
   const gana = ganaComparativa(valorAtq, valorDef);
   return { atacante: valorAtq, defensor: valorDef, gana };
@@ -747,6 +911,10 @@ export function finDeTurno(c: Combate): string[] {
         sangrar(p, e.acumulado);
       }
       if (e.nombre === "Confusión" && p.cuerpoActual.sigilo < p.cuerpo.sigilo) p.cuerpoActual.sigilo += 1;
+      if (e.nombre === "Chakra drenado" && e.porTurno) {
+        p.chakra = Math.max(0, p.chakra - e.valor);
+        avisos.push(`${p.nombre} pierde ${e.valor} de Chakra drenado (${p.chakra} / ${p.chakraMax}).`);
+      }
       if (e.turnos !== null) e.turnos -= 1;
     }
     // Infección (decisión de Ivan, 13-12-2026): resta tantos PV como puntos al final del turno y sube 1.
@@ -780,10 +948,16 @@ export function finDeTurno(c: Combate): string[] {
         avisos.push(`${p.nombre} no consigue dejar atrás a sus perseguidores.`);
       }
     }
-    for (const e of p.efectos.filter((x) => x.turnos !== null && x.turnos <= 0)) {
-      if (e.nombre === "Parálisis") p.cuerpoActual.velocidad = Math.min(p.cuerpo.velocidad, p.cuerpoActual.velocidad + e.valor);
+  }
+  for (const p of c.participantes) {
+    // Lo ligado a una técnica mantenida acaba cuando su usuario deja de mantenerla (normas 14).
+    const acaba = (x: EfectoActivo) =>
+      (x.turnos !== null && x.turnos <= 0) || (!!x.de && !buscarParticipante(c, x.de)?.mantenidas.some((m) => m.id === x.origen));
+    for (const e of p.efectos.filter(acaba)) {
+      quitarEfecto(p, e);
+      if (e.de) avisos.push(`${p.nombre} se libra de ${e.nombre} (${e.de} ya no mantiene la técnica).`);
     }
-    p.efectos = p.efectos.filter((x) => x.turnos === null || x.turnos > 0);
+    p.efectos = p.efectos.filter((x) => !acaba(x));
     for (const k of Object.keys(p.cuerpoActual) as (keyof Cuerpo)[]) p.cuerpoActual[k] = Math.max(0, p.cuerpoActual[k]);
     if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
   }
@@ -1027,6 +1201,27 @@ export function curacionDe(efectos: EfectoCalculado[], saludObjetivo: number): C
     salud: Math.max(0, salud),
     nivel: niveles.length ? niveles.reduce((a, b) => (GRAVEDAD[b] > GRAVEDAD[a] ? b : a)) : null,
   };
+}
+
+/**
+ * ¿Aplica el motor este efecto de una técnica (normas 14)? Devuelve qué lo
+ * aplica, o null si se queda para Claude. La prueba que recorre los docs de
+ * técnicas avisa de los efectos de la normas 14 que no reconoce.
+ */
+export function quienAplica(tipo: string): string | null {
+  const e: EfectoCalculado[] = [{ valor: 20, tipo }];
+  const t = normal(tipo).replace(/^de\s+/, "");
+  if (/^dano$/.test(t)) return "daño";
+  if (/^resistencia$/.test(t)) return "resistencia";
+  if (/^comparativa$/.test(t)) return "comparativa";
+  if (efectosAlCuerpo(e).length) return "efecto al cuerpo";
+  if (curacionDe(e, 10).nivel) return "curación";
+  const r = chakraRegenerado(e);
+  if (r.alRegenerar || r.porTurno) return "chakra regenerado";
+  if (empujeDe(e)) return "empuje";
+  if (reduccionDeteccionDe(e)) return "detección";
+  if (Object.keys(aumentoDeMantenida(e)).length) return "mejora propia (si se mantiene)";
+  return null;
 }
 
 /** ¿Tiene la técnica algo que cure? */
@@ -1345,6 +1540,8 @@ export function cambiarRespiracion(p: Participante, sinAire: boolean): string {
 export function intentarHuir(p: Participante, c: Combate, rasgos: string[] = []): { resumen: string } | { motivo: string } {
   if (rasgos.includes("Nunca Eludir")) return { motivo: `${p.nombre} tiene Nunca Eludir: no puede huir ni rendirse (normas 7).` };
   if (estaInconsciente(p)) return { motivo: `${p.nombre} está inconsciente.` };
+  const inm = motivoInmovilizado(p);
+  if (inm) return { motivo: inm };
   const persiguen = c.participantes.filter((x) => x.esPJ !== p.esPJ && !estaInconsciente(x));
   const mas = persiguen.filter((x) => x.cuerpoActual.velocidad >= p.cuerpoActual.velocidad);
   p.huyendo = true;

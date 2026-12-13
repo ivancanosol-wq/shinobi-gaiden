@@ -17,6 +17,8 @@ import {
   tiradaSigilo,
   aplicarHeridasNPC,
   intentarHuir,
+  liberar,
+  reduccionDeteccion,
   cambiarRespiracion,
   gastarAccion,
   gastarHide,
@@ -206,7 +208,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta la última técnica que ha lanzado el atacante (usar_tecnica o tecnica_npc) con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance». La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo. Llámala una vez por objetivo.',
+        'Enfrenta la última técnica que ha lanzado el atacante (usar_tecnica o tecnica_npc) con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance». La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -289,7 +291,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (más la comparativa de su técnica). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado e intenta liberarse (+10 por turno atrapado; cuesta una acción). Si la técnica indica otra comparativa, sigue la técnica.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (más la comparativa de su técnica). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si la técnica indica otra comparativa, sigue la técnica.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -303,11 +305,21 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const d = (e ?? {}) as Record<string, unknown>;
       const a = participante(c, d.atacante, 'atacante');
       const o = participante(c, d.objetivo, 'objetivo');
-      const r = resistir(a, o, d.tipo as TipoResistencia, d.liberandose === true);
+      const liberandose = d.liberandose === true;
+      // Normas 13.8: liberarse cuesta una de las 3 acciones.
+      if (liberandose) {
+        const m = gastarAccion(o);
+        if (m) throw new ErrorHerramienta(m);
+      }
+      const r = resistir(a, o, d.tipo as TipoResistencia, liberandose);
       if (r.gana === 'atacante') o.atrapado += 1;
+      else if (liberandose) liberar(o);
       else o.atrapado = 0;
       await guardarCombate(ctx, c);
-      return { ...r, resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : `${o.nombre} resiste.` };
+      return {
+        ...r,
+        resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
+      };
     },
   };
 
@@ -315,7 +327,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'tirada_sigilo',
       description:
-        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 natural del buscador siempre detecta). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu, sensorial o Postura Defensiva del buscador; 0 si nada.',
+        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 natural del buscador siempre detecta). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu, sensorial o Postura Defensiva del buscador que no esté ya mantenido en el combate (lo mantenido lo suma el motor); 0 si nada.',
       input_schema: esquema({ personaje: { type: 'string' }, buscador: { type: 'string' }, reduccion: { type: 'integer' } }),
       strict: true,
     },
@@ -345,7 +357,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const m = gastarHide(participante(c, d.personaje, 'personaje'));
         if (m) throw new ErrorHerramienta(m);
       }
-      const r = tiradaSigilo(oculto.valor, typeof d.reduccion === 'number' ? d.reduccion : 0, undefined, busca.valor);
+      // Normas 13.6: las técnicas mantenidas del buscador (dōjutsu, sensoriales) restan solas.
+      const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador')) : 0;
+      const r = tiradaSigilo(oculto.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, busca.valor);
       if (c) await guardarCombate(ctx, c);
       return {
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo} = ${r.oculto}`,

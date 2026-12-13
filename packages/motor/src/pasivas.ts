@@ -223,20 +223,37 @@ export interface EfectoCalculado {
  */
 export function efectosDe(efecto: string, atr: Atr, nivel: number): EfectoCalculado[] {
   return efecto
-    .split(/\s+-\s+|,\s+(?=\[)/) // «… - […]» y «…, […]» (Golpe Rápido, Agarre)
+    .split(/\s+-\s+|,\s+(?=\[)|\s+·\s+(?=\[|\d)/) // «… - […]», «…, […]» (Golpe Rápido, Agarre) y «… · 1 de …»
     .map((p) => p.trim())
     .filter(Boolean)
-    .map((p) => {
+    .flatMap((p) => {
+      // «1 de Reducción de Velocidad»: un número suelto también es un valor.
+      const suelto = /^(\d+)\s+(de\s.*)$/.exec(p);
+      if (suelto) return compuesto({ valor: Number(suelto[1]), tipo: suelto[2]!.trim() });
       const m = /^\[([^\[\]]+)\]\s*(.*)$/.exec(p);
-      if (!m) return { valor: null, tipo: calcularEfecto(p, atr) };
+      if (!m) return [{ valor: null, tipo: calcularEfecto(p, atr) }];
       let valor = calcularFormula(m[1]!, atr);
       let tipo = m[2]!.trim();
       if (valor !== null && /\s+por\s+nivel\s+del\s+jutsu$/i.test(tipo)) {
         valor *= nivel;
         tipo = tipo.replace(/\s+por\s+nivel\s+del\s+jutsu$/i, "");
       }
-      return valor === null ? { valor: null, tipo: p } : { valor, tipo: calcularEfecto(tipo, atr) };
+      return valor === null ? [{ valor: null, tipo: p }] : compuesto({ valor, tipo: calcularEfecto(tipo, atr) });
     });
+}
+
+/**
+ * «[X] de Daño y Lesión Grave», «de Daño y Sangrado», «de Daño y Empuje»: X de
+ * Daño y, además, el efecto (normas 14: la Lesión grave es una Lesión crítica).
+ */
+function compuesto(e: EfectoCalculado): EfectoCalculado[] {
+  const m = /^de da(?:ñ|n)o y (lesi(?:ó|o)n grave|lesi(?:ó|o)n|sangrado|empuje)$/i.exec(e.tipo.trim());
+  if (!m || e.valor === null) return [e];
+  const otro = m[1]!.toLowerCase();
+  const segundo: EfectoCalculado = /grave/.test(otro)
+    ? { valor: Math.max(23, e.valor), tipo: "de Lesión" }
+    : { valor: e.valor, tipo: `de ${otro.charAt(0).toUpperCase()}${otro.slice(1)}` };
+  return [{ valor: e.valor, tipo: "de Daño" }, segundo];
 }
 
 const claveTipo = (t: string) =>

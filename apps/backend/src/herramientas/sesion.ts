@@ -35,6 +35,7 @@ import {
   type GravedadActo,
   gastarAccion,
   castigoRestriccion,
+  motivoInmovilizado,
   ID_ESQUIVA,
   ID_BLOQUEO,
   type Participante,
@@ -1035,6 +1036,8 @@ function reaccionDe(e: unknown): boolean {
  * (14). Devuelve el aviso de la Restricción, si lo hay.
  */
 function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean): string | null {
+  const inm = motivoInmovilizado(p);
+  if (inm && !mantener) throw new ErrorHerramienta(inm);
   if (!mantener && !reaccion && id !== ID_ESQUIVA && id !== ID_BLOQUEO) {
     const m = gastarAccion(p);
     if (m) throw new ErrorHerramienta(m);
