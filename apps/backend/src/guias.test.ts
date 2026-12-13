@@ -32,6 +32,14 @@ describe('guías de cada momento del narrador', () => {
     expect(fijo!.text).toContain('### 1.11 El ritmo lo marca el jugador');
     expect(fijo!.text).not.toContain('## Guía: combate');
     expect(variable!.text).toContain('## Guía: combate');
+    // Primero cómo narrar (1.10 y 1.11), sin repetirlo después; sin la tabla de orígenes (5.4) ni la sección 4.
+    expect(fijo!.text.indexOf('### 1.11')).toBeLessThan(fijo!.text.indexOf('## 1. Guía del narrador'));
+    expect(fijo!.text.split('### 1.11 El ritmo').length).toBe(2);
+    expect(fijo!.text).not.toContain('### 5.4 Orígenes');
+    expect(fijo!.text).not.toContain('## 4. Sesiones y misiones');
+    expect(variable!.text).not.toContain('## 4. Sesiones y misiones');
+    const [, escena] = await sistemaSesion({ ...base, guias: ['Guía: empezar una escena'] });
+    expect(escena!.text).toContain('## 4. Sesiones y misiones');
     const [, sinGuia] = await sistemaSesion(base);
     expect(sinGuia!.text).not.toContain('guia_del_momento');
   });
