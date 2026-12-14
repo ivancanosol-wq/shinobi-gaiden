@@ -21,3 +21,4 @@ export * from "./inventario.js";
 export * from "./armas.js";
 export * from "./especialidades-pasivas.js";
 export * from "./especialidades.js";
+export * from "./invocaciones.js";
