@@ -834,3 +834,27 @@ describe("especialidades que aplica el motor (especialidades.ts)", () => {
     expect(agarre.efectos.some((e) => /Lesión/.test(e.tipo))).toBe(true);
   });
 });
+
+describe("daño que solo cuenta en un caso (patrones 8 a 11)", () => {
+  it("al chocar, contra defensas, contra heridos y bono a Taijutsu de una mantenida", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    // Choque: 20 + 15 al chocar contra 30.
+    registrarTecnica(t!, tec("X001R", "Golpe", "Katon", 1, [[20, "de Daño"], [15, "de Daño al chocar"]]));
+    registrarTecnica(r!, tec("Y001R", "Agua", "Doton", 1, [[30, "de Daño"]]));
+    expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ receptor: "Ren", daño: 5 });
+    // Contra defensas: 10 + 20 contra un Bloqueo de 25.
+    r!.bloqueo = { resistencia: 25 };
+    registrarTecnica(t!, tec("X002R", "Perfora", "Raiton", 1, [[10, "de Daño"], [20, "de Daño a escudos"]]));
+    expect(resolverAtaque(c, "Takeo", "Ren", "bloqueo")).toMatchObject({ daño: 5 });
+    // Contra heridos.
+    registrarTecnica(t!, tec("X003R", "Zarpa", "Taijutsu", 1, [[10, "de Daño"], [7, "de Daño contra heridos"]]));
+    r!.efectos.push({ nombre: "Sangrado", valor: 3, nivel: "básico", turnos: null });
+    expect(resolverAtaque(c, "Takeo", "Ren", "ninguna")).toMatchObject({ daño: 17 });
+    // Bono de una mantenida a sus Taijutsu.
+    t!.mantenidas.push({ id: "TOKA001R", nombre: "Modo lagarto", porTurno: 5, efectos: [{ valor: 4, tipo: "de Daño a Taijutsu" }] });
+    const g = tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[10, "de Daño"]]);
+    expect(registrarTecnica(t!, g).join()).toMatch(/Modo lagarto/);
+    expect(g.efectos).toContainEqual({ valor: 4, tipo: "de Daño" });
+  });
+});

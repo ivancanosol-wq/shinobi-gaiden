@@ -418,6 +418,27 @@ const esDaño = (tipo: string) => {
   const t = normal(tipo).trim();
   return DAÑO.test(t) && !/\b(agresor|atacante|usuario)\b/.test(t);
 };
+/**
+ * Daño que solo cuenta en un caso (patrones 8 a 10; Ivan, 14-12-2026: «ve creando
+ * patrones»): en un choque, contra una defensa (Bloqueo, escudos, barreras) o
+ * contra quien ya está herido (Sangrado o Lesión).
+ */
+const DAÑO_SI = {
+  choque: /^de dano (\(si choca\)|al chocar|en choques?|extra por choque)$/,
+  defensa: /^de dano (a escudos|a defensas( \(.*\))?|contra defensas|contra barreras y armaduras)$/,
+  heridos: /^de dano contra heridos$/,
+};
+export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valorDe(t.efectos, DAÑO_SI[caso]);
+
+/**
+ * Patrón 11: bono de daño a otras técnicas mientras se mantiene la que lo da
+ * («de Daño a Taijutsu», «a golpes blancos», «de Daño de arma»…).
+ */
+const BONO_A: Record<string, RegExp> = {
+  taijutsu: /^de dano (a taijutsu( y golpes blancos)?|a golpes? (blancos|basicos?)( y taijutsus)?|de taijutsu o bukijutsu)$/,
+  bukijutsu: /^de dano (de taijutsu o bukijutsu|a (las )?armas( arrojadizas)?|de arma|con armas cuerpo a cuerpo)$/,
+};
+
 export const dañoDe = (t: TecnicaLanzada) => t.efectos.filter((e) => e.valor !== null && esDaño(e.tipo)).reduce((s, e) => s + e.valor!, 0);
 export const resistenciaDe = (t: TecnicaLanzada) => valorDe(t.efectos, /^de resistencia$/);
 
@@ -575,6 +596,17 @@ export function registrarTecnica(
   if (opciones.mantener) return []; // pagar un turno más no cambia nada más
   const con = opciones.con ?? [];
   const notas = [...aplicarDeclaradas(p, t, con), ...reforzarPorEspecialidades(p, t)];
+  const bono = BONO_A[normal(t.naturaleza).trim()];
+  if (bono) {
+    for (const m of p.mantenidas) {
+      if (m.id === t.id) continue;
+      const v = valorDe(m.efectos ?? [], bono);
+      if (v > 0) {
+        t.efectos.push({ valor: v, tipo: "de Daño" });
+        notas.push(`${m.nombre}: +${v} de Daño a ${t.naturaleza}`);
+      }
+    }
+  }
   p.ultima = t;
   if (opciones.porTurno) {
     moverAumento(p, p.mantenidas.find((m) => m.id === t.id)?.aumento, -1);
@@ -824,8 +856,11 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   if (!obj) return { motivo: `«${nombreObjetivo}» no está en el combate.` };
   const t = atq.ultima;
   if (!t) return { motivo: `${atq.nombre} no ha lanzado ninguna técnica: primero usar_tecnica o tecnica_npc.` };
+  // Patrón 10: daño extra contra quien ya sangra o tiene una Lesión.
+  const herido = obj.efectos.some((e) => /^(sangrado|lesion)/.test(normal(e.nombre)));
+  const bruto = dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0);
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
-  const daño = atq.tamano === "diminuto" ? Math.floor(dañoDe(t) / 2) : dañoDe(t);
+  const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   const efectos = efectosAlCuerpo(t.efectos, t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined);
 
   if (defensa === "fuera_de_alcance") {
@@ -861,8 +896,10 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
     if (!obj.bloqueo) return { motivo: `${obj.nombre} no tiene el Bloqueo activo: primero tiene que usarlo (DEFE002R).` };
     if (obj.tamano === "diminuto" && atq.tamano !== "diminuto") return { motivo: `${obj.nombre} es Diminuto: no puede bloquear el daño de quien no lo es (normas 14).` };
     const aguanta = obj.bloqueo.resistencia;
-    obj.bloqueo.resistencia = Math.max(0, aguanta - daño);
-    const excedente = Math.max(0, daño - aguanta);
+    // Patrón 9: el daño «a escudos / a defensas / contra barreras» cuenta contra el Bloqueo.
+    const contraDefensa = daño + dañoSi(t, "defensa");
+    obj.bloqueo.resistencia = Math.max(0, aguanta - contraDefensa);
+    const excedente = Math.max(0, contraDefensa - aguanta);
     // DEFE002R: el excedente pasa al usuario; los efectos, si el ataque toca su cuerpo.
     const alCuerpo = excedente > 0 ? efectos : [];
     const golpe = {
@@ -883,8 +920,9 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
     const suya = obj.ultima;
     if (!suya || suya === t) return { motivo: `${obj.nombre} no ha lanzado ninguna técnica con la que chocar: primero úsala.` };
     const defensiva = dañoDe(suya) === 0 && resistenciaDe(suya) > 0;
-    let a = daño;
-    let d = defensiva ? resistenciaDe(suya) : obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya);
+    // Patrón 8: el daño que solo cuenta al chocar.
+    let a = daño + dañoSi(t, "choque");
+    let d = defensiva ? resistenciaDe(suya) : (obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) + dañoSi(suya, "choque");
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
     if (tieneVentajaElemental(t.naturaleza, suya.naturaleza)) a += bonoVentajaElemental(atributosEnCombate(atq));
     if (tieneVentajaElemental(suya.naturaleza, t.naturaleza)) d += bonoVentajaElemental(atributosEnCombate(obj));
