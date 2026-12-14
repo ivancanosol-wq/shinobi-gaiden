@@ -205,9 +205,31 @@ describe("Daño por Turno (normas 14)", () => {
   const llamas = tec("KATO009R", "Llamas", "Katon", 1, [[4, "de Daño por Turno (2 turnos)"]]);
 
   it("se reconoce con 3 turnos, o los que diga la técnica, y no cuenta como daño inmediato", () => {
-    expect(efectosAlCuerpo(veneno.efectos, "X")).toEqual([{ nombre: "Daño por Turno", valor: 3, nivel: null, turnos: 3, origen: "X" }]);
+    expect(efectosAlCuerpo(veneno.efectos, "X")).toEqual([{ nombre: "Daño por Turno", valor: 3, nivel: null, turnos: 3, origen: "X", veneno: true }]);
+    // «[X] de Veneno» también es Daño por Turno de veneno.
+    expect(efectosAlCuerpo([{ valor: 4, tipo: "de Veneno" }])[0]).toMatchObject({ nombre: "Daño por Turno", valor: 4, veneno: true });
     expect(efectosAlCuerpo(llamas.efectos)[0]).toMatchObject({ valor: 4, turnos: 2 });
     expect(efectosAlCuerpo([{ valor: 5, tipo: "Daño por Turno al usuario mientras dure" }])).toEqual([]);
+  });
+
+  it("resistencias (Ivan, 14-12-2026): al Veneno y al Sangrado restan; al daño y contra ninjutsu elemental paran el daño", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    t!.resistencias = { veneno: 2, sangrado: 5 };
+    registrarTecnica(r!, veneno);
+    const a = resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    expect("efectos" in a && a.efectos).toEqual([expect.objectContaining({ nombre: "Daño por Turno", valor: 1 })]);
+    registrarTecnica(r!, tec("FUUT001R", "Ráfaga", "Fuuton", 1, [[8, "de Daño"], [7, "de Sangrado"]]), {});
+    r!.cooldowns = {};
+    const b = resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    expect("efectos" in b && b.efectos).toEqual([expect.objectContaining({ nombre: "Sangrado", valor: 2, nivel: "básico" })]);
+    // Contra ninjutsu elemental: para el daño del Fuuton, no el del Taijutsu.
+    registrarTecnica(t!, tec("NPC1", "Escudo", "Ninjutsu", 1, [[5, "de Resistencia contra ninjutsu elemental"]]));
+    const vida = t!.vida;
+    resolverAtaque(c, r!.nombre, t!.nombre, "ninguna");
+    expect(t!.vida).toBe(vida - 3);
+    registrarTecnica(t!, tec("ALDE1", "Piel de roca", "Doton", 1, [[6, "de Resistencia al daño recibido"]]));
+    expect(t!.escudo).toBe(6);
   });
 
   it("resta Vida al final de cada turno durante 3 turnos", () => {

@@ -753,6 +753,8 @@ Puedes aprender todas sus técnicas que quieras.
   - **Empuje [X]:** X metros.
   - **Reducción de una estadística o atributo [X]:** resta X puntos mientras dure la técnica; si es instantánea, hasta el final del turno siguiente.
   - **Resistencia [X]:** el daño que aguanta una defensa, una barrera o una creación antes de romperse (como el Bloqueo, sección 13.4).
+  - **Resistencia al Veneno o al Sangrado [X]:** resta X a ese efecto al recibirlo (al Daño por Turno del veneno; al Sangrado, antes de mirar su Intensidad). **Resistencia al daño recibido** y **contra ninjutsu elemental [X]:** paran ese daño antes que la Vida; la elemental, solo el de las técnicas de elementos (los documentos de elementos y las de clan con elemento). Las demás («al Humo», «al Sellar»…) valen solo en la situación que explica su técnica.
+  - **Veneno [X]:** es Daño por Turno.
   - **Radio, Alcance, Rango y Detección [X]:** X metros.
 - Empujes: se puede reducir la distancia moviéndose en sentido contrario.
 - **Control e Ilusión** (principalmente Yin): mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.

@@ -26,6 +26,8 @@ export interface TecnicaLanzada {
   efectos: EfectoCalculado[];
   /** Daño de la línea de Efecto de la técnica, sin mejoras (para especialidades que lo quitan o lo doblan). */
   dañoBase?: number;
+  /** Ninjutsu elemental (Ivan, 14-12-2026: las de los documentos de elementos y las de clan con elemento). */
+  elemental?: boolean;
 }
 
 export interface EfectoActivo {
@@ -44,6 +46,8 @@ export interface EfectoActivo {
   de?: string;
   /** Chakra drenado: «por turno» se cobra en fin_de_turno; si no, de una vez. */
   porTurno?: boolean;
+  /** Daño por Turno que es veneno (para la Resistencia al Veneno). */
+  veneno?: boolean;
 }
 
 export interface Participante {
@@ -101,6 +105,10 @@ export interface Participante {
   /** Invocación (tecnicas-invocaciones.md): quién la invocó y cómo es. Actúa con las acciones del invocador y gasta su Chakra. */
   invocador?: string;
   invocacion?: DatosInvocacion;
+  /** Resistencias que da su ficha (pasivas): restan al efecto al recibirlo (Ivan, 14-12-2026). */
+  resistencias?: { veneno?: number; sangrado?: number };
+  /** Resistencia contra ninjutsu elemental: para ese daño antes que la Vida. */
+  escudoElemental?: number;
   /** Familia de su pacto de invocación, si tiene (para la herramienta de invocar). */
   pacto?: string;
 }
@@ -620,6 +628,17 @@ export function registrarTecnica(
     }
   }
   p.ultima = t;
+  // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
+  const alDaño = valorDe(t.efectos, /^de resistencia al dano (recibido|externo)$/);
+  if (alDaño > 0) {
+    p.escudo = (p.escudo ?? 0) + alDaño;
+    notas.push(`${alDaño} de Resistencia al daño: para el daño antes que la Vida`);
+  }
+  const elemental = valorDe(t.efectos, /^de resistencia contra (el )?ninjutsu elemental$/);
+  if (elemental > 0) {
+    p.escudoElemental = (p.escudoElemental ?? 0) + elemental;
+    notas.push(`${elemental} de Resistencia contra ninjutsu elemental`);
+  }
   if (opciones.porTurno) {
     moverAumento(p, p.mantenidas.find((m) => m.id === t.id)?.aumento, -1);
     const aumento = aumentoDeMantenida(t.efectos);
@@ -685,7 +704,7 @@ const MACRO: Record<string, string> = { quemadura: "Lesión", rafaga: "Sangrado"
 
 /** De los efectos de una técnica, los que se aplican al cuerpo (normas 14), sumando los de la ofensiva. */
 export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, mantenidaDe?: string): EfectoActivo[] {
-  const suma = new Map<string, { nombre: string; valor: number; turnos: number | null; porTurno?: boolean }>();
+  const suma = new Map<string, { nombre: string; valor: number; turnos: number | null; porTurno?: boolean; veneno?: boolean }>();
   // Normas 14: lo que dura «mientras dure la técnica» va ligado a quien la mantiene;
   // si es instantánea, la Reducción dura hasta el final del turno siguiente.
   const ligada = mantenidaDe ? null : 2;
@@ -694,11 +713,17 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     const t = normal(e.tipo).replace(/^de\s+(nivel de\s+)?/, "");
     // Normas 14: Daño por Turno, al final de cada turno durante 3 turnos (o los que diga la técnica).
     // El que daña al propio usuario no se aplica al rival.
-    if (/^dano por turno\b/.test(t)) {
+    // «[X] de Veneno» y «de veneno por turno» son Daño por Turno (normas 14: veneno, corrosión, llamas…).
+    if (/^dano por turno\b/.test(t) || /^veneno( por turno)?$/.test(t)) {
       if (/\busuario\b/.test(t)) continue;
       const n = t.match(/(\d+)\s*turnos?/);
       const previo = suma.get("Daño por Turno");
-      suma.set("Daño por Turno", { nombre: "Daño por Turno", valor: (previo?.valor ?? 0) + e.valor, turnos: previo?.turnos ?? (n ? Number(n[1]) : 3) });
+      suma.set("Daño por Turno", {
+        nombre: "Daño por Turno",
+        valor: (previo?.valor ?? 0) + e.valor,
+        turnos: previo?.turnos ?? (n ? Number(n[1]) : 3),
+        ...(previo?.veneno || /veneno/.test(t) ? { veneno: true } : {}),
+      });
       continue;
     }
     // Reducción de una estadística o atributo [X] (normas 14).
@@ -739,7 +764,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor, turnos: previo?.turnos ?? turnos });
   }
   const res: EfectoActivo[] = [];
-  for (const { nombre, valor, turnos, porTurno } of suma.values()) {
+  for (const { nombre, valor, turnos, porTurno, veneno } of suma.values()) {
     const porIntensidad = ["Sangrado", "Lesión", "Confusión", "Restricción"].includes(nombre);
     const nivel = porIntensidad ? nivelIntensidad(valor) : null;
     if (porIntensidad && !nivel) continue; // normas 14: 0 o menos no se aplica
@@ -753,6 +778,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       ...((nombre === "Daño por Turno" || ligar) && origen ? { origen } : {}),
       ...(ligar ? { de: mantenidaDe } : {}),
       ...(porTurno ? { porTurno } : {}),
+      ...(veneno ? { veneno } : {}),
     });
   }
   return res;
@@ -846,8 +872,15 @@ export function estaInconsciente(p: Participante): boolean {
   return p.vida <= 0 || (p.chakra <= 0 && !p.invocador) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
 }
 
-function recibir(p: Participante, daño: number, efectos: EfectoActivo[]): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte"> {
+function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos"> {
   const yaA0 = p.vida <= 0;
+  // Resistencia contra ninjutsu elemental: para ese daño antes que la Vida (Ivan, 14-12-2026).
+  if (t && esElemental(t) && p.escudoElemental && daño > 0) {
+    const para = Math.min(p.escudoElemental, daño);
+    p.escudoElemental -= para;
+    daño -= para;
+  }
+  if (t) efectos = conResistencias(p, efectos, t);
   // Normas 14: el Escudo del Gigante para el daño antes que la Vida.
   if (p.escudo && daño > 0) {
     const para = Math.min(p.escudo, daño);
@@ -857,6 +890,7 @@ function recibir(p: Participante, daño: number, efectos: EfectoActivo[]): Pick<
   p.vida = Math.max(0, p.vida - Math.max(0, daño));
   for (const e of efectos) aplicarEfecto(p, e);
   return {
+    efectos,
     vidaReceptor: `${p.vida} / ${p.vidaMax}`,
     ...(estaInconsciente(p) ? { inconsciente: true } : {}),
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
@@ -928,8 +962,7 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
           : `${obj.nombre} bloquea ${t.nombre} entero (al Bloqueo le quedan ${obj.bloqueo.resistencia} de resistencia).`,
       daño: excedente,
       receptor: obj.nombre,
-      efectos: alCuerpo,
-      ...recibir(obj, excedente, alCuerpo),
+      ...recibir(obj, excedente, alCuerpo, t),
     };
     const contactoB = excedente > 0 ? alContacto(atq, obj, t) : null;
     return contactoB ? { ...golpe, resumen: `${golpe.resumen} ${contactoB}` } : golpe;
@@ -962,8 +995,7 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
         resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño${zanka ? " (Zanka: todo su daño)" : ""} contra ${obj.nombre}${conArrastre !== efectos ? `, con los efectos de ${suya.nombre} (Utsushi No Kage)` : ""}.`,
         daño: resto,
         receptor: obj.nombre,
-        efectos: conArrastre,
-        ...recibir(obj, resto, conArrastre),
+        ...recibir(obj, resto, conArrastre, t),
       };
     }
     const resto = d - a;
@@ -975,8 +1007,7 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
       resumen: `${suya.nombre} (${d}) gana el choque a ${t.nombre} (${a}) y sigue con ${resto} de daño contra ${atq.nombre}${arrastra(obj) ? `, con los efectos de ${t.nombre} (Utsushi No Kage)` : ""}.`,
       daño: resto,
       receptor: atq.nombre,
-      efectos: suyos,
-      ...recibir(atq, resto, suyos),
+      ...recibir(atq, resto, suyos, suya),
     };
   }
 
@@ -986,8 +1017,7 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
     resumen: `${t.nombre} impacta a ${obj.nombre}${daño ? ` con ${daño} de daño` : ""}${empuje ? ` y lo empuja ${empuje} metros` : ""}.`,
     daño,
     receptor: obj.nombre,
-    efectos,
-    ...recibir(obj, daño, efectos),
+    ...recibir(obj, daño, efectos, t),
   };
   const contacto = alContacto(atq, obj, t);
   const llamas = dejarEnLlamas(c, atq, t);
@@ -1347,7 +1377,6 @@ export function entablarTaijutsu(
     resumen: `${texto}: gana ${gana.nombre}${d ? ` y hace ${d} de daño` : ""}${t.id === "TAIJ003R" ? `; tiene agarrado a ${pierde.nombre} (ventaja en la siguiente maniobra y no puede romper el entablado)` : ""}.`,
     daño: d,
     receptor: pierde.nombre,
-    efectos,
     comparativas,
     ...recibir(pierde, d, efectos),
   };
@@ -1963,4 +1992,56 @@ export function retirarInvocaciones(c: Combate): string[] {
     quitarInvocacion(c, p);
   }
   return avisos;
+}
+
+// ---------------------------------------------------------------------------
+// Resistencias (Ivan, 14-12-2026)
+// ---------------------------------------------------------------------------
+
+/** Ninjutsu elemental: las técnicas de los documentos de elementos y las de clan con elemento («Hyoton», «Shakuton»…). */
+export function esElemental(t: Pick<TecnicaLanzada, "naturaleza" | "elemental">): boolean {
+  return t.elemental ?? /ton\b/i.test(t.naturaleza);
+}
+
+const RESISTE: Record<"veneno" | "sangrado", RegExp> = {
+  veneno: /^de resistencia al veneno$/,
+  sangrado: /^de resistencia al sangrado$/,
+};
+
+/** Resistencia al Veneno o al Sangrado: la de su ficha más la de sus técnicas mantenidas. */
+export function resistenciaA(p: Participante, que: "veneno" | "sangrado"): number {
+  return (p.resistencias?.[que] ?? 0) + p.mantenidas.reduce((s, m) => s + valorDe(m.efectos ?? [], RESISTE[que]), 0);
+}
+
+/**
+ * «Resistencia al Veneno» resta al Daño por Turno de veneno y «Resistencia al
+ * Sangrado» al valor del Sangrado antes de mirar su Intensidad (normas 14).
+ */
+export function conResistencias(p: Participante, efectos: EfectoActivo[], t: Pick<TecnicaLanzada, "nombre">): EfectoActivo[] {
+  const rv = resistenciaA(p, "veneno");
+  const rs = resistenciaA(p, "sangrado");
+  if (!rv && !rs) return efectos;
+  const res: EfectoActivo[] = [];
+  for (const e of efectos) {
+    if (rv && e.nombre === "Daño por Turno" && (e.veneno || /doku|veneno/i.test(t.nombre))) {
+      const valor = e.valor - rv;
+      if (valor > 0) res.push({ ...e, valor });
+      continue;
+    }
+    if (rs && e.nombre === "Sangrado") {
+      const valor = e.valor - rs;
+      const nivel = nivelIntensidad(valor);
+      if (nivel) res.push({ ...e, valor, nivel });
+      continue;
+    }
+    res.push(e);
+  }
+  return res;
+}
+
+/** Resistencias de la ficha (pasivas) a partir de sus efectos ya calculados. */
+export function resistenciasDeFicha(efectos: EfectoCalculado[]): Participante["resistencias"] {
+  const veneno = valorDe(efectos, RESISTE.veneno);
+  const sangrado = valorDe(efectos, RESISTE.sangrado);
+  return veneno || sangrado ? { ...(veneno ? { veneno } : {}), ...(sangrado ? { sangrado } : {}) } : undefined;
 }
