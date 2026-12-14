@@ -615,7 +615,13 @@ export function registrarTecnica(
     p.mantenidas = p.mantenidas
       .filter((m) => m.id !== t.id)
       .concat({ id: t.id, nombre: t.nombre, porTurno: opciones.porTurno, efectos: t.efectos, ...(Object.keys(aumento).length ? { aumento } : {}) });
-  } else if (!(p.entablado && MANIOBRAS.includes(t.id)) && !gratisPorEspecialidad(p, t.id) && !declaradaIgnoraCooldown(p, t.id, con)) {
+  } else if (
+    !(p.entablado && MANIOBRAS.includes(t.id)) &&
+    !gratisPorEspecialidad(p, t.id) &&
+    !declaradaIgnoraCooldown(p, t.id, con) &&
+    // BUKI101B: «como el Bukijutsu usa armas con munición, no tiene cooldown entre turnos».
+    normal(t.naturaleza).trim() !== "bukijutsu"
+  ) {
     p.cooldowns[t.id] = 2; // este turno y el siguiente (baja a 1 al terminar este)
   }
   if (t.id === ID_ESQUIVA) {

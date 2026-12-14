@@ -858,3 +858,12 @@ describe("daño que solo cuenta en un caso (patrones 8 a 11)", () => {
     expect(g.efectos).toContainEqual({ valor: 4, tipo: "de Daño" });
   });
 });
+
+describe("Bukijutsu sin cooldown (BUKI101B)", () => {
+  it("el Ataque Arrojadizo se puede repetir el turno siguiente", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t] = c.participantes;
+    registrarTecnica(t!, tec("BUKI002R", "Ataque Arrojadizo", "Bukijutsu", 0, [[10, "de Daño"]]));
+    expect(motivoCooldown(t!, "BUKI002R")).toBeNull();
+  });
+});
