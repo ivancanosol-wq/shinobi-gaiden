@@ -53,7 +53,7 @@ describe("invocaciones (tecnicas-invocaciones.md)", () => {
     expect(n.cuerpo).toMatchObject({ velocidad: 9, sigilo: 7 });
     expect(n.golpe).toEqual([
       { valor: modificador(50) * 3 + 4, tipo: "de Daño" },
-      { valor: modificador(50) * 3 + 4, tipo: "de Sangrado" },
+      { valor: modificador(50) * 2, tipo: "de Sangrado" },
     ]);
     expect([n.coste, n.porTurno]).toEqual([45, 15]);
     const babosa = calcularInvocacion(buscarFamilia(familias, "Babosas")!, "pequeño", { atributos, cuerpo, vidaMax: vida }, sumarBonos([]));

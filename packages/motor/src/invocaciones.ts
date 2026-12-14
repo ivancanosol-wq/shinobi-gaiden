@@ -27,8 +27,8 @@ export interface EstadisticasInvocacion {
   acciones: string;
   /** Fórmula del daño de sus golpes y su tipo («de Daño» o «de Lesión»). */
   daño: { formula: string; tipo: string } | null;
-  /** «+ sangrado» (huargo): aplica Sangrado (normas 14) con el mismo valor que el daño. */
-  sangrado: boolean;
+  /** «+ sangrado» (huargo): fórmula de la fila Sangrado (Intensidad, normas 14). */
+  sangrado: string | null;
   veneno: { formula: string; turnos: number } | null;
   /** Babosas: «−[MDESx1] Velocidad» al rival. */
   efecto: { formula: string; estadistica: string } | null;
@@ -87,7 +87,7 @@ function estadisticas(filas: Map<string, string[]>, i: number): EstadisticasInvo
     sigilo: ajuste(celda(/^sigilo/)),
     acciones: celda(/^acciones/),
     daño: fd ? { formula: fd, tipo: /de lesi[oó]n/i.test(dañoTxt) ? "de Lesión" : "de Daño" } : null,
-    sangrado: /\+\s*sangrado/i.test(dañoTxt),
+    sangrado: formulaDe(celda(/^sangrado/)),
     veneno: fv ? { formula: fv, turnos: Number(/(\d+)\s*turnos?/.exec(venenoTxt)?.[1] ?? 3) } : null,
     efecto: fe && est ? { formula: fe, estadistica: est[0]!.toUpperCase() + est.slice(1).toLowerCase() } : null,
     caparazon: formulaDe(celda(/^caparazon/)),
@@ -241,9 +241,8 @@ export function calcularInvocacion(
   if (s.daño) {
     const v = (formulaInvocacion(s.daño.formula, atr) ?? 0) + bonos.daño;
     golpe.push({ valor: v, tipo: s.daño.tipo });
-    // Ivan (14-12-2026): «+ sangrado» aplica el efecto Sangrado; la tabla no da número,
-    // así que lleva el mismo valor que el daño del golpe (Intensidad, normas 14).
-    if (s.sangrado) golpe.push({ valor: v, tipo: "de Sangrado" });
+    // Ivan (14-12-2026): «+ sangrado» aplica el efecto Sangrado con la fila Sangrado de la tabla.
+    if (s.sangrado) golpe.push({ valor: formulaInvocacion(s.sangrado, atr) ?? 0, tipo: "de Sangrado" });
   }
   if (s.veneno) {
     const v = (formulaInvocacion(s.veneno.formula, atr) ?? 0) + bonos.veneno;
