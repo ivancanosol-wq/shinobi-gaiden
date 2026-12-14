@@ -1924,7 +1924,7 @@ export function golpeDeInvocacion(c: Combate, nombre: string): { resumen: string
   if (m) return { motivo: m };
   p.ultima = { id: `GOLPE:${p.invocacion.familia}`, nombre: `Golpe de ${p.nombre}`, naturaleza: "Taijutsu", nivel: 1, efectos: p.invocacion.golpe.map((e) => ({ ...e })) };
   const txt = p.invocacion.golpe.map((e) => `${e.valor} ${e.tipo}`).join(", ");
-  return { resumen: `${p.nombre} ataca: ${txt}${p.invocacion.notaGolpe ? ` ${p.invocacion.notaGolpe}` : ""}. Resuélvelo con resolver_ataque.` };
+  return { resumen: `${p.nombre} ataca: ${txt}. Resuélvelo con resolver_ataque.` };
 }
 
 /** Tortugas: la acción Caparazón suma su Resistencia (tabla y «Caparazón grueso»). */

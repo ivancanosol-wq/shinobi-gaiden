@@ -726,7 +726,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       await guardarCombate(ctx, c);
       return {
         resumen: r.resumen,
-        golpe: calc.golpe.map((x) => `${x.valor} ${x.tipo}`).join(', ') + (calc.datos.notaGolpe ? ` ${calc.datos.notaGolpe}` : ''),
+        golpe: calc.golpe.map((x) => `${x.valor} ${x.tipo}`).join(', '),
         acciones: fam.tamanos[tamano].acciones,
         estado: estadoCombate(c),
       };
