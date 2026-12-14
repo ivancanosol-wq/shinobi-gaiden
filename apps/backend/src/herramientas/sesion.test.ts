@@ -238,6 +238,11 @@ describe('herramientas del narrador', () => {
     const t = (await h('tecnica_npc').ejecutar({ npc: 'Gamakichi', id: 'INGA001R', mejoras: [] })) as { chakra: string };
     expect(t.chakra).toContain('(de Hinoka)');
     await h('fin_de_turno').ejecutar({});
+    // Sin decir nada, usa y paga las que tiene compradas (Vida pequeña, +5 %).
+    const solo = (await h('invocacion').ejecutar({ accion: 'invocar', tamano: 'pequeño', nombre: 'Gamatatsu' })) as { resumen: string };
+    expect(solo.resumen).toContain(`${Math.floor((195 * 25) / 100) + 1} PV`);
+    expect(solo.resumen).toContain('Cuesta 20 de Chakra');
+    await h('invocacion').ejecutar({ accion: 'desinvocar', nombre: 'Gamatatsu' });
     // El jefe, con su ficha y sus árboles (Suiton y Fuuton).
     const f = (await h('invocacion').ejecutar({ accion: 'invocar', jefe: 'Fukasaku' })) as { resumen: string; arboles: string[] };
     expect(f.resumen).toContain('655 PV');

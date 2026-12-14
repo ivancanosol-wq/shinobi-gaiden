@@ -635,7 +635,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'invocacion',
       description:
-        'Invocaciones en combate (tecnicas-invocaciones.md), con el motor. accion «invocar»: el invocador (PJ o NPC con pacto) gasta una acción y el Chakra de invocar; la invocación entra en el combate en su bando y él paga su mantenimiento en fin_de_turno. Las normales (tamano pequeño, mediano o grande; el mediano y el grande necesitan su mejora de desbloqueo) usan los atributos del invocador y la tabla de su familia: Vida en % de la suya, Velocidad, Sigilo, daño, veneno. mejoras: posiciones (0-5) en la tabla de la rama 1 de su árbol que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón), con su coste; [] si ninguna. jefe: el nombre de un jefe (Fukasaku, Katsuyu, Enma…) si el invocador tiene su especialidad: lucha con su propia ficha; antes, decide si acude (no vienen por capricho). accion «atacar»: la invocación normal golpea con el daño de su tamaño (gasta una acción del invocador; luego resolver_ataque con la invocación como atacante). Las técnicas de la invocación (las de su árbol, o las de la ficha del jefe) se lanzan con tecnica_npc usando su nombre: gastan las acciones y el Chakra del invocador. accion «caparazon» (tortugas): suma la Resistencia del caparazón. accion «desinvocar»: la retira. Se desinvoca sola a 0 de Vida o si el invocador no puede mantenerla. familia: solo para un NPC sin pacto guardado.',
+        'Invocaciones en combate (tecnicas-invocaciones.md), con el motor. accion «invocar»: el invocador (PJ o NPC con pacto) gasta una acción y el Chakra de invocar; la invocación entra en el combate en su bando y él paga su mantenimiento en fin_de_turno. Las normales (tamano pequeño, mediano o grande; el mediano y el grande necesitan su mejora de desbloqueo) usan los atributos del invocador y la tabla de su familia: Vida en % de la suya, Velocidad, Sigilo, daño, veneno. mejoras: posiciones (0-5) en la tabla de la rama 1 de su árbol que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón), con su coste. Si no lo pasas, el PJ usa y paga todas las que tiene compradas (máximo 5); pasa [] solo si el jugador dice que no las paga, o una lista si elige algunas. jefe: el nombre de un jefe (Fukasaku, Katsuyu, Enma…) si el invocador tiene su especialidad: lucha con su propia ficha; antes, decide si acude (no vienen por capricho). accion «atacar»: la invocación normal golpea con el daño de su tamaño (gasta una acción del invocador; luego resolver_ataque con la invocación como atacante). Las técnicas de la invocación (las de su árbol, o las de la ficha del jefe) se lanzan con tecnica_npc usando su nombre: gastan las acciones y el Chakra del invocador. accion «caparazon» (tortugas): suma la Resistencia del caparazón. accion «desinvocar»: la retira. Se desinvoca sola a 0 de Vida o si el invocador no puede mantenerla. familia: solo para un NPC sin pacto guardado.',
       input_schema: esquema(
         {
           accion: { type: 'string', enum: ['invocar', 'atacar', 'caparazon', 'desinvocar'] },
@@ -689,9 +689,18 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const tamano = (typeof d.tamano === 'string' && TAMANOS_INVOCACION.includes(d.tamano as TamanoInvocacion) ? d.tamano : 'pequeño') as TamanoInvocacion;
       const rama = await tecnicaParaUso(ctx.rutaDocs, `IN${fam.codigo}001R`);
       if ('motivo' in rama) throw new ErrorHerramienta(rama.motivo);
-      const indices = Array.isArray(d.mejoras) ? d.mejoras.filter((x): x is number => Number.isInteger(x)) : [];
-      if (indices.length > 5) throw new ErrorHerramienta('Como mucho 5 mejoras (normas 10).');
       const atr = atributosEnCombate(inv);
+      // Ivan (14-12-2026): si el jugador no dice nada, el PJ usa (y paga) todas las mejoras
+      // que tiene compradas y suman a la invocación (como mucho 5); puede decidir no pagarlas.
+      const indices = Array.isArray(d.mejoras)
+        ? d.mejoras.filter((x): x is number => Number.isInteger(x))
+        : inv.esPJ
+          ? rama.mejorasRama
+              .filter((m) => bonoDeMejora(m.efecto, atr) && !('motivo' in comprobarEnFicha(datosPJ, rama, [m.indice])))
+              .map((m) => m.indice)
+              .slice(0, 5)
+          : [];
+      if (indices.length > 5) throw new ErrorHerramienta('Como mucho 5 mejoras (normas 10).');
       const bonos = [];
       let costeMejoras = 0;
       for (const i of indices) {
