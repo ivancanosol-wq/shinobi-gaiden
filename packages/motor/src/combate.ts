@@ -11,6 +11,7 @@ import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo 
 import { tirarDado, type Aleatorio } from "./dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "./pasivas.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "./especialidades.js";
+import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "./invocaciones.js";
 
 export const ID_ESQUIVA = "DEFE001R";
 export const ID_BLOQUEO = "DEFE002R";
@@ -97,6 +98,11 @@ export interface Participante {
   /** Acciones (13.1) y Hide (13.6) que lleva este turno. */
   acciones?: number;
   hides?: number;
+  /** Invocación (tecnicas-invocaciones.md): quién la invocó y cómo es. Actúa con las acciones del invocador y gasta su Chakra. */
+  invocador?: string;
+  invocacion?: DatosInvocacion;
+  /** Familia de su pacto de invocación, si tiene (para la herramienta de invocar). */
+  pacto?: string;
 }
 
 export type ModoSennin = "inicial" | "imperfecto" | "perfecto";
@@ -141,7 +147,7 @@ export interface Iniciativa {
  */
 export function tirarIniciativa(c: Combate, rng?: Aleatorio): Iniciativa {
   const pj = c.participantes.find((p) => p.esPJ)!;
-  const rivales = c.participantes.filter((p) => !p.esPJ);
+  const rivales = c.participantes.filter((p) => !delBandoPJ(c, p));
   const r = rivales.reduce((a, b) => (b.cuerpoActual.velocidad > a.cuerpoActual.velocidad ? b : a), rivales[0]!);
   const tp = tirarDado(20, rng);
   const tr = tirarDado(20, rng);
@@ -208,6 +214,12 @@ export function empezarCombate(pj: DatosLuchador, rivales: DatosLuchador[]): Com
     nombres.add(n);
   }
   return { turno: 1, participantes: [nuevoParticipante(pj, true), ...rivales.map((r) => nuevoParticipante(r))] };
+}
+
+/** El PJ y sus invocaciones van juntos; el resto, enfrente. */
+export function delBandoPJ(c: Combate, p: Participante): boolean {
+  if (p.esPJ) return true;
+  return !!p.invocador && !!buscarParticipante(c, p.invocador)?.esPJ;
 }
 
 export function buscarParticipante(c: Combate, nombre: string): Participante | undefined {
@@ -830,7 +842,8 @@ export function liberar(p: Participante): boolean {
 /** Normas 13.2 y 6.2: PV, Chakra o una estadística de cuerpo a 0 → inconsciente. */
 export function estaInconsciente(p: Participante): boolean {
   const c = p.cuerpoActual;
-  return p.vida <= 0 || p.chakra <= 0 || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
+  // Las invocaciones no tienen Chakra propio (usan el del invocador).
+  return p.vida <= 0 || (p.chakra <= 0 && !p.invocador) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
 }
 
 function recibir(p: Participante, daño: number, efectos: EfectoActivo[]): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte"> {
@@ -1199,7 +1212,7 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
     }
     // Huida (13.10): si sigue más rápido que todos sus perseguidores al acabar el turno, escapa.
     if (p.huyendo) {
-      const persiguen = c.participantes.filter((x) => x.esPJ !== p.esPJ && !estaInconsciente(x));
+      const persiguen = c.participantes.filter((x) => delBandoPJ(c, x) !== delBandoPJ(c, p) && !estaInconsciente(x));
       if (estaInconsciente(p) || p.efectos.some((x) => x.nombre === "Parálisis" && p.cuerpoActual.velocidad <= 0)) {
         p.huyendo = false;
         avisos.push(`${p.nombre} no puede seguir huyendo.`);
@@ -1223,6 +1236,7 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
     for (const k of Object.keys(p.cuerpoActual) as (keyof Cuerpo)[]) p.cuerpoActual[k] = Math.max(0, p.cuerpoActual[k]);
     if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
   }
+  avisos.push(...retirarInvocaciones(c));
   c.turno += 1;
   return avisos;
 }
@@ -1232,7 +1246,8 @@ export function estadoCombate(c: Combate, verRivales = true): string {
   return c.participantes
     .map((p) => {
       const partes = [`${p.nombre}${p.esPJ ? " (PJ)" : ""}: ${p.vida}/${p.vidaMax} PV`];
-      if (p.esPJ || verRivales) partes.push(`${p.chakra}/${p.chakraMax} de Chakra`);
+      if (p.invocador) partes.push(`invocación de ${p.invocador}${p.escudo ? `, Resistencia ${p.escudo}` : ""}`);
+      else if (p.esPJ || verRivales) partes.push(`${p.chakra}/${p.chakraMax} de Chakra`);
       if (p.esquiva) partes.push(`Esquiva nivel ${p.esquiva.nivel} (${p.esquiva.potencial} de potencial)`);
       if (p.bloqueo) partes.push(`Bloqueo ${p.bloqueo.resistencia}`);
       if (p.miembros) partes.push(`grupo: ${enPie(p)} de ${p.miembros} en pie (${accionesMaximas(p)} acciones por turno)`);
@@ -1550,7 +1565,7 @@ export interface HeridasNPC {
 /** Al terminar el combate: Vida, Chakra y heridas de cada rival, por nombre. */
 export function heridasDeRivales(c: Combate): Record<string, HeridasNPC> {
   const res: Record<string, HeridasNPC> = {};
-  for (const p of c.participantes.filter((x) => !x.esPJ)) {
+  for (const p of c.participantes.filter((x) => !x.esPJ && !x.invocador)) {
     const secuelas = secuelasDelCombate(p);
     if (p.vida < p.vidaMax || p.chakra < p.chakraMax || secuelas) res[p.nombre.toLowerCase()] = { vida: p.vida, chakra: p.chakra, secuelas };
   }
@@ -1819,7 +1834,7 @@ export function intentarHuir(p: Participante, c: Combate, rasgos: string[] = [])
   if (estaInconsciente(p)) return { motivo: `${p.nombre} está inconsciente.` };
   const inm = motivoInmovilizado(p);
   if (inm) return { motivo: inm };
-  const persiguen = c.participantes.filter((x) => x.esPJ !== p.esPJ && !estaInconsciente(x));
+  const persiguen = c.participantes.filter((x) => delBandoPJ(c, x) !== delBandoPJ(c, p) && !estaInconsciente(x));
   const mas = persiguen.filter((x) => x.cuerpoActual.velocidad >= p.cuerpoActual.velocidad);
   p.huyendo = true;
   return {
@@ -1827,4 +1842,125 @@ export function intentarHuir(p: Participante, c: Combate, rasgos: string[] = [])
       ? `${p.nombre} intenta huir, pero ${mas.map((x) => x.nombre).join(", ")} es igual o más rápido: si nada cambia, no escapará al final del turno.`
       : `${p.nombre} huye con Velocidad ${p.cuerpoActual.velocidad}, más que sus perseguidores: si nadie lo frena este turno, escapa al final (fin_de_turno). También puede escapar con una acción sigilosa fuera de su vista (tirada_sigilo).`,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Invocaciones (tecnicas-invocaciones.md; decisión de Ivan, 14-12-2026)
+// ---------------------------------------------------------------------------
+
+const ID_INVOCACION = (nombre: string) => `INVOCACION:${nombre.toLowerCase()}`;
+
+/** Quien gasta las acciones y el Chakra: el invocador si es una invocación («actúa en el turno del invocador»). */
+export function quienPaga(c: Combate, p: Participante): Participante {
+  return (p.invocador && buscarParticipante(c, p.invocador)) || p;
+}
+
+/**
+ * Invoca: el invocador gasta una acción y el coste de invocación, y paga el
+ * mantenimiento cada turno (como una técnica mantenida). Normales con la tabla
+ * de su familia; jefes con su ficha (atributos y Vida propios, Chakra del invocador).
+ */
+export function invocar(
+  c: Combate,
+  nombreInvocador: string,
+  nombre: string,
+  datos: { normal: InvocacionCalculada } | { jefe: FichaJefe; familia: string; coste: number; porTurno: number },
+  opciones: { sinAccion?: boolean } = {},
+): { resumen: string; invocacion: Participante } | { motivo: string } {
+  const inv = buscarParticipante(c, nombreInvocador);
+  if (!inv) return { motivo: `«${nombreInvocador}» no está en el combate.` };
+  if (inv.invocador) return { motivo: "Una invocación no invoca." };
+  if (buscarParticipante(c, nombre)) return { motivo: `Ya hay alguien llamado «${nombre}» en el combate.` };
+  const inm = motivoInmovilizado(inv);
+  if (inm) return { motivo: inm };
+  if (!opciones.sinAccion) {
+    const m = gastarAccion(inv);
+    if (m) return { motivo: m };
+  }
+  let p: Participante;
+  let coste: number;
+  let porTurno: number;
+  if ("normal" in datos) {
+    const n = datos.normal;
+    p = nuevoParticipante({ nombre, atributos: inv.atributos, cuerpo: n.cuerpo });
+    p.vidaMax = n.vidaMax;
+    p.vida = n.vidaMax;
+    if (n.resistencia > 0) p.escudo = n.resistencia;
+    p.invocacion = n.datos;
+    coste = n.coste;
+    porTurno = n.porTurno;
+  } else {
+    p = nuevoParticipante({ nombre, atributos: datos.jefe.atributos, cuerpo: datos.jefe.cuerpo });
+    p.invocacion = { familia: datos.familia, tamano: null, jefe: datos.jefe.nombre, arboles: datos.jefe.arboles };
+    coste = datos.coste;
+    porTurno = datos.porTurno;
+  }
+  // Usa el Chakra del invocador: la invocación no tiene reserva propia.
+  p.chakra = 0;
+  p.chakraMax = 0;
+  p.invocador = inv.nombre;
+  pagarChakra(inv, coste);
+  inv.mantenidas.push({ id: ID_INVOCACION(nombre), nombre: `Invocación: ${nombre}`, porTurno });
+  c.participantes.push(p);
+  const tam = p.invocacion.jefe ? "jefe, con su ficha" : p.invocacion.tamano;
+  return {
+    invocacion: p,
+    resumen: `${inv.nombre} invoca a ${nombre} (${p.invocacion.familia}, ${tam}): ${p.vida} PV${p.escudo ? `, Resistencia ${p.escudo}` : ""}, Velocidad ${p.cuerpoActual.velocidad}, Sigilo ${p.cuerpoActual.sigilo}. Cuesta ${coste} de Chakra y ${porTurno} por turno (${inv.chakra} / ${inv.chakraMax}).`,
+  };
+}
+
+/**
+ * La invocación normal ataca con el golpe de su tamaño (tabla de su familia):
+ * gasta una acción del invocador y queda lista para resolver_ataque. No es un
+ * jutsu: sin cooldown ni Chakra.
+ */
+export function golpeDeInvocacion(c: Combate, nombre: string): { resumen: string } | { motivo: string } {
+  const p = buscarParticipante(c, nombre);
+  if (!p?.invocacion) return { motivo: `«${nombre}» no es una invocación del combate.` };
+  if (!p.invocacion.golpe?.length) return { motivo: `${p.nombre} lucha con su ficha: sus ataques son sus técnicas (tecnica_npc).` };
+  const inm = motivoInmovilizado(p);
+  if (inm) return { motivo: inm };
+  const m = gastarAccion(quienPaga(c, p));
+  if (m) return { motivo: m };
+  p.ultima = { id: `GOLPE:${p.invocacion.familia}`, nombre: `Golpe de ${p.nombre}`, naturaleza: "Taijutsu", nivel: 1, efectos: p.invocacion.golpe.map((e) => ({ ...e })) };
+  const txt = p.invocacion.golpe.map((e) => `${e.valor} ${e.tipo}`).join(", ");
+  return { resumen: `${p.nombre} ataca: ${txt}${p.invocacion.notaGolpe ? ` ${p.invocacion.notaGolpe}` : ""}. Resuélvelo con resolver_ataque.` };
+}
+
+/** Tortugas: la acción Caparazón suma su Resistencia (tabla y «Caparazón grueso»). */
+export function caparazonDeInvocacion(c: Combate, nombre: string): { resumen: string } | { motivo: string } {
+  const p = buscarParticipante(c, nombre);
+  if (!p?.invocacion?.caparazon) return { motivo: `«${nombre}» no tiene caparazón.` };
+  const m = gastarAccion(quienPaga(c, p));
+  if (m) return { motivo: m };
+  p.escudo = (p.escudo ?? 0) + p.invocacion.caparazon;
+  return { resumen: `${p.nombre} se mete en su caparazón: Resistencia ${p.escudo}.` };
+}
+
+/** Desinvoca por decisión del invocador. */
+export function desinvocar(c: Combate, nombre: string): { resumen: string } | { motivo: string } {
+  const p = buscarParticipante(c, nombre);
+  if (!p?.invocador) return { motivo: `«${nombre}» no es una invocación del combate.` };
+  quitarInvocacion(c, p);
+  return { resumen: `${p.nombre} se desinvoca y vuelve con los suyos.` };
+}
+
+function quitarInvocacion(c: Combate, p: Participante): void {
+  c.participantes = c.participantes.filter((x) => x !== p);
+  const inv = p.invocador ? buscarParticipante(c, p.invocador) : undefined;
+  if (inv) inv.mantenidas = inv.mantenidas.filter((m) => m.id !== ID_INVOCACION(p.nombre));
+}
+
+/** Se desinvocan a 0 de Vida o cuando el invocador ya no las mantiene (sin Chakra, inconsciente o fuera). */
+export function retirarInvocaciones(c: Combate): string[] {
+  const avisos: string[] = [];
+  for (const p of c.participantes.filter((x) => x.invocador)) {
+    const inv = buscarParticipante(c, p.invocador!);
+    const mantenida = inv?.mantenidas.some((m) => m.id === ID_INVOCACION(p.nombre));
+    if (p.vida <= 0) avisos.push(`${p.nombre} llega a 0 de Vida y se desinvoca.`);
+    else if (!inv || !mantenida || estaInconsciente(inv)) avisos.push(`${p.nombre} se desinvoca: ${p.invocador} ya no puede mantenerla.`);
+    else continue;
+    quitarInvocacion(c, p);
+  }
+  return avisos;
 }

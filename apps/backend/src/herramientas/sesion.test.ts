@@ -213,6 +213,41 @@ describe('herramientas del narrador', () => {
     await expect(h('fin_de_turno').ejecutar({})).rejects.toThrow(/No hay ningún combate/);
   });
 
+  it('invocaciones: la normal con la tabla de su familia, el jefe con su ficha (tecnicas-invocaciones.md)', async () => {
+    const datos = {
+      arboles: [
+        { arbol: 'Gama', documento: 'tecnicas-invocaciones', ramas: [{ rama: 1, nivel: 2, mejoras: [{ indice: 0 }, { indice: 2 }] }], especialidades: ['Kuchiyose: Fukasaku'] },
+      ],
+    };
+    const { h } = preparar(datos);
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
+    // Sin «Invocación grande» no hay sapo grande; sin «Sapo resistente», no hay esa mejora.
+    await expect(h('invocacion').ejecutar({ accion: 'invocar', tamano: 'grande', mejoras: [] })).rejects.toThrow(/Invocación grande/);
+    await expect(h('invocacion').ejecutar({ accion: 'invocar', tamano: 'mediano', mejoras: [4] })).rejects.toThrow(/no tiene comprada/);
+    const r = (await h('invocacion').ejecutar({ accion: 'invocar', tamano: 'mediano', mejoras: [0], nombre: 'Gamakichi' })) as { resumen: string; golpe: string };
+    // 40 % + 5 % de los 195 PV de Hinoka + [MCCKx1] del jutsu base (CCK 10 → M1); 30 + 5 de Chakra.
+    expect(r.resumen).toContain(`${Math.floor((195 * 45) / 100) + 1} PV`);
+    expect(r.resumen).toContain('Cuesta 35 de Chakra y 10 por turno');
+    expect(r.golpe).toMatch(/de Lesión/);
+    await h('invocacion').ejecutar({ accion: 'atacar', nombre: 'Gamakichi' });
+    const a = (await h('resolver_ataque').ejecutar({ atacante: 'Gamakichi', objetivo: 'Ren', defensa: 'ninguna' })) as { receptor: string };
+    expect(a.receptor).toBe('Ren');
+    // Sus técnicas: las de su árbol, que tenga el PJ, con el Chakra del PJ; no las de otros árboles.
+    await expect(h('tecnica_npc').ejecutar({ npc: 'Gamakichi', id: 'KATO001R', mejoras: [] })).rejects.toThrow(/árbol de invocación/);
+    const t = (await h('tecnica_npc').ejecutar({ npc: 'Gamakichi', id: 'INGA001R', mejoras: [] })) as { chakra: string };
+    expect(t.chakra).toContain('(de Hinoka)');
+    await h('fin_de_turno').ejecutar({});
+    // El jefe, con su ficha y sus árboles (Suiton y Fuuton).
+    const f = (await h('invocacion').ejecutar({ accion: 'invocar', jefe: 'Fukasaku' })) as { resumen: string; arboles: string[] };
+    expect(f.resumen).toContain('655 PV');
+    expect(f.arboles).toEqual(['Suiton', 'Fuuton']);
+    await expect(h('tecnica_npc').ejecutar({ npc: 'Fukasaku', id: 'KATO001R', mejoras: [] })).rejects.toThrow(/su ficha/);
+    const s = (await h('tecnica_npc').ejecutar({ npc: 'Fukasaku', id: 'SUIT001R', mejoras: [] })) as { efectos: string[]; chakra: string };
+    expect(s.chakra).toContain('(de Hinoka)');
+    expect((await h('invocacion').ejecutar({ accion: 'desinvocar', nombre: 'Gamakichi' })) as { resumen: string }).toHaveProperty('resumen');
+  });
+
   it('después del combate: heridas, tratamientos, noches y NPC que repiten (normas 13.10)', async () => {
     const { h, partida, estado } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });

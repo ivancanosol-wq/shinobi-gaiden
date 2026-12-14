@@ -314,10 +314,10 @@ async function peticionSesion(
     sistema,
     mensajes: historialParaClaude(previos.slice(-MENSAJES_DE_SESION), contenido),
     modelo: MODELO_SESION,
-    herramientas: herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision), haySenjutsu(estado.mision)),
+    herramientas: herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision), haySenjutsu(estado.mision), hayInvocacion(estado.mision)),
     // Al empezar o terminar un combate, las de la nueva fase llegan en la siguiente ronda del mismo turno;
     // aplicar_curacion, en cuanto alguien lanza una técnica que cura.
-    herramientasTras: () => herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision), haySenjutsu(estado.mision)),
+    herramientasTras: () => herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision), haySenjutsu(estado.mision), hayInvocacion(estado.mision)),
   };
 }
 
@@ -347,6 +347,7 @@ const SOLO_COMBATE = new Set([
   'terminar_combate',
   'cambiar_tamano',
   'entablar_taijutsu',
+  'invocacion',
 ]);
 /** No tienen sentido con un combate en curso. */
 const SOLO_FUERA = new Set(['empezar_combate', 'empezar_mision', 'cambiar_rango_mision', 'pasar_dias']);
@@ -412,10 +413,22 @@ export function haySenjutsu(mision: { estado: Record<string, unknown> } | null |
   return Boolean(c?.participantes.some((p) => p.senjutsu));
 }
 
-export function herramientasNarrador(lista: Herramienta[], fase: FaseNarrador = 'fuera', curacion = true, senjutsu = true): Herramienta[] {
+/** La herramienta invocacion solo aparece si alguien del combate tiene pacto o ya hay una invocación. */
+export function hayInvocacion(mision: { estado: Record<string, unknown> } | null | undefined): boolean {
+  const c = mision?.estado.combate as Combate | undefined;
+  return Boolean(c?.participantes.some((p) => p.pacto || p.invocador));
+}
+
+export function herramientasNarrador(lista: Herramienta[], fase: FaseNarrador = 'fuera', curacion = true, senjutsu = true, invocacion = true): Herramienta[] {
   const fuera = fase === 'combate' ? SOLO_FUERA : SOLO_COMBATE;
   return lista
-    .filter((h) => !fuera.has(h.definicion.name) && (curacion || h.definicion.name !== 'aplicar_curacion') && (senjutsu || h.definicion.name !== 'senjutsu'))
+    .filter(
+      (h) =>
+        !fuera.has(h.definicion.name) &&
+        (curacion || h.definicion.name !== 'aplicar_curacion') &&
+        (senjutsu || h.definicion.name !== 'senjutsu') &&
+        (invocacion || h.definicion.name !== 'invocacion'),
+    )
     .map((h) =>
       SIN_STRICT[fase].has(h.definicion.name) ? { ...h, definicion: { ...h.definicion, strict: false } } : h,
     );

@@ -42,12 +42,28 @@ import {
   type Defensa,
   type Participante,
   type TipoResistencia,
+  buscarFamilia,
+  bonoDeMejora,
+  calcularInvocacion,
+  caparazonDeInvocacion,
+  desinvocar,
+  fichasDeJefes,
+  golpeDeInvocacion,
+  invocar,
+  leerFamilias,
+  retirarInvocaciones,
+  sumarBonos,
+  tamanoQueDesbloquea,
+  TAMANOS_INVOCACION,
+  type FamiliaInvocacion,
+  type TamanoInvocacion,
 } from '@shinobi/motor';
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
 import { especialidadesDeNPC, especialidadesDelPJ } from '../especialidades.js';
-import { tecnicaParaUso } from '../uso-tecnica.js';
+import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
+import { leerDoc } from '../prompts.js';
 import type { ContextoHerramientas } from './sesion.js';
 
 /**
@@ -186,6 +202,13 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       for (const p of c.participantes.slice(1)) aplicarHeridasNPC(p, heridos[p.nombre.toLowerCase()]);
       // Normas 10.1: Senjutsu para quien lo tiene (el PJ con el árbol; los NPC guardados que lo nombran en su ficha).
       if (tieneSenjutsuPJ(f.datos)) pj.senjutsu = { puntos: 0, modo: null, reserva: 0 };
+      // Pacto de invocación: el PJ, por su árbol; los NPC guardados, por su ficha.
+      const pactoPJ = pactoDelPJ(f.datos);
+      if (pactoPJ) pj.pacto = pactoPJ;
+      for (const p of c.participantes.slice(1)) {
+        const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
+        if (typeof g?.ficha.pacto === 'string') p.pacto = g.ficha.pacto;
+      }
       for (const p of c.participantes.slice(1)) {
         const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
         if (g && /senjutsu|sennin|senp[oō]/i.test(JSON.stringify(g.ficha))) p.senjutsu = { puntos: 0, modo: null, reserva: 0 };
@@ -224,6 +247,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const d = (e ?? {}) as Record<string, unknown>;
       const r = resolverAtaque(c, texto(d.atacante, 'atacante'), texto(d.objetivo, 'objetivo'), d.defensa as Defensa);
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+      // Una invocación a 0 de Vida se desinvoca en el momento.
+      const desinvocadas = retirarInvocaciones(c);
+      if (desinvocadas.length) r.resumen = `${r.resumen} ${desinvocadas.join(' ')}`;
       await guardarCombate(ctx, c);
       const receptorPJ = r.receptor && buscarParticipante(c, r.receptor)?.esPJ;
       return {
@@ -605,11 +631,119 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, turno, terminar, senjutsu, situacion];
+  const invocacion: Herramienta = {
+    definicion: {
+      name: 'invocacion',
+      description:
+        'Invocaciones en combate (tecnicas-invocaciones.md), con el motor. accion «invocar»: el invocador (PJ o NPC con pacto) gasta una acción y el Chakra de invocar; la invocación entra en el combate en su bando y él paga su mantenimiento en fin_de_turno. Las normales (tamano pequeño, mediano o grande; el mediano y el grande necesitan su mejora de desbloqueo) usan los atributos del invocador y la tabla de su familia: Vida en % de la suya, Velocidad, Sigilo, daño, veneno. mejoras: posiciones (0-5) en la tabla de la rama 1 de su árbol que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón), con su coste; [] si ninguna. jefe: el nombre de un jefe (Fukasaku, Katsuyu, Enma…) si el invocador tiene su especialidad: lucha con su propia ficha; antes, decide si acude (no vienen por capricho). accion «atacar»: la invocación normal golpea con el daño de su tamaño (gasta una acción del invocador; luego resolver_ataque con la invocación como atacante). Las técnicas de la invocación (las de su árbol, o las de la ficha del jefe) se lanzan con tecnica_npc usando su nombre: gastan las acciones y el Chakra del invocador. accion «caparazon» (tortugas): suma la Resistencia del caparazón. accion «desinvocar»: la retira. Se desinvoca sola a 0 de Vida o si el invocador no puede mantenerla. familia: solo para un NPC sin pacto guardado.',
+      input_schema: esquema(
+        {
+          accion: { type: 'string', enum: ['invocar', 'atacar', 'caparazon', 'desinvocar'] },
+          invocador: { type: 'string' },
+          nombre: { type: 'string', description: 'Nombre de la invocación en el combate (por defecto, el del jefe o «Familia tamaño»).' },
+          tamano: { type: 'string', enum: ['pequeño', 'mediano', 'grande'] },
+          jefe: { type: 'string' },
+          mejoras: { type: 'array', items: { type: 'integer' } },
+          familia: { type: 'string' },
+        },
+        ['accion'],
+      ),
+      strict: false,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const accion = String(d.accion ?? '');
+      if (accion !== 'invocar') {
+        const nombre = texto(d.nombre, 'nombre');
+        const r = accion === 'atacar' ? golpeDeInvocacion(c, nombre) : accion === 'caparazon' ? caparazonDeInvocacion(c, nombre) : accion === 'desinvocar' ? desinvocar(c, nombre) : { motivo: '«accion» debe ser invocar, atacar, caparazon o desinvocar' };
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        await guardarCombate(ctx, c);
+        return { resumen: r.resumen, estado: estadoCombate(c) };
+      }
+      if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
+      const inv = participante(c, d.invocador ?? 'PJ', 'invocador');
+      const familias = await familiasDeInvocacion(ctx.rutaDocs);
+      const claveFamilia = inv.pacto ?? (inv.esPJ ? null : typeof d.familia === 'string' ? d.familia : null);
+      if (!claveFamilia) throw new ErrorHerramienta(inv.esPJ ? 'El PJ no tiene pacto de invocación.' : `${inv.nombre} no tiene pacto guardado: pasa su «familia».`);
+      const fam = buscarFamilia(familias, claveFamilia);
+      if (!fam) throw new ErrorHerramienta(`No hay ninguna familia «${claveFamilia}». Son: ${familias.map((x) => x.nombre).join(', ')}.`);
+      const datosPJ = ctx.partida.ficha?.datos;
+      if (typeof d.jefe === 'string' && d.jefe.trim()) {
+        const n = d.jefe.trim().toLowerCase();
+        const j = fam.jefes.find((x) => x.nombre.toLowerCase().includes(n) || n.includes(x.nombre.toLowerCase()));
+        if (!j) throw new ErrorHerramienta(`${fam.nombre} no tiene ese jefe. Tiene: ${fam.jefes.map((x) => x.nombre).join(', ')}.`);
+        if (inv.esPJ) {
+          const t = await tecnicaParaUso(ctx.rutaDocs, j.id);
+          if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
+          const ok = comprobarEnFicha(datosPJ, t, []);
+          if ('motivo' in ok) throw new ErrorHerramienta(ok.motivo);
+        }
+        const ficha = fichasDeJefes(await leerDoc(ctx.rutaDocs, 'personajes-del-mundo.md')).find((x) => j.nombre.startsWith(x.nombre) || x.nombre.startsWith(j.nombre));
+        if (!ficha) throw new ErrorHerramienta(`No encuentro la ficha de ${j.nombre} en personajes-del-mundo.md.`);
+        const r = invocar(c, inv.nombre, typeof d.nombre === 'string' && d.nombre.trim() ? d.nombre.trim() : ficha.nombre, { jefe: ficha, familia: fam.nombre, coste: j.coste, porTurno: j.porTurno });
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        await guardarCombate(ctx, c);
+        return { resumen: r.resumen, arboles: ficha.arboles, estado: estadoCombate(c) };
+      }
+      const tamano = (typeof d.tamano === 'string' && TAMANOS_INVOCACION.includes(d.tamano as TamanoInvocacion) ? d.tamano : 'pequeño') as TamanoInvocacion;
+      const rama = await tecnicaParaUso(ctx.rutaDocs, `IN${fam.codigo}001R`);
+      if ('motivo' in rama) throw new ErrorHerramienta(rama.motivo);
+      const indices = Array.isArray(d.mejoras) ? d.mejoras.filter((x): x is number => Number.isInteger(x)) : [];
+      if (indices.length > 5) throw new ErrorHerramienta('Como mucho 5 mejoras (normas 10).');
+      const atr = atributosEnCombate(inv);
+      const bonos = [];
+      let costeMejoras = 0;
+      for (const i of indices) {
+        const m = rama.mejorasRama[i];
+        if (!m) throw new ErrorHerramienta(`La rama 1 de ${fam.nombre} tiene las mejoras 0 a ${rama.mejorasRama.length - 1}.`);
+        const b = bonoDeMejora(m.efecto, atr);
+        if (!b) throw new ErrorHerramienta(`«${m.nombre}» no suma a la invocación (${m.efecto}).`);
+        bonos.push(b);
+        costeMejoras += Number(/\d+/.exec(m.coste)?.[0] ?? 0);
+      }
+      if (inv.esPJ) {
+        // Tamaño: hace falta su mejora de desbloqueo; las mejoras, compradas.
+        const desbloqueo = rama.mejorasRama.find((m) => tamanoQueDesbloquea(m.efecto) === tamano);
+        const pedidas = [...indices, ...(tamano !== 'pequeño' && desbloqueo ? [desbloqueo.indice] : [])];
+        const ok = comprobarEnFicha(datosPJ, rama, pedidas);
+        if ('motivo' in ok) throw new ErrorHerramienta(tamano !== 'pequeño' && desbloqueo && /no tiene/.test(ok.motivo) ? `${ok.motivo} Para el tamaño ${tamano} hace falta «${desbloqueo.nombre}».` : ok.motivo);
+      }
+      const calc = calcularInvocacion(fam, tamano, { atributos: inv.atributos, cuerpo: inv.cuerpo, vidaMax: inv.vidaMax }, sumarBonos(bonos));
+      calc.coste += costeMejoras;
+      const nombre = typeof d.nombre === 'string' && d.nombre.trim() ? d.nombre.trim() : `${fam.nombre} ${tamano}`;
+      const r = invocar(c, inv.nombre, nombre, { normal: calc });
+      if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+      await guardarCombate(ctx, c);
+      return {
+        resumen: r.resumen,
+        golpe: calc.golpe.map((x) => `${x.valor} ${x.tipo}`).join(', ') + (calc.datos.notaGolpe ? ` ${calc.datos.notaGolpe}` : ''),
+        acciones: fam.tamanos[tamano].acciones,
+        estado: estadoCombate(c),
+      };
+    },
+  };
+
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, turno, terminar, senjutsu, situacion, invocacion];
 }
 
 /** Normas 10.1: el PJ tiene Senjutsu si aprendió su árbol («Senjutsu (Gama)»). */
 function tieneSenjutsuPJ(datos: unknown): boolean {
   const arboles = ((datos ?? {}) as { arboles?: unknown }).arboles;
   return Array.isArray(arboles) && arboles.some((a) => /^senjutsu/i.test(String((a as { nombre?: unknown })?.nombre ?? '')));
+}
+
+/** Pacto del PJ: la familia de su árbol de invocación. */
+function pactoDelPJ(datos: unknown): string | null {
+  const arboles = ((datos ?? {}) as { arboles?: unknown }).arboles;
+  if (!Array.isArray(arboles)) return null;
+  const a = arboles.find((x) => (x as { documento?: unknown })?.documento === 'tecnicas-invocaciones') as { arbol?: unknown; nombre?: unknown } | undefined;
+  const n = a && (typeof a.arbol === 'string' ? a.arbol : typeof a.nombre === 'string' ? a.nombre : null);
+  return n || null;
+}
+
+let familiasCache: { ruta: string; familias: FamiliaInvocacion[] } | null = null;
+async function familiasDeInvocacion(rutaDocs: string): Promise<FamiliaInvocacion[]> {
+  if (familiasCache?.ruta !== rutaDocs) familiasCache = { ruta: rutaDocs, familias: leerFamilias(await leerDoc(rutaDocs, 'tecnicas-invocaciones.md')) };
+  return familiasCache.familias;
 }

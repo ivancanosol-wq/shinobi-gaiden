@@ -20,6 +20,8 @@ import {
   registrarTecnica,
   gratisPorEspecialidad,
   motivoDeclaradas,
+  motivoTecnicaDeInvocacion,
+  quienPaga,
   declaradaIgnoraCooldown,
   dañoDe,
   efectosDe,
@@ -641,6 +643,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         let avisoN: string | null = null;
         let espN: string[] = [];
         if (combateS && pS) {
+          if (pS.invocacion) throw new ErrorHerramienta(`${pS.nombre} es una invocación: solo lanza técnicas de su árbol o de su ficha.`);
           avisoN = accionEnCombate(pS, suelta.id, reaccionDe(d), usoS.nivel, false);
           // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
           pagarChakra(pS, usoS.chakra);
@@ -675,6 +678,17 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (!atr) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
       const conN = declaradas(d.con);
       if (conN.length && !p) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
+      // Invocaciones (Ivan, 14-12-2026): sus técnicas van ligadas a su ficha. Los jefes,
+      // las de sus árboles; las normales, las de su árbol de invocación que tenga su invocador.
+      const pagador = combate && p ? quienPaga(combate, p) : p;
+      if (p?.invocacion) {
+        const mal = motivoTecnicaDeInvocacion(p.invocacion, t.documento, t.arbolAcademia);
+        if (mal) throw new ErrorHerramienta(mal);
+        if (!p.invocacion.jefe && pagador?.esPJ) {
+          const enFicha = comprobarEnFicha(ctx.partida.ficha?.datos, t, elegidas.map((m) => m.indice));
+          if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
+        }
+      }
       if (p) {
         const mal = motivoDeclaradas(p, { id: t.tecnica.id, naturaleza: t.datos.naturaleza }, conN);
         if (mal) throw new ErrorHerramienta(mal);
@@ -697,11 +711,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let espP: string[] = [];
       let gratisP: string | null = null;
       if (combate && p) {
-        avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false);
+        avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false, pagador!);
         // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
         if (gratisP) uso.chakra = 0;
-        pagarChakra(p, uso.chakra);
+        pagarChakra(pagador!, uso.chakra); // la invocación gasta el Chakra de su invocador
         espP = registrarTecnica(p, lanzada(t, uso, atributosEnCombate(p)), { porTurno: t.datos.coste.porTurno, con: conN });
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
@@ -712,8 +726,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         nivel: uso.nivel,
         efectos: uso.efectos.map(textoEfecto),
         coste: uso.chakra,
-        ...(p ? { chakra: `${p.chakra} / ${p.chakraMax}` } : {}),
-        ...(p && p.chakra === 0 ? { aviso: `${p.nombre} se queda sin Chakra: inconsciente (normas 13.2).` } : {}),
+        ...(pagador ? { chakra: `${pagador.chakra} / ${pagador.chakraMax}${pagador !== p ? ` (de ${pagador.nombre})` : ''}` } : {}),
+        ...(pagador && pagador.chakra === 0 ? { aviso: `${pagador.nombre} se queda sin Chakra: inconsciente (normas 13.2).` } : {}),
         ...(avisoP ? { restriccion: avisoP } : {}),
         ...(espP.length ? { especialidades: espP } : {}),
         ...(armasN?.notas.length ? { objetos: { narrar: armasN.notas } } : {}),
@@ -1212,11 +1226,12 @@ function reaccionDe(e: unknown): boolean {
  * reacciones (Esquiva, Bloqueo, choque) y mantener, y aplica la Restricción
  * (14). Devuelve el aviso de la Restricción, si lo hay.
  */
-function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean): string | null {
+function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean, quienActua: Participante = p): string | null {
   const inm = motivoInmovilizado(p);
   if (inm && !mantener) throw new ErrorHerramienta(inm);
   if (!mantener && !reaccion && id !== ID_ESQUIVA && id !== ID_BLOQUEO) {
-    const m = gastarAccion(p);
+    // Una invocación actúa con las acciones de su invocador (tecnicas-invocaciones.md).
+    const m = gastarAccion(quienActua);
     if (m) throw new ErrorHerramienta(m);
   }
   return castigoRestriccion(p, nivel);
