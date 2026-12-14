@@ -185,7 +185,7 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 
 Todos los documentos de técnicas están resumidos al mismo estilo.
 
-**Decisión del 14 de diciembre (motor):** las invocaciones van por el motor en combate (`tecnicas-invocaciones.md`, reglas generales; guía de combate de las normas): las normales con la tabla de su familia y los atributos del invocador, los jefes con su ficha; sus técnicas gastan las acciones y el Chakra del invocador. Pendiente de confirmar el pago de las mejoras de la invocación [PROPUESTO].
+**Decisión del 14 de diciembre (motor):** las invocaciones van por el motor en combate (`tecnicas-invocaciones.md`, reglas generales; guía de combate de las normas): las normales con la tabla de su familia y los atributos del invocador, los jefes con su ficha; sus técnicas gastan las acciones y el Chakra del invocador. Las mejoras de la rama 1 que suman a la invocación se pagan al invocarla; las de desbloqueo de tamaño, no.
 
 **Decisión del 13 de diciembre (prompt del narrador):** primero cómo narrar (normas 1.10 y 1.11); la sección 4 solo al empezar una escena; la tabla de orígenes (5.4) con `leer_norma`; los últimos 20 mensajes en vez de 40 (normas 1.2).
 
