@@ -271,7 +271,7 @@ Detalle completo en los archivos `clan-iwa-<clan>.md`.
 ### Ryotenbin
 
 - **Afinidad elemental:** Jinton de polvo (Doton, Katon y Fuuton)
-- **Jutsu base: Jinton: Mōmoku** (Ninjutsu). Ráfaga de polvo que ciega; flotación ligera. *Efecto:* [MDESx1] de Reducción de Visión - [MCCKx1] de Resistencia a Caídas
+- **Jutsu base: Jinton: Mōmoku** (Ninjutsu). Ráfaga de polvo que ciega; flotación ligera. *Efecto:* [MDESx1] de Reducción de Visión
 - **Rama 1: Jinton: Bunsan** (nivel 2). Bolitas de polvo. Especialidades: Jinmu No Kiri, Genkai Hakuri No Jutsu, Genkai Hakuri: Hashira (nivel 5). *Efecto:* [CCK/2] de Daño
 - **Rama 2: Jinton: Fujō No Jutsu** (nivel 1). Vuelo con polvo. Especialidades: Kasumi No Kumo, Kōka No Hane, Chiri No Shunpo. *Efecto:* [MDESx1] de Reducción de Velocidad en Vuelo
 - **Rama 3: Jinton: Torihazu** (nivel 3). Convierte lo tocado en polvo. Especialidades: Chiri No Yoroi, Kuchihate No Te, Jinsai No Arashi (nivel 5). *Efecto:* [MCCKx2] de Reducción de Resistencia al Objeto
