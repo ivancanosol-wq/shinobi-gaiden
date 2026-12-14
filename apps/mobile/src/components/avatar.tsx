@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, SvgXml } from 'react-native-svg';
 
 import { SimboloAldea } from '@/aldeas';
 import { useTema } from '@/components/tema';
@@ -35,7 +35,9 @@ export function Avatar({
           },
         ]}
       >
-        {url ? (
+        {svgDeUrl(url) ? (
+          <SvgXml xml={svgDeUrl(url)} width="100%" height="100%" />
+        ) : url ? (
           <Image source={{ uri: url }} style={styles.imagen} contentFit="cover" />
         ) : (
           <Silueta tinta={paleta.textoSuave} fondo={paleta.superficieAlta} />
@@ -66,6 +68,24 @@ export function Avatar({
       ) : null}
     </View>
   );
+}
+
+/**
+ * El retrato de Claude llega como `data:image/svg+xml;utf8,…`. En Android,
+ * expo-image (Glide) solo lee data URI en base64 y el retrato no salía, así que
+ * el SVG se pinta con react-native-svg en todas las plataformas.
+ */
+function svgDeUrl(url: string | null | undefined): string | null {
+  if (!url?.startsWith('data:image/svg+xml')) return null;
+  const coma = url.indexOf(',');
+  if (coma < 0) return null;
+  const cabecera = url.slice(0, coma);
+  const datos = url.slice(coma + 1);
+  try {
+    return cabecera.endsWith(';base64') ? atob(datos) : decodeURIComponent(datos);
+  } catch {
+    return null;
+  }
 }
 
 /** Cabeza con capucha y banda en la frente. */
