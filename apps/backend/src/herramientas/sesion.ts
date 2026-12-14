@@ -23,6 +23,10 @@ import {
   declaradaIgnoraCooldown,
   dañoDe,
   efectosDe,
+  usoDeArmas,
+  sumarEfectos,
+  NIVEL_MAXIMO_JUTSU,
+  type Inventario,
   variantesDe,
   efectoDeVariante,
   atributosEnCombate,
@@ -138,12 +142,70 @@ function conVariante(t: TecnicaParaUso, v: unknown): TecnicaParaUso {
   return { ...t, efecto };
 }
 
+/** Nombres de objetos que usa la técnica («objetos»). */
+function nombresDeObjetos(v: unknown): string[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) throw new ErrorHerramienta('«objetos» debe ser una lista de nombres de objetos.md');
+  return (v as string[]).map((x) => x.trim()).filter(Boolean);
+}
+
+/**
+ * Armas y herramientas de una ofensiva (decisión de Ivan, 14-12-2026): las busca
+ * en objetos.md, el motor (armas.ts) comprueba los límites por Valor de Tamaño y
+ * calcula sus efectos. Con `inventario` comprueba que el PJ las lleva y devuelve
+ * el inventario con la munición gastada.
+ */
+async function armasDeUso(
+  rutaDocs: string,
+  nombres: string[],
+  tecnica: string,
+  atr: Atr,
+  nivel: number,
+  conMejoras: boolean,
+  inventario: Inventario | null,
+): Promise<{ efectos: EfectoCalculado[]; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
+  const catalogo = await catalogoTienda(rutaDocs);
+  const objetos = nombres.map((n) => {
+    const o = buscarObjeto(catalogo, n);
+    if (!o) throw new ErrorHerramienta(`«${n}» no está en objetos.md.`);
+    return o;
+  });
+  const uso = usoDeArmas(tecnica, objetos, atr, nivel, conMejoras);
+  if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
+  let inv = inventario;
+  if (inv) {
+    const cuenta = new Map<string, number>();
+    for (const o of objetos) cuenta.set(o.nombre, (cuenta.get(o.nombre) ?? 0) + 1);
+    for (const [nombre, c] of cuenta) {
+      const tiene = unidadesDe(inv, nombre);
+      if (tiene < c) throw new ErrorHerramienta(tiene ? `Solo le ${tiene === 1 ? 'queda 1' : `quedan ${tiene}`} de ${nombre}.` : `El PJ no lleva ${nombre}.`);
+    }
+    try {
+      for (const g of uso.gasto) inv = gastarUnidades(inv, g.nombre, g.cantidad);
+    } catch (error) {
+      throw new ErrorHerramienta(error instanceof Error ? error.message : 'Munición no válida');
+    }
+  }
+  return { efectos: uso.efectos, nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.map((g) => `${g.cantidad} ${g.nombre}`) };
+}
+
+async function guardarInventario(ctx: ContextoHerramientas, f: ReturnType<typeof ficha>, inv: Inventario): Promise<void> {
+  const { equipo } = await inventarioDe((f.datos as Record<string, unknown> | null)?.inventario, ctx.rutaDocs!);
+  const lista: unknown[] = [...equipo, ...(Object.keys(inv) as (keyof Inventario)[]).flatMap((categoria) => inv[categoria].map((o) => ({ ...o, categoria })))];
+  const datos = { ...((f.datos as Record<string, unknown>) ?? {}), inventario: lista };
+  await ctx.sesion.actualizarFicha(ctx.partida.id, { datos });
+  f.datos = datos as typeof f.datos;
+}
+
 /** Especialidades que el narrador declara en este uso («con»: «TAIJ103E», «RAIT102E:3»). */
 function declaradas(v: unknown): string[] {
   if (v === undefined || v === null) return [];
   if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) throw new ErrorHerramienta('«con» debe ser una lista de IDs de especialidad');
   return (v as string[]).map((x) => x.trim()).filter(Boolean);
 }
+
+const DESCRIPCION_OBJETOS =
+  'Armas y herramientas de objetos.md que usa en esta ofensiva, una vez por unidad («Kunai», «Kunai», «Sello explosivo»): con Ataque Empuñado (BUKI001R), Ataque Arrojadizo (BUKI002R) o Uso De Herramientas (BUKI003R). El motor comprueba el Valor de Tamaño, suma el daño por tamaño y los efectos del objeto y gasta la munición (las empuñadas no se gastan).';
 
 const DESCRIPCION_CON =
   'Especialidades que declara en este uso y que tiene: Rensoku Dageki (TAIJ103E, Golpe Rápido encadenado fuera del entablado), Uke Nagashi (TAIJ101E, en el entablado), Kaiten (HYUG201E, una vez por combate), Raikyū con el número de esferas («RAIT102E:3»). Solo en combate.';
@@ -366,6 +428,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
             description: 'Solo con una especialidad que presta mejoras de otra técnica (Gōka Fūyō, Aramijutsu, Suiatsu Renkei, Kinzoku Raijutsu): posiciones (0-5) de las mejoras compradas de esa otra técnica.',
           },
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
+          objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
         },
         ['id', 'modo', 'mejoras', 'extra', 'motivo'],
       ),
@@ -471,8 +534,21 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const cd = declaradaIgnoraCooldown(yo, t.tecnica.id, con) ? null : motivoCooldown(yo, t.tecnica.id);
         if (cd) throw new ErrorHerramienta(cd);
       }
-      const uso = usoDeTecnica(t, elegidas, modo, yo ? atributosEnCombate(yo) : leerAtributos(f.atributos), enFicha.arboles, masChakra, nivelMaxTecnica(nivelPorExp(f.exp)));
+      const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
+      const tope = nivelMaxTecnica(nivelPorExp(f.exp));
+      const uso = usoDeTecnica(t, elegidas, modo, atrPJ, enFicha.arboles, masChakra, tope);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
+      // Armas y herramientas que usa (decisión de Ivan, 14-12-2026): efectos, nivel y munición por el motor.
+      const nombresObj = modo === 'activar' ? nombresDeObjetos((e as { objetos?: unknown })?.objetos) : [];
+      let armasPJ: Awaited<ReturnType<typeof armasDeUso>> | null = null;
+      if (nombresObj.length) {
+        const inv = (await compradorDe(f as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs)).inventario;
+        armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv);
+        uso.nivel += armasPJ.nivelExtra;
+        if (uso.nivel > Math.min(NIVEL_MAXIMO_JUTSU, tope)) throw new ErrorHerramienta(`Con tantas armas el jutsu sería de nivel ${uso.nivel}; su máximo es ${Math.min(NIVEL_MAXIMO_JUTSU, tope)} (normas 10 y 13.3).`);
+        uso.efectos = sumarEfectos([uso.efectos, armasPJ.efectos]);
+        if (armasPJ.inventario) await guardarInventario(ctx, f, armasPJ.inventario);
+      }
       const soloDef = yo && motivoSoloDefensa(yo, uso.efectos);
       if (soloDef) throw new ErrorHerramienta(soloDef);
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
@@ -509,6 +585,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         ...(avisoT ? { restriccion: avisoT } : {}),
         ...(gratis ? { sinCoste: `Sin Chakra ni cooldown por ${gratis}.` } : {}),
         ...(espT.length ? { especialidades: espT } : {}),
+        ...(armasPJ ? { objetos: { gastado: armasPJ.gasto, ...(armasPJ.notas.length ? { narrar: armasPJ.notas } : {}) } } : {}),
         ...(nuevoChakra === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
         ...(combate ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
       };
@@ -530,6 +607,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…).' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta acción.' },
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
+          objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
         },
         ['npc', 'id', 'mejoras'],
       ),
@@ -605,6 +683,14 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
+      const objN = nombresDeObjetos(d.objetos);
+      let armasN: Awaited<ReturnType<typeof armasDeUso>> | null = null;
+      if (objN.length) {
+        armasN = await armasDeUso(ctx.rutaDocs, objN, t.tecnica.id, atr, uso.nivel, elegidas.length > 0, null);
+        uso.nivel += armasN.nivelExtra;
+        if (uso.nivel > NIVEL_MAXIMO_JUTSU) throw new ErrorHerramienta(`Con tantas armas el jutsu sería de nivel ${uso.nivel}; el máximo es ${NIVEL_MAXIMO_JUTSU} (normas 13.3).`);
+        uso.efectos = sumarEfectos([uso.efectos, armasN.efectos]);
+      }
       const soloDefP = p && motivoSoloDefensa(p, uso.efectos);
       if (soloDefP) throw new ErrorHerramienta(soloDefP);
       let avisoP: string | null = null;
@@ -630,6 +716,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         ...(p && p.chakra === 0 ? { aviso: `${p.nombre} se queda sin Chakra: inconsciente (normas 13.2).` } : {}),
         ...(avisoP ? { restriccion: avisoP } : {}),
         ...(espP.length ? { especialidades: espP } : {}),
+        ...(armasN?.notas.length ? { objetos: { narrar: armasN.notas } } : {}),
       };
     },
   };

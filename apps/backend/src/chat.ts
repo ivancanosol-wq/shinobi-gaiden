@@ -370,6 +370,7 @@ export const SIN_STRICT: Record<FaseNarrador, Set<string>> = {
     'tirada_sigilo',
     'guardar_npc',
     'tecnica_npc',
+    'cambiar_inventario',
   ]),
   combate: new Set([
     'prueba_atributo',
