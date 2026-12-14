@@ -20,6 +20,12 @@ import {
   registrarTecnica,
   gratisPorEspecialidad,
   motivoDeclaradas,
+  unidadDe,
+  costePorUnidad,
+  porUnidades,
+  maximoDeUnidades,
+  esRepartido,
+  repartirDaño,
   motivoTecnicaDeInvocacion,
   quienPaga,
   declaradaIgnoraCooldown,
@@ -83,6 +89,7 @@ import { datosTrasAprender, familiasDeInvocacion } from '../aprendizaje.js';
 import { normalizar } from '../documentos.js';
 import { calcularEstado, leerAtributos } from '../estado.js';
 import { hechosParaNarrador } from '../memoria.js';
+import { pasivasDelPJ } from '../pasivas.js';
 import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
 import { especialidadesDelPJ, prestamoDeMejoras } from '../especialidades.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
@@ -129,6 +136,36 @@ function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
 function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos'] }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
   return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}) };
+}
+
+const DESCRIPCION_CANTIDAD =
+  'Técnicas «por Enjambre», «por Clon» o «por Senbon»: cuántos manda (el motor multiplica el daño y el Chakra, sin pasar del máximo de su ficha). Técnicas de «Daño repartido entre…»: entre cuántos blancos lo reparte (el motor divide el daño; llama a resolver_ataque con cada blanco). Si no lo pasas, 1.';
+
+/**
+ * Unidades y daño repartido (Ivan, 14-12-2026; motor unidades.ts): multiplica
+ * por las unidades que manda (y cobra cada una) o divide el daño repartido.
+ */
+function aplicarCantidad(
+  t: TecnicaParaUso,
+  uso: { efectos: TecnicaLanzada['efectos']; chakra: number },
+  v: unknown,
+  maximo: number | null,
+): string | null {
+  const cantidad = v === undefined || v === null ? 1 : entero(v, 'cantidad');
+  if (cantidad < 1) throw new ErrorHerramienta('«cantidad» tiene que ser 1 o más.');
+  const unidad = unidadDe(t.datos.coste.texto, uso.efectos);
+  if (unidad) {
+    if (maximo !== null && cantidad > maximo) throw new ErrorHerramienta(`Como mucho ${maximo} a la vez (su ficha).`);
+    uso.efectos = porUnidades(uso.efectos, unidad, cantidad);
+    uso.chakra += costePorUnidad(t.datos.coste.texto) * cantidad;
+    return cantidad > 1 ? `${cantidad} × ${unidad}` : null;
+  }
+  if (cantidad === 1) return null;
+  if (esRepartido(t.efecto)) {
+    uso.efectos = repartirDaño(uso.efectos, cantidad);
+    return `daño repartido entre ${cantidad} blancos: resolver_ataque con cada uno`;
+  }
+  throw new ErrorHerramienta(`«${t.tecnica.nombre}» no se manda por unidades ni reparte su daño: no lleva «cantidad».`);
 }
 
 /**
@@ -431,6 +468,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           },
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
+          cantidad: { type: 'integer', description: DESCRIPCION_CANTIDAD },
         },
         ['id', 'modo', 'mejoras', 'extra', 'motivo'],
       ),
@@ -540,6 +578,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const tope = nivelMaxTecnica(nivelPorExp(f.exp));
       const uso = usoDeTecnica(t, elegidas, modo, atrPJ, enFicha.arboles, masChakra, tope);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
+      const unidadesU = unidadDe(t.datos.coste.texto, uso.efectos);
+      const notaCantidad = modo === 'activar'
+        ? aplicarCantidad(t, uso, (e as { cantidad?: unknown })?.cantidad, unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null)
+        : null;
       // Armas y herramientas que usa (decisión de Ivan, 14-12-2026): efectos, nivel y munición por el motor.
       const nombresObj = modo === 'activar' ? nombresDeObjetos((e as { objetos?: unknown })?.objetos) : [];
       let armasPJ: Awaited<ReturnType<typeof armasDeUso>> | null = null;
@@ -587,6 +629,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         ...(avisoT ? { restriccion: avisoT } : {}),
         ...(gratis ? { sinCoste: `Sin Chakra ni cooldown por ${gratis}.` } : {}),
         ...(espT.length ? { especialidades: espT } : {}),
+        ...(notaCantidad ? { cantidad: notaCantidad } : {}),
         ...(armasPJ ? { objetos: { gastado: armasPJ.gasto, ...(armasPJ.notas.length ? { narrar: armasPJ.notas } : {}) } } : {}),
         ...(nuevoChakra === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
         ...(combate ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
@@ -610,6 +653,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta acción.' },
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
+          cantidad: { type: 'integer', description: DESCRIPCION_CANTIDAD },
         },
         ['npc', 'id', 'mejoras'],
       ),
@@ -697,6 +741,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
+      const notaCantidadN = aplicarCantidad(t, uso, d.cantidad, null);
       const objN = nombresDeObjetos(d.objetos);
       let armasN: Awaited<ReturnType<typeof armasDeUso>> | null = null;
       if (objN.length) {
@@ -730,6 +775,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         ...(pagador && pagador.chakra === 0 ? { aviso: `${pagador.nombre} se queda sin Chakra: inconsciente (normas 13.2).` } : {}),
         ...(avisoP ? { restriccion: avisoP } : {}),
         ...(espP.length ? { especialidades: espP } : {}),
+        ...(notaCantidadN ? { cantidad: notaCantidadN } : {}),
         ...(armasN?.notas.length ? { objetos: { narrar: armasN.notas } } : {}),
       };
     },

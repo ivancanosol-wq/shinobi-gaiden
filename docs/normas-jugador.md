@@ -753,6 +753,7 @@ Puedes aprender todas sus técnicas que quieras.
   - **Empuje [X]:** X metros.
   - **Reducción de una estadística o atributo [X]:** resta X puntos mientras dure la técnica; si es instantánea, hasta el final del turno siguiente.
   - **Resistencia [X]:** el daño que aguanta una defensa, una barrera o una creación antes de romperse (como el Bloqueo, sección 13.4).
+  - **Por unidades:** lo que va «por Enjambre», «por Clon» o «por Senbon» (daño y Chakra) se multiplica por los que mandas, hasta el máximo de tu ficha. El daño «repartido entre…» es el total: si va a varios blancos, se divide entre ellos.
   - **Radio, Alcance, Rango y Detección [X]:** X metros.
 - Empujes: se puede reducir la distancia moviéndose en sentido contrario.
 - **Control e Ilusión** (principalmente Yin): mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.

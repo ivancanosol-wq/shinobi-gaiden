@@ -115,7 +115,9 @@ export function costeConPasivas(
   extra = 0,
 ): CosteCalculado | { motivo: string } {
   const base = modo === "activar" ? datos.coste.activacion : datos.coste.porTurno;
-  if (base === null && extra <= 0) {
+  // «10 de Chakra por Enjambre»: el coste lo pone cada unidad (unidades.ts), aquí 0.
+  const porUnidad = modo === "activar" && /\d+\s+de\s+chakra\s+por\s+(enjambre|clon|senbon)/i.test(datos.coste.texto);
+  if (base === null && extra <= 0 && !porUnidad) {
     return {
       motivo:
         modo === "mantener"
@@ -316,7 +318,9 @@ function compuesto(e: EfectoCalculado): EfectoCalculado[] {
  *    daño de la línea (con dos, «(Cerca)» y «(Lejos)», son alternativas) y no hay
  *    otra etiqueta distinta en la línea (serían variantes de la técnica).
  * 2. Repartido: «de Daño repartido entre las esferas». Es el daño total; si se
- *    reparte entre varios blancos, Claude llama a resolver_ataque con cada parte.
+ *    reparte entre varios blancos, «cantidad» lo divide (unidades.ts) y Claude
+ *    llama a resolver_ataque con cada blanco. «Por Enjambre / Clon / Senbon»
+ *    se multiplica por las que se mandan (unidades.ts).
  * 3. Dónde: «de Daño en área», «de Daño en el impacto»: es daño sin más.
  * 4. Por golpe: «de Daño (por golpe)», «(por mano)», «(por serie)»: el daño de cada
  *    golpe; Claude llama a resolver_ataque con cada uno.

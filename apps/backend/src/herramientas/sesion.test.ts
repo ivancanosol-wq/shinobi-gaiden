@@ -253,6 +253,17 @@ describe('herramientas del narrador', () => {
     expect((await h('invocacion').ejecutar({ accion: 'desinvocar', nombre: 'Gamakichi' })) as { resumen: string }).toHaveProperty('resumen');
   });
 
+  it('unidades: enjambres de los Kamizuru multiplican daño y coste, hasta 4 (Ivan, 14-12-2026)', async () => {
+    const { h } = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [] }] });
+    const uno = (await h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas' })) as { coste: number; efectos: string[] };
+    expect(uno.coste).toBe(10);
+    const tres = (await h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad: 3 })) as { coste: number; efectos: string[] };
+    expect(tres.coste).toBe(30);
+    expect(tres.efectos[0]).toBe(uno.efectos[0]!.replace(/^(\d+)/, (n) => String(Number(n) * 3)));
+    await expect(h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad: 5 })).rejects.toThrow(/Como mucho 4/);
+    await expect(h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', cantidad: 0 })).rejects.toThrow(/1 o más/);
+  });
+
   it('después del combate: heridas, tratamientos, noches y NPC que repiten (normas 13.10)', async () => {
     const { h, partida, estado } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });

@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { costePorUnidad, esRepartido, maximoDeUnidades, porUnidades, repartirDaño, unidadDe } from "./unidades.js";
+
+describe("unidades y daño repartido (Ivan, 14-12-2026)", () => {
+  it("abejas de los Kamizuru: daño y coste por enjambre, hasta 4", () => {
+    const efectos = [{ valor: 6, tipo: "de Daño por Enjambre" }, { valor: 3, tipo: "de Resistencia al Veneno" }];
+    expect(unidadDe("Pasiva · Nivel cero · 10 de Chakra por Enjambre · KAMI101B", efectos)).toBe("enjambre");
+    expect(costePorUnidad("10 de Chakra por Enjambre")).toBe(10);
+    expect(porUnidades(efectos, "enjambre", 3)).toEqual([{ valor: 18, tipo: "de Daño por Enjambre" }, { valor: 3, tipo: "de Resistencia al Veneno" }]);
+    expect(maximoDeUnidades("enjambre", [{ efecto: "6 de Daño por Enjambre", descripcion: "Empieza con 1 enjambre y gana uno más con los niveles que adquiera en el árbol, hasta un máximo de 4." }])).toBe(4);
+    expect(maximoDeUnidades("enjambre", [{ efecto: "2 de Enjambres Simultaneos - 3 de Bloqueo", descripcion: "" }])).toBe(2);
+    expect(unidadDe("35 de Chakra por Clon", [])).toBe("clon");
+    expect(unidadDe("20 de Chakra", [{ valor: 4, tipo: "de Daño" }])).toBeNull();
+  });
+
+  it("repartido: el total entre los blancos", () => {
+    expect(esRepartido("[CCK/2] de Daño repartido entre las Esferas")).toBe(true);
+    expect(repartirDaño([{ valor: 25, tipo: "de Daño repartido entre las Esferas" }, { valor: 2, tipo: "de Destreza" }], 2)).toEqual([
+      { valor: 12, tipo: "de Daño repartido entre las Esferas" },
+      { valor: 2, tipo: "de Destreza" },
+    ]);
+  });
+});
