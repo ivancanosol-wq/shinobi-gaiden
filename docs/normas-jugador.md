@@ -771,7 +771,8 @@ Puedes aprender todas sus técnicas que quieras.
 
 - Tres categorías independientes: **Armas Arrojadizas**, **Armas Empuñadas** y **Herramientas**, con **5 puntos de capacidad** cada una.
 - Tamaño de los objetos: pequeño = 1 punto; mediano = 2; grande = 3.
-- Claude lleva el inventario en la ficha y avisa si se supera la capacidad.
+- El inventario está en tu ficha; el juego no deja llevar más de lo que cabe.
+- **Al atacar con armas o herramientas**, di cuáles usas. Las cuentas las hace el juego: si caben en tu Modificador de Fuerza (empuñadas) o de Destreza (arrojadizas), el daño por tamaño, los efectos del arma y la munición que gastas.
 
 ### 15.2 Equipamiento militar (gratis por rango, se reclama una sola vez)
 
