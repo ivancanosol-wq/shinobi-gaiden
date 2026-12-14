@@ -85,7 +85,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 | Mejora | Nivel | Coste | Efecto |
 |---|---|---|---|
 | [MINTx2] Daño | 1 | 15 de Chakra | [MINTx2] de Daño |
-| [MINTx3] Daño | 1 | 20 de Chakra | [MINT[MINTx3] de Daño |
+| [MINTx3] Daño | 1 | 20 de Chakra | [MINTx3] de Daño |
 | [MINTx4] Daño | 2 | 25 de Chakra | [MINTx4] de Daño |
 | [MINTx2] Resistencia | 1 | 15 de Chakra | [MINTx2] de Resistencia |
 | [MINTx3] Resistencia | 1 | 20 de Chakra | [MINTx3] de Resistencia |

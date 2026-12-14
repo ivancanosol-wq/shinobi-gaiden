@@ -26,10 +26,6 @@ const LOS_APLICA_CLAUDE = new Set([
   "de chakra drenado por turno · la tela tiene 2 de resistencia.",
   "de chakra por turno · −1 de fuerza durante la infección",
   "de curación realizada",
-  "de daño repartido / 5 de daño concentrado y 1 de reducción de velocidad o destreza",
-  "de daño y 1 de daño por turno (tsuyoi doku)",
-  "de daño y 1 de inmovilización (nan no kaizo)",
-  "de daño y 1 de sangrado (hikaku)",
   "de daño y empuje (patada)",
   "de daño y lesión (rayo único)",
   "de daño y lesión grave (dokuyoku no jutsu)",
@@ -37,8 +33,9 @@ const LOS_APLICA_CLAUDE = new Set([
   "de daño y lesión grave (genshi no ikari)",
   "de daño y lesión grave + 1 por par de brazos (akuma ryoushi kinya)",
   "de daño y lesión grave dentro del cubo",
-  "de empuje por ráfaga 10 de daño",
   "de inmovilización (kawazu naki)",
+  "de inmovilización (nan no kaizo)",
+  "de reducción de velocidad o destreza",
   "de inmovilización con 2 de control de chakra (kongō fūin",
   "de reducción al jutsu objetivo por turno",
   "de reducción de chakra regenerado (con raiton chakura mōdo)",
@@ -74,7 +71,6 @@ const LOS_APLICA_CLAUDE = new Set([
   "de velocidad y empuje",
   "de velocidad y sangrado en modo santoro",
   "de velocidad y sangrado en modo sotoro",
-  "y 1 de reducción de fuerza y velocidad",
 ]);
 
 describe('técnicas que cambian según el sexo (Kamizuru)', () => {

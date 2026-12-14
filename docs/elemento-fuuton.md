@@ -68,7 +68,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Tatsumaki No Jutsu** (Fuuton · Nivel 2 · 40 de Chakra, 30 de Chakra por Turno · FUUT003R)
   - El usuario genera a su alrededor un remolino compacto de viento que se extiende alrededor de un metro desde su cuerpo. Daña de forma continua a quien se acerque o lo ataque cuerpo a cuerpo, y lo empuja en la dirección que el usuario elija, salvo hacia arriba. Sirve de defensa y de ataque. Mientras está activo, el usuario no puede desplazarse.
-  - **Efecto:** [MCCKx1] de Empuje por Ráfaga [CCKx1] de Daño
+  - **Efecto:** [MCCKx1] de Empuje por Ráfaga - [CCKx1] de Daño
 
 **Especialidades**
 
@@ -86,7 +86,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 | Mejora | Nivel | Coste | Efecto |
 |---|---|---|---|
 | [MCCKx1] Daño | CERO | 10 de Chakra | [MCCKx1] de Daño |
-| [MCCKx2] Daño | 1 | 15 de chakra | [MCCKx2] Daño |
+| [MCCKx2] Daño | 1 | 15 de chakra | [MCCKx2] de Daño |
 | [MCCKx3] Daño | 1 | 20 de Chakra | [MCCKx3] de Daño |
 | [MCCKx1] Empuje por rafaga | 1 | 15 de Chakra | [MCCKx1] de Empuje por Rafaga |
 | [MCCKx2] Empuje por rafaga | 2 | 25 de Chakra | [MCCKx2] de Empuje por Rafaga |

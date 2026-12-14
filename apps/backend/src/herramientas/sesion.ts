@@ -23,6 +23,8 @@ import {
   declaradaIgnoraCooldown,
   dañoDe,
   efectosDe,
+  variantesDe,
+  efectoDeVariante,
   atributosEnCombate,
   motivoSoloDefensa,
   textoEfecto,
@@ -121,6 +123,19 @@ function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
 function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos'] }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
   return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}) };
+}
+
+/**
+ * Técnica con varias formas en su línea de Efecto (patrón 6 de pasivas.ts):
+ * el narrador dice cuál usa en «variante» y el motor toma solo esa.
+ */
+function conVariante(t: TecnicaParaUso, v: unknown): TecnicaParaUso {
+  const variantes = variantesDe(t.efecto);
+  if (!variantes.length) return t;
+  if (typeof v !== 'string' || !v.trim()) throw new ErrorHerramienta(`«${t.tecnica.nombre}» tiene variantes: ${variantes.join(', ')}. Pasa la que usa en «variante».`);
+  const efecto = efectoDeVariante(t.efecto, v);
+  if (typeof efecto !== 'string') throw new ErrorHerramienta(efecto.motivo);
+  return { ...t, efecto };
 }
 
 /** Especialidades que el narrador declara en este uso («con»: «TAIJ103E», «RAIT102E:3»). */
@@ -343,7 +358,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           extra: { type: 'integer' },
           motivo: { type: 'string' },
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
-          variante: { type: 'string', description: 'Solo técnicas de aldea y generales: variante aprendida que usa.' },
+          variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay.' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta una de las 3 acciones.' },
           prestadas: {
             type: 'array',
@@ -423,8 +438,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       }
       const t0 = await tecnicaParaUso(ctx.rutaDocs, texto(id, 'id'));
       if ('motivo' in t0) throw new ErrorHerramienta(t0.motivo);
-      const t = segunSexo(t0, sexoDe(((f.datos as { basicos?: { sexoGenero?: unknown } } | null)?.basicos ?? {}).sexoGenero));
-      if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
+      const t1 = segunSexo(t0, sexoDe(((f.datos as { basicos?: { sexoGenero?: unknown } } | null)?.basicos ?? {}).sexoGenero));
+      if ('motivo' in t1) throw new ErrorHerramienta(t1.motivo);
+      const t = conVariante(t1, (e as { variante?: unknown })?.variante);
       const enFicha = comprobarEnFicha(f.datos, t, modo === 'activar' ? indices : []);
       if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
       const elegidas = mejorasPedidas(t, modo === 'activar' ? indices : []);
@@ -511,7 +527,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           mejoras: { type: 'array', items: { type: 'integer' } },
           numeros: ESQUEMA_NUMEROS,
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
-          variante: { type: 'string', description: 'Solo técnicas de aldea y generales.' },
+          variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…).' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta acción.' },
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
         },
@@ -568,8 +584,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const t0 = await tecnicaParaUso(ctx.rutaDocs, texto(d.id, 'id'));
       if ('motivo' in t0) throw new ErrorHerramienta(t0.motivo);
       const fichaNPC = (ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === npc.toLowerCase())?.ficha ?? {}) as Record<string, unknown>;
-      const t = segunSexo(t0, sexoDe(fichaNPC.sexo) ?? sexoDe(fichaNPC.descripcion));
-      if ('motivo' in t) throw new ErrorHerramienta(t.motivo);
+      const t1 = segunSexo(t0, sexoDe(fichaNPC.sexo) ?? sexoDe(fichaNPC.descripcion));
+      if ('motivo' in t1) throw new ErrorHerramienta(t1.motivo);
+      const t = conVariante(t1, d.variante);
       const elegidas = mejorasPedidas(t, enteros(d.mejoras, 'mejoras'));
       if ('motivo' in elegidas) throw new ErrorHerramienta(elegidas.motivo);
       const combate = combateDe(ctx);

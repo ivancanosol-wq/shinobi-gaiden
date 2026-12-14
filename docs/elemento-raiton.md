@@ -72,7 +72,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Inazuma Te No Jutsu** (Raiton · Nivel 1 · 30 de Chakra, 20 de Chakra por Turno · RAIT003R)
   - El usuario concentra una corriente eléctrica en una de sus manos y la envuelve en rayos. Debe mantener la palma extendida mientras dure, lo que le impide usar técnicas avanzadas de Taijutsu con esa mano, pero no otros movimientos. La descarga golpea justo antes de que la mano toque al oponente y causa daño directo. Mientras dura, aumenta ligeramente la Velocidad del usuario.
-  - **Efecto:** [MDESx1] de Velocidad [CCK/2] de Daño -
+  - **Efecto:** [MDESx1] de Velocidad - [CCK/2] de Daño
 
 **Especialidades**
 
