@@ -881,6 +881,44 @@ describe("daño que solo cuenta en un caso (patrones 8 a 11)", () => {
   });
 });
 
+describe("bonos de Daño a otras técnicas (patrón 12)", () => {
+  it("propios, de aliados por ofensivas, del campo y la marca de Yoichi", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    // Seki Iken (mantenida): +5 a sus Katon, no a un Fuuton.
+    registrarTecnica(t!, tec("TOKA101B", "Seki Iken", "Ninjutsu", 0, [[5, "de Daño Katon"]]), { porTurno: 20, combate: c });
+    const k = { ...katon, efectos: [...katon.efectos] };
+    registrarTecnica(t!, k, { combate: c });
+    expect(k.efectos).toContainEqual({ valor: 5, tipo: "de Daño" });
+    const f = { ...fuuton, efectos: [...fuuton.efectos] };
+    registrarTecnica(t!, f, { combate: c });
+    expect(f.efectos).toHaveLength(1);
+    // Ganbare: +3 en las próximas 3 ofensivas de quien nombre el narrador.
+    expect(registrarTecnica(r!, tec("ICHI101E", "Ganbare", "Especialidad", 1, [[3, "de Daño en las próximas 3 Ofensivas"]]), { combate: c, aliados: [r!] }).join()).toMatch(/próximas 3 ofensivas para Ren/);
+    for (let i = 0; i < 4; i++) {
+      const g = tec(`GOLP00${i}R`, "Golpe", "Taijutsu", 1, [[10, "de Daño"]]);
+      registrarTecnica(r!, g, { combate: c });
+      expect(g.efectos.length).toBe(i < 3 ? 2 : 1);
+    }
+    finDeTurno(c);
+    expect(r!.efectos.some((e) => e.bono)).toBe(false);
+    // Shakufu: +8 a todo Katon del campo, 2 turnos (los de su Efecto).
+    registrarTecnica(r!, tec("PAKU003R", "Shakufu", "Shakuton", 1, [[8, "de Daño Katon del Campo"], [2, "de Turnos de Duración"]]), { combate: c });
+    const k2 = { ...katon, id: "KATO009R", efectos: [...katon.efectos] };
+    registrarTecnica(t!, k2, { combate: c });
+    expect(k2.efectos.filter((e) => e.tipo === "de Daño").map((e) => e.valor)).toEqual([40, 5, 8]);
+    finDeTurno(c);
+    finDeTurno(c);
+    expect(c.campo).toEqual([]);
+    // Ryōshi No Rakuin: la flecha deja la marca; otra técnica luego hace +6.
+    registrarTecnica(t!, tec("YOIC202E", "Ryōshi No Rakuin", "Especialidad", 0, [[6, "de Daño Adicional Recibido"]]), { combate: c });
+    registrarTecnica(t!, tec("YOIC001R", "Flecha", "Bukijutsu", 1, [[10, "de Daño"]]), { combate: c });
+    expect(resolverAtaque(c, "Takeo", "Ren", "ninguna")).toMatchObject({ daño: 10 });
+    registrarTecnica(t!, tec("YOIC002R", "Otra flecha", "Bukijutsu", 1, [[10, "de Daño"]]), { combate: c });
+    expect(resolverAtaque(c, "Takeo", "Ren", "ninguna")).toMatchObject({ daño: 16 });
+  });
+});
+
 describe("Bukijutsu sin cooldown (BUKI101B)", () => {
   it("el Ataque Arrojadizo se puede repetir el turno siguiente", () => {
     const c = empezarCombate(pj, [ren]);

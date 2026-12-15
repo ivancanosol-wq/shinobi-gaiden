@@ -42,6 +42,12 @@ export interface EfectoActivo {
   acumulado?: number;
   /** Técnica que lo causó: el Daño por Turno de la misma técnica se renueva, no se suma. */
   origen?: string;
+  /** Bono de Daño a otras técnicas (patrón 12): a qué técnicas suma. */
+  bono?: ClaseBono;
+  /** Bono de las próximas N ofensivas: las que le quedan. */
+  usos?: number;
+  /** Nombre de la técnica que lo da (para las notas). */
+  tecnica?: string;
   /** Quien la lanzó, si la mantiene: el efecto dura mientras la mantenga (normas 14). */
   de?: string;
   /** Chakra drenado: «por turno» se cobra en fin_de_turno; si no, de una vez. */
@@ -109,6 +115,8 @@ export interface Participante {
   resistencias?: { veneno?: number; sangrado?: number };
   /** Resistencia contra ninjutsu elemental: para ese daño antes que la Vida. */
   escudoElemental?: number;
+  /** Ryōshi No Rakuin (YOIC202E): marca que deja la siguiente técnica que impacte. */
+  marca?: { valor: number; tecnica: string };
   /** Familia de su pacto de invocación, si tiene (para la herramienta de invocar). */
   pacto?: string;
 }
@@ -133,6 +141,8 @@ export type TamanoCombate = "gigante" | "diminuto";
 export interface Combate {
   turno: number;
   participantes: Participante[];
+  /** Bonos de Daño del campo (Shakufu, PAKU003R): suman a las técnicas de todos los que luchan. */
+  campo?: EfectoActivo[];
   /** Zonas en llamas (Enryūka, KATO202E): Quemadura por turno a quien siga dentro. */
   zonas?: { de: string; tecnica: string; quemadura: number; turnos: number }[];
   /** Quién empieza (decisión de Ivan, 13-12-2026). */
@@ -451,13 +461,131 @@ const DAÑO_SI = {
 export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valorDe(t.efectos, DAÑO_SI[caso]);
 
 /**
- * Patrón 11: bono de daño a otras técnicas mientras se mantiene la que lo da
- * («de Daño a Taijutsu», «a golpes blancos», «de Daño de arma»…).
+ * Patrones 11 y 12: bono de Daño a otras técnicas (Ivan, 14-12-2026: «ve creando
+ * patrones»). Cada forma dice a qué técnicas suma y a quién se da:
+ * - «propio»: a las técnicas del usuario mientras mantiene la que lo da (o los
+ *   turnos que diga si no se mantiene: Kaiki).
+ * - «aliados»: a quienes nombre el narrador (por defecto, su bando con él).
+ * - «quien»: a quien la tome (por defecto, el usuario): la jalea real.
+ * - «campo»: a todos los que luchan, los turnos que diga la técnica (Shakufu).
+ * Solo suma a técnicas que hacen daño.
  */
-const BONO_A: Record<string, RegExp> = {
-  taijutsu: /^de dano (a taijutsu( y golpes blancos)?|a golpes? (blancos|basicos?)( y taijutsus)?|de taijutsu o bukijutsu)$/,
-  bukijutsu: /^de dano (de taijutsu o bukijutsu|a (las )?armas( arrojadizas)?|de arma|con armas cuerpo a cuerpo)$/,
+export type ClaseBono = "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "todos" | "ofensivas" | "clan";
+type ParaBono = "propio" | "aliados" | "quien" | "campo";
+const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono }[] = [
+  { re: /^de dano (a taijutsu( y golpes blancos)?|a golpes? (blancos|basicos?)( y taijutsus)?)$/, a: "taijutsu", para: "propio" },
+  { re: /^de dano de taijutsu o bukijutsu$/, a: "cuerpo a cuerpo", para: "propio" },
+  { re: /^de dano (a (las )?armas( arrojadizas)?|de arma|con armas cuerpo a cuerpo|adicional por ataque)$/, a: "bukijutsu", para: "propio" },
+  { re: /^de dano cuerpo a cuerpo$/, a: "cuerpo a cuerpo", para: "quien" },
+  { re: /^de dano katon$/, a: "katon", para: "propio" },
+  { re: /^de dano katon del campo$/, a: "katon", para: "campo" },
+  { re: /^de dano al doton$/, a: "doton", para: "propio" },
+  { re: /^de dano fuuton$/, a: "fuuton", para: "propio" },
+  { re: /^de dano en todos los jutsus$/, a: "todos", para: "propio" },
+  { re: /^de dano del clan$/, a: "clan", para: "propio" },
+  { re: /^de dano de aliados$/, a: "todos", para: "aliados" },
+  { re: /^de dano en las proximas \d+ ofensivas$/, a: "ofensivas", para: "aliados" },
+];
+const claseBono = (e: EfectoCalculado) => (e.valor !== null && e.valor > 0 ? BONOS.find((b) => b.re.test(normal(e.tipo).trim())) ?? null : null);
+
+/** Turnos que dura un bono que no se mantiene, según el texto de su técnica. */
+const DURACION_BONO: Record<string, number> = {
+  KAMI302E: 3, // Roiyaruzeri No Hachi: «durante 3 turnos»
+  SHOK303E: 6, // Kaiki: tres fases de 2 turnos
 };
+
+/** ¿Suma el bono a esta técnica? `de` es la técnica que lo da (para «del Clan»: mismo prefijo de ID). */
+function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string): boolean {
+  const n = normal(t.naturaleza);
+  switch (a) {
+    case "taijutsu":
+      return /taijutsu/.test(n);
+    case "bukijutsu":
+      return /bukijutsu/.test(n);
+    case "cuerpo a cuerpo":
+      return /taijutsu|bukijutsu/.test(n);
+    case "katon":
+    case "doton":
+    case "fuuton":
+      return n.includes(a);
+    case "clan":
+      return t.id.slice(0, 4) === de.slice(0, 4);
+    default:
+      return true;
+  }
+}
+
+/** Bonos de su ficha (pasivas: Kyodai Sensu de los Tatsumaki), para todo el combate. */
+export function bonosDeFicha(pasivas: { id: string; nombre: string; efectos: EfectoCalculado[] }[]): EfectoActivo[] {
+  return pasivas.flatMap((x) =>
+    x.efectos.flatMap((e) => {
+      const b = claseBono(e);
+      return b?.para === "propio" ? [{ nombre: "Bono de Daño", valor: e.valor!, nivel: null, turnos: null, origen: x.id, bono: b.a, tecnica: x.nombre }] : [];
+    }),
+  );
+}
+
+/** Suma a la técnica los bonos que le tocan y gasta un uso de los que van por ofensivas. */
+function sumarBonos(p: Participante, t: TecnicaLanzada, c?: Combate): string[] {
+  if (dañoDe(t) <= 0) return [];
+  const notas: string[] = [];
+  const sumar = (valor: number, de: string, a: ClaseBono) => {
+    t.efectos.push({ valor, tipo: "de Daño" });
+    notas.push(`${de}: +${valor} de Daño${a === "todos" || a === "ofensivas" ? "" : ` (${a})`}`);
+  };
+  for (const m of p.mantenidas) {
+    if (m.id === t.id) continue;
+    for (const e of m.efectos ?? []) {
+      const b = claseBono(e);
+      if (b?.para === "propio" && encajaBono(b.a, t, m.id)) sumar(e.valor!, m.nombre, b.a);
+    }
+  }
+  for (const e of [...p.efectos, ...(c?.campo ?? [])]) {
+    if (!e.bono || e.origen === t.id || e.usos === 0 || !encajaBono(e.bono, t, e.origen ?? "")) continue;
+    sumar(e.valor, e.tecnica ?? "Bono", e.bono);
+    if (e.usos !== undefined) e.usos -= 1;
+  }
+  return notas;
+}
+
+/** Da los bonos de una técnica recién lanzada a quien toque (ver BONOS). */
+function darBonos(p: Participante, t: TecnicaLanzada, mantiene: boolean, c?: Combate, aliados?: Participante[]): string[] {
+  const notas: string[] = [];
+  for (const e of t.efectos) {
+    const b = claseBono(e);
+    if (!b || (b.para === "propio" && mantiene)) continue; // la mantenida propia se lee en vivo
+    const usos = /proximas (\d+) ofensivas/.exec(normal(e.tipo));
+    const turnos = mantiene || usos ? null : b.para === "campo" ? valorDe(t.efectos, /^de turnos de duracion$/) || null : DURACION_BONO[t.id] ?? null;
+    const bono: EfectoActivo = {
+      nombre: "Bono de Daño",
+      valor: e.valor!,
+      nivel: null,
+      turnos,
+      origen: t.id,
+      bono: b.a,
+      tecnica: t.nombre,
+      ...(mantiene ? { de: p.nombre } : {}),
+      ...(usos ? { usos: Number(usos[1]) } : {}),
+    };
+    const cuanto = `+${e.valor} de Daño${b.a === "todos" ? "" : b.a === "ofensivas" ? ` en las próximas ${usos![1]} ofensivas` : ` a ${b.a}`}`;
+    const dura = mantiene ? "mientras la mantenga" : usos ? "" : turnos ? `${turnos} turnos` : "hasta el final del combate";
+    if (b.para === "campo") {
+      if (c) c.campo = [...(c.campo ?? []).filter((x) => x.origen !== t.id), bono];
+      notas.push(`${t.nombre}: ${cuanto} para todos los que luchan${dura ? `, ${dura}` : ""}`);
+      continue;
+    }
+    const a = b.para === "propio" ? [p] : aliados?.length ? aliados : b.para === "aliados" && c ? c.participantes.filter((x) => delBandoPJ(c, x) === delBandoPJ(c, p) && !x.invocador) : [p];
+    for (const q of a) q.efectos = [...q.efectos.filter((x) => !(x.bono && x.origen === t.id)), { ...bono }];
+    notas.push(`${t.nombre}: ${cuanto} para ${a.map((x) => x.nombre).join(", ")}${dura ? `, ${dura}` : ""}`);
+  }
+  // Ryōshi No Rakuin: la siguiente técnica que impacte deja la marca.
+  const marca = valorDe(t.efectos, /^de dano adicional recibido$/);
+  if (marca > 0) {
+    p.marca = { valor: marca, tecnica: t.nombre };
+    notas.push(`${t.nombre}: la siguiente técnica que impacte deja la marca (+${marca} de Daño de otras técnicas durante 3 turnos)`);
+  }
+  return notas;
+}
 
 export const dañoDe = (t: TecnicaLanzada) => t.efectos.filter((e) => e.valor !== null && esDaño(e.tipo)).reduce((s, e) => s + e.valor!, 0);
 export const resistenciaDe = (t: TecnicaLanzada) => valorDe(t.efectos, /^de resistencia$/);
@@ -611,22 +739,16 @@ function formulaDe(p: Participante, f: string): number {
 export function registrarTecnica(
   p: Participante,
   t: TecnicaLanzada,
-  opciones: { porTurno?: number | null; mantener?: boolean; con?: string[] } = {},
+  opciones: { porTurno?: number | null; mantener?: boolean; con?: string[]; combate?: Combate; aliados?: Participante[] } = {},
 ): string[] {
   if (opciones.mantener) return []; // pagar un turno más no cambia nada más
   const con = opciones.con ?? [];
-  const notas = [...aplicarDeclaradas(p, t, con), ...reforzarPorEspecialidades(p, t)];
-  const bono = BONO_A[normal(t.naturaleza).trim()];
-  if (bono) {
-    for (const m of p.mantenidas) {
-      if (m.id === t.id) continue;
-      const v = valorDe(m.efectos ?? [], bono);
-      if (v > 0) {
-        t.efectos.push({ valor: v, tipo: "de Daño" });
-        notas.push(`${m.nombre}: +${v} de Daño a ${t.naturaleza}`);
-      }
-    }
-  }
+  const notas = [
+    ...aplicarDeclaradas(p, t, con),
+    ...reforzarPorEspecialidades(p, t),
+    ...sumarBonos(p, t, opciones.combate),
+    ...darBonos(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
+  ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
   const alDaño = valorDe(t.efectos, /^de resistencia al dano (recibido|externo)$/);
@@ -911,10 +1033,17 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   if (!t) return { motivo: `${atq.nombre} no ha lanzado ninguna técnica: primero usar_tecnica o tecnica_npc.` };
   // Patrón 10: daño extra contra quien ya sangra o tiene una Lesión.
   const herido = obj.efectos.some((e) => /^(sangrado|lesion)/.test(normal(e.nombre)));
-  const bruto = dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0);
+  // Ryōshi No Rakuin: la marca suma a lo que recibe de otras técnicas.
+  const marcado = obj.efectos.filter((e) => e.nombre === "Marca" && e.origen !== t.id).reduce((s, e) => s + e.valor, 0);
+  const bruto = dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado : 0);
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   const efectos = efectosAlCuerpo(t.efectos, t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined);
+  if (atq.marca) {
+    // La marca va con esta técnica: solo queda si llega al cuerpo, y se gasta igual si falla.
+    efectos.push({ nombre: "Marca", valor: atq.marca.valor, nivel: null, turnos: 3, origen: t.id });
+    delete atq.marca;
+  }
 
   if (defensa === "fuera_de_alcance") {
     return { resumen: `${t.nombre} no alcanza a ${obj.nombre}.`, daño: 0, receptor: null, efectos: [] };
@@ -1177,6 +1306,10 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
     }
     c.zonas = c.zonas.map((z) => ({ ...z, turnos: z.turnos - 1 })).filter((z) => z.turnos > 0);
   }
+  if (c.campo?.length) {
+    for (const b of c.campo) if (b.turnos !== null) b.turnos -= 1;
+    c.campo = c.campo.filter((b) => b.turnos === null || b.turnos > 0);
+  }
   for (const p of c.participantes) {
     p.regenerado = false;
     p.acciones = 0;
@@ -1257,7 +1390,7 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
   for (const p of c.participantes) {
     // Lo ligado a una técnica mantenida acaba cuando su usuario deja de mantenerla (normas 14).
     const acaba = (x: EfectoActivo) =>
-      (x.turnos !== null && x.turnos <= 0) || (!!x.de && !buscarParticipante(c, x.de)?.mantenidas.some((m) => m.id === x.origen));
+      (x.turnos !== null && x.turnos <= 0) || x.usos === 0 || (!!x.de && !buscarParticipante(c, x.de)?.mantenidas.some((m) => m.id === x.origen));
     for (const e of p.efectos.filter(acaba)) {
       quitarEfecto(p, e);
       if (e.de) avisos.push(`${p.nombre} se libra de ${e.nombre} (${e.de} ya no mantiene la técnica).`);

@@ -57,6 +57,7 @@ import {
   TAMANOS_INVOCACION,
   type FamiliaInvocacion,
   resistenciasDeFicha,
+  bonosDeFicha,
   type TamanoInvocacion,
 } from '@shinobi/motor';
 
@@ -207,11 +208,15 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Pacto de invocación: el PJ, por su árbol; los NPC guardados, por su ficha.
       // Resistencias de su ficha (pasivas): al Veneno y al Sangrado (Ivan, 14-12-2026).
       if (ctx.rutaDocs) {
-        const efectosPasivas = (await pasivasDelPJ(f, ctx.rutaDocs)).flatMap((x) =>
-          x.efecto.split(/\s+-\s+/).map((parte) => /^(\d+)\s+(.+)$/.exec(parte.trim())).filter((m): m is RegExpExecArray => !!m).map((m) => ({ valor: Number(m[1]), tipo: m[2]! })),
-        );
-        const r = resistenciasDeFicha(efectosPasivas);
+        const pasivas = (await pasivasDelPJ(f, ctx.rutaDocs)).map((x) => ({
+          id: x.id,
+          nombre: x.nombre,
+          efectos: x.efecto.split(/\s+-\s+/).map((parte) => /^(\d+)\s+(.+)$/.exec(parte.trim())).filter((m): m is RegExpExecArray => !!m).map((m) => ({ valor: Number(m[1]), tipo: m[2]! })),
+        }));
+        const r = resistenciasDeFicha(pasivas.flatMap((x) => x.efectos));
         if (r) pj.resistencias = r;
+        // Bonos de Daño de sus pasivas (Kyodai Sensu: +Daño a sus Fuuton), todo el combate.
+        pj.efectos.push(...bonosDeFicha(pasivas));
       }
       const pactoPJ = pactoDelPJ(f.datos);
       if (pactoPJ) pj.pacto = pactoPJ;
