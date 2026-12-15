@@ -58,6 +58,7 @@ import {
   type FamiliaInvocacion,
   resistenciasDeFicha,
   bonosDeFicha,
+  contraataquesDeFicha,
   type TamanoInvocacion,
 } from '@shinobi/motor';
 
@@ -66,7 +67,7 @@ import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
 import { especialidadesDeNPC, especialidadesDelPJ } from '../especialidades.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
-import { pasivasDelPJ } from '../pasivas.js';
+import { basesDelPJ, pasivasDelPJ } from '../pasivas.js';
 import type { ContextoHerramientas } from './sesion.js';
 
 /**
@@ -211,12 +212,15 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const pasivas = (await pasivasDelPJ(f, ctx.rutaDocs)).map((x) => ({
           id: x.id,
           nombre: x.nombre,
-          efectos: x.efecto.split(/\s+-\s+/).map((parte) => /^(\d+)\s+(.+)$/.exec(parte.trim())).filter((m): m is RegExpExecArray => !!m).map((m) => ({ valor: Number(m[1]), tipo: m[2]! })),
+          efectos: efectosDeTexto(x.efecto),
         }));
         const r = resistenciasDeFicha(pasivas.flatMap((x) => x.efectos));
         if (r) pj.resistencias = r;
         // Bonos de Daño de sus pasivas (Kyodai Sensu: +Daño a sus Fuuton), todo el combate.
         pj.efectos.push(...bonosDeFicha(pasivas));
+        // Contraataques de su jutsu base (Origami: quien le golpea cuerpo a cuerpo se hiere), todo el combate.
+        const bases = (await basesDelPJ(f, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
+        pj.efectos.push(...contraataquesDeFicha(bases));
       }
       const pactoPJ = pactoDelPJ(f.datos);
       if (pactoPJ) pj.pacto = pactoPJ;
@@ -770,4 +774,9 @@ let familiasCache: { ruta: string; familias: FamiliaInvocacion[] } | null = null
 async function familiasDeInvocacion(rutaDocs: string): Promise<FamiliaInvocacion[]> {
   if (familiasCache?.ruta !== rutaDocs) familiasCache = { ruta: rutaDocs, familias: leerFamilias(await leerDoc(rutaDocs, 'tecnicas-invocaciones.md')) };
   return familiasCache.familias;
+}
+
+/** «4 de Daño - 2 de Sangrado» → efectos con valor (los ya calculados de una pasiva o un jutsu base). */
+function efectosDeTexto(efecto: string): { valor: number; tipo: string }[] {
+  return efecto.split(/\s+-\s+/).map((parte) => /^(\d+)\s+(.+)$/.exec(parte.trim())).filter((m): m is RegExpExecArray => !!m).map((m) => ({ valor: Number(m[1]), tipo: m[2]! }));
 }

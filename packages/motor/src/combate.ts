@@ -44,6 +44,8 @@ export interface EfectoActivo {
   origen?: string;
   /** Bono de Daño a otras técnicas (patrón 12): a qué técnicas suma. */
   bono?: ClaseBono;
+  /** Contraataque (patrón 13): contra qué golpes devuelve el daño. */
+  contra?: "cuerpo a cuerpo";
   /** Bono de las próximas N ofensivas: las que le quedan. */
   usos?: number;
   /** Nombre de la técnica que lo da (para las notas). */
@@ -748,6 +750,7 @@ export function registrarTecnica(
     ...reforzarPorEspecialidades(p, t),
     ...sumarBonos(p, t, opciones.combate),
     ...darBonos(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
+    ...prepararContraataques(p, t, !!opciones.porTurno),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
@@ -817,6 +820,8 @@ export interface ResultadoAtaque {
   inconsciente?: boolean;
   /** El receptor ya estaba a 0 PV y ha recibido daño (normas 13.2). */
   muerte?: boolean;
+  /** Daño que el objetivo devuelve al atacante (patrón 13). */
+  contraataque?: string;
 }
 
 /** Efectos de la normas 14 que se apuntan: nombre de la estadística o del efecto. */
@@ -1025,6 +1030,78 @@ function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: Te
  * lanzado ya su técnica de choque (registrarTecnica). Cambia el combate.
  */
 export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
+  const atq = buscarParticipante(c, nombreAtacante);
+  const obj = buscarParticipante(c, nombreObjetivo);
+  const t = atq?.ultima;
+  const r = enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa);
+  if ("motivo" in r || !atq || !obj || !t || r.receptor !== obj.nombre) return r;
+  const contra = contraatacar(atq, obj, t);
+  return contra ? { ...r, contraataque: contra } : r;
+}
+
+/**
+ * Patrón 13: contraataques y daño al agresor (Ivan, 14-12-2026: «ve creando patrones»).
+ * Quien recibe un golpe cuerpo a cuerpo (Taijutsu o Bukijutsu) que le llega devuelve
+ * ese daño a quien le golpea: «Daño (Contraataque)» (de reacción, ese golpe),
+ * «Daño al Contraatacar» (mientras la mantiene), «Daño al Atacante Cuerpo a Cuerpo»
+ * (jutsu base de los Origami, todo el combate) y «Daño por Veneno al Agresor»
+ * (Bōgyoshirei: Daño por Turno de veneno, una vez).
+ */
+const CONTRAATAQUES: { re: RegExp; usos?: number; turnos?: number; veneno?: boolean; siempre?: boolean }[] = [
+  { re: /^de dano \(contraataque\)$/, usos: 1, turnos: 1 },
+  { re: /^de dano al contraatacar$/ },
+  { re: /^de dano al atacante cuerpo a cuerpo$/, siempre: true },
+  { re: /^de dano por veneno al agresor$/, usos: 1, veneno: true },
+];
+
+/** Contraataques de su ficha (jutsu base de los Origami), para todo el combate. */
+export function contraataquesDeFicha(bases: { id: string; nombre: string; efectos: EfectoCalculado[] }[]): EfectoActivo[] {
+  return bases.flatMap((x) => x.efectos.flatMap((e) => (CONTRAATAQUES.find((k) => k.siempre && e.valor && k.re.test(normal(e.tipo).trim())) ? [contraataque(x, e, false)] : [])));
+}
+
+function contraataque(t: { id: string; nombre: string }, e: EfectoCalculado, mantiene: boolean, de?: string): EfectoActivo {
+  const k = CONTRAATAQUES.find((x) => x.re.test(normal(e.tipo).trim()))!;
+  return {
+    nombre: "Contraataque",
+    valor: e.valor!,
+    nivel: null,
+    turnos: mantiene || k.siempre ? null : k.turnos ?? null,
+    origen: t.id,
+    tecnica: t.nombre,
+    contra: "cuerpo a cuerpo",
+    ...(mantiene && de ? { de } : {}),
+    ...(k.usos && !mantiene ? { usos: k.usos } : {}),
+    ...(k.veneno ? { veneno: true } : {}),
+  };
+}
+
+/** Apunta los contraataques de una técnica recién lanzada. */
+function prepararContraataques(p: Participante, t: TecnicaLanzada, mantiene: boolean): string[] {
+  const notas: string[] = [];
+  for (const e of t.efectos) {
+    if (!e.valor || !CONTRAATAQUES.some((k) => k.re.test(normal(e.tipo).trim()))) continue;
+    p.efectos = [...p.efectos.filter((x) => !(x.nombre === "Contraataque" && x.origen === t.id)), contraataque(t, e, mantiene, p.nombre)];
+    notas.push(`${t.nombre}: quien le golpee cuerpo a cuerpo recibe ${e.valor} de ${/veneno/i.test(e.tipo) ? "Daño por Turno (veneno)" : "Daño"}`);
+  }
+  return notas;
+}
+
+function contraatacar(atq: Participante, obj: Participante, t: TecnicaLanzada): string | null {
+  if (!/taijutsu|bukijutsu/.test(normal(t.naturaleza))) return null;
+  const partes: string[] = [];
+  for (const e of obj.efectos) {
+    if (e.nombre !== "Contraataque" || e.usos === 0) continue;
+    if (e.veneno) recibir(atq, 0, [{ nombre: "Daño por Turno", valor: e.valor, nivel: null, turnos: 3, origen: e.origen, veneno: true }]);
+    else recibir(atq, e.valor, []);
+    if (e.usos !== undefined) e.usos -= 1;
+    partes.push(`${e.tecnica}: ${e.valor} de ${e.veneno ? "Daño por Turno (veneno)" : "Daño"} a ${atq.nombre}`);
+  }
+  if (!partes.length) return null;
+  obj.efectos = obj.efectos.filter((x) => x.usos !== 0);
+  return `${partes.join("; ")} (${atq.vida} / ${atq.vidaMax} PV)`;
+}
+
+function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
   const atq = buscarParticipante(c, nombreAtacante);
   const obj = buscarParticipante(c, nombreObjetivo);
   if (!atq) return { motivo: `«${nombreAtacante}» no está en el combate.` };

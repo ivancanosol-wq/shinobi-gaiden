@@ -919,6 +919,28 @@ describe("bonos de Daño a otras técnicas (patrón 12)", () => {
   });
 });
 
+describe("contraataques (patrón 13)", () => {
+  it("devuelven daño a quien golpea cuerpo a cuerpo; no a distancia", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    // Kōtetsu No Kōgeki (reacción): solo ese golpe.
+    registrarTecnica(t!, tec("KONJ201E", "Kōtetsu No Kōgeki", "Especialidad", 2, [[20, "de Daño (Contraataque)"]]), { combate: c });
+    const antes = r!.vida;
+    registrarTecnica(r!, tec("TAIJ001R", "Golpe", "Taijutsu", 1, [[10, "de Daño"]]), { combate: c });
+    expect(resolverAtaque(c, "Ren", "Takeo", "ninguna")).toMatchObject({ daño: 10, contraataque: expect.stringContaining("20 de Daño a Ren") });
+    expect(r!.vida).toBe(antes - 20);
+    registrarTecnica(r!, tec("TAIJ002R", "Otro", "Taijutsu", 1, [[10, "de Daño"]]), { combate: c });
+    expect(resolverAtaque(c, "Ren", "Takeo", "ninguna")).not.toHaveProperty("contraataque");
+    // Bōgyoshirei: veneno al agresor, una vez; un Katon a distancia no lo activa.
+    registrarTecnica(t!, tec("KAMI201E", "Bōgyoshirei", "Especialidad", 3, [[4, "de Daño por Veneno al Agresor"]]), { combate: c });
+    registrarTecnica(r!, katon, { combate: c });
+    expect(resolverAtaque(c, "Ren", "Takeo", "ninguna")).not.toHaveProperty("contraataque");
+    registrarTecnica(r!, tec("TAIJ003R", "Patada", "Taijutsu", 1, [[10, "de Daño"]]), { combate: c });
+    resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    expect(r!.efectos).toContainEqual(expect.objectContaining({ nombre: "Daño por Turno", valor: 4, veneno: true }));
+  });
+});
+
 describe("Bukijutsu sin cooldown (BUKI101B)", () => {
   it("el Ataque Arrojadizo se puede repetir el turno siguiente", () => {
     const c = empezarCombate(pj, [ren]);
