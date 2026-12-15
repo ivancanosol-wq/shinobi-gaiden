@@ -185,6 +185,7 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 
 Todos los documentos de técnicas están resumidos al mismo estilo.
 
+**Decisión del 14 de diciembre (motor, resistencias):** al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida (normas 14).
 **Decisión del 14 de diciembre (motor, unidades):** lo que va «por Enjambre», «por Clon» o «por Senbon» se multiplica por las que se mandan, hasta el máximo de la ficha; el daño repartido se divide entre los blancos (normas 14).
 
 **Decisión del 14 de diciembre (motor):** las invocaciones van por el motor en combate (`tecnicas-invocaciones.md`, reglas generales; guía de combate de las normas): las normales con la tabla de su familia y los atributos del invocador, los jefes con su ficha; sus técnicas gastan las acciones y el Chakra del invocador. Las mejoras de la rama 1 que suman a la invocación se pagan al invocarla; las de desbloqueo de tamaño, no.

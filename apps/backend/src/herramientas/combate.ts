@@ -56,6 +56,7 @@ import {
   tamanoQueDesbloquea,
   TAMANOS_INVOCACION,
   type FamiliaInvocacion,
+  resistenciasDeFicha,
   type TamanoInvocacion,
 } from '@shinobi/motor';
 
@@ -64,6 +65,7 @@ import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
 import { especialidadesDeNPC, especialidadesDelPJ } from '../especialidades.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
+import { pasivasDelPJ } from '../pasivas.js';
 import type { ContextoHerramientas } from './sesion.js';
 
 /**
@@ -203,6 +205,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Normas 10.1: Senjutsu para quien lo tiene (el PJ con el árbol; los NPC guardados que lo nombran en su ficha).
       if (tieneSenjutsuPJ(f.datos)) pj.senjutsu = { puntos: 0, modo: null, reserva: 0 };
       // Pacto de invocación: el PJ, por su árbol; los NPC guardados, por su ficha.
+      // Resistencias de su ficha (pasivas): al Veneno y al Sangrado (Ivan, 14-12-2026).
+      if (ctx.rutaDocs) {
+        const efectosPasivas = (await pasivasDelPJ(f, ctx.rutaDocs)).flatMap((x) =>
+          x.efecto.split(/\s+-\s+/).map((parte) => /^(\d+)\s+(.+)$/.exec(parte.trim())).filter((m): m is RegExpExecArray => !!m).map((m) => ({ valor: Number(m[1]), tipo: m[2]! })),
+        );
+        const r = resistenciasDeFicha(efectosPasivas);
+        if (r) pj.resistencias = r;
+      }
       const pactoPJ = pactoDelPJ(f.datos);
       if (pactoPJ) pj.pacto = pactoPJ;
       for (const p of c.participantes.slice(1)) {

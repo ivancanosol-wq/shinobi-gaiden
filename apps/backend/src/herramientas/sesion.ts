@@ -135,7 +135,9 @@ function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
 /** Lo que queda apuntado en el combate de una técnica lanzada. */
 function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos'] }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}) };
+  // Ninjutsu elemental (Ivan, 14-12-2026): los documentos de elementos y las técnicas con elemento por naturaleza.
+  const elemental = /^elemento-(katon|suiton|doton|fuuton|raiton)$/.test(t.documento) || /ton\b/i.test(t.datos.naturaleza);
+  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(elemental ? { elemental } : {}) };
 }
 
 const DESCRIPCION_CANTIDAD =
