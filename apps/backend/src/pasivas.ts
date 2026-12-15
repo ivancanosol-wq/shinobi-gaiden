@@ -80,3 +80,28 @@ export function textoPasivas(pasivas: PasivaPJ[]): string {
   if (!pasivas.length) return 'Ninguna.';
   return pasivas.map((p) => `- ${p.nombre} (${p.arbol}, ${p.id}): ${p.efecto ? `${p.efecto}. ` : ''}${p.descripcion}`).join('\n');
 }
+
+/**
+ * Jutsu base de los árboles del PJ que no son pasivos, con el Efecto calculado: el
+ * motor lee de ellos lo que vale todo el combate aunque no se lancen («quien le
+ * golpea cuerpo a cuerpo se hiere con sus papeles», Origami).
+ */
+export async function basesDelPJ(ficha: { atributos: unknown; datos: unknown }, rutaDocs: string): Promise<{ id: string; nombre: string; efecto: string }[]> {
+  const a = (ficha.atributos ?? {}) as Partial<Atributos>;
+  const atr: Atributos = { FUE: Number(a.FUE) || 0, DES: Number(a.DES) || 0, CCK: Number(a.CCK) || 0, INT: Number(a.INT) || 0 };
+  const res: { id: string; nombre: string; efecto: string }[] = [];
+  for (const x of lista((ficha.datos as { arboles?: unknown } | null)?.arboles)) {
+    const o = (x ?? {}) as Record<string, unknown>;
+    const documento = cadena(o.documento);
+    if (!documento.startsWith('clan-')) continue;
+    try {
+      const base = tecnicasDe(`${documento}.md`, await leerDoc(rutaDocs, `${documento}.md`)).find((t) => /Jutsu base/i.test(t.lugar));
+      if (!base) continue;
+      const op = opcionTecnica(base);
+      if (op.efecto) res.push({ id: base.id, nombre: op.nombre, efecto: calcularEfecto(op.efecto, atr) });
+    } catch {
+      continue;
+    }
+  }
+  return res;
+}

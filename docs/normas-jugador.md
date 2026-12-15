@@ -757,6 +757,7 @@ Puedes aprender todas sus técnicas que quieras.
   - **Veneno [X]:** es Daño por Turno.
   - **Por unidades:** lo que va «por Enjambre», «por Clon» o «por Senbon» (daño y Chakra) se multiplica por los que mandas, hasta el máximo de tu ficha. El daño «repartido entre…» es el total: si va a varios blancos, se divide entre ellos.
   - **Bonos de Daño a otras técnicas** («de Daño Katon», «al Doton», «a Taijutsu», «del Clan», «en todos los Jutsus», «de Aliados»…): se suman a las técnicas de ese tipo que hacen daño mientras dure la técnica que los da (si no se mantiene, los turnos que diga su texto; «en las próximas 3 Ofensivas», las 3 siguientes que hacen daño). Los de una pasiva valen todo el combate. **Daño Adicional Recibido:** la marca suma ese daño a lo que el marcado recibe de otras técnicas durante 3 turnos.
+  - **Contraataques** («Daño (Contraataque)», «al Contraatacar», «al Atacante Cuerpo a Cuerpo», «por Veneno al Agresor»): quien te golpea cuerpo a cuerpo (Taijutsu o Bukijutsu) y te alcanza recibe ese daño. El de reacción vale para ese golpe; el de una técnica mantenida, mientras la mantengas; el de veneno, una vez.
   - **Radio, Alcance, Rango y Detección [X]:** X metros.
 - Empujes: se puede reducir la distancia moviéndose en sentido contrario.
 - **Control e Ilusión** (principalmente Yin): mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.

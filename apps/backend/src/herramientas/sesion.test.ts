@@ -269,6 +269,16 @@ describe('herramientas del narrador', () => {
     await expect(h('usar_tecnica').ejecutar({ id: 'FUUT002R', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', aliados: ['Nadie'] })).rejects.toThrow(/no está en el combate/);
   });
 
+  it('contraataques: el jutsu base de los Origami hiere a quien le golpea cuerpo a cuerpo (patrón 13)', async () => {
+    const { h } = preparar({ arboles: [{ arbol: 'Clan Origami', documento: 'clan-iwa-origami', ramas: [] }] });
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
+    await h('tecnica_npc').ejecutar({ npc: 'Ren', id: 'TAIJ001R', mejoras: [] });
+    const r = (await h('resolver_ataque').ejecutar({ atacante: 'Ren', objetivo: 'Hinoka', defensa: 'ninguna' })) as { contraataque?: string };
+    // CCK 10 → MCCK 1.
+    expect(r.contraataque).toMatch(/Kami Shuriken No Jutsu: 1 de Daño a Ren/);
+  });
+
   it('unidades: enjambres de los Kamizuru multiplican daño y coste, hasta 4 (Ivan, 14-12-2026)', async () => {
     const { h } = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [] }] });
     const uno = (await h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas' })) as { coste: number; efectos: string[] };
