@@ -253,6 +253,22 @@ describe('herramientas del narrador', () => {
     expect((await h('invocacion').ejecutar({ accion: 'desinvocar', nombre: 'Gamakichi' })) as { resumen: string }).toHaveProperty('resumen');
   });
 
+  it('bonos de Daño: Kyodai Sensu suma a sus Fuuton; «aliados» solo con quien está en el combate (patrón 12)', async () => {
+    const { h } = preparar({
+      arboles: [
+        { arbol: 'Clan Tatsumaki', documento: 'clan-suna-tatsumaki', ramas: [] },
+        { arbol: 'Fuuton', documento: 'elemento-fuuton', ramas: [{ rama: 1, nivel: 1, mejoras: [] }, { rama: 2, nivel: 1, mejoras: [] }] },
+      ],
+    });
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
+    const f = (await h('usar_tecnica').ejecutar({ id: 'FUUT002R', modo: 'activar', mejoras: [], extra: 0, motivo: 'viento' })) as { especialidades?: string[] };
+    expect(f.especialidades?.join()).toMatch(/Kyodai Sensu: \+\d+ de Daño \(fuuton\)/);
+    await h('fin_de_turno').ejecutar({});
+    await h('fin_de_turno').ejecutar({});
+    await expect(h('usar_tecnica').ejecutar({ id: 'FUUT002R', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', aliados: ['Nadie'] })).rejects.toThrow(/no está en el combate/);
+  });
+
   it('unidades: enjambres de los Kamizuru multiplican daño y coste, hasta 4 (Ivan, 14-12-2026)', async () => {
     const { h } = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [] }] });
     const uno = (await h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas' })) as { coste: number; efectos: string[] };

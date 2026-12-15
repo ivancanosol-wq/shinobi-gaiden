@@ -329,8 +329,9 @@ function compuesto(e: EfectoCalculado): EfectoCalculado[] {
  *    (variantesDe y efectoDeVariante, más abajo).
  * 7. «… de Daño y [MDESx1] de Inmovilización»: «y» seguido de otra fórmula separa
  *    dos efectos (SEPARADOR_EFECTOS).
- * 8 a 11. Daño con condición (al chocar, contra defensas, contra heridos, bono de
- *    una mantenida a Taijutsu o armas): en combate.ts (DAÑO_SI y BONO_A), porque
+ * 8 a 12. Daño con condición (al chocar, contra defensas, contra heridos) y bonos
+ *    de Daño a otras técnicas (propios, de aliados, del campo, de la ficha): en
+ *    combate.ts (DAÑO_SI y BONOS), porque
  *    dependen de lo que pasa en el combate. Armas y herramientas: armas.ts.
  */
 const ETIQUETA_CONDICION = /\b(si|con|contra|por(?! (golpe|mano|serie)\b)|o|al|x\d|choca|choque|contraataque|atrapado|modo|turnos?|sin)\b/;

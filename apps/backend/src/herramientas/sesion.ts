@@ -58,6 +58,7 @@ import {
   ID_ESQUIVA,
   ID_BLOQUEO,
   type Participante,
+  type Combate,
   pagarChakra,
   tieneCuracion,
   type EfectoCalculado,
@@ -138,6 +139,21 @@ function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzad
   // Ninjutsu elemental (Ivan, 14-12-2026): los documentos de elementos y las técnicas con elemento por naturaleza.
   const elemental = /^elemento-(katon|suiton|doton|fuuton|raiton)$/.test(t.documento) || /ton\b/i.test(t.datos.naturaleza);
   return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(elemental ? { elemental } : {}) };
+}
+
+const DESCRIPCION_ALIADOS =
+  'Solo técnicas que dan Daño a otros («de Daño de Aliados», «en las próximas 3 Ofensivas», la jalea «Daño Cuerpo a Cuerpo»): a quién llega (nombres del combate, él incluido si le toca). Si no lo pasas, a todo su bando (la jalea, solo a él).';
+
+/** Nombres de `aliados` → luchadores del combate (patrón 12 del motor). */
+function aliadosDe(combate: Combate | null, v: unknown): Participante[] | undefined {
+  if (v === undefined || v === null) return undefined;
+  if (!Array.isArray(v)) throw new ErrorHerramienta('«aliados» es una lista de nombres.');
+  if (!combate) return undefined;
+  return v.map((n) => {
+    const p = buscarParticipante(combate, String(n));
+    if (!p) throw new ErrorHerramienta(`«${String(n)}» no está en el combate.`);
+    return p;
+  });
 }
 
 const DESCRIPCION_CANTIDAD =
@@ -471,6 +487,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
           cantidad: { type: 'integer', description: DESCRIPCION_CANTIDAD },
+          aliados: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_ALIADOS },
         },
         ['id', 'modo', 'mejoras', 'extra', 'motivo'],
       ),
@@ -521,7 +538,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           avisoS = accionEnCombate(yoS, suelta.id, reaccionDe(d), usoS.nivel, modo === 'mantener');
           pagarChakra(yoS, coste); // primero la reserva del Modo Sennin (normas 10.1)
           chakraS = yoS.chakra;
-          espS = registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
+          espS = registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) });
           await guardarCombate(ctx, combateS);
         } else {
           await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: chakraS });
@@ -609,7 +626,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (gratis) uso.chakra = 0;
         pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         nuevoChakra = yo.chakra;
-        espT = registrarTecnica(yo, lanzada(t, uso, atributosEnCombate(yo)), { porTurno: t.datos.coste.porTurno, con });
+        espT = registrarTecnica(yo, lanzada(t, uso, atributosEnCombate(yo)), { porTurno: t.datos.coste.porTurno, con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
         if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else {
@@ -656,6 +673,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
           cantidad: { type: 'integer', description: DESCRIPCION_CANTIDAD },
+          aliados: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_ALIADOS },
         },
         ['npc', 'id', 'mejoras'],
       ),
@@ -693,7 +711,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           avisoN = accionEnCombate(pS, suelta.id, reaccionDe(d), usoS.nivel, false);
           // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
           pagarChakra(pS, usoS.chakra);
-          espN = registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno });
+          espN = registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) });
           await guardarCombate(ctx, combateS);
         } else if (!combateS) await recordarCuracion(ctx, npc, usoS.efectos);
         return {
@@ -763,7 +781,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
         if (gratisP) uso.chakra = 0;
         pagarChakra(pagador!, uso.chakra); // la invocación gasta el Chakra de su invocador
-        espP = registrarTecnica(p, lanzada(t, uso, atributosEnCombate(p)), { porTurno: t.datos.coste.porTurno, con: conN });
+        espP = registrarTecnica(p, lanzada(t, uso, atributosEnCombate(p)), { porTurno: t.datos.coste.porTurno, con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else if (!combate) await recordarCuracion(ctx, guardado?.nombre ?? npc, uso.efectos);
