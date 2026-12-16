@@ -229,6 +229,17 @@ describe('herramientas del narrador', () => {
     expect(r.daño).toBe(25);
     expect(JSON.stringify(r.efectos)).toContain('Reducción de Velocidad');
     expect(JSON.stringify(r.efectos)).not.toContain('Destreza');
+    // Henjinshiki y Ressōshiki (Yang): Sangrado o Lesión, con los textos de los docs.
+    await h('fin_de_turno').ejecutar({});
+    await expect(h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YANG202E', mejoras: [] })).rejects.toThrow(/variantes: Sangrado, Lesión/);
+    const m = await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YANG201E', mejoras: [], variante: 'Lesión' });
+    expect(JSON.stringify(m)).toContain('manta con 25 de Resistencia');
+    const s = await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YANG202E', mejoras: [], variante: 'Sangrado' });
+    expect(JSON.stringify(s)).toContain('a cuerpo a cuerpo para Ino, 3 turnos');
+    // Mōmoku (Ryotenbin): la Reducción de Visión dura 1 turno.
+    await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'RYOT101B', mejoras: [] });
+    const v = (await h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Hinoka', defensa: 'ninguna' })) as { efectos: string[] };
+    expect(v.efectos).toEqual(['Reducción de Visión 1']);
   });
 
   it('invocaciones: la normal con la tabla de su familia, el jefe con su ficha (tecnicas-invocaciones.md)', async () => {

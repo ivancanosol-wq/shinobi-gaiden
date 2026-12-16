@@ -46,11 +46,11 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Henjinshiki** (Especialidad · Nivel 1 · 20 de Chakra · YANG201E)
-  - Variante del Tetsu No Ishi que se aplica en el instante de activarlo: el usuario genera una manta defensiva sobre su cuerpo, con la forma de su estilo o su clan (pelo rígido, piel con bordes afilados, uñas, huesos en los Kaguya, chakra expulsado por los poros en los Hyūga). Resiste impactos y causa Sangrado o Lesión a quien lo ataque por contacto directo. Mientras está activa, las ofensivas que impactan en ella no tocan el cuerpo del usuario, lo que anula los efectos que dependen del contacto. Si el daño supera su resistencia, el ataque la atraviesa y el usuario recibe el daño residual y todos los efectos.
-  - **Efecto:** [CCK/2] de Resistencia - [MDESx1] de Sangrado o Lesión
+  - Variante del Tetsu No Ishi que se aplica en el instante de activarlo: el usuario genera una manta defensiva sobre su cuerpo, con la forma de su estilo o su clan (pelo rígido, piel con bordes afilados, uñas, huesos en los Kaguya, chakra expulsado por los poros en los Hyūga). Resiste impactos y causa Sangrado o Lesión a quien lo ataque por contacto directo. Mientras está activa, las ofensivas que impactan en ella no tocan el cuerpo del usuario, lo que anula los efectos que dependen del contacto. Si el daño supera su resistencia, el ataque la atraviesa y el usuario recibe el daño residual y todos los efectos. Dura hasta que se rompe o hasta el final del turno siguiente.
+  - **Efecto:** [CCK/2] de Resistencia - [MDESx1] de Sangrado o Lesión al Atacante Cuerpo a Cuerpo
 - **Ressōshiki** (Especialidad · Nivel 1 · 15 de Chakra · YANG202E)
-  - El usuario modifica partes de sus extremidades (uñas afiladas, nudillos o huesos endurecidos, piel tensada como un filo) para que sus ataques cuerpo a cuerpo causen Sangrado o Lesión, según la forma adoptada. Sirve para Taijutsu y para Bukijutsu. Si el usuario tiene otras habilidades de transformación similares, esta especialidad las potencia.
-  - **Efecto:** [MDESx1] de Sangrado o Lesión
+  - El usuario modifica partes de sus extremidades (uñas afiladas, nudillos o huesos endurecidos, piel tensada como un filo) para que sus ataques cuerpo a cuerpo causen Sangrado o Lesión, según la forma adoptada, durante 3 turnos. Sirve para Taijutsu y para Bukijutsu. Si el usuario tiene otras habilidades de transformación similares, esta especialidad las potencia.
+  - **Efecto:** [MDESx1] de Sangrado o Lesión en Ataques Cuerpo a Cuerpo
 - **Hikaraishiki** (Especialidad · Nivel cero · 20 de Chakra · YANG203E)
   - El usuario endurece y dispara partes modificadas de su cuerpo (uñas, fragmentos de piel, pelo afilado) como proyectiles a media y larga distancia. Disparados con el Tetsu No Ishi activo, heredan sus efectos ofensivos y defensivos; si la transformación da resistencia, esa resistencia es el daño base de los proyectiles. Cuenta como Ninjutsu. Si el usuario tiene otras técnicas que lancen partes del cuerpo u objetos naturales, esta especialidad mejora su daño y su efecto.
   - **Efecto:** [MCCKx5] de Rango

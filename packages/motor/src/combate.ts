@@ -44,6 +44,8 @@ export interface EfectoActivo {
   origen?: string;
   /** Bono de Daño a otras técnicas (patrón 12): a qué técnicas suma. */
   bono?: ClaseBono;
+  /** Bono o contraataque que no es de Daño: el efecto que da («de Sangrado», «de Lesión»). */
+  tipo?: string;
   /** Contraataque (patrón 13): contra qué golpes devuelve el daño. */
   contra?: "cuerpo a cuerpo";
   /** Bono de las próximas N ofensivas: las que le quedan. */
@@ -391,7 +393,10 @@ export function atributosEnCombate(p: Participante): Atr {
   // Normas 14: lo que suman las técnicas mantenidas propias y lo que restan las Reducciones.
   for (const k of ["FUE", "DES", "CCK", "INT"] as const) {
     const mas = p.mantenidas.reduce((s, m) => s + (m.aumento?.[k] ?? 0), 0);
-    const menos = p.efectos.filter((e) => e.nombre === `Reducción de ${NOMBRE_ATR[k]}`).reduce((s, e) => s + e.valor, 0);
+    // La Reducción de Visión resta Destreza (Ivan, 16-12-2026).
+    const menos = p.efectos
+      .filter((e) => e.nombre === `Reducción de ${NOMBRE_ATR[k]}` || (k === "DES" && e.nombre === "Reducción de Visión"))
+      .reduce((s, e) => s + e.valor, 0);
     atr[k] = Math.max(0, atr[k] + mas - menos);
   }
   if (p.tamano === "gigante") atr.bonusM = { FUE: 1, DES: 1, CCK: 1, INT: 1 };
@@ -482,6 +487,8 @@ const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?:
   { re: /^de dano (a taijutsu( y golpes blancos)?|a golpes? (blancos|basicos?)( y taijutsus)?)$/, a: "taijutsu", para: "propio" },
   { re: /^de dano de taijutsu o bukijutsu$/, a: "cuerpo a cuerpo", para: "propio" },
   { re: /^de dano (a (las )?armas( arrojadizas)?|de arma|con armas cuerpo a cuerpo|adicional por ataque)$/, a: "bukijutsu", para: "propio" },
+  // Ressōshiki (YANG202E; Ivan, 16-12-2026): Sangrado o Lesión en sus golpes cuerpo a cuerpo.
+  { re: /^de (sangrado|lesion) en ataques cuerpo a cuerpo$/, a: "cuerpo a cuerpo", para: "propio" },
   { re: /^de dano cuerpo a cuerpo$/, a: "cuerpo a cuerpo", para: "quien" },
   { re: /^de dano katon$/, a: "katon", para: "propio" },
   { re: /^de dano katon del campo$/, a: "katon", para: "campo" },
@@ -494,12 +501,15 @@ const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?:
   // Aceite de las salamandras: el Katon que se combina con él este turno sube su daño (una vez).
   { re: /^de dano extra al combinar con katon$/, a: "katon", para: "aliados", usos: 1, turnos: 1 },
 ];
+/** «de Sangrado en ataques…», «de Lesión al atacante…» → «de Sangrado», «de Lesión»; undefined si es Daño. */
+const tipoNoDaño = (tipo: string) => /^de (sangrado|lesi[oó]n)(?= (en ataques|al atacante) )/i.exec(tipo.trim())?.[0];
 const claseBono = (e: EfectoCalculado) => (e.valor !== null && e.valor > 0 ? BONOS.find((b) => b.re.test(normal(e.tipo).trim())) ?? null : null);
 
 /** Turnos que dura un bono que no se mantiene, según el texto de su técnica. */
 const DURACION_BONO: Record<string, number> = {
   KAMI302E: 3, // Roiyaruzeri No Hachi: «durante 3 turnos»
   SHOK303E: 6, // Kaiki: tres fases de 2 turnos
+  YANG202E: 3, // Ressōshiki (Ivan, 16-12-2026)
 };
 
 /** ¿Suma el bono a esta técnica? `de` es la técnica que lo da (para «del Clan»: mismo prefijo de ID). */
@@ -537,20 +547,20 @@ export function bonosDeFicha(pasivas: { id: string; nombre: string; efectos: Efe
 function sumarBonos(p: Participante, t: TecnicaLanzada, c?: Combate): string[] {
   if (dañoDe(t) <= 0) return [];
   const notas: string[] = [];
-  const sumar = (valor: number, de: string, a: ClaseBono) => {
-    t.efectos.push({ valor, tipo: "de Daño" });
-    notas.push(`${de}: +${valor} de Daño${a === "todos" || a === "ofensivas" ? "" : ` (${a})`}`);
+  const sumar = (valor: number, de: string, a: ClaseBono, tipo = "de Daño") => {
+    t.efectos.push({ valor, tipo });
+    notas.push(`${de}: +${valor} ${tipo}${a === "todos" || a === "ofensivas" ? "" : ` (${a})`}`);
   };
   for (const m of p.mantenidas) {
     if (m.id === t.id) continue;
     for (const e of m.efectos ?? []) {
       const b = claseBono(e);
-      if (b?.para === "propio" && encajaBono(b.a, t, m.id)) sumar(e.valor!, m.nombre, b.a);
+      if (b?.para === "propio" && encajaBono(b.a, t, m.id)) sumar(e.valor!, m.nombre, b.a, tipoNoDaño(e.tipo));
     }
   }
   for (const e of [...p.efectos, ...(c?.campo ?? [])]) {
     if (!e.bono || e.origen === t.id || e.usos === 0 || !encajaBono(e.bono, t, e.origen ?? "")) continue;
-    sumar(e.valor, e.tecnica ?? "Bono", e.bono);
+    sumar(e.valor, e.tecnica ?? "Bono", e.bono, e.tipo);
     if (e.usos !== undefined) e.usos -= 1;
   }
   return notas;
@@ -710,8 +720,10 @@ function darBonos(p: Participante, t: TecnicaLanzada, mantiene: boolean, c?: Com
     if (!b || (b.para === "propio" && mantiene)) continue; // la mantenida propia se lee en vivo
     const usos = /proximas (\d+) ofensivas/.exec(normal(e.tipo)) ?? (b.usos ? [, String(b.usos)] : null);
     const turnos = b.turnos ?? (mantiene || usos ? null : b.para === "campo" ? valorDe(t.efectos, /^de turnos de duracion$/) || null : DURACION_BONO[t.id] ?? null);
+    const tipo = tipoNoDaño(e.tipo);
     const bono: EfectoActivo = {
-      nombre: "Bono de Daño",
+      nombre: `Bono ${tipo ?? "de Daño"}`,
+      ...(tipo ? { tipo } : {}),
       valor: e.valor!,
       nivel: null,
       turnos,
@@ -721,7 +733,7 @@ function darBonos(p: Participante, t: TecnicaLanzada, mantiene: boolean, c?: Com
       ...(mantiene ? { de: p.nombre } : {}),
       ...(usos ? { usos: Number(usos[1]) } : {}),
     };
-    const cuanto = `+${e.valor} de Daño${b.a === "todos" ? "" : b.a === "ofensivas" ? ` en las próximas ${usos![1]} ofensivas` : ` a ${b.usos === 1 ? "la siguiente técnica " : ""}${b.a}`}`;
+    const cuanto = `+${e.valor} ${tipo ?? "de Daño"}${b.a === "todos" ? "" : b.a === "ofensivas" ? ` en las próximas ${usos![1]} ofensivas` : ` a ${b.usos === 1 ? "la siguiente técnica " : ""}${b.a}`}`;
     const dura = mantiene ? "mientras la mantenga" : usos ? "" : turnos ? `${turnos} turnos` : "hasta el final del combate";
     if (b.para === "campo") {
       if (c) c.campo = [...(c.campo ?? []).filter((x) => x.origen !== t.id), bono];
@@ -905,6 +917,7 @@ export function registrarTecnica(
     ...sumarBonos(p, t, opciones.combate),
     ...darBonos(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
     ...prepararContraataques(p, t, !!opciones.porTurno),
+    ...ponerManta(p, t),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
@@ -976,6 +989,8 @@ export interface ResultadoAtaque {
   muerte?: boolean;
   /** Daño que el objetivo devuelve al atacante (patrón 13). */
   contraataque?: string;
+  /** Lo que ha parado su manta defensiva (Henjinshiki). */
+  manta?: string;
 }
 
 /** Efectos de la normas 14 que se apuntan: nombre de la estadística o del efecto. */
@@ -1007,13 +1022,21 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       });
       continue;
     }
-    // Reducción de una estadística o atributo [X] (normas 14).
-    const red = /^reduccion de (.+)$/.exec(t);
+    // Bonos y contraataques de Sangrado o Lesión: no van en este golpe (darBonos, prepararContraataques).
+    if (tipoNoDaño(`de ${t}`)) continue;
+    // Reducción de una estadística o atributo [X] (normas 14), con sus turnos si los dice: «(2 turnos)».
+    const red = /^reduccion de (.+?)(?: \((\d+) turnos?\))?$/.exec(t);
     if (red) {
+      // Reducción de Visión (Ivan, 16-12-2026): quien ve peor pierde esa Destreza (atributosEnCombate).
+      if (red[1] === "vision") {
+        const previo = suma.get("Reducción de Visión");
+        suma.set("Reducción de Visión", { nombre: "Reducción de Visión", valor: (previo?.valor ?? 0) + e.valor, turnos: red[2] ? Number(red[2]) : ligada });
+        continue;
+      }
       for (const k of estadisticasDe(red[1]!) ?? []) {
         const nombre = `Reducción de ${nombreEstadistica(k)}`;
         const previo = suma.get(nombre);
-        suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor, turnos: ligada });
+        suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor, turnos: red[2] ? Number(red[2]) : ligada });
       }
       continue;
     }
@@ -1050,13 +1073,13 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     const nivel = porIntensidad ? nivelIntensidad(valor) : null;
     if (porIntensidad && !nivel) continue; // normas 14: 0 o menos no se aplica
     if (!porIntensidad && valor <= 0) continue;
-    const ligar = mantenidaDe && (nombre.startsWith("Reducción") || nombre === "Inmovilización" || porTurno);
+    const ligar = mantenidaDe && ((nombre.startsWith("Reducción") && turnos === null) || nombre === "Inmovilización" || porTurno);
     res.push({
       nombre,
       valor,
       nivel,
       turnos,
-      ...((nombre === "Daño por Turno" || ligar) && origen ? { origen } : {}),
+      ...((nombre === "Daño por Turno" || nombre === "Reducción de Visión" || ligar) && origen ? { origen } : {}),
       ...(ligar ? { de: mantenidaDe } : {}),
       ...(porTurno ? { porTurno } : {}),
       ...(veneno ? { veneno } : {}),
@@ -1153,13 +1176,23 @@ export function estaInconsciente(p: Participante): boolean {
   return p.vida <= 0 || (p.chakra <= 0 && !p.invocador) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
 }
 
-function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos"> {
+function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta"> {
   const yaA0 = p.vida <= 0;
+  let manta: string | undefined;
   // Resistencia contra ninjutsu elemental: para ese daño antes que la Vida (Ivan, 14-12-2026).
   if (t && esElemental(t) && p.escudoElemental && daño > 0) {
     const para = Math.min(p.escudoElemental, daño);
     p.escudoElemental -= para;
     daño -= para;
+  }
+  // Henjinshiki: la manta para el golpe; si aguanta, no toca el cuerpo y no hay efectos.
+  const m = t && daño > 0 ? mantaDe(p) : undefined;
+  if (m) {
+    const para = Math.min(m.valor, daño);
+    m.valor -= para;
+    daño -= para;
+    if (daño === 0) efectos = [];
+    manta = `${m.tecnica} para ${para} de daño${m.valor > 0 ? ` (le quedan ${m.valor} de Resistencia)` : " y se rompe"}${daño ? `; pasan ${daño}` : ": no llega al cuerpo"}`;
   }
   if (t) efectos = conResistencias(p, efectos, t);
   // Normas 14: el Escudo del Gigante para el daño antes que la Vida.
@@ -1175,7 +1208,28 @@ function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: Te
     vidaReceptor: `${p.vida} / ${p.vidaMax}`,
     ...(estaInconsciente(p) ? { inconsciente: true } : {}),
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
+    ...(manta ? { manta } : {}),
   };
+}
+
+/**
+ * Manta defensiva (Henjinshiki, YANG201E; Ivan, 16-12-2026): una técnica con
+ * Resistencia y Sangrado o Lesión «al atacante cuerpo a cuerpo». Cubre el cuerpo hasta
+ * que se rompe su Resistencia o acaba el turno siguiente; quien la golpea cuerpo a
+ * cuerpo recibe ese efecto (contraataque, patrón 13), aunque no la atraviese.
+ */
+function ponerManta(p: Participante, t: TecnicaLanzada): string[] {
+  const valor = resistenciaDe(t);
+  if (valor <= 0 || !t.efectos.some((e) => / al atacante cuerpo a cuerpo$/i.test(e.tipo) && tipoNoDaño(e.tipo))) return [];
+  p.efectos = [...p.efectos.filter((x) => x.nombre !== "Manta"), { nombre: "Manta", valor, nivel: null, turnos: 2, origen: t.id, tecnica: t.nombre }];
+  return [`${t.nombre}: manta con ${valor} de Resistencia hasta que se rompa o acabe el turno siguiente`];
+}
+const mantaDe = (p: Participante) => p.efectos.find((e) => e.nombre === "Manta" && e.valor > 0);
+
+/** La manta rota se va con su contraataque, después de devolver el último golpe. */
+function quitarMantaRota(p: Participante | undefined): void {
+  const rota = p?.efectos.find((e) => e.nombre === "Manta" && e.valor <= 0);
+  if (p && rota) p.efectos = p.efectos.filter((e) => e !== rota && !(e.nombre === "Contraataque" && e.origen === rota.origen));
 }
 
 /**
@@ -1188,8 +1242,10 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   const obj = buscarParticipante(c, nombreObjetivo);
   const t = atq?.ultima;
   const r = enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa);
-  if ("motivo" in r || !atq || !obj || !t || r.receptor !== obj.nombre) return r;
-  const contra = contraatacar(atq, obj, t);
+  if ("motivo" in r || !atq || !obj || !t) return r;
+  const contra = r.receptor === obj.nombre ? contraatacar(atq, obj, t) : null;
+  quitarMantaRota(atq);
+  quitarMantaRota(obj);
   return contra ? { ...r, contraataque: contra } : r;
 }
 
@@ -1206,6 +1262,8 @@ const CONTRAATAQUES: { re: RegExp; usos?: number; turnos?: number; veneno?: bool
   { re: /^de dano al contraatacar$/ },
   { re: /^de dano al atacante cuerpo a cuerpo$/, siempre: true },
   { re: /^de dano por veneno al agresor$/, usos: 1, veneno: true },
+  // Henjinshiki: Sangrado o Lesión a quien golpea la manta, mientras dure.
+  { re: /^de (sangrado|lesion) al atacante cuerpo a cuerpo$/, turnos: 2 },
 ];
 
 /** Contraataques de su ficha (jutsu base de los Origami), para todo el combate. */
@@ -1223,6 +1281,7 @@ function contraataque(t: { id: string; nombre: string }, e: EfectoCalculado, man
     origen: t.id,
     tecnica: t.nombre,
     contra: "cuerpo a cuerpo",
+    ...(tipoNoDaño(e.tipo) ? { tipo: tipoNoDaño(e.tipo) } : {}),
     ...(mantiene && de ? { de } : {}),
     ...(k.usos && !mantiene ? { usos: k.usos } : {}),
     ...(k.veneno ? { veneno: true } : {}),
@@ -1235,7 +1294,7 @@ function prepararContraataques(p: Participante, t: TecnicaLanzada, mantiene: boo
   for (const e of t.efectos) {
     if (!e.valor || !CONTRAATAQUES.some((k) => k.re.test(normal(e.tipo).trim()))) continue;
     p.efectos = [...p.efectos.filter((x) => !(x.nombre === "Contraataque" && x.origen === t.id)), contraataque(t, e, mantiene, p.nombre)];
-    notas.push(`${t.nombre}: quien le golpee cuerpo a cuerpo recibe ${e.valor} de ${/veneno/i.test(e.tipo) ? "Daño por Turno (veneno)" : "Daño"}`);
+    notas.push(`${t.nombre}: quien le golpee cuerpo a cuerpo recibe ${e.valor} de ${/veneno/i.test(e.tipo) ? "Daño por Turno (veneno)" : tipoNoDaño(e.tipo)?.slice(3) ?? "Daño"}`);
   }
   return notas;
 }
@@ -1246,9 +1305,10 @@ function contraatacar(atq: Participante, obj: Participante, t: TecnicaLanzada): 
   for (const e of obj.efectos) {
     if (e.nombre !== "Contraataque" || e.usos === 0) continue;
     if (e.veneno) recibir(atq, 0, [{ nombre: "Daño por Turno", valor: e.valor, nivel: null, turnos: 3, origen: e.origen, veneno: true }]);
+    else if (e.tipo) recibir(atq, 0, efectosAlCuerpo([{ valor: e.valor, tipo: e.tipo }], e.origen));
     else recibir(atq, e.valor, []);
     if (e.usos !== undefined) e.usos -= 1;
-    partes.push(`${e.tecnica}: ${e.valor} de ${e.veneno ? "Daño por Turno (veneno)" : "Daño"} a ${atq.nombre}`);
+    partes.push(`${e.tecnica}: ${e.valor} de ${e.veneno ? "Daño por Turno (veneno)" : e.tipo?.slice(3) ?? "Daño"} a ${atq.nombre}`);
   }
   if (!partes.length) return null;
   obj.efectos = obj.efectos.filter((x) => x.usos !== 0);
@@ -1327,6 +1387,9 @@ function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: str
     const contactoB = excedente > 0 ? alContacto(atq, obj, t) : null;
     return contactoB ? { ...golpe, resumen: `${golpe.resumen} ${contactoB}` } : golpe;
   }
+
+  // Ponerse la manta (Henjinshiki) como reacción no es un choque: el golpe da en ella (recibir).
+  if (defensa === "choque" && obj.ultima && mantaDe(obj)?.origen === obj.ultima.id) defensa = "ninguna";
 
   if (defensa === "choque") {
     const suya = obj.ultima;
@@ -1894,6 +1957,7 @@ export function quienAplica(tipo: string): string | null {
   const e: EfectoCalculado[] = [{ valor: 20, tipo }];
   const t = normal(tipo).replace(/^de\s+/, "");
   if (esDaño(tipo)) return "daño";
+  if (tipoNoDaño(tipo)) return / en ataques /i.test(tipo) ? "bono" : "contraataque";
   if (/^resistencia$/.test(t)) return "resistencia";
   if (/^comparativa$/.test(t)) return "comparativa";
   if (efectosAlCuerpo(e).length) return "efecto al cuerpo";

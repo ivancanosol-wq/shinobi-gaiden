@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   atributosEnCombate,
+  buscarParticipante,
   cambiarTamano,
   efectosAlCuerpo,
   entablarTaijutsu,
@@ -965,6 +966,74 @@ describe("con una técnica activa (patrón 14) y combinar con Katon", () => {
     const k2 = { ...katon, id: "KATO002R", efectos: [...katon.efectos] };
     registrarTecnica(r!, k2, { combate: c });
     expect(k2.efectos).not.toContainEqual({ valor: 4, tipo: "de Daño" });
+  });
+});
+
+describe("Reducción de Visión, Ressōshiki y Henjinshiki (Ivan, 16-12-2026)", () => {
+  const punio = () => tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[20, "de Daño"], [5, "de Lesión"]]);
+  it("la Visión resta Destreza los turnos que dice la técnica", () => {
+    const c = empezarCombate(pj, [ren]);
+    const r = buscarParticipante(c, "Ren")!;
+    registrarTecnica(r, tec("RYOT101B", "Mōmoku", "Ninjutsu", 0, [[3, "de Reducción de Visión (1 turno)"]]));
+    const a = resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    expect("motivo" in a ? [] : a.efectos).toMatchObject([{ nombre: "Reducción de Visión", valor: 3, turnos: 1 }]);
+    const t = buscarParticipante(c, "Takeo")!;
+    expect(atributosEnCombate(t).DES).toBe(27);
+    finDeTurno(c);
+    expect(atributosEnCombate(t).DES).toBe(30);
+  });
+  it("sin turnos, hasta el final del siguiente; mantenida, mientras se mantenga salvo que diga otra cosa", () => {
+    const v = (tipo: string, de?: string) => efectosAlCuerpo([{ valor: 2, tipo }], "X", de)[0];
+    expect(v("de Reducción de Visión")).toMatchObject({ turnos: 2 });
+    expect(v("de Reducción de Visión", "Ren")).toMatchObject({ turnos: null, de: "Ren" });
+    expect(v("de Reducción de Visión (2 turnos)", "Ren")).toMatchObject({ turnos: 2 });
+    expect(v("de Reducción de Visión (2 turnos)", "Ren")).not.toHaveProperty("de");
+  });
+  it("Ressōshiki: sus golpes cuerpo a cuerpo suman Sangrado o Lesión durante 3 turnos", () => {
+    const c = empezarCombate(pj, [ren]);
+    const t = buscarParticipante(c, "Takeo")!;
+    registrarTecnica(t, tec("YANG202E", "Ressōshiki", "Especialidad", 1, [[3, "de Sangrado en Ataques Cuerpo a Cuerpo"]]));
+    expect(efectosAlCuerpo(t.ultima!.efectos)).toEqual([]);
+    const golpe = punio();
+    registrarTecnica(t, golpe);
+    expect(golpe.efectos).toContainEqual({ valor: 3, tipo: "de Sangrado" });
+    const fuego = tec("KATO001R", "Bola de fuego", "Katon", 1, [[40, "de Daño"]]);
+    registrarTecnica(t, fuego);
+    expect(fuego.efectos).toHaveLength(1);
+    for (let i = 0; i < 3; i++) finDeTurno(c);
+    const tarde = punio();
+    registrarTecnica(t, tarde);
+    expect(tarde.efectos).toHaveLength(2);
+  });
+  const manta = (c: ReturnType<typeof empezarCombate>) =>
+    registrarTecnica(buscarParticipante(c, "Takeo")!, tec("YANG201E", "Henjinshiki", "Especialidad", 1, [[30, "de Resistencia"], [3, "de Sangrado al Atacante Cuerpo a Cuerpo"]]));
+  it("Henjinshiki: aguanta el golpe sin efectos y quien golpea sangra; al romperse pasa el resto", () => {
+    const c = empezarCombate(pj, [ren]);
+    const t = buscarParticipante(c, "Takeo")!;
+    const r = buscarParticipante(c, "Ren")!;
+    manta(c);
+    const vida = t.vida;
+    registrarTecnica(r, punio());
+    const uno = resolverAtaque(c, "Ren", "Takeo", "choque");
+    expect(uno).toMatchObject({ efectos: [], manta: expect.stringContaining("no llega al cuerpo"), contraataque: expect.stringContaining("3 de Sangrado a Ren") });
+    expect(t.vida).toBe(vida);
+    expect(r.cuerpoActual.salud).toBe(9);
+    registrarTecnica(r, punio());
+    const dos = resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    expect(dos).toMatchObject({ manta: expect.stringContaining("se rompe; pasan 10"), contraataque: expect.any(String) });
+    expect(t.vida).toBe(vida - 10);
+    expect(t.efectos.map((e) => e.nombre)).toEqual(["Lesión"]);
+  });
+  it("Henjinshiki: un jutsu a distancia no recibe nada y la manta acaba al final del turno siguiente", () => {
+    const c = empezarCombate(pj, [ren]);
+    const t = buscarParticipante(c, "Takeo")!;
+    manta(c);
+    registrarTecnica(buscarParticipante(c, "Ren")!, tec("FUUT001R", "Ráfaga", "Fuuton", 1, [[10, "de Daño"]]));
+    expect(resolverAtaque(c, "Ren", "Takeo", "ninguna")).not.toHaveProperty("contraataque");
+    finDeTurno(c);
+    expect(t.efectos).toHaveLength(2);
+    finDeTurno(c);
+    expect(t.efectos).toHaveLength(0);
   });
 });
 

@@ -166,8 +166,10 @@ describe("patrón 6: «Reducción de A o B» se elige como una variante", () => 
     expect(efectoDeVariante(e, "Fuerza")).toBe("[MCCKx1] de Reducción de Fuerza - [MCCKx1] de Rango");
     expect(efectoDeVariante(e, "Velocidad")).toHaveProperty("motivo");
   });
-  it("«Sangrado o Lesión» y «Salud o Velocidad» siguen quedando para Claude", () => {
-    expect(variantesDe("[MDESx1] de Sangrado o Lesión")).toEqual([]);
+  it("«Sangrado o Lesión» también; «Salud o Velocidad» sigue quedando para Claude", () => {
+    const e = "[CCK/2] de Resistencia - [MDESx1] de Sangrado o Lesión al Atacante Cuerpo a Cuerpo";
+    expect(variantesDe(e)).toEqual(["Sangrado", "Lesión"]);
+    expect(efectoDeVariante(e, "Lesión")).toBe("[MDESx1] de Lesión al Atacante Cuerpo a Cuerpo - [CCK/2] de Resistencia");
     expect(variantesDe("[1] de Salud o Velocidad")).toEqual([]);
   });
 });

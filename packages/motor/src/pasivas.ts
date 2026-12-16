@@ -255,19 +255,23 @@ function modoComoVariante(efecto: string): string {
   return partes.map((p) => p.trim().replace(/\s+en modo\s+([^()]+)$/i, " ($1)")).join(" - ");
 }
 
-const A_ELEGIR = /^(\[[^\[\]]+\] de Reducción de) (Fuerza|Destreza|Velocidad) o (Fuerza|Destreza|Velocidad)$/i;
+const A_ELEGIR = [
+  /^(\[[^\[\]]+\] de Reducción de) (Fuerza|Destreza|Velocidad) o (Fuerza|Destreza|Velocidad)()$/i,
+  /^(\[[^\[\]]+\] de) (Sangrado|Lesión) o (Sangrado|Lesión)( en ataques cuerpo a cuerpo| al atacante cuerpo a cuerpo|)$/i,
+];
+const aElegir = (p: string) => A_ELEGIR.map((re) => re.exec(p)).find((m) => m) ?? null;
 
 /**
- * «[X] de Reducción de Fuerza o Destreza» (Yamanaka): se elige una, y cada una es
- * una variante con su nombre, «(Fuerza)» y «(Destreza)». Van delante para que los
- * demás efectos de la línea sigan siendo de todas.
+ * «[X] de Reducción de Fuerza o Destreza» (Yamanaka) y «[X] de Sangrado o Lesión»
+ * (Yang): se elige uno, y cada uno es una variante con su nombre, «(Fuerza)» y
+ * «(Destreza)». Van delante para que los demás efectos de la línea sigan siendo de todas.
  */
 function eleccionComoVariante(efecto: string): string {
   const partes = efecto.split(SEPARADOR_EFECTOS).map((p) => p.trim());
-  const i = partes.findIndex((p) => A_ELEGIR.test(p));
+  const i = partes.findIndex((p) => aElegir(p));
   if (i < 0) return efecto;
-  const [, base, a, b] = A_ELEGIR.exec(partes[i]!)!;
-  return [`${base} ${a} (${a})`, `${base} ${b} (${b})`, ...partes.filter((_, k) => k !== i)].join(" - ");
+  const [, base, a, b, resto] = aElegir(partes[i]!)!;
+  return [`${base} ${a}${resto} (${a})`, `${base} ${b}${resto} (${b})`, ...partes.filter((_, k) => k !== i)].join(" - ");
 }
 
 /** El efecto de una sola variante, sin su nombre; con un nombre que no está, el motivo. */
@@ -355,7 +359,7 @@ function compuesto(e: EfectoCalculado): EfectoCalculado[] {
  * 5. Daño y otro efecto: «de Daño y 1 de Sangrado» se separa en los dos (compuesto).
  * 6. Variantes: varias formas con su nombre en una línea; Claude dice cuál usa
  *    (variantesDe y efectoDeVariante, más arriba). También «Reducción de Fuerza o
- *    Destreza», en la técnica y en sus mejoras: se elige una.
+ *    Destreza» (en la técnica y en sus mejoras) y «Sangrado o Lesión»: se elige uno.
  * 7. «… de Daño y [MDESx1] de Inmovilización»: «y» seguido de otra fórmula separa
  *    dos efectos (SEPARADOR_EFECTOS).
  * 8 a 12. Daño con condición (al chocar, contra defensas, contra heridos) y bonos
