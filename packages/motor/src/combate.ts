@@ -474,7 +474,7 @@ export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valor
  */
 export type ClaseBono = "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "todos" | "ofensivas" | "clan";
 type ParaBono = "propio" | "aliados" | "quien" | "campo";
-const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono }[] = [
+const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?: number }[] = [
   { re: /^de dano (a taijutsu( y golpes blancos)?|a golpes? (blancos|basicos?)( y taijutsus)?)$/, a: "taijutsu", para: "propio" },
   { re: /^de dano de taijutsu o bukijutsu$/, a: "cuerpo a cuerpo", para: "propio" },
   { re: /^de dano (a (las )?armas( arrojadizas)?|de arma|con armas cuerpo a cuerpo|adicional por ataque)$/, a: "bukijutsu", para: "propio" },
@@ -487,6 +487,8 @@ const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono }[] = [
   { re: /^de dano del clan$/, a: "clan", para: "propio" },
   { re: /^de dano de aliados$/, a: "todos", para: "aliados" },
   { re: /^de dano en las proximas \d+ ofensivas$/, a: "ofensivas", para: "aliados" },
+  // Aceite de las salamandras: el Katon que se combina con él este turno sube su daño (una vez).
+  { re: /^de dano extra al combinar con katon$/, a: "katon", para: "aliados", usos: 1, turnos: 1 },
 ];
 const claseBono = (e: EfectoCalculado) => (e.valor !== null && e.valor > 0 ? BONOS.find((b) => b.re.test(normal(e.tipo).trim())) ?? null : null);
 
@@ -550,14 +552,45 @@ function sumarBonos(p: Participante, t: TecnicaLanzada, c?: Combate): string[] {
   return notas;
 }
 
+/**
+ * Patrón 14: lo que solo vale «con» una técnica activa (Yotsuki: «Todas las técnicas
+ * Yotsuki ganan un efecto extra con el Raiton Chakura Mōdo activado»). Si el usuario
+ * mantiene esa técnica, el efecto cuenta sin la etiqueta; si no, se quita:
+ * «N de Daño (con X)», «N de Daño por Turno (Sangrado, con X)» y «N de Reducción de
+ * Velocidad (M con X)» (con X vale M en vez de N).
+ */
+function aplicarModos(p: Participante, t: TecnicaLanzada): string[] {
+  const notas: string[] = [];
+  const activa = (nombre: string) => p.mantenidas.some((m) => normal(m.nombre).trim() === normal(nombre).trim());
+  const quedan: EfectoCalculado[] = [];
+  for (const e of t.efectos) {
+    const m = /^(.*?)\s*\((?:(\d+)\s+|(.+?),\s*)?con ([^)]+)\)$/i.exec(e.tipo);
+    if (!m || e.valor === null) {
+      quedan.push(e);
+      continue;
+    }
+    const [, tipo, otroValor, etiqueta, modo] = m;
+    const con = activa(modo!);
+    if (otroValor !== undefined) {
+      quedan.push({ valor: con ? Number(otroValor) : e.valor, tipo: tipo! });
+      if (con) notas.push(`${modo}: ${otroValor} ${tipo} en vez de ${e.valor}`);
+    } else if (con) {
+      quedan.push({ valor: e.valor, tipo: etiqueta ? `${tipo} (${etiqueta})` : tipo! });
+      notas.push(`${modo}: +${e.valor} ${tipo}${etiqueta ? ` (${etiqueta})` : ""}`);
+    }
+  }
+  t.efectos = quedan;
+  return notas;
+}
+
 /** Da los bonos de una técnica recién lanzada a quien toque (ver BONOS). */
 function darBonos(p: Participante, t: TecnicaLanzada, mantiene: boolean, c?: Combate, aliados?: Participante[]): string[] {
   const notas: string[] = [];
   for (const e of t.efectos) {
     const b = claseBono(e);
     if (!b || (b.para === "propio" && mantiene)) continue; // la mantenida propia se lee en vivo
-    const usos = /proximas (\d+) ofensivas/.exec(normal(e.tipo));
-    const turnos = mantiene || usos ? null : b.para === "campo" ? valorDe(t.efectos, /^de turnos de duracion$/) || null : DURACION_BONO[t.id] ?? null;
+    const usos = /proximas (\d+) ofensivas/.exec(normal(e.tipo)) ?? (b.usos ? [, String(b.usos)] : null);
+    const turnos = b.turnos ?? (mantiene || usos ? null : b.para === "campo" ? valorDe(t.efectos, /^de turnos de duracion$/) || null : DURACION_BONO[t.id] ?? null);
     const bono: EfectoActivo = {
       nombre: "Bono de Daño",
       valor: e.valor!,
@@ -569,7 +602,7 @@ function darBonos(p: Participante, t: TecnicaLanzada, mantiene: boolean, c?: Com
       ...(mantiene ? { de: p.nombre } : {}),
       ...(usos ? { usos: Number(usos[1]) } : {}),
     };
-    const cuanto = `+${e.valor} de Daño${b.a === "todos" ? "" : b.a === "ofensivas" ? ` en las próximas ${usos![1]} ofensivas` : ` a ${b.a}`}`;
+    const cuanto = `+${e.valor} de Daño${b.a === "todos" ? "" : b.a === "ofensivas" ? ` en las próximas ${usos![1]} ofensivas` : ` a ${b.usos === 1 ? "la siguiente técnica " : ""}${b.a}`}`;
     const dura = mantiene ? "mientras la mantenga" : usos ? "" : turnos ? `${turnos} turnos` : "hasta el final del combate";
     if (b.para === "campo") {
       if (c) c.campo = [...(c.campo ?? []).filter((x) => x.origen !== t.id), bono];
@@ -746,6 +779,7 @@ export function registrarTecnica(
   if (opciones.mantener) return []; // pagar un turno más no cambia nada más
   const con = opciones.con ?? [];
   const notas = [
+    ...aplicarModos(p, t),
     ...aplicarDeclaradas(p, t, con),
     ...reforzarPorEspecialidades(p, t),
     ...sumarBonos(p, t, opciones.combate),

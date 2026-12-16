@@ -941,6 +941,31 @@ describe("contraataques (patrón 13)", () => {
   });
 });
 
+describe("con una técnica activa (patrón 14) y combinar con Katon", () => {
+  it("lo de «con Raiton Chakura Mōdo» solo cuenta si lo mantiene", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    const golpe = () => tec("YOTS102E", "Heddo Batto", "Especialidad", 1, [[20, "de Daño"], [2, "de Daño (con Raiton Chakura Mōdo)"], [2, "de Reducción de Velocidad (4 con Raiton Chakura Mōdo)"]]);
+    const sin = golpe();
+    registrarTecnica(t!, sin, { combate: c });
+    expect(sin.efectos).toEqual([{ valor: 20, tipo: "de Daño" }, { valor: 2, tipo: "de Reducción de Velocidad" }]);
+    finDeTurno(c);
+    finDeTurno(c);
+    registrarTecnica(t!, tec("YOTS101B", "Raiton Chakura Mōdo", "Nintaijutsu", 0, []), { porTurno: 10, combate: c });
+    const con = golpe();
+    expect(registrarTecnica(t!, con, { combate: c }).join()).toMatch(/Raiton Chakura Mōdo/);
+    expect(con.efectos).toEqual([{ valor: 20, tipo: "de Daño" }, { valor: 2, tipo: "de Daño" }, { valor: 4, tipo: "de Reducción de Velocidad" }]);
+    // Aceite de salamandra: el siguiente Katon de quien lo combina, +4 (una vez).
+    registrarTecnica(r!, tec("INSA001R", "Aceite", "Invocación", 1, [[30, "de Daño"], [4, "de Daño extra al combinar con Katon"]]), { combate: c, aliados: [r!] });
+    const k1 = { ...katon, efectos: [...katon.efectos] };
+    registrarTecnica(r!, k1, { combate: c });
+    expect(k1.efectos).toContainEqual({ valor: 4, tipo: "de Daño" });
+    const k2 = { ...katon, id: "KATO002R", efectos: [...katon.efectos] };
+    registrarTecnica(r!, k2, { combate: c });
+    expect(k2.efectos).not.toContainEqual({ valor: 4, tipo: "de Daño" });
+  });
+});
+
 describe("Bukijutsu sin cooldown (BUKI101B)", () => {
   it("el Ataque Arrojadizo se puede repetir el turno siguiente", () => {
     const c = empezarCombate(pj, [ren]);
