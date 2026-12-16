@@ -3,7 +3,6 @@ import {
   buscarParticipante,
   cambiarTamano,
   chakraRegenerado,
-  desactivarMantenida,
   empezarCombate,
   entablarTaijutsu,
   romperEntablado,
@@ -19,6 +18,8 @@ import {
   intentarHuir,
   liberar,
   reduccionDeteccion,
+  reduccionVision,
+  desactivarTecnica,
   cambiarRespiracion,
   gastarAccion,
   gastarHide,
@@ -416,7 +417,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       // Normas 13.6: las técnicas mantenidas del buscador (dōjutsu, sensoriales) restan solas.
       const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador')) : 0;
-      const r = tiradaSigilo(oculto.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, busca.valor);
+      // Reducción de Visión del buscador: busca con menos Sigilo (Ivan, 16-12-2026).
+      const vision = c ? reduccionVision(participante(c, d.buscador, 'buscador')) : 0;
+      const r = tiradaSigilo(oculto.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision));
       if (c) await guardarCombate(ctx, c);
       return {
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo} = ${r.oculto}`,
@@ -429,7 +432,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
   const desactivar: Herramienta = {
     definicion: {
       name: 'desactivar_tecnica',
-      description: 'Desactiva una técnica mantenida de un participante. Entra en cooldown 1 turno (normas 13.1).',
+      description: 'Desactiva una técnica de un participante: la mantenida entra en cooldown 1 turno (normas 13.1); la que no se mantiene y sigue activa hasta el final del combate (Ressōshiki, Henjinshiki…) se quita.',
       input_schema: esquema({ usuario: { type: 'string' }, id: { type: 'string' } }),
       strict: true,
     },
@@ -437,7 +440,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const c = enCombate(ctx);
       const d = (e ?? {}) as Record<string, unknown>;
       const p = participante(c, d.usuario, 'usuario');
-      if (!desactivarMantenida(p, texto(d.id, 'id').toUpperCase())) throw new ErrorHerramienta(`${p.nombre} no mantiene esa técnica.`);
+      if (!desactivarTecnica(p, texto(d.id, 'id').toUpperCase())) throw new ErrorHerramienta(`${p.nombre} no tiene activa esa técnica.`);
       await guardarCombate(ctx, c);
       return { estado: estadoCombate(c) };
     },
