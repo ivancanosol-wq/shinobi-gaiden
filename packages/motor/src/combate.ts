@@ -393,10 +393,7 @@ export function atributosEnCombate(p: Participante): Atr {
   // Normas 14: lo que suman las técnicas mantenidas propias y lo que restan las Reducciones.
   for (const k of ["FUE", "DES", "CCK", "INT"] as const) {
     const mas = p.mantenidas.reduce((s, m) => s + (m.aumento?.[k] ?? 0), 0);
-    // La Reducción de Visión resta Destreza (Ivan, 16-12-2026).
-    const menos = p.efectos
-      .filter((e) => e.nombre === `Reducción de ${NOMBRE_ATR[k]}` || (k === "DES" && e.nombre === "Reducción de Visión"))
-      .reduce((s, e) => s + e.valor, 0);
+    const menos = p.efectos.filter((e) => e.nombre === `Reducción de ${NOMBRE_ATR[k]}`).reduce((s, e) => s + e.valor, 0);
     atr[k] = Math.max(0, atr[k] + mas - menos);
   }
   if (p.tamano === "gigante") atr.bonusM = { FUE: 1, DES: 1, CCK: 1, INT: 1 };
@@ -511,7 +508,6 @@ const claseBono = (e: EfectoCalculado) => (e.valor !== null && e.valor > 0 ? BON
 const DURACION_BONO: Record<string, number> = {
   KAMI302E: 3, // Roiyaruzeri No Hachi: «durante 3 turnos»
   SHOK303E: 6, // Kaiki: tres fases de 2 turnos
-  YANG202E: 3, // Ressōshiki (Ivan, 16-12-2026)
 };
 
 /** ¿Suma el bono a esta técnica? `de` es la técnica que lo da (para «del Clan»: mismo prefijo de ID). */
@@ -960,6 +956,20 @@ export function registrarTecnica(
 }
 
 /** Desactiva una técnica mantenida: entra en cooldown 1 turno (normas 13.1). */
+/** Reducción de Visión que sufre (Ivan, 16-12-2026): resta a su Esquiva y al Sigilo con el que busca. */
+export const reduccionVision = (p: Participante) => p.efectos.filter((e) => e.nombre === "Reducción de Visión").reduce((s, e) => s + e.valor, 0);
+
+/**
+ * Desactiva una técnica: la mantenida (con cooldown) o, si no se mantiene, lo que dejó
+ * puesto hasta el final del combate (bono, manta o contraataque; Ivan, 16-12-2026).
+ */
+export function desactivarTecnica(p: Participante, id: string): boolean {
+  if (desactivarMantenida(p, id)) return true;
+  const antes = p.efectos.length;
+  p.efectos = p.efectos.filter((e) => !(e.origen === id && (e.bono || e.nombre === "Manta" || e.nombre === "Contraataque")));
+  return p.efectos.length < antes;
+}
+
 export function desactivarMantenida(p: Participante, id: string): boolean {
   const m = p.mantenidas.find((x) => x.id === id);
   if (!m) return false;
@@ -1029,7 +1039,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     // Reducción de una estadística o atributo [X] (normas 14), con sus turnos si los dice: «(2 turnos)».
     const red = /^reduccion de (.+?)(?: \((\d+) turnos?\))?$/.exec(t);
     if (red) {
-      // Reducción de Visión (Ivan, 16-12-2026): quien ve peor pierde esa Destreza (atributosEnCombate).
+      // Reducción de Visión (Ivan, 16-12-2026): resta a su potencial de Esquiva y al Sigilo con el que busca (reduccionVision).
       if (red[1] === "vision") {
         const previo = suma.get("Reducción de Visión");
         suma.set("Reducción de Visión", { nombre: "Reducción de Visión", valor: (previo?.valor ?? 0) + e.valor, turnos: red[2] ? Number(red[2]) : ligada });
@@ -1216,15 +1226,15 @@ function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: Te
 
 /**
  * Manta defensiva (Henjinshiki, YANG201E; Ivan, 16-12-2026): una técnica con
- * Resistencia y Sangrado o Lesión «al atacante cuerpo a cuerpo». Cubre el cuerpo hasta
- * que se rompe su Resistencia o acaba el turno siguiente; quien la golpea cuerpo a
+ * Resistencia y Sangrado o Lesión «al atacante cuerpo a cuerpo». Sin mantenimiento, cubre el
+ * cuerpo hasta que se rompe su Resistencia, la desactiva o acaba el combate; quien la golpea cuerpo a
  * cuerpo recibe ese efecto (contraataque, patrón 13), aunque no la atraviese.
  */
 function ponerManta(p: Participante, t: TecnicaLanzada): string[] {
   const valor = resistenciaDe(t);
   if (valor <= 0 || !t.efectos.some((e) => / al atacante cuerpo a cuerpo$/i.test(e.tipo) && tipoNoDaño(e.tipo))) return [];
-  p.efectos = [...p.efectos.filter((x) => x.nombre !== "Manta"), { nombre: "Manta", valor, nivel: null, turnos: 2, origen: t.id, tecnica: t.nombre }];
-  return [`${t.nombre}: manta con ${valor} de Resistencia hasta que se rompa o acabe el turno siguiente`];
+  p.efectos = [...p.efectos.filter((x) => x.nombre !== "Manta"), { nombre: "Manta", valor, nivel: null, turnos: null, origen: t.id, tecnica: t.nombre }];
+  return [`${t.nombre}: manta con ${valor} de Resistencia hasta que se rompa, la desactive o acabe el combate`];
 }
 const mantaDe = (p: Participante) => p.efectos.find((e) => e.nombre === "Manta" && e.valor > 0);
 
@@ -1265,7 +1275,7 @@ const CONTRAATAQUES: { re: RegExp; usos?: number; turnos?: number; veneno?: bool
   { re: /^de dano al atacante cuerpo a cuerpo$/, siempre: true },
   { re: /^de dano por veneno al agresor$/, usos: 1, veneno: true },
   // Henjinshiki: Sangrado o Lesión a quien golpea la manta, mientras dure.
-  { re: /^de (sangrado|lesion) al atacante cuerpo a cuerpo$/, turnos: 2 },
+  { re: /^de (sangrado|lesion) al atacante cuerpo a cuerpo$/ },
 ];
 
 /** Contraataques de su ficha (jutsu base de los Origami), para todo el combate. */
@@ -1355,8 +1365,10 @@ function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: str
     }
     // DEFE001R: cuesta el nivel actual de la Esquiva; un jutsu de nivel 0 cuesta 1. Normas 13.8: +1 con ventaja.
     const coste = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) ? 1 : 0);
-    if (obj.esquiva.potencial < coste) {
-      return { motivo: `A ${obj.nombre} le quedan ${obj.esquiva.potencial} puntos de potencial de Esquiva y hacen falta ${coste}: no puede esquivar.` };
+    // Reducción de Visión (Ivan, 16-12-2026): quien ve peor tiene menos potencial de Esquiva disponible.
+    const vision = reduccionVision(obj);
+    if (obj.esquiva.potencial - vision < coste) {
+      return { motivo: `A ${obj.nombre} le quedan ${obj.esquiva.potencial} puntos de potencial de Esquiva${vision ? `, ${vision} menos por la Reducción de Visión,` : ""} y hacen falta ${coste}: no puede esquivar.` };
     }
     obj.esquiva.potencial -= coste;
     return {

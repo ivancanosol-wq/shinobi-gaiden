@@ -190,7 +190,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 16 de diciembre (motor, jefes de invocación):** las técnicas de cada jefe van asociadas a su ficha (`personajes-del-mundo.md`, sección 6): ramas, mejoras y especialidades de sus árboles, técnicas propias y los Senpō de su familia; ninguna más. Si la ficha lo dice, tiene también el golpe de la invocación grande de su familia.
 
-**Decisión del 16 de diciembre (motor, visión y Yang):** la Reducción de Visión resta Destreza; Ressōshiki dura 3 turnos; Henjinshiki, hasta que se rompa o acabe el turno siguiente (normas 14).
+**Decisión del 16 de diciembre (motor, visión y Yang):** la Reducción de Visión resta su valor al potencial de Esquiva y al Sigilo con el que se busca; una técnica sin mantenimiento ni duración (Ressōshiki, Henjinshiki) dura hasta que el usuario la desactive o acabe el combate; la manta de Henjinshiki, además, hasta que se rompa (normas 14).
 
 **Cambio del 16 de diciembre (motor, efectos a elegir):** «Reducción de Fuerza o Destreza» (Nikutaishihai de los Yamanaka y sus mejoras) y los tres cortes del Sutoraiki de los Tajuken (Repartidos, Pierna o Brazo) son variantes: Claude dice cuál y el motor la aplica (normas 14).
 

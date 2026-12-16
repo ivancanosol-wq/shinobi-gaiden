@@ -235,7 +235,7 @@ describe('herramientas del narrador', () => {
     const m = await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YANG201E', mejoras: [], variante: 'Lesión' });
     expect(JSON.stringify(m)).toContain('manta con 25 de Resistencia');
     const s = await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YANG202E', mejoras: [], variante: 'Sangrado' });
-    expect(JSON.stringify(s)).toContain('a cuerpo a cuerpo para Ino, 3 turnos');
+    expect(JSON.stringify(s)).toContain('a cuerpo a cuerpo para Ino, hasta el final del combate');
     // Mōmoku (Ryotenbin): la Reducción de Visión dura 1 turno.
     await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'RYOT101B', mejoras: [] });
     const v = (await h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Hinoka', defensa: 'ninguna' })) as { efectos: string[] };
