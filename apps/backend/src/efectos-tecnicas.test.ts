@@ -68,7 +68,6 @@ const LOS_APLICA_CLAUDE = new Set([
   "de tenketsu por bloqueo",
   "de turnos de restricción",
   "de velocidad por autolesión",
-  "de velocidad y empuje",
   "de velocidad y sangrado en modo santoro",
   "de velocidad y sangrado en modo sotoro",
 ]);
