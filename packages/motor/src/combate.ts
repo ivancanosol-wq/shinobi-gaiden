@@ -117,6 +117,10 @@ export interface Participante {
   resistencias?: { veneno?: number; sangrado?: number };
   /** Resistencia contra ninjutsu elemental: para ese daño antes que la Vida. */
   escudoElemental?: number;
+  /** Medidores de clan (decisión de Ivan, 16-12-2026): Gordura (Akimichi), Hidratación (Hōzuki), Furor (Shijin). */
+  recursos?: Partial<Record<NombreRecurso, { valor: number; max: number }>>;
+  /** Ha lanzado un Senritsu este turno (si no, pierde el Furor). */
+  senritsu?: boolean;
   /** Ryōshi No Rakuin (YOIC202E): marca que deja la siguiente técnica que impacte. */
   marca?: { valor: number; tecnica: string };
   /** Familia de su pacto de invocación, si tiene (para la herramienta de invocar). */
@@ -583,6 +587,121 @@ function aplicarModos(p: Participante, t: TecnicaLanzada): string[] {
   return notas;
 }
 
+// ---------------------------------------------------------------------------
+// Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026)
+// ---------------------------------------------------------------------------
+
+export type NombreRecurso = "Gordura" | "Hidratación" | "Furor";
+
+/**
+ * Medidores al empezar el combate, por los clanes del luchador (prefijo de los IDs de su
+ * jutsu base): Akimichi, Gordura 20 + [MCCKx1] (Karorī Kontorōru; Ivan); Hōzuki,
+ * Hidratación = su Tenketsu (Mizu Junkan); Shijin, Furor 0 (Bis).
+ */
+export function prepararRecursos(p: Participante, clanes: string[]): void {
+  const atr = atributosEnCombate(p);
+  const r: Participante["recursos"] = {};
+  if (clanes.includes("AKIM")) {
+    const g = 20 + (calcularFormula("MCCKx1", atr) ?? 0);
+    r.Gordura = { valor: g, max: g };
+  }
+  if (clanes.includes("HOZU")) r.Hidratación = { valor: p.cuerpoActual.tenketsu, max: p.cuerpoActual.tenketsu };
+  if (clanes.includes("SHIJ")) r.Furor = { valor: 0, max: 999 };
+  if (Object.keys(r).length) p.recursos = r;
+}
+
+/** Gasta puntos de un medidor; el motivo si no llega. */
+export function gastarRecurso(p: Participante, nombre: NombreRecurso, n: number): string | null {
+  const r = p.recursos?.[nombre];
+  if (!r) return `${p.nombre} no tiene ${nombre}.`;
+  if (n > r.valor) return `${p.nombre} solo tiene ${r.valor} de ${nombre}.`;
+  r.valor -= n;
+  return null;
+}
+
+/** Recupera puntos de un medidor, sin pasar del máximo. */
+export function recuperarRecurso(p: Participante, nombre: NombreRecurso, n: number | "todo"): number {
+  const r = p.recursos?.[nombre];
+  if (!r) return 0;
+  const antes = r.valor;
+  r.valor = n === "todo" ? Math.max(r.valor, r.max) : Math.min(r.max, r.valor + n);
+  return r.valor - antes;
+}
+
+/**
+ * Lo que una técnica hace con los medidores al lanzarla:
+ * - Furor (Shijin): cada Senritsu genera 1 carga (o su «Furor Generado»); Bis las consume
+ *   todas: «Daño con 6 Cargas» solo con 6 o más, «Daño por Carga Extra desde 10» por cada
+ *   carga desde la 10.ª (10 cargas = 1).
+ * - Hidratación: «[-1] de Hidratación» la gasta al activarla (y cada turno, en finDeTurno).
+ * - Gordura: «Gordura Regenerada» (Shokuji No Jutsu) recupera la perdida.
+ */
+function usarRecursos(p: Participante, t: TecnicaLanzada, mantiene: boolean): string[] {
+  const notas: string[] = [];
+  const r = p.recursos;
+  if (!r) return notas;
+  if (r.Furor) {
+    const conCargas = t.efectos.some((e) => /cargas?\b/.test(normal(e.tipo)));
+    if (conCargas) {
+      const n = r.Furor.valor;
+      t.efectos = t.efectos.flatMap((e) => {
+        const k = normal(e.tipo).trim();
+        if (e.valor === null) return [e];
+        const con = /^de dano con (\d+) cargas$/.exec(k);
+        if (con) return n >= Number(con[1]) ? [{ valor: e.valor, tipo: "de Daño" }] : [];
+        const desde = /^de dano por carga extra desde (\d+)$/.exec(k);
+        if (desde) {
+          const extra = n - Number(desde[1]) + 1;
+          return extra > 0 ? [{ valor: e.valor * extra, tipo: "de Daño" }] : [];
+        }
+        return [e];
+      });
+      r.Furor.valor = 0;
+      notas.push(`${t.nombre} consume ${n} cargas de Furor`);
+    } else if (/^senritsu\b/i.test(t.nombre)) {
+      const n = valorDe(t.efectos, /^de furor generado$/) || 1;
+      r.Furor.valor += n;
+      p.senritsu = true;
+      notas.push(`+${n} de Furor (${r.Furor.valor})`);
+    }
+  }
+  if (r.Hidratación) {
+    const coste = -t.efectos.filter((e) => e.valor !== null && e.valor < 0 && /^de hidratacion$/.test(normal(e.tipo).trim())).reduce((s, e) => s + e.valor!, 0);
+    if (coste > 0) {
+      const motivo = gastarRecurso(p, "Hidratación", coste);
+      notas.push(motivo ?? `−${coste} de Hidratación (${r.Hidratación.valor}${mantiene ? "; 1 más por turno" : ""})`);
+    }
+  }
+  if (r.Gordura && valorDe(t.efectos, /^de gordura regenerada$/) > 0) {
+    const g = recuperarRecurso(p, "Gordura", "todo");
+    notas.push(`Recupera ${g} de Gordura (${r.Gordura.valor})`);
+  }
+  return notas;
+}
+
+/** Final del turno: Furor sin Senritsu se pierde; las mantenidas con «[-1] de Hidratación» la cobran. */
+function recursosAlFinal(p: Participante): string[] {
+  const avisos: string[] = [];
+  const r = p.recursos;
+  if (!r) return avisos;
+  if (r.Furor && !p.senritsu && r.Furor.valor > 0) {
+    avisos.push(`${p.nombre} no ha tocado ningún Senritsu: pierde ${r.Furor.valor} cargas de Furor.`);
+    r.Furor.valor = 0;
+  }
+  p.senritsu = false;
+  if (r.Hidratación) {
+    for (const m of [...p.mantenidas]) {
+      const coste = -(m.efectos ?? []).filter((e) => e.valor !== null && e.valor < 0 && /^de hidratacion$/.test(normal(e.tipo).trim())).reduce((s, e) => s + e.valor!, 0);
+      if (!coste) continue;
+      if (gastarRecurso(p, "Hidratación", coste)) {
+        desactivarMantenida(p, m.id);
+        avisos.push(`${p.nombre} no tiene Hidratación para mantener ${m.nombre}: se desactiva.`);
+      }
+    }
+  }
+  return avisos;
+}
+
 /** Da los bonos de una técnica recién lanzada a quien toque (ver BONOS). */
 function darBonos(p: Participante, t: TecnicaLanzada, mantiene: boolean, c?: Combate, aliados?: Participante[]): string[] {
   const notas: string[] = [];
@@ -780,6 +899,7 @@ export function registrarTecnica(
   const con = opciones.con ?? [];
   const notas = [
     ...aplicarModos(p, t),
+    ...usarRecursos(p, t, !!opciones.porTurno),
     ...aplicarDeclaradas(p, t, con),
     ...reforzarPorEspecialidades(p, t),
     ...sumarBonos(p, t, opciones.combate),
@@ -1390,6 +1510,8 @@ export function regenerarChakra(p: Participante, opciones: { extra?: number; dob
   const ganado = Math.max(0, Math.min(base + tecnicas, p.chakraMax - p.chakra));
   p.chakra += ganado;
   p.regenerado = true;
+  // Mizu Junkan (HOZU101B): hidratarse comparte ciclo con la regeneración de Chakra: +[MCCKx1] de Hidratación.
+  if (p.recursos?.Hidratación) recuperarRecurso(p, "Hidratación", calcularFormula("MCCKx1", atributosEnCombate(p)) ?? 0);
   return { base, tecnicas, ganado, chakra: `${p.chakra} / ${p.chakraMax}` };
 }
 
@@ -1426,6 +1548,7 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
     p.acciones = 0;
     p.hides = 0;
     avisos.push(...finDeTurnoSenjutsu(p));
+    avisos.push(...recursosAlFinal(p));
     if (p.tamano === "gigante") {
       const g = atributosEnCombate(p);
       p.escudo = g.FUE + g.CCK; // normas 14: el Escudo se regenera cada turno
@@ -1532,6 +1655,8 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (r) partes.push(`${r} activo: solo acciones defensivas o evasivas`);
       if (p.entablado) partes.push(`entablado con ${p.entablado}${p.agarradoPor ? " (agarrado)" : ""}`);
       if (p.mantenidas.length) partes.push(`mantiene ${p.mantenidas.map((m) => m.nombre).join(", ")}`);
+      if (p.recursos && (p.esPJ || verRivales))
+        for (const [n, r] of Object.entries(p.recursos)) partes.push(n === "Furor" ? `Furor ${r!.valor}` : `${n} ${r!.valor}/${r!.max}`);
       const cd = Object.keys(p.cooldowns);
       if (cd.length) partes.push(`en cooldown: ${cd.join(", ")}`);
       if (p.efectos.length) partes.push(`efectos: ${p.efectos.map((e) => `${e.nombre} ${e.nivel ?? e.valor}`).join(", ")}`);

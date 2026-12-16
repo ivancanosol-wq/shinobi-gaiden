@@ -279,6 +279,24 @@ describe('herramientas del narrador', () => {
     expect(r.contraataque).toMatch(/Kami Shuriken No Jutsu: 1 de Daño a Ren/);
   });
 
+  it('medidores de clan: Hidratación invertida en Mizudeppō y Gordura en un jutsu Akimichi (Ivan, 16-12-2026)', async () => {
+    const { h } = preparar({
+      arboles: [
+        { arbol: 'Clan Hōzuki', documento: 'clan-kiri-hozuki', ramas: [{ rama: 3, nivel: 1, mejoras: [] }] },
+        { arbol: 'Clan Akimichi', documento: 'clan-konoha-akimichi', ramas: [{ rama: 1, nivel: 1, mejoras: [] }] },
+      ],
+    });
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
+    // Tenketsu 10 → 10 de Hidratación; CCK 10 → MCCK 1, Gordura 21.
+    const m = (await h('usar_tecnica').ejecutar({ id: 'HOZU003R', modo: 'activar', mejoras: [], extra: 0, motivo: 'pistola', cantidad: 4 })) as { efectos: string[]; cantidad: string };
+    expect(m.efectos).toContain('4 de Daño');
+    expect(m.cantidad).toContain('le quedan 6');
+    await expect(h('usar_tecnica').ejecutar({ id: 'AKIM001R', modo: 'activar', mejoras: [], extra: 0, motivo: 'brazo', cantidad: 30 })).rejects.toThrow(/como mucho|solo tiene/);
+    const a = (await h('usar_tecnica').ejecutar({ id: 'AKIM001R', modo: 'activar', mejoras: [], extra: 0, motivo: 'brazo', cantidad: 1 })) as { cantidad: string };
+    expect(a.cantidad).toContain('le quedan 20');
+  });
+
   it('unidades: enjambres de los Kamizuru multiplican daño y coste, hasta 4 (Ivan, 14-12-2026)', async () => {
     const { h } = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [] }] });
     const uno = (await h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas' })) as { coste: number; efectos: string[] };
