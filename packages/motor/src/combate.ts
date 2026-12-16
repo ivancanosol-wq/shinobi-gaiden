@@ -502,7 +502,8 @@ export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valor
  * patrones»). Cada forma dice a qué técnicas suma y a quién se da:
  * - «propio»: a las técnicas del usuario mientras mantiene la que lo da (o los
  *   turnos que diga si no se mantiene: Kaiki).
- * - «aliados»: a quienes nombre el narrador (por defecto, su bando con él).
+ * - «aliados»: a quienes nombre el narrador (por defecto, su bando con él, también sus
+ *   invocaciones: Ivan, «van en mi bando los que invoco yo»).
  * - «quien»: a quien la tome (por defecto, el usuario): la jalea real.
  * - «campo»: a todos los que luchan, los turnos que diga la técnica (Shakufu).
  * Solo suma a técnicas que hacen daño; con «resiste», también (o solo) Resistencia a las que defienden.
@@ -791,7 +792,7 @@ function darBonos(p: Participante, t: TecnicaLanzada, mantiene: boolean, c?: Com
       notas.push(`${t.nombre}: ${cuanto} para todos los que luchan${dura ? `, ${dura}` : ""}`);
       continue;
     }
-    const a = b.para === "propio" ? [p] : aliados?.length ? aliados : b.para === "aliados" && c ? c.participantes.filter((x) => delBandoPJ(c, x) === delBandoPJ(c, p) && !x.invocador) : [p];
+    const a = b.para === "propio" ? [p] : aliados?.length ? aliados : b.para === "aliados" && c ? c.participantes.filter((x) => delBandoPJ(c, x) === delBandoPJ(c, p)) : [p];
     for (const q of a) q.efectos = [...q.efectos.filter((x) => !(x.bono && x.origen === t.id)), { ...bono }];
     notas.push(`${t.nombre}: ${cuanto} para ${a.map((x) => x.nombre).join(", ")}${dura ? `, ${dura}` : ""}`);
   }
@@ -967,7 +968,7 @@ function darMejoras(p: Participante, t: TecnicaLanzada, mantiene: boolean, c?: C
     if (!deAliados && !laToma) continue;
     const aumento = Object.fromEntries(partesDeMejora(deAliados ?? e.tipo, e.valor));
     if (!Object.keys(aumento).length) continue;
-    const a = aliados?.length ? aliados : deAliados ? (c?.participantes ?? []).filter((x) => x !== p && delBandoPJ(c!, x) === delBandoPJ(c!, p) && !x.invocador) : [p];
+    const a = aliados?.length ? aliados : deAliados ? (c?.participantes ?? []).filter((x) => x !== p && delBandoPJ(c!, x) === delBandoPJ(c!, p)) : [p];
     for (const q of a) {
       // La misma técnica otra vez: se renueva, no se suma.
       const previa = q.efectos.find((x) => x.aumento && x.origen === t.id);

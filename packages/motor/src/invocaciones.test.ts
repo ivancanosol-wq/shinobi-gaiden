@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { calcularVida, modificador } from "./atributos.js";
-import { empezarCombate, finDeTurno, buscarParticipante, golpeDeInvocacion, abrazoDeInvocacion, resistir, liberar, estaInconsciente, motivoInmovilizado, invocar, desinvocar, resolverAtaque, caparazonDeInvocacion, retirarInvocaciones, delBandoPJ } from "./combate.js";
+import { empezarCombate, finDeTurno, buscarParticipante, golpeDeInvocacion, abrazoDeInvocacion, resistir, liberar, estaInconsciente, motivoInmovilizado, invocar, desinvocar, registrarTecnica, resolverAtaque, caparazonDeInvocacion, retirarInvocaciones, delBandoPJ } from "./combate.js";
 import { bonoDeMejora, buscarFamilia, calcularInvocacion, fichasDeJefes, leerFamilias, motivoTecnicaDeInvocacion, sumarBonos, tamanoQueDesbloquea } from "./invocaciones.js";
 
 const doc = (f: string) => readFileSync(new URL(`../../../docs/${f}`, import.meta.url), "utf8");
@@ -63,6 +63,23 @@ describe("invocaciones (tecnicas-invocaciones.md)", () => {
     ]);
     const serp = calcularInvocacion(buscarFamilia(familias, "Serpientes")!, "mediano", { atributos, cuerpo, vidaMax: vida }, sumarBonos([]));
     expect(serp.golpe[1]).toEqual({ valor: 4, tipo: "de Daño por Turno (veneno, 2 turnos)" });
+  });
+
+  it("la invocación va en el bando de quien la invoca y recibe los bonos a aliados", () => {
+    const c = empezarCombate(pj, [rival]);
+    const yo = buscarParticipante(c, "Takeo")!;
+    const ren = buscarParticipante(c, "Ren")!;
+    const n = calcularInvocacion(buscarFamilia(familias, "Lobos")!, "pequeño", { atributos, cuerpo: yo.cuerpo, vidaMax: yo.vidaMax }, sumarBonos([]));
+    invocar(c, "Takeo", "Lobo", { normal: n });
+    invocar(c, "Ren", "Lobo de Ren", { normal: n });
+    const [mio, suyo] = [buscarParticipante(c, "Lobo")!, buscarParticipante(c, "Lobo de Ren")!];
+    expect([delBandoPJ(c, mio), delBandoPJ(c, suyo)]).toEqual([true, false]);
+    const [v, vs] = [mio.cuerpoActual.velocidad, suyo.cuerpoActual.velocidad];
+    registrarTecnica(yo, { id: "SHIJ002R", nombre: "Presto", naturaleza: "Ninjutsu", nivel: 1, efectos: [{ valor: 3, tipo: "de Velocidad y Destreza de Aliados" }] }, { porTurno: 10, combate: c });
+    registrarTecnica(yo, { id: "X", nombre: "Apoyo", naturaleza: "Ninjutsu", nivel: 1, efectos: [{ valor: 5, tipo: "de Daño de Aliados" }] }, { porTurno: 10, combate: c });
+    expect([mio.cuerpoActual.velocidad, suyo.cuerpoActual.velocidad]).toEqual([v + 3, vs]);
+    expect(mio.efectos.some((e) => e.bono)).toBe(true);
+    expect([...ren.efectos, ...suyo.efectos]).toEqual([]);
   });
 
   it("en combate: invoca, ataca con la acción del invocador, se paga y se desinvoca", () => {
