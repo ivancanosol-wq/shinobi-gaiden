@@ -59,6 +59,7 @@ import {
   resistenciasDeFicha,
   bonosDeFicha,
   contraataquesDeFicha,
+  prepararRecursos,
   type TamanoInvocacion,
 } from '@shinobi/motor';
 
@@ -221,6 +222,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         // Contraataques de su jutsu base (Origami: quien le golpea cuerpo a cuerpo se hiere), todo el combate.
         const bases = (await basesDelPJ(f, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
         pj.efectos.push(...contraataquesDeFicha(bases));
+        // Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026).
+        prepararRecursos(pj, bases.map((x) => x.id.slice(0, 4)));
       }
       const pactoPJ = pactoDelPJ(f.datos);
       if (pactoPJ) pj.pacto = pactoPJ;

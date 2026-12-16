@@ -16,6 +16,8 @@ import {
   nivelIntensidad,
   registrarTecnica,
   regenerarChakra,
+  prepararRecursos,
+  gastarRecurso,
   resistir,
   resolverAtaque,
   tieneVentajaElemental,
@@ -963,6 +965,46 @@ describe("con una técnica activa (patrón 14) y combinar con Katon", () => {
     const k2 = { ...katon, id: "KATO002R", efectos: [...katon.efectos] };
     registrarTecnica(r!, k2, { combate: c });
     expect(k2.efectos).not.toContainEqual({ valor: 4, tipo: "de Daño" });
+  });
+});
+
+describe("medidores de clan (Ivan, 16-12-2026)", () => {
+  it("Gordura 20 + MCCK, Hidratación = Tenketsu, Furor de los Senritsu y Bis", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t] = c.participantes;
+    prepararRecursos(t!, ["AKIM", "HOZU", "SHIJ"]);
+    expect(t!.recursos).toEqual({ Gordura: { valor: 22, max: 22 }, Hidratación: { valor: 10, max: 10 }, Furor: { valor: 0, max: 999 } });
+    expect(gastarRecurso(t!, "Gordura", 30)).toMatch(/solo tiene 22/);
+    expect(gastarRecurso(t!, "Gordura", 5)).toBeNull();
+    registrarTecnica(t!, tec("AKIM301E", "Shokuji No Jutsu", "Especialidad", 1, [[1, "de Gordura Regenerada"]]), { combate: c });
+    expect(t!.recursos!.Gordura!.valor).toBe(22);
+    // Gōsuiwan: −1 al activarlo y −1 cada turno.
+    registrarTecnica(t!, tec("HOZU002R", "Gōsuiwan No Jutsu", "Suiton", 0, [[2, "de Fuerza"], [-1, "de Hidratación"]]), { porTurno: 15, combate: c });
+    expect(t!.recursos!.Hidratación!.valor).toBe(9);
+    // Tres Senritsu en tres turnos: 3 cargas; Bis con 3 hace solo su daño base.
+    for (let i = 0; i < 3; i++) {
+      registrarTecnica(t!, tec(`SHIJ00${i}R`, `Senritsu: Nota ${i}`, "Ninjutsu", 1, [[10, "de Daño"]]), { combate: c });
+      finDeTurno(c);
+    }
+    expect(t!.recursos!.Hidratación!.valor).toBe(6);
+    expect(t!.recursos!.Furor!.valor).toBe(3);
+    const bis = tec("SHIJ303E", "Bis", "Especialidad", 5, [[40, "de Daño"], [20, "de Daño con 6 Cargas"], [2, "de Daño por Carga Extra desde 10"]]);
+    registrarTecnica(t!, bis, { combate: c });
+    expect(bis.efectos).toEqual([{ valor: 40, tipo: "de Daño" }]);
+    expect(t!.recursos!.Furor!.valor).toBe(0);
+    // Con 11 cargas: base + 20 + 2 × 2.
+    t!.recursos!.Furor!.valor = 11;
+    const bis2 = tec("SHIJ303E", "Bis", "Especialidad", 5, [[40, "de Daño"], [20, "de Daño con 6 Cargas"], [2, "de Daño por Carga Extra desde 10"]]);
+    delete t!.cooldowns["SHIJ303E"];
+    registrarTecnica(t!, bis2, { combate: c });
+    expect(bis2.efectos.map((e) => e.valor)).toEqual([40, 20, 4]);
+    // Sin Senritsu en un turno se pierde el Furor; hidratarse con la regeneración de Chakra.
+    t!.recursos!.Furor!.valor = 4;
+    finDeTurno(c);
+    expect(t!.recursos!.Furor!.valor).toBe(0);
+    const antes = t!.recursos!.Hidratación!.valor;
+    regenerarChakra(t!);
+    expect(t!.recursos!.Hidratación!.valor).toBe(Math.min(10, antes + 2));
   });
 });
 

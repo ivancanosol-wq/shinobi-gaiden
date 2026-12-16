@@ -16,6 +16,7 @@ import {
   recompensaAcademia,
   recompensaMision,
   buscarParticipante,
+  gastarRecurso,
   motivoCooldown,
   registrarTecnica,
   gratisPorEspecialidad,
@@ -157,7 +158,7 @@ function aliadosDe(combate: Combate | null, v: unknown): Participante[] | undefi
 }
 
 const DESCRIPCION_CANTIDAD =
-  'Técnicas «por Enjambre», «por Clon» o «por Senbon»: cuántos manda (el motor multiplica el daño y el Chakra, sin pasar del máximo de su ficha). Técnicas de «Daño repartido entre…»: entre cuántos blancos lo reparte (el motor divide el daño; llama a resolver_ataque con cada blanco). Si no lo pasas, 1.';
+  'Técnicas «por Enjambre», «por Clon» o «por Senbon»: cuántos manda (el motor multiplica el daño y el Chakra, sin pasar del máximo de su ficha). Técnicas de «Daño repartido entre…»: entre cuántos blancos lo reparte (el motor divide el daño; llama a resolver_ataque con cada blanco). Gordura (jutsu Akimichi) o Hidratación («por Punto de Hidratación») que invierte: el motor la gasta. Si no lo pasas, 1.';
 
 /**
  * Unidades y daño repartido (Ivan, 14-12-2026; motor unidades.ts): multiplica
@@ -598,9 +599,29 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const uso = usoDeTecnica(t, elegidas, modo, atrPJ, enFicha.arboles, masChakra, tope);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
       const unidadesU = unidadDe(t.datos.coste.texto, uso.efectos);
-      const notaCantidad = modo === 'activar'
-        ? aplicarCantidad(t, uso, (e as { cantidad?: unknown })?.cantidad, unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null)
-        : null;
+      // Medidores de clan (decisión de Ivan, 16-12-2026): la Hidratación que invierte se gasta;
+      // la Gordura invertida en un jutsu Akimichi suma 1 de Daño por punto (Karorī Kontorōru) y se gasta.
+      const cantidadU = (e as { cantidad?: unknown })?.cantidad;
+      const hidratacion = unidadesU === 'punto de hidratacion' ? yo?.recursos?.Hidratación : undefined;
+      const gordura = modo === 'activar' && t.tecnica.id.startsWith('AKIM') && cantidadU !== undefined && cantidadU !== null ? yo?.recursos?.Gordura : undefined;
+      let notaCantidad: string | null = null;
+      if (gordura) {
+        const n = entero(cantidadU, 'cantidad');
+        const tope = valorEfecto(uso.efectos, /^de gordura maxima/);
+        if (n < 1) throw new ErrorHerramienta('«cantidad» (Gordura invertida) tiene que ser 1 o más.');
+        if (tope && n > tope) throw new ErrorHerramienta(`Esa técnica admite como mucho ${tope} de Gordura.`);
+        const mal = gastarRecurso(yo!, 'Gordura', n);
+        if (mal) throw new ErrorHerramienta(mal);
+        uso.efectos = [...uso.efectos, { valor: n, tipo: 'de Daño' }];
+        notaCantidad = `${n} de Gordura invertida: +${n} de Daño (le quedan ${gordura.valor})`;
+      } else if (modo === 'activar') {
+        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null);
+        if (hidratacion) {
+          const n = cantidadU === undefined || cantidadU === null ? 1 : entero(cantidadU, 'cantidad');
+          gastarRecurso(yo!, 'Hidratación', n);
+          notaCantidad = `${n} de Hidratación invertida (le quedan ${hidratacion.valor})`;
+        }
+      }
       // Armas y herramientas que usa (decisión de Ivan, 14-12-2026): efectos, nivel y munición por el motor.
       const nombresObj = modo === 'activar' ? nombresDeObjetos((e as { objetos?: unknown })?.objetos) : [];
       let armasPJ: Awaited<ReturnType<typeof armasDeUso>> | null = null;
@@ -1301,4 +1322,10 @@ function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: 
     if (m) throw new ErrorHerramienta(m);
   }
   return castigoRestriccion(p, nivel);
+}
+
+/** Suma de los efectos de un tipo (normalizado, sin tildes). */
+function valorEfecto(efectos: { valor: number | null; tipo: string }[], re: RegExp): number {
+  const n = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  return efectos.filter((x) => x.valor !== null && re.test(n(x.tipo))).reduce((acc, x) => acc + x.valor!, 0);
 }

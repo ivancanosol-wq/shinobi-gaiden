@@ -11,7 +11,7 @@
  */
 import type { EfectoCalculado } from "./pasivas.js";
 
-export const UNIDADES = ["enjambre", "clon", "senbon"] as const;
+export const UNIDADES = ["enjambre", "clon", "senbon", "punto de hidratacion"] as const;
 export type Unidad = (typeof UNIDADES)[number];
 
 const normal = (s: string) =>
@@ -42,7 +42,9 @@ export function costePorUnidad(costeTexto: string): number {
 /** Multiplica por las unidades los efectos «… por <unidad>». */
 export function porUnidades(efectos: EfectoCalculado[], unidad: Unidad, cantidad: number): EfectoCalculado[] {
   const re = new RegExp(`\\bpor ${unidad}(es|s)?$`);
-  return efectos.map((e) => (e.valor !== null && re.test(normal(e.tipo)) ? { ...e, valor: e.valor * cantidad } : e));
+  // «por Punto de Hidratación» (Mizudeppō): los puntos invertidos se gastan del medidor; el resultado es Daño sin más.
+  const sinUnidad = (t: string) => (unidad.startsWith("punto") ? t.replace(/\s+por\s+punto\s+de\s+\S+$/i, "") : t);
+  return efectos.map((e) => (e.valor !== null && re.test(normal(e.tipo)) ? { valor: e.valor * cantidad, tipo: sinUnidad(e.tipo) } : e));
 }
 
 /**
