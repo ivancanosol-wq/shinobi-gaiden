@@ -369,7 +369,12 @@ export function inmovilizacion(p: Participante): number {
   return p.efectos.filter((e) => e.nombre === "Inmovilización").reduce((s, e) => Math.max(s, e.valor), 0);
 }
 
+/** Abrazo que sufre (Hebi Hime): quién lo tiene agarrado y los turnos que le quedan antes de asfixiarse. */
+export const abrazoDe = (p: Participante) => p.efectos.find((e) => e.nombre === "Abrazo");
+
 export function motivoInmovilizado(p: Participante): string | null {
+  const ab = abrazoDe(p);
+  if (ab) return `${p.nombre} está atrapado en el Abrazo de ${ab.tecnica}: no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (su Fuerza contra el Control de Chakra de ${ab.tecnica}, +10 por turno).`;
   const x = inmovilizacion(p);
   return x ? `${p.nombre} está inmovilizado (Inmovilización ${x}): no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (normas 13.8 y 14).` : null;
 }
@@ -1060,6 +1065,11 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       suma.set(nombre, { nombre: "Chakra drenado", valor: (previo?.valor ?? 0) + e.valor, turnos: dren[1] ? (mantenidaDe ? null : 3) : 0, porTurno: !!dren[1] });
       continue;
     }
+    // Abrazo (Hebi Hime): queda agarrado; si no se libera en 2 turnos, cae inconsciente por asfixia.
+    if (t === "abrazo") {
+      suma.set("Abrazo", { nombre: "Abrazo", valor: 2, turnos: null });
+      continue;
+    }
     if (t === "inmovilizacion") {
       const previo = suma.get("Inmovilización");
       suma.set("Inmovilización", { nombre: "Inmovilización", valor: (previo?.valor ?? 0) + e.valor, turnos: null });
@@ -1093,6 +1103,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       turnos,
       ...((nombre === "Daño por Turno" || nombre === "Reducción de Visión" || ligar) && origen ? { origen } : {}),
       ...(ligar ? { de: mantenidaDe } : {}),
+      ...(nombre === "Abrazo" && origen ? { origen, tecnica: origen.replace(/^ABRAZO:/, "") } : {}),
       ...(porTurno ? { porTurno } : {}),
       ...(veneno ? { veneno } : {}),
     });
@@ -1176,7 +1187,7 @@ function quitarEfecto(p: Participante, e: EfectoActivo): void {
 /** Normas 13.8: quien se libera deja de estar inmovilizado. */
 export function liberar(p: Participante): boolean {
   const antes = p.efectos.length;
-  p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización");
+  p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización" && e.nombre !== "Abrazo");
   p.atrapado = 0;
   return p.efectos.length < antes;
 }
@@ -1185,6 +1196,7 @@ export function liberar(p: Participante): boolean {
 export function estaInconsciente(p: Participante): boolean {
   const c = p.cuerpoActual;
   // Las invocaciones no tienen Chakra propio (usan el del invocador).
+  if (p.efectos.some((e) => e.nombre === "Asfixia")) return true;
   return p.vida <= 0 || (p.chakra <= 0 && !p.invocador) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
 }
 
@@ -1516,6 +1528,9 @@ export function resistir(
 ) {
   // Normas 14: al liberarse de una Inmovilización [X], X se suma a quien lo retiene.
   // Clan Nara (decisión de Ivan, 13-12-2026): sus controles van contra el Control de Chakra.
+  // Abrazo de Hebi Hime: Fuerza del atrapado contra el Control de Chakra de ella (+10 por turno).
+  const ab = liberandose ? abrazoDe(defensor) : undefined;
+  if (ab && ab.tecnica === atacante.nombre) con = { atacante: "CCK", defensor: "FUE", ...con };
   const porDefecto: keyof Atributos = atacante.ultima?.id.startsWith("NARA") ? "CCK" : "INT";
   const valorAtq = atributosEnCombate(atacante)[con.atacante ?? porDefecto] + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/) + (liberandose ? inmovilizacion(defensor) : 0);
   const valorDef = atributosEnCombate(defensor)[con.defensor ?? ATRIBUTO_RESISTE[tipo]] + (liberandose ? 10 * defensor.atrapado : 0);
@@ -1619,6 +1634,24 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
   if (c.campo?.length) {
     for (const b of c.campo) if (b.turnos !== null) b.turnos -= 1;
     c.campo = c.campo.filter((b) => b.turnos === null || b.turnos > 0);
+  }
+  // Abrazo de Hebi Hime: se suelta si ella ya no está o cae; si no, cuenta hasta la asfixia.
+  for (const p of c.participantes) {
+    const ab = abrazoDe(p);
+    if (!ab) continue;
+    const quien = buscarParticipante(c, ab.tecnica ?? "");
+    if (!quien || estaInconsciente(quien)) {
+      p.efectos = p.efectos.filter((e) => e !== ab);
+      p.atrapado = 0;
+      continue;
+    }
+    ab.valor -= 1;
+    if (ab.valor <= 0) {
+      p.efectos = p.efectos.filter((e) => e !== ab);
+      p.efectos.push({ nombre: "Asfixia", valor: 1, nivel: null, turnos: null, origen: ab.origen, tecnica: ab.tecnica });
+      p.atrapado = 0;
+      avisos.push(`${p.nombre} no se ha liberado del Abrazo de ${ab.tecnica} en 2 turnos: cae inconsciente por asfixia.`);
+    } else avisos.push(`${p.nombre} sigue atrapado en el Abrazo de ${ab.tecnica}: ${ab.valor} turno para liberarse antes de asfixiarse.`);
   }
   for (const p of c.participantes) {
     p.regenerado = false;
@@ -2367,7 +2400,7 @@ export function invocar(
     porTurno = n.porTurno;
   } else {
     p = nuevoParticipante({ nombre, atributos: datos.jefe.atributos, cuerpo: datos.jefe.cuerpo, ...(datos.especialidades ? { especialidades: datos.especialidades } : {}) });
-    p.invocacion = { familia: datos.familia, tamano: null, jefe: datos.jefe.nombre, arboles: datos.jefe.arboles, ...(datos.golpe?.length ? { golpe: datos.golpe } : {}) };
+    p.invocacion = { familia: datos.familia, tamano: null, jefe: datos.jefe.nombre, arboles: datos.jefe.arboles, ...(datos.golpe?.length ? { golpe: datos.golpe } : {}), ...(/\bAbrazo\b/.test(datos.jefe.propias) ? { abrazo: true } : {}) };
     coste = datos.coste;
     porTurno = datos.porTurno;
   }
@@ -2411,6 +2444,26 @@ export function caparazonDeInvocacion(c: Combate, nombre: string): { resumen: st
   if (m) return { motivo: m };
   p.escudo = (p.escudo ?? 0) + p.invocacion.caparazon;
   return { resumen: `${p.nombre} se mete en su caparazón: Resistencia ${p.escudo}.` };
+}
+
+/**
+ * Abrazo de Hebi Hime (su ficha, personajes-del-mundo.md; tecnicas-invocaciones.md INSE103E;
+ * Ivan, 16-12-2026: al motor): agarra a un objetivo a menos de 2 m y lo muerde con [CCKx1]
+ * (una vez). Se resuelve con resolver_ataque: si llega, queda atrapado; cada intento de
+ * liberarse es su Fuerza (+10 por turno) contra el Control de Chakra de ella, y si no se
+ * libera en 2 turnos cae inconsciente por asfixia.
+ */
+export function abrazoDeInvocacion(c: Combate, nombre: string): { resumen: string } | { motivo: string } {
+  const p = buscarParticipante(c, nombre);
+  if (!p?.invocacion?.abrazo) return { motivo: `«${nombre}» no tiene el Abrazo en su ficha.` };
+  const inm = motivoInmovilizado(p);
+  if (inm) return { motivo: inm };
+  if (c.participantes.some((x) => abrazoDe(x)?.tecnica === p.nombre)) return { motivo: `${p.nombre} ya tiene a alguien atrapado en su Abrazo.` };
+  const m = gastarAccion(quienPaga(c, p));
+  if (m) return { motivo: m };
+  const mordisco = atributosEnCombate(p).CCK;
+  p.ultima = { id: `ABRAZO:${p.nombre}`, nombre: `Abrazo de ${p.nombre}`, naturaleza: "Taijutsu", nivel: 1, efectos: [{ valor: mordisco, tipo: "de Daño" }, { valor: 1, tipo: "de Abrazo" }] };
+  return { resumen: `${p.nombre} abraza y muerde: ${mordisco} de Daño y queda atrapado si le llega. Resuélvelo con resolver_ataque (objetivo a menos de 2 m).` };
 }
 
 /** Desinvoca por decisión del invocador. */

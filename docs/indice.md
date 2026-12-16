@@ -188,7 +188,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 14 de diciembre (motor, resistencias):** al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida (normas 14).
 **Decisión del 14 de diciembre (motor, unidades):** lo que va «por Enjambre», «por Clon» o «por Senbon» se multiplica por las que se mandan, hasta el máximo de la ficha; el daño repartido se divide entre los blancos (normas 14).
 
-**Decisión del 16 de diciembre (motor, jefes de invocación):** las técnicas de cada jefe van asociadas a su ficha (`personajes-del-mundo.md`, sección 6): ramas, mejoras y especialidades de sus árboles, técnicas propias y los Senpō de su familia; ninguna más. Si la ficha lo dice, tiene también el golpe de la invocación grande de su familia.
+**Decisión del 16 de diciembre (motor, jefes de invocación):** las técnicas de cada jefe van asociadas a su ficha (`personajes-del-mundo.md`, sección 6): ramas, mejoras y especialidades de sus árboles, técnicas propias y los Senpō de su familia (sin mejoras); ninguna más. El Abrazo de Hebi Hime lo aplica el motor. Si la ficha lo dice, tiene también el golpe de la invocación grande de su familia.
 
 **Decisión del 16 de diciembre (motor, visión y Yang):** la Reducción de Visión resta su valor al potencial de Esquiva y al Sigilo con el que se busca; una técnica sin mantenimiento ni duración (Ressōshiki, Henjinshiki) dura hasta que el usuario la desactive o acabe el combate; la manta de Henjinshiki, además, hasta que se rompa (normas 14).
 
