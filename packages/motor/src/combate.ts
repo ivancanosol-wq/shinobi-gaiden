@@ -67,6 +67,8 @@ export interface EfectoActivo {
 export interface Participante {
   nombre: string;
   esPJ: boolean;
+  /** Compañero NPC en el bando del PJ (Ivan, 16-12-2026). */
+  aliado?: boolean;
   atributos: Atributos;
   /** Cuerpo al empezar (normas 13.1: stats fijos) y el actual con los efectos. */
   cuerpo: Cuerpo;
@@ -206,6 +208,8 @@ export interface DatosLuchador {
   rasgos?: string[];
   /** IDs de las especialidades que tiene (las que el motor aplica: especialidades.ts). */
   especialidades?: string[];
+  /** Compañero NPC que lucha en el bando del PJ (Ivan, 16-12-2026). */
+  aliado?: boolean;
 }
 
 export function nuevoParticipante(d: DatosLuchador, esPJ = false): Participante {
@@ -217,6 +221,7 @@ export function nuevoParticipante(d: DatosLuchador, esPJ = false): Participante 
   return {
     nombre: d.nombre,
     esPJ,
+    ...(d.aliado && !esPJ ? { aliado: true } : {}),
     atributos: { ...d.atributos },
     cuerpo: { ...d.cuerpo },
     cuerpoActual: { ...d.cuerpo },
@@ -243,13 +248,15 @@ export function empezarCombate(pj: DatosLuchador, rivales: DatosLuchador[]): Com
     if (nombres.has(n)) throw new RangeError(`Hay dos participantes llamados «${n}»`);
     nombres.add(n);
   }
+  if (rivales.every((r) => r.aliado)) throw new RangeError("Hace falta al menos un rival que no sea compañero del PJ");
   return { turno: 1, participantes: [nuevoParticipante(pj, true), ...rivales.map((r) => nuevoParticipante(r))] };
 }
 
-/** El PJ y sus invocaciones van juntos; el resto, enfrente. */
+/** El PJ, sus compañeros NPC (Ivan, 16-12-2026) y las invocaciones de todos ellos van juntos; el resto, enfrente. */
 export function delBandoPJ(c: Combate, p: Participante): boolean {
-  if (p.esPJ) return true;
-  return !!p.invocador && !!buscarParticipante(c, p.invocador)?.esPJ;
+  if (p.esPJ || p.aliado) return true;
+  const inv = p.invocador ? buscarParticipante(c, p.invocador) : undefined;
+  return !!inv && inv !== p && delBandoPJ(c, inv);
 }
 
 export function buscarParticipante(c: Combate, nombre: string): Participante | undefined {

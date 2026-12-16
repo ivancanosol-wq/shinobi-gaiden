@@ -155,13 +155,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc.',
+        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc.',
       input_schema: esquema({
         rivales: {
           type: 'array',
           items: esquema({
             nombre: { type: 'string' },
             miembros: { type: 'integer' },
+            aliado: { type: 'boolean' },
             rasgos: { type: 'array', items: { type: 'string', enum: ['Instinto de Supervivencia', 'Voluntad Vacilante'] } },
             ...ESQUEMA_NUMEROS.properties,
           }),
@@ -186,7 +187,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const rasgos = Array.isArray(o.rasgos) ? o.rasgos.filter((x): x is string => typeof x === 'string') : [];
         // Especialidades que aplica el motor: solo las que tiene su ficha (Ivan, 13-12-2026).
         const especialidades = guardado && ctx.rutaDocs ? await especialidadesDeNPC(guardado.ficha, ctx.rutaDocs) : [];
-        return { nombre: guardado?.nombre ?? nombre, ...numeros, miembros, rasgos, especialidades };
+        return { nombre: guardado?.nombre ?? nombre, ...numeros, miembros, rasgos, especialidades, ...(o.aliado === true ? { aliado: true } : {}) };
       }));
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
       let c: Combate;
