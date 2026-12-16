@@ -144,7 +144,7 @@ function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzad
 }
 
 const DESCRIPCION_ALIADOS =
-  'Solo técnicas que dan Daño a otros («de Daño de Aliados», «en las próximas 3 Ofensivas», la jalea «Daño Cuerpo a Cuerpo»): a quién llega (nombres del combate, él incluido si le toca). Si no lo pasas, a todo su bando (la jalea, solo a él).';
+  'Solo técnicas que dan Daño o mejoras a otros («de Daño de Aliados», «Velocidad y Destreza de Aliados», «en las próximas 3 Ofensivas», la jalea «Daño Cuerpo a Cuerpo»): a quién llega (nombres del combate, él incluido si le toca). Si no lo pasas, a todo su bando, con sus invocaciones (la jalea, solo a él).';
 
 /** Nombres de `aliados` → luchadores del combate (patrón 12 del motor). */
 function aliadosDe(combate: Combate | null, v: unknown): Participante[] | undefined {
