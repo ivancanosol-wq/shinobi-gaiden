@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { calcularVida, modificador } from "./atributos.js";
-import { empezarCombate, finDeTurno, buscarParticipante, golpeDeInvocacion, invocar, desinvocar, resolverAtaque, caparazonDeInvocacion, retirarInvocaciones, delBandoPJ } from "./combate.js";
+import { empezarCombate, finDeTurno, buscarParticipante, golpeDeInvocacion, abrazoDeInvocacion, resistir, liberar, estaInconsciente, motivoInmovilizado, invocar, desinvocar, resolverAtaque, caparazonDeInvocacion, retirarInvocaciones, delBandoPJ } from "./combate.js";
 import { bonoDeMejora, buscarFamilia, calcularInvocacion, fichasDeJefes, leerFamilias, motivoTecnicaDeInvocacion, sumarBonos, tamanoQueDesbloquea } from "./invocaciones.js";
 
 const doc = (f: string) => readFileSync(new URL(`../../../docs/${f}`, import.meta.url), "utf8");
@@ -112,10 +112,95 @@ describe("invocaciones (tecnicas-invocaciones.md)", () => {
     expect(f.vidaMax).toBe(655);
     expect(f.atributos.CCK).toBe(100);
     expect(golpeDeInvocacion(c, "Fukasaku")).toHaveProperty("motivo");
-    expect(motivoTecnicaDeInvocacion(f.invocacion!, "elemento-suiton.md")).toBeNull();
-    expect(motivoTecnicaDeInvocacion(f.invocacion!, "tecnicas-senjutsu")).toBeNull();
-    expect(motivoTecnicaDeInvocacion(f.invocacion!, "elemento-katon")).toMatch(/su ficha/);
+    const puede = (t: object, j = fuk, d = f.invocacion!) => motivoTecnicaDeInvocacion(d, { id: "X001R", nombre: "X", documento: "", ...t }, j);
+    expect(puede({ documento: "elemento-suiton.md", rama: 1, mejoras: ["cualquiera"] })).toBeNull();
+    expect(puede({ documento: "elemento-katon", rama: 1 })).toMatch(/su ficha/);
+    // Especialidades: solo las tres de su ficha.
+    expect(puede({ id: "SUIT101E", nombre: "Suirō", documento: "elemento-suiton", rama: 1 })).toBeNull();
+    expect(puede({ id: "SUIT103E", nombre: "Otra", documento: "elemento-suiton", rama: 1 })).toMatch(/no tiene la especialidad/);
+    // Senpō: los de su familia, no los de otra ni el Modo Sennin.
+    expect(puede({ documento: "tecnicas-senjutsu", arbol: "Senjutsu (Gama)", rama: 3 })).toBeNull();
+    expect(puede({ documento: "tecnicas-senjutsu", arbol: "Senjutsu (Lobos)", rama: 3 })).toMatch(/Senpō de Gama/);
+    expect(puede({ documento: "tecnicas-senjutsu", arbol: null, rama: 1 })).toMatch(/Senpō de Gama/);
+    // Ivan (16-12-2026): sin mejoras en sus Senpō ni en sus técnicas propias.
+    expect(puede({ documento: "tecnicas-senjutsu", arbol: "Senjutsu (Gama)", rama: 3, mejoras: ["Daño"] })).toMatch(/no tiene mejoras/);
     const enma = jefes.find((j) => j.nombre === "Enma")!;
-    expect(motivoTecnicaDeInvocacion({ familia: "Monos", tamano: null, jefe: "Enma", arboles: enma.arboles }, "tecnicas-academia", "Bukijutsu")).toBeNull();
+    expect(puede({ documento: "tecnicas-academia", arbol: "Bukijutsu", rama: 1 }, enma, { familia: "Monos", tamano: null, jefe: "Enma", arboles: enma.arboles })).toBeNull();
+    // Técnicas propias: las que nombra su ficha y son de su familia.
+    const hay = jefes.find((j) => j.nombre === "Hayabusa")!;
+    const aves = { familia: "Aves", tamano: null, jefe: "Hayabusa", arboles: hay.arboles };
+    const inv = (id: string, nombre: string, arbol: string) => puede({ id, nombre, documento: "tecnicas-invocaciones", arbol, rama: 1 }, hay, aves);
+    expect(inv("INAV001R", "Kuchiyose: Taka No Jutsu", "Aves")).toBeNull();
+    expect(inv("INAV201E", "Daikouka", "Aves")).toMatch(/técnicas propias/);
+    expect(inv("INAV101B", "Kuchiyose: Tori", "Aves")).toMatch(/técnicas propias/);
+    // Mejoras: Genbu solo tiene dos «[1] Sigilo» en el Henge Yin.
+    const gen = jefes.find((j) => j.nombre === "Genbu")!;
+    const yin = (n: number) => puede({ documento: "elemento-yin", rama: 3, mejoras: Array(n).fill("[1] Sigilo") }, gen, { familia: "Tortugas", tamano: null, jefe: "Genbu", arboles: gen.arboles });
+    expect(yin(2)).toBeNull();
+    expect(yin(3)).toMatch(/no tiene la mejora/);
+  });
+
+  it("jefe con el golpe grande de su familia, con sus propios atributos", () => {
+    const makami = jefes.find((j) => j.nombre === "Makami")!;
+    const lobos = buscarFamilia(familias, "Lobos")!;
+    const golpe = calcularInvocacion(lobos, "grande", { atributos: makami.atributos, cuerpo: makami.cuerpo, vidaMax: 0 }, sumarBonos([])).golpe;
+    const c = empezarCombate(pj, [rival]);
+    invocar(c, "Takeo", "Makami", { jefe: makami, familia: "Lobos", coste: 90, porTurno: 45, golpe });
+    expect(golpeDeInvocacion(c, "Makami")).toHaveProperty("resumen");
+    const r = resolverAtaque(c, "Makami", "Ren", "ninguna");
+    expect("motivo" in r ? 0 : r.daño).toBeGreaterThan(0);
+  });
+
+  it("invocación normal: solo las de su familia", () => {
+    const lobo = { familia: "Lobos", tamano: "pequeño" as const, arboles: ["invocaciones"] };
+    const t = { id: "INLO002R", nombre: "Surudoi Ha", documento: "tecnicas-invocaciones" };
+    expect(motivoTecnicaDeInvocacion(lobo, { ...t, arbol: "Lobos" })).toBeNull();
+    expect(motivoTecnicaDeInvocacion(lobo, { ...t, arbol: "Gama" })).toMatch(/árbol de invocación/);
+  });
+
+  it("los 13 jefes: cada árbol con sus ramas, y el golpe grande solo si lo dice su ficha", () => {
+    expect(jefes).toHaveLength(13);
+    for (const j of jefes) {
+      expect(j.detalle.length).toBeGreaterThan(1);
+      for (const a of j.detalle) expect(a.ramas.length).toBeGreaterThan(1);
+    }
+    expect(jefes.filter((j) => !j.golpeGrande).map((j) => j.nombre)).toEqual(["Fukasaku", "Shima", "Hebi Hime", "Katsuyu", "Gozan"]);
+  });
+});
+
+describe("Abrazo de Hebi Hime (Ivan, 16-12-2026)", () => {
+  const hebi = () => {
+    const c = empezarCombate(pj, [rival]);
+    const ficha = jefes.find((j) => j.nombre === "Hebi Hime")!;
+    const r = invocar(c, "Takeo", "Hebi Hime", { jefe: ficha, familia: "Serpientes", coste: 90, porTurno: 45 });
+    expect(r).not.toHaveProperty("motivo");
+    return c;
+  };
+  it("muerde con [CCKx1], atrapa y asfixia si no se libera en 2 turnos", () => {
+    const c = hebi();
+    const h = buscarParticipante(c, "Hebi Hime")!;
+    const ren = buscarParticipante(c, "Ren")!;
+    const vida = ren.vida;
+    expect(abrazoDeInvocacion(c, "Hebi Hime")).toHaveProperty("resumen");
+    resolverAtaque(c, "Hebi Hime", "Ren", "ninguna");
+    expect(ren.vida).toBe(vida - h.atributos.CCK);
+    expect(motivoInmovilizado(ren)).toMatch(/Abrazo de Hebi Hime/);
+    // Liberarse: Fuerza de Ren contra el Control de Chakra de ella.
+    expect(resistir(h, ren, "control_fisico", true)).toMatchObject({ atacante: h.atributos.CCK, defensor: 10 });
+    finDeTurno(c);
+    expect(estaInconsciente(ren)).toBe(false);
+    finDeTurno(c);
+    expect(estaInconsciente(ren)).toBe(true);
+  });
+  it("liberarse a tiempo lo suelta; Fukasaku no tiene Abrazo", () => {
+    const c = hebi();
+    abrazoDeInvocacion(c, "Hebi Hime");
+    resolverAtaque(c, "Hebi Hime", "Ren", "ninguna");
+    const ren = buscarParticipante(c, "Ren")!;
+    liberar(ren);
+    finDeTurno(c);
+    finDeTurno(c);
+    expect(estaInconsciente(ren)).toBe(false);
+    expect(abrazoDeInvocacion(c, "Takeo")).toHaveProperty("motivo");
   });
 });

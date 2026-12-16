@@ -91,7 +91,7 @@ export function opcionTecnica(t: Tecnica): OpcionTecnica {
   return {
     nombre: limpio(t.nombre),
     // Sin el ID: no le dice nada al jugador.
-    meta: limpio(meta.replace(/\s*·\s*[A-Z]{4}\d{3}[A-Z]\b.*$/, '')),
+    meta: limpio(meta.replace(/\s*·\s*[A-Z]{3,4}\d{3}[A-Z]\b.*$/, '')),
     descripcion: limpio(descripcion),
     efecto: limpio(efecto.replace(/^\*\*Efecto:\*\*\s*/, '')),
     ...(porSexo.length ? { efectoSexo } : {}),

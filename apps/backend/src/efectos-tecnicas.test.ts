@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { efectosDe, quienAplica } from '@shinobi/motor';
+import { efectoDeVariante, efectosDe, quienAplica, variantesDe } from '@shinobi/motor';
 import { describe, expect, it } from 'vitest';
 
 import { tecnicasPJ } from './documentos.js';
@@ -26,16 +26,9 @@ const LOS_APLICA_CLAUDE = new Set([
   "de chakra drenado por turno · la tela tiene 2 de resistencia.",
   "de chakra por turno · −1 de fuerza durante la infección",
   "de curación realizada",
-  "de daño y empuje (patada)",
   "de daño y lesión (rayo único)",
-  "de daño y lesión grave (dokuyoku no jutsu)",
-  "de daño y lesión grave (gama rinsho)",
-  "de daño y lesión grave (genshi no ikari)",
-  "de daño y lesión grave + 1 por par de brazos (akuma ryoushi kinya)",
+  "de daño y lesión grave + 1 por par de brazos",
   "de daño y lesión grave dentro del cubo",
-  "de inmovilización (kawazu naki)",
-  "de inmovilización (nan no kaizo)",
-  "de reducción de velocidad o destreza",
   "de inmovilización con 2 de control de chakra (kongō fūin",
   "de reducción al jutsu objetivo por turno",
   "de reducción de chakra regenerado (con raiton chakura mōdo)",
@@ -43,8 +36,7 @@ const LOS_APLICA_CLAUDE = new Set([
   "de reducción de daño",
   "de reducción de efectos",
   "de reducción de esquiva",
-  "de reducción de fuerza o destreza",
-  "de reducción de fuerza y velocidad y mitad de chakra máximo (kuroyuketsu)",
+  "de reducción de fuerza y velocidad y mitad de chakra máximo",
   "de reducción de inteligencia y percepción",
   "de reducción de nivel",
   "de reducción de reacción del enemigo",
@@ -60,16 +52,12 @@ const LOS_APLICA_CLAUDE = new Set([
   "de reducción de velocidad en vuelo",
   "de reducción de velocidad mientras estén dentro.",
   "de reducción de velocidad por parálisis",
-  "de reducción de visión",
   "de resistencia al sangrado",
   "de resistencia y disminución de sangrado y lesión por punto invertido",
-  "de sangrado o lesión",
   "de sigilo por mareo",
   "de tenketsu por bloqueo",
   "de turnos de restricción",
   "de velocidad por autolesión",
-  "de velocidad y sangrado en modo santoro",
-  "de velocidad y sangrado en modo sotoro",
 ]);
 
 describe('técnicas que cambian según el sexo (Kamizuru)', () => {
@@ -85,6 +73,12 @@ describe('técnicas que cambian según el sexo (Kamizuru)', () => {
   });
 });
 
+/** Cada forma de una línea de Efecto: con variantes, Claude dice cuál y el motor toma solo esa. */
+const formasDe = (efecto: string): string[] => {
+  const variantes = variantesDe(efecto);
+  return variantes.length ? variantes.map((v) => efectoDeVariante(efecto, v) as string) : [efecto];
+};
+
 describe('efectos de las técnicas y el motor (normas 14)', () => {
   it('todo efecto de la normas 14 de los docs de técnicas lo reconoce el motor o está en la lista de Claude', async () => {
     const desconocidos = new Set<string>();
@@ -92,7 +86,7 @@ describe('efectos de las técnicas y el motor (normas 14)', () => {
     for (const id of (await tecnicasPJ(rutaDocs)).keys()) {
       const t = await tecnicaParaUso(rutaDocs, id);
       if ('motivo' in t) continue;
-      const efectos = [...efectosDe(t.efecto, atr, 1), ...t.mejorasRama.flatMap((m) => efectosDe(m.efecto, atr, 1))];
+      const efectos = [t.efecto, ...t.mejorasRama.map((m) => m.efecto)].flatMap(formasDe).flatMap((x) => efectosDe(x, atr, 1));
       for (const e of efectos) {
         if (e.valor === null || !EFECTO_NORMAS_14.test(e.tipo) || quienAplica(e.tipo)) continue;
         const k = e.tipo.toLowerCase().trim();

@@ -3,7 +3,6 @@ import {
   buscarParticipante,
   cambiarTamano,
   chakraRegenerado,
-  desactivarMantenida,
   empezarCombate,
   entablarTaijutsu,
   romperEntablado,
@@ -19,6 +18,8 @@ import {
   intentarHuir,
   liberar,
   reduccionDeteccion,
+  reduccionVision,
+  desactivarTecnica,
   cambiarRespiracion,
   gastarAccion,
   gastarHide,
@@ -47,8 +48,8 @@ import {
   calcularInvocacion,
   caparazonDeInvocacion,
   desinvocar,
-  fichasDeJefes,
   golpeDeInvocacion,
+  abrazoDeInvocacion,
   invocar,
   leerFamilias,
   retirarInvocaciones,
@@ -58,6 +59,7 @@ import {
   type FamiliaInvocacion,
   resistenciasDeFicha,
   bonosDeFicha,
+  aplicarPasivasPermanentes,
   contraataquesDeFicha,
   prepararRecursos,
   type TamanoInvocacion,
@@ -66,6 +68,7 @@ import {
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
 import { especialidadesDeNPC, especialidadesDelPJ } from '../especialidades.js';
+import { especialidadesDeJefe, fichaDeJefe, tecnicasDeJefe } from '../jefes.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
 import { basesDelPJ, pasivasDelPJ } from '../pasivas.js';
@@ -217,6 +220,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         }));
         const r = resistenciasDeFicha(pasivas.flatMap((x) => x.efectos));
         if (r) pj.resistencias = r;
+        // Pasivas que suben siempre una estadística (Jinsoku: Velocidad).
+        aplicarPasivasPermanentes(pj, pasivas);
         // Bonos de Daño de sus pasivas (Kyodai Sensu: +Daño a sus Fuuton), todo el combate.
         pj.efectos.push(...bonosDeFicha(pasivas));
         // Contraataques de su jutsu base (Origami: quien le golpea cuerpo a cuerpo se hiere), todo el combate.
@@ -342,7 +347,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; más la comparativa de su técnica). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -374,7 +379,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const DEF = { control_fisico: 'FUE', control_mental: 'DES', ilusion: 'CCK' } as const;
       return {
         ...r,
-        comparan: `${NOMBRE[atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
+        comparan: `${r.conSuTecnica ? `La comparativa de ${a.ultima!.nombre}` : NOMBRE[atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
         resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
       };
     },
@@ -416,7 +421,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       // Normas 13.6: las técnicas mantenidas del buscador (dōjutsu, sensoriales) restan solas.
       const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador')) : 0;
-      const r = tiradaSigilo(oculto.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, busca.valor);
+      // Reducción de Visión del buscador: busca con menos Sigilo (Ivan, 16-12-2026).
+      const vision = c ? reduccionVision(participante(c, d.buscador, 'buscador')) : 0;
+      const r = tiradaSigilo(oculto.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision));
       if (c) await guardarCombate(ctx, c);
       return {
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo} = ${r.oculto}`,
@@ -429,7 +436,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
   const desactivar: Herramienta = {
     definicion: {
       name: 'desactivar_tecnica',
-      description: 'Desactiva una técnica mantenida de un participante. Entra en cooldown 1 turno (normas 13.1).',
+      description: 'Desactiva una técnica de un participante: la mantenida entra en cooldown 1 turno (normas 13.1); la que no se mantiene y sigue activa hasta el final del combate (Ressōshiki, Henjinshiki…) se quita.',
       input_schema: esquema({ usuario: { type: 'string' }, id: { type: 'string' } }),
       strict: true,
     },
@@ -437,7 +444,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const c = enCombate(ctx);
       const d = (e ?? {}) as Record<string, unknown>;
       const p = participante(c, d.usuario, 'usuario');
-      if (!desactivarMantenida(p, texto(d.id, 'id').toUpperCase())) throw new ErrorHerramienta(`${p.nombre} no mantiene esa técnica.`);
+      if (!desactivarTecnica(p, texto(d.id, 'id').toUpperCase())) throw new ErrorHerramienta(`${p.nombre} no tiene activa esa técnica.`);
       await guardarCombate(ctx, c);
       return { estado: estadoCombate(c) };
     },
@@ -657,10 +664,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'invocacion',
       description:
-        'Invocaciones en combate (tecnicas-invocaciones.md), con el motor. accion «invocar»: el invocador (PJ o NPC con pacto) gasta una acción y el Chakra de invocar; la invocación entra en el combate en su bando y él paga su mantenimiento en fin_de_turno. Las normales (tamano pequeño, mediano o grande; el mediano y el grande necesitan su mejora de desbloqueo) usan los atributos del invocador y la tabla de su familia: Vida en % de la suya, Velocidad, Sigilo, daño, veneno. mejoras: posiciones (0-5) en la tabla de la rama 1 de su árbol que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón), con su coste. Si no lo pasas, el PJ usa y paga todas las que tiene compradas (máximo 5); pasa [] solo si el jugador dice que no las paga, o una lista si elige algunas. jefe: el nombre de un jefe (Fukasaku, Katsuyu, Enma…) si el invocador tiene su especialidad: lucha con su propia ficha; antes, decide si acude (no vienen por capricho). accion «atacar»: la invocación normal golpea con el daño de su tamaño (gasta una acción del invocador; luego resolver_ataque con la invocación como atacante). Las técnicas de la invocación (las de su árbol, o las de la ficha del jefe) se lanzan con tecnica_npc usando su nombre: gastan las acciones y el Chakra del invocador. accion «caparazon» (tortugas): suma la Resistencia del caparazón. accion «desinvocar»: la retira. Se desinvoca sola a 0 de Vida o si el invocador no puede mantenerla. familia: solo para un NPC sin pacto guardado.',
+        'Invocaciones en combate (tecnicas-invocaciones.md), con el motor. accion «invocar»: el invocador (PJ o NPC con pacto) gasta una acción y el Chakra de invocar; la invocación entra en el combate en su bando y él paga su mantenimiento en fin_de_turno. Las normales (tamano pequeño, mediano o grande; el mediano y el grande necesitan su mejora de desbloqueo) usan los atributos del invocador y la tabla de su familia: Vida en % de la suya, Velocidad, Sigilo, daño, veneno. mejoras: posiciones (0-5) en la tabla de la rama 1 de su árbol que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón), con su coste. Si no lo pasas, el PJ usa y paga todas las que tiene compradas (máximo 5); pasa [] solo si el jugador dice que no las paga, o una lista si elige algunas. jefe: el nombre de un jefe (Fukasaku, Katsuyu, Enma…) si el invocador tiene su especialidad: lucha con su propia ficha; antes, decide si acude (no vienen por capricho). Al invocarlo, «tecnicas» dice las únicas que puede lanzar. accion «atacar»: la invocación normal (o el jefe que tenga «golpe») golpea con el daño de su tamaño (gasta una acción del invocador; luego resolver_ataque con la invocación como atacante). Las técnicas de la invocación (las de su árbol, o las de la ficha del jefe) se lanzan con tecnica_npc usando su nombre: gastan las acciones y el Chakra del invocador. accion «abrazo» (Hebi Hime, si está en su ficha): agarra y muerde a un objetivo a menos de 2 m (gasta una acción del invocador; luego resolver_ataque); si llega, queda atrapado: se libera con resistir_control y liberandose (su Fuerza contra el Control de Chakra de ella, +10 por turno) y si no lo logra en 2 turnos cae inconsciente por asfixia (fin_de_turno). Si cae a 0 de Vida, ella se lo traga y desaparece (lo narras tú). accion «caparazon» (tortugas): suma la Resistencia del caparazón. accion «desinvocar»: la retira. Se desinvoca sola a 0 de Vida o si el invocador no puede mantenerla. familia: solo para un NPC sin pacto guardado.',
       input_schema: esquema(
         {
-          accion: { type: 'string', enum: ['invocar', 'atacar', 'caparazon', 'desinvocar'] },
+          accion: { type: 'string', enum: ['invocar', 'atacar', 'abrazo', 'caparazon', 'desinvocar'] },
           invocador: { type: 'string' },
           nombre: { type: 'string', description: 'Nombre de la invocación en el combate (por defecto, el del jefe o «Familia tamaño»).' },
           tamano: { type: 'string', enum: ['pequeño', 'mediano', 'grande'] },
@@ -678,7 +685,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const accion = String(d.accion ?? '');
       if (accion !== 'invocar') {
         const nombre = texto(d.nombre, 'nombre');
-        const r = accion === 'atacar' ? golpeDeInvocacion(c, nombre) : accion === 'caparazon' ? caparazonDeInvocacion(c, nombre) : accion === 'desinvocar' ? desinvocar(c, nombre) : { motivo: '«accion» debe ser invocar, atacar, caparazon o desinvocar' };
+        const r = accion === 'atacar' ? golpeDeInvocacion(c, nombre) : accion === 'abrazo' ? abrazoDeInvocacion(c, nombre) : accion === 'caparazon' ? caparazonDeInvocacion(c, nombre) : accion === 'desinvocar' ? desinvocar(c, nombre) : { motivo: '«accion» debe ser invocar, atacar, abrazo, caparazon o desinvocar' };
         if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
         await guardarCombate(ctx, c);
         return { resumen: r.resumen, estado: estadoCombate(c) };
@@ -701,12 +708,27 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           const ok = comprobarEnFicha(datosPJ, t, []);
           if ('motivo' in ok) throw new ErrorHerramienta(ok.motivo);
         }
-        const ficha = fichasDeJefes(await leerDoc(ctx.rutaDocs, 'personajes-del-mundo.md')).find((x) => j.nombre.startsWith(x.nombre) || x.nombre.startsWith(j.nombre));
+        const ficha = await fichaDeJefe(ctx.rutaDocs, j.nombre);
         if (!ficha) throw new ErrorHerramienta(`No encuentro la ficha de ${j.nombre} en personajes-del-mundo.md.`);
-        const r = invocar(c, inv.nombre, typeof d.nombre === 'string' && d.nombre.trim() ? d.nombre.trim() : ficha.nombre, { jefe: ficha, familia: fam.nombre, coste: j.coste, porTurno: j.porTurno });
+        const r = invocar(c, inv.nombre, typeof d.nombre === 'string' && d.nombre.trim() ? d.nombre.trim() : ficha.nombre, {
+          jefe: ficha,
+          familia: fam.nombre,
+          coste: j.coste,
+          porTurno: j.porTurno,
+          especialidades: await especialidadesDeJefe(ctx.rutaDocs, ficha),
+          // «Además de los ataques de un gato grande»: el golpe grande de su familia con los atributos del jefe.
+          ...(ficha.golpeGrande ? { golpe: calcularInvocacion(fam, 'grande', { atributos: ficha.atributos, cuerpo: ficha.cuerpo, vidaMax: 0 }, sumarBonos([])).golpe } : {}),
+        });
         if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
         await guardarCombate(ctx, c);
-        return { resumen: r.resumen, arboles: ficha.arboles, estado: estadoCombate(c) };
+        const golpe = r.invocacion.invocacion!.golpe;
+        return {
+          resumen: r.resumen,
+          arboles: ficha.arboles,
+          tecnicas: (await tecnicasDeJefe(ctx.rutaDocs, r.invocacion.invocacion!, ficha)).map((x) => `${x.nombre} (${x.id})`),
+          ...(golpe ? { golpe: golpe.map((x) => `${x.valor} ${x.tipo}`).join(', ') } : {}),
+          estado: estadoCombate(c),
+        };
       }
       const tamano = (typeof d.tamano === 'string' && TAMANOS_INVOCACION.includes(d.tamano as TamanoInvocacion) ? d.tamano : 'pequeño') as TamanoInvocacion;
       const rama = await tecnicaParaUso(ctx.rutaDocs, `IN${fam.codigo}001R`);

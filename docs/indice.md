@@ -188,6 +188,14 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 14 de diciembre (motor, resistencias):** al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida (normas 14).
 **Decisión del 14 de diciembre (motor, unidades):** lo que va «por Enjambre», «por Clon» o «por Senbon» se multiplica por las que se mandan, hasta el máximo de la ficha; el daño repartido se divide entre los blancos (normas 14).
 
+**Cambio del 16 de diciembre (motor, bonos):** el motor suma los bonos que faltaban: mejoras de varias estadísticas (Tokage, Shiryokugan, Hi No Tsuyosa), a aliados (Presto, jalea real), Daño o Resistencia del clan, defensas Jiton, Resistencia a Katon, Velocidad permanente Jinsoku (normas 14), comparativas propias (Agarre, Hakke…) y bonos al liberarse (normas 13.8).
+
+**Decisión del 16 de diciembre (motor, jefes de invocación):** las técnicas de cada jefe van asociadas a su ficha (`personajes-del-mundo.md`, sección 6): ramas, mejoras y especialidades de sus árboles, técnicas propias y los Senpō de su familia (sin mejoras); ninguna más. El Abrazo de Hebi Hime lo aplica el motor. Si la ficha lo dice, tiene también el golpe de la invocación grande de su familia.
+
+**Decisión del 16 de diciembre (motor, visión y Yang):** la Reducción de Visión resta su valor al potencial de Esquiva y al Sigilo con el que se busca; una técnica sin mantenimiento ni duración (Ressōshiki, Henjinshiki) dura hasta que el usuario la desactive o acabe el combate; la manta de Henjinshiki, además, hasta que se rompa (normas 14).
+
+**Cambio del 16 de diciembre (motor, efectos a elegir):** «Reducción de Fuerza o Destreza» (Nikutaishihai de los Yamanaka y sus mejoras) y los tres cortes del Sutoraiki de los Tajuken (Repartidos, Pierna o Brazo) son variantes: Claude dice cuál y el motor la aplica (normas 14).
+
 **Decisión del 16 de diciembre (motor, medidores de clan):** el motor lleva la Gordura (Akimichi, 20 + [MCCKx1]; suma 1 de Daño por punto invertido), la Hidratación (Hōzuki, su Tenketsu) y el Furor (Shijin, cargas de los Senritsu que consume Bis) (normas 14).
 
 **Decisión del 16 de diciembre (motor, Daño o Resistencia y modos):** «Daño o Resistencia» y «Daño/Resistencia» suman al Daño si la técnica daña y a la Resistencia si crea o defiende; «Daño y Resistencia», a los dos; «en modo Sotoro / Santoro» de los Inuzuka son variantes; «Velocidad y Sangrado/Empuje», X a los dos (normas 14).

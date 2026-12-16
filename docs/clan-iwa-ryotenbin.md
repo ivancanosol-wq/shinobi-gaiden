@@ -8,7 +8,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Jinton: Mōmoku** (Ninjutsu · Nivel cero · 15 de Chakra · RYOT101B)
   - Con un sello de manos en forma de cuadrado, el shinobi dispara por el hueco una ráfaga de polvo a los ojos del oponente, a 2 metros de distancia, que lo ciega durante 1 turno (2 turnos con mayor dominio). Los Ryotenbin pueden flotar ligeramente: en el aire ganan ventaja de Velocidad.
-  - **Efecto:** [MDESx1] de Reducción de Visión
+  - **Efecto:** [MDESx1] de Reducción de Visión (1 turno)
 
 ### Rama 1
 
@@ -20,7 +20,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Jinton: Jinmu No Kiri** (Especialidad · Nivel 3 · 45 de Chakra · RYOT101E)
   - Una niebla de polvo en cono de 10 metros hiere y ciega durante 1 turno a quienes alcanza.
-  - **Efecto:** [CCKx1] de Daño - [MDESx1] de Reducción de Visión
+  - **Efecto:** [CCKx1] de Daño - [MDESx1] de Reducción de Visión (1 turno)
 - **Jinton: Genkai Hakuri No Jutsu** (Especialidad · Nivel 4 · 120 de Chakra · RYOT102E)
   - Demuestra el verdadero potencial del elemento Jinton. En dos segundos, el usuario crea entre sus manos un cubo de chakra con una esfera en su centro y lo lanza hacia el objetivo mientras crece hasta los 3 metros de arista justo al llegar. Atrapa al oponente y estalla, desintegrando a nivel molecular todo lo que hay en su interior sin afectar al exterior, pues las paredes del cubo lo impiden. Al terminar el cubo desaparece.
   - **Efecto:** [CCKx2] de Daño y Lesión grave dentro del cubo

@@ -432,7 +432,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 
 - **Senpō: Doku-Kyū Shotto** (Especialidad · Nivel 4 · 60 de Chakra · SPSA302E)
   - Requiere el Modo Sennin Imperfecto. El usuario forma 4 esferas de 50 centímetros que alcanzan hasta 50 metros; al impactar destilan un gas venenoso de 5 metros de radio que nubla la visión (no se ve a más de 5 metros). El gas dura 4 turnos, daña a quien esté dentro (salvo al usuario) y se disipa con Fuuton o jutsus que muevan masas de aire.
-  - **Efecto:** [MCCKx1] de Daño por Turno - [MCCKx5] de Radio - [MDESx2] de Reducción de Visión
+  - **Efecto:** [MCCKx1] de Daño por Turno - [MCCKx5] de Radio - [MDESx2] de Reducción de Visión (4 turnos)
 
 - **Senpō: Dokubutsu Kyūnyū / Doku Kikan No Gisei** (Especialidad · Nivel 5 · 35 de Chakra por Turno (Dokubutsu Kyūnyū), 100 de Chakra (Doku Kikan No Gisei) · SPSA303E)
   - Requiere el Modo Sennin Perfecto. Dokubutsu Kyūnyū: el usuario controla por completo el veneno de la salamandra, es inmune a él y su sistema respiratorio, imbuido de la sustancia, lo exhala de forma pasiva en 1,5 metros; requiere 2 segundos de concentración. Doku Kikan No Gisei: tras un turno de concentración, el usuario reúne todo el veneno de su organismo en una bolsa de 30 centímetros y la deja caer: el veneno se esparce en segundos en 35 metros de radio y dura 2 turnos.

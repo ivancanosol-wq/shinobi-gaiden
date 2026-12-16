@@ -195,12 +195,14 @@ export interface DatosInvocacion {
   tamano: TamanoInvocacion | null;
   /** Jefe: su nombre. */
   jefe?: string;
-  /** Golpe de la tabla, ya calculado (normales). */
+  /** Golpe de la tabla, ya calculado (normales, y jefes cuya ficha lo dice). */
   golpe?: EfectoCalculado[];
   /** Resistencia del caparazón (tortugas) al usar esa acción. */
   caparazon?: number;
   /** Árboles con los que lanza técnicas (jefes) o «invocaciones» (normales). */
   arboles: string[];
+  /** Su ficha tiene el Abrazo (Hebi Hime): agarra, muerde y asfixia. */
+  abrazo?: boolean;
 }
 
 export interface InvocacionCalculada {
@@ -285,6 +287,30 @@ export interface FichaJefe {
   cuerpo: Cuerpo;
   /** Árboles de su ficha («Suiton», «Fuuton»…); los Senpō, en tecnicas-senjutsu.md. */
   arboles: string[];
+  /** «Detalle de árboles»: ramas, mejoras y especialidades. */
+  detalle: ArbolJefe[];
+  /** «Técnicas propias» de su ficha: las de su familia que sabe lanzar. Vacío si no las dice. */
+  propias: string;
+  /** Su ficha le da también «los ataques de» la invocación grande de su familia. */
+  golpeGrande: boolean;
+}
+
+export interface ArbolJefe {
+  arbol: string;
+  ramas: { rama: number; nivel: number; mejoras: "todas" | string[] }[];
+  especialidades: string[];
+}
+
+/** «- **Doton** (base: Doton): rama 1 (…) a nivel 3 (las 6 mejoras); … Especialidades: A, B.» */
+function arbolDeJefe(linea: string): ArbolJefe | null {
+  const m = /^\s*- \*\*([^*]+)\*\* \(base:[^)]*\): (.+?)\. Especialidades: (.+?)\.?\s*$/.exec(linea);
+  if (!m) return null;
+  const ramas = [...m[2]!.matchAll(/rama (\d) \([^)]*\) a nivel (\d)(?: \(las 6 mejoras\)|: ([^;]+))?/g)].map((r) => ({
+    rama: Number(r[1]),
+    nivel: Number(r[2]),
+    mejoras: r[3] ? r[3].split(",").map((x) => x.trim()) : ("todas" as const),
+  }));
+  return { arbol: m[1]!.trim(), ramas, especialidades: m[3]!.split(",").map((x) => x.trim()) };
 }
 
 export function fichasDeJefes(texto: string): FichaJefe[] {
@@ -298,30 +324,81 @@ export function fichasDeJefes(texto: string): FichaJefe[] {
     const atr = /\| Atributos \| FUE (\d+).*?DES (\d+).*?CCK (\d+).*?INT (\d+)/.exec(f);
     const cue = /\| Cuerpo[^|]*\| Salud (\d+) · Velocidad (\d+) · Tenketsu (\d+) · Sigilo (\d+)/.exec(f);
     if (!nombre || !atr || !cue) continue;
-    const arboles = [...f.matchAll(/^\s*- \*\*([^*]+)\*\* \(base:/gm)].map((m) => m[1]!.trim());
+    const detalle = f.split("\n").map(arbolDeJefe).filter((x): x is ArbolJefe => !!x);
+    const propias = /^- \*\*Técnicas propias:\*\* (.+)$/m.exec(f)?.[1]?.trim() ?? "";
     res.push({
       nombre,
       atributos: { FUE: +atr[1]!, DES: +atr[2]!, CCK: +atr[3]!, INT: +atr[4]! },
       cuerpo: { salud: +cue[1]!, velocidad: +cue[2]!, tenketsu: +cue[3]!, sigilo: +cue[4]! },
-      arboles,
+      arboles: detalle.map((x) => x.arbol),
+      detalle,
+      propias: propias.replace(/,? además de los ataques de .+$/, "").replace(/\.$/, ""),
+      golpeGrande: /además de los ataques de un|y los de un huargo/.test(propias),
     });
   }
   return res;
 }
 
+/** Técnica que quiere lanzar una invocación, leída de los docs. */
+export interface TecnicaDeInvocacion {
+  id: string;
+  nombre: string;
+  /** «elemento-suiton», «tecnicas-invocaciones»… */
+  documento: string;
+  /** Árbol dentro de un documento compartido: «Taijutsu», «Gama», «Senjutsu (Gama)». */
+  arbol?: string | null;
+  rama?: number | null;
+  /** Nombres de las mejoras de rama que aplica. */
+  mejoras?: string[];
+}
+
+/** «Kuchiyose: Taka No Jutsu» → «taka no jutsu» (las fichas lo escriben sin «Kuchiyose:»). */
+const nombrePropia = (n: string) => normal(n).replace(/^kuchiyose: /, "");
+
 /**
- * ¿Puede la invocación lanzar esa técnica? Los jefes, las de los árboles de su
- * ficha y sus Senpō (tecnicas-senjutsu.md); las normales, las de su árbol de
- * invocación (tecnicas-invocaciones.md).
+ * ¿Puede la invocación lanzar esa técnica? (Ivan, 14 y 16-12-2026: las técnicas
+ * van asociadas a su ficha.)
+ * - Jefes: las ramas, mejoras y especialidades de su ficha, sus «Técnicas propias»
+ *   (las de su familia que nombra) y los Senpō de su familia.
+ * - Normales: las del árbol de invocación de su familia.
  */
-export function motivoTecnicaDeInvocacion(d: DatosInvocacion, documento: string, arbolAcademia?: string | null): string | null {
-  const doc = normal(documento).replace(/\.md$/, "");
-  if (d.jefe) {
-    if (doc === "tecnicas-senjutsu") return null;
-    const ok = d.arboles.some((a) =>
-      doc === "tecnicas-academia" ? normal(a) === normal(arbolAcademia ?? "") || (normal(a) === "defensa" && /^defens/.test(normal(arbolAcademia ?? ""))) : doc === `elemento-${normal(a)}`,
-    );
-    return ok ? null : `${d.jefe} lucha con su ficha: solo lanza técnicas de ${d.arboles.join(", ") || "sus árboles"} y sus Senpō.`;
+export function motivoTecnicaDeInvocacion(d: DatosInvocacion, t: TecnicaDeInvocacion, jefe?: FichaJefe): string | null {
+  const doc = normal(t.documento).replace(/\.md$/, "");
+  const arbol = normal(t.arbol ?? "");
+  const deSuFamilia = doc === "tecnicas-invocaciones" && arbol === normal(d.familia);
+  if (!d.jefe) return deSuFamilia ? null : "Una invocación sin ficha solo lanza técnicas de su árbol de invocación (" + d.familia + ").";
+  if (!jefe) return "No encuentro la ficha de " + d.jefe + " en personajes-del-mundo.md.";
+  const no = (por: string) => d.jefe + " lucha con su ficha: " + por;
+  const tiene = jefe.arboles.join(", ") + (jefe.propias ? "; propias: " + jefe.propias : "") + "; y los Senpō de " + d.familia;
+  // Ivan (16-12-2026): los jefes no tienen mejoras en sus técnicas propias ni en sus Senpō.
+  if ((doc === "tecnicas-senjutsu" || doc === "tecnicas-invocaciones") && t.mejoras?.length) {
+    return no("no tiene mejoras en sus técnicas propias ni en sus Senpō; lánzala sin mejoras.");
   }
-  return doc === "tecnicas-invocaciones" ? null : "Una invocación sin ficha solo lanza técnicas de su árbol de invocación (las de rama que la piden).";
+  if (doc === "tecnicas-senjutsu") {
+    return arbol === normal("Senjutsu (" + d.familia + ")") ? null : no("del Senjutsu solo tiene los Senpō de " + d.familia + ".");
+  }
+  if (doc === "tecnicas-invocaciones") {
+    const n = nombrePropia(t.nombre);
+    const suya = deSuFamilia && !/101B$/.test(t.id) && normal(jefe.propias).split(/, | y |[;.(]/).some((x) => x.trim() === n);
+    return suya ? null : no("«" + t.nombre + "» no está en sus técnicas propias. Tiene: " + tiene + ".");
+  }
+  const a = jefe.detalle.find((x) =>
+    doc === "tecnicas-academia" ? normal(x.arbol) === arbol || (normal(x.arbol) === "defensa" && /^defens/.test(arbol)) : doc === "elemento-" + normal(x.arbol),
+  );
+  if (!a) return no("«" + t.nombre + "» no es de sus árboles. Tiene: " + tiene + ".");
+  if (/E$/.test(t.id) && !a.especialidades.some((x) => normal(x) === normal(t.nombre))) {
+    return no("no tiene la especialidad «" + t.nombre + "». De " + a.arbol + " tiene: " + a.especialidades.join(", ") + ".");
+  }
+  if (!t.rama) return null;
+  const rama = a.ramas.find((x) => x.rama === t.rama);
+  // La academia conoce sus tres ramas (normas 10); en el resto hace falta tenerla.
+  if (!rama && doc !== "tecnicas-academia") return no("no tiene la rama " + t.rama + " de " + a.arbol + ".");
+  if (rama?.mejoras === "todas") return null;
+  const quedan = (rama?.mejoras ?? []).map(normal);
+  for (const m of t.mejoras ?? []) {
+    const k = quedan.indexOf(normal(m));
+    if (k < 0) return no("no tiene la mejora «" + m + "» de la rama " + t.rama + " de " + a.arbol + ". Tiene: " + (rama?.mejoras ?? []).join(", ") + ".");
+    quedan.splice(k, 1);
+  }
+  return null;
 }

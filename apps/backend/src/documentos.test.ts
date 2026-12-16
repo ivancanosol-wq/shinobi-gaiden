@@ -30,6 +30,8 @@ describe('trocear', () => {
 describe('técnicas por ID', () => {
   it('encuentra técnicas de clan, academia e invocaciones, sin las de NPC', async () => {
     const t = await tecnicasPJ(rutaDocs);
+    // El Yin lleva tres letras en el ID.
+    expect(t.get('YIN303E')?.nombre).toBe('Iatsu No Kao');
     expect(t.get('HYUG101B')!.nombre).toContain('Byakugan');
     expect(t.get('INGA001R')!.nombre).toBe('Gamagakure No Jutsu');
     expect(t.get('TAIJ101B')).toBeDefined();

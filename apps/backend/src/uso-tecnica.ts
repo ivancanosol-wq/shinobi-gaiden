@@ -44,14 +44,8 @@ export function segunSexo(t: TecnicaParaUso, sexo: 'masculino' | 'femenino' | nu
   return { ...t, efecto: e };
 }
 
-export async function tecnicaParaUso(rutaDocs: string, id: string): Promise<TecnicaParaUso | { motivo: string }> {
-  const clave = id.trim().toUpperCase();
-  const tecnica = (await tecnicasPJ(rutaDocs)).get(clave);
-  if (!tecnica) return { motivo: `No hay ninguna técnica con el ID «${clave}». Búscala con leer_tecnica o leer_documento.` };
-  const linea = tecnica.texto.split('\n')[0] ?? '';
-  const parentesis = new RegExp(`\\((.*·\\s*${clave})\\)`).exec(linea)?.[1];
-  const datos = parentesis ? leerDatosTecnica(parentesis) : null;
-  if (!datos) return { motivo: `No se ha podido leer el coste de «${tecnica.nombre}»; usa cambiar_vida_chakra.` };
+/** Documento, árbol dentro de un documento compartido y rama de una técnica. */
+export function lugarDeTecnica(tecnica: Tecnica): Pick<TecnicaParaUso, 'documento' | 'arbolAcademia' | 'rama'> {
   const documento = tecnica.documento.replace(/\.md$/, '');
   const partes = tecnica.lugar.split('›').map((s) => s.trim());
   const pactoSenpo = documento === 'tecnicas-senjutsu' ? /pacto de ([^:]+)/i.exec(partes[1] ?? '')?.[1]?.trim() : undefined;
@@ -63,7 +57,20 @@ export async function tecnicaParaUso(rutaDocs: string, id: string): Promise<Tecn
         : pactoSenpo
           ? `Senjutsu (${pactoSenpo})`
           : null;
+  // En el título, la rama de una Senpō es la última («Rama 3 del pacto… › Rama 3»).
   const rama = Number(/Rama (\d)/.exec(tecnica.lugar)?.[1]) || null;
+  return { documento, arbolAcademia, rama };
+}
+
+export async function tecnicaParaUso(rutaDocs: string, id: string): Promise<TecnicaParaUso | { motivo: string }> {
+  const clave = id.trim().toUpperCase();
+  const tecnica = (await tecnicasPJ(rutaDocs)).get(clave);
+  if (!tecnica) return { motivo: `No hay ninguna técnica con el ID «${clave}». Búscala con leer_tecnica o leer_documento.` };
+  const linea = tecnica.texto.split('\n')[0] ?? '';
+  const parentesis = new RegExp(`\\((.*·\\s*${clave})\\)`).exec(linea)?.[1];
+  const datos = parentesis ? leerDatosTecnica(parentesis) : null;
+  if (!datos) return { motivo: `No se ha podido leer el coste de «${tecnica.nombre}»; usa cambiar_vida_chakra.` };
+  const { documento, arbolAcademia, rama } = lugarDeTecnica(tecnica);
   let mejorasRama: MejoraTecnica[] = [];
   if (rama) {
     const t = await textoRama(rutaDocs, documento, arbolAcademia ?? '', rama).catch(() => null);
@@ -121,7 +128,7 @@ export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: num
   );
   if (!arbol) return { motivo: `El PJ no tiene el árbol de «${t.tecnica.nombre}» (${t.tecnica.lugar}).` };
   // Una especialidad solo la usa quien la ha aprendido (Ivan, 13-12-2026).
-  if (/^[A-Z]{4}\d{3}E$/.test(t.tecnica.id) && !lista(arbol.especialidades).some((x) => normalizar(cadena(x)) === normalizar(t.tecnica.nombre))) {
+  if (/^[A-Z]{3,4}\d{3}E$/.test(t.tecnica.id) && !lista(arbol.especialidades).some((x) => normalizar(cadena(x)) === normalizar(t.tecnica.nombre))) {
     return { motivo: `El PJ no ha aprendido la especialidad «${t.tecnica.nombre}» (se aprende en una misión de aprendizaje).` };
   }
   if (!t.rama) return indices.length ? { motivo: 'El jutsu base no tiene mejoras de rama.' } : { arboles };

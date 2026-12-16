@@ -213,6 +213,35 @@ describe('herramientas del narrador', () => {
     await expect(h('fin_de_turno').ejecutar({})).rejects.toThrow(/No hay ningún combate/);
   });
 
+  it('efectos a elegir: «variante» decide la estadística, también en las mejoras (patrón 6)', async () => {
+    const { h } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ino', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
+    // Nikutaishihai (Yamanaka) con su mejora [MINTx1] (la 3).
+    await expect(h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YAMA001R', mejoras: [3] })).rejects.toThrow(/variantes: Fuerza, Destreza/);
+    const y = (await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YAMA001R', mejoras: [3], variante: 'Destreza' })) as { efectos: string[] };
+    expect(y.efectos).toHaveLength(1);
+    expect(y.efectos[0]).toMatch(/de Reducción de Destreza$/);
+    // Sutoraiki (Tajuken): repartidos no reduce nada; a la pierna, Velocidad; al brazo, Destreza.
+    await h('fin_de_turno').ejecutar({});
+    await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'TAJU102E', mejoras: [], variante: 'Pierna' });
+    const r = (await h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Hinoka', defensa: 'ninguna' })) as { daño: number; efectos: unknown };
+    expect(r.daño).toBe(25);
+    expect(JSON.stringify(r.efectos)).toContain('Reducción de Velocidad');
+    expect(JSON.stringify(r.efectos)).not.toContain('Destreza');
+    // Henjinshiki y Ressōshiki (Yang): Sangrado o Lesión, con los textos de los docs.
+    await h('fin_de_turno').ejecutar({});
+    await expect(h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YANG202E', mejoras: [] })).rejects.toThrow(/variantes: Sangrado, Lesión/);
+    const m = await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YANG201E', mejoras: [], variante: 'Lesión' });
+    expect(JSON.stringify(m)).toContain('manta con 25 de Resistencia');
+    const s = await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YANG202E', mejoras: [], variante: 'Sangrado' });
+    expect(JSON.stringify(s)).toContain('a cuerpo a cuerpo para Ino, hasta el final del combate');
+    // Mōmoku (Ryotenbin): la Reducción de Visión dura 1 turno.
+    await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'RYOT101B', mejoras: [] });
+    const v = (await h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Hinoka', defensa: 'ninguna' })) as { efectos: string[] };
+    expect(v.efectos).toEqual(['Reducción de Visión 1']);
+  });
+
   it('invocaciones: la normal con la tabla de su familia, el jefe con su ficha (tecnicas-invocaciones.md)', async () => {
     const datos = {
       arboles: [
@@ -244,10 +273,14 @@ describe('herramientas del narrador', () => {
     expect(solo.resumen).toContain('Cuesta 20 de Chakra');
     await h('invocacion').ejecutar({ accion: 'desinvocar', nombre: 'Gamatatsu' });
     // El jefe, con su ficha y sus árboles (Suiton y Fuuton).
-    const f = (await h('invocacion').ejecutar({ accion: 'invocar', jefe: 'Fukasaku' })) as { resumen: string; arboles: string[] };
+    const f = (await h('invocacion').ejecutar({ accion: 'invocar', jefe: 'Fukasaku' })) as { resumen: string; arboles: string[]; tecnicas: string[] };
+    expect(f.tecnicas).toContain('Senpō: Goemon (SPGA303E)');
+    expect(f.tecnicas.some((x) => /SPLO|KATO/.test(x))).toBe(false);
     expect(f.resumen).toContain('655 PV');
     expect(f.arboles).toEqual(['Suiton', 'Fuuton']);
     await expect(h('tecnica_npc').ejecutar({ npc: 'Fukasaku', id: 'KATO001R', mejoras: [] })).rejects.toThrow(/su ficha/);
+    await expect(h('tecnica_npc').ejecutar({ npc: 'Fukasaku', id: 'SPLO003R', mejoras: [] })).rejects.toThrow(/Senpō de Gama/);
+    await expect(h('usar_tecnica').ejecutar({ id: 'INGA101E', mejoras: [], modo: 'activar', extra: 0, motivo: 'x' })).rejects.toThrow(/herramienta invocacion/);
     const s = (await h('tecnica_npc').ejecutar({ npc: 'Fukasaku', id: 'SUIT001R', mejoras: [] })) as { efectos: string[]; chakra: string };
     expect(s.chakra).toContain('(de Hinoka)');
     expect((await h('invocacion').ejecutar({ accion: 'desinvocar', nombre: 'Gamakichi' })) as { resumen: string }).toHaveProperty('resumen');

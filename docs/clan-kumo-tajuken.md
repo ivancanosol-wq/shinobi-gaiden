@@ -23,7 +23,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Daño por Turno
 - **Sutoraiki** (Especialidad · Nivel 2 · 30 de Chakra · TAJU102E)
   - El usuario asesta tres cortes rápidos y seguidos, dirigidos a un mismo punto del cuerpo o repartidos. Los efectos y el daño varían según dónde acierten: todos en una pierna reducen la Velocidad del enemigo un turno; todos en un brazo reducen su Destreza el mismo tiempo.
-  - **Efecto:** [CCK/2] de Daño repartido / [CCK/2] de Daño concentrado y [MDESx1] de Reducción de Velocidad o Destreza
+  - **Efecto:** [CCK/2] de Daño (Repartidos) - [CCK/2] de Daño y [MDESx1] de Reducción de Velocidad (Pierna) - [CCK/2] de Daño y [MDESx1] de Reducción de Destreza (Brazo)
 - **Taigā Rendan** (Especialidad · Nivel 2 · 30 de Chakra · TAJU103E)
   - El usuario hace un corte en la pantorrilla del enemigo, da una voltereta aérea en pleno salto y le clava el arma en el pecho con muy poca profundidad. Si el arma está cargada con chakra, este último golpe puede lanzarse a 2 metros de distancia.
   - **Efecto:** [CCK/2] de Daño

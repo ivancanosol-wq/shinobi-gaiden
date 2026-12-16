@@ -93,7 +93,7 @@ export interface Tecnica {
   texto: string;
 }
 
-const ID_TECNICA = /·\s*([A-Z]{4}\d{3}[A-Z])\b/;
+const ID_TECNICA = /·\s*([A-Z]{3,4}\d{3}[A-Z])\b/;
 
 export function tecnicasDe(documento: string, texto: string): Tecnica[] {
   const lineas = texto.split(/\r?\n/);
