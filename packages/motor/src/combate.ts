@@ -503,6 +503,8 @@ const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?:
 ];
 /** «de Sangrado en ataques…», «de Lesión al atacante…» → «de Sangrado», «de Lesión»; undefined si es Daño. */
 const tipoNoDaño = (tipo: string) => /^de (sangrado|lesi[oó]n)(?= (en ataques|al atacante) )/i.exec(tipo.trim())?.[0];
+/** Letras del ID: «KATO» de KATO001R, «YIN» de YIN001R (el Yin lleva tres). */
+const arbolDeId = (id: string) => id.replace(/\d.*$/, "");
 const claseBono = (e: EfectoCalculado) => (e.valor !== null && e.valor > 0 ? BONOS.find((b) => b.re.test(normal(e.tipo).trim())) ?? null : null);
 
 /** Turnos que dura un bono que no se mantiene, según el texto de su técnica. */
@@ -527,7 +529,7 @@ function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string): boolean {
     case "fuuton":
       return n.includes(a);
     case "clan":
-      return t.id.slice(0, 4) === de.slice(0, 4);
+      return arbolDeId(t.id) === arbolDeId(de);
     default:
       return true;
   }
@@ -2326,7 +2328,7 @@ export function invocar(
   c: Combate,
   nombreInvocador: string,
   nombre: string,
-  datos: { normal: InvocacionCalculada } | { jefe: FichaJefe; familia: string; coste: number; porTurno: number },
+  datos: { normal: InvocacionCalculada } | { jefe: FichaJefe; familia: string; coste: number; porTurno: number; golpe?: EfectoCalculado[]; especialidades?: string[] },
   opciones: { sinAccion?: boolean } = {},
 ): { resumen: string; invocacion: Participante } | { motivo: string } {
   const inv = buscarParticipante(c, nombreInvocador);
@@ -2352,8 +2354,8 @@ export function invocar(
     coste = n.coste;
     porTurno = n.porTurno;
   } else {
-    p = nuevoParticipante({ nombre, atributos: datos.jefe.atributos, cuerpo: datos.jefe.cuerpo });
-    p.invocacion = { familia: datos.familia, tamano: null, jefe: datos.jefe.nombre, arboles: datos.jefe.arboles };
+    p = nuevoParticipante({ nombre, atributos: datos.jefe.atributos, cuerpo: datos.jefe.cuerpo, ...(datos.especialidades ? { especialidades: datos.especialidades } : {}) });
+    p.invocacion = { familia: datos.familia, tamano: null, jefe: datos.jefe.nombre, arboles: datos.jefe.arboles, ...(datos.golpe?.length ? { golpe: datos.golpe } : {}) };
     coste = datos.coste;
     porTurno = datos.porTurno;
   }

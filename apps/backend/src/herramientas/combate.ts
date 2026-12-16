@@ -47,7 +47,6 @@ import {
   calcularInvocacion,
   caparazonDeInvocacion,
   desinvocar,
-  fichasDeJefes,
   golpeDeInvocacion,
   invocar,
   leerFamilias,
@@ -66,6 +65,7 @@ import {
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
 import { especialidadesDeNPC, especialidadesDelPJ } from '../especialidades.js';
+import { especialidadesDeJefe, fichaDeJefe, tecnicasDeJefe } from '../jefes.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
 import { basesDelPJ, pasivasDelPJ } from '../pasivas.js';
@@ -657,7 +657,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'invocacion',
       description:
-        'Invocaciones en combate (tecnicas-invocaciones.md), con el motor. accion «invocar»: el invocador (PJ o NPC con pacto) gasta una acción y el Chakra de invocar; la invocación entra en el combate en su bando y él paga su mantenimiento en fin_de_turno. Las normales (tamano pequeño, mediano o grande; el mediano y el grande necesitan su mejora de desbloqueo) usan los atributos del invocador y la tabla de su familia: Vida en % de la suya, Velocidad, Sigilo, daño, veneno. mejoras: posiciones (0-5) en la tabla de la rama 1 de su árbol que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón), con su coste. Si no lo pasas, el PJ usa y paga todas las que tiene compradas (máximo 5); pasa [] solo si el jugador dice que no las paga, o una lista si elige algunas. jefe: el nombre de un jefe (Fukasaku, Katsuyu, Enma…) si el invocador tiene su especialidad: lucha con su propia ficha; antes, decide si acude (no vienen por capricho). accion «atacar»: la invocación normal golpea con el daño de su tamaño (gasta una acción del invocador; luego resolver_ataque con la invocación como atacante). Las técnicas de la invocación (las de su árbol, o las de la ficha del jefe) se lanzan con tecnica_npc usando su nombre: gastan las acciones y el Chakra del invocador. accion «caparazon» (tortugas): suma la Resistencia del caparazón. accion «desinvocar»: la retira. Se desinvoca sola a 0 de Vida o si el invocador no puede mantenerla. familia: solo para un NPC sin pacto guardado.',
+        'Invocaciones en combate (tecnicas-invocaciones.md), con el motor. accion «invocar»: el invocador (PJ o NPC con pacto) gasta una acción y el Chakra de invocar; la invocación entra en el combate en su bando y él paga su mantenimiento en fin_de_turno. Las normales (tamano pequeño, mediano o grande; el mediano y el grande necesitan su mejora de desbloqueo) usan los atributos del invocador y la tabla de su familia: Vida en % de la suya, Velocidad, Sigilo, daño, veneno. mejoras: posiciones (0-5) en la tabla de la rama 1 de su árbol que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón), con su coste. Si no lo pasas, el PJ usa y paga todas las que tiene compradas (máximo 5); pasa [] solo si el jugador dice que no las paga, o una lista si elige algunas. jefe: el nombre de un jefe (Fukasaku, Katsuyu, Enma…) si el invocador tiene su especialidad: lucha con su propia ficha; antes, decide si acude (no vienen por capricho). Al invocarlo, «tecnicas» dice las únicas que puede lanzar. accion «atacar»: la invocación normal (o el jefe que tenga «golpe») golpea con el daño de su tamaño (gasta una acción del invocador; luego resolver_ataque con la invocación como atacante). Las técnicas de la invocación (las de su árbol, o las de la ficha del jefe) se lanzan con tecnica_npc usando su nombre: gastan las acciones y el Chakra del invocador. accion «caparazon» (tortugas): suma la Resistencia del caparazón. accion «desinvocar»: la retira. Se desinvoca sola a 0 de Vida o si el invocador no puede mantenerla. familia: solo para un NPC sin pacto guardado.',
       input_schema: esquema(
         {
           accion: { type: 'string', enum: ['invocar', 'atacar', 'caparazon', 'desinvocar'] },
@@ -701,12 +701,27 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           const ok = comprobarEnFicha(datosPJ, t, []);
           if ('motivo' in ok) throw new ErrorHerramienta(ok.motivo);
         }
-        const ficha = fichasDeJefes(await leerDoc(ctx.rutaDocs, 'personajes-del-mundo.md')).find((x) => j.nombre.startsWith(x.nombre) || x.nombre.startsWith(j.nombre));
+        const ficha = await fichaDeJefe(ctx.rutaDocs, j.nombre);
         if (!ficha) throw new ErrorHerramienta(`No encuentro la ficha de ${j.nombre} en personajes-del-mundo.md.`);
-        const r = invocar(c, inv.nombre, typeof d.nombre === 'string' && d.nombre.trim() ? d.nombre.trim() : ficha.nombre, { jefe: ficha, familia: fam.nombre, coste: j.coste, porTurno: j.porTurno });
+        const r = invocar(c, inv.nombre, typeof d.nombre === 'string' && d.nombre.trim() ? d.nombre.trim() : ficha.nombre, {
+          jefe: ficha,
+          familia: fam.nombre,
+          coste: j.coste,
+          porTurno: j.porTurno,
+          especialidades: await especialidadesDeJefe(ctx.rutaDocs, ficha),
+          // «Además de los ataques de un gato grande»: el golpe grande de su familia con los atributos del jefe.
+          ...(ficha.golpeGrande ? { golpe: calcularInvocacion(fam, 'grande', { atributos: ficha.atributos, cuerpo: ficha.cuerpo, vidaMax: 0 }, sumarBonos([])).golpe } : {}),
+        });
         if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
         await guardarCombate(ctx, c);
-        return { resumen: r.resumen, arboles: ficha.arboles, estado: estadoCombate(c) };
+        const golpe = r.invocacion.invocacion!.golpe;
+        return {
+          resumen: r.resumen,
+          arboles: ficha.arboles,
+          tecnicas: (await tecnicasDeJefe(ctx.rutaDocs, r.invocacion.invocacion!, ficha)).map((x) => `${x.nombre} (${x.id})`),
+          ...(golpe ? { golpe: golpe.map((x) => `${x.valor} ${x.tipo}`).join(', ') } : {}),
+          estado: estadoCombate(c),
+        };
       }
       const tamano = (typeof d.tamano === 'string' && TAMANOS_INVOCACION.includes(d.tamano as TamanoInvocacion) ? d.tamano : 'pequeño') as TamanoInvocacion;
       const rama = await tecnicaParaUso(ctx.rutaDocs, `IN${fam.codigo}001R`);

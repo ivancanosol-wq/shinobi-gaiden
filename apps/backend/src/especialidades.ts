@@ -34,7 +34,7 @@ export async function especialidadesDelPJ(datos: unknown, rutaDocs: string): Pro
 /** En la ficha de un NPC: IDs de especialidad escritos tal cual o nombres de las que aplica el motor. */
 export async function especialidadesDeNPC(ficha: unknown, rutaDocs: string): Promise<string[]> {
   const textoFicha = JSON.stringify(ficha ?? {});
-  const ids = new Set((textoFicha.match(/\b[A-Z]{4}\d{3}E\b/g) ?? []).filter((id) => REGLAS_ESPECIALIDAD[id]));
+  const ids = new Set((textoFicha.match(/\b[A-Z]{3,4}\d{3}E\b/g) ?? []).filter((id) => REGLAS_ESPECIALIDAD[id]));
   const indice = await tecnicasPJ(rutaDocs);
   const enTexto = normal(textoFicha);
   for (const id of Object.keys(REGLAS_ESPECIALIDAD)) {

@@ -1950,7 +1950,7 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Virtudes | Instinto de Supervivencia (+4); Disciplina Ascética (+2); Presencia Intimidante (+1); Voluntad Férrea (+1) |
 | Defectos | Nunca Eludir (−3); Sangre Caliente (−2); Fobia (−2) [fuego]; Vicio (−1) [miel] |
 
-- **Técnicas propias:** Dankai-1, 2 y 3, Kagitsume, Juuteki Gokou, Chi No Kyōran y Katsuryoku.
+- **Técnicas propias:** Dankai-1: Ganbari, Dankai-2: Goukyou, Dankai-3: Junnou, Kagitsume, Juuteki Gokou, Chi No Kyōran y Katsuryoku.
 
 - **Detalle de árboles** (48 compras, usa 46):
 

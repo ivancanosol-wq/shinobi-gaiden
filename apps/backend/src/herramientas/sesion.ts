@@ -94,6 +94,7 @@ import { hechosParaNarrador } from '../memoria.js';
 import { pasivasDelPJ } from '../pasivas.js';
 import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
 import { especialidadesDelPJ, prestamoDeMejoras } from '../especialidades.js';
+import { fichaDeJefe } from '../jefes.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
 import { catalogoTienda, compradorDe } from '../tienda.js';
 import { inventarioDe } from '../ficha-datos.js';
@@ -593,6 +594,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const con = modo === 'activar' ? declaradas((e as { con?: unknown })?.con) : [];
       if (con.length && !yo) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       if (yo) {
+        // Invocar en combate mete en él a la invocación con su tabla o su ficha.
+        if (t.documento === 'tecnicas-invocaciones' && (/101B$/.test(t.tecnica.id) || /Ficha propia/.test(t.tecnica.texto))) {
+          throw new ErrorHerramienta(`En combate, «${t.tecnica.nombre}» se lanza con la herramienta invocacion.`);
+        }
         if (modo === 'mantener') throw new ErrorHerramienta('En combate las técnicas mantenidas se cobran solas en fin_de_turno.');
         const mal = motivoDeclaradas(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza }, con);
         if (mal) throw new ErrorHerramienta(mal);
@@ -768,11 +773,16 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (!atr) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
       const conN = declaradas(d.con);
       if (conN.length && !p) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
-      // Invocaciones (Ivan, 14-12-2026): sus técnicas van ligadas a su ficha. Los jefes,
-      // las de sus árboles; las normales, las de su árbol de invocación que tenga su invocador.
+      // Invocaciones (Ivan, 14 y 16-12-2026): sus técnicas van ligadas a su ficha. Los jefes,
+      // las ramas, especialidades y técnicas propias de ella y los Senpō de su familia; las normales, las de su árbol de invocación que tenga su invocador.
       const pagador = combate && p ? quienPaga(combate, p) : p;
       if (p?.invocacion) {
-        const mal = motivoTecnicaDeInvocacion(p.invocacion, t.documento, t.arbolAcademia);
+        const jefe = p.invocacion.jefe ? await fichaDeJefe(ctx.rutaDocs, p.invocacion.jefe) : undefined;
+        const mal = motivoTecnicaDeInvocacion(
+          p.invocacion,
+          { id: t.tecnica.id, nombre: t.tecnica.nombre, documento: t.documento, arbol: t.arbolAcademia, rama: t.rama, mejoras: elegidas.map((m) => m.nombre) },
+          jefe,
+        );
         if (mal) throw new ErrorHerramienta(mal);
         if (!p.invocacion.jefe && pagador?.esPJ) {
           const enFicha = comprobarEnFicha(ctx.partida.ficha?.datos, t, elegidas.map((m) => m.indice));

@@ -273,10 +273,14 @@ describe('herramientas del narrador', () => {
     expect(solo.resumen).toContain('Cuesta 20 de Chakra');
     await h('invocacion').ejecutar({ accion: 'desinvocar', nombre: 'Gamatatsu' });
     // El jefe, con su ficha y sus árboles (Suiton y Fuuton).
-    const f = (await h('invocacion').ejecutar({ accion: 'invocar', jefe: 'Fukasaku' })) as { resumen: string; arboles: string[] };
+    const f = (await h('invocacion').ejecutar({ accion: 'invocar', jefe: 'Fukasaku' })) as { resumen: string; arboles: string[]; tecnicas: string[] };
+    expect(f.tecnicas).toContain('Senpō: Goemon (SPGA303E)');
+    expect(f.tecnicas.some((x) => /SPLO|KATO/.test(x))).toBe(false);
     expect(f.resumen).toContain('655 PV');
     expect(f.arboles).toEqual(['Suiton', 'Fuuton']);
     await expect(h('tecnica_npc').ejecutar({ npc: 'Fukasaku', id: 'KATO001R', mejoras: [] })).rejects.toThrow(/su ficha/);
+    await expect(h('tecnica_npc').ejecutar({ npc: 'Fukasaku', id: 'SPLO003R', mejoras: [] })).rejects.toThrow(/Senpō de Gama/);
+    await expect(h('usar_tecnica').ejecutar({ id: 'INGA101E', mejoras: [], modo: 'activar', extra: 0, motivo: 'x' })).rejects.toThrow(/herramienta invocacion/);
     const s = (await h('tecnica_npc').ejecutar({ npc: 'Fukasaku', id: 'SUIT001R', mejoras: [] })) as { efectos: string[]; chakra: string };
     expect(s.chakra).toContain('(de Hinoka)');
     expect((await h('invocacion').ejecutar({ accion: 'desinvocar', nombre: 'Gamakichi' })) as { resumen: string }).toHaveProperty('resumen');
