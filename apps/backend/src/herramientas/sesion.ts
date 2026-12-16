@@ -92,7 +92,7 @@ import { normalizar } from '../documentos.js';
 import { calcularEstado, leerAtributos } from '../estado.js';
 import { hechosParaNarrador } from '../memoria.js';
 import { pasivasDelPJ } from '../pasivas.js';
-import { arbolesParaPasivas, comprobarEnFicha, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
+import { arbolesParaPasivas, comprobarEnFicha, elementoPropio, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
 import { especialidadesDelPJ, prestamoDeMejoras } from '../especialidades.js';
 import { fichaDeJefe } from '../jefes.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
@@ -132,15 +132,14 @@ export interface ContextoHerramientas {
 
 /** Técnica de aldea o general lanzada (normas 10.2 y 10.3). */
 function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
-  return { id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, nivel: uso.nivel, efectos: uso.efectos };
+  const elemento = elementoPropio(t.naturaleza, t.nombre);
+  return { id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}) };
 }
 
 /** Lo que queda apuntado en el combate de una técnica lanzada. */
 function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos'] }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  // Ninjutsu elemental (Ivan, 14-12-2026): los documentos de elementos y las técnicas con elemento por naturaleza.
-  const elemental = /^elemento-(katon|suiton|doton|fuuton|raiton)$/.test(t.documento) || /ton\b/i.test(t.datos.naturaleza);
-  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(elemental ? { elemental } : {}) };
+  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =

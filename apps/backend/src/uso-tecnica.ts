@@ -24,6 +24,8 @@ export interface TecnicaParaUso {
   rama: number | null;
   /** Tabla de mejoras de su rama. */
   mejorasRama: MejoraTecnica[];
+  /** Elemento de la técnica («Katon», «Yōton»…), o null si no es ninjutsu elemental. */
+  elemento: string | null;
   /** Efecto según el sexo de quien la lanza (masculino / femenino). */
   efectoSexo?: Record<string, string>;
 }
@@ -62,9 +64,42 @@ export function lugarDeTecnica(tecnica: Tecnica): Pick<TecnicaParaUso, 'document
   return { documento, arbolAcademia, rama };
 }
 
+const ELEMENTO_DOC: Record<string, string> = { katon: 'Katon', suiton: 'Suiton', doton: 'Doton', fuuton: 'Fuuton', raiton: 'Raiton' };
+/**
+ * Hyouji: las ramas llevan el camino en el texto, no en el tipo ni en el nombre. El
+ * Kuroi Kaminari y el Denki-Mizu no tienen la debilidad de su elemento («no tiene
+ * debilidad ante el Fuuton»): cuentan como elementales, pero fuera de la ventaja.
+ */
+const ELEMENTO_HYOUJI: Record<number, string> = { 1: 'Kuroi Kaminari', 2: 'Denki-Mizu', 3: 'Katon' };
+
+/** El elemento que dice la propia técnica: su tipo («Suiton») o su nombre («Yōton: Kagandan»). */
+export function elementoPropio(naturaleza: string, nombre: string): string | null {
+  if (/ton\b/i.test(naturaleza)) return naturaleza;
+  return /^(?:kuro )?(\p{L}+ton)\s*[:,]/iu.exec(nombre.trim())?.[1] ?? null;
+}
+
+/**
+ * Ninjutsu elemental (Ivan, 14-12-2026: «son todas las técnicas de elementos», «un
+ * documento entero y varias técnicas más»): los documentos de los cinco elementos, las
+ * de clan con elemento en el tipo o en el nombre, y las especialidades de una rama
+ * cuyo jutsu lo tiene.
+ */
+function elementoDeTecnica(tecnica: Tecnica, naturaleza: string, documento: string, rama: number | null, todas: Map<string, Tecnica>): string | null {
+  const doc = /^elemento-(\w+)$/.exec(documento)?.[1];
+  if (doc) return ELEMENTO_DOC[doc] ?? null;
+  const propio = elementoPropio(naturaleza, tecnica.nombre);
+  if (propio) return propio;
+  if (documento === 'clan-kumo-hyouji') return (rama && ELEMENTO_HYOUJI[rama]) || null;
+  const arbol = naturaleza === 'Especialidad' ? /^([A-Z]+)\d{3}E$/.exec(tecnica.id)?.[1] : undefined;
+  const jutsu = arbol && rama ? todas.get(`${arbol}00${rama}R`) : undefined;
+  const tipo = jutsu ? leerDatosTecnica(new RegExp(`\\((.*·\\s*${jutsu.id})\\)`).exec(jutsu.texto.split('\n')[0] ?? '')?.[1] ?? '')?.naturaleza : undefined;
+  return jutsu ? elementoPropio(tipo ?? '', jutsu.nombre) : null;
+}
+
 export async function tecnicaParaUso(rutaDocs: string, id: string): Promise<TecnicaParaUso | { motivo: string }> {
   const clave = id.trim().toUpperCase();
-  const tecnica = (await tecnicasPJ(rutaDocs)).get(clave);
+  const todas = await tecnicasPJ(rutaDocs);
+  const tecnica = todas.get(clave);
   if (!tecnica) return { motivo: `No hay ninguna técnica con el ID «${clave}». Búscala con leer_tecnica o leer_documento.` };
   const linea = tecnica.texto.split('\n')[0] ?? '';
   const parentesis = new RegExp(`\\((.*·\\s*${clave})\\)`).exec(linea)?.[1];
@@ -77,7 +112,8 @@ export async function tecnicaParaUso(rutaDocs: string, id: string): Promise<Tecn
     mejorasRama = t ? mejorasDeTexto(t) : [];
   }
   const op = opcionTecnica(tecnica);
-  return { tecnica, datos, efecto: op.efecto, documento, arbolAcademia, rama, mejorasRama, ...(op.efectoSexo ? { efectoSexo: op.efectoSexo } : {}) };
+  const elemento = elementoDeTecnica(tecnica, datos.naturaleza, documento, rama, todas);
+  return { tecnica, datos, efecto: op.efecto, elemento, documento, arbolAcademia, rama, mejorasRama, ...(op.efectoSexo ? { efectoSexo: op.efectoSexo } : {}) };
 }
 
 /** Mejoras pedidas por su posición en la tabla de la rama (0-5). */

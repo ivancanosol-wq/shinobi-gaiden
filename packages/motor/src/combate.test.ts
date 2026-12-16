@@ -557,6 +557,15 @@ describe("iniciativa (decisión de Ivan, 13-12-2026)", () => {
     const c2 = empezarCombate(pj, [ren]);
     expect(tirarIniciativa(c2, () => 0.5).empiezaPJ).toBe(true);
   });
+  it("un compañero NPC va en el bando del PJ: no cuenta para la iniciativa (Ivan, 16-12-2026)", async () => {
+    const { tirarIniciativa, delBandoPJ } = await import("./combate.js");
+    const kaze = { nombre: "Kaze", atributos: ren.atributos, cuerpo: { ...cuerpo, velocidad: 14 }, aliado: true };
+    const c = empezarCombate(pj, [ren, kaze]);
+    expect(delBandoPJ(c, buscarParticipante(c, "Kaze")!)).toBe(true);
+    expect(delBandoPJ(c, buscarParticipante(c, "Ren")!)).toBe(false);
+    expect(tirarIniciativa(c, () => 0.5).rival.nombre).toBe("Ren");
+    expect(() => empezarCombate(pj, [kaze])).toThrow(/al menos un rival/);
+  });
 });
 
 describe("acciones, grupos, Restricción, Infección, respiración y huida", () => {

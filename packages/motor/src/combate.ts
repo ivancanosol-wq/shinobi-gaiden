@@ -26,8 +26,8 @@ export interface TecnicaLanzada {
   efectos: EfectoCalculado[];
   /** Daño de la línea de Efecto de la técnica, sin mejoras (para especialidades que lo quitan o lo doblan). */
   dañoBase?: number;
-  /** Ninjutsu elemental (Ivan, 14-12-2026: las de los documentos de elementos y las de clan con elemento). */
-  elemental?: boolean;
+  /** Su elemento, si no se ve en la naturaleza («Especialidad» de Katon, «Yōton: Kagandan»…): elementoDeTecnica en el backend. */
+  elemento?: string;
 }
 
 export interface EfectoActivo {
@@ -67,6 +67,8 @@ export interface EfectoActivo {
 export interface Participante {
   nombre: string;
   esPJ: boolean;
+  /** Compañero NPC en el bando del PJ (Ivan, 16-12-2026). */
+  aliado?: boolean;
   atributos: Atributos;
   /** Cuerpo al empezar (normas 13.1: stats fijos) y el actual con los efectos. */
   cuerpo: Cuerpo;
@@ -206,6 +208,8 @@ export interface DatosLuchador {
   rasgos?: string[];
   /** IDs de las especialidades que tiene (las que el motor aplica: especialidades.ts). */
   especialidades?: string[];
+  /** Compañero NPC que lucha en el bando del PJ (Ivan, 16-12-2026). */
+  aliado?: boolean;
 }
 
 export function nuevoParticipante(d: DatosLuchador, esPJ = false): Participante {
@@ -217,6 +221,7 @@ export function nuevoParticipante(d: DatosLuchador, esPJ = false): Participante 
   return {
     nombre: d.nombre,
     esPJ,
+    ...(d.aliado && !esPJ ? { aliado: true } : {}),
     atributos: { ...d.atributos },
     cuerpo: { ...d.cuerpo },
     cuerpoActual: { ...d.cuerpo },
@@ -243,13 +248,15 @@ export function empezarCombate(pj: DatosLuchador, rivales: DatosLuchador[]): Com
     if (nombres.has(n)) throw new RangeError(`Hay dos participantes llamados «${n}»`);
     nombres.add(n);
   }
+  if (rivales.every((r) => r.aliado)) throw new RangeError("Hace falta al menos un rival que no sea compañero del PJ");
   return { turno: 1, participantes: [nuevoParticipante(pj, true), ...rivales.map((r) => nuevoParticipante(r))] };
 }
 
-/** El PJ y sus invocaciones van juntos; el resto, enfrente. */
+/** El PJ, sus compañeros NPC (Ivan, 16-12-2026) y las invocaciones de todos ellos van juntos; el resto, enfrente. */
 export function delBandoPJ(c: Combate, p: Participante): boolean {
-  if (p.esPJ) return true;
-  return !!p.invocador && !!buscarParticipante(c, p.invocador)?.esPJ;
+  if (p.esPJ || p.aliado) return true;
+  const inv = p.invocador ? buscarParticipante(c, p.invocador) : undefined;
+  return !!inv && inv !== p && delBandoPJ(c, inv);
 }
 
 export function buscarParticipante(c: Combate, nombre: string): Participante | undefined {
@@ -546,6 +553,7 @@ const DURACION_BONO: Record<string, number> = {
 /** ¿Suma el bono a esta técnica? `de` es la técnica que lo da (para «del Clan»: mismo prefijo de ID). */
 function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string): boolean {
   const n = normal(t.naturaleza);
+  const el = elementoLanzada(t);
   switch (a) {
     case "taijutsu":
       return /taijutsu/.test(n);
@@ -556,7 +564,7 @@ function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string): boolean {
     case "katon":
     case "doton":
     case "fuuton":
-      return n.includes(a);
+      return el.includes(a);
     case "clan":
       return arbolDeId(t.id) === arbolDeId(de);
     default:
@@ -1286,7 +1294,7 @@ function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: Te
   const yaA0 = p.vida <= 0;
   let manta: string | undefined;
   // Resistencia a Katon (Pakura; Ivan, 16-12-2026): pasiva, resta a cada golpe de Katon.
-  if (t && p.resistencias?.katon && /katon/i.test(t.naturaleza)) daño = Math.max(0, daño - p.resistencias.katon);
+  if (t && p.resistencias?.katon && elementoLanzada(t).includes("katon")) daño = Math.max(0, daño - p.resistencias.katon);
   // Resistencia contra ninjutsu elemental: para ese daño antes que la Vida (Ivan, 14-12-2026).
   if (t && esElemental(t) && p.escudoElemental && daño > 0) {
     const para = Math.min(p.escudoElemental, daño);
@@ -1509,8 +1517,8 @@ function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: str
     let a = daño + dañoSi(t, "choque");
     let d = defensiva ? resistenciaDe(suya) : (obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) + dañoSi(suya, "choque");
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
-    if (tieneVentajaElemental(t.naturaleza, suya.naturaleza)) a += bonoVentajaElemental(atributosEnCombate(atq));
-    if (tieneVentajaElemental(suya.naturaleza, t.naturaleza)) d += bonoVentajaElemental(atributosEnCombate(obj));
+    if (tieneVentajaElemental(elementoLanzada(t), elementoLanzada(suya))) a += bonoVentajaElemental(atributosEnCombate(atq));
+    if (tieneVentajaElemental(elementoLanzada(suya), elementoLanzada(t))) d += bonoVentajaElemental(atributosEnCombate(obj));
     // Taimetsu Bunseki (UCHI303E): el jutsu que choca contra uno suyo pierde daño.
     const reduce = (p: Participante) => reglasDe(p).reduce((s, r) => s + (r.regla.choque?.reduceRival ? formulaDe(p, r.regla.choque.reduceRival) : 0), 0);
     if (!defensiva) a = Math.max(0, a - reduce(obj));
@@ -2613,8 +2621,12 @@ export function retirarInvocaciones(c: Combate): string[] {
 // ---------------------------------------------------------------------------
 
 /** Ninjutsu elemental: las técnicas de los documentos de elementos y las de clan con elemento («Hyoton», «Shakuton»…). */
-export function esElemental(t: Pick<TecnicaLanzada, "naturaleza" | "elemental">): boolean {
-  return t.elemental ?? /ton\b/i.test(t.naturaleza);
+export function esElemental(t: Pick<TecnicaLanzada, "naturaleza" | "elemento">): boolean {
+  return elementoLanzada(t) !== "";
+}
+/** Elemento de una técnica lanzada, sin tildes («katon», «hyoton»…); "" si no tiene. */
+export function elementoLanzada(t: Pick<TecnicaLanzada, "naturaleza" | "elemento">): string {
+  return normal(t.elemento ?? (/ton\b/i.test(t.naturaleza) ? t.naturaleza : "")).trim();
 }
 
 const RESISTE: Record<"veneno" | "sangrado" | "katon", RegExp> = {
