@@ -422,13 +422,13 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       // Normas 13.6: las técnicas mantenidas del buscador (dōjutsu, sensoriales) restan solas.
       const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador')) : 0;
-      // Reducción de Visión del buscador: busca con menos Sigilo (Ivan, 16-12-2026).
+      // Reducción de Visión del buscador: resta a su tirada para descubrir; al ocultarse él, no cuenta (Ivan, 16-12-2026).
       const vision = c ? reduccionVision(participante(c, d.buscador, 'buscador')) : 0;
       const r = tiradaSigilo(oculto.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision));
       if (c) await guardarCombate(ctx, c);
       return {
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo} = ${r.oculto}`,
-        buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca} = ${r.busca}`,
+        buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión)` : ''} = ${r.busca}`,
         resultado: r.detectada ? 'Detectada' : 'Indetectable',
       };
     },

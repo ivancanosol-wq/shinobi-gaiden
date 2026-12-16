@@ -214,7 +214,7 @@ describe('herramientas del narrador', () => {
   });
 
   it('efectos a elegir: «variante» decide la estadística, también en las mejoras (patrón 6)', async () => {
-    const { h } = preparar();
+    const { h, estado } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ino', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
     // Nikutaishihai (Yamanaka) con su mejora [MINTx1] (la 3).
@@ -240,6 +240,13 @@ describe('herramientas del narrador', () => {
     await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'RYOT101B', mejoras: [] });
     const v = (await h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Hinoka', defensa: 'ninguna' })) as { efectos: string[] };
     expect(v.efectos).toEqual(['Reducción de Visión 1']);
+    // A Hinoka le cuesta más descubrir a Ino; su propio Sigilo no cambia cuando se oculta ella.
+    const cuerpos = (estado.mision!.estado.combate as { participantes: { nombre: string; cuerpoActual: { sigilo: number } }[] }).participantes;
+    const suyo = cuerpos.find((p) => p.nombre === 'Hinoka')!.cuerpoActual.sigilo;
+    const busca = (await h('tirada_sigilo').ejecutar({ personaje: 'Ino', buscador: 'Hinoka', reduccion: 0 })) as { buscador: string };
+    expect(busca.buscador).toContain(`Sigilo ${suyo - 1} (${suyo} − 1 por Reducción de Visión)`);
+    const oculta = (await h('tirada_sigilo').ejecutar({ personaje: 'Hinoka', buscador: 'Ino', reduccion: 0 })) as { oculto: string };
+    expect(oculta.oculto).toContain(`Sigilo ${suyo} =`);
   });
 
   it('invocaciones: la normal con la tabla de su familia, el jefe con su ficha (tecnicas-invocaciones.md)', async () => {
