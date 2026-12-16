@@ -49,6 +49,7 @@ import {
   caparazonDeInvocacion,
   desinvocar,
   golpeDeInvocacion,
+  abrazoDeInvocacion,
   invocar,
   leerFamilias,
   retirarInvocaciones,
@@ -663,10 +664,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'invocacion',
       description:
-        'Invocaciones en combate (tecnicas-invocaciones.md), con el motor. accion «invocar»: el invocador (PJ o NPC con pacto) gasta una acción y el Chakra de invocar; la invocación entra en el combate en su bando y él paga su mantenimiento en fin_de_turno. Las normales (tamano pequeño, mediano o grande; el mediano y el grande necesitan su mejora de desbloqueo) usan los atributos del invocador y la tabla de su familia: Vida en % de la suya, Velocidad, Sigilo, daño, veneno. mejoras: posiciones (0-5) en la tabla de la rama 1 de su árbol que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón), con su coste. Si no lo pasas, el PJ usa y paga todas las que tiene compradas (máximo 5); pasa [] solo si el jugador dice que no las paga, o una lista si elige algunas. jefe: el nombre de un jefe (Fukasaku, Katsuyu, Enma…) si el invocador tiene su especialidad: lucha con su propia ficha; antes, decide si acude (no vienen por capricho). Al invocarlo, «tecnicas» dice las únicas que puede lanzar. accion «atacar»: la invocación normal (o el jefe que tenga «golpe») golpea con el daño de su tamaño (gasta una acción del invocador; luego resolver_ataque con la invocación como atacante). Las técnicas de la invocación (las de su árbol, o las de la ficha del jefe) se lanzan con tecnica_npc usando su nombre: gastan las acciones y el Chakra del invocador. accion «caparazon» (tortugas): suma la Resistencia del caparazón. accion «desinvocar»: la retira. Se desinvoca sola a 0 de Vida o si el invocador no puede mantenerla. familia: solo para un NPC sin pacto guardado.',
+        'Invocaciones en combate (tecnicas-invocaciones.md), con el motor. accion «invocar»: el invocador (PJ o NPC con pacto) gasta una acción y el Chakra de invocar; la invocación entra en el combate en su bando y él paga su mantenimiento en fin_de_turno. Las normales (tamano pequeño, mediano o grande; el mediano y el grande necesitan su mejora de desbloqueo) usan los atributos del invocador y la tabla de su familia: Vida en % de la suya, Velocidad, Sigilo, daño, veneno. mejoras: posiciones (0-5) en la tabla de la rama 1 de su árbol que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón), con su coste. Si no lo pasas, el PJ usa y paga todas las que tiene compradas (máximo 5); pasa [] solo si el jugador dice que no las paga, o una lista si elige algunas. jefe: el nombre de un jefe (Fukasaku, Katsuyu, Enma…) si el invocador tiene su especialidad: lucha con su propia ficha; antes, decide si acude (no vienen por capricho). Al invocarlo, «tecnicas» dice las únicas que puede lanzar. accion «atacar»: la invocación normal (o el jefe que tenga «golpe») golpea con el daño de su tamaño (gasta una acción del invocador; luego resolver_ataque con la invocación como atacante). Las técnicas de la invocación (las de su árbol, o las de la ficha del jefe) se lanzan con tecnica_npc usando su nombre: gastan las acciones y el Chakra del invocador. accion «abrazo» (Hebi Hime, si está en su ficha): agarra y muerde a un objetivo a menos de 2 m (gasta una acción del invocador; luego resolver_ataque); si llega, queda atrapado: se libera con resistir_control y liberandose (su Fuerza contra el Control de Chakra de ella, +10 por turno) y si no lo logra en 2 turnos cae inconsciente por asfixia (fin_de_turno). Si cae a 0 de Vida, ella se lo traga y desaparece (lo narras tú). accion «caparazon» (tortugas): suma la Resistencia del caparazón. accion «desinvocar»: la retira. Se desinvoca sola a 0 de Vida o si el invocador no puede mantenerla. familia: solo para un NPC sin pacto guardado.',
       input_schema: esquema(
         {
-          accion: { type: 'string', enum: ['invocar', 'atacar', 'caparazon', 'desinvocar'] },
+          accion: { type: 'string', enum: ['invocar', 'atacar', 'abrazo', 'caparazon', 'desinvocar'] },
           invocador: { type: 'string' },
           nombre: { type: 'string', description: 'Nombre de la invocación en el combate (por defecto, el del jefe o «Familia tamaño»).' },
           tamano: { type: 'string', enum: ['pequeño', 'mediano', 'grande'] },
@@ -684,7 +685,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const accion = String(d.accion ?? '');
       if (accion !== 'invocar') {
         const nombre = texto(d.nombre, 'nombre');
-        const r = accion === 'atacar' ? golpeDeInvocacion(c, nombre) : accion === 'caparazon' ? caparazonDeInvocacion(c, nombre) : accion === 'desinvocar' ? desinvocar(c, nombre) : { motivo: '«accion» debe ser invocar, atacar, caparazon o desinvocar' };
+        const r = accion === 'atacar' ? golpeDeInvocacion(c, nombre) : accion === 'abrazo' ? abrazoDeInvocacion(c, nombre) : accion === 'caparazon' ? caparazonDeInvocacion(c, nombre) : accion === 'desinvocar' ? desinvocar(c, nombre) : { motivo: '«accion» debe ser invocar, atacar, abrazo, caparazon o desinvocar' };
         if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
         await guardarCombate(ctx, c);
         return { resumen: r.resumen, estado: estadoCombate(c) };

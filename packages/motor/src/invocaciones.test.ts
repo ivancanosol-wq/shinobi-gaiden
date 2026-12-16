@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { calcularVida, modificador } from "./atributos.js";
-import { empezarCombate, finDeTurno, buscarParticipante, golpeDeInvocacion, invocar, desinvocar, resolverAtaque, caparazonDeInvocacion, retirarInvocaciones, delBandoPJ } from "./combate.js";
+import { empezarCombate, finDeTurno, buscarParticipante, golpeDeInvocacion, abrazoDeInvocacion, resistir, liberar, estaInconsciente, motivoInmovilizado, invocar, desinvocar, resolverAtaque, caparazonDeInvocacion, retirarInvocaciones, delBandoPJ } from "./combate.js";
 import { bonoDeMejora, buscarFamilia, calcularInvocacion, fichasDeJefes, leerFamilias, motivoTecnicaDeInvocacion, sumarBonos, tamanoQueDesbloquea } from "./invocaciones.js";
 
 const doc = (f: string) => readFileSync(new URL(`../../../docs/${f}`, import.meta.url), "utf8");
@@ -122,6 +122,8 @@ describe("invocaciones (tecnicas-invocaciones.md)", () => {
     expect(puede({ documento: "tecnicas-senjutsu", arbol: "Senjutsu (Gama)", rama: 3 })).toBeNull();
     expect(puede({ documento: "tecnicas-senjutsu", arbol: "Senjutsu (Lobos)", rama: 3 })).toMatch(/Senpō de Gama/);
     expect(puede({ documento: "tecnicas-senjutsu", arbol: null, rama: 1 })).toMatch(/Senpō de Gama/);
+    // Ivan (16-12-2026): sin mejoras en sus Senpō ni en sus técnicas propias.
+    expect(puede({ documento: "tecnicas-senjutsu", arbol: "Senjutsu (Gama)", rama: 3, mejoras: ["Daño"] })).toMatch(/no tiene mejoras/);
     const enma = jefes.find((j) => j.nombre === "Enma")!;
     expect(puede({ documento: "tecnicas-academia", arbol: "Bukijutsu", rama: 1 }, enma, { familia: "Monos", tamano: null, jefe: "Enma", arboles: enma.arboles })).toBeNull();
     // Técnicas propias: las que nombra su ficha y son de su familia.
@@ -163,5 +165,42 @@ describe("invocaciones (tecnicas-invocaciones.md)", () => {
       for (const a of j.detalle) expect(a.ramas.length).toBeGreaterThan(1);
     }
     expect(jefes.filter((j) => !j.golpeGrande).map((j) => j.nombre)).toEqual(["Fukasaku", "Shima", "Hebi Hime", "Katsuyu", "Gozan"]);
+  });
+});
+
+describe("Abrazo de Hebi Hime (Ivan, 16-12-2026)", () => {
+  const hebi = () => {
+    const c = empezarCombate(pj, [rival]);
+    const ficha = jefes.find((j) => j.nombre === "Hebi Hime")!;
+    const r = invocar(c, "Takeo", "Hebi Hime", { jefe: ficha, familia: "Serpientes", coste: 90, porTurno: 45 });
+    expect(r).not.toHaveProperty("motivo");
+    return c;
+  };
+  it("muerde con [CCKx1], atrapa y asfixia si no se libera en 2 turnos", () => {
+    const c = hebi();
+    const h = buscarParticipante(c, "Hebi Hime")!;
+    const ren = buscarParticipante(c, "Ren")!;
+    const vida = ren.vida;
+    expect(abrazoDeInvocacion(c, "Hebi Hime")).toHaveProperty("resumen");
+    resolverAtaque(c, "Hebi Hime", "Ren", "ninguna");
+    expect(ren.vida).toBe(vida - h.atributos.CCK);
+    expect(motivoInmovilizado(ren)).toMatch(/Abrazo de Hebi Hime/);
+    // Liberarse: Fuerza de Ren contra el Control de Chakra de ella.
+    expect(resistir(h, ren, "control_fisico", true)).toMatchObject({ atacante: h.atributos.CCK, defensor: 10 });
+    finDeTurno(c);
+    expect(estaInconsciente(ren)).toBe(false);
+    finDeTurno(c);
+    expect(estaInconsciente(ren)).toBe(true);
+  });
+  it("liberarse a tiempo lo suelta; Fukasaku no tiene Abrazo", () => {
+    const c = hebi();
+    abrazoDeInvocacion(c, "Hebi Hime");
+    resolverAtaque(c, "Hebi Hime", "Ren", "ninguna");
+    const ren = buscarParticipante(c, "Ren")!;
+    liberar(ren);
+    finDeTurno(c);
+    finDeTurno(c);
+    expect(estaInconsciente(ren)).toBe(false);
+    expect(abrazoDeInvocacion(c, "Takeo")).toHaveProperty("motivo");
   });
 });

@@ -201,6 +201,8 @@ export interface DatosInvocacion {
   caparazon?: number;
   /** Árboles con los que lanza técnicas (jefes) o «invocaciones» (normales). */
   arboles: string[];
+  /** Su ficha tiene el Abrazo (Hebi Hime): agarra, muerde y asfixia. */
+  abrazo?: boolean;
 }
 
 export interface InvocacionCalculada {
@@ -368,6 +370,10 @@ export function motivoTecnicaDeInvocacion(d: DatosInvocacion, t: TecnicaDeInvoca
   if (!jefe) return "No encuentro la ficha de " + d.jefe + " en personajes-del-mundo.md.";
   const no = (por: string) => d.jefe + " lucha con su ficha: " + por;
   const tiene = jefe.arboles.join(", ") + (jefe.propias ? "; propias: " + jefe.propias : "") + "; y los Senpō de " + d.familia;
+  // Ivan (16-12-2026): los jefes no tienen mejoras en sus técnicas propias ni en sus Senpō.
+  if ((doc === "tecnicas-senjutsu" || doc === "tecnicas-invocaciones") && t.mejoras?.length) {
+    return no("no tiene mejoras en sus técnicas propias ni en sus Senpō; lánzala sin mejoras.");
+  }
   if (doc === "tecnicas-senjutsu") {
     return arbol === normal("Senjutsu (" + d.familia + ")") ? null : no("del Senjutsu solo tiene los Senpō de " + d.familia + ".");
   }
