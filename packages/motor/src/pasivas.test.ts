@@ -158,6 +158,20 @@ describe("patrones de daño escrito de otra forma (Ivan, 13-12-2026)", async () 
   });
 });
 
+describe("patrón 6: «Reducción de A o B» se elige como una variante", () => {
+  it("cada estadística es una variante y lo demás sigue siendo de todas", () => {
+    const e = "[MCCKx1] de Rango - [MCCKx1] de Reducción de Fuerza o Destreza";
+    expect(variantesDe(e)).toEqual(["Fuerza", "Destreza"]);
+    expect(efectoDeVariante(e, "destreza")).toBe("[MCCKx1] de Reducción de Destreza - [MCCKx1] de Rango");
+    expect(efectoDeVariante(e, "Fuerza")).toBe("[MCCKx1] de Reducción de Fuerza - [MCCKx1] de Rango");
+    expect(efectoDeVariante(e, "Velocidad")).toHaveProperty("motivo");
+  });
+  it("«Sangrado o Lesión» y «Salud o Velocidad» siguen quedando para Claude", () => {
+    expect(variantesDe("[MDESx1] de Sangrado o Lesión")).toEqual([]);
+    expect(variantesDe("[1] de Salud o Velocidad")).toEqual([]);
+  });
+});
+
 describe("patrones 15 y 16: modos como variantes y «Daño o Resistencia»", () => {
   const atr = { FUE: 20, DES: 30, CCK: 40, INT: 30 };
   it("«en modo Sotoro / Santoro» son variantes y «Velocidad y Sangrado» va a los dos", () => {

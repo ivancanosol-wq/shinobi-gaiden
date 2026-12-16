@@ -213,6 +213,24 @@ describe('herramientas del narrador', () => {
     await expect(h('fin_de_turno').ejecutar({})).rejects.toThrow(/No hay ningún combate/);
   });
 
+  it('efectos a elegir: «variante» decide la estadística, también en las mejoras (patrón 6)', async () => {
+    const { h } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ino', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
+    // Nikutaishihai (Yamanaka) con su mejora [MINTx1] (la 3).
+    await expect(h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YAMA001R', mejoras: [3] })).rejects.toThrow(/variantes: Fuerza, Destreza/);
+    const y = (await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YAMA001R', mejoras: [3], variante: 'Destreza' })) as { efectos: string[] };
+    expect(y.efectos).toHaveLength(1);
+    expect(y.efectos[0]).toMatch(/de Reducción de Destreza$/);
+    // Sutoraiki (Tajuken): repartidos no reduce nada; a la pierna, Velocidad; al brazo, Destreza.
+    await h('fin_de_turno').ejecutar({});
+    await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'TAJU102E', mejoras: [], variante: 'Pierna' });
+    const r = (await h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Hinoka', defensa: 'ninguna' })) as { daño: number; efectos: unknown };
+    expect(r.daño).toBe(25);
+    expect(JSON.stringify(r.efectos)).toContain('Reducción de Velocidad');
+    expect(JSON.stringify(r.efectos)).not.toContain('Destreza');
+  });
+
   it('invocaciones: la normal con la tabla de su familia, el jefe con su ficha (tecnicas-invocaciones.md)', async () => {
     const datos = {
       arboles: [

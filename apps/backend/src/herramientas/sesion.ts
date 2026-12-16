@@ -197,7 +197,12 @@ function conVariante(t: TecnicaParaUso, v: unknown): TecnicaParaUso {
   if (typeof v !== 'string' || !v.trim()) throw new ErrorHerramienta(`«${t.tecnica.nombre}» tiene variantes: ${variantes.join(', ')}. Pasa la que usa en «variante».`);
   const efecto = efectoDeVariante(t.efecto, v);
   if (typeof efecto !== 'string') throw new ErrorHerramienta(efecto.motivo);
-  return { ...t, efecto };
+  // Las mejoras que dan a elegir lo mismo («Reducción de Fuerza o Destreza») siguen la misma elección.
+  const mejorasRama = t.mejorasRama.map((m) => {
+    const e = efectoDeVariante(m.efecto, v);
+    return typeof e === 'string' ? { ...m, efecto: e } : m;
+  });
+  return { ...t, efecto, mejorasRama };
 }
 
 /** Nombres de objetos que usa la técnica («objetos»). */
