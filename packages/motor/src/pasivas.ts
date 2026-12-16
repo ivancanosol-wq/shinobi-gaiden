@@ -238,6 +238,7 @@ const SEPARADOR_EFECTOS = /\s+-\s+|,\s+(?=\[)|\s+·\s+(?=\[|\d|[−-]\d)|\s+y\s+
  * antes son de esa variante; los que quedan al final, de todas.
  */
 export function variantesDe(efecto: string): string[] {
+  efecto = modoComoVariante(efecto);
   const nombres = efecto
     .split(SEPARADOR_EFECTOS)
     .map((p) => /\(([^()]*)\)\s*$/.exec(p.trim())?.[1]?.trim())
@@ -246,8 +247,17 @@ export function variantesDe(efecto: string): string[] {
   return unicas.length >= 2 ? unicas : [];
 }
 
+/** «… en modo Sotoro - … en modo Santoro» (Inuzuka): cada modo es una variante, como «(Sotoro)». */
+function modoComoVariante(efecto: string): string {
+  const partes = efecto.split(SEPARADOR_EFECTOS);
+  const modos = partes.filter((p) => /\s+en modo\s+[^()]+$/i.test(p.trim()));
+  if (modos.length < 2) return efecto;
+  return partes.map((p) => p.trim().replace(/\s+en modo\s+([^()]+)$/i, " ($1)")).join(" - ");
+}
+
 /** El efecto de una sola variante, sin su nombre; con un nombre que no está, el motivo. */
 export function efectoDeVariante(efecto: string, variante: string): string | { motivo: string } {
+  efecto = modoComoVariante(efecto);
   const variantes = variantesDe(efecto);
   if (!variantes.length) return efecto;
   const elegida = variantes.find((v) => claveTipo(v) === claveTipo(variante));
@@ -298,6 +308,9 @@ function compuesto(e: EfectoCalculado): EfectoCalculado[] {
   const t = e.tipo.trim();
   const n = /^de da(?:ñ|n)o y (\d+) (de [^()+]+)$/i.exec(t);
   if (n && e.valor !== null && !/\b(por|o|si|con|contra|a|al)\b/i.test(n[2]!.replace(/^de\s+/i, ""))) return [{ valor: e.valor, tipo: "de Daño" }, { valor: Number(n[1]), tipo: n[2]!.trim() }];
+  // «[X] de Velocidad y Sangrado», «de Velocidad y Empuje»: X a los dos (Inuzuka, Hoshigaki).
+  const v = /^de velocidad y (sangrado|empuje)$/i.exec(t);
+  if (v && e.valor !== null) return [{ valor: e.valor, tipo: "de Velocidad" }, { valor: e.valor, tipo: `de ${v[1]!.charAt(0).toUpperCase()}${v[1]!.slice(1).toLowerCase()}` }];
   const m = /^de da(?:ñ|n)o y (lesi(?:ó|o)n grave|lesi(?:ó|o)n|sangrado|empuje)$/i.exec(t);
   if (!m || e.valor === null) return [e];
   const otro = m[1]!.toLowerCase();
@@ -370,6 +383,30 @@ const claveTipo = (t: string) =>
     .trim();
 
 /** Suma los efectos del mismo tipo (la técnica y sus mejoras). */
+/**
+ * Patrón 16: «Daño o Resistencia», «Daño/Resistencia», «Resistencia/Daño» (mejoras de
+ * los Senju, los Akimichi, los Sarutobi…): si la técnica hace Daño, suma al Daño; si
+ * crea o defiende (tiene Resistencia), a la Resistencia. Si no tiene ninguno de los dos,
+ * se deja como está y Claude lo aplica. «Daño y Resistencia»: a los dos.
+ */
+export function dañoOResistencia(efectos: EfectoCalculado[]): EfectoCalculado[] {
+  const o = /^(dano( o |\/)resistencia|resistencia\/dano)$/;
+  const y = /^dano y resistencia$/;
+  const hay = (re: RegExp) => efectos.some((e) => e.valor !== null && re.test(claveTipo(e.tipo)));
+  const daño = hay(/^dano$/);
+  const resistencia = hay(/^resistencia$/);
+  if (!efectos.some((e) => e.valor !== null && (o.test(claveTipo(e.tipo)) || y.test(claveTipo(e.tipo))))) return efectos;
+  return sumarEfectos([
+    efectos.flatMap((e) => {
+      const k = claveTipo(e.tipo);
+      if (e.valor === null) return [e];
+      if (y.test(k)) return [{ valor: e.valor, tipo: "de Daño" }, { valor: e.valor, tipo: "de Resistencia" }];
+      if (o.test(k) && (daño || resistencia)) return [{ valor: e.valor, tipo: daño ? "de Daño" : "de Resistencia" }];
+      return [e];
+    }),
+  ]);
+}
+
 export function sumarEfectos(listas: EfectoCalculado[][]): EfectoCalculado[] {
   const res: EfectoCalculado[] = [];
   for (const e of listas.flat()) {
@@ -444,7 +481,7 @@ export function usoDeTecnica(
   const costeMejoras = modo === "activar" ? mejoras.reduce((s, m) => s + (leerCosteTecnica(m.coste).activacion ?? 0), 0) : 0;
   const coste = costeConPasivas(tecnica.datos, modo, arboles, Math.max(0, extra) + costeMejoras);
   if ("motivo" in coste) return coste;
-  const propios = sumarEfectos([efectosDe(tecnica.efecto, atr, nivel), ...mejoras.map((m) => efectosDe(m.efecto, atr, nivel))]);
+  const propios = dañoOResistencia(sumarEfectos([efectosDe(tecnica.efecto, atr, nivel), ...mejoras.map((m) => efectosDe(m.efecto, atr, nivel))]));
   const efectos = [...propios, ...efectoElemental(tecnica.datos.naturaleza, propios, atr)];
   return { ...coste, nivel, efectos };
 }

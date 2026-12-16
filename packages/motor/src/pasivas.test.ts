@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { calcularEfecto, calcularFormula, costeConPasivas, usoDeTecnica, descuentoYinYang, leerCosteTecnica, leerDatosTecnica, type ArbolPasivas } from "./pasivas.js";
+import { calcularEfecto, calcularFormula, dañoOResistencia, efectoDeVariante, efectosDe, variantesDe, costeConPasivas, usoDeTecnica, descuentoYinYang, leerCosteTecnica, leerDatosTecnica, type ArbolPasivas } from "./pasivas.js";
 
 describe("coste de las técnicas (elemento-yang.md, elemento-yin.md)", () => {
   it("lee los formatos de coste de los documentos", () => {
@@ -155,5 +155,23 @@ describe("patrones de daño escrito de otra forma (Ivan, 13-12-2026)", async () 
     expect(efectoDeVariante(e, "ryuseigun")).toBe("[CCKx2] de Daño - [MCCKx10] de Radio");
     expect(efectoDeVariante(e, "Otra")).toHaveProperty("motivo");
     expect(variantesDe("[CCKx1] de Daño (si choca)")).toEqual([]);
+  });
+});
+
+describe("patrones 15 y 16: modos como variantes y «Daño o Resistencia»", () => {
+  const atr = { FUE: 20, DES: 30, CCK: 40, INT: 30 };
+  it("«en modo Sotoro / Santoro» son variantes y «Velocidad y Sangrado» va a los dos", () => {
+    const inu = "[MDESx2] de Velocidad y Sangrado en modo Sotoro - [MDESx3] de Velocidad y Sangrado en modo Santoro";
+    expect(variantesDe(inu)).toEqual(["Sotoro", "Santoro"]);
+    expect(efectosDe(efectoDeVariante(inu, "Santoro") as string, atr, 1)).toEqual([
+      { valor: 6, tipo: "de Velocidad" },
+      { valor: 6, tipo: "de Sangrado" },
+    ]);
+  });
+  it("a la técnica que daña, Daño; a la que defiende, Resistencia; sin ninguno, se deja", () => {
+    expect(dañoOResistencia([{ valor: 20, tipo: "de Daño" }, { valor: 4, tipo: "de Daño/Resistencia" }])).toEqual([{ valor: 24, tipo: "de Daño" }]);
+    expect(dañoOResistencia([{ valor: 20, tipo: "de Resistencia" }, { valor: 4, tipo: "de Daño o Resistencia" }])).toEqual([{ valor: 24, tipo: "de Resistencia" }]);
+    expect(dañoOResistencia([{ valor: 4, tipo: "de Daño y Resistencia" }])).toEqual([{ valor: 4, tipo: "de Daño" }, { valor: 4, tipo: "de Resistencia" }]);
+    expect(dañoOResistencia([{ valor: 4, tipo: "de Resistencia/Daño" }])).toEqual([{ valor: 4, tipo: "de Resistencia/Daño" }]);
   });
 });

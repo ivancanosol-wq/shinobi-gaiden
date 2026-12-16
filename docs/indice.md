@@ -188,6 +188,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 14 de diciembre (motor, resistencias):** al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida (normas 14).
 **Decisión del 14 de diciembre (motor, unidades):** lo que va «por Enjambre», «por Clon» o «por Senbon» se multiplica por las que se mandan, hasta el máximo de la ficha; el daño repartido se divide entre los blancos (normas 14).
 
+**Decisión del 16 de diciembre (motor, Daño o Resistencia y modos):** «Daño o Resistencia» y «Daño/Resistencia» suman al Daño si la técnica daña y a la Resistencia si crea o defiende; «Daño y Resistencia», a los dos; «en modo Sotoro / Santoro» de los Inuzuka son variantes; «Velocidad y Sangrado/Empuje», X a los dos (normas 14).
+
 **Decisión del 15 de diciembre (motor, con una técnica activa):** lo que lleva «(con X)» solo cuenta si el usuario mantiene X (Raiton Chakura Mōdo de los Yotsuki); «Daño extra al combinar con Katon» suma al siguiente Katon de quien lo combina, ese turno (normas 14).
 
 **Decisión del 15 de diciembre (motor, contraataques):** «Daño (Contraataque)», «al Contraatacar», «al Atacante Cuerpo a Cuerpo» y «por Veneno al Agresor» los aplica el motor al que golpea cuerpo a cuerpo y alcanza (normas 14; `contraataque` en `resolver_ataque`); el de los Origami, todo el combate por su jutsu base.
