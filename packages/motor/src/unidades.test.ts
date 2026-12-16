@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { costePorUnidad, esRepartido, maximoDeUnidades, porUnidades, repartirDaño, unidadDe } from "./unidades.js";
+import { costeConPasivas, efectosDe, leerCosteTecnica } from "./pasivas.js";
+import { costePorUnidad, esRepartido, maximoDeUnidades, nombreDeUnidad, porUnidades, repartirDaño, unidadDe } from "./unidades.js";
 
 describe("unidades y daño repartido (Ivan, 14-12-2026)", () => {
   it("abejas de los Kamizuru: daño y coste por enjambre, hasta 4", () => {
@@ -11,6 +12,18 @@ describe("unidades y daño repartido (Ivan, 14-12-2026)", () => {
     expect(maximoDeUnidades("enjambre", [{ efecto: "2 de Enjambres Simultaneos - 3 de Bloqueo", descripcion: "" }])).toBe(2);
     expect(unidadDe("35 de Chakra por Clon", [])).toBe("clon");
     expect(unidadDe("20 de Chakra", [{ valor: 4, tipo: "de Daño" }])).toBeNull();
+  });
+
+  it("las demás que cobran por unidad: abejas, esferas, soles…", () => {
+    expect(costePorUnidad("25 de Chakra por Abeja")).toBe(25);
+    expect(nombreDeUnidad("10 de Chakra por Esfera")).toBe("esfera");
+    expect(costePorUnidad("50 de Chakra, 15 de Chakra por Expansión")).toBe(0); // ya tiene un coste fijo
+    expect(costePorUnidad("15 de Chakra por Turno")).toBe(0);
+    expect(costeConPasivas({ naturaleza: "Especialidad", coste: leerCosteTecnica("25 de Chakra por Abeja") }, "activar", [])).toMatchObject({ chakra: 0 });
+    const atr = { FUE: 10, DES: 10, CCK: 50, INT: 10 };
+    expect(efectosDe("[CCK/2] de Chakra Drenado repartido entre las Abejas", atr, 2)).toEqual([{ valor: 25, tipo: "de Chakra Drenado" }]);
+    expect(esRepartido("[CCK/2] de Chakra Drenado repartido entre las Abejas")).toBe(true);
+    expect(repartirDaño([{ valor: 24, tipo: "de Daño por Enjambre" }], 2)).toEqual([{ valor: 12, tipo: "de Daño por Enjambre" }]);
   });
 
   it("repartido: el total entre los blancos", () => {

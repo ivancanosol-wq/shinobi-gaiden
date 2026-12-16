@@ -67,8 +67,8 @@ describe('técnicas que cambian según el sexo (Kamizuru)', () => {
     if ('motivo' in t) throw new Error(t.motivo);
     expect(sexoDe('Mujer')).toBe('femenino');
     expect(sexoDe('Hombre')).toBe('masculino');
-    expect(segunSexo(t, 'femenino')).toMatchObject({ efecto: '[CCK/2] de Chakra Drenado' });
-    expect(segunSexo(t, 'masculino')).toMatchObject({ efecto: '[CCK/2] de Daño' });
+    expect(segunSexo(t, 'femenino')).toMatchObject({ efecto: '[CCK/2] de Chakra Drenado repartido entre las Abejas' });
+    expect(segunSexo(t, 'masculino')).toMatchObject({ efecto: '[CCK/2] de Daño repartido entre las Abejas' });
     expect(segunSexo(t, null)).toHaveProperty('motivo');
   });
 });

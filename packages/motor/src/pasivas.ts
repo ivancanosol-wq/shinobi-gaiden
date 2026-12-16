@@ -9,6 +9,7 @@
  * usuario, 8-12-2026: «las técnicas pasivas, que vayan por motor»).
  */
 import { modificador } from "./atributos.js";
+import { costePorUnidad } from "./unidades.js";
 
 /** Coste leído de la ficha técnica: «15 de Chakra, 5 de Chakra por Turno». */
 export interface CosteTecnica {
@@ -116,7 +117,7 @@ export function costeConPasivas(
 ): CosteCalculado | { motivo: string } {
   const base = modo === "activar" ? datos.coste.activacion : datos.coste.porTurno;
   // «10 de Chakra por Enjambre»: el coste lo pone cada unidad (unidades.ts), aquí 0.
-  const porUnidad = modo === "activar" && /\d+\s+de\s+chakra\s+por\s+(enjambre|clon|senbon)/i.test(datos.coste.texto);
+  const porUnidad = modo === "activar" && costePorUnidad(datos.coste.texto) > 0;
   if (base === null && extra <= 0 && !porUnidad) {
     return {
       motivo:
@@ -385,6 +386,8 @@ function patronDeDaño(tipo: string): string | null {
 }
 
 function conPatronesDeDaño(efectos: EfectoCalculado[]): EfectoCalculado[] {
+  // «de Chakra Drenado repartido entre las Abejas»: el total, como el daño repartido (patrón 2).
+  efectos = efectos.map((e) => (/^de chakra drenado repartido entre /i.test(e.tipo) ? { ...e, tipo: "de Chakra Drenado" } : e));
   const candidatos = efectos.filter((e) => e.valor !== null && patronDeDaño(e.tipo) !== null);
   const otrosDaños = efectos.filter((e) => e.valor !== null && /^dano\b/.test(claveTipo(e.tipo)) && !/^dano por turno\b/.test(claveTipo(e.tipo)));
   if (candidatos.length !== 1 || otrosDaños.length !== 1) return efectos;

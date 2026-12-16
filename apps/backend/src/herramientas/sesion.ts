@@ -23,6 +23,8 @@ import {
   motivoDeclaradas,
   unidadDe,
   costePorUnidad,
+  nombreDeUnidad,
+  MAXIMO_DE_LA_TECNICA,
   porUnidades,
   maximoDeUnidades,
   esRepartido,
@@ -158,7 +160,10 @@ function aliadosDe(combate: Combate | null, v: unknown): Participante[] | undefi
 }
 
 const DESCRIPCION_CANTIDAD =
-  'Técnicas «por Enjambre», «por Clon» o «por Senbon»: cuántos manda (el motor multiplica el daño y el Chakra, sin pasar del máximo de su ficha). Técnicas de «Daño repartido entre…»: entre cuántos blancos lo reparte (el motor divide el daño; llama a resolver_ataque con cada blanco). Gordura (jutsu Akimichi) o Hidratación («por Punto de Hidratación») que invierte: el motor la gasta. Si no lo pasas, 1.';
+  'Técnicas «por Enjambre», «por Clon» o «por Senbon»: cuántos manda (el motor multiplica el daño y el Chakra, sin pasar del máximo de su ficha). Técnicas que cobran por abeja, esfera, globo, sol, columna o serie: cuántas manda (el motor cobra cada una; el daño «repartido» sigue siendo el total). Otras de «Daño repartido entre…»: entre cuántos blancos lo reparte. Gordura (jutsu Akimichi) o Hidratación («por Punto de Hidratación») que invierte: el motor la gasta. Si no lo pasas, 1.';
+
+const DESCRIPCION_BLANCOS =
+  'Solo si reparte lo que manda entre varios blancos: cuántos blancos (el motor divide el daño; llama a resolver_ataque con cada uno). Si no lo pasas, todo va a uno.';
 
 /**
  * Unidades y daño repartido (Ivan, 14-12-2026; motor unidades.ts): multiplica
@@ -169,20 +174,46 @@ function aplicarCantidad(
   uso: { efectos: TecnicaLanzada['efectos']; chakra: number },
   v: unknown,
   maximo: number | null,
+  vBlancos?: unknown,
 ): string | null {
   const cantidad = v === undefined || v === null ? 1 : entero(v, 'cantidad');
   if (cantidad < 1) throw new ErrorHerramienta('«cantidad» tiene que ser 1 o más.');
+  const blancos = vBlancos === undefined || vBlancos === null ? 1 : entero(vBlancos, 'blancos');
+  if (blancos < 1) throw new ErrorHerramienta('«blancos» tiene que ser 1 o más.');
+  const aVarios = blancos > 1 ? `, entre ${blancos} blancos: resolver_ataque con cada uno` : '';
   const unidad = unidadDe(t.datos.coste.texto, uso.efectos);
+  // Lo que manda no puede ir a más blancos que unidades.
+  const repartir = () => {
+    if (blancos > cantidad) throw new ErrorHerramienta(`Manda ${cantidad}: no pueden ir a ${blancos} blancos.`);
+    if (blancos > 1) uso.efectos = repartirDaño(uso.efectos, blancos);
+  };
   if (unidad) {
     if (maximo !== null && cantidad > maximo) throw new ErrorHerramienta(`Como mucho ${maximo} a la vez (su ficha).`);
     uso.efectos = porUnidades(uso.efectos, unidad, cantidad);
     uso.chakra += costePorUnidad(t.datos.coste.texto) * cantidad;
-    return cantidad > 1 ? `${cantidad} × ${unidad}` : null;
+    repartir();
+    return cantidad > 1 ? `${cantidad} × ${unidad}${aVarios}` : null;
   }
-  if (cantidad === 1) return null;
+  // Cobran cada una: abejas explosivas, esferas, globos, soles, columnas, series… (Ivan, 14-12-2026).
+  const cada = costePorUnidad(t.datos.coste.texto);
+  if (cada) {
+    const nombre = nombreDeUnidad(t.datos.coste.texto)!;
+    const tope = MAXIMO_DE_LA_TECNICA[t.tecnica.id];
+    if (tope && cantidad > tope) throw new ErrorHerramienta(`Como mucho ${tope} a la vez (texto de la técnica).`);
+    uso.chakra += cada * cantidad;
+    if (esRepartido(t.efecto)) {
+      repartir();
+      return cantidad > 1 ? `${cantidad} × ${nombre}; el daño de la ficha es el total${aVarios}` : null;
+    }
+    if (nombre === 'serie') return cantidad > 1 ? `${cantidad} series: el daño es el de cada una; resolver_ataque una vez por serie` : null;
+    if (blancos > 1) throw new ErrorHerramienta(`La ficha de «${t.tecnica.nombre}» no dice que su efecto se reparta: no lleva «blancos».`);
+    return cantidad > 1 ? `${cantidad} × ${nombre}: cobradas; la ficha no dice que el efecto se multiplique` : null;
+  }
+  const entre = Math.max(cantidad, blancos);
+  if (entre === 1) return null;
   if (esRepartido(t.efecto)) {
-    uso.efectos = repartirDaño(uso.efectos, cantidad);
-    return `daño repartido entre ${cantidad} blancos: resolver_ataque con cada uno`;
+    uso.efectos = repartirDaño(uso.efectos, entre);
+    return `daño repartido entre ${entre} blancos: resolver_ataque con cada uno`;
   }
   throw new ErrorHerramienta(`«${t.tecnica.nombre}» no se manda por unidades ni reparte su daño: no lleva «cantidad».`);
 }
@@ -474,7 +505,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'usar_tecnica',
       description:
-        'El PJ usa o mantiene una técnica. Tú eliges la técnica (por su ID) y las mejoras de su rama que aplica esta vez (normas 13.3: a más mejoras, más nivel y más Chakra). El motor lee los números de los documentos: cobra el Chakra (técnica + mejoras, menos pasivas como Yin o Yang), calcula el nivel del jutsu y devuelve sus efectos con los números del PJ (daño, curación, resistencia…). Usa esos números tal cual: no los inventes ni los cambies. Normas 13.1: impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de alcance. modo «activar» al usarla; «mantener» cobra un turno más. mejoras: posiciones (0-5) en la tabla de mejoras de su rama, solo las que el PJ tiene compradas; [] si ninguna. extra: Chakra que la técnica suma aparte (por clon, por arma…); 0 si nada. Técnicas de aldea y generales (ID como «KONNIN» o «GENBUN», o su nombre): sin mejoras; pasa «nivel» (1 hasta el que tiene) y, si usa una variante que aprendió, «variante».',
+        'El PJ usa o mantiene una técnica. Tú eliges la técnica (por su ID) y las mejoras de su rama que aplica esta vez (normas 13.3: a más mejoras, más nivel y más Chakra). El motor lee los números de los documentos: cobra el Chakra (técnica + mejoras, menos pasivas como Yin o Yang), calcula el nivel del jutsu y devuelve sus efectos con los números del PJ (daño, curación, resistencia…). Usa esos números tal cual: no los inventes ni los cambies. Normas 13.1: impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de alcance. modo «activar» al usarla; «mantener» cobra un turno más. mejoras: posiciones (0-5) en la tabla de mejoras de su rama, solo las que el PJ tiene compradas; [] si ninguna. extra: Chakra que la técnica suma aparte y el motor no cobra ya (lo que va por abeja, clon, esfera… va en «cantidad»); 0 si nada. Técnicas de aldea y generales (ID como «KONNIN» o «GENBUN», o su nombre): sin mejoras; pasa «nivel» (1 hasta el que tiene) y, si usa una variante que aprendió, «variante».',
       input_schema: esquema(
         {
           id: { type: 'string', description: 'ID de la técnica, por ejemplo «YANG001R» o «KONNIN».' },
@@ -493,6 +524,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
           cantidad: { type: 'integer', description: DESCRIPCION_CANTIDAD },
+          blancos: { type: 'integer', description: DESCRIPCION_BLANCOS },
           aliados: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_ALIADOS },
         },
         ['id', 'modo', 'mejoras', 'extra', 'motivo'],
@@ -624,7 +656,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         uso.efectos = [...uso.efectos, { valor: n, tipo: 'de Daño' }];
         notaCantidad = `${n} de Gordura invertida: +${n} de Daño (le quedan ${gordura.valor})`;
       } else if (modo === 'activar') {
-        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null);
+        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null, (e as { blancos?: unknown })?.blancos);
         if (hidratacion) {
           const n = cantidadU === undefined || cantidadU === null ? 1 : entero(cantidadU, 'cantidad');
           gastarRecurso(yo!, 'Hidratación', n);
@@ -703,6 +735,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
           cantidad: { type: 'integer', description: DESCRIPCION_CANTIDAD },
+          blancos: { type: 'integer', description: DESCRIPCION_BLANCOS },
           aliados: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_ALIADOS },
         },
         ['npc', 'id', 'mejoras'],
@@ -796,7 +829,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
-      const notaCantidadN = aplicarCantidad(t, uso, d.cantidad, null);
+      const notaCantidadN = aplicarCantidad(t, uso, d.cantidad, null, d.blancos);
       const objN = nombresDeObjetos(d.objetos);
       let armasN: Awaited<ReturnType<typeof armasDeUso>> | null = null;
       if (objN.length) {

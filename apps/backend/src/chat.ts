@@ -359,6 +359,7 @@ const SOLO_FUERA = new Set(['empezar_combate', 'empezar_mision', 'cambiar_rango_
  */
 export const SIN_STRICT: Record<FaseNarrador, Set<string>> = {
   fuera: new Set([
+    'empezar_mision',
     'prueba_atributo',
     'cambiar_bingo',
     'pasar_dias',
