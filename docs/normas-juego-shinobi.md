@@ -866,8 +866,8 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 ### 13.8 Ventajas y comparativas
 
 - **Ventaja de Velocidad o de Destreza:** en una disputa de quién llega antes o de movimiento, quien la tiene gana el empate. En la Esquiva la aplica el motor.
-- **Comparativa:** un atributo contra otro; **en empate gana quien se defiende o resiste**. Las resistencias a controles e ilusiones se resuelven con `resistir_control` (`packages/motor/src/combate.ts`).
-- **Liberarse:** cuesta una de las 3 acciones del turno (`resistir_control` con `liberandose`).
+- **Comparativa:** un atributo contra otro; **en empate gana quien se defiende o resiste**. Las resistencias a controles e ilusiones se resuelven con `resistir_control` (`packages/motor/src/combate.ts`). Si la técnica trae su propia comparativa (Agarre, Hakke, Kyōdai Enketsu, el Kotaro), se usa esa en lugar de la Inteligencia.
+- **Liberarse:** cuesta una de las 3 acciones del turno (`resistir_control` con `liberandose`). Suman también el Onigumo de los Kidō, lo que Tekkō, Tōsō o Gōryū ganan por cada turno atrapado, y las mejoras de Resistencia Física, Mental o Ilusoria, en ese intento. Lo suma todo el motor.
 
 ### 13.9 Combates contra grupos
 
@@ -909,10 +909,10 @@ Los efectos al cuerpo los aplica el motor en combate (`packages/motor/src/combat
   - **Henjinshiki y Ressōshiki** (Yang; Ivan, 16-12-2026): Claude dice «Sangrado» o «Lesión» en `variante`. Como no tienen mantenimiento, duran hasta que el usuario las desactive (`desactivar_tecnica`) o acabe el combate. Ressōshiki lo suma a los Taijutsu y Bukijutsu del usuario que hacen daño. Henjinshiki es una manta: para el daño antes que el cuerpo (si aguanta, tampoco hay efectos) hasta que se rompe, y quien la golpea cuerpo a cuerpo recibe ese efecto; `resolver_ataque` lo dice en `manta` y `contraataque`.
   - **Chakra drenado [X]:** quita X de Chakra al impactar; «por Turno», al final de cada turno mientras el atacante la mantenga (3 turnos si no se mantiene). Lo aplica el motor.
   - **Daño y Lesión grave / Daño y Lesión / Daño y Sangrado / Daño y Empuje [X]:** X de Daño y, además, ese efecto con el mismo valor (la Lesión grave, crítica). Lo aplica el motor.
-  - **Mejoras propias:** una técnica mantenida que da «[X] de Velocidad», «de Fuerza», «de Destreza», etc. sube eso a quien la mantiene mientras dure; lo aplica el motor (decisión de Ivan, 13-12-2026). En una técnica que no se mantiene, Velocidad y Destreza son ventaja (13.8).
+  - **Mejoras propias:** una técnica mantenida que da «[X] de Velocidad», «de Fuerza», «de Destreza», etc. sube eso a quien la mantiene mientras dure; lo aplica el motor (decisión de Ivan, 13-12-2026). «Fuerza y Resistencia», «Control de Chakra y Velocidad» o «Velocidad y Percepción» dan X a cada una; esa Resistencia para el daño antes que la Vida. La Percepción la aplica Claude. «Velocidad y Destreza de Aliados» (Presto) se la da a los aliados mientras se mantenga; la jalea real, a quien la toma, 3 turnos. Claude dice a quiénes en `aliados`; si no, a todo su bando. En una técnica que no se mantiene, Velocidad y Destreza son ventaja (13.8).
   - Los efectos que el motor no aplica solo (condicionales, a elegir o de variantes) los narra Claude; la lista está en `apps/backend/src/efectos-tecnicas.test.ts`.
   - **Resistencia [X]:** el daño que aguanta una defensa, una barrera o una creación antes de romperse (como el Bloqueo, sección 13.4).
-  - **Resistencia al Veneno o al Sangrado [X]:** resta X a ese efecto al recibirlo (al Daño por Turno del veneno; al Sangrado, antes de mirar su Intensidad). **Resistencia al daño recibido** y **contra ninjutsu elemental [X]:** paran ese daño antes que la Vida; la elemental, solo el de las técnicas de elementos (los documentos de elementos y las de clan con elemento). Las demás («al Humo», «al Sellar»…) valen solo en la situación que explica su técnica.
+  - **Resistencia al Veneno o al Sangrado [X]:** resta X a ese efecto al recibirlo (al Daño por Turno del veneno; al Sangrado, antes de mirar su Intensidad). **Resistencia a Katon [X]** (pasiva de los Pakura): resta X a cada golpe de Katon. **Resistencia al daño recibido** y **contra ninjutsu elemental [X]:** paran ese daño antes que la Vida; la elemental, solo el de las técnicas de elementos (los documentos de elementos y las de clan con elemento). Las demás («al Humo», «al Sellar»…) valen solo en la situación que explica su técnica.
   - **Veneno [X]:** es Daño por Turno.
   - **Radio, Alcance, Rango y Detección [X]:** X metros.
 - **Control e Ilusión** (principalmente Yin): mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.
@@ -1124,6 +1124,7 @@ Revisión del 10 de diciembre: la sección 1 pasa a ser la guía de trabajo del 
 Decisión del 14 de diciembre (motor): resistencias (14): al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida; «[X] de Veneno» es Daño por Turno.
 Decisión del 14 de diciembre (motor): técnicas por unidades («por Enjambre», «por Clon», «por Senbon») multiplican daño y Chakra por las que se mandan, hasta el máximo de la ficha; el daño repartido se divide entre los blancos (14).
 
+Cambio del 16 de diciembre (motor): bonos que faltaban: mejoras de varias estadísticas y a aliados, Daño o Resistencia del clan y Resistencia a Katon (14); comparativas propias y bonos al liberarse (13.8); la Velocidad permanente de los Jinsoku, en todos los combates.
 Decisión del 16 de diciembre (motor): «Reducción de Visión [X]» resta X al potencial de Esquiva y al Sigilo con el que se busca (14); Henjinshiki y Ressōshiki, con «Sangrado» o «Lesión» en `variante`, duran hasta que el usuario las desactive o acabe el combate (la manta, además, hasta romperse).
 Decisión del 16 de diciembre (motor): medidores de clan en el motor (14): Gordura 20 + [MCCKx1] (solo cuenta la invertida, que se gasta), Hidratación = Tenketsu, Furor de los Senritsu y Bis; los dos primeros con `cantidad`.
 Decisión del 16 de diciembre (motor): «en modo Sotoro / Santoro» son variantes (`variante`); «Velocidad y Sangrado/Empuje», X a los dos; «Daño o Resistencia» y «Daño/Resistencia» van al Daño si la técnica daña y a la Resistencia si crea o defiende; «Daño y Resistencia», a los dos (14).

@@ -46,6 +46,10 @@ export interface EfectoActivo {
   bono?: ClaseBono;
   /** Bono o contraataque que no es de Daño: el efecto que da («de Sangrado», «de Lesión»). */
   tipo?: string;
+  /** Bono que suma Resistencia a las defensas: además del Daño («tambien») o solo a ellas. */
+  resiste?: "tambien" | "solo";
+  /** Mejora de estadísticas que da otro (patrón 17: Presto, jalea real). */
+  aumento?: Record<string, number>;
   /** Contraataque (patrón 13): contra qué golpes devuelve el daño. */
   contra?: "cuerpo a cuerpo";
   /** Bono de las próximas N ofensivas: las que le quedan. */
@@ -116,7 +120,7 @@ export interface Participante {
   invocador?: string;
   invocacion?: DatosInvocacion;
   /** Resistencias que da su ficha (pasivas): restan al efecto al recibirlo (Ivan, 14-12-2026). */
-  resistencias?: { veneno?: number; sangrado?: number };
+  resistencias?: { veneno?: number; sangrado?: number; katon?: number };
   /** Resistencia contra ninjutsu elemental: para ese daño antes que la Vida. */
   escudoElemental?: number;
   /** Medidores de clan (decisión de Ivan, 16-12-2026): Gordura (Akimichi), Hidratación (Hōzuki), Furor (Shijin). */
@@ -336,12 +340,32 @@ export function aumentoDeMantenida(efectos: EfectoCalculado[]): Record<string, n
   const res: Record<string, number> = {};
   for (const e of efectos) {
     if (e.valor === null) continue;
-    const t = normal(e.tipo).replace(/^de\s+/, "").replace(/^aumento de\s+/, "");
-    const k = ESTADISTICA[t];
-    if (k) res[k] = (res[k] ?? 0) + e.valor;
+    for (const [k, v] of partesDeMejora(e.tipo, e.valor)) res[k] = (res[k] ?? 0) + v;
   }
   return res;
 }
+
+/**
+ * Patrón 17 (Ivan, 16-12-2026): mejoras de varias estadísticas a la vez. «Fuerza y
+ * Resistencia», «Control de Chakra y Velocidad» y «Velocidad y Percepción» dan X a
+ * cada una; «Fuerza e [Y] de Inteligencia», X a la primera e Y a la segunda. La
+ * Resistencia va como la «Resistencia al daño recibido» (registrarTecnica) y la
+ * Percepción, que no es una estadística, la aplica Claude. Si algo no encaja, nada.
+ */
+function partesDeMejora(tipo: string, valor: number): [string, number][] {
+  const t = normal(tipo).trim().replace(/^de\s+/, "").replace(/^aumento de\s+/, "");
+  const dos = /^(.+?) e (\d+) de (.+)$/.exec(t);
+  if (dos) {
+    const [a, b] = [ESTADISTICA[dos[1]!], ESTADISTICA[dos[3]!]];
+    return a && b ? [[a, valor], [b, Number(dos[2])]] : [];
+  }
+  const partes = t.split(/,\s*|\s+y\s+/);
+  if (!partes.every((x) => ESTADISTICA[x] || x === "resistencia" || x === "percepcion")) return [];
+  return partes.flatMap((x): [string, number][] => (ESTADISTICA[x] ? [[ESTADISTICA[x]!, valor]] : []));
+}
+/** Lo que suman ahora a una estadística las técnicas mantenidas propias y las mejoras que le dan otros. */
+const mejoraActual = (p: Participante, k: string): number =>
+  p.mantenidas.reduce((s, m) => s + (m.aumento?.[k] ?? 0), 0) + p.efectos.reduce((s, e) => s + (e.aumento?.[k] ?? 0), 0);
 
 function moverAumento(p: Participante, aumento: Record<string, number> | undefined, signo: number): void {
   for (const [k, v] of Object.entries(aumento ?? {})) {
@@ -392,7 +416,7 @@ export function atributosEnCombate(p: Participante): Atr {
   const atr: Atr = { FUE: Math.max(0, a.FUE + suma), DES: Math.max(0, a.DES + suma), CCK: Math.max(0, a.CCK + suma), INT: Math.max(0, a.INT + suma) };
   // Normas 14: lo que suman las técnicas mantenidas propias y lo que restan las Reducciones.
   for (const k of ["FUE", "DES", "CCK", "INT"] as const) {
-    const mas = p.mantenidas.reduce((s, m) => s + (m.aumento?.[k] ?? 0), 0);
+    const mas = mejoraActual(p, k);
     const menos = p.efectos.filter((e) => e.nombre === `Reducción de ${NOMBRE_ATR[k]}`).reduce((s, e) => s + e.valor, 0);
     atr[k] = Math.max(0, atr[k] + mas - menos);
   }
@@ -476,11 +500,11 @@ export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valor
  * - «aliados»: a quienes nombre el narrador (por defecto, su bando con él).
  * - «quien»: a quien la tome (por defecto, el usuario): la jalea real.
  * - «campo»: a todos los que luchan, los turnos que diga la técnica (Shakufu).
- * Solo suma a técnicas que hacen daño.
+ * Solo suma a técnicas que hacen daño; con «resiste», también (o solo) Resistencia a las que defienden.
  */
 export type ClaseBono = "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "todos" | "ofensivas" | "clan";
 type ParaBono = "propio" | "aliados" | "quien" | "campo";
-const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?: number }[] = [
+const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?: number; resiste?: "tambien" | "solo" }[] = [
   { re: /^de dano (a taijutsu( y golpes blancos)?|a golpes? (blancos|basicos?)( y taijutsus)?)$/, a: "taijutsu", para: "propio" },
   { re: /^de dano de taijutsu o bukijutsu$/, a: "cuerpo a cuerpo", para: "propio" },
   { re: /^de dano (a (las )?armas( arrojadizas)?|de arma|con armas cuerpo a cuerpo|adicional por ataque)$/, a: "bukijutsu", para: "propio" },
@@ -493,6 +517,9 @@ const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?:
   { re: /^de dano fuuton$/, a: "fuuton", para: "propio" },
   { re: /^de dano en todos los jutsus$/, a: "todos", para: "propio" },
   { re: /^de dano del clan$/, a: "clan", para: "propio" },
+  // «Toda ofensiva del clan gana daño y toda defensa gana resistencia» (Kamizuru, Miroku); Jiki, solo las defensas.
+  { re: /^de dano o resistencia del clan$/, a: "clan", para: "propio", resiste: "tambien" },
+  { re: /^de resistencia en defensas jiton$/, a: "clan", para: "propio", resiste: "solo" },
   { re: /^de dano de aliados$/, a: "todos", para: "aliados" },
   { re: /^de dano en las proximas \d+ ofensivas$/, a: "ofensivas", para: "aliados" },
   // Aceite de las salamandras: el Katon que se combina con él este turno sube su daño (una vez).
@@ -532,19 +559,39 @@ function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string): boolean {
 }
 
 /** Bonos de su ficha (pasivas: Kyodai Sensu de los Tatsumaki), para todo el combate. */
+/**
+ * Pasivas que suben una estadística siempre, sin condición de escena (Ivan,
+ * 16-12-2026): «un aumento permanente en su Velocidad base» (Jinsoku). Las que
+ * piden agua, noche o arma (Hoshigaki, Shoku…) las aplica Claude (normas 1.6).
+ */
+const PASIVAS_PERMANENTES = ["JINS101B"];
+export function aplicarPasivasPermanentes(p: Participante, pasivas: { id: string; efectos: EfectoCalculado[] }[]): void {
+  for (const x of pasivas.filter((y) => PASIVAS_PERMANENTES.includes(y.id))) {
+    for (const [k, v] of Object.entries(aumentoDeMantenida(x.efectos))) {
+      if (esCuerpo(k)) {
+        p.cuerpo[k] += v;
+        p.cuerpoActual[k] += v;
+      }
+    }
+  }
+}
+
 export function bonosDeFicha(pasivas: { id: string; nombre: string; efectos: EfectoCalculado[] }[]): EfectoActivo[] {
   return pasivas.flatMap((x) =>
     x.efectos.flatMap((e) => {
       const b = claseBono(e);
-      return b?.para === "propio" ? [{ nombre: "Bono de Daño", valor: e.valor!, nivel: null, turnos: null, origen: x.id, bono: b.a, tecnica: x.nombre }] : [];
+      return b?.para === "propio" ? [{ nombre: "Bono de Daño", valor: e.valor!, nivel: null, turnos: null, origen: x.id, bono: b.a, ...(b.resiste ? { resiste: b.resiste } : {}), tecnica: x.nombre }] : [];
     }),
   );
 }
 
 /** Suma a la técnica los bonos que le tocan y gasta un uso de los que van por ofensivas. */
 function sumarBonos(p: Participante, t: TecnicaLanzada, c?: Combate): string[] {
-  if (dañoDe(t) <= 0) return [];
+  const ataca = dañoDe(t) > 0;
+  if (!ataca && resistenciaDe(t) <= 0) return [];
   const notas: string[] = [];
+  /** Un bono de Daño, solo a lo que daña; con «resiste», la Resistencia a lo que defiende. */
+  const vale = (resiste?: "tambien" | "solo") => (ataca ? resiste !== "solo" : !!resiste);
   const sumar = (valor: number, de: string, a: ClaseBono, tipo = "de Daño") => {
     t.efectos.push({ valor, tipo });
     notas.push(`${de}: +${valor} ${tipo}${a === "todos" || a === "ofensivas" ? "" : ` (${a})`}`);
@@ -553,12 +600,12 @@ function sumarBonos(p: Participante, t: TecnicaLanzada, c?: Combate): string[] {
     if (m.id === t.id) continue;
     for (const e of m.efectos ?? []) {
       const b = claseBono(e);
-      if (b?.para === "propio" && encajaBono(b.a, t, m.id)) sumar(e.valor!, m.nombre, b.a, tipoNoDaño(e.tipo));
+      if (b?.para === "propio" && vale(b.resiste) && encajaBono(b.a, t, m.id)) sumar(e.valor!, m.nombre, b.a, ataca ? tipoNoDaño(e.tipo) : "de Resistencia");
     }
   }
   for (const e of [...p.efectos, ...(c?.campo ?? [])]) {
-    if (!e.bono || e.origen === t.id || e.usos === 0 || !encajaBono(e.bono, t, e.origen ?? "")) continue;
-    sumar(e.valor, e.tecnica ?? "Bono", e.bono, e.tipo);
+    if (!e.bono || !vale(e.resiste) || e.origen === t.id || e.usos === 0 || !encajaBono(e.bono, t, e.origen ?? "")) continue;
+    sumar(e.valor, e.tecnica ?? "Bono", e.bono, ataca ? e.tipo : "de Resistencia");
     if (e.usos !== undefined) e.usos -= 1;
   }
   return notas;
@@ -722,6 +769,7 @@ function darBonos(p: Participante, t: TecnicaLanzada, mantiene: boolean, c?: Com
     const bono: EfectoActivo = {
       nombre: `Bono ${tipo ?? "de Daño"}`,
       ...(tipo ? { tipo } : {}),
+      ...(b.resiste ? { resiste: b.resiste } : {}),
       valor: e.valor!,
       nivel: null,
       turnos,
@@ -900,6 +948,36 @@ function formulaDe(p: Participante, f: string): number {
  * (Esquiva da potencial y nivel; Bloqueo, resistencia) y la deja como la última
  * lanzada, para enfrentarla después con resolverAtaque.
  */
+/**
+ * Mejoras de estadísticas a otros (patrón 17): «Velocidad y Destreza de Aliados»
+ * (Presto), mientras la mantenga, a quienes nombre el narrador o a su bando sin él;
+ * y las de una técnica que toma otro (jalea real), a quien la tome y sus turnos.
+ */
+function darMejoras(p: Participante, t: TecnicaLanzada, mantiene: boolean, c?: Combate, aliados?: Participante[]): string[] {
+  const notas: string[] = [];
+  const laToma = !mantiene && t.efectos.some((e) => claseBono(e)?.para === "quien");
+  for (const e of t.efectos) {
+    if (e.valor === null || e.valor <= 0) continue;
+    const deAliados = /^(.+) de aliados$/i.exec(e.tipo.trim())?.[1];
+    if (!deAliados && !laToma) continue;
+    const aumento = Object.fromEntries(partesDeMejora(deAliados ?? e.tipo, e.valor));
+    if (!Object.keys(aumento).length) continue;
+    const a = aliados?.length ? aliados : deAliados ? (c?.participantes ?? []).filter((x) => x !== p && delBandoPJ(c!, x) === delBandoPJ(c!, p) && !x.invocador) : [p];
+    for (const q of a) {
+      // La misma técnica otra vez: se renueva, no se suma.
+      const previa = q.efectos.find((x) => x.aumento && x.origen === t.id);
+      if (previa) {
+        quitarEfecto(q, previa);
+        q.efectos = q.efectos.filter((x) => x !== previa);
+      }
+      moverAumento(q, aumento, 1);
+      q.efectos.push({ nombre: "Mejora", valor: e.valor, nivel: null, turnos: mantiene ? null : DURACION_BONO[t.id] ?? null, origen: t.id, tecnica: t.nombre, aumento, ...(mantiene ? { de: p.nombre } : {}) });
+    }
+    if (a.length) notas.push(`${t.nombre}: +${e.valor} ${deAliados ?? e.tipo} para ${a.map((x) => x.nombre).join(", ")}`);
+  }
+  return notas;
+}
+
 export function registrarTecnica(
   p: Participante,
   t: TecnicaLanzada,
@@ -914,12 +992,13 @@ export function registrarTecnica(
     ...reforzarPorEspecialidades(p, t),
     ...sumarBonos(p, t, opciones.combate),
     ...darBonos(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
+    ...darMejoras(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
     ...prepararContraataques(p, t, !!opciones.porTurno),
     ...ponerManta(p, t),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
-  const alDaño = valorDe(t.efectos, /^de resistencia al dano (recibido|externo)$/);
+  const alDaño = valorDe(t.efectos, /^de (resistencia al dano (recibido|externo)|fuerza y resistencia)$/);
   if (alDaño > 0) {
     p.escudo = (p.escudo ?? 0) + alDaño;
     notas.push(`${alDaño} de Resistencia al daño: para el daño antes que la Vida`);
@@ -966,7 +1045,8 @@ export const reduccionVision = (p: Participante) => p.efectos.filter((e) => e.no
 export function desactivarTecnica(p: Participante, id: string): boolean {
   if (desactivarMantenida(p, id)) return true;
   const antes = p.efectos.length;
-  p.efectos = p.efectos.filter((e) => !(e.origen === id && (e.bono || e.nombre === "Manta" || e.nombre === "Contraataque")));
+  for (const e of p.efectos) if (e.origen === id && e.aumento && !e.de) moverAumento(p, e.aumento, -1);
+  p.efectos = p.efectos.filter((e) => !(e.origen === id && (e.bono || (e.aumento && !e.de) || e.nombre === "Manta" || e.nombre === "Contraataque")));
   return p.efectos.length < antes;
 }
 
@@ -1170,7 +1250,8 @@ function aplicarEfecto(p: Participante, e: EfectoActivo): void {
 function quitarEfecto(p: Participante, e: EfectoActivo): void {
   if (e.nombre === "Parálisis") p.cuerpoActual.velocidad = Math.min(p.cuerpo.velocidad, p.cuerpoActual.velocidad + e.valor);
   const k = Object.entries(NOMBRE_CUERPO).find(([, n]) => e.nombre === `Reducción de ${n}`)?.[0] as keyof Cuerpo | undefined;
-  if (k) p.cuerpoActual[k] = Math.min(p.cuerpo[k] + (p.mantenidas.reduce((s, m) => s + (m.aumento?.[k] ?? 0), 0)), p.cuerpoActual[k] + e.valor);
+  if (k) p.cuerpoActual[k] = Math.min(p.cuerpo[k] + mejoraActual(p, k), p.cuerpoActual[k] + e.valor);
+  if (e.aumento) moverAumento(p, e.aumento, -1);
 }
 
 /** Normas 13.8: quien se libera deja de estar inmovilizado. */
@@ -1191,6 +1272,8 @@ export function estaInconsciente(p: Participante): boolean {
 function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta"> {
   const yaA0 = p.vida <= 0;
   let manta: string | undefined;
+  // Resistencia a Katon (Pakura; Ivan, 16-12-2026): pasiva, resta a cada golpe de Katon.
+  if (t && p.resistencias?.katon && /katon/i.test(t.naturaleza)) daño = Math.max(0, daño - p.resistencias.katon);
   // Resistencia contra ninjutsu elemental: para ese daño antes que la Vida (Ivan, 14-12-2026).
   if (t && esElemental(t) && p.escudoElemental && daño > 0) {
     const para = Math.min(p.escudoElemental, daño);
@@ -1506,6 +1589,30 @@ const ATRIBUTO_RESISTE: Record<TipoResistencia, keyof Atributos> = { control_fis
  * control físico con Fuerza, control mental con Destreza, ilusión con Control de
  * Chakra. Al liberarse, +10 acumulativo por turno atrapado.
  */
+/**
+ * Comparativa que trae la técnica: «[FUEx1] de Comparativa en Control Físico»
+ * (Agarre), «[DESx1] para Comparativa de Control Físico» (Hakke) y «[DESx1] de
+ * Destreza para Comparativa» (Kyōdai Enketsu, Kotaro). 0 si no trae.
+ */
+const comparativaPropia = (t: TecnicaLanzada | null, tipo: TipoResistencia): number =>
+  valorDe(t?.efectos ?? [], /^de (destreza|inteligencia) para comparativa$/) +
+  (tipo === "control_fisico" ? valorDe(t?.efectos ?? [], /^(de comparativa en|para comparativa de) control fisico\.?$/) : 0);
+
+/** Al liberarse: «Ventaja al Liberarse» (Kidō) y lo que sube por turno atrapado (Tekkō, Tōsō, Gōryū). */
+function alLiberarse(p: Participante, k: keyof Atributos): number {
+  const porTurno = new RegExp("^de " + normal(NOMBRE_ATR[k]) + " por turno$");
+  return p.mantenidas.reduce((s, m) => s + valorDe(m.efectos ?? [], /^de ventaja al liberarse$/) + p.atrapado * valorDe(m.efectos ?? [], porTurno), 0);
+}
+
+/** Resistencia Física, Mental o Ilusoria (RESI001R-003R): sus mejoras suman a esta comparativa y se gastan. */
+function mejorasDeResistencia(p: Participante, k: keyof Atributos): number {
+  const t = p.ultima;
+  if (!t || RESISTE_CON[t.id] !== k) return 0;
+  p.ultima = null;
+  return valorDe(t.efectos, new RegExp("^de " + normal(NOMBRE_ATR[k]) + "$"));
+}
+const RESISTE_CON: Record<string, keyof Atributos> = { RESI001R: "FUE", RESI002R: "DES", RESI003R: "CCK" };
+
 export function resistir(
   atacante: Participante,
   defensor: Participante,
@@ -1517,10 +1624,13 @@ export function resistir(
   // Normas 14: al liberarse de una Inmovilización [X], X se suma a quien lo retiene.
   // Clan Nara (decisión de Ivan, 13-12-2026): sus controles van contra el Control de Chakra.
   const porDefecto: keyof Atributos = atacante.ultima?.id.startsWith("NARA") ? "CCK" : "INT";
-  const valorAtq = atributosEnCombate(atacante)[con.atacante ?? porDefecto] + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/) + (liberandose ? inmovilizacion(defensor) : 0);
-  const valorDef = atributosEnCombate(defensor)[con.defensor ?? ATRIBUTO_RESISTE[tipo]] + (liberandose ? 10 * defensor.atrapado : 0);
+  // Patrón 18 (Ivan, 16-12-2026): si la técnica dice con qué se compara, vale eso con sus mejoras.
+  const suya = comparativaPropia(atacante.ultima, tipo);
+  const valorAtq = (suya || atributosEnCombate(atacante)[con.atacante ?? porDefecto]) + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/) + (liberandose ? inmovilizacion(defensor) : 0);
+  const k = con.defensor ?? ATRIBUTO_RESISTE[tipo];
+  const valorDef = atributosEnCombate(defensor)[k] + (liberandose ? 10 * defensor.atrapado + alLiberarse(defensor, k) : 0) + mejorasDeResistencia(defensor, k);
   const gana = ganaComparativa(valorAtq, valorDef);
-  return { atacante: valorAtq, defensor: valorDef, gana };
+  return { atacante: valorAtq, defensor: valorDef, gana, ...(suya ? { conSuTecnica: true } : {}) };
 }
 
 /**
@@ -1704,7 +1814,8 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
       (x.turnos !== null && x.turnos <= 0) || x.usos === 0 || (!!x.de && !buscarParticipante(c, x.de)?.mantenidas.some((m) => m.id === x.origen));
     for (const e of p.efectos.filter(acaba)) {
       quitarEfecto(p, e);
-      if (e.de) avisos.push(`${p.nombre} se libra de ${e.nombre} (${e.de} ya no mantiene la técnica).`);
+      if (e.aumento) avisos.push(`${p.nombre} pierde la mejora de ${e.tecnica}.`);
+      else if (e.de) avisos.push(`${p.nombre} se libra de ${e.nombre} (${e.de} ya no mantiene la técnica).`);
     }
     p.efectos = p.efectos.filter((x) => !acaba(x));
     for (const k of Object.keys(p.cuerpoActual) as (keyof Cuerpo)[]) p.cuerpoActual[k] = Math.max(0, p.cuerpoActual[k]);
@@ -1973,7 +2084,9 @@ export function quienAplica(tipo: string): string | null {
   if (esDaño(tipo)) return "daño";
   if (tipoNoDaño(tipo)) return / en ataques /i.test(tipo) ? "bono" : "contraataque";
   if (/^resistencia$/.test(t)) return "resistencia";
-  if (/^comparativa$/.test(t)) return "comparativa";
+  if (/^comparativa$/.test(t) || comparativaPropia({ efectos: e } as TecnicaLanzada, "control_fisico")) return "comparativa";
+  if (claseBono(e[0]!)) return "bono";
+  if (/ de aliados$/.test(t) && partesDeMejora(t.replace(/ de aliados$/, ""), 1).length) return "mejora a aliados";
   if (efectosAlCuerpo(e).length) return "efecto al cuerpo";
   if (curacionDe(e, 10).nivel) return "curación";
   const r = chakraRegenerado(e);
@@ -2450,7 +2563,8 @@ export function esElemental(t: Pick<TecnicaLanzada, "naturaleza" | "elemental">)
   return t.elemental ?? /ton\b/i.test(t.naturaleza);
 }
 
-const RESISTE: Record<"veneno" | "sangrado", RegExp> = {
+const RESISTE: Record<"veneno" | "sangrado" | "katon", RegExp> = {
+  katon: /^de resistencia a katon$/,
   veneno: /^de resistencia al veneno$/,
   sangrado: /^de resistencia al sangrado$/,
 };
@@ -2490,5 +2604,6 @@ export function conResistencias(p: Participante, efectos: EfectoActivo[], t: Pic
 export function resistenciasDeFicha(efectos: EfectoCalculado[]): Participante["resistencias"] {
   const veneno = valorDe(efectos, RESISTE.veneno);
   const sangrado = valorDe(efectos, RESISTE.sangrado);
-  return veneno || sangrado ? { ...(veneno ? { veneno } : {}), ...(sangrado ? { sangrado } : {}) } : undefined;
+  const katon = valorDe(efectos, RESISTE.katon);
+  return veneno || sangrado || katon ? { ...(veneno ? { veneno } : {}), ...(sangrado ? { sangrado } : {}), ...(katon ? { katon } : {}) } : undefined;
 }
