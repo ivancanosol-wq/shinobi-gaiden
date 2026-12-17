@@ -26,6 +26,15 @@ export interface TecnicaLanzada {
   efectos: EfectoCalculado[];
   /** Daño de la línea de Efecto de la técnica, sin mejoras (para especialidades que lo quitan o lo doblan). */
   dañoBase?: number;
+  /**
+   * Cuántas manda, si cada una es un golpe aparte (redes, haces, soles…; unidades.ts,
+   * patrón 3). Un mismo objetivo no recibe más golpes que los que se mandan.
+   */
+  golpes?: number;
+  /** Golpes ya resueltos contra cada objetivo. */
+  golpesDados?: Record<string, number>;
+  /** A quiénes ha llegado ya al cuerpo algún golpe de este lanzamiento. */
+  golpeados?: string[];
   /** Su elemento, si no se ve en la naturaleza («Especialidad» de Katon, «Yōton: Kagandan»…): elementoDeTecnica en el backend. */
   elemento?: string;
 }
@@ -1211,7 +1220,7 @@ const RESTA_LESION: Record<NivelIntensidad, number> = { básico: 1, medio: 3, cr
 const RESTA_CONFUSION: Record<NivelIntensidad, number> = { básico: 5, medio: 7, crítico: 10 };
 
 /** Aplica al cuerpo lo que restan los efectos al recibirlos (normas 14). */
-function aplicarEfecto(p: Participante, e: EfectoActivo): void {
+function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = false): void {
   const c = p.cuerpoActual;
   switch (e.nombre) {
     case "Sangrado":
@@ -1251,12 +1260,11 @@ function aplicarEfecto(p: Participante, e: EfectoActivo): void {
       if (e.nombre.startsWith("Reducción de ")) {
         const k = Object.entries(NOMBRE_CUERPO).find(([, n]) => e.nombre === `Reducción de ${n}`)?.[0] as keyof Cuerpo | undefined;
         if (k) c[k] -= e.valor;
-        // Reducción de la misma técnica: se renueva, no se suma.
-        const previa = p.efectos.find((x) => x.nombre === e.nombre && x.origen && x.origen === e.origen);
-        if (previa) {
-          quitarEfecto(p, previa);
-          p.efectos = p.efectos.filter((x) => x !== previa);
-        }
+        // Reducción de la misma técnica: se renueva, no se suma. Salvo entre los golpes de un mismo
+        // lanzamiento: cada sol del Kajosatsu que impacta resta lo suyo (Ivan, 17-12-2026).
+        const previas = otroGolpe ? [] : p.efectos.filter((x) => x.nombre === e.nombre && x.origen && x.origen === e.origen);
+        for (const previa of previas) quitarEfecto(p, previa);
+        if (previas.length) p.efectos = p.efectos.filter((x) => !previas.includes(x));
       }
       if (e.nombre === "Inmovilización") p.atrapado = 0;
   }
@@ -1318,7 +1326,9 @@ function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: Te
     daño -= para;
   }
   p.vida = Math.max(0, p.vida - Math.max(0, daño));
-  for (const e of efectos) aplicarEfecto(p, e);
+  const otroGolpe = !!t?.golpeados?.includes(p.nombre);
+  if (t?.golpes && efectos.length && !otroGolpe) t.golpeados = [...(t.golpeados ?? []), p.nombre];
+  for (const e of efectos) aplicarEfecto(p, e, otroGolpe);
   return {
     efectos,
     vidaReceptor: `${p.vida} / ${p.vidaMax}`,
@@ -1357,8 +1367,13 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   const atq = buscarParticipante(c, nombreAtacante);
   const obj = buscarParticipante(c, nombreObjetivo);
   const t = atq?.ultima;
+  const dados = (obj && t?.golpesDados?.[obj.nombre]) ?? 0;
+  if (obj && t?.golpes && dados >= t.golpes) {
+    return { motivo: `${t.nombre}: ya se ha${t.golpes > 1 ? `n resuelto los ${t.golpes} golpes` : " resuelto su golpe"} contra ${obj.nombre}.` };
+  }
   const r = enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa);
   if ("motivo" in r || !atq || !obj || !t) return r;
+  if (t.golpes) t.golpesDados = { ...t.golpesDados, [obj.nombre]: dados + 1 };
   const contra = r.receptor === obj.nombre ? contraatacar(atq, obj, t) : null;
   quitarMantaRota(atq);
   quitarMantaRota(obj);

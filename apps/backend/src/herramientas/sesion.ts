@@ -29,6 +29,7 @@ import {
   maximoDeUnidades,
   maximoPorNivel,
   nivelesDeArbol,
+  turnoPorUnidad,
   esRepartido,
   repartirDaño,
   motivoTecnicaDeInvocacion,
@@ -141,9 +142,15 @@ function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
 }
 
 /** Lo que queda apuntado en el combate de una técnica lanzada. */
-function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos'] }, atr?: Atr): TecnicaLanzada {
+/** Chakra por turno de mantenerla; «por Turno por Sol», por cada una que manda (Kajosatsu). */
+function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
+  const uno = t.datos.coste.porTurno;
+  return uno !== null && turnoPorUnidad(t.datos.coste.texto) && typeof cantidad === 'number' ? uno * cantidad : uno;
+}
+
+function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; golpes?: number }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}) };
+  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -162,7 +169,7 @@ function aliadosDe(combate: Combate | null, v: unknown): Participante[] | undefi
 }
 
 const DESCRIPCION_CANTIDAD =
-  'Técnicas «por Enjambre», «por Clon» o «por Senbon»: cuántos manda (el motor multiplica el daño y el Chakra, sin pasar del máximo de su ficha). Técnicas que cobran por abeja, esfera, globo, sol, columna o serie: cuántas manda (el motor cobra cada una; el daño «repartido» sigue siendo el total). Otras de «Daño repartido entre…»: entre cuántos blancos lo reparte. Gordura (jutsu Akimichi) o Hidratación («por Punto de Hidratación») que invierte: el motor la gasta. Si no lo pasas, 1.';
+  'Técnicas «por Enjambre», «por Clon» o «por Senbon»: cuántos manda (el motor multiplica el daño y el Chakra, sin pasar del máximo de su ficha). Técnicas que cobran por abeja, esfera, globo, sol, red, haz, flecha, columna o serie: cuántas manda (el motor cobra cada una). Si el daño es «repartido», es el total; si no, cada una es un golpe aparte con todo el efecto: resolver_ataque una vez por cada una, y el objetivo se defiende de cada una. Otras de «Daño repartido entre…»: entre cuántos blancos lo reparte. Gordura (jutsu Akimichi) o Hidratación («por Punto de Hidratación») que invierte: el motor la gasta. Si no lo pasas, 1.';
 
 const DESCRIPCION_BLANCOS =
   'Solo si reparte lo que manda entre varios blancos: cuántos blancos (el motor divide el daño; llama a resolver_ataque con cada uno). Si no lo pasas, todo va a uno.';
@@ -173,7 +180,7 @@ const DESCRIPCION_BLANCOS =
  */
 function aplicarCantidad(
   t: TecnicaParaUso,
-  uso: { efectos: TecnicaLanzada['efectos']; chakra: number },
+  uso: { efectos: TecnicaLanzada['efectos']; chakra: number; golpes?: number },
   v: unknown,
   maximo: number | null,
   vBlancos?: unknown,
@@ -214,7 +221,13 @@ function aplicarCantidad(
       repartir();
       return cantidad > 1 ? `${cantidad} × ${nombre}; el daño de la ficha es el total${aVarios}` : null;
     }
-    if (nombre === 'serie') return cantidad > 1 ? `${cantidad} series: el daño es el de cada una; resolver_ataque una vez por serie` : null;
+    // Redes, haces, soles, flechas, series…: cada una es un golpe aparte (Ivan, 17-12-2026).
+    if (uso.efectos.some((x) => x.valor !== null && /^de da(ñ|n)o\b/i.test(x.tipo))) {
+      uso.golpes = cantidad;
+      return cantidad > 1
+        ? `${cantidad} × ${nombre}: el efecto es el de cada una; resolver_ataque ${cantidad} veces, una por cada una, al mismo objetivo o a varios, con su propia defensa`
+        : null;
+    }
     if (blancos > 1) throw new ErrorHerramienta(`La ficha de «${t.tecnica.nombre}» no dice que su efecto se reparta: no lleva «blancos».`);
     return cantidad > 1 ? `${cantidad} × ${nombre}: cobradas; la ficha no dice que el efecto se multiplique` : null;
   }
@@ -697,7 +710,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (gratis) uso.chakra = 0;
         pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         nuevoChakra = yo.chakra;
-        espT = registrarTecnica(yo, lanzada(t, uso, atributosEnCombate(yo)), { porTurno: t.datos.coste.porTurno, con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
+        espT = registrarTecnica(yo, lanzada(t, uso, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
         if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else {
@@ -858,7 +871,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
         if (gratisP) uso.chakra = 0;
         pagarChakra(pagador!, uso.chakra); // la invocación gasta el Chakra de su invocador
-        espP = registrarTecnica(p, lanzada(t, uso, atributosEnCombate(p)), { porTurno: t.datos.coste.porTurno, con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        espP = registrarTecnica(p, lanzada(t, uso, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else if (!combate) await recordarCuracion(ctx, guardado?.nombre ?? npc, uso.efectos);

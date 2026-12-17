@@ -14,8 +14,9 @@
  *    Si su texto dice «Empieza con 1 enjambre y gana uno más con cada nivel que
  *    adquiera en el árbol, hasta un máximo de 4», el máximo sube con cada nivel de
  *    rama del árbol (maximoPorNivel; decisión de Ivan, 17-12-2026).
- * 3. «(por serie)»: el daño es el de cada una; se cobra cada serie y se resuelve
- *    una a una.
+ * 3. Las que cobran cada una y no reparten (redes, haces, soles, flechas, series):
+ *    el Efecto es el de cada una. Cada una es un golpe aparte, que se esquiva o
+ *    se para aparte: si una falla, las demás siguen (decisión de Ivan, 17-12-2026).
  */
 import type { EfectoCalculado } from "./pasivas.js";
 
@@ -65,9 +66,16 @@ export const MAXIMO_DE_LA_TECNICA: Record<string, number> = {
   ARAS003R: 5, // Neonraito: «hasta cuatro esferas (cinco con mayor dominio)»
   MIRO101E: 8, // Kenage Kyuutai: «hasta 4; 6 u 8 con mayor dominio»
   PAKU002R: 2, // Boru Kasai: «dos pequeños soles»
+  PAKU201E: 2, // Hinotama: explotan los soles del Boru Kasai
+  PAKU202E: 3, // Kajosatsu: «tres soles de medio metro»
+  KIDO101E: 3, // Kumo Sōka: «hasta 3 redes simultáneas»
+  MIRO102E: 5, // Hyakuman Reeza: «hasta 3 haces (5 con mayor dominio)»
   SHOK101E: 3, // Getsuei: «hasta 3 columnas»
   AMAG102E: 3, // Jinteki Shakusetsu: «ráfagas de 3 golpes hasta un máximo de 9»
 };
+
+/** «30 de Chakra por Turno por Sol» (Kajosatsu): mantenerla cuesta eso por cada una. */
+export const turnoPorUnidad = (costeTexto: string) => /por\s+turno\s+por\s+\p{L}+/iu.test(costeTexto);
 
 /** Niveles de un árbol: la suma de los de sus ramas (normas 10). Una rama recién activa cuenta 0. */
 export const nivelesDeArbol = (ramas: { nivel: number }[]) => ramas.reduce((s, r) => s + Math.max(0, r.nivel), 0);
