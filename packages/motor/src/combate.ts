@@ -40,6 +40,8 @@ export interface TecnicaLanzada {
   arma?: ModoArma;
   /** Su elemento, si no se ve en la naturaleza («Especialidad» de Katon, «Yōton: Kagandan»…): elementoDeTecnica en el backend. */
   elemento?: string;
+  /** Enjambres Kamizuru que manda (si pierden o empatan un choque, mueren). */
+  enjambres?: number;
 }
 
 export interface EfectoActivo {
@@ -682,14 +684,14 @@ function aplicarModos(p: Participante, t: TecnicaLanzada): string[] {
 // Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026)
 // ---------------------------------------------------------------------------
 
-export type NombreRecurso = "Gordura" | "Hidratación" | "Furor";
+export type NombreRecurso = "Gordura" | "Hidratación" | "Furor" | "Enjambres";
 
 /**
  * Medidores al empezar el combate, por los clanes del luchador (prefijo de los IDs de su
  * jutsu base): Akimichi, Gordura 20 + [MCCKx1] (Karorī Kontorōru; Ivan); Hōzuki,
  * Hidratación = su Tenketsu (Mizu Junkan); Shijin, Furor 0 (Bis).
  */
-export function prepararRecursos(p: Participante, clanes: string[]): void {
+export function prepararRecursos(p: Participante, clanes: string[], enjambres?: number | null): void {
   const atr = atributosEnCombate(p);
   const r: Participante["recursos"] = {};
   if (clanes.includes("AKIM")) {
@@ -698,6 +700,8 @@ export function prepararRecursos(p: Participante, clanes: string[]): void {
   }
   if (clanes.includes("HOZU")) r.Hidratación = { valor: p.cuerpoActual.tenketsu, max: p.cuerpoActual.tenketsu };
   if (clanes.includes("SHIJ")) r.Furor = { valor: 0, max: 999 };
+  // Kamizuru (Ivan, 17-12-2026): enjambres vivos; mueren si pierden un choque o los atacan.
+  if (clanes.includes("KAMI") && enjambres) r.Enjambres = { valor: enjambres, max: enjambres };
   if (Object.keys(r).length) p.recursos = r;
 }
 
@@ -780,6 +784,12 @@ function recursosAlFinal(p: Participante): string[] {
     r.Furor.valor = 0;
   }
   p.senritsu = false;
+  // Hachimitsu No Kaifuku: «[1] de Enjambre Regenerado por Turno», hasta el máximo.
+  if (r.Enjambres) {
+    const n = p.mantenidas.reduce((s, m) => s + valorDe(m.efectos ?? [], /^de enjambres? regenerados? por turno$/), 0);
+    const g = n ? recuperarRecurso(p, "Enjambres", n) : 0;
+    if (g) avisos.push(`${p.nombre} regenera ${g} enjambre${g > 1 ? "s" : ""} (${r.Enjambres.valor}/${r.Enjambres.max}).`);
+  }
   if (r.Hidratación) {
     for (const m of [...p.mantenidas]) {
       const coste = -(m.efectos ?? []).filter((e) => e.valor !== null && e.valor < 0 && /^de hidratacion$/.test(normal(e.tipo).trim())).reduce((s, e) => s + e.valor!, 0);
@@ -1421,7 +1431,40 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   const contra = r.receptor === obj.nombre ? contraatacar(atq, obj, t) : null;
   quitarMantaRota(atq);
   quitarMantaRota(obj);
-  return contra ? { ...r, contraataque: contra } : r;
+  const muertos = enjambresMuertos(atq, t, defensa, r, obj.nombre);
+  const res = muertos ? { ...r, resumen: `${r.resumen} ${muertos}` } : r;
+  return contra ? { ...res, contraataque: contra } : res;
+}
+
+/**
+ * Un ataque contra los enjambres Kamizuru de alguien (Ivan, 17-12-2026: mueren «si se usa
+ * un ataque sobre ellos»): mueren los que alcanza (cuántos lo dice el narrador; uno si no).
+ * No hace daño a su dueño.
+ */
+export function atacarEnjambres(c: Combate, nombreAtacante: string, nombreObjetivo: string, cuantos = 1): { resumen: string } | { motivo: string } {
+  const atq = buscarParticipante(c, nombreAtacante);
+  const obj = buscarParticipante(c, nombreObjetivo);
+  if (!atq || !obj) return { motivo: `No está en el combate: ${!atq ? nombreAtacante : nombreObjetivo}.` };
+  if (!atq.ultima) return { motivo: `${atq.nombre} no ha lanzado ninguna técnica con la que atacar: primero úsala.` };
+  const vivos = obj.recursos?.Enjambres;
+  if (!vivos || vivos.valor <= 0) return { motivo: `${obj.nombre} no tiene enjambres en el combate.` };
+  const n = Math.min(Math.max(1, cuantos), vivos.valor);
+  vivos.valor -= n;
+  return { resumen: `${atq.ultima.nombre} acaba con ${n === 1 ? "1 enjambre" : `${n} enjambres`} de ${obj.nombre} (le quedan ${vivos.valor}/${vivos.max}).` };
+}
+
+/**
+ * Enjambres Kamizuru (Ivan, 17-12-2026): mueren los que pierden (o empatan) un choque; si
+ * impactan, los bloquean o los esquivan, vuelven con su dueño. Un ataque contra ellos: atacarEnjambres.
+ */
+function enjambresMuertos(atq: Participante, t: TecnicaLanzada, defensa: Defensa, r: Pick<ResultadoAtaque, "receptor">, objetivo: string): string | null {
+  const vivos = atq.recursos?.Enjambres;
+  if (!t.enjambres || !vivos) return null;
+  if (defensa !== "choque" || r.receptor === objetivo) return null;
+  const n = Math.min(t.enjambres, vivos.valor);
+  vivos.valor -= n;
+  t.enjambres = 0;
+  return `Mueren ${n === 1 ? "1 enjambre" : `${n} enjambres`} de ${atq.nombre} (le quedan ${vivos.valor}/${vivos.max}).`;
 }
 
 /**

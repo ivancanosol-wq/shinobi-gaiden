@@ -27,6 +27,7 @@ import {
   motivoInmovilizado,
   regenerarChakra,
   prepararRecursos,
+  atacarEnjambres,
   gastarRecurso,
   resistir,
   resolverAtaque,
@@ -1240,6 +1241,26 @@ describe("bonos de las técnicas (patrones 17 y 18; Ivan, 16-12-2026)", () => {
 });
 
 describe("medidores de clan (Ivan, 16-12-2026)", () => {
+  it("enjambres Kamizuru: mueren al perder un choque o si los atacan; Hachimitsu los regenera", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    prepararRecursos(t!, ["KAMI"], 3);
+    expect(t!.recursos?.Enjambres).toEqual({ valor: 3, max: 3 });
+    const enjambre = (n: number): TecnicaLanzada => ({ ...tec("KAMI101B", "Hachi No Jutsu", "Ninjutsu", 0, [[10, "de Daño"]]), enjambres: n });
+    registrarTecnica(t!, enjambre(2));
+    registrarTecnica(r!, katon);
+    expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ resumen: expect.stringContaining("Mueren 2 enjambres") });
+    expect(t!.recursos!.Enjambres!.valor).toBe(1);
+    registrarTecnica(t!, enjambre(1));
+    resolverAtaque(c, "Takeo", "Ren", "ninguna"); // impacta: vuelve
+    expect(t!.recursos!.Enjambres!.valor).toBe(1);
+    expect(atacarEnjambres(c, "Ren", "Takeo", 5)).toMatchObject({ resumen: expect.stringContaining("acaba con 1 enjambre") });
+    expect(t!.recursos!.Enjambres!.valor).toBe(0);
+    expect(atacarEnjambres(c, "Ren", "Takeo")).toHaveProperty("motivo");
+    registrarTecnica(t!, tec("KAMI202E", "Hachimitsu No Kaifuku", "Especialidad", 0, [[1, "de Enjambre Regenerado por Turno"]]), { porTurno: 25 });
+    expect(finDeTurno(c)).toContainEqual(expect.stringContaining("regenera 1 enjambre"));
+    expect(t!.recursos!.Enjambres!.valor).toBe(1);
+  });
   it("Gordura 20 + MCCK, Hidratación = Tenketsu, Furor de los Senritsu y Bis", () => {
     const c = empezarCombate(pj, [ren]);
     const [t] = c.participantes;

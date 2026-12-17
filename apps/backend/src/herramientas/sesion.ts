@@ -149,9 +149,9 @@ function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
   return uno !== null && turnoPorUnidad(t.datos.coste.texto) && typeof cantidad === 'number' ? uno * cantidad : uno;
 }
 
-function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; golpes?: number; arma?: ModoArma }, atr?: Atr): TecnicaLanzada {
+function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; golpes?: number; enjambres?: number; arma?: ModoArma }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.arma ? { arma: uso.arma } : {}) };
+  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -681,7 +681,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         uso.efectos = [...uso.efectos, { valor: n, tipo: 'de Daño' }];
         notaCantidad = `${n} de Gordura invertida: +${n} de Daño (le quedan ${gordura.valor})`;
       } else if (modo === 'activar') {
-        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null, (e as { blancos?: unknown })?.blancos, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === t.documento)?.ramas ?? []));
+        // Kamizuru: solo manda los enjambres que le quedan vivos (Ivan, 17-12-2026).
+        const vivos = unidadesU === 'enjambre' ? yo?.recursos?.Enjambres : undefined;
+        if (vivos && vivos.valor <= 0) throw new ErrorHerramienta(`${yo!.nombre} no tiene enjambres vivos.`);
+        if (vivos) (uso as { enjambres?: number }).enjambres = cantidadU === undefined || cantidadU === null ? 1 : entero(cantidadU, 'cantidad');
+        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : vivos ? vivos.valor : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null, (e as { blancos?: unknown })?.blancos, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === t.documento)?.ramas ?? []));
         if (hidratacion) {
           const n = cantidadU === undefined || cantidadU === null ? 1 : entero(cantidadU, 'cantidad');
           gastarRecurso(yo!, 'Hidratación', n);
