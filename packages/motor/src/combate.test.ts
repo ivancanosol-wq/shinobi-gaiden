@@ -1121,7 +1121,10 @@ describe("bonos de las técnicas (patrones 17 y 18; Ivan, 16-12-2026)", () => {
     expect(golpe({ bukijutsu: 3 }, {}).quita).toBe(10);
     // Konjiki: los que hacen Sangrado.
     expect(golpe({ cortes: 4 }, { efectos: corte }).quita).toBe(6);
+    expect(golpe({ cortes: 4 }, { id: "KONJ101E" }).quita).toBe(6); // Hasugane corta sin Sangrado
     expect(golpe({ cortes: 4 }, { arma: "empuñada" }).quita).toBe(10);
+    expect(golpe({ cortes: 4 }, { id: "SUNKAT", nombre: "Koukiaru Taiyou (Hikasei)" }).quita).toBe(6);
+    expect(golpe({ cortes: 4 }, { id: "SUNKAT", nombre: "Koukiaru Taiyou" }).quita).toBe(10);
     // Maki: toda arma; si la para entera, sin efectos. Kinuzu: solo lo arrojado.
     const armas = "[12] de Resistencia a Armas";
     expect(golpe(undefined, { arma: "empuñada", efectos: corte }, armas)).toMatchObject({ quita: 0, efectos: 0 });
