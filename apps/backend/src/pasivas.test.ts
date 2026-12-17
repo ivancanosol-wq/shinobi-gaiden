@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { ESPECIALIDADES_PASIVAS } from '@shinobi/motor';
+import { ESPECIALIDADES_PASIVAS, TECNICAS_QUE_CORTAN } from '@shinobi/motor';
 import { describe, expect, it } from 'vitest';
 
 import { esDocumentoDeTecnicasPJ, tecnicasDe } from './documentos.js';
@@ -81,5 +81,12 @@ describe('jutsu base de los NPC (Ivan, 17-12-2026)', () => {
     const [konj] = await basesDeNPC('Tetsu', { clan: 'Konjiki' }, atr, rutaDocs);
     expect(konj!.efecto).toMatch(/3 de Resistencia a Cortes y Clavadas/);
     expect(await basesDeNPC('Ren', { aldea: 'Konoha' }, atr, rutaDocs)).toEqual([]);
+  });
+});
+
+describe('cortes y clavadas (Ivan, 17-12-2026)', () => {
+  it('todas las técnicas de la lista existen en los docs', () => {
+    const texto = readdirSync(rutaDocs).filter((a) => /^(clan|elemento|tecnicas)-.*\.md$/.test(a)).map((a) => readFileSync(`${rutaDocs}/${a}`, 'utf8')).join('\n');
+    expect([...TECNICAS_QUE_CORTAN].filter((id) => !texto.includes(`· ${id}`))).toEqual([]);
   });
 });
