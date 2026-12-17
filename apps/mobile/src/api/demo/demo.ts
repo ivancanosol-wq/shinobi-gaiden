@@ -13,7 +13,9 @@ import datos from '@/api/demo/datos-demo.json';
 import {
   aplicarAprendizaje,
   calcularEfecto,
+  nivelesDeArbol,
   resumenPasiva,
+  unidadesDeFicha,
   comprobarPedido,
   especialidadesIniciales,
   opcionesAprendizaje,
@@ -184,9 +186,10 @@ function comprobar(b: Partial<Borrador>): ComprobacionBorrador {
 /** Pasiva del jutsu base del clan con los números calculados por el motor (como pasivas.ts del backend). */
 function conPasivas(f: FichaPJ): FichaPJ {
   const base = OPCIONES.aldeas.flatMap((a) => a.clanes).find((c) => c.nombre === f.clan)?.jutsuBase;
+  const niveles = nivelesDeArbol(f.arboles.find((a) => a.nombre === f.clan || a.nombre === `Clan ${f.clan}`)?.ramas ?? []);
   const pasivas =
     base && /^Pasiva\b/.test(base.meta)
-      ? [{ arbol: f.clan, nombre: base.nombre, id: base.nombre, efecto: calcularEfecto(base.efecto, f.atributos), descripcion: base.descripcion, resumen: resumenPasiva(base.nombre) }]
+      ? [{ arbol: f.clan, nombre: base.nombre, id: base.nombre, efecto: [calcularEfecto(base.efecto, f.atributos), unidadesDeFicha(base.descripcion, niveles)].filter(Boolean).join(' - '), descripcion: base.descripcion, resumen: resumenPasiva(base.nombre) }]
       : [];
   return { ...f, pasivas };
 }

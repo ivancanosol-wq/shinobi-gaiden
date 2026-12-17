@@ -188,6 +188,10 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 14 de diciembre (motor, resistencias):** al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida (normas 14).
 **Decisión del 14 de diciembre (motor, unidades):** lo que va «por Enjambre», «por Clon» o «por Senbon» se multiplica por las que se mandan, hasta el máximo de la ficha; el daño repartido se divide entre los blancos (normas 14).
 
+**Decisión del 17 de diciembre (motor, golpes aparte):** redes, haces, soles, flechas y series hacen cada una todo su Efecto y se esquivan o se bloquean una a una; el Kajosatsu escribe su reducción como «Reducción de Fuerza y Velocidad» (normas 14).
+
+**Decisión del 17 de diciembre (motor, Kamizuru):** empiezan con 1 enjambre y 1 abeja explosiva y ganan 1 más con cada nivel de su árbol, hasta 4 (normas 14).
+
 **Cambio del 16 de diciembre (motor, unidades):** las técnicas que cobran por abeja, esfera, globo, sol, columna o serie cobran cada una que se manda y reparten el daño entre los blancos (normas 14).
 
 **Cambio del 16 de diciembre (motor, ninjutsu elemental):** cuentan también las técnicas de clan o aldea que llevan el elemento en el nombre o en el jutsu de su rama (Yōton, Kōton, Jinton, Ranton, Hyōton…), para las resistencias, la ventaja elemental y los bonos (normas 12 y 14).

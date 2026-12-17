@@ -9,7 +9,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Jutsu base del árbol
 
 - **Hachi No Jutsu** (Pasiva · Nivel cero · 10 de Chakra por Enjambre · KAMI101B)
-  - El shinobi invoca enjambres de abejas (Ninhachi) desde las mangas de sus brazos y los usa en su beneficio. Las Ninhachi son tan grandes como un dedo humano, muy resistentes y agresivas, y sus picaduras duelen mucho. Cada enjambre tiene 25 abejas que no se pueden separar. Empieza con 1 enjambre y gana uno más con los niveles que adquiera en el árbol, hasta un máximo de 4. Los Kamizuru tienen además resistencia a los venenos gracias a sus abejas: reciben menos daño por veneno o, si no hace daño, dura 1 turno menos (mínimo 1 turno de duración). Pueden tomar 2 píldoras de soldado en 1 turno (manteniendo el máximo de 3).
+  - El shinobi invoca enjambres de abejas (Ninhachi) desde las mangas de sus brazos y los usa en su beneficio. Las Ninhachi son tan grandes como un dedo humano, muy resistentes y agresivas, y sus picaduras duelen mucho. Cada enjambre tiene 25 abejas que no se pueden separar. Empieza con 1 enjambre y gana uno más con cada nivel que adquiera en el árbol, hasta un máximo de 4. Los Kamizuru tienen además resistencia a los venenos gracias a sus abejas: reciben menos daño por veneno o, si no hace daño, dura 1 turno menos (mínimo 1 turno de duración). Pueden tomar 2 píldoras de soldado en 1 turno (manteniendo el máximo de 3).
   - **Efecto:** [MCCKx2] de Daño por Enjambre - [MCCKx1] de Resistencia al Veneno
 
 ### Rama 1
@@ -21,7 +21,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Hachikuton No Jutsu** (Especialidad · Nivel 2 · 25 de Chakra por Abeja · KAMI101E)
-  - Primera técnica en la que el género del shinobi afecta al resultado. Estas Ninhachi se camuflan en los enjambres y pueden separarse. Masculino: el shinobi invoca abejas explosivas que dañan al rival. Femenino: la shinobi invoca abejas venenosas que, al explotar, drenan chakra del rival. Crea 1 abeja y gana una más con los niveles que adquiera en el árbol, hasta un máximo de 4. El efecto se reparte entre las abejas.
+  - Primera técnica en la que el género del shinobi afecta al resultado. Estas Ninhachi se camuflan en los enjambres y pueden separarse. Masculino: el shinobi invoca abejas explosivas que dañan al rival. Femenino: la shinobi invoca abejas venenosas que, al explotar, drenan chakra del rival. Crea 1 abeja y gana una más con cada nivel que adquiera en el árbol, hasta un máximo de 4. El efecto se reparte entre las abejas.
   - **Efecto (Masculino):** [CCK/2] de Daño repartido entre las Abejas
   - **Efecto (Femenino):** [CCK/2] de Chakra Drenado repartido entre las Abejas
 - **Yochu No Jutsu** (Especialidad · Nivel 3 · 45 de Chakra · KAMI102E)

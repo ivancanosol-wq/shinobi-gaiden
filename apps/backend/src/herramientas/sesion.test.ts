@@ -338,7 +338,7 @@ describe('herramientas del narrador', () => {
   });
 
   it('unidades: enjambres de los Kamizuru multiplican daño y coste, hasta 4 (Ivan, 14-12-2026)', async () => {
-    const { h } = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [] }] });
+    const { h } = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [{ rama: 1, nivel: 2, mejoras: [] }, { rama: 2, nivel: 1, mejoras: [] }] }] });
     const uno = (await h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas' })) as { coste: number; efectos: string[] };
     expect(uno.coste).toBe(10);
     const tres = (await h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad: 3 })) as { coste: number; efectos: string[] };
@@ -346,6 +346,63 @@ describe('herramientas del narrador', () => {
     expect(tres.efectos[0]).toBe(uno.efectos[0]!.replace(/^(\d+)/, (n) => String(Number(n) * 3)));
     await expect(h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad: 5 })).rejects.toThrow(/Como mucho 4/);
     await expect(h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', cantidad: 0 })).rejects.toThrow(/1 o más/);
+  });
+
+  it('redes, haces y soles: cada uno es un golpe aparte, con su defensa (Ivan, 17-12-2026)', async () => {
+    const { h, estado, partida } = preparar({ arboles: [{ arbol: 'Clan Pakura', documento: 'clan-suna-pakura', ramas: [{ rama: 2, nivel: 3, mejoras: [] }], especialidades: ['Shakuton: Kajosatsu'] }] });
+    partida.ficha!.exp = 1_000_000; // nivel máximo: la técnica es de nivel 4
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const rival = { nombre: 'Bandido', miembros: 1, rasgos: [], FUE: 10, DES: 50, CCK: 10, INT: 50, salud: 30, velocidad: 10, tenketsu: 10, sigilo: 10 };
+    await h('empezar_combate').ejecutar({ rivales: [rival] });
+    type P = { nombre: string; vida: number; chakra: number; esquiva: { nivel: number; potencial: number } | null; cuerpoActual: { velocidad: number }; mantenidas: { id: string; porTurno: number }[]; cooldowns: Record<string, number> };
+    const [yo, malo] = (estado.mision!.estado.combate as { participantes: P[] }).participantes as [P, P];
+    const chakra = yo.chakra;
+    const uso = (await h('usar_tecnica').ejecutar({ id: 'PAKU202E', modo: 'activar', mejoras: [], extra: 0, motivo: 'soles', cantidad: 3 })) as { coste: number; efectos: string[]; cantidad: string };
+    expect(uso.coste).toBe(135);
+    expect(yo.chakra).toBe(chakra - 135);
+    expect(uso.cantidad).toContain('resolver_ataque 3 veces');
+    expect(yo.mantenidas.find((m) => m.id === 'PAKU202E')!.porTurno).toBe(90); // 30 por Turno por Sol
+    const uno = Number(/^\d+/.exec(uso.efectos[0]!)![0]);
+    // Esquiva el primero (gasta potencial) y le dan los otros dos.
+    malo.esquiva = { nivel: 5, potencial: 6 };
+    const { vida } = malo;
+    const velocidad = malo.cuerpoActual.velocidad;
+    const golpe = (defensa: string) => h('resolver_ataque').ejecutar({ atacante: yo.nombre, objetivo: 'Bandido', defensa });
+    await golpe('esquiva');
+    expect([malo.vida, malo.esquiva!.potencial]).toEqual([vida, 1]);
+    await golpe('ninguna');
+    await golpe('ninguna');
+    expect(malo.vida).toBe(vida - 2 * uno);
+    expect(malo.cuerpoActual.velocidad).toBe(velocidad - 2); // −1 por cada sol que impacta
+    await expect(golpe('ninguna')).rejects.toThrow(/ya se han resuelto los 3 golpes/);
+    // Otro lanzamiento renueva la reducción, no la suma, aunque esquive su primer sol.
+    await h('fin_de_turno').ejecutar({});
+    yo.chakra = 500;
+    yo.mantenidas.length = 0;
+    yo.cooldowns = {};
+    await h('usar_tecnica').ejecutar({ id: 'PAKU202E', modo: 'activar', mejoras: [], extra: 0, motivo: 'soles', cantidad: 2 });
+    malo.vida = 500;
+    malo.esquiva = { nivel: 5, potencial: 6 };
+    await golpe('esquiva');
+    await golpe('ninguna');
+    expect(malo.cuerpoActual.velocidad).toBe(velocidad - 1);
+    await expect(h('usar_tecnica').ejecutar({ id: 'PAKU202E', modo: 'activar', mejoras: [], extra: 0, motivo: 'soles', cantidad: 4 })).rejects.toThrow();
+  });
+
+  it('Kamizuru: empieza con 1 enjambre y cada nivel del árbol da 1 más, hasta 4 (Ivan, 17-12-2026)', async () => {
+    const conNiveles = (...niveles: number[]) =>
+      preparar({
+        personaje: { sexo: 'Hombre' },
+        basicos: { sexoGenero: 'Hombre' },
+        arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: niveles.map((nivel, i) => ({ rama: i + 1, nivel, mejoras: [] })), especialidades: ['Hachikuton No Jutsu'] }],
+      }).h;
+    for (const [niveles, maximo] of [[[0], 1], [[1], 2], [[1, 1], 3], [[3, 0], 4], [[3, 3, 3], 4]] as [number[], number][]) {
+      for (const id of ['KAMI101B', 'KAMI101E']) {
+        const usar = (cantidad: number) => conNiveles(...niveles)('usar_tecnica').ejecutar({ id, modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad }) as Promise<{ coste: number }>;
+        expect((await usar(maximo)).coste).toBe(maximo * (id === 'KAMI101B' ? 10 : 25));
+        await expect(usar(maximo + 1)).rejects.toThrow(`Como mucho ${maximo} a la vez`);
+      }
+    }
   });
 
   it('abejas explosivas, esferas y series: cobra cada una y reparte el total (Ivan, 14-12-2026)', async () => {

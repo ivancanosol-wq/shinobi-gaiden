@@ -1,4 +1,4 @@
-import { calcularEfecto, descuentoYinYang, esEspecialidadPasiva, leerDatosTecnica, naturalezaYinYang, resumenPasiva, type Atributos } from '@shinobi/motor';
+import { calcularEfecto, descuentoYinYang, esEspecialidadPasiva, leerDatosTecnica, naturalezaYinYang, nivelesDeArbol, resumenPasiva, unidadesDeFicha, type Atributos } from '@shinobi/motor';
 
 import { arbolDe, opcionTecnica } from './creacion.js';
 import { tecnicasDe } from './documentos.js';
@@ -68,7 +68,10 @@ export async function pasivasDelPJ(ficha: { atributos: unknown; datos: unknown }
     const yy = naturalezaYinYang(op.nombre);
     const efecto = yy
       ? `Técnicas ${yy}: −${descuentoYinYang(lista(o.ramas).map((r) => ({ nivel: Number((r as { nivel?: unknown })?.nivel) || 0 })))} de Chakra (lo cobra usar_tecnica)`
-      : calcularEfecto(op.efecto, atr);
+      : // Kamizuru: un enjambre más con cada nivel de su árbol (Ivan, 17-12-2026).
+        [calcularEfecto(op.efecto, atr), unidadesDeFicha(op.descripcion, nivelesDeArbol(lista(o.ramas).map((r) => ({ nivel: Number((r as { nivel?: unknown })?.nivel) || 0 }))))]
+          .filter(Boolean)
+          .join(' - ');
     res.push({ arbol: nombre.replace(/^Clan\s+/, ''), nombre: op.nombre, id: base.id, efecto, descripcion: op.descripcion, resumen: resumenPasiva(base.id) });
     res.push(...especiales);
   }
