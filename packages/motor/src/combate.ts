@@ -354,6 +354,8 @@ function estadisticasDe(t: string): (keyof Cuerpo | keyof typeof NOMBRE_ATR)[] |
  */
 export function aumentoDeMantenida(efectos: EfectoCalculado[]): Record<string, number> {
   const res: Record<string, number> = {};
+  // Ugoki: su Velocidad es lo que pierde al moverse bajo el control, no una mejora (torpeza).
+  if (valorDe(efectos, UMBRAL) > 0) return res;
   for (const e of efectos) {
     if (e.valor === null) continue;
     for (const [k, v] of partesDeMejora(e.tipo, e.valor)) res[k] = (res[k] ?? 0) + v;
@@ -412,8 +414,11 @@ export function inmovilizacion(p: Participante): number {
 /** Abrazo que sufre (Hebi Hime): quién lo tiene agarrado y los turnos que le quedan antes de asfixiarse. */
 export const abrazoDe = (p: Participante) => p.efectos.find((e) => e.nombre === "Abrazo");
 
-export function motivoInmovilizado(p: Participante): string | null {
+export function motivoInmovilizado(p: Participante, naturaleza?: string): string | null {
   const ab = abrazoDe(p);
+  // Ugoki: el control no es total; se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo.
+  if (!ab && p.efectos.some((e) => e.nombre === "Ugoki"))
+    return naturaleza === "Taijutsu" ? null : `${p.nombre} se mueve con torpeza bajo el control (Ugoki): no puede defenderse, atacar ni usar técnicas o respuestas, salvo Taijutsu cuerpo a cuerpo; o intentar liberarse con resistir_control y liberandose.`;
   if (ab) return `${p.nombre} está atrapado en el Abrazo de ${ab.tecnica}: no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (su Fuerza contra el Control de Chakra de ${ab.tecnica}, +10 por turno).`;
   const x = inmovilizacion(p);
   return x ? `${p.nombre} está inmovilizado (Inmovilización ${x}): no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (normas 13.8 y 14).` : null;
@@ -1026,6 +1031,15 @@ export function registrarTecnica(
     p.escudo = (p.escudo ?? 0) + alDaño;
     notas.push(`${alDaño} de Resistencia al daño: para el daño antes que la Vida`);
   }
+  // «Resistencia a Aliados» (Miko Okage, Miroku): el mismo escudo a quienes nombre el narrador
+  // en `aliados`, o a todo su bando con él (el aura le cubre también a él).
+  const aAliados = valorDe(t.efectos, /^de resistencia a aliados$/);
+  if (aAliados > 0) {
+    const c = opciones.combate;
+    const a = opciones.aliados?.length ? opciones.aliados : c ? c.participantes.filter((x) => delBandoPJ(c, x) === delBandoPJ(c, p)) : [p];
+    for (const q of a) q.escudo = (q.escudo ?? 0) + aAliados;
+    notas.push(`${t.nombre}: ${aAliados} de Resistencia al daño para ${a.map((x) => x.nombre).join(", ")}: para el daño antes que la Vida`);
+  }
   const elemental = valorDe(t.efectos, /^de resistencia contra (el )?ninjutsu elemental$/);
   if (elemental > 0) {
     p.escudoElemental = (p.escudoElemental ?? 0) + elemental;
@@ -1077,6 +1091,7 @@ export function desactivarMantenida(p: Participante, id: string): boolean {
   const m = p.mantenidas.find((x) => x.id === id);
   if (!m) return false;
   moverAumento(p, m.aumento, -1);
+  if (valorDe(m.efectos ?? [], UMBRAL) > 0) quitarTorpeza(p);
   p.mantenidas = p.mantenidas.filter((x) => x.id !== id);
   p.cooldowns[id] = 2;
   if (id === ID_BLOQUEO) p.bloqueo = null;
@@ -1284,6 +1299,7 @@ function quitarEfecto(p: Participante, e: EfectoActivo): void {
 
 /** Normas 13.8: quien se libera deja de estar inmovilizado. */
 export function liberar(p: Participante): boolean {
+  quitarTorpeza(p);
   const antes = p.efectos.length;
   p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización" && e.nombre !== "Abrazo");
   p.atrapado = 0;
@@ -1634,6 +1650,33 @@ const comparativaPropia = (t: TecnicaLanzada | null, tipo: TipoResistencia): num
   valorDe(t?.efectos ?? [], /^de (destreza|inteligencia) para comparativa$/) +
   (tipo === "control_fisico" ? valorDe(t?.efectos ?? [], /^(de comparativa en|para comparativa de) control fisico\.?$/) : 0);
 
+/**
+ * Ugoki (RESI102E): «[MFUEx2] de Umbral - [MFUEx2] de Velocidad». Mientras lo mantiene,
+ * si un control físico le gana por no más que su Umbral (Inteligencia del enemigo menos
+ * su Fuerza, con lo que sume cada uno), el control no es total: se mueve con torpeza
+ * (pierde esa Velocidad mientras dure) y no puede defenderse, atacar ni usar técnicas o
+ * respuestas, salvo Taijutsu cuerpo a cuerpo (decisión mía: la Velocidad baja solo así).
+ */
+const UMBRAL = /^de umbral$/;
+export function umbralUgoki(p: Participante): { umbral: number; velocidad: number } {
+  const m = p.mantenidas.find((x) => valorDe(x.efectos ?? [], UMBRAL) > 0);
+  return m ? { umbral: valorDe(m.efectos!, UMBRAL), velocidad: valorDe(m.efectos!, /^de velocidad$/) } : { umbral: 0, velocidad: 0 };
+}
+/** Se mueve con torpeza bajo el control (Ugoki): resta su Velocidad hasta liberarse o dejar de mantenerlo. */
+function ponerTorpeza(p: Participante): void {
+  const { velocidad } = umbralUgoki(p);
+  if (p.efectos.some((e) => e.nombre === "Ugoki")) return;
+  const aumento = { velocidad: -velocidad };
+  moverAumento(p, aumento, 1);
+  p.efectos.push({ nombre: "Ugoki", valor: velocidad, nivel: null, turnos: null, tecnica: "Ugoki", aumento });
+}
+function quitarTorpeza(p: Participante): void {
+  const e = p.efectos.find((x) => x.nombre === "Ugoki");
+  if (!e) return;
+  quitarEfecto(p, e);
+  p.efectos = p.efectos.filter((x) => x !== e);
+}
+
 /** Al liberarse: «Ventaja al Liberarse» (Kidō) y lo que sube por turno atrapado (Tekkō, Tōsō, Gōryū). */
 function alLiberarse(p: Participante, k: keyof Atributos): number {
   const porTurno = new RegExp("^de " + normal(NOMBRE_ATR[k]) + " por turno$");
@@ -1669,7 +1712,19 @@ export function resistir(
   const k = con.defensor ?? ATRIBUTO_RESISTE[tipo];
   const valorDef = atributosEnCombate(defensor)[k] + (liberandose ? 10 * defensor.atrapado + alLiberarse(defensor, k) : 0) + mejorasDeResistencia(defensor, k);
   const gana = ganaComparativa(valorAtq, valorDef);
-  return { atacante: valorAtq, defensor: valorDef, gana, ...(suya ? { conSuTecnica: true } : {}) };
+  const u = umbralUgoki(defensor);
+  const torpe = tipo === "control_fisico" && gana === "atacante" && u.umbral > 0 && valorAtq - valorDef <= u.umbral;
+  if (torpe) ponerTorpeza(defensor);
+  else if (gana === "atacante") quitarTorpeza(defensor);
+  return {
+    atacante: valorAtq,
+    defensor: valorDef,
+    gana,
+    ...(suya ? { conSuTecnica: true } : {}),
+    ...(torpe
+      ? { ugoki: `Ugoki: el control no es total (diferencia ${valorAtq - valorDef}, umbral ${u.umbral}). ${defensor.nombre} se mueve con torpeza (−${u.velocidad} de Velocidad) y no puede defenderse, atacar ni usar técnicas o respuestas, salvo Taijutsu cuerpo a cuerpo.` }
+      : {}),
+  };
 }
 
 /**
@@ -2141,6 +2196,7 @@ export function quienAplica(tipo: string): string | null {
   if (esDaño(tipo)) return "daño";
   if (tipoNoDaño(tipo)) return / en ataques /i.test(tipo) ? "bono" : "contraataque";
   if (/^resistencia$/.test(t)) return "resistencia";
+  if (/^resistencia a aliados$/.test(t)) return "resistencia a aliados";
   if (/^comparativa$/.test(t) || comparativaPropia({ efectos: e } as TecnicaLanzada, "control_fisico")) return "comparativa";
   if (claseBono(e[0]!)) return "bono";
   if (/ de aliados$/.test(t) && partesDeMejora(t.replace(/ de aliados$/, ""), 1).length) return "mejora a aliados";
