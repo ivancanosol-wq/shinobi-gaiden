@@ -37,6 +37,9 @@ export function usosDe(o: Pick<ObjetoEnUso, "categoria" | "uso">): { empunar: bo
 /** Las flechas son armas arrojadizas chicas (objetos.md, Arco y Flechas): cada «Arco y Flechas» es una flecha. */
 const esArco = (o: Pick<ObjetoEnUso, "uso">) => /flechas/i.test(o.uso ?? "");
 
+/** Objetos.md: se clavan, pero hacen Lesión y no Sangrado. */
+const SE_CLAVAN = /^(senbon|senbons diminutas|arco y flechas)$/i;
+
 /** Especialidades de Bukijutsu que cambian cuánto puede empuñar o arrojar. */
 const TOMEI_SOBI = "BUKI101E";
 const RYUHA_NO_CHUKEI = "BUKI102E";
@@ -53,6 +56,8 @@ export interface UsoDeArmas {
   gasto: { nombre: string; cantidad: number }[];
   /** Cómo da el golpe, si lleva armas (no solo herramientas). */
   modo?: ModoArma;
+  /** Alguna se clava sin hacer Sangrado. */
+  clava?: boolean;
   /** Efectos del objeto sin número o con condición, para que los narre Claude. */
   notas: string[];
 }
@@ -144,5 +149,5 @@ export function usoDeArmas(
 
   const gasto = new Map<string, number>();
   for (const o of objetos) if (o.categoria !== "empunadas" || esArco(o)) gasto.set(o.nombre, (gasto.get(o.nombre) ?? 0) + 1);
-  return { efectos, nivelExtra, gasto: [...gasto].map(([nombre, cantidad]) => ({ nombre, cantidad })), notas, ...(modo ? { modo } : {}) };
+  return { efectos, nivelExtra, gasto: [...gasto].map(([nombre, cantidad]) => ({ nombre, cantidad })), notas, ...(modo ? { modo } : {}), ...(armas.some((o) => SE_CLAVAN.test(o.nombre)) ? { clava: true } : {}) };
 }
