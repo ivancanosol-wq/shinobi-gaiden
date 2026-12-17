@@ -596,7 +596,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         let avisoS: string | null = null;
         let espS: string[] = [];
         if (combateS && yoS) {
-          avisoS = accionEnCombate(yoS, suelta.id, reaccionDe(d), usoS.nivel, modo === 'mantener');
+          avisoS = accionEnCombate(yoS, suelta.id, reaccionDe(d), usoS.nivel, modo === 'mantener', yoS, suelta.naturaleza);
           pagarChakra(yoS, coste); // primero la reserva del Modo Sennin (normas 10.1)
           chakraS = yoS.chakra;
           espS = registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) });
@@ -705,7 +705,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let espT: string[] = [];
       let gratis: string | null = null;
       if (combate && yo) {
-        avisoT = accionEnCombate(yo, t.tecnica.id, reaccionDe(e), uso.nivel, false);
+        avisoT = accionEnCombate(yo, t.tecnica.id, reaccionDe(e), uso.nivel, false, yo, t.datos.naturaleza);
         // Especialidades del PJ que dejan la técnica sin coste (Senju: el sello pasa a ser pasivo).
         gratis = gratisPorEspecialidad(yo, t.tecnica.id);
         if (gratis) uso.chakra = 0;
@@ -794,7 +794,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         let espN: string[] = [];
         if (combateS && pS) {
           if (pS.invocacion) throw new ErrorHerramienta(`${pS.nombre} es una invocación: solo lanza técnicas de su árbol o de su ficha.`);
-          avisoN = accionEnCombate(pS, suelta.id, reaccionDe(d), usoS.nivel, false);
+          avisoN = accionEnCombate(pS, suelta.id, reaccionDe(d), usoS.nivel, false, pS, suelta.naturaleza);
           // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
           pagarChakra(pS, usoS.chakra);
           espN = registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) });
@@ -867,7 +867,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let espP: string[] = [];
       let gratisP: string | null = null;
       if (combate && p) {
-        avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false, pagador!);
+        avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false, pagador!, t.datos.naturaleza);
         // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
         if (gratisP) uso.chakra = 0;
@@ -1383,8 +1383,8 @@ function reaccionDe(e: unknown): boolean {
  * reacciones (Esquiva, Bloqueo, choque) y mantener, y aplica la Restricción
  * (14). Devuelve el aviso de la Restricción, si lo hay.
  */
-function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean, quienActua: Participante = p): string | null {
-  const inm = motivoInmovilizado(p);
+function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean, quienActua: Participante = p, naturaleza = ''): string | null {
+  const inm = motivoInmovilizado(p, naturaleza);
   if (inm && !mantener) throw new ErrorHerramienta(inm);
   if (!mantener && !reaccion && id !== ID_ESQUIVA && id !== ID_BLOQUEO) {
     // Una invocación actúa con las acciones de su invocador (tecnicas-invocaciones.md).

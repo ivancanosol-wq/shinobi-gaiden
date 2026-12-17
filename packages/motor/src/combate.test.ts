@@ -24,6 +24,7 @@ import {
   registrarTecnica,
   quienAplica,
   liberar,
+  motivoInmovilizado,
   regenerarChakra,
   prepararRecursos,
   gastarRecurso,
@@ -1156,7 +1157,11 @@ describe("bonos de las técnicas (patrones 17 y 18; Ivan, 16-12-2026)", () => {
     if (sin.gana === "atacante") {
       expect(resistir(r!, t!, "control_fisico").ugoki).toContain("no es total");
       expect(t!.cuerpoActual.velocidad).toBe(vel - 4);
+      t!.efectos.push({ nombre: "Inmovilización", valor: 5, nivel: null, turnos: null });
+      expect(motivoInmovilizado(t!, "Taijutsu")).toBeNull();
+      expect(motivoInmovilizado(t!, "Ninjutsu")).toContain("salvo Taijutsu");
       liberar(t!);
+      expect(motivoInmovilizado(t!, "Ninjutsu")).toBeNull();
       expect(t!.cuerpoActual.velocidad).toBe(vel);
       resistir(r!, t!, "control_fisico");
       desactivarMantenida(t!, "RESI102E");

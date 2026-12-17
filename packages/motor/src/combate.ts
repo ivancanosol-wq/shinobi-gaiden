@@ -414,8 +414,11 @@ export function inmovilizacion(p: Participante): number {
 /** Abrazo que sufre (Hebi Hime): quién lo tiene agarrado y los turnos que le quedan antes de asfixiarse. */
 export const abrazoDe = (p: Participante) => p.efectos.find((e) => e.nombre === "Abrazo");
 
-export function motivoInmovilizado(p: Participante): string | null {
+export function motivoInmovilizado(p: Participante, naturaleza?: string): string | null {
   const ab = abrazoDe(p);
+  // Ugoki: el control no es total; se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo.
+  if (!ab && p.efectos.some((e) => e.nombre === "Ugoki"))
+    return naturaleza === "Taijutsu" ? null : `${p.nombre} se mueve con torpeza bajo el control (Ugoki): no puede defenderse, atacar ni usar técnicas o respuestas, salvo Taijutsu cuerpo a cuerpo; o intentar liberarse con resistir_control y liberandose.`;
   if (ab) return `${p.nombre} está atrapado en el Abrazo de ${ab.tecnica}: no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (su Fuerza contra el Control de Chakra de ${ab.tecnica}, +10 por turno).`;
   const x = inmovilizacion(p);
   return x ? `${p.nombre} está inmovilizado (Inmovilización ${x}): no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (normas 13.8 y 14).` : null;
