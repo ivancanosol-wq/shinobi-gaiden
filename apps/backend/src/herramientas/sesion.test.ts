@@ -337,8 +337,12 @@ describe('herramientas del narrador', () => {
     expect(a.cantidad).toContain('le quedan 20');
   });
 
-  it('unidades: enjambres de los Kamizuru multiplican daño y coste, hasta 4 (Ivan, 14-12-2026)', async () => {
-    const { h } = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [] }] });
+  it('unidades: enjambres de los Kamizuru, 1 y +1 por nivel del árbol hasta 4 (Ivan, 14 y 17-12-2026)', async () => {
+    const novato = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [{ rama: 1, nivel: 1, mejoras: [] }] }] }).h;
+    await expect(novato('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad: 2 })).rejects.toThrow(/Como mucho 1/);
+    const medio = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [{ rama: 1, nivel: 2, mejoras: [] }, { rama: 2, nivel: 1, mejoras: [] }] }] }).h;
+    await expect(medio('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad: 4 })).rejects.toThrow(/Como mucho 3/);
+    const { h } = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [{ rama: 1, nivel: 3, mejoras: [] }, { rama: 2, nivel: 3, mejoras: [] }] }] });
     const uno = (await h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas' })) as { coste: number; efectos: string[] };
     expect(uno.coste).toBe(10);
     const tres = (await h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad: 3 })) as { coste: number; efectos: string[] };

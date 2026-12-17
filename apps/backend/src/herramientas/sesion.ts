@@ -25,6 +25,7 @@ import {
   costePorUnidad,
   nombreDeUnidad,
   MAXIMO_DE_LA_TECNICA,
+  maximoPorNiveles,
   porUnidades,
   maximoDeUnidades,
   esRepartido,
@@ -169,12 +170,24 @@ const DESCRIPCION_BLANCOS =
  * Unidades y daño repartido (Ivan, 14-12-2026; motor unidades.ts): multiplica
  * por las unidades que manda (y cobra cada una) o divide el daño repartido.
  */
+/** Suma de los niveles de las ramas del PJ en el árbol de esa técnica (el árbol de un clan entero). */
+function nivelesDelArbol(datos: unknown, t: TecnicaParaUso): number {
+  const crudos = (datos as { arboles?: unknown } | null)?.arboles;
+  const arbol = (Array.isArray(crudos) ? crudos : [])
+    .map((a: unknown) => (a ?? {}) as Record<string, unknown>)
+    .find((o) => o.documento === t.documento && (!t.arbolAcademia || String(o.arbol ?? o.nombre ?? '').toLowerCase() === t.arbolAcademia.toLowerCase()));
+  const ramas = Array.isArray(arbol?.ramas) ? (arbol.ramas as unknown[]) : [];
+  return ramas.reduce((s: number, r) => s + (Number((r as { nivel?: unknown })?.nivel) || 0), 0);
+}
+
 function aplicarCantidad(
   t: TecnicaParaUso,
   uso: { efectos: TecnicaLanzada['efectos']; chakra: number },
   v: unknown,
   maximo: number | null,
   vBlancos?: unknown,
+  /** Niveles de sus ramas en el árbol de la técnica (para «gana una más con los niveles… del árbol»). */
+  niveles?: number,
 ): string | null {
   const cantidad = v === undefined || v === null ? 1 : entero(v, 'cantidad');
   if (cantidad < 1) throw new ErrorHerramienta('«cantidad» tiene que ser 1 o más.');
@@ -198,16 +211,16 @@ function aplicarCantidad(
   const cada = costePorUnidad(t.datos.coste.texto);
   if (cada) {
     const nombre = nombreDeUnidad(t.datos.coste.texto)!;
-    const tope = MAXIMO_DE_LA_TECNICA[t.tecnica.id];
+    const tope = (niveles !== undefined ? maximoPorNiveles(t.tecnica.texto, niveles) : null) ?? MAXIMO_DE_LA_TECNICA[t.tecnica.id];
     if (tope && cantidad > tope) throw new ErrorHerramienta(`Como mucho ${tope} a la vez (texto de la técnica).`);
     uso.chakra += cada * cantidad;
     if (esRepartido(t.efecto)) {
       repartir();
       return cantidad > 1 ? `${cantidad} × ${nombre}; el daño de la ficha es el total${aVarios}` : null;
     }
-    if (nombre === 'serie') return cantidad > 1 ? `${cantidad} series: el daño es el de cada una; resolver_ataque una vez por serie` : null;
-    if (blancos > 1) throw new ErrorHerramienta(`La ficha de «${t.tecnica.nombre}» no dice que su efecto se reparta: no lleva «blancos».`);
-    return cantidad > 1 ? `${cantidad} × ${nombre}: cobradas; la ficha no dice que el efecto se multiplique` : null;
+    // Si no se reparte, el daño es el de cada una y cada una se esquiva aparte (Ivan, 17-12-2026).
+    if (blancos > cantidad) throw new ErrorHerramienta(`Manda ${cantidad}: no pueden ir a ${blancos} blancos.`);
+    return cantidad > 1 ? `${cantidad} × ${nombre}: el daño es el de cada una; resolver_ataque una vez por cada una${blancos > 1 ? `, repartidas entre ${blancos} blancos` : ''}` : null;
   }
   const entre = Math.max(cantidad, blancos);
   if (entre === 1) return null;
@@ -656,7 +669,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         uso.efectos = [...uso.efectos, { valor: n, tipo: 'de Daño' }];
         notaCantidad = `${n} de Gordura invertida: +${n} de Daño (le quedan ${gordura.valor})`;
       } else if (modo === 'activar') {
-        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null, (e as { blancos?: unknown })?.blancos);
+        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!), nivelesDelArbol(f.datos, t)) : null, (e as { blancos?: unknown })?.blancos, nivelesDelArbol(f.datos, t));
         if (hidratacion) {
           const n = cantidadU === undefined || cantidadU === null ? 1 : entero(cantidadU, 'cantidad');
           gastarRecurso(yo!, 'Hidratación', n);

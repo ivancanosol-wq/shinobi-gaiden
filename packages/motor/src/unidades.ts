@@ -79,7 +79,19 @@ export function porUnidades(efectos: EfectoCalculado[], unidad: Unidad, cantidad
  * Máximo de unidades a la vez, si la ficha lo da: «[MDESx1] de Enjambres
  * Simultaneos» (Aburame) o «hasta un máximo de 4» en su jutsu base (Kamizuru).
  */
-export function maximoDeUnidades(unidad: Unidad, pasivas: { efecto: string; descripcion: string }[]): number | null {
+/**
+ * «Empieza con 1 enjambre y gana uno más con los niveles que adquiera en el árbol, hasta
+ * un máximo de 4» (Kamizuru; Ivan, 17-12-2026): cada nivel del árbol da +1. Al tener el
+ * árbol (una rama a nivel 1) tiene el inicial; cada nivel de rama más, uno más.
+ * `niveles`: suma de los niveles de sus ramas en ese árbol.
+ */
+export function maximoPorNiveles(descripcion: string, niveles: number): number | null {
+  const m = /(?:empieza con|crea) (\d+) [^.]*?gana (?:uno|una) mas con los niveles que adquiera en el arbol, hasta un maximo de (\d+)/.exec(normal(descripcion));
+  if (!m) return null;
+  return Math.min(Number(m[2]), Number(m[1]) + Math.max(0, niveles - 1));
+}
+
+export function maximoDeUnidades(unidad: Unidad, pasivas: { efecto: string; descripcion: string }[], niveles?: number): number | null {
   for (const p of pasivas) {
     const n = new RegExp(`(\\d+)\\s+de\\s+${unidad}(es|s)?\\s+simult`, "i").exec(normal(p.efecto));
     if (n) return Number(n[1]);
@@ -87,6 +99,8 @@ export function maximoDeUnidades(unidad: Unidad, pasivas: { efecto: string; desc
   for (const p of pasivas) {
     const d = normal(p.descripcion);
     if (!new RegExp(`${unidad}`).test(d)) continue;
+    const porNiveles = niveles === undefined ? null : maximoPorNiveles(p.descripcion, niveles);
+    if (porNiveles !== null) return porNiveles;
     const m = /hasta un maximo de (\d+)/.exec(d);
     if (m) return Number(m[1]);
   }

@@ -188,6 +188,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 14 de diciembre (motor, resistencias):** al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida (normas 14).
 **Decisión del 14 de diciembre (motor, unidades):** lo que va «por Enjambre», «por Clon» o «por Senbon» se multiplica por las que se mandan, hasta el máximo de la ficha; el daño repartido se divide entre los blancos (normas 14).
 
+**Decisión del 17 de diciembre (motor, unidades):** Kamizuru: 1 enjambre y 1 abeja al empezar y +1 por nivel de rama del árbol, hasta 4; sin «repartido», el daño de cada unidad es entero y cada una se esquiva aparte.
+
 **Cambio del 16 de diciembre (motor, unidades):** las técnicas que cobran por abeja, esfera, globo, sol, columna o serie cobran cada una que se manda y reparten el daño entre los blancos (normas 14).
 
 **Cambio del 16 de diciembre (motor, ninjutsu elemental):** cuentan también las técnicas de clan o aldea que llevan el elemento en el nombre o en el jutsu de su rama (Yōton, Kōton, Jinton, Ranton, Hyōton…), para las resistencias, la ventaja elemental y los bonos (normas 12 y 14).
