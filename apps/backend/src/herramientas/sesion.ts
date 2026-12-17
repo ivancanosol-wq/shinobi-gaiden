@@ -214,9 +214,9 @@ function aplicarCantidad(
       repartir();
       return cantidad > 1 ? `${cantidad} × ${nombre}; el daño de la ficha es el total${aVarios}` : null;
     }
-    if (nombre === 'serie') return cantidad > 1 ? `${cantidad} series: el daño es el de cada una; resolver_ataque una vez por serie` : null;
-    if (blancos > 1) throw new ErrorHerramienta(`La ficha de «${t.tecnica.nombre}» no dice que su efecto se reparta: no lleva «blancos».`);
-    return cantidad > 1 ? `${cantidad} × ${nombre}: cobradas; la ficha no dice que el efecto se multiplique` : null;
+    // Si no se reparte, el daño es el de cada una y cada una se esquiva aparte (Ivan, 17-12-2026).
+    if (blancos > cantidad) throw new ErrorHerramienta(`Manda ${cantidad}: no pueden ir a ${blancos} blancos.`);
+    return cantidad > 1 ? `${cantidad} × ${nombre}: el daño es el de cada una; resolver_ataque una vez por cada una${blancos > 1 ? `, repartidas entre ${blancos} blancos` : ''}` : null;
   }
   const entre = Math.max(cantidad, blancos);
   if (entre === 1) return null;
