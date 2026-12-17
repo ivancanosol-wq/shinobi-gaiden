@@ -22,6 +22,8 @@ import {
   declaradaIgnoraCooldown,
   nivelIntensidad,
   registrarTecnica,
+  quienAplica,
+  liberar,
   regenerarChakra,
   prepararRecursos,
   gastarRecurso,
@@ -30,6 +32,7 @@ import {
   tieneVentajaElemental,
   tiradaSigilo,
   type TecnicaLanzada,
+  type Participante,
 } from "./combate.js";
 import { efectosDe } from "./pasivas.js";
 
@@ -1097,6 +1100,15 @@ describe("bonos de las técnicas (patrones 17 y 18; Ivan, 16-12-2026)", () => {
     expect(finDeTurno(c)).toContainEqual("Shiro pierde la mejora de SHIJ002R.");
     expect([atributosEnCombate(s).DES, s.cuerpoActual.velocidad]).toEqual([des, vel]);
   });
+  it("Miko Okage: Resistencia a Aliados, escudo para su bando con él o para los que diga", () => {
+    const c = empezarCombate(pj, [ren, { ...ren, nombre: "Shiro" }]);
+    const [r, s, t] = ["Ren", "Shiro", "Takeo"].map((n) => buscarParticipante(c, n)!) as [Participante, Participante, Participante];
+    expect(registrarTecnica(r, deDoc("MIRO201E", "Especialidad", "[10] de Resistencia a Aliados"), { porTurno: 40, combate: c })).toContainEqual(expect.stringContaining("para Ren, Shiro"));
+    expect([r.escudo, s.escudo, t.escudo]).toEqual([10, 10, undefined]);
+    registrarTecnica(t, deDoc("MIRO201E", "Especialidad", "[6] de Resistencia a Aliados"), { porTurno: 40, combate: c, aliados: [t] });
+    expect(t.escudo).toBe(6);
+    expect(quienAplica("de Resistencia a Aliados")).toBe("resistencia a aliados");
+  });
   it("jalea real: Velocidad 3 turnos a quien la toma", () => {
     const c = empezarCombate(pj, [ren]);
     const t = buscarParticipante(c, "Takeo")!;
@@ -1129,6 +1141,31 @@ describe("bonos de las técnicas (patrones 17 y 18; Ivan, 16-12-2026)", () => {
     registrarTecnica(t!, tec("RESI001R", "Resistencia Física", "Resistencia", 0, [[20, "de Comparativa contra Inteligencia"], [5, "de Fuerza"]]));
     expect(resistir(r!, t!, "control_fisico").defensor).toBe(base + 5);
     expect(resistir(r!, t!, "control_fisico").defensor).toBe(base); // se gastan
+  });
+  it("Ugoki: bajo el umbral el control físico no es total y pierde Velocidad hasta liberarse", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    const vel = t!.cuerpoActual.velocidad;
+    r!.atributos.INT = t!.atributos.FUE + 3;
+    const sin = resistir(r!, t!, "control_fisico");
+    expect(sin.gana).toBe("atacante");
+    const diferencia = sin.atacante - sin.defensor;
+    registrarTecnica(t!, deDoc("RESI102E", "Especialidad", "[4] de Umbral - [4] de Velocidad"), { porTurno: 25 });
+    expect(t!.cuerpoActual.velocidad).toBe(vel); // mantenerlo no sube la Velocidad
+    t!.mantenidas[0]!.efectos = [{ valor: Math.max(1, diferencia), tipo: "de Umbral" }, { valor: 4, tipo: "de Velocidad" }];
+    if (sin.gana === "atacante") {
+      expect(resistir(r!, t!, "control_fisico").ugoki).toContain("no es total");
+      expect(t!.cuerpoActual.velocidad).toBe(vel - 4);
+      liberar(t!);
+      expect(t!.cuerpoActual.velocidad).toBe(vel);
+      resistir(r!, t!, "control_fisico");
+      desactivarMantenida(t!, "RESI102E");
+      expect(t!.cuerpoActual.velocidad).toBe(vel);
+    }
+    t!.mantenidas = [];
+    registrarTecnica(t!, deDoc("RESI102E", "Especialidad", "[4] de Umbral - [4] de Velocidad"), { porTurno: 25 });
+    t!.mantenidas[0]!.efectos = [{ valor: 0.5, tipo: "de Umbral" }, { valor: 4, tipo: "de Velocidad" }];
+    expect(resistir(r!, t!, "control_fisico").ugoki).toBeUndefined();
   });
   it("bonos de clan: Daño a lo que ataca y Resistencia a lo que defiende; Jiki, solo a las defensas", () => {
     const c = empezarCombate(pj, [ren]);
