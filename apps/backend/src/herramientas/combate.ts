@@ -62,6 +62,8 @@ import {
   aplicarPasivasPermanentes,
   contraataquesDeFicha,
   prepararRecursos,
+  atacarEnjambres,
+  maximoDeUnidades,
   type TamanoInvocacion,
 } from '@shinobi/motor';
 
@@ -229,7 +231,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const bases = (await basesDelPJ(f, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
         pj.efectos.push(...contraataquesDeFicha(bases));
         // Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026).
-        prepararRecursos(pj, bases.map((x) => x.id.slice(0, 4)));
+        // Kamizuru: enjambres vivos, tantos como su ficha (Ivan, 17-12-2026).
+        const enjambres = maximoDeUnidades('enjambre', await pasivasDelPJ(f, ctx.rutaDocs));
+        prepararRecursos(pj, bases.map((x) => x.id.slice(0, 4)), enjambres);
       }
       const pactoPJ = pactoDelPJ(f.datos);
       if (pactoPJ) pj.pacto = pactoPJ;
@@ -262,17 +266,27 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta la última técnica que ha lanzado el atacante (usar_tecnica o tecnica_npc) con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance». La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.',
-      input_schema: esquema({
-        atacante: { type: 'string' },
-        objetivo: { type: 'string' },
-        defensa: { type: 'string', enum: ['ninguna', 'esquiva', 'bloqueo', 'choque', 'fuera_de_alcance'] },
-      }),
+        'Enfrenta la última técnica que ha lanzado el atacante (usar_tecnica o tecnica_npc) con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance». La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
+      input_schema: esquema(
+        {
+          atacante: { type: 'string' },
+          objetivo: { type: 'string' },
+          defensa: { type: 'string', enum: ['ninguna', 'esquiva', 'bloqueo', 'choque', 'fuera_de_alcance'] },
+          contra_enjambres: { type: 'integer' },
+        },
+        ['atacante', 'objetivo', 'defensa'],
+      ),
       strict: true,
     },
     async ejecutar(e) {
       const c = enCombate(ctx);
       const d = (e ?? {}) as Record<string, unknown>;
+      if (typeof d.contra_enjambres === 'number' && d.contra_enjambres > 0) {
+        const m = atacarEnjambres(c, texto(d.atacante, 'atacante'), texto(d.objetivo, 'objetivo'), d.contra_enjambres);
+        if ('motivo' in m) throw new ErrorHerramienta(m.motivo);
+        await guardarCombate(ctx, c);
+        return { ...m, estado: estadoCombate(c) };
+      }
       const r = resolverAtaque(c, texto(d.atacante, 'atacante'), texto(d.objetivo, 'objetivo'), d.defensa as Defensa);
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       // Una invocación a 0 de Vida se desinvoca en el momento.

@@ -192,6 +192,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 17 de diciembre (motor, Miroku y Ugoki):** «Resistencia a Aliados» (Miko Okage) para el daño de todo su bando, él incluido, antes que la Vida; con Ugoki, un control físico que gana por no más que su Umbral no es total: se mueve con torpeza y pierde la Velocidad de la técnica (normas 13.8 y 14).
 
+**Decisión del 17 de diciembre (motor, enjambres vivos):** el motor lleva los enjambres Kamizuru vivos del PJ; mueren al perder un choque o al recibir un ataque (no al ser bloqueados ni esquivados) y Hachimitsu No Kaifuku los regenera (normas 14).
+
 **Decisión del 17 de diciembre (motor, Kamizuru):** empiezan con 1 enjambre y 1 abeja explosiva y ganan 1 más con cada nivel de su árbol, hasta 4 (normas 14).
 
 **Cambio del 16 de diciembre (motor, unidades):** las técnicas que cobran por abeja, esfera, globo, sol, columna o serie cobran cada una que se manda y reparten el daño entre los blancos (normas 14).
