@@ -214,7 +214,7 @@ describe('herramientas del narrador', () => {
   });
 
   it('efectos a elegir: «variante» decide la estadística, también en las mejoras (patrón 6)', async () => {
-    const { h } = preparar();
+    const { h, estado } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ino', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
     // Nikutaishihai (Yamanaka) con su mejora [MINTx1] (la 3).
@@ -240,6 +240,13 @@ describe('herramientas del narrador', () => {
     await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'RYOT101B', mejoras: [] });
     const v = (await h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Hinoka', defensa: 'ninguna' })) as { efectos: string[] };
     expect(v.efectos).toEqual(['Reducción de Visión 1']);
+    // A Hinoka le cuesta más descubrir a Ino; su propio Sigilo no cambia cuando se oculta ella.
+    const cuerpos = (estado.mision!.estado.combate as { participantes: { nombre: string; cuerpoActual: { sigilo: number } }[] }).participantes;
+    const suyo = cuerpos.find((p) => p.nombre === 'Hinoka')!.cuerpoActual.sigilo;
+    const busca = (await h('tirada_sigilo').ejecutar({ personaje: 'Ino', buscador: 'Hinoka', reduccion: 0 })) as { buscador: string };
+    expect(busca.buscador).toContain(`Sigilo ${suyo - 1} (${suyo} − 1 por Reducción de Visión)`);
+    const oculta = (await h('tirada_sigilo').ejecutar({ personaje: 'Hinoka', buscador: 'Ino', reduccion: 0 })) as { oculto: string };
+    expect(oculta.oculto).toContain(`Sigilo ${suyo} =`);
   });
 
   it('invocaciones: la normal con la tabla de su familia, el jefe con su ficha (tecnicas-invocaciones.md)', async () => {
@@ -339,6 +346,25 @@ describe('herramientas del narrador', () => {
     expect(tres.efectos[0]).toBe(uno.efectos[0]!.replace(/^(\d+)/, (n) => String(Number(n) * 3)));
     await expect(h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad: 5 })).rejects.toThrow(/Como mucho 4/);
     await expect(h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', cantidad: 0 })).rejects.toThrow(/1 o más/);
+  });
+
+  it('abejas explosivas, esferas y series: cobra cada una y reparte el total (Ivan, 14-12-2026)', async () => {
+    const especialidad = (arbol: string, documento: string, rama: number, nombre: string) => ({ arbol, documento, ramas: [{ rama, nivel: 1, mejoras: [] }], especialidades: [nombre] });
+    const { h } = preparar({
+      personaje: { sexo: 'Hombre' },
+      arboles: [especialidad('Clan Kamizuru', 'clan-iwa-kamizuru', 1, 'Hachikuton No Jutsu'), especialidad('Clan Miroku', 'clan-kumo-miroku', 1, 'Kenage Kyuutai')],
+    });
+    const usar = async (id: string, mas: object) => (await h('usar_tecnica').ejecutar({ id, modo: 'activar', mejoras: [], extra: 0, motivo: 'x', ...mas })) as { coste: number; efectos: string[]; cantidad?: string };
+    const numero = (r: { efectos: string[] }) => Number(/^\d+/.exec(r.efectos[0]!)![0]);
+    const una = await usar('MIRO101E', {});
+    expect(una.coste).toBe(15);
+    const cuatro = await usar('MIRO101E', { cantidad: 4 });
+    expect(cuatro.coste).toBe(60);
+    expect(cuatro.efectos).toEqual(una.efectos); // el daño de la ficha es el total
+    const dos = await usar('MIRO101E', { cantidad: 4, blancos: 2 });
+    expect([dos.coste, numero(dos)]).toEqual([60, Math.floor(numero(una) / 2)]);
+    await expect(usar('MIRO101E', { cantidad: 2, blancos: 3 })).rejects.toThrow(/no pueden ir a 3 blancos/);
+    await expect(usar('MIRO101E', { cantidad: 9 })).rejects.toThrow(/Como mucho 8/);
   });
 
   it('después del combate: heridas, tratamientos, noches y NPC que repiten (normas 13.10)', async () => {

@@ -22,8 +22,8 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 - **Hachikuton No Jutsu** (Especialidad · Nivel 2 · 25 de Chakra por Abeja · KAMI101E)
   - Primera técnica en la que el género del shinobi afecta al resultado. Estas Ninhachi se camuflan en los enjambres y pueden separarse. Masculino: el shinobi invoca abejas explosivas que dañan al rival. Femenino: la shinobi invoca abejas venenosas que, al explotar, drenan chakra del rival. Crea 1 abeja y gana una más con los niveles que adquiera en el árbol, hasta un máximo de 4. El efecto se reparte entre las abejas.
-  - **Efecto (Masculino):** [CCK/2] de Daño
-  - **Efecto (Femenino):** [CCK/2] de Chakra Drenado
+  - **Efecto (Masculino):** [CCK/2] de Daño repartido entre las Abejas
+  - **Efecto (Femenino):** [CCK/2] de Chakra Drenado repartido entre las Abejas
 - **Yochu No Jutsu** (Especialidad · Nivel 3 · 45 de Chakra · KAMI102E)
   - También depende del género. Masculino: el shinobi alza las manos al cielo y de sus antebrazos salen aguijones de Ninhachi que puede usar como katanas, cubriendo sus manos (no puede hacer sellos); si golpea al rival le introduce un potente veneno que dura 2 turnos. Femenino: la shinobi invoca larvas de Ninhachi y, tras poner las manos en el suelo, se esparcen en un radio de 25 metros y drenan chakra a todos los shinobi que no sean Kamizuru durante 3 turnos.
   - **Efecto (Masculino):** [CCKx1] de Daño - Veneno 2 turnos

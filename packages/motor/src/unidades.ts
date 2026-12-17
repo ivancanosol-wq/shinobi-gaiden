@@ -8,6 +8,11 @@
  *    sin pasar del máximo que da el árbol (si lo da).
  * 2. Repartido: «de Daño repartido entre las Esferas» es el daño total; el
  *    narrador dice entre cuántos blancos lo reparte y el motor lo divide.
+ *    Si además cobra cada una («25 de Chakra por Abeja», «10 de Chakra por
+ *    Esfera»), «cantidad» son las que manda (el Chakra se multiplica, el efecto
+ *    sigue siendo el total) y «blancos», a cuántos van.
+ * 3. «(por serie)»: el daño es el de cada una; se cobra cada serie y se resuelve
+ *    una a una.
  */
 import type { EfectoCalculado } from "./pasivas.js";
 
@@ -36,8 +41,31 @@ export function unidadDe(costeTexto: string, efectos: EfectoCalculado[]): Unidad
 
 /** Chakra de cada unidad («10 de Chakra por Enjambre»); 0 si no lo dice. */
 export function costePorUnidad(costeTexto: string): number {
-  return Number(/(\d+)\s+de\s+chakra\s+por\s+(?:enjambre|clon|senbon)/i.exec(costeTexto)?.[1] ?? 0);
+  const conocida = /(\d+)\s+de\s+chakra\s+por\s+(?:enjambre|clon|senbon)/i.exec(costeTexto);
+  if (conocida) return Number(conocida[1]);
+  // Las demás («por Abeja», «por Esfera», «por Sol»…), solo si no hay un coste fijo de activación.
+  if (/\d+\s+de\s+chakra(?!\s+(?:natural|por\b))/i.test(costeTexto)) return 0;
+  return Number(/(\d+)\s+de\s+chakra\s+por\s+(?!turno)\p{L}+/iu.exec(costeTexto)?.[1] ?? 0);
 }
+
+/** Cómo llama la ficha a lo que cobra por unidad («abeja», «esfera»…), o null. */
+export function nombreDeUnidad(costeTexto: string): string | null {
+  return costePorUnidad(costeTexto) ? (/de\s+chakra\s+por\s+(?!turno)(\p{L}+)/iu.exec(costeTexto)?.[1]?.toLowerCase() ?? null) : null;
+}
+
+/**
+ * Cuántas puede mandar a la vez, según el texto de cada técnica. Donde sube «con
+ * mayor dominio», el máximo con dominio.
+ */
+export const MAXIMO_DE_LA_TECNICA: Record<string, number> = {
+  KAMI101E: 4, // Hachikuton: «hasta un máximo de 4»
+  KAZA203E: 3, // Yōgan Gurōbu: «lanza 3 globos»
+  ARAS003R: 5, // Neonraito: «hasta cuatro esferas (cinco con mayor dominio)»
+  MIRO101E: 8, // Kenage Kyuutai: «hasta 4; 6 u 8 con mayor dominio»
+  PAKU002R: 2, // Boru Kasai: «dos pequeños soles»
+  SHOK101E: 3, // Getsuei: «hasta 3 columnas»
+  AMAG102E: 3, // Jinteki Shakusetsu: «ráfagas de 3 golpes hasta un máximo de 9»
+};
 
 /** Multiplica por las unidades los efectos «… por <unidad>». */
 export function porUnidades(efectos: EfectoCalculado[], unidad: Unidad, cantidad: number): EfectoCalculado[] {
@@ -66,9 +94,9 @@ export function maximoDeUnidades(unidad: Unidad, pasivas: { efecto: string; desc
 }
 
 /** ¿Su daño se reparte entre varios blancos? */
-export const esRepartido = (efectoTexto: string) => /de da[ñn]o repartido/i.test(efectoTexto);
+export const esRepartido = (efectoTexto: string) => /de (da[ñn]o|chakra drenado) repartido/i.test(efectoTexto);
 
-/** Divide el daño repartido entre los blancos (hacia abajo). */
+/** Divide el daño (o el Chakra drenado) entre los blancos (hacia abajo). */
 export function repartirDaño(efectos: EfectoCalculado[], blancos: number): EfectoCalculado[] {
-  return efectos.map((e) => (e.valor !== null && /^de dano( repartido.*)?$/.test(normal(e.tipo)) ? { ...e, valor: Math.floor(e.valor / blancos) } : e));
+  return efectos.map((e) => (e.valor !== null && /^de (dano|chakra drenado)( repartido.*| por (enjambre|clon|senbon))?$/.test(normal(e.tipo)) ? { ...e, valor: Math.floor(e.valor / blancos) } : e));
 }
