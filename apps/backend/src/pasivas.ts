@@ -96,7 +96,8 @@ const apellido = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '
 export async function clanDeNPC(nombre: string, ficha: unknown, rutaDocs: string): Promise<string | null> {
   const docs = (await readdir(rutaDocs)).filter((a) => /^clan-[a-z]+-.+\.md$/.test(a)).map((a) => a.slice(0, -3));
   const palabras = nombre.trim().split(/\s+/);
-  const suyo = palabras.length > 1 ? apellido(palabras[palabras.length - 1]!) : '';
+  const anotado = cadena((ficha as { clan?: unknown } | null | undefined)?.clan).replace(/^clan\s+/i, '');
+  const suyo = apellido(anotado || (palabras.length > 1 ? palabras[palabras.length - 1]! : ''));
   const porApellido = docs.find((d) => suyo && apellido(d.replace(/^clan-[a-z]+-/, '')) === suyo);
   if (porApellido) return porApellido;
   const ids = JSON.stringify(ficha ?? {}).match(/\b[A-Z]{3,4}\d{3}[BRE]\b/g) ?? [];
@@ -117,13 +118,6 @@ export async function resistenciasDe(ficha: { atributos: unknown; datos: unknown
   const pasivas = (await pasivasDelPJ(ficha, rutaDocs)).flatMap((x) => efectosDeTexto(x.efecto));
   const bases = (await basesDelPJ(ficha, rutaDocs)).flatMap((x) => efectosDeTexto(x.efecto));
   return resistenciasDeFicha([...pasivas, ...bases.filter((e) => /^de resistencia a (bukijutsu|cortes y clavadas)$/i.test(e.tipo))]);
-}
-
-/** Las de un NPC de clan: los NPC no guardan árboles, así que se leen de su clan (Ivan, 17-12-2026). */
-export async function resistenciasDeNPC(nombre: string, ficha: unknown, atributos: unknown, rutaDocs: string): ReturnType<typeof resistenciasDe> {
-  const documento = await clanDeNPC(nombre, ficha, rutaDocs);
-  if (!documento) return undefined;
-  return resistenciasDe({ atributos, datos: { arboles: [{ arbol: 'Clan', documento, ramas: [] }] } }, rutaDocs);
 }
 
 /** Para los prompts: una línea por pasiva. */
@@ -155,4 +149,24 @@ export async function basesDelPJ(ficha: { atributos: unknown; datos: unknown }, 
     }
   }
   return res;
+}
+
+/**
+ * Jutsu base del clan de un NPC (petición de Ivan, 17-12-2026: lo que dé su ficha también
+ * vale para los NPC). El clan sale de su apellido o de su ficha guardada (clanDeNPC).
+ * Con el Efecto calculado con sus atributos; `pasiva` si el jutsu base es Pasiva.
+ */
+export async function basesDeNPC(
+  nombre: string,
+  ficha: unknown,
+  atr: Atributos,
+  rutaDocs: string,
+): Promise<{ id: string; nombre: string; efecto: string; pasiva: boolean }[]> {
+  const documento = await clanDeNPC(nombre, ficha, rutaDocs);
+  if (!documento) return [];
+  const base = tecnicasDe(`${documento}.md`, await leerDoc(rutaDocs, `${documento}.md`)).find((t) => /Jutsu base/i.test(t.lugar));
+  if (!base) return [];
+  const op = opcionTecnica(base);
+  const pasiva = /\(Pasiva\b/.test(base.texto.split(/\r?\n/)[0] ?? '');
+  return op.efecto ? [{ id: base.id, nombre: op.nombre, efecto: calcularEfecto(op.efecto, atr), pasiva }] : [];
 }

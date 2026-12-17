@@ -29,5 +29,5 @@ Cada compra es un árbol nuevo, una rama nueva, un nivel de rama o un nivel de u
 
 ## Guardarla
 
-- Un NPC importante se guarda con `guardar_npc`: `descripcion` (quién es, personalidad, motivaciones y relación con el PJ), `notas` (nivel, árboles y técnicas, virtudes y defectos, secretos y planes) y `combate` con sus atributos y su cuerpo, para que el motor lo use en combate. El motor le pone las resistencias de su clan por el apellido; si es de clan y lleva otro apellido, escribe en `notas` el ID de su jutsu base (por ejemplo, TAJU101B).
+- Un NPC importante se guarda con `guardar_npc`: `descripcion` (quién es, personalidad, motivaciones y relación con el PJ), `notas` (nivel, árboles y técnicas, virtudes y defectos, secretos y planes) y `combate` con sus atributos y su cuerpo, para que el motor lo use en combate. El motor le pone las resistencias y los contraataques del jutsu base de su clan por el apellido; si es de clan y lleva otro apellido, escribe en `notas` el ID de su jutsu base (por ejemplo, TAJU101B).
 - Un personaje del mundo que entra en la historia del PJ se guarda con la ficha que ya tiene en `personajes-del-mundo.md`, sin cambiarla.

@@ -1,4 +1,5 @@
 import {
+  resistenciasDeFicha,
   atributosEnCombate,
   buscarParticipante,
   cambiarTamano,
@@ -72,7 +73,7 @@ import { especialidadesDeNPC, especialidadesDelPJ } from '../especialidades.js';
 import { especialidadesDeJefe, fichaDeJefe, tecnicasDeJefe } from '../jefes.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
-import { basesDelPJ, efectosDeTexto, resistenciasDe, resistenciasDeNPC, pasivasDelPJ } from '../pasivas.js';
+import { basesDeNPC, basesDelPJ, efectosDeTexto, pasivasDelPJ, resistenciasDe } from '../pasivas.js';
 import type { ContextoHerramientas } from './sesion.js';
 
 /**
@@ -227,18 +228,25 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         // Contraataques de su jutsu base (Origami: quien le golpea cuerpo a cuerpo se hiere), todo el combate.
         const bases = (await basesDelPJ(f, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
         pj.efectos.push(...contraataquesDeFicha(bases));
-        // Resistencias de su ficha; las de un NPC, las de su clan (Ivan, 17-12-2026).
+        // Resistencias de su ficha (normas 14).
         const r = await resistenciasDe(f, ctx.rutaDocs);
         if (r) pj.resistencias = r;
-        for (const p of c.participantes.slice(1)) {
-          const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
-          const suyas = await resistenciasDeNPC(p.nombre, g?.ficha, p.atributos, ctx.rutaDocs);
-          if (suyas) p.resistencias = suyas;
-        }
         // Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026).
         // Kamizuru: enjambres vivos, tantos como su ficha (Ivan, 17-12-2026).
         const enjambres = maximoDeUnidades('enjambre', await pasivasDelPJ(f, ctx.rutaDocs));
         prepararRecursos(pj, bases.map((x) => x.id.slice(0, 4)), enjambres);
+      }
+      // Los NPC, igual por el jutsu base de su clan (Ivan, 17-12-2026): resistencias y contraataques.
+      if (ctx.rutaDocs) {
+        for (const p of c.participantes.slice(1)) {
+          const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
+          const bases = (await basesDeNPC(p.nombre, g?.ficha, p.atributos, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
+          if (!bases.length) continue;
+          const efectosR = bases.flatMap((x) => (x.pasiva ? x.efectos : x.efectos.filter((e) => /^de resistencia a (bukijutsu|cortes y clavadas)$/i.test(e.tipo))));
+          const r = resistenciasDeFicha(efectosR);
+          if (r) p.resistencias = { ...p.resistencias, ...r };
+          p.efectos.push(...contraataquesDeFicha(bases.filter((x) => !x.pasiva)));
+        }
       }
       const pactoPJ = pactoDelPJ(f.datos);
       if (pactoPJ) pj.pacto = pactoPJ;
