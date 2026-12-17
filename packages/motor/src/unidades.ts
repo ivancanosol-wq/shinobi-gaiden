@@ -11,6 +11,9 @@
  *    Si además cobra cada una («25 de Chakra por Abeja», «10 de Chakra por
  *    Esfera»), «cantidad» son las que manda (el Chakra se multiplica, el efecto
  *    sigue siendo el total) y «blancos», a cuántos van.
+ *    Si su texto dice «Empieza con 1 enjambre y gana uno más con cada nivel que
+ *    adquiera en el árbol, hasta un máximo de 4», el máximo sube con cada nivel de
+ *    rama del árbol (maximoPorNivel; decisión de Ivan, 17-12-2026).
  * 3. «(por serie)»: el daño es el de cada una; se cobra cada serie y se resuelve
  *    una a una.
  */
@@ -58,7 +61,6 @@ export function nombreDeUnidad(costeTexto: string): string | null {
  * mayor dominio», el máximo con dominio.
  */
 export const MAXIMO_DE_LA_TECNICA: Record<string, number> = {
-  KAMI101E: 4, // Hachikuton: «hasta un máximo de 4»
   KAZA203E: 3, // Yōgan Gurōbu: «lanza 3 globos»
   ARAS003R: 5, // Neonraito: «hasta cuatro esferas (cinco con mayor dominio)»
   MIRO101E: 8, // Kenage Kyuutai: «hasta 4; 6 u 8 con mayor dominio»
@@ -66,6 +68,27 @@ export const MAXIMO_DE_LA_TECNICA: Record<string, number> = {
   SHOK101E: 3, // Getsuei: «hasta 3 columnas»
   AMAG102E: 3, // Jinteki Shakusetsu: «ráfagas de 3 golpes hasta un máximo de 9»
 };
+
+/** Niveles de un árbol: la suma de los de sus ramas (normas 10). Una rama recién activa cuenta 0. */
+export const nivelesDeArbol = (ramas: { nivel: number }[]) => ramas.reduce((s, r) => s + Math.max(0, r.nivel), 0);
+
+/**
+ * «Empieza con 1 enjambre y gana uno más con cada nivel que adquiera en el árbol,
+ * hasta un máximo de 4» (Hachi No Jutsu) o «Crea 1 abeja y gana una más…»
+ * (Hachikuton): cuántas tiene con esos niveles de árbol. Null si el texto no lo dice.
+ */
+export function maximoPorNivel(texto: string, niveles: number): { unidad: string; maximo: number; tope: number } | null {
+  const m = /(?:empieza con|crea) (\d+) (\w+) y gana un[oa] mas con (?:cada nivel|los niveles) que adquiera en el arbol, hasta un maximo de (\d+)/.exec(normal(texto));
+  if (!m) return null;
+  const tope = Number(m[3]);
+  return { unidad: m[2]!, maximo: Math.min(tope, Number(m[1]) + Math.max(0, niveles)), tope };
+}
+
+/** Para la ficha: «2 de Enjambres Simultáneos» con los niveles de su árbol, o "". */
+export function unidadesDeFicha(texto: string, niveles: number): string {
+  const m = maximoPorNivel(texto, niveles);
+  return m ? `${m.maximo} de ${m.unidad[0]!.toUpperCase()}${m.unidad.slice(1)}s Simultáneos` : "";
+}
 
 /** Multiplica por las unidades los efectos «… por <unidad>». */
 export function porUnidades(efectos: EfectoCalculado[], unidad: Unidad, cantidad: number): EfectoCalculado[] {
@@ -77,7 +100,8 @@ export function porUnidades(efectos: EfectoCalculado[], unidad: Unidad, cantidad
 
 /**
  * Máximo de unidades a la vez, si la ficha lo da: «[MDESx1] de Enjambres
- * Simultaneos» (Aburame) o «hasta un máximo de 4» en su jutsu base (Kamizuru).
+ * Simultaneos» (Aburame; en los Kamizuru la pone unidadesDeFicha según su árbol) o
+ * «hasta un máximo de 4» en su jutsu base.
  */
 export function maximoDeUnidades(unidad: Unidad, pasivas: { efecto: string; descripcion: string }[]): number | null {
   for (const p of pasivas) {

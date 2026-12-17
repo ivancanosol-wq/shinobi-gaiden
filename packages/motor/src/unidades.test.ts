@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { costeConPasivas, efectosDe, leerCosteTecnica } from "./pasivas.js";
-import { costePorUnidad, esRepartido, maximoDeUnidades, nombreDeUnidad, porUnidades, repartirDaño, unidadDe } from "./unidades.js";
+import { costePorUnidad, esRepartido, maximoDeUnidades, maximoPorNivel, nivelesDeArbol, nombreDeUnidad, porUnidades, repartirDaño, unidadDe, unidadesDeFicha } from "./unidades.js";
 
 describe("unidades y daño repartido (Ivan, 14-12-2026)", () => {
   it("abejas de los Kamizuru: daño y coste por enjambre, hasta 4", () => {
@@ -12,6 +12,16 @@ describe("unidades y daño repartido (Ivan, 14-12-2026)", () => {
     expect(maximoDeUnidades("enjambre", [{ efecto: "2 de Enjambres Simultaneos - 3 de Bloqueo", descripcion: "" }])).toBe(2);
     expect(unidadDe("35 de Chakra por Clon", [])).toBe("clon");
     expect(unidadDe("20 de Chakra", [{ valor: 4, tipo: "de Daño" }])).toBeNull();
+  });
+
+  it("una más con cada nivel del árbol, hasta el máximo (Ivan, 17-12-2026)", () => {
+    const t = "Empieza con 1 enjambre y gana uno más con cada nivel que adquiera en el árbol, hasta un máximo de 4.";
+    expect([0, 1, 2, 3, 9].map((n) => maximoPorNivel(t, n)!.maximo)).toEqual([1, 2, 3, 4, 4]);
+    expect(maximoPorNivel("Crea 1 abeja y gana una más con cada nivel que adquiera en el árbol, hasta un máximo de 4.", 1)).toEqual({ unidad: "abeja", maximo: 2, tope: 4 });
+    expect(nivelesDeArbol([{ nivel: 0 }, { nivel: 2 }, { nivel: 1 }])).toBe(3);
+    expect(unidadesDeFicha(t, 1)).toBe("2 de Enjambres Simultáneos");
+    expect(maximoDeUnidades("enjambre", [{ efecto: unidadesDeFicha(t, 1), descripcion: t }])).toBe(2);
+    expect(maximoPorNivel("Otra técnica.", 3)).toBeNull();
   });
 
   it("las demás que cobran por unidad: abejas, esferas, soles…", () => {

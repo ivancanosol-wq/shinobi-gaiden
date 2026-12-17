@@ -338,7 +338,7 @@ describe('herramientas del narrador', () => {
   });
 
   it('unidades: enjambres de los Kamizuru multiplican daño y coste, hasta 4 (Ivan, 14-12-2026)', async () => {
-    const { h } = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [] }] });
+    const { h } = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [{ rama: 1, nivel: 2, mejoras: [] }, { rama: 2, nivel: 1, mejoras: [] }] }] });
     const uno = (await h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas' })) as { coste: number; efectos: string[] };
     expect(uno.coste).toBe(10);
     const tres = (await h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad: 3 })) as { coste: number; efectos: string[] };
@@ -346,6 +346,22 @@ describe('herramientas del narrador', () => {
     expect(tres.efectos[0]).toBe(uno.efectos[0]!.replace(/^(\d+)/, (n) => String(Number(n) * 3)));
     await expect(h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad: 5 })).rejects.toThrow(/Como mucho 4/);
     await expect(h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', cantidad: 0 })).rejects.toThrow(/1 o más/);
+  });
+
+  it('Kamizuru: empieza con 1 enjambre y cada nivel del árbol da 1 más, hasta 4 (Ivan, 17-12-2026)', async () => {
+    const conNiveles = (...niveles: number[]) =>
+      preparar({
+        personaje: { sexo: 'Hombre' },
+        basicos: { sexoGenero: 'Hombre' },
+        arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: niveles.map((nivel, i) => ({ rama: i + 1, nivel, mejoras: [] })), especialidades: ['Hachikuton No Jutsu'] }],
+      }).h;
+    for (const [niveles, maximo] of [[[0], 1], [[1], 2], [[1, 1], 3], [[3, 0], 4], [[3, 3, 3], 4]] as [number[], number][]) {
+      for (const id of ['KAMI101B', 'KAMI101E']) {
+        const usar = (cantidad: number) => conNiveles(...niveles)('usar_tecnica').ejecutar({ id, modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad }) as Promise<{ coste: number }>;
+        expect((await usar(maximo)).coste).toBe(maximo * (id === 'KAMI101B' ? 10 : 25));
+        await expect(usar(maximo + 1)).rejects.toThrow(`Como mucho ${maximo} a la vez`);
+      }
+    }
   });
 
   it('abejas explosivas, esferas y series: cobra cada una y reparte el total (Ivan, 14-12-2026)', async () => {

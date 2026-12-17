@@ -27,6 +27,8 @@ import {
   MAXIMO_DE_LA_TECNICA,
   porUnidades,
   maximoDeUnidades,
+  maximoPorNivel,
+  nivelesDeArbol,
   esRepartido,
   repartirDaño,
   motivoTecnicaDeInvocacion,
@@ -175,12 +177,19 @@ function aplicarCantidad(
   v: unknown,
   maximo: number | null,
   vBlancos?: unknown,
+  /** Niveles del árbol de la técnica; sin ellos (NPC), solo vale el tope de su texto. */
+  niveles = Infinity,
 ): string | null {
   const cantidad = v === undefined || v === null ? 1 : entero(v, 'cantidad');
   if (cantidad < 1) throw new ErrorHerramienta('«cantidad» tiene que ser 1 o más.');
   const blancos = vBlancos === undefined || vBlancos === null ? 1 : entero(vBlancos, 'blancos');
   if (blancos < 1) throw new ErrorHerramienta('«blancos» tiene que ser 1 o más.');
   const aVarios = blancos > 1 ? `, entre ${blancos} blancos: resolver_ataque con cada uno` : '';
+  // «Gana una más con cada nivel que adquiera en el árbol» (Kamizuru; Ivan, 17-12-2026).
+  const porNivel = maximoPorNivel(t.tecnica.texto, niveles);
+  if (porNivel && cantidad > porNivel.maximo) {
+    throw new ErrorHerramienta(`Como mucho ${porNivel.maximo} a la vez: gana una unidad más con cada nivel del árbol, hasta ${porNivel.tope}.`);
+  }
   const unidad = unidadDe(t.datos.coste.texto, uso.efectos);
   // Lo que manda no puede ir a más blancos que unidades.
   const repartir = () => {
@@ -656,7 +665,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         uso.efectos = [...uso.efectos, { valor: n, tipo: 'de Daño' }];
         notaCantidad = `${n} de Gordura invertida: +${n} de Daño (le quedan ${gordura.valor})`;
       } else if (modo === 'activar') {
-        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null, (e as { blancos?: unknown })?.blancos);
+        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null, (e as { blancos?: unknown })?.blancos, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === t.documento)?.ramas ?? []));
         if (hidratacion) {
           const n = cantidadU === undefined || cantidadU === null ? 1 : entero(cantidadU, 'cantidad');
           gastarRecurso(yo!, 'Hidratación', n);

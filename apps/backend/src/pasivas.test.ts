@@ -58,4 +58,16 @@ describe('pasivas del PJ (jutsu base «Pasiva» de sus árboles)', () => {
       expect(todas.get(id), id).toMatch(/\(Especialidad · /);
     }
   });
+
+  it('Kamizuru: la Ficha enseña cuántos enjambres tiene con los niveles de su árbol (Ivan, 17-12-2026)', async () => {
+    const con = async (nivel: number) =>
+      (
+        await pasivasDelPJ(
+          { atributos: { FUE: 10, DES: 10, CCK: 50, INT: 10 }, datos: { arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [{ rama: 1, nivel, mejoras: [] }] }] } },
+          rutaDocs,
+        )
+      )[0]!.efecto;
+    expect(await con(0)).toContain('1 de Enjambres Simultáneos');
+    expect(await con(1)).toContain('2 de Enjambres Simultáneos');
+  });
 });
