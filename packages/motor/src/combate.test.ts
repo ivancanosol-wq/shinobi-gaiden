@@ -1254,6 +1254,17 @@ describe("medidores de clan (Ivan, 16-12-2026)", () => {
     registrarTecnica(t!, enjambre(1));
     resolverAtaque(c, "Takeo", "Ren", "ninguna"); // impacta: vuelve
     expect(t!.recursos!.Enjambres!.valor).toBe(1);
+    // Empate: no muere (Ivan, 17-12-2026).
+    registrarTecnica(t!, enjambre(1));
+    registrarTecnica(r!, tec("X001R", "Golpe igual", "Ninjutsu", 0, [[10, "de Daño"]]));
+    expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ empate: true, receptor: null });
+    expect(t!.recursos!.Enjambres!.valor).toBe(1);
+    // También muere si defiende chocando y pierde.
+    t!.recursos!.Enjambres!.valor = 2;
+    registrarTecnica(t!, enjambre(1));
+    registrarTecnica(r!, katon);
+    expect(resolverAtaque(c, "Ren", "Takeo", "choque")).toMatchObject({ resumen: expect.stringContaining("Mueren 1 enjambre de Takeo") });
+    expect(t!.recursos!.Enjambres!.valor).toBe(1);
     expect(atacarEnjambres(c, "Ren", "Takeo", 5)).toMatchObject({ resumen: expect.stringContaining("acaba con 1 enjambre") });
     expect(t!.recursos!.Enjambres!.valor).toBe(0);
     expect(atacarEnjambres(c, "Ren", "Takeo")).toHaveProperty("motivo");

@@ -375,6 +375,21 @@ describe('herramientas del narrador', () => {
     expect((await recibe('Clan Konjiki', 'clan-iwa-konjiki', 'Senbon')).quita).toBe((await recibe('Clan Nara', 'clan-konoha-nara', 'Senbon')).quita);
   });
 
+  it('resistencias de clan también en los NPC: por apellido o por ID, no por nombrar al clan (Ivan, 17-12-2026)', async () => {
+    const { h, estado } = preparar();
+    const npc = (nombre: string, notas: string) => h('guardar_npc').ejecutar({ nombre, papel: 'otro', rango: 'GENIN', descripcion: 'x', notas, conocido: true });
+    await npc('Goro', 'Renegado. Jutsu base KONJ101B.');
+    await npc('Saya Tanaka', 'Odia al clan Tajuken.');
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const n = { miembros: 1, rasgos: [], FUE: 50, DES: 50, CCK: 50, INT: 10, salud: 30, velocidad: 10, tenketsu: 10, sigilo: 10 };
+    await h('empezar_combate').ejecutar({ rivales: ['Ren Tajuken', 'Goro', 'Saya Tanaka', 'Aki Pakura'].map((nombre) => ({ nombre, ...n })) });
+    const r = (estado.mision!.estado.combate as { participantes: { nombre: string; resistencias?: Record<string, number> }[] }).participantes.slice(1).map((p) => p.resistencias);
+    expect(r[0]!.bukijutsu).toBeGreaterThan(0);
+    expect(r[1]!.cortes).toBeGreaterThan(0);
+    expect(r[2]).toBeUndefined();
+    expect(r[3]!.katon).toBeGreaterThan(0);
+  });
+
   it('redes, haces y soles: cada uno es un golpe aparte, con su defensa (Ivan, 17-12-2026)', async () => {
     const { h, estado, partida } = preparar({ arboles: [{ arbol: 'Clan Pakura', documento: 'clan-suna-pakura', ramas: [{ rama: 2, nivel: 3, mejoras: [] }], especialidades: ['Shakuton: Kajosatsu'] }] });
     partida.ficha!.exp = 1_000_000; // nivel máximo: la técnica es de nivel 4

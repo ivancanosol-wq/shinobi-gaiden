@@ -57,7 +57,6 @@ import {
   tamanoQueDesbloquea,
   TAMANOS_INVOCACION,
   type FamiliaInvocacion,
-  resistenciasDeFicha,
   bonosDeFicha,
   aplicarPasivasPermanentes,
   contraataquesDeFicha,
@@ -73,7 +72,7 @@ import { especialidadesDeNPC, especialidadesDelPJ } from '../especialidades.js';
 import { especialidadesDeJefe, fichaDeJefe, tecnicasDeJefe } from '../jefes.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
-import { basesDelPJ, pasivasDelPJ } from '../pasivas.js';
+import { basesDelPJ, efectosDeTexto, resistenciasDe, resistenciasDeNPC, pasivasDelPJ } from '../pasivas.js';
 import type { ContextoHerramientas } from './sesion.js';
 
 /**
@@ -228,10 +227,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         // Contraataques de su jutsu base (Origami: quien le golpea cuerpo a cuerpo se hiere), todo el combate.
         const bases = (await basesDelPJ(f, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
         pj.efectos.push(...contraataquesDeFicha(bases));
-        // Tajuken y Konjiki: su jutsu base no es «Pasiva», pero su Resistencia a Bukijutsu o a Cortes y Clavadas vale siempre (Ivan, 17-12-2026).
-        const deBase = bases.flatMap((x) => x.efectos).filter((e) => /^de resistencia a (bukijutsu|cortes y clavadas)$/i.test(e.tipo));
-        const r = resistenciasDeFicha([...pasivas.flatMap((x) => x.efectos), ...deBase]);
+        // Resistencias de su ficha; las de un NPC, las de su clan (Ivan, 17-12-2026).
+        const r = await resistenciasDe(f, ctx.rutaDocs);
         if (r) pj.resistencias = r;
+        for (const p of c.participantes.slice(1)) {
+          const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
+          const suyas = await resistenciasDeNPC(p.nombre, g?.ficha, p.atributos, ctx.rutaDocs);
+          if (suyas) p.resistencias = suyas;
+        }
         // Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026).
         // Kamizuru: enjambres vivos, tantos como su ficha (Ivan, 17-12-2026).
         const enjambres = maximoDeUnidades('enjambre', await pasivasDelPJ(f, ctx.rutaDocs));
@@ -818,7 +821,3 @@ async function familiasDeInvocacion(rutaDocs: string): Promise<FamiliaInvocacion
   return familiasCache.familias;
 }
 
-/** «4 de Daño - 2 de Sangrado» → efectos con valor (los ya calculados de una pasiva o un jutsu base). */
-function efectosDeTexto(efecto: string): { valor: number; tipo: string }[] {
-  return efecto.split(/\s+-\s+/).map((parte) => /^(\d+)\s+(.+)$/.exec(parte.trim())).filter((m): m is RegExpExecArray => !!m).map((m) => ({ valor: Number(m[1]), tipo: m[2]! }));
-}

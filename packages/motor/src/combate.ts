@@ -40,7 +40,7 @@ export interface TecnicaLanzada {
   arma?: ModoArma;
   /** Su elemento, si no se ve en la naturaleza («Especialidad» de Katon, «Yōton: Kagandan»…): elementoDeTecnica en el backend. */
   elemento?: string;
-  /** Enjambres Kamizuru que manda (si pierden o empatan un choque, mueren). */
+  /** Enjambres Kamizuru que manda (si pierden un choque, mueren). */
   enjambres?: number;
 }
 
@@ -1145,6 +1145,8 @@ export interface ResultadoAtaque {
   contraataque?: string;
   /** Lo que ha parado su manta defensiva (Henjinshiki). */
   manta?: string;
+  /** El choque ha quedado en empate. */
+  empate?: true;
 }
 
 /** Efectos de la normas 14 que se apuntan: nombre de la estadística o del efecto. */
@@ -1431,7 +1433,7 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   const contra = r.receptor === obj.nombre ? contraatacar(atq, obj, t) : null;
   quitarMantaRota(atq);
   quitarMantaRota(obj);
-  const muertos = enjambresMuertos(atq, t, defensa, r, obj.nombre);
+  const muertos = enjambresMuertos(atq, t, obj, defensa, r);
   const res = muertos ? { ...r, resumen: `${r.resumen} ${muertos}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1454,17 +1456,18 @@ export function atacarEnjambres(c: Combate, nombreAtacante: string, nombreObjeti
 }
 
 /**
- * Enjambres Kamizuru (Ivan, 17-12-2026): mueren los que pierden (o empatan) un choque; si
- * impactan, los bloquean o los esquivan, vuelven con su dueño. Un ataque contra ellos: atacarEnjambres.
+ * Enjambres Kamizuru (Ivan, 17-12-2026): mueren los que pierden un choque, ataquen
+ * o defiendan; si empatan, impactan, los bloquean o los esquivan, vuelven con su dueño. Un ataque contra ellos: atacarEnjambres.
  */
-function enjambresMuertos(atq: Participante, t: TecnicaLanzada, defensa: Defensa, r: Pick<ResultadoAtaque, "receptor">, objetivo: string): string | null {
-  const vivos = atq.recursos?.Enjambres;
-  if (!t.enjambres || !vivos) return null;
-  if (defensa !== "choque" || r.receptor === objetivo) return null;
-  const n = Math.min(t.enjambres, vivos.valor);
+function enjambresMuertos(atq: Participante, t: TecnicaLanzada, obj: Participante, defensa: Defensa, r: Pick<ResultadoAtaque, "receptor" | "empate">): string | null {
+  if (defensa !== "choque" || r.empate) return null;
+  const [pierde, suya] = r.receptor === obj.nombre ? [obj, obj.ultima] : [atq, t];
+  const vivos = pierde.recursos?.Enjambres;
+  if (!suya?.enjambres || !vivos) return null;
+  const n = Math.min(suya.enjambres, vivos.valor);
   vivos.valor -= n;
-  t.enjambres = 0;
-  return `Mueren ${n === 1 ? "1 enjambre" : `${n} enjambres`} de ${atq.nombre} (le quedan ${vivos.valor}/${vivos.max}).`;
+  suya.enjambres = 0;
+  return `Mueren ${n === 1 ? "1 enjambre" : `${n} enjambres`} de ${pierde.nombre} (le quedan ${vivos.valor}/${vivos.max}).`;
 }
 
 /**
@@ -1628,7 +1631,7 @@ function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: str
     // Utsushi No Kage (DEFE303E): quien gana el choque arrastra los efectos del jutsu vencido.
     const arrastra = (p: Participante) => reglasDe(p).some((r) => r.regla.choque?.arrastraEfectos);
     if (a === d) {
-      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [] };
+      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [], empate: true };
     }
     if (a > d) {
       const zanka = reglasDe(atq).find((r) => r.regla.choque?.dañoCompletoCon && tieneEfecto(t.efectos, r.regla.choque.dañoCompletoCon));

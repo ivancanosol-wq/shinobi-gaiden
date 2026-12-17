@@ -1,7 +1,9 @@
-import { calcularEfecto, descuentoYinYang, esEspecialidadPasiva, leerDatosTecnica, naturalezaYinYang, nivelesDeArbol, resumenPasiva, unidadesDeFicha, type Atributos } from '@shinobi/motor';
+import { readdir } from 'node:fs/promises';
+
+import { calcularEfecto, descuentoYinYang, resistenciasDeFicha, esEspecialidadPasiva, leerDatosTecnica, naturalezaYinYang, nivelesDeArbol, resumenPasiva, unidadesDeFicha, type Atributos } from '@shinobi/motor';
 
 import { arbolDe, opcionTecnica } from './creacion.js';
-import { tecnicasDe } from './documentos.js';
+import { tecnicasDe, tecnicasPJ } from './documentos.js';
 import { leerDoc } from './prompts.js';
 
 /**
@@ -76,6 +78,52 @@ export async function pasivasDelPJ(ficha: { atributos: unknown; datos: unknown }
     res.push(...especiales);
   }
   return res;
+}
+
+/** «4 de Daño - 2 de Sangrado» → efectos con valor (los ya calculados de una pasiva o un jutsu base). */
+export function efectosDeTexto(efecto: string): { valor: number; tipo: string }[] {
+  return efecto.split(/\s+-\s+/).map((parte) => /^(\d+)\s+(.+)$/.exec(parte.trim())).filter((m): m is RegExpExecArray => !!m).map((m) => ({ valor: Number(m[1]), tipo: m[2]! }));
+}
+
+/** «Hōzuki» y «hozuki», «Fūma» y «fuuma»: el mismo clan. */
+const apellido = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/uu/g, 'u').replace(/ou/g, 'o');
+
+/**
+ * Documento del clan de un NPC («clan-kumo-tajuken»): por su apellido, que es el del
+ * clan (fichas-npc.md), o por un ID de las técnicas del clan en su ficha. Que las
+ * notas solo nombren al clan no basta: pueden hablar de otro.
+ */
+export async function clanDeNPC(nombre: string, ficha: unknown, rutaDocs: string): Promise<string | null> {
+  const docs = (await readdir(rutaDocs)).filter((a) => /^clan-[a-z]+-.+\.md$/.test(a)).map((a) => a.slice(0, -3));
+  const palabras = nombre.trim().split(/\s+/);
+  const suyo = palabras.length > 1 ? apellido(palabras[palabras.length - 1]!) : '';
+  const porApellido = docs.find((d) => suyo && apellido(d.replace(/^clan-[a-z]+-/, '')) === suyo);
+  if (porApellido) return porApellido;
+  const ids = JSON.stringify(ficha ?? {}).match(/\b[A-Z]{3,4}\d{3}[BRE]\b/g) ?? [];
+  if (!ids.length) return null;
+  const indice = await tecnicasPJ(rutaDocs);
+  for (const id of ids) {
+    const doc = indice.get(id)?.documento;
+    if (doc?.startsWith('clan-')) return doc.replace(/\.md$/, '');
+  }
+  return null;
+}
+
+/**
+ * Resistencias de ficha de un luchador (normas 14): las de sus pasivas y las del jutsu
+ * base de Tajuken y Konjiki, que no es «Pasiva» pero vale siempre (Ivan, 17-12-2026).
+ */
+export async function resistenciasDe(ficha: { atributos: unknown; datos: unknown }, rutaDocs: string): Promise<ReturnType<typeof resistenciasDeFicha>> {
+  const pasivas = (await pasivasDelPJ(ficha, rutaDocs)).flatMap((x) => efectosDeTexto(x.efecto));
+  const bases = (await basesDelPJ(ficha, rutaDocs)).flatMap((x) => efectosDeTexto(x.efecto));
+  return resistenciasDeFicha([...pasivas, ...bases.filter((e) => /^de resistencia a (bukijutsu|cortes y clavadas)$/i.test(e.tipo))]);
+}
+
+/** Las de un NPC de clan: los NPC no guardan árboles, así que se leen de su clan (Ivan, 17-12-2026). */
+export async function resistenciasDeNPC(nombre: string, ficha: unknown, atributos: unknown, rutaDocs: string): ReturnType<typeof resistenciasDe> {
+  const documento = await clanDeNPC(nombre, ficha, rutaDocs);
+  if (!documento) return undefined;
+  return resistenciasDe({ atributos, datos: { arboles: [{ arbol: 'Clan', documento, ramas: [] }] } }, rutaDocs);
 }
 
 /** Para los prompts: una línea por pasiva. */
