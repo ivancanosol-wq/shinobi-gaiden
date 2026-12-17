@@ -1251,6 +1251,10 @@ describe("medidores de clan (Ivan, 16-12-2026)", () => {
     registrarTecnica(r!, katon);
     expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ resumen: expect.stringContaining("Mueren 2 enjambres") });
     expect(t!.recursos!.Enjambres!.valor).toBe(1);
+    registrarTecnica(t!, { ...tec("KAMI101B", "Hachi No Jutsu", "Ninjutsu", 0, [[40, "de Daño"]]), enjambres: 1 });
+    registrarTecnica(r!, katon);
+    expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ empate: true });
+    expect(t!.recursos!.Enjambres!.valor).toBe(1); // con empate no muere
     registrarTecnica(t!, enjambre(1));
     resolverAtaque(c, "Takeo", "Ren", "ninguna"); // impacta: vuelve
     expect(t!.recursos!.Enjambres!.valor).toBe(1);

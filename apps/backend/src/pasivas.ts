@@ -1,5 +1,7 @@
 import { calcularEfecto, descuentoYinYang, esEspecialidadPasiva, leerDatosTecnica, naturalezaYinYang, nivelesDeArbol, resumenPasiva, unidadesDeFicha, type Atributos } from '@shinobi/motor';
 
+import { readdir } from 'node:fs/promises';
+
 import { arbolDe, opcionTecnica } from './creacion.js';
 import { tecnicasDe } from './documentos.js';
 import { leerDoc } from './prompts.js';
@@ -102,6 +104,43 @@ export async function basesDelPJ(ficha: { atributos: unknown; datos: unknown }, 
       if (!base) continue;
       const op = opcionTecnica(base);
       if (op.efecto) res.push({ id: base.id, nombre: op.nombre, efecto: calcularEfecto(op.efecto, atr) });
+    } catch {
+      continue;
+    }
+  }
+  return res;
+}
+
+const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * Jutsu base del clan de un NPC (petición de Ivan, 17-12-2026: lo que dé su ficha también
+ * vale para los NPC). El clan sale de su apellido o de su ficha guardada («Jin Tajuken»).
+ * Con el Efecto calculado con sus atributos; `pasiva` si el jutsu base es Pasiva.
+ */
+export async function basesDeNPC(
+  nombre: string,
+  ficha: unknown,
+  atr: Atributos,
+  rutaDocs: string,
+): Promise<{ id: string; nombre: string; efecto: string; pasiva: boolean }[]> {
+  const texto = sinTildes(`${nombre} ${JSON.stringify(ficha ?? {})}`);
+  const res: { id: string; nombre: string; efecto: string; pasiva: boolean }[] = [];
+  let archivos: string[] = [];
+  try {
+    archivos = (await readdir(rutaDocs)).filter((a) => /^clan-[a-z]+-[a-z]+\.md$/.test(a));
+  } catch {
+    return res;
+  }
+  for (const archivo of archivos) {
+    const clan = archivo.replace(/^clan-[a-z]+-/, '').replace(/\.md$/, '');
+    if (!new RegExp(`\\b${clan}\\b`).test(texto)) continue;
+    try {
+      const base = tecnicasDe(archivo, await leerDoc(rutaDocs, archivo)).find((t) => /Jutsu base/i.test(t.lugar));
+      if (!base) continue;
+      const op = opcionTecnica(base);
+      const pasiva = /\(Pasiva\b/.test(base.texto.split(/\r?\n/)[0] ?? '');
+      if (op.efecto) res.push({ id: base.id, nombre: op.nombre, efecto: calcularEfecto(op.efecto, atr), pasiva });
     } catch {
       continue;
     }

@@ -1137,6 +1137,8 @@ export interface ResultadoAtaque {
   receptor: string | null;
   /** Efectos aplicados al receptor (solo si la técnica llega al cuerpo). */
   efectos: EfectoActivo[];
+  /** Choque en empate: se anulan y nadie gana. */
+  empate?: boolean;
   vidaReceptor?: string;
   inconsciente?: boolean;
   /** El receptor ya estaba a 0 PV y ha recibido daño (normas 13.2). */
@@ -1454,13 +1456,14 @@ export function atacarEnjambres(c: Combate, nombreAtacante: string, nombreObjeti
 }
 
 /**
- * Enjambres Kamizuru (Ivan, 17-12-2026): mueren los que pierden (o empatan) un choque; si
+ * Enjambres Kamizuru (Ivan, 17-12-2026): mueren los que pierden un choque (con empate, no); si
  * impactan, los bloquean o los esquivan, vuelven con su dueño. Un ataque contra ellos: atacarEnjambres.
  */
-function enjambresMuertos(atq: Participante, t: TecnicaLanzada, defensa: Defensa, r: Pick<ResultadoAtaque, "receptor">, objetivo: string): string | null {
+function enjambresMuertos(atq: Participante, t: TecnicaLanzada, defensa: Defensa, r: Pick<ResultadoAtaque, "receptor" | "empate">, objetivo: string): string | null {
   const vivos = atq.recursos?.Enjambres;
   if (!t.enjambres || !vivos) return null;
-  if (defensa !== "choque" || r.receptor === objetivo) return null;
+  // Ivan (17-12-2026): con empate no muere; solo si el rival gana el choque.
+  if (defensa !== "choque" || r.receptor === objetivo || r.empate) return null;
   const n = Math.min(t.enjambres, vivos.valor);
   vivos.valor -= n;
   t.enjambres = 0;
@@ -1628,7 +1631,7 @@ function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: str
     // Utsushi No Kage (DEFE303E): quien gana el choque arrastra los efectos del jutsu vencido.
     const arrastra = (p: Participante) => reglasDe(p).some((r) => r.regla.choque?.arrastraEfectos);
     if (a === d) {
-      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [] };
+      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [], empate: true };
     }
     if (a > d) {
       const zanka = reglasDe(atq).find((r) => r.regla.choque?.dañoCompletoCon && tieneEfecto(t.efectos, r.regla.choque.dañoCompletoCon));

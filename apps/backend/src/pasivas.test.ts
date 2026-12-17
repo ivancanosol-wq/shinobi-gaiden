@@ -5,7 +5,7 @@ import { ESPECIALIDADES_PASIVAS } from '@shinobi/motor';
 import { describe, expect, it } from 'vitest';
 
 import { esDocumentoDeTecnicasPJ, tecnicasDe } from './documentos.js';
-import { pasivasDelPJ, textoPasivas } from './pasivas.js';
+import { basesDeNPC, pasivasDelPJ, textoPasivas } from './pasivas.js';
 
 const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
 
@@ -69,5 +69,17 @@ describe('pasivas del PJ (jutsu base «Pasiva» de sus árboles)', () => {
       )[0]!.efecto;
     expect(await con(0)).toContain('1 de Enjambres Simultáneos');
     expect(await con(1)).toContain('2 de Enjambres Simultáneos');
+  });
+});
+
+describe('jutsu base de los NPC (Ivan, 17-12-2026)', () => {
+  it('el clan sale del apellido: Tajuken y Konjiki traen su resistencia', async () => {
+    const atr = { FUE: 50, DES: 50, CCK: 50, INT: 50 };
+    const [taju] = await basesDeNPC('Jin Tajuken', undefined, atr, rutaDocs);
+    expect(taju).toMatchObject({ id: 'TAJU101B', pasiva: false });
+    expect(taju!.efecto).toMatch(/3 de Resistencia a Bukijutsu/);
+    const [konj] = await basesDeNPC('Tetsu', { clan: 'Konjiki' }, atr, rutaDocs);
+    expect(konj!.efecto).toMatch(/3 de Resistencia a Cortes y Clavadas/);
+    expect(await basesDeNPC('Ren', { aldea: 'Konoha' }, atr, rutaDocs)).toEqual([]);
   });
 });
