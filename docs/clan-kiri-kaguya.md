@@ -40,7 +40,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 ### Rama 2
 
-- **Teshi Sendan** (Yang · Nivel cero · 35 de Chakra · KAGU002R)
+- **Teshi Sendan** (Yang · Nivel cero · 35 de Chakra · KAGU002R · Arrojadiza)
   - El usuario dispara las falanges de sus dedos como proyectiles muy potentes, a gran velocidad y larga distancia. Su Control de Chakra decide cuántos puede disparar en un turno. Cada falange aumenta el nivel de Lesión del impacto y cuesta 1 punto de Salud.
   - **Efecto:** [CCK/2] de Daño - [MCCKx5] de Rango - [MCCKx2] de Inversión Máxima
 
@@ -49,7 +49,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 - **Enoki No Mai** (Especialidad · Nivel cero · Sin coste indicado · KAGU201E)
   - El usuario regenera la Salud invertida aunque siga extrayendo huesos. Además, la Salud invertida en el Teshi Sendan da todavía más Lesión a sus proyectiles.
   - **Efecto:** [MCCKx1] de Inversión Adicional
-- **Kiku No Mai** (Especialidad · Nivel cero · Sin coste indicado · KAGU202E)
+- **Kiku No Mai** (Especialidad · Nivel cero · Sin coste indicado · KAGU202E · Arrojadiza)
   - El usuario puede disparar todos los huesos generados por sus demás jutsus, con el rango y el daño base de esta técnica: los del Yanagi No Mai y las armas del Tsubaki No Mai, que deben seguir unidas al cuerpo al dispararlas (puede reinsertar un arma del Tsubaki en el cuerpo para lanzarla después). Puede invertir Salud para aumentar su nivel de Lesión. Estos huesos solo usan las mejoras y las ramas de su jutsu de origen: no se benefician de otras especialidades, como las del Teshi Sendan.
 - **Teshi Sawarabi No Mai** (Especialidad · Nivel cero · Sin coste indicado · KAGU203E)
   - Los proyectiles del Teshi Sendan tienen la punta modificada y giran al ser lanzados: ganan el efecto Ráfaga, que añade Sangrado a cada disparo.

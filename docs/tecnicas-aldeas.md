@@ -412,8 +412,8 @@ Técnicas únicas de las cinco aldeas (Konoha, Suna, Kiri, Iwa y Kumo). Cada té
 
     | Nivel | Coste | Efecto |
     |---|---|---|
-    | 1 | 25 de Chakra | Barro en proyectil: [CCK/4] de Daño |
-    | 2 | 35 de Chakra | Barro con múltiples proyectiles: [CCK/2] de Daño |
+    | 1 | 25 de Chakra | Barro en proyectil (Arrojadiza): [CCK/4] de Daño |
+    | 2 | 35 de Chakra | Barro con múltiples proyectiles (Arrojadiza): [CCK/2] de Daño |
     | 3 | 50 de Chakra | Cuerpo de lodo (Dorotai): evita ataques físicos; [MCCKx2] de Reducción de Velocidad al usuario |
     | 4 | 70 de Chakra | Partes extra de lodo: golpes de largo alcance |
     | 5 | 95 de Chakra | Cuerpo de lodo completo: [CCKx1] de Resistencia a daño físico |

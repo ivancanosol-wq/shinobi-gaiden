@@ -68,7 +68,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 ### Rama 3
 
-- **Hyōton: Kōri No Hakai** (Hyoton · Nivel 1 · 15 de Chakra · YUKI003R)
+- **Hyōton: Kōri No Hakai** (Hyoton · Nivel 1 · 15 de Chakra · YUKI003R · Arrojadiza (Desde otra estructura))
   - Tras los sellos, el usuario crea a su alrededor una estructura de hielo que se expande con violencia en todas direcciones y golpea todo lo que esté en su rango. Los objetivos que alcanza pueden aumentar según las estructuras de hielo cercanas, pero cada objetivo solo es afectado una vez por ejecución. Si hay estructuras de hielo activas, puede lanzarla desde cualquiera de ellas: entonces son proyectiles en línea recta contra un objetivo, con un rango en metros igual al radio de la técnica original. Cuando la genera desde sí mismo, la estructura formada tiene una resistencia igual al daño que inflige, pero no puede regenerarse por ningún medio.
   - **Efecto:** [CCKx1] de Daño, [MDESx1] de Radio/Rango
 

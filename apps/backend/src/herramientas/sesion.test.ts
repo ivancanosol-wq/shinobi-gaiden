@@ -213,6 +213,23 @@ describe('herramientas del narrador', () => {
     await expect(h('fin_de_turno').ejecutar({})).rejects.toThrow(/No hay ningún combate/);
   });
 
+  it('rasgo «Arrojadiza»: las barreras contra armas paran los proyectiles y sus efectos, solo en esa forma', async () => {
+    const { h, estado } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const n = { miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 };
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ino', ...n }, { nombre: 'Maki', ...n, aliado: true }] });
+    const ultima = () => (estado.mision!.estado.combate as { participantes: { nombre: string; ultima: { proyectil?: boolean } }[] }).participantes.find((p) => p.nombre === 'Ino')!.ultima;
+    await h('tecnica_npc').ejecutar({ npc: 'Maki', id: 'MAKI101E', mejoras: [] });
+    await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'KAMI001R', mejoras: [], variante: 'Hachi Senbon' });
+    expect(ultima().proyectil).toBe(true);
+    const r = (await h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Maki', defensa: 'ninguna' })) as { efectos?: string[] };
+    expect(r.efectos ?? []).toEqual([]);
+    await h('fin_de_turno').ejecutar({});
+    await h('fin_de_turno').ejecutar({});
+    await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'KAMI001R', mejoras: [], variante: 'Hachi No Shippu' });
+    expect(ultima().proyectil).toBeUndefined();
+  });
+
   it('efectos a elegir: «variante» decide la estadística, también en las mejoras (patrón 6)', async () => {
     const { h, estado } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });

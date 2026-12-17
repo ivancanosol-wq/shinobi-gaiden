@@ -54,7 +54,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 - **Mushigatsuku** (Especialidad · Nivel 3 · 45 de Chakra · AMAG201E)
   - El usuario materializa a partir del aura una serie de bichos voladores del tamaño de una rata grande, que atacan con sus aguijones. Puede crear hasta 5, que atacan juntos o por separado. Si un bicho recibe daño, explota y deja una fina cortina de niebla carmesí de 1 metro de diámetro. Quien entre en contacto con esa niebla y la inhale queda inoculado con 1 carga de Oniketsuryū.
   - **Efecto:** [CCKx1] de Daño repartido entre los Insectos
-- **Keikyoku** (Especialidad · Nivel 3 · 40 de Chakra y 5 de Salud por Aguja · AMAG202E)
+- **Keikyoku** (Especialidad · Nivel 3 · 40 de Chakra y 5 de Salud por Aguja · AMAG202E · Arrojadiza)
   - Tras los sellos, el usuario condensa la sangre del aura en afiladas agujas de 15 centímetros y las dispara al objetivo. Cada impacto inocula 1 carga de Oniketsuryū. Puede formar 3 agujas. El uso indiscriminado de la propia sangre tiene consecuencias para el ejecutor, por eso cada aguja le cuesta Salud.
   - **Efecto:** [CCKx1] de Daño repartido entre las Agujas - [MCCKx1] de Agujas Adicionales
 - **Kurenai Senzai** (Especialidad · Nivel 4 · 50 de Chakra, 15 de Chakra por Expansión · AMAG203E)

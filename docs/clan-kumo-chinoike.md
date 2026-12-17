@@ -23,7 +23,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 - **Ake No Soukihei / Akajou** (Especialidad · Nivel 2 · 25 de Chakra, coste de Salud · CHIN101E · Requiere Ketsuryugan activado)
   - Ake No Soukihei: con la sangre de las heridas de sus palmas crea armas o defensas rápidas: una lanza de sangre y hierro de hasta 10 metros (dura 3 segundos y no perfora el cuerpo humano) o un pequeño escudo personal que se deshace al acabar el turno; con mayor dominio puede crear dos a la vez. Akajou: estira ambas manos hacia uno o dos objetivos y dispara dos chorros gemelos de sangre en espiral hasta 25 metros, que crean un charco donde caen; puede usarse para propulsarse como acción evasiva si usa los dos chorros, con ventaja de Velocidad.
   - **Efecto:** [CCK/2] de Daño (Lanza o Chorros) - [CCK/2] de Resistencia (Escudo)
-- **Akehabai** (Especialidad · Nivel 4 · 50 de Chakra, 15 de Chakra por Turno y coste de Salud · CHIN102E · Requiere Ketsuryugan activado)
+- **Akehabai** (Especialidad · Nivel 4 · 50 de Chakra, 15 de Chakra por Turno y coste de Salud · CHIN102E · Arrojadiza (Katanas lanzadas) · Requiere Ketsuryugan activado)
   - El usuario crea desde las palmas dos katanas de sangre y hierro que puede usar en combate (incluso para kenjutsu) o lanzar hasta 40 metros, con objetivos distintos. Si golpean, cortan o se clavan, generan una explosión de 10 metros de radio cada una. Tras lanzar una espada, puede hacer un único sello para que vuelva como un boomerang (no puede haberse separado más de 35 metros), con las mismas reglas de explosión.
   - **Efecto:** [CCKx1] de Daño por Katana - [CCKx1] de Daño
 - **Ningen No Bakuhatsu** (Especialidad · Nivel 4 · 100 de Chakra · CHIN103E · Requiere Ketsuryugan activado)

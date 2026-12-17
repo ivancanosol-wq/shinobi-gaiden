@@ -241,7 +241,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 
 **Especialidades**
 
-- **Senpō: Shi No Toge** (Especialidad · Nivel 4 · 65 de Chakra · SPAR301E)
+- **Senpō: Shi No Toge** (Especialidad · Nivel 4 · 65 de Chakra · SPAR301E · Arrojadiza)
   - Requiere el Modo Sennin Imperfecto. El usuario crea púas a unos 10 metros sobre su cabeza en una zona de 15 metros de radio que caen del cielo a gran velocidad. No hace daño al usuario.
   - **Efecto:** [CCKx1] de Daño - [MCCKx5] de Radio
 
@@ -463,7 +463,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 
 **Especialidades**
 
-- **Senpō: Yadama** (Especialidad · Nivel 4 · 60 de Chakra · SPTO301E)
+- **Senpō: Yadama** (Especialidad · Nivel 4 · 60 de Chakra · SPTO301E · Arrojadiza)
   - Requiere Kame Koukaku y el Modo Sennin Imperfecto. Tras 2 segundos y un sello, el usuario dispara las puntas de su caparazón en todas direcciones menos hacia delante: un par de docenas de púas que se clavan como kunais. Las púas vuelven a crecer para el turno siguiente.
   - **Efecto:** [CCKx1] de Daño - Sin Cono Frontal
 

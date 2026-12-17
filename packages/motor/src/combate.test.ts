@@ -5,6 +5,7 @@ import {
   atributosEnCombate,
   bonosDeFicha,
   desactivarMantenida,
+  estaInconsciente,
   resistenciasDeFicha,
   reduccionVision,
   desactivarTecnica,
@@ -1136,6 +1137,42 @@ describe("bonos de las técnicas (patrones 17 y 18; Ivan, 16-12-2026)", () => {
     expect(k.t0.escudoArmas![0]!.valor).toBe(2);
     finDeTurno(k.c);
     expect(k.t0.escudoArmas).toBeUndefined();
+    // Mientras aguanta, no pasa ningún efecto del arma, aunque pase daño.
+    expect(golpe(undefined, { arma: "arrojadiza", efectos: corte }, "[6] de Resistencia a Armas")).toMatchObject({ quita: 4, efectos: 0 });
+    // Rasgo «Arrojadiza»: proyectiles físicos, sin ser Bukijutsu. Kinuzu, hasta su nivel (aquí, 0).
+    expect(golpe(undefined, { proyectil: true, efectos: corte }, armas)).toMatchObject({ quita: 0, efectos: 0 });
+    expect(golpe({ bukijutsu: 3 }, { proyectil: true }).quita).toBe(10);
+    expect(golpe(undefined, { proyectil: true }, "[12] de Resistencia a Proyectiles (Henkyaku)".replace(" (Henkyaku)", "")).quita).toBe(0);
+    expect(golpe(undefined, { proyectil: true, nivel: 0 }, "[12] de Resistencia a Proyectiles Físicos").quita).toBe(0);
+    expect(golpe(undefined, { proyectil: true, nivel: 1 }, "[12] de Resistencia a Proyectiles Físicos").quita).toBe(10);
+  });
+  it("Miko Okage: los efectos necesitan más daño y la Vida no baja de 1 mientras dura (Ivan, 17-12-2026)", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes as [Participante, Participante];
+    const antes = { ...t.cuerpoActual };
+    registrarTecnica(t, deDoc("MIRO201E", "Especialidad", "[10] de Resistencia a Aliados - [10] de Resistencia a Efectos Secundarios"), { porTurno: 40, combate: c });
+    expect(t.cuerpoActual).toEqual(antes);
+    const pega = (daño: number) => {
+      r.ultima = { id: "X001R", nombre: "Golpe", naturaleza: "Ninjutsu", nivel: 1, efectos: [{ valor: daño, tipo: "de Daño" }, { valor: 2, tipo: "de Sangrado" }] };
+      const res = resolverAtaque(c, "Ren", "Takeo", "ninguna");
+      if ("motivo" in res) throw new Error(res.motivo);
+      return res;
+    };
+    expect(pega(10).efectos).toEqual([]);
+    expect(t.vida).toBe(t.vidaMax);
+    expect(pega(11).efectos.length).toBe(1);
+    expect(pega(9999).inconsciente).toBeUndefined();
+    expect(t.vida).toBe(1);
+    t.efectos.push({ nombre: "Daño por Turno", valor: 50, nivel: null, turnos: 3 });
+    finDeTurno(c);
+    expect(t.vida).toBe(1);
+    t.cuerpoActual.salud = 0; // la Salud a 0 sí deja inconsciente
+    expect(estaInconsciente(t)).toBe(true);
+    t.cuerpoActual.salud = 5;
+    desactivarMantenida(t, "MIRO201E");
+    expect(finDeTurno(c)).toContainEqual("Takeo pierde la Bendición de MIRO201E.");
+    finDeTurno(c);
+    expect(t.vida).toBe(0);
   });
   it("Miko Okage: Resistencia a Aliados, escudo para su bando con él o para los que diga", () => {
     const c = empezarCombate(pj, [ren, { ...ren, nombre: "Shiro" }]);

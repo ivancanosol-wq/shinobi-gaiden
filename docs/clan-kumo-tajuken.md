@@ -6,7 +6,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 ### Jutsu base del árbol
 
-- **Akurobatto** (Taijutsu · Nivel cero · Sin coste · TAJU101B)
+- **Akurobatto** (Taijutsu · Nivel cero · 0 de Chakra · TAJU101B)
   - Técnica básica del estilo. Al entrar en la Academia, los Tajuken reciben un portaespadas para la espalda donde almacenan sus armas personalizadas, las shirasaya: espadas rectas de 50 cm de hoja y 20 cm de empuñadura. Las usan todas en combate y van adquiriendo más conforme su destreza crece (2 con el nivel inicial, hasta 7 con el máximo dominio). El estilo permite usarlas con manos, pies, boca, rodillas y prácticamente todo pliegue del cuerpo con la misma precisión que un espadachín con las manos, ayudándose de piruetas y acrobacias que hacen sus ataques más impredecibles. Todas las técnicas Tajuken se realizan con ventaja de Destreza, y se usa este atributo en lugar de Velocidad para los ataques. Al golpear con más de 2 shirasaya, solo cuenta el daño de 2. Se guardan en el pergamino de sellado. Como hábiles espadachines, reciben menos daño de Bukijutsu: de todo ataque con armas, empuñadas o arrojadas.
   - **Efecto:** Daño de Shirasaya (Clavar o Cortar) con [MDESx1] de Destreza - [MCCKx1] de Resistencia a Bukijutsu
 
@@ -51,7 +51,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - El usuario lanza cuatro cortes casi simultáneos a las extremidades del enemigo y se agacha rápidamente para darle una patada en el rostro que lo catapulta hacia el cielo: vuela 5 metros de altura hasta caer a 15 metros de su posición original. Si está a menos de dos metros al iniciar, lo realiza con ventaja de Velocidad. Al terminar el combo, tiene que recolocar sus armas durante 2 segundos antes de volver a atacar.
   - **Efecto:** [CCKx1] de Daño - [MCCKx10] de Empuje
 - **Henkyaku Shōhin No Jutsu / Senpū Rendan** (Especialidad · Nivel 3 · 20 de Chakra (Henkyaku) · 35 de Chakra (Senpū) · TAJU202E · Senpū requiere Bunkai activado)
-  - Henkyaku: tras tres segundos de concentración, el usuario desvía cualquier kunai, shuriken o senbon lanzado desde cualquier dirección, siempre que lo haya visto; el límite de armas depende de las shirasaya que tenga. Senpū Rendan: un pequeño salto sobre sí mismo, girando 360° y estirando brazos y piernas para girar en todos los ejes, asestando cortes en todas direcciones a todos los que estén cerca; es una defensa rápida y efectiva por todos los ángulos durante dos segundos.
+  - Henkyaku: tras tres segundos de concentración, el usuario desvía cualquier kunai, shuriken o senbon lanzado desde cualquier dirección, siempre que lo haya visto; el límite de armas depende de las shirasaya que tenga. También desvía las técnicas con el rasgo Arrojadiza. Para el daño hasta su Resistencia; mientras aguante, no deja pasar ningún efecto de lo que desvía. Senpū Rendan: un pequeño salto sobre sí mismo, girando 360° y estirando brazos y piernas para girar en todos los ejes, asestando cortes en todas direcciones a todos los que estén cerca; es una defensa rápida y efectiva por todos los ángulos durante dos segundos.
   - **Efecto:** [CCKx1] de Resistencia a Proyectiles (Henkyaku) - [CCKx1] de Daño (Senpū Rendan)
 - **Ratto Rendan** (Especialidad · Nivel 3 · 70 de Chakra · TAJU203E · Requiere Bunkai activado)
   - El usuario salta hasta 10 metros de alto girando sobre sí mismo con las espadas y cae a un máximo de 20 metros de distancia golpeando lo que haya debajo. Allá donde toca produce un cráter y un área de destrucción de 5 metros de radio; además, daña a cuantos se cruza durante el salto y los giros. Con mayor dominio el área de impacto aumenta hasta 15 metros.
@@ -76,7 +76,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 **Especialidades**
 
-- **Hachi-No-Yō-Ni-Sasu** (Especialidad · Nivel 3 · 55 de Chakra · TAJU301E · Requiere Bunkai activado)
+- **Hachi-No-Yō-Ni-Sasu** (Especialidad · Nivel 3 · 55 de Chakra · TAJU301E · Arrojadiza · Requiere Bunkai activado)
   - El usuario lanza una o más shirasaya imbuidas en chakra con Bunkai, con ventaja de Destreza, hasta 10 metros de distancia; perfora la carne unos cinco centímetros.
   - **Efecto:** [CCKx1] de Daño - [MDESx1] de Destreza
 - **Izari Rendan** (Especialidad · Nivel 4 · 80 de Chakra · TAJU302E · Requiere Bunkai activado)

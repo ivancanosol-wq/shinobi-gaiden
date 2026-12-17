@@ -202,7 +202,7 @@ El sapo usa los **atributos del invocador** (FUE, DES, CCK, INT), como el Ninken
 ### Rama 2: Combate
 *Qué hace:* veneno, cortes y transformaciones. Jutsu de rama: **Hebi No Hari**.
 
-- **Hebi No Hari** (Yang · Nivel 3 · 45 de Chakra · INSE002R)
+- **Hebi No Hari** (Yang · Nivel 3 · 45 de Chakra · INSE002R · Arrojadiza)
   - Una serpiente sale del tobillo del usuario, avanza hasta 20 m y lanza un cono de escamas afiladas (10 m de largo, 1 m de base) que cortan la piel y causan sangrado fuerte.
   - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Daño por Turno
 

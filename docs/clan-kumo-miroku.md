@@ -50,8 +50,8 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Miko Okage** (Especialidad · Nivel 3 · 55 de Chakra, 40 de Chakra por Turno · MIRO201E)
-  - El chakra del usuario viaja cubriendo a sus aliados, y a él mismo, de un aura visible rosada que da distintas protecciones y bendiciones. Los bendecidos reducen el daño que reciben, las ofensivas necesitan causar más daño para aplicar sus efectos secundarios, y son inmunes al efecto de Inconsciencia automático, aunque siguen susceptibles si su Salud llega a 0.
-  - **Efecto:** [MCCKx2] de Resistencia a Aliados
+  - El chakra del usuario viaja cubriendo a sus aliados, y a él mismo, de un aura visible rosada que da distintas protecciones y bendiciones. Los bendecidos reducen el daño que reciben (la Resistencia a Aliados lo para antes que su Vida). Mientras dure la técnica, una ofensiva que hace daño solo les aplica sus efectos secundarios si ese daño supera la Resistencia a Efectos Secundarios, y su Vida no puede bajar de 1. Siguen cayendo inconscientes si su Salud llega a 0.
+  - **Efecto:** [MCCKx2] de Resistencia a Aliados - [MCCKx2] de Resistencia a Efectos Secundarios
 - **Hikari No Tate** (Especialidad · Nivel 4 · 90 de Chakra · 50 de Chakra (Transportar) · MIRO202E)
   - El usuario cubre a sí mismo o a un aliado con una esfera de luz protectora de un metro y medio de radio que lo mantiene aislado de todo mal. Puede aplicarse a tantos objetivos como desee, pagando el coste por cada barrera. Las barreras pueden transportarse hacia otras barreras formadas por el usuario con las personas dentro; al juntarse se fusionan aumentando su dimensión, con la resistencia de la mayor de las dos.
   - **Efecto:** [CCKx2] de Resistencia por Barrera

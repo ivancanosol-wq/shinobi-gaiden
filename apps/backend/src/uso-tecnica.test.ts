@@ -12,6 +12,22 @@ const elemento = async (id: string) => {
   return t.elemento;
 };
 
+describe('datos del paréntesis', () => {
+  it('se leen todas las técnicas, también con requisitos tras el ID o sin nivel', async () => {
+    const malas: string[] = [];
+    for (const id of (await tecnicasPJ(rutaDocs)).keys()) if ('motivo' in (await tecnicaParaUso(rutaDocs, id))) malas.push(id);
+    expect(malas).toEqual([]);
+    expect(await tecnicaParaUso(rutaDocs, 'TAJU203E')).toMatchObject({ datos: { nivel: 'Nivel 3', coste: { activacion: 70 }, requisito: 'Requiere Bunkai activado' } });
+    expect(await tecnicaParaUso(rutaDocs, 'UCHI103E')).toMatchObject({ datos: { naturaleza: 'Especialidad', nivel: '', coste: { activacion: 20 } } });
+  });
+  it('rasgo «Arrojadiza»: proyectiles físicos, entero o en una de sus formas', async () => {
+    expect(await tecnicaParaUso(rutaDocs, 'KONJ301E')).toMatchObject({ datos: { arrojadiza: true } });
+    expect(await tecnicaParaUso(rutaDocs, 'KAMI001R')).toMatchObject({ datos: { arrojadiza: 'Hachi Senbon' } });
+    expect(await tecnicaParaUso(rutaDocs, 'KIDO303E')).toMatchObject({ datos: { arrojadiza: 'Akuma Ryoushi Kinya' } });
+    expect(await tecnicaParaUso(rutaDocs, 'KATO001R')).not.toHaveProperty('datos.arrojadiza');
+  });
+});
+
 describe('ninjutsu elemental: un documento entero y varias técnicas más (Ivan, 14-12-2026)', () => {
   it('los cinco documentos de elementos enteros, también sus especialidades', async () => {
     const ids = [...(await tecnicasPJ(rutaDocs)).values()].filter((t) => /^elemento-(katon|suiton|doton|fuuton|raiton)/.test(t.documento));

@@ -40,15 +40,19 @@ export interface TecnicaSueltaDoc {
   nivelMaximo: number;
   niveles: NivelSuelta[];
   variantes: VarianteSuelta[];
+  /** Rasgo «Arrojadiza» en su cabecera: en todos los niveles. Si no, lo lleva el texto del nivel o de la variante. */
+  arrojadiza?: boolean;
 }
+
+const ARROJADIZA = /\barrojadiza\b/i;
 
 /** Lee una técnica suelta del texto de su sección («- **Rasengan** (Yang · Ninjutsu · Nivel máximo 5 · KONNIN)»). */
 export function leerTecnicaSuelta(texto: string): TecnicaSueltaDoc | null {
   const cab = /^-\s+\*\*(.+?)\*\*\s*\(([^)]*)\)/m.exec(texto);
   if (!cab) return null;
   const partes = cab[2]!.split("·").map((p) => p.trim());
-  const id = partes.at(-1) ?? "";
-  if (!/^[A-Z]{4,8}$/.test(id)) return null;
+  const id = partes.find((p) => /^[A-Z]{4,8}$/.test(p));
+  if (!id) return null;
   const nivelMaximo = Number(/Nivel máximo (\d)/i.exec(cab[2]!)?.[1]) || 5;
   const niveles: NivelSuelta[] = [];
   for (const l of texto.split(/\r?\n/)) {
@@ -60,7 +64,7 @@ export function leerTecnicaSuelta(texto: string): TecnicaSueltaDoc | null {
     const m = /^\s*-\s+\*\*(.+?)\*\*\s*\(desde nivel (\d)\):\s*(.+)$/i.exec(l);
     if (m) variantes.push({ nombre: m[1]!.trim(), desde: Number(m[2]), efecto: m[3]!.trim() });
   }
-  return { id, nombre: cab[1]!.trim(), naturaleza: partes[0] ?? "", tipo: partes[1] ?? "", nivelMaximo, niveles, variantes };
+  return { id, nombre: cab[1]!.trim(), naturaleza: partes[0] ?? "", tipo: partes[1] ?? "", nivelMaximo, niveles, variantes, ...(partes.some((p) => ARROJADIZA.test(p)) ? { arrojadiza: true } : {}) };
 }
 
 /** Efectos de una frase de la tabla («[CCK/2] de Daño; lanza al objetivo 10 m»), con los números del usuario. */
@@ -83,6 +87,8 @@ export interface UsoSuelta {
   /** Coste por turno si se mantiene (la variante puede traer el suyo). */
   porTurno: number | null;
   variante: string | null;
+  /** Lanza proyectiles físicos: las barreras contra armas lo paran como un arma arrojada. */
+  arrojadiza?: boolean;
 }
 
 /**
@@ -124,5 +130,5 @@ export function usoTecnicaSuelta(
   if ("motivo" in coste) return coste;
   const propios = efectosSuelta(efecto, atr, nivel);
   // Normas 12: el macro-efecto de su elemento, como cualquier jutsu de esa naturaleza.
-  return { ...coste, nivel, efectos: [...propios, ...efectoElemental(t.naturaleza, propios, atr)], porTurno, variante };
+  return { ...coste, nivel, efectos: [...propios, ...efectoElemental(t.naturaleza, propios, atr)], porTurno, variante, ...(t.arrojadiza || ARROJADIZA.test(efecto) ? { arrojadiza: true } : {}) };
 }

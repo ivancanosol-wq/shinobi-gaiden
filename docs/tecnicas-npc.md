@@ -1016,7 +1016,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 
 #### Rama 1
 
-- **Hyōton, Tsubame Fubuki** (Hyōton · Ninjutsu · Nivel 1 · 15 de Chakra · HYOT001R)
+- **Hyōton, Tsubame Fubuki** (Hyōton · Ninjutsu · Nivel 1 · 15 de Chakra · HYOT001R · Arrojadiza)
   - Golondrinas de hielo lanzadas contra uno o varios oponentes. Si van todas al mismo objetivo hacen el daño íntegro; si son 2 o 3 objetivos, el daño se divide entre ellos (máximo 3).
   - **Efecto:** [CCK/2] de Daño
 
@@ -1214,7 +1214,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 
 #### Rama 1
 
-- **Mecanismo de Senbon** (Bukijutsu · Nivel 1 · 1 de Chakra por senbon · HIGA001R)
+- **Mecanismo de Senbon** (Bukijutsu · Nivel 1 · 1 de Chakra por senbon · HIGA001R · Arrojadiza)
   - Compartimento en la punta con unas 20 senbon (10 en el paraguas de bolsillo), disparables de manera continua, por ráfagas o una a una. Desde el nivel 2, lanza el paraguas al aire, que gira a 10 m de altura y dispara todas sus senbon en todas direcciones, sin precisión.
   - **Efecto:** [CCK/2] de Daño por senbon
 
@@ -1226,7 +1226,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 - **Mecanismo Elemental** (Especialidad · Nivel 2 · 30 de Chakra · HIGA102E)
   - Tras 2 segundos de canalización con chakra del elemento, dispara el paraguas como un cañón a 30 m. Katon: chorro pulsado con Daño por Turno 3 turnos. Suiton: chorro a presión que interrumpe y empuja 10 m. Fuuton: disparo de aire a presión. Doton: proyectil de roca.
   - **Efecto:** [CCK/2] de Daño
-- **Mecanismo de Lanzamiento** (Especialidad · Nivel 3 · 45 de Chakra · HIGA103E)
+- **Mecanismo de Lanzamiento** (Especialidad · Nivel 3 · 45 de Chakra · HIGA103E · Arrojadiza)
   - Activa un mecanismo que dispara la tela y las varillas en línea recta a 15 m con gran potencia; impide usar técnicas que dependan de varillas o tela. Desde el nivel 4, la cabeza activa sellos explosivos ocultos al chocar.
   - **Efecto:** [CCKx1] de Daño
 
@@ -1278,7 +1278,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 
 **Especialidades**
 
-- **Mushisasare** (Especialidad · Nivel 3 · 65 de Chakra · HIGA301E)
+- **Mushisasare** (Especialidad · Nivel 3 · 65 de Chakra · HIGA301E · Arrojadiza)
   - Mejora del filo interno: con chakra, la cuchilla se dispara a gran velocidad y atraviesa rocas con facilidad; va a +[MDESx1] de Destreza y hace un ruido mecánico antes de activarse.
   - **Efecto:** [CCKx1] de Daño - Atraviesa rocas
 - **Kami No Ame** (Especialidad · Nivel 4 · 60 de Chakra · HIGA302E)

@@ -125,13 +125,13 @@ Técnicas de utilidad y apoyo que cualquier personaje puede aprender, sea cual s
     |---|---|---|
     | 1 | 40 de Chakra | [CCKx1] de Resistencia contra ataques sin chakra; [CCK/2] de Daño por contacto; el usuario no puede moverse |
     | 2 | 55 de Chakra | [CCKx1] de Resistencia y [MCCKx3] extra; la defensa vale también contra técnicas de nivel 1 y 2; el usuario no puede moverse |
-    | 3 | 70 de Chakra | Igual que el nivel 2; el usuario puede dispararse el pelo en todas direcciones hasta 25 m: [CCK/2] de Daño |
+    | 3 | 70 de Chakra | Igual que el nivel 2; el usuario puede dispararse el pelo en todas direcciones hasta 25 m (Arrojadiza): [CCK/2] de Daño |
     | 4 | 85 de Chakra | El usuario puede moverse con la técnica activa y extender el pelo para envolver o golpear al rival: [CCKx1] de Daño o Inmovilización de 2 segundos |
     | 5 | 100 de Chakra | Ranjishigami: [CCKx2] de Daño al envolver, atravesar o golpear; [CCKx1,5] de Resistencia |
 
   - **Variantes** (se elige al aprender el nivel indicado; sustituyen el efecto base):
 
-    - **Hari Jigoku** (desde nivel 3): Ráfaga del pelo endurecido en todas direcciones hasta 25 m, como cientos de senbons: [CCK/2] de Daño y [MCCKx1] de Sangrado; solo con Hari Jizou activo.
+    - **Hari Jigoku** (desde nivel 3): Ráfaga del pelo endurecido en todas direcciones hasta 25 m, como cientos de senbons (Arrojadiza): [CCK/2] de Daño y [MCCKx1] de Sangrado; solo con Hari Jizou activo.
 
 ### Soushuriken No Jutsu
 

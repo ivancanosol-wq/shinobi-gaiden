@@ -18,13 +18,13 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 **Especialidades**
 
-- **Fuuma Senbon** (Especialidad · Nivel 2 · 15 de Chakra · FUUM101E)
+- **Fuuma Senbon** (Especialidad · Nivel 2 · 15 de Chakra · FUUM101E · Arrojadiza)
   - El usuario extiende los dedos y lanza una ráfaga de 10 hilos filosos (1 por dedo, una ráfaga por turno) en forma de senbon, con ventaja de Destreza y alcance de 10 a 20 metros según el dominio.
   - **Efecto:** [CCK/2] de Daño repartido entre los Hilos - [MDESx1] de Destreza
 - **Yatsuzaki No Ito** (Especialidad · Nivel 4 · 60 de Chakra, 30 de Chakra por Turno (Amarrar) · 80 de Chakra (Guillotinar) · FUUM102E)
   - El usuario mueve las manos y usa hilos más finos y con más capacidad de corte, creando heridas más profundas en la zona a la que se aferra. Si dura dos turnos, la zona amarrada sufre una Lesión grave por el rozamiento. El rival queda inmovilizado y los hilos tienen resistencia propia. En movimiento, con más chakra y más solidez, puede hacer un efecto guillotina en un movimiento frontal.
   - **Efecto:** [CCKx1] de Daño - [CCK/2] de Daño por Turno - [MDESx2] de Inmovilización - Lesión grave tras dos turnos
-- **Goddo Sureddo** (Especialidad · Nivel 5 · 95 de Chakra · FUUM103E)
+- **Goddo Sureddo** (Especialidad · Nivel 5 · 95 de Chakra · FUUM103E · Arrojadiza)
   - El shinobi hace emerger dieciséis hebras gruesas de hilo, los "hilos sagrados", y los lanza contra su oponente para perforarlo. Viajan con ventaja de Destreza. Si atraviesan al enemigo, recorren su cuerpo y lo dañan por dentro durante dos turnos si no recibe asistencia médica.
   - **Efecto:** [CCKx2] de Daño - [CCK/2] de Daño por Turno (2 turnos) - [MDESx1] de Destreza
 

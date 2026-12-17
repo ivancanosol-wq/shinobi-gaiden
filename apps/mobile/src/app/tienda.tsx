@@ -277,6 +277,7 @@ function Detalle({
         {formatoRyos(objeto.precio)} Ryos · {TAMANO[objeto.tamano]} ({objeto.tamano} pt) ·{' '}
         {objeto.municion > 1 ? `${objeto.municion} unidades` : '1 unidad'}
       </Text>
+      {objeto.uso ? <Text style={[styles.mini, { color: paleta.texto }]}>Uso: {objeto.uso}</Text> : null}
       <ScrollView style={{ maxHeight: 92 }}>
         {objeto.efectos.map((e) => (
           <Text key={e} style={[styles.efecto, { color: paleta.texto, borderLeftColor: paleta.acento }]}>
