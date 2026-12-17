@@ -22,14 +22,19 @@ import {
   declaradaIgnoraCooldown,
   nivelIntensidad,
   registrarTecnica,
+  quienAplica,
+  liberar,
+  motivoInmovilizado,
   regenerarChakra,
   prepararRecursos,
+  atacarEnjambres,
   gastarRecurso,
   resistir,
   resolverAtaque,
   tieneVentajaElemental,
   tiradaSigilo,
   type TecnicaLanzada,
+  type Participante,
 } from "./combate.js";
 import { efectosDe } from "./pasivas.js";
 
@@ -1097,6 +1102,47 @@ describe("bonos de las técnicas (patrones 17 y 18; Ivan, 16-12-2026)", () => {
     expect(finDeTurno(c)).toContainEqual("Shiro pierde la mejora de SHIJ002R.");
     expect([atributosEnCombate(s).DES, s.cuerpoActual.velocidad]).toEqual([des, vel]);
   });
+  it("armas: Tajuken, Konjiki y las barreras de Maki y Kinuzu (Ivan, 17-12-2026)", () => {
+    expect(resistenciasDeFicha([{ valor: 3, tipo: "de Resistencia a Bukijutsu" }, { valor: 4, tipo: "de Resistencia a Cortes y Clavadas" }])).toEqual({ bukijutsu: 3, cortes: 4 });
+    const golpe = (resistencias: Participante["resistencias"], t: Partial<TecnicaLanzada>, barrera?: string) => {
+      const c = empezarCombate(pj, [ren]);
+      const [t0, r] = c.participantes as [Participante, Participante];
+      if (resistencias) t0.resistencias = resistencias;
+      if (barrera) registrarTecnica(t0, deDoc("MAKI101E", "Especialidad", barrera));
+      r.ultima = { id: "X001R", nombre: "Golpe", naturaleza: "Ninjutsu", nivel: 1, efectos: [{ valor: 10, tipo: "de Daño" }], ...t };
+      const res = resolverAtaque(c, "Ren", "Takeo", "ninguna");
+      if ("motivo" in res) throw new Error(res.motivo);
+      return { quita: t0.vidaMax - t0.vida, efectos: res.efectos.length, c, t0 };
+    };
+    const corte = [{ valor: 10, tipo: "de Daño" }, { valor: 2, tipo: "de Sangrado" }];
+    // Tajuken: Bukijutsu o cualquier golpe con armas.
+    expect(golpe({ bukijutsu: 3 }, { naturaleza: "Bukijutsu", id: "BUKI001R" }).quita).toBe(7);
+    expect(golpe({ bukijutsu: 3 }, { arma: "arrojadiza" }).quita).toBe(7);
+    expect(golpe({ bukijutsu: 3 }, {}).quita).toBe(10);
+    // Konjiki: los que hacen Sangrado.
+    expect(golpe({ cortes: 4 }, { efectos: corte }).quita).toBe(6);
+    expect(golpe({ cortes: 4 }, { arma: "empuñada" }).quita).toBe(10);
+    // Maki: toda arma; si la para entera, sin efectos. Kinuzu: solo lo arrojado.
+    const armas = "[12] de Resistencia a Armas";
+    expect(golpe(undefined, { arma: "empuñada", efectos: corte }, armas)).toMatchObject({ quita: 0, efectos: 0 });
+    expect(golpe(undefined, { arma: "arrojadiza" }, "[6] de Resistencia a Armas").quita).toBe(4);
+    expect(golpe(undefined, {}, armas).quita).toBe(10);
+    expect(golpe(undefined, { arma: "empuñada" }, "[12] de Resistencia a Proyectiles Físicos").quita).toBe(10);
+    const k = golpe(undefined, { arma: "arrojadiza" }, "[12] de Resistencia a Proyectiles Físicos");
+    expect(k.quita).toBe(0);
+    expect(k.t0.escudoArmas![0]!.valor).toBe(2);
+    finDeTurno(k.c);
+    expect(k.t0.escudoArmas).toBeUndefined();
+  });
+  it("Miko Okage: Resistencia a Aliados, escudo para su bando con él o para los que diga", () => {
+    const c = empezarCombate(pj, [ren, { ...ren, nombre: "Shiro" }]);
+    const [r, s, t] = ["Ren", "Shiro", "Takeo"].map((n) => buscarParticipante(c, n)!) as [Participante, Participante, Participante];
+    expect(registrarTecnica(r, deDoc("MIRO201E", "Especialidad", "[10] de Resistencia a Aliados"), { porTurno: 40, combate: c })).toContainEqual(expect.stringContaining("para Ren, Shiro"));
+    expect([r.escudo, s.escudo, t.escudo]).toEqual([10, 10, undefined]);
+    registrarTecnica(t, deDoc("MIRO201E", "Especialidad", "[6] de Resistencia a Aliados"), { porTurno: 40, combate: c, aliados: [t] });
+    expect(t.escudo).toBe(6);
+    expect(quienAplica("de Resistencia a Aliados")).toBe("resistencia a aliados");
+  });
   it("jalea real: Velocidad 3 turnos a quien la toma", () => {
     const c = empezarCombate(pj, [ren]);
     const t = buscarParticipante(c, "Takeo")!;
@@ -1129,6 +1175,35 @@ describe("bonos de las técnicas (patrones 17 y 18; Ivan, 16-12-2026)", () => {
     registrarTecnica(t!, tec("RESI001R", "Resistencia Física", "Resistencia", 0, [[20, "de Comparativa contra Inteligencia"], [5, "de Fuerza"]]));
     expect(resistir(r!, t!, "control_fisico").defensor).toBe(base + 5);
     expect(resistir(r!, t!, "control_fisico").defensor).toBe(base); // se gastan
+  });
+  it("Ugoki: bajo el umbral el control físico no es total y pierde Velocidad hasta liberarse", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    const vel = t!.cuerpoActual.velocidad;
+    r!.atributos.INT = t!.atributos.FUE + 3;
+    const sin = resistir(r!, t!, "control_fisico");
+    expect(sin.gana).toBe("atacante");
+    const diferencia = sin.atacante - sin.defensor;
+    registrarTecnica(t!, deDoc("RESI102E", "Especialidad", "[4] de Umbral - [4] de Velocidad"), { porTurno: 25 });
+    expect(t!.cuerpoActual.velocidad).toBe(vel); // mantenerlo no sube la Velocidad
+    t!.mantenidas[0]!.efectos = [{ valor: Math.max(1, diferencia), tipo: "de Umbral" }, { valor: 4, tipo: "de Velocidad" }];
+    if (sin.gana === "atacante") {
+      expect(resistir(r!, t!, "control_fisico").ugoki).toContain("no es total");
+      expect(t!.cuerpoActual.velocidad).toBe(vel - 4);
+      t!.efectos.push({ nombre: "Inmovilización", valor: 5, nivel: null, turnos: null });
+      expect(motivoInmovilizado(t!, "Taijutsu")).toBeNull();
+      expect(motivoInmovilizado(t!, "Ninjutsu")).toContain("salvo Taijutsu");
+      liberar(t!);
+      expect(motivoInmovilizado(t!, "Ninjutsu")).toBeNull();
+      expect(t!.cuerpoActual.velocidad).toBe(vel);
+      resistir(r!, t!, "control_fisico");
+      desactivarMantenida(t!, "RESI102E");
+      expect(t!.cuerpoActual.velocidad).toBe(vel);
+    }
+    t!.mantenidas = [];
+    registrarTecnica(t!, deDoc("RESI102E", "Especialidad", "[4] de Umbral - [4] de Velocidad"), { porTurno: 25 });
+    t!.mantenidas[0]!.efectos = [{ valor: 0.5, tipo: "de Umbral" }, { valor: 4, tipo: "de Velocidad" }];
+    expect(resistir(r!, t!, "control_fisico").ugoki).toBeUndefined();
   });
   it("bonos de clan: Daño a lo que ataca y Resistencia a lo que defiende; Jiki, solo a las defensas", () => {
     const c = empezarCombate(pj, [ren]);
@@ -1166,6 +1241,41 @@ describe("bonos de las técnicas (patrones 17 y 18; Ivan, 16-12-2026)", () => {
 });
 
 describe("medidores de clan (Ivan, 16-12-2026)", () => {
+  it("enjambres Kamizuru: mueren al perder un choque o si los atacan; Hachimitsu los regenera", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    prepararRecursos(t!, ["KAMI"], 3);
+    expect(t!.recursos?.Enjambres).toEqual({ valor: 3, max: 3 });
+    const enjambre = (n: number): TecnicaLanzada => ({ ...tec("KAMI101B", "Hachi No Jutsu", "Ninjutsu", 0, [[10, "de Daño"]]), enjambres: n });
+    registrarTecnica(t!, enjambre(2));
+    registrarTecnica(r!, katon);
+    expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ resumen: expect.stringContaining("Mueren 2 enjambres") });
+    expect(t!.recursos!.Enjambres!.valor).toBe(1);
+    registrarTecnica(t!, { ...tec("KAMI101B", "Hachi No Jutsu", "Ninjutsu", 0, [[40, "de Daño"]]), enjambres: 1 });
+    registrarTecnica(r!, katon);
+    expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ empate: true });
+    expect(t!.recursos!.Enjambres!.valor).toBe(1); // con empate no muere
+    registrarTecnica(t!, enjambre(1));
+    resolverAtaque(c, "Takeo", "Ren", "ninguna"); // impacta: vuelve
+    expect(t!.recursos!.Enjambres!.valor).toBe(1);
+    // Empate: no muere (Ivan, 17-12-2026).
+    registrarTecnica(t!, enjambre(1));
+    registrarTecnica(r!, tec("X001R", "Golpe igual", "Ninjutsu", 0, [[10, "de Daño"]]));
+    expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ empate: true, receptor: null });
+    expect(t!.recursos!.Enjambres!.valor).toBe(1);
+    // También muere si defiende chocando y pierde.
+    t!.recursos!.Enjambres!.valor = 2;
+    registrarTecnica(t!, enjambre(1));
+    registrarTecnica(r!, katon);
+    expect(resolverAtaque(c, "Ren", "Takeo", "choque")).toMatchObject({ resumen: expect.stringContaining("Mueren 1 enjambre de Takeo") });
+    expect(t!.recursos!.Enjambres!.valor).toBe(1);
+    expect(atacarEnjambres(c, "Ren", "Takeo", 5)).toMatchObject({ resumen: expect.stringContaining("acaba con 1 enjambre") });
+    expect(t!.recursos!.Enjambres!.valor).toBe(0);
+    expect(atacarEnjambres(c, "Ren", "Takeo")).toHaveProperty("motivo");
+    registrarTecnica(t!, tec("KAMI202E", "Hachimitsu No Kaifuku", "Especialidad", 0, [[1, "de Enjambre Regenerado por Turno"]]), { porTurno: 25 });
+    expect(finDeTurno(c)).toContainEqual(expect.stringContaining("regenera 1 enjambre"));
+    expect(t!.recursos!.Enjambres!.valor).toBe(1);
+  });
   it("Gordura 20 + MCCK, Hidratación = Tenketsu, Furor de los Senritsu y Bis", () => {
     const c = empezarCombate(pj, [ren]);
     const [t] = c.participantes;

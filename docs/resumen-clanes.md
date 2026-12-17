@@ -371,7 +371,7 @@ Detalle completo en los archivos `clan-kumo-<clan>.md`.
 ### Tajuken
 
 - **Afinidad elemental:** Todos
-- **Jutsu base: Akurobatto** (Taijutsu). Shirasaya (hasta 7) y acrobacias. *Efecto:* daño de shirasaya con [MDESx1] de Destreza - [MCCKx1] de Resistencia a Kenjutsu
+- **Jutsu base: Akurobatto** (Taijutsu). Shirasaya (hasta 7) y acrobacias. *Efecto:* daño de shirasaya con [MDESx1] de Destreza - [MCCKx1] de Resistencia a Bukijutsu
 - **Rama 1: Surasshu** (nivel 1). Cortes y combos. Especialidades: Rendaringu, Sutoraiki, Taigā Rendan. *Efecto:* [CCK/2] de Daño - [MDESx1] de Reducción de Velocidad
 - **Rama 2: Sunēku Rendan** (nivel 3). Combos acrobáticos. Especialidades: Kurēn Rendan, Henkyaku Shōhin No Jutsu / Senpū Rendan, Ratto Rendan. *Efecto:* [CCKx1] de Daño - desarme
 - **Rama 3: Bunkai** (nivel 2). Shirasaya con elemento. Especialidades: Hachi-No-Yō-Ni-Sasu, Izari Rendan (nivel 4), Chou-No-Yō-Ni-Mae / Densetsu Rendan (nivel 5). *Efecto:* [MCCKx1] de Daño o Destreza según el elemento

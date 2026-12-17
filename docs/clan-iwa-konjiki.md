@@ -9,7 +9,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Jutsu base del árbol
 
 - **Kōton: Bukisoujuu** (Ninjutsu · Nivel cero · 2 de Chakra por Arma · KONJ101B)
-  - Tras un sello, el shinobi crea desde su piel kunais o shurikens de metal convencional. Al dominar el elemento Kōton, su piel es más dura que la de los demás y mitiga el daño recibido por cortes y clavadas.
+  - Tras un sello, el shinobi crea desde su piel kunais o shurikens de metal convencional. Al dominar el elemento Kōton, su piel es más dura que la de los demás y mitiga el daño recibido por cortes y clavadas: los ataques que causan Sangrado.
   - **Efecto:** El mismo de un arma normal - [MCCKx1] de Resistencia a Cortes y Clavadas
 
 ### Rama 1

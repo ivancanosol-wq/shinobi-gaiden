@@ -1,7 +1,9 @@
-import { calcularEfecto, descuentoYinYang, esEspecialidadPasiva, leerDatosTecnica, naturalezaYinYang, nivelesDeArbol, resumenPasiva, unidadesDeFicha, type Atributos } from '@shinobi/motor';
+import { readdir } from 'node:fs/promises';
+
+import { calcularEfecto, descuentoYinYang, resistenciasDeFicha, esEspecialidadPasiva, leerDatosTecnica, naturalezaYinYang, nivelesDeArbol, resumenPasiva, unidadesDeFicha, type Atributos } from '@shinobi/motor';
 
 import { arbolDe, opcionTecnica } from './creacion.js';
-import { tecnicasDe } from './documentos.js';
+import { tecnicasDe, tecnicasPJ } from './documentos.js';
 import { leerDoc } from './prompts.js';
 
 /**
@@ -78,6 +80,46 @@ export async function pasivasDelPJ(ficha: { atributos: unknown; datos: unknown }
   return res;
 }
 
+/** «4 de Daño - 2 de Sangrado» → efectos con valor (los ya calculados de una pasiva o un jutsu base). */
+export function efectosDeTexto(efecto: string): { valor: number; tipo: string }[] {
+  return efecto.split(/\s+-\s+/).map((parte) => /^(\d+)\s+(.+)$/.exec(parte.trim())).filter((m): m is RegExpExecArray => !!m).map((m) => ({ valor: Number(m[1]), tipo: m[2]! }));
+}
+
+/** «Hōzuki» y «hozuki», «Fūma» y «fuuma»: el mismo clan. */
+const apellido = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/uu/g, 'u').replace(/ou/g, 'o');
+
+/**
+ * Documento del clan de un NPC («clan-kumo-tajuken»): por su apellido, que es el del
+ * clan (fichas-npc.md), o por un ID de las técnicas del clan en su ficha. Que las
+ * notas solo nombren al clan no basta: pueden hablar de otro.
+ */
+export async function clanDeNPC(nombre: string, ficha: unknown, rutaDocs: string): Promise<string | null> {
+  const docs = (await readdir(rutaDocs)).filter((a) => /^clan-[a-z]+-.+\.md$/.test(a)).map((a) => a.slice(0, -3));
+  const palabras = nombre.trim().split(/\s+/);
+  const anotado = cadena((ficha as { clan?: unknown } | null | undefined)?.clan).replace(/^clan\s+/i, '');
+  const suyo = apellido(anotado || (palabras.length > 1 ? palabras[palabras.length - 1]! : ''));
+  const porApellido = docs.find((d) => suyo && apellido(d.replace(/^clan-[a-z]+-/, '')) === suyo);
+  if (porApellido) return porApellido;
+  const ids = JSON.stringify(ficha ?? {}).match(/\b[A-Z]{3,4}\d{3}[BRE]\b/g) ?? [];
+  if (!ids.length) return null;
+  const indice = await tecnicasPJ(rutaDocs);
+  for (const id of ids) {
+    const doc = indice.get(id)?.documento;
+    if (doc?.startsWith('clan-')) return doc.replace(/\.md$/, '');
+  }
+  return null;
+}
+
+/**
+ * Resistencias de ficha de un luchador (normas 14): las de sus pasivas y las del jutsu
+ * base de Tajuken y Konjiki, que no es «Pasiva» pero vale siempre (Ivan, 17-12-2026).
+ */
+export async function resistenciasDe(ficha: { atributos: unknown; datos: unknown }, rutaDocs: string): Promise<ReturnType<typeof resistenciasDeFicha>> {
+  const pasivas = (await pasivasDelPJ(ficha, rutaDocs)).flatMap((x) => efectosDeTexto(x.efecto));
+  const bases = (await basesDelPJ(ficha, rutaDocs)).flatMap((x) => efectosDeTexto(x.efecto));
+  return resistenciasDeFicha([...pasivas, ...bases.filter((e) => /^de resistencia a (bukijutsu|cortes y clavadas)$/i.test(e.tipo))]);
+}
+
 /** Para los prompts: una línea por pasiva. */
 export function textoPasivas(pasivas: PasivaPJ[]): string {
   if (!pasivas.length) return 'Ninguna.';
@@ -107,4 +149,24 @@ export async function basesDelPJ(ficha: { atributos: unknown; datos: unknown }, 
     }
   }
   return res;
+}
+
+/**
+ * Jutsu base del clan de un NPC (petición de Ivan, 17-12-2026: lo que dé su ficha también
+ * vale para los NPC). El clan sale de su apellido o de su ficha guardada (clanDeNPC).
+ * Con el Efecto calculado con sus atributos; `pasiva` si el jutsu base es Pasiva.
+ */
+export async function basesDeNPC(
+  nombre: string,
+  ficha: unknown,
+  atr: Atributos,
+  rutaDocs: string,
+): Promise<{ id: string; nombre: string; efecto: string; pasiva: boolean }[]> {
+  const documento = await clanDeNPC(nombre, ficha, rutaDocs);
+  if (!documento) return [];
+  const base = tecnicasDe(`${documento}.md`, await leerDoc(rutaDocs, `${documento}.md`)).find((t) => /Jutsu base/i.test(t.lugar));
+  if (!base) return [];
+  const op = opcionTecnica(base);
+  const pasiva = /\(Pasiva\b/.test(base.texto.split(/\r?\n/)[0] ?? '');
+  return op.efecto ? [{ id: base.id, nombre: op.nombre, efecto: calcularEfecto(op.efecto, atr), pasiva }] : [];
 }

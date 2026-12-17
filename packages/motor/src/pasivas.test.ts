@@ -60,6 +60,9 @@ describe("coste de las técnicas (elemento-yang.md, elemento-yin.md)", () => {
 
   it("suma el extra antes de rebajar y avisa si no hay coste", () => {
     expect(costeConPasivas(seijun, "activar", conYang, 15)).toMatchObject({ chakra: 26, sinPasivas: 30 });
+    // Ataque Arrojadizo, Resistencia Física…: sin coste es gratis, no un error.
+    expect(costeConPasivas({ naturaleza: "Bukijutsu", coste: leerCosteTecnica("Sin coste indicado") }, "activar", [])).toMatchObject({ chakra: 0 });
+    expect(costeConPasivas({ naturaleza: "Bukijutsu", coste: leerCosteTecnica("Sin coste indicado") }, "mantener", [])).toHaveProperty("motivo");
     const sinCoste = { naturaleza: "Especialidad", coste: leerCosteTecnica("Sin coste indicado") };
     expect(costeConPasivas(sinCoste, "activar", conYang)).toHaveProperty("motivo");
     expect(costeConPasivas({ naturaleza: "Katon", coste: leerCosteTecnica("40 de Chakra") }, "mantener", [])).toHaveProperty("motivo");

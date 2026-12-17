@@ -7,6 +7,7 @@
  * lo que hará el PJ, y narra; el motor enfrenta las acciones con los números de
  * las técnicas y las normas. El estado del combate se guarda en la misión.
  */
+import type { ModoArma } from "./armas.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "./atributos.js";
 import { tirarDado, type Aleatorio } from "./dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "./pasivas.js";
@@ -35,8 +36,12 @@ export interface TecnicaLanzada {
   golpesDados?: Record<string, number>;
   /** A quiénes ha llegado ya al cuerpo algún golpe de este lanzamiento. */
   golpeados?: string[];
+  /** Va con armas: empuñadas o arrojadas (armas.ts). */
+  arma?: ModoArma;
   /** Su elemento, si no se ve en la naturaleza («Especialidad» de Katon, «Yōton: Kagandan»…): elementoDeTecnica en el backend. */
   elemento?: string;
+  /** Enjambres Kamizuru que manda (si pierden un choque, mueren). */
+  enjambres?: number;
 }
 
 export interface EfectoActivo {
@@ -131,7 +136,12 @@ export interface Participante {
   invocador?: string;
   invocacion?: DatosInvocacion;
   /** Resistencias que da su ficha (pasivas): restan al efecto al recibirlo (Ivan, 14-12-2026). */
-  resistencias?: { veneno?: number; sangrado?: number; katon?: number };
+  resistencias?: { veneno?: number; sangrado?: number; katon?: number; bukijutsu?: number; cortes?: number };
+  /**
+   * Barreras contra armas (Ivan, 17-12-2026): «Resistencia a Armas» (Butsuri Yohishi) para lo
+   * empuñado y lo arrojado; «a Proyectiles» (Henkyaku, Kinuzu), solo lo arrojado. Hasta el final del turno.
+   */
+  escudoArmas?: { valor: number; soloArrojadizas: boolean; tecnica: string }[];
   /** Resistencia contra ninjutsu elemental: para ese daño antes que la Vida. */
   escudoElemental?: number;
   /** Medidores de clan (decisión de Ivan, 16-12-2026): Gordura (Akimichi), Hidratación (Hōzuki), Furor (Shijin). */
@@ -354,6 +364,8 @@ function estadisticasDe(t: string): (keyof Cuerpo | keyof typeof NOMBRE_ATR)[] |
  */
 export function aumentoDeMantenida(efectos: EfectoCalculado[]): Record<string, number> {
   const res: Record<string, number> = {};
+  // Ugoki: su Velocidad es lo que pierde al moverse bajo el control, no una mejora (torpeza).
+  if (valorDe(efectos, UMBRAL) > 0) return res;
   for (const e of efectos) {
     if (e.valor === null) continue;
     for (const [k, v] of partesDeMejora(e.tipo, e.valor)) res[k] = (res[k] ?? 0) + v;
@@ -412,8 +424,11 @@ export function inmovilizacion(p: Participante): number {
 /** Abrazo que sufre (Hebi Hime): quién lo tiene agarrado y los turnos que le quedan antes de asfixiarse. */
 export const abrazoDe = (p: Participante) => p.efectos.find((e) => e.nombre === "Abrazo");
 
-export function motivoInmovilizado(p: Participante): string | null {
+export function motivoInmovilizado(p: Participante, naturaleza?: string): string | null {
   const ab = abrazoDe(p);
+  // Ugoki: el control no es total; se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo.
+  if (!ab && p.efectos.some((e) => e.nombre === "Ugoki"))
+    return naturaleza === "Taijutsu" ? null : `${p.nombre} se mueve con torpeza bajo el control (Ugoki): no puede defenderse, atacar ni usar técnicas o respuestas, salvo Taijutsu cuerpo a cuerpo; o intentar liberarse con resistir_control y liberandose.`;
   if (ab) return `${p.nombre} está atrapado en el Abrazo de ${ab.tecnica}: no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (su Fuerza contra el Control de Chakra de ${ab.tecnica}, +10 por turno).`;
   const x = inmovilizacion(p);
   return x ? `${p.nombre} está inmovilizado (Inmovilización ${x}): no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (normas 13.8 y 14).` : null;
@@ -669,14 +684,14 @@ function aplicarModos(p: Participante, t: TecnicaLanzada): string[] {
 // Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026)
 // ---------------------------------------------------------------------------
 
-export type NombreRecurso = "Gordura" | "Hidratación" | "Furor";
+export type NombreRecurso = "Gordura" | "Hidratación" | "Furor" | "Enjambres";
 
 /**
  * Medidores al empezar el combate, por los clanes del luchador (prefijo de los IDs de su
  * jutsu base): Akimichi, Gordura 20 + [MCCKx1] (Karorī Kontorōru; Ivan); Hōzuki,
  * Hidratación = su Tenketsu (Mizu Junkan); Shijin, Furor 0 (Bis).
  */
-export function prepararRecursos(p: Participante, clanes: string[]): void {
+export function prepararRecursos(p: Participante, clanes: string[], enjambres?: number | null): void {
   const atr = atributosEnCombate(p);
   const r: Participante["recursos"] = {};
   if (clanes.includes("AKIM")) {
@@ -685,6 +700,8 @@ export function prepararRecursos(p: Participante, clanes: string[]): void {
   }
   if (clanes.includes("HOZU")) r.Hidratación = { valor: p.cuerpoActual.tenketsu, max: p.cuerpoActual.tenketsu };
   if (clanes.includes("SHIJ")) r.Furor = { valor: 0, max: 999 };
+  // Kamizuru (Ivan, 17-12-2026): enjambres vivos; mueren si pierden un choque o los atacan.
+  if (clanes.includes("KAMI") && enjambres) r.Enjambres = { valor: enjambres, max: enjambres };
   if (Object.keys(r).length) p.recursos = r;
 }
 
@@ -767,6 +784,12 @@ function recursosAlFinal(p: Participante): string[] {
     r.Furor.valor = 0;
   }
   p.senritsu = false;
+  // Hachimitsu No Kaifuku: «[1] de Enjambre Regenerado por Turno», hasta el máximo.
+  if (r.Enjambres) {
+    const n = p.mantenidas.reduce((s, m) => s + valorDe(m.efectos ?? [], /^de enjambres? regenerados? por turno$/), 0);
+    const g = n ? recuperarRecurso(p, "Enjambres", n) : 0;
+    if (g) avisos.push(`${p.nombre} regenera ${g} enjambre${g > 1 ? "s" : ""} (${r.Enjambres.valor}/${r.Enjambres.max}).`);
+  }
   if (r.Hidratación) {
     for (const m of [...p.mantenidas]) {
       const coste = -(m.efectos ?? []).filter((e) => e.valor !== null && e.valor < 0 && /^de hidratacion$/.test(normal(e.tipo).trim())).reduce((s, e) => s + e.valor!, 0);
@@ -1026,6 +1049,21 @@ export function registrarTecnica(
     p.escudo = (p.escudo ?? 0) + alDaño;
     notas.push(`${alDaño} de Resistencia al daño: para el daño antes que la Vida`);
   }
+  // «Resistencia a Aliados» (Miko Okage, Miroku): el mismo escudo a quienes nombre el narrador
+  // en `aliados`, o a todo su bando con él (el aura le cubre también a él).
+  const aAliados = valorDe(t.efectos, /^de resistencia a aliados$/);
+  if (aAliados > 0) {
+    const c = opciones.combate;
+    const a = opciones.aliados?.length ? opciones.aliados : c ? c.participantes.filter((x) => delBandoPJ(c, x) === delBandoPJ(c, p)) : [p];
+    for (const q of a) q.escudo = (q.escudo ?? 0) + aAliados;
+    notas.push(`${t.nombre}: ${aAliados} de Resistencia al daño para ${a.map((x) => x.nombre).join(", ")}: para el daño antes que la Vida`);
+  }
+  for (const [re, soloArrojadizas] of [[/^de resistencia a armas$/, false], [/^de resistencia a proyectiles( fisicos)?$/, true]] as const) {
+    const valor = valorDe(t.efectos, re);
+    if (valor <= 0) continue;
+    p.escudoArmas = [...(p.escudoArmas ?? []).filter((x) => x.tecnica !== t.nombre), { valor, soloArrojadizas, tecnica: t.nombre }];
+    notas.push(`${t.nombre}: para ${valor} de daño de armas ${soloArrojadizas ? "arrojadas" : "empuñadas o arrojadas"} hasta el final del turno`);
+  }
   const elemental = valorDe(t.efectos, /^de resistencia contra (el )?ninjutsu elemental$/);
   if (elemental > 0) {
     p.escudoElemental = (p.escudoElemental ?? 0) + elemental;
@@ -1077,6 +1115,7 @@ export function desactivarMantenida(p: Participante, id: string): boolean {
   const m = p.mantenidas.find((x) => x.id === id);
   if (!m) return false;
   moverAumento(p, m.aumento, -1);
+  if (valorDe(m.efectos ?? [], UMBRAL) > 0) quitarTorpeza(p);
   p.mantenidas = p.mantenidas.filter((x) => x.id !== id);
   p.cooldowns[id] = 2;
   if (id === ID_BLOQUEO) p.bloqueo = null;
@@ -1106,6 +1145,8 @@ export interface ResultadoAtaque {
   contraataque?: string;
   /** Lo que ha parado su manta defensiva (Henjinshiki). */
   manta?: string;
+  /** El choque ha quedado en empate. */
+  empate?: true;
 }
 
 /** Efectos de la normas 14 que se apuntan: nombre de la estadística o del efecto. */
@@ -1284,6 +1325,7 @@ function quitarEfecto(p: Participante, e: EfectoActivo): void {
 
 /** Normas 13.8: quien se libera deja de estar inmovilizado. */
 export function liberar(p: Participante): boolean {
+  quitarTorpeza(p);
   const antes = p.efectos.length;
   p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización" && e.nombre !== "Abrazo");
   p.atrapado = 0;
@@ -1303,6 +1345,20 @@ function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: Te
   let manta: string | undefined;
   // Resistencia a Katon (Pakura; Ivan, 16-12-2026): pasiva, resta a cada golpe de Katon.
   if (t && p.resistencias?.katon && elementoLanzada(t).includes("katon")) daño = Math.max(0, daño - p.resistencias.katon);
+  if (t && daño > 0) {
+    // Resistencia a Bukijutsu (Tajuken) y a Cortes y Clavadas (Konjiki): pasivas, restan a cada golpe de los suyos.
+    if (p.resistencias?.bukijutsu && esBukijutsu(t)) daño = Math.max(0, daño - p.resistencias.bukijutsu);
+    if (p.resistencias?.cortes && cortaOClava(t)) daño = Math.max(0, daño - p.resistencias.cortes);
+    // Barreras contra armas: si lo paran entero, el arma no llega al cuerpo y no hay efectos.
+    for (const b of p.escudoArmas ?? []) {
+      if (!daño || !modoArmaDe(t) || (b.soloArrojadizas && modoArmaDe(t) !== "arrojadiza")) continue;
+      const para = Math.min(b.valor, daño);
+      b.valor -= para;
+      daño -= para;
+      if (!daño) efectos = [];
+    }
+    if (p.escudoArmas) p.escudoArmas = p.escudoArmas.filter((b) => b.valor > 0);
+  }
   // Resistencia contra ninjutsu elemental: para ese daño antes que la Vida (Ivan, 14-12-2026).
   if (t && esElemental(t) && p.escudoElemental && daño > 0) {
     const para = Math.min(p.escudoElemental, daño);
@@ -1377,7 +1433,41 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   const contra = r.receptor === obj.nombre ? contraatacar(atq, obj, t) : null;
   quitarMantaRota(atq);
   quitarMantaRota(obj);
-  return contra ? { ...r, contraataque: contra } : r;
+  const muertos = enjambresMuertos(atq, t, obj, defensa, r);
+  const res = muertos ? { ...r, resumen: `${r.resumen} ${muertos}` } : r;
+  return contra ? { ...res, contraataque: contra } : res;
+}
+
+/**
+ * Un ataque contra los enjambres Kamizuru de alguien (Ivan, 17-12-2026: mueren «si se usa
+ * un ataque sobre ellos»): mueren los que alcanza (cuántos lo dice el narrador; uno si no).
+ * No hace daño a su dueño.
+ */
+export function atacarEnjambres(c: Combate, nombreAtacante: string, nombreObjetivo: string, cuantos = 1): { resumen: string } | { motivo: string } {
+  const atq = buscarParticipante(c, nombreAtacante);
+  const obj = buscarParticipante(c, nombreObjetivo);
+  if (!atq || !obj) return { motivo: `No está en el combate: ${!atq ? nombreAtacante : nombreObjetivo}.` };
+  if (!atq.ultima) return { motivo: `${atq.nombre} no ha lanzado ninguna técnica con la que atacar: primero úsala.` };
+  const vivos = obj.recursos?.Enjambres;
+  if (!vivos || vivos.valor <= 0) return { motivo: `${obj.nombre} no tiene enjambres en el combate.` };
+  const n = Math.min(Math.max(1, cuantos), vivos.valor);
+  vivos.valor -= n;
+  return { resumen: `${atq.ultima.nombre} acaba con ${n === 1 ? "1 enjambre" : `${n} enjambres`} de ${obj.nombre} (le quedan ${vivos.valor}/${vivos.max}).` };
+}
+
+/**
+ * Enjambres Kamizuru (Ivan, 17-12-2026): mueren los que pierden un choque, ataquen
+ * o defiendan; si empatan, impactan, los bloquean o los esquivan, vuelven con su dueño. Un ataque contra ellos: atacarEnjambres.
+ */
+function enjambresMuertos(atq: Participante, t: TecnicaLanzada, obj: Participante, defensa: Defensa, r: Pick<ResultadoAtaque, "receptor" | "empate">): string | null {
+  if (defensa !== "choque" || r.empate) return null;
+  const [pierde, suya] = r.receptor === obj.nombre ? [obj, obj.ultima] : [atq, t];
+  const vivos = pierde.recursos?.Enjambres;
+  if (!suya?.enjambres || !vivos) return null;
+  const n = Math.min(suya.enjambres, vivos.valor);
+  vivos.valor -= n;
+  suya.enjambres = 0;
+  return `Mueren ${n === 1 ? "1 enjambre" : `${n} enjambres`} de ${pierde.nombre} (le quedan ${vivos.valor}/${vivos.max}).`;
 }
 
 /**
@@ -1541,7 +1631,7 @@ function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: str
     // Utsushi No Kage (DEFE303E): quien gana el choque arrastra los efectos del jutsu vencido.
     const arrastra = (p: Participante) => reglasDe(p).some((r) => r.regla.choque?.arrastraEfectos);
     if (a === d) {
-      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [] };
+      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [], empate: true };
     }
     if (a > d) {
       const zanka = reglasDe(atq).find((r) => r.regla.choque?.dañoCompletoCon && tieneEfecto(t.efectos, r.regla.choque.dañoCompletoCon));
@@ -1634,6 +1724,33 @@ const comparativaPropia = (t: TecnicaLanzada | null, tipo: TipoResistencia): num
   valorDe(t?.efectos ?? [], /^de (destreza|inteligencia) para comparativa$/) +
   (tipo === "control_fisico" ? valorDe(t?.efectos ?? [], /^(de comparativa en|para comparativa de) control fisico\.?$/) : 0);
 
+/**
+ * Ugoki (RESI102E): «[MFUEx2] de Umbral - [MFUEx2] de Velocidad». Mientras lo mantiene,
+ * si un control físico le gana por no más que su Umbral (Inteligencia del enemigo menos
+ * su Fuerza, con lo que sume cada uno), el control no es total: se mueve con torpeza
+ * (pierde esa Velocidad mientras dure) y no puede defenderse, atacar ni usar técnicas o
+ * respuestas, salvo Taijutsu cuerpo a cuerpo (decisión mía: la Velocidad baja solo así).
+ */
+const UMBRAL = /^de umbral$/;
+export function umbralUgoki(p: Participante): { umbral: number; velocidad: number } {
+  const m = p.mantenidas.find((x) => valorDe(x.efectos ?? [], UMBRAL) > 0);
+  return m ? { umbral: valorDe(m.efectos!, UMBRAL), velocidad: valorDe(m.efectos!, /^de velocidad$/) } : { umbral: 0, velocidad: 0 };
+}
+/** Se mueve con torpeza bajo el control (Ugoki): resta su Velocidad hasta liberarse o dejar de mantenerlo. */
+function ponerTorpeza(p: Participante): void {
+  const { velocidad } = umbralUgoki(p);
+  if (p.efectos.some((e) => e.nombre === "Ugoki")) return;
+  const aumento = { velocidad: -velocidad };
+  moverAumento(p, aumento, 1);
+  p.efectos.push({ nombre: "Ugoki", valor: velocidad, nivel: null, turnos: null, tecnica: "Ugoki", aumento });
+}
+function quitarTorpeza(p: Participante): void {
+  const e = p.efectos.find((x) => x.nombre === "Ugoki");
+  if (!e) return;
+  quitarEfecto(p, e);
+  p.efectos = p.efectos.filter((x) => x !== e);
+}
+
 /** Al liberarse: «Ventaja al Liberarse» (Kidō) y lo que sube por turno atrapado (Tekkō, Tōsō, Gōryū). */
 function alLiberarse(p: Participante, k: keyof Atributos): number {
   const porTurno = new RegExp("^de " + normal(NOMBRE_ATR[k]) + " por turno$");
@@ -1669,7 +1786,19 @@ export function resistir(
   const k = con.defensor ?? ATRIBUTO_RESISTE[tipo];
   const valorDef = atributosEnCombate(defensor)[k] + (liberandose ? 10 * defensor.atrapado + alLiberarse(defensor, k) : 0) + mejorasDeResistencia(defensor, k);
   const gana = ganaComparativa(valorAtq, valorDef);
-  return { atacante: valorAtq, defensor: valorDef, gana, ...(suya ? { conSuTecnica: true } : {}) };
+  const u = umbralUgoki(defensor);
+  const torpe = tipo === "control_fisico" && gana === "atacante" && u.umbral > 0 && valorAtq - valorDef <= u.umbral;
+  if (torpe) ponerTorpeza(defensor);
+  else if (gana === "atacante") quitarTorpeza(defensor);
+  return {
+    atacante: valorAtq,
+    defensor: valorDef,
+    gana,
+    ...(suya ? { conSuTecnica: true } : {}),
+    ...(torpe
+      ? { ugoki: `Ugoki: el control no es total (diferencia ${valorAtq - valorDef}, umbral ${u.umbral}). ${defensor.nombre} se mueve con torpeza (−${u.velocidad} de Velocidad) y no puede defenderse, atacar ni usar técnicas o respuestas, salvo Taijutsu cuerpo a cuerpo.` }
+      : {}),
+  };
 }
 
 /**
@@ -1789,6 +1918,7 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
   }
   for (const p of c.participantes) {
     p.regenerado = false;
+    delete p.escudoArmas; // las barreras contra armas duran 1 turno
     p.acciones = 0;
     p.hides = 0;
     avisos.push(...finDeTurnoSenjutsu(p));
@@ -1893,6 +2023,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (p.esquiva) partes.push(`Esquiva nivel ${p.esquiva.nivel} (${p.esquiva.potencial} de potencial)`);
       if (p.bloqueo) partes.push(`Bloqueo ${p.bloqueo.resistencia}`);
       if (p.miembros) partes.push(`grupo: ${enPie(p)} de ${p.miembros} en pie (${accionesMaximas(p)} acciones por turno)`);
+      for (const b of p.escudoArmas ?? []) partes.push(`${b.tecnica}: ${b.valor} contra armas${b.soloArrojadizas ? " arrojadas" : ""}`);
       if (p.tamano) partes.push(p.tamano === "gigante" ? `Gigante (Escudo ${p.escudo ?? 0})` : "Diminuto");
       const sj = (p.esPJ || verRivales) && textoSenjutsu(p);
       if (sj) partes.push(sj);
@@ -2141,6 +2272,8 @@ export function quienAplica(tipo: string): string | null {
   if (esDaño(tipo)) return "daño";
   if (tipoNoDaño(tipo)) return / en ataques /i.test(tipo) ? "bono" : "contraataque";
   if (/^resistencia$/.test(t)) return "resistencia";
+  if (/^resistencia a aliados$/.test(t)) return "resistencia a aliados";
+  if (/^resistencia a (armas|proyectiles( fisicos)?|bukijutsu|cortes y clavadas)$/.test(t)) return "resistencia a armas";
   if (/^comparativa$/.test(t) || comparativaPropia({ efectos: e } as TecnicaLanzada, "control_fisico")) return "comparativa";
   if (claseBono(e[0]!)) return "bono";
   if (/ de aliados$/.test(t) && partesDeMejora(t.replace(/ de aliados$/, ""), 1).length) return "mejora a aliados";
@@ -2644,7 +2777,22 @@ export function elementoLanzada(t: Pick<TecnicaLanzada, "naturaleza" | "elemento
   return normal(t.elemento ?? (/ton\b/i.test(t.naturaleza) ? t.naturaleza : "")).trim();
 }
 
-const RESISTE: Record<"veneno" | "sangrado" | "katon", RegExp> = {
+/** Golpe de Bukijutsu: la técnica lo es o va con armas. */
+export const esBukijutsu = (t: Pick<TecnicaLanzada, "id" | "naturaleza" | "arma">) => !!t.arma || /bukijutsu/.test(normal(t.naturaleza)) || /^BUKI\d/.test(t.id);
+
+/** Arma empuñada o arrojada con la que golpea. «Todas las armas son arrojadas o empuñadas» (Ivan, 17-12-2026). Usar solo herramientas no es un arma. */
+export function modoArmaDe(t: Pick<TecnicaLanzada, "id" | "naturaleza" | "arma">): ModoArma | null {
+  if (t.arma) return t.arma;
+  if (t.id === "BUKI003R" || !esBukijutsu(t)) return null;
+  return /^BUKI(002R|20\dE)$/.test(t.id) ? "arrojadiza" : "empuñada";
+}
+
+/** Cortes y clavadas: los golpes que hacen Sangrado (Ivan, 17-12-2026). */
+export const cortaOClava = (t: Pick<TecnicaLanzada, "efectos">) => valorDe(t.efectos, /^de sangrado$/) > 0;
+
+const RESISTE: Record<"veneno" | "sangrado" | "katon" | "bukijutsu" | "cortes", RegExp> = {
+  bukijutsu: /^de resistencia a bukijutsu$/,
+  cortes: /^de resistencia a cortes y clavadas$/,
   katon: /^de resistencia a katon$/,
   veneno: /^de resistencia al veneno$/,
   sangrado: /^de resistencia al sangrado$/,
@@ -2686,5 +2834,8 @@ export function resistenciasDeFicha(efectos: EfectoCalculado[]): Participante["r
   const veneno = valorDe(efectos, RESISTE.veneno);
   const sangrado = valorDe(efectos, RESISTE.sangrado);
   const katon = valorDe(efectos, RESISTE.katon);
-  return veneno || sangrado || katon ? { ...(veneno ? { veneno } : {}), ...(sangrado ? { sangrado } : {}), ...(katon ? { katon } : {}) } : undefined;
+  const bukijutsu = valorDe(efectos, RESISTE.bukijutsu);
+  const cortes = valorDe(efectos, RESISTE.cortes);
+  const r = { ...(veneno ? { veneno } : {}), ...(sangrado ? { sangrado } : {}), ...(katon ? { katon } : {}), ...(bukijutsu ? { bukijutsu } : {}), ...(cortes ? { cortes } : {}) };
+  return Object.keys(r).length ? r : undefined;
 }

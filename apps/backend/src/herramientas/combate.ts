@@ -1,4 +1,5 @@
 import {
+  resistenciasDeFicha,
   atributosEnCombate,
   buscarParticipante,
   cambiarTamano,
@@ -57,11 +58,12 @@ import {
   tamanoQueDesbloquea,
   TAMANOS_INVOCACION,
   type FamiliaInvocacion,
-  resistenciasDeFicha,
   bonosDeFicha,
   aplicarPasivasPermanentes,
   contraataquesDeFicha,
   prepararRecursos,
+  atacarEnjambres,
+  maximoDeUnidades,
   type TamanoInvocacion,
 } from '@shinobi/motor';
 
@@ -71,7 +73,7 @@ import { especialidadesDeNPC, especialidadesDelPJ } from '../especialidades.js';
 import { especialidadesDeJefe, fichaDeJefe, tecnicasDeJefe } from '../jefes.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
-import { basesDelPJ, pasivasDelPJ } from '../pasivas.js';
+import { basesDeNPC, basesDelPJ, efectosDeTexto, pasivasDelPJ, resistenciasDe } from '../pasivas.js';
 import type { ContextoHerramientas } from './sesion.js';
 
 /**
@@ -219,8 +221,6 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           nombre: x.nombre,
           efectos: efectosDeTexto(x.efecto),
         }));
-        const r = resistenciasDeFicha(pasivas.flatMap((x) => x.efectos));
-        if (r) pj.resistencias = r;
         // Pasivas que suben siempre una estadística (Jinsoku: Velocidad).
         aplicarPasivasPermanentes(pj, pasivas);
         // Bonos de Daño de sus pasivas (Kyodai Sensu: +Daño a sus Fuuton), todo el combate.
@@ -228,8 +228,25 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         // Contraataques de su jutsu base (Origami: quien le golpea cuerpo a cuerpo se hiere), todo el combate.
         const bases = (await basesDelPJ(f, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
         pj.efectos.push(...contraataquesDeFicha(bases));
+        // Resistencias de su ficha (normas 14).
+        const r = await resistenciasDe(f, ctx.rutaDocs);
+        if (r) pj.resistencias = r;
         // Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026).
-        prepararRecursos(pj, bases.map((x) => x.id.slice(0, 4)));
+        // Kamizuru: enjambres vivos, tantos como su ficha (Ivan, 17-12-2026).
+        const enjambres = maximoDeUnidades('enjambre', await pasivasDelPJ(f, ctx.rutaDocs));
+        prepararRecursos(pj, bases.map((x) => x.id.slice(0, 4)), enjambres);
+      }
+      // Los NPC, igual por el jutsu base de su clan (Ivan, 17-12-2026): resistencias y contraataques.
+      if (ctx.rutaDocs) {
+        for (const p of c.participantes.slice(1)) {
+          const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
+          const bases = (await basesDeNPC(p.nombre, g?.ficha, p.atributos, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
+          if (!bases.length) continue;
+          const efectosR = bases.flatMap((x) => (x.pasiva ? x.efectos : x.efectos.filter((e) => /^de resistencia a (bukijutsu|cortes y clavadas)$/i.test(e.tipo))));
+          const r = resistenciasDeFicha(efectosR);
+          if (r) p.resistencias = { ...p.resistencias, ...r };
+          p.efectos.push(...contraataquesDeFicha(bases.filter((x) => !x.pasiva)));
+        }
       }
       const pactoPJ = pactoDelPJ(f.datos);
       if (pactoPJ) pj.pacto = pactoPJ;
@@ -262,17 +279,27 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta la última técnica que ha lanzado el atacante (usar_tecnica o tecnica_npc) con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance». La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.',
-      input_schema: esquema({
-        atacante: { type: 'string' },
-        objetivo: { type: 'string' },
-        defensa: { type: 'string', enum: ['ninguna', 'esquiva', 'bloqueo', 'choque', 'fuera_de_alcance'] },
-      }),
+        'Enfrenta la última técnica que ha lanzado el atacante (usar_tecnica o tecnica_npc) con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance». La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
+      input_schema: esquema(
+        {
+          atacante: { type: 'string' },
+          objetivo: { type: 'string' },
+          defensa: { type: 'string', enum: ['ninguna', 'esquiva', 'bloqueo', 'choque', 'fuera_de_alcance'] },
+          contra_enjambres: { type: 'integer' },
+        },
+        ['atacante', 'objetivo', 'defensa'],
+      ),
       strict: true,
     },
     async ejecutar(e) {
       const c = enCombate(ctx);
       const d = (e ?? {}) as Record<string, unknown>;
+      if (typeof d.contra_enjambres === 'number' && d.contra_enjambres > 0) {
+        const m = atacarEnjambres(c, texto(d.atacante, 'atacante'), texto(d.objetivo, 'objetivo'), d.contra_enjambres);
+        if ('motivo' in m) throw new ErrorHerramienta(m.motivo);
+        await guardarCombate(ctx, c);
+        return { ...m, estado: estadoCombate(c) };
+      }
       const r = resolverAtaque(c, texto(d.atacante, 'atacante'), texto(d.objetivo, 'objetivo'), d.defensa as Defensa);
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       // Una invocación a 0 de Vida se desinvoca en el momento.
@@ -348,7 +375,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -802,7 +829,3 @@ async function familiasDeInvocacion(rutaDocs: string): Promise<FamiliaInvocacion
   return familiasCache.familias;
 }
 
-/** «4 de Daño - 2 de Sangrado» → efectos con valor (los ya calculados de una pasiva o un jutsu base). */
-function efectosDeTexto(efecto: string): { valor: number; tipo: string }[] {
-  return efecto.split(/\s+-\s+/).map((parte) => /^(\d+)\s+(.+)$/.exec(parte.trim())).filter((m): m is RegExpExecArray => !!m).map((m) => ({ valor: Number(m[1]), tipo: m[2]! }));
-}

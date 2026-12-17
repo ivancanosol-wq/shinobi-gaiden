@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { usoDeArmas, type ObjetoEnUso } from "./armas.js";
+import { usoDeArmas, usosDe, type ObjetoEnUso } from "./armas.js";
 
 // FUE 50 → Modificador 3 (sección 6); DES 25 → 2.
 const atr = { FUE: 50, DES: 25, CCK: 10, INT: 10 };
-const kunai: ObjetoEnUso = { nombre: "Kunai", categoria: "arrojadizas", tamano: 1, efectos: ["[MDESx2] de Sangrado", "[MFUEx1] de Lesión", "[MFUEx1] de Lesión (Solo Ataque Empuñado)"] };
+const kunai: ObjetoEnUso = { nombre: "Kunai", uso: "Empuñar y arrojar", categoria: "arrojadizas", tamano: 1, efectos: ["[MDESx2] de Sangrado", "[MFUEx1] de Lesión", "[MFUEx1] de Lesión (Solo Ataque Empuñado)"] };
 const katana: ObjetoEnUso = { nombre: "Katana", categoria: "empunadas", tamano: 2, efectos: ["[MFUEx1] de Sangrado", "[MDESx2] de Sangrado", "[MDESx2] de Lesión"] };
 const senbon: ObjetoEnUso = { nombre: "Senbon", categoria: "arrojadizas", tamano: 1, efectos: ["[MDESx1] de Sigilo", "[MDESx1] de Lesión", "Solo Arrojadizas"] };
 const sello: ObjetoEnUso = { nombre: "Sello explosivo", categoria: "herramientas", tamano: 1, efectos: ["[CCKx1] de Daño", "[MCCKx1] de Lesión", "[MCCKx1] de Radio"] };
@@ -35,6 +35,40 @@ describe("armas y herramientas en una ofensiva (Bukijutsu)", () => {
     if ("motivo" in r) throw new Error(r.motivo);
     expect(r.nivelExtra).toBe(1);
     expect(r.gasto).toEqual([{ nombre: "Kunai", cantidad: 2 }]);
+  });
+  it("cada arma, a su uso: un kunai se empuña o se arroja; un shuriken solo se arroja (Ivan, 17-12-2026)", () => {
+    const f = (objetos: ObjetoEnUso[], t: string, esp: string[] = [], a = atr) => usoDeArmas(t, objetos, a, 1, false, esp);
+    const shuriken: ObjetoEnUso = { nombre: "Shuriken", uso: "Arrojar", categoria: "arrojadizas", tamano: 1, efectos: ["[MDESx1] de Sangrado"] };
+    const hoz: ObjetoEnUso = { nombre: "Hoz", uso: "Empuñar y arrojar", categoria: "empunadas", tamano: 1, efectos: ["[MDESx2] de Sangrado", "Se considera proyectil mediano al ser arrojada"] };
+    const nudillera: ObjetoEnUso = { nombre: "Nudillera Kunai", uso: "Arrojar y Taijutsu", categoria: "empunadas", tamano: 1, efectos: [] };
+    const arco: ObjetoEnUso = { nombre: "Arco y Flechas", uso: "Disparar flechas (empuñar o arrojar)", categoria: "empunadas", tamano: 2, efectos: ["[MDESx5] de Rango", "[MFUEx1] de Lesión"] };
+    const granada: ObjetoEnUso = { nombre: "Kunai Granada", uso: "Arrojar (empuñar solo con un enlace)", categoria: "arrojadizas", tamano: 3, efectos: [] };
+    expect(f([kunai], "BUKI001R")).toMatchObject({ modo: "empuñada" });
+    expect(f([kunai], "BUKI002R")).toMatchObject({ modo: "arrojadiza" });
+    expect(f([shuriken], "BUKI001R")).toEqual({ motivo: "Shuriken no se puede empuñar (objetos.md: Arrojar)." });
+    expect(f([shuriken], "BUKI002R")).toMatchObject({ modo: "arrojadiza" });
+    expect(f([shuriken], "TAIJ001R")).toMatchObject({ modo: "arrojadiza" });
+    expect(f([nudillera], "BUKI001R")).toHaveProperty("motivo");
+    expect(f([nudillera], "BUKI002R")).toMatchObject({ modo: "arrojadiza", gasto: [] });
+    // La hoz lanzada cuenta como mediana (DES 25 → 2) y no se gasta.
+    expect(f([hoz, hoz], "BUKI002R")).toHaveProperty("motivo");
+    expect(f([hoz, hoz], "BUKI001R")).toMatchObject({ modo: "empuñada" });
+    const lanzada = f([hoz], "BUKI002R");
+    if ("motivo" in lanzada) throw new Error(lanzada.motivo);
+    expect(lanzada.notas.join()).toContain("recogerla");
+    // Dos flechas: chicas, se gastan, y el alcance del arco una sola vez.
+    const flechas = f([arco, arco], "BUKI002R");
+    if ("motivo" in flechas) throw new Error(flechas.motivo);
+    expect(flechas.gasto).toEqual([{ nombre: "Arco y Flechas", cantidad: 2 }]);
+    expect(flechas.efectos.filter((e) => e.tipo === "de Rango")).toHaveLength(1);
+    expect(flechas.efectos.filter((e) => e.tipo === "de Lesión")).toHaveLength(2);
+    expect(usosDe(granada)).toEqual({ empunar: true, arrojar: true, taijutsu: false, enlace: true });
+    // Especialidades de Bukijutsu que cambian el límite.
+    expect(f([kunai, kunai, kunai, kunai], "BUKI002R", ["BUKI201E"])).toMatchObject({ nivelExtra: 3 }); // pequeñas, la mitad
+    expect(f([granada], "BUKI002R", ["BUKI203E"], { ...atr, FUE: 75 })).toMatchObject({ modo: "arrojadiza" });
+    expect(f([granada], "BUKI002R", ["BUKI203E"])).toHaveProperty("motivo"); // 50 de Fuerza: hacen falta 75
+    expect(f([katana], "BUKI101E")).toMatchObject({ modo: "empuñada" });
+    expect(f([sello], "BUKI003R")).not.toHaveProperty("modo");
   });
   it("herramientas unidas: suman sus efectos y gastan munición", () => {
     const r = usoDeArmas("BUKI002R", [kunai, sello], atr, 1, false);
