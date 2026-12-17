@@ -238,7 +238,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 
 ### Rama 2
 
-- **Ataque Arrojadizo** (Bukijutsu · Nivel cero · Sin coste indicado · BUKI002R)
+- **Ataque Arrojadizo** (Bukijutsu · Nivel cero · 0 de Chakra · BUKI002R)
   - El usuario lanza a la vez tantas armas como cubra su Modificador de Destreza, pagando el Valor de Tamaño de cada una (1 pequeña, 2 mediana, 3 grande). Si dos armas arrojadizas del mismo Valor de Tamaño chocan en el aire, ambas se desvían. Para desviar un arma mayor con armas más pequeñas, estas deben superar entre todas su Valor de Tamaño. Cada arma adicional del lanzamiento sube +1 el nivel del jutsu base, como si fuera una mejora, y suma sus efectos y propiedades; gasta la munición de cada arma. A cambio, al lanzar varias armas no se pueden usar las mejoras del Ataque Arrojadizo.
   - **Efecto:** [FUE/2] de Daño - [MFUEx5] de Rango - [MDESx1] de Destreza para Valor de Tamaño
 
@@ -266,7 +266,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 
 ### Rama 3
 
-- **Uso De Herramientas** (Bukijutsu · Nivel cero · Sin coste indicado · BUKI003R)
+- **Uso De Herramientas** (Bukijutsu · Nivel cero · 0 de Chakra · BUKI003R)
   - Las herramientas se usan solas o unidas a armas y objetos. Unir una herramienta a otro objeto tarda 1 segundo. Preparar una trampa o usar una herramienta compleja (un botiquín, sellos unidos a hilos, mecanismos) requiere un turno completo. Unir una herramienta a un arma, un cuerpo o un objeto es una acción sigilosa, pero si la ofensiva resultante se observa directamente, tiene desventaja en la tirada de sigilo. Las acciones de un turno (trampas, uso médico complejo) no se pueden ocultar a plena vista del enemigo. Una acción simple, como pegar un pergamino en una pared, no cuenta como trampa.
   - **Efecto:** [MINT-10] de Sigilo al usarlo de frente
 
@@ -304,7 +304,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 
 ### Rama 1
 
-- **Resistencia Física** (Resistencia · Nivel cero · Sin coste indicado · RESI001R)
+- **Resistencia Física** (Resistencia · Nivel cero · 0 de Chakra · RESI001R)
   - Bajo un jutsu Yin de control físico, el usuario compara su Fuerza con la Inteligencia del enemigo. Si su Fuerza es mayor, se libera por completo y recupera la movilidad; si no, sigue controlado. Puede intentarlo cada vez que sufre un nuevo control físico.
   - **Efecto:** [FUEx1] de Comparativa contra Inteligencia
 
@@ -334,7 +334,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 
 ### Rama 2
 
-- **Resistencia Mental** (Resistencia · Nivel cero · Sin coste indicado · RESI002R)
+- **Resistencia Mental** (Resistencia · Nivel cero · 0 de Chakra · RESI002R)
   - Bajo un jutsu Yin de control mental, el usuario compara su Destreza con la Inteligencia del enemigo. Si su Destreza es mayor, rompe el control y recupera su autonomía; si no, sigue manipulado. Puede intentarlo cada vez que sufre un nuevo control mental.
   - **Efecto:** [DESx1] de Comparativa contra Inteligencia
 
@@ -364,7 +364,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 
 ### Rama 3
 
-- **Resistencia Ilusoria** (Resistencia · Nivel cero · Sin coste indicado · RESI003R)
+- **Resistencia Ilusoria** (Resistencia · Nivel cero · 0 de Chakra · RESI003R)
   - Bajo un jutsu Yin de ilusión, el usuario compara su Control de Chakra con la Inteligencia del enemigo. Si su Control de Chakra es mayor, la ilusión se rompe de inmediato; si no, sigue atrapado. Puede intentarlo cada vez que sufre una nueva ilusión.
   - **Efecto:** [CCKx1] de Comparativa contra Inteligencia
 
