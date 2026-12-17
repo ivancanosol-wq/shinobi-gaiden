@@ -363,6 +363,8 @@ export interface ObjetoTienda {
   precio: number;
   descripcion: string;
   efectos: string[];
+  /** Solo las armas: si se empuña, se arroja o las dos cosas. */
+  uso?: string;
 }
 
 /** GET /tienda: lo que se ve en las estanterías. Se compra con POST /tienda/comprar. */

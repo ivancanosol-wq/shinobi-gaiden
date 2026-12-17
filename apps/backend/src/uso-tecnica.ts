@@ -1,4 +1,4 @@
-import { leerDatosTecnica, type ArbolPasivas, type DatosTecnica, type MejoraTecnica } from '@shinobi/motor';
+import { leerDatosTecnica, parentesisDe, type ArbolPasivas, type DatosTecnica, type MejoraTecnica } from '@shinobi/motor';
 
 import { opcionTecnica } from './creacion.js';
 import { normalizar, tecnicasPJ, type Tecnica } from './documentos.js';
@@ -28,6 +28,8 @@ export interface TecnicaParaUso {
   elemento: string | null;
   /** Efecto según el sexo de quien la lanza (masculino / femenino). */
   efectoSexo?: Record<string, string>;
+  /** La forma que usa lanza proyectiles físicos (rasgo «Arrojadiza»). */
+  proyectil?: boolean;
 }
 
 /** «Mujer», «femenino», «chica» → femenino; «Hombre», «masculino», «varón» → masculino. */
@@ -92,7 +94,7 @@ function elementoDeTecnica(tecnica: Tecnica, naturaleza: string, documento: stri
   if (documento === 'clan-kumo-hyouji') return (rama && ELEMENTO_HYOUJI[rama]) || null;
   const arbol = naturaleza === 'Especialidad' ? /^([A-Z]+)\d{3}E$/.exec(tecnica.id)?.[1] : undefined;
   const jutsu = arbol && rama ? todas.get(`${arbol}00${rama}R`) : undefined;
-  const tipo = jutsu ? leerDatosTecnica(new RegExp(`\\((.*·\\s*${jutsu.id})\\)`).exec(jutsu.texto.split('\n')[0] ?? '')?.[1] ?? '')?.naturaleza : undefined;
+  const tipo = jutsu ? leerDatosTecnica(parentesisDe(jutsu.texto.split('\n')[0] ?? '', jutsu.id) ?? '')?.naturaleza : undefined;
   return jutsu ? elementoPropio(tipo ?? '', jutsu.nombre) : null;
 }
 
@@ -102,7 +104,7 @@ export async function tecnicaParaUso(rutaDocs: string, id: string): Promise<Tecn
   const tecnica = todas.get(clave);
   if (!tecnica) return { motivo: `No hay ninguna técnica con el ID «${clave}». Búscala con leer_tecnica o leer_documento.` };
   const linea = tecnica.texto.split('\n')[0] ?? '';
-  const parentesis = new RegExp(`\\((.*·\\s*${clave})\\)`).exec(linea)?.[1];
+  const parentesis = parentesisDe(linea, clave);
   const datos = parentesis ? leerDatosTecnica(parentesis) : null;
   if (!datos) return { motivo: `No se ha podido leer el coste de «${tecnica.nombre}»; usa cambiar_vida_chakra.` };
   const { documento, arbolAcademia, rama } = lugarDeTecnica(tecnica);

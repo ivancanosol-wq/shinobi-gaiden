@@ -6,7 +6,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 ### Jutsu base del árbol
 
-- **Kami Shuriken No Jutsu** (Ninjutsu · Nivel cero · 5 de Chakra por Shuriken · ORIG101B)
+- **Kami Shuriken No Jutsu** (Ninjutsu · Nivel cero · 5 de Chakra por Shuriken · ORIG101B · Arrojadiza)
   - El usuario crea desde una mano shuriken de papel con el mismo filo que los metálicos (máximo 5), rosas de papel que avanzan hasta el enemigo y se fragmentan en agujas al impactar (5 de Chakra por rosa, máximo 4), o un puñado de papeles explosivos que explotan al impactar (30 de Chakra). Al dominar el papel, un Origami manda mensajes con aviones de papel a cualquier distancia, y quien le golpea cuerpo a cuerpo se hiere con sus papeles.
   - **Efecto:** Daño de un Shuriken + [MCCKx1] de Daño - [MCCKx1] de Daño al Atacante Cuerpo a Cuerpo
 
@@ -18,7 +18,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 **Especialidades**
 
-- **Kamienzan / Tenshi No Fukuin** (Especialidad · Nivel 3 · 45 de Chakra, 35 de Chakra por Turno · ORIG101E)
+- **Kamienzan / Tenshi No Fukuin** (Especialidad · Nivel 3 · 45 de Chakra, 35 de Chakra por Turno · ORIG101E · Arrojadiza)
   - Tras el sello, el ninja levanta un brazo al cielo y reúne papeles para formar un chakram afilado, que lanza hasta 40 metros y controla con una mano en todo momento. Con Tenshi No Fukuin (60 de Chakra) acumula durante 3 segundos una lanza de papel muy afilada con alcance de 40 metros; con mayor dominio perfora con facilidad el cuerpo humano y causa Lesión. Con mayor dominio, el chakram causa sangrado 2 turnos.
   - **Efecto:** [CCKx1] de Daño - [MCCKx1] de Daño por Turno
 - **Kami No Tatsumaki** (Especialidad · Nivel 4 · 80 de Chakra · ORIG102E)

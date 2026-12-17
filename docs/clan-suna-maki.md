@@ -19,7 +19,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Butsuri Yohishi** (Especialidad · Nivel cero · 5 de Chakra · MAKI101E)
-  - Requiere concentración. El usuario sacrifica temporalmente un pergamino para desplegarlo delante de él y crear una pequeña barrera invisible de chakra que detiene todo objeto arrojadizo o empuñado que se dirija de frente a su posición durante 1 turno. Después el pergamino cae al suelo y se reforma. Con mayor dominio, protege de ataques que provengan de cualquier dirección, siempre que el usuario pueda detectarlos.
+  - Requiere concentración. El usuario sacrifica temporalmente un pergamino para desplegarlo delante de él y crear una pequeña barrera invisible de chakra que detiene todo objeto arrojadizo o empuñado que se dirija de frente a su posición durante 1 turno. Después el pergamino cae al suelo y se reforma. Con mayor dominio, protege de ataques que provengan de cualquier dirección, siempre que el usuario pueda detectarlos. Para el daño de las armas y de las técnicas arrojadizas hasta su Resistencia; mientras aguante, no deja pasar ninguno de sus efectos.
   - **Efecto:** [MCCKx2] de Resistencia a Armas
 - **Genso Tekina Hogo** (Especialidad · Nivel 2 · 40 de Chakra · MAKI102E)
   - Requiere concentración. El usuario sacrifica un pergamino para desplegarlo a su alrededor, y este levita hasta 4 turnos creando un área protegida de 20 metros de radio. El campo emite ondas de chakra constantes que neutralizan los genjutsus, o su expansión, de hasta nivel 2 dentro del área. El usuario se mueve con normalidad y el pergamino sigue una órbita estable. Tras usarlo, el pergamino se deshace en polvo.
@@ -47,7 +47,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 **Especialidades**
 
-- **Maki No Shuriken** (Especialidad · Nivel cero · 2 de Chakra por Shuriken · MAKI201E)
+- **Maki No Shuriken** (Especialidad · Nivel cero · 2 de Chakra por Shuriken · MAKI201E · Arrojadiza)
   - El usuario moldea uno de sus vendajes y lo divide con forma de shuriken, con las propiedades de uno de acero común. Se disparan desde la extremidad donde se formaron, de uno en uno, en ráfagas o todos a la vez. Puede formar hasta 10.
   - **Efecto:** Daño de Shuriken - [MCCKx1] de Shuriken Adicionales
 - **Nanoshibari No Jutsu** (Especialidad · Nivel 3 · 35 de Chakra, 20 de Chakra por Turno · MAKI202E)

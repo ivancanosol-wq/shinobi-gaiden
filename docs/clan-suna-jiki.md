@@ -67,7 +67,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 ### Rama 3
 
-- **Jiton: Sabaku Kesshū** (Doton · Nivel 1 · 30 de Chakra · JIKI003R)
+- **Jiton: Sabaku Kesshū** (Doton · Nivel 1 · 30 de Chakra · JIKI003R · Arrojadiza (Proyectiles de arena))
   - El usuario condensa Satetsu en formas ofensivas de alta densidad, con filo para cortar y perforar: lanzas, espadas, garras, esferas de demolición. También puede comprimir la arena y dispararla como proyectiles a gran velocidad, como balas. Cada proyectil usa la presión contenida en la arena. Requiere 2 Unidades de Satetsu disponibles por forma creada, y 1 Unidad por cada 3 proyectiles lanzados.
   - **Efecto:** [CCK/2] de Daño - [MCCKx5] de Rango - [MCCKx1] de Proyectiles
 

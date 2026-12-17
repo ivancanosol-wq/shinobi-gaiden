@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises';
 
-import { calcularEfecto, descuentoYinYang, resistenciasDeFicha, esEspecialidadPasiva, leerDatosTecnica, naturalezaYinYang, nivelesDeArbol, resumenPasiva, unidadesDeFicha, type Atributos } from '@shinobi/motor';
+import { calcularEfecto, descuentoYinYang, resistenciasDeFicha, esEspecialidadPasiva, leerDatosTecnica, naturalezaYinYang, parentesisDe, nivelesDeArbol, resumenPasiva, unidadesDeFicha, type Atributos } from '@shinobi/motor';
 
 import { arbolDe, opcionTecnica } from './creacion.js';
 import { tecnicasDe, tecnicasPJ } from './documentos.js';
@@ -61,7 +61,7 @@ export async function pasivasDelPJ(ficha: { atributos: unknown; datos: unknown }
       res.push(...especiales);
       continue;
     }
-    const parentesis = new RegExp(`\\((.*·\\s*${base.id})\\)`).exec(base.texto.split('\n')[0] ?? '')?.[1];
+    const parentesis = parentesisDe(base.texto.split('\n')[0] ?? '', base.id);
     if (!parentesis || leerDatosTecnica(parentesis)?.naturaleza !== 'Pasiva') {
       res.push(...especiales);
       continue;

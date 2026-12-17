@@ -12,13 +12,13 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 ### Rama 1
 
-- **Kumo Nento** (Ninjutsu · Nivel 1 · 15 de Chakra · KIDO001R)
+- **Kumo Nento** (Ninjutsu · Nivel 1 · 15 de Chakra · KIDO001R · Arrojadiza)
   - Estas telarañas son blancas, lo que maximiza sus propiedades adhesivas: son las mejores redes del clan para atrapar a sus víctimas. Tras los sellos (con mayor dominio, solo uno), se dispara desde las manos o la boca un cúmulo de telas contra un objetivo que, además de un daño moderado, se pegan a su cuerpo y entorpecen su movimiento.
   - **Efecto:** [CCK/2] de Daño - [MDESx1] de Reducción de Velocidad
 
 **Especialidades**
 
-- **Kumo Sōka** (Especialidad · Nivel 2 · 15 de Chakra por Red · KIDO101E)
+- **Kumo Sōka** (Especialidad · Nivel 2 · 15 de Chakra por Red · KIDO101E · Arrojadiza)
   - El shinobi dispara telas de araña blancas que forman rápidamente en el aire una red con un patrón de tejido que recuerda a una flor. Puede disparar hasta 3 redes simultáneas contra distintos objetivos o el mismo. Cada una inmoviliza durante 2 segundos; si varias impactan en un mismo objetivo, el tiempo se suma.
   - **Efecto:** [CCK/2] de Daño - [MDESx1] de Inmovilización
 - **Kumo Mayu** (Especialidad · Nivel 3 · 45 de Chakra · KIDO102E)
@@ -41,19 +41,19 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 ### Rama 2
 
-- **Mōjōrō** (Ninjutsu · Nivel 1 · 15 de Chakra · KIDO002R)
+- **Mōjōrō** (Ninjutsu · Nivel 1 · 15 de Chakra · KIDO002R · Arrojadiza)
   - La sustancia que el shinobi segrega es amarillenta, la tela que más rápido se endurece y adquiere una consistencia similar al metal, ideal para formar un proyectil con el que atacar con más potencia. Con mayor dominio, el daño sube.
   - **Efecto:** [CCK/2] de Daño
 
 **Especialidades**
 
-- **Kumo Nenkin** (Especialidad · Nivel 2 · 10 de Chakra por Esfera · KIDO201E)
+- **Kumo Nenkin** (Especialidad · Nivel 2 · 10 de Chakra por Esfera · KIDO201E · Arrojadiza)
   - En tantas manos como el shinobi quiera, se condensa en 2 segundos un poco de fluido dorado que forma una esfera sólida, parecida al oro. Dispara esos proyectiles a un máximo de 20 metros contra varios objetivos o el mismo.
   - **Efecto:** [CCK/2] de Daño repartido entre las Esferas
 - **Nenkin No Yoroi** (Especialidad · Nivel 3 · 55 de Chakra · KIDO202E)
   - Defensa de emergencia: el shinobi segrega por su cuerpo fluidos dorados que se endurecen en una armadura improvisada, un bloque duro como el acero que le impide moverse mientras está formada. Tras defender la ofensiva pertinente, aun si la armadura perdura, puede retirarla haciendo que se desmorone en fragmentos.
   - **Efecto:** [CCKx2] de Resistencia
-- **Kumo Senkyū: Suzaku / Ame No Nenkin** (Especialidad · Nivel 4 · 60 de Chakra (Arco), 20 de Chakra por Flecha (Suzaku) · 65 de Chakra (Ame No Nenkin) · KIDO203E · Ame No Nenkin requiere el arco y Onigumo)
+- **Kumo Senkyū: Suzaku / Ame No Nenkin** (Especialidad · Nivel 4 · 60 de Chakra (Arco), 20 de Chakra por Flecha (Suzaku) · 65 de Chakra (Ame No Nenkin) · KIDO203E · Arrojadiza · Ame No Nenkin requiere el arco y Onigumo)
   - Suzaku: segregando ambos tipos de fibra y moldeándolas durante 2 segundos, el shinobi crea un gran arco dorado de aspecto grotesco e imponente. Crea y dispara por turno tantas flechas como pares de brazos tenga, con 1 segundo de intervalo mínimo entre ellas, hasta 40 metros. Ame No Nenkin: con el arco creado, lo hace flotar con sus hilos mientras con todas las manos disponibles crea flechas doradas que dispara de forma masiva sobre un área de 25x25 metros; tras clavarse se disuelven y dejan una sustancia pegajosa que reduce la Velocidad de todos los que están encima.
   - **Efecto:** [CCK/2] de Daño por Flecha (Suzaku) - [CCKx1] de Daño en Área y [MDESx2] de Reducción de Velocidad (Ame No Nenkin)
 
@@ -82,7 +82,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 - **Amagumo** (Especialidad · Nivel 4 · 80 de Chakra, 65 de Chakra por Turno · KIDO302E)
   - Desde el cielo, el shinobi hace caer una lluvia de arañas de chakra muy venenosas que atacan a los presentes en un área de 15 metros de radio con él siempre de epicentro. Dado lo numerosas y pequeñas, es casi imposible chocar este jutsu: se considera una técnica ambiental. Además del daño, aplican el veneno de Dokumo.
   - **Efecto:** [CCKx1] de Daño - [MCCKx5] de Radio - Veneno de Dokumo
-- **Okufukai Nesuto / Akuma Ryoushi Kinya** (Especialidad · Nivel 5 · 80 de Chakra, 65 de Chakra por Turno (Okufukai Nesuto) · 100 de Chakra (Akuma Ryoushi Kinya) · KIDO303E)
+- **Okufukai Nesuto / Akuma Ryoushi Kinya** (Especialidad · Nivel 5 · 80 de Chakra, 65 de Chakra por Turno (Okufukai Nesuto) · 100 de Chakra (Akuma Ryoushi Kinya) · KIDO303E · Arrojadiza (Akuma Ryoushi Kinya))
   - Okufukai Nesuto: a lo largo de un turno completo tras los sellos, el shinobi esparce a su alrededor gran cantidad de telas de araña que se cruzan y expanden formando estructuras y pilares, hasta crear un nido en forma de ovillo de 70 metros de radio. Puede moverse dentro, cambiando de altura con facilidad por hilos y caminos de telaraña que mueve a voluntad, con ventaja de Velocidad. Salir es difícil: hay que destruir sus muros, que tienen resistencia propia. Dentro, las redes se aferran al cuerpo de las víctimas como si tuvieran vida propia: primer turno, reducción de Velocidad; segundo, mayor reducción; tercero, Inmovilización; cuarto, Parálisis en un capullo. Akuma Ryoushi Kinya: la flecha de caza por excelencia del clan. Tras el sello, el shinobi forma en su mano una flecha del tamaño de una lanza y la dispara tensando la cuerda del arco con todas las extremidades posibles (algunos miembros sujetan el arco con las piernas para aprovechar todos sus brazos), aumentando el daño por cada par de brazos empleado. Sale con gran potencia hasta 50 metros buscando empalar al enemigo; al hacerlo forma un constructo de púas que lo desgarra desde el interior, causando una Lesión grave.
   - **Efecto:** [MDESx3] de Reducción de Velocidad e Inmovilización - [MCCKx10] de Radio (Okufukai Nesuto) - [CCKx2] de Daño y Lesión grave + [MCCKx1] por Par de Brazos (Akuma Ryoushi Kinya)
 

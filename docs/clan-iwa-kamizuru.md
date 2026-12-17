@@ -9,12 +9,12 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Jutsu base del árbol
 
 - **Hachi No Jutsu** (Pasiva · Nivel cero · 10 de Chakra por Enjambre · KAMI101B)
-  - El shinobi invoca enjambres de abejas (Ninhachi) desde las mangas de sus brazos y los usa en su beneficio. Las Ninhachi son tan grandes como un dedo humano, muy resistentes y agresivas, y sus picaduras duelen mucho. Cada enjambre tiene 25 abejas que no se pueden separar. Empieza con 1 enjambre y gana uno más con cada nivel que adquiera en el árbol, hasta un máximo de 4. Los Kamizuru tienen además resistencia a los venenos gracias a sus abejas: reciben menos daño por veneno o, si no hace daño, dura 1 turno menos (mínimo 1 turno de duración). Pueden tomar 2 píldoras de soldado en 1 turno (manteniendo el máximo de 3).
+  - El shinobi invoca enjambres de abejas (Ninhachi) desde las mangas de sus brazos y los usa en su beneficio. Las Ninhachi son tan grandes como un dedo humano, muy resistentes y agresivas, y sus picaduras duelen mucho. Cada enjambre tiene 25 abejas que no se pueden separar. Empieza con 1 enjambre y gana uno más con cada nivel que adquiera en el árbol, hasta un máximo de 4. Un enjambre muere si pierde un choque o si lo atacan; si empata, impacta, lo bloquean o lo esquivan, vuelve con el usuario. Solo puede mandar los que le quedan vivos, y Hachimitsu No Kaifuku los regenera. Los Kamizuru tienen además resistencia a los venenos gracias a sus abejas: reciben menos daño por veneno o, si no hace daño, dura 1 turno menos (mínimo 1 turno de duración). Pueden tomar 2 píldoras de soldado en 1 turno (manteniendo el máximo de 3).
   - **Efecto:** [MCCKx2] de Daño por Enjambre - [MCCKx1] de Resistencia al Veneno
 
 ### Rama 1
 
-- **Hachi Senbon No Jutsu / Hachi No Shippu** (Ninjutsu · Nivel 1 · 20 de Chakra · KAMI001R)
+- **Hachi Senbon No Jutsu / Hachi No Shippu** (Ninjutsu · Nivel 1 · 20 de Chakra · KAMI001R · Arrojadiza (Hachi Senbon))
   - Dos formas de veneno a distancia. En Hachi Senbon (20 de Chakra), las Ninhachi lanzan sus aguijones como si fueran senbon, hasta 20 metros; el veneno ralentiza las acciones de quien recibe las picaduras. En Hachi No Shippu (35 de Chakra), el shinobi extiende los brazos hacia el enemigo y un remolino de Ninhachi sale de sus mangas en horizontal hasta 15 metros; las abejas pican y crean un gran dolor y adormecimiento en las partes afectadas, que reduce la Velocidad de los afectados durante 3 turnos.
   - **Efecto:** [CCK/2] de Daño - [MDESx1] de Reducción de Velocidad
 

@@ -51,7 +51,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 - **Ressōshiki** (Especialidad · Nivel 1 · 15 de Chakra · YANG202E)
   - El usuario modifica partes de sus extremidades (uñas afiladas, nudillos o huesos endurecidos, piel tensada como un filo) para que sus ataques cuerpo a cuerpo causen Sangrado o Lesión, según la forma adoptada, hasta que el usuario la desactive o hasta el final del combate. Sirve para Taijutsu y para Bukijutsu. Si el usuario tiene otras habilidades de transformación similares, esta especialidad las potencia.
   - **Efecto:** [MDESx1] de Sangrado o Lesión en Ataques Cuerpo a Cuerpo
-- **Hikaraishiki** (Especialidad · Nivel cero · 20 de Chakra · YANG203E)
+- **Hikaraishiki** (Especialidad · Nivel cero · 20 de Chakra · YANG203E · Arrojadiza)
   - El usuario endurece y dispara partes modificadas de su cuerpo (uñas, fragmentos de piel, pelo afilado) como proyectiles a media y larga distancia. Disparados con el Tetsu No Ishi activo, heredan sus efectos ofensivos y defensivos; si la transformación da resistencia, esa resistencia es el daño base de los proyectiles. Cuenta como Ninjutsu. Si el usuario tiene otras técnicas que lancen partes del cuerpo u objetos naturales, esta especialidad mejora su daño y su efecto.
   - **Efecto:** [MCCKx5] de Rango
 

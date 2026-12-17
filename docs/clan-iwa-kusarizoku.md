@@ -6,14 +6,14 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 ### Jutsu base del árbol
 
-- **Kusari** (Nintaijutsu · Nivel cero · Sin coste · KUSA101B)
+- **Kusari** (Nintaijutsu · Nivel cero · 0 de Chakra · KUSA101B)
   - Los usuarios de este clan poseen dos cadenas especiales enroscadas y fusionadas con sus brazos, enlazadas con su chakra. Les permite alargarlas o acortarlas, usarlas en combate, colocar sellos o transportar objetos, y con ella pueden realizar el resto de técnicas del clan. Mientras las usa debe agarrarlas con las manos, lo que le impide hacer cadenas de sellos (solo puede realizar "Sellos: Uno"). La longitud mínima le cubre los brazos y la máxima aumenta con el nivel. La cadena se puede romper con técnicas o armas; si se rompe, es como si se hubiese acortado hasta ese punto y puede alargarse de nuevo. Tras un entrenamiento exhaustivo, los Kusarizoku ganan Chakra por su excelente estado físico.
   - **Efecto:** Golpe blanco con la estadística más alta entre Fuerza, Destreza o Control de Chakra - [MCCKx1] de Chakra
 
 ### Rama 1
 
 - **Kinuzu** (Taijutsu · Nivel 1 · 20 de Chakra · KUSA001R · Requiere Kusari)
-  - El usuario hace girar una de sus cadenas en cualquier dirección para defenderse de proyectiles físicos. Bloquea cualquier arma arrojadiza y técnicas de proyectiles físicos de nivel igual o inferior.
+  - El usuario hace girar una de sus cadenas en cualquier dirección para defenderse de proyectiles físicos. Bloquea cualquier arma arrojadiza y técnicas de proyectiles físicos (las que tienen el rasgo Arrojadiza) de nivel igual o inferior. Para el daño hasta su Resistencia; mientras aguante, no deja pasar ningún efecto de lo que para.
   - **Efecto:** [CCKx1] de Resistencia a Proyectiles Físicos
 
 **Especialidades**

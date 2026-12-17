@@ -41,19 +41,19 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 ### Rama 2
 
-- **Yōton: Kagandan** (Ninjutsu · Nivel 2 · 35 de Chakra · KAZA002R)
+- **Yōton: Kagandan** (Ninjutsu · Nivel 2 · 35 de Chakra · KAZA002R · Arrojadiza)
   - El usuario lanza una roca de lava de 1 metro de diámetro al oponente, hasta 15 metros de distancia.
   - **Efecto:** [CCK/2] de Daño
 
 **Especialidades**
 
-- **Yōton: Sekkaigyō No Jutsu** (Especialidad · Nivel 3 · 40 de Chakra · KAZA201E)
+- **Yōton: Sekkaigyō No Jutsu** (Especialidad · Nivel 3 · 40 de Chakra · KAZA201E · Arrojadiza)
   - El usuario lanza de su boca cal hidráulica en un proyectil de 70 cm de diámetro que daña al enemigo y se queda pegado a él durante un turno. Si se mezcla con agua, se endurece como cemento rápido e impide mover las partes afectadas.
   - **Efecto:** [CCKx1] de Daño - [MDESx1] de Reducción de Velocidad
-- **Yōton: Shakugaryūgan No Jutsu** (Especialidad · Nivel 3 · 80 de Chakra · KAZA202E)
+- **Yōton: Shakugaryūgan No Jutsu** (Especialidad · Nivel 3 · 80 de Chakra · KAZA202E · Arrojadiza)
   - El shinobi expulsa lava que se solidifica en 4 bolas de roca fundida de 1 metro de diámetro, que pueden dispararse a 15 metros contra varios objetivos.
   - **Efecto:** [CCKx1] de Daño repartido entre las Bolas
-- **Yōton: Yōgan Gurōbu** (Especialidad · Nivel 4 · 30 de Chakra por Globo · KAZA203E)
+- **Yōton: Yōgan Gurōbu** (Especialidad · Nivel 4 · 30 de Chakra por Globo · KAZA203E · Arrojadiza)
   - El shinobi lanza 3 globos de lava como proyectiles, pudiendo cambiar el objetivo con cada uno. Queman al oponente y, tras unos segundos, se solidifican y pueden atraparlo (solo sale quien sea de rango igual o mayor) o usarse para cerrar salidas.
   - **Efecto:** [CCKx1] de Daño repartido entre los Globos - [MDESx1] de Reducción de Velocidad
 

@@ -44,16 +44,39 @@ export interface DatosTecnica {
   nivel: string;
   coste: CosteTecnica;
   id: string;
+  /**
+   * Rasgo «Arrojadiza» (Ivan, 17-12-2026): lanza proyectiles físicos, que las barreras
+   * contra armas paran como un arma arrojada. Con «(forma)», solo en esa forma.
+   */
+  arrojadiza?: true | string;
+  /** «Requiere Bunkai activado», «Solo en vuelo»: lo comprueba Claude. */
+  requisito?: string;
+}
+
+/** El paréntesis de datos de una técnica en su línea: el que lleva su ID, con lo que haya detrás («· Requiere Kusari», «· Arrojadiza»). */
+export function parentesisDe(linea: string, id: string): string | null {
+  const dentro = "(?:[^()]|\\([^()]*\\))*";
+  return new RegExp(`\\((${dentro}·\\s*${id}\\b${dentro})\\)`).exec(linea)?.[1] ?? null;
 }
 
 export function leerDatosTecnica(parentesis: string): DatosTecnica | null {
   const partes = parentesis.split("·").map((p) => p.trim());
-  if (partes.length < 4) return null;
+  let fin = partes.findIndex((p, i) => i > 0 && /^[A-Z]{3,}(\d{3}[A-Z])?$/.test(p));
+  if (fin < 0) fin = partes.length - 1;
+  if (fin < 2) return null;
+  // «Especialidad · 20 de Chakra · ID»: sin nivel. «Nivel cero · Sin coste · ID»: sin tipo.
+  const conNivel = partes.slice(0, fin).findIndex((p) => /^nivel\b/i.test(p));
+  const n = conNivel >= 0 ? conNivel : fin >= 3 ? 1 : -1;
+  const extra = partes.slice(fin + 1);
+  const rasgo = extra.map((p) => /^arrojadiza(?:\s*\((.+)\))?$/i.exec(p)).find(Boolean);
+  const requisito = extra.filter((p) => !/^arrojadiza\b/i.test(p)).join(" · ");
   return {
-    naturaleza: partes[0]!,
-    nivel: partes[1]!,
-    coste: leerCosteTecnica(partes.slice(2, -1).join(" · ")),
-    id: partes[partes.length - 1]!,
+    naturaleza: n === 0 ? "" : partes[0]!,
+    nivel: n < 0 ? "" : partes[n]!,
+    coste: leerCosteTecnica(partes.slice(n < 0 ? 1 : n + 1, fin).join(" · ")),
+    id: partes[fin]!,
+    ...(rasgo ? { arrojadiza: rasgo[1] ?? (true as const) } : {}),
+    ...(requisito ? { requisito } : {}),
   };
 }
 

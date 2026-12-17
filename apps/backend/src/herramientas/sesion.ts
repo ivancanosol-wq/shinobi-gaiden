@@ -139,7 +139,7 @@ export interface ContextoHerramientas {
 /** Técnica de aldea o general lanzada (normas 10.2 y 10.3). */
 function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
   const elemento = elementoPropio(t.naturaleza, t.nombre);
-  return { id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}) };
+  return { id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}), ...(uso.arrojadiza ? { proyectil: true } : {}) };
 }
 
 /** Lo que queda apuntado en el combate de una técnica lanzada. */
@@ -151,7 +151,7 @@ function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
 
 function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
+  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -244,9 +244,13 @@ function aplicarCantidad(
 
 /**
  * Técnica con varias formas en su línea de Efecto (patrón 6 de pasivas.ts):
- * el narrador dice cuál usa en «variante» y el motor toma solo esa.
+ * el narrador dice cuál usa en «variante» y el motor toma solo esa. Lo mismo con
+ * el rasgo «Arrojadiza (Hachi Senbon)»: solo cuenta en esa forma.
  */
-function conVariante(t: TecnicaParaUso, v: unknown): TecnicaParaUso {
+function conVariante(t0: TecnicaParaUso, v: unknown): TecnicaParaUso {
+  const rasgo = t0.datos.arrojadiza;
+  const proyectil = rasgo === true || (!!rasgo && typeof v === 'string' && normalizar(v) === normalizar(rasgo));
+  const t = proyectil ? { ...t0, proyectil } : t0;
   const variantes = variantesDe(t.efecto);
   if (!variantes.length) return t;
   if (typeof v !== 'string' || !v.trim()) throw new ErrorHerramienta(`«${t.tecnica.nombre}» tiene variantes: ${variantes.join(', ')}. Pasa la que usa en «variante».`);
@@ -539,7 +543,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           extra: { type: 'integer' },
           motivo: { type: 'string' },
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
-          variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay.' },
+          variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre.' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta una de las 3 acciones.' },
           prestadas: {
             type: 'array',
@@ -727,6 +731,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       }
       return {
         tecnica: `${t.tecnica.nombre} (${t.tecnica.id})`,
+        ...(t.datos.requisito ? { requisito: t.datos.requisito } : {}),
         nivel: uso.nivel,
         efectos: uso.efectos.map(textoEfecto),
         ...(elegidas.length ? { mejoras: elegidas.map((m) => m.nombre) } : {}),
@@ -759,7 +764,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           mejoras: { type: 'array', items: { type: 'integer' } },
           numeros: ESQUEMA_NUMEROS,
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
-          variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…).' },
+          variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…) o si la ficha dice «Arrojadiza (forma)».' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta acción.' },
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
@@ -885,6 +890,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       return {
         npc: p?.nombre ?? npc,
         tecnica: `${t.tecnica.nombre} (${t.tecnica.id})`,
+        ...(t.datos.requisito ? { requisito: t.datos.requisito } : {}),
         nivel: uso.nivel,
         efectos: uso.efectos.map(textoEfecto),
         coste: uso.chakra,

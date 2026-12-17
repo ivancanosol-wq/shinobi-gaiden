@@ -7,7 +7,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 
 ### Jutsu base del árbol
 
-- **Entablar Taijutsu** (Taijutsu · Sin coste indicado · TAIJ101B)
+- **Entablar Taijutsu** (Taijutsu · 0 de Chakra · TAIJ101B)
   - Mecánica opcional cuerpo a cuerpo: se puede entablar con quien esté a tantos metros o menos como la Velocidad en m/s del usuario. Funciona como piedra, papel o tijera: Golpe Fuerte vence a Golpe Rápido, Agarre vence a Golpe Fuerte y Golpe Rápido vence a Agarre. Comparativa: Golpe Fuerte MFUEx2, Golpe Rápido MDESx2, Agarre MFUE+MDES; quien tiene ventaja suma MFUEx1. Quien gana aplica su Taijutsu. No se puede esquivar ni bloquear. Dentro del entablado, Golpe Rápido, Golpe Fuerte y Agarre no gastan cooldown. El primero en entablar declara su elección en un Hide (no es acción sigilosa) y se revela al resolver. Sigue activo mientras se mantenga la distancia; si se alejan, se rompe y entra en cooldown de 1 turno para ambos. Durante el entablado se pueden seguir usando las demás acciones (armas, jutsus, Taijutsu). Si usan ataques distintos y empatan, se anulan.
   - **Efecto:** [MFUEx1] de Ventaja en Comparativa
 
@@ -82,7 +82,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
   - **Efecto:** [7-MDES] de Sellos Mínimos
 - **Kansetsu Dageki** (Especialidad · Sin coste indicado · TAIJ302E)
   - Los Agarres del usuario hacen daño desde que se ejecutan y en los turnos siguientes, y pueden causar Lesión. En Entablar Taijutsu, tras un Agarre exitoso con ventaja, puede renunciar a la ventaja para causar una Lesión leve inmediata. Fuera del entablado, mientras mantiene el Agarre puede sacrificar el daño para aplicar Lesión, y su nivel se acumula turno tras turno sobre el mismo objetivo. Si el nivel de Lesión supera 35, pasa a ser una Lesión definitiva: una dislocación o un daño similar que inutiliza esa extremidad el resto de la misión.
-  - **Efecto:** [FUE/2] de Daño, [MFUEx1] de Lesión.
+  - **Efecto:** [FUE/2] de Daño - [MFUEx1] de Lesión
 - **Kōsoku Shime** (Especialidad · Nivel 1 · 15 de Chakra · TAIJ303E) — *en el foro aparece repetida como "Sekkō Inyō"; renombrada para la partida*
   - La primera vez que un oponente resiste un Agarre fuera de Entablar Taijutsu y va a liberarse, el usuario lo mantiene un turno más. Una vez por Agarre. Mientras el Agarre siga activo, puede pagar el coste extra de chakra de la técnica para causar una Lesión con torsiones y presión sobre articulaciones, músculos y huesos.
   - **Efecto:** [MFUEx1] de Lesión
@@ -238,16 +238,16 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 
 ### Rama 2
 
-- **Ataque Arrojadizo** (Bukijutsu · Nivel cero · 0 de Chakra · BUKI002R)
+- **Ataque Arrojadizo** (Bukijutsu · Nivel cero · 0 de Chakra · BUKI002R · Arrojadiza)
   - El usuario lanza a la vez tantas armas como cubra su Modificador de Destreza, pagando el Valor de Tamaño de cada una (1 pequeña, 2 mediana, 3 grande). Si dos armas arrojadizas del mismo Valor de Tamaño chocan en el aire, ambas se desvían. Para desviar un arma mayor con armas más pequeñas, estas deben superar entre todas su Valor de Tamaño. Cada arma adicional del lanzamiento sube +1 el nivel del jutsu base, como si fuera una mejora, y suma sus efectos y propiedades; gasta la munición de cada arma. A cambio, al lanzar varias armas no se pueden usar las mejoras del Ataque Arrojadizo.
   - **Efecto:** [FUE/2] de Daño - [MFUEx5] de Rango - [MDESx1] de Destreza para Valor de Tamaño
 
 **Especialidades**
 
-- **Shuriken Kage Bunshin No Jutsu** (Especialidad · Nivel 1 · 30 de Chakra · BUKI201E)
+- **Shuriken Kage Bunshin No Jutsu** (Especialidad · Nivel 1 · 30 de Chakra · BUKI201E · Arrojadiza)
   - Las armas lanzadas se multiplican en el aire y el lanzamiento se convierte en un ataque de área con varios impactos sobre uno o más objetivos. Duplica el Valor de Tamaño de las armas usadas (más bono de daño por tamaño) sin cambiar sus efectos. Las herramientas unidas a las armas (hilos, sellos explosivos) no se duplican, pero se aplican en toda el área. De forma pasiva, las armas pequeñas valen la mitad de su Valor de Tamaño al arrojarlas: el usuario lanza el doble por cada punto de Modificador de Destreza. Pueden impactar por separado, cada una con sus efectos, o chocar entre sí en vuelo para tomar trayectorias impredecibles, lo que hace sigiloso el ataque.
   - **Efecto:** [MDESx1] de Radio
-- **Kage Shuriken No Jutsu** (Especialidad · Nivel cero · Sin coste indicado · BUKI202E)
+- **Kage Shuriken No Jutsu** (Especialidad · Nivel cero · Sin coste indicado · BUKI202E · Arrojadiza)
   - El usuario hace un segundo lanzamiento idéntico al primero, 1 segundo después, oculto en la sombra del primer proyectil. Es una ofensiva sigilosa que llega tras la reacción del oponente al primer ataque. Las armas de ambos lanzamientos deben ser iguales y caber en el límite del Modificador de Destreza. El segundo cuesta lo mismo que el primero y no sube el nivel del jutsu: es una ofensiva aparte. De forma pasiva, las armas medianas ganan +1 a su Valor de Tamaño al ser arrojadas; no cuesta más lanzarlas, pero cuenta para choques, efectos e interacciones.
 - **Kōshoku No Sōjutsu** (Especialidad · Nivel cero · Sin coste indicado · BUKI203E)
   - El usuario empuña y arroja armas con su estadística de Fuerza, sin depender de los modificadores: necesita 25 de Fuerza para un arma mediana y 75 para una grande. Si no cumple los requisitos de Destreza y se basa solo en la Fuerza, lanza un arma cada vez. Le sirve cualquier mejora o jutsu que suba su Fuerza. De forma pasiva, un arma grande lanzada que impacta se clava en el terreno o en el cuerpo del objetivo y lo deja atrapado: para liberarse debe ganar una comparativa de Fuerza contra el usuario (puede usar técnicas de Resistencia o de refuerzo físico).
@@ -314,8 +314,8 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
   - Por cada turno que el usuario pasa bajo un control físico, su Fuerza aumenta. El aumento solo sirve para romper esa técnica y desaparece al liberarse. Tras liberarse queda exhausto: durante el turno siguiente no puede atacar ni usar técnicas ofensivas, solo moverse o defenderse.
   - **Efecto:** [MFUEx2] de Fuerza por Turno
 - **Ugoki** (Especialidad · Nivel 2 · 35 de Chakra, 25 de Chakra por Turno · RESI102E)
-  - Establece un umbral: si la diferencia entre la Inteligencia del enemigo y la Fuerza del usuario no lo supera, el control físico no es total y el usuario puede moverse, aunque con torpeza. En ese estado no puede defenderse ni hacer acciones ofensivas, técnicas o respuestas, con una excepción: si está a distancia cuerpo a cuerpo, puede ejecutar Taijutsu.
-  - **Efecto:** [MFUEx2] de Umbral - [MFUEx2] de Velocidad
+  - Establece un umbral: si la diferencia entre la Inteligencia del enemigo y la Fuerza del usuario no lo supera, el control físico no es total y el usuario puede moverse, aunque con torpeza. En ese estado no puede defenderse ni hacer acciones ofensivas, técnicas o respuestas, con una excepción: si está a distancia cuerpo a cuerpo, puede ejecutar Taijutsu. No da Velocidad: mientras se mueve bajo el control, pierde la que indica su Efecto, y la recupera al liberarse o al dejar de mantenerla.
+  - **Efecto:** [MFUEx2] de Umbral - [MFUEx2] de Velocidad Perdida
 - **Jihi** (Especialidad · Nivel cero · Sin coste indicado · RESI103E)
   - Estando atrapado, el usuario se hace daño a sí mismo a propósito (se fractura un dedo, se muerde, se golpea contra una superficie). La autolesión activa de inmediato su Instinto de Supervivencia: la Inteligencia de quien lo controla baja temporalmente. No lo libera por sí sola, pero facilita la liberación.
   - **Efecto:** [MFUE-7] de Velocidad por Autolesión
