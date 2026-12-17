@@ -371,10 +371,8 @@ describe('herramientas del narrador', () => {
     expect(tajuken.quita).toBe(nadie.quita - tajuken.r!.bukijutsu!);
     const konjiki = await recibe('Clan Konjiki', 'clan-iwa-konjiki', 'Kunai');
     expect(konjiki.quita).toBe(nadie.quita - konjiki.r!.cortes!);
-    // El senbon no hace Sangrado, pero se clava; el boomerang, ni una cosa ni la otra.
-    const contra = async (objeto: string) => (await recibe('Clan Nara', 'clan-konoha-nara', objeto)).quita - (await recibe('Clan Konjiki', 'clan-iwa-konjiki', objeto)).quita;
-    expect(await contra('Senbon')).toBe(konjiki.r!.cortes);
-    expect(await contra('Boomerang de Madera')).toBe(0);
+    // El senbon no hace Sangrado: no es corte ni clavada para el Konjiki.
+    expect((await recibe('Clan Konjiki', 'clan-iwa-konjiki', 'Senbon')).quita).toBe((await recibe('Clan Nara', 'clan-konoha-nara', 'Senbon')).quita);
   });
 
   it('resistencias de clan también en los NPC: por apellido o por ID, no por nombrar al clan (Ivan, 17-12-2026)', async () => {

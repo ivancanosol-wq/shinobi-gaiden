@@ -190,7 +190,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 17 de diciembre (motor, golpes aparte):** redes, haces, soles, flechas y series hacen cada una todo su Efecto y se esquivan o se bloquean una a una; el Kajosatsu escribe su reducción como «Reducción de Fuerza y Velocidad» (normas 14).
 
-**Decisión del 17 de diciembre (motor, armas):** cada arma dice su Uso en `objetos.md` (empuñar, arrojar, Taijutsu); Tajuken pasa a Resistencia a Bukijutsu, los cortes y clavadas de Konjiki son los golpes con Sangrado y los que cortan, clavan o perforan, y Maki para todas las armas (normas 14 y 15.1).
+**Decisión del 17 de diciembre (motor, armas):** cada arma dice su Uso en `objetos.md` (empuñar, arrojar, Taijutsu); Tajuken pasa a Resistencia a Bukijutsu, los cortes y clavadas de Konjiki son los golpes con Sangrado y Maki para todas las armas (normas 14 y 15.1).
 
 **Decisión del 17 de diciembre (motor, Miroku y Ugoki):** «Resistencia a Aliados» (Miko Okage) para el daño de todo su bando, él incluido, antes que la Vida; con Ugoki, un control físico que gana por no más que su Umbral no es total: se mueve con torpeza y pierde la Velocidad de la técnica (normas 13.8 y 14).
 

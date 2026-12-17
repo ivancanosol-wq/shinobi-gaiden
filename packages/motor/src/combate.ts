@@ -8,7 +8,6 @@
  * las técnicas y las normas. El estado del combate se guarda en la misión.
  */
 import type { ModoArma } from "./armas.js";
-import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "./cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "./atributos.js";
 import { tirarDado, type Aleatorio } from "./dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "./pasivas.js";
@@ -39,8 +38,6 @@ export interface TecnicaLanzada {
   golpeados?: string[];
   /** Va con armas: empuñadas o arrojadas (armas.ts). */
   arma?: ModoArma;
-  /** Alguna de sus armas se clava aunque no haga Sangrado (senbon, flechas). */
-  clava?: boolean;
   /** Su elemento, si no se ve en la naturaleza («Especialidad» de Katon, «Yōton: Kagandan»…): elementoDeTecnica en el backend. */
   elemento?: string;
   /** Enjambres Kamizuru que manda (si pierden un choque, mueren). */
@@ -2790,9 +2787,8 @@ export function modoArmaDe(t: Pick<TecnicaLanzada, "id" | "naturaleza" | "arma">
   return /^BUKI(002R|20\dE)$/.test(t.id) ? "arrojadiza" : "empuñada";
 }
 
-/** Cortes y clavadas: lo que hace Sangrado, las técnicas que cortan o perforan (cortes.ts) y las armas que se clavan (Ivan, 17-12-2026). */
-export const cortaOClava = (t: Pick<TecnicaLanzada, "id" | "nombre" | "efectos" | "clava">) =>
-  !!t.clava || TECNICAS_QUE_CORTAN.has(t.id) || VARIANTE_QUE_CORTA.test(t.nombre) || valorDe(t.efectos, /^de sangrado$/) > 0;
+/** Cortes y clavadas: los golpes que hacen Sangrado (Ivan, 17-12-2026). */
+export const cortaOClava = (t: Pick<TecnicaLanzada, "efectos">) => valorDe(t.efectos, /^de sangrado$/) > 0;
 
 const RESISTE: Record<"veneno" | "sangrado" | "katon" | "bukijutsu" | "cortes", RegExp> = {
   bukijutsu: /^de resistencia a bukijutsu$/,
