@@ -348,6 +348,33 @@ describe('herramientas del narrador', () => {
     await expect(h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', cantidad: 0 })).rejects.toThrow(/1 o más/);
   });
 
+  it('armas con los textos de verdad: Uso de cada una y resistencias de Tajuken y Konjiki (Ivan, 17-12-2026)', async () => {
+    const { catalogoTienda } = await import('../tienda.js');
+    const armas = (await catalogoTienda(rutaDocs)).filter((o) => o.categoria !== 'herramientas');
+    expect(armas.filter((o) => !o.uso).map((o) => o.nombre)).toEqual([]);
+    const rival = { nombre: 'Bandido', miembros: 1, rasgos: [], FUE: 50, DES: 50, CCK: 50, INT: 10, salud: 30, velocidad: 10, tenketsu: 10, sigilo: 10 };
+    const recibe = async (arbol: string, documento: string, objeto: string) => {
+      const { h, estado } = preparar({ arboles: [{ arbol, documento, ramas: [{ rama: 1, nivel: 0, mejoras: [] }] }] });
+      await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+      await h('empezar_combate').ejecutar({ rivales: [rival] });
+      const yo = (estado.mision!.estado.combate as { participantes: { nombre: string; vida: number; resistencias?: { bukijutsu?: number; cortes?: number } }[] }).participantes[0]!;
+      await expect(h('tecnica_npc').ejecutar({ npc: 'Bandido', id: 'BUKI001R', mejoras: [], objetos: ['Shuriken'] })).rejects.toThrow(/no se puede empuñar/);
+      const antes = yo.vida;
+      await h('tecnica_npc').ejecutar({ npc: 'Bandido', id: 'BUKI002R', mejoras: [], objetos: [objeto] });
+      await h('resolver_ataque').ejecutar({ atacante: 'Bandido', objetivo: yo.nombre, defensa: 'ninguna' });
+      return { quita: antes - yo.vida, r: yo.resistencias };
+    };
+    const nadie = await recibe('Clan Nara', 'clan-konoha-nara', 'Kunai');
+    expect(nadie.r).toBeUndefined();
+    const tajuken = await recibe('Clan Tajuken', 'clan-kumo-tajuken', 'Kunai');
+    expect(tajuken.r!.bukijutsu).toBeGreaterThan(0);
+    expect(tajuken.quita).toBe(nadie.quita - tajuken.r!.bukijutsu!);
+    const konjiki = await recibe('Clan Konjiki', 'clan-iwa-konjiki', 'Kunai');
+    expect(konjiki.quita).toBe(nadie.quita - konjiki.r!.cortes!);
+    // El senbon no hace Sangrado: no es corte ni clavada para el Konjiki.
+    expect((await recibe('Clan Konjiki', 'clan-iwa-konjiki', 'Senbon')).quita).toBe((await recibe('Clan Nara', 'clan-konoha-nara', 'Senbon')).quita);
+  });
+
   it('redes, haces y soles: cada uno es un golpe aparte, con su defensa (Ivan, 17-12-2026)', async () => {
     const { h, estado, partida } = preparar({ arboles: [{ arbol: 'Clan Pakura', documento: 'clan-suna-pakura', ramas: [{ rama: 2, nivel: 3, mejoras: [] }], especialidades: ['Shakuton: Kajosatsu'] }] });
     partida.ficha!.exp = 1_000_000; // nivel máximo: la técnica es de nivel 4

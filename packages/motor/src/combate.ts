@@ -7,6 +7,7 @@
  * lo que hará el PJ, y narra; el motor enfrenta las acciones con los números de
  * las técnicas y las normas. El estado del combate se guarda en la misión.
  */
+import type { ModoArma } from "./armas.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "./atributos.js";
 import { tirarDado, type Aleatorio } from "./dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "./pasivas.js";
@@ -35,6 +36,8 @@ export interface TecnicaLanzada {
   golpesDados?: Record<string, number>;
   /** A quiénes ha llegado ya al cuerpo algún golpe de este lanzamiento. */
   golpeados?: string[];
+  /** Va con armas: empuñadas o arrojadas (armas.ts). */
+  arma?: ModoArma;
   /** Su elemento, si no se ve en la naturaleza («Especialidad» de Katon, «Yōton: Kagandan»…): elementoDeTecnica en el backend. */
   elemento?: string;
 }
@@ -131,7 +134,12 @@ export interface Participante {
   invocador?: string;
   invocacion?: DatosInvocacion;
   /** Resistencias que da su ficha (pasivas): restan al efecto al recibirlo (Ivan, 14-12-2026). */
-  resistencias?: { veneno?: number; sangrado?: number; katon?: number };
+  resistencias?: { veneno?: number; sangrado?: number; katon?: number; bukijutsu?: number; cortes?: number };
+  /**
+   * Barreras contra armas (Ivan, 17-12-2026): «Resistencia a Armas» (Butsuri Yohishi) para lo
+   * empuñado y lo arrojado; «a Proyectiles» (Henkyaku, Kinuzu), solo lo arrojado. Hasta el final del turno.
+   */
+  escudoArmas?: { valor: number; soloArrojadizas: boolean; tecnica: string }[];
   /** Resistencia contra ninjutsu elemental: para ese daño antes que la Vida. */
   escudoElemental?: number;
   /** Medidores de clan (decisión de Ivan, 16-12-2026): Gordura (Akimichi), Hidratación (Hōzuki), Furor (Shijin). */
@@ -1040,6 +1048,12 @@ export function registrarTecnica(
     for (const q of a) q.escudo = (q.escudo ?? 0) + aAliados;
     notas.push(`${t.nombre}: ${aAliados} de Resistencia al daño para ${a.map((x) => x.nombre).join(", ")}: para el daño antes que la Vida`);
   }
+  for (const [re, soloArrojadizas] of [[/^de resistencia a armas$/, false], [/^de resistencia a proyectiles( fisicos)?$/, true]] as const) {
+    const valor = valorDe(t.efectos, re);
+    if (valor <= 0) continue;
+    p.escudoArmas = [...(p.escudoArmas ?? []).filter((x) => x.tecnica !== t.nombre), { valor, soloArrojadizas, tecnica: t.nombre }];
+    notas.push(`${t.nombre}: para ${valor} de daño de armas ${soloArrojadizas ? "arrojadas" : "empuñadas o arrojadas"} hasta el final del turno`);
+  }
   const elemental = valorDe(t.efectos, /^de resistencia contra (el )?ninjutsu elemental$/);
   if (elemental > 0) {
     p.escudoElemental = (p.escudoElemental ?? 0) + elemental;
@@ -1319,6 +1333,20 @@ function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: Te
   let manta: string | undefined;
   // Resistencia a Katon (Pakura; Ivan, 16-12-2026): pasiva, resta a cada golpe de Katon.
   if (t && p.resistencias?.katon && elementoLanzada(t).includes("katon")) daño = Math.max(0, daño - p.resistencias.katon);
+  if (t && daño > 0) {
+    // Resistencia a Bukijutsu (Tajuken) y a Cortes y Clavadas (Konjiki): pasivas, restan a cada golpe de los suyos.
+    if (p.resistencias?.bukijutsu && esBukijutsu(t)) daño = Math.max(0, daño - p.resistencias.bukijutsu);
+    if (p.resistencias?.cortes && cortaOClava(t)) daño = Math.max(0, daño - p.resistencias.cortes);
+    // Barreras contra armas: si lo paran entero, el arma no llega al cuerpo y no hay efectos.
+    for (const b of p.escudoArmas ?? []) {
+      if (!daño || !modoArmaDe(t) || (b.soloArrojadizas && modoArmaDe(t) !== "arrojadiza")) continue;
+      const para = Math.min(b.valor, daño);
+      b.valor -= para;
+      daño -= para;
+      if (!daño) efectos = [];
+    }
+    if (p.escudoArmas) p.escudoArmas = p.escudoArmas.filter((b) => b.valor > 0);
+  }
   // Resistencia contra ninjutsu elemental: para ese daño antes que la Vida (Ivan, 14-12-2026).
   if (t && esElemental(t) && p.escudoElemental && daño > 0) {
     const para = Math.min(p.escudoElemental, daño);
@@ -1844,6 +1872,7 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
   }
   for (const p of c.participantes) {
     p.regenerado = false;
+    delete p.escudoArmas; // las barreras contra armas duran 1 turno
     p.acciones = 0;
     p.hides = 0;
     avisos.push(...finDeTurnoSenjutsu(p));
@@ -1948,6 +1977,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (p.esquiva) partes.push(`Esquiva nivel ${p.esquiva.nivel} (${p.esquiva.potencial} de potencial)`);
       if (p.bloqueo) partes.push(`Bloqueo ${p.bloqueo.resistencia}`);
       if (p.miembros) partes.push(`grupo: ${enPie(p)} de ${p.miembros} en pie (${accionesMaximas(p)} acciones por turno)`);
+      for (const b of p.escudoArmas ?? []) partes.push(`${b.tecnica}: ${b.valor} contra armas${b.soloArrojadizas ? " arrojadas" : ""}`);
       if (p.tamano) partes.push(p.tamano === "gigante" ? `Gigante (Escudo ${p.escudo ?? 0})` : "Diminuto");
       const sj = (p.esPJ || verRivales) && textoSenjutsu(p);
       if (sj) partes.push(sj);
@@ -2197,6 +2227,7 @@ export function quienAplica(tipo: string): string | null {
   if (tipoNoDaño(tipo)) return / en ataques /i.test(tipo) ? "bono" : "contraataque";
   if (/^resistencia$/.test(t)) return "resistencia";
   if (/^resistencia a aliados$/.test(t)) return "resistencia a aliados";
+  if (/^resistencia a (armas|proyectiles( fisicos)?|bukijutsu|cortes y clavadas)$/.test(t)) return "resistencia a armas";
   if (/^comparativa$/.test(t) || comparativaPropia({ efectos: e } as TecnicaLanzada, "control_fisico")) return "comparativa";
   if (claseBono(e[0]!)) return "bono";
   if (/ de aliados$/.test(t) && partesDeMejora(t.replace(/ de aliados$/, ""), 1).length) return "mejora a aliados";
@@ -2700,7 +2731,22 @@ export function elementoLanzada(t: Pick<TecnicaLanzada, "naturaleza" | "elemento
   return normal(t.elemento ?? (/ton\b/i.test(t.naturaleza) ? t.naturaleza : "")).trim();
 }
 
-const RESISTE: Record<"veneno" | "sangrado" | "katon", RegExp> = {
+/** Golpe de Bukijutsu: la técnica lo es o va con armas. */
+export const esBukijutsu = (t: Pick<TecnicaLanzada, "id" | "naturaleza" | "arma">) => !!t.arma || /bukijutsu/.test(normal(t.naturaleza)) || /^BUKI\d/.test(t.id);
+
+/** Arma empuñada o arrojada con la que golpea. «Todas las armas son arrojadas o empuñadas» (Ivan, 17-12-2026). Usar solo herramientas no es un arma. */
+export function modoArmaDe(t: Pick<TecnicaLanzada, "id" | "naturaleza" | "arma">): ModoArma | null {
+  if (t.arma) return t.arma;
+  if (t.id === "BUKI003R" || !esBukijutsu(t)) return null;
+  return /^BUKI(002R|20\dE)$/.test(t.id) ? "arrojadiza" : "empuñada";
+}
+
+/** Cortes y clavadas: los golpes que hacen Sangrado (Ivan, 17-12-2026). */
+export const cortaOClava = (t: Pick<TecnicaLanzada, "efectos">) => valorDe(t.efectos, /^de sangrado$/) > 0;
+
+const RESISTE: Record<"veneno" | "sangrado" | "katon" | "bukijutsu" | "cortes", RegExp> = {
+  bukijutsu: /^de resistencia a bukijutsu$/,
+  cortes: /^de resistencia a cortes y clavadas$/,
   katon: /^de resistencia a katon$/,
   veneno: /^de resistencia al veneno$/,
   sangrado: /^de resistencia al sangrado$/,
@@ -2742,5 +2788,8 @@ export function resistenciasDeFicha(efectos: EfectoCalculado[]): Participante["r
   const veneno = valorDe(efectos, RESISTE.veneno);
   const sangrado = valorDe(efectos, RESISTE.sangrado);
   const katon = valorDe(efectos, RESISTE.katon);
-  return veneno || sangrado || katon ? { ...(veneno ? { veneno } : {}), ...(sangrado ? { sangrado } : {}), ...(katon ? { katon } : {}) } : undefined;
+  const bukijutsu = valorDe(efectos, RESISTE.bukijutsu);
+  const cortes = valorDe(efectos, RESISTE.cortes);
+  const r = { ...(veneno ? { veneno } : {}), ...(sangrado ? { sangrado } : {}), ...(katon ? { katon } : {}), ...(bukijutsu ? { bukijutsu } : {}), ...(cortes ? { cortes } : {}) };
+  return Object.keys(r).length ? r : undefined;
 }

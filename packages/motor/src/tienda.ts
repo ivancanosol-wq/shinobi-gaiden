@@ -27,6 +27,8 @@ export interface ObjetoCatalogo {
   precio: number;
   descripcion: string;
   efectos: string[];
+  /** Cómo se ataca con el arma, como lo dice objetos.md («Empuñar y arrojar»); las herramientas no lo llevan. */
+  uso?: string;
 }
 
 export interface ObjetoLlevado {
@@ -90,8 +92,10 @@ export function leerCatalogo(md: string): ObjetoCatalogo[] {
     if (!tamano || noVenta || precioCatalogo <= 0) continue;
     const efectosLinea = texto.find((t) => t.startsWith("**Efectos:**")) ?? "";
     const municion = municionTxt ? Number(municionTxt.replace(/\D/g, "")) || 1 : 1;
+    const uso = partes.find((p) => p.startsWith("Uso:"))?.slice(4).trim();
     objetos.push({
       nombre: nom[1]!.trim(),
+      ...(uso ? { uso } : {}),
       categoria,
       tamano,
       municion,

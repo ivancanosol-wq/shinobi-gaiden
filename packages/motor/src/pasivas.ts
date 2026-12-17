@@ -118,7 +118,11 @@ export function costeConPasivas(
   const base = modo === "activar" ? datos.coste.activacion : datos.coste.porTurno;
   // «10 de Chakra por Enjambre»: el coste lo pone cada unidad (unidades.ts), aquí 0.
   const porUnidad = modo === "activar" && costePorUnidad(datos.coste.texto) > 0;
-  if (base === null && extra <= 0 && !porUnidad) {
+  // «Sin coste» en un jutsu de árbol (Ataque Arrojadizo, Uso De Herramientas, Resistencia Física,
+  // Entablar Taijutsu…): se lanza gratis y solo se pagan sus mejoras. En las especialidades, el motor
+  // sigue preguntando: muchas son pasivas o cobran de otra forma.
+  const gratis = modo === "activar" && /^sin coste/i.test(datos.coste.texto) && !/^(especialidad|pasiva)/i.test(datos.naturaleza);
+  if (base === null && extra <= 0 && !porUnidad && !gratis) {
     return {
       motivo:
         modo === "mantener"

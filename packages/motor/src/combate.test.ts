@@ -1101,6 +1101,38 @@ describe("bonos de las técnicas (patrones 17 y 18; Ivan, 16-12-2026)", () => {
     expect(finDeTurno(c)).toContainEqual("Shiro pierde la mejora de SHIJ002R.");
     expect([atributosEnCombate(s).DES, s.cuerpoActual.velocidad]).toEqual([des, vel]);
   });
+  it("armas: Tajuken, Konjiki y las barreras de Maki y Kinuzu (Ivan, 17-12-2026)", () => {
+    expect(resistenciasDeFicha([{ valor: 3, tipo: "de Resistencia a Bukijutsu" }, { valor: 4, tipo: "de Resistencia a Cortes y Clavadas" }])).toEqual({ bukijutsu: 3, cortes: 4 });
+    const golpe = (resistencias: Participante["resistencias"], t: Partial<TecnicaLanzada>, barrera?: string) => {
+      const c = empezarCombate(pj, [ren]);
+      const [t0, r] = c.participantes as [Participante, Participante];
+      if (resistencias) t0.resistencias = resistencias;
+      if (barrera) registrarTecnica(t0, deDoc("MAKI101E", "Especialidad", barrera));
+      r.ultima = { id: "X001R", nombre: "Golpe", naturaleza: "Ninjutsu", nivel: 1, efectos: [{ valor: 10, tipo: "de Daño" }], ...t };
+      const res = resolverAtaque(c, "Ren", "Takeo", "ninguna");
+      if ("motivo" in res) throw new Error(res.motivo);
+      return { quita: t0.vidaMax - t0.vida, efectos: res.efectos.length, c, t0 };
+    };
+    const corte = [{ valor: 10, tipo: "de Daño" }, { valor: 2, tipo: "de Sangrado" }];
+    // Tajuken: Bukijutsu o cualquier golpe con armas.
+    expect(golpe({ bukijutsu: 3 }, { naturaleza: "Bukijutsu", id: "BUKI001R" }).quita).toBe(7);
+    expect(golpe({ bukijutsu: 3 }, { arma: "arrojadiza" }).quita).toBe(7);
+    expect(golpe({ bukijutsu: 3 }, {}).quita).toBe(10);
+    // Konjiki: los que hacen Sangrado.
+    expect(golpe({ cortes: 4 }, { efectos: corte }).quita).toBe(6);
+    expect(golpe({ cortes: 4 }, { arma: "empuñada" }).quita).toBe(10);
+    // Maki: toda arma; si la para entera, sin efectos. Kinuzu: solo lo arrojado.
+    const armas = "[12] de Resistencia a Armas";
+    expect(golpe(undefined, { arma: "empuñada", efectos: corte }, armas)).toMatchObject({ quita: 0, efectos: 0 });
+    expect(golpe(undefined, { arma: "arrojadiza" }, "[6] de Resistencia a Armas").quita).toBe(4);
+    expect(golpe(undefined, {}, armas).quita).toBe(10);
+    expect(golpe(undefined, { arma: "empuñada" }, "[12] de Resistencia a Proyectiles Físicos").quita).toBe(10);
+    const k = golpe(undefined, { arma: "arrojadiza" }, "[12] de Resistencia a Proyectiles Físicos");
+    expect(k.quita).toBe(0);
+    expect(k.t0.escudoArmas![0]!.valor).toBe(2);
+    finDeTurno(k.c);
+    expect(k.t0.escudoArmas).toBeUndefined();
+  });
   it("Miko Okage: Resistencia a Aliados, escudo para su bando con él o para los que diga", () => {
     const c = empezarCombate(pj, [ren, { ...ren, nombre: "Shiro" }]);
     const [r, s, t] = ["Ren", "Shiro", "Takeo"].map((n) => buscarParticipante(c, n)!) as [Participante, Participante, Participante];

@@ -219,8 +219,6 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           nombre: x.nombre,
           efectos: efectosDeTexto(x.efecto),
         }));
-        const r = resistenciasDeFicha(pasivas.flatMap((x) => x.efectos));
-        if (r) pj.resistencias = r;
         // Pasivas que suben siempre una estadística (Jinsoku: Velocidad).
         aplicarPasivasPermanentes(pj, pasivas);
         // Bonos de Daño de sus pasivas (Kyodai Sensu: +Daño a sus Fuuton), todo el combate.
@@ -228,6 +226,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         // Contraataques de su jutsu base (Origami: quien le golpea cuerpo a cuerpo se hiere), todo el combate.
         const bases = (await basesDelPJ(f, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
         pj.efectos.push(...contraataquesDeFicha(bases));
+        // Tajuken y Konjiki: su jutsu base no es «Pasiva», pero su Resistencia a Bukijutsu o a Cortes y Clavadas vale siempre (Ivan, 17-12-2026).
+        const deBase = bases.flatMap((x) => x.efectos).filter((e) => /^de resistencia a (bukijutsu|cortes y clavadas)$/i.test(e.tipo));
+        const r = resistenciasDeFicha([...pasivas.flatMap((x) => x.efectos), ...deBase]);
+        if (r) pj.resistencias = r;
         // Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026).
         prepararRecursos(pj, bases.map((x) => x.id.slice(0, 4)));
       }

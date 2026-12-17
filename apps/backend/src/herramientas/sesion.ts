@@ -50,6 +50,7 @@ import {
   usoTecnicaSuelta,
   type UsoSuelta,
   nivelMaxTecnica,
+  type ModoArma,
   type TecnicaLanzada,
   tirarDado,
   pruebaAtributo,
@@ -148,9 +149,9 @@ function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
   return uno !== null && turnoPorUnidad(t.datos.coste.texto) && typeof cantidad === 'number' ? uno * cantidad : uno;
 }
 
-function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; golpes?: number }, atr?: Atr): TecnicaLanzada {
+function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; golpes?: number; arma?: ModoArma }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}) };
+  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.arma ? { arma: uso.arma } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -280,14 +281,15 @@ async function armasDeUso(
   nivel: number,
   conMejoras: boolean,
   inventario: Inventario | null,
-): Promise<{ efectos: EfectoCalculado[]; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
+  especialidades: readonly string[],
+): Promise<{ efectos: EfectoCalculado[]; modo?: ModoArma; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
   const catalogo = await catalogoTienda(rutaDocs);
   const objetos = nombres.map((n) => {
     const o = buscarObjeto(catalogo, n);
     if (!o) throw new ErrorHerramienta(`«${n}» no está en objetos.md.`);
     return o;
   });
-  const uso = usoDeArmas(tecnica, objetos, atr, nivel, conMejoras);
+  const uso = usoDeArmas(tecnica, objetos, atr, nivel, conMejoras, especialidades);
   if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
   let inv = inventario;
   if (inv) {
@@ -303,7 +305,7 @@ async function armasDeUso(
       throw new ErrorHerramienta(error instanceof Error ? error.message : 'Munición no válida');
     }
   }
-  return { efectos: uso.efectos, nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.map((g) => `${g.cantidad} ${g.nombre}`) };
+  return { efectos: uso.efectos, ...(uso.modo ? { modo: uso.modo } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.map((g) => `${g.cantidad} ${g.nombre}`) };
 }
 
 async function guardarInventario(ctx: ContextoHerramientas, f: ReturnType<typeof ficha>, inv: Inventario): Promise<void> {
@@ -322,7 +324,7 @@ function declaradas(v: unknown): string[] {
 }
 
 const DESCRIPCION_OBJETOS =
-  'Armas y herramientas de objetos.md que usa en esta ofensiva, una vez por unidad («Kunai», «Kunai», «Sello explosivo»): con Ataque Empuñado (BUKI001R), Ataque Arrojadizo (BUKI002R) o Uso De Herramientas (BUKI003R). El motor comprueba el Valor de Tamaño, suma el daño por tamaño y los efectos del objeto y gasta la munición (las empuñadas no se gastan).';
+  'Armas y herramientas de objetos.md que usa en esta ofensiva, una vez por unidad («Kunai», «Kunai», «Sello explosivo»): con Ataque Empuñado (BUKI001R), Ataque Arrojadizo (BUKI002R) o Uso De Herramientas (BUKI003R). El motor comprueba si el arma se empuña o se arroja (su «Uso» en objetos.md: un kunai, las dos; un shuriken, solo arrojado) y el Valor de Tamaño, suma el daño por tamaño y los efectos del objeto y gasta la munición (las empuñadas no se gastan; del Arco y Flechas, una flecha por cada vez que lo nombres).';
 
 const DESCRIPCION_CON =
   'Especialidades que declara en este uso y que tiene: Rensoku Dageki (TAIJ103E, Golpe Rápido encadenado fuera del entablado), Uke Nagashi (TAIJ101E, en el entablado), Kaiten (HYUG201E, una vez por combate), Raikyū con el número de esferas («RAIT102E:3»). Solo en combate.';
@@ -691,7 +693,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let armasPJ: Awaited<ReturnType<typeof armasDeUso>> | null = null;
       if (nombresObj.length) {
         const inv = (await compradorDe(f as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs)).inventario;
-        armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv);
+        armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv, await especialidadesDelPJ(f.datos, ctx.rutaDocs));
         uso.nivel += armasPJ.nivelExtra;
         if (uso.nivel > Math.min(NIVEL_MAXIMO_JUTSU, tope)) throw new ErrorHerramienta(`Con tantas armas el jutsu sería de nivel ${uso.nivel}; su máximo es ${Math.min(NIVEL_MAXIMO_JUTSU, tope)} (normas 10 y 13.3).`);
         uso.efectos = sumarEfectos([uso.efectos, armasPJ.efectos]);
@@ -711,7 +713,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (gratis) uso.chakra = 0;
         pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         nuevoChakra = yo.chakra;
-        espT = registrarTecnica(yo, lanzada(t, uso, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
+        espT = registrarTecnica(yo, lanzada(t, { ...uso, arma: armasPJ?.modo }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
         if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else {
@@ -856,7 +858,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const objN = nombresDeObjetos(d.objetos);
       let armasN: Awaited<ReturnType<typeof armasDeUso>> | null = null;
       if (objN.length) {
-        armasN = await armasDeUso(ctx.rutaDocs, objN, t.tecnica.id, atr, uso.nivel, elegidas.length > 0, null);
+        armasN = await armasDeUso(ctx.rutaDocs, objN, t.tecnica.id, atr, uso.nivel, elegidas.length > 0, null, p?.especialidades ?? []);
         uso.nivel += armasN.nivelExtra;
         if (uso.nivel > NIVEL_MAXIMO_JUTSU) throw new ErrorHerramienta(`Con tantas armas el jutsu sería de nivel ${uso.nivel}; el máximo es ${NIVEL_MAXIMO_JUTSU} (normas 13.3).`);
         uso.efectos = sumarEfectos([uso.efectos, armasN.efectos]);
@@ -872,7 +874,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
         if (gratisP) uso.chakra = 0;
         pagarChakra(pagador!, uso.chakra); // la invocación gasta el Chakra de su invocador
-        espP = registrarTecnica(p, lanzada(t, uso, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        espP = registrarTecnica(p, lanzada(t, { ...uso, arma: armasN?.modo }, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else if (!combate) await recordarCuracion(ctx, guardado?.nombre ?? npc, uso.efectos);

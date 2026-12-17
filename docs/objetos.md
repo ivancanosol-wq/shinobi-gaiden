@@ -1,6 +1,6 @@
 # Objetos (Shinobi Gaiden)
 
-Tamaño: Chico = 1 punto de inventario y Valor de Tamaño 1; Mediano = 2; Grande = 3. «Munición» = usos o unidades por compra.
+Tamaño: Chico = 1 punto de inventario y Valor de Tamaño 1; Mediano = 2; Grande = 3. «Munición» = usos o unidades por compra. «Uso» = cómo se ataca con el arma: empuñar (Ataque Empuñado), arrojar (Ataque Arrojadizo) o en los golpes de Taijutsu; hay armas que valen para varias.
 
 **Precio:** los precios de este catálogo se **dividen entre 4** (redondeando hacia abajo) y se pagan en Ryos (normas, sección 15.5).
 
@@ -8,56 +8,56 @@ Tamaño: Chico = 1 punto de inventario y Valor de Tamaño 1; Mediano = 2; Grande
 ## Arrojadizas
 
 ### Boomerang de Madera
-Chico · Precio: 1.470 ryos · Munición: 1
+Chico · Precio: 1.470 ryos · Munición: 1 · Uso: Arrojar
 
 El Boomerang de Madera es considerado por muchos un simple juguete; sin embargo, su versatilidad va mucho más allá. Con la fuerza suficiente, puede alcanzar distancias mayores que la mayoría de las armas arrojadizas convencionales y, gracias a su diseño, regresar a la mano de su usuario al describir una amplia curva durante su trayectoria. Aunque no posee un gran poder destructivo, su comportamiento lo convierte en un arma difícil de anticipar y especialmente útil para quienes saben aprovechar sus posibilidades. Debido a la naturaleza errática de su vuelo, resulta complicado predecir su recorrido, ya que no siempre se dirige directamente hacia el objetivo y puede realizar curvas con facilidad, llegando incluso a impactar durante su trayecto de regreso y aprovechando puntos ciegos. Esto le permite aumentar el sigilo de su ejecución e incluso ocultar parte de su trayectoria si deja de ser observado directamente. Aun así, sigue siendo un arma de madera, por lo que su capacidad de causar daño es limitada.
 
 **Efectos:** [MDESx1] de Lesión · [MDESx1] de Sigilo · Puede Regresar al usuario
 
 ### Chakram
-Chico · Precio: 1.470 ryos · Munición: 3
+Chico · Precio: 1.470 ryos · Munición: 3 · Uso: Arrojar y Taijutsu
 
 Arma arrojadiza con forma de circunferencia metálica de aproximadamente 20 cm de diámetro, con filo a lo largo de todo su perímetro exterior, salvo por una pequeña sección sin filo que permite sujetarlo de forma segura. Su diseño ligero y equilibrado lo convierte en un proyectil eficaz, capaz de causar cortes limpios y veloces al ser lanzado. Cuando se empuña, el filo del chakram queda alineado por sobre los nudillos, lo que lo diferencia de las armas convencionales como cuchillos o espadas. Debido a esta particularidad, el chakram no puede usarse como un arma cuerpo a cuerpo tradicional, pero sí permite potenciar los ataques de Taijutsu realizados con la mano que lo sostiene, añadiendo capacidad de corte al impacto físico sin interferir con la técnica marcial.
 
 **Efectos:** [MFUEx1] de Lesión · [MDESx1] de Sangrado · Compatible con golpes de Taijutsu
 
 ### Fūma Shuriken
-Mediano · Precio: 3.185 ryos · Munición: 1
+Mediano · Precio: 3.185 ryos · Munición: 1 · Uso: Empuñar y arrojar
 
 Arma arrojadiza de gran tamaño compuesta por cuatro hojas con filos anchos y letales. Existen dos variantes comunes: una versión rígida, de estructura sólida, y otra desplegable, que permite plegar sus hojas para facilitar el transporte y almacenamiento. Ambas presentan el mismo nivel de letalidad y funcionalidad en combate. Su uso provoca sangrado severo y lesiones graves debido al tamaño y forma de sus hojas, diseñadas no solo para cortar, sino también para desgarrar. Además, puede ser empuñada con naturalidad, girándola con una mano antes del ataque, lo que la convierte en una amenaza tanto a corta como a larga distancia. Ya sea lanzada con fuerza o utilizada en combate cercano, la Fūma Shuriken es una herramienta devastadora en manos hábiles.
 
 **Efectos:** [MDESx1] de Sangrado · [MFUEx1] de Sangrado · [MFUEx2] de Lesión
 
 ### Kunai
-Chico · Precio: 980 ryos · Munición: 3
+Chico · Precio: 980 ryos · Munición: 3 · Uso: Empuñar y arrojar
 
 Arma ninja de tamaño reducido, con forma de daga de hoja ancha y punta aguda. En uno de sus extremos posee un anillo circular que facilita un agarre rápido y seguro, permitiendo cambiar entre lanzamiento y combate cuerpo a cuerpo con fluidez. Su uso arrojadizo provoca sangrado moderado y lesiones leves en el objetivo al impactar, siendo ideal para hostigar o debilitar a distancia. Sin embargo, cuando es un ataque empuñado, la lesión que provoca el arma es mayor al que provoca cuando es lanzado, convirtiéndola en una herramienta letal y versátil.
 
 **Efectos:** [MDESx2] de Sangrado · [MFUEx1] de Lesión · [MFUEx1] de Lesión (Solo Ataque Empuñado)
 
 ### Kunai Granada
-Grande · Precio: 4.410 ryos · Munición: 1
+Grande · Precio: 4.410 ryos · Munición: 1 · Uso: Arrojar (empuñar solo con un enlace)
 
 La Granada Kunai es un arma que, por sus características, solo puede utilizarse de manera arrojadiza para infligir su daño o, si el usuario posee un enlace (como cadenas) con ella, emplearse también como arma empuñada y arrojadiza mediante dicho vínculo. Consiste en una enorme esfera de metal con múltiples hojas de kunai sobresaliendo de ella, aunque en su interior oculta un mecanismo que puede activarse mediante un enlace, un hilo metálico o cualquier otro detonador de trampas. Al hacerlo, todas sus hojas son expulsadas simultáneamente, dañando a todos los objetivos que se encuentren en un área pequeña a su alrededor. Debido al considerable peso del arma y de su mecanismo, su efectividad depende principalmente de la fuerza del usuario para manipularla, siendo un arma que prácticamente no requiere destreza. Una vez expulsadas todas sus hojas, la Granada Kunai seguirá pudiendo utilizarse, aunque pasará a infligir únicamente daño de Lesión, perdiendo por completo su capacidad de provocar daño de Corte. De forma opcional, el arma puede mantenerse con las hojas retraídas dentro de la esfera antes de desplegarlas, en cuyo caso cualquier impacto que produzca también será considerado daño de Lesión hasta revelar sus pinchos. Si la esfera es detonada junto a un Sello Explosivo, su mecanismo interno quedará completamente destruido y no podrá volver a utilizarse durante el resto del combate. Sin embargo, durante la explosión aportará tanto su Lesión como su Sangrado al daño del sello, además de aumentar el radio de la explosión en los metros que el arma cubre de forma natural, convirtiendo esta combinación en uno de los recursos explosivos más peligrosos del mundo shinobi.
 
 **Efectos:** [MFUEx3] de Sangrado o Lesión · Empuñada solo con Enlace · [MFUEx1] de Radio
 
 ### Senbon
-Chico · Precio: 490 ryos · Munición: 10
+Chico · Precio: 490 ryos · Munición: 10 · Uso: Arrojar
 
 Agujas metálicas extremadamente finas de aproximadamente 15 cm de largo, diseñadas exclusivamente como armas arrojadizas de alta precisión. No pueden ser empuñadas, ya que su forma delgada y liviana las hace ineficaces en combate cuerpo a cuerpo. Al clavarse, no provocan sangrado abundante, sino que están pensadas para lesionar músculos o zonas nerviosas, dificultando el movimiento del oponente. Cuando se lanzan desde el sigilo, las senbon otorgan un aumento temporal al sigilo del usuario, gracias a su trayectoria silenciosa y difícil de detectar. Este beneficio es no acumulativo, se aplica solo durante el lanzamiento de las senbon, sin importar cuántas se utilicen en una misma acción o en turnos sucesivos.
 
 **Efectos:** [MDESx1] de Sigilo · [MDESx1] de Lesión · Solo Arrojadizas
 
 ### Senbons Diminutas
-Chico · Precio: 735 ryos · Munición: 15
+Chico · Precio: 735 ryos · Munición: 15 · Uso: Arrojar
 
 Las Senbons Diminutas son agujas de un tamaño extremadamente reducido, casi imperceptibles a simple vista. El daño que provocan es ínfimo y cualquier interferencia durante su trayectoria o impacto puede anular por completo sus efectos. Además, si el objetivo consigue bloquearlas con cualquier defensa, estas no tendrán la fuerza suficiente para penetrar la piel. Muchos ni siquiera las considerarían un arma debido a su escaso poder ofensivo. Sin embargo, su verdadero peligro radica en su capacidad para pasar inadvertidas. Su diminuto tamaño, sumado a la ausencia de superficies reflectantes, hace que sean excepcionalmente difíciles de detectar en vuelo. Incluso después de impactar, resulta sencillo que permanezcan ocultas, permitiendo que pasen completamente desapercibidas para la mayoría de las personas.
 
 **Efectos:** [MDESx1] de Lesión · Solo Arrojadizas · Efecto Diminuto
 
 ### Shuriken
-Chico · Precio: 490 ryos · Munición: 5
+Chico · Precio: 490 ryos · Munición: 5 · Uso: Arrojar
 
 Arma arrojadiza de filo múltiple, comúnmente en forma de estrella, diseñada para ser lanzada con precisión y velocidad. A diferencia de otras herramientas, las shurikens no pueden ser empuñadas como armas cuerpo a cuerpo, ya que su diseño está pensado exclusivamente para el lanzamiento a distancia. El daño que provocan depende de la fuerza del lanzamiento y la destreza del usuario para hacerlas girar en el aire, lo que determina su capacidad de corte. Al impactar, generan daño por sangrado, siendo útiles para desgastar al oponente o dificultar su movilidad.
 
@@ -67,21 +67,21 @@ Arma arrojadiza de filo múltiple, comúnmente en forma de estrella, diseñada p
 ## Empuñadas
 
 ### Arco y Flechas
-Mediano · Precio: 2.205 ryos · Munición: 10
+Mediano · Precio: 2.205 ryos · Munición: 10 · Uso: Disparar flechas (empuñar o arrojar)
 
 Arma de largo alcance compuesta por un cuerpo curvo y una cuerda tensada, diseñada exclusivamente para el lanzamiento de flechas. Es una herramienta frágil: si se utiliza para golpear o bloquear, se romperá de inmediato. Aun así, su cuerda puede aprovecharse de forma creativa en combate, por ejemplo, para retener o atrapar a un enemigo mientras se ejecuta una técnica de Taijutsu, otorgando utilidad táctica sin comprometer su estructura. El arco aumenta pasivamente la distancia de todos los ataques con flechas, ya sean considerados empuñados o arrojadizos, siempre que se utilicen flechas como medio. Se entrega con 10 flechas simples, que pueden ser recuperadas del entorno o del cuerpo del enemigo al entablar combate cuerpo a cuerpo, siempre que no hayan sido destruidas deliberadamente, ya que son débiles al impacto. Las flechas se consideran Armas Arrojadizas Chicas para todos los efectos, incluyendo el máximo de armas que pueda usar el usuario simultaneamente.
 
 **Efectos:** [MDESx5] de Rango · [MFUEx1] de Lesión · Aumenta alcance con flechas
 
 ### Bō
-Mediano · Precio: 2.695 ryos · Munición: 1
+Mediano · Precio: 2.695 ryos · Munición: 1 · Uso: Empuñar y Taijutsu
 
 Arma de tipo bastón recto, con una longitud estándar de 1.80 metros, ideal para el combate a media distancia y manipulada con ambas manos. Su tamaño permite ampliar el rango de acción del usuario, y su alcance efectivo puede extenderse aún más según la destreza con que se utilice. Más que una simple herramienta ofensiva, el Bō puede integrarse activamente en técnicas de Taijutsu, sirviendo para impulsos, desvíos, apoyos o canalización de fuerza. El usuario puede ampliar el rango habitual de sus técnicas gracias a su dominio del arma, utilizándola como una extensión dinámica del cuerpo, adaptando su uso ofensivo o defensivo según la situación y la creatividad en combate.
 
 **Efectos:** [MDESx1] de Rango · [MFUEx2] de Lesión · Compatible con golpes de Taijutsu
 
 ### Espadas Kunai
-Grande · Precio: 4.410 ryos · Munición: 2
+Grande · Precio: 4.410 ryos · Munición: 2 · Uso: Empuñar
 
 Las Espadas Kunai son una imitación modesta de la legendaria Hiramekarei. Se trata de espadas gemelas forjadas con la forma de kunais gigantes, cada una con un filo curvo orientado hacia un costado y diseñadas para complementarse mutuamente en combate. Debido a su naturaleza, siempre se fabrican y comercializan en pares, nacidas de la misma hoja y equilibradas para funcionar como un conjunto. De manera opcional, cada conjunto viene con un enlace de cadenas para crear un vínculo entre ellas, cuya longitud y utilidad dependen de la destreza del portador y de su capacidad para manejar el enlace sin entorpecer el combate. Este enlace puede retirarse y utilizarse con cualquier par de armas empuñadas, o incluso colocarse directamente en las muñecas del usuario para emplearlo como arma empuñada golpeando con las cadenas. El peso de esta arma depende de cuanto se lleve encima: Arma Pequeña: Las cadenas separadas de la Espada Kunai, ya sea unida a otro par de armas o usando las cadenas como un arma empuñada.
 Arma Mediana: si lleva únicamente una Espada Kunai
@@ -90,42 +90,42 @@ Arma Grande: si porta ambas Espadas Kunai, con o sin las cadenas puestas. Ademá
 **Efectos:** [MDESx2] de Sangrado · [MFUEx2] de Lesión · [MDESx2] de Rango por Enlace
 
 ### Hoz
-Chico · Precio: 2.450 ryos · Munición: 1
+Chico · Precio: 2.450 ryos · Munición: 1 · Uso: Empuñar y arrojar
 
 Arma de filo curvo con corte interno, tradicionalmente diseñada para enganchar, desgarrar y cortar con movimientos amplios y precisos. Su forma permite bloquear o desviar ataques, así como ejecutar tajos envolventes que pueden alcanzar zonas difíciles del cuerpo enemigo, lo que la hace especialmente peligrosa en combate cercano. Su filo está diseñado para desgarrar más que perforar, causando heridas difíciles de tratar. Además de su uso cuerpo a cuerpo, la hoz puede ser arrojada como un proyectil de tamaño mediano, manteniendo su letalidad en movimiento. Al ser lanzada, provoca sangrado y lesiones moderadas, gracias al filo curvo que gira en el aire y corta con fuerza al impactar. Aunque su efectividad máxima se da a corta distancia, su versatilidad la convierte en un arma útil tanto en ataques directos como en ofensivas sorpresivas a media distancia.
 
 **Efectos:** [MDESx2] de Sangrado · [MFUEx2] de Lesión · Se considera proyectil mediano al ser arrojada
 
 ### Kanabō no Samehada
-Grande · Precio: 4.410 ryos · Munición: 1
+Grande · Precio: 4.410 ryos · Munición: 1 · Uso: Empuñar
 
 El Kanabō no Samehada es un enorme garrote de guerra cubierto de remaches metálicos y marcas irregulares que recorren toda su superficie. Su peso descomunal está diseñado para aplastar huesos y quebrar defensas mediante pura fuerza bruta. En la punta del arma no existe una simple ornamentación tallada: una criatura quedó atrapada dentro del metal durante el proceso de creación, dejando expuestos colmillos, cuernos deformes y una expresión congelada en un grito eterno, como si la bestia hubiera sido sellada viva antes de que el arma terminara de forjarse. Las innumerables experimentaciones realizadas para intentar recrear la legendaria Samehada dieron origen a una gran cantidad de réplicas falsas repartidas por el mundo, y los Kanabō no Samehada son algunos de los ejemplos más brutales de aquellos intentos fallidos. Aunque carecen de conciencia y no pueden absorber chakra como el arma original, conservan una estructura biológica anómala fusionada con el acero; para la mayoría son solo armas contundentes de aspecto perturbador, pero las mentes verdaderamente conocedoras saben que esos vestigios orgánicos pueden llegar a utilizarse de maneras poco convencionales.
 
 **Efectos:** [MFUEx3] de Lesión · [MFUEx3] de Daño · [MDESx1] de Rango
 
 ### Katana
-Mediano · Precio: 3.675 ryos · Munición: 1
+Mediano · Precio: 3.675 ryos · Munición: 1 · Uso: Empuñar
 
 Espada de hoja curva y afilada, con una longitud aproximada de 70 a 80 cm, diseñada para ser utilizada con una o ambas manos. Equilibrada, resistente y de corte limpio, la katana es ideal para combates prolongados y ofensivas directas. Cada tajo puede generar sangrado abundante y lesiones severas, ya que su filo está pensado para cortar con fluidez a través de carne y hueso. Su poder reside en la precisión, velocidad y técnica del usuario, siendo una de las armas más letales del combate cuerpo a cuerpo.
 
 **Efectos:** [MFUEx1] de Sangrado · [MDESx2] de Sangrado · [MDESx2] de Lesión
 
 ### Nudillera Kunai
-Chico · Precio: 2.450 ryos · Munición: 1
+Chico · Precio: 2.450 ryos · Munición: 1 · Uso: Arrojar y Taijutsu
 
 Las Nudillera Kunai, son kunais modificados adaptados para utilizarse como nudilleras con filo, colocándose directamente sobre los dedos para integrarse de forma natural al combate cuerpo a cuerpo, su diseño permite que cada golpe de taijutsu no solo impacte, sino que también provoque sangrado y aumente la gravedad de las lesiones al desgarrar la carne con cada contacto, potenciando así el daño progresivo del usuario. No funcionan como un arma empuñada convencional, ya que están pensadas específicamente para el combate físico directo, aunque pueden ser arrojadas si la situación lo requiere.
 
 **Efectos:** [MDESx2] de Sangrado · [MFUEx2] de Lesión · Compatible con golpes de Taijutsu
 
 ### Tantō
-Chico · Precio: 2.205 ryos · Munición: 1
+Chico · Precio: 2.205 ryos · Munición: 1 · Uso: Empuñar
 
 Pequeña arma blanca de filo recto o ligeramente curvado, con una longitud aproximada de 20 a 30 cm. Diseñada para el combate cercano, su tamaño compacto permite ataques precisos y veloces, siendo fácil de ocultar y de desenvainar rápidamente. Su filo limpio y penetrante es ideal para provocar sangrado y causar lesiones profundas, convirtiéndola en una herramienta letal en manos entrenadas. Es eficaz tanto en ataques rápidos como en contraataques breves a corta distancia.
 
 **Efectos:** [MDESx1] de Sangrado · [MFUEx1] de Sangrado · [MDESx2] de Lesión
 
 ### Ōishi no ha
-Grande · Precio: No comprable · Munición: 2
+Grande · Precio: No comprable · Munición: 2 · Uso: Empuñar
 
 Estas armas están unidas de forma permanente e irreversible a un pez piedra, convirtiéndose en un único objeto viviente exclusivo del arsenal del clan. La criatura marina envuelve el armazón metálico con su impenetrable coraza mineral y recorre el interior de las hojas, manifestando sus propiedades letales a través del filo, mientras que la estructura metálica actúa como un soporte firme y resistente para el organismo. Debido a la naturaleza gemela original del arma que siempre se fabrican en pares nacidos de la misma matriz metálica y orgánica. Su peso y manejo varían según la forma en que se porten: Arma Pequeña: Corresponde únicamente a las cadenas separadas de las espadas, las cuales pueden unirse a otro par de armas o emplearse directamente en las muñecas del usuario como un arma de impacto. Arma Mediana: Se clasifica así si el combatiente empuña únicamente una Espada Kunai. Arma Grande: Se aplica al portar ambas Espadas Kunai simultáneamente, con o sin las cadenas puestas. Opcionalmente, el conjunto incluye un enlace de cadenas para conectar ambas armas. Su utilidad y longitud dependen de la destreza del portador para evitar que entorpezcan el flujo del combate. Dicho enlace puede retirarse para usarse con otros equipos o colocarse en las muñecas para golpear directamente con él. Asimismo, al empuñar las dos espadas vivas de manera simultánea, el usuario puede acoplar sus mangos, transformándolas en una única espada de doble hoja y gran tamaño que combina la brutalidad orgánica del pez piedra con la versatilidad del diseño Funato.
 
