@@ -37,7 +37,7 @@ export function expParaSiguienteNivel(exp: number): number | null {
 }
 
 export interface PremioDeNivel {
-  /** Normas 8.1: 15 puntos de atributos por nivel (el nivel 1 incluido). */
+  /** Normas 8.1: 14 puntos de atributos en el nivel 1 (los atributos empiezan en 1) y 15 en cada nivel siguiente (decisión del usuario, 18-12-2026). */
   puntosAtributo: number;
   /** Normas 8.1: 1 punto de cuerpo por nivel; también en el nivel 1, al crear la ficha (decisión del usuario, 19-11-2026). */
   puntosCuerpo: number;
@@ -53,7 +53,7 @@ export function premioDeNivel(nivel: number): PremioDeNivel {
     throw new RangeError(`Nivel fuera de rango: ${nivel}`);
   }
   return {
-    puntosAtributo: 15,
+    puntosAtributo: nivel === 1 ? 14 : 15,
     puntosCuerpo: 1,
     nivelRamaGratis: nivel >= 2 ? 1 : 0,
     mejoraSuelta: nivel >= 2 ? 1 : 0,

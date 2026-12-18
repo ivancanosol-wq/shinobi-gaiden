@@ -3,6 +3,7 @@ import { readdir } from 'node:fs/promises';
 import {
   calcularChakra,
   calcularVida,
+  ATRIBUTO_BASE,
   CUERPO_BASE,
   CUERPO_MAX_BASE,
   especialidadesIniciales,
@@ -105,6 +106,8 @@ export interface ResumenBorrador {
   bingo: number;
   vida: number;
   chakra: number;
+  /** Normas 6.1: atributos con la base de 1 ya puesta (los borradores viejos llegan con 0). */
+  atributos: Atributos;
   /** Normas 8.1: puntos del nivel 1 que quedan para la Ficha (Ivan, 4-12-2026: se reparten al final, fuera de la creación). */
   pendientes: { atributo: number; cuerpo: number; ramaGratis: number; mejoraSuelta?: number };
 }
@@ -175,20 +178,23 @@ export async function comprobarBorrador(
     }
   }
 
-  // Normas 8.1: 15 puntos de atributo y 1 de cuerpo en el nivel 1.
+  // Normas 6.1 y 8.1: los atributos empiezan en 1 y en el nivel 1 se reparten 14 puntos y 1 de cuerpo.
   const premio = premioDeNivel(1);
-  const atr = b.atributos ?? ({} as Atributos);
+  // Los borradores anteriores al 18-12-2026 guardan los atributos en 0: suben a la base.
+  const atr = Object.fromEntries(
+    Object.entries(b.atributos ?? {}).map(([k, v]) => [k, Number.isInteger(v) && v >= 0 ? Math.max(ATRIBUTO_BASE, v) : v]),
+  ) as unknown as Atributos;
   const cuerpo = b.cuerpo ?? ({} as Cuerpo);
   const valoresAtr = [atr.FUE, atr.DES, atr.CCK, atr.INT];
   const valoresCuerpo = [cuerpo.salud, cuerpo.velocidad, cuerpo.tenketsu, cuerpo.sigilo];
-  const atrOk = valoresAtr.every((v) => Number.isInteger(v) && v >= 0);
+  const atrOk = valoresAtr.every((v) => Number.isInteger(v) && v >= ATRIBUTO_BASE);
   const cuerpoOk = valoresCuerpo.every((v) => Number.isInteger(v) && v >= CUERPO_BASE && v <= CUERPO_MAX_BASE);
   if (!atrOk) {
-    p.push('Los atributos deben ser enteros de 0 o más');
+    p.push(`Los atributos deben ser enteros de ${ATRIBUTO_BASE} o más (normas 6.1)`);
   } else {
     // Decisión de Ivan (4-12-2026): los puntos del nivel 1 se pueden dejar para la Ficha; lo que falte queda pendiente.
-    const suma = valoresAtr.reduce((a, c) => a + c, 0);
-    if (suma > premio.puntosAtributo) p.push(`Los atributos suman ${suma}; en el nivel 1 se reparten ${premio.puntosAtributo} (normas 8.1)`);
+    const suma = valoresAtr.reduce((a, c) => a + c, 0) - 4 * ATRIBUTO_BASE;
+    if (suma > premio.puntosAtributo) p.push(`Hay ${suma} puntos de atributo repartidos; en el nivel 1 se reparten ${premio.puntosAtributo} (normas 8.1)`);
   }
   if (!cuerpoOk) {
     p.push(`Cada estadística de cuerpo va de ${CUERPO_BASE} a ${CUERPO_MAX_BASE} (normas 6.2)`);
@@ -272,8 +278,9 @@ export async function comprobarBorrador(
       // Normas 6.3.
       vida: calcularVida(cuerpo, atr),
       chakra: calcularChakra(cuerpo, atr),
+      atributos: { FUE: atr.FUE, DES: atr.DES, CCK: atr.CCK, INT: atr.INT },
       pendientes: {
-        atributo: premio.puntosAtributo - valoresAtr.reduce((a, c) => a + c, 0),
+        atributo: premio.puntosAtributo - (valoresAtr.reduce((a, c) => a + c, 0) - 4 * ATRIBUTO_BASE),
         cuerpo: premio.puntosCuerpo - (valoresCuerpo.reduce((a, c) => a + c, 0) - 4 * CUERPO_BASE),
         ramaGratis: 0,
       },
@@ -318,7 +325,7 @@ export async function comprobarFicha(
       bingo: resumen.bingo,
       vidaActual: resumen.vida,
       chakraActual: resumen.chakra,
-      atributos: e.atributos,
+      atributos: resumen.atributos,
       cuerpo: e.cuerpo,
       pendientes: resumen.pendientes,
       datos: {

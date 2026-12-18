@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { historialParaClaude } from './chat.js';
+import { historialParaClaude, ventanaDeHistorial } from './chat.js';
 import { ErrorNarrador, type Narrador, type PeticionNarrador } from './claude.js';
 import type { Datos, DatosJugador, FichaNueva, MensajeChat, PartidaCargada } from './datos.js';
 import type { PeticionRedactor } from './redactor.js';
@@ -222,7 +222,7 @@ describe('servidor', () => {
       redactorPara: () => async (p) => {
         peticionesRedactor.push(p);
         if ('npcs' in ((p.esquema as { properties?: object }).properties ?? {})) {
-          const combate = { FUE: 15, DES: 0, CCK: 0, INT: 0, salud: 10, velocidad: 9, tenketsu: 9, sigilo: 9 };
+          const combate = { FUE: 15, DES: 1, CCK: 1, INT: 1, salud: 10, velocidad: 9, tenketsu: 9, sigilo: 9 };
           const jonin = { FUE: 100, DES: 60, CCK: 60, INT: 5, salud: 15, velocidad: 15, tenketsu: 15, sigilo: 10 };
           const npc = (i: number, papel: string, rango = 'ACADEMIA') => ({
             nombre: `Npc ${i}`,
@@ -414,7 +414,7 @@ describe('servidor', () => {
       { nombre: 'Adinerado', valor: 2 },
       { nombre: 'Sinceridad', valor: -2 },
     ],
-    atributos: { FUE: 0, DES: 5, CCK: 10, INT: 0 },
+    atributos: { FUE: 1, DES: 5, CCK: 10, INT: 2 },
     cuerpo: { salud: 9, velocidad: 9, tenketsu: 10, sigilo: 9 },
     ramasIniciales: { Taijutsu: 1, Defensivo: 1, Bukijutsu: 1, Resistencia: 1, Clan: 3 },
     mejorasIniciales: { Taijutsu: [0, 3], Defensivo: [0, 1], Bukijutsu: [1, 4], Resistencia: [0, 3] },
@@ -428,7 +428,7 @@ describe('servidor', () => {
     expect(o.aldeas[0].clanes).toHaveLength(9);
     expect(o.rasgos).toHaveLength(61);
     expect(o.arbolesAcademia[0].ramas.map((r: { nombre: string }) => r.nombre)).toEqual(['Golpe Rápido', 'Golpe Fuerte', 'Agarre']);
-    expect(o.puntos).toEqual({ atributo: 15, cuerpo: 1, cuerpoBase: 9, cuerpoMax: 20 });
+    expect(o.puntos).toEqual({ atributo: 14, cuerpo: 1, cuerpoBase: 9, cuerpoMax: 20 });
   });
 
   it('Creación: sin borrador el chat está vacío y no se puede hablar con Claude', async () => {
@@ -438,11 +438,11 @@ describe('servidor', () => {
 
   it('Creación: comprobar y guardar el borrador con el motor', async () => {
     const malo = await pedir('/creacion/comprobar', token, 'POST', { ...borradorValido, atributos: { FUE: 20, DES: 0, CCK: 0, INT: 0 } });
-    expect(malo.json().problemas[0]).toMatch(/suman 20/);
+    expect(malo.json().problemas[0]).toMatch(/19 puntos de atributo repartidos/);
     expect((await pedir('/creacion/borrador', token, 'PUT', { ...borradorValido, clan: 'Yuki' })).statusCode).toBe(400);
     const r = await pedir('/creacion/borrador', token, 'PUT', borradorValido);
     expect(r.statusCode).toBe(200);
-    expect(r.json().resumen).toMatchObject({ clan: 'Hyūga', ryos: 3500, vida: 195, chakra: 220 });
+    expect(r.json().resumen).toMatchObject({ clan: 'Hyūga', ryos: 3500, vida: 201, chakra: 223 });
     // El tema de la app ya sigue a la aldea elegida.
     expect((await pedir('/partida/estado', token)).json().aldea).toBe('KONOHA');
   });
@@ -499,7 +499,7 @@ describe('servidor', () => {
     expect(JSON.stringify(peticionesRedactor[0]!.contenido)).toContain('Seria, tenaz');
     expect(npcsGuardados).toHaveLength(21);
     expect(npcsGuardados.at(-1)).toMatchObject({ nombre: 'Tetsuya Akimichi', rango: 'SANNIN' });
-    expect(npcsGuardados.at(-1)!.ficha.combate).toMatchObject({ FUE: 90, CCK: 100, salud: 20 });
+    expect(npcsGuardados.at(-1)!.ficha.combate).toMatchObject({ FUE: 93, CCK: 100, salud: 20 });
     expect(fichasGuardadas.at(-1)!.ficha).toMatchObject({ clan: 'Hyūga', ryos: 3500 });
     // Ya no se puede volver a crear.
     expect((await pedir('/creacion/terminar', token, 'POST', { borrador: borradorValido, datos })).statusCode).toBe(409);
@@ -555,7 +555,8 @@ describe('servidor', () => {
       expect.arrayContaining(['tirar_dado', 'empezar_mision', 'terminar_mision', 'guardar_npc', 'cambiar_vinculo', 'muerte_del_pj', 'leer_norma']),
     );
     expect(pet.sistema[0]!.text).toContain('<normas_basicas_del_narrador>');
-    expect(pet.sistema[1]!.text).toContain('<ficha_del_pj>');
+    expect(pet.sistema).toHaveLength(1);
+    expect(pet.contexto).toContain('<ficha_del_pj>');
     // Con una misión a medias no se abre otra: se sigue donde se dejó.
     p.misionActiva = { enPausaExamen: false };
     const antes = peticiones.length;
@@ -682,6 +683,32 @@ describe('historialParaClaude', () => {
       { role: 'assistant', content: 'c' },
       { role: 'user', content: 'd' },
     ]);
+  });
+});
+
+describe('ventanaDeHistorial', () => {
+  const lista = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+  it('recorta por bloques de 10 y deja entre 15 y 24 mensajes', () => {
+    expect(ventanaDeHistorial(lista(10))).toEqual(lista(10));
+    expect(ventanaDeHistorial(lista(24))).toEqual(lista(24));
+    expect(ventanaDeHistorial(lista(25))[0]).toBe(10);
+    expect(ventanaDeHistorial(lista(25))).toHaveLength(15);
+    expect(ventanaDeHistorial(lista(34))[0]).toBe(10);
+    expect(ventanaDeHistorial(lista(35))[0]).toBe(20);
+  });
+
+  it('el principio no cambia de un turno al siguiente dentro del mismo bloque', () => {
+    const primeros = [25, 26, 27, 28, 29, 30, 31, 32, 33, 34].map((n) => ventanaDeHistorial(lista(n))[0]);
+    expect(new Set(primeros).size).toBe(1);
+  });
+});
+
+describe('gasto', () => {
+  it('cuenta la lectura de caché de Opus a 0,20 $ por millón', async () => {
+    const { gastoMicro } = await import('./gasto.js');
+    expect(gastoMicro('claude-opus-5-5', { entrada: 0, salida: 0, cacheEscrita: 0, cacheLeida: 1_000_000 })).toBe(200_000);
+    expect(gastoMicro('claude-opus-5-5', { entrada: 0, salida: 0, cacheEscrita: 1_000_000, cacheLeida: 0 })).toBe(5_000_000);
   });
 });
 

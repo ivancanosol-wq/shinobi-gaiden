@@ -152,7 +152,7 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 - El jugador juega **sesiones**; «misión» es cómo Claude mide cada sesión: le pone un rango antes de empezar, el rango puede cambiar según lo que ocurra y la recompensa es la del rango final (normas 4). **«Misión»** significa siempre una sesión de juego: una historia completa que Claude dirige y que da recompensa al terminar, haya o no encargo de la aldea (normas 4). El encargo dentro del mundo se llama «encargo de la aldea».
 - Modificadores: [MFUE], [MDES], [MCCK], [MINT] valen 1 + atributo÷25 (máx. 5). Daño con fórmulas como [CCKx1], [CCK/2] o [MCCKx5]. El significado de cada efecto está en normas 14.
 - **Costes de chakra:** nivel 1 = 15–25; nivel 3 = 35–45; nivel 5 = 55–65. Boss invocado = 90 + 45 por turno.
-- Fórmulas de ficha: 15 puntos de atributo por nivel; cuerpo 9 + nivel + mejoras de rango acumuladas (Chūnin +1 Salud y Tenketsu; Jōnin +1 Velocidad y Sigilo; ANBU +1 a todo; Sannin +2 a todo; Kage +3 a todo); Vida = 10×Salud+5×Vel+5×Sig+2×FUE+DES+CCK+2×INT; Chakra = 10×Tenketsu+5×Vel+5×Sig+FUE+2×DES+2×CCK+INT. Virtudes y defectos suman 0.
+- Fórmulas de ficha: atributos desde 1, con 14 puntos en el nivel 1 y 15 por nivel siguiente; cuerpo 9 + nivel + mejoras de rango acumuladas (Chūnin +1 Salud y Tenketsu; Jōnin +1 Velocidad y Sigilo; ANBU +1 a todo; Sannin +2 a todo; Kage +3 a todo); Vida = 10×Salud+5×Vel+5×Sig+2×FUE+DES+CCK+2×INT; Chakra = 10×Tenketsu+5×Vel+5×Sig+FUE+2×DES+2×CCK+INT. Virtudes y defectos suman 0.
 - «Vínculo» es lo que un NPC importante siente por el PJ, de -50 a +50 (normas 16.1); un maestro obligatorio enseña con +10 o más. «Afinidad» se reserva para los elementos.
 - Ningún jutsu pasa de nivel 5. Maestro obligatorio solo en dos casos: el pacto de invocación con su jutsu base (el titular) y las tres primeras misiones de aprendizaje del árbol del clan (el maestro de clan); después su presencia es narrativa.
 - Moneda única: Ryos. Precio de objeto = `objetos.md` ÷ 4. Ryos iniciales: 1500.
@@ -187,6 +187,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 14 de diciembre (motor, resistencias):** al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida (normas 14).
 **Decisión del 14 de diciembre (motor, unidades):** lo que va «por Enjambre», «por Clon» o «por Senbon» se multiplica por las que se mandan, hasta el máximo de la ficha; el daño repartido se divide entre los blancos (normas 14).
+
+**Decisión del 18 de diciembre (atributos):** los cuatro atributos empiezan en 1; en el nivel 1 se reparten 14 puntos y 15 en cada nivel siguiente, para PJ y NPC (normas 8.1 y 16). Fichas de `personajes-del-mundo.md` con 3 puntos más en un atributo (sin cambiar modificadores) y Vida y Chakra recalculados.
 
 **Decisión del 17 de diciembre (motor, golpes aparte):** redes, haces, soles, flechas y series hacen cada una todo su Efecto y se esquivan o se bloquean una a una; el Kajosatsu escribe su reducción como «Reducción de Fuerza y Velocidad» (normas 14).
 

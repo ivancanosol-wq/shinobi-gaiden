@@ -227,7 +227,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Control de Chakra | +1 | +2 |
 | Inteligencia | +2 | +1 |
 
-- Con el cuerpo en 9 y los atributos en 0 tienes 180 de Vida y 180 de Chakra.
+- Al crear el PJ, con el cuerpo en 9 y los atributos en 1, tienes 186 de Vida y 186 de Chakra.
 - Cuentan los valores de tu ficha (con las mejoras de rango), no lo que cambie durante un combate. La app los recalcula sola.
 
 ## 7. Virtudes y defectos
@@ -323,7 +323,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 ### 8.1 Niveles y experiencia
 
 - Nivel máximo: **20**.
-- Cada nivel da **15 puntos de atributos** (el nivel 1 incluido; 300 en total al nivel 20), sin mínimo obligatorio en ninguno.
+- Cada atributo empieza en **1**. En el nivel 1 repartes **14 puntos de atributos** y cada nivel siguiente da **15** (303 en total al nivel 20, con la base), sin mínimo obligatorio en ninguno.
 - Cada nivel da además **1 punto de cuerpo** (Salud, Velocidad, Tenketsu o Sigilo; el del nivel 1 se reparte al crear la ficha) y **+1 nivel gratis en una rama que el PJ ya tenga** (2 mejoras de las 6 de esa rama), respetando el tope de la sección 10. El nivel gratis no da árboles ni ramas nuevas: esos se consiguen con misiones de aprendizaje (sección 11). El primer nivel gratis llega al subir al nivel 2.
 - Cada nivel da también **1 mejora suelta**: una mejora más de una rama que el PJ ya tenga, sin subir su nivel. Llega desde el nivel 2, como el nivel gratis. Una rama no pasa nunca de sus 6 mejoras: si al subirla de nivel le quedan menos de 2 libres, se eligen solo las que queden.
 

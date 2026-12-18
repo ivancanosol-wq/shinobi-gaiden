@@ -297,13 +297,13 @@ Rango shinobi: Academia
 Nivel: 1    EXP: 0 / 50
 Fecha del mundo: 
 
-ATRIBUTOS (15 puntos a repartir en el nivel 1, sin mínimos)
-FUE: 0 (MFUE 1)   DES: 0 (MDES 1)   CCK: 0 (MCCK 1)   INT: 0 (MINT 1)
+ATRIBUTOS (empiezan en 1; 14 puntos a repartir en el nivel 1)
+FUE: 1 (MFUE 1)   DES: 1 (MDES 1)   CCK: 1 (MCCK 1)   INT: 1 (MINT 1)
 
 ESTADÍSTICAS DE CUERPO (base 9, máx. 20)
 Salud: 9   Velocidad: 9   Tenketsu: 9   Sigilo: 9
 
-PV: 180 / 180    Chakra: 180 / 180   (ver fórmula en 6.3)
+PV: 186 / 186    Chakra: 186 / 186   (ver fórmula en 6.3)
 Bingo: 0 (Desconocido)
 
 RYOS: 
@@ -562,7 +562,7 @@ Los jutsus usan fórmulas como [MFUEx2]. Los efectos de la misma categoría se s
 ### 8.1 Niveles y experiencia
 
 - Nivel máximo: **20**.
-- Cada nivel da **15 puntos de atributos** (el nivel 1 incluido; 300 en total al nivel 20), sin mínimo obligatorio en ninguno.
+- Cada atributo empieza en **1**. En el nivel 1 se reparten **14 puntos de atributos** y cada nivel siguiente da **15** (303 en total al nivel 20, con la base), sin mínimo obligatorio en ninguno. Los calcula el motor (`premioDeNivel` en `packages/motor/src/niveles.ts`).
 - Cada nivel da además **1 punto de cuerpo** (Salud, Velocidad, Tenketsu o Sigilo; el del nivel 1 se reparte al crear la ficha) y **+1 nivel gratis en una rama que el PJ ya tenga** (2 mejoras de las 6 de esa rama), respetando el tope de la sección 10. El nivel gratis no da árboles ni ramas nuevas: esos se consiguen con misiones de aprendizaje (sección 11). El primer nivel gratis llega al subir al nivel 2.
 - Cada nivel da también **1 mejora suelta**: una mejora más de una rama que el PJ ya tenga, sin subir su nivel. Llega desde el nivel 2, como el nivel gratis. Una rama no pasa nunca de sus 6 mejoras: si al subirla de nivel le quedan menos de 2 libres, se eligen solo las que queden.
 
@@ -972,7 +972,7 @@ Los precios, con sus descuentos y recargos (Adinerado y Comprador Impulsivo, sec
 
 ## 16. NPC
 
-- Todo NPC que pueda combatir (olvidable o importante) tiene **ficha propia**, hecha paso a paso con `fichas-npc.md`, con las mismas reglas que el PJ: 15 puntos de atributos por nivel, estadísticas de cuerpo desde 9 (+1 por nivel, máximo 20 más las mejoras de rango), Vida y Chakra con la fórmula de la sección 6.3, y árboles de habilidad según su nivel.
+- Todo NPC que pueda combatir (olvidable o importante) tiene **ficha propia**, hecha paso a paso con `fichas-npc.md`, con las mismas reglas que el PJ: atributos desde 1, con 14 puntos en el nivel 1 y 15 por nivel siguiente, estadísticas de cuerpo desde 9 (+1 por nivel, máximo 20 más las mejoras de rango), Vida y Chakra con la fórmula de la sección 6.3, y árboles de habilidad según su nivel.
 - Los NPC y el jugador solo usan técnicas que existan en los archivos de técnicas (sección 10).
 - **Cuánto sabe un NPC:** tiene las **compras** que tendría un PJ de su nivel. Cada compra es un árbol nuevo, una rama nueva, un nivel de rama o un nivel de una técnica de aldea o general (sección 11). Suma tres cosas:
   - **Niveles gratis:** un nivel de rama por cada nivel desde el 2 (sección 8.1).
@@ -1125,6 +1125,7 @@ Revisión del 10 de diciembre: la sección 1 pasa a ser la guía de trabajo del 
 Decisión del 14 de diciembre (motor): resistencias (14): al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida; «[X] de Veneno» es Daño por Turno.
 Decisión del 14 de diciembre (motor): técnicas por unidades («por Enjambre», «por Clon», «por Senbon») multiplican daño y Chakra por las que se mandan, hasta el máximo de la ficha; el daño repartido se divide entre los blancos (14).
 
+Decisión del 18 de diciembre: los cuatro atributos empiezan en 1; en el nivel 1 se reparten 14 puntos y en cada nivel siguiente 15 (8.1), también para los NPC (16). Fichas de `personajes-del-mundo.md` ajustadas: 3 puntos más en un atributo, sin cambiar ningún modificador, y su Vida y Chakra recalculados.
 Decisión del 17 de diciembre (motor): en las técnicas que cobran cada una y no dicen «repartido» (Kumo Sōka, Hyakuman Reeza, Hinotama, Kajosatsu, flechas, series), cada una hace todo el Efecto y se esquiva o se bloquea aparte (14).
 Decisión del 17 de diciembre (motor): los Tajuken tienen Resistencia a Bukijutsu (antes, a Kenjutsu); cortes y clavadas son los golpes que hacen Sangrado y las técnicas y armas que cortan, clavan o perforan (lista en `packages/motor/src/cortes.ts`); los NPC de clan también tienen las resistencias y los contraataques del jutsu base de su clan, por su apellido o por el ID de su jutsu base en las notas; toda arma es empuñada o arrojada, y cada una dice su Uso en `objetos.md` (14 y 15.1).
 Decisión del 17 de diciembre (motor): las técnicas que lanzan proyectiles físicos llevan el rasgo Arrojadiza en su ficha y las barreras contra armas las paran como un arma arrojada, sin dejar pasar sus efectos mientras aguanten; Miko Okage pone Resistencia a Efectos Secundarios y la Vida de los bendecidos no baja de 1 (14).
