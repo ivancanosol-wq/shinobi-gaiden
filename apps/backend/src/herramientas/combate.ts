@@ -63,6 +63,7 @@ import {
   contraataquesDeFicha,
   prepararRecursos,
   prepararEscena,
+  marcarSorpresa,
   cambiarEscena,
   type Escena,
   type MomentoEscena,
@@ -476,8 +477,11 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Reducción de Visión del buscador: resta a su tirada para descubrir; al ocultarse él, no cuenta (Ivan, 16-12-2026).
       const vision = c ? reduccionVision(participante(c, d.buscador, 'buscador')) : 0;
       const r = tiradaSigilo(oculto.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision));
+      // Si pasa inadvertido, el buscador tiene la diferencia menos de Esquiva contra su siguiente golpe (Ivan, 18-12-2026).
+      if (c && !r.detectada) marcarSorpresa(c, oculto.nombre, busca.nombre, r.oculto - r.busca);
       if (c) await guardarCombate(ctx, c);
       return {
+        ...(c && !r.detectada ? { sorpresa: `Si ${oculto.nombre} golpea a ${busca.nombre} este turno, ${busca.nombre} tiene ${r.oculto - r.busca} menos de potencial de Esquiva contra ese golpe.` } : {}),
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo} = ${r.oculto}`,
         buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión)` : ''} = ${r.busca}`,
         resultado: r.detectada ? 'Detectada' : 'Indetectable',

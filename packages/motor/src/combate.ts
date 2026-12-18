@@ -157,6 +157,8 @@ export interface Participante {
   deEscena?: { id: string; efectos: EfectoCalculado[] }[];
   /** Lo que la escena le quita de visión (noche, niebla o humo), sin contar su dōjutsu. */
   visionEscena?: Visibilidad[];
+  /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
+  sorpresa?: { de: string; valor: number };
   /** Lo que su jutsu base le deja ver sin dōjutsu (Iburi, Kemukan: el humo). */
   veEn?: Visibilidad[];
   /** Ha lanzado un Senritsu este turno (si no, pierde el Furor). */
@@ -1264,7 +1266,7 @@ export function registrarTecnica(
 }
 
 /** Desactiva una técnica mantenida: entra en cooldown 1 turno (normas 13.1). */
-/** Reducción de Visión que sufre (Ivan, 16-12-2026): resta a su Esquiva y al Sigilo con el que busca. */
+/** Reducción de Visión que sufre (Ivan, 16-12-2026): resta a la tirada con la que busca (la Esquiva la baja la sorpresa, 18-12-2026). */
 export const reduccionVision = (p: Participante) => p.efectos.filter((e) => e.nombre === "Reducción de Visión").reduce((s, e) => s + e.valor, 0) + visionDeEscena(p);
 
 /**
@@ -1680,6 +1682,8 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   }
   const r = enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa);
   if ("motivo" in r || !atq || !obj || !t) return r;
+  // La sorpresa vale para un golpe.
+  if (obj.sorpresa?.de === atq.nombre) delete obj.sorpresa;
   if (t.golpes) t.golpesDados = { ...t.golpesDados, [obj.nombre]: dados + 1 };
   const contra = r.receptor === obj.nombre ? contraatacar(atq, obj, t) : null;
   quitarMantaRota(atq);
@@ -1825,10 +1829,11 @@ function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: str
     }
     // DEFE001R: cuesta el nivel actual de la Esquiva; un jutsu de nivel 0 cuesta 1. Normas 13.8: +1 con ventaja.
     const coste = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) ? 1 : 0);
-    // Reducción de Visión (Ivan, 16-12-2026): quien ve peor tiene menos potencial de Esquiva disponible.
-    const vision = reduccionVision(obj);
-    if (obj.esquiva.potencial - vision < coste) {
-      return { motivo: `A ${obj.nombre} le quedan ${obj.esquiva.potencial} puntos de potencial de Esquiva${vision ? `, ${vision} menos por la Reducción de Visión,` : ""} y hacen falta ${coste}: no puede esquivar.` };
+    // Ataque sigiloso que pasó inadvertido (Ivan, 18-12-2026): resta la diferencia de las tiradas
+    // de Sigilo al potencial de Esquiva disponible contra ese golpe. Sustituye a la resta por Reducción de Visión.
+    const sorpresa = obj.sorpresa?.de === atq.nombre ? obj.sorpresa.valor : 0;
+    if (obj.esquiva.potencial - sorpresa < coste) {
+      return { motivo: `A ${obj.nombre} le quedan ${obj.esquiva.potencial} puntos de potencial de Esquiva${sorpresa ? `, ${sorpresa} menos porque no lo ve venir (Sigilo),` : ""} y hacen falta ${coste}: no puede esquivar.` };
     }
     obj.esquiva.potencial -= coste;
     return {
@@ -2058,6 +2063,13 @@ export function resistir(
  * 1d20 + su Sigilo. Si el que busca iguala o supera, detecta. Un 20 natural del
  * que busca siempre detecta.
  */
+/** Ataque sigiloso inadvertido: el que no lo vio venir tiene esa diferencia menos de Esquiva contra el siguiente golpe del oculto. */
+export function marcarSorpresa(c: Combate, oculto: string, buscador: string, margen: number): void {
+  const o = buscarParticipante(c, oculto);
+  const b = buscarParticipante(c, buscador);
+  if (o && b && margen > 0) b.sorpresa = { de: o.nombre, valor: margen };
+}
+
 export function tiradaSigilo(sigilo: number, reduccion = 0, rng?: Aleatorio, sigiloBusca = 0) {
   const dadoOculto = tirarDado(20, rng);
   const dadoBusca = tirarDado(20, rng);
@@ -2262,6 +2274,7 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
   }
   avisos.push(...retirarInvocaciones(c));
   c.turno += 1;
+  for (const p of c.participantes) delete p.sorpresa;
   // Bonos de escena: nieblas y humos, la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).
   avisos.push(...nubesAlFinal(c));
   for (const p of c.participantes) avisos.push(...ajustarEscena(c, p));
