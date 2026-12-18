@@ -141,7 +141,7 @@ export interface ContextoHerramientas {
 /** Técnica de aldea o general lanzada (normas 10.2 y 10.3). */
 function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
   const elemento = elementoPropio(t.naturaleza, t.nombre);
-  return { id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}), ...(uso.arrojadiza ? { proyectil: true } : {}) };
+  return { id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, ...(typeof (uso as { chakra?: unknown }).chakra === 'number' ? { coste: (uso as { chakra: number }).chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}), ...(uso.arrojadiza ? { proyectil: true } : {}) };
 }
 
 /** Lo que queda apuntado en el combate de una técnica lanzada. */
@@ -151,9 +151,9 @@ function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
   return uno !== null && turnoPorUnidad(t.datos.coste.texto) && typeof cantidad === 'number' ? uno * cantidad : uno;
 }
 
-function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean }, atr?: Atr): TecnicaLanzada {
+function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
+  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -885,7 +885,31 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
-      const notaCantidadN = aplicarCantidad(t, uso, d.cantidad, null, d.blancos);
+      // Medidores de clan del NPC (Ivan, 18-12-2026), igual que los del PJ.
+      let notaCantidadN: string | null = null;
+      const unidadesN = unidadDe(t.datos.coste.texto, uso.efectos);
+      const gordN = p && combate && t.tecnica.id.startsWith('AKIM') && d.cantidad !== undefined && d.cantidad !== null ? p.recursos?.Gordura : undefined;
+      if (gordN) {
+        const n = entero(d.cantidad, 'cantidad');
+        const topeG = valorEfecto(uso.efectos, /^de gordura maxima/);
+        if (n < 1) throw new ErrorHerramienta('«cantidad» (Gordura invertida) tiene que ser 1 o más.');
+        if (topeG && n > topeG) throw new ErrorHerramienta(`Esa técnica admite como mucho ${topeG} de Gordura.`);
+        const malG = gastarRecurso(p!, 'Gordura', n);
+        if (malG) throw new ErrorHerramienta(malG);
+        uso.efectos = [...uso.efectos, { valor: n, tipo: 'de Daño' }];
+        notaCantidadN = `${n} de Gordura invertida: +${n} de Daño (le quedan ${gordN.valor})`;
+      } else {
+        const hidN = combate && unidadesN === 'punto de hidratacion' ? p?.recursos?.Hidratación : undefined;
+        const vivosN = combate && unidadesN === 'enjambre' ? p?.recursos?.Enjambres : undefined;
+        if (vivosN && vivosN.valor <= 0) throw new ErrorHerramienta(`${p!.nombre} no tiene enjambres vivos.`);
+        if (vivosN) (uso as { enjambres?: number }).enjambres = d.cantidad === undefined || d.cantidad === null ? 1 : entero(d.cantidad, 'cantidad');
+        notaCantidadN = aplicarCantidad(t, uso, d.cantidad, hidN ? hidN.valor : vivosN ? vivosN.valor : null, d.blancos);
+        if (hidN) {
+          const n = d.cantidad === undefined || d.cantidad === null ? 1 : entero(d.cantidad, 'cantidad');
+          gastarRecurso(p!, 'Hidratación', n);
+          notaCantidadN = `${n} de Hidratación invertida (le quedan ${hidN.valor})`;
+        }
+      }
       const objN = nombresDeObjetos(d.objetos);
       let armasN: Awaited<ReturnType<typeof armasDeUso>> | null = null;
       if (objN.length) {

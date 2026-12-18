@@ -28,6 +28,10 @@ import {
   motivoInmovilizado,
   regenerarChakra,
   prepararRecursos,
+  prepararEscena,
+  marcarSorpresa,
+  reflejarGenjutsu,
+  cambiarEscena,
   tomarPildora,
   motivoPildora,
   atacarEnjambres,
@@ -1004,13 +1008,15 @@ describe("Reducción de Visión, Ressōshiki y Henjinshiki (Ivan, 16-12-2026)", 
     expect("motivo" in a ? [] : a.efectos).toMatchObject([{ nombre: "Reducción de Visión", valor: 3, turnos: 1 }]);
     expect(reduccionVision(t)).toBe(3);
     expect(atributosEnCombate(t).DES).toBe(30);
+    // Desde el 18-12-2026 la Visión no baja la Esquiva: la baja un golpe sigiloso inadvertido.
     t.esquiva = { nivel: 1, potencial: 3 };
     registrarTecnica(r, tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[20, "de Daño"]]));
-    expect(resolverAtaque(c, "Ren", "Takeo", "esquiva")).toMatchObject({ motivo: expect.stringContaining("3 menos por la Reducción de Visión") });
+    marcarSorpresa(c, "Ren", "Takeo", 3);
+    expect(resolverAtaque(c, "Ren", "Takeo", "esquiva")).toMatchObject({ motivo: expect.stringContaining("3 menos porque no lo ve venir") });
+    expect(resolverAtaque(c, "Ren", "Takeo", "ninguna")).not.toHaveProperty("motivo");
+    expect(t.sorpresa).toBeUndefined(); // la sorpresa era para un golpe
     finDeTurno(c);
     expect(reduccionVision(t)).toBe(0);
-    t.esquiva = { nivel: 1, potencial: 3 };
-    expect(resolverAtaque(c, "Ren", "Takeo", "esquiva")).not.toHaveProperty("motivo");
   });
   it("sin turnos, hasta el final del siguiente; mantenida, mientras se mantenga salvo que diga otra cosa", () => {
     const v = (tipo: string, de?: string) => efectosAlCuerpo([{ valor: 2, tipo }], "X", de)[0];
@@ -1354,6 +1360,130 @@ describe("medidores de clan (Ivan, 16-12-2026)", () => {
     const antes = t!.recursos!.Hidratación!.valor;
     regenerarChakra(t!);
     expect(t!.recursos!.Hidratación!.valor).toBe(Math.min(10, antes + 2));
+  });
+});
+
+describe("Bonos de escena (Ivan, 18-12-2026)", () => {
+  it("Shoku: Hiru de día, Yoru de noche, los dos al amanecer y ninguno sin cielo", () => {
+    const tShoku = () => tec("SHOK001R", "Hikari", "Ninjutsu", 1, [[20, "de Daño"], [null, "Hiru: 2 de Daño por Quemadura"], [null, "Yoru: 2 de Reducción de Velocidad"]]);
+    const c = empezarCombate(pj, [ren]);
+    const [t] = c.participantes;
+    const sin = tShoku();
+    registrarTecnica(t!, sin, { combate: c });
+    expect(sin.efectos).toHaveLength(3); // sin escena marcada, quedan como aviso
+    for (const [momento, tipos] of [["dia", ["de Daño", "de Daño por Quemadura"]], ["noche", ["de Daño", "de Reducción de Velocidad"]], ["amanecer", ["de Daño", "de Daño por Quemadura", "de Reducción de Velocidad"]], ["sin_cielo", ["de Daño"]]] as const) {
+      cambiarEscena(c, { momento });
+      t!.cooldowns = {};
+      const x = tShoku();
+      registrarTecnica(t!, x, { combate: c });
+      expect(x.efectos.map((e) => e.tipo)).toEqual(tipos);
+    }
+  });
+  it("Hinoiri: al bajar del 75 % del Chakra, Control de Chakra de día, una vez", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t] = c.participantes;
+    prepararEscena(t!, [{ id: "SHOK101B", efectos: [{ valor: 2, tipo: "de Control de Chakra de Día" }, { valor: 2, tipo: "de Velocidad de Noche" }] }]);
+    cambiarEscena(c, { momento: "dia" });
+    const cck = atributosEnCombate(t!).CCK;
+    t!.chakra = Math.floor(t!.chakraMax * 0.7);
+    expect(finDeTurno(c)).toContainEqual(expect.stringContaining("Hinoiri"));
+    expect(atributosEnCombate(t!).CCK).toBe(cck + 2);
+    expect(finDeTurno(c).some((a) => a.includes("Hinoiri"))).toBe(false);
+  });
+  it("Hoshigaki bajo el agua: Velocidad y Daño a Taijutsu; fuera del agua, nada", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t] = c.participantes;
+    prepararEscena(t!, [{ id: "HOSH101B", efectos: [{ valor: 1, tipo: "de Velocidad" }, { valor: 1, tipo: "de Daño" }] }]);
+    const vel = t!.cuerpoActual.velocidad;
+    cambiarEscena(c, { bajoElAgua: true });
+    expect(t!.cuerpoActual.velocidad).toBe(vel + 1);
+    const golpe = tec("TAIJ001R", "Puñetazo", "Taijutsu", 1, [[10, "de Daño"]]);
+    registrarTecnica(t!, golpe, { combate: c });
+    expect(golpe.efectos).toContainEqual({ valor: 1, tipo: "de Daño" });
+    const katon2 = tec("KATO001R", "Bola de fuego", "Katon", 1, [[40, "de Daño"]]);
+    registrarTecnica(t!, katon2, { combate: c });
+    expect(katon2.efectos).toEqual([{ valor: 40, tipo: "de Daño" }]);
+    cambiarEscena(c, { bajoElAgua: false });
+    expect(t!.cuerpoActual.velocidad).toBe(vel);
+  });
+  it("visión: de noche 5, niebla 10; el Byakugan y el Sharingan se libran", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    cambiarEscena(c, { momento: "noche" });
+    expect(reduccionVision(t!)).toBe(5);
+    cambiarEscena(c, { niebla: "niebla" });
+    expect(reduccionVision(t!)).toBe(10);
+    r!.mantenidas.push({ id: "UCHI101B", nombre: "Sharingan", porTurno: 30 });
+    expect(reduccionVision(r!)).toBe(0);
+    cambiarEscena(c, { momento: "dia", niebla: null });
+    expect(reduccionVision(t!)).toBe(0);
+  });
+  it("nieblas y humos de técnicas: se ponen solos, la de Kiri tapa el Sharingan y se disipan", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, tec("SARU002R", "Katon: Haisekishō", "Katon", 3, [[40, "de Daño"]]), { combate: c });
+    expect(reduccionVision(r!)).toBe(10);
+    expect(reduccionVision(t!)).toBe(10);
+    r!.mantenidas.push({ id: "UCHI101B", nombre: "Sharingan", porTurno: 30 });
+    expect(reduccionVision(r!)).toBe(0);
+    finDeTurno(c);
+    expect(finDeTurno(c)).toContainEqual(expect.stringContaining("Se disipa"));
+    expect(reduccionVision(t!)).toBe(0);
+    registrarTecnica(t!, tec("KIRNIN", "Kirigakure", "Ninjutsu", 1, []), { combate: c });
+    expect(reduccionVision(r!)).toBe(10); // la niebla de Kiri tapa el Sharingan
+    // Terumi: su bando ve en su niebla.
+    const c2 = empezarCombate(pj, [ren]);
+    registrarTecnica(c2.participantes[0]!, tec("TERU101E", "Kirigakure No Jutsu", "Especialidad", 0, []), { combate: c2 });
+    expect(reduccionVision(c2.participantes[0]!)).toBe(0);
+    expect(reduccionVision(c2.participantes[1]!)).toBe(10);
+    // Iburi: ve a través del humo.
+    const c3 = empezarCombate(pj, [ren]);
+    prepararEscena(c3.participantes[1]!, [{ id: "IBUR101B", efectos: [] }]);
+    cambiarEscena(c3, { niebla: "humo" });
+    expect(reduccionVision(c3.participantes[1]!)).toBe(0);
+    expect(reduccionVision(c3.participantes[0]!)).toBe(10);
+  });
+});
+
+describe("Reflejos (Ivan, 18-12-2026)", () => {
+  it("Go-Banme: refleja Taijutsu de su nivel o menor; armas arrojadas solo desde nivel 4, al doble", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, tec("IWATAI", "Go-Banme", "Taijutsu", 3, []), { combate: c });
+    registrarTecnica(r!, tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 2, [[20, "de Daño"]]), { combate: c });
+    const vidaT = t!.vida, vidaR = r!.vida;
+    const a = resolverAtaque(c, "Ren", "Takeo", "reflejo");
+    expect(a).toMatchObject({ resumen: expect.stringContaining("refleja Golpe Fuerte"), receptor: "Ren" });
+    expect(t!.vida).toBe(vidaT);
+    expect(r!.vida).toBe(vidaR - 20);
+    // Ninjutsu: no se refleja.
+    registrarTecnica(r!, tec("FUUT001R", "Ráfaga", "Fuuton", 1, [[45, "de Daño"]]), { combate: c });
+    expect(resolverAtaque(c, "Ren", "Takeo", "reflejo")).toMatchObject({ motivo: expect.stringContaining("solo refleja Taijutsu") });
+    // Taijutsu de más nivel.
+    registrarTecnica(r!, tec("TAIJ009R", "Golpe Brutal", "Taijutsu", 4, [[30, "de Daño"]]), { combate: c });
+    expect(resolverAtaque(c, "Ren", "Takeo", "reflejo")).toMatchObject({ motivo: expect.stringContaining("igual o menor") });
+    // Arma arrojada: nivel 3 no; nivel 4 sí, al doble.
+    const kunai = { ...tec("BUKI002R", "Ataque Arrojadizo", "Bukijutsu", 1, [[10, "de Daño"]]), arma: "arrojadiza" as const };
+    registrarTecnica(r!, kunai, { combate: c });
+    expect(resolverAtaque(c, "Ren", "Takeo", "reflejo")).toMatchObject({ motivo: expect.stringContaining("desde nivel 4") });
+    t!.cooldowns = {};
+    registrarTecnica(t!, tec("IWATAI", "Go-Banme", "Taijutsu", 4, []), { combate: c });
+    const antes = r!.vida;
+    expect(resolverAtaque(c, "Ren", "Takeo", "reflejo")).toMatchObject({ resumen: expect.stringContaining("el doble") });
+    expect(r!.vida).toBe(antes - 20);
+  });
+  it("Gyakuten No Kagami: con Sharingan, devuelve la ilusión pagando su coste y hasta MINTx1 de nivel", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(r!, { ...tec("GENJ001R", "Ilusión", "Genjutsu", 2, []), coste: 30 }, { combate: c });
+    expect(reflejarGenjutsu(r!, t!)).toMatchObject({ motivo: expect.stringContaining("UCHI103E") });
+    t!.especialidades = ["UCHI103E"];
+    expect(reflejarGenjutsu(r!, t!)).toMatchObject({ motivo: expect.stringContaining("Sharingan") });
+    t!.mantenidas.push({ id: "UCHI101B", nombre: "Sharingan", porTurno: 30 });
+    const chakra = t!.chakra;
+    const g = reflejarGenjutsu(r!, t!);
+    expect(g).toMatchObject({ pagado: 30 });
+    expect(t!.chakra).toBe(chakra - 30);
   });
 });
 

@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises';
 
-import { calcularEfecto, descuentoYinYang, resistenciasDeFicha, esEspecialidadPasiva, leerDatosTecnica, naturalezaYinYang, parentesisDe, nivelesDeArbol, resumenPasiva, unidadesDeFicha, type Atributos } from '@shinobi/motor';
+import { maximoDeUnidades, calcularEfecto, descuentoYinYang, resistenciasDeFicha, esEspecialidadPasiva, leerDatosTecnica, naturalezaYinYang, parentesisDe, nivelesDeArbol, resumenPasiva, unidadesDeFicha, type Atributos } from '@shinobi/motor';
 
 import { arbolDe, opcionTecnica } from './creacion.js';
 import { tecnicasDe, tecnicasPJ } from './documentos.js';
@@ -10,7 +10,7 @@ import { leerDoc } from './prompts.js';
  * Pasivas del PJ (decisión del usuario, 8-12-2026: «números al motor, el resto
  * avisado»). Son los jutsu base marcados «Pasiva» de los árboles que tiene.
  * El motor calcula sus números con los atributos del PJ; el narrador decide
- * cuándo se cumplen las condiciones de la escena (bajo el agua, de noche…).
+ * la escena (momento y medio) en el combate; el motor aplica las de escena (Ivan, 18-12-2026).
  * El descuento de Yin y Yang lo cobra directamente usar_tecnica. Detrás de cada
  * jutsu base van las especialidades aprendidas que actúan como pasivas.
  */
@@ -156,17 +156,28 @@ export async function basesDelPJ(ficha: { atributos: unknown; datos: unknown }, 
  * vale para los NPC). El clan sale de su apellido o de su ficha guardada (clanDeNPC).
  * Con el Efecto calculado con sus atributos; `pasiva` si el jutsu base es Pasiva.
  */
+/**
+ * Enjambres de un NPC (Ivan, 18-12-2026: todo NPC de clan tiene su jutsu base, así que
+ * al menos el primero): los de su jutsu base con los niveles de árbol de su ficha
+ * guardada (`arboles` con `ramas` y `nivel`), o 0 niveles si no los tiene.
+ */
+export function enjambresDeNPC(bases: { efecto: string; descripcion: string }[], ficha: unknown): number | null {
+  const arboles = lista((ficha as { arboles?: unknown } | null)?.arboles);
+  const niveles = arboles.reduce<number>((s, a) => s + nivelesDeArbol(lista((a as { ramas?: unknown })?.ramas).map((x) => ({ nivel: Number((x as { nivel?: unknown })?.nivel) || 0 }))), 0);
+  return maximoDeUnidades('enjambre', bases.map((b) => ({ efecto: [b.efecto, unidadesDeFicha(b.descripcion, niveles)].filter(Boolean).join(' - '), descripcion: b.descripcion })));
+}
+
 export async function basesDeNPC(
   nombre: string,
   ficha: unknown,
   atr: Atributos,
   rutaDocs: string,
-): Promise<{ id: string; nombre: string; efecto: string; pasiva: boolean }[]> {
+): Promise<{ id: string; nombre: string; efecto: string; pasiva: boolean; descripcion: string }[]> {
   const documento = await clanDeNPC(nombre, ficha, rutaDocs);
   if (!documento) return [];
   const base = tecnicasDe(`${documento}.md`, await leerDoc(rutaDocs, `${documento}.md`)).find((t) => /Jutsu base/i.test(t.lugar));
   if (!base) return [];
   const op = opcionTecnica(base);
   const pasiva = /\(Pasiva\b/.test(base.texto.split(/\r?\n/)[0] ?? '');
-  return op.efecto ? [{ id: base.id, nombre: op.nombre, efecto: calcularEfecto(op.efecto, atr), pasiva }] : [];
+  return op.efecto || op.descripcion ? [{ id: base.id, nombre: op.nombre, efecto: op.efecto ? calcularEfecto(op.efecto, atr) : '', pasiva, descripcion: op.descripcion }] : [];
 }

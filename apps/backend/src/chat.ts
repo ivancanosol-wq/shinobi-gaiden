@@ -340,14 +340,14 @@ async function peticionSesion(
  * «compiled grammar is too large»). Pero cada cambio de herramientas obliga a escribir
  * otra vez toda la caché. Las que van sin strict no cuentan para esos límites, así que
  * ahora solo van con strict las de STRICT y el resto se comprueba en claude.ts contra
- * su esquema (validar-entrada.ts). Si el narrador usa una de combate sin combate, o
+ * su esquema (validar-entrada.ts); resistir_control salió de STRICT al ganar `reflejar`
+ * (Gyakuten No Kagami, 18-12-2026) para no pasar de 60 nodos. Si el narrador usa una de combate sin combate, o
  * empezar_combate con uno en curso, la herramienta lo rechaza con el motivo.
  */
 const STRICT = new Set([
   'usar_tecnica',
   'tirar_dado',
   'resolver_ataque',
-  'resistir_control',
   'cambiar_vida_chakra',
   'aplicar_curacion',
   'terminar_mision',

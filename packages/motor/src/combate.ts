@@ -24,6 +24,8 @@ export interface TecnicaLanzada {
   nombre: string;
   /** Naturaleza: «Katon», «Taijutsu», «Yang»… */
   naturaleza: string;
+  /** Chakra que costó lanzarla (para quien la refleja pagando su coste: Gyakuten No Kagami). */
+  coste?: number;
   nivel: number;
   efectos: EfectoCalculado[];
   /** Daño de la línea de Efecto de la técnica, sin mejoras (para especialidades que lo quitan o lo doblan). */
@@ -155,6 +157,14 @@ export interface Participante {
   escudoElemental?: number;
   /** Medidores de clan (decisión de Ivan, 16-12-2026): Gordura (Akimichi), Hidratación (Hōzuki), Furor (Shijin). */
   recursos?: Partial<Record<NombreRecurso, { valor: number; max: number }>>;
+  /** Pasivas de su jutsu base que dependen de la escena (Hoshigaki, Shoku), con sus números. */
+  deEscena?: { id: string; efectos: EfectoCalculado[] }[];
+  /** Lo que la escena le quita de visión (noche, niebla o humo), sin contar su dōjutsu. */
+  visionEscena?: Visibilidad[];
+  /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
+  sorpresa?: { de: string; valor: number };
+  /** Lo que su jutsu base le deja ver sin dōjutsu (Iburi, Kemukan: el humo). */
+  veEn?: Visibilidad[];
   /** Suika No Jutsu (Hōzuki): amortigua el siguiente golpe físico de este turno con Hidratación. */
   amortigua?: { valor: number; cada: number };
   /** Píldoras Akimichi tomadas en este combate (verde, amarilla, roja; Sanshoku No Ganyaku). */
@@ -193,6 +203,32 @@ export interface Combate {
   zonas?: { de: string; tecnica: string; quemadura: number; turnos: number }[];
   /** Quién empieza (decisión de Ivan, 13-12-2026). */
   iniciativa?: Iniciativa;
+  /** Dónde y cuándo se lucha: lo marca el narrador (Ivan, 18-12-2026). */
+  escena?: Escena;
+  /** Nieblas y humos que han puesto técnicas u objetos en el campo. */
+  nubes?: Nube[];
+}
+
+/** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
+export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri";
+export interface Nube {
+  tipo: "niebla" | "humo" | "niebla_kiri";
+  tecnica: string;
+  origen: string;
+  de: string;
+  /** Turnos que le quedan; null = mientras se mantenga o hasta el final del combate. */
+  turnos: number | null;
+  mantenida?: boolean;
+  /** Su bando la atraviesa (Kirigakure No Jutsu de los Terumi: guía a los suyos). */
+  libraBando?: boolean;
+}
+
+export type MomentoEscena = "dia" | "noche" | "amanecer" | "anochecer" | "sin_cielo";
+export interface Escena {
+  momento?: MomentoEscena;
+  bajoElAgua?: boolean;
+  /** Niebla o humo denso en el campo. */
+  niebla?: "niebla" | "humo" | null;
 }
 
 export interface Iniciativa {
@@ -613,7 +649,7 @@ function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string): boolean {
 /**
  * Pasivas que suben una estadística siempre, sin condición de escena (Ivan,
  * 16-12-2026): «un aumento permanente en su Velocidad base» (Jinsoku). Las que
- * piden agua, noche o arma (Hoshigaki, Shoku…) las aplica Claude (normas 1.6).
+ * piden escena (Hoshigaki, Shoku) van por prepararEscena; las de arma, por sus patrones.
  */
 const PASIVAS_PERMANENTES = ["JINS101B"];
 export function aplicarPasivasPermanentes(p: Participante, pasivas: { id: string; efectos: EfectoCalculado[] }[]): void {
@@ -783,6 +819,123 @@ function usarRecursos(p: Participante, t: TecnicaLanzada, mantiene: boolean): st
   if (r.Gordura && valorDe(t.efectos, /^de gordura regenerada$/) > 0) {
     const g = recuperarRecurso(p, "Gordura", "todo");
     notas.push(`Recupera ${g} de Gordura (${r.Gordura.valor})`);
+  }
+  return notas;
+}
+
+/**
+ * Bonos de escena (Ivan, 18-12-2026: «me parece bien»). El narrador marca la escena
+ * (momento del día y si se lucha bajo el agua) al empezar el combate o cuando cambia,
+ * y el motor aplica solo lo que cumple su condición:
+ * - Shoku: «Hiru:» de día y «Yoru:» de noche; al amanecer y al anochecer, los dos;
+ *   sin cielo, ninguno. Hinoiri (SHOK101B): al bajar del 75 % del Chakra, [MCCKx1] de
+ *   Control de Chakra de día o [MDESx1] de Velocidad de noche, 5 turnos, una vez por combate.
+ * - Hoshigaki (HOSH101B): bajo el agua, [MFUEx1] de Velocidad y [MFUEx1] de Daño a sus
+ *   Suiton, Taijutsu y armas empuñadas; con Same No Yūgō (HOSH102E) y el Samehada No Hifu
+ *   (HOSH001R) mantenido, el doble.
+ */
+export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B"];
+export function prepararEscena(p: Participante, bases: { id: string; efectos: EfectoCalculado[] }[]): void {
+  const de = bases.filter((x) => PASIVAS_DE_ESCENA.includes(x.id));
+  // Kemukan (IBUR101B): el Iburi ve a través del humo.
+  if (bases.some((x) => x.id === "IBUR101B")) p.veEn = ["humo"];
+  if (de.length) p.deEscena = de.map((x) => ({ id: x.id, efectos: x.efectos }));
+}
+const hayHiru = (m?: MomentoEscena) => m === "dia" || m === "amanecer" || m === "anochecer";
+const hayYoru = (m?: MomentoEscena) => m === "noche" || m === "amanecer" || m === "anochecer";
+const NOMBRE_MOMENTO: Record<MomentoEscena, string> = { dia: "de día", noche: "de noche", amanecer: "al amanecer", anochecer: "al anochecer", sin_cielo: "sin cielo" };
+
+/** Cambia la escena y rehace lo que depende de ella. */
+export function cambiarEscena(c: Combate, escena: Escena): string[] {
+  c.escena = { ...c.escena, ...escena };
+  const avisos = [`Escena: ${[c.escena.momento ? NOMBRE_MOMENTO[c.escena.momento] : null, c.escena.bajoElAgua ? "bajo el agua" : null, c.escena.niebla ? `con ${c.escena.niebla} denso${c.escena.niebla === "niebla" ? "a" : ""}` : null].filter(Boolean).join(", ") || "sin marcar"}.`];
+  for (const p of c.participantes) avisos.push(...ajustarEscena(c, p));
+  const vision = c.participantes.filter((p) => visionDeEscena(p) > 0).map((p) => `${p.nombre} ${visionDeEscena(p)}`);
+  if (vision.length) avisos.push(`Reducción de Visión por la escena (Esquiva y búsqueda): ${vision.join(", ")}.`);
+  return avisos;
+}
+
+/** El doble de los Hoshigaki: Same No Yūgō con el Samehada No Hifu mantenido. */
+const dobleTiburon = (p: Participante) => (p.especialidades ?? []).includes("HOSH102E") && p.mantenidas.some((m) => m.id === "HOSH001R") ? 2 : 1;
+
+/** Rehace los efectos de escena de un participante (se llama al cambiar la escena y en cada fin de turno). */
+function ajustarEscena(c: Combate, p: Participante): string[] {
+  const avisos: string[] = [];
+  const v = new Set<Visibilidad>();
+  if (c.escena?.momento === "noche") v.add("noche");
+  if (c.escena?.niebla) v.add(c.escena.niebla);
+  for (const n of c.nubes ?? []) {
+    const de = buscarParticipante(c, n.de);
+    if (n.libraBando && de && delBandoPJ(c, de) === delBandoPJ(c, p)) continue;
+    v.add(n.tipo);
+  }
+  if (v.size) p.visionEscena = [...v];
+  else delete p.visionEscena;
+  if (!p.deEscena) return avisos;
+  const previa = p.efectos.find((e) => e.nombre === "Escena");
+  const hosh = p.deEscena.find((x) => x.id === "HOSH101B");
+  const vel = hosh && c.escena?.bajoElAgua ? (hosh.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0) * dobleTiburon(p) : 0;
+  if ((previa?.aumento?.velocidad ?? 0) !== vel) {
+    if (previa) {
+      quitarEfecto(p, previa);
+      p.efectos = p.efectos.filter((e) => e !== previa);
+    }
+    if (vel > 0) {
+      const aumento = { velocidad: vel };
+      moverAumento(p, aumento, 1);
+      p.efectos.push({ nombre: "Escena", valor: vel, nivel: null, turnos: null, origen: "HOSH101B", tecnica: "Same No Ketsumyaku", aumento });
+      avisos.push(`${p.nombre} bajo el agua: +${vel} de Velocidad (Same No Ketsumyaku).`);
+    } else if (previa) avisos.push(`${p.nombre} sale del agua: pierde la Velocidad del Same No Ketsumyaku.`);
+  }
+  avisos.push(...hinoiri(c, p));
+  return avisos;
+}
+
+/** Hinoiri: al bajar del 75 % del Chakra, una vez por combate. */
+function hinoiri(c: Combate | undefined, p: Participante): string[] {
+  const shok = p.deEscena?.find((x) => x.id === "SHOK101B");
+  const m = c?.escena?.momento;
+  if (!shok || !m || m === "sin_cielo" || p.gastadas?.includes("SHOK101B") || p.chakra >= p.chakraMax * 0.75) return [];
+  const cck = hayHiru(m) ? shok.efectos.find((e) => /control de chakra/i.test(e.tipo))?.valor ?? 0 : 0;
+  const vel = hayYoru(m) ? shok.efectos.find((e) => /velocidad/i.test(e.tipo))?.valor ?? 0 : 0;
+  if (!cck && !vel) return [];
+  const aumento: Record<string, number> = { ...(cck ? { CCK: cck } : {}), ...(vel ? { velocidad: vel } : {}) };
+  moverAumento(p, aumento, 1);
+  p.efectos.push({ nombre: "Hinoiri", valor: cck || vel, nivel: null, turnos: 5, origen: "SHOK101B", tecnica: "Hinoiri", aumento });
+  p.gastadas = [...(p.gastadas ?? []), "SHOK101B"];
+  return [`${p.nombre} baja del 75 % de Chakra (Hinoiri): ${[cck ? `+${cck} de Control de Chakra` : "", vel ? `+${vel} de Velocidad` : ""].filter(Boolean).join(" y ")} durante 5 turnos.`];
+}
+
+/** Lo que la escena cambia en una técnica al lanzarla: Hiru/Yoru de los Shoku y el Daño de los Hoshigaki. */
+function aplicarEscena(p: Participante, t: TecnicaLanzada, c?: Combate): string[] {
+  const notas: string[] = [];
+  const m = c?.escena?.momento;
+  const marcadas = t.efectos.filter((e) => e.valor === null && /^(hiru|yoru):/i.test(e.tipo.trim()));
+  if (marcadas.length) {
+    if (!m) notas.push(`${t.nombre}: sus efectos Hiru y Yoru dependen del momento del día; marca la escena (momento) para que el motor los aplique.`);
+    else {
+      const quedan: string[] = [];
+      for (const e of marcadas) {
+        const x = /^(hiru|yoru):\s*(-?\d+(?:[.,]\d+)?)\s+(.+)$/i.exec(e.tipo.trim());
+        const activo = x && (x[1]!.toLowerCase() === "hiru" ? hayHiru(m) : hayYoru(m));
+        const i = t.efectos.indexOf(e);
+        if (activo) {
+          t.efectos.splice(i, 1, { valor: Number(x[2]!.replace(",", ".")), tipo: x[3]! });
+          quedan.push(`${x[1]} ${x[2]} ${x[3]}`);
+        } else if (x) t.efectos.splice(i, 1);
+      }
+      notas.push(`${t.nombre} ${NOMBRE_MOMENTO[m]}: ${quedan.length ? quedan.join(", ") : "sin efecto Hiru ni Yoru"}.`);
+    }
+  }
+  const hosh = p.deEscena?.find((x) => x.id === "HOSH101B");
+  if (hosh && c?.escena?.bajoElAgua && dañoDe(t) > 0) {
+    const n = normal(t.naturaleza);
+    const vale = /taijutsu/.test(n) || elementoLanzada(t).includes("suiton") || modoArmaDe(t) === "empuñada";
+    const d = (hosh.efectos.find((e) => /^de dano$/.test(normal(e.tipo)))?.valor ?? 0) * dobleTiburon(p);
+    if (vale && d > 0) {
+      t.efectos.push({ valor: d, tipo: "de Daño" });
+      notas.push(`Same No Ketsumyaku bajo el agua: +${d} de Daño`);
+    }
   }
   return notas;
 }
@@ -1105,6 +1258,7 @@ export function registrarTecnica(
   if (opciones.mantener) return []; // pagar un turno más no cambia nada más
   const con = opciones.con ?? [];
   const notas = [
+    ...aplicarEscena(p, t, opciones.combate),
     ...aplicarModos(p, t),
     ...usarRecursos(p, t, !!opciones.porTurno),
     ...aplicarDeclaradas(p, t, con),
@@ -1114,6 +1268,8 @@ export function registrarTecnica(
     ...darMejoras(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
     ...prepararContraataques(p, t, !!opciones.porTurno),
     ...ponerManta(p, t),
+    ...hinoiri(opciones.combate, p),
+    ...nubeDeTecnica(opciones.combate, p, t, !!opciones.porTurno),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
@@ -1185,8 +1341,77 @@ export function registrarTecnica(
 }
 
 /** Desactiva una técnica mantenida: entra en cooldown 1 turno (normas 13.1). */
-/** Reducción de Visión que sufre (Ivan, 16-12-2026): resta a su Esquiva y al Sigilo con el que busca. */
-export const reduccionVision = (p: Participante) => p.efectos.filter((e) => e.nombre === "Reducción de Visión").reduce((s, e) => s + e.valor, 0);
+/** Reducción de Visión que sufre (Ivan, 16-12-2026): resta a la tirada con la que busca (la Esquiva la baja la sorpresa, 18-12-2026). */
+export const reduccionVision = (p: Participante) => p.efectos.filter((e) => e.nombre === "Reducción de Visión").reduce((s, e) => s + e.valor, 0) + visionDeEscena(p);
+
+/**
+ * Visión por escena (Ivan, 18-12-2026): de noche, Reducción de Visión 5; con niebla o humo
+ * denso, 10 (si coinciden, la mayor; decisión mía). Se libra quien tenga activo un dōjutsu
+ * que vea a través: el Byakugan ve a través de todo y el Sharingan ve el chakra a bastantes
+ * metros (Ivan); el Aokigan, en la niebla. La niebla de una técnica que diga que tapa el
+ * Sharingan lo sigue tapando por su texto.
+ */
+const DOJUTSU_VEN: Record<string, Visibilidad[]> = {
+  HYUG101B: ["noche", "niebla", "humo", "niebla_kiri"],
+  HYUG102B: ["noche", "niebla", "humo", "niebla_kiri"],
+  UCHI101B: ["noche", "niebla", "humo"],
+  UCHI102B: ["noche", "niebla", "humo"],
+  HEIZ101B: ["niebla", "niebla_kiri"],
+  HEIZ102B: ["niebla", "niebla_kiri"],
+};
+export function visionDeEscena(p: Participante): number {
+  const v = p.visionEscena;
+  if (!v?.length || !Array.isArray(v)) return 0;
+  const ve = new Set([...(p.veEn ?? []), ...p.mantenidas.flatMap((m) => DOJUTSU_VEN[m.id] ?? [])]);
+  return Math.max(0, ...v.filter((x) => !ve.has(x)).map((x) => (x === "noche" ? 5 : 10)));
+}
+
+/**
+ * Técnicas y objetos que llenan el campo de niebla o humo (Ivan, 18-12-2026: se aplican
+ * solas). Las mantenidas duran mientras se mantengan; las demás, los turnos de su texto
+ * («Turnos con Niebla», «Dura 2 turnos») o, si no lo dice, 3 (decisión mía); el Kirigakure
+ * No Jutsu de los Terumi convierte el campo en Kirigakure hasta el final del combate.
+ * Kerumi No Jutsu (Iburi) ya trae su Reducción de Visión.
+ */
+const NUBES: Record<string, { tipo: Nube["tipo"]; turnos?: number | null; libraBando?: boolean }> = {
+  HEIZ001R: { tipo: "niebla" },
+  HEIZ002R: { tipo: "niebla" },
+  TERU101E: { tipo: "niebla", turnos: null, libraBando: true },
+  KIRNIN: { tipo: "niebla_kiri" },
+  SARU002R: { tipo: "humo", turnos: 2 },
+};
+export function ponerNube(c: Combate, p: Participante, nube: Omit<Nube, "de">): string[] {
+  c.nubes = [...(c.nubes ?? []).filter((n) => !(n.origen === nube.origen && n.de === p.nombre)), { ...nube, de: p.nombre }];
+  for (const q of c.participantes) ajustarEscena(c, q);
+  const nombre = nube.tipo === "humo" ? "humo" : "niebla";
+  return [`${nube.tecnica} llena el campo de ${nombre} ${nube.turnos === null ? (nube.mantenida ? "mientras la mantenga" : "hasta el final del combate") : `durante ${nube.turnos} turnos`}: Reducción de Visión 10 a quien no vea a través${nube.libraBando ? " (su bando la atraviesa)" : ""}.`];
+}
+function nubeDeTecnica(c: Combate | undefined, p: Participante, t: TecnicaLanzada, porTurno: boolean): string[] {
+  const id = t.id.replace(/:.*$/, "");
+  const n = NUBES[id];
+  if (!n || !c) return [];
+  const conTurnos = t.efectos.find((e) => e.valor !== null && /^de turnos con niebla$/.test(normal(e.tipo)))?.valor;
+  const turnos = porTurno ? null : n.turnos !== undefined ? n.turnos : conTurnos ?? 3;
+  return ponerNube(c, p, { tipo: n.tipo, tecnica: t.nombre, origen: id, turnos, ...(porTurno ? { mantenida: true } : {}), ...(n.libraBando ? { libraBando: true } : {}) });
+}
+/** Final del turno: las nubes con turnos se gastan y las mantenidas se van si ya no se mantienen. */
+function nubesAlFinal(c: Combate): string[] {
+  if (!c.nubes?.length) return [];
+  const avisos: string[] = [];
+  c.nubes = c.nubes.filter((n) => {
+    const de = buscarParticipante(c, n.de);
+    if (n.mantenida && !de?.mantenidas.some((m) => m.id === n.origen)) {
+      avisos.push(`Se disipa la ${n.tipo === "humo" ? "humareda" : "niebla"} de ${n.tecnica}.`);
+      return false;
+    }
+    if (n.turnos === null) return true;
+    n.turnos -= 1;
+    if (n.turnos > 0) return true;
+    avisos.push(`Se disipa la ${n.tipo === "humo" ? "humareda" : "niebla"} de ${n.tecnica}.`);
+    return false;
+  });
+  return avisos;
+}
 
 /**
  * Desactiva una técnica: la mantenida (con cooldown) o, si no se mantiene, lo que dejó
@@ -1215,7 +1440,7 @@ export function desactivarMantenida(p: Participante, id: string): boolean {
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
 
-export type Defensa = "ninguna" | "esquiva" | "bloqueo" | "choque" | "fuera_de_alcance";
+export type Defensa = "ninguna" | "esquiva" | "bloqueo" | "choque" | "fuera_de_alcance" | "reflejo";
 
 export interface ResultadoAtaque {
   /** Lo que ha pasado, en una frase, para el narrador. */
@@ -1542,8 +1767,11 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   if (obj && t?.golpes && dados >= t.golpes) {
     return { motivo: `${t.nombre}: ya se ha${t.golpes > 1 ? `n resuelto los ${t.golpes} golpes` : " resuelto su golpe"} contra ${obj.nombre}.` };
   }
+  if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
   const r = enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa);
   if ("motivo" in r || !atq || !obj || !t) return r;
+  // La sorpresa vale para un golpe.
+  if (obj.sorpresa?.de === atq.nombre) delete obj.sorpresa;
   if (t.golpes) t.golpesDados = { ...t.golpesDados, [obj.nombre]: dados + 1 };
   const contra = r.receptor === obj.nombre ? contraatacar(atq, obj, t) : null;
   quitarMantaRota(atq);
@@ -1689,10 +1917,11 @@ function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: str
     }
     // DEFE001R: cuesta el nivel actual de la Esquiva; un jutsu de nivel 0 cuesta 1. Normas 13.8: +1 con ventaja.
     const coste = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) ? 1 : 0);
-    // Reducción de Visión (Ivan, 16-12-2026): quien ve peor tiene menos potencial de Esquiva disponible.
-    const vision = reduccionVision(obj);
-    if (obj.esquiva.potencial - vision < coste) {
-      return { motivo: `A ${obj.nombre} le quedan ${obj.esquiva.potencial} puntos de potencial de Esquiva${vision ? `, ${vision} menos por la Reducción de Visión,` : ""} y hacen falta ${coste}: no puede esquivar.` };
+    // Ataque sigiloso que pasó inadvertido (Ivan, 18-12-2026): resta la diferencia de las tiradas
+    // de Sigilo al potencial de Esquiva disponible contra ese golpe. Sustituye a la resta por Reducción de Visión.
+    const sorpresa = obj.sorpresa?.de === atq.nombre ? obj.sorpresa.valor : 0;
+    if (obj.esquiva.potencial - sorpresa < coste) {
+      return { motivo: `A ${obj.nombre} le quedan ${obj.esquiva.potencial} puntos de potencial de Esquiva${sorpresa ? `, ${sorpresa} menos porque no lo ve venir (Sigilo),` : ""} y hacen falta ${coste}: no puede esquivar.` };
     }
     obj.esquiva.potencial -= coste;
     return {
@@ -1922,6 +2151,63 @@ export function resistir(
  * 1d20 + su Sigilo. Si el que busca iguala o supera, detecta. Un 20 natural del
  * que busca siempre detecta.
  */
+/** Ataque sigiloso inadvertido: el que no lo vio venir tiene esa diferencia menos de Esquiva contra el siguiente golpe del oculto. */
+/**
+ * Reflejos (Ivan, 18-12-2026: «que refleje solo el tipo de ataque que pueda»).
+ * Go-Banme (IWATAI) lanzado como reacción, sin variante: desde nivel 3 refleja un
+ * Taijutsu de nivel igual o menor que el suyo; desde nivel 4, también armas arrojadas
+ * (y técnicas Arrojadizas) con el doble de daño. El golpe no le toca y le llega entero
+ * al atacante, con sus efectos.
+ */
+export function motivoReflejo(obj: Participante, t: TecnicaLanzada): string | null {
+  const g = obj.ultima;
+  if (!g || g.id !== "IWATAI" || g.nivel < 3 || /\(/.test(g.nombre)) return `${obj.nombre} no tiene el Go-Banme de nivel 3 o más lanzado como reacción (sin variante): no puede reflejar.`;
+  if (modoArmaDe(t) === "arrojadiza") return g.nivel >= 4 ? null : `El Go-Banme de nivel ${g.nivel} no refleja armas arrojadas (desde nivel 4).`;
+  if (!/taijutsu/.test(normal(t.naturaleza)) || modoArmaDe(t)) return `El Go-Banme solo refleja Taijutsu${g.nivel >= 4 ? " y armas arrojadas" : ""}; ${t.nombre} no lo es.`;
+  if (t.nivel > g.nivel) return `${t.nombre} es de nivel ${t.nivel} y el Go-Banme de ${obj.nombre}, de nivel ${g.nivel}: solo refleja Taijutsu de nivel igual o menor.`;
+  return null;
+}
+function reflejar(c: Combate, atq: Participante | undefined, obj: Participante | undefined, t: TecnicaLanzada | undefined, dados: number): ResultadoAtaque | { motivo: string } {
+  if (!atq || !obj || !t) return { motivo: "Falta el atacante, el objetivo o la técnica." };
+  const mal = motivoReflejo(obj, t);
+  if (mal) return { motivo: mal };
+  const doble = modoArmaDe(t) === "arrojadiza";
+  atq.ultima = doble ? { ...t, efectos: t.efectos.map((e) => (e.valor !== null && /^de dano$/.test(normal(e.tipo)) ? { ...e, valor: e.valor * 2 } : e)) } : t;
+  const r = enfrentarAtaque(c, atq.nombre, atq.nombre, "ninguna");
+  atq.ultima = t;
+  if ("motivo" in r) return r;
+  if (t.golpes) t.golpesDados = { ...t.golpesDados, [obj.nombre]: dados + 1 };
+  return { ...r, resumen: `${obj.nombre} refleja ${t.nombre} con el Go-Banme${doble ? " (el doble de daño)" : ""}: ${r.resumen}` };
+}
+
+/**
+ * Gyakuten No Kagami (UCHI103E): si el Uchiha con el Sharingan activo se libra de un
+ * Genjutsu, puede devolverlo a quien lo lanzó, hasta [MINTx1] de nivel, pagando su
+ * coste completo. El lanzador resiste entonces su propia ilusión.
+ */
+export function reflejarGenjutsu(atacante: Participante, uchiha: Participante): { motivo: string } | { pagado: number; resistencia: ReturnType<typeof resistir> } {
+  const t = atacante.ultima;
+  if (!t) return { motivo: `${atacante.nombre} no ha lanzado ninguna técnica.` };
+  if (!(uchiha.especialidades ?? []).includes("UCHI103E")) return { motivo: `${uchiha.nombre} no tiene Gyakuten No Kagami (UCHI103E).` };
+  if (!uchiha.mantenidas.some((m) => m.id === "UCHI101B" || m.id === "UCHI102B")) return { motivo: `${uchiha.nombre} necesita el Sharingan activo para reflejar el Genjutsu.` };
+  const max = formulaDe(uchiha, "MINTx1");
+  if (t.nivel > max) return { motivo: `${t.nombre} es de nivel ${t.nivel}: ${uchiha.nombre} refleja ilusiones hasta nivel ${max}.` };
+  const coste = t.coste ?? 0;
+  pagarChakra(uchiha, coste);
+  const propia = uchiha.ultima;
+  uchiha.ultima = { ...t, efectos: [...t.efectos] };
+  const resistencia = resistir(uchiha, atacante, "ilusion");
+  if (resistencia.gana === "atacante") atacante.atrapado += 1;
+  else uchiha.ultima = propia;
+  return { pagado: coste, resistencia };
+}
+
+export function marcarSorpresa(c: Combate, oculto: string, buscador: string, margen: number): void {
+  const o = buscarParticipante(c, oculto);
+  const b = buscarParticipante(c, buscador);
+  if (o && b && margen > 0) b.sorpresa = { de: o.nombre, valor: margen };
+}
+
 export function tiradaSigilo(sigilo: number, reduccion = 0, rng?: Aleatorio, sigiloBusca = 0) {
   const dadoOculto = tirarDado(20, rng);
   const dadoBusca = tirarDado(20, rng);
@@ -2128,6 +2414,10 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
   }
   avisos.push(...retirarInvocaciones(c));
   c.turno += 1;
+  for (const p of c.participantes) delete p.sorpresa;
+  // Bonos de escena: nieblas y humos, la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).
+  avisos.push(...nubesAlFinal(c));
+  for (const p of c.participantes) avisos.push(...ajustarEscena(c, p));
   return avisos;
 }
 
