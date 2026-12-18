@@ -5,7 +5,7 @@ import { ESPECIALIDADES_PASIVAS, TECNICAS_QUE_CORTAN } from '@shinobi/motor';
 import { describe, expect, it } from 'vitest';
 
 import { esDocumentoDeTecnicasPJ, tecnicasDe } from './documentos.js';
-import { basesDeNPC, pasivasDelPJ, textoPasivas } from './pasivas.js';
+import { basesDeNPC, enjambresDeNPC, pasivasDelPJ, textoPasivas } from './pasivas.js';
 
 const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
 
@@ -81,6 +81,13 @@ describe('jutsu base de los NPC (Ivan, 17-12-2026)', () => {
     const [konj] = await basesDeNPC('Tetsu', { clan: 'Konjiki' }, atr, rutaDocs);
     expect(konj!.efecto).toMatch(/3 de Resistencia a Cortes y Clavadas/);
     expect(await basesDeNPC('Ren', { aldea: 'Konoha' }, atr, rutaDocs)).toEqual([]);
+  });
+  it('NPC Kamizuru: 1 enjambre como mínimo y +1 por nivel de árbol de su ficha (Ivan, 18-12-2026)', async () => {
+    const atr = { FUE: 20, DES: 20, CCK: 20, INT: 20 };
+    const bases = await basesDeNPC('Hana Kamizuru', undefined, atr, rutaDocs);
+    expect(bases.length).toBe(1);
+    expect(enjambresDeNPC(bases, undefined)).toBe(1);
+    expect(enjambresDeNPC(bases, { arboles: [{ ramas: [{ nivel: 1 }, { nivel: 1 }] }] })).toBe(3);
   });
 });
 

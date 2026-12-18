@@ -27,31 +27,25 @@ function nodos(s: unknown): number {
 }
 
 describe('límites de la API en la petición del narrador', () => {
-  for (const fase of ['fuera', 'combate'] as const) {
-    it(`${fase}: como mucho 20 strict, 24 opcionales y una gramática pequeña (si no, 400 y no contesta)`, () => {
-      const lista = herramientasNarrador(
-        [
-          ...herramientasSesion({ sesion: {} as never, partida: {} as never, estado: {} as never, rutaDocs: '/docs' }),
-          leerNorma('/docs', 'normas-juego-shinobi.md'),
-          leerDocumento('/docs', { narrador: true }),
-          leerTecnica('/docs'),
-        ],
-        fase,
-      );
-      const strict = lista.filter((h) => h.definicion.strict);
-      expect(strict.length).toBeLessThanOrEqual(MAX_STRICT);
-      expect(strict.reduce((n, h) => n + opcionales(h.definicion.input_schema), 0)).toBeLessThanOrEqual(24);
-      // «The compiled grammar is too large» (12-12-2026) con 109 nodos de esquema en strict.
-      expect(strict.reduce((n, h) => n + nodos(h.definicion.input_schema), 0)).toBeLessThanOrEqual(60);
-      const nombres = lista.map((h) => h.definicion.name);
-      if (fase === 'fuera') {
-        expect(nombres).toContain('empezar_combate');
-        expect(nombres).not.toContain('resolver_ataque');
-      } else {
-        expect(nombres).toContain('resolver_ataque');
-        expect(nombres).toContain('terminar_mision');
-        expect(nombres).not.toContain('empezar_combate');
-      }
-    });
-  }
+  const lista = herramientasNarrador([
+    ...herramientasSesion({ sesion: {} as never, partida: {} as never, estado: {} as never, rutaDocs: '/docs' }),
+    leerNorma('/docs', 'normas-juego-shinobi.md'),
+    leerDocumento('/docs', { narrador: true }),
+    leerTecnica('/docs'),
+  ]);
+
+  it('van todas, siempre (si cambian, se reescribe toda la caché)', () => {
+    const nombres = lista.map((h) => h.definicion.name);
+    for (const n of ['empezar_combate', 'empezar_mision', 'resolver_ataque', 'cambiar_escena', 'terminar_combate', 'aplicar_curacion', 'senjutsu', 'invocacion', 'terminar_mision']) {
+      expect(nombres).toContain(n);
+    }
+  });
+
+  it('como mucho 20 strict, 24 opcionales y una gramática pequeña (si no, 400 y no contesta)', () => {
+    const strict = lista.filter((h) => h.definicion.strict);
+    expect(strict.length).toBeLessThanOrEqual(MAX_STRICT);
+    expect(strict.reduce((n, h) => n + opcionales(h.definicion.input_schema), 0)).toBeLessThanOrEqual(24);
+    // «The compiled grammar is too large» (12-12-2026) con 109 nodos de esquema en strict.
+    expect(strict.reduce((n, h) => n + nodos(h.definicion.input_schema), 0)).toBeLessThanOrEqual(60);
+  });
 });
