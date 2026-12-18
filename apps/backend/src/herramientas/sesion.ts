@@ -21,6 +21,8 @@ import {
   registrarTecnica,
   gratisPorEspecialidad,
   motivoDeclaradas,
+  motivoPildora,
+  tomarPildora,
   unidadDe,
   costePorUnidad,
   nombreDeUnidad,
@@ -543,7 +545,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           extra: { type: 'integer' },
           motivo: { type: 'string' },
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
-          variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre.' },
+          variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre. Sanshoku No Ganyaku (AKIM301E): el color de la píldora, y en «con» la especialidad que le da.' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta una de las 3 acciones.' },
           prestadas: {
             type: 'array',
@@ -651,7 +653,26 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       }
       const combate = combateDe(ctx);
       const yo = combate?.participantes.find((p) => p.esPJ);
-      const con = modo === 'activar' ? declaradas((e as { con?: unknown })?.con) : [];
+      let con = modo === 'activar' ? declaradas((e as { con?: unknown })?.con) : [];
+      // Sanshoku No Ganyaku (Ivan, 18-12-2026): el color va en «variante» y la especialidad que da, en «con».
+      const pildora = modo === 'activar' && t.tecnica.id === 'AKIM301E';
+      let espPildora: string | undefined;
+      if (pildora) {
+        if (!yo) throw new ErrorHerramienta('Las píldoras Akimichi solo se toman en combate.');
+        const color = (e as { variante?: unknown })?.variante;
+        const malP = motivoPildora(yo, typeof color === 'string' ? color : '');
+        if (malP) throw new ErrorHerramienta(malP);
+        if (con.length > 1) throw new ErrorHerramienta('Cada píldora da una sola especialidad: pásala sola en «con».');
+        espPildora = con[0]?.trim().toUpperCase();
+        con = [];
+        if (espPildora) {
+          if (!/^[A-Z]+\d{3}E$/.test(espPildora)) throw new ErrorHerramienta(`«${espPildora}» no es el ID de una especialidad.`);
+          if (/^AKIM3\d{2}E$/.test(espPildora)) throw new ErrorHerramienta('La especialidad de la píldora no puede ser de la rama del Shokuji No Jutsu.');
+          const existe = await tecnicaParaUso(ctx.rutaDocs, espPildora);
+          if ('motivo' in existe) throw new ErrorHerramienta(existe.motivo);
+          if ((yo.especialidades ?? []).includes(espPildora)) throw new ErrorHerramienta(`${yo.nombre} ya tiene ${espPildora}: elige una que no tenga.`);
+        }
+      }
       if (con.length && !yo) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       if (yo) {
         // Invocar en combate mete en él a la invocación con su tabla o su ficha.
@@ -723,6 +744,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         nuevoChakra = yo.chakra;
         espT = registrarTecnica(yo, lanzada(t, { ...uso, arma: armasPJ?.modo, clava: armasPJ?.clava }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
         if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
+        if (pildora) espT = [...espT, ...tomarPildora(yo, String((e as { variante?: unknown }).variante), espPildora)];
         await guardarCombate(ctx, combate);
       } else {
         await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: nuevoChakra });
