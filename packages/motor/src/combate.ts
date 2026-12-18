@@ -156,7 +156,9 @@ export interface Participante {
   /** Pasivas de su jutsu base que dependen de la escena (Hoshigaki, Shoku), con sus números. */
   deEscena?: { id: string; efectos: EfectoCalculado[] }[];
   /** Lo que la escena le quita de visión (noche, niebla o humo), sin contar su dōjutsu. */
-  visionEscena?: { noche: boolean; niebla?: "niebla" | "humo" };
+  visionEscena?: Visibilidad[];
+  /** Lo que su jutsu base le deja ver sin dōjutsu (Iburi, Kemukan: el humo). */
+  veEn?: Visibilidad[];
   /** Ha lanzado un Senritsu este turno (si no, pierde el Furor). */
   senritsu?: boolean;
   /** Ryōshi No Rakuin (YOIC202E): marca que deja la siguiente técnica que impacte. */
@@ -193,6 +195,22 @@ export interface Combate {
   iniciativa?: Iniciativa;
   /** Dónde y cuándo se lucha: lo marca el narrador (Ivan, 18-12-2026). */
   escena?: Escena;
+  /** Nieblas y humos que han puesto técnicas u objetos en el campo. */
+  nubes?: Nube[];
+}
+
+/** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
+export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri";
+export interface Nube {
+  tipo: "niebla" | "humo" | "niebla_kiri";
+  tecnica: string;
+  origen: string;
+  de: string;
+  /** Turnos que le quedan; null = mientras se mantenga o hasta el final del combate. */
+  turnos: number | null;
+  mantenida?: boolean;
+  /** Su bando la atraviesa (Kirigakure No Jutsu de los Terumi: guía a los suyos). */
+  libraBando?: boolean;
 }
 
 export type MomentoEscena = "dia" | "noche" | "amanecer" | "anochecer" | "sin_cielo";
@@ -809,6 +827,8 @@ function usarRecursos(p: Participante, t: TecnicaLanzada, mantiene: boolean): st
 export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B"];
 export function prepararEscena(p: Participante, bases: { id: string; efectos: EfectoCalculado[] }[]): void {
   const de = bases.filter((x) => PASIVAS_DE_ESCENA.includes(x.id));
+  // Kemukan (IBUR101B): el Iburi ve a través del humo.
+  if (bases.some((x) => x.id === "IBUR101B")) p.veEn = ["humo"];
   if (de.length) p.deEscena = de.map((x) => ({ id: x.id, efectos: x.efectos }));
 }
 const hayHiru = (m?: MomentoEscena) => m === "dia" || m === "amanecer" || m === "anochecer";
@@ -831,9 +851,15 @@ const dobleTiburon = (p: Participante) => (p.especialidades ?? []).includes("HOS
 /** Rehace los efectos de escena de un participante (se llama al cambiar la escena y en cada fin de turno). */
 function ajustarEscena(c: Combate, p: Participante): string[] {
   const avisos: string[] = [];
-  const noche = c.escena?.momento === "noche";
-  const niebla = c.escena?.niebla ?? undefined;
-  if (noche || niebla) p.visionEscena = { noche, ...(niebla ? { niebla } : {}) };
+  const v = new Set<Visibilidad>();
+  if (c.escena?.momento === "noche") v.add("noche");
+  if (c.escena?.niebla) v.add(c.escena.niebla);
+  for (const n of c.nubes ?? []) {
+    const de = buscarParticipante(c, n.de);
+    if (n.libraBando && de && delBandoPJ(c, de) === delBandoPJ(c, p)) continue;
+    v.add(n.tipo);
+  }
+  if (v.size) p.visionEscena = [...v];
   else delete p.visionEscena;
   if (!p.deEscena) return avisos;
   const previa = p.efectos.find((e) => e.nombre === "Escena");
@@ -1173,6 +1199,7 @@ export function registrarTecnica(
     ...prepararContraataques(p, t, !!opciones.porTurno),
     ...ponerManta(p, t),
     ...hinoiri(opciones.combate, p),
+    ...nubeDeTecnica(opciones.combate, p, t, !!opciones.porTurno),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
@@ -1247,21 +1274,66 @@ export const reduccionVision = (p: Participante) => p.efectos.filter((e) => e.no
  * metros (Ivan); el Aokigan, en la niebla. La niebla de una técnica que diga que tapa el
  * Sharingan lo sigue tapando por su texto.
  */
-const DOJUTSU_VEN: Record<string, ("noche" | "niebla" | "humo")[]> = {
-  HYUG101B: ["noche", "niebla", "humo"],
-  HYUG102B: ["noche", "niebla", "humo"],
+const DOJUTSU_VEN: Record<string, Visibilidad[]> = {
+  HYUG101B: ["noche", "niebla", "humo", "niebla_kiri"],
+  HYUG102B: ["noche", "niebla", "humo", "niebla_kiri"],
   UCHI101B: ["noche", "niebla", "humo"],
   UCHI102B: ["noche", "niebla", "humo"],
-  HEIZ101B: ["niebla"],
-  HEIZ102B: ["niebla"],
+  HEIZ101B: ["niebla", "niebla_kiri"],
+  HEIZ102B: ["niebla", "niebla_kiri"],
 };
 export function visionDeEscena(p: Participante): number {
   const v = p.visionEscena;
-  if (!v) return 0;
-  const ve = new Set(p.mantenidas.flatMap((m) => DOJUTSU_VEN[m.id] ?? []));
-  const noche = v.noche && !ve.has("noche") ? 5 : 0;
-  const niebla = v.niebla && !ve.has(v.niebla) ? 10 : 0;
-  return Math.max(noche, niebla);
+  if (!v?.length || !Array.isArray(v)) return 0;
+  const ve = new Set([...(p.veEn ?? []), ...p.mantenidas.flatMap((m) => DOJUTSU_VEN[m.id] ?? [])]);
+  return Math.max(0, ...v.filter((x) => !ve.has(x)).map((x) => (x === "noche" ? 5 : 10)));
+}
+
+/**
+ * Técnicas y objetos que llenan el campo de niebla o humo (Ivan, 18-12-2026: se aplican
+ * solas). Las mantenidas duran mientras se mantengan; las demás, los turnos de su texto
+ * («Turnos con Niebla», «Dura 2 turnos») o, si no lo dice, 3 (decisión mía); el Kirigakure
+ * No Jutsu de los Terumi convierte el campo en Kirigakure hasta el final del combate.
+ * Kerumi No Jutsu (Iburi) ya trae su Reducción de Visión.
+ */
+const NUBES: Record<string, { tipo: Nube["tipo"]; turnos?: number | null; libraBando?: boolean }> = {
+  HEIZ001R: { tipo: "niebla" },
+  HEIZ002R: { tipo: "niebla" },
+  TERU101E: { tipo: "niebla", turnos: null, libraBando: true },
+  KIRNIN: { tipo: "niebla_kiri" },
+  SARU002R: { tipo: "humo", turnos: 2 },
+};
+export function ponerNube(c: Combate, p: Participante, nube: Omit<Nube, "de">): string[] {
+  c.nubes = [...(c.nubes ?? []).filter((n) => !(n.origen === nube.origen && n.de === p.nombre)), { ...nube, de: p.nombre }];
+  for (const q of c.participantes) ajustarEscena(c, q);
+  const nombre = nube.tipo === "humo" ? "humo" : "niebla";
+  return [`${nube.tecnica} llena el campo de ${nombre} ${nube.turnos === null ? (nube.mantenida ? "mientras la mantenga" : "hasta el final del combate") : `durante ${nube.turnos} turnos`}: Reducción de Visión 10 a quien no vea a través${nube.libraBando ? " (su bando la atraviesa)" : ""}.`];
+}
+function nubeDeTecnica(c: Combate | undefined, p: Participante, t: TecnicaLanzada, porTurno: boolean): string[] {
+  const id = t.id.replace(/:.*$/, "");
+  const n = NUBES[id];
+  if (!n || !c) return [];
+  const conTurnos = t.efectos.find((e) => e.valor !== null && /^de turnos con niebla$/.test(normal(e.tipo)))?.valor;
+  const turnos = porTurno ? null : n.turnos !== undefined ? n.turnos : conTurnos ?? 3;
+  return ponerNube(c, p, { tipo: n.tipo, tecnica: t.nombre, origen: id, turnos, ...(porTurno ? { mantenida: true } : {}), ...(n.libraBando ? { libraBando: true } : {}) });
+}
+/** Final del turno: las nubes con turnos se gastan y las mantenidas se van si ya no se mantienen. */
+function nubesAlFinal(c: Combate): string[] {
+  if (!c.nubes?.length) return [];
+  const avisos: string[] = [];
+  c.nubes = c.nubes.filter((n) => {
+    const de = buscarParticipante(c, n.de);
+    if (n.mantenida && !de?.mantenidas.some((m) => m.id === n.origen)) {
+      avisos.push(`Se disipa la ${n.tipo === "humo" ? "humareda" : "niebla"} de ${n.tecnica}.`);
+      return false;
+    }
+    if (n.turnos === null) return true;
+    n.turnos -= 1;
+    if (n.turnos > 0) return true;
+    avisos.push(`Se disipa la ${n.tipo === "humo" ? "humareda" : "niebla"} de ${n.tecnica}.`);
+    return false;
+  });
+  return avisos;
 }
 
 /**
@@ -2190,7 +2262,8 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
   }
   avisos.push(...retirarInvocaciones(c));
   c.turno += 1;
-  // Bonos de escena: la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).
+  // Bonos de escena: nieblas y humos, la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).
+  avisos.push(...nubesAlFinal(c));
   for (const p of c.participantes) avisos.push(...ajustarEscena(c, p));
   return avisos;
 }

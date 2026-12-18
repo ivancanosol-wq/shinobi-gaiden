@@ -1412,6 +1412,31 @@ describe("Bonos de escena (Ivan, 18-12-2026)", () => {
     cambiarEscena(c, { momento: "dia", niebla: null });
     expect(reduccionVision(t!)).toBe(0);
   });
+  it("nieblas y humos de técnicas: se ponen solos, la de Kiri tapa el Sharingan y se disipan", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, tec("SARU002R", "Katon: Haisekishō", "Katon", 3, [[40, "de Daño"]]), { combate: c });
+    expect(reduccionVision(r!)).toBe(10);
+    expect(reduccionVision(t!)).toBe(10);
+    r!.mantenidas.push({ id: "UCHI101B", nombre: "Sharingan", porTurno: 30 });
+    expect(reduccionVision(r!)).toBe(0);
+    finDeTurno(c);
+    expect(finDeTurno(c)).toContainEqual(expect.stringContaining("Se disipa"));
+    expect(reduccionVision(t!)).toBe(0);
+    registrarTecnica(t!, tec("KIRNIN", "Kirigakure", "Ninjutsu", 1, []), { combate: c });
+    expect(reduccionVision(r!)).toBe(10); // la niebla de Kiri tapa el Sharingan
+    // Terumi: su bando ve en su niebla.
+    const c2 = empezarCombate(pj, [ren]);
+    registrarTecnica(c2.participantes[0]!, tec("TERU101E", "Kirigakure No Jutsu", "Especialidad", 0, []), { combate: c2 });
+    expect(reduccionVision(c2.participantes[0]!)).toBe(0);
+    expect(reduccionVision(c2.participantes[1]!)).toBe(10);
+    // Iburi: ve a través del humo.
+    const c3 = empezarCombate(pj, [ren]);
+    prepararEscena(c3.participantes[1]!, [{ id: "IBUR101B", efectos: [] }]);
+    cambiarEscena(c3, { niebla: "humo" });
+    expect(reduccionVision(c3.participantes[1]!)).toBe(0);
+    expect(reduccionVision(c3.participantes[0]!)).toBe(10);
+  });
 });
 
 describe("Bukijutsu sin cooldown (BUKI101B)", () => {
