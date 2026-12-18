@@ -28,6 +28,8 @@ import {
   motivoInmovilizado,
   regenerarChakra,
   prepararRecursos,
+  tomarPildora,
+  motivoPildora,
   atacarEnjambres,
   gastarRecurso,
   resistir,
@@ -1352,6 +1354,52 @@ describe("medidores de clan (Ivan, 16-12-2026)", () => {
     const antes = t!.recursos!.Hidratación!.valor;
     regenerarChakra(t!);
     expect(t!.recursos!.Hidratación!.valor).toBe(Math.min(10, antes + 2));
+  });
+});
+
+describe("Píldoras Akimichi y Suika (Ivan, 18-12-2026)", () => {
+  it("las píldoras van en orden, llenan la Gordura, dan bono y especialidad, y al acabar la vacían", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t] = c.participantes;
+    prepararRecursos(t!, ["AKIM"]);
+    gastarRecurso(t!, "Gordura", 10);
+    expect(motivoPildora(t!, "amarilla")).toMatch(/le toca la verde/);
+    const fue = atributosEnCombate(t!).FUE;
+    const notas = tomarPildora(t!, "verde", "KATO101E");
+    expect(notas[0]).toMatch(/Píldora verde/);
+    expect(t!.recursos!.Gordura!.valor).toBe(22);
+    expect(atributosEnCombate(t!).FUE).toBeGreaterThan(fue);
+    expect(t!.especialidades).toContain("KATO101E");
+    // La amarilla sustituye a la verde.
+    tomarPildora(t!, "amarilla");
+    expect(atributosEnCombate(t!).FUE).toBe(fue);
+    expect(t!.especialidades ?? []).not.toContain("KATO101E");
+    expect(t!.efectos.filter((e) => e.nombre === "Píldora")).toHaveLength(1);
+    tomarPildora(t!, "roja");
+    expect(t!.escudo).toBeGreaterThan(0);
+    expect(motivoPildora(t!, "verde")).toMatch(/tres píldoras/);
+    let avisos: string[] = [];
+    for (let i = 0; i < 10 && !avisos.some((a) => /pierde el conocimiento/.test(a)); i++) avisos = finDeTurno(c);
+    expect(avisos).toContainEqual(expect.stringContaining("pierde toda la Gordura"));
+    expect(t!.recursos!.Gordura!.valor).toBe(0);
+    expect(t!.escudo ?? 0).toBe(0);
+    expect(estaInconsciente(t!)).toBe(true);
+  });
+  it("Suika amortigua un golpe físico con Hidratación y los efectos entran", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    prepararRecursos(t!, ["HOZU"]);
+    const suika = efectosDe("[CCK/2] de Resistencia, Consume 1 de Hidratación cada [MDESx1] de Daño amortiguado", atributosEnCombate(t!), 1);
+    registrarTecnica(t!, tec("HOZU001R", "Suika No Jutsu", "Suiton", 1, suika.map((e) => [e.valor, e.tipo])), { combate: c });
+    expect(t!.amortigua).toEqual({ valor: 20, cada: 2 });
+    const vida = t!.vida;
+    registrarTecnica(r!, tec("TAIJ001R", "Puñetazo", "Taijutsu", 1, [[30, "de Daño"], [2, "de nivel de Sangrado"]]), { combate: c });
+    const res = resolverAtaque(c, "Ren", "Takeo", "ninguna");
+    expect(res).toMatchObject({ manta: expect.stringContaining("amortigua 20") });
+    expect(t!.vida).toBe(vida - 10);
+    expect(t!.recursos!.Hidratación!.valor).toBe(0);
+    expect(t!.efectos.some((e) => /Sangrado/.test(e.nombre))).toBe(true);
+    expect(t!.amortigua).toBeUndefined();
   });
 });
 

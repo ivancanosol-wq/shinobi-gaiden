@@ -214,6 +214,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Cambio del 16 de diciembre (motor, efectos a elegir):** «Reducción de Fuerza o Destreza» (Nikutaishihai de los Yamanaka y sus mejoras) y los tres cortes del Sutoraiki de los Tajuken (Repartidos, Pierna o Brazo) son variantes: Claude dice cuál y el motor la aplica (normas 14).
 
+**Decisión del 18 de diciembre (motor, medidores de clan):** las píldoras Akimichi y el amortiguar del Suika No Jutsu (Hidratación) los aplica el motor (normas 14).
+
 **Decisión del 16 de diciembre (motor, medidores de clan):** el motor lleva la Gordura (Akimichi, 20 + [MCCKx1]; suma 1 de Daño por punto invertido), la Hidratación (Hōzuki, su Tenketsu) y el Furor (Shijin, cargas de los Senritsu que consume Bis) (normas 14).
 
 **Decisión del 16 de diciembre (motor, Daño o Resistencia y modos):** «Daño o Resistencia» y «Daño/Resistencia» suman al Daño si la técnica daña y a la Resistencia si crea o defiende; «Daño y Resistencia», a los dos; «en modo Sotoro / Santoro» de los Inuzuka son variantes; «Velocidad y Sangrado/Empuje», X a los dos (normas 14).
