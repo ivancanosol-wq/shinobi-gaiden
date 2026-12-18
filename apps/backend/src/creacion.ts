@@ -202,7 +202,7 @@ export function textoBorrador(b: Borrador, r: ResumenBorrador, opciones: Opcione
   return [
     `Aldea: ${aldea?.nombre ?? b.aldea} (${aldea?.pais ?? ''}). Clan: ${r.clan}${clan ? ` (afinidad: ${clan.afinidad})` : ''}.${eleccion}`,
     `Virtudes y defectos: ${rasgos}.`,
-    `Atributos: FUE ${b.atributos.FUE}, DES ${b.atributos.DES}, CCK ${b.atributos.CCK}, INT ${b.atributos.INT}.`,
+    `Atributos: FUE ${r.atributos.FUE}, DES ${r.atributos.DES}, CCK ${r.atributos.CCK}, INT ${r.atributos.INT}.`,
     `Cuerpo: Salud ${b.cuerpo.salud}, Velocidad ${b.cuerpo.velocidad}, Tenketsu ${b.cuerpo.tenketsu}, Sigilo ${b.cuerpo.sigilo}.`,
     `Vida ${r.vida}, Chakra ${r.chakra}, Ryos ${r.ryos}, Bingo ${r.bingo}.`,
     `Ramas activas: ${ramasAcademia}; clan: ${ramaClan?.nombre ?? `rama ${b.ramasIniciales.Clan}`}. Conoce además todas las técnicas de las ramas de academia.`,

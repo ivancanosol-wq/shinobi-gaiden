@@ -2,7 +2,7 @@
 
 Documento **interno de Claude**. El jugador no lo lee. Reúne el lore de lo que está pasando en el mundo, **se entere el PJ o no**, y las fichas de los personajes importantes **para el mundo** (no para la historia del PJ). Sirve para crear historias: las organizaciones, los Kage o los Sannin pueden captar a un compañero del PJ, secuestrar a alguien por algo del clan, de la aldea o del propio PJ, etc. El PJ no tiene por qué interactuar con ellos.
 
-Las fichas siguen las reglas de `normas-juego-shinobi.md`: 15 puntos de atributo por nivel, cuerpo desde 9 (+1 por nivel), mejoras de rango acumulativas (Chūnin: +1 Salud y +1 Tenketsu; Jōnin: +1 Velocidad y +1 Sigilo; ANBU: +1 a cada una; Sannin: +2 a cada una; Kage: +3 a cada una), Vida y Chakra con la fórmula de la sección 6.3, virtudes y defectos que suman 0, los árboles que su historia justifique (sin límite de árboles; un solo pacto de invocación, y el Senjutsu exige ese pacto) y las técnicas de aldea (de su aldea o de su aldea de origen, las elementales solo si tienen el elemento) y generales que encajen con su estilo. El nivel de cada rama y de cada técnica respeta el tope por nivel de la sección 10 de las normas: todos son de nivel 15 o más, así que pueden tener ramas a nivel 3 y técnicas a nivel 5. Los Kage fueron ANBU antes de su cargo (+5 a cada estadística de cuerpo en total) y los Sannin, también (+4 en total).
+Las fichas siguen las reglas de `normas-juego-shinobi.md`: atributos desde 1 (14 puntos en el nivel 1 y 15 por nivel siguiente), cuerpo desde 9 (+1 por nivel), mejoras de rango acumulativas (Chūnin: +1 Salud y +1 Tenketsu; Jōnin: +1 Velocidad y +1 Sigilo; ANBU: +1 a cada una; Sannin: +2 a cada una; Kage: +3 a cada una), Vida y Chakra con la fórmula de la sección 6.3, virtudes y defectos que suman 0, los árboles que su historia justifique (sin límite de árboles; un solo pacto de invocación, y el Senjutsu exige ese pacto) y las técnicas de aldea (de su aldea o de su aldea de origen, las elementales solo si tienen el elemento) y generales que encajen con su estilo. El nivel de cada rama y de cada técnica respeta el tope por nivel de la sección 10 de las normas: todos son de nivel 15 o más, así que pueden tener ramas a nivel 3 y técnicas a nivel 5. Los Kage fueron ANBU antes de su cargo (+5 a cada estadística de cuerpo en total) y los Sannin, también (+4 en total).
 
 Todos los personajes de este documento existen desde el principio, antes de que exista el PJ: son la historia de fondo del mundo.
 
@@ -36,9 +36,9 @@ Cada Kage es de una familia de un clan de su aldea y es titular del pacto de inv
 | Clan | Senju, familia Shirakawa (jutsu base: Byakugō) |
 | Rango / nivel | Kage (antes ANBU) / 20 |
 | Bingo | +100 (nivel 4, de 61 o más) |
-| Atributos | FUE 60 (M3) · DES 60 (M3) · CCK 100 (M5) · INT 80 (M4) |
+| Atributos | FUE 60 (M3) · DES 60 (M3) · CCK 100 (M5) · INT 83 (M4) |
 | Cuerpo (con mejoras de rango) | Salud 20 · Velocidad 18 · Tenketsu 20 · Sigilo 17 |
-| Vida / Chakra | 815 PV / 835 de Chakra |
+| Vida / Chakra | 821 PV / 838 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Monos (invocación), Suiton, Doton, Yang, Yin |
 | Técnicas de aldea | Rasengan (nivel 3), Suidanha (nivel 3), Doton: Kage Bunshin (nivel 3), Uzugensou (nivel 3) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Shunshin No Jutsu (nivel 2), Chakra No Tate (nivel 2) |
@@ -82,9 +82,9 @@ Cada Kage es de una familia de un clan de su aldea y es titular del pacto de inv
 | Clan | Terumi, familia Mizushima (jutsu base: Kiriki Shihai) |
 | Rango / nivel | Kage (antes ANBU) / 20 |
 | Bingo | +100 (nivel 4, de 61 o más) |
-| Atributos | FUE 30 (M2) · DES 70 (M3) · CCK 100 (M5) · INT 100 (M5) |
+| Atributos | FUE 30 (M2) · DES 73 (M3) · CCK 100 (M5) · INT 100 (M5) |
 | Cuerpo (con mejoras de rango) | Salud 17 · Velocidad 19 · Tenketsu 20 · Sigilo 19 |
-| Vida / Chakra | 790 PV / 860 de Chakra |
+| Vida / Chakra | 793 PV / 866 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Tortugas (invocación), Suiton, Katon, Doton, Yin |
 | Técnicas de aldea | Kirigakure (nivel 3), Mizukagami (nivel 3), Ketsueki Onsen (nivel 3), Dorotai (nivel 3) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Shunshin No Jutsu (nivel 2), Meisai Gakure No Jutsu (nivel 2) |
@@ -128,9 +128,9 @@ Cada Kage es de una familia de un clan de su aldea y es titular del pacto de inv
 | Clan | Tatsumaki, familia Sabaku (jutsu base: Kyodai Sensu) |
 | Rango / nivel | Kage (antes ANBU) / 19 |
 | Bingo | +100 (nivel 4, de 61 o más) |
-| Atributos | FUE 40 (M2) · DES 75 (M4) · CCK 100 (M5) · INT 70 (M3) |
+| Atributos | FUE 40 (M2) · DES 78 (M4) · CCK 100 (M5) · INT 70 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 19 · Velocidad 19 · Tenketsu 19 · Sigilo 17 |
-| Vida / Chakra | 765 PV / 830 de Chakra |
+| Vida / Chakra | 768 PV / 836 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Arañas (invocación), Fuuton, Doton, Yang |
 | Técnicas de aldea | Kyahakugai (nivel 3), Hebi Nami (nivel 3), Tenkkenro (nivel 3) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Chakra No Tate (nivel 2) |
@@ -172,9 +172,9 @@ Cada Kage es de una familia de un clan de su aldea y es titular del pacto de inv
 | Clan | Onikuma, familia Ishizuka (jutsu base: Oni Keitaigaku) |
 | Rango / nivel | Kage (antes ANBU) / 20 |
 | Bingo | +100 (nivel 4, de 61 o más) |
-| Atributos | FUE 100 (M5) · DES 50 (M3) · CCK 80 (M4) · INT 70 (M3) |
+| Atributos | FUE 100 (M5) · DES 50 (M3) · CCK 83 (M4) · INT 70 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 21 · Velocidad 18 · Tenketsu 18 · Sigilo 18 |
-| Vida / Chakra | 860 PV / 790 de Chakra |
+| Vida / Chakra | 863 PV / 796 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Osos (invocación), Doton, Katon, Raiton, Yang |
 | Técnicas de aldea | Kajūgan (nivel 3), Gurenjigoku (nivel 3), Raimu Raito (nivel 3), Go-Banme (nivel 3) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Shunshin No Jutsu (nivel 2), Chakra No Tate (nivel 2) |
@@ -218,9 +218,9 @@ Cada Kage es de una familia de un clan de su aldea y es titular del pacto de inv
 | Clan | Yotsuki, familia Ōtori (jutsu base: Raiton Chakura Mōdo) |
 | Rango / nivel | Kage (antes ANBU) / 20 |
 | Bingo | +100 (nivel 4, de 61 o más) |
-| Atributos | FUE 100 (M5) · DES 90 (M4) · CCK 80 (M4) · INT 30 (M2) |
+| Atributos | FUE 100 (M5) · DES 93 (M4) · CCK 80 (M4) · INT 30 (M2) |
 | Cuerpo (con mejoras de rango) | Salud 20 · Velocidad 21 · Tenketsu 17 · Sigilo 17 |
-| Vida / Chakra | 820 PV / 830 de Chakra |
+| Vida / Chakra | 823 PV / 836 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Lobos (invocación), Raiton, Yang, Doton, Katon |
 | Técnicas de aldea | Inin Teikoku (nivel 3), Chōyaku Kuchiku-Kan (nivel 3), Jishin (nivel 3), Kōtei No Ikari (nivel 3) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Shunshin No Jutsu (nivel 2), Chakra No Tate (nivel 2) |
@@ -270,9 +270,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Akimichi (jutsu base: Karorī Kontorōru) |
 | Rango / nivel | Sannin / 19 |
 | Bingo | +82 (nivel 4, de 61 o más) |
-| Atributos | FUE 90 (M4) · DES 40 (M2) · CCK 100 (M5) · INT 55 (M3) |
+| Atributos | FUE 93 (M4) · DES 40 (M2) · CCK 100 (M5) · INT 55 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 20 · Velocidad 16 · Tenketsu 19 · Sigilo 15 |
-| Vida / Chakra | 785 PV / 770 de Chakra |
+| Vida / Chakra | 791 PV / 773 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Gama (invocación), Senjutsu, Katon, Yang |
 | Técnicas de aldea | Gōryūka (nivel 3), Omote Renge (nivel 3), Rasengan (nivel 3) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Shunshin No Jutsu (nivel 2) |
@@ -314,9 +314,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Uchiha (jutsu base: Sharingan) |
 | Rango / nivel | Sannin / 18 |
 | Bingo | +70 (nivel 4, de 61 o más) |
-| Atributos | FUE 30 (M2) · DES 80 (M4) · CCK 90 (M4) · INT 70 (M3) |
+| Atributos | FUE 30 (M2) · DES 80 (M4) · CCK 93 (M4) · INT 70 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 16 · Velocidad 19 · Tenketsu 18 · Sigilo 16 |
-| Vida / Chakra | 705 PV / 795 de Chakra |
+| Vida / Chakra | 708 PV / 801 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Katon, Raiton, Fuuton, Yin |
 | Técnicas de aldea | Chidori (nivel 3), Gōryūka (nivel 3), Uzugensou (nivel 3) |
 | Técnicas generales | Shunshin No Jutsu (nivel 2), Bunshin No Jutsu (nivel 2) |
@@ -358,9 +358,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Hoshigaki (jutsu base: Same No Ketsumyaku) |
 | Rango / nivel | Sannin / 18 |
 | Bingo | +75 (nivel 4, de 61 o más) |
-| Atributos | FUE 85 (M4) · DES 60 (M3) · CCK 85 (M4) · INT 40 (M2) |
+| Atributos | FUE 88 (M4) · DES 60 (M3) · CCK 85 (M4) · INT 40 (M2) |
 | Cuerpo (con mejoras de rango) | Salud 20 · Velocidad 17 · Tenketsu 17 · Sigilo 15 |
-| Vida / Chakra | 755 PV / 745 de Chakra |
+| Vida / Chakra | 761 PV / 748 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Salamandras (invocación), Suiton, Yang, Yin |
 | Técnicas de aldea | Suiryū Rendan (nivel 3), Mizukagami (nivel 3), Kirigakure (nivel 3) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Chakra Kyuuin Jutsu (nivel 2) |
@@ -402,9 +402,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Yuki (jutsu base: Hyōton) |
 | Rango / nivel | Sannin / 17 |
 | Bingo | +62 (nivel 4, de 61 o más) |
-| Atributos | FUE 20 (M1) · DES 85 (M4) · CCK 100 (M5) · INT 50 (M3) |
+| Atributos | FUE 20 (M1) · DES 88 (M4) · CCK 100 (M5) · INT 50 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 16 · Velocidad 19 · Tenketsu 18 · Sigilo 15 |
-| Vida / Chakra | 655 PV / 790 de Chakra |
+| Vida / Chakra | 658 PV / 796 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Suiton, Fuuton, Yin, Yang |
 | Técnicas de aldea | Kirigakure (nivel 3), Akusei Bakuhatsu (nivel 3), Chimamire No Kiri No Akuma (nivel 3) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Meisai Gakure No Jutsu (nivel 2) |
@@ -446,9 +446,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Shijin (jutsu base: Gakki) |
 | Rango / nivel | Sannin / 18 |
 | Bingo | +68 (nivel 4, de 61 o más) |
-| Atributos | FUE 25 (M2) · DES 75 (M4) · CCK 90 (M4) · INT 80 (M4) |
+| Atributos | FUE 25 (M2) · DES 75 (M4) · CCK 93 (M4) · INT 80 (M4) |
 | Cuerpo (con mejoras de rango) | Salud 16 · Velocidad 18 · Tenketsu 18 · Sigilo 17 |
-| Vida / Chakra | 710 PV / 790 de Chakra |
+| Vida / Chakra | 713 PV / 796 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Murciélagos (invocación), Fuuton, Raiton, Yin |
 | Técnicas de aldea | Fūjin No Ibuki (nivel 3), Hebi Nami (nivel 3), Idaina Rainu Hariken (nivel 3) |
 | Técnicas generales | Bunshin No Jutsu (nivel 2), Kakuremino No Jutsu (nivel 2) |
@@ -490,9 +490,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Maki (jutsu base: Maki No Gijutsu) |
 | Rango / nivel | Sannin / 17 |
 | Bingo | +64 (nivel 4, de 61 o más) |
-| Atributos | FUE 30 (M2) · DES 70 (M3) · CCK 100 (M5) · INT 55 (M3) |
+| Atributos | FUE 30 (M2) · DES 73 (M3) · CCK 100 (M5) · INT 55 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 17 · Velocidad 17 · Tenketsu 19 · Sigilo 15 |
-| Vida / Chakra | 670 PV / 775 de Chakra |
+| Vida / Chakra | 673 PV / 781 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Yang, Fuuton, Doton, Yin |
 | Técnicas de aldea | Seihi Tenkoho (nivel 3), Hebi Nami (nivel 3), Tenkkenro (nivel 3) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Chakra No Tate (nivel 2) |
@@ -534,9 +534,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Origami (jutsu base: Kami Shuriken No Jutsu) |
 | Rango / nivel | Sannin / 18 |
 | Bingo | +72 (nivel 4, de 61 o más) |
-| Atributos | FUE 25 (M2) · DES 90 (M4) · CCK 95 (M4) · INT 60 (M3) |
+| Atributos | FUE 25 (M2) · DES 90 (M4) · CCK 98 (M4) · INT 60 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 16 · Velocidad 20 · Tenketsu 17 · Sigilo 16 |
-| Vida / Chakra | 695 PV / 805 de Chakra |
+| Vida / Chakra | 698 PV / 811 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Aves (invocación), Fuuton, Doton, Yang |
 | Técnicas de aldea | Shinshoku (nivel 3), Kajūgan (nivel 3), Iwa No Noroi (nivel 3) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Shunshin No Jutsu (nivel 2) |
@@ -578,9 +578,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Kazan (jutsu base: Yōton: Kaisekifū No Jutsu) |
 | Rango / nivel | Sannin / 19 |
 | Bingo | +80 (nivel 4, de 61 o más) |
-| Atributos | FUE 95 (M4) · DES 50 (M3) · CCK 100 (M5) · INT 40 (M2) |
+| Atributos | FUE 98 (M4) · DES 50 (M3) · CCK 100 (M5) · INT 40 (M2) |
 | Cuerpo (con mejoras de rango) | Salud 20 · Velocidad 17 · Tenketsu 18 · Sigilo 15 |
-| Vida / Chakra | 780 PV / 775 de Chakra |
+| Vida / Chakra | 786 PV / 778 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Doton, Katon, Raiton, Yang |
 | Técnicas de aldea | Gurenjigoku (nivel 3), Kajūgan (nivel 3), Go-Banme (nivel 3) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Chakra No Tate (nivel 2) |
@@ -622,9 +622,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Miroku (jutsu base: Shiryokugan) |
 | Rango / nivel | Sannin / 17 |
 | Bingo | +60 (nivel 3, de 31 a 60) |
-| Atributos | FUE 20 (M1) · DES 80 (M4) · CCK 95 (M4) · INT 60 (M3) |
+| Atributos | FUE 20 (M1) · DES 80 (M4) · CCK 98 (M4) · INT 60 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 16 · Velocidad 19 · Tenketsu 18 · Sigilo 15 |
-| Vida / Chakra | 665 PV / 780 de Chakra |
+| Vida / Chakra | 668 PV / 786 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Gatos (invocación), Raiton, Yin, Yang |
 | Técnicas de aldea | Inin Teikoku (nivel 3), Sandāgoddosutoraiku (nivel 3), Tensō (nivel 3) |
 | Técnicas generales | Kakuremino No Jutsu (nivel 2), Meisai Gakure No Jutsu (nivel 2) |
@@ -666,9 +666,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Arashi (jutsu base: Ranton: Reihan) |
 | Rango / nivel | Sannin / 18 |
 | Bingo | +74 (nivel 4, de 61 o más) |
-| Atributos | FUE 30 (M2) · DES 70 (M3) · CCK 100 (M5) · INT 70 (M3) |
+| Atributos | FUE 30 (M2) · DES 73 (M3) · CCK 100 (M5) · INT 70 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 16 · Velocidad 19 · Tenketsu 19 · Sigilo 15 |
-| Vida / Chakra | 700 PV / 800 de Chakra |
+| Vida / Chakra | 703 PV / 806 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Raiton, Suiton, Fuuton, Yang |
 | Técnicas de aldea | Inin Teikoku (nivel 3), Saishū Toraiarusutōmu (nivel 3), Kaze No Kanseii (nivel 3) |
 | Técnicas generales | Shunshin No Jutsu (nivel 2), Soushuriken No Jutsu (nivel 2) |
@@ -710,9 +710,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Chinoike (jutsu base: Ketsuryugan) |
 | Rango / nivel | Sannin (renegada) / 19 |
 | Bingo | −85 (nivel 4, de 61 o más) |
-| Atributos | FUE 40 (M2) · DES 70 (M3) · CCK 100 (M5) · INT 75 (M4) |
+| Atributos | FUE 40 (M2) · DES 70 (M3) · CCK 100 (M5) · INT 78 (M4) |
 | Cuerpo (con mejoras de rango) | Salud 19 · Velocidad 18 · Tenketsu 17 · Sigilo 16 |
-| Vida / Chakra | 760 PV / 795 de Chakra |
+| Vida / Chakra | 766 PV / 798 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Serpientes (invocación), Yin, Raiton, Doton |
 | Técnicas de aldea | Sandāgoddosutoraiku (nivel 3), Inin Teikoku (nivel 3), Jishin (nivel 3) (de Kumo, su aldea de origen) |
 | Técnicas generales | Doku Kiri (nivel 2), Meisai Gakure No Jutsu (nivel 2) |
@@ -754,9 +754,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Kusarizoku (jutsu base: Kusari) |
 | Rango / nivel | Sannin (renegado) / 18 |
 | Bingo | −78 (nivel 4, de 61 o más) |
-| Atributos | FUE 90 (M4) · DES 80 (M4) · CCK 70 (M3) · INT 30 (M2) |
+| Atributos | FUE 93 (M4) · DES 80 (M4) · CCK 70 (M3) · INT 30 (M2) |
 | Cuerpo (con mejoras de rango) | Salud 20 · Velocidad 18 · Tenketsu 16 · Sigilo 15 |
-| Vida / Chakra | 755 PV / 745 de Chakra |
+| Vida / Chakra | 761 PV / 748 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Katon, Doton, Yang, Yin |
 | Técnicas de aldea | Iwa No Noroi (nivel 3), Gurenjigoku (nivel 3), Kajūgan (nivel 3) (de Iwa, su aldea de origen) |
 | Técnicas generales | Hari Jizou (nivel 2), Chakra Kyuuin Jutsu (nivel 2) |
@@ -833,9 +833,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Yamanaka (jutsu base: Shintenshin No Jutsu) |
 | Rango / nivel | Kage, renegado (antes ANBU) / 20 |
 | Bingo | −65 (nivel 4, de 61 o más) |
-| Atributos | FUE 50 (M3) · DES 50 (M3) · CCK 100 (M5) · INT 100 (M5) |
+| Atributos | FUE 53 (M3) · DES 50 (M3) · CCK 100 (M5) · INT 100 (M5) |
 | Cuerpo (con mejoras de rango) | Salud 19 · Velocidad 18 · Tenketsu 19 · Sigilo 19 |
-| Vida / Chakra | 825 PV / 825 de Chakra |
+| Vida / Chakra | 831 PV / 828 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Yin, Yang, Fuuton, Doton, Raiton |
 | Técnicas de aldea | Uzugensou (nivel 3), Chidori (nivel 3), Shinkūgyoku (nivel 3), Rasengan (nivel 3) (de Konoha, su aldea de origen) |
 | Técnicas generales | Bunshin No Jutsu (nivel 2), Shunshin No Jutsu (nivel 2), Meisai Gakure No Jutsu (nivel 2) |
@@ -878,9 +878,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Miroku (jutsu base: Shiryokugan) |
 | Rango / nivel | ANBU (renegado) / 18 |
 | Bingo | −64 (nivel 4, de 61 o más) |
-| Atributos | FUE 20 (M1) · DES 95 (M4) · CCK 90 (M4) · INT 65 (M3) |
+| Atributos | FUE 20 (M1) · DES 98 (M4) · CCK 90 (M4) · INT 65 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 14 · Velocidad 17 · Tenketsu 16 · Sigilo 14 |
-| Vida / Chakra | 650 PV / 770 de Chakra |
+| Vida / Chakra | 653 PV / 776 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Raiton, Yin, Yang, Suiton |
 | Técnicas de aldea | Tensō (nivel 3), Sandāgoddosutoraiku (nivel 3), Inin Teikoku (nivel 3) (de Kumo, su aldea de origen) |
 | Técnicas generales | Kakuremino No Jutsu (nivel 2), Shunshin No Jutsu (nivel 2) |
@@ -921,9 +921,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Iburi (jutsu base: Kemukan) |
 | Rango / nivel | Jōnin (renegada) / 15 |
 | Bingo | −36 (nivel 3, de 31 a 60) |
-| Atributos | FUE 20 (M1) · DES 80 (M4) · CCK 75 (M4) · INT 50 (M3) |
+| Atributos | FUE 20 (M1) · DES 83 (M4) · CCK 75 (M4) · INT 50 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 13 · Velocidad 15 · Tenketsu 13 · Sigilo 13 |
-| Vida / Chakra | 565 PV / 650 de Chakra |
+| Vida / Chakra | 568 PV / 656 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Katon, Doton, Raiton, Yang |
 | Técnicas de aldea | Iwa No Noroi (nivel 3), Kajūgan (nivel 3) (de Iwa, su aldea de origen) |
 | Técnicas generales | Meisai Gakure No Jutsu (nivel 2), Kakuremino No Jutsu (nivel 2) |
@@ -964,9 +964,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Emaki Ninpō (clan errante) (jutsu base: Chouju Giga) |
 | Rango / nivel | Jōnin (renegada) / 15 |
 | Bingo | −33 (nivel 3, de 31 a 60) |
-| Atributos | FUE 15 (M1) · DES 70 (M3) · CCK 65 (M3) · INT 75 (M4) |
+| Atributos | FUE 15 (M1) · DES 70 (M3) · CCK 65 (M3) · INT 78 (M4) |
 | Cuerpo (con mejoras de rango) | Salud 12 · Velocidad 14 · Tenketsu 15 · Sigilo 13 |
-| Vida / Chakra | 570 PV / 645 de Chakra |
+| Vida / Chakra | 576 PV / 648 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Yin, Yang, Doton, Suiton |
 | Técnicas de aldea | Uzugensou (nivel 3), Suidanha (nivel 3) (de Konoha, su aldea de origen) |
 | Técnicas generales | Bunshin No Jutsu (nivel 2), Chakra No Tate (nivel 2) |
@@ -1023,9 +1023,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Hōzuki (jutsu base: Mizu Junkan) |
 | Rango / nivel | Kage, renegada (antes Jōnin) / 20 |
 | Bingo | −70 (nivel 4, de 61 o más) |
-| Atributos | FUE 55 (M3) · DES 60 (M3) · CCK 100 (M5) · INT 85 (M4) |
+| Atributos | FUE 55 (M3) · DES 60 (M3) · CCK 100 (M5) · INT 88 (M4) |
 | Cuerpo (con mejoras de rango) | Salud 18 · Velocidad 18 · Tenketsu 18 · Sigilo 17 |
-| Vida / Chakra | 795 PV / 815 de Chakra |
+| Vida / Chakra | 801 PV / 818 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Suiton, Yang, Raiton, Doton, Babosas (invocación) |
 | Técnicas de aldea | Mizukagami (nivel 3), Suiryū Rendan (nivel 3), Unagi (nivel 3), Kirigakure (nivel 3) (de Kiri, su aldea de origen) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Chakra Kyuuin Jutsu (nivel 2), Chakra No Tate (nivel 2) |
@@ -1069,9 +1069,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Konjiki (jutsu base: Kōton: Bukisoujuu) |
 | Rango / nivel | Jōnin (renegado) / 16 |
 | Bingo | −48 (nivel 3, de 31 a 60) |
-| Atributos | FUE 90 (M4) · DES 75 (M4) · CCK 55 (M3) · INT 20 (M1) |
+| Atributos | FUE 93 (M4) · DES 75 (M4) · CCK 55 (M3) · INT 20 (M1) |
 | Cuerpo (con mejoras de rango) | Salud 16 · Velocidad 15 · Tenketsu 12 · Sigilo 12 |
-| Vida / Chakra | 645 PV / 625 de Chakra |
+| Vida / Chakra | 651 PV / 628 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Doton, Katon, Raiton, Yang |
 | Técnicas de aldea | Go-Banme (nivel 3), Kajūgan (nivel 3) (de Iwa, su aldea de origen) |
 | Técnicas generales | Hari Jizou (nivel 2), Chakra No Tate (nivel 2) |
@@ -1112,9 +1112,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Tajuken (jutsu base: Akurobatto) |
 | Rango / nivel | ANBU (renegado) / 18 |
 | Bingo | −68 (nivel 4, de 61 o más) |
-| Atributos | FUE 75 (M4) · DES 100 (M5) · CCK 75 (M4) · INT 20 (M1) |
+| Atributos | FUE 78 (M4) · DES 100 (M5) · CCK 75 (M4) · INT 20 (M1) |
 | Cuerpo (con mejoras de rango) | Salud 16 · Velocidad 17 · Tenketsu 14 · Sigilo 14 |
-| Vida / Chakra | 680 PV / 740 de Chakra |
+| Vida / Chakra | 686 PV / 743 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Raiton, Fuuton, Katon, Yang |
 | Técnicas de aldea | Chōyaku Kuchiku-Kan (nivel 3), Inin Teikoku (nivel 3), Kaze No Kanseii (nivel 3) (de Kumo, su aldea de origen) |
 | Técnicas generales | Shunshin No Jutsu (nivel 2), Soushuriken No Jutsu (nivel 2) |
@@ -1155,9 +1155,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Pakura (jutsu base: Pasiva Pakura) |
 | Rango / nivel | Jōnin (renegada) / 15 |
 | Bingo | −40 (nivel 3, de 31 a 60) |
-| Atributos | FUE 40 (M2) · DES 60 (M3) · CCK 90 (M4) · INT 35 (M2) |
+| Atributos | FUE 40 (M2) · DES 60 (M3) · CCK 93 (M4) · INT 35 (M2) |
 | Cuerpo (con mejoras de rango) | Salud 14 · Velocidad 14 · Tenketsu 14 · Sigilo 12 |
-| Vida / Chakra | 570 PV / 645 de Chakra |
+| Vida / Chakra | 573 PV / 651 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Katon, Fuuton, Yang, Yin |
 | Técnicas de aldea | Koukiaru Taiyou (nivel 3), Fūjin No Ibuki (nivel 3) (de Suna, su aldea de origen) |
 | Técnicas generales | Bunshin No Jutsu (nivel 2), Shunshin No Jutsu (nivel 2) |
@@ -1215,9 +1215,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Jiki (jutsu base: Jiton: Kurogane No Jutsu) |
 | Rango / nivel | Kage, renegado (antes ANBU) / 20 |
 | Bingo | −62 (nivel 4, de 61 o más) |
-| Atributos | FUE 80 (M4) · DES 90 (M4) · CCK 75 (M4) · INT 55 (M3) |
+| Atributos | FUE 80 (M4) · DES 93 (M4) · CCK 75 (M4) · INT 55 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 19 · Velocidad 19 · Tenketsu 18 · Sigilo 19 |
-| Vida / Chakra | 815 PV / 835 de Chakra |
+| Vida / Chakra | 818 PV / 841 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Fuuton, Doton, Raiton, Yang, Yin |
 | Técnicas de aldea | Tenkkenro (nivel 3), Kyahakugai (nivel 3), Hebi Nami (nivel 3), Idaina Rainu Hariken (nivel 3) (de Suna, su aldea de origen) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Shunshin No Jutsu (nivel 2), Chakra No Tate (nivel 2) |
@@ -1260,9 +1260,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Otenki (clan errante) (jutsu base: Kikou) |
 | Rango / nivel | Jōnin (renegada) / 15 |
 | Bingo | −35 (nivel 3, de 31 a 60) |
-| Atributos | FUE 25 (M2) · DES 80 (M4) · CCK 85 (M4) · INT 35 (M2) |
+| Atributos | FUE 25 (M2) · DES 80 (M4) · CCK 88 (M4) · INT 35 (M2) |
 | Cuerpo (con mejoras de rango) | Salud 13 · Velocidad 15 · Tenketsu 14 · Sigilo 12 |
-| Vida / Chakra | 550 PV / 665 de Chakra |
+| Vida / Chakra | 553 PV / 671 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Fuuton, Raiton, Suiton, Yang |
 | Técnicas de aldea | Hebi Nami (nivel 3), Seihi Tenkoho (nivel 3) (de Suna, su aldea de origen) |
 | Técnicas generales | Kinobori No Waza (nivel 2), Kakuremino No Jutsu (nivel 2) |
@@ -1303,9 +1303,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Kamizuru (jutsu base: Hachi No Jutsu) |
 | Rango / nivel | Jōnin (renegada) / 15 |
 | Bingo | −34 (nivel 3, de 31 a 60) |
-| Atributos | FUE 15 (M1) · DES 70 (M3) · CCK 90 (M4) · INT 50 (M3) |
+| Atributos | FUE 15 (M1) · DES 70 (M3) · CCK 93 (M4) · INT 50 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 14 · Velocidad 14 · Tenketsu 14 · Sigilo 12 |
-| Vida / Chakra | 560 PV / 655 de Chakra |
+| Vida / Chakra | 563 PV / 661 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Yang, Doton, Suiton, Yin |
 | Técnicas de aldea | Kanketsusen (nivel 3), Karyuuhou (nivel 3) (de Iwa, su aldea de origen) |
 | Técnicas generales | Chakra Kyuuin Jutsu (nivel 2), Doku Kiri (nivel 2) |
@@ -1346,9 +1346,9 @@ Cinco de ellos (uno por aldea) y una de las renegadas son titulares de una invoc
 | Clan | Nagamushi (clan errante) (jutsu base: Hebi No Okurimono) |
 | Rango / nivel | ANBU (renegada) / 18 |
 | Bingo | −66 (nivel 4, de 61 o más) |
-| Atributos | FUE 20 (M1) · DES 95 (M4) · CCK 70 (M3) · INT 85 (M4) |
+| Atributos | FUE 20 (M1) · DES 98 (M4) · CCK 70 (M3) · INT 85 (M4) |
 | Cuerpo (con mejoras de rango) | Salud 15 · Velocidad 17 · Tenketsu 14 · Sigilo 15 |
-| Vida / Chakra | 685 PV / 735 de Chakra |
+| Vida / Chakra | 688 PV / 741 de Chakra |
 | Árboles | Gratis: Taijutsu, Defensa, Bukijutsu, Resistencia y clan. Elegidos: Yin, Yang, Suiton, Fuuton |
 | Técnicas de aldea | Kirigakure (nivel 3), Chimamire No Kiri No Akuma (nivel 3), Akusei Bakuhatsu (nivel 3) (de Kiri, su aldea de origen) |
 | Técnicas generales | Meisai Gakure No Jutsu (nivel 2), Kakuremino No Jutsu (nivel 2) |
@@ -1398,9 +1398,9 @@ Seis villanos que no dependen de la aldea ni del clan del PJ: dos por tramo de n
 | Rango / nivel | Genin (equivalente; nunca sirvió a una aldea) / 6 |
 | Tramo | Bajo: amenaza para un PJ de nivel 2 a 5 |
 | Bingo | −10 (nivel 1, Sospechosa) |
-| Atributos | FUE 5 (M1) · DES 20 (M1) · CCK 40 (M2) · INT 25 (M2) |
+| Atributos | FUE 5 (M1) · DES 20 (M1) · CCK 43 (M2) · INT 25 (M2) |
 | Cuerpo (con mejoras de rango) | Salud 9 · Velocidad 11 · Tenketsu 11 · Sigilo 10 |
-| Vida / Chakra | 315 PV / 365 de Chakra |
+| Vida / Chakra | 318 PV / 371 de Chakra |
 | Árboles | Taijutsu, Defensa, Bukijutsu, Resistencia, Suzume, Fuuton |
 | Técnicas generales | Kakuremino No Jutsu (nivel 1) |
 | Virtudes | Mentira Convincente (+2); Atractivo (+1); Presencia Carismática (+1) |
@@ -1439,9 +1439,9 @@ Seis villanos que no dependen de la aldea ni del clan del PJ: dos por tramo de n
 | Rango / nivel | Genin (renegado) / 7 |
 | Tramo | Bajo: amenaza para un PJ de nivel 3 a 6 |
 | Bingo | −10 (nivel 1, Sospechoso) |
-| Atributos | FUE 10 (M1) · DES 45 (M2) · CCK 30 (M2) · INT 20 (M1) |
+| Atributos | FUE 10 (M1) · DES 48 (M2) · CCK 30 (M2) · INT 20 (M1) |
 | Cuerpo (con mejoras de rango) | Salud 10 · Velocidad 11 · Tenketsu 9 · Sigilo 12 |
-| Vida / Chakra | 350 PV / 385 de Chakra |
+| Vida / Chakra | 353 PV / 391 de Chakra |
 | Árboles | Taijutsu, Defensa, Bukijutsu, Resistencia, Higasa, Suiton |
 | Técnicas generales | Meisai Gakure No Jutsu (nivel 1), Doku Kiri (nivel 1) |
 | Virtudes | Bien Organizado (+2); Rostro Común (+1); Voluntad Férrea (+1) |
@@ -1480,9 +1480,9 @@ Seis villanos que no dependen de la aldea ni del clan del PJ: dos por tramo de n
 | Rango / nivel | Chūnin (renegado) / 11 |
 | Tramo | Medio: amenaza para un PJ de nivel 7 a 10 |
 | Bingo | −22 (nivel 2, Buscado) |
-| Atributos | FUE 70 (M3) · DES 40 (M2) · CCK 45 (M2) · INT 10 (M1) |
+| Atributos | FUE 73 (M3) · DES 40 (M2) · CCK 45 (M2) · INT 10 (M1) |
 | Cuerpo (con mejoras de rango) | Salud 14 · Velocidad 12 · Tenketsu 12 · Sigilo 10 |
-| Vida / Chakra | 495 PV / 480 de Chakra |
+| Vida / Chakra | 501 PV / 483 de Chakra |
 | Árboles | Taijutsu, Defensa, Bukijutsu, Resistencia, Rakanken Ninpō, Doton, Yang |
 | Técnicas generales | Chakra No Tate (nivel 2) |
 | Virtudes | Instinto de Supervivencia (+4); Disciplina Ascética (+2); Presencia Intimidante (+1) |
@@ -1523,9 +1523,9 @@ Seis villanos que no dependen de la aldea ni del clan del PJ: dos por tramo de n
 | Rango / nivel | Chūnin (renegado) / 13 |
 | Tramo | Medio: amenaza para un PJ de nivel 9 a 12 |
 | Bingo | −30 (nivel 2, Buscado) |
-| Atributos | FUE 25 (M2) · DES 40 (M2) · CCK 80 (M4) · INT 50 (M3) |
+| Atributos | FUE 25 (M2) · DES 40 (M2) · CCK 83 (M4) · INT 50 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 13 · Velocidad 12 · Tenketsu 14 · Sigilo 11 |
-| Vida / Chakra | 515 PV / 570 de Chakra |
+| Vida / Chakra | 518 PV / 576 de Chakra |
 | Árboles | Taijutsu, Defensa, Bukijutsu, Resistencia, Dōka Ninpō, Doton, Katon, Yin |
 | Técnicas generales | Meisai Gakure No Jutsu (nivel 2), Shunshin No Jutsu (nivel 2) |
 | Virtudes | Investigador (+4); Mentira Convincente (+2); Rostro Común (+1) |
@@ -1568,9 +1568,9 @@ Seis villanos que no dependen de la aldea ni del clan del PJ: dos por tramo de n
 | Rango / nivel | Jōnin (renegado) / 16 |
 | Tramo | Alto: amenaza para un PJ de nivel 12 a 15 |
 | Bingo | −58 (nivel 3, Peligroso) |
-| Atributos | FUE 50 (M3) · DES 40 (M2) · CCK 100 (M5) · INT 50 (M3) |
+| Atributos | FUE 53 (M3) · DES 40 (M2) · CCK 100 (M5) · INT 50 (M3) |
 | Cuerpo (con mejoras de rango) | Salud 15 · Velocidad 14 · Tenketsu 14 · Sigilo 12 |
-| Vida / Chakra | 620 PV / 650 de Chakra (con sus 5 corazones: +150 PV y +250 de Chakra) |
+| Vida / Chakra | 626 PV / 653 de Chakra (con sus 5 corazones: +150 PV y +250 de Chakra) |
 | Árboles | Taijutsu, Defensa, Bukijutsu, Resistencia, Katon, Fuuton, Raiton, Suiton, Doton |
 | Técnicas generales | Shunshin No Jutsu (nivel 3), Chakra No Tate (nivel 3) |
 | Virtudes | Investigador (+4); Presencia Intimidante (+1); Voluntad Férrea (+1); Brújula Interna (+1) |
@@ -1616,9 +1616,9 @@ Seis villanos que no dependen de la aldea ni del clan del PJ: dos por tramo de n
 | Rango / nivel | ANBU (renegado) / 18 |
 | Tramo | Alto: amenaza para un PJ de nivel 15 a 18 |
 | Bingo | −80 (nivel 4, Amenaza mundial) |
-| Atributos | FUE 70 (M3) · DES 100 (M5) · CCK 60 (M3) · INT 40 (M2) |
+| Atributos | FUE 73 (M3) · DES 100 (M5) · CCK 60 (M3) · INT 40 (M2) |
 | Cuerpo (con mejoras de rango) | Salud 17 · Velocidad 16 · Tenketsu 14 · Sigilo 14 |
-| Vida / Chakra | 700 PV / 720 de Chakra (con Jinsei: +60 PV y +150 de Chakra cada hermano) |
+| Vida / Chakra | 706 PV / 723 de Chakra (con Jinsei: +60 PV y +150 de Chakra cada hermano) |
 | Árboles | Taijutsu, Defensa, Bukijutsu, Resistencia, Kaguya, Yang, Yin, Doton |
 | Técnicas generales | Kirigakure (aldea) (nivel 4), Suiryū Rendan (aldea) (nivel 4), Shunshin No Jutsu (nivel 4) |
 | Virtudes | Instinto de Supervivencia (+4); Capacidad Sensorial Aumentada (+3) [oído] |
@@ -1654,7 +1654,7 @@ Seis villanos que no dependen de la aldea ni del clan del PJ: dos por tramo de n
 
 ## 6. Sabios invocados
 
-Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cuando un PJ o NPC con el pacto correspondiente los invoca, actúan en su turno **con su propia ficha** (atributos y Vida propios, sin usar los del invocador) y **gastan el Chakra del invocador** en sus técnicas. Solo pueden invocarse con la especialidad de su rama (`tecnicas-invocaciones.md`), que cuesta **90 de Chakra y 45 por turno**: ese coste es lo que equilibra su poder. Además, **no acuden por capricho**: solo aparecen si la situación es realmente importante, a juicio de Claude y según su carácter y su relación con el invocador. Pueden aparecer y marcharse cuando lo estimen oportuno. Siguen las mismas reglas de ficha que el resto: 15 puntos de atributo por nivel, cuerpo desde 9 (+1 por nivel), mejoras de rango equivalentes a ANBU (+2 a cada una), Vida y Chakra con la fórmula de la sección 6.3 de las normas, y virtudes y defectos que suman 0.
+Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cuando un PJ o NPC con el pacto correspondiente los invoca, actúan en su turno **con su propia ficha** (atributos y Vida propios, sin usar los del invocador) y **gastan el Chakra del invocador** en sus técnicas. Solo pueden invocarse con la especialidad de su rama (`tecnicas-invocaciones.md`), que cuesta **90 de Chakra y 45 por turno**: ese coste es lo que equilibra su poder. Además, **no acuden por capricho**: solo aparecen si la situación es realmente importante, a juicio de Claude y según su carácter y su relación con el invocador. Pueden aparecer y marcharse cuando lo estimen oportuno. Siguen las mismas reglas de ficha que el resto: atributos desde 1 (14 puntos en el nivel 1 y 15 por nivel siguiente), cuerpo desde 9 (+1 por nivel), mejoras de rango equivalentes a ANBU (+2 a cada una), Vida y Chakra con la fórmula de la sección 6.3 de las normas, y virtudes y defectos que suman 0.
 
 #### Fukasaku
 
@@ -1665,9 +1665,9 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Aspecto | Sapo anciano de 30 cm, verde, con cejas y barba canosas |
 | Rango / nivel | Equivalente a ANBU / 17 |
 | Tamaño | Pequeño |
-| Atributos | FUE 30 (M2) · DES 40 (M2) · CCK 100 (M5) · INT 85 (M4) |
+| Atributos | FUE 30 (M2) · DES 40 (M2) · CCK 100 (M5) · INT 88 (M4) |
 | Cuerpo (con rango) | Salud 14 · Velocidad 14 · Tenketsu 17 · Sigilo 15 |
-| Vida / Chakra | 655 PV / 710 de Chakra (usa el Chakra del invocador) |
+| Vida / Chakra | 661 PV / 713 de Chakra (usa el Chakra del invocador) |
 | Árboles | Suiton y Fuuton hasta nivel 3. Sus técnicas Senpō están en `tecnicas-senjutsu.md` |
 | Virtudes | Contactos (+3); Pasado Influyente (+2) |
 | Defectos | Despistado (−3); Verborrea Shinobi (−1); Vicio (−1) [tabaco de pipa] |
@@ -1691,9 +1691,9 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Aspecto | Sapa anciana de 30 cm, violeta, con una redecilla de rulos |
 | Rango / nivel | Equivalente a ANBU / 17 |
 | Tamaño | Pequeño |
-| Atributos | FUE 30 (M2) · DES 35 (M2) · CCK 100 (M5) · INT 90 (M4) |
+| Atributos | FUE 30 (M2) · DES 35 (M2) · CCK 100 (M5) · INT 93 (M4) |
 | Cuerpo (con rango) | Salud 14 · Velocidad 15 · Tenketsu 16 · Sigilo 15 |
-| Vida / Chakra | 665 PV / 700 de Chakra (usa el Chakra del invocador) |
+| Vida / Chakra | 671 PV / 703 de Chakra (usa el Chakra del invocador) |
 | Árboles | Suiton y Fuuton hasta nivel 3. Sus técnicas Senpō están en `tecnicas-senjutsu.md` |
 | Virtudes | Instinto de Supervivencia (+4); Contactos (+3); Presencia Carismática (+1); Líder Nato (+1) |
 | Defectos | Pacifista (−3); Lealtad (−2) [al Monte Myōboku]; Sinceridad (−2); Verborrea Shinobi (−1); Vicio (−1) [cotilleo] |
@@ -1717,9 +1717,9 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Aspecto | Mujer blanca de escamas, pelo negro, ropas blancas holgadas, ojos de serpiente, tiara y aretes dorados con forma de tomoe |
 | Rango / nivel | Equivalente a ANBU / 17 |
 | Tamaño | Humano |
-| Atributos | FUE 60 (M3) · DES 80 (M4) · CCK 90 (M4) · INT 25 (M2) |
+| Atributos | FUE 60 (M3) · DES 80 (M4) · CCK 93 (M4) · INT 25 (M2) |
 | Cuerpo (con rango) | Salud 16 · Velocidad 15 · Tenketsu 14 · Sigilo 15 |
-| Vida / Chakra | 650 PV / 715 de Chakra (usa el Chakra del invocador) |
+| Vida / Chakra | 653 PV / 721 de Chakra (usa el Chakra del invocador) |
 | Árboles | Yin y Yang hasta nivel 3, más Taijutsu y Resistencia gratuitos. Sus técnicas Senpō están en `tecnicas-senjutsu.md` |
 | Virtudes | Instinto de Supervivencia (+4); Capacidad Sensorial Aumentada (+3) [olfato] |
 | Defectos | Sangre Caliente (−2); Fobia (−2) [frío]; Lealtad (−2) [a su ciudad de invocación]; Vicio (−1) [huevos] |
@@ -1749,9 +1749,9 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Aspecto | Babosa gigante de 20 m, blanca con rayas azules, que puede dividirse en miles de pequeñas |
 | Rango / nivel | Equivalente a ANBU / 17 |
 | Tamaño | Grande |
-| Atributos | FUE 25 (M2) · DES 30 (M2) · CCK 100 (M5) · INT 100 (M5) |
+| Atributos | FUE 25 (M2) · DES 33 (M2) · CCK 100 (M5) · INT 100 (M5) |
 | Cuerpo (con rango) | Salud 18 · Velocidad 11 · Tenketsu 17 · Sigilo 14 |
-| Vida / Chakra | 685 PV / 680 de Chakra (usa el Chakra del invocador) |
+| Vida / Chakra | 688 PV / 686 de Chakra (usa el Chakra del invocador) |
 | Árboles | Yin, Yang, Suiton y Doton hasta nivel 3. Sus técnicas Senpō están en `tecnicas-senjutsu.md` |
 | Virtudes | Contactos (+3); Pasado Influyente (+2); Bien Organizado (+2) |
 | Defectos | Pacifista (−3); Lealtad (−2) [a su ciudad de invocación]; Verborrea Shinobi (−1); Vicio (−1) [té] |
@@ -1781,9 +1781,9 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Aspecto | Gata de 1,5 m de pelaje gris plata, dos colas y ojos dorados |
 | Rango / nivel | Equivalente a ANBU / 17 |
 | Tamaño | Mediano |
-| Atributos | FUE 40 (M2) · DES 100 (M5) · CCK 60 (M3) · INT 55 (M3) |
+| Atributos | FUE 40 (M2) · DES 100 (M5) · CCK 63 (M3) · INT 55 (M3) |
 | Cuerpo (con rango) | Salud 14 · Velocidad 18 · Tenketsu 12 · Sigilo 16 |
-| Vida / Chakra | 660 PV / 705 de Chakra (usa el Chakra del invocador) |
+| Vida / Chakra | 663 PV / 711 de Chakra (usa el Chakra del invocador) |
 | Árboles | Yang y Raiton hasta nivel 3, más Taijutsu y Resistencia gratuitos. Sus técnicas Senpō están en `tecnicas-senjutsu.md` |
 | Virtudes | Instinto de Supervivencia (+4); Capacidad Sensorial Aumentada (+3) [oído] |
 | Defectos | Irritante (−2) [altiva]; Sangre Caliente (−2); Fobia (−2) [agua]; Vicio (−1) [hierba gatera] |
@@ -1813,9 +1813,9 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Aspecto | Mujer de aspecto humano con ocho patas de araña que salen de la espalda, pelo largo y kimono negro |
 | Rango / nivel | Equivalente a ANBU / 17 |
 | Tamaño | Humano |
-| Atributos | FUE 30 (M2) · DES 75 (M4) · CCK 95 (M4) · INT 55 (M3) |
+| Atributos | FUE 30 (M2) · DES 75 (M4) · CCK 98 (M4) · INT 55 (M3) |
 | Cuerpo (con rango) | Salud 15 · Velocidad 14 · Tenketsu 16 · Sigilo 15 |
-| Vida / Chakra | 635 PV / 730 de Chakra (usa el Chakra del invocador) |
+| Vida / Chakra | 638 PV / 736 de Chakra (usa el Chakra del invocador) |
 | Árboles | Yin, Yang y Doton hasta nivel 3, más Taijutsu y Resistencia gratuitos. Sus técnicas Senpō están en `tecnicas-senjutsu.md` |
 | Virtudes | Mentira Convincente (+2); Instinto de Supervivencia (+4); Atractivo (+1) |
 | Defectos | Traicionable (−3); Trastorno Histriónico (−2); Fobia (−2) [fuego] |
@@ -1847,9 +1847,9 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Aspecto | Quiróptero de 3 m de envergadura, pelaje negro y ojos rojos |
 | Rango / nivel | Equivalente a ANBU / 17 |
 | Tamaño | Grande |
-| Atributos | FUE 45 (M2) · DES 85 (M4) · CCK 70 (M3) · INT 55 (M3) |
+| Atributos | FUE 45 (M2) · DES 88 (M4) · CCK 70 (M3) · INT 55 (M3) |
 | Cuerpo (con rango) | Salud 14 · Velocidad 16 · Tenketsu 14 · Sigilo 16 |
-| Vida / Chakra | 655 PV / 710 de Chakra (usa el Chakra del invocador) |
+| Vida / Chakra | 658 PV / 716 de Chakra (usa el Chakra del invocador) |
 | Árboles | Yin y Yang hasta nivel 3, más Taijutsu y Resistencia gratuitos. Sus técnicas Senpō están en `tecnicas-senjutsu.md` |
 | Virtudes | Capacidad Sensorial Aumentada (+3) [oído]; Instinto de Supervivencia (+4) |
 | Defectos | Fobia (−2) [luz]; Sangre Caliente (−2); Irritante (−2) [chillidos]; Vicio (−1) [sangre fresca] |
@@ -1879,9 +1879,9 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Aspecto | Hombre-lobo de 2,5 m con pelaje gris, camina a dos patas; lanza (naginata) a la espalda y cuchillo (tantō) al cinto; su cola golpea con su Fuerza |
 | Rango / nivel | Equivalente a ANBU / 17 |
 | Tamaño | Humano grande |
-| Atributos | FUE 85 (M4) · DES 70 (M3) · CCK 50 (M3) · INT 50 (M3) |
+| Atributos | FUE 88 (M4) · DES 70 (M3) · CCK 50 (M3) · INT 50 (M3) |
 | Cuerpo (con rango) | Salud 17 · Velocidad 17 · Tenketsu 11 · Sigilo 15 |
-| Vida / Chakra | 720 PV / 645 de Chakra (usa el Chakra del invocador) |
+| Vida / Chakra | 726 PV / 648 de Chakra (usa el Chakra del invocador) |
 | Árboles | Taijutsu y Bukijutsu gratuitos; Yang y Raiton hasta nivel 3. Cambio de apariencia (Henge) propio. Sus técnicas Senpō están en `tecnicas-senjutsu.md` |
 | Virtudes | Instinto de Supervivencia (+4); Disciplina Ascética (+2); Presencia Intimidante (+1); Líder Nato (+1); Voluntad Férrea (+1) |
 | Defectos | Código Selectivo (−4) [no agrede a mujeres]; Lealtad (−2) [a su ciudad de invocación]; Sinceridad (−2); Vicio (−1) [la caza] |
@@ -1911,9 +1911,9 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Aspecto | Halcón de 2 m de envergadura, plumaje pardo y ojos dorados |
 | Rango / nivel | Equivalente a ANBU / 17 |
 | Tamaño | Grande |
-| Atributos | FUE 45 (M2) · DES 95 (M4) · CCK 65 (M3) · INT 50 (M3) |
+| Atributos | FUE 45 (M2) · DES 98 (M4) · CCK 65 (M3) · INT 50 (M3) |
 | Cuerpo (con rango) | Salud 13 · Velocidad 19 · Tenketsu 12 · Sigilo 16 |
-| Vida / Chakra | 655 PV / 710 de Chakra (usa el Chakra del invocador) |
+| Vida / Chakra | 658 PV / 716 de Chakra (usa el Chakra del invocador) |
 | Árboles | Yang y Fuuton hasta nivel 3, más Taijutsu y Resistencia gratuitos. Sus técnicas Senpō están en `tecnicas-senjutsu.md` |
 | Virtudes | Capacidad Sensorial Aumentada (+3) [vista]; Instinto de Supervivencia (+4) |
 | Defectos | Sangre Caliente (−2); Irritante (−2) [orgulloso]; Fobia (−2) [encierro]; Vicio (−1) [presas vivas] |
@@ -1943,9 +1943,9 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Aspecto | Oso negro de 3 m del Glaciar Kumano, con cicatrices y ojos rojos |
 | Rango / nivel | Equivalente a ANBU / 17 |
 | Tamaño | Grande |
-| Atributos | FUE 100 (M5) · DES 40 (M2) · CCK 60 (M3) · INT 55 (M3) |
+| Atributos | FUE 100 (M5) · DES 40 (M2) · CCK 63 (M3) · INT 55 (M3) |
 | Cuerpo (con rango) | Salud 19 · Velocidad 13 · Tenketsu 15 · Sigilo 13 |
-| Vida / Chakra | 730 PV / 635 de Chakra (usa el Chakra del invocador) |
+| Vida / Chakra | 733 PV / 641 de Chakra (usa el Chakra del invocador) |
 | Árboles | Yang y Doton hasta nivel 3, más Taijutsu y Resistencia gratuitos. Sus técnicas Senpō están en `tecnicas-senjutsu.md` |
 | Virtudes | Instinto de Supervivencia (+4); Disciplina Ascética (+2); Presencia Intimidante (+1); Voluntad Férrea (+1) |
 | Defectos | Nunca Eludir (−3); Sangre Caliente (−2); Fobia (−2) [fuego]; Vicio (−1) [miel] |
@@ -1975,9 +1975,9 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Aspecto | Salamandra gigante de 5 m, piel gris verdosa y boca llena de veneno |
 | Rango / nivel | Equivalente a ANBU / 17 |
 | Tamaño | Grande |
-| Atributos | FUE 55 (M3) · DES 50 (M3) · CCK 90 (M4) · INT 60 (M3) |
+| Atributos | FUE 55 (M3) · DES 50 (M3) · CCK 93 (M4) · INT 60 (M3) |
 | Cuerpo (con rango) | Salud 18 · Velocidad 12 · Tenketsu 16 · Sigilo 14 |
-| Vida / Chakra | 680 PV / 685 de Chakra (usa el Chakra del invocador) |
+| Vida / Chakra | 683 PV / 691 de Chakra (usa el Chakra del invocador) |
 | Árboles | Suiton y Yin hasta nivel 3, más Taijutsu y Resistencia gratuitos. Sus técnicas Senpō están en `tecnicas-senjutsu.md` |
 | Virtudes | Contactos (+3); Voluntad Férrea (+1); Instinto de Supervivencia (+4) |
 | Defectos | Pasado Oscuro (−2); Lealtad (−2) [a su ciudad de invocación]; Sangre Caliente (−2); Fobia (−2) [fuego] |
@@ -2007,9 +2007,9 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Aspecto | Tortuga gigante de 5 m, caparazón cubierto de musgo y coral |
 | Rango / nivel | Equivalente a ANBU / 17 |
 | Tamaño | Grande |
-| Atributos | FUE 70 (M3) · DES 25 (M2) · CCK 80 (M4) · INT 80 (M4) |
+| Atributos | FUE 70 (M3) · DES 25 (M2) · CCK 83 (M4) · INT 80 (M4) |
 | Cuerpo (con rango) | Salud 20 · Velocidad 11 · Tenketsu 16 · Sigilo 13 |
-| Vida / Chakra | 725 PV / 640 de Chakra (usa el Chakra del invocador) |
+| Vida / Chakra | 728 PV / 646 de Chakra (usa el Chakra del invocador) |
 | Árboles | Suiton, Doton y Yin hasta nivel 3, más Resistencia y Defensa gratuitas. Sus técnicas Senpō están en `tecnicas-senjutsu.md` |
 | Virtudes | Contactos (+3); Pasado Influyente (+2); Bien Organizado (+2); Voluntad Férrea (+1) |
 | Defectos | Pacifista (−3); Despistado (−3); Verborrea Shinobi (−1); Vicio (−1) [algas dulces] |
@@ -2041,9 +2041,9 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 | Aspecto | Rey de los monos, mono de pelaje oscuro y ojos dorados que combate con un bastón |
 | Rango / nivel | Equivalente a ANBU / 17 |
 | Tamaño | Humano |
-| Atributos | FUE 70 (M3) · DES 80 (M4) · CCK 55 (M3) · INT 50 (M3) |
+| Atributos | FUE 70 (M3) · DES 83 (M4) · CCK 55 (M3) · INT 50 (M3) |
 | Cuerpo (con rango) | Salud 16 · Velocidad 15 · Tenketsu 14 · Sigilo 15 |
-| Vida / Chakra | 685 PV / 680 de Chakra (usa el Chakra del invocador) |
+| Vida / Chakra | 688 PV / 686 de Chakra (usa el Chakra del invocador) |
 | Árboles | Yang y Katon hasta nivel 3, más Taijutsu y Bukijutsu gratuitos. Sus técnicas Senpō están en `tecnicas-senjutsu.md` |
 | Virtudes | Instinto de Supervivencia (+4); Disciplina Ascética (+2); Líder Nato (+1); Voluntad Férrea (+1) |
 | Defectos | Código Selectivo (−4) [no agrede a mujeres]; Lealtad (−2) [a su ciudad de invocación]; Sinceridad (−2) |

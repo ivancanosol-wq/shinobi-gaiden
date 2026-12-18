@@ -42,7 +42,7 @@ Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (norma
 2. **Tu ninja:** datos básicos (nombre, apodo, edad, estación de cumpleaños, sexo o género, estatura y peso), un par de rasgos de personalidad y, si quiere, su propia imagen y cómo es por fuera.
 3. **Resumen:** la app comprueba la ficha con código y enseña lo que falta o falla.
 4. **El toque de Claude:** al confirmar, Claude escribe el perfil (psicología, apariencia, historia que une los cinco orígenes y extras que piden las virtudes y defectos) y, si no hay imagen, un retrato sencillo en SVG. No cambia nada de lo elegido. La ficha se guarda en la base de datos; a la vez, Claude prepara los unos 20 NPC importantes iniciales (normas 16 y 17, con `fichas-npc.md`), que se guardan sin que el jugador los vea, y queda disponible «Entrar a la sesión» con la misión de academia.
-5. **Reparto de puntos en la Ficha** (decisión de Ivan, 4-12-2026): los 15 puntos de atributo y el punto de cuerpo del nivel 1 (normas, sección 8.1) no se reparten en la creación. El personaje se crea con ellos pendientes y el menú lleva a «Ficha de personaje» («Repartir ahora», sección 6); hasta repartirlos no se puede empezar la primera sesión.
+5. **Reparto de puntos en la Ficha** (decisión de Ivan, 4-12-2026): los 14 puntos de atributo (los atributos empiezan en 1) y el punto de cuerpo del nivel 1 (normas, sección 8.1) no se reparten en la creación. El personaje se crea con ellos pendientes y el menú lleva a «Ficha de personaje» («Repartir ahora», sección 6); hasta repartirlos no se puede empezar la primera sesión.
 
 ---
 

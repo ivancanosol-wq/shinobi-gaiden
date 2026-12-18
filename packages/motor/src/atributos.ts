@@ -17,6 +17,9 @@ export interface Cuerpo {
   sigilo: number;
 }
 
+/** Normas 6.1 y 8.1: cada atributo empieza en 1 (decisión del usuario, 18-12-2026). */
+export const ATRIBUTO_BASE = 1;
+
 /** Normas 5.3 y 6.2: el cuerpo empieza en 9. */
 export const CUERPO_BASE = 9;
 /** Normas 6.2: máximo 20 por estadística (los rangos pueden superarlo, 8.3). */
