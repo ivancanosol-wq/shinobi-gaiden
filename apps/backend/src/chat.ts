@@ -320,8 +320,6 @@ async function peticionSesion(
     leerDocumento(ctx.rutaDocs, { narrador: true }),
     leerTecnica(ctx.rutaDocs),
   ];
-  // estado.mision se actualiza dentro del turno (empezar_combate, terminar_combate).
-  const faseDe = (): FaseNarrador => (estado.mision?.estado.combate ? 'combate' : 'fuera');
   return {
     // Lo que cambia en cada turno (ficha, misión, combate, NPC, diario) va al final, detrás del
     // mensaje del jugador, para que la conversación anterior siga en caché (18-12-2026).
@@ -329,128 +327,43 @@ async function peticionSesion(
     contexto: variable!.text,
     mensajes: historialParaClaude(ventanaDeHistorial(previos), contenido),
     modelo: MODELO_SESION,
-    herramientas: herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision), haySenjutsu(estado.mision), hayInvocacion(estado.mision)),
-    // Al empezar o terminar un combate, las de la nueva fase llegan en la siguiente ronda del mismo turno;
-    // aplicar_curacion, en cuanto alguien lanza una técnica que cura.
-    herramientasTras: () => herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision), haySenjutsu(estado.mision), hayInvocacion(estado.mision)),
+    // Siempre las mismas: cambiarlas obligaría a escribir otra vez toda la caché.
+    herramientas: herramientasNarrador(todas),
   };
 }
 
 /**
- * Herramientas del narrador por fases (propuesta aceptada por Ivan, 12-12-2026).
- * La API admite como mucho 20 herramientas `strict` por petición, 24 parámetros
- * opcionales entre todas y una gramática compilada de tamaño limitado (con las
- * 27 a la vez contestaba 400 «compiled grammar is too large»). Así que el
- * narrador solo recibe las de su momento:
- * - fuera de combate, las de misión y empezar_combate, sin las de combate;
- * - en combate, las de combate, sin empezar ni cambiar la misión.
- * Cambian dentro del mismo turno (petición de Ivan, 12-12-2026): tras
- * empezar_combate, la siguiente ronda ya lleva las de combate, para resolver
- * en ese mismo mensaje la acción del jugador que lo empezó.
+ * Herramientas del narrador: van siempre todas (decisión de Ivan, 18-12-2026).
+ * Antes iban por fases (12-12-2026: fuera de combate / en combate) porque la API
+ * admite como mucho 20 herramientas `strict`, 24 parámetros opcionales entre ellas y
+ * una gramática compilada de tamaño limitado (con 27 strict a la vez contestaba 400
+ * «compiled grammar is too large»). Pero cada cambio de herramientas obliga a escribir
+ * otra vez toda la caché. Las que van sin strict no cuentan para esos límites, así que
+ * ahora solo van con strict las de STRICT y el resto se comprueba en claude.ts contra
+ * su esquema (validar-entrada.ts). Si el narrador usa una de combate sin combate, o
+ * empezar_combate con uno en curso, la herramienta lo rechaza con el motivo.
  */
-export type FaseNarrador = 'fuera' | 'combate';
-
-/** Solo existen dentro de un combate (enCombate en herramientas/combate.ts). */
-const SOLO_COMBATE = new Set([
-  'senjutsu',
-  'huir_o_respirar',
+const STRICT = new Set([
+  'usar_tecnica',
+  'tirar_dado',
   'resolver_ataque',
   'resistir_control',
-  'desactivar_tecnica',
-  'regenerar_chakra',
-  'fin_de_turno',
-  'terminar_combate',
-  'cambiar_tamano',
-  'entablar_taijutsu',
-  'invocacion',
+  'cambiar_vida_chakra',
+  'aplicar_curacion',
+  'terminar_mision',
+  'cambiar_vinculo',
+  'cambiar_bingo',
+  'muerte_del_pj',
 ]);
-/** No tienen sentido con un combate en curso. */
-const SOLO_FUERA = new Set(['empezar_combate', 'empezar_mision', 'cambiar_rango_mision', 'pasar_dias']);
-
-/**
- * Van sin strict (claude.ts comprueba su entrada contra el esquema): las de
- * consulta, las de texto libre y las de esquema grande que no caben en la
- * gramática de su fase.
- */
-export const SIN_STRICT: Record<FaseNarrador, Set<string>> = {
-  fuera: new Set([
-    'empezar_mision',
-    'prueba_atributo',
-    'cambiar_bingo',
-    'pasar_dias',
-    'leer_norma',
-    'leer_documento',
-    'leer_tecnica',
-    'consultar_npc',
-    'anotar_historia',
-    'cambiar_rango_mision',
-    'tirada_sigilo',
-    'guardar_npc',
-    'tecnica_npc',
-    'cambiar_inventario',
-  ]),
-  combate: new Set([
-    'prueba_atributo',
-    'cambiar_vida_chakra',
-    'leer_norma',
-    'leer_documento',
-    'leer_tecnica',
-    'consultar_npc',
-    'anotar_historia',
-    'cambiar_inventario',
-    'tirada_sigilo',
-    'desactivar_tecnica',
-    'fin_de_turno',
-    'terminar_combate',
-    'terminar_mision',
-    'guardar_npc',
-    'cambiar_tamano',
-    'entablar_taijutsu',
-    'regenerar_chakra',
-    'tecnica_npc',
-    // Va todo el combate (ver hayCuracion): sin strict para no crecer la gramática.
-    'aplicar_curacion',
-  ]),
-};
 export const MAX_STRICT = 20;
 
 /**
- * aplicar_curacion fuera de combate solo aparece si se acaba de lanzar una técnica
- * sanadora (idea de Ivan, 13-12-2026). En combate va siempre (18-12-2026): antes
- * aparecía y desaparecía según la última técnica de cada uno, y cada cambio de
- * herramientas obliga a escribir otra vez toda la caché. La herramienta ya rechaza
- * la cura si la última técnica no cura.
+ * Todas, siempre, también aplicar_curacion, senjutsu e invocacion (antes solo salían
+ * cuando hacían falta: 13 y 14-12-2026). Cada una rechaza el uso si no toca (no hay
+ * cura lanzada, nadie tiene Senjutsu o pacto), y así la lista no cambia nunca.
  */
-export function hayCuracion(mision: { estado: Record<string, unknown> } | null | undefined): boolean {
-  if (mision?.estado.combate) return true;
-  return Boolean(mision?.estado.curacion);
-}
-
-/** La herramienta senjutsu solo aparece si alguien del combate tiene Senjutsu. */
-export function haySenjutsu(mision: { estado: Record<string, unknown> } | null | undefined): boolean {
-  const c = mision?.estado.combate as Combate | undefined;
-  return Boolean(c?.participantes.some((p) => p.senjutsu));
-}
-
-/** La herramienta invocacion solo aparece si alguien del combate tiene pacto o ya hay una invocación. */
-export function hayInvocacion(mision: { estado: Record<string, unknown> } | null | undefined): boolean {
-  const c = mision?.estado.combate as Combate | undefined;
-  return Boolean(c?.participantes.some((p) => p.pacto || p.invocador));
-}
-
-export function herramientasNarrador(lista: Herramienta[], fase: FaseNarrador = 'fuera', curacion = true, senjutsu = true, invocacion = true): Herramienta[] {
-  const fuera = fase === 'combate' ? SOLO_FUERA : SOLO_COMBATE;
-  return lista
-    .filter(
-      (h) =>
-        !fuera.has(h.definicion.name) &&
-        (curacion || h.definicion.name !== 'aplicar_curacion') &&
-        (senjutsu || h.definicion.name !== 'senjutsu') &&
-        (invocacion || h.definicion.name !== 'invocacion'),
-    )
-    .map((h) =>
-      SIN_STRICT[fase].has(h.definicion.name) ? { ...h, definicion: { ...h.definicion, strict: false } } : h,
-    );
+export function herramientasNarrador(lista: Herramienta[]): Herramienta[] {
+  return lista.map((h) => ({ ...h, definicion: { ...h.definicion, strict: STRICT.has(h.definicion.name) } }));
 }
 
 const PETICIONES: Record<
