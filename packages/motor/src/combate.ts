@@ -24,6 +24,8 @@ export interface TecnicaLanzada {
   nombre: string;
   /** Naturaleza: «Katon», «Taijutsu», «Yang»… */
   naturaleza: string;
+  /** Chakra que costó lanzarla (para quien la refleja pagando su coste: Gyakuten No Kagami). */
+  coste?: number;
   nivel: number;
   efectos: EfectoCalculado[];
   /** Daño de la línea de Efecto de la técnica, sin mejoras (para especialidades que lo quitan o lo doblan). */
@@ -1365,7 +1367,7 @@ export function desactivarMantenida(p: Participante, id: string): boolean {
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
 
-export type Defensa = "ninguna" | "esquiva" | "bloqueo" | "choque" | "fuera_de_alcance";
+export type Defensa = "ninguna" | "esquiva" | "bloqueo" | "choque" | "fuera_de_alcance" | "reflejo";
 
 export interface ResultadoAtaque {
   /** Lo que ha pasado, en una frase, para el narrador. */
@@ -1680,6 +1682,7 @@ export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetiv
   if (obj && t?.golpes && dados >= t.golpes) {
     return { motivo: `${t.nombre}: ya se ha${t.golpes > 1 ? `n resuelto los ${t.golpes} golpes` : " resuelto su golpe"} contra ${obj.nombre}.` };
   }
+  if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
   const r = enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa);
   if ("motivo" in r || !atq || !obj || !t) return r;
   // La sorpresa vale para un golpe.
@@ -2064,6 +2067,56 @@ export function resistir(
  * que busca siempre detecta.
  */
 /** Ataque sigiloso inadvertido: el que no lo vio venir tiene esa diferencia menos de Esquiva contra el siguiente golpe del oculto. */
+/**
+ * Reflejos (Ivan, 18-12-2026: «que refleje solo el tipo de ataque que pueda»).
+ * Go-Banme (IWATAI) lanzado como reacción, sin variante: desde nivel 3 refleja un
+ * Taijutsu de nivel igual o menor que el suyo; desde nivel 4, también armas arrojadas
+ * (y técnicas Arrojadizas) con el doble de daño. El golpe no le toca y le llega entero
+ * al atacante, con sus efectos.
+ */
+export function motivoReflejo(obj: Participante, t: TecnicaLanzada): string | null {
+  const g = obj.ultima;
+  if (!g || g.id !== "IWATAI" || g.nivel < 3 || /\(/.test(g.nombre)) return `${obj.nombre} no tiene el Go-Banme de nivel 3 o más lanzado como reacción (sin variante): no puede reflejar.`;
+  if (modoArmaDe(t) === "arrojadiza") return g.nivel >= 4 ? null : `El Go-Banme de nivel ${g.nivel} no refleja armas arrojadas (desde nivel 4).`;
+  if (!/taijutsu/.test(normal(t.naturaleza)) || modoArmaDe(t)) return `El Go-Banme solo refleja Taijutsu${g.nivel >= 4 ? " y armas arrojadas" : ""}; ${t.nombre} no lo es.`;
+  if (t.nivel > g.nivel) return `${t.nombre} es de nivel ${t.nivel} y el Go-Banme de ${obj.nombre}, de nivel ${g.nivel}: solo refleja Taijutsu de nivel igual o menor.`;
+  return null;
+}
+function reflejar(c: Combate, atq: Participante | undefined, obj: Participante | undefined, t: TecnicaLanzada | undefined, dados: number): ResultadoAtaque | { motivo: string } {
+  if (!atq || !obj || !t) return { motivo: "Falta el atacante, el objetivo o la técnica." };
+  const mal = motivoReflejo(obj, t);
+  if (mal) return { motivo: mal };
+  const doble = modoArmaDe(t) === "arrojadiza";
+  atq.ultima = doble ? { ...t, efectos: t.efectos.map((e) => (e.valor !== null && /^de dano$/.test(normal(e.tipo)) ? { ...e, valor: e.valor * 2 } : e)) } : t;
+  const r = enfrentarAtaque(c, atq.nombre, atq.nombre, "ninguna");
+  atq.ultima = t;
+  if ("motivo" in r) return r;
+  if (t.golpes) t.golpesDados = { ...t.golpesDados, [obj.nombre]: dados + 1 };
+  return { ...r, resumen: `${obj.nombre} refleja ${t.nombre} con el Go-Banme${doble ? " (el doble de daño)" : ""}: ${r.resumen}` };
+}
+
+/**
+ * Gyakuten No Kagami (UCHI103E): si el Uchiha con el Sharingan activo se libra de un
+ * Genjutsu, puede devolverlo a quien lo lanzó, hasta [MINTx1] de nivel, pagando su
+ * coste completo. El lanzador resiste entonces su propia ilusión.
+ */
+export function reflejarGenjutsu(atacante: Participante, uchiha: Participante): { motivo: string } | { pagado: number; resistencia: ReturnType<typeof resistir> } {
+  const t = atacante.ultima;
+  if (!t) return { motivo: `${atacante.nombre} no ha lanzado ninguna técnica.` };
+  if (!(uchiha.especialidades ?? []).includes("UCHI103E")) return { motivo: `${uchiha.nombre} no tiene Gyakuten No Kagami (UCHI103E).` };
+  if (!uchiha.mantenidas.some((m) => m.id === "UCHI101B" || m.id === "UCHI102B")) return { motivo: `${uchiha.nombre} necesita el Sharingan activo para reflejar el Genjutsu.` };
+  const max = formulaDe(uchiha, "MINTx1");
+  if (t.nivel > max) return { motivo: `${t.nombre} es de nivel ${t.nivel}: ${uchiha.nombre} refleja ilusiones hasta nivel ${max}.` };
+  const coste = t.coste ?? 0;
+  pagarChakra(uchiha, coste);
+  const propia = uchiha.ultima;
+  uchiha.ultima = { ...t, efectos: [...t.efectos] };
+  const resistencia = resistir(uchiha, atacante, "ilusion");
+  if (resistencia.gana === "atacante") atacante.atrapado += 1;
+  else uchiha.ultima = propia;
+  return { pagado: coste, resistencia };
+}
+
 export function marcarSorpresa(c: Combate, oculto: string, buscador: string, margen: number): void {
   const o = buscarParticipante(c, oculto);
   const b = buscarParticipante(c, buscador);

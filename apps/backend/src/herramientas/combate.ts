@@ -64,6 +64,7 @@ import {
   prepararRecursos,
   prepararEscena,
   marcarSorpresa,
+  reflejarGenjutsu,
   cambiarEscena,
   type Escena,
   type MomentoEscena,
@@ -304,12 +305,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta la última técnica que ha lanzado el atacante (usar_tecnica o tecnica_npc) con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance». La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
+        'Enfrenta la última técnica que ha lanzado el atacante (usar_tecnica o tecnica_npc) con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble; el motor comprueba si puede y el golpe le llega al atacante). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
       input_schema: esquema(
         {
           atacante: { type: 'string' },
           objetivo: { type: 'string' },
-          defensa: { type: 'string', enum: ['ninguna', 'esquiva', 'bloqueo', 'choque', 'fuera_de_alcance'] },
+          defensa: { type: 'string', enum: ['ninguna', 'esquiva', 'bloqueo', 'choque', 'fuera_de_alcance', 'reflejo'] },
           contra_enjambres: { type: 'integer' },
         },
         ['atacante', 'objetivo', 'defensa'],
@@ -400,7 +401,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo. reflejar: true solo si el objetivo es un Uchiha con Gyakuten No Kagami y el Sharingan activo, la técnica es una ilusión y el jugador (o tú, con un NPC) quiere devolverla si se libra: si resiste, el motor le cobra el coste de la ilusión y el atacante la resiste.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -408,6 +409,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         liberandose: { type: 'boolean' },
         atributo_atacante: { type: 'string', enum: ['FUE', 'DES', 'CCK', 'INT'] },
         atributo_objetivo: { type: 'string', enum: ['FUE', 'DES', 'CCK', 'INT'] },
+        reflejar: { type: 'boolean' },
       }),
       strict: true,
     },
@@ -427,6 +429,13 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if (r.gana === 'atacante') o.atrapado += 1;
       else if (liberandose) liberar(o);
       else o.atrapado = 0;
+      // Gyakuten No Kagami (Ivan, 18-12-2026): si se libra de una ilusión, puede devolverla.
+      let reflejo: string | undefined;
+      if (d.reflejar === true && d.tipo === 'ilusion' && r.gana !== 'atacante') {
+        const g = reflejarGenjutsu(a, o);
+        if ('motivo' in g) reflejo = `No la refleja: ${g.motivo}`;
+        else reflejo = `${o.nombre} devuelve la ilusión con Gyakuten No Kagami (paga ${g.pagado} de Chakra): ${o.nombre} ${g.resistencia.atacante} contra ${a.nombre} ${g.resistencia.defensor}; ${g.resistencia.gana === 'atacante' ? `${a.nombre} queda bajo su propia ilusión.` : `${a.nombre} la resiste.`}`;
+      }
       await guardarCombate(ctx, c);
       const NOMBRE = { FUE: 'Fuerza', DES: 'Destreza', CCK: 'Control de Chakra', INT: 'Inteligencia' } as const;
       const DEF = { control_fisico: 'FUE', control_mental: 'DES', ilusion: 'CCK' } as const;
@@ -434,6 +443,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         ...r,
         comparan: `${r.conSuTecnica ? `La comparativa de ${a.ultima!.nombre}` : NOMBRE[atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
         resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
+        ...(reflejo ? { reflejo } : {}),
       };
     },
   };

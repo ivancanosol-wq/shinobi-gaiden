@@ -216,6 +216,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Cambio del 16 de diciembre (motor, efectos a elegir):** «Reducción de Fuerza o Destreza» (Nikutaishihai de los Yamanaka y sus mejoras) y los tres cortes del Sutoraiki de los Tajuken (Repartidos, Pierna o Brazo) son variantes: Claude dice cuál y el motor la aplica (normas 14).
 
+**Decisión del 18 de diciembre (motor, reflejos):** Go-Banme refleja Taijutsu de su nivel o menor (desde nivel 3) y armas arrojadas al doble (desde nivel 4); Gyakuten No Kagami devuelve una ilusión de la que se libra pagando su coste (normas 14).
+
 **Decisión del 18 de diciembre (motor, sigilo):** una ofensiva sigilosa inadvertida resta la diferencia de tiradas a la Esquiva del objetivo contra ese golpe; la Reducción de Visión solo baja la tirada para descubrir (normas 13.6 y 14).
 
 **Decisión del 18 de diciembre (motor, escena):** el combate lleva el momento del día y el medio (aire, agua, niebla, humo); el motor aplica los bonos de escena (Shoku, Hoshigaki) y la Reducción de Visión de noche (5) o con niebla o humo (10), salvo con un dōjutsu que vea a través; las técnicas de niebla y humo la ponen solas (normas 14).
