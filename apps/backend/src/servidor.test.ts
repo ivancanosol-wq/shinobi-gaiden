@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { historialParaClaude, ventanaDeHistorial } from './chat.js';
+import { hayCuracion, historialParaClaude, ventanaDeHistorial } from './chat.js';
 import { ErrorNarrador, type Narrador, type PeticionNarrador } from './claude.js';
 import type { Datos, DatosJugador, FichaNueva, MensajeChat, PartidaCargada } from './datos.js';
 import type { PeticionRedactor } from './redactor.js';
@@ -701,6 +701,15 @@ describe('ventanaDeHistorial', () => {
   it('el principio no cambia de un turno al siguiente dentro del mismo bloque', () => {
     const primeros = [25, 26, 27, 28, 29, 30, 31, 32, 33, 34].map((n) => ventanaDeHistorial(lista(n))[0]);
     expect(new Set(primeros).size).toBe(1);
+  });
+});
+
+describe('hayCuracion', () => {
+  it('en combate va siempre, para no cambiar las herramientas a mitad de combate; fuera, solo tras una técnica sanadora', () => {
+    expect(hayCuracion({ estado: { combate: { turno: 1, participantes: [] } } })).toBe(true);
+    expect(hayCuracion({ estado: {} })).toBe(false);
+    expect(hayCuracion({ estado: { curacion: { usuario: 'PJ' } } })).toBe(true);
+    expect(hayCuracion(null)).toBe(false);
   });
 });
 

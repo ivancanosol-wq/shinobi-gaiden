@@ -15,7 +15,7 @@ import { diarioParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type A
 import { herramientasSesion, RANGO_MOTOR } from './herramientas/sesion.js';
 import { aperturaCreacion, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
-import { estadoCombate, textoObjetivo, textoSecuelas, tieneCuracion, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
+import { estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
 
 /**
  * Un turno de chat: monta el prompt del modo, llama a Claude y guarda el
@@ -408,18 +408,21 @@ export const SIN_STRICT: Record<FaseNarrador, Set<string>> = {
     'entablar_taijutsu',
     'regenerar_chakra',
     'tecnica_npc',
+    // Va todo el combate (ver hayCuracion): sin strict para no crecer la gramática.
+    'aplicar_curacion',
   ]),
 };
 export const MAX_STRICT = 20;
 
 /**
- * aplicar_curacion solo aparece cuando hay una cura que aplicar (idea de Ivan,
- * 13-12-2026): en combate, si la última técnica de alguien cura; fuera, si se
- * acaba de lanzar una técnica sanadora.
+ * aplicar_curacion fuera de combate solo aparece si se acaba de lanzar una técnica
+ * sanadora (idea de Ivan, 13-12-2026). En combate va siempre (18-12-2026): antes
+ * aparecía y desaparecía según la última técnica de cada uno, y cada cambio de
+ * herramientas obliga a escribir otra vez toda la caché. La herramienta ya rechaza
+ * la cura si la última técnica no cura.
  */
 export function hayCuracion(mision: { estado: Record<string, unknown> } | null | undefined): boolean {
-  const c = mision?.estado.combate as Combate | undefined;
-  if (c) return c.participantes.some((p) => p.ultima && tieneCuracion(p.ultima.efectos));
+  if (mision?.estado.combate) return true;
   return Boolean(mision?.estado.curacion);
 }
 
