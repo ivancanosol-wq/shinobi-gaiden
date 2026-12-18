@@ -59,6 +59,8 @@ export interface EfectoActivo {
   nivel: NivelIntensidad | null;
   /** Turnos que le quedan; null = hasta que termine el combate o se cure. */
   turnos: number | null;
+  /** Píldora Akimichi: la especialidad que da mientras dura. */
+  especialidad?: string;
   /** Sangrado crítico: lo que resta este turno (−1, −2, −3… normas 14). */
   acumulado?: number;
   /** Técnica que lo causó: el Daño por Turno de la misma técnica se renueva, no se suma. */
@@ -163,6 +165,10 @@ export interface Participante {
   sorpresa?: { de: string; valor: number };
   /** Lo que su jutsu base le deja ver sin dōjutsu (Iburi, Kemukan: el humo). */
   veEn?: Visibilidad[];
+  /** Suika No Jutsu (Hōzuki): amortigua el siguiente golpe físico de este turno con Hidratación. */
+  amortigua?: { valor: number; cada: number };
+  /** Píldoras Akimichi tomadas en este combate (verde, amarilla, roja; Sanshoku No Ganyaku). */
+  pildoras?: number;
   /** Ha lanzado un Senritsu este turno (si no, pierde el Furor). */
   senritsu?: boolean;
   /** Ryōshi No Rakuin (YOIC202E): marca que deja la siguiente técnica que impacte. */
@@ -934,6 +940,66 @@ function aplicarEscena(p: Participante, t: TecnicaLanzada, c?: Combate): string[
   return notas;
 }
 
+/**
+ * Sanshoku No Ganyaku (AKIM301E; Ivan, 18-12-2026: «si no está en el motor es que no»). Tres
+ * píldoras en orden: verde, amarilla y roja. Cada una llena la Gordura y da su bono ([MFUEx1] de
+ * Fuerza, [MFUEx1] de Velocidad, [MCCKx1] de Resistencia) y una especialidad que no tenga
+ * (la elige el jugador; si no, Claude) durante [MFUEx1] turnos. Al acabar pierde toda la
+ * Gordura; tras la roja, cae inconsciente. Una píldora nueva sustituye a la anterior.
+ */
+export const COLORES_PILDORA = ["verde", "amarilla", "roja"] as const;
+export function motivoPildora(p: Participante, color: string): string | null {
+  const i = COLORES_PILDORA.indexOf(normal(color).trim() as (typeof COLORES_PILDORA)[number]);
+  if (i < 0) return `Di qué píldora toma en «variante»: ${COLORES_PILDORA.join(", ")}.`;
+  if (!p.recursos?.Gordura) return `${p.nombre} no tiene Gordura: las píldoras son de los Akimichi.`;
+  const tomadas = p.pildoras ?? 0;
+  if (i !== tomadas) return tomadas >= 3 ? `${p.nombre} ya ha tomado las tres píldoras.` : `Las píldoras van en orden: ahora le toca la ${COLORES_PILDORA[tomadas]}.`;
+  return null;
+}
+export function tomarPildora(p: Participante, color: string, especialidad?: string): string[] {
+  const mal = motivoPildora(p, color);
+  if (mal) return [mal];
+  const i = COLORES_PILDORA.indexOf(normal(color).trim() as (typeof COLORES_PILDORA)[number]);
+  const notas: string[] = [];
+  const previa = p.efectos.find((e) => e.nombre === "Píldora");
+  if (previa) {
+    quitarPildora(p, previa);
+    p.efectos = p.efectos.filter((e) => e !== previa);
+  }
+  const atr = atributosEnCombate(p);
+  const turnos = Math.max(1, calcularFormula("MFUEx1", atr) ?? 1);
+  const g = recuperarRecurso(p, "Gordura", "todo");
+  const valor = calcularFormula(i === 2 ? "MCCKx1" : "MFUEx1", atr) ?? 0;
+  const aumento: Record<string, number> = i === 0 ? { FUE: valor } : i === 1 ? { velocidad: valor } : {};
+  moverAumento(p, aumento, 1);
+  if (i === 2) p.escudo = (p.escudo ?? 0) + valor;
+  const nueva = especialidad && !(p.especialidades ?? []).includes(especialidad) ? especialidad : undefined;
+  if (nueva) p.especialidades = [...(p.especialidades ?? []), nueva];
+  p.efectos.push({ nombre: "Píldora", valor, nivel: null, turnos, origen: "AKIM301E", tecnica: `Píldora ${COLORES_PILDORA[i]}`, ...(Object.keys(aumento).length ? { aumento } : {}), ...(nueva ? { especialidad: nueva } : {}) });
+  p.pildoras = i + 1;
+  const bono = i === 0 ? `+${valor} de Fuerza` : i === 1 ? `+${valor} de Velocidad` : `${valor} de Resistencia`;
+  notas.push(`Píldora ${COLORES_PILDORA[i]}: +${g} de Gordura (${p.recursos!.Gordura!.valor}), ${bono}${nueva ? ` y la especialidad ${nueva}` : ""} durante ${turnos} turnos${i === 2 ? "; al acabar cae inconsciente" : ""}.`);
+  if (!especialidad) notas.push("La píldora da también una especialidad que no tenga: la elige el jugador; si no dice, elígela tú y pásala en «con».");
+  return notas;
+}
+/** Quita lo que da una píldora (sin la Gordura ni la inconsciencia, que van al acabar). */
+function quitarPildora(p: Participante, e: EfectoActivo): void {
+  if (e.aumento) moverAumento(p, e.aumento, -1);
+  if (e.tecnica === "Píldora roja" && p.escudo) p.escudo = Math.max(0, p.escudo - e.valor);
+  if (e.especialidad) p.especialidades = (p.especialidades ?? []).filter((x) => x !== e.especialidad);
+  delete e.aumento;
+}
+function finDePildora(p: Participante, e: EfectoActivo): string[] {
+  quitarPildora(p, e);
+  const avisos = [`Se acaba la ${e.tecnica} de ${p.nombre}: pierde toda la Gordura${e.especialidad ? ` y la especialidad ${e.especialidad}` : ""}.`];
+  if (p.recursos?.Gordura) p.recursos.Gordura.valor = 0;
+  if (e.tecnica === "Píldora roja") {
+    p.efectos.push({ nombre: "Inconsciencia", valor: 1, nivel: null, turnos: null, origen: "AKIM301E", tecnica: "Píldora roja" });
+    avisos.push(`${p.nombre} pierde el conocimiento tras la tercera píldora.`);
+  }
+  return avisos;
+}
+
 /** Final del turno: Furor sin Senritsu se pierde; las mantenidas con «[-1] de Hidratación» la cobran. */
 function recursosAlFinal(p: Participante): string[] {
   const avisos: string[] = [];
@@ -1236,6 +1302,13 @@ export function registrarTecnica(
     p.escudoArmas = [...(p.escudoArmas ?? []).filter((x) => x.tecnica !== t.nombre), { valor, soloArrojadizas, tecnica: t.nombre, ...(/fisicos/.test(re.source) && t.efectos.some((e) => /proyectiles f[ií]sicos/i.test(e.tipo)) ? { nivel: t.nivel } : {}) }];
     notas.push(`${t.nombre}: para ${valor} de daño de armas ${soloArrojadizas ? "arrojadas y técnicas arrojadizas" : "empuñadas o arrojadas y técnicas arrojadizas"} hasta el final del turno; mientras aguante, no pasan sus efectos`);
   }
+  // Suika No Jutsu (Ivan, 18-12-2026): reacción que amortigua el siguiente golpe físico directo con Hidratación.
+  const amort = t.efectos.find((e) => e.valor !== null && /^de resistencia, consume 1 de hidratacion cada \d+ de dano amortiguado$/.test(normal(e.tipo).trim()));
+  if (amort) {
+    const cada = Number(/cada (\d+) de/.exec(normal(amort.tipo))![1]) || 1;
+    p.amortigua = { valor: amort.valor!, cada };
+    notas.push(`${t.nombre}: amortigua hasta ${amort.valor} del siguiente golpe físico de este turno; 1 de Hidratación por cada ${cada} de daño amortiguado`);
+  }
   const elemental = valorDe(t.efectos, /^de resistencia contra (el )?ninjutsu elemental$/);
   if (elemental > 0) {
     p.escudoElemental = (p.escudoElemental ?? 0) + elemental;
@@ -1384,7 +1457,7 @@ export interface ResultadoAtaque {
   muerte?: boolean;
   /** Daño que el objetivo devuelve al atacante (patrón 13). */
   contraataque?: string;
-  /** Lo que ha parado su manta defensiva (Henjinshiki). */
+  /** Lo que ha parado su manta defensiva (Henjinshiki) o su amortiguación (Suika). */
   manta?: string;
   /** El choque ha quedado en empate. */
   empate?: true;
@@ -1577,7 +1650,7 @@ export function liberar(p: Participante): boolean {
 export function estaInconsciente(p: Participante): boolean {
   const c = p.cuerpoActual;
   // Las invocaciones no tienen Chakra propio (usan el del invocador).
-  if (p.efectos.some((e) => e.nombre === "Asfixia")) return true;
+  if (p.efectos.some((e) => e.nombre === "Asfixia" || e.nombre === "Inconsciencia")) return true;
   return p.vida <= 0 || (p.chakra <= 0 && !p.invocador) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
 }
 
@@ -1591,6 +1664,7 @@ function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: Te
   const yaA0 = p.vida <= 0;
   const haceDaño = daño > 0;
   let manta: string | undefined;
+  let amortiguado: string | undefined;
   // Resistencia a Katon (Pakura; Ivan, 16-12-2026): pasiva, resta a cada golpe de Katon.
   if (t && p.resistencias?.katon && elementoLanzada(t).includes("katon")) daño = Math.max(0, daño - p.resistencias.katon);
   if (t && daño > 0) {
@@ -1610,6 +1684,17 @@ function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: Te
       if (!daño) break;
     }
     p.escudoArmas = p.escudoArmas.filter((b) => b.valor > 0);
+  }
+  // Suika No Jutsu: amortigua un golpe físico directo con Hidratación; los efectos entran igual.
+  if (t && p.amortigua && daño > 0 && (modoArmaDe(t) || /taijutsu/.test(normal(t.naturaleza)))) {
+    const h = p.recursos?.Hidratación;
+    const para = Math.min(p.amortigua.valor, daño, h ? h.valor * p.amortigua.cada : 0);
+    if (para > 0 && h) {
+      h.valor -= Math.ceil(para / p.amortigua.cada);
+      daño -= para;
+      amortiguado = `${p.nombre} amortigua ${para} de daño con Hidratación (le quedan ${h.valor})`;
+    }
+    delete p.amortigua;
   }
   // Resistencia contra ninjutsu elemental: para ese daño antes que la Vida (Ivan, 14-12-2026).
   if (t && esElemental(t) && p.escudoElemental && daño > 0) {
@@ -1645,7 +1730,7 @@ function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: Te
     vidaReceptor: `${p.vida} / ${p.vidaMax}`,
     ...(estaInconsciente(p) ? { inconsciente: true } : {}),
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
-    ...(manta ? { manta } : {}),
+    ...(manta || amortiguado ? { manta: [amortiguado, manta].filter(Boolean).join("; ") } : {}),
   };
 }
 
@@ -2235,6 +2320,7 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
   for (const p of c.participantes) {
     p.regenerado = false;
     delete p.escudoArmas; // las barreras contra armas duran 1 turno
+    delete p.amortigua; // Suika No Jutsu: solo el turno en que reacciona
     p.acciones = 0;
     p.hides = 0;
     avisos.push(...finDeTurnoSenjutsu(p));
@@ -2316,6 +2402,7 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
     const acaba = (x: EfectoActivo) =>
       (x.turnos !== null && x.turnos <= 0) || x.usos === 0 || (!!x.de && !buscarParticipante(c, x.de)?.mantenidas.some((m) => m.id === x.origen));
     for (const e of p.efectos.filter(acaba)) {
+      if (e.nombre === "Píldora") avisos.push(...finDePildora(p, e));
       quitarEfecto(p, e);
       if (e.aumento) avisos.push(`${p.nombre} pierde la mejora de ${e.tecnica}.`);
       else if (e.nombre === "Bendición") avisos.push(`${p.nombre} pierde la Bendición de ${e.tecnica}.`);

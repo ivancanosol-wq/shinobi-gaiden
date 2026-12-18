@@ -38,6 +38,13 @@ export interface PeticionNarrador {
   /** Bloques de sistema: primero lo fijo (con caché), después lo que cambia. */
   sistema: Anthropic.TextBlockParam[];
   mensajes: Anthropic.MessageParam[];
+  /**
+   * Lo que cambia en cada turno (estado de la partida). Va como mensaje de sistema
+   * detrás del último mensaje del jugador, no en `sistema`: si fuera delante de la
+   * conversación, cualquier cambio obligaría a escribir otra vez en caché toda la
+   * conversación (18-12-2026).
+   */
+  contexto?: string;
   herramientas?: Herramienta[];
   /**
    * Tras cada ronda de herramientas, las de la ronda siguiente (fases del narrador:
@@ -101,10 +108,12 @@ export async function comprobarClave(apiKey: string): Promise<'ok' | 'no_valida'
 }
 
 export function crearNarrador(cliente = new Anthropic()): Narrador {
-  return async ({ sistema, mensajes, herramientas: iniciales = [], herramientasTras, modelo = MODELO }) => {
+  return async ({ sistema, mensajes, contexto, herramientas: iniciales = [], herramientasTras, modelo = MODELO }) => {
     let herramientas = iniciales;
     let porNombre = new Map(herramientas.map((h) => [h.definicion.name, h]));
-    const conversacion: Anthropic.Beta.BetaMessageParam[] = [...mensajes];
+    const conversacion: Anthropic.Beta.BetaMessageParam[] = contexto
+      ? [...conCacheAlFinal(mensajes), { role: 'system', content: contexto }]
+      : [...mensajes];
     const uso: Uso = { entrada: 0, salida: 0, cacheEscrita: 0, cacheLeida: 0 };
     const llamadas: LlamadaHerramienta[] = [];
     const textos: string[] = [];
@@ -164,6 +173,23 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
     }
     throw new ErrorNarrador(502, 'Claude no ha terminado el turno. Prueba de nuevo.');
   };
+}
+
+/**
+ * Pone un punto de caché en el último mensaje (el del jugador). El turno siguiente
+ * encuentra ahí la conversación ya guardada y solo escribe lo nuevo, aunque el
+ * contexto que va detrás haya cambiado.
+ */
+function conCacheAlFinal(mensajes: Anthropic.MessageParam[]): Anthropic.Beta.BetaMessageParam[] {
+  const previos = mensajes.slice(0, -1) as Anthropic.Beta.BetaMessageParam[];
+  const ultimo = mensajes.at(-1);
+  if (!ultimo || ultimo.role !== 'user') return mensajes as Anthropic.Beta.BetaMessageParam[];
+  const bloques = (
+    typeof ultimo.content === 'string' ? [{ type: 'text', text: ultimo.content }] : ultimo.content.map((b) => ({ ...b }))
+  ) as Anthropic.Beta.BetaContentBlockParam[];
+  const fin = bloques.at(-1) as { cache_control?: Anthropic.Beta.BetaCacheControlEphemeral } | undefined;
+  if (fin) fin.cache_control = { type: 'ephemeral' };
+  return [...previos, { role: 'user', content: bloques }];
 }
 
 async function pedir(
