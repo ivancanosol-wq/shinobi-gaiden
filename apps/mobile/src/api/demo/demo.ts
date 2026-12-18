@@ -30,6 +30,7 @@ import {
 } from '@shinobi/motor';
 import { ajustePrecio, buscarObjeto, comprarVarios, fraseVenta, leerCatalogo, maximoCompra, precioFinal } from '@/api/tienda-logica';
 import type {
+  PanelCombate,
   Aldea,
   ArbolPJ,
   Borrador,
@@ -131,7 +132,33 @@ function estado(): EstadoPartida {
     aldea: f?.aldea ?? null,
     renegado: false,
     temaLibre: true,
+    // Demo: entre el kunai y el jutsu de viento hay un combate con el rival: se ve el panel.
+    combate: f && s.misionActiva && s.pasoSesion === 2 ? combateDemo(f) : null,
     puntosSinRepartir: !!f && f.pendientes.atributos + f.pendientes.cuerpo + f.pendientes.nivelesRama + (f.pendientes.mejorasSueltas ?? 0) > 0,
+  };
+}
+
+/** Panel de combate de ejemplo (en la app de verdad lo calcula el motor). */
+function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
+  return {
+    turno: 2,
+    contraTi: ['Rival de la academia: Ataque Arrojadizo'],
+    avisos: ['Rival de la academia recibe 1 de Sangrado.'],
+    luchadores: [
+      {
+        nombre: f.nombre,
+        bando: 'pj',
+        vida: { actual: f.vida, max: f.vidaMax },
+        chakra: { actual: f.chakra, max: f.chakraMax },
+        aspecto: f.vida < f.vidaMax ? 'con rasguños' : 'ileso',
+        acciones: { usadas: 0, max: 3 },
+        defensas: ['Esquiva nivel 1 (2 de potencial)'],
+        mantenidas: [],
+        cooldowns: [{ nombre: 'Esquiva', turnos: 1 }],
+        efectos: [],
+      },
+      { nombre: 'Rival de la academia', bando: 'rival', aspecto: 'herido', defensas: [], mantenidas: [], cooldowns: [], efectos: ['Sangrado básico'] },
+    ],
   };
 }
 

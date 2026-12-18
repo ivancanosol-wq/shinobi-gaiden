@@ -44,6 +44,16 @@ export interface PeticionNarrador {
    * al empezar o terminar un combate cambian dentro del mismo turno).
    */
   herramientasTras?: () => Herramienta[];
+  /**
+   * Tras cada ronda de herramientas: si devuelve un texto, la respuesta acaba ahí con
+   * ese texto al final, sin otra ronda de Claude («Empiezas tú», Ivan 18-12-2026).
+   */
+  cortarTras?: () => string | null;
+  /**
+   * Cuando Claude va a terminar: si devuelve un texto, se le manda como mensaje y sigue
+   * (algo que tiene que arreglar antes, como un ataque sin resolver). Como mucho 2 veces.
+   */
+  antesDeTerminar?: () => Promise<string | null>;
   /** Por defecto, MODELO. */
   modelo?: Modelo;
 }
@@ -101,7 +111,8 @@ export async function comprobarClave(apiKey: string): Promise<'ok' | 'no_valida'
 }
 
 export function crearNarrador(cliente = new Anthropic()): Narrador {
-  return async ({ sistema, mensajes, herramientas: iniciales = [], herramientasTras, modelo = MODELO }) => {
+  return async ({ sistema, mensajes, herramientas: iniciales = [], herramientasTras, cortarTras, antesDeTerminar, modelo = MODELO }) => {
+    let avisos = 0;
     let herramientas = iniciales;
     let porNombre = new Map(herramientas.map((h) => [h.definicion.name, h]));
     const conversacion: Anthropic.Beta.BetaMessageParam[] = [...mensajes];
@@ -122,6 +133,13 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
         (b): b is Anthropic.Beta.BetaToolUseBlock => b.type === 'tool_use',
       );
       if (respuesta.stop_reason !== 'tool_use' || usos.length === 0) {
+        const falta = antesDeTerminar && avisos < 2 ? await antesDeTerminar() : null;
+        if (falta) {
+          avisos++;
+          conversacion.push({ role: 'assistant', content: respuesta.content });
+          conversacion.push({ role: 'user', content: `(Motor: ${falta})` });
+          continue;
+        }
         const texto = textos.join('\n\n');
         if (!texto) throw new ErrorNarrador(502, 'Claude ha devuelto una respuesta vacía.');
         return { texto, uso, llamadas, modelo };
@@ -157,6 +175,8 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
       }
       // Todos los resultados en un solo mensaje.
       conversacion.push({ role: 'user', content: resultados });
+      const corte = cortarTras?.();
+      if (corte) return { texto: [...textos, corte].join('\n\n'), uso, llamadas, modelo };
       if (herramientasTras) {
         herramientas = herramientasTras();
         porNombre = new Map(herramientas.map((h) => [h.definicion.name, h]));

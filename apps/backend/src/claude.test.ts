@@ -92,5 +92,31 @@ describe('narrador con herramientas', () => {
     expect(r.llamadas!.map((l) => l.error)).toEqual([false, false]);
     expect(peticiones[1]!.tools!.map((t) => (t as { name: string }).name)).toEqual(['restar']);
   });
-});
 
+  it('turnos de combate: «Empiezas tú» corta sin otra ronda; antes de terminar, el motor puede pedir que arregle algo', async () => {
+    const corte = clienteFalso([
+      { stop_reason: 'tool_use', usage: uso, content: [{ type: 'text', text: 'Los bandidos saltan.' }, { type: 'tool_use', id: 't1', name: 'sumar', input: { a: 1, b: 1 } }] },
+    ]);
+    const r = await crearNarrador(corte.cliente)({
+      sistema: [{ type: 'text', text: 's' }],
+      mensajes: [{ role: 'user', content: 'hola' }],
+      herramientas: [sumar],
+      cortarTras: () => '**Empiezas tú.**',
+    });
+    expect(r.texto).toBe('Los bandidos saltan.\n\n**Empiezas tú.**');
+    expect(corte.peticiones).toHaveLength(1);
+
+    let veces = 0;
+    const arregla = clienteFalso([
+      { stop_reason: 'end_turn', usage: uso, content: [{ type: 'text', text: 'Ren ataca.' }] },
+      { stop_reason: 'end_turn', usage: uso, content: [{ type: 'text', text: 'Tu Ráfaga le da.' }] },
+    ]);
+    const r2 = await crearNarrador(arregla.cliente)({
+      sistema: [{ type: 'text', text: 's' }],
+      mensajes: [{ role: 'user', content: 'hola' }],
+      antesDeTerminar: async () => (veces++ === 0 ? 'Falta resolver la Ráfaga.' : null),
+    });
+    expect(r2.texto).toBe('Ren ataca.\n\nTu Ráfaga le da.');
+    expect(arregla.peticiones[1]!.messages.at(-1)).toEqual({ role: 'user', content: '(Motor: Falta resolver la Ráfaga.)' });
+  });
+});

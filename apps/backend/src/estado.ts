@@ -7,6 +7,9 @@ import {
   type Atributos,
   type Cuerpo,
   type RasgoElegido,
+  panelCombate,
+  type Combate,
+  type PanelCombate,
 } from '@shinobi/motor';
 
 /**
@@ -35,6 +38,8 @@ export interface PartidaParaEstado {
   ficha: FichaParaEstado | null;
   /** Misión activa, si la hay (solo una a la vez, salvo exámenes: normas 8.4). */
   misionActiva: { enPausaExamen: boolean; tipo?: string } | null;
+  /** Combate en curso (Mision.estado.combate), para el panel de la app. */
+  combate?: unknown;
 }
 
 export interface EstadoPartida {
@@ -64,6 +69,8 @@ export interface EstadoPartida {
    * no puede empezar otra sesión hasta repartirlo en la Ficha (decisión del usuario, 2-12-2026).
    */
   puntosSinRepartir: boolean;
+  /** Panel de combate (Ivan, 18-12-2026): del bando del PJ, los números; de los rivales, lo que se ve. */
+  combate: PanelCombate | null;
 }
 
 /** Normas 8.1: ¿le queda algo por repartir (atributos, cuerpo o nivel de rama)? */
@@ -171,6 +178,7 @@ export function calcularEstado(partida: PartidaParaEstado): EstadoPartida {
     aldea: aldeaDe(ficha?.aldea ?? partida.borradorCreacion?.aldea),
     renegado: ficha ? objeto(ficha.datos).renegado === true : false,
     puntosSinRepartir: tienePuntosSinRepartir(ficha),
+    combate: partida.combate && typeof partida.combate === 'object' && Array.isArray((partida.combate as Combate).participantes) ? panelCombate(partida.combate as Combate) : null,
   };
 }
 

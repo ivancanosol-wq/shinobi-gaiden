@@ -12,7 +12,8 @@ import { comprobarBorrador, guardarFicha } from './herramientas/ficha.js';
 import { buscarSeccion, seccionesDe } from './documentos.js';
 import type { DatosSesion, EntradaDiario } from './datos-sesion.js';
 import { diarioParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type Antecedentes, type MisionDiario } from './memoria.js';
-import { herramientasSesion, RANGO_MOTOR } from './herramientas/sesion.js';
+import { herramientasSesion, RANGO_MOTOR, type RespuestaEnCurso } from './herramientas/sesion.js';
+import { cerrarAlTerminar } from './herramientas/combate.js';
 import { aperturaCreacion, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
 import { estadoCombate, textoObjetivo, textoSecuelas, tieneCuracion, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
@@ -289,7 +290,7 @@ async function peticionSesion(
       ? (m.tipo === 'APRENDIZAJE'
           ? textoAprendizaje(m)
           : `En curso: ${m.tipo === 'ACADEMIA' ? 'misión de academia' : 'misión normal'}, rango ${m.rangoFinal ?? m.rangoInicial}.`) +
-        (m.estado.combate ? `\nCombate en curso, turno ${(m.estado.combate as Combate).turno}:\n${estadoCombate(m.estado.combate as Combate)}` : '') +
+        (m.estado.combate ? `\n${textoCombateParaNarrador(m.estado.combate as Combate)}` : '') +
         (!m.estado.combate && m.estado.secuelasPJ ? `\nEl PJ sigue con ${textoSecuelas(m.estado.secuelasPJ as Secuelas)} de un combate anterior (normas 13.10).` : '')
       : `No hay misión en curso. El PJ es de rango ${RANGO_MOTOR[(f as { rango: keyof typeof RANGO_MOTOR }).rango]}.`,
     npcs:
@@ -302,8 +303,11 @@ async function peticionSesion(
     historia: estado.historia.map((h) => `- ${h.fechaMundo}: ${h.resumen}`).join('\n') || 'Nada anotado todavía en esta misión.',
     guias: guiasDelMomento(m, contenido, modo),
   });
+  // Turnos por el motor (Ivan, 18-12-2026): si ya había combate, en esta respuesta se cierra un turno.
+  const respuesta: RespuestaEnCurso = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, cerrar: Boolean(m?.estado.combate), cerrado: false };
+  const ctxHerramientas = { sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs, respuesta };
   const todas = [
-    ...herramientasSesion({ sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs }),
+    ...herramientasSesion(ctxHerramientas),
     leerNorma(ctx.rutaDocs, 'normas-juego-shinobi.md'),
     leerDocumento(ctx.rutaDocs, { narrador: true }),
     leerTecnica(ctx.rutaDocs),
@@ -318,7 +322,28 @@ async function peticionSesion(
     // Al empezar o terminar un combate, las de la nueva fase llegan en la siguiente ronda del mismo turno;
     // aplicar_curacion, en cuanto alguien lanza una técnica que cura.
     herramientasTras: () => herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision), haySenjutsu(estado.mision), hayInvocacion(estado.mision)),
+    // Si el PJ gana la iniciativa, la respuesta acaba con «Empiezas tú» sin otra ronda de Claude.
+    cortarTras: () => respuesta.corte ?? null,
+    // El turno se cierra aunque ningún NPC declare nada; si falta algo, Claude lo arregla antes.
+    antesDeTerminar: () => cerrarAlTerminar(ctxHerramientas),
   };
+}
+
+/**
+ * El combate tal como lo lee el narrador (no se escribe en el chat: la app tiene su panel,
+ * Ivan 18-12-2026): el estado, lo que pasó al cerrar el turno anterior y lo que espera la
+ * reacción del jugador.
+ */
+export function textoCombateParaNarrador(c: Combate): string {
+  const partes = [`Combate en curso, turno ${c.turno} (el motor lo cierra solo en tu respuesta):`, estadoCombate(c)];
+  if (c.ultimoCierre?.avisos.length) partes.push(`Al cerrar el turno ${c.ultimoCierre.turno}: ${c.ultimoCierre.avisos.join(' ')}`);
+  const pendientes = (c.pendientes ?? []).filter((p) => !p.resueltoContra.length);
+  if (pendientes.length) {
+    partes.push(
+      `Ataques pendientes (resuélvelos ahora con la reacción que declara el jugador, antes de que los NPC declaren lo nuevo): ${pendientes.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}`).join(', ')}.`,
+    );
+  }
+  return partes.join('\n');
 }
 
 /**
@@ -343,7 +368,6 @@ const SOLO_COMBATE = new Set([
   'resistir_control',
   'desactivar_tecnica',
   'regenerar_chakra',
-  'fin_de_turno',
   'terminar_combate',
   'cambiar_tamano',
   'entablar_taijutsu',
@@ -385,7 +409,6 @@ export const SIN_STRICT: Record<FaseNarrador, Set<string>> = {
     'cambiar_inventario',
     'tirada_sigilo',
     'desactivar_tecnica',
-    'fin_de_turno',
     'terminar_combate',
     'terminar_mision',
     'guardar_npc',

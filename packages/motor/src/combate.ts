@@ -17,6 +17,9 @@ import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "./invocaci
 
 export const ID_ESQUIVA = "DEFE001R";
 export const ID_BLOQUEO = "DEFE002R";
+/** Postura Defensiva (jutsu base del árbol Defensivo) y Kawarimi, que la necesita (tecnicas-academia.md). */
+export const ID_POSTURA = "DEFE101B";
+export const ID_KAWARIMI = "DEFE101E";
 
 /** Lo último que ha lanzado un participante, para enfrentarlo con las defensas. */
 export interface TecnicaLanzada {
@@ -77,7 +80,7 @@ export interface EfectoActivo {
   tecnica?: string;
   /** Quien la lanzó, si la mantiene: el efecto dura mientras la mantenga (normas 14). */
   de?: string;
-  /** Chakra drenado: «por turno» se cobra en fin_de_turno; si no, de una vez. */
+  /** Chakra drenado: «por turno» se cobra al cerrar el turno; si no, de una vez. */
   porTurno?: boolean;
   /** Daño por Turno que es veneno (para la Resistencia al Veneno). */
   veneno?: boolean;
@@ -103,9 +106,15 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number> }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number }[];
   efectos: EfectoActivo[];
   ultima: TecnicaLanzada | null;
+  /** Técnica que acaba de lanzar como choque (reacción, 13.7): la que intercepta en resolver_ataque. Se borra al cerrar el turno. */
+  reaccion?: TecnicaLanzada | null;
+  /** Técnicas usadas como choque que siguen en cooldown (la Postura Defensiva las reinicia). */
+  choques?: string[];
+  /** Escapó del combate (13.10): ya no está en la escena. */
+  escapado?: boolean;
   /** Turnos que lleva atrapado (normas 13.8: +10 por turno al liberarse). */
   atrapado: number;
   /** Ya ha regenerado Chakra por Tenketsu este turno (normas 14: una vez por turno). */
@@ -184,9 +193,73 @@ export interface Combate {
   /** Bonos de Daño del campo (Shakufu, PAKU003R): suman a las técnicas de todos los que luchan. */
   campo?: EfectoActivo[];
   /** Zonas en llamas (Enryūka, KATO202E): Quemadura por turno a quien siga dentro. */
-  zonas?: { de: string; tecnica: string; quemadura: number; turnos: number }[];
+  zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; dentro?: string[] }[];
   /** Quién empieza (decisión de Ivan, 13-12-2026). */
   iniciativa?: Iniciativa;
+  /**
+   * Ataques declarados que esperan a que el defensor reaccione (Ivan, 18-12-2026):
+   * los del PJ se resuelven en la misma respuesta del narrador; los de los NPC contra
+   * el PJ, en la siguiente, cuando el jugador ya ha dicho cómo reacciona (turnos.ts).
+   */
+  pendientes?: Pendiente[];
+  /** Lo que pasó al cerrar el último turno (lo ve el narrador y el panel de combate). */
+  ultimoCierre?: { turno: number; avisos: string[] };
+}
+
+/** Un ataque lanzado contra alguien que todavía no se ha enfrentado con su reacción. */
+export interface Pendiente {
+  atacante: string;
+  tecnica: TecnicaLanzada;
+  /** Respuesta del narrador en la que se declaró. */
+  respuesta?: string;
+  /** Contra quién se ha resuelto ya (una técnica de área, contra varios). */
+  resueltoContra: string[];
+}
+
+/** Lo maneja el jugador: el PJ y sus invocaciones (el resto lo decide el narrador). */
+export function controlaJugador(c: Combate, p: Participante): boolean {
+  return p.esPJ || (!!p.invocador && quienPaga(c, p).esPJ);
+}
+
+/**
+ * Ataque pendiente de un atacante: el que se pide por ID, o el primero sin resolver,
+ * o el último (una técnica de área que sigue contra otro objetivo).
+ */
+export function pendienteDe(c: Combate, atq: Participante, id?: string): Pendiente | undefined {
+  const mias = (c.pendientes ?? []).filter((p) => p.atacante === atq.nombre && (!id || p.tecnica.id === id.trim().toUpperCase()));
+  return mias.find((p) => !p.resueltoContra.length) ?? mias.at(-1);
+}
+
+/**
+ * Resuelve algo contra el ataque pendiente del atacante (resolver_ataque, resistir_control):
+ * mientras dura, su «última técnica» es la pendiente. Un NPC no puede resolver contra el PJ
+ * el ataque que acaba de declarar: el jugador todavía no ha dicho cómo reacciona.
+ */
+export function conPendiente<T extends object>(
+  c: Combate,
+  atq: Participante,
+  obj: Participante,
+  opciones: { tecnica?: string; respuesta?: string },
+  resolver: () => T | { motivo: string },
+): T | { motivo: string } {
+  const p = pendienteDe(c, atq, opciones.tecnica);
+  if (opciones.tecnica && !p && atq.ultima?.id !== opciones.tecnica.trim().toUpperCase()) {
+    return { motivo: `${atq.nombre} no tiene ningún ataque pendiente con ${opciones.tecnica}.` };
+  }
+  if (p && opciones.respuesta && p.respuesta === opciones.respuesta && !controlaJugador(c, atq) && controlaJugador(c, obj)) {
+    return {
+      motivo: `${p.tecnica.nombre} de ${atq.nombre} se acaba de declarar: ${obj.nombre} todavía no ha reaccionado. Cuéntale al jugador lo que le viene encima y termina tu respuesta; lo resuelves en la siguiente con la reacción que declare.`,
+    };
+  }
+  const previa = atq.ultima;
+  if (p) atq.ultima = p.tecnica;
+  try {
+    const r = resolver();
+    if (p && !("motivo" in r) && !p.resueltoContra.includes(obj.nombre)) p.resueltoContra.push(obj.nombre);
+    return r;
+  } finally {
+    if (p) atq.ultima = previa;
+  }
 }
 
 export interface Iniciativa {
@@ -412,14 +485,33 @@ function moverAumento(p: Participante, aumento: Record<string, number> | undefin
  * Normas 13.6: lo que las técnicas mantenidas del que busca (dōjutsu, olfato,
  * sensoriales) restan al Sigilo del que se oculta.
  */
-export function reduccionDeteccion(p: Participante): number {
+export function reduccionDeteccion(p: Participante, turno?: number): number {
   const esp = reglasDe(p).reduce((s, r) => s + (r.regla.reduceSigilo ? formulaDe(p, r.regla.reduceSigilo) : 0), 0);
-  return reduccionDeteccionDe(p.mantenidas.flatMap((m) => m.efectos ?? [])) + esp;
+  // Postura Defensiva: solo cuenta si se activó un turno antes (Ivan, 18-12-2026).
+  const valen = p.mantenidas.filter((m) => m.id !== ID_POSTURA || turno === undefined || posturaVale(p, turno));
+  return reduccionDeteccionDe(valen.flatMap((m) => m.efectos ?? [])) + esp;
+}
+
+/**
+ * Postura Defensiva (DEFE101B, «debe activarse al menos un turno antes de recibir la ofensiva»):
+ * vale si está activa y no se activó este mismo turno (Ivan, 18-12-2026). También para el Kawarimi.
+ */
+export function posturaVale(p: Participante, turno: number): boolean {
+  const m = p.mantenidas.find((x) => x.id === ID_POSTURA);
+  return !!m && (m.desde === undefined || m.desde < turno);
+}
+
+/** Kawarimi (DEFE101E): necesita la Postura Defensiva activada en un turno anterior. */
+export function motivoKawarimi(p: Participante, turno: number): string | null {
+  if (posturaVale(p, turno)) return null;
+  return p.mantenidas.some((x) => x.id === ID_POSTURA)
+    ? `${p.nombre} ha activado la Postura Defensiva este turno: el Kawarimi necesita tenerla desde un turno antes.`
+    : `${p.nombre} no tiene activa la Postura Defensiva: el Kawarimi necesita haberla activado un turno antes.`;
 }
 
 function reduccionDeteccionDe(efectos: EfectoCalculado[]): number {
   return efectos
-    .filter((e) => e.valor !== null && /^(de )?reduccion (de|al|del) sigilo( oponente| de los detectados)?$/.test(normal(e.tipo)))
+    .filter((e) => e.valor !== null && /^(de )?(reduccion|disminucion) (de|al|del) sigilo( oponente| de los detectados)?$/.test(normal(e.tipo)))
     .reduce((s, e) => s + e.valor!, 0);
 }
 
@@ -1091,7 +1183,15 @@ export function registrarTecnica(
     moverAumento(p, aumento, 1);
     p.mantenidas = p.mantenidas
       .filter((m) => m.id !== t.id)
-      .concat({ id: t.id, nombre: t.nombre, porTurno: opciones.porTurno, efectos: t.efectos, ...(Object.keys(aumento).length ? { aumento } : {}) });
+      .concat({
+        id: t.id,
+        nombre: t.nombre,
+        porTurno: opciones.porTurno,
+        efectos: t.efectos,
+        ...(Object.keys(aumento).length ? { aumento } : {}),
+        // Desde qué turno está activa (la Postura Defensiva vale el turno siguiente, Ivan 18-12-2026).
+        ...(opciones.combate ? { desde: p.mantenidas.find((m) => m.id === t.id)?.desde ?? opciones.combate.turno } : {}),
+      });
   } else if (
     !(p.entablado && MANIOBRAS.includes(t.id)) &&
     !gratisPorEspecialidad(p, t.id) &&
@@ -1107,6 +1207,14 @@ export function registrarTecnica(
     if (p.tamano === "diminuto") delete p.cooldowns[t.id]; // normas 14: sin cooldown de Esquiva
   } else if (t.id === ID_BLOQUEO) {
     p.bloqueo = { resistencia: resistenciaDe(t) || resistenciaBloqueo(atributosEnCombate(p)) };
+  } else if (t.id === ID_POSTURA) {
+    // DEFE101B: «al activarla reinicia el cooldown de Esquiva, Bloqueo y Choque»: se pueden volver a usar ya.
+    const reinicia = [ID_ESQUIVA, ID_BLOQUEO, ...(p.choques ?? [])].filter((id) => p.cooldowns[id]);
+    for (const id of reinicia) delete p.cooldowns[id];
+    if (reinicia.includes(ID_ESQUIVA)) p.esquiva = null;
+    if (reinicia.includes(ID_BLOQUEO)) p.bloqueo = null;
+    p.choques = [];
+    if (reinicia.length) notas.push(`Postura Defensiva: reinicia el cooldown de ${reinicia.join(", ")}; se pueden volver a usar`);
   }
   return notas;
 }
@@ -1449,7 +1557,20 @@ function quitarMantaRota(p: Participante | undefined): void {
  * (normas 13.1, 13.4, 13.7, 13.8). Para «choque», el objetivo tiene que haber
  * lanzado ya su técnica de choque (registrarTecnica). Cambia el combate.
  */
-export function resolverAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
+export function resolverAtaque(
+  c: Combate,
+  nombreAtacante: string,
+  nombreObjetivo: string,
+  defensa: Defensa,
+  opciones: { tecnica?: string; respuesta?: string } = {},
+): ResultadoAtaque | { motivo: string } {
+  const a = buscarParticipante(c, nombreAtacante);
+  const o = buscarParticipante(c, nombreObjetivo);
+  if (!a || !o) return resolverUltima(c, nombreAtacante, nombreObjetivo, defensa);
+  return conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
+}
+
+function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
   const atq = buscarParticipante(c, nombreAtacante);
   const obj = buscarParticipante(c, nombreObjetivo);
   const t = atq?.ultima;
@@ -1642,10 +1763,11 @@ function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: str
   }
 
   // Ponerse la manta (Henjinshiki) como reacción no es un choque: el golpe da en ella (recibir).
-  if (defensa === "choque" && obj.ultima && mantaDe(obj)?.origen === obj.ultima.id) defensa = "ninguna";
+  const suyaChoque = obj.reaccion ?? obj.ultima;
+  if (defensa === "choque" && suyaChoque && mantaDe(obj)?.origen === suyaChoque.id) defensa = "ninguna";
 
   if (defensa === "choque") {
-    const suya = obj.ultima;
+    const suya = suyaChoque;
     if (!suya || suya === t) return { motivo: `${obj.nombre} no ha lanzado ninguna técnica con la que chocar: primero úsala.` };
     const defensiva = dañoDe(suya) === 0 && resistenciaDe(suya) > 0;
     // Patrón 8: el daño que solo cuenta al chocar.
@@ -1696,7 +1818,7 @@ function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: str
     ...recibir(obj, daño, efectos, t),
   };
   const contacto = alContacto(atq, obj, t);
-  const llamas = dejarEnLlamas(c, atq, t);
+  const llamas = dejarEnLlamas(c, atq, t, obj);
   const extra = [contacto, llamas].filter(Boolean).join(" ");
   return extra ? { ...res, resumen: `${res.resumen} ${extra}` } : res;
 }
@@ -1716,14 +1838,17 @@ function alContacto(atq: Participante, obj: Participante, t: TecnicaLanzada): st
 }
 
 /** Enryūka (KATO202E): una técnica que quema deja la zona en llamas unos turnos. */
-function dejarEnLlamas(c: Combate, atq: Participante, t: TecnicaLanzada): string | null {
+function dejarEnLlamas(c: Combate, atq: Participante, t: TecnicaLanzada, obj?: Participante): string | null {
   const r = reglasDe(atq).find((x) => x.regla.zonaEnLlamas);
   if (!r) return null;
   const quemadura = t.efectos.filter((e) => e.valor !== null && /\bquemadura\b/.test(normal(e.tipo))).reduce((s, e) => s + e.valor!, 0);
   if (!quemadura) return null;
   const turnos = Math.max(1, formulaDe(atq, r.regla.zonaEnLlamas!));
-  c.zonas = (c.zonas ?? []).filter((z) => !(z.de === atq.nombre && z.tecnica === t.nombre)).concat({ de: atq.nombre, tecnica: t.nombre, quemadura, turnos });
-  return `Las llamas de ${t.nombre} se quedan ${turnos} turno${turnos > 1 ? "s" : ""} (Enryūka): en fin_de_turno di quién sigue dentro.`;
+  // Quién queda dentro lo guarda el motor: a quien alcanza; sale con huir_o_respirar «sale_de_llamas» (Ivan, 18-12-2026).
+  const previa = (c.zonas ?? []).find((z) => z.de === atq.nombre && z.tecnica === t.nombre);
+  const dentro = [...new Set([...(previa?.dentro ?? []), ...(obj ? [obj.nombre] : [])])];
+  c.zonas = (c.zonas ?? []).filter((z) => z !== previa).concat({ de: atq.nombre, tecnica: t.nombre, quemadura, turnos, dentro });
+  return `Las llamas de ${t.nombre} se quedan ${turnos} turno${turnos > 1 ? "s" : ""} (Enryūka): quien sigue dentro al cerrar el turno recibe la Quemadura; quien sale, huir_o_respirar «sale_de_llamas».`;
 }
 
 /** Curación de una técnica (normas 14: PV recuperados), sin pasar del máximo. */
@@ -1911,17 +2036,19 @@ export function regenerarChakra(p: Participante, opciones: { extra?: number; dob
  * mantenidas (si no llega, se desactivan), cobra el Daño por Turno, aplica Sangrado medio y crítico,
  * Confusión que se recupera y efectos con duración.
  */
-export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
+export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   const avisos: string[] = [];
   // Enryūka: quien sigue dentro de una zona en llamas recibe solo la Quemadura (Lesión por Quemadura).
+  // Sin lista, los que el motor tiene dentro de cada zona.
   if (c.zonas?.length) {
-    for (const nombre of enLlamas) {
-      const p = buscarParticipante(c, nombre);
-      const z = c.zonas[c.zonas.length - 1]!;
-      if (!p) continue;
-      recibir(p, 0, efectosAlCuerpo([{ valor: z.quemadura, tipo: "de Lesión por Quemadura" }], "zona en llamas"));
-      avisos.push(`${p.nombre} sigue en las llamas de ${z.tecnica}: ${z.quemadura} de Lesión por Quemadura.`);
-    }
+    const porZona = enLlamas ? [{ z: c.zonas[c.zonas.length - 1]!, dentro: enLlamas }] : c.zonas.map((z) => ({ z, dentro: z.dentro ?? [] }));
+    for (const { z, dentro } of porZona)
+      for (const nombre of dentro) {
+        const p = buscarParticipante(c, nombre);
+        if (!p || p.escapado) continue;
+        recibir(p, 0, efectosAlCuerpo([{ valor: z.quemadura, tipo: "de Lesión por Quemadura" }], "zona en llamas"));
+        avisos.push(`${p.nombre} sigue en las llamas de ${z.tecnica}: ${z.quemadura} de Lesión por Quemadura.`);
+      }
     c.zonas = c.zonas.map((z) => ({ ...z, turnos: z.turnos - 1 })).filter((z) => z.turnos > 0);
   }
   if (c.campo?.length) {
@@ -1948,6 +2075,7 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
   }
   for (const p of c.participantes) {
     p.regenerado = false;
+    p.reaccion = null;
     delete p.escudoArmas; // las barreras contra armas duran 1 turno
     p.acciones = 0;
     p.hides = 0;
@@ -2018,7 +2146,9 @@ export function finDeTurno(c: Combate, enLlamas: string[] = []): string[] {
         p.huyendo = false;
         avisos.push(`${p.nombre} no puede seguir huyendo.`);
       } else if (persiguen.every((x) => p.cuerpoActual.velocidad > x.cuerpoActual.velocidad)) {
-        avisos.push(`${p.nombre} supera en Velocidad a sus perseguidores durante el turno completo: escapa (normas 13.10). ${p.esPJ ? "Termina el combate con terminar_combate." : "Ya no está en la escena."}`);
+        p.escapado = true;
+        p.huyendo = false;
+        avisos.push(`${p.nombre} supera en Velocidad a sus perseguidores durante el turno completo: escapa (normas 13.10). ${p.esPJ ? "El combate termina." : "Ya no está en la escena."}`);
       } else {
         p.huyendo = false;
         avisos.push(`${p.nombre} no consigue dejar atrás a sus perseguidores.`);
@@ -2652,7 +2782,7 @@ export function intentarHuir(p: Participante, c: Combate, rasgos: string[] = [])
   return {
     resumen: mas.length
       ? `${p.nombre} intenta huir, pero ${mas.map((x) => x.nombre).join(", ")} es igual o más rápido: si nada cambia, no escapará al final del turno.`
-      : `${p.nombre} huye con Velocidad ${p.cuerpoActual.velocidad}, más que sus perseguidores: si nadie lo frena este turno, escapa al final (fin_de_turno). También puede escapar con una acción sigilosa fuera de su vista (tirada_sigilo).`,
+      : `${p.nombre} huye con Velocidad ${p.cuerpoActual.velocidad}, más que sus perseguidores: si nadie lo frena este turno, escapa al cerrar el turno. También puede escapar con una acción sigilosa fuera de su vista (tirada_sigilo).`,
   };
 }
 

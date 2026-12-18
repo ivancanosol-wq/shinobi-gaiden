@@ -88,6 +88,8 @@ import {
   type PapelNPC,
   type RangoMision as RangoMisionMotor,
   type RangoShinobi as RangoShinobiMotor,
+  ID_KAWARIMI,
+  motivoKawarimi,
 } from '@shinobi/motor';
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
@@ -104,7 +106,7 @@ import { fichaDeJefe } from '../jefes.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
 import { catalogoTienda, compradorDe } from '../tienda.js';
 import { inventarioDe } from '../ficha-datos.js';
-import { combateDe, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe } from './combate.js';
+import { antesDeDeclarar, combateDe, despuesDeDeclarar, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe } from './combate.js';
 
 /**
  * Herramientas del narrador en la Sesión (CLAUDE.md, Reparto entre código y
@@ -134,6 +136,20 @@ export interface ContextoHerramientas {
   estado: Awaited<ReturnType<DatosSesion['contexto']>>;
   /** Carpeta docs/, para leer el coste de las técnicas (usar_tecnica). */
   rutaDocs?: string;
+  /**
+   * Respuesta del narrador en curso (turnos por el motor, Ivan 18-12-2026). Solo la pone el chat:
+   * sin ella (pruebas sueltas) no se exige esperar a la reacción del PJ ni se cierra el turno solo.
+   */
+  respuesta?: RespuestaEnCurso;
+}
+
+export interface RespuestaEnCurso {
+  id: string;
+  /** Había combate al empezar la respuesta: el motor cierra un turno en ella. */
+  cerrar: boolean;
+  cerrado: boolean;
+  /** Texto fijo con el que se corta la respuesta («Empiezas tú»). */
+  corte?: string;
 }
 
 /** Técnica de aldea o general lanzada (normas 10.2 y 10.3). */
@@ -580,7 +596,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const combateS = combateDe(ctx);
         const yoS = combateS?.participantes.find((p) => p.esPJ);
         if (yoS) {
-          if (modo === 'mantener') throw new ErrorHerramienta('En combate las técnicas mantenidas se cobran solas en fin_de_turno.');
+          if (modo === 'mantener') throw new ErrorHerramienta('En combate las técnicas mantenidas se cobran solas al cerrar el turno.');
           const cd = motivoCooldown(yoS, suelta.id);
           if (cd) throw new ErrorHerramienta(cd);
         }
@@ -606,6 +622,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           pagarChakra(yoS, coste); // primero la reserva del Modo Sennin (normas 10.1)
           chakraS = yoS.chakra;
           espS = registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) });
+          despuesDeDeclarar(ctx, combateS, yoS, reaccionDe(e));
           await guardarCombate(ctx, combateS);
         } else {
           await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: chakraS });
@@ -658,11 +675,13 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (t.documento === 'tecnicas-invocaciones' && (/101B$/.test(t.tecnica.id) || /Ficha propia/.test(t.tecnica.texto))) {
           throw new ErrorHerramienta(`En combate, «${t.tecnica.nombre}» se lanza con la herramienta invocacion.`);
         }
-        if (modo === 'mantener') throw new ErrorHerramienta('En combate las técnicas mantenidas se cobran solas en fin_de_turno.');
+        if (modo === 'mantener') throw new ErrorHerramienta('En combate las técnicas mantenidas se cobran solas al cerrar el turno.');
         const mal = motivoDeclaradas(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza }, con);
         if (mal) throw new ErrorHerramienta(mal);
         const cd = declaradaIgnoraCooldown(yo, t.tecnica.id, con) ? null : motivoCooldown(yo, t.tecnica.id);
         if (cd) throw new ErrorHerramienta(cd);
+        const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(yo, combate!.turno) : null;
+        if (kw) throw new ErrorHerramienta(kw);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
       const tope = nivelMaxTecnica(nivelPorExp(f.exp));
@@ -722,6 +741,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         nuevoChakra = yo.chakra;
         espT = registrarTecnica(yo, lanzada(t, { ...uso, arma: armasPJ?.modo, clava: armasPJ?.clava }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
+        despuesDeDeclarar(ctx, combate, yo, reaccionDe(e));
         if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else {
@@ -785,6 +805,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const combateS = combateDe(ctx);
         const pS = combateS ? buscarParticipante(combateS, npc) : undefined;
         if (pS?.esPJ) throw new ErrorHerramienta('Para el PJ usa usar_tecnica.');
+        // Su primera acción nueva de esta respuesta cierra antes el turno (Ivan, 18-12-2026).
+        const cierreS = combateS && pS ? await antesDeDeclarar(ctx, combateS, pS, reaccionDe(d), suelta.id) : null;
         const guardadoS = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === npc.toLowerCase());
         const atrS = (pS && atributosEnCombate(pS)) ?? numerosDe(guardadoS?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
         if (!atrS) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
@@ -809,9 +831,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
           pagarChakra(pS, usoS.chakra);
           espN = registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) });
+          despuesDeDeclarar(ctx, combateS, pS, reaccionDe(d));
           await guardarCombate(ctx, combateS);
         } else if (!combateS) await recordarCuracion(ctx, npc, usoS.efectos);
         return {
+          ...(cierreS ? { turnoCerrado: cierreS } : {}),
           npc,
           tecnica: `${suelta.nombre} (${suelta.id})${usoS.variante ? `, variante ${usoS.variante}` : ''}`,
           nivel: usoS.nivel,
@@ -834,6 +858,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const combate = combateDe(ctx);
       const p = combate ? buscarParticipante(combate, npc) : undefined;
       if (p?.esPJ) throw new ErrorHerramienta('Para el PJ usa usar_tecnica.');
+      // Su primera acción nueva de esta respuesta cierra antes el turno (Ivan, 18-12-2026).
+      const cierreP = combate && p ? await antesDeDeclarar(ctx, combate, p, reaccionDe(d), t.tecnica.id) : null;
       const guardado = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === npc.toLowerCase());
       const atr = (p && atributosEnCombate(p)) ?? numerosDe(guardado?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
       if (!atr) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
@@ -860,6 +886,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (mal) throw new ErrorHerramienta(mal);
         const cd = declaradaIgnoraCooldown(p, t.tecnica.id, conN) ? null : motivoCooldown(p, t.tecnica.id);
         if (cd) throw new ErrorHerramienta(cd);
+        const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(p, combate!.turno) : null;
+        if (kw) throw new ErrorHerramienta(kw);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
@@ -884,10 +912,12 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (gratisP) uso.chakra = 0;
         pagarChakra(pagador!, uso.chakra); // la invocación gasta el Chakra de su invocador
         espP = registrarTecnica(p, lanzada(t, { ...uso, arma: armasN?.modo, clava: armasN?.clava }, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        despuesDeDeclarar(ctx, combate, p, reaccionDe(d));
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
       } else if (!combate) await recordarCuracion(ctx, guardado?.nombre ?? npc, uso.efectos);
       return {
+        ...(cierreP ? { turnoCerrado: cierreP } : {}),
         npc: p?.nombre ?? npc,
         tecnica: `${t.tecnica.nombre} (${t.tecnica.id})`,
         ...(t.datos.requisito ? { requisito: t.datos.requisito } : {}),

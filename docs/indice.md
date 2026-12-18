@@ -188,6 +188,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 14 de diciembre (motor, resistencias):** al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida (normas 14).
 **Decisión del 14 de diciembre (motor, unidades):** lo que va «por Enjambre», «por Clon» o «por Senbon» se multiplica por las que se mandan, hasta el máximo de la ficha; el daño repartido se divide entre los blancos (normas 14).
 
+**Decisión del 18 de diciembre (motor, turnos):** un turno son dos mensajes; lo que se lanza contra alguien queda pendiente hasta que reacciona; el motor cierra el turno solo en cada respuesta (sin `fin_de_turno`), termina el combate si un bando cae o huye y contesta «Empiezas tú» si gana el PJ la iniciativa; el estado va en el panel de combate de la app; moverse oculto gasta 1 acción; Postura Defensiva desde el turno siguiente; Claude lleva a los aliados (normas 13).
+
 **Decisión del 18 de diciembre (atributos):** los cuatro atributos empiezan en 1; en el nivel 1 se reparten 14 puntos y 15 en cada nivel siguiente, para PJ y NPC (normas 8.1 y 16). Fichas de `personajes-del-mundo.md` con 3 puntos más en un atributo (sin cambiar modificadores) y Vida y Chakra recalculados.
 
 **Decisión del 17 de diciembre (motor, golpes aparte):** redes, haces, soles, flechas y series hacen cada una todo su Efecto y se esquivan o se bloquean una a una; el Kajosatsu escribe su reducción como «Reducción de Fuerza y Velocidad» (normas 14).

@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { PartidaCargada } from '../datos.js';
 import type { CambiosFicha, ContextoSesion, DatosSesion, MisionSesion, NpcSesion } from '../datos-sesion.js';
-import { herramientasSesion } from './sesion.js';
+import { cerrarTurno, type Combate } from '@shinobi/motor';
+
+import { cerrarAlTerminar } from './combate.js';
+import { herramientasSesion, type RespuestaEnCurso } from './sesion.js';
 
 /** Datos de la sesión en memoria, para probar las herramientas sin Neon. */
 export function sesionFalsa() {
@@ -43,7 +46,7 @@ export function sesionFalsa() {
 
 const rutaDocs = fileURLToPath(new URL('../../../../docs', import.meta.url));
 
-function preparar(datos: Record<string, unknown> = { inventario: [] }) {
+function preparar(datos: Record<string, unknown> = { inventario: [] }, respuesta?: RespuestaEnCurso) {
   const { sesion, registro } = sesionFalsa();
   const partida: PartidaCargada = {
     id: 'p1',
@@ -69,9 +72,12 @@ function preparar(datos: Record<string, unknown> = { inventario: [] }) {
     } as never,
   };
   const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
-  const herramientas = herramientasSesion({ sesion, partida, estado, rutaDocs });
+  const ctx = { sesion, partida, estado, rutaDocs, respuesta };
+  const herramientas = herramientasSesion(ctx);
   const h = (nombre: string) => herramientas.find((x) => x.definicion.name === nombre) as Herramienta;
-  return { h, registro, partida, estado };
+  /** El turno lo cierra el motor (ya no hay fin_de_turno, Ivan 18-12-2026). */
+  const fin = () => cerrarTurno(estado.mision!.estado.combate as Combate);
+  return { h, registro, partida, estado, fin, ctx };
 }
 
 describe('herramientas del narrador', () => {
@@ -181,7 +187,7 @@ describe('herramientas del narrador', () => {
         { arbol: 'Katon', documento: 'elemento-katon', ramas: [{ rama: 1, nivel: 0, mejoras: [] }] },
       ],
     };
-    const { h, partida, registro } = preparar(datos);
+    const { h, partida, registro, fin, estado } = preparar(datos);
     await expect(h('empezar_combate').ejecutar({ rivales: [] })).rejects.toThrow(/misión/);
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     // Ren, NPC importante con su ficha guardada.
@@ -206,15 +212,53 @@ describe('herramientas del narrador', () => {
     // Cooldown de 1 turno (normas 13.1).
     await expect(h('usar_tecnica').ejecutar({ id: 'DEFE001R', modo: 'activar', mejoras: [], extra: 0, motivo: 'otra' })).rejects.toThrow(/cooldown/);
     expect(registro.ficha.at(-1)).toEqual({ vidaActual: 195, chakraActual: 200 });
-    const fin = (await h('fin_de_turno').ejecutar({})) as { turno: number };
-    expect(fin.turno).toBe(2);
+    expect(fin().turno).toBe(1);
+    expect((estado.mision!.estado.combate as Combate).turno).toBe(2);
     expect(partida.ficha!.chakraActual).toBe(200);
     await h('terminar_combate').ejecutar({ motivo: 'huye' });
-    await expect(h('fin_de_turno').ejecutar({})).rejects.toThrow(/No hay ningún combate/);
+    await expect(h('resolver_ataque').ejecutar({ atacante: 'Ren', objetivo: 'Hinoka', defensa: 'ninguna' })).rejects.toThrow(/No hay ningún combate/);
+  });
+
+  it('turnos por el motor: el NPC espera la reacción del PJ y el turno se cierra solo (Ivan, 18-12-2026)', async () => {
+    const datos = {
+      arboles: [{ arbol: 'Defensivo', documento: 'tecnicas-academia', ramas: [{ rama: 1, nivel: 1, mejoras: [{ indice: 0 }] }, { rama: 2, nivel: 0, mejoras: [] }] }],
+    };
+    const r: RespuestaEnCurso = { id: 'r1', cerrar: false, cerrado: false };
+    const { h, estado, ctx } = preparar(datos, r);
+    const combate = () => estado.mision!.estado.combate as Combate | undefined;
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const ini = (await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] })) as { empieza: string };
+    // Si empieza el PJ, la respuesta se corta con «Empiezas tú».
+    expect(Boolean(r.corte)).toBe(ini.empieza === 'Hinoka');
+    if (r.corte) expect(r.corte).toMatch(/Empiezas tú/);
+    // Ren declara: no se resuelve contra el PJ en la misma respuesta.
+    await h('tecnica_npc').ejecutar({ npc: 'Ren', id: 'KATO001R', mejoras: [] });
+    await expect(h('resolver_ataque').ejecutar({ atacante: 'Ren', objetivo: 'Hinoka', defensa: 'ninguna' })).rejects.toThrow(/todavía no ha reaccionado/);
+    expect(await cerrarAlTerminar(ctx)).toBeNull(); // en la respuesta que empieza el combate no se cierra
+    expect(combate()!.turno).toBe(1);
+
+    // Siguiente respuesta: el jugador esquiva.
+    Object.assign(r, { id: 'r2', cerrar: true, cerrado: false });
+    await h('usar_tecnica').ejecutar({ id: 'DEFE001R', modo: 'activar', mejoras: [], extra: 0, motivo: 'esquivar' });
+    await expect(h('tecnica_npc').ejecutar({ npc: 'Ren', id: 'TAIJ001R', mejoras: [] })).rejects.toThrow(/falta resolver .*KATO001R/);
+    expect(await h('resolver_ataque').ejecutar({ atacante: 'Ren', objetivo: 'Hinoka', defensa: 'esquiva' })).toMatchObject({ daño: 0 });
+    const nueva = (await h('tecnica_npc').ejecutar({ npc: 'Ren', id: 'TAIJ001R', mejoras: [] })) as { turnoCerrado?: { turno: number } };
+    expect(nueva.turnoCerrado?.turno).toBe(1);
+    expect(combate()!.turno).toBe(2);
+    expect(combate()!.participantes.find((p) => p.nombre === 'Ren')!.acciones).toBe(1);
+
+    // Otra respuesta sin resolver el Golpe Rápido: el motor lo pide antes de terminar.
+    Object.assign(r, { id: 'r3', cerrar: true, cerrado: false });
+    expect(await cerrarAlTerminar(ctx)).toMatch(/TAIJ001R/);
+    // Ren cae: al cerrar, el combate termina solo.
+    combate()!.participantes.find((p) => p.nombre === 'Ren')!.vida = 0;
+    await h('resolver_ataque').ejecutar({ atacante: 'Ren', objetivo: 'Hinoka', defensa: 'fuera_de_alcance' });
+    expect(await cerrarAlTerminar(ctx)).toBeNull();
+    expect(combate()).toBeUndefined();
   });
 
   it('rasgo «Arrojadiza»: las barreras contra armas paran los proyectiles y sus efectos, solo en esa forma', async () => {
-    const { h, estado } = preparar();
+    const { h, estado, fin } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     const n = { miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 };
     await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ino', ...n }, { nombre: 'Maki', ...n, aliado: true }] });
@@ -224,14 +268,14 @@ describe('herramientas del narrador', () => {
     expect(ultima().proyectil).toBe(true);
     const r = (await h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Maki', defensa: 'ninguna' })) as { efectos?: string[] };
     expect(r.efectos ?? []).toEqual([]);
-    await h('fin_de_turno').ejecutar({});
-    await h('fin_de_turno').ejecutar({});
+    fin();
+    fin();
     await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'KAMI001R', mejoras: [], variante: 'Hachi No Shippu' });
     expect(ultima().proyectil).toBeUndefined();
   });
 
   it('efectos a elegir: «variante» decide la estadística, también en las mejoras (patrón 6)', async () => {
-    const { h, estado } = preparar();
+    const { h, estado, fin } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ino', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
     // Nikutaishihai (Yamanaka) con su mejora [MINTx1] (la 3).
@@ -240,14 +284,14 @@ describe('herramientas del narrador', () => {
     expect(y.efectos).toHaveLength(1);
     expect(y.efectos[0]).toMatch(/de Reducción de Destreza$/);
     // Sutoraiki (Tajuken): repartidos no reduce nada; a la pierna, Velocidad; al brazo, Destreza.
-    await h('fin_de_turno').ejecutar({});
+    fin();
     await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'TAJU102E', mejoras: [], variante: 'Pierna' });
     const r = (await h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Hinoka', defensa: 'ninguna' })) as { daño: number; efectos: unknown };
     expect(r.daño).toBe(25);
     expect(JSON.stringify(r.efectos)).toContain('Reducción de Velocidad');
     expect(JSON.stringify(r.efectos)).not.toContain('Destreza');
     // Henjinshiki y Ressōshiki (Yang): Sangrado o Lesión, con los textos de los docs.
-    await h('fin_de_turno').ejecutar({});
+    fin();
     await expect(h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YANG202E', mejoras: [] })).rejects.toThrow(/variantes: Sangrado, Lesión/);
     const m = await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YANG201E', mejoras: [], variante: 'Lesión' });
     expect(JSON.stringify(m)).toContain('manta con 25 de Resistencia');
@@ -272,7 +316,7 @@ describe('herramientas del narrador', () => {
         { arbol: 'Gama', documento: 'tecnicas-invocaciones', ramas: [{ rama: 1, nivel: 2, mejoras: [{ indice: 0 }, { indice: 2 }] }], especialidades: ['Kuchiyose: Fukasaku'] },
       ],
     };
-    const { h } = preparar(datos);
+    const { h, fin } = preparar(datos);
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
     // Sin «Invocación grande» no hay sapo grande; sin «Sapo resistente», no hay esa mejora.
@@ -290,7 +334,7 @@ describe('herramientas del narrador', () => {
     await expect(h('tecnica_npc').ejecutar({ npc: 'Gamakichi', id: 'KATO001R', mejoras: [] })).rejects.toThrow(/árbol de invocación/);
     const t = (await h('tecnica_npc').ejecutar({ npc: 'Gamakichi', id: 'INGA001R', mejoras: [] })) as { chakra: string };
     expect(t.chakra).toContain('(de Hinoka)');
-    await h('fin_de_turno').ejecutar({});
+    fin();
     // Sin decir nada, usa y paga las que tiene compradas (Vida pequeña, +5 %).
     const solo = (await h('invocacion').ejecutar({ accion: 'invocar', tamano: 'pequeño', nombre: 'Gamatatsu' })) as { resumen: string };
     expect(solo.resumen).toContain(`${Math.floor((195 * 25) / 100) + 1} PV`);
@@ -311,7 +355,7 @@ describe('herramientas del narrador', () => {
   });
 
   it('bonos de Daño: Kyodai Sensu suma a sus Fuuton; «aliados» solo con quien está en el combate (patrón 12)', async () => {
-    const { h } = preparar({
+    const { h, fin } = preparar({
       arboles: [
         { arbol: 'Clan Tatsumaki', documento: 'clan-suna-tatsumaki', ramas: [] },
         { arbol: 'Fuuton', documento: 'elemento-fuuton', ramas: [{ rama: 1, nivel: 1, mejoras: [] }, { rama: 2, nivel: 1, mejoras: [] }] },
@@ -321,8 +365,8 @@ describe('herramientas del narrador', () => {
     await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
     const f = (await h('usar_tecnica').ejecutar({ id: 'FUUT002R', modo: 'activar', mejoras: [], extra: 0, motivo: 'viento' })) as { especialidades?: string[] };
     expect(f.especialidades?.join()).toMatch(/Kyodai Sensu: \+\d+ de Daño \(fuuton\)/);
-    await h('fin_de_turno').ejecutar({});
-    await h('fin_de_turno').ejecutar({});
+    fin();
+    fin();
     await expect(h('usar_tecnica').ejecutar({ id: 'FUUT002R', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', aliados: ['Nadie'] })).rejects.toThrow(/no está en el combate/);
   });
 
@@ -410,7 +454,7 @@ describe('herramientas del narrador', () => {
   });
 
   it('redes, haces y soles: cada uno es un golpe aparte, con su defensa (Ivan, 17-12-2026)', async () => {
-    const { h, estado, partida } = preparar({ arboles: [{ arbol: 'Clan Pakura', documento: 'clan-suna-pakura', ramas: [{ rama: 2, nivel: 3, mejoras: [] }], especialidades: ['Shakuton: Kajosatsu'] }] });
+    const { h, estado, partida, fin } = preparar({ arboles: [{ arbol: 'Clan Pakura', documento: 'clan-suna-pakura', ramas: [{ rama: 2, nivel: 3, mejoras: [] }], especialidades: ['Shakuton: Kajosatsu'] }] });
     partida.ficha!.exp = 1_000_000; // nivel máximo: la técnica es de nivel 4
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     const rival = { nombre: 'Bandido', miembros: 1, rasgos: [], FUE: 10, DES: 50, CCK: 10, INT: 50, salud: 30, velocidad: 10, tenketsu: 10, sigilo: 10 };
@@ -437,7 +481,7 @@ describe('herramientas del narrador', () => {
     expect(malo.cuerpoActual.velocidad).toBe(velocidad - 2); // −1 por cada sol que impacta
     await expect(golpe('ninguna')).rejects.toThrow(/ya se han resuelto los 3 golpes/);
     // Otro lanzamiento renueva la reducción, no la suma, aunque esquive su primer sol.
-    await h('fin_de_turno').ejecutar({});
+    fin();
     yo.chakra = 500;
     yo.mantenidas.length = 0;
     yo.cooldowns = {};

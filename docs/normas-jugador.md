@@ -637,11 +637,11 @@ Puedes aprender todas sus técnicas que quieras.
 
 ### 13.1 Estructura del turno
 
-- **Quién empieza:** al empezar el combate se tira **1d20 + Velocidad** tuya contra la del rival más rápido. Si ganas, empiezas tú; si gana el rival, te cuenta lo que hace y tú reaccionas. En empate empieza quien tenga más Velocidad (y si también empatan, tú).
-- El combate es por turnos: tú declaras las acciones de tu PJ y Claude responde con las de sus NPC.
+- **Quién empieza:** al empezar el combate se tira **1d20 + Velocidad** tuya contra la del rival más rápido. Si ganas, la app te dice «Empiezas tú»; si gana el rival, te cuenta lo que hace y tú reaccionas. En empate empieza quien tenga más Velocidad (y si también empatan, tú).
+- El combate es por turnos: tú declaras las acciones de tu PJ y Claude responde con las de sus NPC. **Un turno son dos mensajes:** cada uno reacciona a lo que le viene encima (esquivar, bloquear, chocar) y declara lo nuevo. Lo que lanzas contra alguien es un intento que se resuelve cuando el otro reacciona; el turno se cierra solo con la respuesta de Claude. Claude lleva también a tus compañeros NPC, que gastan sus acciones en ayudarte.
 - **Duración del turno:** un turno son unos **3 segundos** del mundo. Las técnicas que hablan de segundos de preparación se miden con esta escala.
 - **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que declaras en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Quién impacta antes: primero lo cuerpo a cuerpo, después lo de distancia; si son del mismo tipo, quien tenga más Velocidad (con la misma, quien tenga ventaja de Velocidad o de Destreza, 13.8).
-- **3 acciones por turno.** No cuentan como acción: moverse (se mide en m/s), esquivar y bloquear lo que haga el rival (son reacciones), y las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.), que cuentan como una.
+- **3 acciones por turno.** Una acción es un segundo. Moverse oculto con un Hide gasta una. No cuentan como acción: moverse a la vista (se mide en m/s), esquivar y bloquear lo que haga el rival (son reacciones), y las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.), que cuentan como una.
 - Todos los jutsus tienen **1 turno de cooldown**, salvo el Bukijutsu, que usa armas con munición, y lo que una especialidad deja sin él (los sellos Senju, los Golpes Rápidos encadenados con Rensoku Dageki). Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
 - **Moverse y saltar** se mide en m/s y puede hacerse mientras se ejecuta un jutsu. Desenvainar o sacar un objeto va junto con la acción que lo usa.
 - **Manos:** lanzar un jutsu requiere ambas manos, salvo que la técnica diga lo contrario.
@@ -650,7 +650,7 @@ Puedes aprender todas sus técnicas que quieras.
 - **Efectos:** si un jutsu impacta, sus efectos se aplican automáticamente y se calculan con las estadísticas de quien lo lanzó.
 - **Stats fijos:** al empezar el combate se fijan los atributos y las estadísticas de cuerpo. **Los PV y el Chakra máximos no cambian durante el combate** aunque un efecto baje una estadística; si una llega a 0, el personaje queda inconsciente (13.2).
 - **Turno 1:** Claude describe la posición de cada participante según la escena (emboscada, encuentro, duelo). Tú indicas dónde está tu PJ si la escena lo permite.
-- **Recursos:** Claude lleva todas las cuentas (daño, efectos, chakra, cooldowns y nivel máximo) del PJ y de los NPC. Al final de cada turno muestra un **estado del combate** breve: PV, Chakra, efectos activos, técnicas mantenidas y en cooldown del PJ, y lo que el PJ puede ver de sus enemigos.
+- **Recursos:** la app lleva todas las cuentas (daño, efectos, chakra, cooldowns y nivel máximo) del PJ y de los NPC. El **estado del combate** está en el panel de combate de la Sesión (tócalo para abrirlo): tu Vida, Chakra, acciones, defensas, efectos y técnicas mantenidas y en cooldown, los de tus aliados y lo que ves de tus enemigos.
 
 ### 13.2 Inconsciencia y muerte
 
@@ -679,7 +679,7 @@ Puedes aprender todas sus técnicas que quieras.
 | Agarre | 35 (+25 por turno) | [MFUE+MDES] de comparativa en Entablar Taijutsu. Si gana, da ventaja a la siguiente maniobra e impide al rival romper el entablado. Fuera del entablado aplica Control Físico ([FUEx1] de comparativa). |
 | Esquiva | 20 | Potencial de Esquiva = [MDES+MINT]. La Esquiva tiene su propio nivel (1 de base, +1 por cada mejora de nivel de su rama): solo esquiva técnicas de **su nivel o menos**, y cada uso cuesta tantos puntos de potencial como **el nivel de la Esquiva usada** (esquivar una técnica de nivel 0 cuesta 1). El potencial se recupera con el cooldown. Hay que moverse al menos 1 m fuera de la trayectoria. |
 | Bloqueo | 25 (+15 por turno) | Resistencia [FUE+CCK]. El daño recibido la va gastando; el excedente pasa al usuario. Los efectos como veneno o parálisis siguen aplicándose si el ataque toca el cuerpo. |
-| Postura Defensiva | 35 (+25 por turno) | Debe activarse un turno antes. Reinicia el cooldown de Esquiva, Bloqueo y Choque. [MDESx1] de disminución del sigilo del oponente. Puede ocultarse con un Hide. |
+| Postura Defensiva | 35 (+25 por turno) | Debe activarse un turno antes: vale si está activa y no la has activado este mismo turno. Al activarla reinicia el cooldown de Esquiva, Bloqueo y Choque. [MDESx1] de disminución del sigilo del oponente. Puede ocultarse con un Hide. |
 | Ataque Arrojadizo | — | [FUE/2] de daño, [MFUEx5] de rango. Se pueden lanzar varias armas si la suma de sus valores de tamaño (1 pequeña, 2 mediana, 3 grande) no supera [MDES]. Cada arma extra suma +1 nivel al jutsu base. |
 
 **Defensas por tipo:** esquivar usa DES e INT; bloquear usa FUE y CCK; el choque de ninjutsu usa CCK e INT; el choque de armas usa FUE y DES.
