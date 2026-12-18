@@ -33,9 +33,21 @@ export const MODOS_CONECTADOS = ['NORMAS', 'FICHA', 'CREACION', 'SESION', 'APREN
 
 /** Modelo del narrador: Opus 5.5, elegido por Ivan tras compararlo con Sonnet (04-12-2026). */
 export const MODELO_SESION = MODELO;
-/** Mensajes de la sesión que se mandan a Claude; lo anterior está resumido en la memoria (<historia>). */
-// 20 (antes 40) por decisión de Ivan, 13-12-2026: menos mensajes largos que imitar.
-const MENSAJES_DE_SESION = 20;
+/**
+ * Mensajes de la sesión que se mandan a Claude; lo anterior está resumido en la memoria (<historia>).
+ * Unos 20 (antes 40) por decisión de Ivan, 13-12-2026: menos mensajes largos que imitar.
+ * El recorte va por bloques (entre 15 y 24 mensajes) y no de uno en uno: si cada turno se cae
+ * el mensaje más antiguo, cambia el principio de la conversación y la caché se escribe entera
+ * otra vez (18-12-2026). Así el principio solo cambia cada 10 mensajes.
+ */
+const MENSAJES_DE_SESION_MIN = 15;
+const MENSAJES_DE_SESION_BLOQUE = 10;
+
+/** Los últimos mensajes, recortados por bloques para que el principio no cambie en cada turno. */
+export function ventanaDeHistorial<T>(previos: T[], minimo = MENSAJES_DE_SESION_MIN, bloque = MENSAJES_DE_SESION_BLOQUE): T[] {
+  const sobran = Math.max(0, previos.length - minimo);
+  return previos.slice(Math.floor(sobran / bloque) * bloque);
+}
 /** Lo que recibe el narrador cuando el jugador pulsa «Entrar a la sesión» sin escribir nada. */
 export const ORDEN_DE_INICIO = '(El jugador entra en la sesión. Empieza una historia nueva: abre la escena.)';
 /** Lo que recibe el narrador al empezar una misión de aprendizaje elegida en el formulario. */
@@ -280,7 +292,7 @@ async function peticionSesion(
   if (modo === 'APRENDIZAJE' && m?.tipo !== 'APRENDIZAJE') {
     throw new ErrorNarrador(409, 'Primero elige qué quieres aprender en «Misión de aprendizaje».');
   }
-  const sistema = await sistemaSesion({
+  const [fijo, variable] = await sistemaSesion({
     rutaDocs: ctx.rutaDocs,
     fecha: `día ${ctx.partida.diaMundo}, ${ctx.partida.estacionMundo.toLowerCase()}, año ${ctx.partida.anioMundo}`,
     ficha: await fichaConPasivas(f, ctx),
@@ -311,8 +323,11 @@ async function peticionSesion(
   // estado.mision se actualiza dentro del turno (empezar_combate, terminar_combate).
   const faseDe = (): FaseNarrador => (estado.mision?.estado.combate ? 'combate' : 'fuera');
   return {
-    sistema,
-    mensajes: historialParaClaude(previos.slice(-MENSAJES_DE_SESION), contenido),
+    // Lo que cambia en cada turno (ficha, misión, combate, NPC, diario) va al final, detrás del
+    // mensaje del jugador, para que la conversación anterior siga en caché (18-12-2026).
+    sistema: [fijo!],
+    contexto: variable!.text,
+    mensajes: historialParaClaude(ventanaDeHistorial(previos), contenido),
     modelo: MODELO_SESION,
     herramientas: herramientasNarrador(todas, faseDe(), hayCuracion(estado.mision), haySenjutsu(estado.mision), hayInvocacion(estado.mision)),
     // Al empezar o terminar un combate, las de la nueva fase llegan en la siguiente ronda del mismo turno;

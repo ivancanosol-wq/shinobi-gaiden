@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { historialParaClaude } from './chat.js';
+import { historialParaClaude, ventanaDeHistorial } from './chat.js';
 import { ErrorNarrador, type Narrador, type PeticionNarrador } from './claude.js';
 import type { Datos, DatosJugador, FichaNueva, MensajeChat, PartidaCargada } from './datos.js';
 import type { PeticionRedactor } from './redactor.js';
@@ -555,7 +555,8 @@ describe('servidor', () => {
       expect.arrayContaining(['tirar_dado', 'empezar_mision', 'terminar_mision', 'guardar_npc', 'cambiar_vinculo', 'muerte_del_pj', 'leer_norma']),
     );
     expect(pet.sistema[0]!.text).toContain('<normas_basicas_del_narrador>');
-    expect(pet.sistema[1]!.text).toContain('<ficha_del_pj>');
+    expect(pet.sistema).toHaveLength(1);
+    expect(pet.contexto).toContain('<ficha_del_pj>');
     // Con una misión a medias no se abre otra: se sigue donde se dejó.
     p.misionActiva = { enPausaExamen: false };
     const antes = peticiones.length;
@@ -682,6 +683,32 @@ describe('historialParaClaude', () => {
       { role: 'assistant', content: 'c' },
       { role: 'user', content: 'd' },
     ]);
+  });
+});
+
+describe('ventanaDeHistorial', () => {
+  const lista = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+  it('recorta por bloques de 10 y deja entre 15 y 24 mensajes', () => {
+    expect(ventanaDeHistorial(lista(10))).toEqual(lista(10));
+    expect(ventanaDeHistorial(lista(24))).toEqual(lista(24));
+    expect(ventanaDeHistorial(lista(25))[0]).toBe(10);
+    expect(ventanaDeHistorial(lista(25))).toHaveLength(15);
+    expect(ventanaDeHistorial(lista(34))[0]).toBe(10);
+    expect(ventanaDeHistorial(lista(35))[0]).toBe(20);
+  });
+
+  it('el principio no cambia de un turno al siguiente dentro del mismo bloque', () => {
+    const primeros = [25, 26, 27, 28, 29, 30, 31, 32, 33, 34].map((n) => ventanaDeHistorial(lista(n))[0]);
+    expect(new Set(primeros).size).toBe(1);
+  });
+});
+
+describe('gasto', () => {
+  it('cuenta la lectura de caché de Opus a 0,20 $ por millón', async () => {
+    const { gastoMicro } = await import('./gasto.js');
+    expect(gastoMicro('claude-opus-5-5', { entrada: 0, salida: 0, cacheEscrita: 0, cacheLeida: 1_000_000 })).toBe(200_000);
+    expect(gastoMicro('claude-opus-5-5', { entrada: 0, salida: 0, cacheEscrita: 1_000_000, cacheLeida: 0 })).toBe(5_000_000);
   });
 });
 
