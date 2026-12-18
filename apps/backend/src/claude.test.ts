@@ -94,3 +94,35 @@ describe('narrador con herramientas', () => {
   });
 });
 
+describe('caché del narrador', () => {
+  it('el contexto va al final como mensaje de sistema y el último mensaje del jugador lleva punto de caché', async () => {
+    const { cliente, peticiones } = clienteFalso([
+      { stop_reason: 'tool_use', usage: uso, content: [{ type: 'tool_use', id: 't1', name: 'sumar', input: { a: 1, b: 1 } }] },
+      { stop_reason: 'end_turn', usage: uso, content: [{ type: 'text', text: 'Listo.' }] },
+    ]);
+    await crearNarrador(cliente)({
+      sistema: [{ type: 'text', text: 'fijo' }],
+      mensajes: [
+        { role: 'user', content: 'a' },
+        { role: 'assistant', content: 'b' },
+        { role: 'user', content: 'c' },
+      ],
+      contexto: '<ficha_del_pj>Vida 10</ficha_del_pj>',
+      herramientas: [sumar],
+    });
+    const primera = peticiones[0]!;
+    expect(primera.system).toEqual([{ type: 'text', text: 'fijo' }]);
+    expect(primera.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'system']);
+    expect(primera.messages[0]!.content).toBe('a');
+    expect(primera.messages[2]!.content).toEqual([{ type: 'text', text: 'c', cache_control: { type: 'ephemeral' } }]);
+    expect(primera.messages[3]!.content).toBe('<ficha_del_pj>Vida 10</ficha_del_pj>');
+    // En las rondas de herramientas el contexto se queda donde estaba.
+    expect(peticiones[1]!.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'system', 'assistant', 'user']);
+  });
+
+  it('sin contexto, los mensajes van tal cual', async () => {
+    const { cliente, peticiones } = clienteFalso([{ stop_reason: 'end_turn', usage: uso, content: [{ type: 'text', text: 'ok' }] }]);
+    await crearNarrador(cliente)({ sistema: [{ type: 'text', text: 's' }], mensajes: [{ role: 'user', content: 'hola' }] });
+    expect(peticiones[0]!.messages).toEqual([{ role: 'user', content: 'hola' }]);
+  });
+});
