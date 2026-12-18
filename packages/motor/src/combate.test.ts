@@ -28,6 +28,8 @@ import {
   motivoInmovilizado,
   regenerarChakra,
   prepararRecursos,
+  prepararEscena,
+  cambiarEscena,
   atacarEnjambres,
   gastarRecurso,
   resistir,
@@ -1352,6 +1354,63 @@ describe("medidores de clan (Ivan, 16-12-2026)", () => {
     const antes = t!.recursos!.Hidratación!.valor;
     regenerarChakra(t!);
     expect(t!.recursos!.Hidratación!.valor).toBe(Math.min(10, antes + 2));
+  });
+});
+
+describe("Bonos de escena (Ivan, 18-12-2026)", () => {
+  it("Shoku: Hiru de día, Yoru de noche, los dos al amanecer y ninguno sin cielo", () => {
+    const tShoku = () => tec("SHOK001R", "Hikari", "Ninjutsu", 1, [[20, "de Daño"], [null, "Hiru: 2 de Daño por Quemadura"], [null, "Yoru: 2 de Reducción de Velocidad"]]);
+    const c = empezarCombate(pj, [ren]);
+    const [t] = c.participantes;
+    const sin = tShoku();
+    registrarTecnica(t!, sin, { combate: c });
+    expect(sin.efectos).toHaveLength(3); // sin escena marcada, quedan como aviso
+    for (const [momento, tipos] of [["dia", ["de Daño", "de Daño por Quemadura"]], ["noche", ["de Daño", "de Reducción de Velocidad"]], ["amanecer", ["de Daño", "de Daño por Quemadura", "de Reducción de Velocidad"]], ["sin_cielo", ["de Daño"]]] as const) {
+      cambiarEscena(c, { momento });
+      t!.cooldowns = {};
+      const x = tShoku();
+      registrarTecnica(t!, x, { combate: c });
+      expect(x.efectos.map((e) => e.tipo)).toEqual(tipos);
+    }
+  });
+  it("Hinoiri: al bajar del 75 % del Chakra, Control de Chakra de día, una vez", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t] = c.participantes;
+    prepararEscena(t!, [{ id: "SHOK101B", efectos: [{ valor: 2, tipo: "de Control de Chakra de Día" }, { valor: 2, tipo: "de Velocidad de Noche" }] }]);
+    cambiarEscena(c, { momento: "dia" });
+    const cck = atributosEnCombate(t!).CCK;
+    t!.chakra = Math.floor(t!.chakraMax * 0.7);
+    expect(finDeTurno(c)).toContainEqual(expect.stringContaining("Hinoiri"));
+    expect(atributosEnCombate(t!).CCK).toBe(cck + 2);
+    expect(finDeTurno(c).some((a) => a.includes("Hinoiri"))).toBe(false);
+  });
+  it("Hoshigaki bajo el agua: Velocidad y Daño a Taijutsu; fuera del agua, nada", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t] = c.participantes;
+    prepararEscena(t!, [{ id: "HOSH101B", efectos: [{ valor: 1, tipo: "de Velocidad" }, { valor: 1, tipo: "de Daño" }] }]);
+    const vel = t!.cuerpoActual.velocidad;
+    cambiarEscena(c, { bajoElAgua: true });
+    expect(t!.cuerpoActual.velocidad).toBe(vel + 1);
+    const golpe = tec("TAIJ001R", "Puñetazo", "Taijutsu", 1, [[10, "de Daño"]]);
+    registrarTecnica(t!, golpe, { combate: c });
+    expect(golpe.efectos).toContainEqual({ valor: 1, tipo: "de Daño" });
+    const katon2 = tec("KATO001R", "Bola de fuego", "Katon", 1, [[40, "de Daño"]]);
+    registrarTecnica(t!, katon2, { combate: c });
+    expect(katon2.efectos).toEqual([{ valor: 40, tipo: "de Daño" }]);
+    cambiarEscena(c, { bajoElAgua: false });
+    expect(t!.cuerpoActual.velocidad).toBe(vel);
+  });
+  it("visión: de noche 5, niebla 10; el Byakugan y el Sharingan se libran", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    cambiarEscena(c, { momento: "noche" });
+    expect(reduccionVision(t!)).toBe(5);
+    cambiarEscena(c, { niebla: "niebla" });
+    expect(reduccionVision(t!)).toBe(10);
+    r!.mantenidas.push({ id: "UCHI101B", nombre: "Sharingan", porTurno: 30 });
+    expect(reduccionVision(r!)).toBe(0);
+    cambiarEscena(c, { momento: "dia", niebla: null });
+    expect(reduccionVision(t!)).toBe(0);
   });
 });
 

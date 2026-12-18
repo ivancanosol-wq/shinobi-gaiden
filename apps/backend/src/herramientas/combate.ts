@@ -62,6 +62,10 @@ import {
   aplicarPasivasPermanentes,
   contraataquesDeFicha,
   prepararRecursos,
+  prepararEscena,
+  cambiarEscena,
+  type Escena,
+  type MomentoEscena,
   atacarEnjambres,
   maximoDeUnidades,
   type TamanoInvocacion,
@@ -84,6 +88,8 @@ import type { ContextoHerramientas } from './sesion.js';
  * su ficha; el PJ, con la suya.
  */
 
+const MOMENTOS = ['dia', 'noche', 'amanecer', 'anochecer', 'sin_cielo'];
+const MEDIOS = ['al_aire', 'bajo_el_agua', 'niebla', 'humo'];
 const esquema = (props: Record<string, object>, requeridos = Object.keys(props)) => ({
   type: 'object' as const,
   properties: props,
@@ -152,12 +158,23 @@ function participante(c: Combate, nombre: unknown, campo: string): Participante 
   return p;
 }
 
+/** La escena que pasa el narrador (momento y medio), si pasa alguna. */
+function escenaDe(e: unknown): Escena | null {
+  const d = (e ?? {}) as { momento?: unknown; medio?: unknown };
+  const m = typeof d.momento === 'string' && MOMENTOS.includes(d.momento) ? (d.momento as MomentoEscena) : undefined;
+  const medio = typeof d.medio === 'string' && MEDIOS.includes(d.medio) ? d.medio : undefined;
+  const agua = medio ? medio === 'bajo_el_agua' : undefined;
+  const niebla = medio === 'niebla' || medio === 'humo' ? medio : medio ? null : undefined;
+  if (m === undefined && agua === undefined && niebla === undefined) return null;
+  return { ...(m ? { momento: m } : {}), ...(agua !== undefined ? { bajoElAgua: agua } : {}), ...(niebla !== undefined ? { niebla } : {}) };
+}
+
 export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
   const empezar: Herramienta = {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc.',
+        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc. momento (dia, noche, amanecer, anochecer, o sin_cielo si no se ve el cielo, como bajo tierra) y medio (al_aire, bajo_el_agua, o niebla o humo si hay niebla o humo denso en el campo) son la escena: el motor aplica los bonos que dependen de ella (Hiru y Yoru de los Shoku, Hoshigaki bajo el agua). De noche se ve peor (Reducción de Visión 5) y en niebla o humo denso, mucho peor (10), salvo con un dōjutsu activo que vea a través. Si la escena cambia, pásala en fin_de_turno.',
       input_schema: esquema({
         rivales: {
           type: 'array',
@@ -169,6 +186,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
             ...ESQUEMA_NUMEROS.properties,
           }),
         },
+        momento: { type: 'string', enum: MOMENTOS },
+        medio: { type: 'string', enum: MEDIOS },
       }),
       strict: true,
     },
@@ -235,6 +254,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         // Kamizuru: enjambres vivos, tantos como su ficha (Ivan, 17-12-2026).
         const enjambres = maximoDeUnidades('enjambre', await pasivasDelPJ(f, ctx.rutaDocs));
         prepararRecursos(pj, bases.map((x) => x.id.slice(0, 4)), enjambres);
+        prepararEscena(pj, bases);
       }
       // Los NPC, igual por el jutsu base de su clan (Ivan, 17-12-2026): resistencias y contraataques.
       if (ctx.rutaDocs) {
@@ -242,6 +262,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
           const bases = (await basesDeNPC(p.nombre, g?.ficha, p.atributos, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
           if (!bases.length) continue;
+          prepararEscena(p, bases);
           const efectosR = bases.flatMap((x) => (x.pasiva ? x.efectos : x.efectos.filter((e) => /^de resistencia a (bukijutsu|cortes y clavadas)$/i.test(e.tipo))));
           const r = resistenciasDeFicha(efectosR);
           if (r) p.resistencias = { ...p.resistencias, ...r };
@@ -258,6 +279,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
         if (g && /senjutsu|sennin|senp[oō]/i.test(JSON.stringify(g.ficha))) p.senjutsu = { puntos: 0, modo: null, reserva: 0 };
       }
+      // Bonos de escena (Ivan, 18-12-2026).
+      const avisosEscena = cambiarEscena(c, escenaDe(e) ?? {});
       // Decisión de Ivan (13-12-2026): quién empieza se tira con la Velocidad.
       const ini = tirarIniciativa(c);
       await guardarCombate(ctx, c);
@@ -267,6 +290,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         estado: estadoCombate(c),
         iniciativa: tirada,
         empieza: ini.empieza,
+        escena: avisosEscena,
         // Las herramientas de combate llegan en la siguiente ronda de este mismo turno (chat.ts, fases).
         aviso: ini.empiezaPJ
           ? 'Combate empezado y empieza el PJ. Enséñale al jugador la tirada de iniciativa, describe dónde está cada uno (13.1, turno 1) y dile que empieza él. Termina ahí tu respuesta: no resuelvas ni lances nada todavía. Cuando el jugador declare, decides lo que hacen los NPC (solo con lo que sabían al empezar el turno) y lo resuelves todo con las herramientas de combate.'
@@ -517,14 +541,15 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'fin_de_turno',
       description:
-        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): permite volver a regenerar Chakra, suma el Chakra que las mantenidas regeneran por turno, baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, cobra el Daño por Turno (si alguien ya estaba a 0 PV, muere: con el PJ, muerte_del_pj), aplica Sangrado y efectos con duración. Devuelve el estado del combate para enseñárselo al jugador. en_llamas: si hay una zona en llamas (Enryūka), los que siguen dentro; [] si nadie.',
-      input_schema: esquema({ en_llamas: { type: 'array', items: { type: 'string' } } }),
+        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): permite volver a regenerar Chakra, suma el Chakra que las mantenidas regeneran por turno, baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, cobra el Daño por Turno (si alguien ya estaba a 0 PV, muere: con el PJ, muerte_del_pj), aplica Sangrado y efectos con duración. momento y medio: solo si la escena ha cambiado (amanece, anochece, entran o salen del agua, se levanta o se disipa la niebla o el humo). Devuelve el estado del combate para enseñárselo al jugador. en_llamas: si hay una zona en llamas (Enryūka), los que siguen dentro; [] si nadie.',
+      input_schema: esquema({ en_llamas: { type: 'array', items: { type: 'string' } }, momento: { type: 'string', enum: MOMENTOS }, medio: { type: 'string', enum: MEDIOS } }, ['en_llamas']),
       strict: true,
     },
     async ejecutar(e) {
       const c = enCombate(ctx);
       const llamas = ((e ?? {}) as { en_llamas?: unknown }).en_llamas;
-      const avisos = finDeTurno(c, Array.isArray(llamas) ? llamas.filter((x): x is string => typeof x === 'string') : []);
+      const nueva = escenaDe(e);
+      const avisos = [...(nueva ? cambiarEscena(c, nueva) : []), ...finDeTurno(c, Array.isArray(llamas) ? llamas.filter((x): x is string => typeof x === 'string') : [])];
       await guardarCombate(ctx, c);
       return { turno: c.turno, estado: estadoCombate(c), ...(avisos.length ? { avisos } : {}) };
     },

@@ -10,7 +10,7 @@ import { leerDoc } from './prompts.js';
  * Pasivas del PJ (decisión del usuario, 8-12-2026: «números al motor, el resto
  * avisado»). Son los jutsu base marcados «Pasiva» de los árboles que tiene.
  * El motor calcula sus números con los atributos del PJ; el narrador decide
- * cuándo se cumplen las condiciones de la escena (bajo el agua, de noche…).
+ * la escena (momento y medio) en el combate; el motor aplica las de escena (Ivan, 18-12-2026).
  * El descuento de Yin y Yang lo cobra directamente usar_tecnica. Detrás de cada
  * jutsu base van las especialidades aprendidas que actúan como pasivas.
  */
