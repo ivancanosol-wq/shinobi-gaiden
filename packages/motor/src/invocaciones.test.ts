@@ -126,7 +126,7 @@ describe("invocaciones (tecnicas-invocaciones.md)", () => {
     const r = invocar(c, "Takeo", "Fukasaku", { jefe: fuk, familia: "Gama", coste: 90, porTurno: 45 });
     expect("motivo" in r).toBe(false);
     const f = buscarParticipante(c, "Fukasaku")!;
-    expect(f.vidaMax).toBe(655);
+    expect(f.vidaMax).toBe(661);
     expect(f.atributos.CCK).toBe(100);
     expect(golpeDeInvocacion(c, "Fukasaku")).toHaveProperty("motivo");
     const puede = (t: object, j = fuk, d = f.invocacion!) => motivoTecnicaDeInvocacion(d, { id: "X001R", nombre: "X", documento: "", ...t }, j);

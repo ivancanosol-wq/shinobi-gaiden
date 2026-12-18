@@ -3,6 +3,7 @@ import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text
 import type { ColorValue, ScrollViewInstance } from 'react-native';
 
 import { router, useNavigation } from 'expo-router';
+import { ATRIBUTO_BASE } from '@shinobi/motor';
 
 import { useComprobarBorrador, useOpcionesCreacion, useTerminarCreacion } from '@/api/consultas';
 import { useSesion } from '@/api/sesion';
@@ -85,8 +86,8 @@ export function AsistenteCreacion() {
     aldea: aldeaElegida?.nombre ?? '',
     clan: clan ?? '',
     virtudesDefectos: rasgos.map((r) => ({ nombre: r.nombre, valor: r.valor })),
-    // Normas 8.1: sin repartir; quedan pendientes para la Ficha.
-    atributos: { FUE: 0, DES: 0, CCK: 0, INT: 0 },
+    // Normas 6.1 y 8.1: cada atributo empieza en 1; los puntos del nivel 1 quedan pendientes para la Ficha.
+    atributos: { FUE: ATRIBUTO_BASE, DES: ATRIBUTO_BASE, CCK: ATRIBUTO_BASE, INT: ATRIBUTO_BASE },
     cuerpo: { salud: op?.puntos.cuerpoBase ?? 9, velocidad: op?.puntos.cuerpoBase ?? 9, tenketsu: op?.puntos.cuerpoBase ?? 9, sigilo: op?.puntos.cuerpoBase ?? 9 },
     ramasIniciales: ramas as Ramas,
     origenes,
@@ -778,7 +779,7 @@ function Resumen({
       </Text>
       {/* Normas 8.1: los puntos del nivel 1 se reparten en la Ficha, y sin repartirlos no se empieza a jugar. */}
       <Text style={texto.cuerpo}>
-        Después, en tu Ficha, repartirás {puntos.atributo} puntos de atributo y {puntos.cuerpo} de cuerpo. Hasta entonces no podrás empezar tu primera misión.
+        Cada atributo empieza en {ATRIBUTO_BASE}. Después, en tu Ficha, repartirás {puntos.atributo} puntos de atributo más y {puntos.cuerpo} de cuerpo. Hasta entonces no podrás empezar tu primera misión.
       </Text>
     </View>
   );

@@ -23,7 +23,7 @@ function hyuga(cambios: Partial<EntradaFicha> = {}): EntradaFicha {
     peso: '50 kg',
     aldea: 'Konoha',
     clan: 'Hyuga',
-    atributos: { FUE: 0, DES: 5, CCK: 10, INT: 0 },
+    atributos: { FUE: 1, DES: 5, CCK: 10, INT: 2 },
     cuerpo: { salud: 9, velocidad: 9, tenketsu: 10, sigilo: 9 },
     virtudesDefectos: [
       { nombre: 'Adinerado', valor: 2 },
@@ -83,7 +83,7 @@ describe('comprobarFicha', () => {
     const { problemas, ficha } = await comprobarFicha(hyuga(), rutaDocs);
     expect(problemas).toEqual([]);
     // Normas 8.2 y 7: 1500 + 2000 por Adinerado.
-    expect(ficha).toMatchObject({ clan: 'Hyūga', aldea: 'KONOHA', ryos: 3500, bingo: 0, vidaActual: 195, chakraActual: 220 });
+    expect(ficha).toMatchObject({ clan: 'Hyūga', aldea: 'KONOHA', ryos: 3500, bingo: 0, vidaActual: 201, chakraActual: 223 });
     expect(ficha!.datos.arboles).toHaveLength(5);
   });
 
@@ -132,11 +132,17 @@ describe('comprobarFicha', () => {
     const completa = await comprobarFicha(hyuga(), rutaDocs);
     expect(completa.ficha!.pendientes).toEqual({ atributo: 0, cuerpo: 0, ramaGratis: 0 });
     const sinRepartir = await comprobarFicha(
-      hyuga({ atributos: { FUE: 0, DES: 0, CCK: 0, INT: 0 }, cuerpo: { salud: 9, velocidad: 9, tenketsu: 9, sigilo: 9 } }),
+      hyuga({ atributos: { FUE: 1, DES: 1, CCK: 1, INT: 1 }, cuerpo: { salud: 9, velocidad: 9, tenketsu: 9, sigilo: 9 } }),
       rutaDocs,
     );
     expect(sinRepartir.problemas).toEqual([]);
-    expect(sinRepartir.ficha!.pendientes).toEqual({ atributo: 15, cuerpo: 1, ramaGratis: 0 });
+    // Normas 6.1 y 8.1 (Ivan, 18-12-2026): los atributos empiezan en 1 y quedan 14 puntos.
+    expect(sinRepartir.ficha!.pendientes).toEqual({ atributo: 14, cuerpo: 1, ramaGratis: 0 });
+    expect(sinRepartir.ficha!.atributos).toEqual({ FUE: 1, DES: 1, CCK: 1, INT: 1 });
+    // Un borrador guardado antes del cambio, con los atributos en 0, sube a la base de 1.
+    const viejo = await comprobarFicha(hyuga({ atributos: { FUE: 0, DES: 0, CCK: 0, INT: 0 }, cuerpo: { salud: 9, velocidad: 9, tenketsu: 9, sigilo: 9 } }), rutaDocs);
+    expect(viejo.ficha!.atributos).toEqual({ FUE: 1, DES: 1, CCK: 1, INT: 1 });
+    expect(viejo.ficha!.pendientes!.atributo).toBe(14);
   });
 
   it('Primer Acto empieza con +10 de Bingo (normas 9.4)', async () => {
@@ -167,7 +173,7 @@ describe('comprobarFicha', () => {
     );
     expect(problemas.join('\n')).toMatch(/edad mínima es 14/);
     expect(problemas.join('\n')).toMatch(/«Yuki» no es de Konoha/);
-    expect(problemas.join('\n')).toMatch(/atributos suman 20/);
+    expect(problemas.join('\n')).toMatch(/18 puntos de atributo repartidos; en el nivel 1 se reparten 14/);
     expect(problemas.join('\n')).toMatch(/2 puntos de cuerpo/);
     expect(problemas.join('\n')).toMatch(/árbol del clan/);
     expect(problemas.join('\n')).toMatch(/apariencia/);

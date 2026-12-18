@@ -128,7 +128,7 @@ export function repartir(
   const cue = { ...cuerpo };
   const pend = { ...pendientes };
 
-  // Normas 8.1: 15 puntos de atributo por nivel, sin mínimo en ninguno.
+  // Normas 8.1: los puntos de atributo pendientes (14 en el nivel 1, 15 en los siguientes), sin mínimo en ninguno.
   const pa = pedido.atributos ?? {};
   if (!CLAVES_ATR.every((k) => esCantidad(pa[k])) || Object.keys(pa).some((k) => !CLAVES_ATR.includes(k as keyof Atributos))) {
     problemas.push("Los puntos de atributo deben ser números enteros positivos de FUE, DES, CCK o INT");

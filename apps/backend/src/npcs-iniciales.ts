@@ -1,6 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { RangoShinobi } from '@prisma/client';
-import { mejorasAcumuladas, vinculoInicial, type PapelNPC, type RangoShinobi as RangoMotor } from '@shinobi/motor';
+import { ATRIBUTO_BASE, mejorasAcumuladas, vinculoInicial, type PapelNPC, type RangoShinobi as RangoMotor } from '@shinobi/motor';
 
 import type { Datos } from './datos.js';
 import type { NpcSesion } from './datos-sesion.js';
@@ -129,8 +129,10 @@ export function problemasNpc(n: NpcPropuesto): string[] {
   if (n.papel === 'maestro_equipo' && !['JONIN', 'ANBU', 'KAGE'].includes(n.rango)) p.push(`${quien}: el maestro del equipo es Jōnin como mínimo (normas 17)`);
   const c = n.combate ?? ({} as NpcPropuesto['combate']);
   const atributos = ['FUE', 'DES', 'CCK', 'INT'] as const;
-  if (atributos.some((k) => !Number.isInteger(c[k]) || c[k] < 0 || c[k] > 100)) p.push(`${quien}: cada atributo va de 0 a 100`);
-  else if (atributos.reduce((s, k) => s + c[k], 0) > 15 * n.nivel) p.push(`${quien}: sus atributos suman más de 15 por nivel (${15 * n.nivel})`);
+  // Normas 6.1 y 8.1 (Ivan, 18-12-2026): cada atributo empieza en 1; 14 puntos en el nivel 1 y 15 en cada nivel siguiente.
+  const topeAtr = 4 * ATRIBUTO_BASE + 15 * n.nivel - 1;
+  if (atributos.some((k) => !Number.isInteger(c[k]) || c[k] < ATRIBUTO_BASE || c[k] > 100)) p.push(`${quien}: cada atributo va de ${ATRIBUTO_BASE} a 100`);
+  else if (atributos.reduce((s, k) => s + c[k], 0) > topeAtr) p.push(`${quien}: sus atributos suman más de ${topeAtr} (1 de base en cada uno, 14 en el nivel 1 y 15 por nivel siguiente)`);
   const cuerpo = ['salud', 'velocidad', 'tenketsu', 'sigilo'] as const;
   const extra = MOTOR[n.rango] ? mejorasAcumuladas(RECORRIDO[n.rango]) : { salud: 0, velocidad: 0, tenketsu: 0, sigilo: 0 };
   if (cuerpo.some((k) => !Number.isInteger(c[k]) || c[k] < 9 || c[k] > 20 + extra[k])) {

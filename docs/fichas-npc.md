@@ -10,7 +10,7 @@ Instrucciones de Claude para crear o revisar la ficha de un NPC (los NPC importa
 
 ## Cálculos
 
-- **Atributos** FUE, DES, CCK, INT: 15 puntos por nivel en total, cada uno entre 0 y 100.
+- **Atributos** FUE, DES, CCK, INT: cada uno empieza en 1; se reparten 14 puntos en el nivel 1 y 15 por cada nivel siguiente (15 × nivel + 3 en total), y ninguno pasa de 100.
 - **Cuerpo** (Salud, Velocidad, Tenketsu, Sigilo): 9 cada uno, más 1 punto por nivel (también el nivel 1) a repartir; ninguno pasa de 20 antes de las mejoras de rango.
 - **Mejoras de rango**, acumuladas por todos los rangos por los que pasó (normas 8.3): Chūnin +1 Salud y +1 Tenketsu; Jōnin +1 Velocidad y +1 Sigilo; ANBU +1 a los cuatro; Sannin +2 a los cuatro; Kage +3 a los cuatro.
 - **Nivel mínimo de cada rango** (normas 8.3): Chūnin 10; Tokubetsu Jōnin, Jōnin y ANBU 15; Kage 17.

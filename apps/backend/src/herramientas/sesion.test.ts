@@ -300,7 +300,7 @@ describe('herramientas del narrador', () => {
     const f = (await h('invocacion').ejecutar({ accion: 'invocar', jefe: 'Fukasaku' })) as { resumen: string; arboles: string[]; tecnicas: string[] };
     expect(f.tecnicas).toContain('Senpō: Goemon (SPGA303E)');
     expect(f.tecnicas.some((x) => /SPLO|KATO/.test(x))).toBe(false);
-    expect(f.resumen).toContain('655 PV');
+    expect(f.resumen).toContain('661 PV');
     expect(f.arboles).toEqual(['Suiton', 'Fuuton']);
     await expect(h('tecnica_npc').ejecutar({ npc: 'Fukasaku', id: 'KATO001R', mejoras: [] })).rejects.toThrow(/su ficha/);
     await expect(h('tecnica_npc').ejecutar({ npc: 'Fukasaku', id: 'SPLO003R', mejoras: [] })).rejects.toThrow(/Senpō de Gama/);

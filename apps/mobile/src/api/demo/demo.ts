@@ -26,6 +26,7 @@ import {
   type ArbolDoc,
   type ObjetivoAprendizaje as ObjetivoMotor,
   type SituacionAprendizaje,
+  ATRIBUTO_BASE,
 } from '@shinobi/motor';
 import { ajustePrecio, buscarObjeto, comprarVarios, fraseVenta, leerCatalogo, maximoCompra, precioFinal } from '@/api/tienda-logica';
 import type {
@@ -159,7 +160,8 @@ function comprobar(b: Partial<Borrador>): ComprobacionBorrador {
   const problemas: string[] = [];
   const atr = b.atributos;
   // Lo que no se reparte al crear queda pendiente para la Ficha (Ivan, 4-12-2026).
-  if (atr && atr.FUE + atr.DES + atr.CCK + atr.INT > OPCIONES.puntos.atributo)
+  // Normas 6.1: cada atributo empieza en 1; solo cuenta lo que pasa de ahí.
+  if (atr && atr.FUE + atr.DES + atr.CCK + atr.INT - 4 * ATRIBUTO_BASE > OPCIONES.puntos.atributo)
     problemas.push(`Solo hay ${OPCIONES.puntos.atributo} puntos de atributo.`);
   const suma = (b.virtudesDefectos ?? []).reduce((t, r) => t + r.valor, 0);
   if (b.virtudesDefectos && suma !== 0) problemas.push(`Las virtudes y los defectos tienen que sumar 0 (ahora suman ${suma}).`);
@@ -250,7 +252,7 @@ function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
     ryos: resumen.ryos,
     // Normas 8.1: los puntos del nivel 1 se reparten en la Ficha al terminar la creación.
     pendientes: {
-      atributos: OPCIONES.puntos.atributo - (b.atributos.FUE + b.atributos.DES + b.atributos.CCK + b.atributos.INT),
+      atributos: OPCIONES.puntos.atributo - (b.atributos.FUE + b.atributos.DES + b.atributos.CCK + b.atributos.INT - 4 * ATRIBUTO_BASE),
       cuerpo:
         OPCIONES.puntos.cuerpo -
         (b.cuerpo.salud + b.cuerpo.velocidad + b.cuerpo.tenketsu + b.cuerpo.sigilo - 4 * OPCIONES.puntos.cuerpoBase),

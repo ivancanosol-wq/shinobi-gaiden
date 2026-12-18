@@ -222,7 +222,7 @@ describe('servidor', () => {
       redactorPara: () => async (p) => {
         peticionesRedactor.push(p);
         if ('npcs' in ((p.esquema as { properties?: object }).properties ?? {})) {
-          const combate = { FUE: 15, DES: 0, CCK: 0, INT: 0, salud: 10, velocidad: 9, tenketsu: 9, sigilo: 9 };
+          const combate = { FUE: 15, DES: 1, CCK: 1, INT: 1, salud: 10, velocidad: 9, tenketsu: 9, sigilo: 9 };
           const jonin = { FUE: 100, DES: 60, CCK: 60, INT: 5, salud: 15, velocidad: 15, tenketsu: 15, sigilo: 10 };
           const npc = (i: number, papel: string, rango = 'ACADEMIA') => ({
             nombre: `Npc ${i}`,
@@ -414,7 +414,7 @@ describe('servidor', () => {
       { nombre: 'Adinerado', valor: 2 },
       { nombre: 'Sinceridad', valor: -2 },
     ],
-    atributos: { FUE: 0, DES: 5, CCK: 10, INT: 0 },
+    atributos: { FUE: 1, DES: 5, CCK: 10, INT: 2 },
     cuerpo: { salud: 9, velocidad: 9, tenketsu: 10, sigilo: 9 },
     ramasIniciales: { Taijutsu: 1, Defensivo: 1, Bukijutsu: 1, Resistencia: 1, Clan: 3 },
     mejorasIniciales: { Taijutsu: [0, 3], Defensivo: [0, 1], Bukijutsu: [1, 4], Resistencia: [0, 3] },
@@ -428,7 +428,7 @@ describe('servidor', () => {
     expect(o.aldeas[0].clanes).toHaveLength(9);
     expect(o.rasgos).toHaveLength(61);
     expect(o.arbolesAcademia[0].ramas.map((r: { nombre: string }) => r.nombre)).toEqual(['Golpe Rápido', 'Golpe Fuerte', 'Agarre']);
-    expect(o.puntos).toEqual({ atributo: 15, cuerpo: 1, cuerpoBase: 9, cuerpoMax: 20 });
+    expect(o.puntos).toEqual({ atributo: 14, cuerpo: 1, cuerpoBase: 9, cuerpoMax: 20 });
   });
 
   it('Creación: sin borrador el chat está vacío y no se puede hablar con Claude', async () => {
@@ -438,11 +438,11 @@ describe('servidor', () => {
 
   it('Creación: comprobar y guardar el borrador con el motor', async () => {
     const malo = await pedir('/creacion/comprobar', token, 'POST', { ...borradorValido, atributos: { FUE: 20, DES: 0, CCK: 0, INT: 0 } });
-    expect(malo.json().problemas[0]).toMatch(/suman 20/);
+    expect(malo.json().problemas[0]).toMatch(/19 puntos de atributo repartidos/);
     expect((await pedir('/creacion/borrador', token, 'PUT', { ...borradorValido, clan: 'Yuki' })).statusCode).toBe(400);
     const r = await pedir('/creacion/borrador', token, 'PUT', borradorValido);
     expect(r.statusCode).toBe(200);
-    expect(r.json().resumen).toMatchObject({ clan: 'Hyūga', ryos: 3500, vida: 195, chakra: 220 });
+    expect(r.json().resumen).toMatchObject({ clan: 'Hyūga', ryos: 3500, vida: 201, chakra: 223 });
     // El tema de la app ya sigue a la aldea elegida.
     expect((await pedir('/partida/estado', token)).json().aldea).toBe('KONOHA');
   });
@@ -499,7 +499,7 @@ describe('servidor', () => {
     expect(JSON.stringify(peticionesRedactor[0]!.contenido)).toContain('Seria, tenaz');
     expect(npcsGuardados).toHaveLength(21);
     expect(npcsGuardados.at(-1)).toMatchObject({ nombre: 'Tetsuya Akimichi', rango: 'SANNIN' });
-    expect(npcsGuardados.at(-1)!.ficha.combate).toMatchObject({ FUE: 90, CCK: 100, salud: 20 });
+    expect(npcsGuardados.at(-1)!.ficha.combate).toMatchObject({ FUE: 93, CCK: 100, salud: 20 });
     expect(fichasGuardadas.at(-1)!.ficha).toMatchObject({ clan: 'Hyūga', ryos: 3500 });
     // Ya no se puede volver a crear.
     expect((await pedir('/creacion/terminar', token, 'POST', { borrador: borradorValido, datos })).statusCode).toBe(409);
