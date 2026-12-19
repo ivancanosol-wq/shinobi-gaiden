@@ -19,11 +19,11 @@ describe('NPC en escena', () => {
     expect(npcsNombrados(todos, ['Saludo a ryoko y sigo.'], pj)).toEqual([ryoko]);
   });
 
-  it('el apellido solo si nadie más lo lleva', () => {
+  it('el apellido solo no cuenta: es el clan', () => {
     expect(aliasDe(ren, todos, pj)).not.toContain('uchiha');
-    expect(aliasDe(ryoko, todos, pj)).toContain('hyuga');
-    // Ni el apellido del clan del PJ.
-    expect(aliasDe(padre, todos, pj)).not.toContain('akimichi');
+    expect(aliasDe(ryoko, todos, pj)).not.toContain('hyuga');
+    expect(npcsNombrados(todos, ['Los Hyūga cierran el paso.'], pj)).toEqual([]);
+    expect(npcsNombrados(todos, ['Saludo a Ryōko Hyūga.'], pj)).toEqual([ryoko]);
   });
 
   it('por alias guardado, parentesco de la descripción y papel', () => {

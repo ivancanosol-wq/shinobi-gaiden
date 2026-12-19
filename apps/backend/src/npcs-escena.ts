@@ -9,8 +9,8 @@
  * un hecho nuevo), solo va la línea que cambia. consultar_npc sigue para los que no
  * se detecten (un NPC que el narrador saca por sorpresa).
  *
- * Detección (Ivan pidió que fuera buena): el nombre completo, el nombre de pila, el
- * apellido si no lo comparte con otro NPC ni con el PJ, los alias que el narrador
+ * Detección (Ivan pidió que fuera buena): el nombre completo, el nombre de pila (el
+ * apellido solo no, porque es el clan: Ivan, 19-12-2026), los alias que el narrador
  * guardó con guardar_npc («papá», «el viejo», «sensei»), el parentesco escrito en su
  * descripción («padre del PJ» o «padre de Kenji» → «padre», «papá») y su papel (el maestro del equipo,
  * «sensei»; los compañeros, «compañero»). Sin mayúsculas ni tildes.
@@ -58,11 +58,7 @@ export function aliasDe(npc: NpcSesion, todos: NpcSesion[], pj: PJ = { nombre: '
   alias.add(nombre);
   const partes = nombre.split(/\s+/).filter((p) => p.length >= 3);
   if (partes[0]) alias.add(partes[0]);
-  // El apellido solo si nadie más lo lleva (en un clan se repite).
-  const apellido = partes.length > 1 ? partes.at(-1)! : null;
-  if (apellido && apellido !== normalizar(pj.clan) && !todos.some((o) => o.id !== npc.id && normalizar(o.nombre).split(/\s+/).includes(apellido))) {
-    alias.add(apellido);
-  }
+  // El apellido solo no: casi siempre es un clan («los Uchiha»), no una persona.
   const guardados = npc.ficha.alias;
   if (Array.isArray(guardados)) {
     for (const a of guardados) {
