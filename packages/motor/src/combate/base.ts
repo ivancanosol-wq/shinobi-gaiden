@@ -1,0 +1,345 @@
+/** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { ModoArma } from "../armas.js";
+import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
+import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
+import { tirarDado, type Aleatorio } from "../dados.js";
+import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
+import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
+import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
+import { contraataque, estaInconsciente } from "./ataque.js";
+import { invocar, quienPaga } from "./invocaciones.js";
+import { type NombreRecurso } from "./medidores.js";
+import { buscarParticipante, delBandoPJ, type ClaseBono, type NivelIntensidad } from "./preparar.js";
+
+export const ID_ESQUIVA = "DEFE001R";
+export const ID_BLOQUEO = "DEFE002R";
+/** Postura Defensiva (jutsu base del árbol Defensivo) y Kawarimi, que la necesita (tecnicas-academia.md). */
+export const ID_POSTURA = "DEFE101B";
+export const ID_KAWARIMI = "DEFE101E";
+
+/** Lo último que ha lanzado un participante, para enfrentarlo con las defensas. */
+export interface TecnicaLanzada {
+  id: string;
+  nombre: string;
+  /** Naturaleza: «Katon», «Taijutsu», «Yang»… */
+  naturaleza: string;
+  /** Chakra que costó lanzarla (para quien la refleja pagando su coste: Gyakuten No Kagami). */
+  coste?: number;
+  nivel: number;
+  efectos: EfectoCalculado[];
+  /** Daño de la línea de Efecto de la técnica, sin mejoras (para especialidades que lo quitan o lo doblan). */
+  dañoBase?: number;
+  /**
+   * Cuántas manda, si cada una es un golpe aparte (redes, haces, soles…; unidades.ts,
+   * patrón 3). Un mismo objetivo no recibe más golpes que los que se mandan.
+   */
+  golpes?: number;
+  /** Golpes ya resueltos contra cada objetivo. */
+  golpesDados?: Record<string, number>;
+  /** A quiénes ha llegado ya al cuerpo algún golpe de este lanzamiento. */
+  golpeados?: string[];
+  /** Va con armas: empuñadas o arrojadas (armas.ts). */
+  arma?: ModoArma;
+  /** Alguna de sus armas se clava aunque no haga Sangrado (senbon, flechas). */
+  clava?: boolean;
+  /** Rasgo «Arrojadiza» de su ficha: lanza proyectiles físicos. Para las barreras contra armas es un arma arrojada, pero no cuenta como Bukijutsu. */
+  proyectil?: boolean;
+  /** Su elemento, si no se ve en la naturaleza («Especialidad» de Katon, «Yōton: Kagandan»…): elementoDeTecnica en el backend. */
+  elemento?: string;
+  /** Enjambres Kamizuru que manda (si pierden un choque, mueren). */
+  enjambres?: number;
+}
+
+export interface EfectoActivo {
+  /** «Sangrado», «Lesión», «Parálisis»… */
+  nombre: string;
+  valor: number;
+  /** «básico», «medio», «crítico» si va por Intensidad (normas 14). */
+  nivel: NivelIntensidad | null;
+  /** Turnos que le quedan; null = hasta que termine el combate o se cure. */
+  turnos: number | null;
+  /** Píldora Akimichi: la especialidad que da mientras dura. */
+  especialidad?: string;
+  /** Sangrado crítico: lo que resta este turno (−1, −2, −3… normas 14). */
+  acumulado?: number;
+  /** Técnica que lo causó: el Daño por Turno de la misma técnica se renueva, no se suma. */
+  origen?: string;
+  /** Bono de Daño a otras técnicas (patrón 12): a qué técnicas suma. */
+  bono?: ClaseBono;
+  /** Bono o contraataque que no es de Daño: el efecto que da («de Sangrado», «de Lesión»). */
+  tipo?: string;
+  /** Bono que suma Resistencia a las defensas: además del Daño («tambien») o solo a ellas. */
+  resiste?: "tambien" | "solo";
+  /** Mejora de estadísticas que da otro (patrón 17: Presto, jalea real). */
+  aumento?: Record<string, number>;
+  /** Contraataque (patrón 13): contra qué golpes devuelve el daño. */
+  contra?: "cuerpo a cuerpo";
+  /** Bono de las próximas N ofensivas: las que le quedan. */
+  usos?: number;
+  /** Nombre de la técnica que lo da (para las notas). */
+  tecnica?: string;
+  /** Quien la lanzó, si la mantiene: el efecto dura mientras la mantenga (normas 14). */
+  de?: string;
+  /** Chakra drenado: «por turno» se cobra al cerrar el turno; si no, de una vez. */
+  porTurno?: boolean;
+  /** Daño por Turno que es veneno (para la Resistencia al Veneno). */
+  veneno?: boolean;
+}
+
+export interface Participante {
+  nombre: string;
+  esPJ: boolean;
+  /** Compañero NPC en el bando del PJ (Ivan, 16-12-2026). */
+  aliado?: boolean;
+  atributos: Atributos;
+  /** Cuerpo al empezar (normas 13.1: stats fijos) y el actual con los efectos. */
+  cuerpo: Cuerpo;
+  cuerpoActual: Cuerpo;
+  vida: number;
+  vidaMax: number;
+  chakra: number;
+  chakraMax: number;
+  /** Esquiva activa: nivel y potencial que le queda (DEFE001R). */
+  esquiva: { nivel: number; potencial: number } | null;
+  /** Bloqueo activo: resistencia que le queda (DEFE002R). */
+  bloqueo: { resistencia: number } | null;
+  /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
+  cooldowns: Record<string, number>;
+  /** Técnicas mantenidas: se pagan al final de cada turno. */
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number }[];
+  efectos: EfectoActivo[];
+  ultima: TecnicaLanzada | null;
+  /** Técnica que acaba de lanzar como choque (reacción, 13.7): la que intercepta en resolver_ataque. Se borra al cerrar el turno. */
+  reaccion?: TecnicaLanzada | null;
+  /** Técnicas usadas como choque que siguen en cooldown (la Postura Defensiva las reinicia). */
+  choques?: string[];
+  /** Escapó del combate (13.10): ya no está en la escena. */
+  escapado?: boolean;
+  /** Turnos que lleva atrapado (normas 13.8: +10 por turno al liberarse). */
+  atrapado: number;
+  /** Ya ha regenerado Chakra por Tenketsu este turno (normas 14: una vez por turno). */
+  regenerado?: boolean;
+  /** Virtudes y defectos que cambian números en combate (normas 7). */
+  rasgos?: string[];
+  /** Especialidades con efecto en el motor (especialidades.ts). */
+  especialidades?: string[];
+  /** Especialidades de un uso por combate ya gastadas (Kaiten). */
+  gastadas?: string[];
+  /** Normas 14: Gigante o Diminuto, mientras dure la técnica que lo da. */
+  tamano?: TamanoCombate | null;
+  /** Escudo del Gigante [FUE+CCK]: para el daño antes que la Vida y se rellena cada turno. */
+  escudo?: number;
+  /** Normas 13.5: con quién tiene entablado el Taijutsu. */
+  entablado?: string | null;
+  /** Ganó con Agarre: ventaja en la siguiente maniobra (+[MFUEx1]). */
+  ventajaEntablado?: boolean;
+  /** Lo tiene agarrado ese rival: no puede romper el entablado. */
+  agarradoPor?: string | null;
+  /** Normas 10.1: Senjutsu, solo si lo tiene. */
+  senjutsu?: EstadoSenjutsu;
+  /** Normas 13.9: grupo de NPC olvidables iguales (miembros al empezar). */
+  miembros?: number;
+  /** Turnos que lleva sin respirar (13.1); undefined si respira. */
+  sinAire?: number | null;
+  /** Intenta huir este turno (13.10). */
+  huyendo?: boolean;
+  /** Acciones (13.1) y Hide (13.6) que lleva este turno. */
+  acciones?: number;
+  hides?: number;
+  /** Invocación (tecnicas-invocaciones.md): quién la invocó y cómo es. Actúa con las acciones del invocador y gasta su Chakra. */
+  invocador?: string;
+  invocacion?: DatosInvocacion;
+  /** Resistencias que da su ficha (pasivas): restan al efecto al recibirlo (Ivan, 14-12-2026). */
+  resistencias?: { veneno?: number; sangrado?: number; katon?: number; bukijutsu?: number; cortes?: number };
+  /**
+   * Barreras contra armas (Ivan, 17-12-2026): «Resistencia a Armas» (Butsuri Yohishi) para lo
+   * empuñado y lo arrojado; «a Proyectiles» (Henkyaku, Kinuzu), solo lo arrojado. Hasta el final del turno. Mientras
+   * aguanta no pasa ningún efecto del arma, aunque sí el daño que sobre. «nivel»: Kinuzu solo para
+   * técnicas de proyectiles de su nivel o menos.
+   */
+  escudoArmas?: { valor: number; soloArrojadizas: boolean; tecnica: string; nivel?: number }[];
+  /** Resistencia contra ninjutsu elemental: para ese daño antes que la Vida. */
+  escudoElemental?: number;
+  /** Medidores de clan (decisión de Ivan, 16-12-2026): Gordura (Akimichi), Hidratación (Hōzuki), Furor (Shijin). */
+  recursos?: Partial<Record<NombreRecurso, { valor: number; max: number }>>;
+  /** Pasivas de su jutsu base que dependen de la escena (Hoshigaki, Shoku), con sus números. */
+  deEscena?: { id: string; efectos: EfectoCalculado[] }[];
+  /** Lo que la escena le quita de visión (noche, niebla o humo), sin contar su dōjutsu. */
+  visionEscena?: Visibilidad[];
+  /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
+  sorpresa?: { de: string; valor: number };
+  /** Lo que su jutsu base le deja ver sin dōjutsu (Iburi, Kemukan: el humo). */
+  veEn?: Visibilidad[];
+  /** Suika No Jutsu (Hōzuki): amortigua el siguiente golpe físico de este turno con Hidratación. */
+  amortigua?: { valor: number; cada: number };
+  /** Píldoras Akimichi tomadas en este combate (verde, amarilla, roja; Sanshoku No Ganyaku). */
+  pildoras?: number;
+  /** Ha lanzado un Senritsu este turno (si no, pierde el Furor). */
+  senritsu?: boolean;
+  /** Ryōshi No Rakuin (YOIC202E): marca que deja la siguiente técnica que impacte. */
+  marca?: { valor: number; tecnica: string };
+  /** Familia de su pacto de invocación, si tiene (para la herramienta de invocar). */
+  pacto?: string;
+}
+
+export type ModoSennin = "inicial" | "imperfecto" | "perfecto";
+export interface EstadoSenjutsu {
+  /** Puntos de chakra natural (máximo 10; con más, estatua). */
+  puntos: number;
+  modo: ModoSennin | null;
+  /** Reserva extra de chakra del modo (100, 200 o 300). */
+  reserva: number;
+  /** Ya ha convertido Chakra en chakra natural este turno. */
+  convertido?: boolean;
+  /** Conversiones hechas este turno (Chakura Kōkan permite 2). */
+  conversiones?: number;
+  /** Ha superado 10 puntos: estatua de su pacto. */
+  estatua?: boolean;
+}
+
+export type TamanoCombate = "gigante" | "diminuto";
+
+export interface Combate {
+  turno: number;
+  participantes: Participante[];
+  /** Bonos de Daño del campo (Shakufu, PAKU003R): suman a las técnicas de todos los que luchan. */
+  campo?: EfectoActivo[];
+  /** Zonas en llamas (Enryūka, KATO202E): Quemadura por turno a quien siga dentro. */
+  zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; dentro?: string[] }[];
+  /** Quién empieza (decisión de Ivan, 13-12-2026). */
+  iniciativa?: Iniciativa;
+  /**
+   * Ataques declarados que esperan a que el defensor reaccione (Ivan, 18-12-2026):
+   * los del PJ se resuelven en la misma respuesta del narrador; los de los NPC contra
+   * el PJ, en la siguiente, cuando el jugador ya ha dicho cómo reacciona (turnos.ts).
+   */
+  pendientes?: Pendiente[];
+  /** Lo que pasó al cerrar el último turno (lo ve el narrador y el panel de combate). */
+  ultimoCierre?: { turno: number; avisos: string[] };
+  /** Dónde y cuándo se lucha: lo marca el narrador (Ivan, 18-12-2026). */
+  escena?: Escena;
+  /** Nieblas y humos que han puesto técnicas u objetos en el campo. */
+  nubes?: Nube[];
+}
+
+/** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
+export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri";
+export interface Nube {
+  tipo: "niebla" | "humo" | "niebla_kiri";
+  tecnica: string;
+  origen: string;
+  de: string;
+  /** Turnos que le quedan; null = mientras se mantenga o hasta el final del combate. */
+  turnos: number | null;
+  mantenida?: boolean;
+  /** Su bando la atraviesa (Kirigakure No Jutsu de los Terumi: guía a los suyos). */
+  libraBando?: boolean;
+}
+
+export type MomentoEscena = "dia" | "noche" | "amanecer" | "anochecer" | "sin_cielo";
+export interface Escena {
+  momento?: MomentoEscena;
+  bajoElAgua?: boolean;
+  /** Niebla o humo denso en el campo. */
+  niebla?: "niebla" | "humo" | null;
+}
+
+/** Un ataque lanzado contra alguien que todavía no se ha enfrentado con su reacción. */
+export interface Pendiente {
+  atacante: string;
+  tecnica: TecnicaLanzada;
+  /** Respuesta del narrador en la que se declaró. */
+  respuesta?: string;
+  /** Contra quién se ha resuelto ya (una técnica de área, contra varios). */
+  resueltoContra: string[];
+}
+
+/** Lo maneja el jugador: el PJ y sus invocaciones (el resto lo decide el narrador). */
+export function controlaJugador(c: Combate, p: Participante): boolean {
+  return p.esPJ || (!!p.invocador && quienPaga(c, p).esPJ);
+}
+
+/**
+ * Ataque pendiente de un atacante: el que se pide por ID, o el primero sin resolver,
+ * o el último (una técnica de área que sigue contra otro objetivo).
+ */
+export function pendienteDe(c: Combate, atq: Participante, id?: string): Pendiente | undefined {
+  const mias = (c.pendientes ?? []).filter((p) => p.atacante === atq.nombre && (!id || p.tecnica.id === id.trim().toUpperCase()));
+  return mias.find((p) => !p.resueltoContra.length) ?? mias.at(-1);
+}
+
+/**
+ * Resuelve algo contra el ataque pendiente del atacante (resolver_ataque, resistir_control):
+ * mientras dura, su «última técnica» es la pendiente. Un NPC no puede resolver contra el PJ
+ * el ataque que acaba de declarar: el jugador todavía no ha dicho cómo reacciona.
+ */
+export function conPendiente<T extends object>(
+  c: Combate,
+  atq: Participante,
+  obj: Participante,
+  opciones: { tecnica?: string; respuesta?: string },
+  resolver: () => T | { motivo: string },
+): T | { motivo: string } {
+  const p = pendienteDe(c, atq, opciones.tecnica);
+  if (opciones.tecnica && !p && atq.ultima?.id !== opciones.tecnica.trim().toUpperCase()) {
+    return { motivo: `${atq.nombre} no tiene ningún ataque pendiente con ${opciones.tecnica}.` };
+  }
+  if (p && opciones.respuesta && p.respuesta === opciones.respuesta && !controlaJugador(c, atq) && controlaJugador(c, obj)) {
+    return {
+      motivo: `${p.tecnica.nombre} de ${atq.nombre} se acaba de declarar: ${obj.nombre} todavía no ha reaccionado. Cuéntale al jugador lo que le viene encima y termina tu respuesta; lo resuelves en la siguiente con la reacción que declare.`,
+    };
+  }
+  // Las cosas pasan en el orden en que se narran (Ivan, 19-12-2026): quien reacciona lo hace
+  // a cada ataque en ese orden, así que no se resuelve uno mientras quede otro anterior.
+  if (p && !p.resueltoContra.length) {
+    const lista = c.pendientes ?? [];
+    const antes = lista.slice(0, lista.indexOf(p)).find((q) => {
+      if (q.resueltoContra.length) return false;
+      const a = buscarParticipante(c, q.atacante);
+      if (!a || a.escapado || estaInconsciente(a)) return false;
+      return !(opciones.respuesta && q.respuesta === opciones.respuesta && !controlaJugador(c, a));
+    });
+    if (antes) {
+      return {
+        motivo: `Las cosas pasan en el orden en que se narran: antes va ${antes.tecnica.nombre} (${antes.tecnica.id}) de ${antes.atacante}. Resuélvelo primero contra su objetivo (atacante ${antes.atacante}, tecnica «${antes.tecnica.id}»): cada defensor reacciona a los ataques en ese mismo orden.`,
+      };
+    }
+  }
+  const previa = atq.ultima;
+  if (p) atq.ultima = p.tecnica;
+  try {
+    const r = resolver();
+    if (p && !("motivo" in r) && !p.resueltoContra.includes(obj.nombre)) p.resueltoContra.push(obj.nombre);
+    return r;
+  } finally {
+    if (p) atq.ultima = previa;
+  }
+}
+
+export interface Iniciativa {
+  pj: { tirada: number; velocidad: number; total: number };
+  rival: { nombre: string; tirada: number; velocidad: number; total: number };
+  /** «PJ» o el nombre del rival que empieza. */
+  empieza: string;
+  empiezaPJ: boolean;
+}
+
+/**
+ * Quién empieza el combate (decisión de Ivan, 13-12-2026): 1d20 + Velocidad
+ * del PJ contra 1d20 + Velocidad del rival más rápido. En empate empieza
+ * quien tenga más Velocidad (ventaja de Velocidad, 13.8); si también empatan,
+ * el PJ.
+ */
+export function tirarIniciativa(c: Combate, rng?: Aleatorio): Iniciativa {
+  const pj = c.participantes.find((p) => p.esPJ)!;
+  const rivales = c.participantes.filter((p) => !delBandoPJ(c, p));
+  const r = rivales.reduce((a, b) => (b.cuerpoActual.velocidad > a.cuerpoActual.velocidad ? b : a), rivales[0]!);
+  const tp = tirarDado(20, rng);
+  const tr = tirarDado(20, rng);
+  const a = { tirada: tp, velocidad: pj.cuerpoActual.velocidad, total: tp + pj.cuerpoActual.velocidad };
+  const b = { nombre: r.nombre, tirada: tr, velocidad: r.cuerpoActual.velocidad, total: tr + r.cuerpoActual.velocidad };
+  const empiezaPJ = a.total !== b.total ? a.total > b.total : a.velocidad >= b.velocidad;
+  const ini = { pj: a, rival: b, empieza: empiezaPJ ? pj.nombre : r.nombre, empiezaPJ };
+  c.iniciativa = ini;
+  return ini;
+}

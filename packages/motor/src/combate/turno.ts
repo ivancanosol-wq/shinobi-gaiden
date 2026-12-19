@@ -1,0 +1,202 @@
+/** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { ModoArma } from "../armas.js";
+import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
+import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
+import { tirarDado, type Aleatorio } from "../dados.js";
+import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
+import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
+import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
+import { accionesMaximas, enPie, sangrar } from "./acciones.js";
+import { efectosAlCuerpo, estaInconsciente, perderVida, quitarEfecto, recibir } from "./ataque.js";
+import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type EfectoActivo } from "./base.js";
+import { chakraRegenerado } from "./comparativas.js";
+import { retirarInvocaciones } from "./invocaciones.js";
+import { ajustarEscena, finDePildora, recursosAlFinal } from "./medidores.js";
+import { abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, rasgoActivo } from "./preparar.js";
+import { chakraDisponible, finDeTurnoSenjutsu, pagarChakra, textoSenjutsu } from "./senjutsu.js";
+import { desactivarMantenida, nubesAlFinal } from "./tecnicas.js";
+// ---------------------------------------------------------------------------
+// Final del turno y del combate
+// ---------------------------------------------------------------------------
+
+/**
+ * Final del turno (normas 13.1 y 14): permite volver a regenerar Chakra, suma
+ * el Chakra que las mantenidas regeneran por turno, baja los cooldowns (al acabar el de la
+ * Esquiva o el Bloqueo se recupera su potencial o su resistencia), cobra las
+ * mantenidas (si no llega, se desactivan), cobra el Daño por Turno, aplica Sangrado medio y crítico,
+ * Confusión que se recupera y efectos con duración.
+ */
+export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
+  const avisos: string[] = [];
+  // Enryūka: quien sigue dentro de una zona en llamas recibe solo la Quemadura (Lesión por Quemadura).
+  // Sin lista, los que el motor tiene dentro de cada zona.
+  if (c.zonas?.length) {
+    const porZona = enLlamas ? [{ z: c.zonas[c.zonas.length - 1]!, dentro: enLlamas }] : c.zonas.map((z) => ({ z, dentro: z.dentro ?? [] }));
+    for (const { z, dentro } of porZona)
+      for (const nombre of dentro) {
+        const p = buscarParticipante(c, nombre);
+        if (!p || p.escapado) continue;
+        recibir(p, 0, efectosAlCuerpo([{ valor: z.quemadura, tipo: "de Lesión por Quemadura" }], "zona en llamas"));
+        avisos.push(`${p.nombre} sigue en las llamas de ${z.tecnica}: ${z.quemadura} de Lesión por Quemadura.`);
+      }
+    c.zonas = c.zonas.map((z) => ({ ...z, turnos: z.turnos - 1 })).filter((z) => z.turnos > 0);
+  }
+  if (c.campo?.length) {
+    for (const b of c.campo) if (b.turnos !== null) b.turnos -= 1;
+    c.campo = c.campo.filter((b) => b.turnos === null || b.turnos > 0);
+  }
+  // Abrazo de Hebi Hime: se suelta si ella ya no está o cae; si no, cuenta hasta la asfixia.
+  for (const p of c.participantes) {
+    const ab = abrazoDe(p);
+    if (!ab) continue;
+    const quien = buscarParticipante(c, ab.tecnica ?? "");
+    if (!quien || estaInconsciente(quien)) {
+      p.efectos = p.efectos.filter((e) => e !== ab);
+      p.atrapado = 0;
+      continue;
+    }
+    ab.valor -= 1;
+    if (ab.valor <= 0) {
+      p.efectos = p.efectos.filter((e) => e !== ab);
+      p.efectos.push({ nombre: "Asfixia", valor: 1, nivel: null, turnos: null, origen: ab.origen, tecnica: ab.tecnica });
+      p.atrapado = 0;
+      avisos.push(`${p.nombre} no se ha liberado del Abrazo de ${ab.tecnica} en 2 turnos: cae inconsciente por asfixia.`);
+    } else avisos.push(`${p.nombre} sigue atrapado en el Abrazo de ${ab.tecnica}: ${ab.valor} turno para liberarse antes de asfixiarse.`);
+  }
+  for (const p of c.participantes) {
+    p.regenerado = false;
+    p.reaccion = null;
+    delete p.escudoArmas; // las barreras contra armas duran 1 turno
+    delete p.amortigua; // Suika No Jutsu: solo el turno en que reacciona
+    p.acciones = 0;
+    p.hides = 0;
+    avisos.push(...finDeTurnoSenjutsu(p));
+    avisos.push(...recursosAlFinal(p));
+    if (p.tamano === "gigante") {
+      const g = atributosEnCombate(p);
+      p.escudo = g.FUE + g.CCK; // normas 14: el Escudo se regenera cada turno
+    }
+    // Técnicas mantenidas con «Chakra Regenerado por Turno»: se recupera solo.
+    const solo = p.mantenidas.reduce((s, m) => s + chakraRegenerado(m.efectos ?? []).porTurno, 0);
+    if (solo > 0 && !estaInconsciente(p)) p.chakra = Math.min(p.chakraMax, p.chakra + solo);
+    for (const [id, n] of Object.entries(p.cooldowns)) {
+      if (n <= 1) {
+        delete p.cooldowns[id];
+        if (id === ID_ESQUIVA) p.esquiva = null;
+        if (id === ID_BLOQUEO) p.bloqueo = null;
+      } else p.cooldowns[id] = n - 1;
+    }
+    for (const m of [...p.mantenidas]) {
+      if (chakraDisponible(p) >= m.porTurno) pagarChakra(p, m.porTurno);
+      else {
+        desactivarMantenida(p, m.id);
+        avisos.push(`${p.nombre} no puede pagar ${m.nombre} (${m.porTurno} de Chakra): se desactiva.`);
+      }
+    }
+    for (const e of p.efectos) {
+      if (e.nombre === "Daño por Turno") {
+        // Normas 14 y 13.2: resta Vida al final del turno; si ya estaba a 0 PV, muere.
+        if (p.vida <= 0) avisos.push(`${p.nombre} estaba a 0 PV y recibe ${e.valor} de Daño por Turno: muere (normas 13.2${p.esPJ ? "; muerte_del_pj" : ""}).`);
+        perderVida(p, e.valor);
+        avisos.push(`${p.nombre} recibe ${e.valor} de Daño por Turno (${p.vida} / ${p.vidaMax} PV).`);
+      }
+      if (e.nombre === "Sangrado" && e.nivel === "medio") sangrar(p, 1);
+      if (e.nombre === "Sangrado" && e.nivel === "crítico") {
+        e.acumulado = (e.acumulado ?? 0) + 1; // −1 por turno acumulativo (+1 cada turno)
+        sangrar(p, e.acumulado);
+      }
+      if (e.nombre === "Confusión" && p.cuerpoActual.sigilo < p.cuerpo.sigilo) p.cuerpoActual.sigilo += 1;
+      if (e.nombre === "Chakra drenado" && e.porTurno) {
+        p.chakra = Math.max(0, p.chakra - e.valor);
+        avisos.push(`${p.nombre} pierde ${e.valor} de Chakra drenado (${p.chakra} / ${p.chakraMax}).`);
+      }
+      if (e.turnos !== null) e.turnos -= 1;
+    }
+    // Infección (decisión de Ivan, 13-12-2026): resta tantos PV como puntos al final del turno y sube 1.
+    const inf = p.efectos.find((x) => x.nombre === "Infección");
+    if (inf && inf.valor > 0) {
+      if (p.vida <= 0) avisos.push(`${p.nombre} estaba a 0 PV y la Infección le sigue dañando: muere (normas 13.2${p.esPJ ? "; muerte_del_pj" : ""}).`);
+      perderVida(p, inf.valor);
+      avisos.push(`${p.nombre} pierde ${inf.valor} PV por la Infección (${p.vida} / ${p.vidaMax} PV).`);
+      inf.valor += 1;
+    }
+    // Respiración (13.1; decisión de Ivan, 13-12-2026): aguanta 3 turnos; desde el 4.º pierde el 10 % de su Vida máxima por turno.
+    if (p.sinAire !== undefined && p.sinAire !== null) {
+      p.sinAire += 1;
+      if (p.sinAire > 3) {
+        const pierde = Math.max(1, Math.floor(p.vidaMax / 10));
+        if (p.vida <= 0) avisos.push(`${p.nombre} estaba a 0 PV y sigue sin aire: muere (normas 13.2${p.esPJ ? "; muerte_del_pj" : ""}).`);
+        perderVida(p, pierde);
+        avisos.push(`${p.nombre} lleva ${p.sinAire} turnos sin respirar: pierde ${pierde} PV (${p.vida} / ${p.vidaMax}).`);
+      } else avisos.push(`${p.nombre} lleva ${p.sinAire} de 3 turnos sin respirar.`);
+    }
+    // Huida (13.10): si sigue más rápido que todos sus perseguidores al acabar el turno, escapa.
+    if (p.huyendo) {
+      const persiguen = c.participantes.filter((x) => delBandoPJ(c, x) !== delBandoPJ(c, p) && !estaInconsciente(x));
+      if (estaInconsciente(p) || p.efectos.some((x) => x.nombre === "Parálisis" && p.cuerpoActual.velocidad <= 0)) {
+        p.huyendo = false;
+        avisos.push(`${p.nombre} no puede seguir huyendo.`);
+      } else if (persiguen.every((x) => p.cuerpoActual.velocidad > x.cuerpoActual.velocidad)) {
+        p.escapado = true;
+        p.huyendo = false;
+        avisos.push(`${p.nombre} supera en Velocidad a sus perseguidores durante el turno completo: escapa (normas 13.10). ${p.esPJ ? "El combate termina." : "Ya no está en la escena."}`);
+      } else {
+        p.huyendo = false;
+        avisos.push(`${p.nombre} no consigue dejar atrás a sus perseguidores.`);
+      }
+    }
+  }
+  for (const p of c.participantes) {
+    // Lo ligado a una técnica mantenida acaba cuando su usuario deja de mantenerla (normas 14).
+    const acaba = (x: EfectoActivo) =>
+      (x.turnos !== null && x.turnos <= 0) || x.usos === 0 || (!!x.de && !buscarParticipante(c, x.de)?.mantenidas.some((m) => m.id === x.origen));
+    for (const e of p.efectos.filter(acaba)) {
+      if (e.nombre === "Píldora") avisos.push(...finDePildora(p, e));
+      quitarEfecto(p, e);
+      if (e.aumento) avisos.push(`${p.nombre} pierde la mejora de ${e.tecnica}.`);
+      else if (e.nombre === "Bendición") avisos.push(`${p.nombre} pierde la Bendición de ${e.tecnica}.`);
+      else if (e.de) avisos.push(`${p.nombre} se libra de ${e.nombre} (${e.de} ya no mantiene la técnica).`);
+    }
+    p.efectos = p.efectos.filter((x) => !acaba(x));
+    for (const k of Object.keys(p.cuerpoActual) as (keyof Cuerpo)[]) p.cuerpoActual[k] = Math.max(0, p.cuerpoActual[k]);
+    if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
+  }
+  avisos.push(...retirarInvocaciones(c));
+  c.turno += 1;
+  for (const p of c.participantes) delete p.sorpresa;
+  // Bonos de escena: nieblas y humos, la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).
+  avisos.push(...nubesAlFinal(c));
+  for (const p of c.participantes) avisos.push(...ajustarEscena(c, p));
+  return avisos;
+}
+
+/** Normas 13.1: estado breve del combate al final de cada turno. */
+export function estadoCombate(c: Combate, verRivales = true): string {
+  return c.participantes
+    .map((p) => {
+      const partes = [`${p.nombre}${p.esPJ ? " (PJ)" : ""}: ${p.vida}/${p.vidaMax} PV`];
+      if (p.invocador) partes.push(`invocación de ${p.invocador}${p.escudo ? `, Resistencia ${p.escudo}` : ""}`);
+      else if (p.esPJ || verRivales) partes.push(`${p.chakra}/${p.chakraMax} de Chakra`);
+      if (p.esquiva) partes.push(`Esquiva nivel ${p.esquiva.nivel} (${p.esquiva.potencial} de potencial)`);
+      if (p.bloqueo) partes.push(`Bloqueo ${p.bloqueo.resistencia}`);
+      if (p.miembros) partes.push(`grupo: ${enPie(p)} de ${p.miembros} en pie (${accionesMaximas(p)} acciones por turno)`);
+      for (const b of p.escudoArmas ?? []) partes.push(`${b.tecnica}: ${b.valor} contra armas${b.soloArrojadizas ? " arrojadas" : ""} y técnicas arrojadizas`);
+      if (p.tamano) partes.push(p.tamano === "gigante" ? `Gigante (Escudo ${p.escudo ?? 0})` : "Diminuto");
+      const sj = (p.esPJ || verRivales) && textoSenjutsu(p);
+      if (sj) partes.push(sj);
+      const r = rasgoActivo(p);
+      if (r) partes.push(`${r} activo: solo acciones defensivas o evasivas`);
+      if (p.entablado) partes.push(`entablado con ${p.entablado}${p.agarradoPor ? " (agarrado)" : ""}`);
+      if (p.mantenidas.length) partes.push(`mantiene ${p.mantenidas.map((m) => m.nombre).join(", ")}`);
+      if (p.recursos && (p.esPJ || verRivales))
+        for (const [n, r] of Object.entries(p.recursos)) partes.push(n === "Furor" ? `Furor ${r!.valor}` : `${n} ${r!.valor}/${r!.max}`);
+      const cd = Object.keys(p.cooldowns);
+      if (cd.length) partes.push(`en cooldown: ${cd.join(", ")}`);
+      if (p.efectos.length) partes.push(`efectos: ${p.efectos.map((e) => `${e.nombre} ${e.nivel ?? e.valor}`).join(", ")}`);
+      const c0 = p.cuerpoActual;
+      partes.push(`cuerpo S${c0.salud} V${c0.velocidad} T${c0.tenketsu} Si${c0.sigilo}`);
+      if (estaInconsciente(p)) partes.push("INCONSCIENTE");
+      return `- ${partes.join(" · ")}`;
+    })
+    .join("\n");
+}

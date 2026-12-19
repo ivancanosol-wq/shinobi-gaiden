@@ -1,0 +1,361 @@
+/** Combate: medidores (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { ModoArma } from "../armas.js";
+import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
+import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
+import { tirarDado, type Aleatorio } from "../dados.js";
+import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
+import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
+import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
+import { quitarEfecto } from "./ataque.js";
+import { type Combate, type EfectoActivo, type Escena, type MomentoEscena, type Participante, type TecnicaLanzada, type Visibilidad } from "./base.js";
+import { BONOS, DURACION_BONO, atributosEnCombate, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, tipoNoDaño, valorDe } from "./preparar.js";
+import { elementoLanzada, modoArmaDe } from "./resistencias.js";
+import { desactivarMantenida, visionDeEscena } from "./tecnicas.js";
+import { finDeTurno } from "./turno.js";
+// ---------------------------------------------------------------------------
+// Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026)
+// ---------------------------------------------------------------------------
+
+export type NombreRecurso = "Gordura" | "Hidratación" | "Furor" | "Enjambres";
+
+/**
+ * Medidores al empezar el combate, por los clanes del luchador (prefijo de los IDs de su
+ * jutsu base): Akimichi, Gordura 20 + [MCCKx1] (Karorī Kontorōru; Ivan); Hōzuki,
+ * Hidratación = su Tenketsu (Mizu Junkan); Shijin, Furor 0 (Bis).
+ */
+export function prepararRecursos(p: Participante, clanes: string[], enjambres?: number | null): void {
+  const atr = atributosEnCombate(p);
+  const r: Participante["recursos"] = {};
+  if (clanes.includes("AKIM")) {
+    const g = 20 + (calcularFormula("MCCKx1", atr) ?? 0);
+    r.Gordura = { valor: g, max: g };
+  }
+  if (clanes.includes("HOZU")) r.Hidratación = { valor: p.cuerpoActual.tenketsu, max: p.cuerpoActual.tenketsu };
+  if (clanes.includes("SHIJ")) r.Furor = { valor: 0, max: 999 };
+  // Kamizuru (Ivan, 17-12-2026): enjambres vivos; mueren si pierden un choque o los atacan.
+  if (clanes.includes("KAMI") && enjambres) r.Enjambres = { valor: enjambres, max: enjambres };
+  if (Object.keys(r).length) p.recursos = r;
+}
+
+/** Gasta puntos de un medidor; el motivo si no llega. */
+export function gastarRecurso(p: Participante, nombre: NombreRecurso, n: number): string | null {
+  const r = p.recursos?.[nombre];
+  if (!r) return `${p.nombre} no tiene ${nombre}.`;
+  if (n > r.valor) return `${p.nombre} solo tiene ${r.valor} de ${nombre}.`;
+  r.valor -= n;
+  return null;
+}
+
+/** Recupera puntos de un medidor, sin pasar del máximo. */
+export function recuperarRecurso(p: Participante, nombre: NombreRecurso, n: number | "todo"): number {
+  const r = p.recursos?.[nombre];
+  if (!r) return 0;
+  const antes = r.valor;
+  r.valor = n === "todo" ? Math.max(r.valor, r.max) : Math.min(r.max, r.valor + n);
+  return r.valor - antes;
+}
+
+/**
+ * Lo que una técnica hace con los medidores al lanzarla:
+ * - Furor (Shijin): cada Senritsu genera 1 carga (o su «Furor Generado»); Bis las consume
+ *   todas: «Daño con 6 Cargas» solo con 6 o más, «Daño por Carga Extra desde 10» por cada
+ *   carga desde la 10.ª (10 cargas = 1).
+ * - Hidratación: «[-1] de Hidratación» la gasta al activarla (y cada turno, en finDeTurno).
+ * - Gordura: «Gordura Regenerada» (Shokuji No Jutsu) recupera la perdida.
+ */
+export function usarRecursos(p: Participante, t: TecnicaLanzada, mantiene: boolean): string[] {
+  const notas: string[] = [];
+  const r = p.recursos;
+  if (!r) return notas;
+  if (r.Furor) {
+    const conCargas = t.efectos.some((e) => /cargas?\b/.test(normal(e.tipo)));
+    if (conCargas) {
+      const n = r.Furor.valor;
+      t.efectos = t.efectos.flatMap((e) => {
+        const k = normal(e.tipo).trim();
+        if (e.valor === null) return [e];
+        const con = /^de dano con (\d+) cargas$/.exec(k);
+        if (con) return n >= Number(con[1]) ? [{ valor: e.valor, tipo: "de Daño" }] : [];
+        const desde = /^de dano por carga extra desde (\d+)$/.exec(k);
+        if (desde) {
+          const extra = n - Number(desde[1]) + 1;
+          return extra > 0 ? [{ valor: e.valor * extra, tipo: "de Daño" }] : [];
+        }
+        return [e];
+      });
+      r.Furor.valor = 0;
+      notas.push(`${t.nombre} consume ${n} cargas de Furor`);
+    } else if (/^senritsu\b/i.test(t.nombre)) {
+      const n = valorDe(t.efectos, /^de furor generado$/) || 1;
+      r.Furor.valor += n;
+      p.senritsu = true;
+      notas.push(`+${n} de Furor (${r.Furor.valor})`);
+    }
+  }
+  if (r.Hidratación) {
+    const coste = -t.efectos.filter((e) => e.valor !== null && e.valor < 0 && /^de hidratacion$/.test(normal(e.tipo).trim())).reduce((s, e) => s + e.valor!, 0);
+    if (coste > 0) {
+      const motivo = gastarRecurso(p, "Hidratación", coste);
+      notas.push(motivo ?? `−${coste} de Hidratación (${r.Hidratación.valor}${mantiene ? "; 1 más por turno" : ""})`);
+    }
+  }
+  if (r.Gordura && valorDe(t.efectos, /^de gordura regenerada$/) > 0) {
+    const g = recuperarRecurso(p, "Gordura", "todo");
+    notas.push(`Recupera ${g} de Gordura (${r.Gordura.valor})`);
+  }
+  return notas;
+}
+
+/**
+ * Bonos de escena (Ivan, 18-12-2026: «me parece bien»). El narrador marca la escena
+ * (momento del día y si se lucha bajo el agua) al empezar el combate o cuando cambia,
+ * y el motor aplica solo lo que cumple su condición:
+ * - Shoku: «Hiru:» de día y «Yoru:» de noche; al amanecer y al anochecer, los dos;
+ *   sin cielo, ninguno. Hinoiri (SHOK101B): al bajar del 75 % del Chakra, [MCCKx1] de
+ *   Control de Chakra de día o [MDESx1] de Velocidad de noche, 5 turnos, una vez por combate.
+ * - Hoshigaki (HOSH101B): bajo el agua, [MFUEx1] de Velocidad y [MFUEx1] de Daño a sus
+ *   Suiton, Taijutsu y armas empuñadas; con Same No Yūgō (HOSH102E) y el Samehada No Hifu
+ *   (HOSH001R) mantenido, el doble.
+ */
+export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B"];
+export function prepararEscena(p: Participante, bases: { id: string; efectos: EfectoCalculado[] }[]): void {
+  const de = bases.filter((x) => PASIVAS_DE_ESCENA.includes(x.id));
+  // Kemukan (IBUR101B): el Iburi ve a través del humo.
+  if (bases.some((x) => x.id === "IBUR101B")) p.veEn = ["humo"];
+  if (de.length) p.deEscena = de.map((x) => ({ id: x.id, efectos: x.efectos }));
+}
+export const hayHiru = (m?: MomentoEscena) => m === "dia" || m === "amanecer" || m === "anochecer";
+export const hayYoru = (m?: MomentoEscena) => m === "noche" || m === "amanecer" || m === "anochecer";
+export const NOMBRE_MOMENTO: Record<MomentoEscena, string> = { dia: "de día", noche: "de noche", amanecer: "al amanecer", anochecer: "al anochecer", sin_cielo: "sin cielo" };
+
+/** Cambia la escena y rehace lo que depende de ella. */
+export function cambiarEscena(c: Combate, escena: Escena): string[] {
+  c.escena = { ...c.escena, ...escena };
+  const avisos = [`Escena: ${[c.escena.momento ? NOMBRE_MOMENTO[c.escena.momento] : null, c.escena.bajoElAgua ? "bajo el agua" : null, c.escena.niebla ? `con ${c.escena.niebla} denso${c.escena.niebla === "niebla" ? "a" : ""}` : null].filter(Boolean).join(", ") || "sin marcar"}.`];
+  for (const p of c.participantes) avisos.push(...ajustarEscena(c, p));
+  const vision = c.participantes.filter((p) => visionDeEscena(p) > 0).map((p) => `${p.nombre} ${visionDeEscena(p)}`);
+  if (vision.length) avisos.push(`Reducción de Visión por la escena (Esquiva y búsqueda): ${vision.join(", ")}.`);
+  return avisos;
+}
+
+/** El doble de los Hoshigaki: Same No Yūgō con el Samehada No Hifu mantenido. */
+export const dobleTiburon = (p: Participante) => (p.especialidades ?? []).includes("HOSH102E") && p.mantenidas.some((m) => m.id === "HOSH001R") ? 2 : 1;
+
+/** Rehace los efectos de escena de un participante (se llama al cambiar la escena y en cada fin de turno). */
+export function ajustarEscena(c: Combate, p: Participante): string[] {
+  const avisos: string[] = [];
+  const v = new Set<Visibilidad>();
+  if (c.escena?.momento === "noche") v.add("noche");
+  if (c.escena?.niebla) v.add(c.escena.niebla);
+  for (const n of c.nubes ?? []) {
+    const de = buscarParticipante(c, n.de);
+    if (n.libraBando && de && delBandoPJ(c, de) === delBandoPJ(c, p)) continue;
+    v.add(n.tipo);
+  }
+  if (v.size) p.visionEscena = [...v];
+  else delete p.visionEscena;
+  if (!p.deEscena) return avisos;
+  const previa = p.efectos.find((e) => e.nombre === "Escena");
+  const hosh = p.deEscena.find((x) => x.id === "HOSH101B");
+  const vel = hosh && c.escena?.bajoElAgua ? (hosh.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0) * dobleTiburon(p) : 0;
+  if ((previa?.aumento?.velocidad ?? 0) !== vel) {
+    if (previa) {
+      quitarEfecto(p, previa);
+      p.efectos = p.efectos.filter((e) => e !== previa);
+    }
+    if (vel > 0) {
+      const aumento = { velocidad: vel };
+      moverAumento(p, aumento, 1);
+      p.efectos.push({ nombre: "Escena", valor: vel, nivel: null, turnos: null, origen: "HOSH101B", tecnica: "Same No Ketsumyaku", aumento });
+      avisos.push(`${p.nombre} bajo el agua: +${vel} de Velocidad (Same No Ketsumyaku).`);
+    } else if (previa) avisos.push(`${p.nombre} sale del agua: pierde la Velocidad del Same No Ketsumyaku.`);
+  }
+  avisos.push(...hinoiri(c, p));
+  return avisos;
+}
+
+/** Hinoiri: al bajar del 75 % del Chakra, una vez por combate. */
+export function hinoiri(c: Combate | undefined, p: Participante): string[] {
+  const shok = p.deEscena?.find((x) => x.id === "SHOK101B");
+  const m = c?.escena?.momento;
+  if (!shok || !m || m === "sin_cielo" || p.gastadas?.includes("SHOK101B") || p.chakra >= p.chakraMax * 0.75) return [];
+  const cck = hayHiru(m) ? shok.efectos.find((e) => /control de chakra/i.test(e.tipo))?.valor ?? 0 : 0;
+  const vel = hayYoru(m) ? shok.efectos.find((e) => /velocidad/i.test(e.tipo))?.valor ?? 0 : 0;
+  if (!cck && !vel) return [];
+  const aumento: Record<string, number> = { ...(cck ? { CCK: cck } : {}), ...(vel ? { velocidad: vel } : {}) };
+  moverAumento(p, aumento, 1);
+  p.efectos.push({ nombre: "Hinoiri", valor: cck || vel, nivel: null, turnos: 5, origen: "SHOK101B", tecnica: "Hinoiri", aumento });
+  p.gastadas = [...(p.gastadas ?? []), "SHOK101B"];
+  return [`${p.nombre} baja del 75 % de Chakra (Hinoiri): ${[cck ? `+${cck} de Control de Chakra` : "", vel ? `+${vel} de Velocidad` : ""].filter(Boolean).join(" y ")} durante 5 turnos.`];
+}
+
+/** Lo que la escena cambia en una técnica al lanzarla: Hiru/Yoru de los Shoku y el Daño de los Hoshigaki. */
+export function aplicarEscena(p: Participante, t: TecnicaLanzada, c?: Combate): string[] {
+  const notas: string[] = [];
+  const m = c?.escena?.momento;
+  const marcadas = t.efectos.filter((e) => e.valor === null && /^(hiru|yoru):/i.test(e.tipo.trim()));
+  if (marcadas.length) {
+    if (!m) notas.push(`${t.nombre}: sus efectos Hiru y Yoru dependen del momento del día; marca la escena (momento) para que el motor los aplique.`);
+    else {
+      const quedan: string[] = [];
+      for (const e of marcadas) {
+        const x = /^(hiru|yoru):\s*(-?\d+(?:[.,]\d+)?)\s+(.+)$/i.exec(e.tipo.trim());
+        const activo = x && (x[1]!.toLowerCase() === "hiru" ? hayHiru(m) : hayYoru(m));
+        const i = t.efectos.indexOf(e);
+        if (activo) {
+          t.efectos.splice(i, 1, { valor: Number(x[2]!.replace(",", ".")), tipo: x[3]! });
+          quedan.push(`${x[1]} ${x[2]} ${x[3]}`);
+        } else if (x) t.efectos.splice(i, 1);
+      }
+      notas.push(`${t.nombre} ${NOMBRE_MOMENTO[m]}: ${quedan.length ? quedan.join(", ") : "sin efecto Hiru ni Yoru"}.`);
+    }
+  }
+  const hosh = p.deEscena?.find((x) => x.id === "HOSH101B");
+  if (hosh && c?.escena?.bajoElAgua && dañoDe(t) > 0) {
+    const n = normal(t.naturaleza);
+    const vale = /taijutsu/.test(n) || elementoLanzada(t).includes("suiton") || modoArmaDe(t) === "empuñada";
+    const d = (hosh.efectos.find((e) => /^de dano$/.test(normal(e.tipo)))?.valor ?? 0) * dobleTiburon(p);
+    if (vale && d > 0) {
+      t.efectos.push({ valor: d, tipo: "de Daño" });
+      notas.push(`Same No Ketsumyaku bajo el agua: +${d} de Daño`);
+    }
+  }
+  return notas;
+}
+
+/**
+ * Sanshoku No Ganyaku (AKIM301E; Ivan, 18-12-2026: «si no está en el motor es que no»). Tres
+ * píldoras en orden: verde, amarilla y roja. Cada una llena la Gordura y da su bono ([MFUEx1] de
+ * Fuerza, [MFUEx1] de Velocidad, [MCCKx1] de Resistencia) y una especialidad que no tenga
+ * (la elige el jugador; si no, Claude) durante [MFUEx1] turnos. Al acabar pierde toda la
+ * Gordura; tras la roja, cae inconsciente. Una píldora nueva sustituye a la anterior.
+ */
+export const COLORES_PILDORA = ["verde", "amarilla", "roja"] as const;
+export function motivoPildora(p: Participante, color: string): string | null {
+  const i = COLORES_PILDORA.indexOf(normal(color).trim() as (typeof COLORES_PILDORA)[number]);
+  if (i < 0) return `Di qué píldora toma en «variante»: ${COLORES_PILDORA.join(", ")}.`;
+  if (!p.recursos?.Gordura) return `${p.nombre} no tiene Gordura: las píldoras son de los Akimichi.`;
+  const tomadas = p.pildoras ?? 0;
+  if (i !== tomadas) return tomadas >= 3 ? `${p.nombre} ya ha tomado las tres píldoras.` : `Las píldoras van en orden: ahora le toca la ${COLORES_PILDORA[tomadas]}.`;
+  return null;
+}
+export function tomarPildora(p: Participante, color: string, especialidad?: string): string[] {
+  const mal = motivoPildora(p, color);
+  if (mal) return [mal];
+  const i = COLORES_PILDORA.indexOf(normal(color).trim() as (typeof COLORES_PILDORA)[number]);
+  const notas: string[] = [];
+  const previa = p.efectos.find((e) => e.nombre === "Píldora");
+  if (previa) {
+    quitarPildora(p, previa);
+    p.efectos = p.efectos.filter((e) => e !== previa);
+  }
+  const atr = atributosEnCombate(p);
+  const turnos = Math.max(1, calcularFormula("MFUEx1", atr) ?? 1);
+  const g = recuperarRecurso(p, "Gordura", "todo");
+  const valor = calcularFormula(i === 2 ? "MCCKx1" : "MFUEx1", atr) ?? 0;
+  const aumento: Record<string, number> = i === 0 ? { FUE: valor } : i === 1 ? { velocidad: valor } : {};
+  moverAumento(p, aumento, 1);
+  if (i === 2) p.escudo = (p.escudo ?? 0) + valor;
+  const nueva = especialidad && !(p.especialidades ?? []).includes(especialidad) ? especialidad : undefined;
+  if (nueva) p.especialidades = [...(p.especialidades ?? []), nueva];
+  p.efectos.push({ nombre: "Píldora", valor, nivel: null, turnos, origen: "AKIM301E", tecnica: `Píldora ${COLORES_PILDORA[i]}`, ...(Object.keys(aumento).length ? { aumento } : {}), ...(nueva ? { especialidad: nueva } : {}) });
+  p.pildoras = i + 1;
+  const bono = i === 0 ? `+${valor} de Fuerza` : i === 1 ? `+${valor} de Velocidad` : `${valor} de Resistencia`;
+  notas.push(`Píldora ${COLORES_PILDORA[i]}: +${g} de Gordura (${p.recursos!.Gordura!.valor}), ${bono}${nueva ? ` y la especialidad ${nueva}` : ""} durante ${turnos} turnos${i === 2 ? "; al acabar cae inconsciente" : ""}.`);
+  if (!especialidad) notas.push("La píldora da también una especialidad que no tenga: la elige el jugador; si no dice, elígela tú y pásala en «con».");
+  return notas;
+}
+/** Quita lo que da una píldora (sin la Gordura ni la inconsciencia, que van al acabar). */
+export function quitarPildora(p: Participante, e: EfectoActivo): void {
+  if (e.aumento) moverAumento(p, e.aumento, -1);
+  if (e.tecnica === "Píldora roja" && p.escudo) p.escudo = Math.max(0, p.escudo - e.valor);
+  if (e.especialidad) p.especialidades = (p.especialidades ?? []).filter((x) => x !== e.especialidad);
+  delete e.aumento;
+}
+export function finDePildora(p: Participante, e: EfectoActivo): string[] {
+  quitarPildora(p, e);
+  const avisos = [`Se acaba la ${e.tecnica} de ${p.nombre}: pierde toda la Gordura${e.especialidad ? ` y la especialidad ${e.especialidad}` : ""}.`];
+  if (p.recursos?.Gordura) p.recursos.Gordura.valor = 0;
+  if (e.tecnica === "Píldora roja") {
+    p.efectos.push({ nombre: "Inconsciencia", valor: 1, nivel: null, turnos: null, origen: "AKIM301E", tecnica: "Píldora roja" });
+    avisos.push(`${p.nombre} pierde el conocimiento tras la tercera píldora.`);
+  }
+  return avisos;
+}
+
+/** Final del turno: Furor sin Senritsu se pierde; las mantenidas con «[-1] de Hidratación» la cobran. */
+export function recursosAlFinal(p: Participante): string[] {
+  const avisos: string[] = [];
+  const r = p.recursos;
+  if (!r) return avisos;
+  if (r.Furor && !p.senritsu && r.Furor.valor > 0) {
+    avisos.push(`${p.nombre} no ha tocado ningún Senritsu: pierde ${r.Furor.valor} cargas de Furor.`);
+    r.Furor.valor = 0;
+  }
+  p.senritsu = false;
+  // Hachimitsu No Kaifuku: «[1] de Enjambre Regenerado por Turno», hasta el máximo.
+  if (r.Enjambres) {
+    const n = p.mantenidas.reduce((s, m) => s + valorDe(m.efectos ?? [], /^de enjambres? regenerados? por turno$/), 0);
+    const g = n ? recuperarRecurso(p, "Enjambres", n) : 0;
+    if (g) avisos.push(`${p.nombre} regenera ${g} enjambre${g > 1 ? "s" : ""} (${r.Enjambres.valor}/${r.Enjambres.max}).`);
+  }
+  if (r.Hidratación) {
+    for (const m of [...p.mantenidas]) {
+      const coste = -(m.efectos ?? []).filter((e) => e.valor !== null && e.valor < 0 && /^de hidratacion$/.test(normal(e.tipo).trim())).reduce((s, e) => s + e.valor!, 0);
+      if (!coste) continue;
+      if (gastarRecurso(p, "Hidratación", coste)) {
+        desactivarMantenida(p, m.id);
+        avisos.push(`${p.nombre} no tiene Hidratación para mantener ${m.nombre}: se desactiva.`);
+      }
+    }
+  }
+  return avisos;
+}
+
+/** Da los bonos de una técnica recién lanzada a quien toque (ver BONOS). */
+export function darBonos(p: Participante, t: TecnicaLanzada, mantiene: boolean, c?: Combate, aliados?: Participante[]): string[] {
+  const notas: string[] = [];
+  for (const e of t.efectos) {
+    const b = claseBono(e);
+    if (!b || (b.para === "propio" && mantiene)) continue; // la mantenida propia se lee en vivo
+    const usos = /proximas (\d+) ofensivas/.exec(normal(e.tipo)) ?? (b.usos ? [, String(b.usos)] : null);
+    const turnos = b.turnos ?? (mantiene || usos ? null : b.para === "campo" ? valorDe(t.efectos, /^de turnos de duracion$/) || null : DURACION_BONO[t.id] ?? null);
+    const tipo = tipoNoDaño(e.tipo);
+    const bono: EfectoActivo = {
+      nombre: `Bono ${tipo ?? "de Daño"}`,
+      ...(tipo ? { tipo } : {}),
+      ...(b.resiste ? { resiste: b.resiste } : {}),
+      valor: e.valor!,
+      nivel: null,
+      turnos,
+      origen: t.id,
+      bono: b.a,
+      tecnica: t.nombre,
+      ...(mantiene ? { de: p.nombre } : {}),
+      ...(usos ? { usos: Number(usos[1]) } : {}),
+    };
+    const cuanto = `+${e.valor} ${tipo ?? "de Daño"}${b.a === "todos" ? "" : b.a === "ofensivas" ? ` en las próximas ${usos![1]} ofensivas` : ` a ${b.usos === 1 ? "la siguiente técnica " : ""}${b.a}`}`;
+    const dura = mantiene ? "mientras la mantenga" : usos ? "" : turnos ? `${turnos} turnos` : "hasta el final del combate";
+    if (b.para === "campo") {
+      if (c) c.campo = [...(c.campo ?? []).filter((x) => x.origen !== t.id), bono];
+      notas.push(`${t.nombre}: ${cuanto} para todos los que luchan${dura ? `, ${dura}` : ""}`);
+      continue;
+    }
+    const a = b.para === "propio" ? [p] : aliados?.length ? aliados : b.para === "aliados" && c ? c.participantes.filter((x) => delBandoPJ(c, x) === delBandoPJ(c, p)) : [p];
+    for (const q of a) q.efectos = [...q.efectos.filter((x) => !(x.bono && x.origen === t.id)), { ...bono }];
+    notas.push(`${t.nombre}: ${cuanto} para ${a.map((x) => x.nombre).join(", ")}${dura ? `, ${dura}` : ""}`);
+  }
+  // Ryōshi No Rakuin: la siguiente técnica que impacte deja la marca.
+  const marca = valorDe(t.efectos, /^de dano adicional recibido$/);
+  if (marca > 0) {
+    p.marca = { valor: marca, tecnica: t.nombre };
+    notas.push(`${t.nombre}: la siguiente técnica que impacte deja la marca (+${marca} de Daño de otras técnicas durante 3 turnos)`);
+  }
+  return notas;
+}
+
+export const dañoDe = (t: TecnicaLanzada) => t.efectos.filter((e) => e.valor !== null && esDaño(e.tipo)).reduce((s, e) => s + e.valor!, 0);
+export const resistenciaDe = (t: TecnicaLanzada) => valorDe(t.efectos, /^de resistencia$/);
+
+/** Normas 13.8: una técnica ofensiva con mejoras de Velocidad o Destreza tiene esa ventaja. */
+export const tieneVentajaVelocidad = (t: TecnicaLanzada) => valorDe(t.efectos, /^de (velocidad|destreza)$/) > 0;
