@@ -56,6 +56,22 @@ describe("turnos por el motor (Ivan, 18-12-2026)", () => {
     expect(c.ultimoCierre?.turno).toBe(1);
   });
 
+  it("las cosas pasan en el orden en que se narran: no se resuelve el jutsu antes que el kunai (Ivan, 19-12-2026)", () => {
+    const c = empezarCombate(pj, [ren]);
+    const kunai = tec("BUKI002R", "Ataque Arrojadizo", "Bukijutsu", 1, [[10, "de Daño"]]);
+    lanza(c, 0, kunai, "r1");
+    lanza(c, 0, fuuton, "r1");
+    const salto = resolverAtaque(c, "Takeo", "Ren", "ninguna", { respuesta: "r1", tecnica: "FUUT001R" });
+    expect(salto).toHaveProperty("motivo", expect.stringMatching(/orden en que se narran.*Ataque Arrojadizo/));
+    expect(resolverAtaque(c, "Takeo", "Ren", "ninguna", { respuesta: "r1" })).toMatchObject({ daño: 10 });
+    expect(resolverAtaque(c, "Takeo", "Ren", "ninguna", { respuesta: "r1" })).toMatchObject({ daño: 45 });
+    // Un ataque de NPC recién declarado (el PJ aún no ha reaccionado) no frena los siguientes.
+    const d = empezarCombate(pj, [ren]);
+    lanza(d, 1, katon, "r1");
+    lanza(d, 0, fuuton, "r0");
+    expect(resolverAtaque(d, "Takeo", "Ren", "ninguna", { respuesta: "r1" })).toMatchObject({ daño: 45 });
+  });
+
   it("al cerrar se reinician las acciones; un ataque del PJ sin resolver bloquea el cierre", () => {
     const c = empezarCombate(pj, [ren]);
     c.participantes[0]!.acciones = 3;

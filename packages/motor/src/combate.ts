@@ -293,6 +293,22 @@ export function conPendiente<T extends object>(
       motivo: `${p.tecnica.nombre} de ${atq.nombre} se acaba de declarar: ${obj.nombre} todavía no ha reaccionado. Cuéntale al jugador lo que le viene encima y termina tu respuesta; lo resuelves en la siguiente con la reacción que declare.`,
     };
   }
+  // Las cosas pasan en el orden en que se narran (Ivan, 19-12-2026): quien reacciona lo hace
+  // a cada ataque en ese orden, así que no se resuelve uno mientras quede otro anterior.
+  if (p && !p.resueltoContra.length) {
+    const lista = c.pendientes ?? [];
+    const antes = lista.slice(0, lista.indexOf(p)).find((q) => {
+      if (q.resueltoContra.length) return false;
+      const a = buscarParticipante(c, q.atacante);
+      if (!a || a.escapado || estaInconsciente(a)) return false;
+      return !(opciones.respuesta && q.respuesta === opciones.respuesta && !controlaJugador(c, a));
+    });
+    if (antes) {
+      return {
+        motivo: `Las cosas pasan en el orden en que se narran: antes va ${antes.tecnica.nombre} (${antes.tecnica.id}) de ${antes.atacante}. Resuélvelo primero contra su objetivo (atacante ${antes.atacante}, tecnica «${antes.tecnica.id}»): cada defensor reacciona a los ataques en ese mismo orden.`,
+      };
+    }
+  }
   const previa = atq.ultima;
   if (p) atq.ultima = p.tecnica;
   try {
