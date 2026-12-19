@@ -58,7 +58,15 @@ export interface PeticionNarrador {
   modelo?: Modelo;
   /** Lo que se guarda con la respuesta para volver a ponerlo en el historial (contexto-narrador.ts). */
   enviado?: Enviado;
+  /** Por defecto, ESFUERZO. */
+  esfuerzo?: Esfuerzo;
+  /** Réplica del modo conversación (conversacion.ts): no toca la caché del narrador. */
+  conversacion?: boolean;
+  /** Se llama tras guardar la respuesta (solo el servidor; no va a la API). */
+  alTerminar?: () => Promise<void>;
 }
+
+export type Esfuerzo = 'low' | 'medium' | 'high';
 
 export interface Uso {
   entrada: number;
@@ -119,7 +127,7 @@ export async function comprobarClave(apiKey: string): Promise<'ok' | 'no_valida'
 }
 
 export function crearNarrador(cliente = new Anthropic()): Narrador {
-  return async ({ sistema, mensajes, contexto, herramientas: iniciales = [], herramientasTras, modelo = MODELO }) => {
+  return async ({ sistema, mensajes, contexto, herramientas: iniciales = [], herramientasTras, modelo = MODELO, esfuerzo = ESFUERZO, conversacion: esConversacion = false }) => {
     let herramientas = iniciales;
     let porNombre = new Map(herramientas.map((h) => [h.definicion.name, h]));
     const conversacion: Anthropic.Beta.BetaMessageParam[] = contexto
@@ -130,7 +138,7 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
     const textos: string[] = [];
 
     for (let ronda = 0; ronda < MAX_RONDAS; ronda++) {
-      const respuesta = await pedir(cliente, modelo, sistema, conversacion, herramientas);
+      const respuesta = await pedir(cliente, modelo, sistema, conversacion, herramientas, 16000, esfuerzo);
       sumarUso(uso, respuesta.usage);
 
       if (respuesta.stop_reason === 'refusal') {
@@ -143,7 +151,8 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
       );
       if (respuesta.stop_reason !== 'tool_use' || usos.length === 0) {
         const texto = textos.join('\n\n');
-        if (!texto) throw new ErrorNarrador(502, 'Claude ha devuelto una respuesta vacía.');
+        // En una conversación, si el PJ hace algo que no es hablar, la réplica va vacía a propósito.
+        if (!texto && !esConversacion) throw new ErrorNarrador(502, 'Claude ha devuelto una respuesta vacía.');
         // La caché que usará el turno siguiente acaba en el mensaje del jugador:
         // es la que se mantiene viva (sin el contexto, que habrá cambiado).
         const mantenerCache = contexto
@@ -228,12 +237,13 @@ async function pedir(
   mensajes: Anthropic.Beta.BetaMessageParam[],
   herramientas: Herramienta[],
   maxTokens = 16000,
+  esfuerzo: Esfuerzo = ESFUERZO,
 ): Promise<Anthropic.Beta.BetaMessage> {
   try {
     return await cliente.beta.messages.create({
       model: modelo,
       max_tokens: maxTokens,
-      output_config: { effort: ESFUERZO },
+      output_config: { effort: esfuerzo },
       // Si un filtro de seguridad rechaza la petición, la API la repite con
       // otro modelo en la misma llamada. Haiku no tiene esta opción.
       ...(modelo !== MODELO_CONSULTAS ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
