@@ -77,6 +77,12 @@ export interface RespuestaNarrador {
   llamadas?: LlamadaHerramienta[];
   /** Modelo que ha contestado, para calcular el gasto. */
   modelo?: Modelo;
+  /**
+   * Repite la primera petición del turno (hasta el mensaje del jugador) con
+   * `max_tokens: 0`: solo lee la caché y le da otros 5 minutos (`cache-viva.ts`).
+   * Solo el narrador con `contexto` (Sesión y aprendizaje).
+   */
+  mantenerCache?: () => Promise<Uso>;
 }
 
 export type Narrador = (peticion: PeticionNarrador) => Promise<RespuestaNarrador>;
@@ -133,7 +139,12 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
       if (respuesta.stop_reason !== 'tool_use' || usos.length === 0) {
         const texto = textos.join('\n\n');
         if (!texto) throw new ErrorNarrador(502, 'Claude ha devuelto una respuesta vacía.');
-        return { texto, uso, llamadas, modelo };
+        // La caché que usará el turno siguiente acaba en el mensaje del jugador:
+        // es la que se mantiene viva (sin el contexto, que habrá cambiado).
+        const mantenerCache = contexto
+          ? () => mantener(cliente, modelo, sistema, conCacheAlFinal(mensajes), iniciales)
+          : undefined;
+        return { texto, uso, llamadas, modelo, ...(mantenerCache ? { mantenerCache } : {}) };
       }
 
       // Se devuelve el contenido completo (también el razonamiento) tal cual.
@@ -192,17 +203,31 @@ function conCacheAlFinal(mensajes: Anthropic.MessageParam[]): Anthropic.Beta.Bet
   return [...previos, { role: 'user', content: bloques }];
 }
 
+/** Petición sin respuesta (`max_tokens: 0`, sin stream): solo lee la caché y la renueva. */
+async function mantener(
+  cliente: Anthropic,
+  modelo: Modelo,
+  sistema: Anthropic.TextBlockParam[],
+  mensajes: Anthropic.Beta.BetaMessageParam[],
+  herramientas: Herramienta[],
+): Promise<Uso> {
+  const uso: Uso = { entrada: 0, salida: 0, cacheEscrita: 0, cacheLeida: 0 };
+  sumarUso(uso, (await pedir(cliente, modelo, sistema, mensajes, herramientas, 0)).usage);
+  return uso;
+}
+
 async function pedir(
   cliente: Anthropic,
   modelo: Modelo,
   sistema: Anthropic.TextBlockParam[],
   mensajes: Anthropic.Beta.BetaMessageParam[],
   herramientas: Herramienta[],
+  maxTokens = 16000,
 ): Promise<Anthropic.Beta.BetaMessage> {
   try {
     return await cliente.beta.messages.create({
       model: modelo,
-      max_tokens: 16000,
+      max_tokens: maxTokens,
       output_config: { effort: ESFUERZO },
       // Si un filtro de seguridad rechaza la petición, la API la repite con
       // otro modelo en la misma llamada. Haiku no tiene esta opción.

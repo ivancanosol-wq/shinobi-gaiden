@@ -7,6 +7,7 @@ import type { Datos, MensajeChat, PartidaCargada } from './datos.js';
 import { textoFicha } from './ficha-texto.js';
 import { pasivasDelPJ, textoPasivas } from './pasivas.js';
 import { gastoMicro } from './gasto.js';
+import { olvidarCache, vigilarCache } from './cache-viva.js';
 import { leerDocumento, leerNorma, leerTecnica } from './herramientas/documentos.js';
 import { comprobarBorrador, guardarFicha } from './herramientas/ficha.js';
 import { buscarSeccion, seccionesDe } from './documentos.js';
@@ -421,10 +422,19 @@ async function turnoSinBloqueo(
   previos: MensajeChat[],
 ): Promise<MensajeChat[]> {
   const peticion = await PETICIONES[modo](ctx, previos, contenido);
+  olvidarCache(ctx.jugadorId);
+  const inicioTurno = Date.now();
   const respuesta = await ctx.narrador(peticion);
   // Lo que ha costado este turno, para enseñárselo al jugador en Ajustes.
-  const micro = gastoMicro(respuesta.modelo ?? peticion.modelo ?? MODELO, respuesta.uso);
+  const modelo = respuesta.modelo ?? peticion.modelo ?? MODELO;
+  const micro = gastoMicro(modelo, respuesta.uso);
   await ctx.datos.sumarGasto(ctx.jugadorId, micro);
+  // Mientras la app siga abierta, la caché no caduca (cache-viva.ts, 19-12-2026).
+  if (respuesta.mantenerCache) {
+    vigilarCache(ctx.jugadorId, inicioTurno, respuesta.mantenerCache, (uso) =>
+      ctx.datos.sumarGasto(ctx.jugadorId, gastoMicro(modelo, uso)),
+    );
+  }
   return ctx.datos.guardarMensajes(ctx.partida.id, modo, [
     ...(inicio ? [] : [{ autor: 'JUGADOR' as const, contenido }]),
     {
