@@ -108,7 +108,9 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number }[];
+  /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
+  quieto?: string;
   efectos: EfectoActivo[];
   ultima: TecnicaLanzada | null;
   /** Técnica que acaba de lanzar como choque (reacción, 13.7): la que intercepta en resolver_ataque. Se borra al cerrar el turno. */

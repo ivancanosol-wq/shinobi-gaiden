@@ -14,6 +14,7 @@ import {
   sombraEn,
   sombrasDelSol,
   cambiarEscena,
+  finDeTurno,
   type TecnicaLanzada,
 } from "./combate.js";
 
@@ -114,5 +115,33 @@ describe("posiciones y escenario", () => {
     expect(enVuelo(p)).toBe(true);
     expect(p.cuerpoActual.velocidad).toBe(v + 3);
     expect(motivoRequisito(p, "Solo en vuelo", "Kōka No Hane")).toBeNull();
+  });
+
+  it("técnicas que dejan quieto a quien las usa (Ivan, 19-12-2026)", () => {
+    const c = combate({ x: 0, y: 30 });
+    const shikaku = c.participantes[0]!;
+    // Moverse antes de lanzar el Kagemane sí; después, ya no ese turno.
+    expect(mover(c, "Shikaku", { hacia: "Ren", segundos: 1 })).toHaveProperty("resumen");
+    registrarTecnica(shikaku, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[10, "de Rango"]]), { combate: c });
+    expect(mover(c, "Shikaku", { hacia: "Ren", segundos: 1 })).toMatchObject({ motivo: expect.stringMatching(/sombra/) });
+    finDeTurno(c);
+    expect(mover(c, "Shikaku", { hacia: "Ren", segundos: 1 })).toHaveProperty("resumen");
+    // Con Junbi (NARA101E) no se queda quieto.
+    shikaku.especialidades = ["NARA101E"];
+    registrarTecnica(shikaku, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[10, "de Rango"]]), { combate: c });
+    expect(mover(c, "Shikaku", { hacia: "Ren", segundos: 1 })).toHaveProperty("resumen");
+    // Mantenida que no deja moverse (Tatsumaki).
+    registrarTecnica(shikaku, tec("FUUT003R", "Tatsumaki No Jutsu", "Fuuton", 2, [[10, "de Daño por Turno"]]), { combate: c, porTurno: 30 });
+    expect(mover(c, "Shikaku", { hacia: "Ren", segundos: 1 })).toMatchObject({ motivo: expect.stringMatching(/Tatsumaki.*desactivar/) });
+  });
+
+  it("Kakuremino: Sigilo solo quieto; al moverse se deshace", () => {
+    const c = combate({ x: 0, y: 30 });
+    const shikaku = c.participantes[0]!;
+    const antes = shikaku.cuerpoActual.sigilo;
+    registrarTecnica(shikaku, tec("GENKAK", "Kakuremino No Jutsu", "Yin", 1, [[6, "de Sigilo mientras permanece inmóvil"]]), { combate: c, porTurno: 5 });
+    expect(shikaku.cuerpoActual.sigilo).toBe(antes + 6);
+    expect(mover(c, "Shikaku", { hacia: "Ren", segundos: 1 })).toMatchObject({ resumen: expect.stringMatching(/deshace Kakuremino/) });
+    expect(shikaku.cuerpoActual.sigilo).toBe(antes);
   });
 });

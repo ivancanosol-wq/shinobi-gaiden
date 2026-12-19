@@ -787,7 +787,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'mover',
       description:
-        'Alguien se mueve por el escenario (Ivan, 19-12-2026). Cada segundo del turno avanza hasta Velocidad/2 metros (normas 6.2); en un turno hay 3 segundos y el jugador elige en cuántos se mueve (segundos: 1 a 3), a la vez que usa técnicas o herramientas (no gasta acciones). hacia: se acerca a ese personaje (se queda a 1 m, cuerpo a cuerpo); alejarse_de: se aleja; o x, y: va a ese punto. metros: cuántos, si no son todos los que puede. sumergirse: true para meterse bajo el agua (solo dentro de un elemento agua), false para salir. Un golpe cuerpo a cuerpo necesita estar a 2 m o menos: mueve antes de resolverlo.',
+        'Alguien se mueve por el escenario (Ivan, 19-12-2026). Cada segundo del turno avanza hasta Velocidad/2 metros (normas 6.2); en un turno hay 3 segundos y el jugador elige en cuántos se mueve (segundos: 1 a 3), a la vez que usa técnicas o herramientas (no gasta acciones). hacia: se acerca a ese personaje (se queda a 1 m, cuerpo a cuerpo); alejarse_de: se aleja; o x, y: va a ese punto. metros: cuántos, si no son todos los que puede. sumergirse: true para meterse bajo el agua (solo dentro de un elemento agua), false para salir. Un golpe cuerpo a cuerpo necesita estar a 2 m o menos: mueve antes de resolverlo. El motor no deja moverse a quien está inmovilizado o mantiene o acaba de usar una técnica que le deja quieto (normas 13.11).',
       input_schema: esquema(
         {
           personaje: { type: 'string' },

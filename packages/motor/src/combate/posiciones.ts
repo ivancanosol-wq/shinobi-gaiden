@@ -36,9 +36,9 @@
  */
 import type { EfectoCalculado } from "../pasivas.js";
 import type { Combate, MomentoEscena, Participante, TecnicaLanzada } from "./base.js";
-import { buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
+import { abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { ajustarEscena } from "./medidores.js";
-import { formulaDe } from "./tecnicas.js";
+import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
 
@@ -278,7 +278,9 @@ export function mover(
   const p = buscarParticipante(c, nombre);
   if (!p) return { motivo: `«${nombre}» no está en el combate.` };
   if (!p.pos) return { motivo: `${p.nombre} no está colocado: primero escenario.` };
-  if (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0) return { motivo: `${p.nombre} está atrapado o inmovilizado: no se puede mover.` };
+  if (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || abrazoDe(p)) return { motivo: `${p.nombre} está atrapado o inmovilizado: no se puede mover.` };
+  const quieto = motivoQuieto(p);
+  if (quieto) return { motivo: quieto };
   const usados = p.segundosMovidos ?? 0;
   const seg = Math.floor(datos.segundos);
   if (seg < 1 || usados + seg > 3) return { motivo: `${p.nombre} ya se ha movido ${usados} de los 3 segundos del turno: le quedan ${3 - usados}.` };
@@ -316,9 +318,64 @@ export function mover(
   const aPJ = pj?.pos && pj !== p ? ` (a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre})` : "";
   // Trampas de rivales que pisa (trampas.ts).
   const saltos = pisarTrampas(c, p, desde, rng);
+  // «Mientras permanece inmóvil» (Kakuremino): al moverse se pierde.
+  const pierde = p.mantenidas.filter((m) => (m.efectos ?? []).some((e) => /mientras permanece inmovil/.test(normal(e.tipo))));
+  for (const m of pierde) desactivarMantenida(p, m.id);
   return {
-    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s. Le quedan ${3 - p.segundosMovidos} s de movimiento este turno.${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}`,
+    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s. Le quedan ${3 - p.segundosMovidos} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}`,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Técnicas que dejan quieto (Ivan, 19-12-2026: «las técnicas que inmovilicen o requieran
+// estar quieto se deberían aplicar»). A quien las sufre ya lo para el motor (Inmovilización,
+// un control que le gana —atrapado—, el Abrazo; la Parálisis le baja la Velocidad). Aquí, a
+// quien las usa, según su texto.
+// ---------------------------------------------------------------------------
+
+/** Mientras las mantiene no se mueve (hasta: solo hasta ese nivel). */
+export const QUIETO_MIENTRAS_MANTIENE: Record<string, { hasta?: number }> = {
+  AKIZ002R: {}, // Kyōdai Enketsu: «los dos deben quedarse inmóviles»
+  TERU002R: {}, // Suiryūdan: «mientras lo controla debe quedarse completamente inmóvil»
+  FUUT003R: {}, // Tatsumaki: «mientras está activo, el usuario no puede desplazarse»
+  SUIT301E: {}, // Suirō: «el usuario no puede moverse ni retirar la mano»
+  YIN001R: {}, // Sōtaishiki: «el usuario también queda con Velocidad 0 mientras lo mantiene»
+  MAKI202E: {}, // Nanoshibari: «el usuario debe mantener el último sello»
+  SHOK202E: {}, // Seikan Bakunen: «debe permanecer quieto manteniendo el último sello»
+  AMAG303E: {}, // Jubokko: «debe permanecer inmóvil»
+  SPBA302E: {}, // Senpō: Satsujin Namekuji: «debe permanecer quieto dentro del área»
+  RAKA002R: {}, // Utsugi: «posición estática»
+  GENMEI: { hasta: 2 }, // Meisai Gakure: «queda inmóvil» (nivel 3, a paso lento; 4, se mueve)
+};
+
+/** El turno en que las usa ya no se mueve más (antes, sí). */
+export const QUIETO_AL_USARLA: Record<string, { hasta?: number; salvo?: string; texto: string }> = {
+  NARA101B: { salvo: "NARA101E", texto: "mientras la sombra se desplaza no puede moverse de su sitio (Junbi lo evita)" },
+  AKIZ001R: { texto: "el hermano que impulsa no puede desplazarse durante la ejecución" },
+  ARAS302E: { texto: "dispara sin moverse del sitio" },
+  AMAG003R: { texto: "debe permanecer inmóvil y concentrado al menos 1 turno" },
+  MIRO303E: { texto: "el sellado se hace quieto y concentrado" },
+  GENHAR: { hasta: 3, texto: "el usuario no puede moverse (hasta el nivel 4)" },
+};
+
+const quietaPorVariante = (nombre: string) => /karorisora/i.test(nombre); // Kyahakugai: «el usuario debe quedarse inmóvil»
+
+/** Si una técnica suya no le deja moverse, el motivo. */
+export function motivoQuieto(p: Participante): string | null {
+  if (p.quieto) return `${p.nombre} no puede moverse este turno: ${p.quieto}.`;
+  const m = p.mantenidas.find((x) => {
+    const r = QUIETO_MIENTRAS_MANTIENE[x.id];
+    return (r && (r.hasta === undefined || (x.nivel ?? 0) <= r.hasta)) || quietaPorVariante(x.nombre);
+  });
+  return m ? `${p.nombre} mantiene ${m.nombre}, que no le deja moverse: tiene que deshacerla antes (desactivar_tecnica).` : null;
+}
+
+/** Al usar una técnica que deja quieto: ya no se mueve en lo que queda de turno. */
+export function quedarseQuieto(p: Participante, t: TecnicaLanzada): string[] {
+  const r = QUIETO_AL_USARLA[t.id];
+  if (!r || (r.hasta !== undefined && t.nivel > r.hasta) || (r.salvo && (p.especialidades ?? []).includes(r.salvo))) return [];
+  p.quieto = `${t.nombre}: ${r.texto}`;
+  return [`${p.nombre} no se mueve en lo que queda de turno (${r.texto})`];
 }
 
 /** Empuje: aleja al golpeado X metros de quien le golpea. */

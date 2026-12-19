@@ -245,6 +245,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 19 de diciembre (motor, trampas y emboscadas):** trampas en el escenario con dueño, zona, carga y activación (al pisar o a distancia); un turno para ponerlas, tantas como munición del Kit; Sigilo de la víctima contra la trampa y golpe inadvertido; Tetsubishi que se clavan cada turno; emboscada sin iniciativa, con Sigilo del que llega contra el oculto (normas 13.12).
 
+**Decisión del 19 de diciembre (motor, técnicas que dejan quieto):** el motor no deja moverse a quien mantiene una técnica que lo exige ni, el resto del turno, a quien usa una que pide estar quieto (Kagemane sin Junbi, meditar con Senjutsu…); Kakuremino se deshace al moverse (normas 13.11).
+
 **Decisión del 19 de diciembre (ritmo del narrador):** la 1.11 lleva cinco ejemplos de bien y mal sacados de una partida real, y el narrador recibe un recordatorio corto de la 1.11 detrás del último mensaje del jugador. Lo que escribe el jugador no se repite ni se reescribe (se sigue desde ahí) y no se inventa nada del PJ.
 
 **Decisión del 19 de diciembre (modo conversación):** el narrador abre las conversaciones largas con `empezar_conversacion` (NPC presentes, sentido y objetivo con su final). Mientras dura, contesta Sonnet con un prompt pequeño (los NPC, el PJ en breve, la escena y normas 1.10 y 1.11), sin normas de juego. Se cierra al cumplirse o fallar el objetivo, con una despedida, si el PJ hace algo que no es hablar (lo contesta el narrador) o a las 12 réplicas; el resumen queda como hecho de los NPC y el narrador lo lee al volver.
