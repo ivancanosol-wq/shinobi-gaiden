@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { historialParaClaude, ventanaDeHistorial } from './chat.js';
 import type { Enviado } from './contexto-narrador.js';
+import { RECORDATORIO_RITMO } from './prompts.js';
 import { ErrorNarrador, type Narrador, type PeticionNarrador } from './claude.js';
 import type { Datos, DatosJugador, FichaNueva, MensajeChat, PartidaCargada } from './datos.js';
 import type { PeticionRedactor } from './redactor.js';
@@ -572,7 +573,9 @@ describe('servidor', () => {
     const pet2 = peticiones.at(-1)!;
     const enHistorial = pet2.mensajes.filter((m) => m.role === 'system').map((m) => String(m.content));
     expect(enHistorial).toHaveLength(1);
-    expect(enHistorial[0]).toBe(pet.contexto);
+    // El recordatorio de ritmo va al final de cada turno, pero no se guarda en el historial.
+    expect(pet.contexto!.endsWith(RECORDATORIO_RITMO)).toBe(true);
+    expect(enHistorial[0]).toBe(pet.contexto!.slice(0, -RECORDATORIO_RITMO.length).trimEnd());
     expect(pet2.mensajes.map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user']);
     expect(pet2.contexto ?? '').not.toContain('<ficha_del_pj>');
     // Si cambia el Chakra, solo va esa línea.

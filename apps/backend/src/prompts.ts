@@ -224,6 +224,18 @@ export interface ContextoNarrador {
   guias?: string[];
 }
 
+/**
+ * Recordatorio de ritmo (normas 1.11) al final del contexto, justo detrás del último
+ * mensaje del jugador: es lo último que lee el narrador antes de escribir (19-12-2026).
+ */
+export const RECORDATORIO_RITMO = `<antes_de_responder>
+Responde solo a lo que acaba de hacer o decir el PJ (normas 1.11, con sus ejemplos):
+- Para en el primer momento en que el PJ pueda reaccionar. Sin saltar el tiempo ni cambiar de escena si el jugador no lo ha dicho.
+- Si un NPC habla, dice lo suyo y espera.
+- No repitas ni reescribas lo que escribió el jugador: sigue desde ahí. No inventes nada del PJ: ni palabras, ni gestos, ni lo que piensa o siente.
+- Acaba en la situación abierta, sin lista de opciones.
+</antes_de_responder>`;
+
 export async function sistemaSesion(ctx: ContextoNarrador): Promise<Anthropic.TextBlockParam[]> {
   const secciones = await seccionesDe(ctx.rutaDocs, 'normas-juego-shinobi.md');
   const texto = (id: string) => secciones.find((s) => s.id === id)?.texto ?? '';

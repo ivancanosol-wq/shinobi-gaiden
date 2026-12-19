@@ -15,7 +15,7 @@ import { buscarSeccion, seccionesDe } from './documentos.js';
 import type { DatosSesion, EntradaDiario } from './datos-sesion.js';
 import { diarioParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type Antecedentes, type MisionDiario } from './memoria.js';
 import { herramientasSesion, RANGO_MOTOR } from './herramientas/sesion.js';
-import { aperturaCreacion, partesSesion, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
+import { aperturaCreacion, partesSesion, RECORDATORIO_RITMO, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
 import { estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
 
@@ -360,7 +360,8 @@ async function peticionSesion(
   const nuevo = contextoNuevo(await partesSesion(datosNarrador), sabe, combate ? ['ficha'] : []);
   // El estado del combate cambia cada turno: va siempre, el último, y no se guarda.
   const textoCombate = combate ? `<combate>\nTurno ${combate.turno}:\n${estadoCombate(combate)}\n</combate>` : '';
-  const contexto = [nuevo?.texto, textoCombate].filter(Boolean).join('\n\n');
+  // El recordatorio de ritmo (normas 1.11) va siempre el último y no se guarda con la respuesta.
+  const contexto = [nuevo?.texto, textoCombate, RECORDATORIO_RITMO].filter(Boolean).join('\n\n');
   const todas = [
     ...herramientasSesion({ sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs }),
     leerNorma(ctx.rutaDocs, 'normas-juego-shinobi.md'),
