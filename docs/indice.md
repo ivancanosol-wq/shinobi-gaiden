@@ -139,7 +139,7 @@ Leer un documento lo trae entero, así que se lee lo mínimo y en este orden:
 3. Las normas no se releen enteras en cada sesión. Para una duda concreta se usa `project_search` con el nombre de la regla; se lee el documento completo solo si la búsqueda no basta.
 4. Para una sola técnica basta `project_search` con su nombre. Para montar una ficha se lee el archivo del clan entero.
 
-Al terminar cada misión, `terminar_mision` guarda el resumen y las notas secretas; los NPC y los hechos se guardan durante la misión con `guardar_npc`, `cambiar_vinculo` y `anotar_historia`.
+Al terminar cada misión, `terminar_mision` guarda el resumen y las notas secretas; los NPC y los hechos se guardan durante la misión con `guardar_npc`, `cambiar_vinculo` y las notas `<anotar>`.
 
 ---
 

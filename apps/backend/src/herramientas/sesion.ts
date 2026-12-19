@@ -1170,6 +1170,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         notas: { type: 'string', description: 'Secretos, planes, nivel y técnicas: solo para ti' },
         conocido: { type: 'boolean', description: 'true si el PJ ya lo conoce; false si aún no ha aparecido ante él (por ejemplo, un villano que preparas)' },
         sexo: { type: 'string', enum: ['masculino', 'femenino'], description: 'Algunas técnicas cambian según el sexo de quien las lanza (Kamizuru)' },
+        alias: { type: 'array', items: { type: 'string' }, description: 'Cómo le llama el PJ o la gente además de su nombre («papá», «el viejo», «sensei», «la Quinta»): el servidor lo usa para pasarte su ficha cuando se le nombra' },
         combate: { ...ESQUEMA_NUMEROS, description: 'Atributos (0-100) y cuerpo de su ficha (normas 16), para que el motor lo use en combate. Pásalo si puede combatir.' },
         pacto: {
           type: 'string',
@@ -1218,6 +1219,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ...(numerosDe(d.combate) ? { combate: d.combate } : existente?.ficha.combate ? { combate: existente.ficha.combate } : {}),
           ...(pacto && papel === 'titular_pacto' ? { pacto } : {}),
           ...(d.sexo === 'masculino' || d.sexo === 'femenino' ? { sexo: d.sexo } : typeof existente?.ficha.sexo === 'string' ? { sexo: existente.ficha.sexo } : {}),
+          ...(Array.isArray(d.alias) && d.alias.some((a) => typeof a === 'string' && a.trim())
+            ? { alias: (d.alias as unknown[]).filter((a): a is string => typeof a === 'string' && Boolean(a.trim())).map((a) => a.trim()).slice(0, 6) }
+            : Array.isArray(existente?.ficha.alias) ? { alias: existente.ficha.alias } : {}),
         },
       });
       ctx.estado.npcs = [guardado, ...ctx.estado.npcs.filter((n) => n.id !== guardado.id)];
@@ -1337,7 +1341,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         else if (accion === 'recibir') {
           if (cantidad > 10) throw new Error('Como mucho 10 de golpe.');
           const o = buscarObjeto(await catalogoTienda(ctx.rutaDocs), nombre);
-          if (!o) throw new Error(`«${nombre}» no está en objetos.md: solo se reciben objetos del catálogo. Lo demás va en la narración o en anotar_historia.`);
+          if (!o) throw new Error(`«${nombre}» no está en objetos.md: solo se reciben objetos del catálogo. Lo demás va en la narración o en una nota <anotar>.`);
           nombreFinal = o.nombre;
           inv = recibirObjetos(antes, o, cantidad).inventario;
         } else throw new Error('accion debe ser gastar, perder o recibir');
@@ -1352,40 +1356,6 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       await ctx.sesion.actualizarFicha(ctx.partida.id, { datos });
       f.datos = datos as typeof f.datos;
       return { objeto: nombreFinal, accion, cantidad, quedan: unidadesDe(inv, nombreFinal) };
-    },
-  };
-
-  const historia: Herramienta = {
-    definicion: {
-      name: 'anotar_historia',
-      description:
-        'Anota en la memoria de la partida un hecho importante para no perder el hilo entre sesiones (normas 19): qué ha pasado, decisiones del PJ, cómo avanza un gancho de sus orígenes, tramas abiertas. Si el hecho tiene que ver con NPC importantes, pon sus nombres en personajes: así se guarda con ellos y lo verás al consultar su ficha cuando vuelvan a salir. Los hechos generales (sin personajes) son los que lees al empezar la sesión.',
-      input_schema: esquema({ resumen: { type: 'string' }, personajes: { type: 'array', items: { type: 'string' } } }),
-      strict: true,
-    },
-    async ejecutar(e) {
-      const resumen = texto((e as { resumen?: unknown })?.resumen, 'resumen');
-      const pedidos = (e as { personajes?: unknown })?.personajes;
-      // Solo se liga a NPC importantes ya guardados (con su nombre exacto): si no,
-      // el hecho no saldría nunca, porque consultar_npc solo conoce a esos.
-      const nombres = (Array.isArray(pedidos) ? pedidos : []).map((n) => String(n).trim()).filter(Boolean);
-      const personajes: string[] = [];
-      const sinFicha: string[] = [];
-      for (const n of nombres) {
-        const x = ctx.estado.npcs.find((npc) => npc.nombre.toLowerCase() === n.toLowerCase());
-        if (x) {
-          if (!personajes.includes(x.nombre)) personajes.push(x.nombre);
-        } else if (!sinFicha.includes(n)) sinFicha.push(n);
-      }
-      await ctx.sesion.anotarHistoria(ctx.partida.id, fechaMundo(ctx.partida), resumen, personajes);
-      if (personajes.length === 0) ctx.estado.historia.push({ fechaMundo: fechaMundo(ctx.partida), resumen });
-      return {
-        anotado: true,
-        ...(personajes.length ? { ligadoA: personajes } : {}),
-        ...(sinFicha.length
-          ? { aviso: `Sin ficha de NPC importante: ${sinFicha.join(', ')}. ${personajes.length ? 'No se ha ligado a ellos.' : 'Se guarda como hecho general.'} Si son importantes, guárdalos con guardar_npc.` }
-          : {}),
-      };
     },
   };
 
@@ -1414,7 +1384,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'consultar_npc',
       description:
-        'Devuelve la ficha actualizada de un NPC importante (descripción, notas secretas, rango, estado y Vínculo con el PJ) y los hechos anotados con él en toda la partida. Consúltala antes de sacar a un NPC en escena, o al empezar la escena si ya sabes qué personajes van a salir, para que sea coherente con lo ya contado.',
+        'Devuelve la ficha actualizada de un NPC importante (descripción, notas secretas, rango, estado y Vínculo con el PJ) y los hechos anotados con él en toda la partida. Los que se nombran en el mensaje del jugador o en tu última narración ya te llegan solos en <npcs_en_escena>: úsala solo para sacar a otro que aún no está ahí, antes de que salga, para que sea coherente con lo ya contado.',
       input_schema: esquema({ nombres: { type: 'array', items: { type: 'string' } } }),
       strict: true,
     },
@@ -1447,7 +1417,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [tirar, prueba, recursos, pasarDias, usarTecnica, tecnicaNpc, ...herramientasCombate(ctx), empezar, rangoMision, terminar, npc, consultar, vinculo, bingo, inventario, historia, muerte];
+  return [tirar, prueba, recursos, pasarDias, usarTecnica, tecnicaNpc, ...herramientasCombate(ctx), empezar, rangoMision, terminar, npc, consultar, vinculo, bingo, inventario, muerte];
 }
 
 /**
@@ -1486,4 +1456,33 @@ function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: 
 function valorEfecto(efectos: { valor: number | null; tipo: string }[], re: RegExp): number {
   const n = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   return efectos.filter((x) => x.valor !== null && re.test(n(x.tipo))).reduce((acc, x) => acc + x.valor!, 0);
+}
+
+/**
+ * Lo que el narrador anota para no perder el hilo (normas 1.5 y 19), escrito en su
+ * propio texto con la marca `<anotar personajes="A, B">hecho</anotar>` en vez de con
+ * una herramienta: así no gasta una ronda más (decisión de Ivan, 19-12-2026; antes,
+ * anotar_historia, en 29 de cada 32 respuestas). El servidor guarda cada nota y la
+ * quita del texto que ve el jugador. Si un hecho toca a NPC importantes guardados, se
+ * liga a ellos (sale con consultar_npc cuando vuelven); si no, es un hecho general.
+ */
+export async function guardarNotas(ctx: ContextoHerramientas, textoNarrador: string): Promise<string> {
+  const MARCA = /<anotar(?:\s+personajes\s*=\s*"([^"]*)")?\s*>([\s\S]*?)<\/anotar>/g;
+  for (const [, lista, contenido] of textoNarrador.matchAll(MARCA)) {
+    const resumen = (contenido ?? '').trim();
+    if (!resumen) continue;
+    const personajes: string[] = [];
+    for (const n of (lista ?? '').split(',').map((x) => x.trim()).filter(Boolean)) {
+      const x = ctx.estado.npcs.find((npc) => npc.nombre.toLowerCase() === n.toLowerCase());
+      if (x && !personajes.includes(x.nombre)) personajes.push(x.nombre);
+    }
+    await ctx.sesion.anotarHistoria(ctx.partida.id, fechaMundo(ctx.partida), resumen, personajes);
+    if (personajes.length === 0) ctx.estado.historia.push({ fechaMundo: fechaMundo(ctx.partida), resumen });
+  }
+  return textoNarrador
+    .replace(MARCA, '')
+    .replace(/<\/?anotar[^>]*>/g, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }

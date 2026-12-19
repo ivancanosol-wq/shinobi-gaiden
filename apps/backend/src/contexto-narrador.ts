@@ -20,6 +20,7 @@ export const PARTES = [
   ['origenes', 'origenes'],
   ['mision', 'mision'],
   ['npcs', 'npcs'],
+  ['escena', 'npcs_en_escena'],
   ['diario', 'diario'],
   ['historia', 'historia'],
   ['guia', 'guia_del_momento'],
