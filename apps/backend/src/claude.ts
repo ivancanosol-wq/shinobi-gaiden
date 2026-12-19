@@ -1,5 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 
+import type { Enviado } from './contexto-narrador.js';
+
 import { problemaDeEntrada } from './validar-entrada.js';
 
 /**
@@ -37,7 +39,8 @@ export class ErrorHerramienta extends Error {}
 export interface PeticionNarrador {
   /** Bloques de sistema: primero lo fijo (con caché), después lo que cambia. */
   sistema: Anthropic.TextBlockParam[];
-  mensajes: Anthropic.MessageParam[];
+  /** Puede llevar mensajes de sistema: el contexto que leyó Claude en turnos anteriores. */
+  mensajes: Anthropic.Beta.BetaMessageParam[];
   /**
    * Lo que cambia en cada turno (estado de la partida). Va como mensaje de sistema
    * detrás del último mensaje del jugador, no en `sistema`: si fuera delante de la
@@ -53,6 +56,8 @@ export interface PeticionNarrador {
   herramientasTras?: () => Herramienta[];
   /** Por defecto, MODELO. */
   modelo?: Modelo;
+  /** Lo que se guarda con la respuesta para volver a ponerlo en el historial (contexto-narrador.ts). */
+  enviado?: Enviado;
 }
 
 export interface Uso {
@@ -191,7 +196,7 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
  * encuentra ahí la conversación ya guardada y solo escribe lo nuevo, aunque el
  * contexto que va detrás haya cambiado.
  */
-function conCacheAlFinal(mensajes: Anthropic.MessageParam[]): Anthropic.Beta.BetaMessageParam[] {
+function conCacheAlFinal(mensajes: Anthropic.Beta.BetaMessageParam[]): Anthropic.Beta.BetaMessageParam[] {
   const previos = mensajes.slice(0, -1) as Anthropic.Beta.BetaMessageParam[];
   const ultimo = mensajes.at(-1);
   if (!ultimo || ultimo.role !== 'user') return mensajes as Anthropic.Beta.BetaMessageParam[];

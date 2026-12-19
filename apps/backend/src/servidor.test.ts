@@ -5,6 +5,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } fro
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { historialParaClaude, ventanaDeHistorial } from './chat.js';
+import type { Enviado } from './contexto-narrador.js';
 import { ErrorNarrador, type Narrador, type PeticionNarrador } from './claude.js';
 import type { Datos, DatosJugador, FichaNueva, MensajeChat, PartidaCargada } from './datos.js';
 import type { PeticionRedactor } from './redactor.js';
@@ -124,6 +125,7 @@ describe('servidor', () => {
   const npcsGuardados: { nombre: string; rango: string; ficha: Record<string, unknown> }[] = [];
   let contextoFalso: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
   let fallo: ErrorNarrador | null = null;
+  const enviadosGuardados = new Map<string, Enviado>();
 
   const datos: Datos = {
     async partidaDe(jugadorId) {
@@ -132,6 +134,10 @@ describe('servidor', () => {
     },
     async mensajes(partidaId, modo) {
       return [...(guardados.get(`${partidaId}/${modo}`) ?? [])];
+    },
+    async enviados(partidaId, modo) {
+      const pre = `${partidaId}/${modo}/`;
+      return Object.fromEntries([...enviadosGuardados].filter(([k]) => k.startsWith(pre)).map(([k, v]) => [k.slice(pre.length), v]));
     },
     async jugador(id) {
       return jugadores.get(id) ?? null;
@@ -164,6 +170,10 @@ describe('servidor', () => {
     },
     async guardarMensajes(partidaId, modo, nuevos) {
       const lista = guardados.get(`${partidaId}/${modo}`) ?? [];
+      nuevos.forEach((m, i) => {
+        const e = (m.interno as { enviado?: Enviado } | undefined)?.enviado;
+        if (e) enviadosGuardados.set(`${partidaId}/${modo}/m${lista.length + i}`, e);
+      });
       const creados = nuevos.map((m, i) => ({
         id: `m${lista.length + i}`,
         autor: m.autor,
@@ -557,6 +567,21 @@ describe('servidor', () => {
     expect(pet.sistema[0]!.text).toContain('<normas_basicas_del_narrador>');
     expect(pet.sistema).toHaveLength(1);
     expect(pet.contexto).toContain('<ficha_del_pj>');
+    // El turno siguiente no repite la ficha: ya va en la conversación, delante de la respuesta.
+    expect((await pedir('/chat/SESION/mensajes', token, 'POST', { contenido: 'Miro alrededor' })).statusCode).toBe(200);
+    const pet2 = peticiones.at(-1)!;
+    const enHistorial = pet2.mensajes.filter((m) => m.role === 'system').map((m) => String(m.content));
+    expect(enHistorial).toHaveLength(1);
+    expect(enHistorial[0]).toBe(pet.contexto);
+    expect(pet2.mensajes.map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user']);
+    expect(pet2.contexto ?? '').not.toContain('<ficha_del_pj>');
+    // Si cambia el Chakra, solo va esa línea.
+    (p.ficha as unknown as { chakraActual: number }).chakraActual -= 3;
+    await pedir('/chat/SESION/mensajes', token, 'POST', { contenido: 'Sigo' });
+    const pet3 = peticiones.at(-1)!;
+    expect(pet3.contexto).toContain('<ficha_del_pj solo_cambios="sí">');
+    expect(pet3.contexto).toMatch(/Chakra: \d+ \/ \d+/);
+    expect(pet3.contexto).not.toContain('ATRIBUTOS');
     // Con una misión a medias no se abre otra: se sigue donde se dejó.
     p.misionActiva = { enPausaExamen: false };
     const antes = peticiones.length;
