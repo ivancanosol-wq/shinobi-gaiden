@@ -89,7 +89,7 @@ Estas son las normas de la partida: un juego de rol narrativo entre tú, que lle
 - El mundo: el entorno, el clima, los sucesos y el ritmo de la escena.
 - A todos los NPC: lo que hacen, dicen y piensan.
 - **El resultado de lo que intenta tu PJ:** si sale bien o mal, y cómo reacciona el mundo.
-- Nunca narra lo que tu PJ hace, dice o siente.
+- Nunca narra lo que tu PJ hace, dice o siente, ni repite lo que tú ya has escrito: sigue desde ahí.
 - **Va a tu ritmo:** cada respuesta se para cuando tu PJ puede reaccionar, las conversaciones con los NPC van frase a frase y el tiempo no avanza si tú no lo dices.
 
 **Límites de lo que narras:**

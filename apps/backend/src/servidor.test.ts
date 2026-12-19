@@ -5,7 +5,9 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } fro
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { historialParaClaude, ventanaDeHistorial } from './chat.js';
-import { ErrorNarrador, type Narrador, type PeticionNarrador } from './claude.js';
+import type { Enviado } from './contexto-narrador.js';
+import { RECORDATORIO_RITMO } from './prompts.js';
+import { ErrorNarrador, type Narrador, type PeticionNarrador, type RespuestaNarrador } from './claude.js';
 import type { Datos, DatosJugador, FichaNueva, MensajeChat, PartidaCargada } from './datos.js';
 import type { PeticionRedactor } from './redactor.js';
 import type { ContextoSesion } from './datos-sesion.js';
@@ -124,6 +126,7 @@ describe('servidor', () => {
   const npcsGuardados: { nombre: string; rango: string; ficha: Record<string, unknown> }[] = [];
   let contextoFalso: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
   let fallo: ErrorNarrador | null = null;
+  const enviadosGuardados = new Map<string, Enviado>();
 
   const datos: Datos = {
     async partidaDe(jugadorId) {
@@ -132,6 +135,10 @@ describe('servidor', () => {
     },
     async mensajes(partidaId, modo) {
       return [...(guardados.get(`${partidaId}/${modo}`) ?? [])];
+    },
+    async enviados(partidaId, modo) {
+      const pre = `${partidaId}/${modo}/`;
+      return Object.fromEntries([...enviadosGuardados].filter(([k]) => k.startsWith(pre)).map(([k, v]) => [k.slice(pre.length), v]));
     },
     async jugador(id) {
       return jugadores.get(id) ?? null;
@@ -164,6 +171,10 @@ describe('servidor', () => {
     },
     async guardarMensajes(partidaId, modo, nuevos) {
       const lista = guardados.get(`${partidaId}/${modo}`) ?? [];
+      nuevos.forEach((m, i) => {
+        const e = (m.interno as { enviado?: Enviado } | undefined)?.enviado;
+        if (e) enviadosGuardados.set(`${partidaId}/${modo}/m${lista.length + i}`, e);
+      });
       const creados = nuevos.map((m, i) => ({
         id: `m${lista.length + i}`,
         autor: m.autor,
@@ -176,10 +187,14 @@ describe('servidor', () => {
   };
 
   let lento = 0;
+  /** Respuestas preparadas, en orden; si no hay, la de prueba. */
+  const guion: ((p: PeticionNarrador) => Promise<RespuestaNarrador>)[] = [];
   const narrador: Narrador = async (p) => {
     peticiones.push(p);
     if (lento) await new Promise((r) => setTimeout(r, lento));
     if (fallo) throw fallo;
+    const preparada = guion.shift();
+    if (preparada) return preparada(p);
     return { texto: 'Respuesta de prueba', uso: { entrada: 1, salida: 1, cacheEscrita: 0, cacheLeida: 0 } };
   };
 
@@ -557,12 +572,90 @@ describe('servidor', () => {
     expect(pet.sistema[0]!.text).toContain('<normas_basicas_del_narrador>');
     expect(pet.sistema).toHaveLength(1);
     expect(pet.contexto).toContain('<ficha_del_pj>');
+    // El turno siguiente no repite la ficha: ya va en la conversación, delante de la respuesta.
+    expect((await pedir('/chat/SESION/mensajes', token, 'POST', { contenido: 'Miro alrededor' })).statusCode).toBe(200);
+    const pet2 = peticiones.at(-1)!;
+    const enHistorial = pet2.mensajes.filter((m) => m.role === 'system').map((m) => String(m.content));
+    expect(enHistorial).toHaveLength(1);
+    // El recordatorio de ritmo va al final de cada turno, pero no se guarda en el historial.
+    expect(pet.contexto!.endsWith(RECORDATORIO_RITMO)).toBe(true);
+    expect(enHistorial[0]).toBe(pet.contexto!.slice(0, -RECORDATORIO_RITMO.length).trimEnd());
+    expect(pet2.mensajes.map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user']);
+    expect(pet2.contexto ?? '').not.toContain('<ficha_del_pj>');
+    // Si cambia el Chakra, solo va esa línea.
+    (p.ficha as unknown as { chakraActual: number }).chakraActual -= 3;
+    await pedir('/chat/SESION/mensajes', token, 'POST', { contenido: 'Sigo' });
+    const pet3 = peticiones.at(-1)!;
+    expect(pet3.contexto).toContain('<ficha_del_pj solo_cambios="sí">');
+    expect(pet3.contexto).toMatch(/Chakra: \d+ \/ \d+/);
+    expect(pet3.contexto).not.toContain('ATRIBUTOS');
     // Con una misión a medias no se abre otra: se sigue donde se dejó.
     p.misionActiva = { enPausaExamen: false };
     const antes = peticiones.length;
     expect((await pedir('/chat/SESION/iniciar', token, 'POST')).json().mensajes).toEqual([]);
     expect(peticiones.length).toBe(antes);
     p.misionActiva = null;
+  });
+
+  it('Modo conversación: contesta Sonnet con los NPC de la escena y, si el PJ actúa, vuelve el narrador', async () => {
+    const p = partidas.get('jugador-1')!;
+    p.ficha = fichaBase;
+    const mision = { id: 'mc', tipo: 'NORMAL', rangoInicial: 'D', rangoFinal: null, estado: {} as Record<string, unknown> };
+    contextoFalso = {
+      mision: mision as unknown as ContextoSesion['mision'],
+      marcaBingo: 0,
+      historia: [],
+      diario: [],
+      antecedentes: null,
+      npcs: [
+        { id: 'a', nombre: 'Shikaro Nara', papel: 'otro', rango: 'JONIN', vinculo: 10, estado: 'VIVO', ficha: { descripcion: 'Padre del PJ, líder del clan' } },
+        { id: 'b', nombre: 'Kagemaru Nara', papel: 'villano', rango: 'JONIN', vinculo: 5, estado: 'VIVO', ficha: { descripcion: 'Tío del PJ' } },
+      ],
+    };
+    // 1. El narrador abre la conversación.
+    guion.push(async (pet) => {
+      const h = pet.herramientas!.find((x) => x.definicion.name === 'empezar_conversacion')!;
+      expect(h.definicion.strict).toBe(false);
+      await expect(h.ejecutar({ personajes: ['Nadie'], escena: 'e', sentido: 's', objetivo: 'o' })).rejects.toThrow(/Sin ficha/);
+      await h.ejecutar({
+        personajes: ['Shikaro Nara', 'kagemaru nara'],
+        escena: 'Porche de la casa Nara, de noche.',
+        sentido: 'Padre e hijo; el padre sospecha de Kagemaru.',
+        objetivo: 'Que Takeo le cuente lo del haori verde; termina si lo cuenta, se niega o se va.',
+      });
+      return { texto: '—¿Juegas? —dice tu padre.', uso: { entrada: 1, salida: 1, cacheEscrita: 0, cacheLeida: 0 } };
+    });
+    expect((await pedir('/chat/SESION/mensajes', token, 'POST', { contenido: 'Me siento con mi padre' })).statusCode).toBe(200);
+    expect(mision.estado.conversacion).toEqual(expect.objectContaining({ personajes: ['Shikaro Nara', 'Kagemaru Nara'], replicas: 0 }));
+    // 2. La réplica la da Sonnet, con un prompt pequeño y sin herramientas de juego.
+    expect((await pedir('/chat/SESION/mensajes', token, 'POST', { contenido: 'Muevo la torre.' })).statusCode).toBe(200);
+    const charla = peticiones.at(-1)!;
+    expect(charla.modelo).toBe('claude-sonnet-5-5');
+    expect(charla.esfuerzo).toBe('low');
+    expect(charla.herramientas!.map((h) => h.definicion.name)).toEqual(['terminar_conversacion']);
+    const sistema = charla.sistema.map((b) => b.text).join('\n');
+    for (const t of ['Shikaro Nara', 'Kagemaru Nara', 'haori verde', 'Porche', '### 1.11']) expect(sistema).toContain(t);
+    expect(sistema).not.toContain('<normas_basicas_del_narrador>');
+    // La charla empieza en el turno que la abrió: el mensaje del jugador y la apertura del narrador.
+    expect(charla.mensajes.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+    // 3. El PJ hace algo que no es hablar: se cierra y el mismo mensaje lo contesta el narrador.
+    guion.push(async (pet) => {
+      const h = pet.herramientas!.find((x) => x.definicion.name === 'terminar_conversacion')!;
+      const entrada = { motivo: 'accion', resumen: 'Takeo esquivó las preguntas sobre Kagemaru.' };
+      const resultado = await h.ejecutar(entrada);
+      return { texto: '', uso: { entrada: 1, salida: 1, cacheEscrita: 0, cacheLeida: 0 }, llamadas: [{ nombre: 'terminar_conversacion', entrada, resultado, error: false }] };
+    });
+    const antes = (await pedir('/chat/SESION/mensajes', token)).json().length;
+    const r = await pedir('/chat/SESION/mensajes', token, 'POST', { contenido: 'Me levanto y me voy a espiar la sala.' });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().mensajes.map((m: MensajeChat) => m.autor)).toEqual(['JUGADOR', 'CLAUDE']);
+    expect((await pedir('/chat/SESION/mensajes', token)).json().length).toBe(antes + 2);
+    const vuelta = peticiones.at(-1)!;
+    expect(vuelta.modelo).toBe('claude-opus-5-5');
+    expect(vuelta.contexto).toContain('<conversacion_terminada>');
+    expect(vuelta.contexto).toContain('esquivó las preguntas');
+    expect(mision.estado.conversacion).toBeUndefined();
+    contextoFalso = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
   });
 
   it('GET /historia: diario y NPC conocidos, sin secretos', async () => {

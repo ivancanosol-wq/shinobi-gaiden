@@ -147,6 +147,27 @@ describe('caché del narrador', () => {
     expect(peticiones[1]!.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'system', 'assistant', 'user']);
   });
 
+  it('mantenerCache repite la primera petición hasta el mensaje del jugador, sin respuesta', async () => {
+    const { cliente, peticiones } = clienteFalso([
+      { stop_reason: 'tool_use', usage: uso, content: [{ type: 'tool_use', id: 't1', name: 'sumar', input: { a: 1, b: 1 } }] },
+      { stop_reason: 'end_turn', usage: uso, content: [{ type: 'text', text: 'Listo.' }] },
+      { stop_reason: 'max_tokens', usage: { ...uso, cache_read_input_tokens: 40000 }, content: [] },
+    ]);
+    const r = await crearNarrador(cliente)({
+      sistema: [{ type: 'text', text: 'fijo' }],
+      mensajes: [{ role: 'user', content: 'c' }],
+      contexto: '<ficha_del_pj>Vida 10</ficha_del_pj>',
+      herramientas: [sumar],
+    });
+    const leido = await r.mantenerCache!();
+    const aviso = peticiones[2]!;
+    expect(aviso.max_tokens).toBe(0);
+    expect(aviso.messages).toEqual([{ role: 'user', content: [{ type: 'text', text: 'c', cache_control: { type: 'ephemeral' } }] }]);
+    expect(aviso.system).toEqual(peticiones[0]!.system);
+    expect(aviso.tools).toEqual(peticiones[0]!.tools);
+    expect(leido.cacheLeida).toBe(40000);
+  });
+
   it('sin contexto, los mensajes van tal cual', async () => {
     const { cliente, peticiones } = clienteFalso([{ stop_reason: 'end_turn', usage: uso, content: [{ type: 'text', text: 'ok' }] }]);
     await crearNarrador(cliente)({ sistema: [{ type: 'text', text: 's' }], mensajes: [{ role: 'user', content: 'hola' }] });

@@ -1,5 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 
+import type { Enviado } from './contexto-narrador.js';
+
 import { problemaDeEntrada } from './validar-entrada.js';
 
 /**
@@ -37,7 +39,8 @@ export class ErrorHerramienta extends Error {}
 export interface PeticionNarrador {
   /** Bloques de sistema: primero lo fijo (con caché), después lo que cambia. */
   sistema: Anthropic.TextBlockParam[];
-  mensajes: Anthropic.MessageParam[];
+  /** Puede llevar mensajes de sistema: el contexto que leyó Claude en turnos anteriores. */
+  mensajes: Anthropic.Beta.BetaMessageParam[];
   /**
    * Lo que cambia en cada turno (estado de la partida). Va como mensaje de sistema
    * detrás del último mensaje del jugador, no en `sistema`: si fuera delante de la
@@ -63,7 +66,17 @@ export interface PeticionNarrador {
   antesDeTerminar?: () => Promise<string | null>;
   /** Por defecto, MODELO. */
   modelo?: Modelo;
+  /** Lo que se guarda con la respuesta para volver a ponerlo en el historial (contexto-narrador.ts). */
+  enviado?: Enviado;
+  /** Por defecto, ESFUERZO. */
+  esfuerzo?: Esfuerzo;
+  /** Réplica del modo conversación (conversacion.ts): no toca la caché del narrador. */
+  conversacion?: boolean;
+  /** Se llama tras guardar la respuesta (solo el servidor; no va a la API). */
+  alTerminar?: () => Promise<void>;
 }
+
+export type Esfuerzo = 'low' | 'medium' | 'high';
 
 export interface Uso {
   entrada: number;
@@ -87,6 +100,12 @@ export interface RespuestaNarrador {
   llamadas?: LlamadaHerramienta[];
   /** Modelo que ha contestado, para calcular el gasto. */
   modelo?: Modelo;
+  /**
+   * Repite la primera petición del turno (hasta el mensaje del jugador) con
+   * `max_tokens: 0`: solo lee la caché y le da otros 5 minutos (`cache-viva.ts`).
+   * Solo el narrador con `contexto` (Sesión y aprendizaje).
+   */
+  mantenerCache?: () => Promise<Uso>;
 }
 
 export type Narrador = (peticion: PeticionNarrador) => Promise<RespuestaNarrador>;
@@ -118,7 +137,7 @@ export async function comprobarClave(apiKey: string): Promise<'ok' | 'no_valida'
 }
 
 export function crearNarrador(cliente = new Anthropic()): Narrador {
-  return async ({ sistema, mensajes, contexto, herramientas: iniciales = [], herramientasTras, cortarTras, antesDeTerminar, modelo = MODELO }) => {
+  return async ({ sistema, mensajes, contexto, herramientas: iniciales = [], herramientasTras, cortarTras, antesDeTerminar, modelo = MODELO, esfuerzo = ESFUERZO, conversacion: esConversacion = false }) => {
     let avisos = 0;
     let herramientas = iniciales;
     let porNombre = new Map(herramientas.map((h) => [h.definicion.name, h]));
@@ -130,7 +149,7 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
     const textos: string[] = [];
 
     for (let ronda = 0; ronda < MAX_RONDAS; ronda++) {
-      const respuesta = await pedir(cliente, modelo, sistema, conversacion, herramientas);
+      const respuesta = await pedir(cliente, modelo, sistema, conversacion, herramientas, 16000, esfuerzo);
       sumarUso(uso, respuesta.usage);
 
       if (respuesta.stop_reason === 'refusal') {
@@ -150,8 +169,14 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
           continue;
         }
         const texto = textos.join('\n\n');
-        if (!texto) throw new ErrorNarrador(502, 'Claude ha devuelto una respuesta vacía.');
-        return { texto, uso, llamadas, modelo };
+        // En una conversación, si el PJ hace algo que no es hablar, la réplica va vacía a propósito.
+        if (!texto && !esConversacion) throw new ErrorNarrador(502, 'Claude ha devuelto una respuesta vacía.');
+        // La caché que usará el turno siguiente acaba en el mensaje del jugador:
+        // es la que se mantiene viva (sin el contexto, que habrá cambiado).
+        const mantenerCache = contexto
+          ? () => mantener(cliente, modelo, sistema, conCacheAlFinal(mensajes), iniciales)
+          : undefined;
+        return { texto, uso, llamadas, modelo, ...(mantenerCache ? { mantenerCache } : {}) };
       }
 
       // Se devuelve el contenido completo (también el razonamiento) tal cual.
@@ -200,7 +225,7 @@ export function crearNarrador(cliente = new Anthropic()): Narrador {
  * encuentra ahí la conversación ya guardada y solo escribe lo nuevo, aunque el
  * contexto que va detrás haya cambiado.
  */
-function conCacheAlFinal(mensajes: Anthropic.MessageParam[]): Anthropic.Beta.BetaMessageParam[] {
+function conCacheAlFinal(mensajes: Anthropic.Beta.BetaMessageParam[]): Anthropic.Beta.BetaMessageParam[] {
   const previos = mensajes.slice(0, -1) as Anthropic.Beta.BetaMessageParam[];
   const ultimo = mensajes.at(-1);
   if (!ultimo || ultimo.role !== 'user') return mensajes as Anthropic.Beta.BetaMessageParam[];
@@ -212,18 +237,33 @@ function conCacheAlFinal(mensajes: Anthropic.MessageParam[]): Anthropic.Beta.Bet
   return [...previos, { role: 'user', content: bloques }];
 }
 
+/** Petición sin respuesta (`max_tokens: 0`, sin stream): solo lee la caché y la renueva. */
+async function mantener(
+  cliente: Anthropic,
+  modelo: Modelo,
+  sistema: Anthropic.TextBlockParam[],
+  mensajes: Anthropic.Beta.BetaMessageParam[],
+  herramientas: Herramienta[],
+): Promise<Uso> {
+  const uso: Uso = { entrada: 0, salida: 0, cacheEscrita: 0, cacheLeida: 0 };
+  sumarUso(uso, (await pedir(cliente, modelo, sistema, mensajes, herramientas, 0)).usage);
+  return uso;
+}
+
 async function pedir(
   cliente: Anthropic,
   modelo: Modelo,
   sistema: Anthropic.TextBlockParam[],
   mensajes: Anthropic.Beta.BetaMessageParam[],
   herramientas: Herramienta[],
+  maxTokens = 16000,
+  esfuerzo: Esfuerzo = ESFUERZO,
 ): Promise<Anthropic.Beta.BetaMessage> {
   try {
     return await cliente.beta.messages.create({
       model: modelo,
-      max_tokens: 16000,
-      output_config: { effort: ESFUERZO },
+      max_tokens: maxTokens,
+      output_config: { effort: esfuerzo },
       // Si un filtro de seguridad rechaza la petición, la API la repite con
       // otro modelo en la misma llamada. Haiku no tiene esta opción.
       ...(modelo !== MODELO_CONSULTAS ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),

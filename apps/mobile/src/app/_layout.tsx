@@ -9,6 +9,7 @@ import { ProveedorSesion } from '@/api/sesion';
 import { SimboloAldea } from '@/aldeas';
 import { AtrasCabecera } from '@/components/boton-atras';
 import { ProveedorEnlacesNormas } from '@/components/enlaces-normas';
+import { Presencia } from '@/components/presencia';
 import { FondoTema, ProveedorTema, useTema } from '@/components/tema';
 import { fuentes } from '@/theme';
 
@@ -18,6 +19,7 @@ export default function Layout() {
   return (
     <QueryClientProvider client={queryClient}>
       <ProveedorSesion>
+        <Presencia />
         <ProveedorTema>
           <ProveedorEnlacesNormas>
             <Navegacion />
