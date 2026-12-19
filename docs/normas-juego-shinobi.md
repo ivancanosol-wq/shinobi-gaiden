@@ -49,7 +49,7 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 |---|---|
 | Tiradas que piden las normas (Despistado, Traicionable) y azar sin rival | `tirar_dado` (se enseña siempre el resultado) |
 | Cualquier acción contra otro personaje (atacar, controlar, inmovilizar, ilusión, forcejeo) | Es combate: `empezar_combate` y el motor la resuelve con las estadísticas. **Nunca** con `tirar_dado` |
-| Una técnica del PJ / de un NPC | `usar_tecnica` / `tecnica_npc` |
+| Una técnica del PJ / de un NPC, en combate o fuera (cobra el Chakra igual) | `usar_tecnica` / `tecnica_npc` |
 | Vida y Chakra fuera de combate (daño, curación) y tratamientos (vendaje, hospital) | `cambiar_vida_chakra` (13.10) |
 | Pasar días en una misión (viajes, esperas, una noche de descanso) | `pasar_dias` (4.3 y 13.10) |
 | Pruebas fuera de combate (saltar, escalar, convencer): de vez en cuando, como mucho una por respuesta | `prueba_atributo` (1d20 + modificador contra 10, 15, 20 o 25; 4.5) |
