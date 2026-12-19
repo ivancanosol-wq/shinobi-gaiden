@@ -42,5 +42,9 @@ describe('guías de cada momento del narrador', () => {
     expect(escena!.text).toContain('## 4. Sesiones y misiones');
     const [, sinGuia] = await sistemaSesion(base);
     expect(sinGuia!.text).not.toContain('guia_del_momento');
+    // Ejemplos de la 1.11 en el bloque fijo y recordatorio de ritmo al final del contexto (19-12-2026).
+    expect(fijo!.text).toContain('**Ejemplos**');
+    expect(variable!.text.trimEnd().endsWith('</antes_de_responder>')).toBe(true);
+    expect(sinGuia!.text.trimEnd().endsWith('</antes_de_responder>')).toBe(true);
   });
 });
