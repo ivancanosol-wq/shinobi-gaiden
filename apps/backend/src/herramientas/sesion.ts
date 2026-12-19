@@ -1170,6 +1170,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         notas: { type: 'string', description: 'Secretos, planes, nivel y técnicas: solo para ti' },
         conocido: { type: 'boolean', description: 'true si el PJ ya lo conoce; false si aún no ha aparecido ante él (por ejemplo, un villano que preparas)' },
         sexo: { type: 'string', enum: ['masculino', 'femenino'], description: 'Algunas técnicas cambian según el sexo de quien las lanza (Kamizuru)' },
+        alias: { type: 'array', items: { type: 'string' }, description: 'Cómo le llama el PJ o la gente además de su nombre («papá», «el viejo», «sensei», «la Quinta»): el servidor lo usa para pasarte su ficha cuando se le nombra' },
         combate: { ...ESQUEMA_NUMEROS, description: 'Atributos (0-100) y cuerpo de su ficha (normas 16), para que el motor lo use en combate. Pásalo si puede combatir.' },
         pacto: {
           type: 'string',
@@ -1218,6 +1219,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ...(numerosDe(d.combate) ? { combate: d.combate } : existente?.ficha.combate ? { combate: existente.ficha.combate } : {}),
           ...(pacto && papel === 'titular_pacto' ? { pacto } : {}),
           ...(d.sexo === 'masculino' || d.sexo === 'femenino' ? { sexo: d.sexo } : typeof existente?.ficha.sexo === 'string' ? { sexo: existente.ficha.sexo } : {}),
+          ...(Array.isArray(d.alias) && d.alias.some((a) => typeof a === 'string' && a.trim())
+            ? { alias: (d.alias as unknown[]).filter((a): a is string => typeof a === 'string' && Boolean(a.trim())).map((a) => a.trim()).slice(0, 6) }
+            : Array.isArray(existente?.ficha.alias) ? { alias: existente.ficha.alias } : {}),
         },
       });
       ctx.estado.npcs = [guardado, ...ctx.estado.npcs.filter((n) => n.id !== guardado.id)];
@@ -1380,7 +1384,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'consultar_npc',
       description:
-        'Devuelve la ficha actualizada de un NPC importante (descripción, notas secretas, rango, estado y Vínculo con el PJ) y los hechos anotados con él en toda la partida. Consúltala antes de sacar a un NPC en escena, o al empezar la escena si ya sabes qué personajes van a salir, para que sea coherente con lo ya contado.',
+        'Devuelve la ficha actualizada de un NPC importante (descripción, notas secretas, rango, estado y Vínculo con el PJ) y los hechos anotados con él en toda la partida. Los que se nombran en el mensaje del jugador o en tu última narración ya te llegan solos en <npcs_en_escena>: úsala solo para sacar a otro que aún no está ahí, antes de que salga, para que sea coherente con lo ya contado.',
       input_schema: esquema({ nombres: { type: 'array', items: { type: 'string' } } }),
       strict: true,
     },

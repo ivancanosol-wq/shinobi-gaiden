@@ -9,11 +9,12 @@ import { pasivasDelPJ, textoPasivas } from './pasivas.js';
 import { gastoMicro } from './gasto.js';
 import { olvidarCache, vigilarCache } from './cache-viva.js';
 import { contextoNuevo, loQueSabe, type Enviado, type Partes } from './contexto-narrador.js';
+import { CABECERA_ESCENA, lineasDeNpc, npcsNombrados, npcsYaEnEscena } from './npcs-escena.js';
 import { leerDocumento, leerNorma, leerTecnica } from './herramientas/documentos.js';
 import { comprobarBorrador, guardarFicha } from './herramientas/ficha.js';
 import { buscarSeccion, seccionesDe } from './documentos.js';
-import type { DatosSesion, EntradaDiario } from './datos-sesion.js';
-import { diarioParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type Antecedentes, type MisionDiario } from './memoria.js';
+import type { DatosSesion, EntradaDiario, NpcSesion } from './datos-sesion.js';
+import { diarioParaNarrador, hechosParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type Antecedentes, type MisionDiario } from './memoria.js';
 import { guardarNotas, herramientasSesion, RANGO_MOTOR, type RespuestaEnCurso } from './herramientas/sesion.js';
 import { cerrarAlTerminar } from './herramientas/combate.js';
 import { aperturaCreacion, partesSesion, RECORDATORIO_RITMO, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
@@ -153,6 +154,32 @@ export function historialConContexto(
     mensajes.push(t as Anthropic.Beta.BetaMessageParam);
   }
   return { mensajes, sabe: loQueSabe(leidos) };
+}
+
+/** Lo último que narró Claude en este chat. */
+function ultimaNarracion(previos: MensajeChat[]): string {
+  return [...previos].reverse().find((m) => m.autor === 'CLAUDE')?.contenido ?? '';
+}
+
+/**
+ * Parte «NPC en escena» del contexto: los que ya tenía Claude en la conversación y los
+ * que se nombran ahora (npcs-escena.ts), como mucho 8, con su ficha y sus hechos al día.
+ */
+async function fichasEnEscena(
+  sesion: DatosSesion,
+  partidaId: string,
+  npcs: NpcSesion[],
+  pj: { nombre: string; clan: string },
+  textos: string[],
+  yaTenia: string | undefined,
+): Promise<string | undefined> {
+  const previos = npcsYaEnEscena(yaTenia).flatMap((n) => npcs.filter((x) => x.nombre === n));
+  const nuevos = npcsNombrados(npcs, textos, pj).filter((x) => !previos.some((p) => p.id === x.id));
+  const lista = [...previos, ...nuevos].slice(-8);
+  if (!lista.length) return undefined;
+  const hechos = await sesion.hechosDe(partidaId, lista.map((n) => n.nombre));
+  const bloques = lista.map((n) => lineasDeNpc(n, hechosParaNarrador(hechos.filter((h) => h.personajes.includes(n.nombre)))));
+  return [CABECERA_ESCENA, ...bloques].join('\n\n');
 }
 
 /** El borrador de la creación en texto, o null si el jugador no ha terminado los formularios. */
@@ -392,7 +419,9 @@ async function peticionSesion(
   // (contexto-narrador.ts, 19-12-2026); en combate la ficha se queda quieta.
   const enviados = await ctx.datos.enviados(ctx.partida.id, modo);
   const { mensajes, sabe } = historialConContexto(ventanaDeHistorial(previos), contenido, enviados);
-  const nuevo = contextoNuevo(await partesSesion(datosNarrador), sabe, combate ? ['ficha'] : []);
+  // Fichas de los NPC que se nombran, sin que tenga que pedirlas (npcs-escena.ts, 19-12-2026).
+  const escena = await fichasEnEscena(ctx.sesion, ctx.partida.id, estado.npcs, { nombre: f.nombre, clan: f.clan }, [contenido, ultimaNarracion(previos)], sabe.escena);
+  const nuevo = contextoNuevo({ ...(await partesSesion(datosNarrador)), ...(escena ? { escena } : {}) }, sabe, combate ? ['ficha'] : []);
   // El estado del combate cambia cada turno: va siempre, el último, y no se guarda.
   const textoCombate = combate ? `<combate>\n${textoCombateParaNarrador(combate)}\n</combate>` : '';
   // El recordatorio de ritmo (normas 1.11) va siempre el último y no se guarda con la respuesta.
