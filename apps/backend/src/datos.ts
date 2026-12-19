@@ -107,6 +107,8 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
         anioMundo: partida.anioMundo,
         ficha: partida.ficha,
         misionActiva: mision ? { enPausaExamen: mision.enPausaExamen, tipo: mision.tipo } : null,
+        // Panel de combate de la app (Ivan, 18-12-2026): el estado no se escribe en el chat.
+        combate: ((mision?.estado ?? {}) as { combate?: unknown }).combate ?? null,
       };
     },
 

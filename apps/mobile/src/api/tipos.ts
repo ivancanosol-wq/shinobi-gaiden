@@ -50,6 +50,33 @@ export interface EstadoPartida {
    * elegir el tema de la app en Ajustes (se conserva aunque el PJ muera).
    */
   temaLibre?: boolean;
+  /** Combate en curso (Ivan, 18-12-2026): el estado no se escribe en el chat, va en el panel. */
+  combate?: PanelCombate | null;
+}
+
+/** Panel de combate (motor turnos.ts, panelCombate). */
+export interface PanelCombate {
+  turno: number;
+  luchadores: LuchadorPanel[];
+  /** Lo que pasó al cerrar el turno anterior. */
+  avisos: string[];
+  /** Ataques que esperan tu reacción. */
+  contraTi: string[];
+}
+
+export interface LuchadorPanel {
+  nombre: string;
+  bando: 'pj' | 'aliado' | 'rival';
+  /** Solo los de tu bando: de los rivales, lo que se ve. */
+  vida?: { actual: number; max: number };
+  chakra?: { actual: number; max: number };
+  aspecto: string;
+  acciones?: { usadas: number; max: number };
+  defensas: string[];
+  mantenidas: string[];
+  cooldowns: { nombre: string; turnos: number }[];
+  efectos: string[];
+  fuera?: string;
 }
 
 /** Clave de Anthropic del jugador (nunca vuelve entera) y lo gastado. */

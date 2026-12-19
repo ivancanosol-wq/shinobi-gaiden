@@ -5,6 +5,7 @@ import { useEstadoPartida, useIniciarSesion } from '@/api/consultas';
 import { Boton } from '@/components/boton';
 import { CabeceraSesion, PieSesion } from '@/components/cabecera-sesion';
 import { Chat } from '@/components/chat';
+import { PanelCombate } from '@/components/panel-combate';
 import { useTema } from '@/components/tema';
 import { espacio } from '@/theme';
 
@@ -29,6 +30,7 @@ export default function Sesion() {
   return (
     <View style={styles.contenedor}>
       <CabeceraSesion estado={estado} />
+      {estado?.combate ? <PanelCombate combate={estado.combate} /> : null}
       {iniciar.isPending ? (
         <View style={styles.aviso}>
           <ActivityIndicator color={paleta.acento} />

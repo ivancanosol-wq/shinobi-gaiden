@@ -14,7 +14,8 @@ import { comprobarBorrador, guardarFicha } from './herramientas/ficha.js';
 import { buscarSeccion, seccionesDe } from './documentos.js';
 import type { DatosSesion, EntradaDiario } from './datos-sesion.js';
 import { diarioParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type Antecedentes, type MisionDiario } from './memoria.js';
-import { herramientasSesion, RANGO_MOTOR } from './herramientas/sesion.js';
+import { herramientasSesion, RANGO_MOTOR, type RespuestaEnCurso } from './herramientas/sesion.js';
+import { cerrarAlTerminar } from './herramientas/combate.js';
 import { aperturaCreacion, partesSesion, RECORDATORIO_RITMO, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
 import {
@@ -393,11 +394,14 @@ async function peticionSesion(
   const { mensajes, sabe } = historialConContexto(ventanaDeHistorial(previos), contenido, enviados);
   const nuevo = contextoNuevo(await partesSesion(datosNarrador), sabe, combate ? ['ficha'] : []);
   // El estado del combate cambia cada turno: va siempre, el último, y no se guarda.
-  const textoCombate = combate ? `<combate>\nTurno ${combate.turno}:\n${estadoCombate(combate)}\n</combate>` : '';
+  const textoCombate = combate ? `<combate>\n${textoCombateParaNarrador(combate)}\n</combate>` : '';
   // El recordatorio de ritmo (normas 1.11) va siempre el último y no se guarda con la respuesta.
   const contexto = [nuevo?.texto, textoCombate, terminada ? notaParaNarrador(terminada) : '', RECORDATORIO_RITMO].filter(Boolean).join('\n\n');
+  // Turnos por el motor (Ivan, 18-12-2026): si ya había combate, en esta respuesta se cierra un turno.
+  const respuesta: RespuestaEnCurso = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, cerrar: Boolean(combate), cerrado: false };
+  const ctxHerramientas = { sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs, respuesta };
   const todas = [
-    ...herramientasSesion({ sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs }),
+    ...herramientasSesion(ctxHerramientas),
     leerNorma(ctx.rutaDocs, 'normas-juego-shinobi.md'),
     leerDocumento(ctx.rutaDocs, { narrador: true }),
     leerTecnica(ctx.rutaDocs),
@@ -414,6 +418,10 @@ async function peticionSesion(
     modelo: MODELO_SESION,
     // Siempre las mismas: cambiarlas obligaría a escribir otra vez toda la caché.
     herramientas: herramientasNarrador(todas),
+    // Si el PJ gana la iniciativa, la respuesta acaba con «Empiezas tú» sin otra ronda de Claude.
+    cortarTras: () => respuesta.corte ?? null,
+    // El turno se cierra aunque ningún NPC declare nada; si falta algo, Claude lo arregla antes.
+    antesDeTerminar: () => cerrarAlTerminar(ctxHerramientas),
     ...(terminada
       ? {
           alTerminar: async () => {
@@ -425,6 +433,23 @@ async function peticionSesion(
         }
       : {}),
   };
+}
+
+/**
+ * El combate tal como lo lee el narrador (no se escribe en el chat: la app tiene su panel,
+ * Ivan 18-12-2026): el estado, lo que pasó al cerrar el turno anterior y lo que espera la
+ * reacción del jugador.
+ */
+export function textoCombateParaNarrador(c: Combate): string {
+  const partes = [`Combate en curso, turno ${c.turno} (el motor lo cierra solo en tu respuesta):`, estadoCombate(c)];
+  if (c.ultimoCierre?.avisos.length) partes.push(`Al cerrar el turno ${c.ultimoCierre.turno}: ${c.ultimoCierre.avisos.join(' ')}`);
+  const pendientes = (c.pendientes ?? []).filter((p) => !p.resueltoContra.length);
+  if (pendientes.length) {
+    partes.push(
+      `Ataques pendientes (resuélvelos ahora con la reacción que declara el jugador, antes de que los NPC declaren lo nuevo): ${pendientes.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}`).join(', ')}.`,
+    );
+  }
+  return partes.join('\n');
 }
 
 /**

@@ -9,7 +9,15 @@ import {
   romperEntablado,
   estadoCombate,
   efectosDe,
-  finDeTurno,
+  anotarDeclaracion,
+  cerrarTurno,
+  conPendiente,
+  controlaJugador,
+  faltaPorResolver,
+  pendienteDe,
+  ID_BLOQUEO,
+  ID_ESQUIVA,
+  ID_KAWARIMI,
   numeroDeNivel,
   regenerarChakra,
   resistir,
@@ -81,6 +89,82 @@ import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
 import { enjambresDeNPC, basesDeNPC, basesDelPJ, efectosDeTexto, pasivasDelPJ, resistenciasDe } from '../pasivas.js';
 import type { ContextoHerramientas } from './sesion.js';
+
+/**
+ * Turnos por el motor (decisión de Ivan, 18-12-2026; motor turnos.ts). En cada respuesta
+ * del narrador con un combate en curso se cierra un turno: justo antes de la primera
+ * acción nueva de un NPC (enemigo o aliado), cuando ya está resuelto lo pendiente; si no
+ * declara nada, al terminar la respuesta (cerrarAlTerminar).
+ */
+export async function antesDeDeclarar(ctx: ContextoHerramientas, c: Combate, p: Participante, reaccion: boolean, id: string): Promise<object | null> {
+  const r = ctx.respuesta;
+  if (!r?.cerrar || r.cerrado || controlaJugador(c, p)) return null;
+  if (reaccion || [ID_ESQUIVA, ID_BLOQUEO, ID_KAWARIMI].includes(id)) return null;
+  return cerrarYa(ctx, c);
+}
+
+/** Cierra el turno ahora (si falta algo por resolver, se lo dice al narrador). */
+async function cerrarYa(ctx: ContextoHerramientas, c: Combate): Promise<object> {
+  const falta = faltaPorResolver(c, ctx.respuesta?.id);
+  if (falta) throw new ErrorHerramienta(falta);
+  const cierre = cerrarTurno(c);
+  if (ctx.respuesta) ctx.respuesta.cerrado = true;
+  if (cierre.fin) {
+    await acabarCombate(ctx, c);
+    throw new ErrorHerramienta(
+      `Turno ${cierre.turno} cerrado por el motor${cierre.avisos.length ? ` (${cierre.avisos.join(' ')})` : ''}. ${cierre.fin} El combate ha terminado: nárralo y vuelve a narrar libre (13.10).${cierre.muertePJ ? ' El PJ ha muerto: llama a muerte_del_pj.' : ''}`,
+    );
+  }
+  await guardarCombate(ctx, c);
+  return {
+    turno: cierre.turno,
+    aviso: `El motor ha cerrado el turno ${cierre.turno}; empieza el ${c.turno}. Lo que declares ahora es del turno nuevo y se resuelve en tu próxima respuesta, cuando el jugador haya reaccionado.${cierre.muertePJ ? ' El PJ ha muerto: llama a muerte_del_pj.' : ''}`,
+    ...(cierre.avisos.length ? { alCerrar: cierre.avisos } : {}),
+  };
+}
+
+/** Tras lanzar una técnica en combate: choque o ataque pendiente (motor turnos.ts). */
+export function despuesDeDeclarar(ctx: ContextoHerramientas, c: Combate, p: Participante, reaccion: boolean): void {
+  anotarDeclaracion(c, p, { reaccion, respuesta: ctx.respuesta?.id });
+}
+
+/**
+ * Al terminar la respuesta del narrador: si no se ha cerrado el turno (ningún NPC ha
+ * declarado nada nuevo), se cierra ahora. Devuelve lo que el narrador tiene que arreglar
+ * o narrar antes de acabar (falta algo por resolver, o el PJ ha muerto), o null.
+ */
+export async function cerrarAlTerminar(ctx: ContextoHerramientas): Promise<string | null> {
+  const r = ctx.respuesta;
+  const c = combateDe(ctx);
+  if (!r?.cerrar || r.cerrado || !c) return null;
+  const falta = faltaPorResolver(c, r.id);
+  if (falta) return `${falta} Hazlo ahora con las herramientas y añade solo el resultado, sin repetir lo que ya has narrado.`;
+  const cierre = cerrarTurno(c);
+  r.cerrado = true;
+  if (cierre.fin) await acabarCombate(ctx, c);
+  else await guardarCombate(ctx, c);
+  if (cierre.muertePJ) return `Al cerrar el turno: ${cierre.avisos.join(' ')} El PJ ha muerto: llama a muerte_del_pj y nárralo en pocas líneas, sin repetir lo ya narrado.`;
+  return null;
+}
+
+/** Termina el combate (normas 13.10): heridas que siguen y NPC como han quedado. */
+export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Promise<{ estadoFinal: string; secuelasPJ: string | null }> {
+  const final = estadoCombate(c);
+  await guardarCombate(ctx, c); // copia la Vida y el Chakra del PJ
+  const pj = c.participantes.find((p) => p.esPJ);
+  const secuelas = pj ? secuelasDelCombate(pj) : null;
+  const rivales = heridasDeRivales(c);
+  await guardarCombate(ctx, null);
+  const m = ctx.estado.mision!;
+  const { secuelasPJ: _antes, heridasNPC: previas, ...resto } = m.estado;
+  const heridasNPC = { ...((previas as Record<string, HeridasNPC> | undefined) ?? {}) };
+  // Quien luchó ahora se guarda como ha quedado (sin heridas, se borra).
+  for (const p of c.participantes.filter((x) => !x.esPJ)) delete heridasNPC[p.nombre.toLowerCase()];
+  Object.assign(heridasNPC, rivales);
+  m.estado = { ...resto, ...(secuelas ? { secuelasPJ: secuelas } : {}), ...(Object.keys(heridasNPC).length ? { heridasNPC } : {}) };
+  await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+  return { estadoFinal: final, secuelasPJ: secuelas ? textoSecuelas(secuelas) : null };
+}
 
 /**
  * Combate por el motor (decisión del usuario, 8-12-2026): la IA decide lo que
@@ -176,7 +260,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc. momento (dia, noche, amanecer, anochecer, o sin_cielo si no se ve el cielo, como bajo tierra) y medio (al_aire, bajo_el_agua, o niebla o humo si hay niebla o humo denso en el campo) son la escena: el motor aplica los bonos que dependen de ella (Hiru y Yoru de los Shoku, Hoshigaki bajo el agua). De noche se ve peor (Reducción de Visión 5) y en niebla o humo denso, mucho peor (10), salvo con un dōjutsu activo que vea a través. Si la escena cambia, pásala en fin_de_turno.',
+        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc. momento (dia, noche, amanecer, anochecer, o sin_cielo si no se ve el cielo, como bajo tierra) y medio (al_aire, bajo_el_agua, o niebla o humo si hay niebla o humo denso en el campo) son la escena: el motor aplica los bonos que dependen de ella (Hiru y Yoru de los Shoku, Hoshigaki bajo el agua). De noche se ve peor (Reducción de Visión 5) y en niebla o humo denso, mucho peor (10), salvo con un dōjutsu activo que vea a través. Si la escena cambia, pásala en cambiar_escena.',
       input_schema: esquema({
         rivales: {
           type: 'array',
@@ -289,6 +373,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const ini = tirarIniciativa(c);
       await guardarCombate(ctx, c);
       const tirada = `${f.nombre}: 1d20 (${ini.pj.tirada}) + Velocidad ${ini.pj.velocidad} = ${ini.pj.total} · ${ini.rival.nombre}: 1d20 (${ini.rival.tirada}) + Velocidad ${ini.rival.velocidad} = ${ini.rival.total}`;
+      // Gana el PJ (Ivan, 18-12-2026): la respuesta se corta aquí con un mensaje fijo, sin otra ronda de Claude.
+      if (ini.empiezaPJ && ctx.respuesta) ctx.respuesta.corte = `**Iniciativa** · ${tirada}.\n\n**Empiezas tú.** ¿Qué hace tu personaje?`;
       return {
         turno: c.turno,
         estado: estadoCombate(c),
@@ -297,8 +383,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         escena: avisosEscena,
         // Las herramientas de combate llegan en la siguiente ronda de este mismo turno (chat.ts, fases).
         aviso: ini.empiezaPJ
-          ? 'Combate empezado y empieza el PJ. Enséñale al jugador la tirada de iniciativa, describe dónde está cada uno (13.1, turno 1) y dile que empieza él. Termina ahí tu respuesta: no resuelvas ni lances nada todavía. Cuando el jugador declare, decides lo que hacen los NPC (solo con lo que sabían al empezar el turno) y lo resuelves todo con las herramientas de combate.'
-          : `Combate empezado y empieza ${ini.empieza}. Enséñale al jugador la tirada de iniciativa y describe dónde está cada uno (13.1, turno 1). Ya tienes las herramientas de combate: decide ahora lo que hacen los NPC y lanza sus técnicas con tecnica_npc, pero no resuelvas todavía los impactos sobre el PJ. Cuéntale al jugador lo que le viene encima y pregúntale cómo reacciona y qué hace. En su respuesta lo resuelves todo con resolver_ataque y cierras con fin_de_turno.`,
+          ? 'Combate empezado y empieza el PJ: el motor cierra tu respuesta con la tirada y «Empiezas tú». No lances ni resuelvas nada más.'
+          : `Combate empezado y empieza ${ini.empieza}. Enséñale al jugador la tirada de iniciativa y describe dónde está cada uno (13.1, turno 1). Ya tienes las herramientas de combate: decide ahora lo que hacen los NPC (enemigos y aliados) y lanza sus técnicas con tecnica_npc; lo que va contra el PJ queda pendiente: no lo resuelvas todavía. Cuéntale al jugador lo que le viene encima y pregúntale cómo reacciona y qué hace. En tu próxima respuesta lo resuelves con su reacción; el turno lo cierra el motor.`,
       };
     },
   };
@@ -307,13 +393,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta la última técnica que ha lanzado el atacante (usar_tecnica o tecnica_npc) con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble; el motor comprueba si puede y el golpe le llega al atacante). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
+        'Enfrenta el ataque pendiente del atacante (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces) en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver, y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble; el motor comprueba si puede y el golpe le llega al atacante). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
       input_schema: esquema(
         {
           atacante: { type: 'string' },
           objetivo: { type: 'string' },
           defensa: { type: 'string', enum: ['ninguna', 'esquiva', 'bloqueo', 'choque', 'fuera_de_alcance', 'reflejo'] },
           contra_enjambres: { type: 'integer' },
+          tecnica: { type: 'string' },
         },
         ['atacante', 'objetivo', 'defensa'],
       ),
@@ -322,13 +409,17 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     async ejecutar(e) {
       const c = enCombate(ctx);
       const d = (e ?? {}) as Record<string, unknown>;
+      const opciones = { tecnica: typeof d.tecnica === 'string' && d.tecnica.trim() ? d.tecnica.trim() : undefined, respuesta: ctx.respuesta?.id };
       if (typeof d.contra_enjambres === 'number' && d.contra_enjambres > 0) {
-        const m = atacarEnjambres(c, texto(d.atacante, 'atacante'), texto(d.objetivo, 'objetivo'), d.contra_enjambres);
+        const a = participante(c, d.atacante, 'atacante');
+        const o = participante(c, d.objetivo, 'objetivo');
+        const n = d.contra_enjambres;
+        const m = conPendiente(c, a, o, opciones, () => atacarEnjambres(c, a.nombre, o.nombre, n));
         if ('motivo' in m) throw new ErrorHerramienta(m.motivo);
         await guardarCombate(ctx, c);
         return { ...m, estado: estadoCombate(c) };
       }
-      const r = resolverAtaque(c, texto(d.atacante, 'atacante'), texto(d.objetivo, 'objetivo'), d.defensa as Defensa);
+      const r = resolverAtaque(c, texto(d.atacante, 'atacante'), texto(d.objetivo, 'objetivo'), d.defensa as Defensa, opciones);
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       // Una invocación a 0 de Vida se desinvoca en el momento.
       const desinvocadas = retirarInvocaciones(c);
@@ -427,7 +518,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (m) throw new ErrorHerramienta(m);
       }
       const atr = (v: unknown) => (v === 'FUE' || v === 'DES' || v === 'CCK' || v === 'INT' ? v : undefined);
-      const r = resistir(a, o, d.tipo as TipoResistencia, liberandose, { atacante: atr(d.atributo_atacante), defensor: atr(d.atributo_objetivo) });
+      const pend = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => ({ r: resistir(a, o, d.tipo as TipoResistencia, liberandose, { atacante: atr(d.atributo_atacante), defensor: atr(d.atributo_objetivo) }) }));
+      if ('motivo' in pend) throw new ErrorHerramienta(pend.motivo);
+      const { r } = pend;
       if (r.gana === 'atacante') o.atrapado += 1;
       else if (liberandose) liberar(o);
       else o.atrapado = 0;
@@ -454,8 +547,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'tirada_sigilo',
       description:
-        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 natural del buscador siempre detecta). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu, sensorial o Postura Defensiva del buscador que no esté ya mantenido en el combate (lo mantenido lo suma el motor); 0 si nada.',
-      input_schema: esquema({ personaje: { type: 'string' }, buscador: { type: 'string' }, reduccion: { type: 'integer' } }),
+        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. moverse: true si lo que hace oculto es moverse, sin técnica: en combate gasta 1 de sus 3 acciones (Ivan, 18-12-2026); con técnica, la acción ya la gasta la técnica. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 natural del buscador siempre detecta). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu o sensorial del buscador que no esté ya mantenido en el combate (lo mantenido y la Postura Defensiva activada un turno antes los suma el motor); 0 si nada.',
+      input_schema: esquema({ personaje: { type: 'string' }, buscador: { type: 'string' }, reduccion: { type: 'integer' }, moverse: { type: 'boolean' } }, ['personaje', 'buscador', 'reduccion']),
       strict: true,
     },
     async ejecutar(e) {
@@ -481,11 +574,17 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const busca = sigiloDe('buscador');
       // Normas 13.6: en combate, un Hide por personaje y turno.
       if (c) {
-        const m = gastarHide(participante(c, d.personaje, 'personaje'));
+        const oculta = participante(c, d.personaje, 'personaje');
+        const m = gastarHide(oculta);
         if (m) throw new ErrorHerramienta(m);
+        // Moverse oculto (sin técnica) gasta 1 acción: 1 acción = 1 segundo (Ivan, 18-12-2026).
+        if (d.moverse === true) {
+          const a = gastarAccion(oculta);
+          if (a) throw new ErrorHerramienta(a);
+        }
       }
       // Normas 13.6: las técnicas mantenidas del buscador (dōjutsu, sensoriales) restan solas.
-      const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador')) : 0;
+      const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador'), c.turno) : 0;
       // Reducción de Visión del buscador: resta a su tirada para descubrir; al ocultarse él, no cuenta (Ivan, 16-12-2026).
       const vision = c ? reduccionVision(participante(c, d.buscador, 'buscador')) : 0;
       const r = tiradaSigilo(oculto.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision));
@@ -553,21 +652,21 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  const turno: Herramienta = {
+  const escena: Herramienta = {
     definicion: {
-      name: 'fin_de_turno',
+      name: 'cambiar_escena',
       description:
-        'Cierra el turno de combate cuando ya se han resuelto las acciones de todos (normas 13.1 y 14): permite volver a regenerar Chakra, suma el Chakra que las mantenidas regeneran por turno, baja cooldowns (al acabar, la Esquiva y el Bloqueo dejan de estar activos), cobra las técnicas mantenidas, cobra el Daño por Turno (si alguien ya estaba a 0 PV, muere: con el PJ, muerte_del_pj), aplica Sangrado y efectos con duración. momento y medio: solo si la escena ha cambiado (amanece, anochece, entran o salen del agua, se levanta o se disipa la niebla o el humo). Devuelve el estado del combate para enseñárselo al jugador. en_llamas: si hay una zona en llamas (Enryūka), los que siguen dentro; [] si nadie.',
-      input_schema: esquema({ en_llamas: { type: 'array', items: { type: 'string' } }, momento: { type: 'string', enum: MOMENTOS }, medio: { type: 'string', enum: MEDIOS } }, ['en_llamas']),
-      strict: true,
+        'La escena del combate cambia (amanece, anochece, entran o salen del agua, se levanta o se disipa la niebla o el humo): pasa solo lo que cambia. El motor aplica desde ese momento las pasivas que dependen de la escena (14). Antes iba en fin_de_turno; ahora el turno lo cierra el motor solo (Ivan, 18-12-2026).',
+      input_schema: esquema({ momento: { type: 'string', enum: MOMENTOS }, medio: { type: 'string', enum: MEDIOS } }, []),
+      strict: false,
     },
     async ejecutar(e) {
       const c = enCombate(ctx);
-      const llamas = ((e ?? {}) as { en_llamas?: unknown }).en_llamas;
       const nueva = escenaDe(e);
-      const avisos = [...(nueva ? cambiarEscena(c, nueva) : []), ...finDeTurno(c, Array.isArray(llamas) ? llamas.filter((x): x is string => typeof x === 'string') : [])];
+      if (!nueva) throw new ErrorHerramienta('Pasa «momento» o «medio».');
+      const avisos = cambiarEscena(c, nueva);
       await guardarCombate(ctx, c);
-      return { turno: c.turno, estado: estadoCombate(c), ...(avisos.length ? { avisos } : {}) };
+      return { ...(avisos.length ? { avisos } : { resumen: 'Escena cambiada.' }) };
     },
   };
 
@@ -575,27 +674,15 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'terminar_combate',
       description:
-        'Termina el combate (huida, rendición o todos los rivales fuera de combate). Normas 13.10: los PV y el Chakra se quedan como están; el Sangrado y la Lesión del PJ siguen (también en el siguiente combate de la misión) hasta que lo traten (cambiar_vida_chakra con tratamiento) o termine la misión. Al terminar no se recupera nada: una noche de descanso (pasar_dias) recupera PV y Chakra. Los rivales que vuelvan a luchar en esta misión entran como han quedado.',
+        'Termina el combate por rendición, pacto o tregua, o cuando la escena lo acaba sin que un bando caiga (si todo un bando cae o huye, el motor lo termina solo al cerrar el turno). Normas 13.10: los PV y el Chakra se quedan como están; el Sangrado y la Lesión del PJ siguen (también en el siguiente combate de la misión) hasta que lo traten (cambiar_vida_chakra con tratamiento) o termine la misión. Al terminar no se recupera nada: una noche de descanso (pasar_dias) recupera PV y Chakra. Los rivales que vuelvan a luchar en esta misión entran como han quedado.',
       input_schema: esquema({ motivo: { type: 'string' } }),
       strict: true,
     },
     async ejecutar() {
       const c = enCombate(ctx);
-      const final = estadoCombate(c);
-      await guardarCombate(ctx, c); // copia la Vida y el Chakra del PJ
-      const pj = c.participantes.find((p) => p.esPJ);
-      const secuelas = pj ? secuelasDelCombate(pj) : null;
-      const rivales = heridasDeRivales(c);
-      await guardarCombate(ctx, null);
-      const m = ctx.estado.mision!;
-      const { secuelasPJ: _antes, heridasNPC: previas, ...resto } = m.estado;
-      const heridasNPC = { ...((previas as Record<string, HeridasNPC> | undefined) ?? {}) };
-      // Quien luchó ahora se guarda como ha quedado (sin heridas, se borra).
-      for (const p of c.participantes.filter((x) => !x.esPJ)) delete heridasNPC[p.nombre.toLowerCase()];
-      Object.assign(heridasNPC, rivales);
-      m.estado = { ...resto, ...(secuelas ? { secuelasPJ: secuelas } : {}), ...(Object.keys(heridasNPC).length ? { heridasNPC } : {}) };
-      await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
-      return { terminado: true, estadoFinal: final, ...(secuelas ? { secuelasPJ: textoSecuelas(secuelas) } : {}) };
+      const r = await acabarCombate(ctx, c);
+      if (ctx.respuesta) ctx.respuesta.cerrado = true;
+      return { terminado: true, estadoFinal: r.estadoFinal, ...(r.secuelasPJ ? { secuelasPJ: r.secuelasPJ } : {}) };
     },
   };
 
@@ -661,6 +748,11 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       };
       const r = entablarTaijutsu(c, a.nombre, b.nombre, { a: await extra(a, d.tecnicasA), b: await extra(b, d.tecnicasB) });
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+      // Las dos maniobras quedan resueltas (turnos por el motor).
+      for (const [x, y] of [[a, b], [b, a]] as const) {
+        const pend = pendienteDe(c, x);
+        if (pend && !pend.resueltoContra.includes(y.nombre)) pend.resueltoContra.push(y.nombre);
+      }
       await guardarCombate(ctx, c);
       return { ...r, estado: estadoCombate(c) };
     },
@@ -707,8 +799,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'huir_o_respirar',
       description:
-        'accion «huir»: un participante declara que huye (normas 13.10; cuenta como acción). El motor compara su Velocidad con la de sus perseguidores y, en fin_de_turno, si sigue siendo más rápido que todos, escapa. Quien tiene Nunca Eludir no puede. accion «sin_aire»: empieza a aguantar la respiración (bajo el agua, en una nube de veneno; 13.1): aguanta 3 turnos y desde el 4.º pierde el 10 % de su Vida máxima por turno, que cobra fin_de_turno. accion «respira»: vuelve a respirar.',
-      input_schema: esquema({ participante: { type: 'string' }, accion: { type: 'string', enum: ['huir', 'sin_aire', 'respira'] } }),
+        'accion «huir»: un participante declara que huye (normas 13.10; cuenta como acción). El motor compara su Velocidad con la de sus perseguidores y, al cerrar el turno, si sigue siendo más rápido que todos, escapa (si es el PJ, el combate termina). Quien tiene Nunca Eludir no puede. accion «sin_aire»: empieza a aguantar la respiración (bajo el agua, en una nube de veneno; 13.1): aguanta 3 turnos y desde el 4.º pierde el 10 % de su Vida máxima por turno, que el motor cobra al cerrar el turno. accion «respira»: vuelve a respirar. «sale_de_llamas» / «entra_en_llamas»: sale o entra en una zona en llamas (Enryūka); quien sigue dentro al cerrar el turno recibe la Quemadura.',
+      input_schema: esquema({ participante: { type: 'string' }, accion: { type: 'string', enum: ['huir', 'sin_aire', 'respira', 'sale_de_llamas', 'entra_en_llamas'] } }),
       strict: false,
     },
     async ejecutar(e) {
@@ -723,7 +815,13 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (m) throw new ErrorHerramienta(m);
         resumen = r.resumen;
       } else if (d.accion === 'sin_aire' || d.accion === 'respira') resumen = cambiarRespiracion(p, d.accion === 'sin_aire');
-      else throw new ErrorHerramienta('«accion» debe ser huir, sin_aire o respira');
+      else if (d.accion === 'sale_de_llamas' || d.accion === 'entra_en_llamas') {
+        const z = c.zonas?.at(-1);
+        if (!z) throw new ErrorHerramienta('No hay ninguna zona en llamas.');
+        const fuera = (z.dentro ?? []).filter((n) => n !== p.nombre);
+        z.dentro = d.accion === 'entra_en_llamas' ? [...fuera, p.nombre] : fuera;
+        resumen = d.accion === 'entra_en_llamas' ? `${p.nombre} está en las llamas de ${z.tecnica}.` : `${p.nombre} sale de las llamas de ${z.tecnica}.`;
+      } else throw new ErrorHerramienta('«accion» debe ser huir, sin_aire, respira, sale_de_llamas o entra_en_llamas');
       await guardarCombate(ctx, c);
       return { resumen };
     },
@@ -733,7 +831,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'invocacion',
       description:
-        'Invocaciones en combate (tecnicas-invocaciones.md), con el motor. accion «invocar»: el invocador (PJ o NPC con pacto) gasta una acción y el Chakra de invocar; la invocación entra en el combate en su bando y él paga su mantenimiento en fin_de_turno. Las normales (tamano pequeño, mediano o grande; el mediano y el grande necesitan su mejora de desbloqueo) usan los atributos del invocador y la tabla de su familia: Vida en % de la suya, Velocidad, Sigilo, daño, veneno. mejoras: posiciones (0-5) en la tabla de la rama 1 de su árbol que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón), con su coste. Si no lo pasas, el PJ usa y paga todas las que tiene compradas (máximo 5); pasa [] solo si el jugador dice que no las paga, o una lista si elige algunas. jefe: el nombre de un jefe (Fukasaku, Katsuyu, Enma…) si el invocador tiene su especialidad: lucha con su propia ficha; antes, decide si acude (no vienen por capricho). Al invocarlo, «tecnicas» dice las únicas que puede lanzar. accion «atacar»: la invocación normal (o el jefe que tenga «golpe») golpea con el daño de su tamaño (gasta una acción del invocador; luego resolver_ataque con la invocación como atacante). Las técnicas de la invocación (las de su árbol, o las de la ficha del jefe) se lanzan con tecnica_npc usando su nombre: gastan las acciones y el Chakra del invocador. accion «abrazo» (Hebi Hime, si está en su ficha): agarra y muerde a un objetivo a menos de 2 m (gasta una acción del invocador; luego resolver_ataque); si llega, queda atrapado: se libera con resistir_control y liberandose (su Fuerza contra el Control de Chakra de ella, +10 por turno) y si no lo logra en 2 turnos cae inconsciente por asfixia (fin_de_turno). Si cae a 0 de Vida, ella se lo traga y desaparece (lo narras tú). accion «caparazon» (tortugas): suma la Resistencia del caparazón. accion «desinvocar»: la retira. Se desinvoca sola a 0 de Vida o si el invocador no puede mantenerla. familia: solo para un NPC sin pacto guardado.',
+        'Invocaciones en combate (tecnicas-invocaciones.md), con el motor. accion «invocar»: el invocador (PJ o NPC con pacto) gasta una acción y el Chakra de invocar; la invocación entra en el combate en su bando y él paga su mantenimiento al cerrar cada turno. Las normales (tamano pequeño, mediano o grande; el mediano y el grande necesitan su mejora de desbloqueo) usan los atributos del invocador y la tabla de su familia: Vida en % de la suya, Velocidad, Sigilo, daño, veneno. mejoras: posiciones (0-5) en la tabla de la rama 1 de su árbol que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón), con su coste. Si no lo pasas, el PJ usa y paga todas las que tiene compradas (máximo 5); pasa [] solo si el jugador dice que no las paga, o una lista si elige algunas. jefe: el nombre de un jefe (Fukasaku, Katsuyu, Enma…) si el invocador tiene su especialidad: lucha con su propia ficha; antes, decide si acude (no vienen por capricho). Al invocarlo, «tecnicas» dice las únicas que puede lanzar. accion «atacar»: la invocación normal (o el jefe que tenga «golpe») golpea con el daño de su tamaño (gasta una acción del invocador; luego resolver_ataque con la invocación como atacante). Las técnicas de la invocación (las de su árbol, o las de la ficha del jefe) se lanzan con tecnica_npc usando su nombre: gastan las acciones y el Chakra del invocador. accion «abrazo» (Hebi Hime, si está en su ficha): agarra y muerde a un objetivo a menos de 2 m (gasta una acción del invocador; luego resolver_ataque); si llega, queda atrapado: se libera con resistir_control y liberandose (su Fuerza contra el Control de Chakra de ella, +10 por turno) y si no lo logra en 2 turnos cae inconsciente por asfixia (al cerrar el turno). Si cae a 0 de Vida, ella se lo traga y desaparece (lo narras tú). accion «caparazon» (tortugas): suma la Resistencia del caparazón. accion «desinvocar»: la retira. Se desinvoca sola a 0 de Vida o si el invocador no puede mantenerla. familia: solo para un NPC sin pacto guardado.',
       input_schema: esquema(
         {
           accion: { type: 'string', enum: ['invocar', 'atacar', 'abrazo', 'caparazon', 'desinvocar'] },
@@ -754,13 +852,17 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const accion = String(d.accion ?? '');
       if (accion !== 'invocar') {
         const nombre = texto(d.nombre, 'nombre');
+        const quien = participante(c, nombre, 'nombre');
+        if (accion === 'atacar' || accion === 'abrazo') await antesDeDeclarar(ctx, c, quien, false, 'INVOCACION');
         const r = accion === 'atacar' ? golpeDeInvocacion(c, nombre) : accion === 'abrazo' ? abrazoDeInvocacion(c, nombre) : accion === 'caparazon' ? caparazonDeInvocacion(c, nombre) : accion === 'desinvocar' ? desinvocar(c, nombre) : { motivo: '«accion» debe ser invocar, atacar, abrazo, caparazon o desinvocar' };
         if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        if (accion === 'atacar' || accion === 'abrazo') despuesDeDeclarar(ctx, c, quien, false);
         await guardarCombate(ctx, c);
         return { resumen: r.resumen, estado: estadoCombate(c) };
       }
       if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
       const inv = participante(c, d.invocador ?? 'PJ', 'invocador');
+      await antesDeDeclarar(ctx, c, inv, false, 'INVOCAR');
       const familias = await familiasDeInvocacion(ctx.rutaDocs);
       const claveFamilia = inv.pacto ?? (inv.esPJ ? null : typeof d.familia === 'string' ? d.familia : null);
       if (!claveFamilia) throw new ErrorHerramienta(inv.esPJ ? 'El PJ no tiene pacto de invocación.' : `${inv.nombre} no tiene pacto guardado: pasa su «familia».`);
@@ -846,7 +948,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, turno, terminar, senjutsu, situacion, invocacion];
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, escena, terminar, senjutsu, situacion, invocacion];
 }
 
 /** Normas 10.1: el PJ tiene Senjutsu si aprendió su árbol («Senjutsu (Gama)»). */

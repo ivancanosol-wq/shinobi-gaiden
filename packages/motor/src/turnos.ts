@@ -1,0 +1,197 @@
+import {
+  accionesMaximas,
+  dañoDe,
+  delBandoPJ,
+  efectosAlCuerpo,
+  estaInconsciente,
+  finDeTurno,
+  buscarParticipante,
+  controlaJugador,
+  ID_BLOQUEO,
+  ID_ESQUIVA,
+  ID_KAWARIMI,
+  ID_POSTURA,
+  posturaVale,
+  type Combate,
+  type Participante,
+  type TecnicaLanzada,
+} from "./combate.js";
+
+/**
+ * Turnos del combate por el motor (decisión de Ivan, 18-12-2026; normas 13.1).
+ *
+ * Un turno son dos mensajes: lo que declara un bando y la respuesta del otro.
+ * - Cada técnica ofensiva queda PENDIENTE hasta que su objetivo reacciona.
+ * - Los ataques del PJ se resuelven en la misma respuesta del narrador (los NPC
+ *   reaccionan sin saber más de lo que sabían); los de los NPC contra el PJ, en la
+ *   siguiente, con la reacción que haya declarado el jugador.
+ * - El motor cierra el turno solo, dentro de cada respuesta del narrador en combate:
+ *   tras resolver lo pendiente y antes de que los NPC (enemigos y aliados) declaren
+ *   lo nuevo. Ya no hay herramienta fin_de_turno.
+ * - Si un bando entero cae o huye, el combate termina solo.
+ */
+
+/** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
+export function esOfensiva(t: TecnicaLanzada): boolean {
+  if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI].includes(t.id)) return false;
+  return dañoDe(t) > 0 || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
+}
+
+/**
+ * Tras lanzar una técnica en combate: un choque (13.7) queda como la reacción con la que
+ * intercepta; una ofensiva, como ataque pendiente.
+ */
+export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reaccion?: boolean; respuesta?: string } = {}): void {
+  const t = p.ultima;
+  if (!t) return;
+  if (opciones.reaccion) {
+    p.reaccion = t;
+    p.choques = [...new Set([...(p.choques ?? []), t.id])];
+    return;
+  }
+  if (!esOfensiva(t)) return;
+  c.pendientes = [...(c.pendientes ?? []), { atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), resueltoContra: [] }];
+}
+
+/** Sigue en el combate: ni inconsciente ni ha escapado. */
+export const enCombate = (p: Participante) => !p.escapado && !estaInconsciente(p);
+
+/**
+ * Lo que falta resolver antes de cerrar el turno: los ataques del PJ y los de los NPC
+ * declarados en una respuesta anterior (el jugador ya ha reaccionado). Los de quien ya no
+ * puede atacar (inconsciente, huido o desinvocado) se quitan solos.
+ */
+export function faltaPorResolver(c: Combate, respuesta?: string): string | null {
+  c.pendientes = (c.pendientes ?? []).filter((p) => {
+    const a = buscarParticipante(c, p.atacante);
+    return a && enCombate(a);
+  });
+  const faltan = c.pendientes.filter((p) => {
+    if (p.resueltoContra.length) return false;
+    const a = buscarParticipante(c, p.atacante)!;
+    return controlaJugador(c, a) || !respuesta || p.respuesta !== respuesta;
+  });
+  if (!faltan.length) return null;
+  const lista = faltan.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}`).join(", ");
+  return `Antes de cerrar el turno falta resolver ${lista}: enfréntalo con la reacción de su objetivo (resolver_ataque o resistir_control; «fuera_de_alcance» si ya no le alcanza).`;
+}
+
+export interface CierreTurno {
+  /** Turno que se ha cerrado. */
+  turno: number;
+  avisos: string[];
+  /** Si un bando entero ha caído o huido: por qué termina el combate. */
+  fin: string | null;
+  /** El PJ ha muerto en el cierre (Daño por Turno, Infección, asfixia con 0 PV). */
+  muertePJ: boolean;
+}
+
+/**
+ * Cierra el turno (normas 13.1 y 14): todo lo de finDeTurno (acciones, Hide, cooldowns,
+ * mantenidas, Daño por Turno, Sangrado, huida, llamas…) y deja listo el siguiente.
+ * Quien llame comprueba antes faltaPorResolver.
+ */
+export function cerrarTurno(c: Combate): CierreTurno {
+  const turno = c.turno;
+  const pj = c.participantes.find((p) => p.esPJ);
+  const avisos = finDeTurno(c);
+  // Lo que quedaba sin resolver ya no llega (quien llama ha comprobado faltaPorResolver).
+  c.pendientes = [];
+  c.ultimoCierre = { turno, avisos };
+  const muertePJ = !!pj && avisos.some((a) => a.startsWith(`${pj.nombre} estaba a 0 PV`) && /muere/.test(a));
+  return { turno, avisos, fin: motivoFin(c), muertePJ };
+}
+
+/** Un bando entero ha caído o huido (idea de Ivan, 18-12-2026): el combate termina solo. */
+export function motivoFin(c: Combate): string | null {
+  const pj = c.participantes.find((p) => p.esPJ);
+  if (pj?.escapado) return `${pj.nombre} ha escapado.`;
+  // Las invocaciones no sostienen un bando: caen con su invocador.
+  const luchan = c.participantes.filter((p) => !p.invocador);
+  const rivales = luchan.filter((p) => !delBandoPJ(c, p));
+  const suyos = luchan.filter((p) => delBandoPJ(c, p));
+  if (rivales.length && rivales.every((p) => !enCombate(p))) return "Todos los rivales han caído o huido.";
+  if (suyos.length && suyos.every((p) => !enCombate(p))) return `${pj?.nombre ?? "El PJ"} y su bando han caído.`;
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Panel de combate de la app (Ivan, 18-12-2026): el estado no se escribe en el chat.
+// ---------------------------------------------------------------------------
+
+export interface LuchadorPanel {
+  nombre: string;
+  /** «pj», «aliado» (su bando) o «rival». */
+  bando: "pj" | "aliado" | "rival";
+  /** Números exactos: solo los de su bando. De los rivales, lo que se ve (normas 16). */
+  vida?: { actual: number; max: number };
+  chakra?: { actual: number; max: number };
+  /** «ileso», «herido», «malherido»… */
+  aspecto: string;
+  acciones?: { usadas: number; max: number };
+  /** Esquiva, Bloqueo, Postura Defensiva… */
+  defensas: string[];
+  mantenidas: string[];
+  cooldowns: { nombre: string; turnos: number }[];
+  efectos: string[];
+  /** Inconsciente o huido. */
+  fuera?: string;
+}
+
+export interface PanelCombate {
+  turno: number;
+  luchadores: LuchadorPanel[];
+  /** Lo que pasó al cerrar el turno anterior. */
+  avisos: string[];
+  /** Ataques que esperan la reacción del PJ. */
+  contraTi: string[];
+}
+
+function aspectoDe(p: Participante): string {
+  if (p.escapado) return "ha huido";
+  if (estaInconsciente(p)) return "inconsciente";
+  const v = p.vidaMax ? p.vida / p.vidaMax : 0;
+  const vida = v >= 1 ? "ileso" : v >= 0.7 ? "con rasguños" : v >= 0.4 ? "herido" : v >= 0.15 ? "malherido" : "al límite";
+  const ch = p.chakraMax ? p.chakra / p.chakraMax : 0;
+  return ch < 0.15 ? `${vida}, jadea agotado` : ch < 0.4 ? `${vida}, cansado` : vida;
+}
+
+function nombreDe(c: Combate, p: Participante, id: string): string {
+  if (id === ID_ESQUIVA) return "Esquiva";
+  if (id === ID_BLOQUEO) return "Bloqueo";
+  const conocidas = [p.ultima, p.reaccion, ...(c.pendientes ?? []).map((x) => x.tecnica), ...p.mantenidas];
+  return conocidas.find((t) => t?.id === id)?.nombre ?? id;
+}
+
+/** Lo que enseña la app: del bando del PJ, todo; de los rivales, lo que se percibe (normas 16). */
+export function panelCombate(c: Combate): PanelCombate {
+  const luchadores = c.participantes.map((p): LuchadorPanel => {
+    const suyo = delBandoPJ(c, p);
+    const fuera = p.escapado ? "ha huido" : estaInconsciente(p) ? "inconsciente" : undefined;
+    const defensas = [
+      ...(p.esquiva ? [`Esquiva nivel ${p.esquiva.nivel}${suyo ? ` (${p.esquiva.potencial} de potencial)` : ""}`] : []),
+      ...(p.bloqueo ? [suyo ? `Bloqueo ${p.bloqueo.resistencia}` : "Bloqueo"] : []),
+      ...(p.mantenidas.some((m) => m.id === ID_POSTURA) ? [posturaVale(p, c.turno) ? "Postura Defensiva" : "Postura Defensiva (vale desde el turno que viene)"] : []),
+    ];
+    return {
+      nombre: p.nombre,
+      bando: p.esPJ ? "pj" : suyo ? "aliado" : "rival",
+      ...(suyo ? { vida: { actual: p.vida, max: p.vidaMax }, chakra: { actual: p.chakra, max: p.chakraMax } } : {}),
+      aspecto: aspectoDe(p),
+      ...(suyo && !p.invocador ? { acciones: { usadas: p.acciones ?? 0, max: accionesMaximas(p) } } : {}),
+      defensas,
+      mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA).map((m) => m.nombre),
+      cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
+      efectos: p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`),
+      ...(fuera ? { fuera } : {}),
+    };
+  });
+  const contraTi = (c.pendientes ?? [])
+    .filter((x) => !x.resueltoContra.length)
+    .filter((x) => {
+      const a = buscarParticipante(c, x.atacante);
+      return a && !delBandoPJ(c, a);
+    })
+    .map((x) => `${x.atacante}: ${x.tecnica.nombre}`);
+  return { turno: c.turno, luchadores, avisos: c.ultimoCierre?.avisos ?? [], contraTi };
+}

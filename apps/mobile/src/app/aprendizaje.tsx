@@ -13,6 +13,7 @@ import { BannerEscena } from '@/components/banner-escena';
 import { Boton } from '@/components/boton';
 import { Chat } from '@/components/chat';
 import { Panel } from '@/components/panel';
+import { PanelCombate } from '@/components/panel-combate';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
 
@@ -32,6 +33,7 @@ export default function Pantalla() {
 function MisionEnCurso() {
   const { paleta, texto } = useTema();
   const iniciar = useIniciarAprendizaje();
+  const { data: estado } = useEstadoPartida();
   const pedido = useRef(false);
   // El narrador abre la escena él solo, una vez por misión (el backend lo controla).
   useEffect(() => {
@@ -42,6 +44,7 @@ function MisionEnCurso() {
   return (
     <View style={{ flex: 1 }}>
       <BannerEscena icono="aprendizaje" nota="Entrena y gánate lo que quieres aprender." />
+      {estado?.combate ? <PanelCombate combate={estado.combate} /> : null}
       {iniciar.isPending ? (
         <View style={styles.aviso}>
           <ActivityIndicator color={paleta.acento} />

@@ -50,6 +50,7 @@ Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (norma
 
 - Es el chat de la partida. En pantalla solo hay el **avatar** del PJ (su referencia visual), la **barra de Vida** (verde), la **barra de Chakra** (azul) y, abajo, la **barra de Bingo** (roja), con el 0 en el centro: el Bingo positivo la llena hacia un lado y el negativo hacia el otro.
 - Las barras de Vida y Chakra salen de sus valores actuales y máximos de la ficha, que el motor actualiza con cada herramienta. La de Bingo sale del Bingo de la ficha (normas, sección 9).
+- Durante un combate aparece bajo la cabecera el **panel de combate** (decisión de Ivan, 18-12-2026): una línea con el turno, las acciones que le quedan al PJ y los ataques que le vienen encima; al tocarla se abre con la Vida, el Chakra, las acciones, las defensas, los cooldowns y los efectos del PJ y sus aliados, lo que se ve de cada rival («herido», «jadea agotado») y lo que pasó al cerrar el turno anterior. El estado del combate no se escribe en el chat. También sale en la misión de aprendizaje.
 - Efectos, cooldowns y técnicas mantenidas los lleva el motor en el combate; Claude enseña su estado al final de cada turno y lo cuenta en la narración.
 - De los NPC solo se muestra lo que el PJ puede percibir (normas, sección 16).
 - **Exámenes:** se pueden repartir en varias sesiones; en sus 30 días intermedios el jugador puede entrar a una misión normal o a una de aprendizaje (normas, sección 8.4).

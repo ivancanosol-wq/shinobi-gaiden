@@ -36,7 +36,7 @@ describe('límites de la API en la petición del narrador', () => {
 
   it('van todas, siempre (si cambian, se reescribe toda la caché)', () => {
     const nombres = lista.map((h) => h.definicion.name);
-    for (const n of ['empezar_combate', 'empezar_mision', 'resolver_ataque', 'fin_de_turno', 'terminar_combate', 'aplicar_curacion', 'senjutsu', 'invocacion', 'terminar_mision']) {
+    for (const n of ['empezar_combate', 'empezar_mision', 'resolver_ataque', 'cambiar_escena', 'terminar_combate', 'aplicar_curacion', 'senjutsu', 'invocacion', 'terminar_mision']) {
       expect(nombres).toContain(n);
     }
   });
