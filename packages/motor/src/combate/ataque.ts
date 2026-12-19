@@ -1,0 +1,643 @@
+/** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { ModoArma } from "../armas.js";
+import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
+import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
+import { tirarDado, type Aleatorio } from "../dados.js";
+import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
+import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
+import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
+import { sangrar } from "./acciones.js";
+import { conPendiente, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
+import { quitarTorpeza, reflejar } from "./comparativas.js";
+import { darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
+import { NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
+import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
+import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
+import { finDeTurno } from "./turno.js";
+// ---------------------------------------------------------------------------
+// Enfrentar un ataque con la defensa del objetivo
+// ---------------------------------------------------------------------------
+
+export type Defensa = "ninguna" | "esquiva" | "bloqueo" | "choque" | "fuera_de_alcance" | "reflejo";
+
+export interface ResultadoAtaque {
+  /** Lo que ha pasado, en una frase, para el narrador. */
+  resumen: string;
+  /** Daño que llega al objetivo (o al atacante, si pierde un choque). */
+  daño: number;
+  /** Quién recibe el daño y los efectos. */
+  receptor: string | null;
+  /** Efectos aplicados al receptor (solo si la técnica llega al cuerpo). */
+  efectos: EfectoActivo[];
+  vidaReceptor?: string;
+  inconsciente?: boolean;
+  /** El receptor ya estaba a 0 PV y ha recibido daño (normas 13.2). */
+  muerte?: boolean;
+  /** Daño que el objetivo devuelve al atacante (patrón 13). */
+  contraataque?: string;
+  /** Lo que ha parado su manta defensiva (Henjinshiki) o su amortiguación (Suika). */
+  manta?: string;
+  /** El choque ha quedado en empate. */
+  empate?: true;
+}
+
+/** Efectos de la normas 14 que se apuntan: nombre de la estadística o del efecto. */
+export const EFECTOS_INTENSIDAD = ["sangrado", "lesion", "confusion", "restriccion"];
+export const EFECTOS_DIRECTOS = ["paralisis", "bloqueo", "mareo", "infeccion"];
+export const MACRO: Record<string, string> = { quemadura: "Lesión", rafaga: "Sangrado", electro: "Parálisis" };
+
+/** De los efectos de una técnica, los que se aplican al cuerpo (normas 14), sumando los de la ofensiva. */
+export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, mantenidaDe?: string): EfectoActivo[] {
+  const suma = new Map<string, { nombre: string; valor: number; turnos: number | null; porTurno?: boolean; veneno?: boolean }>();
+  // Normas 14: lo que dura «mientras dure la técnica» va ligado a quien la mantiene;
+  // si es instantánea, la Reducción dura hasta el final del turno siguiente.
+  const ligada = mantenidaDe ? null : 2;
+  for (const e of efectos) {
+    if (e.valor === null) continue;
+    const t = normal(e.tipo).replace(/^de\s+(nivel de\s+)?/, "");
+    // Normas 14: Daño por Turno, al final de cada turno durante 3 turnos (o los que diga la técnica).
+    // El que daña al propio usuario no se aplica al rival.
+    // «[X] de Veneno» y «de veneno por turno» son Daño por Turno (normas 14: veneno, corrosión, llamas…).
+    if (/^dano por turno\b/.test(t) || /^veneno( por turno)?$/.test(t)) {
+      if (/\busuario\b/.test(t)) continue;
+      const n = t.match(/(\d+)\s*turnos?/);
+      const previo = suma.get("Daño por Turno");
+      suma.set("Daño por Turno", {
+        nombre: "Daño por Turno",
+        valor: (previo?.valor ?? 0) + e.valor,
+        turnos: previo?.turnos ?? (n ? Number(n[1]) : 3),
+        ...(previo?.veneno || /veneno/.test(t) ? { veneno: true } : {}),
+      });
+      continue;
+    }
+    // Bonos y contraataques de Sangrado o Lesión: no van en este golpe (darBonos, prepararContraataques).
+    if (tipoNoDaño(`de ${t}`)) continue;
+    // Reducción de una estadística o atributo [X] (normas 14), con sus turnos si los dice: «(2 turnos)».
+    const red = /^reduccion de (.+?)(?: \((\d+) turnos?\))?$/.exec(t);
+    if (red) {
+      // Reducción de Visión (Ivan, 16-12-2026): resta a su potencial de Esquiva y al Sigilo con el que busca (reduccionVision).
+      if (red[1] === "vision") {
+        const previo = suma.get("Reducción de Visión");
+        suma.set("Reducción de Visión", { nombre: "Reducción de Visión", valor: (previo?.valor ?? 0) + e.valor, turnos: red[2] ? Number(red[2]) : ligada });
+        continue;
+      }
+      for (const k of estadisticasDe(red[1]!) ?? []) {
+        const nombre = `Reducción de ${nombreEstadistica(k)}`;
+        const previo = suma.get(nombre);
+        suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor, turnos: red[2] ? Number(red[2]) : ligada });
+      }
+      continue;
+    }
+    // Chakra drenado [X] (de una vez) o por turno.
+    const dren = /^chakra drenado( por turno)?$/.exec(t);
+    if (dren) {
+      const nombre = dren[1] ? "Chakra drenado por turno" : "Chakra drenado";
+      const previo = suma.get(nombre);
+      suma.set(nombre, { nombre: "Chakra drenado", valor: (previo?.valor ?? 0) + e.valor, turnos: dren[1] ? (mantenidaDe ? null : 3) : 0, porTurno: !!dren[1] });
+      continue;
+    }
+    // Abrazo (Hebi Hime): queda agarrado; si no se libera en 2 turnos, cae inconsciente por asfixia.
+    if (t === "abrazo") {
+      suma.set("Abrazo", { nombre: "Abrazo", valor: 2, turnos: null });
+      continue;
+    }
+    if (t === "inmovilizacion") {
+      const previo = suma.get("Inmovilización");
+      suma.set("Inmovilización", { nombre: "Inmovilización", valor: (previo?.valor ?? 0) + e.valor, turnos: null });
+      continue;
+    }
+    const [primera = "", ...resto] = t.split(/\s+/);
+    let nombre: string | null = null;
+    let turnos: number | null = null;
+    if (EFECTOS_INTENSIDAD.includes(primera) || EFECTOS_DIRECTOS.includes(primera)) {
+      // «Sangrado o Lesión» es a elegir: no se aplica solo.
+      if (resto[0] === "o") continue;
+      nombre = { sangrado: "Sangrado", lesion: "Lesión", confusion: "Confusión", restriccion: "Restricción", paralisis: "Parálisis", bloqueo: "Bloqueo", mareo: "Mareo", infeccion: "Infección" }[primera]!;
+      const macro = Object.keys(MACRO).find((m) => resto.includes(m));
+      if (macro === "electro") turnos = 1; // normas 14: Electro, Parálisis 1 turno
+    }
+    if (!nombre) continue;
+    const previo = suma.get(nombre);
+    suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor, turnos: previo?.turnos ?? turnos });
+  }
+  const res: EfectoActivo[] = [];
+  for (const { nombre, valor, turnos, porTurno, veneno } of suma.values()) {
+    const porIntensidad = ["Sangrado", "Lesión", "Confusión", "Restricción"].includes(nombre);
+    const nivel = porIntensidad ? nivelIntensidad(valor) : null;
+    if (porIntensidad && !nivel) continue; // normas 14: 0 o menos no se aplica
+    if (!porIntensidad && valor <= 0) continue;
+    const ligar = mantenidaDe && ((nombre.startsWith("Reducción") && turnos === null) || nombre === "Inmovilización" || porTurno);
+    res.push({
+      nombre,
+      valor,
+      nivel,
+      turnos,
+      ...((nombre === "Daño por Turno" || nombre === "Reducción de Visión" || ligar) && origen ? { origen } : {}),
+      ...(ligar ? { de: mantenidaDe } : {}),
+      ...(nombre === "Abrazo" && origen ? { origen, tecnica: origen.replace(/^ABRAZO:/, "") } : {}),
+      ...(porTurno ? { porTurno } : {}),
+      ...(veneno ? { veneno } : {}),
+    });
+  }
+  return res;
+}
+
+/** Normas 14: Empuje [X] metros (también «por Presión» o «por Ráfaga»). Lo narra Claude; no hay daño por caída (Ivan, 13-12-2026). */
+export function empujeDe(efectos: EfectoCalculado[]): number {
+  return efectos
+    .filter((e) => e.valor !== null && /^(de )?empuje( por (presion|rafaga))?$/.test(normal(e.tipo)))
+    .reduce((s, e) => s + e.valor!, 0);
+}
+
+export const RESTA_LESION: Record<NivelIntensidad, number> = { básico: 1, medio: 3, crítico: 5 };
+export const RESTA_CONFUSION: Record<NivelIntensidad, number> = { básico: 5, medio: 7, crítico: 10 };
+
+/** Aplica al cuerpo lo que restan los efectos al recibirlos (normas 14). */
+export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = false): void {
+  const c = p.cuerpoActual;
+  switch (e.nombre) {
+    case "Sangrado":
+      sangrar(p, 1); // básico: −1; medio y crítico, además, por turno (finDeTurno)
+      break;
+    case "Infección": {
+      // Normas 14: los puntos de Infección se suman en uno solo.
+      const previa = p.efectos.find((x) => x.nombre === "Infección");
+      if (previa) {
+        previa.valor += e.valor;
+        return;
+      }
+      break;
+    }
+    case "Lesión":
+      c.velocidad -= RESTA_LESION[e.nivel!];
+      break;
+    case "Confusión":
+      c.sigilo -= RESTA_CONFUSION[e.nivel!];
+      break;
+    case "Parálisis":
+      c.velocidad -= e.valor;
+      break;
+    case "Bloqueo":
+      c.tenketsu -= e.valor;
+      break;
+    case "Mareo":
+      c.sigilo -= e.valor;
+      break;
+    case "Chakra drenado":
+      if (!e.porTurno) {
+        p.chakra = Math.max(0, p.chakra - e.valor);
+        return;
+      }
+      break;
+    default:
+      if (e.nombre.startsWith("Reducción de ")) {
+        const k = Object.entries(NOMBRE_CUERPO).find(([, n]) => e.nombre === `Reducción de ${n}`)?.[0] as keyof Cuerpo | undefined;
+        if (k) c[k] -= e.valor;
+        // Reducción de la misma técnica: se renueva, no se suma. Salvo entre los golpes de un mismo
+        // lanzamiento: cada sol del Kajosatsu que impacta resta lo suyo (Ivan, 17-12-2026).
+        const previas = otroGolpe ? [] : p.efectos.filter((x) => x.nombre === e.nombre && x.origen && x.origen === e.origen);
+        for (const previa of previas) quitarEfecto(p, previa);
+        if (previas.length) p.efectos = p.efectos.filter((x) => !previas.includes(x));
+      }
+      if (e.nombre === "Inmovilización") p.atrapado = 0;
+  }
+  for (const k of Object.keys(c) as (keyof Cuerpo)[]) c[k] = Math.max(0, c[k]);
+  // Daño por Turno de la misma técnica: se renueva (valor y turnos), no se acumula.
+  if (e.nombre === "Daño por Turno" && e.origen) p.efectos = p.efectos.filter((x) => !(x.nombre === e.nombre && x.origen === e.origen));
+  p.efectos.push(e);
+}
+
+/** Devuelve al cuerpo lo que restaba un efecto que se acaba (Parálisis, Reducción). */
+export function quitarEfecto(p: Participante, e: EfectoActivo): void {
+  if (e.nombre === "Parálisis") p.cuerpoActual.velocidad = Math.min(p.cuerpo.velocidad, p.cuerpoActual.velocidad + e.valor);
+  const k = Object.entries(NOMBRE_CUERPO).find(([, n]) => e.nombre === `Reducción de ${n}`)?.[0] as keyof Cuerpo | undefined;
+  if (k) p.cuerpoActual[k] = Math.min(p.cuerpo[k] + mejoraActual(p, k), p.cuerpoActual[k] + e.valor);
+  if (e.aumento) moverAumento(p, e.aumento, -1);
+}
+
+/** Normas 13.8: quien se libera deja de estar inmovilizado. */
+export function liberar(p: Participante): boolean {
+  quitarTorpeza(p);
+  const antes = p.efectos.length;
+  p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización" && e.nombre !== "Abrazo");
+  p.atrapado = 0;
+  return p.efectos.length < antes;
+}
+
+/** Normas 13.2 y 6.2: PV, Chakra o una estadística de cuerpo a 0 → inconsciente. */
+export function estaInconsciente(p: Participante): boolean {
+  const c = p.cuerpoActual;
+  // Las invocaciones no tienen Chakra propio (usan el del invocador).
+  if (p.efectos.some((e) => e.nombre === "Asfixia" || e.nombre === "Inconsciencia")) return true;
+  return p.vida <= 0 || (p.chakra <= 0 && !p.invocador) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
+}
+
+/** Resta Vida. Con la Bendición de Miko Okage no baja de 1 (Ivan, 17-12-2026), salvo que ya estuviera a 0. */
+export function perderVida(p: Participante, cantidad: number): void {
+  const suelo = p.vida > 0 && p.efectos.some((e) => e.nombre === "Bendición") ? 1 : 0;
+  p.vida = Math.max(suelo, p.vida - Math.max(0, cantidad));
+}
+
+export function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta"> {
+  const yaA0 = p.vida <= 0;
+  const haceDaño = daño > 0;
+  let manta: string | undefined;
+  let amortiguado: string | undefined;
+  // Resistencia a Katon (Pakura; Ivan, 16-12-2026): pasiva, resta a cada golpe de Katon.
+  if (t && p.resistencias?.katon && elementoLanzada(t).includes("katon")) daño = Math.max(0, daño - p.resistencias.katon);
+  if (t && daño > 0) {
+    // Resistencia a Bukijutsu (Tajuken) y a Cortes y Clavadas (Konjiki): pasivas, restan a cada golpe de los suyos.
+    if (p.resistencias?.bukijutsu && esBukijutsu(t)) daño = Math.max(0, daño - p.resistencias.bukijutsu);
+    if (p.resistencias?.cortes && cortaOClava(t)) daño = Math.max(0, daño - p.resistencias.cortes);
+  }
+  // Barreras contra armas: paran su daño y, mientras aguanten, cualquier efecto del arma (Ivan, 17-12-2026).
+  if (t && p.escudoArmas) {
+    for (const b of p.escudoArmas) {
+      if (!modoArmaDe(t) || (b.soloArrojadizas && modoArmaDe(t) !== "arrojadiza")) continue;
+      if (b.nivel !== undefined && t.proyectil && t.nivel > b.nivel) continue;
+      const para = Math.min(b.valor, daño);
+      b.valor -= para;
+      daño -= para;
+      efectos = [];
+      if (!daño) break;
+    }
+    p.escudoArmas = p.escudoArmas.filter((b) => b.valor > 0);
+  }
+  // Suika No Jutsu: amortigua un golpe físico directo con Hidratación; los efectos entran igual.
+  if (t && p.amortigua && daño > 0 && (modoArmaDe(t) || /taijutsu/.test(normal(t.naturaleza)))) {
+    const h = p.recursos?.Hidratación;
+    const para = Math.min(p.amortigua.valor, daño, h ? h.valor * p.amortigua.cada : 0);
+    if (para > 0 && h) {
+      h.valor -= Math.ceil(para / p.amortigua.cada);
+      daño -= para;
+      amortiguado = `${p.nombre} amortigua ${para} de daño con Hidratación (le quedan ${h.valor})`;
+    }
+    delete p.amortigua;
+  }
+  // Resistencia contra ninjutsu elemental: para ese daño antes que la Vida (Ivan, 14-12-2026).
+  if (t && esElemental(t) && p.escudoElemental && daño > 0) {
+    const para = Math.min(p.escudoElemental, daño);
+    p.escudoElemental -= para;
+    daño -= para;
+  }
+  // Henjinshiki: la manta para el golpe; si aguanta, no toca el cuerpo y no hay efectos.
+  const m = t && daño > 0 ? mantaDe(p) : undefined;
+  if (m) {
+    const para = Math.min(m.valor, daño);
+    m.valor -= para;
+    daño -= para;
+    if (daño === 0) efectos = [];
+    manta = `${m.tecnica} para ${para} de daño${m.valor > 0 ? ` (le quedan ${m.valor} de Resistencia)` : " y se rompe"}${daño ? `; pasan ${daño}` : ": no llega al cuerpo"}`;
+  }
+  // Bendición (Miko Okage): una ofensiva de daño necesita superarla para aplicar sus efectos.
+  const bendicion = Math.max(0, ...p.efectos.filter((e) => e.nombre === "Bendición").map((e) => e.valor));
+  if (t && haceDaño && bendicion && daño <= bendicion) efectos = [];
+  if (t) efectos = conResistencias(p, efectos, t);
+  // Normas 14: el Escudo del Gigante para el daño antes que la Vida.
+  if (p.escudo && daño > 0) {
+    const para = Math.min(p.escudo, daño);
+    p.escudo -= para;
+    daño -= para;
+  }
+  perderVida(p, daño);
+  const otroGolpe = !!t?.golpeados?.includes(p.nombre);
+  if (t?.golpes && efectos.length && !otroGolpe) t.golpeados = [...(t.golpeados ?? []), p.nombre];
+  for (const e of efectos) aplicarEfecto(p, e, otroGolpe);
+  return {
+    efectos,
+    vidaReceptor: `${p.vida} / ${p.vidaMax}`,
+    ...(estaInconsciente(p) ? { inconsciente: true } : {}),
+    ...(yaA0 && daño > 0 ? { muerte: true } : {}),
+    ...(manta || amortiguado ? { manta: [amortiguado, manta].filter(Boolean).join("; ") } : {}),
+  };
+}
+
+/**
+ * Manta defensiva (Henjinshiki, YANG201E; Ivan, 16-12-2026): una técnica con
+ * Resistencia y Sangrado o Lesión «al atacante cuerpo a cuerpo». Sin mantenimiento, cubre el
+ * cuerpo hasta que se rompe su Resistencia, la desactiva o acaba el combate; quien la golpea cuerpo a
+ * cuerpo recibe ese efecto (contraataque, patrón 13), aunque no la atraviese.
+ */
+export function ponerManta(p: Participante, t: TecnicaLanzada): string[] {
+  const valor = resistenciaDe(t);
+  if (valor <= 0 || !t.efectos.some((e) => / al atacante cuerpo a cuerpo$/i.test(e.tipo) && tipoNoDaño(e.tipo))) return [];
+  p.efectos = [...p.efectos.filter((x) => x.nombre !== "Manta"), { nombre: "Manta", valor, nivel: null, turnos: null, origen: t.id, tecnica: t.nombre }];
+  return [`${t.nombre}: manta con ${valor} de Resistencia hasta que se rompa, la desactive o acabe el combate`];
+}
+export const mantaDe = (p: Participante) => p.efectos.find((e) => e.nombre === "Manta" && e.valor > 0);
+
+/** La manta rota se va con su contraataque, después de devolver el último golpe. */
+export function quitarMantaRota(p: Participante | undefined): void {
+  const rota = p?.efectos.find((e) => e.nombre === "Manta" && e.valor <= 0);
+  if (p && rota) p.efectos = p.efectos.filter((e) => e !== rota && !(e.nombre === "Contraataque" && e.origen === rota.origen));
+}
+
+/**
+ * Enfrenta la última técnica del atacante con la defensa del objetivo
+ * (normas 13.1, 13.4, 13.7, 13.8). Para «choque», el objetivo tiene que haber
+ * lanzado ya su técnica de choque (registrarTecnica). Cambia el combate.
+ */
+export function resolverAtaque(
+  c: Combate,
+  nombreAtacante: string,
+  nombreObjetivo: string,
+  defensa: Defensa,
+  opciones: { tecnica?: string; respuesta?: string } = {},
+): ResultadoAtaque | { motivo: string } {
+  const a = buscarParticipante(c, nombreAtacante);
+  const o = buscarParticipante(c, nombreObjetivo);
+  if (!a || !o) return resolverUltima(c, nombreAtacante, nombreObjetivo, defensa);
+  return conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
+}
+
+export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
+  const atq = buscarParticipante(c, nombreAtacante);
+  const obj = buscarParticipante(c, nombreObjetivo);
+  const t = atq?.ultima;
+  const dados = (obj && t?.golpesDados?.[obj.nombre]) ?? 0;
+  if (obj && t?.golpes && dados >= t.golpes) {
+    return { motivo: `${t.nombre}: ya se ha${t.golpes > 1 ? `n resuelto los ${t.golpes} golpes` : " resuelto su golpe"} contra ${obj.nombre}.` };
+  }
+  if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
+  const r = enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa);
+  if ("motivo" in r || !atq || !obj || !t) return r;
+  // La sorpresa vale para un golpe.
+  if (obj.sorpresa?.de === atq.nombre) delete obj.sorpresa;
+  if (t.golpes) t.golpesDados = { ...t.golpesDados, [obj.nombre]: dados + 1 };
+  const contra = r.receptor === obj.nombre ? contraatacar(atq, obj, t) : null;
+  quitarMantaRota(atq);
+  quitarMantaRota(obj);
+  const muertos = enjambresMuertos(atq, t, obj, defensa, r);
+  const res = muertos ? { ...r, resumen: `${r.resumen} ${muertos}` } : r;
+  return contra ? { ...res, contraataque: contra } : res;
+}
+
+/**
+ * Un ataque contra los enjambres Kamizuru de alguien (Ivan, 17-12-2026: mueren «si se usa
+ * un ataque sobre ellos»): mueren los que alcanza (cuántos lo dice el narrador; uno si no).
+ * No hace daño a su dueño.
+ */
+export function atacarEnjambres(c: Combate, nombreAtacante: string, nombreObjetivo: string, cuantos = 1): { resumen: string } | { motivo: string } {
+  const atq = buscarParticipante(c, nombreAtacante);
+  const obj = buscarParticipante(c, nombreObjetivo);
+  if (!atq || !obj) return { motivo: `No está en el combate: ${!atq ? nombreAtacante : nombreObjetivo}.` };
+  if (!atq.ultima) return { motivo: `${atq.nombre} no ha lanzado ninguna técnica con la que atacar: primero úsala.` };
+  const vivos = obj.recursos?.Enjambres;
+  if (!vivos || vivos.valor <= 0) return { motivo: `${obj.nombre} no tiene enjambres en el combate.` };
+  const n = Math.min(Math.max(1, cuantos), vivos.valor);
+  vivos.valor -= n;
+  return { resumen: `${atq.ultima.nombre} acaba con ${n === 1 ? "1 enjambre" : `${n} enjambres`} de ${obj.nombre} (le quedan ${vivos.valor}/${vivos.max}).` };
+}
+
+/**
+ * Enjambres Kamizuru (Ivan, 17-12-2026): mueren los que pierden un choque, ataquen
+ * o defiendan; si empatan, impactan, los bloquean o los esquivan, vuelven con su dueño. Un ataque contra ellos: atacarEnjambres.
+ */
+export function enjambresMuertos(atq: Participante, t: TecnicaLanzada, obj: Participante, defensa: Defensa, r: Pick<ResultadoAtaque, "receptor" | "empate">): string | null {
+  if (defensa !== "choque" || r.empate) return null;
+  const [pierde, suya] = r.receptor === obj.nombre ? [obj, obj.ultima] : [atq, t];
+  const vivos = pierde.recursos?.Enjambres;
+  if (!suya?.enjambres || !vivos) return null;
+  const n = Math.min(suya.enjambres, vivos.valor);
+  vivos.valor -= n;
+  suya.enjambres = 0;
+  return `Mueren ${n === 1 ? "1 enjambre" : `${n} enjambres`} de ${pierde.nombre} (le quedan ${vivos.valor}/${vivos.max}).`;
+}
+
+/**
+ * Patrón 13: contraataques y daño al agresor (Ivan, 14-12-2026: «ve creando patrones»).
+ * Quien recibe un golpe cuerpo a cuerpo (Taijutsu o Bukijutsu) que le llega devuelve
+ * ese daño a quien le golpea: «Daño (Contraataque)» (de reacción, ese golpe),
+ * «Daño al Contraatacar» (mientras la mantiene), «Daño al Atacante Cuerpo a Cuerpo»
+ * (jutsu base de los Origami, todo el combate) y «Daño por Veneno al Agresor»
+ * (Bōgyoshirei: Daño por Turno de veneno, una vez).
+ */
+export const CONTRAATAQUES: { re: RegExp; usos?: number; turnos?: number; veneno?: boolean; siempre?: boolean }[] = [
+  { re: /^de dano \(contraataque\)$/, usos: 1, turnos: 1 },
+  { re: /^de dano al contraatacar$/ },
+  { re: /^de dano al atacante cuerpo a cuerpo$/, siempre: true },
+  { re: /^de dano por veneno al agresor$/, usos: 1, veneno: true },
+  // Henjinshiki: Sangrado o Lesión a quien golpea la manta, mientras dure.
+  { re: /^de (sangrado|lesion) al atacante cuerpo a cuerpo$/ },
+];
+
+/** Contraataques de su ficha (jutsu base de los Origami), para todo el combate. */
+export function contraataquesDeFicha(bases: { id: string; nombre: string; efectos: EfectoCalculado[] }[]): EfectoActivo[] {
+  return bases.flatMap((x) => x.efectos.flatMap((e) => (CONTRAATAQUES.find((k) => k.siempre && e.valor && k.re.test(normal(e.tipo).trim())) ? [contraataque(x, e, false)] : [])));
+}
+
+export function contraataque(t: { id: string; nombre: string }, e: EfectoCalculado, mantiene: boolean, de?: string): EfectoActivo {
+  const k = CONTRAATAQUES.find((x) => x.re.test(normal(e.tipo).trim()))!;
+  return {
+    nombre: "Contraataque",
+    valor: e.valor!,
+    nivel: null,
+    turnos: mantiene || k.siempre ? null : k.turnos ?? null,
+    origen: t.id,
+    tecnica: t.nombre,
+    contra: "cuerpo a cuerpo",
+    ...(tipoNoDaño(e.tipo) ? { tipo: tipoNoDaño(e.tipo) } : {}),
+    ...(mantiene && de ? { de } : {}),
+    ...(k.usos && !mantiene ? { usos: k.usos } : {}),
+    ...(k.veneno ? { veneno: true } : {}),
+  };
+}
+
+/** Apunta los contraataques de una técnica recién lanzada. */
+export function prepararContraataques(p: Participante, t: TecnicaLanzada, mantiene: boolean): string[] {
+  const notas: string[] = [];
+  for (const e of t.efectos) {
+    if (!e.valor || !CONTRAATAQUES.some((k) => k.re.test(normal(e.tipo).trim()))) continue;
+    p.efectos = [...p.efectos.filter((x) => !(x.nombre === "Contraataque" && x.origen === t.id)), contraataque(t, e, mantiene, p.nombre)];
+    notas.push(`${t.nombre}: quien le golpee cuerpo a cuerpo recibe ${e.valor} de ${/veneno/i.test(e.tipo) ? "Daño por Turno (veneno)" : tipoNoDaño(e.tipo)?.slice(3) ?? "Daño"}`);
+  }
+  return notas;
+}
+
+export function contraatacar(atq: Participante, obj: Participante, t: TecnicaLanzada): string | null {
+  if (!/taijutsu|bukijutsu/.test(normal(t.naturaleza))) return null;
+  const partes: string[] = [];
+  for (const e of obj.efectos) {
+    if (e.nombre !== "Contraataque" || e.usos === 0) continue;
+    if (e.veneno) recibir(atq, 0, [{ nombre: "Daño por Turno", valor: e.valor, nivel: null, turnos: 3, origen: e.origen, veneno: true }]);
+    else if (e.tipo) recibir(atq, 0, efectosAlCuerpo([{ valor: e.valor, tipo: e.tipo }], e.origen));
+    else recibir(atq, e.valor, []);
+    if (e.usos !== undefined) e.usos -= 1;
+    partes.push(`${e.tecnica}: ${e.valor} de ${e.veneno ? "Daño por Turno (veneno)" : e.tipo?.slice(3) ?? "Daño"} a ${atq.nombre}`);
+  }
+  if (!partes.length) return null;
+  obj.efectos = obj.efectos.filter((x) => x.usos !== 0);
+  return `${partes.join("; ")} (${atq.vida} / ${atq.vidaMax} PV)`;
+}
+
+export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
+  const atq = buscarParticipante(c, nombreAtacante);
+  const obj = buscarParticipante(c, nombreObjetivo);
+  if (!atq) return { motivo: `«${nombreAtacante}» no está en el combate.` };
+  if (!obj) return { motivo: `«${nombreObjetivo}» no está en el combate.` };
+  const t = atq.ultima;
+  if (!t) return { motivo: `${atq.nombre} no ha lanzado ninguna técnica: primero usar_tecnica o tecnica_npc.` };
+  // Patrón 10: daño extra contra quien ya sangra o tiene una Lesión.
+  const herido = obj.efectos.some((e) => /^(sangrado|lesion)/.test(normal(e.nombre)));
+  // Ryōshi No Rakuin: la marca suma a lo que recibe de otras técnicas.
+  const marcado = obj.efectos.filter((e) => e.nombre === "Marca" && e.origen !== t.id).reduce((s, e) => s + e.valor, 0);
+  const bruto = dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado : 0);
+  // Normas 14: el daño de un Diminuto se calcula al 50 %.
+  const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
+  const efectos = efectosAlCuerpo(t.efectos, t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined);
+  if (atq.marca) {
+    // La marca va con esta técnica: solo queda si llega al cuerpo, y se gasta igual si falla.
+    efectos.push({ nombre: "Marca", valor: atq.marca.valor, nivel: null, turnos: 3, origen: t.id });
+    delete atq.marca;
+  }
+
+  if (defensa === "fuera_de_alcance") {
+    return { resumen: `${t.nombre} no alcanza a ${obj.nombre}.`, daño: 0, receptor: null, efectos: [] };
+  }
+
+  if (defensa === "esquiva") {
+    if (!obj.esquiva) return { motivo: `${obj.nombre} no tiene la Esquiva activa: primero tiene que usarla (DEFE001R).` };
+    const inm = motivoInmovilizado(obj);
+    if (inm) return { motivo: inm };
+    if (obj.tamano === "gigante" && atq.tamano !== "gigante") return { motivo: `${obj.nombre} es Gigante: no puede esquivar ofensivas de quien no lo es (normas 14).` };
+    // Yokushi Gainen (UCHI302E): sus jutsus ofensivos cuentan más nivel contra la Esquiva, sin pasar de 5.
+    const masNivel = dañoDe(t) > 0 ? reglasDe(atq).reduce((s, r) => s + (r.regla.nivelContraEsquiva ?? 0), 0) : 0;
+    const nivelT = Math.min(5, t.nivel + masNivel);
+    if (nivelT > obj.esquiva.nivel) {
+      return { motivo: `La Esquiva de ${obj.nombre} es de nivel ${obj.esquiva.nivel} y ${t.nombre} es de nivel ${nivelT}${masNivel ? " (Yokushi Gainen)" : ""}: no puede esquivarla (normas 13.4).` };
+    }
+    // DEFE001R: cuesta el nivel actual de la Esquiva; un jutsu de nivel 0 cuesta 1. Normas 13.8: +1 con ventaja.
+    const coste = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) ? 1 : 0);
+    // Ataque sigiloso que pasó inadvertido (Ivan, 18-12-2026): resta la diferencia de las tiradas
+    // de Sigilo al potencial de Esquiva disponible contra ese golpe. Sustituye a la resta por Reducción de Visión.
+    const sorpresa = obj.sorpresa?.de === atq.nombre ? obj.sorpresa.valor : 0;
+    if (obj.esquiva.potencial - sorpresa < coste) {
+      return { motivo: `A ${obj.nombre} le quedan ${obj.esquiva.potencial} puntos de potencial de Esquiva${sorpresa ? `, ${sorpresa} menos porque no lo ve venir (Sigilo),` : ""} y hacen falta ${coste}: no puede esquivar.` };
+    }
+    obj.esquiva.potencial -= coste;
+    return {
+      resumen: `${obj.nombre} esquiva ${t.nombre} (gasta ${coste} de potencial; le quedan ${obj.esquiva.potencial}).`,
+      daño: 0,
+      receptor: null,
+      efectos: [],
+    };
+  }
+
+  if (defensa === "bloqueo") {
+    if (!obj.bloqueo) return { motivo: `${obj.nombre} no tiene el Bloqueo activo: primero tiene que usarlo (DEFE002R).` };
+    if (obj.tamano === "diminuto" && atq.tamano !== "diminuto") return { motivo: `${obj.nombre} es Diminuto: no puede bloquear el daño de quien no lo es (normas 14).` };
+    const aguanta = obj.bloqueo.resistencia;
+    // Patrón 9: el daño «a escudos / a defensas / contra barreras» cuenta contra el Bloqueo.
+    const contraDefensa = daño + dañoSi(t, "defensa");
+    obj.bloqueo.resistencia = Math.max(0, aguanta - contraDefensa);
+    const excedente = Math.max(0, contraDefensa - aguanta);
+    // DEFE002R: el excedente pasa al usuario; los efectos, si el ataque toca su cuerpo.
+    const alCuerpo = excedente > 0 ? efectos : [];
+    const golpe = {
+      resumen:
+        excedente > 0
+          ? `${obj.nombre} bloquea ${t.nombre}, pero el Bloqueo se rompe y le llegan ${excedente} de daño.`
+          : `${obj.nombre} bloquea ${t.nombre} entero (al Bloqueo le quedan ${obj.bloqueo.resistencia} de resistencia).`,
+      daño: excedente,
+      receptor: obj.nombre,
+      ...recibir(obj, excedente, alCuerpo, t),
+    };
+    const contactoB = excedente > 0 ? alContacto(atq, obj, t) : null;
+    return contactoB ? { ...golpe, resumen: `${golpe.resumen} ${contactoB}` } : golpe;
+  }
+
+  // Ponerse la manta (Henjinshiki) como reacción no es un choque: el golpe da en ella (recibir).
+  const suyaChoque = obj.reaccion ?? obj.ultima;
+  if (defensa === "choque" && suyaChoque && mantaDe(obj)?.origen === suyaChoque.id) defensa = "ninguna";
+
+  if (defensa === "choque") {
+    const suya = suyaChoque;
+    if (!suya || suya === t) return { motivo: `${obj.nombre} no ha lanzado ninguna técnica con la que chocar: primero úsala.` };
+    const defensiva = dañoDe(suya) === 0 && resistenciaDe(suya) > 0;
+    // Patrón 8: el daño que solo cuenta al chocar.
+    let a = daño + dañoSi(t, "choque");
+    let d = defensiva ? resistenciaDe(suya) : (obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) + dañoSi(suya, "choque");
+    // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
+    if (tieneVentajaElemental(elementoLanzada(t), elementoLanzada(suya))) a += bonoVentajaElemental(atributosEnCombate(atq));
+    if (tieneVentajaElemental(elementoLanzada(suya), elementoLanzada(t))) d += bonoVentajaElemental(atributosEnCombate(obj));
+    // Taimetsu Bunseki (UCHI303E): el jutsu que choca contra uno suyo pierde daño.
+    const reduce = (p: Participante) => reglasDe(p).reduce((s, r) => s + (r.regla.choque?.reduceRival ? formulaDe(p, r.regla.choque.reduceRival) : 0), 0);
+    if (!defensiva) a = Math.max(0, a - reduce(obj));
+    d = Math.max(0, d - reduce(atq));
+    // Utsushi No Kage (DEFE303E): quien gana el choque arrastra los efectos del jutsu vencido.
+    const arrastra = (p: Participante) => reglasDe(p).some((r) => r.regla.choque?.arrastraEfectos);
+    if (a === d) {
+      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [], empate: true };
+    }
+    if (a > d) {
+      const zanka = reglasDe(atq).find((r) => r.regla.choque?.dañoCompletoCon && tieneEfecto(t.efectos, r.regla.choque.dañoCompletoCon));
+      const resto = zanka ? a : a - d;
+      const conArrastre = arrastra(atq) ? [...efectos, ...efectosAlCuerpo(suya.efectos, suya.id)] : efectos;
+      return {
+        resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño${zanka ? " (Zanka: todo su daño)" : ""} contra ${obj.nombre}${conArrastre !== efectos ? `, con los efectos de ${suya.nombre} (Utsushi No Kage)` : ""}.`,
+        daño: resto,
+        receptor: obj.nombre,
+        ...recibir(obj, resto, conArrastre, t),
+      };
+    }
+    const resto = d - a;
+    if (defensiva) {
+      return { resumen: `${suya.nombre} (${d}) aguanta ${t.nombre} (${a}).`, daño: 0, receptor: null, efectos: [] };
+    }
+    const suyos = [...efectosAlCuerpo(suya.efectos, suya.id), ...(arrastra(obj) ? efectos : [])];
+    return {
+      resumen: `${suya.nombre} (${d}) gana el choque a ${t.nombre} (${a}) y sigue con ${resto} de daño contra ${atq.nombre}${arrastra(obj) ? `, con los efectos de ${t.nombre} (Utsushi No Kage)` : ""}.`,
+      daño: resto,
+      receptor: atq.nombre,
+      ...recibir(atq, resto, suyos, suya),
+    };
+  }
+
+  // Sin defensa: normas 13.1, impacta siempre.
+  const empuje = empujeDe(t.efectos);
+  const res = {
+    resumen: `${t.nombre} impacta a ${obj.nombre}${daño ? ` con ${daño} de daño` : ""}${empuje ? ` y lo empuja ${empuje} metros` : ""}.`,
+    daño,
+    receptor: obj.nombre,
+    ...recibir(obj, daño, efectos, t),
+  };
+  const contacto = alContacto(atq, obj, t);
+  const llamas = dejarEnLlamas(c, atq, t, obj);
+  const extra = [contacto, llamas].filter(Boolean).join(" ");
+  return extra ? { ...res, resumen: `${res.resumen} ${extra}` } : res;
+}
+
+/**
+ * Kiba No Hifu (HOSH103E) y parecidas: quien golpea cuerpo a cuerpo (Taijutsu)
+ * a alguien con esa especialidad recibe su efecto. Devuelve la frase o null.
+ */
+export function alContacto(atq: Participante, obj: Participante, t: TecnicaLanzada): string | null {
+  if (normal(t.naturaleza) !== "taijutsu") return null;
+  const atrObj = atributosEnCombate(obj);
+  const efectos = reglasDe(obj).flatMap((r) => (r.regla.alContacto ? efectosDe(r.regla.alContacto, atrObj, 0) : []));
+  if (!efectos.length) return null;
+  const alCuerpo = efectosAlCuerpo(efectos, "contacto");
+  recibir(atq, 0, alCuerpo);
+  return `Al tocar a ${obj.nombre}, ${atq.nombre} recibe ${efectos.map((e) => `${e.valor} ${e.tipo}`).join(", ")}.`;
+}
+
+/** Enryūka (KATO202E): una técnica que quema deja la zona en llamas unos turnos. */
+export function dejarEnLlamas(c: Combate, atq: Participante, t: TecnicaLanzada, obj?: Participante): string | null {
+  const r = reglasDe(atq).find((x) => x.regla.zonaEnLlamas);
+  if (!r) return null;
+  const quemadura = t.efectos.filter((e) => e.valor !== null && /\bquemadura\b/.test(normal(e.tipo))).reduce((s, e) => s + e.valor!, 0);
+  if (!quemadura) return null;
+  const turnos = Math.max(1, formulaDe(atq, r.regla.zonaEnLlamas!));
+  // Quién queda dentro lo guarda el motor: a quien alcanza; sale con huir_o_respirar «sale_de_llamas» (Ivan, 18-12-2026).
+  const previa = (c.zonas ?? []).find((z) => z.de === atq.nombre && z.tecnica === t.nombre);
+  const dentro = [...new Set([...(previa?.dentro ?? []), ...(obj ? [obj.nombre] : [])])];
+  c.zonas = (c.zonas ?? []).filter((z) => z !== previa).concat({ de: atq.nombre, tecnica: t.nombre, quemadura, turnos, dentro });
+  return `Las llamas de ${t.nombre} se quedan ${turnos} turno${turnos > 1 ? "s" : ""} (Enryūka): quien sigue dentro al cerrar el turno recibe la Quemadura; quien sale, huir_o_respirar «sale_de_llamas».`;
+}
+
+/** Curación de una técnica (normas 14: PV recuperados), sin pasar del máximo. */
+export function curar(p: Participante, cantidad: number): number {
+  const antes = p.vida;
+  p.vida = Math.min(p.vidaMax, p.vida + Math.max(0, cantidad));
+  return p.vida - antes;
+}

@@ -1,0 +1,112 @@
+/** Combate: entablar (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { ModoArma } from "../armas.js";
+import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
+import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
+import { tirarDado, type Aleatorio } from "../dados.js";
+import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
+import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
+import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
+import { efectosAlCuerpo, estaInconsciente, recibir, type ResultadoAtaque } from "./ataque.js";
+import { type Combate, type Participante, type TecnicaLanzada } from "./base.js";
+import { dañoDe } from "./medidores.js";
+import { atributosEnCombate, buscarParticipante, modDe, valorDe } from "./preparar.js";
+import { reglasDe } from "./tecnicas.js";
+// ---------------------------------------------------------------------------
+// Entablar Taijutsu (normas 13.5)
+// ---------------------------------------------------------------------------
+
+/** Golpe Rápido, Golpe Fuerte y Agarre (tecnicas-academia.md). */
+export const MANIOBRAS = ["TAIJ001R", "TAIJ002R", "TAIJ003R"];
+export const NOMBRE_MANIOBRA: Record<string, string> = { TAIJ001R: "Golpe Rápido", TAIJ002R: "Golpe Fuerte", TAIJ003R: "Agarre" };
+/** Piedra, papel o tijera: Golpe Rápido vence a Agarre, Agarre a Golpe Fuerte y Golpe Fuerte a Golpe Rápido. */
+export const VENCE_A: Record<string, string> = { TAIJ001R: "TAIJ003R", TAIJ003R: "TAIJ002R", TAIJ002R: "TAIJ001R" };
+export const COOLDOWN_ENTABLAR = "ENTABLAR";
+
+/**
+ * Resuelve un intercambio de Entablar Taijutsu (normas 13.5) con la última
+ * maniobra de cada uno (usar_tecnica o tecnica_npc con Golpe Rápido, Golpe
+ * Fuerte o Agarre, con sus mejoras). Comparativa de la técnica + extra (otras
+ * técnicas que la suben); quien vence en el piedra, papel o tijera suma
+ * [MFUEx1], y también quien ganó el anterior con Agarre. Con la misma maniobra,
+ * Golpe Rápido y Golpe Fuerte comparan el daño (tecnicas-academia.md) y Agarre
+ * la comparativa. Empate: se anulan. Quien gana aplica su Taijutsu sin
+ * esquiva ni bloqueo. Las maniobras no gastan cooldown mientras dura.
+ */
+export function entablarTaijutsu(
+  c: Combate,
+  nombreA: string,
+  nombreB: string,
+  extra: { a?: number; b?: number } = {},
+): (ResultadoAtaque & { comparativas: Record<string, number> }) | { motivo: string } {
+  const a = buscarParticipante(c, nombreA);
+  const b = buscarParticipante(c, nombreB);
+  if (!a) return { motivo: `«${nombreA}» no está en el combate.` };
+  if (!b) return { motivo: `«${nombreB}» no está en el combate.` };
+  if (a === b) return { motivo: "Hacen falta dos participantes distintos." };
+  for (const p of [a, b]) {
+    if (estaInconsciente(p)) return { motivo: `${p.nombre} está inconsciente.` };
+    if (!p.ultima || !MANIOBRAS.includes(p.ultima.id)) return { motivo: `${p.nombre} tiene que usar antes Golpe Rápido, Golpe Fuerte o Agarre (TAIJ001R, TAIJ002R, TAIJ003R).` };
+    if (p.cooldowns[COOLDOWN_ENTABLAR]) return { motivo: `${p.nombre} rompió un entablado y no puede entablar hasta el turno siguiente (normas 13.5).` };
+    if (p.entablado && p.entablado.toLowerCase() !== (p === a ? b : a).nombre.toLowerCase()) return { motivo: `${p.nombre} ya tiene entablado el Taijutsu con ${p.entablado}.` };
+  }
+  if ((a.tamano === "gigante") !== (b.tamano === "gigante")) return { motivo: "Un Gigante solo puede Entablar Taijutsu con otro Gigante (normas 14)." };
+  const ta = a.ultima!;
+  const tb = b.ultima!;
+  const daño = (p: Participante, t: TecnicaLanzada) => (p.tamano === "diminuto" ? Math.floor(dañoDe(t) / 2) : dañoDe(t));
+  const comp = (t: TecnicaLanzada) => valorDe(t.efectos, /^de comparativa en entablar taijutsu$/);
+  const misma = ta.id === tb.id;
+  let va = misma && ta.id !== "TAIJ003R" ? daño(a, ta) : comp(ta) + (extra.a ?? 0);
+  let vb = misma && tb.id !== "TAIJ003R" ? daño(b, tb) : comp(tb) + (extra.b ?? 0);
+  if (VENCE_A[ta.id] === tb.id) va += modDe(atributosEnCombate(a), "FUE");
+  if (VENCE_A[tb.id] === ta.id) vb += modDe(atributosEnCombate(b), "FUE");
+  const ventajaA = !!a.ventajaEntablado;
+  const ventajaB = !!b.ventajaEntablado;
+  if (a.ventajaEntablado) va += modDe(atributosEnCombate(a), "FUE");
+  if (b.ventajaEntablado) vb += modDe(atributosEnCombate(b), "FUE");
+  for (const p of [a, b]) {
+    p.ventajaEntablado = false;
+    p.agarradoPor = null;
+    for (const id of MANIOBRAS) delete p.cooldowns[id];
+  }
+  a.entablado = b.nombre;
+  b.entablado = a.nombre;
+  const comparativas = { [a.nombre]: va, [b.nombre]: vb };
+  const texto = `${a.nombre}, ${NOMBRE_MANIOBRA[ta.id]} (${va}), contra ${b.nombre}, ${NOMBRE_MANIOBRA[tb.id]} (${vb})`;
+  if (va === vb) return { resumen: `${texto}: empatan y se anulan.`, daño: 0, receptor: null, efectos: [], comparativas };
+  const [gana, pierde, t] = va > vb ? [a, b, ta] : [b, a, tb];
+  const d = daño(gana, t);
+  // Kansetsu Uchi (TAIJ203E): su Golpe Fuerte ganado con ventaja y directo causa además Lesión.
+  const conVentaja = VENCE_A[t.id] === (gana === a ? tb : ta).id || (gana === a ? ventajaA : ventajaB);
+  const extraEsp = conVentaja
+    ? reglasDe(gana).flatMap((r) => (r.regla.entablarConVentaja?.maniobra === t.id ? efectosDe(r.regla.entablarConVentaja.añade, atributosEnCombate(gana), t.nivel) : []))
+    : [];
+  const efectos = efectosAlCuerpo([...t.efectos, ...extraEsp], t.id);
+  if (t.id === "TAIJ003R") {
+    gana.ventajaEntablado = true;
+    pierde.agarradoPor = gana.nombre;
+  }
+  return {
+    resumen: `${texto}: gana ${gana.nombre}${d ? ` y hace ${d} de daño` : ""}${t.id === "TAIJ003R" ? `; tiene agarrado a ${pierde.nombre} (ventaja en la siguiente maniobra y no puede romper el entablado)` : ""}.`,
+    daño: d,
+    receptor: pierde.nombre,
+    comparativas,
+    ...recibir(pierde, d, efectos),
+  };
+}
+
+/** Normas 13.5: si se alejan, el entablado se rompe y los dos tienen 1 turno de cooldown. */
+export function romperEntablado(c: Combate, nombre: string): { resumen: string } | { motivo: string } {
+  const p = buscarParticipante(c, nombre);
+  if (!p) return { motivo: `«${nombre}» no está en el combate.` };
+  if (!p.entablado) return { motivo: `${p.nombre} no tiene entablado el Taijutsu.` };
+  if (p.agarradoPor) return { motivo: `${p.nombre} está agarrado por ${p.agarradoPor}: no puede romper el entablado (Agarre).` };
+  const otro = buscarParticipante(c, p.entablado);
+  for (const x of [p, otro]) {
+    if (!x) continue;
+    x.entablado = null;
+    x.ventajaEntablado = false;
+    x.agarradoPor = null;
+    x.cooldowns[COOLDOWN_ENTABLAR] = 2;
+  }
+  return { resumen: `Se rompe el entablado entre ${p.nombre}${otro ? ` y ${otro.nombre}` : ""}: 1 turno sin poder entablar.` };
+}
