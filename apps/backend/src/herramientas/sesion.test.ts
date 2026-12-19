@@ -7,7 +7,7 @@ import type { CambiosFicha, ContextoSesion, DatosSesion, MisionSesion, NpcSesion
 import { cerrarTurno, type Combate } from '@shinobi/motor';
 
 import { cerrarAlTerminar } from './combate.js';
-import { herramientasSesion, type RespuestaEnCurso } from './sesion.js';
+import { guardarNotas, herramientasSesion, type RespuestaEnCurso } from './sesion.js';
 
 /** Datos de la sesión en memoria, para probar las herramientas sin Neon. */
 export function sesionFalsa() {
@@ -609,17 +609,18 @@ describe('herramientas del narrador', () => {
   });
 
   it('NPC: Vínculo inicial por papel y máximo 10 de cambio por misión (normas 16.1)', async () => {
-    const { h, estado } = preparar();
+    const { h, estado, ctx } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     await expect(
       h('guardar_npc').ejecutar({ nombre: 'Kaito', papel: 'maestro_equipo', rango: 'CHUNIN', descripcion: 'x', notas: '', conocido: true }),
     ).rejects.toThrow(/Jōnin como mínimo/);
     expect(await h('guardar_npc').ejecutar({ nombre: 'Ren', papel: 'companero_equipo', rango: 'ACADEMIA', descripcion: 'Rival', notas: 'Envidia secreta', conocido: true })).toMatchObject({ vinculo: 5 });
     // Un hecho ligado a Ren no va a la historia general: sale con su ficha.
-    expect(await h('anotar_historia').ejecutar({ resumen: 'Ren le robó el turno en el examen.', personajes: ['ren'] })).toMatchObject({ ligadoA: ['Ren'] });
+    // Las notas van en el texto del narrador (<anotar>, 19-12-2026): se guardan y se quitan.
+    expect(await guardarNotas(ctx, 'Ren sonríe.\n\n<anotar personajes="ren">Ren le robó el turno en el examen.</anotar>')).toBe('Ren sonríe.');
     expect(estado.historia).toEqual([]);
     // Un nombre sin ficha no se pierde: el hecho queda como general.
-    expect(await h('anotar_historia').ejecutar({ resumen: 'Un mercader les sigue.', personajes: ['Mercader'] })).toMatchObject({ aviso: expect.stringMatching(/hecho general/) });
+    expect(await guardarNotas(ctx, 'Siguen andando. <anotar personajes="Mercader">Un mercader les sigue.</anotar>')).toBe('Siguen andando.');
     expect(estado.historia).toEqual([expect.objectContaining({ resumen: 'Un mercader les sigue.' })]);
     // La ficha completa se pide cuando va a salir en escena.
     expect(await h('consultar_npc').ejecutar({ nombres: ['ren', 'Nadie'] })).toEqual([

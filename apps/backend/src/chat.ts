@@ -14,7 +14,7 @@ import { comprobarBorrador, guardarFicha } from './herramientas/ficha.js';
 import { buscarSeccion, seccionesDe } from './documentos.js';
 import type { DatosSesion, EntradaDiario } from './datos-sesion.js';
 import { diarioParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type Antecedentes, type MisionDiario } from './memoria.js';
-import { herramientasSesion, RANGO_MOTOR, type RespuestaEnCurso } from './herramientas/sesion.js';
+import { guardarNotas, herramientasSesion, RANGO_MOTOR, type RespuestaEnCurso } from './herramientas/sesion.js';
 import { cerrarAlTerminar } from './herramientas/combate.js';
 import { aperturaCreacion, partesSesion, RECORDATORIO_RITMO, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
@@ -414,6 +414,8 @@ async function peticionSesion(
     sistema: [fijo!],
     ...(contexto ? { contexto } : {}),
     ...(nuevo ? { enviado: nuevo } : {}),
+    // Las notas <anotar> del narrador se guardan y se quitan del texto (sin ronda extra).
+    limpiarTexto: (texto) => guardarNotas(ctxHerramientas, texto),
     mensajes,
     modelo: MODELO_SESION,
     // Siempre las mismas: cambiarlas obligaría a escribir otra vez toda la caché.
@@ -569,11 +571,12 @@ async function turnoSinBloqueo(
       return turnoSinBloqueo(ctx, modo, contenido, inicio, previos);
     }
   }
+  const texto = peticion.limpiarTexto ? await peticion.limpiarTexto(respuesta.texto) : respuesta.texto;
   const guardados = await ctx.datos.guardarMensajes(ctx.partida.id, modo, [
     ...(inicio ? [] : [{ autor: 'JUGADOR' as const, contenido }]),
     {
       autor: 'CLAUDE',
-      contenido: respuesta.texto,
+      contenido: texto,
       interno: {
         uso: respuesta.uso,
         gastoMicro: micro,

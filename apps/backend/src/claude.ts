@@ -66,6 +66,8 @@ export interface PeticionNarrador {
   antesDeTerminar?: () => Promise<string | null>;
   /** Por defecto, MODELO. */
   modelo?: Modelo;
+  /** Antes de guardar la respuesta: lo que hay que hacer con su texto (las notas <anotar> del narrador). */
+  limpiarTexto?: (texto: string) => Promise<string>;
   /** Lo que se guarda con la respuesta para volver a ponerlo en el historial (contexto-narrador.ts). */
   enviado?: Enviado;
   /** Por defecto, ESFUERZO. */

@@ -67,7 +67,7 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 
 **Cuando una herramienta rechaza algo:** leer el motivo, corregir la llamada y repetirla. Nunca se narra un resultado que el motor no ha dado.
 
-**Cuando falta una regla:** buscarla con `leer_norma`. Si no está, no se pregunta al usuario: se resuelve por analogía con la norma más parecida, el canon de Naruto y `lore.md`, y se anota con `anotar_historia` para resolverla igual la próxima vez.
+**Cuando falta una regla:** buscarla con `leer_norma`. Si no está, no se pregunta al usuario: se resuelve por analogía con la norma más parecida, el canon de Naruto y `lore.md`, y se anota con `<anotar>` para resolverla igual la próxima vez.
 
 ### 1.4 Cómo conseguir personajes
 
@@ -81,7 +81,7 @@ Hay dos fuentes, y las dos se usan para que el mundo sea coherente:
 
 - **NPC importante nuevo, o que cambia** (rango, estado, secretos, nivel): `guardar_npc`. Con `combate` (atributos y cuerpo) si puede luchar; con `conocido: false` si el PJ aún no lo ha visto; el titular de un pacto, con papel `titular_pacto` y su `pacto`. Civiles y olvidables no se guardan (16).
 - **Lo que siente un NPC por el PJ:** `cambiar_vinculo` (16.1).
-- **Lo que pasa:** `anotar_historia` con lo importante de cada escena y cómo avanzan los ganchos. Si el hecho toca a NPC guardados, poner sus nombres en `personajes`: así sale cuando ese NPC vuelve, no siempre.
+- **Lo que pasa:** se anota dentro de la propia respuesta, con la marca `<anotar>…</anotar>` (el jugador no la ve), lo importante de cada escena y cómo avanzan los ganchos. Si el hecho toca a NPC guardados, sus nombres van en `personajes`: `<anotar personajes="Ren, Kaito">…</anotar>`; así sale cuando ese NPC vuelve, no siempre.
 - **El PJ:** Vida y Chakra con `cambiar_vida_chakra`, Bingo con `cambiar_bingo`, muerte con `muerte_del_pj` (1.7), y lo que gasta, pierde o recibe del inventario con `cambiar_inventario` (kunais lanzados, sellos usados, objetos de `objetos.md` que encuentra o le dan; el motor comprueba munición y espacio, 15.1). El nivel, los atributos y las técnicas no los cambia el narrador: llegan por el reparto de la Ficha (8.1) y la misión de aprendizaje (11); comprar es solo en la Tienda (15.6).
 
 ### 1.6 Cómo comprobar la ficha del PJ
@@ -190,7 +190,7 @@ La app la añade en las misiones de aprendizaje.
 Claude la lee con `leer_norma` cuando prepara un examen.
 
 - Convocatorias, requisitos y pruebas: sección 8.4. Cada sesión del examen es una misión normal (`empezar_mision`) con el rango de partida que da 8.4.
-- Si el PJ aprueba, se dice al cerrar la última sesión y se anota con `anotar_historia`.
+- Si el PJ aprueba, se dice al cerrar la última sesión y se anota con `<anotar>`.
 
 ## 2. La app: dentro y fuera de la sesión
 
@@ -384,7 +384,7 @@ El NPC familiar de Pasado Influyente y Pasado Oscuro es un pariente del PJ que e
 - **Misión de academia (4.1):** uno o dos ganchos asoman con un detalle, sin resolverse (una mirada, un rumor, la carta que aún no se abre). Con «La carta sin abrir», la carta se abre al final de la misión, al hacerse Genin.
 - **Trama principal:** los ganchos se desarrollan a lo largo de las misiones, uno detrás de otro o entrelazados. Ninguno se resuelve pronto. La opción Normal no da gancho: Claude no saca trama de ese bloque.
 - **Secreto:** el gancho es interno de Claude. El jugador solo ve el nombre y el significado de cada origen.
-- **Memoria:** los orígenes van en la ficha (5.3) y cómo avanza cada gancho se anota con `anotar_historia` y en las notas secretas de `terminar_mision` (1.5, 1.7 y 19).
+- **Memoria:** los orígenes van en la ficha (5.3) y cómo avanza cada gancho se anota con `<anotar>` y en las notas secretas de `terminar_mision` (1.5, 1.7 y 19).
 
 **1. Familia: quiénes son los suyos**
 
@@ -1134,7 +1134,7 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 
 **Qué se guarda y cómo llega a Claude** (`apps/backend/src/memoria.ts`):
 - **Diario:** al cerrar cada misión, el resumen de `terminar_mision` (lo ve el jugador en «Historia») y las notas secretas (solo Claude). En `<diario>`, la última misión llega entera, de la 2.ª a la 5.ª en una línea, y las más antiguas en un párrafo de antecedentes que la app rehace sola cada cinco misiones.
-- **Hechos:** lo anotado con `anotar_historia`. Los generales llegan en `<historia>`; los ligados a NPC salen con `consultar_npc` cuando ese NPC vuelve (los 5 últimos enteros, los anteriores en una línea).
+- **Hechos:** lo anotado con `<anotar>`. Los generales llegan en `<historia>`; los ligados a NPC salen con `consultar_npc` cuando ese NPC vuelve (los 5 últimos enteros, los anteriores en una línea).
 - **NPC importantes:** lo guardado con `guardar_npc` y su Vínculo. En `<npcs>` llega quién es cada uno; la ficha, con `consultar_npc`. Civiles y NPC olvidables no se guardan (16).
 - **Personajes del mundo:** `personajes-del-mundo.md`, con `leer_documento`.
 
