@@ -38,6 +38,7 @@ import {
   cambiarRespiracion,
   gastarAccion,
   gastarHide,
+  tirarEmboscada,
   tirarIniciativa,
   accionSenjutsu,
   type AccionSenjutsu,
@@ -84,6 +85,12 @@ import {
   type MomentoEscena,
   atacarEnjambres,
   maximoDeUnidades,
+  activarTrampa,
+  colocarTrampa,
+  quitarTetsubishi,
+  trampaDescubierta,
+  gastarUnidades,
+  unidadesDe,
   type TamanoInvocacion,
 } from '@shinobi/motor';
 
@@ -94,7 +101,8 @@ import { especialidadesDeJefe, fichaDeJefe, tecnicasDeJefe } from '../jefes.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
 import { enjambresDeNPC, basesDeNPC, basesDelPJ, efectosDeTexto, pasivasDelPJ, resistenciasDe } from '../pasivas.js';
-import type { ContextoHerramientas } from './sesion.js';
+import { ficha, guardarInventario, type ContextoHerramientas } from './sesion.js';
+import { inventarioDe } from '../ficha-datos.js';
 
 /**
  * Turnos por el motor (decisión de Ivan, 18-12-2026; motor turnos.ts). En cada respuesta
@@ -267,7 +275,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc. momento (dia, noche, amanecer, anochecer, o sin_cielo si no se ve el cielo, como bajo tierra) y medio (al_aire, bajo_el_agua, o niebla o humo si hay niebla o humo denso en el campo) son la escena: el motor aplica los bonos que dependen de ella (Hiru y Yoru de los Shoku, Hoshigaki bajo el agua). De noche se ve peor (Reducción de Visión 5) y en niebla o humo denso, mucho peor (10), salvo con un dōjutsu activo que vea a través. Si la escena cambia, pásala en cambiar_escena.',
+        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc. momento (dia, noche, amanecer, anochecer, o sin_cielo si no se ve el cielo, como bajo tierra) y medio (al_aire, bajo_el_agua, o niebla o humo si hay niebla o humo denso en el campo) son la escena: el motor aplica los bonos que dependen de ella (Hiru y Yoru de los Shoku, Hoshigaki bajo el agua). De noche se ve peor (Reducción de Visión 5) y en niebla o humo denso, mucho peor (10), salvo con un dōjutsu activo que vea a través. Si la escena cambia, pásala en cambiar_escena. emboscada: solo si un bando espera oculto a que llegue el otro («rivales» si emboscan al PJ, «pj» si es él quien embosca): no se tira iniciativa; quien llega tira Sigilo contra el oculto y, si lo descubre, empieza su bando; si no, empiezan los ocultos y su primer golpe es inadvertido (Ivan, 19-12-2026). Justo después, el escenario (escenario).',
       input_schema: esquema({
         rivales: {
           type: 'array',
@@ -281,6 +289,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         },
         momento: { type: 'string', enum: MOMENTOS },
         medio: { type: 'string', enum: MEDIOS },
+        emboscada: { type: 'string', enum: ['pj', 'rivales'] },
       }),
       strict: true,
     },
@@ -377,21 +386,34 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Bonos de escena (Ivan, 18-12-2026).
       const avisosEscena = cambiarEscena(c, escenaDe(e) ?? {});
       // Decisión de Ivan (13-12-2026): quién empieza se tira con la Velocidad.
-      const ini = tirarIniciativa(c);
+      // Emboscada (Ivan, 19-12-2026): sin iniciativa; quien llega tira Sigilo contra el oculto.
+      const emb = (e as { emboscada?: unknown } | undefined)?.emboscada;
+      const ini =
+        emb === 'pj' || emb === 'rivales'
+          ? (() => {
+              const r = tirarEmboscada(c, emb);
+              const rival = c.participantes.find((p) => !p.esPJ)!;
+              return { empiezaPJ: r.empiezaPJ, empieza: r.empiezaPJ ? f.nombre : rival.nombre, texto: r.resumen };
+            })()
+          : (() => {
+              const i = tirarIniciativa(c);
+              return { empiezaPJ: i.empiezaPJ, empieza: i.empieza, texto: `${f.nombre}: 1d20 (${i.pj.tirada}) + Velocidad ${i.pj.velocidad} = ${i.pj.total} · ${i.rival.nombre}: 1d20 (${i.rival.tirada}) + Velocidad ${i.rival.velocidad} = ${i.rival.total}` };
+            })();
       await guardarCombate(ctx, c);
-      const tirada = `${f.nombre}: 1d20 (${ini.pj.tirada}) + Velocidad ${ini.pj.velocidad} = ${ini.pj.total} · ${ini.rival.nombre}: 1d20 (${ini.rival.tirada}) + Velocidad ${ini.rival.velocidad} = ${ini.rival.total}`;
-      // Gana el PJ (Ivan, 18-12-2026): la respuesta se corta aquí con un mensaje fijo, sin otra ronda de Claude.
-      if (ini.empiezaPJ && ctx.respuesta) ctx.respuesta.corte = `**Iniciativa** · ${tirada}.\n\n**Empiezas tú.** ¿Qué hace tu personaje?`;
+      const tirada = ini.texto;
+      // Gana el PJ (Ivan, 18-12-2026): la respuesta se corta con un mensaje fijo, sin otra ronda de Claude,
+      // en cuanto esté puesto el escenario (19-12-2026).
+      if (ini.empiezaPJ && ctx.respuesta) ctx.respuesta.corteTrasEscenario = `**${emb ? 'Emboscada' : 'Iniciativa'}** · ${tirada}.\n\n**Empiezas tú.** ¿Qué hace tu personaje?`;
       return {
         turno: c.turno,
         estado: estadoCombate(c),
-        iniciativa: tirada,
+        [emb ? 'emboscada' : 'iniciativa']: tirada,
         empieza: ini.empieza,
         escena: avisosEscena,
         // Las herramientas de combate llegan en la siguiente ronda de este mismo turno (chat.ts, fases).
         aviso: ini.empiezaPJ
-          ? 'Combate empezado y empieza el PJ: el motor cierra tu respuesta con la tirada y «Empiezas tú». No lances ni resuelvas nada más.'
-          : `Combate empezado y empieza ${ini.empieza}. Enséñale al jugador la tirada de iniciativa y describe dónde está cada uno (13.1, turno 1). Ya tienes las herramientas de combate: decide ahora lo que hacen los NPC (enemigos y aliados) y lanza sus técnicas con tecnica_npc; lo que va contra el PJ queda pendiente: no lo resuelvas todavía. Cuéntale al jugador lo que le viene encima y pregúntale cómo reacciona y qué hace. En tu próxima respuesta lo resuelves con su reacción; el turno lo cierra el motor.`,
+          ? 'Combate empezado y empieza el PJ. Pon ahora el escenario con escenario (posiciones y terreno; las trampas preparadas, con trampa); en cuanto esté, el motor cierra tu respuesta con la tirada y «Empiezas tú». No lances ni resuelvas nada más.'
+          : `Combate empezado y empieza ${ini.empieza}. Pon ahora el escenario con escenario (posiciones y terreno; las trampas preparadas, con trampa). Enséñale al jugador la tirada y describe dónde está cada uno (13.1, turno 1). Ya tienes las herramientas de combate: decide ahora lo que hacen los NPC (enemigos y aliados) y lanza sus técnicas con tecnica_npc; lo que va contra el PJ queda pendiente: no lo resuelvas todavía. Cuéntale al jugador lo que le viene encima y pregúntale cómo reacciona y qué hace. En tu próxima respuesta lo resuelves con su reacción; el turno lo cierra el motor.`,
       };
     },
   };
@@ -752,6 +774,11 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       const sinColocar = c.participantes.filter((p) => !p.pos).map((p) => p.nombre);
       await guardarCombate(ctx, c);
+      // Si empezaba el PJ, la respuesta se corta ahora con «Empiezas tú».
+      if (ctx.respuesta?.corteTrasEscenario && !sinColocar.length) {
+        ctx.respuesta.corte = ctx.respuesta.corteTrasEscenario;
+        delete ctx.respuesta.corteTrasEscenario;
+      }
       return { escenario: r.resumen, ...(sinColocar.length ? { aviso: `Falta colocar a ${sinColocar.join(', ')}.` } : {}) };
     },
   };
@@ -794,6 +821,93 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const avisos = ajustarEscena(c, p);
       await guardarCombate(ctx, c);
       return { resumen: r.resumen, ...(avisos.length ? { avisos } : {}) };
+    },
+  };
+
+  // Trampas (trampas.ts; decisiones de Ivan, 19-12-2026).
+  const trampa: Herramienta = {
+    definicion: {
+      name: 'trampa',
+      description:
+        'Trampas en el combate (objetos.md: Kit de Trampas y Tetsubishi; Ivan, 19-12-2026). Necesita el escenario. «colocar»: quien la pone, en x, y; carga kit (con el Kit de Trampas: lleva el ataque Bukijutsu arrojadizo o empuñado, o un sello explosivo, que se lanzará al saltar), tetsubishi (esparcidos; radio [MDESx1]) o tecnica (una técnica que diga que se usa como trampa, en lleva); activacion pisar (salta al entrar un rival) o distancia (la activa su dueño desde el turno siguiente). Cuesta un turno completo (2 acciones con Senryaku No Ura); preparada: true solo para las que ya estaban puestas antes del combate (emboscada), justo tras escenario. Cuántas: tantas como munición tenga el Kit; los Tetsubishi gastan 1. «activar»: el dueño la hace saltar sobre victima (que esté en su zona). «quitar»: quien lleva Tetsubishi clavados se quita cuantos (1 acción cada uno). «descubierta»: un rival vio cómo se ponía (tirada_sigilo): se pierde. Al saltar, la víctima tira Sigilo contra la trampa: si la ve, no la pisa; si no, lo que lleva lo lanzas tú con usar_tecnica o tecnica_npc del dueño (no gasta acción) y lo resuelves con resolver_ataque: el golpe es inadvertido. Pisarlas lo hace mover solo.',
+      input_schema: esquema(
+        {
+          accion: { type: 'string', enum: ['colocar', 'activar', 'quitar', 'descubierta'] },
+          personaje: { type: 'string' },
+          x: { type: 'number' },
+          y: { type: 'number' },
+          radio: { type: 'number' },
+          carga: { type: 'string', enum: ['kit', 'tetsubishi', 'tecnica'] },
+          lleva: { type: 'string' },
+          activacion: { type: 'string', enum: ['pisar', 'distancia'] },
+          preparada: { type: 'boolean' },
+          numero: { type: 'integer' },
+          victima: { type: 'string' },
+          cuantos: { type: 'integer' },
+        },
+        ['accion', 'personaje'],
+      ),
+      strict: false,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      if (!c.mapa) throw new ErrorHerramienta(SIN_ESCENARIO);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.personaje, 'personaje');
+      const accion = d.accion;
+      if (accion === 'colocar') {
+        if (typeof d.x !== 'number' || typeof d.y !== 'number') throw new ErrorHerramienta('Pasa x e y: dónde se pone.');
+        const carga = d.carga === 'kit' || d.carga === 'tetsubishi' || d.carga === 'tecnica' ? d.carga : null;
+        if (!carga) throw new ErrorHerramienta('«carga» es kit, tetsubishi o tecnica.');
+        const activacion = d.activacion === 'distancia' ? 'distancia' : 'pisar';
+        // Límite del PJ (Ivan): tantas como munición tenga el Kit; los Tetsubishi se gastan.
+        let inv: Awaited<ReturnType<typeof inventarioDe>>['inventario'] | null = null;
+        if (p.esPJ && carga !== 'tecnica') {
+          const f = ficha(ctx);
+          inv = (await inventarioDe((f.datos as Record<string, unknown> | null)?.inventario, ctx.rutaDocs!)).inventario;
+          if (carga === 'kit') {
+            const kit = unidadesDe(inv, 'Kit de Trampas');
+            if (!kit) throw new ErrorHerramienta('El PJ no lleva Kit de Trampas.');
+            const puestas = (c.trampas ?? []).filter((t) => t.dueño === p.nombre && t.carga === 'kit').length;
+            if (puestas >= kit) throw new ErrorHerramienta(`El Kit de Trampas solo da para ${kit} trampa${kit === 1 ? '' : 's'} a la vez (su munición) y ya hay ${puestas}.`);
+          } else if (!unidadesDe(inv, 'Tetsubishi')) throw new ErrorHerramienta('El PJ no lleva Tetsubishi.');
+        }
+        const r = colocarTrampa(c, p.nombre, {
+          x: d.x,
+          y: d.y,
+          carga,
+          activacion,
+          ...(typeof d.radio === 'number' && d.radio > 0 ? { radio: d.radio } : {}),
+          ...(typeof d.lleva === 'string' && d.lleva.trim() ? { lleva: d.lleva.trim() } : {}),
+          ...(d.preparada === true ? { preparada: true } : {}),
+        });
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        if (p.esPJ && carga === 'tetsubishi' && inv) await guardarInventario(ctx, ficha(ctx), gastarUnidades(inv, 'Tetsubishi', 1));
+        await guardarCombate(ctx, c);
+        return { resumen: r.resumen, numero: r.trampa.id };
+      }
+      if (accion === 'activar') {
+        if (typeof d.numero !== 'number') throw new ErrorHerramienta('Pasa «numero»: qué trampa.');
+        const v = participante(c, d.victima, 'victima');
+        const r = activarTrampa(c, p.nombre, d.numero, v.nombre);
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        await guardarCombate(ctx, c);
+        return { resumen: r.resumen };
+      }
+      if (accion === 'quitar') {
+        const r = quitarTetsubishi(c, p.nombre, typeof d.cuantos === 'number' ? d.cuantos : 1);
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        await guardarCombate(ctx, c);
+        return { resumen: r.resumen };
+      }
+      if (accion === 'descubierta') {
+        if (typeof d.numero !== 'number') throw new ErrorHerramienta('Pasa «numero»: qué trampa.');
+        const r = trampaDescubierta(c, d.numero);
+        if (!r) throw new ErrorHerramienta(`No hay trampa n.º ${d.numero}.`);
+        await guardarCombate(ctx, c);
+        return { resumen: r };
+      }
+      throw new ErrorHerramienta('«accion» es colocar, activar, quitar o descubierta.');
     },
   };
 
@@ -1075,7 +1189,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, escena, escenario, moverse, terminar, senjutsu, situacion, invocacion];
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, escena, escenario, moverse, trampa, terminar, senjutsu, situacion, invocacion];
 }
 
 /** Normas 10.1: el PJ tiene Senjutsu si aprendió su árbol («Senjutsu (Gama)»). */

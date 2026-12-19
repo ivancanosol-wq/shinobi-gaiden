@@ -39,6 +39,8 @@ import type { Combate, MomentoEscena, Participante, TecnicaLanzada } from "./bas
 import { buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { ajustarEscena } from "./medidores.js";
 import { formulaDe } from "./tecnicas.js";
+import { pisarTrampas } from "./trampas.js";
+import type { Aleatorio } from "../dados.js";
 
 export interface Punto {
   x: number;
@@ -249,7 +251,15 @@ export function describirEscenario(c: Combate): string[] {
       `${e.nombre} (${e.tipo}) en (${e.x}, ${e.y})${e.radio !== undefined ? `, radio ${e.radio}` : ""}${e.ancho !== undefined || e.largo !== undefined ? `, ${e.ancho ?? 1} × ${e.largo ?? 1}` : ""}${e.altura ? `, ${e.altura} m de alto` : ""}`,
   );
   const sombras = sombrasDelSol(c).map((s) => `${s.cuerpo ? "cuerpo de " : ""}${s.de} hasta (${s.hasta.x}, ${s.hasta.y})`);
-  return [...lineas, ...(terreno.length ? [`Terreno: ${terreno.join("; ")}.`] : []), ...(sombras.length ? [`Sombras del sol (${c.mapa.sol}): ${sombras.join("; ")}.`] : [])];
+  const trampas = (c.trampas ?? []).map(
+    (t) => `n.º ${t.id} ${t.nombre} de ${t.dueño} en (${t.x}, ${t.y}), radio ${t.radio}, ${t.activacion === "pisar" ? "al pisarla" : "a distancia"}${t.vista ? ", a la vista" : ""}`,
+  );
+  return [
+    ...lineas,
+    ...(terreno.length ? [`Terreno: ${terreno.join("; ")}.`] : []),
+    ...(sombras.length ? [`Sombras del sol (${c.mapa.sol}): ${sombras.join("; ")}.`] : []),
+    ...(trampas.length ? [`Trampas (solo tú las ves todas): ${trampas.join("; ")}.`] : []),
+  ];
 }
 
 /** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2). */
@@ -263,6 +273,7 @@ export function mover(
   c: Combate,
   nombre: string,
   datos: { hacia?: string; alejarse_de?: string; punto?: Punto; metros?: number; segundos: number; sumergirse?: boolean },
+  rng?: Aleatorio,
 ): { motivo: string } | { resumen: string } {
   const p = buscarParticipante(c, nombre);
   if (!p) return { motivo: `«${nombre}» no está en el combate.` };
@@ -295,6 +306,7 @@ export function mover(
   }
   const queda = { x: redondo(destino.x), y: redondo(destino.y) };
   if (datos.sumergirse && !enAgua(c, queda)) return { motivo: `Ahí no hay agua: ${p.nombre} no se puede sumergir.` };
+  const desde = p.pos;
   p.pos = queda;
   p.segundosMovidos = usados + seg;
   if (ref?.pos && datos.hacia) mirarA(p, ref.pos);
@@ -302,7 +314,11 @@ export function mover(
   else if (datos.sumergirse === false || !enAgua(c, p.pos)) delete p.sumergido;
   const pj = c.participantes.find((x) => x.esPJ);
   const aPJ = pj?.pos && pj !== p ? ` (a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre})` : "";
-  return { resumen: `${p.nombre} se mueve ${redondo(metros)} m en ${seg} s hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}. Le quedan ${3 - p.segundosMovidos} s de movimiento este turno.` };
+  // Trampas de rivales que pisa (trampas.ts).
+  const saltos = pisarTrampas(c, p, desde, rng);
+  return {
+    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s. Le quedan ${3 - p.segundosMovidos} s de movimiento este turno.${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}`,
+  };
 }
 
 /** Empuje: aleja al golpeado X metros de quien le golpea. */

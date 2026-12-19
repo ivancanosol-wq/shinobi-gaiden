@@ -665,6 +665,24 @@ describe('herramientas del narrador', () => {
     await expect(h('cambiar_bingo').ejecutar({ alcance: 'mundo', gravedad: 'grave', bueno: true, motivo: 'x', muyGrave: true })).rejects.toThrow(/solo resta/);
   });
 
+  it('trampa: límite = munición del Kit; los Tetsubishi se gastan; emboscada sin iniciativa (Ivan, 19-12-2026)', async () => {
+    const r: RespuestaEnCurso = { id: 'r1', cerrar: false, cerrado: false };
+    const { h, estado, partida } = preparar({ inventario: ['Bandana Ninja'] }, r);
+    await h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'Kit de Trampas', cantidad: 1, motivo: 'x' });
+    await h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'Tetsubishi', cantidad: 1, motivo: 'x' });
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const ini = (await h('empezar_combate').ejecutar({ emboscada: 'pj', rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] })) as Record<string, unknown>;
+    expect(ini.emboscada).toMatch(/Emboscada/);
+    expect(ini.iniciativa).toBeUndefined();
+    const c = estado.mision!.estado.combate as Combate;
+    for (let i = 0; i < 5; i++) await h('trampa').ejecutar({ accion: 'colocar', personaje: 'Hinoka', x: 0, y: 3 + i, carga: 'kit', lleva: 'Kunai', activacion: 'pisar', preparada: true });
+    await expect(h('trampa').ejecutar({ accion: 'colocar', personaje: 'Hinoka', x: 0, y: 9, carga: 'kit', lleva: 'Kunai', activacion: 'pisar', preparada: true })).rejects.toThrow(/munición/);
+    await h('trampa').ejecutar({ accion: 'colocar', personaje: 'Hinoka', x: 2, y: 2, carga: 'tetsubishi', activacion: 'pisar', preparada: true });
+    expect(c.trampas).toHaveLength(6);
+    const quedan = (partida.ficha as { datos: { inventario: { nombre: string; municion?: number }[] } }).datos.inventario.find((o) => o.nombre === 'Tetsubishi');
+    expect(quedan?.municion).toBe(2);
+  });
+
   it('cambiar_inventario: recibe del catálogo, gasta munición y guarda la lista (normas 15)', async () => {
     const { h, registro, partida } = preparar({ inventario: ['Bandana Ninja'] });
     const r = await h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'kunai', cantidad: 1, motivo: 'se lo da su maestro' });

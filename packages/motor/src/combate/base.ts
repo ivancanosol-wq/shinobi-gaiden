@@ -1,5 +1,6 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import type { Mapa, Punto } from "./posiciones.js";
+import type { Trampa } from "./trampas.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -183,6 +184,8 @@ export interface Participante {
   sumergido?: boolean;
   /** Segundos que se ha movido este turno (como mucho 3). */
   segundosMovidos?: number;
+  /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
+  trampaDisparada?: number;
   /** Kōrin lanzado: su Rango se suma al Kagemane de ese turno si empieza en una sombra. */
   korin?: { rango: number; turno: number };
   /** Suika No Jutsu (Hōzuki): amortigua el siguiente golpe físico de este turno con Hidratación. */
@@ -237,6 +240,8 @@ export interface Combate {
   nubes?: Nube[];
   /** El escenario: terreno y sol (posiciones.ts, Ivan 19-12-2026). */
   mapa?: Mapa;
+  /** Trampas puestas en el escenario (trampas.ts). */
+  trampas?: Trampa[];
 }
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */

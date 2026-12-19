@@ -30,3 +30,5 @@ export { abrazoDeInvocacion, caparazonDeInvocacion, desinvocar, golpeDeInvocacio
 export { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe, resistenciaA, resistenciasDeFicha } from "./combate/resistencias.js";
 export { ALCANCE_CUERPO, ALTURA_CUERPO, apuntarKorin, distanciaASombra, bajoElAguaDe, caparazon, describirEscenario, distanciaEntre, efectosPorPosicion, empujar, enAgua, enCueva, enVuelo, metrosPorSegundo, mirarA, momentoDe, motivoRequisito, mover, noLlega, obstaculoEntre, posicionEntre, prepararEscenario, rangoDe, sombraEn, sombrasDelSol, velocidadEnVuelo, ventajaPorPosicion } from "./combate/posiciones.js";
 export type { Colocacion, DireccionSol, ElementoMapa, Mapa, Posicion, Punto, TipoElemento } from "./combate/posiciones.js";
+export { ID_SENRYAKU, accionesParaTrampa, activarTrampa, colocarTrampa, pisarTrampas, quitarTetsubishi, sigiloDeTrampa, trampaDescubierta, trampasAlFinal, tirarEmboscada } from "./combate/trampas.js";
+export type { CargaTrampa, Salto, Trampa } from "./combate/trampas.js";

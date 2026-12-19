@@ -737,6 +737,13 @@ Puedes aprender todas sus técnicas que quieras.
 - **Moverse:** cada segundo del turno avanzas hasta Velocidad/2 metros, como mucho los 3 segundos del turno, a la vez que usas técnicas o herramientas.
 - **Alcance:** una técnica no llega más allá de su Rango (las sombras Nara, hasta la sombra del objetivo), y un golpe cuerpo a cuerpo necesita estar a 2 metros o menos. Algunas técnicas cambian con la distancia o si el golpe llega por la espalda. Lo calcula la app.
 
+### 13.12 Trampas y emboscadas
+
+- **Poner una trampa** cuesta un turno completo (2 segundos con Senryaku No Ura); las que preparas antes del combate ya están puestas al empezar. Puedes tener tantas como munición tenga tu Kit de Trampas; los Tetsubishi gastan 1. Si un rival te ve ponerla, se pierde.
+- **Al pisarla**, la víctima tira Sigilo contra la trampa (tu Sigilo, más [MINTx1] con el Kit): si la ve, no la pisa; si no, salta y lo que lleva la trampa la golpea sin que lo vea venir. Las que se activan a distancia funcionan desde el turno siguiente.
+- **Tetsubishi:** cada turno en su zona se clava uno más; cada uno hace [MINTx1] de Lesión por turno hasta que te lo quites (1 segundo cada uno).
+- **Emboscada:** no hay iniciativa. El que llega tira Sigilo contra el que espera oculto: si lo descubre, empieza él; si no, empieza el emboscado y su primer golpe pilla por sorpresa.
+
 ## 14. Efectos y estadísticas de cuerpo en combate
 
 > Qué hacen los efectos de las técnicas en cada estadística de cuerpo.
