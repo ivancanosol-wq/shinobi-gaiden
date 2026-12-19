@@ -17,6 +17,15 @@ import { diarioParaNarrador, pedidoAntecedentes, tocaRehacerAntecedentes, type A
 import { herramientasSesion, RANGO_MOTOR } from './herramientas/sesion.js';
 import { aperturaCreacion, partesSesion, RECORDATORIO_RITMO, sistemaCreacion, sistemaFicha, sistemaNormas, sistemaSesion } from './prompts.js';
 import { calcularEstado } from './estado.js';
+import {
+  cerrarConversacion,
+  conversacionDe,
+  herramientaEmpezarConversacion,
+  MAX_REPLICAS,
+  notaParaNarrador,
+  peticionConversacion,
+  type ConversacionTerminada,
+} from './conversacion.js';
 import { estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
 
 /**
@@ -329,6 +338,31 @@ async function peticionSesion(
   if (modo === 'APRENDIZAJE' && m?.tipo !== 'APRENDIZAJE') {
     throw new ErrorNarrador(409, 'Primero elige qué quieres aprender en «Misión de aprendizaje».');
   }
+  // Modo conversación (conversacion.ts, 19-12-2026): mientras dure, contesta Sonnet.
+  const conversacion = conversacionDe(estado);
+  if (conversacion && conversacion.replicas >= MAX_REPLICAS) {
+    await cerrarConversacion(ctx.sesion, ctx.partida, estado, 'tope', 'Se cerró sola al llegar al tope de réplicas; lo hablado está en el historial.');
+  } else if (conversacion) {
+    const sesion = ctx.sesion;
+    const peticion = await peticionConversacion({
+      sesion,
+      partida: ctx.partida,
+      estado,
+      rutaDocs: ctx.rutaDocs,
+      previos,
+      contenido,
+      conversacion,
+      historial: historialParaClaude,
+    });
+    peticion.alTerminar = async () => {
+      const { mision } = await sesion.contexto(ctx.partida.id);
+      const sigue = mision ? conversacionDe({ ...estado, mision }) : null;
+      if (mision && sigue) await sesion.actualizarMision(mision.id, { estado: { ...mision.estado, conversacion: { ...sigue, replicas: sigue.replicas + 1 } } });
+    };
+    return peticion;
+  }
+  // Recién terminada una conversación, el narrador recibe su resumen una vez.
+  const terminada = m?.estado.conversacionTerminada as ConversacionTerminada | undefined;
   const combate = m?.estado.combate as Combate | undefined;
   const datosNarrador = {
     rutaDocs: ctx.rutaDocs,
@@ -361,13 +395,15 @@ async function peticionSesion(
   // El estado del combate cambia cada turno: va siempre, el último, y no se guarda.
   const textoCombate = combate ? `<combate>\nTurno ${combate.turno}:\n${estadoCombate(combate)}\n</combate>` : '';
   // El recordatorio de ritmo (normas 1.11) va siempre el último y no se guarda con la respuesta.
-  const contexto = [nuevo?.texto, textoCombate, RECORDATORIO_RITMO].filter(Boolean).join('\n\n');
+  const contexto = [nuevo?.texto, textoCombate, terminada ? notaParaNarrador(terminada) : '', RECORDATORIO_RITMO].filter(Boolean).join('\n\n');
   const todas = [
     ...herramientasSesion({ sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs }),
     leerNorma(ctx.rutaDocs, 'normas-juego-shinobi.md'),
     leerDocumento(ctx.rutaDocs, { narrador: true }),
     leerTecnica(ctx.rutaDocs),
+    herramientaEmpezarConversacion({ sesion: ctx.sesion, estado }),
   ];
+  const sesion = ctx.sesion;
   return {
     // Lo que cambia en cada turno (ficha, misión, combate, NPC, diario) va al final, detrás del
     // mensaje del jugador, para que la conversación anterior siga en caché (18-12-2026).
@@ -378,6 +414,16 @@ async function peticionSesion(
     modelo: MODELO_SESION,
     // Siempre las mismas: cambiarlas obligaría a escribir otra vez toda la caché.
     herramientas: herramientasNarrador(todas),
+    ...(terminada
+      ? {
+          alTerminar: async () => {
+            const { mision } = await sesion.contexto(ctx.partida.id);
+            if (!mision?.estado.conversacionTerminada) return;
+            const { conversacionTerminada: _, ...resto } = mision.estado;
+            await sesion.actualizarMision(mision.id, { estado: resto });
+          },
+        }
+      : {}),
   };
 }
 
@@ -470,7 +516,8 @@ async function turnoSinBloqueo(
   previos: MensajeChat[],
 ): Promise<MensajeChat[]> {
   const peticion = await PETICIONES[modo](ctx, previos, contenido);
-  olvidarCache(ctx.jugadorId);
+  // Las réplicas de una conversación no usan la caché del narrador: la dejan viva.
+  if (!peticion.conversacion) olvidarCache(ctx.jugadorId);
   const inicioTurno = Date.now();
   const respuesta = await ctx.narrador(peticion);
   // Lo que ha costado este turno, para enseñárselo al jugador en Ajustes.
@@ -483,7 +530,21 @@ async function turnoSinBloqueo(
       ctx.datos.sumarGasto(ctx.jugadorId, gastoMicro(modelo, uso)),
     );
   }
-  return ctx.datos.guardarMensajes(ctx.partida.id, modo, [
+  if (peticion.conversacion) {
+    // El PJ hizo algo que no es hablar (o la réplica salió vacía): la conversación
+    // está cerrada y el mismo mensaje lo contesta el narrador.
+    const accion = respuesta.llamadas?.some(
+      (l) => l.nombre === 'terminar_conversacion' && !l.error && (l.entrada as { motivo?: string })?.motivo === 'accion',
+    );
+    if (accion || !respuesta.texto.trim()) {
+      if (!accion) {
+        const estado = await ctx.sesion!.contexto(ctx.partida.id);
+        await cerrarConversacion(ctx.sesion!, ctx.partida, estado, 'despedida', 'La conversación se cortó sin resumen; lo hablado está en el historial.');
+      }
+      return turnoSinBloqueo(ctx, modo, contenido, inicio, previos);
+    }
+  }
+  const guardados = await ctx.datos.guardarMensajes(ctx.partida.id, modo, [
     ...(inicio ? [] : [{ autor: 'JUGADOR' as const, contenido }]),
     {
       autor: 'CLAUDE',
@@ -497,6 +558,8 @@ async function turnoSinBloqueo(
       },
     },
   ]);
+  await peticion.alTerminar?.();
+  return guardados;
 }
 
 /**
