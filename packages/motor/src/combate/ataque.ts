@@ -14,6 +14,7 @@ import { NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticip
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
+import { caparazon, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
@@ -238,8 +239,10 @@ export function perderVida(p: Participante, cantidad: number): void {
   p.vida = Math.max(suelo, p.vida - Math.max(0, cantidad));
 }
 
-export function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta"> {
+export function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada, espalda = false): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta"> {
   const yaA0 = p.vida <= 0;
+  // Kame Koukaku (INTO301E): el caparazón reduce cada golpe, más por la espalda (posiciones.ts).
+  if (t && daño > 0) daño = Math.max(0, daño - caparazon(p, espalda));
   const haceDaño = daño > 0;
   let manta: string | undefined;
   let amortiguado: string | undefined;
@@ -477,6 +480,12 @@ export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjeti
   if (!obj) return { motivo: `«${nombreObjetivo}» no está en el combate.` };
   const t = atq.ultima;
   if (!t) return { motivo: `${atq.nombre} no ha lanzado ninguna técnica: primero usar_tecnica o tecnica_npc.` };
+  // Posiciones (Ivan, 19-12-2026): distancia y espalda salen del escenario; lo que no llega, no llega.
+  const pos = atq === obj ? {} : posicionEntre(c, atq, obj);
+  const lejos = atq === obj ? null : noLlega(c, atq, obj, t, pos);
+  if (lejos) return { resumen: lejos, daño: 0, receptor: null, efectos: [] };
+  if (atq !== obj) mirarA(atq, obj.pos);
+  const espalda = !!pos.espalda;
   // Patrón 10: daño extra contra quien ya sangra o tiene una Lesión.
   const herido = obj.efectos.some((e) => /^(sangrado|lesion)/.test(normal(e.nombre)));
   // Ryōshi No Rakuin: la marca suma a lo que recibe de otras técnicas.
@@ -484,7 +493,7 @@ export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjeti
   const bruto = dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado : 0);
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
-  const efectos = efectosAlCuerpo(t.efectos, t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined);
+  const efectos = efectosAlCuerpo([...t.efectos, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined);
   if (atq.marca) {
     // La marca va con esta técnica: solo queda si llega al cuerpo, y se gasta igual si falla.
     efectos.push({ nombre: "Marca", valor: atq.marca.valor, nivel: null, turnos: 3, origen: t.id });
@@ -507,7 +516,7 @@ export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjeti
       return { motivo: `La Esquiva de ${obj.nombre} es de nivel ${obj.esquiva.nivel} y ${t.nombre} es de nivel ${nivelT}${masNivel ? " (Yokushi Gainen)" : ""}: no puede esquivarla (normas 13.4).` };
     }
     // DEFE001R: cuesta el nivel actual de la Esquiva; un jutsu de nivel 0 cuesta 1. Normas 13.8: +1 con ventaja.
-    const coste = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) ? 1 : 0);
+    const coste = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) || ventajaPorPosicion(atq, t, pos) ? 1 : 0);
     // Ataque sigiloso que pasó inadvertido (Ivan, 18-12-2026): resta la diferencia de las tiradas
     // de Sigilo al potencial de Esquiva disponible contra ese golpe. Sustituye a la resta por Reducción de Visión.
     const sorpresa = obj.sorpresa?.de === atq.nombre ? obj.sorpresa.valor : 0;
@@ -540,7 +549,7 @@ export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjeti
           : `${obj.nombre} bloquea ${t.nombre} entero (al Bloqueo le quedan ${obj.bloqueo.resistencia} de resistencia).`,
       daño: excedente,
       receptor: obj.nombre,
-      ...recibir(obj, excedente, alCuerpo, t),
+      ...recibir(obj, excedente, alCuerpo, t, espalda),
     };
     const contactoB = excedente > 0 ? alContacto(atq, obj, t) : null;
     return contactoB ? { ...golpe, resumen: `${golpe.resumen} ${contactoB}` } : golpe;
@@ -577,7 +586,7 @@ export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjeti
         resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño${zanka ? " (Zanka: todo su daño)" : ""} contra ${obj.nombre}${conArrastre !== efectos ? `, con los efectos de ${suya.nombre} (Utsushi No Kage)` : ""}.`,
         daño: resto,
         receptor: obj.nombre,
-        ...recibir(obj, resto, conArrastre, t),
+        ...recibir(obj, resto, conArrastre, t, espalda),
       };
     }
     const resto = d - a;
@@ -595,11 +604,12 @@ export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjeti
 
   // Sin defensa: normas 13.1, impacta siempre.
   const empuje = empujeDe(t.efectos);
+  if (empuje) empujar(atq, obj, empuje);
   const res = {
     resumen: `${t.nombre} impacta a ${obj.nombre}${daño ? ` con ${daño} de daño` : ""}${empuje ? ` y lo empuja ${empuje} metros` : ""}.`,
     daño,
     receptor: obj.nombre,
-    ...recibir(obj, daño, efectos, t),
+    ...recibir(obj, daño, efectos, t, espalda),
   };
   const contacto = alContacto(atq, obj, t);
   const llamas = dejarEnLlamas(c, atq, t, obj);

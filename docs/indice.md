@@ -241,6 +241,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 13 de diciembre (narrador):** el ritmo lo marca el jugador (normas 1.11 y `normas-jugador.md` 1): cada respuesta se para en el primer momento en que el PJ puede reaccionar, conversaciones intercambio a intercambio, el tiempo no avanza solo, nunca se narra ni se decide por el PJ, largo según el momento y una sola narración por respuesta.
 
+**Decisión del 19 de diciembre (motor, escenario y posiciones):** al empezar el combate Claude coloca a todos en un plano en metros con el terreno que tiene números (obstáculos, agua, sombras del sol y de los cuerpos, cuevas); moverse, Velocidad/2 metros por segundo, hasta 3 segundos por turno; el motor saca distancias, Rango (Kagemane hasta la sombra del objetivo, Kōrin), cuerpo a cuerpo a 2 metros, espalda, Empuje y vuelo (normas 13.11).
+
 **Decisión del 19 de diciembre (ritmo del narrador):** la 1.11 lleva cinco ejemplos de bien y mal sacados de una partida real, y el narrador recibe un recordatorio corto de la 1.11 detrás del último mensaje del jugador. Lo que escribe el jugador no se repite ni se reescribe (se sigue desde ahí) y no se inventa nada del PJ.
 
 **Decisión del 19 de diciembre (modo conversación):** el narrador abre las conversaciones largas con `empezar_conversacion` (NPC presentes, sentido y objetivo con su final). Mientras dura, contesta Sonnet con un prompt pequeño (los NPC, el PJ en breve, la escena y normas 1.10 y 1.11), sin normas de juego. Se cierra al cumplirse o fallar el objetivo, con una despedida, si el PJ hace algo que no es hablar (lo contesta el narrador) o a las 12 réplicas; el resumen queda como hecho de los NPC y el narrador lo lee al volver.

@@ -92,6 +92,7 @@ import {
   type RangoShinobi as RangoShinobiMotor,
   ID_KAWARIMI,
   motivoKawarimi,
+  motivoRequisito,
 } from '@shinobi/motor';
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
@@ -703,6 +704,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (cd) throw new ErrorHerramienta(cd);
         const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(yo, combate!.turno) : null;
         if (kw) throw new ErrorHerramienta(kw);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre);
+        if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
       const tope = nivelMaxTecnica(nivelPorExp(f.exp));
@@ -910,6 +913,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (cd) throw new ErrorHerramienta(cd);
         const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(p, combate!.turno) : null;
         if (kw) throw new ErrorHerramienta(kw);
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre);
+        if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);

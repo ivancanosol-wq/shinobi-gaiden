@@ -12,6 +12,12 @@ import {
   anotarDeclaracion,
   cerrarTurno,
   conPendiente,
+  ajustarEscena,
+  describirEscenario,
+  mover,
+  noLlega,
+  posicionEntre,
+  prepararEscenario,
   controlaJugador,
   faltaPorResolver,
   pendienteDe,
@@ -176,6 +182,7 @@ export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Prom
 
 const MOMENTOS = ['dia', 'noche', 'amanecer', 'anochecer', 'sin_cielo'];
 const MEDIOS = ['al_aire', 'bajo_el_agua', 'niebla', 'humo'];
+const SIN_ESCENARIO = 'Falta el escenario: coloca a todos con «escenario» (posiciones y terreno) antes de resolver.';
 const esquema = (props: Record<string, object>, requeridos = Object.keys(props)) => ({
   type: 'object' as const,
   properties: props,
@@ -393,7 +400,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta el ataque pendiente del atacante (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces) en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver, y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble; el motor comprueba si puede y el golpe le llega al atacante). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
+        'Enfrenta el ataque pendiente del atacante (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces) en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver, y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble; el motor comprueba si puede y el golpe le llega al atacante). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
       input_schema: esquema(
         {
           atacante: { type: 'string' },
@@ -409,7 +416,11 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     async ejecutar(e) {
       const c = enCombate(ctx);
       const d = (e ?? {}) as Record<string, unknown>;
-      const opciones = { tecnica: typeof d.tecnica === 'string' && d.tecnica.trim() ? d.tecnica.trim() : undefined, respuesta: ctx.respuesta?.id };
+      const opciones = {
+        tecnica: typeof d.tecnica === 'string' && d.tecnica.trim() ? d.tecnica.trim() : undefined,
+        respuesta: ctx.respuesta?.id,
+      };
+      if (!c.mapa) throw new ErrorHerramienta(SIN_ESCENARIO);
       if (typeof d.contra_enjambres === 'number' && d.contra_enjambres > 0) {
         const a = participante(c, d.atacante, 'atacante');
         const o = participante(c, d.objetivo, 'objetivo');
@@ -494,7 +505,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo. reflejar: true solo si el objetivo es un Uchiha con Gyakuten No Kagami y el Sharingan activo, la técnica es una ilusión y el jugador (o tú, con un NPC) quiere devolverla si se libra: si resiste, el motor le cobra el coste de la ilusión y el atacante la resiste.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo. Si el objetivo está más lejos que el Rango de la técnica (Kagemane…) o tras un obstáculo, no llega (lo saca el motor del escenario). reflejar: true solo si el objetivo es un Uchiha con Gyakuten No Kagami y el Sharingan activo, la técnica es una ilusión y el jugador (o tú, con un NPC) quiere devolverla si se libra: si resiste, el motor le cobra el coste de la ilusión y el atacante la resiste.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -518,6 +529,17 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (m) throw new ErrorHerramienta(m);
       }
       const atr = (v: unknown) => (v === 'FUE' || v === 'DES' || v === 'CCK' || v === 'INT' ? v : undefined);
+      // Rango (Kagemane y demás; Ivan, 19-12-2026): al lanzar el control, el escenario decide si llega.
+      if (!liberandose && a.ultima) {
+        if (!c.mapa) throw new ErrorHerramienta(SIN_ESCENARIO);
+        const lejos = a === o ? null : noLlega(c, a, o, a.ultima, posicionEntre(c, a, o));
+        if (lejos) {
+          const p = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => ({ lejos }));
+          if ('motivo' in p) throw new ErrorHerramienta(p.motivo);
+          await guardarCombate(ctx, c);
+          return { resultado: lejos };
+        }
+      }
       const pend = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => ({ r: resistir(a, o, d.tipo as TipoResistencia, liberandose, { atacante: atr(d.atributo_atacante), defensor: atr(d.atributo_objetivo) }) }));
       if ('motivo' in pend) throw new ErrorHerramienta(pend.motivo);
       const { r } = pend;
@@ -667,6 +689,111 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const avisos = cambiarEscena(c, nueva);
       await guardarCombate(ctx, c);
       return { ...(avisos.length ? { avisos } : { resumen: 'Escena cambiada.' }) };
+    },
+  };
+
+  // Escenario y movimiento (posiciones.ts; decisiones de Ivan, 19-12-2026).
+  const escenario: Herramienta = {
+    definicion: {
+      name: 'escenario',
+      description:
+        'Escenario del combate (Ivan, 19-12-2026). Llámala justo después de empezar_combate, antes de resolver nada, y otra vez si alguien cambia de sitio sin moverse por su pie (un salto con técnica, una caída, una invocación que aparece) o cambia el terreno. Plano en metros: el PJ en (0, 0) al empezar, «y» hacia delante (norte), «x» a la derecha (este). posiciones: dónde está cada participante (altura: solo si no mide 1,7 m: Gigante, animal, niño). elementos: el terreno con números, todo de una vez (sustituye al anterior): obstaculo (árbol, roca, muro: corta la línea de los ataques a distancia y, con altura y sol, echa sombra), agua (río, lago: se camina por encima; se puede sumergir), sombra (una que no sea del sol: antorcha, Kagesō), cueva (sin cielo y Reducción de Visión 5). Redondos con radio; rectángulos con ancho (este-oeste) y largo (norte-sur), centrados en x, y. El resto del terreno no tiene números: nárralo. sol: hacia dónde está el sol (las sombras de obstáculos y cuerpos van al lado contrario; de noche y en cuevas no hay). Con esto el motor sabe las distancias, el Rango de cada técnica, si un obstáculo tapa la línea, si un golpe llega por la espalda y las sombras para el Kagemane.',
+      input_schema: esquema(
+        {
+          posiciones: { type: 'array', items: esquema({ nombre: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, altura: { type: 'number' } }, ['nombre', 'x', 'y']) },
+          elementos: {
+            type: 'array',
+            items: esquema(
+              {
+                nombre: { type: 'string' },
+                tipo: { type: 'string', enum: ['obstaculo', 'agua', 'sombra', 'cueva'] },
+                x: { type: 'number' },
+                y: { type: 'number' },
+                radio: { type: 'number' },
+                ancho: { type: 'number' },
+                largo: { type: 'number' },
+                altura: { type: 'number' },
+              },
+              ['nombre', 'tipo', 'x', 'y'],
+            ),
+          },
+          sol: { type: 'string', enum: ['norte', 'sur', 'este', 'oeste', 'ninguno'] },
+        },
+        [],
+      ),
+      strict: false,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const num = (v: unknown, campo: string): number => {
+        if (typeof v !== 'number' || !Number.isFinite(v)) throw new ErrorHerramienta(`«${campo}» tiene que ser un número de metros.`);
+        return v;
+      };
+      const posiciones = Array.isArray(d.posiciones)
+        ? d.posiciones.map((x) => {
+            const o = (x ?? {}) as Record<string, unknown>;
+            return { nombre: texto(o.nombre, 'nombre'), x: num(o.x, 'x'), y: num(o.y, 'y'), ...(typeof o.altura === 'number' && o.altura > 0 ? { altura: o.altura } : {}) };
+          })
+        : undefined;
+      const TIPOS = ['obstaculo', 'agua', 'sombra', 'cueva'] as const;
+      const elementos = Array.isArray(d.elementos)
+        ? d.elementos.map((x) => {
+            const o = (x ?? {}) as Record<string, unknown>;
+            const tipo = TIPOS.find((t) => t === o.tipo);
+            if (!tipo) throw new ErrorHerramienta('«tipo» es obstaculo, agua, sombra o cueva.');
+            const opc = (k: 'radio' | 'ancho' | 'largo' | 'altura') => (typeof o[k] === 'number' && (o[k] as number) > 0 ? { [k]: o[k] as number } : {});
+            return { nombre: texto(o.nombre, 'nombre'), tipo, x: num(o.x, 'x'), y: num(o.y, 'y'), ...opc('radio'), ...opc('ancho'), ...opc('largo'), ...opc('altura') };
+          })
+        : undefined;
+      const sol = d.sol === 'ninguno' ? null : d.sol === 'norte' || d.sol === 'sur' || d.sol === 'este' || d.sol === 'oeste' ? d.sol : undefined;
+      if (!posiciones && !elementos && sol === undefined) throw new ErrorHerramienta('Pasa posiciones, elementos o sol.');
+      const r = prepararEscenario(c, { ...(posiciones ? { posiciones } : {}), ...(elementos ? { elementos } : {}), ...(sol !== undefined ? { sol } : {}) });
+      if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+      const sinColocar = c.participantes.filter((p) => !p.pos).map((p) => p.nombre);
+      await guardarCombate(ctx, c);
+      return { escenario: r.resumen, ...(sinColocar.length ? { aviso: `Falta colocar a ${sinColocar.join(', ')}.` } : {}) };
+    },
+  };
+
+  const moverse: Herramienta = {
+    definicion: {
+      name: 'mover',
+      description:
+        'Alguien se mueve por el escenario (Ivan, 19-12-2026). Cada segundo del turno avanza hasta Velocidad/2 metros (normas 6.2); en un turno hay 3 segundos y el jugador elige en cuántos se mueve (segundos: 1 a 3), a la vez que usa técnicas o herramientas (no gasta acciones). hacia: se acerca a ese personaje (se queda a 1 m, cuerpo a cuerpo); alejarse_de: se aleja; o x, y: va a ese punto. metros: cuántos, si no son todos los que puede. sumergirse: true para meterse bajo el agua (solo dentro de un elemento agua), false para salir. Un golpe cuerpo a cuerpo necesita estar a 2 m o menos: mueve antes de resolverlo.',
+      input_schema: esquema(
+        {
+          personaje: { type: 'string' },
+          segundos: { type: 'integer' },
+          hacia: { type: 'string' },
+          alejarse_de: { type: 'string' },
+          x: { type: 'number' },
+          y: { type: 'number' },
+          metros: { type: 'number' },
+          sumergirse: { type: 'boolean' },
+        },
+        ['personaje', 'segundos'],
+      ),
+      strict: false,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      if (!c.mapa) throw new ErrorHerramienta(SIN_ESCENARIO);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.personaje, 'personaje');
+      const punto = typeof d.x === 'number' && typeof d.y === 'number' ? { x: d.x, y: d.y } : undefined;
+      const r = mover(c, p.nombre, {
+        segundos: typeof d.segundos === 'number' ? d.segundos : 0,
+        ...(typeof d.hacia === 'string' && d.hacia.trim() ? { hacia: d.hacia.trim() } : {}),
+        ...(typeof d.alejarse_de === 'string' && d.alejarse_de.trim() ? { alejarse_de: d.alejarse_de.trim() } : {}),
+        ...(punto ? { punto } : {}),
+        ...(typeof d.metros === 'number' && d.metros >= 0 ? { metros: d.metros } : {}),
+        ...(typeof d.sumergirse === 'boolean' ? { sumergirse: d.sumergirse } : {}),
+      });
+      if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+      const avisos = ajustarEscena(c, p);
+      await guardarCombate(ctx, c);
+      return { resumen: r.resumen, ...(avisos.length ? { avisos } : {}) };
     },
   };
 
@@ -948,7 +1075,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, escena, terminar, senjutsu, situacion, invocacion];
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, escena, escenario, moverse, terminar, senjutsu, situacion, invocacion];
 }
 
 /** Normas 10.1: el PJ tiene Senjutsu si aprendió su árbol («Senjutsu (Gama)»). */

@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  buscarParticipante,
+  distanciaASombra,
+  empezarCombate,
+  enVuelo,
+  motivoRequisito,
+  mover,
+  posicionEntre,
+  prepararEscenario,
+  registrarTecnica,
+  resolverAtaque,
+  sombraEn,
+  sombrasDelSol,
+  cambiarEscena,
+  type TecnicaLanzada,
+} from "./combate.js";
+
+// Posiciones y escenario (Ivan, 19-12-2026).
+const cuerpo = { salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 };
+const pj = { nombre: "Shikaku", atributos: { FUE: 20, DES: 30, CCK: 40, INT: 30 }, cuerpo };
+const ren = { nombre: "Ren", atributos: { FUE: 10, DES: 10, CCK: 50, INT: 60 }, cuerpo };
+const tec = (id: string, nombre: string, naturaleza: string, nivel: number, efectos: [number | null, string][]): TecnicaLanzada => ({
+  id,
+  nombre,
+  naturaleza,
+  nivel,
+  efectos: efectos.map(([valor, tipo]) => ({ valor, tipo })),
+});
+const combate = (renEn: { x: number; y: number }) => {
+  const c = empezarCombate(pj, [ren]);
+  prepararEscenario(c, { posiciones: [{ nombre: "Shikaku", x: 0, y: 0 }, { nombre: "Ren", ...renEn }], elementos: [] });
+  return c;
+};
+
+describe("posiciones y escenario", () => {
+  it("el Rango de la técnica: más lejos, no llega", () => {
+    const c = combate({ x: 0, y: 20 });
+    registrarTecnica(c.participantes[0]!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[10, "de Rango"]]));
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ daño: 0, receptor: null, resumen: expect.stringMatching(/no alcanza.*20.*Rango es de 10/) });
+  });
+
+  it("cuerpo a cuerpo solo a 2 m o menos; hay que acercarse con mover", () => {
+    const c = combate({ x: 0, y: 6 });
+    const golpe = tec("TAIJ001R", "Golpe", "Taijutsu", 1, [[10, "de Daño"]]);
+    registrarTecnica(c.participantes[0]!, golpe);
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ daño: 0, resumen: expect.stringMatching(/cuerpo a cuerpo/) });
+    // Velocidad 10: 5 m por segundo.
+    expect(mover(c, "Shikaku", { hacia: "Ren", segundos: 1 })).toMatchObject({ resumen: expect.stringMatching(/5 m en 1 s/) });
+    registrarTecnica(c.participantes[0]!, golpe);
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ daño: 10 });
+  });
+
+  it("moverse: Velocidad/2 por segundo y como mucho 3 segundos por turno", () => {
+    const c = combate({ x: 0, y: 40 });
+    expect(mover(c, "Shikaku", { hacia: "Ren", segundos: 2, metros: 12 })).toMatchObject({ motivo: expect.stringMatching(/10 m/) });
+    expect(mover(c, "Shikaku", { hacia: "Ren", segundos: 2 })).toMatchObject({ resumen: expect.stringMatching(/10 m/) });
+    expect(mover(c, "Shikaku", { hacia: "Ren", segundos: 2 })).toMatchObject({ motivo: expect.stringMatching(/le quedan 1/) });
+  });
+
+  it("un obstáculo en medio corta lo que va a distancia", () => {
+    const c = combate({ x: 0, y: 10 });
+    prepararEscenario(c, { elementos: [{ nombre: "Roca", tipo: "obstaculo", x: 0, y: 5, radio: 1 }] });
+    registrarTecnica(c.participantes[0]!, tec("KATO001R", "Bola de fuego", "Katon", 1, [[10, "de Daño"]]));
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ daño: 0, resumen: expect.stringMatching(/Roca se interpone/) });
+  });
+
+  it("el Empuje aleja al golpeado y la espalda la saca el motor", () => {
+    const c = combate({ x: 0, y: 5 });
+    registrarTecnica(c.participantes[0]!, tec("FUUT001R", "Ráfaga", "Fuuton", 1, [[10, "de Empuje"]]));
+    resolverAtaque(c, "Shikaku", "Ren", "ninguna");
+    expect(buscarParticipante(c, "Ren")!.pos).toEqual({ x: 0, y: 15 });
+    // Ren mira a Shikaku (al sur); un aliado que llega desde el norte le da por la espalda.
+    const r = buscarParticipante(c, "Ren")!;
+    const s = buscarParticipante(c, "Shikaku")!;
+    expect(posicionEntre(c, s, r).espalda).toBeUndefined();
+    s.pos = { x: 0, y: 25 };
+    r.mira = { x: 0, y: -1 };
+    expect(posicionEntre(c, s, r).espalda).toBe(true);
+  });
+
+  it("sombras: obstáculos y cuerpos con el sol; el Kagemane va a la sombra del objetivo", () => {
+    const c = combate({ x: 0, y: 12 });
+    cambiarEscena(c, { momento: "anochecer" });
+    prepararEscenario(c, { elementos: [{ nombre: "Pino", tipo: "obstaculo", x: 5, y: 0, radio: 0.5, altura: 4 }], sol: "sur" });
+    // Al anochecer, el triple: el pino echa 0,5 + 12 m hacia el norte.
+    expect(sombrasDelSol(c).find((s) => s.de === "Pino")!.hasta).toEqual({ x: 5, y: 12.5 });
+    expect(sombraEn(c, { x: 5, y: 8 })).toBe("sombra de Pino");
+    // Ren mide 1,7: su sombra va de y=12 a y≈17,4, lejos de Shikaku; la de Shikaku no cuenta para él.
+    expect(sombraEn(c, { x: 0, y: 0 }, "Shikaku")).toBeNull();
+    expect(distanciaASombra(c, { x: 0, y: 0 }, buscarParticipante(c, "Ren")!)).toBe(11.7);
+    // Con el sol al norte, la sombra de Ren viene hacia Shikaku y el Kagemane de 10 m llega.
+    prepararEscenario(c, { sol: "norte" });
+    expect(distanciaASombra(c, { x: 0, y: 0 }, buscarParticipante(c, "Ren")!)).toBeLessThan(10);
+    registrarTecnica(c.participantes[0]!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[10, "de Rango"]]));
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ receptor: "Ren" });
+  });
+
+  it("cueva: sin cielo y se ve como de noche", () => {
+    const c = combate({ x: 0, y: 3 });
+    cambiarEscena(c, { momento: "dia" });
+    prepararEscenario(c, { elementos: [{ nombre: "Cueva", tipo: "cueva", x: 0, y: 0, radio: 2 }] });
+    expect(buscarParticipante(c, "Shikaku")!.visionEscena).toEqual(["noche"]);
+    expect(buscarParticipante(c, "Ren")!.visionEscena).toBeUndefined();
+  });
+
+  it("vuelo: Velocidad en Vuelo mientras se mantiene, y «Solo en vuelo»", () => {
+    const c = combate({ x: 0, y: 3 });
+    const p = c.participantes[0]!;
+    expect(motivoRequisito(p, "Solo en vuelo", "Kōka No Hane")).toMatch(/no está volando/);
+    const v = p.cuerpoActual.velocidad;
+    registrarTecnica(p, tec("ORIG202E", "Kami No Tsubasa", "Especialidad", 4, [[3, "de Velocidad en Vuelo"]]), { porTurno: 40 });
+    expect(enVuelo(p)).toBe(true);
+    expect(p.cuerpoActual.velocidad).toBe(v + 3);
+    expect(motivoRequisito(p, "Solo en vuelo", "Kōka No Hane")).toBeNull();
+  });
+});

@@ -1,0 +1,407 @@
+/**
+ * Combate: posiciones y escenario (decisiones de Ivan, 19-12-2026).
+ *
+ * Al empezar el combate, Claude coloca a cada uno en un plano en metros (el PJ en 0,0; «y»
+ * hacia delante, que es el norte; «x» hacia la derecha, el este) y dibuja el terreno:
+ * - Obstáculos (árboles, rocas, muros): cortan la línea recta de lo que va a distancia (no
+ *   llega: choca con ellos) y, con su altura y el sol, echan sombra.
+ * - Agua (río, lago): se camina por encima; quien se sumerge está bajo el agua (Hoshigaki,
+ *   respirar).
+ * - Sombras: las que Claude marca (una antorcha, Kagesō) y las que echan los obstáculos con el
+ *   sol: hacia el lado contrario, tan largas como su altura de día y el triple al amanecer y al
+ *   anochecer; de noche o en una cueva, ninguna. Los cuerpos también (Ivan): 1,7 m de alto si
+ *   Claude no dice otra cosa (decisión mía). Kōrin las usa para alargar el Kagemane, y el
+ *   Kagemane tiene que llegar a la sombra del objetivo, no a sus pies.
+ * - Cueva: dentro no hay cielo (Shoku) y se ve como de noche (Reducción de Visión 5).
+ * El resto del terreno no tiene números (Ivan: «lo demás sin características»).
+ *
+ * Moverse: cada segundo del turno, hasta Velocidad/2 metros (normas 6.2); el jugador elige en
+ * cuántos de los 3 segundos se mueve, a la vez que usa técnicas o herramientas.
+ *
+ * Con las posiciones, el motor sabe solo la distancia y si un golpe llega por la espalda:
+ * - Rango: la técnica con «[X] de Rango» (o «de Alcance») en su Efecto, con sus mejoras, no
+ *   llega más allá de X metros (Kagemane No Jutsu). El «Radio» de un área lo narra Claude.
+ * - Cuerpo a cuerpo (Taijutsu y armas empuñadas): hay que estar a 2 m o menos (decisión mía),
+ *   salvo la técnica que diga su propia distancia (Erubō, 10 m).
+ * - Kurēn Rendan (TAJU201E), a menos de 2 m, ventaja de Velocidad; Erubō (YOTS202E), siempre
+ *   con ventaja (el movimiento lateral); Suidanha (KONSUI, nivel 3), a menos de 10 m añade
+ *   Lesión grave; Kame Koukaku (INTO301E) reduce el daño por la espalda en [MCCKx3] y el
+ *   frontal en [MCCKx2]. La espalda: cada uno mira hacia el último al que atacó o hacia el que
+ *   fue; si no, hacia el rival más cerca. Por la espalda = desde más de 135° de donde mira.
+ * - En vuelo: quien mantiene una técnica con «Velocidad en Vuelo» (alas Kamizuru, Kami No
+ *   Tsubasa, Kesshou No Sensen, Fujō de los Ryotenbin). Esa Velocidad (o su Reducción) solo
+ *   cuenta entonces; las técnicas «Solo en vuelo» lo piden; los Ryotenbin en el aire tienen
+ *   ventaja de Velocidad (RYOT101B).
+ * - El Empuje aleja al golpeado esos metros.
+ */
+import type { EfectoCalculado } from "../pasivas.js";
+import type { Combate, MomentoEscena, Participante, TecnicaLanzada } from "./base.js";
+import { buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
+import { ajustarEscena } from "./medidores.js";
+import { formulaDe } from "./tecnicas.js";
+
+export interface Punto {
+  x: number;
+  y: number;
+}
+export type TipoElemento = "obstaculo" | "agua" | "sombra" | "cueva";
+export interface ElementoMapa {
+  nombre: string;
+  tipo: TipoElemento;
+  x: number;
+  y: number;
+  /** Redondo: radio en metros. */
+  radio?: number;
+  /** Rectángulo centrado en x, y: ancho (este-oeste) y largo (norte-sur), en metros. */
+  ancho?: number;
+  largo?: number;
+  /** Obstáculos: altura en metros (para su sombra). */
+  altura?: number;
+}
+export type DireccionSol = "norte" | "sur" | "este" | "oeste";
+export interface Mapa {
+  elementos: ElementoMapa[];
+  /** Hacia dónde está el sol (las sombras van al lado contrario). */
+  sol?: DireccionSol;
+}
+
+/** Lo que el motor sabe de la posición en un ataque. */
+export interface Posicion {
+  distancia?: number;
+  espalda?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Geometría
+// ---------------------------------------------------------------------------
+
+export const distanciaEntre = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
+const redondo = (n: number) => Math.round(n * 10) / 10;
+
+function dentroDe(p: Punto, e: ElementoMapa, margen = 0): boolean {
+  if (e.ancho !== undefined || e.largo !== undefined) {
+    return Math.abs(p.x - e.x) <= (e.ancho ?? 1) / 2 + margen && Math.abs(p.y - e.y) <= (e.largo ?? 1) / 2 + margen;
+  }
+  return distanciaEntre(p, e) <= (e.radio ?? 0.5) + margen;
+}
+
+/** Distancia de un punto al segmento a-b. */
+function aSegmento(p: Punto, a: Punto, b: Punto): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+  return distanciaEntre(p, { x: a.x + t * dx, y: a.y + t * dy });
+}
+
+const SOL: Record<DireccionSol, Punto> = { norte: { x: 0, y: 1 }, sur: { x: 0, y: -1 }, este: { x: 1, y: 0 }, oeste: { x: -1, y: 0 } };
+const anchoDe = (e: ElementoMapa) => (e.ancho !== undefined || e.largo !== undefined ? Math.max(e.ancho ?? 1, e.largo ?? 1) / 2 : (e.radio ?? 0.5));
+
+export const enCueva = (c: Combate, p: Punto | undefined): boolean => !!p && (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p, e));
+export const enAgua = (c: Combate, p: Punto | undefined): boolean => !!p && (c.mapa?.elementos ?? []).some((e) => e.tipo === "agua" && dentroDe(p, e));
+
+/** Altura de un cuerpo si Claude no dice otra (decisión mía). */
+export const ALTURA_CUERPO = 1.7;
+export interface SombraSol {
+  de: string;
+  desde: Punto;
+  hasta: Punto;
+  ancho: number;
+  /** Si es la de un cuerpo, de quién. */
+  cuerpo?: string;
+}
+
+/** Las sombras que echan obstáculos y cuerpos con el sol (de día, como su altura; al amanecer y al anochecer, el triple). */
+export function sombrasDelSol(c: Combate): SombraSol[] {
+  const m = c.escena?.momento;
+  const sol = c.mapa?.sol;
+  if (!sol || !m || m === "noche" || m === "sin_cielo") return [];
+  const por = m === "dia" ? 1 : 3;
+  const d = SOL[sol];
+  const sombra = (de: string, x: number, y: number, ancho: number, altura: number, cuerpo?: string): SombraSol => {
+    const largo = ancho + altura * por;
+    return { de, desde: { x, y }, hasta: { x: redondo(x - d.x * largo), y: redondo(y - d.y * largo) }, ancho, ...(cuerpo ? { cuerpo } : {}) };
+  };
+  const deObstaculos = (c.mapa?.elementos ?? [])
+    .filter((e) => e.tipo === "obstaculo" && (e.altura ?? 0) > 0 && !enCueva(c, e))
+    .map((e) => sombra(e.nombre, e.x, e.y, anchoDe(e), e.altura ?? 0));
+  const deCuerpos = c.participantes
+    .filter((p) => p.pos && p.vida > 0 && !p.sumergido && !enCueva(c, p.pos))
+    .map((p) => sombra(p.nombre, p.pos!.x, p.pos!.y, 0.3, p.altura ?? ALTURA_CUERPO, p.nombre));
+  return [...deObstaculos, ...deCuerpos];
+}
+
+/** ¿Está ese punto en una sombra (marcada o del sol)? Sin contar la del propio cuerpo. Devuelve su nombre. */
+export function sombraEn(c: Combate, p: Punto, sinLaDe?: string): string | null {
+  const marcada = (c.mapa?.elementos ?? []).find((e) => e.tipo === "sombra" && dentroDe(p, e, 0.5));
+  if (marcada) return marcada.nombre;
+  const delSol = sombrasDelSol(c).find((s) => (!s.cuerpo || s.cuerpo !== sinLaDe) && aSegmento(p, s.desde, s.hasta) <= s.ancho + 0.5);
+  return delSol ? `sombra de ${delSol.de}` : null;
+}
+
+/** Kagemane: la distancia hasta la sombra del objetivo (o sus pies si no tiene). */
+export function distanciaASombra(c: Combate, desde: Punto, obj: Participante): number | null {
+  if (!obj.pos) return null;
+  const s = sombrasDelSol(c).find((x) => x.cuerpo === obj.nombre);
+  return redondo(s ? Math.max(0, aSegmento(desde, s.desde, s.hasta) - s.ancho) : distanciaEntre(desde, obj.pos));
+}
+
+/** El obstáculo que corta la línea recta entre dos puntos (sin contar el que tenga a uno de ellos dentro). */
+export function obstaculoEntre(c: Combate, a: Punto, b: Punto): ElementoMapa | null {
+  const d = distanciaEntre(a, b);
+  if (d < 0.5) return null;
+  for (const e of c.mapa?.elementos ?? []) {
+    if (e.tipo !== "obstaculo" || dentroDe(a, e) || dentroDe(b, e)) continue;
+    for (let s = 0.25; s < d; s += 0.25) {
+      const k = s / d;
+      if (dentroDe({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }, e)) return e;
+    }
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Escenario y movimiento
+// ---------------------------------------------------------------------------
+
+/** El momento del día para alguien: dentro de una cueva no hay cielo. */
+export const momentoDe = (c: Combate | undefined, p: Participante): MomentoEscena | undefined =>
+  c && enCueva(c, p.pos) ? "sin_cielo" : c?.escena?.momento;
+/** Bajo el agua: toda la escena, o él si se ha sumergido. */
+export const bajoElAguaDe = (c: Combate | undefined, p: Participante): boolean => !!c?.escena?.bajoElAgua || !!p.sumergido;
+
+/** Hacia dónde mira: el último al que se dirigió o, si no, el rival más cerca. */
+function miraA(c: Combate, p: Participante): Punto | null {
+  if (!p.pos) return null;
+  if (p.mira) return p.mira;
+  const rivales = c.participantes.filter((x) => x.pos && x !== p && delBandoPJ(c, x) !== delBandoPJ(c, p));
+  const cerca = rivales.sort((a, b) => distanciaEntre(p.pos!, a.pos!) - distanciaEntre(p.pos!, b.pos!))[0];
+  return cerca?.pos ? { x: cerca.pos.x - p.pos.x, y: cerca.pos.y - p.pos.y } : null;
+}
+
+/** Que mire hacia ese punto. */
+export function mirarA(p: Participante, a: Punto | undefined): void {
+  if (!p.pos || !a || distanciaEntre(p.pos, a) < 0.01) return;
+  p.mira = { x: a.x - p.pos.x, y: a.y - p.pos.y };
+}
+
+/** Distancia y espalda entre atacante y objetivo, si los dos están en el plano. */
+export function posicionEntre(c: Combate, atq: Participante, obj: Participante): Posicion {
+  if (!atq.pos || !obj.pos) return {};
+  const distancia = redondo(distanciaEntre(atq.pos, obj.pos));
+  const m = miraA(c, obj);
+  let espalda = false;
+  if (m && distancia > 0) {
+    const hacia = { x: atq.pos.x - obj.pos.x, y: atq.pos.y - obj.pos.y };
+    const cos = (m.x * hacia.x + m.y * hacia.y) / (Math.hypot(m.x, m.y) * Math.hypot(hacia.x, hacia.y));
+    espalda = cos < Math.cos((135 * Math.PI) / 180);
+  }
+  return { distancia, ...(espalda ? { espalda } : {}) };
+}
+
+export interface Colocacion {
+  nombre: string;
+  x: number;
+  y: number;
+  /** Altura de su cuerpo en metros, si no es 1,7 (Gigante, animal, niño). */
+  altura?: number;
+}
+
+/** Coloca a los participantes y, si se pasa, pone el terreno (lo sustituye entero). */
+export function prepararEscenario(
+  c: Combate,
+  datos: { posiciones?: Colocacion[]; elementos?: ElementoMapa[]; sol?: DireccionSol | null },
+): { motivo: string } | { resumen: string[] } {
+  for (const x of datos.posiciones ?? []) if (!buscarParticipante(c, x.nombre)) return { motivo: `«${x.nombre}» no está en el combate.` };
+  const mapa: Mapa = { elementos: datos.elementos ?? c.mapa?.elementos ?? [], ...(c.mapa?.sol ? { sol: c.mapa.sol } : {}) };
+  if (datos.sol === null) delete mapa.sol;
+  else if (datos.sol) mapa.sol = datos.sol;
+  c.mapa = mapa;
+  for (const x of datos.posiciones ?? []) {
+    const p = buscarParticipante(c, x.nombre)!;
+    p.pos = { x: x.x, y: x.y };
+    if (x.altura && x.altura > 0) p.altura = x.altura;
+    delete p.mira;
+    if (!enAgua(c, p.pos)) delete p.sumergido;
+  }
+  const avisos = c.participantes.flatMap((p) => ajustarEscena(c, p));
+  return { resumen: [...describirEscenario(c), ...avisos] };
+}
+
+/** Lo que el narrador ve del escenario: quién está dónde, a qué distancia del PJ y qué hay. */
+export function describirEscenario(c: Combate): string[] {
+  if (!c.mapa) return [];
+  const pj = c.participantes.find((p) => p.esPJ);
+  const lineas = c.participantes.map((p) => {
+    if (!p.pos) return `${p.nombre}: sin colocar.`;
+    const sombra = sombraEn(c, p.pos, p.nombre);
+    const sitio = [
+      enCueva(c, p.pos) ? "en la cueva" : "",
+      enAgua(c, p.pos) ? (p.sumergido ? "sumergido" : "sobre el agua") : "",
+      sombra ? `en ${sombra}` : "",
+      enVuelo(p) ? "volando" : "",
+    ].filter(Boolean);
+    const aPJ = pj?.pos && p !== pj ? `, a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre}` : "";
+    return `${p.nombre}: (${redondo(p.pos.x)}, ${redondo(p.pos.y)})${aPJ}${sitio.length ? ` (${sitio.join(", ")})` : ""}.`;
+  });
+  const terreno = c.mapa.elementos.map(
+    (e) =>
+      `${e.nombre} (${e.tipo}) en (${e.x}, ${e.y})${e.radio !== undefined ? `, radio ${e.radio}` : ""}${e.ancho !== undefined || e.largo !== undefined ? `, ${e.ancho ?? 1} × ${e.largo ?? 1}` : ""}${e.altura ? `, ${e.altura} m de alto` : ""}`,
+  );
+  const sombras = sombrasDelSol(c).map((s) => `${s.cuerpo ? "cuerpo de " : ""}${s.de} hasta (${s.hasta.x}, ${s.hasta.y})`);
+  return [...lineas, ...(terreno.length ? [`Terreno: ${terreno.join("; ")}.`] : []), ...(sombras.length ? [`Sombras del sol (${c.mapa.sol}): ${sombras.join("; ")}.`] : [])];
+}
+
+/** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2). */
+export const metrosPorSegundo = (p: Participante) => Math.max(0, p.cuerpoActual.velocidad) / 2;
+
+/**
+ * Mover a alguien: hacia otro (se queda a 1 m), lejos de otro, o a un punto. Gasta los
+ * segundos que diga (de los 3 del turno) y avanza como mucho Velocidad/2 por segundo.
+ */
+export function mover(
+  c: Combate,
+  nombre: string,
+  datos: { hacia?: string; alejarse_de?: string; punto?: Punto; metros?: number; segundos: number; sumergirse?: boolean },
+): { motivo: string } | { resumen: string } {
+  const p = buscarParticipante(c, nombre);
+  if (!p) return { motivo: `«${nombre}» no está en el combate.` };
+  if (!p.pos) return { motivo: `${p.nombre} no está colocado: primero escenario.` };
+  if (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0) return { motivo: `${p.nombre} está atrapado o inmovilizado: no se puede mover.` };
+  const usados = p.segundosMovidos ?? 0;
+  const seg = Math.floor(datos.segundos);
+  if (seg < 1 || usados + seg > 3) return { motivo: `${p.nombre} ya se ha movido ${usados} de los 3 segundos del turno: le quedan ${3 - usados}.` };
+  const max = redondo(seg * metrosPorSegundo(p));
+  const otro = datos.hacia ?? datos.alejarse_de;
+  const ref = otro ? buscarParticipante(c, otro) : null;
+  if (otro && !ref?.pos) return { motivo: `«${otro}» no está colocado en el combate.` };
+  let destino: Punto;
+  let metros: number;
+  if (datos.punto) {
+    destino = datos.punto;
+    metros = distanciaEntre(p.pos, destino);
+  } else if (ref?.pos) {
+    const d = distanciaEntre(p.pos, ref.pos);
+    const ux = d ? (ref.pos.x - p.pos.x) / d : 1;
+    const uy = d ? (ref.pos.y - p.pos.y) / d : 0;
+    const signo = datos.hacia ? 1 : -1;
+    metros = datos.metros ?? max;
+    if (metros > max + 0.05) return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2): en ${seg} s llega a ${max} m, no a ${redondo(metros)}.` };
+    if (datos.hacia) metros = Math.min(metros, Math.max(0, d - 1));
+    destino = { x: p.pos.x + signo * ux * metros, y: p.pos.y + signo * uy * metros };
+  } else return { motivo: "Di hacia quién (hacia), de quién se aleja (alejarse_de) o a qué punto." };
+  if (metros > max + 0.05) {
+    return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2): en ${seg} s llega a ${max} m, no a ${redondo(metros)}.` };
+  }
+  const queda = { x: redondo(destino.x), y: redondo(destino.y) };
+  if (datos.sumergirse && !enAgua(c, queda)) return { motivo: `Ahí no hay agua: ${p.nombre} no se puede sumergir.` };
+  p.pos = queda;
+  p.segundosMovidos = usados + seg;
+  if (ref?.pos && datos.hacia) mirarA(p, ref.pos);
+  if (datos.sumergirse) p.sumergido = true;
+  else if (datos.sumergirse === false || !enAgua(c, p.pos)) delete p.sumergido;
+  const pj = c.participantes.find((x) => x.esPJ);
+  const aPJ = pj?.pos && pj !== p ? ` (a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre})` : "";
+  return { resumen: `${p.nombre} se mueve ${redondo(metros)} m en ${seg} s hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}. Le quedan ${3 - p.segundosMovidos} s de movimiento este turno.` };
+}
+
+/** Empuje: aleja al golpeado X metros de quien le golpea. */
+export function empujar(atq: Participante, obj: Participante, metros: number): void {
+  if (!atq.pos || !obj.pos || metros <= 0) return;
+  const d = distanciaEntre(atq.pos, obj.pos);
+  const ux = d ? (obj.pos.x - atq.pos.x) / d : 0;
+  const uy = d ? (obj.pos.y - atq.pos.y) / d : 1;
+  obj.pos = { x: redondo(obj.pos.x + ux * metros), y: redondo(obj.pos.y + uy * metros) };
+}
+
+// ---------------------------------------------------------------------------
+// Vuelo
+// ---------------------------------------------------------------------------
+
+const VUELO = /^de (reduccion de )?velocidad en vuelo$/;
+
+/** «[X] de Velocidad en Vuelo» suma X a la Velocidad mientras vuela; «Reducción de…», la resta. */
+export function velocidadEnVuelo(e: EfectoCalculado): number | null {
+  const m = VUELO.exec(normal(e.tipo).trim());
+  if (!m || e.valor === null) return null;
+  return m[1] ? -e.valor : e.valor;
+}
+
+/** Vuela quien mantiene una técnica de vuelo. */
+export const enVuelo = (p: Participante): boolean => p.mantenidas.some((m) => (m.efectos ?? []).some((e) => velocidadEnVuelo(e) !== null));
+
+/** Requisitos de posición de la ficha de la técnica («Solo en vuelo»). */
+export function motivoRequisito(p: Participante, requisito: string | undefined, nombre: string): string | null {
+  if (requisito && /solo en vuelo/i.test(requisito) && !enVuelo(p)) {
+    return `${nombre} solo se puede usar en vuelo y ${p.nombre} no está volando (necesita mantener una técnica de vuelo).`;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Lo que cambia en un ataque
+// ---------------------------------------------------------------------------
+
+/** Técnicas con su propia distancia para usarse (cuerpo a cuerpo con carga). */
+const DISTANCIA_MAXIMA: Record<string, number> = { YOTS202E: 10 };
+/** Cuerpo a cuerpo: a 2 m o menos (decisión mía). */
+export const ALCANCE_CUERPO = 2;
+
+/** Metros que alcanza la técnica: su «de Rango» o «de Alcance» (y «Rango Extra»), con mejoras. 0 si no lo dice. */
+export const rangoDe = (t: TecnicaLanzada): number => valorDe(t.efectos, /^de (rango|alcance)( maximo| extra)?$/);
+
+const esCuerpoACuerpo = (t: TecnicaLanzada) => /taijutsu/.test(normal(t.naturaleza)) || t.arma === "empuñada";
+
+/** Kōrin (NARA001R): si el Nara empieza en una sombra, su Rango se suma al del Kagemane y sus derivados. */
+function rangoKorin(c: Combate, atq: Participante, t: TecnicaLanzada): { valor: number; sombra: string } | null {
+  if (!t.id.startsWith("NARA") || t.id === "NARA001R" || !atq.korin || atq.korin.turno !== c.turno || !atq.pos) return null;
+  const s = sombraEn(c, atq.pos, atq.nombre);
+  return s ? { valor: atq.korin.rango, sombra: s } : null;
+}
+
+/** Si no llega: la frase de por qué (más lejos que su Rango o su alcance, o un obstáculo en medio). */
+export function noLlega(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, pos: Posicion): string | null {
+  if (pos.distancia === undefined || !atq.pos || !obj.pos) return null;
+  const max = DISTANCIA_MAXIMA[t.id];
+  if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : null;
+  if (esCuerpoACuerpo(t)) {
+    return pos.distancia > ALCANCE_CUERPO ? `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).` : null;
+  }
+  const korin = rangoKorin(c, atq, t);
+  const r = rangoDe(t) + (korin?.valor ?? 0);
+  // Las sombras Nara van a la sombra del objetivo (Ivan: los cuerpos también tienen sombra).
+  const nara = t.id.startsWith("NARA");
+  const hasta = nara ? (distanciaASombra(c, atq.pos, obj) ?? pos.distancia) : pos.distancia;
+  if (r > 0 && hasta > r) return `${t.nombre} no alcanza a ${obj.nombre}: ${nara ? `su sombra está a ${hasta}` : `está a ${hasta}`} metros y su Rango es de ${r}${korin ? ` (con Kōrin desde la ${korin.sombra})` : ""}.`;
+  const o = obstaculoEntre(c, atq.pos, obj.pos);
+  if (o) return `${t.nombre} no llega a ${obj.nombre}: ${o.nombre} se interpone en la línea.`;
+  return null;
+}
+
+/** Ventaja de Velocidad por la posición (normas 13.8): en la Esquiva, cuesta 1 más. */
+export function ventajaPorPosicion(atq: Participante, t: TecnicaLanzada, pos: Posicion): string | null {
+  if (t.id === "YOTS202E") return "Erubō: carga lateral";
+  if (t.id === "TAJU201E" && pos.distancia !== undefined && pos.distancia < 2) return "Kurēn Rendan a menos de 2 m";
+  if (atq.flota && enVuelo(atq)) return "Ryotenbin en el aire";
+  return null;
+}
+
+/** Efectos que añade la distancia (Suidanha a menos de 10 m: Lesión grave = Lesión crítica, normas 14). */
+export function efectosPorPosicion(t: TecnicaLanzada, pos: Posicion, daño: number): EfectoCalculado[] {
+  if (t.id === "KONSUI" && t.nivel === 3 && pos.distancia !== undefined && pos.distancia < 10) return [{ valor: Math.max(23, daño), tipo: "de Lesión" }];
+  return [];
+}
+
+/** Kame Koukaku (INTO301E): reduce el daño por la espalda en [MCCKx3] y el frontal en [MCCKx2]. */
+export function caparazon(p: Participante, espalda: boolean): number {
+  if (!p.mantenidas.some((m) => m.id === "INTO301E")) return 0;
+  return formulaDe(p, espalda ? "[MCCKx3]" : "[MCCKx2]");
+}
+
+/** Al lanzar Kōrin, el Nara guarda su Rango para el Kagemane de este turno. */
+export function apuntarKorin(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
+  if (t.id !== "NARA001R" || !c) return [];
+  p.korin = { rango: rangoDe(t), turno: c.turno };
+  const s = p.pos ? sombraEn(c, p.pos, p.nombre) : null;
+  return [s ? `Kōrin: desde la ${s}, el Kagemane llega ${p.korin.rango} m más este turno.` : `Kōrin: ${p.nombre} no está en ninguna sombra; tiene que empezar en una para alargar el Kagemane.`];
+}

@@ -643,13 +643,13 @@ Puedes aprender todas sus técnicas que quieras.
 - **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que declaras en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Quién impacta antes: primero lo cuerpo a cuerpo, después lo de distancia; si son del mismo tipo, quien tenga más Velocidad (con la misma, quien tenga ventaja de Velocidad o de Destreza, 13.8).
 - **3 acciones por turno.** Una acción es un segundo. Moverse oculto con un Hide gasta una. No cuentan como acción: moverse a la vista (se mide en m/s), esquivar y bloquear lo que haga el rival (son reacciones), y las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.), que cuentan como una.
 - Todos los jutsus tienen **1 turno de cooldown**, salvo el Bukijutsu, que usa armas con munición, y lo que una especialidad deja sin él (los sellos Senju, los Golpes Rápidos encadenados con Rensoku Dageki). Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
-- **Moverse y saltar** se mide en m/s y puede hacerse mientras se ejecuta un jutsu. Desenvainar o sacar un objeto va junto con la acción que lo usa.
+- **Moverse y saltar** se mide en m/s (Velocidad/2 por segundo) y puede hacerse mientras se ejecuta un jutsu: cada segundo del turno te puedes mover, hasta 3 (13.11). Desenvainar o sacar un objeto va junto con la acción que lo usa.
 - **Manos:** lanzar un jutsu requiere ambas manos, salvo que la técnica diga lo contrario.
 - **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.). Desde el cuarto pierde cada turno la décima parte de su Vida máxima.
 - **Impacto:** un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de su alcance.
 - **Efectos:** si un jutsu impacta, sus efectos se aplican automáticamente y se calculan con las estadísticas de quien lo lanzó.
 - **Stats fijos:** al empezar el combate se fijan los atributos y las estadísticas de cuerpo. **Los PV y el Chakra máximos no cambian durante el combate** aunque un efecto baje una estadística; si una llega a 0, el personaje queda inconsciente (13.2).
-- **Turno 1:** Claude describe la posición de cada participante según la escena (emboscada, encuentro, duelo). Tú indicas dónde está tu PJ si la escena lo permite.
+- **Turno 1:** Claude describe la posición de cada participante según la escena (emboscada, encuentro, duelo) y la pone en el escenario (13.11). Tú indicas dónde está tu PJ si la escena lo permite.
 - **Recursos:** la app lleva todas las cuentas (daño, efectos, chakra, cooldowns y nivel máximo) del PJ y de los NPC. El **estado del combate** está en el panel de combate de la Sesión (tócalo para abrirlo): tu Vida, Chakra, acciones, defensas, efectos y técnicas mantenidas y en cooldown, los de tus aliados y lo que ves de tus enemigos.
 
 ### 13.2 Inconsciencia y muerte
@@ -730,6 +730,12 @@ Puedes aprender todas sus técnicas que quieras.
   - **Consecuencias:** según quién gane y sus motivos, el PJ queda capturado, interrogado, despojado de objetos o liberado. La misión cuenta como fracasada.
   - **Bingo:** rendirse no cambia el Bingo por sí solo; lo cambian sus consecuencias (por ejemplo, revelar secretos de la aldea en un interrogatorio).
   - **Los NPC:** se rinden o huyen según su carácter y su situación. El PJ decide si acepta su rendición; matar a quien se ha rendido puede cambiar el Bingo si se sabe, y hacia dónde depende de quién era y de cómo lo vea quien se entera (sección 9).
+
+### 13.11 Escenario y posiciones
+
+- Al empezar el combate, Claude coloca a todos en un plano en metros con el terreno que importa: árboles, rocas y muros cortan lo que se lanza a distancia y sirven para ocultarse; sobre el agua se camina y dentro se está bajo el agua; en una cueva no hay cielo y se ve como de noche; los obstáculos y los cuerpos echan sombra con el sol (más larga al amanecer y al anochecer).
+- **Moverse:** cada segundo del turno avanzas hasta Velocidad/2 metros, como mucho los 3 segundos del turno, a la vez que usas técnicas o herramientas.
+- **Alcance:** una técnica no llega más allá de su Rango (las sombras Nara, hasta la sombra del objetivo), y un golpe cuerpo a cuerpo necesita estar a 2 metros o menos. Algunas técnicas cambian con la distancia o si el golpe llega por la espalda. Lo calcula la app.
 
 ## 14. Efectos y estadísticas de cuerpo en combate
 

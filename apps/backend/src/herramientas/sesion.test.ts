@@ -74,7 +74,29 @@ function preparar(datos: Record<string, unknown> = { inventario: [] }, respuesta
   const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
   const ctx = { sesion, partida, estado, rutaDocs, respuesta };
   const herramientas = herramientasSesion(ctx);
-  const h = (nombre: string) => herramientas.find((x) => x.definicion.name === nombre) as Herramienta;
+  const buscar = (nombre: string) => herramientas.find((x) => x.definicion.name === nombre) as Herramienta;
+  /**
+   * Escenario (Ivan, 19-12-2026): tras empezar_combate, las pruebas colocan a todos en un
+   * círculo de 1 m alrededor del PJ, sin terreno (todos a 2 m o menos), salvo que la prueba
+   * ponga su propio escenario.
+   */
+  const h = (nombre: string): Herramienta => {
+    const t = buscar(nombre);
+    if (nombre !== 'empezar_combate') return t;
+    return {
+      ...t,
+      async ejecutar(e) {
+        const r = await t.ejecutar(e);
+        const c = estado.mision?.estado.combate as Combate | undefined;
+        if (c) {
+          const n = c.participantes.length;
+          const posiciones = c.participantes.map((p, i) => (p.esPJ ? { nombre: p.nombre, x: 0, y: 0 } : { nombre: p.nombre, x: Math.round(Math.sin((2 * Math.PI * i) / n) * 100) / 100, y: Math.round(Math.cos((2 * Math.PI * i) / n) * 100) / 100 }));
+          await buscar('escenario').ejecutar({ posiciones, elementos: [] });
+        }
+        return r;
+      },
+    };
+  };
   /** El turno lo cierra el motor (ya no hay fin_de_turno, Ivan 18-12-2026). */
   const fin = () => cerrarTurno(estado.mision!.estado.combate as Combate);
   return { h, registro, partida, estado, fin, ctx };

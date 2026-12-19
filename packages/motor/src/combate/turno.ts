@@ -70,6 +70,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     delete p.amortigua; // Suika No Jutsu: solo el turno en que reacciona
     p.acciones = 0;
     p.hides = 0;
+    p.segundosMovidos = 0;
     avisos.push(...finDeTurnoSenjutsu(p));
     avisos.push(...recursosAlFinal(p));
     if (p.tamano === "gigante") {
