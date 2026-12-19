@@ -1,4 +1,6 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { Mapa, Punto } from "./posiciones.js";
+import type { Trampa } from "./trampas.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -106,7 +108,9 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number }[];
+  /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
+  quieto?: string;
   efectos: EfectoActivo[];
   ultima: TecnicaLanzada | null;
   /** Técnica que acaba de lanzar como choque (reacción, 13.7): la que intercepta en resolver_ataque. Se borra al cerrar el turno. */
@@ -170,6 +174,22 @@ export interface Participante {
   sorpresa?: { de: string; valor: number };
   /** Lo que su jutsu base le deja ver sin dōjutsu (Iburi, Kemukan: el humo). */
   veEn?: Visibilidad[];
+  /** Ryotenbin (RYOT101B): en el aire tienen ventaja de Velocidad (posiciones.ts). */
+  flota?: boolean;
+  /** Dónde está en el plano del escenario, en metros (posiciones.ts). */
+  pos?: Punto;
+  /** Altura del cuerpo en metros para su sombra (1,7 si no se dice). */
+  altura?: number;
+  /** Hacia dónde mira (para los golpes por la espalda). */
+  mira?: Punto;
+  /** Se ha sumergido en el agua del escenario. */
+  sumergido?: boolean;
+  /** Segundos que se ha movido este turno (como mucho 3). */
+  segundosMovidos?: number;
+  /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
+  trampaDisparada?: number;
+  /** Kōrin lanzado: su Rango se suma al Kagemane de ese turno si empieza en una sombra. */
+  korin?: { rango: number; turno: number };
   /** Suika No Jutsu (Hōzuki): amortigua el siguiente golpe físico de este turno con Hidratación. */
   amortigua?: { valor: number; cada: number };
   /** Píldoras Akimichi tomadas en este combate (verde, amarilla, roja; Sanshoku No Ganyaku). */
@@ -220,6 +240,10 @@ export interface Combate {
   escena?: Escena;
   /** Nieblas y humos que han puesto técnicas u objetos en el campo. */
   nubes?: Nube[];
+  /** El escenario: terreno y sol (posiciones.ts, Ivan 19-12-2026). */
+  mapa?: Mapa;
+  /** Trampas puestas en el escenario (trampas.ts). */
+  trampas?: Trampa[];
 }
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */

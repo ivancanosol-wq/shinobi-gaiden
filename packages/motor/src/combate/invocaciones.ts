@@ -66,6 +66,8 @@ export function invocar(
   p.chakra = 0;
   p.chakraMax = 0;
   p.invocador = inv.nombre;
+  // Aparece junto a quien la invoca (a 1 m); el narrador la recoloca con escenario si hace falta.
+  if (inv.pos) p.pos = { x: inv.pos.x + 1, y: inv.pos.y };
   pagarChakra(inv, coste);
   inv.mantenidas.push({ id: ID_INVOCACION(nombre), nombre: `Invocación: ${nombre}`, porTurno });
   c.participantes.push(p);

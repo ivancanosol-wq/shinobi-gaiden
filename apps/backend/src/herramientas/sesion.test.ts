@@ -74,7 +74,29 @@ function preparar(datos: Record<string, unknown> = { inventario: [] }, respuesta
   const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
   const ctx = { sesion, partida, estado, rutaDocs, respuesta };
   const herramientas = herramientasSesion(ctx);
-  const h = (nombre: string) => herramientas.find((x) => x.definicion.name === nombre) as Herramienta;
+  const buscar = (nombre: string) => herramientas.find((x) => x.definicion.name === nombre) as Herramienta;
+  /**
+   * Escenario (Ivan, 19-12-2026): tras empezar_combate, las pruebas colocan a todos en un
+   * círculo de 1 m alrededor del PJ, sin terreno (todos a 2 m o menos), salvo que la prueba
+   * ponga su propio escenario.
+   */
+  const h = (nombre: string): Herramienta => {
+    const t = buscar(nombre);
+    if (nombre !== 'empezar_combate') return t;
+    return {
+      ...t,
+      async ejecutar(e) {
+        const r = await t.ejecutar(e);
+        const c = estado.mision?.estado.combate as Combate | undefined;
+        if (c) {
+          const n = c.participantes.length;
+          const posiciones = c.participantes.map((p, i) => (p.esPJ ? { nombre: p.nombre, x: 0, y: 0 } : { nombre: p.nombre, x: Math.round(Math.sin((2 * Math.PI * i) / n) * 100) / 100, y: Math.round(Math.cos((2 * Math.PI * i) / n) * 100) / 100 }));
+          await buscar('escenario').ejecutar({ posiciones, elementos: [] });
+        }
+        return r;
+      },
+    };
+  };
   /** El turno lo cierra el motor (ya no hay fin_de_turno, Ivan 18-12-2026). */
   const fin = () => cerrarTurno(estado.mision!.estado.combate as Combate);
   return { h, registro, partida, estado, fin, ctx };
@@ -642,6 +664,24 @@ describe('herramientas del narrador', () => {
     expect(await h('cambiar_bingo').ejecutar({ alcance: 'otros_paises', gravedad: 'grave', bueno: true, motivo: 'rescata a un dignatario', muyGrave: false })).toMatchObject({ cambio: 25, bingo: 10, nota: expect.any(String) });
     expect(await h('cambiar_bingo').ejecutar({ alcance: 'aldea', gravedad: 'media', bueno: false, motivo: 'roba a un comerciante', muyGrave: false })).toMatchObject({ cambio: -5, bingo: 5 });
     await expect(h('cambiar_bingo').ejecutar({ alcance: 'mundo', gravedad: 'grave', bueno: true, motivo: 'x', muyGrave: true })).rejects.toThrow(/solo resta/);
+  });
+
+  it('trampa: límite = munición del Kit; los Tetsubishi se gastan; emboscada sin iniciativa (Ivan, 19-12-2026)', async () => {
+    const r: RespuestaEnCurso = { id: 'r1', cerrar: false, cerrado: false };
+    const { h, estado, partida } = preparar({ inventario: ['Bandana Ninja'] }, r);
+    await h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'Kit de Trampas', cantidad: 1, motivo: 'x' });
+    await h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'Tetsubishi', cantidad: 1, motivo: 'x' });
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const ini = (await h('empezar_combate').ejecutar({ emboscada: 'pj', rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] })) as Record<string, unknown>;
+    expect(ini.emboscada).toMatch(/Emboscada/);
+    expect(ini.iniciativa).toBeUndefined();
+    const c = estado.mision!.estado.combate as Combate;
+    for (let i = 0; i < 5; i++) await h('trampa').ejecutar({ accion: 'colocar', personaje: 'Hinoka', x: 0, y: 3 + i, carga: 'kit', lleva: 'Kunai', activacion: 'pisar', preparada: true });
+    await expect(h('trampa').ejecutar({ accion: 'colocar', personaje: 'Hinoka', x: 0, y: 9, carga: 'kit', lleva: 'Kunai', activacion: 'pisar', preparada: true })).rejects.toThrow(/munición/);
+    await h('trampa').ejecutar({ accion: 'colocar', personaje: 'Hinoka', x: 2, y: 2, carga: 'tetsubishi', activacion: 'pisar', preparada: true });
+    expect(c.trampas).toHaveLength(6);
+    const quedan = (partida.ficha as { datos: { inventario: { nombre: string; municion?: number }[] } }).datos.inventario.find((o) => o.nombre === 'Tetsubishi');
+    expect(quedan?.municion).toBe(2);
   });
 
   it('cambiar_inventario: recibe del catálogo, gasta munición y guarda la lista (normas 15)', async () => {

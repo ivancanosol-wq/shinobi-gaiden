@@ -26,7 +26,7 @@ documentos del proyecto «App De Shinobi Gaiden» de claude.ai y los ponga ahí.
   El combate (`combate.ts`) solo reexporta: el código está en `src/combate/`, un archivo por
   mecánica (base, preparar, medidores —recursos, escena, píldoras—, tecnicas, ataque,
   comparativas —sigilo, reflejos—, turno, entablar, despues, senjutsu, acciones, invocaciones,
-  resistencias; 19-12-2026).
+  resistencias, posiciones —escenario, mover, Rango, sombras, vuelo—, trampas —trampas y emboscadas—; 19-12-2026).
 - `apps/mobile`: Expo SDK 58, Expo Router (`src/app` solo rutas), React Query,
   tema único en `src/theme.ts`, Neon Auth (correo y Google) con `@neon/neon-js`.
   Instala paquetes con `npx expo install`. Lee `apps/mobile/AGENTS.md`.
