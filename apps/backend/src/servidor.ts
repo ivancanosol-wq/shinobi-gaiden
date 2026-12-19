@@ -25,6 +25,7 @@ import { catalogoTecnicas, documentoTecnicas } from './tecnicas.js';
 import { comprobarBorrador, type Borrador } from './herramientas/ficha.js';
 import { TurnosEnCurso } from './turnos.js';
 import type { MensajeChat } from './datos.js';
+import { apuntarPresencia } from './cache-viva.js';
 
 /**
  * Servidor HTTP con el contrato app ↔ backend de CLAUDE.md.
@@ -221,6 +222,13 @@ export function construirServidor(deps: Dependencias) {
     });
 
     privado.get('/partida/estado', async (req) => estadoDe(req.jugadorId));
+
+    // La app sigue abierta (cada minuto): mantiene viva la caché del narrador
+    // (cache-viva.ts) y de paso despierta a Render.
+    privado.post('/presencia', async (req) => {
+      apuntarPresencia(req.jugadorId);
+      return { ok: true };
+    });
 
     // La app es gratis: cada jugador usa su propia clave de Anthropic.
     privado.get('/jugador/clave', async (req) => infoClave(req.jugadorId));

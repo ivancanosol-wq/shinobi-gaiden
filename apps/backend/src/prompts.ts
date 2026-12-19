@@ -4,6 +4,7 @@ import path from 'node:path';
 import type Anthropic from '@anthropic-ai/sdk';
 
 import { indice, seccionesDe } from './documentos.js';
+import { PARTES, type Partes } from './contexto-narrador.js';
 
 /**
  * Prompts de sistema de cada modo (CLAUDE.md, Modos y prompts). Cada prompt
@@ -241,26 +242,33 @@ export async function sistemaSesion(ctx: ContextoNarrador): Promise<Anthropic.Te
   const comoNarrar = SECCIONES_COMO_NARRAR.map(texto);
   // La sección 1 sin 1.10 y 1.11, que ya van delante.
   const fijas = SECCIONES_NARRADOR.map((id) => comoNarrar.reduce((t, c) => t.replace(c, '').replace(/\n{3,}/g, '\n\n'), texto(id))).join('\n\n');
-  // Las guías de cada momento van en la parte variable, para no romper la caché del bloque fijo.
-  const guias = (ctx.guias ?? []).flatMap((g) => [secciones.find((s) => s.titulo === g)?.texto, ...(SECCIONES_DE_GUIA[g] ?? []).map(texto)]).filter(Boolean);
+  const partes = await partesSesion(ctx);
   return [
     bloqueFijo(
       `${ROL_NARRADOR}\n\n<como_narrar>\n${comoNarrar.join('\n\n')}\n</como_narrar>\n\n<normas_basicas_del_narrador>\n${fijas}\n</normas_basicas_del_narrador>\n\n<indice_de_normas>\n${indice(secciones)}\n</indice_de_normas>`,
     ),
     {
       type: 'text',
-      text: [
-        `<fecha_del_mundo>${ctx.fecha}</fecha_del_mundo>`,
-        `<ficha_del_pj>\n${ctx.ficha}\n</ficha_del_pj>`,
-        `<origenes>\n${ctx.origenes}\n</origenes>`,
-        `<mision>\n${ctx.mision}\n</mision>`,
-        `<npcs>\n${ctx.npcs}\n</npcs>`,
-        `<diario>\n${ctx.diario}\n</diario>`,
-        `<historia>\n${ctx.historia}\n</historia>`,
-        ...(guias.length ? [`<guia_del_momento>\n${guias.join('\n\n')}\n</guia_del_momento>`] : []),
-        RECORDATORIO_RITMO,
-      ].join('\n\n'),
+      text: PARTES.filter(([k]) => partes[k]).map(([k, etiqueta]) => `<${etiqueta}>\n${partes[k]}\n</${etiqueta}>`).join('\n\n'),
     },
   ];
+}
+
+/** La parte que cambia, por partes, para mandar solo lo que cambie (contexto-narrador.ts). */
+export async function partesSesion(ctx: ContextoNarrador): Promise<Partes> {
+  const secciones = await seccionesDe(ctx.rutaDocs, 'normas-juego-shinobi.md');
+  const texto = (id: string) => secciones.find((s) => s.id === id)?.texto ?? '';
+  // Las guías de cada momento van en la parte variable, para no romper la caché del bloque fijo.
+  const guias = (ctx.guias ?? []).flatMap((g) => [secciones.find((s) => s.titulo === g)?.texto, ...(SECCIONES_DE_GUIA[g] ?? []).map(texto)]).filter(Boolean);
+  return {
+    fecha: ctx.fecha,
+    ficha: ctx.ficha,
+    origenes: ctx.origenes,
+    mision: ctx.mision,
+    npcs: ctx.npcs,
+    diario: ctx.diario,
+    historia: ctx.historia,
+    ...(guias.length ? { guia: guias.join('\n\n') } : {}),
+  };
 }
 

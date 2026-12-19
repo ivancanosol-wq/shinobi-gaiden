@@ -4,6 +4,7 @@ import type { Atributos, Cuerpo } from '@shinobi/motor';
 import type { FichaParaEstado, PartidaParaEstado } from './estado.js';
 import type { FechaMundo, FichaParaTexto } from './ficha-texto.js';
 import type { Borrador } from './herramientas/ficha.js';
+import type { Enviado } from './contexto-narrador.js';
 
 /**
  * Acceso a la base de datos. Las rutas solo usan esta interfaz, así las pruebas
@@ -31,6 +32,8 @@ export interface Datos {
   partidaDe(jugadorId: string): Promise<PartidaCargada>;
   /** Historial visible de un chat, del más antiguo al más nuevo. */
   mensajes(partidaId: string, modo: ModoChat): Promise<MensajeChat[]>;
+  /** Contexto que leyó Claude antes de cada respuesta suya, por id de mensaje (contexto-narrador.ts). */
+  enviados(partidaId: string, modo: ModoChat): Promise<Record<string, Enviado>>;
   /** Guarda varios mensajes seguidos, en orden y todos o ninguno. */
   guardarMensajes(partidaId: string, modo: ModoChat, nuevos: MensajeNuevo[]): Promise<MensajeChat[]>;
   /** Guarda la ficha recién creada (ya comprobada con el motor). */
@@ -115,6 +118,19 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
         select: { id: true, autor: true, contenido: true, creadoEn: true },
       });
       return filas.map((m) => ({ ...m, creadoEn: m.creadoEn.toISOString() }));
+    },
+
+    async enviados(partidaId, modo) {
+      const filas = await prisma.mensaje.findMany({
+        where: { partidaId, modo, autor: 'CLAUDE' },
+        select: { id: true, herramientas: true },
+      });
+      const r: Record<string, Enviado> = {};
+      for (const f of filas) {
+        const e = (f.herramientas as { enviado?: Enviado } | null)?.enviado;
+        if (e) r[f.id] = e;
+      }
+      return r;
     },
 
     async guardarMensajes(partidaId, modo, nuevos) {

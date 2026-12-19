@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { guiasDelMomento, ORDEN_DE_INICIO } from './chat.js';
 import { seccionesDe } from './documentos.js';
-import { sistemaSesion } from './prompts.js';
+import { RECORDATORIO_RITMO, sistemaSesion } from './prompts.js';
 
 const rutaDocs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../docs');
 
@@ -44,7 +44,6 @@ describe('guías de cada momento del narrador', () => {
     expect(sinGuia!.text).not.toContain('guia_del_momento');
     // Ejemplos de la 1.11 en el bloque fijo y recordatorio de ritmo al final del contexto (19-12-2026).
     expect(fijo!.text).toContain('**Ejemplos**');
-    expect(variable!.text.trimEnd().endsWith('</antes_de_responder>')).toBe(true);
-    expect(sinGuia!.text.trimEnd().endsWith('</antes_de_responder>')).toBe(true);
+    expect(RECORDATORIO_RITMO).toContain('sin lista de opciones');
   });
 });
