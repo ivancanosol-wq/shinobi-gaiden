@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
 
+import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
+import { Avatar } from '@/components/avatar';
 import { useTema } from '@/components/tema';
 import { colores, espacio, radio } from '@/theme';
 
@@ -38,6 +40,8 @@ export function dentroDelAlcance(mapa: MapaPanel, p: Punto): Punto | null {
 export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; destino?: Punto | null; onToque?: (p: Punto) => void }) {
   const [tamano, setTamano] = useState(0);
   const { paleta, texto } = useTema();
+  // Tu ficha en el mapa es tu avatar (Ivan, 20-12-2026).
+  const avatarUrl = useEstadoPartida().data?.avatarUrl;
   // Límites: todo lo que hay en el plano, con un margen.
   const xs: number[] = [];
   const ys: number[] = [];
@@ -178,8 +182,8 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
         ) : null}
         {mapa.posiciones.map((p) => (
           <G key={p.nombre} opacity={p.fuera ? 0.45 : p.sumergido ? 0.7 : 1}>
-            <Circle cx={p.x} cy={Y(p.y)} r={k * 0.9} fill={colorDe(p.bando)} stroke={paleta.superficie} strokeWidth={k * 0.12} />
-            <SvgText x={p.x} y={Y(p.y) - k * 1.1} fontSize={k * 1.1} fill={paleta.texto} textAnchor="middle" fontWeight="bold">
+            {p.bando === 'pj' ? null : <Circle cx={p.x} cy={Y(p.y)} r={k * 0.9} fill={colorDe(p.bando)} stroke={paleta.superficie} strokeWidth={k * 0.12} />}
+            <SvgText x={p.x} y={Y(p.y) - (p.bando === 'pj' ? k * 1.9 : k * 1.1)} fontSize={k * 1.1} fill={paleta.texto} textAnchor="middle" fontWeight="bold">
               {p.bando === 'pj' ? 'Tú' : p.nombre.split(' ')[0]}
             </SvgText>
           </G>
@@ -189,6 +193,22 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
         </SvgText>
       </Svg>
       </Pressable>
+      {tamano
+        ? mapa.posiciones
+            .filter((p) => p.bando === 'pj')
+            .map((p) => {
+              const t = Math.max(26, Math.min(40, (tamano / lado) * 2.6));
+              return (
+                <View
+                  key={p.nombre}
+                  pointerEvents="none"
+                  style={{ position: 'absolute', left: ((p.x - minX) / lado) * tamano - t / 2, top: ((maxY - p.y) / lado) * tamano - t / 2, opacity: p.fuera ? 0.45 : 1 }}
+                >
+                  <Avatar url={avatarUrl} tamano={t} placa={false} />
+                </View>
+              );
+            })
+        : null}
       <Text style={[texto.suave, styles.leyenda]}>
         {mapa.lugar ? `${mapa.lugar} · ` : ''}Cuadrícula de {PASO_REJILLA} m{mapa.sol ? ` · sol al ${mapa.sol}` : ''}
         {mapa.trampas.length ? ' · trampas en discontinua' : ''}
