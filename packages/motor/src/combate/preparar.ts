@@ -351,7 +351,7 @@ export const esDaño = (tipo: string) => {
  */
 export const DAÑO_SI = {
   choque: /^de dano (\(si choca\)|al chocar|en choques?|extra por choque)$/,
-  defensa: /^de dano (a escudos|a defensas( \(.*\))?|contra defensas|contra barreras y armaduras)$/,
+  defensa: /^(de dano (a escudos|a defensas( \(.*\))?|contra defensas|contra barreras y armaduras)|contra defensas y armaduras)$/,
   heridos: /^de dano contra heridos$/,
 };
 export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valorDe(t.efectos, DAÑO_SI[caso]);

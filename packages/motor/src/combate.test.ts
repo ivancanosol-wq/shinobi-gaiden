@@ -923,6 +923,10 @@ describe("daño que solo cuenta en un caso (patrones 8 a 11)", () => {
     r!.bloqueo = { resistencia: 25 };
     registrarTecnica(t!, tec("X002R", "Perfora", "Raiton", 1, [[10, "de Daño"], [20, "de Daño a escudos"]]));
     expect(resolverAtaque(c, "Takeo", "Ren", "bloqueo")).toMatchObject({ daño: 5 });
+    // También contra una técnica que crea una defensa (muro de 25): 10 + 20 la rompe y pasan 5.
+    registrarTecnica(t!, tec("X004R", "Perfora", "Raiton", 1, [[10, "de Daño"], [20, "contra Defensas y Armaduras"]]));
+    registrarTecnica(r!, tec("Y002R", "Muro", "Ninjutsu", 1, [[25, "de Resistencia"]]));
+    expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ receptor: "Ren", daño: 5 });
     // Contra heridos.
     registrarTecnica(t!, tec("X003R", "Zarpa", "Taijutsu", 1, [[10, "de Daño"], [7, "de Daño contra heridos"]]));
     r!.efectos.push({ nombre: "Sangrado", valor: 3, nivel: "básico", turnos: null });

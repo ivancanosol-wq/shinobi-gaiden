@@ -578,7 +578,9 @@ export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjeti
     if (!suya || suya === t) return { motivo: `${obj.nombre} no ha lanzado ninguna técnica con la que chocar: primero úsala.` };
     const defensiva = dañoDe(suya) === 0 && resistenciaDe(suya) > 0;
     // Patrón 8: el daño que solo cuenta al chocar.
-    let a = daño + dañoSi(t, "choque");
+    // Patrón 9 (Ivan, 20-12-2026): las técnicas que crean una defensa física o de chakra
+    // (muros, barreras, escudos) también son defensas para el daño «a defensas».
+    let a = daño + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : 0);
     let d = defensiva ? resistenciaDe(suya) : (obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) + dañoSi(suya, "choque");
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
     if (tieneVentajaElemental(elementoLanzada(t), elementoLanzada(suya))) a += bonoVentajaElemental(atributosEnCombate(atq));
