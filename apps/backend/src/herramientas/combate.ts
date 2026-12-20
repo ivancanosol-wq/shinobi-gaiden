@@ -18,6 +18,7 @@ import {
   noLlega,
   posicionEntre,
   prepararEscenario,
+  alLiberarse,
   escenarioDe,
   listaDeEscenarios,
   controlaJugador,
@@ -577,6 +578,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if (r.gana === 'atacante') o.atrapado += 1;
       else if (liberandose) liberar(o);
       else o.atrapado = 0;
+      // Si el jugador eligió en el mapa a dónde iría al liberarse, el motor lo mueve ahora.
+      const alSoltarse = r.gana !== 'atacante' && liberandose ? alLiberarse(c, o) : null;
       // Gyakuten No Kagami (Ivan, 18-12-2026): si se libra de una ilusión, puede devolverla.
       let reflejo: string | undefined;
       if (d.reflejar === true && d.tipo === 'ilusion' && r.gana !== 'atacante') {
@@ -592,6 +595,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         comparan: `${r.conSuTecnica ? `La comparativa de ${a.ultima!.nombre}` : NOMBRE[atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
         resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
         ...(reflejo ? { reflejo } : {}),
+        ...(alSoltarse ? { movimiento: alSoltarse } : {}),
       };
     },
   };

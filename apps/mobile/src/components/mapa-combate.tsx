@@ -19,7 +19,7 @@ const PASO_REJILLA = 5;
 export type Punto = { x: number; y: number };
 
 /** Alcance del PJ este turno (metros) o 0 si no puede moverse. */
-export const alcanceDe = (mapa: MapaPanel) => (mapa.tu && !mapa.tu.motivo ? mapa.tu.porSegundo * mapa.tu.segundos : 0);
+export const alcanceDe = (mapa: MapaPanel) => (mapa.tu && (!mapa.tu.motivo || mapa.tu.liberable) ? mapa.tu.porSegundo * mapa.tu.segundos : 0);
 
 /**
  * Lleva el punto tocado al borde del alcance si se sale (Ivan, 20-12-2026: «que solo te

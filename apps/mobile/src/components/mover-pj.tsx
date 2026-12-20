@@ -40,7 +40,9 @@ export function MoverPJ({ mapa, visible, onCerrar }: { mapa: MapaPanel; visible:
         </View>
         <ScrollView contentContainerStyle={styles.cuerpo}>
           <Text style={texto.cuerpo}>
-            {tu?.motivo
+            {tu?.motivo && tu.liberable && alcance > 0
+              ? `${tu.motivo} Si intentas liberarte, elige a dónde irás si lo consigues (hasta ${Math.round(alcance * 10) / 10} m); si no te liberas, te quedas donde estás.${tu.destino ? ` Ya elegiste (${tu.destino.x}, ${tu.destino.y}).` : ''}`
+              : tu?.motivo
               ? tu.motivo
               : alcance > 0
                 ? `Toca dónde quieres ir. Este turno llegas a ${Math.round(alcance * 10) / 10} m (${tu!.porSegundo} m por segundo, te quedan ${tu!.segundos} s).`
@@ -54,7 +56,7 @@ export function MoverPJ({ mapa, visible, onCerrar }: { mapa: MapaPanel; visible:
           ) : null}
           {mover.error ? <Text style={[texto.cuerpo, { color: paleta.sello }]}>{mover.error.message}</Text> : null}
           <Boton
-            titulo="Moverme aquí"
+            titulo={tu?.liberable ? 'Ir aquí si me libero' : 'Moverme aquí'}
             bloqueado={!destino}
             motivoBloqueo={alcance > 0 ? 'Toca un punto del mapa.' : undefined}
             cargando={mover.isPending}

@@ -399,6 +399,10 @@ export function motivoNoSeMueve(p: Participante): string | null {
   return motivoQuieto(p);
 }
 
+/** Atrapado o inmovilizado por otro: puede intentar liberarse (resistir_control con liberandose). */
+export const puedeLiberarse = (p: Participante): boolean =>
+  !p.agarradoPor && (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || !!abrazoDe(p)) && !motivoQuieto(p);
+
 /** Si una técnica suya no le deja moverse, el motivo. */
 export function motivoQuieto(p: Participante): string | null {
   if (p.quieto) return `${p.nombre} no puede moverse este turno: ${p.quieto}.`;
@@ -426,15 +430,33 @@ export function moverPJ(c: Combate, punto: Punto, rng?: Aleatorio): { motivo: st
   const p = c.participantes.find((x) => x.esPJ);
   if (!p?.pos) return { motivo: "Tu personaje no está colocado en el escenario." };
   if (p.vida <= 0) return { motivo: "Estás inconsciente." };
+  // Atrapado: el destino queda para cuando se libere este turno (Ivan, 20-12-2026).
+  const siSeLibera = puedeLiberarse(p);
   const porSegundo = metrosPorSegundo(p);
   const quedan = 3 - (p.segundosMovidos ?? 0);
   const d = distanciaEntre(p.pos, punto);
   if (d < 0.1) return { motivo: "Ya estás ahí." };
   const segundos = porSegundo > 0 ? Math.ceil(d / porSegundo - 1e-9) : Infinity;
   if (segundos > quedan) return { motivo: `Este turno llegas a ${redondo(quedan * porSegundo)} m como mucho.` };
+  if (siSeLibera) {
+    c.destinoPJ = { x: redondo(punto.x), y: redondo(punto.y) };
+    const resumen = `Si se libera este turno, ${p.nombre} quiere ir a (${c.destinoPJ.x}, ${c.destinoPJ.y}): el motor lo moverá solo al liberarse.`;
+    c.movidoPJ = [...(c.movidoPJ ?? []).filter((l) => !l.startsWith("Si se libera")), resumen];
+    return { resumen };
+  }
   const r = mover(c, p.nombre, { punto: { x: redondo(punto.x), y: redondo(punto.y) }, segundos }, rng);
   if ("resumen" in r) c.movidoPJ = [...(c.movidoPJ ?? []), r.resumen];
   return r;
+}
+
+/** Al liberarse el PJ: si eligió destino en el mapa, va allí (si aún le llega). */
+export function alLiberarse(c: Combate, p: Participante, rng?: Aleatorio): string | null {
+  if (!p.esPJ || !c.destinoPJ) return null;
+  const destino = c.destinoPJ;
+  delete c.destinoPJ;
+  c.movidoPJ = (c.movidoPJ ?? []).filter((l) => !l.startsWith("Si se libera"));
+  const r = moverPJ(c, destino, rng);
+  return "resumen" in r ? r.resumen : `No llega a moverse: ${r.motivo}`;
 }
 
 /** Empuje: aleja al golpeado X metros de quien le golpea. */

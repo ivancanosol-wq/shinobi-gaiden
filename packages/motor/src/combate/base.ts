@@ -250,6 +250,8 @@ export interface Combate {
   mapa?: Mapa;
   /** Lo que el jugador ha movido a su PJ desde el mapa este turno (el narrador lo recibe hecho). */
   movidoPJ?: string[];
+  /** A dónde quiere ir el PJ si se libera este turno (lo elige en el mapa estando atrapado; Ivan, 20-12-2026). */
+  destinoPJ?: { x: number; y: number };
   /** Trampas puestas en el escenario (trampas.ts). */
   trampas?: Trampa[];
 }

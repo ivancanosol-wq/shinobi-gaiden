@@ -8,6 +8,7 @@ import {
   finDeTurno,
   mover,
   moverPJ,
+  alLiberarse,
   prepararEscenario,
   quitarTetsubishi,
   tirarEmboscada,
@@ -136,7 +137,23 @@ describe("el jugador mueve a su PJ en el mapa", () => {
     const { panelCombate } = await import("./turnos.js");
     const c = combate();
     buscarParticipante(c, "Shikaku")!.efectos.push({ nombre: "Inmovilización", valor: 0, nivel: null, turnos: 1 });
+    // Inmovilizado por otro: el destino queda para cuando se libere (Ivan, 20-12-2026).
+    expect(panelCombate(c).mapa!.tu).toMatchObject({ liberable: true });
+    expect(moverPJ(c, { x: 3, y: 0 })).toHaveProperty("resumen");
+    const pj = buscarParticipante(c, "Shikaku")!;
+    expect(pj.pos).toEqual({ x: 0, y: 0 });
+    expect(c.destinoPJ).toEqual({ x: 3, y: 0 });
+    pj.efectos = [];
+    expect(alLiberarse(c, pj)).toMatch(/se mueve/);
+    expect(pj.pos).toEqual({ x: 3, y: 0 });
+    expect(c.destinoPJ).toBeUndefined();
+  });
+
+  it("agarrado en un entablado no puede ni elegir destino", async () => {
+    const { panelCombate } = await import("./turnos.js");
+    const c = combate();
+    buscarParticipante(c, "Shikaku")!.agarradoPor = "Ren";
     expect(moverPJ(c, { x: 3, y: 0 })).toHaveProperty("motivo");
-    expect(panelCombate(c).mapa!.tu!.motivo).toBeTruthy();
+    expect(panelCombate(c).mapa!.tu!.liberable).toBeUndefined();
   });
 });

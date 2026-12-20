@@ -67,6 +67,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     } else avisos.push(`${p.nombre} sigue atrapado en el Abrazo de ${ab.tecnica}: ${ab.valor} turno para liberarse antes de asfixiarse.`);
   }
   delete c.movidoPJ;
+  delete c.destinoPJ;
   for (const p of c.participantes) {
     p.regenerado = false;
     p.reaccion = null;

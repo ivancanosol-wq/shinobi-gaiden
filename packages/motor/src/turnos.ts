@@ -18,6 +18,7 @@ import {
   sombrasDelSol,
   metrosPorSegundo,
   motivoNoSeMueve,
+  puedeLiberarse,
 } from "./combate.js";
 
 /**
@@ -155,7 +156,8 @@ export interface MapaPanel {
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
-  tu?: { x: number; y: number; porSegundo: number; segundos: number; motivo?: string };
+  /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
+  tu?: { x: number; y: number; porSegundo: number; segundos: number; motivo?: string; liberable?: boolean; destino?: { x: number; y: number } };
 }
 
 export interface PanelCombate {
@@ -247,6 +249,8 @@ function mapaPanel(c: Combate): MapaPanel {
             porSegundo: metrosPorSegundo(pj),
             segundos: Math.max(0, 3 - (pj.segundosMovidos ?? 0)),
             ...(motivoNoSeMueve(pj) || estaInconsciente(pj) ? { motivo: motivoNoSeMueve(pj) ?? "Estás inconsciente." } : {}),
+            ...(!estaInconsciente(pj) && puedeLiberarse(pj) ? { liberable: true } : {}),
+            ...(c.destinoPJ ? { destino: c.destinoPJ } : {}),
           },
         }
       : {}),
