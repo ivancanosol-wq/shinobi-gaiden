@@ -15,6 +15,7 @@ import {
   type Combate,
   type Participante,
   type TecnicaLanzada,
+  sombrasDelSol,
 } from "./combate.js";
 
 /**
@@ -138,8 +139,22 @@ export interface LuchadorPanel {
   fuera?: string;
 }
 
+/** Mapa del escenario para el panel (posiciones.ts y trampas.ts; Ivan, 20-12-2026). */
+export interface MapaPanel {
+  /** Terreno con números: obstáculos, agua, sombras marcadas, cuevas. */
+  elementos: { nombre: string; tipo: "obstaculo" | "agua" | "sombra" | "cueva"; x: number; y: number; radio?: number; ancho?: number; largo?: number }[];
+  sol?: string;
+  /** Sombras del sol (obstáculos y cuerpos), como segmentos. */
+  sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
+  /** Dónde está cada uno (de los rivales, solo los que no se ocultan este turno). */
+  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; fuera?: boolean; sumergido?: boolean }[];
+  /** Trampas de tu bando y las de los rivales que ya se han visto. */
+  trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
+}
+
 export interface PanelCombate {
   turno: number;
+  mapa?: MapaPanel;
   luchadores: LuchadorPanel[];
   /** Lo que pasó al cerrar el turno anterior. */
   avisos: string[];
@@ -193,5 +208,28 @@ export function panelCombate(c: Combate): PanelCombate {
       return a && !delBandoPJ(c, a);
     })
     .map((x) => `${x.atacante}: ${x.tecnica.nombre}`);
-  return { turno: c.turno, luchadores, avisos: c.ultimoCierre?.avisos ?? [], contraTi };
+  return { turno: c.turno, ...(c.mapa ? { mapa: mapaPanel(c) } : {}), luchadores, avisos: c.ultimoCierre?.avisos ?? [], contraTi };
+}
+
+function mapaPanel(c: Combate): MapaPanel {
+  const m = c.mapa!;
+  return {
+    elementos: m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}) })),
+    ...(m.sol ? { sol: m.sol } : {}),
+    sombras: sombrasDelSol(c).map((s) => ({ desde: s.desde, hasta: s.hasta, ancho: s.ancho })),
+    posiciones: c.participantes
+      .filter((p) => p.pos && !p.escapado && (delBandoPJ(c, p) || !(p.hides ?? 0)))
+      .map((p) => ({
+        nombre: p.nombre,
+        bando: p.esPJ ? "pj" : delBandoPJ(c, p) ? "aliado" : "rival",
+        x: p.pos!.x,
+        y: p.pos!.y,
+        ...(estaInconsciente(p) ? { fuera: true } : {}),
+        ...(p.sumergido ? { sumergido: true } : {}),
+      })),
+    trampas: (c.trampas ?? [])
+      .map((t) => ({ t, dueño: buscarParticipante(c, t.dueño) }))
+      .filter(({ t, dueño }) => (dueño && delBandoPJ(c, dueño)) || t.vista)
+      .map(({ t, dueño }) => ({ nombre: t.nombre, x: t.x, y: t.y, radio: t.radio, tuya: !!dueño && delBandoPJ(c, dueño) })),
+  };
 }

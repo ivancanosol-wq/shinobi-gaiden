@@ -97,3 +97,18 @@ describe("emboscada", () => {
     expect(buscarParticipante(c, "Ren")!.sorpresa?.de).toBe("Shikaku");
   });
 });
+
+describe("mapa del panel", () => {
+  it("enseña tus trampas y las vistas, y no a los rivales ocultos", async () => {
+    const { panelCombate } = await import("./turnos.js");
+    const c = combate();
+    colocarTrampa(c, "Shikaku", { x: 0, y: 10, carga: "kit", lleva: "Kunai", activacion: "pisar", preparada: true });
+    colocarTrampa(c, "Ren", { x: 0, y: 5, carga: "kit", lleva: "Kunai", activacion: "pisar", preparada: true });
+    let mapa = panelCombate(c).mapa!;
+    expect(mapa.trampas.map((t) => t.tuya)).toEqual([true]);
+    expect(mapa.posiciones.map((p) => p.nombre)).toEqual(["Shikaku", "Ren"]);
+    buscarParticipante(c, "Ren")!.hides = 1;
+    mapa = panelCombate(c).mapa!;
+    expect(mapa.posiciones.map((p) => p.nombre)).toEqual(["Shikaku"]);
+  });
+});

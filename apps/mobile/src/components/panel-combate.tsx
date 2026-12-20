@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { LuchadorPanel, PanelCombate as Datos } from '@/api/tipos';
 import { BarraRecurso } from '@/components/barra-recurso';
+import { MapaCombate } from '@/components/mapa-combate';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
 
@@ -47,6 +48,7 @@ export function PanelCombate({ combate }: { combate: Datos }) {
               ))}
             </Bloque>
           ) : null}
+          {combate.mapa ? <MapaCombate mapa={combate.mapa} /> : null}
           {combate.luchadores.map((l) => (
             <Luchador key={l.nombre} l={l} />
           ))}
@@ -105,7 +107,7 @@ const styles = StyleSheet.create({
   contenedor: { borderBottomWidth: 1 },
   barra: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espacio.s, paddingHorizontal: espacio.l, paddingVertical: espacio.s },
   titulo: { fontFamily: fuentes.titulo, fontSize: 14, flex: 1 },
-  cuerpo: { maxHeight: 360, paddingHorizontal: espacio.l },
+  cuerpo: { maxHeight: 480, paddingHorizontal: espacio.l },
   bloque: { gap: espacio.xs, padding: espacio.m, borderWidth: 1, borderRadius: radio.s },
   subtitulo: { fontSize: 15, fontWeight: '700' },
 });

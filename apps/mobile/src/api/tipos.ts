@@ -55,8 +55,18 @@ export interface EstadoPartida {
 }
 
 /** Panel de combate (motor turnos.ts, panelCombate). */
+/** Mapa del escenario (motor turnos.ts, MapaPanel): metros, «y» hacia el norte. */
+export interface MapaPanel {
+  elementos: { nombre: string; tipo: 'obstaculo' | 'agua' | 'sombra' | 'cueva'; x: number; y: number; radio?: number; ancho?: number; largo?: number }[];
+  sol?: string;
+  sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
+  posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; fuera?: boolean; sumergido?: boolean }[];
+  trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
+}
+
 export interface PanelCombate {
   turno: number;
+  mapa?: MapaPanel;
   luchadores: LuchadorPanel[];
   /** Lo que pasó al cerrar el turno anterior. */
   avisos: string[];

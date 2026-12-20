@@ -142,6 +142,23 @@ function estado(): EstadoPartida {
 function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
   return {
     turno: 2,
+    mapa: {
+      sol: 'este',
+      elementos: [
+        { nombre: 'Roble', tipo: 'obstaculo', x: -4, y: 6, radio: 1 },
+        { nombre: 'Roca', tipo: 'obstaculo', x: 5, y: 3, ancho: 3, largo: 2 },
+        { nombre: 'Arroyo', tipo: 'agua', x: 0, y: 12, ancho: 30, largo: 3 },
+      ],
+      sombras: [
+        { desde: { x: -4, y: 6 }, hasta: { x: -10, y: 6 }, ancho: 2 },
+        { desde: { x: 0, y: 0 }, hasta: { x: -1.7, y: 0 }, ancho: 0.3 },
+      ],
+      posiciones: [
+        { nombre: f.nombre, bando: 'pj', x: 0, y: 0 },
+        { nombre: 'Rival de la academia', bando: 'rival', x: 2, y: 9 },
+      ],
+      trampas: [{ nombre: 'Tetsubishi', x: 1, y: 4, radio: 2, tuya: true }],
+    },
     contraTi: ['Rival de la academia: Ataque Arrojadizo'],
     avisos: ['Rival de la academia recibe 1 de Sangrado.'],
     luchadores: [

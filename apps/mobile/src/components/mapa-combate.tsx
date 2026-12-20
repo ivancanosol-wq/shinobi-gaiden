@@ -1,0 +1,143 @@
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
+
+import type { MapaPanel } from '@/api/tipos';
+import { useTema } from '@/components/tema';
+import { colores, espacio, radio } from '@/theme';
+
+/**
+ * Mapa del escenario en el panel de combate (decisión de Ivan, 20-12-2026): el plano en
+ * metros que lleva el motor (posiciones.ts), con el norte arriba. Se ve el terreno con
+ * números, las sombras del sol, dónde está cada uno (de los rivales, los que no se ocultan)
+ * y tus trampas (y las de los rivales que ya se han visto).
+ */
+const MARGEN = 3;
+const PASO_REJILLA = 5;
+
+export function MapaCombate({ mapa }: { mapa: MapaPanel }) {
+  const { paleta, texto } = useTema();
+  // Límites: todo lo que hay en el plano, con un margen.
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const p of mapa.posiciones) {
+    xs.push(p.x);
+    ys.push(p.y);
+  }
+  for (const e of mapa.elementos) {
+    const rx = e.ancho !== undefined ? e.ancho / 2 : (e.radio ?? 0.5);
+    const ry = e.largo !== undefined ? e.largo / 2 : (e.radio ?? 0.5);
+    xs.push(e.x - rx, e.x + rx);
+    ys.push(e.y - ry, e.y + ry);
+  }
+  for (const t of mapa.trampas) {
+    xs.push(t.x - t.radio, t.x + t.radio);
+    ys.push(t.y - t.radio, t.y + t.radio);
+  }
+  for (const s of mapa.sombras) {
+    xs.push(s.hasta.x);
+    ys.push(s.hasta.y);
+  }
+  if (!xs.length) return null;
+  let minX = Math.min(...xs) - MARGEN;
+  let maxX = Math.max(...xs) + MARGEN;
+  let minY = Math.min(...ys) - MARGEN;
+  let maxY = Math.max(...ys) + MARGEN;
+  // Cuadrado, para no deformar las distancias.
+  const lado = Math.max(maxX - minX, maxY - minY, 12);
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  minX = cx - lado / 2;
+  maxX = cx + lado / 2;
+  minY = cy - lado / 2;
+  maxY = cy + lado / 2;
+  // En el SVG la «y» crece hacia abajo: el norte (y del plano) va arriba.
+  const Y = (y: number) => -y;
+  const k = lado / 40; // tamaño de trazos y letras, proporcional al plano
+  const rejilla: number[] = [];
+  for (let v = Math.ceil(minX / PASO_REJILLA) * PASO_REJILLA; v <= maxX; v += PASO_REJILLA) rejilla.push(v);
+  const rejillaY: number[] = [];
+  for (let v = Math.ceil(minY / PASO_REJILLA) * PASO_REJILLA; v <= maxY; v += PASO_REJILLA) rejillaY.push(v);
+  const colorDe = (b: 'pj' | 'aliado' | 'rival') => (b === 'pj' ? paleta.texto : b === 'aliado' ? colores.vida : colores.bingo);
+
+  return (
+    <View style={[styles.marco, { borderColor: paleta.borde, backgroundColor: paleta.superficie }]}>
+      <Svg width="100%" height="100%" viewBox={`${minX} ${Y(maxY)} ${lado} ${lado}`} accessibilityLabel="Mapa del combate">
+        <G opacity={0.35}>
+          {rejilla.map((v) => (
+            <Line key={`x${v}`} x1={v} y1={Y(minY)} x2={v} y2={Y(maxY)} stroke={paleta.borde} strokeWidth={k * 0.08} />
+          ))}
+          {rejillaY.map((v) => (
+            <Line key={`y${v}`} x1={minX} y1={Y(v)} x2={maxX} y2={Y(v)} stroke={paleta.borde} strokeWidth={k * 0.08} />
+          ))}
+        </G>
+        {/* Terreno: cuevas y agua debajo; sombras; obstáculos encima. */}
+        {(['cueva', 'agua', 'sombra', 'obstaculo'] as const).map((tipo) =>
+          mapa.elementos
+            .filter((e) => e.tipo === tipo)
+            .map((e, i) => {
+              const relleno = { cueva: '#4A4238', agua: colores.chakra, sombra: '#1E1A16', obstaculo: '#7A5A3A' }[tipo];
+              const opacidad = { cueva: 0.35, agua: 0.35, sombra: 0.3, obstaculo: 0.85 }[tipo];
+              return e.ancho !== undefined || e.largo !== undefined ? (
+                <Rect
+                  key={`${tipo}${i}`}
+                  x={e.x - (e.ancho ?? 1) / 2}
+                  y={Y(e.y + (e.largo ?? 1) / 2)}
+                  width={e.ancho ?? 1}
+                  height={e.largo ?? 1}
+                  fill={relleno}
+                  opacity={opacidad}
+                />
+              ) : (
+                <Circle key={`${tipo}${i}`} cx={e.x} cy={Y(e.y)} r={e.radio ?? 0.5} fill={relleno} opacity={opacidad} />
+              );
+            }),
+        )}
+        {mapa.sombras.map((s, i) => (
+          <Line
+            key={`s${i}`}
+            x1={s.desde.x}
+            y1={Y(s.desde.y)}
+            x2={s.hasta.x}
+            y2={Y(s.hasta.y)}
+            stroke="#1E1A16"
+            strokeOpacity={0.3}
+            strokeWidth={Math.max(s.ancho, 0.3)}
+            strokeLinecap="round"
+          />
+        ))}
+        {mapa.trampas.map((t, i) => (
+          <Circle
+            key={`t${i}`}
+            cx={t.x}
+            cy={Y(t.y)}
+            r={t.radio}
+            fill="none"
+            stroke={t.tuya ? paleta.texto : colores.error}
+            strokeWidth={k * 0.15}
+            strokeDasharray={`${k * 0.5} ${k * 0.35}`}
+          />
+        ))}
+        {mapa.posiciones.map((p) => (
+          <G key={p.nombre} opacity={p.fuera ? 0.45 : p.sumergido ? 0.7 : 1}>
+            <Circle cx={p.x} cy={Y(p.y)} r={k * 0.9} fill={colorDe(p.bando)} stroke={paleta.superficie} strokeWidth={k * 0.12} />
+            <SvgText x={p.x} y={Y(p.y) - k * 1.1} fontSize={k * 1.1} fill={paleta.texto} textAnchor="middle" fontWeight="bold">
+              {p.bando === 'pj' ? 'Tú' : p.nombre.split(' ')[0]}
+            </SvgText>
+          </G>
+        ))}
+        <SvgText x={maxX - k * 1.2} y={Y(maxY) + k * 1.6} fontSize={k * 1.2} fill={paleta.textoSuave} textAnchor="middle" fontWeight="bold">
+          N ↑
+        </SvgText>
+      </Svg>
+      <Text style={[texto.suave, styles.leyenda]}>
+        Cuadrícula de {PASO_REJILLA} m{mapa.sol ? ` · sol al ${mapa.sol}` : ''}
+        {mapa.trampas.length ? ' · trampas en discontinua' : ''}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  marco: { aspectRatio: 1, borderWidth: 1, borderRadius: radio.s, overflow: 'hidden', paddingBottom: espacio.l },
+  leyenda: { position: 'absolute', left: espacio.s, bottom: 2, fontSize: 11 },
+});
