@@ -1236,44 +1236,6 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  const vinculo: Herramienta = {
-    definicion: {
-      name: 'cambiar_vinculo',
-      description:
-        'Cambia el Vínculo de un NPC importante con el PJ por lo que ha pasado en la historia (normas 16.1). Tú eliges el tipo de acto y si es bueno o malo para ese NPC; el motor pone los puntos (tabla de Ivan, 13-12-2026): trato_leve ±1, trato ±2, trato_notable ±3 (el trato durante la misión: ayudarle, escucharle, cumplir lo prometido; o despreciarle, mentirle, dejarle solo), importante ±5 (salvarle la vida o a alguien que quiere; traicionarle o herir a alguien que quiere), marca ±10 (marca la relación para siempre; una vez por misión y NPC). El motor respeta el rango de −50 a +50 y el máximo de 10 puntos de cambio por misión.',
-      input_schema: esquema({
-        nombre: { type: 'string' },
-        acto: { type: 'string', enum: ['trato_leve', 'trato', 'trato_notable', 'importante', 'marca'] },
-        bueno: { type: 'boolean' },
-        motivo: { type: 'string' },
-      }),
-      strict: true,
-    },
-    async ejecutar(e) {
-      const d = (e ?? {}) as Record<string, unknown>;
-      const nombre = texto(d.nombre, 'nombre');
-      const n: NpcSesion | undefined = ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === nombre.toLowerCase());
-      if (!n) throw new ErrorHerramienta(`No hay ningún NPC importante llamado «${nombre}». Guárdalo antes con guardar_npc.`);
-      const m = ctx.estado.mision;
-      const acumulados = ((m?.estado.vinculos as Record<string, number>) ?? {}) as Record<string, number>;
-      const marcas = ((m?.estado.marcasVinculo as string[]) ?? []) as string[];
-      const acto = d.acto as ActoVinculo;
-      if (!['trato_leve', 'trato', 'trato_notable', 'importante', 'marca'].includes(acto)) throw new ErrorHerramienta('«acto» no válido');
-      if (typeof d.bueno !== 'boolean') throw new ErrorHerramienta('Falta «bueno» (true o false)');
-      texto(d.motivo, 'motivo');
-      const puntos = puntosVinculo(acto, d.bueno, marcas.includes(n.id));
-      if (typeof puntos !== 'number') throw new ErrorHerramienta(puntos.motivo);
-      const r = aplicarCambioVinculo(n.vinculo, puntos, acumulados[n.id] ?? 0);
-      await ctx.sesion.actualizarNpc(n.id, { vinculo: r.nuevo });
-      n.vinculo = r.nuevo;
-      if (m) {
-        m.estado = { ...m.estado, vinculos: { ...acumulados, [n.id]: r.acumuladoMision }, ...(acto === 'marca' ? { marcasVinculo: [...marcas, n.id] } : {}) };
-        await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
-      }
-      return { nombre: n.nombre, cambio: r.aplicado, vinculo: r.nuevo, trato: tratoPorVinculo(r.nuevo), ...(r.recorte ? { recorte: r.recorte } : {}) };
-    },
-  };
-
   const bingo: Herramienta = {
     definicion: {
       name: 'cambiar_bingo',
@@ -1424,7 +1386,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [tirar, prueba, recursos, pasarDias, usarTecnica, tecnicaNpc, ...herramientasCombate(ctx), empezar, rangoMision, terminar, npc, consultar, vinculo, bingo, inventario, muerte];
+  return [tirar, prueba, recursos, pasarDias, usarTecnica, tecnicaNpc, ...herramientasCombate(ctx), empezar, rangoMision, terminar, npc, consultar, bingo, inventario, muerte];
 }
 
 /**
@@ -1471,6 +1433,36 @@ function valorEfecto(efectos: { valor: number | null; tipo: string }[], re: RegE
 }
 
 /**
+ * Cambio de Vínculo (normas 16.1). Antes era la herramienta cambiar_vinculo; ahora el narrador
+ * lo escribe en su texto con <vinculo> (Ivan, 20-12-2026: una ronda menos), y esto hace lo mismo:
+ * Claude elige el acto y si es bueno; los puntos y los límites los pone el motor.
+ */
+export async function cambiarVinculo(ctx: ContextoHerramientas, e: unknown) {
+  const d = (e ?? {}) as Record<string, unknown>;
+  const nombre = texto(d.nombre, 'nombre');
+  const llano = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  const n: NpcSesion | undefined = ctx.estado.npcs.find((x) => llano(x.nombre) === llano(nombre));
+  if (!n) throw new ErrorHerramienta(`No hay ningún NPC importante llamado «${nombre}». Guárdalo antes con guardar_npc.`);
+  const m = ctx.estado.mision;
+  const acumulados = ((m?.estado.vinculos as Record<string, number>) ?? {}) as Record<string, number>;
+  const marcas = ((m?.estado.marcasVinculo as string[]) ?? []) as string[];
+  const acto = d.acto as ActoVinculo;
+  if (!['trato_leve', 'trato', 'trato_notable', 'importante', 'marca'].includes(acto)) throw new ErrorHerramienta('«acto» no válido');
+  if (typeof d.bueno !== 'boolean') throw new ErrorHerramienta('Falta «bueno» (true o false)');
+  texto(d.motivo, 'motivo');
+  const puntos = puntosVinculo(acto, d.bueno, marcas.includes(n.id));
+  if (typeof puntos !== 'number') throw new ErrorHerramienta(puntos.motivo);
+  const r = aplicarCambioVinculo(n.vinculo, puntos, acumulados[n.id] ?? 0);
+  await ctx.sesion.actualizarNpc(n.id, { vinculo: r.nuevo });
+  n.vinculo = r.nuevo;
+  if (m) {
+    m.estado = { ...m.estado, vinculos: { ...acumulados, [n.id]: r.acumuladoMision }, ...(acto === 'marca' ? { marcasVinculo: [...marcas, n.id] } : {}) };
+    await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+  }
+  return { nombre: n.nombre, cambio: r.aplicado, vinculo: r.nuevo, trato: tratoPorVinculo(r.nuevo), ...(r.recorte ? { recorte: r.recorte } : {}) };
+}
+
+/**
  * Lo que el narrador anota para no perder el hilo (normas 1.5 y 19), escrito en su
  * propio texto con la marca `<anotar personajes="A, B">hecho</anotar>` en vez de con
  * una herramienta: así no gasta una ronda más (decisión de Ivan, 19-12-2026; antes,
@@ -1491,9 +1483,31 @@ export async function guardarNotas(ctx: ContextoHerramientas, textoNarrador: str
     await ctx.sesion.anotarHistoria(ctx.partida.id, fechaMundo(ctx.partida), resumen, personajes);
     if (personajes.length === 0) ctx.estado.historia.push({ fechaMundo: fechaMundo(ctx.partida), resumen });
   }
+  // Vínculo (normas 16.1), también en el texto: <vinculo npc="Ren" acto="trato" bueno="si">motivo</vinculo>.
+  // Lo que el motor rechace se le dice al narrador en el turno siguiente (avisosMarcas).
+  const VINCULO = /<vinculo\b([^>]*)>([\s\S]*?)<\/vinculo>/g;
+  const avisos: string[] = [];
+  for (const [, attrs, motivo] of textoNarrador.matchAll(VINCULO)) {
+    const attr = (k: string) => new RegExp(`\\b${k}\\s*=\\s*"([^"]*)"`).exec(attrs ?? '')?.[1]?.trim() ?? '';
+    const b = attr('bueno').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const bueno = ['si', 'true', 'bueno'].includes(b) ? true : ['no', 'false', 'malo'].includes(b) ? false : undefined;
+    const npc = attr('npc') || attr('nombre');
+    try {
+      await cambiarVinculo(ctx, { nombre: npc, acto: attr('acto'), bueno, motivo: (motivo ?? '').trim() || 'sin motivo' });
+    } catch (error) {
+      avisos.push(`<vinculo npc="${npc}" acto="${attr('acto')}"> no se aplicó: ${error instanceof Error ? error.message : 'no válido'}`);
+    }
+  }
+  const m = ctx.estado.mision;
+  if (m && (avisos.length || m.estado.avisosMarcas)) {
+    const { avisosMarcas: _, ...resto } = m.estado;
+    m.estado = avisos.length ? { ...resto, avisosMarcas: avisos } : resto;
+    await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+  }
   return textoNarrador
     .replace(MARCA, '')
-    .replace(/<\/?anotar[^>]*>/g, '')
+    .replace(VINCULO, '')
+    .replace(/<\/?(anotar|vinculo)\b[^>]*>/g, '')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

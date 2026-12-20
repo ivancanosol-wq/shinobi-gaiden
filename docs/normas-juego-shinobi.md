@@ -57,7 +57,7 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 | Todo el combate | herramientas de combate («Guía: combate») |
 | Bingo | `cambiar_bingo` (Claude elige el alcance y la gravedad del acto con 9.5 y si es bueno; los puntos de la tabla de 9.5 y los topes de 9.3 los pone el motor) |
 | Inventario | `cambiar_inventario` (gastar munición o usos, perder, recibir objetos de `objetos.md`; el motor comprueba lo que lleva y el espacio de 15.1) |
-| Vínculo | `cambiar_vinculo` (Claude elige el tipo de acto con 16.1 y si es bueno; los puntos y los límites los pone el motor) |
+| Vínculo | marca `<vinculo>` en la respuesta (1.5; Claude elige el tipo de acto con 16.1 y si es bueno; los puntos y los límites los pone el motor) |
 | Rango de la misión | `empezar_mision` y `cambiar_rango_mision` |
 | EXP, Ryos, rango Genin, lo aprendido | `terminar_mision` (1.7) |
 
@@ -80,7 +80,7 @@ Hay dos fuentes, y las dos se usan para que el mundo sea coherente:
 ### 1.5 Cómo guardar cambios en los personajes
 
 - **NPC importante nuevo, o que cambia** (rango, estado, secretos, nivel): `guardar_npc`. Con `combate` (atributos y cuerpo) si puede luchar; con `conocido: false` si el PJ aún no lo ha visto; el titular de un pacto, con papel `titular_pacto` y su `pacto`. Civiles y olvidables no se guardan (16).
-- **Lo que siente un NPC por el PJ:** `cambiar_vinculo` (16.1).
+- **Lo que siente un NPC por el PJ:** también dentro de la respuesta, con la marca `<vinculo npc="Ren" acto="trato" bueno="si">motivo</vinculo>` (el jugador no la ve). `acto`: `trato_leve` (±1), `trato` (±2), `trato_notable` (±3), `importante` (±5) o `marca` (±10, una vez por misión y NPC) (16.1); `bueno`: `si` o `no`. Los puntos y los límites los pone el motor; si rechaza una marca, se avisa en el turno siguiente.
 - **Lo que pasa:** se anota dentro de la propia respuesta, con la marca `<anotar>…</anotar>` (el jugador no la ve), lo importante de cada escena y cómo avanzan los ganchos. Si el hecho toca a NPC guardados, sus nombres van en `personajes`: `<anotar personajes="Ren, Kaito">…</anotar>`; así sale cuando ese NPC vuelve, no siempre.
 - **El PJ:** Vida y Chakra con `cambiar_vida_chakra`, Bingo con `cambiar_bingo`, muerte con `muerte_del_pj` (1.7), y lo que gasta, pierde o recibe del inventario con `cambiar_inventario` (kunais lanzados, sellos usados, objetos de `objetos.md` que encuentra o le dan; el motor comprueba munición y espacio, 15.1). El nivel, los atributos y las técnicas no los cambia el narrador: llegan por el reparto de la Ficha (8.1) y la misión de aprendizaje (11); comprar es solo en la Tienda (15.6).
 
@@ -1065,7 +1065,7 @@ Los precios, con sus descuentos y recargos (Adinerado y Comprador Impulsivo, sec
 
 ### 16.1 Vínculo
 
-Cada NPC importante tiene un **Vínculo** con el PJ: un número de **-50 a +50** que mide lo que siente por él. Se guarda con el NPC, cambia con `cambiar_vinculo` y Claude lo interpreta al narrar.
+Cada NPC importante tiene un **Vínculo** con el PJ: un número de **-50 a +50** que mide lo que siente por él. Se guarda con el NPC, cambia con la marca `<vinculo>` (1.5) y Claude lo interpreta al narrar.
 
 | Vínculo | Trato |
 |---|---|
@@ -1083,7 +1083,7 @@ Cada NPC importante tiene un **Vínculo** con el PJ: un número de **-50 a +50**
   - **Trato leve, trato y trato notable (±1, ±2 y ±3):** el trato normal durante la misión (ayudarle, escucharle, cumplir lo prometido; o despreciarle, mentirle, dejarle solo).
   - **Importante (±5):** un acto importante para ese NPC (salvarle la vida o a alguien que quiere; traicionarle o herir a alguien que quiere).
   - **Marca (±10):** un acto que marca la relación para siempre. Como máximo una vez por misión y NPC.
-  - Claude elige el tipo de acto y si es bueno; los puntos los pone el motor (`acto` de `cambiar_vinculo`, `packages/motor/src/vinculo.ts`; decisión de Ivan, 13-12-2026), y rechaza una segunda marca en la misma misión.
+  - Claude elige el tipo de acto y si es bueno; los puntos los pone el motor (`acto` de la marca `<vinculo>`, `packages/motor/src/vinculo.ts`; decisión de Ivan, 13-12-2026), y rechaza una segunda marca en la misma misión.
 - **Límite por misión:** el Vínculo de un NPC cambia como máximo 10 puntos en una misión (lo aplica el motor).
 
 ### 16.2 Otras aldeas y clanes

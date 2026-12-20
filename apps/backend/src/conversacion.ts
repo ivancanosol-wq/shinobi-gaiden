@@ -158,7 +158,7 @@ export function notaParaNarrador(t: ConversacionTerminada): string {
     accion: 'el PJ hizo algo que no es hablar: su último mensaje es tuyo',
     tope: 'llegó al tope de réplicas',
   };
-  return `<conversacion_terminada>\nAcaba de terminar la conversación (${porque[t.motivo]}). Resumen: ${t.resumen}\nLas réplicas están en el historial. Sigue tú la escena desde ahí y, si lo hablado lo merece, ajusta el Vínculo de ${t.personajes.join(', ') || 'los NPC'} con cambiar_vinculo.\n</conversacion_terminada>`;
+  return `<conversacion_terminada>\nAcaba de terminar la conversación (${porque[t.motivo]}). Resumen: ${t.resumen}\nLas réplicas están en el historial. Sigue tú la escena desde ahí y, si lo hablado lo merece, ajusta el Vínculo de ${t.personajes.join(', ') || 'los NPC'} con la marca <vinculo>.\n</conversacion_terminada>`;
 }
 
 const ROL_CONVERSACION = `Das voz a los NPC presentes en una conversación de una partida de rol de ninjas (Shinobi Gaiden), en la app. El jugador lleva a su PJ; tú, solo a los NPC.

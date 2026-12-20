@@ -7,7 +7,7 @@ import type { CambiosFicha, ContextoSesion, DatosSesion, MisionSesion, NpcSesion
 import { cerrarTurno, type Combate } from '@shinobi/motor';
 
 import { cerrarAlTerminar } from './combate.js';
-import { guardarNotas, herramientasSesion, type RespuestaEnCurso } from './sesion.js';
+import { cambiarVinculo, guardarNotas, herramientasSesion, type RespuestaEnCurso } from './sesion.js';
 
 /** Datos de la sesión en memoria, para probar las herramientas sin Neon. */
 export function sesionFalsa() {
@@ -649,13 +649,18 @@ describe('herramientas del narrador', () => {
       expect.objectContaining({ nombre: 'Ren', descripcion: 'Rival', notas: 'Envidia secreta', trato: 'Neutral', hechos: ['día 1: Ren le robó el turno en el examen.'] }),
       expect.objectContaining({ nombre: 'Nadie', error: expect.any(String) }),
     ]);
-    await expect(h('cambiar_vinculo').ejecutar({ nombre: 'Nadie', acto: 'trato', bueno: true, motivo: 'x' })).rejects.toThrow(/guardar_npc/);
+    // Vínculo con la marca <vinculo> en el texto (Ivan, 20-12-2026); lo rechazado se avisa en el turno siguiente.
+    expect(await guardarNotas(ctx, 'Ren asiente. <vinculo npc="Nadie" acto="trato" bueno="si">x</vinculo>')).toBe('Ren asiente.');
+    expect(estado.mision?.estado.avisosMarcas).toEqual([expect.stringMatching(/guardar_npc/)]);
     // Tabla de Ivan (13-12-2026): importante ±5, marca ±10 (una vez por misión y NPC).
-    expect(await h('cambiar_vinculo').ejecutar({ nombre: 'ren', acto: 'importante', bueno: true, motivo: 'le salvó' })).toMatchObject({ cambio: 5, vinculo: 10 });
-    const r = await h('cambiar_vinculo').ejecutar({ nombre: 'Ren', acto: 'marca', bueno: true, motivo: 'otra vez' });
-    expect(r).toMatchObject({ cambio: 5, vinculo: 15 });
-    expect(r).toHaveProperty('recorte');
-    await expect(h('cambiar_vinculo').ejecutar({ nombre: 'Ren', acto: 'marca', bueno: false, motivo: 'traición' })).rejects.toThrow(/una vez por misión/);
+    expect(await guardarNotas(ctx, 'Gracias. <vinculo npc="ren" acto="importante" bueno="sí">le salvó</vinculo>')).toBe('Gracias.');
+    expect(estado.npcs.find((n) => n.nombre === 'Ren')?.vinculo).toBe(10);
+    expect(estado.mision?.estado.avisosMarcas).toBeUndefined();
+    await guardarNotas(ctx, '<vinculo npc="Ren" acto="marca" bueno="si">otra vez</vinculo>');
+    expect(estado.npcs.find((n) => n.nombre === 'Ren')?.vinculo).toBe(15);
+    await guardarNotas(ctx, '<vinculo npc="Ren" acto="marca" bueno="no">traición</vinculo>');
+    expect(estado.mision?.estado.avisosMarcas).toEqual([expect.stringMatching(/una vez por misión/)]);
+    expect(await cambiarVinculo(ctx, { nombre: 'Ren', acto: 'trato', bueno: false, motivo: 'x' })).toMatchObject({ nombre: 'Ren' });
   });
 
   it('cambiar_bingo: tope de +10 para Academia (normas 9.3)', async () => {
