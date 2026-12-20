@@ -330,6 +330,7 @@ export function mover(
   const desde = p.pos;
   p.pos = queda;
   p.segundosMovidos = usados + seg;
+  p.metrosMovidos = redondo((p.metrosMovidos ?? 0) + metros);
   if (ref?.pos && datos.hacia) mirarA(p, ref.pos);
   if (datos.sumergirse) p.sumergido = true;
   else if (datos.sumergirse === false || !enAgua(c, p.pos)) delete p.sumergido;
@@ -457,6 +458,23 @@ export function alLiberarse(c: Combate, p: Participante, rng?: Aleatorio): strin
   c.movidoPJ = (c.movidoPJ ?? []).filter((l) => !l.startsWith("Si se libera"));
   const r = moverPJ(c, destino, rng);
   return "resumen" in r ? r.resumen : `No llega a moverse: ${r.motivo}`;
+}
+
+/**
+ * Tai Atari (JINS002R; Ivan, 20-12-2026): «1/3 de la Velocidad como Daño adicional» en un
+ * golpe blanco encadenado con un sprint previo de al menos 15 m. El motor exige los 15 m
+ * recorridos este turno y deja el bono para el siguiente Taijutsu del usuario, ese turno.
+ */
+export const TAI_ATARI = /1\/3 de la velocidad como da(n|ñ)o adicional/i;
+export const SPRINT_TAI_ATARI = 15;
+export function motivoTaiAtari(p: Participante): string | null {
+  const m = p.metrosMovidos ?? 0;
+  return m >= SPRINT_TAI_ATARI ? null : `${p.nombre} solo ha recorrido ${m} m este turno: Tai Atari necesita un sprint previo de al menos ${SPRINT_TAI_ATARI} m (que se mueva antes).`;
+}
+export function cargarTaiAtari(p: Participante, id: string, tecnica: string): string {
+  const valor = Math.floor(p.cuerpoActual.velocidad / 3);
+  p.efectos = [...p.efectos.filter((e) => !(e.bono && e.origen === id)), { nombre: "Bono de Daño", valor, nivel: null, turnos: 1, origen: id, bono: "taijutsu", tecnica, usos: 1 }];
+  return `${tecnica}: +${valor} de Daño (1/3 de su Velocidad) a su siguiente golpe blanco este turno.`;
 }
 
 /** Empuje: aleja al golpeado X metros de quien le golpea. */

@@ -245,7 +245,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 19 de diciembre (motor, trampas y emboscadas):** trampas en el escenario con dueño, zona, carga y activación (al pisar o a distancia); un turno para ponerlas, tantas como munición del Kit; Sigilo de la víctima contra la trampa y golpe inadvertido; Tetsubishi que se clavan cada turno; emboscada sin iniciativa, con Sigilo del que llega contra el oculto (normas 13.12).
 
-**Decisión del 20 de diciembre (formas raras de Daño):** Yasui (Reducción de Daño, Inteligencia y Visión 3 turnos), Tsubun / Fuyashi sobre un jutsu lanzado sin resolver (`sobre`), Daño a Defensas también contra técnicas que crean defensas, Jigokuzuki con un dedo por variante y coste por variante, Desarme 1 turno (normas 14 y 20).
+**Decisión del 20 de diciembre (formas raras de Daño):** Yasui (Reducción de Daño, Inteligencia y Visión 3 turnos), Tsubun / Fuyashi sobre un jutsu lanzado sin resolver (`sobre`), Daño a Defensas también contra técnicas que crean defensas, Jigokuzuki con un dedo por variante y coste por variante, Desarme 1 turno, Tai Atari / Denkou Sekka como variantes con su coste y el sprint de 15 m por el motor (normas 14 y 20).
 
 **Decisión del 20 de diciembre (motor, Voluntad de Fuego):** Hi No Ishi (Sarutobi) suma [MCCKx1] al Daño y resta [MCCKx1] a cada golpe recibido defendiendo Konoha, el doble protegiendo algo; Hi No Ishi No Keishō, a los aliados según el rango, también tras su muerte contra el asesino; el del Kage, narrado (normas 14).
 

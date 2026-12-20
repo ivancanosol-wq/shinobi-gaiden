@@ -186,6 +186,8 @@ export interface Participante {
   sumergido?: boolean;
   /** Segundos que se ha movido este turno (como mucho 3). */
   segundosMovidos?: number;
+  /** Metros que ha recorrido este turno (Tai Atari, JINS002R: sprint previo de 15 m). */
+  metrosMovidos?: number;
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
   trampaDisparada?: number;
   /** Kōrin lanzado: su Rango se suma al Kagemane de ese turno si empieza en una sombra. */

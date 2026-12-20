@@ -15,6 +15,8 @@ import {
   sombrasDelSol,
   cambiarEscena,
   finDeTurno,
+  motivoTaiAtari,
+  cargarTaiAtari,
   type TecnicaLanzada,
 } from "./combate.js";
 
@@ -36,6 +38,20 @@ const combate = (renEn: { x: number; y: number }) => {
 };
 
 describe("posiciones y escenario", () => {
+  it("Tai Atari (JINS002R): solo tras 15 m de sprint este turno, +1/3 de la Velocidad al siguiente golpe", () => {
+    const c = combate({ x: 0, y: 30 });
+    const t = buscarParticipante(c, "Shikaku")!;
+    mover(c, "Shikaku", { hacia: "Ren", segundos: 2 });
+    expect(motivoTaiAtari(t)).toMatch(/10 m/);
+    mover(c, "Shikaku", { hacia: "Ren", segundos: 1 });
+    expect(motivoTaiAtari(t)).toBeNull();
+    expect(cargarTaiAtari(t, "JINS002R", "Tai Atari")).toMatch(/\+3 de Daño/);
+    const g = tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[10, "de Daño"]]);
+    registrarTecnica(t, g, { combate: c });
+    expect(g.efectos).toContainEqual({ valor: 3, tipo: "de Daño" });
+    finDeTurno(c);
+    expect(motivoTaiAtari(t)).toMatch(/0 m/);
+  });
   it("el Rango de la técnica: más lejos, no llega", () => {
     const c = combate({ x: 0, y: 20 });
     registrarTecnica(c.participantes[0]!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[10, "de Rango"]]));

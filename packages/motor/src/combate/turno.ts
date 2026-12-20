@@ -76,6 +76,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     p.acciones = 0;
     p.hides = 0;
     p.segundosMovidos = 0;
+    delete p.metrosMovidos;
     delete p.quieto;
     delete p.trampaDisparada;
     avisos.push(...finDeTurnoSenjutsu(p));

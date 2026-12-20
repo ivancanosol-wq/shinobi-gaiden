@@ -22,6 +22,9 @@ import {
   gastarRecurso,
   motivoCooldown,
   motivoDesarmado,
+  motivoTaiAtari,
+  cargarTaiAtari,
+  TAI_ATARI,
   registrarTecnica,
   gratisPorEspecialidad,
   motivoDeclaradas,
@@ -714,6 +717,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (cd) throw new ErrorHerramienta(cd);
         const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(yo, combate!.turno) : null;
         if (kw) throw new ErrorHerramienta(kw);
+        const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
+        if (sprint) throw new ErrorHerramienta(sprint);
         const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre);
         if (req) throw new ErrorHerramienta(req);
       }
@@ -777,6 +782,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         nuevoChakra = yo.chakra;
         espT = registrarTecnica(yo, lanzada(t, { ...uso, arma: armasPJ?.modo, clava: armasPJ?.clava }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
+        if (TAI_ATARI.test(t.efecto)) espT = [...espT, cargarTaiAtari(yo, t.tecnica.id, t.tecnica.nombre)];
         despuesDeDeclarar(ctx, combate, yo, reaccionDe(e));
         if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         if (pildora) espT = [...espT, ...tomarPildora(yo, String((e as { variante?: unknown }).variante), espPildora)];
@@ -925,6 +931,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (cd) throw new ErrorHerramienta(cd);
         const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(p, combate!.turno) : null;
         if (kw) throw new ErrorHerramienta(kw);
+        const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
+        if (sprint) throw new ErrorHerramienta(sprint);
         const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre);
         if (req) throw new ErrorHerramienta(req);
       }
@@ -977,6 +985,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (gratisP) uso.chakra = 0;
         pagarChakra(pagador!, uso.chakra); // la invocación gasta el Chakra de su invocador
         espP = registrarTecnica(p, lanzada(t, { ...uso, arma: armasN?.modo, clava: armasN?.clava }, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        if (TAI_ATARI.test(t.efecto)) espP = [...espP, cargarTaiAtari(p, t.tecnica.id, t.tecnica.nombre)];
         despuesDeDeclarar(ctx, combate, p, reaccionDe(d));
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
