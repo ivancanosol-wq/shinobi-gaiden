@@ -190,7 +190,7 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
       </Svg>
       </Pressable>
       <Text style={[texto.suave, styles.leyenda]}>
-        Cuadrícula de {PASO_REJILLA} m{mapa.sol ? ` · sol al ${mapa.sol}` : ''}
+        {mapa.lugar ? `${mapa.lugar} · ` : ''}Cuadrícula de {PASO_REJILLA} m{mapa.sol ? ` · sol al ${mapa.sol}` : ''}
         {mapa.trampas.length ? ' · trampas en discontinua' : ''}
       </Text>
     </View>

@@ -65,6 +65,9 @@ export interface Mapa {
   elementos: ElementoMapa[];
   /** Hacia dónde está el sol (las sombras van al lado contrario). */
   sol?: DireccionSol;
+  /** Lugar de la biblioteca (escenarios.ts) y cuántos de los elementos son suyos (van primero). */
+  lugar?: string;
+  delLugar?: number;
 }
 
 /** Lo que el motor sabe de la posición en un ataque. */
@@ -212,10 +215,19 @@ export interface Colocacion {
 /** Coloca a los participantes y, si se pasa, pone el terreno (lo sustituye entero). */
 export function prepararEscenario(
   c: Combate,
-  datos: { posiciones?: Colocacion[]; elementos?: ElementoMapa[]; sol?: DireccionSol | null },
+  datos: { posiciones?: Colocacion[]; elementos?: ElementoMapa[]; sol?: DireccionSol | null; lugar?: { nombre: string; elementos: number } },
 ): { motivo: string } | { resumen: string[] } {
   for (const x of datos.posiciones ?? []) if (!buscarParticipante(c, x.nombre)) return { motivo: `«${x.nombre}» no está en el combate.` };
   const mapa: Mapa = { elementos: datos.elementos ?? c.mapa?.elementos ?? [], ...(c.mapa?.sol ? { sol: c.mapa.sol } : {}) };
+  if (datos.elementos) {
+    if (datos.lugar) {
+      mapa.lugar = datos.lugar.nombre;
+      mapa.delLugar = datos.lugar.elementos;
+    }
+  } else if (c.mapa?.lugar) {
+    mapa.lugar = c.mapa.lugar;
+    mapa.delLugar = c.mapa.delLugar;
+  }
   if (datos.sol === null) delete mapa.sol;
   else if (datos.sol) mapa.sol = datos.sol;
   c.mapa = mapa;
@@ -230,8 +242,12 @@ export function prepararEscenario(
   return { resumen: [...describirEscenario(c), ...avisos] };
 }
 
-/** Lo que el narrador ve del escenario: quién está dónde, a qué distancia del PJ y qué hay. */
-export function describirEscenario(c: Combate): string[] {
+/**
+ * Lo que el narrador ve del escenario: quién está dónde, a qué distancia del PJ y qué hay.
+ * breve (cada turno, para ahorrar): un lugar de la biblioteca va por su nombre y solo con lo
+ * que se le añadió, y las sombras del sol no se listan (las mide el motor).
+ */
+export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {}): string[] {
   if (!c.mapa) return [];
   const pj = c.participantes.find((p) => p.esPJ);
   const lineas = c.participantes.map((p) => {
@@ -246,17 +262,21 @@ export function describirEscenario(c: Combate): string[] {
     const aPJ = pj?.pos && p !== pj ? `, a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre}` : "";
     return `${p.nombre}: (${redondo(p.pos.x)}, ${redondo(p.pos.y)})${aPJ}${sitio.length ? ` (${sitio.join(", ")})` : ""}.`;
   });
-  const terreno = c.mapa.elementos.map(
+  const breve = !!opciones.breve;
+  const propios = breve && c.mapa.lugar ? c.mapa.elementos.slice(c.mapa.delLugar ?? 0) : c.mapa.elementos;
+  const terreno = propios.map(
     (e) =>
       `${e.nombre} (${e.tipo}) en (${e.x}, ${e.y})${e.radio !== undefined ? `, radio ${e.radio}` : ""}${e.ancho !== undefined || e.largo !== undefined ? `, ${e.ancho ?? 1} × ${e.largo ?? 1}` : ""}${e.altura ? `, ${e.altura} m de alto` : ""}`,
   );
-  const sombras = sombrasDelSol(c).map((s) => `${s.cuerpo ? "cuerpo de " : ""}${s.de} hasta (${s.hasta.x}, ${s.hasta.y})`);
+  const sombras = (breve ? [] : sombrasDelSol(c)).map((s) => `${s.cuerpo ? "cuerpo de " : ""}${s.de} hasta (${s.hasta.x}, ${s.hasta.y})`);
   const trampas = (c.trampas ?? []).map(
     (t) => `n.º ${t.id} ${t.nombre} de ${t.dueño} en (${t.x}, ${t.y}), radio ${t.radio}, ${t.activacion === "pisar" ? "al pisarla" : "a distancia"}${t.vista ? ", a la vista" : ""}`,
   );
   return [
     ...lineas,
-    ...(terreno.length ? [`Terreno: ${terreno.join("; ")}.`] : []),
+    ...(c.mapa.lugar ? [`Lugar: ${c.mapa.lugar}${breve ? " (su terreno lo tiene el motor)" : ""}.`] : []),
+    ...(breve && c.mapa.sol ? [`Sol al ${c.mapa.sol}: las sombras las mide el motor.`] : []),
+    ...(terreno.length ? [`Terreno${breve && c.mapa.lugar ? " añadido" : ""}: ${terreno.join("; ")}.`] : []),
     ...(sombras.length ? [`Sombras del sol (${c.mapa.sol}): ${sombras.join("; ")}.`] : []),
     ...(trampas.length ? [`Trampas (solo tú las ves todas): ${trampas.join("; ")}.`] : []),
   ];
@@ -320,8 +340,21 @@ export function mover(
   // «Mientras permanece inmóvil» (Kakuremino): al moverse se pierde.
   const pierde = p.mantenidas.filter((m) => (m.efectos ?? []).some((e) => /mientras permanece inmovil/.test(normal(e.tipo))));
   for (const m of pierde) desactivarMantenida(p, m.id);
+  // Normas 13.5: si se alejan más de lo que el otro avanza en un segundo (y del cuerpo a cuerpo),
+  // el entablado se rompe y los dos pasan 1 turno sin poder entablar (Ivan, 20-12-2026).
+  let rompe = "";
+  const pareja = p.entablado ? buscarParticipante(c, p.entablado) : null;
+  if (pareja?.pos && distanciaEntre(p.pos, pareja.pos) > Math.max(2, metrosPorSegundo(pareja)) + 0.05) {
+    for (const x of [p, pareja]) {
+      x.entablado = null;
+      x.ventajaEntablado = false;
+      x.agarradoPor = null;
+      x.cooldowns["ENTABLAR"] = 2;
+    }
+    rompe = ` Se rompe el entablado con ${pareja.nombre}: 1 turno sin poder entablar.`;
+  }
   return {
-    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s. Le quedan ${3 - p.segundosMovidos} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}`,
+    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s. Le quedan ${3 - p.segundosMovidos} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${rompe}`,
   };
 }
 
@@ -362,6 +395,7 @@ const quietaPorVariante = (nombre: string) => /karorisora/i.test(nombre); // Kya
 /** Por qué no puede moverse ahora (inmovilizado, atrapado, una técnica suya), o null. */
 export function motivoNoSeMueve(p: Participante): string | null {
   if (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || abrazoDe(p)) return `${p.nombre} está atrapado o inmovilizado: no se puede mover.`;
+  if (p.agarradoPor) return `${p.nombre} está agarrado por ${p.agarradoPor} (Agarre del entablado): no se puede alejar.`;
   return motivoQuieto(p);
 }
 

@@ -153,7 +153,7 @@ La app la añade al abrir una misión o una sesión.
 
 1. **Retomar:** leer para sí el `<diario>` y la `<historia>`, sin repetírselos al jugador. Si hay misión en curso, se sigue donde quedó.
 2. **Abrir la misión:** si no hay ninguna, decidir su tipo y su rango (4 y 4.2) y llamar a `empezar_mision`. Un PJ de rango Academia hace la misión de academia (4.1).
-3. **Situar:** decir la fecha del mundo (4.3) y describir dónde está el PJ.
+3. **Situar:** decir la fecha del mundo (4.3) y describir dónde está el PJ. Si está en una aldea o en un sitio que encaje, usar uno de los lugares de `lore` 8.7 (`leer_documento`): si luego hay combate, ese lugar se pasa en `escenario` con `lugar`.
 4. **Personajes:** decidir quién sale entre los NPC importantes del PJ (`<npcs>`) y los personajes del mundo, y pedir su ficha antes de sacarlos (1.4). Cómo tratan al PJ lo marca su Vínculo (16.1).
 5. **Ganchos:** dejar que asome, poco a poco, algún gancho de los orígenes (5.4).
 6. **Cerrar la respuesta** en el primer momento en que el PJ puede actuar (1.11): la apertura sitúa la escena y presenta a quien sale, sin jugarla por él.
@@ -872,6 +872,7 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 - Comparativas: Golpe Fuerte = MFUEx2; Golpe Rápido = MDESx2; Agarre = MFUE+MDES. Quien tiene ventaja suma [MFUEx1]. Quien gana aplica su Taijutsu. Los empates con ataques distintos se anulan.
 - Durante el entablado, Golpe Rápido, Golpe Fuerte y Agarre no gastan cooldown.
 - Si los participantes se alejan, el entablado se rompe y ambos tienen 1 turno de cooldown.
+- **Distancia** (Ivan, 20-12-2026): la mide el motor al resolver, después de la reacción del otro, que puede alejarse con el movimiento que le quede. Quien entabla llega hasta lo que avanza en un segundo (Velocidad/2, como poco 2 m); si está más lejos, falla. Si después uno se aleja más de lo que el otro avanza en un segundo, el motor rompe el entablado. Quien está agarrado no puede alejarse.
 - Las elecciones se declaran en un Hide y se revelan al resolver.
 - Lo resuelve el motor con `entablar_taijutsu` (`packages/motor/src/combate.ts`): cada uno lanza antes su maniobra con `usar_tecnica` o `tecnica_npc` (la del NPC, sin saber la del PJ). Con la misma maniobra, Golpe Rápido y Golpe Fuerte comparan el daño. Si gana un Agarre, el que gana tiene ventaja en la siguiente maniobra y el rival no puede romper el entablado.
 
@@ -916,7 +917,7 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 
 Decisiones de Ivan del 19 de diciembre. Lo lleva el motor (`packages/motor/src/combate/posiciones.ts`).
 
-- **Escenario:** al empezar el combate, Claude coloca a cada participante en un plano en metros (el PJ en 0, 0; hacia delante es el norte) con `escenario`, y dibuja el terreno que tiene números. Lo vuelve a usar si alguien cambia de sitio sin moverse por su pie (un salto con técnica, una caída) o si cambia el terreno. Lo demás del terreno se narra y no tiene números.
+- **Escenario:** al empezar el combate, Claude coloca a cada participante en un plano en metros (el PJ en 0, 0; hacia delante es el norte) con `escenario`, y dibuja el terreno que tiene números. Si la escena está en un lugar de la biblioteca (`lore` 8.7), basta su nombre en `lugar`: el motor pone su terreno (decisión de Ivan, 20-12-2026). Lo vuelve a usar si alguien cambia de sitio sin moverse por su pie (un salto con técnica, una caída) o si cambia el terreno. Lo demás del terreno se narra y no tiene números.
   - **Obstáculos** (árboles, rocas, muros): cortan la línea recta de lo que va a distancia (técnicas y armas arrojadas): no llega al objetivo. Se puede uno ocultar tras ellos (13.6).
   - **Agua** (río, lago): los ninjas caminan por encima. Quien se sumerge está bajo el agua (pasivas de escena, respiración) y tiene agua para el Suiton.
   - **Sombras:** las que echan los obstáculos y los cuerpos con el sol (hacia el lado contrario; de día, tan largas como su altura; al amanecer y al anochecer, el triple; de noche y en una cueva, ninguna) y las que Claude marca (una antorcha, Kagesō). Un cuerpo mide 1,7 m si no se dice otra cosa.
@@ -1188,6 +1189,8 @@ Decisión del 19 de diciembre (motor, escenario y posiciones, 13.11): al empezar
 Decisión del 19 de diciembre (motor, trampas y emboscadas, 13.12): las trampas son puntos del escenario con dueño, zona, carga y activación; ponerlas cuesta un turno (2 segundos con Senryaku No Ura), tantas como munición del Kit; saltan al pisarlas (Sigilo de la víctima contra la trampa) o a distancia desde el turno siguiente, y el golpe es inadvertido; los Tetsubishi se clavan cada turno en la zona. En una emboscada no hay iniciativa: el que llega tira Sigilo contra el oculto.
 
 Decisión del 20 de diciembre (motor, Voluntad de Fuego, 14): Hi No Ishi suma [MCCKx1] al Daño y lo resta a cada golpe recibido al defender Konoha (el doble si protege algo); el Keishō lo extiende a los aliados según el rango, también tras la muerte del Sarutobi contra su asesino; el del Kage, narrado.
+
+Decisión del 20 de diciembre (lugares y entablar, 13.5 y 13.11): biblioteca de lugares de cada aldea (los mismos de aldea para todas y los propios de cada una) y de fuera, en `lore` 8.7, con su terreno en el motor; al narrador, cada turno, el lugar va por su nombre. Entablar Taijutsu mide la distancia al resolver, tras la reacción del otro (Velocidad/2 de quien entabla), y alejarse lo rompe solo.
 
 Decisión del 20 de diciembre (mapa del combate, 13.11): el panel de combate enseña el mapa (posiciones, terreno, sombras del sol, tus trampas y las vistas; los rivales ocultos no salen) y el jugador mueve a su PJ tocándolo, dentro de su alcance del turno.
 

@@ -42,6 +42,8 @@ import {
   tiradaSigilo,
   type TecnicaLanzada,
   type Participante,
+  mover,
+  prepararEscenario,
 } from "./combate.js";
 import { efectosDe } from "./pasivas.js";
 
@@ -358,6 +360,26 @@ describe("Entablar Taijutsu (normas 13.5)", () => {
     expect(res).toMatchObject({ receptor: "Ren", daño: 10, comparativas: { Takeo: 5, Ren: 2 } });
     expect(t!.entablado).toBe("Ren");
     expect(t!.cooldowns.TAIJ001R).toBeUndefined();
+  });
+
+  it("distancia (Ivan, 20-12-2026): al resolver, hasta Velocidad/2 de quien entabla; alejarse lo rompe", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    prepararEscenario(c, { posiciones: [{ nombre: "Takeo", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 8 }], elementos: [] });
+    registrarTecnica(t!, rapido(20, 2));
+    registrarTecnica(r!, fuerte(10, 1));
+    // Velocidad 10: 5 m en un segundo; Ren está a 8.
+    expect(entablarTaijutsu(c, t!.nombre, r!.nombre)).toHaveProperty("motivo");
+    mover(c, "Ren", { punto: { x: 0, y: 4 }, segundos: 1 });
+    const res = entablarTaijutsu(c, t!.nombre, r!.nombre);
+    expect(res).toHaveProperty("receptor");
+    expect(t!.pos).toEqual({ x: 0, y: 3 });
+    expect(t!.entablado).toBe("Ren");
+    // Ren se aleja más de 5 m: se rompe y los dos pasan un turno sin entablar.
+    const m = mover(c, "Ren", { alejarse_de: "Takeo", segundos: 2 });
+    expect("resumen" in m && m.resumen).toContain("Se rompe el entablado");
+    expect(t!.entablado).toBeNull();
+    expect(r!.cooldowns.ENTABLAR).toBe(2);
   });
 
   it("Agarre que gana: ventaja en la siguiente y el rival no puede romper", () => {

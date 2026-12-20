@@ -146,6 +146,8 @@ export interface MapaPanel {
   /** Terreno con números: obstáculos, agua, sombras marcadas, cuevas. */
   elementos: { nombre: string; tipo: "obstaculo" | "agua" | "sombra" | "cueva"; x: number; y: number; radio?: number; ancho?: number; largo?: number }[];
   sol?: string;
+  /** Lugar de la biblioteca de escenarios, si lo es. */
+  lugar?: string;
   /** Sombras del sol (obstáculos y cuerpos), como segmentos. */
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
   /** Dónde está cada uno (de los rivales, solo los que no se ocultan este turno). */
@@ -221,6 +223,7 @@ function mapaPanel(c: Combate): MapaPanel {
   return {
     elementos: m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}) })),
     ...(m.sol ? { sol: m.sol } : {}),
+    ...(m.lugar ? { lugar: m.lugar } : {}),
     sombras: sombrasDelSol(c).map((s) => ({ desde: s.desde, hasta: s.hasta, ancho: s.ancho })),
     posiciones: c.participantes
       .filter((p) => p.pos && !p.escapado && (delBandoPJ(c, p) || !(p.hides ?? 0)))

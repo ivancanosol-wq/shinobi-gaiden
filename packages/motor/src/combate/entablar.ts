@@ -11,6 +11,9 @@ import { type Combate, type Participante, type TecnicaLanzada } from "./base.js"
 import { dañoDe } from "./medidores.js";
 import { atributosEnCombate, buscarParticipante, modDe, valorDe } from "./preparar.js";
 import { reglasDe } from "./tecnicas.js";
+import { distanciaEntre, metrosPorSegundo } from "./posiciones.js";
+
+const redondo = (n: number) => Math.round(n * 10) / 10;
 // ---------------------------------------------------------------------------
 // Entablar Taijutsu (normas 13.5)
 // ---------------------------------------------------------------------------
@@ -50,6 +53,20 @@ export function entablarTaijutsu(
     if (p.entablado && p.entablado.toLowerCase() !== (p === a ? b : a).nombre.toLowerCase()) return { motivo: `${p.nombre} ya tiene entablado el Taijutsu con ${p.entablado}.` };
   }
   if ((a.tamano === "gigante") !== (b.tamano === "gigante")) return { motivo: "Un Gigante solo puede Entablar Taijutsu con otro Gigante (normas 14)." };
+  // Distancia (normas 13.5; Ivan, 20-12-2026): se mide al resolver, después de que el otro
+  // haya reaccionado (alejarse con lo que le quede de movimiento). Alcance: lo que «a», quien
+  // entabla, avanza en un segundo (Velocidad/2), y como poco el cuerpo a cuerpo (2 m).
+  let acerca = "";
+  if (c.mapa && a.pos && b.pos) {
+    const d = distanciaEntre(a.pos, b.pos);
+    const alcance = Math.max(2, metrosPorSegundo(a));
+    if (d > alcance + 0.05) return { motivo: `${b.nombre} está a ${redondo(d)} m de ${a.nombre}: fuera de su alcance para entablar (${redondo(alcance)} m, Velocidad/2; normas 13.5).` };
+    if (d > 2) {
+      const f = (d - 1) / d;
+      a.pos = { x: redondo(a.pos.x + (b.pos.x - a.pos.x) * f), y: redondo(a.pos.y + (b.pos.y - a.pos.y) * f) };
+      acerca = `${a.nombre} se lanza sobre ${b.nombre} (${redondo(d - 1)} m) y entablan. `;
+    }
+  }
   const ta = a.ultima!;
   const tb = b.ultima!;
   const daño = (p: Participante, t: TecnicaLanzada) => (p.tamano === "diminuto" ? Math.floor(dañoDe(t) / 2) : dañoDe(t));
@@ -72,7 +89,7 @@ export function entablarTaijutsu(
   b.entablado = a.nombre;
   const comparativas = { [a.nombre]: va, [b.nombre]: vb };
   const texto = `${a.nombre}, ${NOMBRE_MANIOBRA[ta.id]} (${va}), contra ${b.nombre}, ${NOMBRE_MANIOBRA[tb.id]} (${vb})`;
-  if (va === vb) return { resumen: `${texto}: empatan y se anulan.`, daño: 0, receptor: null, efectos: [], comparativas };
+  if (va === vb) return { resumen: `${acerca}${texto}: empatan y se anulan.`, daño: 0, receptor: null, efectos: [], comparativas };
   const [gana, pierde, t] = va > vb ? [a, b, ta] : [b, a, tb];
   const d = daño(gana, t);
   // Kansetsu Uchi (TAIJ203E): su Golpe Fuerte ganado con ventaja y directo causa además Lesión.
@@ -86,7 +103,7 @@ export function entablarTaijutsu(
     pierde.agarradoPor = gana.nombre;
   }
   return {
-    resumen: `${texto}: gana ${gana.nombre}${d ? ` y hace ${d} de daño` : ""}${t.id === "TAIJ003R" ? `; tiene agarrado a ${pierde.nombre} (ventaja en la siguiente maniobra y no puede romper el entablado)` : ""}.`,
+    resumen: `${acerca}${texto}: gana ${gana.nombre}${d ? ` y hace ${d} de daño` : ""}${t.id === "TAIJ003R" ? `; tiene agarrado a ${pierde.nombre} (ventaja en la siguiente maniobra y no puede romper el entablado)` : ""}.`,
     daño: d,
     receptor: pierde.nombre,
     comparativas,

@@ -694,6 +694,7 @@ Puedes aprender todas sus técnicas que quieras.
 - Comparativas: Golpe Fuerte = MFUEx2; Golpe Rápido = MDESx2; Agarre = MFUE+MDES. Quien tiene ventaja suma [MFUEx1]. Quien gana aplica su Taijutsu. Los empates con ataques distintos se anulan.
 - Durante el entablado, Golpe Rápido, Golpe Fuerte y Agarre no gastan cooldown.
 - Si los participantes se alejan, el entablado se rompe y ambos tienen 1 turno de cooldown.
+- Para entablar tienes que llegar a tu rival en un segundo (Velocidad/2 metros). Se mira después de que reaccione: si se aleja a tiempo, falla. Si después uno se aleja más de lo que el otro avanza en un segundo, se rompe solo. Agarrado no te puedes alejar.
 - Las elecciones se declaran en un Hide y se revelan al resolver.
 
 ### 13.6 Sigilo y Hide
