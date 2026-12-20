@@ -1,4 +1,5 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { trampasAlFinal } from "./trampas.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -41,6 +42,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       }
     c.zonas = c.zonas.map((z) => ({ ...z, turnos: z.turnos - 1 })).filter((z) => z.turnos > 0);
   }
+  // Tetsubishi: uno más a quien siga en su zona y la Lesión de los clavados (trampas.ts).
+  avisos.push(...trampasAlFinal(c));
   if (c.campo?.length) {
     for (const b of c.campo) if (b.turnos !== null) b.turnos -= 1;
     c.campo = c.campo.filter((b) => b.turnos === null || b.turnos > 0);
@@ -70,6 +73,9 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     delete p.amortigua; // Suika No Jutsu: solo el turno en que reacciona
     p.acciones = 0;
     p.hides = 0;
+    p.segundosMovidos = 0;
+    delete p.quieto;
+    delete p.trampaDisparada;
     avisos.push(...finDeTurnoSenjutsu(p));
     avisos.push(...recursosAlFinal(p));
     if (p.tamano === "gigante") {

@@ -10,6 +10,7 @@ import { recibir } from "./ataque.js";
 import { ID_POSTURA, type Combate, type EfectoActivo, type Participante, type TamanoCombate, type TecnicaLanzada } from "./base.js";
 import { UMBRAL } from "./comparativas.js";
 import { dañoDe, prepararEscena, resistenciaDe } from "./medidores.js";
+import { velocidadEnVuelo } from "./posiciones.js";
 import { elementoLanzada } from "./resistencias.js";
 import { formulaDe, registrarTecnica, reglasDe } from "./tecnicas.js";
 // ---------------------------------------------------------------------------
@@ -170,6 +171,12 @@ export function aumentoDeMantenida(efectos: EfectoCalculado[]): Record<string, n
   if (valorDe(efectos, UMBRAL) > 0) return res;
   for (const e of efectos) {
     if (e.valor === null) continue;
+    // Velocidad en Vuelo (o su Reducción): mantenerla es volar (posiciones.ts, Ivan 19-12-2026).
+    const vuelo = velocidadEnVuelo(e);
+    if (vuelo !== null) {
+      res.velocidad = (res.velocidad ?? 0) + vuelo;
+      continue;
+    }
     for (const [k, v] of partesDeMejora(e.tipo, e.valor)) res[k] = (res[k] ?? 0) + v;
   }
   return res;
@@ -183,7 +190,7 @@ export function aumentoDeMantenida(efectos: EfectoCalculado[]): Record<string, n
  * Percepción, que no es una estadística, la aplica Claude. Si algo no encaja, nada.
  */
 export function partesDeMejora(tipo: string, valor: number): [string, number][] {
-  const t = normal(tipo).trim().replace(/^de\s+/, "").replace(/^aumento de\s+/, "");
+  const t = normal(tipo).trim().replace(/^de\s+/, "").replace(/^aumento de\s+/, "").replace(/ mientras permanece inmovil$/, "");
   const dos = /^(.+?) e (\d+) de (.+)$/.exec(t);
   if (dos) {
     const [a, b] = [ESTADISTICA[dos[1]!], ESTADISTICA[dos[3]!]];

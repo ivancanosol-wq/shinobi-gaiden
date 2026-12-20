@@ -75,6 +75,9 @@ export function accionSenjutsu(p: Participante, a: AccionSenjutsu): { resumen: s
   switch (a.tipo) {
     case "meditar": {
       if (estaInconsciente(p)) return { motivo: `${p.nombre} está inconsciente.` };
+      // Medita inmóvil (SENJ101B): no si ya se ha movido este turno, y luego no se mueve más.
+      if ((p.segundosMovidos ?? 0) > 0) return { motivo: `${p.nombre} se ha movido este turno: para reunir chakra natural hay que meditar inmóvil (SENJ101B).` };
+      p.quieto = "medita inmóvil para reunir chakra natural (SENJ101B)";
       // Kage Bunshin que meditan: solo con Bunshin Meisō (SENJ201E).
       const conClones = reglasDe(p).some((r) => r.regla.senjutsu?.clones);
       if ((a.clones ?? 0) > 0 && !conClones) return { motivo: `${p.nombre} no tiene Bunshin Meisō (SENJ201E): sus clones no reúnen chakra natural.` };

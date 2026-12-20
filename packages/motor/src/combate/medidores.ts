@@ -1,4 +1,5 @@
 /** Combate: medidores (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { bajoElAguaDe, enCueva, momentoDe } from "./posiciones.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -122,6 +123,8 @@ export function prepararEscena(p: Participante, bases: { id: string; efectos: Ef
   const de = bases.filter((x) => PASIVAS_DE_ESCENA.includes(x.id));
   // Kemukan (IBUR101B): el Iburi ve a través del humo.
   if (bases.some((x) => x.id === "IBUR101B")) p.veEn = ["humo"];
+  // Jinton: Mōmoku (RYOT101B): los Ryotenbin en el aire ganan ventaja de Velocidad (posiciones.ts).
+  if (bases.some((x) => x.id === "RYOT101B")) p.flota = true;
   if (de.length) p.deEscena = de.map((x) => ({ id: x.id, efectos: x.efectos }));
 }
 export const hayHiru = (m?: MomentoEscena) => m === "dia" || m === "amanecer" || m === "anochecer";
@@ -145,7 +148,7 @@ export const dobleTiburon = (p: Participante) => (p.especialidades ?? []).includ
 export function ajustarEscena(c: Combate, p: Participante): string[] {
   const avisos: string[] = [];
   const v = new Set<Visibilidad>();
-  if (c.escena?.momento === "noche") v.add("noche");
+  if (c.escena?.momento === "noche" || enCueva(c, p.pos)) v.add("noche");
   if (c.escena?.niebla) v.add(c.escena.niebla);
   for (const n of c.nubes ?? []) {
     const de = buscarParticipante(c, n.de);
@@ -157,7 +160,7 @@ export function ajustarEscena(c: Combate, p: Participante): string[] {
   if (!p.deEscena) return avisos;
   const previa = p.efectos.find((e) => e.nombre === "Escena");
   const hosh = p.deEscena.find((x) => x.id === "HOSH101B");
-  const vel = hosh && c.escena?.bajoElAgua ? (hosh.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0) * dobleTiburon(p) : 0;
+  const vel = hosh && bajoElAguaDe(c, p) ? (hosh.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0) * dobleTiburon(p) : 0;
   if ((previa?.aumento?.velocidad ?? 0) !== vel) {
     if (previa) {
       quitarEfecto(p, previa);
@@ -177,7 +180,7 @@ export function ajustarEscena(c: Combate, p: Participante): string[] {
 /** Hinoiri: al bajar del 75 % del Chakra, una vez por combate. */
 export function hinoiri(c: Combate | undefined, p: Participante): string[] {
   const shok = p.deEscena?.find((x) => x.id === "SHOK101B");
-  const m = c?.escena?.momento;
+  const m = momentoDe(c, p);
   if (!shok || !m || m === "sin_cielo" || p.gastadas?.includes("SHOK101B") || p.chakra >= p.chakraMax * 0.75) return [];
   const cck = hayHiru(m) ? shok.efectos.find((e) => /control de chakra/i.test(e.tipo))?.valor ?? 0 : 0;
   const vel = hayYoru(m) ? shok.efectos.find((e) => /velocidad/i.test(e.tipo))?.valor ?? 0 : 0;
@@ -192,7 +195,7 @@ export function hinoiri(c: Combate | undefined, p: Participante): string[] {
 /** Lo que la escena cambia en una técnica al lanzarla: Hiru/Yoru de los Shoku y el Daño de los Hoshigaki. */
 export function aplicarEscena(p: Participante, t: TecnicaLanzada, c?: Combate): string[] {
   const notas: string[] = [];
-  const m = c?.escena?.momento;
+  const m = momentoDe(c, p);
   const marcadas = t.efectos.filter((e) => e.valor === null && /^(hiru|yoru):/i.test(e.tipo.trim()));
   if (marcadas.length) {
     if (!m) notas.push(`${t.nombre}: sus efectos Hiru y Yoru dependen del momento del día; marca la escena (momento) para que el motor los aplique.`);
@@ -211,7 +214,7 @@ export function aplicarEscena(p: Participante, t: TecnicaLanzada, c?: Combate): 
     }
   }
   const hosh = p.deEscena?.find((x) => x.id === "HOSH101B");
-  if (hosh && c?.escena?.bajoElAgua && dañoDe(t) > 0) {
+  if (hosh && bajoElAguaDe(c, p) && dañoDe(t) > 0) {
     const n = normal(t.naturaleza);
     const vale = /taijutsu/.test(n) || elementoLanzada(t).includes("suiton") || modoArmaDe(t) === "empuñada";
     const d = (hosh.efectos.find((e) => /^de dano$/.test(normal(e.tipo)))?.valor ?? 0) * dobleTiburon(p);

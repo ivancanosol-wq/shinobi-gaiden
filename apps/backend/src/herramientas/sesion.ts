@@ -92,6 +92,7 @@ import {
   type RangoShinobi as RangoShinobiMotor,
   ID_KAWARIMI,
   motivoKawarimi,
+  motivoRequisito,
 } from '@shinobi/motor';
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
@@ -152,6 +153,8 @@ export interface RespuestaEnCurso {
   cerrado: boolean;
   /** Texto fijo con el que se corta la respuesta («Empiezas tú»). */
   corte?: string;
+  /** El corte espera a que Claude ponga el escenario (posiciones.ts, 19-12-2026). */
+  corteTrasEscenario?: string;
 }
 
 /** Técnica de aldea o general lanzada (normas 10.2 y 10.3). */
@@ -330,7 +333,7 @@ async function armasDeUso(
   return { efectos: uso.efectos, ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.map((g) => `${g.cantidad} ${g.nombre}`) };
 }
 
-async function guardarInventario(ctx: ContextoHerramientas, f: ReturnType<typeof ficha>, inv: Inventario): Promise<void> {
+export async function guardarInventario(ctx: ContextoHerramientas, f: ReturnType<typeof ficha>, inv: Inventario): Promise<void> {
   const { equipo } = await inventarioDe((f.datos as Record<string, unknown> | null)?.inventario, ctx.rutaDocs!);
   const lista: unknown[] = [...equipo, ...(Object.keys(inv) as (keyof Inventario)[]).flatMap((categoria) => inv[categoria].map((o) => ({ ...o, categoria })))];
   const datos = { ...((f.datos as Record<string, unknown>) ?? {}), inventario: lista };
@@ -368,7 +371,7 @@ function entero(v: unknown, nombre: string): number {
   return v;
 }
 
-function ficha(ctx: ContextoHerramientas) {
+export function ficha(ctx: ContextoHerramientas) {
   if (!ctx.partida.ficha) throw new ErrorHerramienta('El jugador todavía no tiene personaje');
   return ctx.partida.ficha as NonNullable<PartidaCargada['ficha']> & { rango: RangoShinobi; exp: number; ryos: number; pendientes?: unknown };
 }
@@ -703,6 +706,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (cd) throw new ErrorHerramienta(cd);
         const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(yo, combate!.turno) : null;
         if (kw) throw new ErrorHerramienta(kw);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre);
+        if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
       const tope = nivelMaxTecnica(nivelPorExp(f.exp));
@@ -910,6 +915,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (cd) throw new ErrorHerramienta(cd);
         const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(p, combate!.turno) : null;
         if (kw) throw new ErrorHerramienta(kw);
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre);
+        if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
@@ -1444,6 +1451,11 @@ function reaccionDe(e: unknown): boolean {
 function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean, quienActua: Participante = p, naturaleza = ''): string | null {
   const inm = motivoInmovilizado(p, naturaleza);
   if (inm && !mantener) throw new ErrorHerramienta(inm);
+  // Lo que lanza una trampa al saltar no gasta acción (trampas.ts, 19-12-2026).
+  if (!mantener && !reaccion && quienActua.trampaDisparada !== undefined) {
+    delete quienActua.trampaDisparada;
+    return castigoRestriccion(p, nivel);
+  }
   if (!mantener && !reaccion && id !== ID_ESQUIVA && id !== ID_BLOQUEO) {
     // Una invocación actúa con las acciones de su invocador (tecnicas-invocaciones.md).
     const m = gastarAccion(quienActua);

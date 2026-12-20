@@ -52,7 +52,6 @@ const LOS_APLICA_CLAUDE = new Set([
   "de reducción de velocidad al enemigo enfocado",
   "de reducción de velocidad e inmovilización",
   "de reducción de velocidad en denki-mizu",
-  "de reducción de velocidad en vuelo",
   "de reducción de velocidad mientras estén dentro.",
   "de reducción de velocidad por parálisis",
   "de resistencia al sangrado",

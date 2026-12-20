@@ -12,7 +12,7 @@ export { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, conPendiente, controla
 export type { Combate, EfectoActivo, Escena, EstadoSenjutsu, Iniciativa, ModoSennin, MomentoEscena, Nube, Participante, Pendiente, TamanoCombate, TecnicaLanzada, Visibilidad } from "./combate/base.js";
 export { DAÑO, abrazoDe, aplicarPasivasPermanentes, atributosEnCombate, aumentoDeMantenida, bonoVentajaElemental, bonosDeFicha, buscarParticipante, cambiarTamano, dañoSi, delBandoPJ, empezarCombate, ganaComparativa, inmovilizacion, motivoInmovilizado, motivoKawarimi, motivoSoloDefensa, nivelIntensidad, nuevoParticipante, posturaVale, potencialEsquiva, rasgoActivo, reduccionDeteccion, resistenciaBloqueo, tieneVentajaElemental } from "./combate/preparar.js";
 export type { ClaseBono, DatosLuchador, NivelIntensidad } from "./combate/preparar.js";
-export { COLORES_PILDORA, PASIVAS_DE_ESCENA, cambiarEscena, dañoDe, gastarRecurso, motivoPildora, prepararEscena, prepararRecursos, recuperarRecurso, resistenciaDe, tieneVentajaVelocidad, tomarPildora } from "./combate/medidores.js";
+export { COLORES_PILDORA, PASIVAS_DE_ESCENA, ajustarEscena, cambiarEscena, dañoDe, gastarRecurso, motivoPildora, prepararEscena, prepararRecursos, recuperarRecurso, resistenciaDe, tieneVentajaVelocidad, tomarPildora } from "./combate/medidores.js";
 export type { NombreRecurso } from "./combate/medidores.js";
 export { cumpleCondicion, declaradaIgnoraCooldown, desactivarMantenida, desactivarTecnica, gratisPorEspecialidad, motivoCooldown, motivoDeclaradas, ponerNube, reduccionVision, reforzarPorEspecialidades, registrarTecnica, reglasDe, visionDeEscena } from "./combate/tecnicas.js";
 export { atacarEnjambres, contraataquesDeFicha, curar, efectosAlCuerpo, empujeDe, estaInconsciente, liberar, resolverAtaque } from "./combate/ataque.js";
@@ -28,3 +28,7 @@ export type { AccionSenjutsu } from "./combate/senjutsu.js";
 export { accionesMaximas, cambiarRespiracion, castigoRestriccion, enPie, expulsarInfeccion, gastarAccion, gastarHide, intentarHuir, topeRestriccion } from "./combate/acciones.js";
 export { abrazoDeInvocacion, caparazonDeInvocacion, desinvocar, golpeDeInvocacion, invocar, quienPaga, retirarInvocaciones } from "./combate/invocaciones.js";
 export { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe, resistenciaA, resistenciasDeFicha } from "./combate/resistencias.js";
+export { ALCANCE_CUERPO, ALTURA_CUERPO, apuntarKorin, distanciaASombra, bajoElAguaDe, caparazon, describirEscenario, distanciaEntre, efectosPorPosicion, empujar, enAgua, enCueva, enVuelo, metrosPorSegundo, mirarA, momentoDe, motivoRequisito, mover, noLlega, obstaculoEntre, posicionEntre, prepararEscenario, rangoDe, sombraEn, sombrasDelSol, velocidadEnVuelo, ventajaPorPosicion } from "./combate/posiciones.js";
+export type { Colocacion, DireccionSol, ElementoMapa, Mapa, Posicion, Punto, TipoElemento } from "./combate/posiciones.js";
+export { ID_SENRYAKU, accionesParaTrampa, activarTrampa, colocarTrampa, pisarTrampas, quitarTetsubishi, sigiloDeTrampa, trampaDescubierta, trampasAlFinal, tirarEmboscada } from "./combate/trampas.js";
+export type { CargaTrampa, Salto, Trampa } from "./combate/trampas.js";
