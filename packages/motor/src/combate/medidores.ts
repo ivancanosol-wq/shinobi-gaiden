@@ -11,7 +11,7 @@ import { quitarEfecto } from "./ataque.js";
 import { type Combate, type EfectoActivo, type Escena, type MomentoEscena, type Participante, type TecnicaLanzada, type Visibilidad } from "./base.js";
 import { BONOS, DURACION_BONO, atributosEnCombate, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, tipoNoDaño, valorDe } from "./preparar.js";
 import { elementoLanzada, modoArmaDe } from "./resistencias.js";
-import { desactivarMantenida, visionDeEscena } from "./tecnicas.js";
+import { desactivarMantenida, formulaDe, visionDeEscena } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
 // ---------------------------------------------------------------------------
 // Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026)
@@ -118,7 +118,7 @@ export function usarRecursos(p: Participante, t: TecnicaLanzada, mantiene: boole
  *   Suiton, Taijutsu y armas empuñadas; con Same No Yūgō (HOSH102E) y el Samehada No Hifu
  *   (HOSH001R) mantenido, el doble.
  */
-export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B"];
+export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B", "SARU101B"];
 export function prepararEscena(p: Participante, bases: { id: string; efectos: EfectoCalculado[] }[]): void {
   const de = bases.filter((x) => PASIVAS_DE_ESCENA.includes(x.id));
   // Kemukan (IBUR101B): el Iburi ve a través del humo.
@@ -157,6 +157,7 @@ export function ajustarEscena(c: Combate, p: Participante): string[] {
   }
   if (v.size) p.visionEscena = [...v];
   else delete p.visionEscena;
+  avisos.push(...ajustarVoluntad(c, p));
   if (!p.deEscena) return avisos;
   const previa = p.efectos.find((e) => e.nombre === "Escena");
   const hosh = p.deEscena.find((x) => x.id === "HOSH101B");
@@ -175,6 +176,44 @@ export function ajustarEscena(c: Combate, p: Participante): string[] {
   }
   avisos.push(...hinoiri(c, p));
   return avisos;
+}
+
+/**
+ * Voluntad de Fuego (Hi No Ishi, SARU101B; Ivan, 20-12-2026). Si el Sarutobi lucha en defensa de
+ * Konoha o en una misión de guerra por Konoha (lo marca el narrador en la escena), suma [MCCKx1]
+ * al Daño de cada golpe y resta [MCCKx1] a cada golpe que recibe; si además protege algo, otra
+ * vez. Hi No Ishi No Keishō (SARU202E): los aliados que nombre el narrador, si defienden Konoha o
+ * protegen algo, lo aplican una vez más con su propio [MCCKx1]; no se acumula. Si el Sarutobi
+ * muere, sigue mientras quien lo mató siga en el combate. El del Kage (toda la aldea) es narrado.
+ */
+export const LIMITE_KEISHO: Record<string, number> = { academia: 1, genin: 1, chunin: 2, jonin: 3 };
+export function vecesHiNoIshi(c: Combate, p: Participante): number {
+  if (!p.deEscena?.some((x) => x.id === "SARU101B")) return 0;
+  const esta = (l?: string[]) => (l ?? []).some((n) => n.toLowerCase() === p.nombre.toLowerCase());
+  if (!esta(c.escena?.konoha)) return 0;
+  return esta(c.escena?.protegen) ? 2 : 1;
+}
+/** El Sarutobi que le extiende el Keishō, si lo hay y sigue valiendo. */
+function sarutobiDelKeisho(c: Combate, p: Participante): Participante | undefined {
+  if (!(c.escena?.keisho ?? []).some((n) => n.toLowerCase() === p.nombre.toLowerCase())) return undefined;
+  const esta = (l?: string[]) => (l ?? []).some((n) => n.toLowerCase() === p.nombre.toLowerCase());
+  if (!esta(c.escena?.konoha) && !esta(c.escena?.protegen)) return undefined;
+  return c.participantes.find((s) => {
+    if (s === p || delBandoPJ(c, s) !== delBandoPJ(c, p) || !(s.especialidades ?? []).includes("SARU202E")) return false;
+    if (s.vida > 0) return vecesHiNoIshi(c, s) > 0;
+    // Muerto: mientras los aliados se enfrenten al responsable de su muerte.
+    const quien = s.golpeadoPor ? buscarParticipante(c, s.golpeadoPor) : undefined;
+    return !!quien && quien.vida > 0 && !quien.escapado;
+  });
+}
+export function ajustarVoluntad(c: Combate, p: Participante): string[] {
+  const veces = vecesHiNoIshi(c, p) + (sarutobiDelKeisho(c, p) ? 1 : 0);
+  const valor = veces * formulaDe(p, "[MCCKx1]");
+  if ((p.voluntad ?? 0) === valor) return [];
+  const antes = p.voluntad ?? 0;
+  if (valor > 0) p.voluntad = valor;
+  else delete p.voluntad;
+  return [valor > 0 ? `${p.nombre}: Voluntad de Fuego, +${valor} de Daño y −${valor} a cada golpe que recibe.` : antes ? `${p.nombre} pierde la Voluntad de Fuego.` : ""].filter(Boolean);
 }
 
 /** Hinoiri: al bajar del 75 % del Chakra, una vez por combate. */
@@ -212,6 +251,10 @@ export function aplicarEscena(p: Participante, t: TecnicaLanzada, c?: Combate): 
       }
       notas.push(`${t.nombre} ${NOMBRE_MOMENTO[m]}: ${quedan.length ? quedan.join(", ") : "sin efecto Hiru ni Yoru"}.`);
     }
+  }
+  if (p.voluntad && dañoDe(t) > 0) {
+    t.efectos.push({ valor: p.voluntad, tipo: "de Daño" });
+    notas.push(`Voluntad de Fuego: +${p.voluntad} de Daño`);
   }
   const hosh = p.deEscena?.find((x) => x.id === "HOSH101B");
   if (hosh && bajoElAguaDe(c, p) && dañoDe(t) > 0) {

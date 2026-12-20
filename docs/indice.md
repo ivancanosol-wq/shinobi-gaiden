@@ -245,6 +245,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 19 de diciembre (motor, trampas y emboscadas):** trampas en el escenario con dueño, zona, carga y activación (al pisar o a distancia); un turno para ponerlas, tantas como munición del Kit; Sigilo de la víctima contra la trampa y golpe inadvertido; Tetsubishi que se clavan cada turno; emboscada sin iniciativa, con Sigilo del que llega contra el oculto (normas 13.12).
 
+**Decisión del 20 de diciembre (motor, Voluntad de Fuego):** Hi No Ishi (Sarutobi) suma [MCCKx1] al Daño y resta [MCCKx1] a cada golpe recibido defendiendo Konoha, el doble protegiendo algo; Hi No Ishi No Keishō, a los aliados según el rango, también tras su muerte contra el asesino; el del Kage, narrado (normas 14).
+
 **Decisión del 19 de diciembre (motor, técnicas que dejan quieto):** el motor no deja moverse a quien mantiene una técnica que lo exige ni, el resto del turno, a quien usa una que pide estar quieto (Kagemane sin Junbi, meditar con Senjutsu…); Kakuremino se deshace al moverse (normas 13.11).
 
 **Decisión del 19 de diciembre (ritmo del narrador):** la 1.11 lleva cinco ejemplos de bien y mal sacados de una partida real, y el narrador recibe un recordatorio corto de la 1.11 detrás del último mensaje del jugador. Lo que escribe el jugador no se repite ni se reescribe (se sigue desde ahí) y no se inventa nada del PJ.

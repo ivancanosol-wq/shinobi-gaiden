@@ -190,6 +190,12 @@ export interface Participante {
   trampaDisparada?: number;
   /** Kōrin lanzado: su Rango se suma al Kagemane de ese turno si empieza en una sombra. */
   korin?: { rango: number; turno: number };
+  /** Voluntad de Fuego: lo que suma a su Daño y resta a cada golpe que recibe (medidores.ts). */
+  voluntad?: number;
+  /** Último que le atacó (para el Keishō tras la muerte del Sarutobi). */
+  golpeadoPor?: string;
+  /** Rango shinobi (genin, chunin, jonin, tokubetsu, anbu, kage): límite del Keishō. */
+  rango?: string;
   /** Suika No Jutsu (Hōzuki): amortigua el siguiente golpe físico de este turno con Hidratación. */
   amortigua?: { valor: number; cada: number };
   /** Píldoras Akimichi tomadas en este combate (verde, amarilla, roja; Sanshoku No Ganyaku). */
@@ -266,6 +272,12 @@ export interface Escena {
   bajoElAgua?: boolean;
   /** Niebla o humo denso en el campo. */
   niebla?: "niebla" | "humo" | null;
+  /** Voluntad de Fuego (SARU101B, Ivan 20-12-2026): quiénes luchan en defensa de Konoha o en una misión de guerra por Konoha. */
+  konoha?: string[];
+  /** Quiénes, además, protegen algo (el Hi No Ishi se aplica otra vez). */
+  protegen?: string[];
+  /** Hi No Ishi No Keishō (SARU202E): aliados a los que un Sarutobi extiende su Voluntad de Fuego. */
+  keisho?: string[];
 }
 
 /** Un ataque lanzado contra alguien que todavía no se ha enfrentado con su reacción. */
