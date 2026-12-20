@@ -7,14 +7,14 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { sangrar } from "./acciones.js";
-import { conPendiente, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
+import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
 import { quitarTorpeza, reflejar } from "./comparativas.js";
 import { darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
-import { NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
+import { NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
-import { caparazon, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
+import { caparazon, distanciaEntre, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
@@ -365,8 +365,28 @@ export function resolverAtaque(
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
   if (!a || !o) return resolverUltima(c, nombreAtacante, nombreObjetivo, defensa);
+  // Senpō: Hakkei (SPGT303E; Ivan, 20-12-2026): «Mitad de Daño a los Lados». Tras el objetivo,
+  // quienes estén a 3 m o menos de él reciben, cada uno como golpe aparte, la mitad del Daño y nada más.
+  const p = pendienteDe(c, a, opciones.tecnica);
+  if (p && p.resueltoContra.length && !p.resueltoContra.includes(o.nombre) && A_LOS_LADOS.test(p.tecnica.efectos.map((e) => normal(e.tipo)).join("|"))) {
+    const primero = buscarParticipante(c, p.resueltoContra[0]!);
+    if (o === a) return { motivo: `${p.tecnica.nombre} no alcanza a quien la lanza.` };
+    if (primero?.pos && o.pos && distanciaEntre(primero.pos, o.pos) > LADOS_HAKKEI + 0.05) {
+      return { motivo: `${o.nombre} está a ${Math.round(distanciaEntre(primero.pos, o.pos) * 10) / 10} m de ${primero.nombre}: la onda de ${p.tecnica.nombre} solo llega a ${LADOS_HAKKEI} m.` };
+    }
+    const entera = p.tecnica;
+    p.tecnica = { ...entera, efectos: entera.efectos.filter((e) => e.valor !== null && esDaño(e.tipo)).map((e) => ({ ...e, valor: Math.floor(e.valor! / 2) })) };
+    try {
+      return conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
+    } finally {
+      entera.golpesDados = p.tecnica.golpesDados;
+      p.tecnica = entera;
+    }
+  }
   return conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
 }
+const A_LOS_LADOS = /mitad de dano a los lados/;
+export const LADOS_HAKKEI = 3;
 
 export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
   const atq = buscarParticipante(c, nombreAtacante);

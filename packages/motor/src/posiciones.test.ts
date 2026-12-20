@@ -20,6 +20,7 @@ import {
   cargarTaiAtari,
   type TecnicaLanzada,
 } from "./combate.js";
+import { anotarDeclaracion } from "./turnos.js";
 
 // Posiciones y escenario (Ivan, 19-12-2026).
 const cuerpo = { salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 };
@@ -39,6 +40,18 @@ const combate = (renEn: { x: number; y: number }) => {
 };
 
 describe("posiciones y escenario", () => {
+  it("Senpō: Hakkei (SPGT303E): entero al objetivo, la mitad del Daño a quien esté a 3 m o menos de él", () => {
+    const c = empezarCombate(pj, [ren, { ...ren, nombre: "Kai" }, { ...ren, nombre: "Lejos" }]);
+    prepararEscenario(c, { posiciones: [{ nombre: "Shikaku", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 1 }, { nombre: "Kai", x: 2, y: 2 }, { nombre: "Lejos", x: 0, y: 9 }], elementos: [] });
+    const t = buscarParticipante(c, "Shikaku")!;
+    registrarTecnica(t, tec("SPGT303E", "Senpō: Hakkei", "Especialidad", 5, [[40, "de Daño"], [6, "de Inmovilización"], [null, "Mitad de Daño a los Lados"]]), { combate: c });
+    anotarDeclaracion(c, t);
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ daño: 40 });
+    const kai = resolverAtaque(c, "Shikaku", "Kai", "ninguna");
+    expect(kai).toMatchObject({ daño: 20 });
+    expect(buscarParticipante(c, "Kai")!.efectos.some((e) => e.nombre === "Inmovilización")).toBe(false);
+    expect(resolverAtaque(c, "Shikaku", "Lejos", "ninguna")).toHaveProperty("motivo");
+  });
   it("Tentai Kage (SHOK203E): zona que va con quien la lanza, sin niebla, +Daño Hiru de día y rivales sin ocultarse de noche", () => {
     const c = combate({ x: 0, y: 30 });
     const t = buscarParticipante(c, "Shikaku")!;
