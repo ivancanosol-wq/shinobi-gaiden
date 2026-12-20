@@ -18,6 +18,7 @@ import {
   noLlega,
   posicionEntre,
   prepararEscenario,
+  sigiloPorPosicion,
   alLiberarse,
   escenarioDe,
   listaDeEscenarios,
@@ -604,7 +605,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'tirada_sigilo',
       description:
-        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. moverse: true si lo que hace oculto es moverse, sin técnica: en combate gasta 1 de sus 3 acciones (Ivan, 18-12-2026); con técnica, la acción ya la gasta la técnica. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 natural del buscador siempre detecta). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu o sensorial del buscador que no esté ya mantenido en el combate (lo mantenido y la Postura Defensiva activada un turno antes los suma el motor); 0 si nada.',
+        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. En combate, con escenario, el motor mira la última técnica de «personaje» (lánzala antes) y si el buscador le ve de frente o de espaldas: Uso De Herramientas y Kaze No Kage restan de frente; Reikyori Mizudeppō suma por la espalda a quemarropa. moverse: true si lo que hace oculto es moverse, sin técnica: en combate gasta 1 de sus 3 acciones (Ivan, 18-12-2026); con técnica, la acción ya la gasta la técnica. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 natural del buscador siempre detecta). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu o sensorial del buscador que no esté ya mantenido en el combate (lo mantenido y la Postura Defensiva activada un turno antes los suma el motor); 0 si nada.',
       input_schema: esquema({ personaje: { type: 'string' }, buscador: { type: 'string' }, reduccion: { type: 'integer' }, moverse: { type: 'boolean' } }, ['personaje', 'buscador', 'reduccion']),
       strict: true,
     },
@@ -644,13 +645,15 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador'), c.turno) : 0;
       // Reducción de Visión del buscador: resta a su tirada para descubrir; al ocultarse él, no cuenta (Ivan, 16-12-2026).
       const vision = c ? reduccionVision(participante(c, d.buscador, 'buscador')) : 0;
-      const r = tiradaSigilo(oculto.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision));
+      // De frente o por la espalda, con la técnica que hace oculto (Ivan, 20-12-2026).
+      const porPosicion = c ? sigiloPorPosicion(c, participante(c, d.personaje, 'personaje'), participante(c, d.buscador, 'buscador')) : { valor: 0, notas: [] };
+      const r = tiradaSigilo(oculto.valor + porPosicion.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision));
       // Si pasa inadvertido, el buscador tiene la diferencia menos de Esquiva contra su siguiente golpe (Ivan, 18-12-2026).
       if (c && !r.detectada) marcarSorpresa(c, oculto.nombre, busca.nombre, r.oculto - r.busca);
       if (c) await guardarCombate(ctx, c);
       return {
         ...(c && !r.detectada ? { sorpresa: `Si ${oculto.nombre} golpea a ${busca.nombre} este turno, ${busca.nombre} tiene ${r.oculto - r.busca} menos de potencial de Esquiva contra ese golpe.` } : {}),
-        oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo} = ${r.oculto}`,
+        oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo}${porPosicion.notas.length ? ` (${porPosicion.notas.join('; ')})` : ''} = ${r.oculto}`,
         buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión)` : ''} = ${r.busca}`,
         resultado: r.detectada ? 'Detectada' : 'Indetectable',
       };

@@ -546,6 +546,38 @@ export function efectosPorPosicion(t: TecnicaLanzada, pos: Posicion, daño: numb
   return [];
 }
 
+/**
+ * Sigilo de frente o por la espalda (Ivan, 20-12-2026): lo que cambia el Sigilo de quien se
+ * oculta según por dónde le ve el que busca, con la última técnica que ha lanzado.
+ * - «[X] de Sigilo al usarlo de frente» (Uso De Herramientas, BUKI003R): solo de frente.
+ * - Kaze No Kage (FUUT103E) con el Reppūshō (FUUT001R): [MDES-6] de Sigilo para la Ejecución, si le ven de frente.
+ * - Reikyori Mizudeppō (HOZU301E) con el Mizudeppō (HOZU003R) a quemarropa (lo que cubre en un
+ *   segundo): [MDESx1] de Sigilo contra quien está desprevenido o le da la espalda.
+ * De frente = el que busca no le da la espalda (más de 135° de donde mira). Sin escenario, nada.
+ */
+export function sigiloPorPosicion(c: Combate, oculto: Participante, busca: Participante): { valor: number; notas: string[] } {
+  const t = oculto.ultima;
+  if (!t || !c.mapa || !oculto.pos || !busca.pos) return { valor: 0, notas: [] };
+  const pos = posicionEntre(c, oculto, busca);
+  const espalda = !!pos.espalda;
+  const notas: string[] = [];
+  let valor = 0;
+  const sumar = (v: number, nota: string) => {
+    if (!v) return;
+    valor += v;
+    notas.push(`${nota}: ${v > 0 ? "+" : ""}${v}`);
+  };
+  if (!espalda) {
+    for (const e of t.efectos) if (e.valor !== null && /^de sigilo al usarlo de frente$/.test(normal(e.tipo))) sumar(e.valor, `${t.nombre} de frente`);
+    if (t.id === "FUUT001R" && (oculto.especialidades ?? []).includes("FUUT103E")) sumar(formulaDe(oculto, "MDES-6"), "Kaze No Kage: le ven ejecutarlo de frente");
+  }
+  const desprevenido = busca.sorpresa?.de === oculto.nombre;
+  if (t.id === "HOZU003R" && (oculto.especialidades ?? []).includes("HOZU301E") && (espalda || desprevenido) && (pos.distancia ?? Infinity) <= metrosPorSegundo(oculto)) {
+    sumar(formulaDe(oculto, "MDESx1"), `Reikyori Mizudeppō ${espalda ? "por la espalda" : "contra un desprevenido"}`);
+  }
+  return { valor, notas };
+}
+
 /** Kame Koukaku (INTO301E): reduce el daño por la espalda en [MCCKx3] y el frontal en [MCCKx2]. */
 export function caparazon(p: Participante, espalda: boolean): number {
   if (!p.mantenidas.some((m) => m.id === "INTO301E")) return 0;

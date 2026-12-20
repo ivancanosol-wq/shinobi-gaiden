@@ -879,6 +879,7 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 ### 13.6 Sigilo y Hide
 
 - **Acción sigilosa y búsqueda:** se resuelven con `tirada_sigilo`, Sigilo contra Sigilo (decisión de Ivan, 12-12-2026): 1d20 + Sigilo del oculto contra 1d20 + Sigilo del que busca. Si el que busca saca menos, la acción pasa inadvertida; si iguala o supera, se detecta. En combate todos están atentos sin buscar: el rival es aquel contra quien va la acción (si pueden notarla varios, el de más Sigilo). Fuera de combate, quien vigila o busca (un NPC guardado con `combate`).
+- **De frente o por la espalda** (Ivan, 20-12-2026): con escenario, `tirada_sigilo` mira la última técnica de quien se oculta y por dónde le ve el que busca: Uso De Herramientas resta su Sigilo de frente; Kaze No Kage, al ejecutar el Reppūshō de frente; Reikyori Mizudeppō suma [MDESx1] a quemarropa contra quien da la espalda o está desprevenido. La técnica se lanza antes con `usar_tecnica` o `tecnica_npc`.
 - **Hide del usuario:** el usuario declara que tiene una acción oculta y la escribe marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Un Hide por turno, cuenta como una de las 3 acciones y el chakra se paga al declararlo.
 - **Hide de Claude:** Claude avisa de que un NPC hace algo oculto sin contarlo, y lo revela cuando toque.
 - Si la tirada de Sigilo falla y la acción implicaba un Hide, se revela.
@@ -1189,6 +1190,8 @@ Decisión del 19 de diciembre (motor, escenario y posiciones, 13.11): al empezar
 Decisión del 19 de diciembre (motor, trampas y emboscadas, 13.12): las trampas son puntos del escenario con dueño, zona, carga y activación; ponerlas cuesta un turno (2 segundos con Senryaku No Ura), tantas como munición del Kit; saltan al pisarlas (Sigilo de la víctima contra la trampa) o a distancia desde el turno siguiente, y el golpe es inadvertido; los Tetsubishi se clavan cada turno en la zona. En una emboscada no hay iniciativa: el que llega tira Sigilo contra el oculto.
 
 Decisión del 20 de diciembre (motor, Voluntad de Fuego, 14): Hi No Ishi suma [MCCKx1] al Daño y lo resta a cada golpe recibido al defender Konoha (el doble si protege algo); el Keishō lo extiende a los aliados según el rango, también tras la muerte del Sarutobi contra su asesino; el del Kage, narrado.
+
+Decisión del 20 de diciembre (Sigilo de frente o por la espalda, 13.6): el motor suma o resta el Sigilo de las técnicas que dependen de por dónde se ve al que se oculta (Uso De Herramientas, Kaze No Kage, Reikyori Mizudeppō).
 
 Decisión del 20 de diciembre (lugares y entablar, 13.5 y 13.11): biblioteca de lugares de cada aldea (los mismos de aldea para todas y los propios de cada una) y de fuera, en `lore` 8.7, con su terreno en el motor; al narrador, cada turno, el lugar va por su nombre. Entablar Taijutsu mide la distancia al resolver, tras la reacción del otro (Velocidad/2 de quien entabla), y alejarse lo rompe solo.
 
