@@ -20,7 +20,7 @@
  *
  * Con las posiciones, el motor sabe solo la distancia y si un golpe llega por la espalda:
  * - Rango: la técnica con «[X] de Rango» (o «de Alcance») en su Efecto, con sus mejoras, no
- *   llega más allá de X metros (Kagemane No Jutsu). El «Radio» de un área lo narra Claude.
+ *   llega más allá de X metros (Kagemane No Jutsu). El «Radio» de un área lo comprueba resolverAtaque (ataque.ts).
  * - Cuerpo a cuerpo (Taijutsu y armas empuñadas): hay que estar a 2 m o menos (decisión mía),
  *   salvo la técnica que diga su propia distancia (Erubō, 10 m).
  * - Kurēn Rendan (TAJU201E), a menos de 2 m, ventaja de Velocidad; Erubō (YOTS202E), siempre

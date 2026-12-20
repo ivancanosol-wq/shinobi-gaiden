@@ -10,7 +10,7 @@ import { sangrar } from "./acciones.js";
 import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
 import { quitarTorpeza, reflejar } from "./comparativas.js";
 import { darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
-import { NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
+import { NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
@@ -368,6 +368,18 @@ export function resolverAtaque(
   // Senpō: Hakkei (SPGT303E; Ivan, 20-12-2026): «Mitad de Daño a los Lados». Tras el objetivo,
   // quienes estén a 3 m o menos de él reciben, cada uno como golpe aparte, la mitad del Daño y nada más.
   const p = pendienteDe(c, a, opciones.tecnica);
+  // Técnicas de área (Ivan, 20-12-2026): con mapa, tras el primer objetivo solo alcanzan a
+  // quien esté dentro de su Radio, contado desde el primer objetivo o desde el usuario (las
+  // que salen de él); el daño, entero a cada uno salvo que la técnica diga otra cosa.
+  const radio = p ? valorDe(p.tecnica.efectos, /^de radio$/) : 0;
+  if (p && radio > 0 && p.resueltoContra.length && !p.resueltoContra.includes(o.nombre) && o.pos) {
+    const primero = buscarParticipante(c, p.resueltoContra[0]!);
+    const desde = [primero?.pos, a.pos].filter((x): x is NonNullable<typeof x> => !!x);
+    const cerca = Math.min(...desde.map((x) => distanciaEntre(x, o.pos!)));
+    if (desde.length && cerca > radio + 0.05) {
+      return { motivo: `${o.nombre} está fuera del área de ${p.tecnica.nombre} (Radio ${radio} m): a ${Math.round(cerca * 10) / 10} m de ${primero && a.pos ? `lo más cerca (${primero.nombre} o ${a.nombre})` : (primero?.nombre ?? a.nombre)}.` };
+    }
+  }
   if (p && p.resueltoContra.length && !p.resueltoContra.includes(o.nombre) && A_LOS_LADOS.test(p.tecnica.efectos.map((e) => normal(e.tipo)).join("|"))) {
     const primero = buscarParticipante(c, p.resueltoContra[0]!);
     if (o === a) return { motivo: `${p.tecnica.nombre} no alcanza a quien la lanza.` };

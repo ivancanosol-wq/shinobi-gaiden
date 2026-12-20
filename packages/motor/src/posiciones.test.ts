@@ -40,6 +40,16 @@ const combate = (renEn: { x: number; y: number }) => {
 };
 
 describe("posiciones y escenario", () => {
+  it("técnicas de área: tras el primer objetivo, solo los que están dentro de su Radio", () => {
+    const c = empezarCombate(pj, [ren, { ...ren, nombre: "Kai" }, { ...ren, nombre: "Lejos" }]);
+    prepararEscenario(c, { posiciones: [{ nombre: "Shikaku", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 8 }, { nombre: "Kai", x: 3, y: 10 }, { nombre: "Lejos", x: 0, y: 25 }], elementos: [] });
+    const t = buscarParticipante(c, "Shikaku")!;
+    registrarTecnica(t, tec("KATO002R", "Bola de fuego", "Katon", 2, [[30, "de Daño"], [5, "de Radio"]]), { combate: c });
+    anotarDeclaracion(c, t);
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ daño: 30 });
+    expect(resolverAtaque(c, "Shikaku", "Kai", "ninguna")).toMatchObject({ daño: 30 });
+    expect(resolverAtaque(c, "Shikaku", "Lejos", "ninguna")).toMatchObject({ motivo: expect.stringMatching(/fuera del área/) });
+  });
   it("Senpō: Hakkei (SPGT303E): entero al objetivo, la mitad del Daño a quien esté a 3 m o menos de él", () => {
     const c = empezarCombate(pj, [ren, { ...ren, nombre: "Kai" }, { ...ren, nombre: "Lejos" }]);
     prepararEscenario(c, { posiciones: [{ nombre: "Shikaku", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 1 }, { nombre: "Kai", x: 2, y: 2 }, { nombre: "Lejos", x: 0, y: 9 }], elementos: [] });
