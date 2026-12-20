@@ -425,7 +425,10 @@ async function peticionSesion(
   // El estado del combate cambia cada turno: va siempre, el último, y no se guarda.
   const textoCombate = combate ? `<combate>\n${textoCombateParaNarrador(combate)}\n</combate>` : '';
   // El recordatorio de ritmo (normas 1.11) va siempre el último y no se guarda con la respuesta.
-  const contexto = [nuevo?.texto, textoCombate, terminada ? notaParaNarrador(terminada) : '', RECORDATORIO_RITMO].filter(Boolean).join('\n\n');
+  // Marcas <vinculo> de la respuesta anterior que el motor rechazó (se dicen una vez).
+  const avisos = Array.isArray(m?.estado.avisosMarcas) ? (m!.estado.avisosMarcas as string[]) : [];
+  const textoAvisos = avisos.length ? `<avisos_marcas>\n${avisos.join('\n')}\n</avisos_marcas>` : '';
+  const contexto = [nuevo?.texto, textoCombate, terminada ? notaParaNarrador(terminada) : '', textoAvisos, RECORDATORIO_RITMO].filter(Boolean).join('\n\n');
   // Turnos por el motor (Ivan, 18-12-2026): si ya había combate, en esta respuesta se cierra un turno.
   const respuesta: RespuestaEnCurso = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, cerrar: Boolean(combate), cerrado: false };
   const ctxHerramientas = { sesion: ctx.sesion, partida: ctx.partida, estado, rutaDocs: ctx.rutaDocs, respuesta };
@@ -502,7 +505,6 @@ const STRICT = new Set([
   'cambiar_vida_chakra',
   'aplicar_curacion',
   'terminar_mision',
-  'cambiar_vinculo',
   'cambiar_bingo',
   'muerte_del_pj',
 ]);
