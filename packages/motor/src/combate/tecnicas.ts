@@ -192,6 +192,22 @@ export function darMejoras(p: Participante, t: TecnicaLanzada, mantiene: boolean
   return notas;
 }
 
+/**
+ * Sennin Perfecto (SENJ102E; Ivan, 20-12-2026): «x2 al Daño del Senjutsu». En Modo Perfecto,
+ * el Daño de sus técnicas de Senjutsu (SENJ y las Senpō, SP**) se dobla: base, mejoras y bonos.
+ */
+export const ES_SENJUTSU = /^(SENJ|SP[A-Z]{2})\d{3}[A-Z]$/;
+export function doblarSenjutsu(p: Participante, t: TecnicaLanzada): string[] {
+  if (p.senjutsu?.modo !== "perfecto" || !ES_SENJUTSU.test(t.id.replace(/:.*$/, ""))) return [];
+  let antes = 0;
+  t.efectos = t.efectos.map((e) => {
+    if (e.valor === null || !esDaño(e.tipo)) return e;
+    antes += e.valor;
+    return { ...e, valor: e.valor * 2 };
+  });
+  return antes > 0 ? [`Sennin Perfecto: Daño del Senjutsu x2 (${antes} → ${antes * 2})`] : [];
+}
+
 export function registrarTecnica(
   p: Participante,
   t: TecnicaLanzada,
@@ -206,6 +222,7 @@ export function registrarTecnica(
     ...aplicarDeclaradas(p, t, con),
     ...reforzarPorEspecialidades(p, t),
     ...sumarBonos(p, t, opciones.combate),
+    ...doblarSenjutsu(p, t),
     ...darBonos(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
     ...darMejoras(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
     ...prepararContraataques(p, t, !!opciones.porTurno),

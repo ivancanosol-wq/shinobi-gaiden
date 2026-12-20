@@ -945,6 +945,20 @@ describe("daño que solo cuenta en un caso (patrones 8 a 11)", () => {
   });
 });
 
+describe("Sennin Perfecto (SENJ102E)", () => {
+  it("dobla el Daño de las técnicas de Senjutsu, no el de las demás ni sus otros efectos", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t] = c.participantes;
+    t!.senjutsu = { puntos: 10, modo: "perfecto", reserva: 300 };
+    const hakkei = tec("SPGT303E", "Senpō: Hakkei", "Especialidad", 5, [[40, "de Daño"], [6, "de Inmovilización"]]);
+    expect(registrarTecnica(t!, hakkei).join()).toMatch(/Sennin Perfecto/);
+    expect(hakkei.efectos).toEqual([{ valor: 80, tipo: "de Daño" }, { valor: 6, tipo: "de Inmovilización" }]);
+    const golpe = tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[10, "de Daño"]]);
+    registrarTecnica(t!, golpe);
+    expect(golpe.efectos).toEqual([{ valor: 10, tipo: "de Daño" }]);
+  });
+});
+
 describe("bonos de Daño a otras técnicas (patrón 12)", () => {
   it("propios, de aliados por ofensivas, del campo y la marca de Yoichi", () => {
     const c = empezarCombate(pj, [ren]);
