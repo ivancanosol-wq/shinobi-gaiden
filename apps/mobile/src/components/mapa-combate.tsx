@@ -59,6 +59,10 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
     xs.push(t.x - t.radio, t.x + t.radio);
     ys.push(t.y - t.radio, t.y + t.radio);
   }
+  for (const a of mapa.areas ?? []) {
+    xs.push(a.x - a.radio, a.x + a.radio);
+    ys.push(a.y - a.radio, a.y + a.radio);
+  }
   const alcance = alcanceDe(mapa);
   if (onToque && mapa.tu && alcance > 0) {
     xs.push(mapa.tu.x - alcance, mapa.tu.x + alcance);
@@ -150,6 +154,18 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
             strokeLinecap="round"
           />
         ))}
+        {(mapa.areas ?? []).map((a, i) => (
+          <Circle
+            key={`a${i}`}
+            cx={a.x}
+            cy={Y(a.y)}
+            r={a.radio}
+            fill={a.rival ? colores.error : paleta.acento}
+            fillOpacity={0.12}
+            stroke={a.rival ? colores.error : paleta.acento}
+            strokeWidth={k * 0.12}
+          />
+        ))}
         {mapa.trampas.map((t, i) => (
           <Circle
             key={`t${i}`}
@@ -212,6 +228,7 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
       <Text style={[texto.suave, styles.leyenda]}>
         {mapa.lugar ? `${mapa.lugar} · ` : ''}Cuadrícula de {PASO_REJILLA} m{mapa.sol ? ` · sol al ${mapa.sol}` : ''}
         {mapa.trampas.length ? ' · trampas en discontinua' : ''}
+        {mapa.areas?.length ? ' · áreas sombreadas' : ''}
       </Text>
     </View>
   );

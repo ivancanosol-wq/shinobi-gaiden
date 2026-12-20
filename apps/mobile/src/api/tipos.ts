@@ -63,6 +63,8 @@ export interface MapaPanel {
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
   posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; fuera?: boolean; sumergido?: boolean }[];
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
+  /** Técnicas de área sin resolver y zonas (Tentai Kage); puede faltar en datos antiguos. */
+  areas?: { nombre: string; x: number; y: number; radio: number; rival: boolean }[];
   /** Dónde estás y cuánto puedes moverte este turno (Velocidad/2 por segundo); motivo si no puedes. */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   tu?: { x: number; y: number; porSegundo: number; segundos: number; motivo?: string; liberable?: boolean; destino?: { x: number; y: number } };

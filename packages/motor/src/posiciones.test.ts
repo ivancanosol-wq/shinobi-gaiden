@@ -17,10 +17,11 @@ import {
   finDeTurno,
   motivoTaiAtari,
   delatadoPorAstros,
+  fijarCentro,
   cargarTaiAtari,
   type TecnicaLanzada,
 } from "./combate.js";
-import { anotarDeclaracion } from "./turnos.js";
+import { anotarDeclaracion, panelCombate } from "./turnos.js";
 
 // Posiciones y escenario (Ivan, 19-12-2026).
 const cuerpo = { salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 };
@@ -49,6 +50,26 @@ describe("posiciones y escenario", () => {
     expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ daño: 30 });
     expect(resolverAtaque(c, "Shikaku", "Kai", "ninguna")).toMatchObject({ daño: 30 });
     expect(resolverAtaque(c, "Shikaku", "Lejos", "ninguna")).toMatchObject({ motivo: expect.stringMatching(/fuera del área/) });
+  });
+  it("técnicas de área: el centro lo dice el narrador (con su Rango) o es el usuario si sale de él", () => {
+    const c = empezarCombate(pj, [ren, { ...ren, nombre: "Kai" }]);
+    prepararEscenario(c, { posiciones: [{ nombre: "Shikaku", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 8 }, { nombre: "Kai", x: 0, y: 3 }], elementos: [] });
+    const t = buscarParticipante(c, "Shikaku")!;
+    // Cae en (0, 9), a 20 m de Rango: Ren dentro, Kai fuera (también como primer objetivo).
+    registrarTecnica(t, tec("KATO002R", "Bola de fuego", "Katon", 2, [[30, "de Daño"], [3, "de Radio"], [20, "de Rango"]]), { combate: c });
+    anotarDeclaracion(c, t);
+    expect(fijarCentro(c, t, "0, 30")).toHaveProperty("motivo");
+    expect(fijarCentro(c, t, "0, 9")).toMatchObject({ resumen: expect.stringMatching(/dentro Ren/) });
+    expect(panelCombate(c).mapa?.areas).toContainEqual({ nombre: "Bola de fuego", x: 0, y: 9, radio: 3, rival: false });
+    expect(resolverAtaque(c, "Shikaku", "Kai", "ninguna")).toHaveProperty("motivo");
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ daño: 30 });
+    // A su alrededor: centrada en el usuario; Kai (3 m) dentro, Ren (8 m) fuera.
+    finDeTurno(c);
+    const giro = { ...tec("FUUT003R", "Onda de viento", "Fuuton", 2, [[20, "de Daño"], [5, "de Radio"]]), centroUsuario: true };
+    registrarTecnica(t, giro, { combate: c });
+    anotarDeclaracion(c, t);
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toHaveProperty("motivo");
+    expect(resolverAtaque(c, "Shikaku", "Kai", "ninguna")).toMatchObject({ daño: 20 });
   });
   it("Senpō: Hakkei (SPGT303E): entero al objetivo, la mitad del Daño a quien esté a 3 m o menos de él", () => {
     const c = empezarCombate(pj, [ren, { ...ren, nombre: "Kai" }, { ...ren, nombre: "Lejos" }]);

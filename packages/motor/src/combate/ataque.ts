@@ -368,18 +368,11 @@ export function resolverAtaque(
   // Senpō: Hakkei (SPGT303E; Ivan, 20-12-2026): «Mitad de Daño a los Lados». Tras el objetivo,
   // quienes estén a 3 m o menos de él reciben, cada uno como golpe aparte, la mitad del Daño y nada más.
   const p = pendienteDe(c, a, opciones.tecnica);
-  // Técnicas de área (Ivan, 20-12-2026): con mapa, tras el primer objetivo solo alcanzan a
-  // quien esté dentro de su Radio, contado desde el primer objetivo o desde el usuario (las
-  // que salen de él); el daño, entero a cada uno salvo que la técnica diga otra cosa.
-  const radio = p ? valorDe(p.tecnica.efectos, /^de radio$/) : 0;
-  if (p && radio > 0 && p.resueltoContra.length && !p.resueltoContra.includes(o.nombre) && o.pos) {
-    const primero = buscarParticipante(c, p.resueltoContra[0]!);
-    const desde = [primero?.pos, a.pos].filter((x): x is NonNullable<typeof x> => !!x);
-    const cerca = Math.min(...desde.map((x) => distanciaEntre(x, o.pos!)));
-    if (desde.length && cerca > radio + 0.05) {
-      return { motivo: `${o.nombre} está fuera del área de ${p.tecnica.nombre} (Radio ${radio} m): a ${Math.round(cerca * 10) / 10} m de ${primero && a.pos ? `lo más cerca (${primero.nombre} o ${a.nombre})` : (primero?.nombre ?? a.nombre)}.` };
-    }
-  }
+  // Técnicas de área (Ivan, 20-12-2026: «que el motor sepa de dónde sale y adónde va»): solo
+  // alcanzan a quien esté dentro de su Radio, desde el usuario («a su alrededor»), desde el
+  // centro que dijo el narrador o, si no lo dijo, desde el primer objetivo.
+  const fuera = fueraDelArea(c, a, o, p?.tecnica ?? a.ultima, p?.resueltoContra ?? []);
+  if (fuera) return { motivo: fuera };
   if (p && p.resueltoContra.length && !p.resueltoContra.includes(o.nombre) && A_LOS_LADOS.test(p.tecnica.efectos.map((e) => normal(e.tipo)).join("|"))) {
     const primero = buscarParticipante(c, p.resueltoContra[0]!);
     if (o === a) return { motivo: `${p.tecnica.nombre} no alcanza a quien la lanza.` };
@@ -398,6 +391,50 @@ export function resolverAtaque(
   return conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
 }
 const A_LOS_LADOS = /mitad de dano a los lados/;
+
+/** Áreas que salen del usuario: lo dice su texto (Ivan, 20-12-2026). */
+export const CENTRO_USUARIO = /(a su alrededor|alrededor del usuario|alrededor de s[ií] mismo|con [ée]l (como centro|siempre de epicentro|de epicentro)|se centra en el usuario|en todas direcciones)/i;
+
+/** Centro del área de una técnica: el usuario, el punto que dijo el narrador o el primer objetivo. */
+export function centroDelArea(c: Combate, a: Participante, t: TecnicaLanzada, resueltos: string[]): { x: number; y: number } | null {
+  if (t.centroUsuario) return a.pos ?? null;
+  if (t.centro) return t.centro;
+  return resueltos.length ? (buscarParticipante(c, resueltos[0]!)?.pos ?? null) : null;
+}
+function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada | null | undefined, resueltos: string[]): string | null {
+  if (!t || !o.pos || resueltos.includes(o.nombre)) return null;
+  const radio = valorDe(t.efectos, /^de radio$/);
+  if (radio <= 0) return null;
+  const centro = centroDelArea(c, a, t, resueltos);
+  if (!centro) return null;
+  const d = distanciaEntre(centro, o.pos);
+  if (d <= radio + 0.05) return null;
+  const desde = t.centroUsuario ? a.nombre : t.centro ? `(${centro.x}, ${centro.y})` : resueltos[0]!;
+  return `${o.nombre} está fuera del área de ${t.nombre}: a ${Math.round(d * 10) / 10} m de su centro (${desde}), y su Radio es ${radio} m.`;
+}
+
+/**
+ * El narrador dice dónde cae una técnica de área (`centro`: un personaje o «x, y»). Tiene que
+ * estar a su alcance si la técnica tiene Rango o Alcance; las que salen del usuario no lo necesitan.
+ */
+export function fijarCentro(c: Combate, p: Participante, centro: string): { resumen: string } | { motivo: string } {
+  const t = p.ultima;
+  if (!t) return { motivo: `${p.nombre} no ha lanzado ninguna técnica.` };
+  const radio = valorDe(t.efectos, /^de radio$/);
+  if (radio <= 0) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  if (t.centroUsuario) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
+  const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
+  const q = m ? null : buscarParticipante(c, centro.trim());
+  const punto = m ? { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) } : q?.pos;
+  if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
+  const alcance = valorDe(t.efectos, /^de (rango|alcance)$/);
+  if (alcance > 0 && p.pos && distanciaEntre(p.pos, punto) > alcance + 0.05) {
+    return { motivo: `${t.nombre} llega a ${alcance} m y ese centro está a ${Math.round(distanciaEntre(p.pos, punto) * 10) / 10} m de ${p.nombre}.` };
+  }
+  t.centro = { x: punto.x, y: punto.y };
+  const dentro = c.participantes.filter((x) => x !== p && x.pos && !x.escapado && distanciaEntre(punto, x.pos) <= radio + 0.05).map((x) => x.nombre);
+  return { resumen: `${t.nombre} cae en (${punto.x}, ${punto.y}), ${radio} m de Radio: dentro ${dentro.length ? dentro.join(", ") : "nadie"}.` };
+}
 export const LADOS_HAKKEI = 3;
 
 export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {

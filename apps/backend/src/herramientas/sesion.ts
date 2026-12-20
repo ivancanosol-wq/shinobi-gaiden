@@ -22,6 +22,8 @@ import {
   gastarRecurso,
   motivoCooldown,
   motivoDesarmado,
+  CENTRO_USUARIO,
+  fijarCentro,
   motivoTaiAtari,
   cargarTaiAtari,
   TAI_ATARI,
@@ -180,7 +182,7 @@ function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
 
 function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
+  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -1423,6 +1425,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
             required: ['segundos'],
             additionalProperties: false,
           },
+          centro: {
+            type: 'string',
+            description: 'Solo en combate, técnicas de área (con Radio) que no salen del usuario: dónde cae, un personaje o un punto «x, y». El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Las que dicen «a su alrededor» van centradas en el usuario solas.',
+          },
           sobre: {
             type: 'string',
             description: 'Solo con Tsubun / Fuyashi (ICHI301E) en combate: quién lanzó el jutsu sin resolver que cambia la palabra (Tsubun, el de un rival, como reacción; Fuyashi, el propio o el de un aliado).',
@@ -1433,6 +1439,20 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     async ejecutar(e, ...resto) {
       let r = await h.ejecutar(e, ...resto);
       const d = (e ?? {}) as Record<string, unknown>;
+      // Técnicas de área: dónde cae (Ivan, 20-12-2026), antes de moverse.
+      if (typeof d.centro === 'string' && d.centro.trim()) {
+        const c = combateDe(ctx);
+        const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
+        const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
+        if (c && yo) {
+          const f = fijarCentro(c, yo, d.centro.trim());
+          if ('motivo' in f) r = { ...base, area: `Sin centro: ${f.motivo}` };
+          else {
+            await guardarCombate(ctx, c);
+            r = { ...base, area: f.resumen };
+          }
+        }
+      }
       // Tsubun / Fuyashi (Ivan, 20-12-2026): cambian un jutsu ya lanzado, sin resolver.
       if (typeof d.sobre === 'string' && d.sobre.trim()) {
         const c = combateDe(ctx);

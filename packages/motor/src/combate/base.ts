@@ -22,6 +22,10 @@ export const ID_KAWARIMI = "DEFE101E";
 /** Lo último que ha lanzado un participante, para enfrentarlo con las defensas. */
 export interface TecnicaLanzada {
   id: string;
+  /** Técnicas de área (Ivan, 20-12-2026): sale del usuario y su Radio se cuenta desde él («a su alrededor»). */
+  centroUsuario?: boolean;
+  /** Técnicas de área: dónde cae (lo dice el narrador con `centro`). */
+  centro?: { x: number; y: number };
   nombre: string;
   /** Naturaleza: «Katon», «Taijutsu», «Yang»… */
   naturaleza: string;

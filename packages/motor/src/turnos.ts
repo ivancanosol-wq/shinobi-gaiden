@@ -19,6 +19,7 @@ import {
   metrosPorSegundo,
   motivoNoSeMueve,
   puedeLiberarse,
+  centroDelArea,
 } from "./combate.js";
 
 /**
@@ -155,9 +156,27 @@ export interface MapaPanel {
   posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; fuera?: boolean; sumergido?: boolean }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
+  /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
+  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean }[];
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   tu?: { x: number; y: number; porSegundo: number; segundos: number; motivo?: string; liberable?: boolean; destino?: { x: number; y: number } };
+}
+
+/** Técnicas de área pendientes (con su centro) y zonas que van con alguien (Tentai Kage). */
+function areasDelMapa(c: Combate): MapaPanel["areas"] {
+  const res: MapaPanel["areas"] = [];
+  for (const p of c.pendientes ?? []) {
+    const a = buscarParticipante(c, p.atacante);
+    const radio = p.tecnica.efectos.filter((e) => e.valor !== null && /^de radio$/i.test(e.tipo.trim())).reduce((s, e) => s + e.valor!, 0);
+    const centro = a && radio > 0 ? centroDelArea(c, a, p.tecnica, p.resueltoContra) : null;
+    if (a && centro) res.push({ nombre: p.tecnica.nombre, x: centro.x, y: centro.y, radio, rival: !delBandoPJ(c, a) });
+  }
+  for (const z of c.auras ?? []) {
+    const a = buscarParticipante(c, z.de);
+    if (a?.pos) res.push({ nombre: z.tecnica, x: a.pos.x, y: a.pos.y, radio: z.radio, rival: !delBandoPJ(c, a) });
+  }
+  return res;
 }
 
 export interface PanelCombate {
@@ -241,6 +260,7 @@ function mapaPanel(c: Combate): MapaPanel {
       .map((t) => ({ t, dueño: buscarParticipante(c, t.dueño) }))
       .filter(({ t, dueño }) => (dueño && delBandoPJ(c, dueño)) || t.vista)
       .map(({ t, dueño }) => ({ nombre: t.nombre, x: t.x, y: t.y, radio: t.radio, tuya: !!dueño && delBandoPJ(c, dueño) })),
+    areas: areasDelMapa(c),
     ...(pj?.pos
       ? {
           tu: {
