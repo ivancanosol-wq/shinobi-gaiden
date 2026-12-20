@@ -247,6 +247,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 20 de diciembre (motor, Voluntad de Fuego):** Hi No Ishi (Sarutobi) suma [MCCKx1] al Daño y resta [MCCKx1] a cada golpe recibido defendiendo Konoha, el doble protegiendo algo; Hi No Ishi No Keishō, a los aliados según el rango, también tras su muerte contra el asesino; el del Kage, narrado (normas 14).
 
+**Decisión del 20 de diciembre (Sigilo de frente o por la espalda):** el motor aplica el Sigilo de Uso De Herramientas, Kaze No Kage y Reikyori Mizudeppō según por dónde ve al oculto el que busca (normas 13.6).
+
 **Decisión del 20 de diciembre (lugares y entablar):** lugares de cada aldea y de fuera en lore 8.7 (aprobados por Ivan), con su terreno en el motor (`lugar` en `escenario`); entablar Taijutsu mide la distancia al resolver, tras la reacción del otro, y alejarse lo rompe (normas 13.5 y 13.11).
 
 **Decisión del 20 de diciembre (mapa del combate):** el panel de combate enseña el mapa (sin los rivales ocultos) y el jugador mueve a su PJ tocándolo, dentro de su alcance del turno; Claude lo recibe ya hecho (normas 13.11).

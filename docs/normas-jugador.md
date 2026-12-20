@@ -701,6 +701,7 @@ Puedes aprender todas sus técnicas que quieras.
 
 - **Acción sigilosa:** Sigilo contra Sigilo. El que se oculta tira 1d20 + su Sigilo y el rival que podría notarlo tira 1d20 + su Sigilo. Si el rival saca **menos**, la acción es indetectable; si **iguala o supera**, es detectada. En combate todos están atentos: el rival es aquel contra quien va la acción, sin que tenga que buscar. Así, un Jōnin descubre mucho mejor que un Genin.
 - **Búsqueda:** al final de su turno, quien sospeche que hay alguien oculto hace la misma tirada enfrentada; si iguala o supera al oculto, lo detecta.
+- **De frente o por la espalda:** algunas técnicas cambian tu Sigilo según por dónde te ve el rival (Uso De Herramientas y Kaze No Kage restan de frente; Reikyori Mizudeppō suma a quemarropa contra quien te da la espalda). Lo calcula el motor con el mapa.
 - **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Un Hide por turno, cuenta como una de las 3 acciones y el chakra se paga al declararlo.
 - **Hide de Claude:** Claude avisa de que un NPC hace algo oculto sin contarlo, y lo revela cuando toque.
 - Si la tirada de Sigilo falla y la acción implicaba un Hide, se revela.

@@ -8,6 +8,8 @@ import {
   finDeTurno,
   mover,
   moverPJ,
+  mirarA,
+  sigiloPorPosicion,
   alLiberarse,
   prepararEscenario,
   quitarTetsubishi,
@@ -155,5 +157,35 @@ describe("el jugador mueve a su PJ en el mapa", () => {
     buscarParticipante(c, "Shikaku")!.agarradoPor = "Ren";
     expect(moverPJ(c, { x: 3, y: 0 })).toHaveProperty("motivo");
     expect(panelCombate(c).mapa!.tu!.liberable).toBeUndefined();
+  });
+});
+
+describe("Sigilo de frente o por la espalda (Ivan, 20-12-2026)", () => {
+  const lanzada = (id: string, nombre: string, efectos: { tipo: string; valor: number }[] = []) =>
+    ({ id, nombre, naturaleza: "Bukijutsu", nivel: 0, coste: 0, efectos: efectos.map((e) => ({ ...e, formula: "" })) }) as never;
+
+  it("Uso De Herramientas resta de frente y no por la espalda", () => {
+    const c = combate();
+    const pj = buscarParticipante(c, "Shikaku")!;
+    const ren = buscarParticipante(c, "Ren")!;
+    pj.ultima = lanzada("BUKI003R", "Uso De Herramientas", [{ tipo: "de Sigilo al usarlo de frente", valor: -7 }]);
+    mirarA(ren, pj.pos!); // Ren mira a Shikaku: de frente
+    expect(sigiloPorPosicion(c, pj, ren).valor).toBe(-7);
+    mirarA(ren, { x: 0, y: 40 }); // Ren le da la espalda
+    expect(sigiloPorPosicion(c, pj, ren)).toEqual({ valor: 0, notas: [] });
+  });
+
+  it("Reikyori Mizudeppō: [MDESx1] por la espalda y a quemarropa", () => {
+    const c = combate();
+    const pj = buscarParticipante(c, "Shikaku")!;
+    const ren = buscarParticipante(c, "Ren")!;
+    pj.especialidades = ["HOZU301E"];
+    pj.ultima = lanzada("HOZU003R", "Mizudeppō No Jutsu");
+    ren.pos = { x: 0, y: 4 };
+    mirarA(ren, { x: 0, y: 40 });
+    // DES 30: MDES 2.
+    expect(sigiloPorPosicion(c, pj, ren).valor).toBe(2);
+    ren.pos = { x: 0, y: 12 }; // fuera de lo que cubre en un segundo (5 m)
+    expect(sigiloPorPosicion(c, pj, ren).valor).toBe(0);
   });
 });
