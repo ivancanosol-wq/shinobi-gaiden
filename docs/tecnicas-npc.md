@@ -182,7 +182,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 
 - **Taki Nobori** (Suiton · Ninjutsu · Nivel 2 · 35 de Chakra · OTEN002R)
   - Con el clima Lluvioso, las gotas se condensan en una cascada que aplasta a los enemigos en 10 m de radio y deja un estanque de 4 m de profundidad en la zona.
-  - **Efecto:** [CCK/2] de Daño - 10 m de Radio
+  - **Efecto:** [CCK/2] de Daño - 10 de Radio
 
 **Especialidades**
 
@@ -687,7 +687,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 
 - **Kaimetsu** (Ninjutsu · Nivel 3 · 65 de Chakra · DOKA003R)
   - Brazos extendidos: un estallido del material que lo compone arrasa un radio de 25 m. Kami viaja con +10; Moku drena toda el agua al alcance; Sekkai deja un cráter y derriba, con +[MCCKx1] de daño; Gomu +15 m de alcance; Tetsu +[MCCKx1] de daño contra defensas; Kongou deja las piernas inmovilizadas 1 turno.
-  - **Efecto:** [CCKx1] de Daño - 25 m de Radio
+  - **Efecto:** [CCKx1] de Daño - 25 de Radio
 
 **Especialidades**
 

@@ -20,6 +20,7 @@ import {
   motivoNoSeMueve,
   puedeLiberarse,
   centroDelArea,
+  RADIO_DE_AREA,
 } from "./combate.js";
 
 /**
@@ -168,7 +169,7 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
   const res: MapaPanel["areas"] = [];
   for (const p of c.pendientes ?? []) {
     const a = buscarParticipante(c, p.atacante);
-    const radio = p.tecnica.efectos.filter((e) => e.valor !== null && /^de radio$/i.test(e.tipo.trim())).reduce((s, e) => s + e.valor!, 0);
+    const radio = p.tecnica.efectos.filter((e) => e.valor !== null && RADIO_DE_AREA.test(e.tipo.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""))).reduce((s, e) => s + e.valor!, 0);
     const centro = a && radio > 0 ? centroDelArea(c, a, p.tecnica, p.resueltoContra) : null;
     if (a && centro) res.push({ nombre: p.tecnica.nombre, x: centro.x, y: centro.y, radio, rival: !delBandoPJ(c, a) });
   }
