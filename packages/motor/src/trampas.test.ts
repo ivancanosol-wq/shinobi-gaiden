@@ -7,6 +7,8 @@ import {
   empezarCombate,
   finDeTurno,
   mover,
+  moverPJ,
+  alLiberarse,
   prepararEscenario,
   quitarTetsubishi,
   tirarEmboscada,
@@ -95,5 +97,63 @@ describe("emboscada", () => {
     const c = empezarCombate(pj, [ren]);
     expect(tirarEmboscada(c, "pj", dados(18, 2))).toMatchObject({ empiezaPJ: true });
     expect(buscarParticipante(c, "Ren")!.sorpresa?.de).toBe("Shikaku");
+  });
+});
+
+describe("mapa del panel", () => {
+  it("enseña tus trampas y las vistas, y no a los rivales ocultos", async () => {
+    const { panelCombate } = await import("./turnos.js");
+    const c = combate();
+    colocarTrampa(c, "Shikaku", { x: 0, y: 10, carga: "kit", lleva: "Kunai", activacion: "pisar", preparada: true });
+    colocarTrampa(c, "Ren", { x: 0, y: 5, carga: "kit", lleva: "Kunai", activacion: "pisar", preparada: true });
+    let mapa = panelCombate(c).mapa!;
+    expect(mapa.trampas.map((t) => t.tuya)).toEqual([true]);
+    expect(mapa.posiciones.map((p) => p.nombre)).toEqual(["Shikaku", "Ren"]);
+    buscarParticipante(c, "Ren")!.hides = 1;
+    mapa = panelCombate(c).mapa!;
+    expect(mapa.posiciones.map((p) => p.nombre)).toEqual(["Shikaku"]);
+  });
+});
+
+describe("el jugador mueve a su PJ en el mapa", () => {
+  it("solo hasta donde le llega este turno, y el narrador lo sabe hasta cerrar el turno", async () => {
+    const { panelCombate } = await import("./turnos.js");
+    const c = combate();
+    // Velocidad 10: 5 m por segundo, 15 m en el turno.
+    expect(panelCombate(c).mapa!.tu).toMatchObject({ x: 0, y: 0, porSegundo: 5, segundos: 3 });
+    expect(moverPJ(c, { x: 16, y: 0 })).toEqual({ motivo: "Este turno llegas a 15 m como mucho." });
+    const r = moverPJ(c, { x: 8, y: 0 });
+    expect(r).toHaveProperty("resumen");
+    expect(buscarParticipante(c, "Shikaku")!.pos).toEqual({ x: 8, y: 0 });
+    expect(c.movidoPJ).toHaveLength(1);
+    expect(panelCombate(c).mapa!.tu).toMatchObject({ x: 8, y: 0, segundos: 1 });
+    expect(moverPJ(c, { x: 8, y: 6 })).toEqual({ motivo: "Este turno llegas a 5 m como mucho." });
+    finDeTurno(c);
+    expect(c.movidoPJ).toBeUndefined();
+    expect(panelCombate(c).mapa!.tu!.segundos).toBe(3);
+  });
+
+  it("no se mueve si está inmovilizado", async () => {
+    const { panelCombate } = await import("./turnos.js");
+    const c = combate();
+    buscarParticipante(c, "Shikaku")!.efectos.push({ nombre: "Inmovilización", valor: 0, nivel: null, turnos: 1 });
+    // Inmovilizado por otro: el destino queda para cuando se libere (Ivan, 20-12-2026).
+    expect(panelCombate(c).mapa!.tu).toMatchObject({ liberable: true });
+    expect(moverPJ(c, { x: 3, y: 0 })).toHaveProperty("resumen");
+    const pj = buscarParticipante(c, "Shikaku")!;
+    expect(pj.pos).toEqual({ x: 0, y: 0 });
+    expect(c.destinoPJ).toEqual({ x: 3, y: 0 });
+    pj.efectos = [];
+    expect(alLiberarse(c, pj)).toMatch(/se mueve/);
+    expect(pj.pos).toEqual({ x: 3, y: 0 });
+    expect(c.destinoPJ).toBeUndefined();
+  });
+
+  it("agarrado en un entablado no puede ni elegir destino", async () => {
+    const { panelCombate } = await import("./turnos.js");
+    const c = combate();
+    buscarParticipante(c, "Shikaku")!.agarradoPor = "Ren";
+    expect(moverPJ(c, { x: 3, y: 0 })).toHaveProperty("motivo");
+    expect(panelCombate(c).mapa!.tu!.liberable).toBeUndefined();
   });
 });

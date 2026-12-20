@@ -18,6 +18,9 @@ import {
   noLlega,
   posicionEntre,
   prepararEscenario,
+  alLiberarse,
+  escenarioDe,
+  listaDeEscenarios,
   controlaJugador,
   faltaPorResolver,
   pendienteDe,
@@ -575,6 +578,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if (r.gana === 'atacante') o.atrapado += 1;
       else if (liberandose) liberar(o);
       else o.atrapado = 0;
+      // Si el jugador eligió en el mapa a dónde iría al liberarse, el motor lo mueve ahora.
+      const alSoltarse = r.gana !== 'atacante' && liberandose ? alLiberarse(c, o) : null;
       // Gyakuten No Kagami (Ivan, 18-12-2026): si se libra de una ilusión, puede devolverla.
       let reflejo: string | undefined;
       if (d.reflejar === true && d.tipo === 'ilusion' && r.gana !== 'atacante') {
@@ -590,6 +595,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         comparan: `${r.conSuTecnica ? `La comparativa de ${a.ultima!.nombre}` : NOMBRE[atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
         resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
         ...(reflejo ? { reflejo } : {}),
+        ...(alSoltarse ? { movimiento: alSoltarse } : {}),
       };
     },
   };
@@ -752,7 +758,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'escenario',
       description:
-        'Escenario del combate (Ivan, 19-12-2026). Llámala justo después de empezar_combate, antes de resolver nada, y otra vez si alguien cambia de sitio sin moverse por su pie (un salto con técnica, una caída, una invocación que aparece) o cambia el terreno. Plano en metros: el PJ en (0, 0) al empezar, «y» hacia delante (norte), «x» a la derecha (este). posiciones: dónde está cada participante (altura: solo si no mide 1,7 m: Gigante, animal, niño). elementos: el terreno con números, todo de una vez (sustituye al anterior): obstaculo (árbol, roca, muro: corta la línea de los ataques a distancia y, con altura y sol, echa sombra), agua (río, lago: se camina por encima; se puede sumergir), sombra (una que no sea del sol: antorcha, Kagesō), cueva (sin cielo y Reducción de Visión 5). Redondos con radio; rectángulos con ancho (este-oeste) y largo (norte-sur), centrados en x, y. El resto del terreno no tiene números: nárralo. sol: hacia dónde está el sol (las sombras de obstáculos y cuerpos van al lado contrario; de noche y en cuevas no hay). Con esto el motor sabe las distancias, el Rango de cada técnica, si un obstáculo tapa la línea, si un golpe llega por la espalda y las sombras para el Kagemane.',
+        'Escenario del combate (Ivan, 19-12-2026). Llámala justo después de empezar_combate, antes de resolver nada, y otra vez si alguien cambia de sitio sin moverse por su pie (un salto con técnica, una caída, una invocación que aparece) o cambia el terreno. Plano en metros: el PJ en (0, 0) al empezar, «y» hacia delante (norte), «x» a la derecha (este). posiciones: dónde está cada participante (altura: solo si no mide 1,7 m: Gigante, animal, niño). elementos: el terreno con números, todo de una vez (sustituye al anterior): obstaculo (árbol, roca, muro: corta la línea de los ataques a distancia y, con altura y sol, echa sombra), agua (río, lago: se camina por encima; se puede sumergir), sombra (una que no sea del sol: antorcha, Kagesō), cueva (sin cielo y Reducción de Visión 5). Redondos con radio; rectángulos con ancho (este-oeste) y largo (norte-sur), centrados en x, y. El resto del terreno no tiene números: nárralo. lugar: si la escena está en un lugar de la biblioteca (lore 8.7), pasa su nombre y el motor pone su terreno (el PJ en el centro, en 0, 0; elementos suma lo que haya de más). Lugares: ' + listaDeEscenarios() + ' sol: hacia dónde está el sol (las sombras de obstáculos y cuerpos van al lado contrario; de noche y en cuevas no hay). Con esto el motor sabe las distancias, el Rango de cada técnica, si un obstáculo tapa la línea, si un golpe llega por la espalda y las sombras para el Kagemane.',
       input_schema: esquema(
         {
           posiciones: { type: 'array', items: esquema({ nombre: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, altura: { type: 'number' } }, ['nombre', 'x', 'y']) },
@@ -773,6 +779,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
             ),
           },
           sol: { type: 'string', enum: ['norte', 'sur', 'este', 'oeste', 'ninguno'] },
+          lugar: { type: 'string' },
         },
         [],
       ),
@@ -801,9 +808,15 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
             return { nombre: texto(o.nombre, 'nombre'), tipo, x: num(o.x, 'x'), y: num(o.y, 'y'), ...opc('radio'), ...opc('ancho'), ...opc('largo'), ...opc('altura') };
           })
         : undefined;
+      let lugar: ReturnType<typeof escenarioDe>;
+      if (d.lugar !== undefined) {
+        lugar = escenarioDe(texto(d.lugar, 'lugar'));
+        if (!lugar) throw new ErrorHerramienta(`No hay ningún lugar «${String(d.lugar)}». Lugares: ${listaDeEscenarios()}`);
+      }
+      const terreno = lugar ? [...lugar.elementos, ...(elementos ?? [])] : elementos;
       const sol = d.sol === 'ninguno' ? null : d.sol === 'norte' || d.sol === 'sur' || d.sol === 'este' || d.sol === 'oeste' ? d.sol : undefined;
-      if (!posiciones && !elementos && sol === undefined) throw new ErrorHerramienta('Pasa posiciones, elementos o sol.');
-      const r = prepararEscenario(c, { ...(posiciones ? { posiciones } : {}), ...(elementos ? { elementos } : {}), ...(sol !== undefined ? { sol } : {}) });
+      if (!posiciones && !terreno && sol === undefined) throw new ErrorHerramienta('Pasa posiciones, lugar, elementos o sol.');
+      const r = prepararEscenario(c, { ...(posiciones ? { posiciones } : {}), ...(terreno ? { elementos: terreno } : {}), ...(lugar ? { lugar: { nombre: lugar.nombre, elementos: lugar.elementos.length } } : {}), ...(sol !== undefined ? { sol } : {}) });
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       const sinColocar = c.participantes.filter((p) => !p.pos).map((p) => p.nombre);
       await guardarCombate(ctx, c);
@@ -983,7 +996,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'entablar_taijutsu',
       description:
-        'Entablar Taijutsu (normas 13.5). «resolver»: los dos han lanzado ya su maniobra con usar_tecnica o tecnica_npc (Golpe Rápido TAIJ001R, Golpe Fuerte TAIJ002R o Agarre TAIJ003R, con sus mejoras), elegida sin saber la del otro. El motor compara: comparativa de la maniobra, +[MFUEx1] a quien vence en el piedra, papel o tijera y a quien ganó el anterior con Agarre; con la misma maniobra, Golpe Rápido y Golpe Fuerte comparan el daño. Quien gana aplica su Taijutsu sin esquiva ni bloqueo; empate, se anulan. Dentro del entablado las maniobras no gastan cooldown. tecnicasA/tecnicasB: IDs de otras técnicas que suben la comparativa de ese lado (por ejemplo Uke Nagashi, TAIJ101E); [] si ninguna. «romper»: a se aleja; los dos pasan 1 turno sin poder entablar (b se ignora). Quien está agarrado no puede romperlo.',
+        'Entablar Taijutsu (normas 13.5). «resolver»: los dos han lanzado ya su maniobra con usar_tecnica o tecnica_npc (Golpe Rápido TAIJ001R, Golpe Fuerte TAIJ002R o Agarre TAIJ003R, con sus mejoras), elegida sin saber la del otro. El motor compara: comparativa de la maniobra, +[MFUEx1] a quien vence en el piedra, papel o tijera y a quien ganó el anterior con Agarre; con la misma maniobra, Golpe Rápido y Golpe Fuerte comparan el daño. Quien gana aplica su Taijutsu sin esquiva ni bloqueo; empate, se anulan. Dentro del entablado las maniobras no gastan cooldown. tecnicasA/tecnicasB: IDs de otras técnicas que suben la comparativa de ese lado (por ejemplo Uke Nagashi, TAIJ101E); [] si ninguna. «romper»: a se aleja; los dos pasan 1 turno sin poder entablar (b se ignora). Quien está agarrado no puede romperlo ni alejarse. Distancia (Ivan, 20-12-2026): se mide al resolver, después de la reacción del otro (si se aleja, con mover, antes): «a» es quien entabla y llega hasta lo que avanza en un segundo (Velocidad/2, como poco 2 m); si está más lejos, falla; si llega, se pone a 1 m. Si luego uno se aleja más de lo que el otro avanza en un segundo, mover rompe el entablado solo.',
       input_schema: esquema({
         accion: { type: 'string', enum: ['resolver', 'romper'] },
         a: { type: 'string' },

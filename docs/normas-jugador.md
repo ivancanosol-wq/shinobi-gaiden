@@ -694,6 +694,7 @@ Puedes aprender todas sus técnicas que quieras.
 - Comparativas: Golpe Fuerte = MFUEx2; Golpe Rápido = MDESx2; Agarre = MFUE+MDES. Quien tiene ventaja suma [MFUEx1]. Quien gana aplica su Taijutsu. Los empates con ataques distintos se anulan.
 - Durante el entablado, Golpe Rápido, Golpe Fuerte y Agarre no gastan cooldown.
 - Si los participantes se alejan, el entablado se rompe y ambos tienen 1 turno de cooldown.
+- Para entablar tienes que llegar a tu rival en un segundo (Velocidad/2 metros). Se mira después de que reaccione: si se aleja a tiempo, falla. Si después uno se aleja más de lo que el otro avanza en un segundo, se rompe solo. Agarrado no te puedes alejar.
 - Las elecciones se declaran en un Hide y se revelan al resolver.
 
 ### 13.6 Sigilo y Hide
@@ -734,7 +735,7 @@ Puedes aprender todas sus técnicas que quieras.
 ### 13.11 Escenario y posiciones
 
 - Al empezar el combate, Claude coloca a todos en un plano en metros con el terreno que importa: árboles, rocas y muros cortan lo que se lanza a distancia y sirven para ocultarse; sobre el agua se camina y dentro se está bajo el agua; en una cueva no hay cielo y se ve como de noche; los obstáculos y los cuerpos echan sombra con el sol (más larga al amanecer y al anochecer).
-- **Moverse:** cada segundo del turno avanzas hasta Velocidad/2 metros, como mucho los 3 segundos del turno, a la vez que usas técnicas o herramientas. No te mueves si estás inmovilizado o atrapado, mientras mantienes una técnica que te deja quieto, ni en lo que queda de turno tras usar una que pide estar quieto (como el Kagemane mientras avanza la sombra); lo que solo vale quieto (Kakuremino) se pierde al moverte.
+- **Moverse:** cada segundo del turno avanzas hasta Velocidad/2 metros, como mucho los 3 segundos del turno, a la vez que usas técnicas o herramientas. No te mueves si estás inmovilizado o atrapado, mientras mantienes una técnica que te deja quieto, ni en lo que queda de turno tras usar una que pide estar quieto (como el Kagemane mientras avanza la sombra); lo que solo vale quieto (Kakuremino) se pierde al moverte. Puedes moverte tocando el mapa del panel de combate: marca hasta dónde llegas este turno. Si estás atrapado, puedes elegir a dónde irás si te liberas; si no lo consigues, te quedas donde estás.
 - **Alcance:** una técnica no llega más allá de su Rango (las sombras Nara, hasta la sombra del objetivo), y un golpe cuerpo a cuerpo necesita estar a 2 metros o menos. Algunas técnicas cambian con la distancia o si el golpe llega por la espalda. Lo calcula la app.
 
 ### 13.12 Trampas y emboscadas

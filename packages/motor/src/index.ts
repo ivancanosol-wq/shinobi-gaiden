@@ -25,3 +25,4 @@ export * from "./especialidades.js";
 export * from "./invocaciones.js";
 export * from "./unidades.js";
 export * from "./turnos.js";
+export * from "./escenarios.js";

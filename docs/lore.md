@@ -211,6 +211,32 @@ Las reglas para que el PJ pertenezca a un cuerpo están en las normas (sección 
 - No se les da nombre propio salvo que la historia los necesite. Claude los usa como clientes importantes, mecenas o excusa narrativa, no como fuerza política.
 - Las tensiones del mundo vienen de las aldeas, los clanes y las organizaciones, no de los señores feudales.
 
+### 8.7 Lugares de cada aldea [PROPUESTO]
+
+Sirven para situar las escenas desde el principio. Si hay combate, el lugar se pasa por su nombre en `escenario` (`lugar`) y el motor pone su terreno: el PJ empieza en el centro y el norte queda delante.
+
+**En cualquier aldea** (el mismo mapa en todas; cada aldea los viste a su manera):
+| Lugar | Cómo es |
+|---|---|
+| Puertas de la aldea | La muralla con el portón abierto en medio y la caseta de guardia al lado. |
+| Calle comercial | Una calle de 12 m entre dos hileras de tiendas, con puestos y carros en medio. |
+| Zona residencial | Casas separadas por callejones, con un pozo en la plaza. |
+| Hospital | El edificio del hospital al fondo y un patio con árboles delante. |
+| Academia | El edificio de la Academia, el patio, el árbol del columpio y las dianas de prácticas. |
+| Campo de entrenamiento | Tres postes de madera, una piedra memorial, un río a un lado y árboles alrededor. |
+
+**Konoha:** Bosque de Sakura (cerezos y un estanque), Bosque de la Muerte (el Campo de Entrenamiento 44: árboles gigantes, un río y la valla), Valle del Fin (el río entre las estatuas de Hashirama y Madara, con la cascada y las paredes del valle).
+
+**Kiri:** Isla del Norte (rocas y un muelle frente al mar), Isla del Oeste (pinos y roca al borde del mar), Fortaleza Shoseki (muro con dos torres y un foso), Puerto y canales (un canal, la dársena con un barco, almacenes y cajas).
+
+**Suna:** Desfiladero de entrada (la grieta en la muralla de roca, la única entrada a la aldea), Mercado de especias (casas de adobe y toldos), Oasis (agua y palmeras).
+
+**Iwa:** Puentes de roca (torres de piedra unidas por puentes), Minas (galerías sin cielo con pilares y vagonetas), Montaña Roja (la montaña del clan Kazan: rocas volcánicas y la ladera), Templo Heiwa (el templo de los Ichigi, faroles de piedra y un estanque).
+
+**Kumo:** Escaleras de la montaña (escaleras talladas entre la roca y las torres de la aldea), Cascada de la Verdad (la poza bajo la cascada, en la isla de los jinchūriki), Puerto Kaminari (el puerto que defienden los Tajuken), Templo Miroku (templo con campana y pinos).
+
+**Fuera de las aldeas:** Camino, Bosque, Puente sobre el río, Cueva, Costa, Lago, Desierto, Paso de montaña.
+
 ## 9. 100 años después: la época del juego
 
 El **Año 0** del calendario del mundo es el final de la Cuarta Guerra Mundial Shinobi. La partida ocurre en torno al **Año 100**. Todo lo que sigue está.

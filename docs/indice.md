@@ -247,6 +247,10 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 20 de diciembre (motor, Voluntad de Fuego):** Hi No Ishi (Sarutobi) suma [MCCKx1] al Daño y resta [MCCKx1] a cada golpe recibido defendiendo Konoha, el doble protegiendo algo; Hi No Ishi No Keishō, a los aliados según el rango, también tras su muerte contra el asesino; el del Kage, narrado (normas 14).
 
+**Decisión del 20 de diciembre (lugares y entablar):** lugares de cada aldea y de fuera en lore 8.7 [PROPUESTO], con su terreno en el motor (`lugar` en `escenario`); entablar Taijutsu mide la distancia al resolver, tras la reacción del otro, y alejarse lo rompe (normas 13.5 y 13.11).
+
+**Decisión del 20 de diciembre (mapa del combate):** el panel de combate enseña el mapa (sin los rivales ocultos) y el jugador mueve a su PJ tocándolo, dentro de su alcance del turno; Claude lo recibe ya hecho (normas 13.11).
+
 **Decisión del 19 de diciembre (motor, técnicas que dejan quieto):** el motor no deja moverse a quien mantiene una técnica que lo exige ni, el resto del turno, a quien usa una que pide estar quieto (Kagemane sin Junbi, meditar con Senjutsu…); Kakuremino se deshace al moverse (normas 13.11).
 
 **Decisión del 19 de diciembre (ritmo del narrador):** la 1.11 lleva cinco ejemplos de bien y mal sacados de una partida real, y el narrador recibe un recordatorio corto de la 1.11 detrás del último mensaje del jugador. Lo que escribe el jugador no se repite ni se reescribe (se sigue desde ahí) y no se inventa nada del PJ.

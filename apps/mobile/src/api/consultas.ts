@@ -335,6 +335,16 @@ export function useComprar() {
   });
 }
 
+/** Mover a tu PJ tocando el mapa del combate (sin IA: lo comprueba el motor; Ivan, 20-12-2026). */
+export function useMoverPJ() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (punto: { x: number; y: number }) =>
+      api<{ resumen: string; estado: EstadoPartida }>('/combate/mover', { method: 'POST', body: JSON.stringify(punto) }),
+    onSuccess: (r) => cliente.setQueryData(claves.estado, r.estado),
+  });
+}
+
 /** Lo que se puede repartir al subir de nivel (app.md 6, normas 8.1). */
 export function useOpcionesReparto() {
   return useQuery({
