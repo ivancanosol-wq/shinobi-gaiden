@@ -243,6 +243,8 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
   const yaA0 = p.vida <= 0;
   // Kame Koukaku (INTO301E): el caparazón reduce cada golpe, más por la espalda (posiciones.ts).
   if (t && daño > 0) daño = Math.max(0, daño - caparazon(p, espalda));
+  // Voluntad de Fuego (SARU101B): resta a cada golpe que recibe (medidores.ts).
+  if (t && daño > 0 && p.voluntad) daño = Math.max(0, daño - p.voluntad);
   const haceDaño = daño > 0;
   let manta: string | undefined;
   let amortiguado: string | undefined;
@@ -484,7 +486,10 @@ export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjeti
   const pos = atq === obj ? {} : posicionEntre(c, atq, obj);
   const lejos = atq === obj ? null : noLlega(c, atq, obj, t, pos);
   if (lejos) return { resumen: lejos, daño: 0, receptor: null, efectos: [] };
-  if (atq !== obj) mirarA(atq, obj.pos);
+  if (atq !== obj) {
+    mirarA(atq, obj.pos);
+    obj.golpeadoPor = atq.nombre;
+  }
   const espalda = !!pos.espalda;
   // Patrón 10: daño extra contra quien ya sangra o tiene una Lesión.
   const herido = obj.efectos.some((e) => /^(sangrado|lesion)/.test(normal(e.nombre)));

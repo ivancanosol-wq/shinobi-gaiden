@@ -84,6 +84,7 @@ import {
   type Escena,
   type MomentoEscena,
   atacarEnjambres,
+  LIMITE_KEISHO,
   maximoDeUnidades,
   activarTrampa,
   colocarTrampa,
@@ -372,6 +373,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           if (r) p.resistencias = { ...p.resistencias, ...r };
           p.efectos.push(...contraataquesDeFicha(bases.filter((x) => !x.pasiva)));
         }
+      }
+      // Rango (límite del Hi No Ishi No Keishō, SARU202E).
+      pj.rango = String(f.rango).toLowerCase();
+      for (const p of c.participantes.slice(1)) {
+        const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
+        if (typeof g?.ficha.rango === 'string') p.rango = g.ficha.rango.toLowerCase();
       }
       const pactoPJ = pactoDelPJ(f.datos);
       if (pactoPJ) pj.pacto = pactoPJ;
@@ -700,14 +707,40 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'cambiar_escena',
       description:
-        'La escena del combate cambia (amanece, anochece, entran o salen del agua, se levanta o se disipa la niebla o el humo): pasa solo lo que cambia. El motor aplica desde ese momento las pasivas que dependen de la escena (14). Antes iba en fin_de_turno; ahora el turno lo cierra el motor solo (Ivan, 18-12-2026).',
-      input_schema: esquema({ momento: { type: 'string', enum: MOMENTOS }, medio: { type: 'string', enum: MEDIOS } }, []),
+        'La escena del combate cambia (amanece, anochece, entran o salen del agua, se levanta o se disipa la niebla o el humo): pasa solo lo que cambia. El motor aplica desde ese momento las pasivas que dependen de la escena (14). Antes iba en fin_de_turno; ahora el turno lo cierra el motor solo (Ivan, 18-12-2026). Voluntad de Fuego (Sarutobi, Hi No Ishi): llámala justo después de empezar_combate si hay un Sarutobi o alguien con su Keishō, y cuando cambie. konoha: quiénes luchan en defensa de Konoha o en una misión de guerra por Konoha; protegen: quiénes, además, protegen algo; keisho: los aliados a los que un Sarutobi con Hi No Ishi No Keishō extiende su Voluntad de Fuego (Genin 1, Chūnin 2, Jōnin 3; Tokubetsu Jōnin y ANBU, todo su escuadrón; el del Kage lo narras tú). Cada lista sustituye a la anterior; [] la vacía. El motor suma el Daño y resta a cada golpe recibido.',
+      input_schema: esquema(
+        {
+          momento: { type: 'string', enum: MOMENTOS },
+          medio: { type: 'string', enum: MEDIOS },
+          konoha: { type: 'array', items: { type: 'string' } },
+          protegen: { type: 'array', items: { type: 'string' } },
+          keisho: { type: 'array', items: { type: 'string' } },
+        },
+        [],
+      ),
       strict: false,
     },
     async ejecutar(e) {
       const c = enCombate(ctx);
-      const nueva = escenaDe(e);
-      if (!nueva) throw new ErrorHerramienta('Pasa «momento» o «medio».');
+      const d = (e ?? {}) as Record<string, unknown>;
+      const nombres = (k: string) => {
+        if (d[k] === undefined) return undefined;
+        if (!Array.isArray(d[k])) throw new ErrorHerramienta(`«${k}» es una lista de nombres.`);
+        return (d[k] as unknown[]).map((x) => participante(c, x, k).nombre);
+      };
+      const konoha = nombres('konoha');
+      const protegen = nombres('protegen');
+      const keisho = nombres('keisho');
+      if (keisho?.length) {
+        // Límite por rango del Sarutobi (SARU202E): Genin 1, Chūnin 2, Jōnin 3; Tokubetsu y ANBU, su escuadrón.
+        const sarutobis = c.participantes.filter((s) => (s.especialidades ?? []).includes('SARU202E'));
+        if (!sarutobis.length) throw new ErrorHerramienta('Nadie en el combate tiene Hi No Ishi No Keishō (SARU202E).');
+        const limite = sarutobis.reduce((s, x) => s + (LIMITE_KEISHO[x.rango ?? ''] ?? (x.rango ? Infinity : 1)), 0);
+        if (keisho.length > limite) throw new ErrorHerramienta(`Con su rango, el Keishō solo llega a ${limite} aliado${limite === 1 ? '' : 's'}.`);
+      }
+      const base = escenaDe(e) ?? {};
+      const nueva = { ...base, ...(konoha ? { konoha } : {}), ...(protegen ? { protegen } : {}), ...(keisho ? { keisho } : {}) };
+      if (!Object.keys(nueva).length) throw new ErrorHerramienta('Pasa «momento», «medio» o las listas de la Voluntad de Fuego.');
       const avisos = cambiarEscena(c, nueva);
       await guardarCombate(ctx, c);
       return { ...(avisos.length ? { avisos } : { resumen: 'Escena cambiada.' }) };
