@@ -278,8 +278,7 @@ export function mover(
   const p = buscarParticipante(c, nombre);
   if (!p) return { motivo: `«${nombre}» no está en el combate.` };
   if (!p.pos) return { motivo: `${p.nombre} no está colocado: primero escenario.` };
-  if (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || abrazoDe(p)) return { motivo: `${p.nombre} está atrapado o inmovilizado: no se puede mover.` };
-  const quieto = motivoQuieto(p);
+  const quieto = motivoNoSeMueve(p);
   if (quieto) return { motivo: quieto };
   const usados = p.segundosMovidos ?? 0;
   const seg = Math.floor(datos.segundos);
@@ -360,6 +359,12 @@ export const QUIETO_AL_USARLA: Record<string, { hasta?: number; salvo?: string; 
 
 const quietaPorVariante = (nombre: string) => /karorisora/i.test(nombre); // Kyahakugai: «el usuario debe quedarse inmóvil»
 
+/** Por qué no puede moverse ahora (inmovilizado, atrapado, una técnica suya), o null. */
+export function motivoNoSeMueve(p: Participante): string | null {
+  if (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || abrazoDe(p)) return `${p.nombre} está atrapado o inmovilizado: no se puede mover.`;
+  return motivoQuieto(p);
+}
+
 /** Si una técnica suya no le deja moverse, el motivo. */
 export function motivoQuieto(p: Participante): string | null {
   if (p.quieto) return `${p.nombre} no puede moverse este turno: ${p.quieto}.`;
@@ -376,6 +381,26 @@ export function quedarseQuieto(p: Participante, t: TecnicaLanzada): string[] {
   if (!r || (r.hasta !== undefined && t.nivel > r.hasta) || (r.salvo && (p.especialidades ?? []).includes(r.salvo))) return [];
   p.quieto = `${t.nombre}: ${r.texto}`;
   return [`${p.nombre} no se mueve en lo que queda de turno (${r.texto})`];
+}
+
+/**
+ * El jugador mueve a su PJ tocando el mapa (Ivan, 20-12-2026: «que solo te permita mover en
+ * el rango que pueda moverse»). Los segundos salen de la distancia (Velocidad/2 por segundo);
+ * si no llega con los que le quedan, no se mueve. Lo demás, como `mover` (trampas, quieto).
+ */
+export function moverPJ(c: Combate, punto: Punto, rng?: Aleatorio): { motivo: string } | { resumen: string } {
+  const p = c.participantes.find((x) => x.esPJ);
+  if (!p?.pos) return { motivo: "Tu personaje no está colocado en el escenario." };
+  if (p.vida <= 0) return { motivo: "Estás inconsciente." };
+  const porSegundo = metrosPorSegundo(p);
+  const quedan = 3 - (p.segundosMovidos ?? 0);
+  const d = distanciaEntre(p.pos, punto);
+  if (d < 0.1) return { motivo: "Ya estás ahí." };
+  const segundos = porSegundo > 0 ? Math.ceil(d / porSegundo - 1e-9) : Infinity;
+  if (segundos > quedan) return { motivo: `Este turno llegas a ${redondo(quedan * porSegundo)} m como mucho.` };
+  const r = mover(c, p.nombre, { punto: { x: redondo(punto.x), y: redondo(punto.y) }, segundos }, rng);
+  if ("resumen" in r) c.movidoPJ = [...(c.movidoPJ ?? []), r.resumen];
+  return r;
 }
 
 /** Empuje: aleja al golpeado X metros de quien le golpea. */

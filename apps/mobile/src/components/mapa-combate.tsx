@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
 
 import type { MapaPanel } from '@/api/tipos';
@@ -14,7 +15,28 @@ import { colores, espacio, radio } from '@/theme';
 const MARGEN = 3;
 const PASO_REJILLA = 5;
 
-export function MapaCombate({ mapa }: { mapa: MapaPanel }) {
+/** Punto del plano, en metros. */
+export type Punto = { x: number; y: number };
+
+/** Alcance del PJ este turno (metros) o 0 si no puede moverse. */
+export const alcanceDe = (mapa: MapaPanel) => (mapa.tu && !mapa.tu.motivo ? mapa.tu.porSegundo * mapa.tu.segundos : 0);
+
+/**
+ * Lleva el punto tocado al borde del alcance si se sale (Ivan, 20-12-2026: «que solo te
+ * permita mover en el rango que pueda moverse»).
+ */
+export function dentroDelAlcance(mapa: MapaPanel, p: Punto): Punto | null {
+  const tu = mapa.tu;
+  const r = alcanceDe(mapa);
+  if (!tu || r <= 0) return null;
+  const d = Math.hypot(p.x - tu.x, p.y - tu.y);
+  if (d <= r) return p;
+  const k = (r - 0.05) / d;
+  return { x: tu.x + (p.x - tu.x) * k, y: tu.y + (p.y - tu.y) * k };
+}
+
+export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; destino?: Punto | null; onToque?: (p: Punto) => void }) {
+  const [tamano, setTamano] = useState(0);
   const { paleta, texto } = useTema();
   // Límites: todo lo que hay en el plano, con un margen.
   const xs: number[] = [];
@@ -32,6 +54,11 @@ export function MapaCombate({ mapa }: { mapa: MapaPanel }) {
   for (const t of mapa.trampas) {
     xs.push(t.x - t.radio, t.x + t.radio);
     ys.push(t.y - t.radio, t.y + t.radio);
+  }
+  const alcance = alcanceDe(mapa);
+  if (onToque && mapa.tu && alcance > 0) {
+    xs.push(mapa.tu.x - alcance, mapa.tu.x + alcance);
+    ys.push(mapa.tu.y - alcance, mapa.tu.y + alcance);
   }
   for (const s of mapa.sombras) {
     xs.push(s.hasta.x);
@@ -60,8 +87,22 @@ export function MapaCombate({ mapa }: { mapa: MapaPanel }) {
   const colorDe = (b: 'pj' | 'aliado' | 'rival') => (b === 'pj' ? paleta.texto : b === 'aliado' ? colores.vida : colores.bingo);
 
   return (
-    <View style={[styles.marco, { borderColor: paleta.borde, backgroundColor: paleta.superficie }]}>
-      <Svg width="100%" height="100%" viewBox={`${minX} ${Y(maxY)} ${lado} ${lado}`} accessibilityLabel="Mapa del combate">
+    <View style={[styles.marco, { borderColor: paleta.borde, backgroundColor: paleta.superficie }]} onLayout={(e) => setTamano(e.nativeEvent.layout.width)}>
+      <Pressable
+        disabled={!onToque}
+        accessibilityLabel={onToque ? 'Toca dónde quieres moverte' : undefined}
+        style={StyleSheet.absoluteFill}
+        onPress={(e) => {
+          if (!onToque || !tamano) return;
+          // En Android llega locationX/Y; en la web (demo) el clic trae offsetX/Y.
+          const n = e.nativeEvent as { locationX?: number; locationY?: number; offsetX?: number; offsetY?: number };
+          const lx = Number.isFinite(n.locationX) ? n.locationX! : (n.offsetX ?? NaN);
+          const ly = Number.isFinite(n.locationY) ? n.locationY! : (n.offsetY ?? NaN);
+          if (!Number.isFinite(lx) || !Number.isFinite(ly)) return;
+          onToque({ x: minX + (lx / tamano) * lado, y: maxY - (ly / tamano) * lado });
+        }}
+      >
+      <Svg pointerEvents="none" width="100%" height="100%" viewBox={`${minX} ${Y(maxY)} ${lado} ${lado}`} accessibilityLabel="Mapa del combate">
         <G opacity={0.35}>
           {rejilla.map((v) => (
             <Line key={`x${v}`} x1={v} y1={Y(minY)} x2={v} y2={Y(maxY)} stroke={paleta.borde} strokeWidth={k * 0.08} />
@@ -117,6 +158,24 @@ export function MapaCombate({ mapa }: { mapa: MapaPanel }) {
             strokeDasharray={`${k * 0.5} ${k * 0.35}`}
           />
         ))}
+        {mapa.tu && alcance > 0 ? (
+          <Circle
+            cx={mapa.tu.x}
+            cy={Y(mapa.tu.y)}
+            r={alcance}
+            fill={paleta.acento}
+            fillOpacity={onToque ? 0.12 : 0.06}
+            stroke={paleta.acento}
+            strokeOpacity={0.6}
+            strokeWidth={k * 0.12}
+          />
+        ) : null}
+        {mapa.tu && destino ? (
+          <G>
+            <Line x1={mapa.tu.x} y1={Y(mapa.tu.y)} x2={destino.x} y2={Y(destino.y)} stroke={paleta.texto} strokeWidth={k * 0.15} strokeDasharray={`${k * 0.4} ${k * 0.3}`} />
+            <Circle cx={destino.x} cy={Y(destino.y)} r={k * 0.9} fill="none" stroke={paleta.texto} strokeWidth={k * 0.2} />
+          </G>
+        ) : null}
         {mapa.posiciones.map((p) => (
           <G key={p.nombre} opacity={p.fuera ? 0.45 : p.sumergido ? 0.7 : 1}>
             <Circle cx={p.x} cy={Y(p.y)} r={k * 0.9} fill={colorDe(p.bando)} stroke={paleta.superficie} strokeWidth={k * 0.12} />
@@ -129,6 +188,7 @@ export function MapaCombate({ mapa }: { mapa: MapaPanel }) {
           N ↑
         </SvgText>
       </Svg>
+      </Pressable>
       <Text style={[texto.suave, styles.leyenda]}>
         Cuadrícula de {PASO_REJILLA} m{mapa.sol ? ` · sol al ${mapa.sol}` : ''}
         {mapa.trampas.length ? ' · trampas en discontinua' : ''}

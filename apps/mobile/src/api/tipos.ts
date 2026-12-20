@@ -62,6 +62,8 @@ export interface MapaPanel {
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
   posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; fuera?: boolean; sumergido?: boolean }[];
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
+  /** Dónde estás y cuánto puedes moverte este turno (Velocidad/2 por segundo); motivo si no puedes. */
+  tu?: { x: number; y: number; porSegundo: number; segundos: number; motivo?: string };
 }
 
 export interface PanelCombate {

@@ -478,6 +478,8 @@ export function textoCombateParaNarrador(c: Combate): string {
   const partes = [`Combate en curso, turno ${c.turno} (el motor lo cierra solo en tu respuesta):`, estadoCombate(c)];
   // Escenario (posiciones.ts, Ivan 19-12-2026): dónde está cada uno y qué hay.
   partes.push(c.mapa ? `Escenario (metros; el PJ empezó en 0,0, «y» al norte):\n${describirEscenario(c).join('\n')}` : 'Sin escenario: colócalos con escenario antes de resolver nada.');
+  // El jugador mueve a su PJ desde el mapa (Ivan, 20-12-2026): ya está hecho, no lo repitas con mover.
+  if (c.movidoPJ?.length) partes.push(`El jugador ya ha movido a su PJ desde el mapa este turno (no uses mover para eso):\n${c.movidoPJ.join('\n')}`);
   if (c.ultimoCierre?.avisos.length) partes.push(`Al cerrar el turno ${c.ultimoCierre.turno}: ${c.ultimoCierre.avisos.join(' ')}`);
   const pendientes = (c.pendientes ?? []).filter((p) => !p.resueltoContra.length);
   if (pendientes.length) {

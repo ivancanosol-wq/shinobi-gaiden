@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import cors from '@fastify/cors';
-import { nivelPorExp, tratoPorVinculo } from '@shinobi/motor';
+import { moverPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
 import Fastify from 'fastify';
 
 import type { VerificarToken } from './auth.js';
@@ -491,6 +491,28 @@ export function construirServidor(deps: Dependencias) {
       await deps.sesion.actualizarFicha(partida.id, cambios);
       const ficha = { ...partida.ficha, ...cambios } as typeof partida.ficha;
       return { ficha: await fichaParaApp(ficha, partida, deps.rutaDocs), texto: textoFicha(ficha, partida) };
+    });
+
+    /**
+     * El jugador mueve a su PJ tocando el mapa del combate (decisión de Ivan, 20-12-2026): sin IA,
+     * lo comprueba y lo hace el motor (moverPJ: solo hasta donde llega este turno, trampas, quieto);
+     * el narrador lo recibe hecho en el estado del combate.
+     */
+    privado.post<{ Body: { x?: unknown; y?: unknown } | undefined }>('/combate/mover', async (req) => {
+      const { x, y } = req.body ?? {};
+      if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) throw new ErrorConMotivo(400, 'Falta el punto al que te mueves.');
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      for (const modo of ['SESION', 'APRENDIZAJE']) {
+        if (turnos.estado(`${partida.id}:${modo}`).estado === 'en_curso') throw new ErrorConMotivo(409, OCUPADO);
+      }
+      const { mision } = await deps.sesion.contexto(partida.id);
+      const c = (mision?.estado as { combate?: Combate } | undefined)?.combate;
+      if (!mision || !c || !Array.isArray(c.participantes)) throw new ErrorConMotivo(409, 'No estás en combate.');
+      if (!c.mapa) throw new ErrorConMotivo(409, 'El narrador todavía no ha puesto el escenario.');
+      const r = moverPJ(c, { x, y });
+      if ('motivo' in r) throw new ErrorConMotivo(400, r.motivo);
+      await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
+      return { resumen: r.resumen, estado: await estadoDe(req.jugadorId) };
     });
 
     // Tienda (app.md 9): las estanterías y la compra directa, sin IA (decisión del usuario, 6-12-2026).

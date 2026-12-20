@@ -248,6 +248,8 @@ export interface Combate {
   nubes?: Nube[];
   /** El escenario: terreno y sol (posiciones.ts, Ivan 19-12-2026). */
   mapa?: Mapa;
+  /** Lo que el jugador ha movido a su PJ desde el mapa este turno (el narrador lo recibe hecho). */
+  movidoPJ?: string[];
   /** Trampas puestas en el escenario (trampas.ts). */
   trampas?: Trampa[];
 }

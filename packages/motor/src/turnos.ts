@@ -16,6 +16,8 @@ import {
   type Participante,
   type TecnicaLanzada,
   sombrasDelSol,
+  metrosPorSegundo,
+  motivoNoSeMueve,
 } from "./combate.js";
 
 /**
@@ -150,6 +152,8 @@ export interface MapaPanel {
   posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; fuera?: boolean; sumergido?: boolean }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
+  /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
+  tu?: { x: number; y: number; porSegundo: number; segundos: number; motivo?: string };
 }
 
 export interface PanelCombate {
@@ -213,6 +217,7 @@ export function panelCombate(c: Combate): PanelCombate {
 
 function mapaPanel(c: Combate): MapaPanel {
   const m = c.mapa!;
+  const pj = c.participantes.find((p) => p.esPJ);
   return {
     elementos: m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}) })),
     ...(m.sol ? { sol: m.sol } : {}),
@@ -231,5 +236,16 @@ function mapaPanel(c: Combate): MapaPanel {
       .map((t) => ({ t, dueño: buscarParticipante(c, t.dueño) }))
       .filter(({ t, dueño }) => (dueño && delBandoPJ(c, dueño)) || t.vista)
       .map(({ t, dueño }) => ({ nombre: t.nombre, x: t.x, y: t.y, radio: t.radio, tuya: !!dueño && delBandoPJ(c, dueño) })),
+    ...(pj?.pos
+      ? {
+          tu: {
+            x: pj.pos.x,
+            y: pj.pos.y,
+            porSegundo: metrosPorSegundo(pj),
+            segundos: Math.max(0, 3 - (pj.segundosMovidos ?? 0)),
+            ...(motivoNoSeMueve(pj) || estaInconsciente(pj) ? { motivo: motivoNoSeMueve(pj) ?? "Estás inconsciente." } : {}),
+          },
+        }
+      : {}),
   };
 }
