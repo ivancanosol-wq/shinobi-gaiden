@@ -57,8 +57,14 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
   // si es instantánea, la Reducción dura hasta el final del turno siguiente.
   const ligada = mantenidaDe ? null : (TURNOS_DE_REDUCCION[origen ?? ""] ?? 2);
   for (const e of efectos) {
-    if (e.valor === null) continue;
     const t = normal(e.tipo).replace(/^de\s+(nivel de\s+)?/, "");
+    // Desarme (Busō Kaijo, YOTS303E): el arma empuñada sale volando; un turno para recogerla
+    // (decisión mía, como la Parálisis de 1 turno del Electro).
+    if (t === "desarme") {
+      suma.set("Desarmado", { nombre: "Desarmado", valor: 1, turnos: 1 });
+      continue;
+    }
+    if (e.valor === null) continue;
     // Normas 14: Daño por Turno, al final de cada turno durante 3 turnos (o los que diga la técnica).
     // El que daña al propio usuario no se aplica al rival.
     // «[X] de Veneno» y «de veneno por turno» son Daño por Turno (normas 14: veneno, corrosión, llamas…).

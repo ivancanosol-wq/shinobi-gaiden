@@ -21,6 +21,7 @@ import {
   buscarParticipante,
   gastarRecurso,
   motivoCooldown,
+  motivoDesarmado,
   registrarTecnica,
   gratisPorEspecialidad,
   motivoDeclaradas,
@@ -47,6 +48,7 @@ import {
   NIVEL_MAXIMO_JUTSU,
   type Inventario,
   variantesDe,
+  costeDeVariante,
   efectoDeVariante,
   atributosEnCombate,
   motivoSoloDefensa,
@@ -285,7 +287,10 @@ function conVariante(t0: TecnicaParaUso, v: unknown): TecnicaParaUso {
     const e = efectoDeVariante(m.efecto, v);
     return typeof e === 'string' ? { ...m, efecto: e } : m;
   });
-  return { ...t, efecto, mejorasRama };
+  // Cada variante con su coste («60 / 75 / 95 / 115 de Chakra (Jigokuzuki) · 120 de Chakra (Busō Kaijo)»).
+  const coste = costeDeVariante(t.datos.coste.texto, variantes, v);
+  const datos = coste === null ? t.datos : { ...t.datos, coste: { ...t.datos.coste, activacion: coste } };
+  return { ...t, datos, efecto, mejorasRama };
 }
 
 /** Nombres de objetos que usa la técnica («objetos»). */
@@ -750,6 +755,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (nombresObj.length) {
         const inv = (await compradorDe(f as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs)).inventario;
         armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv, await especialidadesDelPJ(f.datos, ctx.rutaDocs));
+        const desarmado = yo ? motivoDesarmado(yo, armasPJ.modo) : null;
+        if (desarmado) throw new ErrorHerramienta(desarmado);
         uso.nivel += armasPJ.nivelExtra;
         if (uso.nivel > Math.min(NIVEL_MAXIMO_JUTSU, tope)) throw new ErrorHerramienta(`Con tantas armas el jutsu sería de nivel ${uso.nivel}; su máximo es ${Math.min(NIVEL_MAXIMO_JUTSU, tope)} (normas 10 y 13.3).`);
         uso.efectos = sumarEfectos([uso.efectos, armasPJ.efectos]);
@@ -952,6 +959,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let armasN: Awaited<ReturnType<typeof armasDeUso>> | null = null;
       if (objN.length) {
         armasN = await armasDeUso(ctx.rutaDocs, objN, t.tecnica.id, atr, uso.nivel, elegidas.length > 0, null, p?.especialidades ?? []);
+        const desarmado = p ? motivoDesarmado(p, armasN.modo) : null;
+        if (desarmado) throw new ErrorHerramienta(desarmado);
         uso.nivel += armasN.nivelExtra;
         if (uso.nivel > NIVEL_MAXIMO_JUTSU) throw new ErrorHerramienta(`Con tantas armas el jutsu sería de nivel ${uso.nivel}; el máximo es ${NIVEL_MAXIMO_JUTSU} (normas 13.3).`);
         uso.efectos = sumarEfectos([uso.efectos, armasN.efectos]);

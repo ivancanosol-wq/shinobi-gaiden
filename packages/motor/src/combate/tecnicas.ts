@@ -21,6 +21,12 @@ import { DURACION_BONO, aplicarModos, atributosEnCombate, aumentoDeMantenida, bu
  * Normas 13.1: todo jutsu tiene 1 turno de cooldown; un mantenido entra en
  * cooldown al desactivarlo. Devuelve el motivo si no se puede usar.
  */
+/** Desarmado (Busō Kaijo): mientras dura no puede golpear con un arma empuñada. */
+export function motivoDesarmado(p: Participante, arma: string | undefined): string | null {
+  if (arma !== "empuñada" || !p.efectos.some((e) => e.nombre === "Desarmado")) return null;
+  return `${p.nombre} está desarmado: su arma salió volando y no puede usar armas empuñadas hasta que la recoja (este turno).`;
+}
+
 export function motivoCooldown(p: Participante, id: string): string | null {
   const c = p.cooldowns[id] ?? 0;
   return c > 0 ? `${p.nombre} tiene esa técnica en cooldown (${c} turno${c > 1 ? "s" : ""}, normas 13.1).` : null;

@@ -159,6 +159,16 @@ describe("patrones de daño escrito de otra forma (Ivan, 13-12-2026)", async () 
     expect(efectoDeVariante(e, "Otra")).toHaveProperty("motivo");
     expect(variantesDe("[CCKx1] de Daño (si choca)")).toEqual([]);
   });
+  it("Jigokuzuki (YOTS303E): cada dedo con su daño, sus efectos y su coste", async () => {
+    const { variantesDe, efectoDeVariante, costeDeVariante } = await import("./pasivas.js");
+    const e = "[CCKx1] de Daño (Yonhon Nukite) - [CCKx1,33] de Daño - [MCCKx2] de Daño a Defensas (Sanbon Nukite) - [CCKx1,66] de Daño - Lesión grave (Nibon Nukite) - [CCKx2] de Daño - [MCCKx2] de Daño a Defensas (Ippon Nukite) - [CCKx2] de Daño - Desarme (Busō Kaijo)";
+    const v = variantesDe(e);
+    expect(v).toEqual(["Yonhon Nukite", "Sanbon Nukite", "Nibon Nukite", "Ippon Nukite", "Busō Kaijo"]);
+    expect(efectoDeVariante(e, "Nibon Nukite")).toBe("[CCKx1,66] de Daño - Lesión grave");
+    const coste = "60 / 75 / 95 / 115 de Chakra (Jigokuzuki) · 120 de Chakra (Busō Kaijo)";
+    expect(v.map((x) => costeDeVariante(coste, v, x))).toEqual([60, 75, 95, 115, 120]);
+    expect(costeDeVariante("20 de Chakra", v, "Yonhon Nukite")).toBeNull();
+  });
 });
 
 describe("patrón 6: «Reducción de A o B» se elige como una variante", () => {
