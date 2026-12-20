@@ -86,6 +86,9 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
         suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor!, turnos: red[2] ? Number(red[2]) : ligada });
       };
       const partes = /\so\s/.test(` ${red[1]} `) ? [red[1]!] : red[1]!.split(/,\s*|\s+y\s+/).map((x) => x.trim());
+      // Si alguna parte no la conoce el motor (Resistencia, «mitad de Chakra máximo»…), la lleva Claude entera.
+      const conocida = (x: string) => x === "vision" || x === "percepcion" || x === "dano" || !!estadisticasDe(x);
+      if (!partes.every(conocida)) continue;
       for (const parte of partes) {
         if (parte === "vision" || parte === "percepcion") poner("Reducción de Visión");
         else if (parte === "dano") poner("Reducción de Daño");

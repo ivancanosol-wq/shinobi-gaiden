@@ -23,6 +23,7 @@ import {
   declaradaIgnoraCooldown,
   nivelIntensidad,
   registrarTecnica,
+  palabraIchigi,
   quienAplica,
   liberar,
   motivoInmovilizado,
@@ -1577,5 +1578,29 @@ describe("Yasui (ICHI201E; Ivan, 20-12-2026)", () => {
     ]);
     registrarTecnica(r!, tec("KATO001R", "Gōkakyū", "Ninjutsu", 0, [[10, "de Daño"]]));
     expect(resolverAtaque(c, "Ren", "Takeo", "ninguna")).toMatchObject({ daño: 8 });
+  });
+});
+
+describe("Tsubun / Fuyashi (ICHI301E; Ivan, 20-12-2026)", () => {
+  it("Tsubun quita [MCCKx1] de Daño y Rango al jutsu pendiente del rival; Fuyashi suma al propio", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    const gokakyu = () => tec("KATO001R", "Gōkakyū", "Ninjutsu", 2, [[20, "de Daño"], [12, "de Rango"]]);
+    r!.ultima = gokakyu();
+    c.pendientes = [{ atacante: "Ren", tecnica: r!.ultima, resueltoContra: [] }];
+    // Takeo: CCK 40 → MCCK 2.
+    registrarTecnica(t!, tec("ICHI301E", "Tsubun / Fuyashi", "Ninjutsu", 3, [[null, "−2 de Daño y −2 de Rango"]]));
+    expect(palabraIchigi(c, t!, "Ren")).toMatchObject({ resumen: expect.stringContaining("-2 de Daño y -2 de Rango") });
+    expect(resolverAtaque(c, "Ren", "Takeo", "ninguna")).toMatchObject({ daño: 18 });
+    // Nivel mayor que el de la palabra: no.
+    r!.ultima = { ...gokakyu(), nivel: 4 };
+    c.pendientes = [{ atacante: "Ren", tecnica: r!.ultima, resueltoContra: [] }];
+    expect(palabraIchigi(c, t!, "Ren")).toHaveProperty("motivo");
+    // Fuyashi sobre el jutsu propio sin resolver.
+    const propio = tec("KATO001R", "Gōkakyū", "Ninjutsu", 1, [[20, "de Daño"]]);
+    c.pendientes = [{ atacante: "Takeo", tecnica: propio, resueltoContra: [] }];
+    registrarTecnica(t!, tec("ICHI301E", "Tsubun / Fuyashi", "Ninjutsu", 3, [[null, "+2 de Daño y +2 de Rango"]]));
+    expect(palabraIchigi(c, t!, "Takeo")).toMatchObject({ resumen: expect.stringContaining("+2 de Daño") });
+    expect(propio.efectos.reduce((s, e) => s + (e.valor ?? 0), 0)).toBe(22);
   });
 });

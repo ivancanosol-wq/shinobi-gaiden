@@ -591,3 +591,44 @@ export function apuntarKorin(c: Combate | undefined, p: Participante, t: Tecnica
   const s = p.pos ? sombraEn(c, p.pos, p.nombre) : null;
   return [s ? `Kōrin: desde la ${s}, el Kagemane llega ${p.korin.rango} m más este turno.` : `Kōrin: ${p.nombre} no está en ninguna sombra; tiene que empezar en una para alargar el Kagemane.`];
 }
+
+/**
+ * Tsubun / Fuyashi (ICHI301E; Ivan, 20-12-2026): la palabra cambia un jutsu ya lanzado que
+ * aún no se ha resuelto, de nivel igual o menor que el de la palabra. Tsubun (contra el jutsu
+ * de un rival, como reacción) le quita [MCCKx1] de Daño y de Rango (el Rango, solo si tiene
+ * 10 m o más); Fuyashi (al jutsu propio o de un aliado) le suma lo mismo. «sobre» es quien
+ * lanzó ese jutsu.
+ */
+export function palabraIchigi(c: Combate, usuario: Participante, sobre: string): { resumen: string } | { motivo: string } {
+  const t = usuario.ultima;
+  if (!t || t.id !== "ICHI301E") return { motivo: `${usuario.nombre} tiene que lanzar antes Tsubun / Fuyashi (ICHI301E) con su variante.` };
+  const texto = t.efectos.map((e) => e.tipo).join(" ");
+  // La variante: por el signo de su efecto («−… (Tsubun)», «+… (Fuyashi)») o por su nombre entre paréntesis.
+  const tsubun = /^\s*[−-]/.test(texto) || (!/^\s*\+/.test(texto) && /\(tsubun\)/i.test(t.nombre));
+  if (!tsubun && !/^\s*\+/.test(texto) && !/\(fuyashi\)/i.test(t.nombre)) return { motivo: "Di la variante (Tsubun o Fuyashi) al lanzar ICHI301E." };
+  const otro = buscarParticipante(c, sobre);
+  if (!otro) return { motivo: `«${sobre}» no está en el combate.` };
+  const pend = [...(c.pendientes ?? [])].reverse().find((x) => x.atacante === otro.nombre && x !== undefined);
+  const jutsu = pend?.tecnica ?? (otro !== usuario ? otro.ultima : undefined);
+  if (!jutsu || jutsu.id === "ICHI301E") return { motivo: `${otro.nombre} no tiene ningún jutsu lanzado sin resolver.` };
+  if (jutsu.nivel > t.nivel) return { motivo: `${jutsu.nombre} es de nivel ${jutsu.nivel}: ${tsubun ? "Tsubun" : "Fuyashi"} de nivel ${t.nivel} solo cambia jutsus de nivel ${t.nivel} o menor.` };
+  const x = formulaDe(usuario, "MCCKx1") * (tsubun ? -1 : 1);
+  const cambios: string[] = [];
+  const nuevos = [...jutsu.efectos];
+  const daño = jutsu.efectos.filter((e) => e.valor !== null && /^de dano$/.test(normal(e.tipo).trim())).reduce((s, e) => s + e.valor!, 0);
+  if (daño > 0) {
+    const real = Math.max(-daño, x);
+    nuevos.push({ tipo: "de Daño", valor: real } as never);
+    cambios.push(`${real > 0 ? "+" : ""}${real} de Daño`);
+  }
+  const rango = rangoDe(jutsu);
+  if (rango >= 10 || (!tsubun && rango > 0)) {
+    const real = Math.max(-rango, x);
+    nuevos.push({ tipo: "de Rango", valor: real } as never);
+    cambios.push(`${real > 0 ? "+" : ""}${real} de Rango`);
+  }
+  if (!cambios.length) return { resumen: `${tsubun ? "Tsubun" : "Fuyashi"} no cambia nada de ${jutsu.nombre} (sin Daño ni Rango que tocar).` };
+  jutsu.efectos = nuevos;
+  if (otro.ultima && otro.ultima !== jutsu && otro.ultima.id === jutsu.id) otro.ultima.efectos = nuevos;
+  return { resumen: `${tsubun ? "Tsubun" : "Fuyashi"} de ${usuario.nombre} sobre ${jutsu.nombre} de ${otro.nombre}: ${cambios.join(" y ")}.` };
+}

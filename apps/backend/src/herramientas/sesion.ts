@@ -2,6 +2,7 @@ import type { RangoMision, RangoShinobi, TipoMision } from '@prisma/client';
 import {
   ajustarEscena as ajustarEscenaMotor,
   mover as moverMotor,
+  palabraIchigi,
   avanzarFecha,
   cumpleanosPasados,
   DIAS_APRENDIZAJE,
@@ -1404,12 +1405,30 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
             required: ['segundos'],
             additionalProperties: false,
           },
+          sobre: {
+            type: 'string',
+            description: 'Solo con Tsubun / Fuyashi (ICHI301E) en combate: quién lanzó el jutsu sin resolver que cambia la palabra (Tsubun, el de un rival, como reacción; Fuyashi, el propio o el de un aliado).',
+          },
         },
       } as typeof h.definicion.input_schema,
     },
     async ejecutar(e, ...resto) {
-      const r = await h.ejecutar(e, ...resto);
+      let r = await h.ejecutar(e, ...resto);
       const d = (e ?? {}) as Record<string, unknown>;
+      // Tsubun / Fuyashi (Ivan, 20-12-2026): cambian un jutsu ya lanzado, sin resolver.
+      if (typeof d.sobre === 'string' && d.sobre.trim()) {
+        const c = combateDe(ctx);
+        const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
+        const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
+        if (c && yo) {
+          const p = palabraIchigi(c, yo, d.sobre.trim());
+          if ('motivo' in p) r = { ...base, palabra: `No cambia nada: ${p.motivo}` };
+          else {
+            await guardarCombate(ctx, c);
+            r = { ...base, palabra: p.resumen };
+          }
+        }
+      }
       const m = d.mover as { hacia?: unknown; alejarse_de?: unknown; segundos?: unknown } | undefined;
       if (!m || typeof m !== 'object') return r;
       const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
