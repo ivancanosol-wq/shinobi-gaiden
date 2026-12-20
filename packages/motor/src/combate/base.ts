@@ -22,6 +22,10 @@ export const ID_KAWARIMI = "DEFE101E";
 /** Lo último que ha lanzado un participante, para enfrentarlo con las defensas. */
 export interface TecnicaLanzada {
   id: string;
+  /** Técnicas de área (Ivan, 20-12-2026): sale del usuario y su Radio se cuenta desde él («a su alrededor»). */
+  centroUsuario?: boolean;
+  /** Técnicas de área: dónde cae (lo dice el narrador con `centro`). */
+  centro?: { x: number; y: number };
   nombre: string;
   /** Naturaleza: «Katon», «Taijutsu», «Yang»… */
   naturaleza: string;
@@ -186,6 +190,8 @@ export interface Participante {
   sumergido?: boolean;
   /** Segundos que se ha movido este turno (como mucho 3). */
   segundosMovidos?: number;
+  /** Metros que ha recorrido este turno (Tai Atari, JINS002R: sprint previo de 15 m). */
+  metrosMovidos?: number;
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
   trampaDisparada?: number;
   /** Kōrin lanzado: su Rango se suma al Kagemane de ese turno si empieza en una sombra. */
@@ -246,6 +252,8 @@ export interface Combate {
   escena?: Escena;
   /** Nieblas y humos que han puesto técnicas u objetos en el campo. */
   nubes?: Nube[];
+  /** Zonas que van con quien las lanza (Tentai Kage, SHOK203E; Ivan, 20-12-2026). */
+  auras?: Aura[];
   /** El escenario: terreno y sol (posiciones.ts, Ivan 19-12-2026). */
   mapa?: Mapa;
   /** Lo que el jugador ha movido a su PJ desde el mapa este turno (el narrador lo recibe hecho). */
@@ -258,6 +266,22 @@ export interface Combate {
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
 export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri";
+/**
+ * Tentai Kage (SHOK203E): zona de [MCCKx1] m alrededor de quien la lanza, que se mueve con él,
+ * 3 turnos. Dentro no cuenta la niebla natural; de día («hiru») tampoco las nieblas y humos de
+ * técnicas de nivel 2 o menor, y lo Hiru que hace daño suma «hiru»; de noche («yoru») los
+ * rivales bajo el cielo brillan y no se pueden ocultar.
+ */
+export interface Aura {
+  de: string;
+  tecnica: string;
+  origen: string;
+  radio: number;
+  turnos: number;
+  hiru: number;
+  yoru: boolean;
+}
+
 export interface Nube {
   tipo: "niebla" | "humo" | "niebla_kiri";
   tecnica: string;
@@ -268,6 +292,8 @@ export interface Nube {
   mantenida?: boolean;
   /** Su bando la atraviesa (Kirigakure No Jutsu de los Terumi: guía a los suyos). */
   libraBando?: boolean;
+  /** Nivel de la técnica que la puso (Tentai Kage disipa las de nivel 2 o menor). */
+  nivel?: number;
 }
 
 export type MomentoEscena = "dia" | "noche" | "amanecer" | "anochecer" | "sin_cielo";

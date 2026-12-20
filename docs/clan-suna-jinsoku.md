@@ -43,9 +43,9 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 
 ### Rama 2
 
-- **Tai Atari / Denkou Sekka** (Nintaijutsu · Nivel 1 · 35 de Chakra · JINS002R)
+- **Tai Atari / Denkou Sekka** (Nintaijutsu · Nivel 1 · 20 de Chakra (Tai Atari) · 35 de Chakra (Denkou Sekka) · JINS002R)
   - Dos formas de convertir la velocidad en un golpe. En Tai Atari (20 de Chakra), el usuario canaliza con chakra la energía generada por su carrera: si da un golpe blanco encadenado con un sprint previo de al menos 15 metros, convierte parte de la inercia en fuerza. En Denkou Sekka (35 de Chakra), concentra chakra en las extremidades durante 2 segundos y da un gran acelerón hacia el objetivo, iniciando el desplazamiento a su máxima velocidad al instante, mientras transmite el chakra por su cuerpo y extiende a toda velocidad un golpe que empuja al adversario 5 metros hacia atrás.
-  - **Efecto:** 1/3 de la Velocidad como Daño adicional (Tai Atari) - [CCK/2] de Daño (Denkou Sekka)
+  - **Efecto:** 1/3 de la Velocidad como Daño adicional (Tai Atari) - [CCK/2] de Daño - 5 de Empuje (Denkou Sekka)
 
 **Especialidades**
 

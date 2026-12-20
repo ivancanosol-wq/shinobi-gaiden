@@ -15,8 +15,13 @@ import {
   sombrasDelSol,
   cambiarEscena,
   finDeTurno,
+  motivoTaiAtari,
+  delatadoPorAstros,
+  fijarCentro,
+  cargarTaiAtari,
   type TecnicaLanzada,
 } from "./combate.js";
+import { anotarDeclaracion, panelCombate } from "./turnos.js";
 
 // Posiciones y escenario (Ivan, 19-12-2026).
 const cuerpo = { salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 };
@@ -36,6 +41,86 @@ const combate = (renEn: { x: number; y: number }) => {
 };
 
 describe("posiciones y escenario", () => {
+  it("técnicas de área: tras el primer objetivo, solo los que están dentro de su Radio", () => {
+    const c = empezarCombate(pj, [ren, { ...ren, nombre: "Kai" }, { ...ren, nombre: "Lejos" }]);
+    prepararEscenario(c, { posiciones: [{ nombre: "Shikaku", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 8 }, { nombre: "Kai", x: 3, y: 10 }, { nombre: "Lejos", x: 0, y: 25 }], elementos: [] });
+    const t = buscarParticipante(c, "Shikaku")!;
+    registrarTecnica(t, tec("KATO002R", "Bola de fuego", "Katon", 2, [[30, "de Daño"], [5, "de Radio"]]), { combate: c });
+    anotarDeclaracion(c, t);
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ daño: 30 });
+    expect(resolverAtaque(c, "Shikaku", "Kai", "ninguna")).toMatchObject({ daño: 30 });
+    expect(resolverAtaque(c, "Shikaku", "Lejos", "ninguna")).toMatchObject({ motivo: expect.stringMatching(/fuera del área/) });
+  });
+  it("técnicas de área: el centro lo dice el narrador (con su Rango) o es el usuario si sale de él", () => {
+    const c = empezarCombate(pj, [ren, { ...ren, nombre: "Kai" }]);
+    prepararEscenario(c, { posiciones: [{ nombre: "Shikaku", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 8 }, { nombre: "Kai", x: 0, y: 3 }], elementos: [] });
+    const t = buscarParticipante(c, "Shikaku")!;
+    // Cae en (0, 9), a 20 m de Rango: Ren dentro, Kai fuera (también como primer objetivo).
+    registrarTecnica(t, tec("KATO002R", "Bola de fuego", "Katon", 2, [[30, "de Daño"], [3, "de Radio"], [20, "de Rango"]]), { combate: c });
+    anotarDeclaracion(c, t);
+    expect(fijarCentro(c, t, "0, 30")).toHaveProperty("motivo");
+    expect(fijarCentro(c, t, "0, 9")).toMatchObject({ resumen: expect.stringMatching(/dentro Ren/) });
+    expect(panelCombate(c).mapa?.areas).toContainEqual({ nombre: "Bola de fuego", x: 0, y: 9, radio: 3, rival: false });
+    expect(resolverAtaque(c, "Shikaku", "Kai", "ninguna")).toHaveProperty("motivo");
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ daño: 30 });
+    // A su alrededor: centrada en el usuario; Kai (3 m) dentro, Ren (8 m) fuera.
+    finDeTurno(c);
+    const giro = { ...tec("FUUT003R", "Onda de viento", "Fuuton", 2, [[20, "de Daño"], [5, "de Radio"]]), centroUsuario: true };
+    registrarTecnica(t, giro, { combate: c });
+    anotarDeclaracion(c, t);
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toHaveProperty("motivo");
+    expect(resolverAtaque(c, "Shikaku", "Kai", "ninguna")).toMatchObject({ daño: 20 });
+  });
+  it("Senpō: Hakkei (SPGT303E): entero al objetivo, la mitad del Daño a quien esté a 3 m o menos de él", () => {
+    const c = empezarCombate(pj, [ren, { ...ren, nombre: "Kai" }, { ...ren, nombre: "Lejos" }]);
+    prepararEscenario(c, { posiciones: [{ nombre: "Shikaku", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 1 }, { nombre: "Kai", x: 2, y: 2 }, { nombre: "Lejos", x: 0, y: 9 }], elementos: [] });
+    const t = buscarParticipante(c, "Shikaku")!;
+    registrarTecnica(t, tec("SPGT303E", "Senpō: Hakkei", "Especialidad", 5, [[40, "de Daño"], [6, "de Inmovilización"], [null, "Mitad de Daño a los Lados"]]), { combate: c });
+    anotarDeclaracion(c, t);
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ daño: 40 });
+    const kai = resolverAtaque(c, "Shikaku", "Kai", "ninguna");
+    expect(kai).toMatchObject({ daño: 20 });
+    expect(buscarParticipante(c, "Kai")!.efectos.some((e) => e.nombre === "Inmovilización")).toBe(false);
+    expect(resolverAtaque(c, "Shikaku", "Lejos", "ninguna")).toHaveProperty("motivo");
+  });
+  it("Tentai Kage (SHOK203E): zona que va con quien la lanza, sin niebla, +Daño Hiru de día y rivales sin ocultarse de noche", () => {
+    const c = combate({ x: 0, y: 30 });
+    const t = buscarParticipante(c, "Shikaku")!;
+    const r = buscarParticipante(c, "Ren")!;
+    cambiarEscena(c, { momento: "dia", niebla: "niebla" });
+    expect(t.visionEscena).toContain("niebla");
+    registrarTecnica(t, tec("SHOK203E", "Tentai Kage", "Especialidad", 1, [[20, "de Radio"], [null, "Hiru: 4 de Daño Extra a Efectos Hiru"]]), { combate: c });
+    expect(c.auras).toHaveLength(1);
+    expect(t.visionEscena).toBeUndefined();
+    expect(r.visionEscena).toContain("niebla");
+    const esfera = tec("SHOK001R", "Esfera", "Ninjutsu", 1, [[20, "de Daño"], [null, "Hiru: 5 de Daño por Quemadura"]]);
+    registrarTecnica(t, esfera, { combate: c });
+    expect(esfera.efectos).toContainEqual({ valor: 9, tipo: "de Daño por Quemadura" });
+    // Va con él: al acercarse, Ren queda dentro.
+    mover(c, "Shikaku", { hacia: "Ren", segundos: 3 });
+    expect(r.visionEscena).toBeUndefined();
+    for (let i = 0; i < 3; i++) finDeTurno(c);
+    expect(c.auras ?? []).toHaveLength(0);
+    // De noche, el rival en la zona brilla.
+    cambiarEscena(c, { momento: "noche" });
+    registrarTecnica(t, tec("SHOK203E", "Tentai Kage", "Especialidad", 1, [[20, "de Radio"], [null, "Hiru: 4 de Daño Extra a Efectos Hiru"]]), { combate: c });
+    expect(delatadoPorAstros(c, r)).toMatch(/brilla/);
+    expect(delatadoPorAstros(c, t)).toBeNull();
+  });
+  it("Tai Atari (JINS002R): solo tras 15 m de sprint este turno, +1/3 de la Velocidad al siguiente golpe", () => {
+    const c = combate({ x: 0, y: 30 });
+    const t = buscarParticipante(c, "Shikaku")!;
+    mover(c, "Shikaku", { hacia: "Ren", segundos: 2 });
+    expect(motivoTaiAtari(t)).toMatch(/10 m/);
+    mover(c, "Shikaku", { hacia: "Ren", segundos: 1 });
+    expect(motivoTaiAtari(t)).toBeNull();
+    expect(cargarTaiAtari(t, "JINS002R", "Tai Atari")).toMatch(/\+3 de Daño/);
+    const g = tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[10, "de Daño"]]);
+    registrarTecnica(t, g, { combate: c });
+    expect(g.efectos).toContainEqual({ valor: 3, tipo: "de Daño" });
+    finDeTurno(c);
+    expect(motivoTaiAtari(t)).toMatch(/0 m/);
+  });
   it("el Rango de la técnica: más lejos, no llega", () => {
     const c = combate({ x: 0, y: 20 });
     registrarTecnica(c.participantes[0]!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[10, "de Rango"]]));

@@ -12,7 +12,7 @@ import { efectosAlCuerpo, estaInconsciente, perderVida, quitarEfecto, recibir } 
 import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type EfectoActivo } from "./base.js";
 import { chakraRegenerado } from "./comparativas.js";
 import { retirarInvocaciones } from "./invocaciones.js";
-import { ajustarEscena, finDePildora, recursosAlFinal } from "./medidores.js";
+import { ajustarEscena, aurasAlFinal, finDePildora, recursosAlFinal } from "./medidores.js";
 import { abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, rasgoActivo } from "./preparar.js";
 import { chakraDisponible, finDeTurnoSenjutsu, pagarChakra, textoSenjutsu } from "./senjutsu.js";
 import { desactivarMantenida, nubesAlFinal } from "./tecnicas.js";
@@ -76,6 +76,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     p.acciones = 0;
     p.hides = 0;
     p.segundosMovidos = 0;
+    delete p.metrosMovidos;
     delete p.quieto;
     delete p.trampaDisparada;
     avisos.push(...finDeTurnoSenjutsu(p));
@@ -174,6 +175,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   for (const p of c.participantes) delete p.sorpresa;
   // Bonos de escena: nieblas y humos, la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).
   avisos.push(...nubesAlFinal(c));
+  avisos.push(...aurasAlFinal(c));
   for (const p of c.participantes) avisos.push(...ajustarEscena(c, p));
   return avisos;
 }

@@ -19,6 +19,7 @@ import {
   posicionEntre,
   prepararEscenario,
   sigiloPorPosicion,
+  delatadoPorAstros,
   alLiberarse,
   escenarioDe,
   listaDeEscenarios,
@@ -640,6 +641,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           const a = gastarAccion(oculta);
           if (a) throw new ErrorHerramienta(a);
         }
+      }
+      // Tentai Kage de noche (SHOK203E): en la zona de un rival no se puede ocultar.
+      const astros = c ? delatadoPorAstros(c, participante(c, d.personaje, 'personaje')) : null;
+      if (c && astros) {
+        await guardarCombate(ctx, c);
+        return { resultado: 'Detectada', motivo: astros };
       }
       // Normas 13.6: las técnicas mantenidas del buscador (dōjutsu, sensoriales) restan solas.
       const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador'), c.turno) : 0;

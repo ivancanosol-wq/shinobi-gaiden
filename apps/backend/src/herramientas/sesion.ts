@@ -2,6 +2,7 @@ import type { RangoMision, RangoShinobi, TipoMision } from '@prisma/client';
 import {
   ajustarEscena as ajustarEscenaMotor,
   mover as moverMotor,
+  palabraIchigi,
   avanzarFecha,
   cumpleanosPasados,
   DIAS_APRENDIZAJE,
@@ -20,6 +21,12 @@ import {
   buscarParticipante,
   gastarRecurso,
   motivoCooldown,
+  motivoDesarmado,
+  CENTRO_USUARIO,
+  fijarCentro,
+  motivoTaiAtari,
+  cargarTaiAtari,
+  TAI_ATARI,
   registrarTecnica,
   gratisPorEspecialidad,
   motivoDeclaradas,
@@ -46,6 +53,7 @@ import {
   NIVEL_MAXIMO_JUTSU,
   type Inventario,
   variantesDe,
+  costeDeVariante,
   efectoDeVariante,
   atributosEnCombate,
   motivoSoloDefensa,
@@ -174,7 +182,7 @@ function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
 
 function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
+  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -284,7 +292,10 @@ function conVariante(t0: TecnicaParaUso, v: unknown): TecnicaParaUso {
     const e = efectoDeVariante(m.efecto, v);
     return typeof e === 'string' ? { ...m, efecto: e } : m;
   });
-  return { ...t, efecto, mejorasRama };
+  // Cada variante con su coste («60 / 75 / 95 / 115 de Chakra (Jigokuzuki) · 120 de Chakra (Busō Kaijo)»).
+  const coste = costeDeVariante(t.datos.coste.texto, variantes, v);
+  const datos = coste === null ? t.datos : { ...t.datos, coste: { ...t.datos.coste, activacion: coste } };
+  return { ...t, datos, efecto, mejorasRama };
 }
 
 /** Nombres de objetos que usa la técnica («objetos»). */
@@ -708,6 +719,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (cd) throw new ErrorHerramienta(cd);
         const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(yo, combate!.turno) : null;
         if (kw) throw new ErrorHerramienta(kw);
+        const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
+        if (sprint) throw new ErrorHerramienta(sprint);
         const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre);
         if (req) throw new ErrorHerramienta(req);
       }
@@ -749,6 +762,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (nombresObj.length) {
         const inv = (await compradorDe(f as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs)).inventario;
         armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv, await especialidadesDelPJ(f.datos, ctx.rutaDocs));
+        const desarmado = yo ? motivoDesarmado(yo, armasPJ.modo) : null;
+        if (desarmado) throw new ErrorHerramienta(desarmado);
         uso.nivel += armasPJ.nivelExtra;
         if (uso.nivel > Math.min(NIVEL_MAXIMO_JUTSU, tope)) throw new ErrorHerramienta(`Con tantas armas el jutsu sería de nivel ${uso.nivel}; su máximo es ${Math.min(NIVEL_MAXIMO_JUTSU, tope)} (normas 10 y 13.3).`);
         uso.efectos = sumarEfectos([uso.efectos, armasPJ.efectos]);
@@ -769,6 +784,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         nuevoChakra = yo.chakra;
         espT = registrarTecnica(yo, lanzada(t, { ...uso, arma: armasPJ?.modo, clava: armasPJ?.clava }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
+        if (TAI_ATARI.test(t.efecto)) espT = [...espT, cargarTaiAtari(yo, t.tecnica.id, t.tecnica.nombre)];
         despuesDeDeclarar(ctx, combate, yo, reaccionDe(e));
         if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         if (pildora) espT = [...espT, ...tomarPildora(yo, String((e as { variante?: unknown }).variante), espPildora)];
@@ -917,6 +933,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (cd) throw new ErrorHerramienta(cd);
         const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(p, combate!.turno) : null;
         if (kw) throw new ErrorHerramienta(kw);
+        const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
+        if (sprint) throw new ErrorHerramienta(sprint);
         const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre);
         if (req) throw new ErrorHerramienta(req);
       }
@@ -951,6 +969,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let armasN: Awaited<ReturnType<typeof armasDeUso>> | null = null;
       if (objN.length) {
         armasN = await armasDeUso(ctx.rutaDocs, objN, t.tecnica.id, atr, uso.nivel, elegidas.length > 0, null, p?.especialidades ?? []);
+        const desarmado = p ? motivoDesarmado(p, armasN.modo) : null;
+        if (desarmado) throw new ErrorHerramienta(desarmado);
         uso.nivel += armasN.nivelExtra;
         if (uso.nivel > NIVEL_MAXIMO_JUTSU) throw new ErrorHerramienta(`Con tantas armas el jutsu sería de nivel ${uso.nivel}; el máximo es ${NIVEL_MAXIMO_JUTSU} (normas 13.3).`);
         uso.efectos = sumarEfectos([uso.efectos, armasN.efectos]);
@@ -967,6 +987,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (gratisP) uso.chakra = 0;
         pagarChakra(pagador!, uso.chakra); // la invocación gasta el Chakra de su invocador
         espP = registrarTecnica(p, lanzada(t, { ...uso, arma: armasN?.modo, clava: armasN?.clava }, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        if (TAI_ATARI.test(t.efecto)) espP = [...espP, cargarTaiAtari(p, t.tecnica.id, t.tecnica.nombre)];
         despuesDeDeclarar(ctx, combate, p, reaccionDe(d));
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);
@@ -1404,12 +1425,48 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
             required: ['segundos'],
             additionalProperties: false,
           },
+          centro: {
+            type: 'string',
+            description: 'Solo en combate, técnicas de área (con Radio) que no salen del usuario: dónde cae, un personaje o un punto «x, y». El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Las que dicen «a su alrededor» van centradas en el usuario solas.',
+          },
+          sobre: {
+            type: 'string',
+            description: 'Solo con Tsubun / Fuyashi (ICHI301E) en combate: quién lanzó el jutsu sin resolver que cambia la palabra (Tsubun, el de un rival, como reacción; Fuyashi, el propio o el de un aliado).',
+          },
         },
       } as typeof h.definicion.input_schema,
     },
     async ejecutar(e, ...resto) {
-      const r = await h.ejecutar(e, ...resto);
+      let r = await h.ejecutar(e, ...resto);
       const d = (e ?? {}) as Record<string, unknown>;
+      // Técnicas de área: dónde cae (Ivan, 20-12-2026), antes de moverse.
+      if (typeof d.centro === 'string' && d.centro.trim()) {
+        const c = combateDe(ctx);
+        const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
+        const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
+        if (c && yo) {
+          const f = fijarCentro(c, yo, d.centro.trim());
+          if ('motivo' in f) r = { ...base, area: `Sin centro: ${f.motivo}` };
+          else {
+            await guardarCombate(ctx, c);
+            r = { ...base, area: f.resumen };
+          }
+        }
+      }
+      // Tsubun / Fuyashi (Ivan, 20-12-2026): cambian un jutsu ya lanzado, sin resolver.
+      if (typeof d.sobre === 'string' && d.sobre.trim()) {
+        const c = combateDe(ctx);
+        const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
+        const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
+        if (c && yo) {
+          const p = palabraIchigi(c, yo, d.sobre.trim());
+          if ('motivo' in p) r = { ...base, palabra: `No cambia nada: ${p.motivo}` };
+          else {
+            await guardarCombate(ctx, c);
+            r = { ...base, palabra: p.resumen };
+          }
+        }
+      }
       const m = d.mover as { hacia?: unknown; alejarse_de?: unknown; segundos?: unknown } | undefined;
       if (!m || typeof m !== 'object') return r;
       const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };

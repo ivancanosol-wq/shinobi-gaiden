@@ -86,7 +86,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - **Efecto:** [CCKx1] de Daño - Lesión grave (con Raiton Chakura Mōdo)
 - **Jigokuzuki / Busō Kaijo** (Especialidad · Nivel 5 · 60 / 75 / 95 / 115 de Chakra (Jigokuzuki) · 120 de Chakra (Busō Kaijo) · YOTS303E · Requiere Raiton Chakura Mōdo activado)
   - Jigokuzuki: con el Raiton Chakura Mōdo activo, el usuario extiende la mano con cuatro dedos desplegados y se lanza contra su objetivo. El coste, daño y efectos dependen de los dedos desplegados (de cuatro a uno): Yonhon Nukite (sin efectos extra), Sanbon Nukite (más daño a defensas de todo tipo), Nibon Nukite (puede atravesar limpiamente el cuerpo y causa Lesión grave), Ippon Nukite (más daño aún a defensas). Busō Kaijo: técnica especial de los más avanzados Yotsuki para enfrentar a los maestros de las armas. Tras concentrar chakra 1 segundo en un puño, libera un fuerte golpe potenciado con el Raiton Chakura Mōdo; si impacta, el arma del rival sale volando por las fuertes corrientes eléctricas que se transmiten a través de ella.
-  - **Efecto:** [CCKx1] a [CCKx2] de Daño según Dedos - [MCCKx2] de Daño a Defensas (Sanbon e Ippon Nukite) - [CCKx2] de Daño y Desarme (Busō Kaijo)
+  - **Efecto:** [CCKx1] de Daño (Yonhon Nukite) - [CCKx1,33] de Daño - [MCCKx2] de Daño a Defensas (Sanbon Nukite) - [CCKx1,66] de Daño - Lesión grave (Nibon Nukite) - [CCKx2] de Daño - [MCCKx2] de Daño a Defensas (Ippon Nukite) - [CCKx2] de Daño - Desarme (Busō Kaijo)
 
 **Mejoras**
 

@@ -23,6 +23,8 @@ import {
   declaradaIgnoraCooldown,
   nivelIntensidad,
   registrarTecnica,
+  palabraIchigi,
+  motivoDesarmado,
   quienAplica,
   liberar,
   motivoInmovilizado,
@@ -922,6 +924,15 @@ describe("daño que solo cuenta en un caso (patrones 8 a 11)", () => {
     r!.bloqueo = { resistencia: 25 };
     registrarTecnica(t!, tec("X002R", "Perfora", "Raiton", 1, [[10, "de Daño"], [20, "de Daño a escudos"]]));
     expect(resolverAtaque(c, "Takeo", "Ren", "bloqueo")).toMatchObject({ daño: 5 });
+    // También contra una técnica que crea una defensa (muro de 25): 10 + 20 la rompe y pasan 5.
+    registrarTecnica(t!, tec("X004R", "Perfora", "Raiton", 1, [[10, "de Daño"], [20, "contra Defensas y Armaduras"]]));
+    registrarTecnica(r!, tec("Y002R", "Muro", "Ninjutsu", 1, [[25, "de Resistencia"]]));
+    expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ receptor: "Ren", daño: 5 });
+    // Busō Kaijo: Desarme deja al rival sin arma empuñada este turno.
+    registrarTecnica(t!, tec("YOTS303E", "Jigokuzuki / Busō Kaijo (Busō Kaijo)", "Especialidad", 5, [[10, "de Daño"], [null, "Desarme"]]));
+    resolverAtaque(c, "Takeo", "Ren", "ninguna");
+    expect(motivoDesarmado(r!, "empuñada")).toMatch(/desarmado/);
+    expect(motivoDesarmado(r!, "arrojadiza")).toBeNull();
     // Contra heridos.
     registrarTecnica(t!, tec("X003R", "Zarpa", "Taijutsu", 1, [[10, "de Daño"], [7, "de Daño contra heridos"]]));
     r!.efectos.push({ nombre: "Sangrado", valor: 3, nivel: "básico", turnos: null });
@@ -931,6 +942,20 @@ describe("daño que solo cuenta en un caso (patrones 8 a 11)", () => {
     const g = tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[10, "de Daño"]]);
     expect(registrarTecnica(t!, g).join()).toMatch(/Modo lagarto/);
     expect(g.efectos).toContainEqual({ valor: 4, tipo: "de Daño" });
+  });
+});
+
+describe("Sennin Perfecto (SENJ102E)", () => {
+  it("dobla el Daño de las técnicas de Senjutsu, no el de las demás ni sus otros efectos", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t] = c.participantes;
+    t!.senjutsu = { puntos: 10, modo: "perfecto", reserva: 300 };
+    const hakkei = tec("SPGT303E", "Senpō: Hakkei", "Especialidad", 5, [[40, "de Daño"], [6, "de Inmovilización"]]);
+    expect(registrarTecnica(t!, hakkei).join()).toMatch(/Sennin Perfecto/);
+    expect(hakkei.efectos).toEqual([{ valor: 80, tipo: "de Daño" }, { valor: 6, tipo: "de Inmovilización" }]);
+    const golpe = tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[10, "de Daño"]]);
+    registrarTecnica(t!, golpe);
+    expect(golpe.efectos).toEqual([{ valor: 10, tipo: "de Daño" }]);
   });
 });
 
@@ -1561,5 +1586,45 @@ describe("Bukijutsu sin cooldown (BUKI101B)", () => {
     const [t] = c.participantes;
     registrarTecnica(t!, tec("BUKI002R", "Ataque Arrojadizo", "Bukijutsu", 0, [[10, "de Daño"]]));
     expect(motivoCooldown(t!, "BUKI002R")).toBeNull();
+  });
+});
+
+describe("Yasui (ICHI201E; Ivan, 20-12-2026)", () => {
+  it("el amansado hace menos daño, ve peor y pierde Inteligencia durante 3 turnos", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, tec("ICHI201E", "Yasui", "Ninjutsu", 2, [[2, "de Reducción de Daño"], [1, "de Reducción de Inteligencia y Percepción"]]));
+    resolverAtaque(c, "Takeo", "Ren", "ninguna");
+    expect(r!.efectos.map((e) => [e.nombre, e.valor, e.turnos])).toEqual([
+      ["Reducción de Daño", 2, 3],
+      ["Reducción de Inteligencia", 1, 3],
+      ["Reducción de Visión", 1, 3],
+    ]);
+    registrarTecnica(r!, tec("KATO001R", "Gōkakyū", "Ninjutsu", 0, [[10, "de Daño"]]));
+    expect(resolverAtaque(c, "Ren", "Takeo", "ninguna")).toMatchObject({ daño: 8 });
+  });
+});
+
+describe("Tsubun / Fuyashi (ICHI301E; Ivan, 20-12-2026)", () => {
+  it("Tsubun quita [MCCKx1] de Daño y Rango al jutsu pendiente del rival; Fuyashi suma al propio", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    const gokakyu = () => tec("KATO001R", "Gōkakyū", "Ninjutsu", 2, [[20, "de Daño"], [12, "de Rango"]]);
+    r!.ultima = gokakyu();
+    c.pendientes = [{ atacante: "Ren", tecnica: r!.ultima, resueltoContra: [] }];
+    // Takeo: CCK 40 → MCCK 2.
+    registrarTecnica(t!, tec("ICHI301E", "Tsubun / Fuyashi", "Ninjutsu", 3, [[null, "−2 de Daño y −2 de Rango"]]));
+    expect(palabraIchigi(c, t!, "Ren")).toMatchObject({ resumen: expect.stringContaining("-2 de Daño y -2 de Rango") });
+    expect(resolverAtaque(c, "Ren", "Takeo", "ninguna")).toMatchObject({ daño: 18 });
+    // Nivel mayor que el de la palabra: no.
+    r!.ultima = { ...gokakyu(), nivel: 4 };
+    c.pendientes = [{ atacante: "Ren", tecnica: r!.ultima, resueltoContra: [] }];
+    expect(palabraIchigi(c, t!, "Ren")).toHaveProperty("motivo");
+    // Fuyashi sobre el jutsu propio sin resolver.
+    const propio = tec("KATO001R", "Gōkakyū", "Ninjutsu", 1, [[20, "de Daño"]]);
+    c.pendientes = [{ atacante: "Takeo", tecnica: propio, resueltoContra: [] }];
+    registrarTecnica(t!, tec("ICHI301E", "Tsubun / Fuyashi", "Ninjutsu", 3, [[null, "+2 de Daño y +2 de Rango"]]));
+    expect(palabraIchigi(c, t!, "Takeo")).toMatchObject({ resumen: expect.stringContaining("+2 de Daño") });
+    expect(propio.efectos.reduce((s, e) => s + (e.valor ?? 0), 0)).toBe(22);
   });
 });

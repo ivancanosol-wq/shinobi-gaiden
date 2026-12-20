@@ -323,6 +323,25 @@ export function efectoDeVariante(efecto: string, variante: string): string | { m
   return [...suyas, ...comunes].join(" - ");
 }
 
+/**
+ * Coste de una variante (Jigokuzuki, YOTS303E; Ivan, 20-12-2026: «cada dedo tiene unos
+ * efectos concretos»): «120 de Chakra (Busō Kaijo)» es de la variante que nombra, y una
+ * lista «60 / 75 / 95 / 115 de Chakra» se reparte, en orden, entre las variantes que no
+ * tienen coste propio. Sin coste para esa variante, null (se cobra el de la técnica).
+ */
+export function costeDeVariante(texto: string, variantes: string[], elegida: string): number | null {
+  const propias = [...texto.matchAll(/(\d+)\s+de\s+chakra\s*\(([^()]+)\)/gi)];
+  const suya = propias.find((m) => claveTipo(m[2]!) === claveTipo(elegida));
+  if (suya) return Number(suya[1]);
+  const resto = variantes.filter((v) => !propias.some((m) => claveTipo(m[2]!) === claveTipo(v)));
+  const i = resto.findIndex((v) => claveTipo(v) === claveTipo(elegida));
+  for (const m of texto.matchAll(/((?:\d+\s*\/\s*)+\d+)\s+de\s+chakra/gi)) {
+    const valores = m[1]!.split("/").map((x) => Number(x.trim()));
+    if (i >= 0 && valores.length === resto.length) return valores[i]!;
+  }
+  return null;
+}
+
 function efectosSueltos(efecto: string, atr: Atr, nivel: number): EfectoCalculado[] {
   return efecto
     .split(SEPARADOR_EFECTOS) // «… - […]», «…, […]» (Golpe Rápido, Agarre) y «… · 1 de …»

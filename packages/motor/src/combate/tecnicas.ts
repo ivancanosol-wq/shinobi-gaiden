@@ -21,6 +21,12 @@ import { DURACION_BONO, aplicarModos, atributosEnCombate, aumentoDeMantenida, bu
  * Normas 13.1: todo jutsu tiene 1 turno de cooldown; un mantenido entra en
  * cooldown al desactivarlo. Devuelve el motivo si no se puede usar.
  */
+/** Desarmado (Busō Kaijo): mientras dura no puede golpear con un arma empuñada. */
+export function motivoDesarmado(p: Participante, arma: string | undefined): string | null {
+  if (arma !== "empuñada" || !p.efectos.some((e) => e.nombre === "Desarmado")) return null;
+  return `${p.nombre} está desarmado: su arma salió volando y no puede usar armas empuñadas hasta que la recoja (este turno).`;
+}
+
 export function motivoCooldown(p: Participante, id: string): string | null {
   const c = p.cooldowns[id] ?? 0;
   return c > 0 ? `${p.nombre} tiene esa técnica en cooldown (${c} turno${c > 1 ? "s" : ""}, normas 13.1).` : null;
@@ -186,6 +192,22 @@ export function darMejoras(p: Participante, t: TecnicaLanzada, mantiene: boolean
   return notas;
 }
 
+/**
+ * Sennin Perfecto (SENJ102E; Ivan, 20-12-2026): «x2 al Daño del Senjutsu». En Modo Perfecto,
+ * el Daño de sus técnicas de Senjutsu (SENJ y las Senpō, SP**) se dobla: base, mejoras y bonos.
+ */
+export const ES_SENJUTSU = /^(SENJ|SP[A-Z]{2})\d{3}[A-Z]$/;
+export function doblarSenjutsu(p: Participante, t: TecnicaLanzada): string[] {
+  if (p.senjutsu?.modo !== "perfecto" || !ES_SENJUTSU.test(t.id.replace(/:.*$/, ""))) return [];
+  let antes = 0;
+  t.efectos = t.efectos.map((e) => {
+    if (e.valor === null || !esDaño(e.tipo)) return e;
+    antes += e.valor;
+    return { ...e, valor: e.valor * 2 };
+  });
+  return antes > 0 ? [`Sennin Perfecto: Daño del Senjutsu x2 (${antes} → ${antes * 2})`] : [];
+}
+
 export function registrarTecnica(
   p: Participante,
   t: TecnicaLanzada,
@@ -200,6 +222,7 @@ export function registrarTecnica(
     ...aplicarDeclaradas(p, t, con),
     ...reforzarPorEspecialidades(p, t),
     ...sumarBonos(p, t, opciones.combate),
+    ...doblarSenjutsu(p, t),
     ...darBonos(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
     ...darMejoras(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
     ...prepararContraataques(p, t, !!opciones.porTurno),
@@ -347,7 +370,7 @@ export function nubeDeTecnica(c: Combate | undefined, p: Participante, t: Tecnic
   if (!n || !c) return [];
   const conTurnos = t.efectos.find((e) => e.valor !== null && /^de turnos con niebla$/.test(normal(e.tipo)))?.valor;
   const turnos = porTurno ? null : n.turnos !== undefined ? n.turnos : conTurnos ?? 3;
-  return ponerNube(c, p, { tipo: n.tipo, tecnica: t.nombre, origen: id, turnos, ...(porTurno ? { mantenida: true } : {}), ...(n.libraBando ? { libraBando: true } : {}) });
+  return ponerNube(c, p, { tipo: n.tipo, tecnica: t.nombre, origen: id, turnos, nivel: t.nivel, ...(porTurno ? { mantenida: true } : {}), ...(n.libraBando ? { libraBando: true } : {}) });
 }
 /** Final del turno: las nubes con turnos se gastan y las mantenidas se van si ya no se mantienen. */
 export function nubesAlFinal(c: Combate): string[] {

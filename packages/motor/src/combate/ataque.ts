@@ -7,14 +7,14 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { sangrar } from "./acciones.js";
-import { conPendiente, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
+import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
 import { quitarTorpeza, reflejar } from "./comparativas.js";
 import { darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
-import { NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
+import { NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
-import { caparazon, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
+import { caparazon, distanciaEntre, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
@@ -48,14 +48,23 @@ export const EFECTOS_DIRECTOS = ["paralisis", "bloqueo", "mareo", "infeccion"];
 export const MACRO: Record<string, string> = { quemadura: "Lesión", rafaga: "Sangrado", electro: "Parálisis" };
 
 /** De los efectos de una técnica, los que se aplican al cuerpo (normas 14), sumando los de la ofensiva. */
+/** Técnicas cuyas Reducciones duran más de lo normal, según su texto (Yasui: «durante 3 turnos»). */
+const TURNOS_DE_REDUCCION: Record<string, number> = { ICHI201E: 3 };
+
 export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, mantenidaDe?: string): EfectoActivo[] {
   const suma = new Map<string, { nombre: string; valor: number; turnos: number | null; porTurno?: boolean; veneno?: boolean }>();
   // Normas 14: lo que dura «mientras dure la técnica» va ligado a quien la mantiene;
   // si es instantánea, la Reducción dura hasta el final del turno siguiente.
-  const ligada = mantenidaDe ? null : 2;
+  const ligada = mantenidaDe ? null : (TURNOS_DE_REDUCCION[origen ?? ""] ?? 2);
   for (const e of efectos) {
-    if (e.valor === null) continue;
     const t = normal(e.tipo).replace(/^de\s+(nivel de\s+)?/, "");
+    // Desarme (Busō Kaijo, YOTS303E): el arma empuñada sale volando; un turno para recogerla
+    // (decisión mía, como la Parálisis de 1 turno del Electro).
+    if (t === "desarme") {
+      suma.set("Desarmado", { nombre: "Desarmado", valor: 1, turnos: 1 });
+      continue;
+    }
+    if (e.valor === null) continue;
     // Normas 14: Daño por Turno, al final de cada turno durante 3 turnos (o los que diga la técnica).
     // El que daña al propio usuario no se aplica al rival.
     // «[X] de Veneno» y «de veneno por turno» son Daño por Turno (normas 14: veneno, corrosión, llamas…).
@@ -77,15 +86,19 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     const red = /^reduccion de (.+?)(?: \((\d+) turnos?\))?$/.exec(t);
     if (red) {
       // Reducción de Visión (Ivan, 16-12-2026): resta a su potencial de Esquiva y al Sigilo con el que busca (reduccionVision).
-      if (red[1] === "vision") {
-        const previo = suma.get("Reducción de Visión");
-        suma.set("Reducción de Visión", { nombre: "Reducción de Visión", valor: (previo?.valor ?? 0) + e.valor, turnos: red[2] ? Number(red[2]) : ligada });
-        continue;
-      }
-      for (const k of estadisticasDe(red[1]!) ?? []) {
-        const nombre = `Reducción de ${nombreEstadistica(k)}`;
+      // La Percepción es la Visión (Ivan, 20-12-2026). «Reducción de Daño» (Yasui): resta a cada golpe que da.
+      const poner = (nombre: string) => {
         const previo = suma.get(nombre);
-        suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor, turnos: red[2] ? Number(red[2]) : ligada });
+        suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor!, turnos: red[2] ? Number(red[2]) : ligada });
+      };
+      const partes = /\so\s/.test(` ${red[1]} `) ? [red[1]!] : red[1]!.split(/,\s*|\s+y\s+/).map((x) => x.trim());
+      // Si alguna parte no la conoce el motor (Resistencia, «mitad de Chakra máximo»…), la lleva Claude entera.
+      const conocida = (x: string) => x === "vision" || x === "percepcion" || x === "dano" || !!estadisticasDe(x);
+      if (!partes.every(conocida)) continue;
+      for (const parte of partes) {
+        if (parte === "vision" || parte === "percepcion") poner("Reducción de Visión");
+        else if (parte === "dano") poner("Reducción de Daño");
+        else for (const k of estadisticasDe(parte) ?? []) poner(`Reducción de ${nombreEstadistica(k)}`);
       }
       continue;
     }
@@ -352,8 +365,77 @@ export function resolverAtaque(
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
   if (!a || !o) return resolverUltima(c, nombreAtacante, nombreObjetivo, defensa);
+  // Senpō: Hakkei (SPGT303E; Ivan, 20-12-2026): «Mitad de Daño a los Lados». Tras el objetivo,
+  // quienes estén a 3 m o menos de él reciben, cada uno como golpe aparte, la mitad del Daño y nada más.
+  const p = pendienteDe(c, a, opciones.tecnica);
+  // Técnicas de área (Ivan, 20-12-2026: «que el motor sepa de dónde sale y adónde va»): solo
+  // alcanzan a quien esté dentro de su Radio, desde el usuario («a su alrededor»), desde el
+  // centro que dijo el narrador o, si no lo dijo, desde el primer objetivo.
+  const fuera = fueraDelArea(c, a, o, p?.tecnica ?? a.ultima, p?.resueltoContra ?? []);
+  if (fuera) return { motivo: fuera };
+  if (p && p.resueltoContra.length && !p.resueltoContra.includes(o.nombre) && A_LOS_LADOS.test(p.tecnica.efectos.map((e) => normal(e.tipo)).join("|"))) {
+    const primero = buscarParticipante(c, p.resueltoContra[0]!);
+    if (o === a) return { motivo: `${p.tecnica.nombre} no alcanza a quien la lanza.` };
+    if (primero?.pos && o.pos && distanciaEntre(primero.pos, o.pos) > LADOS_HAKKEI + 0.05) {
+      return { motivo: `${o.nombre} está a ${Math.round(distanciaEntre(primero.pos, o.pos) * 10) / 10} m de ${primero.nombre}: la onda de ${p.tecnica.nombre} solo llega a ${LADOS_HAKKEI} m.` };
+    }
+    const entera = p.tecnica;
+    p.tecnica = { ...entera, efectos: entera.efectos.filter((e) => e.valor !== null && esDaño(e.tipo)).map((e) => ({ ...e, valor: Math.floor(e.valor! / 2) })) };
+    try {
+      return conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
+    } finally {
+      entera.golpesDados = p.tecnica.golpesDados;
+      p.tecnica = entera;
+    }
+  }
   return conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
 }
+const A_LOS_LADOS = /mitad de dano a los lados/;
+
+/** Áreas que salen del usuario: lo dice su texto (Ivan, 20-12-2026). */
+export const CENTRO_USUARIO = /(a su alrededor|alrededor del usuario|alrededor de s[ií] mismo|con [ée]l (como centro|siempre de epicentro|de epicentro)|se centra en el usuario|en todas direcciones)/i;
+
+/** Centro del área de una técnica: el usuario, el punto que dijo el narrador o el primer objetivo. */
+export function centroDelArea(c: Combate, a: Participante, t: TecnicaLanzada, resueltos: string[]): { x: number; y: number } | null {
+  if (t.centroUsuario) return a.pos ?? null;
+  if (t.centro) return t.centro;
+  return resueltos.length ? (buscarParticipante(c, resueltos[0]!)?.pos ?? null) : null;
+}
+function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada | null | undefined, resueltos: string[]): string | null {
+  if (!t || !o.pos || resueltos.includes(o.nombre)) return null;
+  const radio = valorDe(t.efectos, /^de radio$/);
+  if (radio <= 0) return null;
+  const centro = centroDelArea(c, a, t, resueltos);
+  if (!centro) return null;
+  const d = distanciaEntre(centro, o.pos);
+  if (d <= radio + 0.05) return null;
+  const desde = t.centroUsuario ? a.nombre : t.centro ? `(${centro.x}, ${centro.y})` : resueltos[0]!;
+  return `${o.nombre} está fuera del área de ${t.nombre}: a ${Math.round(d * 10) / 10} m de su centro (${desde}), y su Radio es ${radio} m.`;
+}
+
+/**
+ * El narrador dice dónde cae una técnica de área (`centro`: un personaje o «x, y»). Tiene que
+ * estar a su alcance si la técnica tiene Rango o Alcance; las que salen del usuario no lo necesitan.
+ */
+export function fijarCentro(c: Combate, p: Participante, centro: string): { resumen: string } | { motivo: string } {
+  const t = p.ultima;
+  if (!t) return { motivo: `${p.nombre} no ha lanzado ninguna técnica.` };
+  const radio = valorDe(t.efectos, /^de radio$/);
+  if (radio <= 0) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  if (t.centroUsuario) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
+  const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
+  const q = m ? null : buscarParticipante(c, centro.trim());
+  const punto = m ? { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) } : q?.pos;
+  if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
+  const alcance = valorDe(t.efectos, /^de (rango|alcance)$/);
+  if (alcance > 0 && p.pos && distanciaEntre(p.pos, punto) > alcance + 0.05) {
+    return { motivo: `${t.nombre} llega a ${alcance} m y ese centro está a ${Math.round(distanciaEntre(p.pos, punto) * 10) / 10} m de ${p.nombre}.` };
+  }
+  t.centro = { x: punto.x, y: punto.y };
+  const dentro = c.participantes.filter((x) => x !== p && x.pos && !x.escapado && distanciaEntre(punto, x.pos) <= radio + 0.05).map((x) => x.nombre);
+  return { resumen: `${t.nombre} cae en (${punto.x}, ${punto.y}), ${radio} m de Radio: dentro ${dentro.length ? dentro.join(", ") : "nadie"}.` };
+}
+export const LADOS_HAKKEI = 3;
 
 export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
   const atq = buscarParticipante(c, nombreAtacante);
@@ -495,7 +577,9 @@ export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjeti
   const herido = obj.efectos.some((e) => /^(sangrado|lesion)/.test(normal(e.nombre)));
   // Ryōshi No Rakuin: la marca suma a lo que recibe de otras técnicas.
   const marcado = obj.efectos.filter((e) => e.nombre === "Marca" && e.origen !== t.id).reduce((s, e) => s + e.valor, 0);
-  const bruto = dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado : 0);
+  // Reducción de Daño (Yasui, ICHI201E): quien la sufre hace menos daño con cada golpe.
+  const amansado = atq.efectos.filter((e) => e.nombre === "Reducción de Daño").reduce((s, e) => s + e.valor, 0);
+  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado : 0) - (dañoDe(t) > 0 ? amansado : 0));
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   const efectos = efectosAlCuerpo([...t.efectos, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined);
@@ -569,7 +653,9 @@ export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjeti
     if (!suya || suya === t) return { motivo: `${obj.nombre} no ha lanzado ninguna técnica con la que chocar: primero úsala.` };
     const defensiva = dañoDe(suya) === 0 && resistenciaDe(suya) > 0;
     // Patrón 8: el daño que solo cuenta al chocar.
-    let a = daño + dañoSi(t, "choque");
+    // Patrón 9 (Ivan, 20-12-2026): las técnicas que crean una defensa física o de chakra
+    // (muros, barreras, escudos) también son defensas para el daño «a defensas».
+    let a = daño + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : 0);
     let d = defensiva ? resistenciaDe(suya) : (obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) + dañoSi(suya, "choque");
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
     if (tieneVentajaElemental(elementoLanzada(t), elementoLanzada(suya))) a += bonoVentajaElemental(atributosEnCombate(atq));
