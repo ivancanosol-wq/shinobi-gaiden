@@ -48,11 +48,14 @@ export const EFECTOS_DIRECTOS = ["paralisis", "bloqueo", "mareo", "infeccion"];
 export const MACRO: Record<string, string> = { quemadura: "Lesión", rafaga: "Sangrado", electro: "Parálisis" };
 
 /** De los efectos de una técnica, los que se aplican al cuerpo (normas 14), sumando los de la ofensiva. */
+/** Técnicas cuyas Reducciones duran más de lo normal, según su texto (Yasui: «durante 3 turnos»). */
+const TURNOS_DE_REDUCCION: Record<string, number> = { ICHI201E: 3 };
+
 export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, mantenidaDe?: string): EfectoActivo[] {
   const suma = new Map<string, { nombre: string; valor: number; turnos: number | null; porTurno?: boolean; veneno?: boolean }>();
   // Normas 14: lo que dura «mientras dure la técnica» va ligado a quien la mantiene;
   // si es instantánea, la Reducción dura hasta el final del turno siguiente.
-  const ligada = mantenidaDe ? null : 2;
+  const ligada = mantenidaDe ? null : (TURNOS_DE_REDUCCION[origen ?? ""] ?? 2);
   for (const e of efectos) {
     if (e.valor === null) continue;
     const t = normal(e.tipo).replace(/^de\s+(nivel de\s+)?/, "");
@@ -77,15 +80,16 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     const red = /^reduccion de (.+?)(?: \((\d+) turnos?\))?$/.exec(t);
     if (red) {
       // Reducción de Visión (Ivan, 16-12-2026): resta a su potencial de Esquiva y al Sigilo con el que busca (reduccionVision).
-      if (red[1] === "vision") {
-        const previo = suma.get("Reducción de Visión");
-        suma.set("Reducción de Visión", { nombre: "Reducción de Visión", valor: (previo?.valor ?? 0) + e.valor, turnos: red[2] ? Number(red[2]) : ligada });
-        continue;
-      }
-      for (const k of estadisticasDe(red[1]!) ?? []) {
-        const nombre = `Reducción de ${nombreEstadistica(k)}`;
+      // La Percepción es la Visión (Ivan, 20-12-2026). «Reducción de Daño» (Yasui): resta a cada golpe que da.
+      const poner = (nombre: string) => {
         const previo = suma.get(nombre);
-        suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor, turnos: red[2] ? Number(red[2]) : ligada });
+        suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor!, turnos: red[2] ? Number(red[2]) : ligada });
+      };
+      const partes = /\so\s/.test(` ${red[1]} `) ? [red[1]!] : red[1]!.split(/,\s*|\s+y\s+/).map((x) => x.trim());
+      for (const parte of partes) {
+        if (parte === "vision" || parte === "percepcion") poner("Reducción de Visión");
+        else if (parte === "dano") poner("Reducción de Daño");
+        else for (const k of estadisticasDe(parte) ?? []) poner(`Reducción de ${nombreEstadistica(k)}`);
       }
       continue;
     }
@@ -495,7 +499,9 @@ export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjeti
   const herido = obj.efectos.some((e) => /^(sangrado|lesion)/.test(normal(e.nombre)));
   // Ryōshi No Rakuin: la marca suma a lo que recibe de otras técnicas.
   const marcado = obj.efectos.filter((e) => e.nombre === "Marca" && e.origen !== t.id).reduce((s, e) => s + e.valor, 0);
-  const bruto = dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado : 0);
+  // Reducción de Daño (Yasui, ICHI201E): quien la sufre hace menos daño con cada golpe.
+  const amansado = atq.efectos.filter((e) => e.nombre === "Reducción de Daño").reduce((s, e) => s + e.valor, 0);
+  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado : 0) - (dañoDe(t) > 0 ? amansado : 0));
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   const efectos = efectosAlCuerpo([...t.efectos, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined);

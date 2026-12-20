@@ -1563,3 +1563,19 @@ describe("Bukijutsu sin cooldown (BUKI101B)", () => {
     expect(motivoCooldown(t!, "BUKI002R")).toBeNull();
   });
 });
+
+describe("Yasui (ICHI201E; Ivan, 20-12-2026)", () => {
+  it("el amansado hace menos daño, ve peor y pierde Inteligencia durante 3 turnos", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes;
+    registrarTecnica(t!, tec("ICHI201E", "Yasui", "Ninjutsu", 2, [[2, "de Reducción de Daño"], [1, "de Reducción de Inteligencia y Percepción"]]));
+    resolverAtaque(c, "Takeo", "Ren", "ninguna");
+    expect(r!.efectos.map((e) => [e.nombre, e.valor, e.turnos])).toEqual([
+      ["Reducción de Daño", 2, 3],
+      ["Reducción de Inteligencia", 1, 3],
+      ["Reducción de Visión", 1, 3],
+    ]);
+    registrarTecnica(r!, tec("KATO001R", "Gōkakyū", "Ninjutsu", 0, [[10, "de Daño"]]));
+    expect(resolverAtaque(c, "Ren", "Takeo", "ninguna")).toMatchObject({ daño: 8 });
+  });
+});
