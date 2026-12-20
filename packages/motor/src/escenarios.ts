@@ -2,7 +2,7 @@
 // mismo mapa para todas (puertas, calle comercial, residencial, hospital, academia, campo de
 // entrenamiento), los propios de cada aldea y los de fuera. El narrador elige uno por su
 // nombre en `escenario` («lugar») y el motor pone el terreno con números (normas 13.11);
-// las descripciones están en lore.md 8.7. El PJ empieza en (0, 0), mirando al norte (y+).
+// las descripciones están en lore.md 8.7 (aprobadas por Ivan, 20-12-2026). El PJ empieza en (0, 0), mirando al norte (y+).
 
 import { normal } from "./combate/preparar.js";
 import type { ElementoMapa } from "./combate/posiciones.js";

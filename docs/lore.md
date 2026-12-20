@@ -211,7 +211,7 @@ Las reglas para que el PJ pertenezca a un cuerpo están en las normas (sección 
 - No se les da nombre propio salvo que la historia los necesite. Claude los usa como clientes importantes, mecenas o excusa narrativa, no como fuerza política.
 - Las tensiones del mundo vienen de las aldeas, los clanes y las organizaciones, no de los señores feudales.
 
-### 8.7 Lugares de cada aldea [PROPUESTO]
+### 8.7 Lugares de cada aldea
 
 Sirven para situar las escenas desde el principio. Si hay combate, el lugar se pasa por su nombre en `escenario` (`lugar`) y el motor pone su terreno: el PJ empieza en el centro y el norte queda delante.
 
