@@ -336,6 +336,8 @@ export function mover(
   else if (datos.sumergirse === false || !enAgua(c, p.pos)) delete p.sumergido;
   const pj = c.participantes.find((x) => x.esPJ);
   const aPJ = pj?.pos && pj !== p ? ` (a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre})` : "";
+  // Tentai Kage va con quien la lanza: al moverse alguien, cambia quién queda dentro.
+  if (c.auras?.length) for (const q of c.participantes) ajustarEscena(c, q);
   // Trampas de rivales que pisa (trampas.ts).
   const saltos = pisarTrampas(c, p, desde, rng);
   // «Mientras permanece inmóvil» (Kakuremino): al moverse se pierde.

@@ -16,6 +16,7 @@ import {
   cambiarEscena,
   finDeTurno,
   motivoTaiAtari,
+  delatadoPorAstros,
   cargarTaiAtari,
   type TecnicaLanzada,
 } from "./combate.js";
@@ -38,6 +39,30 @@ const combate = (renEn: { x: number; y: number }) => {
 };
 
 describe("posiciones y escenario", () => {
+  it("Tentai Kage (SHOK203E): zona que va con quien la lanza, sin niebla, +Daño Hiru de día y rivales sin ocultarse de noche", () => {
+    const c = combate({ x: 0, y: 30 });
+    const t = buscarParticipante(c, "Shikaku")!;
+    const r = buscarParticipante(c, "Ren")!;
+    cambiarEscena(c, { momento: "dia", niebla: "niebla" });
+    expect(t.visionEscena).toContain("niebla");
+    registrarTecnica(t, tec("SHOK203E", "Tentai Kage", "Especialidad", 1, [[20, "de Radio"], [null, "Hiru: 4 de Daño Extra a Efectos Hiru"]]), { combate: c });
+    expect(c.auras).toHaveLength(1);
+    expect(t.visionEscena).toBeUndefined();
+    expect(r.visionEscena).toContain("niebla");
+    const esfera = tec("SHOK001R", "Esfera", "Ninjutsu", 1, [[20, "de Daño"], [null, "Hiru: 5 de Daño por Quemadura"]]);
+    registrarTecnica(t, esfera, { combate: c });
+    expect(esfera.efectos).toContainEqual({ valor: 9, tipo: "de Daño por Quemadura" });
+    // Va con él: al acercarse, Ren queda dentro.
+    mover(c, "Shikaku", { hacia: "Ren", segundos: 3 });
+    expect(r.visionEscena).toBeUndefined();
+    for (let i = 0; i < 3; i++) finDeTurno(c);
+    expect(c.auras ?? []).toHaveLength(0);
+    // De noche, el rival en la zona brilla.
+    cambiarEscena(c, { momento: "noche" });
+    registrarTecnica(t, tec("SHOK203E", "Tentai Kage", "Especialidad", 1, [[20, "de Radio"], [null, "Hiru: 4 de Daño Extra a Efectos Hiru"]]), { combate: c });
+    expect(delatadoPorAstros(c, r)).toMatch(/brilla/);
+    expect(delatadoPorAstros(c, t)).toBeNull();
+  });
   it("Tai Atari (JINS002R): solo tras 15 m de sprint este turno, +1/3 de la Velocidad al siguiente golpe", () => {
     const c = combate({ x: 0, y: 30 });
     const t = buscarParticipante(c, "Shikaku")!;

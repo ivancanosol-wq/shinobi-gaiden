@@ -1,5 +1,5 @@
 /** Combate: medidores (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { bajoElAguaDe, enCueva, momentoDe } from "./posiciones.js";
+import { bajoElAguaDe, distanciaEntre, enCueva, momentoDe } from "./posiciones.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -8,7 +8,7 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { quitarEfecto } from "./ataque.js";
-import { type Combate, type EfectoActivo, type Escena, type MomentoEscena, type Participante, type TecnicaLanzada, type Visibilidad } from "./base.js";
+import { type Aura, type Combate, type EfectoActivo, type Escena, type MomentoEscena, type Participante, type TecnicaLanzada, type Visibilidad } from "./base.js";
 import { BONOS, DURACION_BONO, atributosEnCombate, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, tipoNoDaño, valorDe } from "./preparar.js";
 import { elementoLanzada, modoArmaDe } from "./resistencias.js";
 import { desactivarMantenida, formulaDe, visionDeEscena } from "./tecnicas.js";
@@ -149,10 +149,14 @@ export function ajustarEscena(c: Combate, p: Participante): string[] {
   const avisos: string[] = [];
   const v = new Set<Visibilidad>();
   if (c.escena?.momento === "noche" || enCueva(c, p.pos)) v.add("noche");
-  if (c.escena?.niebla) v.add(c.escena.niebla);
+  // Tentai Kage: dentro de su zona no cuenta la niebla natural; de día, tampoco la de técnicas de nivel 2 o menor.
+  const astros = aurasSobre(c, p);
+  const sol = astros.some((a) => a.hiru > 0);
+  if (c.escena?.niebla && !(astros.length && c.escena.niebla === "niebla")) v.add(c.escena.niebla);
   for (const n of c.nubes ?? []) {
     const de = buscarParticipante(c, n.de);
     if (n.libraBando && de && delBandoPJ(c, de) === delBandoPJ(c, p)) continue;
+    if (sol && (n.nivel ?? 99) <= 2) continue;
     v.add(n.tipo);
   }
   if (v.size) p.visionEscena = [...v];
@@ -231,6 +235,51 @@ export function hinoiri(c: Combate | undefined, p: Participante): string[] {
   return [`${p.nombre} baja del 75 % de Chakra (Hinoiri): ${[cck ? `+${cck} de Control de Chakra` : "", vel ? `+${vel} de Velocidad` : ""].filter(Boolean).join(" y ")} durante 5 turnos.`];
 }
 
+export const TENTAI_KAGE = "SHOK203E";
+/** Las zonas de Tentai Kage que cubren a p (van con quien las lanzó). */
+export function aurasSobre(c: Combate, p: Participante): Aura[] {
+  if (!p.pos) return [];
+  return (c.auras ?? []).filter((a) => {
+    const de = buscarParticipante(c, a.de);
+    return !!de?.pos && distanciaEntre(de.pos, p.pos!) <= a.radio + 0.05;
+  });
+}
+/** Tentai Kage (SHOK203E; Ivan, 20-12-2026): la zona va con quien la lanza, 3 turnos. Presencia, quitada (Ivan). */
+function crearTentaiKage(c: Combate, p: Participante, t: TecnicaLanzada, m: MomentoEscena): string[] {
+  const radio = valorDe(t.efectos, /^de radio$/);
+  const hiru = valorDe(t.efectos, /^de dano extra a efectos hiru$/);
+  t.efectos = t.efectos.filter((e) => !/^de (radio|dano extra a efectos hiru)$/.test(normal(e.tipo)));
+  const aura: Aura = { de: p.nombre, tecnica: t.nombre, origen: TENTAI_KAGE, radio, turnos: 3, hiru, yoru: hayYoru(m) };
+  c.auras = [...(c.auras ?? []).filter((a) => !(a.de === p.nombre && a.origen === TENTAI_KAGE)), aura];
+  for (const q of c.participantes) ajustarEscena(c, q);
+  const partes = [`zona de ${radio} m alrededor de ${p.nombre} (va con él), 3 turnos, sin niebla natural dentro`];
+  if (hiru) partes.push(`de día disipa las nieblas y humos de técnicas de nivel 2 o menor y da +${hiru} al Daño Hiru de lo que se lance dentro`);
+  if (aura.yoru) partes.push("de noche los rivales bajo el cielo de la zona brillan y no pueden ocultarse");
+  return [`${t.nombre}: ${partes.join("; ")}.`];
+}
+/** Tentai Kage de noche: quien está en la zona de un rival brilla y no se puede ocultar. */
+export function delatadoPorAstros(c: Combate, p: Participante): string | null {
+  if (enCueva(c, p.pos)) return null;
+  const a = aurasSobre(c, p).find((x) => {
+    const de = buscarParticipante(c, x.de);
+    return x.yoru && de && delBandoPJ(c, de) !== delBandoPJ(c, p);
+  });
+  return a ? `${p.nombre} brilla bajo la luz estelar de ${a.tecnica} (${a.de}): no puede ocultarse en la zona.` : null;
+}
+/** Final del turno: las zonas de Tentai Kage se gastan (o se van si cae quien la lanzó). */
+export function aurasAlFinal(c: Combate): string[] {
+  if (!c.auras?.length) return [];
+  const avisos: string[] = [];
+  c.auras = c.auras.filter((a) => {
+    a.turnos -= 1;
+    const de = buscarParticipante(c, a.de);
+    if (a.turnos > 0 && de && de.vida > 0) return true;
+    avisos.push(`Se apaga la zona de ${a.tecnica} de ${a.de}.`);
+    return false;
+  });
+  return avisos;
+}
+
 /** Lo que la escena cambia en una técnica al lanzarla: Hiru/Yoru de los Shoku y el Daño de los Hoshigaki. */
 export function aplicarEscena(p: Participante, t: TecnicaLanzada, c?: Combate): string[] {
   const notas: string[] = [];
@@ -245,13 +294,17 @@ export function aplicarEscena(p: Participante, t: TecnicaLanzada, c?: Combate): 
         const activo = x && (x[1]!.toLowerCase() === "hiru" ? hayHiru(m) : hayYoru(m));
         const i = t.efectos.indexOf(e);
         if (activo) {
-          t.efectos.splice(i, 1, { valor: Number(x[2]!.replace(",", ".")), tipo: x[3]! });
-          quedan.push(`${x[1]} ${x[2]} ${x[3]}`);
+          // Tentai Kage (Hiru): lo Hiru que hace daño, lanzado dentro de su zona, gana daño.
+          const extra = x[1]!.toLowerCase() === "hiru" && esDaño(x[3]!) && c ? aurasSobre(c, p).reduce((s, a) => s + a.hiru, 0) : 0;
+          const valor = Number(x[2]!.replace(",", ".")) + extra;
+          t.efectos.splice(i, 1, { valor, tipo: x[3]! });
+          quedan.push(`${x[1]} ${valor} ${x[3]}${extra ? ` (+${extra} de Tentai Kage)` : ""}`);
         } else if (x) t.efectos.splice(i, 1);
       }
       notas.push(`${t.nombre} ${NOMBRE_MOMENTO[m]}: ${quedan.length ? quedan.join(", ") : "sin efecto Hiru ni Yoru"}.`);
     }
   }
+  if (c && m && t.id.replace(/:.*$/, "") === TENTAI_KAGE) notas.push(...crearTentaiKage(c, p, t, m));
   if (p.voluntad && dañoDe(t) > 0) {
     t.efectos.push({ valor: p.voluntad, tipo: "de Daño" });
     notas.push(`Voluntad de Fuego: +${p.voluntad} de Daño`);

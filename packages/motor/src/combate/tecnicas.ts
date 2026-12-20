@@ -353,7 +353,7 @@ export function nubeDeTecnica(c: Combate | undefined, p: Participante, t: Tecnic
   if (!n || !c) return [];
   const conTurnos = t.efectos.find((e) => e.valor !== null && /^de turnos con niebla$/.test(normal(e.tipo)))?.valor;
   const turnos = porTurno ? null : n.turnos !== undefined ? n.turnos : conTurnos ?? 3;
-  return ponerNube(c, p, { tipo: n.tipo, tecnica: t.nombre, origen: id, turnos, ...(porTurno ? { mantenida: true } : {}), ...(n.libraBando ? { libraBando: true } : {}) });
+  return ponerNube(c, p, { tipo: n.tipo, tecnica: t.nombre, origen: id, turnos, nivel: t.nivel, ...(porTurno ? { mantenida: true } : {}), ...(n.libraBando ? { libraBando: true } : {}) });
 }
 /** Final del turno: las nubes con turnos se gastan y las mantenidas se van si ya no se mantienen. */
 export function nubesAlFinal(c: Combate): string[] {

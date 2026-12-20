@@ -248,6 +248,8 @@ export interface Combate {
   escena?: Escena;
   /** Nieblas y humos que han puesto técnicas u objetos en el campo. */
   nubes?: Nube[];
+  /** Zonas que van con quien las lanza (Tentai Kage, SHOK203E; Ivan, 20-12-2026). */
+  auras?: Aura[];
   /** El escenario: terreno y sol (posiciones.ts, Ivan 19-12-2026). */
   mapa?: Mapa;
   /** Lo que el jugador ha movido a su PJ desde el mapa este turno (el narrador lo recibe hecho). */
@@ -260,6 +262,22 @@ export interface Combate {
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
 export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri";
+/**
+ * Tentai Kage (SHOK203E): zona de [MCCKx1] m alrededor de quien la lanza, que se mueve con él,
+ * 3 turnos. Dentro no cuenta la niebla natural; de día («hiru») tampoco las nieblas y humos de
+ * técnicas de nivel 2 o menor, y lo Hiru que hace daño suma «hiru»; de noche («yoru») los
+ * rivales bajo el cielo brillan y no se pueden ocultar.
+ */
+export interface Aura {
+  de: string;
+  tecnica: string;
+  origen: string;
+  radio: number;
+  turnos: number;
+  hiru: number;
+  yoru: boolean;
+}
+
 export interface Nube {
   tipo: "niebla" | "humo" | "niebla_kiri";
   tecnica: string;
@@ -270,6 +288,8 @@ export interface Nube {
   mantenida?: boolean;
   /** Su bando la atraviesa (Kirigakure No Jutsu de los Terumi: guía a los suyos). */
   libraBando?: boolean;
+  /** Nivel de la técnica que la puso (Tentai Kage disipa las de nivel 2 o menor). */
+  nivel?: number;
 }
 
 export type MomentoEscena = "dia" | "noche" | "amanecer" | "anochecer" | "sin_cielo";
