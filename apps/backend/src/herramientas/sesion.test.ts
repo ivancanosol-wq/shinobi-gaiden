@@ -296,6 +296,20 @@ describe('herramientas del narrador', () => {
     expect(ultima().proyectil).toBeUndefined();
   });
 
+  it('lugar de la biblioteca en escenario y moverse a la vez que la técnica (Ivan, 20-12-2026)', async () => {
+    const { h, estado } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ino', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
+    const c = () => estado.mision!.estado.combate as Combate;
+    await expect(h('escenario').ejecutar({ lugar: 'Mercado de Cocos' })).rejects.toThrow(/Lugares: En cualquier aldea/);
+    const r = (await h('escenario').ejecutar({ lugar: 'Konoha: Bosque de la Muerte', posiciones: [{ nombre: 'Ino', x: 0, y: 6 }] })) as { escenario: string[] };
+    expect(r.escenario.join('\n')).toContain('Árbol gigante 1');
+    expect(c().mapa!.lugar).toBe('Bosque de la Muerte');
+    const t = (await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'KATO001R', mejoras: [], mover: { alejarse_de: 'Hinoka', segundos: 1 } })) as { movimiento: string };
+    expect(t.movimiento).toMatch(/Ino se mueve/);
+    expect(c().participantes.find((p) => p.nombre === 'Ino')!.pos!.y).toBeGreaterThan(6);
+  });
+
   it('efectos a elegir: «variante» decide la estadística, también en las mejoras (patrón 6)', async () => {
     const { h, estado, fin } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });

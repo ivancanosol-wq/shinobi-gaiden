@@ -1,5 +1,7 @@
 import type { RangoMision, RangoShinobi, TipoMision } from '@prisma/client';
 import {
+  ajustarEscena as ajustarEscenaMotor,
+  mover as moverMotor,
   avanzarFecha,
   cumpleanosPasados,
   DIAS_APRENDIZAJE,
@@ -1386,7 +1388,53 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [tirar, prueba, recursos, pasarDias, usarTecnica, tecnicaNpc, ...herramientasCombate(ctx), empezar, rangoMision, terminar, npc, consultar, bingo, inventario, muerte];
+  // Moverse a la vez que se usa la técnica (Ivan, 20-12-2026: ahorra una llamada a mover).
+  const conMovimiento = (h: Herramienta, quien: (d: Record<string, unknown>) => string | null): Herramienta => ({
+    definicion: {
+      ...h.definicion,
+      input_schema: {
+        ...h.definicion.input_schema,
+        properties: {
+          ...(h.definicion.input_schema as { properties: Record<string, unknown> }).properties,
+          mover: {
+            type: 'object',
+            description:
+              'Solo en combate, si se mueve en este turno a la vez que la usa (para el PJ, solo si el jugador lo ha dicho): hacia (a quién se acerca, queda a 1 m) o alejarse_de, y segundos (1 a 3). Se hace después de lanzarla; lo comprueba el motor como mover (no se mueve quien está inmovilizado, agarrado o quieto). A un punto, con mover.',
+            properties: { hacia: { type: 'string' }, alejarse_de: { type: 'string' }, segundos: { type: 'integer' } },
+            required: ['segundos'],
+            additionalProperties: false,
+          },
+        },
+      } as typeof h.definicion.input_schema,
+    },
+    async ejecutar(e, ...resto) {
+      const r = await h.ejecutar(e, ...resto);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const m = d.mover as { hacia?: unknown; alejarse_de?: unknown; segundos?: unknown } | undefined;
+      if (!m || typeof m !== 'object') return r;
+      const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
+      const c = combateDe(ctx);
+      const nombre = c ? quien(d) : null;
+      if (!c?.mapa || !nombre) return { ...base, movimiento: 'No se mueve: no hay escenario de combate.' };
+      const mov = moverMotor(c, nombre, {
+        segundos: typeof m.segundos === 'number' ? m.segundos : 0,
+        ...(typeof m.hacia === 'string' && m.hacia.trim() ? { hacia: m.hacia.trim() } : {}),
+        ...(typeof m.alejarse_de === 'string' && m.alejarse_de.trim() ? { alejarse_de: m.alejarse_de.trim() } : {}),
+      });
+      if ('motivo' in mov) return { ...base, movimiento: `No se mueve: ${mov.motivo}` };
+      const p = c.participantes.find((x) => x.nombre === nombre);
+      const avisos = p ? ajustarEscenaMotor(c, p) : [];
+      await guardarCombate(ctx, c);
+      return { ...base, movimiento: [mov.resumen, ...avisos].join(' ') };
+    },
+  });
+  const usarTecnicaM = conMovimiento(usarTecnica, () => combateDe(ctx)?.participantes.find((p) => p.esPJ)?.nombre ?? null);
+  const tecnicaNpcM = conMovimiento(tecnicaNpc, (d) => {
+    const n = typeof d.npc === 'string' ? d.npc.trim().toLowerCase() : '';
+    return combateDe(ctx)?.participantes.find((p) => p.nombre.toLowerCase() === n)?.nombre ?? null;
+  });
+
+  return [tirar, prueba, recursos, pasarDias, usarTecnicaM, tecnicaNpcM, ...herramientasCombate(ctx), empezar, rangoMision, terminar, npc, consultar, bingo, inventario, muerte];
 }
 
 /**
