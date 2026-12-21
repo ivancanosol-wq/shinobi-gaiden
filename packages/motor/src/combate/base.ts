@@ -90,6 +90,8 @@ export interface EfectoActivo {
   porTurno?: boolean;
   /** Daño por Turno que es veneno (para la Resistencia al Veneno). */
   veneno?: boolean;
+  /** Dura hasta que se cure este otro efecto («Sangrado»: Kuroyuketsu, sangre.ts). */
+  mientras?: string;
 }
 
 export interface Participante {

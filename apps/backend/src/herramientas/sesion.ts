@@ -54,6 +54,8 @@ import {
   type Inventario,
   variantesDe,
   costeDeVariante,
+  porTurnoDeVariante,
+  motivoSelloDeSangre,
   efectoDeVariante,
   atributosEnCombate,
   motivoSoloDefensa,
@@ -294,7 +296,9 @@ function conVariante(t0: TecnicaParaUso, v: unknown): TecnicaParaUso {
   });
   // Cada variante con su coste («60 / 75 / 95 / 115 de Chakra (Jigokuzuki) · 120 de Chakra (Busō Kaijo)»).
   const coste = costeDeVariante(t.datos.coste.texto, variantes, v);
-  const datos = coste === null ? t.datos : { ...t.datos, coste: { ...t.datos.coste, activacion: coste } };
+  // Una variante con coste propio no hereda el mantenimiento de otra (Kuroyuketsu, SPMU302E).
+  const porTurno = porTurnoDeVariante(t.datos.coste.texto, v, t.datos.coste.porTurno);
+  const datos = coste === null && porTurno === t.datos.coste.porTurno ? t.datos : { ...t.datos, coste: { ...t.datos.coste, ...(coste === null ? {} : { activacion: coste }), porTurno } };
   return { ...t, datos, efecto, mejorasRama };
 }
 
@@ -721,7 +725,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -935,7 +939,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre);
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre);
         if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);

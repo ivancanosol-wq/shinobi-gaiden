@@ -27,6 +27,7 @@ export { MAX_CHAKRA_NATURAL, accionSenjutsu, chakraDisponible, maxNatural, pagar
 export type { AccionSenjutsu } from "./combate/senjutsu.js";
 export { accionesMaximas, cambiarRespiracion, castigoRestriccion, enPie, expulsarInfeccion, gastarAccion, gastarHide, intentarHuir, topeRestriccion } from "./combate/acciones.js";
 export { abrazoDeInvocacion, caparazonDeInvocacion, desinvocar, golpeDeInvocacion, invocar, quienPaga, retirarInvocaciones } from "./combate/invocaciones.js";
+export { SELLO_DE_SANGRE, esSelloDeSangre, golpeDeSangre, motivoSelloDeSangre, sangra } from "./combate/sangre.js";
 export { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe, resistenciaA, resistenciasDeFicha } from "./combate/resistencias.js";
 export { ALCANCE_CUERPO, ALTURA_CUERPO, apuntarKorin, distanciaASombra, bajoElAguaDe, caparazon, describirEscenario, distanciaEntre, efectosPorPosicion, empujar, enAgua, enCueva, enVuelo, metrosPorSegundo, mirarA, momentoDe, motivoNoSeMueve, motivoQuieto, motivoRequisito, mover, moverPJ, alLiberarse, puedeLiberarse, sigiloPorPosicion, palabraIchigi, noLlega, obstaculoEntre, posicionEntre, prepararEscenario, rangoDe, sombraEn, sombrasDelSol, velocidadEnVuelo, ventajaPorPosicion, cargarTaiAtari, motivoTaiAtari, SPRINT_TAI_ATARI, TAI_ATARI } from "./combate/posiciones.js";
 export type { Colocacion, DireccionSol, ElementoMapa, Mapa, Posicion, Punto, TipoElemento } from "./combate/posiciones.js";

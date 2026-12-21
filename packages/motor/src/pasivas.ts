@@ -342,6 +342,17 @@ export function costeDeVariante(texto: string, variantes: string[], elegida: str
   return null;
 }
 
+/**
+ * La variante tiene su propio coste («100 de Chakra (Kuroyuketsu)»): entonces no hereda
+ * el mantenimiento de otra («25 de Chakra por Turno (Chi No Meiyaku)»), salvo que el suyo lo diga.
+ */
+export function porTurnoDeVariante(texto: string, elegida: string, porTurno: number | null): number | null {
+  const propia = [...texto.matchAll(/(\d+)\s+de\s+chakra(\s+por\s+turno)?\s*\(([^()]+)\)/gi)].filter((m) => claveTipo(m[3]!) === claveTipo(elegida));
+  if (!propia.length) return porTurno;
+  const suyo = propia.find((m) => m[2]);
+  return suyo ? Number(suyo[1]) : null;
+}
+
 function efectosSueltos(efecto: string, atr: Atr, nivel: number): EfectoCalculado[] {
   return efecto
     .split(SEPARADOR_EFECTOS) // «… - […]», «…, […]» (Golpe Rápido, Agarre) y «… · 1 de …»

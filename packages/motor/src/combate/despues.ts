@@ -7,6 +7,7 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { expulsarInfeccion } from "./acciones.js";
+import { limpiarSinCausa } from "./sangre.js";
 import { RESTA_LESION, contraataque, curar, efectosAlCuerpo, empujeDe } from "./ataque.js";
 import { type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
 import { chakraRegenerado, comparativaPropia } from "./comparativas.js";
@@ -184,6 +185,8 @@ export function aplicarCuracion(p: Participante, efectos: EfectoCalculado[]): { 
   }
   // Normas 14: la ayuda médica expulsa la Infección.
   if (c.nivel && expulsarInfeccion(p)) curadas.push("Infección");
+  // Kuroyuketsu: el sello se va al curarse el Sangrado.
+  if (curadas.length && limpiarSinCausa(p).length) curadas.push("sello de sangre");
   return { pv, salud: p.cuerpoActual.salud - saludAntes, nivel: c.nivel, curadas };
 }
 

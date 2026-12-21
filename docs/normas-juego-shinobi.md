@@ -1201,6 +1201,8 @@ Decisión del 20 de diciembre (lugares y entablar, 13.5 y 13.11): biblioteca de 
 
 Decisión del 21 de diciembre (lugares, 13.11): dos lugares más en `lore` 8.7, aprobados por Ivan: Estadio del examen (arena ovalada de la tercera prueba del examen chūnin, en cualquier aldea) y Llanura (fuera de las aldeas, sin terreno).
 
+Decisión del 21 de diciembre (Chi No Meiyaku / Kuroyuketsu, SPMU302E, aprobada por Ivan): el motor lo aplica. Chi No Meiyaku: mientras se mantiene, cada golpe del usuario o de sus invocaciones que deja Sangrado drena [MCCKx1] de Chakra al golpeado y, si el golpe es del usuario, este recupera la mitad de ese daño como Vida. Kuroyuketsu: solo sangrando, cuesta 100 sin mantenimiento; el turno en que se lanza es de concentración y el sello dura los 2 siguientes; cada golpe suyo que llega a quien ya sangraba le resta [MDESx1] de Fuerza y de Velocidad y le deja el Chakra máximo a la mitad hasta que se cure el Sangrado.
+
 Decisión del 20 de diciembre (mapa del combate, 13.11): el panel de combate enseña el mapa (posiciones, terreno, sombras del sol, tus trampas y las vistas; los rivales ocultos no salen) y el jugador mueve a su PJ tocándolo, dentro de su alcance del turno.
 
 Decisión del 19 de diciembre (motor, técnicas que dejan quieto, 13.11): el motor no deja moverse a quien mantiene una técnica que lo exige ni, el resto del turno, a quien usa una que pide estar quieto; Kakuremino se deshace al moverse.

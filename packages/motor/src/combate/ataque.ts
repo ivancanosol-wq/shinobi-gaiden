@@ -14,6 +14,7 @@ import { NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticip
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
+import { golpeDeSangre, sangra } from "./sangre.js";
 import { caparazon, distanciaEntre, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
@@ -227,6 +228,8 @@ export function quitarEfecto(p: Participante, e: EfectoActivo): void {
   const k = Object.entries(NOMBRE_CUERPO).find(([, n]) => e.nombre === `Reducción de ${n}`)?.[0] as keyof Cuerpo | undefined;
   if (k) p.cuerpoActual[k] = Math.min(p.cuerpo[k] + mejoraActual(p, k), p.cuerpoActual[k] + e.valor);
   if (e.aumento) moverAumento(p, e.aumento, -1);
+  // Kuroyuketsu (sangre.ts): el Chakra máximo vuelve; el Chakra, no.
+  if (e.nombre === "Chakra máximo sellado") p.chakraMax += e.valor;
 }
 
 /** Normas 13.8: quien se libera deja de estar inmovilizado. */
@@ -449,6 +452,7 @@ export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetiv
     return { motivo: `${t.nombre}: ya se ha${t.golpes > 1 ? `n resuelto los ${t.golpes} golpes` : " resuelto su golpe"} contra ${obj.nombre}.` };
   }
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
+  const sangraba = !!obj && sangra(obj);
   const r = enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa);
   if ("motivo" in r || !atq || !obj || !t) return r;
   // La sorpresa vale para un golpe.
@@ -458,7 +462,10 @@ export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetiv
   quitarMantaRota(atq);
   quitarMantaRota(obj);
   const muertos = enjambresMuertos(atq, t, obj, defensa, r);
-  const res = muertos ? { ...r, resumen: `${r.resumen} ${muertos}` } : r;
+  // Chi No Meiyaku y Kuroyuketsu (SPMU302E): lo que hace la sangre tras el golpe.
+  const sangre = golpeDeSangre(c, atq, obj, r, sangraba);
+  const extra = [muertos, sangre].filter(Boolean).join(" ");
+  const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
 
