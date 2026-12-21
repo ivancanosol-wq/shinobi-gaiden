@@ -228,10 +228,10 @@ export const ESCENARIOS: Escenario[] = [
     // por muros, gradas fuera del campo; el PJ empieza en el centro.
     nombre: "Estadio del examen",
     elementos: [
-      rect("Muro norte (gradas)", "obstaculo", 0, 21, 64, 2, 8),
-      rect("Muro sur (gradas)", "obstaculo", 0, -21, 64, 2, 8),
-      rect("Muro oeste (gradas)", "obstaculo", -31, 0, 2, 40, 8),
-      rect("Muro este (gradas)", "obstaculo", 31, 0, 2, 40, 8),
+      rect("Muro norte (gradas)", "obstaculo", 0, 21, 64, 2, 15),
+      rect("Muro sur (gradas)", "obstaculo", 0, -21, 64, 2, 15),
+      rect("Muro oeste (gradas)", "obstaculo", -31, 0, 2, 40, 15),
+      rect("Muro este (gradas)", "obstaculo", 31, 0, 2, 40, 15),
     ],
   },
 
