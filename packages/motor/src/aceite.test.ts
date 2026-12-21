@@ -64,7 +64,7 @@ describe("Abura Shotto", () => {
     c.participantes.push(normal);
     expect(pagarConInvocacion(c, s, COSTE, 2, 70)).toBeNull();
     c.participantes.pop();
-    const jefe = { ...base, nombre: "Hanzaki", invocador: "Sala", efectos: [], chakra: 100, chakraMax: 100, invocacion: { familia: "Sanshōuo", jefe: true } } as typeof base;
+    const jefe = { ...base, nombre: "Hanzaki", invocador: "Sala", efectos: [], chakra: 100, chakraMax: 100, invocacion: { familia: "Sanshōuo", jefe: true } } as unknown as typeof base;
     c.participantes.push(jefe);
     const antes = s.chakra;
     expect(pagarConInvocacion(c, s, COSTE, 2, 70)).toContain("Hanzaki 30");
