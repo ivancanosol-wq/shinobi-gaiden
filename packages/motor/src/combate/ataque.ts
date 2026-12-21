@@ -324,6 +324,18 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     daño = b.daño;
     babosa = b.frase;
   }
+  // Ōkami No Mamori (INLO303E; Ivan, 21-12-2026): mientras la mantiene, el lobo resta su valor al
+  // primer golpe de cada turno que le llega; lo que sobra se pierde y los efectos entran igual.
+  let lobo: string | undefined;
+  if (t && daño > 0 && !p.guardiaUsada) {
+    const g = guardiaDe(p);
+    if (g) {
+      const para = Math.min(g.valor, daño);
+      daño -= para;
+      p.guardiaUsada = true;
+      lobo = `${g.tecnica}: el lobo absorbe ${para} de daño`;
+    }
+  }
   // Normas 14: el Escudo del Gigante para el daño antes que la Vida.
   if (p.escudo && daño > 0) {
     const para = Math.min(p.escudo, daño);
@@ -339,7 +351,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     vidaReceptor: `${p.vida} / ${p.vidaMax}`,
     ...(estaInconsciente(p) ? { inconsciente: true } : {}),
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
-    ...(manta || amortiguado || babosa ? { manta: [amortiguado, manta, babosa].filter(Boolean).join("; ") } : {}),
+    ...(manta || amortiguado || babosa || lobo ? { manta: [amortiguado, manta, babosa, lobo].filter(Boolean).join("; ") } : {}),
   };
 }
 
@@ -354,6 +366,16 @@ export function ponerManta(p: Participante, t: TecnicaLanzada): string[] {
   if (valor <= 0 || !t.efectos.some((e) => / al atacante cuerpo a cuerpo$/i.test(e.tipo) && tipoNoDaño(e.tipo))) return [];
   p.efectos = [...p.efectos.filter((x) => x.nombre !== "Manta"), { nombre: "Manta", valor, nivel: null, turnos: null, origen: t.id, tecnica: t.nombre }];
   return [`${t.nombre}: manta con ${valor} de Resistencia hasta que se rompa, la desactive o acabe el combate`];
+}
+/** «Absorbe [X] del daño al usuario por golpe, una vez por turno» de una mantenida (Ōkami No Mamori). */
+const GUARDIA = /^absorbe (\d+) del dano al usuario por golpe, una vez por turno/;
+export function guardiaDe(p: Participante): { valor: number; tecnica: string } | null {
+  for (const m of p.mantenidas)
+    for (const e of m.efectos ?? []) {
+      const g = GUARDIA.exec(normal(e.tipo).trim());
+      if (g) return { valor: Number(g[1]), tecnica: m.nombre };
+    }
+  return null;
 }
 export const mantaDe = (p: Participante) => p.efectos.find((e) => e.nombre === "Manta" && e.valor > 0);
 
