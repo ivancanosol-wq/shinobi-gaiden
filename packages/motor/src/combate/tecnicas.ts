@@ -339,18 +339,30 @@ export const reduccionVision = (p: Participante) => p.efectos.filter((e) => e.no
  * metros (Ivan); el Aokigan, en la niebla. La niebla de una técnica que diga que tapa el
  * Sharingan lo sigue tapando por su texto.
  */
+/*
+ * Dōjutsu en malas condiciones (Ivan, 18-12-2026: «mirar si aplican la visibilidad»), por su texto:
+ * - la niebla de chakra de los Heizu «no bloquea otros dōjutsus» (Aokigan): ninguno activo la sufre;
+ * - Shakuton: Hi No Me (PAKU301E, Pakura) «ve en la oscuridad» y Taka No Me (INAV302E, aves)
+ *   tiene «visión nocturna perfecta»: de noche no pierden visión;
+ * - todos los dōjutsu ven el chakra a bastantes metros (Ivan, 18-12-2026): de noche y con niebla
+ *   o humo ven como el Sharingan (la niebla del Kirigakure de Kiri tapa al que no sea Byakugan ni Aokigan).
+ */
 export const DOJUTSU_VEN: Record<string, Visibilidad[]> = {
-  HYUG101B: ["noche", "niebla", "humo", "niebla_kiri"],
-  HYUG102B: ["noche", "niebla", "humo", "niebla_kiri"],
-  UCHI101B: ["noche", "niebla", "humo"],
-  UCHI102B: ["noche", "niebla", "humo"],
-  HEIZ101B: ["niebla", "niebla_kiri"],
-  HEIZ102B: ["niebla", "niebla_kiri"],
+  HYUG101B: ["noche", "niebla", "humo", "niebla_kiri", "niebla_heizu"],
+  HYUG102B: ["noche", "niebla", "humo", "niebla_kiri", "niebla_heizu"],
+  UCHI101B: ["noche", "niebla", "humo", "niebla_heizu"],
+  UCHI102B: ["noche", "niebla", "humo", "niebla_heizu"],
+  HEIZ101B: ["noche", "niebla", "humo", "niebla_kiri", "niebla_heizu"],
+  HEIZ102B: ["noche", "niebla", "humo", "niebla_kiri", "niebla_heizu"],
+  CHIN101B: ["noche", "niebla", "humo", "niebla_heizu"],
+  MIRO101B: ["noche", "niebla", "humo", "niebla_heizu"],
+  PAKU301E: ["noche"],
+  INAV302E: ["noche"],
 };
 export function visionDeEscena(p: Participante): number {
   const v = p.visionEscena;
   if (!v?.length || !Array.isArray(v)) return 0;
-  const ve = new Set([...(p.veEn ?? []), ...p.mantenidas.flatMap((m) => DOJUTSU_VEN[m.id] ?? [])]);
+  const ve = new Set([...(p.veEn ?? []), ...p.mantenidas.flatMap((m) => DOJUTSU_VEN[m.id.replace(/:.*$/, "")] ?? [])]);
   return Math.max(0, ...v.filter((x) => !ve.has(x)).map((x) => (x === "noche" ? 5 : 10)));
 }
 
@@ -361,9 +373,13 @@ export function visionDeEscena(p: Participante): number {
  * No Jutsu de los Terumi convierte el campo en Kirigakure hasta el final del combate.
  * Kerumi No Jutsu (Iburi) ya trae su Reducción de Visión.
  */
-export const NUBES: Record<string, { tipo: Nube["tipo"]; turnos?: number | null; libraBando?: boolean }> = {
-  HEIZ001R: { tipo: "niebla" },
-  HEIZ002R: { tipo: "niebla" },
+export const NUBES: Record<string, { tipo: Nube["tipo"]; turnos?: number | null; libraBando?: boolean; estela?: true }> = {
+  // Unare Kiri No Jutsu (Heizu): la estela dura sus «Turnos con Niebla» aunque se mantenga (Ivan, 18-12-2026).
+  HEIZ003R: { tipo: "niebla_heizu", estela: true },
+  // Taihen Kerumi No Arashi (Iburi): cúpula de humo que deja la visión a 2 m, salvo al usuario (Kemukan).
+  IBUR203E: { tipo: "humo" },
+  HEIZ001R: { tipo: "niebla_heizu" },
+  HEIZ002R: { tipo: "niebla_heizu" },
   TERU101E: { tipo: "niebla", turnos: null, libraBando: true },
   KIRNIN: { tipo: "niebla_kiri" },
   SARU002R: { tipo: "humo", turnos: 2 },
@@ -379,8 +395,9 @@ export function nubeDeTecnica(c: Combate | undefined, p: Participante, t: Tecnic
   const n = NUBES[id];
   if (!n || !c) return [];
   const conTurnos = t.efectos.find((e) => e.valor !== null && /^de turnos con niebla$/.test(normal(e.tipo)))?.valor;
-  const turnos = porTurno ? null : n.turnos !== undefined ? n.turnos : conTurnos ?? 3;
-  return ponerNube(c, p, { tipo: n.tipo, tecnica: t.nombre, origen: id, turnos, nivel: t.nivel, ...(porTurno ? { mantenida: true } : {}), ...(n.libraBando ? { libraBando: true } : {}) });
+  const mantenida = porTurno && !n.estela;
+  const turnos = mantenida ? null : n.turnos !== undefined ? n.turnos : conTurnos ?? 3;
+  return ponerNube(c, p, { tipo: n.tipo, tecnica: t.nombre, origen: id, turnos, nivel: t.nivel, ...(mantenida ? { mantenida: true } : {}), ...(n.libraBando ? { libraBando: true } : {}) });
 }
 /** Final del turno: las nubes con turnos se gastan y las mantenidas se van si ya no se mantienen. */
 export function nubesAlFinal(c: Combate): string[] {

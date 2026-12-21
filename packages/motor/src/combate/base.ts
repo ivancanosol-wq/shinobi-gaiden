@@ -41,6 +41,11 @@ export interface TecnicaLanzada {
    * patrón 3). Un mismo objetivo no recibe más golpes que los que se mandan.
    */
   golpes?: number;
+  /**
+   * Daño que suman las mejoras de rama. Con varios golpes, solo lo lleva uno (Ivan, 18-12-2026:
+   * «si la elige el jugador manda, si no elige tú»): el primero que se resuelve.
+   */
+  mejoraDaño?: number;
   /** Golpes ya resueltos contra cada objetivo. */
   golpesDados?: Record<string, number>;
   /** A quiénes ha llegado ya al cuerpo algún golpe de este lanzamiento. */
@@ -189,6 +194,8 @@ export interface Participante {
   visionEscena?: Visibilidad[];
   /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
   sorpresa?: { de: string; valor: number };
+  /** Puntos de visión del Byakugan gastados en búsquedas adicionales este turno. */
+  busquedasExtra?: { turno: number; usadas: number };
   /** Lo que su jutsu base le deja ver sin dōjutsu (Iburi, Kemukan: el humo). */
   veEn?: Visibilidad[];
   /** Ryotenbin (RYOT101B): en el aire tienen ventaja de Velocidad (posiciones.ts). */
@@ -280,7 +287,8 @@ export interface Combate {
 }
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
-export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri";
+/** «niebla_heizu»: la niebla de chakra de los Heizu, que no tapa a ningún dōjutsu activo (Aokigan). */
+export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri" | "niebla_heizu";
 /**
  * Tentai Kage (SHOK203E): zona de [MCCKx1] m alrededor de quien la lanza, que se mueve con él,
  * 3 turnos. Dentro no cuenta la niebla natural; de día («hiru») tampoco las nieblas y humos de
@@ -298,7 +306,7 @@ export interface Aura {
 }
 
 export interface Nube {
-  tipo: "niebla" | "humo" | "niebla_kiri";
+  tipo: "niebla" | "humo" | "niebla_kiri" | "niebla_heizu";
   tecnica: string;
   origen: string;
   de: string;

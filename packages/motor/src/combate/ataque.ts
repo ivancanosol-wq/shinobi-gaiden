@@ -500,6 +500,22 @@ export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetiv
   if (obj && t?.golpes && dados >= t.golpes) {
     return { motivo: `${t.nombre}: ya se ha${t.golpes > 1 ? `n resuelto los ${t.golpes} golpes` : " resuelto su golpe"} contra ${obj.nombre}.` };
   }
+  // Mejoras de Daño en una técnica de varios golpes: solo en el primero que se resuelve (Ivan, 18-12-2026).
+  const sinMejora = !!t?.golpes && t.golpes > 1 && !!t.mejoraDaño && Object.values(t.golpesDados ?? {}).some((n) => n > 0);
+  const daño = sinMejora ? t!.efectos.find((e) => e.valor !== null && /^de dano$/.test(normal(e.tipo).trim())) : undefined;
+  const quita = daño ? Math.min(daño.valor!, t!.mejoraDaño!) : 0;
+  if (daño) daño.valor! -= quita;
+  try {
+    return resolverGolpe(c, nombreAtacante, nombreObjetivo, defensa, dados);
+  } finally {
+    if (daño) daño.valor! += quita;
+  }
+}
+
+function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa, dados: number): ResultadoAtaque | { motivo: string } {
+  const atq = buscarParticipante(c, nombreAtacante);
+  const obj = buscarParticipante(c, nombreObjetivo);
+  const t = atq?.ultima;
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
   const sangraba = !!obj && sangra(obj);
   const r = enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa);
