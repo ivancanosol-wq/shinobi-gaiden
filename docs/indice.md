@@ -255,7 +255,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 20 de diciembre (lugares y entablar):** lugares de cada aldea y de fuera en lore 8.7 (aprobados por Ivan), con su terreno en el motor (`lugar` en `escenario`); entablar Taijutsu mide la distancia al resolver, tras la reacción del otro, y alejarse lo rompe (normas 13.5 y 13.11).
 
-**Decisión del 21 de diciembre (lugares):** Estadio del examen (en cualquier aldea) y Llanura (fuera) en lore 8.7, [PROPUESTO].
+**Decisión del 21 de diciembre (lugares):** Estadio del examen (en cualquier aldea) y Llanura (fuera) en lore 8.7, aprobados por Ivan.
 
 **Decisión del 20 de diciembre (mapa del combate):** el panel de combate enseña el mapa (sin los rivales ocultos) y el jugador mueve a su PJ tocándolo, dentro de su alcance del turno; Claude lo recibe ya hecho (normas 13.11).
 

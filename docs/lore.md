@@ -224,7 +224,7 @@ Sirven para situar las escenas desde el principio. Si hay combate, el lugar se p
 | Hospital | El edificio del hospital al fondo y un patio con árboles delante. |
 | Academia | El edificio de la Academia, el patio, el árbol del columpio y las dianas de prácticas. |
 | Campo de entrenamiento | Tres postes de madera, una piedra memorial, un río a un lado y árboles alrededor. |
-| Estadio del examen | La arena de la tercera prueba del examen chūnin (normas 8.4): un campo ovalado de 120 × 80 m cerrado por un muro de 15 m, con las gradas por fuera y nada dentro; el muro echa sombra sobre el campo. [PROPUESTO] |
+| Estadio del examen | La arena de la tercera prueba del examen chūnin (normas 8.4): un campo ovalado de 120 × 80 m cerrado por un muro de 15 m, con las gradas por fuera y nada dentro; el muro echa sombra sobre el campo. |
 
 **Konoha:** Bosque de Sakura (cerezos y un estanque), Bosque de la Muerte (el Campo de Entrenamiento 44: árboles gigantes, un río y la valla), Valle del Fin (el río entre las estatuas de Hashirama y Madara, con la cascada y las paredes del valle).
 
@@ -236,7 +236,7 @@ Sirven para situar las escenas desde el principio. Si hay combate, el lugar se p
 
 **Kumo:** Escaleras de la montaña (escaleras talladas entre la roca y las torres de la aldea), Cascada de la Verdad (la poza bajo la cascada, en la isla de los jinchūriki), Puerto Kaminari (el puerto que defienden los Tajuken), Templo Miroku (templo con campana y pinos).
 
-**Fuera de las aldeas:** Llanura (campo abierto, sin nada que tape) [PROPUESTO], Camino, Bosque, Puente sobre el río, Cueva, Costa, Lago, Desierto, Paso de montaña.
+**Fuera de las aldeas:** Llanura (campo abierto, sin nada que tape), Camino, Bosque, Puente sobre el río, Cueva, Costa, Lago, Desierto, Paso de montaña.
 
 ## 9. 100 años después: la época del juego
 
