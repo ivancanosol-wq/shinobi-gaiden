@@ -22,6 +22,7 @@ import {
   type TecnicaLanzada,
 } from "./combate.js";
 import { anotarDeclaracion, panelCombate } from "./turnos.js";
+import { apuntarKorin } from "./combate/posiciones.js";
 
 // Posiciones y escenario (Ivan, 19-12-2026).
 const cuerpo = { salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 };
@@ -202,6 +203,38 @@ describe("posiciones y escenario", () => {
     expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ receptor: "Ren" });
   });
 
+  it("Enkaku Enshū No Jin: Radio Central desde el Nara; desde el extremo de la sombra, Radio a Distancia y dentro del Rango del Kagemane", () => {
+    const c = empezarCombate(pj, [ren, { ...ren, nombre: "Kai" }]);
+    prepararEscenario(c, { posiciones: [{ nombre: "Shikaku", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 18 }, { nombre: "Kai", x: 0, y: 4 }], elementos: [] });
+    const t = buscarParticipante(c, "Shikaku")!;
+    const enkaku = () => ({ ...tec("NARA103E", "Enkaku Enshū No Jin", "Especialidad", 1, [[5, "de Radio a Distancia"], [10, "de Radio Central"]]), centroUsuario: true });
+    // Sin Kagemane activo, no hay extremo de sombra: solo desde el usuario.
+    registrarTecnica(t, enkaku(), { combate: c });
+    anotarDeclaracion(c, t);
+    expect(fijarCentro(c, t, "0, 17")).toMatchObject({ motivo: expect.stringMatching(/Kagemane activo/) });
+    expect(resolverAtaque(c, "Shikaku", "Kai", "ninguna")).not.toHaveProperty("motivo");
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ motivo: expect.stringMatching(/fuera del área/) });
+    finDeTurno(c);
+    t.cooldowns = {};
+    t.mantenidas.push({ id: "NARA101B", nombre: "Kagemane No Jutsu", porTurno: 15, efectos: [{ valor: 20, tipo: "de Rango" }] });
+    registrarTecnica(t, enkaku(), { combate: c });
+    anotarDeclaracion(c, t);
+    expect(fijarCentro(c, t, "0, 25")).toMatchObject({ motivo: expect.stringMatching(/llega a 20 m/) });
+    expect(fijarCentro(c, t, "0, 17")).toMatchObject({ resumen: expect.stringMatching(/5 m de Radio a Distancia: dentro Ren/) });
+    expect(resolverAtaque(c, "Shikaku", "Kai", "ninguna")).toMatchObject({ motivo: expect.stringMatching(/fuera del área/) });
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).not.toHaveProperty("motivo");
+  });
+  it("Kagesō (NARA102E): varios Kōrin en el mismo turno suman su Rango", () => {
+    const c = combate({ x: 0, y: 12 });
+    const t = buscarParticipante(c, "Shikaku")!;
+    const korin = tec("NARA001R", "Kōrin", "Yin", 0, [[8, "de Rango"]]);
+    apuntarKorin(c, t, korin);
+    apuntarKorin(c, t, korin);
+    expect(t.korin!.rango).toBe(8);
+    t.especialidades = ["NARA102E"];
+    apuntarKorin(c, t, korin);
+    expect(t.korin!.rango).toBe(16);
+  });
   it("cueva: sin cielo y se ve como de noche", () => {
     const c = combate({ x: 0, y: 3 });
     cambiarEscena(c, { momento: "dia" });

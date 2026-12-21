@@ -629,7 +629,9 @@ export function caparazon(p: Participante, espalda: boolean): number {
 /** Al lanzar Kōrin, el Nara guarda su Rango para el Kagemane de este turno. */
 export function apuntarKorin(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
   if (t.id !== "NARA001R" || !c) return [];
-  p.korin = { rango: rangoDe(t), turno: c.turno };
+  // Kagesō (NARA102E): conecta los nodos usando varias veces el Kōrin: sus Rangos se suman ese turno.
+  const sigue = (p.especialidades ?? []).includes("NARA102E") && p.korin?.turno === c.turno;
+  p.korin = { rango: rangoDe(t) + (sigue ? p.korin!.rango : 0), turno: c.turno };
   const s = p.pos ? sombraEn(c, p.pos, p.nombre) : null;
   return [s ? `Kōrin: desde la ${s}, el Kagemane llega ${p.korin.rango} m más este turno.` : `Kōrin: ${p.nombre} no está en ninguna sombra; tiene que empezar en una para alargar el Kagemane.`];
 }
