@@ -202,6 +202,32 @@ export function marcarSorpresa(c: Combate, oculto: string, buscador: string, mar
   if (o && b && margen > 0) b.sorpresa = { de: o.nombre, valor: margen };
 }
 
+/**
+ * Byakugan (HYUG101B, HYUG102B; Ivan, 18-12-2026: «ve más lejos y detecta»): cada punto de visión
+ * puede gastarse, una vez por turno, en una tirada de búsqueda adicional. Si la búsqueda falla, el motor
+ * gasta los puntos que le queden ese turno, uno por tirada, hasta detectar.
+ */
+export function puntosDeVision(p: Participante, turno: number): number {
+  const m = p.mantenidas.find((x) => x.id === "HYUG101B" || x.id === "HYUG102B");
+  if (!m) return 0;
+  const total = m.id === "HYUG102B" ? 1 : Math.max(1, valorDe(m.efectos ?? [], /^de puntos de vision$/));
+  const usadas = p.busquedasExtra?.turno === turno ? p.busquedasExtra.usadas : 0;
+  return Math.max(0, total - usadas);
+}
+export function busquedaExtra(p: Participante, turno: number, oculto: number, sigiloBusca: number, rng?: Aleatorio): { dados: number[]; detectada: boolean } {
+  const dados: number[] = [];
+  let libres = puntosDeVision(p, turno);
+  let detectada = false;
+  while (libres > 0 && !detectada) {
+    const d = tirarDado(20, rng);
+    dados.push(d);
+    libres -= 1;
+    p.busquedasExtra = { turno, usadas: (p.busquedasExtra?.turno === turno ? p.busquedasExtra.usadas : 0) + 1 };
+    detectada = d === 20 || d + sigiloBusca >= oculto;
+  }
+  return { dados, detectada };
+}
+
 export function tiradaSigilo(sigilo: number, reduccion = 0, rng?: Aleatorio, sigiloBusca = 0) {
   const dadoOculto = tirarDado(20, rng);
   const dadoBusca = tirarDado(20, rng);

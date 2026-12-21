@@ -86,6 +86,7 @@ import {
   prepararRecursos,
   prepararEscena,
   marcarSorpresa,
+  busquedaExtra,
   reflejarGenjutsu,
   cambiarEscena,
   type Escena,
@@ -660,6 +661,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // De frente o por la espalda, con la técnica que hace oculto (Ivan, 20-12-2026).
       const porPosicion = c ? sigiloPorPosicion(c, participante(c, d.personaje, 'personaje'), participante(c, d.buscador, 'buscador')) : { valor: 0, notas: [] };
       const r = tiradaSigilo(oculto.valor + porPosicion.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision));
+      // Byakugan: si falla, gasta sus puntos de visión en búsquedas adicionales (una por punto y turno).
+      const extra = c && !r.detectada ? busquedaExtra(participante(c, d.buscador, 'buscador'), c.turno, r.oculto, r.sigiloBusca) : null;
+      if (extra?.detectada) r.detectada = true;
       // Si pasa inadvertido, el buscador tiene la diferencia menos de Esquiva contra su siguiente golpe (Ivan, 18-12-2026).
       if (c && !r.detectada) marcarSorpresa(c, oculto.nombre, busca.nombre, r.oculto - r.busca);
       if (c) await guardarCombate(ctx, c);
@@ -667,6 +671,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         ...(c && !r.detectada ? { sorpresa: `Si ${oculto.nombre} golpea a ${busca.nombre} este turno, ${busca.nombre} tiene ${r.oculto - r.busca} menos de potencial de Esquiva contra ese golpe.` } : {}),
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo}${porPosicion.notas.length ? ` (${porPosicion.notas.join('; ')})` : ''} = ${r.oculto}`,
         buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión)` : ''} = ${r.busca}`,
+        ...(extra?.dados.length ? { byakugan: `${busca.nombre} gasta ${extra.dados.length} punto${extra.dados.length > 1 ? 's' : ''} de visión en buscar otra vez: ${extra.dados.map((x) => x + r.sigiloBusca).join(', ')}${extra.detectada ? ' (le encuentra)' : ''}.` } : {}),
         resultado: r.detectada ? 'Detectada' : 'Indetectable',
       };
     },

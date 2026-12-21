@@ -42,6 +42,8 @@ import {
   resolverAtaque,
   tieneVentajaElemental,
   tiradaSigilo,
+  busquedaExtra,
+  puntosDeVision,
   type TecnicaLanzada,
   type Participante,
   mover,
@@ -1477,6 +1479,20 @@ describe("Bonos de escena (Ivan, 18-12-2026)", () => {
     expect(reduccionVision(r!)).toBe(0);
     cambiarEscena(c, { momento: "dia", niebla: null });
     expect(reduccionVision(t!)).toBe(0);
+  });
+  it("Byakugan: cada punto de visión da una búsqueda adicional por turno", () => {
+    const c = empezarCombate(pj, [ren]);
+    const t = c.participantes[0]!;
+    expect(puntosDeVision(t, c.turno)).toBe(0);
+    t.mantenidas.push({ id: "HYUG101B", nombre: "Byakugan", porTurno: 10, efectos: [{ valor: 3, tipo: "de Puntos de Visión" }] });
+    expect(puntosDeVision(t, c.turno)).toBe(3);
+    const dados = [0.1, 0.1, 0.99]; // 3, 3, 20
+    const r = busquedaExtra(t, c.turno, 30, 5, () => dados.shift()!);
+    expect(r).toEqual({ dados: [3, 3, 20], detectada: true });
+    expect(puntosDeVision(t, c.turno)).toBe(0);
+    expect(puntosDeVision(t, c.turno + 1)).toBe(3);
+    t.mantenidas = [{ id: "HYUG102B", nombre: "Byakugan (1 Ojo)", porTurno: 10 }];
+    expect(puntosDeVision(t, c.turno + 1)).toBe(1);
   });
   it("dōjutsu y visión: la niebla de los Heizu no tapa ningún dōjutsu; Hi No Me y Taka No Me ven de noche", () => {
     const c = empezarCombate(pj, [ren]);

@@ -192,6 +192,8 @@ export interface Participante {
   visionEscena?: Visibilidad[];
   /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
   sorpresa?: { de: string; valor: number };
+  /** Puntos de visión del Byakugan gastados en búsquedas adicionales este turno. */
+  busquedasExtra?: { turno: number; usadas: number };
   /** Lo que su jutsu base le deja ver sin dōjutsu (Iburi, Kemukan: el humo). */
   veEn?: Visibilidad[];
   /** Ryotenbin (RYOT101B): en el aire tienen ventaja de Velocidad (posiciones.ts). */
