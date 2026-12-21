@@ -1532,6 +1532,27 @@ describe("Reflejos (Ivan, 18-12-2026)", () => {
     expect(resolverAtaque(c, "Ren", "Takeo", "reflejo")).toMatchObject({ resumen: expect.stringContaining("el doble") });
     expect(r!.vida).toBe(antes - 20);
   });
+  it("Shidan Kagami: refleja ninjutsu hasta su número y lo puede desviar contra otro", () => {
+    const c = empezarCombate(pj, [ren, { ...ren, nombre: "Shiro" }]);
+    const [t, r, s] = c.participantes as [Participante, Participante, Participante];
+    const shidan = () => registrarTecnica(t, tec("SPTO303E", "Senpō: Shidan Kagami / Kame Kousou", "Especialidad", 5, [[40, "de Ninjutsu reflejado"]]), { combate: c });
+    shidan();
+    registrarTecnica(r, tec("FUUT001R", "Ráfaga", "Fuuton", 1, [[30, "de Daño"]]), { combate: c });
+    const [vt, vr, vs] = [t.vida, r.vida, s.vida];
+    expect(resolverAtaque(c, "Ren", "Takeo", "reflejo")).toMatchObject({ resumen: expect.stringContaining("Shidan Kagami: no le toca"), receptor: null });
+    expect([t.vida, r.vida]).toEqual([vt, vr]);
+    const d = resolverAtaque(c, "Takeo", "Shiro", "ninguna");
+    if ("motivo" in d) throw new Error(d.motivo);
+    expect(s.vida).toBe(vs - 30);
+    // Taijutsu o más daño que su número: no.
+    t.cooldowns = {};
+    shidan();
+    registrarTecnica(r, tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[20, "de Daño"]]), { combate: c });
+    expect(resolverAtaque(c, "Ren", "Takeo", "reflejo")).toMatchObject({ motivo: expect.stringContaining("solo refleja ninjutsu") });
+    r.cooldowns = {};
+    registrarTecnica(r, tec("KATO009R", "Gran Fuego", "Katon", 2, [[60, "de Daño"]]), { combate: c });
+    expect(resolverAtaque(c, "Ren", "Takeo", "reflejo")).toMatchObject({ motivo: expect.stringContaining("de hasta 40") });
+  });
   it("Gyakuten No Kagami: con Sharingan, devuelve la ilusión pagando su coste y hasta MINTx1 de nivel", () => {
     const c = empezarCombate(pj, [ren]);
     const [t, r] = c.participantes;

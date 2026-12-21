@@ -198,6 +198,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 17 de diciembre (motor, Miroku y Ugoki):** «Resistencia a Aliados» (Miko Okage) para el daño de todo su bando, él incluido, antes que la Vida; con Ugoki, un control físico que gana por no más que su Umbral no es total: se mueve con torpeza y pierde la Velocidad de la técnica (normas 13.8 y 14).
 
+**Decisión del 18 de diciembre (motor, reflejos por tipo):** cada reflejo solo refleja el tipo de ataque que dice su técnica; el Shidan Kagami refleja ninjutsu hasta su número y puede desviarlo contra otro (normas 14).
+
 **Decisión del 18 de diciembre (motor, mejoras en varios golpes):** en las técnicas de varios golpes, las mejoras de Daño de la rama van en uno solo, el que elija el jugador o, si no, el narrador (normas 14).
 
 **Decisión del 17 de diciembre (motor, rasgo Arrojadiza):** las técnicas que lanzan proyectiles físicos llevan «Arrojadiza» en su ficha; las barreras contra armas (Butsuri Yohishi, Kinuzu, Henkyaku) paran su daño y, mientras aguantan, todos sus efectos. Con Miko Okage los efectos necesitan más daño para entrar y la Vida no baja de 1 (normas 14).

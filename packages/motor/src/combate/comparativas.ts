@@ -8,9 +8,9 @@ import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "..
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { enfrentarAtaque, estaInconsciente, quitarEfecto, type ResultadoAtaque } from "./ataque.js";
 import { type Combate, type Participante, type TecnicaLanzada } from "./base.js";
-import { recuperarRecurso } from "./medidores.js";
+import { dañoDe, recuperarRecurso } from "./medidores.js";
 import { NOMBRE_ATR, abrazoDe, atributosEnCombate, buscarParticipante, ganaComparativa, inmovilizacion, moverAumento, normal, valorDe } from "./preparar.js";
-import { modoArmaDe } from "./resistencias.js";
+import { esElemental, modoArmaDe } from "./resistencias.js";
 import { pagarChakra } from "./senjutsu.js";
 import { formulaDe } from "./tecnicas.js";
 // ---------------------------------------------------------------------------
@@ -125,8 +125,23 @@ export function resistir(
  * (y técnicas Arrojadizas) con el doble de daño. El golpe no le toca y le llega entero
  * al atacante, con sus efectos.
  */
+/**
+ * Shidan Kagami (SPTO303E): «si le va a acertar un ninjutsu de hasta [CCKx1] de daño, lo refleja en la
+ * dirección que desee, salvo hacia el lanzador original». Solo ninjutsu (Ivan, 18-12-2026: «que refleje
+ * el tipo de ataque que puede reflejar»): no le toca, y puede mandarlo contra otro.
+ */
+const REFLEJA_NINJUTSU = /^de ninjutsu reflejado$/;
+export const esNinjutsu = (t: Pick<TecnicaLanzada, "naturaleza" | "elemento" | "id" | "arma" | "proyectil">) =>
+  !modoArmaDe(t) && (esElemental(t) || /^(ninjutsu|yin|yang)$/.test(normal(t.naturaleza).trim()));
+function motivoShidan(obj: Participante, t: TecnicaLanzada, max: number): string | null {
+  if (!esNinjutsu(t)) return `${obj.ultima!.nombre} solo refleja ninjutsu; ${t.nombre} no lo es (si es una especialidad de ninjutsu, el motor no lo sabe: resuélvelo con otra defensa).`;
+  if (dañoDe(t) > max) return `${t.nombre} hace ${dañoDe(t)} de Daño: el Shidan Kagami de ${obj.nombre} solo refleja ninjutsu de hasta ${max}.`;
+  return null;
+}
 export function motivoReflejo(obj: Participante, t: TecnicaLanzada): string | null {
   const g = obj.ultima;
+  const shidan = g ? valorDe(g.efectos, REFLEJA_NINJUTSU) : 0;
+  if (shidan > 0) return motivoShidan(obj, t, shidan);
   if (!g || g.id !== "IWATAI" || g.nivel < 3 || /\(/.test(g.nombre)) return `${obj.nombre} no tiene el Go-Banme de nivel 3 o más lanzado como reacción (sin variante): no puede reflejar.`;
   if (modoArmaDe(t) === "arrojadiza") return g.nivel >= 4 ? null : `El Go-Banme de nivel ${g.nivel} no refleja armas arrojadas (desde nivel 4).`;
   if (!/taijutsu/.test(normal(t.naturaleza)) || modoArmaDe(t)) return `El Go-Banme solo refleja Taijutsu${g.nivel >= 4 ? " y armas arrojadas" : ""}; ${t.nombre} no lo es.`;
@@ -137,6 +152,19 @@ export function reflejar(c: Combate, atq: Participante | undefined, obj: Partici
   if (!atq || !obj || !t) return { motivo: "Falta el atacante, el objetivo o la técnica." };
   const mal = motivoReflejo(obj, t);
   if (mal) return { motivo: mal };
+  if (valorDe(obj.ultima?.efectos ?? [], REFLEJA_NINJUTSU) > 0) {
+    // Shidan Kagami: el ninjutsu no le toca y queda en sus manos para mandarlo contra otro.
+    if (t.golpes) t.golpesDados = { ...t.golpesDados, [obj.nombre]: dados + 1 };
+    const { golpes: _g, golpesDados: _d, golpeados: _h, ...desviado } = t;
+    obj.ultima = { ...desviado, efectos: t.efectos.map((e) => ({ ...e })) };
+    return {
+      receptor: null,
+      daño: 0,
+      efectos: [],
+      vidaReceptor: `${obj.vida} / ${obj.vidaMax}`,
+      resumen: `${obj.nombre} refleja ${t.nombre} con el Shidan Kagami: no le toca. Puede desviarlo hasta 90º contra otro que no sea ${atq.nombre}: resolver_ataque con atacante ${obj.nombre}; si no, se pierde.`,
+    } as ResultadoAtaque;
+  }
   const doble = modoArmaDe(t) === "arrojadiza";
   atq.ultima = doble ? { ...t, efectos: t.efectos.map((e) => (e.valor !== null && /^de dano$/.test(normal(e.tipo)) ? { ...e, valor: e.valor * 2 } : e)) } : t;
   const r = enfrentarAtaque(c, atq.nombre, atq.nombre, "ninguna");
