@@ -16,6 +16,7 @@ import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } f
 import { finDeTurno } from "./turno.js";
 import { golpeDeSangre, sangra } from "./sangre.js";
 import { golpeDeVeneno } from "./venenos.js";
+import { golpeDeAceite } from "./aceite.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { babosaPara } from "./babosas.js";
 import { caparazon, distanciaEntre, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
@@ -514,7 +515,9 @@ export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetiv
   const sangre = golpeDeSangre(c, atq, obj, r, sangraba);
   // Hyaku-Biki No Doku Kumo (INAR201E): el veneno de las armas escala con los otros venenos.
   const veneno = golpeDeVeneno(c, atq, obj, t, r);
-  const extra = [muertos, sangre, veneno].filter(Boolean).join(" ");
+  // Abura Shotto (INSA001R): la bola se pega; un Katon las hace estallar.
+  const aceite = golpeDeAceite(c, obj, t, r);
+  const extra = [muertos, sangre, veneno, aceite].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }

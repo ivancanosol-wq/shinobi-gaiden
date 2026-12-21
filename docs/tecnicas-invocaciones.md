@@ -927,7 +927,7 @@ Las aves vuelan siempre. La ave grande puede cargar al invocador y a otra person
 *Qué hace:* mejora la salamandra, la hace disparar veneno inflamable y convoca la ciénaga. Jutsu de rama: **Abura Shotto**.
 
 - **Abura Shotto** (Yang · Nivel 2 · 20 de Chakra del usuario y 15 de la invocación por proyectil · INSA001R)
-  - Requiere la invocación a menos de 2 m del usuario. La salamandra dispara hasta 3 bolas de veneno inflamable que explotan en un radio de 1 m al entrar en contacto con 3 disparos del usuario.
+  - Requiere la invocación a menos de 2 m del usuario. La salamandra dispara hasta 3 bolas de veneno inflamable que explotan en un radio de 1 m al entrar en contacto con cualquier jutsu Katon.
   - **Efecto:** [CCK/2] de Daño por explosión
 
 | Mejora | Nivel | Coste | Efecto |

@@ -43,8 +43,13 @@ export function unidadDe(costeTexto: string, efectos: EfectoCalculado[]): Unidad
   return null;
 }
 
+export const DEL_USUARIO_Y_INVOCACION = /(\d+)\s+de\s+chakra\s+del\s+usuario\s+y\s+(\d+)\s+de\s+la\s+invocaci[oó]n\s+por\s+(\p{L}+)/iu;
+
 /** Chakra de cada unidad («10 de Chakra por Enjambre»); 0 si no lo dice. */
 export function costePorUnidad(costeTexto: string): number {
+  // «20 de Chakra del usuario y 15 de la invocación por proyectil» (Abura Shotto): lo paga todo el usuario (Ivan, 21-12-2026).
+  const dos = DEL_USUARIO_Y_INVOCACION.exec(costeTexto);
+  if (dos) return Number(dos[1]) + Number(dos[2]);
   const conocida = /(\d+)\s+de\s+chakra\s+por\s+(?:enjambre|clon|senbon)/i.exec(costeTexto);
   if (conocida) return Number(conocida[1]);
   // Las demás («por Abeja», «por Esfera», «por Sol»…), solo si no hay un coste fijo de activación.
@@ -54,6 +59,8 @@ export function costePorUnidad(costeTexto: string): number {
 
 /** Cómo llama la ficha a lo que cobra por unidad («abeja», «esfera»…), o null. */
 export function nombreDeUnidad(costeTexto: string): string | null {
+  const dos = DEL_USUARIO_Y_INVOCACION.exec(costeTexto);
+  if (dos) return dos[3]!.toLowerCase();
   return costePorUnidad(costeTexto) ? (/de\s+chakra\s+por\s+(?!turno)(\p{L}+)/iu.exec(costeTexto)?.[1]?.toLowerCase() ?? null) : null;
 }
 
@@ -71,6 +78,7 @@ export const MAXIMO_DE_LA_TECNICA: Record<string, number> = {
   KIDO101E: 3, // Kumo Sōka: «hasta 3 redes simultáneas»
   MIRO102E: 5, // Hyakuman Reeza: «hasta 3 haces (5 con mayor dominio)»
   SHOK101E: 3, // Getsuei: «hasta 3 columnas»
+  INSA001R: 3, // Abura Shotto: «hasta 3 bolas» (+2 con la mejora «Bolas extra»: extraPorUso)
   AMAG102E: 3, // Jinteki Shakusetsu: «ráfagas de 3 golpes hasta un máximo de 9»
 };
 
@@ -132,3 +140,7 @@ export const esRepartido = (efectoTexto: string) => /de (da[ñn]o|chakra drenado
 export function repartirDaño(efectos: EfectoCalculado[], blancos: number): EfectoCalculado[] {
   return efectos.map((e) => (e.valor !== null && /^de (dano|chakra drenado)( repartido.*| por (enjambre|clon|senbon))?$/.test(normal(e.tipo)) ? { ...e, valor: Math.floor(e.valor / blancos) } : e));
 }
+
+/** Mejora «+N proyectiles por uso» (Bolas extra de Abura Shotto): sube el máximo de la técnica. */
+export const extraPorUso = (efectos: EfectoCalculado[]) =>
+  efectos.reduce((s, e) => s + Number(/^\+(\d+) proyectiles por uso$/i.exec(e.tipo.trim())?.[1] ?? 0), 0);

@@ -36,6 +36,8 @@ import {
   costePorUnidad,
   nombreDeUnidad,
   MAXIMO_DE_LA_TECNICA,
+  extraPorUso,
+  motivoAbura,
   porUnidades,
   maximoDeUnidades,
   maximoPorNivel,
@@ -248,7 +250,7 @@ function aplicarCantidad(
   const cada = costePorUnidad(t.datos.coste.texto);
   if (cada) {
     const nombre = nombreDeUnidad(t.datos.coste.texto)!;
-    const tope = MAXIMO_DE_LA_TECNICA[t.tecnica.id];
+    const tope = MAXIMO_DE_LA_TECNICA[t.tecnica.id] ? MAXIMO_DE_LA_TECNICA[t.tecnica.id]! + extraPorUso(uso.efectos) : undefined;
     if (tope && cantidad > tope) throw new ErrorHerramienta(`Como mucho ${tope} a la vez (texto de la técnica).`);
     uso.chakra += cada * cantidad;
     if (esRepartido(t.efecto)) {
@@ -725,7 +727,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -939,7 +941,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre);
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id);
         if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);

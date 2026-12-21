@@ -51,6 +51,8 @@ export interface TecnicaLanzada {
   clava?: boolean;
   /** Lleva un sello explosivo (arma convencional para Dankai-1: Ganbari). */
   explosivo?: boolean;
+  /** Abura Shotto (aceite.ts): daño de cada bola, que se pega y estalla con un Katon. */
+  bolaInflamable?: number;
   /** Rasgo «Arrojadiza» de su ficha: lanza proyectiles físicos. Para las barreras contra armas es un arma arrojada, pero no cuenta como Bukijutsu. */
   proyectil?: boolean;
   /** Su elemento, si no se ve en la naturaleza («Especialidad» de Katon, «Yōton: Kagandan»…): elementoDeTecnica en el backend. */
