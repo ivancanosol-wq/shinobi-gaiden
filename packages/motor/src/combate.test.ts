@@ -42,6 +42,8 @@ import {
   resolverAtaque,
   tieneVentajaElemental,
   tiradaSigilo,
+  busquedaExtra,
+  puntosDeVision,
   type TecnicaLanzada,
   type Participante,
   mover,
@@ -1201,6 +1203,19 @@ describe("bonos de las técnicas (patrones 17 y 18; Ivan, 16-12-2026)", () => {
     expect(golpe(undefined, { proyectil: true, nivel: 0 }, "[12] de Resistencia a Proyectiles Físicos").quita).toBe(0);
     expect(golpe(undefined, { proyectil: true, nivel: 1 }, "[12] de Resistencia a Proyectiles Físicos").quita).toBe(10);
   });
+  it("mejoras de Daño en varios golpes: solo en el primero que se resuelve (Ivan, 18-12-2026)", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes as [Participante, Participante];
+    r.ultima = { id: "KIDO101E", nombre: "Kumo Sōka", naturaleza: "Especialidad", nivel: 2, efectos: [{ valor: 15, tipo: "de Daño" }], golpes: 3, mejoraDaño: 5 };
+    const quita = () => {
+      const antes = t.vida;
+      const res = resolverAtaque(c, "Ren", "Takeo", "ninguna");
+      if ("motivo" in res) throw new Error(res.motivo);
+      return antes - t.vida;
+    };
+    expect([quita(), quita(), quita()]).toEqual([15, 10, 10]);
+    expect(r.ultima!.efectos[0]!.valor).toBe(15);
+  });
   it("Miko Okage: los efectos necesitan más daño y la Vida no baja de 1 mientras dura (Ivan, 17-12-2026)", () => {
     const c = empezarCombate(pj, [ren]);
     const [t, r] = c.participantes as [Participante, Participante];
@@ -1465,6 +1480,54 @@ describe("Bonos de escena (Ivan, 18-12-2026)", () => {
     cambiarEscena(c, { momento: "dia", niebla: null });
     expect(reduccionVision(t!)).toBe(0);
   });
+  it("Byakugan: cada punto de visión da una búsqueda adicional por turno", () => {
+    const c = empezarCombate(pj, [ren]);
+    const t = c.participantes[0]!;
+    expect(puntosDeVision(t, c.turno)).toBe(0);
+    t.mantenidas.push({ id: "HYUG101B", nombre: "Byakugan", porTurno: 10, efectos: [{ valor: 3, tipo: "de Puntos de Visión" }] });
+    expect(puntosDeVision(t, c.turno)).toBe(3);
+    const dados = [0.1, 0.1, 0.99]; // 3, 3, 20
+    const r = busquedaExtra(t, c.turno, 30, 5, () => dados.shift()!);
+    expect(r).toEqual({ dados: [3, 3, 20], detectada: true });
+    expect(puntosDeVision(t, c.turno)).toBe(0);
+    expect(puntosDeVision(t, c.turno + 1)).toBe(3);
+    t.mantenidas = [{ id: "HYUG102B", nombre: "Byakugan (1 Ojo)", porTurno: 10 }];
+    expect(puntosDeVision(t, c.turno + 1)).toBe(1);
+  });
+  it("dōjutsu y visión: la niebla de los Heizu no tapa ningún dōjutsu; Hi No Me y Taka No Me ven de noche", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes as [Participante, Participante];
+    registrarTecnica(t, tec("HEIZ001R", "Kōmu Enkai No Jutsu", "Ninjutsu", 1, []), { combate: c });
+    expect(reduccionVision(r)).toBe(10);
+    r.mantenidas.push({ id: "CHIN101B", nombre: "Ketsuryugan", porTurno: 5 });
+    expect(reduccionVision(r)).toBe(0);
+    // Todos los dōjutsu ven el chakra a bastantes metros: en la niebla natural, el Ketsuryugan ve.
+    const c2 = empezarCombate(pj, [ren]);
+    const r2 = c2.participantes[1]!;
+    r2.mantenidas.push({ id: "CHIN101B", nombre: "Ketsuryugan", porTurno: 5 });
+    cambiarEscena(c2, { niebla: "niebla" });
+    expect(reduccionVision(r2)).toBe(0);
+    r2.mantenidas = [];
+    // De noche: Hi No Me (Pakura) y Taka No Me (aves) no pierden visión; con niebla, sí.
+    cambiarEscena(c2, { momento: "noche", niebla: null });
+    r2.mantenidas.push({ id: "PAKU301E", nombre: "Shakuton: Hi No Me", porTurno: 5 });
+    expect(reduccionVision(r2)).toBe(0);
+    expect(reduccionVision(c2.participantes[0]!)).toBe(5);
+    c2.participantes[0]!.mantenidas.push({ id: "INAV302E", nombre: "Taka No Me", porTurno: 30 });
+    expect(reduccionVision(c2.participantes[0]!)).toBe(0);
+    cambiarEscena(c2, { niebla: "niebla" });
+    expect(reduccionVision(r2)).toBe(10);
+  });
+  it("Unare Kiri deja su estela los turnos de su texto; Taihen Kerumi No Arashi llena el campo de humo", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes as [Participante, Participante];
+    registrarTecnica(t, tec("HEIZ003R", "Unare Kiri No Jutsu", "Yang", 1, [[2, "de Turnos con Niebla"]]), { combate: c, porTurno: 25 });
+    expect(reduccionVision(r)).toBe(10);
+    expect(c.nubes![0]!.turnos).toBe(2);
+    const c2 = empezarCombate(pj, [ren]);
+    registrarTecnica(c2.participantes[1]!, tec("IBUR203E", "Taihen Kerumi No Arashi", "Especialidad", 5, []), { combate: c2, porTurno: 50 });
+    expect(reduccionVision(c2.participantes[0]!)).toBe(10);
+  });
   it("nieblas y humos de técnicas: se ponen solos, la de Kiri tapa el Sharingan y se disipan", () => {
     const c = empezarCombate(pj, [ren]);
     const [t, r] = c.participantes;
@@ -1518,6 +1581,27 @@ describe("Reflejos (Ivan, 18-12-2026)", () => {
     const antes = r!.vida;
     expect(resolverAtaque(c, "Ren", "Takeo", "reflejo")).toMatchObject({ resumen: expect.stringContaining("el doble") });
     expect(r!.vida).toBe(antes - 20);
+  });
+  it("Shidan Kagami: refleja ninjutsu hasta su número y lo puede desviar contra otro", () => {
+    const c = empezarCombate(pj, [ren, { ...ren, nombre: "Shiro" }]);
+    const [t, r, s] = c.participantes as [Participante, Participante, Participante];
+    const shidan = () => registrarTecnica(t, tec("SPTO303E", "Senpō: Shidan Kagami / Kame Kousou", "Especialidad", 5, [[40, "de Ninjutsu reflejado"]]), { combate: c });
+    shidan();
+    registrarTecnica(r, tec("FUUT001R", "Ráfaga", "Fuuton", 1, [[30, "de Daño"]]), { combate: c });
+    const [vt, vr, vs] = [t.vida, r.vida, s.vida];
+    expect(resolverAtaque(c, "Ren", "Takeo", "reflejo")).toMatchObject({ resumen: expect.stringContaining("Shidan Kagami: no le toca"), receptor: null });
+    expect([t.vida, r.vida]).toEqual([vt, vr]);
+    const d = resolverAtaque(c, "Takeo", "Shiro", "ninguna");
+    if ("motivo" in d) throw new Error(d.motivo);
+    expect(s.vida).toBe(vs - 30);
+    // Taijutsu o más daño que su número: no.
+    t.cooldowns = {};
+    shidan();
+    registrarTecnica(r, tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[20, "de Daño"]]), { combate: c });
+    expect(resolverAtaque(c, "Ren", "Takeo", "reflejo")).toMatchObject({ motivo: expect.stringContaining("solo refleja ninjutsu") });
+    r.cooldowns = {};
+    registrarTecnica(r, tec("KATO009R", "Gran Fuego", "Katon", 2, [[60, "de Daño"]]), { combate: c });
+    expect(resolverAtaque(c, "Ren", "Takeo", "reflejo")).toMatchObject({ motivo: expect.stringContaining("de hasta 40") });
   });
   it("Gyakuten No Kagami: con Sharingan, devuelve la ilusión pagando su coste y hasta MINTx1 de nivel", () => {
     const c = empezarCombate(pj, [ren]);
