@@ -1518,6 +1518,16 @@ describe("Bonos de escena (Ivan, 18-12-2026)", () => {
     cambiarEscena(c2, { niebla: "niebla" });
     expect(reduccionVision(r2)).toBe(10);
   });
+  it("Unare Kiri deja su estela los turnos de su texto; Taihen Kerumi No Arashi llena el campo de humo", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes as [Participante, Participante];
+    registrarTecnica(t, tec("HEIZ003R", "Unare Kiri No Jutsu", "Yang", 1, [[2, "de Turnos con Niebla"]]), { combate: c, porTurno: 25 });
+    expect(reduccionVision(r)).toBe(10);
+    expect(c.nubes![0]!.turnos).toBe(2);
+    const c2 = empezarCombate(pj, [ren]);
+    registrarTecnica(c2.participantes[1]!, tec("IBUR203E", "Taihen Kerumi No Arashi", "Especialidad", 5, []), { combate: c2, porTurno: 50 });
+    expect(reduccionVision(c2.participantes[0]!)).toBe(10);
+  });
   it("nieblas y humos de técnicas: se ponen solos, la de Kiri tapa el Sharingan y se disipan", () => {
     const c = empezarCombate(pj, [ren]);
     const [t, r] = c.participantes;
