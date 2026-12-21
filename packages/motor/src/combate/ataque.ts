@@ -274,6 +274,9 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     if (p.resistencias?.bukijutsu && esBukijutsu(t)) daño = Math.max(0, daño - p.resistencias.bukijutsu);
     if (p.resistencias?.cortes && cortaOClava(t)) daño = Math.max(0, daño - p.resistencias.cortes);
   }
+  // Dankai-1: Ganbari (INOS003R; Ivan, 21-12-2026): mientras la mantiene, resta a cada golpe de arma
+  // empuñada o arrojada (y de sello explosivo); no a los jutsus, aunque lancen proyectiles. Los efectos entran.
+  if (t && daño > 0 && (t.arma || t.explosivo || (modoArmaDe(t) && !t.proyectil))) daño = Math.max(0, daño - pielDe(p));
   // Barreras contra armas: paran su daño y, mientras aguanten, cualquier efecto del arma (Ivan, 17-12-2026).
   if (t && p.escudoArmas) {
     for (const b of p.escudoArmas) {
@@ -366,6 +369,13 @@ export function ponerManta(p: Participante, t: TecnicaLanzada): string[] {
   if (valor <= 0 || !t.efectos.some((e) => / al atacante cuerpo a cuerpo$/i.test(e.tipo) && tipoNoDaño(e.tipo))) return [];
   p.efectos = [...p.efectos.filter((x) => x.nombre !== "Manta"), { nombre: "Manta", valor, nivel: null, turnos: null, origen: t.id, tecnica: t.nombre }];
   return [`${t.nombre}: manta con ${valor} de Resistencia hasta que se rompa, la desactive o acabe el combate`];
+}
+/** «−[X] (extra) de Daño de armas convencionales» de sus mantenidas, sumado (Dankai-1: Ganbari y sus mejoras). */
+const PIEL = /^[−-](\d+) (?:extra )?de dano de armas convencionales$/;
+export function pielDe(p: Participante): number {
+  let total = 0;
+  for (const m of p.mantenidas) for (const e of m.efectos ?? []) total += Number(PIEL.exec(normal(e.tipo).trim())?.[1] ?? 0);
+  return total;
 }
 /** «Absorbe [X] del daño al usuario por golpe, una vez por turno» de una mantenida (Ōkami No Mamori). */
 const GUARDIA = /^absorbe (\d+) del dano al usuario por golpe, una vez por turno/;

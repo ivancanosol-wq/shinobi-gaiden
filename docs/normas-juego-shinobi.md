@@ -1207,6 +1207,8 @@ Decisión del 21 de diciembre (Hyaku-Biki No Doku Kumo, aprobada por Ivan): el m
 
 Decisión del 21 de diciembre (Ōkami No Mamori, aprobada por Ivan): el motor la aplica. Mientras se mantiene, el lobo resta [CCK/2] al daño del primer golpe que le llega al usuario cada turno; lo que sobra no pasa al siguiente golpe y los efectos del golpe entran igual. El lobo lo trae la técnica: no hace falta tener un lobo invocado.
 
+Decisión del 21 de diciembre (Dankai-1: Ganbari, aprobada por Ivan): el motor la aplica. Mientras se mantiene, cada golpe de arma que recibe el usuario, empuñada o arrojada (kunai, espadas, mazas, senbon, flechas) o de sello explosivo, hace [MCCKx2] menos de daño, más lo de sus mejoras. No resta a los jutsus, aunque lancen proyectiles. Los efectos del golpe entran igual.
+
 Decisión del 21 de diciembre (Chi No Meiyaku / Kuroyuketsu, SPMU302E, aprobada por Ivan): el motor lo aplica. Chi No Meiyaku: mientras se mantiene, cada golpe del usuario o de sus invocaciones que deja Sangrado drena [MCCKx1] de Chakra al golpeado y, si el golpe es del usuario, este recupera la mitad de ese daño como Vida. Kuroyuketsu: solo sangrando, cuesta 100 sin mantenimiento; el turno en que se lanza es de concentración y el sello dura los 2 siguientes; cada golpe suyo que llega a quien ya sangraba le resta [MDESx1] de Fuerza y de Velocidad y le deja el Chakra máximo a la mitad hasta que se cure el Sangrado.
 Decisión del 21 de diciembre (Empuje, 14): el Empuje para contra un obstáculo sólido y hace de daño los metros que faltaban (Ivan); empuja también tras romper el Bloqueo y al ganar el choque (Claude).
 

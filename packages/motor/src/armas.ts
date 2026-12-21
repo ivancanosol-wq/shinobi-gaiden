@@ -54,6 +54,8 @@ export interface UsoDeArmas {
   nivelExtra: number;
   /** Munición que se gasta de cada objeto (arrojadizas y herramientas; las empuñadas no). */
   gasto: { nombre: string; cantidad: number }[];
+  /** Lleva un sello explosivo (Dankai-1: Ganbari lo cuenta como arma convencional). */
+  explosivo?: boolean;
   /** Cómo da el golpe, si lleva armas (no solo herramientas). */
   modo?: ModoArma;
   /** Alguna se clava sin hacer Sangrado. */
@@ -149,5 +151,5 @@ export function usoDeArmas(
 
   const gasto = new Map<string, number>();
   for (const o of objetos) if (o.categoria !== "empunadas" || esArco(o)) gasto.set(o.nombre, (gasto.get(o.nombre) ?? 0) + 1);
-  return { efectos, nivelExtra, gasto: [...gasto].map(([nombre, cantidad]) => ({ nombre, cantidad })), notas, ...(modo ? { modo } : {}), ...(armas.some((o) => SE_CLAVAN.test(o.nombre)) ? { clava: true } : {}) };
+  return { efectos, nivelExtra, gasto: [...gasto].map(([nombre, cantidad]) => ({ nombre, cantidad })), notas, ...(modo ? { modo } : {}), ...(armas.some((o) => SE_CLAVAN.test(o.nombre)) ? { clava: true } : {}), ...(herramientas.some((o) => /sello explosivo/i.test(o.nombre)) ? { explosivo: true } : {}) };
 }
