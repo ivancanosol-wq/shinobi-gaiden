@@ -7,6 +7,7 @@ import {
   empezarCombate,
   entablarTaijutsu,
   romperEntablado,
+  romperEncierro,
   curaPorCanal,
   estadoCombate,
   efectosDe,
@@ -1100,8 +1101,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'huir_o_respirar',
       description:
-        'accion «huir»: un participante declara que huye (normas 13.10; cuenta como acción). El motor compara su Velocidad con la de sus perseguidores y, al cerrar el turno, si sigue siendo más rápido que todos, escapa (si es el PJ, el combate termina). Quien tiene Nunca Eludir no puede. accion «sin_aire»: empieza a aguantar la respiración (bajo el agua, en una nube de veneno; 13.1): aguanta 3 turnos y desde el 4.º pierde el 10 % de su Vida máxima por turno, que el motor cobra al cerrar el turno. accion «respira»: vuelve a respirar. «sale_de_llamas» / «entra_en_llamas»: sale o entra en una zona en llamas (Enryūka); quien sigue dentro al cerrar el turno recibe la Quemadura.',
-      input_schema: esquema({ participante: { type: 'string' }, accion: { type: 'string', enum: ['huir', 'sin_aire', 'respira', 'sale_de_llamas', 'entra_en_llamas'] } }),
+        'accion «huir»: un participante declara que huye (normas 13.10; cuenta como acción). El motor compara su Velocidad con la de sus perseguidores y, al cerrar el turno, si sigue siendo más rápido que todos, escapa (si es el PJ, el combate termina). Quien tiene Nunca Eludir no puede. accion «sin_aire»: empieza a aguantar la respiración (bajo el agua, en una nube de veneno; 13.1): aguanta 3 turnos y desde el 4.º pierde el 10 % de su Vida máxima por turno, que el motor cobra al cerrar el turno. accion «respira»: vuelve a respirar. «sale_de_llamas» / «entra_en_llamas»: sale o entra en una zona en llamas (Enryūka); quien sigue dentro al cerrar el turno recibe la Quemadura. «romper_encierro»: quien está encerrado en la carne de Gamaguchi Shibari golpea la carne con la ofensiva que acaba de lanzar (usar_tecnica o tecnica_npc, sin resolver_ataque): su Daño resta a la Resistencia y, a 0, sale.',
+      input_schema: esquema({ participante: { type: 'string' }, accion: { type: 'string', enum: ['huir', 'sin_aire', 'respira', 'sale_de_llamas', 'entra_en_llamas', 'romper_encierro'] } }),
       strict: false,
     },
     async ejecutar(e) {
@@ -1122,7 +1123,11 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const fuera = (z.dentro ?? []).filter((n) => n !== p.nombre);
         z.dentro = d.accion === 'entra_en_llamas' ? [...fuera, p.nombre] : fuera;
         resumen = d.accion === 'entra_en_llamas' ? `${p.nombre} está en las llamas de ${z.tecnica}.` : `${p.nombre} sale de las llamas de ${z.tecnica}.`;
-      } else throw new ErrorHerramienta('«accion» debe ser huir, sin_aire, respira, sale_de_llamas o entra_en_llamas');
+      } else if (d.accion === 'romper_encierro') {
+        const r = romperEncierro(c, p);
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        resumen = r.resumen;
+      } else throw new ErrorHerramienta('«accion» debe ser huir, sin_aire, respira, sale_de_llamas, entra_en_llamas o romper_encierro');
       await guardarCombate(ctx, c);
       return { resumen };
     },

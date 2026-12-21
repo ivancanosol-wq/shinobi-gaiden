@@ -1,6 +1,7 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { apuntarKorin, quedarseQuieto } from "./posiciones.js";
 import { prepararSelloDeSangre } from "./sangre.js";
+import { crearSuelo } from "./suelos.js";
 import { repartirBabosas } from "./babosas.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -234,6 +235,7 @@ export function registrarTecnica(
     ...apuntarKorin(opciones.combate, p, t),
     ...quedarseQuieto(p, t),
     ...prepararSelloDeSangre(p, t),
+    ...crearSuelo(opciones.combate, p, t),
     ...repartirBabosas(opciones.combate, p, t, opciones.aliados),
   ];
   p.ultima = t;

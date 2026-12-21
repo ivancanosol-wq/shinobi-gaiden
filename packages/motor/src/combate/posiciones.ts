@@ -398,6 +398,7 @@ const quietaPorVariante = (nombre: string) => /karorisora/i.test(nombre); // Kya
 /** Por qué no puede moverse ahora (inmovilizado, atrapado, una técnica suya), o null. */
 export function motivoNoSeMueve(p: Participante): string | null {
   if (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || abrazoDe(p)) return `${p.nombre} está atrapado o inmovilizado: no se puede mover.`;
+  if (p.efectos.some((e) => e.nombre === "Encerrado")) return `${p.nombre} está encerrado en la carne: no se puede mover hasta romperla.`;
   if (p.agarradoPor) return `${p.nombre} está agarrado por ${p.agarradoPor} (Agarre del entablado): no se puede alejar.`;
   return motivoQuieto(p);
 }

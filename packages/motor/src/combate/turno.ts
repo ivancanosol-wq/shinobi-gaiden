@@ -1,6 +1,7 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { trampasAlFinal } from "./trampas.js";
 import { sinSuCausa } from "./sangre.js";
+import { suelosAlFinal } from "./suelos.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -156,6 +157,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       }
     }
   }
+  // Gamaguchi Shibari: daño, Velocidad y encierro a quien sigue en la carne (suelos.ts).
+  avisos.push(...suelosAlFinal(c));
   for (const p of c.participantes) {
     // Lo ligado a una técnica mantenida acaba cuando su usuario deja de mantenerla (normas 14).
     const acaba = (x: EfectoActivo) =>

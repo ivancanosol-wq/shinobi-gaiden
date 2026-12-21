@@ -15,6 +15,7 @@ import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
 import { golpeDeSangre, sangra } from "./sangre.js";
+import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { babosaPara } from "./babosas.js";
 import { caparazon, distanciaEntre, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
@@ -376,6 +377,9 @@ export function resolverAtaque(
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
   if (!a || !o) return resolverUltima(c, nombreAtacante, nombreObjetivo, defensa);
+  // Encerrado en la carne de Gamaguchi Shibari: solo puede atacar la carne.
+  const encerrado = a !== o ? motivoEncerrado(a) : null;
+  if (encerrado) return { motivo: encerrado };
   // Senpō: Hakkei (SPGT303E; Ivan, 20-12-2026): «Mitad de Daño a los Lados». Tras el objetivo,
   // quienes estén a 3 m o menos de él reciben, cada uno como golpe aparte, la mitad del Daño y nada más.
   const p = pendienteDe(c, a, opciones.tecnica);
@@ -434,7 +438,9 @@ function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLa
 export function fijarCentro(c: Combate, p: Participante, centro: string): { resumen: string } | { motivo: string } {
   const t = p.ultima;
   if (!t) return { motivo: `${p.nombre} no ha lanzado ninguna técnica.` };
-  const radio = valorDe(t.efectos, RADIO_DE_AREA);
+  // Gamaguchi Shibari (suelos.ts): la carne también se pone con centro.
+  const suelo = (c.suelos ?? []).find((x) => x.de === p.nombre && x.origen === t.id);
+  const radio = valorDe(t.efectos, RADIO_DE_AREA) || (suelo?.radio ?? 0);
   if (radio <= 0) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
@@ -446,6 +452,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
     return { motivo: `${t.nombre} llega a ${alcance} m y ese centro está a ${Math.round(distanciaEntre(p.pos, punto) * 10) / 10} m de ${p.nombre}.` };
   }
   t.centro = { x: punto.x, y: punto.y };
+  if (suelo) moverSuelo(c, p, t, punto);
   const dentro = c.participantes.filter((x) => x !== p && x.pos && !x.escapado && distanciaEntre(punto, x.pos) <= radio + 0.05).map((x) => x.nombre);
   return { resumen: `${t.nombre} cae en (${punto.x}, ${punto.y}), ${radio} m de Radio: dentro ${dentro.length ? dentro.join(", ") : "nadie"}.` };
 }
