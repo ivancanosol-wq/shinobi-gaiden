@@ -3,6 +3,7 @@ import { apuntarKorin, quedarseQuieto } from "./posiciones.js";
 import { prepararSelloDeSangre } from "./sangre.js";
 import { crearSuelo } from "./suelos.js";
 import { repartirBabosas } from "./babosas.js";
+import { cubrirDeVeneno } from "./venenos.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -237,6 +238,7 @@ export function registrarTecnica(
     ...prepararSelloDeSangre(p, t),
     ...crearSuelo(opciones.combate, p, t),
     ...repartirBabosas(opciones.combate, p, t, opciones.aliados),
+    ...cubrirDeVeneno(opciones.combate, p, t, opciones.aliados),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).

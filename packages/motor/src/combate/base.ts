@@ -95,6 +95,8 @@ export interface EfectoActivo {
   canalDe?: string;
   /** Dura hasta que se cure este otro efecto («Sangrado»: Kuroyuketsu, sangre.ts). */
   mientras?: string;
+  /** Hyaku-Biki No Doku Kumo (venenos.ts): Velocidad, máximo de venenos y turnos en el cuerpo. */
+  escala?: { velocidad: number; maximo: number; turnos: number };
 }
 
 export interface Participante {

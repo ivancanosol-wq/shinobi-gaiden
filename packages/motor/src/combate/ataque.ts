@@ -15,6 +15,7 @@ import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
 import { golpeDeSangre, sangra } from "./sangre.js";
+import { golpeDeVeneno } from "./venenos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { babosaPara } from "./babosas.js";
 import { caparazon, distanciaEntre, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
@@ -479,7 +480,9 @@ export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetiv
   const muertos = enjambresMuertos(atq, t, obj, defensa, r);
   // Chi No Meiyaku y Kuroyuketsu (SPMU302E): lo que hace la sangre tras el golpe.
   const sangre = golpeDeSangre(c, atq, obj, r, sangraba);
-  const extra = [muertos, sangre].filter(Boolean).join(" ");
+  // Hyaku-Biki No Doku Kumo (INAR201E): el veneno de las armas escala con los otros venenos.
+  const veneno = golpeDeVeneno(c, atq, obj, t, r);
+  const extra = [muertos, sangre, veneno].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
