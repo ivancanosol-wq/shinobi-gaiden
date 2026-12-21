@@ -41,6 +41,11 @@ export interface TecnicaLanzada {
    * patrón 3). Un mismo objetivo no recibe más golpes que los que se mandan.
    */
   golpes?: number;
+  /**
+   * Daño que suman las mejoras de rama. Con varios golpes, solo lo lleva uno (Ivan, 18-12-2026:
+   * «si la elige el jugador manda, si no elige tú»): el primero que se resuelve.
+   */
+  mejoraDaño?: number;
   /** Golpes ya resueltos contra cada objetivo. */
   golpesDados?: Record<string, number>;
   /** A quiénes ha llegado ya al cuerpo algún golpe de este lanzamiento. */

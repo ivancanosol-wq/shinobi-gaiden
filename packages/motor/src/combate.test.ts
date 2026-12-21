@@ -1201,6 +1201,19 @@ describe("bonos de las técnicas (patrones 17 y 18; Ivan, 16-12-2026)", () => {
     expect(golpe(undefined, { proyectil: true, nivel: 0 }, "[12] de Resistencia a Proyectiles Físicos").quita).toBe(0);
     expect(golpe(undefined, { proyectil: true, nivel: 1 }, "[12] de Resistencia a Proyectiles Físicos").quita).toBe(10);
   });
+  it("mejoras de Daño en varios golpes: solo en el primero que se resuelve (Ivan, 18-12-2026)", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes as [Participante, Participante];
+    r.ultima = { id: "KIDO101E", nombre: "Kumo Sōka", naturaleza: "Especialidad", nivel: 2, efectos: [{ valor: 15, tipo: "de Daño" }], golpes: 3, mejoraDaño: 5 };
+    const quita = () => {
+      const antes = t.vida;
+      const res = resolverAtaque(c, "Ren", "Takeo", "ninguna");
+      if ("motivo" in res) throw new Error(res.motivo);
+      return antes - t.vida;
+    };
+    expect([quita(), quita(), quita()]).toEqual([15, 10, 10]);
+    expect(r.ultima!.efectos[0]!.valor).toBe(15);
+  });
   it("Miko Okage: los efectos necesitan más daño y la Vida no baja de 1 mientras dura (Ivan, 17-12-2026)", () => {
     const c = empezarCombate(pj, [ren]);
     const [t, r] = c.participantes as [Participante, Participante];
