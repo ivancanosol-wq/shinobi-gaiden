@@ -18,6 +18,7 @@ import { golpeDeSangre, sangra } from "./sangre.js";
 import { golpeDeVeneno } from "./venenos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { babosaPara } from "./babosas.js";
+import { atacarClon, objetivoClon } from "./clones.js";
 import { caparazon, distanciaEntre, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
@@ -407,6 +408,9 @@ export function resolverAtaque(
   defensa: Defensa,
   opciones: { tecnica?: string; respuesta?: string } = {},
 ): ResultadoAtaque | { motivo: string } {
+  // Atacar a un clon ilusorio (clones.ts): objetivo «clon de X».
+  const dueño = objetivoClon(nombreObjetivo);
+  if (dueño) return atacarClon(c, nombreAtacante, dueño, opciones);
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
   if (!a || !o) return resolverUltima(c, nombreAtacante, nombreObjetivo, defensa);
