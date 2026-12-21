@@ -37,6 +37,10 @@ const redondo = (nombre: string, tipo: ElementoMapa["tipo"], x: number, y: numbe
 const arboles = (nombre: string, puntos: [number, number][], radio = 1, altura = 10) =>
   puntos.map(([x, y], i) => redondo(`${nombre} ${i + 1}`, "obstaculo", x, y, radio, altura));
 
+/** Estadio del examen: medidas del campo ovalado y tramos del muro (de 5 m, pegados). */
+const ESTADIO = { ancho: 120, largo: 80 };
+const TRAMOS_ESTADIO = 84;
+
 export const ESCENARIOS: Escenario[] = [
   // --- Zonas de aldea, el mismo mapa en todas ---
   {
@@ -224,15 +228,17 @@ export const ESCENARIOS: Escenario[] = [
   },
 
   {
-    // Arena de la tercera prueba del examen chūnin (normas 8.4): campo de 120 × 80 m cerrado
-    // por muros, gradas fuera del campo; el PJ empieza en el centro.
+    // Arena de la tercera prueba del examen chūnin (normas 8.4): campo ovalado de 120 m
+    // (este-oeste) por 80 m (norte-sur), cerrado por un muro de 15 m (gradas por fuera) que
+    // echa sombra; nada dentro. El muro son tramos redondos pegados, porque el mapa solo tiene
+    // rectángulos y círculos. El PJ empieza en el centro.
     nombre: "Estadio del examen",
-    elementos: [
-      rect("Muro norte (gradas)", "obstaculo", 0, 41, 124, 2, 15),
-      rect("Muro sur (gradas)", "obstaculo", 0, -41, 124, 2, 15),
-      rect("Muro oeste (gradas)", "obstaculo", -61, 0, 2, 80, 15),
-      rect("Muro este (gradas)", "obstaculo", 61, 0, 2, 80, 15),
-    ],
+    elementos: Array.from({ length: TRAMOS_ESTADIO }, (_, i) => {
+      const a = (2 * Math.PI * i) / TRAMOS_ESTADIO;
+      const x = (ESTADIO.ancho / 2 + 2.5) * Math.sin(a);
+      const y = (ESTADIO.largo / 2 + 2.5) * Math.cos(a);
+      return redondo(`Muro ${i + 1}`, "obstaculo", Math.round(x * 10) / 10, Math.round(y * 10) / 10, 2.5, 15);
+    }),
   },
 
   // --- Fuera de las aldeas ---
