@@ -18,6 +18,21 @@ describe("biblioteca de escenarios", () => {
     expect(listaDeEscenarios()).toContain("En cualquier aldea: Puertas de la aldea");
   });
 
+  it("Llanura sin nada y Estadio del examen cerrado por muros, en cualquier aldea (21-12-2026)", () => {
+    expect(escenarioDe("llanura")).toMatchObject({ fuera: true, elementos: [] });
+    const estadio = escenarioDe("Estadio del examen")!;
+    expect(estadio.aldea).toBeUndefined();
+    expect(estadio.fuera).toBeUndefined();
+    expect(estadio.elementos.every((x) => x.nombre.startsWith("Muro") && x.altura === 15)).toBe(true);
+    // Ovalado (120 × 80 m de campo): el muro en el óvalo y sin huecos entre tramos.
+    const m = estadio.elementos;
+    for (const x of m) expect((x.x / 62.5) ** 2 + (x.y / 42.5) ** 2).toBeCloseTo(1, 1);
+    m.forEach((x, i) => {
+      const y = m[(i + 1) % m.length]!;
+      expect(Math.hypot(x.x - y.x, x.y - y.y)).toBeLessThanOrEqual(2 * x.radio!);
+    });
+  });
+
   it("ningún elemento tapa el punto de salida del PJ (0, 0), salvo cuevas y agua", () => {
     for (const e of ESCENARIOS)
       for (const x of e.elementos.filter((x) => x.tipo === "obstaculo")) {

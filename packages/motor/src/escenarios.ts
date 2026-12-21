@@ -1,6 +1,6 @@
 // Biblioteca de escenarios (decisión de Ivan, 20-12-2026): los lugares de cada aldea con el
 // mismo mapa para todas (puertas, calle comercial, residencial, hospital, academia, campo de
-// entrenamiento), los propios de cada aldea y los de fuera. El narrador elige uno por su
+// entrenamiento, estadio del examen), los propios de cada aldea y los de fuera. El narrador elige uno por su
 // nombre en `escenario` («lugar») y el motor pone el terreno con números (normas 13.11);
 // las descripciones están en lore.md 8.7 (aprobadas por Ivan, 20-12-2026). El PJ empieza en (0, 0), mirando al norte (y+).
 
@@ -36,6 +36,10 @@ const redondo = (nombre: string, tipo: ElementoMapa["tipo"], x: number, y: numbe
 });
 const arboles = (nombre: string, puntos: [number, number][], radio = 1, altura = 10) =>
   puntos.map(([x, y], i) => redondo(`${nombre} ${i + 1}`, "obstaculo", x, y, radio, altura));
+
+/** Estadio del examen: medidas del campo ovalado y tramos del muro (de 5 m, pegados). */
+const ESTADIO = { ancho: 120, largo: 80 };
+const TRAMOS_ESTADIO = 84;
 
 export const ESCENARIOS: Escenario[] = [
   // --- Zonas de aldea, el mismo mapa en todas ---
@@ -223,7 +227,26 @@ export const ESCENARIOS: Escenario[] = [
     elementos: [rect("Templo", "obstaculo", 0, 20, 20, 12, 10), ...arboles("Campana", [[-6, 8]], 1, 3), ...arboles("Pino", [[10, 4], [-12, -4]], 1, 9)],
   },
 
+  {
+    // Arena de la tercera prueba del examen chūnin (normas 8.4): campo ovalado de 120 m
+    // (este-oeste) por 80 m (norte-sur), cerrado por un muro de 15 m (gradas por fuera) que
+    // echa sombra; nada dentro. El muro son tramos redondos pegados, porque el mapa solo tiene
+    // rectángulos y círculos. El PJ empieza en el centro.
+    nombre: "Estadio del examen",
+    elementos: Array.from({ length: TRAMOS_ESTADIO }, (_, i) => {
+      const a = (2 * Math.PI * i) / TRAMOS_ESTADIO;
+      const x = (ESTADIO.ancho / 2 + 2.5) * Math.sin(a);
+      const y = (ESTADIO.largo / 2 + 2.5) * Math.cos(a);
+      return redondo(`Muro ${i + 1}`, "obstaculo", Math.round(x * 10) / 10, Math.round(y * 10) / 10, 2.5, 15);
+    }),
+  },
+
   // --- Fuera de las aldeas ---
+  {
+    nombre: "Llanura",
+    fuera: true,
+    elementos: [],
+  },
   {
     nombre: "Camino",
     fuera: true,
