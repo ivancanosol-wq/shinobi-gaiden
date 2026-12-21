@@ -166,6 +166,25 @@ describe("posiciones y escenario", () => {
     expect(posicionEntre(c, s, r).espalda).toBe(true);
   });
 
+  it("Empuje contra algo sólido: se para delante y recibe los metros que faltaban (Ivan, 21-12-2026)", () => {
+    const c = combate({ x: 0, y: 5 });
+    // Muro de 2 m de grosor con la cara a 10 m: Ren recorre 5 de los 10 m y choca.
+    prepararEscenario(c, { elementos: [{ nombre: "Muro", tipo: "obstaculo", x: 0, y: 11, ancho: 10, largo: 2, altura: 3 }] });
+    const r = buscarParticipante(c, "Ren")!;
+    const vida = r.vida;
+    registrarTecnica(c.participantes[0]!, tec("FUUT001R", "Ráfaga", "Fuuton", 1, [[4, "de Daño"], [10, "de Empuje"]]));
+    const res = resolverAtaque(c, "Shikaku", "Ren", "ninguna");
+    expect(res).toMatchObject({ daño: 9, resumen: expect.stringMatching(/contra Muro, que le hace 5 de daño/) });
+    expect(r.pos!.y).toBeCloseTo(10, 0);
+    expect(r.vida).toBe(vida - 9);
+    // Tras romper el Bloqueo, también empuja.
+    r.pos = { x: 0, y: 5 };
+    r.bloqueo = { resistencia: 1, nivel: 1 } as never;
+    registrarTecnica(c.participantes[0]!, tec("FUUT001R", "Ráfaga", "Fuuton", 1, [[4, "de Daño"], [2, "de Empuje"]]));
+    expect(resolverAtaque(c, "Shikaku", "Ren", "bloqueo")).toMatchObject({ resumen: expect.stringMatching(/lo empuja 2 metros/) });
+    expect(r.pos).toEqual({ x: 0, y: 7 });
+  });
+
   it("sombras: obstáculos y cuerpos con el sol; el Kagemane va a la sombra del objetivo", () => {
     const c = combate({ x: 0, y: 12 });
     cambiarEscena(c, { momento: "anochecer" });

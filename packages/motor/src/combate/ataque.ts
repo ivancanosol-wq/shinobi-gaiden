@@ -650,6 +650,8 @@ export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjeti
       receptor: obj.nombre,
       ...recibir(obj, excedente, alCuerpo, t, espalda),
     };
+    // Si el Bloqueo se rompe, el golpe llega y empuja.
+    if (excedente > 0) Object.assign(golpe, conEmpuje(c, atq, obj, t, golpe));
     const contactoB = excedente > 0 ? alContacto(atq, obj, t) : null;
     return contactoB ? { ...golpe, resumen: `${golpe.resumen} ${contactoB}` } : golpe;
   }
@@ -683,39 +685,56 @@ export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjeti
       const zanka = reglasDe(atq).find((r) => r.regla.choque?.dañoCompletoCon && tieneEfecto(t.efectos, r.regla.choque.dañoCompletoCon));
       const resto = zanka ? a : a - d;
       const conArrastre = arrastra(atq) ? [...efectos, ...efectosAlCuerpo(suya.efectos, suya.id)] : efectos;
-      return {
+      return conEmpuje(c, atq, obj, t, {
         resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño${zanka ? " (Zanka: todo su daño)" : ""} contra ${obj.nombre}${conArrastre !== efectos ? `, con los efectos de ${suya.nombre} (Utsushi No Kage)` : ""}.`,
         daño: resto,
         receptor: obj.nombre,
         ...recibir(obj, resto, conArrastre, t, espalda),
-      };
+      });
     }
     const resto = d - a;
     if (defensiva) {
       return { resumen: `${suya.nombre} (${d}) aguanta ${t.nombre} (${a}).`, daño: 0, receptor: null, efectos: [] };
     }
     const suyos = [...efectosAlCuerpo(suya.efectos, suya.id), ...(arrastra(obj) ? efectos : [])];
-    return {
+    return conEmpuje(c, obj, atq, suya, {
       resumen: `${suya.nombre} (${d}) gana el choque a ${t.nombre} (${a}) y sigue con ${resto} de daño contra ${atq.nombre}${arrastra(obj) ? `, con los efectos de ${t.nombre} (Utsushi No Kage)` : ""}.`,
       daño: resto,
       receptor: atq.nombre,
       ...recibir(atq, resto, suyos, suya),
-    };
+    });
   }
 
   // Sin defensa: normas 13.1, impacta siempre.
-  const empuje = empujeDe(t.efectos);
-  if (empuje) empujar(atq, obj, empuje);
-  const res = {
-    resumen: `${t.nombre} impacta a ${obj.nombre}${daño ? ` con ${daño} de daño` : ""}${empuje ? ` y lo empuja ${empuje} metros` : ""}.`,
+  const res = conEmpuje(c, atq, obj, t, {
+    resumen: `${t.nombre} impacta a ${obj.nombre}${daño ? ` con ${daño} de daño` : ""}.`,
     daño,
     receptor: obj.nombre,
     ...recibir(obj, daño, efectos, t, espalda),
-  };
+  });
   const contacto = alContacto(atq, obj, t);
   const llamas = dejarEnLlamas(c, atq, t, obj);
   const extra = [contacto, llamas].filter(Boolean).join(" ");
   return extra ? { ...res, resumen: `${res.resumen} ${extra}` } : res;
+}
+
+/**
+ * Normas 14: el Empuje de un golpe que llega al cuerpo (sin defensa, tras romper el Bloqueo o
+ * ganando el choque). Contra algo sólido se para y recibe de daño los metros que faltaban (Ivan, 21-12-2026).
+ */
+function conEmpuje<R extends ResultadoAtaque>(c: Combate, de: Participante, a: Participante, t: TecnicaLanzada, r: R): R {
+  const metros = empujeDe(t.efectos);
+  const e = metros ? empujar(c, de, a, metros) : null;
+  if (!e) return r;
+  if (e.daño) perderVida(a, e.daño);
+  const fin = r.resumen.replace(/\.$/, "");
+  return {
+    ...r,
+    resumen: `${fin}, y ${e.frase}.`,
+    daño: r.daño + e.daño,
+    vidaReceptor: `${a.vida} / ${a.vidaMax}`,
+    ...(estaInconsciente(a) ? { inconsciente: true } : {}),
+  };
 }
 
 /**

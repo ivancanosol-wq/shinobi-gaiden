@@ -479,13 +479,34 @@ export function cargarTaiAtari(p: Participante, id: string, tecnica: string): st
   return `${tecnica}: +${valor} de Daño (1/3 de su Velocidad) a su siguiente golpe blanco este turno.`;
 }
 
-/** Empuje: aleja al golpeado X metros de quien le golpea. */
-export function empujar(atq: Participante, obj: Participante, metros: number): void {
-  if (!atq.pos || !obj.pos || metros <= 0) return;
+/**
+ * Empuje: aleja al golpeado X metros de quien le golpea, en línea recta. Si choca con algo
+ * sólido (un obstáculo del mapa: muro, árbol, roca), se para delante y recibe de daño los
+ * metros que le faltaban (Ivan, 21-12-2026). Devuelve la frase, o null si no hay Empuje.
+ */
+export function empujar(c: Combate, atq: Participante, obj: Participante, metros: number): { frase: string; daño: number } | null {
+  if (metros <= 0) return null;
+  // Sin escenario, lo narra Claude con los metros.
+  if (!atq.pos || !obj.pos) return { frase: `lo empuja ${metros} metros`, daño: 0 };
   const d = distanciaEntre(atq.pos, obj.pos);
   const ux = d ? (obj.pos.x - atq.pos.x) / d : 0;
   const uy = d ? (obj.pos.y - atq.pos.y) / d : 1;
-  obj.pos = { x: redondo(obj.pos.x + ux * metros), y: redondo(obj.pos.y + uy * metros) };
+  const desde = obj.pos;
+  // Los obstáculos en los que ya estaba (un árbol al que se subió) no lo paran.
+  const solidos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e));
+  const PASO = 0.1;
+  let hecho = 0;
+  let contra: ElementoMapa | undefined;
+  while (hecho < metros) {
+    const s = Math.min(metros, hecho + PASO);
+    contra = solidos.find((e) => dentroDe({ x: desde.x + ux * s, y: desde.y + uy * s }, e));
+    if (contra) break;
+    hecho = s;
+  }
+  obj.pos = { x: redondo(desde.x + ux * hecho), y: redondo(desde.y + uy * hecho) };
+  if (!contra) return { frase: `lo empuja ${metros} metros`, daño: 0 };
+  const daño = Math.round(metros - hecho);
+  return { frase: `lo empuja ${redondo(hecho)} metros contra ${contra.nombre}${daño ? `, que le hace ${daño} de daño (los metros que le faltaban)` : ""}`, daño };
 }
 
 // ---------------------------------------------------------------------------
