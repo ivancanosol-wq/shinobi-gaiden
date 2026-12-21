@@ -15,7 +15,7 @@ export type { ClaseBono, DatosLuchador, NivelIntensidad } from "./combate/prepar
 export { COLORES_PILDORA, PASIVAS_DE_ESCENA, LIMITE_KEISHO, ajustarEscena, ajustarVoluntad, cambiarEscena, dañoDe, gastarRecurso, motivoPildora, prepararEscena, prepararRecursos, vecesHiNoIshi, recuperarRecurso, resistenciaDe, tieneVentajaVelocidad, tomarPildora, aurasSobre, delatadoPorAstros, TENTAI_KAGE } from "./combate/medidores.js";
 export type { NombreRecurso } from "./combate/medidores.js";
 export { cumpleCondicion, declaradaIgnoraCooldown, desactivarMantenida, desactivarTecnica, gratisPorEspecialidad, motivoCooldown, motivoDeclaradas, motivoDesarmado, ponerNube, reduccionVision, reforzarPorEspecialidades, registrarTecnica, reglasDe, visionDeEscena } from "./combate/tecnicas.js";
-export { atacarEnjambres, contraataquesDeFicha, curar, efectosAlCuerpo, empujeDe, estaInconsciente, liberar, resolverAtaque, CENTRO_USUARIO, centroDelArea, fijarCentro } from "./combate/ataque.js";
+export { atacarEnjambres, contraataquesDeFicha, curar, efectosAlCuerpo, empujeDe, estaInconsciente, liberar, resolverAtaque, CENTRO_USUARIO, centroDelArea, fijarCentro, RADIO_DE_AREA } from "./combate/ataque.js";
 export type { Defensa, ResultadoAtaque } from "./combate/ataque.js";
 export { chakraRegenerado, marcarSorpresa, motivoReflejo, reflejarGenjutsu, regenerarChakra, resistir, tiradaSigilo, umbralUgoki } from "./combate/comparativas.js";
 export type { ResultadoRegenerar, TipoResistencia } from "./combate/comparativas.js";

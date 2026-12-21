@@ -392,6 +392,9 @@ export function resolverAtaque(
 }
 const A_LOS_LADOS = /mitad de dano a los lados/;
 
+/** Radio de un área de ataque (no los de detección o vigilancia): «de Radio», «Central», «al Impactar», «de Área», «Radio/Rango». */
+export const RADIO_DE_AREA = /^de radio( central| al impactar| de area|\/rango)?$/;
+
 /** Áreas que salen del usuario: lo dice su texto (Ivan, 20-12-2026). */
 export const CENTRO_USUARIO = /(a su alrededor|alrededor del usuario|alrededor de s[ií] mismo|con [ée]l (como centro|siempre de epicentro|de epicentro)|se centra en el usuario|en todas direcciones)/i;
 
@@ -403,7 +406,7 @@ export function centroDelArea(c: Combate, a: Participante, t: TecnicaLanzada, re
 }
 function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada | null | undefined, resueltos: string[]): string | null {
   if (!t || !o.pos || resueltos.includes(o.nombre)) return null;
-  const radio = valorDe(t.efectos, /^de radio$/);
+  const radio = valorDe(t.efectos, RADIO_DE_AREA);
   if (radio <= 0) return null;
   const centro = centroDelArea(c, a, t, resueltos);
   if (!centro) return null;
@@ -420,7 +423,7 @@ function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLa
 export function fijarCentro(c: Combate, p: Participante, centro: string): { resumen: string } | { motivo: string } {
   const t = p.ultima;
   if (!t) return { motivo: `${p.nombre} no ha lanzado ninguna técnica.` };
-  const radio = valorDe(t.efectos, /^de radio$/);
+  const radio = valorDe(t.efectos, RADIO_DE_AREA);
   if (radio <= 0) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);

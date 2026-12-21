@@ -229,7 +229,7 @@ Detalle completo en los archivos `clan-suna-<clan>.md`.
 - **Afinidad elemental:** Jinton de velocidad (Raiton obligatorio como elemento primario)
 - **Jutsu base: Pasiva Jinsoku** (Pasiva). Kekkei Genkai de velocidad: viajes en la mitad de tiempo y más Velocidad base. *Efecto:* [MDESx1] de Velocidad
 - **Rama 1: Kirameki Kikan** (Nintaijutsu · nivel 1 · 30 de Chakra, 20 de Chakra por Turno). Aura de velocidad. Especialidades: Doteki Shunshin, Migawari, Kanmuru (nivel 5). *Efecto:* [MDESx1] de Velocidad
-- **Rama 2: Tai Atari / Denkou Sekka** (Nintaijutsu · nivel 1 · 35 de Chakra). Golpes que convierten la velocidad en daño. Especialidades: Daburu Atakku, Kagami Ichigeki, Zanzo Bunshin (nivel 4). *Efecto:* 1/3 de la Velocidad como Daño adicional - [CCK/2] de Daño
+- **Rama 2: Tai Atari / Denkou Sekka** (Nintaijutsu · nivel 1 · 20 de Chakra (Tai Atari) · 35 de Chakra (Denkou Sekka)). Golpes que convierten la velocidad en daño. Especialidades: Daburu Atakku, Kagami Ichigeki, Zanzo Bunshin (nivel 4). *Efecto:* 1/3 de la Velocidad como Daño adicional (Tai Atari) - [CCK/2] de Daño - 5 de Empuje (Denkou Sekka)
 - **Rama 3: Juudan Gutto / Kasoku** (Ninjutsu · nivel 1 · 20 de Chakra). Velocidad añadida a armas y ninjutsus. Especialidades: Shinkūha, Touhin Deyou, Torikku Rūmu (nivel 5). *Efecto:* [MDESx1] de Destreza - [MCCKx1] de Daño a Armas Arrojadizas
 
 ### Shoku

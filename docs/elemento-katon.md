@@ -81,7 +81,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - El usuario puede aplicar las mejoras del Gōka Dan a cualquier técnica capaz de causar Quemadura, sea del elemento que sea. No cambia el daño ni el comportamiento de esa técnica: solo amplía las mejoras que puede usar.
 - **Enkatsu Gōka** (Especialidad · Nivel cero · Sin coste indicado · KATO303E)
   - Al impactar, el Gōka Dan libera una pequeña explosión en un área reducida alrededor del punto de impacto. No aumenta el daño base: aplica la Quemadura del jutsu a todos los que estén en esa zona. Un mismo enemigo recibe una sola Quemadura aunque le alcancen el proyectil y la explosión.
-  - **Efecto:** [MCCKx1] de de Radio
+  - **Efecto:** [MCCKx1] de Radio
 
 **Mejoras**
 
