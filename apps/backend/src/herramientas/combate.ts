@@ -7,6 +7,7 @@ import {
   empezarCombate,
   entablarTaijutsu,
   romperEntablado,
+  curaPorCanal,
   estadoCombate,
   efectosDe,
   anotarDeclaracion,
@@ -483,7 +484,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'aplicar_curacion',
       description:
-        'Aplica la cura de la última técnica sanadora que ha lanzado «usuario» (con usar_tecnica o tecnica_npc) a «objetivo» (puede ser él mismo). Normas 14: «Curación» recupera Salud ×1, ×5 o ×10 en PV según su nivel (básica, media, crítica); «Vida curada» son PV directos; «Salud Curada» devuelve Salud. Además cierra las heridas (Sangrado y Lesión) que no pasan de su nivel: una básica, las leves; una media, también las medias; una crítica, todas (decisión de Ivan, 13-12-2026). Fuera de combate, solo sobre el PJ.',
+        'Aplica la cura de la última técnica sanadora que ha lanzado «usuario» (con usar_tecnica o tecnica_npc) a «objetivo» (puede ser él mismo). Normas 14: «Curación» recupera Salud ×1, ×5 o ×10 en PV según su nivel (básica, media, crítica); «Vida curada» son PV directos; «Salud Curada» devuelve Salud. Además cierra las heridas (Sangrado y Lesión) que no pasan de su nivel: una básica, las leves; una media, también las medias; una crítica, todas (decisión de Ivan, 13-12-2026). Fuera de combate, solo sobre el PJ. Iryō Suraggu con babosas de Katsuyu Bunretsu repartidas: solo a quien lleva una, una vez cada uno por lanzamiento, y el motor divide la curación entre los que las llevan (mínimo 4).',
       input_schema: esquema({ usuario: { type: 'string' }, objetivo: { type: 'string' } }),
       strict: true,
     },
@@ -494,9 +495,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const u = participante(c, d.usuario, 'usuario');
         const o = participante(c, d.objetivo, 'objetivo');
         if (!u.ultima || !tieneCuracion(u.ultima.efectos)) throw new ErrorHerramienta(`La última técnica de ${u.nombre} no cura.`);
-        const r = aplicarCuracion(o, u.ultima.efectos);
+        // Iryō Suraggu con las babosas de Katsuyu Bunretsu repartidas: a distancia y dividida.
+        const canal = curaPorCanal(c, u, o);
+        if (canal && 'motivo' in canal) throw new ErrorHerramienta(canal.motivo);
+        const r = aplicarCuracion(o, canal ? canal.efectos : u.ultima.efectos);
         await guardarCombate(ctx, c);
-        return { objetivo: o.nombre, recuperado: r.pv, vida: `${o.vida} / ${o.vidaMax}`, nivel: r.nivel, ...(r.salud ? { salud: `+${r.salud}` } : {}), ...(r.curadas.length ? { heridasCuradas: r.curadas.join(', ') } : {}) };
+        return { objetivo: o.nombre, ...(canal ? { canal: canal.nota } : {}), recuperado: r.pv, vida: `${o.vida} / ${o.vidaMax}`, nivel: r.nivel, ...(r.salud ? { salud: `+${r.salud}` } : {}), ...(r.curadas.length ? { heridasCuradas: r.curadas.join(', ') } : {}) };
       }
       // Fuera de combate: la cura guardada al lanzar la técnica, sobre el PJ.
       const m = ctx.estado.mision;

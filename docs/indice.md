@@ -257,6 +257,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 21 de diciembre (lugares):** Estadio del examen (en cualquier aldea) y Llanura (fuera) en lore 8.7, aprobados por Ivan.
 
+**Decisión del 21 de diciembre (babosas de Katsuyu):** por el motor (normas 20): una babosa por aliado que para daño; Iryō Suraggu cura por ellas, dividida (mínimo 4).
+
 **Decisión del 21 de diciembre (Chi No Meiyaku / Kuroyuketsu):** por el motor (normas 20): drenaje y Vida por Sangrado; sello de sangre tras un turno de concentración, hasta curar el Sangrado.
 **Decisión del 21 de diciembre (Empuje):** contra algo sólido se para y hace de daño los metros que faltaban (normas 14).
 

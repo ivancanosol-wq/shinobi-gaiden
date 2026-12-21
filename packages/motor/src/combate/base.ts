@@ -90,6 +90,8 @@ export interface EfectoActivo {
   porTurno?: boolean;
   /** Daño por Turno que es veneno (para la Resistencia al Veneno). */
   veneno?: boolean;
+  /** Babosa de Katsuyu Bunretsu: de quién es el canal (babosas.ts). */
+  canalDe?: string;
   /** Dura hasta que se cure este otro efecto («Sangrado»: Kuroyuketsu, sangre.ts). */
   mientras?: string;
 }
