@@ -16,6 +16,7 @@ import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } f
 import { finDeTurno } from "./turno.js";
 import { golpeDeSangre, sangra } from "./sangre.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
+import { babosaPara } from "./babosas.js";
 import { caparazon, distanciaEntre, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
@@ -315,6 +316,13 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
   const bendicion = Math.max(0, ...p.efectos.filter((e) => e.nombre === "Bendición").map((e) => e.valor));
   if (t && haceDaño && bendicion && daño <= bendicion) efectos = [];
   if (t) efectos = conResistencias(p, efectos, t);
+  // Katsuyu Bunretsu: la babosa que lleva para el daño antes que la Vida (babosas.ts).
+  let babosa: string | undefined;
+  if (t && daño > 0) {
+    const b = babosaPara(p, daño);
+    daño = b.daño;
+    babosa = b.frase;
+  }
   // Normas 14: el Escudo del Gigante para el daño antes que la Vida.
   if (p.escudo && daño > 0) {
     const para = Math.min(p.escudo, daño);
@@ -330,7 +338,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     vidaReceptor: `${p.vida} / ${p.vidaMax}`,
     ...(estaInconsciente(p) ? { inconsciente: true } : {}),
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
-    ...(manta || amortiguado ? { manta: [amortiguado, manta].filter(Boolean).join("; ") } : {}),
+    ...(manta || amortiguado || babosa ? { manta: [amortiguado, manta, babosa].filter(Boolean).join("; ") } : {}),
   };
 }
 
