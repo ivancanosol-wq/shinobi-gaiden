@@ -225,7 +225,7 @@ export function panelCombate(c: Combate): PanelCombate {
       bando: p.esPJ ? "pj" : suyo ? "aliado" : "rival",
       ...(suyo ? { vida: { actual: p.vida, max: p.vidaMax }, chakra: { actual: p.chakra, max: p.chakraMax } } : {}),
       aspecto: aspectoDe(p),
-      ...(suyo && !p.invocador ? { acciones: { usadas: p.acciones ?? 0, max: accionesMaximas(p) } } : {}),
+      ...(suyo && (!p.invocador || !!p.invocacion?.jefe) ? { acciones: { usadas: p.acciones ?? 0, max: accionesMaximas(p) } } : {}),
       defensas,
       mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],

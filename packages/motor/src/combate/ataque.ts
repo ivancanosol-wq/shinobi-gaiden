@@ -250,7 +250,7 @@ export function estaInconsciente(p: Participante): boolean {
   const c = p.cuerpoActual;
   // Las invocaciones no tienen Chakra propio (usan el del invocador).
   if (p.efectos.some((e) => e.nombre === "Asfixia" || e.nombre === "Inconsciencia")) return true;
-  return p.vida <= 0 || (p.chakra <= 0 && !p.invocador) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
+  return p.vida <= 0 || (p.chakra <= 0 && (!p.invocador || !!p.invocacion?.jefe)) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
 }
 
 /** Resta Vida. Con la Bendición de Miko Okage no baja de 1 (Ivan, 17-12-2026), salvo que ya estuviera a 0. */

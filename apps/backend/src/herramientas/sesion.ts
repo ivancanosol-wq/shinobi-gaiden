@@ -47,6 +47,7 @@ import {
   repartirDaño,
   motivoTecnicaDeInvocacion,
   quienPaga,
+  quienGasta,
   declaradaIgnoraCooldown,
   dañoDe,
   efectosDe,
@@ -926,7 +927,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (conN.length && !p) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       // Invocaciones (Ivan, 14 y 16-12-2026): sus técnicas van ligadas a su ficha. Los jefes,
       // las ramas, especialidades y técnicas propias de ella y los Senpō de su familia; las normales, las de su árbol de invocación que tenga su invocador.
-      const pagador = combate && p ? quienPaga(combate, p) : p;
+      const pagador = combate && p ? quienGasta(combate, p) : p;
       if (p?.invocacion) {
         const jefe = p.invocacion.jefe ? await fichaDeJefe(ctx.rutaDocs, p.invocacion.jefe) : undefined;
         const mal = motivoTecnicaDeInvocacion(
