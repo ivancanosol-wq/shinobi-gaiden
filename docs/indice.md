@@ -257,6 +257,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 21 de diciembre (lugares):** Estadio del examen (en cualquier aldea) y Llanura (fuera) en lore 8.7, aprobados por Ivan.
 
+**Decisión del 21 de diciembre (Empuje):** contra algo sólido se para y hace de daño los metros que faltaban (normas 14).
+
 **Decisión del 20 de diciembre (mapa del combate):** el panel de combate enseña el mapa (sin los rivales ocultos) y el jugador mueve a su PJ tocándolo, dentro de su alcance del turno; Claude lo recibe ya hecho (normas 13.11).
 
 **Decisión del 19 de diciembre (motor, técnicas que dejan quieto):** el motor no deja moverse a quien mantiene una técnica que lo exige ni, el resto del turno, a quien usa una que pide estar quieto (Kagemane sin Junbi, meditar con Senjutsu…); Kakuremino se deshace al moverse (normas 13.11).
