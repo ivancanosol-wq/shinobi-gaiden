@@ -18,6 +18,14 @@ describe("biblioteca de escenarios", () => {
     expect(listaDeEscenarios()).toContain("En cualquier aldea: Puertas de la aldea");
   });
 
+  it("Llanura sin nada y Estadio del examen cerrado por muros, en cualquier aldea (21-12-2026)", () => {
+    expect(escenarioDe("llanura")).toMatchObject({ fuera: true, elementos: [] });
+    const estadio = escenarioDe("Estadio del examen")!;
+    expect(estadio.aldea).toBeUndefined();
+    expect(estadio.fuera).toBeUndefined();
+    expect(estadio.elementos.map((x) => x.nombre.split(" ")[0])).toEqual(["Muro", "Muro", "Muro", "Muro"]);
+  });
+
   it("ningún elemento tapa el punto de salida del PJ (0, 0), salvo cuevas y agua", () => {
     for (const e of ESCENARIOS)
       for (const x of e.elementos.filter((x) => x.tipo === "obstaculo")) {

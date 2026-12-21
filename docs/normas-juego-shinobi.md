@@ -1199,6 +1199,8 @@ Decisión del 20 de diciembre (Sigilo de frente o por la espalda, 13.6): el moto
 
 Decisión del 20 de diciembre (lugares y entablar, 13.5 y 13.11): biblioteca de lugares de cada aldea (los mismos de aldea para todas y los propios de cada una) y de fuera, en `lore` 8.7, con su terreno en el motor; al narrador, cada turno, el lugar va por su nombre. Entablar Taijutsu mide la distancia al resolver, tras la reacción del otro (Velocidad/2 de quien entabla), y alejarse lo rompe solo.
 
+Decisión del 21 de diciembre (lugares, 13.11): dos lugares más en `lore` 8.7, [PROPUESTO]: Estadio del examen (arena de la tercera prueba del examen chūnin, en cualquier aldea) y Llanura (fuera de las aldeas, sin terreno).
+
 Decisión del 20 de diciembre (mapa del combate, 13.11): el panel de combate enseña el mapa (posiciones, terreno, sombras del sol, tus trampas y las vistas; los rivales ocultos no salen) y el jugador mueve a su PJ tocándolo, dentro de su alcance del turno.
 
 Decisión del 19 de diciembre (motor, técnicas que dejan quieto, 13.11): el motor no deja moverse a quien mantiene una técnica que lo exige ni, el resto del turno, a quien usa una que pide estar quieto; Kakuremino se deshace al moverse.

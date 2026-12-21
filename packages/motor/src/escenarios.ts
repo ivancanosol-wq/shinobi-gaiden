@@ -1,6 +1,6 @@
 // Biblioteca de escenarios (decisión de Ivan, 20-12-2026): los lugares de cada aldea con el
 // mismo mapa para todas (puertas, calle comercial, residencial, hospital, academia, campo de
-// entrenamiento), los propios de cada aldea y los de fuera. El narrador elige uno por su
+// entrenamiento, estadio del examen), los propios de cada aldea y los de fuera. El narrador elige uno por su
 // nombre en `escenario` («lugar») y el motor pone el terreno con números (normas 13.11);
 // las descripciones están en lore.md 8.7 (aprobadas por Ivan, 20-12-2026). El PJ empieza en (0, 0), mirando al norte (y+).
 
@@ -223,7 +223,24 @@ export const ESCENARIOS: Escenario[] = [
     elementos: [rect("Templo", "obstaculo", 0, 20, 20, 12, 10), ...arboles("Campana", [[-6, 8]], 1, 3), ...arboles("Pino", [[10, 4], [-12, -4]], 1, 9)],
   },
 
+  {
+    // Arena de la tercera prueba del examen chūnin (normas 8.4): campo de 60 × 40 m cerrado
+    // por muros, gradas fuera del campo; el PJ empieza en el centro.
+    nombre: "Estadio del examen",
+    elementos: [
+      rect("Muro norte (gradas)", "obstaculo", 0, 21, 64, 2, 8),
+      rect("Muro sur (gradas)", "obstaculo", 0, -21, 64, 2, 8),
+      rect("Muro oeste (gradas)", "obstaculo", -31, 0, 2, 40, 8),
+      rect("Muro este (gradas)", "obstaculo", 31, 0, 2, 40, 8),
+    ],
+  },
+
   // --- Fuera de las aldeas ---
+  {
+    nombre: "Llanura",
+    fuera: true,
+    elementos: [],
+  },
   {
     nombre: "Camino",
     fuera: true,
