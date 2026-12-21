@@ -182,9 +182,9 @@ function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
   return uno !== null && turnoPorUnidad(t.datos.coste.texto) && typeof cantidad === 'number' ? uno * cantidad : uno;
 }
 
-function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean }, atr?: Atr): TecnicaLanzada {
+function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean; explosivo?: boolean }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
+  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -324,7 +324,7 @@ async function armasDeUso(
   conMejoras: boolean,
   inventario: Inventario | null,
   especialidades: readonly string[],
-): Promise<{ efectos: EfectoCalculado[]; modo?: ModoArma; clava?: boolean; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
+): Promise<{ efectos: EfectoCalculado[]; modo?: ModoArma; clava?: boolean; explosivo?: boolean; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
   const catalogo = await catalogoTienda(rutaDocs);
   const objetos = nombres.map((n) => {
     const o = buscarObjeto(catalogo, n);
@@ -347,7 +347,7 @@ async function armasDeUso(
       throw new ErrorHerramienta(error instanceof Error ? error.message : 'Munición no válida');
     }
   }
-  return { efectos: uso.efectos, ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.map((g) => `${g.cantidad} ${g.nombre}`) };
+  return { efectos: uso.efectos, ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.map((g) => `${g.cantidad} ${g.nombre}`) };
 }
 
 export async function guardarInventario(ctx: ContextoHerramientas, f: ReturnType<typeof ficha>, inv: Inventario): Promise<void> {
@@ -787,7 +787,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (gratis) uso.chakra = 0;
         pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         nuevoChakra = yo.chakra;
-        espT = registrarTecnica(yo, lanzada(t, { ...uso, arma: armasPJ?.modo, clava: armasPJ?.clava }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
+        espT = registrarTecnica(yo, lanzada(t, { ...uso, arma: armasPJ?.modo, clava: armasPJ?.clava, explosivo: armasPJ?.explosivo }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
         if (TAI_ATARI.test(t.efecto)) espT = [...espT, cargarTaiAtari(yo, t.tecnica.id, t.tecnica.nombre)];
         despuesDeDeclarar(ctx, combate, yo, reaccionDe(e));
         if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
@@ -990,7 +990,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
         if (gratisP) uso.chakra = 0;
         pagarChakra(pagador!, uso.chakra); // la invocación gasta el Chakra de su invocador
-        espP = registrarTecnica(p, lanzada(t, { ...uso, arma: armasN?.modo, clava: armasN?.clava }, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        espP = registrarTecnica(p, lanzada(t, { ...uso, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo }, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
         if (TAI_ATARI.test(t.efecto)) espP = [...espP, cargarTaiAtari(p, t.tecnica.id, t.tecnica.nombre)];
         despuesDeDeclarar(ctx, combate, p, reaccionDe(d));
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
