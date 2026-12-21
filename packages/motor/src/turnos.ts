@@ -173,6 +173,10 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     const centro = a && radio > 0 ? centroDelArea(c, a, p.tecnica, p.resueltoContra) : null;
     if (a && centro) res.push({ nombre: p.tecnica.nombre, x: centro.x, y: centro.y, radio, rival: !delBandoPJ(c, a) });
   }
+  for (const s of c.suelos ?? []) {
+    const a = buscarParticipante(c, s.de);
+    if (a) res.push({ nombre: s.tecnica, x: s.x, y: s.y, radio: s.radio, rival: !delBandoPJ(c, a) });
+  }
   for (const z of c.auras ?? []) {
     const a = buscarParticipante(c, z.de);
     if (a?.pos) res.push({ nombre: z.tecnica, x: a.pos.x, y: a.pos.y, radio: z.radio, rival: !delBandoPJ(c, a) });

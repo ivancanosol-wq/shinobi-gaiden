@@ -1,6 +1,7 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { apuntarKorin, quedarseQuieto } from "./posiciones.js";
 import { prepararSelloDeSangre } from "./sangre.js";
+import { crearSuelo } from "./suelos.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -233,6 +234,7 @@ export function registrarTecnica(
     ...apuntarKorin(opciones.combate, p, t),
     ...quedarseQuieto(p, t),
     ...prepararSelloDeSangre(p, t),
+    ...crearSuelo(opciones.combate, p, t),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).

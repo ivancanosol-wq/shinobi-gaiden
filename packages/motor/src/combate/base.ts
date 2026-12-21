@@ -1,4 +1,5 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { Suelo } from "./suelos.js";
 import type { Mapa, Punto } from "./posiciones.js";
 import type { Trampa } from "./trampas.js";
 import type { ModoArma } from "../armas.js";
@@ -239,6 +240,8 @@ export interface Combate {
   /** Bonos de Daño del campo (Shakufu, PAKU003R): suman a las técnicas de todos los que luchan. */
   campo?: EfectoActivo[];
   /** Zonas en llamas (Enryūka, KATO202E): Quemadura por turno a quien siga dentro. */
+  /** Suelos que atrapan (Gamaguchi Shibari, suelos.ts). */
+  suelos?: Suelo[];
   zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; dentro?: string[] }[];
   /** Quién empieza (decisión de Ivan, 13-12-2026). */
   iniciativa?: Iniciativa;
