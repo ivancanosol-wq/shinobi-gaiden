@@ -1485,12 +1485,13 @@ describe("Bonos de escena (Ivan, 18-12-2026)", () => {
     expect(reduccionVision(r)).toBe(10);
     r.mantenidas.push({ id: "CHIN101B", nombre: "Ketsuryugan", porTurno: 5 });
     expect(reduccionVision(r)).toBe(0);
-    // En la niebla natural, el Ketsuryugan no ve.
+    // Todos los dōjutsu ven el chakra a bastantes metros: en la niebla natural, el Ketsuryugan ve.
     const c2 = empezarCombate(pj, [ren]);
     const r2 = c2.participantes[1]!;
     r2.mantenidas.push({ id: "CHIN101B", nombre: "Ketsuryugan", porTurno: 5 });
     cambiarEscena(c2, { niebla: "niebla" });
-    expect(reduccionVision(r2)).toBe(10);
+    expect(reduccionVision(r2)).toBe(0);
+    r2.mantenidas = [];
     // De noche: Hi No Me (Pakura) y Taka No Me (aves) no pierden visión; con niebla, sí.
     cambiarEscena(c2, { momento: "noche", niebla: null });
     r2.mantenidas.push({ id: "PAKU301E", nombre: "Shakuton: Hi No Me", porTurno: 5 });

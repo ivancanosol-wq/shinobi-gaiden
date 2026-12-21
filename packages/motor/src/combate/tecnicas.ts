@@ -342,17 +342,18 @@ export const reduccionVision = (p: Participante) => p.efectos.filter((e) => e.no
  * - la niebla de chakra de los Heizu «no bloquea otros dōjutsus» (Aokigan): ninguno activo la sufre;
  * - Shakuton: Hi No Me (PAKU301E, Pakura) «ve en la oscuridad» y Taka No Me (INAV302E, aves)
  *   tiene «visión nocturna perfecta»: de noche no pierden visión;
- * - el Ketsuryugan y el Shiryokugan no dicen nada más: solo la niebla de los Heizu.
+ * - todos los dōjutsu ven el chakra a bastantes metros (Ivan, 18-12-2026): de noche y con niebla
+ *   o humo ven como el Sharingan (la niebla del Kirigakure de Kiri tapa al que no sea Byakugan ni Aokigan).
  */
 export const DOJUTSU_VEN: Record<string, Visibilidad[]> = {
   HYUG101B: ["noche", "niebla", "humo", "niebla_kiri", "niebla_heizu"],
   HYUG102B: ["noche", "niebla", "humo", "niebla_kiri", "niebla_heizu"],
   UCHI101B: ["noche", "niebla", "humo", "niebla_heizu"],
   UCHI102B: ["noche", "niebla", "humo", "niebla_heizu"],
-  HEIZ101B: ["niebla", "niebla_kiri", "niebla_heizu"],
-  HEIZ102B: ["niebla", "niebla_kiri", "niebla_heizu"],
-  CHIN101B: ["niebla_heizu"],
-  MIRO101B: ["niebla_heizu"],
+  HEIZ101B: ["noche", "niebla", "humo", "niebla_kiri", "niebla_heizu"],
+  HEIZ102B: ["noche", "niebla", "humo", "niebla_kiri", "niebla_heizu"],
+  CHIN101B: ["noche", "niebla", "humo", "niebla_heizu"],
+  MIRO101B: ["noche", "niebla", "humo", "niebla_heizu"],
   PAKU301E: ["noche"],
   INAV302E: ["noche"],
 };
