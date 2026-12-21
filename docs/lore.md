@@ -224,7 +224,7 @@ Sirven para situar las escenas desde el principio. Si hay combate, el lugar se p
 | Hospital | El edificio del hospital al fondo y un patio con árboles delante. |
 | Academia | El edificio de la Academia, el patio, el árbol del columpio y las dianas de prácticas. |
 | Campo de entrenamiento | Tres postes de madera, una piedra memorial, un río a un lado y árboles alrededor. |
-| Estadio del examen | La arena de la tercera prueba del examen chūnin (normas 8.4): un campo de 60 × 40 m cerrado por muros de 15 m, con las gradas por fuera y nada dentro; los muros echan sombra sobre el campo. [PROPUESTO] |
+| Estadio del examen | La arena de la tercera prueba del examen chūnin (normas 8.4): un campo de 120 × 80 m cerrado por muros de 15 m, con las gradas por fuera y nada dentro; los muros echan sombra sobre el campo. [PROPUESTO] |
 
 **Konoha:** Bosque de Sakura (cerezos y un estanque), Bosque de la Muerte (el Campo de Entrenamiento 44: árboles gigantes, un río y la valla), Valle del Fin (el río entre las estatuas de Hashirama y Madara, con la cascada y las paredes del valle).
 

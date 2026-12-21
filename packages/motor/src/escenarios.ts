@@ -224,14 +224,14 @@ export const ESCENARIOS: Escenario[] = [
   },
 
   {
-    // Arena de la tercera prueba del examen chūnin (normas 8.4): campo de 60 × 40 m cerrado
+    // Arena de la tercera prueba del examen chūnin (normas 8.4): campo de 120 × 80 m cerrado
     // por muros, gradas fuera del campo; el PJ empieza en el centro.
     nombre: "Estadio del examen",
     elementos: [
-      rect("Muro norte (gradas)", "obstaculo", 0, 21, 64, 2, 15),
-      rect("Muro sur (gradas)", "obstaculo", 0, -21, 64, 2, 15),
-      rect("Muro oeste (gradas)", "obstaculo", -31, 0, 2, 40, 15),
-      rect("Muro este (gradas)", "obstaculo", 31, 0, 2, 40, 15),
+      rect("Muro norte (gradas)", "obstaculo", 0, 41, 124, 2, 15),
+      rect("Muro sur (gradas)", "obstaculo", 0, -41, 124, 2, 15),
+      rect("Muro oeste (gradas)", "obstaculo", -61, 0, 2, 80, 15),
+      rect("Muro este (gradas)", "obstaculo", 61, 0, 2, 80, 15),
     ],
   },
 
