@@ -30,7 +30,7 @@ export { abrazoDeInvocacion, caparazonDeInvocacion, desinvocar, golpeDeInvocacio
 export { ENCERRADO, GAMAGUCHI, crearSuelo, motivoEncerrado, romperEncierro, suelosAlFinal } from "./combate/suelos.js";
 export type { Suelo } from "./combate/suelos.js";
 export { BABOSA, IRYO_SURAGGU, KATSUYU_BUNRETSU, curaPorCanal, repartirBabosas } from "./combate/babosas.js";
-export { ABURA_SHOTTO, ACEITE, cargarBolas, golpeDeAceite, motivoAbura } from "./combate/aceite.js";
+export { ABURA_SHOTTO, ACEITE, cargarBolas, golpeDeAceite, motivoAbura, pagarConInvocacion } from "./combate/aceite.js";
 export { VENENO_QUE_ESCALA, cubrirDeVeneno, golpeDeVeneno, otrosVenenos } from "./combate/venenos.js";
 export { SELLO_DE_SANGRE, esSelloDeSangre, golpeDeSangre, motivoSelloDeSangre, sangra } from "./combate/sangre.js";
 export { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe, resistenciaA, resistenciasDeFicha } from "./combate/resistencias.js";

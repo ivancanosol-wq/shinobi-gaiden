@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ACEITE, empezarCombate, motivoAbura, registrarTecnica, resolverAtaque, type TecnicaLanzada } from "./combate.js";
+import { ACEITE, empezarCombate, motivoAbura, pagarConInvocacion, registrarTecnica, resolverAtaque, type TecnicaLanzada } from "./combate.js";
 import { costePorUnidad, extraPorUso, nombreDeUnidad } from "./unidades.js";
 import { leerCosteTecnica } from "./pasivas.js";
 
@@ -54,5 +54,24 @@ describe("Abura Shotto", () => {
     registrarTecnica(s, tec("SUIT001R", "Suiton", [[10, "de Daño"]], { naturaleza: "Suiton" }), { combate: c });
     resolverAtaque(c, "Sala", "Ren", "ninguna");
     expect(r.efectos.some((e) => e.nombre === ACEITE)).toBe(true);
+  });
+
+  it("con un jefe, el jefe paga sus 15 por bola y el usuario 20; con una normal, nada aparte", () => {
+    const c = empezarCombate(pj, [ren]);
+    const s = c.participantes.find((p) => p.nombre === "Sala")!;
+    const base = c.participantes.find((p) => p.nombre === "Ren")!;
+    const normal = { ...base, nombre: "Salamandra", invocador: "Sala", efectos: [] };
+    c.participantes.push(normal);
+    expect(pagarConInvocacion(c, s, COSTE, 2, 70)).toBeNull();
+    c.participantes.pop();
+    const jefe = { ...base, nombre: "Hanzaki", invocador: "Sala", efectos: [], chakra: 100, chakraMax: 100, invocacion: { familia: "Sanshōuo", jefe: true } } as typeof base;
+    c.participantes.push(jefe);
+    const antes = s.chakra;
+    expect(pagarConInvocacion(c, s, COSTE, 2, 70)).toContain("Hanzaki 30");
+    expect(s.chakra).toBe(antes - 40);
+    expect(jefe.chakra).toBe(70);
+    // Si la lanza el propio jefe, el reparto es el mismo.
+    expect(pagarConInvocacion(c, jefe, COSTE, 1, 35)).toContain("Sala paga 20");
+    expect(jefe.chakra).toBe(55);
   });
 });

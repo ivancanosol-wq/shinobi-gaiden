@@ -14,6 +14,8 @@ import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { distanciaEntre } from "./posiciones.js";
 import { normal } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
+import { DEL_USUARIO_Y_INVOCACION } from "../unidades.js";
+import { pagarChakra } from "./senjutsu.js";
 
 export const ABURA_SHOTTO = "INSA001R";
 export const ACEITE = "Aceite inflamable";
@@ -66,4 +68,21 @@ export function golpeDeAceite(c: Combate, obj: Participante, t: TecnicaLanzada, 
     return `${q.nombre} ${daño} (${q.vida} / ${q.vidaMax})`;
   });
   return `El Katon hace estallar ${n} bola${n > 1 ? "s" : ""} de ${aceite.tecnica}: ${partes.join(", ")}.`;
+}
+
+/**
+ * «N de Chakra del usuario y M de la invocación por X» (Ivan, 21-12-2026): si la invocación es un
+ * jefe (tiene su propio Chakra), M por unidad lo paga el jefe y el resto el usuario; con una
+ * invocación normal lo paga todo el usuario. Devuelve la frase del reparto, o null si no aplica.
+ */
+export function pagarConInvocacion(c: Combate, lanza: Participante, costeTexto: string, cantidad: number, total: number): string | null {
+  const m = DEL_USUARIO_Y_INVOCACION.exec(costeTexto);
+  if (!m) return null;
+  const usuario = lanza.invocador ? c.participantes.find((x) => x.nombre === lanza.invocador) : lanza;
+  const inv = lanza.invocador ? lanza : c.participantes.find((x) => x.invocador === lanza.nombre && x.invocacion?.jefe && !x.escapado && x.vida > 0);
+  if (!usuario || !inv?.invocacion?.jefe) return null;
+  const suyo = Math.min(total, Number(m[2]) * cantidad);
+  pagarChakra(usuario, total - suyo);
+  pagarChakra(inv, suyo);
+  return `${usuario.nombre} paga ${total - suyo} de Chakra (${usuario.chakra} / ${usuario.chakraMax}) y ${inv.nombre} ${suyo} (${inv.chakra} / ${inv.chakraMax})`;
 }
