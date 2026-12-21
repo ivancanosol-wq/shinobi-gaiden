@@ -1478,6 +1478,29 @@ describe("Bonos de escena (Ivan, 18-12-2026)", () => {
     cambiarEscena(c, { momento: "dia", niebla: null });
     expect(reduccionVision(t!)).toBe(0);
   });
+  it("dōjutsu y visión: la niebla de los Heizu no tapa ningún dōjutsu; Hi No Me y Taka No Me ven de noche", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes as [Participante, Participante];
+    registrarTecnica(t, tec("HEIZ001R", "Kōmu Enkai No Jutsu", "Ninjutsu", 1, []), { combate: c });
+    expect(reduccionVision(r)).toBe(10);
+    r.mantenidas.push({ id: "CHIN101B", nombre: "Ketsuryugan", porTurno: 5 });
+    expect(reduccionVision(r)).toBe(0);
+    // En la niebla natural, el Ketsuryugan no ve.
+    const c2 = empezarCombate(pj, [ren]);
+    const r2 = c2.participantes[1]!;
+    r2.mantenidas.push({ id: "CHIN101B", nombre: "Ketsuryugan", porTurno: 5 });
+    cambiarEscena(c2, { niebla: "niebla" });
+    expect(reduccionVision(r2)).toBe(10);
+    // De noche: Hi No Me (Pakura) y Taka No Me (aves) no pierden visión; con niebla, sí.
+    cambiarEscena(c2, { momento: "noche", niebla: null });
+    r2.mantenidas.push({ id: "PAKU301E", nombre: "Shakuton: Hi No Me", porTurno: 5 });
+    expect(reduccionVision(r2)).toBe(0);
+    expect(reduccionVision(c2.participantes[0]!)).toBe(5);
+    c2.participantes[0]!.mantenidas.push({ id: "INAV302E", nombre: "Taka No Me", porTurno: 30 });
+    expect(reduccionVision(c2.participantes[0]!)).toBe(0);
+    cambiarEscena(c2, { niebla: "niebla" });
+    expect(reduccionVision(r2)).toBe(10);
+  });
   it("nieblas y humos de técnicas: se ponen solos, la de Kiri tapa el Sharingan y se disipan", () => {
     const c = empezarCombate(pj, [ren]);
     const [t, r] = c.participantes;

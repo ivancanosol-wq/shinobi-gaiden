@@ -283,7 +283,8 @@ export interface Combate {
 }
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
-export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri";
+/** «niebla_heizu»: la niebla de chakra de los Heizu, que no tapa a ningún dōjutsu activo (Aokigan). */
+export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri" | "niebla_heizu";
 /**
  * Tentai Kage (SHOK203E): zona de [MCCKx1] m alrededor de quien la lanza, que se mueve con él,
  * 3 turnos. Dentro no cuenta la niebla natural; de día («hiru») tampoco las nieblas y humos de
@@ -301,7 +302,7 @@ export interface Aura {
 }
 
 export interface Nube {
-  tipo: "niebla" | "humo" | "niebla_kiri";
+  tipo: "niebla" | "humo" | "niebla_kiri" | "niebla_heizu";
   tecnica: string;
   origen: string;
   de: string;
