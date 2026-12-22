@@ -80,29 +80,50 @@ describe("atar", () => {
     const p = en(c, "Kenta");
     expect(costeDeAtar(p, ["Kunai con Hilo metálico con Sello explosivo", "Kunai"]).acciones).toBe(3);
     expect(costeDeAtar({ especialidades: ["BUKI303E"] }, ["Kunai con Hilo metálico"]).acciones).toBe(0);
-    expect(atar(p, "Kunai", "Hilo metálico")).toHaveProperty("resumen");
+    expect(atar(p, "Kunai", ["Hilo metálico"])).toHaveProperty("resumen");
     expect(accionesLibres(p)).toBe(2);
-    expect(costeDeAtar(p, ["Kunai con Hilo metálico"])).toEqual({ acciones: 0, quedan: [] });
+    expect(costeDeAtar(p, ["Kunai con Hilo metálico"])).toEqual({ acciones: 0, quedan: [], dobles: [] });
     // Otra más, sin preparar: 1 de la técnica + 1 de atar caben en 2; con dos herramientas, no.
     expect(motivoAtar(p, ["Kunai con Sello explosivo"])).toBeNull();
     expect(motivoAtar(p, ["Kunai con Sello explosivo con Bomba de humo"])).toContain("cuesta 1 acción");
     pagarAtado(p, ["Kunai con Hilo metálico"]);
     expect(p.atadas).toBeUndefined();
     expect(accionesLibres(p)).toBe(2);
-    expect(atar(p, "Kunai", "Tetsubishi")).toHaveProperty("motivo");
+    expect(atar(p, "Kunai", ["Tetsubishi"])).toHaveProperty("motivo");
   });
   it("sello e hilo juntos: un turno completo, salvo que se llevaran ya preparados (Ivan, 22-12-2026)", () => {
     const juntos = ["Kunai con Sello explosivo con Hilo metálico"];
     const c = campo({});
     const p = en(c, "Kenta");
     expect(motivoAtar(p, juntos)).toContain("gasta 4 acciones");
-    expect(atar(p, "Kunai", "Hilo metálico", "Sello explosivo")).toHaveProperty("resumen");
+    expect(atar(p, "Kunai", ["Hilo metálico", "Sello explosivo"])).toHaveProperty("resumen");
     expect(accionesLibres(p)).toBe(0);
     // En cualquier orden.
-    expect(costeDeAtar(p, juntos)).toEqual({ acciones: 0, quedan: [] });
+    expect(costeDeAtar(p, juntos)).toEqual({ acciones: 0, quedan: [], dobles: [] });
     // La especialidad no quita ese turno; un NPC con ella ya las trae hechas.
     expect(costeDeAtar({ especialidades: ["BUKI303E"] }, juntos).acciones).toBe(3);
     expect(costeDeAtar({ especialidades: ["BUKI303E"], esPJ: false }, juntos).acciones).toBe(0);
+  });
+  it("Shunkan Riyō (BUKI301E): sello e hilo juntos en 1 acción, gastando el doble (Ivan, 22-12-2026)", () => {
+    const juntos = ["Kunai con Sello explosivo con Hilo metálico"];
+    const lleva = (n: number) => () => n;
+    const p = en(campo({}), "Kenta");
+    p.especialidades = ["BUKI301E"];
+    expect(costeDeAtar(p, juntos, lleva(2))).toEqual({ acciones: 1, quedan: [], dobles: ["Sello explosivo", "Hilo metálico"] });
+    expect(motivoAtar(p, juntos, lleva(2))).toBeNull();
+    // Sin dos de cada uno, el turno completo.
+    expect(costeDeAtar(p, juntos, lleva(1))).toMatchObject({ acciones: 3, dobles: [] });
+    // Para dos armas hacen falta cuatro; con tres, la segunda cuesta 3.
+    expect(costeDeAtar(p, [...juntos, ...juntos], lleva(4)).acciones).toBe(2);
+    expect(costeDeAtar(p, [...juntos, ...juntos], lleva(3)).acciones).toBe(4);
+    // Si el hilo ya iba atado, solo gasta de más el sello. Una herramienta sola no gasta el doble.
+    p.atadas = ["Kunai con Hilo metálico"];
+    expect(costeDeAtar(p, juntos, lleva(2))).toEqual({ acciones: 1, quedan: [], dobles: ["Sello explosivo"] });
+    expect(costeDeAtar(p, ["Shuriken con Sello explosivo"], lleva(5))).toMatchObject({ acciones: 1, dobles: [] });
+    // Dejarla atada, igual: el hilo que ya va en otra arma no se puede gastar.
+    expect(atar(p, "Kunai", ["Sello explosivo", "Hilo metálico"], lleva(3))).toMatchObject({ dobles: ["Sello explosivo", "Hilo metálico"], resumen: expect.stringMatching(/gasta de más/) });
+    expect(accionesLibres(p)).toBe(2);
+    expect(atar(p, "Kunai", ["Sello explosivo", "Hilo metálico"], lleva(3))).toHaveProperty("motivo");
   });
   it("Kōgu No Ketsugō: al empezar el combate se dice qué se llevaba preparado, una vez (Ivan, 22-12-2026)", () => {
     const c = campo({});

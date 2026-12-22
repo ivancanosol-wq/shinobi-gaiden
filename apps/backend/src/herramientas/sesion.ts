@@ -28,6 +28,7 @@ import {
   puntoDelPlan,
   selloDelPlan,
   humoAlLanzar,
+  costeDeAtar,
   motivoAtar,
   pagarAtado,
   repartirAtado,
@@ -863,13 +864,17 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       // Armas y herramientas que usa (decisión de Ivan, 14-12-2026): efectos, nivel y munición por el motor.
       const nombresObj = modo === 'activar' ? nombresDeObjetos((e as { objetos?: unknown })?.objetos) : [];
       let armasPJ: Awaited<ReturnType<typeof armasDeUso>> | null = null;
+      let llevaPJ: ((h: string) => number) | undefined;
       if (nombresObj.length) {
         const inv = (await compradorDe(f as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs)).inventario;
+        llevaPJ = (h) => unidadesDe(inv, h);
         armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv, await especialidadesDelPJ(f.datos, ctx.rutaDocs), armasForjadas(yo ?? undefined), selloClavado(e) || (!!combate && selloDelPlan(combate, t.tecnica.id) === 'clavado'));
         const desarmado = yo ? motivoDesarmado(yo, armasPJ.modo) : null;
         if (desarmado) throw new ErrorHerramienta(desarmado);
-        const sinTiempo = combate && yo && yo.trampaDisparada === undefined ? motivoAtar(yo, armasPJ.conAtado) : null;
+        const sinTiempo = combate && yo && yo.trampaDisparada === undefined ? motivoAtar(yo, armasPJ.conAtado, llevaPJ) : null;
         if (sinTiempo) throw new ErrorHerramienta(sinTiempo);
+        // Shunkan Riyō (BUKI301E): unir sello e hilo en 1 acción gasta dos de cada uno.
+        if (combate && yo && yo.trampaDisparada === undefined) for (const h of costeDeAtar(yo, armasPJ.conAtado, llevaPJ).dobles) armasPJ.inventario = gastarUnidades(armasPJ.inventario!, h, 1);
         uso.nivel += armasPJ.nivelExtra;
         if (uso.nivel > Math.min(NIVEL_MAXIMO_JUTSU, tope)) throw new ErrorHerramienta(`Con tantas armas el jutsu sería de nivel ${uso.nivel}; su máximo es ${Math.min(NIVEL_MAXIMO_JUTSU, tope)} (normas 10 y 13.3).`);
         uso.efectos = sumarEfectos([uso.efectos, armasPJ.efectos]);
@@ -898,7 +903,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         else espReparto = repartoT;
         nuevoChakra = yo.chakra;
         espT = registrarTecnica(yo, lanzada(t, { ...uso, mejoraDaño: mejoraT, arma: armasPJ?.modo, clava: armasPJ?.clava, explosivo: armasPJ?.explosivo, ...loAtado(armasPJ), ...(armasPJ?.lanzadas ? { proyectiles: armasPJ.lanzadas.length, arrojadas: armasPJ.lanzadas } : {}), forjadas: armasPJ?.forjadas }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
-        const atado = armasPJ && !deTrampa ? pagarAtado(yo, armasPJ.conAtado) : null;
+        const atado = armasPJ && !deTrampa ? pagarAtado(yo, armasPJ.conAtado, llevaPJ) : null;
         if (atado) espT = [...espT, atado];
         if (TAI_ATARI.test(t.efecto)) espT = [...espT, cargarTaiAtari(yo, t.tecnica.id, t.tecnica.nombre)];
         if (espReparto) espT = [...espT, espReparto];

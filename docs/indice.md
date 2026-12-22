@@ -255,7 +255,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 22 de diciembre (varios proyectiles):** salen en un cono de 20° hacia donde se elige, repartidos por igual en líneas rectas; cada uno se queda en el primero que alcanza y, si lo esquiva, sigue (normas 13.11 y 20).
 
-**Decisión del 22 de diciembre (herramientas preparadas):** con Kōgu No Ketsugō, al empezar el combate se pregunta qué armas llevaba ya con herramientas atadas; unir sello e hilo en combate, el turno completo.
+**Decisión del 22 de diciembre (herramientas preparadas):** con Kōgu No Ketsugō, al empezar el combate se pregunta qué armas llevaba ya con herramientas atadas; unir sello e hilo en combate, el turno completo (con Shunkan Riyō, 1 acción gastando dos de cada uno).
 
 **Decisión del 22 de diciembre (sombras Nara):** avanzan gratis por cualquier sombra del mapa, también la de los hilos metálicos, y el Rango solo se gasta fuera de ellas; el hilo conserva su Sigilo.
 
