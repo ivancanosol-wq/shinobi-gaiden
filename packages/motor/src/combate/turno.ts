@@ -3,6 +3,7 @@ import { segundosQuePierde } from "./aldea.js";
 import { unidosPorSombra } from "./sombras.js";
 import { trampasAlFinal } from "./trampas.js";
 import { sinSuCausa } from "./sangre.js";
+import { gatosAlFinal } from "./cascabeles.js";
 import { ILUSION, babasAlFinal, ilusionAlFinal, salirDeIlusion } from "./babas.js";
 import { compartirConYamata, paroAlFinal } from "./sapos-serpientes.js";
 import { suelosAlFinal } from "./suelos.js";
@@ -77,6 +78,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   // La sombra del Kagemane suelta a quien tenía si el Nara ya no la mantiene.
   const unidos = new Set(unidosPorSombra(c).map((u) => u.obj));
   for (const p of c.participantes) if (p.enSombraDe && !unidos.has(p)) delete p.enSombraDe;
+  avisos.push(...gatosAlFinal(c));
   delete c.movidoPJ;
   delete c.destinoPJ;
   delete c.planPJ;

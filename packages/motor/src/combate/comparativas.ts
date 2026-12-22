@@ -10,6 +10,7 @@ import { enfrentarAtaque, estaInconsciente, quitarEfecto, type ResultadoAtaque }
 import { type Combate, type Participante, type TecnicaLanzada } from "./base.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
 import { NOMBRE_ATR, abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, ganaComparativa, inmovilizacion, moverAumento, normal, valorDe } from "./preparar.js";
+import { presaDeGatos } from "./cascabeles.js";
 import { esElemental, modoArmaDe } from "./resistencias.js";
 import { pagarChakra } from "./senjutsu.js";
 import { formulaDe } from "./tecnicas.js";
@@ -92,6 +93,12 @@ export function resistir(
   const porDefecto: keyof Atributos = atacante.ultima?.id.startsWith("NARA") ? "CCK" : "INT";
   // Patrón 18 (Ivan, 16-12-2026): si la técnica dice con qué se compara, vale eso con sus mejoras.
   const suya = ab?.tecnica === atacante.nombre ? 0 : comparativaPropia(atacante.ultima, tipo);
+  // Ninpō: Shuryō: la Fuerza del atrapado contra la de los gatos, que ya lleva lo que sube por turno.
+  const gatos = liberandose ? presaDeGatos(defensor) : undefined;
+  if (gatos) {
+    const fuerza = atributosEnCombate(defensor).FUE + alLiberarse(defensor, "FUE") + mejorasDeResistencia(defensor, "FUE");
+    return { atacante: gatos.valor, defensor: fuerza, gana: ganaComparativa(gatos.valor, fuerza) };
+  }
   const valorAtq = (suya || atributosEnCombate(atacante)[con.atacante ?? porDefecto]) + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/) + (liberandose ? inmovilizacion(defensor) : 0);
   const k = con.defensor ?? ATRIBUTO_RESISTE[tipo];
   const valorDef = atributosEnCombate(defensor)[k] + (liberandose ? 10 * defensor.atrapado + alLiberarse(defensor, k) : 0) + mejorasDeResistencia(defensor, k);

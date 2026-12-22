@@ -388,7 +388,7 @@ Las babosas son **soporte**: curan y ralentizan más que dañan. Su acción prop
 **Especialidades:**
 - **Kuchiyose: Nekomata Shiori** (Yang · Nivel 5 · 90 de Chakra y 45 por turno · INGT101E). Invoca a Shiori, una nekomata anciana de dos colas. **Ficha propia:** boss en `personajes-del-mundo.md`. No viene por capricho.
 - **Daeki Shōheki** (Yang · Nivel 3 · 40 de Chakra · INGT102E). El usuario coloca saliva en un punto. Durante 5 turnos (hasta que se seca) sabe si algo o alguien entra en un radio de [MCCKx5] metros.
-- **Ninpō: Shuryō** (Yang · Nivel 4 · 55 de Chakra · INGT103E). Cuatro cascabeles en el suelo, a 5 m como máximo entre sí. Cuando alguien pisa el área, cuatro gatos rabiosos le muerden las piernas (velocidad: CCK del usuario +5), lo inmovilizan e inyectan una sustancia.
+- **Ninpō: Shuryō** (Yang · Nivel 4 · 55 de Chakra · INGT103E). Cuatro cascabeles en el suelo, a 5 m como máximo entre sí, hasta a 30 metros del usuario. Cuando alguien pisa el área, cuatro gatos rabiosos le muerden las piernas (velocidad: CCK del usuario +5), lo inmovilizan e inyectan una sustancia.
   - **Daño:** [CCK/2] + [MCCKx1] por turno. Se libera con FUE ≥ el CCK del usuario −10; cada turno atrapado +10 al usuario.
 
 ### Rama 2: Genjutsu y combate felino
@@ -575,7 +575,7 @@ Los murciélagos vuelan siempre. El grande puede llevar al invocador.
 
 **Especialidades:**
 - **Kuchiyose: Yamikōmori Kurohane** (Yang · Nivel 5 · 90 de Chakra y 45 por turno · INMU101E). Invoca a Kurohane, un murciélago sabio anciano. **Ficha propia:** boss en `personajes-del-mundo.md`. No viene por capricho.
-- **Yogyuu** (Yang · Nivel 2 · 40 de Chakra · INMU102E). 10 murciélagos pequeños con Destreza +10 sobre la del invocador, que atacan a los enemigos designados con mordiscos rápidos. Un solo golpe elimina a uno. Duran 3 turnos.
+- **Yogyuu** (Yang · Nivel 2 · 40 de Chakra · INMU102E). 10 murciélagos pequeños con Destreza +10 sobre la del invocador, que atacan a los enemigos designados con mordiscos rápidos. Un solo golpe elimina a uno. Duran 3 turnos. Cada turno pueden intentar morder todos; cuando uno lo consigue, desaparece y los demás esperan al turno siguiente, por cada rival. Alcanzan a 20 metros.
   - **Daño:** [CCK/4] por mordisco.
 - **Zankyou** (Yang · Nivel 2 · 40 de Chakra · INMU103E). 5 murciélagos que registran por ecolocación un área de 5 m cada uno y dan al usuario el mapa físico en [MCCKx12] metros (no el chakra). Cualquier daño a uno lo hace desaparecer y reduce el alcance.
 
@@ -600,7 +600,7 @@ Los murciélagos vuelan siempre. El grande puede llevar al invocador.
   - **Efecto:** −[MCCKx2] de Fuerza y de Destreza · −[MINTx1] a mantener la concentración
 - **Ketsuen** (Yang · Nivel 5 · 100 de Chakra o el Chakra/aguante de la técnica copiada, el mayor · INMU202E). Requiere probar la sangre del objetivo. Permite copiar hasta **dos** técnicas de clan vistas del enemigo gracias al material genético absorbido, para usarlas **una vez** cada una y con mayor coste.
   - **Límite:** solo copia técnicas de clan, de un clan distinto al del usuario. No copia técnicas elementales, de aldea ni generales, ni invocaciones, Senjutsu, objetos, maestrías o jutsus únicos.
-- **Kyūketsu Kōmori** (Yang · Nivel 3 · 45 de Chakra · INMU203E). Un murciélago grande se lanza sobre el objetivo y le chupa la sangre.
+- **Kyūketsu Kōmori** (Yang · Nivel 3 · 45 de Chakra · INMU203E). Un murciélago grande se lanza sobre el objetivo y le chupa la sangre. Alcanza a 25 metros.
   - **Daño:** [CCK/2] · cura al invocador la mitad del daño causado.
 
 ### Rama 3: Sentidos y sigilo
@@ -694,7 +694,7 @@ Los murciélagos vuelan siempre. El grande puede llevar al invocador.
   - **Daño:** [CCK/2]
 - **Magen: Jigoku No Wāgu** (Yin, genjutsu · Nivel 4 · 50 de Chakra · INLO202E). Del suelo salen huargos cubiertos de fuego del infierno que rodean al enemigo y se abalanzan uno a uno hasta cubrirlo, haciéndole creer que será devorado. Al turno siguiente de salir, la víctima gasta un 20% extra de recursos al usar chakra.
   - **Daño:** [CCKx1]
-- **Magen: Jinrō** (Yin, genjutsu de vista · Nivel 5 · 80 de Chakra · INLO203E). El ambiente se oscurece y sólo el usuario es visible; se ilumina y se convierte en un hombre lobo monstruoso que ataca sin control. Al terminar, el enemigo sale dañado y sin fuerzas.
+- **Magen: Jinrō** (Yin, genjutsu de vista · Nivel 5 · 80 de Chakra · INLO203E). El ambiente se oscurece y sólo el usuario es visible; se ilumina y se convierte en un hombre lobo monstruoso que ataca sin control. Al terminar, el enemigo sale dañado y sin fuerzas. Alcanza a 40 metros.
   - **Daño:** [CCKx1] de Vida y [CCK/2] de Chakra
 
 ### Rama 3: Sentidos y aullidos

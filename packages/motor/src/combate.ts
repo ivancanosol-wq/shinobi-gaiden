@@ -20,7 +20,7 @@ export { atacarEnjambres, contraataquesDeFicha, curar, efectosAlCuerpo, empujeDe
 export type { Defensa, ResultadoAtaque } from "./combate/ataque.js";
 export { busquedaExtra, chakraRegenerado, marcarSorpresa, pasaInadvertido, puntosDeVision, motivoReflejo, reflejarGenjutsu, regenerarChakra, resistir, tiradaSigilo, totalSigilo, umbralUgoki } from "./combate/comparativas.js";
 export type { ResultadoRegenerar, TipoResistencia } from "./combate/comparativas.js";
-export { apuntarAlDeclarar, CONO_DE_PROYECTILES, cruzar, cuantosProyectiles, cubre, enCono, describirTrayectoria, enLinea, lineasDeCono, sinCono, enTrayectoria, faltanEnCamino, finesDeCono } from "./combate/trayectoria.js";
+export { apuntarAlDeclarar, CONO_DE_PROYECTILES, cruzar, cuantosProyectiles, cubre, enCono, describirTrayectoria, enLinea, lineasDeCono, sinCono, enTrayectoria, faltanEnCamino, finDeTrayectorias, finesDeCono } from "./combate/trayectoria.js";
 export { loQueNoLlega, motivoEsquivaHacia, puntoDelPlan, ataquesContraPJ, esquivaEnElSitio, ID_KAWAMAWARI, describirPlan, MOVIMIENTOS, motivoSinDefensa, movimientosLibres, movimientosSinGastar, planearPJ, seguirPlan } from "./combate/plan.js";
 export type { DefensaActiva, GastoDeclarado, LanzaPlan, PlanPJ, ReaccionPlan } from "./combate/plan.js";
 export { estadoCombate, finDeTurno } from "./combate/turno.js";
@@ -47,3 +47,6 @@ export { ID_SENRYAKU, accionesParaTrampa, activarTrampa, colocarTrampa, pisarTra
 export type { CargaTrampa, Salto, Trampa } from "./combate/trampas.js";
 export { TURNOS_LLAMARADA, UNOS_SEGUNDOS, llamaradasDelTurno } from "./combate/aldea.js";
 export { CLON_CORROSIVO, ILUSION, caerEnIlusion, clonesDelTurno, esOfensivaDeBabosa, limpiarBaba, nombreDeBaba, salirDeIlusion, type Baba } from "./combate/babas.js";
+export { YOGYUU, murcielagosDelTurno } from "./combate/murcielagos.js";
+export { SHURYO, presaDeGatos } from "./combate/cascabeles.js";
+export { atraviesaAlFantasma } from "./combate/oso-fantasma.js";

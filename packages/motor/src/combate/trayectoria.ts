@@ -17,10 +17,10 @@
  *   acabe fuera de ella.
  */
 import { estaInconsciente, metrosDelante, objetivoDe, RADIO_DE_AREA, vaEnRecta } from "./ataque.js";
-import type { Combate, LineaDeCono, Participante, Pendiente, TecnicaLanzada } from "./base.js";
-import { distanciaEntre, obstaculoEntre, rangoDe } from "./posiciones.js";
+import type { ArmaClavada, Combate, LineaDeCono, Participante, Pendiente, TecnicaLanzada } from "./base.js";
+import { dentroDe, distanciaEntre, obstaculoEntre, rangoDe, type ElementoMapa } from "./posiciones.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
-import type { Punto } from "./ruta.js";
+import { alturaDe, type Punto } from "./ruta.js";
 
 /** Menos de 1 metro, con margen para los redondeos del mapa. */
 export const MARGEN_PROYECTIL = 0.95;
@@ -163,6 +163,20 @@ function motivoCono(c: Combate, x: Pendiente, o: Participante, cono: LineaDeCono
 /** Hasta dónde llega dibujado cada proyectil del cono que sigue en el aire. */
 export const finesDeCono = (c: Combate, t: TecnicaLanzada): Punto[] => (t.tiro?.cono ?? []).filter((l) => !l.parado).map((l) => finDeTiro(c, t, l.hacia));
 
+/** El primer obstáculo que encuentra en línea recta, y a cuántos metros. */
+function topeDe(c: Combate, desde: Punto, hacia: Punto, largo: number): { d: number; en: ElementoMapa } | null {
+  const l = distanciaEntre(desde, hacia);
+  const obstaculos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e));
+  for (let i = 1; obstaculos.length && i / 10 <= largo; i++) {
+    const d = i / 10;
+    const z = (desde.z ?? 0) + (((hacia.z ?? 0) - (desde.z ?? 0)) * d) / l;
+    const p = { x: desde.x + ((hacia.x - desde.x) * d) / l, y: desde.y + ((hacia.y - desde.y) * d) / l };
+    const en = obstaculos.find((e) => (z <= 0 || z < alturaDe(e)) && dentroDe(p, e));
+    if (en) return { d, en };
+  }
+  return null;
+}
+
 /** Hasta dónde llega dibujado: su Rango, o el más lejano que haya delante, o lo que lo tape. */
 export function finDeTiro(c: Combate, t: TecnicaLanzada, hacia: Punto = t.tiro!.hacia): Punto {
   const { desde } = t.tiro!;
@@ -170,16 +184,38 @@ export function finDeTiro(c: Combate, t: TecnicaLanzada, hacia: Punto = t.tiro!.
   const lejos = Math.max(l, ...c.participantes.map((p) => (p.pos ? respectoALinea(desde, hacia, p.pos).delante : 0)));
   const largo = rangoDe(t) || lejos;
   const en = (d: number): Punto => ({ x: desde.x + ((hacia.x - desde.x) * d) / l, y: desde.y + ((hacia.y - desde.y) * d) / l, z: Math.max(0, (desde.z ?? 0) + (((hacia.z ?? 0) - (desde.z ?? 0)) * d) / l) });
-  let d = largo;
-  for (let k = 0.5; k < largo; k += 0.5) {
-    if (!obstaculoEntre(c, desde, en(k))) continue;
-    d = k;
-    break;
-  }
+  const d = topeDe(c, desde, hacia, largo)?.d ?? largo;
   const r = (n: number) => Math.round(n * 10) / 10 + 0;
   const f = en(d);
   return { x: r(f.x), y: r(f.y) };
 }
+
+/**
+ * Al cerrar el turno: lo que ha llegado al final de su trayectoria sin dar a nadie (Ivan,
+ * 22-12-2026). Un arma arrojada se clava ahí, en el suelo o en el obstáculo que la para, y ahí
+ * se queda; un jutsu se deshace. Lo bloqueado o chocado se paró antes y no cuenta.
+ */
+export function finDeTrayectorias(c: Combate): string[] {
+  const frases: string[] = [];
+  for (const x of c.pendientes ?? []) {
+    const t = x.tecnica;
+    if (!t.tiro || t.parado || x.opcional) continue;
+    const lineas = t.tiro.cono ? t.tiro.cono.map((l, i) => ({ ...l, i })).filter((l) => !l.parado) : [{ hacia: t.tiro.hacia, i: 0 }];
+    const { desde } = t.tiro;
+    for (const l of lineas) {
+      const nombre = t.arrojadas?.[l.i];
+      if (!nombre) continue;
+      const fin = finDeTiro(c, t, l.hacia);
+      const en = topeDe(c, desde, l.hacia, distanciaEntre(desde, fin) + 0.2)?.en;
+      const clavada: ArmaClavada = { nombre, de: x.atacante, x: fin.x, y: fin.y, ...(en ? { en: en.nombre } : {}) };
+      c.clavadas = [...(c.clavadas ?? []), clavada];
+      frases.push(`${describirClavada(clavada)}: no ha dado a nadie.`);
+    }
+    if (!t.arrojadas?.length && cubre(c, x)) frases.push(`${t.nombre} (${t.id}) de ${x.atacante} llega al final de su trayectoria sin dar a nadie y se deshace.`);
+  }
+  return frases;
+}
+export const describirClavada = (k: ArmaClavada): string => `${k.nombre} de ${k.de}, clavado en ${k.en ?? "el suelo"}, en (${k.x}, ${k.y})`;
 
 /** Un punto está en la franja de un área en línea recta. */
 function enFranja(a: Participante, t: TecnicaLanzada, p: Punto): boolean {

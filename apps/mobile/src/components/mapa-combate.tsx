@@ -77,6 +77,10 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
     xs.push(t.x - t.radio, t.x + t.radio);
     ys.push(t.y - t.radio, t.y + t.radio);
   }
+  for (const c of mapa.clavadas ?? []) {
+    xs.push(c.x);
+    ys.push(c.y);
+  }
   for (const a of mapa.areas ?? []) {
     xs.push(a.x - a.radio, a.x + a.radio);
     ys.push(a.y - a.radio, a.y + a.radio);
@@ -218,6 +222,13 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
                 />
               ))
           : null}
+        {/* Armas clavadas donde acabaron: un aspa (Ivan, 22-12-2026). */}
+        {(mapa.clavadas ?? []).map((c, i) => (
+          <G key={`c${i}`} stroke={paleta.texto} strokeWidth={k * 0.2} strokeLinecap="round">
+            <Line x1={c.x - k * 0.4} y1={Y(c.y) - k * 0.4} x2={c.x + k * 0.4} y2={Y(c.y) + k * 0.4} />
+            <Line x1={c.x - k * 0.4} y1={Y(c.y) + k * 0.4} x2={c.x + k * 0.4} y2={Y(c.y) - k * 0.4} />
+          </G>
+        ))}
         {mapa.trampas.map((t, i) => (
           <Circle
             key={`t${i}`}

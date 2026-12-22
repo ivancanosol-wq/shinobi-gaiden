@@ -32,6 +32,7 @@ import {
   dispararCargas,
   serpientesDelTurno,
   clonesDelTurno,
+  murcielagosDelTurno,
   CLON_CORROSIVO,
   esOfensivaDeBabosa,
   nombreDeBaba,
@@ -41,6 +42,7 @@ import {
   apuntarAlDeclarar,
   cubre,
   faltanEnCamino,
+  finDeTrayectorias,
   ataquesContraPJ,
   esquivaEnElSitio,
   MOVIMIENTOS,
@@ -134,7 +136,7 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   const pj = c.participantes.find((p) => p.esPJ);
   // Si el jugador eligió moverse al final del turno, va ahora (plan.ts).
   const alFinal = seguirPlan(c, { cierre: true });
-  const alAire = (c.pendientes ?? []).filter((x) => !x.opcional && cubre(c, x)).map((x) => `${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante} pasa sin dar a nadie: por ahí no ha ido nadie.`);
+  const alAire = finDeTrayectorias(c);
   const avisos = [...(alFinal ? [alFinal] : []), ...alAire, ...finDeTurno(c)];
   // Lo que quedaba sin resolver ya no llega (quien llama ha comprobado faltaPorResolver).
   c.pendientes = [];
@@ -146,6 +148,8 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   avisos.push(...serpientesDelTurno(c, respuesta));
   // Iryo Kage Bushin: los clones que siguen en pie.
   avisos.push(...clonesDelTurno(c, respuesta));
+  // Yogyuu: los murciélagos que quedan.
+  avisos.push(...murcielagosDelTurno(c, respuesta));
   c.ultimoCierre = { turno, avisos };
   const muertePJ = !!pj && avisos.some((a) => (a.startsWith(`${pj.nombre} estaba a 0 PV`) && /muere/.test(a)) || a.startsWith(`${pj.nombre} muere por paro`));
   return { turno, avisos, fin: motivoFin(c), muertePJ };
@@ -205,6 +209,8 @@ export interface MapaPanel {
   posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
+  /** Armas arrojadas clavadas donde acabaron, sin dar a nadie (Ivan, 22-12-2026). */
+  clavadas?: { nombre: string; x: number; y: number }[];
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
@@ -376,6 +382,7 @@ function mapaPanel(c: Combate): MapaPanel {
       .map((t) => ({ t, dueño: buscarParticipante(c, t.dueño) }))
       .filter(({ t, dueño }) => (dueño && delBandoPJ(c, dueño)) || t.vista)
       .map(({ t, dueño }) => ({ nombre: t.nombre, x: t.x, y: t.y, radio: t.radio, tuya: !!dueño && delBandoPJ(c, dueño) })),
+    ...(c.clavadas?.length ? { clavadas: c.clavadas.map(({ nombre, x, y }) => ({ nombre, x, y })) } : {}),
     areas: areasDelMapa(c),
     ...(pj?.pos
       ? {

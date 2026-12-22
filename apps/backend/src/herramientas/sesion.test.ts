@@ -783,6 +783,30 @@ describe('herramientas del narrador', () => {
     await expect(h('huir_o_respirar').ejecutar({ participante: pj.nombre, accion: 'limpiar_baba' })).rejects.toThrow(/no lleva encima/);
   });
 
+  it('murciélagos, gatos, lobos y oso fantasma (Ivan, 22-12-2026)', async () => {
+    const { h, estado } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const rival = (nombre: string) => ({ nombre, miembros: 1, FUE: 10, DES: 10, CCK: 80, INT: 60, salud: 90, velocidad: 10, tenketsu: 90, sigilo: 10 });
+    await h('empezar_combate').ejecutar({ rivales: ['Kuro', 'Neko', 'Loba', 'Osa'].map(rival) });
+    const c = estado.mision!.estado.combate as Combate;
+    const pj = c.participantes.find((p) => p.esPJ)!;
+    pj.vida = pj.vidaMax = 5000;
+    pj.chakra = pj.chakraMax = 5000;
+    const usa = (npc: string, id: string, mas: object = {}) => h('tecnica_npc').ejecutar({ npc, id, mejoras: [], ...mas }) as Promise<Record<string, unknown>>;
+    expect(await usa('Kuro', 'INMU102E')).toMatchObject({ coste: 40 });
+    expect(await h('resolver_ataque').ejecutar({ atacante: 'Kuro', objetivo: pj.nombre, defensa: 'ninguna', tecnica: 'INMU102E:5' })).toMatchObject({ daño: 20 });
+    expect(c.participantes.find((p) => p.nombre === 'Kuro')!.bandada?.hay).toBe(9);
+    expect(await usa('Neko', 'INGT103E')).toMatchObject({ coste: 55 });
+    expect(c.trampas).toMatchObject([{ dueño: 'Neko', carga: 'gatos' }]);
+    await usa('Loba', 'INLO203E');
+    const r = (await h('resistir_control').ejecutar({ atacante: 'Loba', objetivo: pj.nombre, tipo: 'ilusion' })) as Record<string, unknown>;
+    expect(r.ilusion).toMatch(/40 de Chakra menos/);
+    expect(pj.chakra).toBe(4960);
+    expect(await usa('Osa', 'INOS102E')).toMatchObject({ coste: 100 });
+    const m = (await h('invocacion').ejecutar({ accion: 'mordisco', nombre: 'Oso Fantasma' })) as Record<string, unknown>;
+    expect(m.resumen).toContain('80 de Daño');
+  });
+
   it('cambiar_inventario: recibe del catálogo, gasta munición y guarda la lista (normas 15)', async () => {
     const { h, registro, partida } = preparar({ inventario: ['Bandana Ninja'] });
     const r = await h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'kunai', cantidad: 1, motivo: 'se lo da su maestro' });

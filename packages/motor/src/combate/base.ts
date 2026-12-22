@@ -23,6 +23,15 @@ export const ID_BLOQUEO = "DEFE002R";
 export const ID_POSTURA = "DEFE101B";
 export const ID_KAWARIMI = "DEFE101E";
 
+/** `en`: el obstáculo donde está clavada; si no, el suelo. */
+export interface ArmaClavada {
+  nombre: string;
+  de: string;
+  x: number;
+  y: number;
+  en?: string;
+}
+
 /** Lo último que ha lanzado un participante, para enfrentarlo con las defensas. */
 export interface TecnicaLanzada {
   id: string;
@@ -71,6 +80,8 @@ export interface TecnicaLanzada {
   libres?: string[];
   /** Va con armas: empuñadas o arrojadas (armas.ts). */
   arma?: ModoArma;
+  /** Las que arroja, por su nombre y con lo que lleven atado, una por unidad: donde acaben quedan clavadas (trayectoria.ts). */
+  arrojadas?: string[];
   /** Alguna de sus armas se clava aunque no haga Sangrado (senbon, flechas). */
   clava?: boolean;
   /** Lleva un sello explosivo (arma convencional para Dankai-1: Ganbari). */
@@ -89,6 +100,10 @@ export interface TecnicaLanzada {
   enjambres?: number;
   /** Hachi Hebi (sapos-serpientes.ts): el daño de cada serpiente, las que hay y las que aún puede mandar este turno. */
   manada?: { cada: number; hay: number; quedan: number };
+  /** Yogyuu (murcielagos.ts): intentos que quedan este turno y a quién ha mordido ya uno. */
+  bandada?: { intentos: number; mordidos: string[] };
+  /** Sale de una trampa (Shuryō, cascabeles.ts): ya está encima; ni Rango ni obstáculos. */
+  suelta?: true;
 }
 
 /** Una de las líneas de un cono de varios proyectiles (trayectoria.ts; Ivan, 22-12-2026). */
@@ -254,6 +269,8 @@ export interface Participante {
   sorpresa?: { de: string; valor: number };
   /** Clones del Bunshin No Jutsu, o el de barro (clones.ts): solo cuántos quedan. `barro`: el daño al deshacerse. */
   clones?: { tecnica: string; cantidad: number; confusion?: number; barro?: TecnicaLanzada; corrosivo?: true };
+  /** Yogyuu: los murciélagos que le quedan y sus turnos (murcielagos.ts). */
+  bandada?: { tecnica: TecnicaLanzada; hay: number; turnos: number };
   /** Turno en que ha lanzado un Suiton o un Fuuton (limpian la baba corrosiva, babas.ts). */
   limpia?: number;
   /** Puntos de visión del Byakugan gastados en búsquedas adicionales este turno. */
@@ -364,6 +381,8 @@ export interface Combate {
   ultimoAtaque?: number;
   /** Trampas puestas en el escenario (trampas.ts). */
   trampas?: Trampa[];
+  /** Armas arrojadas que no han dado a nadie, clavadas donde acabaron (trayectoria.ts; Ivan, 22-12-2026). */
+  clavadas?: ArmaClavada[];
 }
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */

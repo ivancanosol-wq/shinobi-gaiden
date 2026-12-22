@@ -32,6 +32,8 @@ const ALTO_GAS = 3;
 
 const ENCENDIDA = /^de dano a todos si se enciende$/;
 const TOXINA = /^de toxina por turno a quien la respire$/;
+/** Magen: Jinrō (INLO203E; Ivan, 22-12-2026): «al terminar, el enemigo sale dañado y sin fuerzas». */
+const PESADILLA = [/^de vida perdida en la ilusion$/, /^de chakra perdido en la ilusion$/] as const;
 const ILUSORIO = /^de dano ilusorio por turno$/;
 
 /** Una nube de baba en el campo: la inflamable (con sus charcos) o la tóxica. */
@@ -177,10 +179,17 @@ export function limpiarBaba(c: Combate, p: Participante): { resumen: string } | 
 
 // ---- Mugon No Namekuji: la ilusión ----
 
-export const esIlusionDeBabosa = (t: TecnicaLanzada) => valorDe(t.efectos, ILUSORIO) > 0;
+export const esIlusionDeBabosa = (t: TecnicaLanzada) => valorDe(t.efectos, ILUSORIO) > 0 || valorDe(t.efectos, PESADILLA[0]) > 0;
 
 /** Ha perdido la comparativa de ilusión (resistir_control): cae en ella mientras la mantengan. */
 export function caerEnIlusion(a: Participante, o: Participante, t: TecnicaLanzada | null): string | null {
+  const vida = t ? valorDe(t.efectos, PESADILLA[0]) : 0;
+  if (t && vida) {
+    const r = recibir(o, vida, []);
+    const chakra = Math.min(o.chakra, valorDe(t.efectos, PESADILLA[1]));
+    o.chakra -= chakra;
+    return `${o.nombre} sale de ${t.nombre} con ${vida} de Daño (${r.vidaReceptor} PV) y ${chakra} de Chakra menos (${o.chakra} / ${o.chakraMax})${r.muerte ? `; estaba a 0 PV y muere${o.esPJ ? " (muerte_del_pj)" : ""}` : estaInconsciente(o) ? ": cae inconsciente" : ""}.`;
+  }
   const daño = t ? valorDe(t.efectos, ILUSORIO) : 0;
   if (!t || !daño || o.efectos.some((e) => e.nombre === ILUSION && e.de === a.nombre)) return null;
   o.efectos.push({ nombre: ILUSION, valor: daño, nivel: null, turnos: null, origen: t.id, tecnica: t.nombre, de: a.nombre, alSalir: valorDe(t.efectos, /^de velocidad perdida al salir$/) });

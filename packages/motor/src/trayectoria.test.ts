@@ -83,7 +83,31 @@ describe("proyectiles (Ivan, 22-12-2026)", () => {
     const c = campo({ Ren: [0, 10] });
     expect(lanza(c, "Kenta", flecha(), "3, 10")).toEqual({ resumen: expect.stringContaining("cubre ese sitio") });
     expect(faltaPorResolver(c)).toBeNull();
-    expect(cerrarTurno(c).avisos.join(" ")).toContain("pasa sin dar a nadie");
+    expect(cerrarTurno(c).avisos.join(" ")).toContain("se deshace");
+    expect(c.clavadas).toBeUndefined();
+  });
+  it("el arma que no da a nadie se clava al final de su trayectoria, en el suelo o en un obstáculo (Ivan, 22-12-2026)", () => {
+    const kunai = (): TecnicaLanzada => ({ ...flecha(), arma: "arrojadiza", arrojadas: ["Kunai"] });
+    // Cubre un sitio vacío: llega a su Rango, 20 m.
+    const c = campo({ Ren: [5, 5] });
+    lanza(c, "Kenta", kunai(), "0, 8");
+    expect(cerrarTurno(c).avisos.join(" ")).toContain("Kunai de Kenta, clavado en el suelo, en (0, 20): no ha dado a nadie.");
+    expect(panelCombate(c).mapa!.clavadas).toEqual([{ nombre: "Kunai", x: 0, y: 20 }]);
+    // Una roca en medio la para.
+    const d = campo({ Ren: [5, 5] });
+    d.mapa!.elementos.push({ nombre: "Roca", tipo: "obstaculo", x: 0, y: 10, radio: 2, altura: 3 });
+    lanza(d, "Kenta", kunai(), "0, 5");
+    cerrarTurno(d);
+    expect(d.clavadas).toEqual([{ nombre: "Kunai", de: "Kenta", x: 0, y: 8, en: "Roca" }]);
+    // Esquivado, sigue y se clava; si da, no.
+    for (const defensa of ["esquiva", "ninguna"] as const) {
+      const e = campo({ Ren: [0, 10] });
+      lanza(e, "Kenta", kunai(), "0, 10");
+      esquiva(e, "Ren");
+      resolverAtaque(e, "Kenta", "Ren", defensa, { hacia: { x: 3, y: 10 } });
+      cerrarTurno(e);
+      expect(e.clavadas?.length ?? 0).toBe(defensa === "esquiva" ? 1 : 0);
+    }
   });
   it("para esquivarlo hay que salir de la línea, no retroceder por ella", () => {
     const c = campo({ Ren: [0, 10], Aiko: [40, 40] });

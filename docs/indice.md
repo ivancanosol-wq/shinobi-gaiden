@@ -290,6 +290,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 22 de diciembre (Rangos nuevos):** las 59 técnicas ofensivas que no decían a qué distancia llegan ya la dicen en su texto, con una escala por nivel (normas 20).
 
 **Decisión del 22 de diciembre (Hide de un NPC):** el narrador solo calla lo que un NPC hace con una acción de Hide que supera la tirada de Sigilo; todo lo demás lo cuenta (normas 13.6).
+**Decisión del 22 de diciembre (murciélagos, gatos, lobos y oso):** cinco técnicas más por el motor (normas 20): Yogyuu, Kyūketsu Kōmori, Ninpō: Shuryō, Magen: Jinrō y Kuma Kutsemono, con su Rango.
 **Decisión del 22 de diciembre (serpientes y babosas):** siete técnicas más por el motor (normas 20): Hachi Hebi, Yamata, Iryo Kage Bushin, Sansei Ame, Jūyōna Kenshutsu, Fushoku-Sei y Mugon No Namekuji, con su Rango.
 **Decisión del 22 de diciembre (sapos y serpientes):** cinco técnicas por el motor (normas 20): Yatai Kuzushi, Tsuba Haki, Sanhebi, Doku Outsu y Sen'Eijashu.
 **Decisión del 22 de diciembre (salamandra, tortuga y mono):** nueve técnicas por el motor (normas 20): armas de veneno forjadas, Enjō ciega con un 20 en 1d20, Tsume, Hadae y las líneas «Daño:» simples.

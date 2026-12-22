@@ -169,6 +169,7 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
         { nombre: 'Rival de la academia', bando: 'rival', x: 2, y: 9 },
       ],
       trampas: [{ nombre: 'Tetsubishi', x: 1, y: 4, radio: 2, tuya: true }],
+      clavadas: [{ nombre: 'Kunai con Hilo metálico', x: 5, y: -3 }],
       tu: { ...s.posDemo, salto: 2.25, porSegundo: 4.5, segundos: 3 - s.segundosDemo },
     },
     contraTi: ['Rival de la academia: Ataque Arrojadizo'],
