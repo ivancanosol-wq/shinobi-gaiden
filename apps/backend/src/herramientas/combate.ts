@@ -61,6 +61,15 @@ import {
   accionSenjutsu,
   type AccionSenjutsu,
   type ModoSennin,
+  caerBajoControl,
+  cierraGraves,
+  comparaInteligencia,
+  esOrdenDeEscudo,
+  motivoControl,
+  motivoCuraSaibou,
+  ordenarASer,
+  sinComparar,
+  soltarDe,
   aplicarCuracion,
   curacionDe,
   curarSecuelas,
@@ -558,7 +567,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         // Iryō Suraggu con las babosas de Katsuyu Bunretsu repartidas: a distancia y dividida.
         const canal = curaPorCanal(c, u, o);
         if (canal && 'motivo' in canal) throw new ErrorHerramienta(canal.motivo);
-        const r = aplicarCuracion(o, canal ? canal.efectos : u.ultima.efectos);
+        // Saibou Haishutsu: a otro, tocándolo y sin estar caído; cierra heridas graves (Ivan, 22-12-2026).
+        const noSirve = motivoCuraSaibou(u, o);
+        if (noSirve) throw new ErrorHerramienta(noSirve);
+        const r = aplicarCuracion(o, canal ? canal.efectos : u.ultima.efectos, cierraGraves(u.ultima));
         await guardarCombate(ctx, c);
         return { objetivo: o.nombre, ...(canal ? { canal: canal.nota } : {}), recuperado: r.pv, vida: `${o.vida} / ${o.vidaMax}`, nivel: r.nivel, ...(r.salud ? { salud: `+${r.salud}` } : {}), ...(r.curadas.length ? { heridasCuradas: r.curadas.join(', ') } : {}) };
       }
@@ -603,7 +615,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo. Si el objetivo está más lejos que el Rango de la técnica (Kagemane…) o tras un obstáculo, no llega (lo saca el motor del escenario). reflejar: true solo si el objetivo es un Uchiha con Gyakuten No Kagami y el Sharingan activo, la técnica es una ilusión y el jugador (o tú, con un NPC) quiere devolverla si se libra: si resiste, el motor le cobra el coste de la ilusión y el atacante la resiste.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Nitari Ishi y Kai Denpa (ilusion), Shihai No Enshuu (control_fisico), Hebi Aikyou, Sunekosuri y Kioku (control_mental) no hacen daño: se resuelven aquí y el motor dice en «efecto» lo que le pasa y cuánto dura; quien controla decide lo que hace la víctima, con sus acciones y su Chakra, nunca contra su vida. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo. Si el objetivo está más lejos que el Rango de la técnica (Kagemane…) o tras un obstáculo, no llega (lo saca el motor del escenario). reflejar: true solo si el objetivo es un Uchiha con Gyakuten No Kagami y el Sharingan activo, la técnica es una ilusión y el jugador (o tú, con un NPC) quiere devolverla si se libra: si resiste, el motor le cobra el coste de la ilusión y el atacante la resiste.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -634,7 +646,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (!c.mapa) throw new ErrorHerramienta(SIN_ESCENARIO);
         // Un espíritu (Kuma Kutsemono) es inmune a los genjutsus.
         const inmune = d.tipo === 'ilusion' && !!o.invocacion?.fantasma;
-        const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : noLlega(c, a, o, a.ultima, posicionEntre(c, a, o));
+        const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : motivoControl(a, o, a.ultima) ?? noLlega(c, a, o, a.ultima, posicionEntre(c, a, o));
         if (lejos) {
           const p = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => ({ lejos }));
           if ('motivo' in p) throw new ErrorHerramienta(p.motivo);
@@ -642,12 +654,23 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           return { resultado: lejos };
         }
       }
-      const pend = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => ({ lanzada: a.ultima, r: resistir(a, o, d.tipo as TipoResistencia, liberandose, { atacante: atr(d.atributo_atacante), defensor: atr(d.atributo_objetivo) }) }));
+      const pend = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => {
+        // Sunekosuri entra «si supera su Inteligencia»; en un cuerpo que no puede moverse, sin comparar (cuerpo-ajeno.ts del motor).
+        const mente = !liberandose && comparaInteligencia(a.ultima);
+        const r = resistir(a, o, d.tipo as TipoResistencia, liberandose, { atacante: mente ? 'INT' : atr(d.atributo_atacante), defensor: mente ? 'INT' : atr(d.atributo_objetivo) });
+        return { lanzada: a.ultima, r: !liberandose && sinComparar(o, a.ultima) ? { ...r, gana: 'atacante' as const } : r };
+      });
       if ('motivo' in pend) throw new ErrorHerramienta(pend.motivo);
       const { r, lanzada } = pend;
-      if (r.gana === 'atacante') o.atrapado += 1;
-      else if (liberandose) liberar(o);
-      else o.atrapado = 0;
+      let ajeno: string | null = null;
+      if (r.gana === 'atacante') {
+        o.atrapado += 1;
+        // Petrificación, control mental, posesión, amnesia y dolor compartido (Ivan, 22-12-2026).
+        if (!liberandose) ajeno = caerBajoControl(a, o, lanzada);
+      } else if (liberandose) {
+        ajeno = soltarDe(a, o);
+        liberar(o);
+      } else o.atrapado = 0;
       // Mugon No Namekuji (Ivan, 22-12-2026): cae en la ilusión o sale de ella.
       const ilusion = d.tipo !== 'ilusion' ? null : r.gana === 'atacante' ? (liberandose ? null : caerEnIlusion(a, o, lanzada)) : liberandose ? salirDeIlusion(o) : null;
       if (d.tipo === 'control_fisico') unirSombra(a, o, r.gana === 'atacante');
@@ -669,6 +692,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         comparan: `${r.conSuTecnica ? `La comparativa de ${a.ultima!.nombre}` : NOMBRE[r.con?.atacante ?? atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[r.con?.defensor ?? atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
         resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
         ...(reflejo ? { reflejo } : {}),
+        ...(ajeno ? { efecto: ajeno } : {}),
         ...(ilusion ? { ilusion } : {}),
         ...(alSoltarse || planeado ? { movimiento: [alSoltarse, planeado].filter(Boolean).join(' ') } : {}),
       };
@@ -1318,7 +1342,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'invocacion',
       description:
-        'Invocaciones en combate (tecnicas-invocaciones.md), con el motor. accion «invocar»: el invocador (PJ o NPC con pacto) gasta una acción y el Chakra de invocar; la invocación entra en el combate en su bando y él paga su mantenimiento al cerrar cada turno. Las normales (tamano pequeño, mediano o grande; el mediano y el grande necesitan su mejora de desbloqueo) usan los atributos del invocador y la tabla de su familia: Vida en % de la suya, Velocidad, Sigilo, daño, veneno. mejoras: posiciones (0-5) en la tabla de la rama 1 de su árbol que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón), con su coste. Si no lo pasas, el PJ usa y paga todas las que tiene compradas (máximo 5); pasa [] solo si el jugador dice que no las paga, o una lista si elige algunas. jefe: el nombre de un jefe (Fukasaku, Katsuyu, Enma…) si el invocador tiene su especialidad: lucha con su propia ficha; antes, decide si acude (no vienen por capricho). Al invocarlo, «tecnicas» dice las únicas que puede lanzar. accion «atacar»: la invocación normal (o el jefe que tenga «golpe») golpea con el daño de su tamaño (gasta una acción del invocador, o del jefe; luego resolver_ataque con la invocación como atacante). El Oso Fantasma de Kuma Kutsemono (INOS102E, con usar_tecnica) tiene «atacar» (zarpazo) y «mordisco». Las técnicas de la invocación (las de su árbol, o las de la ficha del jefe) se lanzan con tecnica_npc usando su nombre: las de la normal gastan las acciones y el Chakra del invocador; el jefe tiene su propio Chakra y sus 3 acciones (sus golpes y técnicas gastan los suyos). accion «abrazo» (Hebi Hime, si está en su ficha): agarra y muerde a un objetivo a menos de 2 m (gasta una acción del invocador; luego resolver_ataque); si llega, queda atrapado: se libera con resistir_control y liberandose (su Fuerza contra el Control de Chakra de ella, +10 por turno) y si no lo logra en 2 turnos cae inconsciente por asfixia (al cerrar el turno). Si cae a 0 de Vida, ella se lo traga y desaparece (lo narras tú). accion «caparazon» (tortugas): suma la Resistencia del caparazón. accion «desinvocar»: la retira. Se desinvoca sola a 0 de Vida o si el invocador no puede mantenerla. familia: solo para un NPC sin pacto guardado.',
+        'Invocaciones en combate (tecnicas-invocaciones.md), con el motor. accion «invocar»: el invocador (PJ o NPC con pacto) gasta una acción y el Chakra de invocar; la invocación entra en el combate en su bando y él paga su mantenimiento al cerrar cada turno. Las normales (tamano pequeño, mediano o grande; el mediano y el grande necesitan su mejora de desbloqueo) usan los atributos del invocador y la tabla de su familia: Vida en % de la suya, Velocidad, Sigilo, daño, veneno. mejoras: posiciones (0-5) en la tabla de la rama 1 de su árbol que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón), con su coste. Si no lo pasas, el PJ usa y paga todas las que tiene compradas (máximo 5); pasa [] solo si el jugador dice que no las paga, o una lista si elige algunas. jefe: el nombre de un jefe (Fukasaku, Katsuyu, Enma…) si el invocador tiene su especialidad: lucha con su propia ficha; antes, decide si acude (no vienen por capricho). Al invocarlo, «tecnicas» dice las únicas que puede lanzar. accion «atacar»: la invocación normal (o el jefe que tenga «golpe») golpea con el daño de su tamaño (gasta una acción del invocador, o del jefe; luego resolver_ataque con la invocación como atacante). El Oso Fantasma de Kuma Kutsemono (INOS102E, con usar_tecnica) tiene «atacar» (zarpazo) y «mordisco». Las técnicas de la invocación (las de su árbol, o las de la ficha del jefe) se lanzan con tecnica_npc usando su nombre: las de la normal gastan las acciones y el Chakra del invocador; el jefe tiene su propio Chakra y sus 3 acciones (sus golpes y técnicas gastan los suyos). accion «abrazo» (Hebi Hime, si está en su ficha): agarra y muerde a un objetivo a menos de 2 m (gasta una acción del invocador; luego resolver_ataque); si llega, queda atrapado: se libera con resistir_control y liberandose (su Fuerza contra el Control de Chakra de ella, +10 por turno) y si no lo logra en 2 turnos cae inconsciente por asfixia (al cerrar el turno). Si cae a 0 de Vida, ella se lo traga y desaparece (lo narras tú). Los seres que crea una técnica de clan (Doki, seres de tinta, bestia y dragón Kujaku, Aokuchinawa) entran solos en el combate al lanzarla; «atacar» con `ataque` les da una orden de las que salen en el estado (gasta la acción de su dueño) y «desinvocar» los retira. accion «caparazon» (tortugas): suma la Resistencia del caparazón. accion «desinvocar»: la retira. Se desinvoca sola a 0 de Vida o si el invocador no puede mantenerla. familia: solo para un NPC sin pacto guardado.',
       input_schema: esquema(
         {
           accion: { type: 'string', enum: ['invocar', 'atacar', 'mordisco', 'abrazo', 'caparazon', 'desinvocar'] },
@@ -1328,6 +1352,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           jefe: { type: 'string' },
           mejoras: { type: 'array', items: { type: 'integer' } },
           familia: { type: 'string' },
+          ataque: { type: 'string', description: 'Con «atacar», lo que hace un ser creado por una técnica de clan: una de sus órdenes (takku, kui, ken…).' },
         },
         ['accion'],
       ),
@@ -1341,10 +1366,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const nombre = texto(d.nombre, 'nombre');
         const quien = participante(c, nombre, 'nombre');
         const ataca = accion === 'atacar' || accion === 'mordisco' || accion === 'abrazo';
-        if (ataca) await antesDeDeclarar(ctx, c, quien, false, 'INVOCACION');
-        const r = accion === 'atacar' ? golpeDeInvocacion(c, nombre) : accion === 'mordisco' ? golpeDeInvocacion(c, nombre, 'mordisco') : accion === 'abrazo' ? abrazoDeInvocacion(c, nombre) : accion === 'caparazon' ? caparazonDeInvocacion(c, nombre) : accion === 'desinvocar' ? desinvocar(c, nombre) : { motivo: '«accion» debe ser invocar, atacar, mordisco, abrazo, caparazon o desinvocar' };
+        // Seres de técnicas de clan (seres.ts del motor): su orden va en `ataque`; la que protege es una reacción.
+        const deSer = accion === 'atacar' && !!quien.invocacion?.ser;
+        const orden = typeof d.ataque === 'string' ? d.ataque : undefined;
+        const escudo = deSer && esOrdenDeEscudo(quien, orden);
+        if (ataca) await antesDeDeclarar(ctx, c, quien, escudo, 'INVOCACION');
+        const r = deSer ? ordenarASer(c, nombre, orden) : accion === 'atacar' ? golpeDeInvocacion(c, nombre) : accion === 'mordisco' ? golpeDeInvocacion(c, nombre, 'mordisco') : accion === 'abrazo' ? abrazoDeInvocacion(c, nombre) : accion === 'caparazon' ? caparazonDeInvocacion(c, nombre) : accion === 'desinvocar' ? desinvocar(c, nombre) : { motivo: '«accion» debe ser invocar, atacar, mordisco, abrazo, caparazon o desinvocar' };
         if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
-        if (ataca) despuesDeDeclarar(ctx, c, quien, false);
+        if (ataca) despuesDeDeclarar(ctx, c, quien, escudo);
         await guardarCombate(ctx, c);
         return { resumen: r.resumen, estado: estadoCombate(c) };
       }

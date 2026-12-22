@@ -275,7 +275,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 **Especialidades**
 
 - **Choujuu Giga, Ranjishi** (Especialidad · Nivel 3 · 65 de Chakra · EMAK201E)
-  - Diez leones pequeños y precisos corren juntos contra el oponente con Velocidad igual a [MCCKx1] +10. Consume 1 pergamino.
+  - Diez leones pequeños y precisos corren juntos contra el oponente con Velocidad igual a [MCCKx1] +10. Consume 1 pergamino. Llega a 25 m.
   - **Efecto:** [CCKx1] de Daño
 - **Sumi Bunshin No Jutsu / Sumigasumi No Jutsu** (Especialidad · Nivel 3 · 40 de Chakra (clon) · 30 de Chakra y 15 por turno (humo) · EMAK202E)
   - Sumi Bunshin: clon de tinta y chakra que conserva la esencia del usuario y es más difícil de detectar; quien detecte su chakra hace un choque de Control de Chakra para hallar al verdadero; sigue las reglas del Kage Bunshin. Sumigasumi: cortina de tinta que oculta al usuario hasta 4 turnos ante detecciones básicas (los sensores y doujutsus hacen un choque de Control de Chakra); si sigue oculto, su siguiente ataque tiene +[MDESx1].
@@ -305,7 +305,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 - **Chousin Giga** (Especialidad · Nivel 5 · 110 de Chakra · EMAK301E)
   - Angyo y Ungyo, dos gigantes de tinta. Mientras duran (3 turnos) el usuario no puede tener otra invocación, clon ni ser de tinta. Angyo (a la derecha, [CCKx1,5] de Resistencia): Ken, puñetazo de [CCKx1]; Fuusa, escudo con los brazos que detiene un ataque directo de hasta [CCKx1] de daño. Ungyo (a la izquierda, [CCKx1] de Resistencia): Ken, puñetazo de [CCKx1]. Exige 1 pergamino.
 - **Fuuinjutsu, Koshi Tandan** (Especialidad · Nivel 5 · 115 de Chakra · EMAK302E)
-  - Un tigre gigante dibujado en un gran lienzo (1 turno y 5 pergaminos completos) se lanza con Velocidad [MCCKx1] +30 sobre el oponente, lo captura con dientes y garras y lo arrastra al lienzo: lo sella por completo.
+  - Un tigre gigante dibujado en un gran lienzo (1 turno y 5 pergaminos completos) se lanza con Velocidad [MCCKx1] +30 sobre el oponente, lo captura con dientes y garras y lo arrastra al lienzo: lo sella por completo. Llega a 40 m.
   - **Efecto:** Inmovilización total hasta salir del lienzo (misión o ataque exterior)
 
 **Mejoras**
@@ -499,7 +499,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
   - Una nota creciente y cada vez más aguda que da la sensación de que revientan los tímpanos y deja sordo 2 turnos.
   - **Efecto:** [CCK/2] de Daño - [MINTx1] de Reducción de Sigilo
 - **Kai Denpa** (Especialidad · Nivel 4 · 65 de Chakra y 50 por turno · SUZU302E)
-  - Un canto fúnebre hipnotiza a la víctima; mientras dure, cada daño que sufra el usuario lo sufrirá la víctima como ilusión.
+  - Un canto fúnebre hipnotiza a la víctima; mientras dure, cada daño que sufra el usuario lo sufrirá la víctima como ilusión. Llega a 30 m.
   - **Efecto:** Daño del usuario reflejado como ilusión (sin daño real)
 - **Onkyou Rindou** (Especialidad · Nivel 5 · 85 de Chakra y 70 por turno · SUZU303E)
   - Cámara de sonido de 20×20 m delante del usuario: las ondas rebotan y atrapan a todo ser vivo en su interior; sus cuerpos quedan paralizados por las ráfagas.
@@ -599,7 +599,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
   - Suto Rakki: postura del gato de la fortuna (activarse el turno anterior, sin gastos intermedios) y evade automáticamente la siguiente ofensiva que reciba. Houshoku Bakemono: el Bakeneko devora un ninjutsu dirigido al usuario si su daño no supera [CCKx1]; después el usuario suma a su próxima ofensiva la mitad del daño devorado.
   - **Efecto:** Evade 1 ofensiva - absorbe un ninjutsu de hasta [CCKx1]
 - **Neko Iki: Sunekosuri** (Especialidad · Nivel 4 · 75 de Chakra y 40 por turno · IZUN302E)
-  - Se fusiona 1 turno con Sunekosuri y adopta rasgos felinos translúcidos de espíritu. No puede atacar ni interactuar con los vivos, salvo poseer el cuerpo de otro shinobi si supera su Inteligencia; puede manipularlo pero nunca contra su supervivencia; un daño de [CCKx1] o más expulsa al espíritu. También puede poseer a alguien inconsciente.
+  - Se fusiona 1 turno con Sunekosuri y adopta rasgos felinos translúcidos de espíritu. No puede atacar ni interactuar con los vivos, salvo poseer el cuerpo de otro shinobi si supera su Inteligencia; puede manipularlo pero nunca contra su supervivencia; un daño de [CCKx1] o más expulsa al espíritu. También puede poseer a alguien inconsciente. El cuerpo que posee, a 2 m.
 - **Nekomata Mode** (Especialidad · Nivel 5 · 65 de Chakra y 50 por turno · IZUN303E)
   - Forma máxima: se pueden combinar con otras posesiones; la cola se parte en dos y todas las estadísticas de cuerpo suben +5. Cada ofensiva que impacte drena parte de su energía vital: parte de ese daño se convierte en Salud y chakra del usuario.
   - **Efecto:** [CCK/2] de Salud y 25 de Chakra drenados por golpe
@@ -734,7 +734,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
   - Genjutsu realista: dos serpientes emergen entre las piernas y la muerden inoculando un veneno ilusorio que agota y debilita; sus técnicas cuestan 10 de chakra extra mientras dure.
   - **Efecto:** [MINTx1] de Daño por Turno - +10 de Coste de Chakra
 - **Hebi Aikyou** (Especialidad · Nivel 5 · 90 de Chakra · NAGA103E)
-  - La mirada del shinobi se clava en la presa y la hipnotiza: obedece sus órdenes 2 turnos (nunca suicidarse ni dejar de defenderse de lo que le costaría la vida). No es consciente de sus actos ni se los cuestiona hasta que termine.
+  - La mirada del shinobi se clava en la presa y la hipnotiza: obedece sus órdenes 2 turnos (nunca suicidarse ni dejar de defenderse de lo que le costaría la vida). No es consciente de sus actos ni se los cuestiona hasta que termine. Llega a 40 m.
   - **Efecto:** Control Mental de 2 turnos
 
 **Mejoras**
@@ -757,7 +757,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 **Especialidades**
 
 - **Hebikimo** (Especialidad · Nivel 2 · 15 de Chakra por serpiente · NAGA201E)
-  - Dos serpientes de chakra (4 desde el nivel 3) vuelan hasta uno o varios objetivos, se aferran a una extremidad y la muerden hasta incapacitarla 2 turnos.
+  - Dos serpientes de chakra (4 desde el nivel 3) vuelan hasta uno o varios objetivos, se aferran a una extremidad y la muerden hasta incapacitarla 2 turnos. Llega a 20 m.
   - **Efecto:** [CCK/2] de Daño - Extremidad Incapacitada 2 turnos
 - **Aokuchinawa** (Especialidad · Nivel 4 · 60 de Chakra por serpiente y 45 por turno · NAGA202E)
   - Hasta 2 serpientes de chakra grandes que permanecen y combaten al son del usuario, con [CCKx1] de Resistencia cada una. Todo su cuerpo transmite una toxina paralizante: reducción acumulable de −[MCCKx1] a Velocidad, Destreza y Sigilo de las víctimas.
@@ -786,7 +786,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 **Especialidades**
 
 - **Nitari Ishi** (Especialidad · Nivel 3 · 65 de Chakra y 40 por turno · NAGA301E)
-  - Genjutsu por el olfato (feromonas con chakra de serpiente): la víctima ve cómo se petrifica desde las piernas. Turno 1 piernas inmóviles; turno 2 torso; turno 3 estatua, Inmovilizada hasta que reciba un daño que supere el límite de la ilusión.
+  - Genjutsu por el olfato (feromonas con chakra de serpiente): la víctima ve cómo se petrifica desde las piernas. Turno 1 piernas inmóviles; turno 2 torso; turno 3 estatua, Inmovilizada hasta que reciba un daño que supere el límite de la ilusión. Llega a 25 m.
   - **Efecto:** Inmovilización hasta romper la ilusión
 - **Aikou Ishi** (Especialidad · Nivel 5 · 110 de Chakra · NAGA302E)
   - Onda de chakra rosado de 35 m de largo y 10 de ancho (velocidad −[MCCKx1], no se puede chocar). Los que entren en contacto se petrifican: turno 1 piernas (Inmovilizado); turno 2 torso; turno 3 brazos (Incapacitados); turno 4 estatua. Se libera si el ejecutor queda inconsciente y la estatua está intacta.
@@ -834,7 +834,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
   - Genjutsu auditivo que aísla al objetivo del mundo; cadenas lo atan e impiden su movimiento y ve cómo su cuerpo se derrite y sufre graves daños en su mente. Anula vista y oído.
   - **Efecto:** [MINTx2] de Parálisis - [MINTx2] de Confusión
 - **Genjutsu, Kioku** (Especialidad · Nivel 5 · 75 de Chakra y 50 por turno · SHII103E)
-  - Con una melodía particular bloquea la mente del objetivo y le causa amnesia selectiva: pierde recuerdos de algo concreto, a discreción del usuario.
+  - Con una melodía particular bloquea la mente del objetivo y le causa amnesia selectiva: pierde recuerdos de algo concreto, a discreción del usuario. Llega a 40 m.
   - **Efecto:** Amnesia selectiva (Control Mental)
 
 **Mejoras**
@@ -891,7 +891,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
   - Mientras suene la melodía, los Doki ganan mejoras. El usuario no puede dejar de tocarla si quiere mantener la técnica (acciones que usen los brazos o dejen de tocar la rompen).
   - **Efecto:** +[MCCKx1] de Daño y Resistencia a los Doki
 - **Makyou No Ran** (Especialidad · Nivel 4 · 75 de Chakra · SHII303E)
-  - El Doki libera un espíritu atado a su cuerpo, hecho de energía mental y chakra inestable, que persigue a las víctimas y devora su chakra.
+  - El Doki libera un espíritu atado a su cuerpo, hecho de energía mental y chakra inestable, que persigue a las víctimas y devora su chakra. Llega a 30 m.
   - **Efecto:** [CCKx1] de Daño - 20 de Chakra drenado por turno
 
 **Mejoras**
@@ -984,7 +984,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 **Especialidades**
 
 - **Shihai No Enshuu** (Especialidad · Nivel 4 · 65 de Kujaku y 50 por turno · KUJA301E)
-  - Sobre un ninja Paralizado, inconsciente o incapaz de moverse que ya haya recibido un jutsu Kujaku, toma el control de su cuerpo con chakra solidificado, como una marioneta. Solo decide dónde y cómo se mueve; no puede usar técnicas ni atacar. Requiere concentración.
+  - Sobre un ninja Paralizado, inconsciente o incapaz de moverse que ya haya recibido un jutsu Kujaku, toma el control de su cuerpo con chakra solidificado, como una marioneta. Solo decide dónde y cómo se mueve; no puede usar técnicas ni atacar. Requiere concentración. Llega a 30 m.
   - **Efecto:** Control Mental sobre un cuerpo caído o inmovilizado
 - **Kujaku Myōhō, Ryuu** (Especialidad · Nivel 5 · 65 de Kujaku y 50 por turno (+65 por un segundo comando en el mismo turno) · KUJA302E)
   - Un dragón púrpura de 30 m con ojos dorados que pelea junto al usuario, sin resistencia pero capaz de sobrevivir 3 choques de jutsus. Dos ataques por turno: Gekiryuu (torrente de chakra, [CCKx2] de Daño en 10 m de radio frente al dragón), Zan (zarpazo de [CCKx1] de Daño y [CCK/2] de daño interno extra) y Tsubasa (vuela hasta 30 m).

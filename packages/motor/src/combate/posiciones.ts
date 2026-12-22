@@ -38,6 +38,8 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros.
  */
+import { loMuevenOtros, motivoControlado, motivoDePiedra } from "./cuerpo-ajeno.js";
+import { motivoLejosDelDueño } from "./seres.js";
 import { alcanceDeGoma } from "./materiales.js";
 import { repartoAlAtravesar } from "./aldea.js";
 import type { EfectoCalculado } from "../pasivas.js";
@@ -335,7 +337,7 @@ function comoVa(ruta: Ruta): string {
 }
 
 /** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2). */
-export const metrosPorSegundo = (p: Participante) => Math.max(0, p.cuerpoActual.velocidad) / 2;
+export const metrosPorSegundo = (p: Participante) => p.invocacion?.metros ?? Math.max(0, p.cuerpoActual.velocidad) / 2;
 
 /**
  * Mover a alguien: hacia otro (se queda a 1 m), lejos de otro, o a un punto. Gasta los
@@ -352,7 +354,8 @@ export function mover(
   const p = buscarParticipante(c, nombre);
   if (!p) return { motivo: `«${nombre}» no está en el combate.` };
   if (!p.pos) return { motivo: `${p.nombre} no está colocado: primero escenario.` };
-  const quieto = motivoNoSeMueve(p) ?? motivoHuracan(c, p);
+  // A quien mueve otro (Shihai No Enshuu, Sunekosuri) no le frena estar inmóvil o caído.
+  const quieto = loMuevenOtros(p) ? null : motivoNoSeMueve(p) ?? motivoHuracan(c, p);
   if (quieto) return { motivo: quieto };
   const seg = Math.floor(datos.segundos);
   const libres = movimientosLibres(p);
@@ -386,6 +389,8 @@ export function mover(
   }
   const queda = finalDeRuta(elementos, ruta);
   if (datos.sumergirse && !enAgua(c, queda)) return { motivo: `Ahí no hay agua: ${p.nombre} no se puede sumergir.` };
+  const lejos = motivoLejosDelDueño(c, p, queda);
+  if (lejos) return { motivo: lejos };
   const desde = p.pos;
   p.pos = queda;
   p.segundosMovidos = (p.segundosMovidos ?? 0) + seg;
@@ -481,6 +486,8 @@ const quietaPorVariante = (nombre: string) => /karorisora/i.test(nombre); // Kya
 /** Por qué no puede moverse ahora (inmovilizado, atrapado, una técnica suya), o null. */
 export function motivoNoSeMueve(p: Participante): string | null {
   if (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || abrazoDe(p)) return `${p.nombre} está atrapado o inmovilizado: no se puede mover.`;
+  const piedra = motivoDePiedra(p);
+  if (piedra) return piedra;
   const sin = p.efectos.find((e) => e.nombre === SIN_MOVERSE);
   if (sin) return `${p.nombre} no puede moverse todavía (${sin.tecnica}), aunque sí atacar.`;
   if (p.efectos.some((e) => e.nombre === APLASTADO || e.nombre === PARALIZADO)) return motivoInmovilizado(p);
@@ -520,6 +527,8 @@ export function moverPJ(c: Combate, punto: Punto, rng?: Aleatorio): { motivo: st
   const p = c.participantes.find((x) => x.esPJ);
   if (!p?.pos) return { motivo: "Tu personaje no está colocado en el escenario." };
   if (p.vida <= 0) return { motivo: "Estás inconsciente." };
+  const manda = motivoControlado(p);
+  if (manda) return { motivo: manda };
   // Atrapado: el destino queda para cuando se libere este turno (Ivan, 20-12-2026).
   const siSeLibera = puedeLiberarse(p);
   const porSegundo = metrosPorSegundo(p);
@@ -617,7 +626,7 @@ export function velocidadEnVuelo(e: EfectoCalculado): number | null {
 }
 
 /** Vuela quien mantiene una técnica de vuelo. */
-export const enVuelo = (p: Participante): boolean => p.mantenidas.some((m) => (m.efectos ?? []).some((e) => velocidadEnVuelo(e) !== null));
+export const enVuelo = (p: Participante): boolean => !!p.invocacion?.vuela || p.mantenidas.some((m) => (m.efectos ?? []).some((e) => velocidadEnVuelo(e) !== null));
 
 /** Requisitos de posición de la ficha de la técnica («Solo en vuelo»). */
 export function motivoRequisito(p: Participante, requisito: string | undefined, nombre: string): string | null {

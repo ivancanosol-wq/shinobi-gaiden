@@ -252,6 +252,18 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   DOKA201E: { radio: 12.5 },
   DOKA301E: { radio: 50, usuario: true },
   NAGA302E: { rango: 35, linea: 10 },
+  // Sin metros en su texto: la escala por nivel de Ivan (combate/cuerpo-ajeno.ts y seres.ts).
+  NAGA301E: { rango: 25 },
+  NAGA103E: { rango: 40 },
+  NAGA201E: { rango: 20 },
+  KUJA301E: { rango: 30 },
+  IZUN302E: { cuerpo: true },
+  SHII103E: { rango: 40 },
+  SHII301E: { variantes: { Kikazaru: { cuerpo: true }, Iwazaru: { cuerpo: true } } },
+  SHII303E: { rango: 30 },
+  SUZU302E: { rango: 30 },
+  EMAK201E: { rango: 25 },
+  EMAK302E: { rango: 40 },
   // Hakurai y Amane Dachi: el golpe, o su chakra como proyectil (escala por nivel aprobada por Ivan: nivel 4, 30 m).
   RAKA302E: { variantes: { "impacto directo": { cuerpo: true }, distancia: { rango: 30 }, patada: { cuerpo: true }, "cuchilla de chakra": { rango: 30 } } },
   KUJA101E: { rango: 20 },

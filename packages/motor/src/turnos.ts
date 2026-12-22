@@ -49,7 +49,10 @@ import {
   finDeTrayectorias,
   ataquesContraPJ,
   esquivaEnElSitio,
-  MOVIMIENTOS,
+  movimientosMaximos,
+  esControl,
+  fueraPorSello,
+  motivoControlado,
   motivoSinDefensa,
   movimientosLibres,
   movimientosSinGastar,
@@ -77,7 +80,7 @@ import {
 /** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
 export function esOfensiva(t: TecnicaLanzada): boolean {
   if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI].includes(t.id)) return false;
-  return dañoDe(t) > 0 || esOfensivaDeBabosa(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
+  return dañoDe(t) > 0 || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 
 /**
@@ -169,10 +172,12 @@ export function motivoFin(c: Combate): string | null {
   if (pj?.escapado) return `${pj.nombre} ha escapado.`;
   // Las invocaciones no sostienen un bando: caen con su invocador.
   const luchan = c.participantes.filter((p) => !p.invocador);
+  // La estatua y el sellado en un lienzo cuentan como caídos (cuerpo-ajeno.ts).
+  const sigue = (p: Participante) => enCombate(p) && !fueraPorSello(p);
   const rivales = luchan.filter((p) => !delBandoPJ(c, p));
   const suyos = luchan.filter((p) => delBandoPJ(c, p));
-  if (rivales.length && rivales.every((p) => !enCombate(p))) return "Todos los rivales han caído o huido.";
-  if (suyos.length && suyos.every((p) => !enCombate(p))) return `${pj?.nombre ?? "El PJ"} y su bando han caído.`;
+  if (rivales.length && rivales.every((p) => !sigue(p))) return "Todos los rivales han caído o huido.";
+  if (suyos.length && suyos.every((p) => !sigue(p))) return `${pj?.nombre ?? "El PJ"} y su bando han caído.`;
   return null;
 }
 
@@ -346,7 +351,7 @@ export function panelCombate(c: Combate): PanelCombate {
       ...(suyo ? { vida: { actual: p.vida, max: p.vidaMax }, chakra: { actual: p.chakra, max: p.chakraMax } } : {}),
       aspecto: aspectoDe(p),
       ...(suyo && (!p.invocador || !!p.invocacion?.jefe) ? { acciones: { usadas: p.acciones ?? 0, max: accionesMaximas(p), ...(p.accionExtra ? { extra: p.accionExtra } : {}) } } : {}),
-      ...(suyo ? { movimiento: { usadas: MOVIMIENTOS - movimientosSinGastar(p), max: MOVIMIENTOS, ...(p.segundosPerdidos ? { paraMoverse: movimientosLibres(p) } : {}) } } : {}),
+      ...(suyo ? { movimiento: { usadas: movimientosMaximos(p) - movimientosSinGastar(p), max: movimientosMaximos(p), ...(p.segundosPerdidos ? { paraMoverse: movimientosLibres(p) } : {}) } } : {}),
       defensas,
       mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
@@ -421,7 +426,7 @@ function mapaPanel(c: Combate): MapaPanel {
             ...(enVuelo(pj) ? { vuela: true } : {}),
             porSegundo: metrosPorSegundo(pj),
             segundos: movimientosLibres(pj),
-            ...(motivoNoSeMueve(pj) || motivoHuracan(c, pj) || estaInconsciente(pj) ? { motivo: motivoNoSeMueve(pj) ?? motivoHuracan(c, pj) ?? "Estás inconsciente." } : {}),
+            ...(motivoControlado(pj) || motivoNoSeMueve(pj) || motivoHuracan(c, pj) || estaInconsciente(pj) ? { motivo: motivoControlado(pj) ?? motivoNoSeMueve(pj) ?? motivoHuracan(c, pj) ?? "Estás inconsciente." } : {}),
             ...(!estaInconsciente(pj) && puedeLiberarse(pj) ? { liberable: true } : {}),
             ...(c.destinoPJ ? { destino: c.destinoPJ } : {}),
           },

@@ -1,4 +1,5 @@
 /** Combate: preparar (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { motivoCuerpoAjeno } from "./cuerpo-ajeno.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -276,6 +277,8 @@ export function motivoInmovilizado(p: Participante, naturaleza?: string): string
   if (veneno) return `${p.nombre} está paralizado por el veneno de ${veneno.tecnica}: este turno no puede moverse ni actuar, salvo que lo curen.`;
   const presa = presaDe(p);
   if (presa) return `${p.nombre} está apresado por ${presa.tecnica ?? "un agarre"}: no puede moverse ni actuar. ${comoSeSuelta(presa)}`;
+  const ajeno = motivoCuerpoAjeno(p, naturaleza);
+  if (ajeno) return ajeno;
   const x = inmovilizacion(p);
   return x ? `${p.nombre} está inmovilizado (Inmovilización ${x}): no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (normas 13.8 y 14).` : null;
 }
@@ -385,7 +388,7 @@ export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valor
  * - «campo»: a todos los que luchan, los turnos que diga la técnica (Shakufu).
  * Solo suma a técnicas que hacen daño; con «resiste», también (o solo) Resistencia a las que defienden.
  */
-export type ClaseBono = "golpe blanco" | "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "hyōton" | "genjutsu" | "todos" | "ofensivas" | "clan" | "bastón" | "veneno";
+export type ClaseBono = "golpe blanco" | "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "hyōton" | "genjutsu" | "todos" | "ofensivas" | "clan" | "bastón" | "veneno" | "con chakra";
 export type ParaBono = "propio" | "aliados" | "quien" | "campo";
 export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?: number; resiste?: "tambien" | "solo" }[] = [
   { re: /^de dano (a taijutsu( y golpes blancos)?|a golpes? (blancos|basicos?)( y taijutsus)?)$/, a: "taijutsu", para: "propio" },
@@ -411,6 +414,8 @@ export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; t
   { re: /^de dano de aliados$/, a: "todos", para: "aliados" },
   { re: /^de dano en las proximas \d+ ofensivas$/, a: "ofensivas", para: "aliados" },
   // Henge: Kongōnyoi (INMO001R): los golpes con el bastón que empuña. Enjō Nōryoku (INSA203E): la siguiente técnica de veneno del turno.
+  // Niji Shutsugen (HYOT303E): el siguiente jutsu que gaste Chakra, ataque o defienda.
+  { re: /^de dano o resistencia al siguiente jutsu$/, a: "con chakra", para: "aliados", usos: 1, resiste: "tambien" },
   { re: /^de dano del baston$/, a: "bastón", para: "propio" },
   { re: /^de dano extra$/, a: "veneno", para: "propio", usos: 1, turnos: 1 },
   // Aceite de las salamandras: el Katon que se combina con él este turno sube su daño (una vez).
@@ -459,6 +464,8 @@ export function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string, p?: Part
       return modoArmaDe(t) === "empuñada";
     case "veneno":
       return !!p && esDeVeneno(p, t);
+    case "con chakra":
+      return (t.coste ?? 0) > 0 && !/^SER:/.test(t.id);
     case "clan":
       return arbolDeId(t.id) === arbolDeId(de);
     default:

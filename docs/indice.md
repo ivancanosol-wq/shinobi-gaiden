@@ -302,6 +302,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 22 de diciembre (ceniza de los Sarutobi):** Haisekishō por el motor: nube de humo delante, sin daño al lanzarla; explota con un Katon, una explosión o el chasquido; Fūjin No Jutsu y Honō No Renkei, como variantes (normas 13.11).
 
+**Decisión del 22 de diciembre (once técnicas raras de clanes de NPC):** petrificaciones, control mental, extremidades incapaces, seres creados, Youkai, Kai Denpa, Koshi Tandan, Niji Shutsugen y Saibou Haishutsu, por el motor (normas 14).
+
 **Decisión del 22 de diciembre (más técnicas de clanes de NPC):** Rakanken, Shishi Gekko, Bakuonpa, Nagai Kugi, Suto Rakki y Houshoku Bakemono, Koya Kahi, Tenrou, Butou-Ka, Sousai No Ne, animales pequeños de tinta y Kakusei Seikaku, por el motor (normas 14).
 
 **Decisión del 22 de diciembre (mecánicas de NPC, Ivan):** los agarres de NPC usan la comparativa de su texto; coste extra de Chakra; Nekomata Mode da Vida y Chakra por golpe; materiales de Dōka y clima de los Otenki, también extremo (normas 14).

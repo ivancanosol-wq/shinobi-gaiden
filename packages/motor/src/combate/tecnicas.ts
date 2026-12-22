@@ -1,5 +1,7 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { aliadosDeTecnica, avisoDeTenrou, lanzarDeClanNPC } from "./clanes-npc.js";
+import { motivoOlvidada } from "./cuerpo-ajeno.js";
+import { crearSeres, motivoSoloArbol } from "./seres.js";
+import { aliadosDeTecnica, avisoDeTenrou, cederEnergia, lanzarDeClanNPC } from "./clanes-npc.js";
 import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
 import { CENIZA, HONO, crearCeniza, prestarCeniza, vientoYCeniza } from "./ceniza.js";
 import { DOKA, aplicarMaterial, evadirComoPapel, esOrdenDelTerreno, turnoDelTerreno } from "./materiales.js";
@@ -47,6 +49,10 @@ export function motivoDesarmado(p: Participante, arma: string | undefined): stri
 }
 
 export function motivoCooldown(p: Participante, id: string): string | null {
+  const olvidada = motivoOlvidada(p, id);
+  if (olvidada) return olvidada;
+  const soloSuyas = motivoSoloArbol(p, id);
+  if (soloSuyas) return soloSuyas;
   const c = p.cooldowns[id] ?? 0;
   return c > 0 ? `${p.nombre} tiene esa técnica en cooldown (${c} turno${c > 1 ? "s" : ""}, normas 13.1).` : null;
 }
@@ -282,6 +288,8 @@ export function registrarTecnica(
     ...soltarMurcielagos(p, t),
     ...ponerCascabeles(opciones.combate, p, t),
     ...invocarOsoFantasma(opciones.combate, p, t),
+    ...crearSeres(opciones.combate, p, t, !!opciones.porTurno, opciones.aliados),
+    ...cederEnergia(p, t),
     ...mojarTerreno(opciones.combate, t),
     ...hacerseGoma(p, t),
     ...cambiarClima(opciones.combate, p, t),

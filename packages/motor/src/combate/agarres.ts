@@ -10,11 +10,14 @@
  *   turno dura lo que el agarre.
  * - Kakusei Seikaku (DOKA301E, atrapar): Fuerza contra Control de Chakra +20.
  * - Yukinadare (OTEN202E, encerrar): solo rompiendo la nieve.
+ * - Koshi Tandan (EMAK302E): solo rompiendo el lienzo. Kamu (KUJA003R) e Iwazaru (SHII301E): Fuerza
+ *   contra Control de Chakra; se sueltan solos a los 2 turnos (seres.ts).
  * Lo que se puede romper lleva su Resistencia en `vida`: objetivo «presa de X».
  */
 import { calcularFormula } from "../pasivas.js";
 import { conPendiente, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
 import { aplicarEfecto, liberar, type ResultadoAtaque } from "./ataque.js";
+import { PETRIFICADO, motivoNoSeLibera, romperPiedra } from "./cuerpo-ajeno.js";
 import { materialDe } from "./materiales.js";
 import { dañoDe } from "./medidores.js";
 import { noLlega, posicionEntre } from "./posiciones.js";
@@ -33,6 +36,11 @@ export const AGARRES: Record<string, Agarre> = {
   DOKA301E: { atacante: "CCK" },
   KUJA201E: { atacante: "CCK", resistencia: "CCKx1" },
   OTEN202E: { resistencia: "CCKx1" },
+  // Koshi Tandan (cuerpo-ajeno.ts): sellado en el lienzo; solo desde fuera.
+  EMAK302E: { resistencia: "CCKx1" },
+  // Kamu de la bestia Kujaku e Iwazaru (seres.ts): dos turnos como mucho.
+  "SER:KUJA003R:KAMU": { atacante: "CCK" },
+  SHII301E: { atacante: "CCK" },
 };
 
 export const presaDe = (p: Participante): EfectoActivo | undefined => p.efectos.find((e) => e.nombre === "Inmovilización" && !!e.origen && !!AGARRES[e.origen]);
@@ -56,6 +64,7 @@ export function apresar(atq: Participante, obj: Participante, t: TecnicaLanzada,
       x.turnos = null;
       x.mientras = "Inmovilización";
     }
+  if (e.turnos !== null) for (const x of obj.efectos) if (x.nombre === "Daño por Turno" && r.efectos.includes(x)) x.mientras = "Inmovilización";
   const asfixia = t.id === "NAGA002R" && t.nivel >= 3;
   if (asfixia) {
     obj.efectos = obj.efectos.filter((x) => !(x.nombre === "Reducción de Fuerza" && x.origen === t.id));
@@ -74,7 +83,7 @@ export function comoSeSuelta(e: EfectoActivo): string {
 /** Por qué no vale este intento de liberarse, o null. */
 export function motivoLiberarse(a: Participante, o: Participante): string | null {
   const e = presaDe(o);
-  if (!e) return null;
+  if (!e) return motivoNoSeLibera(o);
   if (e.lanzador !== a.nombre) return `A ${o.nombre} lo tiene apresado ${e.lanzador}: pásalo como atacante.`;
   return e.compara ? null : `${o.nombre} no puede liberarse solo de ${e.tecnica}. ${comoSeSuelta(e)}`;
 }
@@ -112,7 +121,8 @@ export function atacarPresa(
     const daño = dañoDe(t);
     x.presa.vida = Math.max(0, x.presa.vida! - daño);
     const rota = x.presa.vida <= 0;
-    if (rota) liberar(x.dentro);
+    if (rota && x.presa.nombre === PETRIFICADO) romperPiedra(x.dentro);
+    else if (rota) liberar(x.dentro);
     return { resumen: `${t.nombre} golpea lo que retiene a ${x.dentro.nombre} (${x.presa.tecnica}) con ${daño} de daño: ${rota ? "se rompe y queda libre" : `le quedan ${x.presa.vida} de Resistencia`}.`, ...nada };
   });
 }

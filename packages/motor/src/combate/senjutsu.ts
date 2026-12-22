@@ -40,6 +40,7 @@ export function pagarChakra(p: Participante, coste: number): void {
     resto -= deReserva;
   }
   p.chakra = Math.max(0, p.chakra - resto);
+  if (p.chakraEsVida) p.vida = Math.min(p.vida, p.chakra); // el ente de Youkai (seres.ts)
   quemarPorChakra(p, coste);
 }
 

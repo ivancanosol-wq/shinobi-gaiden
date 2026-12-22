@@ -54,6 +54,10 @@ import {
   extraPorUso,
   motivoAbura,
   motivoNieve,
+  KIOKU,
+  creaSeres,
+  motivoNiji,
+  motivoSer,
   motivoClima,
   costeEnCombate,
   DOKU_HEIKI,
@@ -263,7 +267,7 @@ function aliadosDe(combate: Combate | null, v: unknown): Participante[] | undefi
 }
 
 const DESCRIPCION_CANTIDAD =
-  'Técnicas «por Enjambre», «por Clon» o «por Senbon»: cuántos manda (el motor multiplica el daño y el Chakra, sin pasar del máximo de su ficha). Técnicas que cobran por abeja, esfera, globo, sol, red, haz, flecha, columna o serie: cuántas manda (el motor cobra cada una). Si el daño es «repartido», es el total; si no, cada una es un golpe aparte con todo el efecto: resolver_ataque una vez por cada una, y el objetivo se defiende de cada una. Otras de «Daño repartido entre…»: entre cuántos blancos lo reparte. Gordura (jutsu Akimichi) o Hidratación («por Punto de Hidratación») que invierte: el motor la gasta. Si no lo pasas, 1.';
+  'Técnicas «por Enjambre», «por Clon» o «por Senbon»: cuántos manda (el motor multiplica el daño y el Chakra, sin pasar del máximo de su ficha). Técnicas que cobran por abeja, esfera, globo, sol, red, haz, flecha, columna o serie: cuántas manda (el motor cobra cada una). Si el daño es «repartido», es el total; si no, cada una es un golpe aparte con todo el efecto: resolver_ataque una vez por cada una, y el objetivo se defiende de cada una. Otras de «Daño repartido entre…»: entre cuántos blancos lo reparte. Gordura (jutsu Akimichi) o Hidratación («por Punto de Hidratación») que invierte: el motor la gasta. Kujaku Youkai (KUJA303E): el Chakra que sella. Si no lo pasas, 1.';
 
 const DESCRIPCION_BLANCOS =
   'Solo si reparte lo que manda entre varios blancos: cuántos blancos (el motor divide el daño; llama a resolver_ataque con cada uno). Si no lo pasas, todo va a uno.';
@@ -283,6 +287,12 @@ function aplicarCantidad(
   /** Con mapa, varios proyectiles van en cono y el motor reparte según a quién llegan (Ivan, 22-12-2026). */
   enMapa = false,
 ): string | null {
+  // Youkai (KUJA303E): cuesta lo que se selle.
+  if (t.tecnica.id === 'KUJA303E') {
+    if (v === undefined || v === null || entero(v, 'cantidad') < 1) throw new ErrorHerramienta('Di en «cantidad» cuánto Chakra sella en el suelo: es el Chakra y la Vida que tendrá el ente.');
+    uso.chakra = entero(v, 'cantidad');
+    return `${uso.chakra} de Chakra sellado`;
+  }
   const cono = enMapa && !sinCono(t.tecnica.id);
   const cantidad = v === undefined || v === null ? 1 : entero(v, 'cantidad');
   if (cantidad < 1) throw new ErrorHerramienta('«cantidad» tiene que ser 1 o más.');
@@ -336,6 +346,7 @@ function aplicarCantidad(
     if (uso.efectos.some((x) => x.valor !== null && /^de da(ñ|n)o\b/i.test(x.tipo))) {
       if (blancos > cantidad) throw new ErrorHerramienta(`Manda ${cantidad}: no pueden ir a ${blancos} blancos.`);
       uso.golpes = cantidad;
+      if (creaSeres(t.tecnica.id)) return `${cantidad} a la vez`;
       if (t.tecnica.id === DOKU_HEIKI) return `${cantidad} arma${cantidad > 1 ? 's' : ''} de veneno: se usan después con «objetos»`;
       return cantidad > 1
         ? `${cantidad} × ${nombre}: el efecto es el de cada una; ${cono ? 'si son proyectiles van en cono (centro) y solo cuentan las que le llegan a cada uno; ' : ''}resolver_ataque ${cantidad} veces, una por cada una, ${blancos > 1 ? `repartidas entre ${blancos} blancos` : 'al mismo objetivo o a varios'}, con su propia defensa. Las mejoras de Daño van solo en el primer golpe que resuelvas: si el jugador dice cuál las lleva, resuelve ese primero; si no, eliges tú`
@@ -379,6 +390,11 @@ export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: stri
   const rasgo = t0.datos.arrojadiza;
   const proyectil = rasgo === true || (!!rasgo && typeof v === 'string' && normalizar(v) === normalizar(rasgo));
   const t = proyectil ? { ...t0, proyectil } : t0;
+  // Kioku (SHII103E): la variante es la técnica que hace olvidar.
+  if (t.tecnica.id === KIOKU) {
+    if (typeof v !== 'string' || !/^[a-z]{4}\d{3}[a-z]$/i.test(v.trim())) throw new ErrorHerramienta(`«${t.tecnica.nombre}» hace olvidar una técnica: pasa su ID en «variante».`);
+    return { ...t, variante: v.trim().toUpperCase() };
+  }
   const variantes = variantesDe(t.efecto);
   if (!variantes.length) return t;
   if (typeof v !== 'string' || !v.trim()) throw new ErrorHerramienta(`«${t.tecnica.nombre}» tiene variantes: ${variantes.join(', ')}. Pasa la que usa en «variante».`);
@@ -847,7 +863,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -974,7 +990,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           mejoras: { type: 'array', items: { type: 'integer' } },
           numeros: ESQUEMA_NUMEROS,
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
-          variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…) o si la ficha dice «Arrojadiza (forma)». Haisekishō: «Fūjin No Jutsu» u «Honō No Renkei», como en usar_tecnica.' },
+          variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…) o si la ficha dice «Arrojadiza (forma)». Haisekishō: «Fūjin No Jutsu» u «Honō No Renkei», como en usar_tecnica. Kioku (SHII103E): el ID de la técnica que hace olvidar.' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): gasta 1 acción, la de lanzarla.' },
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
@@ -1088,7 +1104,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante);
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados));
         if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);

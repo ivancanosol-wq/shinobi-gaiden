@@ -69,6 +69,7 @@ export function nombreDeUnidad(costeTexto: string): string | null {
  * mayor dominio», el máximo con dominio.
  */
 export const MAXIMO_DE_LA_TECNICA: Record<string, number> = {
+  NAGA202E: 2, // Aokuchinawa: «hasta 2 serpientes»
   NAGA201E: 4, // Hebikimo: dos serpientes, «4 desde el nivel 3» (maximoDeLaTecnica)
   KAZA203E: 3, // Yōgan Gurōbu: «lanza 3 globos»
   ARAS003R: 5, // Neonraito: «hasta cuatro esferas (cinco con mayor dominio)»

@@ -15,13 +15,15 @@
  * es la Lesión del motor.
  */
 import type { EfectoCalculado } from "../pasivas.js";
-import { aplicarEfecto, perderVida, quitarEfecto, RESTA_LESION, type ResultadoAtaque } from "./ataque.js";
+import { aplicarEfecto, estaInconsciente, perderVida, quitarEfecto, RESTA_LESION, type ResultadoAtaque } from "./ataque.js";
 import { ILUSION, salirDeIlusion } from "./babas.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { esNinjutsu } from "./comparativas.js";
+import { anularIlusiones } from "./cuerpo-ajeno.js";
 import { dañoDe } from "./medidores.js";
 import { distanciaPlana } from "./posiciones.js";
 import { atributosEnCombate, delBandoPJ, ganaComparativa, normal, valorDe } from "./preparar.js";
+import { aliadosDeGenbusou } from "./seres.js";
 import { modoArmaDe } from "./resistencias.js";
 import { desactivarMantenida } from "./tecnicas.js";
 
@@ -58,6 +60,10 @@ export const COSTE_RAKANKEN = FORMAS_RAKAN.map((f) => `25 de Chakra (${f.nombre}
 
 /** Butou-Ka: «un aliado baila siempre al son». El primero que nombre el narrador o, si no, el primero de su bando. */
 export function aliadosDeTecnica(c: Combate | undefined, p: Participante, t: TecnicaLanzada, aliados?: Participante[]): Participante[] | undefined {
+  // Genbusou Kyoku refuerza a los Doki de quien toca (seres.ts).
+  const doki = aliadosDeGenbusou(c, p, t);
+  if (doki) return doki;
+  if (t.id === NIJI) return [(aliados ?? []).find((x) => x !== p) ?? p];
   if (t.id !== "SHII002R") return aliados;
   const uno = (aliados ?? (c?.participantes ?? []).filter((x) => !x.escapado && delBandoPJ(c!, x) === delBandoPJ(c!, p))).find((x) => x !== p);
   if (!uno) t.efectos = [];
@@ -88,6 +94,7 @@ function anularGenjutsus(c: Combate): string[] {
   for (const p of c.participantes) {
     const ilusion = p.efectos.find((e) => e.nombre === ILUSION);
     if (ilusion) notas.push(salirDeIlusion(p) ?? `${p.nombre} sale de ${ilusion.tecnica}`);
+    notas.push(...anularIlusiones(p));
     if (p.clones && !p.clones.barro) {
       notas.push(`Se desvanecen los clones ilusorios de ${p.nombre}`);
       delete p.clones;
@@ -178,6 +185,54 @@ export function avisoDeTenrou(p: Participante): string[] {
   delete p.selloTenrou;
   return daño ? [`El sello de Tenrou quema a ${p.nombre} por usar Chakra: ${daño} de Daño (${p.vida} / ${p.vidaMax} PV)`] : [];
 }
+
+// ---- Niji Shutsugen ----
+
+const NIJI = "HYOT303E";
+const ALTAR = "HYOT302E";
+/** «Con el altar en el campo, potencia otro jutsu del usuario o de un aliado a menos de 5 m». */
+export function motivoNiji(c: Combate, p: Participante, id: string, aliados?: Participante[]): string | null {
+  if (id !== NIJI) return null;
+  if (!c.participantes.some((x) => delBandoPJ(c, x) === delBandoPJ(c, p) && x.efectos.some((e) => e.origen === ALTAR))) return "Niji Shutsugen necesita el altar Niji Saidan (HYOT302E) en el campo.";
+  const a = (aliados ?? []).find((x) => x !== p);
+  if (!a) return null;
+  if (delBandoPJ(c, a) !== delBandoPJ(c, p)) return `${a.nombre} no es aliado de ${p.nombre}.`;
+  const d = a.pos && p.pos ? distanciaPlana(a.pos, p.pos) : 0;
+  return d > 5.05 ? `${a.nombre} está a ${Math.round(d * 10) / 10} m: Niji Shutsugen solo llega a un aliado a menos de 5 m.` : null;
+}
+
+// ---- Saibou Haishutsu ----
+
+const SAIBOU = "TENB301E";
+const SAIBOU_KYUOIN = "TENB302E";
+const SIN_ENERGIA = "Energía vital cedida";
+/** Cede 50 PV y 10 de cada estadística (sin bajar de 1) hasta que la recupere con Saibou Kyuoin. */
+export function cederEnergia(p: Participante, t: TecnicaLanzada): string[] {
+  const previa = p.efectos.find((e) => e.nombre === SIN_ENERGIA);
+  if (t.id === SAIBOU_KYUOIN && previa) {
+    quitarEfecto(p, previa);
+    p.efectos = p.efectos.filter((e) => e !== previa);
+    return [`${p.nombre} recupera su energía vital: vuelven sus estadísticas`];
+  }
+  if (t.id !== SAIBOU) return [];
+  perderVida(p, valorDe(t.efectos, /^de vida cedida$/));
+  if (previa) return [`${p.nombre} cede su carne: ${p.vida} / ${p.vidaMax} PV`];
+  const n = valorDe(t.efectos, /^de estadisticas cedidas$/);
+  const aumento = Object.fromEntries(Object.entries(p.cuerpoActual).map(([k, v]) => [k, -Math.max(0, Math.min(n, v - 1))]));
+  for (const [k, v] of Object.entries(aumento)) p.cuerpoActual[k as keyof typeof p.cuerpoActual] += v;
+  p.efectos.push({ nombre: SIN_ENERGIA, valor: n, nivel: null, turnos: null, origen: t.id, tecnica: t.nombre, aumento });
+  return [`${p.nombre} cede su carne: ${p.vida} / ${p.vidaMax} PV y −${n} en cada estadística (sin bajar de 1) hasta que recupere su energía vital con Saibou Kyuoin`];
+}
+/** Cura a otro que no esté caído. */
+export function motivoCuraSaibou(u: Participante, o: Participante): string | null {
+  if (u.ultima?.id !== SAIBOU) return null;
+  if (u === o) return `${u.ultima.nombre} pasa la carne de ${u.nombre} a otro: no se cura a sí mismo.`;
+  if (estaInconsciente(o)) return `${u.ultima.nombre} no sirve con ${o.nombre} caído.`;
+  const d = u.pos && o.pos ? distanciaPlana(u.pos, o.pos) : 0;
+  return d > 2.05 ? `${o.nombre} está a ${Math.round(d * 10) / 10} m: ${u.nombre} tiene que tocarlo (2 m).` : null;
+}
+/** «Cierra heridas graves». */
+export const cierraGraves = (t: TecnicaLanzada | null | undefined): boolean => t?.id === SAIBOU;
 
 // ---- Koya Kahi ----
 

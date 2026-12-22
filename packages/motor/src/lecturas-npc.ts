@@ -63,6 +63,32 @@ export const EFECTO_NPC: Record<string, string> = {
   EMAK001R: `[MCCKx1] de Velocidad - ${VISION_CIEGO} de Reducción de Visión (1 turno)`,
   EMAK101B: "[CCK/2] de Daño - [MCCKx1] de Sangrado (Hiru) - 200 de Metros de rastreo (Nezumi) - 2000 de Metros de comunicación (Sakana)",
   EMAK102E: "[CCKx1] de Daño - [MCCKx1] de Daño - [MCCKx1] de Lesión - [MCCKx1] de Radio",
+  // Mandan en el cuerpo o la mente de otro (combate/cuerpo-ajeno.ts; Ivan, 22-12-2026).
+  NAGA301E: "1 de Petrificación ilusoria",
+  NAGA302E: "1 de Petrificación",
+  NAGA103E: "2 de Turnos de control mental",
+  KUJA301E: "1 de Cuerpo movido",
+  IZUN302E: "1 de Posesión",
+  SHII103E: "1 de Técnica olvidada",
+  SUZU302E: "1 de Dolor compartido",
+  EMAK302E: "[MCCKx1] de Velocidad - 0 de Inmovilización",
+  NAGA201E: "[CCK/2] de Daño - 1 de Brazo incapacitado (Brazo) - [CCK/2] de Daño - 1 de Pierna incapacitada (Pierna)",
+  // Seres con su Vida y sus golpes en el combate (combate/seres.ts).
+  EMAK002R: "[CCKx1] de Vida del ser - [CCKx1] de Daño del ser",
+  EMAK003R: "140 de Vida del ser - [CCKx1] de Daño del ser",
+  EMAK301E: "[CCKx1,5] de Vida del ser - [CCKx1] de Daño del ser",
+  SHII003R: "[CCKx1] de Vida del ser",
+  KUJA003R: "[CCKx1] de Daño del ser (Kemono) - [CCKx1] de Daño del ser - [CCKx1] de Vida del ser (Gou)",
+  KUJA302E: "[CCKx2] de Daño del ser",
+  NAGA202E: "[CCKx1] de Vida del ser - [CCKx1,5] de Daño del ser - [MCCKx1] de Reducción del ser",
+  SHII301E: "[CCKx1] de Resistencia (Mizaru) - [CCKx1] de Daño - [MCCKx1] de Parálisis 2 turnos (Kikazaru) - 0 de Inmovilización 2 turnos - [CCK/2] de Daño por Turno 2 turnos (Iwazaru)",
+  SHII302E: "[MCCKx1] de Daño de Aliados - [MCCKx1] de Resistencia de los Doki",
+  KUJA303E: "1 de Ente sellado",
+  EMAK201E: "[CCKx1] de Daño - [MCCKx1] de Velocidad", // diez leones que corren: un ataque más rápido
+  KUJA203E: "[CCK/2] de Daño - 5 de Daño", // «con +10 de Control de Chakra»
+  // El altar de Yukigakure y la carne de los Tenbin (combate/clanes-npc.ts).
+  HYOT303E: "[CCKx1,5] de Daño o Resistencia al siguiente jutsu",
+  TENB301E: "[MCCKx3] de Curación - 50 de Vida cedida - 10 de Estadísticas cedidas",
   // Varias formas, cada una con su coste: variantes (patrón 6).
   RAKA302E: "[CCKx1,5] de Daño (impacto directo) - [CCK/2] de Daño (distancia) - [CCKx2] de Daño y Lesión grave (patada) - [CCKx2] de Daño y Lesión grave (cuchilla de chakra)",
   KUJA001R: "[CCK/2] de Daño (Normal) - [CCKx1] de Daño (Más poder)",
@@ -85,6 +111,9 @@ const COSTE_NPC: Record<string, string> = {
   SUZU102E: "50 / 45 de Chakra",
   SUZU103E: "75 / 80 de Chakra",
   HYOT301E: "75 / 70 de Chakra",
+  KUJA003R: "50 de Chakra (Kemono) · 40 de Chakra por turno (Kemono) · 65 de Chakra (Gou) · 50 de Chakra por turno (Gou)",
+  KUJA303E: "0 de Chakra", // más lo que selle, en «cantidad»
+  TENB301E: "0 de Chakra", // cuesta 50 de Vida
 };
 
 /**

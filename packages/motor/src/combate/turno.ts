@@ -1,4 +1,6 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { PETRIFICADO, cuerpoAjenoAlFinal } from "./cuerpo-ajeno.js";
+import { salirDelSello, seresAlFinal } from "./seres.js";
 import { climaAlFinal } from "./clima.js";
 import { avisoDeTenrou } from "./clanes-npc.js";
 import { segundosQuePierde } from "./aldea.js";
@@ -194,6 +196,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   }
   // Gamaguchi Shibari: daño, Velocidad y encierro a quien sigue en la carne (suelos.ts).
   avisos.push(...suelosAlFinal(c));
+  // Kai Denpa y la piedra de Nitari y Aikou Ishi (cuerpo-ajeno.ts).
+  avisos.push(...cuerpoAjenoAlFinal(c));
   for (const p of c.participantes) {
     // Lo ligado a una técnica mantenida acaba cuando su usuario deja de mantenerla (normas 14).
     const acaba = (x: EfectoActivo) =>
@@ -201,6 +205,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     for (const e of p.efectos.filter(acaba)) {
       if (e.nombre === "Píldora") avisos.push(...finDePildora(p, e));
       quitarEfecto(p, e);
+      if (e.nombre === "Inmovilización" || e.nombre === PETRIFICADO) p.atrapado = 0;
       if (e.nombre === ILUSION) {
         const sale = salirDeIlusion(p, true);
         if (sale) avisos.push(sale);
@@ -215,7 +220,9 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
   }
   avisos.push(...climaAlFinal(c));
+  avisos.push(...seresAlFinal(c));
   avisos.push(...retirarInvocaciones(c));
+  avisos.push(...salirDelSello(c));
   c.turno += 1;
   for (const p of c.participantes) delete p.sorpresa;
   // Bonos de escena: nieblas y humos, la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).
@@ -230,7 +237,8 @@ export function estadoCombate(c: Combate, verRivales = true): string {
   return c.participantes
     .map((p) => {
       const partes = [`${p.nombre}${p.esPJ ? " (PJ)" : ""}: ${p.vida}/${p.vidaMax} PV`];
-      if (p.invocador) partes.push(`invocación de ${p.invocador}${p.escudo ? `, Resistencia ${p.escudo}` : ""}`);
+      if (p.invocacion?.ser) partes.push(`ser de ${p.invocador}${p.invocacion.ordenes ? `, órdenes: ${p.invocacion.ordenes.join(", ")}` : ""}${p.invocacion.turnos ? `, le quedan ${p.invocacion.turnos} turnos` : ""}`);
+      else if (p.invocador) partes.push(`invocación de ${p.invocador}${p.escudo ? `, Resistencia ${p.escudo}` : ""}`);
       else if (p.esPJ || verRivales) partes.push(`${p.chakra}/${p.chakraMax} de Chakra`);
       if (p.esquiva) partes.push(`Esquiva nivel ${p.esquiva.nivel} (${p.esquiva.potencial} de potencial)`);
       if (p.bloqueo) partes.push(`Bloqueo ${p.bloqueo.resistencia}`);

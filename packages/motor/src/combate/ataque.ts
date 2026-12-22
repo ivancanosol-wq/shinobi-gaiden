@@ -36,6 +36,8 @@ import { babosaPara } from "./babosas.js";
 import { encenderCenizas, moverCeniza } from "./ceniza.js";
 import { atacarClon, objetivoClon } from "./clones.js";
 import { UNOS_SEGUNDOS, alAtravesar } from "./aldea.js";
+import { AIKOU, apuntarDolor, compartirDolor, estatuaDe, golpeEnCuerpoAjeno, motivoContraPiedra, motivoContraSuVida, motivoEspiritu, motivoSoloControl, PETRIFICADO, soltarPiedra } from "./cuerpo-ajeno.js";
+import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
 import { encimaDe } from "./ruta.js";
 import { quienGasta } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
@@ -174,9 +176,22 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       suma.set(SIN_RESISTENCIA, { nombre: SIN_RESISTENCIA, valor: e.valor, turnos: 3 });
       continue;
     }
-    if (t === "inmovilizacion") {
+    // Con «2 turnos» se suelta solo al acabar esos turnos enteros (Kamu, Iwazaru; seres.ts).
+    const inmo = /^inmovilizacion(?: (\d+) turnos?)?$/.exec(t);
+    if (inmo) {
       const previo = suma.get("Inmovilización");
-      suma.set("Inmovilización", { nombre: "Inmovilización", valor: (previo?.valor ?? 0) + e.valor, turnos: null });
+      suma.set("Inmovilización", { nombre: "Inmovilización", valor: (previo?.valor ?? 0) + e.valor, turnos: inmo[1] ? Number(inmo[1]) + 1 : null });
+      continue;
+    }
+    // Aikou Ishi y Hebikimo (cuerpo-ajeno.ts).
+    if (t === "petrificacion") {
+      suma.set(PETRIFICADO, { nombre: PETRIFICADO, valor: 1, turnos: null, reciente: true });
+      continue;
+    }
+    const miembro = /^(brazo incapacitado|pierna incapacitada)$/.exec(t);
+    if (miembro) {
+      const nombre = `${t[0]!.toUpperCase()}${t.slice(1)}`;
+      suma.set(nombre, { nombre, valor: 1, turnos: 3 });
       continue;
     }
     const [primera = "", ...resto] = t.split(/\s+/);
@@ -188,6 +203,9 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       nombre = { sangrado: "Sangrado", lesion: "Lesión", confusion: "Confusión", restriccion: "Restricción", paralisis: "Parálisis", bloqueo: "Bloqueo", mareo: "Mareo", infeccion: "Infección" }[primera]!;
       const macro = Object.keys(MACRO).find((m) => resto.includes(m));
       if (macro === "electro") turnos = 1; // normas 14: Electro, Parálisis 1 turno
+      // «de Sangrado 5 turnos»: lo que diga su texto.
+      const dura = / (\d+) turnos?$/.exec(t);
+      if (dura) turnos = Number(dura[1]);
     }
     if (!nombre) continue;
     const previo = suma.get(nombre);
@@ -247,6 +265,10 @@ export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = fals
       // Doku Outsu: otro disparo no alarga ni acorta la cuenta.
       if (p.efectos.some((x) => x.nombre === PARO)) return;
       break;
+    case PETRIFICADO:
+      // Otra onda no lo vuelve a empezar.
+      if (p.efectos.some((x) => x.nombre === PETRIFICADO)) return;
+      break;
     case APLASTADO:
       p.efectos = p.efectos.filter((x) => x.nombre !== APLASTADO);
       break;
@@ -297,6 +319,7 @@ export function quitarEfecto(p: Participante, e: EfectoActivo): void {
   const k = Object.entries(NOMBRE_CUERPO).find(([, n]) => e.nombre === `Reducción de ${n}`)?.[0] as keyof Cuerpo | undefined;
   if (k) p.cuerpoActual[k] = Math.min(p.cuerpo[k] + mejoraActual(p, k), p.cuerpoActual[k] + e.valor);
   if (e.aumento) moverAumento(p, e.aumento, -1);
+  quitarGenbusou(p, e.nombre, e.valor);
   // Kuroyuketsu (sangre.ts): el Chakra máximo vuelve; el Chakra, no.
   if (e.nombre === "Chakra máximo sellado") p.chakraMax += e.valor;
 }
@@ -325,7 +348,14 @@ export function estaInconsciente(p: Participante): boolean {
 /** Resta Vida. Con la Bendición de Miko Okage no baja de 1 (Ivan, 17-12-2026), salvo que ya estuviera a 0. */
 export function perderVida(p: Participante, cantidad: number): void {
   const suelo = p.vida > 0 && p.efectos.some((e) => e.nombre === "Bendición") ? 1 : 0;
+  const antes = p.vida;
+  // Las bestias y el dragón Kujaku aguantan choques, no puntos de Vida (seres.ts).
+  if (p.invocacion?.porGolpes && cantidad > 0) cantidad = 1;
   p.vida = Math.max(suelo, p.vida - Math.max(0, cantidad));
+  // Youkai: recibe el daño como pérdida de Chakra.
+  if (p.chakraEsVida) p.chakra = Math.min(p.chakra, p.vida);
+  // Kai Denpa: lo que pierde lo siente su víctima (cuerpo-ajeno.ts).
+  apuntarDolor(p, antes - p.vida);
 }
 
 export function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada, espalda = false, golpe = !!t): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta" | "dado" | "critico"> {
@@ -339,6 +369,12 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
   // Kuma Kutsemono (INOS102E): a un espíritu no le afectan (oso-fantasma.ts).
   const fantasma = !!t && atraviesaAlFantasma(p, t);
   if (fantasma) {
+    daño = 0;
+    efectos = [];
+  }
+  // La bestia Kujaku (seres.ts).
+  const arroja = !!t && inmuneAArrojadizas(p, t);
+  if (arroja) {
     daño = 0;
     efectos = [];
   }
@@ -460,7 +496,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
     ...(dado !== undefined ? { dado } : {}),
     ...(critico ? { critico } : {}),
-    ...(manta || amortiguado || babosa || lobo || yamata || fantasma || hadae?.frase ? { manta: [fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
+    ...(manta || amortiguado || babosa || lobo || yamata || fantasma || arroja || hadae?.frase ? { manta: [arroja ? `A ${p.nombre} no le hacen nada las armas arrojadizas sin chakra` : "", fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
   };
 }
 
@@ -564,7 +600,9 @@ export function resolverAtaque(
   // Sansei Ame: un Katon que toque la nube la enciende.
   const fuego = [encenderBabas(c, a, o, t, defensa), encenderCenizas(c, a, o, t, defensa === "choque", defensa !== "fuera_de_alcance", opciones.respuesta)].filter(Boolean).join(" ");
   const sigue = o.esPJ ? seguirPlan(c) : null;
-  const extra = [fuego, movido, sigue].filter(Boolean).join(" ");
+  // Kai Denpa, y la piedra de Aikou Ishi si acaba de caer quien la hizo.
+  const ajeno = [...compartirDolor(c), ...soltarPiedra(c), ...salirDelSello(c)].join(" ");
+  const extra = [fuego, movido, sigue, ajeno].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
 }
 
@@ -600,6 +638,14 @@ function resolverConReaccion(
   // Senpō: Hakkei (SPGT303E; Ivan, 20-12-2026): «Mitad de Daño a los Lados». Tras el objetivo,
   // quienes estén a 3 m o menos de él reciben, cada uno como golpe aparte, la mitad del Daño y nada más.
   const p = pendienteDe(c, a, opciones.tecnica);
+  // Bajo control, de piedra o sellado (cuerpo-ajeno.ts).
+  const lanzo = p?.tecnica ?? a.ultima;
+  // Lo que aún se carga (Doku Outsu, Koshi Tandan) no golpea hasta el turno siguiente.
+  if (a.carga && a.carga.id === a.ultima?.id) return { motivo: `${a.nombre} todavía prepara ${a.carga.nombre}: sale al empezar el turno siguiente.` };
+  const noVale = motivoContraSuVida(a, o) ?? motivoContraPiedra(o, lanzo, defensa) ?? (defensa === "ninguna" ? motivoSoloControl(lanzo ?? undefined) : null) ?? (a !== o && defensa !== "fuera_de_alcance" ? motivoEspiritu(a, lanzo) : null);
+  if (noVale) return { motivo: noVale };
+  const piedra = defensa !== "fuera_de_alcance" ? estatuaDe(o) : undefined;
+  if (piedra) return atacarPresa(c, nombreAtacante, { dentro: o, presa: piedra }, opciones);
   // Técnicas de área (Ivan, 20-12-2026: «que el motor sepa de dónde sale y adónde va»): solo
   // alcanzan a quien esté dentro de su Radio, desde el usuario («a su alrededor»), desde el
   // centro que dijo el narrador o, si no lo dijo, desde el primer objetivo.
@@ -980,6 +1026,8 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const sapo = caerSapo(atq, obj, r);
   // Agarres de los clanes de NPC y lo que chupa el Nekomata.
   const presa = apresar(atq, obj, t, r);
+  // Aikou Ishi, y los golpes que rompen Nitari Ishi o echan a Sunekosuri.
+  const ajeno = golpeEnCuerpoAjeno(atq, obj, t, r, perdida);
   const tenrou = marcarConTenrou(obj, t, r);
   const nekomata = drenar(atq, obj, r, perdida);
   // Iryo Kage Bushin: el clon que toca se deshace.
@@ -989,7 +1037,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const poza = dejarPoza(c, obj, t);
   if (poza) r.resumen = `${r.resumen} ${poza}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
-  const extra = [muertos, sangre, veneno, aceite, pactos, sapo, presa, tenrou, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
+  const extra = [muertos, sangre, veneno, aceite, pactos, sapo, presa, ajeno, tenrou, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1154,7 +1202,9 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
       return { motivo: `La Esquiva de ${obj.nombre} es de nivel ${obj.esquiva.nivel} y ${t.nombre} es de nivel ${nivelT}${masNivel ? " (Yokushi Gainen)" : t.hilo ? " (+1 por el hilo metálico)" : ""}: no puede esquivarla (normas 13.4).` };
     }
     // DEFE001R: cuesta el nivel actual de la Esquiva; un jutsu de nivel 0 cuesta 1. Normas 13.8: +1 con ventaja.
-    const coste = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) || ventajaPorPosicion(atq, t, pos) ? 1 : 0);
+    const costeNormal = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) || ventajaPorPosicion(atq, t, pos) ? 1 : 0);
+    // La onda de Aikou Ishi va más lenta: «velocidad −[MCCKx1]» (cuerpo-ajeno.ts).
+    const coste = t.id === AIKOU ? Math.max(1, costeNormal - 1) : costeNormal;
     // Ataque sigiloso que pasó inadvertido (Ivan, 18-12-2026): resta la diferencia de las tiradas
     // de Sigilo al potencial de Esquiva disponible contra ese golpe. Sustituye a la resta por Reducción de Visión.
     const sorpresa = obj.sorpresa?.de === atq.nombre ? obj.sorpresa.valor : 0;

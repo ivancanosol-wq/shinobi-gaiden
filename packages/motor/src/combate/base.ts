@@ -196,6 +196,8 @@ export interface EfectoActivo {
   reciente?: boolean;
   /** Mugon No Namekuji (babas.ts): la Velocidad que pierde al salir de la ilusión. */
   alSalir?: number;
+  /** Kioku (cuerpo-ajeno.ts): el ID de la técnica que ha olvidado. */
+  olvida?: string;
   /** Armas de veneno (Doku Heiki, pactos.ts): el veneno por turno de cada una. */
   dañoPorTurno?: number;
 }
@@ -365,6 +367,15 @@ export interface Participante {
   marca?: { valor: number; tecnica: string };
   /** Familia de su pacto de invocación, si tiene (para la herramienta de invocar). */
   pacto?: string;
+  /** Ya le ha tocado un jutsu Kujaku (Shihai No Enshuu, cuerpo-ajeno.ts). */
+  kujaku?: true;
+  /** Kai Denpa: lo que ha perdido y aún no han sentido sus víctimas (cuerpo-ajeno.ts). */
+  dolor?: number;
+  /** Youkai (seres.ts): el Chakra que tiene sellado para cuando caiga. */
+  sello?: { valor: number; tecnica: string };
+  /** El ente del sello: el Chakra es su Vida y solo tiene técnicas de este árbol. */
+  chakraEsVida?: true;
+  soloArbol?: string;
 }
 
 export type ModoSennin = "inicial" | "imperfecto" | "perfecto";

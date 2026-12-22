@@ -180,14 +180,15 @@ export function tieneCuracion(efectos: EfectoCalculado[]): boolean {
  * En combate: aplica una cura a un participante. Suma PV y Salud sin pasar de
  * su máximo y cierra las heridas (Sangrado y Lesión) que no pasan de su nivel.
  */
-export function aplicarCuracion(p: Participante, efectos: EfectoCalculado[]): { pv: number; salud: number; nivel: NivelIntensidad | null; curadas: string[] } {
+export function aplicarCuracion(p: Participante, efectos: EfectoCalculado[], cierraGraves = false): { pv: number; salud: number; nivel: NivelIntensidad | null; curadas: string[] } {
   const c = curacionDe(efectos, p.cuerpoActual.salud);
   const pv = curar(p, c.pv);
   const saludAntes = p.cuerpoActual.salud;
   p.cuerpoActual.salud = Math.min(p.cuerpo.salud, p.cuerpoActual.salud + c.salud);
   const curadas: string[] = [];
   if (c.nivel) {
-    const tope = GRAVEDAD[c.nivel];
+    // Saibou Haishutsu «cierra heridas graves», cure lo que cure.
+    const tope = cierraGraves ? GRAVEDAD.crítico : GRAVEDAD[c.nivel];
     for (const k of ["salud", "velocidad"] as const) {
       const suyas = p.efectos.filter((e) => ESTADISTICA_DE[e.nombre] === k && e.nivel);
       if (!suyas.length || !suyas.every((e) => GRAVEDAD[e.nivel!] <= tope)) continue;
