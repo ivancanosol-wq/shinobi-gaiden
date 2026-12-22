@@ -1227,7 +1227,7 @@ Decisión del 22 de diciembre (Kagemane y obstáculos, Ivan): un obstáculo en m
 
 Decisión del 22 de diciembre (Hide de los NPC, Ivan): Claude solo deja sin narrar lo que un NPC hace con un Hide y supera la tirada de Sigilo (13.6).
 
-Decisión del 22 de diciembre (Rango del texto, Ivan): el motor aplica los metros que solo están en la descripción de la técnica y cómo apunta: objetivo, proyectiles, área, alrededor del usuario, cono o línea (13.11). Decisiones de Claude: un área cuadrada cuenta como un Radio de la mitad de su lado; si el texto da dos alcances (con mayor dominio o según la forma), vale el mayor; un cono sin grados es de 90°; las cargas (YOTS301E, YOTS302E, JINS202E, TAJU203E) solo salen si el rival está a los metros que recorren. Los metros de altura, tamaño o empuje no son Rango.
+Decisión del 22 de diciembre (Rango del texto, Ivan): el motor aplica los metros que solo están en la descripción de la técnica y cómo apunta: objetivo, proyectiles, área, alrededor del usuario, cono o línea (13.11). Decisiones de Claude: un área cuadrada cuenta como un Radio de la mitad de su lado; si el texto da dos alcances (con mayor dominio o según la forma), vale el mayor; las cargas (YOTS301E, YOTS302E, JINS202E, TAJU203E) solo salen si el rival está a los metros que recorren. Los metros de altura, tamaño o empuje no son Rango. Un cono cuyo texto no dice los grados ni el ancho es de 70° (Ivan).
 
 Decisión del 22 de diciembre (salamandra, tortuga y mono, aprobada por Ivan): el motor las aplica.
 - Doku Mizumi (INSA002R) y las demás «−[X] de Velocidad N turnos»: Reducción de Velocidad; «Quemadura» la alarga 1 turno.

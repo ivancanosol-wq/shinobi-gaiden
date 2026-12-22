@@ -153,6 +153,13 @@ describe("áreas, conos y líneas", () => {
     // Se corta en recto: la esquina, a 24 m en diagonal pero a 19 hacia delante, entra.
     expect(dar(6)).toBeNull();
   });
+  it("cono cuyo texto no dice los grados: 70, 35 a cada lado (Ivan)", () => {
+    const { lanzar, dar } = campo([10, 0], [10, 6.9], [10, 7.6]);
+    lanzar(usar("ARAS102E"));
+    expect(dar(1)).toBeNull();
+    expect(dar(2)).toBeNull();
+    expect(dar(3)).toContain("fuera del cono");
+  });
   it("el mapa dibuja el cono y la línea hacia donde apuntan", () => {
     const uno = campo([10, 0]);
     uno.lanzar(usar("KONJ101E"));
