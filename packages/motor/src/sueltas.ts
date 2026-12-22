@@ -92,6 +92,15 @@ function comoPatron(parte: string): string[] {
     if (/\bjutsu Doton\b/i.test(antes)) return [`${x} al siguiente Doton`, antes];
     return [parte];
   }
+  // Koukiaru Taiyou a nivel 2 (combate/aldea.ts): «Anillo de fuego: una llamarada por turno de [X] de Daño».
+  const llamarada = /^(.*?):\s*(una llamarada por turno) de (\[[^\]]+\] de Daño)$/i.exec(parte);
+  if (llamarada) return [llamarada[3]!, llamarada[2]!, llamarada[1]!];
+  // Kōtei No Ikari (combate/aldea.ts): «Pulso de 30 m: [X] al primero, mitad al segundo».
+  const pulso = /^(.*?):\s*(\[[^\]]+\]) (al primero, mitad al segundo.*)$/i.exec(parte);
+  if (pulso) return [`${pulso[2]} de Daño`, pulso[3]!, pulso[1]!];
+  // Elegida la inmovilización en «Daño o Inmovilización de 2 segundos».
+  const quieto = /^(.*?):\s*(Inmovilización de \d+ segundos)$/i.exec(parte);
+  if (quieto) return [quieto[2]!, quieto[1]!];
   // Patrón 4, por golpe: «Hasta 5 shuriken de agua: [X] de Daño cada uno» (cuántos, golpesDe).
   const cada = /^(.*?)[:,]?\s*(\[[^\]]+\] de Daño) cada un[oa]\b/i.exec(parte);
   if (cada) return [cada[2]!, cada[1]!];

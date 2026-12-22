@@ -28,6 +28,7 @@ import {
   sombraExtendiendose,
   unidosPorSombra,
   radioDeArea,
+  llamaradasDelTurno,
   enVuelo,
   fraseApoyo,
   saltoDe,
@@ -120,7 +121,7 @@ export interface CierreTurno {
  * mantenidas, Daño por Turno, Sangrado, huida, llamas…) y deja listo el siguiente.
  * Quien llame comprueba antes faltaPorResolver.
  */
-export function cerrarTurno(c: Combate): CierreTurno {
+export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   const turno = c.turno;
   const pj = c.participantes.find((p) => p.esPJ);
   // Si el jugador eligió moverse al final del turno, va ahora (plan.ts).
@@ -128,6 +129,8 @@ export function cerrarTurno(c: Combate): CierreTurno {
   const avisos = [...(alFinal ? [alFinal] : []), ...finDeTurno(c)];
   // Lo que quedaba sin resolver ya no llega (quien llama ha comprobado faltaPorResolver).
   c.pendientes = [];
+  // Koukiaru Taiyou: la llamarada del turno que empieza (con su respuesta: el jugador aún tiene que reaccionar).
+  avisos.push(...llamaradasDelTurno(c, respuesta));
   c.ultimoCierre = { turno, avisos };
   const muertePJ = !!pj && avisos.some((a) => a.startsWith(`${pj.nombre} estaba a 0 PV`) && /muere/.test(a));
   return { turno, avisos, fin: motivoFin(c), muertePJ };

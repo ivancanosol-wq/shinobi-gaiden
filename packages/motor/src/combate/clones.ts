@@ -11,13 +11,21 @@
  */
 import { efectosAlCuerpo, recibir, type ResultadoAtaque } from "./ataque.js";
 import { conPendiente, type Combate, type Participante, type TecnicaLanzada } from "./base.js";
-import { buscarParticipante } from "./preparar.js";
+import { METROS_CUERPO } from "../alcances.js";
+import { esCuerpoACuerpo } from "./posiciones.js";
+import { buscarParticipante, valorDe } from "./preparar.js";
 
 export const CLONES_ILUSORIOS = ["GENBUN"];
 export const SHARINGAN = ["UCHI101B", "UCHI102B"];
 
 /** Lanzar un Bunshin: apunta sus clones. */
 export function crearClones(p: Participante, t: TecnicaLanzada): string[] {
+  // Doton: Kage Bunshin a nivel 4 (KONDOT; Ivan, 22-12-2026): su clon daña al deshacerse a quien lo destruye de cerca.
+  const barro = valorDe(t.efectos, /^de dano al deshacerse$/);
+  if (barro > 0) {
+    p.clones = { tecnica: t.nombre, cantidad: 1, barro: { ...t, efectos: [{ valor: barro, tipo: "de Daño" }] } };
+    return [`${p.nombre} tiene un clon de barro (${t.nombre}): se ataca con resolver_ataque y objetivo «clon de ${p.nombre}»; quien lo destruya a ${METROS_CUERPO} m o menos recibe ${barro} de Daño.`];
+  }
   if (!CLONES_ILUSORIOS.includes(t.id.replace(/:.*$/, ""))) return [];
   const texto = t.efectos.map((e) => (e.valor !== null ? `${e.valor} ${e.tipo}` : e.tipo)).join(" - ");
   const cantidad = Number(/(\d+)\s+clones\b/i.exec(texto)?.[1] ?? 0);
@@ -40,7 +48,8 @@ export function atacarClon(
   const o = buscarParticipante(c, nombreDueño);
   if (!a || !o) return { motivo: `No encuentro a ${a ? nombreDueño : nombreAtacante} en el combate.` };
   if (!o.clones?.cantidad) return { motivo: `${o.nombre} no tiene clones.` };
-  if (a.mantenidas.some((m) => SHARINGAN.includes(m.id))) {
+  // El de barro es sólido: con el Sharingan también se le puede atacar a propósito.
+  if (!o.clones.barro && a.mantenidas.some((m) => SHARINGAN.includes(m.id))) {
     return { motivo: `${a.nombre} tiene el Sharingan activo y distingue los clones del original: resuelve el ataque contra ${o.nombre}.` };
   }
   return conPendiente(c, a, o, opciones, () => {
@@ -48,10 +57,21 @@ export function atacarClon(
     o.clones!.cantidad -= 1;
     const quedan = o.clones!.cantidad;
     const confusion = o.clones!.confusion ?? 0;
+    const barro = o.clones!.barro;
     if (quedan <= 0) delete o.clones;
     const efectos = confusion ? efectosAlCuerpo([{ valor: confusion, tipo: "de Confusión" }], "clon") : [];
     const r = efectos.length ? recibir(a, 0, efectos) : { efectos: [] };
     const nombreT = t ? ` con ${t.nombre}` : "";
+    if (barro) {
+      const cerca = !!t && esCuerpoACuerpo(t);
+      const daño = cerca ? valorDe(barro.efectos, /^de dano$/) : 0;
+      return {
+        resumen: `${a.nombre} destruye el clon de barro de ${o.nombre}${nombreT}: ${cerca ? `al deshacerse le cae encima y recibe ${daño} de daño` : `se deshace lejos de ${a.nombre} y no le daña`}.`,
+        daño,
+        receptor: cerca ? a.nombre : null,
+        ...(cerca ? recibir(a, daño, [], barro) : { efectos: [] }),
+      } as ResultadoAtaque;
+    }
     return {
       resumen: `${a.nombre} ataca a un clon de ${o.nombre}${nombreT}: se desvanece${confusion ? ` y ${a.nombre} queda confuso (${confusion} de Confusión)` : ""}. ${quedan > 0 ? `Le quedan ${quedan}.` : "No le quedan clones."}`,
       daño: 0,

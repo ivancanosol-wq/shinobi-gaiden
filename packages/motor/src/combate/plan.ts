@@ -30,8 +30,8 @@ export type DefensaActiva = "esquiva" | "bloqueo";
 export const esDefensaActiva = (d: Defensa): d is DefensaActiva => d === "esquiva" || d === "bloqueo";
 
 export const MOVIMIENTOS = 3;
-/** Acciones de movimiento que le quedan este turno. */
-export const movimientosLibres = (p: Participante): number => Math.max(0, MOVIMIENTOS - (p.segundosMovidos ?? 0) - (p.defendidos ?? 0));
+/** Acciones de movimiento que le quedan este turno (una inmovilización de N segundos quita N; aldea.ts). */
+export const movimientosLibres = (p: Participante): number => Math.max(0, MOVIMIENTOS - (p.segundosMovidos ?? 0) - (p.defendidos ?? 0) - (p.segundosPerdidos ?? 0));
 
 const COMO: Record<DefensaActiva, string> = { esquiva: "esquivar", bloqueo: "bloquear" };
 

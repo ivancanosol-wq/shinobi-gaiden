@@ -6,6 +6,7 @@ import { repartirBabosas } from "./babosas.js";
 import { cubrirDeVeneno } from "./venenos.js";
 import { cargarBolas } from "./aceite.js";
 import { crearClones } from "./clones.js";
+import { prepararLlamaradas, sacudirBarreras } from "./aldea.js";
 import { usarForja } from "./pactos.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -226,6 +227,7 @@ export function registrarTecnica(
   if (opciones.mantener) return []; // pagar un turno más no cambia nada más
   const con = opciones.con ?? [];
   const notas = [
+    ...prepararLlamaradas(p, t),
     ...aplicarEscena(p, t, opciones.combate),
     ...aplicarModos(p, t),
     ...usarRecursos(p, t, !!opciones.porTurno),
@@ -248,6 +250,7 @@ export function registrarTecnica(
     ...repartirBabosas(opciones.combate, p, t, opciones.aliados),
     ...cubrirDeVeneno(opciones.combate, p, t, opciones.aliados),
     ...cargarBolas(t),
+    ...sacudirBarreras(opciones.combate, p, t),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
