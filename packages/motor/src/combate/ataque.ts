@@ -22,6 +22,7 @@ import { conHadae, golpeDePactos } from "./pactos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { babosaPara } from "./babosas.js";
 import { atacarClon, objetivoClon } from "./clones.js";
+import { UNOS_SEGUNDOS, alAtravesar } from "./aldea.js";
 import { encimaDe } from "./ruta.js";
 import { quienGasta } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, finDeTiro, cuantosProyectiles, motivoTrayectoria, variosProyectiles } from "./trayectoria.js";
@@ -84,6 +85,9 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       suma.set("Desarmado", { nombre: "Desarmado", valor: 1, turnos: 1 });
       continue;
     }
+    // «Inmovilización de 2 segundos» (aldea.ts): los pierde de su movimiento en el turno siguiente.
+    const seg = e.valor === null ? /^inmovilizacion de (\d+) segundos$/.exec(t.trim()) : null;
+    if (seg) suma.set(UNOS_SEGUNDOS, { nombre: UNOS_SEGUNDOS, valor: Number(seg[1]), turnos: null });
     if (e.valor === null) continue;
     // Normas 14: Daño por Turno, al final de cada turno durante 3 turnos (o los que diga la técnica).
     // El que daña al propio usuario no se aplica al rival.
@@ -727,7 +731,13 @@ export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetiv
   const quita = daño ? Math.min(daño.valor!, t!.mejoraDaño!) : 0;
   if (daño) daño.valor! -= quita;
   try {
-    return resolverGolpe(c, nombreAtacante, nombreObjetivo, defensa, dados);
+    return alAtravesar<ResultadoAtaque>(
+      c,
+      atq,
+      obj,
+      () => resolverGolpe(c, nombreAtacante, nombreObjetivo, defensa, dados),
+      (resumen) => ({ resumen, daño: 0, receptor: null, efectos: [] }),
+    );
   } finally {
     if (daño) daño.valor! += quita;
   }
