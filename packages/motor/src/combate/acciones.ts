@@ -1,5 +1,6 @@
 /** Combate: acciones (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import type { ModoArma } from "../armas.js";
+import { SIN_MOVERSE } from "./pactos.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
 import { tirarDado, type Aleatorio } from "../dados.js";
@@ -106,6 +107,7 @@ export function intentarHuir(p: Participante, c: Combate, rasgos: string[] = [])
   if (estaInconsciente(p)) return { motivo: `${p.nombre} está inconsciente.` };
   const inm = motivoInmovilizado(p);
   if (inm) return { motivo: inm };
+  if (p.efectos.some((e) => e.nombre === SIN_MOVERSE)) return { motivo: `${p.nombre} no puede moverse: tampoco huir.` };
   const persiguen = c.participantes.filter((x) => delBandoPJ(c, x) !== delBandoPJ(c, p) && !estaInconsciente(x));
   const mas = persiguen.filter((x) => x.cuerpoActual.velocidad >= p.cuerpoActual.velocidad);
   p.huyendo = true;

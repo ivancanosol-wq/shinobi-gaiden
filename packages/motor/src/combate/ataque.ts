@@ -17,6 +17,7 @@ import { finDeTurno } from "./turno.js";
 import { golpeDeSangre, sangra } from "./sangre.js";
 import { golpeDeVeneno } from "./venenos.js";
 import { golpeDeAceite } from "./aceite.js";
+import { conHadae, golpeDePactos } from "./pactos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { babosaPara } from "./babosas.js";
 import { atacarClon, objetivoClon } from "./clones.js";
@@ -62,8 +63,10 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
   // Normas 14: lo que dura «mientras dure la técnica» va ligado a quien la mantiene;
   // si es instantánea, la Reducción dura hasta el final del turno siguiente.
   const ligada = mantenidaDe ? null : (TURNOS_DE_REDUCCION[origen ?? ""] ?? 2);
+  const masLentos = efectos.reduce((s, e) => s + Number(/^\+(\d+) turnos? de ralentizacion$/.exec(normal(e.tipo).trim())?.[1] ?? 0), 0);
   for (const e of efectos) {
     const t = normal(e.tipo).replace(/^de\s+(nivel de\s+)?/, "");
+    // Quemadura (Doku Mizumi): «+1 turno de ralentización» alarga su Reducción de Velocidad.
     // Desarme (Busō Kaijo, YOTS303E): el arma empuñada sale volando; un turno para recogerla
     // (decisión mía, como la Parálisis de 1 turno del Electro).
     if (t === "desarme") {
@@ -95,7 +98,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       // La Percepción es la Visión (Ivan, 20-12-2026). «Reducción de Daño» (Yasui): resta a cada golpe que da.
       const poner = (nombre: string) => {
         const previo = suma.get(nombre);
-        suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor!, turnos: red[2] ? Number(red[2]) : ligada });
+        suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor!, turnos: red[2] ? Number(red[2]) + (nombre === "Reducción de Velocidad" ? masLentos : 0) : ligada });
       };
       const partes = /\so\s/.test(` ${red[1]} `) ? [red[1]!] : red[1]!.split(/,\s*|\s+y\s+/).map((x) => x.trim());
       // Si alguna parte no la conoce el motor (Resistencia, «mitad de Chakra máximo»…), la lleva Claude entera.
@@ -262,6 +265,12 @@ export function perderVida(p: Participante, cantidad: number): void {
 
 export function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada, espalda = false): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta"> {
   const yaA0 = p.vida <= 0;
+  // Hadae (INTO003R): inmune a lo que corta o clava; el resto del daño baja un porcentaje (pactos.ts).
+  const hadae = t ? conHadae(p, t, daño) : null;
+  if (hadae) {
+    daño = hadae.daño;
+    if (hadae.inmune) efectos = [];
+  }
   // Kame Koukaku (INTO301E): el caparazón reduce cada golpe, más por la espalda (posiciones.ts).
   if (t && daño > 0) daño = Math.max(0, daño - caparazon(p, espalda));
   // Voluntad de Fuego (SARU101B): resta a cada golpe que recibe (medidores.ts).
@@ -356,7 +365,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     vidaReceptor: `${p.vida} / ${p.vidaMax}`,
     ...(estaInconsciente(p) ? { inconsciente: true } : {}),
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
-    ...(manta || amortiguado || babosa || lobo ? { manta: [amortiguado, manta, babosa, lobo].filter(Boolean).join("; ") } : {}),
+    ...(manta || amortiguado || babosa || lobo || hadae?.frase ? { manta: [hadae?.frase, amortiguado, manta, babosa, lobo].filter(Boolean).join("; ") } : {}),
   };
 }
 
@@ -552,8 +561,10 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const t = atq?.ultima;
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
   const sangraba = !!obj && sangra(obj);
+  const vida = obj?.vida ?? 0;
   const r = enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa);
   if ("motivo" in r || !atq || !obj || !t) return r;
+  const perdida = vida - obj.vida;
   // La sorpresa vale para un golpe.
   if (obj.sorpresa?.de === atq.nombre) delete obj.sorpresa;
   if (t.golpes) t.golpesDados = { ...t.golpesDados, [obj.nombre]: dados + 1 };
@@ -567,7 +578,9 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const veneno = golpeDeVeneno(c, atq, obj, t, r);
   // Abura Shotto (INSA001R): la bola se pega; un Katon las hace estallar.
   const aceite = golpeDeAceite(c, obj, t, r);
-  const extra = [muertos, sangre, veneno, aceite].filter(Boolean).join(" ");
+  // Doku Heiki, Enjō Nōryoku, Tsume y Kame Hasami (pactos.ts).
+  const pactos = golpeDePactos(atq, obj, t, r, perdida);
+  const extra = [muertos, sangre, veneno, aceite, pactos].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }

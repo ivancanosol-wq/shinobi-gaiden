@@ -62,6 +62,10 @@ export interface TecnicaLanzada {
   proyectil?: boolean;
   /** Su elemento, si no se ve en la naturaleza («Especialidad» de Katon, «Yōton: Kagandan»…): elementoDeTecnica en el backend. */
   elemento?: string;
+  /** Armas de Doku Heiki No Sakusei que usa (pactos.ts). */
+  forjadas?: number;
+  /** Potenciada con Enjō Nōryoku: puede cegar (pactos.ts). */
+  ciega?: boolean;
   /** Enjambres Kamizuru que manda (si pierden un choque, mueren). */
   enjambres?: number;
 }
@@ -106,6 +110,8 @@ export interface EfectoActivo {
   mientras?: string;
   /** Hyaku-Biki No Doku Kumo (venenos.ts): Velocidad, máximo de venenos y turnos en el cuerpo. */
   escala?: { velocidad: number; maximo: number; turnos: number };
+  /** Armas de veneno (Doku Heiki, pactos.ts): el veneno por turno de cada una. */
+  dañoPorTurno?: number;
 }
 
 export interface Participante {

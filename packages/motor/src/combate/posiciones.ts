@@ -36,6 +36,7 @@
  */
 import type { EfectoCalculado } from "../pasivas.js";
 import type { Combate, MomentoEscena, Participante, TecnicaLanzada } from "./base.js";
+import { SIN_MOVERSE } from "./pactos.js";
 import { abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { ajustarEscena } from "./medidores.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
@@ -398,6 +399,8 @@ const quietaPorVariante = (nombre: string) => /karorisora/i.test(nombre); // Kya
 /** Por qué no puede moverse ahora (inmovilizado, atrapado, una técnica suya), o null. */
 export function motivoNoSeMueve(p: Participante): string | null {
   if (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || abrazoDe(p)) return `${p.nombre} está atrapado o inmovilizado: no se puede mover.`;
+  const sin = p.efectos.find((e) => e.nombre === SIN_MOVERSE);
+  if (sin) return `${p.nombre} no puede moverse todavía (${sin.tecnica}), aunque sí atacar.`;
   if (p.efectos.some((e) => e.nombre === "Encerrado")) return `${p.nombre} está encerrado en la carne: no se puede mover hasta romperla.`;
   if (p.agarradoPor) return `${p.nombre} está agarrado por ${p.agarradoPor} (Agarre del entablado): no se puede alejar.`;
   return motivoQuieto(p);

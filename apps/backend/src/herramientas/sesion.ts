@@ -38,6 +38,9 @@ import {
   MAXIMO_DE_LA_TECNICA,
   extraPorUso,
   motivoAbura,
+  DOKU_HEIKI,
+  ES_FORJABLE,
+  armasForjadas,
   pagarConInvocacion,
   porUnidades,
   maximoDeUnidades,
@@ -193,9 +196,9 @@ function dañoDeMejoras(t: TecnicaParaUso, uso: { nivel: number; efectos: Tecnic
   return Math.max(0, dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: uso.efectos }) - base);
 }
 
-function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean; explosivo?: boolean }, atr?: Atr): TecnicaLanzada {
+function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
+  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -273,6 +276,7 @@ function aplicarCantidad(
     if (uso.efectos.some((x) => x.valor !== null && /^de da(ñ|n)o\b/i.test(x.tipo))) {
       if (blancos > cantidad) throw new ErrorHerramienta(`Manda ${cantidad}: no pueden ir a ${blancos} blancos.`);
       uso.golpes = cantidad;
+      if (t.tecnica.id === DOKU_HEIKI) return `${cantidad} arma${cantidad > 1 ? 's' : ''} de veneno: se usan después con «objetos»`;
       return cantidad > 1
         ? `${cantidad} × ${nombre}: el efecto es el de cada una; resolver_ataque ${cantidad} veces, una por cada una, ${blancos > 1 ? `repartidas entre ${blancos} blancos` : 'al mismo objetivo o a varios'}, con su propia defensa. Las mejoras de Daño van solo en el primer golpe que resuelvas: si el jugador dice cuál las lleva, resuelve ese primero; si no, eliges tú`
         : null;
@@ -338,7 +342,9 @@ async function armasDeUso(
   conMejoras: boolean,
   inventario: Inventario | null,
   especialidades: readonly string[],
-): Promise<{ efectos: EfectoCalculado[]; modo?: ModoArma; clava?: boolean; explosivo?: boolean; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
+  /** Armas de veneno de Doku Heiki No Sakusei: se usan antes que las suyas y no gastan inventario. */
+  forja = 0,
+): Promise<{ efectos: EfectoCalculado[]; modo?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
   const catalogo = await catalogoTienda(rutaDocs);
   const objetos = nombres.map((n) => {
     const o = buscarObjeto(catalogo, n);
@@ -348,20 +354,30 @@ async function armasDeUso(
   const uso = usoDeArmas(tecnica, objetos, atr, nivel, conMejoras, especialidades);
   if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
   let inv = inventario;
+  const deForja = objetos.filter((o) => ES_FORJABLE.test(o.nombre)).slice(0, forja);
+  const propios = objetos.filter((o) => !deForja.includes(o));
+  const libres = new Map<string, number>();
+  for (const o of deForja) libres.set(o.nombre, (libres.get(o.nombre) ?? 0) + 1);
   if (inv) {
     const cuenta = new Map<string, number>();
-    for (const o of objetos) cuenta.set(o.nombre, (cuenta.get(o.nombre) ?? 0) + 1);
+    for (const o of propios) cuenta.set(o.nombre, (cuenta.get(o.nombre) ?? 0) + 1);
     for (const [nombre, c] of cuenta) {
       const tiene = unidadesDe(inv, nombre);
       if (tiene < c) throw new ErrorHerramienta(tiene ? `Solo le ${tiene === 1 ? 'queda 1' : `quedan ${tiene}`} de ${nombre}.` : `El PJ no lleva ${nombre}.`);
     }
     try {
-      for (const g of uso.gasto) inv = gastarUnidades(inv, g.nombre, g.cantidad);
+      for (const g of uso.gasto) {
+        const n = g.cantidad - (libres.get(g.nombre) ?? 0);
+        if (n > 0) inv = gastarUnidades(inv, g.nombre, n);
+      }
     } catch (error) {
       throw new ErrorHerramienta(error instanceof Error ? error.message : 'Munición no válida');
     }
   }
-  return { efectos: uso.efectos, ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.map((g) => `${g.cantidad} ${g.nombre}`) };
+  return { efectos: uso.efectos, ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(deForja.length ? { forjadas: deForja.length } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.flatMap((g) => {
+    const n = g.cantidad - (libres.get(g.nombre) ?? 0);
+    return n > 0 ? [`${n} ${g.nombre}`] : [];
+  }) };
 }
 
 export async function guardarInventario(ctx: ContextoHerramientas, f: ReturnType<typeof ficha>, inv: Inventario): Promise<void> {
@@ -780,7 +796,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let armasPJ: Awaited<ReturnType<typeof armasDeUso>> | null = null;
       if (nombresObj.length) {
         const inv = (await compradorDe(f as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs)).inventario;
-        armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv, await especialidadesDelPJ(f.datos, ctx.rutaDocs));
+        armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv, await especialidadesDelPJ(f.datos, ctx.rutaDocs), armasForjadas(yo ?? undefined));
         const desarmado = yo ? motivoDesarmado(yo, armasPJ.modo) : null;
         if (desarmado) throw new ErrorHerramienta(desarmado);
         uso.nivel += armasPJ.nivelExtra;
@@ -806,7 +822,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (!repartoT) pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         else espReparto = repartoT;
         nuevoChakra = yo.chakra;
-        espT = registrarTecnica(yo, lanzada(t, { ...uso, mejoraDaño: mejoraT, arma: armasPJ?.modo, clava: armasPJ?.clava, explosivo: armasPJ?.explosivo }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
+        espT = registrarTecnica(yo, lanzada(t, { ...uso, mejoraDaño: mejoraT, arma: armasPJ?.modo, clava: armasPJ?.clava, explosivo: armasPJ?.explosivo, forjadas: armasPJ?.forjadas }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
         if (TAI_ATARI.test(t.efecto)) espT = [...espT, cargarTaiAtari(yo, t.tecnica.id, t.tecnica.nombre)];
         if (espReparto) espT = [...espT, espReparto];
         despuesDeDeclarar(ctx, combate, yo, reaccionDe(e));
@@ -993,7 +1009,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const objN = nombresDeObjetos(d.objetos);
       let armasN: Awaited<ReturnType<typeof armasDeUso>> | null = null;
       if (objN.length) {
-        armasN = await armasDeUso(ctx.rutaDocs, objN, t.tecnica.id, atr, uso.nivel, elegidas.length > 0, null, p?.especialidades ?? []);
+        armasN = await armasDeUso(ctx.rutaDocs, objN, t.tecnica.id, atr, uso.nivel, elegidas.length > 0, null, p?.especialidades ?? [], armasForjadas(p ?? undefined));
         const desarmado = p ? motivoDesarmado(p, armasN.modo) : null;
         if (desarmado) throw new ErrorHerramienta(desarmado);
         uso.nivel += armasN.nivelExtra;
@@ -1014,7 +1030,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const repartoP = pagarConInvocacion(combate!, p, t.datos.coste.texto, cantidadDe(d.cantidad), uso.chakra);
         if (!repartoP) pagarChakra(pagador!, uso.chakra); // la normal gasta el Chakra de su invocador; el jefe, el suyo
         else espRepartoN = repartoP;
-        espP = registrarTecnica(p, lanzada(t, { ...uso, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo }, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        espP = registrarTecnica(p, lanzada(t, { ...uso, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo, forjadas: armasN?.forjadas }, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
         if (TAI_ATARI.test(t.efecto)) espP = [...espP, cargarTaiAtari(p, t.tecnica.id, t.tecnica.nombre)];
         if (espRepartoN) espP = [...espP, espRepartoN];
         despuesDeDeclarar(ctx, combate, p, reaccionDe(d));

@@ -31,6 +31,7 @@ export { ENCERRADO, GAMAGUCHI, crearSuelo, motivoEncerrado, romperEncierro, suel
 export type { Suelo } from "./combate/suelos.js";
 export { BABOSA, IRYO_SURAGGU, KATSUYU_BUNRETSU, curaPorCanal, repartirBabosas } from "./combate/babosas.js";
 export { ABURA_SHOTTO, ACEITE, cargarBolas, golpeDeAceite, motivoAbura, pagarConInvocacion } from "./combate/aceite.js";
+export { ARMAS_FORJADAS, DOKU_HEIKI, ES_FORJABLE, SIN_MOVERSE, armasForjadas, golpeDePactos } from "./combate/pactos.js";
 export { VENENO_QUE_ESCALA, cubrirDeVeneno, golpeDeVeneno, otrosVenenos } from "./combate/venenos.js";
 export { atacarClon, crearClones, objetivoClon } from "./combate/clones.js";
 export { SELLO_DE_SANGRE, esSelloDeSangre, golpeDeSangre, motivoSelloDeSangre, sangra } from "./combate/sangre.js";
