@@ -20,6 +20,7 @@ import {
   motivoNoSeMueve,
   puedeLiberarse,
   centroDelArea,
+  contornoDeForma,
   radioDeArea,
 } from "./combate.js";
 
@@ -159,7 +160,8 @@ export interface MapaPanel {
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
-  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean }[];
+  /** Conos y líneas: `puntos` es su contorno y `radio`, 0. */
+  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; puntos?: { x: number; y: number }[] }[];
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   tu?: { x: number; y: number; porSegundo: number; segundos: number; motivo?: string; liberable?: boolean; destino?: { x: number; y: number } };
@@ -170,6 +172,8 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
   const res: MapaPanel["areas"] = [];
   for (const p of c.pendientes ?? []) {
     const a = buscarParticipante(c, p.atacante);
+    const puntos = a ? contornoDeForma(c, a, p.tecnica, p.resueltoContra) : null;
+    if (a?.pos && puntos) res.push({ nombre: p.tecnica.nombre, x: a.pos.x, y: a.pos.y, radio: 0, rival: !delBandoPJ(c, a), puntos });
     const radio = radioDeArea(p.tecnica);
     const centro = a && radio > 0 ? centroDelArea(c, a, p.tecnica, p.resueltoContra) : null;
     if (a && centro) res.push({ nombre: p.tecnica.nombre, x: centro.x, y: centro.y, radio, rival: !delBandoPJ(c, a) });

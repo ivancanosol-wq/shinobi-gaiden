@@ -10,7 +10,7 @@ import { sangrar } from "./acciones.js";
 import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
 import { quitarTorpeza, reflejar } from "./comparativas.js";
 import { darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
-import { NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
+import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
@@ -508,6 +508,30 @@ function fueraDeLaForma(c: Combate, a: Participante, o: Participante, t: Tecnica
   }
   const grados = (Math.atan2(aparte, delante) * 180) / Math.PI;
   return grados <= t.forma!.cono! / 2 + 0.5 ? null : `${o.nombre} está fuera del cono de ${t.nombre} (${t.forma!.cono}°).`;
+}
+
+/**
+ * Contorno de un cono o una línea para el mapa (Ivan, 22-12-2026: «que se dibujen»). Va hacia
+ * su centro o su primer objetivo; sin ninguno de los dos, solo si no hay más que un rival posible.
+ */
+export function contornoDeForma(c: Combate, a: Participante, t: TecnicaLanzada, resueltos: string[]): { x: number; y: number }[] | null {
+  if (!t.forma || !a.pos) return null;
+  const largo = rangoDe(t) || valorDe(t.efectos, RADIO_DE_AREA);
+  const rivales = c.participantes.filter((p) => p.pos && !p.escapado && !estaInconsciente(p) && delBandoPJ(c, p) !== delBandoPJ(c, a));
+  const hacia = t.centro ?? (resueltos.length ? buscarParticipante(c, resueltos[0]!)?.pos : rivales.length === 1 ? rivales[0]!.pos : null);
+  if (largo <= 0 || !hacia || distanciaEntre(a.pos, hacia) < 0.1) return null;
+  const { x, y } = a.pos;
+  const rumbo = Math.atan2(hacia.y - y, hacia.x - x);
+  const punto = (px: number, py: number) => ({ x: Math.round(px * 10) / 10 + 0, y: Math.round(py * 10) / 10 + 0 }); // + 0: sin «-0»
+  if (t.forma.linea) {
+    const m = t.forma.linea / 2;
+    const [dx, dy] = [Math.cos(rumbo) * largo, Math.sin(rumbo) * largo];
+    const [nx, ny] = [-Math.sin(rumbo) * m, Math.cos(rumbo) * m];
+    return [punto(x + nx, y + ny), punto(x + dx + nx, y + dy + ny), punto(x + dx - nx, y + dy - ny), punto(x - nx, y - ny)];
+  }
+  const abre = (t.forma.cono! * Math.PI) / 180;
+  const arco = Array.from({ length: 9 }, (_, i) => rumbo - abre / 2 + (abre * i) / 8);
+  return [punto(x, y), ...arco.map((g) => punto(x + Math.cos(g) * largo, y + Math.sin(g) * largo))];
 }
 
 function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada | null | undefined, resueltos: string[]): string | null {

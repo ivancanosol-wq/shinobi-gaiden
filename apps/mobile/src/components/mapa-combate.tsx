@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 
 import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
@@ -62,6 +62,10 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
   for (const a of mapa.areas ?? []) {
     xs.push(a.x - a.radio, a.x + a.radio);
     ys.push(a.y - a.radio, a.y + a.radio);
+    for (const p of a.puntos ?? []) {
+      xs.push(p.x);
+      ys.push(p.y);
+    }
   }
   const alcance = alcanceDe(mapa);
   if (onToque && mapa.tu && alcance > 0) {
@@ -154,7 +158,17 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
             strokeLinecap="round"
           />
         ))}
-        {(mapa.areas ?? []).map((a, i) => (
+        {(mapa.areas ?? []).map((a, i) => a.puntos ? (
+          <Polygon
+            key={`a${i}`}
+            points={a.puntos.map((p) => `${p.x},${Y(p.y)}`).join(' ')}
+            fill={a.rival ? colores.error : paleta.acento}
+            fillOpacity={0.12}
+            stroke={a.rival ? colores.error : paleta.acento}
+            strokeWidth={k * 0.12}
+            strokeLinejoin="round"
+          />
+        ) : (
           <Circle
             key={`a${i}`}
             cx={a.x}

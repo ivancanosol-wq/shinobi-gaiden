@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ALCANCES, RANGO_SIN_BASE, conAlcance, formaDe, type Alcance } from "./alcances.js";
 import { empezarCombate, fijarCentro, registrarTecnica, resolverAtaque, type TecnicaLanzada } from "./combate.js";
 import { leerCosteTecnica, usoDeTecnica } from "./pasivas.js";
-import { anotarDeclaracion } from "./turnos.js";
+import { anotarDeclaracion, panelCombate } from "./turnos.js";
 
 // Rango y forma que solo dice el texto de la técnica (Ivan, 22-12-2026). CCK 80: MCCK 4.
 const cuerpo = { salud: 10, velocidad: 20, tenketsu: 10, sigilo: 10 };
@@ -31,6 +31,7 @@ const valor = (t: TecnicaLanzada, tipo: string) => t.efectos.filter((e) => e.tip
 function campo(...puntos: [number, number][]) {
   const c = empezarCombate({ nombre: "Yo", atributos: atr, cuerpo }, puntos.map((_, i) => ({ nombre: `E${i + 1}`, atributos: { FUE: 90, DES: 90, CCK: 90, INT: 90 }, cuerpo })));
   const yo = c.participantes.find((p) => p.nombre === "Yo")!;
+  c.mapa = { ...(c.mapa ?? {}), elementos: [] } as never;
   yo.pos = { x: 0, y: 0 };
   puntos.forEach(([x, y], i) => (c.participantes.find((p) => p.nombre === `E${i + 1}`)!.pos = { x, y }));
   const lanzar = (t: TecnicaLanzada, centro?: string) => {
@@ -44,7 +45,7 @@ function campo(...puntos: [number, number][]) {
     if ("motivo" in r) return r.motivo;
     return r.receptor === null ? r.resumen : null;
   };
-  return { lanzar, dar };
+  return { c, lanzar, dar };
 }
 
 describe("tabla de alcances", () => {
@@ -129,6 +130,19 @@ describe("áreas, conos y líneas", () => {
     expect(dar(3)).toContain("fuera del cono");
     expect(dar(4)).toContain("su Rango es de 20");
     expect(dar(5)).toContain("fuera del cono");
+  });
+  it("el mapa dibuja el cono y la línea hacia donde apuntan", () => {
+    const uno = campo([10, 0]);
+    uno.lanzar(usar("KONJ101E"));
+    const cono = panelCombate(uno.c).mapa?.areas[0];
+    expect(cono).toMatchObject({ radio: 0, rival: false });
+    expect(cono?.puntos).toHaveLength(10);
+    expect(cono?.puntos?.[5]).toEqual({ x: 20, y: 0 });
+    const dos = campo([10, 0], [0, 10]);
+    dos.lanzar(usar("ORIG102E"));
+    expect(panelCombate(dos.c).mapa?.areas).toEqual([]);
+    fijarCentro(dos.c, dos.c.participantes.find((p) => p.nombre === "Yo")!, "E2");
+    expect(panelCombate(dos.c).mapa?.areas[0]?.puntos).toEqual([{ x: -1, y: 0 }, { x: -1, y: 50 }, { x: 1, y: 50 }, { x: 1, y: 0 }]);
   });
   it("línea: su ancho, hacia el punto que se diga", () => {
     const { lanzar, dar } = campo([30, 0.8], [30, 3], [-10, 0]);
