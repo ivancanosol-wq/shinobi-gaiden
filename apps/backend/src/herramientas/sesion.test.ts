@@ -343,7 +343,7 @@ describe('herramientas del narrador', () => {
     const busca = (await h('tirada_sigilo').ejecutar({ personaje: 'Ino', buscador: 'Hinoka', reduccion: 0 })) as { buscador: string };
     expect(busca.buscador).toContain(`Sigilo ${suyo - 1} (${suyo} − 1 por Reducción de Visión)`);
     const oculta = (await h('tirada_sigilo').ejecutar({ personaje: 'Hinoka', buscador: 'Ino', reduccion: 0 })) as { oculto: string };
-    expect(oculta.oculto).toContain(`Sigilo ${suyo} =`);
+    expect(oculta.oculto).toMatch(new RegExp(`Sigilo ${suyo} (\\+ 5 .*)?=`)); // con un 20, el +5 del crítico
   });
 
   it('invocaciones: la normal con la tabla de su familia, el jefe con su ficha (tecnicas-invocaciones.md)', async () => {
