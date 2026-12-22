@@ -11,6 +11,7 @@ import { gastarAccion } from "./acciones.js";
 import { estaInconsciente } from "./ataque.js";
 import { type Combate, type Participante } from "./base.js";
 import { abrazoDe, atributosEnCombate, buscarParticipante, motivoInmovilizado, normal, nuevoParticipante } from "./preparar.js";
+import { motivoCargando } from "./sapos-serpientes.js";
 import { pagarChakra } from "./senjutsu.js";
 // ---------------------------------------------------------------------------
 // Invocaciones (tecnicas-invocaciones.md; decisión de Ivan, 14-12-2026)
@@ -49,7 +50,7 @@ export function invocar(
   if (!inv) return { motivo: `«${nombreInvocador}» no está en el combate.` };
   if (inv.invocador) return { motivo: "Una invocación no invoca." };
   if (buscarParticipante(c, nombre)) return { motivo: `Ya hay alguien llamado «${nombre}» en el combate.` };
-  const inm = motivoInmovilizado(inv);
+  const inm = motivoInmovilizado(inv) ?? motivoCargando(inv);
   if (inm) return { motivo: inm };
   if (!opciones.sinAccion) {
     const m = gastarAccion(inv);
