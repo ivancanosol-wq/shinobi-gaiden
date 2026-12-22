@@ -243,6 +243,8 @@ export interface Participante {
   especialidades?: string[];
   /** Su primer elemento (normas 10.2 y 12), para Ippan No Chikara (DEFE302E). */
   primerElemento?: string;
+  /** Tiene el elemento Katon: enciende su ceniza con un chasquido (ceniza.ts). */
+  conKaton?: true;
   /** Especialidades de un uso por combate ya gastadas (Kaiten). */
   gastadas?: string[];
   /** Normas 14: Gigante o Diminuto, mientras dure la técnica que lo da. */
@@ -464,6 +466,8 @@ export interface Nube {
   libraBando?: boolean;
   /** Nivel de la técnica que la puso (Tentai Kage disipa las de nivel 2 o menor). */
   nivel?: number;
+  /** Ceniza de los Sarutobi (ceniza.ts): lo que hace al explotar y lo que suma al Sigilo de quien tapa. */
+  carga?: { nivel: number; efectos: EfectoCalculado[]; sigilo: number };
 }
 
 export type MomentoEscena = "dia" | "noche" | "amanecer" | "anochecer" | "sin_cielo";

@@ -22,6 +22,7 @@ import { accionesLibres, gastarAccion } from "./acciones.js";
 import { UNOS_SEGUNDOS, declararSinAccion } from "./aldea.js";
 import { aplicarEfecto, efectosAlCuerpo, estaInconsciente, recibir } from "./ataque.js";
 import type { ArmaClavada, Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
+import { explosionEnCeniza } from "./ceniza.js";
 import { atributosEnCombate, buscarParticipante, motivoInmovilizado, normal } from "./preparar.js";
 import { distanciaEntre, type Punto } from "./posiciones.js";
 import { enNube, formulaDe, ponerNube } from "./tecnicas.js";
@@ -177,23 +178,24 @@ export function quedanEnExplosion(c: Combate, x: Pendiente): string[] {
 }
 
 /** Algo estalla en un punto: daña a quien lo provoca si está dentro y queda pendiente contra los demás. */
-function estallar(c: Combate, dueño: Participante, punto: Punto, t: Pick<TecnicaLanzada, "nombre" | "nivel" | "efectos" | "explosivo">, respuesta?: string): string {
+export function estallar(c: Combate, dueño: Participante, punto: Punto, t: Pick<TecnicaLanzada, "nombre" | "nivel" | "efectos" | "explosivo"> & Partial<Pick<TecnicaLanzada, "id" | "naturaleza">>, respuesta?: string): string {
   const radio = t.efectos.find((e) => e.tipo === "de Radio")!.valor!;
   const tecnica: TecnicaLanzada = { id: ID_HERRAMIENTAS, naturaleza: "Bukijutsu", suelta: true, centro: { ...punto }, ...t };
   const pilla = c.participantes.filter((p) => p.pos && !p.escapado && !estaInconsciente(p) && distanciaEntre(p.pos, punto) <= radio + 0.05);
   const frases = [`${t.nombre} en (${punto.x}, ${punto.y}), ${radio} m de Radio.`];
   if (pilla.includes(dueño)) {
     const daño = t.efectos.filter((e) => e.tipo === "de Daño").reduce((s, e) => s + (e.valor ?? 0), 0);
-    recibir(dueño, daño, efectosAlCuerpo(t.efectos, ID_HERRAMIENTAS), tecnica);
+    recibir(dueño, daño, efectosAlCuerpo(t.efectos, tecnica.id), tecnica);
     frases.push(`Le pilla a ${dueño.nombre}, que la ha provocado: ${daño} de Daño (${dueño.vida} / ${dueño.vidaMax} PV).`);
   }
   const otros = pilla.filter((p) => p !== dueño).map((p) => p.nombre);
   if (otros.length) {
     declararSinAccion(c, dueño, tecnica, respuesta);
     c.pendientes!.at(-1)!.alcanza = otros;
-    frases.push(`Pilla a ${otros.join(" y a ")}: resuélvela contra cada uno, con su reacción (resolver_ataque, atacante ${dueño.nombre}, tecnica ${ID_HERRAMIENTAS}).`);
+    frases.push(`Pilla a ${otros.join(" y a ")}: resuélvela contra cada uno, con su reacción (resolver_ataque, atacante ${dueño.nombre}, tecnica ${tecnica.id}).`);
   } else if (!pilla.length) frases.push("No pilla a nadie.");
-  return frases.join(" ");
+  // Un sello que alcanza la ceniza de los Sarutobi la enciende (ceniza.ts).
+  return frases.join(" ") + (t.explosivo || t.id ? explosionEnCeniza(c, punto, radio, respuesta) : "");
 }
 
 /** Estallan `sellos` sellos en un punto, con la Kunai Granada si la llevan. */

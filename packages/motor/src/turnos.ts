@@ -30,6 +30,8 @@ import {
   sombraExtendiendose,
   unidosPorSombra,
   radioDeArea,
+  cenizasPrendidas,
+  estallarPrendidas,
   llamaradasDelTurno,
   dispararCargas,
   serpientesDelTurno,
@@ -140,11 +142,14 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   // Si el jugador eligió moverse al final del turno, va ahora (plan.ts).
   const alFinal = seguirPlan(c, { cierre: true });
   const alAire = finDeTrayectorias(c);
+  const prendidas = cenizasPrendidas(c);
   const avisos = [...(alFinal ? [alFinal] : []), ...alAire, ...finDeTurno(c)];
   // Lo que quedaba sin resolver ya no llega (quien llama ha comprobado faltaPorResolver).
   c.pendientes = [];
   // Koukiaru Taiyou: la llamarada del turno que empieza (con su respuesta: el jugador aún tiene que reaccionar).
   avisos.push(...llamaradasDelTurno(c, respuesta));
+  // Haisekishō: la ceniza que tocó un Katon que no iba contra nadie.
+  avisos.push(...estallarPrendidas(c, prendidas, respuesta));
   // Doku Outsu: quien acumuló el veneno lo dispara ahora.
   avisos.push(...dispararCargas(c, respuesta));
   // Sen'Eijashu: las serpientes que se siguen manteniendo vuelven a morder.

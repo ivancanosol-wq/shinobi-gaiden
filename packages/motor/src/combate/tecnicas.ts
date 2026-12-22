@@ -1,5 +1,6 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
+import { CENIZA, crearCeniza } from "./ceniza.js";
 import { DOKA, aplicarMaterial, evadirComoPapel } from "./materiales.js";
 import { apuntarKorin, distanciaEntre, quedarseQuieto } from "./posiciones.js";
 import { prepararSelloDeSangre } from "./sangre.js";
@@ -254,7 +255,7 @@ export function registrarTecnica(
     ...prepararContraataques(p, t, !!opciones.porTurno),
     ...ponerManta(p, t),
     ...hinoiri(opciones.combate, p),
-    ...nubeDeTecnica(opciones.combate, p, t, !!opciones.porTurno),
+    ...(t.id === CENIZA && p.pos ? crearCeniza(opciones.combate, p, t) : nubeDeTecnica(opciones.combate, p, t, !!opciones.porTurno)),
     ...crearClones(p, t),
     ...apuntarKorin(opciones.combate, p, t),
     ...quedarseQuieto(p, t),
@@ -419,6 +420,7 @@ export const NUBES: Record<string, { tipo: Nube["tipo"]; turnos?: number | null;
   HEIZ002R: { tipo: "niebla_heizu" },
   TERU101E: { tipo: "niebla", turnos: null, libraBando: true },
   KIRNIN: { tipo: "niebla_kiri" },
+  // Con escenario, la ceniza va en ceniza.ts.
   SARU002R: { tipo: "humo", turnos: 2 },
 };
 /** ¿Le afecta esa nube? Las que no tienen sitio llenan el campo; las demás, a quien está dentro. */

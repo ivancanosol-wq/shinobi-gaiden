@@ -18,6 +18,7 @@ import {
   VAN_SOLAS,
   VARIAS_A_LA_VEZ,
   esOfensiva,
+  puedeChasquear,
   ID_BLOQUEO,
   ID_ESQUIVA,
   ID_KAWARIMI,
@@ -252,6 +253,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     tecnicas.push({ id: t.id, arbol: t.clase === 'aldea' ? (t.aldea ?? 'Aldea') : 'Generales', ...base, nombre: t.nombre, ...(variantes.length ? { variantes } : {}), ...cooldown(t.id, t.naturaleza) });
   }
   tecnicas.push(...deClavadas(c));
+  if (yo && puedeChasquear(c, yo)) tecnicas.push({ id: idDeClavada('chasquido', 0), nombre: 'Encender la ceniza con un chasquido', arbol: 'Ceniza', chakra: 0, apunta: false });
   const { inventario } = await inventarioDe(datos.inventario, rutaDocs);
   const lleva = Object.entries(inventario).flatMap(([categoria, l]) => l.map((o) => ({ nombre: o.nombre, categoria })));
   return {

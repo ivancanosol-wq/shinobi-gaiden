@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import {
-  atributosEnCombate, costeEnCombate, empezarCombate, enAgua, finDeTurno, liberar, materialDe, metrosQueVe, motivoClima, motivoInmovilizado, motivoLiberarse, motivoNoLoVe, mover, reduccionVision, registrarTecnica, resistir, resolverAtaque, terrenoHumedo, usoDeTecnica,
+  atributosEnCombate, chasquido, costeEnCombate, empezarCombate, enAgua, finDeTurno, liberar, materialDe, metrosQueVe, motivoClima, motivoInmovilizado, motivoLiberarse, motivoNoLoVe, mover, reduccionVision, registrarTecnica, resistir, resolverAtaque, terrenoHumedo, usoDeTecnica,
   type Atr, type Combate, type Participante, type TecnicaLanzada,
 } from '@shinobi/motor';
 import { describe, expect, it, vi } from 'vitest';
@@ -341,5 +341,20 @@ describe('Dōka: lo que faltaba (Ivan, 22-12-2026)', () => {
     await lanza(r, 'DOKA101B', 'Moku');
     await lanza(r, 'DOKA003R');
     expect(c.mapa.elementos.map((e) => e.nombre)).toEqual(['Mar']);
+  });
+});
+
+describe('ceniza de los Sarutobi con el texto de la técnica (Ivan, 22-12-2026)', () => {
+  it('Haisekishō: nube de [MCCKx3] sin daño y, con el chasquido, [CCKx1] con Quemadura', async () => {
+    const { c, s, r, lanza } = await preparar();
+    s.pos = { x: 0, y: 0 };
+    r.pos = { x: 8, y: 0 };
+    s.conKaton = true;
+    const { l } = await lanza(s, 'SARU002R');
+    expect(l.efectos).toEqual([{ valor: 12, tipo: 'de Radio' }]);
+    expect(c.nubes).toMatchObject([{ radio: 12, centro: { x: 8, y: 0 }, turnos: 2 }]);
+    expect(chasquido(c, s)).toHaveProperty('resumen');
+    expect(resolverAtaque(c, 'Sala', 'Ren', 'ninguna', { tecnica: 'SARU002R' })).toMatchObject({ daño: 80 });
+    expect(r.efectos.some((e) => e.nombre === 'Lesión')).toBe(true);
   });
 });
