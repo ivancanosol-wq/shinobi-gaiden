@@ -9,7 +9,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Jutsu base del árbol
 
 - **Godai** (Ninjutsu · Nivel cero · 20 de Chakra · ICHI101B)
-  - Recitando una palabra que alude a uno de los cinco elementos, el shinobi crea una pequeña proyección de dicho elemento hacia sus enemigos. Aunque es un ninjutsu no elemental, cuenta con las ventajas elementales en choques, pero ninguna otra. Las palabras son "Hi" (Fuego), "Kaze" (Viento), "Kaminari" (Rayo), "Mizu" (Agua) y "Tsuchi" (Tierra). Los Ichigi hablan poco y usan el lenguaje de señas, por lo que son muy hábiles con las manos: al hacer sellos, su velocidad es como si sus jutsus fueran de un nivel inferior.
+  - Recitando una palabra que alude a uno de los cinco elementos, el shinobi crea una pequeña proyección de dicho elemento hacia sus enemigos. Aunque es un ninjutsu no elemental, cuenta con las ventajas elementales en choques, pero ninguna otra. Las palabras son "Hi" (Fuego), "Kaze" (Viento), "Kaminari" (Rayo), "Mizu" (Agua) y "Tsuchi" (Tierra). Los Ichigi hablan poco y usan el lenguaje de señas, por lo que son muy hábiles con las manos: al hacer sellos, su velocidad es como si sus jutsus fueran de un nivel inferior. Alcanza a 10 metros.
   - **Efecto:** [CCK/2] de Daño - Ventaja elemental en choques
 
 ### Rama 1
@@ -50,7 +50,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Yasui** (Especialidad · Nivel 2 · 35 de Chakra · ICHI201E)
-  - Mediante esta palabra se amansa a seres vivos: se calman y sus sentidos se adormecen un poco, volviéndose menos agresivos. Su daño disminuye y pierden Inteligencia y Percepción durante 3 turnos.
+  - Mediante esta palabra se amansa a seres vivos: se calman y sus sentidos se adormecen un poco, volviéndose menos agresivos. Su daño disminuye y pierden Inteligencia y Percepción durante 3 turnos. Alcanza a 20 metros.
   - **Efecto:** [MCCKx1] de Reducción de Daño - [MINTx1] de Reducción de Inteligencia y Percepción
 - **Keiyou** (Especialidad · Nivel 3 · 50 de Chakra · ICHI202E)
   - Un fuerte jutsu que, con el poder de la palabra, envía a volar a un objetivo hasta 20 metros hacia atrás y le causa daño si se estampa contra un obstáculo o muro. Por cada punto de [MINT] que la víctima supere al usuario, se reduce el empuje, y puede llegar a ser inútil.
@@ -73,7 +73,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Rama 3
 
 - **Kugiri** (Ninjutsu · Nivel 4 · 70 de Chakra · ICHI003R)
-  - Deja a una persona completamente paralizada y quieta con solo decirlo. La parálisis dura 1 turno, +1 turno por cada punto de [MINT] de ventaja del usuario y −1 por cada punto de desventaja (mínimo 0). Una vez aplicado sobre alguien, no puede volver a usarse sobre él hasta pasado 1 turno completo sin sufrir los efectos.
+  - Deja a una persona completamente paralizada y quieta con solo decirlo. La parálisis dura 1 turno, +1 turno por cada punto de [MINT] de ventaja del usuario y −1 por cada punto de desventaja (mínimo 0). Una vez aplicado sobre alguien, no puede volver a usarse sobre él hasta pasado 1 turno completo sin sufrir los efectos. Alcanza a 30 metros.
   - **Efecto:** [MINTx1] de Parálisis en Turnos
 
 **Especialidades**
@@ -82,7 +82,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - Palabras hermanas que afectan en exclusiva a jutsus y concentraciones de chakra. Tsubun hace más pequeños los jutsus y reduce su potencia y alcance en 5 metros (siempre que tengan al menos 10 metros); el descuento ya se aplica a la pérdida de potencia para que no se activen sus efectos secundarios. Fuyashi causa el efecto contrario: aumenta su intensidad y su alcance en 5 metros. Solo funcionan sobre jutsus de nivel igual o inferior al del usuario.
   - **Efecto:** −[MCCKx1] de Daño y −[MCCKx1] de Rango (Tsubun) - +[MCCKx1] de Daño y +[MCCKx1] de Rango (Fuyashi)
 - **Bureiku** (Especialidad · Nivel 4 · 80 de Chakra · ICHI302E)
-  - Jutsu dirigido a una persona que aplica daños internos de forma automática, retorciendo y aplastando entrañas y huesos de la víctima con una simple palabra. Su potencia fluctúa mucho: de entrada es poco dañino y crece con la ventaja de [MINT] del usuario.
+  - Jutsu dirigido a una persona que aplica daños internos de forma automática, retorciendo y aplastando entrañas y huesos de la víctima con una simple palabra. Su potencia fluctúa mucho: de entrada es poco dañino y crece con la ventaja de [MINT] del usuario. Alcanza a 30 metros.
   - **Efecto:** [CCKx1] de Daño - [CCK/2] de Daño por cada punto de [MINT] de Ventaja
 - **Shimei No Banpan / Shi** (Especialidad · Nivel 5 · 100 de Chakra · ICHI303E)
   - Shimei No Banpan: el nombre de las cosas y de los seres tiene un gran poder. Si el shinobi recita el nombre completo de una persona, esta sufre un dolor atroz y queda congelada 2 turnos (4 segundos si solo conoce su apodo). Las ondas sonoras viajan con ventaja de Destreza. Shi: una palabra que los miembros del clan evitan decir fuera de combate por lo peligrosa e incontrolable que es. Causa inmenso dolor y daño directo, que crece con cada punto de [MINT] de ventaja del usuario y baja si la víctima tiene más [MINT]; con 3 o más puntos de ventaja causa Lesión grave.

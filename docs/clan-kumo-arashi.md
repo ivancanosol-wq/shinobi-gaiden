@@ -7,13 +7,13 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Jutsu base del árbol
 
 - **Ranton: Reihan** (Ninjutsu · Nivel cero · 5 de Chakra por Senbon · ARAS101B)
-  - El shinobi cierra el puño y lo abre, creando hasta cuatro senbon brillantes entre sus dedos (hasta ocho con mayor dominio). Viajan con ventaja de Destreza y penetran moderadamente en la piel, pero es imposible lanzarlas todas a la vez al mismo objetivo. Gracias a su conocimiento de la tormenta, los Arashi reducen el coste de chakra de sus ninjutsu elementales y Kekkei Genkai: menos con cielo nublado, más con lluvia y más aún con tormenta.
+  - El shinobi cierra el puño y lo abre, creando hasta cuatro senbon brillantes entre sus dedos (hasta ocho con mayor dominio). Viajan con ventaja de Destreza y penetran moderadamente en la piel, pero es imposible lanzarlas todas a la vez al mismo objetivo. Gracias a su conocimiento de la tormenta, los Arashi reducen el coste de chakra de sus ninjutsu elementales y Kekkei Genkai: menos con cielo nublado, más con lluvia y más aún con tormenta. Alcanza a 10 metros.
   - **Efecto:** [MDESx1] de Destreza - [CCK/2] de Daño por Senbon - [MCCKx1] de Reducción de Coste con Clima
 
 ### Rama 1
 
 - **Ranton: Reizumi** (Ninjutsu · Nivel 1 · 10 de Chakra · ARAS001R)
-  - El shinobi alza dos dedos hacia una dirección y lanza una bola de rayo contenido y fluido, capaz de rebotar dos veces con bastante precisión. Con cada rebote, su daño aumenta.
+  - El shinobi alza dos dedos hacia una dirección y lanza una bola de rayo contenido y fluido, capaz de rebotar dos veces con bastante precisión. Con cada rebote, su daño aumenta. Alcanza a 15 metros; cada rebote, hasta otros 15.
   - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Daño
 
 **Especialidades**
@@ -71,7 +71,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Rama 3
 
 - **Ranton: Neonraito** (Ninjutsu · Nivel 2 · 5 de Chakra por Esfera · ARAS003R)
-  - Tras los sellos, alrededor del ninja se forman hasta cuatro esferas de Ranton muy brillantes (cinco con mayor dominio). Salen disparadas hacia uno o varios objetivos que tenga a la vista, creando a su paso una estela de luz que dura 2 segundos.
+  - Tras los sellos, alrededor del ninja se forman hasta cuatro esferas de Ranton muy brillantes (cinco con mayor dominio). Salen disparadas hacia uno o varios objetivos que tenga a la vista, creando a su paso una estela de luz que dura 2 segundos. Alcanza a 20 metros.
   - **Efecto:** [CCK/2] de Daño repartido entre las Esferas
 
 **Especialidades**

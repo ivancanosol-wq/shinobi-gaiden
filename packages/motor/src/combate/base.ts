@@ -26,7 +26,10 @@ export interface TecnicaLanzada {
   /** Técnicas de área (Ivan, 20-12-2026): sale del usuario y su Radio se cuenta desde él («a su alrededor»). */
   centroUsuario?: boolean;
   /** Cono (grados) o línea (metros de ancho) desde el usuario hacia donde apunta (alcances.ts). */
-  forma?: { cono?: number; linea?: number };
+  forma?: { cono?: number; linea?: number; atras?: true };
+  /** Área alrededor del usuario menos en este cono (grados) hacia donde mira, `frente` (Yadama). */
+  salvoCono?: number;
+  frente?: { x: number; y: number };
   /** Técnicas de área: dónde cae (lo dice el narrador con `centro`). */
   centro?: { x: number; y: number };
   nombre: string;

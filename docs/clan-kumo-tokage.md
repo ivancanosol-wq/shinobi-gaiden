@@ -22,10 +22,10 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - Los lagartos no son grandes corredores de fondo, sino de un sprint breve y poderoso. El shinobi se prepara 2 segundos y da una fuerte zancada impulsado hacia un enemigo con ventaja de Velocidad para encadenar un golpe blanco o taijutsu con más daño.
   - **Efecto:** [MCCKx2] de Daño a Golpe Básico - [MCCKx1] de Daño a Taijutsu - [MDESx1] de Velocidad
 - **Pawā Wippu** (Especialidad · Nivel 3 · 55 de Chakra · TOKA102E)
-  - Heredando el concepto de Shita Nameru, el shinobi extiende la longitud de su brazo con chakra como un látigo mientras rota bruscamente sobre sí mismo y hace un corte circular a su alrededor que podría destruir rocas y causa una hemorragia durante 3 turnos.
+  - Heredando el concepto de Shita Nameru, el shinobi extiende la longitud de su brazo con chakra como un látigo mientras rota bruscamente sobre sí mismo y hace un corte circular a su alrededor que podría destruir rocas y causa una hemorragia durante 3 turnos. El corte alcanza a 5 metros a su alrededor.
   - **Efecto:** [CCKx1] de Daño - [MCCKx1] de Daño por Turno
 - **Aian Tēru** (Especialidad · Nivel 4 · 100 de Chakra · TOKA103E)
-  - Variante final de los coletazos del clan: con cualquier extremidad, el shinobi da un salto rotando sobre sí mismo y libera un poderoso látigo al extenderse la extremidad como si fuera de puro chakra. El movimiento se extiende en vertical como una rueda, alcanzando al objetivo y su dirección opuesta, así como la altura. Corta el acero como si fuera papel y causa una Lesión grave.
+  - Variante final de los coletazos del clan: con cualquier extremidad, el shinobi da un salto rotando sobre sí mismo y libera un poderoso látigo al extenderse la extremidad como si fuera de puro chakra. El movimiento se extiende en vertical como una rueda, alcanzando al objetivo y su dirección opuesta, así como la altura. Corta el acero como si fuera papel y causa una Lesión grave. Alcanza a 10 metros por delante y por detrás, en una franja de 2 metros de ancho.
   - **Efecto:** [CCKx2] de Daño - Lesión grave
 
 **Mejoras**

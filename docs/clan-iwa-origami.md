@@ -13,7 +13,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Rama 1
 
 - **Shikigami No Mai: Bachi** (Ninjutsu · Nivel 2 · 35 de Chakra · ORIG001R)
-  - El usuario crea un tornado de pequeños trozos de papel que encierra al objetivo y lo lanza de forma violenta 5 metros hacia arriba.
+  - El usuario crea un tornado de pequeños trozos de papel que encierra al objetivo y lo lanza de forma violenta 5 metros hacia arriba. Alcanza a 20 metros.
   - **Efecto:** [CCK/2] de Daño
 
 **Especialidades**
@@ -25,7 +25,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - El usuario apunta con una o ambas manos al enemigo y lanza un torrente vertiginoso de papeles. Alcance de 50 metros y diámetro de 2 metros del tornado horizontal.
   - **Efecto:** [CCKx2] de Daño - [MDESx1] de Reducción de Velocidad
 - **Hebikami** (Especialidad · Nivel 3 · 70 de Chakra · ORIG103E)
-  - El shinobi lanza desde cualquier parte de su cuerpo una serpiente de papel que muerde al enemigo y se deshace. La mordida entumece la zona afectada durante 1 segundo.
+  - El shinobi lanza desde cualquier parte de su cuerpo una serpiente de papel que muerde al enemigo y se deshace. La mordida entumece la zona afectada durante 1 segundo. Alcanza a 25 metros.
   - **Efecto:** [CCKx1] de Daño - [MDESx1] de Reducción de Velocidad
 
 **Mejoras**
@@ -80,7 +80,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - Una oleada de papel corta en línea recta hasta 25 metros.
   - **Efecto:** [CCKx1] de Daño
 - **Kami No Kirigami** (Especialidad · Nivel 4 · 60 de Chakra · ORIG302E)
-  - Láminas de papel afiladas rodean al objetivo en un círculo de 5 metros y lo atrapan.
+  - Láminas de papel afiladas rodean al objetivo en un círculo de 5 metros y lo atrapan. Alcanza a 30 metros.
   - **Efecto:** [CCKx1] de Daño - [MDESx2] de Inmovilización
 - **Kami No Shisha No Jutsu** (Especialidad · Nivel 5 · 120 de Chakra · ORIG303E)
   - Tras los sellos, el usuario moldea chakra durante un turno y debe mantenerse concentrado. En el segundo turno, desde sus pies se liberan millones de papeles con kanjis que explotan en una destrucción en masa sobre el terreno, salvo el usuario. Cubren un área máxima de 50 metros de diámetro.

@@ -25,7 +25,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - Demuestra el verdadero potencial del elemento Jinton. En dos segundos, el usuario crea entre sus manos un cubo de chakra con una esfera en su centro y lo lanza hacia el objetivo mientras crece hasta los 3 metros de arista justo al llegar. Atrapa al oponente y estalla, desintegrando a nivel molecular todo lo que hay en su interior sin afectar al exterior, pues las paredes del cubo lo impiden. Al terminar el cubo desaparece.
   - **Efecto:** [CCKx2] de Daño y Lesión grave dentro del cubo
 - **Jinton: Genkai Hakuri: Hashira** (Especialidad · Nivel 5 · 200 de Chakra · RYOT103E)
-  - Evolución del Genkai Hakuri No Jutsu. En 3 segundos el usuario realiza un círculo con las manos y el jutsu se lanza de forma cilíndrica (2 metros de diámetro), más rápido. Pulveriza a nivel molecular lo que toca.
+  - Evolución del Genkai Hakuri No Jutsu. En 3 segundos el usuario realiza un círculo con las manos y el jutsu se lanza de forma cilíndrica (2 metros de diámetro), más rápido. Pulveriza a nivel molecular lo que toca. Alcanza a 40 metros en línea recta.
   - **Efecto:** [CCKx2] de Daño - [CCKx2] de Lesión - [MDESx1] de Destreza
 
 **Mejoras**

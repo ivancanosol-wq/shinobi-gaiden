@@ -21,7 +21,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Kerumi Nakami / Sumōkushuriken** (Especialidad · Nivel 2 · 25 de Chakra · IBUR101E · Arrojadiza (Sumōkushuriken))
-  - Tras dos segundos de concentración, de las manos del shinobi surgen 2 cuchillas de humo sólido de 20 centímetros que duran un turno y cortan como un ninjato. Con Sumōkushuriken (2 de Chakra por shuriken) crea shuriken de humo en sus antebrazos, o de cualquier parte de su cuerpo si está en forma de Humo, y los lanza al enemigo; se dispersan con cualquier Fuuton. En forma de Humo no requiere sellos.
+  - Tras dos segundos de concentración, de las manos del shinobi surgen 2 cuchillas de humo sólido de 20 centímetros que duran un turno y cortan como un ninjato. Con Sumōkushuriken (2 de Chakra por shuriken) crea shuriken de humo en sus antebrazos, o de cualquier parte de su cuerpo si está en forma de Humo, y los lanza al enemigo; se dispersan con cualquier Fuuton. En forma de Humo no requiere sellos. Los shuriken de humo alcanzan a 20 metros.
   - **Efecto:** [CCK/2] de Daño
 - **Kerumi Dasshutsu Suru** (Especialidad · Nivel 3 · 30 de Chakra · IBUR102E · Requiere estar en Kerumi No Henka)
   - El shinobi se desmaterializa dentro de su humo y se materializa de nuevo a un máximo de 30 metros en 3 segundos. Es bien visible si se hace cerca de un enemigo, pues el humo se acumula desde varios puntos alrededor.

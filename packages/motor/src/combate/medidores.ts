@@ -304,6 +304,11 @@ export function aplicarEscena(p: Participante, t: TecnicaLanzada, c?: Combate): 
       notas.push(`${t.nombre} ${NOMBRE_MOMENTO[m]}: ${quedan.length ? quedan.join(", ") : "sin efecto Hiru ni Yoru"}.`);
     }
   }
+  // Getsuei: de noche cada columna cae en un radio de 5 metros.
+  if (t.id === "SHOK101E" && hayYoru(m)) {
+    t.efectos.push({ valor: 5, tipo: "de Radio" });
+    notas.push(`${t.nombre} (Yoru): cae en un área de 5 m de Radio.`);
+  }
   if (c && m && t.id.replace(/:.*$/, "") === TENTAI_KAGE) notas.push(...crearTentaiKage(c, p, t, m));
   if (p.voluntad && dañoDe(t) > 0) {
     t.efectos.push({ valor: p.voluntad, tipo: "de Daño" });

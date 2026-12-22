@@ -85,7 +85,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - El shinobi coloca las manos en el suelo y, en un rango máximo de 10 metros, se elevan millares de cadenas que rodean al objetivo y se entrecruzan formando una cúpula de 4 metros de diámetro y 3 de alto.
   - **Efecto:** [CCKx1] de Resistencia
 - **Kōton: Kikanjū** (Especialidad · Nivel 4 · 55 de Chakra · KONJ303E · Arrojadiza)
-  - Tras los sellos, el shinobi se sujeta un antebrazo con la otra mano y apunta al objetivo. Dispara pequeñas varas de acero afiladas, de medio metro, como una ametralladora, sin poder parar durante el turno de ejecución. Solo ataca a un objetivo.
+  - Tras los sellos, el shinobi se sujeta un antebrazo con la otra mano y apunta al objetivo. Dispara pequeñas varas de acero afiladas, de medio metro, como una ametralladora, sin poder parar durante el turno de ejecución. Solo ataca a un objetivo. Alcanza a 30 metros.
   - **Efecto:** [CCKx1] de Daño - [MCCKx2] de Daño
 
 **Mejoras**
