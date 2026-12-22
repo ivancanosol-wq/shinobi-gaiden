@@ -113,7 +113,8 @@ function enFranja(a: Participante, t: TecnicaLanzada, p: Punto): boolean {
   if (!t.forma?.linea || !t.centro || !a.pos) return false;
   const { delante, aparte } = respectoALinea(a.pos, t.centro, p);
   const largo = rangoDe(t) || valorDe(t.efectos, RADIO_DE_AREA) || Infinity;
-  return delante > 0 && aparte <= t.forma.linea / 2 + 0.05 && metrosDelante(a.pos, p, t.centro) <= largo + 0.05;
+  // Aian Tēru barre también hacia atrás.
+  return (delante > 0 || !!t.forma.atras) && aparte <= t.forma.linea / 2 + 0.05 && Math.abs(metrosDelante(a.pos, p, t.centro)) <= largo + 0.05;
 }
 
 /**

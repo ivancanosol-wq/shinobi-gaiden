@@ -91,6 +91,12 @@ describe("áreas en línea recta (Ivan, 22-12-2026)", () => {
     expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ receptor: "Ren" });
     expect(faltaPorResolver(c)).toBeNull();
   });
+  it("si barre también hacia atrás, cuenta quien cruza por detrás", () => {
+    const c = campo({ Ren: [3, -5] });
+    lanza(c, "Kenta", { ...franja(), forma: { linea: 2, atras: true } }, "0, 10");
+    mover(c, "Ren", { punto: { x: -2, y: -5 }, segundos: 1 });
+    expect(c.pendientes![0]!.cruzan).toEqual(["Ren"]);
+  });
   it("quien ya estaba dentro y sale, no la atraviesa", () => {
     const c = campo({ Ren: [0, 5] });
     lanza(c, "Kenta", franja(), "0, 10");
