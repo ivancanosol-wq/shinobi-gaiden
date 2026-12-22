@@ -317,21 +317,19 @@ describe("trampas con hilo tendido", () => {
     expect(mover(c, "Ren", { punto: { x: 6, y: 8 }, segundos: 1 }, dados(19, 2))).toEqual({ resumen: expect.not.stringContaining("hilo") });
     expect(panelCombate(c).mapa!.trampas).toMatchObject([{ tuya: true, hilo: { desde: { x: -4 } } }]);
   });
-  it("el hilo suma [MINTx1] de Sigilo salvo donde se ve su sombra, y un Nara avanza por ella (Ivan, 22-12-2026)", () => {
-    const cruzar = (sol: boolean, toldo = false) => {
+  it("el hilo suma [MINTx1] de Sigilo, también al sol, y un Nara avanza por su sombra (Ivan, 22-12-2026)", () => {
+    const sigilo = (sol: boolean) => {
       const c = campo({ Ren: [0, 13] });
-      if (sol) cambiarEscena(c, { momento: "dia" });
-      prepararEscenario(c, { elementos: toldo ? [{ nombre: "Toldo", tipo: "sombra", x: 0, y: 10, radio: 2 }] : [], ...(sol ? { sol: "oeste" as const } : {}) });
+      if (sol) {
+        cambiarEscena(c, { momento: "dia" });
+        prepararEscenario(c, { elementos: [], sol: "oeste" });
+      }
       conHilo(c);
-      const base = c.trampas![0]!.sigilo;
-      // Empate en el dado, más la diferencia justa: solo lo ve si el hilo ha perdido su Sigilo.
-      en(c, "Ren").cuerpoActual.sigilo = base + 1;
-      return { c, resumen: (mover(c, "Ren", { punto: { x: 0, y: 8 }, segundos: 1 }, dados(10, 10)) as { resumen: string }).resumen };
+      return c.trampas![0]!.sigilo;
     };
-    expect(cruzar(true).resumen).toMatch(/sin que salte; lo delataba su sombra/);
-    expect(cruzar(false).resumen).toMatch(/cruza el hilo/);
-    // A la sombra de un toldo, la del hilo no se ve.
-    expect(cruzar(true, true).resumen).toMatch(/cruza el hilo/);
+    // Sigilo 10, más [MINTx1] del Kit y [MINTx1] del hilo.
+    expect(sigilo(false)).toBe(10 + 2 * modificador(30));
+    expect(sigilo(true)).toBe(sigilo(false));
 
     // El hilo va de x = -4 a 4: por su sombra se avanza gratis esos 8 m.
     const c = campo({ Ren: [6, 10] });

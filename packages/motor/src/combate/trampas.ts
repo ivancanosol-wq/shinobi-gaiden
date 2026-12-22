@@ -28,13 +28,12 @@ import type { Aleatorio } from "../dados.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { ACCIONES, accionesMaximas } from "./acciones.js";
 import { recibir } from "./ataque.js";
-import { sombrasDeHilos } from "./camino-sombra.js";
 import { saltanGatos } from "./cascabeles.js";
 import { tiradaSigilo } from "./comparativas.js";
 import { buscarParticipante, delBandoPJ } from "./preparar.js";
 import { asentar, encimaDe } from "./ruta.js";
 import { esBombaDeHumo, esGranada, esSello, explotar, largoDelHilo, soltarHumo } from "./herramientas.js";
-import { ALTURA_CUERPO, distanciaEntre, distanciaPlana, enSombraDelTerreno, type Punto } from "./posiciones.js";
+import { ALTURA_CUERPO, distanciaEntre, distanciaPlana, type Punto } from "./posiciones.js";
 import { formulaDe } from "./tecnicas.js";
 
 export type CargaTrampa = "kit" | "tetsubishi" | "tecnica" | "gatos";
@@ -69,9 +68,9 @@ export const ID_SENRYAKU = "BUKI302E";
 
 const dentroDe = (t: Trampa, p: Punto) => distanciaEntre(t, p) <= t.radio;
 
-/** Sigilo de la trampa: el de su dueño, más [MINTx1] con el Kit de Trampas (objetos.md). */
-export function sigiloDeTrampa(dueño: Participante, carga: CargaTrampa): number {
-  return dueño.cuerpoActual.sigilo + (carga === "kit" ? formulaDe(dueño, "[MINTx1]") : 0);
+/** Sigilo de la trampa: el de su dueño, más [MINTx1] con el Kit de Trampas y otro [MINTx1] si salta con un Hilo metálico (objetos.md). La sombra del hilo no lo quita (Ivan, 22-12-2026). */
+export function sigiloDeTrampa(dueño: Participante, carga: CargaTrampa, conHilo = false): number {
+  return dueño.cuerpoActual.sigilo + formulaDe(dueño, "[MINTx1]") * ((carga === "kit" ? 1 : 0) + (conHilo ? 1 : 0));
 }
 
 /** Acciones que cuesta ponerla en combate: un turno completo, o 2 segundos con Senryaku No Ura. */
@@ -111,7 +110,7 @@ export function colocarTrampa(
     ...(datos.lleva ? { lleva: datos.lleva } : {}),
     activacion: datos.activacion,
     ...(datos.activacion === "hilo" ? { hilo: datos.hilo! } : {}),
-    sigilo: sigiloDeTrampa(p, datos.carga),
+    sigilo: sigiloDeTrampa(p, datos.carga, datos.activacion === "hilo"),
     desde: datos.preparada ? c.turno : c.turno + 1,
   };
   c.trampas = [...(c.trampas ?? []), trampa];
@@ -209,13 +208,10 @@ export function cruzarHilos(c: Combate, v: Participante, ruta: Punto[], rng?: Al
   }
   const saltos: Salto[] = [];
   for (const { t, en } of toca.sort((x, y) => x.tramo - y.tramo || x.k - y.k)) {
-    // El Hilo metálico suma [MINTx1] de Sigilo (objetos.md), salvo donde se ve su sombra (Ivan, 22-12-2026).
-    const seVe = sombrasDeHilos(c).some((s) => s.trampa === t.id) && !enSombraDelTerreno(c, en);
-    const dueño = buscarParticipante(c, t.dueño)!;
-    const tirada = tiradaSigilo(t.sigilo + (seVe ? 0 : formulaDe(dueño, "[MINTx1]")), 0, rng, v.cuerpoActual.sigilo);
+    const tirada = tiradaSigilo(t.sigilo, 0, rng, v.cuerpoActual.sigilo);
     if (tirada.detectada) {
       t.vista = true;
-      saltos.push({ trampa: t, victima: v.nombre, vista: true, tirada, resumen: `${v.nombre} ve el hilo de ${t.nombre} de ${t.dueño} (Sigilo ${tirada.busca} contra ${tirada.oculto}) y lo atraviesa sin que salte${seVe ? "; lo delataba su sombra" : ""}.` });
+      saltos.push({ trampa: t, victima: v.nombre, vista: true, tirada, resumen: `${v.nombre} ve el hilo de ${t.nombre} de ${t.dueño} (Sigilo ${tirada.busca} contra ${tirada.oculto}) y lo atraviesa sin que salte.` });
       continue;
     }
     v.pos = en;

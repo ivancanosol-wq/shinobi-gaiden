@@ -49,6 +49,8 @@ import {
   extraPorUso,
   motivoAbura,
   motivoNieve,
+  motivoClima,
+  costeEnCombate,
   DOKU_HEIKI,
   ES_FORJABLE,
   armasForjadas,
@@ -136,7 +138,7 @@ import { datosTrasAprender, familiasDeInvocacion } from '../aprendizaje.js';
 import { normalizar } from '../documentos.js';
 import { calcularEstado, leerAtributos } from '../estado.js';
 import { hechosParaNarrador } from '../memoria.js';
-import { pasivasDelPJ } from '../pasivas.js';
+import { nivelDelArbolNPC, pasivasDelPJ } from '../pasivas.js';
 import { arbolesParaPasivas, comprobarEnFicha, elementoPropio, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
 import { especialidadesDelPJ, prestamoDeMejoras } from '../especialidades.js';
 import { fichaDeJefe } from '../jefes.js';
@@ -229,7 +231,7 @@ const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: b
 export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number } & LoAtado, atr?: Atr): TecnicaLanzada {
   const proyectiles = uso.proyectiles ?? proyectilesFijos(t.tecnica.id, uso.efectos);
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(proyectiles > 1 ? { proyectiles } : {}) };
+  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(proyectiles > 1 ? { proyectiles } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -727,7 +729,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const repartoS = repartirSuelta(suelta, usoS, (d as { blancos?: unknown }).blancos);
         const soloDefS = yoS && motivoSoloDefensa(yoS, usoS.efectos);
         if (soloDefS) throw new ErrorHerramienta(soloDefS);
-        const coste = modo === 'mantener' ? (usoS.porTurno ?? 0) : usoS.chakra + Math.max(0, masChakra);
+        const conCampoS = costeEnCombate(combateS, yoS, lanzadaSuelta(suelta, usoS), modo === 'mantener' ? 0 : usoS.chakra + Math.max(0, masChakra));
+        const coste = modo === 'mantener' ? (usoS.porTurno ?? 0) : conCampoS.coste;
         if (modo === 'mantener' && usoS.porTurno === null) throw new ErrorHerramienta(`«${suelta.nombre}» no tiene coste por turno.`);
         const { barras: b } = calcularEstado({ ...ctx.partida, misionActiva: null });
         let chakraS = Math.max(0, Math.min(b!.chakraMax, f.chakraActual - coste));
@@ -737,7 +740,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           avisoS = accionEnCombate(yoS, suelta.id, reaccionDe(d), usoS.nivel, modo === 'mantener', yoS, suelta.naturaleza);
           pagarChakra(yoS, coste); // primero la reserva del Modo Sennin (normas 10.1)
           chakraS = yoS.chakra;
-          espS = registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) });
+          espS = [...conCampoS.notas, ...registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) })];
           despuesDeDeclarar(ctx, combateS, yoS, reaccionDe(e));
           await guardarCombate(ctx, combateS);
         } else {
@@ -821,7 +824,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -886,6 +889,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         // Especialidades del PJ que dejan la técnica sin coste (Senju: el sello pasa a ser pasivo).
         gratis = gratisPorEspecialidad(yo, t.tecnica.id);
         if (gratis) uso.chakra = 0;
+        // Clima de un Otenki y venenos que encarecen sus técnicas (Ivan, 22-12-2026).
+        const conCampo = costeEnCombate(combate, yo, { naturaleza: t.datos.naturaleza, ...(t.elemento ? { elemento: t.elemento } : {}) }, uso.chakra);
+        uso.chakra = conCampo.coste;
         // Abura Shotto con un jefe (Ivan, 21-12-2026): la parte «de la invocación» la paga el jefe.
         const repartoT = pagarConInvocacion(combate!, yo, t.datos.coste.texto, cantidadDe((e as { cantidad?: unknown })?.cantidad), uso.chakra);
         if (!repartoT) pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
@@ -896,6 +902,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (atado) espT = [...espT, atado];
         if (TAI_ATARI.test(t.efecto)) espT = [...espT, cargarTaiAtari(yo, t.tecnica.id, t.tecnica.nombre)];
         if (espReparto) espT = [...espT, espReparto];
+        espT = [...conCampo.notas, ...espT];
         despuesDeDeclarar(ctx, combate, yo, reaccionDe(e));
         if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         if (pildora) espT = [...espT, ...tomarPildora(yo, String((e as { variante?: unknown }).variante), espPildora)];
@@ -986,8 +993,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           if (pS.invocacion) throw new ErrorHerramienta(`${pS.nombre} es una invocación: solo lanza técnicas de su árbol o de su ficha.`);
           avisoN = accionEnCombate(pS, suelta.id, reaccionDe(d), usoS.nivel, false, pS, suelta.naturaleza);
           // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
+          const conCampoN = costeEnCombate(combateS, pS, lanzadaSuelta(suelta, usoS), usoS.chakra);
+          usoS.chakra = conCampoN.coste;
           pagarChakra(pS, usoS.chakra);
-          espN = registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) });
+          espN = [...conCampoN.notas, ...registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) })];
           despuesDeDeclarar(ctx, combateS, pS, reaccionDe(d));
           await guardarCombate(ctx, combateS);
         } else if (!combateS) await recordarCuracion(ctx, npc, usoS.efectos);
@@ -1049,7 +1058,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id);
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id);
         if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
@@ -1104,14 +1113,19 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
         if (gratisP) uso.chakra = 0;
+        const conCampoP = costeEnCombate(combate, p, { naturaleza: t.datos.naturaleza, ...(t.elemento ? { elemento: t.elemento } : {}) }, uso.chakra);
+        uso.chakra = conCampoP.coste;
+        // Kikou dura según el nivel del árbol, si la ficha del NPC lo dice (clima.ts).
+        const nivelArbol = nivelDelArbolNPC(fichaNPC, 'Otenki');
         const repartoP = pagarConInvocacion(combate!, p, t.datos.coste.texto, cantidadDe(d.cantidad), uso.chakra);
         if (!repartoP) pagarChakra(pagador!, uso.chakra); // la normal gasta el Chakra de su invocador; el jefe, el suyo
         else espRepartoN = repartoP;
-        espP = registrarTecnica(p, lanzada(t, { ...uso, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo, ...loAtado(armasN), ...(armasN?.lanzadas ? { proyectiles: armasN.lanzadas.length, arrojadas: armasN.lanzadas } : {}), forjadas: armasN?.forjadas }, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        espP = registrarTecnica(p, { ...lanzada(t, { ...uso, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo, ...loAtado(armasN), ...(armasN?.lanzadas ? { proyectiles: armasN.lanzadas.length, arrojadas: armasN.lanzadas } : {}), forjadas: armasN?.forjadas }, atributosEnCombate(p)), ...(t.tecnica.id === 'OTEN101B' && nivelArbol ? { nivelArbol } : {}) }, { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
         const atado = armasN && !deTrampa ? pagarAtado(p, armasN.conAtado) : null;
         if (atado) espP = [...espP, atado];
         if (TAI_ATARI.test(t.efecto)) espP = [...espP, cargarTaiAtari(p, t.tecnica.id, t.tecnica.nombre)];
         if (espRepartoN) espP = [...espP, espRepartoN];
+        espP = [...conCampoP.notas, ...espP];
         despuesDeDeclarar(ctx, combate, p, reaccionDe(d));
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);

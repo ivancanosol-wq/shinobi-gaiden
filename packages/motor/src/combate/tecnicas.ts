@@ -1,4 +1,6 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
+import { DOKA, aplicarMaterial, evadirComoPapel } from "./materiales.js";
 import { apuntarKorin, distanciaEntre, quedarseQuieto } from "./posiciones.js";
 import { prepararSelloDeSangre } from "./sangre.js";
 import { crearSuelo } from "./suelos.js";
@@ -243,6 +245,9 @@ export function registrarTecnica(
     ...reforzarPorEspecialidades(p, t),
     ...usarForja(p, t),
     ...sumarBonos(p, t, opciones.combate),
+    ...aplicarMaterial(p, t, opciones.combate),
+    ...evadirComoPapel(p, t),
+    ...aplicarClima(opciones.combate, t),
     ...doblarSenjutsu(p, t),
     ...darBonos(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
     ...darMejoras(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
@@ -267,6 +272,7 @@ export function registrarTecnica(
     ...invocarOsoFantasma(opciones.combate, p, t),
     ...mojarTerreno(opciones.combate, t),
     ...hacerseGoma(p, t),
+    ...cambiarClima(opciones.combate, p, t),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
@@ -314,6 +320,8 @@ export function registrarTecnica(
   if (opciones.porTurno) {
     moverAumento(p, p.mantenidas.find((m) => m.id === t.id)?.aumento, -1);
     const aumento = aumentoDeMantenida(t.efectos);
+    // Un material pesado no deja la Velocidad a 0 (materiales.ts).
+    if (t.id === DOKA && (aumento.velocidad ?? 0) < 0) aumento.velocidad = Math.max(aumento.velocidad!, Math.min(0, 1 - p.cuerpoActual.velocidad));
     moverAumento(p, aumento, 1);
     p.mantenidas = p.mantenidas
       .filter((m) => m.id !== t.id)
@@ -323,6 +331,7 @@ export function registrarTecnica(
         porTurno: opciones.porTurno,
         efectos: t.efectos,
         nivel: t.nivel,
+        ...(t.variante ? { forma: t.variante } : {}),
         ...(Object.keys(aumento).length ? { aumento } : {}),
         // Desde qué turno está activa (la Postura Defensiva vale el turno siguiente, Ivan 18-12-2026).
         ...(opciones.combate ? { desde: p.mantenidas.find((m) => m.id === t.id)?.desde ?? opciones.combate.turno } : {}),
@@ -341,7 +350,7 @@ export function registrarTecnica(
     p.esquiva = { nivel: Math.max(1, t.nivel), potencial: potencialEsquiva(atributosEnCombate(p)) };
     if (p.tamano === "diminuto") delete p.cooldowns[t.id]; // normas 14: sin cooldown de Esquiva
   } else if (t.id === ID_BLOQUEO) {
-    p.bloqueo = { resistencia: resistenciaDe(t) || resistenciaBloqueo(atributosEnCombate(p)) };
+    p.bloqueo = { resistencia: resistenciaDe(t) || enTempestad(opciones.combate, resistenciaBloqueo(atributosEnCombate(p))) };
   } else if (t.id === ID_POSTURA) {
     // DEFE101B: «al activarla reinicia el cooldown de Esquiva, Bloqueo y Choque»: se pueden volver a usar ya.
     const reinicia = [ID_ESQUIVA, ID_BLOQUEO, ...(p.choques ?? [])].filter((id) => p.cooldowns[id]);
@@ -351,6 +360,8 @@ export function registrarTecnica(
     p.choques = [];
     if (reinicia.length) notas.push(`Postura Defensiva: reinicia el cooldown de ${reinicia.join(", ")}; se pueden volver a usar`);
   }
+  // El clima cambia estadísticas al ponerlo y al potenciarlo (clima.ts).
+  if (t.id.startsWith("OTEN")) notas.push(...ajustarClima(opciones.combate));
   return notas;
 }
 

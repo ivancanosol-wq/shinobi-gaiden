@@ -167,6 +167,12 @@ export function enjambresDeNPC(bases: { efecto: string; descripcion: string }[],
   return maximoDeUnidades('enjambre', bases.map((b) => ({ efecto: [b.efecto, unidadesDeFicha(b.descripcion, niveles)].filter(Boolean).join(' - '), descripcion: b.descripcion })));
 }
 
+/** El nivel de rama más alto que la ficha guardada de un NPC tiene en un árbol (Kikou, clima.ts del motor); 0 si no lo dice. */
+export function nivelDelArbolNPC(ficha: unknown, arbol: string): number {
+  const a = lista((ficha as { arboles?: unknown } | null)?.arboles).filter((x) => JSON.stringify(x).toLowerCase().includes(arbol.toLowerCase()));
+  return Math.max(0, ...a.flatMap((x) => lista((x as { ramas?: unknown })?.ramas).map((r) => Number((r as { nivel?: unknown })?.nivel) || 0)));
+}
+
 /** Ninja de Yukigakure: su clan o apellido es Hyōten, o su ficha lleva una técnica del árbol. */
 const esHyoten = (nombre: string, ficha: unknown) =>
   /\bhyoten\b/.test(apellido(`${nombre} ${cadena((ficha as { clan?: unknown } | null | undefined)?.clan)}`)) || /\bHYOT\d{3}[BRE]\b/.test(JSON.stringify(ficha ?? {}));

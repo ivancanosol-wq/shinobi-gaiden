@@ -1,4 +1,5 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { climaAlFinal } from "./clima.js";
 import { segundosQuePierde } from "./aldea.js";
 import { unidosPorSombra } from "./sombras.js";
 import { trampasAlFinal } from "./trampas.js";
@@ -211,6 +212,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     for (const k of Object.keys(p.cuerpoActual) as (keyof Cuerpo)[]) p.cuerpoActual[k] = Math.max(0, p.cuerpoActual[k]);
     if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
   }
+  avisos.push(...climaAlFinal(c));
   avisos.push(...retirarInvocaciones(c));
   c.turno += 1;
   for (const p of c.participantes) delete p.sorpresa;
@@ -239,7 +241,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       const r = rasgoActivo(p);
       if (r) partes.push(`${r} activo: solo acciones defensivas o evasivas`);
       if (p.entablado) partes.push(`entablado con ${p.entablado}${p.agarradoPor ? " (agarrado)" : ""}`);
-      if (p.mantenidas.length) partes.push(`mantiene ${p.mantenidas.map((m) => m.nombre).join(", ")}`);
+      if (p.mantenidas.length) partes.push(`mantiene ${p.mantenidas.map((m) => (m.forma ? `${m.nombre} (${m.forma})` : m.nombre)).join(", ")}`);
       if (p.atadas?.length) partes.push(`lleva preparado: ${p.atadas.join(", ")}`);
       if (p.recursos && (p.esPJ || verRivales))
         for (const [n, r] of Object.entries(p.recursos)) partes.push(n === "Furor" ? `Furor ${r!.valor}` : `${n} ${r!.valor}/${r!.max}`);

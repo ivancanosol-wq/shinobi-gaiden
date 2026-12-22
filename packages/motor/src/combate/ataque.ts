@@ -22,6 +22,9 @@ import { golpeDeVeneno } from "./venenos.js";
 import { golpeDeAceite } from "./aceite.js";
 import { conHadae, golpeDePactos } from "./pactos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
+import { AGARRES, apresar, atacarPresa, objetivoPresa } from "./agarres.js";
+import { COSTE_EXTRA, dejarPoza } from "./clima.js";
+import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desmayadoPorToxina, encenderBabas, gastarClon, motivoClones, moverBaba } from "./babas.js";
@@ -154,6 +157,11 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       suma.set(nombre, { nombre: "Chakra drenado", valor: (previo?.valor ?? 0) + e.valor, turnos: dren[1] ? (mantenidaDe ? null : 3) : 0, porTurno: !!dren[1] });
       continue;
     }
+    // Coste de Chakra [X] (Shinkirou Doku, Chakra No Seiyaku; clima.ts): el turno siguiente, o mientras lo mantengan.
+    if (t === "coste de chakra") {
+      suma.set(COSTE_EXTRA, { nombre: COSTE_EXTRA, valor: e.valor, turnos: mantenidaDe ? null : 2 });
+      continue;
+    }
     // Abrazo (Hebi Hime): queda agarrado; si no se libera en 2 turnos, cae inconsciente por asfixia.
     if (t === "abrazo") {
       suma.set("Abrazo", { nombre: "Abrazo", valor: 2, turnos: null });
@@ -183,8 +191,9 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     const porIntensidad = ["Sangrado", "Lesión", "Confusión", "Restricción"].includes(nombre);
     const nivel = porIntensidad ? nivelIntensidad(valor) : null;
     if (porIntensidad && !nivel) continue; // normas 14: 0 o menos no se aplica
-    if (!porIntensidad && valor <= 0) continue;
-    const ligar = mantenidaDe && ((nombre.startsWith("Reducción") && turnos === null) || nombre === "Inmovilización" || porTurno);
+    // Nagai Ude y Kubire: apresan aunque no sumen nada a quien retiene (agarres.ts).
+    if (!porIntensidad && valor <= 0 && !(nombre === "Inmovilización" && AGARRES[origen ?? ""])) continue;
+    const ligar = mantenidaDe && ((nombre.startsWith("Reducción") && turnos === null) || nombre === "Inmovilización" || nombre === COSTE_EXTRA || porTurno);
     res.push({
       nombre,
       valor,
@@ -292,6 +301,9 @@ export function liberar(p: Participante): boolean {
   delete p.enSombraDe;
   p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización" && e.nombre !== "Abrazo" && e.origen !== SHURYO);
   p.atrapado = 0;
+  // Lo que duraba mientras siguiera atrapado (agarres.ts).
+  for (const e of p.efectos.filter((x) => x.mientras === "Inmovilización")) quitarEfecto(p, e);
+  p.efectos = p.efectos.filter((x) => x.mientras !== "Inmovilización");
   return p.efectos.length < antes;
 }
 
@@ -323,6 +335,8 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     daño = 0;
     efectos = [];
   }
+  // Dōka (DOKA101B): el material aguanta mejor unas cosas y peor otras (materiales.ts).
+  if (t) daño = dañoSegunMaterial(p, t, daño);
   // Koujin, Gomu (DOKA103E): la mitad del Taijutsu vuelve a quien golpea (goma.ts).
   const goma = reflejoDeGoma(p, t, daño);
   if (goma) {
@@ -463,6 +477,21 @@ export function pielDe(p: Participante): number {
 }
 /** «[X] de Daño recibido menos» de sus mantenidas: resta a cada golpe (Shachihoko, IZUN203E; Senninka Completo, TENB203E). */
 export const menosPorGolpe = (p: Participante) => p.mantenidas.reduce((s, m) => s + valorDe(m.efectos ?? [], /^de dano recibido menos$/), 0);
+/**
+ * Nekomata Mode (IZUN303E; Ivan, 22-12-2026: «perfecto»): mientras lo mantiene, cada golpe suyo que
+ * hace daño le da [CCK/2] de Vida y 25 de Chakra; ese Chakra lo pierde el rival (no más del que tiene).
+ */
+export function drenar(atq: Participante, obj: Participante, r: ResultadoAtaque, perdida: number): string | null {
+  if (r.receptor !== obj.nombre || perdida <= 0) return null;
+  const de = (re: RegExp) => atq.mantenidas.reduce((s, m) => s + valorDe(m.efectos ?? [], re), 0);
+  const vida = de(/^de vida drenada por golpe$/);
+  if (!vida) return null;
+  const chakra = Math.min(obj.chakra, de(/^de chakra drenado por golpe$/));
+  obj.chakra -= chakra;
+  atq.chakra = Math.min(atq.chakraMax, atq.chakra + chakra);
+  atq.vida = Math.min(atq.vidaMax, atq.vida + vida);
+  return `${atq.nombre} drena a ${obj.nombre}: +${vida} de Vida (${atq.vida} / ${atq.vidaMax} PV) y ${chakra} de Chakra, que ${obj.nombre} pierde (${obj.chakra} / ${obj.chakraMax}).`;
+}
 /** «Absorbe [X] del daño al usuario por golpe, una vez por turno» de una mantenida (Ōkami No Mamori). */
 const GUARDIA = /^absorbe (\d+) del dano al usuario por golpe, una vez por turno/;
 export function guardiaDe(p: Participante): { valor: number; tecnica: string } | null {
@@ -545,6 +574,9 @@ function resolverConReaccion(
   // El sapo de Yatai Kuzushi: objetivo «sapo de X».
   const sapo = objetivoSapo(c, nombreObjetivo);
   if (sapo) return atacarSapo(c, nombreAtacante, sapo, opciones);
+  // Lo que retiene a alguien (Kubire, Supotto Denki, Yukinadare): objetivo «presa de X».
+  const presa = objetivoPresa(c, nombreObjetivo);
+  if (presa) return atacarPresa(c, nombreAtacante, presa, opciones);
   // Las serpientes de Hachi Hebi: objetivo «serpiente de X».
   const serpiente = objetivoSerpiente(c, nombreObjetivo);
   if (serpiente) return atacarSerpiente(c, nombreAtacante, serpiente, opciones);
@@ -936,12 +968,17 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const pactos = golpeDePactos(atq, obj, t, r, perdida);
   // Yatai Kuzushi: el sapo se queda encima.
   const sapo = caerSapo(atq, obj, r);
+  // Agarres de los clanes de NPC y lo que chupa el Nekomata.
+  const presa = apresar(atq, obj, t, r);
+  const nekomata = drenar(atq, obj, r, perdida);
   // Iryo Kage Bushin: el clon que toca se deshace.
   const clon = gastarClon(atq, obj, t, defensa, r);
   // Kyūketsu Kōmori y Ninpō: Shuryō.
   const chupa = chuparSangre(c, atq, obj, t, r, perdida);
+  const poza = dejarPoza(c, obj, t);
+  if (poza) r.resumen = `${r.resumen} ${poza}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
-  const extra = [muertos, sangre, veneno, aceite, pactos, sapo, clon, chupa, gatos, goma].filter(Boolean).join(" ");
+  const extra = [muertos, sangre, veneno, aceite, pactos, sapo, presa, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1158,15 +1195,15 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     // Patrón 9 (Ivan, 20-12-2026): las técnicas que crean una defensa física o de chakra
     // (muros, barreras, escudos) también son defensas para el daño «a defensas».
     // Sen'Eijashu vale la mitad; la embestida de Sanhebi ignora lo no físico y rompe el doble.
-    let a = enChoque(t, daño) + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : 0);
-    let d = defensiva ? aguanteContra(t, suya, resistenciaDe(suya)) : enChoque(suya, obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) + dañoSi(suya, "choque");
+    let a = enChoque(t, daño) * contraArmas(t, suya) + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : 0);
+    let d = defensiva ? aguanteContra(t, suya, resistenciaDe(suya)) : enChoque(suya, obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) * contraArmas(suya, t) + dañoSi(suya, "choque");
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
     // Ippan No Chikara (DEFE302E): en su primer elemento, también contra ese mismo elemento.
     const [elT, elSuya] = [elementoLanzada(t), elementoLanzada(suya)];
     const mismo = (p: Participante) =>
       elT !== "" && normal(elT) === normal(elSuya) && normal(p.primerElemento ?? "") === normal(elT) && reglasDe(p).some((r) => r.regla.choque?.mismoElemento);
-    if (tieneVentajaElemental(elT, elSuya) || mismo(atq)) a += bonoVentajaElemental(atributosEnCombate(atq));
-    if (tieneVentajaElemental(elSuya, elT) || mismo(obj)) d += bonoVentajaElemental(atributosEnCombate(obj));
+    if (tieneVentajaElemental(elT, elSuya) || t.ventajaContra?.includes(elSuya) || mismo(atq)) a += bonoVentajaElemental(atributosEnCombate(atq));
+    if (tieneVentajaElemental(elSuya, elT) || suya.ventajaContra?.includes(elT) || mismo(obj)) d += bonoVentajaElemental(atributosEnCombate(obj));
     // Taimetsu Bunseki (UCHI303E): el jutsu que choca contra uno suyo pierde daño.
     const reduce = (p: Participante) => reglasDe(p).reduce((s, r) => s + (r.regla.choque?.reduceRival ? formulaDe(p, r.regla.choque.reduceRival) : 0), 0);
     if (!defensiva) a = Math.max(0, a - reduce(obj));
