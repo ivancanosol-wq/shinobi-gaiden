@@ -376,7 +376,7 @@ export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valor
  * - «campo»: a todos los que luchan, los turnos que diga la técnica (Shakufu).
  * Solo suma a técnicas que hacen daño; con «resiste», también (o solo) Resistencia a las que defienden.
  */
-export type ClaseBono = "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "todos" | "ofensivas" | "clan" | "bastón" | "veneno";
+export type ClaseBono = "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "hyōton" | "genjutsu" | "todos" | "ofensivas" | "clan" | "bastón" | "veneno";
 export type ParaBono = "propio" | "aliados" | "quien" | "campo";
 export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?: number; resiste?: "tambien" | "solo" }[] = [
   { re: /^de dano (a taijutsu( y golpes blancos)?|a golpes? (blancos|basicos?)( y taijutsus)?)$/, a: "taijutsu", para: "propio" },
@@ -389,6 +389,9 @@ export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; t
   { re: /^de dano katon del campo$/, a: "katon", para: "campo" },
   { re: /^de dano al doton$/, a: "doton", para: "propio" },
   { re: /^de dano fuuton$/, a: "fuuton", para: "propio" },
+  // Clanes de NPC (lecturas-npc.ts): el altar de Yukigakure y los genjutsus de Izuno y Nagamushi.
+  { re: /^de dano hyoton$/, a: "hyōton", para: "propio" },
+  { re: /^de dano en genjutsu$/, a: "genjutsu", para: "propio" },
   { re: /^de dano en todos los jutsus$/, a: "todos", para: "propio" },
   { re: /^de dano del clan$/, a: "clan", para: "propio" },
   // «Toda ofensiva del clan gana daño y toda defensa gana resistencia» (Kamizuru, Miroku); Jiki, solo las defensas.
@@ -432,6 +435,10 @@ export function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string, p?: Part
     case "doton":
     case "fuuton":
       return el.includes(a);
+    case "hyōton":
+      return el.includes("hyoton");
+    case "genjutsu":
+      return /genjutsu/.test(n);
     case "bastón":
       return modoArmaDe(t) === "empuñada";
     case "veneno":
