@@ -215,6 +215,10 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   SPTO301E: { radio: 15, usuario: true, salvoCono: CONO },
   SPTO003R: { rango: 15 },
   SPGA301E: { variantes: { "Kawazu Naki": { rango: 30, cono: 30 } } },
+  // De aldea (sueltas.ts): por variante o, sin ella, por el nivel al que se lanzan.
+  KONFUU: { variantes: { "nivel 2": { rango: 20, cono: 45 } } },
+  KONRAI: { variantes: { "Chidori Senbon": { rango: 20, cono: CONO } } },
+  KUMSUI: { variantes: { "Karakusa Seiken": { rango: 20, cono: 60 } } },
   // NPC
   OTEN001R: { rango: 15 },
   OTEN003R: { radio: 15 },

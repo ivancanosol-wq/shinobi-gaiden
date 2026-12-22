@@ -14,7 +14,8 @@ const docs = readdirSync(carpeta).filter((f) => /^(clan|elemento|tecnicas)-.*\.m
 function textoDe(id: string): string {
   const doc = docs.find((d) => d.includes(`· ${id}`));
   if (!doc) throw new Error(`${id} no está en docs`);
-  return doc.slice(doc.indexOf(`· ${id}`)).split(/\n(?:- \*\*|\n)/)[0]!;
+  // Las de aldea (ID sin números) llevan su texto en la tabla de niveles y las variantes: la sección entera.
+  return doc.slice(doc.indexOf(`· ${id}`)).split(/\d/.test(id) ? /\n(?:- \*\*|\n)/ : /\n#{2,3} /)[0]!;
 }
 function usar(id: string, mejoras: string[] = [], variante?: string, efecto?: string): TecnicaLanzada {
   const linea = efecto ?? /\*\*Efecto:\*\* (.*)/.exec(textoDe(id))?.[1] ?? "[CCKx1] de Daño";

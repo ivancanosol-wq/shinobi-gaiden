@@ -397,6 +397,9 @@ function compuesto(e: EfectoCalculado): EfectoCalculado[] {
   // «[X] de Velocidad y Sangrado», «de Velocidad y Empuje»: X a los dos (Inuzuka, Hoshigaki).
   const v = /^de velocidad y (sangrado|empuje)$/i.exec(t);
   if (v && e.valor !== null) return [{ valor: e.valor, tipo: "de Velocidad" }, { valor: e.valor, tipo: `de ${v[1]!.charAt(0).toUpperCase()}${v[1]!.slice(1).toLowerCase()}` }];
+  // «de Daño e Inmovilización de 2 segundos» (Chidori Senbon): el daño va al motor; los segundos los narra Claude.
+  const i = /^de da(?:ñ|n)o e (inmovilizaci(?:ó|o)n de \d+ segundos)$/i.exec(t);
+  if (i && e.valor !== null) return [{ valor: e.valor, tipo: "de Daño" }, { valor: null, tipo: i[1]! }];
   const m = /^de da(?:ñ|n)o y (lesi(?:ó|o)n grave|lesi(?:ó|o)n|sangrado|empuje)$/i.exec(t);
   if (!m || e.valor === null) return [e];
   const otro = m[1]!.toLowerCase();
@@ -420,6 +423,7 @@ function compuesto(e: EfectoCalculado): EfectoCalculado[] {
  *    reparte entre varios blancos, «cantidad» lo divide (unidades.ts) y Claude
  *    llama a resolver_ataque con cada blanco. «Por Enjambre / Clon / Senbon»
  *    se multiplica por las que se mandan (unidades.ts).
+ *    «de Daño total» (Shinkūgyoku) es lo mismo.
  * 3. Dónde: «de Daño en área», «de Daño en el impacto»: es daño sin más.
  * 4. Por golpe: «de Daño (por golpe)», «(por mano)», «(por serie)»: el daño de cada
  *    golpe; Claude llama a resolver_ataque con cada uno.
@@ -447,6 +451,7 @@ function patronDeDaño(tipo: string): string | null {
     return /^de da(?:ñ|n)o$/i.test(base) || compuesto({ valor: 1, tipo: base }).length > 1 ? base : null;
   }
   if (/^dano repartido entre (los|las) \S+$/.test(t)) return "de Daño";
+  if (t === "dano total") return "de Daño";
   if (/^dano en (area|el impacto)$/.test(t)) return "de Daño";
   return null;
 }

@@ -5,7 +5,10 @@
  * se eligen al aprender el nivel indicado y sustituyen el efecto base, al coste
  * del nivel con que se lanza.
  */
-import { efectoElemental,
+import { conAlcance } from "./alcances.js";
+import {
+  calcularFormula,
+  efectoElemental,
   costeConPasivas,
   efectosDe,
   leerCosteTecnica,
@@ -72,11 +75,22 @@ export function efectosSuelta(efecto: string, atr: Atr, nivel: number): EfectoCa
   return sumarEfectos(
     efecto
       .split(/;\s*/)
-      .map((p) => p.trim())
+      .map((p) => p.trim().replace(/\.$/, ""))
       .filter(Boolean)
-      .map((p) => efectosDe(p, atr, nivel)),
+      .map((p) => {
+        // «Onda de agua en cono de 60°: [CCK/2] de Daño»: lo de delante describe; el efecto va detrás de los dos puntos.
+        const m = /^([^[\]]+):\s+(\[.+)$/.exec(p);
+        return m ? [...efectosDe(m[2]!, atr, nivel), { valor: null, tipo: m[1]! }] : efectosDe(p, atr, nivel);
+      }),
   );
 }
+
+/** Con qué nombre busca su alcance una técnica suelta (alcances.ts): su variante o su nivel. */
+export const formaDeSuelta = (variante: string | null | undefined, nivel: number): string => variante ?? `nivel ${nivel}`;
+
+/** «6 balas…: [CCK/2] de Daño total» (Shinkūgyoku): es el daño de todas; entre varios blancos se divide (patrón 2). */
+export const esDañoTotal = (t: TecnicaSueltaDoc, nivel: number, variante: string | null): boolean =>
+  /\] de Daño total\b/i.test((variante ? t.variantes.find((v) => v.nombre === variante)?.efecto : t.niveles.find((n) => n.nivel === nivel)?.efecto) ?? "");
 
 export interface UsoSuelta {
   chakra: number;
@@ -128,7 +142,8 @@ export function usoTecnicaSuelta(
   }
   const coste = costeConPasivas({ naturaleza: t.naturaleza, coste: fila.coste }, "activar", arboles);
   if ("motivo" in coste) return coste;
-  const propios = efectosSuelta(efecto, atr, nivel);
+  const deTabla = efectosSuelta(efecto, atr, nivel);
+  const propios = conAlcance(t.id, formaDeSuelta(variante, nivel), deTabla, deTabla, (f) => calcularFormula(f, atr));
   // Normas 12: el macro-efecto de su elemento, como cualquier jutsu de esa naturaleza.
   return { ...coste, nivel, efectos: [...propios, ...efectoElemental(t.naturaleza, propios, atr)], porTurno, variante, ...(t.arrojadiza || ARROJADIZA.test(efecto) ? { arrojadiza: true } : {}) };
 }
