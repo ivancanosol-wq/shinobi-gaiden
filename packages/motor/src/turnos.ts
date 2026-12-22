@@ -22,6 +22,9 @@ import {
   centroDelArea,
   dibujoDe,
   radioDeArea,
+  enVuelo,
+  fraseApoyo,
+  saltoDe,
 } from "./combate.js";
 
 /**
@@ -149,14 +152,15 @@ export interface LuchadorPanel {
 /** Mapa del escenario para el panel (posiciones.ts y trampas.ts; Ivan, 20-12-2026). */
 export interface MapaPanel {
   /** Terreno con números: obstáculos, agua, sombras marcadas, cuevas. */
-  elementos: { nombre: string; tipo: "obstaculo" | "agua" | "sombra" | "cueva"; x: number; y: number; radio?: number; ancho?: number; largo?: number }[];
+  elementos: { nombre: string; tipo: "obstaculo" | "agua" | "sombra" | "cueva"; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number }[];
   sol?: string;
   /** Lugar de la biblioteca de escenarios, si lo es. */
   lugar?: string;
   /** Sombras del sol (obstáculos y cuerpos), como segmentos. */
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
   /** Dónde está cada uno (menos los rivales que se han movido con un Hide sin que se les vea). */
-  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; fuera?: boolean; sumergido?: boolean }[];
+  /** z: metros sobre el suelo, subido a algo; apoyo: a qué. */
+  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
@@ -164,7 +168,8 @@ export interface MapaPanel {
   areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
-  tu?: { x: number; y: number; porSegundo: number; segundos: number; motivo?: string; liberable?: boolean; destino?: { x: number; y: number } };
+  /** salto y vuela: para calcular la ruta en la app con el mismo motor (ruta.ts). */
+  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
 }
 
 /** Técnicas de área pendientes (con su centro) y zonas que van con alguien (Tentai Kage). */
@@ -256,7 +261,7 @@ function mapaPanel(c: Combate): MapaPanel {
   const m = c.mapa!;
   const pj = c.participantes.find((p) => p.esPJ);
   return {
-    elementos: m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}) })),
+    elementos: m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}) })),
     ...(m.sol ? { sol: m.sol } : {}),
     ...(m.lugar ? { lugar: m.lugar } : {}),
     sombras: sombrasDelSol(c).map((s) => ({ desde: s.desde, hasta: s.hasta, ancho: s.ancho })),
@@ -267,6 +272,7 @@ function mapaPanel(c: Combate): MapaPanel {
         bando: p.esPJ ? "pj" : delBandoPJ(c, p) ? "aliado" : "rival",
         x: p.pos!.x,
         y: p.pos!.y,
+        ...(p.pos!.z ? { z: p.pos!.z, apoyo: fraseApoyo(c, p.pos) } : {}),
         ...(estaInconsciente(p) ? { fuera: true } : {}),
         ...(p.sumergido ? { sumergido: true } : {}),
       })),
@@ -280,6 +286,9 @@ function mapaPanel(c: Combate): MapaPanel {
           tu: {
             x: pj.pos.x,
             y: pj.pos.y,
+            ...(pj.pos.z ? { z: pj.pos.z } : {}),
+            salto: saltoDe(pj),
+            ...(enVuelo(pj) ? { vuela: true } : {}),
             porSegundo: metrosPorSegundo(pj),
             segundos: Math.max(0, 3 - (pj.segundosMovidos ?? 0)),
             ...(motivoNoSeMueve(pj) || estaInconsciente(pj) ? { motivo: motivoNoSeMueve(pj) ?? "Estás inconsciente." } : {}),

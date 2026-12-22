@@ -25,7 +25,8 @@ import type { Combate, Participante } from "./base.js";
 import { recibir } from "./ataque.js";
 import { tiradaSigilo } from "./comparativas.js";
 import { buscarParticipante, delBandoPJ } from "./preparar.js";
-import { distanciaEntre, type Punto } from "./posiciones.js";
+import { asentar, encimaDe } from "./ruta.js";
+import { distanciaEntre, distanciaPlana, type Punto } from "./posiciones.js";
 import { formulaDe } from "./tecnicas.js";
 
 export type CargaTrampa = "kit" | "tetsubishi" | "tecnica";
@@ -35,6 +36,8 @@ export interface Trampa {
   nombre: string;
   x: number;
   y: number;
+  /** Puesta encima de algo (un tejado): a esa altura. */
+  z?: number;
   radio: number;
   carga: CargaTrampa;
   /** Lo que lleva: el objeto o la técnica que lanza al saltar. */
@@ -83,8 +86,7 @@ export function colocarTrampa(
     id,
     dueño: p.nombre,
     nombre: datos.nombreTrampa ?? (datos.carga === "tetsubishi" ? "Tetsubishi" : `Trampa de ${datos.lleva}`),
-    x: datos.x,
-    y: datos.y,
+    ...encimaDe(c.mapa?.elementos ?? [], { x: datos.x, y: datos.y }),
     radio,
     carga: datos.carga,
     ...(datos.lleva ? { lleva: datos.lleva } : {}),
@@ -165,9 +167,9 @@ export function pisarTrampas(c: Combate, v: Participante, desde: Punto, rng?: Al
     const s = saltar(c, t, v, rng, true);
     if (s.vista) {
       // La ve antes de pisarla: se para justo fuera de la zona.
-      const d = distanciaEntre(desde, t);
+      const d = distanciaPlana(desde, t);
       const k = d ? Math.max(0, (d - t.radio - 0.5) / d) : 0;
-      v.pos = { x: Math.round((desde.x + (t.x - desde.x) * k) * 10) / 10, y: Math.round((desde.y + (t.y - desde.y) * k) * 10) / 10 };
+      v.pos = asentar(c.mapa?.elementos ?? [], { x: desde.x + (t.x - desde.x) * k, y: desde.y + (t.y - desde.y) * k });
       s.resumen += ` Se detiene antes de pisarla.`;
     }
     saltos.push(s);

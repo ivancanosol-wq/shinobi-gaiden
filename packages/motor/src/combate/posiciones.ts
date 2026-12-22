@@ -15,6 +15,10 @@
  * - Cueva: dentro no hay cielo (Shoku) y se ve como de noche (Reducción de Visión 5).
  * El resto del terreno no tiene números (Ivan: «lo demás sin características»).
  *
+ * Alturas (Ivan, 22-12-2026; ruta.ts): los obstáculos no se atraviesan, se trepan (contando esos
+ * metros) o se rodean, y uno se queda encima o agarrado a la pared: `pos.z`, metros sobre el suelo.
+ * La distancia, el Rango, el cuerpo a cuerpo y la línea de tiro cuentan la altura.
+ *
  * Moverse: cada segundo del turno, hasta Velocidad/2 metros (normas 6.2); el jugador elige en
  * cuántos de los 3 segundos se mueve, a la vez que usa técnicas o herramientas.
  *
@@ -44,11 +48,9 @@ import { ajustarEscena } from "./medidores.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
+import { alturaDe, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Punto, type Ruta } from "./ruta.js";
 
-export interface Punto {
-  x: number;
-  y: number;
-}
+export type { Punto } from "./ruta.js";
 export type TipoElemento = "obstaculo" | "agua" | "sombra" | "cueva";
 export interface ElementoMapa {
   nombre: string;
@@ -83,30 +85,33 @@ export interface Posicion {
 // Geometría
 // ---------------------------------------------------------------------------
 
-export const distanciaEntre = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
+/** Distancia contando la altura de cada uno. */
+export const distanciaEntre = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y, (a.z ?? 0) - (b.z ?? 0));
+/** Distancia en el plano, sin la altura. */
+export const distanciaPlana = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
 const redondo = (n: number) => Math.round(n * 10) / 10;
 
 function dentroDe(p: Punto, e: ElementoMapa, margen = 0): boolean {
   if (e.ancho !== undefined || e.largo !== undefined) {
     return Math.abs(p.x - e.x) <= (e.ancho ?? 1) / 2 + margen && Math.abs(p.y - e.y) <= (e.largo ?? 1) / 2 + margen;
   }
-  return distanciaEntre(p, e) <= (e.radio ?? 0.5) + margen;
+  return distanciaPlana(p, e) <= (e.radio ?? 0.5) + margen;
 }
 
-/** Distancia de un punto al segmento a-b. */
+/** Distancia de un punto al segmento a-b (a la altura de a: la sombra de quien está encima de algo). */
 function aSegmento(p: Punto, a: Punto, b: Punto): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const l2 = dx * dx + dy * dy;
   const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
-  return distanciaEntre(p, { x: a.x + t * dx, y: a.y + t * dy });
+  return distanciaEntre(p, { x: a.x + t * dx, y: a.y + t * dy, ...(a.z ? { z: a.z } : {}) });
 }
 
 const SOL: Record<DireccionSol, Punto> = { norte: { x: 0, y: 1 }, sur: { x: 0, y: -1 }, este: { x: 1, y: 0 }, oeste: { x: -1, y: 0 } };
 const anchoDe = (e: ElementoMapa) => (e.ancho !== undefined || e.largo !== undefined ? Math.max(e.ancho ?? 1, e.largo ?? 1) / 2 : (e.radio ?? 0.5));
 
 export const enCueva = (c: Combate, p: Punto | undefined): boolean => !!p && (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p, e));
-export const enAgua = (c: Combate, p: Punto | undefined): boolean => !!p && (c.mapa?.elementos ?? []).some((e) => e.tipo === "agua" && dentroDe(p, e));
+export const enAgua = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && (c.mapa?.elementos ?? []).some((e) => e.tipo === "agua" && dentroDe(p, e));
 
 /** Altura de un cuerpo si Claude no dice otra (decisión mía). */
 export const ALTURA_CUERPO = 1.7;
@@ -126,16 +131,16 @@ export function sombrasDelSol(c: Combate): SombraSol[] {
   if (!sol || !m || m === "noche" || m === "sin_cielo") return [];
   const por = m === "dia" ? 1 : 3;
   const d = SOL[sol];
-  const sombra = (de: string, x: number, y: number, ancho: number, altura: number, cuerpo?: string): SombraSol => {
+  const sombra = (de: string, x: number, y: number, ancho: number, altura: number, cuerpo?: string, z?: number): SombraSol => {
     const largo = ancho + altura * por;
-    return { de, desde: { x, y }, hasta: { x: redondo(x - d.x * largo), y: redondo(y - d.y * largo) }, ancho, ...(cuerpo ? { cuerpo } : {}) };
+    return { de, desde: { x, y, ...(z ? { z } : {}) }, hasta: { x: redondo(x - d.x * largo), y: redondo(y - d.y * largo) }, ancho, ...(cuerpo ? { cuerpo } : {}) };
   };
   const deObstaculos = (c.mapa?.elementos ?? [])
     .filter((e) => e.tipo === "obstaculo" && (e.altura ?? 0) > 0 && !enCueva(c, e))
     .map((e) => sombra(e.nombre, e.x, e.y, anchoDe(e), e.altura ?? 0));
   const deCuerpos = c.participantes
     .filter((p) => p.pos && p.vida > 0 && !p.sumergido && !enCueva(c, p.pos))
-    .map((p) => sombra(p.nombre, p.pos!.x, p.pos!.y, 0.3, p.altura ?? ALTURA_CUERPO, p.nombre));
+    .map((p) => sombra(p.nombre, p.pos!.x, p.pos!.y, 0.3, p.altura ?? ALTURA_CUERPO, p.nombre, p.pos!.z));
   return [...deObstaculos, ...deCuerpos];
 }
 
@@ -154,7 +159,7 @@ export function distanciaASombra(c: Combate, desde: Punto, obj: Participante): n
   return redondo(s ? Math.max(0, aSegmento(desde, s.desde, s.hasta) - s.ancho) : distanciaEntre(desde, obj.pos));
 }
 
-/** El obstáculo que corta la línea recta entre dos puntos (sin contar el que tenga a uno de ellos dentro). */
+/** El obstáculo que corta la línea recta entre dos puntos (sin contar el que tenga a uno de ellos dentro o encima, ni los que quedan por debajo de la línea). */
 export function obstaculoEntre(c: Combate, a: Punto, b: Punto): ElementoMapa | null {
   const d = distanciaEntre(a, b);
   if (d < 0.5) return null;
@@ -162,7 +167,8 @@ export function obstaculoEntre(c: Combate, a: Punto, b: Punto): ElementoMapa | n
     if (e.tipo !== "obstaculo" || dentroDe(a, e) || dentroDe(b, e)) continue;
     for (let s = 0.25; s < d; s += 0.25) {
       const k = s / d;
-      if (dentroDe({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }, e)) return e;
+      const z = (a.z ?? 0) + ((b.z ?? 0) - (a.z ?? 0)) * k;
+      if ((z <= 0 || z < alturaDe(e)) && dentroDe({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }, e)) return e;
     }
   }
   return null;
@@ -189,7 +195,7 @@ function miraA(c: Combate, p: Participante): Punto | null {
 
 /** Que mire hacia ese punto. */
 export function mirarA(p: Participante, a: Punto | undefined): void {
-  if (!p.pos || !a || distanciaEntre(p.pos, a) < 0.01) return;
+  if (!p.pos || !a || distanciaPlana(p.pos, a) < 0.01) return;
   p.mira = { x: a.x - p.pos.x, y: a.y - p.pos.y };
 }
 
@@ -213,6 +219,8 @@ export interface Colocacion {
   y: number;
   /** Altura de su cuerpo en metros, si no es 1,7 (Gigante, animal, niño). */
   altura?: number;
+  /** Metros sobre el suelo. Sin decirlo, sobre un obstáculo está encima; 0, dentro de él (una casa). */
+  alto?: number;
 }
 
 /** Coloca a los participantes y, si se pasa, pone el terreno (lo sustituye entero). */
@@ -236,11 +244,13 @@ export function prepararEscenario(
   c.mapa = mapa;
   for (const x of datos.posiciones ?? []) {
     const p = buscarParticipante(c, x.nombre)!;
-    p.pos = { x: x.x, y: x.y };
+    p.pos = x.alto === undefined ? encimaDe(mapa.elementos, { x: x.x, y: x.y }) : x.alto > 0 ? asentar(mapa.elementos, { x: x.x, y: x.y, z: x.alto }) : { x: x.x, y: x.y };
     if (x.altura && x.altura > 0) p.altura = x.altura;
     delete p.mira;
     if (!enAgua(c, p.pos)) delete p.sumergido;
   }
+  // Si ha cambiado el terreno y ya no tiene dónde apoyarse, está en el suelo.
+  if (datos.elementos) for (const p of c.participantes) if (p.pos?.z && !apoyoDe(mapa.elementos, p.pos)) p.pos = { x: p.pos.x, y: p.pos.y };
   const avisos = c.participantes.flatMap((p) => ajustarEscena(c, p));
   return { resumen: [...describirEscenario(c), ...avisos] };
 }
@@ -260,6 +270,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
       enCueva(c, p.pos) ? "en la cueva" : "",
       enAgua(c, p.pos) ? (p.sumergido ? "sumergido" : "sobre el agua") : "",
       sombra ? `en ${sombra}` : "",
+      fraseApoyo(c, p.pos),
       enVuelo(p) ? "volando" : "",
     ].filter(Boolean);
     const aPJ = pj?.pos && p !== pj ? `, a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre}` : "";
@@ -285,12 +296,36 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
   ];
 }
 
+/** «subido a Roca 1, a 3 m de alto» o «agarrado a Muralla oeste, a 7 m de alto»; vacío en el suelo. */
+export function fraseApoyo(c: Combate, p: Punto | undefined): string {
+  const a = p ? apoyoDe(c.mapa?.elementos ?? [], p) : null;
+  return a ? `${a.encima ? "subido a" : "agarrado a"} ${a.elemento.nombre}, a ${redondo(p!.z!)} m de alto` : p?.z ? `a ${redondo(p.z)} m de alto` : "";
+}
+
+/** Metros de hueco que salta sin bajar: Velocidad/4 (normas 6.2). */
+export const saltoDe = (p: Participante) => Math.max(0, p.cuerpoActual.velocidad) / 4;
+
+/** La ruta de alguien hasta un punto: trepando o rodeando, la más corta (ruta.ts). */
+export const rutaDe = (c: Combate, p: Participante, hasta: Punto): Ruta =>
+  rutaEntre(c.mapa?.elementos ?? [], p.pos!, hasta, { salto: saltoDe(p), vuela: enVuelo(p) });
+
+/** « trepando 10 m», « bajando 3 m», « rodeando lo que hay en medio»; vacío si va recto y llano. */
+function comoVa(ruta: Ruta): string {
+  const { sube, baja } = desnivel(ruta);
+  const fin = ruta.puntos[ruta.puntos.length - 1]!;
+  const rodea = ruta.metros - sube - baja > distanciaPlana(ruta.puntos[0]!, fin) + 0.1;
+  const partes = [sube ? `trepando ${sube} m` : "", baja ? `bajando ${baja} m` : "", rodea ? "rodeando lo que hay en medio" : ""].filter(Boolean);
+  return partes.length ? `, ${partes.join(", ")}` : "";
+}
+
 /** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2). */
 export const metrosPorSegundo = (p: Participante) => Math.max(0, p.cuerpoActual.velocidad) / 2;
 
 /**
  * Mover a alguien: hacia otro (se queda a 1 m), lejos de otro, o a un punto. Gasta los
  * segundos que diga (de los 3 del turno) y avanza como mucho Velocidad/2 por segundo.
+ * Lo que hay en medio se trepa o se rodea, lo que sea más corto (Ivan, 22-12-2026). «hacia» vale
+ * también con un obstáculo del mapa: se sube a él, o hasta donde llegue por su pared.
  */
 export function mover(
   c: Combate,
@@ -309,26 +344,31 @@ export function mover(
   const max = redondo(seg * metrosPorSegundo(p));
   const otro = datos.hacia ?? datos.alejarse_de;
   const ref = otro ? buscarParticipante(c, otro) : null;
-  if (otro && !ref?.pos) return { motivo: `«${otro}» no está colocado en el combate.` };
-  let destino: Punto;
-  let metros: number;
+  const cosa = datos.hacia && !ref ? obstaculoLlamado(c, datos.hacia, p.pos) : null;
+  if (otro && !ref?.pos && !cosa) return { motivo: `«${otro}» no está colocado en el combate.` };
+  const elementos = c.mapa?.elementos ?? [];
+  let ruta: Ruta;
   if (datos.punto) {
-    destino = datos.punto;
-    metros = distanciaEntre(p.pos, destino);
+    ruta = rutaDe(c, p, datos.punto.z ? asentar(elementos, datos.punto) : encimaDe(elementos, datos.punto));
+  } else if (cosa) {
+    ruta = recortarRuta(rutaDe(c, p, encimaDe(elementos, { x: cosa.x, y: cosa.y })), datos.metros !== undefined ? Math.min(datos.metros, max) : max);
   } else if (ref?.pos) {
     const d = distanciaEntre(p.pos, ref.pos);
     const ux = d ? (ref.pos.x - p.pos.x) / d : 1;
     const uy = d ? (ref.pos.y - p.pos.y) / d : 0;
     const signo = datos.hacia ? 1 : -1;
-    metros = datos.metros ?? max;
+    const metros = datos.metros ?? max;
     if (metros > max + 0.05) return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2): en ${seg} s llega a ${max} m, no a ${redondo(metros)}.` };
-    if (datos.hacia) metros = Math.min(metros, Math.max(0, d - 1));
-    destino = { x: p.pos.x + signo * ux * metros, y: p.pos.y + signo * uy * metros };
+    if (datos.hacia) {
+      const entera = rutaDe(c, p, ref.pos);
+      ruta = recortarRuta(entera, Math.min(metros, Math.max(0, entera.metros - 1)));
+    } else ruta = recortarRuta(rutaDe(c, p, encimaDe(elementos, { x: p.pos.x + signo * ux * metros, y: p.pos.y + signo * uy * metros })), metros);
   } else return { motivo: "Di hacia quién (hacia), de quién se aleja (alejarse_de) o a qué punto." };
+  const metros = ruta.metros;
   if (metros > max + 0.05) {
-    return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2): en ${seg} s llega a ${max} m, no a ${redondo(metros)}.` };
+    return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2): en ${seg} s llega a ${max} m, no a ${redondo(metros)}${comoVa(ruta)}.` };
   }
-  const queda = { x: redondo(destino.x), y: redondo(destino.y) };
+  const queda = finalDeRuta(elementos, ruta);
   if (datos.sumergirse && !enAgua(c, queda)) return { motivo: `Ahí no hay agua: ${p.nombre} no se puede sumergir.` };
   const desde = p.pos;
   p.pos = queda;
@@ -360,8 +400,19 @@ export function mover(
     rompe = ` Se rompe el entablado con ${pareja.nombre}: 1 turno sin poder entablar.`;
   }
   return {
-    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s. Le quedan ${3 - p.segundosMovidos} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${rompe}`,
+    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${3 - p.segundosMovidos} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${rompe}`,
   };
+}
+
+/** El obstáculo con ese nombre; si varios empiezan así («Árbol»), el más cercano. */
+function obstaculoLlamado(c: Combate, nombre: string, desde: Punto): ElementoMapa | null {
+  const n = normal(nombre).trim();
+  const todos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo");
+  return (
+    todos.find((e) => normal(e.nombre) === n) ??
+    todos.filter((e) => normal(e.nombre).startsWith(`${n} `)).sort((a, b) => distanciaPlana(a, desde) - distanciaPlana(b, desde))[0] ??
+    null
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -443,17 +494,20 @@ export function moverPJ(c: Combate, punto: Punto, rng?: Aleatorio): { motivo: st
   const siSeLibera = puedeLiberarse(p);
   const porSegundo = metrosPorSegundo(p);
   const quedan = 3 - (p.segundosMovidos ?? 0);
-  const d = distanciaEntre(p.pos, punto);
+  const elementos = c.mapa?.elementos ?? [];
+  const destino = punto.z ? asentar(elementos, punto) : encimaDe(elementos, punto);
+  const ruta = rutaDe(c, p, destino);
+  const d = ruta.metros;
   if (d < 0.1) return { motivo: "Ya estás ahí." };
   const segundos = porSegundo > 0 ? Math.ceil(d / porSegundo - 1e-9) : Infinity;
-  if (segundos > quedan) return { motivo: `Este turno llegas a ${redondo(quedan * porSegundo)} m como mucho.` };
+  if (segundos > quedan) return { motivo: `Este turno llegas a ${redondo(quedan * porSegundo)} m como mucho${comoVa(ruta) ? ` y hasta ahí hay ${redondo(d)}${comoVa(ruta)}` : ""}.` };
   if (siSeLibera) {
-    c.destinoPJ = { x: redondo(punto.x), y: redondo(punto.y) };
+    c.destinoPJ = { x: redondo(destino.x), y: redondo(destino.y), ...(destino.z ? { z: destino.z } : {}) };
     const resumen = `Si se libera este turno, ${p.nombre} quiere ir a (${c.destinoPJ.x}, ${c.destinoPJ.y}): el motor lo moverá solo al liberarse.`;
     c.movidoPJ = [...(c.movidoPJ ?? []).filter((l) => !l.startsWith("Si se libera")), resumen];
     return { resumen };
   }
-  const r = mover(c, p.nombre, { punto: { x: redondo(punto.x), y: redondo(punto.y) }, segundos }, rng);
+  const r = mover(c, p.nombre, { punto: { x: redondo(destino.x), y: redondo(destino.y), ...(destino.z ? { z: destino.z } : {}) }, segundos }, rng);
   if ("resumen" in r) c.movidoPJ = [...(c.movidoPJ ?? []), r.resumen];
   return r;
 }
@@ -494,12 +548,12 @@ export function empujar(c: Combate, atq: Participante, obj: Participante, metros
   if (metros <= 0) return null;
   // Sin escenario, lo narra Claude con los metros.
   if (!atq.pos || !obj.pos) return { frase: `lo empuja ${metros} metros`, daño: 0 };
-  const d = distanciaEntre(atq.pos, obj.pos);
+  const d = distanciaPlana(atq.pos, obj.pos);
   const ux = d ? (obj.pos.x - atq.pos.x) / d : 0;
   const uy = d ? (obj.pos.y - atq.pos.y) / d : 1;
   const desde = obj.pos;
   // Los obstáculos en los que ya estaba (un árbol al que se subió) no lo paran.
-  const solidos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e));
+  const solidos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e) && alturaDe(e) > (desde.z ?? 0));
   const PASO = 0.1;
   let hecho = 0;
   let contra: ElementoMapa | undefined;
@@ -509,10 +563,14 @@ export function empujar(c: Combate, atq: Participante, obj: Participante, metros
     if (contra) break;
     hecho = s;
   }
-  obj.pos = { x: redondo(desde.x + ux * hecho), y: redondo(desde.y + uy * hecho) };
-  if (!contra) return { frase: `lo empuja ${metros} metros`, daño: 0 };
+  // Si lo saca de donde estaba subido, cae a lo que haya debajo; la caída no tiene daño en las normas.
+  const queda = { x: redondo(desde.x + ux * hecho), y: redondo(desde.y + uy * hecho) };
+  obj.pos = desde.z ? encimaDe(c.mapa?.elementos ?? [], queda) : queda;
+  const cae = redondo((desde.z ?? 0) - (obj.pos.z ?? 0));
+  const caida = cae > 0 ? ` y cae ${cae} metros${obj.pos.z ? "" : " hasta el suelo"}` : "";
+  if (!contra) return { frase: `lo empuja ${metros} metros${caida}`, daño: 0 };
   const daño = Math.round(metros - hecho);
-  return { frase: `lo empuja ${redondo(hecho)} metros contra ${contra.nombre}${daño ? `, que le hace ${daño} de daño (los metros que le faltaban)` : ""}`, daño };
+  return { frase: `lo empuja ${redondo(hecho)} metros contra ${contra.nombre}${daño ? `, que le hace ${daño} de daño (los metros que le faltaban)` : ""}${caida}`, daño };
 }
 
 // ---------------------------------------------------------------------------

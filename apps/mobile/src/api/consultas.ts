@@ -339,7 +339,7 @@ export function useComprar() {
 export function useMoverPJ() {
   const cliente = useQueryClient();
   return useMutation({
-    mutationFn: (punto: { x: number; y: number }) =>
+    mutationFn: (punto: { x: number; y: number; z?: number }) =>
       api<{ resumen: string; estado: EstadoPartida }>('/combate/mover', { method: 'POST', body: JSON.stringify(punto) }),
     onSuccess: (r) => cliente.setQueryData(claves.estado, r.estado),
   });

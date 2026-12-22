@@ -28,7 +28,7 @@ export interface TecnicaLanzada {
   /** Cono (grados) o línea (metros de ancho) desde el usuario hacia donde apunta (alcances.ts). */
   forma?: { cono?: number; linea?: number };
   /** Técnicas de área: dónde cae (lo dice el narrador con `centro`). */
-  centro?: { x: number; y: number };
+  centro?: Punto;
   nombre: string;
   /** Naturaleza: «Katon», «Taijutsu», «Yang»… */
   naturaleza: string;
@@ -300,7 +300,7 @@ export interface Combate {
   /** Lo que el jugador ha movido a su PJ desde el mapa este turno (el narrador lo recibe hecho). */
   movidoPJ?: string[];
   /** A dónde quiere ir el PJ si se libera este turno (lo elige en el mapa estando atrapado; Ivan, 20-12-2026). */
-  destinoPJ?: { x: number; y: number };
+  destinoPJ?: Punto;
   /** Trampas puestas en el escenario (trampas.ts). */
   trampas?: Trampa[];
 }

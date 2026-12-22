@@ -7,7 +7,7 @@
  * con el script apps/backend/scripts/datos-demo.ts, así que son los de verdad.
  * La app de Android nunca carga este archivo (solo lo importan los .web.ts).
  */
-import { avanzarFecha, DIAS_APRENDIZAJE, nombreConClan, type FechaMundo } from '@shinobi/motor';
+import { asentar, avanzarFecha, DIAS_APRENDIZAJE, encimaDe, finalDeRuta, nombreConClan, rutaEntre, type FechaMundo, type Punto } from '@shinobi/motor';
 
 import datos from '@/api/demo/datos-demo.json';
 import {
@@ -88,7 +88,7 @@ function estadoInicial() {
     misionActiva: false,
     pasoSesion: 0,
     /** Mapa de combate de la demo: dónde está el PJ y los segundos que ya se ha movido. */
-    posDemo: { x: 0, y: 0 },
+    posDemo: { x: 0, y: 0 } as Punto,
     segundosDemo: 0,
     /** Normas 11: misiones normales desde la última de aprendizaje (la demo deja probarla tras la academia). */
     contador: 0,
@@ -148,8 +148,8 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
     mapa: {
       sol: 'este',
       elementos: [
-        { nombre: 'Roble', tipo: 'obstaculo', x: -4, y: 6, radio: 1 },
-        { nombre: 'Roca', tipo: 'obstaculo', x: 5, y: 3, ancho: 3, largo: 2 },
+        { nombre: 'Roble', tipo: 'obstaculo', x: -4, y: 6, radio: 1, altura: 6 },
+        { nombre: 'Roca', tipo: 'obstaculo', x: 5, y: 3, ancho: 3, largo: 2, altura: 2 },
         { nombre: 'Arroyo', tipo: 'agua', x: 0, y: 12, ancho: 30, largo: 3 },
       ],
       sombras: [
@@ -161,7 +161,7 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
         { nombre: 'Rival de la academia', bando: 'rival', x: 2, y: 9 },
       ],
       trampas: [{ nombre: 'Tetsubishi', x: 1, y: 4, radio: 2, tuya: true }],
-      tu: { ...s.posDemo, porSegundo: 4.5, segundos: 3 - s.segundosDemo },
+      tu: { ...s.posDemo, salto: 2.25, porSegundo: 4.5, segundos: 3 - s.segundosDemo },
     },
     contraTi: ['Rival de la academia: Ataque Arrojadizo'],
     avisos: ['Rival de la academia recibe 1 de Sangrado.'],
@@ -675,10 +675,13 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
   if (ruta === '/partida/estado') return { datos: estado() };
   if (ruta === '/combate/mover' && metodo === 'POST') {
     // En la app de verdad lo hace el motor (moverPJ); aquí, lo mismo en pequeño.
-    const d = Math.hypot(cuerpo.x - s.posDemo.x, cuerpo.y - s.posDemo.y);
+    const elementos = estado().combate!.mapa!.elementos;
+    const destino = cuerpo.z ? asentar(elementos, cuerpo) : encimaDe(elementos, { x: cuerpo.x, y: cuerpo.y });
+    const ruta = rutaEntre(elementos, s.posDemo, destino, { salto: 2.25 });
+    const d = ruta.metros;
     const seg = Math.ceil(d / 4.5 - 1e-9);
     if (seg > 3 - s.segundosDemo) return { codigo: 400, motivo: `Este turno llegas a ${(3 - s.segundosDemo) * 4.5} m como mucho.` };
-    s.posDemo = { x: Math.round(cuerpo.x * 10) / 10, y: Math.round(cuerpo.y * 10) / 10 };
+    s.posDemo = finalDeRuta(elementos, ruta);
     s.segundosDemo += seg;
     return { datos: { resumen: `Te mueves ${Math.round(d * 10) / 10} m en ${seg} s.`, estado: estado() } };
   }

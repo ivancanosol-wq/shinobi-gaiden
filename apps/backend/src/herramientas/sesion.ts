@@ -1466,7 +1466,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           mover: {
             type: 'object',
             description:
-              'Solo en combate, si se mueve en este turno a la vez que la usa (para el PJ, solo si el jugador lo ha dicho): hacia (a quién se acerca, queda a 1 m) o alejarse_de, y segundos (1 a 3). Se hace después de lanzarla; lo comprueba el motor como mover (no se mueve quien está inmovilizado, agarrado o quieto). A un punto, con mover.',
+              'Solo en combate, si se mueve en este turno a la vez que la usa (para el PJ, solo si el jugador lo ha dicho): hacia (a quién se acerca, queda a 1 m, o el obstáculo al que se sube) o alejarse_de, y segundos (1 a 3). Se hace después de lanzarla; lo comprueba el motor como mover (no se mueve quien está inmovilizado, agarrado o quieto). A un punto, con mover.',
             properties: { hacia: { type: 'string' }, alejarse_de: { type: 'string' }, segundos: { type: 'integer' } },
             required: ['segundos'],
             additionalProperties: false,

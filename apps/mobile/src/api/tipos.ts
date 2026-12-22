@@ -57,18 +57,19 @@ export interface EstadoPartida {
 /** Panel de combate (motor turnos.ts, panelCombate). */
 /** Mapa del escenario (motor turnos.ts, MapaPanel): metros, «y» hacia el norte. */
 export interface MapaPanel {
-  elementos: { nombre: string; tipo: 'obstaculo' | 'agua' | 'sombra' | 'cueva'; x: number; y: number; radio?: number; ancho?: number; largo?: number }[];
+  elementos: { nombre: string; tipo: 'obstaculo' | 'agua' | 'sombra' | 'cueva'; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number }[];
   sol?: string;
   lugar?: string;
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
-  posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; fuera?: boolean; sumergido?: boolean }[];
+  posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean }[];
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
   /** Técnicas de área sin resolver y zonas (Tentai Kage); puede faltar en datos antiguos. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` su objetivo). */
   areas?: { nombre: string; x: number; y: number; radio: number; rival: boolean; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
   /** Dónde estás y cuánto puedes moverte este turno (Velocidad/2 por segundo); motivo si no puedes. */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
-  tu?: { x: number; y: number; porSegundo: number; segundos: number; motivo?: string; liberable?: boolean; destino?: { x: number; y: number } };
+  /** z: metros sobre el suelo; salto y vuela: para la ruta (motor, combate/ruta.ts). */
+  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
 }
 
 export interface PanelCombate {

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 
 import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
+import { apoyoDe, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
 import { useTema } from '@/components/tema';
 import { colores, espacio, radio } from '@/theme';
@@ -17,27 +18,38 @@ import { colores, espacio, radio } from '@/theme';
 const MARGEN = 3;
 const PASO_REJILLA = 5;
 
-/** Punto del plano, en metros. */
-export type Punto = { x: number; y: number };
+/** Punto del plano, en metros (z: sobre el suelo). */
+export type Punto = { x: number; y: number; z?: number };
 
 /** Alcance del PJ este turno (metros) o 0 si no puede moverse. */
 export const alcanceDe = (mapa: MapaPanel) => (mapa.tu && (!mapa.tu.motivo || mapa.tu.liberable) ? mapa.tu.porSegundo * mapa.tu.segundos : 0);
 
 /**
- * Lleva el punto tocado al borde del alcance si se sale (Ivan, 20-12-2026: «que solo te
- * permita mover en el rango que pueda moverse»).
+ * La ruta hasta el punto tocado, con el mismo motor que el servidor (Ivan, 22-12-2026): los
+ * obstáculos se trepan o se rodean y se puede quedar encima. Si no llega este turno, se corta
+ * donde se acaban los metros (en el suelo, encima de algo o agarrado a una pared).
  */
-export function dentroDelAlcance(mapa: MapaPanel, p: Punto): Punto | null {
+export function rutaHasta(mapa: MapaPanel, p: Punto): { destino: Punto; ruta: Ruta; llega: boolean; apoyo: string | null } | null {
   const tu = mapa.tu;
   const r = alcanceDe(mapa);
   if (!tu || r <= 0) return null;
-  const d = Math.hypot(p.x - tu.x, p.y - tu.y);
-  if (d <= r) return p;
-  const k = (r - 0.05) / d;
-  return { x: tu.x + (p.x - tu.x) * k, y: tu.y + (p.y - tu.y) * k };
+  const opciones = { salto: tu.salto ?? 0, vuela: !!tu.vuela };
+  const entera = rutaEntre(mapa.elementos, tu, encimaDe(mapa.elementos, { x: p.x, y: p.y }), opciones);
+  const llega = entera.metros <= r;
+  const conApoyo = (destino: Punto, ruta: Ruta) => {
+    const a = apoyoDe(mapa.elementos, destino);
+    return { destino, ruta, llega, apoyo: a ? `${a.encima ? 'Encima de' : 'Agarrado a'} ${a.elemento.nombre}, a ${destino.z} m de alto` : null };
+  };
+  // Al redondear la posición la ruta cambia unos centímetros: se busca la que cabe.
+  for (let metros = Math.min(entera.metros, r), i = 0; i < 8 && metros > 0; metros -= 0.1, i++) {
+    const destino = finalDeRuta(mapa.elementos, recortarRuta(entera, metros));
+    const ruta = rutaEntre(mapa.elementos, tu, destino, opciones);
+    if (ruta.metros <= r) return ruta.metros < 0.1 ? null : conApoyo(destino, ruta);
+  }
+  return null;
 }
 
-export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; destino?: Punto | null; onToque?: (p: Punto) => void }) {
+export function MapaCombate({ mapa, destino, ruta, onToque }: { mapa: MapaPanel; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
   const [tamano, setTamano] = useState(0);
   const { paleta, texto } = useTema();
   // Tu ficha en el mapa es tu avatar (Ivan, 20-12-2026).
@@ -209,7 +221,13 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
         ) : null}
         {mapa.tu && destino ? (
           <G>
-            <Line x1={mapa.tu.x} y1={Y(mapa.tu.y)} x2={destino.x} y2={Y(destino.y)} stroke={paleta.texto} strokeWidth={k * 0.15} strokeDasharray={`${k * 0.4} ${k * 0.3}`} />
+            <Polyline
+              points={(ruta?.puntos ?? [mapa.tu, destino]).map((p) => `${p.x},${Y(p.y)}`).join(' ')}
+              fill="none"
+              stroke={paleta.texto}
+              strokeWidth={k * 0.15}
+              strokeDasharray={`${k * 0.4} ${k * 0.3}`}
+            />
             <Circle cx={destino.x} cy={Y(destino.y)} r={k * 0.9} fill="none" stroke={paleta.texto} strokeWidth={k * 0.2} />
           </G>
         ) : null}
@@ -218,6 +236,7 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
             {p.bando === 'pj' ? null : <Circle cx={p.x} cy={Y(p.y)} r={k * 0.9} fill={colorDe(p.bando)} stroke={paleta.superficie} strokeWidth={k * 0.12} />}
             <SvgText x={p.x} y={Y(p.y) - (p.bando === 'pj' ? k * 1.9 : k * 1.1)} fontSize={k * 1.1} fill={paleta.texto} textAnchor="middle" fontWeight="bold">
               {p.bando === 'pj' ? 'Tú' : p.nombre.split(' ')[0]}
+              {p.z ? ` (${p.z} m)` : ''}
             </SvgText>
           </G>
         ))}

@@ -498,8 +498,8 @@ export function construirServidor(deps: Dependencias) {
      * lo comprueba y lo hace el motor (moverPJ: solo hasta donde llega este turno, trampas, quieto);
      * el narrador lo recibe hecho en el estado del combate.
      */
-    privado.post<{ Body: { x?: unknown; y?: unknown } | undefined }>('/combate/mover', async (req) => {
-      const { x, y } = req.body ?? {};
+    privado.post<{ Body: { x?: unknown; y?: unknown; z?: unknown } | undefined }>('/combate/mover', async (req) => {
+      const { x, y, z } = req.body ?? {};
       if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) throw new ErrorConMotivo(400, 'Falta el punto al que te mueves.');
       const partida = await deps.datos.partidaDe(req.jugadorId);
       for (const modo of ['SESION', 'APRENDIZAJE']) {
@@ -509,7 +509,7 @@ export function construirServidor(deps: Dependencias) {
       const c = (mision?.estado as { combate?: Combate } | undefined)?.combate;
       if (!mision || !c || !Array.isArray(c.participantes)) throw new ErrorConMotivo(409, 'No estás en combate.');
       if (!c.mapa) throw new ErrorConMotivo(409, 'El narrador todavía no ha puesto el escenario.');
-      const r = moverPJ(c, { x, y });
+      const r = moverPJ(c, { x, y, ...(typeof z === 'number' && Number.isFinite(z) && z > 0 ? { z } : {}) });
       if ('motivo' in r) throw new ErrorConMotivo(400, r.motivo);
       await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
       return { resumen: r.resumen, estado: await estadoDe(req.jugadorId) };

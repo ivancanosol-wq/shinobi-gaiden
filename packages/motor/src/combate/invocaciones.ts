@@ -1,4 +1,5 @@
 /** Combate: invocaciones (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { encimaDe } from "./ruta.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -79,7 +80,7 @@ export function invocar(
   }
   p.invocador = inv.nombre;
   // Aparece junto a quien la invoca (a 1 m); el narrador la recoloca con escenario si hace falta.
-  if (inv.pos) p.pos = { x: inv.pos.x + 1, y: inv.pos.y };
+  if (inv.pos) p.pos = encimaDe(c.mapa?.elementos ?? [], { x: inv.pos.x + 1, y: inv.pos.y });
   pagarChakra(inv, coste);
   inv.mantenidas.push({ id: ID_INVOCACION(nombre), nombre: `Invocación: ${nombre}`, porTurno });
   c.participantes.push(p);

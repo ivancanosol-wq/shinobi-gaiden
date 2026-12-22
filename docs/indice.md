@@ -249,6 +249,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 13 de diciembre (narrador):** el ritmo lo marca el jugador (normas 1.11 y `normas-jugador.md` 1): cada respuesta se para en el primer momento en que el PJ puede reaccionar, conversaciones intercambio a intercambio, el tiempo no avanza solo, nunca se narra ni se decide por el PJ, largo según el momento y una sola narración por respuesta.
 
+**Decisión del 22 de diciembre (motor, trepar y subirse a las cosas):** los obstáculos no se atraviesan: se trepan contando los metros de subida y bajada o se rodean, lo más corto, y uno se queda encima o agarrado a la pared; la altura cuenta en distancias y línea de tiro (normas 13.11).
+
 **Decisión del 19 de diciembre (motor, escenario y posiciones):** al empezar el combate Claude coloca a todos en un plano en metros con el terreno que tiene números (obstáculos, agua, sombras del sol y de los cuerpos, cuevas); moverse, Velocidad/2 metros por segundo, hasta 3 segundos por turno; el motor saca distancias, Rango (Kagemane hasta la sombra del objetivo, Kōrin), cuerpo a cuerpo a 2 metros, espalda, Empuje y vuelo (normas 13.11).
 
 **Decisión del 19 de diciembre (motor, trampas y emboscadas):** trampas en el escenario con dueño, zona, carga y activación (al pisar o a distancia); un turno para ponerlas, tantas como munición del Kit; Sigilo de la víctima contra la trampa y golpe inadvertido; Tetsubishi que se clavan cada turno; emboscada sin iniciativa, con Sigilo del que llega contra el oculto (normas 13.12).
