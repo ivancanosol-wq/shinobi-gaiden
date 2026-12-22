@@ -62,10 +62,14 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
   const [cuando, setCuando] = useState<'antes' | 'despues'>(combate.plan?.cuando ?? 'antes');
 
   const libres = yo?.movimiento ? yo.movimiento.max - yo.movimiento.usadas : 3;
+  /** Inmovilizado unos segundos: menos para moverse y esquivar; bloquear, igual. */
+  const paraMoverse = yo?.movimiento?.paraMoverse;
   const acciones = yo?.acciones ? yo.acciones.max - yo.acciones.usadas : 3;
   /** Lo que gasta y dónde deja al PJ lo elegido para los ataques anteriores a `n`. */
   const hasta = (n: number) => {
     let gasto = 0;
+    /** De esas, las de esquivar. */
+    let esquivas = 0;
     /** Acciones: bloqueos y técnicas con las que se defiende. */
     let usadas = 0;
     let sitio: Punto | null = combate.mapa?.tu ?? null;
@@ -76,11 +80,14 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
         usadas += 1;
         continue;
       }
-      if (r.defensa !== 'esquiva' || r.hacia || !a.enElSitio) gasto += 1;
+      if (r.defensa !== 'esquiva' || r.hacia || !a.enElSitio) {
+        gasto += 1;
+        if (r.defensa === 'esquiva') esquivas += 1;
+      }
       if (r.defensa === 'bloqueo') usadas += 1;
       if (r.hacia) sitio = r.hacia;
     }
-    return { gasto, usadas, sitio };
+    return { gasto, esquivas, usadas, sitio };
   };
   /** El mapa con el PJ donde estará y los segundos que puede gastar en ese paso. */
   const mapaEn = (n: number, segundos: number): MapaPanel | null => {
@@ -109,8 +116,10 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
 
   const ataque = paso >= 1 && paso <= ataques.length ? ataques[paso - 1]! : null;
   const ultimo = ataques.length + 2;
-  const quedan = Math.max(0, libres - hasta(ataque ? paso - 1 : ataques.length).gasto);
-  const quedanAcciones = Math.max(0, acciones - hasta(ataque ? paso - 1 : ataques.length).usadas - (paso === ultimo ? lanzas.length : 0));
+  const previo = hasta(ataque ? paso - 1 : ataques.length);
+  const quedan = Math.max(0, libres - previo.gasto);
+  const quedanMover = paraMoverse === undefined ? quedan : Math.max(0, Math.min(quedan, paraMoverse - previo.esquivas));
+  const quedanAcciones = Math.max(0, acciones - previo.usadas - (paso === ultimo ? lanzas.length : 0));
   const terminar = () =>
     guardar.mutate(
       {
@@ -122,7 +131,7 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
     );
 
   const titulo = paso === 0 ? (combate.turno === 1 ? 'Empieza el combate' : `Turno ${combate.turno}`) : ataque ? `Ataque ${paso} de ${ataques.length}` : paso === ultimo ? 'Tus acciones' : 'Tu movimiento';
-  const mapaMover = mapaEn(ataques.length, quedan);
+  const mapaMover = mapaEn(ataques.length, quedanMover);
   const mapaTiro: MapaPanel | null = mapaMover?.tu && mover && cuando === 'antes' ? conPJen(mapaMover, mover) : mapaMover;
 
   return (
@@ -136,6 +145,7 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
           <View style={styles.fila}>
             <Contador numero={paso ? quedanAcciones : acciones} nombre="acciones" />
             <Contador numero={paso ? quedan : libres} nombre="de movimiento" />
+            {paraMoverse !== undefined ? <Contador numero={paso ? quedanMover : paraMoverse} nombre="para moverte o esquivar" alerta /> : null}
             <Contador numero={ataques.length} nombre={ataques.length === 1 ? 'ataque contra ti' : 'ataques contra ti'} alerta={ataques.length > 0} />
           </View>
 
@@ -159,6 +169,7 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
               ataque={ataque}
               defensa={combate.defensa}
               quedan={quedan}
+              quedanMover={quedanMover}
               acciones={quedanAcciones}
               mapa={mapaEn(paso - 1, 1)}
               elegida={reacciones.get(ataque.id)}
@@ -167,8 +178,8 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
             />
           ) : paso < ultimo ? (
             <>
-              <Text style={texto.cuerpo}>{motivoSinMover(mapaMover, quedan) ?? `Toca dónde quieres ir, o sigue sin moverte. Llegas a ${metros(mapaMover ? alcanceDe(mapaMover) : 0)} m con lo que te queda.`}</Text>
-              {mapaMover ? <MapaConRuta mapa={mapaMover} destino={mover} onDestino={quedan > 0 ? irA : undefined} /> : null}
+              <Text style={texto.cuerpo}>{motivoSinMover(mapaMover, quedanMover) ?? `Toca dónde quieres ir, o sigue sin moverte. Llegas a ${metros(mapaMover ? alcanceDe(mapaMover) : 0)} m con lo que te queda.`}</Text>
+              {mapaMover ? <MapaConRuta mapa={mapaMover} destino={mover} onDestino={quedanMover > 0 ? irA : undefined} /> : null}
               {mover ? (
                 <View style={styles.fila}>
                   <Opcion titulo="Antes de actuar" elegida={cuando === 'antes'} onPress={() => { setCuando('antes'); setLanzas([]); }} />
@@ -219,7 +230,7 @@ const metros = (n: number) => Math.round(n * 10) / 10;
 function motivoSinMover(mapa: MapaPanel | null, quedan: number): string | null {
   if (!mapa?.tu) return 'Todavía no estás colocado en el mapa.';
   if (mapa.tu.motivo) return mapa.tu.motivo;
-  return quedan < 1 ? 'Ya has gastado tus acciones de movimiento de este turno.' : null;
+  return quedan < 1 ? 'No te quedan acciones para moverte este turno.' : null;
 }
 
 /** DEFE001R: al esquivar, 1 metro fuera de la trayectoria; de un área, fuera de toda ella. Lo vuelve a mirar el motor. */
@@ -238,6 +249,7 @@ function PasoAtaque({
   ataque,
   defensa,
   quedan,
+  quedanMover,
   acciones,
   mapa,
   elegida,
@@ -248,6 +260,8 @@ function PasoAtaque({
   ataque: NonNullable<PanelCombate['ataques']>[number];
   defensa: PanelCombate['defensa'];
   quedan: number;
+  /** Para esquivar: menos que `quedan` si está inmovilizado unos segundos. */
+  quedanMover: number;
   acciones: number;
   mapa: MapaPanel | null;
   elegida?: Reaccion;
@@ -257,7 +271,7 @@ function PasoAtaque({
   const { texto } = useTema();
   const sin = quedan < 1 ? 'No te queda movimiento.' : null;
   const motivos: Record<Defensa, string | null> = {
-    esquiva: ataque.sinEsquiva ?? (ataque.enElSitio ? null : sin),
+    esquiva: ataque.sinEsquiva ?? (ataque.enElSitio ? null : quedanMover < 1 ? 'No te queda movimiento para esquivar.' : null),
     bloqueo: defensa?.bloqueo ?? sin ?? (acciones < 1 ? 'No te quedan acciones.' : null),
     tecnica: acciones < 1 ? 'No te quedan acciones.' : null,
     ninguna: null,
@@ -284,7 +298,7 @@ function PasoAtaque({
         />
       ))}
       </View>
-      {elegida?.defensa === 'esquiva' && mapa && conMapa && quedan > 0 ? (
+      {elegida?.defensa === 'esquiva' && mapa && conMapa && quedanMover > 0 ? (
         <>
           <Text style={texto.cuerpo}>{ataque.enElSitio ? 'Puedes esquivar sin moverte o, si quieres, gastar 1 de movimiento y tocar hacia dónde vas.' : 'Toca hacia dónde esquivas.'}</Text>
           <MapaConRuta mapa={mapa} atacantes={[ataque.de]} destino={elegida.hacia ?? null} onDestino={(p) => onElegir({ defensa: 'esquiva', hacia: p })} />

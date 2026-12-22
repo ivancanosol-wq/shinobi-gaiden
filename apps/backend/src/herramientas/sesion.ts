@@ -1503,7 +1503,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           },
           centro: {
             type: 'string',
-            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea; se queda en el primero que alcanza y, si lo esquiva, sigue. Varios a la vez salen en un cono de 70° hacia ahí, repartidos en líneas rectas: el motor dice a quién llega cada uno. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Las que dicen «a su alrededor» van centradas en el usuario solas.',
+            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea; se queda en el primero que alcanza y, si lo esquiva, sigue. Varios a la vez salen en un cono de 20° hacia ahí, repartidos en líneas rectas: el motor dice a quién llega cada uno. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Las que dicen «a su alrededor» van centradas en el usuario solas.',
           },
           sobre: {
             type: 'string',

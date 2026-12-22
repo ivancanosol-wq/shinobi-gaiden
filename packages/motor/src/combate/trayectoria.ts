@@ -10,7 +10,7 @@
  *   (decisión de Claude).
  * - Varios proyectiles a la vez salen en cono (Ivan): se elige hacia dónde va el cono y se
  *   reparten en líneas rectas a la misma distancia unas de otras. Cada uno se queda en el primero
- *   que alcanza; si lo esquiva, sigue. El cono es de 70°, como los que no dicen sus grados. Si se
+ *   que alcanza; si lo esquiva, sigue. El cono es más cerrado que el de un área (Ivan): 20°. Si se
  *   apunta a una persona y son pares, el cono se gira media separación para que uno vaya a ella
  *   (decisión de Claude).
  * - Quien atraviesa un área en línea recta que aún no se ha resuelto recibe su daño, aunque
@@ -45,7 +45,7 @@ export const variosProyectiles = (t: TecnicaLanzada): boolean => cuantosProyecti
 export const cuantosProyectiles = (t: TecnicaLanzada): number => Math.max(t.golpes ?? 0, t.proyectiles ?? 0, valorDe(t.efectos, /^de proyectiles$/));
 
 /** Grados del cono de varios proyectiles. */
-export const CONO_DE_PROYECTILES = 70;
+export const CONO_DE_PROYECTILES = 20;
 /**
  * Mandan varias cosas, pero no salen en cono: van solas a por su rival (abejas, insectos, anguilas,
  * haces que persiguen), las mueve el usuario, caen o se colocan donde quiere, o salen de una en una.

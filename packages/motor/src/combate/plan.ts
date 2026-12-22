@@ -30,8 +30,14 @@ export type DefensaActiva = "esquiva" | "bloqueo";
 export const esDefensaActiva = (d: Defensa): d is DefensaActiva => d === "esquiva" || d === "bloqueo";
 
 export const MOVIMIENTOS = 3;
-/** Acciones de movimiento que le quedan este turno (una inmovilización de N segundos quita N; aldea.ts). */
-export const movimientosLibres = (p: Participante): number => Math.max(0, MOVIMIENTOS - (p.segundosMovidos ?? 0) - (p.defendidos ?? 0) - (p.segundosPerdidos ?? 0));
+/** Acciones de movimiento sin gastar este turno: con todas ellas puede bloquear. */
+export const movimientosSinGastar = (p: Participante): number => Math.max(0, MOVIMIENTOS - (p.segundosMovidos ?? 0) - (p.defendidos ?? 0));
+/**
+ * Las que le quedan para moverse o esquivar: una inmovilización de N segundos (aldea.ts) quita N
+ * de esas, pero no impide bloquear (Ivan, 22-12-2026).
+ */
+export const movimientosLibres = (p: Participante): number =>
+  Math.max(0, Math.min(movimientosSinGastar(p), movimientosSinGastar(p) + (p.bloqueados ?? 0) - (p.segundosPerdidos ?? 0)));
 
 const COMO: Record<DefensaActiva, string> = { esquiva: "esquivar", bloqueo: "bloquear" };
 
@@ -47,7 +53,7 @@ export function motivoSinDefensa(p: Participante, defensa: DefensaActiva, t?: Te
   const quieto = defensa === "esquiva" ? motivoNoSeMueve(p) : motivoInmovilizado(p);
   if (quieto) return quieto;
   if (defensa === "bloqueo" && accionesLibres(quien) < 1) return `A ${quien.nombre} no le quedan acciones para bloquear (gasta 1 acción y 1 de movimiento; normas 13.1). Se resuelve con «ninguna».`;
-  return movimientosLibres(p) < 1 ? `A ${p.nombre} no le quedan acciones de movimiento para ${COMO[defensa]} (${MOVIMIENTOS} por turno: moverse, esquivar y bloquear gastan 1 cada una; normas 13.1). Se resuelve con «ninguna».` : null;
+  return (defensa === "bloqueo" ? movimientosSinGastar(p) : movimientosLibres(p)) < 1 ? `A ${p.nombre} no le quedan acciones de movimiento para ${COMO[defensa]} (${MOVIMIENTOS} por turno: moverse, esquivar y bloquear gastan 1 cada una; normas 13.1). Se resuelve con «ninguna».` : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -141,6 +147,8 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   const ataques = ataquesContraPJ(c);
   const limpio: PlanPJ = { reacciones: [] };
   let gasto = 0;
+  /** De esas, las de moverse y esquivar. */
+  let moviendose = 0;
   /** Acciones normales: bloqueos y técnicas. */
   let acciones = 0;
   const lanzadas: LanzaPlan[] = [];
@@ -165,7 +173,10 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
     const m = motivoSinDefensa(p, r.defensa, x.tecnica);
     if (m) return { motivo: m };
     // Kawamawari no gasta, salvo que elija moverse.
-    if (!(r.defensa === "esquiva" && !r.hacia && esquivaEnElSitio(p, x.tecnica))) gasto += 1;
+    if (!(r.defensa === "esquiva" && !r.hacia && esquivaEnElSitio(p, x.tecnica))) {
+      gasto += 1;
+      if (r.defensa === "esquiva") moviendose += 1;
+    }
     if (r.defensa === "bloqueo") acciones += 1;
     const hacia = r.defensa === "esquiva" && r.hacia && desde ? sitio(c, r.hacia) : undefined;
     if (hacia && segundosHasta(c, p, desde!, hacia) > 1) return { motivo: `Al esquivar ${x.tecnica.nombre} te mueves un segundo: ${Math.round(metrosPorSegundo(p) * 10) / 10} m como mucho.` };
@@ -182,6 +193,7 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
     const seg = segundosHasta(c, p, desde, hasta);
     if (seg > 0) {
       gasto += seg;
+      moviendose += seg;
       limpio.mover = hasta;
       limpio.cuando = plan.cuando === "despues" ? "despues" : "antes";
     }
@@ -197,8 +209,10 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   // Un turno de cooldown (13.1), salvo el Bukijutsu y los golpes que se encadenan.
   const repetida = lanzadas.find((t, i) => !/^(BUKI|TAIJ)/.test(t.id) && lanzadas.findIndex((y) => y.id === t.id) < i);
   if (repetida) return { motivo: `${repetida.nombre} tiene un turno de cooldown: solo puedes lanzarla una vez.` };
-  const libres = movimientosLibres(p);
+  const libres = movimientosSinGastar(p);
+  const paraMoverse = movimientosLibres(p);
   if (gasto > libres) return { motivo: `Eso gasta ${gasto} acciones de movimiento y te quedan ${libres}.` };
+  if (moviendose > paraMoverse) return { motivo: `Eso son ${moviendose} acciones de moverte y esquivar y este turno te quedan ${paraMoverse}${p.segundosPerdidos ? ` (sigues inmovilizado ${p.segundosPerdidos} s; bloquear sí puedes)` : ""}.` };
   if (acciones > accionesLibres(p)) return { motivo: `Eso gasta ${acciones} acciones y te quedan ${accionesLibres(p)}.` };
   c.planPJ = limpio;
   return { resumen: describirPlan(c).join(" ") || "Sin reacciones ni movimiento." };
@@ -265,7 +279,10 @@ export function gastarDefensa(c: Combate, p: Participante, defensa: DefensaActiv
     if ("resumen" in r) return r.resumen;
   }
   if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return `${p.nombre} esquiva sin moverse del sitio (Kawamawari).`;
-  if (defensa === "bloqueo") gastarAccion(quien);
+  if (defensa === "bloqueo") {
+    gastarAccion(quien);
+    p.bloqueados = (p.bloqueados ?? 0) + 1;
+  }
   p.defendidos = (p.defendidos ?? 0) + 1;
   return null;
 }

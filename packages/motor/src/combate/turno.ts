@@ -93,6 +93,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     const quieto = segundosQuePierde(p);
     if (quieto) avisos.push(quieto);
     delete p.defendidos;
+    delete p.bloqueados;
     delete p.metrosMovidos;
     delete p.quieto;
     delete p.guardiaUsada;

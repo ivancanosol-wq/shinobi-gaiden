@@ -111,16 +111,16 @@ describe("varios proyectiles en cono (Ivan, 22-12-2026)", () => {
   /** Soles o redes: cada uno, un golpe entero. */
   const soles = (n: number): TecnicaLanzada => ({ id: "X", nombre: "Soles", naturaleza: "Katon", nivel: 1, golpes: n, efectos: [{ valor: 10, tipo: "de Daño" }, { valor: 20, tipo: "de Rango" }] });
 
-  it("se reparten por igual en 70°, de un borde al otro", () => {
+  it("se reparten por igual en 20°, de un borde al otro", () => {
     const l = lineasDeCono({ x: 0, y: 0 }, { x: 0, y: 10 }, 5);
     const grados = l.map((p) => Math.round((Math.atan2(p.x, p.y) * 1800) / Math.PI) / 10 + 0);
-    expect(grados).toEqual([35, 17.5, 0, -17.5, -35]);
-    expect(lineasDeCono({ x: 0, y: 0 }, { x: 0, y: 10 }, 2).map((p) => Math.round(p.x * 10) / 10)).toEqual([5.7, -5.7]);
+    expect(grados).toEqual([10, 5, 0, -5, -10]);
+    expect(lineasDeCono({ x: 0, y: 0 }, { x: 0, y: 10 }, 2).map((p) => Math.round(p.x * 10) / 10)).toEqual([1.7, -1.7]);
     expect(lineasDeCono({ x: 0, y: 0 }, { x: 0, y: 10 }, 1)).toEqual([{ x: 0, y: 10 }]);
   });
   it("a cada uno le llega la parte de los que pasan por él; los demás siguen", () => {
-    // Con tres, a 35° a cada lado y uno de frente.
-    const c = campo({ Ren: [0, 10], Aiko: [7, 10] });
+    // Con tres, a 10° a cada lado y uno de frente.
+    const c = campo({ Ren: [0, 10], Aiko: [1.9, 10.5] });
     expect(lanza(c, "Kenta", hoenka(3), "0, 10")).toEqual({ resumen: expect.stringMatching(/3 proyectiles: por orden, 1 hacia Ren, 1 hacia Aiko/) });
     expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ receptor: "Ren", daño: 10 });
     expect(faltaPorResolver(c)).toContain("contra Aiko");
@@ -183,7 +183,7 @@ describe("varios proyectiles en cono (Ivan, 22-12-2026)", () => {
     lanza(c, "Ren", hoenka(3), "0, 0");
     expect(ataquesContraPJ(c)).toHaveLength(0);
     expect(panelCombate(c).mapa?.areas).toHaveLength(3);
-    expect(mover(c, "Kenta", { punto: { x: -3, y: 0 }, segundos: 2 })).toEqual({ resumen: expect.stringContaining("Cruza la trayectoria de 1 proyectil de Hōenka") });
+    expect(mover(c, "Kenta", { punto: { x: 1, y: 0 }, segundos: 1 })).toEqual({ resumen: expect.stringContaining("Cruza la trayectoria de 1 proyectil de Hōenka") });
     expect(ataquesContraPJ(c)).toHaveLength(1);
     expect(resolverAtaque(c, "Ren", "Kenta", "ninguna")).toMatchObject({ receptor: "Kenta", daño: 10 });
     expect(panelCombate(c).mapa?.areas).toHaveLength(2);
