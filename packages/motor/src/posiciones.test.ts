@@ -153,10 +153,18 @@ describe("posiciones y escenario", () => {
     expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ daño: 0, resumen: expect.stringMatching(/Roca se interpone/) });
   });
 
-  it("un obstáculo en medio no corta el Kagemane (Ivan, 22-12-2026)", () => {
+  it("el Kagemane rodea un obstáculo, o se une a su sombra si la echa (Ivan, 22-12-2026)", () => {
     const c = combate({ x: 0, y: 10 });
-    prepararEscenario(c, { elementos: [{ nombre: "Roca", tipo: "obstaculo", x: 0, y: 5, radio: 1 }] });
-    registrarTecnica(c.participantes[0]!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[20, "de Rango"]]));
+    prepararEscenario(c, { elementos: [{ nombre: "Roca", tipo: "obstaculo", x: 0, y: 5, radio: 3 }] });
+    // Rodeándola por un lado (3,5 m de la línea) son unos 12,2 m: con 11 de Rango no llega.
+    registrarTecnica(c.participantes[0]!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[11, "de Rango"]]));
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ resumen: expect.stringMatching(/rodeando Roca/) });
+    registrarTecnica(c.participantes[0]!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[13, "de Rango"]]));
+    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ receptor: "Ren" });
+    // Si la roca echa sombra (tiene altura y hay sol), se une a ella y sigue recto.
+    cambiarEscena(c, { momento: "dia" });
+    prepararEscenario(c, { elementos: [{ nombre: "Roca", tipo: "obstaculo", x: 0, y: 5, radio: 3, altura: 2 }], sol: "este" });
+    registrarTecnica(c.participantes[0]!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[11, "de Rango"]]));
     expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ receptor: "Ren" });
   });
 

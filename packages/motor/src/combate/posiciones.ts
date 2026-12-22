@@ -555,6 +555,24 @@ function rangoKorin(c: Combate, atq: Participante, t: TecnicaLanzada): { valor: 
   return s ? { valor: atq.korin.rango, sombra: s } : null;
 }
 
+/**
+ * Metros de más que anda una sombra Nara para rodear un obstáculo (Ivan, 22-12-2026). Si el obstáculo
+ * echa sombra, se une a ella y sigue recto: 0. Si no, va por su lado más corto, pegada a él (decisión mía).
+ */
+export function rodeoDeSombra(c: Combate, a: Punto, b: Punto, o: ElementoMapa): number {
+  if (sombrasDelSol(c).some((x) => !x.cuerpo && x.de === o.nombre)) return 0;
+  if ((c.mapa?.elementos ?? []).some((e) => e.tipo === "sombra" && dentroDe(o, e, anchoDe(o)))) return 0;
+  const d = distanciaEntre(a, b);
+  if (d < 0.5) return 0;
+  const n = { x: -(b.y - a.y) / d, y: (b.x - a.x) / d };
+  const lado = anchoDe(o) + 0.5;
+  const rodear = (k: number) => {
+    const w = { x: o.x + n.x * lado * k, y: o.y + n.y * lado * k };
+    return distanciaEntre(a, w) + distanciaEntre(w, b);
+  };
+  return redondo(Math.max(0, Math.min(rodear(1), rodear(-1)) - d));
+}
+
 /** Si no llega: la frase de por qué (más lejos que su Rango o su alcance, o un obstáculo en medio). */
 export function noLlega(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, pos: Posicion): string | null {
   if (pos.distancia === undefined || !atq.pos || !obj.pos) return null;
@@ -567,10 +585,11 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   const r = rangoDe(t) + (korin?.valor ?? 0);
   // Las sombras Nara van a la sombra del objetivo (Ivan: los cuerpos también tienen sombra).
   const nara = t.id.startsWith("NARA");
-  const hasta = nara ? (distanciaASombra(c, atq.pos, obj) ?? pos.distancia) : pos.distancia;
-  if (r > 0 && hasta > r) return `${t.nombre} no alcanza a ${obj.nombre}: ${nara ? `su sombra está a ${hasta}` : `está a ${hasta}`} metros y su Rango es de ${r}${korin ? ` (con Kōrin desde la ${korin.sombra})` : ""}.`;
   const o = obstaculoEntre(c, atq.pos, obj.pos);
-  // Las sombras Nara avanzan por el suelo y por lo que toca el suelo (Ivan, 22-12-2026): un obstáculo no las corta.
+  // Las sombras Nara no se cortan (Ivan, 22-12-2026): rodean el obstáculo, o se unen a su sombra si la echa y siguen.
+  const rodeo = nara && o ? rodeoDeSombra(c, atq.pos, obj.pos, o) : 0;
+  const hasta = nara ? redondo((distanciaASombra(c, atq.pos, obj) ?? pos.distancia) + rodeo) : pos.distancia;
+  if (r > 0 && hasta > r) return `${t.nombre} no alcanza a ${obj.nombre}: ${nara ? `su sombra está a ${hasta}${rodeo ? ` rodeando ${o!.nombre}` : ""}` : `está a ${hasta}`} metros y su Rango es de ${r}${korin ? ` (con Kōrin desde la ${korin.sombra})` : ""}.`;
   if (o && !nara) return `${t.nombre} no llega a ${obj.nombre}: ${o.nombre} se interpone en la línea.`;
   return null;
 }
