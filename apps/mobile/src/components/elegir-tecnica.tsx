@@ -1,4 +1,4 @@
-import { accionesDeAtar, encimaDe, enLinea, esSello, lineasDeCono } from '@shinobi/motor';
+import { accionesDeAtar, encimaDe, enLinea, esSello, lineasDeCono, seCopia } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -134,7 +134,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
           <>
             <Text style={texto.cuerpo}>¿Con qué?</Text>
             <View style={styles.fila}>
-              {herramientas.map((o) => (
+              {herramientas.filter((o) => !o.arma || seCopia(tecnica.id, o.nombre)).map((o) => (
                 <Opcion key={o.nombre} titulo={o.nombre} detalle={o.cantidad > 1 ? `Llevas ${o.cantidad}` : undefined} elegida={cuantas(o.nombre) > 0} onPress={() => ponCuantas(o.nombre, cuantas(o.nombre) ? 0 : 1)} />
               ))}
             </View>

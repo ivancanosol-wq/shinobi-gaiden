@@ -1,4 +1,4 @@
-import type { LanzaPlan, PanelCombate, PlanPJ } from '@shinobi/motor';
+import { seCopia, type LanzaPlan, type PanelCombate, type PlanPJ } from '@shinobi/motor';
 
 import { MODELO_CONSULTAS, type Uso, type Modelo } from './claude.js';
 import { normalizar } from './documentos.js';
@@ -194,7 +194,7 @@ function objetosDe(v: TecnicaLeida, t: TecnicaCombate, o: OpcionesDeTurno, conMe
   let arrojables = conMejoras ? 1 : (t.maximoArmas ?? 1);
   return v.objetos.flatMap((x) => {
     const h = o.herramientas.find((y) => normalizar(y.nombre) === normalizar(x.nombre));
-    if (!h) return [];
+    if (!h || (h.arma && !seCopia(t.id, h.nombre))) return [];
     if (!t.maximoArmas || !h.arroja) return [h.nombre];
     const n = Math.max(0, Math.min(Math.max(1, x.cuantos), h.cantidad, arrojables));
     arrojables -= n;

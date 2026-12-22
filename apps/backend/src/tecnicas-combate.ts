@@ -30,6 +30,7 @@ import {
   ID_KOGU,
   idDeClavada,
   panelCombate,
+  seCopia,
   usosDeClavada,
   nivelMaxTecnica,
   nivelPorExp,
@@ -297,6 +298,8 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     const pide = v.objetos!.filter((x) => x === n).length;
     if (pide > h.cantidad) return { motivo: `Solo te quedan ${h.cantidad} de ${n}.` };
   }
+  const otra = (v.objetos ?? []).find((n) => o.herramientas.find((x) => x.nombre === n)?.arma && !seCopia(t.id, n));
+  if (otra) return { motivo: `${t.nombre} solo copia shurikens: ${otra} no vale.` };
   const arroja = (v.objetos ?? []).filter((n) => o.herramientas.find((x) => x.nombre === n)?.arroja).length;
   if (t.maximoArmas && arroja > t.maximoArmas) return { motivo: `Puedes arrojar ${t.maximoArmas} armas a la vez como mucho.` };
   if (v.cantidad !== undefined && f.unidad && (!Number.isInteger(v.cantidad) || v.cantidad < (f.unidad.minimo ?? 1) || v.cantidad > f.unidad.maximo)) return { motivo: `${t.nombre}: de ${f.unidad.minimo ?? 1} a ${f.unidad.maximo}.` };

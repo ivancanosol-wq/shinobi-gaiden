@@ -67,6 +67,10 @@ describe("armas y herramientas en una ofensiva (Bukijutsu)", () => {
     expect(f([kunai, kunai, kunai, kunai], "BUKI002R", ["BUKI201E"])).toMatchObject({ nivelExtra: 3 }); // pequeñas, la mitad
     expect(f([granada], "BUKI002R", ["BUKI203E"], { ...atr, FUE: 75 })).toMatchObject({ modo: "arrojadiza" });
     expect(f([granada], "BUKI002R", ["BUKI203E"])).toHaveProperty("motivo"); // 50 de Fuerza: hacen falta 75
+    // Shuriken Kage Bunshin solo copia shurikens (Ivan, 22-12-2026).
+    expect(f([shuriken, shuriken], "BUKI201E", ["BUKI201E"])).toMatchObject({ modo: "arrojadiza" });
+    expect(f([kunai], "BUKI201E", ["BUKI201E"])).toHaveProperty("motivo");
+    expect(f([shuriken, sello], "BUKI201E", ["BUKI201E"])).not.toHaveProperty("motivo");
     expect(f([katana], "BUKI101E")).toMatchObject({ modo: "empuñada" });
     expect(f([sello], "BUKI003R")).not.toHaveProperty("modo");
   });

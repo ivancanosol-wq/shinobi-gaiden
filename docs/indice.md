@@ -255,6 +255,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 22 de diciembre (varios proyectiles):** salen en un cono de 20° hacia donde se elige, repartidos por igual en líneas rectas; cada uno se queda en el primero que alcanza y, si lo esquiva, sigue (normas 13.11 y 20).
 
+**Decisión del 22 de diciembre (Shuriken Kage Bunshin):** solo copia shurikens, no otras armas; el Fūma Shuriken también vale.
+
 **Decisión del 22 de diciembre (herramientas de Bukijutsu):** atar hilo, sello o bomba de humo a un arma cuesta 1 acción; tirar del hilo, detonar lo clavado y recoger, 1 acción cada uno; el sello estalla al llegar o queda clavado; la bomba de humo es una zona que funciona como la niebla; trampas con un hilo tendido, que salta si no se ve y que los aliados cruzan sin tirar (normas 13.11, 13.12 y 20).
 
 **Decisión del 22 de diciembre (acciones y ventanas del turno):** 3 acciones por turno y 3 de movimiento aparte, que se gastan en moverse, esquivar y bloquear; bloquear gasta una de cada y chocar, solo 1 acción (normas 13.1); Kawamawari no gasta, salvo contra áreas, donde no vale; la app guía cada turno con ventanas (reacciones, movimiento y técnicas, con su dirección en el mapa), que resuelven una a una lo que el jugador manda en su mensaje (lo lee Haiku); si no llegan las acciones se queda fuera lo último escrito y las que sobran se pierden; se apunta a un punto (también a uno vacío, para cubrirlo), el proyectil va contra todo el que esté en su línea y quien atraviesa un área en línea recta recibe su daño (normas 13.11); el motor comprueba lo elegido (normas 13.11 y «Guía: combate»).

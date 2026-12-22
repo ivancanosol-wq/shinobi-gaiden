@@ -45,6 +45,8 @@ const SE_CLAVAN = /^(senbon|senbons diminutas|arco y flechas)$/i;
 const TOMEI_SOBI = "BUKI101E";
 const RYUHA_NO_CHUKEI = "BUKI102E";
 const SHURIKEN_KAGE_BUNSHIN = "BUKI201E";
+/** Shuriken Kage Bunshin solo copia shurikens (Ivan, 22-12-2026); el Fūma Shuriken también lo es. */
+export const seCopia = (tecnica: string, arma: string): boolean => tecnica !== SHURIKEN_KAGE_BUNSHIN || /shurikens?\b/i.test(arma);
 const KAGE_SHURIKEN = "BUKI202E";
 const KOSHOKU_NO_SOJUTSU = "BUKI203E";
 
@@ -132,6 +134,8 @@ export function usoDeArmas(
   } else if (arrojando) {
     const no = armas.find((o) => !usosDe(o).arrojar);
     if (no) return { motivo: `${no.nombre} no se lanza (objetos.md: ${no.uso ?? "Empuñar"}).` };
+    const otra = armas.find((o) => !seCopia(tecnica, o.nombre));
+    if (otra) return { motivo: `Shuriken Kage Bunshin solo copia shurikens: ${otra.nombre} no vale (${SHURIKEN_KAGE_BUNSHIN}).` };
     const max = modificador(atr.DES);
     // Shuriken Kage Bunshin, de forma pasiva: las pequeñas valen la mitad al arrojarlas.
     const pesan = especialidades.includes(SHURIKEN_KAGE_BUNSHIN) ? armas.reduce((s, o) => s + (tamanoDe(o) === 1 ? 0.5 : tamanoDe(o)), 0) : vt;

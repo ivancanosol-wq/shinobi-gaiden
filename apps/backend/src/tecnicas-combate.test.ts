@@ -62,6 +62,12 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     expect(lanzarDelPlan(o, { id: 'BUKI002R', objetos: ['Katana'] })).toHaveProperty('motivo');
     expect(lanzarDelPlan(o, { id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 0, y: 5 } })).toMatchObject({ objetos: ['Kunai'], hacia: { x: 0, y: 5 }, apunta: true });
   });
+  it('Shuriken Kage Bunshin solo copia shurikens (Ivan, 22-12-2026)', async () => {
+    const base = await opcionesDeTurno({ ...ficha, datos: { ...ficha.datos, inventario: ['Kunai', 'Shuriken'] } }, combate(), rutaDocs);
+    const o = { ...base, tecnicas: [{ id: 'BUKI201E', nombre: 'Shuriken Kage Bunshin No Jutsu', arbol: 'Bukijutsu', chakra: 30, apunta: true, herramientas: true as const }] };
+    expect(lanzarDelPlan(o, { id: 'BUKI201E', objetos: ['Kunai'], hacia: { x: 0, y: 5 } })).toEqual({ motivo: expect.stringContaining('solo copia shurikens') });
+    expect(lanzarDelPlan(o, { id: 'BUKI201E', objetos: ['Shuriken'], hacia: { x: 0, y: 5 } })).toMatchObject({ objetos: ['Shuriken'] });
+  });
   it('varios proyectiles: cuántos manda la técnica y cuántas armas caben', async () => {
     const mejor = { FUE: 14, DES: 34, INT: 14, CCK: 34 };
     const c = empezarCombate({ nombre: 'Kenta', atributos: mejor, cuerpo }, [{ nombre: 'Ren', atributos, cuerpo }]);
