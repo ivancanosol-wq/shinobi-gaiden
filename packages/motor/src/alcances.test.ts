@@ -54,6 +54,7 @@ describe("tabla de alcances", () => {
   const DERIVADOS: Record<string, string[]> = { CHIN202E: ["20", "10"] };
   it.each(lista)("%s: sus metros están en su texto", (id, a) => {
     const t = textoDe(id).replace(/,/g, ".");
+    if (a.cuerpo) return;
     for (const v of [a.rango, a.radio]) {
       if (v === undefined) continue;
       const posibles = typeof v === "string" ? [[v]] : [[String(v)], [String(v * 2)], DERIVADOS[id] ?? [String(v)]];
@@ -91,6 +92,25 @@ describe("Rango del texto", () => {
     expect(valor(usar("ARAS101E", [], "Lejos"), "de Rango")).toBe(20);
     expect(usar("SUZU103E", [], "Haipā Boisu").centroUsuario).toBe(true);
   });
+  it("golpes que no dicen «Taijutsu»: 2 metros, más sus mejoras de Rango", () => {
+    const { lanzar, dar } = campo([1.5, 0], [4, 0]);
+    lanzar(usar("TAJU101E"));
+    expect(dar(2)).toContain("es cuerpo a cuerpo");
+    expect(dar(1)).toBeNull();
+    expect(valor(usar("KONJ001R", ["+[MCCKx1] de Rango"]), "de Rango")).toBe(6);
+    expect(valor(usar("KONJ102E"), "de Rango")).toBe(3);
+    expect(valor(usar("SPGT301E", [], "Kedama"), "de Rango")).toBe(0);
+  });
+  it("Raitoningu Sutorēto: 2 metros, o 5 con el Raiton Chakura Mōdo", () => {
+    const { c, lanzar, dar } = campo([4.5, 0]);
+    lanzar(usar("YOTS201E"));
+    expect(dar(1)).toContain("es cuerpo a cuerpo");
+    const otro = campo([4.5, 0]);
+    otro.c.participantes.find((p) => p.nombre === "Yo")!.mantenidas.push({ id: "YOTS101B", nombre: "Raiton Chakura Mōdo", coste: 0 } as never);
+    otro.lanzar(usar("YOTS201E"));
+    expect(otro.dar(1)).toBeNull();
+    expect(c.turno).toBe(1);
+  });
   it("cargas: no salen de más lejos de lo que recorren", () => {
     const { lanzar, dar } = campo([4, 0]);
     lanzar(usar("YOTS302E"));
@@ -123,26 +143,34 @@ describe("áreas, conos y líneas", () => {
     expect(dar(2)).toContain("fuera del área");
   });
   it("cono: 45° a cada lado de donde apunta, hasta su Rango", () => {
-    const { lanzar, dar } = campo([10, 0], [10, 8], [5, 10], [25, 0], [-5, 0]);
+    const { lanzar, dar } = campo([10, 0], [10, 8], [5, 10], [25, 0], [-5, 0], [19, 15]);
     lanzar(usar("KONJ101E"));
     expect(dar(1)).toBeNull();
     expect(dar(2)).toBeNull();
     expect(dar(3)).toContain("fuera del cono");
     expect(dar(4)).toContain("su Rango es de 20");
     expect(dar(5)).toContain("fuera del cono");
+    // Se corta en recto: la esquina, a 24 m en diagonal pero a 19 hacia delante, entra.
+    expect(dar(6)).toBeNull();
   });
   it("el mapa dibuja el cono y la línea hacia donde apuntan", () => {
     const uno = campo([10, 0]);
     uno.lanzar(usar("KONJ101E"));
     const cono = panelCombate(uno.c).mapa?.areas[0];
     expect(cono).toMatchObject({ radio: 0, rival: false });
-    expect(cono?.puntos).toHaveLength(10);
-    expect(cono?.puntos?.[5]).toEqual({ x: 20, y: 0 });
+    expect(cono?.puntos).toEqual([{ x: 0, y: 0 }, { x: 20, y: 20 }, { x: 20, y: -20 }]);
     const dos = campo([10, 0], [0, 10]);
     dos.lanzar(usar("ORIG102E"));
     expect(panelCombate(dos.c).mapa?.areas).toEqual([]);
     fijarCentro(dos.c, dos.c.participantes.find((p) => p.nombre === "Yo")!, "E2");
     expect(panelCombate(dos.c).mapa?.areas[0]?.puntos).toEqual([{ x: -1, y: 0 }, { x: -1, y: 50 }, { x: 1, y: 50 }, { x: 1, y: 0 }]);
+    // Un proyectil, su trayectoria; un golpe de cerca, nada.
+    const tres = campo([10, 0]);
+    tres.lanzar({ ...usar("ICHI103E"), proyectil: true });
+    expect(panelCombate(tres.c).mapa?.areas).toEqual([{ nombre: "ICHI103E", x: 0, y: 0, radio: 0, rival: false, hasta: { x: 10, y: 0 } }]);
+    const cuatro = campo([1, 0]);
+    cuatro.lanzar(usar("TAJU101E"));
+    expect(panelCombate(cuatro.c).mapa?.areas).toEqual([]);
   });
   it("línea: su ancho, hacia el punto que se diga", () => {
     const { lanzar, dar } = campo([30, 0.8], [30, 3], [-10, 0]);

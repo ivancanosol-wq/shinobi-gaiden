@@ -239,6 +239,8 @@ export function tirarEmboscada(c: Combate, ocultos: "pj" | "rivales", rng?: Alea
   const b = mejor(llegan);
   const t = tiradaSigilo(o.cuerpoActual.sigilo, 0, rng, b.cuerpoActual.sigilo);
   const empiezanOcultos = !t.detectada;
+  // Los emboscadores que el PJ no ve no salen en el mapa.
+  if (empiezanOcultos && ocultos === "rivales") for (const x of esconden) x.inadvertido = { posicion: true };
   if (empiezanOcultos) for (const x of llegan) x.sorpresa = { de: o.nombre, valor: Math.max(1, t.oculto - t.busca) };
   const empiezaPJ = ocultos === "pj" ? empiezanOcultos : !empiezanOcultos;
   return {

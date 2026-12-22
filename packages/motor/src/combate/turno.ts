@@ -82,6 +82,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       delete p.accionExtraHasta;
     }
     p.hides = 0;
+    delete p.inadvertido;
     p.segundosMovidos = 0;
     delete p.metrosMovidos;
     delete p.quieto;
@@ -216,6 +217,8 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (p.efectos.length) partes.push(`efectos: ${p.efectos.map((e) => `${e.nombre} ${e.nivel ?? e.valor}`).join(", ")}`);
       const c0 = p.cuerpoActual;
       partes.push(`cuerpo S${c0.salud} V${c0.velocidad} T${c0.tenketsu} Si${c0.sigilo}`);
+      const oculto = [...(p.inadvertido?.posicion ? ["dónde está"] : []), ...(p.inadvertido?.tecnicas ?? [])];
+      if (oculto.length && verRivales) partes.push(`el PJ no ha visto (no lo cuentes hasta que se resuelva): ${oculto.join(", ")}`);
       if (estaInconsciente(p)) partes.push("INCONSCIENTE");
       return `- ${partes.join(" · ")}`;
     })

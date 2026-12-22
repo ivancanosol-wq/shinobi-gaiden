@@ -21,10 +21,34 @@ export interface Alcance {
   usuario?: true;
   cono?: number;
   linea?: number;
+  /** Golpe cuerpo a cuerpo: 2 metros (normas 13.11), o el `rango` que diga. */
+  cuerpo?: true;
 }
 type PorVariante = { variantes: Record<string, Alcance> };
 
+/** Lo que alcanza un golpe cuerpo a cuerpo (normas 13.11). */
+export const METROS_CUERPO = 2;
+
+/**
+ * Técnicas que golpean con el cuerpo o con el arma en la mano aunque su tipo no diga «Taijutsu»
+ * (Ivan, 22-12-2026). Si el rival está más lejos, primero hay que acercarse. Las que solo
+ * refuerzan otros golpes (Dokudoku No Kiba, Rinkaichū, Hyō Kumite…) no están: manda el golpe.
+ */
+const GOLPES = [
+  "IBUR003R", "IBUR303E", "KAZA303E", "KONJ001R", "KONJ103E", "ONIK102E", "RYOT202E", "HEIZ302E", "HYUG003R", "HYOU302E",
+  "TAJU101E", "TAJU102E", "TAJU103E", "TAJU201E", "TAJU302E", "TAJU303E",
+  "YOTS101E", "YOTS102E", "YOTS103E", "YOTS201E", "YOTS303E",
+  "AMAG101E", "AMAG102E", "AMAG103E", "PAKU101E", "PAKU103E", "PAKU303E", "RAIT003R", "DEFE203E",
+  "INLO002R", "INAV002R", "INAV201E", "INOS002R", "INMO103E", "INMO002R", "INTO203E", "SPLO302E",
+];
+
 export const ALCANCES: Record<string, Alcance | PorVariante> = {
+  ...Object.fromEntries(GOLPES.map((id) => [id, { cuerpo: true as const }])),
+  KONJ102E: { cuerpo: true, rango: 3 }, // «su alcance aumenta 1 metro»
+  TAJU202E: { variantes: { "Senpū Rendan": { cuerpo: true } } },
+  SPGT301E: { variantes: { Hikaku: { cuerpo: true } } },
+  SPLO301E: { variantes: { "Dorobō No Hitto": { cuerpo: true }, "Rōgafūfūken": { cuerpo: true } } },
+  SPOS303E: { variantes: { Kousou: { cuerpo: true } } },
   // Iwa
   ICHI103E: { rango: 25 },
   KAMI001R: { rango: 20 },
@@ -186,7 +210,8 @@ export function conAlcance(
   const a = alcanceDe(id, variante);
   const valor = (x: number | string | undefined) => (typeof x === "string" ? calcular(x) : (x ?? null));
   const tiene = (re: RegExp, l: EfectoCalculado[]) => l.some((e) => e.valor !== null && re.test(clave(e.tipo)));
-  let rango = tiene(ES_RANGO, base) ? null : valor(a?.rango);
+  const propio = a?.rango ?? (a?.cuerpo ? METROS_CUERPO : undefined);
+  let rango = tiene(ES_RANGO, base) ? null : valor(propio);
   let radio = tiene(ES_RADIO, base) ? null : valor(a?.radio);
   const conBase = rango !== null || tiene(ES_RANGO, base);
   const res: EfectoCalculado[] = [];
