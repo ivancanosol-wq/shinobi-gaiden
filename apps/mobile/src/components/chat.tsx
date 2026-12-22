@@ -21,7 +21,7 @@ import { AvatarGuia, NOMBRE_GUIA } from '@/components/guia-ninja';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
 
-/** Texto que llega al chat desde fuera (la ventana del turno). */
+/** Texto que llega al chat desde fuera (las ventanitas del turno). */
 export type MensajePreparado = { texto: string; enviar: boolean };
 
 /**
@@ -36,6 +36,7 @@ export function Chat({
   pie,
   mensaje,
   onMensaje,
+  onEnviar,
 }: {
   modo: ModoChat;
   /** Lo que va debajo de la entrada (la barra de Bingo en Sesión). Se esconde con el teclado abierto. */
@@ -44,7 +45,9 @@ export function Chat({
   saludo?: string;
   placeholder?: string;
   inicial?: string;
-  /** Escrito en la ventana del turno: se envía solo o, si no, se deja en el campo. */
+  /** En combate, el mensaje pasa antes por las ventanitas del turno; vuelve por `mensaje`. */
+  onEnviar?: (texto: string) => void;
+  /** Lo que vuelve de las ventanitas: se envía solo o, si se cancelan, se deja en el campo. */
   mensaje?: MensajePreparado | null;
   /** Ya se ha recogido `mensaje`. */
   onMensaje?: () => void;
@@ -157,7 +160,10 @@ export function Chat({
         />
         <Pressable
           onPress={() => {
-            mandar(borrador.trim());
+            if (onEnviar) {
+              Keyboard.dismiss();
+              onEnviar(borrador.trim());
+            } else mandar(borrador.trim());
             setBorrador('');
           }}
           disabled={!borrador.trim() || ocupado}

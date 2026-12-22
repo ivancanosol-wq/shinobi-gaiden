@@ -127,12 +127,20 @@ export interface PlanTurno {
   cuando?: 'antes' | 'despues';
 }
 
-/** `POST /combate/leer`: lo que Haiku ha entendido de tu mensaje, ya en el formulario; lo que falta se marca a mano. */
+/** Una técnica que no está clara o no puedes usar; `parecidas`: ids de las que podrían ser. */
+export interface DudaTecnica {
+  duda: string;
+  parecidas: string[];
+}
+/** `POST /combate/leer`: lo que Haiku ha entendido de tu mensaje y lo que hay que preguntarte. */
 export interface LecturaTurno {
   reacciones: PlanTurno['reacciones'];
-  acciones: LanzaPlan[];
+  sinReaccion: { ataque: number; duda?: string; parecidas: string[] }[];
+  /** En el orden en que las escribes. */
+  acciones: (LanzaPlan | DudaTecnica)[];
   cuando?: 'antes' | 'despues';
-  avisos: string[];
+  /** Querías moverte y no puedes. */
+  sinMover?: string;
 }
 
 export interface PanelCombate {

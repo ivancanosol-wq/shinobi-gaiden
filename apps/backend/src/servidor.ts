@@ -559,8 +559,8 @@ export function construirServidor(deps: Dependencias) {
     });
 
     /**
-     * Declarar el turno escribiendo (Ivan, 22-12-2026): Haiku rellena el formulario de la primera
-     * ventana con lo que ha escrito el jugador. No guarda nada: eso lo hace /combate/plan.
+     * Declarar el turno escribiendo (Ivan, 22-12-2026): Haiku pasa el mensaje del jugador al
+     * formulario del motor, del que salen las ventanitas. No guarda nada: eso lo hace /combate/plan.
      */
     privado.post<{ Body: { texto?: unknown } | undefined }>('/combate/leer', async (req) => {
       const texto = typeof req.body?.texto === 'string' ? req.body.texto.trim() : '';

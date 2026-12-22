@@ -27,8 +27,8 @@ const panel = {
   avisos: [],
   contraTi: [],
 } as unknown as PanelCombate;
-const t = (codigo: string, mas: object = {}) => ({ codigo, variante: '', mejoras: [], objetos: [], cantidad: 0, hacia: '', ...mas });
-const leido = (mas: Partial<TurnoLeido>): TurnoLeido => ({ reacciones: [{ ataque: 7, defensa: 'ninguna', tecnica: [] }, { ataque: 8, defensa: 'ninguna', tecnica: [] }], acciones: [], mover: 'no', dudas: [], ...mas });
+const t = (codigo: string, mas: object = {}) => ({ codigo, texto: '', parecidas: [], variante: '', mejoras: [], objetos: [], cantidad: 0, hacia: '', ...mas });
+const leido = (mas: Partial<TurnoLeido>): TurnoLeido => ({ reacciones: [{ ataque: 7, defensa: 'ninguna', tecnica: [] }, { ataque: 8, defensa: 'ninguna', tecnica: [] }], acciones: [], mover: 'no', ...mas });
 
 describe('declarar el turno escribiendo (Ivan, 22-12-2026)', () => {
   it('a Haiku solo le llegan códigos, lo que lleva y los ataques', () => {
@@ -56,35 +56,37 @@ describe('declarar el turno escribiendo (Ivan, 22-12-2026)', () => {
         { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', apunta: true, objetos: ['Kunai', 'Kunai'] },
       ],
       cuando: 'despues',
-      avisos: [],
+      sinReaccion: [],
     });
   });
-  it('lo que no tiene, no puede o no ha dicho sale sin marcar y con aviso', () => {
+  it('lo que no tiene, no puede o no ha dicho se pregunta, en su sitio', () => {
     const r = rellenarFormulario(
       leido({
         reacciones: [{ ataque: 8, defensa: 'esquiva', tecnica: [] }, { ataque: 99, defensa: 'esquiva', tecnica: [] }],
-        acciones: [t('SUIT001R'), t('TAIJ001R')],
-        dudas: [{ texto: 'la bola gigante', parecidas: ['KATO001R', 'NADA'] }],
+        acciones: [t('', { texto: 'la bola gigante', parecidas: ['KATO001R', 'NADA'] }), t('KATO001R'), t('SUIT001R'), t('TAIJ001R')],
       }),
       opciones,
       panel,
     );
     expect(r.reacciones).toEqual([]);
-    expect(r.acciones).toEqual([]);
-    expect(r.avisos).toEqual([
-      'No has dicho qué haces contra Karyūdan, de Ren.',
-      'Kunai, de Ren: Estás inmovilizado.',
-      expect.stringMatching(/no he sabido encontrar/),
-      'Golpe Rápido: En cooldown.',
-      'No tengo claro qué técnica es «la bola gigante»: ¿Hōenka No Jutsu?',
+    expect(r.sinReaccion).toEqual([{ ataque: 7, parecidas: [] }, { ataque: 8, duda: 'No puedes esquivarlo: Estás inmovilizado.', parecidas: [] }]);
+    expect(r.acciones).toEqual([
+      { duda: 'No tengo claro qué técnica es «la bola gigante».', parecidas: ['KATO001R'] },
+      { id: 'KATO001R', nombre: 'Hōenka No Jutsu', apunta: true },
+      { duda: 'No tengo claro qué técnica usas.', parecidas: [] },
+      { duda: 'Golpe Rápido: En cooldown.', parecidas: [] },
     ]);
+    const conDuda = rellenarFormulario(leido({ reacciones: [{ ataque: 7, defensa: 'tecnica', tecnica: [t('', { texto: 'un muro', parecidas: ['doto001r'] })] }] }), opciones, panel);
+    expect(conDuda.sinReaccion[0]).toEqual({ ataque: 7, duda: 'No tengo claro qué técnica es «un muro».', parecidas: ['DOTO001R'] });
     const quieto = { ...panel, mapa: { ...panel.mapa!, tu: { ...panel.mapa!.tu!, motivo: 'Estás atrapado.' } } };
-    expect(rellenarFormulario(leido({ mover: 'antes' }), opciones, quieto)).toEqual({ reacciones: expect.any(Array), acciones: [], avisos: ['No puedes moverte: Estás atrapado.'] });
+    const q = rellenarFormulario(leido({ mover: 'antes' }), opciones, quieto);
+    expect(q.cuando).toBeUndefined();
+    expect(q.sinMover).toBe('No puedes moverte: Estás atrapado.');
   });
   it('la petición: Haiku, esfuerzo bajo, sin fallbacks (no los admite) y con límite de tiempo', async () => {
     const create = vi.fn(async (..._args: unknown[]) => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(leido({})) }], usage: { input_tokens: 900, output_tokens: 80 } }));
     const r = await leerTurno(crearRedactor({ beta: { messages: { create } } } as unknown as Anthropic), 'Aguanto', opciones, panel);
-    expect(r.lectura.avisos).toEqual([]);
+    expect(r.lectura.reacciones).toHaveLength(2);
     const [pet, extra] = create.mock.calls[0]!;
     expect(pet).toMatchObject({ model: 'claude-haiku-5-5', output_config: { effort: 'low', format: { type: 'json_schema', schema: ESQUEMA_TURNO } } });
     expect(pet).not.toHaveProperty('fallbacks');

@@ -5,7 +5,7 @@ import { useEstadoPartida, useIniciarSesion } from '@/api/consultas';
 import { Boton } from '@/components/boton';
 import { CabeceraSesion, PieSesion } from '@/components/cabecera-sesion';
 import { Chat } from '@/components/chat';
-import { GuiaTurno, useGuiaTurno } from '@/components/guia-turno';
+import { useGuiaTurno, VentanasTurno } from '@/components/guia-turno';
 import { PanelCombate } from '@/components/panel-combate';
 import { useTema } from '@/components/tema';
 import { espacio } from '@/theme';
@@ -32,8 +32,8 @@ export default function Sesion() {
   return (
     <View style={styles.contenedor}>
       <CabeceraSesion estado={estado} />
-      {estado?.combate ? <PanelCombate combate={estado.combate} onDecidir={guia.abrir} decidirBloqueado={guia.ocupado} /> : null}
-      {estado?.combate && guia.abierta ? <GuiaTurno key={guia.clave} combate={estado.combate} onCerrar={guia.cerrar} onMensaje={guia.escribir} /> : null}
+      {estado?.combate ? <PanelCombate combate={estado.combate} /> : null}
+      {estado?.combate ? <VentanasTurno combate={estado.combate} guia={guia} /> : null}
       {iniciar.isPending ? (
         <View style={styles.aviso}>
           <ActivityIndicator color={paleta.acento} />
@@ -48,7 +48,8 @@ export default function Sesion() {
       ) : null}
       <Chat
         modo="SESION"
-        placeholder="¿Qué hace tu personaje?"
+        placeholder={estado?.combate ? '¿Qué haces? Cómo te defiendes, qué lanzas, si te mueves…' : '¿Qué hace tu personaje?'}
+        onEnviar={estado?.combate ? guia.empezar : undefined}
         mensaje={guia.mensaje}
         onMensaje={guia.recogido}
         pie={<PieSesion bingo={estado?.barras?.bingo ?? 0} />}

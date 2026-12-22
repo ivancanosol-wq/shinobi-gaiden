@@ -241,7 +241,7 @@ describe('servidor', () => {
           return {
             modelo: 'claude-haiku-5-5',
             uso: { entrada: 2000, salida: 100, cacheEscrita: 0, cacheLeida: 0 },
-            datos: { reacciones: [], acciones: [{ codigo: 'BUKI002R', variante: '', mejoras: [], objetos: [{ nombre: 'Kunai', cuantos: 1 }], cantidad: 0, hacia: 'Ren' }], mover: 'antes', dudas: [] },
+            datos: { reacciones: [], acciones: [{ codigo: 'BUKI002R', texto: '', parecidas: [], variante: '', mejoras: [], objetos: [{ nombre: 'Kunai', cuantos: 1 }], cantidad: 0, hacia: 'Ren' }], mover: 'antes' },
           };
         }
         if ('npcs' in ((p.esquema as { properties?: object }).properties ?? {})) {
@@ -590,7 +590,7 @@ describe('servidor', () => {
     // Escribiendo: Haiku rellena el formulario, sin guardar nada, y su gasto se apunta al jugador.
     const gastado = jugadores.get('jugador-1')!.gastoMicro;
     const leido = await pedir('/combate/leer', token, 'POST', { texto: 'Me acerco y le tiro un kunai a Ren' });
-    expect(leido.json()).toMatchObject({ reacciones: [], acciones: [{ id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 0, y: 10 } }], cuando: 'antes', avisos: [] });
+    expect(leido.json()).toMatchObject({ reacciones: [], acciones: [{ id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 0, y: 10 } }], cuando: 'antes', sinReaccion: [] });
     expect(peticionesRedactor.at(-1)).toMatchObject({ modelo: 'claude-haiku-5-5', esfuerzo: 'low' });
     expect(jugadores.get('jugador-1')!.gastoMicro).toBe(gastado + 250);
     expect(c.planPJ?.mover).toBeUndefined();

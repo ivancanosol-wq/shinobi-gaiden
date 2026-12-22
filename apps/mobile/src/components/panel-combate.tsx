@@ -15,7 +15,7 @@ import { espacio, fuentes, radio } from '@/theme';
  * tu Vida, Chakra, acciones, defensas, cooldowns y efectos, los de tus aliados y lo
  * que se ve de los rivales.
  */
-export function PanelCombate({ combate, onDecidir, decidirBloqueado }: { combate: Datos; onDecidir?: () => void; decidirBloqueado?: boolean }) {
+export function PanelCombate({ combate }: { combate: Datos }) {
   const { paleta, texto } = useTema();
   const [abierto, setAbierto] = useState(false);
   const [moviendo, setMoviendo] = useState(false);
@@ -44,7 +44,6 @@ export function PanelCombate({ combate, onDecidir, decidirBloqueado }: { combate
       </Pressable>
       {abierto ? (
         <ScrollView style={styles.cuerpo} contentContainerStyle={{ gap: espacio.m, paddingBottom: espacio.m }}>
-          {onDecidir ? <Boton titulo={combate.plan ? 'Cambiar lo que haces este turno' : 'Decidir tu turno'} bloqueado={decidirBloqueado} motivoBloqueo={decidirBloqueado ? 'El narrador está contestando.' : undefined} onPress={onDecidir} /> : null}
           {combate.contraTi.length ? (
             <Bloque titulo="Te viene encima">
               {combate.contraTi.map((a) => (
