@@ -48,6 +48,7 @@ import {
   motivoLiberarse,
   reduccionDeteccion,
   motivoNoLoVe,
+  tapadoPorCeniza,
   reduccionVision,
   desactivarTecnica,
   cambiarRespiracion,
@@ -108,6 +109,7 @@ import {
   activarTrampa,
   colocarTrampa,
   atar,
+  chasquido,
   detonarClavada,
   esBombaDeHumo,
   esGranada,
@@ -128,7 +130,7 @@ import {
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
-import { especialidadesDeNPC, especialidadesDelPJ, primerElementoDeNPC, primerElementoDelPJ } from '../especialidades.js';
+import { especialidadesDeNPC, especialidadesDelPJ, primerElementoDeNPC, primerElementoDelPJ, tieneKatonNPC, tieneKatonPJ } from '../especialidades.js';
 import { especialidadesDeJefe, fichaDeJefe, tecnicasDeJefe } from '../jefes.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
@@ -365,6 +367,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       } catch (err) {
         throw new ErrorHerramienta((err as Error).message);
       }
+      // Quién tiene Katon: el chasquido de los Sarutobi (ceniza.ts).
+      if (tieneKatonPJ(f.datos)) c.participantes[0]!.conKaton = true;
+      for (const p of c.participantes.slice(1)) if (tieneKatonNPC(ctx.estado.npcs.find((n) => n.nombre === p.nombre)?.ficha)) p.conKaton = true;
       // El PJ, con los máximos de su ficha.
       const pj = c.participantes[0]!;
       pj.vidaMax = barras!.vidaMax;
@@ -716,6 +721,11 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // De frente o por la espalda, con la técnica que hace oculto (Ivan, 20-12-2026).
       const porPosicion = c ? sigiloPorPosicion(c, participante(c, d.personaje, 'personaje'), participante(c, d.buscador, 'buscador')) : { valor: 0, notas: [] };
       // Dentro del humo de una bomba, más Sigilo al ocultarse (objetos.md; Ivan, 22-12-2026).
+      const ceniza = c ? tapadoPorCeniza(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : null;
+      if (ceniza?.sigilo) {
+        porPosicion.valor += ceniza.sigilo;
+        porPosicion.notas.push(`+${ceniza.sigilo} por la ceniza`);
+      }
       const deHumo = c ? sigiloDelHumo(c, participante(c, d.personaje, 'personaje')) : 0;
       if (deHumo) {
         porPosicion.valor += deHumo;
@@ -726,7 +736,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const extra = c && !r.detectada ? busquedaExtra(participante(c, d.buscador, 'buscador'), c.turno, r.oculto, r.sigiloBusca) : null;
       if (extra?.detectada) r.detectada = true;
       // La bruma de los Otenki: a quien no alcanza a ver, no le descubre (clima.ts; Ivan, 22-12-2026).
-      const bruma = c ? motivoNoLoVe(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : null;
+      const bruma = c ? motivoNoLoVe(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) ?? ceniza?.motivo ?? null : null;
       if (bruma) r.detectada = false;
       // Si pasa inadvertido, el buscador tiene la diferencia menos de Esquiva contra su siguiente golpe (Ivan, 18-12-2026).
       if (c && !r.detectada) marcarSorpresa(c, oculto.nombre, busca.nombre, r.oculto - r.busca);
@@ -1072,10 +1082,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'herramienta',
       description:
-        'Herramientas de Bukijutsu en combate (Ivan, 22-12-2026); cada una gasta 1 acción de personaje. «atar»: deja preparada un arma con hilo metálico, sello explosivo o bomba de humo (arma y herramienta; varias, separadas por comas) para lanzarla después sin pagar la acción de atar (con Kōgu No Ketsugō no gasta). Unir sello explosivo e hilo metálico a la misma arma cuesta las 3 acciones del turno, también con esa especialidad (1 acción con Shunkan Riyō, y el motor gasta dos de cada uno; si no le llegan, las 3); un NPC que la tenga ya las trae hechas y el PJ lo dice al empezar el combate («lleva preparado» en el estado). Sobre un arma clavada (numero, el n.º que sale en el escenario): «detonar» la suya con sello, desde el turno siguiente a clavarse, o soltar las hojas de su Kunai Granada con el hilo; «tirar_hilo», si lleva hilo que llegue: vuelve en línea recta a su mano y es un ataque contra quien esté en medio; «recoger», a 2 m o menos, también la de un rival. El motor aplica todo: lo que diga que pilla a alguien se resuelve con resolver_ataque contra cada uno, con su reacción. Si el jugador lo eligió en las ventanas del turno, sale en su plan: hazlo tal cual.',
+        'Herramientas de Bukijutsu en combate (Ivan, 22-12-2026); cada una gasta 1 acción de personaje. «atar»: deja preparada un arma con hilo metálico, sello explosivo o bomba de humo (arma y herramienta; varias, separadas por comas) para lanzarla después sin pagar la acción de atar (con Kōgu No Ketsugō no gasta). Unir sello explosivo e hilo metálico a la misma arma cuesta las 3 acciones del turno, también con esa especialidad (1 acción con Shunkan Riyō, y el motor gasta dos de cada uno; si no le llegan, las 3); un NPC que la tenga ya las trae hechas y el PJ lo dice al empezar el combate («lleva preparado» en el estado). Sobre un arma clavada (numero, el n.º que sale en el escenario): «detonar» la suya con sello, desde el turno siguiente a clavarse, o soltar las hojas de su Kunai Granada con el hilo; «tirar_hilo», si lleva hilo que llegue: vuelve en línea recta a su mano y es un ataque contra quien esté en medio; «recoger», a 2 m o menos, también la de un rival. «chasquido»: el Sarutobi con Katon enciende su nube de ceniza (Haisekishō), sin numero. El motor aplica todo: lo que diga que pilla a alguien se resuelve con resolver_ataque contra cada uno, con su reacción. Si el jugador lo eligió en las ventanas del turno, sale en su plan: hazlo tal cual.',
       input_schema: esquema(
         {
-          accion: { type: 'string', enum: ['atar', 'detonar', 'tirar_hilo', 'recoger'] },
+          accion: { type: 'string', enum: ['atar', 'detonar', 'tirar_hilo', 'recoger', 'chasquido'] },
           personaje: { type: 'string' },
           numero: { type: 'integer' },
           arma: { type: 'string' },
@@ -1103,6 +1113,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         r = atado;
         // Shunkan Riyō (BUKI301E): lo que gasta de más, ya; lo que va atado, al lanzarla.
         if (comprador && 'dobles' in atado && atado.dobles.length) await guardarInventario(ctx, ficha(ctx), atado.dobles.reduce((inv, h) => gastarUnidades(inv, h, 1), comprador.inventario));
+      } else if (d.accion === 'chasquido') {
+        r = chasquido(c, p, ctx.respuesta?.id);
       } else {
         if (typeof d.numero !== 'number') throw new ErrorHerramienta('Pasa «numero»: qué arma clavada.');
         const id = ctx.respuesta?.id;
@@ -1122,7 +1134,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           }
           r = d.accion === 'recoger' ? recogerClavada(c, p, d.numero) : tirarDelHilo(c, p, d.numero, id);
           if (!('motivo' in r) && despues) await guardarInventario(ctx, ficha(ctx), despues.inventario);
-        } else throw new ErrorHerramienta('«accion» es atar, detonar, tirar_hilo o recoger.');
+        } else throw new ErrorHerramienta('«accion» es atar, detonar, tirar_hilo, recoger o chasquido.');
       }
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       await guardarCombate(ctx, c);

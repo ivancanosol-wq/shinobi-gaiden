@@ -32,6 +32,7 @@ import { atacarMurcielago, ataqueDeBandada, chuparSangre, objetivoMurcielago } f
 import { atraparConGatos, moverCascabeles, SHURYO } from "./cascabeles.js";
 import { atraviesaAlFantasma } from "./oso-fantasma.js";
 import { babosaPara } from "./babosas.js";
+import { encenderCenizas, moverCeniza } from "./ceniza.js";
 import { atacarClon, objetivoClon } from "./clones.js";
 import { UNOS_SEGUNDOS, alAtravesar } from "./aldea.js";
 import { encimaDe } from "./ruta.js";
@@ -554,7 +555,7 @@ export function resolverAtaque(
     if (p) p.defendidoPor = [...(p.defendidoPor ?? []), o.nombre];
   }
   // Sansei Ame: un Katon que toque la nube la enciende.
-  const fuego = encenderBabas(c, a, o, t, defensa);
+  const fuego = [encenderBabas(c, a, o, t, defensa), encenderCenizas(c, a, o, t, defensa === "choque", defensa !== "fuera_de_alcance", opciones.respuesta)].filter(Boolean).join(" ");
   const sigue = o.esPJ ? seguirPlan(c) : null;
   const extra = [fuego, movido, sigue].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
@@ -862,6 +863,8 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   const q = m ? null : buscarParticipante(c, centro.trim());
   const punto = m ? encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) : q?.pos;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
+  const ceniza = moverCeniza(c, p, t, punto);
+  if (ceniza) return ceniza;
   if (recta) {
     apuntar(p, t, punto, !!q);
     const x = (c.pendientes ?? []).find((q) => q.tecnica === t);
