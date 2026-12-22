@@ -40,6 +40,7 @@ import {
   costePorUnidad,
   nombreDeUnidad,
   MAXIMO_DE_LA_TECNICA,
+  maximoDeLaTecnica,
   extraPorUso,
   motivoAbura,
   motivoNieve,
@@ -252,7 +253,7 @@ const DESCRIPCION_BLANCOS =
  */
 function aplicarCantidad(
   t: TecnicaParaUso,
-  uso: { efectos: TecnicaLanzada['efectos']; chakra: number; golpes?: number; proyectiles?: number },
+  uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra: number; golpes?: number; proyectiles?: number },
   v: unknown,
   maximo: number | null,
   vBlancos?: unknown,
@@ -302,7 +303,8 @@ function aplicarCantidad(
   const cada = costePorUnidad(t.datos.coste.texto);
   if (cada) {
     const nombre = nombreDeUnidad(t.datos.coste.texto)!;
-    const tope = MAXIMO_DE_LA_TECNICA[t.tecnica.id] ? MAXIMO_DE_LA_TECNICA[t.tecnica.id]! + extraPorUso(uso.efectos) : undefined;
+    const suyo = maximoDeLaTecnica(t.tecnica.id, uso.nivel);
+    const tope = suyo ? suyo + extraPorUso(uso.efectos) : undefined;
     if (tope && cantidad > tope) throw new ErrorHerramienta(`Como mucho ${tope} a la vez (texto de la técnica).`);
     uso.chakra += cada * cantidad;
     if (esRepartido(t.efecto)) {

@@ -1270,6 +1270,13 @@ Decisión del 22 de diciembre (serpientes y babosas): siete técnicas de `tecnic
 - Fushoku-Sei Suraimu (INBA203E): [CCK/2] al impactar y otra vez al acabar el turno siguiente, salvo que se limpie antes (huir_o_respirar «limpiar_baba») en agua o con un Suiton o un Fuuton de ese turno.
 - Mugon No Namekuji (INBA301E): con resistir_control (ilusión); quien cae recibe [MCCKx1] al cerrar cada turno mientras siga en ella y, al salir, pierde [MDESx1] de Velocidad 2 turnos. Rango 30 m.
 
+Cambio del 22 de diciembre (técnicas de NPC): el motor aplica 26 efectos más de `tecnicas-npc.md` con patrones que ya existían (tabla en `packages/motor/src/lecturas-npc.ts`), sin cambiar sus Efectos.
+
+- Transformaciones mantenidas: Neko Iki y sus espíritus, Nekomata Mode, Bai Shuzen y las dos primeras Senninka suben sus estadísticas y su daño; Shachihoko y Senninka (Completo) restan [MCCKx1] a cada golpe recibido (manda la línea de Efecto).
+- Con varias formas, `variante`: Hakurai / Amane Dachi (impacto directo, distancia, patada, cuchilla de chakra), Juudan (Normal, Más poder), Tsukamu / Zan, Bogo (Poder 1 a 3) y Nanairo Bogyo (Nivel 2 a 5). Cada una con su coste.
+- «N de Kujaku» cuesta ese mismo Chakra. «Inmovilización de 1 turno» en Sumi Nagashi y Shinteki Keimusho son 3 segundos del turno siguiente (13.8).
+- El altar de Niji Saidan da su bono al Hyōton hasta el final del combate y deja el terreno con nieve.
+
 Decisión del 22 de diciembre (Koujin y Yukigakure, aprobada por Ivan): dos técnicas de `tecnicas-npc.md` por el motor. Decisiones de Claude: que el reflejo dure hasta el final del turno y que un Suiton, o la lluvia al parar, dejen húmedo todo el campo hasta el final del combate.
 
 - Koujin (DOKA103E): se lanza con el material en `variante` (Kami, Moku, Sekkai, Gomu, Tetsu o Kongou). Con Gomu, de cada golpe de Taijutsu que le llega hasta el final del turno recibe la mitad y el atacante la otra mitad; no choca con el golpe.
