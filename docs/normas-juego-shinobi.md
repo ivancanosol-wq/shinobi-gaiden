@@ -1235,7 +1235,7 @@ Decisión del 22 de diciembre (Hide de los NPC, Ivan): Claude solo deja sin narr
 
 Decisión del 22 de diciembre (trepar y subirse a las cosas, Ivan): los obstáculos no se atraviesan; el motor los trepa, contando los metros de subida y bajada, o los rodea, y se puede quedar uno encima o agarrado a la pared; la altura cuenta en las distancias y en la línea de tiro (13.11).
 
-Decisión del 22 de diciembre (Rango del texto, Ivan): el motor aplica los metros que solo están en la descripción de la técnica y cómo apunta: objetivo, proyectiles, área, alrededor del usuario, cono o línea (13.11). Decisiones de Claude: un área cuadrada cuenta como un Radio de la mitad de su lado; si el texto da dos alcances (con mayor dominio o según la forma), vale el mayor; un cono sin grados es de 90°; las cargas (YOTS301E, YOTS302E, JINS202E, TAJU203E) solo salen si el rival está a los metros que recorren. Los metros de altura, tamaño o empuje no son Rango.
+Decisión del 22 de diciembre (Rango del texto, Ivan): el motor aplica los metros que solo están en la descripción de la técnica y cómo apunta: objetivo, proyectiles, área, alrededor del usuario, cono o línea (13.11). Decisiones de Claude: un área cuadrada cuenta como un Radio de la mitad de su lado; si el texto da dos alcances (con mayor dominio o según la forma), vale el mayor; las cargas (YOTS301E, YOTS302E, JINS202E, TAJU203E) solo salen si el rival está a los metros que recorren. Los metros de altura, tamaño o empuje no son Rango. Un cono cuyo texto no dice los grados ni el ancho es de 70° (Ivan).
 
 Decisión del 22 de diciembre (salamandra, tortuga y mono, aprobada por Ivan): el motor las aplica.
 

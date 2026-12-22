@@ -10,8 +10,8 @@
  *   apunta; largo, su Rango o, si no tiene, su Radio.
  *
  * Decisiones de Claude: un área cuadrada cuenta como un Radio de la mitad de su lado; con dos
- * alcances (por dominio o por forma sin nombre en el Efecto) vale el mayor; un cono sin
- * grados, 90 (como Hasugane).
+ * alcances (por dominio o por forma sin nombre en el Efecto) vale el mayor. Un cono sin
+ * grados ni ancho en su texto, 70 (Ivan, 22-12-2026).
  */
 import type { EfectoCalculado } from "./pasivas.js";
 
@@ -25,6 +25,9 @@ export interface Alcance {
   cuerpo?: true;
 }
 type PorVariante = { variantes: Record<string, Alcance> };
+
+/** Grados de un cono cuyo texto no los dice (Ivan, 22-12-2026). */
+const CONO = 70;
 
 /** Lo que alcanza un golpe cuerpo a cuerpo (normas 13.11). */
 export const METROS_CUERPO = 2;
@@ -72,10 +75,10 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   ORIG301E: { rango: 25 },
   RYOT101B: { rango: 2 },
   RYOT001R: { rango: 6 },
-  RYOT101E: { rango: 10, cono: 90 },
+  RYOT101E: { rango: 10, cono: CONO },
   // Kumo
   ARAS101E: { variantes: { Cerca: { rango: 10 }, Lejos: { rango: 20 } } },
-  ARAS102E: { rango: 40, cono: 90 },
+  ARAS102E: { rango: 40, cono: CONO },
   ARAS103E: { variantes: { "Hibana Kyuu": { rango: 60 } } },
   ARAS201E: { radio: 1, usuario: true },
   ARAS202E: { rango: 25 },
