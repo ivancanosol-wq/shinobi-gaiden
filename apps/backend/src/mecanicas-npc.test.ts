@@ -1,12 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import {
-  atributosEnCombate, chasquido, costeEnCombate, empezarCombate, enAgua, finDeTurno, liberar, materialDe, metrosQueVe, motivoClima, motivoInmovilizado, motivoLiberarse, motivoNoLoVe, mover, reduccionVision, registrarTecnica, resistir, resolverAtaque, terrenoHumedo, usoDeTecnica,
+  atributosEnCombate, chasquido, costeEnCombate, empezarCombate, enAgua, finDeTurno, liberar, materialDe, metrosQueVe, motivoClima, motivoInmovilizado, motivoLiberarse, motivoNoLoVe, motivoHono, mover, reduccionVision, anotarDeclaracion, registrarTecnica, resistir, resolverAtaque, terrenoHumedo, usoDeTecnica,
   type Atr, type Combate, type Participante, type TecnicaLanzada,
 } from '@shinobi/motor';
 import { describe, expect, it, vi } from 'vitest';
 
 import { conVariante, lanzada } from './herramientas/sesion.js';
-import { tecnicaParaUso } from './uso-tecnica.js';
+import { tieneElementoNPC, tieneElementoPJ } from './especialidades.js';
+import { mejorasPedidas, tecnicaParaUso } from './uso-tecnica.js';
 
 // Sin críticos: el dado siempre saca 1.
 vi.spyOn(Math, 'random').mockReturnValue(0);
@@ -356,5 +357,88 @@ describe('ceniza de los Sarutobi con el texto de la técnica (Ivan, 22-12-2026)'
     expect(chasquido(c, s)).toHaveProperty('resumen');
     expect(resolverAtaque(c, 'Sala', 'Ren', 'ninguna', { tecnica: 'SARU002R' })).toMatchObject({ daño: 80 });
     expect(r.efectos.some((e) => e.nombre === 'Lesión')).toBe(true);
+  });
+});
+
+describe('especialidades de la ceniza de los Sarutobi (Ivan, 22-12-2026)', () => {
+  const daños = (l: TecnicaLanzada) => l.efectos.map((e) => `${e.valor} ${e.tipo}`);
+  /** Ren también es de Konoha: Kai, el enemigo. MCCK 4. */
+  async function equipo() {
+    const cuerpo = { salud: 20, velocidad: 20, tenketsu: 20, sigilo: 20 };
+    const c = empezarCombate({ nombre: 'Sala', atributos: atr, cuerpo }, [{ nombre: 'Kai', atributos: atr, cuerpo }, { nombre: 'Ren', atributos: atr, cuerpo, aliado: true }] as never);
+    const de = (n: string) => c.participantes.find((p) => p.nombre === n)!;
+    const [s, kai, ren] = [de('Sala'), de('Kai'), de('Ren')];
+    s.especialidades = ['SARU201E', 'SARU203E'];
+    for (const p of c.participantes) p.vida = p.vidaMax = 1000;
+    s.pos = { x: 0, y: 0 };
+    kai.pos = { x: 15, y: 0 };
+    ren.pos = { x: 0, y: 3 };
+    const lanza = async (p: Participante, id: string, variante?: string, mejoras: number[] = []) => {
+      const t0 = await tecnicaParaUso(rutaDocs, id, true);
+      if ('motivo' in t0) throw new Error(t0.motivo);
+      const t = conVariante(t0, variante, p.especialidades);
+      const elegidas = mejorasPedidas(t, mejoras);
+      if ('motivo' in elegidas) throw new Error(elegidas.motivo);
+      const uso = usoDeTecnica(t, elegidas, 'activar', atributosEnCombate(p));
+      if ('motivo' in uso) throw new Error(uso.motivo);
+      const l = lanzada(t, uso, atributosEnCombate(p));
+      const notas = registrarTecnica(p, l, { combate: c });
+      anotarDeclaracion(c, p);
+      return { l, notas, chakra: uso.chakra };
+    };
+    return { c, s, kai, ren, lanza };
+  }
+
+  it('Fūjin No Jutsu: sin nube, en línea recta con [MCCKx5] de Rango y su Daño al impactar', async () => {
+    const { c, s, kai, lanza } = await equipo();
+    const { l } = await lanza(s, 'SARU002R', 'Fūjin No Jutsu', [0]);
+    expect(daños(l)).toEqual(['84 de Daño', '20 de Rango', '4 de Sangrado por Ráfaga']);
+    expect(c.nubes ?? []).toEqual([]);
+    expect(l.tiro).toBeDefined();
+    expect(resolverAtaque(c, 'Sala', 'Kai', 'ninguna')).toMatchObject({ daño: 84 });
+    expect(kai.efectos.map((e) => e.nombre)).toContain('Sangrado');
+    expect(c.pendientes!.filter((x) => !x.resueltoContra.length)).toEqual([]);
+  });
+
+  it('con Fuuton y Katon, las dos formas llevan Quemadura y Ráfaga, y la Ráfaga gana el Empuje de Hien No Tsubame', async () => {
+    const { c, s, lanza } = await equipo();
+    s.especialidades!.unshift('SARU101E');
+    s.conKaton = s.conFuuton = true;
+    const { l } = await lanza(s, 'SARU002R', 'Fūjin No Jutsu');
+    expect(daños(l)).toEqual(['80 de Daño', '20 de Rango', '4 de Sangrado por Ráfaga', '4 de Lesión por Quemadura', '4 de Empuje por Ráfaga']);
+    await lanza(s, 'SARU002R');
+    expect(c.nubes![0]!.carga!.efectos.map((e) => e.tipo)).toEqual(['de Daño', 'de Radio', 'de Lesión por Quemadura', 'de Sangrado por Ráfaga', 'de Empuje por Ráfaga']);
+  });
+
+  it('sin la especialidad no hay otra forma, y con ella solo valen las suyas', async () => {
+    const { s, lanza } = await equipo();
+    await expect(lanza(s, 'SARU002R', 'Otra')).rejects.toThrow(/puede ir como: Haisekishō, Fūjin No Jutsu, Honō No Renkei/);
+    s.especialidades = [];
+    const { l } = await lanza(s, 'SARU002R', 'Fūjin No Jutsu');
+    expect(l.variante).toBeUndefined();
+  });
+
+  it('Honō No Renkei: las mejoras pasan al Katon del compañero sin subirle el nivel ni crear nube', async () => {
+    const { c, s, ren, lanza } = await equipo();
+    expect(motivoHono(c, s)).toMatch(/ningún compañero/);
+    await lanza(ren, 'FUUT001R');
+    expect(motivoHono(c, s)).toMatch(/ningún compañero/);
+    const { l: suya } = await lanza(ren, 'KATO003R');
+    const antes = { nivel: suya.nivel, daño: suya.efectos.find((e) => e.tipo === 'de Daño')!.valor! };
+    expect(motivoHono(c, s, undefined, 0)).toMatch(/elige al menos una/);
+    expect(motivoHono(c, s)).toBeNull();
+    const pendientes = c.pendientes!.length;
+    const { notas, chakra } = await lanza(s, 'SARU002R', 'Honō No Renkei', [1, 3]);
+    expect(notas.join()).toMatch(/Ren gana 8 de Daño y 1 de Sigilo, sin subir de nivel/);
+    expect(suya).toMatchObject({ nivel: antes.nivel, conCeniza: 'Sala' });
+    expect(suya.efectos.find((e) => e.tipo === 'de Daño')!.valor).toBe(antes.daño + 8);
+    expect([c.nubes ?? [], c.pendientes!.length, chakra, s.cooldowns.SARU002R]).toEqual([[], pendientes, 75, 2]);
+    expect(motivoHono(c, s)).toMatch(/ningún compañero/);
+  });
+
+  it('el nombre de la técnica no cuenta como tener el elemento', () => {
+    const ficha = { tecnicas: ['Katon: Haisekishō', 'Fuuton: Fūjin No Jutsu'] };
+    expect([tieneElementoNPC(ficha, 'Katon'), tieneElementoNPC(ficha, 'Fuuton')]).toEqual([false, false]);
+    expect([tieneElementoNPC({ ...ficha, elementos: 'Futon' }, 'Fuuton'), tieneElementoPJ({ elementos: ['Katon'] }, 'Katon')]).toEqual([true, true]);
   });
 });

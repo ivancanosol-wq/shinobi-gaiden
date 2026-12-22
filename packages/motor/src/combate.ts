@@ -47,7 +47,7 @@ export { alcanceDeSombra, caminoDeSombra, sombrasDeHilos } from "./combate/camin
 export { ID_SENRYAKU, accionesParaTrampa, activarTrampa, colocarTrampa, pisarTrampas, quitarTetsubishi, sigiloDeTrampa, trampaDescubierta, trampasAlFinal, tirarEmboscada } from "./combate/trampas.js";
 export { accionesDeAtar, ALCANCE_RECOGER, atar, conLoAtado, ID_KOGU, costeDeAtar, detonarClavada, esBombaDeHumo, esGranada, esHilo, esSello, humoAlLanzar, motivoAtar, pagarAtado, partesDeArma, prepararAntes, puedePreparar, recogerClavada, repartirAtado, seAta, sigiloDelHumo, tirarDelHilo, usosDeClavada } from "./combate/herramientas.js";
 export type { ActivacionTrampa, CargaTrampa, Salto, Trampa } from "./combate/trampas.js";
-export { cenizasPrendidas, chasquido, estallarPrendidas, puedeChasquear, tapadoPorCeniza } from "./combate/ceniza.js";
+export { FUJIN, HONO, cenizasPrendidas, efectoDeCeniza, formasDeCeniza, motivoHono, chasquido, estallarPrendidas, puedeChasquear, tapadoPorCeniza } from "./combate/ceniza.js";
 export { TURNOS_LLAMARADA, UNOS_SEGUNDOS, llamaradasDelTurno } from "./combate/aldea.js";
 export { CLON_CORROSIVO, ILUSION, caerEnIlusion, clonesDelTurno, esOfensivaDeBabosa, limpiarBaba, nombreDeBaba, salirDeIlusion, type Baba } from "./combate/babas.js";
 export { motivoLiberarse, presaDe } from "./combate/agarres.js";

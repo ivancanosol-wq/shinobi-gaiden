@@ -59,12 +59,13 @@ export function primerElementoDeNPC(ficha: unknown): string | undefined {
     .sort((a, b) => a.i - b.i)[0]?.e;
 }
 
-/** Si tiene el elemento Katon: el Sarutobi enciende su ceniza con un chasquido (SARU002R). */
-export const tieneKatonPJ = (datos: unknown): boolean => {
-  const d = datos as { elementos?: unknown; arboles?: unknown } | null;
-  return /\bkaton\b/.test(normal(JSON.stringify(d?.elementos ?? [])));
-};
-export const tieneKatonNPC = (ficha: unknown): boolean => /\bkaton\b/.test(normal(JSON.stringify(ficha ?? {})));
+/** Si tiene ese elemento: el Sarutobi enciende su ceniza con un chasquido (Katon) y le suma Ráfaga (Fuuton). */
+type ElementoCeniza = 'Katon' | 'Fuuton';
+const nombra = (texto: string, e: ElementoCeniza) => new RegExp(e === 'Katon' ? '\\bkaton\\b' : '\\bfuu?ton\\b').test(texto);
+export const tieneElementoPJ = (datos: unknown, e: ElementoCeniza): boolean => nombra(normal(JSON.stringify((datos as { elementos?: unknown } | null)?.elementos ?? [])), e);
+/** En un NPC, si su ficha lo nombra (sin contar el nombre de estas dos técnicas, que no exigen el elemento). */
+export const tieneElementoNPC = (ficha: unknown, e: ElementoCeniza): boolean =>
+  nombra(normal(JSON.stringify(ficha ?? {})).replace(/katon: haisekisho|fuu?ton: fujin no jutsu/g, ''), e);
 
 /** Macro-efecto que todo jutsu de cada elemento lleva (normas 14). */
 const MACRO: Record<string, string> = { katon: 'quemadura', fuuton: 'rafaga', raiton: 'electro', suiton: 'presion' };

@@ -74,6 +74,11 @@ import {
   NIVEL_MAXIMO_JUTSU,
   type Inventario,
   variantesDe,
+  FUJIN,
+  HONO,
+  efectoDeCeniza,
+  formasDeCeniza,
+  motivoHono,
   costeDeVariante,
   porTurnoDeVariante,
   motivoSelloDeSangre,
@@ -140,7 +145,7 @@ import { calcularEstado, leerAtributos } from '../estado.js';
 import { hechosParaNarrador } from '../memoria.js';
 import { nivelDelArbolNPC, pasivasDelPJ } from '../pasivas.js';
 import { arbolesParaPasivas, comprobarEnFicha, elementoPropio, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from '../uso-tecnica.js';
-import { especialidadesDelPJ, prestamoDeMejoras } from '../especialidades.js';
+import { especialidadesDeNPC, especialidadesDelPJ, prestamoDeMejoras } from '../especialidades.js';
 import { fichaDeJefe } from '../jefes.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
 import { catalogoTienda, compradorDe } from '../tienda.js';
@@ -357,7 +362,15 @@ function aplicarCantidad(
  * el narrador dice cuál usa en «variante» y el motor toma solo esa. Lo mismo con
  * el rasgo «Arrojadiza (Hachi Senbon)»: solo cuenta en esa forma.
  */
-export function conVariante(t0: TecnicaParaUso, v: unknown): TecnicaParaUso {
+export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: string[] = []): TecnicaParaUso {
+  // El Haisekishō de los Sarutobi, con las formas que le dan sus especialidades (ceniza.ts del motor).
+  const formas = formasDeCeniza(t0.tecnica.id, especialidades);
+  const forma = formas.length && typeof v === 'string' && v.trim() ? formas.find((x) => normalizar(x) === normalizar(v)) : formas[0];
+  if (formas.length && !forma) throw new ErrorHerramienta(`«${t0.tecnica.nombre}» puede ir como: ${formas.join(', ')}.`);
+  if (forma && forma !== formas[0]) {
+    const viento = forma === FUJIN ? { datos: { ...t0.datos, naturaleza: 'Fuuton' }, elemento: 'Fuuton' } : {};
+    return { ...t0, ...viento, tecnica: { ...t0.tecnica, nombre: forma }, efecto: efectoDeCeniza(t0.efecto, forma), variante: forma };
+  }
   const rasgo = t0.datos.arrojadiza;
   const proyectil = rasgo === true || (!!rasgo && typeof v === 'string' && normalizar(v) === normalizar(rasgo));
   const t = proyectil ? { ...t0, proyectil } : t0;
@@ -676,7 +689,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           extra: { type: 'integer' },
           motivo: { type: 'string' },
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
-          variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Si su efecto es «Daño o Inmovilización» y elige inmovilizar, «Inmovilización» (o «Variante (Inmovilización)»). Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre. Sanshoku No Ganyaku (AKIM301E): el color de la píldora, y en «con» la especialidad que le da.' },
+          variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Si su efecto es «Daño o Inmovilización» y elige inmovilizar, «Inmovilización» (o «Variante (Inmovilización)»). Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre. Sanshoku No Ganyaku (AKIM301E): el color de la píldora, y en «con» la especialidad que le da. Haisekishō (SARU002R) de quien tenga la especialidad: «Fūjin No Jutsu» (en línea recta) u «Honō No Renkei» (sus mejoras pasan al Katon que un compañero, en `aliados`, ya ha lanzado y está sin resolver).' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): gasta 1 acción, la de lanzarla, y nada de movimiento.' },
           prestadas: {
             type: 'array',
@@ -767,7 +780,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if ('motivo' in t0) throw new ErrorHerramienta(t0.motivo);
       const t1 = segunSexo(t0, sexoDe(((f.datos as { basicos?: { sexoGenero?: unknown } } | null)?.basicos ?? {}).sexoGenero));
       if ('motivo' in t1) throw new ErrorHerramienta(t1.motivo);
-      const t = conVariante(t1, (e as { variante?: unknown })?.variante);
+      const t = conVariante(t1, (e as { variante?: unknown })?.variante, await especialidadesDelPJ(f.datos, ctx.rutaDocs));
       const enFicha = comprobarEnFicha(f.datos, t, modo === 'activar' ? indices : []);
       if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
       const elegidas = mejorasPedidas(t, modo === 'activar' ? indices : []);
@@ -789,6 +802,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       }
       const combate = combateDe(ctx);
       const yo = combate?.participantes.find((p) => p.esPJ);
+      const hono = t.variante === HONO ? motivoHono(combate, yo, aliadosDe(combate, (e as { aliados?: unknown })?.aliados), elegidas.length) : null;
+      if (hono) throw new ErrorHerramienta(hono);
       let con = modo === 'activar' ? declaradas((e as { con?: unknown })?.con) : [];
       // Sanshoku No Ganyaku (Ivan, 18-12-2026): el color va en «variante» y la especialidad que da, en «con».
       const pildora = modo === 'activar' && t.tecnica.id === 'AKIM301E';
@@ -947,7 +962,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           mejoras: { type: 'array', items: { type: 'integer' } },
           numeros: ESQUEMA_NUMEROS,
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
-          variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…) o si la ficha dice «Arrojadiza (forma)».' },
+          variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…) o si la ficha dice «Arrojadiza (forma)». Haisekishō: «Fūjin No Jutsu» u «Honō No Renkei», como en usar_tecnica.' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): gasta 1 acción, la de lanzarla.' },
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
@@ -1020,14 +1035,17 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const fichaNPC = (ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === npc.toLowerCase())?.ficha ?? {}) as Record<string, unknown>;
       const t1 = segunSexo(t0, sexoDe(fichaNPC.sexo) ?? sexoDe(fichaNPC.descripcion));
       if ('motivo' in t1) throw new ErrorHerramienta(t1.motivo);
-      const t = conVariante(t1, d.variante);
-      const elegidas = mejorasPedidas(t, enteros(d.mejoras, 'mejoras'));
-      if ('motivo' in elegidas) throw new ErrorHerramienta(elegidas.motivo);
       const combate = combateDe(ctx);
       const p = combate ? buscarParticipante(combate, npc) : undefined;
+      const t = conVariante(t1, d.variante, p?.especialidades ?? (await especialidadesDeNPC(fichaNPC, ctx.rutaDocs)));
+      const elegidas = mejorasPedidas(t, enteros(d.mejoras, 'mejoras'));
+      if ('motivo' in elegidas) throw new ErrorHerramienta(elegidas.motivo);
       if (p?.esPJ) throw new ErrorHerramienta('Para el PJ usa usar_tecnica.');
       // Su primera acción nueva de esta respuesta cierra antes el turno (Ivan, 18-12-2026).
-      const cierreP = combate && p ? await antesDeDeclarar(ctx, combate, p, reaccionDe(d), t.tecnica.id) : null;
+      // Con Honō No Renkei apoya un Katon ya lanzado: no cierra el turno.
+      const hono = t.variante === HONO ? motivoHono(combate, p, aliadosDe(combate, d.aliados), elegidas.length) : null;
+      if (hono) throw new ErrorHerramienta(hono);
+      const cierreP = combate && p ? await antesDeDeclarar(ctx, combate, p, reaccionDe(d) || t.variante === HONO, t.tecnica.id) : null;
       const guardado = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === npc.toLowerCase());
       const atr = (p && atributosEnCombate(p)) ?? numerosDe(guardado?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
       if (!atr) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);

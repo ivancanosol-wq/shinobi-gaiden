@@ -1,6 +1,6 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
-import { CENIZA, crearCeniza } from "./ceniza.js";
+import { CENIZA, HONO, crearCeniza, prestarCeniza, vientoYCeniza } from "./ceniza.js";
 import { DOKA, aplicarMaterial, evadirComoPapel } from "./materiales.js";
 import { apuntarKorin, distanciaEntre, quedarseQuieto } from "./posiciones.js";
 import { prepararSelloDeSangre } from "./sangre.js";
@@ -236,6 +236,12 @@ export function registrarTecnica(
 ): string[] {
   if (opciones.mantener) return []; // pagar un turno más no cambia nada más
   const con = opciones.con ?? [];
+  if (t.id === CENIZA && t.variante === HONO) {
+    const da = prestarCeniza(opciones.combate, p, t, opciones.aliados);
+    p.ultima = t;
+    p.cooldowns[t.id] = 2;
+    return da;
+  }
   const notas = [
     ...prepararLlamaradas(p, t),
     ...prepararSerpientes(p, t, !!opciones.porTurno),
@@ -243,6 +249,7 @@ export function registrarTecnica(
     ...aplicarModos(p, t),
     ...usarRecursos(p, t, !!opciones.porTurno),
     ...aplicarDeclaradas(p, t, con),
+    ...vientoYCeniza(p, t),
     ...reforzarPorEspecialidades(p, t),
     ...usarForja(p, t),
     ...sumarBonos(p, t, opciones.combate),
@@ -255,7 +262,7 @@ export function registrarTecnica(
     ...prepararContraataques(p, t, !!opciones.porTurno),
     ...ponerManta(p, t),
     ...hinoiri(opciones.combate, p),
-    ...(t.id === CENIZA && p.pos ? crearCeniza(opciones.combate, p, t) : nubeDeTecnica(opciones.combate, p, t, !!opciones.porTurno)),
+    ...(t.id === CENIZA && (p.pos || t.variante) ? crearCeniza(opciones.combate, p, t) : nubeDeTecnica(opciones.combate, p, t, !!opciones.porTurno)),
     ...crearClones(p, t),
     ...apuntarKorin(opciones.combate, p, t),
     ...quedarseQuieto(p, t),
