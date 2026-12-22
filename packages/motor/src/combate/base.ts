@@ -94,6 +94,10 @@ export interface TecnicaLanzada {
   variante?: string;
   /** Elementos contra los que tiene ventaja en un choque por su material (materiales.ts). */
   ventajaContra?: string[];
+  /** Multiplica su daño al chocar contra un jutsu con armas (Dai Kaiten con Kongou). */
+  choqueArmas?: number;
+  /** Ya ha dejado su estanque (Taki Nobori). */
+  poza?: true;
   /** Nivel más alto que su usuario tiene en ese árbol, si su ficha lo dice (Kikou, clima.ts). */
   nivelArbol?: number;
   /** Sale de una trampa (Shuryō, cascabeles.ts): ya está encima; ni Rango ni obstáculos. */
@@ -364,6 +368,8 @@ export interface Combate {
   /** Dónde y cuándo se lucha: lo marca el narrador (Ivan, 18-12-2026). */
   /** El campo está mojado por un Suiton o por la lluvia o la nieve que ya ha parado (hielo.ts). */
   mojado?: true;
+  /** Metros de agua que cubren el campo (Diluvio, clima.ts). Desde 1 m, todo el campo es agua. */
+  inundado?: number;
   escena?: Escena;
   /** Clima de un Otenki (Kikou, clima.ts; Ivan, 22-12-2026). */
   clima?: ClimaOtenki;
@@ -387,7 +393,8 @@ export interface Combate {
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
 /** «niebla_heizu»: la niebla de chakra de los Heizu, que no tapa a ningún dōjutsu activo (Aokigan). */
-export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri" | "niebla_heizu";
+/** «niebla_extrema»: la de Kageki Kishou, que no atraviesa ningún dōjutsu (clima.ts). */
+export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri" | "niebla_heizu" | "niebla_extrema";
 /**
  * Tentai Kage (SHOK203E): zona de [MCCKx1] m alrededor de quien la lanza, que se mueve con él,
  * 3 turnos. Dentro no cuenta la niebla natural; de día («hiru») tampoco las nieblas y humos de
@@ -421,6 +428,8 @@ export interface Nube {
 export type MomentoEscena = "dia" | "noche" | "amanecer" | "anochecer" | "sin_cielo";
 /** El clima que ha puesto un Otenki: cuál, quién, los turnos que le quedan (null, todo el combate) y los que lleva. */
 export interface ClimaOtenki {
+  /** La Tempestad ya ha rebajado las defensas que había en pie. */
+  tempestad?: true;
   nombre: string;
   de: string;
   turnos: number | null;

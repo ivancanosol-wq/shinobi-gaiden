@@ -5,10 +5,16 @@
  *
  * Decisiones de Claude: la Resistencia del material resta a cada golpe que recibe (la negativa de
  * Kami, suma), y donde el texto dice «más daño» sin número son [MCCKx1], y [MCCKx2] en Tetsu 5. Lo que
- * no tiene número (rebotar, sumergirse, romper armas) lo narra Claude.
+ * no tiene número (rebotar, sumergirse) lo narra Claude.
+ * Ivan (22-12-2026, «lo que se pueda se pone»): Dōka Ninpō resta 15 al daño del clima; Dai Kaiten con
+ * Moku suma Velocidad sobre el agua y con Kongou vale ×1,5 al chocar contra armas; Kouseitani Soeki con
+ * Kongou desarma (como el Desarme, 1 turno: se saca otra arma); Koujin con Kami da +15 de Velocidad
+ * hasta el final del turno; Kaimetsu con Moku se lleva el agua que alcanza.
  */
-import type { Participante, TecnicaLanzada } from "./base.js";
-import { normal, valorDe } from "./preparar.js";
+import type { Combate, Participante, TecnicaLanzada } from "./base.js";
+import { secarCampo } from "./clima.js";
+import { distanciaPlana, enAgua } from "./posiciones.js";
+import { moverAumento, normal, valorDe } from "./preparar.js";
 import { formulaDe } from "./tecnicas.js";
 import { elementoLanzada, modoArmaDe } from "./resistencias.js";
 
@@ -68,7 +74,7 @@ export const alcanceDeGoma = (p: Participante) => Math.max(0, ...p.mantenidas.ma
 const POR_MATERIAL: Record<string, Record<string, [string | number, string][]>> = {
   DOKA001R: { Kami: [[5, "de Velocidad"]], Sekkai: [["MCCKx1", "de Daño a defensas"]], Gomu: [[10, "de Rango"]], Kongou: [["MCCKx1", "de Daño"]] },
   DOKA101E: { Kami: [[5, "de Velocidad"]], Sekkai: [["MCCKx1", "de Daño"]], Tetsu: [["MCCKx1", "de Daño a defensas"]] },
-  DOKA102E: { Kami: [["MCCKx1", "de Sangrado"]] },
+  DOKA102E: { Kami: [["MCCKx1", "de Sangrado"]], Kongou: [[0, "Desarme"]] },
   DOKA201E: { Kami: [[15, "de Velocidad"]], Moku: [[10, "de Inmovilización"]], Sekkai: [["MCCKx1", "de Daño"]], Tetsu: [["MCCKx1", "de Sangrado"]] },
   DOKA003R: { Kami: [[10, "de Velocidad"]], Sekkai: [["MCCKx1", "de Daño"]], Gomu: [[15, "de Radio"]], Tetsu: [["MCCKx1", "de Daño a defensas"]], Kongou: [[0, "Inmovilización de 3 segundos"]] },
 };
@@ -77,17 +83,28 @@ const VENTAJA: Record<string, Record<string, string[]>> = {
   DOKA102E: { Moku: ["suiton"], Sekkai: ["katon"] },
 };
 
-export function aplicarMaterial(p: Participante, t: TecnicaLanzada): string[] {
+export function aplicarMaterial(p: Participante, t: TecnicaLanzada, c?: Combate): string[] {
   if (!t.id.startsWith("DOKA") || t.id === DOKA) return [];
   const m = materialDe(p);
   if (!m) return [];
   const notas: string[] = [];
-  for (const [x, tipo] of POR_MATERIAL[t.id]?.[m.nombre] ?? []) {
+  const extra = [...(POR_MATERIAL[t.id]?.[m.nombre] ?? [])];
+  if (t.id === "DOKA101E" && m.nombre === "Moku" && c && enAgua(c, p.pos)) extra.push([10, "de Velocidad"]);
+  for (const [x, tipo] of extra) {
     const valor = typeof x === "number" ? x : formulaDe(p, x);
-    if (tipo.startsWith("Inmovilización")) t.efectos.push({ valor: null, tipo });
+    if (x === 0) t.efectos.push({ valor: null, tipo });
     else if (valor > 0) t.efectos.push({ valor, tipo });
     else continue;
-    notas.push(`${m.nombre}: ${tipo.startsWith("Inmovilización") ? tipo : `+${valor} ${tipo}`}`);
+    notas.push(`${m.nombre}: ${x === 0 ? tipo : `+${valor} ${tipo}`}`);
+  }
+  if (t.id === "DOKA101E" && m.nombre === "Kongou") {
+    t.choqueArmas = 1.5;
+    notas.push("Kongou: ×1,5 al chocar contra jutsus con armas");
+  }
+  if (t.id === "DOKA003R" && m.nombre === "Moku" && c) {
+    const radio = valorDe(t.efectos, /^de radio$/);
+    const seca = secarCampo(c, (e) => !!p.pos && distanciaPlana(p.pos, e) <= radio);
+    if (seca) notas.push(`Moku: ${seca}`);
   }
   const ventaja = [...(VENTAJA[t.id]?.[m.nombre] ?? []), ...(m.nombre === "Sekkai" && m.nivel >= 4 ? ["katon"] : [])];
   if (ventaja.length) {
@@ -95,4 +112,20 @@ export function aplicarMaterial(p: Participante, t: TecnicaLanzada): string[] {
     notas.push(`${m.nombre}: ventaja elemental en un choque contra ${t.ventajaContra.join(" y ")}`);
   }
   return notas;
+}
+
+/** Dai Kaiten con Kongou: lo que multiplica su daño al chocar contra un jutsu con armas. */
+export const contraArmas = (t: TecnicaLanzada, rival: TecnicaLanzada) => (t.choqueArmas && modoArmaDe(rival) ? t.choqueArmas : 1);
+
+/** Dōka Ninpō: «−15 a todo el daño ambiental» (el del clima). */
+export const dañoAmbiental = (p: Participante, daño: number) =>
+  p.deEscena?.some((x) => x.id === DOKA) || p.mantenidas.some((m) => m.id === DOKA) ? Math.max(0, daño - 15) : daño;
+
+/** Koujin con Kami: +15 de Velocidad para evadirse, hasta el final del turno. */
+export function evadirComoPapel(p: Participante, t: TecnicaLanzada): string[] {
+  if (t.id !== "DOKA103E" || normal(t.variante ?? "") !== "kami" || p.efectos.some((e) => e.origen === t.id && e.aumento)) return [];
+  const aumento = { velocidad: 15 };
+  moverAumento(p, aumento, 1);
+  p.efectos.push({ nombre: "Mejora", valor: 15, nivel: null, turnos: 1, origen: t.id, tecnica: t.nombre, aumento });
+  return [`${t.nombre}: +15 de Velocidad hasta el final del turno`];
 }

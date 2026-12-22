@@ -19,6 +19,7 @@ import type { Aleatorio } from "../dados.js";
 import { buscarParticipante, delBandoPJ, motivoInmovilizado } from "./preparar.js";
 import { centroDelArea, estaInconsciente, radioDeArea, type Defensa } from "./ataque.js";
 import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
+import { motivoHuracan } from "./clima.js";
 import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type ElementoMapa } from "./posiciones.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { motivoCooldown } from "./tecnicas.js";
@@ -187,7 +188,7 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   }
   if (plan.reacciones.some((r) => !ataques.some((x) => x.id === r.ataque))) return { motivo: "Ese ataque ya no está pendiente: vuelve a abrir el turno." };
   if (plan.mover && desde) {
-    const m = motivoNoSeMueve(p);
+    const m = motivoNoSeMueve(p) ?? motivoHuracan(c, p, !!plan.acciones?.length);
     if (m) return { motivo: m };
     const hasta = sitio(c, plan.mover);
     const seg = segundosHasta(c, p, desde, hasta);

@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import {
-  atributosEnCombate, costeEnCombate, empezarCombate, finDeTurno, liberar, materialDe, motivoClima, motivoInmovilizado, motivoLiberarse, registrarTecnica, resistir, resolverAtaque, terrenoHumedo, usoDeTecnica,
+  atributosEnCombate, costeEnCombate, empezarCombate, enAgua, finDeTurno, liberar, materialDe, metrosQueVe, motivoClima, motivoInmovilizado, motivoLiberarse, motivoNoLoVe, mover, reduccionVision, registrarTecnica, resistir, resolverAtaque, terrenoHumedo, usoDeTecnica,
   type Atr, type Combate, type Participante, type TecnicaLanzada,
 } from '@shinobi/motor';
 import { describe, expect, it, vi } from 'vitest';
@@ -226,5 +226,120 @@ describe('clima de los Otenki (Ivan, 22-12-2026)', () => {
     r.vida = 0;
     finDeTurno(c);
     expect(c.clima).toBeUndefined();
+  });
+
+  it('niebla: a qué distancia se ve, también con dōjutsu', async () => {
+    const { c, s, r, lanza } = await preparar();
+    s.pos = { x: 0, y: 0 };
+    r.pos = { x: 12, y: 0 };
+    expect(metrosQueVe(c, s)).toBe(Infinity);
+    await lanza(r, 'OTEN101B', 'Brumoso');
+    expect(motivoNoLoVe(c, s, r)).toBeNull();
+    r.pos = { x: 16, y: 0 };
+    expect(motivoNoLoVe(c, s, r)).toMatch(/15 m/);
+    await lanza(r, 'OTEN301E');
+    expect([metrosQueVe(c, s), metrosQueVe(c, r)]).toEqual([10, 25]);
+    s.mantenidas.push({ id: 'HYUG101B', nombre: 'Byakugan', porTurno: 0, efectos: [] });
+    expect([metrosQueVe(c, s), reduccionVision(s)]).toEqual([Infinity, 0]);
+    await lanza(r, 'OTEN302E');
+    expect([metrosQueVe(c, s), reduccionVision(s)]).toEqual([1, 10]);
+  });
+
+  it('Diluvio y Sequía: el campo se inunda y se seca', async () => {
+    const { c, s, r, lanza } = await preparar();
+    s.pos = { x: 0, y: 0 };
+    c.mapa = { elementos: [{ nombre: 'Río', tipo: 'agua', x: 50, y: 0, radio: 5 }] };
+    await lanza(r, 'OTEN101B', 'Lluvioso');
+    await lanza(r, 'OTEN302E');
+    expect(enAgua(c, s.pos)).toBe(false);
+    finDeTurno(c);
+    finDeTurno(c);
+    expect([c.inundado, enAgua(c, s.pos)]).toEqual([2, true]);
+    s.sumergido = true;
+    await lanza(r, 'OTEN101B', 'Soleado');
+    finDeTurno(c);
+    expect([c.inundado, c.mojado, s.sumergido, c.mapa.elementos.length, terrenoHumedo(c, s)]).toEqual([undefined, undefined, undefined, 0, false]);
+  });
+
+  it('Tempestad: −20 % a lo que está en pie, una vez, y a lo que se levante', async () => {
+    const { c, s, r, lanza } = await preparar();
+    s.bloqueo = { resistencia: 100 };
+    await lanza(r, 'OTEN101B', 'Nublado');
+    await lanza(r, 'OTEN302E');
+    await lanza(r, 'OTEN101B', 'Tormentoso');
+    expect(s.bloqueo.resistencia).toBe(80);
+    const muro: TecnicaLanzada = { id: 'M001R', nombre: 'Muro', naturaleza: 'Doton', nivel: 1, efectos: [{ valor: 100, tipo: 'de Resistencia' }, { valor: 10, tipo: 'de Resistencia a efectos secundarios' }] };
+    registrarTecnica(s, muro, { combate: c });
+    expect(muro.efectos.map((e) => e.valor)).toEqual([80, 10]);
+  });
+
+  it('Huracán: o se mueve o actúa, y con 50 de Fuerza o menos no se mueve', async () => {
+    const { c, s, r, lanza } = await preparar();
+    s.pos = { x: 0, y: 0 };
+    r.pos = { x: 20, y: 0 };
+    await lanza(r, 'OTEN101B', 'Ventoso');
+    await lanza(r, 'OTEN302E');
+    const mueve = () => mover(c, 'Sala', { punto: { x: 5, y: 0 }, segundos: 1 });
+    expect(mueve()).toMatchObject({ motivo: expect.stringMatching(/50 de Fuerza/) });
+    s.atributos.FUE = 60;
+    s.acciones = 1;
+    expect(mueve()).toMatchObject({ motivo: expect.stringMatching(/mismo turno/) });
+    s.acciones = 0;
+    expect(mueve()).toHaveProperty('resumen');
+    expect(motivoClima(c, s, 'X001R')).toMatch(/desplazado/);
+  });
+
+  it('Taki Nobori deja un estanque', async () => {
+    const { c, s, r, lanza, da } = await preparar();
+    s.pos = { x: 5, y: 0 };
+    r.pos = { x: 0, y: 0 };
+    c.mapa = { elementos: [] };
+    await lanza(r, 'OTEN101B', 'Lluvioso');
+    await lanza(r, 'OTEN002R');
+    expect(da(r, s).resumen).toMatch(/estanque de 10 m/);
+    expect(enAgua(c, s.pos)).toBe(true);
+  });
+});
+
+describe('Dōka: lo que faltaba (Ivan, 22-12-2026)', () => {
+  it('el daño del clima le quita 15 menos', async () => {
+    const { c, s, r, lanza } = await preparar();
+    await lanza(s, 'DOKA101B', 'Moku');
+    await lanza(r, 'OTEN101B', 'Tormentoso');
+    await lanza(r, 'OTEN301E');
+    finDeTurno(c);
+    expect(s.vida).toBe(975);
+  });
+
+  it('Dai Kaiten: ×1,5 con Kongou contra armas y +10 de Velocidad con Moku sobre el agua', async () => {
+    const { c, s, r, lanza, golpe, da } = await preparar();
+    await lanza(r, 'DOKA101B', 'Kongou');
+    golpe(s, 'Bukijutsu', 50, { arma: 'empuñada' });
+    await lanza(r, 'DOKA101E');
+    expect(da(s, r, 'choque').resumen).toMatch(/\(60\) gana/);
+    const x = await preparar();
+    x.c.mapa = { elementos: [{ nombre: 'Lago', tipo: 'agua', x: 0, y: 0, radio: 5 }] };
+    x.r.pos = { x: 0, y: 0 };
+    await x.lanza(x.r, 'DOKA101B', 'Moku');
+    await x.lanza(x.r, 'DOKA101E');
+    expect(x.r.cuerpoActual.velocidad).toBe(30);
+    expect(c.turno).toBe(1);
+  });
+
+  it('Koujin con Kami, Kouseitani Soeki con Kongou y Kaimetsu con Moku', async () => {
+    const { c, s, r, lanza, da } = await preparar();
+    await lanza(r, 'DOKA103E', 'Kami');
+    expect(r.cuerpoActual.velocidad).toBe(35);
+    finDeTurno(c);
+    expect(r.cuerpoActual.velocidad).toBe(20);
+    await lanza(r, 'DOKA101B', 'Kongou');
+    await lanza(r, 'DOKA102E');
+    da(r, s);
+    expect(s.efectos.some((e) => e.nombre === 'Desarmado')).toBe(true);
+    c.mapa = { elementos: [{ nombre: 'Lago', tipo: 'agua', x: 10, y: 0, radio: 5 }, { nombre: 'Mar', tipo: 'agua', x: 90, y: 0, radio: 5 }] };
+    r.pos = { x: 0, y: 0 };
+    await lanza(r, 'DOKA101B', 'Moku');
+    await lanza(r, 'DOKA003R');
+    expect(c.mapa.elementos.map((e) => e.nombre)).toEqual(['Mar']);
   });
 });

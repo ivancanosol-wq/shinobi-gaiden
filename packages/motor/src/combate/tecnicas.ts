@@ -1,6 +1,6 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { aplicarClima, ajustarClima, cambiarClima } from "./clima.js";
-import { DOKA, aplicarMaterial } from "./materiales.js";
+import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
+import { DOKA, aplicarMaterial, evadirComoPapel } from "./materiales.js";
 import { apuntarKorin, quedarseQuieto } from "./posiciones.js";
 import { prepararSelloDeSangre } from "./sangre.js";
 import { crearSuelo } from "./suelos.js";
@@ -245,7 +245,8 @@ export function registrarTecnica(
     ...reforzarPorEspecialidades(p, t),
     ...usarForja(p, t),
     ...sumarBonos(p, t, opciones.combate),
-    ...aplicarMaterial(p, t),
+    ...aplicarMaterial(p, t, opciones.combate),
+    ...evadirComoPapel(p, t),
     ...aplicarClima(opciones.combate, t),
     ...doblarSenjutsu(p, t),
     ...darBonos(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
@@ -349,7 +350,7 @@ export function registrarTecnica(
     p.esquiva = { nivel: Math.max(1, t.nivel), potencial: potencialEsquiva(atributosEnCombate(p)) };
     if (p.tamano === "diminuto") delete p.cooldowns[t.id]; // normas 14: sin cooldown de Esquiva
   } else if (t.id === ID_BLOQUEO) {
-    p.bloqueo = { resistencia: resistenciaDe(t) || resistenciaBloqueo(atributosEnCombate(p)) };
+    p.bloqueo = { resistencia: resistenciaDe(t) || enTempestad(opciones.combate, resistenciaBloqueo(atributosEnCombate(p))) };
   } else if (t.id === ID_POSTURA) {
     // DEFE101B: «al activarla reinicia el cooldown de Esquiva, Bloqueo y Choque»: se pueden volver a usar ya.
     const reinicia = [ID_ESQUIVA, ID_BLOQUEO, ...(p.choques ?? [])].filter((id) => p.cooldowns[id]);

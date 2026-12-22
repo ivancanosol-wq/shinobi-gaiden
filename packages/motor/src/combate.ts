@@ -48,7 +48,7 @@ export type { CargaTrampa, Salto, Trampa } from "./combate/trampas.js";
 export { TURNOS_LLAMARADA, UNOS_SEGUNDOS, llamaradasDelTurno } from "./combate/aldea.js";
 export { CLON_CORROSIVO, ILUSION, caerEnIlusion, clonesDelTurno, esOfensivaDeBabosa, limpiarBaba, nombreDeBaba, salirDeIlusion, type Baba } from "./combate/babas.js";
 export { motivoLiberarse, presaDe } from "./combate/agarres.js";
-export { CLIMAS, costeEnCombate, describirClima, motivoClima } from "./combate/clima.js";
+export { CLIMAS, costeEnCombate, describirClima, metrosQueVe, motivoClima, motivoHuracan, motivoNoLoVe } from "./combate/clima.js";
 export { materialDe } from "./combate/materiales.js";
 export { BONO_NIEVE, motivoNieve, terrenoHumedo } from "./combate/hielo.js";
 export { YOGYUU, murcielagosDelTurno } from "./combate/murcielagos.js";
