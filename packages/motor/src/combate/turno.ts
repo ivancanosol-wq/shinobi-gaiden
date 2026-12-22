@@ -3,7 +3,8 @@ import { segundosQuePierde } from "./aldea.js";
 import { unidosPorSombra } from "./sombras.js";
 import { trampasAlFinal } from "./trampas.js";
 import { sinSuCausa } from "./sangre.js";
-import { paroAlFinal } from "./sapos-serpientes.js";
+import { ILUSION, babasAlFinal, ilusionAlFinal, salirDeIlusion } from "./babas.js";
+import { compartirConYamata, paroAlFinal } from "./sapos-serpientes.js";
 import { suelosAlFinal } from "./suelos.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -49,6 +50,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   }
   // Tetsubishi: uno más a quien siga en su zona y la Lesión de los clavados (trampas.ts).
   avisos.push(...trampasAlFinal(c));
+  // Sansei Ame y Jūyōna Kenshutsu: quien respira el gas queda envenenado (babas.ts).
+  avisos.push(...babasAlFinal(c));
   if (c.campo?.length) {
     for (const b of c.campo) if (b.turnos !== null) b.turnos -= 1;
     c.campo = c.campo.filter((b) => b.turnos === null || b.turnos > 0);
@@ -123,11 +126,17 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       }
     }
     for (const e of p.efectos) {
+      // Empieza a contar el turno siguiente (Yamata, Fushoku-Sei).
+      if (e.nombre === "Daño por Turno" && e.reciente) {
+        delete e.reciente;
+        continue;
+      }
       if (e.nombre === "Daño por Turno") {
         // Normas 14 y 13.2: resta Vida al final del turno; si ya estaba a 0 PV, muere.
         if (p.vida <= 0) avisos.push(`${p.nombre} estaba a 0 PV y recibe ${e.valor} de Daño por Turno: muere (normas 13.2${p.esPJ ? "; muerte_del_pj" : ""}).`);
-        perderVida(p, e.valor);
-        avisos.push(`${p.nombre} recibe ${e.valor} de Daño por Turno (${p.vida} / ${p.vidaMax} PV).`);
+        const y = compartirConYamata(p, e.valor);
+        perderVida(p, y.daño);
+        avisos.push(`${p.nombre} recibe ${y.daño} de Daño por Turno (${p.vida} / ${p.vidaMax} PV)${y.frase ? `; ${y.frase}` : ""}.`);
       }
       if (e.nombre === "Sangrado" && e.nivel === "medio") sangrar(p, 1);
       if (e.nombre === "Sangrado" && e.nivel === "crítico") {
@@ -143,6 +152,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     }
     // Doku Outsu: la cuenta atrás del paro cardíaco.
     avisos.push(...paroAlFinal(p));
+    avisos.push(...ilusionAlFinal(p));
     // Infección (decisión de Ivan, 13-12-2026): resta tantos PV como puntos al final del turno y sube 1.
     const inf = p.efectos.find((x) => x.nombre === "Infección");
     if (inf && inf.valor > 0) {
@@ -186,6 +196,11 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     for (const e of p.efectos.filter(acaba)) {
       if (e.nombre === "Píldora") avisos.push(...finDePildora(p, e));
       quitarEfecto(p, e);
+      if (e.nombre === ILUSION) {
+        const sale = salirDeIlusion(p, true);
+        if (sale) avisos.push(sale);
+        continue;
+      }
       if (e.aumento) avisos.push(`${p.nombre} pierde la mejora de ${e.tecnica}.`);
       else if (e.nombre === "Bendición") avisos.push(`${p.nombre} pierde la Bendición de ${e.tecnica}.`);
       else if (e.de) avisos.push(`${p.nombre} se libra de ${e.nombre} (${e.de} ya no mantiene la técnica).`);

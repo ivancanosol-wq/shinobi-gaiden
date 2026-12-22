@@ -36,6 +36,9 @@ import {
   numeroDeNivel,
   regenerarChakra,
   resistir,
+  caerEnIlusion,
+  limpiarBaba,
+  salirDeIlusion,
   resolverAtaque,
   tiradaSigilo,
   totalSigilo,
@@ -452,7 +455,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta el ataque pendiente del atacante (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; con el Sharingan activo el motor no deja (distingue los clones). Lo demás, en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver (un proyectil que cubre un sitio vacío no se resuelve hasta que alguien pase por ahí), y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes; si esquiva un NPC, hacia: el punto «x, y» al que se aparta, de 1 metro a Velocidad/2, según lo que él ve; si por ahí pasa otro ataque, tendrá que reaccionar también a ese), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
+        'Enfrenta el ataque pendiente del atacante (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces; Hachi Hebi, «INSE201E:3» manda 3 serpientes a este objetivo; Yamata, «INSE203E:embestida» o «:mordisco»). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»; una serpiente de Hachi Hebi, «serpiente de X»): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; con el Sharingan activo el motor no deja (distingue los clones). Lo demás, en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver (un proyectil que cubre un sitio vacío no se resuelve hasta que alguien pase por ahí), y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes; si esquiva un NPC, hacia: el punto «x, y» al que se aparta, de 1 metro a Velocidad/2, según lo que él ve; si por ahí pasa otro ataque, tendrá que reaccionar también a ese), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
       input_schema: esquema(
         {
           atacante: { type: 'string' },
@@ -469,10 +472,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     async ejecutar(e) {
       const c = enCombate(ctx);
       const d = (e ?? {}) as Record<string, unknown>;
+      const pedida = typeof d.tecnica === 'string' ? d.tecnica.trim() : '';
+      // «INSE201E:3», «INSE203E:embestida»: qué cabezas van a este objetivo (Ivan, 22-12-2026).
+      const cabezas = /^(INSE20[13]E)\s*:\s*(\S+)$/i.exec(pedida);
       const opciones = {
-        tecnica: typeof d.tecnica === 'string' && d.tecnica.trim() ? d.tecnica.trim() : undefined,
+        tecnica: cabezas?.[1] ?? (pedida || undefined),
         respuesta: ctx.respuesta?.id,
         hacia: puntoEsquiva(d.hacia),
+        ...(cabezas ? { forma: cabezas[2] } : {}),
       };
       if (!c.mapa) throw new ErrorHerramienta(SIN_ESCENARIO);
       if (typeof d.contra_enjambres === 'number' && d.contra_enjambres > 0) {
@@ -602,12 +609,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           return { resultado: lejos };
         }
       }
-      const pend = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => ({ r: resistir(a, o, d.tipo as TipoResistencia, liberandose, { atacante: atr(d.atributo_atacante), defensor: atr(d.atributo_objetivo) }) }));
+      const pend = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => ({ lanzada: a.ultima, r: resistir(a, o, d.tipo as TipoResistencia, liberandose, { atacante: atr(d.atributo_atacante), defensor: atr(d.atributo_objetivo) }) }));
       if ('motivo' in pend) throw new ErrorHerramienta(pend.motivo);
-      const { r } = pend;
+      const { r, lanzada } = pend;
       if (r.gana === 'atacante') o.atrapado += 1;
       else if (liberandose) liberar(o);
       else o.atrapado = 0;
+      // Mugon No Namekuji (Ivan, 22-12-2026): cae en la ilusión o sale de ella.
+      const ilusion = d.tipo !== 'ilusion' ? null : r.gana === 'atacante' ? (liberandose ? null : caerEnIlusion(a, o, lanzada)) : liberandose ? salirDeIlusion(o) : null;
       if (d.tipo === 'control_fisico') unirSombra(a, o, r.gana === 'atacante');
       // Si el jugador eligió en el mapa a dónde iría al liberarse, el motor lo mueve ahora.
       const planeado = o.esPJ && !liberandose ? seguirPlan(c) : null;
@@ -627,6 +636,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         comparan: `${r.conSuTecnica ? `La comparativa de ${a.ultima!.nombre}` : NOMBRE[atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
         resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
         ...(reflejo ? { reflejo } : {}),
+        ...(ilusion ? { ilusion } : {}),
         ...(alSoltarse || planeado ? { movimiento: [alSoltarse, planeado].filter(Boolean).join(' ') } : {}),
       };
     },
@@ -1138,8 +1148,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'huir_o_respirar',
       description:
-        'accion «huir»: un participante declara que huye (normas 13.10; cuenta como acción). El motor compara su Velocidad con la de sus perseguidores y, al cerrar el turno, si sigue siendo más rápido que todos, escapa (si es el PJ, el combate termina). Quien tiene Nunca Eludir no puede. accion «sin_aire»: empieza a aguantar la respiración (bajo el agua, en una nube de veneno; 13.1): aguanta 3 turnos y desde el 4.º pierde el 10 % de su Vida máxima por turno, que el motor cobra al cerrar el turno. accion «respira»: vuelve a respirar. «sale_de_llamas» / «entra_en_llamas»: sale o entra en una zona en llamas (Enryūka); quien sigue dentro al cerrar el turno recibe la Quemadura. «romper_encierro»: quien está encerrado en la carne de Gamaguchi Shibari golpea la carne con la ofensiva que acaba de lanzar (usar_tecnica o tecnica_npc, sin resolver_ataque): su Daño resta a la Resistencia y, a 0, sale.',
-      input_schema: esquema({ participante: { type: 'string' }, accion: { type: 'string', enum: ['huir', 'sin_aire', 'respira', 'sale_de_llamas', 'entra_en_llamas', 'romper_encierro'] } }),
+        'accion «huir»: un participante declara que huye (normas 13.10; cuenta como acción). El motor compara su Velocidad con la de sus perseguidores y, al cerrar el turno, si sigue siendo más rápido que todos, escapa (si es el PJ, el combate termina). Quien tiene Nunca Eludir no puede. accion «sin_aire»: empieza a aguantar la respiración (bajo el agua, en una nube de veneno; 13.1): aguanta 3 turnos y desde el 4.º pierde el 10 % de su Vida máxima por turno, que el motor cobra al cerrar el turno. accion «respira»: vuelve a respirar. «sale_de_llamas» / «entra_en_llamas»: sale o entra en una zona en llamas (Enryūka); quien sigue dentro al cerrar el turno recibe la Quemadura. «romper_encierro»: quien está encerrado en la carne de Gamaguchi Shibari golpea la carne con la ofensiva que acaba de lanzar (usar_tecnica o tecnica_npc, sin resolver_ataque): su Daño resta a la Resistencia y, a 0, sale. «limpiar_baba»: se quita la baba corrosiva de Fushoku-Sei Suraimu antes de que vuelva a dañarle; tiene que estar en agua del escenario, o él o alguien de su bando haber lanzado este turno un Suiton o un Fuuton.',
+      input_schema: esquema({ participante: { type: 'string' }, accion: { type: 'string', enum: ['huir', 'sin_aire', 'respira', 'sale_de_llamas', 'entra_en_llamas', 'romper_encierro', 'limpiar_baba'] } }),
       strict: false,
     },
     async ejecutar(e) {
@@ -1164,7 +1174,11 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const r = romperEncierro(c, p);
         if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
         resumen = r.resumen;
-      } else throw new ErrorHerramienta('«accion» debe ser huir, sin_aire, respira, sale_de_llamas, entra_en_llamas o romper_encierro');
+      } else if (d.accion === 'limpiar_baba') {
+        const r = limpiarBaba(c, p);
+        if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+        resumen = r.resumen;
+      } else throw new ErrorHerramienta('«accion» debe ser huir, sin_aire, respira, sale_de_llamas, entra_en_llamas, romper_encierro o limpiar_baba');
       await guardarCombate(ctx, c);
       return { resumen };
     },

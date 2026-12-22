@@ -759,6 +759,30 @@ describe('herramientas del narrador', () => {
     expect(c.pendientes?.map((p) => [p.tecnica.id, p.tecnica.golpes ?? 1])).toEqual([['INSE202E', 1], ['INSE303E', 3]]);
   });
 
+  it('serpientes y babosas: a quién van las cabezas, clones, baba e ilusión (Ivan, 22-12-2026)', async () => {
+    const { h, estado } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const rival = (nombre: string) => ({ nombre, miembros: 1, FUE: 10, DES: 10, CCK: 80, INT: 60, salud: 90, velocidad: 10, tenketsu: 90, sigilo: 10 });
+    await h('empezar_combate').ejecutar({ rivales: ['Orochi', 'Tsuna', 'Suji'].map(rival) });
+    const c = estado.mision!.estado.combate as Combate;
+    const pj = c.participantes.find((p) => p.esPJ)!;
+    pj.vida = pj.vidaMax = 5000;
+    const usa = (npc: string, id: string, mas: object = {}) => h('tecnica_npc').ejecutar({ npc, id, mejoras: [], ...mas }) as Promise<Record<string, unknown>>;
+    const pega = (atacante: string, tecnica: string) => h('resolver_ataque').ejecutar({ atacante, objetivo: pj.nombre, defensa: 'ninguna', tecnica }) as Promise<Record<string, unknown>>;
+    await usa('Orochi', 'INSE201E');
+    expect(await pega('Orochi', 'INSE201E:3')).toMatchObject({ daño: 12 });
+    // Iryo Kage Bushin: 70 por clon, hasta 2.
+    await expect(usa('Tsuna', 'INBA102E', { cantidad: 3 })).rejects.toThrow(/Como mucho 2/);
+    expect(await usa('Tsuna', 'INBA102E', { cantidad: 2 })).toMatchObject({ coste: 140 });
+    expect(await pega('Tsuna', 'INBA102E')).toMatchObject({ daño: 80 });
+    expect(c.participantes.find((p) => p.nombre === 'Tsuna')!.clones?.cantidad).toBe(1);
+    // Mugon No Namekuji: la ilusión se resuelve con resistir_control.
+    expect(await usa('Suji', 'INBA301E')).toMatchObject({ coste: 55 });
+    const r = (await h('resistir_control').ejecutar({ atacante: 'Suji', objetivo: pj.nombre, tipo: 'ilusion' })) as Record<string, unknown>;
+    expect(r.ilusion).toMatch(/lluvia ácida/);
+    await expect(h('huir_o_respirar').ejecutar({ participante: pj.nombre, accion: 'limpiar_baba' })).rejects.toThrow(/no lleva encima/);
+  });
+
   it('cambiar_inventario: recibe del catálogo, gasta munición y guarda la lista (normas 15)', async () => {
     const { h, registro, partida } = preparar({ inventario: ['Bandana Ninja'] });
     const r = await h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'kunai', cantidad: 1, motivo: 'se lo da su maestro' });

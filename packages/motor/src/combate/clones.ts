@@ -11,6 +11,7 @@
  */
 import { efectosAlCuerpo, recibir, type ResultadoAtaque } from "./ataque.js";
 import { conPendiente, type Combate, type Participante, type TecnicaLanzada } from "./base.js";
+import { CLON_CORROSIVO } from "./babas.js";
 import { METROS_CUERPO } from "../alcances.js";
 import { esCuerpoACuerpo } from "./posiciones.js";
 import { buscarParticipante, valorDe } from "./preparar.js";
@@ -25,6 +26,12 @@ export function crearClones(p: Participante, t: TecnicaLanzada): string[] {
   if (barro > 0) {
     p.clones = { tecnica: t.nombre, cantidad: 1, barro: { ...t, efectos: [{ valor: barro, tipo: "de Daño" }] } };
     return [`${p.nombre} tiene un clon de barro (${t.nombre}): se ataca con resolver_ataque y objetivo «clon de ${p.nombre}»; quien lo destruya a ${METROS_CUERPO} m o menos recibe ${barro} de Daño.`];
+  }
+  // Iryo Kage Bushin (INBA102E, babas.ts): clones que corroen a quien tocan.
+  if (t.id === CLON_CORROSIVO) {
+    const cantidad = t.golpes ?? 1;
+    p.clones = { tecnica: t.nombre, cantidad, corrosivo: true, barro: { ...t, efectos: t.efectos.map((e) => ({ ...e })) } };
+    return [`${p.nombre} tiene ${cantidad} clon${cantidad > 1 ? "es" : ""} de ${t.nombre}: cada uno ataca con resolver_ataque (tecnica «${t.id}») y se deshace al tocar; el que no toque sigue en pie. A un clon se le ataca con objetivo «clon de ${p.nombre}»`];
   }
   if (!CLONES_ILUSORIOS.includes(t.id.replace(/:.*$/, ""))) return [];
   const texto = t.efectos.map((e) => (e.valor !== null ? `${e.valor} ${e.tipo}` : e.tipo)).join(" - ");
@@ -58,6 +65,7 @@ export function atacarClon(
     const quedan = o.clones!.cantidad;
     const confusion = o.clones!.confusion ?? 0;
     const barro = o.clones!.barro;
+    const corrosivo = o.clones!.corrosivo;
     if (quedan <= 0) delete o.clones;
     const efectos = confusion ? efectosAlCuerpo([{ valor: confusion, tipo: "de Confusión" }], "clon") : [];
     const r = efectos.length ? recibir(a, 0, efectos) : { efectos: [] };
@@ -66,7 +74,7 @@ export function atacarClon(
       const cerca = !!t && esCuerpoACuerpo(t);
       const daño = cerca ? valorDe(barro.efectos, /^de dano$/) : 0;
       return {
-        resumen: `${a.nombre} destruye el clon de barro de ${o.nombre}${nombreT}: ${cerca ? `al deshacerse le cae encima y recibe ${daño} de daño` : `se deshace lejos de ${a.nombre} y no le daña`}.`,
+        resumen: `${a.nombre} destruye ${corrosivo ? "un clon" : "el clon de barro"} de ${o.nombre}${nombreT}: ${cerca ? `${corrosivo ? "su baba corrosiva" : "al deshacerse"} le cae encima y recibe ${daño} de daño` : `se deshace lejos de ${a.nombre} y no le daña`}.`,
         daño,
         receptor: cerca ? a.nombre : null,
         ...(cerca ? recibir(a, daño, [], barro) : { efectos: [] }),

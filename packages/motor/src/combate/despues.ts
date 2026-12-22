@@ -7,6 +7,7 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { expulsarInfeccion } from "./acciones.js";
+import { curarToxina } from "./babas.js";
 import { PARO, curarParo } from "./sapos-serpientes.js";
 import { limpiarSinCausa } from "./sangre.js";
 import { RESTA_LESION, contraataque, curar, efectosAlCuerpo, empujeDe } from "./ataque.js";
@@ -199,6 +200,8 @@ export function aplicarCuracion(p: Participante, efectos: EfectoCalculado[]): { 
   if (c.nivel && expulsarInfeccion(p)) curadas.push("Infección");
   // Doku Outsu: la atención médica corta la parálisis y el paro cardíaco.
   if (c.nivel && curarParo(p)) curadas.push("veneno de Doku Outsu");
+  // Jūyōna Kenshutsu: extrae la toxina.
+  if (c.nivel && curarToxina(p)) curadas.push("toxina de la babosa");
   // Kuroyuketsu: el sello se va al curarse el Sangrado.
   if (curadas.length && limpiarSinCausa(p).length) curadas.push("sello de sangre");
   return { pv, salud: p.cuerpoActual.salud - saludAntes, nivel: c.nivel, curadas };

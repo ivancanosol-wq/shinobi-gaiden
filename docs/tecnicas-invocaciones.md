@@ -220,7 +220,7 @@ El sapo usa los **atributos del invocador** (FUE, DES, CCK, INT), como el Ninken
   - **Daño:** mordisco [MCCKx1] + veneno [MCCKx1] por turno. En choque de jutsus cuenta como la mitad.
 - **Doku Outsu** (Yang · Nivel 4 · 55 de Chakra · INSE202E). Acumula veneno en el paladar durante **un turno** (puede moverse y combatir, pero no hablar ni moldear chakra nuevo). Al siguiente dispara un proyectil de hasta 40 m que corroe la piel.
   - **Daño:** [CCKx1]. Si impacta en herida abierta, paraliza al objetivo el turno siguiente salvo atención médica urgente; sin ayuda, muere por paro cardíaco al tercer turno.
-- **Yamata No Jutsu** (Yang · Nivel 5 · 65 de Chakra y 50 por turno · INSE203E). El usuario se transforma en una serpiente de 18 m y ocho cabezas, cada una apunta a un objetivo distinto (nunca dos a uno en el mismo turno).
+- **Yamata No Jutsu** (Yang · Nivel 5 · 65 de Chakra y 50 por turno · INSE203E). El usuario se transforma en una serpiente de 18 m y ocho cabezas, cada una apunta a un objetivo distinto (nunca dos a uno en el mismo turno). Sus cabezas alcanzan a 18 metros.
   - **Daño:** embestida [CCKx1], mordisco [CCKx1], veneno [MCCKx1] por turno desde el turno siguiente.
   - **Vida:** [MCCKx60] de Vida **compartida** con el usuario (cada uno recibe la mitad). Las cabezas se pueden cortar con un objeto afilado grande. Al deshacerla, una cabeza vomita el cuerpo y la serpiente muere.
 
@@ -294,7 +294,7 @@ Las babosas son **soporte**: curan y ralentizan más que dañan. Su acción prop
 **Especialidades:**
 - **Iyashino Fīrudo** (Yin · Nivel 4 · 60 de Chakra y 30 por turno · INBA101E). Extiende el bosque Shikkotsu como una zona de hierba verde amarillenta de radio [MCCKx5], con el usuario en el centro. Quien está dentro por completo recupera Vida y Chakra cada turno.
   - **Efecto:** [CCK/4] de Vida y de Chakra por turno.
-- **Iryo Kage Bushin No Jutsu** (Yang · Nivel 5 · 70 de Chakra por clon · INBA102E). Hasta 2 clones que dividen el chakra y el aguante del usuario, con las funciones del Kage Bushin. Al tocar la piel ajena se vuelven una sustancia corrosiva de quemaduras de 3.º y 4.º grado, llegando al hueso al segundo turno.
+- **Iryo Kage Bushin No Jutsu** (Yang · Nivel 5 · 70 de Chakra por clon · INBA102E). Hasta 2 clones que dividen el chakra y el aguante del usuario, con las funciones del Kage Bushin. Al tocar la piel ajena se vuelven una sustancia corrosiva de quemaduras de 3.º y 4.º grado, llegando al hueso al segundo turno. Los clones atacan hasta a 40 metros del usuario.
   - **Daño:** [CCKx1] por contacto.
 - **Kuchiyose: Katsuyu** (Yin · Nivel 5 · 90 de Chakra y 45 por turno · INBA103E). Invoca a la babosa gigante Katsuyu, sabia del Monte Shikkotsu.
   - **Ficha propia:** boss, ficha en `personajes-del-mundo.md`, sin límite de nivel. No viene por capricho.
@@ -316,9 +316,9 @@ Las babosas son **soporte**: curan y ralentizan más que dañan. Su acción prop
 | Reducción de coste | 1 | 10 de Chakra | −5 de Chakra |
 
 **Especialidades:**
-- **Sansei Ame** (Yin · Nivel 2 · 40 de Chakra · INBA201E). Escupe baba al cielo y crea una nube de radio [MCCKx5] de la que cae una lluvia pegajosa e inflamable (3 turnos como máximo). Si no se enciende, deja charcos que duran 2 turnos más.
+- **Sansei Ame** (Yin · Nivel 2 · 40 de Chakra · INBA201E). Escupe baba al cielo y crea una nube de radio [MCCKx5] de la que cae una lluvia pegajosa e inflamable (3 turnos como máximo). Si no se enciende, deja charcos que duran 2 turnos más. La nube se forma hasta a 20 metros.
   - **Daño:** [CCK/2] si se enciende (con cualquier Katon).
-- **Jūyōna Kenshutsu** (Yin · Nivel 4 · 45 de Chakra · INBA202E). Emite una nube de gas tóxico (radio [MCCKx5], 3 m de alto) con los líquidos de la babosa. Quien la respire debe extraer la toxina de su sistema respiratorio; si no, queda inconsciente al bajar al **20% de Vida** o menos.
+- **Jūyōna Kenshutsu** (Yin · Nivel 4 · 45 de Chakra · INBA202E). Emite una nube de gas tóxico (radio [MCCKx5], 3 m de alto) con los líquidos de la babosa. Quien la respire debe extraer la toxina de su sistema respiratorio; si no, queda inconsciente al bajar al **20% de Vida** o menos. La nube se forma hasta a 30 metros.
   - **Daño:** [MCCKx1] por turno.
 - **Fushoku-Sei Suraimu** (Yin · Nivel 5 · 85 de Chakra · INBA203E). Chorro de baba a presión (20 m) que corroe lo que toca. El primer turno quema ropa y piel; el segundo, músculos. Se detiene con agua o un Fuuton si se limpia a tiempo.
   - **Daño:** [CCK/2] por turno, hasta 2 turnos.
@@ -340,7 +340,7 @@ Las babosas son **soporte**: curan y ralentizan más que dañan. Su acción prop
 | Reducción de coste | 1 | 10 de Chakra | −5 de Chakra |
 
 **Especialidades:**
-- **Mugon No Namekuji** (Yin, genjutsu · Nivel 4 · 55 de Chakra por turno · INBA301E). El rival ve a una babosa exhalar un gas verdoso del que cae lluvia ácida que le provoca quemaduras ilusorias y dolor mientras dure el genjutsu. Al salir pierde Velocidad y Agilidad durante 2 turnos.
+- **Mugon No Namekuji** (Yin, genjutsu · Nivel 4 · 55 de Chakra por turno · INBA301E). El rival ve a una babosa exhalar un gas verdoso del que cae lluvia ácida que le provoca quemaduras ilusorias y dolor mientras dure el genjutsu. Al salir pierde Velocidad y Agilidad durante 2 turnos. Alcanza a 30 metros.
   - **Potencia:** [MINTx1] · **Daño:** [MCCKx1] por turno · **Reducción:** [MDESx1] de Velocidad al salir.
 - **Ni-Iryō** (Yin · Nivel 4 · 45 de Chakra por turno · INBA302E). Segrega de las manos el líquido de la babosa durante 2 segundos; al tocar la piel paraliza la parte afectada **3 turnos**. Lo contrarresta un médico de nivel 4 o más.
 - **Katsuyu Bunretsu** (Yin · Nivel 4 · 50 de Chakra · INBA303E). La babosa se divide en muchas pequeñas que se reparten entre aliados. Cada una sirve de canal para Iryō Suraggu y absorbe daño.

@@ -25,6 +25,9 @@ export function lecturaDe(id: string | undefined, efectos: EfectoCalculado[]): E
   return efectos.map((e) => (e.valor !== null && l[0].test(clave(e.tipo)) ? { valor: e.valor, tipo: l[1] } : e));
 }
 
+/** Mantenidas cuya línea «Daño:» también se lee: el motor sabe qué hacer con ella cada turno. */
+export const DAÑO_DE_MANTENIDA = ["INSE201E", "INSE203E", "INSE303E", "INBA301E"];
+
 /**
  * Línea «Daño:» de las técnicas de invocación, como efecto que lee el motor, o "":
  * - «[CCKx1]»: ese Daño.
@@ -35,6 +38,8 @@ export function lecturaDe(id: string | undefined, efectos: EfectoCalculado[]): E
  * - «embestida [CCKx1], mordisco [CCK/2]. La embestida…» (Sanhebi): dos variantes.
  * - «[CCKx1]. Si impacta en herida abierta, paraliza…» (Doku Outsu): el Daño y el paro cardíaco.
  * - «[CCK/2] por mordisco + veneno [MCCKx1] por turno» (Sen'Eijashu): el de cada mordisco.
+ * - Serpientes y babosas (Ivan, 22-12-2026): Hachi Hebi, Yamata, Iryo Kage Bushin, Sansei Ame, Jūyōna
+ *   Kenshutsu, Fushoku-Sei y Mugon No Namekuji (sapos-serpientes.ts y babas.ts).
  * Si su texto dice que vale la mitad en un choque, se añade. Lo aplica sapos-serpientes.ts.
  * Las demás (varios ataques, veneno, condiciones) no se leen: hay que decidirlas una a una.
  */
@@ -46,7 +51,21 @@ export function efectoDeLineaDeDaño(textoTecnica: string): string {
   if (aplasta) return `${aplasta[1]} de Daño - ${aplasta[2]} de turnos inmovilizado`;
   const embiste = new RegExp(`^embestida ${F}, mordisco ${F}\\. La embestida ignora jutsus no físicos y hace el \\*\\*doble a estructuras\\*\\*`, "i").exec(linea);
   if (embiste) return `${embiste[1]} de Daño - doble a defensas físicas (Embestida) - ${embiste[2]} de Daño (Mordisco)`;
+  const ilusion = new RegExp(`^${F} por turno · \\*\\*Reducción:\\*\\* ${F} de Velocidad al salir$`, "i").exec(linea);
+  if (ilusion) return `${ilusion[1]} de Daño ilusorio por turno - ${ilusion[2]} de Velocidad perdida al salir`;
   if (linea.includes("**")) return "";
+  const ocho = new RegExp(`^mordisco ${F} \\+ veneno ${F} por turno\\. En choque de jutsus cuenta como la mitad$`, "i").exec(linea);
+  if (ocho) return `${ocho[1]} de Daño - ${ocho[2]} de veneno por turno - mitad en choque`;
+  const yamata = new RegExp(`^embestida ${F}, mordisco (${F}), veneno ${F} por turno desde el turno siguiente$`, "i").exec(linea);
+  if (yamata && yamata[1] === yamata[2]) return `${yamata[1]} de Daño - ${yamata[4]} de veneno por turno desde el turno siguiente`;
+  const contacto = new RegExp(`^${F} por contacto$`, "i").exec(linea);
+  if (contacto) return `${contacto[1]} de Daño`;
+  const arde = new RegExp(`^${F} si se enciende \\(con cualquier Katon\\)$`, "i").exec(linea);
+  if (arde) return `${arde[1]} de Daño a todos si se enciende`;
+  const corroe = new RegExp(`^${F} por turno, hasta 2 turnos$`, "i").exec(linea);
+  if (corroe && /corroe/.test(textoTecnica)) return `${corroe[1]} de Daño - ${corroe[1]} de corrosión el turno siguiente`;
+  const gas = new RegExp(`^${F} por turno$`, "i").exec(linea);
+  if (gas && /quien la respire debe extraer la toxina/i.test(textoTecnica)) return `${gas[1]} de toxina por turno a quien la respire`;
   const cada = new RegExp(`^${F} por proyectil$`, "i").exec(linea);
   if (cada) return `${cada[1]} de Daño`;
   const paro = new RegExp(`^${F}\\. Si impacta en herida abierta, paraliza al objetivo .* muere por paro cardíaco al tercer turno$`, "i").exec(linea);

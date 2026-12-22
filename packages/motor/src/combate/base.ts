@@ -1,5 +1,6 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import type { Suelo } from "./suelos.js";
+import type { Baba } from "./babas.js";
 import type { Mapa, Punto } from "./posiciones.js";
 import type { Trampa } from "./trampas.js";
 import type { PlanPJ } from "./plan.js";
@@ -86,6 +87,8 @@ export interface TecnicaLanzada {
   ciega?: boolean;
   /** Enjambres Kamizuru que manda (si pierden un choque, mueren). */
   enjambres?: number;
+  /** Hachi Hebi (sapos-serpientes.ts): el daño de cada serpiente, las que hay y las que aún puede mandar este turno. */
+  manada?: { cada: number; hay: number; quedan: number };
 }
 
 /** Una de las líneas de un cono de varios proyectiles (trayectoria.ts; Ivan, 22-12-2026). */
@@ -142,8 +145,10 @@ export interface EfectoActivo {
   /** Yatai Kuzushi (sapos-serpientes.ts): Vida del sapo que tiene encima y quién lo invocó. */
   vida?: number;
   lanzador?: string;
-  /** Doku Outsu: recibido este turno, que no cuenta para el paro cardíaco. */
+  /** Recibido este turno, que no cuenta: el paro cardíaco (Doku Outsu) o un Daño por Turno que empieza el siguiente. */
   reciente?: boolean;
+  /** Mugon No Namekuji (babas.ts): la Velocidad que pierde al salir de la ilusión. */
+  alSalir?: number;
   /** Armas de veneno (Doku Heiki, pactos.ts): el veneno por turno de cada una. */
   dañoPorTurno?: number;
 }
@@ -248,7 +253,9 @@ export interface Participante {
   /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
   sorpresa?: { de: string; valor: number };
   /** Clones del Bunshin No Jutsu, o el de barro (clones.ts): solo cuántos quedan. `barro`: el daño al deshacerse. */
-  clones?: { tecnica: string; cantidad: number; confusion?: number; barro?: TecnicaLanzada };
+  clones?: { tecnica: string; cantidad: number; confusion?: number; barro?: TecnicaLanzada; corrosivo?: true };
+  /** Turno en que ha lanzado un Suiton o un Fuuton (limpian la baba corrosiva, babas.ts). */
+  limpia?: number;
   /** Puntos de visión del Byakugan gastados en búsquedas adicionales este turno. */
   busquedasExtra?: { turno: number; usadas: number };
   /** Lo que su jutsu base le deja ver sin dōjutsu (Iburi, Kemukan: el humo). */
@@ -271,7 +278,7 @@ export interface Participante {
   llamaradas?: { tecnica: TecnicaLanzada; quedan: number };
   /** Doku Outsu: el disparo que está cargando para el turno siguiente (sapos-serpientes.ts). */
   carga?: TecnicaLanzada;
-  /** Sen'Eijashu: las serpientes que muerden cada turno mientras se mantengan (sapos-serpientes.ts). */
+  /** Sen'Eijashu, Hachi Hebi y Yamata: las serpientes que muerden cada turno mientras se mantengan (sapos-serpientes.ts). */
   serpientes?: TecnicaLanzada;
   /** Acciones de movimiento gastadas este turno en esquivar, bloquear o chocar (plan.ts; Ivan, 22-12-2026). */
   defendidos?: number;
@@ -326,6 +333,8 @@ export interface Combate {
   /** Zonas en llamas (Enryūka, KATO202E): Quemadura por turno a quien siga dentro. */
   /** Suelos que atrapan (Gamaguchi Shibari, suelos.ts). */
   suelos?: Suelo[];
+  /** Nubes y charcos de baba (Sansei Ame y Jūyōna Kenshutsu, babas.ts). */
+  babas?: Baba[];
   zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; dentro?: string[] }[];
   /** Quién empieza (decisión de Ivan, 13-12-2026). */
   iniciativa?: Iniciativa;
@@ -420,6 +429,8 @@ export interface Pendiente {
   oculto?: true;
   /** Contra quién se ha resuelto ya (una técnica de área, contra varios). */
   resueltoContra: string[];
+  /** Puede no usarse: no hace falta resolverlo para cerrar el turno (clones de Iryo Kage Bushin del jugador). */
+  opcional?: true;
   /** Quienes han cruzado su línea o su zona al moverse (trayectoria.ts): también va contra ellos. */
   cruzan?: string[];
 }
@@ -435,8 +446,9 @@ export function controlaJugador(c: Combate, p: Participante): boolean {
  */
 export function pendienteDe(c: Combate, atq: Participante, id?: string): Pendiente | undefined {
   const mias = (c.pendientes ?? []).filter((p) => p.atacante === atq.nombre && (!id || p.tecnica.id === id.trim().toUpperCase()));
-  const sin = mias.filter((p) => !p.resueltoContra.length);
-  return sin.find((p) => !cubre(c, p)) ?? sin[0] ?? mias.at(-1);
+  // Lo opcional (los clones), solo si se pide por su ID o no hay otra cosa.
+  const sin = mias.filter((p) => !p.resueltoContra.length && (!p.opcional || !!id));
+  return sin.find((p) => !cubre(c, p)) ?? sin[0] ?? mias.filter((p) => !p.opcional || p.resueltoContra.length).at(-1) ?? mias.at(-1);
 }
 
 /**
@@ -465,7 +477,7 @@ export function conPendiente<T extends object>(
   if (p && !p.resueltoContra.length) {
     const lista = c.pendientes ?? [];
     const antes = lista.slice(0, lista.indexOf(p)).find((q) => {
-      if (q.resueltoContra.length || cubre(c, q)) return false;
+      if (q.resueltoContra.length || q.opcional || cubre(c, q)) return false;
       const a = buscarParticipante(c, q.atacante);
       if (!a || a.escapado || estaInconsciente(a)) return false;
       return !(opciones.respuesta && q.respuesta === opciones.respuesta && !controlaJugador(c, a));
