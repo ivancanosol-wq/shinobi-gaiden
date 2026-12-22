@@ -63,6 +63,8 @@ export interface MapaPanel {
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
   posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean }[];
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
+  /** Armas arrojadas clavadas donde acabaron, sin dar a nadie. */
+  clavadas?: { nombre: string; x: number; y: number }[];
   /** Técnicas de área sin resolver y zonas (Tentai Kage); puede faltar en datos antiguos. */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
@@ -78,12 +80,16 @@ export interface LanzaPlan {
   id: string;
   nombre: string;
   variante?: string;
+  /** Hay que decir en el mapa hacia dónde va. */
+  apunta?: boolean;
   hacia?: { x: number; y: number; z?: number };
+  /** Las que le pones, por su posición en la rama; `de`: la técnica que te la presta. */
+  mejoras?: { indice: number; nombre: string; de?: string }[];
   objetos?: string[];
   /** Cuántas mandas, si cobra cada una. */
   cantidad?: number;
 }
-interface FormaDeLanzar {
+export interface FormaDeLanzar {
   chakra: number;
   /** De apuntado o con herramientas: se pregunta hacia dónde. */
   apunta: boolean;
@@ -104,9 +110,11 @@ export interface TecnicaCombate extends FormaDeLanzar {
   /** Cuántas armas puedes arrojar a la vez. */
   maximoArmas?: number;
   variantes?: (FormaDeLanzar & { nombre: string })[];
+  /** Las que tienes compradas para ella y las que te presta una especialidad. */
+  mejoras?: { indice: number; nombre: string; efecto: string; nivel: string; chakra: number; de?: string }[];
   motivo?: string;
 }
-/** `GET /combate/opciones`: lo que puedes usar este turno. */
+/** `GET /combate/opciones`: lo que puedes usar este turno. `POST` con las mejoras que pones: esa técnica con ellas. */
 export interface OpcionesDeTurno {
   tecnicas: TecnicaCombate[];
   herramientas: { nombre: string; cantidad: number; arroja: boolean }[];
@@ -119,6 +127,25 @@ export interface PlanTurno {
   acciones?: LanzaPlan[];
   mover?: { x: number; y: number; z?: number };
   cuando?: 'antes' | 'despues';
+}
+
+/** Una técnica que no está clara o no puedes usar; `parecidas`: ids de las que podrían ser. */
+export interface DudaTecnica {
+  duda: string;
+  parecidas: string[];
+}
+/** `POST /combate/leer`: lo que Haiku ha entendido de tu mensaje y lo que hay que preguntarte. */
+export interface LecturaTurno {
+  reacciones: PlanTurno['reacciones'];
+  /** Sin `duda`: no has dicho cómo te defiendes y recibes el golpe. */
+  sinReaccion: { ataque: number; duda?: string; parecidas: string[] }[];
+  /** En el orden en que las escribes. */
+  acciones: (LanzaPlan | DudaTecnica)[];
+  cuando?: 'antes' | 'despues';
+  /** Querías moverte y no puedes. */
+  sinMover?: string;
+  /** En qué orden lo escribes: `ataque7`, `accion0`, `mover`. */
+  orden: string[];
 }
 
 export interface PanelCombate {

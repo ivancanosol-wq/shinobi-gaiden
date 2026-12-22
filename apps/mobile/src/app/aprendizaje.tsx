@@ -13,7 +13,7 @@ import { BannerEscena } from '@/components/banner-escena';
 import { Boton } from '@/components/boton';
 import { Chat } from '@/components/chat';
 import { Panel } from '@/components/panel';
-import { GuiaTurno, useGuiaTurno } from '@/components/guia-turno';
+import { useGuiaTurno, VentanasTurno } from '@/components/guia-turno';
 import { PanelCombate } from '@/components/panel-combate';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
@@ -46,8 +46,8 @@ function MisionEnCurso() {
   return (
     <View style={{ flex: 1 }}>
       <BannerEscena icono="aprendizaje" nota="Entrena y gánate lo que quieres aprender." />
-      {estado?.combate ? <PanelCombate combate={estado.combate} onDecidir={guia.abrir} decidirBloqueado={guia.ocupado} /> : null}
-      {estado?.combate && guia.abierta ? <GuiaTurno key={guia.clave} combate={estado.combate} onCerrar={guia.cerrar} /> : null}
+      {estado?.combate ? <PanelCombate combate={estado.combate} /> : null}
+      {estado?.combate ? <VentanasTurno combate={estado.combate} guia={guia} /> : null}
       {iniciar.isPending ? (
         <View style={styles.aviso}>
           <ActivityIndicator color={paleta.acento} />
@@ -55,7 +55,7 @@ function MisionEnCurso() {
         </View>
       ) : null}
       {iniciar.isError ? <Text style={[texto.cuerpo, styles.aviso, { color: paleta.error }]}>{iniciar.error.message}</Text> : null}
-      <Chat modo="APRENDIZAJE" placeholder="¿Qué hace tu personaje?" />
+      <Chat modo="APRENDIZAJE" placeholder={estado?.combate ? '¿Qué haces? Cómo te defiendes, qué lanzas, si te mueves…' : '¿Qué hace tu personaje?'} onEnviar={estado?.combate ? guia.empezar : undefined} mensaje={guia.mensaje} onMensaje={guia.recogido} />
     </View>
   );
 }

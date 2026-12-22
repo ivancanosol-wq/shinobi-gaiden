@@ -51,7 +51,7 @@ import { ajustarEscena } from "./medidores.js";
 import { movimientosLibres } from "./plan.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { motivoHuracan } from "./clima.js";
-import { cruzar } from "./trayectoria.js";
+import { cruzar, describirClavada } from "./trayectoria.js";
 import { pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
 import { alturaDe, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Punto, type Ruta } from "./ruta.js";
@@ -97,7 +97,7 @@ export const distanciaEntre = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y 
 export const distanciaPlana = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y);
 const redondo = (n: number) => Math.round(n * 10) / 10;
 
-function dentroDe(p: Punto, e: ElementoMapa, margen = 0): boolean {
+export function dentroDe(p: Punto, e: ElementoMapa, margen = 0): boolean {
   if (e.ancho !== undefined || e.largo !== undefined) {
     return Math.abs(p.x - e.x) <= (e.ancho ?? 1) / 2 + margen && Math.abs(p.y - e.y) <= (e.largo ?? 1) / 2 + margen;
   }
@@ -312,6 +312,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     ...(breve && c.mapa.sol ? [`Sol al ${c.mapa.sol}: las sombras las mide el motor.`] : []),
     ...(terreno.length ? [`Terreno${breve && c.mapa.lugar ? " añadido" : ""}: ${terreno.join("; ")}.`] : []),
     ...(sombras.length ? [`Sombras del sol (${c.mapa.sol}): ${sombras.join("; ")}.`] : []),
+    ...(c.clavadas?.length ? [`Armas que no dieron a nadie: ${c.clavadas.map(describirClavada).join("; ")}.`] : []),
     ...(trampas.length ? [`Trampas (solo tú las ves todas): ${trampas.join("; ")}.`] : []),
   ];
 }

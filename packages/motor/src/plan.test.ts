@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alLiberarse, buscarParticipante, describirPlan, empezarCombate, movimientosLibres, planearPJ, prepararEscenario, registrarTecnica, resolverAtaque, seguirPlan, type Combate, type LanzaPlan } from "./combate.js";
+import { alLiberarse, buscarParticipante, describirPlan, empezarCombate, movimientosLibres, loQueNoLlega, planearPJ, prepararEscenario, puntoDelPlan, registrarTecnica, resolverAtaque, seguirPlan, type Combate, type LanzaPlan } from "./combate.js";
 import { anotarDeclaracion, cerrarTurno, panelCombate } from "./turnos.js";
 import "./pruebas-sin-critico.js";
 
@@ -66,6 +66,36 @@ describe("acciones de movimiento (Ivan, 22-12-2026)", () => {
     anotarDeclaracion(c, pj(c), { reaccion: true });
     expect(resolverAtaque(c, "Ren", "Shikaku", "choque")).toHaveProperty("resumen");
     expect(pj(c).defendidos ?? 0).toBe(0);
+  });
+  it("quien se defiende de un ataque con una técnica no lo esquiva después (Ivan, 22-12-2026)", () => {
+    const c = combate();
+    const a = lanza(c, "A");
+    const muro = { id: "Y", nombre: "Muro", apunta: false };
+    esquiva(c);
+    planearPJ(c, { reacciones: [{ ataque: a, defensa: "tecnica", lanza: muro }] });
+    registrarTecnica(pj(c), { id: "Y", nombre: "Muro", naturaleza: "Ninjutsu", nivel: 1, efectos: [{ valor: 5, tipo: "de Daño" }] }, { combate: c });
+    anotarDeclaracion(c, pj(c), { reaccion: true });
+    puntoDelPlan(c, "Y");
+    expect(resolverAtaque(c, "Ren", "Shikaku", "esquiva")).toEqual({ motivo: expect.stringContaining("ya se ha defendido") });
+    expect(resolverAtaque(c, "Ren", "Shikaku", "choque")).toHaveProperty("resumen");
+    // Otro ataque sí lo esquiva.
+    lanza(c, "B");
+    expect(resolverAtaque(c, "Ren", "Shikaku", "esquiva", { tecnica: "B" })).toHaveProperty("resumen");
+  });
+  it("tras chocar con el primer golpe de un ataque, no esquiva los demás", () => {
+    const c = combate();
+    lanza(c, "A");
+    c.pendientes!.at(-1)!.tecnica.golpes = 2;
+    esquiva(c);
+    registrarTecnica(pj(c), { id: "Y", nombre: "Muro", naturaleza: "Ninjutsu", nivel: 1, efectos: [{ valor: 5, tipo: "de Daño" }] }, { combate: c });
+    anotarDeclaracion(c, pj(c), { reaccion: true });
+    expect(resolverAtaque(c, "Ren", "Shikaku", "choque")).toHaveProperty("resumen");
+    expect(resolverAtaque(c, "Ren", "Shikaku", "esquiva", { tecnica: "A" })).toEqual({ motivo: expect.stringContaining("ya se ha defendido") });
+  });
+  it("el plan dice al narrador las mejoras elegidas, con sus posiciones", () => {
+    const c = combate();
+    planearPJ(c, { reacciones: [], acciones: [{ id: "KATO001R", nombre: "Bola", apunta: false, mejoras: [{ indice: 0, nombre: "4 de Daño" }, { indice: 2, nombre: "Rango" }, { indice: 1, nombre: "Impacto", de: "Hōenka" }] }] });
+    expect(describirPlan(c)).toEqual(["Acción 1: lanza Bola (KATO001R), mejoras 0 y 2 (4 de Daño, Rango), prestadas 1 (Impacto, de Hōenka)."]);
   });
   it("Kawamawari esquiva sin gastar movimiento, también quieto, salvo contra un área", () => {
     const c = combate();
@@ -138,5 +168,22 @@ describe("el plan de las ventanas", () => {
     expect((resolverAtaque(c, "Ren", "Shikaku", "ninguna") as { resumen: string }).resumen).toContain("no llega a moverse");
     expect(pj(c).pos).toEqual({ x: 0, y: 0 });
     expect(alLiberarse(c, pj(c))).toBeNull();
+  });
+});
+
+describe("si no llegan las acciones, sobra lo último escrito (Ivan, 22-12-2026)", () => {
+  const bloqueo = { clave: "ataque1", acciones: 1, movimiento: 1 };
+  const tecnica = (n: number) => ({ clave: `accion${n}`, acciones: 1, movimiento: 0 });
+  const mover = { clave: "mover", acciones: 0, movimiento: 1, moverse: true };
+  const esquiva = { clave: "ataque2", acciones: 0, movimiento: 1, moverse: true };
+  it("quita desde el final solo lo que gasta lo que falta", () => {
+    const libres = { acciones: 3, movimiento: 3 };
+    expect(loQueNoLlega([bloqueo, tecnica(0), tecnica(1), mover], libres)).toEqual([]);
+    expect(loQueNoLlega([bloqueo, tecnica(0), tecnica(1), tecnica(2), mover], libres)).toEqual(["accion2"]);
+    expect(loQueNoLlega([tecnica(0), tecnica(1), tecnica(2), bloqueo], libres)).toEqual(["ataque1"]);
+  });
+  it("movimiento, también con el tope de quien está inmovilizado unos segundos", () => {
+    expect(loQueNoLlega([bloqueo, mover], { acciones: 3, movimiento: 1 })).toEqual(["mover"]);
+    expect(loQueNoLlega([esquiva, bloqueo, mover], { acciones: 3, movimiento: 3, paraMoverse: 1 })).toEqual(["mover"]);
   });
 });

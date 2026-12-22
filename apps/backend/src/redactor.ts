@@ -1,11 +1,12 @@
 import Anthropic from '@anthropic-ai/sdk';
 
-import { ErrorNarrador, MODELO_CREACION, type Modelo, type Uso } from './claude.js';
+import { ErrorNarrador, ESFUERZO, MODELO_CONSULTAS, MODELO_CREACION, type Esfuerzo, type Modelo, type Uso } from './claude.js';
 
 /**
  * Una sola llamada a Claude, sin chat, que devuelve JSON con un esquema fijo
  * (salida estructurada). La usa el final de la creación: con los datos que el
- * jugador ha puesto en el formulario, Claude escribe el perfil y el retrato.
+ * jugador ha puesto en el formulario, Claude escribe el perfil y el retrato. También
+ * lee el turno que declara el jugador (leer-turno.ts).
  */
 
 export interface PeticionRedactor {
@@ -14,6 +15,10 @@ export interface PeticionRedactor {
   contenido: Anthropic.Beta.BetaContentBlockParam[];
   esquema: Record<string, unknown>;
   modelo?: Modelo;
+  /** Por defecto, ESFUERZO. */
+  esfuerzo?: Esfuerzo;
+  /** Lo que se espera como mucho, sin reintentos. Por defecto, lo del SDK. */
+  limiteMs?: number;
 }
 
 export interface RespuestaRedactor {
@@ -29,18 +34,21 @@ export function redactorConClave(apiKey: string): Redactor {
 }
 
 export function crearRedactor(cliente: Anthropic): Redactor {
-  return async ({ sistema, contenido, esquema, modelo = MODELO_CREACION }) => {
+  return async ({ sistema, contenido, esquema, modelo = MODELO_CREACION, esfuerzo = ESFUERZO, limiteMs }) => {
     let r: Anthropic.Beta.BetaMessage;
     try {
-      r = await cliente.beta.messages.create({
-        model: modelo,
-        max_tokens: 16000,
-        output_config: { effort: 'medium', format: { type: 'json_schema', schema: esquema } },
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-        system: sistema,
-        messages: [{ role: 'user', content: contenido }],
-      });
+      r = await cliente.beta.messages.create(
+        {
+          model: modelo,
+          max_tokens: 16000,
+          output_config: { effort: esfuerzo, format: { type: 'json_schema', schema: esquema } },
+          // Haiku no tiene la opción de repetir con otro modelo (claude.ts).
+          ...(modelo !== MODELO_CONSULTAS ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
+          system: sistema,
+          messages: [{ role: 'user', content: contenido }],
+        },
+        limiteMs ? { timeout: limiteMs, maxRetries: 0 } : {},
+      );
     } catch (error) {
       if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
         throw new ErrorNarrador(402, 'Tu clave de Anthropic no es válida. Cámbiala en Ajustes.');
@@ -51,13 +59,14 @@ export function crearRedactor(cliente: Anthropic): Redactor {
       if (error instanceof Anthropic.RateLimitError) {
         throw new ErrorNarrador(503, 'Claude está saturado. Prueba de nuevo en un momento.');
       }
+      if (error instanceof Anthropic.APIConnectionError) throw new ErrorNarrador(503, 'Claude no ha contestado. Prueba de nuevo.');
       if (error instanceof Anthropic.APIError) {
         console.error('Error de la API de Anthropic:', error.status, error.message);
         throw new ErrorNarrador(502, `Claude no ha podido contestar (error ${error.status}).`);
       }
       throw error;
     }
-    if (r.stop_reason === 'refusal') throw new ErrorNarrador(422, 'Claude no puede escribir ese perfil.');
+    if (r.stop_reason === 'refusal') throw new ErrorNarrador(422, 'Claude no puede contestar a eso.');
     if (r.stop_reason === 'max_tokens') throw new ErrorNarrador(502, 'La respuesta de Claude se ha cortado. Prueba de nuevo.');
     const texto = r.content
       .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === 'text')

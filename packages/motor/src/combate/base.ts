@@ -14,6 +14,7 @@ import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocac
 import { contraataque, estaInconsciente } from "./ataque.js";
 import { invocar, quienPaga } from "./invocaciones.js";
 import { type NombreRecurso } from "./medidores.js";
+import { cubre } from "./trayectoria.js";
 import { buscarParticipante, delBandoPJ, type ClaseBono, type NivelIntensidad } from "./preparar.js";
 
 export const ID_ESQUIVA = "DEFE001R";
@@ -21,6 +22,15 @@ export const ID_BLOQUEO = "DEFE002R";
 /** Postura Defensiva (jutsu base del árbol Defensivo) y Kawarimi, que la necesita (tecnicas-academia.md). */
 export const ID_POSTURA = "DEFE101B";
 export const ID_KAWARIMI = "DEFE101E";
+
+/** `en`: el obstáculo donde está clavada; si no, el suelo. */
+export interface ArmaClavada {
+  nombre: string;
+  de: string;
+  x: number;
+  y: number;
+  en?: string;
+}
 
 /** Lo último que ha lanzado un participante, para enfrentarlo con las defensas. */
 export interface TecnicaLanzada {
@@ -70,6 +80,8 @@ export interface TecnicaLanzada {
   libres?: string[];
   /** Va con armas: empuñadas o arrojadas (armas.ts). */
   arma?: ModoArma;
+  /** Las que arroja, por su nombre y con lo que lleven atado, una por unidad: donde acaben quedan clavadas (trayectoria.ts). */
+  arrojadas?: string[];
   /** Alguna de sus armas se clava aunque no haga Sangrado (senbon, flechas). */
   clava?: boolean;
   /** Lleva un sello explosivo (arma convencional para Dankai-1: Ganbari). */
@@ -389,6 +401,8 @@ export interface Combate {
   ultimoAtaque?: number;
   /** Trampas puestas en el escenario (trampas.ts). */
   trampas?: Trampa[];
+  /** Armas arrojadas que no han dado a nadie, clavadas donde acabaron (trayectoria.ts; Ivan, 22-12-2026). */
+  clavadas?: ArmaClavada[];
 }
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
@@ -456,6 +470,8 @@ export interface Pendiente {
   id?: number;
   /** Quién ha gastado ya movimiento en defenderse de él (varios golpes, una sola vez). */
   defendidoPor?: string[];
+  /** Quién se ha defendido ya de él con una técnica: no lo esquiva después (Ivan, 22-12-2026). */
+  conTecnica?: string[];
   atacante: string;
   tecnica: TecnicaLanzada;
   /** Respuesta del narrador en la que se declaró. */
@@ -477,12 +493,13 @@ export function controlaJugador(c: Combate, p: Participante): boolean {
 
 /**
  * Ataque pendiente de un atacante: el que se pide por ID, o el primero sin resolver,
- * o el último (una técnica de área que sigue contra otro objetivo).
+ * o el último (una técnica de área que sigue contra otro objetivo). Lo que cubre un sitio vacío, después.
  */
 export function pendienteDe(c: Combate, atq: Participante, id?: string): Pendiente | undefined {
   const mias = (c.pendientes ?? []).filter((p) => p.atacante === atq.nombre && (!id || p.tecnica.id === id.trim().toUpperCase()));
   // Lo opcional (los clones), solo si se pide por su ID o no hay otra cosa.
-  return mias.find((p) => !p.resueltoContra.length && (!p.opcional || !!id)) ?? mias.filter((p) => !p.opcional || p.resueltoContra.length).at(-1) ?? mias.at(-1);
+  const sin = mias.filter((p) => !p.resueltoContra.length && (!p.opcional || !!id));
+  return sin.find((p) => !cubre(c, p)) ?? sin[0] ?? mias.filter((p) => !p.opcional || p.resueltoContra.length).at(-1) ?? mias.at(-1);
 }
 
 /**
@@ -511,7 +528,7 @@ export function conPendiente<T extends object>(
   if (p && !p.resueltoContra.length) {
     const lista = c.pendientes ?? [];
     const antes = lista.slice(0, lista.indexOf(p)).find((q) => {
-      if (q.resueltoContra.length || q.opcional) return false;
+      if (q.resueltoContra.length || q.opcional || cubre(c, q)) return false;
       const a = buscarParticipante(c, q.atacante);
       if (!a || a.escapado || estaInconsciente(a)) return false;
       return !(opciones.respuesta && q.respuesta === opciones.respuesta && !controlaJugador(c, a));

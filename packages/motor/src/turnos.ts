@@ -41,7 +41,9 @@ import {
   fraseApoyo,
   saltoDe,
   apuntarAlDeclarar,
+  cubre,
   faltanEnCamino,
+  finDeTrayectorias,
   ataquesContraPJ,
   esquivaEnElSitio,
   MOVIMIENTOS,
@@ -106,7 +108,7 @@ export function faltaPorResolver(c: Combate, respuesta?: string): string | null 
     return a && enCombate(a);
   });
   const faltan = c.pendientes.filter((p) => {
-    if (p.opcional || (p.resueltoContra.length && !faltanEnCamino(c, p).length)) return false;
+    if (p.opcional || (p.resueltoContra.length && !faltanEnCamino(c, p).length) || cubre(c, p)) return false;
     const a = buscarParticipante(c, p.atacante)!;
     return controlaJugador(c, a) || !respuesta || p.respuesta !== respuesta;
   });
@@ -135,7 +137,8 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   const pj = c.participantes.find((p) => p.esPJ);
   // Si el jugador eligió moverse al final del turno, va ahora (plan.ts).
   const alFinal = seguirPlan(c, { cierre: true });
-  const avisos = [...(alFinal ? [alFinal] : []), ...finDeTurno(c)];
+  const alAire = finDeTrayectorias(c);
+  const avisos = [...(alFinal ? [alFinal] : []), ...alAire, ...finDeTurno(c)];
   // Lo que quedaba sin resolver ya no llega (quien llama ha comprobado faltaPorResolver).
   c.pendientes = [];
   // Koukiaru Taiyou: la llamarada del turno que empieza (con su respuesta: el jugador aún tiene que reaccionar).
@@ -207,6 +210,8 @@ export interface MapaPanel {
   posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
+  /** Armas arrojadas clavadas donde acabaron, sin dar a nadie (Ivan, 22-12-2026). */
+  clavadas?: { nombre: string; x: number; y: number }[];
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
@@ -378,6 +383,7 @@ function mapaPanel(c: Combate): MapaPanel {
       .map((t) => ({ t, dueño: buscarParticipante(c, t.dueño) }))
       .filter(({ t, dueño }) => (dueño && delBandoPJ(c, dueño)) || t.vista)
       .map(({ t, dueño }) => ({ nombre: t.nombre, x: t.x, y: t.y, radio: t.radio, tuya: !!dueño && delBandoPJ(c, dueño) })),
+    ...(c.clavadas?.length ? { clavadas: c.clavadas.map(({ nombre, x, y }) => ({ nombre, x, y })) } : {}),
     areas: areasDelMapa(c),
     ...(pj?.pos
       ? {

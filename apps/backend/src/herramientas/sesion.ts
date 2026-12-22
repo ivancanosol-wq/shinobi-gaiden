@@ -219,10 +219,10 @@ function dañoDeMejoras(t: TecnicaParaUso, uso: { nivel: number; efectos: Tecnic
   return Math.max(0, dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: uso.efectos }) - base);
 }
 
-export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number }, atr?: Atr): TecnicaLanzada {
+export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number }, atr?: Atr): TecnicaLanzada {
   const proyectiles = uso.proyectiles ?? proyectilesFijos(t.tecnica.id, uso.efectos);
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(proyectiles > 1 ? { proyectiles } : {}) };
+  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(proyectiles > 1 ? { proyectiles } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -394,7 +394,7 @@ async function armasDeUso(
   especialidades: readonly string[],
   /** Armas de veneno de Doku Heiki No Sakusei: se usan antes que las suyas y no gastan inventario. */
   forja = 0,
-): Promise<{ efectos: EfectoCalculado[]; modo?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number; /** Armas que arroja a la vez. */ lanzadas?: number; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
+): Promise<{ efectos: EfectoCalculado[]; modo?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number; /** Armas que arroja a la vez. */ lanzadas?: string[]; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
   const catalogo = await catalogoTienda(rutaDocs);
   const objetos = nombres.map((n) => {
     const o = buscarObjeto(catalogo, n);
@@ -424,8 +424,11 @@ async function armasDeUso(
       throw new ErrorHerramienta(error instanceof Error ? error.message : 'Munición no válida');
     }
   }
-  const lanzadas = uso.modo === 'arrojadiza' ? objetos.filter((o) => o.categoria !== 'herramientas').length : 0;
-  return { efectos: uso.efectos, ...(lanzadas > 1 ? { lanzadas } : {}), ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(deForja.length ? { forjadas: deForja.length } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.flatMap((g) => {
+  // Lo que va atado (hilo, sello) se queda con su arma: una herramienta por arma, en el orden en que se dicen.
+  const armas = objetos.filter((o) => o.categoria !== 'herramientas');
+  const atado = objetos.filter((o) => o.categoria === 'herramientas');
+  const lanzadas = uso.modo === 'arrojadiza' ? armas.map((o, i) => [o.nombre === 'Arco y Flechas' ? 'Flecha' : o.nombre, ...atado.filter((_, j) => j % armas.length === i).map((h) => h.nombre)].join(' con ')) : [];
+  return { efectos: uso.efectos, ...(lanzadas.length ? { lanzadas } : {}), ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(deForja.length ? { forjadas: deForja.length } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.flatMap((g) => {
     const n = g.cantidad - (libres.get(g.nombre) ?? 0);
     return n > 0 ? [`${n} ${g.nombre}`] : [];
   }) };
@@ -880,7 +883,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (!repartoT) pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         else espReparto = repartoT;
         nuevoChakra = yo.chakra;
-        espT = registrarTecnica(yo, lanzada(t, { ...uso, mejoraDaño: mejoraT, arma: armasPJ?.modo, clava: armasPJ?.clava, explosivo: armasPJ?.explosivo, ...(armasPJ?.lanzadas ? { proyectiles: armasPJ.lanzadas } : {}), forjadas: armasPJ?.forjadas }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
+        espT = registrarTecnica(yo, lanzada(t, { ...uso, mejoraDaño: mejoraT, arma: armasPJ?.modo, clava: armasPJ?.clava, explosivo: armasPJ?.explosivo, ...(armasPJ?.lanzadas ? { proyectiles: armasPJ.lanzadas.length, arrojadas: armasPJ.lanzadas } : {}), forjadas: armasPJ?.forjadas }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
         if (TAI_ATARI.test(t.efecto)) espT = [...espT, cargarTaiAtari(yo, t.tecnica.id, t.tecnica.nombre)];
         if (espReparto) espT = [...espT, espReparto];
         espT = [...conCampo.notas, ...espT];
@@ -1098,7 +1101,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const repartoP = pagarConInvocacion(combate!, p, t.datos.coste.texto, cantidadDe(d.cantidad), uso.chakra);
         if (!repartoP) pagarChakra(pagador!, uso.chakra); // la normal gasta el Chakra de su invocador; el jefe, el suyo
         else espRepartoN = repartoP;
-        espP = registrarTecnica(p, { ...lanzada(t, { ...uso, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo, ...(armasN?.lanzadas ? { proyectiles: armasN.lanzadas } : {}), forjadas: armasN?.forjadas }, atributosEnCombate(p)), ...(t.tecnica.id === 'OTEN101B' && nivelArbol ? { nivelArbol } : {}) }, { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        espP = registrarTecnica(p, { ...lanzada(t, { ...uso, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo, ...(armasN?.lanzadas ? { proyectiles: armasN.lanzadas.length, arrojadas: armasN.lanzadas } : {}), forjadas: armasN?.forjadas }, atributosEnCombate(p)), ...(t.tecnica.id === 'OTEN101B' && nivelArbol ? { nivelArbol } : {}) }, { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
         if (TAI_ATARI.test(t.efecto)) espP = [...espP, cargarTaiAtari(p, t.tecnica.id, t.tecnica.nombre)];
         if (espRepartoN) espP = [...espP, espRepartoN];
         espP = [...conCampoP.notas, ...espP];

@@ -28,6 +28,7 @@ import {
   listaDeEscenarios,
   controlaJugador,
   faltaPorResolver,
+  motivoEsquivaHacia,
   pendienteDe,
   ID_BLOQUEO,
   ID_ESQUIVA,
@@ -134,6 +135,14 @@ export async function antesDeDeclarar(ctx: ContextoHerramientas, c: Combate, p: 
   if (!r?.cerrar || r.cerrado || controlaJugador(c, p)) return null;
   if (reaccion || [ID_ESQUIVA, ID_BLOQUEO, ID_KAWARIMI].includes(id)) return null;
   return cerrarYa(ctx, c);
+}
+
+/** El punto «x, y» al que esquiva un NPC. */
+function puntoEsquiva(v: unknown): { x: number; y: number } | undefined {
+  if (typeof v !== 'string' || !v.trim()) return undefined;
+  const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(v);
+  if (!m) throw new ErrorHerramienta(`«${v}» no es un punto: di «x, y», en metros.`);
+  return { x: Number(m[1]!.replace(',', '.')), y: Number(m[2]!.replace(',', '.')) };
 }
 
 /** Cierra el turno ahora (si falta algo por resolver, se lo dice al narrador). */
@@ -450,7 +459,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta el ataque pendiente del atacante (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces; Hachi Hebi, «INSE201E:3» manda 3 serpientes a este objetivo; Yamata, «INSE203E:embestida» o «:mordisco»). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»; una serpiente de Hachi Hebi, «serpiente de X»; un murciélago de Yogyuu, «murciélago de X»; lo que retiene a un apresado que se puede romper desde fuera, «presa de X»): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; con el Sharingan activo el motor no deja (distingue los clones). Lo demás, en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver, y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
+        'Enfrenta el ataque pendiente del atacante (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces; Hachi Hebi, «INSE201E:3» manda 3 serpientes a este objetivo; Yamata, «INSE203E:embestida» o «:mordisco»). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»; una serpiente de Hachi Hebi, «serpiente de X»; un murciélago de Yogyuu, «murciélago de X»; lo que retiene a un apresado que se puede romper desde fuera, «presa de X»): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; con el Sharingan activo el motor no deja (distingue los clones). Lo demás, en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver (un proyectil que cubre un sitio vacío no se resuelve hasta que alguien pase por ahí), y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes; si esquiva un NPC, hacia: el punto «x, y» al que se aparta, de 1 metro a Velocidad/2, según lo que él ve; si por ahí pasa otro ataque, tendrá que reaccionar también a ese), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
       input_schema: esquema(
         {
           atacante: { type: 'string' },
@@ -458,6 +467,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           defensa: { type: 'string', enum: ['ninguna', 'esquiva', 'bloqueo', 'choque', 'fuera_de_alcance', 'reflejo'] },
           contra_enjambres: { type: 'integer' },
           tecnica: { type: 'string' },
+          hacia: { type: 'string' },
         },
         ['atacante', 'objetivo', 'defensa'],
       ),
@@ -472,6 +482,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const opciones = {
         tecnica: cabezas?.[1] ?? (pedida || undefined),
         respuesta: ctx.respuesta?.id,
+        hacia: puntoEsquiva(d.hacia),
         ...(cabezas ? { forma: cabezas[2] } : {}),
       };
       if (!c.mapa) throw new ErrorHerramienta(SIN_ESCENARIO);
@@ -484,6 +495,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         await guardarCombate(ctx, c);
         return { ...m, estado: estadoCombate(c) };
       }
+      const a = buscarParticipante(c, String(d.atacante));
+      const o = buscarParticipante(c, String(d.objetivo));
+      const sinDecir = d.defensa === 'esquiva' && a && o && !o.esPJ && !opciones.hacia ? motivoEsquivaHacia(c, o, pendienteDe(c, a, opciones.tecnica), undefined) : null;
+      if (sinDecir) throw new ErrorHerramienta(sinDecir);
       const r = resolverAtaque(c, texto(d.atacante, 'atacante'), texto(d.objetivo, 'objetivo'), d.defensa as Defensa, opciones);
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       // Una invocación a 0 de Vida se desinvoca en el momento.

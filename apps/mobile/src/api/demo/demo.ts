@@ -34,6 +34,7 @@ import {
 import { ajustePrecio, buscarObjeto, comprarVarios, fraseVenta, leerCatalogo, maximoCompra, precioFinal } from '@/api/tienda-logica';
 import type {
   PanelCombate,
+  LecturaTurno,
   OpcionesDeTurno,
   PlanTurno,
   Aldea,
@@ -168,6 +169,7 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
         { nombre: 'Rival de la academia', bando: 'rival', x: 2, y: 9 },
       ],
       trampas: [{ nombre: 'Tetsubishi', x: 1, y: 4, radio: 2, tuya: true }],
+      clavadas: [{ nombre: 'Kunai con Hilo metálico', x: 5, y: -3 }],
       tu: { ...s.posDemo, salto: 2.25, porSegundo: 4.5, segundos: 3 - s.segundosDemo },
     },
     contraTi: ['Rival de la academia: Ataque Arrojadizo'],
@@ -717,14 +719,35 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
         { id: 'TAIJ001R', nombre: 'Golpe Rápido', arbol: 'Taijutsu', chakra: 5, apunta: false },
         { id: 'TAIJ002R', nombre: 'Golpe Fuerte', arbol: 'Taijutsu', chakra: 15, apunta: false },
         { id: 'BUKI001R', nombre: 'Ataque Empuñado', arbol: 'Bukijutsu', chakra: 15, apunta: true, herramientas: true },
-        { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', arbol: 'Bukijutsu', chakra: 0, apunta: true, alcance: 15, recta: true, herramientas: true, maximoArmas: 5 },
+        { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', arbol: 'Bukijutsu', chakra: 0, apunta: true, alcance: 15, recta: true, herramientas: true, maximoArmas: 5, mejoras: [{ indice: 0, nombre: 'Lanzamiento Largo', efecto: '5 metros de Rango', nivel: 'CERO', chakra: 10 }, { indice: 1, nombre: 'Puntería', efecto: '4 de Daño', nivel: 'CERO', chakra: 10 }] },
       ],
       herramientas: [
         { nombre: 'Kunai', cantidad: 3, arroja: true },
         { nombre: 'Shuriken', cantidad: 5, arroja: true },
       ],
     };
+    if (metodo === 'POST') {
+      // Con mejoras: el servidor lo calcula con el motor; aquí, las dos del ejemplo.
+      const t = datos.tecnicas.find((x) => x.id === cuerpo.id)!;
+      const suyas = cuerpo.mejoras as number[];
+      return { datos: { ...t, chakra: t.chakra + 10 * suyas.length, alcance: (t.alcance ?? 0) + (suyas.includes(0) ? 5 : 0), maximoArmas: 1 } };
+    }
     return { datos };
+  }
+  if (ruta === '/combate/leer' && metodo === 'POST') {
+    // En la app de verdad lo lee Haiku (servidor, leer-turno.ts); la demo solo busca unas palabras.
+    const dice = String(cuerpo.texto).toLowerCase();
+    const ataques = estado().combate?.ataques ?? [];
+    const defensa = /esquiv/.test(dice) ? 'esquiva' : /bloque/.test(dice) ? 'bloqueo' : null;
+    const arma = ['Kunai', 'Shuriken'].find((n) => dice.includes(n.toLowerCase()));
+    const lectura: LecturaTurno = {
+      reacciones: defensa ? ataques.map((a) => ({ ataque: a.id, defensa })) : [],
+      acciones: arma ? [{ id: 'BUKI002R', nombre: 'Ataque Arrojadizo', apunta: true, objetos: [arma] }] : /golpe/.test(dice) ? [{ duda: 'No tengo claro qué técnica es «golpe».', parecidas: ['TAIJ001R', 'TAIJ002R'] }] : [],
+      ...(/me acerco|me muevo|corro/.test(dice) ? { cuando: 'antes' as const } : {}),
+      orden: [...ataques.map((a) => `ataque${a.id}`), 'accion0', 'accion1', 'accion2', 'accion3', 'mover'],
+      sinReaccion: defensa ? [] : ataques.map((a) => ({ ataque: a.id, parecidas: [] })),
+    };
+    return { datos: lectura };
   }
   if (ruta === '/combate/plan' && metodo === 'POST') {
     // En la app de verdad lo comprueba el motor (planearPJ) y se cumple al enviar el mensaje.

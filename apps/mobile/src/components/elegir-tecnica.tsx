@@ -2,8 +2,8 @@ import { encimaDe, enLinea, lineasDeCono } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { useOpcionesDeTurno } from '@/api/consultas';
-import type { LanzaPlan, MapaPanel, TecnicaCombate } from '@/api/tipos';
+import { useOpcionesDeTurno, useTecnicaConMejoras } from '@/api/consultas';
+import type { FormaDeLanzar, LanzaPlan, MapaPanel, TecnicaCombate } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import { MapaCombate, type Punto } from '@/components/mapa-combate';
 import { Opcion } from '@/components/opcion';
@@ -12,105 +12,124 @@ import { espacio, radio } from '@/theme';
 
 const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+/** Cómo va una técnica declarada: con sus mejoras, su variante y lo que lleva. */
+function useForma(clave: string, t: Pick<LanzaPlan, 'id' | 'variante' | 'mejoras' | 'cantidad' | 'objetos'>) {
+  const opciones = useOpcionesDeTurno(clave);
+  const mejorada = useTecnicaConMejoras(clave, t.id, t.mejoras);
+  const suelta = opciones.data?.tecnicas.find((x) => x.id === t.id);
+  const tecnica = t.mejoras?.length ? (mejorada.data ?? suelta) : suelta;
+  const forma: FormaDeLanzar | undefined = tecnica?.variantes?.find((v) => v.nombre === t.variante) ?? tecnica;
+  const herramientas = opciones.data?.herramientas ?? [];
+  const arrojadas = tecnica?.maximoArmas ? (t.objetos ?? []).filter((n) => herramientas.find((h) => h.nombre === n)?.arroja).length : 0;
+  /** Cuántos proyectiles salen: los de la técnica, los que eliges o las armas que arrojas. */
+  const proyectiles = !forma?.recta ? 1 : Math.max(1, forma.proyectiles ?? 1, forma.unidad?.cono ? (t.cantidad ?? 1) : 1, arrojadas);
+  return { tecnica, forma, herramientas, arrojadas, proyectiles, error: opciones.error ?? (t.mejoras?.length ? mejorada.error : null), calculando: opciones.isPending || (!!t.mejoras?.length && mejorada.isFetching) };
+}
+
 /**
- * Elegir una técnica en las ventanas del turno (Ivan, 22-12-2026), para defenderse o para
- * atacar. Si es de apuntado o usa herramientas, se toca en el mapa hacia dónde va; tocando a
- * alguien, se apunta a donde está ahora, no a él. Varios proyectiles salen en cono hacia ahí. El motor comprueba que llega.
+ * Declarar una técnica en la primera ventana del turno (Ivan, 22-12-2026), para defenderse o para
+ * atacar: solo cuál. Cómo la usa (AjustarTecnica) y hacia dónde (ApuntarTecnica) se preguntan después.
  */
-export function ElegirTecnica({
-  clave,
-  mapa,
-  atacante,
-  onElegir,
-  onCancelar,
-}: {
-  clave: string;
-  mapa: MapaPanel | null;
-  /** Al defenderse, de quién viene el ataque. */
-  atacante?: string;
-  onElegir: (t: LanzaPlan) => void;
-  onCancelar: () => void;
-}) {
+export function ElegirTecnica({ clave, onElegir, onCancelar }: { clave: string; onElegir: (t: LanzaPlan) => void; onCancelar: () => void }) {
   const { paleta, texto } = useTema();
   const opciones = useOpcionesDeTurno(clave);
   const [busca, setBusca] = useState('');
-  const [tecnica, setTecnica] = useState<TecnicaCombate | null>(null);
-  const [variante, setVariante] = useState<string | null>(null);
-  const [objetos, setObjetos] = useState<string[]>([]);
-  const [hacia, setHacia] = useState<Punto | null>(null);
-  const [cantidad, setCantidad] = useState(1);
+  const lista = (opciones.data?.tecnicas ?? []).filter((t) => sinTildes(`${t.nombre} ${t.arbol}`).includes(sinTildes(busca.trim())));
+  return (
+    <>
+      <TextInput
+        value={busca}
+        onChangeText={setBusca}
+        placeholder="Buscar técnica"
+        placeholderTextColor={paleta.textoSuave}
+        style={[texto.cuerpo, styles.buscar, { borderColor: paleta.borde, backgroundColor: paleta.superficie }]}
+      />
+      {opciones.isPending ? <ActivityIndicator color={paleta.acento} /> : null}
+      {opciones.error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{opciones.error.message}</Text> : null}
+      {opciones.data && !lista.length ? <Text style={texto.suave}>No tienes ninguna técnica con ese nombre.</Text> : null}
+      <View style={styles.fila}>
+        {lista.map((t) => (
+          <Opcion key={t.id} titulo={t.nombre} detalle={`${t.arbol} · ${t.chakra} de Chakra`} motivo={t.motivo} elegida={false} onPress={() => onElegir({ id: t.id, nombre: t.nombre, apunta: t.apunta })} />
+        ))}
+      </View>
+      <Boton titulo="Volver" variante="secundario" onPress={onCancelar} />
+    </>
+  );
+}
 
-  if (!tecnica) {
-    const lista = (opciones.data?.tecnicas ?? []).filter((t) => sinTildes(`${t.nombre} ${t.arbol}`).includes(sinTildes(busca.trim())));
-    return (
-      <>
-        <TextInput
-          value={busca}
-          onChangeText={setBusca}
-          placeholder="Buscar técnica"
-          placeholderTextColor={paleta.textoSuave}
-          style={[texto.cuerpo, styles.buscar, { borderColor: paleta.borde, backgroundColor: paleta.superficie }]}
-        />
-        {opciones.isPending ? <ActivityIndicator color={paleta.acento} /> : null}
-        {opciones.error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{opciones.error.message}</Text> : null}
-        {opciones.data && !lista.length ? <Text style={texto.suave}>No tienes ninguna técnica con ese nombre.</Text> : null}
-        <View style={styles.fila}>
-          {lista.map((t) => (
-            <Opcion key={t.id} titulo={t.nombre} detalle={`${t.arbol} · ${t.chakra} de Chakra`} motivo={t.motivo} elegida={false} onPress={() => setTecnica(t)} />
-          ))}
-        </View>
-        <Boton titulo="Volver" variante="secundario" onPress={onCancelar} />
-      </>
-    );
-  }
+/** Si hay algo que decidir de cómo se usa: variante, mejoras, con qué o cuántas. */
+export const seAjusta = (t: TecnicaCombate | undefined) => !!t && !!(t.variantes || t.mejoras || t.herramientas || (t.unidad?.maximo ?? 1) > 1);
 
-  const forma = tecnica.variantes?.find((v) => v.nombre === variante) ?? tecnica;
+/** Cómo usa una técnica ya declarada: su variante, sus mejoras, con qué y cuántas manda. */
+export function AjustarTecnica({ clave, base, lanza, onListo }: { clave: string; base: TecnicaCombate; lanza: LanzaPlan; onListo: (t: LanzaPlan) => void }) {
+  const { paleta, texto } = useTema();
+  const [variante, setVariante] = useState<string | null>(lanza.variante ?? null);
+  const [mejoras, setMejoras] = useState<NonNullable<LanzaPlan['mejoras']>>(lanza.mejoras ?? []);
+  const [objetos, setObjetos] = useState<string[]>(lanza.objetos ?? []);
+  const [cuantasPide, setCantidad] = useState(lanza.cantidad ?? 1);
+  const { tecnica = base, forma = base, herramientas, arrojadas, error, calculando } = useForma(clave, { id: base.id, variante: variante ?? undefined, mejoras, cantidad: cuantasPide, objetos });
+  /** Las que manda: algunas técnicas tienen un mínimo (Sen'Eijashu, 3). */
+  const manda = Math.max(Math.min(cuantasPide, forma.unidad?.maximo ?? 1), forma.unidad?.minimo ?? 1);
+
   const cuantas = (n: string) => objetos.filter((x) => x === n).length;
   const ponCuantas = (n: string, k: number) => setObjetos([...objetos.filter((x) => x !== n), ...Array<string>(k).fill(n)]);
-  const arrojadas = tecnica.maximoArmas ? objetos.filter((n) => opciones.data?.herramientas.find((h) => h.nombre === n)?.arroja).length : 0;
-  /** Las que manda: algunas técnicas tienen un mínimo (Sen'Eijashu, 3). */
-  const manda = Math.max(cantidad, forma.unidad?.minimo ?? 1);
-  /** Cuántos proyectiles salen: los de la técnica, los que eliges o las armas que arrojas. */
-  const proyectiles = !forma.recta ? 1 : Math.max(1, forma.proyectiles ?? 1, forma.unidad?.cono ? manda : 1, arrojadas);
-  /** Tocando un árbol o una roca, a lo alto. */
-  const conAltura = (p: Punto): Punto => encimaDe(mapa?.elementos ?? [], p);
-  const conMapa = forma.apunta && !!mapa?.tu;
-  const lejos = hacia && mapa?.tu && forma.alcance ? Math.hypot(hacia.x - mapa.tu.x, hacia.y - mapa.tu.y, (conAltura(hacia).z ?? 0) - (mapa.tu.z ?? 0)) > forma.alcance + 0.05 : false;
-  const falta = tecnica.variantes && !variante ? 'Elige cómo la usas.' : tecnica.herramientas && opciones.data?.herramientas.length && !objetos.length ? 'Elige con qué.' : conMapa && !hacia ? 'Toca en el mapa hacia dónde la lanzas.' : lejos ? `No llega: su alcance es ${forma.alcance} m.` : null;
-  // Siempre un punto, no una persona: aún se puede mover (Ivan, 22-12-2026).
-  const apuntar = (p: Punto) => setHacia({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 });
-  const lineas = hacia && mapa?.tu && forma.recta ? lineasDeCono(mapa.tu, conAltura(hacia), proyectiles) : [];
-  /** Los que pasan por alguien; quién se lleva cada uno lo decide su reacción. */
-  const pasan = (q: Punto) => lineas.filter((l) => enLinea(mapa!.tu!, l, q, forma.alcance)).length;
-  const pillaA =
-    hacia && mapa?.tu && (forma.recta || forma.radio)
-      ? mapa.posiciones
-          .filter((q) => q.bando !== 'pj' && !q.fuera && (forma.recta ? pasan(q) > 0 : Math.hypot(q.x - hacia.x, q.y - hacia.y) <= forma.radio!))
-          .map((q) => (proyectiles > 1 ? `${q.nombre} (${pasan(q)} de ${proyectiles})` : q.nombre))
-      : null;
+  const puesta = (m: { indice: number; de?: string }) => mejoras.some((x) => x.indice === m.indice && x.de === m.de);
+  const falta =
+    error?.message ??
+    (tecnica.variantes && !variante
+      ? 'Elige cómo la usas.'
+      : tecnica.herramientas && herramientas.length && !objetos.length
+        ? 'Elige con qué.'
+        : tecnica.maximoArmas && arrojadas > tecnica.maximoArmas
+          ? mejoras.length
+            ? 'Con mejoras solo puedes arrojar un arma.'
+            : `Puedes arrojar ${tecnica.maximoArmas} armas como mucho.`
+          : null);
+  const metros = (n: number) => Math.round(n * 10) / 10;
 
   return (
     <>
       <Text style={[texto.cuerpo, { fontWeight: '700' }]}>
-        {tecnica.nombre} · {forma.chakra + (forma.unidad?.chakra ?? 0) * manda} de Chakra
+        {forma.chakra + (forma.unidad?.chakra ?? 0) * manda} de Chakra
       </Text>
-      {tecnica.variantes ? (
+      {forma.alcance || forma.radio ? (
+        <Text style={texto.suave}>
+          {[forma.alcance ? `Llega a ${metros(forma.alcance)} m` : null, forma.radio ? `Radio de ${metros(forma.radio)} m` : null].filter(Boolean).join(' · ')}
+        </Text>
+      ) : null}
+      {base.variantes ? (
         <View style={styles.fila}>
-          {tecnica.variantes.map((v) => (
-            <Opcion key={v.nombre} titulo={v.nombre} elegida={variante === v.nombre} onPress={() => { setVariante(v.nombre); setHacia(null); setCantidad(1); }} />
+          {base.variantes.map((v) => (
+            <Opcion key={v.nombre} titulo={v.nombre} elegida={variante === v.nombre} onPress={() => { setVariante(v.nombre); setCantidad(1); }} />
           ))}
         </View>
       ) : null}
+      {base.mejoras ? (
+        <>
+          <Text style={texto.cuerpo}>¿Con qué mejoras? (ninguna, una o varias)</Text>
+          <View style={styles.fila}>
+            {base.mejoras.map((m) => (
+              <Opcion
+                key={`${m.de ?? ''}${m.indice}`}
+                titulo={m.nombre}
+                detalle={[m.efecto === m.nombre ? null : m.efecto, `+${m.chakra} de Chakra`, m.de ? `de ${m.de}` : null].filter(Boolean).join(' · ')}
+                elegida={puesta(m)}
+                onPress={() => setMejoras(puesta(m) ? mejoras.filter((x) => !(x.indice === m.indice && x.de === m.de)) : [...mejoras, { indice: m.indice, nombre: m.nombre, ...(m.de ? { de: m.de } : {}) }])}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
       {tecnica.herramientas ? (
-        opciones.data?.herramientas.length ? (
+        herramientas.length ? (
           <>
             <Text style={texto.cuerpo}>¿Con qué?</Text>
             <View style={styles.fila}>
-              {opciones.data.herramientas.map((o) => (
+              {herramientas.map((o) => (
                 <Opcion key={o.nombre} titulo={o.nombre} detalle={o.cantidad > 1 ? `Llevas ${o.cantidad}` : undefined} elegida={cuantas(o.nombre) > 0} onPress={() => ponCuantas(o.nombre, cuantas(o.nombre) ? 0 : 1)} />
               ))}
             </View>
-            {opciones.data.herramientas
+            {herramientas
               .filter((o) => tecnica.maximoArmas && o.arroja && o.cantidad > 1 && cuantas(o.nombre))
               .map((o) => (
                 <Contador key={o.nombre} titulo={o.nombre} valor={cuantas(o.nombre)} maximo={Math.min(o.cantidad, cuantas(o.nombre) + tecnica.maximoArmas! - arrojadas)} onCambio={(k) => ponCuantas(o.nombre, k)} />
@@ -121,31 +140,68 @@ export function ElegirTecnica({
         )
       ) : null}
       {forma.unidad && forma.unidad.maximo > 1 ? <Contador titulo={forma.unidad.chakra ? `Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)` : `Cuántas (${forma.unidad.nombre})`} valor={manda} minimo={forma.unidad.minimo} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
-      {conMapa ? (
-        <>
-          <Text style={texto.cuerpo}>
-            Toca hacia dónde la lanzas{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {proyectiles > 1 ? `Los ${proyectiles} salen en cono hacia ahí, repartidos en líneas rectas. Cada uno se queda en el primero que alcance.` : forma.recta ? 'Sigue recto y se queda en el primero que alcance; si lo esquiva, sigue.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
-          </Text>
-          <MapaCombate mapa={mapa!} tiro={{ alcance: forma.alcance, radio: forma.radio, recta: forma.recta, proyectiles }} destino={hacia ?? undefined} atacantes={atacante ? [atacante] : undefined} onToque={apuntar} />
-          {pillaA ? <Text style={[texto.cuerpo, { textAlign: 'center' }]}>{pillaA.length ? `Ahora mismo pilla a ${pillaA.join(' y a ')}.` : 'Ahora mismo no pilla a nadie.'}</Text> : null}
-        </>
-      ) : null}
+      {error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{error.message}</Text> : null}
       <Boton
-        titulo="Usarla"
+        titulo="Seguir"
+        cargando={calculando}
         bloqueado={!!falta}
-        motivoBloqueo={falta ?? undefined}
+        motivoBloqueo={error ? undefined : (falta ?? undefined)}
         onPress={() =>
-          onElegir({
-            id: tecnica.id,
-            nombre: tecnica.nombre,
+          onListo({
+            id: base.id,
+            nombre: base.nombre,
+            apunta: forma.apunta,
             ...(variante ? { variante } : {}),
+            ...(mejoras.length ? { mejoras } : {}),
             ...(objetos.length ? { objetos } : {}),
             ...(forma.unidad && manda > 1 ? { cantidad: manda } : {}),
-            ...(conMapa && hacia ? { hacia: conAltura(hacia) } : {}),
+            // Lo que ya había apuntado; si con esto no llega, se vuelve a tocar.
+            ...(forma.apunta && lanza.hacia ? { hacia: lanza.hacia } : {}),
           })
         }
       />
-      <Boton titulo="Elegir otra" variante="secundario" onPress={() => { setTecnica(null); setVariante(null); setObjetos([]); setHacia(null); setCantidad(1); }} />
+    </>
+  );
+}
+
+/**
+ * Hacia dónde va una técnica ya declarada: se toca en el mapa. Tocando a alguien, se apunta a donde
+ * está ahora, no a él. Varios proyectiles salen en cono hacia ahí. El motor comprueba que llega.
+ */
+export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { clave: string; mapa: MapaPanel; /** Al defenderse, de quién viene el ataque. */ atacante?: string; lanza: LanzaPlan; onApuntar: (hacia: Punto) => void }) {
+  const { paleta, texto } = useTema();
+  const [hacia, setHacia] = useState<Punto | null>(lanza.hacia ?? null);
+  const { forma, proyectiles, error } = useForma(clave, lanza);
+  if (!forma || !mapa.tu) return error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{error.message}</Text> : <ActivityIndicator color={paleta.acento} />;
+  const tu = mapa.tu;
+  /** Tocando un árbol o una roca, a lo alto. */
+  const conAltura = (p: Punto): Punto => (p.z ? p : encimaDe(mapa.elementos, p));
+  const lejos = hacia && forma.alcance ? Math.hypot(hacia.x - tu.x, hacia.y - tu.y, (conAltura(hacia).z ?? 0) - (tu.z ?? 0)) > forma.alcance + 0.05 : false;
+  const falta = !hacia ? 'Toca en el mapa hacia dónde la lanzas.' : lejos ? `No llega: su alcance es ${Math.round(forma.alcance! * 10) / 10} m.` : null;
+  const lineas = hacia && forma.recta ? lineasDeCono(tu, conAltura(hacia), proyectiles) : [];
+  /** Los que pasan por alguien; quién se lleva cada uno lo decide su reacción. */
+  const pasan = (q: Punto) => lineas.filter((l) => enLinea(tu, l, q, forma.alcance)).length;
+  const pillaA =
+    hacia && (forma.recta || forma.radio)
+      ? mapa.posiciones
+          .filter((q) => q.bando !== 'pj' && !q.fuera && (forma.recta ? pasan(q) > 0 : Math.hypot(q.x - hacia.x, q.y - hacia.y) <= forma.radio!))
+          .map((q) => (proyectiles > 1 ? `${q.nombre} (${pasan(q)} de ${proyectiles})` : q.nombre))
+      : null;
+  return (
+    <>
+      <Text style={texto.cuerpo}>
+        Toca hacia dónde la lanzas{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {proyectiles > 1 ? `Los ${proyectiles} salen en cono hacia ahí, repartidos en líneas rectas. Cada uno se queda en el primero que alcance.` : forma.recta ? 'Sigue recto y se queda en el primero que alcance; si lo esquiva, sigue.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
+      </Text>
+      <MapaCombate
+        mapa={mapa}
+        tiro={{ alcance: forma.alcance, radio: forma.radio, recta: forma.recta, proyectiles }}
+        destino={hacia ?? undefined}
+        atacantes={atacante ? [atacante] : undefined}
+        // Siempre un punto, no una persona: aún se puede mover (Ivan, 22-12-2026).
+        onToque={(p) => setHacia({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 })}
+      />
+      {pillaA ? <Text style={[texto.cuerpo, { textAlign: 'center' }]}>{pillaA.length ? `Ahora mismo pilla a ${pillaA.join(' y a ')}.` : 'Ahora mismo no pilla a nadie.'}</Text> : null}
+      <Boton titulo="Lanzarla ahí" bloqueado={!!falta} motivoBloqueo={falta ?? undefined} onPress={() => onApuntar(conAltura(hacia!))} />
     </>
   );
 }

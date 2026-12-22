@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import cors from '@fastify/cors';
-import { ataquesContraPJ, moverPJ, planearPJ, seguirPlan, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
+import { ataquesContraPJ, moverPJ, panelCombate, planearPJ, seguirPlan, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
 import Fastify from 'fastify';
 
 import type { VerificarToken } from './auth.js';
@@ -11,9 +11,11 @@ import { comprobarObjetivo, entradaAprendizaje, motivoNoDisponible, opcionesApp,
 import { MISION_PRISMA } from './herramientas/sesion.js';
 import type { DatosSesion } from './datos-sesion.js';
 import { cifrar, descifrar } from './cifrado.js';
+import { gastoMicro } from './gasto.js';
+import { leerTurno } from './leer-turno.js';
 import { ErrorNarrador, type Narrador } from './claude.js';
 import { MODOS, type Datos } from './datos.js';
-import { lanzarDelPlan, opcionesDeTurno, type OpcionesDeTurno } from './tecnicas-combate.js';
+import { lanzarDelPlan, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
 import { calcularEstado, tienePuntosSinRepartir } from './estado.js';
 import { opcionesCreacion } from './creacion.js';
 import { terminarCreacion, type DatosFormulario } from './creacion-final.js';
@@ -516,6 +518,17 @@ export function construirServidor(deps: Dependencias) {
       return opcionesDeTurno(partida.ficha, c, deps.rutaDocs);
     });
 
+    /** Una técnica con las mejoras que marca el jugador en la ventana: Chakra, Rango y Radio (Ivan, 22-12-2026). */
+    privado.post<{ Body: { id?: unknown; mejoras?: unknown; prestadas?: unknown } | undefined }>('/combate/opciones', async (req) => {
+      const con = leerMejoras(req.body);
+      if (!con) throw new ErrorConMotivo(400, 'Esa técnica no vale.');
+      const { c, ficha } = await combateDelJugador(req.jugadorId);
+      if (!ficha) throw new ErrorConMotivo(409, 'No estás en combate.');
+      const t = await tecnicaConMejoras(ficha, c, deps.rutaDocs, con);
+      if (!('id' in t)) throw new ErrorConMotivo(400, t.motivo ?? 'Esa técnica no vale.');
+      return t;
+    });
+
     /**
      * El jugador mueve a su PJ tocando el mapa del combate (decisión de Ivan, 20-12-2026): sin IA,
      * lo comprueba y lo hace el motor (moverPJ: solo hasta donde llega este turno, trampas, quieto);
@@ -538,11 +551,33 @@ export function construirServidor(deps: Dependencias) {
      */
     privado.post<{ Body: unknown }>('/combate/plan', async (req) => {
       const { mision, c, ficha } = await combateDelJugador(req.jugadorId);
-      const plan = leerPlan(req.body, ficha && (await opcionesDeTurno(ficha, c, deps.rutaDocs)));
+      const plan = await leerPlan(req.body, ficha && (await opcionesDeTurno(ficha, c, deps.rutaDocs)), (con) => tecnicaConMejoras(ficha!, c, deps.rutaDocs, con));
       const r = planearPJ(c, plan);
       if ('motivo' in r) throw new ErrorConMotivo(400, r.motivo);
       await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
       return { resumen: r.resumen, estado: await estadoDe(req.jugadorId) };
+    });
+
+    /**
+     * Declarar el turno escribiendo (Ivan, 22-12-2026): Haiku pasa el mensaje del jugador al
+     * formulario del motor, del que salen las ventanitas. No guarda nada: eso lo hace /combate/plan.
+     */
+    privado.post<{ Body: { texto?: unknown } | undefined }>('/combate/leer', async (req) => {
+      const texto = typeof req.body?.texto === 'string' ? req.body.texto.trim() : '';
+      if (!texto) throw new ErrorConMotivo(400, 'Escribe lo que haces.');
+      if (texto.length > LARGO_MAXIMO_MENSAJE) throw new ErrorConMotivo(400, `El mensaje es demasiado largo (máximo ${LARGO_MAXIMO_MENSAJE} caracteres)`);
+      const { c, ficha } = await combateDelJugador(req.jugadorId);
+      if (!ficha) throw new ErrorConMotivo(409, 'No estás en combate.');
+      const apiKey = await claveDe(req.jugadorId);
+      if (!apiKey) throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
+      try {
+        const r = await leerTurno(deps.redactorPara(apiKey), texto, await opcionesDeTurno(ficha, c, deps.rutaDocs), panelCombate(c));
+        await deps.datos.sumarGasto(req.jugadorId, gastoMicro(r.modelo, r.uso));
+        return r.lectura;
+      } catch (error) {
+        if (error instanceof ErrorNarrador) throw new ErrorConMotivo(error.estado, error.message);
+        throw error;
+      }
     });
 
     // Tienda (app.md 9): las estanterías y la compra directa, sin IA (decisión del usuario, 6-12-2026).
@@ -600,8 +635,15 @@ function leerModo(valor: string): (typeof MODOS)[number] {
   return modo as (typeof MODOS)[number];
 }
 
+/** Técnica y posiciones de las mejoras que pide la app, o null si no tiene forma de eso. */
+function leerMejoras(cuerpo: unknown): ConMejoras | null {
+  const { id, mejoras, prestadas } = (cuerpo ?? {}) as { id?: unknown; mejoras?: unknown; prestadas?: unknown };
+  const numeros = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is number => Number.isInteger(x)).slice(0, 6) : []);
+  return typeof id === 'string' ? { id, mejoras: numeros(mejoras), prestadas: numeros(prestadas) } : null;
+}
+
 /** El plan que manda la app: se comprueba la forma; si cabe en el turno, lo dice el motor. */
-function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null): PlanPJ {
+async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMejoras: (con: ConMejoras) => Promise<TecnicaCombate | { motivo: string }>): Promise<PlanPJ> {
   const d = (cuerpo ?? {}) as { reacciones?: unknown; mover?: unknown; cuando?: unknown; acciones?: unknown };
   const punto = (v: unknown) => {
     if (v === undefined || v === null) return undefined;
@@ -609,12 +651,19 @@ function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null): PlanPJ {
     if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) throw new ErrorConMotivo(400, 'Ese punto del mapa no vale.');
     return { x, y, ...(typeof z === 'number' && Number.isFinite(z) && z > 0 ? { z } : {}) };
   };
-  const lanza = (v: unknown) => {
+  const lanza = async (v: unknown) => {
     const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown };
     if (typeof t.id !== 'string' || !opciones) throw new ErrorConMotivo(400, 'Esa técnica no vale.');
     const hacia = punto(t.hacia);
-    const l = lanzarDelPlan(opciones, {
-      id: t.id,
+    const con = leerMejoras(v)!;
+    let suyas = opciones;
+    if (con.mejoras.length || con.prestadas.length) {
+      const x = await conMejoras(con);
+      if (!('id' in x)) throw new ErrorConMotivo(400, x.motivo);
+      suyas = { ...opciones, tecnicas: [x] };
+    }
+    const l = lanzarDelPlan(suyas, {
+      ...con,
       ...(typeof t.variante === 'string' ? { variante: t.variante } : {}),
       ...(hacia ? { hacia } : {}),
       ...(typeof t.cantidad === 'number' ? { cantidad: t.cantidad } : {}),
@@ -624,16 +673,16 @@ function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null): PlanPJ {
     return l;
   };
   const lista = Array.isArray(d.reacciones) ? d.reacciones.slice(0, 50) : [];
-  const reacciones = lista.map((v) => {
+  const reacciones = await Promise.all(lista.map(async (v) => {
     const r = (v ?? {}) as { ataque?: unknown; defensa?: unknown; hacia?: unknown; lanza?: unknown };
     const defensa = (['esquiva', 'bloqueo', 'tecnica', 'ninguna'] as const).find((x) => x === r.defensa);
     if (typeof r.ataque !== 'number' || !defensa) throw new ErrorConMotivo(400, 'Esa reacción no vale.');
-    if (defensa === 'tecnica') return { ataque: r.ataque, defensa, lanza: lanza(r.lanza) };
+    if (defensa === 'tecnica') return { ataque: r.ataque, defensa, lanza: await lanza(r.lanza) };
     const hacia = punto(r.hacia);
     return { ataque: r.ataque, defensa, ...(hacia ? { hacia } : {}) };
-  });
+  }));
   const mover = punto(d.mover);
-  const acciones = (Array.isArray(d.acciones) ? d.acciones.slice(0, 10) : []).map(lanza);
+  const acciones = await Promise.all((Array.isArray(d.acciones) ? d.acciones.slice(0, 10) : []).map(lanza));
   return { reacciones, ...(acciones.length ? { acciones } : {}), ...(mover ? { mover, cuando: d.cuando === 'despues' ? ('despues' as const) : ('antes' as const) } : {}) };
 }
 

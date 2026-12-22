@@ -237,6 +237,13 @@ describe('servidor', () => {
       },
       redactorPara: () => async (p) => {
         peticionesRedactor.push(p);
+        if ('acciones' in ((p.esquema as { properties?: object }).properties ?? {})) {
+          return {
+            modelo: 'claude-haiku-5-5',
+            uso: { entrada: 2000, salida: 100, cacheEscrita: 0, cacheLeida: 0 },
+            datos: { reacciones: [], acciones: [{ codigo: 'BUKI002R', orden: 2, texto: '', parecidas: [], variante: '', mejoras: [], objetos: [{ nombre: 'Kunai', cuantos: 1 }], cantidad: 0, hacia: 'Ren' }], mover: 'antes', orden_mover: 1 },
+          };
+        }
         if ('npcs' in ((p.esquema as { properties?: object }).properties ?? {})) {
           const combate = { FUE: 15, DES: 1, CCK: 1, INT: 1, salud: 10, velocidad: 9, tenketsu: 9, sigilo: 9 };
           const jonin = { FUE: 100, DES: 60, CCK: 60, INT: 5, salud: 15, velocidad: 15, tenketsu: 15, sigilo: 10 };
@@ -580,8 +587,17 @@ describe('servidor', () => {
     expect((await enviar({ reacciones: [], acciones: [{ id: 'BUKI002R', objetos: ['Kunai'] }] })).json().motivo).toMatch(/hacia dónde/);
     expect((await enviar({ reacciones: [], acciones: [{ id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 1, y: 4 } }] })).json().motivo).toBeUndefined();
     expect(c.planPJ?.acciones).toMatchObject([{ id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 1, y: 4 } }]);
+    // Escribiendo: Haiku rellena el formulario, sin guardar nada, y su gasto se apunta al jugador.
+    const gastado = jugadores.get('jugador-1')!.gastoMicro;
+    const leido = await pedir('/combate/leer', token, 'POST', { texto: 'Me acerco y le tiro un kunai a Ren' });
+    expect(leido.json()).toMatchObject({ reacciones: [], acciones: [{ id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 0, y: 10 } }], cuando: 'antes', sinReaccion: [], orden: ['mover', 'accion0'] });
+    expect(peticionesRedactor.at(-1)).toMatchObject({ modelo: 'claude-haiku-5-5', esfuerzo: 'low' });
+    expect(jugadores.get('jugador-1')!.gastoMicro).toBe(gastado + 250);
+    expect(c.planPJ?.mover).toBeUndefined();
+    expect((await pedir('/combate/leer', token, 'POST', { texto: '  ' })).statusCode).toBe(400);
     contextoFalso = antes;
     expect((await enviar({ reacciones: [] })).statusCode).toBe(409);
+    expect((await pedir('/combate/leer', token, 'POST', { texto: 'Le ataco' })).statusCode).toBe(409);
   });
 
   it('Sesión: «Entrar a la sesión» abre la escena sin que el jugador escriba', async () => {
