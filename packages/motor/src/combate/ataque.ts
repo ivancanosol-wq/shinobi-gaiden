@@ -1018,8 +1018,12 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     let a = daño + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : 0);
     let d = defensiva ? resistenciaDe(suya) : (obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) + dañoSi(suya, "choque");
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
-    if (tieneVentajaElemental(elementoLanzada(t), elementoLanzada(suya))) a += bonoVentajaElemental(atributosEnCombate(atq));
-    if (tieneVentajaElemental(elementoLanzada(suya), elementoLanzada(t))) d += bonoVentajaElemental(atributosEnCombate(obj));
+    // Ippan No Chikara (DEFE302E): en su primer elemento, también contra ese mismo elemento.
+    const [elT, elSuya] = [elementoLanzada(t), elementoLanzada(suya)];
+    const mismo = (p: Participante) =>
+      elT !== "" && normal(elT) === normal(elSuya) && normal(p.primerElemento ?? "") === normal(elT) && reglasDe(p).some((r) => r.regla.choque?.mismoElemento);
+    if (tieneVentajaElemental(elT, elSuya) || mismo(atq)) a += bonoVentajaElemental(atributosEnCombate(atq));
+    if (tieneVentajaElemental(elSuya, elT) || mismo(obj)) d += bonoVentajaElemental(atributosEnCombate(obj));
     // Taimetsu Bunseki (UCHI303E): el jutsu que choca contra uno suyo pierde daño.
     const reduce = (p: Participante) => reglasDe(p).reduce((s, r) => s + (r.regla.choque?.reduceRival ? formulaDe(p, r.regla.choque.reduceRival) : 0), 0);
     if (!defensiva) a = Math.max(0, a - reduce(obj));

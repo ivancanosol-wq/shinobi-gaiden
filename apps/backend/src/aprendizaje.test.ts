@@ -33,7 +33,9 @@ describe('misión de aprendizaje en el backend (normas 10, 11 y 12)', () => {
     expect(o.opciones.some((x) => x.grupo === 'Árbol nuevo' && x.titulo.startsWith('Yang'))).toBe(true);
     // El clan pide maestro con Vínculo +10 y aún no hay ninguno.
     expect(o.opciones.find((x) => x.grupo === 'Rama nueva' && x.objetivo.tipo === 'rama' && x.objetivo.arbol === 'Clan Nara')?.bloqueo).toMatch(/maestro de clan/);
-    expect(o.puedeTirarElemento).toBe(true);
+    // Sin ningún elemento, el primero se elige: no hay tirada (normas 12).
+    expect(o.puedeTirarElemento).toBe(false);
+    expect(new Set(o.opciones.flatMap((x) => (x.objetivo.tipo === 'arbol' && x.objetivo.arbolTipo === 'ELEMENTO' ? [x.objetivo.nombre] : []))).size).toBe(5);
   });
 
   it('no deja empezar sin el contador ni con misión a medias', () => {
@@ -43,8 +45,9 @@ describe('misión de aprendizaje en el backend (normas 10, 11 y 12)', () => {
   });
 
   it('tira el elemento, lo ofrece como árbol nuevo y al aprobar lo apunta', async () => {
-    const e = await entradaAprendizaje(ficha, [], rutaDocs);
-    const t = tirarElementoNuevo(e, ficha.datos);
+    const conUno = { ...ficha, datos: { ...datos(), elementos: ['Katon'] } };
+    const e = await entradaAprendizaje(conUno, [], rutaDocs);
+    const t = tirarElementoNuevo(e, conUno.datos);
     if ('motivo' in t) throw new Error(t.motivo);
     const e2 = await entradaAprendizaje({ ...ficha, datos: t.datos }, [], rutaDocs);
     const doc = `elemento-${t.elemento.toLowerCase()}`;
@@ -52,9 +55,28 @@ describe('misión de aprendizaje en el backend (normas 10, 11 y 12)', () => {
     if ('motivo' in op) throw new Error(op.motivo);
     expect(op.rango).toBe('E');
     const d = await datosTrasAprender(t.datos, op.objetivo, rutaDocs);
-    expect(d.elementos).toEqual([t.elemento]);
+    expect(d.elementos).toEqual(['Katon', t.elemento]);
     expect(d.elementoPendiente).toBeNull();
     expect((d.arboles as { documento: string; compras?: number }[]).find((a) => a.documento === doc)?.compras).toBe(1);
+  });
+
+  it('elementos de cada clan (Ivan, 22-12-2026)', async () => {
+    const de = async (clan: string, aldea: string, d: object, documento = '') => {
+      const base = datos();
+      if (documento) base.arboles[1] = { arbol: `Clan ${clan}`, documento, ramas: [{ rama: 1, nivel: 0, mejoras: [] }], especialidades: [] };
+      return entradaAprendizaje({ ...ficha, clan, aldea, datos: { ...base, ...d } }, [], rutaDocs);
+    };
+    // Jiki: el elegido y luego, sin tirada, el otro.
+    expect((await de('Jiki', 'SUNA', { eleccionElemental: ['Doton'] })).situacion.eligeElemento).toEqual(['Doton']);
+    expect((await de('Jiki', 'SUNA', { eleccionElemental: ['Doton'], elementos: ['Doton'] })).situacion.eligeElemento).toEqual(['Fuuton']);
+    // Iburi: nunca Fuuton.
+    const iburi = await de('Iburi', 'IWA', { elementos: ['Katon', 'Suiton', 'Doton', 'Raiton'] });
+    expect(opcionesApp(iburi, null).puedeTirarElemento).toBe(false);
+    // Hyouji: solo las ramas de sus dos caminos (1 Raiton, 2 Suiton, 3 Katon).
+    const h = opcionesApp(await de('Hyouji', 'KUMO', { eleccionElemental: ['Raiton', 'Katon'] }, 'clan-kumo-hyouji'), null);
+    const rama = (n: number) => h.opciones.find((x) => x.objetivo.tipo === 'rama' && x.objetivo.documento === 'clan-kumo-hyouji' && x.objetivo.rama === n)?.bloqueo;
+    expect(rama(2)).toMatch(/camino Suiton/);
+    expect(rama(3)).toMatch(/maestro de clan/);
   });
 
   it('nivel de rama: pide las mejoras y las guarda con su nombre', async () => {

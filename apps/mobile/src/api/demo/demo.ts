@@ -19,6 +19,9 @@ import {
   comprobarPedido,
   especialidadesIniciales,
   opcionesAprendizaje,
+  afinidadDeClan,
+  elementosPrincipales,
+  elementosSinTirada,
   puedeTirarElemento,
   recompensaAprendizaje,
   textoObjetivo,
@@ -55,7 +58,7 @@ import type {
 type Resultado = { datos: unknown } | { codigo: number; motivo: string };
 
 const OPCIONES = datos.opcionesCreacion as unknown as OpcionesCreacion;
-type DetalleRama = { nombre: string; mejoras: { indice: number; nombre: string; nivel: string; coste: string; efecto: string }[]; especialidades: { nombre: string; descripcion: string; rama: number }[] };
+type DetalleRama = { nombre: string; mejoras: { indice: number; nombre: string; nivel: string; coste: string; efecto: string }[]; especialidades: { nombre: string; descripcion: string; rama: number }[]; camino?: string };
 const RAMAS = datos.ramas as unknown as Record<string, DetalleRama>;
 const CATALOGO = leerCatalogo(datos.objetos);
 const ALDEA_ID: Record<string, Aldea> = { konoha: 'KONOHA', kiri: 'KIRI', suna: 'SUNA', iwa: 'IWA', kumo: 'KUMO' };
@@ -97,6 +100,7 @@ function estadoInicial() {
     contador: 0,
     aprendizaje: null as { objetivo: ObjetivoMotor; titulo: string; rango: string; paso: number; abierta?: boolean } | null,
     elementoPendiente: null as string | null,
+    eleccionElemental: [] as string[],
     /** Fecha del mundo (normas 4.3); cada aprendizaje consume 30 días (normas 11). */
     fecha: { dia: 12, estacion: 'PRIMAVERA', anio: 100 } as FechaMundo,
     comprasArbol: {} as Record<string, number>,
@@ -225,6 +229,7 @@ function comprobar(b: Partial<Borrador>): ComprobacionBorrador {
   const cuantas = especialidadesIniciales((b.virtudesDefectos ?? []).some((r) => r.nombre === 'Ninja Prodigio'));
   if (Object.keys(b.especialidadesIniciales ?? {}).length !== cuantas)
     problemas.push(cuantas === 2 ? 'Con Ninja Prodigio elige 2 especialidades de academia, en árboles distintos.' : 'Elige 1 especialidad de academia.');
+  if (b.eleccionElemental?.length && !b.ramasIniciales?.Elemento) problemas.push(`Elige la rama inicial del árbol de ${b.eleccionElemental[0]}.`);
   if (problemas.length || !b.aldea || !b.clan || !atr || !b.cuerpo) return { problemas };
   const nombres = (b.virtudesDefectos ?? []).map((r) => r.nombre);
   const ryos = 1500 + (nombres.includes('Adinerado') ? 2000 : 0) - (nombres.includes('Comprador Impulsivo') ? 2000 : 0);
@@ -278,6 +283,12 @@ function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
     ramas: ramaClan ? [{ nombre: ramaClan.nombre, nivel: 0, mejoras: [] }] : [],
     especialidades: [],
   };
+  // Normas 10 y 12: empieza con el árbol del elemento elegido, con una rama a nivel 0.
+  const elemental = OPCIONES.arbolesElementales.find((a) => a.elemento === b.eleccionElemental?.[0]);
+  const ramaElemental = elemental?.ramas.find((r) => r.rama === b.ramasIniciales.Elemento);
+  const elemento: ArbolPJ[] = elemental
+    ? [{ nombre: elemental.elemento, tipo: 'ELEMENTO', base: elemental.jutsuBase.nombre, ramas: ramaElemental ? [{ nombre: ramaElemental.nombre, nivel: 0, mejoras: [] }] : [], especialidades: [] }]
+    : [];
   const resumen = comprobar(b).resumen!;
   const imagen = d.imagen ? `data:${d.imagen.tipo};base64,${d.imagen.base64}` : null;
   return {
@@ -320,8 +331,9 @@ function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
       return { bloque: bl.bloque, nombre: o?.nombre ?? 'Normal', significado: o?.significado ?? '' };
     }),
     ...rasgos(b),
-    arboles: [...academia, clan],
-    elementos: b.eleccionElemental ?? [],
+    arboles: [...academia, clan, ...elemento],
+    elementos: elemento.map((a) => a.nombre),
+    elementoElegido: null,
     tecnicasAldea: [],
     tecnicasGenerales: [],
     invocacion: null,
@@ -544,7 +556,7 @@ const docArbol = (nombre: string, documento: string, tipo: ArbolDoc['tipo']): Ar
   tipo,
   ramas: [1, 2, 3].map((rama) => {
     const d = detalle(nombre, rama);
-    return { rama, nombre: d.nombre, mejoras: d.mejoras.map((m) => m.nombre), especialidades: d.especialidades.map((e) => e.nombre) };
+    return { rama, nombre: d.nombre, mejoras: d.mejoras.map((m) => m.nombre), especialidades: d.especialidades.map((e) => e.nombre), camino: d.camino };
   }),
 });
 const documentoDe = (nombre: string) =>
@@ -564,13 +576,17 @@ const tipoDe = (nombre: string): ArbolDoc['tipo'] =>
 
 function entradaDemo(f: FichaPJ) {
   const apr = datos.aprendizaje as { pactos: string[]; aldeas: Record<string, { nombre: string; elemento: string | null }[]>; generales: { nombre: string; elemento: null }[] };
+  const afinidad = OPCIONES.aldeas.flatMap((a) => a.clanes).find((c) => c.nombre === f.clan)?.afinidad ?? 'Ninguno';
   const situacion: SituacionAprendizaje = {
     nivelPJ: f.nivel,
     clan: f.clan,
     elementos: f.elementos,
-    afinidad: ['Todos'],
+    principales: elementosPrincipales({ afinidad, eleccion: s.eleccionElemental }),
+    afinidad: afinidadDeClan(afinidad).elementos,
+    vetados: afinidadDeClan(afinidad).vetados,
+    eleccion: s.eleccionElemental,
     elementoPendiente: s.elementoPendiente,
-    eligeElemento: sinAcentos(f.clan) === 'sarutobi' ? ['Katon', 'Fuuton', 'Doton'] : [],
+    eligeElemento: elementosSinTirada({ clan: f.clan, afinidad, elementos: f.elementos, eleccion: s.eleccionElemental, pendiente: s.elementoPendiente }),
     arboles: s.arboles.map((a) => ({
       nombre: a.nombre,
       documento: documentoDe(a.nombre),
@@ -652,6 +668,7 @@ function terminarAprendizajeDemo() {
     return { nombre: x.arbol, ramas: x.ramas.map((rr) => ({ rama: rr.rama, nivel: rr.nivel, mejoras: rr.mejoras.map((m) => m.indice) })), especialidades: x.especialidades, regaladas: antes?.regaladas };
   });
   f.elementos = r.elementos;
+  if (f.elementos.length) f.elementoElegido = null;
   f.tecnicasAldea = r.tecnicasAldea;
   f.tecnicasGenerales = r.tecnicasGenerales;
   s.elementoPendiente = r.elementoPendiente ?? null;
@@ -741,6 +758,8 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     const c = comprobar(b);
     if (c.problemas.length) return { codigo: 400, motivo: c.problemas.join(' ') };
     s.ficha = crearFicha(b, d);
+    s.eleccionElemental = b.eleccionElemental ?? [];
+    s.elementoPendiente = null;
     s.arboles = [
       ...OPCIONES.arbolesAcademia.map((a) => ({
         nombre: a.arbol,
@@ -750,6 +769,7 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
         regaladas: b.especialidadesIniciales?.[a.arbol] ? 1 : 0,
       })),
       { nombre: `Clan ${b.clan}`, ramas: [{ rama: b.ramasIniciales.Clan ?? 1, nivel: 0, mejoras: [] }], especialidades: [] },
+      ...(b.eleccionElemental?.[0] ? [{ nombre: b.eleccionElemental[0], ramas: [{ rama: b.ramasIniciales.Elemento ?? 1, nivel: 0, mejoras: [] }], especialidades: [] }] : []),
     ];
     return { datos: estado() };
   }
@@ -814,7 +834,7 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
   if (ruta === '/aprendizaje/tirar-elemento' && metodo === 'POST') {
     const e = entradaDemo(s.ficha!);
     if (!puedeTirarElemento(e.situacion)) return { codigo: 409, motivo: 'Ahora no puedes tirar por un elemento nuevo (normas 12).' };
-    s.elementoPendiente = tirarElemento(e.situacion.elementos, e.situacion.afinidad);
+    s.elementoPendiente = tirarElemento(e.situacion.elementos, e.situacion.afinidad, undefined, e.situacion.vetados);
     return { datos: { elemento: s.elementoPendiente, opciones: opcionesAprendizajeDemo() } };
   }
   if (ruta === '/aprendizaje/empezar' && metodo === 'POST') {

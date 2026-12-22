@@ -1,4 +1,5 @@
 import {
+  caminoDeRama,
   calcularChakra,
   calcularVida,
   CUERPO_MAX_BASE,
@@ -119,8 +120,8 @@ export function especialidadesDeTexto(textoRama: string, rama: number): Especial
  */
 export async function textoRama(rutaDocs: string, documento: string, arbol: string, rama: number): Promise<string | null> {
   const secciones = await seccionesDe(rutaDocs, `${documento}.md`);
-  // «### Rama 1» o «### Rama 1: Invocación».
-  let candidatas = secciones.filter((s) => s.nivel === 3 && new RegExp(`^rama ${rama}(:|$)`).test(normalizar(s.titulo)));
+  // «### Rama 1», «### Rama 1: Invocación» o «### Rama 1 (camino Raiton: …)» (Hyouji).
+  let candidatas = secciones.filter((s) => s.nivel === 3 && new RegExp(`^rama ${rama}(:| \\(|$)`).test(normalizar(s.titulo)));
   const dentroDe = (titulo: (t: string) => boolean) => {
     const sec = secciones.find((s) => s.nivel === 2 && titulo(normalizar(s.titulo)));
     candidatas = sec ? candidatas.filter((s) => sec.texto.includes(s.texto)) : [];
@@ -141,6 +142,8 @@ export interface DetalleRama {
   nombre: string;
   mejoras: Mejora[];
   especialidades: EspecialidadOpcion[];
+  /** Camino elemental de la rama (Hyouji). */
+  camino?: string;
 }
 
 export async function detalleRama(rutaDocs: string, documento: string, arbol: string, rama: number): Promise<DetalleRama> {
@@ -148,7 +151,8 @@ export async function detalleRama(rutaDocs: string, documento: string, arbol: st
   if (!t) return { nombre: `Rama ${rama}`, mejoras: [], especialidades: [] };
   // La primera técnica de la rama le da nombre (normas 10).
   const nombre = /^-\s+\*\*(.+?)\*\*/m.exec(t)?.[1]?.trim() ?? `Rama ${rama}`;
-  return { nombre, mejoras: mejorasDeTexto(t), especialidades: especialidadesDeTexto(t, rama) };
+  const camino = caminoDeRama(t.split(/\r?\n/)[0] ?? '');
+  return { nombre, mejoras: mejorasDeTexto(t), especialidades: especialidadesDeTexto(t, rama), ...(camino ? { camino } : {}) };
 }
 
 /** Posiciones de las mejoras guardadas ({indice, nombre} o solo el nombre). */

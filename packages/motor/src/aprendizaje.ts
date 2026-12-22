@@ -7,11 +7,9 @@
  */
 import { mejorasAlSubirRama, nivelMaxRama, nivelMaxTecnica } from "./arboles.js";
 import { tirarDado, type Aleatorio } from "./dados.js";
+import { ELEMENTOS_BASICOS, type ElementoBasico } from "./elementos.js";
 import { rangoAprendizajeArbol, rangoAprendizajeTecnica, type RangoMision } from "./misiones.js";
 import { puedeAprenderEspecialidad, type ArbolEstado } from "./reparto.js";
-
-export const ELEMENTOS_BASICOS = ["Katon", "Suiton", "Doton", "Fuuton", "Raiton"] as const;
-export type ElementoBasico = (typeof ELEMENTOS_BASICOS)[number];
 
 /** Normas 11 (punto 5) y 16.1: el maestro obligatorio enseña con Vínculo +10 o más. */
 export const VINCULO_PARA_ENSEÑAR = 10;
@@ -39,7 +37,8 @@ export interface ArbolDoc {
   nombre: string;
   documento: string;
   tipo: TipoArbolAprendizaje;
-  ramas: { rama: number; nombre: string; mejoras: string[]; especialidades: string[] }[];
+  /** `camino`: elemento que exige la rama en su clan (Hyouji), si lo tiene. */
+  ramas: { rama: number; nombre: string; mejoras: string[]; especialidades: string[]; camino?: string | null }[];
 }
 
 export interface TecnicaSuelta {
@@ -62,14 +61,21 @@ export interface NpcParaAprender {
 export interface SituacionAprendizaje {
   nivelPJ: number;
   clan: string;
+  /** En el orden en que los aprendió. */
   elementos: string[];
-  /** Elementos de la afinidad del clan (resumen-clanes.md), o todos. */
+  /** Los que abren las técnicas elementales de aldea (normas 10.2; `elementosPrincipales`). */
+  principales?: string[];
+  /** Elementos de la afinidad del clan (resumen-clanes.md), o todos si no tiene. */
   afinidad: string[];
+  /** Elementos que su clan no puede obtener (Iburi: Fuuton). */
+  vetados?: string[];
+  /** Elementos elegidos al crear la ficha: en un clan con caminos, las ramas que puede aprender. */
+  eleccion?: string[];
   /** Familia del pacto de invocación que ya tiene (normas 11: solo uno y permanente), o null. */
   pacto?: string | null;
   /** Elemento ya tirado y aún no aprendido (normas 12: tirada al empezar). */
   elementoPendiente: string | null;
-  /** Normas 12 (Hi No Ishi, SARU101B): los Sarutobi eligen Katon, Fuuton o Doton sin tirada. */
+  /** Normas 12: los que puede aprender ya sin tirada (`elementosSinTirada`). */
   eligeElemento: string[];
   arboles: ArbolDelPJ[];
   /**
@@ -244,11 +250,14 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
     for (const r of doc.ramas) {
       const activa = a.estado.ramas.find((x) => x.rama === r.rama);
       if (!activa) {
+        // Hyouji (HYOU101B): solo los 2 caminos que eligió al crear la ficha.
+        const cerrado = r.camino && s.eleccion?.length && !s.eleccion.some((e) => norm(e) === norm(r.camino!));
         res.push({
           objetivo: { tipo: "rama", documento: a.documento, arbol: a.nombre, rama: r.rama },
           grupo: "Rama nueva",
           titulo: `${a.nombre}: rama ${r.rama} (${r.nombre})`,
           ...compra,
+          ...(cerrado ? { bloqueo: `Es el camino ${r.camino}, y tú elegiste ${s.eleccion!.join(" y ")} al crear tu ficha.` } : {}),
         });
         continue;
       }
@@ -294,6 +303,8 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
       if (actual >= 5) continue;
       const nivel = actual + 1;
       const sinElemento = t.elemento && !elementos.has(norm(t.elemento));
+      // Normas 10.2 (Ivan, 22-12-2026): las elementales de aldea, solo las de los elementos principales. Las ya aprendidas siguen subiendo.
+      const noPrincipal = t.elemento && !actual && !!s.principales && !s.principales.some((e) => norm(e) === norm(t.elemento!));
       res.push({
         objetivo: { tipo: "tecnica", clase, nombre: t.nombre, nivel },
         grupo: clase === "aldea" ? "Técnica de aldea" : "Técnica general",
@@ -302,7 +313,11 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
         maestro: null,
         // Normas 10.2 y 10.3: una variante al aprender un nivel, entre las que van «desde» ese nivel o uno menor y aún no tiene.
         ...variantesPosibles(t, nivel, tenida?.variantes ?? []),
-        bloqueo: sinElemento
+        bloqueo: noPrincipal
+          ? s.principales!.length
+            ? `De las elementales de tu aldea solo aprendes las de ${s.principales!.join(" y ")} (normas 10.2).`
+            : "Tu clan no tiene afinidad elemental: no aprendes las técnicas elementales de tu aldea (normas 10.2)."
+          : sinElemento
           ? inc.elementos
             ? `Exige ${t.elemento}, y la Incompatibilidad Elemental no deja tener elementos (normas 7).`
             : `Exige tener ${t.elemento} (normas 10.2).`
@@ -318,16 +333,16 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
 /** Normas 12: puede conseguir otro elemento básico (máximo 5) y aún no lo ha tirado. */
 export function puedeTirarElemento(s: SituacionAprendizaje): boolean {
   if (incompatibilidades(s).elementos) return false;
-  return !s.elementoPendiente && s.eligeElemento.length === 0 && ELEMENTOS_BASICOS.some((e) => !s.elementos.map(norm).includes(norm(e)));
+  return !s.elementoPendiente && s.eligeElemento.length === 0 && ELEMENTOS_BASICOS.some((e) => ![...s.elementos, ...(s.vetados ?? [])].map(norm).includes(norm(e)));
 }
 
 /**
  * Normas 12: el elemento nuevo sale de una tirada aleatoria, primero entre los
  * de la afinidad del clan que aún no tiene y, cuando los tiene todos, entre los
- * demás. Devuelve null si ya tiene los 5.
+ * demás, salvo los que su clan no puede obtener. Devuelve null si no queda ninguno.
  */
-export function tirarElemento(elementos: string[], afinidad: string[], rng?: Aleatorio): ElementoBasico | null {
-  const tiene = new Set(elementos.map(norm));
+export function tirarElemento(elementos: string[], afinidad: string[], rng?: Aleatorio, vetados: string[] = []): ElementoBasico | null {
+  const tiene = new Set([...elementos, ...vetados].map(norm));
   const faltan = ELEMENTOS_BASICOS.filter((e) => !tiene.has(norm(e)));
   if (!faltan.length) return null;
   const deAfinidad = faltan.filter((e) => afinidad.some((a) => norm(a) === norm(e) || norm(a) === "todos"));

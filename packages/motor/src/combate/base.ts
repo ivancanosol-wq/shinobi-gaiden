@@ -183,6 +183,8 @@ export interface Participante {
   rasgos?: string[];
   /** Especialidades con efecto en el motor (especialidades.ts). */
   especialidades?: string[];
+  /** Su primer elemento (normas 10.2 y 12), para Ippan No Chikara (DEFE302E). */
+  primerElemento?: string;
   /** Especialidades de un uso por combate ya gastadas (Kaiten). */
   gastadas?: string[];
   /** Normas 14: Gigante o Diminuto, mientras dure la técnica que lo da. */

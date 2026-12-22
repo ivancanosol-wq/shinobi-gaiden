@@ -156,7 +156,7 @@ function ListaMias({ ficha }: { ficha: FichaPJ }) {
       </Panel>
 
       <Panel titulo="Elementos e invocación">
-        <Dato etiqueta="Elementos" valor={ficha.elementos.length ? ficha.elementos.join(', ') : 'Ninguno todavía'} />
+        <Dato etiqueta="Elementos" valor={ficha.elementos.length ? ficha.elementos.join(', ') : ficha.elementoElegido ? `${ficha.elementoElegido}, por aprender` : 'Ninguno todavía'} />
         <Dato etiqueta="Pacto de invocación" valor={ficha.invocacion ?? 'Ninguno'} />
       </Panel>
 

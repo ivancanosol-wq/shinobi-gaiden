@@ -205,13 +205,15 @@ export interface OpcionRama extends OpcionTecnica {
   mejoras?: { indice: number; nombre: string; nivel: string; coste: string; efecto: string }[];
   /** Solo en academia: las 3 especialidades de la rama; al crear se regala una (normas 10, Ivan 8-12-2026). */
   especialidades?: OpcionTecnica[];
+  /** Camino elemental de la rama: solo se puede elegir con ese elemento (Hyouji). */
+  camino?: string;
 }
 
 export interface OpcionClan {
   nombre: string;
   afinidad: string;
-  /** Si la afinidad obliga a elegir elementos al crear la ficha (por ejemplo Hyouji). */
-  eleccionAfinidad: { cuantos: number; opciones: string[]; texto: string } | null;
+  /** Elemento que se elige al crear la ficha (normas 12); los Hyouji, 2 caminos. */
+  eleccionAfinidad: { cuantos: number; opciones: string[]; texto: string };
   jutsuBase: OpcionTecnica;
   ramas: OpcionRama[];
 }
@@ -239,6 +241,8 @@ export interface OpcionesCreacion {
   aldeas: { id: string; nombre: string; pais: string; clanes: OpcionClan[] }[];
   rasgos: OpcionRasgo[];
   arbolesAcademia: { arbol: 'Taijutsu' | 'Defensivo' | 'Bukijutsu' | 'Resistencia'; ramas: OpcionRama[] }[];
+  /** Árbol de cada elemento básico: el PJ empieza con el que elija (normas 10 y 12). */
+  arbolesElementales: { elemento: string; jutsuBase: OpcionTecnica; ramas: OpcionRama[] }[];
   puntos: { atributo: number; cuerpo: number; cuerpoBase: number; cuerpoMax: number };
 }
 
@@ -262,12 +266,13 @@ export interface Borrador {
   virtudesDefectos: { nombre: string; valor: number }[];
   atributos: Atributos;
   cuerpo: Cuerpo;
-  ramasIniciales: { Taijutsu: number; Defensivo: number; Bukijutsu: number; Resistencia: number; Clan: number };
+  /** «Elemento»: rama del árbol del primer elemento; falta con Incompatibilidad Elemental. */
+  ramasIniciales: { Taijutsu: number; Defensivo: number; Bukijutsu: number; Resistencia: number; Clan: number; Elemento?: number };
   /** Normas 10: en academia, las 2 mejoras (posición 0 a 5) del nivel 1 de la rama elegida. */
   mejorasIniciales?: Partial<Record<'Taijutsu' | 'Defensivo' | 'Bukijutsu' | 'Resistencia', number[]>>;
   /** Normas 10: especialidad gratis de academia (dos, en árboles distintos, con Ninja Prodigio). */
   especialidadesIniciales?: Partial<Record<'Taijutsu' | 'Defensivo' | 'Bukijutsu' | 'Resistencia', string>>;
-  /** Elementos elegidos si la afinidad del clan obliga a elegir. */
+  /** Primer elemento, elegido al crear (2 en los Hyouji); sin él con Incompatibilidad Elemental. */
   eleccionElemental?: string[];
   /** Normas 5.4: un origen de cada bloque. */
   origenes?: Partial<Record<BloqueOrigen, string>>;
@@ -389,6 +394,8 @@ export interface FichaPJ {
   /** Pasivas de sus árboles con los números ya calculados por el motor (backend pasivas.ts). */
   pasivas?: { arbol: string; nombre: string; id: string; efecto: string; descripcion: string; resumen?: string }[];
   elementos: string[];
+  /** Elegido al crear la ficha y aún sin aprender (normas 12). */
+  elementoElegido?: string | null;
   tecnicasAldea: TecnicaNivelPJ[];
   tecnicasGenerales: TecnicaNivelPJ[];
   invocacion: string | null;

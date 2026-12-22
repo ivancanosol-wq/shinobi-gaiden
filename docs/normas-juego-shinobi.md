@@ -287,7 +287,7 @@ Los Ryos y la EXP de cada rango los paga el motor con `terminar_mision` (`packag
 6. **Virtudes y defectos:** ver sección 7.
 7. **Extras:** espacio libre para relaciones, frases, datos narrativos, ideas futuras y los datos que obligan algunas virtudes y defectos (sentido aumentado, alergia, fobia, adicción, etc.).
 
-La ficha se crea con **formularios** (`app.md`, sección 3): el jugador elige aldea, clan, orígenes, virtudes y defectos, puntos y ramas, y rellena sus datos básicos, un par de rasgos de personalidad y, si quiere, su imagen. Al final, Claude escribe el perfil (psicología, apariencia, historia y extras) y, si no hay imagen, un retrato sencillo.
+La ficha se crea con **formularios** (`app.md`, sección 3): el jugador elige aldea, clan, orígenes, virtudes y defectos, elemento (sección 12) y ramas, y rellena sus datos básicos, un par de rasgos de personalidad y, si quiere, su imagen. Al final, Claude escribe el perfil (psicología, apariencia, historia y extras) y, si no hay imagen, un retrato sencillo.
 
 ### 5.2 Clanes disponibles
 
@@ -506,7 +506,7 @@ Los jutsus usan fórmulas como [MFUEx2]. Los efectos de la misma categoría se s
 - Al crear la ficha se elige **al menos una virtud y un defecto**.
 - Las elegidas al crear la ficha **no se pueden cambiar**.
 - Se pueden ganar o perder por la historia (por ejemplo, la amputación de un brazo).
-- En combate, el motor aplica Instinto de Supervivencia y Voluntad Vacilante (`packages/motor/src/combate.ts`): con menos del 20 % de Vida cambia los atributos y rechaza las técnicas con daño. También aplica Nunca Eludir al huir (`huir_o_respirar`). Fuera de combate, al crear la ficha y en el aprendizaje, aplica Incompatibilidad Elemental (no deja elegir los clanes que requieren elementos: Hyouji, Jiki, Pakura y Sarutobi; ni tirar elementos) e Incompatibilidad Yin y Yang. Los efectos de las demás los aplica Claude.
+- En combate, el motor aplica Instinto de Supervivencia y Voluntad Vacilante (`packages/motor/src/combate.ts`): con menos del 20 % de Vida cambia los atributos y rechaza las técnicas con daño. También aplica Nunca Eludir al huir (`huir_o_respirar`). Fuera de combate, al crear la ficha y en el aprendizaje, aplica Incompatibilidad Elemental (no deja elegir los clanes que requieren elementos: Hyouji, Jiki, Pakura y Sarutobi; ni tirar elementos) e Incompatibilidad Yin y Yang. Con ese defecto tampoco se elige elemento al crear la ficha (12). Los efectos de las demás los aplica Claude.
 
 ### Virtudes (26)
 
@@ -759,7 +759,7 @@ Claude elige el alcance y la gravedad (leve, media o grave) del acto; los puntos
 - Cada **3 niveles acumulados** en el árbol se desbloquea una **especialidad** (máximo 3 por árbol, con 9 niveles en total). Desbloquearla no la da: se aprende con una misión de aprendizaje (sección 11), eligiéndola entre las de una rama activa. Las únicas especialidades gratis son las de la creación (abajo), que se suman a las desbloqueadas sin pasar del máximo de 3 ni del tope por nivel de la tabla.
 - **Cómo se consigue un árbol y se avanza en él:** no se compran. Todo se aprende con **misiones de aprendizaje** (sección 11): una para obtener el árbol (recibes su jutsu base y una rama activa con su jutsu base de rama), y otra por cada rama nueva, por cada nivel de rama y por cada especialidad desbloqueada que quieras comprar. Los niveles gratis que da subir de nivel (sección 8.1) no necesitan misión.
 - **Sin límite de árboles ni de técnicas:** el PJ puede aprender todos los árboles y técnicas que quiera. El ritmo lo marcan las misiones de aprendizaje: una después de cada 3 misiones normales (sección 11).
-- **Árboles iniciales:** los de Taijutsu, Defensa, Bukijutsu, Resistencia y el de clan se tienen desde el principio, cada uno con su jutsu base. En los cuatro de academia se conocen además las técnicas de sus tres ramas (sección 13.4), y al crear la ficha se elige en cada uno una rama, que empieza a nivel 1 con 2 de sus 6 mejoras. Además se elige **gratis una especialidad** de una de esas cuatro ramas (con Ninja Prodigio, dos, de árboles distintos; sección 7). En el de clan se elige una rama, que empieza activa a nivel 0. Las especialidades llegan después, cada 3 niveles acumulados en el árbol. De clan, solo el propio, más las ramas de un ojo trasplantado (sección 5.2).
+- **Árboles iniciales:** los de Taijutsu, Defensa, Bukijutsu, Resistencia, el de clan y el del elemento elegido (salvo con Incompatibilidad Elemental) se tienen desde el principio, cada uno con su jutsu base. En los cuatro de academia se conocen además las técnicas de sus tres ramas (sección 13.4), y al crear la ficha se elige en cada uno una rama, que empieza a nivel 1 con 2 de sus 6 mejoras. Además se elige **gratis una especialidad** de una de esas cuatro ramas (con Ninja Prodigio, dos, de árboles distintos; sección 7). En el de clan se elige una rama, que empieza activa a nivel 0, y lo mismo en el del elemento elegido al crear la ficha (sección 12). Las especialidades llegan después, cada 3 niveles acumulados en el árbol. De clan, solo el propio, más las ramas de un ojo trasplantado (sección 5.2).
 - **Tope según el nivel del personaje:** el nivel del PJ limita hasta dónde puede llegar en cada árbol y en cada técnica. Vale igual para los NPC.
 
 | Nivel del PJ | 1 a 4 | 5 a 9 | 10 a 14 | 15 a 20 |
@@ -785,9 +785,9 @@ En el PJ, estos topes los comprueba el motor al repartir, al aprender y al usar 
 ### 10.2 Técnicas de aldea
 
 - **Qué son:** técnicas únicas de la aldea, **sin árbol**: cada una es **una sola técnica** con niveles 1–5 y variantes.
-- **Cada una de las cinco aldeas** (Konoha, Kiri, Suna, Iwa y Kumo) tiene técnicas de **Ninjutsu, Genjutsu, Taijutsu y de cada elemento básico** (Katon, Suiton, Doton, Fuuton y Raiton). Los elementales exigen tener ese elemento (sección 12).
+- **Cada una de las cinco aldeas** (Konoha, Kiri, Suna, Iwa y Kumo) tiene técnicas de **Ninjutsu, Genjutsu, Taijutsu y de cada elemento básico** (Katon, Suiton, Doton, Fuuton y Raiton). Las elementales, solo las de sus **elementos principales** (sección 12): las de los demás elementos no se pueden aprender.
 - **Puede acceder cualquier persona de esa aldea:** son de la aldea, no de un clan; el PJ solo aprende las de **su** aldea. Excepciones: el Sharingan de los Uchiha y el Kioku Tansa No Jutsu de los Yamanaka permiten obtener técnicas de otras aldeas (`clan-konoha-uchiha.md` y `clan-konoha-yamanaka.md`).
-- **Sin límite:** el PJ puede aprender todas las de su aldea que quiera (las elementales, si tiene el elemento).
+- **Sin límite:** el PJ puede aprender todas las de su aldea que quiera (las elementales, solo las de sus elementos principales).
 - Se aprenden con **misiones de aprendizaje** (sección 11), sin maestro.
 - Son independientes del clan: un PJ puede tener las técnicas de su clan y las de su aldea.
 - **Dónde están:** las 40 técnicas (8 por aldea) están en `tecnicas-aldeas.md`.
@@ -815,7 +815,11 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 ## 12. Elementos
 
 - **Elementos básicos:** Katon (fuego), Suiton (agua), Doton (tierra), Fuuton (viento) y Raiton (rayo). Un personaje puede tener como máximo los 5.
-- **Cómo se consigue un elemento:** con una misión de aprendizaje (sección 11) que da el árbol de ese elemento. El elemento sale de una **tirada aleatoria** del motor antes de empezarla (`packages/motor/src/aprendizaje.ts`): primero entre los de la afinidad del clan (`resumen-clanes.md`), hasta completarlos; después, entre los demás. No hace falta maestro. Cada elemento nuevo se consigue igual.
+- **Primer elemento:** se elige al crear la ficha entre los de la afinidad del clan (entre todos, si no tiene), salvo con el defecto Incompatibilidad Elemental, que no deja tener ninguno. El PJ **empieza ya con él**: tiene su árbol, con el jutsu base y una rama elegida, activa a nivel 0. Los Hyouji eligen dos (sus caminos): empiezan con el primero y el otro lo aprenden después.
+- **Elementos principales:** los de la afinidad del clan (por ejemplo, Suiton y Fuuton en los Yuki); en los Hyouji, sus dos caminos; en los Iburi, todos menos Fuuton. Un clan con afinidad «Ninguno» no tiene principales: todos los elementos que consiga son secundarios.
+- **Qué abre cada elemento:** un principal, al aprenderlo, su árbol elemental y las técnicas de ese elemento de la aldea (10.2). Un secundario, solo su árbol elemental. Las ramas del clan se aprenden siempre, sean del elemento que sean; en los Hyouji, solo las de sus dos caminos.
+- **Cómo se consigue un elemento:** con una misión de aprendizaje (sección 11) que da el árbol de ese elemento. No hace falta maestro. Desde el segundo, sale de una **tirada aleatoria** del motor antes de empezar la misión (`packages/motor/src/aprendizaje.ts` y `elementos.ts`): primero entre los de la afinidad del clan (`resumen-clanes.md`), hasta completarlos; después, entre los demás.
+- **Clanes con elementos propios, sin tirada:** Jiki (Fuuton y Doton) y Pakura (Katon y Fuuton) eligen uno de los dos y el segundo es el otro; el segundo de los Hyouji es su otro camino; el primero de los Jinsoku es Raiton; los Sarutobi eligen entre Katon, Fuuton y Doton mientras les falte alguno. Los Iburi nunca obtienen Fuuton.
 - **Kekkei Genkai y Kekkei Tōta:** son árboles de clan (por ejemplo, el Hyōton de los Yuki). Un Kekkei Genkai combina 2 elementos y un Kekkei Tōta, 3.
 - **Yin** (espiritual y mental) y **Yang** (físico y vital) se aprenden como cualquier otro árbol y no cuentan entre los 5 elementos. Tener afinidad Yin o Yang es tener ese árbol.
 - **Ventaja elemental:** Katon > Fuuton > Raiton > Doton > Suiton > Katon. Un Kekkei Genkai tiene ventaja sobre los elementos que lo componen; un Kekkei Tōta es superior a los básicos y a los Kekkei Genkai.
@@ -1230,6 +1234,8 @@ Decisión del 21 de diciembre (Chi No Meiyaku / Kuroyuketsu, SPMU302E, aprobada 
 Decisión del 21 de diciembre (Empuje, 14): el Empuje para contra un obstáculo sólido y hace de daño los metros que faltaban (Ivan); empuja también tras romper el Bloqueo y al ganar el choque (Claude).
 
 Decisión del 21 de diciembre (Gamaguchi Shibari, INGA203E, aprobada por Ivan): el motor la aplica. Mientras se mantiene, la carne es una zona de 10 m de radio alrededor de donde la pone (`centro`; si no, donde está el usuario), que el mapa enseña. Al cerrar cada turno, a cada rival dentro le hace [MCCKx1] de Daño y −1 de Velocidad, que se suma mientras siga dentro (si sale, cuenta de cero y recupera esa Velocidad); al cuarto turno seguido queda encerrado: no se mueve ni ataca a nadie, y sale golpeando la carne ([MCCKx40] de Resistencia) con sus ofensivas (`huir_o_respirar` «romper_encierro»). En una cueva nace cerrada y encierra ya a quien esté dentro. Al usuario y a su bando no les afecta.
+
+Decisión del 22 de diciembre (elemento principal): el PJ empieza con el árbol de un elemento, que elige al crear la ficha entre los de la afinidad del clan (sin él, con Incompatibilidad Elemental); los de esa afinidad son los principales. Los 25 clanes con «Todos» pasan a «Ninguno»: sin principales, y eligen el primero entre todos; los Iburi siguen con «Todos, excepto Fuuton». Los principales abren su árbol y las técnicas elementales de la aldea; los demás, solo su árbol (10.2 y 12). El motor aplica los elementos propios de Jiki, Pakura, Hyouji, Jinsoku, Sarutobi e Iburi, y la ventaja de Ippan No Chikara contra el mismo elemento en los choques.
 
 Decisión del 22 de diciembre (críticos, Ivan): un 20 en 1d20 es un crítico, del PJ o de un NPC. Ataques: el golpe que llega al cuerpo tira 1d20 y con un 20 hace +50 % del daño que entra; Enjō Nōryoku ciega con ese mismo dado (13.1). Iniciativa: una acción más en su primer turno (13.1). Sigilo: +5 al resultado, y el 20 del que busca ya no detecta siempre (13.6). Pruebas fuera de combate: lo logra y se narra como algo muy bien hecho (4.5). Las tiradas de inicio de misión (Despistado, Traicionable) no tienen crítico. No es la Intensidad «crítica» de los efectos (14).
 

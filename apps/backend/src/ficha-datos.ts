@@ -65,6 +65,8 @@ export interface FichaParaApp {
   pasivas: PasivaPJ[];
   arboles: { nombre: string; tipo: TipoArbol; base: string; ramas: { nombre: string; nivel: number; mejoras: string[] }[]; especialidades: string[] }[];
   elementos: string[];
+  /** Elegido al crear la ficha y aún sin aprender (normas 12). */
+  elementoElegido: string | null;
   tecnicasAldea: { nombre: string; nivel: number }[];
   tecnicasGenerales: { nombre: string; nivel: number }[];
   invocacion: string | null;
@@ -338,6 +340,7 @@ export async function fichaParaApp(
     arboles,
     pasivas: await pasivasDelPJ(ficha, rutaDocs),
     elementos: lista(datos.elementos).map(cadena).filter(Boolean),
+    elementoElegido: lista(datos.elementos).length ? null : cadena(lista(datos.eleccionElemental)[0]) || null,
     tecnicasAldea: tecnicasNivel(datos.tecnicasAldea),
     tecnicasGenerales: tecnicasNivel(datos.tecnicasGenerales),
     invocacion: cadena(datos.invocacion) || arboles.find((a) => a.tipo === 'INVOCACION')?.nombre || null,

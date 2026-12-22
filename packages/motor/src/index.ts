@@ -16,6 +16,7 @@ export * from "./combate.js";
 export * from "./lecturas.js";
 export * from "./alcances.js";
 export * from "./cortes.js";
+export * from "./elementos.js";
 export * from "./aprendizaje.js";
 export * from "./sueltas.js";
 export * from "./calendario";

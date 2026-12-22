@@ -1,4 +1,7 @@
 import {
+  afinidadDeClan,
+  elementosPrincipales,
+  elementosSinTirada,
   aplicarAprendizaje,
   comprobarPedido,
   nivelPorExp,
@@ -72,7 +75,7 @@ async function arbolDoc(rutaDocs: string, documento: string, nombre: string): Pr
   const ramas = [];
   for (const rama of [1, 2, 3]) {
     const d = await detalleRama(rutaDocs, documento, nombre, rama);
-    ramas.push({ rama, nombre: d.nombre, mejoras: d.mejoras.map((m) => m.nombre), especialidades: d.especialidades.map((e) => e.nombre) });
+    ramas.push({ rama, nombre: d.nombre, mejoras: d.mejoras.map((m) => m.nombre), especialidades: d.especialidades.map((e) => e.nombre), ...(d.camino ? { camino: d.camino } : {}) });
   }
   const arbol: ArbolDoc = { nombre, documento, tipo: tipoDeArbol(documento), ramas };
   cacheArboles.set(clave, arbol);
@@ -119,13 +122,11 @@ export async function familiasDeInvocacion(rutaDocs: string): Promise<string[]> 
     .filter(Boolean);
 }
 
-/** Elementos de la afinidad del clan (resumen-clanes.md): «Katon, Doton» o «Todos». */
-async function afinidadDelClan(rutaDocs: string, clan: string): Promise<string[]> {
+/** Afinidad elemental del clan, tal cual en resumen-clanes.md: «Katon, Doton», «Ninguno»… */
+async function afinidadDelClan(rutaDocs: string, clan: string): Promise<string> {
   const op = await opcionesCreacion(rutaDocs);
   const c = op.aldeas.flatMap((a) => a.clanes).find((x) => normalizar(x.nombre) === normalizar(clan));
-  if (!c) return ['Todos'];
-  if (/todos/i.test(c.afinidad)) return ['Todos'];
-  return ELEMENTOS.filter((e) => normalizar(c.afinidad).replace(/fu?uton/g, 'fuuton').includes(normalizar(e)));
+  return c?.afinidad ?? 'Ninguno';
 }
 
 export interface FichaParaAprendizaje {
@@ -174,15 +175,21 @@ export async function entradaAprendizaje(ficha: FichaParaAprendizaje, npcs: NpcS
     lista(v)
       .map((t) => ({ nombre: cadena(t), nivel: entero(obj(t).nivel) || 1, variantes: lista(obj(t).variantes).map(cadena).filter(Boolean) }))
       .filter((t) => t.nombre);
+  const afinidad = await afinidadDelClan(rutaDocs, ficha.clan);
+  const elementos = lista(datos.elementos).map(cadena).filter(Boolean);
+  const eleccion = lista(datos.eleccionElemental).map(cadena).filter(Boolean);
+  const elementoPendiente = cadena(datos.elementoPendiente) || null;
   const situacion: SituacionAprendizaje = {
     nivelPJ: nivelPorExp(ficha.exp),
     clan: ficha.clan,
-    elementos: lista(datos.elementos).map(cadena).filter(Boolean),
-    afinidad: await afinidadDelClan(rutaDocs, ficha.clan),
-    elementoPendiente: cadena(datos.elementoPendiente) || null,
+    elementos,
+    principales: elementosPrincipales({ afinidad, eleccion }),
+    afinidad: afinidadDeClan(afinidad).elementos,
+    vetados: afinidadDeClan(afinidad).vetados,
+    eleccion,
+    elementoPendiente,
     pacto,
-    // Normas 12 (Hi No Ishi, SARU101B): los Sarutobi eligen Katon, Fuuton o Doton sin tirada.
-    eligeElemento: normalizar(ficha.clan) === 'sarutobi' ? ['Katon', 'Fuuton', 'Doton'] : [],
+    eligeElemento: elementosSinTirada({ clan: ficha.clan, afinidad, elementos, eleccion, pendiente: elementoPendiente }),
     arboles,
     defectos: leerRasgos(ficha.datos).filter((r) => r.valor < 0).map((r) => r.nombre),
     tecnicasAldea: nivelDe(datos.tecnicasAldea),
@@ -234,8 +241,8 @@ export function opcionesApp(e: EntradaAprendizaje, motivo: string | null): Opcio
 /** Normas 12: tirada del elemento nuevo; se guarda en la ficha hasta aprenderlo. */
 export function tirarElementoNuevo(e: EntradaAprendizaje, datos: unknown): { elemento: string; datos: Objeto } | { motivo: string } {
   if (!puedeTirarElemento(e.situacion)) return { motivo: 'Ahora no puedes tirar por un elemento nuevo (normas 12).' };
-  const elemento = tirarElemento(e.situacion.elementos, e.situacion.afinidad);
-  if (!elemento) return { motivo: 'Ya tienes los 5 elementos (normas 12).' };
+  const elemento = tirarElemento(e.situacion.elementos, e.situacion.afinidad, undefined, e.situacion.vetados);
+  if (!elemento) return { motivo: 'Ya tienes todos los elementos que puedes aprender (normas 12).' };
   return { elemento, datos: { ...obj(datos), elementoPendiente: elemento } };
 }
 

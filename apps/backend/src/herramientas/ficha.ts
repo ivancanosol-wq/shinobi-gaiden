@@ -18,9 +18,10 @@ import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { Datos, FichaNueva } from '../datos.js';
 import { buscarSeccion, normalizar, seccionesDe } from '../documentos.js';
 import { especialidadesAcademia, mejorasAcademia } from '../mejoras.js';
-import { eleccionAfinidadDe, problemasDeEleccion, type EleccionAfinidad } from '../afinidad.js';
+import { eleccionAfinidadDe, eleccionCompleta, problemasDeEleccion, type EleccionAfinidad } from '../afinidad.js';
 import { origenesDe, problemasDeOrigenes, type Bloque, type Origen } from '../origenes.js';
 import { catalogoRasgos, problemasDeRasgos, type RasgoElegido } from '../rasgos.js';
+import { detalleRama } from '../reparto.js';
 
 /**
  * Ficha del PJ al terminar la creación (app.md 3; normas 5).
@@ -47,6 +48,8 @@ export interface RamasIniciales {
   Bukijutsu: number;
   Resistencia: number;
   Clan: number;
+  /** Árbol del primer elemento (normas 10 y 12); falta con Incompatibilidad Elemental. */
+  Elemento?: number;
 }
 
 /** Parte mecánica, elegida en formularios. */
@@ -56,7 +59,7 @@ export interface Borrador {
   virtudesDefectos: RasgoElegido[];
   atributos: Atributos;
   cuerpo: Cuerpo;
-  /** Rama inicial (1 a 3) de cada árbol de academia y del árbol del clan. */
+  /** Rama inicial (1 a 3) de cada árbol de academia, del árbol del clan y del primer elemento. */
   ramasIniciales: RamasIniciales;
   /** Normas 10: en academia, las 2 mejoras (posición 0 a 5) del nivel 1 de la rama elegida. */
   mejorasIniciales?: Partial<Record<(typeof ARBOLES_ACADEMIA)[number], number[]>>;
@@ -67,7 +70,7 @@ export interface Borrador {
   especialidadesIniciales?: Partial<Record<(typeof ARBOLES_ACADEMIA)[number], string>>;
   /** Normas 5.4: un origen de cada bloque (Familia, Infancia, Academia, Marca del pasado, Vínculo). */
   origenes?: Partial<Record<Bloque, string>>;
-  /** Elementos elegidos cuando la afinidad del clan obliga a elegir (por ejemplo Hyouji). */
+  /** Elemento con el que empieza, entre los de la afinidad del clan (normas 12); los Hyouji, sus 2 caminos (empiezan con el primero). */
   eleccionElemental?: string[];
 }
 
@@ -91,6 +94,8 @@ export type EntradaFicha = Borrador & DatosPersonales;
 
 /** Lo que el motor calcula del borrador: lo que verá el jugador antes del chat. */
 export interface ResumenBorrador {
+  /** Normas 12: elemento elegido (2 en los Hyouji); vacío con Incompatibilidad Elemental. */
+  eleccionElemental: string[];
   /** Normas 5.4: los cinco orígenes elegidos, con su gancho (solo para Claude). */
   origenes: Origen[];
   /** Ramas activas definitivas (en academia, la de la especialidad elegida). */
@@ -161,7 +166,7 @@ export async function comprobarBorrador(
   // Normas 5.1 y 5.2: aldea y clan de esa aldea.
   const aldea = normalizar(String(b.aldea ?? '')) as keyof typeof ALDEAS;
   let clan = String(b.clan ?? '').trim();
-  let eleccion: EleccionAfinidad | null = null;
+  let elegidos: string[] = [];
   const documentoClan = `clan-${aldea}-${normalizar(clan).replace(/\s+/g, '')}`;
   if (!(aldea in ALDEAS)) {
     p.push('La aldea debe ser Konoha, Kiri, Suna, Iwa o Kumo (normas 5.1)');
@@ -171,10 +176,16 @@ export async function comprobarBorrador(
     const s = buscarSeccion(await seccionesDe(rutaDocs, 'resumen-clanes.md'), clan);
     if (s) {
       clan = s.titulo;
-      // Resumen de clanes y normas 12: algunos clanes obligan a elegir elementos.
+      // Normas 12 (Ivan, 22-12-2026): el PJ empieza con el elemento que elige al crear, salvo con Incompatibilidad Elemental.
       const linea = s.texto.split(/\r?\n/).find((l) => l.includes('Afinidad elemental')) ?? '';
-      eleccion = eleccionAfinidadDe(linea.replace(/^.*Afinidad elemental:\*\*\s*/, ''));
-      p.push(...problemasDeEleccion(eleccion, b.eleccionElemental, clan));
+      const eleccion: EleccionAfinidad = eleccionAfinidadDe(linea.replace(/^.*Afinidad elemental:\*\*\s*/, ''));
+      const sinElementos = (Array.isArray(b.virtudesDefectos) ? b.virtudesDefectos : []).some((x) => normalizar(x.nombre) === 'incompatibilidad elemental');
+      if (!sinElementos) {
+        p.push(...problemasDeEleccion(eleccion, b.eleccionElemental, clan));
+        elegidos = eleccionCompleta(eleccion, b.eleccionElemental);
+        const camino = (await detalleRama(rutaDocs, documentoClan, clan, Number(b.ramasIniciales?.Clan))).camino;
+        if (camino && !elegidos.includes(camino)) p.push(`La rama de clan elegida es el camino ${camino}, y has elegido ${elegidos.join(' y ')} (normas 12)`);
+      }
     }
   }
 
@@ -260,11 +271,16 @@ export async function comprobarBorrador(
     }
   }
 
+  // Normas 10 y 12: el árbol del primer elemento empieza con una rama a nivel 0, como el del clan.
+  if (!elegidos.length) delete ramas.Elemento;
+  else if (![1, 2, 3].includes(Number(ramas.Elemento))) p.push(`Elige la rama inicial (1, 2 o 3) del árbol de ${elegidos[0]} (normas 10)`);
+
   if (p.length) return { problemas: p };
   return {
     problemas: [],
     resumen: {
       origenes,
+      eleccionElemental: elegidos,
       ramas,
       mejoras: mejorasElegidas,
       especialidades: especialidadesElegidas,
@@ -315,6 +331,7 @@ export async function comprobarFicha(
   const catalogo = await catalogoRasgos(rutaDocs);
   const svg = e.avatarSvg?.trim() ?? '';
   const ramas = resumen.ramas;
+  const elemento = resumen.eleccionElemental[0];
   return {
     problemas: [],
     ficha: {
@@ -343,7 +360,7 @@ export async function comprobarFicha(
         // Normas 5.4: el gancho va en la ficha para Claude; la app solo ve nombre y significado.
         origenes: resumen.origenes.map((o) => ({ bloque: o.bloque, nombre: o.nombre, significado: o.significado, gancho: o.gancho })),
         rangosRecorridos: ['Academia'],
-        ...(e.eleccionElemental?.length ? { eleccionElemental: e.eleccionElemental } : {}),
+        ...(resumen.eleccionElemental.length ? { eleccionElemental: resumen.eleccionElemental } : {}),
         arboles: [
           ...ARBOLES_ACADEMIA.map((a) => ({
             arbol: a,
@@ -362,8 +379,12 @@ export async function comprobarFicha(
             ramas: [{ rama: ramas.Clan, nivel: 0, mejoras: [] }],
             especialidades: [],
           },
+          // Normas 10 y 12 (Ivan, 22-12-2026): empieza con el árbol del elemento elegido.
+          ...(elemento
+            ? [{ arbol: elemento, documento: `elemento-${normalizar(elemento)}`, ramas: [{ rama: ramas.Elemento!, nivel: 0, mejoras: [] }], especialidades: [] }]
+            : []),
         ],
-        elementos: [],
+        elementos: elemento ? [elemento] : [],
         tecnicasAldea: [],
         tecnicasGenerales: [],
         inventario: Array.isArray(e.inventario) ? e.inventario.filter(tieneTexto) : [],

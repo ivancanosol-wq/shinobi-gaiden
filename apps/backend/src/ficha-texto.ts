@@ -60,6 +60,15 @@ function texto(valor: unknown): string {
 
 
 /** «- Taijutsu: rama 2 (nivel 0)», una línea por árbol (normas 10). */
+/** Los aprendidos; si aún no hay ninguno, el elegido al crear (normas 12). */
+function textoElementos(datos: Record<string, unknown>): string {
+  const lista = (v: unknown) => (Array.isArray(v) ? v.map(texto).filter(Boolean) : []);
+  const aprendidos = lista(datos.elementos);
+  if (aprendidos.length) return aprendidos.join(', ');
+  const elegido = lista(datos.eleccionElemental)[0];
+  return elegido ? `ninguno todavía (elegido para aprender primero: ${elegido})` : '';
+}
+
 function textoArboles(valor: unknown): string {
   if (!Array.isArray(valor) || valor.length === 0) return '- ';
   return valor
@@ -126,7 +135,7 @@ export function textoFicha(ficha: FichaParaTexto, fecha: FechaMundo): string {
     'ÁRBOLES DE HABILIDAD',
     textoArboles(datos.arboles),
     '',
-    `ELEMENTOS: ${texto(datos.elementos)}`,
+    `ELEMENTOS: ${textoElementos(datos)}`,
     `TÉCNICAS DE ALDEA: ${texto(datos.tecnicasAldea)}`,
     `TÉCNICAS GENERALES: ${texto(datos.tecnicasGenerales)}`,
     `INVENTARIO: ${texto(datos.inventario)}`,
