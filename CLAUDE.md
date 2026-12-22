@@ -148,8 +148,8 @@ necesita; usa caché de prompt para la parte fija (normas y técnicas).
   (`especialidadesPermitidas` del motor). Las que desbloquean los niveles no se dan al
   repartir: se aprenden en misión de aprendizaje (`puedeAprenderEspecialidad`).
 - Elemento principal (decisión del usuario, 22-12-2026; `packages/motor/src/elementos.ts`): se elige
-  al crear la ficha (paso «Elemento», `datos.eleccionElemental`) salvo con Incompatibilidad Elemental y
-  se aprende después sin tirada; los principales (`elementosPrincipales`: los de la
+  al crear la ficha (paso «Elemento», `datos.eleccionElemental`) salvo con Incompatibilidad Elemental y el PJ
+  empieza con su árbol (jutsu base y una rama, `ramasIniciales.Elemento`, a nivel 0; los Hyouji, con el primero de sus dos caminos); los principales (`elementosPrincipales`: los de la
   afinidad del clan; ninguno si dice «Ninguno») son los únicos que abren las técnicas elementales de aldea. `elementosSinTirada` lleva los elementos propios de cada clan; las ramas con
   camino (Hyouji) exigen haber elegido ese elemento (`caminoDeRama`).
 - Fracaso en misión de aprendizaje: sin EXP ni Ryos, vuelve a empezar y el

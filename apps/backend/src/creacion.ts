@@ -1,4 +1,4 @@
-import { caminoDeRama, premioDeNivel, CUERPO_BASE, CUERPO_MAX_BASE } from '@shinobi/motor';
+import { caminoDeRama, premioDeNivel, CUERPO_BASE, CUERPO_MAX_BASE, ELEMENTOS_BASICOS } from '@shinobi/motor';
 
 import { eleccionAfinidadDe, type EleccionAfinidad } from './afinidad.js';
 import { normalizar, seccionesDe, tecnicasDe, type Tecnica } from './documentos.js';
@@ -51,6 +51,8 @@ export interface OpcionesCreacion {
   aldeas: { id: string; nombre: string; pais: string; clanes: OpcionClan[] }[];
   rasgos: { nombre: string; valor: number; tipo: 'virtud' | 'defecto'; efecto: string; incompatibles: string[]; clanesIncompatibles: string[] }[];
   arbolesAcademia: { arbol: string; ramas: OpcionRama[] }[];
+  /** Árbol de cada elemento básico: el PJ empieza con el que elija (normas 10 y 12). */
+  arbolesElementales: { elemento: string; jutsuBase: OpcionTecnica; ramas: OpcionRama[] }[];
   puntos: { atributo: number; cuerpo: number; cuerpoBase: number; cuerpoMax: number };
 }
 
@@ -159,6 +161,14 @@ export async function opcionesCreacion(rutaDocs: string): Promise<OpcionesCreaci
     })),
   );
 
+  const arbolesElementales = await Promise.all(
+    ELEMENTOS_BASICOS.map(async (elemento) => {
+      const archivo = `elemento-${normalizar(elemento)}.md`;
+      const { base, ramas } = arbolDe(tecnicasDe(archivo, await leerDoc(rutaDocs, archivo)), '');
+      return { elemento, jutsuBase: base ?? { nombre: '', meta: '', descripcion: '', efecto: '' }, ramas };
+    }),
+  );
+
   const catalogo = await catalogoRasgos(rutaDocs);
   const rasgos = [...catalogo.values()].map((r) => ({
     nombre: r.nombre,
@@ -181,6 +191,7 @@ export async function opcionesCreacion(rutaDocs: string): Promise<OpcionesCreaci
     aldeas,
     rasgos,
     arbolesAcademia,
+    arbolesElementales,
     puntos: { atributo: premio.puntosAtributo, cuerpo: premio.puntosCuerpo, cuerpoBase: CUERPO_BASE, cuerpoMax: CUERPO_MAX_BASE },
   };
   return cache;
@@ -201,13 +212,15 @@ export function textoBorrador(b: Borrador, r: ResumenBorrador, opciones: Opcione
       return `${a.arbol}: ${rama?.nombre} a nivel 1${nombres ? ` (${nombres})` : ''}${esp ? `, con la especialidad ${esp}` : ''}`;
     })
     .join('; ');
-  const eleccion = b.eleccionElemental?.length ? ` Elemento elegido (aún por aprender): ${b.eleccionElemental.join(' y ')}.` : '';
+  const [elemento, segundo] = r.eleccionElemental;
+  const ramaElemento = opciones.arbolesElementales.find((x) => x.elemento === elemento)?.ramas.find((x) => x.rama === r.ramas.Elemento);
+  const eleccion = elemento ? ` Elemento que ya domina: ${elemento}.${segundo ? ` Segundo camino, aún por aprender: ${segundo}.` : ''}` : ' Sin elementos.';
   return [
     `Aldea: ${aldea?.nombre ?? b.aldea} (${aldea?.pais ?? ''}). Clan: ${r.clan}${clan ? ` (afinidad: ${clan.afinidad})` : ''}.${eleccion}`,
     `Virtudes y defectos: ${rasgos}.`,
     `Atributos: FUE ${r.atributos.FUE}, DES ${r.atributos.DES}, CCK ${r.atributos.CCK}, INT ${r.atributos.INT}.`,
     `Cuerpo: Salud ${b.cuerpo.salud}, Velocidad ${b.cuerpo.velocidad}, Tenketsu ${b.cuerpo.tenketsu}, Sigilo ${b.cuerpo.sigilo}.`,
     `Vida ${r.vida}, Chakra ${r.chakra}, Ryos ${r.ryos}, Bingo ${r.bingo}.`,
-    `Ramas activas: ${ramasAcademia}; clan: ${ramaClan?.nombre ?? `rama ${b.ramasIniciales.Clan}`}. Conoce además todas las técnicas de las ramas de academia.`,
+    `Ramas activas: ${ramasAcademia}; clan: ${ramaClan?.nombre ?? `rama ${b.ramasIniciales.Clan}`}${elemento ? `; ${elemento}: ${ramaElemento?.nombre ?? `rama ${r.ramas.Elemento}`}` : ''}. Conoce además todas las técnicas de las ramas de academia.`,
   ].join('\n');
 }

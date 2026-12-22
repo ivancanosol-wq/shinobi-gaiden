@@ -48,6 +48,8 @@ export interface RamasIniciales {
   Bukijutsu: number;
   Resistencia: number;
   Clan: number;
+  /** Árbol del primer elemento (normas 10 y 12); falta con Incompatibilidad Elemental. */
+  Elemento?: number;
 }
 
 /** Parte mecánica, elegida en formularios. */
@@ -57,7 +59,7 @@ export interface Borrador {
   virtudesDefectos: RasgoElegido[];
   atributos: Atributos;
   cuerpo: Cuerpo;
-  /** Rama inicial (1 a 3) de cada árbol de academia y del árbol del clan. */
+  /** Rama inicial (1 a 3) de cada árbol de academia, del árbol del clan y del primer elemento. */
   ramasIniciales: RamasIniciales;
   /** Normas 10: en academia, las 2 mejoras (posición 0 a 5) del nivel 1 de la rama elegida. */
   mejorasIniciales?: Partial<Record<(typeof ARBOLES_ACADEMIA)[number], number[]>>;
@@ -68,7 +70,7 @@ export interface Borrador {
   especialidadesIniciales?: Partial<Record<(typeof ARBOLES_ACADEMIA)[number], string>>;
   /** Normas 5.4: un origen de cada bloque (Familia, Infancia, Academia, Marca del pasado, Vínculo). */
   origenes?: Partial<Record<Bloque, string>>;
-  /** Primer elemento, elegido entre los de la afinidad del clan (normas 12); los Hyouji, sus 2 caminos. */
+  /** Elemento con el que empieza, entre los de la afinidad del clan (normas 12); los Hyouji, sus 2 caminos (empiezan con el primero). */
   eleccionElemental?: string[];
 }
 
@@ -174,7 +176,7 @@ export async function comprobarBorrador(
     const s = buscarSeccion(await seccionesDe(rutaDocs, 'resumen-clanes.md'), clan);
     if (s) {
       clan = s.titulo;
-      // Normas 12 (Ivan, 22-12-2026): el primer elemento se elige al crear, salvo con Incompatibilidad Elemental.
+      // Normas 12 (Ivan, 22-12-2026): el PJ empieza con el elemento que elige al crear, salvo con Incompatibilidad Elemental.
       const linea = s.texto.split(/\r?\n/).find((l) => l.includes('Afinidad elemental')) ?? '';
       const eleccion: EleccionAfinidad = eleccionAfinidadDe(linea.replace(/^.*Afinidad elemental:\*\*\s*/, ''));
       const sinElementos = (Array.isArray(b.virtudesDefectos) ? b.virtudesDefectos : []).some((x) => normalizar(x.nombre) === 'incompatibilidad elemental');
@@ -269,6 +271,10 @@ export async function comprobarBorrador(
     }
   }
 
+  // Normas 10 y 12: el árbol del primer elemento empieza con una rama a nivel 0, como el del clan.
+  if (!elegidos.length) delete ramas.Elemento;
+  else if (![1, 2, 3].includes(Number(ramas.Elemento))) p.push(`Elige la rama inicial (1, 2 o 3) del árbol de ${elegidos[0]} (normas 10)`);
+
   if (p.length) return { problemas: p };
   return {
     problemas: [],
@@ -325,6 +331,7 @@ export async function comprobarFicha(
   const catalogo = await catalogoRasgos(rutaDocs);
   const svg = e.avatarSvg?.trim() ?? '';
   const ramas = resumen.ramas;
+  const elemento = resumen.eleccionElemental[0];
   return {
     problemas: [],
     ficha: {
@@ -372,8 +379,12 @@ export async function comprobarFicha(
             ramas: [{ rama: ramas.Clan, nivel: 0, mejoras: [] }],
             especialidades: [],
           },
+          // Normas 10 y 12 (Ivan, 22-12-2026): empieza con el árbol del elemento elegido.
+          ...(elemento
+            ? [{ arbol: elemento, documento: `elemento-${normalizar(elemento)}`, ramas: [{ rama: ramas.Elemento!, nivel: 0, mejoras: [] }], especialidades: [] }]
+            : []),
         ],
-        elementos: [],
+        elementos: elemento ? [elemento] : [],
         tecnicasAldea: [],
         tecnicasGenerales: [],
         inventario: Array.isArray(e.inventario) ? e.inventario.filter(tieneTexto) : [],

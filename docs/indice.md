@@ -17,7 +17,7 @@ Todos están en la carpeta `docs/` del repositorio `shinobi-gaiden` (fuente com�
 | `personajes-del-mundo.md` | Situación del mundo, 5 Kage, 12 Sannin, 3 organizaciones con 12 fichas, 6 villanos preparados, 13 fichas de sabios y jefes invocados | Crear historias; fichas de personajes del mundo y bosses |
 | `resumen-clanes.md` | Los 45 clanes: afinidad elemental, jutsu base y 3 ramas | Consulta rápida antes de abrir un archivo de clan |
 | `clan-<aldea>-<clan>.md` | **Un archivo por clan (45)**: su árbol completo. Lista en el punto 1.1 | Solo el clan del PJ o del NPC que haga falta |
-| `tecnicas-academia.md` | Los 4 árboles con los que empiezan todos: Taijutsu (con Entablar Taijutsu), Defensivo, Bukijutsu, Resistencia | Árboles iniciales de cualquier ficha |
+| `tecnicas-academia.md` | Los 4 árboles con los que empiezan todos: Taijutsu (con Entablar Taijutsu), Defensivo, Bukijutsu, Resistencia | Árboles iniciales de cualquier ficha, junto al de clan y el del elemento elegido |
 | `elemento-<nombre>.md` | **Un archivo por elemento (7)**: katon, suiton, doton, fuuton, raiton, yin, yang | Solo el elemento que haga falta |
 | `tecnicas-aldeas.md` | 8 técnicas por aldea (Ninjutsu, Genjutsu, Taijutsu y los 5 elementos), niveles 1–5, sin árbol. Reglas en normas 10.2 | Técnicas de aldea de un PJ o NPC |
 | `tecnicas-generales.md` | 10 técnicas de utilidad para cualquier PJ, niveles 1–5. Reglas en normas 10.3 | Técnicas de utilidad |
@@ -279,7 +279,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 21 de diciembre (Chi No Meiyaku / Kuroyuketsu):** por el motor (normas 20): drenaje y Vida por Sangrado; sello de sangre tras un turno de concentración, hasta curar el Sangrado.
 **Decisión del 21 de diciembre (Empuje):** contra algo sólido se para y hace de daño los metros que faltaban (normas 14).
 
-**Decisión del 22 de diciembre (elemento principal):** el primero se elige al crear la ficha; solo los de la afinidad del clan abren las técnicas elementales de la aldea; los demás dan solo su árbol; la afinidad «Todos» pasa a «Ninguno» (normas 10.2 y 12).
+**Decisión del 22 de diciembre (elemento principal):** el PJ empieza con el árbol del elemento que elige al crear la ficha (jutsu base y una rama a nivel 0); solo los de la afinidad del clan abren las técnicas elementales de la aldea; los demás dan solo su árbol; la afinidad «Todos» pasa a «Ninguno» (normas 10.2 y 12).
 
 **Decisión del 22 de diciembre (Rango del texto):** el motor aplica el Rango, el Radio y la forma (área, cono, línea) que solo dice la descripción de la técnica (normas 13.11 y 20; tabla en `packages/motor/src/alcances.ts`). Los golpes cuerpo a cuerpo que no dicen «Taijutsu» llegan a 2 metros. En el mapa, un proyectil es una línea, un área en línea recta es una franja y el cono acaba en recto; así se miden. Un cono cuyo texto no dice los grados es de 70°. El Kagemane va con las sombras y, fuera de ellas, se ve como una franja desde el Nara hasta la sombra del objetivo, también mientras lo atrapa.
 

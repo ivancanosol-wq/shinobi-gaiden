@@ -232,6 +232,8 @@ export interface OpcionesCreacion {
   aldeas: { id: string; nombre: string; pais: string; clanes: OpcionClan[] }[];
   rasgos: OpcionRasgo[];
   arbolesAcademia: { arbol: 'Taijutsu' | 'Defensivo' | 'Bukijutsu' | 'Resistencia'; ramas: OpcionRama[] }[];
+  /** Árbol de cada elemento básico: el PJ empieza con el que elija (normas 10 y 12). */
+  arbolesElementales: { elemento: string; jutsuBase: OpcionTecnica; ramas: OpcionRama[] }[];
   puntos: { atributo: number; cuerpo: number; cuerpoBase: number; cuerpoMax: number };
 }
 
@@ -255,7 +257,8 @@ export interface Borrador {
   virtudesDefectos: { nombre: string; valor: number }[];
   atributos: Atributos;
   cuerpo: Cuerpo;
-  ramasIniciales: { Taijutsu: number; Defensivo: number; Bukijutsu: number; Resistencia: number; Clan: number };
+  /** «Elemento»: rama del árbol del primer elemento; falta con Incompatibilidad Elemental. */
+  ramasIniciales: { Taijutsu: number; Defensivo: number; Bukijutsu: number; Resistencia: number; Clan: number; Elemento?: number };
   /** Normas 10: en academia, las 2 mejoras (posición 0 a 5) del nivel 1 de la rama elegida. */
   mejorasIniciales?: Partial<Record<'Taijutsu' | 'Defensivo' | 'Bukijutsu' | 'Resistencia', number[]>>;
   /** Normas 10: especialidad gratis de academia (dos, en árboles distintos, con Ninja Prodigio). */

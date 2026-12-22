@@ -29,7 +29,7 @@ function hyuga(cambios: Partial<EntradaFicha> = {}): EntradaFicha {
       { nombre: 'Adinerado', valor: 2 },
       { nombre: 'Sinceridad', valor: -2 },
     ],
-    ramasIniciales: { Taijutsu: 1, Defensivo: 2, Bukijutsu: 1, Resistencia: 3, Clan: 3 },
+    ramasIniciales: { Taijutsu: 1, Defensivo: 2, Bukijutsu: 1, Resistencia: 3, Clan: 3, Elemento: 1 },
     mejorasIniciales: { Taijutsu: [0, 3], Defensivo: [0, 1], Bukijutsu: [1, 4], Resistencia: [0, 3] },
     especialidadesIniciales: { Taijutsu: 'Uke Nagashi' },
     origenes: { Familia: 'Normal', Infancia: 'Normal', Academia: 'Normal', 'Marca del pasado': 'Normal', Vínculo: 'Normal' },
@@ -85,7 +85,7 @@ describe('comprobarFicha', () => {
     expect(problemas).toEqual([]);
     // Normas 8.2 y 7: 1500 + 2000 por Adinerado.
     expect(ficha).toMatchObject({ clan: 'Hyūga', aldea: 'KONOHA', ryos: 3500, bingo: 0, vidaActual: 201, chakraActual: 223 });
-    expect(ficha!.datos.arboles).toHaveLength(5);
+    expect(ficha!.datos.arboles).toHaveLength(6);
   });
 
   it('academia: la rama elegida sube a nivel 1 con 2 mejoras (normas 10)', async () => {
@@ -167,7 +167,7 @@ describe('comprobarFicha', () => {
         clan: 'Yuki',
         atributos: { FUE: 10, DES: 10, CCK: 0, INT: 0 },
         cuerpo: { salud: 10, velocidad: 10, tenketsu: 9, sigilo: 9 },
-        ramasIniciales: { Taijutsu: 1, Defensivo: 1, Bukijutsu: 1, Resistencia: 1, Clan: 4 },
+        ramasIniciales: { Taijutsu: 1, Defensivo: 1, Bukijutsu: 1, Resistencia: 1, Clan: 4, Elemento: 1 },
         perfil: { psicologia: 'x', apariencia: '', historia: 'y' },
       }),
       rutaDocs,
@@ -233,6 +233,8 @@ describe('afinidad con elección (resumen de clanes)', () => {
     const bien = await comprobarFicha({ ...hyouji, eleccionElemental: ['Katon', 'Raiton'] }, rutaDocs);
     expect(bien.problemas).toEqual([]);
     expect(bien.ficha!.datos.eleccionElemental).toEqual(['Katon', 'Raiton']);
+    // Empieza solo con el primero; el otro camino se aprende después.
+    expect(bien.ficha!.datos.elementos).toEqual(['Katon']);
     // Su rama inicial tiene que ser de uno de los dos caminos (la 3 es Katon).
     const otra = await comprobarFicha({ ...hyouji, eleccionElemental: ['Suiton', 'Raiton'] }, rutaDocs);
     expect(otra.problemas.join(' ')).toMatch(/camino Katon/);
@@ -241,8 +243,13 @@ describe('afinidad con elección (resumen de clanes)', () => {
   it('todos eligen su primer elemento, salvo con Incompatibilidad Elemental (Ivan, 22-12-2026)', async () => {
     expect((await comprobarFicha(hyuga({ eleccionElemental: [] }), rutaDocs)).problemas.join(' ')).toMatch(/elige 1 elemento/);
     const ok = await comprobarFicha(hyuga(), rutaDocs);
-    // Elegirlo no lo da: se aprende en una misión de aprendizaje.
-    expect(ok.ficha!.datos).toMatchObject({ eleccionElemental: ['Katon'], elementos: [] });
+    // Empieza con su árbol: el jutsu base y la rama elegida a nivel 0 (normas 10 y 12).
+    expect(ok.ficha!.datos).toMatchObject({ eleccionElemental: ['Katon'], elementos: ['Katon'] });
+    const arboles = ok.ficha!.datos.arboles as { arbol: string }[];
+    expect(arboles).toHaveLength(6);
+    expect(arboles[5]).toEqual({ arbol: 'Katon', documento: 'elemento-katon', ramas: [{ rama: 1, nivel: 0, mejoras: [] }], especialidades: [] });
+    const { Elemento: _sin, ...ramasSin } = hyuga().ramasIniciales;
+    expect((await comprobarFicha(hyuga({ ramasIniciales: ramasSin }), rutaDocs)).problemas).toEqual(['Elige la rama inicial (1, 2 o 3) del árbol de Katon (normas 10)']);
     // Una sola opción (Jinsoku): no hace falta mandarla.
     const jin = await comprobarFicha(hyuga({ aldea: 'Suna', clan: 'Jinsoku', eleccionElemental: undefined }), rutaDocs);
     expect(jin.ficha!.datos.eleccionElemental).toEqual(['Raiton']);
@@ -252,6 +259,8 @@ describe('afinidad con elección (resumen de clanes)', () => {
     );
     expect(sin.problemas).toEqual([]);
     expect(sin.ficha!.datos.eleccionElemental).toBeUndefined();
+    expect(sin.ficha!.datos.elementos).toEqual([]);
+    expect(sin.ficha!.datos.arboles).toHaveLength(5);
   });
 });
 

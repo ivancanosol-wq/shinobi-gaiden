@@ -229,6 +229,7 @@ function comprobar(b: Partial<Borrador>): ComprobacionBorrador {
   const cuantas = especialidadesIniciales((b.virtudesDefectos ?? []).some((r) => r.nombre === 'Ninja Prodigio'));
   if (Object.keys(b.especialidadesIniciales ?? {}).length !== cuantas)
     problemas.push(cuantas === 2 ? 'Con Ninja Prodigio elige 2 especialidades de academia, en árboles distintos.' : 'Elige 1 especialidad de academia.');
+  if (b.eleccionElemental?.length && !b.ramasIniciales?.Elemento) problemas.push(`Elige la rama inicial del árbol de ${b.eleccionElemental[0]}.`);
   if (problemas.length || !b.aldea || !b.clan || !atr || !b.cuerpo) return { problemas };
   const nombres = (b.virtudesDefectos ?? []).map((r) => r.nombre);
   const ryos = 1500 + (nombres.includes('Adinerado') ? 2000 : 0) - (nombres.includes('Comprador Impulsivo') ? 2000 : 0);
@@ -282,6 +283,12 @@ function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
     ramas: ramaClan ? [{ nombre: ramaClan.nombre, nivel: 0, mejoras: [] }] : [],
     especialidades: [],
   };
+  // Normas 10 y 12: empieza con el árbol del elemento elegido, con una rama a nivel 0.
+  const elemental = OPCIONES.arbolesElementales.find((a) => a.elemento === b.eleccionElemental?.[0]);
+  const ramaElemental = elemental?.ramas.find((r) => r.rama === b.ramasIniciales.Elemento);
+  const elemento: ArbolPJ[] = elemental
+    ? [{ nombre: elemental.elemento, tipo: 'ELEMENTO', base: elemental.jutsuBase.nombre, ramas: ramaElemental ? [{ nombre: ramaElemental.nombre, nivel: 0, mejoras: [] }] : [], especialidades: [] }]
+    : [];
   const resumen = comprobar(b).resumen!;
   const imagen = d.imagen ? `data:${d.imagen.tipo};base64,${d.imagen.base64}` : null;
   return {
@@ -324,10 +331,9 @@ function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
       return { bloque: bl.bloque, nombre: o?.nombre ?? 'Normal', significado: o?.significado ?? '' };
     }),
     ...rasgos(b),
-    arboles: [...academia, clan],
-    // Normas 12: el elegido se aprende después, en una misión de aprendizaje.
-    elementos: [],
-    elementoElegido: b.eleccionElemental?.[0] ?? null,
+    arboles: [...academia, clan, ...elemento],
+    elementos: elemento.map((a) => a.nombre),
+    elementoElegido: null,
     tecnicasAldea: [],
     tecnicasGenerales: [],
     invocacion: null,
@@ -760,6 +766,7 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
         regaladas: b.especialidadesIniciales?.[a.arbol] ? 1 : 0,
       })),
       { nombre: `Clan ${b.clan}`, ramas: [{ rama: b.ramasIniciales.Clan ?? 1, nivel: 0, mejoras: [] }], especialidades: [] },
+      ...(b.eleccionElemental?.[0] ? [{ nombre: b.eleccionElemental[0], ramas: [{ rama: b.ramasIniciales.Elemento ?? 1, nivel: 0, mejoras: [] }], especialidades: [] }] : []),
     ];
     return { datos: estado() };
   }

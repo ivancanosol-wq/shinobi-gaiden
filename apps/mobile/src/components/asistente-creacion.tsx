@@ -80,11 +80,13 @@ export function AsistenteCreacion() {
 
   const aldeaElegida = op?.aldeas.find((a) => a.id === aldea);
   const clanElegido = aldeaElegida?.clanes.find((c) => c.nombre === clan);
-  // Normas 12 (Ivan, 22-12-2026): el primer elemento se elige al crear, salvo con Incompatibilidad Elemental.
+  // Normas 12 (Ivan, 22-12-2026): el PJ empieza con el elemento que elige al crear, salvo con Incompatibilidad Elemental.
   const sinElementos = rasgos.some((r) => normalizar(r.nombre) === 'incompatibilidad elemental');
   const eleccion = clanElegido?.eleccionAfinidad;
   // Con una sola opción (Jinsoku, Yotsuki…) ya está elegida.
   const elegidos = eleccion && eleccion.opciones.length <= eleccion.cuantos ? eleccion.opciones : elementos;
+  // Normas 10: su árbol empieza con una rama, como el del clan.
+  const arbolElemental = sinElementos ? undefined : op?.arbolesElementales.find((a) => a.elemento === elegidos[0]);
   // Sin afinidad de clan, todos sus elementos son secundarios (normas 12).
   const sinAfinidad = !!eleccion && /^ninguno/i.test(eleccion.texto);
   const suma = rasgos.reduce((s, r) => s + r.valor, 0);
@@ -96,7 +98,7 @@ export function AsistenteCreacion() {
     // Normas 6.1 y 8.1: cada atributo empieza en 1; los puntos del nivel 1 quedan pendientes para la Ficha.
     atributos: { FUE: ATRIBUTO_BASE, DES: ATRIBUTO_BASE, CCK: ATRIBUTO_BASE, INT: ATRIBUTO_BASE },
     cuerpo: { salud: op?.puntos.cuerpoBase ?? 9, velocidad: op?.puntos.cuerpoBase ?? 9, tenketsu: op?.puntos.cuerpoBase ?? 9, sigilo: op?.puntos.cuerpoBase ?? 9 },
-    ramasIniciales: ramas as Ramas,
+    ramasIniciales: { ...(ramas as Ramas), Elemento: arbolElemental ? ramas.Elemento : undefined },
     origenes,
     mejorasIniciales: mejoras,
     especialidadesIniciales: especialidades,
@@ -117,6 +119,7 @@ export function AsistenteCreacion() {
   const cuantasEspecialidades = rasgos.some((r) => normalizar(r.nombre) === 'ninja prodigio') ? 2 : 1;
   const ramasCompletas =
     ['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia', 'Clan'].every((a) => ramas[a as keyof Ramas]) &&
+    (!arbolElemental || Boolean(ramas.Elemento)) &&
     op.arbolesAcademia.every((a) => (mejoras[a.arbol]?.length ?? 0) === 2) &&
     Object.keys(especialidades).length === cuantasEspecialidades;
 
@@ -135,7 +138,7 @@ export function AsistenteCreacion() {
       ? `Las virtudes y defectos deben sumar 0 (ahora suman ${suma > 0 ? '+' : ''}${suma}).`
       : 'Elige al menos una virtud y un defecto.',
     eleccion?.cuantos === 2 ? 'Elige 2 elementos.' : 'Elige un elemento.',
-    `En cada árbol de academia elige una rama y 2 mejoras; ${cuantasEspecialidades === 2 ? '2 especialidades de academia en árboles distintos' : '1 especialidad de academia'}; en el clan, una rama.`,
+    `En cada árbol de academia elige una rama y 2 mejoras; ${cuantasEspecialidades === 2 ? '2 especialidades de academia en árboles distintos' : '1 especialidad de academia'}; en el clan${arbolElemental ? ` y en ${arbolElemental.elemento}` : ''}, una rama.`,
     faltaDatos ?? '',
     '',
   ][paso];
@@ -190,7 +193,7 @@ export function AsistenteCreacion() {
               elegida={clan === c.nombre}
               onPress={() => {
                 if (clan !== c.nombre) {
-                  setRamas((r) => ({ ...r, Clan: undefined }));
+                  setRamas((r) => ({ ...r, Clan: undefined, Elemento: undefined }));
                   setElementos([]);
                 }
                 setClan(c.nombre);
@@ -237,13 +240,13 @@ export function AsistenteCreacion() {
             <>
               <Text style={texto.cuerpo}>
                 {eleccion.cuantos === 2
-                  ? 'Elige los 2 caminos de tu clan. El primero que toques es el que aprenderás antes.'
+                  ? 'Elige los 2 caminos de tu clan. Empiezas con el primero que toques; el otro lo aprenderás después.'
                   : sinAfinidad
-                    ? 'Elige el primer elemento que aprenderás.'
-                    : 'Elige el primer elemento que aprenderás, entre los de la afinidad de tu clan.'}{' '}
+                    ? 'Elige el elemento con el que empieza tu ninja.'
+                    : 'Elige el elemento con el que empieza tu ninja, entre los de la afinidad de tu clan.'}{' '}
                 {sinAfinidad
-                  ? 'Tu clan no tiene afinidad, así que de cada elemento aprendes solo su árbol general, sin las técnicas elementales de tu aldea.'
-                  : 'Los de tu clan son principales: al aprenderlos te abren también las técnicas de ese elemento de tu aldea. De los demás solo aprendes su árbol general.'}
+                  ? 'Tu clan no tiene afinidad, así que cada elemento te da solo su árbol general, sin las técnicas elementales de tu aldea.'
+                  : 'Los de tu clan son principales: te abren también las técnicas de ese elemento de tu aldea. De los demás solo aprendes su árbol general.'}
               </Text>
               <Text style={texto.suave}>Afinidad: {eleccion.texto}</Text>
               {eleccion.opciones.map((e) => {
@@ -258,7 +261,8 @@ export function AsistenteCreacion() {
                       if (eleccion.opciones.length <= eleccion.cuantos) return;
                       setElementos(eleccion.cuantos === 1 ? [e] : elegido ? elementos.filter((x) => x !== e) : [...elementos, e]);
                       // Las ramas con camino (Hyouji) dependen de los elementos elegidos.
-                      if (clanElegido?.ramas.some((x) => x.camino)) setRamas((r) => ({ ...r, Clan: undefined }));
+                      const conCaminos = clanElegido?.ramas.some((x) => x.camino);
+                      setRamas((r) => ({ ...r, Elemento: undefined, ...(conCaminos ? { Clan: undefined } : {}) }));
                     }}
                   />
                 );
@@ -311,6 +315,23 @@ export function AsistenteCreacion() {
             elegida={ramas.Clan}
             elegir={(r) => setRamas({ ...ramas, Clan: r })}
           />
+          {arbolElemental ? (
+            <>
+              <Text style={texto.subtitulo}>{arbolElemental.elemento}</Text>
+              <Tarjeta
+                titulo={`${arbolElemental.jutsuBase.nombre} (ya lo tienes)`}
+                descripcion={arbolElemental.jutsuBase.descripcion}
+                elegida
+                onPress={() => {}}
+              />
+              <GrupoRamas
+                titulo={`Elige una rama de ${arbolElemental.elemento}`}
+                ramas={arbolElemental.ramas}
+                elegida={ramas.Elemento}
+                elegir={(r) => setRamas({ ...ramas, Elemento: r })}
+              />
+            </>
+          ) : null}
         </>
       )}
 
@@ -765,7 +786,7 @@ function Resumen({
   aldea: string;
   clan: OpcionClan | undefined;
   rasgos: OpcionRasgo[];
-  /** Primer elemento, o nada con Incompatibilidad Elemental. */
+  /** Elemento con el que empieza, o nada con Incompatibilidad Elemental. */
   elemento: string | undefined;
   puntos: OpcionesCreacion['puntos'];
   comprobacion: ComprobacionBorrador | null;
@@ -792,7 +813,7 @@ function Resumen({
         {aldea}, clan {r.clan}
         {clan ? ` (afinidad: ${clan.afinidad})` : ''}.
       </Text>
-      <Text style={texto.cuerpo}>Primer elemento: {elemento ?? 'ninguno'}</Text>
+      <Text style={texto.cuerpo}>Elemento: {elemento ?? 'ninguno'}</Text>
       <Text style={texto.cuerpo}>Ryos {r.ryos} · Bingo {r.bingo}</Text>
       <Text style={texto.cuerpo}>
         Virtudes y defectos: {rasgos.length ? rasgos.map((x) => x.nombre).join(', ') : 'ninguno'}

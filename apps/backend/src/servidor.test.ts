@@ -433,7 +433,7 @@ describe('servidor', () => {
     atributos: { FUE: 1, DES: 5, CCK: 10, INT: 2 },
     cuerpo: { salud: 9, velocidad: 9, tenketsu: 10, sigilo: 9 },
     eleccionElemental: ['Katon'],
-    ramasIniciales: { Taijutsu: 1, Defensivo: 1, Bukijutsu: 1, Resistencia: 1, Clan: 3 },
+    ramasIniciales: { Taijutsu: 1, Defensivo: 1, Bukijutsu: 1, Resistencia: 1, Clan: 3, Elemento: 1 },
     mejorasIniciales: { Taijutsu: [0, 3], Defensivo: [0, 1], Bukijutsu: [1, 4], Resistencia: [0, 3] },
     especialidadesIniciales: { Taijutsu: 'Uke Nagashi' },
     origenes: { Familia: 'Normal', Infancia: 'Normal', Academia: 'Normal', 'Marca del pasado': 'Normal', Vínculo: 'Normal' },
