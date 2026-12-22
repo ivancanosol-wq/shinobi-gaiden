@@ -400,6 +400,7 @@ export function mover(
   const aPJ = pj?.pos && pj !== p ? ` (a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre})` : "";
   // Tentai Kage va con quien la lanza: al moverse alguien, cambia quién queda dentro.
   if (c.auras?.length) for (const q of c.participantes) ajustarEscena(c, q);
+  else if (p.deEscena) ajustarEscena(c, p);
   // Trampas de rivales que pisa (trampas.ts).
   const saltos = pisarTrampas(c, p, desde, rng);
   // Proyectiles y franjas que cruza por el camino (Ivan, 22-12-2026).

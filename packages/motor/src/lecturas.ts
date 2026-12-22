@@ -25,6 +25,14 @@ export function lecturaDe(id: string | undefined, efectos: EfectoCalculado[]): E
   return efectos.map((e) => (e.valor !== null && l[0].test(clave(e.tipo)) ? { valor: e.valor, tipo: l[1] } : e));
 }
 
+/**
+ * Formas que la línea de Efecto no nombra pero el texto sí: sin ellas no se podrían elegir.
+ * Koujin (DOKA103E): con Gomu devuelve el 50 % del Taijutsu (goma.ts); Kami, Moku y Sekkai solo huyen.
+ */
+export const FORMAS_DEL_TEXTO: Record<string, string> = {
+  DOKA103E: "Evasión (Kami) - Bajo tierra (Moku) - Cortina de polvo (Sekkai) - 50 de Taijutsu reflejado (Gomu)",
+};
+
 /** Mantenidas cuya línea «Daño:» también se lee: el motor sabe qué hacer con ella cada turno. */
 export const DAÑO_DE_MANTENIDA = ["INSE201E", "INSE203E", "INSE303E", "INBA301E"];
 

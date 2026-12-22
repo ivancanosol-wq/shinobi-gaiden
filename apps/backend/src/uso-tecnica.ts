@@ -1,7 +1,7 @@
-import { DAÑO_DE_MANTENIDA, efectoDeLineaDeDaño, leerDatosTecnica, parentesisDe, type ArbolPasivas, type DatosTecnica, type MejoraTecnica } from '@shinobi/motor';
+import { DAÑO_DE_MANTENIDA, FORMAS_DEL_TEXTO, efectoDeLineaDeDaño, leerDatosTecnica, parentesisDe, type ArbolPasivas, type DatosTecnica, type MejoraTecnica } from '@shinobi/motor';
 
 import { opcionTecnica } from './creacion.js';
-import { normalizar, tecnicasPJ, type Tecnica } from './documentos.js';
+import { DOC_NPC, normalizar, ramaDeNPC, tecnicasPJ, tecnicasSoloNPC, type Tecnica } from './documentos.js';
 import { mejorasDeTexto } from './mejoras.js';
 import { textoRama } from './reparto.js';
 
@@ -64,7 +64,9 @@ export function lugarDeTecnica(tecnica: Tecnica): Pick<TecnicaParaUso, 'document
           ? `Senjutsu (${pactoSenpo})`
           : null;
   // En el título, la rama de una Senpō es la última («Rama 3 del pacto… › Rama 3»).
-  const rama = Number(/Rama (\d)/.exec(tecnica.lugar)?.[1]) || null;
+  // En tecnicas-npc.md la rama va en el ID: HYOT002R y HYOT201E son de la 2; el jutsu base (B), de ninguna.
+  const delId = documento === 'tecnicas-npc' ? (/00(\d)R$/.exec(tecnica.id) ?? /(\d)\d{2}E$/.exec(tecnica.id)) : null;
+  const rama = Number((delId ?? /Rama (\d)/.exec(tecnica.lugar))?.[1]) || null;
   return { documento, arbolAcademia, rama };
 }
 
@@ -100,10 +102,11 @@ function elementoDeTecnica(tecnica: Tecnica, naturaleza: string, documento: stri
   return jutsu ? elementoPropio(tipo ?? '', jutsu.nombre) : null;
 }
 
-export async function tecnicaParaUso(rutaDocs: string, id: string): Promise<TecnicaParaUso | { motivo: string }> {
+/** `npc`: también vale una técnica de tecnicas-npc.md, que el PJ no puede usar (normas 17). */
+export async function tecnicaParaUso(rutaDocs: string, id: string, npc = false): Promise<TecnicaParaUso | { motivo: string }> {
   const clave = id.trim().toUpperCase();
   const todas = await tecnicasPJ(rutaDocs);
-  const tecnica = todas.get(clave);
+  const tecnica = todas.get(clave) ?? (npc ? (await tecnicasSoloNPC(rutaDocs)).get(clave) : undefined);
   if (!tecnica) return { motivo: `No hay ninguna técnica con el ID «${clave}». Búscala con leer_tecnica o leer_documento.` };
   const linea = tecnica.texto.split('\n')[0] ?? '';
   const parentesis = parentesisDe(linea, clave);
@@ -112,13 +115,14 @@ export async function tecnicaParaUso(rutaDocs: string, id: string): Promise<Tecn
   const { documento, arbolAcademia, rama } = lugarDeTecnica(tecnica);
   let mejorasRama: MejoraTecnica[] = [];
   if (rama) {
-    const t = await textoRama(rutaDocs, documento, arbolAcademia ?? '', rama).catch(() => null);
+    const t = await (tecnica.documento === DOC_NPC ? ramaDeNPC(rutaDocs, tecnica.lugar.split('›').pop()!.trim(), rama) : textoRama(rutaDocs, documento, arbolAcademia ?? '', rama)).catch(() => null);
     mejorasRama = t ? mejorasDeTexto(t) : [];
   }
   const op = opcionTecnica(tecnica);
-  const elemento = elementoDeTecnica(tecnica, datos.naturaleza, documento, rama, todas);
+  const elemento = elementoDeTecnica(tecnica, datos.naturaleza, documento, rama, tecnica.documento === DOC_NPC ? await tecnicasSoloNPC(rutaDocs) : todas);
   // Invocaciones con el daño en su propia línea («Daño: [CCKx1]»), sin mantenimiento.
-  const efecto = op.efecto || (datos.coste.porTurno === null || DAÑO_DE_MANTENIDA.includes(clave) ? efectoDeLineaDeDaño(tecnica.texto) : '');
+  const suyo = op.efecto && FORMAS_DEL_TEXTO[clave] ? `${op.efecto} - ${FORMAS_DEL_TEXTO[clave]}` : op.efecto;
+  const efecto = suyo || (datos.coste.porTurno === null || DAÑO_DE_MANTENIDA.includes(clave) ? efectoDeLineaDeDaño(tecnica.texto) : '');
   return { tecnica, datos, efecto, elemento, documento, arbolAcademia, rama, mejorasRama, ...(op.efectoSexo ? { efectoSexo: op.efectoSexo } : {}) };
 }
 
