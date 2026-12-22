@@ -2,7 +2,7 @@
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
-import { tirarDado, type Aleatorio } from "../dados.js";
+import { esCritico, tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
@@ -45,6 +45,10 @@ export interface ResultadoAtaque {
   contraataque?: string;
   /** Lo que ha parado su manta defensiva (Henjinshiki) o su amortiguación (Suika). */
   manta?: string;
+  /** 1d20 del crítico (13.1): solo si el golpe ha llegado al cuerpo con daño. */
+  dado?: number;
+  /** Daño de más que ha hecho el crítico (ya sumado en `daño`). */
+  critico?: number;
   /** El choque ha quedado en empate. */
   empate?: true;
 }
@@ -263,7 +267,7 @@ export function perderVida(p: Participante, cantidad: number): void {
   p.vida = Math.max(suelo, p.vida - Math.max(0, cantidad));
 }
 
-export function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada, espalda = false): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta"> {
+export function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada, espalda = false, golpe = !!t): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta" | "dado" | "critico"> {
   const yaA0 = p.vida <= 0;
   // Hadae (INTO003R): inmune a lo que corta o clava; el resto del daño baja un porcentaje (pactos.ts).
   const hadae = t ? conHadae(p, t, daño) : null;
@@ -356,6 +360,11 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     p.escudo -= para;
     daño -= para;
   }
+  // Crítico (13.1; Ivan, 22-12-2026): cada golpe que llega al cuerpo con daño tira 1d20, sea del PJ o de
+  // un NPC; con un 20, +50 % del daño que entra (ya sin lo que paran defensas y resistencias).
+  const dado = golpe && daño > 0 ? tirarDado(20) : undefined;
+  const critico = dado !== undefined && esCritico(dado) ? Math.floor(daño / 2) : 0;
+  daño += critico;
   perderVida(p, daño);
   const otroGolpe = !!t?.golpeados?.includes(p.nombre);
   if (t?.golpes && efectos.length && !otroGolpe) t.golpeados = [...(t.golpeados ?? []), p.nombre];
@@ -365,6 +374,8 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     vidaReceptor: `${p.vida} / ${p.vidaMax}`,
     ...(estaInconsciente(p) ? { inconsciente: true } : {}),
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
+    ...(dado !== undefined ? { dado } : {}),
+    ...(critico ? { critico } : {}),
     ...(manta || amortiguado || babosa || lobo || hadae?.frase ? { manta: [hadae?.frase, amortiguado, manta, babosa, lobo].filter(Boolean).join("; ") } : {}),
   };
 }
@@ -684,6 +695,17 @@ export function contraatacar(atq: Participante, obj: Participante, t: TecnicaLan
 }
 
 export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
+  const r = enfrentar(c, nombreAtacante, nombreObjetivo, defensa);
+  return "motivo" in r ? r : conCritico(r);
+}
+
+/** Cuenta el crítico en el resumen y lo suma al daño del resultado. */
+export function conCritico<R extends ResultadoAtaque>(r: R): R {
+  if (!r.critico) return r;
+  return { ...r, daño: r.daño + r.critico, resumen: `${r.resumen} ¡Crítico! (20 en 1d20): ${r.critico} de daño más a ${r.receptor}.` };
+}
+
+function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
   const atq = buscarParticipante(c, nombreAtacante);
   const obj = buscarParticipante(c, nombreObjetivo);
   if (!atq) return { motivo: `«${nombreAtacante}» no está en el combate.` };

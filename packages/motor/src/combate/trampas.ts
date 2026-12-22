@@ -71,7 +71,7 @@ export function colocarTrampa(
   if (datos.carga !== "tetsubishi" && !datos.lleva) return { motivo: "Di qué lleva la trampa (el objeto o la técnica que lanza al saltar)." };
   if (!datos.preparada) {
     const cuesta = accionesParaTrampa(p);
-    const quedan = 3 - (p.acciones ?? 0);
+    const quedan = 3 + (p.accionExtra ?? 0) - (p.acciones ?? 0);
     if (quedan < cuesta) return { motivo: `Poner una trampa cuesta ${cuesta === 3 ? "un turno completo (3 acciones)" : "2 acciones (Senryaku No Ura)"} y a ${p.nombre} le quedan ${quedan}.` };
     p.acciones = (p.acciones ?? 0) + cuesta;
   } else if (c.turno > 1 || c.participantes.some((x) => (x.acciones ?? 0) > 0)) {
@@ -217,7 +217,7 @@ export function quitarTetsubishi(c: Combate, nombre: string, cuantos: number): {
   const dueño = t ? buscarParticipante(c, t.dueño) : undefined;
   const cada = Math.max(1, dueño ? formulaDe(dueño, "[MINTx1]") : e.valor);
   const clavados = Math.max(1, Math.round(e.valor / cada));
-  const n = Math.min(Math.max(1, Math.floor(cuantos)), clavados, 3 - (p.acciones ?? 0));
+  const n = Math.min(Math.max(1, Math.floor(cuantos)), clavados, 3 + (p.accionExtra ?? 0) - (p.acciones ?? 0));
   if (n < 1) return { motivo: `${p.nombre} no tiene acciones este turno para quitárselos.` };
   p.acciones = (p.acciones ?? 0) + n;
   e.valor -= n * cada;

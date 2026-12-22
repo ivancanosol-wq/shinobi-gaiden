@@ -6,7 +6,7 @@ import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
-import { efectosAlCuerpo, estaInconsciente, recibir, type ResultadoAtaque } from "./ataque.js";
+import { conCritico, efectosAlCuerpo, estaInconsciente, recibir, type ResultadoAtaque } from "./ataque.js";
 import { type Combate, type Participante, type TecnicaLanzada } from "./base.js";
 import { dañoDe } from "./medidores.js";
 import { atributosEnCombate, buscarParticipante, modDe, valorDe } from "./preparar.js";
@@ -102,13 +102,13 @@ export function entablarTaijutsu(
     gana.ventajaEntablado = true;
     pierde.agarradoPor = gana.nombre;
   }
-  return {
+  return conCritico({
     resumen: `${acerca}${texto}: gana ${gana.nombre}${d ? ` y hace ${d} de daño` : ""}${t.id === "TAIJ003R" ? `; tiene agarrado a ${pierde.nombre} (ventaja en la siguiente maniobra y no puede romper el entablado)` : ""}.`,
     daño: d,
     receptor: pierde.nombre,
     comparativas,
-    ...recibir(pierde, d, efectos),
-  };
+    ...recibir(pierde, d, efectos, undefined, false, true),
+  });
 }
 
 /** Normas 13.5: si se alejan, el entablado se rompe y los dos tienen 1 turno de cooldown. */

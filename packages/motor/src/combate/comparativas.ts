@@ -2,7 +2,7 @@
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
-import { tirarDado, type Aleatorio } from "../dados.js";
+import { BONO_CRITICO_SIGILO, esCritico, tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
@@ -114,8 +114,9 @@ export function resistir(
 /**
  * Normas 13.6 (decisión del usuario, 12-12-2026: Sigilo contra Sigilo): el que se
  * oculta tira 1d20 + su Sigilo (menos las reducciones del rival) y el que busca
- * 1d20 + su Sigilo. Si el que busca iguala o supera, detecta. Un 20 natural del
- * que busca siempre detecta.
+ * 1d20 + su Sigilo. Si el que busca iguala o supera, detecta. Un crítico
+ * (20) suma +5 al resultado de quien lo saca y nada más: ya no detecta siempre, así que si los dos lo
+ * sacan quedan como estaban (Ivan, 22-12-2026).
  */
 /** Ataque sigiloso inadvertido: el que no lo vio venir tiene esa diferencia menos de Esquiva contra el siguiente golpe del oculto. */
 /**
@@ -214,6 +215,8 @@ export function puntosDeVision(p: Participante, turno: number): number {
   const usadas = p.busquedasExtra?.turno === turno ? p.busquedasExtra.usadas : 0;
   return Math.max(0, total - usadas);
 }
+/** Tirada de Sigilo: dado + Sigilo, y +5 si el dado es un crítico. */
+export const totalSigilo = (dado: number, sigilo: number): number => dado + sigilo + (esCritico(dado) ? BONO_CRITICO_SIGILO : 0);
 export function busquedaExtra(p: Participante, turno: number, oculto: number, sigiloBusca: number, rng?: Aleatorio): { dados: number[]; detectada: boolean } {
   const dados: number[] = [];
   let libres = puntosDeVision(p, turno);
@@ -223,7 +226,7 @@ export function busquedaExtra(p: Participante, turno: number, oculto: number, si
     dados.push(d);
     libres -= 1;
     p.busquedasExtra = { turno, usadas: (p.busquedasExtra?.turno === turno ? p.busquedasExtra.usadas : 0) + 1 };
-    detectada = d === 20 || d + sigiloBusca >= oculto;
+    detectada = totalSigilo(d, sigiloBusca) >= oculto;
   }
   return { dados, detectada };
 }
@@ -232,10 +235,12 @@ export function tiradaSigilo(sigilo: number, reduccion = 0, rng?: Aleatorio, sig
   const dadoOculto = tirarDado(20, rng);
   const dadoBusca = tirarDado(20, rng);
   const efectivo = sigilo - Math.max(0, reduccion);
-  const oculto = dadoOculto + efectivo;
-  const busca = dadoBusca + sigiloBusca;
-  const detectada = dadoBusca === 20 || busca >= oculto;
-  return { dadoOculto, dadoBusca, sigilo: efectivo, sigiloBusca, oculto, busca, detectada };
+  const criticoOculto = esCritico(dadoOculto);
+  const criticoBusca = esCritico(dadoBusca);
+  const oculto = totalSigilo(dadoOculto, efectivo);
+  const busca = totalSigilo(dadoBusca, sigiloBusca);
+  const detectada = busca >= oculto;
+  return { dadoOculto, dadoBusca, sigilo: efectivo, sigiloBusca, oculto, busca, detectada, criticoOculto, criticoBusca };
 }
 
 // ---------------------------------------------------------------------------
