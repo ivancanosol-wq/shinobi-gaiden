@@ -104,6 +104,7 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   // Suna
   AMAG303E: { rango: 20 },
   PAKU203E: { rango: 40 },
+  SHIJ001R: { cono: 14 }, // 5 m de ancho a los 20; el Rango, en su Efecto
   SHIJ101E: { rango: 30, cono: 19 }, // 10 m de ancho a los 30
   TATS102E: { radio: 7.5 },
   TATS103E: { radio: 10 },

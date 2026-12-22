@@ -160,6 +160,10 @@ describe("áreas, conos y líneas", () => {
     expect(dar(2)).toBeNull();
     expect(dar(3)).toContain("fuera del cono");
   });
+  it("cono con su ancho en el texto: 5 m a los 20 (Disonante Agudo)", () => {
+    expect(formaDe("SHIJ001R").forma).toEqual({ cono: 14 });
+    expect(2 * 20 * Math.tan((14 * Math.PI) / 360)).toBeCloseTo(5, 0);
+  });
   it("el mapa dibuja el cono y la línea hacia donde apuntan", () => {
     const uno = campo([10, 0]);
     uno.lanzar(usar("KONJ101E"));
