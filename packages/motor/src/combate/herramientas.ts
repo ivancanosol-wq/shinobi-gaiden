@@ -11,7 +11,8 @@
  *   estén en su Radio, sean del bando que sean, y también a quien la provoca.
  * - Kunai Granada: con hilo o sello, clavada, se detona. Sin sello suelta las hojas en su Radio y se
  *   queda ahí, ya sin hojas; con sello suma sus efectos y su Radio a la explosión y se destruye.
- * - Bomba de humo: 2 turnos de humo en [MDESx2]. Quien está dentro suma su [MINTx1] a su Sigilo al
+ * - Bomba de humo: 2 turnos de humo en [MDESx2]. Dentro es humo denso como el de la escena (Ivan,
+ *   22-12-2026: «sería como la niebla»): Reducción de Visión 10 a quien no vea a través. Quien está dentro suma su [MINTx1] a su Sigilo al
  *   ocultarse; quien tenga menos Destreza que el que la lanza pierde 2 segundos.
  * - Un arma clavada la recoge cualquiera con 1 acción a 2 metros o menos.
  */
@@ -21,7 +22,7 @@ import { aplicarEfecto, efectosAlCuerpo, estaInconsciente, recibir } from "./ata
 import type { ArmaClavada, Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { atributosEnCombate, buscarParticipante, motivoInmovilizado, normal } from "./preparar.js";
 import { distanciaEntre, type Punto } from "./posiciones.js";
-import { formulaDe } from "./tecnicas.js";
+import { enNube, formulaDe, ponerNube } from "./tecnicas.js";
 import { cubre } from "./trayectoria.js";
 
 export const ID_KOGU = "BUKI303E";
@@ -30,6 +31,7 @@ const ID_HERRAMIENTAS = "BUKI003R";
 export const ALCANCE_RECOGER = 2;
 /** Turnos que dura el humo de la bomba (objetos.md: dos rondas). */
 export const TURNOS_HUMO = 2;
+const BOMBA_DE_HUMO = "OBJETO:bomba-de-humo";
 
 export const esHilo = (n: string) => /^hilo metalico$/.test(normal(n).trim());
 export const esSello = (n: string) => /^sellos? explosivos?$/.test(normal(n).trim());
@@ -275,22 +277,19 @@ export function recogerClavada(c: Combate, p: Participante, numero: number): { m
 // Humo
 // ---------------------------------------------------------------------------
 
-export interface Humo {
-  de: string;
-  x: number;
-  y: number;
-  radio: number;
-  turnos: number;
-}
-
-/** Estalla una bomba de humo en ese punto. */
+/** Estalla una bomba de humo en ese punto: una nube de humo con sitio (tecnicas.ts, ponerNube). */
 export function soltarHumo(c: Combate, p: Participante, punto: Punto): string {
-  const h: Humo = { de: p.nombre, x: punto.x, y: punto.y, radio: formulaDe(p, "[MDESx2]"), turnos: TURNOS_HUMO };
-  c.humos = [...(c.humos ?? []), h];
-  const dentro = c.participantes.filter((q) => q.pos && !q.escapado && distanciaEntre(q.pos, h) <= h.radio + 0.05);
+  const radio = formulaDe(p, "[MDESx2]");
+  const avisos = ponerNube(c, p, { tipo: "humo", tecnica: "Bomba de humo", origen: BOMBA_DE_HUMO, turnos: TURNOS_HUMO, centro: { x: punto.x, y: punto.y, ...(punto.z ? { z: punto.z } : {}) }, radio });
+  const dentro = c.participantes.filter((q) => q.pos && !q.escapado && distanciaEntre(q.pos, punto) <= radio + 0.05);
   const lentos = dentro.filter((q) => q !== p && atributosEnCombate(q).DES < atributosEnCombate(p).DES);
   for (const q of lentos) aplicarEfecto(q, { nombre: UNOS_SEGUNDOS, valor: 2, nivel: null, turnos: null, origen: "Bomba de humo" });
-  return `El humo cubre ${h.radio} m alrededor de (${h.x}, ${h.y}) durante ${TURNOS_HUMO} turnos.${dentro.length ? ` Dentro: ${dentro.map((q) => q.nombre).join(", ")}; al ocultarse suman su [MINTx1] al Sigilo.` : ""}${lentos.length ? ` ${lentos.map((q) => q.nombre).join(" y ")}, con menos Destreza que ${p.nombre}, no ${lentos.length > 1 ? "pueden" : "puede"} moverse durante 2 segundos.` : ""}`;
+  const nombres = (l: Participante[]) => l.map((q) => q.nombre).join(" y ");
+  return [
+    ...avisos,
+    ...(dentro.length ? [`Dentro: ${nombres(dentro)}; al ocultarse suman su [MINTx1] al Sigilo.`] : []),
+    ...(lentos.length ? [`${nombres(lentos)}, con menos Destreza que ${p.nombre}, no ${lentos.length > 1 ? "pueden" : "puede"} moverse durante 2 segundos.`] : []),
+  ].join(" ");
 }
 
 /** Si lo último que ha lanzado lleva una bomba de humo: estalla donde cae. Se llama ya sabiendo hacia dónde va. */
@@ -302,15 +301,5 @@ export function humoAlLanzar(c: Combate, p: Participante): string | null {
   return punto ? soltarHumo(c, p, punto) : null;
 }
 
-/** Lo que el humo suma al Sigilo de quien se oculta dentro. */
-export const sigiloDelHumo = (c: Combate, p: Participante): number =>
-  p.pos && (c.humos ?? []).some((h) => distanciaEntre(p.pos!, h) <= h.radio + 0.05) ? formulaDe(p, "[MINTx1]") : 0;
-
-export function humosAlFinal(c: Combate): string[] {
-  if (!c.humos) return [];
-  for (const h of c.humos) h.turnos -= 1;
-  const avisos = c.humos.filter((h) => h.turnos <= 0).map((h) => `Se disipa el humo de ${h.de}.`);
-  c.humos = c.humos.filter((h) => h.turnos > 0);
-  if (!c.humos.length) delete c.humos;
-  return avisos;
-}
+/** Lo que el humo de una bomba suma al Sigilo de quien se oculta dentro. */
+export const sigiloDelHumo = (c: Combate, p: Participante): number => ((c.nubes ?? []).some((n) => n.origen === BOMBA_DE_HUMO && enNube(n, p)) ? formulaDe(p, "[MINTx1]") : 0);

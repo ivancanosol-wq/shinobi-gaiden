@@ -262,6 +262,12 @@ export function puntoDelPlan(c: Combate, id: string): string | null {
   return t.hacia ? `${t.hacia.x}, ${t.hacia.y}` : null;
 }
 
+/** Si en las ventanas eligió que el sello estalle al llegar o se quede clavado. */
+export function selloDelPlan(c: Combate, id: string): LanzaPlan["sello"] | null {
+  const plan = c.planPJ;
+  return [...(plan?.reacciones ?? []).map((r) => r.lanza), ...(plan?.acciones ?? [])].find((x) => x?.id === id && !x.lanzada)?.sello ?? null;
+}
+
 /** El plan, para el narrador. */
 export function describirPlan(c: Combate): string[] {
   const plan = c.planPJ;

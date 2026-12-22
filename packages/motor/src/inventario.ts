@@ -87,3 +87,18 @@ export function recibirObjetos<C extends Pick<Comprador, "inventario" | "rasgos"
   }
   return actual;
 }
+
+/**
+ * Recupera una unidad suelta (un kunai recogido, el hilo que llevaba atado): va a un paquete
+ * empezado y, si no hay, ocupa su sitio. La flecha vuelve a su arco. Null si no le cabe.
+ */
+export function recuperarUnidad<C extends Pick<Comprador, "inventario" | "rasgos" | "capacidad">>(
+  c: C,
+  objeto: Pick<ObjetoCatalogo, "nombre" | "categoria" | "tamano" | "municion">,
+): C | null {
+  const lista = c.inventario[objeto.categoria];
+  const i = lista.findIndex((o) => normal(o.nombre) === normal(objeto.nombre) && o.municion !== undefined && o.municion < (objeto.municion ?? 1));
+  if (i < 0 && !cabe({ ryos: 0, ...c }, objeto)) return null;
+  const nueva = i < 0 ? [...lista, { nombre: objeto.nombre, tamano: objeto.tamano, ...(objeto.municion ? { municion: 1 } : {}) }] : lista.map((o, j) => (j === i ? { ...o, municion: o.municion! + 1 } : o));
+  return { ...c, inventario: { ...c.inventario, [objeto.categoria]: nueva } };
+}

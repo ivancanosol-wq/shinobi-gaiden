@@ -263,9 +263,9 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     const a = buscarParticipante(c, b.de);
     if (a) res.push({ nombre: nombreDeBaba(b), x: b.x, y: b.y, radio: b.radio, rival: !delBandoPJ(c, a) });
   }
-  for (const h of c.humos ?? []) {
-    const a = buscarParticipante(c, h.de);
-    if (a) res.push({ nombre: "Humo", x: h.x, y: h.y, radio: h.radio, rival: !delBandoPJ(c, a) });
+  for (const n of c.nubes ?? []) {
+    const a = buscarParticipante(c, n.de);
+    if (a && n.centro) res.push({ nombre: n.tecnica, x: n.centro.x, y: n.centro.y, radio: n.radio ?? 0, rival: !delBandoPJ(c, a) });
   }
   for (const z of c.auras ?? []) {
     const a = buscarParticipante(c, z.de);

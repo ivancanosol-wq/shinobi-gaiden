@@ -19,6 +19,7 @@ import {
   planearPJ,
   prepararEscenario,
   recogerClavada,
+  reduccionVision,
   registrarTecnica,
   resolverAtaque,
   sigiloDelHumo,
@@ -230,12 +231,18 @@ describe("bomba de humo", () => {
     expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ daño: 15 + MDES });
     expect(sigiloDelHumo(c, en(c, "Aiko"))).toBe(modificador(30));
     expect(sigiloDelHumo(c, en(c, "Kenta"))).toBe(0);
-    expect(panelCombate(c).mapa!.areas).toContainEqual(expect.objectContaining({ nombre: "Humo", radio: MDES * 2 }));
+    // Como la niebla (Ivan): dentro, Reducción de Visión 10; al salir, no.
+    expect(reduccionVision(en(c, "Aiko"))).toBe(10);
+    expect(reduccionVision(en(c, "Kenta"))).toBe(0);
+    mover(c, "Aiko", { punto: { x: 9, y: 10 }, segundos: 2 });
+    expect(reduccionVision(en(c, "Aiko"))).toBe(0);
+    expect(panelCombate(c).mapa!.areas).toContainEqual(expect.objectContaining({ nombre: "Bomba de humo", radio: MDES * 2 }));
     cerrarTurno(c);
     expect(movimientosLibres(en(c, "Ren"))).toBe(1);
     expect(movimientosLibres(en(c, "Aiko"))).toBe(3);
-    expect(cerrarTurno(c).avisos.join(" ")).toContain("Se disipa el humo");
-    expect(c.humos).toBeUndefined();
+    expect(cerrarTurno(c).avisos.join(" ")).toContain("Se disipa la humareda de Bomba de humo");
+    expect(c.nubes).toEqual([]);
+    expect(reduccionVision(en(c, "Ren"))).toBe(0);
   });
 });
 

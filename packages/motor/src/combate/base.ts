@@ -2,7 +2,6 @@
 import type { Suelo } from "./suelos.js";
 import type { Baba } from "./babas.js";
 import type { Mapa, Punto } from "./posiciones.js";
-import type { Humo } from "./herramientas.js";
 import type { Trampa } from "./trampas.js";
 import type { PlanPJ } from "./plan.js";
 import type { ModoArma } from "../armas.js";
@@ -410,8 +409,6 @@ export interface Combate {
   clavadas?: ArmaClavada[];
   /** Último número de arma clavada dado. */
   ultimaClavada?: number;
-  /** Bombas de humo que siguen en el aire (herramientas.ts). */
-  humos?: Humo[];
 }
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
@@ -434,6 +431,9 @@ export interface Aura {
 }
 
 export interface Nube {
+  /** Si no llena el campo (bomba de humo; Ivan, 22-12-2026): dónde está y cuántos metros cubre. */
+  centro?: Punto;
+  radio?: number;
   tipo: "niebla" | "humo" | "niebla_kiri" | "niebla_heizu";
   tecnica: string;
   origen: string;

@@ -311,7 +311,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     ...(terreno.length ? [`Terreno${breve && c.mapa.lugar ? " añadido" : ""}: ${terreno.join("; ")}.`] : []),
     ...(sombras.length ? [`Sombras del sol (${c.mapa.sol}): ${sombras.join("; ")}.`] : []),
     ...(c.clavadas?.length ? [`Armas clavadas o en el suelo (herramienta: detonar, tirar_hilo o recoger, con su número): ${c.clavadas.map((k) => `n.º ${k.id} ${describirClavada(k)}`).join("; ")}.`] : []),
-    ...(c.humos?.length ? [`Humo: ${c.humos.map((h) => `${h.radio} m alrededor de (${h.x}, ${h.y}), ${h.turnos} turno${h.turnos > 1 ? "s" : ""} más`).join("; ")}.`] : []),
+    ...(c.nubes ?? []).filter((n) => n.centro).map((n) => `${n.tecnica}: ${n.tipo === "humo" ? "humo" : "niebla"} en ${n.radio} m alrededor de (${n.centro!.x}, ${n.centro!.y})${n.turnos === null ? "" : `, ${n.turnos} turno${n.turnos > 1 ? "s" : ""} más`}.`),
     ...(trampas.length ? [`Trampas (solo tú las ves todas): ${trampas.join("; ")}.`] : []),
   ];
 }
@@ -401,7 +401,7 @@ export function mover(
   const aPJ = pj?.pos && pj !== p ? ` (a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre})` : "";
   // Tentai Kage va con quien la lanza: al moverse alguien, cambia quién queda dentro.
   if (c.auras?.length) for (const q of c.participantes) ajustarEscena(c, q);
-  else if (p.deEscena) ajustarEscena(c, p);
+  else if (p.deEscena || c.nubes?.some((n) => n.centro)) ajustarEscena(c, p);
   // Trampas de rivales que pisa (trampas.ts).
   const alCruzar = cruzarHilos(c, p, ruta.puntos, rng);
   const saltos = [...alCruzar, ...pisarTrampas(c, p, desde, rng)];
