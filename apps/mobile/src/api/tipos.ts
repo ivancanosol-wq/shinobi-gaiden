@@ -141,7 +141,8 @@ export interface LuchadorPanel {
   /** extra: acciones de más en el primer turno por el crítico de iniciativa (ya sumadas en max). */
   acciones?: { usadas: number; max: number; extra?: number };
   /** Acciones de movimiento: moverse, esquivar y bloquear (Ivan, 22-12-2026). */
-  movimiento?: { usadas: number; max: number };
+  /** paraMoverse: las que quedan para moverse o esquivar, si una inmovilización breve las limita. */
+  movimiento?: { usadas: number; max: number; paraMoverse?: number };
   defensas: string[];
   mantenidas: string[];
   cooldowns: { nombre: string; turnos: number }[];

@@ -38,6 +38,7 @@ import {
   MOVIMIENTOS,
   motivoSinDefensa,
   movimientosLibres,
+  movimientosSinGastar,
   seguirPlan,
   type DefensaActiva,
   type Pendiente,
@@ -164,7 +165,8 @@ export interface LuchadorPanel {
   /** extra: acciones de más por el crítico de iniciativa (ya sumadas en max). */
   acciones?: { usadas: number; max: number; extra?: number };
   /** Acciones de movimiento: moverse, esquivar y bloquear (Ivan, 22-12-2026). */
-  movimiento?: { usadas: number; max: number };
+  /** paraMoverse: las que quedan para moverse o esquivar, si una inmovilización breve las limita. */
+  movimiento?: { usadas: number; max: number; paraMoverse?: number };
   /** Esquiva, Bloqueo, Postura Defensiva… */
   defensas: string[];
   mantenidas: string[];
@@ -289,7 +291,7 @@ export function panelCombate(c: Combate): PanelCombate {
       ...(suyo ? { vida: { actual: p.vida, max: p.vidaMax }, chakra: { actual: p.chakra, max: p.chakraMax } } : {}),
       aspecto: aspectoDe(p),
       ...(suyo && (!p.invocador || !!p.invocacion?.jefe) ? { acciones: { usadas: p.acciones ?? 0, max: accionesMaximas(p), ...(p.accionExtra ? { extra: p.accionExtra } : {}) } } : {}),
-      ...(suyo ? { movimiento: { usadas: MOVIMIENTOS - movimientosLibres(p), max: MOVIMIENTOS } } : {}),
+      ...(suyo ? { movimiento: { usadas: MOVIMIENTOS - movimientosSinGastar(p), max: MOVIMIENTOS, ...(p.segundosPerdidos ? { paraMoverse: movimientosLibres(p) } : {}) } } : {}),
       defensas,
       mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
