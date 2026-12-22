@@ -5,7 +5,7 @@ import type { Trampa } from "./trampas.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
-import { tirarDado, type Aleatorio } from "../dados.js";
+import { esCritico, tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
@@ -179,6 +179,10 @@ export interface Participante {
   huyendo?: boolean;
   /** Acciones (13.1) y Hide (13.6) que lleva este turno. */
   acciones?: number;
+  /** Acciones de más este turno: 1 por un crítico en la iniciativa, solo su primer turno (Ivan, 22-12-2026). */
+  accionExtra?: number;
+  /** Último turno en que vale: el rival que no empieza declara lo suyo en el turno 2 (turnos.ts). */
+  accionExtraHasta?: number;
   hides?: number;
   /** Invocación (tecnicas-invocaciones.md): quién la invocó y cómo es. Actúa con las acciones del invocador y gasta su Chakra. */
   invocador?: string;
@@ -418,6 +422,8 @@ export function conPendiente<T extends object>(
 export interface Iniciativa {
   pj: { tirada: number; velocidad: number; total: number };
   rival: { nombre: string; tirada: number; velocidad: number; total: number };
+  /** Quienes han sacado un crítico: una acción más en el primer turno. */
+  criticos: string[];
   /** «PJ» o el nombre del rival que empieza. */
   empieza: string;
   empiezaPJ: boolean;
@@ -427,7 +433,8 @@ export interface Iniciativa {
  * Quién empieza el combate (decisión de Ivan, 13-12-2026): 1d20 + Velocidad
  * del PJ contra 1d20 + Velocidad del rival más rápido. En empate empieza
  * quien tenga más Velocidad (ventaja de Velocidad, 13.8); si también empatan,
- * el PJ.
+ * el PJ. Un crítico, del PJ o del rival, da una acción más en el primer turno, empiece quien
+ * empiece (Ivan, 22-12-2026).
  */
 export function tirarIniciativa(c: Combate, rng?: Aleatorio): Iniciativa {
   const pj = c.participantes.find((p) => p.esPJ)!;
@@ -438,7 +445,15 @@ export function tirarIniciativa(c: Combate, rng?: Aleatorio): Iniciativa {
   const a = { tirada: tp, velocidad: pj.cuerpoActual.velocidad, total: tp + pj.cuerpoActual.velocidad };
   const b = { nombre: r.nombre, tirada: tr, velocidad: r.cuerpoActual.velocidad, total: tr + r.cuerpoActual.velocidad };
   const empiezaPJ = a.total !== b.total ? a.total > b.total : a.velocidad >= b.velocidad;
-  const ini = { pj: a, rival: b, empieza: empiezaPJ ? pj.nombre : r.nombre, empiezaPJ };
+  const criticos: string[] = [];
+  for (const [p, d] of [[pj, tp], [r, tr]] as const) {
+    if (!esCritico(d)) continue;
+    p.accionExtra = 1;
+    // Si empieza el PJ, el rival no declara hasta que se cierra el turno 1: su primer turno es el 2.
+    p.accionExtraHasta = c.turno + (p === r && empiezaPJ ? 1 : 0);
+    criticos.push(p.nombre);
+  }
+  const ini = { pj: a, rival: b, criticos, empieza: empiezaPJ ? pj.nombre : r.nombre, empiezaPJ };
   c.iniciativa = ini;
   return ini;
 }

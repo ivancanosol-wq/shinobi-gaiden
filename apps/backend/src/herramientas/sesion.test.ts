@@ -343,7 +343,7 @@ describe('herramientas del narrador', () => {
     const busca = (await h('tirada_sigilo').ejecutar({ personaje: 'Ino', buscador: 'Hinoka', reduccion: 0 })) as { buscador: string };
     expect(busca.buscador).toContain(`Sigilo ${suyo - 1} (${suyo} − 1 por Reducción de Visión)`);
     const oculta = (await h('tirada_sigilo').ejecutar({ personaje: 'Hinoka', buscador: 'Ino', reduccion: 0 })) as { oculto: string };
-    expect(oculta.oculto).toContain(`Sigilo ${suyo} =`);
+    expect(oculta.oculto).toMatch(new RegExp(`Sigilo ${suyo} (\\+ 5 .*)?=`)); // con un 20, el +5 del crítico
   });
 
   it('invocaciones: la normal con la tabla de su familia, el jefe con su ficha (tecnicas-invocaciones.md)', async () => {
@@ -604,7 +604,7 @@ describe('herramientas del narrador', () => {
     const { h } = preparar();
     const r = (await h('prueba_atributo').ejecutar({ atributo: 'CCK', dificultad: 15, motivo: 'caminar por el agua' })) as { tirada: string; resultado: string };
     expect(r.tirada).toMatch(/^1d20 \(\d+\) \+ MCCK \(1\) = \d+ contra 15$/);
-    expect(['lo logra', 'falla']).toContain(r.resultado);
+    expect(['lo logra', 'falla', '¡Crítico! Lo logra: nárralo como algo muy bien hecho']).toContain(r.resultado);
     await expect(h('prueba_atributo').ejecutar({ atributo: 'FUE', dificultad: 10, motivo: 'otra' })).rejects.toThrow(/como mucho una/);
   });
 

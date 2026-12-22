@@ -22,7 +22,7 @@ export function PanelCombate({ combate }: { combate: Datos }) {
   const yo = combate.luchadores.find((l) => l.bando === 'pj');
   const resumen = [
     `Combate · turno ${combate.turno}`,
-    yo?.acciones ? `${yo.acciones.max - yo.acciones.usadas} de ${yo.acciones.max} acciones` : null,
+    yo?.acciones ? `${yo.acciones.max - yo.acciones.usadas} de ${yo.acciones.max} acciones${yo.acciones.extra ? ' (¡crítico!)' : ''}` : null,
     combate.contraTi.length ? `${combate.contraTi.length} ataque${combate.contraTi.length > 1 ? 's' : ''} contra ti` : null,
   ]
     .filter(Boolean)
@@ -101,7 +101,7 @@ function Luchador({ l }: { l: LuchadorPanel }) {
       {l.chakra ? <BarraRecurso etiqueta="Chakra" actual={l.chakra.actual} maximo={l.chakra.max} color={paleta.chakra} /> : null}
       <Text style={[texto.suave, l.fuera ? { color: paleta.error } : null]}>
         {l.aspecto}
-        {l.acciones ? ` · acciones ${l.acciones.usadas}/${l.acciones.max}` : ''}
+        {l.acciones ? ` · acciones ${l.acciones.usadas}/${l.acciones.max}${l.acciones.extra ? ' (una más por el crítico de iniciativa)' : ''}` : ''}
       </Text>
       {lineas.map((x) => (
         <Text key={x} style={texto.suave}>

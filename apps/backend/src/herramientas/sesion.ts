@@ -461,7 +461,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'prueba_atributo',
       description:
-        'Prueba de una acción que no enfrenta a nadie (saltar un barranco, escalar, nadar contra corriente, forzar una cerradura, recordar algo, convencer a alguien que no se opone con técnicas; decisión de Ivan, 13-12-2026). El motor tira 1d20 + el modificador del atributo del PJ (1-5, normas 6.1) contra la dificultad que pones tú: 10 fácil, 15 normal, 20 difícil, 25 casi imposible. Atributo: FUE (fuerza física), DES (agilidad, precisión), CCK (control de chakra), INT (ingenio, memoria, trato). Las acciones contra personajes son combate. El Sigilo va siempre con tirada_sigilo, cada vez que toque, y no cuenta para este límite. No se tira por todo: solo de vez en cuando, cuando el resultado está en duda y da emoción a la escena; como mucho UNA por respuesta. Enseña la tirada en la narración.',
+        'Prueba de una acción que no enfrenta a nadie (saltar un barranco, escalar, nadar contra corriente, forzar una cerradura, recordar algo, convencer a alguien que no se opone con técnicas; decisión de Ivan, 13-12-2026). El motor tira 1d20 + el modificador del atributo del PJ (1-5, normas 6.1) contra la dificultad que pones tú: 10 fácil, 15 normal, 20 difícil, 25 casi imposible. Un 20 en el dado es crítico: lo logra siempre y lo narras como algo muy bien hecho. Atributo: FUE (fuerza física), DES (agilidad, precisión), CCK (control de chakra), INT (ingenio, memoria, trato). Las acciones contra personajes son combate. El Sigilo va siempre con tirada_sigilo, cada vez que toque, y no cuenta para este límite. No se tira por todo: solo de vez en cuando, cuando el resultado está en duda y da emoción a la escena; como mucho UNA por respuesta. Enseña la tirada en la narración.',
       input_schema: esquema({ atributo: { type: 'string', enum: ['FUE', 'DES', 'CCK', 'INT'] }, dificultad: { type: 'integer' }, motivo: { type: 'string' } }),
       strict: true,
     },
@@ -477,7 +477,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const yo = combateDe(ctx)?.participantes.find((p) => p.esPJ);
       const atr: Atr = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
       const r = pruebaAtributo(modificador(atr[atributo]) + (atr.bonusM?.[atributo] ?? 0), dif);
-      return { tirada: `1d20 (${r.tirada}) + M${atributo} (${r.modificador}) = ${r.total} contra ${r.dificultad}`, resultado: r.exito ? 'lo logra' : 'falla' };
+      return { tirada: `1d20 (${r.tirada}) + M${atributo} (${r.modificador}) = ${r.total} contra ${r.dificultad}`, resultado: r.critico ? '¡Crítico! Lo logra: nárralo como algo muy bien hecho' : r.exito ? 'lo logra' : 'falla' };
     },
   };
 

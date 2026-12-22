@@ -17,7 +17,7 @@ export type { NombreRecurso } from "./combate/medidores.js";
 export { cumpleCondicion, declaradaIgnoraCooldown, desactivarMantenida, desactivarTecnica, gratisPorEspecialidad, motivoCooldown, motivoDeclaradas, motivoDesarmado, ponerNube, reduccionVision, reforzarPorEspecialidades, registrarTecnica, reglasDe, visionDeEscena } from "./combate/tecnicas.js";
 export { atacarEnjambres, contraataquesDeFicha, curar, efectosAlCuerpo, empujeDe, estaInconsciente, liberar, resolverAtaque, CENTRO_USUARIO, centroDelArea, fijarCentro, radioDeArea, RADIO_DE_AREA } from "./combate/ataque.js";
 export type { Defensa, ResultadoAtaque } from "./combate/ataque.js";
-export { busquedaExtra, chakraRegenerado, marcarSorpresa, puntosDeVision, motivoReflejo, reflejarGenjutsu, regenerarChakra, resistir, tiradaSigilo, umbralUgoki } from "./combate/comparativas.js";
+export { busquedaExtra, chakraRegenerado, marcarSorpresa, puntosDeVision, motivoReflejo, reflejarGenjutsu, regenerarChakra, resistir, tiradaSigilo, totalSigilo, umbralUgoki } from "./combate/comparativas.js";
 export type { ResultadoRegenerar, TipoResistencia } from "./combate/comparativas.js";
 export { estadoCombate, finDeTurno } from "./combate/turno.js";
 export { entablarTaijutsu, romperEntablado } from "./combate/entablar.js";

@@ -14,7 +14,7 @@
  * Los «N turnos» cuentan el turno siguiente entero: el golpe se resuelve justo antes de
  * cerrar el turno, y con 1 se irían sin haber hecho nada (decisión mía).
  */
-import { tirarDado } from "../dados.js";
+import { esCritico } from "../dados.js";
 import { calcularFormula, type EfectoCalculado } from "../pasivas.js";
 import { aplicarEfecto, type ResultadoAtaque } from "./ataque.js";
 import type { EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
@@ -102,9 +102,8 @@ export function golpeDePactos(atq: Participante, obj: Participante, t: TecnicaLa
     partes.push(`${obj.nombre} no puede moverse hasta el final del turno siguiente, pero sí atacar.`);
   }
   const nube = NUBE_DE_VENENO.includes(t.id);
-  const ojos = t.ciega && !nube && perdida > 0 ? tirarDado(20) : null;
-  if (ojos !== null) partes.push(`¿Le llega a los ojos? 1d20: ${ojos}${ojos === 20 ? ", crítico" : ", no (hace falta un 20)"}.`);
-  if (t.ciega && (nube || ojos === 20)) {
+  // Armas y golpes: ciega el mismo crítico del golpe, sin otro dado (Ivan, 22-12-2026).
+  if (t.ciega && (nube || (perdida > 0 && r.dado !== undefined && esCritico(r.dado)))) {
     poner({ nombre: "Reducción de Visión", valor: VISION_CIEGO, turnos: 2, origen: ENJO, tecnica: "Enjō Nōryoku" });
     partes.push(`El veneno le llega a los ojos: ${obj.nombre} queda con ${VISION_CIEGO} de Reducción de Visión hasta el final del turno siguiente.`);
   }

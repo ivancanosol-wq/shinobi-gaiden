@@ -168,13 +168,19 @@ describe("combate (normas 13 y 14)", () => {
     expect(resistir(r!, t!, "ilusion", true)).toMatchObject({ defensor: 60, gana: "defensor" });
   });
 
-  it("sigilo: menor que el Sigilo pasa; un 20 siempre detecta (13.6)", () => {
+  it("sigilo: menor que el Sigilo pasa; un 20 suma +5 (13.6)", () => {
     // Sigilo contra Sigilo: 1d20 + Sigilo de cada uno; el que busca gana con empate.
     expect(tiradaSigilo(10, 0, () => 0.3, 9)).toMatchObject({ oculto: 17, busca: 16, detectada: false });
     expect(tiradaSigilo(10, 1, () => 0.3, 9)).toMatchObject({ sigilo: 9, oculto: 16, busca: 16, detectada: true });
     expect(tiradaSigilo(10, 0, () => 0.3, 25)).toMatchObject({ detectada: true });
-    // 20 natural del que busca: detecta siempre.
-    expect(tiradaSigilo(40, 0, () => 0.99, 0)).toMatchObject({ dadoBusca: 20, detectada: true });
+    // Crítico (Ivan, 22-12-2026): un 20 suma +5 a quien lo saca.
+    const d1 = [0.99, 0.3];
+    expect(tiradaSigilo(10, 0, () => d1.shift()!, 20)).toMatchObject({ oculto: 35, busca: 27, criticoOculto: true, criticoBusca: false, detectada: false });
+    const d2 = [0.3, 0.99];
+    expect(tiradaSigilo(10, 0, () => d2.shift()!, 9)).toMatchObject({ oculto: 17, busca: 34, criticoBusca: true, detectada: true });
+    // El 20 no detecta por sí solo, y si los dos lo sacan se compensa.
+    expect(tiradaSigilo(40, 0, () => 0.99, 0)).toMatchObject({ dadoBusca: 20, oculto: 65, busca: 25, detectada: false });
+    expect(tiradaSigilo(10, 0, () => 0.99, 10)).toMatchObject({ oculto: 35, busca: 35, detectada: true });
   });
 });
 
@@ -594,6 +600,36 @@ describe("iniciativa (decisión de Ivan, 13-12-2026)", () => {
     // Misma Velocidad y mismo total: el PJ.
     const c2 = empezarCombate(pj, [ren]);
     expect(tirarIniciativa(c2, () => 0.5).empiezaPJ).toBe(true);
+  });
+  it("crítico: quien saca un 20 tiene 4 acciones, solo el primer turno, PJ o rival (Ivan, 22-12-2026)", async () => {
+    const { tirarIniciativa, gastarAccion, accionesMaximas } = await import("./combate.js");
+    const { panelCombate, cerrarTurno } = await import("./turnos.js");
+    const c = empezarCombate(pj, [ren]);
+    const [yo, rival] = c.participantes as [Participante, Participante];
+    const d = [0.99, 0.2];
+    expect(tirarIniciativa(c, () => d.shift()!).criticos).toEqual([yo.nombre]);
+    expect([accionesMaximas(yo), accionesMaximas(rival)]).toEqual([4, 3]);
+    expect(panelCombate(c).luchadores[0]!.acciones).toEqual({ usadas: 0, max: 4, extra: 1 });
+    for (let i = 0; i < 4; i++) expect(gastarAccion(yo)).toBeNull();
+    expect(gastarAccion(yo)).toMatch(/sus 4 acciones/);
+    cerrarTurno(c);
+    expect(accionesMaximas(yo)).toBe(3);
+    expect(panelCombate(c).luchadores[0]!.acciones).toEqual({ usadas: 0, max: 3 });
+    const c2 = empezarCombate(pj, [ren]);
+    const d2 = [0.2, 0.99];
+    expect(tirarIniciativa(c2, () => d2.shift()!).criticos).toEqual(["Ren"]);
+    expect(accionesMaximas(c2.participantes[1]!)).toBe(4);
+    cerrarTurno(c2); // empezaba el rival: ya ha tenido su primer turno
+    expect(accionesMaximas(c2.participantes[1]!)).toBe(3);
+    // Los dos sacan un 20 y empieza el PJ: el rival declara tras cerrarse el turno 1 y la tiene en el 2.
+    const c3 = empezarCombate(pj, [ren]);
+    const ini3 = tirarIniciativa(c3, () => 0.99);
+    expect(ini3.criticos).toHaveLength(2);
+    expect(ini3.empiezaPJ).toBe(true);
+    cerrarTurno(c3);
+    expect(c3.participantes.map(accionesMaximas)).toEqual([3, 4]);
+    cerrarTurno(c3);
+    expect(c3.participantes.map(accionesMaximas)).toEqual([3, 3]);
   });
   it("un compañero NPC va en el bando del PJ: no cuenta para la iniciativa (Ivan, 16-12-2026)", async () => {
     const { tirarIniciativa, delBandoPJ } = await import("./combate.js");
