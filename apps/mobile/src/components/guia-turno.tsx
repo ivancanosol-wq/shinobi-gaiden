@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { claves, usePlanTurno, useTurnoEnCurso } from '@/api/consultas';
+import { claves, useOpcionesDeTurno, usePlanTurno, useTurnoEnCurso } from '@/api/consultas';
 import type { LanzaPlan, MapaPanel, ModoChat, PanelCombate, PlanTurno } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import { BotonAtras } from '@/components/boton-atras';
 import { MapaCombate, alcanceDe, rutaHasta, type Punto } from '@/components/mapa-combate';
-import { ApuntarTecnica, ElegirTecnica } from '@/components/elegir-tecnica';
+import { AjustarTecnica, ApuntarTecnica, ElegirTecnica, seAjusta } from '@/components/elegir-tecnica';
 import { Opcion } from '@/components/opcion';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
@@ -43,14 +43,14 @@ export function useGuiaTurno(modo: ModoChat, combate: PanelCombate | null) {
 }
 
 type Ataque = NonNullable<PanelCombate['ataques']>[number];
-/** Algo que has declarado y que hay que concretar en el mapa. */
-type PorResolver = { tipo: 'esquiva' | 'defensa'; ataque: Ataque } | { tipo: 'mover' } | { tipo: 'accion'; i: number };
+/** Algo que has declarado y que hay que concretar; `de`: el ataque del que se defiende o el número de su acción. */
+type PorResolver = { tipo: 'esquiva'; ataque: Ataque } | { tipo: 'mover' } | { tipo: 'ajustar' | 'apuntar'; de: Ataque | number };
 
 /**
  * El turno por fases (idea de Ivan, 22-12-2026). Primero, una ventana con la situación en la que el
- * jugador declara: cómo reacciona a cada ataque, si se mueve y qué lanza. Después, según lo que ha
- * declarado, una ventanita por cada cosa que haya que resolver: hacia dónde esquiva, a dónde va y
- * hacia dónde apunta. Si no hay nada que resolver, no sale ninguna. Las reglas las comprueba el
+ * jugador declara solo la intención: cómo reacciona a cada ataque, qué técnicas lanza y si se mueve.
+ * Después, según lo que ha declarado, una ventanita por cada cosa que haya que resolver: hacia dónde
+ * esquiva, a dónde va, con qué mejoras, variante o armas usa cada técnica y hacia dónde la apunta. Si no hay nada que resolver, no sale ninguna. Las reglas las comprueba el
  * motor (combate/plan.ts); el narrador recibe lo elegido con el mensaje.
  */
 export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerrar: () => void }) {
@@ -58,6 +58,7 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
   const margen = useSafeAreaInsets();
   const guardar = usePlanTurno();
   const clave = claveDe(combate);
+  const opciones = useOpcionesDeTurno(clave);
   const ataques = combate.ataques ?? [];
   const yo = combate.luchadores.find((l) => l.bando === 'pj');
   const [reacciones, setReacciones] = useState<Map<number, Reaccion>>(
@@ -130,18 +131,23 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
   const enMapa = !!combate.mapa?.tu;
   const quieto = combate.mapa?.tu?.motivo;
   /** Lo que hay que concretar, en el orden en que pasa. */
-  const pendientes: PorResolver[] = !enMapa
-    ? []
-    : [
+  const porResolver = (reacciones: Map<number, Reaccion>, lanzas: LanzaPlan[]): PorResolver[] => {
+    const tecnica = (t: LanzaPlan, de: Ataque | number): PorResolver[] => [
+      ...(seAjusta(opciones.data?.tecnicas.find((x) => x.id === t.id)) ? [{ tipo: 'ajustar' as const, de }] : []),
+      ...(t.apunta && enMapa ? [{ tipo: 'apuntar' as const, de }] : []),
+    ];
+    return [
         ...ataques.flatMap((ataque): PorResolver[] => {
           const r = reacciones.get(ataque.id);
-          if (r?.defensa === 'esquiva' && !quieto) return [{ tipo: 'esquiva', ataque }];
-          return r?.defensa === 'tecnica' && r.lanza?.apunta ? [{ tipo: 'defensa', ataque }] : [];
+          if (r?.defensa === 'esquiva' && enMapa && !quieto) return [{ tipo: 'esquiva', ataque }];
+          return r?.defensa === 'tecnica' && r.lanza ? tecnica(r.lanza, ataque) : [];
         }),
-        ...(cuando === 'antes' ? [{ tipo: 'mover' as const }] : []),
-        ...lanzas.flatMap((t, i): PorResolver[] => (t.apunta ? [{ tipo: 'accion', i }] : [])),
-        ...(cuando === 'despues' ? [{ tipo: 'mover' as const }] : []),
+        ...(cuando === 'antes' && enMapa ? [{ tipo: 'mover' as const }] : []),
+        ...lanzas.flatMap(tecnica),
+        ...(cuando === 'despues' && enMapa ? [{ tipo: 'mover' as const }] : []),
       ];
+  };
+  const pendientes = porResolver(reacciones, lanzas);
   const terminar = (ultimo: { mover?: Punto; lanzas?: LanzaPlan[]; reacciones?: Map<number, Reaccion> } = {}) => {
     const r = ultimo.reacciones ?? reacciones;
     const l = ultimo.lanzas ?? lanzas;
@@ -156,16 +162,29 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
     );
   };
   /** A la siguiente ventanita o, si era la última, a guardar. */
-  const seguir = (cambio: Parameters<typeof terminar>[0]) => (paso! + 1 < pendientes.length ? setPaso(paso! + 1) : terminar(cambio));
+  const seguir = (cambio: Parameters<typeof terminar>[0]) => (paso! + 1 < porResolver(cambio?.reacciones ?? reacciones, cambio?.lanzas ?? lanzas).length ? setPaso(paso! + 1) : terminar(cambio));
   const atras = () => (eligiendo ? setEligiendo(null) : paso === null ? onCerrar() : setPaso(paso ? paso - 1 : null));
 
   const ahora = paso === null ? null : pendientes[paso];
   /** El mapa con el PJ donde estará en ese momento y los segundos que puede gastar. */
   const mapaPara = (x: PorResolver): MapaPanel => {
     const m = combate.mapa!;
-    if (x.tipo === 'esquiva' || x.tipo === 'defensa') return conPJen(m, cuenta(ataques.slice(0, ataques.indexOf(x.ataque))).sitio!, 1);
-    const sitio = x.tipo === 'accion' && cuando === 'antes' && mover ? mover : total.sitio!;
+    const ataque = x.tipo === 'esquiva' ? x.ataque : x.tipo !== 'mover' && typeof x.de !== 'number' ? x.de : null;
+    if (ataque) return conPJen(m, cuenta(ataques.slice(0, ataques.indexOf(ataque))).sitio!, 1);
+    const sitio = x.tipo !== 'mover' && cuando === 'antes' && mover ? mover : total.sitio!;
     return conPJen(m, sitio, total.quedanMover);
+  };
+  const lanzaDe = (de: Ataque | number) => (typeof de === 'number' ? lanzas[de]! : reacciones.get(de.id)!.lanza!);
+  /** Guarda cómo queda una técnica y pasa a lo siguiente. */
+  const concretar = (de: Ataque | number, t: LanzaPlan) => {
+    if (typeof de === 'number') {
+      const nuevas = lanzas.map((x, i) => (i === de ? t : x));
+      setLanzas(nuevas);
+      return seguir({ lanzas: nuevas });
+    }
+    const nuevas = new Map(reacciones).set(de.id, { defensa: 'tecnica' as const, lanza: t });
+    setReacciones(nuevas);
+    seguir({ reacciones: nuevas });
   };
   const sinDeclarar = ataques.find((a) => !reacciones.has(a.id));
 
@@ -235,7 +254,7 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
               <Text style={texto.suave}>Después cuéntalo en el chat a tu manera; si algo va oculto, dilo ahí. Hasta que envíes el mensaje puedes cambiar todo esto.</Text>
               <Boton
                 titulo={pendientes.length ? 'Declarar' : 'Listo'}
-                cargando={guardar.isPending}
+                cargando={guardar.isPending || (lanzas.length > 0 && opciones.isPending)}
                 bloqueado={!!sinDeclarar || total.acciones < lanzas.length}
                 motivoBloqueo={sinDeclarar ? `Elige qué haces contra ${sinDeclarar.tecnica}.` : 'No te quedan acciones para todo eso.'}
                 onPress={() => (pendientes.length ? setPaso(0) : terminar())}
@@ -250,7 +269,7 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
             <View style={[styles.ventanita, { backgroundColor: paleta.fondo, borderColor: paleta.borde }]}>
               <ScrollView key={paso} contentContainerStyle={styles.cuerpo}>
                 <Text style={[styles.apartado, { color: paleta.texto }]}>
-                  {ahora.tipo === 'mover' ? '¿A dónde vas?' : ahora.tipo === 'esquiva' ? `Esquivas ${ahora.ataque.tecnica}, de ${ahora.ataque.de}` : describir({ ...(ahora.tipo === 'accion' ? lanzas[ahora.i]! : reacciones.get(ahora.ataque.id)!.lanza!), hacia: undefined })}
+                  {ahora.tipo === 'mover' ? '¿A dónde vas?' : ahora.tipo === 'esquiva' ? `Esquivas ${ahora.ataque.tecnica}, de ${ahora.ataque.de}` : ahora.tipo === 'ajustar' ? lanzaDe(ahora.de).nombre : describir({ ...lanzaDe(ahora.de), hacia: undefined })}
                 </Text>
                 {ahora.tipo === 'esquiva' ? (
                   <Esquivar
@@ -275,28 +294,15 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
                       seguir({ mover: p });
                     }}
                   />
-                ) : ahora.tipo === 'accion' ? (
-                  <ApuntarTecnica
-                    clave={clave}
-                    mapa={mapaPara(ahora)}
-                    lanza={lanzas[ahora.i]!}
-                    onApuntar={(hacia) => {
-                      const nuevas = lanzas.map((t, i) => (i === ahora.i ? { ...t, hacia } : t));
-                      setLanzas(nuevas);
-                      seguir({ lanzas: nuevas });
-                    }}
-                  />
+                ) : ahora.tipo === 'ajustar' ? (
+                  <AjustarTecnica clave={clave} base={opciones.data!.tecnicas.find((x) => x.id === lanzaDe(ahora.de).id)!} lanza={lanzaDe(ahora.de)} onListo={(t) => concretar(ahora.de, t)} />
                 ) : (
                   <ApuntarTecnica
                     clave={clave}
                     mapa={mapaPara(ahora)}
-                    atacante={ahora.ataque.de}
-                    lanza={reacciones.get(ahora.ataque.id)!.lanza!}
-                    onApuntar={(hacia) => {
-                      const nuevas = new Map(reacciones).set(ahora.ataque.id, { defensa: 'tecnica', lanza: { ...reacciones.get(ahora.ataque.id)!.lanza!, hacia } });
-                      setReacciones(nuevas);
-                      seguir({ reacciones: nuevas });
-                    }}
+                    atacante={typeof ahora.de === 'number' ? undefined : ahora.de.de}
+                    lanza={lanzaDe(ahora.de)}
+                    onApuntar={(hacia) => concretar(ahora.de, { ...lanzaDe(ahora.de), hacia })}
                   />
                 )}
                 <Boton titulo="Volver" variante="secundario" onPress={atras} />

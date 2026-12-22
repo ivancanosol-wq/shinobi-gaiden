@@ -28,16 +28,12 @@ function useForma(clave: string, t: Pick<LanzaPlan, 'id' | 'variante' | 'mejoras
 
 /**
  * Declarar una técnica en la primera ventana del turno (Ivan, 22-12-2026), para defenderse o para
- * atacar: cuál, su variante, sus mejoras, con qué y cuántas. Si es de apuntado o usa herramientas,
- * hacia dónde va se pregunta después (ApuntarTecnica).
+ * atacar: solo cuál. Cómo la usa (AjustarTecnica) y hacia dónde (ApuntarTecnica) se preguntan después.
  */
 export function ElegirTecnica({ clave, onElegir, onCancelar }: { clave: string; onElegir: (t: LanzaPlan) => void; onCancelar: () => void }) {
   const { paleta, texto } = useTema();
   const opciones = useOpcionesDeTurno(clave);
   const [busca, setBusca] = useState('');
-  const [elegida, setElegida] = useState<TecnicaCombate | null>(null);
-
-  if (elegida) return <Declarar clave={clave} base={elegida} onElegir={onElegir} onOtra={() => setElegida(null)} />;
   const lista = (opciones.data?.tecnicas ?? []).filter((t) => sinTildes(`${t.nombre} ${t.arbol}`).includes(sinTildes(busca.trim())));
   return (
     <>
@@ -53,7 +49,7 @@ export function ElegirTecnica({ clave, onElegir, onCancelar }: { clave: string; 
       {opciones.data && !lista.length ? <Text style={texto.suave}>No tienes ninguna técnica con ese nombre.</Text> : null}
       <View style={styles.fila}>
         {lista.map((t) => (
-          <Opcion key={t.id} titulo={t.nombre} detalle={`${t.arbol} · ${t.chakra} de Chakra`} motivo={t.motivo} elegida={false} onPress={() => setElegida(t)} />
+          <Opcion key={t.id} titulo={t.nombre} detalle={`${t.arbol} · ${t.chakra} de Chakra`} motivo={t.motivo} elegida={false} onPress={() => onElegir({ id: t.id, nombre: t.nombre, apunta: t.apunta })} />
         ))}
       </View>
       <Boton titulo="Volver" variante="secundario" onPress={onCancelar} />
@@ -61,12 +57,16 @@ export function ElegirTecnica({ clave, onElegir, onCancelar }: { clave: string; 
   );
 }
 
-function Declarar({ clave, base, onElegir, onOtra }: { clave: string; base: TecnicaCombate; onElegir: (t: LanzaPlan) => void; onOtra: () => void }) {
+/** Si hay algo que decidir de cómo se usa: variante, mejoras, con qué o cuántas. */
+export const seAjusta = (t: TecnicaCombate | undefined) => !!t && !!(t.variantes || t.mejoras || t.herramientas || (t.unidad?.maximo ?? 1) > 1);
+
+/** Cómo usa una técnica ya declarada: su variante, sus mejoras, con qué y cuántas manda. */
+export function AjustarTecnica({ clave, base, lanza, onListo }: { clave: string; base: TecnicaCombate; lanza: LanzaPlan; onListo: (t: LanzaPlan) => void }) {
   const { paleta, texto } = useTema();
-  const [variante, setVariante] = useState<string | null>(null);
-  const [mejoras, setMejoras] = useState<NonNullable<LanzaPlan['mejoras']>>([]);
-  const [objetos, setObjetos] = useState<string[]>([]);
-  const [cuantasPide, setCantidad] = useState(1);
+  const [variante, setVariante] = useState<string | null>(lanza.variante ?? null);
+  const [mejoras, setMejoras] = useState<NonNullable<LanzaPlan['mejoras']>>(lanza.mejoras ?? []);
+  const [objetos, setObjetos] = useState<string[]>(lanza.objetos ?? []);
+  const [cuantasPide, setCantidad] = useState(lanza.cantidad ?? 1);
   const { tecnica = base, forma = base, herramientas, arrojadas, error, calculando } = useForma(clave, { id: base.id, variante: variante ?? undefined, mejoras, cantidad: cuantasPide, objetos });
   const cantidad = Math.min(cuantasPide, forma.unidad?.maximo ?? 1);
 
@@ -89,7 +89,7 @@ function Declarar({ clave, base, onElegir, onOtra }: { clave: string; base: Tecn
   return (
     <>
       <Text style={[texto.cuerpo, { fontWeight: '700' }]}>
-        {base.nombre} · {forma.chakra + (forma.unidad?.chakra ?? 0) * cantidad} de Chakra
+        {forma.chakra + (forma.unidad?.chakra ?? 0) * cantidad} de Chakra
       </Text>
       {forma.alcance || forma.radio ? (
         <Text style={texto.suave}>
@@ -141,12 +141,12 @@ function Declarar({ clave, base, onElegir, onOtra }: { clave: string; base: Tecn
       {forma.unidad && forma.unidad.maximo > 1 ? <Contador titulo={`Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)`} valor={cantidad} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
       {error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{error.message}</Text> : null}
       <Boton
-        titulo="Usarla"
+        titulo="Seguir"
         cargando={calculando}
         bloqueado={!!falta}
         motivoBloqueo={error ? undefined : (falta ?? undefined)}
         onPress={() =>
-          onElegir({
+          onListo({
             id: base.id,
             nombre: base.nombre,
             apunta: forma.apunta,
@@ -154,10 +154,11 @@ function Declarar({ clave, base, onElegir, onOtra }: { clave: string; base: Tecn
             ...(mejoras.length ? { mejoras } : {}),
             ...(objetos.length ? { objetos } : {}),
             ...(forma.unidad && cantidad > 1 ? { cantidad } : {}),
+            // Lo que ya había apuntado; si con esto no llega, se vuelve a tocar.
+            ...(forma.apunta && lanza.hacia ? { hacia: lanza.hacia } : {}),
           })
         }
       />
-      <Boton titulo="Elegir otra" variante="secundario" onPress={onOtra} />
     </>
   );
 }
