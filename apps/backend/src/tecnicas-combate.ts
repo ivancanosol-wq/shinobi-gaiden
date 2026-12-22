@@ -29,6 +29,7 @@ import {
   distanciaEntre,
   esSello,
   ID_KOGU,
+  ID_SHUNKAN,
   idDeClavada,
   panelCombate,
   seCopia,
@@ -234,7 +235,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...cooldown(doc.id, t.datos.naturaleza),
     });
   }
-  const ata = { atadas: yo?.atadas ?? [], especialidades: especialidades.filter((x) => x === ID_KOGU) };
+  const ata = { atadas: yo?.atadas ?? [], especialidades: especialidades.filter((x) => x === ID_KOGU || x === ID_SHUNKAN) };
   if (con) return { tecnicas, herramientas: [], ata };
   // Técnicas de aldea y generales (normas 10.2 y 10.3), al nivel que tiene.
   for (const t of (await tecnicasSueltas(rutaDocs)).values()) {
@@ -303,7 +304,7 @@ export function loQueLleva(o: OpcionesDeTurno | null, pedido: unknown): { armas:
 export function loQueAta(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], sello?: string): Pick<LanzaPlan, 'atar' | 'sello'> {
   const de = (n: string) => o.herramientas.find((x) => x.nombre === n);
   const armas = objetos.filter((n) => de(n)?.arma);
-  const atar = accionesDeAtar(o.ata, armas, objetos.filter((n) => !de(n)?.arma));
+  const { acciones: atar } = accionesDeAtar(o.ata, armas, objetos.filter((n) => !de(n)?.arma), (h) => de(h)?.cantidad ?? 0);
   return { ...(atar ? { atar } : {}), ...(t.recta && armas.some((n) => de(n)?.arroja) && objetos.some(esSello) ? { sello: sello === 'clavado' ? 'clavado' : 'al_llegar' } : {}) };
 }
 

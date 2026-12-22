@@ -713,6 +713,31 @@ describe('herramientas del narrador', () => {
     await expect(h('cambiar_bingo').ejecutar({ alcance: 'mundo', gravedad: 'grave', bueno: true, motivo: 'x', muyGrave: true })).rejects.toThrow(/solo resta/);
   });
 
+  it('Shunkan Riyō: sello e hilo en 1 acción, y gasta dos de cada uno del inventario (Ivan, 22-12-2026)', async () => {
+    const o = (nombre: string, categoria: string, municion: number) => ({ nombre, categoria, tamano: 1, municion });
+    const { h, estado, partida, fin } = preparar({ arboles: [{ arbol: 'Bukijutsu', documento: 'tecnicas-academia', ramas: [] }], inventario: [o('Kunai', 'arrojadizas', 3), o('Sello explosivo', 'herramientas', 5), o('Hilo metálico', 'herramientas', 5)] });
+    Object.assign(partida.ficha!, { atributos: { FUE: 10, DES: 40, CCK: 40, INT: 30 }, exp: 5000 });
+    const lleva = () => Object.fromEntries(((partida.ficha!.datos as { inventario: { nombre: string; municion?: number }[] }).inventario).map((x) => [x.nombre, x.municion]));
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 10, INT: 10, salud: 20, velocidad: 9, tenketsu: 9, sigilo: 9 }] });
+    const c = estado.mision!.estado.combate as Combate;
+    const yo = c.participantes.find((p) => p.esPJ)!;
+    c.participantes.find((p) => p.nombre === 'Ren')!.pos = { x: 0, y: 40 };
+    yo.especialidades = [...(yo.especialidades ?? []), 'BUKI301E'];
+    const lanza = () => h('usar_tecnica').ejecutar({ id: 'BUKI002R', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', objetos: ['Kunai', 'Sello explosivo', 'Hilo metálico'], sello: 'clavado', centro: '0, 9' });
+    expect(await lanza()).toMatchObject({ especialidades: expect.arrayContaining([expect.stringContaining('Shunkan Riyō')]) });
+    expect(yo.acciones).toBe(2);
+    expect(lleva()).toMatchObject({ Kunai: 2, 'Sello explosivo': 3, 'Hilo metálico': 3 });
+    // Dejarla atada: lo de más se gasta ya; lo atado, al lanzarla.
+    await h('herramienta').ejecutar({ accion: 'atar', personaje: 'Hinoka', arma: 'Kunai', herramienta: 'Sello explosivo, Hilo metálico' });
+    expect(yo.acciones).toBe(3);
+    expect(lleva()).toMatchObject({ Kunai: 2, 'Sello explosivo': 2, 'Hilo metálico': 2 });
+    fin();
+    await lanza();
+    expect(yo.acciones).toBe(1);
+    expect(lleva()).toMatchObject({ Kunai: 1, 'Sello explosivo': 1, 'Hilo metálico': 1 });
+  });
+
   it('herramientas de Bukijutsu: atar, sello clavado, detonar, tirar del hilo y recoger, con el inventario (Ivan, 22-12-2026)', async () => {
     const o = (nombre: string, categoria: string, municion: number) => ({ nombre, categoria, tamano: 1, municion });
     const { h, estado, partida, fin } = preparar({ arboles: [{ arbol: 'Bukijutsu', documento: 'tecnicas-academia', ramas: [] }], inventario: [o('Kunai', 'arrojadizas', 3), o('Sello explosivo', 'herramientas', 2), o('Hilo metálico', 'herramientas', 2), o('Bomba de humo', 'herramientas', 1)] });

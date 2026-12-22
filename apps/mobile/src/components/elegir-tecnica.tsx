@@ -76,7 +76,9 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
   const esArma = (n: string) => !!herramientas.find((h) => h.nombre === n)?.arma;
   const armas = objetos.filter(esArma);
   /** Acciones de más por atar el hilo, el sello o la bomba de humo (el motor lo vuelve a contar). */
-  const atar = ata ? accionesDeAtar(ata, armas, objetos.filter((n) => !esArma(n))) : 0;
+  const { acciones: atar, dobles } = ata
+    ? accionesDeAtar(ata, armas, objetos.filter((n) => !esArma(n)), (n) => herramientas.find((h) => h.nombre === n)?.cantidad ?? 0)
+    : { acciones: 0, dobles: [] };
   const conSello = !!forma.recta && objetos.some(esSello) && armas.some((n) => herramientas.find((h) => h.nombre === n)?.arroja);
 
   /** Las que ya llevas atadas: de un toque, el arma y lo suyo. */
@@ -167,7 +169,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
           <Text style={texto.suave}>No llevas armas ni herramientas.</Text>
         )
       ) : null}
-      {atar ? <Text style={texto.suave}>Atarlo te cuesta {atar === 1 ? '1 acción más' : `${atar} acciones más`}.</Text> : null}
+      {atar ? <Text style={texto.suave}>Atarlo te cuesta {atar === 1 ? '1 acción más' : `${atar} acciones más`}.{dobles.length ? ` Con Shunkan Riyō gastas uno más de ${dobles.join(' y ')}.` : ''}</Text> : null}
       {conSello ? (
         <>
           <Text style={texto.cuerpo}>¿Cuándo estalla el sello?</Text>

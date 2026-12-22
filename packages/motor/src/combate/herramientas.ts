@@ -29,6 +29,8 @@ import { enNube, formulaDe, ponerNube } from "./tecnicas.js";
 import { cubre } from "./trayectoria.js";
 
 export const ID_KOGU = "BUKI303E";
+/** Shunkan Riyō: en 1 segundo, lo que pide un turno completo, gastando dos cargas. */
+export const ID_SHUNKAN = "BUKI301E";
 const ID_HERRAMIENTAS = "BUKI003R";
 /** Metros para recoger un arma a mano. */
 export const ALCANCE_RECOGER = 2;
@@ -60,31 +62,42 @@ type QuienAta = Pick<Participante, "especialidades" | "atadas"> & { esPJ?: boole
 export const ACCIONES_COMPLEJA = 3;
 const esCompleja = (lleva: string[]) => lleva.some(esSello) && lleva.some(esHilo);
 
+/** Unidades de una herramienta que lleva encima; sin decirlo (un NPC), las que hagan falta. */
+export type CuantasLleva = (nombre: string) => number;
+
 /**
  * Acciones de unir herramientas a un arma que ya lleva `tiene`. Con Kōgu No Ketsugō, las sueltas no
  * cuestan; la combinación de sello e hilo solo sale gratis si se llevaba ya preparada (prepararAntes).
- * Un NPC con ella las lleva todas preparadas.
+ * Un NPC con ella las lleva todas preparadas. Con Shunkan Riyō (BUKI301E), sello e hilo se unen en 1
+ * acción y gasta dos de cada uno que pone (`dobles`: los de más); si no le llegan (`sobran`), el
+ * turno completo (Ivan, 22-12-2026).
  */
-function accionesDeUnir(p: QuienAta, tiene: string[], nuevas: string[]): number {
+function accionesDeUnir(p: QuienAta, tiene: string[], nuevas: string[], sobran: CuantasLleva = () => Infinity): { acciones: number; dobles: string[] } {
   const kogu = !!p.especialidades?.includes(ID_KOGU);
-  if (!nuevas.length || (kogu && p.esPJ === false)) return 0;
+  if (!nuevas.length || (kogu && p.esPJ === false)) return { acciones: 0, dobles: [] };
   const compleja = esCompleja([...tiene, ...nuevas]) && !esCompleja(tiene);
-  const sueltas = compleja ? nuevas.filter((h) => !esSello(h) && !esHilo(h)) : nuevas;
-  return (compleja ? ACCIONES_COMPLEJA : 0) + (kogu ? 0 : sueltas.length);
+  const suyas = nuevas.filter((h) => esSello(h) || esHilo(h));
+  const rapida = compleja && !!p.especialidades?.includes(ID_SHUNKAN) && suyas.every((h) => sobran(h) >= 1);
+  const sueltas = compleja ? nuevas.length - suyas.length : nuevas.length;
+  return { acciones: (rapida ? 1 : compleja ? ACCIONES_COMPLEJA : 0) + (kogu ? 0 : sueltas), dobles: rapida ? suyas : [] };
 }
+
+/** Cuántas de esa herramienta hay en unas armas ya preparadas. */
+const enArmas = (armas: string[], h: string) => armas.flatMap((a) => partesDeArma(a).lleva).filter((x) => x === h).length;
 
 /** Una herramienta por arma, por turnos, en el orden en que se dicen. */
 export function repartirAtado(armas: string[], herramientas: string[]): string[] {
   return armas.map((a, i) => conLoAtado(a === "Arco y Flechas" ? "Flecha" : a, herramientas.filter((_, j) => j % armas.length === i)));
 }
 
-/** Acciones que cuesta atar lo que llevan esas armas, y lo que quedaría preparado después. */
-export function costeDeAtar(p: QuienAta, armas: string[]): { acciones: number; quedan: string[] } {
+/** Acciones que cuesta atar lo que llevan esas armas, lo que quedaría preparado después y lo que gasta de más Shunkan Riyō. `lleva`: lo que tiene encima antes de lanzarlas. */
+export function costeDeAtar(p: QuienAta, armas: string[], lleva?: CuantasLleva): { acciones: number; quedan: string[]; dobles: string[] } {
   const quedan = [...(p.atadas ?? [])];
-  let acciones = 0;
+  // Primero, qué armas salen de las ya preparadas.
+  const unir: { tiene: string[]; nuevas: string[] }[] = [];
   for (const nombre of armas) {
-    const { arma, lleva } = partesDeArma(nombre);
-    const pide = lleva.filter(seAta);
+    const { arma, lleva: atado } = partesDeArma(nombre);
+    const pide = atado.filter(seAta);
     if (!pide.length) continue;
     // De las preparadas de esa arma, la que más lleva de lo que pide y nada de más.
     let cual = -1;
@@ -96,43 +109,56 @@ export function costeDeAtar(p: QuienAta, armas: string[]): { acciones: number; q
       tiene = x.lleva;
     }
     if (cual >= 0) quedan.splice(cual, 1);
-    acciones += accionesDeUnir(p, tiene, pide.filter((h) => !tiene.includes(h)));
+    unir.push({ tiene, nuevas: pide.filter((h) => !tiene.includes(h)) });
   }
-  return { acciones, quedan };
+  // Para gastar el doble solo vale lo que no va en estas armas ni en otras preparadas.
+  const dobles: string[] = [];
+  const sobran: CuantasLleva = (h) => (lleva ? lleva(h) - enArmas([...quedan, ...armas], h) - dobles.filter((x) => x === h).length : Infinity);
+  let acciones = 0;
+  for (const { tiene, nuevas } of unir) {
+    const une = accionesDeUnir(p, tiene, nuevas, sobran);
+    acciones += une.acciones;
+    dobles.push(...une.dobles);
+  }
+  return { acciones, quedan, dobles };
 }
 
 /** Lo mismo con lo que elige en las ventanas del turno: sus armas y sus herramientas, sueltas. */
-export const accionesDeAtar = (p: QuienAta, armas: string[], herramientas: string[]): number => costeDeAtar(p, repartirAtado(armas, herramientas)).acciones;
+export const accionesDeAtar = (p: QuienAta, armas: string[], herramientas: string[], lleva?: CuantasLleva) => costeDeAtar(p, repartirAtado(armas, herramientas), lleva);
 
 /** Al lanzarlas: por qué no le da tiempo a atarlas (además de la acción de la técnica), o null. */
-export function motivoAtar(p: Participante, armas: string[], deLaTecnica = 1): string | null {
-  const { acciones } = costeDeAtar(p, armas);
+export function motivoAtar(p: Participante, armas: string[], lleva?: CuantasLleva, deLaTecnica = 1): string | null {
+  const { acciones } = costeDeAtar(p, armas, lleva);
   const libres = accionesLibres(p);
   return acciones && acciones + deLaTecnica > libres
-    ? `Atar una herramienta a un arma cuesta 1 acción, y unirle sello e hilo, ${ACCIONES_COMPLEJA} (BUKI003R): esto gasta ${acciones + deLaTecnica} acciones y a ${p.nombre} le quedan ${libres}. Puede atarla antes, en otro turno.`
+    ? `Atar una herramienta a un arma cuesta 1 acción, y unirle sello e hilo, ${ACCIONES_COMPLEJA} (BUKI003R; 1 con Shunkan Riyō y dos de cada uno): esto gasta ${acciones + deLaTecnica} acciones y a ${p.nombre} le quedan ${libres}. Puede atarla antes, en otro turno.`
     : null;
 }
-export function pagarAtado(p: Participante, armas: string[]): string | null {
-  const { acciones, quedan } = costeDeAtar(p, armas);
+export function pagarAtado(p: Participante, armas: string[], lleva?: CuantasLleva): string | null {
+  const { acciones, quedan, dobles } = costeDeAtar(p, armas, lleva);
   p.acciones = (p.acciones ?? 0) + acciones;
   if (quedan.length) p.atadas = quedan;
   else delete p.atadas;
-  return acciones ? `Atar ${acciones > 1 ? "las herramientas" : "la herramienta"} le cuesta ${acciones} ${acciones > 1 ? "acciones" : "acción"} más.` : null;
+  return acciones ? `Atar ${acciones > 1 ? "las herramientas" : "la herramienta"} le cuesta ${acciones} ${acciones > 1 ? "acciones" : "acción"} más.${fraseDobles(dobles)}` : null;
 }
 
-/** Dejarla atada para lanzarla después: 1 acción, o el turno completo si une sello e hilo. */
-export function atar(p: Participante, arma: string, ...herramientas: string[]): { motivo: string } | { resumen: string } {
+const fraseDobles = (dobles: string[]) => (dobles.length ? ` Con Shunkan Riyō gasta de más: ${dobles.join(" y ")}.` : "");
+
+/** Dejarla atada para lanzarla después: 1 acción, o el turno completo si une sello e hilo (1 y el doble de gasto con Shunkan Riyō: `dobles`, lo que gasta ya). */
+export function atar(p: Participante, arma: string, herramientas: string[], lleva?: CuantasLleva): { motivo: string } | { resumen: string; dobles: string[] } {
   const no = herramientas.find((h) => !seAta(h));
   if (no) return { motivo: `${no} no se ata a un arma: hilo metálico, sello explosivo o bomba de humo.` };
   const inm = motivoInmovilizado(p);
   if (inm) return { motivo: inm };
-  const cuesta = accionesDeUnir(p, [], herramientas);
+  // Lo que ya va atado a otras armas y lo que pone ahora no sobra.
+  const sobran: CuantasLleva = (h) => (lleva ? lleva(h) - enArmas(p.atadas ?? [], h) - 1 : Infinity);
+  const { acciones: cuesta, dobles } = accionesDeUnir(p, [], herramientas, sobran);
   const libres = accionesLibres(p);
   if (cuesta > libres) return { motivo: `Atarle ${herramientas.join(" y ")} cuesta ${cuesta} ${cuesta > 1 ? "acciones" : "acción"} (BUKI003R) y a ${p.nombre} le quedan ${libres}.` };
   if (cuesta) p.acciones = (p.acciones ?? 0) + cuesta;
   const nombre = conLoAtado(arma, herramientas);
   p.atadas = [...(p.atadas ?? []), nombre];
-  return { resumen: `${p.nombre} deja preparado ${nombre}.` };
+  return { resumen: `${p.nombre} deja preparado ${nombre}.${fraseDobles(dobles)}`, dobles };
 }
 
 /** Si toca preguntarle al jugador qué lleva preparado: con Kōgu No Ketsugō, en el turno 1, antes de actuar y una sola vez. */
