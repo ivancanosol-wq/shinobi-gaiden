@@ -52,7 +52,8 @@ export { TURNOS_LLAMARADA, UNOS_SEGUNDOS, llamaradasDelTurno } from "./combate/a
 export { CLON_CORROSIVO, ILUSION, caerEnIlusion, clonesDelTurno, esOfensivaDeBabosa, limpiarBaba, nombreDeBaba, salirDeIlusion, type Baba } from "./combate/babas.js";
 export { motivoLiberarse, presaDe } from "./combate/agarres.js";
 export { CLIMAS, costeEnCombate, describirClima, metrosQueVe, motivoClima, motivoHuracan, motivoNoLoVe } from "./combate/clima.js";
-export { materialDe } from "./combate/materiales.js";
+export { materialDe, motivoTerreno } from "./combate/materiales.js";
+export { PASIVA_RAKAN, POSTURA_GATO } from "./combate/clanes-npc.js";
 export { BONO_NIEVE, motivoNieve, terrenoHumedo } from "./combate/hielo.js";
 export { YOGYUU, murcielagosDelTurno } from "./combate/murcielagos.js";
 export { SHURYO, presaDeGatos } from "./combate/cascabeles.js";

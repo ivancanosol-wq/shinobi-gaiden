@@ -1,4 +1,5 @@
 import {
+  PASIVA_RAKAN,
   resistenciasDeFicha,
   atributosEnCombate,
   buscarParticipante,
@@ -414,6 +415,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if (ctx.rutaDocs) {
         for (const p of c.participantes.slice(1)) {
           const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
+          // Pasiva Rakan (RAKA101B): menos daño de los Taijutsus, si su ficha lleva alguna técnica del árbol.
+          if (/\bRAKA\d{3}[BRE]\b/.test(JSON.stringify(g?.ficha ?? {}))) p.resistencias = { ...p.resistencias, taijutsu: PASIVA_RAKAN };
           const bases = (await basesDeNPC(p.nombre, g?.ficha, p.atributos, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
           if (!bases.length) continue;
           prepararEscena(p, bases);

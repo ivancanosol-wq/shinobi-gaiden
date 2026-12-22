@@ -8,6 +8,7 @@ import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "..
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { estaInconsciente } from "./ataque.js";
 import { type ModoSennin, type Participante } from "./base.js";
+import { quemarPorChakra } from "./clanes-npc.js";
 import { atributosEnCombate } from "./preparar.js";
 import { reglasDe } from "./tecnicas.js";
 // ---------------------------------------------------------------------------
@@ -39,6 +40,7 @@ export function pagarChakra(p: Participante, coste: number): void {
     resto -= deReserva;
   }
   p.chakra = Math.max(0, p.chakra - resto);
+  quemarPorChakra(p, coste);
 }
 
 export function cuerpoSennin(p: Participante, modo: ModoSennin, signo: number): void {

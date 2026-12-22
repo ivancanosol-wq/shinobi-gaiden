@@ -161,7 +161,7 @@ export function serpientesDelTurno(c: Combate, respuesta?: string): string[] {
 // ---- Hachi Hebi y Yamata: a quién va cada cabeza ----
 
 /** Van solas o las guía su usuario: no salen en línea recta hacia un punto. */
-export const VAN_SOLAS = [HACHI_HEBI, YAMATA, "INBA102E", "INMU102E", "INMU203E", "INGT103E"];
+export const VAN_SOLAS = [HACHI_HEBI, YAMATA, "INBA102E", "INMU102E", "INMU203E", "INGT103E", "EMAK101B", "EMAK102E"];
 
 /** Lo que manda contra uno: `forma` es cuántas serpientes (Hachi Hebi) o la embestida (Yamata). */
 export function conCabezas(p: Pendiente, a: Participante, o: Participante, forma: string | undefined, defensa: string, resolver: () => ResultadoAtaque | { motivo: string }): ResultadoAtaque | { motivo: string } {

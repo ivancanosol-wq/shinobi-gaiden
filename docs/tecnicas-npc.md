@@ -241,7 +241,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
 #### Rama 1
 
 - **Chouju Giga, Batto** (Ninjutsu · Nivel 1 · 30 de Chakra · EMAK001R)
-  - Un murciélago de tinta se abalanza sobre el enemigo con +[MCCKx1] de ejecución y lo ciega 2 segundos. Máximo 2 por pergamino, 1 por uso.
+  - Un murciélago de tinta se abalanza sobre el enemigo con +[MCCKx1] de ejecución y lo ciega 2 segundos; llega a 15 m. Máximo 2 por pergamino, 1 por uso.
   - **Efecto:** [MCCKx1] de Cegar (2 segundos)
 
 **Especialidades**
@@ -250,7 +250,7 @@ Cada uno usa el molde de clan (jutsu base, 3 ramas, y en cada rama un jutsu, has
   - Un halcón de tinta pica al objetivo. Máximo 4 por pergamino, 1 por uso.
   - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Sangrado (2 turnos)
 - **Chouju Giga, Tori Bakuha** (Especialidad · Nivel 2 · 40 de Chakra · EMAK102E)
-  - Aves de tinta con sellos explosivos pegados; al lanzarlas explotan con ellas. Máximo 30 por pergamino, 10 por uso.
+  - Aves de tinta con sellos explosivos pegados; al lanzarlas explotan con ellas; llegan a 20 m. Máximo 30 por pergamino, 10 por uso.
   - **Efecto:** +[MCCKx1] de Daño sobre el sello explosivo
 - **Chouju Giga, Kyodaina Taka** (Especialidad · Nivel 3 · 65 de Chakra y 40 por turno · EMAK103E)
   - Un halcón gigante surca el aire hasta 20 m de altura y transporta hasta 2 personas contando al usuario. Máximo 2 por pergamino, 1 por uso.

@@ -26,6 +26,7 @@ import { AGARRES, apresar, atacarPresa, objetivoPresa } from "./agarres.js";
 import { COSTE_EXTRA, dejarPoza } from "./clima.js";
 import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
+import { SIN_RESISTENCIA, empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desmayadoPorToxina, encenderBabas, gastarClon, motivoClones, moverBaba } from "./babas.js";
 import { atacarMurcielago, ataqueDeBandada, chuparSangre, objetivoMurcielago } from "./murcielagos.js";
@@ -166,6 +167,11 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     // Abrazo (Hebi Hime): queda agarrado; si no se libera en 2 turnos, cae inconsciente por asfixia.
     if (t === "abrazo") {
       suma.set("Abrazo", { nombre: "Abrazo", valor: 2, turnos: null });
+      continue;
+    }
+    // Bakuonpa (clanes-npc.ts): lo que pierde de Resistencia, 2 turnos.
+    if (t === "resistencia perdida") {
+      suma.set(SIN_RESISTENCIA, { nombre: SIN_RESISTENCIA, valor: e.valor, turnos: 3 });
       continue;
     }
     if (t === "inmovilizacion") {
@@ -357,6 +363,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
   if (t && daño > 0) {
     // Resistencia a Bukijutsu (Tajuken) y a Cortes y Clavadas (Konjiki): pasivas, restan a cada golpe de los suyos.
     if (p.resistencias?.bukijutsu && esBukijutsu(t)) daño = Math.max(0, daño - p.resistencias.bukijutsu);
+    if (p.resistencias?.taijutsu && /taijutsu/.test(normal(t.naturaleza))) daño = Math.max(0, daño - p.resistencias.taijutsu);
     if (p.resistencias?.cortes && cortaOClava(t)) daño = Math.max(0, daño - p.resistencias.cortes);
   }
   // Dankai-1: Ganbari (INOS003R; Ivan, 21-12-2026): mientras la mantiene, resta a cada golpe de arma
@@ -973,6 +980,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const sapo = caerSapo(atq, obj, r);
   // Agarres de los clanes de NPC y lo que chupa el Nekomata.
   const presa = apresar(atq, obj, t, r);
+  const tenrou = marcarConTenrou(obj, t, r);
   const nekomata = drenar(atq, obj, r, perdida);
   // Iryo Kage Bushin: el clon que toca se deshace.
   const clon = gastarClon(atq, obj, t, defensa, r);
@@ -981,7 +989,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const poza = dejarPoza(c, obj, t);
   if (poza) r.resumen = `${r.resumen} ${poza}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
-  const extra = [muertos, sangre, veneno, aceite, pactos, sapo, presa, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
+  const extra = [muertos, sangre, veneno, aceite, pactos, sapo, presa, tenrou, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1110,11 +1118,13 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     mirarA(atq, obj.pos);
     obj.golpeadoPor = atq.nombre;
   }
+  const gato = atq !== obj && defensa !== "fuera_de_alcance" ? evadeComoGato(c, obj, t) : null;
+  if (gato) return { resumen: gato, daño: 0, receptor: null, efectos: [] };
   const espalda = !!pos.espalda;
   // Patrón 10: daño extra contra quien ya sangra o tiene una Lesión.
   const herido = obj.efectos.some((e) => /^(sangrado|lesion)/.test(normal(e.nombre)));
   // Ryōshi No Rakuin: la marca suma a lo que recibe de otras técnicas.
-  const marcado = obj.efectos.filter((e) => e.nombre === "Marca" && e.origen !== t.id).reduce((s, e) => s + e.valor, 0);
+  const marcado = obj.efectos.filter((e) => (e.nombre === "Marca" && e.origen !== t.id) || e.nombre === SIN_RESISTENCIA).reduce((s, e) => s + e.valor, 0);
   // Reducción de Daño (Yasui, ICHI201E): quien la sufre hace menos daño con cada golpe.
   const amansado = atq.efectos.filter((e) => e.nombre === "Reducción de Daño").reduce((s, e) => s + e.valor, 0);
   const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado : 0) - (dañoDe(t) > 0 ? amansado : 0));
@@ -1258,7 +1268,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
  * ganando el choque). Contra algo sólido se para y recibe de daño los metros que faltaban (Ivan, 21-12-2026).
  */
 function conEmpuje<R extends ResultadoAtaque>(c: Combate, de: Participante, a: Participante, t: TecnicaLanzada, r: R): R {
-  const metros = empujeDe(t.efectos);
+  const metros = empujeDe(t.efectos) + empujeHastaFuera(de, a, t.efectos);
   const e = metros ? empujar(c, de, a, metros) : null;
   if (!e) return r;
   if (e.daño) perderVida(a, e.daño);

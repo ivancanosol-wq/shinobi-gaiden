@@ -239,7 +239,10 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   // NPC
   OTEN001R: { rango: 15 },
   OTEN003R: { radio: 15 },
+  EMAK001R: { rango: 15 }, // sin metros en su texto: la escala por nivel de Ivan
   EMAK002R: { rango: 25 },
+  EMAK101B: { variantes: { Hiru: { rango: 10 } } },
+  EMAK102E: { rango: 20 }, // escala por nivel
   SUZU101B: { radio: 15, usuario: true },
   SUZU101E: { radio: 15, usuario: true },
   SUZU103E: { variantes: { "Haipā Boisu": { radio: 50, usuario: true }, "Tori Sanjo": { rango: 50 } } },

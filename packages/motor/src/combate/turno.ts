@@ -1,5 +1,6 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { climaAlFinal } from "./clima.js";
+import { avisoDeTenrou } from "./clanes-npc.js";
 import { segundosQuePierde } from "./aldea.js";
 import { unidosPorSombra } from "./sombras.js";
 import { trampasAlFinal } from "./trampas.js";
@@ -128,6 +129,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
         avisos.push(`${p.nombre} no puede pagar ${m.nombre} (${m.porTurno} de Chakra): se desactiva.`);
       }
     }
+    avisos.push(...avisoDeTenrou(p));
     for (const e of p.efectos) {
       // Empieza a contar el turno siguiente (Yamata, Fushoku-Sei).
       if (e.nombre === "Daño por Turno" && e.reciente) {

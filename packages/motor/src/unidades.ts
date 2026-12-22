@@ -79,6 +79,7 @@ export const MAXIMO_DE_LA_TECNICA: Record<string, number> = {
   KIDO101E: 3, // Kumo Sōka: «hasta 3 redes simultáneas»
   MIRO102E: 5, // Hyakuman Reeza: «hasta 3 haces (5 con mayor dominio)»
   SHOK101E: 3, // Getsuei: «hasta 3 columnas»
+  EMAK101B: 10, // Chouju Giga: «10 por uso»
   INSA001R: 3, // Abura Shotto: «hasta 3 bolas» (+2 con la mejora «Bolas extra»: extraPorUso)
   INBA102E: 2, // Iryo Kage Bushin: «hasta 2 clones»
   INGA201E: 4, // Tsuba Haki: «hasta 4 bolas de saliva»
@@ -87,6 +88,7 @@ export const MAXIMO_DE_LA_TECNICA: Record<string, number> = {
 
 /** Con un coste fijo de activación, cuántas manda: cada una es un golpe aparte (Ivan, 22-12-2026). */
 export const VARIAS_A_LA_VEZ: Record<string, { nombre: string; minimo: number; maximo: number }> = {
+  EMAK102E: { nombre: "ave", minimo: 1, maximo: 10 }, // Tori Bakuha: «10 por uso»
   INSE303E: { nombre: "serpiente", minimo: 3, maximo: 5 }, // Sen'Eijashu: «de 3 a 5 serpientes»
 };
 

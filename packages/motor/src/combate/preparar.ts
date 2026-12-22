@@ -177,9 +177,10 @@ export function aumentoDeMantenida(efectos: EfectoCalculado[]): Record<string, n
   if (valorDe(efectos, UMBRAL) > 0) return res;
   for (const e of efectos) {
     if (e.valor === null) continue;
-    // Materiales de Dōka (materiales.ts): «10 de Velocidad de menos».
-    if (normal(e.tipo).trim() === "de velocidad de menos") {
-      res.velocidad = (res.velocidad ?? 0) - e.valor;
+    // Materiales de Dōka («10 de Velocidad de menos») y Rakanken («5 de Control de Chakra de menos»).
+    const menos = ESTADISTICA[/^de (.+) de menos$/.exec(normal(e.tipo).trim())?.[1] ?? ""];
+    if (menos) {
+      res[menos] = (res[menos] ?? 0) - e.valor;
       continue;
     }
     // Velocidad en Vuelo (o su Reducción): mantenerla es volar (posiciones.ts, Ivan 19-12-2026).
@@ -384,7 +385,7 @@ export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valor
  * - «campo»: a todos los que luchan, los turnos que diga la técnica (Shakufu).
  * Solo suma a técnicas que hacen daño; con «resiste», también (o solo) Resistencia a las que defienden.
  */
-export type ClaseBono = "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "hyōton" | "genjutsu" | "todos" | "ofensivas" | "clan" | "bastón" | "veneno";
+export type ClaseBono = "golpe blanco" | "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "hyōton" | "genjutsu" | "todos" | "ofensivas" | "clan" | "bastón" | "veneno";
 export type ParaBono = "propio" | "aliados" | "quien" | "campo";
 export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?: number; resiste?: "tambien" | "solo" }[] = [
   { re: /^de dano (a taijutsu( y golpes blancos)?|a golpes? (blancos|basicos?)( y taijutsus)?)$/, a: "taijutsu", para: "propio" },
@@ -392,6 +393,8 @@ export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; t
   { re: /^de dano (a (las )?armas( arrojadizas)?|de arma|con armas cuerpo a cuerpo|adicional por ataque)$/, a: "bukijutsu", para: "propio" },
   // Ressōshiki (YANG202E; Ivan, 16-12-2026): Sangrado o Lesión en sus golpes cuerpo a cuerpo.
   { re: /^de (sangrado|lesion) en ataques cuerpo a cuerpo$/, a: "cuerpo a cuerpo", para: "propio" },
+  // Nagai Kugi (IZUN001R): las garras hacen sangrar en los golpes blancos, no en los demás Taijutsus.
+  { re: /^de sangrado en golpes blancos$/, a: "golpe blanco", para: "propio" },
   { re: /^de dano cuerpo a cuerpo$/, a: "cuerpo a cuerpo", para: "quien" },
   { re: /^de dano katon$/, a: "katon", para: "propio" },
   { re: /^de dano katon del campo$/, a: "katon", para: "campo" },
@@ -417,7 +420,7 @@ export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; t
   { re: /^de dano extra al combinar con katon$/, a: "katon", para: "aliados", usos: 1, turnos: 1 },
 ];
 /** «de Sangrado en ataques…», «de Lesión al atacante…» → «de Sangrado», «de Lesión»; undefined si es Daño. */
-export const tipoNoDaño = (tipo: string) => /^de (sangrado|lesi[oó]n)(?= (en ataques|al atacante) )/i.exec(tipo.trim())?.[0];
+export const tipoNoDaño = (tipo: string) => /^de (sangrado|lesi[oó]n)(?= (en ataques|en golpes|al atacante) )/i.exec(tipo.trim())?.[0];
 /** Letras del ID: «KATO» de KATO001R, «YIN» de YIN001R (el Yin lleva tres). */
 export const arbolDeId = (id: string) => id.replace(/\d.*$/, "");
 export const claseBono = (e: EfectoCalculado) => (e.valor !== null && e.valor > 0 ? BONOS.find((b) => b.re.test(normal(e.tipo).trim())) ?? null : null);
@@ -428,11 +431,16 @@ export const DURACION_BONO: Record<string, number> = {
   SHOK303E: 6, // Kaiki: tres fases de 2 turnos
 };
 
+/** Golpe Rápido y Golpe Fuerte: los golpes básicos, sin más técnica que el puño o la pierna. */
+export const esGolpeBlanco = (t: Pick<TecnicaLanzada, "id">) => /^TAIJ00[12]R$/.test(t.id);
+
 /** ¿Suma el bono a esta técnica? `de` es la técnica que lo da (para «del Clan»: mismo prefijo de ID). */
 export function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string, p?: Participante): boolean {
   const n = normal(t.naturaleza);
   const el = elementoLanzada(t);
   switch (a) {
+    case "golpe blanco":
+      return /taijutsu/.test(n) && esGolpeBlanco(t);
     case "taijutsu":
       return /taijutsu/.test(n);
     case "bukijutsu":

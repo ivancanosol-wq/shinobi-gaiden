@@ -220,9 +220,11 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
+  /** Daño del sello de Tenrou que falta por contar (clanes-npc.ts). */
+  selloTenrou?: number;
   /** Ōkami No Mamori (INLO303E): ya ha absorbido un golpe este turno; se borra al cerrar el turno. */
   guardiaUsada?: boolean;
   efectos: EfectoActivo[];
@@ -285,7 +287,7 @@ export interface Participante {
   invocador?: string;
   invocacion?: DatosInvocacion;
   /** Resistencias que da su ficha (pasivas): restan al efecto al recibirlo (Ivan, 14-12-2026). */
-  resistencias?: { veneno?: number; sangrado?: number; katon?: number; bukijutsu?: number; cortes?: number };
+  resistencias?: { /** Pasiva Rakan (clanes-npc.ts). */ taijutsu?: number; veneno?: number; sangrado?: number; katon?: number; bukijutsu?: number; cortes?: number };
   /**
    * Barreras contra armas (Ivan, 17-12-2026): «Resistencia a Armas» (Butsuri Yohishi) para lo
    * empuñado y lo arrojado; «a Proyectiles» (Henkyaku, Kinuzu), solo lo arrojado. Hasta el final del turno. Mientras

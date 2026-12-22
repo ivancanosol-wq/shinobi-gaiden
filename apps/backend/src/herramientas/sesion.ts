@@ -1,5 +1,9 @@
 import type { RangoMision, RangoShinobi, TipoMision } from '@prisma/client';
 import {
+  arbolQueCuenta,
+  costeFormaNPC,
+  motivoTerreno,
+  leerCosteTecnica,
   ajustarEscena as ajustarEscenaMotor,
   mover as moverMotor,
   palabraIchigi,
@@ -385,6 +389,9 @@ export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: stri
     const e = efectoDeVariante(m.efecto, v);
     return typeof e === 'string' ? { ...m, efecto: e } : m;
   });
+  // Chouju Giga: unos animales cobran cada uno y otros, por turno (lecturas-npc.ts del motor).
+  const costeForma = costeFormaNPC(t.tecnica.id, v);
+  if (costeForma) return { ...t, datos: { ...t.datos, coste: leerCosteTecnica(costeForma) }, efecto, mejorasRama, variante: v };
   // Cada variante con su coste («60 / 75 / 95 / 115 de Chakra (Jigokuzuki) · 120 de Chakra (Busō Kaijo)»).
   const coste = costeDeVariante(t.datos.coste.texto, variantes, v);
   // Una variante con coste propio no hereda el mantenimiento de otra (Kuroyuketsu, SPMU302E).
@@ -1081,7 +1088,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id);
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante);
         if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
@@ -1138,12 +1145,13 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (gratisP) uso.chakra = 0;
         const conCampoP = costeEnCombate(combate, p, { naturaleza: t.datos.naturaleza, ...(t.elemento ? { elemento: t.elemento } : {}) }, uso.chakra);
         uso.chakra = conCampoP.coste;
-        // Kikou dura según el nivel del árbol, si la ficha del NPC lo dice (clima.ts).
-        const nivelArbol = nivelDelArbolNPC(fichaNPC, 'Otenki');
+        // Kikou, Shishi Gekko, Nagai Kugi y Tenrou miran el nivel del árbol, si la ficha del NPC lo dice.
+        const arbol = arbolQueCuenta(t.tecnica.id);
+        const nivelArbol = arbol ? nivelDelArbolNPC(fichaNPC, arbol) : 0;
         const repartoP = pagarConInvocacion(combate!, p, t.datos.coste.texto, cantidadDe(d.cantidad), uso.chakra);
         if (!repartoP) pagarChakra(pagador!, uso.chakra); // la normal gasta el Chakra de su invocador; el jefe, el suyo
         else espRepartoN = repartoP;
-        espP = registrarTecnica(p, { ...lanzada(t, { ...uso, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo, ...loAtado(armasN), ...(armasN?.lanzadas ? { proyectiles: armasN.lanzadas.length, arrojadas: armasN.lanzadas } : {}), forjadas: armasN?.forjadas }, atributosEnCombate(p)), ...(t.tecnica.id === 'OTEN101B' && nivelArbol ? { nivelArbol } : {}) }, { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        espP = registrarTecnica(p, { ...lanzada(t, { ...uso, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo || t.tecnica.id === 'EMAK102E', ...loAtado(armasN), ...(armasN?.lanzadas ? { proyectiles: armasN.lanzadas.length, arrojadas: armasN.lanzadas } : {}), forjadas: armasN?.forjadas }, atributosEnCombate(p)), ...(nivelArbol ? { nivelArbol } : {}) }, { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
         const atado = armasN && !deTrampa ? pagarAtado(p, armasN.conAtado) : null;
         if (atado) espP = [...espP, atado];
         if (TAI_ATARI.test(t.efecto)) espP = [...espP, cargarTaiAtari(p, t.tecnica.id, t.tecnica.nombre)];

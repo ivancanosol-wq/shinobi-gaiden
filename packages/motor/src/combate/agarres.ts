@@ -8,6 +8,7 @@
  *   puede liberar, pero la estructura se rompe.
  * - Kubire (KUJA201E): Fuerza contra Control de Chakra; también se rompe desde fuera. El daño por
  *   turno dura lo que el agarre.
+ * - Kakusei Seikaku (DOKA301E, atrapar): Fuerza contra Control de Chakra +20.
  * - Yukinadare (OTEN202E, encerrar): solo rompiendo la nieve.
  * Lo que se puede romper lleva su Resistencia en `vida`: objetivo «presa de X».
  */
@@ -29,6 +30,7 @@ export const AGARRES: Record<string, Agarre> = {
   NAGA002R: { atacante: "FUE" },
   TENB002R: { atacante: "FUE" },
   DOKA201E: { atacante: "CCK" },
+  DOKA301E: { atacante: "CCK" },
   KUJA201E: { atacante: "CCK", resistencia: "CCKx1" },
   OTEN202E: { resistencia: "CCKx1" },
 };
@@ -48,9 +50,9 @@ export function apresar(atq: Participante, obj: Participante, t: TecnicaLanzada,
   e.compara = kongou ? undefined : a.atacante;
   const formula = kongou ? "CCKx1" : a.resistencia;
   if (formula) e.vida = calcularFormula(formula, atributosEnCombate(atq)) ?? 0;
-  // El daño por turno de Kubire dura mientras siga atrapado.
+  // El daño por turno de Kubire y el de Kakusei Seikaku con Kongou duran mientras siga atrapado.
   for (const x of obj.efectos)
-    if (t.id === "KUJA201E" && x.nombre === "Daño por Turno" && x.origen === t.id) {
+    if ((t.id === "KUJA201E" || t.id === "DOKA301E") && x.nombre === "Daño por Turno" && x.origen === t.id) {
       x.turnos = null;
       x.mientras = "Inmovilización";
     }

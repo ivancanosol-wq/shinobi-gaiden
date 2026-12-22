@@ -1,4 +1,5 @@
 /** Combate: comparativas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { motivoReflejoNPC, reflejarNPC } from "./clanes-npc.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -174,6 +175,9 @@ export function motivoReflejo(obj: Participante, t: TecnicaLanzada): string | nu
   const g = obj.ultima;
   const shidan = g ? valorDe(g.efectos, REFLEJA_NINJUTSU) : 0;
   if (shidan > 0) return motivoShidan(obj, t, shidan);
+  // Shishi Gekko y Houshoku Bakemono (clanes-npc.ts).
+  const npc = motivoReflejoNPC(obj, t);
+  if (npc !== undefined) return npc;
   if (!g || g.id !== "IWATAI" || g.nivel < 3 || /\(/.test(g.nombre)) return `${obj.nombre} no tiene el Go-Banme de nivel 3 o más lanzado como reacción (sin variante): no puede reflejar.`;
   if (modoArmaDe(t) === "arrojadiza") return g.nivel >= 4 ? null : `El Go-Banme de nivel ${g.nivel} no refleja armas arrojadas (desde nivel 4).`;
   if (!/taijutsu/.test(normal(t.naturaleza)) || modoArmaDe(t)) return `El Go-Banme solo refleja Taijutsu${g.nivel >= 4 ? " y armas arrojadas" : ""}; ${t.nombre} no lo es.`;
@@ -196,6 +200,11 @@ export function reflejar(c: Combate, atq: Participante | undefined, obj: Partici
       vidaReceptor: `${obj.vida} / ${obj.vidaMax}`,
       resumen: `${obj.nombre} refleja ${t.nombre} con el Shidan Kagami: no le toca. Puede desviarlo hasta 90º contra otro que no sea ${atq.nombre}: resolver_ataque con atacante ${obj.nombre}; si no, se pierde.`,
     } as ResultadoAtaque;
+  }
+  if (motivoReflejoNPC(obj, t) === null) {
+    const r = reflejarNPC(atq, obj, t) ?? enfrentarAtaque(c, atq.nombre, obj.nombre, "ninguna");
+    if (!("motivo" in r) && t.golpes) t.golpesDados = { ...t.golpesDados, [obj.nombre]: dados + 1 };
+    return "motivo" in r || r.receptor === null ? r : { ...r, resumen: `${obj.nombre} no gana en Fuerza y Shishi Gekko no lo desvía: ${r.resumen}` };
   }
   const doble = modoArmaDe(t) === "arrojadiza";
   atq.ultima = doble ? { ...t, efectos: t.efectos.map((e) => (e.valor !== null && /^de dano$/.test(normal(e.tipo)) ? { ...e, valor: e.valor * 2 } : e)) } : t;
