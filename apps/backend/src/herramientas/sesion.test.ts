@@ -753,7 +753,8 @@ describe('herramientas del narrador', () => {
     await expect(usa('Kabu', 'KATO001R')).rejects.toThrow(/acumulando el veneno/);
     await usa('Kabu', 'TAIJ001R');
     cerrarTurno(c);
-    expect(c.pendientes?.map((p) => p.tecnica.id)).toEqual(['INSE202E']);
+    // Además del veneno, las serpientes que Orochi mantiene vuelven a morder.
+    expect(c.pendientes?.map((p) => [p.tecnica.id, p.tecnica.golpes ?? 1])).toEqual([['INSE202E', 1], ['INSE303E', 3]]);
   });
 
   it('cambiar_inventario: recibe del catálogo, gasta munición y guarda la lista (normas 15)', async () => {

@@ -30,6 +30,7 @@ import {
   radioDeArea,
   llamaradasDelTurno,
   dispararCargas,
+  serpientesDelTurno,
   enVuelo,
   fraseApoyo,
   saltoDe,
@@ -135,6 +136,8 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   avisos.push(...llamaradasDelTurno(c, respuesta));
   // Doku Outsu: quien acumuló el veneno lo dispara ahora.
   avisos.push(...dispararCargas(c, respuesta));
+  // Sen'Eijashu: las serpientes que se siguen manteniendo vuelven a morder.
+  avisos.push(...serpientesDelTurno(c, respuesta));
   c.ultimoCierre = { turno, avisos };
   const muertePJ = !!pj && avisos.some((a) => (a.startsWith(`${pj.nombre} estaba a 0 PV`) && /muere/.test(a)) || a.startsWith(`${pj.nombre} muere por paro`));
   return { turno, avisos, fin: motivoFin(c), muertePJ };

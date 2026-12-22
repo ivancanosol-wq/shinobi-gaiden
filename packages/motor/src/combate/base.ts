@@ -270,6 +270,8 @@ export interface Participante {
   llamaradas?: { tecnica: TecnicaLanzada; quedan: number };
   /** Doku Outsu: el disparo que está cargando para el turno siguiente (sapos-serpientes.ts). */
   carga?: TecnicaLanzada;
+  /** Sen'Eijashu: las serpientes que muerden cada turno mientras se mantengan (sapos-serpientes.ts). */
+  serpientes?: TecnicaLanzada;
   /** Acciones de movimiento gastadas este turno en esquivar, bloquear o chocar (plan.ts; Ivan, 22-12-2026). */
   defendidos?: number;
   /** De esas, las de bloquear: una inmovilización breve no las limita (Ivan, 22-12-2026). */
