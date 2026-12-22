@@ -11,6 +11,7 @@ import { useAltoTeclado, type MensajePreparado } from '@/components/chat';
 import { MapaCombate, alcanceDe, rutaHasta, type Punto } from '@/components/mapa-combate';
 import { AjustarTecnica, ApuntarTecnica, ElegirTecnica, seAjusta } from '@/components/elegir-tecnica';
 import { Opcion } from '@/components/opcion';
+import { PrepararHerramientas, contarPreparadas, nombreDePreparada } from '@/components/preparar-herramientas';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
 
@@ -61,17 +62,29 @@ export function VentanasTurno({ combate, guia }: { combate: PanelCombate; guia: 
   const { leer, escrito, acabar } = guia;
   const clave = claveDe(combate);
   const opciones = useOpcionesDeTurno(clave);
-  if (escrito === null) return guia.situacion ? <Situacion combate={combate} onCerrar={guia.cerrarSituacion} /> : null;
+  if (escrito === null) return guia.situacion ? <Situacion clave={clave} combate={combate} onCerrar={guia.cerrarSituacion} /> : null;
   if (leer.isPending || opciones.isPending) return <Leyendo escrito={escrito} onCancelar={() => acabar(false)} />;
   return <GuiaTurno clave={clave} combate={combate} escrito={escrito} lectura={leer.data ?? null} motivo={leer.error?.message} onAcabar={acabar} />;
 }
 
-/** Con qué cuenta y cómo está el mapa, para saber qué escribir. No se elige nada. */
-function Situacion({ combate, onCerrar }: { combate: PanelCombate; onCerrar: () => void }) {
+/**
+ * Con qué cuenta y cómo está el mapa, para saber qué escribir. No se elige nada, salvo al empezar el
+ * combate con Kōgu No Ketsugō: qué herramientas llevaba ya preparadas (Ivan, 22-12-2026).
+ */
+function Situacion({ clave, combate, onCerrar }: { clave: string; combate: PanelCombate; onCerrar: () => void }) {
   const { texto } = useTema();
   const yo = combate.luchadores.find((l) => l.bando === 'pj');
   const quedan = (x?: { usadas: number; max: number }) => (x ? x.max - x.usadas : 3);
   const paraMoverse = yo?.movimiento?.paraMoverse;
+  const [eligiendo, setEligiendo] = useState(false);
+  const escribir = <Boton titulo="Escribir mi turno" onPress={onCerrar} />;
+  const preparar = combate.preparar ? <PrepararHerramientas clave={clave} eligiendo={eligiendo} onElegir={setEligiendo} children={escribir} /> : null;
+  if (preparar && eligiendo)
+    return (
+      <Ventanita titulo="Herramientas preparadas" onAtras={() => setEligiendo(false)}>
+        {preparar}
+      </Ventanita>
+    );
   return (
     <Ventanita titulo={combate.turno === 1 ? 'Empieza el combate' : `Turno ${combate.turno}`} onAtras={onCerrar}>
       <View style={styles.fila}>
@@ -80,7 +93,12 @@ function Situacion({ combate, onCerrar }: { combate: PanelCombate; onCerrar: () 
         {paraMoverse !== undefined ? <Contador numero={paraMoverse} nombre="para moverte o esquivar" alerta /> : null}
       </View>
       {combate.mapa ? <MapaCombate mapa={combate.mapa} atacantes={(combate.ataques ?? []).map((a) => a.de)} /> : <Text style={texto.suave}>El narrador todavía no ha colocado a cada uno en el mapa.</Text>}
-      <Boton titulo="Escribir mi turno" onPress={onCerrar} />
+      {combate.preparadas?.length ? (
+        <Text style={texto.suave}>
+          Llevas preparado: {contarPreparadas(combate.preparadas).map((x) => `${x.cuantas > 1 ? `${x.cuantas} × ` : ''}${nombreDePreparada(x.nombre)}`).join(', ')}.
+        </Text>
+      ) : null}
+      {preparar ?? escribir}
     </Ventanita>
   );
 }
@@ -148,9 +166,9 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
     ...ataques.map((a) => {
       const r = susReacciones.get(a.id);
       const moverse = r?.defensa === 'esquiva' && (!!r.hacia || !a.enElSitio);
-      return { clave: `ataque${a.id}`, acciones: r?.defensa === 'bloqueo' || r?.defensa === 'tecnica' ? 1 : 0, movimiento: moverse || r?.defensa === 'bloqueo' ? 1 : 0, moverse };
+      return { clave: `ataque${a.id}`, acciones: r?.defensa === 'tecnica' ? gastaDe(r.lanza) : r?.defensa === 'bloqueo' ? 1 : 0, movimiento: moverse || r?.defensa === 'bloqueo' ? 1 : 0, moverse };
     }),
-    ...susAcciones.map((x, i) => ({ clave: `accion${i}`, acciones: x.t ? 1 : 0, movimiento: 0 })),
+    ...susAcciones.map((x, i) => ({ clave: `accion${i}`, acciones: x.t ? gastaDe(x.t) : 0, movimiento: 0 })),
     { clave: 'mover', acciones: 0, movimiento: suMovimiento ? 1 : 0, moverse: true },
   ];
   const lugar = (k: string) => {
@@ -175,7 +193,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
       const r = reacciones.get(a.id);
       if (!r || r.defensa === 'ninguna') continue;
       if (r.defensa === 'tecnica') {
-        usadas += 1;
+        usadas += gastaDe(r.lanza);
         continue;
       }
       if (r.defensa !== 'esquiva' || r.hacia || !a.enElSitio) {
@@ -194,7 +212,8 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
     };
   };
   const total = cuenta(ataques);
-  const lanzadas = acciones.filter((x) => x.t).length;
+  /** Acciones que gasta lo que lanza. */
+  const lanzadas = acciones.reduce((s, x) => s + (x.t ? gastaDe(x.t) : 0), 0);
   /** Lo que se queda fuera y lo que pierde por no usarlo: se avisa, no se elige. */
   const avisos = (): string[] => {
     const nombre = (k: string) => {
@@ -442,7 +461,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
         );
       case 'ajustar': {
         const { de } = ahora;
-        return <AjustarTecnica clave={clave} base={opciones.data!.tecnicas.find((x) => x.id === lanzaDe(de).id)!} lanza={lanzaDe(de)} onListo={(t) => ponerTecnica(de, t)} />;
+        return <AjustarTecnica clave={clave} base={opciones.data!.tecnicas.find((x) => x.id === lanzaDe(de).id)!} lanza={lanzaDe(de)} libres={total.acciones - lanzadas + gastaDe(lanzaDe(de))} onListo={(t) => ponerTecnica(de, t)} />;
       }
       case 'apuntar': {
         const { de } = ahora;
@@ -524,8 +543,11 @@ function faltaEsquiva(ataque: Ataque, desde: Punto, hacia?: Punto): string | nul
   return lejos(desde, hacia) < 0.95 ? 'Tienes que moverte al menos 1 m.' : null;
 }
 
+/** Acciones que cuesta: la suya y las de atar lo que lleva. */
+const gastaDe = (t?: LanzaPlan) => 1 + (t?.atar ?? 0);
+
 const describir = (t: LanzaPlan) =>
-  `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.mejoras?.length ? ` + ${t.mejoras.map((m) => m.nombre).join(' + ')}` : ''}${t.cantidad ? ` × ${t.cantidad}` : ''}${t.objetos?.length ? ` con ${[...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${k} ${n}` : n; }).join(', ')}` : ''}${t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
+  `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.mejoras?.length ? ` + ${t.mejoras.map((m) => m.nombre).join(' + ')}` : ''}${t.cantidad ? ` × ${t.cantidad}` : ''}${t.objetos?.length ? ` con ${[...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${k} ${n}` : n; }).join(', ')}` : ''}${t.sello === 'clavado' ? ', para que quede clavado' : ''}${t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
 
 /** Un ataque contra ti y cómo reaccionas: una sola defensa por ataque. */
 function Reaccionar({ ataque, defensa, quedan, elegida, onElegir }: { ataque: Ataque; defensa: PanelCombate['defensa']; quedan: { quedan: number; quedanMover: number; acciones: number; lanzas: number }; elegida?: Reaccion; onElegir: (d: Defensa) => void }) {

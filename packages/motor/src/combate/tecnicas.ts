@@ -1,7 +1,7 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
 import { DOKA, aplicarMaterial, evadirComoPapel } from "./materiales.js";
-import { apuntarKorin, quedarseQuieto } from "./posiciones.js";
+import { apuntarKorin, distanciaEntre, quedarseQuieto } from "./posiciones.js";
 import { prepararSelloDeSangre } from "./sangre.js";
 import { crearSuelo } from "./suelos.js";
 import { repartirBabosas } from "./babosas.js";
@@ -421,11 +421,14 @@ export const NUBES: Record<string, { tipo: Nube["tipo"]; turnos?: number | null;
   KIRNIN: { tipo: "niebla_kiri" },
   SARU002R: { tipo: "humo", turnos: 2 },
 };
+/** ¿Le afecta esa nube? Las que no tienen sitio llenan el campo; las demás, a quien está dentro. */
+export const enNube = (n: Nube, p: Participante): boolean => !n.centro || (!!p.pos && distanciaEntre(p.pos, n.centro) <= (n.radio ?? 0) + 0.05);
+
 export function ponerNube(c: Combate, p: Participante, nube: Omit<Nube, "de">): string[] {
-  c.nubes = [...(c.nubes ?? []).filter((n) => !(n.origen === nube.origen && n.de === p.nombre)), { ...nube, de: p.nombre }];
+  c.nubes = [...(c.nubes ?? []).filter((n) => !(n.origen === nube.origen && n.de === p.nombre && !n.centro)), { ...nube, de: p.nombre }];
   for (const q of c.participantes) ajustarEscena(c, q);
   const nombre = nube.tipo === "humo" ? "humo" : "niebla";
-  return [`${nube.tecnica} llena el campo de ${nombre} ${nube.turnos === null ? (nube.mantenida ? "mientras la mantenga" : "hasta el final del combate") : `durante ${nube.turnos} turnos`}: Reducción de Visión 10 a quien no vea a través${nube.libraBando ? " (su bando la atraviesa)" : ""}.`];
+  return [`${nube.tecnica} ${nube.centro ? `cubre de ${nombre} ${nube.radio} m alrededor de (${nube.centro.x}, ${nube.centro.y})` : `llena el campo de ${nombre}`} ${nube.turnos === null ? (nube.mantenida ? "mientras la mantenga" : "hasta el final del combate") : `durante ${nube.turnos} turnos`}: ${nube.centro ? "dentro, " : ""}Reducción de Visión 10 a quien no vea a través${nube.libraBando ? " (su bando la atraviesa)" : ""}.`];
 }
 export function nubeDeTecnica(c: Combate | undefined, p: Participante, t: TecnicaLanzada, porTurno: boolean): string[] {
   const id = t.id.replace(/:.*$/, "");

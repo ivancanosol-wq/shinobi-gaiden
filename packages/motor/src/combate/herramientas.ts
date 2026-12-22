@@ -1,0 +1,365 @@
+/**
+ * Combate: herramientas de Bukijutsu (Uso De Herramientas, BUKI003R; objetos.md; Ivan, 22-12-2026).
+ *
+ * - Atar una herramienta (hilo metálico, sello explosivo, bomba de humo) a un arma cuesta 1 acción,
+ *   al lanzarla o antes; unir sello e hilo a la misma, el turno completo. Con Kōgu No Ketsugō
+ *   (BUKI303E) atar una herramienta no cuesta nada, y al empezar el combate se dice qué
+ *   combinaciones se llevaban ya hechas (Ivan, 22-12-2026).
+ * - Hilo metálico: +1 nivel para esquivar el arma. Si queda clavada, con 1 acción se tira del hilo y
+ *   vuelve en línea recta: es un ataque contra quien pille por el camino. Mide [MDESx5].
+ * - Sello explosivo: al lanzarlo se dice si estalla al llegar (sale recto y explota en el primero que
+ *   encuentra, en lo que lo pare o en el punto al que va) o si el arma queda clavada con él. Clavada, su
+ *   dueño la detona con 1 acción desde el turno siguiente. La explosión alcanza a todos los que
+ *   estén en su Radio, sean del bando que sean, y también a quien la provoca.
+ * - Kunai Granada: con hilo o sello, clavada, se detona. Sin sello suelta las hojas en su Radio y se
+ *   queda ahí, ya sin hojas; con sello suma sus efectos y su Radio a la explosión y se destruye.
+ * - Bomba de humo: 2 turnos de humo en [MDESx2]. Dentro es humo denso como el de la escena (Ivan,
+ *   22-12-2026: «sería como la niebla»): Reducción de Visión 10 a quien no vea a través. Quien está dentro suma su [MINTx1] a su Sigilo al
+ *   ocultarse; quien tenga menos Destreza que el que la lanza pierde 2 segundos.
+ * - Un arma clavada la recoge cualquiera con 1 acción a 2 metros o menos.
+ */
+import { accionesLibres, gastarAccion } from "./acciones.js";
+import { UNOS_SEGUNDOS, declararSinAccion } from "./aldea.js";
+import { aplicarEfecto, efectosAlCuerpo, estaInconsciente, recibir } from "./ataque.js";
+import type { ArmaClavada, Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
+import { atributosEnCombate, buscarParticipante, motivoInmovilizado, normal } from "./preparar.js";
+import { distanciaEntre, type Punto } from "./posiciones.js";
+import { enNube, formulaDe, ponerNube } from "./tecnicas.js";
+import { cubre } from "./trayectoria.js";
+
+export const ID_KOGU = "BUKI303E";
+const ID_HERRAMIENTAS = "BUKI003R";
+/** Metros para recoger un arma a mano. */
+export const ALCANCE_RECOGER = 2;
+/** Turnos que dura el humo de la bomba (objetos.md: dos rondas). */
+export const TURNOS_HUMO = 2;
+const BOMBA_DE_HUMO = "OBJETO:bomba-de-humo";
+
+export const esHilo = (n: string) => /^hilo metalico$/.test(normal(n).trim());
+export const esSello = (n: string) => /^sellos? explosivos?$/.test(normal(n).trim());
+export const esBombaDeHumo = (n: string) => /^bombas? de humo$/.test(normal(n).trim());
+export const esGranada = (n: string) => /^(kunai granada|granada kunai)$/.test(normal(n).trim());
+/** Se atan a un arma. */
+export const seAta = (n: string) => esHilo(n) || esSello(n) || esBombaDeHumo(n);
+
+/** «Kunai con Hilo metálico» → el arma y lo que lleva atado. */
+export function partesDeArma(nombre: string): { arma: string; lleva: string[] } {
+  const [arma = nombre, ...lleva] = nombre.split(" con ");
+  return { arma, lleva };
+}
+export const conLoAtado = (arma: string, lleva: string[]) => [arma, ...lleva].join(" con ");
+
+// ---------------------------------------------------------------------------
+// Atar
+// ---------------------------------------------------------------------------
+
+type QuienAta = Pick<Participante, "especialidades" | "atadas"> & { esPJ?: boolean };
+
+/** Sello explosivo e hilo metálico en la misma arma: herramienta compleja, un turno completo (BUKI003R). */
+export const ACCIONES_COMPLEJA = 3;
+const esCompleja = (lleva: string[]) => lleva.some(esSello) && lleva.some(esHilo);
+
+/**
+ * Acciones de unir herramientas a un arma que ya lleva `tiene`. Con Kōgu No Ketsugō, las sueltas no
+ * cuestan; la combinación de sello e hilo solo sale gratis si se llevaba ya preparada (prepararAntes).
+ * Un NPC con ella las lleva todas preparadas.
+ */
+function accionesDeUnir(p: QuienAta, tiene: string[], nuevas: string[]): number {
+  const kogu = !!p.especialidades?.includes(ID_KOGU);
+  if (!nuevas.length || (kogu && p.esPJ === false)) return 0;
+  const compleja = esCompleja([...tiene, ...nuevas]) && !esCompleja(tiene);
+  const sueltas = compleja ? nuevas.filter((h) => !esSello(h) && !esHilo(h)) : nuevas;
+  return (compleja ? ACCIONES_COMPLEJA : 0) + (kogu ? 0 : sueltas.length);
+}
+
+/** Una herramienta por arma, por turnos, en el orden en que se dicen. */
+export function repartirAtado(armas: string[], herramientas: string[]): string[] {
+  return armas.map((a, i) => conLoAtado(a === "Arco y Flechas" ? "Flecha" : a, herramientas.filter((_, j) => j % armas.length === i)));
+}
+
+/** Acciones que cuesta atar lo que llevan esas armas, y lo que quedaría preparado después. */
+export function costeDeAtar(p: QuienAta, armas: string[]): { acciones: number; quedan: string[] } {
+  const quedan = [...(p.atadas ?? [])];
+  let acciones = 0;
+  for (const nombre of armas) {
+    const { arma, lleva } = partesDeArma(nombre);
+    const pide = lleva.filter(seAta);
+    if (!pide.length) continue;
+    // De las preparadas de esa arma, la que más lleva de lo que pide y nada de más.
+    let cual = -1;
+    let tiene: string[] = [];
+    for (const [i, q] of quedan.entries()) {
+      const x = partesDeArma(q);
+      if (x.arma !== arma || x.lleva.length <= tiene.length || !x.lleva.every((h) => pide.includes(h))) continue;
+      cual = i;
+      tiene = x.lleva;
+    }
+    if (cual >= 0) quedan.splice(cual, 1);
+    acciones += accionesDeUnir(p, tiene, pide.filter((h) => !tiene.includes(h)));
+  }
+  return { acciones, quedan };
+}
+
+/** Lo mismo con lo que elige en las ventanas del turno: sus armas y sus herramientas, sueltas. */
+export const accionesDeAtar = (p: QuienAta, armas: string[], herramientas: string[]): number => costeDeAtar(p, repartirAtado(armas, herramientas)).acciones;
+
+/** Al lanzarlas: por qué no le da tiempo a atarlas (además de la acción de la técnica), o null. */
+export function motivoAtar(p: Participante, armas: string[], deLaTecnica = 1): string | null {
+  const { acciones } = costeDeAtar(p, armas);
+  const libres = accionesLibres(p);
+  return acciones && acciones + deLaTecnica > libres
+    ? `Atar una herramienta a un arma cuesta 1 acción, y unirle sello e hilo, ${ACCIONES_COMPLEJA} (BUKI003R): esto gasta ${acciones + deLaTecnica} acciones y a ${p.nombre} le quedan ${libres}. Puede atarla antes, en otro turno.`
+    : null;
+}
+export function pagarAtado(p: Participante, armas: string[]): string | null {
+  const { acciones, quedan } = costeDeAtar(p, armas);
+  p.acciones = (p.acciones ?? 0) + acciones;
+  if (quedan.length) p.atadas = quedan;
+  else delete p.atadas;
+  return acciones ? `Atar ${acciones > 1 ? "las herramientas" : "la herramienta"} le cuesta ${acciones} ${acciones > 1 ? "acciones" : "acción"} más.` : null;
+}
+
+/** Dejarla atada para lanzarla después: 1 acción, o el turno completo si une sello e hilo. */
+export function atar(p: Participante, arma: string, ...herramientas: string[]): { motivo: string } | { resumen: string } {
+  const no = herramientas.find((h) => !seAta(h));
+  if (no) return { motivo: `${no} no se ata a un arma: hilo metálico, sello explosivo o bomba de humo.` };
+  const inm = motivoInmovilizado(p);
+  if (inm) return { motivo: inm };
+  const cuesta = accionesDeUnir(p, [], herramientas);
+  const libres = accionesLibres(p);
+  if (cuesta > libres) return { motivo: `Atarle ${herramientas.join(" y ")} cuesta ${cuesta} ${cuesta > 1 ? "acciones" : "acción"} (BUKI003R) y a ${p.nombre} le quedan ${libres}.` };
+  if (cuesta) p.acciones = (p.acciones ?? 0) + cuesta;
+  const nombre = conLoAtado(arma, herramientas);
+  p.atadas = [...(p.atadas ?? []), nombre];
+  return { resumen: `${p.nombre} deja preparado ${nombre}.` };
+}
+
+/** Si toca preguntarle al jugador qué lleva preparado: con Kōgu No Ketsugō, en el turno 1, antes de actuar y una sola vez. */
+export function puedePreparar(c: Combate): boolean {
+  const pj = c.participantes.find((p) => p.esPJ);
+  return !!pj?.especialidades?.includes(ID_KOGU) && c.turno === 1 && !c.preparadoPJ && !(pj.acciones ?? 0);
+}
+
+/**
+ * Kōgu No Ketsugō (BUKI303E): las combinaciones que el PJ ya llevaba hechas antes del combate, sin
+ * límite y sin gastar acciones (Ivan, 22-12-2026). Vacío: no lleva ninguna. Que las lleve en el
+ * inventario lo mira el servidor.
+ */
+export function prepararAntes(c: Combate, armas: { arma: string; lleva: string[] }[]): { motivo: string } | { resumen: string } {
+  if (!puedePreparar(c)) return { motivo: "Lo que llevas preparado de antes solo se dice al empezar el combate, con Kōgu No Ketsugō y antes de actuar." };
+  const pj = c.participantes.find((p) => p.esPJ)!;
+  for (const { arma, lleva } of armas) {
+    const no = lleva.find((h) => !seAta(h));
+    if (no) return { motivo: `${no} no se ata a un arma: hilo metálico, sello explosivo o bomba de humo.` };
+    if (!lleva.length || new Set(lleva).size !== lleva.length) return { motivo: `Elige qué lleva atado ${arma}, una vez cada herramienta.` };
+  }
+  c.preparadoPJ = true;
+  const nombres = armas.map((x) => conLoAtado(x.arma, x.lleva));
+  if (nombres.length) pj.atadas = nombres;
+  return { resumen: nombres.length ? `Llevas preparado: ${nombres.join(", ")}.` : "No llevas nada preparado." };
+}
+
+// ---------------------------------------------------------------------------
+// Explosiones
+// ---------------------------------------------------------------------------
+
+/** Por qué no puede usar ahora un arma clavada suya, o null. */
+const noActua = (p: Participante) => (estaInconsciente(p) ? `${p.nombre} está inconsciente.` : motivoInmovilizado(p));
+
+/** A quiénes de los que pilló la explosión les falta reaccionar. Quien ya ha salido de su Radio no la recibe. */
+export function quedanEnExplosion(c: Combate, x: Pendiente): string[] {
+  const { centro, efectos } = x.tecnica;
+  const radio = efectos.find((e) => e.tipo === "de Radio")?.valor ?? 0;
+  return (x.alcanza ?? []).filter((n) => {
+    const p = buscarParticipante(c, n);
+    return !!p?.pos && !!centro && !p.escapado && !estaInconsciente(p) && !x.resueltoContra.includes(n) && distanciaEntre(p.pos, centro) <= radio + 0.05;
+  });
+}
+
+/** Algo estalla en un punto: daña a quien lo provoca si está dentro y queda pendiente contra los demás. */
+function estallar(c: Combate, dueño: Participante, punto: Punto, t: Pick<TecnicaLanzada, "nombre" | "nivel" | "efectos" | "explosivo">, respuesta?: string): string {
+  const radio = t.efectos.find((e) => e.tipo === "de Radio")!.valor!;
+  const tecnica: TecnicaLanzada = { id: ID_HERRAMIENTAS, naturaleza: "Bukijutsu", suelta: true, centro: { ...punto }, ...t };
+  const pilla = c.participantes.filter((p) => p.pos && !p.escapado && !estaInconsciente(p) && distanciaEntre(p.pos, punto) <= radio + 0.05);
+  const frases = [`${t.nombre} en (${punto.x}, ${punto.y}), ${radio} m de Radio.`];
+  if (pilla.includes(dueño)) {
+    const daño = t.efectos.filter((e) => e.tipo === "de Daño").reduce((s, e) => s + (e.valor ?? 0), 0);
+    recibir(dueño, daño, efectosAlCuerpo(t.efectos, ID_HERRAMIENTAS), tecnica);
+    frases.push(`Le pilla a ${dueño.nombre}, que la ha provocado: ${daño} de Daño (${dueño.vida} / ${dueño.vidaMax} PV).`);
+  }
+  const otros = pilla.filter((p) => p !== dueño).map((p) => p.nombre);
+  if (otros.length) {
+    declararSinAccion(c, dueño, tecnica, respuesta);
+    c.pendientes!.at(-1)!.alcanza = otros;
+    frases.push(`Pilla a ${otros.join(" y a ")}: resuélvela contra cada uno, con su reacción (resolver_ataque, atacante ${dueño.nombre}, tecnica ${ID_HERRAMIENTAS}).`);
+  } else if (!pilla.length) frases.push("No pilla a nadie.");
+  return frases.join(" ");
+}
+
+/** Estallan `sellos` sellos en un punto, con la Kunai Granada si la llevan. */
+export function explotar(c: Combate, dueño: Participante, punto: Punto, sellos = 1, granada = false, respuesta?: string): string {
+  const f = (x: string) => formulaDe(dueño, x);
+  return estallar(
+    c,
+    dueño,
+    punto,
+    {
+      nombre: granada ? "Kunai Granada con sello explosivo" : "Sello explosivo",
+      nivel: 0,
+      explosivo: true,
+      efectos: [
+        { valor: f("[CCKx1]") * sellos, tipo: "de Daño" },
+        { valor: f("[MCCKx1]") * sellos + (granada ? f("[MFUEx3]") : 0), tipo: "de Lesión" },
+        ...(granada ? [{ valor: f("[MFUEx3]"), tipo: "de Sangrado" }] : []),
+        { valor: f("[MCCKx1]") + (granada ? f("[MFUEx1]") : 0), tipo: "de Radio" },
+      ],
+    },
+    respuesta,
+  );
+}
+
+/** Las hojas de la Kunai Granada: su daño de arma grande y su Sangrado. */
+const soltarHojas = (c: Combate, dueño: Participante, punto: Punto, respuesta?: string): string =>
+  estallar(
+    c,
+    dueño,
+    punto,
+    {
+      nombre: "Hojas de la Kunai Granada",
+      nivel: 0,
+      efectos: [
+        { valor: formulaDe(dueño, "[MDESx3]"), tipo: "de Daño" },
+        { valor: formulaDe(dueño, "[MFUEx3]"), tipo: "de Sangrado" },
+        { valor: formulaDe(dueño, "[MFUEx1]"), tipo: "de Radio" },
+      ],
+    },
+    respuesta,
+  );
+
+// ---------------------------------------------------------------------------
+// Armas clavadas
+// ---------------------------------------------------------------------------
+
+const clavadaNumero = (c: Combate, numero: number) => (c.clavadas ?? []).find((k) => k.id === numero);
+const quitarClavada = (c: Combate, k: ArmaClavada) => {
+  c.clavadas = (c.clavadas ?? []).filter((x) => x !== k);
+};
+
+export const largoDelHilo = (p: Participante) => formulaDe(p, "[MDESx5]");
+
+/** Qué puede hacer ese participante ahora con un arma clavada. */
+export function usosDeClavada(c: Combate, p: Participante, k: ArmaClavada): ("detonar" | "tirar_hilo" | "recoger")[] {
+  if (!p.pos) return [];
+  const { arma, lleva } = partesDeArma(k.nombre);
+  const suya = k.de === p.nombre;
+  const cerca = distanciaEntre(p.pos, k);
+  const conHilo = lleva.some(esHilo) && cerca <= largoDelHilo(p) + 0.05;
+  return [
+    ...(suya && c.turno >= k.desde && (lleva.some(esSello) || (esGranada(arma) && !k.sinHojas && conHilo)) ? (["detonar"] as const) : []),
+    ...(suya && conHilo ? (["tirar_hilo"] as const) : []),
+    ...(cerca <= ALCANCE_RECOGER + 0.05 ? (["recoger"] as const) : []),
+  ];
+}
+
+/** Detona un arma clavada con sello, o suelta las hojas de una Kunai Granada con hilo: 1 acción. */
+export function detonarClavada(c: Combate, p: Participante, numero: number, respuesta?: string): { motivo: string } | { resumen: string } {
+  const k = clavadaNumero(c, numero);
+  if (!k || k.de !== p.nombre) return { motivo: `${p.nombre} no tiene clavada el arma n.º ${numero}.` };
+  const { arma, lleva } = partesDeArma(k.nombre);
+  const sellos = lleva.filter(esSello).length;
+  if (!sellos && !esGranada(arma)) return { motivo: `${k.nombre} no lleva sello explosivo.` };
+  if (c.turno < k.desde) return { motivo: `${k.nombre} se acaba de clavar: se detona desde el turno siguiente.` };
+  if (!usosDeClavada(c, p, k).includes("detonar")) return { motivo: k.sinHojas ? `${arma} ya ha soltado las hojas.` : `Para soltar las hojas de ${arma} hace falta un hilo atado que llegue (${largoDelHilo(p)} m).` };
+  const no = noActua(p) ?? gastarAccion(p);
+  if (no) return { motivo: no };
+  if (sellos) {
+    quitarClavada(c, k);
+    return { resumen: `${p.nombre} detona ${k.nombre}. ${explotar(c, p, k, sellos, esGranada(arma) && !k.sinHojas, respuesta)}` };
+  }
+  k.sinHojas = true;
+  return { resumen: `${p.nombre} tira del hilo y ${arma} suelta las hojas. ${soltarHojas(c, p, k, respuesta)}` };
+}
+
+/** Lo que vuelve a la mano de alguien, por sus nombres; `resumen` para el narrador. */
+export type Recuperada = { resumen: string; objetos: string[] };
+/** Sigue atado: para volver a lanzarla no hay que atarla otra vez. */
+function enLaMano(c: Combate, p: Participante, k: ArmaClavada): string[] {
+  quitarClavada(c, k);
+  const { arma, lleva } = partesDeArma(k.nombre);
+  const atado = lleva.filter(seAta).map((h) => conLoAtado(arma, [h]));
+  if (atado.length) p.atadas = [...(p.atadas ?? []), ...atado];
+  return [arma, ...lleva];
+}
+
+/** Tira del hilo: el arma vuelve en línea recta y corta a quien pille por el camino. 1 acción. */
+export function tirarDelHilo(c: Combate, p: Participante, numero: number, respuesta?: string): { motivo: string } | Recuperada {
+  const k = clavadaNumero(c, numero);
+  if (!k || k.de !== p.nombre) return { motivo: `${p.nombre} no tiene clavada el arma n.º ${numero}.` };
+  if (!partesDeArma(k.nombre).lleva.some(esHilo)) return { motivo: `${k.nombre} no lleva hilo.` };
+  if (!p.pos || !usosDeClavada(c, p, k).includes("tirar_hilo")) return { motivo: `El hilo de ${p.nombre} mide ${largoDelHilo(p)} m y ${k.nombre} está más lejos.` };
+  const no = noActua(p) ?? gastarAccion(p);
+  if (no) return { motivo: no };
+  const objetos = enLaMano(c, p, k);
+  const metros = distanciaEntre(k, p.pos);
+  let pilla: string[] = [];
+  if (k.golpe && metros >= 1) {
+    // Sale de donde está clavada, un paso fuera de lo que la sujeta.
+    const m = 0.2 / metros;
+    const desde = { x: k.x + (p.pos.x - k.x) * m, y: k.y + (p.pos.y - k.y) * m };
+    const vuelta: TecnicaLanzada = {
+      ...k.golpe,
+      nombre: `${objetos[0]} de vuelta`,
+      efectos: [...k.golpe.efectos.filter((e) => !/^de (rango|radio)$/i.test(e.tipo)).map((e) => ({ ...e })), { valor: Math.ceil(metros), tipo: "de Rango" }],
+      tiro: { desde, hacia: { ...p.pos } },
+    };
+    declararSinAccion(c, p, vuelta, respuesta);
+    const x = c.pendientes!.at(-1)!;
+    if (cubre(c, x)) c.pendientes = c.pendientes!.filter((y) => y !== x);
+    else pilla = c.participantes.filter((q) => q !== p && q.pos && !cubre(c, { ...x, resueltoContra: c.participantes.filter((y) => y !== q).map((y) => y.nombre) })).map((q) => q.nombre);
+  }
+  return {
+    objetos,
+    resumen: `${p.nombre} tira del hilo y ${objetos[0]} vuelve a su mano desde (${k.x}, ${k.y}).${pilla.length ? ` Por el camino pasa por donde está ${pilla.join(" y ")}: es un ataque y tiene que reaccionar (resolver_ataque, tecnica ${k.golpe!.id}).` : ""}`,
+  };
+}
+
+/** Recoger un arma clavada a mano, también la de un rival: 1 acción a 2 m o menos. */
+export function recogerClavada(c: Combate, p: Participante, numero: number): { motivo: string } | Recuperada {
+  const k = clavadaNumero(c, numero);
+  if (!k) return { motivo: `No hay ningún arma clavada con el n.º ${numero}.` };
+  if (!usosDeClavada(c, p, k).includes("recoger")) return { motivo: `${k.nombre} está en (${k.x}, ${k.y}), a más de ${ALCANCE_RECOGER} m de ${p.nombre}: primero hay que acercarse.` };
+  const no = noActua(p) ?? gastarAccion(p);
+  if (no) return { motivo: no };
+  return { objetos: enLaMano(c, p, k), resumen: `${p.nombre} recoge ${k.nombre}${k.de === p.nombre ? "" : `, de ${k.de}`}.` };
+}
+
+// ---------------------------------------------------------------------------
+// Humo
+// ---------------------------------------------------------------------------
+
+/** Estalla una bomba de humo en ese punto: una nube de humo con sitio (tecnicas.ts, ponerNube). */
+export function soltarHumo(c: Combate, p: Participante, punto: Punto): string {
+  const radio = formulaDe(p, "[MDESx2]");
+  const avisos = ponerNube(c, p, { tipo: "humo", tecnica: "Bomba de humo", origen: BOMBA_DE_HUMO, turnos: TURNOS_HUMO, centro: { x: punto.x, y: punto.y, ...(punto.z ? { z: punto.z } : {}) }, radio });
+  const dentro = c.participantes.filter((q) => q.pos && !q.escapado && distanciaEntre(q.pos, punto) <= radio + 0.05);
+  const lentos = dentro.filter((q) => q !== p && atributosEnCombate(q).DES < atributosEnCombate(p).DES);
+  for (const q of lentos) aplicarEfecto(q, { nombre: UNOS_SEGUNDOS, valor: 2, nivel: null, turnos: null, origen: "Bomba de humo" });
+  const nombres = (l: Participante[]) => l.map((q) => q.nombre).join(" y ");
+  return [
+    ...avisos,
+    ...(dentro.length ? [`Dentro: ${nombres(dentro)}; al ocultarse suman su [MINTx1] al Sigilo.`] : []),
+    ...(lentos.length ? [`${nombres(lentos)}, con menos Destreza que ${p.nombre}, no ${lentos.length > 1 ? "pueden" : "puede"} moverse durante 2 segundos.`] : []),
+  ].join(" ");
+}
+
+/** Si lo último que ha lanzado lleva una bomba de humo: estalla donde cae. Se llama ya sabiendo hacia dónde va. */
+export function humoAlLanzar(c: Combate, p: Participante): string | null {
+  const t = p.ultima;
+  if (!t?.humo) return null;
+  delete t.humo;
+  const punto = t.centro ?? t.tiro?.hacia ?? p.pos;
+  return punto ? soltarHumo(c, p, punto) : null;
+}
+
+/** Lo que el humo de una bomba suma al Sigilo de quien se oculta dentro. */
+export const sigiloDelHumo = (c: Combate, p: Participante): number => ((c.nubes ?? []).some((n) => n.origen === BOMBA_DE_HUMO && enNube(n, p)) ? formulaDe(p, "[MINTx1]") : 0);

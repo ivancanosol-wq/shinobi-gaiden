@@ -23,6 +23,15 @@ import {
   ID_KAWARIMI,
   motivoCargando,
   motivoCooldown,
+  accionesDeAtar,
+  ALCANCE_RECOGER,
+  distanciaEntre,
+  esSello,
+  ID_KOGU,
+  idDeClavada,
+  panelCombate,
+  seCopia,
+  usosDeClavada,
   nivelMaxTecnica,
   nivelPorExp,
   usoDeTecnica,
@@ -97,7 +106,9 @@ export interface TecnicaCombate extends FormaDeLanzar {
 export interface OpcionesDeTurno {
   tecnicas: TecnicaCombate[];
   /** Armas y herramientas que lleva encima. */
-  herramientas: { nombre: string; cantidad: number; arroja: boolean }[];
+  herramientas: { nombre: string; cantidad: number; arroja: boolean; /** Es un arma: a ella se atan el hilo, el sello o la bomba de humo. */ arma?: true }[];
+  /** Lo que ya lleva atado y si atar le sale gratis (Kōgu No Ketsugō): cuánto le cuesta lo demás. */
+  ata: { atadas: string[]; especialidades: string[] };
 }
 type FichaCombate = { exp: number; atributos: unknown; datos: unknown };
 
@@ -222,7 +233,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...cooldown(doc.id, t.datos.naturaleza),
     });
   }
-  if (con) return { tecnicas, herramientas: [] };
+  const ata = { atadas: yo?.atadas ?? [], especialidades: especialidades.filter((x) => x === ID_KOGU) };
+  if (con) return { tecnicas, herramientas: [], ata };
   // Técnicas de aldea y generales (normas 10.2 y 10.3), al nivel que tiene.
   for (const t of (await tecnicasSueltas(rutaDocs)).values()) {
     const tiene = sueltaEnFicha(f.datos, t);
@@ -239,16 +251,62 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     if (!base) continue;
     tecnicas.push({ id: t.id, arbol: t.clase === 'aldea' ? (t.aldea ?? 'Aldea') : 'Generales', ...base, nombre: t.nombre, ...(variantes.length ? { variantes } : {}), ...cooldown(t.id, t.naturaleza) });
   }
+  tecnicas.push(...deClavadas(c));
   const { inventario } = await inventarioDe(datos.inventario, rutaDocs);
   const lleva = Object.entries(inventario).flatMap(([categoria, l]) => l.map((o) => ({ nombre: o.nombre, categoria })));
   return {
     tecnicas,
-    herramientas: [...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, o.nombre)), arroja: o.categoria === 'arrojadizas' })),
+    herramientas: [...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, o.nombre)), arroja: o.categoria === 'arrojadizas', ...(o.categoria === 'herramientas' ? {} : { arma: true as const }) })),
+    ata,
   };
 }
 
+const USOS_DE_CLAVADA = { detonar: 'Detonar', tirar_hilo: 'Tirar del hilo de', recoger: 'Recoger' } as const;
+/** Lo que puede hacer este turno con las armas clavadas (Ivan, 22-12-2026): va en la lista como una técnica más, sin Chakra. */
+function deClavadas(c: Combate): TecnicaCombate[] {
+  const yo = c.participantes.find((p) => p.esPJ);
+  const tu = panelCombate(c).mapa?.tu;
+  if (!yo?.pos || !tu) return [];
+  const llega = tu.motivo ? 0 : tu.porSegundo * tu.segundos;
+  return (c.clavadas ?? []).flatMap((k) => {
+    const usos = usosDeClavada(c, yo, k);
+    // Aunque ahora esté lejos, puede acercarse antes.
+    if (!usos.includes('recoger') && distanciaEntre(yo.pos!, k) <= llega + ALCANCE_RECOGER) usos.push('recoger');
+    return usos.map((uso) => ({ id: idDeClavada(uso, k.id), nombre: `${USOS_DE_CLAVADA[uso]} ${k.nombre} (n.º ${k.id})`, arbol: 'Armas clavadas', chakra: 0, apunta: false }));
+  });
+}
+
+/** Las armas que el jugador dice que llevaba preparadas: con lo que tiene en el inventario y sin contar nada dos veces. */
+export function loQueLleva(o: OpcionesDeTurno | null, pedido: unknown): { armas: { arma: string; lleva: string[] }[] } | { motivo: string } {
+  if (!Array.isArray(pedido) || !o) return { motivo: 'Dime qué armas llevas preparadas.' };
+  const armas: { arma: string; lleva: string[] }[] = [];
+  const usadas = new Map<string, number>();
+  for (const x of pedido as { arma?: unknown; lleva?: unknown }[]) {
+    if (typeof x?.arma !== 'string' || !Array.isArray(x.lleva) || !x.lleva.every((h) => typeof h === 'string')) return { motivo: 'Eso no se puede preparar.' };
+    const lleva = x.lleva as string[];
+    for (const n of [x.arma, ...lleva]) {
+      const h = o.herramientas.find((y) => y.nombre === n);
+      if (!h) return { motivo: `No llevas «${n}».` };
+      if (!!h.arma !== (n === x.arma)) return { motivo: 'Las herramientas se atan a un arma.' };
+      const van = (usadas.get(n) ?? 0) + 1;
+      if (van > h.cantidad) return { motivo: `Solo llevas ${h.cantidad} de ${n}.` };
+      usadas.set(n, van);
+    }
+    armas.push({ arma: x.arma === 'Arco y Flechas' ? 'Flecha' : x.arma, lleva });
+  }
+  return { armas };
+}
+
+/** Atar cuesta acciones, y un sello atado a lo que arroja estalla al llegar o se queda clavado (Ivan, 22-12-2026). */
+export function loQueAta(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], sello?: string): Pick<LanzaPlan, 'atar' | 'sello'> {
+  const de = (n: string) => o.herramientas.find((x) => x.nombre === n);
+  const armas = objetos.filter((n) => de(n)?.arma);
+  const atar = accionesDeAtar(o.ata, armas, objetos.filter((n) => !de(n)?.arma));
+  return { ...(atar ? { atar } : {}), ...(t.recta && armas.some((n) => de(n)?.arroja) && objetos.some(esSello) ? { sello: sello === 'clavado' ? 'clavado' : 'al_llegar' } : {}) };
+}
+
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
-export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[] }): LanzaPlan | { motivo: string } {
+export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
   if (!t) return { motivo: 'No tienes esa técnica.' };
   if (t.motivo) return { motivo: `${t.nombre}: ${t.motivo}` };
@@ -261,6 +319,8 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     const pide = v.objetos!.filter((x) => x === n).length;
     if (pide > h.cantidad) return { motivo: `Solo te quedan ${h.cantidad} de ${n}.` };
   }
+  const otra = (v.objetos ?? []).find((n) => o.herramientas.find((x) => x.nombre === n)?.arma && !seCopia(t.id, n));
+  if (otra) return { motivo: `${t.nombre} solo copia shurikens: ${otra} no vale.` };
   const arroja = (v.objetos ?? []).filter((n) => o.herramientas.find((x) => x.nombre === n)?.arroja).length;
   if (t.maximoArmas && arroja > t.maximoArmas) return { motivo: `Puedes arrojar ${t.maximoArmas} armas a la vez como mucho.` };
   if (v.cantidad !== undefined && f.unidad && (!Number.isInteger(v.cantidad) || v.cantidad < (f.unidad.minimo ?? 1) || v.cantidad > f.unidad.maximo)) return { motivo: `${t.nombre}: de ${f.unidad.minimo ?? 1} a ${f.unidad.maximo}.` };
@@ -278,6 +338,6 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(f.alcance ? { alcance: f.alcance } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
     ...(f.unidad && (v.cantidad ?? 1) > 1 ? { cantidad: v.cantidad } : {}),
-    ...(t.herramientas && v.objetos?.length ? { objetos: v.objetos } : {}),
+    ...(t.herramientas && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello) } : {}),
   };
 }

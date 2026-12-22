@@ -9,11 +9,13 @@ import type { OpcionesDeTurno } from './tecnicas-combate.js';
 const opciones: OpcionesDeTurno = {
   tecnicas: [
     { id: 'KATO001R', nombre: 'Hōenka No Jutsu', arbol: 'Katon', chakra: 10, apunta: true, mejoras: [{ indice: 2, nombre: 'Llama Larga', efecto: '5 de Rango', nivel: 'CERO', chakra: 5 }, { indice: 2, nombre: 'Prestada', efecto: 'x', nivel: 'CERO', chakra: 5, de: 'Otra' }] },
-    { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', arbol: 'Bukijutsu', chakra: 0, apunta: true, herramientas: true, maximoArmas: 2 },
+    { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', arbol: 'Bukijutsu', chakra: 0, apunta: true, herramientas: true, recta: true, maximoArmas: 2 },
+    { id: 'CLAVADA:detonar:3', nombre: 'Detonar Kunai con Sello explosivo (n.º 3)', arbol: 'Armas clavadas', chakra: 0, apunta: false },
     { id: 'DOTO001R', nombre: 'Muro', arbol: 'Doton', chakra: 10, apunta: false, variantes: [{ nombre: 'Alto', chakra: 10, apunta: false }, { nombre: 'Ancho', chakra: 10, apunta: false }] },
     { id: 'TAIJ001R', nombre: 'Golpe Rápido', arbol: 'Taijutsu', chakra: 5, apunta: false, motivo: 'En cooldown.' },
   ],
-  herramientas: [{ nombre: 'Kunai', cantidad: 5, arroja: true }],
+  herramientas: [{ nombre: 'Kunai', cantidad: 5, arroja: true, arma: true }, { nombre: 'Sello explosivo', cantidad: 2, arroja: false }],
+  ata: { atadas: [], especialidades: [] },
 };
 const panel = {
   turno: 2,
@@ -83,6 +85,17 @@ describe('declarar el turno escribiendo (Ivan, 22-12-2026)', () => {
     const q = rellenarFormulario(leido({ mover: 'antes' }), opciones, quieto);
     expect(q.cuando).toBeUndefined();
     expect(q.sinMover).toBe('No puedes moverte: Estás atrapado.');
+  });
+  it('sello que se queda clavado, atarlo y detonar otro que ya estaba', () => {
+    const r = rellenarFormulario(
+      leido({ acciones: [t('BUKI002R', { objetos: [{ nombre: 'Kunai', cuantos: 1 }, { nombre: 'sello explosivo', cuantos: 1 }], sello: 'clavado' }), t('clavada:DETONAR:3')] }),
+      opciones,
+      panel,
+    );
+    expect(r.acciones).toEqual([
+      { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', apunta: true, objetos: ['Kunai', 'Sello explosivo'], atar: 1, sello: 'clavado' },
+      { id: 'CLAVADA:detonar:3', nombre: 'Detonar Kunai con Sello explosivo (n.º 3)', apunta: false },
+    ]);
   });
   it('el orden en que lo escribe', () => {
     const r = rellenarFormulario(leido({ reacciones: [{ ataque: 7, orden: 3, defensa: 'esquiva', tecnica: [] }], acciones: [t('KATO001R', { orden: 2 })], mover: 'antes', orden_mover: 1 }), opciones, panel);

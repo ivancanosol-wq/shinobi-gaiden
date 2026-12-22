@@ -25,6 +25,16 @@ export const ID_KAWARIMI = "DEFE101E";
 
 /** `en`: el obstáculo donde está clavada; si no, el suelo. */
 export interface ArmaClavada {
+  /** Número en el combate, para detonarla, tirar de su hilo o recogerla (herramientas.ts). */
+  id: number;
+  /** Turno desde el que se puede detonar: el siguiente. */
+  desde: number;
+  /** El golpe de una de esas armas, para cuando vuelve tirando del hilo. */
+  golpe?: TecnicaLanzada;
+  /** A los pies de quien recibió el golpe. */
+  aLosPies?: true;
+  /** Kunai Granada que ya ha soltado las hojas. */
+  sinHojas?: true;
   nombre: string;
   de: string;
   x: number;
@@ -82,6 +92,14 @@ export interface TecnicaLanzada {
   arma?: ModoArma;
   /** Las que arroja, por su nombre y con lo que lleven atado, una por unidad: donde acaben quedan clavadas (trayectoria.ts). */
   arrojadas?: string[];
+  /** Alguna lleva hilo metálico: +1 nivel para esquivarla (herramientas.ts). */
+  hilo?: true;
+  /** Lleva una bomba de humo que aún no ha estallado. */
+  humo?: true;
+  /** Con un sello que estalla al llegar: de dónde salió. Va recta y explota en lo primero que encuentra hasta su centro. */
+  vuelo?: Punto;
+  /** Lo que suma el sello: a quien solo pilla la explosión no le da el arma. */
+  explosion?: EfectoCalculado[];
   /** Alguna de sus armas se clava aunque no haga Sangrado (senbon, flechas). */
   clava?: boolean;
   /** Lleva un sello explosivo (arma convencional para Dankai-1: Ganbari). */
@@ -317,6 +335,8 @@ export interface Participante {
   bloqueados?: number;
   /** Metros que ha recorrido este turno (Tai Atari, JINS002R: sprint previo de 15 m). */
   metrosMovidos?: number;
+  /** Armas con una herramienta ya atada, listas para lanzar: «Kunai con Hilo metálico» (herramientas.ts). */
+  atadas?: string[];
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
   trampaDisparada?: number;
   /** Kōrin lanzado: su Rango se suma al Kagemane de ese turno si empieza en una sombra. */
@@ -359,6 +379,8 @@ export type TamanoCombate = "gigante" | "diminuto";
 export interface Combate {
   turno: number;
   participantes: Participante[];
+  /** El jugador ya ha dicho qué herramientas llevaba preparadas antes del combate (herramientas.ts). */
+  preparadoPJ?: true;
   /** Bonos de Daño del campo (Shakufu, PAKU003R): suman a las técnicas de todos los que luchan. */
   campo?: EfectoActivo[];
   /** Zonas en llamas (Enryūka, KATO202E): Quemadura por turno a quien siga dentro. */
@@ -403,6 +425,8 @@ export interface Combate {
   trampas?: Trampa[];
   /** Armas arrojadas que no han dado a nadie, clavadas donde acabaron (trayectoria.ts; Ivan, 22-12-2026). */
   clavadas?: ArmaClavada[];
+  /** Último número de arma clavada dado. */
+  ultimaClavada?: number;
 }
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
@@ -426,6 +450,9 @@ export interface Aura {
 }
 
 export interface Nube {
+  /** Si no llena el campo (bomba de humo; Ivan, 22-12-2026): dónde está y cuántos metros cubre. */
+  centro?: Punto;
+  radio?: number;
   tipo: "niebla" | "humo" | "niebla_kiri" | "niebla_heizu";
   tecnica: string;
   origen: string;
@@ -482,6 +509,8 @@ export interface Pendiente {
   resueltoContra: string[];
   /** Puede no usarse: no hace falta resolverlo para cerrar el turno (clones de Iryo Kage Bushin del jugador). */
   opcional?: true;
+  /** Una explosión: a quiénes pilla (herramientas.ts). Hay que resolverla contra cada uno. */
+  alcanza?: string[];
   /** Quienes han cruzado su línea o su zona al moverse (trayectoria.ts): también va contra ellos. */
   cruzan?: string[];
 }

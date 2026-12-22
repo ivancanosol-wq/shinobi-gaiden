@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { empezarCombate, prepararEscenario, registrarTecnica } from '@shinobi/motor';
 import { describe, expect, it } from 'vitest';
 
-import { lanzarDelPlan, opcionesDeTurno, tecnicaConMejoras } from './tecnicas-combate.js';
+import { lanzarDelPlan, loQueLleva, opcionesDeTurno, tecnicaConMejoras } from './tecnicas-combate.js';
 
 const rutaDocs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../docs');
 const atributos = { FUE: 14, DES: 14, INT: 14, CCK: 14 };
@@ -35,7 +35,23 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     expect(de('KATO001R')).toMatchObject({ apunta: true, arbol: expect.stringMatching(/katon/i) });
     expect(de('KATO002R')).toBeUndefined();
     for (const id of ['DEFE001R', 'DEFE002R', 'DEFE003R', 'DEFE103E']) expect(de(id)).toBeUndefined();
-    expect(o.herramientas).toEqual([{ nombre: 'Kunai', cantidad: 3, arroja: true }]);
+    expect(o.herramientas).toEqual([{ nombre: 'Kunai', cantidad: 3, arroja: true, arma: true }]);
+  });
+  it('herramientas: atar cuesta 1 acción si no lo lleva preparado, el sello estalla al llegar y las clavadas salen en la lista', async () => {
+    const c = combate();
+    const conSello = { ...ficha, datos: { ...ficha.datos, inventario: ['Kunai', 'Sello explosivo'] } };
+    c.clavadas = [
+      { id: 1, desde: 1, nombre: 'Kunai con Sello explosivo', de: 'Kenta', x: 0, y: 8 },
+      { id: 2, desde: 1, nombre: 'Kunai', de: 'Ren', x: 60, y: 60 },
+    ];
+    const o = await opcionesDeTurno(conSello, c, rutaDocs);
+    // La recoge si se acerca antes; la otra está muy lejos y no es suya.
+    expect(o.tecnicas.filter((x) => x.arbol === 'Armas clavadas').map((x) => x.id)).toEqual(['CLAVADA:detonar:1', 'CLAVADA:recoger:1']);
+    const lanza = { id: 'BUKI002R', objetos: ['Kunai', 'Sello explosivo'], hacia: { x: 0, y: 5 } };
+    expect(lanzarDelPlan(o, lanza)).toMatchObject({ atar: 1, sello: 'al_llegar' });
+    expect(lanzarDelPlan(o, { ...lanza, sello: 'clavado' })).toMatchObject({ sello: 'clavado' });
+    c.participantes[0]!.atadas = ['Kunai con Sello explosivo'];
+    expect(lanzarDelPlan(await opcionesDeTurno(conSello, c, rutaDocs), lanza)).not.toHaveProperty('atar');
   });
   it('en cooldown lo dice; y no deja lo que no tiene', async () => {
     const c = combate();
@@ -45,6 +61,22 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     expect(lanzarDelPlan(o, { id: 'RAIT001R' })).toHaveProperty('motivo');
     expect(lanzarDelPlan(o, { id: 'BUKI002R', objetos: ['Katana'] })).toHaveProperty('motivo');
     expect(lanzarDelPlan(o, { id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 0, y: 5 } })).toMatchObject({ objetos: ['Kunai'], hacia: { x: 0, y: 5 }, apunta: true });
+  });
+  it('lo que llevaba preparado: solo lo que tiene en el inventario (Ivan, 22-12-2026)', async () => {
+    const o = await opcionesDeTurno({ ...ficha, datos: { ...ficha.datos, inventario: ['Kunai', 'Sello explosivo', 'Hilo metálico'] } }, combate(), rutaDocs);
+    const uno = { arma: 'Kunai', lleva: ['Sello explosivo', 'Hilo metálico'] };
+    expect(loQueLleva(o, [uno, uno, uno])).toEqual({ armas: [uno, uno, uno] });
+    expect(loQueLleva(o, [uno, uno, uno, uno])).toEqual({ motivo: 'Solo llevas 3 de Kunai.' });
+    expect(loQueLleva(o, [{ arma: 'Shuriken', lleva: ['Hilo metálico'] }])).toEqual({ motivo: expect.stringContaining('No llevas') });
+    expect(loQueLleva(o, [{ arma: 'Sello explosivo', lleva: ['Hilo metálico'] }])).toHaveProperty('motivo');
+    expect(loQueLleva(o, [])).toEqual({ armas: [] });
+    expect(loQueLleva(o, 'x')).toHaveProperty('motivo');
+  });
+  it('Shuriken Kage Bunshin solo copia shurikens (Ivan, 22-12-2026)', async () => {
+    const base = await opcionesDeTurno({ ...ficha, datos: { ...ficha.datos, inventario: ['Kunai', 'Shuriken'] } }, combate(), rutaDocs);
+    const o = { ...base, tecnicas: [{ id: 'BUKI201E', nombre: 'Shuriken Kage Bunshin No Jutsu', arbol: 'Bukijutsu', chakra: 30, apunta: true, herramientas: true as const }] };
+    expect(lanzarDelPlan(o, { id: 'BUKI201E', objetos: ['Kunai'], hacia: { x: 0, y: 5 } })).toEqual({ motivo: expect.stringContaining('solo copia shurikens') });
+    expect(lanzarDelPlan(o, { id: 'BUKI201E', objetos: ['Shuriken'], hacia: { x: 0, y: 5 } })).toMatchObject({ objetos: ['Shuriken'] });
   });
   it('varios proyectiles: cuántos manda la técnica y cuántas armas caben', async () => {
     const mejor = { FUE: 14, DES: 34, INT: 14, CCK: 34 };

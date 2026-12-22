@@ -24,6 +24,7 @@ import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type 
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { motivoCooldown } from "./tecnicas.js";
 import { enLinea, enTrayectoria } from "./trayectoria.js";
+import { quedanEnExplosion } from "./herramientas.js";
 import { asentar, encimaDe, type Punto } from "./ruta.js";
 
 /** Las que gastan movimiento. El choque, no: su acción se cobra al lanzar la técnica (Ivan, 22-12-2026). */
@@ -77,6 +78,10 @@ export interface LanzaPlan {
   lanzada?: true;
   /** Armas y herramientas que usa; cada una, tantas veces como lanza. */
   objetos?: string[];
+  /** Con un sello explosivo atado a lo que arroja: estalla al llegar o el arma queda clavada con él (herramientas.ts). */
+  sello?: "al_llegar" | "clavado";
+  /** Acciones de más por atar las herramientas a las armas. */
+  atar?: number;
   /** Cuántas manda, si cobra cada una (esferas, soles, senbon…). */
   cantidad?: number;
 }
@@ -105,6 +110,7 @@ export const ataquesContraPJ = (c: Combate): Pendiente[] =>
     const a = buscarParticipante(c, x.atacante);
     const pj = c.participantes.find((y) => y.esPJ);
     if (x.oculto || !a || a === pj) return false;
+    if (x.alcanza) return !!pj && quedanEnExplosion(c, x).includes(pj.nombre);
     // De un cono pueden llegarle varios, uno tras otro.
     if (pj && x.tecnica.tiro?.cono) return enTrayectoria(c, x, pj);
     if (pj && x.cruzan?.includes(pj.nombre)) return !x.resueltoContra.includes(pj.nombre);
@@ -177,7 +183,7 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
       if (!r.lanza) return { motivo: `Elige con qué técnica te defiendes de ${x.tecnica.nombre}.` };
       const mal = motivoNoLanza(c, p, r.lanza, desde);
       if (mal) return { motivo: mal };
-      acciones += 1;
+      acciones += 1 + (r.lanza.atar ?? 0);
       lanzadas.push(r.lanza);
       limpio.reacciones.push({ ataque: r.ataque, defensa: "tecnica", lanza: r.lanza });
       continue;
@@ -214,7 +220,7 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   for (const t of plan.acciones ?? []) {
     const mal = motivoNoLanza(c, p, t, tira);
     if (mal) return { motivo: mal };
-    acciones += 1;
+    acciones += 1 + (t.atar ?? 0);
     lanzadas.push(t);
   }
   if (plan.acciones?.length) limpio.acciones = plan.acciones;
@@ -239,8 +245,14 @@ const conMejoras = (t: LanzaPlan) =>
   ([["mejoras", t.mejoras?.filter((m) => !m.de)], ["prestadas", t.mejoras?.filter((m) => m.de)]] as const)
     .map(([n, l]) => (l?.length ? `, ${n} ${l.map((m) => m.indice).join(" y ")} (${l.map((m) => m.nombre).join(", ")}${l[0]!.de ? `, de ${l[0]!.de}` : ""})` : ""))
     .join("");
-const como = (t: LanzaPlan) =>
-  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${conMejoras(t)}${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}`;
+/** Lo que hace con un arma clavada va en las ventanas como una técnica más: «CLAVADA:detonar:3». */
+export const idDeClavada = (uso: string, numero: number) => `CLAVADA:${uso}:${numero}`;
+const como = (t: LanzaPlan) => {
+  const [, uso, numero] = /^CLAVADA:(\w+):(\d+)$/.exec(t.id) ?? [];
+  return uso ? `${t.nombre} (herramienta: ${uso}, numero ${numero})` : comoLanza(t);
+};
+const comoLanza = (t: LanzaPlan) =>
+  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${conMejoras(t)}${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.sello ? (t.sello === "clavado" ? ", sello clavado (no estalla al llegar)" : ", sello al_llegar") : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}`;
 
 /** A qué punto apuntó en las ventanas esa técnica (y la da por lanzada), o null. */
 export function puntoDelPlan(c: Combate, id: string): string | null {
@@ -249,6 +261,12 @@ export function puntoDelPlan(c: Combate, id: string): string | null {
   if (!t) return null;
   t.lanzada = true;
   return t.hacia ? `${t.hacia.x}, ${t.hacia.y}` : null;
+}
+
+/** Si en las ventanas eligió que el sello estalle al llegar o se quede clavado. */
+export function selloDelPlan(c: Combate, id: string): LanzaPlan["sello"] | null {
+  const plan = c.planPJ;
+  return [...(plan?.reacciones ?? []).map((r) => r.lanza), ...(plan?.acciones ?? [])].find((x) => x?.id === id && !x.lanzada)?.sello ?? null;
 }
 
 /** El plan, para el narrador. */
@@ -262,7 +280,7 @@ export function describirPlan(c: Combate): string[] {
     return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: ${que}.`];
   });
   if (plan.mover) lineas.push(`Se mueve a ${punto(plan.mover)} ${plan.cuando === "despues" ? "al final del turno" : "después de reaccionar y antes de actuar"}.`);
-  plan.acciones?.forEach((t, i) => lineas.push(`Acción ${i + 1}: lanza ${como(t)}.`));
+  plan.acciones?.forEach((t, i) => lineas.push(`Acción ${i + 1}: ${t.id.startsWith("CLAVADA:") ? "" : "lanza "}${como(t)}.`));
   return lineas;
 }
 

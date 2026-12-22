@@ -92,13 +92,13 @@ describe("proyectiles (Ivan, 22-12-2026)", () => {
     const c = campo({ Ren: [5, 5] });
     lanza(c, "Kenta", kunai(), "0, 8");
     expect(cerrarTurno(c).avisos.join(" ")).toContain("Kunai de Kenta, clavado en el suelo, en (0, 20): no ha dado a nadie.");
-    expect(panelCombate(c).mapa!.clavadas).toEqual([{ nombre: "Kunai", x: 0, y: 20 }]);
+    expect(panelCombate(c).mapa!.clavadas).toEqual([{ id: 1, nombre: "Kunai", x: 0, y: 20 }]);
     // Una roca en medio la para.
     const d = campo({ Ren: [5, 5] });
     d.mapa!.elementos.push({ nombre: "Roca", tipo: "obstaculo", x: 0, y: 10, radio: 2, altura: 3 });
     lanza(d, "Kenta", kunai(), "0, 5");
     cerrarTurno(d);
-    expect(d.clavadas).toEqual([{ nombre: "Kunai", de: "Kenta", x: 0, y: 8, en: "Roca" }]);
+    expect(d.clavadas).toEqual([{ id: 1, desde: 2, nombre: "Kunai", de: "Kenta", x: 0, y: 8, en: "Roca" }]);
     // Esquivado, sigue y se clava; si da, no.
     for (const defensa of ["esquiva", "ninguna"] as const) {
       const e = campo({ Ren: [0, 10] });

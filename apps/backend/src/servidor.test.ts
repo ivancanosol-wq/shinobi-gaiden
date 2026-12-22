@@ -587,6 +587,13 @@ describe('servidor', () => {
     expect((await enviar({ reacciones: [], acciones: [{ id: 'BUKI002R', objetos: ['Kunai'] }] })).json().motivo).toMatch(/hacia dónde/);
     expect((await enviar({ reacciones: [], acciones: [{ id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 1, y: 4 } }] })).json().motivo).toBeUndefined();
     expect(c.planPJ?.acciones).toMatchObject([{ id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 1, y: 4 } }]);
+    // Kōgu No Ketsugō: lo que llevaba preparado, una sola vez y al empezar.
+    const preparar = (armas: unknown) => pedir('/combate/preparar', token, 'POST', { armas });
+    expect((await preparar([])).statusCode).toBe(409);
+    c.participantes[0]!.especialidades = ['BUKI303E'];
+    expect((await preparar([{ arma: 'Kunai', lleva: ['Sello explosivo'] }])).json().motivo).toMatch(/No llevas/);
+    expect((await preparar([])).statusCode).toBe(200);
+    expect(c.preparadoPJ).toBe(true);
     // Escribiendo: Haiku rellena el formulario, sin guardar nada, y su gasto se apunta al jugador.
     const gastado = jugadores.get('jugador-1')!.gastoMicro;
     const leido = await pedir('/combate/leer', token, 'POST', { texto: 'Me acerco y le tiro un kunai a Ren' });

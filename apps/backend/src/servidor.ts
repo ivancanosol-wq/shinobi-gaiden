@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import cors from '@fastify/cors';
-import { ataquesContraPJ, moverPJ, panelCombate, planearPJ, seguirPlan, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
+import { ataquesContraPJ, moverPJ, panelCombate, planearPJ, prepararAntes, seguirPlan, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
 import Fastify from 'fastify';
 
 import type { VerificarToken } from './auth.js';
@@ -15,7 +15,7 @@ import { gastoMicro } from './gasto.js';
 import { leerTurno } from './leer-turno.js';
 import { ErrorNarrador, type Narrador } from './claude.js';
 import { MODOS, type Datos } from './datos.js';
-import { lanzarDelPlan, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
+import { lanzarDelPlan, loQueLleva, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
 import { calcularEstado, tienePuntosSinRepartir } from './estado.js';
 import { opcionesCreacion } from './creacion.js';
 import { terminarCreacion, type DatosFormulario } from './creacion-final.js';
@@ -559,6 +559,20 @@ export function construirServidor(deps: Dependencias) {
     });
 
     /**
+     * Kōgu No Ketsugō: al empezar el combate, el jugador dice qué armas llevaba ya con herramientas
+     * atadas (Ivan, 22-12-2026). Vacío: ninguna. No gasta acciones; tiene que llevarlo todo encima.
+     */
+    privado.post<{ Body: { armas?: unknown } | undefined }>('/combate/preparar', async (req) => {
+      const { mision, c, ficha } = await combateDelJugador(req.jugadorId);
+      const armas = loQueLleva(ficha && (await opcionesDeTurno(ficha, c, deps.rutaDocs)), req.body?.armas);
+      if ('motivo' in armas) throw new ErrorConMotivo(400, armas.motivo);
+      const r = prepararAntes(c, armas.armas);
+      if ('motivo' in r) throw new ErrorConMotivo(409, r.motivo);
+      await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
+      return { resumen: r.resumen, estado: await estadoDe(req.jugadorId) };
+    });
+
+    /**
      * Declarar el turno escribiendo (Ivan, 22-12-2026): Haiku pasa el mensaje del jugador al
      * formulario del motor, del que salen las ventanitas. No guarda nada: eso lo hace /combate/plan.
      */
@@ -652,7 +666,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
     return { x, y, ...(typeof z === 'number' && Number.isFinite(z) && z > 0 ? { z } : {}) };
   };
   const lanza = async (v: unknown) => {
-    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown };
+    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown; sello?: unknown };
     if (typeof t.id !== 'string' || !opciones) throw new ErrorConMotivo(400, 'Esa técnica no vale.');
     const hacia = punto(t.hacia);
     const con = leerMejoras(v)!;
@@ -666,6 +680,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
       ...con,
       ...(typeof t.variante === 'string' ? { variante: t.variante } : {}),
       ...(hacia ? { hacia } : {}),
+      ...(typeof t.sello === 'string' ? { sello: t.sello } : {}),
       ...(typeof t.cantidad === 'number' ? { cantidad: t.cantidad } : {}),
       ...(Array.isArray(t.objetos) ? { objetos: t.objetos.filter((x): x is string => typeof x === 'string').slice(0, 10) } : {}),
     });

@@ -1,12 +1,13 @@
 /**
  * La sombra Nara extendida en el mapa (Ivan, 22-12-2026: «el Kagemane se extiende como un
- * rectángulo», y por las sombras va con ellas): una franja desde el Nara hasta la sombra del
- * objetivo, como mucho hasta su Rango, en los tramos sin sombra. Si rodea un obstáculo (posiciones.ts), se dobla por el mismo lado. Solo es dibujo:
- * la sombra sigue atrapando a un único objetivo.
+ * rectángulo», y por las sombras va con ellas): una franja por cada tramo sin
+ * sombra del camino que mide el motor (camino-sombra.ts), como mucho hasta su Rango. Solo es
+ * dibujo: la sombra sigue atrapando a un único objetivo.
  */
 import { estaInconsciente, objetivoDe } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
-import { distanciaEntre, enSombraDelTerreno, extremoDeSombra, obstaculoEntre, puntoDeRodeo, rangoDe, rangoKorin, type Punto } from "./posiciones.js";
+import { alcanceDeSombra, caminoDeSombra } from "./camino-sombra.js";
+import { distanciaEntre, type Punto } from "./posiciones.js";
 import { buscarParticipante } from "./preparar.js";
 
 /** Metros de ancho de la sombra extendida: el de un cuerpo (decisión de Claude; las normas no lo dicen). */
@@ -32,6 +33,8 @@ function recortar(camino: Punto[], max: number): Punto[] {
   return res;
 }
 
+const metrosDe = (camino: Punto[]) => camino.slice(1).reduce((m, p, i) => m + distanciaEntre(camino[i]!, p), 0);
+
 /** Contorno de una franja que sigue un camino, con las esquinas a inglete. */
 function contorno(camino: Punto[], ancho: number): Punto[] {
   const normal = (a: Punto, b: Punto) => {
@@ -51,49 +54,23 @@ function contorno(camino: Punto[], ancho: number): Punto[] {
   return [...lado(1), ...lado(-1).reverse()];
 }
 
-/** Los tramos del camino que van fuera de las sombras del terreno (cada 0,25 m; las esquinas se conservan). */
-function tramosFuera(c: Combate, camino: Punto[]): Punto[][] {
-  const tramos: Punto[][] = [];
-  let tramo: Punto[] = [];
-  const cerrar = () => {
-    if (tramo.length > 1 && tramo.some((p) => distanciaEntre(p, tramo[0]!) >= 0.5)) tramos.push(tramo);
-    tramo = [];
-  };
-  for (let i = 1; i < camino.length; i++) {
-    const a = camino[i - 1]!;
-    const b = camino[i]!;
-    const d = distanciaEntre(a, b);
-    if (d < 0.05) continue;
-    const n = Math.ceil(d / 0.25);
-    let fin: Punto | null = null;
-    for (let k = i === 1 ? 0 : 1; k <= n; k++) {
-      const p = { x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n };
-      if (enSombraDelTerreno(c, p)) {
-        if (fin) tramo.push(fin);
-        fin = null;
-        cerrar();
-      } else if (!tramo.length) tramo.push(p);
-      else fin = p;
-    }
-    if (fin) tramo.push(fin);
-  }
-  cerrar();
-  return tramos;
-}
-
 /**
  * La sombra de un Nara hasta un objetivo: por las sombras del terreno va con ellas (ya se ven en
  * el mapa) y fuera de ellas se extiende como un rectángulo (Ivan, 22-12-2026). Una franja por tramo.
  */
 export function franjasDeSombra(c: Combate, nara: Participante, obj: Participante, t?: TecnicaLanzada): Punto[][] {
   if (!nara.pos || !obj.pos) return [];
-  const fin = extremoDeSombra(c, nara.pos, obj);
-  const o = obstaculoEntre(c, nara.pos, obj.pos);
-  const via = o ? puntoDeRodeo(c, nara.pos, obj.pos, o) : null;
-  const camino = via ? [nara.pos, via, fin] : [nara.pos, fin];
-  const rango = t ? rangoDe(t) : 0;
-  const hasta = rango > 0 ? recortar(camino, rango + (rangoKorin(c, nara, t!)?.valor ?? 0)) : camino;
-  return tramosFuera(c, hasta).map((x) => contorno(x, ANCHO_SOMBRA));
+  const alcance = t ? alcanceDeSombra(c, nara, obj, t) : null;
+  const camino = alcance?.camino ?? caminoDeSombra(c, nara, obj);
+  let quedan = alcance?.rango || Infinity;
+  const franjas: Punto[][] = [];
+  for (const tramo of camino?.tramos ?? []) {
+    if (quedan < 0.5) break;
+    const largo = metrosDe(tramo);
+    if (largo >= 0.5) franjas.push(contorno(recortar(tramo, quedan), ANCHO_SOMBRA));
+    quedan -= largo;
+  }
+  return franjas;
 }
 
 /** Tras la comparativa de un Kagemane: el objetivo queda unido a la sombra o se suelta. */

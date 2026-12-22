@@ -389,6 +389,18 @@ export function usePlanTurno() {
   });
 }
 
+/** Kōgu No Ketsugō: las armas que ya llevabas con herramientas atadas al empezar el combate; vacío, ninguna. */
+export function usePrepararArmas() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (armas: { arma: string; lleva: string[] }[]) => api<{ resumen: string; estado: EstadoPartida }>('/combate/preparar', { method: 'POST', body: JSON.stringify({ armas }) }),
+    onSuccess: (r) => {
+      cliente.setQueryData(claves.estado, r.estado);
+      return cliente.invalidateQueries({ queryKey: ['combate', 'opciones'] });
+    },
+  });
+}
+
 /** Lo que se puede repartir al subir de nivel (app.md 6, normas 8.1). */
 export function useOpcionesReparto() {
   return useQuery({

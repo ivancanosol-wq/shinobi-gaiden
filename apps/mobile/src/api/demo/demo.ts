@@ -7,7 +7,7 @@
  * con el script apps/backend/scripts/datos-demo.ts, así que son los de verdad.
  * La app de Android nunca carga este archivo (solo lo importan los .web.ts).
  */
-import { asentar, avanzarFecha, DIAS_APRENDIZAJE, encimaDe, finalDeRuta, nombreConClan, rutaEntre, type FechaMundo, type Punto } from '@shinobi/motor';
+import { asentar, avanzarFecha, conLoAtado, DIAS_APRENDIZAJE, encimaDe, ID_KOGU, finalDeRuta, nombreConClan, rutaEntre, type FechaMundo, type Punto } from '@shinobi/motor';
 
 import datos from '@/api/demo/datos-demo.json';
 import {
@@ -95,6 +95,8 @@ function estadoInicial() {
     pasoSesion: 0,
     /** Mapa de combate de la demo: dónde está el PJ y los segundos que ya se ha movido. */
     posDemo: { x: 0, y: 0 } as Punto,
+    /** Armas con herramientas ya atadas; null: aún no lo ha dicho. */
+    preparadas: null as string[] | null,
     segundosDemo: 0,
     planDemo: null as PlanTurno | null,
     /** Normas 11: misiones normales desde la última de aprendizaje (la demo deja probarla tras la academia). */
@@ -149,10 +151,16 @@ function estado(): EstadoPartida {
   };
 }
 
+/** Kōgu No Ketsugō: al empezar el combate se pregunta qué herramientas llevaba preparadas. */
+const tieneKogu = (f: FichaPJ | null) => /k[oō]gu no ketsug/i.test(JSON.stringify(f ?? ''));
+
 /** Panel de combate de ejemplo (en la app de verdad lo calcula el motor). */
 function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
+  const preparar = tieneKogu(f);
   return {
-    turno: 2,
+    turno: preparar ? 1 : 2,
+    ...(preparar && !s.preparadas ? { preparar: true as const } : {}),
+    ...(s.preparadas?.length ? { preparadas: s.preparadas } : {}),
     mapa: {
       sol: 'este',
       elementos: [
@@ -168,8 +176,8 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
         { nombre: f.nombre, bando: 'pj', ...s.posDemo },
         { nombre: 'Rival de la academia', bando: 'rival', x: 2, y: 9 },
       ],
-      trampas: [{ nombre: 'Tetsubishi', x: 1, y: 4, radio: 2, tuya: true }],
-      clavadas: [{ nombre: 'Kunai con Hilo metálico', x: 5, y: -3 }],
+      trampas: [{ nombre: 'Tetsubishi', x: 1, y: 4, radio: 2, tuya: true }, { nombre: 'Trampa de Sello explosivo', x: -4, y: 6, radio: 1, tuya: true, hilo: { desde: { x: -8, y: 6 }, hasta: { x: 0, y: 6 } } }],
+      clavadas: [{ id: 1, nombre: 'Kunai con Hilo metálico', x: 5, y: -3 }],
       tu: { ...s.posDemo, salto: 2.25, porSegundo: 4.5, segundos: 3 - s.segundosDemo },
     },
     contraTi: ['Rival de la academia: Ataque Arrojadizo'],
@@ -720,11 +728,15 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
         { id: 'TAIJ002R', nombre: 'Golpe Fuerte', arbol: 'Taijutsu', chakra: 15, apunta: false },
         { id: 'BUKI001R', nombre: 'Ataque Empuñado', arbol: 'Bukijutsu', chakra: 15, apunta: true, herramientas: true },
         { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', arbol: 'Bukijutsu', chakra: 0, apunta: true, alcance: 15, recta: true, herramientas: true, maximoArmas: 5, mejoras: [{ indice: 0, nombre: 'Lanzamiento Largo', efecto: '5 metros de Rango', nivel: 'CERO', chakra: 10 }, { indice: 1, nombre: 'Puntería', efecto: '4 de Daño', nivel: 'CERO', chakra: 10 }] },
+        { id: 'CLAVADA:tirar_hilo:1', nombre: 'Tirar del hilo de Kunai con Hilo metálico (n.º 1)', arbol: 'Armas clavadas', chakra: 0, apunta: false },
       ],
       herramientas: [
-        { nombre: 'Kunai', cantidad: 3, arroja: true },
-        { nombre: 'Shuriken', cantidad: 5, arroja: true },
+        { nombre: 'Kunai', cantidad: 3, arroja: true, arma: true },
+        { nombre: 'Shuriken', cantidad: 5, arroja: true, arma: true },
+        { nombre: 'Hilo metálico', cantidad: 5, arroja: false },
+        { nombre: 'Sello explosivo', cantidad: 3, arroja: false },
       ],
+      ata: { atadas: s.preparadas ?? [], especialidades: tieneKogu(s.ficha) ? [ID_KOGU] : [] },
     };
     if (metodo === 'POST') {
       // Con mejoras: el servidor lo calcula con el motor; aquí, las dos del ejemplo.
@@ -740,14 +752,20 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     const ataques = estado().combate?.ataques ?? [];
     const defensa = /esquiv/.test(dice) ? 'esquiva' : /bloque/.test(dice) ? 'bloqueo' : null;
     const arma = ['Kunai', 'Shuriken'].find((n) => dice.includes(n.toLowerCase()));
+    const atar = Number(/sello/.test(dice)) + Number(/hilo/.test(dice));
     const lectura: LecturaTurno = {
       reacciones: defensa ? ataques.map((a) => ({ ataque: a.id, defensa })) : [],
-      acciones: arma ? [{ id: 'BUKI002R', nombre: 'Ataque Arrojadizo', apunta: true, objetos: [arma] }] : /golpe/.test(dice) ? [{ duda: 'No tengo claro qué técnica es «golpe».', parecidas: ['TAIJ001R', 'TAIJ002R'] }] : [],
+      acciones: arma ? [{ id: 'BUKI002R', nombre: 'Ataque Arrojadizo', apunta: true, objetos: [arma, ...(/sello/.test(dice) ? ['Sello explosivo'] : []), ...(/hilo/.test(dice) ? ['Hilo metálico'] : [])], ...(atar ? { atar } : {}) }] : /golpe/.test(dice) ? [{ duda: 'No tengo claro qué técnica es «golpe».', parecidas: ['TAIJ001R', 'TAIJ002R'] }] : [],
       ...(/me acerco|me muevo|corro/.test(dice) ? { cuando: 'antes' as const } : {}),
       orden: [...ataques.map((a) => `ataque${a.id}`), 'accion0', 'accion1', 'accion2', 'accion3', 'mover'],
       sinReaccion: defensa ? [] : ataques.map((a) => ({ ataque: a.id, parecidas: [] })),
     };
     return { datos: lectura };
+  }
+  if (ruta === '/combate/preparar' && metodo === 'POST') {
+    // En la app de verdad lo comprueba el motor (prepararAntes).
+    s.preparadas = (cuerpo.armas as { arma: string; lleva: string[] }[]).map((x) => conLoAtado(x.arma, x.lleva));
+    return { datos: { resumen: 'Guardado.', estado: estado() } };
   }
   if (ruta === '/combate/plan' && metodo === 'POST') {
     // En la app de verdad lo comprueba el motor (planearPJ) y se cumple al enviar el mensaje.

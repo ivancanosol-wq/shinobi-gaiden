@@ -13,7 +13,7 @@ import { BONOS, DURACION_BONO, atributosEnCombate, buscarParticipante, claseBono
 import { ajustarNieve } from "./hielo.js";
 import { elementoLanzada, modoArmaDe } from "./resistencias.js";
 import { nieblaExtrema } from "./clima.js";
-import { desactivarMantenida, formulaDe, visionDeEscena } from "./tecnicas.js";
+import { desactivarMantenida, enNube, formulaDe, visionDeEscena } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
 // ---------------------------------------------------------------------------
 // Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026)
@@ -159,6 +159,7 @@ export function ajustarEscena(c: Combate, p: Participante): string[] {
   if (c.escena?.niebla && !(astros.length && c.escena.niebla === "niebla")) v.add(c.escena.niebla);
   if (nieblaExtrema(c)) v.add("niebla_extrema");
   for (const n of c.nubes ?? []) {
+    if (!enNube(n, p)) continue;
     const de = buscarParticipante(c, n.de);
     if (n.libraBando && de && delBandoPJ(c, de) === delBandoPJ(c, p)) continue;
     if (sol && (n.nivel ?? 99) <= 2) continue;

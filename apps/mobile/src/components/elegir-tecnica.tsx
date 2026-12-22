@@ -1,4 +1,4 @@
-import { encimaDe, enLinea, lineasDeCono } from '@shinobi/motor';
+import { accionesDeAtar, encimaDe, enLinea, esSello, lineasDeCono, partesDeArma, seCopia } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import type { FormaDeLanzar, LanzaPlan, MapaPanel, TecnicaCombate } from '@/api/
 import { Boton } from '@/components/boton';
 import { MapaCombate, type Punto } from '@/components/mapa-combate';
 import { Opcion } from '@/components/opcion';
+import { contarPreparadas, nombreDePreparada } from '@/components/preparar-herramientas';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
 
@@ -23,7 +24,7 @@ function useForma(clave: string, t: Pick<LanzaPlan, 'id' | 'variante' | 'mejoras
   const arrojadas = tecnica?.maximoArmas ? (t.objetos ?? []).filter((n) => herramientas.find((h) => h.nombre === n)?.arroja).length : 0;
   /** Cuántos proyectiles salen: los de la técnica, los que eliges o las armas que arrojas. */
   const proyectiles = !forma?.recta ? 1 : Math.max(1, forma.proyectiles ?? 1, forma.unidad?.cono ? (t.cantidad ?? 1) : 1, arrojadas);
-  return { tecnica, forma, herramientas, arrojadas, proyectiles, error: opciones.error ?? (t.mejoras?.length ? mejorada.error : null), calculando: opciones.isPending || (!!t.mejoras?.length && mejorada.isFetching) };
+  return { ata: opciones.data?.ata, tecnica, forma, herramientas, arrojadas, proyectiles, error: opciones.error ?? (t.mejoras?.length ? mejorada.error : null), calculando: opciones.isPending || (!!t.mejoras?.length && mejorada.isFetching) };
 }
 
 /**
@@ -61,15 +62,30 @@ export function ElegirTecnica({ clave, onElegir, onCancelar }: { clave: string; 
 export const seAjusta = (t: TecnicaCombate | undefined) => !!t && !!(t.variantes || t.mejoras || t.herramientas || (t.unidad?.maximo ?? 1) > 1);
 
 /** Cómo usa una técnica ya declarada: su variante, sus mejoras, con qué y cuántas manda. */
-export function AjustarTecnica({ clave, base, lanza, onListo }: { clave: string; base: TecnicaCombate; lanza: LanzaPlan; onListo: (t: LanzaPlan) => void }) {
+export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave: string; base: TecnicaCombate; lanza: LanzaPlan; /** Acciones que le quedan para esta técnica, con la suya. */ libres: number; onListo: (t: LanzaPlan) => void }) {
   const { paleta, texto } = useTema();
   const [variante, setVariante] = useState<string | null>(lanza.variante ?? null);
   const [mejoras, setMejoras] = useState<NonNullable<LanzaPlan['mejoras']>>(lanza.mejoras ?? []);
   const [objetos, setObjetos] = useState<string[]>(lanza.objetos ?? []);
   const [cuantasPide, setCantidad] = useState(lanza.cantidad ?? 1);
-  const { tecnica = base, forma = base, herramientas, arrojadas, error, calculando } = useForma(clave, { id: base.id, variante: variante ?? undefined, mejoras, cantidad: cuantasPide, objetos });
+  const [sello, setSello] = useState<NonNullable<LanzaPlan['sello']>>(lanza.sello ?? 'al_llegar');
+  const { ata, tecnica = base, forma = base, herramientas, arrojadas, error, calculando } = useForma(clave, { id: base.id, variante: variante ?? undefined, mejoras, cantidad: cuantasPide, objetos });
   /** Las que manda: algunas técnicas tienen un mínimo (Sen'Eijashu, 3). */
   const manda = Math.max(Math.min(cuantasPide, forma.unidad?.maximo ?? 1), forma.unidad?.minimo ?? 1);
+
+  const esArma = (n: string) => !!herramientas.find((h) => h.nombre === n)?.arma;
+  const armas = objetos.filter(esArma);
+  /** Acciones de más por atar el hilo, el sello o la bomba de humo (el motor lo vuelve a contar). */
+  const atar = ata ? accionesDeAtar(ata, armas, objetos.filter((n) => !esArma(n))) : 0;
+  const conSello = !!forma.recta && objetos.some(esSello) && armas.some((n) => herramientas.find((h) => h.nombre === n)?.arroja);
+
+  /** Las que ya llevas atadas: de un toque, el arma y lo suyo. */
+  const preparadas = contarPreparadas(ata?.atadas ?? []).flatMap(({ nombre, cuantas: hay }) => {
+    const { arma, lleva } = partesDeArma(nombre);
+    const suyos = [arma === 'Flecha' ? 'Arco y Flechas' : arma, ...lleva];
+    if (!seCopia(tecnica.id, suyos[0]!) || !suyos.every((n) => herramientas.some((h) => h.nombre === n))) return [];
+    return [{ nombre, hay, suyos, elegida: suyos.length === objetos.length && suyos.every((n) => objetos.includes(n)) }];
+  });
 
   const cuantas = (n: string) => objetos.filter((x) => x === n).length;
   const ponCuantas = (n: string, k: number) => setObjetos([...objetos.filter((x) => x !== n), ...Array<string>(k).fill(n)]);
@@ -84,7 +100,9 @@ export function AjustarTecnica({ clave, base, lanza, onListo }: { clave: string;
           ? mejoras.length
             ? 'Con mejoras solo puedes arrojar un arma.'
             : `Puedes arrojar ${tecnica.maximoArmas} armas como mucho.`
-          : null);
+          : atar && 1 + atar > libres
+            ? `Atarlo y lanzarlo gasta ${1 + atar} acciones y te ${libres === 1 ? 'queda 1' : `quedan ${Math.max(0, libres)}`}.`
+            : null);
   const metros = (n: number) => Math.round(n * 10) / 10;
 
   return (
@@ -123,9 +141,19 @@ export function AjustarTecnica({ clave, base, lanza, onListo }: { clave: string;
       {tecnica.herramientas ? (
         herramientas.length ? (
           <>
+            {preparadas.length ? (
+              <>
+                <Text style={texto.cuerpo}>Ya preparadas</Text>
+                <View style={styles.fila}>
+                  {preparadas.map((p) => (
+                    <Opcion key={p.nombre} titulo={nombreDePreparada(p.nombre)} detalle={p.hay > 1 ? `Llevas ${p.hay}` : undefined} elegida={p.elegida} onPress={() => setObjetos(p.elegida ? [] : p.suyos)} />
+                  ))}
+                </View>
+              </>
+            ) : null}
             <Text style={texto.cuerpo}>¿Con qué?</Text>
             <View style={styles.fila}>
-              {herramientas.map((o) => (
+              {herramientas.filter((o) => !o.arma || seCopia(tecnica.id, o.nombre)).map((o) => (
                 <Opcion key={o.nombre} titulo={o.nombre} detalle={o.cantidad > 1 ? `Llevas ${o.cantidad}` : undefined} elegida={cuantas(o.nombre) > 0} onPress={() => ponCuantas(o.nombre, cuantas(o.nombre) ? 0 : 1)} />
               ))}
             </View>
@@ -138,6 +166,16 @@ export function AjustarTecnica({ clave, base, lanza, onListo }: { clave: string;
         ) : (
           <Text style={texto.suave}>No llevas armas ni herramientas.</Text>
         )
+      ) : null}
+      {atar ? <Text style={texto.suave}>Atarlo te cuesta {atar === 1 ? '1 acción más' : `${atar} acciones más`}.</Text> : null}
+      {conSello ? (
+        <>
+          <Text style={texto.cuerpo}>¿Cuándo estalla el sello?</Text>
+          <View style={styles.fila}>
+            <Opcion titulo="Al llegar" detalle="En el primero que encuentre o en el punto al que va" elegida={sello === 'al_llegar'} onPress={() => setSello('al_llegar')} />
+            <Opcion titulo="Queda clavado" detalle="Lo detonas otro turno, con 1 acción" elegida={sello === 'clavado'} onPress={() => setSello('clavado')} />
+          </View>
+        </>
       ) : null}
       {forma.unidad && forma.unidad.maximo > 1 ? <Contador titulo={forma.unidad.chakra ? `Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)` : `Cuántas (${forma.unidad.nombre})`} valor={manda} minimo={forma.unidad.minimo} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
       {error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{error.message}</Text> : null}
@@ -154,6 +192,8 @@ export function AjustarTecnica({ clave, base, lanza, onListo }: { clave: string;
             ...(variante ? { variante } : {}),
             ...(mejoras.length ? { mejoras } : {}),
             ...(objetos.length ? { objetos } : {}),
+            ...(atar ? { atar } : {}),
+            ...(conSello ? { sello } : {}),
             ...(forma.unidad && manda > 1 ? { cantidad: manda } : {}),
             // Lo que ya había apuntado; si con esto no llega, se vuelve a tocar.
             ...(forma.apunta && lanza.hacia ? { hacia: lanza.hacia } : {}),

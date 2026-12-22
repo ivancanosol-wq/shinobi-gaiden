@@ -107,6 +107,18 @@ import {
   maximoDeUnidades,
   activarTrampa,
   colocarTrampa,
+  atar,
+  detonarClavada,
+  esBombaDeHumo,
+  esGranada,
+  esSello,
+  partesDeArma,
+  recogerClavada,
+  recuperarUnidad,
+  seAta,
+  sigiloDelHumo,
+  tirarDelHilo,
+  buscarObjeto,
   quitarTetsubishi,
   trampaDescubierta,
   gastarUnidades,
@@ -123,6 +135,7 @@ import { leerDoc } from '../prompts.js';
 import { enjambresDeNPC, basesDeNPC, basesDelPJ, efectosDeTexto, pasivasDelPJ, resistenciasDe } from '../pasivas.js';
 import { ficha, guardarInventario, type ContextoHerramientas } from './sesion.js';
 import { inventarioDe } from '../ficha-datos.js';
+import { catalogoTienda, compradorDe } from '../tienda.js';
 
 /**
  * Turnos por el motor (decisión de Ivan, 18-12-2026; motor turnos.ts). En cada respuesta
@@ -702,6 +715,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const vision = c ? reduccionVision(participante(c, d.buscador, 'buscador')) : 0;
       // De frente o por la espalda, con la técnica que hace oculto (Ivan, 20-12-2026).
       const porPosicion = c ? sigiloPorPosicion(c, participante(c, d.personaje, 'personaje'), participante(c, d.buscador, 'buscador')) : { valor: 0, notas: [] };
+      // Dentro del humo de una bomba, más Sigilo al ocultarse (objetos.md; Ivan, 22-12-2026).
+      const deHumo = c ? sigiloDelHumo(c, participante(c, d.personaje, 'personaje')) : 0;
+      if (deHumo) {
+        porPosicion.valor += deHumo;
+        porPosicion.notas.push(`+${deHumo} por el humo`);
+      }
       const r = tiradaSigilo(oculto.valor + porPosicion.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision));
       // Byakugan: si falla, gasta sus puntos de visión en búsquedas adicionales (una por punto y turno).
       const extra = c && !r.detectada ? busquedaExtra(participante(c, d.buscador, 'buscador'), c.turno, r.oculto, r.sigiloBusca) : null;
@@ -949,7 +968,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'trampa',
       description:
-        'Trampas en el combate (objetos.md: Kit de Trampas y Tetsubishi; Ivan, 19-12-2026). Necesita el escenario. «colocar»: quien la pone, en x, y; carga kit (con el Kit de Trampas: lleva el ataque Bukijutsu arrojadizo o empuñado, o un sello explosivo, que se lanzará al saltar), tetsubishi (esparcidos; radio [MDESx1]) o tecnica (una técnica que diga que se usa como trampa, en lleva); activacion pisar (salta al entrar un rival) o distancia (la activa su dueño desde el turno siguiente). Cuesta un turno completo (2 acciones con Senryaku No Ura); preparada: true solo para las que ya estaban puestas antes del combate (emboscada), justo tras escenario. Cuántas: tantas como munición tenga el Kit; los Tetsubishi gastan 1. «activar»: el dueño la hace saltar sobre victima (que esté en su zona). «quitar»: quien lleva Tetsubishi clavados se quita cuantos (1 acción cada uno). «descubierta»: un rival vio cómo se ponía (tirada_sigilo): se pierde. Al saltar, la víctima tira Sigilo contra la trampa: si la ve, no la pisa; si no, lo que lleva lo lanzas tú con usar_tecnica o tecnica_npc del dueño (no gasta acción) y lo resuelves con resolver_ataque: el golpe es inadvertido. Pisarlas lo hace mover solo.',
+        'Trampas en el combate (objetos.md: Kit de Trampas y Tetsubishi; Ivan, 19-12-2026). Necesita el escenario. «colocar»: quien la pone, en x, y; carga kit (con el Kit de Trampas: lleva el ataque Bukijutsu arrojadizo o empuñado, o un sello explosivo, que se lanzará al saltar), tetsubishi (esparcidos; radio [MDESx1]) o tecnica (una técnica que diga que se usa como trampa, en lleva); activacion pisar (salta al entrar un rival), distancia (la activa su dueño desde el turno siguiente) o hilo (un hilo metálico tendido de hilo_x, hilo_y a hilo_x2, hilo_y2, [MDESx5] m como mucho; gasta 1 Hilo metálico): el rival que lo cruza sin verlo (Sigilo, lo tira el motor al moverse) la hace saltar; si lo ve, lo atraviesa sin que salte; el bando de quien la puso lo cruza sin tirar. Si lleva solo «Sello explosivo» o «Bomba de humo», al saltar la aplica el motor donde está puesta, contra todos los de su Radio: no lances nada, resuelve lo que diga. Cuesta un turno completo (2 acciones con Senryaku No Ura); preparada: true solo para las que ya estaban puestas antes del combate (emboscada), justo tras escenario. Cuántas: tantas como munición tenga el Kit; los Tetsubishi gastan 1. «activar»: el dueño la hace saltar sobre victima (que esté en su zona). «quitar»: quien lleva Tetsubishi clavados se quita cuantos (1 acción cada uno). «descubierta»: un rival vio cómo se ponía (tirada_sigilo): se pierde. Al saltar, la víctima tira Sigilo contra la trampa: si la ve, no la pisa; si no, lo que lleva lo lanzas tú con usar_tecnica o tecnica_npc del dueño (no gasta acción) y lo resuelves con resolver_ataque: el golpe es inadvertido. Pisarlas lo hace mover solo.',
       input_schema: esquema(
         {
           accion: { type: 'string', enum: ['colocar', 'activar', 'quitar', 'descubierta'] },
@@ -959,7 +978,11 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           radio: { type: 'number' },
           carga: { type: 'string', enum: ['kit', 'tetsubishi', 'tecnica'] },
           lleva: { type: 'string' },
-          activacion: { type: 'string', enum: ['pisar', 'distancia'] },
+          activacion: { type: 'string', enum: ['pisar', 'distancia', 'hilo'] },
+          hilo_x: { type: 'number' },
+          hilo_y: { type: 'number' },
+          hilo_x2: { type: 'number' },
+          hilo_y2: { type: 'number' },
           preparada: { type: 'boolean' },
           numero: { type: 'integer' },
           victima: { type: 'string' },
@@ -979,10 +1002,16 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (typeof d.x !== 'number' || typeof d.y !== 'number') throw new ErrorHerramienta('Pasa x e y: dónde se pone.');
         const carga = d.carga === 'kit' || d.carga === 'tetsubishi' || d.carga === 'tecnica' ? d.carga : null;
         if (!carga) throw new ErrorHerramienta('«carga» es kit, tetsubishi o tecnica.');
-        const activacion = d.activacion === 'distancia' ? 'distancia' : 'pisar';
+        const activacion = d.activacion === 'distancia' || d.activacion === 'hilo' ? d.activacion : 'pisar';
+        const [hx, hy, hx2, hy2] = [d.hilo_x, d.hilo_y, d.hilo_x2, d.hilo_y2];
+        const hilo = typeof hx === 'number' && typeof hy === 'number' && typeof hx2 === 'number' && typeof hy2 === 'number' ? { desde: { x: hx, y: hy }, hasta: { x: hx2, y: hy2 } } : null;
+        if (activacion === 'hilo' && !hilo) throw new ErrorHerramienta('Con hilo, pasa hilo_x, hilo_y, hilo_x2 e hilo_y2: entre qué dos puntos va.');
+        // Lo que se queda puesto se gasta ya: el hilo y lo que salta solo. Un arma la gasta quien la lanza al saltar.
+        const lleva = typeof d.lleva === 'string' ? d.lleva.split(/,| y | con /).map((x) => x.trim()).filter(Boolean) : [];
+        const sola = lleva.some((x) => esSello(x) || esBombaDeHumo(x)) && lleva.every((x) => esSello(x) || esBombaDeHumo(x) || esGranada(x));
         // Límite del PJ (Ivan): tantas como munición tenga el Kit; los Tetsubishi se gastan.
         let inv: Awaited<ReturnType<typeof inventarioDe>>['inventario'] | null = null;
-        if (p.esPJ && carga !== 'tecnica') {
+        if (p.esPJ && (carga !== 'tecnica' || activacion === 'hilo')) {
           const f = ficha(ctx);
           inv = (await inventarioDe((f.datos as Record<string, unknown> | null)?.inventario, ctx.rutaDocs!)).inventario;
           if (carga === 'kit') {
@@ -990,26 +1019,33 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
             if (!kit) throw new ErrorHerramienta('El PJ no lleva Kit de Trampas.');
             const puestas = (c.trampas ?? []).filter((t) => t.dueño === p.nombre && t.carga === 'kit').length;
             if (puestas >= kit) throw new ErrorHerramienta(`El Kit de Trampas solo da para ${kit} trampa${kit === 1 ? '' : 's'} a la vez (su munición) y ya hay ${puestas}.`);
-          } else if (!unidadesDe(inv, 'Tetsubishi')) throw new ErrorHerramienta('El PJ no lleva Tetsubishi.');
+          } else if (carga === 'tetsubishi' && !unidadesDe(inv, 'Tetsubishi')) throw new ErrorHerramienta('El PJ no lleva Tetsubishi.');
+          const catalogo = await catalogoTienda(ctx.rutaDocs!);
+          for (const n of [...(activacion === 'hilo' ? ['Hilo metálico'] : []), ...(carga === 'kit' && sola ? lleva : [])]) {
+            const o = buscarObjeto(catalogo, n)?.nombre ?? n;
+            if (!unidadesDe(inv, o)) throw new ErrorHerramienta(`El PJ no lleva ${o}.`);
+            inv = gastarUnidades(inv, o, 1);
+          }
         }
         const r = colocarTrampa(c, p.nombre, {
           x: d.x,
           y: d.y,
           carga,
           activacion,
+          ...(activacion === 'hilo' && hilo ? { hilo } : {}),
           ...(typeof d.radio === 'number' && d.radio > 0 ? { radio: d.radio } : {}),
           ...(typeof d.lleva === 'string' && d.lleva.trim() ? { lleva: d.lleva.trim() } : {}),
           ...(d.preparada === true ? { preparada: true } : {}),
         });
         if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
-        if (p.esPJ && carga === 'tetsubishi' && inv) await guardarInventario(ctx, ficha(ctx), gastarUnidades(inv, 'Tetsubishi', 1));
+        if (p.esPJ && inv) await guardarInventario(ctx, ficha(ctx), carga === 'tetsubishi' ? gastarUnidades(inv, 'Tetsubishi', 1) : inv);
         await guardarCombate(ctx, c);
         return { resumen: r.resumen, numero: r.trampa.id };
       }
       if (accion === 'activar') {
         if (typeof d.numero !== 'number') throw new ErrorHerramienta('Pasa «numero»: qué trampa.');
         const v = participante(c, d.victima, 'victima');
-        const r = activarTrampa(c, p.nombre, d.numero, v.nombre);
+        const r = activarTrampa(c, p.nombre, d.numero, v.nombre, undefined, ctx.respuesta?.id);
         if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
         await guardarCombate(ctx, c);
         return { resumen: r.resumen };
@@ -1028,6 +1064,66 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         return { resumen: r };
       }
       throw new ErrorHerramienta('«accion» es colocar, activar, quitar o descubierta.');
+    },
+  };
+
+  // Herramientas de Bukijutsu (motor herramientas.ts; Ivan, 22-12-2026).
+  const herramienta: Herramienta = {
+    definicion: {
+      name: 'herramienta',
+      description:
+        'Herramientas de Bukijutsu en combate (Ivan, 22-12-2026); cada una gasta 1 acción de personaje. «atar»: deja preparada un arma con hilo metálico, sello explosivo o bomba de humo (arma y herramienta; varias, separadas por comas) para lanzarla después sin pagar la acción de atar (con Kōgu No Ketsugō no gasta). Unir sello explosivo e hilo metálico a la misma arma cuesta las 3 acciones del turno, también con esa especialidad; un NPC que la tenga ya las trae hechas y el PJ lo dice al empezar el combate («lleva preparado» en el estado). Sobre un arma clavada (numero, el n.º que sale en el escenario): «detonar» la suya con sello, desde el turno siguiente a clavarse, o soltar las hojas de su Kunai Granada con el hilo; «tirar_hilo», si lleva hilo que llegue: vuelve en línea recta a su mano y es un ataque contra quien esté en medio; «recoger», a 2 m o menos, también la de un rival. El motor aplica todo: lo que diga que pilla a alguien se resuelve con resolver_ataque contra cada uno, con su reacción. Si el jugador lo eligió en las ventanas del turno, sale en su plan: hazlo tal cual.',
+      input_schema: esquema(
+        {
+          accion: { type: 'string', enum: ['atar', 'detonar', 'tirar_hilo', 'recoger'] },
+          personaje: { type: 'string' },
+          numero: { type: 'integer' },
+          arma: { type: 'string' },
+          herramienta: { type: 'string' },
+        },
+        ['accion', 'personaje'],
+      ),
+      strict: false,
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.personaje, 'personaje');
+      const cierre = await antesDeDeclarar(ctx, c, p, false, 'BUKI003R');
+      const catalogo = await catalogoTienda(ctx.rutaDocs!);
+      const comprador = p.esPJ ? await compradorDe(ficha(ctx) as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs!) : null;
+      let r: { motivo: string } | { resumen: string };
+      if (d.accion === 'atar') {
+        const arma = buscarObjeto(catalogo, texto(d.arma, 'arma'));
+        const hs = texto(d.herramienta, 'herramienta').split(/,| y /).map((x) => buscarObjeto(catalogo, x.trim()));
+        if (!arma || arma.categoria === 'herramientas') throw new ErrorHerramienta('«arma» es un arma de objetos.md.');
+        if (!hs.every((h) => h && seAta(h.nombre))) throw new ErrorHerramienta('«herramienta» es Hilo metálico, Sello explosivo o Bomba de humo.');
+        for (const o of [arma, ...hs.map((h) => h!)]) if (comprador && !unidadesDe(comprador.inventario, o.nombre)) throw new ErrorHerramienta(`El PJ no lleva ${o.nombre}.`);
+        r = atar(p, arma.nombre === 'Arco y Flechas' ? 'Flecha' : arma.nombre, ...hs.map((h) => h!.nombre));
+      } else {
+        if (typeof d.numero !== 'number') throw new ErrorHerramienta('Pasa «numero»: qué arma clavada.');
+        const id = ctx.respuesta?.id;
+        if (d.accion === 'detonar') r = detonarClavada(c, p, d.numero, id);
+        else if (d.accion === 'tirar_hilo' || d.accion === 'recoger') {
+          // Lo que recupera vuelve al inventario del PJ; si no le cabe, no llega a cogerlo.
+          let despues = comprador;
+          const k = (c.clavadas ?? []).find((x) => x.id === d.numero);
+          const { arma, lleva } = partesDeArma(k?.nombre ?? '');
+          for (const n of comprador && k ? [arma, ...lleva] : []) {
+            const o = buscarObjeto(catalogo, n === 'Flecha' ? 'Arco y Flechas' : n);
+            // Una flecha suelta, sin el arco, no se guarda.
+            if (!o || (n === 'Flecha' && !unidadesDe(despues!.inventario, o.nombre))) continue;
+            const mas = recuperarUnidad(despues!, o);
+            if (!mas) throw new ErrorHerramienta(`${o.nombre} no le cabe al PJ (normas 15.1): tiene que dejar algo antes.`);
+            despues = mas;
+          }
+          r = d.accion === 'recoger' ? recogerClavada(c, p, d.numero) : tirarDelHilo(c, p, d.numero, id);
+          if (!('motivo' in r) && despues) await guardarInventario(ctx, ficha(ctx), despues.inventario);
+        } else throw new ErrorHerramienta('«accion» es atar, detonar, tirar_hilo o recoger.');
+      }
+      if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+      await guardarCombate(ctx, c);
+      return { ...(cierre ? { turnoCerrado: cierre } : {}), resumen: r.resumen };
     },
   };
 
@@ -1318,7 +1414,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, escena, escenario, moverse, trampa, terminar, senjutsu, situacion, invocacion];
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, escena, escenario, moverse, trampa, herramienta, terminar, senjutsu, situacion, invocacion];
 }
 
 /** Normas 10.1: el PJ tiene Senjutsu si aprendió su árbol («Senjutsu (Gama)»). */

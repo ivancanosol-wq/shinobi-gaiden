@@ -12,6 +12,7 @@
 import { modificador } from "./atributos.js";
 import { efectosDe, type Atr, type EfectoCalculado } from "./pasivas.js";
 import type { ObjetoCatalogo } from "./tienda.js";
+import { esBombaDeHumo, esGranada, esHilo, esSello } from "./combate/herramientas.js";
 
 export const ID_ATAQUE_EMPUNADO = "BUKI001R";
 export const ID_ATAQUE_ARROJADIZO = "BUKI002R";
@@ -44,6 +45,8 @@ const SE_CLAVAN = /^(senbon|senbons diminutas|arco y flechas)$/i;
 const TOMEI_SOBI = "BUKI101E";
 const RYUHA_NO_CHUKEI = "BUKI102E";
 const SHURIKEN_KAGE_BUNSHIN = "BUKI201E";
+/** Shuriken Kage Bunshin solo copia shurikens (Ivan, 22-12-2026); el Fūma Shuriken también lo es. */
+export const seCopia = (tecnica: string, arma: string): boolean => tecnica !== SHURIKEN_KAGE_BUNSHIN || /shurikens?\b/i.test(arma);
 const KAGE_SHURIKEN = "BUKI202E";
 const KOSHOKU_NO_SOJUTSU = "BUKI203E";
 
@@ -56,6 +59,12 @@ export interface UsoDeArmas {
   gasto: { nombre: string; cantidad: number }[];
   /** Lleva un sello explosivo (Dankai-1: Ganbari lo cuenta como arma convencional). */
   explosivo?: boolean;
+  /** De esos efectos, los del sello que estalla al llegar: a quien solo pilla la explosión no le da el arma. */
+  explosion?: EfectoCalculado[];
+  /** Lleva hilo metálico: +1 nivel para esquivarla (objetos.md). */
+  hilo?: boolean;
+  /** Lleva una bomba de humo: el humo es una zona aparte (combate/herramientas.ts). */
+  humo?: boolean;
   /** Cómo da el golpe, si lleva armas (no solo herramientas). */
   modo?: ModoArma;
   /** Alguna se clava sin hacer Sangrado. */
@@ -99,6 +108,8 @@ export function usoDeArmas(
   conMejoras: boolean,
   /** IDs de las especialidades de quien ataca. */
   especialidades: readonly string[] = [],
+  /** El sello atado no estalla al llegar: el arma queda clavada con él para detonarla después (Ivan, 22-12-2026). */
+  selloClavado = false,
 ): UsoDeArmas | { motivo: string } {
   if (!objetos.length) return { efectos: [], nivelExtra: 0, gasto: [], notas: [] };
   const armas = objetos.filter((o) => o.categoria !== "herramientas");
@@ -123,6 +134,8 @@ export function usoDeArmas(
   } else if (arrojando) {
     const no = armas.find((o) => !usosDe(o).arrojar);
     if (no) return { motivo: `${no.nombre} no se lanza (objetos.md: ${no.uso ?? "Empuñar"}).` };
+    const otra = armas.find((o) => !seCopia(tecnica, o.nombre));
+    if (otra) return { motivo: `Shuriken Kage Bunshin solo copia shurikens: ${otra.nombre} no vale (${SHURIKEN_KAGE_BUNSHIN}).` };
     const max = modificador(atr.DES);
     // Shuriken Kage Bunshin, de forma pasiva: las pequeñas valen la mitad al arrojarlas.
     const pesan = especialidades.includes(SHURIKEN_KAGE_BUNSHIN) ? armas.reduce((s, o) => s + (tamanoDe(o) === 1 ? 0.5 : tamanoDe(o)), 0) : vt;
@@ -143,13 +156,29 @@ export function usoDeArmas(
   for (const [i, o] of armas.entries()) {
     // Shuriken Kage Bunshin duplica el Valor de Tamaño: también su bono de daño.
     for (let k = 0; k < (tecnica === SHURIKEN_KAGE_BUNSHIN ? 2 : 1); k++) efectos.push(...efectosDe(DAÑO_POR_TAMANO[tamanoDe(o)], atr, nivel));
-    const suyos = efectosDelObjeto(o, empunando, atr, nivel, notas);
+    // Kunai Granada: su Radio es el de las hojas, que salen al detonarla; el arma vuela como cualquier otra.
+    const suyos = efectosDelObjeto(o, empunando, atr, nivel, notas).filter((e) => !(esGranada(o.nombre) && /^de radio$/i.test(e.tipo)));
     // El alcance lo da el arco, no cada flecha.
     efectos.push(...(esArco(o) && armas.findIndex(esArco) !== i ? suyos.filter((e) => !/^de rango$/i.test(e.tipo)) : suyos));
   }
-  for (const h of herramientas) efectos.push(...efectosDelObjeto(h, false, atr, nivel, notas));
+  const explosion: EfectoCalculado[] = [];
+  for (const h of herramientas) {
+    const sello = esSello(h.nombre);
+    if (sello && selloClavado && arrojando) continue;
+    // Atada a un arma, la bomba no cambia el golpe: su humo sale donde cae.
+    if (esBombaDeHumo(h.nombre) && armas.length) continue;
+    const suyos = efectosDelObjeto(h, false, atr, nivel, notas);
+    efectos.push(...suyos);
+    if (sello && arrojando) explosion.push(...suyos);
+  }
+  // Con el sello, la granada suma sus efectos y su Radio a la explosión (objetos.md).
+  if (explosion.length && armas.some((o) => esGranada(o.nombre))) {
+    const suyos = ["[MFUEx3] de Lesión", "[MFUEx3] de Sangrado", "[MFUEx1] de Radio"].flatMap((e) => efectosDe(e, atr, nivel));
+    efectos.push(...suyos);
+    explosion.push(...suyos);
+  }
 
   const gasto = new Map<string, number>();
   for (const o of objetos) if (o.categoria !== "empunadas" || esArco(o)) gasto.set(o.nombre, (gasto.get(o.nombre) ?? 0) + 1);
-  return { efectos, nivelExtra, gasto: [...gasto].map(([nombre, cantidad]) => ({ nombre, cantidad })), notas, ...(modo ? { modo } : {}), ...(armas.some((o) => SE_CLAVAN.test(o.nombre)) ? { clava: true } : {}), ...(herramientas.some((o) => /sello explosivo/i.test(o.nombre)) ? { explosivo: true } : {}) };
+  return { efectos, nivelExtra, gasto: [...gasto].map(([nombre, cantidad]) => ({ nombre, cantidad })), notas, ...(modo ? { modo } : {}), ...(armas.some((o) => SE_CLAVAN.test(o.nombre)) ? { clava: true } : {}), ...(herramientas.some((o) => esSello(o.nombre)) && !(selloClavado && arrojando) ? { explosivo: true } : {}), ...(explosion.length ? { explosion } : {}), ...(armas.length && herramientas.some((o) => esHilo(o.nombre)) ? { hilo: true } : {}), ...(herramientas.some((o) => esBombaDeHumo(o.nombre)) ? { humo: true } : {}) };
 }

@@ -76,6 +76,10 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
   for (const t of mapa.trampas) {
     xs.push(t.x - t.radio, t.x + t.radio);
     ys.push(t.y - t.radio, t.y + t.radio);
+    for (const p of t.hilo ? [t.hilo.desde, t.hilo.hasta] : []) {
+      xs.push(p.x);
+      ys.push(p.y);
+    }
   }
   for (const c of mapa.clavadas ?? []) {
     xs.push(c.x);
@@ -176,7 +180,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
             y2={Y(s.hasta.y)}
             stroke="#1E1A16"
             strokeOpacity={0.3}
-            strokeWidth={Math.max(s.ancho, 0.3) * 2} // `ancho` es a cada lado, como lo mide el motor
+            strokeWidth={Math.max(s.ancho, 0.12) * 2} // `ancho` es a cada lado, como lo mide el motor
             strokeLinecap="round"
           />
         ))}
@@ -227,8 +231,15 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
           <G key={`c${i}`} stroke={paleta.texto} strokeWidth={k * 0.2} strokeLinecap="round">
             <Line x1={c.x - k * 0.4} y1={Y(c.y) - k * 0.4} x2={c.x + k * 0.4} y2={Y(c.y) + k * 0.4} />
             <Line x1={c.x - k * 0.4} y1={Y(c.y) + k * 0.4} x2={c.x + k * 0.4} y2={Y(c.y) - k * 0.4} />
+            <SvgText x={c.x + k * 0.6} y={Y(c.y) - k * 0.5} fontSize={k * 1.2} fill={paleta.texto} strokeWidth={0}>
+              {c.id}
+            </SvgText>
           </G>
         ))}
+        {/* Hilo tendido de una trampa: salta al cruzarlo (Ivan, 22-12-2026). */}
+        {mapa.trampas.map((t, i) =>
+          t.hilo ? <Line key={`h${i}`} x1={t.hilo.desde.x} y1={Y(t.hilo.desde.y)} x2={t.hilo.hasta.x} y2={Y(t.hilo.hasta.y)} stroke={t.tuya ? paleta.texto : colores.error} strokeWidth={k * 0.12} /> : null,
+        )}
         {mapa.trampas.map((t, i) => (
           <Circle
             key={`t${i}`}

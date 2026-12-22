@@ -15,6 +15,7 @@ import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, bu
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
+import { caminoDeSombra } from "./camino-sombra.js";
 import { METROS_CUERPO, alcanceDe } from "../alcances.js";
 import { golpeDeSangre, sangra } from "./sangre.js";
 import { golpeDeVeneno } from "./venenos.js";
@@ -35,7 +36,7 @@ import { atacarClon, objetivoClon } from "./clones.js";
 import { UNOS_SEGUNDOS, alAtravesar } from "./aldea.js";
 import { encimaDe } from "./ruta.js";
 import { quienGasta } from "./invocaciones.js";
-import { apuntar, describirTrayectoria, enCono, finDeTiro, cuantosProyectiles, lineasQueLlegan, motivoTrayectoria, parteDelCono, variosProyectiles } from "./trayectoria.js";
+import { apuntar, describirTrayectoria, enCono, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { esDefensaActiva, gastarDefensa, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import type { Punto } from "./posiciones.js";
 import { caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
@@ -622,6 +623,26 @@ function resolverConReaccion(
       p.tecnica = entera;
     }
   }
+  // Un sello que estalla al llegar (herramientas.ts): el arma solo da al que está donde estalla; a los demás, la explosión.
+  if (p?.tecnica.explosion && p.tecnica.centro && o.pos && defensa !== "fuera_de_alcance") {
+    const entera = p.tecnica;
+    const punto = centroDelArea(c, a, entera, [])!;
+    const leDa = distanciaEntre(o.pos, punto) < MARGEN_PROYECTIL;
+    const { arma: _a, clava: _c, hilo: _h, ...sinArma } = entera;
+    p.tecnica = leDa ? entera : { ...sinArma, nombre: `Explosión de ${entera.nombre}`, efectos: entera.explosion! };
+    const r = (() => {
+      try {
+        return conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
+      } finally {
+        p.tecnica = entera;
+      }
+    })();
+    if (!("motivo" in r)) {
+      entera.centro = punto;
+      delete entera.vuelo;
+    }
+    return r;
+  }
   const sinClones = motivoClones(a, p?.tecnica ?? a.ultima);
   if (sinClones && defensa !== "fuera_de_alcance") return { motivo: sinClones };
   // Hachi Hebi y Yamata: cuántas serpientes, o con qué ataque, van a este.
@@ -686,6 +707,7 @@ export const CENTRO_USUARIO = /(a su alrededor|alrededor del usuario|alrededor d
 /** Centro del área de una técnica: el usuario, el punto que dijo el narrador o el primer objetivo. */
 export function centroDelArea(c: Combate, a: Participante, t: TecnicaLanzada, resueltos: string[]): { x: number; y: number } | null {
   if (t.centroUsuario) return a.pos ?? null;
+  if (t.vuelo) return puntoDeExplosion(c, a, t);
   if (t.centro) return t.centro;
   return resueltos.length ? (buscarParticipante(c, resueltos[0]!)?.pos ?? null) : null;
 }
@@ -877,8 +899,9 @@ function centroEnkaku(c: Combate, p: Participante, t: TecnicaLanzada, centro: st
   const punto = m ? encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) : q?.pos;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
   const rango = valorDe(kage.efectos ?? [], /^de (rango|alcance)$/);
-  const lejos = p.pos ? distanciaEntre(p.pos, punto) : 0;
-  if (rango > 0 && lejos > rango + 0.05) return { motivo: `La sombra del Kagemane de ${p.nombre} llega a ${rango} m y ese punto está a ${Math.round(lejos * 10) / 10} m.` };
+  // Por las sombras del mapa avanza sin gastar Rango (camino-sombra.ts).
+  const lejos = caminoDeSombra(c, p, punto)?.metros ?? 0;
+  if (rango > 0 && lejos > rango + 0.05) return { motivo: `La sombra del Kagemane de ${p.nombre} llega a ${rango} m y ese punto está a ${lejos} m.` };
   t.centroUsuario = false;
   t.centro = { ...punto };
   const radio = radioDeArea(t);
@@ -1113,9 +1136,9 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     if (obj.tamano === "gigante" && atq.tamano !== "gigante") return { motivo: `${obj.nombre} es Gigante: no puede esquivar ofensivas de quien no lo es (normas 14).` };
     // Yokushi Gainen (UCHI302E): sus jutsus ofensivos cuentan más nivel contra la Esquiva, sin pasar de 5.
     const masNivel = dañoDe(t) > 0 ? reglasDe(atq).reduce((s, r) => s + (r.regla.nivelContraEsquiva ?? 0), 0) : 0;
-    const nivelT = Math.min(5, t.nivel + masNivel);
+    const nivelT = Math.min(5, t.nivel + masNivel + (t.hilo ? 1 : 0));
     if (nivelT > obj.esquiva.nivel) {
-      return { motivo: `La Esquiva de ${obj.nombre} es de nivel ${obj.esquiva.nivel} y ${t.nombre} es de nivel ${nivelT}${masNivel ? " (Yokushi Gainen)" : ""}: no puede esquivarla (normas 13.4).` };
+      return { motivo: `La Esquiva de ${obj.nombre} es de nivel ${obj.esquiva.nivel} y ${t.nombre} es de nivel ${nivelT}${masNivel ? " (Yokushi Gainen)" : t.hilo ? " (+1 por el hilo metálico)" : ""}: no puede esquivarla (normas 13.4).` };
     }
     // DEFE001R: cuesta el nivel actual de la Esquiva; un jutsu de nivel 0 cuesta 1. Normas 13.8: +1 con ventaja.
     const coste = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) || ventajaPorPosicion(atq, t, pos) ? 1 : 0);
