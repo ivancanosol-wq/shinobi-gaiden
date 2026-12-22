@@ -5,9 +5,12 @@ import {
   buscarParticipante,
   colocarTrampa,
   empezarCombate,
+  estadoCombate,
   finDeTurno,
   mover,
   moverPJ,
+  pasaInadvertido,
+  registrarTecnica,
   mirarA,
   sigiloPorPosicion,
   alLiberarse,
@@ -111,9 +114,25 @@ describe("mapa del panel", () => {
     let mapa = panelCombate(c).mapa!;
     expect(mapa.trampas.map((t) => t.tuya)).toEqual([true]);
     expect(mapa.posiciones.map((p) => p.nombre)).toEqual(["Shikaku", "Ren"]);
+    // Un Hide que el PJ sí ve no le esconde; uno que pasa inadvertido, sí (Ivan, 22-12-2026).
     buscarParticipante(c, "Ren")!.hides = 1;
+    expect(panelCombate(c).mapa!.posiciones).toHaveLength(2);
+    expect(pasaInadvertido(c, "Ren", "Shikaku", true)).toBe(true);
+    expect(pasaInadvertido(c, "Shikaku", "Ren", true)).toBe(false);
     mapa = panelCombate(c).mapa!;
     expect(mapa.posiciones.map((p) => p.nombre)).toEqual(["Shikaku"]);
+  });
+  it("una técnica con Hide inadvertida no sale en el panel hasta que se resuelve; él sigue en el mapa", async () => {
+    const { anotarDeclaracion, panelCombate } = await import("./turnos.js");
+    const c = combate();
+    const ren = buscarParticipante(c, "Ren")!;
+    registrarTecnica(ren, { id: "X", nombre: "Flecha", naturaleza: "Ninjutsu", nivel: 1, proyectil: true, efectos: [{ valor: 10, tipo: "de Daño" }] }, { combate: c });
+    anotarDeclaracion(c, ren);
+    expect(panelCombate(c)).toMatchObject({ contraTi: ["Ren: Flecha"], mapa: { areas: [{ nombre: "Flecha", rival: true }] } });
+    pasaInadvertido(c, "Ren", "Shikaku", false);
+    expect(panelCombate(c)).toMatchObject({ contraTi: [], mapa: { areas: [] } });
+    expect(estadoCombate(c)).toContain("el PJ no ha visto (no lo cuentes hasta que se resuelva): X");
+    expect(panelCombate(c).mapa!.posiciones).toHaveLength(2);
   });
 });
 

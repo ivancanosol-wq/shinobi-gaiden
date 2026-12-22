@@ -20,6 +20,7 @@ import {
   motivoNoSeMueve,
   puedeLiberarse,
   centroDelArea,
+  dibujoDe,
   radioDeArea,
 } from "./combate.js";
 
@@ -154,12 +155,13 @@ export interface MapaPanel {
   lugar?: string;
   /** Sombras del sol (obstáculos y cuerpos), como segmentos. */
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
-  /** Dónde está cada uno (de los rivales, solo los que no se ocultan este turno). */
+  /** Dónde está cada uno (menos los rivales que se han movido con un Hide sin que se les vea). */
   posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; fuera?: boolean; sumergido?: boolean }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
-  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean }[];
+  /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` su objetivo). */
+  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   tu?: { x: number; y: number; porSegundo: number; segundos: number; motivo?: string; liberable?: boolean; destino?: { x: number; y: number } };
@@ -170,6 +172,10 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
   const res: MapaPanel["areas"] = [];
   for (const p of c.pendientes ?? []) {
     const a = buscarParticipante(c, p.atacante);
+    if (p.oculto && !p.resueltoContra.length) continue;
+    // Quien no está a la vista no deja ver de dónde sale.
+    const forma = a && !a.inadvertido?.posicion ? dibujoDe(c, a, p.tecnica, p.resueltoContra) : null;
+    if (a?.pos && forma) res.push({ nombre: p.tecnica.nombre, x: a.pos.x, y: a.pos.y, radio: 0, rival: !delBandoPJ(c, a), ...forma });
     const radio = radioDeArea(p.tecnica);
     const centro = a && radio > 0 ? centroDelArea(c, a, p.tecnica, p.resueltoContra) : null;
     if (a && centro) res.push({ nombre: p.tecnica.nombre, x: centro.x, y: centro.y, radio, rival: !delBandoPJ(c, a) });
@@ -214,12 +220,14 @@ function nombreDe(c: Combate, p: Participante, id: string): string {
 /** Lo que enseña la app: del bando del PJ, todo; de los rivales, lo que se percibe (normas 16). */
 export function panelCombate(c: Combate): PanelCombate {
   const luchadores = c.participantes.map((p): LuchadorPanel => {
+    // Lo hecho con un Hide que ha pasado inadvertido no se enseña.
+    const seVe = (id: string) => !p.inadvertido?.tecnicas?.includes(id);
     const suyo = delBandoPJ(c, p);
     const fuera = p.escapado ? "ha huido" : estaInconsciente(p) ? "inconsciente" : undefined;
     const defensas = [
-      ...(p.esquiva ? [`Esquiva nivel ${p.esquiva.nivel}${suyo ? ` (${p.esquiva.potencial} de potencial)` : ""}`] : []),
-      ...(p.bloqueo ? [suyo ? `Bloqueo ${p.bloqueo.resistencia}` : "Bloqueo"] : []),
-      ...(p.mantenidas.some((m) => m.id === ID_POSTURA) ? [posturaVale(p, c.turno) ? "Postura Defensiva" : "Postura Defensiva (vale desde el turno que viene)"] : []),
+      ...(p.esquiva && seVe(ID_ESQUIVA) ? [`Esquiva nivel ${p.esquiva.nivel}${suyo ? ` (${p.esquiva.potencial} de potencial)` : ""}`] : []),
+      ...(p.bloqueo && seVe(ID_BLOQUEO) ? [suyo ? `Bloqueo ${p.bloqueo.resistencia}` : "Bloqueo"] : []),
+      ...(p.mantenidas.some((m) => m.id === ID_POSTURA) && seVe(ID_POSTURA) ? [posturaVale(p, c.turno) ? "Postura Defensiva" : "Postura Defensiva (vale desde el turno que viene)"] : []),
     ];
     return {
       nombre: p.nombre,
@@ -228,14 +236,14 @@ export function panelCombate(c: Combate): PanelCombate {
       aspecto: aspectoDe(p),
       ...(suyo && (!p.invocador || !!p.invocacion?.jefe) ? { acciones: { usadas: p.acciones ?? 0, max: accionesMaximas(p), ...(p.accionExtra ? { extra: p.accionExtra } : {}) } } : {}),
       defensas,
-      mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA).map((m) => m.nombre),
+      mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
       efectos: p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`),
       ...(fuera ? { fuera } : {}),
     };
   });
   const contraTi = (c.pendientes ?? [])
-    .filter((x) => !x.resueltoContra.length)
+    .filter((x) => !x.resueltoContra.length && !x.oculto)
     .filter((x) => {
       const a = buscarParticipante(c, x.atacante);
       return a && !delBandoPJ(c, a);
@@ -253,7 +261,7 @@ function mapaPanel(c: Combate): MapaPanel {
     ...(m.lugar ? { lugar: m.lugar } : {}),
     sombras: sombrasDelSol(c).map((s) => ({ desde: s.desde, hasta: s.hasta, ancho: s.ancho })),
     posiciones: c.participantes
-      .filter((p) => p.pos && !p.escapado && (delBandoPJ(c, p) || !(p.hides ?? 0)))
+      .filter((p) => p.pos && !p.escapado && (delBandoPJ(c, p) || !p.inadvertido?.posicion))
       .map((p) => ({
         nombre: p.nombre,
         bando: p.esPJ ? "pj" : delBandoPJ(c, p) ? "aliado" : "rival",

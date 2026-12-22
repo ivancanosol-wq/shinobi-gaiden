@@ -9,7 +9,7 @@ import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocac
 import { enfrentarAtaque, estaInconsciente, quitarEfecto, type ResultadoAtaque } from "./ataque.js";
 import { type Combate, type Participante, type TecnicaLanzada } from "./base.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
-import { NOMBRE_ATR, abrazoDe, atributosEnCombate, buscarParticipante, ganaComparativa, inmovilizacion, moverAumento, normal, valorDe } from "./preparar.js";
+import { NOMBRE_ATR, abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, ganaComparativa, inmovilizacion, moverAumento, normal, valorDe } from "./preparar.js";
 import { esElemental, modoArmaDe } from "./resistencias.js";
 import { pagarChakra } from "./senjutsu.js";
 import { formulaDe } from "./tecnicas.js";
@@ -118,6 +118,25 @@ export function resistir(
  * (20) suma +5 al resultado de quien lo saca y nada más: ya no detecta siempre, así que si los dos lo
  * sacan quedan como estaban (Ivan, 22-12-2026).
  */
+/**
+ * Un rival hace algo con Hide y el bando del PJ no lo ve (Ivan, 22-12-2026: «solamente no narra lo
+ * que supera la tirada de Sigilo con acción de Hide»). Si es moverse, no sale en el mapa; si es una
+ * técnica, no sale en el panel. Devuelve si hay que callarlo.
+ */
+export function pasaInadvertido(c: Combate, oculto: string, buscador: string, moverse: boolean): boolean {
+  const o = buscarParticipante(c, oculto);
+  const b = buscarParticipante(c, buscador);
+  if (!o || !b || delBandoPJ(c, o) || !delBandoPJ(c, b)) return false;
+  const t = o.ultima;
+  if (moverse || !t) o.inadvertido = { ...o.inadvertido, posicion: true };
+  else {
+    o.inadvertido = { ...o.inadvertido, tecnicas: [...(o.inadvertido?.tecnicas ?? []), t.id] };
+    const p = (c.pendientes ?? []).find((x) => x.tecnica === t || (x.atacante === o.nombre && x.tecnica.id === t.id && !x.resueltoContra.length));
+    if (p) p.oculto = true;
+  }
+  return true;
+}
+
 /** Ataque sigiloso inadvertido: el que no lo vio venir tiene esa diferencia menos de Esquiva contra el siguiente golpe del oculto. */
 /**
  * Reflejos (Ivan, 18-12-2026: «que refleje solo el tipo de ataque que pueda»).

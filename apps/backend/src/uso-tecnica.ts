@@ -28,6 +28,8 @@ export interface TecnicaParaUso {
   elemento: string | null;
   /** Efecto según el sexo de quien la lanza (masculino / femenino). */
   efectoSexo?: Record<string, string>;
+  /** Variante elegida (Rango y forma propios: alcances.ts del motor). */
+  variante?: string;
   /** La forma que usa lanza proyectiles físicos (rasgo «Arrojadiza»). */
   proyectil?: boolean;
 }

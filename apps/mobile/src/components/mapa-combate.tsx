@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 
 import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
@@ -62,6 +62,10 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
   for (const a of mapa.areas ?? []) {
     xs.push(a.x - a.radio, a.x + a.radio);
     ys.push(a.y - a.radio, a.y + a.radio);
+    for (const p of a.hasta ? [a.hasta] : (a.puntos ?? [])) {
+      xs.push(p.x);
+      ys.push(p.y);
+    }
   }
   const alcance = alcanceDe(mapa);
   if (onToque && mapa.tu && alcance > 0) {
@@ -154,7 +158,20 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
             strokeLinecap="round"
           />
         ))}
-        {(mapa.areas ?? []).map((a, i) => (
+        {(mapa.areas ?? []).map((a, i) => a.hasta ? (
+          // Un proyectil: su trayectoria (Ivan, 22-12-2026).
+          <Line key={`a${i}`} x1={a.x} y1={Y(a.y)} x2={a.hasta.x} y2={Y(a.hasta.y)} stroke={a.rival ? colores.error : paleta.acento} strokeWidth={k * 0.25} strokeLinecap="round" />
+        ) : a.puntos ? (
+          <Polygon
+            key={`a${i}`}
+            points={a.puntos.map((p) => `${p.x},${Y(p.y)}`).join(' ')}
+            fill={a.rival ? colores.error : paleta.acento}
+            fillOpacity={0.12}
+            stroke={a.rival ? colores.error : paleta.acento}
+            strokeWidth={k * 0.12}
+            strokeLinejoin="round"
+          />
+        ) : (
           <Circle
             key={`a${i}`}
             cx={a.x}
@@ -228,7 +245,7 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
       <Text style={[texto.suave, styles.leyenda]}>
         {mapa.lugar ? `${mapa.lugar} · ` : ''}Cuadrícula de {PASO_REJILLA} m{mapa.sol ? ` · sol al ${mapa.sol}` : ''}
         {mapa.trampas.length ? ' · trampas en discontinua' : ''}
-        {mapa.areas?.length ? ' · áreas sombreadas' : ''}
+        {mapa.areas?.some((a) => !a.hasta) ? ' · áreas sombreadas' : ''}
       </Text>
     </View>
   );

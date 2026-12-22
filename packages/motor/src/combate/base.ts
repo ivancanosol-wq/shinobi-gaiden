@@ -25,6 +25,8 @@ export interface TecnicaLanzada {
   id: string;
   /** Técnicas de área (Ivan, 20-12-2026): sale del usuario y su Radio se cuenta desde él («a su alrededor»). */
   centroUsuario?: boolean;
+  /** Cono (grados) o línea (metros de ancho) desde el usuario hacia donde apunta (alcances.ts). */
+  forma?: { cono?: number; linea?: number };
   /** Técnicas de área: dónde cae (lo dice el narrador con `centro`). */
   centro?: { x: number; y: number };
   nombre: string;
@@ -182,6 +184,11 @@ export interface Participante {
   /** Último turno en que vale: el rival que no empieza declara lo suyo en el turno 2 (turnos.ts). */
   accionExtraHasta?: number;
   hides?: number;
+  /**
+   * Lo que este rival ha hecho con un Hide y el PJ no ha visto (13.6; Ivan, 22-12-2026): lo único
+   * que ni se narra ni sale en la app. Hasta que se cierra el turno.
+   */
+  inadvertido?: { posicion?: true; tecnicas?: string[] };
   /** Invocación (tecnicas-invocaciones.md): quién la invocó y cómo es. Actúa con las acciones del invocador y gasta su Chakra. */
   invocador?: string;
   invocacion?: DatosInvocacion;
@@ -351,6 +358,8 @@ export interface Pendiente {
   tecnica: TecnicaLanzada;
   /** Respuesta del narrador en la que se declaró. */
   respuesta?: string;
+  /** Lanzado con un Hide que ha pasado inadvertido: la app no lo enseña hasta que se resuelve. */
+  oculto?: true;
   /** Contra quién se ha resuelto ya (una técnica de área, contra varios). */
   resueltoContra: string[];
 }

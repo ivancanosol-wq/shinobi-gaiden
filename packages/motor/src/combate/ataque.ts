@@ -10,10 +10,11 @@ import { sangrar } from "./acciones.js";
 import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
 import { quitarTorpeza, reflejar } from "./comparativas.js";
 import { darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
-import { NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
+import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
+import { METROS_CUERPO, alcanceDe } from "../alcances.js";
 import { golpeDeSangre, sangra } from "./sangre.js";
 import { golpeDeVeneno } from "./venenos.js";
 import { golpeDeAceite } from "./aceite.js";
@@ -21,7 +22,7 @@ import { conHadae, golpeDePactos } from "./pactos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { babosaPara } from "./babosas.js";
 import { atacarClon, objetivoClon } from "./clones.js";
-import { caparazon, distanciaEntre, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
+import { caparazon, distanciaEntre, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
@@ -475,7 +476,7 @@ export const RADIO_DE_AREA = /^de radio( central| al impactar| de area|\/rango)?
  */
 export function radioDeArea(t: TecnicaLanzada): number {
   if (t.id === "NARA103E" && t.centro && !t.centroUsuario) return valorDe(t.efectos, /^de radio a distancia$/);
-  return valorDe(t.efectos, RADIO_DE_AREA);
+  return t.forma ? 0 : valorDe(t.efectos, RADIO_DE_AREA);
 }
 
 /** Áreas que salen del usuario: lo dice su texto (Ivan, 20-12-2026). */
@@ -487,8 +488,76 @@ export function centroDelArea(c: Combate, a: Participante, t: TecnicaLanzada, re
   if (t.centro) return t.centro;
   return resueltos.length ? (buscarParticipante(c, resueltos[0]!)?.pos ?? null) : null;
 }
+/** Metros hacia delante hasta alguien, en la dirección en la que se apunta: conos y líneas se cortan en recto. */
+export function metrosDelante(desde: { x: number; y: number }, a: { x: number; y: number }, hacia: { x: number; y: number } | null | undefined): number {
+  const l = hacia ? distanciaEntre(desde, hacia) : 0;
+  if (!hacia || l < 0.1) return distanciaEntre(desde, a);
+  return Math.round((((a.x - desde.x) * (hacia.x - desde.x) + (a.y - desde.y) * (hacia.y - desde.y)) / l) * 10) / 10;
+}
+
+/** Cono o línea: desde el usuario hacia el centro que dio el narrador o el primer objetivo. */
+function fueraDeLaForma(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada, resueltos: string[]): string | null {
+  if (!a.pos || !o.pos) return null;
+  const d = distanciaEntre(a.pos, o.pos);
+  // El largo es su Rango, que mira noLlega; si solo tiene Radio, el largo es ese Radio.
+  const largo = rangoDe(t) > 0 ? 0 : valorDe(t.efectos, RADIO_DE_AREA);
+  if (largo > 0 && metrosDelante(a.pos, o.pos, t.centro ?? (resueltos.length ? buscarParticipante(c, resueltos[0]!)?.pos : null)) > largo + 0.05) return `${o.nombre} está a ${Math.round(d * 10) / 10} m y ${t.nombre} llega a ${largo} m.`;
+  const hacia = t.centro ?? (resueltos.length ? buscarParticipante(c, resueltos[0]!)?.pos : null);
+  if (!hacia || d < 0.5) return null;
+  const l = distanciaEntre(a.pos, hacia);
+  if (l < 0.1) return null;
+  const u = { x: (hacia.x - a.pos.x) / l, y: (hacia.y - a.pos.y) / l };
+  const v = { x: o.pos.x - a.pos.x, y: o.pos.y - a.pos.y };
+  const delante = u.x * v.x + u.y * v.y;
+  const aparte = Math.abs(u.x * v.y - u.y * v.x);
+  if (t.forma!.linea) {
+    if (delante > 0 && aparte <= t.forma!.linea / 2 + 0.05) return null;
+    return `${o.nombre} no está en la línea de ${t.nombre} (${t.forma!.linea} m de ancho).`;
+  }
+  const grados = (Math.atan2(aparte, delante) * 180) / Math.PI;
+  return grados <= t.forma!.cono! / 2 + 0.5 ? null : `${o.nombre} está fuera del cono de ${t.nombre} (${t.forma!.cono}°).`;
+}
+
+/** Hacia dónde va lo que aún no se ha resuelto: su centro, su primer objetivo o el único rival posible. */
+function destinoDe(c: Combate, a: Participante, t: TecnicaLanzada, resueltos: string[]): { x: number; y: number } | null {
+  if (t.centro) return t.centro;
+  if (resueltos.length) return buscarParticipante(c, resueltos[0]!)?.pos ?? null;
+  const rivales = c.participantes.filter((p) => p.pos && !p.escapado && !estaInconsciente(p) && delBandoPJ(c, p) !== delBandoPJ(c, a));
+  return rivales.length === 1 ? rivales[0]!.pos! : null;
+}
+
+/** Proyectiles y lo que se lanza en recta contra alguien: ni áreas, ni golpes de cerca, ni ilusiones o sombras (Yin). */
+function vaEnRecta(t: TecnicaLanzada): boolean {
+  if (t.forma || t.centroUsuario || radioDeArea(t) > 0 || /taijutsu|genjutsu|yin|dojutsu/.test(normal(t.naturaleza)) || t.arma === "empuñada" || alcanceDe(t.id)?.cuerpo) return false;
+  return !!t.proyectil || t.arma === "arrojadiza" || (dañoDe(t) > 0 && rangoDe(t) > METROS_CUERPO + 1);
+}
+
+/**
+ * Lo que se dibuja en el mapa de una técnica que no es un círculo (Ivan, 22-12-2026): el cono,
+ * cortado en recto; el área en línea recta, como una franja con su ancho (las dos, `puntos`); y un
+ * proyectil, como una línea `hasta` su objetivo.
+ */
+export function dibujoDe(c: Combate, a: Participante, t: TecnicaLanzada, resueltos: string[]): { puntos: { x: number; y: number }[] } | { hasta: { x: number; y: number } } | null {
+  const hacia = a.pos ? destinoDe(c, a, t, resueltos) : null;
+  if (!a.pos || !hacia || distanciaEntre(a.pos, hacia) < 0.1) return null;
+  if (!t.forma) return vaEnRecta(t) ? { hasta: { x: hacia.x, y: hacia.y } } : null;
+  const largo = rangoDe(t) || valorDe(t.efectos, RADIO_DE_AREA);
+  if (largo <= 0) return null;
+  const l = distanciaEntre(a.pos, hacia);
+  const u = { x: (hacia.x - a.pos.x) / l, y: (hacia.y - a.pos.y) / l };
+  /** Un punto a `d` metros hacia delante y `m` hacia un lado. + 0: sin «-0». */
+  const punto = (d: number, m: number) => ({ x: Math.round((a.pos!.x + u.x * d - u.y * m) * 10) / 10 + 0, y: Math.round((a.pos!.y + u.y * d + u.x * m) * 10) / 10 + 0 });
+  if (t.forma.linea) {
+    const m = t.forma.linea / 2;
+    return { puntos: [punto(0, m), punto(largo, m), punto(largo, -m), punto(0, -m)] };
+  }
+  const m = largo * Math.tan((t.forma.cono! * Math.PI) / 360);
+  return { puntos: [punto(0, 0), punto(largo, m), punto(largo, -m)] };
+}
+
 function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada | null | undefined, resueltos: string[]): string | null {
   if (!t || !o.pos || resueltos.includes(o.nombre)) return null;
+  if (t.forma) return fueraDeLaForma(c, a, o, t, resueltos);
   const radio = radioDeArea(t);
   if (radio <= 0) return null;
   const centro = centroDelArea(c, a, t, resueltos);
@@ -511,12 +580,16 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   // Enkaku Enshū No Jin: el centro en el extremo de la sombra del Kagemane, dentro de su Rango.
   if (t.id === "NARA103E") return centroEnkaku(c, p, t, centro);
   const radio = valorDe(t.efectos, RADIO_DE_AREA) || (suelo?.radio ?? 0);
-  if (radio <= 0) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  if (radio <= 0 && !t.forma) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
   const q = m ? null : buscarParticipante(c, centro.trim());
   const punto = m ? { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) } : q?.pos;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
+  if (t.forma) {
+    t.centro = { x: punto.x, y: punto.y };
+    return { resumen: `${t.nombre} va en ${t.forma.linea ? "línea" : "cono"} hacia (${punto.x}, ${punto.y}).` };
+  }
   const alcance = valorDe(t.efectos, /^de (rango|alcance)$/);
   if (alcance > 0 && p.pos && distanciaEntre(p.pos, punto) > alcance + 0.05) {
     return { motivo: `${t.nombre} llega a ${alcance} m y ese centro está a ${Math.round(distanciaEntre(p.pos, punto) * 10) / 10} m de ${p.nombre}.` };

@@ -86,7 +86,9 @@ import {
   contraataquesDeFicha,
   prepararRecursos,
   prepararEscena,
+  delBandoPJ,
   marcarSorpresa,
+  pasaInadvertido,
   busquedaExtra,
   reflejarGenjutsu,
   cambiarEscena,
@@ -669,6 +671,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if (extra?.detectada) r.detectada = true;
       // Si pasa inadvertido, el buscador tiene la diferencia menos de Esquiva contra su siguiente golpe (Ivan, 18-12-2026).
       if (c && !r.detectada) marcarSorpresa(c, oculto.nombre, busca.nombre, r.oculto - r.busca);
+      // Lo único que no se narra de un rival: lo que hace con Hide y no se le ve (Ivan, 22-12-2026).
+      const callar = c && !r.detectada ? pasaInadvertido(c, oculto.nombre, busca.nombre, d.moverse === true) : false;
+      const delRival = c ? !delBandoPJ(c, participante(c, d.personaje, 'personaje')) : false;
       if (c) await guardarCombate(ctx, c);
       return {
         ...(c && !r.detectada ? { sorpresa: `Si ${oculto.nombre} golpea a ${busca.nombre} este turno, ${busca.nombre} tiene ${r.oculto - r.busca} menos de potencial de Esquiva contra ese golpe.` } : {}),
@@ -676,6 +681,11 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión)` : ''}${r.criticoBusca ? ' + 5 (¡crítico!)' : ''} = ${r.busca}`,
         ...(extra?.dados.length ? { byakugan: `${busca.nombre} gasta ${extra.dados.length} punto${extra.dados.length > 1 ? 's' : ''} de visión en buscar otra vez: ${extra.dados.map((x) => totalSigilo(x, r.sigiloBusca)).join(', ')}${extra.detectada ? ' (le encuentra)' : ''}.` } : {}),
         resultado: r.detectada ? 'Detectada' : 'Indetectable',
+        ...(callar
+          ? { narrar: `${busca.nombre} no lo ve: no lo cuentes ni lo insinúes hasta que se resuelva. Lo demás que haga ${oculto.nombre}, sí.` }
+          : delRival && r.detectada
+            ? { narrar: `${busca.nombre} lo ve: cuéntalo como cualquier otra acción.` }
+            : {}),
       };
     },
   };

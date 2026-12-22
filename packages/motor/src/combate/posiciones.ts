@@ -36,6 +36,8 @@
  */
 import type { EfectoCalculado } from "../pasivas.js";
 import type { Combate, MomentoEscena, Participante, TecnicaLanzada } from "./base.js";
+import { metrosDelante, radioDeArea } from "./ataque.js";
+import { alcanceDe } from "../alcances.js";
 import { SIN_MOVERSE } from "./pactos.js";
 import { abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { ajustarEscena } from "./medidores.js";
@@ -542,7 +544,7 @@ export function motivoRequisito(p: Participante, requisito: string | undefined, 
 // ---------------------------------------------------------------------------
 
 /** Técnicas con su propia distancia para usarse (cuerpo a cuerpo con carga). */
-const DISTANCIA_MAXIMA: Record<string, number> = { YOTS202E: 10 };
+const DISTANCIA_MAXIMA: Record<string, number> = { YOTS202E: 10, YOTS301E: 10, YOTS302E: 3, JINS202E: 5, TAJU203E: 20 };
 /** Cuerpo a cuerpo: a 2 m o menos (decisión mía). */
 export const ALCANCE_CUERPO = 2;
 
@@ -576,10 +578,14 @@ export function rodeoDeSombra(c: Combate, a: Punto, b: Punto, o: ElementoMapa): 
   return redondo(Math.max(0, Math.min(rodear(1), rodear(-1)) - d));
 }
 
+/** Golpes que no dicen «Taijutsu» (alcances.ts). */
+const esGolpe = (t: TecnicaLanzada) => rangoDe(t) > 0 && !!alcanceDe(t.id)?.cuerpo;
+
 /** Si no llega: la frase de por qué (más lejos que su Rango o su alcance, o un obstáculo en medio). */
 export function noLlega(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, pos: Posicion): string | null {
   if (pos.distancia === undefined || !atq.pos || !obj.pos) return null;
-  const max = DISTANCIA_MAXIMA[t.id];
+  // Raitoningu Sutorēto: con el Raiton Chakura Mōdo se desplaza desde 5 metros.
+  const max = t.id === "YOTS201E" && atq.mantenidas.some((m) => m.id === "YOTS101B") ? 5 : DISTANCIA_MAXIMA[t.id];
   if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : null;
   if (esCuerpoACuerpo(t)) {
     return pos.distancia > ALCANCE_CUERPO ? `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).` : null;
@@ -591,8 +597,13 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   const o = obstaculoEntre(c, atq.pos, obj.pos);
   // Las sombras Nara no se cortan (Ivan, 22-12-2026): rodean el obstáculo, o se unen a su sombra si la echa y siguen.
   const rodeo = nara && o ? rodeoDeSombra(c, atq.pos, obj.pos, o) : 0;
-  const hasta = nara ? redondo((distanciaASombra(c, atq.pos, obj) ?? pos.distancia) + rodeo) : pos.distancia;
-  if (r > 0 && hasta > r) return `${t.nombre} no alcanza a ${obj.nombre}: ${nara ? `su sombra está a ${hasta}${rodeo ? ` rodeando ${o!.nombre}` : ""}` : `está a ${hasta}`} metros y su Rango es de ${r}${korin ? ` (con Kōrin desde la ${korin.sombra})` : ""}.`;
+  // Un área llega a su centro (`centro`, o el primer objetivo) con su Rango y, desde ahí, a quien pille su Radio.
+  const primero = (c.pendientes ?? []).find((p) => p.tecnica === t)?.resueltoContra[0];
+  const centro = t.centro ?? (primero && primero !== obj.nombre ? buscarParticipante(c, primero)?.pos : null);
+  const hasta = nara ? redondo((distanciaASombra(c, atq.pos, obj) ?? pos.distancia) + rodeo) : t.forma ? metrosDelante(atq.pos, obj.pos, centro) : pos.distancia;
+  const caida = !t.centroUsuario && radioDeArea(t) > 0 && !!centro && distanciaEntre(atq.pos, centro) <= r + 0.05;
+  if (r > 0 && hasta > r && !caida && esGolpe(t)) return `${t.nombre} es cuerpo a cuerpo (${r} m) y ${obj.nombre} está a ${hasta} m: primero hay que acercarse (mover).`;
+  if (r > 0 && hasta > r && !caida) return `${t.nombre} no alcanza a ${obj.nombre}: ${nara ? `su sombra está a ${hasta}${rodeo ? ` rodeando ${o!.nombre}` : ""}` : `está a ${hasta}`} metros y su Rango es de ${r}${korin ? ` (con Kōrin desde la ${korin.sombra})` : ""}.`;
   if (o && !nara) return `${t.nombre} no llega a ${obj.nombre}: ${o.nombre} se interpone en la línea.`;
   return null;
 }
