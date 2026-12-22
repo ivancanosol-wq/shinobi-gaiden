@@ -666,7 +666,7 @@ const esGolpe = (t: TecnicaLanzada) => rangoDe(t) > 0 && !!alcanceDe(t.id)?.cuer
 export function noLlega(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, pos: Posicion): string | null {
   if (pos.distancia === undefined || !atq.pos || !obj.pos) return null;
   // Ha cruzado su línea o su zona: le llega, esté donde esté ahora.
-  if ((c.pendientes ?? []).some((p) => p.tecnica === t && p.cruzan?.includes(obj.nombre))) return null;
+  if ((c.pendientes ?? []).some((p) => p.tecnica === t && (p.cruzan?.includes(obj.nombre) || t.tiro?.cono?.some((l) => l.cruzan?.includes(obj.nombre))))) return null;
   // Un proyectil se mide desde donde salió, aunque quien lo lanzó se haya movido.
   if (t.tiro) {
     atq = { ...atq, pos: t.tiro.desde };

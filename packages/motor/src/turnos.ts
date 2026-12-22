@@ -21,6 +21,7 @@ import {
   puedeLiberarse,
   centroDelArea,
   dibujoDe,
+  finesDeCono,
   objetivoDe,
   extiendeSombra,
   franjasDeSombra,
@@ -209,6 +210,12 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     if (a?.pos && extiendeSombra(p.tecnica)) {
       const obj = objetivoDe(c, a, p.resueltoContra);
       if (obj && !a.inadvertido?.posicion && obj.enSombraDe !== a.nombre) res.push(...sombraEnMapa(c, a, obj, p.tecnica));
+      continue;
+    }
+    if (a && !a.inadvertido?.posicion && p.tecnica.tiro?.cono) {
+      // Varios proyectiles: una línea de cada uno que sigue en el aire.
+      const { desde } = p.tecnica.tiro;
+      res.push(...finesDeCono(c, p.tecnica).map((hasta) => ({ nombre: p.tecnica.nombre, x: desde.x, y: desde.y, radio: 0, rival: !delBandoPJ(c, a), hasta })));
       continue;
     }
     const forma = a && !a.inadvertido?.posicion ? dibujoDe(c, a, p.tecnica, p.resueltoContra) : null;

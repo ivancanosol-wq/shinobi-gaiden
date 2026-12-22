@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ataquesContraPJ, buscarParticipante, empezarCombate, fijarCentro, mover, planearPJ, prepararEscenario, registrarTecnica, resolverAtaque, type Combate, type TecnicaLanzada } from "./combate.js";
+import { ataquesContraPJ, buscarParticipante, empezarCombate, fijarCentro, lineasDeCono, mover, planearPJ, prepararEscenario, registrarTecnica, resolverAtaque, type Combate, type TecnicaLanzada } from "./combate.js";
 import { anotarDeclaracion, faltaPorResolver, panelCombate } from "./turnos.js";
 import "./pruebas-sin-critico.js";
 
@@ -102,5 +102,95 @@ describe("áreas en línea recta (Ivan, 22-12-2026)", () => {
     lanza(c, "Kenta", franja(), "0, 10");
     mover(c, "Ren", { punto: { x: 3, y: 5 }, segundos: 1 });
     expect(c.pendientes![0]!.cruzan).toBeUndefined();
+  });
+});
+
+describe("varios proyectiles en cono (Ivan, 22-12-2026)", () => {
+  /** Hōenka: el daño es el total. */
+  const hoenka = (n: number): TecnicaLanzada => ({ id: "KATO001R", nombre: "Hōenka", naturaleza: "Katon", nivel: 1, efectos: [{ valor: 30, tipo: "de Daño" }, { valor: 2, tipo: "de nivel de Lesión por Quemadura" }, { valor: n, tipo: "de Proyectiles" }, { valor: 20, tipo: "de Rango" }] });
+  /** Soles o redes: cada uno, un golpe entero. */
+  const soles = (n: number): TecnicaLanzada => ({ id: "X", nombre: "Soles", naturaleza: "Katon", nivel: 1, golpes: n, efectos: [{ valor: 10, tipo: "de Daño" }, { valor: 20, tipo: "de Rango" }] });
+
+  it("se reparten por igual en 70°, de un borde al otro", () => {
+    const l = lineasDeCono({ x: 0, y: 0 }, { x: 0, y: 10 }, 5);
+    const grados = l.map((p) => Math.round((Math.atan2(p.x, p.y) * 1800) / Math.PI) / 10 + 0);
+    expect(grados).toEqual([35, 17.5, 0, -17.5, -35]);
+    expect(lineasDeCono({ x: 0, y: 0 }, { x: 0, y: 10 }, 2).map((p) => Math.round(p.x * 10) / 10)).toEqual([5.7, -5.7]);
+    expect(lineasDeCono({ x: 0, y: 0 }, { x: 0, y: 10 }, 1)).toEqual([{ x: 0, y: 10 }]);
+  });
+  it("a cada uno le llega la parte de los que pasan por él; los demás siguen", () => {
+    // Con tres, a 35° a cada lado y uno de frente.
+    const c = campo({ Ren: [0, 10], Aiko: [7, 10] });
+    expect(lanza(c, "Kenta", hoenka(3), "0, 10")).toEqual({ resumen: expect.stringMatching(/3 proyectiles: por orden, 1 hacia Ren, 1 hacia Aiko/) });
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ receptor: "Ren", daño: 10 });
+    expect(faltaPorResolver(c)).toContain("contra Aiko");
+    expect(resolverAtaque(c, "Kenta", "Aiko", "ninguna")).toMatchObject({ receptor: "Aiko", daño: 10 });
+    expect(faltaPorResolver(c)).toBeNull();
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toHaveProperty("motivo");
+  });
+  it("de muy cerca le llegan varios a la vez: un solo ataque, y la Quemadura por cada uno", () => {
+    const c = campo({ Ren: [0, 1] });
+    lanza(c, "Kenta", hoenka(3), "0, 5");
+    const r = resolverAtaque(c, "Kenta", "Ren", "ninguna");
+    expect(r).toMatchObject({ receptor: "Ren", daño: 30, resumen: expect.stringContaining("3 de 3 proyectiles") });
+    expect(buscarParticipante(c, "Ren")!.efectos.find((e) => e.nombre === "Lesión")?.valor).toBe(6);
+    expect(faltaPorResolver(c)).toBeNull();
+  });
+  it("cada uno se queda en el primero que alcanza; si lo esquiva, sigue", () => {
+    const c = campo({ Ren: [0, 6], Aiko: [0, 12] });
+    lanza(c, "Kenta", hoenka(3), "0, 12");
+    expect(resolverAtaque(c, "Kenta", "Aiko", "ninguna")).toEqual({ motivo: expect.stringContaining("antes llegan a Ren") });
+    resolverAtaque(c, "Kenta", "Ren", "ninguna");
+    expect(resolverAtaque(c, "Kenta", "Aiko", "ninguna")).toEqual({ motivo: expect.stringContaining("se ha parado en Ren") });
+    expect(faltaPorResolver(c)).toBeNull();
+    const d = campo({ Ren: [0, 6], Aiko: [0, 12] });
+    lanza(d, "Kenta", hoenka(3), "0, 12");
+    esquiva(d, "Ren");
+    expect(resolverAtaque(d, "Kenta", "Ren", "esquiva")).toMatchObject({ receptor: null });
+    expect(faltaPorResolver(d)).toContain("contra Aiko");
+    expect(resolverAtaque(d, "Kenta", "Aiko", "ninguna")).toMatchObject({ receptor: "Aiko", daño: 10 });
+  });
+  it("los que son un golpe cada uno se resuelven uno a uno, solo los que le llegan", () => {
+    const c = campo({ Ren: [0, 1.4] });
+    lanza(c, "Kenta", soles(3), "0, 5");
+    for (let i = 0; i < 3; i++) {
+      expect(i ? faltaPorResolver(c) : "contra Ren").toContain("contra Ren");
+      expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ daño: 10 });
+    }
+    expect(faltaPorResolver(c)).toBeNull();
+    const d = campo({ Ren: [0, 10] });
+    lanza(d, "Kenta", soles(3), "0, 10");
+    expect(resolverAtaque(d, "Kenta", "Ren", "ninguna")).toMatchObject({ daño: 10 });
+    expect(faltaPorResolver(d)).toBeNull();
+  });
+  it("si son pares, al centro no va ninguno; apuntando a una persona, uno va a ella", () => {
+    const c = campo({ Ren: [0, 10] });
+    lanza(c, "Kenta", hoenka(2), "0, 10");
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ falla: true, daño: 0 });
+    const d = campo({ Ren: [0, 10] });
+    lanza(d, "Kenta", hoenka(2), "Ren");
+    expect(resolverAtaque(d, "Kenta", "Ren", "ninguna")).toMatchObject({ receptor: "Ren", daño: 15 });
+  });
+  it("armas arrojadas: cada una lleva su parte del daño y del Sangrado", () => {
+    const c = campo({ Ren: [0, 10] });
+    lanza(c, "Kenta", { id: "BUKI002R", nombre: "Ataque Arrojadizo", naturaleza: "Bukijutsu", nivel: 2, arma: "arrojadiza", proyectiles: 3, efectos: [{ valor: 30, tipo: "de Daño" }, { valor: 9, tipo: "de Sangrado" }, { valor: 15, tipo: "de Rango" }] }, "Ren");
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ daño: 10 });
+    expect(buscarParticipante(c, "Ren")!.efectos.find((e) => e.nombre === "Sangrado")?.valor).toBe(3);
+  });
+  it("quien cruza una de las líneas al moverse tiene que reaccionar, y el mapa las dibuja todas", () => {
+    const c = campo({ Ren: [0, 10], Aiko: [40, 40] });
+    buscarParticipante(c, "Kenta")!.pos = { x: 3, y: 0 };
+    lanza(c, "Ren", hoenka(3), "0, 0");
+    expect(ataquesContraPJ(c)).toHaveLength(0);
+    expect(panelCombate(c).mapa?.areas).toHaveLength(3);
+    expect(mover(c, "Kenta", { punto: { x: -3, y: 0 }, segundos: 2 })).toEqual({ resumen: expect.stringContaining("Cruza la trayectoria de 1 proyectil de Hōenka") });
+    expect(ataquesContraPJ(c)).toHaveLength(1);
+    expect(resolverAtaque(c, "Ren", "Kenta", "ninguna")).toMatchObject({ receptor: "Kenta", daño: 10 });
+    expect(panelCombate(c).mapa?.areas).toHaveLength(2);
+  });
+  it("las que van solas a por su rival no salen en cono", () => {
+    const c = campo({ Ren: [0, 10] });
+    lanza(c, "Kenta", { ...soles(3), id: "MIRO102E" }, "Ren");
+    expect(c.pendientes![0]!.tecnica.tiro?.cono).toBeUndefined();
   });
 });

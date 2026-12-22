@@ -7,7 +7,8 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { sangrar } from "./acciones.js";
-import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
+import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante,
+  type Pendiente, type TecnicaLanzada } from "./base.js";
 import { quitarTorpeza, reflejar } from "./comparativas.js";
 import { darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
 import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
@@ -24,7 +25,7 @@ import { babosaPara } from "./babosas.js";
 import { atacarClon, objetivoClon } from "./clones.js";
 import { encimaDe } from "./ruta.js";
 import { quienGasta } from "./invocaciones.js";
-import { apuntar, describirTrayectoria, finDeTiro, cuantosProyectiles, motivoTrayectoria, variosProyectiles } from "./trayectoria.js";
+import { apuntar, describirTrayectoria, enCono, finDeTiro, cuantosProyectiles, lineasQueLlegan, motivoTrayectoria, parteDelCono, variosProyectiles } from "./trayectoria.js";
 import { esDefensaActiva, gastarDefensa, motivoSinDefensa, seguirPlan } from "./plan.js";
 import { caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
@@ -489,7 +490,7 @@ function resolverConReaccion(
   // Un choque lo intercepta también quien no está en ella (13.7).
   if (p && vaEnRecta(p.tecnica) && defensa !== "choque" && defensa !== "fuera_de_alcance") {
     const t = p.tecnica;
-    if (!t.tiro && !variosProyectiles(t) && t.arma !== "arrojadiza" && o.pos && !p.resueltoContra.length) apuntar(a, t, o.pos);
+    if (!t.tiro && (enCono(t) || (!variosProyectiles(t) && t.arma !== "arrojadiza")) && o.pos && !p.resueltoContra.length) apuntar(a, t, o.pos, true);
     const x = motivoTrayectoria(c, p, o);
     if (x && "motivo" in x) return x;
     if (x) return conPendiente<ResultadoAtaque>(c, a, o, opciones, () => ({ resumen: x.falla, daño: 0, receptor: null, efectos: [], falla: true }));
@@ -509,10 +510,42 @@ function resolverConReaccion(
       p.tecnica = entera;
     }
   }
+  if (p?.tecnica.tiro?.cono && defensa !== "fuera_de_alcance") return resolverCono(c, a, o, p, defensa, opciones);
   const r = conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
   // Se para en quien le da o lo para; si lo esquivan, sigue su trayectoria.
   if (p?.tecnica.tiro && !variosProyectiles(p.tecnica) && !("motivo" in r) && (r.receptor === o.nombre || ["bloqueo", "choque", "reflejo"].includes(defensa))) p.tecnica.parado = o.nombre;
   return r;
+}
+/**
+ * Varios proyectiles en cono (Ivan, 22-12-2026): contra cada uno va lo que llevan los que pasan
+ * por él. Los que son un golpe cada uno, uno a uno; los que reparten el efecto, los que le llegan
+ * a la vez, como un solo ataque con su parte. Cada proyectil se queda en el primero al que
+ * alcanza; si lo esquiva, sigue.
+ */
+function resolverCono(c: Combate, a: Participante, o: Participante, p: Pendiente, defensa: Defensa, opciones: { tecnica?: string; respuesta?: string }): ResultadoAtaque | { motivo: string } {
+  const cono = p.tecnica.tiro!.cono!;
+  const cadaUno = (p.tecnica.golpes ?? 1) > 1;
+  const llegan = lineasQueLlegan(c, p, o);
+  // Un choque desde fuera de sus líneas (13.7) se enfrenta a todos los que siguen en el aire.
+  const todas = llegan.length || defensa !== "choque" ? llegan : cono.filter((l) => !l.parado);
+  const van = cadaUno ? todas.slice(0, 1) : todas;
+  const entera = p.tecnica;
+  if (!cadaUno && van.length) p.tecnica = parteDelCono(entera, van.length);
+  let r: ResultadoAtaque | { motivo: string };
+  try {
+    r = conPendiente(c, a, o, opciones, () => resolverUltima(c, a.nombre, o.nombre, defensa));
+  } finally {
+    p.tecnica = entera;
+  }
+  if ("motivo" in r) return r;
+  const para = r.receptor === o.nombre || ["bloqueo", "choque", "reflejo"].includes(defensa);
+  for (const l of van) {
+    l.hechos.push(o.nombre);
+    if (para) l.parado = o.nombre;
+  }
+  const quedan = cadaUno ? lineasQueLlegan(c, p, o).length : 0;
+  const cuantos = van.length && cono.length > 1 ? `A ${o.nombre} le llega${van.length > 1 ? "n" : ""} ${van.length} de ${cono.length} proyectiles${quedan ? `, y ${quedan} más: resuélvelo${quedan > 1 ? "s" : ""} aparte` : ""}. ` : "";
+  return cuantos ? { ...r, resumen: cuantos + r.resumen } : r;
 }
 const A_LOS_LADOS = /mitad de dano a los lados/;
 
@@ -670,7 +703,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   const punto = m ? encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) : q?.pos;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
   if (recta) {
-    apuntar(p, t, punto);
+    apuntar(p, t, punto, !!q);
     const x = (c.pendientes ?? []).find((q) => q.tecnica === t);
     return { resumen: `${t.nombre} va hacia (${punto.x}, ${punto.y})${x ? describirTrayectoria(c, x).replace(/^ hacia \([^)]*\)/, "") : ""}.` };
   }

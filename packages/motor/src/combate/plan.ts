@@ -66,8 +66,10 @@ export interface LanzaPlan {
   hacia?: Punto;
   /** Ya lanzada: el siguiente uso de la misma técnica toma el otro punto. */
   lanzada?: true;
-  /** Armas y herramientas que usa. */
+  /** Armas y herramientas que usa; cada una, tantas veces como lanza. */
   objetos?: string[];
+  /** Cuántas manda, si cobra cada una (esferas, soles, senbon…). */
+  cantidad?: number;
 }
 
 export interface ReaccionPlan {
@@ -94,6 +96,8 @@ export const ataquesContraPJ = (c: Combate): Pendiente[] =>
     const a = buscarParticipante(c, x.atacante);
     const pj = c.participantes.find((y) => y.esPJ);
     if (x.oculto || !a || a === pj) return false;
+    // De un cono pueden llegarle varios, uno tras otro.
+    if (pj && x.tecnica.tiro?.cono) return enTrayectoria(c, x, pj);
     if (pj && x.cruzan?.includes(pj.nombre)) return !x.resueltoContra.includes(pj.nombre);
     if (x.resueltoContra.length) return false;
     return x.tecnica.tiro && pj?.pos ? enTrayectoria(c, x, pj) : !delBandoPJ(c, a);
@@ -115,7 +119,7 @@ function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): string | 
   const centro = a && radio > 0 ? centroDelArea(c, a, x.tecnica, []) : null;
   if (centro && distanciaEntre(centro, hacia) <= radio + 0.05) return `Ahí sigues dentro del área de ${x.tecnica.nombre} (${radio} m).`;
   const tiro = x.tecnica.tiro;
-  if (tiro && enLinea(tiro.desde, tiro.hacia, hacia)) return `Ahí sigues en la trayectoria de ${x.tecnica.nombre}: apártate al menos 1 m de su línea.`;
+  if (tiro && (tiro.cono?.filter((l) => !l.parado) ?? [tiro]).some((l) => enLinea(tiro.desde, l.hacia, hacia))) return `Ahí sigues en la trayectoria de ${x.tecnica.nombre}: apártate al menos 1 m de su línea.`;
   return distanciaEntre(desde, hacia) < 0.95 ? `Para esquivar ${x.tecnica.nombre} tienes que moverte al menos 1 m.` : null;
 }
 
@@ -202,8 +206,10 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
 
 const punto = (p: Punto) => `(${p.x}, ${p.y}${p.z ? `, a ${p.z} m de alto` : ""})`;
 
+/** «3 Shuriken, Kunai». */
+const contar = (l: string[]) => [...new Set(l)].map((n) => [l.filter((x) => x === n).length, n] as const).map(([k, n]) => (k > 1 ? `${k} ${n}` : n)).join(", ");
 const como = (t: LanzaPlan) =>
-  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.objetos?.length ? ` con ${t.objetos.join(", ")}` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}`;
+  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}`;
 
 /** A qué punto apuntó en las ventanas esa técnica (y la da por lanzada), o null. */
 export function puntoDelPlan(c: Combate, id: string): string | null {

@@ -24,7 +24,9 @@ import {
   motivoDesarmado,
   CENTRO_USUARIO,
   fijarCentro,
+  proyectilesFijos,
   puntoDelPlan,
+  sinCono,
   formaDe,
   motivoTaiAtari,
   cargarTaiAtari,
@@ -208,9 +210,10 @@ function dañoDeMejoras(t: TecnicaParaUso, uso: { nivel: number; efectos: Tecnic
   return Math.max(0, dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: uso.efectos }) - base);
 }
 
-export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number }, atr?: Atr): TecnicaLanzada {
+export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number }, atr?: Atr): TecnicaLanzada {
+  const proyectiles = uso.proyectiles ?? proyectilesFijos(t.tecnica.id, uso.efectos);
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
+  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(proyectiles > 1 ? { proyectiles } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -243,18 +246,21 @@ const DESCRIPCION_BLANCOS =
  */
 function aplicarCantidad(
   t: TecnicaParaUso,
-  uso: { efectos: TecnicaLanzada['efectos']; chakra: number; golpes?: number },
+  uso: { efectos: TecnicaLanzada['efectos']; chakra: number; golpes?: number; proyectiles?: number },
   v: unknown,
   maximo: number | null,
   vBlancos?: unknown,
   /** Niveles del árbol de la técnica; sin ellos (NPC), solo vale el tope de su texto. */
   niveles = Infinity,
+  /** Con mapa, varios proyectiles van en cono y el motor reparte según a quién llegan (Ivan, 22-12-2026). */
+  enMapa = false,
 ): string | null {
+  const cono = enMapa && !sinCono(t.tecnica.id);
   const cantidad = v === undefined || v === null ? 1 : entero(v, 'cantidad');
   if (cantidad < 1) throw new ErrorHerramienta('«cantidad» tiene que ser 1 o más.');
   const blancos = vBlancos === undefined || vBlancos === null ? 1 : entero(vBlancos, 'blancos');
   if (blancos < 1) throw new ErrorHerramienta('«blancos» tiene que ser 1 o más.');
-  const aVarios = blancos > 1 ? `, entre ${blancos} blancos: resolver_ataque con cada uno` : '';
+  const aVarios = cono ? ': van en cono (centro); el motor da a cada uno la parte de los que le llegan, resolver_ataque con cada uno' : blancos > 1 ? `, entre ${blancos} blancos: resolver_ataque con cada uno` : '';
   // «Gana una más con cada nivel que adquiera en el árbol» (Kamizuru; Ivan, 17-12-2026).
   const porNivel = maximoPorNivel(t.tecnica.texto, niveles);
   if (porNivel && cantidad > porNivel.maximo) {
@@ -264,14 +270,19 @@ function aplicarCantidad(
   // Lo que manda no puede ir a más blancos que unidades.
   const repartir = () => {
     if (blancos > cantidad) throw new ErrorHerramienta(`Manda ${cantidad}: no pueden ir a ${blancos} blancos.`);
-    if (blancos > 1) uso.efectos = repartirDaño(uso.efectos, blancos);
+    if (cono) uso.proyectiles = cantidad;
+    else if (blancos > 1) uso.efectos = repartirDaño(uso.efectos, blancos);
   };
   if (unidad) {
     if (maximo !== null && cantidad > maximo) throw new ErrorHerramienta(`Como mucho ${maximo} a la vez (su ficha).`);
     uso.efectos = porUnidades(uso.efectos, unidad, cantidad);
     uso.chakra += costePorUnidad(t.datos.coste.texto) * cantidad;
-    repartir();
-    return cantidad > 1 ? `${cantidad} × ${unidad}${aVarios}` : null;
+    if (unidad === 'senbon') repartir();
+    else if (blancos > 1) {
+      if (blancos > cantidad) throw new ErrorHerramienta(`Manda ${cantidad}: no pueden ir a ${blancos} blancos.`);
+      uso.efectos = repartirDaño(uso.efectos, blancos);
+    }
+    return cantidad > 1 ? `${cantidad} × ${unidad}${unidad === 'senbon' || !cono ? aVarios : blancos > 1 ? `, entre ${blancos} blancos: resolver_ataque con cada uno` : ''}` : null;
   }
   // Cobran cada una: abejas explosivas, esferas, globos, soles, columnas, series… (Ivan, 14-12-2026).
   const cada = costePorUnidad(t.datos.coste.texto);
@@ -290,7 +301,7 @@ function aplicarCantidad(
       uso.golpes = cantidad;
       if (t.tecnica.id === DOKU_HEIKI) return `${cantidad} arma${cantidad > 1 ? 's' : ''} de veneno: se usan después con «objetos»`;
       return cantidad > 1
-        ? `${cantidad} × ${nombre}: el efecto es el de cada una; resolver_ataque ${cantidad} veces, una por cada una, ${blancos > 1 ? `repartidas entre ${blancos} blancos` : 'al mismo objetivo o a varios'}, con su propia defensa. Las mejoras de Daño van solo en el primer golpe que resuelvas: si el jugador dice cuál las lleva, resuelve ese primero; si no, eliges tú`
+        ? `${cantidad} × ${nombre}: el efecto es el de cada una; ${cono ? 'si son proyectiles van en cono (centro) y solo cuentan las que le llegan a cada uno; ' : ''}resolver_ataque ${cantidad} veces, una por cada una, ${blancos > 1 ? `repartidas entre ${blancos} blancos` : 'al mismo objetivo o a varios'}, con su propia defensa. Las mejoras de Daño van solo en el primer golpe que resuelvas: si el jugador dice cuál las lleva, resuelve ese primero; si no, eliges tú`
         : null;
     }
     if (blancos > 1) throw new ErrorHerramienta(`La ficha de «${t.tecnica.nombre}» no dice que su efecto se reparta: no lleva «blancos».`);
@@ -299,6 +310,7 @@ function aplicarCantidad(
   const entre = Math.max(cantidad, blancos);
   if (entre === 1) return null;
   if (esRepartido(t.efecto)) {
+    if (cono && proyectilesFijos(t.tecnica.id, uso.efectos) > 1) return 'van en cono (centro); el motor da a cada uno la parte de los que le llegan: resolver_ataque con cada uno';
     uso.efectos = repartirDaño(uso.efectos, entre);
     return `daño repartido entre ${entre} blancos: resolver_ataque con cada uno`;
   }
@@ -356,7 +368,7 @@ async function armasDeUso(
   especialidades: readonly string[],
   /** Armas de veneno de Doku Heiki No Sakusei: se usan antes que las suyas y no gastan inventario. */
   forja = 0,
-): Promise<{ efectos: EfectoCalculado[]; modo?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
+): Promise<{ efectos: EfectoCalculado[]; modo?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number; /** Armas que arroja a la vez. */ lanzadas?: number; nivelExtra: number; notas: string[]; inventario: Inventario | null; gasto: string[] }> {
   const catalogo = await catalogoTienda(rutaDocs);
   const objetos = nombres.map((n) => {
     const o = buscarObjeto(catalogo, n);
@@ -386,7 +398,8 @@ async function armasDeUso(
       throw new ErrorHerramienta(error instanceof Error ? error.message : 'Munición no válida');
     }
   }
-  return { efectos: uso.efectos, ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(deForja.length ? { forjadas: deForja.length } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.flatMap((g) => {
+  const lanzadas = uso.modo === 'arrojadiza' ? objetos.filter((o) => o.categoria !== 'herramientas').length : 0;
+  return { efectos: uso.efectos, ...(lanzadas > 1 ? { lanzadas } : {}), ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(deForja.length ? { forjadas: deForja.length } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.flatMap((g) => {
     const n = g.cantidad - (libres.get(g.nombre) ?? 0);
     return n > 0 ? [`${n} ${g.nombre}`] : [];
   }) };
@@ -799,7 +812,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const vivos = unidadesU === 'enjambre' ? yo?.recursos?.Enjambres : undefined;
         if (vivos && vivos.valor <= 0) throw new ErrorHerramienta(`${yo!.nombre} no tiene enjambres vivos.`);
         if (vivos) (uso as { enjambres?: number }).enjambres = cantidadU === undefined || cantidadU === null ? 1 : entero(cantidadU, 'cantidad');
-        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : vivos ? vivos.valor : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null, (e as { blancos?: unknown })?.blancos, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === t.documento)?.ramas ?? []));
+        notaCantidad = aplicarCantidad(t, uso, cantidadU, hidratacion ? hidratacion.valor : vivos ? vivos.valor : unidadesU ? maximoDeUnidades(unidadesU, await pasivasDelPJ(f, ctx.rutaDocs!)) : null, (e as { blancos?: unknown })?.blancos, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === t.documento)?.ramas ?? []), !!combate?.mapa);
         if (hidratacion) {
           const n = cantidadU === undefined || cantidadU === null ? 1 : entero(cantidadU, 'cantidad');
           gastarRecurso(yo!, 'Hidratación', n);
@@ -837,7 +850,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (!repartoT) pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         else espReparto = repartoT;
         nuevoChakra = yo.chakra;
-        espT = registrarTecnica(yo, lanzada(t, { ...uso, mejoraDaño: mejoraT, arma: armasPJ?.modo, clava: armasPJ?.clava, explosivo: armasPJ?.explosivo, forjadas: armasPJ?.forjadas }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
+        espT = registrarTecnica(yo, lanzada(t, { ...uso, mejoraDaño: mejoraT, arma: armasPJ?.modo, clava: armasPJ?.clava, explosivo: armasPJ?.explosivo, ...(armasPJ?.lanzadas ? { proyectiles: armasPJ.lanzadas } : {}), forjadas: armasPJ?.forjadas }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
         if (TAI_ATARI.test(t.efecto)) espT = [...espT, cargarTaiAtari(yo, t.tecnica.id, t.tecnica.nombre)];
         if (espReparto) espT = [...espT, espReparto];
         despuesDeDeclarar(ctx, combate, yo, reaccionDe(e));
@@ -1017,7 +1030,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const vivosN = combate && unidadesN === 'enjambre' ? p?.recursos?.Enjambres : undefined;
         if (vivosN && vivosN.valor <= 0) throw new ErrorHerramienta(`${p!.nombre} no tiene enjambres vivos.`);
         if (vivosN) (uso as { enjambres?: number }).enjambres = d.cantidad === undefined || d.cantidad === null ? 1 : entero(d.cantidad, 'cantidad');
-        notaCantidadN = aplicarCantidad(t, uso, d.cantidad, hidN ? hidN.valor : vivosN ? vivosN.valor : null, d.blancos);
+        notaCantidadN = aplicarCantidad(t, uso, d.cantidad, hidN ? hidN.valor : vivosN ? vivosN.valor : null, d.blancos, Infinity, !!combate?.mapa);
         if (hidN) {
           const n = d.cantidad === undefined || d.cantidad === null ? 1 : entero(d.cantidad, 'cantidad');
           gastarRecurso(p!, 'Hidratación', n);
@@ -1048,7 +1061,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const repartoP = pagarConInvocacion(combate!, p, t.datos.coste.texto, cantidadDe(d.cantidad), uso.chakra);
         if (!repartoP) pagarChakra(pagador!, uso.chakra); // la normal gasta el Chakra de su invocador; el jefe, el suyo
         else espRepartoN = repartoP;
-        espP = registrarTecnica(p, lanzada(t, { ...uso, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo, forjadas: armasN?.forjadas }, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        espP = registrarTecnica(p, lanzada(t, { ...uso, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo, ...(armasN?.lanzadas ? { proyectiles: armasN.lanzadas } : {}), forjadas: armasN?.forjadas }, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
         if (TAI_ATARI.test(t.efecto)) espP = [...espP, cargarTaiAtari(p, t.tecnica.id, t.tecnica.nombre)];
         if (espRepartoN) espP = [...espP, espRepartoN];
         despuesDeDeclarar(ctx, combate, p, reaccionDe(d));
@@ -1490,7 +1503,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           },
           centro: {
             type: 'string',
-            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Las que dicen «a su alrededor» van centradas en el usuario solas.',
+            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea; se queda en el primero que alcanza y, si lo esquiva, sigue. Varios a la vez salen en un cono de 70° hacia ahí, repartidos en líneas rectas: el motor dice a quién llega cada uno. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Las que dicen «a su alrededor» van centradas en el usuario solas.',
           },
           sobre: {
             type: 'string',

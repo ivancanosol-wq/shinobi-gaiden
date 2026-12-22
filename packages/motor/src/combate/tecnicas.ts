@@ -146,6 +146,9 @@ export function aplicarDeclaradas(p: Participante, t: TecnicaLanzada, con: strin
     }
     if (r.partesHasta && partes && partes > 1) {
       for (const e of t.efectos) if (e.valor !== null && esDaño(e.tipo)) e.valor = Math.floor(e.valor / partes);
+      // Cada esfera es un golpe con su parte; la mejora de Daño ya va repartida.
+      t.golpes = partes;
+      delete t.mejoraDaño;
       cambios.push(`daño repartido en ${partes} partes; llama a resolver_ataque una vez por cada una`);
     }
     if (r.unaVezPorCombate) p.gastadas = [...(p.gastadas ?? []), id];

@@ -175,7 +175,7 @@ export function reflejar(c: Combate, atq: Participante | undefined, obj: Partici
   if (valorDe(obj.ultima?.efectos ?? [], REFLEJA_NINJUTSU) > 0) {
     // Shidan Kagami: el ninjutsu no le toca y queda en sus manos para mandarlo contra otro.
     if (t.golpes) t.golpesDados = { ...t.golpesDados, [obj.nombre]: dados + 1 };
-    const { golpes: _g, golpesDados: _d, golpeados: _h, ...desviado } = t;
+    const { golpes: _g, golpesDados: _d, golpeados: _h, tiro: _t, parado: _p, proyectiles: _n, ...desviado } = t;
     obj.ultima = { ...desviado, efectos: t.efectos.map((e) => ({ ...e })) };
     return {
       receptor: null,
