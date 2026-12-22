@@ -342,7 +342,7 @@ export function mover(
   const usados = p.segundosMovidos ?? 0;
   const seg = Math.floor(datos.segundos);
   const libres = movimientosLibres(p);
-  if (seg < 1 || seg > libres) return { motivo: `A ${p.nombre} le quedan ${libres} de las 3 acciones de movimiento del turno (moverse un segundo, esquivar, bloquear y chocar gastan 1 cada una).` };
+  if (seg < 1 || seg > libres) return { motivo: `A ${p.nombre} le quedan ${libres} de las 3 acciones de movimiento del turno (moverse un segundo, esquivar y bloquear gastan 1 cada una).` };
   const max = redondo(seg * metrosPorSegundo(p));
   const otro = datos.hacia ?? datos.alejarse_de;
   const ref = otro ? buscarParticipante(c, otro) : null;

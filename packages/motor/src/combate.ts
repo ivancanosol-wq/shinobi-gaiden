@@ -27,7 +27,7 @@ export { CURA_TRATAMIENTO, aplicarCuracion, aplicarHeridasNPC, aplicarSecuelas, 
 export type { Curacion, HeridasNPC, Secuelas, Tratamiento } from "./combate/despues.js";
 export { MAX_CHAKRA_NATURAL, accionSenjutsu, chakraDisponible, maxNatural, pagarChakra, textoSenjutsu } from "./combate/senjutsu.js";
 export type { AccionSenjutsu } from "./combate/senjutsu.js";
-export { ACCIONES, accionesMaximas, cambiarRespiracion, castigoRestriccion, enPie, expulsarInfeccion, gastarAccion, gastarHide, intentarHuir, topeRestriccion } from "./combate/acciones.js";
+export { ACCIONES, accionesLibres, accionesMaximas, cambiarRespiracion, castigoRestriccion, enPie, expulsarInfeccion, gastarAccion, gastarHide, intentarHuir, topeRestriccion } from "./combate/acciones.js";
 export { abrazoDeInvocacion, caparazonDeInvocacion, desinvocar, golpeDeInvocacion, invocar, quienGasta, quienPaga, reservaPropia, retirarInvocaciones } from "./combate/invocaciones.js";
 export { ENCERRADO, GAMAGUCHI, crearSuelo, motivoEncerrado, romperEncierro, suelosAlFinal } from "./combate/suelos.js";
 export type { Suelo } from "./combate/suelos.js";

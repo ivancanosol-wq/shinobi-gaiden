@@ -26,23 +26,27 @@ export function enPie(p: Participante): number {
 }
 
 /** Normas 13.1 (Ivan, 22-12-2026): acciones normales por turno; las de movimiento van aparte (plan.ts). */
-export const ACCIONES = 2;
+export const ACCIONES = 3;
 
-/** Normas 13.1 y 13.9: 2 acciones por turno; un grupo, 1 por miembro en pie (máximo 2). El crítico de iniciativa suma 1 en el primer turno. */
+/** Normas 13.1 y 13.9: 3 acciones por turno; un grupo, 1 por miembro en pie (máximo 3). El crítico de iniciativa suma 1 en el primer turno. */
 export function accionesMaximas(p: Participante): number {
   return (p.miembros ? Math.min(ACCIONES, enPie(p)) : ACCIONES) + (p.accionExtra ?? 0);
 }
 
+/** Acciones normales que le quedan este turno. */
+export const accionesLibres = (p: Participante): number => Math.max(0, accionesMaximas(p) - (p.acciones ?? 0));
+
 /**
- * Cuenta una acción del turno. Las reacciones (Esquiva, Bloqueo, choque) no
- * cuentan: gastan movimiento (plan.ts). Devuelve el motivo si ya no le quedan.
+ * Cuenta una acción del turno. Esquivar no cuenta: gasta movimiento; chocar
+ * gasta la de la técnica que se lanza (13.7); bloquear
+ * gasta una acción y una de movimiento por ataque (plan.ts). Devuelve el motivo si ya no le quedan.
  */
 export function gastarAccion(p: Participante): string | null {
   const max = accionesMaximas(p);
   if ((p.acciones ?? 0) >= max) {
     return p.miembros
       ? `${p.nombre} ya ha hecho sus ${max} acciones este turno (1 por miembro en pie, normas 13.9).`
-      : `${p.nombre} ya ha hecho sus ${max} acciones este turno (normas 13.1). Esquivar, bloquear y chocar gastan movimiento, no acciones.`;
+      : `${p.nombre} ya ha hecho sus ${max} acciones este turno (normas 13.1). Esquivar gasta movimiento, no acciones; bloquear, una de cada; chocar, la acción de la técnica.`;
   }
   p.acciones = (p.acciones ?? 0) + 1;
   return null;

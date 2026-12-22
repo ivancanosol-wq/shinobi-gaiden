@@ -334,7 +334,6 @@ describe('herramientas del narrador', () => {
     const s = await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YANG202E', mejoras: [], variante: 'Sangrado' });
     expect(JSON.stringify(s)).toContain('a cuerpo a cuerpo para Ino, hasta el final del combate');
     // Mōmoku (Ryotenbin): la Reducción de Visión dura 1 turno.
-    fin();
     await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'RYOT101B', mejoras: [] });
     const v = (await h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Hinoka', defensa: 'ninguna' })) as { efectos: string[] };
     expect(v.efectos).toEqual(['Reducción de Visión 1']);
@@ -367,7 +366,6 @@ describe('herramientas del narrador', () => {
     await h('invocacion').ejecutar({ accion: 'atacar', nombre: 'Gamakichi' });
     const a = (await h('resolver_ataque').ejecutar({ atacante: 'Gamakichi', objetivo: 'Ren', defensa: 'ninguna' })) as { receptor: string };
     expect(a.receptor).toBe('Ren');
-    fin();
     // Sus técnicas: las de su árbol, que tenga el PJ, con el Chakra del PJ; no las de otros árboles.
     await expect(h('tecnica_npc').ejecutar({ npc: 'Gamakichi', id: 'KATO001R', mejoras: [] })).rejects.toThrow(/árbol de invocación/);
     const t = (await h('tecnica_npc').ejecutar({ npc: 'Gamakichi', id: 'INGA001R', mejoras: [] })) as { chakra: string };
@@ -417,6 +415,16 @@ describe('herramientas del narrador', () => {
     const r = (await h('resolver_ataque').ejecutar({ atacante: 'Ren', objetivo: 'Hinoka', defensa: 'ninguna' })) as { contraataque?: string };
     // CCK 10 → MCCK 1.
     expect(r.contraataque).toMatch(/Kami Shuriken No Jutsu: 1 de Daño a Ren/);
+  });
+
+  it('chocar gasta la acción de la técnica que se lanza (Ivan, 22-12-2026)', async () => {
+    const { h, estado } = preparar({ arboles: [{ arbol: 'Taijutsu', documento: 'tecnicas-academia', ramas: [] }] });
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
+    await h('usar_tecnica').ejecutar({ id: 'TAIJ001R', modo: 'activar', mejoras: [], extra: 0, motivo: 'choca', reaccion: true });
+    const pj = (estado.mision!.estado.combate as { participantes: { esPJ?: boolean; acciones?: number; defendidos?: number }[] }).participantes.find((p) => p.esPJ)!;
+    expect(pj.acciones).toBe(1);
+    expect(pj.defendidos ?? 0).toBe(0);
   });
 
   it('medidores de clan: Hidratación invertida en Mizudeppō y Gordura en un jutsu Akimichi (Ivan, 16-12-2026)', async () => {

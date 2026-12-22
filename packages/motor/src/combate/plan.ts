@@ -2,16 +2,16 @@
  * Combate: acciones de movimiento y lo que el jugador elige en las ventanas de cada turno
  * (Ivan, 22-12-2026).
  *
- * Cada uno tiene 2 acciones y, aparte, 3 de movimiento. Las de movimiento sirven para moverse
- * (una por segundo) y para defenderse: esquivar, bloquear o chocar gasta 1 por cada ataque. Los
- * cooldowns no cambian. Inmovilizado o atrapado por otro no se puede usar ninguna; quien se
+ * Cada uno tiene 3 acciones y, aparte, 3 de movimiento. Las de movimiento sirven para moverse
+ * (una por segundo) y para defenderse: esquivar o bloquear gasta 1 por cada ataque;
+ * bloquear gasta además 1 acción. Chocar solo gasta la acción de la técnica que se lanza. Los cooldowns no cambian. Inmovilizado o atrapado por otro no se puede usar ninguna; quien se
  * queda quieto por una técnica suya puede bloquear y chocar, pero no moverse ni esquivar.
  *
  * Excepción (Ivan, 22-12-2026): Kawamawari (DEFE103E) esquiva en el sitio, sin gastar movimiento y
  * aunque esté quieto por una técnica suya; no vale contra ataques de área.
  *
  * Ventanas: el jugador dice cómo reacciona a cada ataque declarado contra él (si esquiva, hacia
- * dónde) y a dónde se mueve. Se puede cambiar hasta que envía su mensaje. El narrador lo recibe
+ * dónde) y a dónde se mueve. Chocar es lanzar una técnica propia: se escribe en el mensaje. Se puede cambiar hasta que envía su mensaje. El narrador lo recibe
  * escrito y el motor lo mueve: al esquivar, a donde dijo; lo demás, tras reaccionar o al cerrar
  * el turno.
  */
@@ -20,16 +20,18 @@ import { buscarParticipante, delBandoPJ, motivoInmovilizado } from "./preparar.j
 import { centroDelArea, estaInconsciente, radioDeArea, type Defensa } from "./ataque.js";
 import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type ElementoMapa } from "./posiciones.js";
+import { accionesLibres, gastarAccion } from "./acciones.js";
 import { asentar, encimaDe, type Punto } from "./ruta.js";
 
-export type DefensaActiva = "esquiva" | "bloqueo" | "choque";
-export const esDefensaActiva = (d: Defensa): d is DefensaActiva => d === "esquiva" || d === "bloqueo" || d === "choque";
+/** Las que gastan movimiento. El choque, no: su acción se cobra al lanzar la técnica (Ivan, 22-12-2026). */
+export type DefensaActiva = "esquiva" | "bloqueo";
+export const esDefensaActiva = (d: Defensa): d is DefensaActiva => d === "esquiva" || d === "bloqueo";
 
 export const MOVIMIENTOS = 3;
 /** Acciones de movimiento que le quedan este turno. */
 export const movimientosLibres = (p: Participante): number => Math.max(0, MOVIMIENTOS - (p.segundosMovidos ?? 0) - (p.defendidos ?? 0));
 
-const COMO: Record<DefensaActiva, string> = { esquiva: "esquivar", bloqueo: "bloquear", choque: "chocar" };
+const COMO: Record<DefensaActiva, string> = { esquiva: "esquivar", bloqueo: "bloquear" };
 
 /** Kawamawari (DEFE103E): esquiva sin desplazarse. No vale contra áreas, conos ni líneas. */
 export const ID_KAWAMAWARI = "DEFE103E";
@@ -37,11 +39,13 @@ export const esquivaEnElSitio = (p: Participante, t: TecnicaLanzada | null | und
   !!t && !!p.especialidades?.includes(ID_KAWAMAWARI) && !t.forma && !t.centroUsuario && radioDeArea(t) <= 0;
 
 /** Por qué no puede defenderse así ahora (de esa técnica), o null. */
-export function motivoSinDefensa(p: Participante, defensa: DefensaActiva, t?: TecnicaLanzada | null): string | null {
+export function motivoSinDefensa(p: Participante, defensa: DefensaActiva, t?: TecnicaLanzada | null, quien: Participante = p): string | null {
+  // quien: de quién son las acciones (una invocación normal gasta las de su invocador).
   if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return motivoInmovilizado(p);
   const quieto = defensa === "esquiva" ? motivoNoSeMueve(p) : motivoInmovilizado(p);
   if (quieto) return quieto;
-  return movimientosLibres(p) < 1 ? `A ${p.nombre} no le quedan acciones de movimiento para ${COMO[defensa]} (${MOVIMIENTOS} por turno: moverse, esquivar, bloquear y chocar gastan 1 cada una; normas 13.1). Se resuelve con «ninguna».` : null;
+  if (defensa === "bloqueo" && accionesLibres(quien) < 1) return `A ${quien.nombre} no le quedan acciones para bloquear (gasta 1 acción y 1 de movimiento; normas 13.1). Se resuelve con «ninguna».`;
+  return movimientosLibres(p) < 1 ? `A ${p.nombre} no le quedan acciones de movimiento para ${COMO[defensa]} (${MOVIMIENTOS} por turno: moverse, esquivar y bloquear gastan 1 cada una; normas 13.1). Se resuelve con «ninguna».` : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -51,6 +55,7 @@ export function motivoSinDefensa(p: Participante, defensa: DefensaActiva, t?: Te
 export interface ReaccionPlan {
   /** Pendiente.id del ataque. */
   ataque: number;
+  /** Chocar no se elige aquí (Ivan, 22-12-2026): se escribe con la técnica que se lanza. */
   defensa: DefensaActiva | "ninguna";
   /** Al esquivar, hacia dónde: como mucho lo que avanza en un segundo. */
   hacia?: Punto;
@@ -95,6 +100,7 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   const ataques = ataquesContraPJ(c);
   const limpio: PlanPJ = { reacciones: [] };
   let gasto = 0;
+  let bloqueos = 0;
   let desde = p.pos;
   // En el orden en que llegan, que es como se resuelven.
   for (const x of ataques) {
@@ -108,6 +114,7 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
     if (m) return { motivo: m };
     // Kawamawari no gasta, salvo que elija moverse.
     if (!(r.defensa === "esquiva" && !r.hacia && esquivaEnElSitio(p, x.tecnica))) gasto += 1;
+    if (r.defensa === "bloqueo") bloqueos += 1;
     const hacia = r.defensa === "esquiva" && r.hacia && desde ? sitio(c, r.hacia) : undefined;
     if (hacia && segundosHasta(c, p, desde!, hacia) > 1) return { motivo: `Al esquivar ${x.tecnica.nombre} te mueves un segundo: ${Math.round(metrosPorSegundo(p) * 10) / 10} m como mucho.` };
     const mal = hacia ? noSale(c, x, desde!, hacia) : null;
@@ -129,6 +136,7 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   }
   const libres = movimientosLibres(p);
   if (gasto > libres) return { motivo: `Eso gasta ${gasto} acciones de movimiento y te quedan ${libres}.` };
+  if (bloqueos > accionesLibres(p)) return { motivo: `Bloquear ${bloqueos} ataques gasta ${bloqueos} acciones y te quedan ${accionesLibres(p)}.` };
   c.planPJ = limpio;
   return { resumen: describirPlan(c).join(" ") || "Sin reacciones ni movimiento." };
 }
@@ -169,16 +177,17 @@ export function seguirPlan(c: Combate, opciones: { cierre?: boolean } = {}, rng?
 }
 
 /**
- * Tras una defensa que ha valido: gasta 1 de movimiento, una sola vez por ataque aunque traiga
+ * Tras una defensa que ha valido: gasta 1 de movimiento (y al bloquear, 1 acción), una sola vez por ataque aunque traiga
  * varios golpes. Si el jugador eligió hacia dónde esquiva, ese segundo lo lleva allí.
  */
-export function gastarDefensa(c: Combate, p: Participante, defensa: DefensaActiva, ataque: Pendiente | undefined, t: TecnicaLanzada | null | undefined, rng?: Aleatorio): string | null {
+export function gastarDefensa(c: Combate, p: Participante, defensa: DefensaActiva, ataque: Pendiente | undefined, t: TecnicaLanzada | null | undefined, quien: Participante = p, rng?: Aleatorio): string | null {
   const plan = p.esPJ && defensa === "esquiva" ? c.planPJ?.reacciones.find((r) => r.ataque === ataque?.id && r.hacia) : undefined;
   if (plan?.hacia && p.pos && segundosHasta(c, p, p.pos, plan.hacia) === 1) {
     const r = mover(c, p.nombre, { punto: plan.hacia, segundos: 1 }, rng);
     if ("resumen" in r) return r.resumen;
   }
   if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return `${p.nombre} esquiva sin moverse del sitio (Kawamawari).`;
+  if (defensa === "bloqueo") gastarAccion(quien);
   p.defendidos = (p.defendidos ?? 0) + 1;
   return null;
 }

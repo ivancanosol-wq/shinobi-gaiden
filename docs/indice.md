@@ -96,7 +96,7 @@ Las normas están ordenadas en 7 partes, siguiendo el camino del jugador, más d
 12. Elementos (cómo se consiguen, ventaja elemental, macro-efectos)
 
 **Parte 5: Combate**
-13. Combate: turno (iniciativa, 2 acciones, 3 de movimiento y un Hide, respiración), inconsciencia y muerte (nada automático), niveles de jutsu, técnicas básicas, Entablar Taijutsu, Sigilo y Hide, 13.7 Choque, 13.8 Ventajas y comparativas, 13.9 Grupos, 13.10 Después del combate (recuperación de Vida y Chakra, heridas y tratamientos, huir y rendirse)
+13. Combate: turno (iniciativa, 3 acciones, 3 de movimiento y un Hide, respiración), inconsciencia y muerte (nada automático), niveles de jutsu, técnicas básicas, Entablar Taijutsu, Sigilo y Hide, 13.7 Choque, 13.8 Ventajas y comparativas, 13.9 Grupos, 13.10 Después del combate (recuperación de Vida y Chakra, heridas y tratamientos, huir y rendirse)
 14. Efectos y estadísticas de cuerpo en combate; glosario de efectos de las técnicas
 
 **Parte 6: Objetos y Tienda**
@@ -251,7 +251,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 22 de diciembre (motor, trepar y subirse a las cosas):** los obstáculos no se atraviesan: se trepan contando los metros de subida y bajada o se rodean, lo más corto, y uno se queda encima o agarrado a la pared; la altura cuenta en distancias y línea de tiro (normas 13.11).
 
-**Decisión del 22 de diciembre (acciones y ventanas del turno):** 2 acciones normales por turno y 3 de movimiento aparte, que se gastan en moverse, esquivar, bloquear y chocar (normas 13.1); Kawamawari no gasta, salvo contra áreas, donde no vale; la app guía cada turno con ventanas y el motor comprueba lo elegido (normas 13.11 y «Guía: combate»).
+**Decisión del 22 de diciembre (acciones y ventanas del turno):** 3 acciones por turno y 3 de movimiento aparte, que se gastan en moverse, esquivar y bloquear; bloquear gasta una de cada y chocar, solo 1 acción (normas 13.1); Kawamawari no gasta, salvo contra áreas, donde no vale; la app guía cada turno con ventanas y el motor comprueba lo elegido (normas 13.11 y «Guía: combate»).
 
 **Decisión del 19 de diciembre (motor, escenario y posiciones):** al empezar el combate Claude coloca a todos en un plano en metros con el terreno que tiene números (obstáculos, agua, sombras del sol y de los cuerpos, cuevas); moverse, Velocidad/2 metros por segundo, hasta 3 segundos por turno; el motor saca distancias, Rango (Kagemane hasta la sombra del objetivo, Kōrin), cuerpo a cuerpo a 2 metros, espalda, Empuje y vuelo (normas 13.11).
 
@@ -270,7 +270,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 21 de diciembre (lugares):** Estadio del examen (en cualquier aldea) y Llanura (fuera) en lore 8.7, aprobados por Ivan.
 
 **Decisión del 21 de diciembre (babosas de Katsuyu):** por el motor (normas 20): una babosa por aliado que para daño; Iryō Suraggu cura por ellas, dividida (mínimo 4).
-**Decisión del 21 de diciembre (invocaciones):** el jefe tiene su Vida, su Chakra y sus 2 acciones (3 hasta el 22 de diciembre); la normal gasta las del invocador (normas 20).
+**Decisión del 21 de diciembre (invocaciones):** el jefe tiene su Vida, su Chakra y sus 3 acciones; la normal gasta las del invocador (normas 20).
 **Decisión del 21 de diciembre (Abura Shotto):** por el motor (normas 20): 35 por bola; se pegan y estallan con cualquier Katon.
 **Decisión del 21 de diciembre (Dankai-1: Ganbari):** por el motor (normas 20): resta a cada golpe de arma o sello explosivo, no a jutsus.
 **Decisión del 21 de diciembre (Ōkami No Mamori):** por el motor (normas 20): resta [CCK/2] al primer golpe de cada turno mientras se mantiene.

@@ -603,7 +603,7 @@ function leerPlan(cuerpo: unknown): PlanPJ {
   const lista = Array.isArray(d.reacciones) ? d.reacciones.slice(0, 50) : [];
   const reacciones = lista.map((v) => {
     const r = (v ?? {}) as { ataque?: unknown; defensa?: unknown; hacia?: unknown };
-    const defensa = (['esquiva', 'bloqueo', 'choque', 'ninguna'] as const).find((x) => x === r.defensa);
+    const defensa = (['esquiva', 'bloqueo', 'ninguna'] as const).find((x) => x === r.defensa);
     if (typeof r.ataque !== 'number' || !defensa) throw new ErrorConMotivo(400, 'Esa reacción no vale.');
     const hacia = punto(r.hacia);
     return { ataque: r.ataque, defensa, ...(hacia ? { hacia } : {}) };

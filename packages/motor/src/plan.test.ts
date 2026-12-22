@@ -21,17 +21,30 @@ const esquiva = (c: Combate) => registrarTecnica(pj(c), { id: "DEFE001R", nombre
 const bloqueo = (c: Combate) => registrarTecnica(pj(c), { id: "DEFE002R", nombre: "Bloqueo", naturaleza: "Taijutsu", nivel: 1, efectos: [] }, { combate: c });
 
 describe("acciones de movimiento (Ivan, 22-12-2026)", () => {
-  it("esquivar y bloquear gastan 1 cada uno; sin movimiento no se puede", () => {
+  it("bloquear gasta 1 acción y 1 de movimiento por ataque; sin alguna de las dos no se puede", () => {
     const c = combate();
     for (const id of ["A", "B", "C", "D"]) lanza(c, id);
     bloqueo(c);
     for (const id of ["A", "B", "C"]) expect(resolverAtaque(c, "Ren", "Shikaku", "bloqueo", { tecnica: id })).toHaveProperty("resumen");
     expect(movimientosLibres(pj(c))).toBe(0);
-    expect(resolverAtaque(c, "Ren", "Shikaku", "bloqueo", { tecnica: "D" })).toEqual({ motivo: expect.stringContaining("no le quedan acciones de movimiento para bloquear") });
+    expect(resolverAtaque(c, "Ren", "Shikaku", "bloqueo", { tecnica: "D" })).toEqual({ motivo: expect.stringContaining("para bloquear") });
     expect(resolverAtaque(c, "Ren", "Shikaku", "ninguna", { tecnica: "D" })).toHaveProperty("resumen");
-    expect(pj(c).acciones ?? 0).toBe(0);
+    expect(pj(c).acciones).toBe(3);
     cerrarTurno(c);
     expect(movimientosLibres(pj(c))).toBe(3);
+  });
+  it("sin acciones no se bloquea, pero sí se esquiva; el plan cuenta los bloqueos", () => {
+    const c = combate();
+    const ids = [lanza(c, "A"), lanza(c, "B")];
+    esquiva(c);
+    bloqueo(c);
+    pj(c).acciones = 2;
+    expect(planearPJ(c, { reacciones: ids.map((ataque) => ({ ataque, defensa: "bloqueo" })) })).toEqual({ motivo: "Bloquear 2 ataques gasta 2 acciones y te quedan 1." });
+    pj(c).acciones = 3;
+    expect(resolverAtaque(c, "Ren", "Shikaku", "bloqueo", { tecnica: "A" })).toEqual({ motivo: expect.stringContaining("no le quedan acciones para bloquear") });
+    expect(resolverAtaque(c, "Ren", "Shikaku", "esquiva", { tecnica: "A" })).toHaveProperty("resumen");
+    expect(pj(c).acciones).toBe(3);
+    expect(movimientosLibres(pj(c))).toBe(2);
   });
   it("quieto por una técnica suya puede bloquear, pero no esquivar; inmovilizado, nada", () => {
     const c = combate();
@@ -44,6 +57,15 @@ describe("acciones de movimiento (Ivan, 22-12-2026)", () => {
     expect(resolverAtaque(c, "Ren", "Shikaku", "bloqueo")).toHaveProperty("motivo");
     pj(c).efectos = [];
     expect(resolverAtaque(c, "Ren", "Shikaku", "bloqueo")).toHaveProperty("resumen");
+  });
+  it("chocar no gasta movimiento, ni pide tenerlo", () => {
+    const c = combate();
+    lanza(c);
+    pj(c).segundosMovidos = 3;
+    registrarTecnica(pj(c), { id: "Y", nombre: "Muro", naturaleza: "Ninjutsu", nivel: 1, efectos: [{ valor: 30, tipo: "de Daño" }] }, { combate: c });
+    anotarDeclaracion(c, pj(c), { reaccion: true });
+    expect(resolverAtaque(c, "Ren", "Shikaku", "choque")).toHaveProperty("resumen");
+    expect(pj(c).defendidos ?? 0).toBe(0);
   });
   it("Kawamawari esquiva sin gastar movimiento, también quieto, salvo contra un área", () => {
     const c = combate();

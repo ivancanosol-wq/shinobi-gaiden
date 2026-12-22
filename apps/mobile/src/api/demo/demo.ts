@@ -168,7 +168,7 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
     contraTi: ['Rival de la academia: Ataque Arrojadizo'],
     ataques: [{ id: 1, de: 'Rival de la academia', tecnica: 'Ataque Arrojadizo', sinEsquiva: null }],
     empieza: 'Rival de la academia',
-    defensa: { bloqueo: null, choque: null },
+    defensa: { bloqueo: null },
     ...(s.planDemo ? { plan: s.planDemo } : {}),
     avisos: ['Rival de la academia recibe 1 de Sangrado.'],
     luchadores: [
@@ -178,7 +178,7 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
         vida: { actual: f.vida, max: f.vidaMax },
         chakra: { actual: f.chakra, max: f.chakraMax },
         aspecto: f.vida < f.vidaMax ? 'con rasguños' : 'ileso',
-        acciones: { usadas: 0, max: 2 },
+        acciones: { usadas: 0, max: 3 },
         movimiento: { usadas: s.segundosDemo, max: 3 },
         defensas: ['Esquiva nivel 1 (2 de potencial)'],
         mantenidas: [],

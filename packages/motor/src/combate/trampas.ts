@@ -5,7 +5,7 @@
  *   que lleva (un ataque Bukijutsu del Kit de Trampas, un sello explosivo, una técnica que la
  *   permita como el Raiden No Jutsu) o Tetsubishi esparcidos, y cómo salta: al pisarla o a
  *   distancia (hilo, sello, sello de manos).
- * - Ponerla en combate: un turno completo, las 2 acciones (Uso De Herramientas, BUKI003R), o 1
+ * - Ponerla en combate: un turno completo, las 3 acciones (Uso De Herramientas, BUKI003R), o 2
  *   con Senryaku No Ura (BUKI302E). Las preparadas antes del combate (una emboscada) entran al
  *   empezar, sin gastar acciones. Cuántas: el Kit de Trampas gasta 1 de munición por trampa
  *   (objetos.md); lo que lleve se gasta al saltar, con la herramienta de la técnica.
@@ -63,7 +63,7 @@ export function sigiloDeTrampa(dueño: Participante, carga: CargaTrampa): number
 }
 
 /** Acciones que cuesta ponerla en combate: un turno completo, o 2 segundos con Senryaku No Ura. */
-export const accionesParaTrampa = (p: Participante) => ((p.especialidades ?? []).includes(ID_SENRYAKU) ? 1 : ACCIONES);
+export const accionesParaTrampa = (p: Participante) => ((p.especialidades ?? []).includes(ID_SENRYAKU) ? 2 : ACCIONES);
 
 export function colocarTrampa(
   c: Combate,
@@ -76,7 +76,7 @@ export function colocarTrampa(
   if (!datos.preparada) {
     const cuesta = accionesParaTrampa(p);
     const quedan = accionesMaximas(p) - (p.acciones ?? 0);
-    if (quedan < cuesta) return { motivo: `Poner una trampa cuesta ${cuesta === ACCIONES ? `un turno completo (${ACCIONES} acciones)` : "1 acción (Senryaku No Ura)"} y a ${p.nombre} le quedan ${quedan}.` };
+    if (quedan < cuesta) return { motivo: `Poner una trampa cuesta ${cuesta === ACCIONES ? `un turno completo (${ACCIONES} acciones)` : "2 acciones (Senryaku No Ura)"} y a ${p.nombre} le quedan ${quedan}.` };
     p.acciones = (p.acciones ?? 0) + cuesta;
   } else if (c.turno > 1 || c.participantes.some((x) => (x.acciones ?? 0) > 0)) {
     return { motivo: "Las trampas preparadas antes del combate se ponen al empezar, antes de que nadie actúe." };

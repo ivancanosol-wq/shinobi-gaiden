@@ -23,6 +23,7 @@ import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { babosaPara } from "./babosas.js";
 import { atacarClon, objetivoClon } from "./clones.js";
 import { encimaDe } from "./ruta.js";
+import { quienGasta } from "./invocaciones.js";
 import { esDefensaActiva, gastarDefensa, motivoSinDefensa, seguirPlan } from "./plan.js";
 import { caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
@@ -439,13 +440,13 @@ export function resolverAtaque(
   const p = pendienteDe(c, a, opciones.tecnica);
   const t = p?.tecnica ?? a.ultima;
   const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) ? defensa : null;
-  const no = activa ? motivoSinDefensa(o, activa, t) : null;
+  const no = activa ? motivoSinDefensa(o, activa, t, quienGasta(c, o)) : null;
   if (no) return { motivo: no };
   const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
   let movido: string | null = null;
   if (activa) {
-    movido = gastarDefensa(c, o, activa, p, t);
+    movido = gastarDefensa(c, o, activa, p, t, quienGasta(c, o));
     if (p) p.defendidoPor = [...(p.defendidoPor ?? []), o.nombre];
   }
   const sigue = o.esPJ ? seguirPlan(c) : null;

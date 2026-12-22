@@ -601,35 +601,35 @@ describe("iniciativa (decisión de Ivan, 13-12-2026)", () => {
     const c2 = empezarCombate(pj, [ren]);
     expect(tirarIniciativa(c2, () => 0.5).empiezaPJ).toBe(true);
   });
-  it("crítico: quien saca un 20 tiene 3 acciones, solo el primer turno, PJ o rival (Ivan, 22-12-2026)", async () => {
+  it("crítico: quien saca un 20 tiene 4 acciones, solo el primer turno, PJ o rival (Ivan, 22-12-2026)", async () => {
     const { tirarIniciativa, gastarAccion, accionesMaximas } = await import("./combate.js");
     const { panelCombate, cerrarTurno } = await import("./turnos.js");
     const c = empezarCombate(pj, [ren]);
     const [yo, rival] = c.participantes as [Participante, Participante];
     const d = [0.99, 0.2];
     expect(tirarIniciativa(c, () => d.shift()!).criticos).toEqual([yo.nombre]);
-    expect([accionesMaximas(yo), accionesMaximas(rival)]).toEqual([3, 2]);
-    expect(panelCombate(c).luchadores[0]!.acciones).toEqual({ usadas: 0, max: 3, extra: 1 });
-    for (let i = 0; i < 3; i++) expect(gastarAccion(yo)).toBeNull();
-    expect(gastarAccion(yo)).toMatch(/sus 3 acciones/);
+    expect([accionesMaximas(yo), accionesMaximas(rival)]).toEqual([4, 3]);
+    expect(panelCombate(c).luchadores[0]!.acciones).toEqual({ usadas: 0, max: 4, extra: 1 });
+    for (let i = 0; i < 4; i++) expect(gastarAccion(yo)).toBeNull();
+    expect(gastarAccion(yo)).toMatch(/sus 4 acciones/);
     cerrarTurno(c);
-    expect(accionesMaximas(yo)).toBe(2);
-    expect(panelCombate(c).luchadores[0]!.acciones).toEqual({ usadas: 0, max: 2 });
+    expect(accionesMaximas(yo)).toBe(3);
+    expect(panelCombate(c).luchadores[0]!.acciones).toEqual({ usadas: 0, max: 3 });
     const c2 = empezarCombate(pj, [ren]);
     const d2 = [0.2, 0.99];
     expect(tirarIniciativa(c2, () => d2.shift()!).criticos).toEqual(["Ren"]);
-    expect(accionesMaximas(c2.participantes[1]!)).toBe(3);
+    expect(accionesMaximas(c2.participantes[1]!)).toBe(4);
     cerrarTurno(c2); // empezaba el rival: ya ha tenido su primer turno
-    expect(accionesMaximas(c2.participantes[1]!)).toBe(2);
+    expect(accionesMaximas(c2.participantes[1]!)).toBe(3);
     // Los dos sacan un 20 y empieza el PJ: el rival declara tras cerrarse el turno 1 y la tiene en el 2.
     const c3 = empezarCombate(pj, [ren]);
     const ini3 = tirarIniciativa(c3, () => 0.99);
     expect(ini3.criticos).toHaveLength(2);
     expect(ini3.empiezaPJ).toBe(true);
     cerrarTurno(c3);
-    expect(c3.participantes.map(accionesMaximas)).toEqual([2, 3]);
+    expect(c3.participantes.map(accionesMaximas)).toEqual([3, 4]);
     cerrarTurno(c3);
-    expect(c3.participantes.map(accionesMaximas)).toEqual([2, 2]);
+    expect(c3.participantes.map(accionesMaximas)).toEqual([3, 3]);
   });
   it("un compañero NPC va en el bando del PJ: no cuenta para la iniciativa (Ivan, 16-12-2026)", async () => {
     const { tirarIniciativa, delBandoPJ } = await import("./combate.js");
@@ -643,20 +643,21 @@ describe("iniciativa (decisión de Ivan, 13-12-2026)", () => {
 });
 
 describe("acciones, grupos, Restricción, Infección, respiración y huida", () => {
-  it("2 acciones por turno, un Hide; un grupo, 1 acción por miembro en pie", async () => {
+  it("3 acciones por turno, un Hide; un grupo, 1 acción por miembro en pie", async () => {
     const { gastarAccion, gastarHide, enPie, accionesMaximas } = await import("./combate.js");
     const c = empezarCombate(pj, [{ ...ren, nombre: "Bandidos", miembros: 4 }]);
     const [yo, g] = c.participantes as [ReturnType<typeof empezarCombate>["participantes"][0], ReturnType<typeof empezarCombate>["participantes"][0]];
     expect(gastarAccion(yo)).toBeNull();
     expect(gastarAccion(yo)).toBeNull();
-    expect(gastarAccion(yo)).toMatch(/2 acciones/);
+    expect(gastarAccion(yo)).toBeNull();
+    expect(gastarAccion(yo)).toMatch(/3 acciones/);
     expect(gastarHide(yo)).toBeNull();
     expect(gastarHide(yo)).toMatch(/un Hide/);
     finDeTurno(c);
     expect(gastarAccion(yo)).toBeNull();
     // Grupo de 4: PV = 4 × vida ÷ 2; cae uno cada vez que pierde los PV de un miembro.
     expect(enPie(g)).toBe(4);
-    expect(accionesMaximas(g)).toBe(2);
+    expect(accionesMaximas(g)).toBe(3);
     g.vida = Math.floor(g.vidaMax / 4); // queda uno
     expect(enPie(g)).toBe(1);
     expect(accionesMaximas(g)).toBe(1);

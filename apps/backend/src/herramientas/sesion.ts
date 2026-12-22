@@ -613,7 +613,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           motivo: { type: 'string' },
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
           variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre. Sanshoku No Ganyaku (AKIM301E): el color de la píldora, y en «con» la especialidad que le da.' },
-          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta una de las 2 acciones.' },
+          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): gasta 1 acción, la de lanzarla, y nada de movimiento.' },
           prestadas: {
             type: 'array',
             items: { type: 'integer' },
@@ -871,7 +871,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           numeros: ESQUEMA_NUMEROS,
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
           variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…) o si la ficha dice «Arrojadiza (forma)».' },
-          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta acción.' },
+          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): gasta 1 acción, la de lanzarla.' },
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
           cantidad: { type: 'integer', description: DESCRIPCION_CANTIDAD },
@@ -1558,7 +1558,7 @@ function reaccionDe(e: unknown): boolean {
 
 /**
  * En combate: gasta una de las acciones del turno (13.1; 13.9 en grupos), salvo
- * reacciones (Esquiva, Bloqueo, choque) y mantener, y aplica la Restricción
+ * Esquiva y Bloqueo (que cobran al defenderse, plan.ts) y mantener, y aplica la Restricción
  * (14). Devuelve el aviso de la Restricción, si lo hay.
  */
 function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean, quienActua: Participante = p, naturaleza = ''): string | null {
@@ -1569,7 +1569,7 @@ function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: 
     delete quienActua.trampaDisparada;
     return castigoRestriccion(p, nivel);
   }
-  if (!mantener && !reaccion && id !== ID_ESQUIVA && id !== ID_BLOQUEO) {
+  if (!mantener && id !== ID_ESQUIVA && id !== ID_BLOQUEO) {
     // Una invocación actúa con las acciones de su invocador (tecnicas-invocaciones.md).
     const m = gastarAccion(quienActua);
     if (m) throw new ErrorHerramienta(m);

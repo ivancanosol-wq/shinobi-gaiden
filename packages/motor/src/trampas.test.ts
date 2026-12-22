@@ -44,7 +44,7 @@ describe("trampas", () => {
     if ("trampa" in r) expect(r.trampa.sigilo).toBeGreaterThan(10);
     const s = colocarTrampa(c, "Shikaku", { x: 0, y: 12, carga: "kit", lleva: "Kunai", activacion: "distancia" });
     expect(s).toMatchObject({ trampa: { id: 2, desde: 2 } });
-    expect(buscarParticipante(c, "Shikaku")!.acciones).toBe(2);
+    expect(buscarParticipante(c, "Shikaku")!.acciones).toBe(3);
     expect(colocarTrampa(c, "Shikaku", { x: 0, y: 14, carga: "kit", lleva: "Kunai", activacion: "pisar", preparada: true })).toMatchObject({ motivo: expect.stringMatching(/antes de que nadie actúe/) });
     expect(trampaDescubierta(c, 2)).toMatch(/se pierde/);
     expect(c.trampas).toHaveLength(1);

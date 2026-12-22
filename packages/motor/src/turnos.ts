@@ -152,7 +152,7 @@ export interface LuchadorPanel {
   aspecto: string;
   /** extra: acciones de más por el crítico de iniciativa (ya sumadas en max). */
   acciones?: { usadas: number; max: number; extra?: number };
-  /** Acciones de movimiento: moverse, esquivar, bloquear y chocar (Ivan, 22-12-2026). */
+  /** Acciones de movimiento: moverse, esquivar y bloquear (Ivan, 22-12-2026). */
   movimiento?: { usadas: number; max: number };
   /** Esquiva, Bloqueo, Postura Defensiva… */
   defensas: string[];
@@ -222,7 +222,7 @@ export interface PanelCombate {
   /** Quién ganó la iniciativa. */
   empieza?: string;
   /** Por qué no puede bloquear ni chocar (null: puede). La esquiva va con cada ataque. */
-  defensa?: Record<Exclude<DefensaActiva, "esquiva">, string | null>;
+  defensa?: { bloqueo: string | null };
   /** Lo que ya ha elegido este turno en las ventanas. */
   plan?: PlanPJ;
   /** Ataques que esperan la reacción del PJ. */
@@ -293,11 +293,10 @@ function areaDe(c: Combate, x: Pendiente): { area?: { x: number; y: number; radi
 const enfriando = (p: Participante, id: string, activa: boolean, nombre: string) => (!activa && p.cooldowns[id] ? `${nombre} está en cooldown.` : null);
 const sinEsquiva = (p: Participante, t: TecnicaLanzada) => motivoSinDefensa(p, "esquiva", t) ?? enfriando(p, ID_ESQUIVA, !!p.esquiva, "La Esquiva");
 
-/** Con qué puede defenderse el PJ ahora: el motivo si no puede, o null. */
-function defensaDelPJ(p: Participante): Record<Exclude<DefensaActiva, "esquiva">, string | null> {
+/** Por qué el PJ no puede bloquear ahora, o null. */
+function defensaDelPJ(p: Participante): { bloqueo: string | null } {
   return {
     bloqueo: motivoSinDefensa(p, "bloqueo") ?? enfriando(p, ID_BLOQUEO, !!p.bloqueo, "El Bloqueo"),
-    choque: motivoSinDefensa(p, "choque"),
   };
 }
 
