@@ -21,6 +21,11 @@ import {
   puedeLiberarse,
   centroDelArea,
   dibujoDe,
+  objetivoDe,
+  extiendeSombra,
+  franjasDeSombra,
+  sombraExtendiendose,
+  unidosPorSombra,
   radioDeArea,
 } from "./combate.js";
 
@@ -161,11 +166,16 @@ export interface MapaPanel {
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` su objetivo). */
-  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
+  /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
+  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   tu?: { x: number; y: number; porSegundo: number; segundos: number; motivo?: string; liberable?: boolean; destino?: { x: number; y: number } };
 }
+
+/** La sombra de un Nara hasta alguien, como franjas del mapa (sombras.ts). */
+const sombraEnMapa = (c: Combate, nara: Participante, obj: Participante, t?: TecnicaLanzada): MapaPanel["areas"] =>
+  franjasDeSombra(c, nara, obj, t).map((puntos) => ({ nombre: t?.nombre ?? "Kagemane No Jutsu", x: nara.pos!.x, y: nara.pos!.y, radio: 0, rival: !delBandoPJ(c, nara), sombra: true, puntos }));
 
 /** Técnicas de área pendientes (con su centro) y zonas que van con alguien (Tentai Kage). */
 function areasDelMapa(c: Combate): MapaPanel["areas"] {
@@ -174,12 +184,22 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     const a = buscarParticipante(c, p.atacante);
     if (p.oculto && !p.resueltoContra.length) continue;
     // Quien no está a la vista no deja ver de dónde sale.
+    if (a?.pos && extiendeSombra(p.tecnica)) {
+      const obj = objetivoDe(c, a, p.resueltoContra);
+      if (obj && !a.inadvertido?.posicion && obj.enSombraDe !== a.nombre) res.push(...sombraEnMapa(c, a, obj, p.tecnica));
+      continue;
+    }
     const forma = a && !a.inadvertido?.posicion ? dibujoDe(c, a, p.tecnica, p.resueltoContra) : null;
     if (a?.pos && forma) res.push({ nombre: p.tecnica.nombre, x: a.pos.x, y: a.pos.y, radio: 0, rival: !delBandoPJ(c, a), ...forma });
     const radio = radioDeArea(p.tecnica);
     const centro = a && radio > 0 ? centroDelArea(c, a, p.tecnica, p.resueltoContra) : null;
     if (a && centro) res.push({ nombre: p.tecnica.nombre, x: centro.x, y: centro.y, radio, rival: !delBandoPJ(c, a) });
   }
+  for (const a of c.participantes) {
+    const s = a.inadvertido?.posicion ? null : sombraExtendiendose(c, a);
+    if (s) res.push(...sombraEnMapa(c, a, s.obj, s.t));
+  }
+  for (const { nara, obj } of unidosPorSombra(c)) if (!nara.inadvertido?.posicion) res.push(...sombraEnMapa(c, nara, obj));
   for (const s of c.suelos ?? []) {
     const a = buscarParticipante(c, s.de);
     if (a) res.push({ nombre: s.tecnica, x: s.x, y: s.y, radio: s.radio, rival: !delBandoPJ(c, a) });

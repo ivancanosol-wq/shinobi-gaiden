@@ -48,6 +48,7 @@ import {
   gastarHide,
   tirarEmboscada,
   tirarIniciativa,
+  unirSombra,
   accionSenjutsu,
   type AccionSenjutsu,
   type ModoSennin,
@@ -591,6 +592,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if (r.gana === 'atacante') o.atrapado += 1;
       else if (liberandose) liberar(o);
       else o.atrapado = 0;
+      if (d.tipo === 'control_fisico') unirSombra(a, o, r.gana === 'atacante');
       // Si el jugador eligió en el mapa a dónde iría al liberarse, el motor lo mueve ahora.
       const alSoltarse = r.gana !== 'atacante' && liberandose ? alLiberarse(c, o) : null;
       // Gyakuten No Kagami (Ivan, 18-12-2026): si se libra de una ilusión, puede devolverla.

@@ -154,7 +154,7 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
             y2={Y(s.hasta.y)}
             stroke="#1E1A16"
             strokeOpacity={0.3}
-            strokeWidth={Math.max(s.ancho, 0.3)}
+            strokeWidth={Math.max(s.ancho, 0.3) * 2} // `ancho` es a cada lado, como lo mide el motor
             strokeLinecap="round"
           />
         ))}
@@ -165,8 +165,9 @@ export function MapaCombate({ mapa, destino, onToque }: { mapa: MapaPanel; desti
           <Polygon
             key={`a${i}`}
             points={a.puntos.map((p) => `${p.x},${Y(p.y)}`).join(' ')}
-            fill={a.rival ? colores.error : paleta.acento}
-            fillOpacity={0.12}
+            // La sombra del Kagemane, oscura; el borde dice de quién es (Ivan, 22-12-2026).
+            fill={a.sombra ? '#1E1A16' : a.rival ? colores.error : paleta.acento}
+            fillOpacity={a.sombra ? 0.6 : 0.12}
             stroke={a.rival ? colores.error : paleta.acento}
             strokeWidth={k * 0.12}
             strokeLinejoin="round"
