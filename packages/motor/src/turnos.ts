@@ -32,6 +32,7 @@ import {
   dispararCargas,
   serpientesDelTurno,
   clonesDelTurno,
+  murcielagosDelTurno,
   CLON_CORROSIVO,
   esOfensivaDeBabosa,
   nombreDeBaba,
@@ -144,6 +145,8 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   avisos.push(...serpientesDelTurno(c, respuesta));
   // Iryo Kage Bushin: los clones que siguen en pie.
   avisos.push(...clonesDelTurno(c, respuesta));
+  // Yogyuu: los murciélagos que quedan.
+  avisos.push(...murcielagosDelTurno(c, respuesta));
   c.ultimoCierre = { turno, avisos };
   const muertePJ = !!pj && avisos.some((a) => (a.startsWith(`${pj.nombre} estaba a 0 PV`) && /muere/.test(a)) || a.startsWith(`${pj.nombre} muere por paro`));
   return { turno, avisos, fin: motivoFin(c), muertePJ };

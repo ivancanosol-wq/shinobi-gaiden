@@ -40,6 +40,8 @@ export const DAÑO_DE_MANTENIDA = ["INSE201E", "INSE203E", "INSE303E", "INBA301E
  * - «[CCK/2] por mordisco + veneno [MCCKx1] por turno» (Sen'Eijashu): el de cada mordisco.
  * - Serpientes y babosas (Ivan, 22-12-2026): Hachi Hebi, Yamata, Iryo Kage Bushin, Sansei Ame, Jūyōna
  *   Kenshutsu, Fushoku-Sei y Mugon No Namekuji (sapos-serpientes.ts y babas.ts).
+ * - Murciélagos, gatos, lobos y oso (Ivan, 22-12-2026): Yogyuu, Kyūketsu Kōmori, Ninpō: Shuryō, Magen:
+ *   Jinrō y Kuma Kutsemono (murcielagos.ts, cascabeles.ts, babas.ts y oso-fantasma.ts).
  * Si su texto dice que vale la mitad en un choque, se añade. Lo aplica sapos-serpientes.ts.
  * Las demás (varios ataques, veneno, condiciones) no se leen: hay que decidirlas una a una.
  */
@@ -66,6 +68,16 @@ export function efectoDeLineaDeDaño(textoTecnica: string): string {
   if (corroe && /corroe/.test(textoTecnica)) return `${corroe[1]} de Daño - ${corroe[1]} de corrosión el turno siguiente`;
   const gas = new RegExp(`^${F} por turno$`, "i").exec(linea);
   if (gas && /quien la respire debe extraer la toxina/i.test(textoTecnica)) return `${gas[1]} de toxina por turno a quien la respire`;
+  const bocado = new RegExp(`^${F} por mordisco$`, "i").exec(linea);
+  if (bocado) return `${bocado[1]} de Daño`;
+  const chupa = new RegExp(`^${F} · cura al invocador la mitad del daño causado$`, "i").exec(linea);
+  if (chupa) return `${chupa[1]} de Daño - la mitad cura al invocador`;
+  const cepo = new RegExp(`^${F} \\+ ${F} por turno\\. Se libera con FUE ≥ el CCK del usuario −10; cada turno atrapado \\+10 al usuario$`, "i").exec(linea);
+  if (cepo) return `${cepo[1]} de dentellada al pisar - ${cepo[2]} de ponzoña por turno al pisar`;
+  const pesadilla = new RegExp(`^${F} de Vida y ${F} de Chakra$`, "i").exec(linea);
+  if (pesadilla) return `${pesadilla[1]} de Vida perdida en la ilusión - ${pesadilla[2]} de Chakra perdido en la ilusión`;
+  const oso = new RegExp(`^zarpazo ${F} \\+ ${F} por turno durante 5 turnos · mordisco ${F}$`, "i").exec(linea);
+  if (oso) return `${oso[1]} de zarpazo - ${oso[2]} de desgarro por turno - ${oso[3]} de mordisco`;
   const cada = new RegExp(`^${F} por proyectil$`, "i").exec(linea);
   if (cada) return `${cada[1]} de Daño`;
   const paro = new RegExp(`^${F}\\. Si impacta en herida abierta, paraliza al objetivo .* muere por paro cardíaco al tercer turno$`, "i").exec(linea);
