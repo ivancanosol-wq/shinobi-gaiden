@@ -169,7 +169,7 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 ### 6.4 Reglas de diseño que ya están fijadas
 - Un animal = un árbol de invocación. Solo un pacto a la vez, y es permanente. Solo lo enseña su titular.
 - Las técnicas Senpō (Modo Sennin) **no** van en las invocaciones: están en `tecnicas-senjutsu.md`.
-- Los bosses no acuden por capricho y pueden irse; tienen ficha propia y gastan el chakra del invocador.
+- Los bosses no acuden por capricho y pueden irse; tienen ficha propia, con su Vida, sus acciones y su Chakra (Ivan, 21-12-2026).
 - El jugador narra solo a su PJ; Claude narra el mundo, los NPC y los resultados.
 - **Redacción de las normas:** solo se escribe lo que existe. Si algo no existe en el juego (una regla, un objeto, un rasgo), no se menciona ni se explica que no existe. Esto vale para todos los documentos.
 
@@ -243,7 +243,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 15 de diciembre (motor, bonos de Daño):** los bonos de Daño a otras técnicas (Katon, Doton, Fuuton, del Clan, todos los jutsus, de Aliados, próximas 3 ofensivas, cuerpo a cuerpo, del campo) y la marca de «Daño Adicional Recibido» los aplica el motor (normas 14; `aliados` en `usar_tecnica` y `tecnica_npc`). Duraciones (Ivan, 15-12-2026): Kaiki 6 turnos, jalea real 3, «Daño al Doton» de los Kazan desde Kaisekifū hasta el final del combate.
 
-**Decisión del 14 de diciembre (motor):** las invocaciones van por el motor en combate (`tecnicas-invocaciones.md`, reglas generales; guía de combate de las normas): las normales con la tabla de su familia y los atributos del invocador, los jefes con su ficha; sus técnicas gastan las acciones y el Chakra del invocador. Las mejoras de la rama 1 que suman a la invocación se pagan al invocarla; las de desbloqueo de tamaño, no.
+**Decisión del 14 de diciembre (motor):** las invocaciones van por el motor en combate (`tecnicas-invocaciones.md`, reglas generales; guía de combate de las normas): las normales con la tabla de su familia y los atributos del invocador, los jefes con su ficha; las técnicas de las normales gastan las acciones y el Chakra del invocador y las de los jefes, los suyos (Ivan, 21-12-2026). Las mejoras de la rama 1 que suman a la invocación se pagan al invocarla; las de desbloqueo de tamaño, no.
 
 **Decisión del 13 de diciembre (prompt del narrador):** primero cómo narrar (normas 1.10 y 1.11); la sección 4 solo al empezar una escena; la tabla de orígenes (5.4) con `leer_norma`; los últimos 20 mensajes en vez de 40 (normas 1.2).
 
@@ -275,6 +275,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 21 de diciembre (Chi No Meiyaku / Kuroyuketsu):** por el motor (normas 20): drenaje y Vida por Sangrado; sello de sangre tras un turno de concentración, hasta curar el Sangrado.
 **Decisión del 21 de diciembre (Empuje):** contra algo sólido se para y hace de daño los metros que faltaban (normas 14).
 
+**Decisión del 22 de diciembre (Rango del texto):** el motor aplica el Rango, el Radio y la forma (área, cono, línea) que solo dice la descripción de la técnica (normas 13.11 y 20; tabla en `packages/motor/src/alcances.ts`).
 **Decisión del 22 de diciembre (salamandra, tortuga y mono):** nueve técnicas por el motor (normas 20): armas de veneno forjadas, Enjō ciega con un 20 en 1d20, Tsume, Hadae y las líneas «Daño:» simples.
 **Decisión del 21 de diciembre (Gamaguchi Shibari):** por el motor (normas 20): carne de 10 m que daña, frena y encierra al cuarto turno; se rompe con ofensivas.
 

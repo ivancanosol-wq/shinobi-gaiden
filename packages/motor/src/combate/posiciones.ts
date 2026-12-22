@@ -36,6 +36,7 @@
  */
 import type { EfectoCalculado } from "../pasivas.js";
 import type { Combate, MomentoEscena, Participante, TecnicaLanzada } from "./base.js";
+import { radioDeArea } from "./ataque.js";
 import { SIN_MOVERSE } from "./pactos.js";
 import { abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { ajustarEscena } from "./medidores.js";
@@ -542,7 +543,7 @@ export function motivoRequisito(p: Participante, requisito: string | undefined, 
 // ---------------------------------------------------------------------------
 
 /** Técnicas con su propia distancia para usarse (cuerpo a cuerpo con carga). */
-const DISTANCIA_MAXIMA: Record<string, number> = { YOTS202E: 10 };
+const DISTANCIA_MAXIMA: Record<string, number> = { YOTS202E: 10, YOTS301E: 10, YOTS302E: 3, JINS202E: 5, TAJU203E: 20 };
 /** Cuerpo a cuerpo: a 2 m o menos (decisión mía). */
 export const ALCANCE_CUERPO = 2;
 
@@ -592,7 +593,11 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   // Las sombras Nara no se cortan (Ivan, 22-12-2026): rodean el obstáculo, o se unen a su sombra si la echa y siguen.
   const rodeo = nara && o ? rodeoDeSombra(c, atq.pos, obj.pos, o) : 0;
   const hasta = nara ? redondo((distanciaASombra(c, atq.pos, obj) ?? pos.distancia) + rodeo) : pos.distancia;
-  if (r > 0 && hasta > r) return `${t.nombre} no alcanza a ${obj.nombre}: ${nara ? `su sombra está a ${hasta}${rodeo ? ` rodeando ${o!.nombre}` : ""}` : `está a ${hasta}`} metros y su Rango es de ${r}${korin ? ` (con Kōrin desde la ${korin.sombra})` : ""}.`;
+  // Un área llega a su centro (`centro`, o el primer objetivo) con su Rango y, desde ahí, a quien pille su Radio.
+  const primero = (c.pendientes ?? []).find((p) => p.tecnica === t)?.resueltoContra[0];
+  const centro = t.centro ?? (primero && primero !== obj.nombre ? buscarParticipante(c, primero)?.pos : null);
+  const caida = !t.centroUsuario && radioDeArea(t) > 0 && !!centro && distanciaEntre(atq.pos, centro) <= r + 0.05;
+  if (r > 0 && hasta > r && !caida) return `${t.nombre} no alcanza a ${obj.nombre}: ${nara ? `su sombra está a ${hasta}${rodeo ? ` rodeando ${o!.nombre}` : ""}` : `está a ${hasta}`} metros y su Rango es de ${r}${korin ? ` (con Kōrin desde la ${korin.sombra})` : ""}.`;
   if (o && !nara) return `${t.nombre} no llega a ${obj.nombre}: ${o.nombre} se interpone en la línea.`;
   return null;
 }

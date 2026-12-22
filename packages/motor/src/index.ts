@@ -14,6 +14,7 @@ export * from "./nombre.js";
 export * from "./pasivas.js";
 export * from "./combate.js";
 export * from "./lecturas.js";
+export * from "./alcances.js";
 export * from "./cortes.js";
 export * from "./aprendizaje.js";
 export * from "./sueltas.js";

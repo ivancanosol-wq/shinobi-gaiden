@@ -8,6 +8,7 @@
  * su coste en los documentos y el motor aplica las pasivas (decisión del
  * usuario, 8-12-2026: «las técnicas pasivas, que vayan por motor»).
  */
+import { conAlcance } from "./alcances.js";
 import { lecturaDe } from "./lecturas.js";
 import { modificador } from "./atributos.js";
 import { costePorUnidad } from "./unidades.js";
@@ -550,7 +551,7 @@ export interface UsoTecnica {
  * los números del usuario, sumando los del mismo tipo.
  */
 export function usoDeTecnica(
-  tecnica: { datos: DatosTecnica; efecto: string; tecnica?: { id: string } },
+  tecnica: { datos: DatosTecnica; efecto: string; tecnica?: { id: string }; variante?: string },
   mejoras: MejoraTecnica[],
   modo: "activar" | "mantener",
   atr: Atr,
@@ -574,7 +575,10 @@ export function usoDeTecnica(
   const base = id === "INTO002R" ? tecnica.efecto.replace(/^\+(?=\[)/, "") : tecnica.efecto;
   // En una mejora, «+[X] de Daño» suma a la técnica.
   const suman = mejoras.map((m) => efectosDe(m.efecto.trim().replace(/^\+(?=\[)/, ""), atr, nivel));
-  const propios = dañoOResistencia(sumarEfectos([efectosDe(base, atr, nivel), ...suman].map((x) => lecturaDe(id, x))));
+  const deBase = efectosDe(base, atr, nivel);
+  const sumados = sumarEfectos([deBase, ...suman].map((x) => lecturaDe(id, x)));
+  // El Rango y el Radio que solo dice su texto (alcances.ts).
+  const propios = dañoOResistencia(conAlcance(id, tecnica.variante, deBase, sumados, (f) => calcularFormula(f, atr)));
   const efectos = [...propios, ...efectoElemental(tecnica.datos.naturaleza, propios, atr)];
   return { ...coste, nivel, efectos };
 }

@@ -21,7 +21,7 @@ import { conHadae, golpeDePactos } from "./pactos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { babosaPara } from "./babosas.js";
 import { atacarClon, objetivoClon } from "./clones.js";
-import { caparazon, distanciaEntre, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
+import { caparazon, distanciaEntre, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
@@ -464,7 +464,7 @@ export const RADIO_DE_AREA = /^de radio( central| al impactar| de area|\/rango)?
  */
 export function radioDeArea(t: TecnicaLanzada): number {
   if (t.id === "NARA103E" && t.centro && !t.centroUsuario) return valorDe(t.efectos, /^de radio a distancia$/);
-  return valorDe(t.efectos, RADIO_DE_AREA);
+  return t.forma ? 0 : valorDe(t.efectos, RADIO_DE_AREA);
 }
 
 /** Áreas que salen del usuario: lo dice su texto (Ivan, 20-12-2026). */
@@ -476,8 +476,32 @@ export function centroDelArea(c: Combate, a: Participante, t: TecnicaLanzada, re
   if (t.centro) return t.centro;
   return resueltos.length ? (buscarParticipante(c, resueltos[0]!)?.pos ?? null) : null;
 }
+/** Cono o línea: desde el usuario hacia el centro que dio el narrador o el primer objetivo. */
+function fueraDeLaForma(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada, resueltos: string[]): string | null {
+  if (!a.pos || !o.pos) return null;
+  const d = distanciaEntre(a.pos, o.pos);
+  // El largo es su Rango, que mira noLlega; si solo tiene Radio, el largo es ese Radio.
+  const largo = rangoDe(t) > 0 ? 0 : valorDe(t.efectos, RADIO_DE_AREA);
+  if (largo > 0 && d > largo + 0.05) return `${o.nombre} está a ${Math.round(d * 10) / 10} m y ${t.nombre} llega a ${largo} m.`;
+  const hacia = t.centro ?? (resueltos.length ? buscarParticipante(c, resueltos[0]!)?.pos : null);
+  if (!hacia || d < 0.5) return null;
+  const l = distanciaEntre(a.pos, hacia);
+  if (l < 0.1) return null;
+  const u = { x: (hacia.x - a.pos.x) / l, y: (hacia.y - a.pos.y) / l };
+  const v = { x: o.pos.x - a.pos.x, y: o.pos.y - a.pos.y };
+  const delante = u.x * v.x + u.y * v.y;
+  const aparte = Math.abs(u.x * v.y - u.y * v.x);
+  if (t.forma!.linea) {
+    if (delante > 0 && aparte <= t.forma!.linea / 2 + 0.05) return null;
+    return `${o.nombre} no está en la línea de ${t.nombre} (${t.forma!.linea} m de ancho).`;
+  }
+  const grados = (Math.atan2(aparte, delante) * 180) / Math.PI;
+  return grados <= t.forma!.cono! / 2 + 0.5 ? null : `${o.nombre} está fuera del cono de ${t.nombre} (${t.forma!.cono}°).`;
+}
+
 function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada | null | undefined, resueltos: string[]): string | null {
   if (!t || !o.pos || resueltos.includes(o.nombre)) return null;
+  if (t.forma) return fueraDeLaForma(c, a, o, t, resueltos);
   const radio = radioDeArea(t);
   if (radio <= 0) return null;
   const centro = centroDelArea(c, a, t, resueltos);
@@ -500,12 +524,16 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   // Enkaku Enshū No Jin: el centro en el extremo de la sombra del Kagemane, dentro de su Rango.
   if (t.id === "NARA103E") return centroEnkaku(c, p, t, centro);
   const radio = valorDe(t.efectos, RADIO_DE_AREA) || (suelo?.radio ?? 0);
-  if (radio <= 0) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  if (radio <= 0 && !t.forma) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
   const q = m ? null : buscarParticipante(c, centro.trim());
   const punto = m ? { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) } : q?.pos;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
+  if (t.forma) {
+    t.centro = { x: punto.x, y: punto.y };
+    return { resumen: `${t.nombre} va en ${t.forma.linea ? "línea" : "cono"} hacia (${punto.x}, ${punto.y}).` };
+  }
   const alcance = valorDe(t.efectos, /^de (rango|alcance)$/);
   if (alcance > 0 && p.pos && distanciaEntre(p.pos, punto) > alcance + 0.05) {
     return { motivo: `${t.nombre} llega a ${alcance} m y ese centro está a ${Math.round(distanciaEntre(p.pos, punto) * 10) / 10} m de ${p.nombre}.` };
