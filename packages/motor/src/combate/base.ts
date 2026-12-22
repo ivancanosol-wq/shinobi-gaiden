@@ -152,6 +152,8 @@ export interface Participante {
   escapado?: boolean;
   /** Turnos que lleva atrapado (normas 13.8: +10 por turno al liberarse). */
   atrapado: number;
+  /** Nara cuya sombra lo tiene atrapado (sombras.ts): el mapa la enseña mientras mantenga el Kagemane. */
+  enSombraDe?: string;
   /** Ya ha regenerado Chakra por Tenketsu este turno (normas 14: una vez por turno). */
   regenerado?: boolean;
   /** Virtudes y defectos que cambian números en combate (normas 7). */

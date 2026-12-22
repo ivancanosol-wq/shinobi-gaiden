@@ -252,6 +252,7 @@ export function quitarEfecto(p: Participante, e: EfectoActivo): void {
 export function liberar(p: Participante): boolean {
   quitarTorpeza(p);
   const antes = p.efectos.length;
+  delete p.enSombraDe;
   p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización" && e.nombre !== "Abrazo");
   p.atrapado = 0;
   return p.efectos.length < antes;
@@ -551,10 +552,14 @@ function fueraDeLaForma(c: Combate, a: Participante, o: Participante, t: Tecnica
 
 /** Hacia dónde va lo que aún no se ha resuelto: su centro, su primer objetivo o el único rival posible. */
 function destinoDe(c: Combate, a: Participante, t: TecnicaLanzada, resueltos: string[]): { x: number; y: number } | null {
-  if (t.centro) return t.centro;
-  if (resueltos.length) return buscarParticipante(c, resueltos[0]!)?.pos ?? null;
+  return t.centro ?? objetivoDe(c, a, resueltos)?.pos ?? null;
+}
+
+/** A quién va: su primer objetivo o, sin resolver, el único rival posible. */
+export function objetivoDe(c: Combate, a: Participante, resueltos: string[]): Participante | null {
+  if (resueltos.length) return buscarParticipante(c, resueltos[0]!) ?? null;
   const rivales = c.participantes.filter((p) => p.pos && !p.escapado && !estaInconsciente(p) && delBandoPJ(c, p) !== delBandoPJ(c, a));
-  return rivales.length === 1 ? rivales[0]!.pos! : null;
+  return rivales.length === 1 ? rivales[0]! : null;
 }
 
 /** Proyectiles y lo que se lanza en recta contra alguien: ni áreas, ni golpes de cerca, ni ilusiones o sombras (Yin). */

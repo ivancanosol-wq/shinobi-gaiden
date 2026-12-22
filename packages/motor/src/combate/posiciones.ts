@@ -153,11 +153,25 @@ export function sombraEn(c: Combate, p: Punto, sinLaDe?: string): string | null 
   return delSol ? `sombra de ${delSol.de}` : null;
 }
 
+/** Dentro de una sombra del terreno (marcada o de un obstáculo), sin contar la de los cuerpos. */
+export const enSombraDelTerreno = (c: Combate, p: Punto): boolean =>
+  (c.mapa?.elementos ?? []).some((e) => e.tipo === "sombra" && dentroDe(p, e)) || sombrasDelSol(c).some((s) => !s.cuerpo && aSegmento(p, s.desde, s.hasta) <= s.ancho);
+
 /** Kagemane: la distancia hasta la sombra del objetivo (o sus pies si no tiene). */
 export function distanciaASombra(c: Combate, desde: Punto, obj: Participante): number | null {
   if (!obj.pos) return null;
   const s = sombrasDelSol(c).find((x) => x.cuerpo === obj.nombre);
   return redondo(s ? Math.max(0, aSegmento(desde, s.desde, s.hasta) - s.ancho) : distanciaEntre(desde, obj.pos));
+}
+
+/** El punto de la sombra del objetivo más cercano (o sus pies si no tiene). */
+export function extremoDeSombra(c: Combate, desde: Punto, obj: Participante): Punto {
+  const s = sombrasDelSol(c).find((x) => x.cuerpo === obj.nombre);
+  if (!s) return obj.pos!;
+  const v = { x: s.hasta.x - s.desde.x, y: s.hasta.y - s.desde.y };
+  const l = v.x * v.x + v.y * v.y;
+  const k = l ? Math.max(0, Math.min(1, ((desde.x - s.desde.x) * v.x + (desde.y - s.desde.y) * v.y) / l)) : 0;
+  return { x: s.desde.x + v.x * k, y: s.desde.y + v.y * k };
 }
 
 /** El obstáculo que corta la línea recta entre dos puntos (sin contar el que tenga a uno de ellos dentro o encima, ni los que quedan por debajo de la línea). */
@@ -614,7 +628,7 @@ export const rangoDe = (t: TecnicaLanzada): number => valorDe(t.efectos, /^de (r
 const esCuerpoACuerpo = (t: TecnicaLanzada) => /taijutsu/.test(normal(t.naturaleza)) || t.arma === "empuñada";
 
 /** Kōrin (NARA001R): si el Nara empieza en una sombra, su Rango se suma al del Kagemane y sus derivados. */
-function rangoKorin(c: Combate, atq: Participante, t: TecnicaLanzada): { valor: number; sombra: string } | null {
+export function rangoKorin(c: Combate, atq: Participante, t: TecnicaLanzada): { valor: number; sombra: string } | null {
   if (!t.id.startsWith("NARA") || t.id === "NARA001R" || !atq.korin || atq.korin.turno !== c.turno || !atq.pos) return null;
   const s = sombraEn(c, atq.pos, atq.nombre);
   return s ? { valor: atq.korin.rango, sombra: s } : null;
@@ -625,17 +639,21 @@ function rangoKorin(c: Combate, atq: Participante, t: TecnicaLanzada): { valor: 
  * echa sombra, se une a ella y sigue recto: 0. Si no, va por su lado más corto, pegada a él (decisión mía).
  */
 export function rodeoDeSombra(c: Combate, a: Punto, b: Punto, o: ElementoMapa): number {
-  if (sombrasDelSol(c).some((x) => !x.cuerpo && x.de === o.nombre)) return 0;
-  if ((c.mapa?.elementos ?? []).some((e) => e.tipo === "sombra" && dentroDe(o, e, anchoDe(o)))) return 0;
+  const w = puntoDeRodeo(c, a, b, o);
+  return w ? redondo(Math.max(0, distanciaEntre(a, w) + distanciaEntre(w, b) - distanciaEntre(a, b))) : 0;
+}
+
+/** Por dónde dobla la sombra al rodear un obstáculo, o null si sigue recta. */
+export function puntoDeRodeo(c: Combate, a: Punto, b: Punto, o: ElementoMapa): Punto | null {
+  if (sombrasDelSol(c).some((x) => !x.cuerpo && x.de === o.nombre)) return null;
+  if ((c.mapa?.elementos ?? []).some((e) => e.tipo === "sombra" && dentroDe(o, e, anchoDe(o)))) return null;
   const d = distanciaEntre(a, b);
-  if (d < 0.5) return 0;
+  if (d < 0.5) return null;
   const n = { x: -(b.y - a.y) / d, y: (b.x - a.x) / d };
   const lado = anchoDe(o) + 0.5;
-  const rodear = (k: number) => {
-    const w = { x: o.x + n.x * lado * k, y: o.y + n.y * lado * k };
-    return distanciaEntre(a, w) + distanciaEntre(w, b);
-  };
-  return redondo(Math.max(0, Math.min(rodear(1), rodear(-1)) - d));
+  const por = (k: number) => ({ x: o.x + n.x * lado * k, y: o.y + n.y * lado * k });
+  const metros = (w: Punto) => distanciaEntre(a, w) + distanciaEntre(w, b);
+  return metros(por(1)) <= metros(por(-1)) ? por(1) : por(-1);
 }
 
 /** Golpes que no dicen «Taijutsu» (alcances.ts). */

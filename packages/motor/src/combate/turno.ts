@@ -1,4 +1,5 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { unidosPorSombra } from "./sombras.js";
 import { trampasAlFinal } from "./trampas.js";
 import { sinSuCausa } from "./sangre.js";
 import { suelosAlFinal } from "./suelos.js";
@@ -68,6 +69,9 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       avisos.push(`${p.nombre} no se ha liberado del Abrazo de ${ab.tecnica} en 2 turnos: cae inconsciente por asfixia.`);
     } else avisos.push(`${p.nombre} sigue atrapado en el Abrazo de ${ab.tecnica}: ${ab.valor} turno para liberarse antes de asfixiarse.`);
   }
+  // La sombra del Kagemane suelta a quien tenía si el Nara ya no la mantiene.
+  const unidos = new Set(unidosPorSombra(c).map((u) => u.obj));
+  for (const p of c.participantes) if (p.enSombraDe && !unidos.has(p)) delete p.enSombraDe;
   delete c.movidoPJ;
   delete c.destinoPJ;
   delete c.planPJ;

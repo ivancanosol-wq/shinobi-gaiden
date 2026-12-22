@@ -18,6 +18,7 @@ import {
   motivoTaiAtari,
   delatadoPorAstros,
   fijarCentro,
+  unirSombra,
   cargarTaiAtari,
   type TecnicaLanzada,
 } from "./combate.js";
@@ -166,6 +167,39 @@ describe("posiciones y escenario", () => {
     prepararEscenario(c, { elementos: [{ nombre: "Roca", tipo: "obstaculo", x: 0, y: 5, radio: 3, altura: 2 }], sol: "este" });
     registrarTecnica(c.participantes[0]!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[11, "de Rango"]]));
     expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ receptor: "Ren" });
+  });
+
+  it("el Kagemane se dibuja como una franja: al extenderse, hasta su Rango, doblada en un obstáculo y mientras atrapa (Ivan, 22-12-2026)", () => {
+    const c = combate({ x: 0, y: 10 });
+    const s = c.participantes[0]!;
+    const r = buscarParticipante(c, "Ren")!;
+    const areas = () => panelCombate(c).mapa!.areas;
+    const lanzar = (rango: number) => {
+      c.pendientes = [];
+      s.ultima = tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[rango, "de Rango"]]);
+      s.mantenidas = [{ id: "NARA101B", nombre: "Kagemane No Jutsu", porTurno: 15, desde: c.turno }];
+    };
+    lanzar(15);
+    expect(areas()).toEqual([{ nombre: "Kagemane No Jutsu", x: 0, y: 0, radio: 0, rival: false, sombra: true, puntos: [{ x: -0.5, y: 0 }, { x: -0.5, y: 10 }, { x: 0.5, y: 10 }, { x: 0.5, y: 0 }] }]);
+    lanzar(6);
+    expect(areas()[0]!.puntos![1]).toEqual({ x: -0.5, y: 6 });
+    prepararEscenario(c, { elementos: [{ nombre: "Roca", tipo: "obstaculo", x: 0, y: 5, radio: 3 }] });
+    lanzar(20);
+    expect(areas()[0]!.puntos).toHaveLength(6);
+    // Por una sombra va con ella: la franja solo sale en lo que queda fuera.
+    prepararEscenario(c, { elementos: [{ nombre: "Toldo", tipo: "sombra", x: 0, y: 5, ancho: 4, largo: 4 }] });
+    expect(areas().map((a) => a.puntos!.map((p) => p.y))).toEqual([[0, 2.8, 2.8, 0], [7.3, 10, 10, 7.3]]);
+    // Atrapado: sigue en el mapa aunque ya no haya nada pendiente, hasta que lo suelta o deja de mantenerlo.
+    prepararEscenario(c, { elementos: [{ nombre: "Roca", tipo: "obstaculo", x: 0, y: 5, radio: 3 }] });
+    unirSombra(s, r, true);
+    expect(areas()).toHaveLength(1);
+    c.pendientes = [];
+    s.mantenidas = [{ id: "NARA101B", nombre: "Kagemane No Jutsu", porTurno: 15 }];
+    expect(areas()).toMatchObject([{ sombra: true }]);
+    s.mantenidas = [];
+    expect(areas()).toEqual([]);
+    finDeTurno(c);
+    expect(r.enSombraDe).toBeUndefined();
   });
 
   it("el Empuje aleja al golpeado y la espalda la saca el motor", () => {
