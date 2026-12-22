@@ -20,11 +20,11 @@ const EFECTO_NORMAS_14 = /sangrado|lesi[oó]n|confusi[oó]n|restricci[oó]n|par[
  * trae otro, la prueba avisa: o se enseña al motor o se añade aquí.
  */
 const LOS_APLICA_CLAUDE = new Set([
+  "metros de empuje",
   "de bloqueos máximos por turno",
   "de chakra drenado (durante el sellado)",
   "de chakra drenado por sangrado",
   "de chakra drenado por turno · la tela tiene 2 de resistencia.",
-  "de chakra por turno · −1 de fuerza durante la infección",
   "de curación realizada",
   "de daño y lesión (rayo único)",
   "de daño y lesión grave + 1 por par de brazos",

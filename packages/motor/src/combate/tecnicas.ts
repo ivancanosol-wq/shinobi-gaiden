@@ -6,6 +6,7 @@ import { repartirBabosas } from "./babosas.js";
 import { cubrirDeVeneno } from "./venenos.js";
 import { cargarBolas } from "./aceite.js";
 import { crearClones } from "./clones.js";
+import { usarForja } from "./pactos.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -227,6 +228,7 @@ export function registrarTecnica(
     ...usarRecursos(p, t, !!opciones.porTurno),
     ...aplicarDeclaradas(p, t, con),
     ...reforzarPorEspecialidades(p, t),
+    ...usarForja(p, t),
     ...sumarBonos(p, t, opciones.combate),
     ...doblarSenjutsu(p, t),
     ...darBonos(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),

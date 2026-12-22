@@ -8,6 +8,7 @@
  * su coste en los documentos y el motor aplica las pasivas (decisión del
  * usuario, 8-12-2026: «las técnicas pasivas, que vayan por motor»).
  */
+import { lecturaDe } from "./lecturas.js";
 import { modificador } from "./atributos.js";
 import { costePorUnidad } from "./unidades.js";
 
@@ -258,7 +259,7 @@ export function efectosDe(efecto: string, atr: Atr, nivel: number): EfectoCalcul
 }
 
 // «… - […]», «…, […]» (Golpe Rápido, Agarre), «… · 1 de …» y «… de Daño y [MDESx1] de …» (patrón 7: «y» con otra fórmula son dos efectos).
-const SEPARADOR_EFECTOS = /\s+-\s+|,\s+(?=\[)|\s+·\s+(?=\[|\d|[−-]\d)|\s+y\s+(?=\[)/;
+const SEPARADOR_EFECTOS = /\s+-\s+|,\s+(?=\[)|\s+·\s+(?=\[|\d|[−-]\d|[−-]\[)|\s+y\s+(?=\[)/;
 
 /**
  * Patrón 6, variantes: una línea con dos o más formas que terminan con su nombre
@@ -366,6 +367,11 @@ function efectosSueltos(efecto: string, atr: Atr, nivel: number): EfectoCalculad
       if (suelto) return compuesto({ valor: Number(suelto[1]), tipo: suelto[2]!.trim() });
       // «Lesión grave» sin número: es una Lesión crítica (normas 14).
       if (/^lesi(?:ó|o)n grave$/i.test(p)) return [{ valor: 23, tipo: "de Lesión" }];
+      // Pactos (Ivan, 22-12-2026): «−[X] de Velocidad (N turnos)» es su Reducción; «+[X] de …», ese bono.
+      // «+[X] de Daño» a secas en una técnica se deja: en las de NPC dice a qué suma en su texto.
+      const menos = /^[−-](\[[^\[\]]+\]) de (Fuerza|Destreza|Velocidad|Sigilo)(?: (\d+) turnos?)?$/i.exec(p);
+      if (menos) p = `${menos[1]} de Reducción de ${menos[2]}${menos[3] ? ` (${menos[3]} turnos)` : ""}`;
+      else if (/^\+\[/.test(p) && !/^\+\[[^\[\]]+\] de daño$/i.test(p)) p = p.slice(1);
       const m = /^\[([^\[\]]+)\]\s*(.*)$/.exec(p);
       if (!m) return [{ valor: null, tipo: calcularEfecto(p, atr) }];
       let valor = calcularFormula(m[1]!, atr);
@@ -544,7 +550,7 @@ export interface UsoTecnica {
  * los números del usuario, sumando los del mismo tipo.
  */
 export function usoDeTecnica(
-  tecnica: { datos: DatosTecnica; efecto: string },
+  tecnica: { datos: DatosTecnica; efecto: string; tecnica?: { id: string } },
   mejoras: MejoraTecnica[],
   modo: "activar" | "mantener",
   atr: Atr,
@@ -563,7 +569,12 @@ export function usoDeTecnica(
   const costeMejoras = modo === "activar" ? mejoras.reduce((s, m) => s + (leerCosteTecnica(m.coste).activacion ?? 0), 0) : 0;
   const coste = costeConPasivas(tecnica.datos, modo, arboles, Math.max(0, extra) + costeMejoras);
   if ("motivo" in coste) return coste;
-  const propios = dañoOResistencia(sumarEfectos([efectosDe(tecnica.efecto, atr, nivel), ...mejoras.map((m) => efectosDe(m.efecto, atr, nivel))]));
+  const id = tecnica.tecnica?.id;
+  // Tsume (INTO002R): su «+[X] de Daño» también es un bono (lecturas.ts).
+  const base = id === "INTO002R" ? tecnica.efecto.replace(/^\+(?=\[)/, "") : tecnica.efecto;
+  // En una mejora, «+[X] de Daño» suma a la técnica.
+  const suman = mejoras.map((m) => efectosDe(m.efecto.trim().replace(/^\+(?=\[)/, ""), atr, nivel));
+  const propios = dañoOResistencia(sumarEfectos([efectosDe(base, atr, nivel), ...suman].map((x) => lecturaDe(id, x))));
   const efectos = [...propios, ...efectoElemental(tecnica.datos.naturaleza, propios, atr)];
   return { ...coste, nivel, efectos };
 }

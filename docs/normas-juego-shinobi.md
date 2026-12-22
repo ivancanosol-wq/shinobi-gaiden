@@ -1220,6 +1220,16 @@ Decisión del 21 de diciembre (Gamaguchi Shibari, INGA203E, aprobada por Ivan): 
 
 Decisión del 22 de diciembre (Kagemane y obstáculos, Ivan): un obstáculo en medio no corta la sombra Nara: si echa sombra (tiene altura y hay sol, o está en una sombra marcada), se une a ella y sigue recto; si no, lo rodea hasta encontrar sombra o seguir, por su lado más corto, y esos metros de más cuentan para el Rango (el rodeo pegado al obstáculo es decisión de Claude).
 
+Decisión del 22 de diciembre (salamandra, tortuga y mono, aprobada por Ivan): el motor las aplica.
+- Doku Mizumi (INSA002R) y las demás «−[X] de Velocidad N turnos»: Reducción de Velocidad; «Quemadura» la alarga 1 turno.
+- Yūdokuna Tatchi (INSA003R): su Daño va a los golpes y taijutsus y, con «Veneno en armas», a las armas que cortan o clavan.
+- Doku Heiki No Sakusei (INSA202E): las armas forjadas (shuriken, kunai o senbon) se usan con `objetos` antes que las del inventario y no gastan munición. Cada una suma su Daño; la que llega al cuerpo deja su veneno por turno 3 turnos y no deja moverse hasta el final del turno siguiente, aunque sí atacar.
+- Enjō Nōryoku (INSA203E): suma a la siguiente técnica de veneno, una vez. Si es una nube o lluvia (Doku Mizumi, Doku Bunshin, Doku Ame) y llega, ciega siempre. Si es un arma o un golpe que hace daño, el motor tira 1d20 y ciega con un 20, sea del PJ o de un NPC. Cegado: 10 de Reducción de Visión hasta el final del turno siguiente.
+- Tsume (INTO002R): Daño a golpes y taijutsus; cada zarpazo que llega quita Velocidad y, con «Poro abierto», hace Sangrado; se renuevan, no se suman.
+- Hadae (INTO003R): lo que corta o clava no le hace nada; el resto del daño baja un 25 %, o un 35 % si sus Escamas dan más de [MCCKx5] de Resistencia (30 % y 40 % con «Reducción mayor»).
+- Kame Tsufu (INTO202E): un solo golpe con todo su Daño. Kame Hasami (INTO203E): el mordido no puede moverse, pero sí atacar. Kongōnyoi (INMO001R): su Daño va a los golpes empuñados, no a los arrojados.
+- El Daño escrito en la línea «Daño:» de una invocación, si es simple y la técnica no se mantiene, también lo aplica el motor. Las mejoras «+[X] de Daño» de las invocaciones suman.
+
 Decisión del 20 de diciembre (mapa del combate, 13.11): el panel de combate enseña el mapa (posiciones, terreno, sombras del sol, tus trampas y las vistas; los rivales ocultos no salen) y el jugador mueve a su PJ tocándolo, dentro de su alcance del turno.
 
 Decisión del 19 de diciembre (motor, técnicas que dejan quieto, 13.11): el motor no deja moverse a quien mantiene una técnica que lo exige ni, el resto del turno, a quien usa una que pide estar quieto; Kakuremino se deshace al moverse.

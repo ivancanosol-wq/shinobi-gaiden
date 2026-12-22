@@ -11,7 +11,8 @@ import { ID_POSTURA, type Combate, type EfectoActivo, type Participante, type Ta
 import { UMBRAL } from "./comparativas.js";
 import { dañoDe, prepararEscena, resistenciaDe } from "./medidores.js";
 import { velocidadEnVuelo } from "./posiciones.js";
-import { elementoLanzada } from "./resistencias.js";
+import { elementoLanzada, modoArmaDe } from "./resistencias.js";
+import { esDeVeneno, tatchiEnArmas } from "./pactos.js";
 import { formulaDe, registrarTecnica, reglasDe } from "./tecnicas.js";
 // ---------------------------------------------------------------------------
 // Preparar el combate
@@ -367,7 +368,7 @@ export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valor
  * - «campo»: a todos los que luchan, los turnos que diga la técnica (Shakufu).
  * Solo suma a técnicas que hacen daño; con «resiste», también (o solo) Resistencia a las que defienden.
  */
-export type ClaseBono = "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "todos" | "ofensivas" | "clan";
+export type ClaseBono = "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "todos" | "ofensivas" | "clan" | "bastón" | "veneno";
 export type ParaBono = "propio" | "aliados" | "quien" | "campo";
 export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?: number; resiste?: "tambien" | "solo" }[] = [
   { re: /^de dano (a taijutsu( y golpes blancos)?|a golpes? (blancos|basicos?)( y taijutsus)?)$/, a: "taijutsu", para: "propio" },
@@ -387,6 +388,9 @@ export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; t
   { re: /^de resistencia en defensas jiton$/, a: "clan", para: "propio", resiste: "solo" },
   { re: /^de dano de aliados$/, a: "todos", para: "aliados" },
   { re: /^de dano en las proximas \d+ ofensivas$/, a: "ofensivas", para: "aliados" },
+  // Henge: Kongōnyoi (INMO001R): los golpes con el bastón que empuña. Enjō Nōryoku (INSA203E): la siguiente técnica de veneno del turno.
+  { re: /^de dano del baston$/, a: "bastón", para: "propio" },
+  { re: /^de dano extra$/, a: "veneno", para: "propio", usos: 1, turnos: 1 },
   // Aceite de las salamandras: el Katon que se combina con él este turno sube su daño (una vez).
   { re: /^de dano extra al combinar con katon$/, a: "katon", para: "aliados", usos: 1, turnos: 1 },
 ];
@@ -403,7 +407,7 @@ export const DURACION_BONO: Record<string, number> = {
 };
 
 /** ¿Suma el bono a esta técnica? `de` es la técnica que lo da (para «del Clan»: mismo prefijo de ID). */
-export function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string): boolean {
+export function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string, p?: Participante): boolean {
   const n = normal(t.naturaleza);
   const el = elementoLanzada(t);
   switch (a) {
@@ -417,6 +421,10 @@ export function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string): boolean
     case "doton":
     case "fuuton":
       return el.includes(a);
+    case "bastón":
+      return modoArmaDe(t) === "empuñada";
+    case "veneno":
+      return !!p && esDeVeneno(p, t);
     case "clan":
       return arbolDeId(t.id) === arbolDeId(de);
     default:
@@ -469,8 +477,11 @@ export function sumarBonos(p: Participante, t: TecnicaLanzada, c?: Combate): str
       if (b?.para === "propio" && vale(b.resiste) && encajaBono(b.a, t, m.id)) sumar(e.valor!, m.nombre, b.a, ataca ? tipoNoDaño(e.tipo) : "de Resistencia");
     }
   }
+  const enArmas = ataca ? tatchiEnArmas(p, t) : 0;
+  if (enArmas) sumar(enArmas, "Yūdokuna Tatchi (Veneno en armas)", "bukijutsu");
   for (const e of [...p.efectos, ...(c?.campo ?? [])]) {
-    if (!e.bono || !vale(e.resiste) || e.origen === t.id || e.usos === 0 || !encajaBono(e.bono, t, e.origen ?? "")) continue;
+    if (!e.bono || !vale(e.resiste) || e.origen === t.id || e.usos === 0 || !encajaBono(e.bono, t, e.origen ?? "", p)) continue;
+    if (e.bono === "veneno") t.ciega = true;
     sumar(e.valor, e.tecnica ?? "Bono", e.bono, ataca ? e.tipo : "de Resistencia");
     if (e.usos !== undefined) e.usos -= 1;
   }
