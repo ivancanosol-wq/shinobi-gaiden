@@ -12,6 +12,7 @@ import { type Aura, type Combate, type EfectoActivo, type Escena, type MomentoEs
 import { BONOS, DURACION_BONO, atributosEnCombate, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, tipoNoDaño, valorDe } from "./preparar.js";
 import { ajustarNieve } from "./hielo.js";
 import { elementoLanzada, modoArmaDe } from "./resistencias.js";
+import { nieblaExtrema } from "./clima.js";
 import { desactivarMantenida, formulaDe, visionDeEscena } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
 // ---------------------------------------------------------------------------
@@ -119,7 +120,7 @@ export function usarRecursos(p: Participante, t: TecnicaLanzada, mantiene: boole
  *   Suiton, Taijutsu y armas empuñadas; con Same No Yūgō (HOSH102E) y el Samehada No Hifu
  *   (HOSH001R) mantenido, el doble.
  */
-export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B", "SARU101B", "HYOT101B"];
+export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B", "SARU101B", "HYOT101B", "DOKA101B"];
 export function prepararEscena(p: Participante, bases: { id: string; efectos: EfectoCalculado[] }[]): void {
   const de = bases.filter((x) => PASIVAS_DE_ESCENA.includes(x.id));
   // Kemukan (IBUR101B): el Iburi ve a través del humo.
@@ -156,6 +157,7 @@ export function ajustarEscena(c: Combate, p: Participante): string[] {
   const astros = aurasSobre(c, p);
   const sol = astros.some((a) => a.hiru > 0);
   if (c.escena?.niebla && !(astros.length && c.escena.niebla === "niebla")) v.add(c.escena.niebla);
+  if (nieblaExtrema(c)) v.add("niebla_extrema");
   for (const n of c.nubes ?? []) {
     const de = buscarParticipante(c, n.de);
     if (n.libraBando && de && delBandoPJ(c, de) === delBandoPJ(c, p)) continue;

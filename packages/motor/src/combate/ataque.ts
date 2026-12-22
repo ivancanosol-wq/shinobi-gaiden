@@ -22,8 +22,8 @@ import { golpeDeAceite } from "./aceite.js";
 import { conHadae, golpeDePactos } from "./pactos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { AGARRES, apresar, atacarPresa, objetivoPresa } from "./agarres.js";
-import { COSTE_EXTRA } from "./clima.js";
-import { dañoSegunMaterial } from "./materiales.js";
+import { COSTE_EXTRA, dejarPoza } from "./clima.js";
+import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desmayadoPorToxina, encenderBabas, gastarClon, motivoClones, moverBaba } from "./babas.js";
@@ -939,6 +939,8 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const clon = gastarClon(atq, obj, t, defensa, r);
   // Kyūketsu Kōmori y Ninpō: Shuryō.
   const chupa = chuparSangre(c, atq, obj, t, r, perdida);
+  const poza = dejarPoza(c, obj, t);
+  if (poza) r.resumen = `${r.resumen} ${poza}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
   const extra = [muertos, sangre, veneno, aceite, pactos, sapo, presa, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
@@ -1157,8 +1159,8 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     // Patrón 9 (Ivan, 20-12-2026): las técnicas que crean una defensa física o de chakra
     // (muros, barreras, escudos) también son defensas para el daño «a defensas».
     // Sen'Eijashu vale la mitad; la embestida de Sanhebi ignora lo no físico y rompe el doble.
-    let a = enChoque(t, daño) + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : 0);
-    let d = defensiva ? aguanteContra(t, suya, resistenciaDe(suya)) : enChoque(suya, obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) + dañoSi(suya, "choque");
+    let a = enChoque(t, daño) * contraArmas(t, suya) + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : 0);
+    let d = defensiva ? aguanteContra(t, suya, resistenciaDe(suya)) : enChoque(suya, obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) * contraArmas(suya, t) + dañoSi(suya, "choque");
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
     // Ippan No Chikara (DEFE302E): en su primer elemento, también contra ese mismo elemento.
     const [elT, elSuya] = [elementoLanzada(t), elementoLanzada(suya)];

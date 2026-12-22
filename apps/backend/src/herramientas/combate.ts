@@ -46,6 +46,7 @@ import {
   liberar,
   motivoLiberarse,
   reduccionDeteccion,
+  motivoNoLoVe,
   reduccionVision,
   desactivarTecnica,
   cambiarRespiracion,
@@ -690,6 +691,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Byakugan: si falla, gasta sus puntos de visión en búsquedas adicionales (una por punto y turno).
       const extra = c && !r.detectada ? busquedaExtra(participante(c, d.buscador, 'buscador'), c.turno, r.oculto, r.sigiloBusca) : null;
       if (extra?.detectada) r.detectada = true;
+      // La bruma de los Otenki: a quien no alcanza a ver, no le descubre (clima.ts; Ivan, 22-12-2026).
+      const bruma = c ? motivoNoLoVe(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : null;
+      if (bruma) r.detectada = false;
       // Si pasa inadvertido, el buscador tiene la diferencia menos de Esquiva contra su siguiente golpe (Ivan, 18-12-2026).
       if (c && !r.detectada) marcarSorpresa(c, oculto.nombre, busca.nombre, r.oculto - r.busca);
       // Lo único que no se narra de un rival: lo que hace con Hide y no se le ve (Ivan, 22-12-2026).
@@ -701,6 +705,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo}${porPosicion.notas.length ? ` (${porPosicion.notas.join('; ')})` : ''}${r.criticoOculto ? ' + 5 (¡crítico!)' : ''} = ${r.oculto}`,
         buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión)` : ''}${r.criticoBusca ? ' + 5 (¡crítico!)' : ''} = ${r.busca}`,
         ...(extra?.dados.length ? { byakugan: `${busca.nombre} gasta ${extra.dados.length} punto${extra.dados.length > 1 ? 's' : ''} de visión en buscar otra vez: ${extra.dados.map((x) => totalSigilo(x, r.sigiloBusca)).join(', ')}${extra.detectada ? ' (le encuentra)' : ''}.` } : {}),
+        ...(bruma ? { bruma } : {}),
         resultado: r.detectada ? 'Detectada' : 'Indetectable',
         ...(callar
           ? { narrar: `${busca.nombre} no lo ve: no lo cuentes ni lo insinúes hasta que se resuelva. Lo demás que haga ${oculto.nombre}, sí.` }

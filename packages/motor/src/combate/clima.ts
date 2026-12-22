@@ -7,14 +7,25 @@
  *
  * Decisiones de Claude: si su ficha no dice el nivel del árbol, cuenta el que pide el clima; extremo, el
  * elemento débil baja a ×0,5; el clima nunca deja una estadística por debajo de 1 (ninguna técnica deja
- * inconsciente sola); el coste cambia al lanzar, no al mantener. Lo que no tiene número, y las
- * defensas, visión e inundaciones de Kageki Kishou, lo narra Claude.
+ * inconsciente sola); el coste cambia al lanzar, no al mantener.
+ *
+ * Ivan (22-12-2026, «en el motor lo que se pueda se pone»): la bruma no deja ver a más de 15 m (con
+ * Kishoujouhou, 10 los rivales y 25 los suyos; extrema, 1 m, tampoco los dōjutsu). Extremo además:
+ * Diluvio, el campo sube 1 m de agua por turno; Sequía, el agua se va al turno siguiente; Tempestad, −20 %
+ * a la Resistencia de lo que se levante o ya esté en pie; Huracán, quien se mueve no actúa y al revés, y
+ * con 50 de Fuerza o menos no se mueve. Decisiones de Claude: a quien no alcanza a ver no le descubre
+ * al ocultarse; el agua del Diluvio se queda al parar; la Sequía también seca ríos y lagos del mapa.
+ * Lo narra Claude: los sellos «2 niveles más lentos» del Nevado (el motor no mide sellos) y las réplicas
+ * de Gōsuto Daibu.
  */
 import { calcularFormula } from "../pasivas.js";
 import type { Atributos, Cuerpo } from "../atributos.js";
 import type { ClimaOtenki, Combate, Participante, TecnicaLanzada } from "./base.js";
 import { estaInconsciente, perderVida } from "./ataque.js";
-import { cambiarEscena } from "./medidores.js";
+import { ajustarEscena, cambiarEscena } from "./medidores.js";
+import { dañoAmbiental } from "./materiales.js";
+import { distanciaEntre, enAgua } from "./posiciones.js";
+import { DOJUTSU_VEN } from "./tecnicas.js";
 import { atributosEnCombate, buscarParticipante, delBandoPJ, moverAumento, normal, valorDe } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
 
@@ -45,6 +56,36 @@ export const CLIMAS: Record<string, DatosClima> = {
 const TURNOS = [3, 5, 10];
 export const EFECTO_KIKOU = Object.keys(CLIMAS).map((n) => `1 de Clima ${n} (${n})`).join(" - ");
 
+type ElementoAgua = { nombre: string; tipo: string; x: number; y: number };
+/** Quita el agua del campo: el suelo mojado, la inundación y, con `deMapa`, el agua del escenario que diga. */
+export function secarCampo(c: Combate, deMapa?: (e: ElementoAgua) => boolean): string | null {
+  const antes = c.mapa?.elementos ?? [];
+  const fuera = antes.filter((e) => e.tipo === "agua" && deMapa?.(e));
+  if (!c.mojado && !c.inundado && !fuera.length) return null;
+  delete c.mojado;
+  delete c.inundado;
+  if (c.mapa && fuera.length) {
+    const delLugar = antes.slice(0, c.mapa.delLugar ?? 0).filter((e) => !fuera.includes(e)).length;
+    c.mapa.elementos = antes.filter((e) => !fuera.includes(e));
+    if (c.mapa.delLugar !== undefined) c.mapa.delLugar = delLugar;
+  }
+  for (const p of c.participantes) {
+    if (p.sumergido && !enAgua(c, p.pos)) delete p.sumergido;
+    ajustarEscena(c, p);
+  }
+  return `desaparece el agua del campo${fuera.length ? ` (${fuera.map((e) => e.nombre).join(", ")})` : ""}`;
+}
+
+/** Taki Nobori (OTEN002R): deja un estanque de 4 m de profundidad donde cae. */
+export function dejarPoza(c: Combate, obj: Participante, t: TecnicaLanzada): string | null {
+  const centro = t.centro ?? obj.pos;
+  if (t.id !== "OTEN002R" || t.poza || !c.mapa || !centro) return null;
+  t.poza = true;
+  const radio = valorDe(t.efectos, /^de radio$/) || 10;
+  c.mapa.elementos.push({ nombre: `Estanque de ${t.nombre}`, tipo: "agua", x: centro.x, y: centro.y, radio });
+  return `Deja un estanque de ${radio} m de radio y 4 m de profundidad en (${centro.x}, ${centro.y}).`;
+}
+
 /** Las técnicas del clan necesitan su clima. */
 const NECESITA: Record<string, string> = {
   OTEN001R: "Nublado", OTEN101E: "Soleado", OTEN102E: "Caluroso", OTEN103E: "Tormentoso",
@@ -52,6 +93,7 @@ const NECESITA: Record<string, string> = {
 };
 export function motivoClima(c: Combate | undefined, p: Participante, id: string): string | null {
   if (!c) return null;
+  if (enHuracan(c) && (p.metrosMovidos ?? 0) > 0) return `${p.nombre} ya se ha desplazado este turno: con el Huracán no se puede además actuar.`;
   const pide = NECESITA[id];
   if (pide && c.clima?.nombre !== pide) return `${p.nombre} necesita el clima ${pide} para esa técnica: antes, Kikou (${KIKOU}) con esa variante.`;
   if ((id === POTENCIA || id === EXTREMO) && c.clima?.de !== p.nombre) return `${p.nombre} no tiene ningún clima activo que potenciar: antes, Kikou (${KIKOU}).`;
@@ -59,6 +101,52 @@ export function motivoClima(c: Combate | undefined, p: Participante, id: string)
 }
 
 const mantiene = (c: Combate, id: string) => !!c.clima && !!buscarParticipante(c, c.clima.de)?.mantenidas.some((m) => m.id === id);
+/** ¿Está el clima extremo, y es uno de estos? */
+const extremo = (c: Combate | undefined, ...nombres: string[]) => !!c?.clima && nombres.includes(c.clima.nombre) && mantiene(c, EXTREMO);
+export const nieblaExtrema = (c: Combate) => extremo(c, "Brumoso");
+const enHuracan = (c: Combate) => extremo(c, "Ventoso");
+
+/** Huracán: por qué no puede desplazarse, o null. `actuara`: además piensa actuar este turno. */
+export function motivoHuracan(c: Combate, p: Participante, actuara = false): string | null {
+  if (!enHuracan(c)) return null;
+  if (atributosEnCombate(p).FUE <= 50) return `${p.nombre} tiene 50 de Fuerza o menos: con el Huracán se tiene que sujetar y no se puede desplazar.`;
+  return (p.acciones ?? 0) > 0 || actuara ? `Con el Huracán no se puede actuar y desplazarse en el mismo turno (${p.nombre}).` : null;
+}
+
+/** Tempestad: −20 % a defensas, armaduras y estructuras. */
+export const enTempestad = (c: Combate | undefined, n: number) => (extremo(c, "Nublado", "Tormentoso") ? Math.floor(n * 0.8) : n);
+const DEFENSA = /^de resistencia( al dano.*| a armas| a proyectiles.*| a aliados| contra .*)?$/;
+/** Lo que ya estaba en pie cuando llega la Tempestad, una sola vez. */
+function debilitarDefensas(c: Combate): string[] {
+  if (!extremo(c, "Nublado", "Tormentoso") || c.clima!.tempestad) return [];
+  c.clima!.tempestad = true;
+  const menos = (n: number) => enTempestad(c, n);
+  for (const p of c.participantes) {
+    if (p.bloqueo) p.bloqueo.resistencia = menos(p.bloqueo.resistencia);
+    if (p.escudo) p.escudo = menos(p.escudo);
+    if (p.escudoElemental) p.escudoElemental = menos(p.escudoElemental);
+    for (const b of p.escudoArmas ?? []) b.valor = menos(b.valor);
+    for (const e of p.efectos) if (e.nombre === "Manta") e.valor = menos(e.valor);
+  }
+  for (const s of c.suelos ?? []) s.resistencia = menos(s.resistencia);
+  return ["Tempestad: las defensas, armaduras y estructuras pierden el 20 % de su Resistencia."];
+}
+
+/** Metros a los que ve alguien con la bruma del clima; sin ella, sin límite. */
+export function metrosQueVe(c: Combate, p: Participante): number {
+  if (c.clima?.nombre !== "Brumoso") return Infinity;
+  if (nieblaExtrema(c)) return 1;
+  if (p.mantenidas.some((m) => DOJUTSU_VEN[m.id.replace(/:.*$/, "")]?.includes("niebla"))) return Infinity;
+  if (!mantiene(c, POTENCIA)) return 15;
+  return delBandoPJ(c, p) === delBandoPJ(c, buscarParticipante(c, c.clima.de)!) ? 25 : 10;
+}
+/** Por qué no puede ver a otro que se oculta (la bruma), o null. */
+export function motivoNoLoVe(c: Combate, busca: Participante, oculto: Participante): string | null {
+  const ve = metrosQueVe(c, busca);
+  if (!busca.pos || !oculto.pos || distanciaEntre(busca.pos, oculto.pos) <= ve + 0.05) return null;
+  return `Con la bruma, ${busca.nombre} no ve a más de ${ve} m y ${oculto.nombre} está más lejos.`;
+}
+
 const formulaDelOtenki = (c: Combate, f: string) => calcularFormula(f, atributosEnCombate(buscarParticipante(c, c.clima!.de)!)) ?? 0;
 
 /** Kikou: cambia el clima. `nivel`: el de su árbol, si su ficha lo dice. */
@@ -70,6 +158,7 @@ export function cambiarClima(c: Combate | undefined, p: Participante, t: Tecnica
   const nivel = Math.max(d.nivel, t.nivelArbol ?? 0);
   const clima: ClimaOtenki = { nombre, de: p.nombre, turnos: TURNOS[nivel] ?? null, lleva: 0 };
   const antes = c.clima?.nombre;
+  if (c.clima?.tempestad) clima.tempestad = true;
   c.clima = clima;
   return [
     `Clima ${nombre}${clima.turnos ? `, ${clima.turnos} turnos` : ", todo el combate"}: ${describirClima(c)}`,
@@ -83,7 +172,21 @@ export function describirClima(c: Combate): string {
   const d = CLIMAS[c.clima.nombre]!;
   const x = mantiene(c, EXTREMO);
   const n = x ? 15 : 10;
-  return `${x ? "extremo; " : ""}Daño ${d.fuerte} ×${x ? "1,5" : "1,25"} y ${d.debil} ×${x ? "0,5" : "0,75"}; Chakra ${d.barato} −${n} y ${d.caro} +${n}, para todos.`;
+  const nombre = c.clima.nombre;
+  const extra =
+    nombre === "Brumoso"
+      ? ` No se ve a más de ${x ? "1 m, tampoco con dōjutsu" : mantiene(c, POTENCIA) ? "10 m (su bando, 25)" : "15 m"}.`
+      : !x
+        ? ""
+        : ({
+            Soleado: " Sequía: el agua se evapora al turno siguiente.",
+            Caluroso: " Sequía: el agua se evapora al turno siguiente.",
+            Nublado: " Tempestad: −20 % a las defensas.",
+            Tormentoso: " Tempestad: −20 % a las defensas.",
+            Ventoso: " Huracán: en un turno se actúa o se desplaza, no las dos cosas; con 50 de Fuerza o menos, nadie se desplaza.",
+            Lluvioso: " Diluvio: el campo se inunda 1 m por turno.",
+          }[nombre] ?? "");
+  return `${x ? "extremo; " : ""}Daño ${d.fuerte} ×${x ? "1,5" : "1,25"} y ${d.debil} ×${x ? "0,5" : "0,75"}; Chakra ${d.barato} −${n} y ${d.caro} +${n}, para todos.${extra}`;
 }
 
 /** El Daño de su elemento y, en la tormenta, +5 m a todo Raiton. */
@@ -102,6 +205,15 @@ export function aplicarClima(c: Combate | undefined, t: TecnicaLanzada): string[
       return { ...e, valor: Math.floor(e.valor * por) };
     });
     if (toca) notas.push(`Clima ${c.clima.nombre}: Daño ${elemento} ×${String(por).replace(".", ",")}`);
+  }
+  if (extremo(c, "Nublado", "Tormentoso")) {
+    let toca = false;
+    t.efectos = t.efectos.map((e) => {
+      if (!e.valor || e.valor < 0 || !DEFENSA.test(normal(e.tipo).trim())) return e;
+      toca = true;
+      return { ...e, valor: enTempestad(c, e.valor) };
+    });
+    if (toca) notas.push("Tempestad: −20 % de Resistencia");
   }
   if (c.clima.nombre === "Tormentoso" && elemento === "raiton" && valorDe(t.efectos, /^de rango$/) > 0) {
     t.efectos.push({ valor: 5, tipo: "de Rango" });
@@ -160,8 +272,9 @@ function aumentoDelClima(c: Combate, p: Participante): Record<string, number> {
 /** Rehace lo que el clima cambia en cada uno: al ponerlo, al potenciarlo y al cerrar el turno. */
 export function ajustarClima(c: Combate | undefined): string[] {
   if (!c) return [];
-  const notas: string[] = [];
+  const notas: string[] = debilitarDefensas(c);
   for (const p of c.participantes) {
+    ajustarEscena(c, p); // la niebla extrema
     const previa = p.efectos.find((e) => e.nombre === CLIMA);
     if (previa) {
       moverAumento(p, previa.aumento, -1);
@@ -201,7 +314,8 @@ export function climaAlFinal(c: Combate): string[] {
         p.chakra = Math.max(0, Math.min(p.chakraMax, p.chakra + chakra));
         avisos.push(`Clima ${nombre}: ${p.nombre} ${chakra > 0 ? "recupera" : "pierde"} ${Math.abs(chakra)} de Chakra (${p.chakra} / ${p.chakraMax}).`);
       }
-      const daño = !potenciado || suyo ? 0 : nombre === "Caluroso" ? formulaDelOtenki(c, "MCCKx2") : nombre === "Tormentoso" ? formulaDelOtenki(c, "CCK/2") : 0;
+      const bruto = !potenciado || suyo ? 0 : nombre === "Caluroso" ? formulaDelOtenki(c, "MCCKx2") : nombre === "Tormentoso" ? formulaDelOtenki(c, "CCK/2") : 0;
+      const daño = dañoAmbiental(p, bruto);
       if (daño) {
         perderVida(p, daño);
         avisos.push(`Clima ${nombre}: ${nombre === "Tormentoso" ? "un rayo cae sobre" : "el calor daña a"} ${p.nombre}: ${daño} de Daño (${p.vida} / ${p.vidaMax} PV).`);
@@ -209,9 +323,14 @@ export function climaAlFinal(c: Combate): string[] {
     }
     c.clima.lleva += 1;
     // «El agua y la nieve se evaporan tras 3 turnos.»
-    if (nombre === "Caluroso" && c.clima.lleva >= 3 && c.mojado) {
-      delete c.mojado;
-      avisos.push("El calor evapora el agua y la nieve del campo.");
+    const sequia = extremo(c, "Soleado", "Caluroso");
+    if (sequia || (nombre === "Caluroso" && c.clima.lleva >= 3)) {
+      const seca = secarCampo(c, sequia ? () => true : undefined);
+      if (seca) avisos.push(`El calor evapora el agua: ${seca}.`);
+    }
+    if (extremo(c, "Lluvioso")) {
+      c.inundado = (c.inundado ?? 0) + 1;
+      avisos.push(`Diluvio: el campo queda bajo ${c.inundado} m de agua. Se camina por encima o se puede sumergir quien quiera.`);
     }
     if (c.clima.turnos !== null) c.clima.turnos -= 1;
   }

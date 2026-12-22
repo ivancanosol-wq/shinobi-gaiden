@@ -290,7 +290,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 22 de diciembre (Hide de un NPC):** el narrador solo calla lo que un NPC hace con una acción de Hide que supera la tirada de Sigilo; todo lo demás lo cuenta (normas 13.6).
 **Cambio del 22 de diciembre (técnicas de NPC):** 26 efectos más de `tecnicas-npc.md` por el motor con patrones que ya existían (normas 20).
 
-**Decisión del 22 de diciembre (mecánicas de NPC, Ivan):** los agarres de NPC usan la comparativa de su texto; coste extra de Chakra; Nekomata Mode da Vida y Chakra por golpe; materiales de Dōka y clima de los Otenki (normas 14).
+**Decisión del 22 de diciembre (mecánicas de NPC, Ivan):** los agarres de NPC usan la comparativa de su texto; coste extra de Chakra; Nekomata Mode da Vida y Chakra por golpe; materiales de Dōka y clima de los Otenki, también extremo (normas 14).
 **Decisión del 22 de diciembre (Koujin y Yukigakure):** el cuerpo de goma de Koujin devuelve la mitad del Taijutsu, y la lluvia y la nieve son condiciones de la escena que dan a Yukigakure su +5 de Control de Chakra (normas 14 y 20).
 **Decisión del 22 de diciembre (murciélagos, gatos, lobos y oso):** cinco técnicas más por el motor (normas 20): Yogyuu, Kyūketsu Kōmori, Ninpō: Shuryō, Magen: Jinrō y Kuma Kutsemono, con su Rango.
 **Decisión del 22 de diciembre (serpientes y babosas):** siete técnicas más por el motor (normas 20): Hachi Hebi, Yamata, Iryo Kage Bushin, Sansei Ame, Jūyōna Kenshutsu, Fushoku-Sei y Mugon No Namekuji, con su Rango.
