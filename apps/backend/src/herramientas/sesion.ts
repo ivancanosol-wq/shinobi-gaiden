@@ -280,6 +280,14 @@ function aplicarCantidad(
   };
   if (unidad) {
     if (maximo !== null && cantidad > maximo) throw new ErrorHerramienta(`Como mucho ${maximo} a la vez (su ficha).`);
+    // Iryo Kage Bushin: cada clon es un golpe (Ivan, 22-12-2026).
+    const topeClones = unidad === 'clon' ? MAXIMO_DE_LA_TECNICA[t.tecnica.id] : undefined;
+    if (topeClones) {
+      if (cantidad > topeClones) throw new ErrorHerramienta(`Como mucho ${topeClones} a la vez (texto de la técnica).`);
+      uso.chakra += costePorUnidad(t.datos.coste.texto) * cantidad;
+      uso.golpes = cantidad;
+      return `${cantidad} × clon: resolver_ataque una vez por cada uno que ataque`;
+    }
     uso.efectos = porUnidades(uso.efectos, unidad, cantidad);
     uso.chakra += costePorUnidad(t.datos.coste.texto) * cantidad;
     if (unidad === 'senbon') repartir();

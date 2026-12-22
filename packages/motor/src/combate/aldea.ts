@@ -36,10 +36,10 @@ export function prepararLlamaradas(p: Participante, t: TecnicaLanzada): string[]
 }
 
 /** Un ataque que declara el motor al empezar el turno, sin acción ni Chakra (llamaradas, Doku Outsu). */
-export function declararSinAccion(c: Combate, p: Participante, tecnica: TecnicaLanzada, respuesta?: string): void {
+export function declararSinAccion(c: Combate, p: Participante, tecnica: TecnicaLanzada, respuesta?: string, opcional = false): void {
   apuntarAlDeclarar(c, p, tecnica);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
-  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica, ...(respuesta ? { respuesta } : {}), resueltoContra: [] }];
+  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica, ...(respuesta ? { respuesta } : {}), ...(opcional ? { opcional: true as const } : {}), resueltoContra: [] }];
 }
 
 /** Al empezar un turno: la llamarada de cada anillo encendido, como ataque pendiente. */

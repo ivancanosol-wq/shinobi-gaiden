@@ -12,17 +12,23 @@
  *   acabar el tercero.
  * - Sen'Eijashu (INSE303E): cada serpiente es un golpe (unidades.ts); en un choque vale la mitad.
  *   Mientras se mantengan (10 por turno cada una) muerden cada turno, sin acción (Ivan, 22-12-2026).
+ * - Hachi Hebi (INSE201E): ocho serpientes que muerden cada turno mientras se mantengan. Se dice cuántas
+ *   van a cada rival (tecnica «INSE201E:3»); las que van al mismo son un solo golpe. La que pierde un
+ *   choque o recibe un ataque (objetivo «serpiente de X») no vuelve hasta repetir el jutsu.
+ * - Yamata (INSE203E): cada turno, una vez a cada rival, hasta ocho: mordisco o «INSE203E:embestida».
+ *   La serpiente recibe la mitad del daño de su usuario hasta gastar su Vida ([MCCKx60]).
  *
  * Los «N turnos» cuentan enteros los siguientes al golpe, como en pactos.ts.
  */
 import { calcularFormula, type EfectoCalculado } from "../pasivas.js";
 import { declararSinAccion } from "./aldea.js";
 import { estaInconsciente, type ResultadoAtaque } from "./ataque.js";
-import { ID_BLOQUEO, ID_ESQUIVA, ID_POSTURA, conPendiente, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
+import { ID_BLOQUEO, ID_ESQUIVA, ID_POSTURA, conPendiente, type Combate, type EfectoActivo, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
 import { dañoDe } from "./medidores.js";
 import { noLlega, posicionEntre } from "./posiciones.js";
-import { atributosEnCombate, buscarParticipante, motivoInmovilizado, normal } from "./preparar.js";
+import { atributosEnCombate, buscarParticipante, motivoInmovilizado, normal, valorDe } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
+import { desactivarMantenida } from "./tecnicas.js";
 
 export const APLASTADO = "Aplastado";
 export const PARALIZADO = "Paralizado por el veneno";
@@ -107,11 +113,26 @@ export const enChoque = (t: TecnicaLanzada, daño: number) => (dice(t.efectos, /
 // ---- Sen'Eijashu: muerden cada turno que se mantienen ----
 
 const SEN_EIJASHU = "INSE303E";
+const HACHI_HEBI = "INSE201E";
+const YAMATA = "INSE203E";
+const CABEZAS = 8;
+export const SERPIENTE_YAMATA = "Serpiente de Yamata";
+
+const copia = (t: TecnicaLanzada): TecnicaLanzada => ({ ...t, efectos: t.efectos.map((e) => ({ ...e })), ...(t.manada ? { manada: { ...t.manada, quedan: t.manada.hay } } : {}) });
 
 /** Va de las primeras en registrarTecnica: los turnos siguientes no llevan los bonos de un uso de este. */
 export function prepararSerpientes(p: Participante, t: TecnicaLanzada, mantenida: boolean): string[] {
-  if (t.id !== SEN_EIJASHU || !mantenida) return [];
-  p.serpientes = { ...t, efectos: t.efectos.map((e) => ({ ...e })) };
+  if (![SEN_EIJASHU, HACHI_HEBI, YAMATA].includes(t.id)) return [];
+  if (t.id !== SEN_EIJASHU) t.golpes = 1; // a cada uno, un golpe por turno
+  if (t.id === HACHI_HEBI) t.manada = { cada: t.dañoBase || valorDe(t.efectos, /^de dano$/), hay: CABEZAS, quedan: CABEZAS };
+  if (!mantenida) return [];
+  p.serpientes = copia(t);
+  if (t.id === YAMATA) {
+    const vida = calcularFormula("MCCKx60", atributosEnCombate(p)) ?? 0;
+    p.efectos = [...p.efectos.filter((e) => e.nombre !== SERPIENTE_YAMATA), { nombre: SERPIENTE_YAMATA, valor: vida, nivel: null, turnos: null, origen: t.id, tecnica: t.nombre, de: p.nombre }];
+    return [`${t.nombre}: cada turno ataca una vez a cada rival, hasta ${CABEZAS}, sin gastar más acciones: mordisco (con veneno) o, con tecnica «${YAMATA}:embestida», embestida. La serpiente recibe la mitad del daño de ${p.nombre} hasta gastar sus ${vida} de Vida`];
+  }
+  if (t.id === HACHI_HEBI) return [`${t.nombre}: ${CABEZAS} serpientes que muerden cada turno mientras las mantenga, sin gastar acción. Para repartirlas, resolver_ataque con cada rival y tecnica «${HACHI_HEBI}:N», con las que van a él (sin N, todas las que queden); las que van al mismo son un solo golpe. Se destruyen atacando a «serpiente de ${p.nombre}»`];
   return [`${t.nombre}: mientras las mantenga, las serpientes vuelven a morder cada turno sin gastar acción (lo declara el motor; tú dices a quién van al resolverlas)`];
 }
 
@@ -129,10 +150,107 @@ export function serpientesDelTurno(c: Combate, respuesta?: string): string[] {
       avisos.push(`${p.nombre} está inmovilizado: este turno sus serpientes (${t.nombre}) no muerden.`);
       continue;
     }
-    declararSinAccion(c, p, { ...t, efectos: t.efectos.map((e) => ({ ...e })) }, respuesta);
-    avisos.push(`Las ${t.golpes ?? 1} serpientes de ${p.nombre} (${t.nombre}, ${t.id}) vuelven a morder, sin gastar acción: quedan pendientes de resolver, una vez por serpiente (15 m; «fuera_de_alcance» si no llegan a nadie).`);
+    declararSinAccion(c, p, copia(t), respuesta);
+    if (t.id === YAMATA) avisos.push(`${p.nombre} (${t.nombre}, ${t.id}) ataca otra vez con sus cabezas, sin gastar acción: una vez a cada rival, hasta ${CABEZAS}.`);
+    else if (t.manada) avisos.push(`Las ${t.manada.hay} serpientes de ${p.nombre} (${t.nombre}, ${t.id}) vuelven a morder, sin gastar acción: tecnica «${t.id}:N» dice cuántas van a cada rival.`);
+    else avisos.push(`Las ${t.golpes ?? 1} serpientes de ${p.nombre} (${t.nombre}, ${t.id}) vuelven a morder, sin gastar acción: quedan pendientes de resolver, una vez por serpiente (15 m; «fuera_de_alcance» si no llegan a nadie).`);
   }
   return avisos;
+}
+
+// ---- Hachi Hebi y Yamata: a quién va cada cabeza ----
+
+/** Van solas o las guía su usuario: no salen en línea recta hacia un punto. */
+export const VAN_SOLAS = [HACHI_HEBI, YAMATA, "INBA102E"];
+
+/** Lo que manda contra uno: `forma` es cuántas serpientes (Hachi Hebi) o la embestida (Yamata). */
+export function conCabezas(p: Pendiente, a: Participante, o: Participante, forma: string | undefined, defensa: string, resolver: () => ResultadoAtaque | { motivo: string }): ResultadoAtaque | { motivo: string } {
+  const entera = p.tecnica;
+  const otros = p.resueltoContra.filter((n) => n !== o.nombre);
+  let parte: TecnicaLanzada;
+  let n = 0;
+  if (entera.manada) {
+    const { quedan, cada } = entera.manada;
+    if (quedan <= 0) return { motivo: `${entera.nombre}: ya han atacado todas las serpientes de ${a.nombre} este turno.` };
+    n = forma === undefined ? quedan : Number(forma);
+    if (!Number.isInteger(n) || n < 1 || n > quedan) return { motivo: `${entera.nombre}: quedan ${quedan} serpientes por mandar; di cuántas con «${entera.id}:N».` };
+    // Las mejoras de Daño, solo en el primer golpe del turno.
+    const extra = cada * (n - 1) - (otros.length ? (entera.mejoraDaño ?? 0) : 0);
+    let puesto = false;
+    parte = { ...entera, efectos: entera.efectos.map((e) => (!puesto && e.valor !== null && /^de dano$/.test(normal(e.tipo).trim()) ? ((puesto = true), { ...e, valor: e.valor + extra }) : e)) };
+  } else {
+    if (otros.length >= CABEZAS) return { motivo: `${entera.nombre}: sus ${CABEZAS} cabezas ya han atacado este turno.` };
+    const f = normal(forma ?? "mordisco");
+    if (f !== "mordisco" && f !== "embestida") return { motivo: `${entera.nombre}: «${entera.id}:mordisco» o «${entera.id}:embestida».` };
+    parte = f === "embestida" ? { ...entera, efectos: entera.efectos.filter((e) => !/veneno/.test(normal(e.tipo))) } : { ...entera };
+  }
+  p.tecnica = parte;
+  try {
+    const r = resolver();
+    if ("motivo" in r) return r;
+    entera.golpesDados = parte.golpesDados;
+    entera.golpeados = parte.golpeados;
+    if (!n || defensa === "fuera_de_alcance") return r;
+    entera.manada!.quedan -= n;
+    const cuantas = `${n} serpiente${n > 1 ? "s" : ""}: `;
+    if (defensa !== "choque" || r.receptor !== a.nombre) return { ...r, resumen: cuantas + r.resumen };
+    return { ...r, resumen: `${cuantas}${r.resumen} ${perderSerpientes(a, n)}` };
+  } finally {
+    p.tecnica = entera;
+  }
+}
+
+/** Destruidas: no vuelven hasta repetir el jutsu. */
+function perderSerpientes(p: Participante, n: number): string {
+  const m = p.serpientes?.manada;
+  if (!m) return "";
+  m.hay = Math.max(0, m.hay - n);
+  if (!m.hay) {
+    delete p.serpientes;
+    desactivarMantenida(p, HACHI_HEBI);
+  }
+  return `${n > 1 ? `${n} serpientes destruidas` : "Una serpiente destruida"}: a ${p.nombre} ${m.hay ? `le quedan ${m.hay}` : "no le queda ninguna"}.`;
+}
+
+/** «serpiente de Orochi»: atacar las de Hachi Hebi. */
+export function objetivoSerpiente(c: Combate, nombre: string): Participante | null {
+  const de = /^serpientes?\s+de\s+(.+)$/i.exec(nombre.trim())?.[1];
+  const p = de && !buscarParticipante(c, nombre) ? buscarParticipante(c, de) : undefined;
+  return p?.serpientes?.manada ? p : null;
+}
+
+/** Cada golpe con Daño acaba con una. */
+export function atacarSerpiente(c: Combate, nombreAtacante: string, dueño: Participante, opciones: { tecnica?: string; respuesta?: string }): ResultadoAtaque | { motivo: string } {
+  const a = buscarParticipante(c, nombreAtacante);
+  if (!a) return { motivo: `«${nombreAtacante}» no está en el combate.` };
+  return conPendiente<ResultadoAtaque>(c, a, dueño, opciones, () => {
+    const t = a.ultima;
+    if (!t || dañoDe(t) <= 0) return { motivo: `${a.nombre} no ha lanzado ninguna técnica con Daño con la que atacar a una serpiente.` };
+    const lejos = noLlega(c, a, dueño, t, posicionEntre(c, a, dueño));
+    if (lejos) return { resumen: lejos, daño: 0, receptor: null, efectos: [] };
+    const clave = `serpiente de ${dueño.nombre}`;
+    const dados = t.golpesDados?.[clave] ?? 0;
+    if (dados >= (t.golpes ?? 1)) return { motivo: `${t.nombre} ya ha golpeado a las serpientes.` };
+    t.golpesDados = { ...t.golpesDados, [clave]: dados + 1 };
+    // Si aún no había mordido este turno, tampoco lo hace.
+    const suya = (c.pendientes ?? []).find((x) => x.atacante === dueño.nombre && x.tecnica.id === HACHI_HEBI)?.tecnica.manada;
+    const quedan = dueño.serpientes!.manada!.hay - 1;
+    if (suya) suya.quedan = Math.min(suya.quedan, quedan);
+    return { resumen: `${t.nombre} alcanza a una serpiente. ${perderSerpientes(dueño, 1)}`, daño: 0, receptor: null, efectos: [] };
+  });
+}
+
+/** Yamata: la mitad del daño se lo lleva la serpiente; a 0 de Vida muere y se deshace la transformación. */
+export function compartirConYamata(p: Participante, daño: number): { daño: number; frase?: string } {
+  const e = p.efectos.find((x) => x.nombre === SERPIENTE_YAMATA);
+  if (!e || !p.mantenidas.some((m) => m.id === YAMATA)) return { daño };
+  const suyo = Math.min(e.valor, Math.floor(daño / 2));
+  e.valor -= suyo;
+  if (e.valor > 0) return { daño: daño - suyo, frase: `la serpiente de ${e.tecnica} recibe ${suyo} (le quedan ${e.valor})` };
+  p.efectos = p.efectos.filter((x) => x !== e);
+  delete p.serpientes;
+  desactivarMantenida(p, YAMATA);
+  return { daño: daño - suyo, frase: `la serpiente de ${e.tecnica} recibe ${suyo} y muere: ${p.nombre} vuelve a su cuerpo` };
 }
 
 // ---- Doku Outsu: cargar, disparar, paralizar y matar ----

@@ -36,7 +36,7 @@ export type { Suelo } from "./combate/suelos.js";
 export { BABOSA, IRYO_SURAGGU, KATSUYU_BUNRETSU, curaPorCanal, repartirBabosas } from "./combate/babosas.js";
 export { ABURA_SHOTTO, ACEITE, cargarBolas, golpeDeAceite, motivoAbura, pagarConInvocacion } from "./combate/aceite.js";
 export { ARMAS_FORJADAS, DOKU_HEIKI, ES_FORJABLE, SIN_MOVERSE, armasForjadas, golpeDePactos } from "./combate/pactos.js";
-export { APLASTADO, PARALIZADO, PARO, dispararCargas, motivoCargando, serpientesDelTurno } from "./combate/sapos-serpientes.js";
+export { APLASTADO, PARALIZADO, PARO, SERPIENTE_YAMATA, VAN_SOLAS, dispararCargas, motivoCargando, serpientesDelTurno } from "./combate/sapos-serpientes.js";
 export { VENENO_QUE_ESCALA, cubrirDeVeneno, golpeDeVeneno, otrosVenenos } from "./combate/venenos.js";
 export { atacarClon, crearClones, objetivoClon } from "./combate/clones.js";
 export { SELLO_DE_SANGRE, esSelloDeSangre, golpeDeSangre, motivoSelloDeSangre, sangra } from "./combate/sangre.js";
@@ -46,3 +46,4 @@ export type { Colocacion, DireccionSol, ElementoMapa, Mapa, Posicion, Punto, Tip
 export { ID_SENRYAKU, accionesParaTrampa, activarTrampa, colocarTrampa, pisarTrampas, quitarTetsubishi, sigiloDeTrampa, trampaDescubierta, trampasAlFinal, tirarEmboscada } from "./combate/trampas.js";
 export type { CargaTrampa, Salto, Trampa } from "./combate/trampas.js";
 export { TURNOS_LLAMARADA, UNOS_SEGUNDOS, llamaradasDelTurno } from "./combate/aldea.js";
+export { CLON_CORROSIVO, ILUSION, caerEnIlusion, clonesDelTurno, esOfensivaDeBabosa, limpiarBaba, nombreDeBaba, salirDeIlusion, type Baba } from "./combate/babas.js";

@@ -11,6 +11,7 @@ import {
   nivelesDeArbol,
   nombreDeUnidad,
   unidadesDe,
+  VAN_SOLAS,
   VARIAS_A_LA_VEZ,
   esOfensiva,
   ID_BLOQUEO,
@@ -88,7 +89,8 @@ function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean): Forma
   const radio = metros(DE_RADIO);
   // Un golpe cuerpo a cuerpo va a quien se tiene delante: no se apunta.
   const cuerpo = (alcance > 0 && alcance <= 3) || (!alcance && /taijutsu/i.test(t.naturaleza));
-  const deLejos = !cuerpo && (alcance > 0 || radio > 0 || !!t.forma || esOfensiva(t));
+  // Las que guía él contra cada rival (Hachi Hebi, Yamata, clones) no se apuntan a un punto.
+  const deLejos = !cuerpo && !VAN_SOLAS.includes(t.id) && (alcance > 0 || radio > 0 || !!t.forma || esOfensiva(t));
   return {
     chakra,
     apunta: herramientas || (!t.centroUsuario && deLejos),

@@ -31,6 +31,10 @@ import {
   llamaradasDelTurno,
   dispararCargas,
   serpientesDelTurno,
+  clonesDelTurno,
+  CLON_CORROSIVO,
+  esOfensivaDeBabosa,
+  nombreDeBaba,
   enVuelo,
   fraseApoyo,
   saltoDe,
@@ -65,7 +69,7 @@ import {
 /** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
 export function esOfensiva(t: TecnicaLanzada): boolean {
   if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI].includes(t.id)) return false;
-  return dañoDe(t) > 0 || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
+  return dañoDe(t) > 0 || esOfensivaDeBabosa(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 
 /**
@@ -83,7 +87,7 @@ export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reacc
   if (!esOfensiva(t)) return;
   apuntarAlDeclarar(c, p, t);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
-  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), resueltoContra: [] }];
+  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), ...(t.id === CLON_CORROSIVO && controlaJugador(c, p) ? { opcional: true as const } : {}), resueltoContra: [] }];
 }
 
 /** Sigue en el combate: ni inconsciente ni ha escapado. */
@@ -100,7 +104,7 @@ export function faltaPorResolver(c: Combate, respuesta?: string): string | null 
     return a && enCombate(a);
   });
   const faltan = c.pendientes.filter((p) => {
-    if (p.resueltoContra.length && !faltanEnCamino(c, p).length) return false;
+    if (p.opcional || (p.resueltoContra.length && !faltanEnCamino(c, p).length)) return false;
     const a = buscarParticipante(c, p.atacante)!;
     return controlaJugador(c, a) || !respuesta || p.respuesta !== respuesta;
   });
@@ -138,6 +142,8 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   avisos.push(...dispararCargas(c, respuesta));
   // Sen'Eijashu: las serpientes que se siguen manteniendo vuelven a morder.
   avisos.push(...serpientesDelTurno(c, respuesta));
+  // Iryo Kage Bushin: los clones que siguen en pie.
+  avisos.push(...clonesDelTurno(c, respuesta));
   c.ultimoCierre = { turno, avisos };
   const muertePJ = !!pj && avisos.some((a) => (a.startsWith(`${pj.nombre} estaba a 0 PV`) && /muere/.test(a)) || a.startsWith(`${pj.nombre} muere por paro`));
   return { turno, avisos, fin: motivoFin(c), muertePJ };
@@ -243,6 +249,10 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
   for (const s of c.suelos ?? []) {
     const a = buscarParticipante(c, s.de);
     if (a) res.push({ nombre: s.tecnica, x: s.x, y: s.y, radio: s.radio, rival: !delBandoPJ(c, a) });
+  }
+  for (const b of c.babas ?? []) {
+    const a = buscarParticipante(c, b.de);
+    if (a) res.push({ nombre: nombreDeBaba(b), x: b.x, y: b.y, radio: b.radio, rival: !delBandoPJ(c, a) });
   }
   for (const z of c.auras ?? []) {
     const a = buscarParticipante(c, z.de);
