@@ -4,6 +4,9 @@
  * ningún patrón no está aquí y lo decide Ivan.
  */
 
+import { EFECTO_KIKOU } from "./combate/clima.js";
+import { COSTE_DOKA, EFECTO_DOKA } from "./combate/materiales.js";
+
 const CUERPO = "Salud, Velocidad, Tenketsu y Sigilo";
 
 export const EFECTO_NPC: Record<string, string> = {
@@ -29,10 +32,22 @@ export const EFECTO_NPC: Record<string, string> = {
   IZUN201E: "10 de Fuerza y Resistencia - [MFUEx1] de Daño a golpes blancos y taijutsus",
   IZUN202E: "15 de Inteligencia - [MINTx1] de Daño en genjutsu",
   IZUN203E: "[MCCKx1] de Daño en todos los jutsus - [MCCKx1] de Daño recibido menos",
-  IZUN303E: `5 de ${CUERPO}`,
+  IZUN303E: `5 de ${CUERPO} - [CCK/2] de Vida drenada por golpe - 25 de Chakra drenado por golpe`,
   NAGA303E: "20 de Inteligencia y Sigilo - 10 de Control de Chakra - [MINTx2] de Daño en genjutsu",
   TENB101B: `5 de ${CUERPO}`,
   TENB203E: `15 de ${CUERPO} - [MCCKx1] de Daño recibido menos`,
+  // Agarres: Inmovilización [X] con la comparativa de su texto (combate/agarres.ts).
+  NAGA002R: "[CCK/2] de Daño - 10 de Inmovilización",
+  TENB002R: "[CCK/2] de Daño - 0 de Inmovilización",
+  DOKA201E: "[CCKx1,5] de Daño - 10 de Inmovilización",
+  KUJA201E: "[CCKx1] de Daño por Turno - 0 de Inmovilización",
+  OTEN202E: "[CCKx1] de Resistencia (Muro) - 0 de Inmovilización (Encerrar)",
+  // Las técnicas de la víctima cuestan más (combate/clima.ts). La primera es un genjutsu: se sufre al caer en él.
+  NAGA102E: "[MINTx1] de Daño ilusorio por turno - 10 de Coste de Chakra en la ilusión",
+  TENR301E: "[CCKx1] de Daño - 20 de Coste de Chakra",
+  // El material de Dōka y el clima de los Otenki se eligen como variante (materiales.ts, clima.ts).
+  DOKA101B: EFECTO_DOKA,
+  OTEN101B: EFECTO_KIKOU,
   // Varias formas, cada una con su coste: variantes (patrón 6).
   RAKA302E: "[CCKx1,5] de Daño (impacto directo) - [CCK/2] de Daño (distancia) - [CCKx2] de Daño y Lesión grave (patada) - [CCKx2] de Daño y Lesión grave (cuchilla de chakra)",
   KUJA001R: "[CCK/2] de Daño (Normal) - [CCKx1] de Daño (Más poder)",
@@ -44,7 +59,8 @@ export const EFECTO_NPC: Record<string, string> = {
 /** Costes: el de activar y, en las que tienen varias formas, uno por variante en su orden. */
 const COSTE_NPC: Record<string, string> = {
   KUJA101B: "5 de Chakra por turno", // más lo que quiera invertir, que sigue siendo su Chakra
-  DOKA101B: "15 de Chakra por turno",
+  DOKA101B: COSTE_DOKA,
+  OTEN101B: "20 de Chakra",
   KUJA001R: "25 / 35 de Chakra",
   KUJA101E: "30 / 45 de Chakra",
   SUZU102E: "50 / 45 de Chakra",

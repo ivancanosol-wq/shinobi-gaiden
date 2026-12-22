@@ -90,6 +90,12 @@ export interface TecnicaLanzada {
   manada?: { cada: number; hay: number; quedan: number };
   /** Yogyuu (murcielagos.ts): intentos que quedan este turno y a quién ha mordido ya uno. */
   bandada?: { intentos: number; mordidos: string[] };
+  /** Variante con la que se lanzó (el material de Dōka, materiales.ts). */
+  variante?: string;
+  /** Elementos contra los que tiene ventaja en un choque por su material (materiales.ts). */
+  ventajaContra?: string[];
+  /** Nivel más alto que su usuario tiene en ese árbol, si su ficha lo dice (Kikou, clima.ts). */
+  nivelArbol?: number;
   /** Sale de una trampa (Shuryō, cascabeles.ts): ya está encima; ni Rango ni obstáculos. */
   suelta?: true;
 }
@@ -145,7 +151,9 @@ export interface EfectoActivo {
   mientras?: string;
   /** Hyaku-Biki No Doku Kumo (venenos.ts): Velocidad, máximo de venenos y turnos en el cuerpo. */
   escala?: { velocidad: number; maximo: number; turnos: number };
-  /** Yatai Kuzushi (sapos-serpientes.ts): Vida del sapo que tiene encima y quién lo invocó. */
+  /** Agarres (agarres.ts): atributo de quien lo retiene contra la Fuerza del atrapado. */
+  compara?: "FUE" | "CCK";
+  /** Yatai Kuzushi (sapos-serpientes.ts) y agarres.ts: Vida del sapo que tiene encima y quién lo invocó. */
   vida?: number;
   lanzador?: string;
   /** Recibido este turno, que no cuenta: el paro cardíaco (Doku Outsu) o un Daño por Turno que empieza el siguiente. */
@@ -176,7 +184,7 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
   /** Ōkami No Mamori (INLO303E): ya ha absorbido un golpe este turno; se borra al cerrar el turno. */
@@ -357,6 +365,8 @@ export interface Combate {
   /** El campo está mojado por un Suiton o por la lluvia o la nieve que ya ha parado (hielo.ts). */
   mojado?: true;
   escena?: Escena;
+  /** Clima de un Otenki (Kikou, clima.ts; Ivan, 22-12-2026). */
+  clima?: ClimaOtenki;
   /** Nieblas y humos que han puesto técnicas u objetos en el campo. */
   nubes?: Nube[];
   /** Zonas que van con quien las lanza (Tentai Kage, SHOK203E; Ivan, 20-12-2026). */
@@ -409,6 +419,13 @@ export interface Nube {
 }
 
 export type MomentoEscena = "dia" | "noche" | "amanecer" | "anochecer" | "sin_cielo";
+/** El clima que ha puesto un Otenki: cuál, quién, los turnos que le quedan (null, todo el combate) y los que lleva. */
+export interface ClimaOtenki {
+  nombre: string;
+  de: string;
+  turnos: number | null;
+  lleva: number;
+}
 export interface Escena {
   momento?: MomentoEscena;
   bajoElAgua?: boolean;

@@ -1,0 +1,98 @@
+/**
+ * Combate: materiales de Dōka (DOKA101B; Ivan, 22-12-2026: «perfecto»). El NPC elige el material como
+ * variante; los que mejoran con el árbol llevan detrás el nivel desde el que valen («Kami 3»).
+ * Mientras lo mantiene, el motor aplica sus estadísticas y multiplica el daño que recibe.
+ *
+ * Decisiones de Claude: la Resistencia del material resta a cada golpe que recibe (la negativa de
+ * Kami, suma), y donde el texto dice «más daño» sin número son [MCCKx1], y [MCCKx2] en Tetsu 5. Lo que
+ * no tiene número (rebotar, sumergirse, romper armas) lo narra Claude.
+ */
+import type { Participante, TecnicaLanzada } from "./base.js";
+import { normal, valorDe } from "./preparar.js";
+import { formulaDe } from "./tecnicas.js";
+import { elementoLanzada, modoArmaDe } from "./resistencias.js";
+
+export const DOKA = "DOKA101B";
+
+const recibe = (n: number, que: string) => `${n} de Porcentaje de Daño ${que} recibido`;
+const forma = (nombre: string, coste: number, ...efectos: string[]) => ({ nombre, coste, efecto: `${efectos.join(" - ")} (${nombre})` });
+const kami = (velocidad: number) => [`${velocidad} de Velocidad`, "10 de Daño recibido más", recibe(150, "Katon")];
+const sekkai = (n: number) => [`${n} de Fuerza`, `${n} de Daño recibido menos`, "10 de Velocidad de menos", recibe(75, "Katon"), recibe(150, "Raiton")];
+const tetsu = (n: number, mas: string) => [`${n} de Fuerza`, `${n} de Daño recibido menos`, "10 de Velocidad de menos", `[${mas}] de Daño a golpes blancos y taijutsus`, "[MCCKx1] de Sangrado en ataques cuerpo a cuerpo"];
+const FORMAS = [
+  forma("Kami", 15, ...kami(5)),
+  forma("Kami 3", 25, ...kami(10)),
+  forma("Kami 4", 55, ...kami(15)),
+  forma("Moku", 15, recibe(75, "Suiton"), recibe(75, "Doton")),
+  forma("Moku 3", 25, "10 de Daño recibido menos", recibe(75, "Suiton"), recibe(75, "Doton")),
+  forma("Moku 4", 55, "10 de Daño recibido menos", recibe(50, "Suiton"), recibe(50, "Doton")),
+  forma("Sekkai", 15, ...sekkai(10)),
+  forma("Sekkai 3", 25, ...sekkai(15)),
+  forma("Sekkai 4", 55, ...sekkai(15)),
+  forma("Gomu", 15, "5 de Metros de alcance cuerpo a cuerpo", recibe(75, "Taijutsu"), recibe(75, "Armas")),
+  forma("Gomu 5", 65, "10 de Metros de alcance cuerpo a cuerpo", recibe(50, "Taijutsu"), recibe(50, "Armas")),
+  forma("Tetsu", 25, ...tetsu(15, "MCCKx1")),
+  forma("Tetsu 5", 65, ...tetsu(20, "MCCKx2")),
+  forma("Kongou", 65, "30 de Daño recibido menos", "10 de Velocidad de menos", recibe(75, "Básicos"), recibe(50, "Armas")),
+];
+export const EFECTO_DOKA = FORMAS.map((f) => f.efecto).join(" - ");
+export const COSTE_DOKA = FORMAS.map((f) => `${f.coste} de Chakra por turno (${f.nombre})`).join(" · ");
+
+/** El material que mantiene: su nombre y el nivel de esa forma. */
+export function materialDe(p: Participante): { nombre: string; nivel: number } | null {
+  const m = p.mantenidas.find((x) => x.id === DOKA);
+  const v = /^(\w+?)(?: (\d))?$/.exec(m?.forma ?? "");
+  return v ? { nombre: v[1]![0]!.toUpperCase() + v[1]!.slice(1).toLowerCase(), nivel: Number(v[2] ?? 0) } : null;
+}
+
+const BASICOS = ["katon", "suiton", "doton", "fuuton", "raiton"];
+const PORCENTAJE = /^de porcentaje de dano (\w+) recibido$/;
+/** El daño que le llega, según el material, antes de restar nada. */
+export function dañoSegunMaterial(p: Participante, t: TecnicaLanzada | undefined, daño: number): number {
+  if (!t || daño <= 0) return daño;
+  const elemento = elementoLanzada(t);
+  const toca: Record<string, boolean> = { taijutsu: /taijutsu/.test(normal(t.naturaleza)) && !modoArmaDe(t), armas: !!modoArmaDe(t), basicos: BASICOS.includes(elemento) };
+  let por = 100;
+  for (const e of p.mantenidas.flatMap((m) => m.efectos ?? [])) {
+    const de = e.valor === null ? null : PORCENTAJE.exec(normal(e.tipo).trim())?.[1];
+    if (de && (toca[de] || de === elemento)) por = (por * e.valor!) / 100;
+  }
+  const mas = p.mantenidas.reduce((s, m) => s + valorDe(m.efectos ?? [], /^de dano recibido mas$/), 0);
+  return Math.floor((daño * por) / 100) + mas;
+}
+
+/** Metros a los que llegan sus golpes (Gomu), o 0. */
+export const alcanceDeGoma = (p: Participante) => Math.max(0, ...p.mantenidas.map((m) => valorDe(m.efectos ?? [], /^de metros de alcance cuerpo a cuerpo$/)));
+
+/** Lo que cada material suma a las técnicas del clan («las técnicas ofensivas siguen el material activo»). */
+const POR_MATERIAL: Record<string, Record<string, [string | number, string][]>> = {
+  DOKA001R: { Kami: [[5, "de Velocidad"]], Sekkai: [["MCCKx1", "de Daño a defensas"]], Gomu: [[10, "de Rango"]], Kongou: [["MCCKx1", "de Daño"]] },
+  DOKA101E: { Kami: [[5, "de Velocidad"]], Sekkai: [["MCCKx1", "de Daño"]], Tetsu: [["MCCKx1", "de Daño a defensas"]] },
+  DOKA102E: { Kami: [["MCCKx1", "de Sangrado"]] },
+  DOKA201E: { Kami: [[15, "de Velocidad"]], Moku: [[10, "de Inmovilización"]], Sekkai: [["MCCKx1", "de Daño"]], Tetsu: [["MCCKx1", "de Sangrado"]] },
+  DOKA003R: { Kami: [[10, "de Velocidad"]], Sekkai: [["MCCKx1", "de Daño"]], Gomu: [[15, "de Radio"]], Tetsu: [["MCCKx1", "de Daño a defensas"]], Kongou: [[0, "Inmovilización de 3 segundos"]] },
+};
+const VENTAJA: Record<string, Record<string, string[]>> = {
+  DOKA001R: { Moku: ["suiton", "doton"] },
+  DOKA102E: { Moku: ["suiton"], Sekkai: ["katon"] },
+};
+
+export function aplicarMaterial(p: Participante, t: TecnicaLanzada): string[] {
+  if (!t.id.startsWith("DOKA") || t.id === DOKA) return [];
+  const m = materialDe(p);
+  if (!m) return [];
+  const notas: string[] = [];
+  for (const [x, tipo] of POR_MATERIAL[t.id]?.[m.nombre] ?? []) {
+    const valor = typeof x === "number" ? x : formulaDe(p, x);
+    if (tipo.startsWith("Inmovilización")) t.efectos.push({ valor: null, tipo });
+    else if (valor > 0) t.efectos.push({ valor, tipo });
+    else continue;
+    notas.push(`${m.nombre}: ${tipo.startsWith("Inmovilización") ? tipo : `+${valor} ${tipo}`}`);
+  }
+  const ventaja = [...(VENTAJA[t.id]?.[m.nombre] ?? []), ...(m.nombre === "Sekkai" && m.nivel >= 4 ? ["katon"] : [])];
+  if (ventaja.length) {
+    t.ventajaContra = [...new Set(ventaja)];
+    notas.push(`${m.nombre}: ventaja elemental en un choque contra ${t.ventajaContra.join(" y ")}`);
+  }
+  return notas;
+}
