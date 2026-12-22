@@ -8,7 +8,7 @@ import { cargarBolas } from "./aceite.js";
 import { crearClones } from "./clones.js";
 import { prepararLlamaradas, sacudirBarreras } from "./aldea.js";
 import { usarForja } from "./pactos.js";
-import { cargarVeneno } from "./sapos-serpientes.js";
+import { cargarVeneno, prepararSerpientes } from "./sapos-serpientes.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -229,6 +229,7 @@ export function registrarTecnica(
   const con = opciones.con ?? [];
   const notas = [
     ...prepararLlamaradas(p, t),
+    ...prepararSerpientes(p, t, !!opciones.porTurno),
     ...aplicarEscena(p, t, opciones.combate),
     ...aplicarModos(p, t),
     ...usarRecursos(p, t, !!opciones.porTurno),

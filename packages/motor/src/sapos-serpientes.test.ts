@@ -2,13 +2,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  APLASTADO, PARALIZADO, PARO, aplicarCuracion, aplicarSecuelas, empezarCombate, estaInconsciente, fijarCentro, motivoCargando, motivoInmovilizado, motivoNoSeMueve,
+  APLASTADO, PARALIZADO, PARO, aplicarCuracion, aplicarSecuelas, desactivarMantenida, empezarCombate, estaInconsciente, fijarCentro, motivoCargando, motivoInmovilizado, motivoNoSeMueve,
   registrarTecnica, resolverAtaque, secuelasDelCombate, textoSecuelas, tratarSecuelas, type TecnicaLanzada,
 } from "./combate.js";
 import { formaDe } from "./alcances.js";
 import { efectoDeLineaDeDaño } from "./lecturas.js";
 import { efectoDeVariante, leerCosteTecnica, usoDeTecnica } from "./pasivas.js";
-import { anotarDeclaracion, cerrarTurno, panelCombate } from "./turnos.js";
+import { anotarDeclaracion, cerrarTurno, faltaPorResolver, panelCombate } from "./turnos.js";
 import { costePorUnidad, turnoPorUnidad } from "./unidades.js";
 
 // Sin críticos: el dado siempre saca 1.
@@ -216,6 +216,49 @@ describe("Sen'Eijashu: serpientes de las muñecas", () => {
     for (let i = 0; i < 3; i++) expect(ok(resolverAtaque(c, "Sala", "Ren", "ninguna")).daño).toBe(40);
     expect(resolverAtaque(c, "Sala", "Ren", "ninguna")).toHaveProperty("motivo");
     expect(r.efectos.filter((e) => e.nombre === "Daño por Turno")).toMatchObject([{ valor: 4, turnos: 3, veneno: true }]);
+  });
+  describe("mantenidas (Ivan, 22-12-2026): muerden cada turno", () => {
+    function mantener() {
+      const k = combate();
+      registrarTecnica(k.s, usar("INSE303E", { golpes: 3 }), { porTurno: 30, combate: k.c });
+      anotarDeclaracion(k.c, k.s);
+      for (let i = 0; i < 3; i++) ok(resolverAtaque(k.c, "Sala", "Ren", "ninguna"));
+      return k;
+    }
+    it("vuelven a morder las tres, sin acción, cobrando 30 por turno", () => {
+      const { c, s } = mantener();
+      for (let turno = 0; turno < 2; turno++) {
+        const chakra = s.chakra;
+        expect(cerrarTurno(c).avisos.join(" ")).toContain("vuelven a morder");
+        expect(s.chakra).toBe(chakra - 30);
+        expect(c.pendientes).toHaveLength(1);
+        expect(faltaPorResolver(c)).toContain("INSE303E");
+        for (let i = 0; i < 3; i++) expect(ok(resolverAtaque(c, "Sala", "Ren", "ninguna")).daño).toBe(40);
+        expect(resolverAtaque(c, "Sala", "Ren", "ninguna")).toHaveProperty("motivo");
+        expect(s.acciones ?? 0).toBe(0);
+        expect(faltaPorResolver(c)).toBeNull();
+      }
+    });
+    it("no muerden si las desactiva o no puede pagarlas", () => {
+      const a = mantener();
+      desactivarMantenida(a.s, "INSE303E");
+      cerrarTurno(a.c);
+      expect(a.c.pendientes).toHaveLength(0);
+      const b = mantener();
+      b.s.chakra = 29;
+      cerrarTurno(b.c);
+      expect(b.c.pendientes).toHaveLength(0);
+      expect(b.s.serpientes).toBeUndefined();
+    });
+    it("inmovilizado, ese turno no; después siguen", () => {
+      const { c, s } = mantener();
+      s.efectos.push({ nombre: "Inmovilización", valor: 5, nivel: null, turnos: null });
+      cerrarTurno(c);
+      expect(c.pendientes).toHaveLength(0);
+      s.efectos = [];
+      cerrarTurno(c);
+      expect(c.pendientes).toHaveLength(1);
+    });
   });
   it("en un choque valen la mitad", () => {
     const { c, s, r, lanzar } = combate();

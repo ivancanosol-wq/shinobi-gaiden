@@ -11,6 +11,7 @@
  *   motor dispara. A quien ya sangraba lo paraliza el turno siguiente y, si nadie lo cura, muere al
  *   acabar el tercero.
  * - Sen'Eijashu (INSE303E): cada serpiente es un golpe (unidades.ts); en un choque vale la mitad.
+ *   Mientras se mantengan (10 por turno cada una) muerden cada turno, sin acción (Ivan, 22-12-2026).
  *
  * Los «N turnos» cuentan enteros los siguientes al golpe, como en pactos.ts.
  */
@@ -102,6 +103,37 @@ export function aguanteContra(t: TecnicaLanzada, defensa: TecnicaLanzada | null,
 
 /** «Valen la mitad en choque de jutsus» (Sen'Eijashu). */
 export const enChoque = (t: TecnicaLanzada, daño: number) => (dice(t.efectos, /^mitad en choque$/) ? Math.floor(daño / 2) : daño);
+
+// ---- Sen'Eijashu: muerden cada turno que se mantienen ----
+
+const SEN_EIJASHU = "INSE303E";
+
+/** Va de las primeras en registrarTecnica: los turnos siguientes no llevan los bonos de un uso de este. */
+export function prepararSerpientes(p: Participante, t: TecnicaLanzada, mantenida: boolean): string[] {
+  if (t.id !== SEN_EIJASHU || !mantenida) return [];
+  p.serpientes = { ...t, efectos: t.efectos.map((e) => ({ ...e })) };
+  return [`${t.nombre}: mientras las mantenga, las serpientes vuelven a morder cada turno sin gastar acción (lo declara el motor; tú dices a quién van al resolverlas)`];
+}
+
+/** Al empezar un turno, ya cobrado el anterior: los mordiscos de quien las mantiene, como ataque pendiente. */
+export function serpientesDelTurno(c: Combate, respuesta?: string): string[] {
+  const avisos: string[] = [];
+  for (const p of c.participantes) {
+    const t = p.serpientes;
+    if (!t) continue;
+    if (p.escapado || estaInconsciente(p) || !p.mantenidas.some((m) => m.id === t.id)) {
+      delete p.serpientes;
+      continue;
+    }
+    if (motivoInmovilizado(p)) {
+      avisos.push(`${p.nombre} está inmovilizado: este turno sus serpientes (${t.nombre}) no muerden.`);
+      continue;
+    }
+    declararSinAccion(c, p, { ...t, efectos: t.efectos.map((e) => ({ ...e })) }, respuesta);
+    avisos.push(`Las ${t.golpes ?? 1} serpientes de ${p.nombre} (${t.nombre}, ${t.id}) vuelven a morder, sin gastar acción: quedan pendientes de resolver, una vez por serpiente (15 m; «fuera_de_alcance» si no llegan a nadie).`);
+  }
+  return avisos;
+}
 
 // ---- Doku Outsu: cargar, disparar, paralizar y matar ----
 
