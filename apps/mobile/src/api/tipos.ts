@@ -64,8 +64,9 @@ export interface MapaPanel {
   posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; fuera?: boolean; sumergido?: boolean }[];
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
   /** Técnicas de área sin resolver y zonas (Tentai Kage); puede faltar en datos antiguos. */
+  /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` su objetivo). */
-  areas?: { nombre: string; x: number; y: number; radio: number; rival: boolean; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
+  areas?: { nombre: string; x: number; y: number; radio: number; rival: boolean; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
   /** Dónde estás y cuánto puedes moverte este turno (Velocidad/2 por segundo); motivo si no puedes. */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   tu?: { x: number; y: number; porSegundo: number; segundos: number; motivo?: string; liberable?: boolean; destino?: { x: number; y: number } };
