@@ -62,9 +62,9 @@ export interface MapaPanel {
   lugar?: string;
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
   posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean }[];
-  trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
+  trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
   /** Armas arrojadas clavadas donde acabaron, sin dar a nadie. */
-  clavadas?: { nombre: string; x: number; y: number }[];
+  clavadas?: { id: number; nombre: string; x: number; y: number }[];
   /** Técnicas de área sin resolver y zonas (Tentai Kage); puede faltar en datos antiguos. */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
@@ -86,6 +86,10 @@ export interface LanzaPlan {
   /** Las que le pones, por su posición en la rama; `de`: la técnica que te la presta. */
   mejoras?: { indice: number; nombre: string; de?: string }[];
   objetos?: string[];
+  /** Con sello explosivo en lo que arrojas: estalla al llegar o se queda clavado. */
+  sello?: 'al_llegar' | 'clavado';
+  /** Acciones de más por atar. */
+  atar?: number;
   /** Cuántas mandas, si cobra cada una. */
   cantidad?: number;
 }
@@ -117,7 +121,9 @@ export interface TecnicaCombate extends FormaDeLanzar {
 /** `GET /combate/opciones`: lo que puedes usar este turno. `POST` con las mejoras que pones: esa técnica con ellas. */
 export interface OpcionesDeTurno {
   tecnicas: TecnicaCombate[];
-  herramientas: { nombre: string; cantidad: number; arroja: boolean }[];
+  herramientas: { nombre: string; cantidad: number; arroja: boolean; arma?: true }[];
+  /** Lo que ya llevas atado y si atar te sale gratis. */
+  ata: { atadas: string[]; especialidades: string[] };
 }
 
 /** Lo que el jugador elige en las ventanas del turno (motor combate/plan.ts; Ivan, 22-12-2026). */

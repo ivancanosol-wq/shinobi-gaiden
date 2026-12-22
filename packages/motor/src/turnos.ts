@@ -211,7 +211,7 @@ export interface MapaPanel {
   /** hilo: tendido, salta al cruzarlo. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
   /** Armas arrojadas clavadas donde acabaron, sin dar a nadie (Ivan, 22-12-2026). */
-  clavadas?: { nombre: string; x: number; y: number }[];
+  clavadas?: { id: number; nombre: string; x: number; y: number }[];
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
@@ -387,7 +387,7 @@ function mapaPanel(c: Combate): MapaPanel {
       .map((t) => ({ t, dueño: buscarParticipante(c, t.dueño) }))
       .filter(({ t, dueño }) => (dueño && delBandoPJ(c, dueño)) || t.vista)
       .map(({ t, dueño }) => ({ nombre: t.nombre, x: t.x, y: t.y, radio: t.radio, tuya: !!dueño && delBandoPJ(c, dueño), ...(t.hilo ? { hilo: t.hilo } : {}) })),
-    ...(c.clavadas?.length ? { clavadas: c.clavadas.map(({ nombre, x, y }) => ({ nombre, x, y })) } : {}),
+    ...(c.clavadas?.length ? { clavadas: c.clavadas.map(({ id, nombre, x, y }) => ({ id, nombre, x, y })) } : {}),
     areas: areasDelMapa(c),
     ...(pj?.pos
       ? {

@@ -35,7 +35,23 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     expect(de('KATO001R')).toMatchObject({ apunta: true, arbol: expect.stringMatching(/katon/i) });
     expect(de('KATO002R')).toBeUndefined();
     for (const id of ['DEFE001R', 'DEFE002R', 'DEFE003R', 'DEFE103E']) expect(de(id)).toBeUndefined();
-    expect(o.herramientas).toEqual([{ nombre: 'Kunai', cantidad: 3, arroja: true }]);
+    expect(o.herramientas).toEqual([{ nombre: 'Kunai', cantidad: 3, arroja: true, arma: true }]);
+  });
+  it('herramientas: atar cuesta 1 acción si no lo lleva preparado, el sello estalla al llegar y las clavadas salen en la lista', async () => {
+    const c = combate();
+    const conSello = { ...ficha, datos: { ...ficha.datos, inventario: ['Kunai', 'Sello explosivo'] } };
+    c.clavadas = [
+      { id: 1, desde: 1, nombre: 'Kunai con Sello explosivo', de: 'Kenta', x: 0, y: 8 },
+      { id: 2, desde: 1, nombre: 'Kunai', de: 'Ren', x: 60, y: 60 },
+    ];
+    const o = await opcionesDeTurno(conSello, c, rutaDocs);
+    // La recoge si se acerca antes; la otra está muy lejos y no es suya.
+    expect(o.tecnicas.filter((x) => x.arbol === 'Armas clavadas').map((x) => x.id)).toEqual(['CLAVADA:detonar:1', 'CLAVADA:recoger:1']);
+    const lanza = { id: 'BUKI002R', objetos: ['Kunai', 'Sello explosivo'], hacia: { x: 0, y: 5 } };
+    expect(lanzarDelPlan(o, lanza)).toMatchObject({ atar: 1, sello: 'al_llegar' });
+    expect(lanzarDelPlan(o, { ...lanza, sello: 'clavado' })).toMatchObject({ sello: 'clavado' });
+    c.participantes[0]!.atadas = ['Kunai con Sello explosivo'];
+    expect(lanzarDelPlan(await opcionesDeTurno(conSello, c, rutaDocs), lanza)).not.toHaveProperty('atar');
   });
   it('en cooldown lo dice; y no deja lo que no tiene', async () => {
     const c = combate();

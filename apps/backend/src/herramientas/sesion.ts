@@ -432,7 +432,7 @@ async function armasDeUso(
     }
   }
   // Lo que va atado (hilo, sello, humo) se queda con su arma: una herramienta por arma, en el orden en que se dicen.
-  const armas = objetos.filter((o) => o.categoria !== 'herramientas').map((o) => (o.nombre === 'Arco y Flechas' ? 'Flecha' : o.nombre));
+  const armas = objetos.filter((o) => o.categoria !== 'herramientas').map((o) => o.nombre);
   const conAtado = armas.length ? repartirAtado(armas, objetos.filter((o) => o.categoria === 'herramientas').map((o) => o.nombre)) : [];
   const lanzadas = uso.modo === 'arrojadiza' ? conAtado : [];
   return { efectos: uso.efectos, conAtado, ...loAtado(uso), ...(lanzadas.length ? { lanzadas } : {}), ...(uso.modo ? { modo: uso.modo } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(deForja.length ? { forjadas: deForja.length } : {}), nivelExtra: uso.nivelExtra, notas: uso.notas, inventario: inv, gasto: uso.gasto.flatMap((g) => {

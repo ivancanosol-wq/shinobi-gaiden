@@ -23,6 +23,14 @@ import {
   ID_KAWARIMI,
   motivoCargando,
   motivoCooldown,
+  accionesDeAtar,
+  ALCANCE_RECOGER,
+  distanciaEntre,
+  esSello,
+  ID_KOGU,
+  idDeClavada,
+  panelCombate,
+  usosDeClavada,
   nivelMaxTecnica,
   nivelPorExp,
   usoDeTecnica,
@@ -97,7 +105,9 @@ export interface TecnicaCombate extends FormaDeLanzar {
 export interface OpcionesDeTurno {
   tecnicas: TecnicaCombate[];
   /** Armas y herramientas que lleva encima. */
-  herramientas: { nombre: string; cantidad: number; arroja: boolean }[];
+  herramientas: { nombre: string; cantidad: number; arroja: boolean; /** Es un arma: a ella se atan el hilo, el sello o la bomba de humo. */ arma?: true }[];
+  /** Lo que ya lleva atado y si atar le sale gratis (Kōgu No Ketsugō): cuánto le cuesta lo demás. */
+  ata: { atadas: string[]; especialidades: string[] };
 }
 type FichaCombate = { exp: number; atributos: unknown; datos: unknown };
 
@@ -222,7 +232,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...cooldown(doc.id, t.datos.naturaleza),
     });
   }
-  if (con) return { tecnicas, herramientas: [] };
+  const ata = { atadas: yo?.atadas ?? [], especialidades: especialidades.filter((x) => x === ID_KOGU) };
+  if (con) return { tecnicas, herramientas: [], ata };
   // Técnicas de aldea y generales (normas 10.2 y 10.3), al nivel que tiene.
   for (const t of (await tecnicasSueltas(rutaDocs)).values()) {
     const tiene = sueltaEnFicha(f.datos, t);
@@ -239,16 +250,41 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     if (!base) continue;
     tecnicas.push({ id: t.id, arbol: t.clase === 'aldea' ? (t.aldea ?? 'Aldea') : 'Generales', ...base, nombre: t.nombre, ...(variantes.length ? { variantes } : {}), ...cooldown(t.id, t.naturaleza) });
   }
+  tecnicas.push(...deClavadas(c));
   const { inventario } = await inventarioDe(datos.inventario, rutaDocs);
   const lleva = Object.entries(inventario).flatMap(([categoria, l]) => l.map((o) => ({ nombre: o.nombre, categoria })));
   return {
     tecnicas,
-    herramientas: [...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, o.nombre)), arroja: o.categoria === 'arrojadizas' })),
+    herramientas: [...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, o.nombre)), arroja: o.categoria === 'arrojadizas', ...(o.categoria === 'herramientas' ? {} : { arma: true as const }) })),
+    ata,
   };
 }
 
+const USOS_DE_CLAVADA = { detonar: 'Detonar', tirar_hilo: 'Tirar del hilo de', recoger: 'Recoger' } as const;
+/** Lo que puede hacer este turno con las armas clavadas (Ivan, 22-12-2026): va en la lista como una técnica más, sin Chakra. */
+function deClavadas(c: Combate): TecnicaCombate[] {
+  const yo = c.participantes.find((p) => p.esPJ);
+  const tu = panelCombate(c).mapa?.tu;
+  if (!yo?.pos || !tu) return [];
+  const llega = tu.motivo ? 0 : tu.porSegundo * tu.segundos;
+  return (c.clavadas ?? []).flatMap((k) => {
+    const usos = usosDeClavada(c, yo, k);
+    // Aunque ahora esté lejos, puede acercarse antes.
+    if (!usos.includes('recoger') && distanciaEntre(yo.pos!, k) <= llega + ALCANCE_RECOGER) usos.push('recoger');
+    return usos.map((uso) => ({ id: idDeClavada(uso, k.id), nombre: `${USOS_DE_CLAVADA[uso]} ${k.nombre} (n.º ${k.id})`, arbol: 'Armas clavadas', chakra: 0, apunta: false }));
+  });
+}
+
+/** Atar cuesta acciones, y un sello atado a lo que arroja estalla al llegar o se queda clavado (Ivan, 22-12-2026). */
+export function loQueAta(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], sello?: string): Pick<LanzaPlan, 'atar' | 'sello'> {
+  const de = (n: string) => o.herramientas.find((x) => x.nombre === n);
+  const armas = objetos.filter((n) => de(n)?.arma);
+  const atar = accionesDeAtar(o.ata, armas, objetos.filter((n) => !de(n)?.arma));
+  return { ...(atar ? { atar } : {}), ...(t.recta && armas.some((n) => de(n)?.arroja) && objetos.some(esSello) ? { sello: sello === 'clavado' ? 'clavado' : 'al_llegar' } : {}) };
+}
+
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
-export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[] }): LanzaPlan | { motivo: string } {
+export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
   if (!t) return { motivo: 'No tienes esa técnica.' };
   if (t.motivo) return { motivo: `${t.nombre}: ${t.motivo}` };
@@ -278,6 +314,6 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(f.alcance ? { alcance: f.alcance } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
     ...(f.unidad && (v.cantidad ?? 1) > 1 ? { cantidad: v.cantidad } : {}),
-    ...(t.herramientas && v.objetos?.length ? { objetos: v.objetos } : {}),
+    ...(t.herramientas && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello) } : {}),
   };
 }

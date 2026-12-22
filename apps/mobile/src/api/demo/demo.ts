@@ -169,7 +169,7 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
         { nombre: 'Rival de la academia', bando: 'rival', x: 2, y: 9 },
       ],
       trampas: [{ nombre: 'Tetsubishi', x: 1, y: 4, radio: 2, tuya: true }],
-      clavadas: [{ nombre: 'Kunai con Hilo metálico', x: 5, y: -3 }],
+      clavadas: [{ id: 1, nombre: 'Kunai con Hilo metálico', x: 5, y: -3 }],
       tu: { ...s.posDemo, salto: 2.25, porSegundo: 4.5, segundos: 3 - s.segundosDemo },
     },
     contraTi: ['Rival de la academia: Ataque Arrojadizo'],
@@ -722,9 +722,12 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
         { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', arbol: 'Bukijutsu', chakra: 0, apunta: true, alcance: 15, recta: true, herramientas: true, maximoArmas: 5, mejoras: [{ indice: 0, nombre: 'Lanzamiento Largo', efecto: '5 metros de Rango', nivel: 'CERO', chakra: 10 }, { indice: 1, nombre: 'Puntería', efecto: '4 de Daño', nivel: 'CERO', chakra: 10 }] },
       ],
       herramientas: [
-        { nombre: 'Kunai', cantidad: 3, arroja: true },
-        { nombre: 'Shuriken', cantidad: 5, arroja: true },
+        { nombre: 'Kunai', cantidad: 3, arroja: true, arma: true },
+        { nombre: 'Shuriken', cantidad: 5, arroja: true, arma: true },
+        { nombre: 'Hilo metálico', cantidad: 5, arroja: false },
+        { nombre: 'Sello explosivo', cantidad: 3, arroja: false },
       ],
+      ata: { atadas: [], especialidades: [] },
     };
     if (metodo === 'POST') {
       // Con mejoras: el servidor lo calcula con el motor; aquí, las dos del ejemplo.

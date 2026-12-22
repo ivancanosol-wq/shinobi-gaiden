@@ -55,7 +55,7 @@ type QuienAta = Pick<Participante, "especialidades" | "atadas">;
 
 /** Una herramienta por arma, por turnos, en el orden en que se dicen. */
 export function repartirAtado(armas: string[], herramientas: string[]): string[] {
-  return armas.map((a, i) => conLoAtado(a, herramientas.filter((_, j) => j % armas.length === i)));
+  return armas.map((a, i) => conLoAtado(a === "Arco y Flechas" ? "Flecha" : a, herramientas.filter((_, j) => j % armas.length === i)));
 }
 
 /** Acciones que cuesta atar lo que llevan esas armas, y lo que quedaría preparado después. */
@@ -72,6 +72,9 @@ export function costeDeAtar(p: QuienAta, armas: string[]): { acciones: number; q
   }
   return { acciones, quedan };
 }
+
+/** Lo mismo con lo que elige en las ventanas del turno: sus armas y sus herramientas, sueltas. */
+export const accionesDeAtar = (p: QuienAta, armas: string[], herramientas: string[]): number => costeDeAtar(p, repartirAtado(armas, herramientas)).acciones;
 
 /** Al lanzarlas: por qué no le da tiempo a atarlas (además de la acción de la técnica), o null. */
 export function motivoAtar(p: Participante, armas: string[], deLaTecnica = 1): string | null {

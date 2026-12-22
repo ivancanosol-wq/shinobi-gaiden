@@ -713,6 +713,66 @@ describe('herramientas del narrador', () => {
     await expect(h('cambiar_bingo').ejecutar({ alcance: 'mundo', gravedad: 'grave', bueno: true, motivo: 'x', muyGrave: true })).rejects.toThrow(/solo resta/);
   });
 
+  it('herramientas de Bukijutsu: atar, sello clavado, detonar, tirar del hilo y recoger, con el inventario (Ivan, 22-12-2026)', async () => {
+    const o = (nombre: string, categoria: string, municion: number) => ({ nombre, categoria, tamano: 1, municion });
+    const { h, estado, partida, fin } = preparar({ arboles: [{ arbol: 'Bukijutsu', documento: 'tecnicas-academia', ramas: [] }], inventario: [o('Kunai', 'arrojadizas', 3), o('Sello explosivo', 'herramientas', 2), o('Hilo metálico', 'herramientas', 2), o('Bomba de humo', 'herramientas', 1)] });
+    Object.assign(partida.ficha!, { atributos: { FUE: 10, DES: 40, CCK: 40, INT: 30 }, exp: 5000 });
+    const lleva = () => Object.fromEntries(((partida.ficha!.datos as { inventario: { nombre: string; municion?: number }[] }).inventario).map((x) => [x.nombre, x.municion]));
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 10, INT: 10, salud: 20, velocidad: 9, tenketsu: 9, sigilo: 9 }] });
+    const c = estado.mision!.estado.combate as Combate;
+    const [yo, ren] = [c.participantes.find((p) => p.esPJ)!, c.participantes.find((p) => p.nombre === 'Ren')!];
+    ren.pos = { x: 0, y: 40 };
+    const lanza = (mas: object) => h('usar_tecnica').ejecutar({ id: 'BUKI002R', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', ...mas });
+    // Lanzar y atar: 2 acciones. Queda clavado con el sello.
+    await lanza({ objetos: ['Kunai', 'Sello explosivo'], sello: 'clavado', centro: '0, 9' });
+    expect(yo.acciones).toBe(2);
+    expect(lleva()).toMatchObject({ Kunai: 2, 'Sello explosivo': 1 });
+    // No le da tiempo a otro atado, y no gasta nada.
+    await expect(lanza({ objetos: ['Kunai', 'Hilo metálico'], centro: '0, 9' })).rejects.toThrow(/cuesta 1 acción/);
+    expect(lleva()).toMatchObject({ Kunai: 2, 'Hilo metálico': 2 });
+    await h('herramienta').ejecutar({ accion: 'atar', personaje: 'Hinoka', arma: 'Kunai', herramienta: 'Hilo metálico' });
+    expect(yo.atadas).toEqual(['Kunai con Hilo metálico']);
+    fin();
+    expect(c.clavadas).toMatchObject([{ id: 1, nombre: 'Kunai con Sello explosivo' }]);
+    ren.pos = { ...c.clavadas![0]! };
+    expect(await h('herramienta').ejecutar({ accion: 'detonar', personaje: 'PJ', numero: 1 })).toMatchObject({ resumen: expect.stringContaining('Pilla a Ren') });
+    await h('resolver_ataque').ejecutar({ atacante: 'Hinoka', objetivo: 'Ren', defensa: 'ninguna', tecnica: 'BUKI003R' });
+    expect(ren.vida).toBe(ren.vidaMax - 40);
+    ren.pos = { x: 0, y: 40 };
+    // El que dejó atado: solo la acción de lanzarlo. Y vuelve, con su hilo, al inventario.
+    await lanza({ objetos: ['Kunai', 'Hilo metálico'], centro: '0, 5' });
+    expect(yo.acciones).toBe(2);
+    expect(lleva()).toMatchObject({ Kunai: 1, 'Hilo metálico': 1 });
+    fin();
+    const k = c.clavadas![0]!;
+    yo.pos = { x: k.x, y: k.y - 5 };
+    await h('herramienta').ejecutar({ accion: 'tirar_hilo', personaje: 'Hinoka', numero: k.id });
+    expect(lleva()).toMatchObject({ Kunai: 2, 'Hilo metálico': 2 });
+    await expect(h('herramienta').ejecutar({ accion: 'recoger', personaje: 'Hinoka', numero: k.id })).rejects.toThrow(/No hay ningún arma/);
+    // La bomba de humo pone su nube donde cae.
+    fin();
+    expect(await lanza({ objetos: ['Kunai', 'Bomba de humo'], centro: `${yo.pos.x}, ${yo.pos.y + 2}` })).toMatchObject({ humo: expect.stringContaining('cubre de humo') });
+    expect(c.nubes).toHaveLength(1);
+  });
+
+  it('trampa con hilo tendido: gasta el hilo y el sello, y salta al cruzarlo (Ivan, 22-12-2026)', async () => {
+    const o = (nombre: string, tamano: number, municion: number) => ({ nombre, categoria: 'herramientas', tamano, municion });
+    const { h, estado, partida } = preparar({ inventario: [o('Kit de Trampas', 3, 5), o('Sello explosivo', 1, 1), o('Hilo metálico', 1, 2)] });
+    Object.assign(partida.ficha!, { atributos: { FUE: 10, DES: 40, CCK: 40, INT: 30 } });
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 10, INT: 10, salud: 20, velocidad: 9, tenketsu: 9, sigilo: 1 }] });
+    const c = estado.mision!.estado.combate as Combate;
+    const trampa = { accion: 'colocar', personaje: 'Hinoka', x: 1, y: 5, carga: 'kit', lleva: 'Sello explosivo', activacion: 'hilo', preparada: true };
+    await expect(h('trampa').ejecutar(trampa)).rejects.toThrow(/entre qué dos puntos/);
+    await h('trampa').ejecutar({ ...trampa, hilo_x: -3, hilo_y: 5, hilo_x2: 3, hilo_y2: 5 });
+    expect((partida.ficha!.datos as { inventario: { nombre: string; municion?: number }[] }).inventario.map((x) => [x.nombre, x.municion])).toEqual([['Kit de Trampas', 5], ['Hilo metálico', 1]]);
+    await expect(h('trampa').ejecutar({ ...trampa, y: 9, hilo_x: -3, hilo_y: 9, hilo_x2: 3, hilo_y2: 9 })).rejects.toThrow(/no lleva Sello explosivo/);
+    c.trampas![0]!.sigilo = 60; // no lo ve
+    c.participantes.find((p) => p.nombre === 'Ren')!.pos = { x: 0, y: 7 };
+    expect(await h('mover').ejecutar({ personaje: 'Ren', x: 0, y: 3, segundos: 1 })).toMatchObject({ resumen: expect.stringMatching(/cruza el hilo.*Pilla a Ren/) });
+  });
+
   it('trampa: límite = munición del Kit; los Tetsubishi se gastan; emboscada sin iniciativa (Ivan, 19-12-2026)', async () => {
     const r: RespuestaEnCurso = { id: 'r1', cerrar: false, cerrado: false };
     const { h, estado, partida } = preparar({ inventario: ['Bandana Ninja'] }, r);
