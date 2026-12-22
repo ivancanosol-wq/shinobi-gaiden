@@ -392,6 +392,9 @@ export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; t
   { re: /^de dano del baston$/, a: "bastón", para: "propio" },
   { re: /^de dano extra$/, a: "veneno", para: "propio", usos: 1, turnos: 1 },
   // Aceite de las salamandras: el Katon que se combina con él este turno sube su daño (una vez).
+  // Kajūgan y Chōkajūgan (IWADOT): el siguiente golpe o el siguiente Doton del turno.
+  { re: /^de dano al siguiente golpe$/, a: "cuerpo a cuerpo", para: "propio", usos: 1, turnos: 1 },
+  { re: /^de dano al siguiente doton$/, a: "doton", para: "propio", usos: 1, turnos: 1 },
   { re: /^de dano extra al combinar con katon$/, a: "katon", para: "aliados", usos: 1, turnos: 1 },
 ];
 /** «de Sangrado en ataques…», «de Lesión al atacante…» → «de Sangrado», «de Lesión»; undefined si es Daño. */
