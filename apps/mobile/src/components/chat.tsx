@@ -21,6 +21,9 @@ import { AvatarGuia, NOMBRE_GUIA } from '@/components/guia-ninja';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
 
+/** Texto que llega al chat desde fuera (la ventana del turno). */
+export type MensajePreparado = { texto: string; enviar: boolean };
+
 /**
  * Chat con Claude. Cada modo tiene su propio historial y su propio prompt de
  * sistema en el backend (instrucciones del proyecto, MODOS Y PROMPTS).
@@ -31,6 +34,8 @@ export function Chat({
   inicial,
   saludo,
   pie,
+  mensaje,
+  onMensaje,
 }: {
   modo: ModoChat;
   /** Lo que va debajo de la entrada (la barra de Bingo en Sesión). Se esconde con el teclado abierto. */
@@ -39,6 +44,10 @@ export function Chat({
   saludo?: string;
   placeholder?: string;
   inicial?: string;
+  /** Escrito en la ventana del turno: se envía solo o, si no, se deja en el campo. */
+  mensaje?: MensajePreparado | null;
+  /** Ya se ha recogido `mensaje`. */
+  onMensaje?: () => void;
 }) {
   const { data: mensajes = [], isLoading } = useMensajes(modo);
   const enviar = useEnviarMensaje(modo);
@@ -76,11 +85,9 @@ export function Chat({
 
   // Un doble toque llega antes de que isPending cambie: la marca evita mandar dos veces.
   const enviando = useRef(false);
-  const mandar = () => {
-    const contenido = borrador.trim();
+  const mandar = (contenido: string) => {
     if (!contenido || ocupado || enviando.current) return;
     enviando.current = true;
-    setBorrador('');
     enviar.mutate(contenido, {
       // Si falla, el texto vuelve al campo para reenviarlo sin escribirlo otra vez
       // (salvo si era repetido o el narrador aún contestaba: 409).
@@ -92,6 +99,12 @@ export function Chat({
       },
     });
   };
+  useEffect(() => {
+    if (!mensaje) return;
+    onMensaje?.();
+    if (mensaje.enviar && !ocupado) mandar(mensaje.texto);
+    else setBorrador(mensaje.texto);
+  });
   const motivoError =
     enviar.error instanceof ErrorApi && enviar.error.estado < 500
       ? enviar.error.message
@@ -143,7 +156,10 @@ export function Chat({
           multiline
         />
         <Pressable
-          onPress={mandar}
+          onPress={() => {
+            mandar(borrador.trim());
+            setBorrador('');
+          }}
           disabled={!borrador.trim() || ocupado}
           accessibilityRole="button"
           accessibilityLabel="Enviar"
@@ -325,7 +341,7 @@ const styles = StyleSheet.create({
  * Alto del teclado en pantalla (0 si está cerrado). En Android, React Native lo
  * da sin la barra de navegación del móvil (ReactRootView.checkForKeyboardEvents).
  */
-function useAltoTeclado() {
+export function useAltoTeclado() {
   const [alto, setAlto] = useState(0);
   useEffect(() => {
     const ios = Platform.OS === 'ios';

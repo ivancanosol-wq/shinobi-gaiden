@@ -5,6 +5,7 @@ import { api } from '@/api/cliente';
 import { ErrorApi } from '@/api/error-api';
 import type {
   LanzaPlan,
+  LecturaTurno,
   TecnicaCombate,
   Borrador,
   CategoriaCatalogo,
@@ -369,6 +370,13 @@ export function useTecnicaConMejoras(clave: string, id: string, mejoras: LanzaPl
     enabled: !!mejoras?.length,
     placeholderData: keepPreviousData,
     retry: false,
+  });
+}
+
+/** Declarar el turno escribiendo (Ivan, 22-12-2026): Haiku rellena el formulario; no guarda nada. */
+export function useLeerTurno() {
+  return useMutation({
+    mutationFn: (texto: string) => api<LecturaTurno>('/combate/leer', { method: 'POST', body: JSON.stringify({ texto }) }),
   });
 }
 

@@ -127,6 +127,14 @@ export interface PlanTurno {
   cuando?: 'antes' | 'despues';
 }
 
+/** `POST /combate/leer`: lo que Haiku ha entendido de tu mensaje, ya en el formulario; lo que falta se marca a mano. */
+export interface LecturaTurno {
+  reacciones: PlanTurno['reacciones'];
+  acciones: LanzaPlan[];
+  cuando?: 'antes' | 'despues';
+  avisos: string[];
+}
+
 export interface PanelCombate {
   /** Ataques contra ti con su número (los mismos que contraTi). enElSitio: Kawamawari; area: hay que salir de ella. */
   ataques?: { id: number; de: string; tecnica: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null }[];

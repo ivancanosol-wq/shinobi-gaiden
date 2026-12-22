@@ -1,13 +1,14 @@
 import { desnivel } from '@shinobi/motor';
 import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { claves, useOpcionesDeTurno, usePlanTurno, useTurnoEnCurso } from '@/api/consultas';
-import type { LanzaPlan, MapaPanel, ModoChat, PanelCombate, PlanTurno } from '@/api/tipos';
+import { claves, useLeerTurno, useOpcionesDeTurno, usePlanTurno, useTurnoEnCurso } from '@/api/consultas';
+import type { LanzaPlan, LecturaTurno, MapaPanel, ModoChat, PanelCombate, PlanTurno } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import { BotonAtras } from '@/components/boton-atras';
+import { useAltoTeclado, type MensajePreparado } from '@/components/chat';
 import { MapaCombate, alcanceDe, rutaHasta, type Punto } from '@/components/mapa-combate';
 import { AjustarTecnica, ApuntarTecnica, ElegirTecnica, seAjusta } from '@/components/elegir-tecnica';
 import { Opcion } from '@/components/opcion';
@@ -30,16 +31,21 @@ export function useGuiaTurno(modo: ModoChat, combate: PanelCombate | null) {
   const propios = useIsMutating({ mutationKey: claves.turno(modo) });
   const ocupado = useTurnoEnCurso(modo) !== null || propios > 0;
   const clave = combate ? claveDe(combate) : null;
-  const [vista, setVista] = useState<string | null>(null);
-  const [abierta, setAbierta] = useState(false);
-  useEffect(() => {
-    if (ocupado) setAbierta(false);
-    else if (clave && clave !== vista) {
-      setVista(clave);
-      setAbierta(true);
-    } else if (!clave && vista) setVista(null);
-  }, [clave, vista, ocupado]);
-  return { clave: clave ?? 'sin', abierta: abierta && !ocupado, ocupado, abrir: () => setAbierta(true), cerrar: () => setAbierta(false) };
+  /** El turno cuya ventana ya ha cerrado. Que el narrador esté ocupado la esconde, pero no cuenta como cerrarla. */
+  const [cerrada, setCerrada] = useState<string | null>(null);
+  if (!clave && cerrada) setCerrada(null);
+  /** Lo que ha escrito en la ventana, de camino al chat. */
+  const [mensaje, setMensaje] = useState<MensajePreparado | null>(null);
+  return {
+    clave: clave ?? 'sin',
+    abierta: !!clave && clave !== cerrada && !ocupado,
+    ocupado,
+    abrir: () => setCerrada(null),
+    cerrar: () => setCerrada(clave),
+    mensaje,
+    escribir: setMensaje,
+    recogido: () => setMensaje(null),
+  };
 }
 
 type Ataque = NonNullable<PanelCombate['ataques']>[number];
@@ -49,11 +55,14 @@ type PorResolver = { tipo: 'esquiva'; ataque: Ataque } | { tipo: 'mover' } | { t
 /**
  * El turno por fases (idea de Ivan, 22-12-2026). Primero, una ventana con la situación en la que el
  * jugador declara solo la intención: cómo reacciona a cada ataque, qué técnicas lanza y si se mueve.
+ * La escribe a su manera y Haiku rellena el formulario (useLeerTurno), o la marca a mano; si no se
+ * entiende algo o Haiku no contesta, se abre el formulario con lo que falta. Al acabar, lo que ha
+ * escrito se envía solo al narrador.
  * Después, según lo que ha declarado, una ventanita por cada cosa que haya que resolver: hacia dónde
  * esquiva, a dónde va, con qué mejoras, variante o armas usa cada técnica y hacia dónde la apunta. Si no hay nada que resolver, no sale ninguna. Las reglas las comprueba el
  * motor (combate/plan.ts); el narrador recibe lo elegido con el mensaje.
  */
-export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerrar: () => void }) {
+export function GuiaTurno({ combate, onCerrar, onMensaje }: { combate: PanelCombate; onCerrar: () => void; onMensaje: (m: MensajePreparado) => void }) {
   const { paleta, texto } = useTema();
   const margen = useSafeAreaInsets();
   const guardar = usePlanTurno();
@@ -71,6 +80,14 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
   const [eligiendo, setEligiendo] = useState<Ataque | 'accion' | null>(null);
   /** Ventanita abierta; null: declarando. */
   const [paso, setPaso] = useState<number | null>(null);
+  const leer = useLeerTurno();
+  const teclado = useAltoTeclado();
+  const [escrito, setEscrito] = useState('');
+  /** Marcando a mano en vez de escribir. */
+  const [aMano, setAMano] = useState(!!combate.plan);
+  const [avisos, setAvisos] = useState<string[]>([]);
+  /** Haiku acaba de rellenar el formulario: si está todo, se pasa a las ventanitas. */
+  const [recienLeido, setRecienLeido] = useState(false);
 
   const libres = yo?.movimiento ? yo.movimiento.max - yo.movimiento.usadas : 3;
   /** Inmovilizado unos segundos: menos para moverse y esquivar; bloquear, igual. */
@@ -99,7 +116,7 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
       if (r.hacia) sitio = r.hacia;
     }
     const quedan = Math.max(0, libres - gasto);
-    return { quedan, quedanMover: paraMoverse === undefined ? quedan : Math.max(0, Math.min(quedan, paraMoverse - esquivas)), acciones: acciones - usadas, sitio };
+    return { pasado: gasto > libres || esquivas > (paraMoverse ?? libres), quedan, quedanMover: paraMoverse === undefined ? quedan : Math.max(0, Math.min(quedan, paraMoverse - esquivas)), acciones: acciones - usadas, sitio };
   };
   const total = cuenta(ataques);
   const quedanAcciones = Math.max(0, total.acciones - lanzas.length);
@@ -158,12 +175,26 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
         ...(m && cuando ? { mover: m, cuando } : {}),
         ...(l.length ? { acciones: l } : {}),
       },
-      { onSuccess: onCerrar, onError: () => setPaso(null) },
+      {
+        onSuccess: () => {
+          if (escrito.trim()) onMensaje({ texto: escrito.trim(), enviar: true });
+          onCerrar();
+        },
+        onError: () => {
+          setPaso(null);
+          setAMano(true);
+        },
+      },
     );
   };
   /** A la siguiente ventanita o, si era la última, a guardar. */
   const seguir = (cambio: Parameters<typeof terminar>[0]) => (paso! + 1 < porResolver(cambio?.reacciones ?? reacciones, cambio?.lanzas ?? lanzas).length ? setPaso(paso! + 1) : terminar(cambio));
-  const atras = () => (eligiendo ? setEligiendo(null) : paso === null ? onCerrar() : setPaso(paso ? paso - 1 : null));
+  /** Cierra sin declarar; lo escrito pasa al chat sin enviarse. */
+  const cerrar = () => {
+    if (escrito.trim()) onMensaje({ texto: escrito.trim(), enviar: false });
+    onCerrar();
+  };
+  const atras = () => (eligiendo ? setEligiendo(null) : paso === null ? cerrar() : setPaso(paso ? paso - 1 : null));
 
   const ahora = paso === null ? null : pendientes[paso];
   /** El mapa con el PJ donde estará en ese momento y los segundos que puede gastar. */
@@ -187,6 +218,38 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
     seguir({ reacciones: nuevas });
   };
   const sinDeclarar = ataques.find((a) => !reacciones.has(a.id));
+  const falta = sinDeclarar
+    ? `Elige qué haces contra ${sinDeclarar.tecnica}.`
+    : total.acciones < lanzas.length
+      ? 'No te quedan acciones para todo eso.'
+      : total.pasado || (cuando && total.quedanMover < 1)
+        ? 'No te queda movimiento para todo eso.'
+        : null;
+  const declarar = () => (pendientes.length ? setPaso(0) : terminar());
+
+  const entender = () =>
+    leer.mutate(escrito.trim(), {
+      onSuccess: (r: LecturaTurno) => {
+        setReacciones(new Map(r.reacciones.map(({ ataque, ...x }) => [ataque, x])));
+        setLanzas(r.acciones);
+        setCuando(r.cuando ?? null);
+        setMover(null);
+        setAvisos(r.avisos);
+        setRecienLeido(true);
+      },
+      onError: () => {
+        setAvisos(['No he podido leer lo que has escrito. Márcalo aquí; tu mensaje se envía igual al terminar.']);
+        setAMano(true);
+      },
+    });
+  useEffect(() => {
+    if (!recienLeido || opciones.isPending) return;
+    setRecienLeido(false);
+    if (avisos.length || falta) setAMano(true);
+    else declarar();
+  });
+  /** Leyendo lo escrito o guardándolo. */
+  const ocupado = leer.isPending || recienLeido || guardar.isPending;
 
   return (
     <Modal visible animationType="slide" onRequestClose={atras}>
@@ -195,7 +258,7 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
           <BotonAtras color={paleta.cabeceraTexto} onPress={atras} />
           <Text style={[styles.titulo, { color: paleta.cabeceraTexto }]}>{combate.turno === 1 ? 'Empieza el combate' : `Turno ${combate.turno}`}</Text>
         </View>
-        <ScrollView key={eligiendo ? 'tecnica' : 'declarar'} contentContainerStyle={styles.cuerpo}>
+        <ScrollView key={eligiendo ? 'tecnica' : 'declarar'} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.cuerpo, { paddingBottom: espacio.l + teclado }]}>
           {eligiendo ? (
             <>
               <Text style={texto.cuerpo}>{eligiendo === 'accion' ? '¿Qué lanzas?' : `¿Con qué te defiendes de ${eligiendo.tecnica}, de ${eligiendo.de}? Ese ataque ya no lo podrás esquivar.`}</Text>
@@ -218,8 +281,41 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
                 <Contador numero={ataques.length} nombre={ataques.length === 1 ? 'ataque contra ti' : 'ataques contra ti'} alerta={ataques.length > 0} />
               </View>
               {combate.turno === 1 && combate.empieza ? <Text style={texto.cuerpo}>Empieza {combate.empieza === yo?.nombre ? 'tu personaje' : combate.empieza}.</Text> : null}
+              {aMano ? null : ataques.map((a) => (
+                <Text key={a.id} style={[texto.cuerpo, { color: paleta.sello }]}>
+                  {a.de} va a por ti con {a.tecnica}.
+                </Text>
+              ))}
+              {!aMano || escrito.trim() ? (
+                <TextInput
+                  value={escrito}
+                  onChangeText={setEscrito}
+                  editable={!ocupado}
+                  multiline
+                  maxLength={4000}
+                  accessibilityLabel="Lo que haces este turno"
+                  placeholder="¿Qué haces? Escríbelo a tu manera: cómo te defiendes, qué lanzas y si te mueves."
+                  placeholderTextColor={paleta.textoSuave}
+                  style={[texto.cuerpo, styles.escribir, { borderColor: paleta.borde, backgroundColor: paleta.superficie }]}
+                />
+              ) : null}
+              {aMano ? null : (
+                <>
+                  <Boton titulo="Declarar" cargando={ocupado} bloqueado={!escrito.trim()} motivoBloqueo="Escribe lo que haces." onPress={entender} />
+                  <Boton titulo="Marcarlo a mano" variante="secundario" bloqueado={ocupado} onPress={() => setAMano(true)} />
+                </>
+              )}
+              {aMano && avisos.length ? (
+                <View style={[styles.avisos, { borderColor: paleta.sello, backgroundColor: paleta.superficie }]}>
+                  {avisos.map((a) => (
+                    <Text key={a} style={texto.cuerpo}>{a}</Text>
+                  ))}
+                </View>
+              ) : null}
               {combate.mapa ? <MapaCombate mapa={combate.mapa} atacantes={ataques.map((a) => a.de)} /> : <Text style={texto.suave}>El narrador todavía no ha colocado a cada uno en el mapa.</Text>}
 
+              {aMano ? (
+              <>
               {ataques.map((a) => (
                 <Reaccionar
                   key={a.id}
@@ -251,15 +347,18 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
               </View>
 
               {guardar.error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{guardar.error.message}</Text> : null}
-              <Text style={texto.suave}>Después cuéntalo en el chat a tu manera; si algo va oculto, dilo ahí. Hasta que envíes el mensaje puedes cambiar todo esto.</Text>
+              <Text style={texto.suave}>{escrito.trim() ? 'Al terminar, lo que has escrito se envía al narrador.' : 'Después cuéntalo en el chat a tu manera; si algo va oculto, dilo ahí. Hasta que envíes el mensaje puedes cambiar todo esto.'}</Text>
               <Boton
                 titulo={pendientes.length ? 'Declarar' : 'Listo'}
                 cargando={guardar.isPending || (lanzas.length > 0 && opciones.isPending)}
-                bloqueado={!!sinDeclarar || total.acciones < lanzas.length}
-                motivoBloqueo={sinDeclarar ? `Elige qué haces contra ${sinDeclarar.tecnica}.` : 'No te quedan acciones para todo eso.'}
-                onPress={() => (pendientes.length ? setPaso(0) : terminar())}
+                bloqueado={!!falta}
+                motivoBloqueo={falta ?? undefined}
+                onPress={declarar}
               />
-              <Boton titulo="Prefiero escribirlo" variante="secundario" onPress={onCerrar} />
+              <Boton titulo="Prefiero escribirlo" variante="secundario" onPress={() => setAMano(false)} />
+              </>
+              ) : null}
+              <Boton titulo="Cerrar" variante="secundario" bloqueado={ocupado} onPress={cerrar} />
             </>
           )}
         </ScrollView>
@@ -279,7 +378,8 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
                     onListo={(hacia) => {
                       const r: Reaccion = { defensa: 'esquiva', ...(hacia ? { hacia } : {}) };
                       const antes = reacciones.get(ahora.ataque.id)?.hacia;
-                      if (antes?.x !== hacia?.x || antes?.y !== hacia?.y) reaccionar(ahora.ataque, r);
+                      // Lo que viene después se vuelve a concretar, si ya lo estaba.
+                      if (antes && (antes.x !== hacia?.x || antes.y !== hacia?.y)) reaccionar(ahora.ataque, r);
                       seguir({ reacciones: new Map(reacciones).set(ahora.ataque.id, r) });
                     }}
                   />
@@ -290,7 +390,7 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
                     onListo={(p) => {
                       setMover(p);
                       // Desde otro sitio se apunta distinto.
-                      if (cuando === 'antes' && (mover?.x !== p.x || mover?.y !== p.y)) setLanzas(sinSitio);
+                      if (cuando === 'antes' && mover && (mover.x !== p.x || mover.y !== p.y)) setLanzas(sinSitio);
                       seguir({ mover: p });
                     }}
                   />
@@ -457,5 +557,7 @@ const styles = StyleSheet.create({
   apartado: { fontFamily: fuentes.titulo, fontSize: 17 },
   velo: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center', padding: espacio.m, backgroundColor: 'rgba(0,0,0,0.55)' },
   ventanita: { maxHeight: '92%', borderWidth: 2, borderRadius: radio.s, overflow: 'hidden' },
+  escribir: { borderWidth: 1, borderRadius: radio.s, padding: espacio.m, minHeight: 96, textAlignVertical: 'top' },
+  avisos: { gap: espacio.xs, padding: espacio.m, borderWidth: 1, borderRadius: radio.s },
   opciones: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.s },
 });

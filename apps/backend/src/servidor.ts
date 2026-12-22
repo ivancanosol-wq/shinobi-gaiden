@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import cors from '@fastify/cors';
-import { ataquesContraPJ, moverPJ, planearPJ, seguirPlan, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
+import { ataquesContraPJ, moverPJ, panelCombate, planearPJ, seguirPlan, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
 import Fastify from 'fastify';
 
 import type { VerificarToken } from './auth.js';
@@ -11,6 +11,8 @@ import { comprobarObjetivo, entradaAprendizaje, motivoNoDisponible, opcionesApp,
 import { MISION_PRISMA } from './herramientas/sesion.js';
 import type { DatosSesion } from './datos-sesion.js';
 import { cifrar, descifrar } from './cifrado.js';
+import { gastoMicro } from './gasto.js';
+import { leerTurno } from './leer-turno.js';
 import { ErrorNarrador, type Narrador } from './claude.js';
 import { MODOS, type Datos } from './datos.js';
 import { lanzarDelPlan, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
@@ -554,6 +556,28 @@ export function construirServidor(deps: Dependencias) {
       if ('motivo' in r) throw new ErrorConMotivo(400, r.motivo);
       await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
       return { resumen: r.resumen, estado: await estadoDe(req.jugadorId) };
+    });
+
+    /**
+     * Declarar el turno escribiendo (Ivan, 22-12-2026): Haiku rellena el formulario de la primera
+     * ventana con lo que ha escrito el jugador. No guarda nada: eso lo hace /combate/plan.
+     */
+    privado.post<{ Body: { texto?: unknown } | undefined }>('/combate/leer', async (req) => {
+      const texto = typeof req.body?.texto === 'string' ? req.body.texto.trim() : '';
+      if (!texto) throw new ErrorConMotivo(400, 'Escribe lo que haces.');
+      if (texto.length > LARGO_MAXIMO_MENSAJE) throw new ErrorConMotivo(400, `El mensaje es demasiado largo (máximo ${LARGO_MAXIMO_MENSAJE} caracteres)`);
+      const { c, ficha } = await combateDelJugador(req.jugadorId);
+      if (!ficha) throw new ErrorConMotivo(409, 'No estás en combate.');
+      const apiKey = await claveDe(req.jugadorId);
+      if (!apiKey) throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
+      try {
+        const r = await leerTurno(deps.redactorPara(apiKey), texto, await opcionesDeTurno(ficha, c, deps.rutaDocs), panelCombate(c));
+        await deps.datos.sumarGasto(req.jugadorId, gastoMicro(r.modelo, r.uso));
+        return r.lectura;
+      } catch (error) {
+        if (error instanceof ErrorNarrador) throw new ErrorConMotivo(error.estado, error.message);
+        throw error;
+      }
     });
 
     // Tienda (app.md 9): las estanterías y la compra directa, sin IA (decisión del usuario, 6-12-2026).

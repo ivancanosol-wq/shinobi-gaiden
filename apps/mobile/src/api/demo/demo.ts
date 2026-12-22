@@ -34,6 +34,7 @@ import {
 import { ajustePrecio, buscarObjeto, comprarVarios, fraseVenta, leerCatalogo, maximoCompra, precioFinal } from '@/api/tienda-logica';
 import type {
   PanelCombate,
+  LecturaTurno,
   OpcionesDeTurno,
   PlanTurno,
   Aldea,
@@ -731,6 +732,20 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
       return { datos: { ...t, chakra: t.chakra + 10 * suyas.length, alcance: (t.alcance ?? 0) + (suyas.includes(0) ? 5 : 0), maximoArmas: 1 } };
     }
     return { datos };
+  }
+  if (ruta === '/combate/leer' && metodo === 'POST') {
+    // En la app de verdad lo lee Haiku (servidor, leer-turno.ts); la demo solo busca unas palabras.
+    const dice = String(cuerpo.texto).toLowerCase();
+    const ataques = estado().combate?.ataques ?? [];
+    const defensa = /esquiv/.test(dice) ? 'esquiva' : /bloque/.test(dice) ? 'bloqueo' : null;
+    const arma = ['Kunai', 'Shuriken'].find((n) => dice.includes(n.toLowerCase()));
+    const lectura: LecturaTurno = {
+      reacciones: defensa ? ataques.map((a) => ({ ataque: a.id, defensa })) : [],
+      acciones: arma ? [{ id: 'BUKI002R', nombre: 'Ataque Arrojadizo', apunta: true, objetos: [arma] }] : [],
+      ...(/me acerco|me muevo|corro/.test(dice) ? { cuando: 'antes' as const } : {}),
+      avisos: defensa ? [] : ataques.map((a) => `No has dicho qué haces contra ${a.tecnica}, de ${a.de}.`),
+    };
+    return { datos: lectura };
   }
   if (ruta === '/combate/plan' && metodo === 'POST') {
     // En la app de verdad lo comprueba el motor (planearPJ) y se cumple al enviar el mensaje.

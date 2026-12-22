@@ -47,7 +47,7 @@ function MisionEnCurso() {
     <View style={{ flex: 1 }}>
       <BannerEscena icono="aprendizaje" nota="Entrena y gánate lo que quieres aprender." />
       {estado?.combate ? <PanelCombate combate={estado.combate} onDecidir={guia.abrir} decidirBloqueado={guia.ocupado} /> : null}
-      {estado?.combate && guia.abierta ? <GuiaTurno key={guia.clave} combate={estado.combate} onCerrar={guia.cerrar} /> : null}
+      {estado?.combate && guia.abierta ? <GuiaTurno key={guia.clave} combate={estado.combate} onCerrar={guia.cerrar} onMensaje={guia.escribir} /> : null}
       {iniciar.isPending ? (
         <View style={styles.aviso}>
           <ActivityIndicator color={paleta.acento} />
@@ -55,7 +55,7 @@ function MisionEnCurso() {
         </View>
       ) : null}
       {iniciar.isError ? <Text style={[texto.cuerpo, styles.aviso, { color: paleta.error }]}>{iniciar.error.message}</Text> : null}
-      <Chat modo="APRENDIZAJE" placeholder="¿Qué hace tu personaje?" />
+      <Chat modo="APRENDIZAJE" placeholder="¿Qué hace tu personaje?" mensaje={guia.mensaje} onMensaje={guia.recogido} />
     </View>
   );
 }

@@ -33,7 +33,7 @@ export default function Sesion() {
     <View style={styles.contenedor}>
       <CabeceraSesion estado={estado} />
       {estado?.combate ? <PanelCombate combate={estado.combate} onDecidir={guia.abrir} decidirBloqueado={guia.ocupado} /> : null}
-      {estado?.combate && guia.abierta ? <GuiaTurno key={guia.clave} combate={estado.combate} onCerrar={guia.cerrar} /> : null}
+      {estado?.combate && guia.abierta ? <GuiaTurno key={guia.clave} combate={estado.combate} onCerrar={guia.cerrar} onMensaje={guia.escribir} /> : null}
       {iniciar.isPending ? (
         <View style={styles.aviso}>
           <ActivityIndicator color={paleta.acento} />
@@ -49,6 +49,8 @@ export default function Sesion() {
       <Chat
         modo="SESION"
         placeholder="¿Qué hace tu personaje?"
+        mensaje={guia.mensaje}
+        onMensaje={guia.recogido}
         pie={<PieSesion bingo={estado?.barras?.bingo ?? 0} />}
       />
     </View>
