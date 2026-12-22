@@ -28,7 +28,7 @@ import {
   peticionConversacion,
   type ConversacionTerminada,
 } from './conversacion.js';
-import { describirEscenario, estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
+import { describirEscenario, describirPlan, describirTrayectoria, estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
 
 /**
  * Un turno de chat: monta el prompt del modo, llama a Claude y guarda el
@@ -479,12 +479,15 @@ export function textoCombateParaNarrador(c: Combate): string {
   // Escenario (posiciones.ts, Ivan 19-12-2026): dónde está cada uno y qué hay.
   partes.push(c.mapa ? `Escenario (metros; el PJ empezó en 0,0, «y» al norte):\n${describirEscenario(c, { breve: true }).join('\n')}` : 'Sin escenario: colócalos con escenario antes de resolver nada.');
   // El jugador mueve a su PJ desde el mapa (Ivan, 20-12-2026): ya está hecho, no lo repitas con mover.
+  // Ventanas del turno (Ivan, 22-12-2026; motor plan.ts): lo que ha elegido el jugador.
+  const plan = describirPlan(c);
+  if (plan.length) partes.push(`El jugador ha elegido en las ventanas del turno (manda sobre su texto; el motor lo mueve solo, no uses mover para eso):\n${plan.join('\n')}`);
   if (c.movidoPJ?.length) partes.push(`El jugador ya ha movido a su PJ desde el mapa este turno (no uses mover para eso):\n${c.movidoPJ.join('\n')}`);
   if (c.ultimoCierre?.avisos.length) partes.push(`Al cerrar el turno ${c.ultimoCierre.turno}: ${c.ultimoCierre.avisos.join(' ')}`);
   const pendientes = (c.pendientes ?? []).filter((p) => !p.resueltoContra.length);
   if (pendientes.length) {
     partes.push(
-      `Ataques pendientes (resuélvelos ahora con la reacción que declara el jugador, antes de que los NPC declaren lo nuevo): ${pendientes.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}`).join(', ')}.`,
+      `Ataques pendientes (resuélvelos ahora con la reacción que declara el jugador, antes de que los NPC declaren lo nuevo): ${pendientes.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}${describirTrayectoria(c, p)}`).join('; ')}.`,
     );
   }
   return partes.join('\n');

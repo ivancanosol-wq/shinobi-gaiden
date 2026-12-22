@@ -27,6 +27,20 @@ import {
   sombraExtendiendose,
   unidosPorSombra,
   radioDeArea,
+  enVuelo,
+  fraseApoyo,
+  saltoDe,
+  apuntarAlDeclarar,
+  faltanEnCamino,
+  ataquesContraPJ,
+  esquivaEnElSitio,
+  MOVIMIENTOS,
+  motivoSinDefensa,
+  movimientosLibres,
+  seguirPlan,
+  type DefensaActiva,
+  type Pendiente,
+  type PlanPJ,
 } from "./combate.js";
 
 /**
@@ -62,7 +76,9 @@ export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reacc
     return;
   }
   if (!esOfensiva(t)) return;
-  c.pendientes = [...(c.pendientes ?? []), { atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), resueltoContra: [] }];
+  apuntarAlDeclarar(c, p, t);
+  c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
+  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), resueltoContra: [] }];
 }
 
 /** Sigue en el combate: ni inconsciente ni ha escapado. */
@@ -79,12 +95,12 @@ export function faltaPorResolver(c: Combate, respuesta?: string): string | null 
     return a && enCombate(a);
   });
   const faltan = c.pendientes.filter((p) => {
-    if (p.resueltoContra.length) return false;
+    if (p.resueltoContra.length && !faltanEnCamino(c, p).length) return false;
     const a = buscarParticipante(c, p.atacante)!;
     return controlaJugador(c, a) || !respuesta || p.respuesta !== respuesta;
   });
   if (!faltan.length) return null;
-  const lista = faltan.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}`).join(", ");
+  const lista = faltan.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}${faltanEnCamino(c, p).length ? ` contra ${faltanEnCamino(c, p).join(" y ")}` : ""}`).join(", ");
   return `Antes de cerrar el turno falta resolver ${lista}: enfréntalo con la reacción de su objetivo (resolver_ataque o resistir_control; «fuera_de_alcance» si ya no le alcanza).`;
 }
 
@@ -106,7 +122,9 @@ export interface CierreTurno {
 export function cerrarTurno(c: Combate): CierreTurno {
   const turno = c.turno;
   const pj = c.participantes.find((p) => p.esPJ);
-  const avisos = finDeTurno(c);
+  // Si el jugador eligió moverse al final del turno, va ahora (plan.ts).
+  const alFinal = seguirPlan(c, { cierre: true });
+  const avisos = [...(alFinal ? [alFinal] : []), ...finDeTurno(c)];
   // Lo que quedaba sin resolver ya no llega (quien llama ha comprobado faltaPorResolver).
   c.pendientes = [];
   c.ultimoCierre = { turno, avisos };
@@ -142,6 +160,8 @@ export interface LuchadorPanel {
   aspecto: string;
   /** extra: acciones de más por el crítico de iniciativa (ya sumadas en max). */
   acciones?: { usadas: number; max: number; extra?: number };
+  /** Acciones de movimiento: moverse, esquivar y bloquear (Ivan, 22-12-2026). */
+  movimiento?: { usadas: number; max: number };
   /** Esquiva, Bloqueo, Postura Defensiva… */
   defensas: string[];
   mantenidas: string[];
@@ -154,23 +174,25 @@ export interface LuchadorPanel {
 /** Mapa del escenario para el panel (posiciones.ts y trampas.ts; Ivan, 20-12-2026). */
 export interface MapaPanel {
   /** Terreno con números: obstáculos, agua, sombras marcadas, cuevas. */
-  elementos: { nombre: string; tipo: "obstaculo" | "agua" | "sombra" | "cueva"; x: number; y: number; radio?: number; ancho?: number; largo?: number }[];
+  elementos: { nombre: string; tipo: "obstaculo" | "agua" | "sombra" | "cueva"; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number }[];
   sol?: string;
   /** Lugar de la biblioteca de escenarios, si lo es. */
   lugar?: string;
   /** Sombras del sol (obstáculos y cuerpos), como segmentos. */
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
   /** Dónde está cada uno (menos los rivales que se han movido con un Hide sin que se les vea). */
-  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; fuera?: boolean; sumergido?: boolean }[];
+  /** z: metros sobre el suelo, subido a algo; apoyo: a qué. */
+  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
-  /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` su objetivo). */
+  /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
   areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
-  tu?: { x: number; y: number; porSegundo: number; segundos: number; motivo?: string; liberable?: boolean; destino?: { x: number; y: number } };
+  /** salto y vuela: para calcular la ruta en la app con el mismo motor (ruta.ts). */
+  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
 }
 
 /** La sombra de un Nara hasta alguien, como franjas del mapa (sombras.ts). */
@@ -217,6 +239,15 @@ export interface PanelCombate {
   luchadores: LuchadorPanel[];
   /** Lo que pasó al cerrar el turno anterior. */
   avisos: string[];
+  /** Los mismos ataques que contraTi, con su número, para las ventanas del turno (Ivan, 22-12-2026). */
+  /** enElSitio: puede esquivarlo sin moverse (Kawamawari); sinEsquiva: por qué no puede esquivarlo. */
+  ataques: { id: number; de: string; tecnica: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null }[];
+  /** Quién ganó la iniciativa. */
+  empieza?: string;
+  /** Por qué no puede bloquear ni chocar (null: puede). La esquiva va con cada ataque. */
+  defensa?: { bloqueo: string | null };
+  /** Lo que ya ha elegido este turno en las ventanas. */
+  plan?: PlanPJ;
   /** Ataques que esperan la reacción del PJ. */
   contraTi: string[];
 }
@@ -255,6 +286,7 @@ export function panelCombate(c: Combate): PanelCombate {
       ...(suyo ? { vida: { actual: p.vida, max: p.vidaMax }, chakra: { actual: p.chakra, max: p.chakraMax } } : {}),
       aspecto: aspectoDe(p),
       ...(suyo && (!p.invocador || !!p.invocacion?.jefe) ? { acciones: { usadas: p.acciones ?? 0, max: accionesMaximas(p), ...(p.accionExtra ? { extra: p.accionExtra } : {}) } } : {}),
+      ...(suyo ? { movimiento: { usadas: MOVIMIENTOS - movimientosLibres(p), max: MOVIMIENTOS } } : {}),
       defensas,
       mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
@@ -262,21 +294,40 @@ export function panelCombate(c: Combate): PanelCombate {
       ...(fuera ? { fuera } : {}),
     };
   });
-  const contraTi = (c.pendientes ?? [])
-    .filter((x) => !x.resueltoContra.length && !x.oculto)
-    .filter((x) => {
-      const a = buscarParticipante(c, x.atacante);
-      return a && !delBandoPJ(c, a);
-    })
-    .map((x) => `${x.atacante}: ${x.tecnica.nombre}`);
-  return { turno: c.turno, ...(c.mapa ? { mapa: mapaPanel(c) } : {}), luchadores, avisos: c.ultimoCierre?.avisos ?? [], contraTi };
+  const ataques = ataquesContraPJ(c);
+  const contraTi = ataques.map((x) => `${x.atacante}: ${x.tecnica.nombre}`);
+  const pj = c.participantes.find((p) => p.esPJ);
+  return {
+    ataques: ataques.flatMap((x) => (x.id === undefined ? [] : [{ id: x.id, de: x.atacante, tecnica: x.tecnica.nombre, ...(pj && esquivaEnElSitio(pj, x.tecnica) ? { enElSitio: true as const } : {}), ...areaDe(c, x), sinEsquiva: pj ? sinEsquiva(pj, x.tecnica) : null }])),
+    ...(c.iniciativa ? { empieza: c.iniciativa.empieza } : {}),
+    ...(pj ? { defensa: defensaDelPJ(pj) } : {}),
+    ...(c.planPJ ? { plan: c.planPJ } : {}),
+    turno: c.turno, ...(c.mapa ? { mapa: mapaPanel(c) } : {}), luchadores, avisos: c.ultimoCierre?.avisos ?? [], contraTi };
+}
+
+/** El área de un ataque, si se sabe dónde cae: para esquivarlo hay que salir de ella (DEFE001R). */
+function areaDe(c: Combate, x: Pendiente): { area?: { x: number; y: number; radio: number } } {
+  const a = buscarParticipante(c, x.atacante);
+  const radio = radioDeArea(x.tecnica);
+  const centro = a && radio > 0 ? centroDelArea(c, a, x.tecnica, []) : null;
+  return centro ? { area: { x: centro.x, y: centro.y, radio } } : {};
+}
+
+const enfriando = (p: Participante, id: string, activa: boolean, nombre: string) => (!activa && p.cooldowns[id] ? `${nombre} está en cooldown.` : null);
+const sinEsquiva = (p: Participante, t: TecnicaLanzada) => motivoSinDefensa(p, "esquiva", t) ?? enfriando(p, ID_ESQUIVA, !!p.esquiva, "La Esquiva");
+
+/** Por qué el PJ no puede bloquear ahora, o null. */
+function defensaDelPJ(p: Participante): { bloqueo: string | null } {
+  return {
+    bloqueo: motivoSinDefensa(p, "bloqueo") ?? enfriando(p, ID_BLOQUEO, !!p.bloqueo, "El Bloqueo"),
+  };
 }
 
 function mapaPanel(c: Combate): MapaPanel {
   const m = c.mapa!;
   const pj = c.participantes.find((p) => p.esPJ);
   return {
-    elementos: m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}) })),
+    elementos: m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}) })),
     ...(m.sol ? { sol: m.sol } : {}),
     ...(m.lugar ? { lugar: m.lugar } : {}),
     sombras: sombrasDelSol(c).map((s) => ({ desde: s.desde, hasta: s.hasta, ancho: s.ancho })),
@@ -287,6 +338,7 @@ function mapaPanel(c: Combate): MapaPanel {
         bando: p.esPJ ? "pj" : delBandoPJ(c, p) ? "aliado" : "rival",
         x: p.pos!.x,
         y: p.pos!.y,
+        ...(p.pos!.z ? { z: p.pos!.z, apoyo: fraseApoyo(c, p.pos) } : {}),
         ...(estaInconsciente(p) ? { fuera: true } : {}),
         ...(p.sumergido ? { sumergido: true } : {}),
       })),
@@ -300,8 +352,11 @@ function mapaPanel(c: Combate): MapaPanel {
           tu: {
             x: pj.pos.x,
             y: pj.pos.y,
+            ...(pj.pos.z ? { z: pj.pos.z } : {}),
+            salto: saltoDe(pj),
+            ...(enVuelo(pj) ? { vuela: true } : {}),
             porSegundo: metrosPorSegundo(pj),
-            segundos: Math.max(0, 3 - (pj.segundosMovidos ?? 0)),
+            segundos: movimientosLibres(pj),
             ...(motivoNoSeMueve(pj) || estaInconsciente(pj) ? { motivo: motivoNoSeMueve(pj) ?? "Estás inconsciente." } : {}),
             ...(!estaInconsciente(pj) && puedeLiberarse(pj) ? { liberable: true } : {}),
             ...(c.destinoPJ ? { destino: c.destinoPJ } : {}),

@@ -74,6 +74,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   for (const p of c.participantes) if (p.enSombraDe && !unidos.has(p)) delete p.enSombraDe;
   delete c.movidoPJ;
   delete c.destinoPJ;
+  delete c.planPJ;
   for (const p of c.participantes) {
     p.regenerado = false;
     p.reaccion = null;
@@ -88,6 +89,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     p.hides = 0;
     delete p.inadvertido;
     p.segundosMovidos = 0;
+    delete p.defendidos;
     delete p.metrosMovidos;
     delete p.quieto;
     delete p.guardiaUsada;

@@ -24,6 +24,7 @@ import {
   motivoDesarmado,
   CENTRO_USUARIO,
   fijarCentro,
+  puntoDelPlan,
   formaDe,
   motivoTaiAtari,
   cargarTaiAtari,
@@ -180,7 +181,7 @@ export interface RespuestaEnCurso {
 }
 
 /** Técnica de aldea o general lanzada (normas 10.2 y 10.3). */
-function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
+export function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
   const elemento = elementoPropio(t.naturaleza, t.nombre);
   return { ...formaDe(t.id, formaDeSuelta(uso.variante, uso.nivel)), id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, ...(typeof (uso as { chakra?: unknown }).chakra === 'number' ? { coste: (uso as { chakra: number }).chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}), ...(uso.arrojadiza ? { proyectil: true } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}) };
 }
@@ -207,7 +208,7 @@ function dañoDeMejoras(t: TecnicaParaUso, uso: { nivel: number; efectos: Tecnic
   return Math.max(0, dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: uso.efectos }) - base);
 }
 
-function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number }, atr?: Atr): TecnicaLanzada {
+export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
   return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
 }
@@ -309,7 +310,7 @@ function aplicarCantidad(
  * el narrador dice cuál usa en «variante» y el motor toma solo esa. Lo mismo con
  * el rasgo «Arrojadiza (Hachi Senbon)»: solo cuenta en esa forma.
  */
-function conVariante(t0: TecnicaParaUso, v: unknown): TecnicaParaUso {
+export function conVariante(t0: TecnicaParaUso, v: unknown): TecnicaParaUso {
   const rasgo = t0.datos.arrojadiza;
   const proyectil = rasgo === true || (!!rasgo && typeof v === 'string' && normalizar(v) === normalizar(rasgo));
   const t = proyectil ? { ...t0, proyectil } : t0;
@@ -623,7 +624,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           motivo: { type: 'string' },
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
           variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Si su efecto es «Daño o Inmovilización» y elige inmovilizar, «Inmovilización» (o «Variante (Inmovilización)»). Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre. Sanshoku No Ganyaku (AKIM301E): el color de la píldora, y en «con» la especialidad que le da.' },
-          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta una de las 3 acciones.' },
+          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): gasta 1 acción, la de lanzarla, y nada de movimiento.' },
           prestadas: {
             type: 'array',
             items: { type: 'integer' },
@@ -884,7 +885,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           numeros: ESQUEMA_NUMEROS,
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
           variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…) o si la ficha dice «Arrojadiza (forma)».' },
-          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta acción.' },
+          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): gasta 1 acción, la de lanzarla.' },
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
           cantidad: { type: 'integer', description: DESCRIPCION_CANTIDAD },
@@ -1482,14 +1483,14 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           mover: {
             type: 'object',
             description:
-              'Solo en combate, si se mueve en este turno a la vez que la usa (para el PJ, solo si el jugador lo ha dicho): hacia (a quién se acerca, queda a 1 m) o alejarse_de, y segundos (1 a 3). Se hace después de lanzarla; lo comprueba el motor como mover (no se mueve quien está inmovilizado, agarrado o quieto). A un punto, con mover.',
+              'Solo en combate, si se mueve en este turno a la vez que la usa (para el PJ, solo si el jugador lo ha dicho): hacia (a quién se acerca, queda a 1 m, o el obstáculo al que se sube) o alejarse_de, y segundos (1 a 3). Se hace después de lanzarla; lo comprueba el motor como mover (no se mueve quien está inmovilizado, agarrado o quieto). A un punto, con mover.',
             properties: { hacia: { type: 'string' }, alejarse_de: { type: 'string' }, segundos: { type: 'integer' } },
             required: ['segundos'],
             additionalProperties: false,
           },
           centro: {
             type: 'string',
-            description: 'Solo en combate, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje o un punto «x, y». El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Las que dicen «a su alrededor» van centradas en el usuario solas.',
+            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Las que dicen «a su alrededor» van centradas en el usuario solas.',
           },
           sobre: {
             type: 'string',
@@ -1502,12 +1503,15 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let r = await h.ejecutar(e, ...resto);
       const d = (e ?? {}) as Record<string, unknown>;
       // Técnicas de área: dónde cae (Ivan, 20-12-2026), antes de moverse.
-      if (typeof d.centro === 'string' && d.centro.trim()) {
+      {
         const c = combateDe(ctx);
         const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
+        // El punto que tocó el jugador en las ventanas del turno manda (Ivan, 22-12-2026).
+        const elegido = c && yo?.esPJ && typeof d.id === 'string' ? puntoDelPlan(c, d.id.trim().toUpperCase()) : null;
+        const centro = elegido ?? (typeof d.centro === 'string' ? d.centro.trim() : '');
         const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
-        if (c && yo) {
-          const f = fijarCentro(c, yo, d.centro.trim());
+        if (c && yo && centro) {
+          const f = fijarCentro(c, yo, centro);
           if ('motivo' in f) r = { ...base, area: `Sin centro: ${f.motivo}` };
           else {
             await guardarCombate(ctx, c);
@@ -1574,7 +1578,7 @@ function reaccionDe(e: unknown): boolean {
 
 /**
  * En combate: gasta una de las acciones del turno (13.1; 13.9 en grupos), salvo
- * reacciones (Esquiva, Bloqueo, choque) y mantener, y aplica la Restricción
+ * Esquiva y Bloqueo (que cobran al defenderse, plan.ts) y mantener, y aplica la Restricción
  * (14). Devuelve el aviso de la Restricción, si lo hay.
  */
 function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean, quienActua: Participante = p, naturaleza = ''): string | null {
@@ -1585,7 +1589,7 @@ function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: 
     delete quienActua.trampaDisparada;
     return castigoRestriccion(p, nivel);
   }
-  if (!mantener && !reaccion && id !== ID_ESQUIVA && id !== ID_BLOQUEO) {
+  if (!mantener && id !== ID_ESQUIVA && id !== ID_BLOQUEO) {
     // Una invocación actúa con las acciones de su invocador (tecnicas-invocaciones.md).
     const m = gastarAccion(quienActua);
     if (m) throw new ErrorHerramienta(m);
