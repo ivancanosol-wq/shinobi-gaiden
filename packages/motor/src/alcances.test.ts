@@ -176,10 +176,10 @@ describe("áreas, conos y líneas", () => {
     expect(panelCombate(dos.c).mapa?.areas).toEqual([]);
     fijarCentro(dos.c, dos.c.participantes.find((p) => p.nombre === "Yo")!, "E2");
     expect(panelCombate(dos.c).mapa?.areas[0]?.puntos).toEqual([{ x: -1, y: 0 }, { x: -1, y: 50 }, { x: 1, y: 50 }, { x: 1, y: 0 }]);
-    // Un proyectil, su trayectoria; un golpe de cerca, nada.
+    // Un proyectil, toda su trayectoria, hasta su Rango (Ivan, 22-12-2026); un golpe de cerca, nada.
     const tres = campo([10, 0]);
     tres.lanzar({ ...usar("ICHI103E"), proyectil: true });
-    expect(panelCombate(tres.c).mapa?.areas).toEqual([{ nombre: "ICHI103E", x: 0, y: 0, radio: 0, rival: false, hasta: { x: 10, y: 0 } }]);
+    expect(panelCombate(tres.c).mapa?.areas).toEqual([{ nombre: "ICHI103E", x: 0, y: 0, radio: 0, rival: false, hasta: { x: 25, y: 0 } }]);
     const cuatro = campo([1, 0]);
     cuatro.lanzar(usar("TAJU101E"));
     expect(panelCombate(cuatro.c).mapa?.areas).toEqual([]);

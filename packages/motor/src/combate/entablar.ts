@@ -11,7 +11,8 @@ import { type Combate, type Participante, type TecnicaLanzada } from "./base.js"
 import { dañoDe } from "./medidores.js";
 import { atributosEnCombate, buscarParticipante, modDe, valorDe } from "./preparar.js";
 import { reglasDe } from "./tecnicas.js";
-import { distanciaEntre, metrosPorSegundo } from "./posiciones.js";
+import { finalDeRuta, recortarRuta } from "./ruta.js";
+import { distanciaEntre, metrosPorSegundo, rutaDe } from "./posiciones.js";
 
 const redondo = (n: number) => Math.round(n * 10) / 10;
 // ---------------------------------------------------------------------------
@@ -62,9 +63,11 @@ export function entablarTaijutsu(
     const alcance = Math.max(2, metrosPorSegundo(a));
     if (d > alcance + 0.05) return { motivo: `${b.nombre} está a ${redondo(d)} m de ${a.nombre}: fuera de su alcance para entablar (${redondo(alcance)} m, Velocidad/2; normas 13.5).` };
     if (d > 2) {
-      const f = (d - 1) / d;
-      a.pos = { x: redondo(a.pos.x + (b.pos.x - a.pos.x) * f), y: redondo(a.pos.y + (b.pos.y - a.pos.y) * f) };
-      acerca = `${a.nombre} se lanza sobre ${b.nombre} (${redondo(d - 1)} m) y entablan. `;
+      // Lo que hay en medio se trepa o se rodea (Ivan, 22-12-2026).
+      const ruta = rutaDe(c, a, b.pos);
+      if (ruta.metros > alcance + 0.05) return { motivo: `Hasta ${b.nombre} hay ${redondo(ruta.metros)} m trepando o rodeando: fuera del alcance de ${a.nombre} para entablar (${redondo(alcance)} m, Velocidad/2; normas 13.5).` };
+      a.pos = finalDeRuta(c.mapa.elementos, recortarRuta(ruta, ruta.metros - 1));
+      acerca = `${a.nombre} se lanza sobre ${b.nombre} (${redondo(ruta.metros - 1)} m) y entablan. `;
     }
   }
   const ta = a.ultima!;

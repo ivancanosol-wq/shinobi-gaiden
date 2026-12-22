@@ -4,29 +4,33 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMoverPJ } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
+import { desnivel } from '@shinobi/motor';
 import { Boton } from '@/components/boton';
 import { BotonAtras } from '@/components/boton-atras';
-import { MapaCombate, alcanceDe, dentroDelAlcance, type Punto } from '@/components/mapa-combate';
+import { MapaCombate, alcanceDe, rutaHasta } from '@/components/mapa-combate';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes } from '@/theme';
 
 /**
  * Mover a tu PJ tocando el mapa (decisión de Ivan, 20-12-2026): a pantalla completa, con
  * tu alcance de este turno marcado (Velocidad/2 por segundo, los segundos que te quedan);
- * si tocas fuera, el destino se queda en el borde. Lo comprueba y lo hace el motor, sin IA,
+ * si no llega, el destino se queda donde se acaban los metros. Desde el 22-12-2026 dibuja la
+ * ruta: los obstáculos se trepan o se rodean y se puede quedar encima (Ivan). Lo comprueba y lo hace el motor, sin IA,
  * y el narrador lo recibe ya hecho.
  */
 export function MoverPJ({ mapa, visible, onCerrar }: { mapa: MapaPanel; visible: boolean; onCerrar: () => void }) {
   const { paleta, texto } = useTema();
   const margen = useSafeAreaInsets();
-  const [destino, setDestino] = useState<Punto | null>(null);
+  const [elegido, setElegido] = useState<ReturnType<typeof rutaHasta>>(null);
+  const destino = elegido?.destino ?? null;
   const mover = useMoverPJ();
   const tu = mapa.tu;
   const alcance = alcanceDe(mapa);
-  const metros = tu && destino ? Math.hypot(destino.x - tu.x, destino.y - tu.y) : 0;
+  const metros = elegido?.ruta.metros ?? 0;
+  const { sube, baja } = elegido ? desnivel(elegido.ruta) : { sube: 0, baja: 0 };
   const segundos = tu && destino ? Math.max(1, Math.ceil(metros / tu.porSegundo - 1e-9)) : 0;
   const cerrar = () => {
-    setDestino(null);
+    setElegido(null);
     mover.reset();
     onCerrar();
   };
@@ -45,13 +49,17 @@ export function MoverPJ({ mapa, visible, onCerrar }: { mapa: MapaPanel; visible:
               : tu?.motivo
               ? tu.motivo
               : alcance > 0
-                ? `Toca dónde quieres ir. Este turno llegas a ${Math.round(alcance * 10) / 10} m (${tu!.porSegundo} m por segundo, te quedan ${tu!.segundos} s).`
+                ? `Toca dónde quieres ir; si tocas un árbol, una roca o un muro, te subes encima. Lo que hay en medio se trepa o se rodea, lo más corto. Este turno llegas a ${Math.round(alcance * 10) / 10} m (${tu!.porSegundo} m por segundo, te quedan ${tu!.segundos} s).`
                 : 'Ya has usado los 3 segundos de movimiento de este turno.'}
           </Text>
-          <MapaCombate mapa={mapa} destino={destino} onToque={alcance > 0 ? (p) => setDestino(dentroDelAlcance(mapa, p)) : undefined} />
+          <MapaCombate mapa={mapa} destino={destino} ruta={elegido?.ruta} onToque={alcance > 0 ? (p) => setElegido(rutaHasta(mapa, p)) : undefined} />
           {destino ? (
             <Text style={[texto.cuerpo, { textAlign: 'center' }]}>
               {Math.round(metros * 10) / 10} m en {segundos} s
+              {sube ? `, trepas ${sube} m` : ''}
+              {baja ? `, bajas ${baja} m` : ''}
+              {elegido?.apoyo ? `. ${elegido.apoyo}` : ''}
+              {elegido && !elegido.llega ? '. No llegas más lejos este turno' : ''}.
             </Text>
           ) : null}
           {mover.error ? <Text style={[texto.cuerpo, { color: paleta.sello }]}>{mover.error.message}</Text> : null}

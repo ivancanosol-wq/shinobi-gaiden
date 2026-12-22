@@ -11,13 +11,15 @@
  * - Kōtei No Ikari desde nivel 3 (KUMKAT): atraviesa a quien encuentra. Daño entero al primero de la
  *   línea; desde nivel 4, la mitad al segundo; a los demás, nada.
  * - «Inmovilización de 2 segundos» (Chidori Senbon, Chakra No Hari, Hari Jizou): si llega, quita esos
- *   segundos de los 3 de movimiento del turno siguiente (efecto «Inmovilizado unos segundos»).
+ *   segundos de las 3 acciones de movimiento del turno siguiente, las mismas con las que se esquiva y
+ *   se bloquea (plan.ts; efecto «Inmovilizado unos segundos»).
  */
 import { estaInconsciente, metrosDelante } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { distanciaEntre } from "./posiciones.js";
 import { buscarParticipante, esDaño, normal, valorDe } from "./preparar.js";
 import { desactivarMantenida } from "./tecnicas.js";
+import { apuntarAlDeclarar } from "./trayectoria.js";
 
 const narrado = (t: TecnicaLanzada, re: RegExp) => t.efectos.some((e) => e.valor === null && re.test(normal(e.tipo).trim()));
 
@@ -45,7 +47,9 @@ export function llamaradasDelTurno(c: Combate, respuesta?: string): string[] {
     }
     l.quedan -= 1;
     const tecnica = { ...l.tecnica, efectos: l.tecnica.efectos.map((e) => ({ ...e })) };
-    c.pendientes = [...(c.pendientes ?? []), { atacante: p.nombre, tecnica, ...(respuesta ? { respuesta } : {}), resueltoContra: [] }];
+    apuntarAlDeclarar(c, p, tecnica);
+    c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
+    c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica, ...(respuesta ? { respuesta } : {}), resueltoContra: [] }];
     avisos.push(`El anillo de ${p.nombre} (${tecnica.nombre}) lanza otra llamarada, sin gastar acción ni Chakra: queda pendiente de resolver. ${l.quedan ? `Le queda ${l.quedan} más.` : "Es la última."}`);
     if (l.quedan <= 0) delete p.llamaradas;
   }
@@ -158,8 +162,5 @@ export function segundosQuePierde(p: Participante): string | null {
   if (!e) return null;
   p.segundosPerdidos = Math.min(3, e.valor);
   p.efectos = p.efectos.filter((x) => x.nombre !== UNOS_SEGUNDOS);
-  return `${p.nombre} sigue inmovilizado ${p.segundosPerdidos} s: este turno solo puede moverse ${3 - p.segundosPerdidos}.`;
+  return `${p.nombre} sigue inmovilizado ${p.segundosPerdidos} s: este turno le quedan ${3 - p.segundosPerdidos} de las 3 acciones de movimiento (moverse, esquivar y bloquear).`;
 }
-
-/** Segundos de movimiento que ya no tiene este turno: los que se ha movido y los que ha perdido. */
-export const segundosGastados = (p: Participante): number => (p.segundosMovidos ?? 0) + (p.segundosPerdidos ?? 0);

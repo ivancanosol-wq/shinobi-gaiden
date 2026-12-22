@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import cors from '@fastify/cors';
-import { moverPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
+import { ataquesContraPJ, moverPJ, planearPJ, seguirPlan, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
 import Fastify from 'fastify';
 
 import type { VerificarToken } from './auth.js';
@@ -13,6 +13,7 @@ import type { DatosSesion } from './datos-sesion.js';
 import { cifrar, descifrar } from './cifrado.js';
 import { ErrorNarrador, type Narrador } from './claude.js';
 import { MODOS, type Datos } from './datos.js';
+import { lanzarDelPlan, opcionesDeTurno, type OpcionesDeTurno } from './tecnicas-combate.js';
 import { calcularEstado, tienePuntosSinRepartir } from './estado.js';
 import { opcionesCreacion } from './creacion.js';
 import { terminarCreacion, type DatosFormulario } from './creacion-final.js';
@@ -304,8 +305,10 @@ export function construirServidor(deps: Dependencias) {
           sesion: deps.sesion,
         };
         // Claude puede haber cambiado la partida (por ejemplo, guardar la ficha): el estado va con la respuesta.
-        return conTurno(reply, req.jugadorId, partida.id, modo, leerId(req.body?.id), contenido.trim(), () =>
-          turno(ctx, modo, contenido.trim()),
+        return conTurno(reply, req.jugadorId, partida.id, modo, leerId(req.body?.id), contenido.trim(), async () => {
+          if (modo === 'SESION' || modo === 'APRENDIZAJE') await empezarPlan(deps.sesion, partida.id);
+          return turno(ctx, modo, contenido.trim());
+        },
         );
       },
     );
@@ -493,23 +496,50 @@ export function construirServidor(deps: Dependencias) {
       return { ficha: await fichaParaApp(ficha, partida, deps.rutaDocs), texto: textoFicha(ficha, partida) };
     });
 
-    /**
-     * El jugador mueve a su PJ tocando el mapa del combate (decisión de Ivan, 20-12-2026): sin IA,
-     * lo comprueba y lo hace el motor (moverPJ: solo hasta donde llega este turno, trampas, quieto);
-     * el narrador lo recibe hecho en el estado del combate.
-     */
-    privado.post<{ Body: { x?: unknown; y?: unknown } | undefined }>('/combate/mover', async (req) => {
-      const { x, y } = req.body ?? {};
-      if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) throw new ErrorConMotivo(400, 'Falta el punto al que te mueves.');
-      const partida = await deps.datos.partidaDe(req.jugadorId);
+    /** El combate en curso del jugador, si el narrador no está contestando. */
+    const combateDelJugador = async (jugadorId: string) => {
+      const partida = await deps.datos.partidaDe(jugadorId);
       for (const modo of ['SESION', 'APRENDIZAJE']) {
         if (turnos.estado(`${partida.id}:${modo}`).estado === 'en_curso') throw new ErrorConMotivo(409, OCUPADO);
       }
       const { mision } = await deps.sesion.contexto(partida.id);
       const c = (mision?.estado as { combate?: Combate } | undefined)?.combate;
       if (!mision || !c || !Array.isArray(c.participantes)) throw new ErrorConMotivo(409, 'No estás en combate.');
+      return { mision, c, ficha: partida.ficha };
+    };
+
+    /** Técnicas y herramientas que el PJ puede usar este turno, para las ventanas. */
+    privado.get('/combate/opciones', async (req) => {
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      const c = ((await deps.sesion.contexto(partida.id)).mision?.estado as { combate?: Combate } | undefined)?.combate;
+      if (!partida.ficha || !c || !Array.isArray(c.participantes)) throw new ErrorConMotivo(409, 'No estás en combate.');
+      return opcionesDeTurno(partida.ficha, c, deps.rutaDocs);
+    });
+
+    /**
+     * El jugador mueve a su PJ tocando el mapa del combate (decisión de Ivan, 20-12-2026): sin IA,
+     * lo comprueba y lo hace el motor (moverPJ: solo hasta donde llega este turno, trampas, quieto);
+     * el narrador lo recibe hecho en el estado del combate.
+     */
+    privado.post<{ Body: { x?: unknown; y?: unknown; z?: unknown } | undefined }>('/combate/mover', async (req) => {
+      const { x, y, z } = req.body ?? {};
+      if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) throw new ErrorConMotivo(400, 'Falta el punto al que te mueves.');
+      const { mision, c } = await combateDelJugador(req.jugadorId);
       if (!c.mapa) throw new ErrorConMotivo(409, 'El narrador todavía no ha puesto el escenario.');
-      const r = moverPJ(c, { x, y });
+      const r = moverPJ(c, { x, y, ...(typeof z === 'number' && Number.isFinite(z) && z > 0 ? { z } : {}) });
+      if ('motivo' in r) throw new ErrorConMotivo(400, r.motivo);
+      await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
+      return { resumen: r.resumen, estado: await estadoDe(req.jugadorId) };
+    });
+
+    /**
+     * Ventanas del turno (decisión de Ivan, 22-12-2026; motor plan.ts): cómo reacciona el jugador a
+     * cada ataque y a dónde se mueve. Se guarda y se puede cambiar hasta que envía su mensaje.
+     */
+    privado.post<{ Body: unknown }>('/combate/plan', async (req) => {
+      const { mision, c, ficha } = await combateDelJugador(req.jugadorId);
+      const plan = leerPlan(req.body, ficha && (await opcionesDeTurno(ficha, c, deps.rutaDocs)));
+      const r = planearPJ(c, plan);
       if ('motivo' in r) throw new ErrorConMotivo(400, r.motivo);
       await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
       return { resumen: r.resumen, estado: await estadoDe(req.jugadorId) };
@@ -568,4 +598,48 @@ function leerModo(valor: string): (typeof MODOS)[number] {
     throw new ErrorConMotivo(404, `No existe el chat «${valor}»`);
   }
   return modo as (typeof MODOS)[number];
+}
+
+/** El plan que manda la app: se comprueba la forma; si cabe en el turno, lo dice el motor. */
+function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null): PlanPJ {
+  const d = (cuerpo ?? {}) as { reacciones?: unknown; mover?: unknown; cuando?: unknown; acciones?: unknown };
+  const punto = (v: unknown) => {
+    if (v === undefined || v === null) return undefined;
+    const { x, y, z } = v as { x?: unknown; y?: unknown; z?: unknown };
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) throw new ErrorConMotivo(400, 'Ese punto del mapa no vale.');
+    return { x, y, ...(typeof z === 'number' && Number.isFinite(z) && z > 0 ? { z } : {}) };
+  };
+  const lanza = (v: unknown) => {
+    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown };
+    if (typeof t.id !== 'string' || !opciones) throw new ErrorConMotivo(400, 'Esa técnica no vale.');
+    const hacia = punto(t.hacia);
+    const l = lanzarDelPlan(opciones, {
+      id: t.id,
+      ...(typeof t.variante === 'string' ? { variante: t.variante } : {}),
+      ...(hacia ? { hacia } : {}),
+      ...(Array.isArray(t.objetos) ? { objetos: t.objetos.filter((x): x is string => typeof x === 'string').slice(0, 10) } : {}),
+    });
+    if ('motivo' in l) throw new ErrorConMotivo(400, l.motivo);
+    return l;
+  };
+  const lista = Array.isArray(d.reacciones) ? d.reacciones.slice(0, 50) : [];
+  const reacciones = lista.map((v) => {
+    const r = (v ?? {}) as { ataque?: unknown; defensa?: unknown; hacia?: unknown; lanza?: unknown };
+    const defensa = (['esquiva', 'bloqueo', 'tecnica', 'ninguna'] as const).find((x) => x === r.defensa);
+    if (typeof r.ataque !== 'number' || !defensa) throw new ErrorConMotivo(400, 'Esa reacción no vale.');
+    if (defensa === 'tecnica') return { ataque: r.ataque, defensa, lanza: lanza(r.lanza) };
+    const hacia = punto(r.hacia);
+    return { ataque: r.ataque, defensa, ...(hacia ? { hacia } : {}) };
+  });
+  const mover = punto(d.mover);
+  const acciones = (Array.isArray(d.acciones) ? d.acciones.slice(0, 10) : []).map(lanza);
+  return { reacciones, ...(acciones.length ? { acciones } : {}), ...(mover ? { mover, cuando: d.cuando === 'despues' ? ('despues' as const) : ('antes' as const) } : {}) };
+}
+
+/** Al enviar el mensaje, si no hay ataques a los que reaccionar, el PJ se mueve ya a donde eligió. */
+async function empezarPlan(sesion: Dependencias['sesion'], partidaId: string): Promise<void> {
+  const { mision } = await sesion.contexto(partidaId);
+  const c = (mision?.estado as { combate?: Combate } | undefined)?.combate;
+  if (!mision || !c?.planPJ || ataquesContraPJ(c).length || !seguirPlan(c)) return;
+  await sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
 }

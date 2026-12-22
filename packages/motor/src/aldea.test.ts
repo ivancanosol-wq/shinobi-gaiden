@@ -143,6 +143,18 @@ describe("Inmovilización de 2 segundos", () => {
     expect(de("Yo").efectos.some((e) => /segundos/.test(e.nombre))).toBe(false);
   });
 
+  it("son las mismas acciones con las que se esquiva: con 1, solo una vez", () => {
+    const { c, de, lanzar } = campo([10, 0]);
+    lanzar("E1", lanzada("KONRAI", 2, "Chidori Senbon"));
+    da(c, "E1", "Yo");
+    cerrarTurno(c);
+    de("Yo").esquiva = { nivel: 5, potencial: 20 };
+    lanzar("E1", golpe("X", "Katon"));
+    lanzar("E1", golpe("Y", "Katon"));
+    da(c, "E1", "Yo", "esquiva");
+    expect(resolverAtaque(c, "E1", "Yo", "esquiva")).toHaveProperty("motivo");
+  });
+
   it("si se esquiva, nada; Chakra No Hari también vale eligiendo inmovilizar", () => {
     const { c, de, lanzar } = campo([10, 0]);
     de("Yo").esquiva = { nivel: 5, potencial: 20 };
