@@ -36,6 +36,7 @@ import {
   resistir,
   resolverAtaque,
   tiradaSigilo,
+  totalSigilo,
   aplicarHeridasNPC,
   intentarHuir,
   liberar,
@@ -613,7 +614,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'tirada_sigilo',
       description:
-        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. En combate, con escenario, el motor mira la última técnica de «personaje» (lánzala antes) y si el buscador le ve de frente o de espaldas: Uso De Herramientas y Kaze No Kage restan de frente; Reikyori Mizudeppō suma por la espalda a quemarropa. moverse: true si lo que hace oculto es moverse, sin técnica: en combate gasta 1 de sus 3 acciones (Ivan, 18-12-2026); con técnica, la acción ya la gasta la técnica. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 es crítico: suma +5 al resultado, y el del buscador siempre detecta). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu o sensorial del buscador que no esté ya mantenido en el combate (lo mantenido y la Postura Defensiva activada un turno antes los suma el motor); 0 si nada.',
+        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. En combate, con escenario, el motor mira la última técnica de «personaje» (lánzala antes) y si el buscador le ve de frente o de espaldas: Uso De Herramientas y Kaze No Kage restan de frente; Reikyori Mizudeppō suma por la espalda a quemarropa. moverse: true si lo que hace oculto es moverse, sin técnica: en combate gasta 1 de sus 3 acciones (Ivan, 18-12-2026); con técnica, la acción ya la gasta la técnica. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 es crítico: suma +5 al resultado de quien lo saca). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu o sensorial del buscador que no esté ya mantenido en el combate (lo mantenido y la Postura Defensiva activada un turno antes los suma el motor); 0 si nada.',
       input_schema: esquema({ personaje: { type: 'string' }, buscador: { type: 'string' }, reduccion: { type: 'integer' }, moverse: { type: 'boolean' } }, ['personaje', 'buscador', 'reduccion']),
       strict: true,
     },
@@ -672,7 +673,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         ...(c && !r.detectada ? { sorpresa: `Si ${oculto.nombre} golpea a ${busca.nombre} este turno, ${busca.nombre} tiene ${r.oculto - r.busca} menos de potencial de Esquiva contra ese golpe.` } : {}),
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo}${porPosicion.notas.length ? ` (${porPosicion.notas.join('; ')})` : ''}${r.criticoOculto ? ' + 5 (¡crítico!)' : ''} = ${r.oculto}`,
         buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión)` : ''}${r.criticoBusca ? ' + 5 (¡crítico!)' : ''} = ${r.busca}`,
-        ...(extra?.dados.length ? { byakugan: `${busca.nombre} gasta ${extra.dados.length} punto${extra.dados.length > 1 ? 's' : ''} de visión en buscar otra vez: ${extra.dados.map((x) => x + r.sigiloBusca).join(', ')}${extra.detectada ? ' (le encuentra)' : ''}.` } : {}),
+        ...(extra?.dados.length ? { byakugan: `${busca.nombre} gasta ${extra.dados.length} punto${extra.dados.length > 1 ? 's' : ''} de visión en buscar otra vez: ${extra.dados.map((x) => totalSigilo(x, r.sigiloBusca)).join(', ')}${extra.detectada ? ' (le encuentra)' : ''}.` } : {}),
         resultado: r.detectada ? 'Detectada' : 'Indetectable',
       };
     },

@@ -884,8 +884,8 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 - **Hide de Claude:** Claude avisa de que un NPC hace algo oculto sin contarlo, y lo revela cuando toque.
 - Si la tirada de Sigilo falla y la acción implicaba un Hide, se revela.
 - **Golpe que no se ve venir** (Ivan, 18-12-2026): si una ofensiva sigilosa pasa inadvertida, el objetivo tiene contra ese golpe tanto menos potencial de Esquiva como la diferencia entre las dos tiradas (lo cobra el motor; vale para un golpe y hasta el final del turno).
-- **Crítico** (Ivan, 22-12-2026): un 20 suma +5 al resultado de quien lo saca, se oculte o busque, también en trampas y emboscadas. Lo suma el motor.
-- **Límites del Sigilo:** un **20 natural** del que busca siempre detecta. Las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales) que no estén mantenidas en el combate se pasan a `tirada_sigilo`; las mantenidas y la Postura Defensiva las suma el motor.
+- **Crítico** (Ivan, 22-12-2026): un 20 suma +5 al resultado de quien lo saca, se oculte o busque, también en trampas y emboscadas. Nada más: el 20 del que busca ya no detecta siempre, y si los dos lo sacan se compensa. Lo suma el motor.
+- **Límites del Sigilo:** las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales) que no estén mantenidas en el combate se pasan a `tirada_sigilo`; las mantenidas y la Postura Defensiva las suma el motor.
 
 ### 13.7 Choque
 
@@ -1219,7 +1219,7 @@ Decisión del 21 de diciembre (Empuje, 14): el Empuje para contra un obstáculo 
 
 Decisión del 21 de diciembre (Gamaguchi Shibari, INGA203E, aprobada por Ivan): el motor la aplica. Mientras se mantiene, la carne es una zona de 10 m de radio alrededor de donde la pone (`centro`; si no, donde está el usuario), que el mapa enseña. Al cerrar cada turno, a cada rival dentro le hace [MCCKx1] de Daño y −1 de Velocidad, que se suma mientras siga dentro (si sale, cuenta de cero y recupera esa Velocidad); al cuarto turno seguido queda encerrado: no se mueve ni ataca a nadie, y sale golpeando la carne ([MCCKx40] de Resistencia) con sus ofensivas (`huir_o_respirar` «romper_encierro»). En una cueva nace cerrada y encierra ya a quien esté dentro. Al usuario y a su bando no les afecta.
 
-Decisión del 22 de diciembre (críticos en las tiradas, Ivan): un 20 en 1d20 es un crítico, del PJ o de un NPC. Iniciativa: una acción más en su primer turno (13.1). Sigilo: +5 al resultado (13.6). Pruebas fuera de combate: lo logra y se narra como algo muy bien hecho (4.5). Las tiradas de inicio de misión (Despistado, Traicionable) no tienen crítico. No es la Intensidad «crítica» de los efectos (14).
+Decisión del 22 de diciembre (críticos en las tiradas, Ivan): un 20 en 1d20 es un crítico, del PJ o de un NPC. Iniciativa: una acción más en su primer turno (13.1). Sigilo: +5 al resultado, y el 20 del que busca ya no detecta siempre (13.6). Pruebas fuera de combate: lo logra y se narra como algo muy bien hecho (4.5). Las tiradas de inicio de misión (Despistado, Traicionable) no tienen crítico. No es la Intensidad «crítica» de los efectos (14).
 
 Decisión del 22 de diciembre (Kagemane y obstáculos, Ivan): un obstáculo en medio no corta la sombra Nara: si echa sombra (tiene altura y hay sol, o está en una sombra marcada), se une a ella y sigue recto; si no, lo rodea hasta encontrar sombra o seguir, por su lado más corto, y esos metros de más cuentan para el Rango (el rodeo pegado al obstáculo es decisión de Claude).
 

@@ -706,8 +706,8 @@ Puedes aprender todas sus técnicas que quieras.
 - **Hide de Claude:** Claude avisa de que un NPC hace algo oculto sin contarlo, y lo revela cuando toque.
 - Si la tirada de Sigilo falla y la acción implicaba un Hide, se revela.
 - **Golpe que no se ve venir** (Ivan, 18-12-2026): si una ofensiva sigilosa pasa inadvertida, el objetivo tiene contra ese golpe tanto menos potencial de Esquiva como la diferencia entre las dos tiradas (lo cobra el motor; vale para un golpe y hasta el final del turno).
-- **Crítico:** un 20 suma +5 al resultado de quien lo saca, se oculte o busque (también en trampas y emboscadas).
-- **Límites del Sigilo:** un **20 natural** del que busca siempre detecta. Las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales, Postura Defensiva) se restan al Sigilo del oculto antes de tirar.
+- **Crítico:** un 20 suma +5 al resultado de quien lo saca, se oculte o busque (también en trampas y emboscadas). Si lo sacáis los dos, se compensa.
+- **Límites del Sigilo:** las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales, Postura Defensiva) se restan al Sigilo del oculto antes de tirar.
 
 ### 13.7 Choque
 

@@ -168,7 +168,7 @@ describe("combate (normas 13 y 14)", () => {
     expect(resistir(r!, t!, "ilusion", true)).toMatchObject({ defensor: 60, gana: "defensor" });
   });
 
-  it("sigilo: menor que el Sigilo pasa; un 20 siempre detecta (13.6)", () => {
+  it("sigilo: menor que el Sigilo pasa; un 20 suma +5 (13.6)", () => {
     // Sigilo contra Sigilo: 1d20 + Sigilo de cada uno; el que busca gana con empate.
     expect(tiradaSigilo(10, 0, () => 0.3, 9)).toMatchObject({ oculto: 17, busca: 16, detectada: false });
     expect(tiradaSigilo(10, 1, () => 0.3, 9)).toMatchObject({ sigilo: 9, oculto: 16, busca: 16, detectada: true });
@@ -178,8 +178,9 @@ describe("combate (normas 13 y 14)", () => {
     expect(tiradaSigilo(10, 0, () => d1.shift()!, 20)).toMatchObject({ oculto: 35, busca: 27, criticoOculto: true, criticoBusca: false, detectada: false });
     const d2 = [0.3, 0.99];
     expect(tiradaSigilo(10, 0, () => d2.shift()!, 9)).toMatchObject({ oculto: 17, busca: 34, criticoBusca: true, detectada: true });
-    // 20 natural del que busca: detecta siempre.
-    expect(tiradaSigilo(40, 0, () => 0.99, 0)).toMatchObject({ dadoBusca: 20, detectada: true });
+    // El 20 no detecta por sí solo, y si los dos lo sacan se compensa.
+    expect(tiradaSigilo(40, 0, () => 0.99, 0)).toMatchObject({ dadoBusca: 20, oculto: 65, busca: 25, detectada: false });
+    expect(tiradaSigilo(10, 0, () => 0.99, 10)).toMatchObject({ oculto: 35, busca: 35, detectada: true });
   });
 });
 
