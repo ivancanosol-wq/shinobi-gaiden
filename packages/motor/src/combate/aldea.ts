@@ -10,9 +10,9 @@
  *   en 50 m, no a las personas. No se bloquea: se aplica al lanzarla.
  * - Kōtei No Ikari desde nivel 3 (KUMKAT): atraviesa a quien encuentra. Daño entero al primero de la
  *   línea; desde nivel 4, la mitad al segundo; a los demás, nada.
- * - «Inmovilización de 2 segundos» (Chidori Senbon, Chakra No Hari, Hari Jizou): si llega, quita esos
- *   segundos de las 3 acciones de movimiento del turno siguiente, las mismas con las que se esquiva y
- *   se bloquea (plan.ts; efecto «Inmovilizado unos segundos»).
+ * - «Inmovilización de 2 segundos» (Chidori Senbon, Chakra No Hari, Hari Jizou): si llega, durante
+ *   esos segundos del turno siguiente no puede moverse ni esquivar; bloquear, sí (plan.ts; Ivan,
+ *   22-12-2026; efecto «Inmovilizado unos segundos»).
  */
 import { estaInconsciente, metrosDelante } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
@@ -155,12 +155,12 @@ export function alAtravesar<R extends { receptor: string | null; resumen: string
 
 export const UNOS_SEGUNDOS = "Inmovilizado unos segundos";
 
-/** Al cerrar el turno: los segundos que pierde en el siguiente. */
+/** Al cerrar el turno: los segundos del siguiente en los que no puede moverse ni esquivar. */
 export function segundosQuePierde(p: Participante): string | null {
   const e = p.efectos.find((x) => x.nombre === UNOS_SEGUNDOS);
   delete p.segundosPerdidos;
   if (!e) return null;
   p.segundosPerdidos = Math.min(3, e.valor);
   p.efectos = p.efectos.filter((x) => x.nombre !== UNOS_SEGUNDOS);
-  return `${p.nombre} sigue inmovilizado ${p.segundosPerdidos} s: este turno le quedan ${3 - p.segundosPerdidos} de las 3 acciones de movimiento (moverse, esquivar y bloquear).`;
+  return `${p.nombre} sigue inmovilizado ${p.segundosPerdidos} s: este turno solo le quedan ${3 - p.segundosPerdidos} acciones de movimiento para moverse o esquivar; bloquear y atacar, como siempre.`;
 }

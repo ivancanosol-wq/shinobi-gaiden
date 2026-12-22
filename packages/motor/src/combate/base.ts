@@ -242,12 +242,14 @@ export interface Participante {
   sumergido?: boolean;
   /** Segundos que se ha movido este turno (como mucho 3). */
   segundosMovidos?: number;
-  /** Segundos de movimiento que pierde este turno por una inmovilización breve (aldea.ts). */
+  /** Segundos en los que este turno no puede moverse ni esquivar, por una inmovilización breve (aldea.ts). */
   segundosPerdidos?: number;
   /** Koukiaru Taiyou: la llamarada que repite cada turno y cuántas le quedan (aldea.ts). */
   llamaradas?: { tecnica: TecnicaLanzada; quedan: number };
   /** Acciones de movimiento gastadas este turno en esquivar, bloquear o chocar (plan.ts; Ivan, 22-12-2026). */
   defendidos?: number;
+  /** De esas, las de bloquear: una inmovilización breve no las limita (Ivan, 22-12-2026). */
+  bloqueados?: number;
   /** Metros que ha recorrido este turno (Tai Atari, JINS002R: sprint previo de 15 m). */
   metrosMovidos?: number;
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
