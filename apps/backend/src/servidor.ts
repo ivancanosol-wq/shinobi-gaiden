@@ -610,13 +610,14 @@ function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null): PlanPJ {
     return { x, y, ...(typeof z === 'number' && Number.isFinite(z) && z > 0 ? { z } : {}) };
   };
   const lanza = (v: unknown) => {
-    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown };
+    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown };
     if (typeof t.id !== 'string' || !opciones) throw new ErrorConMotivo(400, 'Esa técnica no vale.');
     const hacia = punto(t.hacia);
     const l = lanzarDelPlan(opciones, {
       id: t.id,
       ...(typeof t.variante === 'string' ? { variante: t.variante } : {}),
       ...(hacia ? { hacia } : {}),
+      ...(typeof t.cantidad === 'number' ? { cantidad: t.cantidad } : {}),
       ...(Array.isArray(t.objetos) ? { objetos: t.objetos.filter((x): x is string => typeof x === 'string').slice(0, 10) } : {}),
     });
     if ('motivo' in l) throw new ErrorConMotivo(400, l.motivo);

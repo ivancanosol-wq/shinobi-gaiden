@@ -82,6 +82,15 @@ export const MAXIMO_DE_LA_TECNICA: Record<string, number> = {
   AMAG102E: 3, // Jinteki Shakusetsu: «ráfagas de 3 golpes hasta un máximo de 9»
 };
 
+/** Proyectiles que manda siempre, sin cobrar cada uno (texto de la técnica). */
+const FIJOS: Record<string, number> = {
+  KAZA202E: 4, // Shakugaryūgan: «4 bolas de roca fundida»
+  FUUM101E: 10, // Fuuma Senbon: «una ráfaga de 10 hilos»
+};
+/** AMAG202E, Keikyoku: «puede formar 3 agujas», y las adicionales de su Efecto. */
+export const proyectilesFijos = (id: string, efectos: EfectoCalculado[]): number =>
+  id === "AMAG202E" ? 3 + efectos.reduce((s, e) => s + (/^de agujas adicionales$/.test(normal(e.tipo)) ? (e.valor ?? 0) : 0), 0) : (FIJOS[id] ?? 0);
+
 /** «30 de Chakra por Turno por Sol» (Kajosatsu): mantenerla cuesta eso por cada una. */
 export const turnoPorUnidad = (costeTexto: string) => /por\s+turno\s+por\s+\p{L}+/iu.test(costeTexto);
 

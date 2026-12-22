@@ -1,5 +1,16 @@
 import {
   atributosEnCombate,
+  costePorUnidad,
+  cuantosProyectiles,
+  enCono,
+  ID_ATAQUE_ARROJADIZO,
+  MAXIMO_DE_LA_TECNICA,
+  maximoPorNivel,
+  modificador,
+  NIVEL_MAXIMO_JUTSU,
+  nivelesDeArbol,
+  nombreDeUnidad,
+  unidadesDe,
   esOfensiva,
   ID_BLOQUEO,
   ID_ESQUIVA,
@@ -38,6 +49,10 @@ export interface FormaDeLanzar {
   radio?: number;
   /** Proyectil: va en línea recta y sigue más allá del punto. */
   recta?: true;
+  /** Cuántos manda siempre, si son varios: salen en cono hacia el punto (Ivan, 22-12-2026). */
+  proyectiles?: number;
+  /** Cobra cada uno: el jugador dice cuántos manda, hasta `maximo`. */
+  unidad?: { nombre: string; chakra: number; maximo: number; cono: boolean };
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;
@@ -45,6 +60,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   arbol: string;
   /** Usa armas o herramientas (Bukijutsu): se eligen cuáles. */
   herramientas?: true;
+  /** Cuántas armas puede arrojar a la vez, si son pequeñas. */
+  maximoArmas?: number;
   /** Si tiene variantes, la forma de cada una. */
   variantes?: (FormaDeLanzar & { nombre: string })[];
   /** Por qué no puede ahora (cooldown). */
@@ -53,7 +70,7 @@ export interface TecnicaCombate extends FormaDeLanzar {
 export interface OpcionesDeTurno {
   tecnicas: TecnicaCombate[];
   /** Armas y herramientas que lleva encima. */
-  herramientas: string[];
+  herramientas: { nombre: string; cantidad: number; arroja: boolean }[];
 }
 type FichaCombate = { exp: number; atributos: unknown; datos: unknown };
 
@@ -74,6 +91,7 @@ function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean): Forma
     apunta: herramientas || (!t.centroUsuario && deLejos),
     ...(alcance ? { alcance } : {}),
     ...(radio ? { radio } : {}),
+    ...(rectaSiApunta(t) && enCono(t) ? { proyectiles: cuantosProyectiles(t) } : {}),
     ...(rectaSiApunta(t) || (herramientas && !radio && !cuerpo) ? { recta: true as const } : {}),
   };
 }
@@ -101,7 +119,15 @@ export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: str
     const herramientas = /bukijutsu/i.test(t.datos.naturaleza);
     const forma = (x: TecnicaParaUso): FormaDeLanzar | null => {
       const uso = usoDeTecnica(x, [], 'activar', atr, enFicha.arboles, 0, tope);
-      return 'motivo' in uso ? null : comoVa(lanzada(x, uso), uso.chakra, herramientas);
+      if ('motivo' in uso) return null;
+      const l = lanzada(x, uso);
+      const f = comoVa(l, uso.chakra, herramientas);
+      const cada = costePorUnidad(x.datos.coste.texto);
+      const nombre = nombreDeUnidad(x.datos.coste.texto);
+      if (!cada || !nombre || !esOfensiva(l)) return f;
+      const porNivel = maximoPorNivel(x.tecnica.texto, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === x.documento)?.ramas ?? []));
+      const maximo = porNivel?.maximo ?? MAXIMO_DE_LA_TECNICA[x.tecnica.id] ?? 10;
+      return { ...f, unidad: { nombre, chakra: cada, maximo, cono: !!f.recta && enCono({ ...l, proyectiles: 2 }) } };
     };
     const variantes = variantesDe(t.efecto).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre));
@@ -118,6 +144,10 @@ export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: str
       ...(base.alcance ? { alcance: base.alcance } : {}),
       ...(base.radio ? { radio: base.radio } : {}),
       ...(base.recta ? { recta: true as const } : {}),
+      ...(base.proyectiles ? { proyectiles: base.proyectiles } : {}),
+      ...(base.unidad ? { unidad: base.unidad } : {}),
+      // Cada arma de más sube 1 el nivel del lanzamiento (BUKI002R).
+      ...(doc.id === ID_ATAQUE_ARROJADIZO ? { maximoArmas: Math.max(1, Math.min(modificador(atr.DES), Math.min(tope, NIVEL_MAXIMO_JUTSU) + 1)) } : {}),
       ...(herramientas ? { herramientas: true as const } : {}),
       ...(variantes.length ? { variantes } : {}),
       ...cooldown(doc.id),
@@ -140,19 +170,30 @@ export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: str
     tecnicas.push({ id: t.id, arbol: t.clase === 'aldea' ? (t.aldea ?? 'Aldea') : 'Generales', ...base, nombre: t.nombre, ...(variantes.length ? { variantes } : {}), ...cooldown(t.id) });
   }
   const { inventario } = await inventarioDe(datos.inventario, rutaDocs);
-  return { tecnicas, herramientas: [...new Set(Object.values(inventario).flat().map((o) => o.nombre))] };
+  const lleva = Object.entries(inventario).flatMap(([categoria, l]) => l.map((o) => ({ nombre: o.nombre, categoria })));
+  return {
+    tecnicas,
+    herramientas: [...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, o.nombre)), arroja: o.categoria === 'arrojadizas' })),
+  };
 }
 
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
-export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[] }): LanzaPlan | { motivo: string } {
+export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
   if (!t) return { motivo: 'No tienes esa técnica.' };
   if (t.motivo) return { motivo: `${t.nombre}: ${t.motivo}` };
   const variante = t.variantes?.find((x) => x.nombre === v.variante);
   if (t.variantes && !variante) return { motivo: `Elige cómo usas ${t.nombre}: ${t.variantes.map((x) => x.nombre).join(', ')}.` };
-  const falta = (v.objetos ?? []).find((n) => !o.herramientas.includes(n));
-  if (falta) return { motivo: `No llevas «${falta}».` };
   const f = variante ?? t;
+  for (const n of new Set(v.objetos ?? [])) {
+    const h = o.herramientas.find((x) => x.nombre === n);
+    if (!h) return { motivo: `No llevas «${n}».` };
+    const pide = v.objetos!.filter((x) => x === n).length;
+    if (pide > h.cantidad) return { motivo: `Solo te quedan ${h.cantidad} de ${n}.` };
+  }
+  const arroja = (v.objetos ?? []).filter((n) => o.herramientas.find((x) => x.nombre === n)?.arroja).length;
+  if (t.maximoArmas && arroja > t.maximoArmas) return { motivo: `Puedes arrojar ${t.maximoArmas} armas a la vez como mucho.` };
+  if (v.cantidad !== undefined && f.unidad && (!Number.isInteger(v.cantidad) || v.cantidad < 1 || v.cantidad > f.unidad.maximo)) return { motivo: `${t.nombre}: de 1 a ${f.unidad.maximo}.` };
   return {
     id: t.id,
     nombre: t.nombre,
@@ -160,6 +201,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(variante ? { variante: variante.nombre } : {}),
     ...(f.alcance ? { alcance: f.alcance } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
+    ...(f.unidad && (v.cantidad ?? 1) > 1 ? { cantidad: v.cantidad } : {}),
     ...(t.herramientas && v.objetos?.length ? { objetos: v.objetos } : {}),
   };
 }

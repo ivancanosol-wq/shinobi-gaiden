@@ -8,13 +8,18 @@
  *   menos de 1 metro de la línea (DEFE001R: se esquiva moviéndose al menos 1 metro fuera de ella).
  *   Se para en el primero al que da, que lo bloquea o que lo choca; si lo esquivan, sigue
  *   (decisión de Claude).
+ * - Varios proyectiles a la vez salen en cono (Ivan): se elige hacia dónde va el cono y se
+ *   reparten en líneas rectas a la misma distancia unas de otras. Cada uno se queda en el primero
+ *   que alcanza; si lo esquiva, sigue. El cono es más cerrado que el de un área (Ivan): 20°. Si se
+ *   apunta a una persona y son pares, el cono se gira media separación para que uno vaya a ella
+ *   (decisión de Claude).
  * - Quien atraviesa un área en línea recta que aún no se ha resuelto recibe su daño, aunque
  *   acabe fuera de ella.
  */
 import { estaInconsciente, metrosDelante, objetivoDe, RADIO_DE_AREA, vaEnRecta } from "./ataque.js";
-import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
+import type { Combate, LineaDeCono, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { distanciaEntre, obstaculoEntre, rangoDe } from "./posiciones.js";
-import { buscarParticipante, valorDe } from "./preparar.js";
+import { buscarParticipante, normal, valorDe } from "./preparar.js";
 import type { Punto } from "./ruta.js";
 
 /** Menos de 1 metro, con margen para los redondeos del mapa. */
@@ -35,29 +40,75 @@ export function enLinea(desde: Punto, hacia: Punto, p: Punto, largo = Infinity):
   return delante > 0.1 && delante <= largo + 0.05 && aparte < MARGEN_PROYECTIL;
 }
 
+/** Cuántos manda a la vez. */
+export const variosProyectiles = (t: TecnicaLanzada): boolean => cuantosProyectiles(t) > 1;
+export const cuantosProyectiles = (t: TecnicaLanzada): number => Math.max(t.golpes ?? 0, t.proyectiles ?? 0, valorDe(t.efectos, /^de proyectiles$/));
+
+/** Grados del cono de varios proyectiles. */
+export const CONO_DE_PROYECTILES = 20;
 /**
- * Manda varios, cada uno a donde quiera (Hōenka: «[X] de Proyectiles»): solo van todos en la misma
- * línea si se dice el punto, y no se paran en el primero al que dan.
+ * Mandan varias cosas, pero no salen en cono: van solas a por su rival (abejas, insectos, anguilas,
+ * haces que persiguen), las mueve el usuario, caen o se colocan donde quiere, o salen de una en una.
  */
-export const variosProyectiles = (t: TecnicaLanzada): boolean => (t.golpes ?? 1) > 1 || cuantosProyectiles(t) > 1;
-export const cuantosProyectiles = (t: TecnicaLanzada): number => valorDe(t.efectos, /^de proyectiles$/);
+const SIN_CONO = /^(KAMI|ABUR|KIRRAI$|AMAG201E$|MIRO10[12]E$|KAZA101E$|SHOK101E$|SUZU203E$|YOIC|SPAR302E$)/;
+export const sinCono = (id: string): boolean => SIN_CONO.test(id);
+/** Varios proyectiles que salen en cono. */
+export const enCono = (t: TecnicaLanzada): boolean => variosProyectiles(t) && !sinCono(t.id) && vaEnRecta(t);
+
+/** Hacia dónde va cada uno: repartidos por igual en el cono, de un borde al otro. La usa también la app. */
+export function lineasDeCono(desde: Punto, hacia: Punto, n: number, aPersona = false): Punto[] {
+  if (n < 2) return [hacia];
+  const paso = CONO_DE_PROYECTILES / (n - 1);
+  const giro = aPersona && n % 2 === 0 ? paso / 2 : 0;
+  const v = { x: hacia.x - desde.x, y: hacia.y - desde.y };
+  const r = (k: number) => Math.round(k * 100) / 100 + 0;
+  return Array.from({ length: n }, (_, i) => {
+    const g = ((paso * i - CONO_DE_PROYECTILES / 2 + giro) * Math.PI) / 180;
+    return { x: r(desde.x + v.x * Math.cos(g) - v.y * Math.sin(g)), y: r(desde.y + v.x * Math.sin(g) + v.y * Math.cos(g)), ...(hacia.z ? { z: hacia.z } : {}) };
+  });
+}
+
+/** Lo que llevan `k` de sus proyectiles cuando el efecto se reparte entre todos (y cada arma, el suyo). */
+export function parteDelCono(t: TecnicaLanzada, k: number): TecnicaLanzada {
+  const n = cuantosProyectiles(t);
+  const parte = (v: number) => Math.floor((v * k) / n);
+  const reparte = t.arma === "arrojadiza" ? /^de (dano|chakra drenado|sangrado|lesion|dano por turno)\b/ : /^de (dano|chakra drenado)( repartido.*| por senbon)?$/;
+  const efectos = t.efectos.map((e) => {
+    if (e.valor === null) return e;
+    // Hōenka: «la Quemadura se aplica y se acumula por cada proyectil que impacte».
+    if (t.id === "KATO001R" && /quemadura/.test(normal(e.tipo))) return { ...e, valor: e.valor * k };
+    return reparte.test(normal(e.tipo).trim()) ? { ...e, valor: parte(e.valor) } : e;
+  });
+  return { ...t, efectos, ...(t.dañoBase ? { dañoBase: parte(t.dañoBase) } : {}) };
+}
 
 /** Fija hacia dónde va lo que acaba de lanzar en recta: un punto, no una persona. */
-export function apuntar(p: Participante, t: TecnicaLanzada, hacia: Punto): void {
-  if (p.pos && distanciaEntre(p.pos, hacia) >= 0.1) t.tiro = { desde: { ...p.pos }, hacia: { ...hacia } };
+export function apuntar(p: Participante, t: TecnicaLanzada, hacia: Punto, aPersona = false): void {
+  if (!p.pos || distanciaEntre(p.pos, hacia) < 0.1) return;
+  const cono = enCono(t) ? lineasDeCono(p.pos, hacia, cuantosProyectiles(t), aPersona).map((q): LineaDeCono => ({ hacia: q, hechos: [] })) : null;
+  t.tiro = { desde: { ...p.pos }, hacia: { ...hacia }, ...(cono ? { cono } : {}) };
 }
 /** Al declararse sin decir a qué punto: donde está ahora su único rival posible. */
 export function apuntarAlDeclarar(c: Combate, p: Participante, t: TecnicaLanzada): void {
-  const o = p.pos && ((vaEnRecta(t) && !variosProyectiles(t) && !t.tiro) || (t.forma && !t.centro)) ? objetivoDe(c, p, []) : null;
+  const o = p.pos && ((vaEnRecta(t) && (enCono(t) || !variosProyectiles(t)) && !t.tiro) || (t.forma && !t.centro)) ? objetivoDe(c, p, []) : null;
   if (!o?.pos) return;
   if (t.forma) t.centro = { ...o.pos };
-  else apuntar(p, t, o.pos);
+  else apuntar(p, t, o.pos, true);
 }
 
 const largoDe = (t: TecnicaLanzada) => rangoDe(t) || Infinity;
 
+/** Los proyectiles del cono que le llegan y aún no se han resuelto contra él. */
+export function lineasQueLlegan(c: Combate, x: Pick<Pendiente, "tecnica">, o: Participante): LineaDeCono[] {
+  const { desde, cono } = x.tecnica.tiro ?? {};
+  if (!desde || !cono || !o.pos) return [];
+  const pasa = (l: LineaDeCono) => l.cruzan?.includes(o.nombre) || (enLinea(desde, l.hacia, o.pos!, largoDe(x.tecnica)) && !obstaculoEntre(c, desde, o.pos!));
+  return cono.filter((l) => !l.parado && !l.hechos.includes(o.nombre) && pasa(l));
+}
+
 /** Está en la línea del proyectil (o la ha cruzado), sin nada en medio que lo tape. */
 export function enTrayectoria(c: Combate, x: Pick<Pendiente, "tecnica" | "cruzan">, o: Participante): boolean {
+  if (x.tecnica.tiro?.cono) return lineasQueLlegan(c, x, o).length > 0;
   if (x.cruzan?.includes(o.nombre)) return true;
   const tiro = x.tecnica.tiro;
   return !!tiro && !!o.pos && enLinea(tiro.desde, tiro.hacia, o.pos, largoDe(x.tecnica)) && !obstaculoEntre(c, tiro.desde, o.pos);
@@ -67,16 +118,18 @@ export function enTrayectoria(c: Combate, x: Pick<Pendiente, "tecnica" | "cruzan
 export function enSuCamino(c: Combate, x: Pendiente): Participante[] {
   const tiro = x.tecnica.tiro;
   if (!tiro || x.tecnica.parado) return [];
-  const delante = (p: Participante) => respectoALinea(tiro.desde, tiro.hacia, p.pos!).delante;
+  const delante = (p: Participante) => (tiro.cono ? distanciaEntre(tiro.desde, p.pos!) : respectoALinea(tiro.desde, tiro.hacia, p.pos!).delante);
   return c.participantes
-    .filter((p) => p.pos && p.nombre !== x.atacante && !p.escapado && !estaInconsciente(p) && !x.resueltoContra.includes(p.nombre) && enTrayectoria(c, x, p))
+    .filter((p) => p.pos && p.nombre !== x.atacante && !p.escapado && !estaInconsciente(p) && (tiro.cono || !x.resueltoContra.includes(p.nombre)) && enTrayectoria(c, x, p))
     .sort((a, b) => delante(a) - delante(b));
 }
 
 /** Resolver un proyectil contra alguien: por qué no toca (motivo), que no le da (falla) o null. */
 export function motivoTrayectoria(c: Combate, x: Pendiente, o: Participante): { motivo: string } | { falla: string } | null {
   const t = x.tecnica;
-  if (!t.tiro || !o.pos || x.resueltoContra.includes(o.nombre)) return null;
+  if (!t.tiro || !o.pos) return null;
+  if (t.tiro.cono) return motivoCono(c, x, o, t.tiro.cono);
+  if (x.resueltoContra.includes(o.nombre)) return null;
   if (t.parado) return { motivo: `${t.nombre} ya se ha parado en ${t.parado}: no llega a ${o.nombre}.` };
   const camino = enSuCamino(c, x);
   const primero = camino[0];
@@ -90,9 +143,29 @@ export function motivoTrayectoria(c: Combate, x: Pendiente, o: Participante): { 
   return { falla: `${t.nombre} va hacia (${t.tiro.hacia.x}, ${t.tiro.hacia.y}) y no pasa por donde está ${o.nombre}: no le da.` };
 }
 
+/** Lo mismo con varios en cono. */
+function motivoCono(c: Combate, x: Pendiente, o: Participante, cono: LineaDeCono[]): { motivo: string } | { falla: string } | null {
+  const { nombre, tiro } = x.tecnica;
+  const camino = enSuCamino(c, x);
+  if (camino.length && camino[0] !== o) {
+    return { motivo: `${nombre} son ${cono.length} proyectiles en cono: ${camino.includes(o) ? "antes llegan a" : `ninguno llega a ${o.nombre}; sí a`} ${camino[0]!.nombre}. Resuélvelo primero contra ${camino[0]!.nombre}, con su reacción.` };
+  }
+  if (camino.length) return null;
+  if (x.resueltoContra.includes(o.nombre)) return { motivo: `A ${o.nombre} ya no le llega ningún otro proyectil de ${nombre}.` };
+  const suyas = cono.filter((l) => enLinea(tiro!.desde, l.hacia, o.pos!));
+  const parada = suyas.find((l) => l.parado);
+  if (parada) return { motivo: `El proyectil de ${nombre} que iba hacia ${o.nombre} se ha parado en ${parada.parado}: no le llega.` };
+  // En una línea pero lejos o tapado: lo cuenta noLlega.
+  if (suyas.length) return null;
+  return { falla: `${nombre} va en cono hacia (${tiro!.hacia.x}, ${tiro!.hacia.y}) y ninguno de los ${cono.length} proyectiles pasa por donde está ${o.nombre}: no le da.` };
+}
+
+/** Hasta dónde llega dibujado cada proyectil del cono que sigue en el aire. */
+export const finesDeCono = (c: Combate, t: TecnicaLanzada): Punto[] => (t.tiro?.cono ?? []).filter((l) => !l.parado).map((l) => finDeTiro(c, t, l.hacia));
+
 /** Hasta dónde llega dibujado: su Rango, o el más lejano que haya delante, o lo que lo tape. */
-export function finDeTiro(c: Combate, t: TecnicaLanzada): Punto {
-  const { desde, hacia } = t.tiro!;
+export function finDeTiro(c: Combate, t: TecnicaLanzada, hacia: Punto = t.tiro!.hacia): Punto {
+  const { desde } = t.tiro!;
   const l = distanciaEntre(desde, hacia);
   const lejos = Math.max(l, ...c.participantes.map((p) => (p.pos ? respectoALinea(desde, hacia, p.pos).delante : 0)));
   const largo = rangoDe(t) || lejos;
@@ -133,6 +206,14 @@ export function cruzar(c: Combate, p: Participante, ruta: Punto[]): string[] {
     const a = buscarParticipante(c, x.atacante);
     const t = x.tecnica;
     if (!a || a === p || x.resueltoContra.length || x.cruzan?.includes(p.nombre)) continue;
+    if (t.tiro?.cono) {
+      const { desde, cono } = t.tiro;
+      const en = (l: LineaDeCono, q: Punto) => enLinea(desde, l.hacia, q, largoDe(t)) && !obstaculoEntre(c, desde, q);
+      const cruza = camino.length ? cono.filter((l) => !l.cruzan?.includes(p.nombre) && !en(l, camino[0]!) && camino.some((q) => en(l, q))) : [];
+      for (const l of cruza) l.cruzan = [...(l.cruzan ?? []), p.nombre];
+      if (cruza.length) frases.push(`Cruza la trayectoria de ${cruza.length} proyectil${cruza.length > 1 ? "es" : ""} de ${t.nombre} (${t.id}) de ${a.nombre}: es un ataque contra ${p.nombre} y tiene que reaccionar.`);
+      continue;
+    }
     const pasa = (q: Punto) => (t.tiro ? enLinea(t.tiro.desde, t.tiro.hacia, q, largoDe(t)) && !obstaculoEntre(c, t.tiro.desde, q) : enFranja(a, t, q));
     if (!camino.length || pasa(camino[0]!) || !camino.some(pasa)) continue;
     x.cruzan = [...(x.cruzan ?? []), p.nombre];
@@ -155,6 +236,10 @@ export function faltanEnCamino(c: Combate, x: Pendiente): string[] {
 export function describirTrayectoria(c: Combate, x: Pendiente): string {
   const tiro = x.tecnica.tiro;
   if (!tiro) return x.cruzan?.length ? ` (lo atraviesan ${x.cruzan.join(", ")})` : "";
+  if (tiro.cono) {
+    const van = enSuCamino(c, x).map((p) => `${lineasQueLlegan(c, x, p).length} hacia ${p.nombre}`);
+    return ` en cono hacia (${tiro.hacia.x}, ${tiro.hacia.y}), ${tiro.cono.length} proyectiles: ${van.length ? `por orden, ${van.join(", ")}` : "ahora no pillan a nadie"}`;
+  }
   const camino = enSuCamino(c, x).map((p) => p.nombre);
   return ` hacia (${tiro.hacia.x}, ${tiro.hacia.y}), en línea recta: ${camino.length ? `en su camino, por orden, ${camino.join(", ")}` : "ahora no pilla a nadie"}`;
 }

@@ -80,6 +80,8 @@ export interface LanzaPlan {
   variante?: string;
   hacia?: { x: number; y: number; z?: number };
   objetos?: string[];
+  /** Cuántas mandas, si cobra cada una. */
+  cantidad?: number;
 }
 interface FormaDeLanzar {
   chakra: number;
@@ -89,19 +91,25 @@ interface FormaDeLanzar {
   radio?: number;
   /** Proyectil: sigue recto más allá del punto y va contra todo el que pille. */
   recta?: true;
+  /** Manda siempre varios proyectiles: salen en cono hacia el punto. */
+  proyectiles?: number;
+  /** Cobra cada uno: eliges cuántos. */
+  unidad?: { nombre: string; chakra: number; maximo: number; cono: boolean };
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;
   nombre: string;
   arbol: string;
   herramientas?: true;
+  /** Cuántas armas puedes arrojar a la vez. */
+  maximoArmas?: number;
   variantes?: (FormaDeLanzar & { nombre: string })[];
   motivo?: string;
 }
 /** `GET /combate/opciones`: lo que puedes usar este turno. */
 export interface OpcionesDeTurno {
   tecnicas: TecnicaCombate[];
-  herramientas: string[];
+  herramientas: { nombre: string; cantidad: number; arroja: boolean }[];
 }
 
 /** Lo que el jugador elige en las ventanas del turno (motor combate/plan.ts; Ivan, 22-12-2026). */
