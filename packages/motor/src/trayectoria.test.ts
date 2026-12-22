@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ataquesContraPJ, buscarParticipante, empezarCombate, fijarCentro, lineasDeCono, mover, planearPJ, prepararEscenario, registrarTecnica, resolverAtaque, type Combate, type TecnicaLanzada } from "./combate.js";
-import { anotarDeclaracion, faltaPorResolver, panelCombate } from "./turnos.js";
+import { anotarDeclaracion, cerrarTurno, faltaPorResolver, panelCombate } from "./turnos.js";
 import "./pruebas-sin-critico.js";
 
 const atributos = { FUE: 14, DES: 14, INT: 14, CCK: 14 };
@@ -64,6 +64,26 @@ describe("proyectiles (Ivan, 22-12-2026)", () => {
     expect(ataquesContraPJ(d)).toHaveLength(1);
     expect(faltaPorResolver(d)).toContain("contra Kenta");
     expect(resolverAtaque(d, "Ren", "Kenta", "ninguna")).toMatchObject({ receptor: "Kenta" });
+  });
+  it("lo que cubre un sitio vacío espera: da a quien esquive hacia ahí, se lance antes o después", () => {
+    for (const cubrePrimero of [true, false]) {
+      const c = campo({ Ren: [0, 10] });
+      const van: [TecnicaLanzada, string][] = [[{ ...flecha(), id: "CUBRE" }, "3, 10"], [flecha(), "0, 10"]];
+      for (const [t, punto] of cubrePrimero ? van : van.reverse()) lanza(c, "Kenta", t, punto);
+      esquiva(c, "Ren");
+      expect(resolverAtaque(c, "Kenta", "Ren", "esquiva", { hacia: { x: 0, y: 7 } })).toEqual({ motivo: expect.stringContaining("Ahí sigues en la trayectoria") });
+      // Sin decir la técnica, primero va la que lo tiene en su camino.
+      expect(resolverAtaque(c, "Kenta", "Ren", "esquiva", { hacia: { x: 3, y: 10 } })).toMatchObject({ receptor: null, resumen: expect.stringContaining("Cruza la trayectoria") });
+      expect(faltaPorResolver(c)).toContain("(CUBRE) de Kenta contra Ren");
+      expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ receptor: "Ren" });
+      expect(faltaPorResolver(c)).toBeNull();
+    }
+  });
+  it("si nadie pasa por donde cubre, no hay que resolverlo y el cierre lo cuenta", () => {
+    const c = campo({ Ren: [0, 10] });
+    expect(lanza(c, "Kenta", flecha(), "3, 10")).toEqual({ resumen: expect.stringContaining("cubre ese sitio") });
+    expect(faltaPorResolver(c)).toBeNull();
+    expect(cerrarTurno(c).avisos.join(" ")).toContain("pasa sin dar a nadie");
   });
   it("para esquivarlo hay que salir de la línea, no retroceder por ella", () => {
     const c = campo({ Ren: [0, 10], Aiko: [40, 40] });

@@ -530,19 +530,17 @@ describe('herramientas del narrador', () => {
     expect(uso.cantidad).toContain('resolver_ataque 3 veces');
     expect(yo.mantenidas.find((m) => m.id === 'PAKU202E')!.porTurno).toBe(90); // 30 por Turno por Sol
     const uno = Number(/^\d+/.exec(uso.efectos[0]!)![0]);
-    // Esquiva el primero (gasta potencial) y le dan los otros dos.
-    malo.esquiva = { nivel: 5, potencial: 6 };
+    // Le dan los tres.
     const { vida } = malo;
     const velocidad = malo.cuerpoActual.velocidad;
-    const golpe = (defensa: string) => h('resolver_ataque').ejecutar({ atacante: yo.nombre, objetivo: 'Bandido', defensa });
-    await golpe('esquiva');
-    expect([malo.vida, malo.esquiva!.potencial]).toEqual([vida, 1]);
+    const golpe = (defensa: string, hacia?: string) => h('resolver_ataque').ejecutar({ atacante: yo.nombre, objetivo: 'Bandido', defensa, hacia });
     await golpe('ninguna');
     await golpe('ninguna');
-    expect(malo.vida).toBe(vida - 2 * uno);
-    expect(malo.cuerpoActual.velocidad).toBe(velocidad - 2); // −1 por cada sol que impacta
+    await golpe('ninguna');
+    expect(malo.vida).toBe(vida - 3 * uno);
+    expect(malo.cuerpoActual.velocidad).toBe(velocidad - 3); // −1 por cada sol que impacta
     await expect(golpe('ninguna')).rejects.toThrow(/ya no le llega ningún otro proyectil/);
-    // Otro lanzamiento renueva la reducción, no la suma, aunque esquive su primer sol.
+    // Otro lanzamiento renueva la reducción, no la suma, aunque esquive el segundo sol. Un NPC dice hacia dónde esquiva (22-12-2026).
     fin();
     yo.chakra = 500;
     yo.mantenidas.length = 0;
@@ -550,8 +548,12 @@ describe('herramientas del narrador', () => {
     await h('usar_tecnica').ejecutar({ id: 'PAKU202E', modo: 'activar', mejoras: [], extra: 0, motivo: 'soles', cantidad: 2 });
     malo.vida = 500;
     malo.esquiva = { nivel: 5, potencial: 6 };
-    await golpe('esquiva');
     await golpe('ninguna');
+    const trasUno = malo.vida;
+    await expect(golpe('esquiva')).rejects.toThrow(/Di en «hacia»/);
+    await expect(golpe('esquiva', 'allí')).rejects.toThrow(/no es un punto/);
+    await golpe('esquiva', '3, -1');
+    expect([malo.vida, malo.esquiva!.potencial]).toEqual([trasUno, 1]);
     expect(malo.cuerpoActual.velocidad).toBe(velocidad - 1);
     await expect(h('usar_tecnica').ejecutar({ id: 'PAKU202E', modo: 'activar', mejoras: [], extra: 0, motivo: 'soles', cantidad: 4 })).rejects.toThrow();
   });

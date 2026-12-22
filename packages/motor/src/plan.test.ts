@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alLiberarse, buscarParticipante, describirPlan, empezarCombate, movimientosLibres, planearPJ, prepararEscenario, puntoDelPlan, registrarTecnica, resolverAtaque, seguirPlan, type Combate, type LanzaPlan } from "./combate.js";
+import { alLiberarse, buscarParticipante, describirPlan, empezarCombate, movimientosLibres, loQueNoLlega, planearPJ, prepararEscenario, puntoDelPlan, registrarTecnica, resolverAtaque, seguirPlan, type Combate, type LanzaPlan } from "./combate.js";
 import { anotarDeclaracion, cerrarTurno, panelCombate } from "./turnos.js";
 import "./pruebas-sin-critico.js";
 
@@ -168,5 +168,22 @@ describe("el plan de las ventanas", () => {
     expect((resolverAtaque(c, "Ren", "Shikaku", "ninguna") as { resumen: string }).resumen).toContain("no llega a moverse");
     expect(pj(c).pos).toEqual({ x: 0, y: 0 });
     expect(alLiberarse(c, pj(c))).toBeNull();
+  });
+});
+
+describe("si no llegan las acciones, sobra lo último escrito (Ivan, 22-12-2026)", () => {
+  const bloqueo = { clave: "ataque1", acciones: 1, movimiento: 1 };
+  const tecnica = (n: number) => ({ clave: `accion${n}`, acciones: 1, movimiento: 0 });
+  const mover = { clave: "mover", acciones: 0, movimiento: 1, moverse: true };
+  const esquiva = { clave: "ataque2", acciones: 0, movimiento: 1, moverse: true };
+  it("quita desde el final solo lo que gasta lo que falta", () => {
+    const libres = { acciones: 3, movimiento: 3 };
+    expect(loQueNoLlega([bloqueo, tecnica(0), tecnica(1), mover], libres)).toEqual([]);
+    expect(loQueNoLlega([bloqueo, tecnica(0), tecnica(1), tecnica(2), mover], libres)).toEqual(["accion2"]);
+    expect(loQueNoLlega([tecnica(0), tecnica(1), tecnica(2), bloqueo], libres)).toEqual(["ataque1"]);
+  });
+  it("movimiento, también con el tope de quien está inmovilizado unos segundos", () => {
+    expect(loQueNoLlega([bloqueo, mover], { acciones: 3, movimiento: 1 })).toEqual(["mover"]);
+    expect(loQueNoLlega([esquiva, bloqueo, mover], { acciones: 3, movimiento: 3, paraMoverse: 1 })).toEqual(["mover"]);
   });
 });

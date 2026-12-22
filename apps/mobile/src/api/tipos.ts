@@ -135,12 +135,15 @@ export interface DudaTecnica {
 /** `POST /combate/leer`: lo que Haiku ha entendido de tu mensaje y lo que hay que preguntarte. */
 export interface LecturaTurno {
   reacciones: PlanTurno['reacciones'];
+  /** Sin `duda`: no has dicho cómo te defiendes y recibes el golpe. */
   sinReaccion: { ataque: number; duda?: string; parecidas: string[] }[];
   /** En el orden en que las escribes. */
   acciones: (LanzaPlan | DudaTecnica)[];
   cuando?: 'antes' | 'despues';
   /** Querías moverte y no puedes. */
   sinMover?: string;
+  /** En qué orden lo escribes: `ataque7`, `accion0`, `mover`. */
+  orden: string[];
 }
 
 export interface PanelCombate {

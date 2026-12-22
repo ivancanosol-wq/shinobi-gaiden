@@ -28,7 +28,7 @@ import { UNOS_SEGUNDOS, alAtravesar } from "./aldea.js";
 import { encimaDe } from "./ruta.js";
 import { quienGasta } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, finDeTiro, cuantosProyectiles, lineasQueLlegan, motivoTrayectoria, parteDelCono, variosProyectiles } from "./trayectoria.js";
-import { esDefensaActiva, gastarDefensa, motivoSinDefensa, seguirPlan } from "./plan.js";
+import { esDefensaActiva, gastarDefensa, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import type { Punto } from "./posiciones.js";
 import { caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
@@ -462,7 +462,7 @@ export function resolverAtaque(
   nombreAtacante: string,
   nombreObjetivo: string,
   defensa: Defensa,
-  opciones: { tecnica?: string; respuesta?: string } = {},
+  opciones: { tecnica?: string; respuesta?: string; hacia?: Punto } = {},
 ): ResultadoAtaque | { motivo: string } {
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
@@ -475,13 +475,15 @@ export function resolverAtaque(
   }
   const no = activa ? motivoSinDefensa(o, activa, t, quienGasta(c, o)) : null;
   if (no) return { motivo: no };
+  const mal = activa === "esquiva" && !o.esPJ && opciones.hacia ? motivoEsquivaHacia(c, o, p, opciones.hacia) : null;
+  if (mal) return { motivo: mal };
   const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
   if (p && (defensa === "choque" || defensa === "reflejo") && !p.conTecnica?.includes(o.nombre)) p.conTecnica = [...(p.conTecnica ?? []), o.nombre];
   let movido: string | null = null;
   // Bloquear algo que al final no pasa por donde está no gasta nada.
   if (activa && !(activa === "bloqueo" && r.falla)) {
-    movido = gastarDefensa(c, o, activa, p, t, quienGasta(c, o));
+    movido = gastarDefensa(c, o, activa, p, t, quienGasta(c, o), opciones.hacia);
     if (p) p.defendidoPor = [...(p.defendidoPor ?? []), o.nombre];
   }
   const sigue = o.esPJ ? seguirPlan(c) : null;

@@ -27,8 +27,8 @@ const panel = {
   avisos: [],
   contraTi: [],
 } as unknown as PanelCombate;
-const t = (codigo: string, mas: object = {}) => ({ codigo, texto: '', parecidas: [], variante: '', mejoras: [], objetos: [], cantidad: 0, hacia: '', ...mas });
-const leido = (mas: Partial<TurnoLeido>): TurnoLeido => ({ reacciones: [{ ataque: 7, defensa: 'ninguna', tecnica: [] }, { ataque: 8, defensa: 'ninguna', tecnica: [] }], acciones: [], mover: 'no', ...mas });
+const t = (codigo: string, mas: object = {}) => ({ codigo, orden: 0, texto: '', parecidas: [], variante: '', mejoras: [], objetos: [], cantidad: 0, hacia: '', ...mas });
+const leido = (mas: Partial<TurnoLeido>): TurnoLeido => ({ reacciones: [{ ataque: 7, orden: 0, defensa: 'ninguna', tecnica: [] }, { ataque: 8, orden: 0, defensa: 'ninguna', tecnica: [] }], acciones: [], mover: 'no', orden_mover: 0, ...mas });
 
 describe('declarar el turno escribiendo (Ivan, 22-12-2026)', () => {
   it('a Haiku solo le llegan códigos, lo que lleva y los ataques', () => {
@@ -41,7 +41,7 @@ describe('declarar el turno escribiendo (Ivan, 22-12-2026)', () => {
   it('rellena reacciones, técnicas con sus sugerencias y cuándo se mueve', () => {
     const r = rellenarFormulario(
       leido({
-        reacciones: [{ ataque: 7, defensa: 'tecnica', tecnica: [t('DOTO001R', { variante: 'alto' })] }, { ataque: 8, defensa: 'bloqueo', tecnica: [] }],
+        reacciones: [{ ataque: 7, orden: 0, defensa: 'tecnica', tecnica: [t('DOTO001R', { variante: 'alto' })] }, { ataque: 8, orden: 0, defensa: 'bloqueo', tecnica: [] }],
         acciones: [t('KATO001R', { mejoras: ['P2', 'M9'], hacia: 'ren' }), t('BUKI002R', { objetos: [{ nombre: 'kunai', cuantos: 4 }, { nombre: 'Katana', cuantos: 1 }] })],
         mover: 'despues',
       }),
@@ -56,13 +56,14 @@ describe('declarar el turno escribiendo (Ivan, 22-12-2026)', () => {
         { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', apunta: true, objetos: ['Kunai', 'Kunai'] },
       ],
       cuando: 'despues',
+      orden: ['ataque7', 'ataque8', 'accion0', 'accion1', 'mover'],
       sinReaccion: [],
     });
   });
   it('lo que no tiene, no puede o no ha dicho se pregunta, en su sitio', () => {
     const r = rellenarFormulario(
       leido({
-        reacciones: [{ ataque: 8, defensa: 'esquiva', tecnica: [] }, { ataque: 99, defensa: 'esquiva', tecnica: [] }],
+        reacciones: [{ ataque: 8, orden: 0, defensa: 'esquiva', tecnica: [] }, { ataque: 99, orden: 0, defensa: 'esquiva', tecnica: [] }],
         acciones: [t('', { texto: 'la bola gigante', parecidas: ['KATO001R', 'NADA'] }), t('KATO001R'), t('SUIT001R'), t('TAIJ001R')],
       }),
       opciones,
@@ -76,12 +77,16 @@ describe('declarar el turno escribiendo (Ivan, 22-12-2026)', () => {
       { duda: 'No tengo claro qué técnica usas.', parecidas: [] },
       { duda: 'Golpe Rápido: En cooldown.', parecidas: [] },
     ]);
-    const conDuda = rellenarFormulario(leido({ reacciones: [{ ataque: 7, defensa: 'tecnica', tecnica: [t('', { texto: 'un muro', parecidas: ['doto001r'] })] }] }), opciones, panel);
+    const conDuda = rellenarFormulario(leido({ reacciones: [{ ataque: 7, orden: 0, defensa: 'tecnica', tecnica: [t('', { texto: 'un muro', parecidas: ['doto001r'] })] }] }), opciones, panel);
     expect(conDuda.sinReaccion[0]).toEqual({ ataque: 7, duda: 'No tengo claro qué técnica es «un muro».', parecidas: ['DOTO001R'] });
     const quieto = { ...panel, mapa: { ...panel.mapa!, tu: { ...panel.mapa!.tu!, motivo: 'Estás atrapado.' } } };
     const q = rellenarFormulario(leido({ mover: 'antes' }), opciones, quieto);
     expect(q.cuando).toBeUndefined();
     expect(q.sinMover).toBe('No puedes moverte: Estás atrapado.');
+  });
+  it('el orden en que lo escribe', () => {
+    const r = rellenarFormulario(leido({ reacciones: [{ ataque: 7, orden: 3, defensa: 'esquiva', tecnica: [] }], acciones: [t('KATO001R', { orden: 2 })], mover: 'antes', orden_mover: 1 }), opciones, panel);
+    expect(r.orden).toEqual(['mover', 'accion0', 'ataque7']);
   });
   it('la petición: Haiku, esfuerzo bajo, sin fallbacks (no los admite) y con límite de tiempo', async () => {
     const create = vi.fn(async (..._args: unknown[]) => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(leido({})) }], usage: { input_tokens: 900, output_tokens: 80 } }));

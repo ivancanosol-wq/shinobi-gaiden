@@ -13,6 +13,7 @@ import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocac
 import { contraataque, estaInconsciente } from "./ataque.js";
 import { invocar, quienPaga } from "./invocaciones.js";
 import { type NombreRecurso } from "./medidores.js";
+import { cubre } from "./trayectoria.js";
 import { buscarParticipante, delBandoPJ, type ClaseBono, type NivelIntensidad } from "./preparar.js";
 
 export const ID_ESQUIVA = "DEFE001R";
@@ -430,11 +431,12 @@ export function controlaJugador(c: Combate, p: Participante): boolean {
 
 /**
  * Ataque pendiente de un atacante: el que se pide por ID, o el primero sin resolver,
- * o el último (una técnica de área que sigue contra otro objetivo).
+ * o el último (una técnica de área que sigue contra otro objetivo). Lo que cubre un sitio vacío, después.
  */
 export function pendienteDe(c: Combate, atq: Participante, id?: string): Pendiente | undefined {
   const mias = (c.pendientes ?? []).filter((p) => p.atacante === atq.nombre && (!id || p.tecnica.id === id.trim().toUpperCase()));
-  return mias.find((p) => !p.resueltoContra.length) ?? mias.at(-1);
+  const sin = mias.filter((p) => !p.resueltoContra.length);
+  return sin.find((p) => !cubre(c, p)) ?? sin[0] ?? mias.at(-1);
 }
 
 /**
@@ -463,7 +465,7 @@ export function conPendiente<T extends object>(
   if (p && !p.resueltoContra.length) {
     const lista = c.pendientes ?? [];
     const antes = lista.slice(0, lista.indexOf(p)).find((q) => {
-      if (q.resueltoContra.length) return false;
+      if (q.resueltoContra.length || cubre(c, q)) return false;
       const a = buscarParticipante(c, q.atacante);
       if (!a || a.escapado || estaInconsciente(a)) return false;
       return !(opciones.respuesta && q.respuesta === opciones.respuesta && !controlaJugador(c, a));

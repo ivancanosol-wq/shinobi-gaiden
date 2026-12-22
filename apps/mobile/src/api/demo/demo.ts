@@ -743,6 +743,7 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
       reacciones: defensa ? ataques.map((a) => ({ ataque: a.id, defensa })) : [],
       acciones: arma ? [{ id: 'BUKI002R', nombre: 'Ataque Arrojadizo', apunta: true, objetos: [arma] }] : /golpe/.test(dice) ? [{ duda: 'No tengo claro qué técnica es «golpe».', parecidas: ['TAIJ001R', 'TAIJ002R'] }] : [],
       ...(/me acerco|me muevo|corro/.test(dice) ? { cuando: 'antes' as const } : {}),
+      orden: [...ataques.map((a) => `ataque${a.id}`), 'accion0', 'accion1', 'accion2', 'accion3', 'mover'],
       sinReaccion: defensa ? [] : ataques.map((a) => ({ ataque: a.id, parecidas: [] })),
     };
     return { datos: lectura };

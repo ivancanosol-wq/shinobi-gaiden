@@ -226,11 +226,19 @@ export function cruzar(c: Combate, p: Participante, ruta: Punto[]): string[] {
   return frases;
 }
 
+/**
+ * Va a un sitio donde ahora no hay nadie (Ivan, 22-12-2026): lo cubre. No se da por fallado ni
+ * hace esperar a los demás ataques; es un ataque contra quien esquive hacia ahí o lo cruce.
+ */
+export const cubre = (c: Combate, x: Pendiente): boolean => !!x.tecnica.tiro && !x.resueltoContra.length && !x.cruzan?.length && !enSuCamino(c, x).length;
+
 /** Contra quién falta resolverlo todavía, aunque ya se haya resuelto contra otro. */
 export function faltanEnCamino(c: Combate, x: Pendiente): string[] {
   const cruzan = (x.cruzan ?? []).filter((n) => !x.resueltoContra.includes(n) && !x.tecnica.parado);
   return [...new Set([...(x.resueltoContra.length ? enSuCamino(c, x).map((p) => p.nombre) : []), ...cruzan])];
 }
+
+const CUBRE = "ahora no hay nadie: cubre ese sitio y es un ataque contra quien esquive hacia ahí o lo cruce";
 
 /** Para el narrador: hacia dónde va y a quién pilla. */
 export function describirTrayectoria(c: Combate, x: Pendiente): string {
@@ -238,8 +246,8 @@ export function describirTrayectoria(c: Combate, x: Pendiente): string {
   if (!tiro) return x.cruzan?.length ? ` (lo atraviesan ${x.cruzan.join(", ")})` : "";
   if (tiro.cono) {
     const van = enSuCamino(c, x).map((p) => `${lineasQueLlegan(c, x, p).length} hacia ${p.nombre}`);
-    return ` en cono hacia (${tiro.hacia.x}, ${tiro.hacia.y}), ${tiro.cono.length} proyectiles: ${van.length ? `por orden, ${van.join(", ")}` : "ahora no pillan a nadie"}`;
+    return ` en cono hacia (${tiro.hacia.x}, ${tiro.hacia.y}), ${tiro.cono.length} proyectiles: ${van.length ? `por orden, ${van.join(", ")}` : CUBRE}`;
   }
   const camino = enSuCamino(c, x).map((p) => p.nombre);
-  return ` hacia (${tiro.hacia.x}, ${tiro.hacia.y}), en línea recta: ${camino.length ? `en su camino, por orden, ${camino.join(", ")}` : "ahora no pilla a nadie"}`;
+  return ` hacia (${tiro.hacia.x}, ${tiro.hacia.y}), en línea recta: ${camino.length ? `en su camino, por orden, ${camino.join(", ")}` : CUBRE}`;
 }

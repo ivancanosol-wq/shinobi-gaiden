@@ -131,6 +131,15 @@ function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): string | 
   return distanciaEntre(desde, hacia) < 0.95 ? `Para esquivar ${x.tecnica.nombre} tienes que moverte al menos 1 m.` : null;
 }
 
+/** Un NPC que esquiva dice hacia dónde (Ivan, 22-12-2026), con lo mismo que se le pide al jugador: así sirve cubrir un sitio. */
+export function motivoEsquivaHacia(c: Combate, p: Participante, x: Pendiente | undefined, hacia: Punto | undefined): string | null {
+  if (!p.pos || !x || x.defendidoPor?.includes(p.nombre) || (x.tecnica.tiro && !enTrayectoria(c, x, p))) return null;
+  if (!hacia) return esquivaEnElSitio(p, x.tecnica) ? null : `Di en «hacia» a qué punto «x, y» esquiva ${p.nombre}: está en (${p.pos.x}, ${p.pos.y}) y se aparta entre 1 y ${Math.round(metrosPorSegundo(p) * 10) / 10} m.`;
+  const h = sitio(c, hacia);
+  if (segundosHasta(c, p, p.pos, h) > 1) return `Al esquivar ${x.tecnica.nombre}, ${p.nombre} se mueve un segundo: ${Math.round(metrosPorSegundo(p) * 10) / 10} m como mucho.`;
+  return noSale(c, x, p.pos, h);
+}
+
 /** Por qué no puede lanzarla así desde ahí, o null. */
 function motivoNoLanza(c: Combate, p: Participante, t: LanzaPlan, desde: Punto | undefined): string | null {
   const inm = motivoInmovilizado(p) ?? motivoCooldown(p, t.id);
@@ -277,12 +286,12 @@ export function seguirPlan(c: Combate, opciones: { cierre?: boolean } = {}, rng?
 
 /**
  * Tras una defensa que ha valido: gasta 1 de movimiento (y al bloquear, 1 acción), una sola vez por ataque aunque traiga
- * varios golpes. Si el jugador eligió hacia dónde esquiva, ese segundo lo lleva allí.
+ * varios golpes. Si se sabe hacia dónde esquiva (el jugador, en las ventanas; un NPC, `hacia`), ese segundo lo lleva allí.
  */
-export function gastarDefensa(c: Combate, p: Participante, defensa: DefensaActiva, ataque: Pendiente | undefined, t: TecnicaLanzada | null | undefined, quien: Participante = p, rng?: Aleatorio): string | null {
-  const plan = p.esPJ && defensa === "esquiva" ? c.planPJ?.reacciones.find((r) => r.ataque === ataque?.id && r.hacia) : undefined;
-  if (plan?.hacia && p.pos && segundosHasta(c, p, p.pos, plan.hacia) === 1) {
-    const r = mover(c, p.nombre, { punto: plan.hacia, segundos: 1 }, rng);
+export function gastarDefensa(c: Combate, p: Participante, defensa: DefensaActiva, ataque: Pendiente | undefined, t: TecnicaLanzada | null | undefined, quien: Participante = p, hacia?: Punto, rng?: Aleatorio): string | null {
+  const a = defensa !== "esquiva" ? undefined : p.esPJ ? c.planPJ?.reacciones.find((r) => r.ataque === ataque?.id && r.hacia)?.hacia : hacia && sitio(c, hacia);
+  if (a && p.pos && segundosHasta(c, p, p.pos, a) === 1) {
+    const r = mover(c, p.nombre, { punto: a, segundos: 1 }, rng);
     if ("resumen" in r) return r.resumen;
   }
   if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return `${p.nombre} esquiva sin moverse del sitio (Kawamawari).`;
@@ -292,4 +301,34 @@ export function gastarDefensa(c: Combate, p: Participante, defensa: DefensaActiv
   }
   p.defendidos = (p.defendidos ?? 0) + 1;
   return null;
+}
+
+/** Algo que declara el jugador y lo que gasta. `moverse`: cuenta para el tope de quien está inmovilizado unos segundos. */
+export interface GastoDeclarado {
+  clave: string;
+  acciones: number;
+  movimiento: number;
+  moverse?: boolean;
+}
+
+/**
+ * Lo que se queda fuera si no llegan las acciones o el movimiento (Ivan, 22-12-2026): lo último que
+ * ha escrito de lo que gasta lo que falta. `declarado` va en el orden en que lo escribe.
+ */
+export function loQueNoLlega(declarado: GastoDeclarado[], libres: { acciones: number; movimiento: number; paraMoverse?: number }): string[] {
+  const quedan = [...declarado];
+  const fuera: string[] = [];
+  const gastos: [(x: GastoDeclarado) => number, number][] = [
+    [(x) => x.acciones, libres.acciones],
+    [(x) => x.movimiento, libres.movimiento],
+    [(x) => (x.moverse ? x.movimiento : 0), libres.paraMoverse ?? Infinity],
+  ];
+  for (const [gasto, tope] of gastos) {
+    while (quedan.reduce((n, x) => n + gasto(x), 0) > tope) {
+      const x = quedan.filter((y) => gasto(y) > 0).at(-1)!;
+      quedan.splice(quedan.indexOf(x), 1);
+      fuera.push(x.clave);
+    }
+  }
+  return fuera;
 }

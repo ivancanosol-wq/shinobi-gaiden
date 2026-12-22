@@ -35,6 +35,7 @@ import {
   fraseApoyo,
   saltoDe,
   apuntarAlDeclarar,
+  cubre,
   faltanEnCamino,
   ataquesContraPJ,
   esquivaEnElSitio,
@@ -100,7 +101,7 @@ export function faltaPorResolver(c: Combate, respuesta?: string): string | null 
     return a && enCombate(a);
   });
   const faltan = c.pendientes.filter((p) => {
-    if (p.resueltoContra.length && !faltanEnCamino(c, p).length) return false;
+    if ((p.resueltoContra.length && !faltanEnCamino(c, p).length) || cubre(c, p)) return false;
     const a = buscarParticipante(c, p.atacante)!;
     return controlaJugador(c, a) || !respuesta || p.respuesta !== respuesta;
   });
@@ -129,7 +130,8 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   const pj = c.participantes.find((p) => p.esPJ);
   // Si el jugador eligió moverse al final del turno, va ahora (plan.ts).
   const alFinal = seguirPlan(c, { cierre: true });
-  const avisos = [...(alFinal ? [alFinal] : []), ...finDeTurno(c)];
+  const alAire = (c.pendientes ?? []).filter((x) => cubre(c, x)).map((x) => `${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante} pasa sin dar a nadie: por ahí no ha ido nadie.`);
+  const avisos = [...(alFinal ? [alFinal] : []), ...alAire, ...finDeTurno(c)];
   // Lo que quedaba sin resolver ya no llega (quien llama ha comprobado faltaPorResolver).
   c.pendientes = [];
   // Koukiaru Taiyou: la llamarada del turno que empieza (con su respuesta: el jugador aún tiene que reaccionar).
