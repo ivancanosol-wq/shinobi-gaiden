@@ -29,6 +29,7 @@ import {
   unidosPorSombra,
   radioDeArea,
   llamaradasDelTurno,
+  dispararCargas,
   enVuelo,
   fraseApoyo,
   saltoDe,
@@ -132,8 +133,10 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   c.pendientes = [];
   // Koukiaru Taiyou: la llamarada del turno que empieza (con su respuesta: el jugador aún tiene que reaccionar).
   avisos.push(...llamaradasDelTurno(c, respuesta));
+  // Doku Outsu: quien acumuló el veneno lo dispara ahora.
+  avisos.push(...dispararCargas(c, respuesta));
   c.ultimoCierre = { turno, avisos };
-  const muertePJ = !!pj && avisos.some((a) => a.startsWith(`${pj.nombre} estaba a 0 PV`) && /muere/.test(a));
+  const muertePJ = !!pj && avisos.some((a) => (a.startsWith(`${pj.nombre} estaba a 0 PV`) && /muere/.test(a)) || a.startsWith(`${pj.nombre} muere por paro`));
   return { turno, avisos, fin: motivoFin(c), muertePJ };
 }
 
@@ -227,7 +230,7 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     if (a?.pos && forma) res.push({ nombre: p.tecnica.nombre, x: a.pos.x, y: a.pos.y, radio: 0, rival: !delBandoPJ(c, a), ...forma });
     const radio = radioDeArea(p.tecnica);
     const centro = a && radio > 0 && !p.tecnica.salvoCono ? centroDelArea(c, a, p.tecnica, p.resueltoContra) : null;
-    if (a && centro) res.push({ nombre: p.tecnica.nombre, x: centro.x, y: centro.y, radio, rival: !delBandoPJ(c, a) });
+    if (a && centro) for (const q of p.tecnica.centros ?? [centro]) res.push({ nombre: p.tecnica.nombre, x: q.x, y: q.y, radio, rival: !delBandoPJ(c, a) });
   }
   for (const a of c.participantes) {
     const s = a.inadvertido?.posicion ? null : sombraExtendiendose(c, a);

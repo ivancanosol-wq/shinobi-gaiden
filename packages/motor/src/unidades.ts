@@ -79,7 +79,13 @@ export const MAXIMO_DE_LA_TECNICA: Record<string, number> = {
   MIRO102E: 5, // Hyakuman Reeza: «hasta 3 haces (5 con mayor dominio)»
   SHOK101E: 3, // Getsuei: «hasta 3 columnas»
   INSA001R: 3, // Abura Shotto: «hasta 3 bolas» (+2 con la mejora «Bolas extra»: extraPorUso)
+  INGA201E: 4, // Tsuba Haki: «hasta 4 bolas de saliva»
   AMAG102E: 3, // Jinteki Shakusetsu: «ráfagas de 3 golpes hasta un máximo de 9»
+};
+
+/** Con un coste fijo de activación, cuántas manda: cada una es un golpe aparte (Ivan, 22-12-2026). */
+export const VARIAS_A_LA_VEZ: Record<string, { nombre: string; minimo: number; maximo: number }> = {
+  INSE303E: { nombre: "serpiente", minimo: 3, maximo: 5 }, // Sen'Eijashu: «de 3 a 5 serpientes»
 };
 
 /** Proyectiles que manda siempre, sin cobrar cada uno (texto de la técnica). */
@@ -91,8 +97,8 @@ const FIJOS: Record<string, number> = {
 export const proyectilesFijos = (id: string, efectos: EfectoCalculado[]): number =>
   id === "AMAG202E" ? 3 + efectos.reduce((s, e) => s + (/^de agujas adicionales$/.test(normal(e.tipo)) ? (e.valor ?? 0) : 0), 0) : (FIJOS[id] ?? 0);
 
-/** «30 de Chakra por Turno por Sol» (Kajosatsu): mantenerla cuesta eso por cada una. */
-export const turnoPorUnidad = (costeTexto: string) => /por\s+turno\s+por\s+\p{L}+/iu.test(costeTexto);
+/** «30 de Chakra por Turno por Sol» (Kajosatsu) o «por turno y por serpiente» (Sen'Eijashu): mantenerla cuesta eso por cada una. */
+export const turnoPorUnidad = (costeTexto: string) => /por\s+turno\s+(?:y\s+)?por\s+\p{L}+/iu.test(costeTexto);
 
 /** Niveles de un árbol: la suma de los de sus ramas (normas 10). Una rama recién activa cuenta 0. */
 export const nivelesDeArbol = (ramas: { nivel: number }[]) => ramas.reduce((s, r) => s + Math.max(0, r.nivel), 0);

@@ -21,6 +21,7 @@ import { golpeDeVeneno } from "./venenos.js";
 import { golpeDeAceite } from "./aceite.js";
 import { conHadae, golpeDePactos } from "./pactos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
+import { APLASTADO, PARO, aguanteContra, atacarSapo, caerSapo, efectosDeParo, enChoque, esEmbestida, objetivoSapo } from "./sapos-serpientes.js";
 import { babosaPara } from "./babosas.js";
 import { atacarClon, objetivoClon } from "./clones.js";
 import { UNOS_SEGUNDOS, alAtravesar } from "./aldea.js";
@@ -28,6 +29,7 @@ import { encimaDe } from "./ruta.js";
 import { quienGasta } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, finDeTiro, cuantosProyectiles, lineasQueLlegan, motivoTrayectoria, parteDelCono, variosProyectiles } from "./trayectoria.js";
 import { esDefensaActiva, gastarDefensa, motivoSinDefensa, seguirPlan } from "./plan.js";
+import type { Punto } from "./posiciones.js";
 import { caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
@@ -105,6 +107,11 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       });
       continue;
     }
+    // Yatai Kuzushi: bajo el sapo, sin moverse ni actuar los turnos siguientes enteros.
+    if (t === "turnos inmovilizado") {
+      suma.set(APLASTADO, { nombre: APLASTADO, valor: e.valor, turnos: e.valor + 1 });
+      continue;
+    }
     // Bonos y contraataques de Sangrado o Lesión: no van en este golpe (darBonos, prepararContraataques).
     if (tipoNoDaño(`de ${t}`)) continue;
     // Reducción de una estadística o atributo [X] (normas 14), con sus turnos si los dice: «(2 turnos)».
@@ -171,7 +178,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       valor,
       nivel,
       turnos,
-      ...((nombre === "Daño por Turno" || nombre === "Reducción de Visión" || ligar) && origen ? { origen } : {}),
+      ...((nombre === "Daño por Turno" || nombre === "Reducción de Visión" || nombre === APLASTADO || ligar) && origen ? { origen } : {}),
       ...(ligar ? { de: mantenidaDe } : {}),
       ...(nombre === "Abrazo" && origen ? { origen, tecnica: origen.replace(/^ABRAZO:/, "") } : {}),
       ...(porTurno ? { porTurno } : {}),
@@ -207,6 +214,13 @@ export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = fals
       }
       break;
     }
+    case PARO:
+      // Doku Outsu: otro disparo no alarga ni acorta la cuenta.
+      if (p.efectos.some((x) => x.nombre === PARO)) return;
+      break;
+    case APLASTADO:
+      p.efectos = p.efectos.filter((x) => x.nombre !== APLASTADO);
+      break;
     case "Lesión":
       c.velocidad -= RESTA_LESION[e.nivel!];
       break;
@@ -485,6 +499,9 @@ function resolverConReaccion(
   // Atacar a un clon ilusorio (clones.ts): objetivo «clon de X».
   const dueño = objetivoClon(nombreObjetivo);
   if (dueño) return atacarClon(c, nombreAtacante, dueño, opciones);
+  // El sapo de Yatai Kuzushi: objetivo «sapo de X».
+  const sapo = objetivoSapo(c, nombreObjetivo);
+  if (sapo) return atacarSapo(c, nombreAtacante, sapo, opciones);
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
   if (!a || !o) return resolverUltima(c, nombreAtacante, nombreObjetivo, defensa);
@@ -686,7 +703,7 @@ function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLa
   if (radio <= 0) return null;
   const centro = centroDelArea(c, a, t, resueltos);
   if (!centro) return null;
-  const d = distanciaEntre(centro, o.pos);
+  const d = Math.min(...(t.centros ?? [centro]).map((q) => distanciaEntre(q, o.pos!)));
   const f = t.salvoCono && a.pos ? frenteDe(c, a, t) : null;
   if (f && d >= 0.5) {
     const v = { x: o.pos.x - a.pos!.x, y: o.pos.y - a.pos!.y };
@@ -694,6 +711,7 @@ function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLa
     if (grados < t.salvoCono! / 2) return `${o.nombre} está delante de ${a.nombre} y ${t.nombre} no sale hacia delante (cono de ${t.salvoCono}°). Con «centro» se dice hacia dónde mira ${a.nombre}.`;
   }
   if (d <= radio + 0.05) return null;
+  if (t.centros) return `${o.nombre} está fuera de las áreas de ${t.nombre}: a ${Math.round(d * 10) / 10} m de la más cercana, y su Radio es ${radio} m.`;
   const desde = t.centroUsuario ? a.nombre : t.centro ? `(${centro.x}, ${centro.y})` : resueltos[0]!;
   return `${o.nombre} está fuera del área de ${t.nombre}: a ${Math.round(d * 10) / 10} m de su centro (${desde}), y su Radio es ${radio} m.`;
 }
@@ -705,6 +723,24 @@ function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLa
 export function fijarCentro(c: Combate, p: Participante, centro: string): { resumen: string } | { motivo: string } {
   const t = p.ultima;
   if (!t) return { motivo: `${p.nombre} no ha lanzado ninguna técnica.` };
+  // Varias a la vez (Tsuba Haki): un punto para cada una, separados por «;»; las que falten, al último.
+  delete t.centros;
+  if (centro.includes(";") && (t.golpes ?? 1) > 1 && radioDeArea(t) > 0) {
+    const partes = centro.split(";").map((x) => x.trim()).filter(Boolean);
+    if (partes.length > t.golpes!) return { motivo: `${t.nombre}: ${partes.length} puntos para ${t.golpes}.` };
+    const centros: Punto[] = [];
+    const textos: string[] = [];
+    for (const x of partes) {
+      const f = fijarCentro(c, p, x);
+      if ("motivo" in f) return f;
+      centros.push({ ...t.centro! });
+      textos.push(f.resumen);
+    }
+    while (centros.length < t.golpes!) centros.push({ ...centros[centros.length - 1]! });
+    t.centros = centros;
+    t.centro = { ...centros[0]! };
+    return { resumen: textos.join(" ") };
+  }
   // Gamaguchi Shibari (suelos.ts): la carne también se pone con centro.
   const suelo = (c.suelos ?? []).find((x) => x.de === p.nombre && x.origen === t.id);
   // Enkaku Enshū No Jin: el centro en el extremo de la sombra del Kagemane, dentro de su Rango.
@@ -766,11 +802,16 @@ export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetiv
   const obj = buscarParticipante(c, nombreObjetivo);
   const t = atq?.ultima;
   const dados = (obj && t?.golpesDados?.[obj.nombre]) ?? 0;
+  // Con varias áreas, a cada uno le llegan las que le pillan dentro.
+  const llegan = obj && t?.centros && obj.pos ? t.centros.filter((q) => distanciaEntre(q, obj.pos!) <= radioDeArea(t) + 0.05).length : null;
+  if (llegan !== null && llegan < t!.golpes! && dados >= llegan) return { motivo: `${t!.nombre}: a ${obj!.nombre} ${llegan === 1 ? "solo le llega 1, ya resuelta" : `solo le llegan ${llegan}, ya resueltas`}.` };
   if (obj && t?.golpes && dados >= t.golpes) {
     return { motivo: `${t.nombre}: ya se ha${t.golpes > 1 ? `n resuelto los ${t.golpes} golpes` : " resuelto su golpe"} contra ${obj.nombre}.` };
   }
   // Mejoras de Daño en una técnica de varios golpes: solo en el primero que se resuelve (Ivan, 18-12-2026).
-  const sinMejora = !!t?.golpes && t.golpes > 1 && !!t.mejoraDaño && Object.values(t.golpesDados ?? {}).some((n) => n > 0);
+  // En un área, ese golpe es el mismo para todos los que pilla la primera.
+  const enLaPrimera = !!t && !!obj?.pos && radioDeArea(t) > 0 && dados === 0 && (!t.centros || distanciaEntre(t.centros[0]!, obj.pos) <= radioDeArea(t) + 0.05);
+  const sinMejora = !!t?.golpes && t.golpes > 1 && !!t.mejoraDaño && !enLaPrimera && (Object.values(t.golpesDados ?? {}).some((n) => n > 0) || !!t.centros);
   const daño = sinMejora ? t!.efectos.find((e) => e.valor !== null && /^de dano$/.test(normal(e.tipo).trim())) : undefined;
   const quita = daño ? Math.min(daño.valor!, t!.mejoraDaño!) : 0;
   if (daño) daño.valor! -= quita;
@@ -812,7 +853,9 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const aceite = golpeDeAceite(c, obj, t, r);
   // Doku Heiki, Enjō Nōryoku, Tsume y Kame Hasami (pactos.ts).
   const pactos = golpeDePactos(atq, obj, t, r, perdida);
-  const extra = [muertos, sangre, veneno, aceite, pactos].filter(Boolean).join(" ");
+  // Yatai Kuzushi: el sapo se queda encima.
+  const sapo = caerSapo(atq, obj, r);
+  const extra = [muertos, sangre, veneno, aceite, pactos, sapo].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -952,6 +995,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   const efectos = efectosAlCuerpo([...t.efectos, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined);
+  efectos.push(...efectosDeParo(t, sangra(obj)));
   if (atq.marca) {
     // La marca va con esta técnica: solo queda si llega al cuerpo, y se gasta igual si falla.
     efectos.push({ nombre: "Marca", valor: atq.marca.valor, nivel: null, turnos: 3, origen: t.id });
@@ -993,10 +1037,11 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   if (defensa === "bloqueo") {
     if (!obj.bloqueo) return { motivo: `${obj.nombre} no tiene el Bloqueo activo: primero tiene que usarlo (DEFE002R).` };
     if (obj.tamano === "diminuto" && atq.tamano !== "diminuto") return { motivo: `${obj.nombre} es Diminuto: no puede bloquear el daño de quien no lo es (normas 14).` };
-    const aguanta = obj.bloqueo.resistencia;
+    // La embestida de Sanhebi: una defensa física le aguanta la mitad.
+    const aguanta = aguanteContra(t, null, obj.bloqueo.resistencia);
     // Patrón 9: el daño «a escudos / a defensas / contra barreras» cuenta contra el Bloqueo.
     const contraDefensa = daño + dañoSi(t, "defensa");
-    obj.bloqueo.resistencia = Math.max(0, aguanta - contraDefensa);
+    obj.bloqueo.resistencia = Math.max(0, aguanta - contraDefensa) * (esEmbestida(t) ? 2 : 1);
     const excedente = Math.max(0, contraDefensa - aguanta);
     // DEFE002R: el excedente pasa al usuario; los efectos, si el ataque toca su cuerpo.
     const alCuerpo = excedente > 0 ? efectos : [];
@@ -1026,8 +1071,9 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     // Patrón 8: el daño que solo cuenta al chocar.
     // Patrón 9 (Ivan, 20-12-2026): las técnicas que crean una defensa física o de chakra
     // (muros, barreras, escudos) también son defensas para el daño «a defensas».
-    let a = daño + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : 0);
-    let d = defensiva ? resistenciaDe(suya) : (obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) + dañoSi(suya, "choque");
+    // Sen'Eijashu vale la mitad; la embestida de Sanhebi ignora lo no físico y rompe el doble.
+    let a = enChoque(t, daño) + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : 0);
+    let d = defensiva ? aguanteContra(t, suya, resistenciaDe(suya)) : enChoque(suya, obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) + dañoSi(suya, "choque");
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
     // Ippan No Chikara (DEFE302E): en su primer elemento, también contra ese mismo elemento.
     const [elT, elSuya] = [elementoLanzada(t), elementoLanzada(suya)];

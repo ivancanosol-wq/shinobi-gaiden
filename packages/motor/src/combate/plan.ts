@@ -125,7 +125,7 @@ function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): string | 
   const a = buscarParticipante(c, x.atacante);
   const radio = radioDeArea(x.tecnica);
   const centro = a && radio > 0 ? centroDelArea(c, a, x.tecnica, []) : null;
-  if (centro && distanciaEntre(centro, hacia) <= radio + 0.05) return `Ahí sigues dentro del área de ${x.tecnica.nombre} (${radio} m).`;
+  if (centro && (x.tecnica.centros ?? [centro]).some((q) => distanciaEntre(q, hacia) <= radio + 0.05)) return `Ahí sigues dentro del área de ${x.tecnica.nombre} (${radio} m).`;
   const tiro = x.tecnica.tiro;
   if (tiro && (tiro.cono?.filter((l) => !l.parado) ?? [tiro]).some((l) => enLinea(tiro.desde, l.hacia, hacia))) return `Ahí sigues en la trayectoria de ${x.tecnica.nombre}: apártate al menos 1 m de su línea.`;
   return distanciaEntre(desde, hacia) < 0.95 ? `Para esquivar ${x.tecnica.nombre} tienes que moverte al menos 1 m.` : null;

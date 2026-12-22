@@ -33,6 +33,8 @@ export interface TecnicaLanzada {
   frente?: { x: number; y: number };
   /** Técnicas de área: dónde cae (lo dice el narrador con `centro`). */
   centro?: Punto;
+  /** Varias áreas a la vez (Tsuba Haki): dónde cae cada una; `centro` es la primera. */
+  centros?: Punto[];
   /** En línea recta: de dónde salió y a qué punto va (trayectoria.ts; Ivan, 22-12-2026). */
   tiro?: { desde: Punto; hacia: Punto; cono?: LineaDeCono[] };
   /** Cuántos proyectiles manda a la vez, si su Efecto no lo dice (armas arrojadas, esferas, senbon…). */
@@ -136,6 +138,11 @@ export interface EfectoActivo {
   mientras?: string;
   /** Hyaku-Biki No Doku Kumo (venenos.ts): Velocidad, máximo de venenos y turnos en el cuerpo. */
   escala?: { velocidad: number; maximo: number; turnos: number };
+  /** Yatai Kuzushi (sapos-serpientes.ts): Vida del sapo que tiene encima y quién lo invocó. */
+  vida?: number;
+  lanzador?: string;
+  /** Doku Outsu: recibido este turno, que no cuenta para el paro cardíaco. */
+  reciente?: boolean;
   /** Armas de veneno (Doku Heiki, pactos.ts): el veneno por turno de cada una. */
   dañoPorTurno?: number;
 }
@@ -261,6 +268,8 @@ export interface Participante {
   segundosPerdidos?: number;
   /** Koukiaru Taiyou: la llamarada que repite cada turno y cuántas le quedan (aldea.ts). */
   llamaradas?: { tecnica: TecnicaLanzada; quedan: number };
+  /** Doku Outsu: el disparo que está cargando para el turno siguiente (sapos-serpientes.ts). */
+  carga?: TecnicaLanzada;
   /** Acciones de movimiento gastadas este turno en esquivar, bloquear o chocar (plan.ts; Ivan, 22-12-2026). */
   defendidos?: number;
   /** De esas, las de bloquear: una inmovilización breve no las limita (Ivan, 22-12-2026). */

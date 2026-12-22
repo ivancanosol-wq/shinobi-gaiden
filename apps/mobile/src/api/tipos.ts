@@ -98,7 +98,7 @@ export interface FormaDeLanzar {
   /** Manda siempre varios proyectiles: salen en cono hacia el punto. */
   proyectiles?: number;
   /** Cobra cada uno: eliges cuántos. */
-  unidad?: { nombre: string; chakra: number; maximo: number; cono: boolean };
+  unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean };
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;

@@ -729,6 +729,33 @@ describe('herramientas del narrador', () => {
     expect(quedan?.municion).toBe(2);
   });
 
+  it('sapos y serpientes: unidades, variantes y carga (Ivan, 22-12-2026)', async () => {
+    const { h, estado } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const rival = (nombre: string) => ({ nombre, miembros: 1, FUE: 10, DES: 10, CCK: 80, INT: 10, salud: 30, velocidad: 10, tenketsu: 30, sigilo: 10 });
+    await h('empezar_combate').ejecutar({ rivales: ['Orochi', 'Jira', 'Kabu', 'Manda'].map(rival) });
+    const c = estado.mision!.estado.combate as Combate;
+    const de = (n: string) => c.participantes.find((p) => p.nombre === n)!;
+    const usa = (npc: string, id: string, mas: object = {}) => h('tecnica_npc').ejecutar({ npc, id, mejoras: [], ...mas }) as Promise<Record<string, unknown>>;
+    // Sen'Eijashu: de 3 a 5 serpientes (3 si no lo dice), 45 fijos y 10 por turno y por serpiente.
+    await expect(usa('Orochi', 'INSE303E', { cantidad: 6 })).rejects.toThrow(/de 3 a 5/);
+    expect(await usa('Orochi', 'INSE303E')).toMatchObject({ coste: 45, cantidad: expect.stringContaining('3 × serpiente') });
+    expect(de('Orochi').mantenidas).toMatchObject([{ id: 'INSE303E', porTurno: 30 }]);
+    expect(de('Orochi').ultima?.golpes).toBe(3);
+    // Tsuba Haki: hasta 4 bolas, 30 cada una.
+    await expect(usa('Jira', 'INGA201E', { cantidad: 5 })).rejects.toThrow(/Como mucho 4/);
+    expect(await usa('Jira', 'INGA201E', { cantidad: 4 })).toMatchObject({ coste: 120 });
+    // Sanhebi: dos formas.
+    await expect(usa('Manda', 'INSE101E')).rejects.toThrow(/Embestida, Mordisco/);
+    expect(await usa('Manda', 'INSE101E', { variante: 'Embestida' })).toMatchObject({ coste: 60, efectos: expect.arrayContaining(['80 de Daño']) });
+    // Doku Outsu: cargando, solo Taijutsu, armas y defensas.
+    await usa('Kabu', 'INSE202E');
+    await expect(usa('Kabu', 'KATO001R')).rejects.toThrow(/acumulando el veneno/);
+    await usa('Kabu', 'TAIJ001R');
+    cerrarTurno(c);
+    expect(c.pendientes?.map((p) => p.tecnica.id)).toEqual(['INSE202E']);
+  });
+
   it('cambiar_inventario: recibe del catálogo, gasta munición y guarda la lista (normas 15)', async () => {
     const { h, registro, partida } = preparar({ inventario: ['Bandana Ninja'] });
     const r = await h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'kunai', cantidad: 1, motivo: 'se lo da su maestro' });
