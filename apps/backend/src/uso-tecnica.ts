@@ -1,4 +1,4 @@
-import { efectoDeLineaDeDaño, leerDatosTecnica, parentesisDe, type ArbolPasivas, type DatosTecnica, type MejoraTecnica } from '@shinobi/motor';
+import { efectoDeLineaDeDaño, leerDatosTecnica, parentesisDe, VARIAS_A_LA_VEZ, type ArbolPasivas, type DatosTecnica, type MejoraTecnica } from '@shinobi/motor';
 
 import { opcionTecnica } from './creacion.js';
 import { normalizar, tecnicasPJ, type Tecnica } from './documentos.js';
@@ -118,7 +118,7 @@ export async function tecnicaParaUso(rutaDocs: string, id: string): Promise<Tecn
   const op = opcionTecnica(tecnica);
   const elemento = elementoDeTecnica(tecnica, datos.naturaleza, documento, rama, todas);
   // Invocaciones con el daño en su propia línea («Daño: [CCKx1]»), sin mantenimiento.
-  const efecto = op.efecto || (datos.coste.porTurno === null ? efectoDeLineaDeDaño(tecnica.texto) : '');
+  const efecto = op.efecto || (datos.coste.porTurno === null || VARIAS_A_LA_VEZ[clave] ? efectoDeLineaDeDaño(tecnica.texto) : '');
   return { tecnica, datos, efecto, elemento, documento, arbolAcademia, rama, mejorasRama, ...(op.efectoSexo ? { efectoSexo: op.efectoSexo } : {}) };
 }
 

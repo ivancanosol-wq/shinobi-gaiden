@@ -11,10 +11,12 @@ import {
   nivelesDeArbol,
   nombreDeUnidad,
   unidadesDe,
+  VARIAS_A_LA_VEZ,
   esOfensiva,
   ID_BLOQUEO,
   ID_ESQUIVA,
   ID_KAWARIMI,
+  motivoCargando,
   motivoCooldown,
   nivelMaxTecnica,
   nivelPorExp,
@@ -52,7 +54,8 @@ export interface FormaDeLanzar {
   /** Cuántos manda siempre, si son varios: salen en cono hacia el punto (Ivan, 22-12-2026). */
   proyectiles?: number;
   /** Cobra cada uno: el jugador dice cuántos manda, hasta `maximo`. */
-  unidad?: { nombre: string; chakra: number; maximo: number; cono: boolean };
+  /** minimo: las que manda como poco (Sen'Eijashu); chakra 0 si el coste no va por cada una. */
+  unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean };
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;
@@ -103,7 +106,9 @@ export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: str
   const datos = (f.datos ?? {}) as { arboles?: unknown; inventario?: unknown; basicos?: { sexoGenero?: unknown } };
   const suyos = new Set((Array.isArray(datos.arboles) ? datos.arboles : []).map((a) => `${(a as { documento?: string } | null)?.documento}.md`));
   const tecnicas: TecnicaCombate[] = [];
-  const cooldown = (id: string) => {
+  const cooldown = (id: string, naturaleza: string) => {
+    const cargando = yo ? motivoCargando(yo, id, naturaleza) : null;
+    if (cargando) return { motivo: cargando };
     const m = yo ? motivoCooldown(yo, id) : null;
     return m ? { motivo: 'En cooldown.' } : {};
   };
@@ -124,6 +129,8 @@ export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: str
       const f = comoVa(l, uso.chakra, herramientas);
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);
+      const varias = VARIAS_A_LA_VEZ[x.tecnica.id];
+      if (varias) return { ...f, unidad: { nombre: varias.nombre, chakra: 0, minimo: varias.minimo, maximo: varias.maximo, cono: false } };
       if (!cada || !nombre || !esOfensiva(l)) return f;
       const porNivel = maximoPorNivel(x.tecnica.texto, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === x.documento)?.ramas ?? []));
       const maximo = porNivel?.maximo ?? MAXIMO_DE_LA_TECNICA[x.tecnica.id] ?? 10;
@@ -150,7 +157,7 @@ export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: str
       ...(doc.id === ID_ATAQUE_ARROJADIZO ? { maximoArmas: Math.max(1, Math.min(modificador(atr.DES), Math.min(tope, NIVEL_MAXIMO_JUTSU) + 1)) } : {}),
       ...(herramientas ? { herramientas: true as const } : {}),
       ...(variantes.length ? { variantes } : {}),
-      ...cooldown(doc.id),
+      ...cooldown(doc.id, t.datos.naturaleza),
     });
   }
   // Técnicas de aldea y generales (normas 10.2 y 10.3), al nivel que tiene.
@@ -167,7 +174,7 @@ export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: str
     });
     const base = variantes[0] ?? forma(null);
     if (!base) continue;
-    tecnicas.push({ id: t.id, arbol: t.clase === 'aldea' ? (t.aldea ?? 'Aldea') : 'Generales', ...base, nombre: t.nombre, ...(variantes.length ? { variantes } : {}), ...cooldown(t.id) });
+    tecnicas.push({ id: t.id, arbol: t.clase === 'aldea' ? (t.aldea ?? 'Aldea') : 'Generales', ...base, nombre: t.nombre, ...(variantes.length ? { variantes } : {}), ...cooldown(t.id, t.naturaleza) });
   }
   const { inventario } = await inventarioDe(datos.inventario, rutaDocs);
   const lleva = Object.entries(inventario).flatMap(([categoria, l]) => l.map((o) => ({ nombre: o.nombre, categoria })));
@@ -193,7 +200,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
   }
   const arroja = (v.objetos ?? []).filter((n) => o.herramientas.find((x) => x.nombre === n)?.arroja).length;
   if (t.maximoArmas && arroja > t.maximoArmas) return { motivo: `Puedes arrojar ${t.maximoArmas} armas a la vez como mucho.` };
-  if (v.cantidad !== undefined && f.unidad && (!Number.isInteger(v.cantidad) || v.cantidad < 1 || v.cantidad > f.unidad.maximo)) return { motivo: `${t.nombre}: de 1 a ${f.unidad.maximo}.` };
+  if (v.cantidad !== undefined && f.unidad && (!Number.isInteger(v.cantidad) || v.cantidad < (f.unidad.minimo ?? 1) || v.cantidad > f.unidad.maximo)) return { motivo: `${t.nombre}: de ${f.unidad.minimo ?? 1} a ${f.unidad.maximo}.` };
   return {
     id: t.id,
     nombre: t.nombre,

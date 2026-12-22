@@ -7,6 +7,7 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { expulsarInfeccion } from "./acciones.js";
+import { PARO, curarParo } from "./sapos-serpientes.js";
 import { limpiarSinCausa } from "./sangre.js";
 import { RESTA_LESION, contraataque, curar, efectosAlCuerpo, empujeDe } from "./ataque.js";
 import { type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
@@ -26,6 +27,8 @@ export interface Secuelas {
   efectos: EfectoActivo[];
   /** Puntos que restan a cada estadística de cuerpo. */
   resta: Partial<Cuerpo>;
+  /** Doku Outsu sin curar: los turnos que le quedaban hasta el paro cardíaco. */
+  paro?: { turnos: number; tecnica: string };
 }
 
 /** Heridas → estadística de cuerpo que bajan (normas 14). */
@@ -42,14 +45,16 @@ export const GRAVEDAD: Record<NivelIntensidad, number> = { básico: 1, medio: 2,
 export function secuelasDelCombate(p: Participante): Secuelas | null {
   if (p.tamano) cambiarTamano(p, null);
   const efectos = p.efectos.filter((e) => e.nivel && e.turnos === null && ESTADISTICA_DE[e.nombre]).map((e) => ({ ...e }));
-  if (!efectos.length) return null;
+  const veneno = p.vida > 0 ? p.efectos.find((e) => e.nombre === PARO) : undefined;
+  const paro = veneno ? { paro: { turnos: veneno.valor, tecnica: veneno.tecnica ?? "" } } : {};
+  if (!efectos.length && !veneno) return null;
   const resta: Partial<Cuerpo> = {};
   for (const e of efectos) {
     const k = ESTADISTICA_DE[e.nombre]!;
     const falta = p.cuerpo[k] - p.cuerpoActual[k];
     if (falta > 0) resta[k] = falta;
   }
-  return { efectos, resta };
+  return { efectos, resta, ...paro };
 }
 
 /** Normas 13.10: entra en el siguiente combate de la misión con sus heridas. */
@@ -57,6 +62,7 @@ export function aplicarSecuelas(p: Participante, s: Secuelas | null | undefined)
   if (!s) return;
   for (const [k, v] of Object.entries(s.resta) as [keyof Cuerpo, number][]) p.cuerpoActual[k] = Math.max(0, p.cuerpoActual[k] - v);
   p.efectos.push(...s.efectos.map((e) => ({ ...e })));
+  if (s.paro) p.efectos.push({ nombre: PARO, valor: s.paro.turnos, nivel: null, turnos: null, tecnica: s.paro.tecnica });
 }
 
 /** Texto corto de las heridas para el narrador y el jugador. */
@@ -64,7 +70,9 @@ export function textoSecuelas(s: Secuelas | null | undefined): string | null {
   if (!s) return null;
   const nombres: Record<keyof Cuerpo, string> = { salud: "Salud", velocidad: "Velocidad", tenketsu: "Tenketsu", sigilo: "Sigilo" };
   const restas = (Object.entries(s.resta) as [keyof Cuerpo, number][]).map(([k, v]) => `${nombres[k]} −${v}`);
-  return `${s.efectos.map((e) => `${e.nombre} ${e.nivel}`).join(", ")}${restas.length ? ` (${restas.join(", ")})` : ""}`;
+  const heridas = s.efectos.map((e) => `${e.nombre} ${e.nivel}`).join(", ");
+  const paro = s.paro ? `el veneno de ${s.paro.tecnica} camino del corazón (${s.paro.turnos} turno${s.paro.turnos > 1 ? "s" : ""}: si no lo curan enseguida una técnica sanadora o un hospital, muere)` : "";
+  return `${heridas}${restas.length ? ` (${restas.join(", ")})` : ""}${paro ? `${heridas || restas.length ? " y " : ""}${paro}` : ""}`;
 }
 
 /** Tratamientos fuera de combate sin técnica (normas 13.10). */
@@ -90,11 +98,15 @@ export function curarSecuelas(s: Secuelas, nivel: NivelIntensidad, saludCurada =
     const queda = curable(k) ? 0 : k === "salud" ? v - Math.max(0, saludCurada) : v;
     if (queda > 0) resta[k] = queda;
   }
+  // Cualquier cura médica corta el veneno de Doku Outsu.
   return { quedan: sinCurar.length || Object.keys(resta).length ? { efectos: sinCurar, resta } : null, curadas };
 }
 
 export function tratarSecuelas(s: Secuelas, t: Tratamiento) {
-  return curarSecuelas(s, CURA_TRATAMIENTO[t]);
+  const r = curarSecuelas(s, CURA_TRATAMIENTO[t]);
+  // Un vendaje no llega al veneno de Doku Outsu.
+  if (t === "vendaje" && s.paro) r.quedan = { ...(r.quedan ?? { efectos: [], resta: {} }), paro: s.paro };
+  return r;
 }
 
 /** Lo que cura una técnica (normas 14, tabla de Salud). */
@@ -185,6 +197,8 @@ export function aplicarCuracion(p: Participante, efectos: EfectoCalculado[]): { 
   }
   // Normas 14: la ayuda médica expulsa la Infección.
   if (c.nivel && expulsarInfeccion(p)) curadas.push("Infección");
+  // Doku Outsu: la atención médica corta la parálisis y el paro cardíaco.
+  if (c.nivel && curarParo(p)) curadas.push("veneno de Doku Outsu");
   // Kuroyuketsu: el sello se va al curarse el Sangrado.
   if (curadas.length && limpiarSinCausa(p).length) curadas.push("sello de sangre");
   return { pv, salud: p.cuerpoActual.salud - saludAntes, nivel: c.nivel, curadas };

@@ -8,6 +8,7 @@ import { cargarBolas } from "./aceite.js";
 import { crearClones } from "./clones.js";
 import { prepararLlamaradas, sacudirBarreras } from "./aldea.js";
 import { usarForja } from "./pactos.js";
+import { cargarVeneno } from "./sapos-serpientes.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -251,6 +252,7 @@ export function registrarTecnica(
     ...cubrirDeVeneno(opciones.combate, p, t, opciones.aliados),
     ...cargarBolas(t),
     ...sacudirBarreras(opciones.combate, p, t),
+    ...cargarVeneno(p, t),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).

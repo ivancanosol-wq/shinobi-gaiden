@@ -12,6 +12,7 @@ import { UMBRAL } from "./comparativas.js";
 import { dañoDe, prepararEscena, resistenciaDe } from "./medidores.js";
 import { velocidadEnVuelo } from "./posiciones.js";
 import { elementoLanzada, modoArmaDe } from "./resistencias.js";
+import { APLASTADO, PARALIZADO } from "./sapos-serpientes.js";
 import { esDeVeneno, tatchiEnArmas } from "./pactos.js";
 import { formulaDe, registrarTecnica, reglasDe } from "./tecnicas.js";
 // ---------------------------------------------------------------------------
@@ -262,6 +263,10 @@ export function motivoInmovilizado(p: Participante, naturaleza?: string): string
   if (!ab && p.efectos.some((e) => e.nombre === "Ugoki"))
     return naturaleza === "Taijutsu" ? null : `${p.nombre} se mueve con torpeza bajo el control (Ugoki): no puede defenderse, atacar ni usar técnicas o respuestas, salvo Taijutsu cuerpo a cuerpo; o intentar liberarse con resistir_control y liberandose.`;
   if (ab) return `${p.nombre} está atrapado en el Abrazo de ${ab.tecnica}: no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (su Fuerza contra el Control de Chakra de ${ab.tecnica}, +10 por turno).`;
+  const sapo = p.efectos.find((e) => e.nombre === APLASTADO);
+  if (sapo) return `${p.nombre} está inmovilizado bajo el sapo de ${sapo.tecnica ?? "Yatai Kuzushi"}: no puede moverse ni actuar hasta que se vaya o lo derroten (objetivo «sapo de ${sapo.lanzador ?? p.nombre}»).`;
+  const veneno = p.efectos.find((e) => e.nombre === PARALIZADO);
+  if (veneno) return `${p.nombre} está paralizado por el veneno de ${veneno.tecnica}: este turno no puede moverse ni actuar, salvo que lo curen.`;
   const x = inmovilizacion(p);
   return x ? `${p.nombre} está inmovilizado (Inmovilización ${x}): no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (normas 13.8 y 14).` : null;
 }

@@ -35,6 +35,13 @@ export function prepararLlamaradas(p: Participante, t: TecnicaLanzada): string[]
   return [`${t.nombre}: esta llamarada y otra gratis en cada uno de los ${TURNOS_LLAMARADA - 1} turnos siguientes (las declara el motor; tú dices a quién van al resolverlas)`];
 }
 
+/** Un ataque que declara el motor al empezar el turno, sin acción ni Chakra (llamaradas, Doku Outsu). */
+export function declararSinAccion(c: Combate, p: Participante, tecnica: TecnicaLanzada, respuesta?: string): void {
+  apuntarAlDeclarar(c, p, tecnica);
+  c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
+  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica, ...(respuesta ? { respuesta } : {}), resueltoContra: [] }];
+}
+
 /** Al empezar un turno: la llamarada de cada anillo encendido, como ataque pendiente. */
 export function llamaradasDelTurno(c: Combate, respuesta?: string): string[] {
   const avisos: string[] = [];
@@ -47,9 +54,7 @@ export function llamaradasDelTurno(c: Combate, respuesta?: string): string[] {
     }
     l.quedan -= 1;
     const tecnica = { ...l.tecnica, efectos: l.tecnica.efectos.map((e) => ({ ...e })) };
-    apuntarAlDeclarar(c, p, tecnica);
-    c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
-    c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica, ...(respuesta ? { respuesta } : {}), resueltoContra: [] }];
+    declararSinAccion(c, p, tecnica, respuesta);
     avisos.push(`El anillo de ${p.nombre} (${tecnica.nombre}) lanza otra llamarada, sin gastar acción ni Chakra: queda pendiente de resolver. ${l.quedan ? `Le queda ${l.quedan} más.` : "Es la última."}`);
     if (l.quedan <= 0) delete p.llamaradas;
   }

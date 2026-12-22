@@ -3,6 +3,7 @@ import { segundosQuePierde } from "./aldea.js";
 import { unidosPorSombra } from "./sombras.js";
 import { trampasAlFinal } from "./trampas.js";
 import { sinSuCausa } from "./sangre.js";
+import { paroAlFinal } from "./sapos-serpientes.js";
 import { suelosAlFinal } from "./suelos.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -140,6 +141,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       }
       if (e.turnos !== null) e.turnos -= 1;
     }
+    // Doku Outsu: la cuenta atrás del paro cardíaco.
+    avisos.push(...paroAlFinal(p));
     // Infección (decisión de Ivan, 13-12-2026): resta tantos PV como puntos al final del turno y sube 1.
     const inf = p.efectos.find((x) => x.nombre === "Infección");
     if (inf && inf.valor > 0) {

@@ -154,7 +154,8 @@ describe("tortuga y mono", () => {
 
   it("línea «Daño:»: lee las simples y deja las compuestas", () => {
     expect(efectoDeLineaDeDaño("  - **Daño:** [CCKx1]")).toBe("[CCKx1] de Daño");
-    expect(efectoDeLineaDeDaño("  - **Daño:** [CCK/2] por mordisco + veneno [MCCKx1] por turno.")).toBe("");
+    expect(efectoDeLineaDeDaño("  - **Daño:** [CCK/2] por mordisco + veneno [MCCKx1] por turno.")).toBe("[CCK/2] de Daño - [MCCKx1] de veneno por turno");
+    expect(efectoDeLineaDeDaño("  - **Daño:** mordisco [MCCKx1] + veneno [MCCKx1] por turno.")).toBe("");
     expect(efectoDeLineaDeDaño("  - **Potencia:** [MINTx1] · **Daño:** [MCCKx1] por turno · **Reducción:** [MDESx1]")).toBe("");
   });
 });

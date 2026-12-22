@@ -68,8 +68,10 @@ export function ElegirTecnica({
   const cuantas = (n: string) => objetos.filter((x) => x === n).length;
   const ponCuantas = (n: string, k: number) => setObjetos([...objetos.filter((x) => x !== n), ...Array<string>(k).fill(n)]);
   const arrojadas = tecnica.maximoArmas ? objetos.filter((n) => opciones.data?.herramientas.find((h) => h.nombre === n)?.arroja).length : 0;
+  /** Las que manda: algunas técnicas tienen un mínimo (Sen'Eijashu, 3). */
+  const manda = Math.max(cantidad, forma.unidad?.minimo ?? 1);
   /** Cuántos proyectiles salen: los de la técnica, los que eliges o las armas que arrojas. */
-  const proyectiles = !forma.recta ? 1 : Math.max(1, forma.proyectiles ?? 1, forma.unidad?.cono ? cantidad : 1, arrojadas);
+  const proyectiles = !forma.recta ? 1 : Math.max(1, forma.proyectiles ?? 1, forma.unidad?.cono ? manda : 1, arrojadas);
   /** Tocando un árbol o una roca, a lo alto. */
   const conAltura = (p: Punto): Punto => encimaDe(mapa?.elementos ?? [], p);
   const conMapa = forma.apunta && !!mapa?.tu;
@@ -90,7 +92,7 @@ export function ElegirTecnica({
   return (
     <>
       <Text style={[texto.cuerpo, { fontWeight: '700' }]}>
-        {tecnica.nombre} · {forma.chakra + (forma.unidad?.chakra ?? 0) * cantidad} de Chakra
+        {tecnica.nombre} · {forma.chakra + (forma.unidad?.chakra ?? 0) * manda} de Chakra
       </Text>
       {tecnica.variantes ? (
         <View style={styles.fila}>
@@ -118,7 +120,7 @@ export function ElegirTecnica({
           <Text style={texto.suave}>No llevas armas ni herramientas.</Text>
         )
       ) : null}
-      {forma.unidad && forma.unidad.maximo > 1 ? <Contador titulo={`Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)`} valor={cantidad} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
+      {forma.unidad && forma.unidad.maximo > 1 ? <Contador titulo={forma.unidad.chakra ? `Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)` : `Cuántas (${forma.unidad.nombre})`} valor={manda} minimo={forma.unidad.minimo} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
       {conMapa ? (
         <>
           <Text style={texto.cuerpo}>
@@ -138,7 +140,7 @@ export function ElegirTecnica({
             nombre: tecnica.nombre,
             ...(variante ? { variante } : {}),
             ...(objetos.length ? { objetos } : {}),
-            ...(forma.unidad && cantidad > 1 ? { cantidad } : {}),
+            ...(forma.unidad && manda > 1 ? { cantidad: manda } : {}),
             ...(conMapa && hacia ? { hacia: conAltura(hacia) } : {}),
           })
         }
@@ -149,10 +151,10 @@ export function ElegirTecnica({
 }
 
 /** «Shuriken − 3 +». */
-function Contador({ titulo, valor, maximo, onCambio }: { titulo: string; valor: number; maximo: number; onCambio: (n: number) => void }) {
+function Contador({ titulo, valor, minimo = 1, maximo, onCambio }: { titulo: string; valor: number; minimo?: number; maximo: number; onCambio: (n: number) => void }) {
   const { paleta, texto } = useTema();
   const boton = (signo: string, n: number, nombre: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${nombre}: ${titulo}`} disabled={n < 1 || n > maximo} onPress={() => onCambio(n)} style={[styles.boton, { borderColor: paleta.borde, backgroundColor: paleta.superficie, opacity: n < 1 || n > maximo ? 0.4 : 1 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${nombre}: ${titulo}`} disabled={n < minimo || n > maximo} onPress={() => onCambio(n)} style={[styles.boton, { borderColor: paleta.borde, backgroundColor: paleta.superficie, opacity: n < minimo || n > maximo ? 0.4 : 1 }]}>
       <Text style={texto.cuerpo}>{signo}</Text>
     </Pressable>
   );

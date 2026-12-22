@@ -51,6 +51,7 @@ import {
   maximoPorNivel,
   nivelesDeArbol,
   turnoPorUnidad,
+  VARIAS_A_LA_VEZ,
   esRepartido,
   repartirDaño,
   motivoTecnicaDeInvocacion,
@@ -88,6 +89,7 @@ import {
   type GravedadActo,
   gastarAccion,
   castigoRestriccion,
+  motivoCargando,
   motivoInmovilizado,
   ID_ESQUIVA,
   ID_BLOQUEO,
@@ -197,9 +199,12 @@ function repartirSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta, vBlancos: unknown
 }
 
 /** Lo que queda apuntado en el combate de una técnica lanzada. */
+/** Cuántas manda una técnica de «N a M a la vez»: las que diga o, si no lo dice, el mínimo. */
+const variasDe = (id: string, v: unknown): number | null => (VARIAS_A_LA_VEZ[id] ? (typeof v === 'number' ? v : VARIAS_A_LA_VEZ[id]!.minimo) : null);
 /** Chakra por turno de mantenerla; «por Turno por Sol», por cada una que manda (Kajosatsu). */
 function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
   const uno = t.datos.coste.porTurno;
+  cantidad = variasDe(t.tecnica.id, cantidad) ?? cantidad;
   return uno !== null && turnoPorUnidad(t.datos.coste.texto) && typeof cantidad === 'number' ? uno * cantidad : uno;
 }
 
@@ -306,6 +311,14 @@ function aplicarCantidad(
     }
     if (blancos > 1) throw new ErrorHerramienta(`La ficha de «${t.tecnica.nombre}» no dice que su efecto se reparta: no lleva «blancos».`);
     return cantidad > 1 ? `${cantidad} × ${nombre}: cobradas; la ficha no dice que el efecto se multiplique` : null;
+  }
+  // Sen'Eijashu: el coste es fijo y manda de 3 a 5 serpientes, cada una un golpe (Ivan, 22-12-2026).
+  const varias = VARIAS_A_LA_VEZ[t.tecnica.id];
+  if (varias) {
+    const n = variasDe(t.tecnica.id, v)!;
+    if (n < varias.minimo || n > varias.maximo) throw new ErrorHerramienta(`«cantidad»: de ${varias.minimo} a ${varias.maximo} (texto de la técnica).`);
+    uso.golpes = n;
+    return `${n} × ${varias.nombre}: el efecto es el de cada una; resolver_ataque ${n} veces, una por cada una, al mismo objetivo o a varios, con su propia defensa`;
   }
   const entre = Math.max(cantidad, blancos);
   if (entre === 1) return null;
@@ -1503,7 +1516,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           },
           centro: {
             type: 'string',
-            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea; se queda en el primero que alcanza y, si lo esquiva, sigue. Varios a la vez salen en un cono de 20° hacia ahí, repartidos en líneas rectas: el motor dice a quién llega cada uno. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Las que dicen «a su alrededor» van centradas en el usuario solas.',
+            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea; se queda en el primero que alcanza y, si lo esquiva, sigue. Varios a la vez salen en un cono de 20° hacia ahí, repartidos en líneas rectas: el motor dice a quién llega cada uno. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Varias áreas a la vez (Tsuba Haki): un punto o personaje para cada una, separados por «;»; sin separar, todas al mismo sitio. Las que dicen «a su alrededor» van centradas en el usuario solas.',
           },
           sobre: {
             type: 'string',
@@ -1595,7 +1608,7 @@ function reaccionDe(e: unknown): boolean {
  * (14). Devuelve el aviso de la Restricción, si lo hay.
  */
 function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean, quienActua: Participante = p, naturaleza = ''): string | null {
-  const inm = motivoInmovilizado(p, naturaleza);
+  const inm = motivoInmovilizado(p, naturaleza) ?? motivoCargando(p, id, naturaleza);
   if (inm && !mantener) throw new ErrorHerramienta(inm);
   // Lo que lanza una trampa al saltar no gasta acción (trampas.ts, 19-12-2026).
   if (!mantener && !reaccion && quienActua.trampaDisparada !== undefined) {
