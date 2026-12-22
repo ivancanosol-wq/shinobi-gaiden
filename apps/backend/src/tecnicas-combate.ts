@@ -40,6 +40,9 @@ import {
   usoTecnicaSuelta,
   rectaSiApunta,
   variantesDe,
+  HONO,
+  formasDeCeniza,
+  motivoHono,
   type Combate,
   type LanzaPlan,
   type MejoraTecnica,
@@ -197,6 +200,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         motivo = uso.motivo;
         return null;
       }
+      // Honō No Renkei no va a ningún punto: refuerza el Katon de un compañero.
+      if (x.variante === HONO) return { chakra: uso.chakra, apunta: false };
       const l = lanzada(x, uso);
       const f = comoVa(l, uso.chakra, herramientas);
       const cada = costePorUnidad(x.datos.coste.texto);
@@ -209,8 +214,9 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       const maximo = porNivel?.maximo ?? (suyo ? suyo + extraPorUso(uso.efectos) : 10);
       return { ...f, unidad: { nombre, chakra: cada, maximo, cono: !!f.recta && enCono({ ...l, proyectiles: 2 }) } };
     };
-    const variantes = variantesDe(t.efecto).flatMap((nombre) => {
-      const x = forma(conVariante(t, nombre));
+    const formas = formasDeCeniza(doc.id, especialidades).filter((nombre) => nombre !== HONO || (yo && !motivoHono(c, yo)));
+    const variantes = (formas.length > 1 ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
+      const x = forma(conVariante(t, nombre, especialidades));
       return x ? [{ nombre, ...x }] : [];
     });
     const base = variantes[0] ?? (variantesDe(t.efecto).length ? null : forma(t));

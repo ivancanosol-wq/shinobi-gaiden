@@ -130,7 +130,7 @@ import {
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
-import { especialidadesDeNPC, especialidadesDelPJ, primerElementoDeNPC, primerElementoDelPJ, tieneKatonNPC, tieneKatonPJ } from '../especialidades.js';
+import { especialidadesDeNPC, especialidadesDelPJ, primerElementoDeNPC, primerElementoDelPJ, tieneElementoNPC, tieneElementoPJ } from '../especialidades.js';
 import { especialidadesDeJefe, fichaDeJefe, tecnicasDeJefe } from '../jefes.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
@@ -367,9 +367,13 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       } catch (err) {
         throw new ErrorHerramienta((err as Error).message);
       }
-      // Quién tiene Katon: el chasquido de los Sarutobi (ceniza.ts).
-      if (tieneKatonPJ(f.datos)) c.participantes[0]!.conKaton = true;
-      for (const p of c.participantes.slice(1)) if (tieneKatonNPC(ctx.estado.npcs.find((n) => n.nombre === p.nombre)?.ficha)) p.conKaton = true;
+      // Quién tiene Katon y Fuuton: la ceniza de los Sarutobi (ceniza.ts).
+      for (const [i, p] of c.participantes.entries()) {
+        const ficha = i ? ctx.estado.npcs.find((n) => n.nombre === p.nombre)?.ficha : f.datos;
+        const tiene = i ? tieneElementoNPC : tieneElementoPJ;
+        if (tiene(ficha, 'Katon')) p.conKaton = true;
+        if (tiene(ficha, 'Fuuton')) p.conFuuton = true;
+      }
       // El PJ, con los máximos de su ficha.
       const pj = c.participantes[0]!;
       pj.vidaMax = barras!.vidaMax;

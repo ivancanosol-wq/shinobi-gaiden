@@ -15,6 +15,13 @@
  * lejos, se queda en ese borde); el chasquido gasta 1 acción, como detonar un sello, y puede hacerse
  * desde el mismo turno; la chispa de un Raiton no la enciende. Si es un tiro que no da a nadie, estalla
  * al empezar el turno siguiente. Sin escenario no hay dónde ponerla: humo en todo el campo, como antes.
+ *
+ * Dos especialidades le dan otra forma, que se elige como una variante (`variante`):
+ * - Fuuton: Fūjin No Jutsu (SARU201E): en línea recta, con [MCCKx5] de Rango y su Daño al impactar; ni
+ *   nube ni detonación. Con Fuuton y Katon, las dos formas llevan Quemadura y Ráfaga. Es Fuuton, como
+ *   dice su nombre (decisión de Claude): lleva la Ráfaga de su elemento y no enciende otra ceniza.
+ * - Honō No Renkei (SARU203E): sin nube; las mejoras que elija pasan al Katon que un compañero acaba de
+ *   lanzar, sin subirle el nivel. Lo paga como el Haisekishō (Chakra, 1 acción y cooldown; decisión de Claude).
  */
 import { gastarAccion } from "./acciones.js";
 import { estaInconsciente, radioDeArea } from "./ataque.js";
@@ -24,15 +31,78 @@ import { marcarSorpresa, tiradaSigilo } from "./comparativas.js";
 import { estallar } from "./herramientas.js";
 import { ajustarEscena } from "./medidores.js";
 import { distanciaEntre, type Punto } from "./posiciones.js";
-import { buscarParticipante, delBandoPJ, normal, reduccionDeteccion, valorDe } from "./preparar.js";
+import { efectoElemental } from "../pasivas.js";
+import { atributosEnCombate, buscarParticipante, delBandoPJ, normal, reduccionDeteccion, valorDe } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
 import { DOJUTSU_VEN, enNube, ponerNube, reduccionVision } from "./tecnicas.js";
 import { respectoALinea } from "./trayectoria.js";
 
 export const CENIZA = "SARU002R";
+/** Las formas que puede darle, con su especialidad. */
+export const FUJIN = "Fūjin No Jutsu";
+export const HONO = "Honō No Renkei";
+const FORMAS = [{ id: "SARU201E", nombre: FUJIN }, { id: "SARU203E", nombre: HONO }] as const;
 const TURNOS_CENIZA = 2;
 const SIGILO = /^de sigilo$/;
 const redondo = (n: number) => Math.round(n * 10) / 10 + 0;
+
+/** Las variantes del Haisekishō de quien tiene estas especialidades; vacío si solo la nube. */
+export function formasDeCeniza(id: string, especialidades: string[]): string[] {
+  const suyas = id === CENIZA ? FORMAS.filter((f) => especialidades.includes(f.id)).map((f) => f.nombre) : [];
+  return suyas.length ? ["Haisekishō", ...suyas] : [];
+}
+/** La línea de Efecto del Haisekishō en esa forma. Honō No Renkei solo entrega las mejoras. */
+export function efectoDeCeniza(efecto: string, forma: string): string {
+  if (forma === HONO) return "";
+  if (forma !== FUJIN) return efecto;
+  return [...efecto.split(" - ").filter((x) => !/de Radio$/.test(x.trim())), "[MCCKx5] de Rango"].join(" - ");
+}
+
+/** Con Fuuton y Katon (Fūjin No Jutsu, pasiva): la que le falte de Quemadura y Ráfaga. */
+export function vientoYCeniza(p: Participante, t: TecnicaLanzada): string[] {
+  if (t.id !== CENIZA || t.variante === HONO || !p.conKaton || !p.conFuuton || !p.especialidades?.includes("SARU201E")) return [];
+  const nuevos = ["Katon", "Fuuton"].flatMap((n) => efectoElemental(n, t.efectos, atributosEnCombate(p)));
+  t.efectos.push(...nuevos);
+  return nuevos.length ? [`SARU201E: ${nuevos.map((e) => `${e.valor} ${e.tipo}`).join(", ")}`] : [];
+}
+
+/** El Katon de un compañero que aún no se ha resuelto: un ataque, o con lo que choca contra uno. */
+function katonDeCompañero(c: Combate, p: Participante, aliados?: Participante[]): { de: Participante; t: TecnicaLanzada } | undefined {
+  const compañeros = c.participantes.filter((q) => q !== p && !q.escapado && !estaInconsciente(q) && delBandoPJ(c, q) === delBandoPJ(c, p) && (!aliados?.length || aliados.includes(q)));
+  const vale = (t: TecnicaLanzada) => elementoLanzada(t).includes("katon") && !t.conCeniza;
+  const ataques = (c.pendientes ?? []).flatMap((x) => {
+    const de = compañeros.find((q) => q.nombre === x.atacante);
+    return de && !x.resueltoContra.length && vale(x.tecnica) ? [{ de, t: x.tecnica }] : [];
+  });
+  const choques = compañeros.flatMap((de) => {
+    const t = de.reaccion;
+    const falta = (c.pendientes ?? []).some((x) => !x.resueltoContra.includes(de.nombre) && delBandoPJ(c, buscarParticipante(c, x.atacante) ?? de) !== delBandoPJ(c, de));
+    return t && falta && vale(t) ? [{ de, t }] : [];
+  });
+  return [...ataques, ...choques].at(-1);
+}
+/** Por qué no puede usar ahora Honō No Renkei, o null. */
+export function motivoHono(c: Combate | null | undefined, p: Participante | undefined, aliados?: Participante[], mejoras = 1): string | null {
+  if (!c || !p) return `${HONO} solo se usa en combate.`;
+  if (!katonDeCompañero(c, p, aliados)) return `${HONO}: ningún compañero ha lanzado un Katon que esté sin resolver. Lanza antes el suyo.`;
+  return mejoras > 0 ? null : `${HONO} pasa las mejoras del Haisekishō: elige al menos una en «mejoras».`;
+}
+/** Entrega las mejoras (el Daño y el Sigilo que trae) al jutsu del compañero. */
+export function prestarCeniza(c: Combate | undefined, p: Participante, t: TecnicaLanzada, aliados?: Participante[]): string[] {
+  const x = c && katonDeCompañero(c, p, aliados);
+  const pasan = t.efectos.filter((e) => e.valor !== null && /^de (dano|sigilo)$/.test(normal(e.tipo).trim()));
+  t.efectos = [];
+  if (!x || !pasan.length) return [];
+  for (const e of pasan) {
+    const suyo = x.t.efectos.find((y) => y.valor !== null && normal(y.tipo).trim() === normal(e.tipo).trim());
+    if (suyo) suyo.valor! += e.valor!;
+    else x.t.efectos.push({ ...e });
+    // En un jutsu de varios golpes, las mejoras de Daño van solo en el primero (Ivan, 18-12-2026).
+    if (/dano/.test(normal(e.tipo))) x.t.mejoraDaño = (x.t.mejoraDaño ?? 0) + e.valor!;
+  }
+  x.t.conCeniza = p.nombre;
+  return [`${p.nombre} sacrifica su ceniza: ${x.t.nombre} de ${x.de.nombre} gana ${pasan.map((e) => `${e.valor} ${e.tipo}`).join(" y ")}, sin subir de nivel (${x.t.nivel}).`];
+}
 
 type Ceniza = Nube & Required<Pick<Nube, "centro" | "radio" | "carga">>;
 const cenizas = (c: Combate) => (c.nubes ?? []).filter((n): n is Ceniza => !!n.carga && !!n.centro);
@@ -48,7 +118,7 @@ function delanteDe(p: Participante, hacia: Punto, radio: number): Punto {
 /** Al lanzarla: la nube, hacia el rival más cercano (con `centro`, hacia donde diga). Su Daño y sus efectos esperan dentro. */
 export function crearCeniza(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
   const radio = radioDeArea(t);
-  if (!c || t.id !== CENIZA || !p.pos || radio <= 0) return [];
+  if (!c || t.id !== CENIZA || t.variante === FUJIN || !p.pos || radio <= 0) return [];
   const rival = c.participantes
     .filter((q) => q.pos && !q.escapado && !estaInconsciente(q) && delBandoPJ(c, q) !== delBandoPJ(c, p))
     .sort((a, b) => distanciaEntre(a.pos!, p.pos!) - distanciaEntre(b.pos!, p.pos!))[0];
@@ -66,7 +136,7 @@ export function crearCeniza(c: Combate | undefined, p: Participante, t: TecnicaL
 
 /** `centro` en usar_tecnica: hacia dónde la pone. Null si no es la ceniza. */
 export function moverCeniza(c: Combate, p: Participante, t: TecnicaLanzada, punto: Punto): { resumen: string } | null {
-  const n = t.id === CENIZA && p.pos ? cenizas(c).find((x) => x.de === p.nombre) : undefined;
+  const n = t.id === CENIZA && t.variante !== FUJIN && p.pos ? cenizas(c).find((x) => x.de === p.nombre) : undefined;
   if (!n) return null;
   n.centro = delanteDe(p, punto, n.radio);
   for (const q of c.participantes) ajustarEscena(c, q);

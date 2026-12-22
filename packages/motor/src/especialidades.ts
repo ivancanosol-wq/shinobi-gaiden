@@ -136,6 +136,9 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   INUZ302E: { alLanzar: { cond: { ids: ["INUZ003R"] }, añade: "[FUE/2] de Daño" } },
   // Hien No Tsubame: su Ráfaga gana Empuje.
   SARU101E: { alLanzar: { cond: { efecto: "rafaga" }, añade: "[MCCKx1] de Empuje por Ráfaga" } },
+  // Fūjin No Jutsu y Honō No Renkei: otra forma del Haisekishō (combate/ceniza.ts).
+  SARU201E: {},
+  SARU203E: {},
   // Senju, Gōgeki/Chisui/Onmyō: el sello pasa a ser pasivo, sin coste ni cooldown.
   SNJU101E: { sinCoste: ["SNJU001R"] },
   SNJU201E: { sinCoste: ["SNJU002R"] },

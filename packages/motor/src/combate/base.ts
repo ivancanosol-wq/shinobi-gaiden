@@ -81,6 +81,8 @@ export interface TecnicaLanzada {
    * «si la elige el jugador manda, si no elige tú»): el primero que se resuelve.
    */
   mejoraDaño?: number;
+  /** El Sarutobi que le ha pasado las mejoras de su ceniza (Honō No Renkei, ceniza.ts). */
+  conCeniza?: string;
   /** Golpes ya resueltos contra cada objetivo. */
   golpesDados?: Record<string, number>;
   /** A quiénes ha llegado ya al cuerpo algún golpe de este lanzamiento. */
@@ -245,6 +247,8 @@ export interface Participante {
   primerElemento?: string;
   /** Tiene el elemento Katon: enciende su ceniza con un chasquido (ceniza.ts). */
   conKaton?: true;
+  /** Tiene el elemento Fuuton: su ceniza lleva también Ráfaga (Fūjin No Jutsu, ceniza.ts). */
+  conFuuton?: true;
   /** Especialidades de un uso por combate ya gastadas (Kaiten). */
   gastadas?: string[];
   /** Normas 14: Gigante o Diminuto, mientras dure la técnica que lo da. */
