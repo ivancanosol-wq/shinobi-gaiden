@@ -570,8 +570,8 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   const hasta = nara ? (distanciaASombra(c, atq.pos, obj) ?? pos.distancia) : pos.distancia;
   if (r > 0 && hasta > r) return `${t.nombre} no alcanza a ${obj.nombre}: ${nara ? `su sombra está a ${hasta}` : `está a ${hasta}`} metros y su Rango es de ${r}${korin ? ` (con Kōrin desde la ${korin.sombra})` : ""}.`;
   const o = obstaculoEntre(c, atq.pos, obj.pos);
-  // Las sombras Nara conectan con otras sombras (Ivan, 22-12-2026): un obstáculo que echa sombra no las corta.
-  if (o && !(nara && sombrasDelSol(c).some((x) => !x.cuerpo && x.de === o.nombre))) return `${t.nombre} no llega a ${obj.nombre}: ${o.nombre} se interpone en la línea.`;
+  // Las sombras Nara avanzan por el suelo y por lo que toca el suelo (Ivan, 22-12-2026): un obstáculo no las corta.
+  if (o && !nara) return `${t.nombre} no llega a ${obj.nombre}: ${o.nombre} se interpone en la línea.`;
   return null;
 }
 

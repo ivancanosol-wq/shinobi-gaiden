@@ -153,13 +153,9 @@ describe("posiciones y escenario", () => {
     expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ daño: 0, resumen: expect.stringMatching(/Roca se interpone/) });
   });
 
-  it("el Kagemane pasa un obstáculo que echa sombra y no uno que no la echa (Ivan, 22-12-2026)", () => {
+  it("un obstáculo en medio no corta el Kagemane (Ivan, 22-12-2026)", () => {
     const c = combate({ x: 0, y: 10 });
-    cambiarEscena(c, { momento: "dia" });
-    prepararEscenario(c, { elementos: [{ nombre: "Roca", tipo: "obstaculo", x: 0, y: 5, radio: 1 }], sol: "norte" });
-    registrarTecnica(c.participantes[0]!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[20, "de Rango"]]));
-    expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ resumen: expect.stringMatching(/Roca se interpone/) });
-    prepararEscenario(c, { elementos: [{ nombre: "Roca", tipo: "obstaculo", x: 0, y: 5, radio: 1, altura: 2 }] });
+    prepararEscenario(c, { elementos: [{ nombre: "Roca", tipo: "obstaculo", x: 0, y: 5, radio: 1 }] });
     registrarTecnica(c.participantes[0]!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[20, "de Rango"]]));
     expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ receptor: "Ren" });
   });
