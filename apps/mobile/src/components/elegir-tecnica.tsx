@@ -1,6 +1,6 @@
-import { encimaDe, enLinea } from '@shinobi/motor';
+import { encimaDe, enLinea, lineasDeCono } from '@shinobi/motor';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useOpcionesDeTurno } from '@/api/consultas';
 import type { LanzaPlan, MapaPanel, TecnicaCombate } from '@/api/tipos';
@@ -15,7 +15,7 @@ const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, 
 /**
  * Elegir una técnica en las ventanas del turno (Ivan, 22-12-2026), para defenderse o para
  * atacar. Si es de apuntado o usa herramientas, se toca en el mapa hacia dónde va; tocando a
- * alguien, se apunta a donde está ahora, no a él. El motor comprueba que llega.
+ * alguien, se apunta a donde está ahora, no a él. Varios proyectiles salen en cono hacia ahí. El motor comprueba que llega.
  */
 export function ElegirTecnica({
   clave,
@@ -38,6 +38,7 @@ export function ElegirTecnica({
   const [variante, setVariante] = useState<string | null>(null);
   const [objetos, setObjetos] = useState<string[]>([]);
   const [hacia, setHacia] = useState<Punto | null>(null);
+  const [cantidad, setCantidad] = useState(1);
 
   if (!tecnica) {
     const lista = (opciones.data?.tecnicas ?? []).filter((t) => sinTildes(`${t.nombre} ${t.arbol}`).includes(sinTildes(busca.trim())));
@@ -64,6 +65,11 @@ export function ElegirTecnica({
   }
 
   const forma = tecnica.variantes?.find((v) => v.nombre === variante) ?? tecnica;
+  const cuantas = (n: string) => objetos.filter((x) => x === n).length;
+  const ponCuantas = (n: string, k: number) => setObjetos([...objetos.filter((x) => x !== n), ...Array<string>(k).fill(n)]);
+  const arrojadas = tecnica.maximoArmas ? objetos.filter((n) => opciones.data?.herramientas.find((h) => h.nombre === n)?.arroja).length : 0;
+  /** Cuántos proyectiles salen: los de la técnica, los que eliges o las armas que arrojas. */
+  const proyectiles = !forma.recta ? 1 : Math.max(1, forma.proyectiles ?? 1, forma.unidad?.cono ? cantidad : 1, arrojadas);
   /** Tocando un árbol o una roca, a lo alto. */
   const conAltura = (p: Punto): Punto => encimaDe(mapa?.elementos ?? [], p);
   const conMapa = forma.apunta && !!mapa?.tu;
@@ -71,20 +77,25 @@ export function ElegirTecnica({
   const falta = tecnica.variantes && !variante ? 'Elige cómo la usas.' : tecnica.herramientas && opciones.data?.herramientas.length && !objetos.length ? 'Elige con qué.' : conMapa && !hacia ? 'Toca en el mapa hacia dónde la lanzas.' : lejos ? `No llega: su alcance es ${forma.alcance} m.` : null;
   // Siempre un punto, no una persona: aún se puede mover (Ivan, 22-12-2026).
   const apuntar = (p: Punto) => setHacia({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 });
+  const lineas = hacia && mapa?.tu && forma.recta ? lineasDeCono(mapa.tu, conAltura(hacia), proyectiles) : [];
+  /** Los que pasan por alguien; quién se lleva cada uno lo decide su reacción. */
+  const pasan = (q: Punto) => lineas.filter((l) => enLinea(mapa!.tu!, l, q, forma.alcance)).length;
   const pillaA =
     hacia && mapa?.tu && (forma.recta || forma.radio)
-      ? mapa.posiciones.filter((q) => q.bando !== 'pj' && !q.fuera && (forma.recta ? enLinea(mapa.tu!, conAltura(hacia), q, forma.alcance) : Math.hypot(q.x - hacia.x, q.y - hacia.y) <= forma.radio!)).map((q) => q.nombre)
+      ? mapa.posiciones
+          .filter((q) => q.bando !== 'pj' && !q.fuera && (forma.recta ? pasan(q) > 0 : Math.hypot(q.x - hacia.x, q.y - hacia.y) <= forma.radio!))
+          .map((q) => (proyectiles > 1 ? `${q.nombre} (${pasan(q)} de ${proyectiles})` : q.nombre))
       : null;
 
   return (
     <>
       <Text style={[texto.cuerpo, { fontWeight: '700' }]}>
-        {tecnica.nombre} · {forma.chakra} de Chakra
+        {tecnica.nombre} · {forma.chakra + (forma.unidad?.chakra ?? 0) * cantidad} de Chakra
       </Text>
       {tecnica.variantes ? (
         <View style={styles.fila}>
           {tecnica.variantes.map((v) => (
-            <Opcion key={v.nombre} titulo={v.nombre} elegida={variante === v.nombre} onPress={() => { setVariante(v.nombre); setHacia(null); }} />
+            <Opcion key={v.nombre} titulo={v.nombre} elegida={variante === v.nombre} onPress={() => { setVariante(v.nombre); setHacia(null); setCantidad(1); }} />
           ))}
         </View>
       ) : null}
@@ -94,20 +105,26 @@ export function ElegirTecnica({
             <Text style={texto.cuerpo}>¿Con qué?</Text>
             <View style={styles.fila}>
               {opciones.data.herramientas.map((o) => (
-                <Opcion key={o} titulo={o} elegida={objetos.includes(o)} onPress={() => setObjetos(objetos.includes(o) ? objetos.filter((x) => x !== o) : [...objetos, o])} />
+                <Opcion key={o.nombre} titulo={o.nombre} detalle={o.cantidad > 1 ? `Llevas ${o.cantidad}` : undefined} elegida={cuantas(o.nombre) > 0} onPress={() => ponCuantas(o.nombre, cuantas(o.nombre) ? 0 : 1)} />
               ))}
             </View>
+            {opciones.data.herramientas
+              .filter((o) => tecnica.maximoArmas && o.arroja && o.cantidad > 1 && cuantas(o.nombre))
+              .map((o) => (
+                <Contador key={o.nombre} titulo={o.nombre} valor={cuantas(o.nombre)} maximo={Math.min(o.cantidad, cuantas(o.nombre) + tecnica.maximoArmas! - arrojadas)} onCambio={(k) => ponCuantas(o.nombre, k)} />
+              ))}
           </>
         ) : (
           <Text style={texto.suave}>No llevas armas ni herramientas.</Text>
         )
       ) : null}
+      {forma.unidad && forma.unidad.maximo > 1 ? <Contador titulo={`Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)`} valor={cantidad} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
       {conMapa ? (
         <>
           <Text style={texto.cuerpo}>
-            Toca hacia dónde la lanzas{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {forma.recta ? 'Sigue recto y va contra todo el que esté en su línea.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
+            Toca hacia dónde la lanzas{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {proyectiles > 1 ? `Los ${proyectiles} salen en cono hacia ahí, repartidos en líneas rectas. Cada uno se queda en el primero que alcance.` : forma.recta ? 'Sigue recto y se queda en el primero que alcance; si lo esquiva, sigue.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
           </Text>
-          <MapaCombate mapa={mapa!} tiro={{ alcance: forma.alcance, radio: forma.radio, recta: forma.recta }} destino={hacia ?? undefined} atacantes={atacante ? [atacante] : undefined} onToque={apuntar} />
+          <MapaCombate mapa={mapa!} tiro={{ alcance: forma.alcance, radio: forma.radio, recta: forma.recta, proyectiles }} destino={hacia ?? undefined} atacantes={atacante ? [atacante] : undefined} onToque={apuntar} />
           {pillaA ? <Text style={[texto.cuerpo, { textAlign: 'center' }]}>{pillaA.length ? `Ahora mismo pilla a ${pillaA.join(' y a ')}.` : 'Ahora mismo no pilla a nadie.'}</Text> : null}
         </>
       ) : null}
@@ -121,16 +138,37 @@ export function ElegirTecnica({
             nombre: tecnica.nombre,
             ...(variante ? { variante } : {}),
             ...(objetos.length ? { objetos } : {}),
+            ...(forma.unidad && cantidad > 1 ? { cantidad } : {}),
             ...(conMapa && hacia ? { hacia: conAltura(hacia) } : {}),
           })
         }
       />
-      <Boton titulo="Elegir otra" variante="secundario" onPress={() => { setTecnica(null); setVariante(null); setObjetos([]); setHacia(null); }} />
+      <Boton titulo="Elegir otra" variante="secundario" onPress={() => { setTecnica(null); setVariante(null); setObjetos([]); setHacia(null); setCantidad(1); }} />
     </>
   );
 }
 
+/** «Shuriken − 3 +». */
+function Contador({ titulo, valor, maximo, onCambio }: { titulo: string; valor: number; maximo: number; onCambio: (n: number) => void }) {
+  const { paleta, texto } = useTema();
+  const boton = (signo: string, n: number, nombre: string) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${nombre}: ${titulo}`} disabled={n < 1 || n > maximo} onPress={() => onCambio(n)} style={[styles.boton, { borderColor: paleta.borde, backgroundColor: paleta.superficie, opacity: n < 1 || n > maximo ? 0.4 : 1 }]}>
+      <Text style={texto.cuerpo}>{signo}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={styles.contador}>
+      <Text style={[texto.cuerpo, { flex: 1 }]}>{titulo}</Text>
+      {boton('−', valor - 1, 'Uno menos')}
+      <Text style={[texto.cuerpo, { fontWeight: '700', minWidth: 24, textAlign: 'center' }]}>{valor}</Text>
+      {boton('+', valor + 1, 'Uno más')}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  contador: { flexDirection: 'row', alignItems: 'center', gap: espacio.s },
+  boton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radio.s },
   buscar: { borderWidth: 1, borderRadius: radio.s, padding: espacio.m },
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.s },
 });

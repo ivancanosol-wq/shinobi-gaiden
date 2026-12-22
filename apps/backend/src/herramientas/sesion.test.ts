@@ -541,7 +541,7 @@ describe('herramientas del narrador', () => {
     await golpe('ninguna');
     expect(malo.vida).toBe(vida - 2 * uno);
     expect(malo.cuerpoActual.velocidad).toBe(velocidad - 2); // −1 por cada sol que impacta
-    await expect(golpe('ninguna')).rejects.toThrow(/ya se han resuelto los 3 golpes/);
+    await expect(golpe('ninguna')).rejects.toThrow(/ya no le llega ningún otro proyectil/);
     // Otro lanzamiento renueva la reducción, no la suma, aunque esquive su primer sol.
     fin();
     yo.chakra = 500;

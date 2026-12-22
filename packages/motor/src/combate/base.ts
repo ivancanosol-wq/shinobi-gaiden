@@ -34,7 +34,9 @@ export interface TecnicaLanzada {
   /** Técnicas de área: dónde cae (lo dice el narrador con `centro`). */
   centro?: Punto;
   /** En línea recta: de dónde salió y a qué punto va (trayectoria.ts; Ivan, 22-12-2026). */
-  tiro?: { desde: Punto; hacia: Punto };
+  tiro?: { desde: Punto; hacia: Punto; cono?: LineaDeCono[] };
+  /** Cuántos proyectiles manda a la vez, si su Efecto no lo dice (armas arrojadas, esferas, senbon…). */
+  proyectiles?: number;
   /** En quién se ha parado ya el proyectil. */
   parado?: string;
   nombre: string;
@@ -81,6 +83,17 @@ export interface TecnicaLanzada {
   ciega?: boolean;
   /** Enjambres Kamizuru que manda (si pierden un choque, mueren). */
   enjambres?: number;
+}
+
+/** Una de las líneas de un cono de varios proyectiles (trayectoria.ts; Ivan, 22-12-2026). */
+export interface LineaDeCono {
+  hacia: Punto;
+  /** En quién se ha parado. */
+  parado?: string;
+  /** Contra quiénes se ha resuelto ya. */
+  hechos: string[];
+  /** Quienes la han cruzado al moverse. */
+  cruzan?: string[];
 }
 
 export interface EfectoActivo {

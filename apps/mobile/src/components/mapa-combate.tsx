@@ -4,7 +4,7 @@ import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from '
 
 import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
-import { apoyoDe, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
+import { apoyoDe, encimaDe, finalDeRuta, lineasDeCono, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
 import { useTema } from '@/components/tema';
 import { colores, espacio, radio } from '@/theme';
@@ -55,7 +55,7 @@ function finRecto(a: Punto, b: Punto, largo: number): Punto {
   return { x: a.x + ((b.x - a.x) * largo) / l, y: a.y + ((b.y - a.y) * largo) / l };
 }
 
-export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: { /** Apuntar una técnica: hasta dónde llega, el Radio de su área y si es un proyectil (sigue recto). */ tiro?: { alcance?: number; radio?: number; recta?: boolean }; mapa: MapaPanel; /** Quién te ataca: una línea de cada uno hasta ti. */ atacantes?: string[]; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
+export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: { /** Apuntar una técnica: hasta dónde llega, el Radio de su área y si es un proyectil (sigue recto) y, si son varios, cuántos salen en cono. */ tiro?: { alcance?: number; radio?: number; recta?: boolean; proyectiles?: number }; mapa: MapaPanel; /** Quién te ataca: una línea de cada uno hasta ti. */ atacantes?: string[]; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
   const [tamano, setTamano] = useState(0);
   const { paleta, texto } = useTema();
   // Tu ficha en el mapa es tu avatar (Ivan, 20-12-2026).
@@ -244,13 +244,21 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
         ) : null}
         {mapa.tu && destino ? (
           <G>
-            <Polyline
-              points={(ruta?.puntos ?? [mapa.tu, tiro?.recta ? finRecto(mapa.tu, destino, tiro.alcance ?? lado) : destino]).map((p) => `${p.x},${Y(p.y)}`).join(' ')}
-              fill="none"
-              stroke={paleta.texto}
-              strokeWidth={k * 0.15}
-              strokeDasharray={`${k * 0.4} ${k * 0.3}`}
-            />
+            {(ruta?.puntos
+              ? [ruta.puntos]
+              : tiro?.recta
+                ? lineasDeCono(mapa.tu, destino, tiro.proyectiles ?? 1).map((q) => [mapa.tu!, finRecto(mapa.tu!, q, tiro.alcance ?? lado)])
+                : [[mapa.tu, destino]]
+            ).map((linea, i) => (
+              <Polyline
+                key={`l${i}`}
+                points={linea.map((p) => `${p.x},${Y(p.y)}`).join(' ')}
+                fill="none"
+                stroke={paleta.texto}
+                strokeWidth={k * 0.15}
+                strokeDasharray={`${k * 0.4} ${k * 0.3}`}
+              />
+            ))}
             {tiro?.radio ? <Circle cx={destino.x} cy={Y(destino.y)} r={tiro.radio} fill={paleta.acento} fillOpacity={0.15} stroke={paleta.acento} strokeWidth={k * 0.12} /> : null}
             <Circle cx={destino.x} cy={Y(destino.y)} r={k * 0.9} fill="none" stroke={paleta.texto} strokeWidth={k * 0.2} />
           </G>

@@ -35,7 +35,7 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     expect(de('KATO001R')).toMatchObject({ apunta: true, arbol: expect.stringMatching(/katon/i) });
     expect(de('KATO002R')).toBeUndefined();
     for (const id of ['DEFE001R', 'DEFE002R', 'DEFE003R', 'DEFE103E']) expect(de(id)).toBeUndefined();
-    expect(o.herramientas).toEqual(['Kunai']);
+    expect(o.herramientas).toEqual([{ nombre: 'Kunai', cantidad: 3, arroja: true }]);
   });
   it('en cooldown lo dice; y no deja lo que no tiene', async () => {
     const c = combate();
@@ -45,5 +45,16 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     expect(lanzarDelPlan(o, { id: 'RAIT001R' })).toHaveProperty('motivo');
     expect(lanzarDelPlan(o, { id: 'BUKI002R', objetos: ['Katana'] })).toHaveProperty('motivo');
     expect(lanzarDelPlan(o, { id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 0, y: 5 } })).toMatchObject({ objetos: ['Kunai'], hacia: { x: 0, y: 5 }, apunta: true });
+  });
+  it('varios proyectiles: cuántos manda la técnica y cuántas armas caben', async () => {
+    const mejor = { FUE: 14, DES: 34, INT: 14, CCK: 34 };
+    const c = empezarCombate({ nombre: 'Kenta', atributos: mejor, cuerpo }, [{ nombre: 'Ren', atributos, cuerpo }]);
+    const o = await opcionesDeTurno({ ...ficha, atributos: mejor }, c, rutaDocs);
+    const de = (id: string) => o.tecnicas.find((t) => t.id === id)!;
+    expect(de('KATO001R')).toMatchObject({ recta: true, proyectiles: 2 });
+    expect(de('BUKI002R').maximoArmas).toBeGreaterThan(1);
+    const con = (n: number) => lanzarDelPlan(o, { id: 'BUKI002R', objetos: Array(n).fill('Kunai'), hacia: { x: 0, y: 5 } });
+    expect(con(2)).toMatchObject({ objetos: ['Kunai', 'Kunai'] });
+    expect(con(4)).toEqual({ motivo: expect.stringMatching(/Solo te quedan 3/) });
   });
 });

@@ -717,9 +717,12 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
         { id: 'TAIJ001R', nombre: 'Golpe Rápido', arbol: 'Taijutsu', chakra: 5, apunta: false },
         { id: 'TAIJ002R', nombre: 'Golpe Fuerte', arbol: 'Taijutsu', chakra: 15, apunta: false },
         { id: 'BUKI001R', nombre: 'Ataque Empuñado', arbol: 'Bukijutsu', chakra: 15, apunta: true, herramientas: true },
-        { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', arbol: 'Bukijutsu', chakra: 0, apunta: true, alcance: 15, recta: true, herramientas: true },
+        { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', arbol: 'Bukijutsu', chakra: 0, apunta: true, alcance: 15, recta: true, herramientas: true, maximoArmas: 5 },
       ],
-      herramientas: ['Kunai', 'Shuriken'],
+      herramientas: [
+        { nombre: 'Kunai', cantidad: 3, arroja: true },
+        { nombre: 'Shuriken', cantidad: 5, arroja: true },
+      ],
     };
     return { datos };
   }
