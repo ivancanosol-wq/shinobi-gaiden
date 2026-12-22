@@ -136,3 +136,17 @@ export async function tecnicasPJ(rutaDocs: string): Promise<Map<string, Tecnica>
   }
   return indiceTecnicas;
 }
+
+export const DOC_NPC = 'tecnicas-npc.md';
+let indiceNPC: Map<string, Tecnica> | null = null;
+/** Técnicas que solo usan los NPC (clanes errantes y aldeas menores, normas 17). El PJ no las lanza ni las lee. */
+export async function tecnicasSoloNPC(rutaDocs: string): Promise<Map<string, Tecnica>> {
+  indiceNPC ??= new Map(tecnicasDe(DOC_NPC, await leerDoc(rutaDocs, DOC_NPC)).map((t) => [t.id, t]));
+  return indiceNPC;
+}
+
+/** Texto de una rama («#### Rama 2») del clan («### Hyōten») en tecnicas-npc.md. */
+export async function ramaDeNPC(rutaDocs: string, clan: string, rama: number): Promise<string | null> {
+  const bloque = (await leerDoc(rutaDocs, DOC_NPC)).split(/^### /m).find((b) => b.split(/\r?\n/)[0]!.trim() === clan);
+  return bloque?.split(/^#### /m).find((b) => b.startsWith(`Rama ${rama}`)) ?? null;
+}

@@ -42,6 +42,7 @@ import {
   MAXIMO_DE_LA_TECNICA,
   extraPorUso,
   motivoAbura,
+  motivoNieve,
   DOKU_HEIKI,
   ES_FORJABLE,
   armasForjadas,
@@ -804,7 +805,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -984,7 +985,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ...(espN.length ? { especialidades: espN } : {}),
         };
       }
-      const t0 = await tecnicaParaUso(ctx.rutaDocs, texto(d.id, 'id'));
+      const t0 = await tecnicaParaUso(ctx.rutaDocs, texto(d.id, 'id'), true);
       if ('motivo' in t0) throw new ErrorHerramienta(t0.motivo);
       const fichaNPC = (ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === npc.toLowerCase())?.ficha ?? {}) as Record<string, unknown>;
       const t1 = segunSexo(t0, sexoDe(fichaNPC.sexo) ?? sexoDe(fichaNPC.descripcion));
@@ -1027,7 +1028,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id);
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id);
         if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);

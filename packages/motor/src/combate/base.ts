@@ -249,7 +249,9 @@ export interface Participante {
   escudoElemental?: number;
   /** Medidores de clan (decisión de Ivan, 16-12-2026): Gordura (Akimichi), Hidratación (Hōzuki), Furor (Shijin). */
   recursos?: Partial<Record<NombreRecurso, { valor: number; max: number }>>;
-  /** Pasivas de su jutsu base que dependen de la escena (Hoshigaki, Shoku), con sus números. */
+  /** Daño de Taijutsu que su cuerpo de goma va a devolver tras el golpe (goma.ts). */
+  reflejado?: number;
+  /** Pasivas de su jutsu base que dependen de la escena (Hoshigaki, Shoku, Yukigakure), con sus números. */
   deEscena?: { id: string; efectos: EfectoCalculado[] }[];
   /** Lo que la escena le quita de visión (noche, niebla o humo), sin contar su dōjutsu. */
   visionEscena?: Visibilidad[];
@@ -352,6 +354,8 @@ export interface Combate {
   /** Lo que pasó al cerrar el último turno (lo ve el narrador y el panel de combate). */
   ultimoCierre?: { turno: number; avisos: string[] };
   /** Dónde y cuándo se lucha: lo marca el narrador (Ivan, 18-12-2026). */
+  /** El campo está mojado por un Suiton o por la lluvia o la nieve que ya ha parado (hielo.ts). */
+  mojado?: true;
   escena?: Escena;
   /** Nieblas y humos que han puesto técnicas u objetos en el campo. */
   nubes?: Nube[];
@@ -410,6 +414,8 @@ export interface Escena {
   bajoElAgua?: boolean;
   /** Niebla o humo denso en el campo. */
   niebla?: "niebla" | "humo" | null;
+  /** Llueve o nieva: el terreno está húmedo (hielo.ts; Ivan, 22-12-2026). */
+  clima?: "lluvia" | "nieve" | null;
   /** Voluntad de Fuego (SARU101B, Ivan 20-12-2026): quiénes luchan en defensa de Konoha o en una misión de guerra por Konoha. */
   konoha?: string[];
   /** Quiénes, además, protegen algo (el Hi No Ishi se aplica otra vez). */

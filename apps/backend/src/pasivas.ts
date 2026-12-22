@@ -3,7 +3,7 @@ import { readdir } from 'node:fs/promises';
 import { maximoDeUnidades, calcularEfecto, descuentoYinYang, resistenciasDeFicha, esEspecialidadPasiva, leerDatosTecnica, naturalezaYinYang, parentesisDe, nivelesDeArbol, resumenPasiva, unidadesDeFicha, type Atributos } from '@shinobi/motor';
 
 import { arbolDe, opcionTecnica } from './creacion.js';
-import { tecnicasDe, tecnicasPJ } from './documentos.js';
+import { tecnicasDe, tecnicasPJ, tecnicasSoloNPC } from './documentos.js';
 import { leerDoc } from './prompts.js';
 
 /**
@@ -167,6 +167,10 @@ export function enjambresDeNPC(bases: { efecto: string; descripcion: string }[],
   return maximoDeUnidades('enjambre', bases.map((b) => ({ efecto: [b.efecto, unidadesDeFicha(b.descripcion, niveles)].filter(Boolean).join(' - '), descripcion: b.descripcion })));
 }
 
+/** Ninja de Yukigakure: su clan o apellido es Hyōten, o su ficha lleva una técnica del árbol. */
+const esHyoten = (nombre: string, ficha: unknown) =>
+  /\bhyoten\b/.test(apellido(`${nombre} ${cadena((ficha as { clan?: unknown } | null | undefined)?.clan)}`)) || /\bHYOT\d{3}[BRE]\b/.test(JSON.stringify(ficha ?? {}));
+
 export async function basesDeNPC(
   nombre: string,
   ficha: unknown,
@@ -174,8 +178,12 @@ export async function basesDeNPC(
   rutaDocs: string,
 ): Promise<{ id: string; nombre: string; efecto: string; pasiva: boolean; descripcion: string }[]> {
   const documento = await clanDeNPC(nombre, ficha, rutaDocs);
-  if (!documento) return [];
-  const base = tecnicasDe(`${documento}.md`, await leerDoc(rutaDocs, `${documento}.md`)).find((t) => /Jutsu base/i.test(t.lugar));
+  // Yukigakure (Hyōten) no tiene documento de clan: su jutsu base está en tecnicas-npc.md (Ivan, 22-12-2026).
+  const base = documento
+    ? tecnicasDe(`${documento}.md`, await leerDoc(rutaDocs, `${documento}.md`)).find((t) => /Jutsu base/i.test(t.lugar))
+    : esHyoten(nombre, ficha)
+      ? (await tecnicasSoloNPC(rutaDocs)).get('HYOT101B')
+      : undefined;
   if (!base) return [];
   const op = opcionTecnica(base);
   const pasiva = /\(Pasiva\b/.test(base.texto.split(/\r?\n/)[0] ?? '');
