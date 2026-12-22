@@ -15,14 +15,16 @@ import { espacio, fuentes, radio } from '@/theme';
  * tu Vida, Chakra, acciones, defensas, cooldowns y efectos, los de tus aliados y lo
  * que se ve de los rivales.
  */
-export function PanelCombate({ combate }: { combate: Datos }) {
+export function PanelCombate({ combate, onDecidir, decidirBloqueado }: { combate: Datos; onDecidir?: () => void; decidirBloqueado?: boolean }) {
   const { paleta, texto } = useTema();
   const [abierto, setAbierto] = useState(false);
   const [moviendo, setMoviendo] = useState(false);
+  const atrapado = !!combate.mapa?.tu?.liberable;
   const yo = combate.luchadores.find((l) => l.bando === 'pj');
   const resumen = [
     `Combate · turno ${combate.turno}`,
     yo?.acciones ? `${yo.acciones.max - yo.acciones.usadas} de ${yo.acciones.max} acciones${yo.acciones.extra ? ' (¡crítico!)' : ''}` : null,
+    yo?.movimiento ? `${yo.movimiento.max - yo.movimiento.usadas} de movimiento` : null,
     combate.contraTi.length ? `${combate.contraTi.length} ataque${combate.contraTi.length > 1 ? 's' : ''} contra ti` : null,
   ]
     .filter(Boolean)
@@ -42,6 +44,7 @@ export function PanelCombate({ combate }: { combate: Datos }) {
       </Pressable>
       {abierto ? (
         <ScrollView style={styles.cuerpo} contentContainerStyle={{ gap: espacio.m, paddingBottom: espacio.m }}>
+          {onDecidir ? <Boton titulo={combate.plan ? 'Cambiar lo que haces este turno' : 'Decidir tu turno'} bloqueado={decidirBloqueado} motivoBloqueo={decidirBloqueado ? 'El narrador está contestando.' : undefined} onPress={onDecidir} /> : null}
           {combate.contraTi.length ? (
             <Bloque titulo="Te viene encima">
               {combate.contraTi.map((a) => (
@@ -54,7 +57,7 @@ export function PanelCombate({ combate }: { combate: Datos }) {
           {combate.mapa ? (
             <>
               <MapaCombate mapa={combate.mapa} />
-              {combate.mapa.tu ? <Boton titulo="Moverte en el mapa" variante="secundario" onPress={() => setMoviendo(true)} /> : null}
+              {atrapado ? <Boton titulo="A dónde ir si te liberas" variante="secundario" onPress={() => setMoviendo(true)} /> : null}
               <MoverPJ mapa={combate.mapa} visible={moviendo} onCerrar={() => setMoviendo(false)} />
             </>
           ) : null}
@@ -102,6 +105,7 @@ function Luchador({ l }: { l: LuchadorPanel }) {
       <Text style={[texto.suave, l.fuera ? { color: paleta.error } : null]}>
         {l.aspecto}
         {l.acciones ? ` · acciones ${l.acciones.usadas}/${l.acciones.max}${l.acciones.extra ? ' (una más por el crítico de iniciativa)' : ''}` : ''}
+        {l.movimiento ? ` · movimiento ${l.movimiento.usadas}/${l.movimiento.max}` : ''}
       </Text>
       {lineas.map((x) => (
         <Text key={x} style={texto.suave}>

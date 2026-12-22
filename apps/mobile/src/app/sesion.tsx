@@ -5,6 +5,7 @@ import { useEstadoPartida, useIniciarSesion } from '@/api/consultas';
 import { Boton } from '@/components/boton';
 import { CabeceraSesion, PieSesion } from '@/components/cabecera-sesion';
 import { Chat } from '@/components/chat';
+import { GuiaTurno, useGuiaTurno } from '@/components/guia-turno';
 import { PanelCombate } from '@/components/panel-combate';
 import { useTema } from '@/components/tema';
 import { espacio } from '@/theme';
@@ -18,6 +19,7 @@ export default function Sesion() {
   const { paleta, texto } = useTema();
   const iniciar = useIniciarSesion();
   const pedido = useRef(false);
+  const guia = useGuiaTurno('SESION', estado?.combate ?? null);
 
   // Al entrar, el narrador abre la escena solo (una vez por entrada). Se pide también con
   // misión en curso: el servidor no hace nada salvo si la apertura anterior falló a medias.
@@ -30,7 +32,8 @@ export default function Sesion() {
   return (
     <View style={styles.contenedor}>
       <CabeceraSesion estado={estado} />
-      {estado?.combate ? <PanelCombate combate={estado.combate} /> : null}
+      {estado?.combate ? <PanelCombate combate={estado.combate} onDecidir={guia.abrir} decidirBloqueado={guia.ocupado} /> : null}
+      {estado?.combate && guia.abierta ? <GuiaTurno key={guia.clave} combate={estado.combate} onCerrar={guia.cerrar} /> : null}
       {iniciar.isPending ? (
         <View style={styles.aviso}>
           <ActivityIndicator color={paleta.acento} />

@@ -2,6 +2,7 @@
 import type { Suelo } from "./suelos.js";
 import type { Mapa, Punto } from "./posiciones.js";
 import type { Trampa } from "./trampas.js";
+import type { PlanPJ } from "./plan.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -31,7 +32,11 @@ export interface TecnicaLanzada {
   salvoCono?: number;
   frente?: { x: number; y: number };
   /** Técnicas de área: dónde cae (lo dice el narrador con `centro`). */
-  centro?: { x: number; y: number };
+  centro?: Punto;
+  /** En línea recta: de dónde salió y a qué punto va (trayectoria.ts; Ivan, 22-12-2026). */
+  tiro?: { desde: Punto; hacia: Punto };
+  /** En quién se ha parado ya el proyectil. */
+  parado?: string;
   nombre: string;
   /** Naturaleza: «Katon», «Taijutsu», «Yang»… */
   naturaleza: string;
@@ -55,6 +60,9 @@ export interface TecnicaLanzada {
   golpesDados?: Record<string, number>;
   /** A quiénes ha llegado ya al cuerpo algún golpe de este lanzamiento. */
   golpeados?: string[];
+  /** Kōtei No Ikari (aldea.ts): a quiénes ha atravesado y quiénes la han evitado. */
+  atravesados?: string[];
+  libres?: string[];
   /** Va con armas: empuñadas o arrojadas (armas.ts). */
   arma?: ModoArma;
   /** Alguna de sus armas se clava aunque no haga Sangrado (senbon, flechas). */
@@ -218,8 +226,8 @@ export interface Participante {
   visionEscena?: Visibilidad[];
   /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
   sorpresa?: { de: string; valor: number };
-  /** Clones ilusorios del Bunshin No Jutsu (clones.ts): solo cuántos quedan. */
-  clones?: { tecnica: string; cantidad: number; confusion?: number };
+  /** Clones del Bunshin No Jutsu, o el de barro (clones.ts): solo cuántos quedan. `barro`: el daño al deshacerse. */
+  clones?: { tecnica: string; cantidad: number; confusion?: number; barro?: TecnicaLanzada };
   /** Puntos de visión del Byakugan gastados en búsquedas adicionales este turno. */
   busquedasExtra?: { turno: number; usadas: number };
   /** Lo que su jutsu base le deja ver sin dōjutsu (Iburi, Kemukan: el humo). */
@@ -236,6 +244,12 @@ export interface Participante {
   sumergido?: boolean;
   /** Segundos que se ha movido este turno (como mucho 3). */
   segundosMovidos?: number;
+  /** Segundos de movimiento que pierde este turno por una inmovilización breve (aldea.ts). */
+  segundosPerdidos?: number;
+  /** Koukiaru Taiyou: la llamarada que repite cada turno y cuántas le quedan (aldea.ts). */
+  llamaradas?: { tecnica: TecnicaLanzada; quedan: number };
+  /** Acciones de movimiento gastadas este turno en esquivar, bloquear o chocar (plan.ts; Ivan, 22-12-2026). */
+  defendidos?: number;
   /** Metros que ha recorrido este turno (Tai Atari, JINS002R: sprint previo de 15 m). */
   metrosMovidos?: number;
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
@@ -307,7 +321,11 @@ export interface Combate {
   /** Lo que el jugador ha movido a su PJ desde el mapa este turno (el narrador lo recibe hecho). */
   movidoPJ?: string[];
   /** A dónde quiere ir el PJ si se libera este turno (lo elige en el mapa estando atrapado; Ivan, 20-12-2026). */
-  destinoPJ?: { x: number; y: number };
+  destinoPJ?: Punto;
+  /** Lo que el jugador ha elegido en las ventanas del turno (plan.ts; Ivan, 22-12-2026). */
+  planPJ?: PlanPJ;
+  /** Último número de ataque dado. */
+  ultimoAtaque?: number;
   /** Trampas puestas en el escenario (trampas.ts). */
   trampas?: Trampa[];
 }
@@ -361,6 +379,10 @@ export interface Escena {
 
 /** Un ataque lanzado contra alguien que todavía no se ha enfrentado con su reacción. */
 export interface Pendiente {
+  /** Número del ataque en el combate, para reaccionar a él desde la app (plan.ts). */
+  id?: number;
+  /** Quién ha gastado ya movimiento en defenderse de él (varios golpes, una sola vez). */
+  defendidoPor?: string[];
   atacante: string;
   tecnica: TecnicaLanzada;
   /** Respuesta del narrador en la que se declaró. */
@@ -369,6 +391,8 @@ export interface Pendiente {
   oculto?: true;
   /** Contra quién se ha resuelto ya (una técnica de área, contra varios). */
   resueltoContra: string[];
+  /** Quienes han cruzado su línea o su zona al moverse (trayectoria.ts): también va contra ellos. */
+  cruzan?: string[];
 }
 
 /** Lo maneja el jugador: el PJ y sus invocaciones (el resto lo decide el narrador). */

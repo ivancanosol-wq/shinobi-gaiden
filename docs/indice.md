@@ -96,7 +96,7 @@ Las normas están ordenadas en 7 partes, siguiendo el camino del jugador, más d
 12. Elementos (cómo se consiguen, ventaja elemental, macro-efectos)
 
 **Parte 5: Combate**
-13. Combate: turno (iniciativa, 3 acciones y un Hide, respiración), inconsciencia y muerte (nada automático), niveles de jutsu, técnicas básicas, Entablar Taijutsu, Sigilo y Hide, 13.7 Choque, 13.8 Ventajas y comparativas, 13.9 Grupos, 13.10 Después del combate (recuperación de Vida y Chakra, heridas y tratamientos, huir y rendirse)
+13. Combate: turno (iniciativa, 3 acciones, 3 de movimiento y un Hide, respiración), inconsciencia y muerte (nada automático), niveles de jutsu, técnicas básicas, Entablar Taijutsu, Sigilo y Hide, 13.7 Choque, 13.8 Ventajas y comparativas, 13.9 Grupos, 13.10 Después del combate (recuperación de Vida y Chakra, heridas y tratamientos, huir y rendirse)
 14. Efectos y estadísticas de cuerpo en combate; glosario de efectos de las técnicas
 
 **Parte 6: Objetos y Tienda**
@@ -248,6 +248,10 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 13 de diciembre (prompt del narrador):** primero cómo narrar (normas 1.10 y 1.11); la sección 4 solo al empezar una escena; la tabla de orígenes (5.4) con `leer_norma`; los últimos 20 mensajes en vez de 40 (normas 1.2).
 
 **Decisión del 13 de diciembre (narrador):** el ritmo lo marca el jugador (normas 1.11 y `normas-jugador.md` 1): cada respuesta se para en el primer momento en que el PJ puede reaccionar, conversaciones intercambio a intercambio, el tiempo no avanza solo, nunca se narra ni se decide por el PJ, largo según el momento y una sola narración por respuesta.
+
+**Decisión del 22 de diciembre (motor, trepar y subirse a las cosas):** los obstáculos no se atraviesan: se trepan contando los metros de subida y bajada o se rodean, lo más corto, y uno se queda encima o agarrado a la pared; la altura cuenta en distancias y línea de tiro (normas 13.11).
+
+**Decisión del 22 de diciembre (acciones y ventanas del turno):** 3 acciones por turno y 3 de movimiento aparte, que se gastan en moverse, esquivar y bloquear; bloquear gasta una de cada y chocar, solo 1 acción (normas 13.1); Kawamawari no gasta, salvo contra áreas, donde no vale; la app guía cada turno con ventanas (reacciones, movimiento y técnicas, con su dirección en el mapa); se apunta a un punto, el proyectil va contra todo el que esté en su línea y quien atraviesa un área en línea recta recibe su daño (normas 13.11); el motor comprueba lo elegido (normas 13.11 y «Guía: combate»).
 
 **Decisión del 19 de diciembre (motor, escenario y posiciones):** al empezar el combate Claude coloca a todos en un plano en metros con el terreno que tiene números (obstáculos, agua, sombras del sol y de los cuerpos, cuevas); moverse, Velocidad/2 metros por segundo, hasta 3 segundos por turno; el motor saca distancias, Rango (Kagemane hasta la sombra del objetivo, Kōrin), cuerpo a cuerpo a 2 metros, espalda, Empuje y vuelo (normas 13.11).
 
