@@ -275,6 +275,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 21 de diciembre (Chi No Meiyaku / Kuroyuketsu):** por el motor (normas 20): drenaje y Vida por Sangrado; sello de sangre tras un turno de concentración, hasta curar el Sangrado.
 **Decisión del 21 de diciembre (Empuje):** contra algo sólido se para y hace de daño los metros que faltaban (normas 14).
 
+**Decisión del 22 de diciembre (salamandra, tortuga y mono):** nueve técnicas por el motor (normas 20): armas de veneno forjadas, Enjō ciega con un 20 en 1d20, Tsume, Hadae y las líneas «Daño:» simples.
 **Decisión del 21 de diciembre (Gamaguchi Shibari):** por el motor (normas 20): carne de 10 m que daña, frena y encierra al cuarto turno; se rompe con ofensivas.
 
 **Decisión del 20 de diciembre (mapa del combate):** el panel de combate enseña el mapa (sin los rivales ocultos) y el jugador mueve a su PJ tocándolo, dentro de su alcance del turno; Claude lo recibe ya hecho (normas 13.11).
