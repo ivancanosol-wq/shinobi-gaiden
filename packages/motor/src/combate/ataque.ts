@@ -23,6 +23,9 @@ import { conHadae, golpeDePactos } from "./pactos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desmayadoPorToxina, encenderBabas, gastarClon, motivoClones, moverBaba } from "./babas.js";
+import { atacarMurcielago, ataqueDeBandada, chuparSangre, objetivoMurcielago } from "./murcielagos.js";
+import { atraparConGatos, moverCascabeles, SHURYO } from "./cascabeles.js";
+import { atraviesaAlFantasma } from "./oso-fantasma.js";
 import { babosaPara } from "./babosas.js";
 import { atacarClon, objetivoClon } from "./clones.js";
 import { UNOS_SEGUNDOS, alAtravesar } from "./aldea.js";
@@ -285,7 +288,7 @@ export function liberar(p: Participante): boolean {
   quitarTorpeza(p);
   const antes = p.efectos.length;
   delete p.enSombraDe;
-  p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización" && e.nombre !== "Abrazo");
+  p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización" && e.nombre !== "Abrazo" && e.origen !== SHURYO);
   p.atrapado = 0;
   return p.efectos.length < antes;
 }
@@ -311,6 +314,12 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
   if (hadae) {
     daño = hadae.daño;
     if (hadae.inmune) efectos = [];
+  }
+  // Kuma Kutsemono (INOS102E): a un espíritu no le afectan (oso-fantasma.ts).
+  const fantasma = !!t && atraviesaAlFantasma(p, t);
+  if (fantasma) {
+    daño = 0;
+    efectos = [];
   }
   // Kame Koukaku (INTO301E): el caparazón reduce cada golpe, más por la espalda (posiciones.ts).
   if (t && daño > 0) daño = Math.max(0, daño - caparazon(p, espalda));
@@ -420,7 +429,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
     ...(dado !== undefined ? { dado } : {}),
     ...(critico ? { critico } : {}),
-    ...(manta || amortiguado || babosa || lobo || yamata || hadae?.frase ? { manta: [hadae?.frase, amortiguado, manta, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
+    ...(manta || amortiguado || babosa || lobo || yamata || fantasma || hadae?.frase ? { manta: [fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
   };
 }
 
@@ -515,6 +524,9 @@ function resolverConReaccion(
   // Las serpientes de Hachi Hebi: objetivo «serpiente de X».
   const serpiente = objetivoSerpiente(c, nombreObjetivo);
   if (serpiente) return atacarSerpiente(c, nombreAtacante, serpiente, opciones);
+  // Los murciélagos de Yogyuu: objetivo «murciélago de X».
+  const murcielago = objetivoMurcielago(c, nombreObjetivo);
+  if (murcielago) return atacarMurcielago(c, nombreAtacante, murcielago, opciones);
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
   if (!a || !o) return resolverUltima(c, nombreAtacante, nombreObjetivo, defensa);
@@ -559,6 +571,8 @@ function resolverConReaccion(
   if (sinClones && defensa !== "fuera_de_alcance") return { motivo: sinClones };
   // Hachi Hebi y Yamata: cuántas serpientes, o con qué ataque, van a este.
   if (p && (p.tecnica.manada || p.tecnica.id === "INSE203E")) return conCabezas(p, a, o, opciones.forma, defensa, () => conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa)));
+  // Yogyuu: los murciélagos lo intentan hasta que uno muerde.
+  if (p?.tecnica.bandada) return conPendiente(c, a, o, opciones, () => ataqueDeBandada(c, a, o, p.tecnica, opciones.forma, defensa, (d) => resolverUltima(c, nombreAtacante, nombreObjetivo, d)));
   if (p?.tecnica.tiro?.cono && defensa !== "fuera_de_alcance") return resolverCono(c, a, o, p, defensa, opciones);
   const r = conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
   // Se para en quien le da o lo para; si lo esquivan, sigue su trayectoria.
@@ -793,6 +807,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   t.centro = { ...punto };
   if (suelo) moverSuelo(c, p, t, punto);
   moverBaba(c, p, t, punto);
+  moverCascabeles(c, p, t, punto);
   const dentro = c.participantes.filter((x) => x !== p && x.pos && !x.escapado && distanciaEntre(punto, x.pos) <= radio + 0.05).map((x) => x.nombre);
   return { resumen: `${t.nombre} cae en (${punto.x}, ${punto.y}), ${radio} m de Radio: dentro ${dentro.length ? dentro.join(", ") : "nadie"}.` };
 }
@@ -876,7 +891,10 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const sapo = caerSapo(atq, obj, r);
   // Iryo Kage Bushin: el clon que toca se deshace.
   const clon = gastarClon(atq, obj, t, defensa, r);
-  const extra = [muertos, sangre, veneno, aceite, pactos, sapo, clon].filter(Boolean).join(" ");
+  // Kyūketsu Kōmori y Ninpō: Shuryō.
+  const chupa = chuparSangre(c, atq, obj, t, r, perdida);
+  const gatos = atraparConGatos(atq, obj, t, defensa, r);
+  const extra = [muertos, sangre, veneno, aceite, pactos, sapo, clon, chupa, gatos].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }

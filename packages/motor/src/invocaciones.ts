@@ -203,6 +203,9 @@ export interface DatosInvocacion {
   arboles: string[];
   /** Su ficha tiene el Abrazo (Hebi Hime): agarra, muerde y asfixia. */
   abrazo?: boolean;
+  /** Espíritu (Kuma Kutsemono, oso-fantasma.ts): su otro ataque y a qué es inmune. */
+  mordisco?: EfectoCalculado[];
+  fantasma?: true;
 }
 
 export interface InvocacionCalculada {

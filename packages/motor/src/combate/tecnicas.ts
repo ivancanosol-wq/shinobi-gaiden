@@ -7,6 +7,9 @@ import { cubrirDeVeneno } from "./venenos.js";
 import { cargarBolas } from "./aceite.js";
 import { crearClones } from "./clones.js";
 import { apuntarLimpieza, crearBaba } from "./babas.js";
+import { ponerCascabeles } from "./cascabeles.js";
+import { soltarMurcielagos } from "./murcielagos.js";
+import { invocarOsoFantasma } from "./oso-fantasma.js";
 import { prepararLlamaradas, sacudirBarreras } from "./aldea.js";
 import { usarForja } from "./pactos.js";
 import { cargarVeneno, prepararSerpientes } from "./sapos-serpientes.js";
@@ -257,6 +260,9 @@ export function registrarTecnica(
     ...cargarBolas(t),
     ...sacudirBarreras(opciones.combate, p, t),
     ...cargarVeneno(p, t),
+    ...soltarMurcielagos(p, t),
+    ...ponerCascabeles(opciones.combate, p, t),
+    ...invocarOsoFantasma(opciones.combate, p, t),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).

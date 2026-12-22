@@ -21,16 +21,17 @@
  *   inadvertido.
  */
 import type { Aleatorio } from "../dados.js";
-import type { Combate, Participante } from "./base.js";
+import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { ACCIONES, accionesMaximas } from "./acciones.js";
 import { recibir } from "./ataque.js";
+import { saltanGatos } from "./cascabeles.js";
 import { tiradaSigilo } from "./comparativas.js";
 import { buscarParticipante, delBandoPJ } from "./preparar.js";
 import { asentar, encimaDe } from "./ruta.js";
 import { distanciaEntre, distanciaPlana, type Punto } from "./posiciones.js";
 import { formulaDe } from "./tecnicas.js";
 
-export type CargaTrampa = "kit" | "tetsubishi" | "tecnica";
+export type CargaTrampa = "kit" | "tetsubishi" | "tecnica" | "gatos";
 export interface Trampa {
   id: number;
   dueño: string;
@@ -43,6 +44,8 @@ export interface Trampa {
   carga: CargaTrampa;
   /** Lo que lleva: el objeto o la técnica que lanza al saltar. */
   lleva?: string;
+  /** Ninpō: Shuryō: el ataque de los gatos, ya calculado (cascabeles.ts). */
+  tecnica?: TecnicaLanzada;
   activacion: "pisar" | "distancia";
   sigilo: number;
   /** La ha visto alguien del otro bando: ya no sorprende. */
@@ -130,10 +133,13 @@ function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar
   } else if (alPisar && vista) {
     // La ve antes de pisarla: no salta y queda a la vista (pisarTrampas lo para fuera).
   } else {
-    if (dueño) dueño.trampaDisparada = t.id;
+    const gatos = t.carga === "gatos" && !!dueño;
+    if (gatos) saltanGatos(c, t, dueño);
+    else if (dueño) dueño.trampaDisparada = t.id;
     // Golpe inadvertido (13.6): resta la diferencia de las tiradas a su Esquiva.
     if (!vista && dueño) v.sorpresa = { de: dueño.nombre, valor: Math.max(1, tirada.oculto - tirada.busca) };
-    partes.push(`Salta: lanza ${t.lleva} de ${t.dueño} contra ${v.nombre} (usar_tecnica o tecnica_npc; no gasta acción) y resuélvelo con resolver_ataque${vista ? "" : `; no lo vio venir: −${v.sorpresa?.valor ?? 0} a su Esquiva`}.`);
+    if (gatos) partes.push(`Saltan los gatos sobre ${v.nombre}: resuélvelo con resolver_ataque (atacante ${t.dueño}, tecnica «${t.tecnica!.id}»); no lo vio venir: −${v.sorpresa?.valor ?? 0} a su Esquiva.`);
+    else partes.push(`Salta: lanza ${t.lleva} de ${t.dueño} contra ${v.nombre} (usar_tecnica o tecnica_npc; no gasta acción) y resuélvelo con resolver_ataque${vista ? "" : `; no lo vio venir: −${v.sorpresa?.valor ?? 0} a su Esquiva`}.`);
     c.trampas = (c.trampas ?? []).filter((x) => x !== t);
   }
   if (vista) t.vista = true;

@@ -88,6 +88,10 @@ export interface TecnicaLanzada {
   enjambres?: number;
   /** Hachi Hebi (sapos-serpientes.ts): el daño de cada serpiente, las que hay y las que aún puede mandar este turno. */
   manada?: { cada: number; hay: number; quedan: number };
+  /** Yogyuu (murcielagos.ts): intentos que quedan este turno y a quién ha mordido ya uno. */
+  bandada?: { intentos: number; mordidos: string[] };
+  /** Sale de una trampa (Shuryō, cascabeles.ts): ya está encima; ni Rango ni obstáculos. */
+  suelta?: true;
 }
 
 /** Una de las líneas de un cono de varios proyectiles (trayectoria.ts; Ivan, 22-12-2026). */
@@ -253,6 +257,8 @@ export interface Participante {
   sorpresa?: { de: string; valor: number };
   /** Clones del Bunshin No Jutsu, o el de barro (clones.ts): solo cuántos quedan. `barro`: el daño al deshacerse. */
   clones?: { tecnica: string; cantidad: number; confusion?: number; barro?: TecnicaLanzada; corrosivo?: true };
+  /** Yogyuu: los murciélagos que le quedan y sus turnos (murcielagos.ts). */
+  bandada?: { tecnica: TecnicaLanzada; hay: number; turnos: number };
   /** Turno en que ha lanzado un Suiton o un Fuuton (limpian la baba corrosiva, babas.ts). */
   limpia?: number;
   /** Puntos de visión del Byakugan gastados en búsquedas adicionales este turno. */

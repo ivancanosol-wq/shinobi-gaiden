@@ -97,16 +97,18 @@ export function invocar(
  * gasta una acción del invocador y queda lista para resolver_ataque. No es un
  * jutsu: sin cooldown ni Chakra.
  */
-export function golpeDeInvocacion(c: Combate, nombre: string): { resumen: string } | { motivo: string } {
+export function golpeDeInvocacion(c: Combate, nombre: string, ataque: "golpe" | "mordisco" = "golpe"): { resumen: string } | { motivo: string } {
   const p = buscarParticipante(c, nombre);
   if (!p?.invocacion) return { motivo: `«${nombre}» no es una invocación del combate.` };
-  if (!p.invocacion.golpe?.length) return { motivo: `${p.nombre} lucha con su ficha: sus ataques son sus técnicas (tecnica_npc).` };
+  const golpe = p.invocacion[ataque];
+  if (ataque === "mordisco" && !golpe) return { motivo: `${p.nombre} no tiene un mordisco aparte: usa «atacar».` };
+  if (!golpe?.length) return { motivo: `${p.nombre} lucha con su ficha: sus ataques son sus técnicas (tecnica_npc).` };
   const inm = motivoInmovilizado(p);
   if (inm) return { motivo: inm };
   const m = gastarAccion(quienGasta(c, p));
   if (m) return { motivo: m };
-  p.ultima = { id: `GOLPE:${p.invocacion.familia}`, nombre: `Golpe de ${p.nombre}`, naturaleza: "Taijutsu", nivel: 1, efectos: p.invocacion.golpe.map((e) => ({ ...e })) };
-  const txt = p.invocacion.golpe.map((e) => `${e.valor} ${e.tipo}`).join(", ");
+  p.ultima = { id: `GOLPE:${p.invocacion.familia}`, nombre: `${ataque === "mordisco" ? "Mordisco" : "Golpe"} de ${p.nombre}`, naturaleza: "Taijutsu", nivel: 1, efectos: golpe.map((e) => ({ ...e })) };
+  const txt = golpe.map((e) => `${e.valor} ${e.tipo}`).join(", ");
   return { resumen: `${p.nombre} ataca: ${txt}. Resuélvelo con resolver_ataque.` };
 }
 
