@@ -6,6 +6,8 @@ import {
   ataquesContraPJ,
   atar,
   buscarParticipante,
+  cambiarEscena,
+  caminoDeSombra,
   colocarTrampa,
   costeDeAtar,
   detonarClavada,
@@ -24,6 +26,7 @@ import {
   registrarTecnica,
   resolverAtaque,
   sigiloDelHumo,
+  sombrasDeHilos,
   tirarDelHilo,
   usosDeClavada,
   type Combate,
@@ -313,6 +316,43 @@ describe("trampas con hilo tendido", () => {
     expect(mover(c, "Sora", { punto: { x: 0, y: 8 }, segundos: 1 }, dados(19, 2))).toEqual({ resumen: expect.not.stringContaining("hilo") });
     expect(mover(c, "Ren", { punto: { x: 6, y: 8 }, segundos: 1 }, dados(19, 2))).toEqual({ resumen: expect.not.stringContaining("hilo") });
     expect(panelCombate(c).mapa!.trampas).toMatchObject([{ tuya: true, hilo: { desde: { x: -4 } } }]);
+  });
+  it("el hilo suma [MINTx1] de Sigilo salvo donde se ve su sombra, y un Nara avanza por ella (Ivan, 22-12-2026)", () => {
+    const cruzar = (sol: boolean, toldo = false) => {
+      const c = campo({ Ren: [0, 13] });
+      if (sol) cambiarEscena(c, { momento: "dia" });
+      prepararEscenario(c, { elementos: toldo ? [{ nombre: "Toldo", tipo: "sombra", x: 0, y: 10, radio: 2 }] : [], ...(sol ? { sol: "oeste" as const } : {}) });
+      conHilo(c);
+      const base = c.trampas![0]!.sigilo;
+      // Empate en el dado, más la diferencia justa: solo lo ve si el hilo ha perdido su Sigilo.
+      en(c, "Ren").cuerpoActual.sigilo = base + 1;
+      return { c, resumen: (mover(c, "Ren", { punto: { x: 0, y: 8 }, segundos: 1 }, dados(10, 10)) as { resumen: string }).resumen };
+    };
+    expect(cruzar(true).resumen).toMatch(/sin que salte; lo delataba su sombra/);
+    expect(cruzar(false).resumen).toMatch(/cruza el hilo/);
+    // A la sombra de un toldo, la del hilo no se ve.
+    expect(cruzar(true, true).resumen).toMatch(/cruza el hilo/);
+
+    // El hilo va de x = -4 a 4: por su sombra se avanza gratis esos 8 m.
+    const c = campo({ Ren: [6, 10] });
+    cambiarEscena(c, { momento: "dia" });
+    prepararEscenario(c, { posiciones: [{ nombre: "Kenta", x: -6, y: 10 }], elementos: [], sol: "sur" });
+    const sin = caminoDeSombra(c, en(c, "Kenta"), en(c, "Ren"))!;
+    conHilo(c);
+    const con = caminoDeSombra(c, en(c, "Kenta"), en(c, "Ren"))!;
+    expect(sin.metros - con.metros).toBeCloseTo(8, 0);
+    expect(con.por).toEqual([expect.stringMatching(/hilo/)]);
+    // En el mapa del jugador no sale la sombra de un hilo rival que no ha visto.
+    const antes = panelCombate(c).mapa!.sombras.length;
+    c.trampas![0]!.dueño = "Ren";
+    expect(panelCombate(c).mapa!.sombras).toHaveLength(antes - 1);
+    c.trampas![0]!.vista = true;
+    expect(panelCombate(c).mapa!.sombras).toHaveLength(antes);
+    // El que une un arma clavada con la mano de su dueño, también; de noche, ninguno.
+    c.clavadas = [{ id: 1, desde: 1, nombre: "Kunai con Hilo metálico", de: "Kenta", x: 0, y: 14 }];
+    expect(sombrasDeHilos(c).map((s) => s.de)).toEqual([expect.stringMatching(/^hilo de /), "hilo de Kunai con Hilo metálico de Kenta"]);
+    cambiarEscena(c, { momento: "noche" });
+    expect(sombrasDeHilos(c)).toEqual([]);
   });
   it("con un arma la lanza el narrador, como las demás trampas; el hilo no mide más de [MDESx5]", () => {
     const c = campo({ Ren: [0, 13] });

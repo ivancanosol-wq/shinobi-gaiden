@@ -49,6 +49,7 @@ import { motivoInmovilizado, abrazoDe, buscarParticipante, delBandoPJ, normal, v
 import { ajustarEscena } from "./medidores.js";
 import { movimientosLibres } from "./plan.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
+import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
@@ -128,16 +129,22 @@ export interface SombraSol {
   cuerpo?: string;
 }
 
-/** Las sombras que echan obstáculos y cuerpos con el sol (de día, como su altura; al amanecer y al anochecer, el triple). */
-export function sombrasDelSol(c: Combate): SombraSol[] {
+/** Hacia dónde cae la sombra de algo de 1 m de alto y cuánto mide; null si no hay sol. */
+export function direccionDeSombra(c: Combate): Punto | null {
   const m = c.escena?.momento;
   const sol = c.mapa?.sol;
-  if (!sol || !m || m === "noche" || m === "sin_cielo") return [];
+  if (!sol || !m || m === "noche" || m === "sin_cielo") return null;
   const por = m === "dia" ? 1 : 3;
-  const d = SOL[sol];
+  return { x: -SOL[sol].x * por, y: -SOL[sol].y * por };
+}
+
+/** Las sombras que echan obstáculos y cuerpos con el sol (de día, como su altura; al amanecer y al anochecer, el triple). */
+export function sombrasDelSol(c: Combate): SombraSol[] {
+  const d = direccionDeSombra(c);
+  if (!d) return [];
   const sombra = (de: string, x: number, y: number, ancho: number, altura: number, cuerpo?: string, z?: number): SombraSol => {
-    const largo = ancho + altura * por;
-    return { de, desde: { x, y, ...(z ? { z } : {}) }, hasta: { x: redondo(x - d.x * largo), y: redondo(y - d.y * largo) }, ancho, ...(cuerpo ? { cuerpo } : {}) };
+    const cae = (k: number) => k * altura + Math.sign(k) * ancho;
+    return { de, desde: { x, y, ...(z ? { z } : {}) }, hasta: { x: redondo(x + cae(d.x)), y: redondo(y + cae(d.y)) }, ancho, ...(cuerpo ? { cuerpo } : {}) };
   };
   const deObstaculos = (c.mapa?.elementos ?? [])
     .filter((e) => e.tipo === "obstaculo" && (e.altura ?? 0) > 0 && !enCueva(c, e))
@@ -159,23 +166,6 @@ export function sombraEn(c: Combate, p: Punto, sinLaDe?: string): string | null 
 /** Dentro de una sombra del terreno (marcada o de un obstáculo), sin contar la de los cuerpos. */
 export const enSombraDelTerreno = (c: Combate, p: Punto): boolean =>
   (c.mapa?.elementos ?? []).some((e) => e.tipo === "sombra" && dentroDe(p, e)) || sombrasDelSol(c).some((s) => !s.cuerpo && aSegmento(p, s.desde, s.hasta) <= s.ancho);
-
-/** Kagemane: la distancia hasta la sombra del objetivo (o sus pies si no tiene). */
-export function distanciaASombra(c: Combate, desde: Punto, obj: Participante): number | null {
-  if (!obj.pos) return null;
-  const s = sombrasDelSol(c).find((x) => x.cuerpo === obj.nombre);
-  return redondo(s ? Math.max(0, aSegmento(desde, s.desde, s.hasta) - s.ancho) : distanciaEntre(desde, obj.pos));
-}
-
-/** El punto de la sombra del objetivo más cercano (o sus pies si no tiene). */
-export function extremoDeSombra(c: Combate, desde: Punto, obj: Participante): Punto {
-  const s = sombrasDelSol(c).find((x) => x.cuerpo === obj.nombre);
-  if (!s) return obj.pos!;
-  const v = { x: s.hasta.x - s.desde.x, y: s.hasta.y - s.desde.y };
-  const l = v.x * v.x + v.y * v.y;
-  const k = l ? Math.max(0, Math.min(1, ((desde.x - s.desde.x) * v.x + (desde.y - s.desde.y) * v.y) / l)) : 0;
-  return { x: s.desde.x + v.x * k, y: s.desde.y + v.y * k };
-}
 
 /** El obstáculo que corta la línea recta entre dos puntos (sin contar el que tenga a uno de ellos dentro o encima, ni los que quedan por debajo de la línea). */
 export function obstaculoEntre(c: Combate, a: Punto, b: Punto): ElementoMapa | null {
@@ -301,6 +291,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
       `${e.nombre} (${e.tipo}) en (${e.x}, ${e.y})${e.radio !== undefined ? `, radio ${e.radio}` : ""}${e.ancho !== undefined || e.largo !== undefined ? `, ${e.ancho ?? 1} × ${e.largo ?? 1}` : ""}${e.altura ? `, ${e.altura} m de alto` : ""}`,
   );
   const sombras = (breve ? [] : sombrasDelSol(c)).map((s) => `${s.cuerpo ? "cuerpo de " : ""}${s.de} hasta (${s.hasta.x}, ${s.hasta.y})`);
+  if (!breve) sombras.push(...sombrasDeHilos(c).map((s) => `${s.de} de (${redondo(s.desde.x)}, ${redondo(s.desde.y)}) a (${redondo(s.hasta.x)}, ${redondo(s.hasta.y)})`));
   const trampas = (c.trampas ?? []).map(
     (t) => `n.º ${t.id} ${t.nombre} de ${t.dueño} en (${t.x}, ${t.y}), radio ${t.radio}, ${cuandoSalta(t)}${t.vista ? ", a la vista" : ""}`,
   );
@@ -645,23 +636,10 @@ export const rangoDe = (t: TecnicaLanzada): number => valorDe(t.efectos, /^de (r
 
 export const esCuerpoACuerpo = (t: TecnicaLanzada) => /taijutsu/.test(normal(t.naturaleza)) || t.arma === "empuñada";
 
-/** Kōrin (NARA001R): si el Nara empieza en una sombra, su Rango se suma al del Kagemane y sus derivados. */
-export function rangoKorin(c: Combate, atq: Participante, t: TecnicaLanzada): { valor: number; sombra: string } | null {
-  if (!t.id.startsWith("NARA") || t.id === "NARA001R" || !atq.korin || atq.korin.turno !== c.turno || !atq.pos) return null;
-  const s = sombraEn(c, atq.pos, atq.nombre);
-  return s ? { valor: atq.korin.rango, sombra: s } : null;
-}
-
 /**
- * Metros de más que anda una sombra Nara para rodear un obstáculo (Ivan, 22-12-2026). Si el obstáculo
- * echa sombra, se une a ella y sigue recto: 0. Si no, va por su lado más corto, pegada a él (decisión mía).
+ * Por dónde dobla una sombra Nara al rodear un obstáculo (Ivan, 22-12-2026), o null si sigue recta porque
+ * el obstáculo echa sombra y se une a ella. Va por su lado más corto, pegada a él (decisión de Claude).
  */
-export function rodeoDeSombra(c: Combate, a: Punto, b: Punto, o: ElementoMapa): number {
-  const w = puntoDeRodeo(c, a, b, o);
-  return w ? redondo(Math.max(0, distanciaEntre(a, w) + distanciaEntre(w, b) - distanciaEntre(a, b))) : 0;
-}
-
-/** Por dónde dobla la sombra al rodear un obstáculo, o null si sigue recta. */
 export function puntoDeRodeo(c: Combate, a: Punto, b: Punto, o: ElementoMapa): Punto | null {
   if (sombrasDelSol(c).some((x) => !x.cuerpo && x.de === o.nombre)) return null;
   if ((c.mapa?.elementos ?? []).some((e) => e.tipo === "sombra" && dentroDe(o, e, anchoDe(o)))) return null;
@@ -694,22 +672,23 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   if (esCuerpoACuerpo(t)) {
     return pos.distancia > ALCANCE_CUERPO ? `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).` : null;
   }
-  const korin = rangoKorin(c, atq, t);
-  const r = rangoDe(t) + (korin?.valor ?? 0);
-  // Las sombras Nara van a la sombra del objetivo (Ivan: los cuerpos también tienen sombra).
-  const nara = t.id.startsWith("NARA");
+  // Las sombras Nara van a la sombra del objetivo por las del mapa, y solo gastan Rango fuera de ellas (camino-sombra.ts).
+  const nara = t.id.startsWith("NARA") ? alcanceDeSombra(c, atq, obj, t) : null;
+  const r = nara?.rango ?? rangoDe(t);
   const o = obstaculoEntre(c, atq.pos, obj.pos);
-  // Las sombras Nara no se cortan (Ivan, 22-12-2026): rodean el obstáculo, o se unen a su sombra si la echa y siguen.
-  const rodeo = nara && o ? rodeoDeSombra(c, atq.pos, obj.pos, o) : 0;
   // Un área llega a su centro (`centro`, o el primer objetivo) con su Rango y, desde ahí, a quien pille su Radio.
   const primero = (c.pendientes ?? []).find((p) => p.tecnica === t)?.resueltoContra[0];
   // Con varias áreas, la que le cae más cerca.
   const cerca = t.centros && obj.pos ? [...t.centros].sort((x, y) => distanciaEntre(x, obj.pos!) - distanciaEntre(y, obj.pos!))[0] : undefined;
   const centro = cerca ?? t.centro ?? (primero && primero !== obj.nombre ? buscarParticipante(c, primero)?.pos : null);
-  const hasta = nara ? redondo((distanciaASombra(c, atq.pos, obj) ?? pos.distancia) + rodeo) : t.forma ? (t.forma.atras ? Math.abs(metrosDelante(atq.pos, obj.pos, centro)) : metrosDelante(atq.pos, obj.pos, centro)) : pos.distancia;
+  const hasta = nara ? nara.camino.metros : t.forma ? (t.forma.atras ? Math.abs(metrosDelante(atq.pos, obj.pos, centro)) : metrosDelante(atq.pos, obj.pos, centro)) : pos.distancia;
   const caida = !t.centroUsuario && radioDeArea(t) > 0 && !!centro && distanciaEntre(atq.pos, centro) <= r + 0.05;
   if (r > 0 && hasta > r && !caida && esGolpe(t)) return `${t.nombre} es cuerpo a cuerpo (${r} m) y ${obj.nombre} está a ${hasta} m: primero hay que acercarse (mover).`;
-  if (r > 0 && hasta > r && !caida) return `${t.nombre} no alcanza a ${obj.nombre}: ${nara ? `su sombra está a ${hasta}${rodeo ? ` rodeando ${o!.nombre}` : ""}` : `está a ${hasta}`} metros y su Rango es de ${r}${korin ? ` (con Kōrin desde la ${korin.sombra})` : ""}.`;
+  if (r > 0 && hasta > r && !caida) {
+    const { rodea, por } = nara?.camino ?? { rodea: [], por: [] };
+    const donde = nara ? `su sombra está a ${hasta} metros${por.length ? ` fuera de las sombras, pasando por ${por.join(" y ")}` : ""}${rodea.length ? `, rodeando ${rodea.join(" y ")},` : ""}` : `está a ${hasta} metros`;
+    return `${t.nombre} no alcanza a ${obj.nombre}: ${donde} y su Rango es de ${r}${nara?.korin ? " con Kōrin" : ""}.`;
+  }
   // Kōtei No Ikari «atraviesa personas y obstáculos» (aldea.ts).
   if (o && !nara && !repartoAlAtravesar(t)) return `${t.nombre} no llega a ${obj.nombre}: ${o.nombre} se interpone en la línea.`;
   return null;
@@ -773,8 +752,7 @@ export function apuntarKorin(c: Combate | undefined, p: Participante, t: Tecnica
   // Kagesō (NARA102E): conecta los nodos usando varias veces el Kōrin: sus Rangos se suman ese turno.
   const sigue = (p.especialidades ?? []).includes("NARA102E") && p.korin?.turno === c.turno;
   p.korin = { rango: rangoDe(t) + (sigue ? p.korin!.rango : 0), turno: c.turno };
-  const s = p.pos ? sombraEn(c, p.pos, p.nombre) : null;
-  return [s ? `Kōrin: desde la ${s}, el Kagemane llega ${p.korin.rango} m más este turno.` : `Kōrin: ${p.nombre} no está en ninguna sombra; tiene que empezar en una para alargar el Kagemane.`];
+  return [`Kōrin: el Kagemane llega ${p.korin.rango} m más este turno si empieza en una sombra del mapa o toca una (las mide el motor).`];
 }
 
 /**

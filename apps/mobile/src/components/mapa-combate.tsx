@@ -180,7 +180,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
             y2={Y(s.hasta.y)}
             stroke="#1E1A16"
             strokeOpacity={0.3}
-            strokeWidth={Math.max(s.ancho, 0.3) * 2} // `ancho` es a cada lado, como lo mide el motor
+            strokeWidth={Math.max(s.ancho, 0.12) * 2} // `ancho` es a cada lado, como lo mide el motor
             strokeLinecap="round"
           />
         ))}

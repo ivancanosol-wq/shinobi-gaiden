@@ -15,6 +15,7 @@ import {
   type Combate,
   type Participante,
   type TecnicaLanzada,
+  sombrasDeHilos,
   sombrasDelSol,
   metrosPorSegundo,
   motivoNoSeMueve,
@@ -223,6 +224,13 @@ export interface MapaPanel {
   tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
 }
 
+/** Las trampas que ve el jugador: las de su bando y las descubiertas. */
+const trampaALaVista = (c: Combate, t: NonNullable<Combate["trampas"]>[number]): boolean => {
+  const dueño = buscarParticipante(c, t.dueño);
+  return !!t.vista || (!!dueño && delBandoPJ(c, dueño));
+};
+const hiloALaVista = (c: Combate, id: number): boolean => (c.trampas ?? []).some((t) => t.id === id && trampaALaVista(c, t));
+
 /** La sombra de un Nara hasta alguien, como franjas del mapa (sombras.ts). */
 const sombraEnMapa = (c: Combate, nara: Participante, obj: Participante, t?: TecnicaLanzada): MapaPanel["areas"] =>
   franjasDeSombra(c, nara, obj, t).map((puntos) => ({ nombre: t?.nombre ?? "Kagemane No Jutsu", x: nara.pos!.x, y: nara.pos!.y, radio: 0, rival: !delBandoPJ(c, nara), sombra: true, puntos }));
@@ -378,7 +386,8 @@ function mapaPanel(c: Combate): MapaPanel {
     elementos: m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}) })),
     ...(m.sol ? { sol: m.sol } : {}),
     ...(m.lugar ? { lugar: m.lugar } : {}),
-    sombras: sombrasDelSol(c).map((s) => ({ desde: s.desde, hasta: s.hasta, ancho: s.ancho })),
+    // La sombra de un hilo rival solo sale si ya lo ha visto: si no, el mapa lo delataría.
+    sombras: [...sombrasDelSol(c), ...sombrasDeHilos(c).filter((s) => !s.trampa || hiloALaVista(c, s.trampa))].map((s) => ({ desde: s.desde, hasta: s.hasta, ancho: s.ancho })),
     posiciones: c.participantes
       .filter((p) => p.pos && !p.escapado && (delBandoPJ(c, p) || !p.inadvertido?.posicion))
       .map((p) => ({
@@ -392,7 +401,7 @@ function mapaPanel(c: Combate): MapaPanel {
       })),
     trampas: (c.trampas ?? [])
       .map((t) => ({ t, dueño: buscarParticipante(c, t.dueño) }))
-      .filter(({ t, dueño }) => (dueño && delBandoPJ(c, dueño)) || t.vista)
+      .filter(({ t }) => trampaALaVista(c, t))
       .map(({ t, dueño }) => ({ nombre: t.nombre, x: t.x, y: t.y, radio: t.radio, tuya: !!dueño && delBandoPJ(c, dueño), ...(t.hilo ? { hilo: t.hilo } : {}) })),
     ...(c.clavadas?.length ? { clavadas: c.clavadas.map(({ id, nombre, x, y }) => ({ id, nombre, x, y })) } : {}),
     areas: areasDelMapa(c),

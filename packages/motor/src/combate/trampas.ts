@@ -28,12 +28,13 @@ import type { Aleatorio } from "../dados.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { ACCIONES, accionesMaximas } from "./acciones.js";
 import { recibir } from "./ataque.js";
+import { sombrasDeHilos } from "./camino-sombra.js";
 import { saltanGatos } from "./cascabeles.js";
 import { tiradaSigilo } from "./comparativas.js";
 import { buscarParticipante, delBandoPJ } from "./preparar.js";
 import { asentar, encimaDe } from "./ruta.js";
 import { esBombaDeHumo, esGranada, esSello, explotar, largoDelHilo, soltarHumo } from "./herramientas.js";
-import { ALTURA_CUERPO, distanciaEntre, distanciaPlana, type Punto } from "./posiciones.js";
+import { ALTURA_CUERPO, distanciaEntre, distanciaPlana, enSombraDelTerreno, type Punto } from "./posiciones.js";
 import { formulaDe } from "./tecnicas.js";
 
 export type CargaTrampa = "kit" | "tetsubishi" | "tecnica" | "gatos";
@@ -208,10 +209,13 @@ export function cruzarHilos(c: Combate, v: Participante, ruta: Punto[], rng?: Al
   }
   const saltos: Salto[] = [];
   for (const { t, en } of toca.sort((x, y) => x.tramo - y.tramo || x.k - y.k)) {
-    const tirada = tiradaSigilo(t.sigilo, 0, rng, v.cuerpoActual.sigilo);
+    // El Hilo metálico suma [MINTx1] de Sigilo (objetos.md), salvo donde se ve su sombra (Ivan, 22-12-2026).
+    const seVe = sombrasDeHilos(c).some((s) => s.trampa === t.id) && !enSombraDelTerreno(c, en);
+    const dueño = buscarParticipante(c, t.dueño)!;
+    const tirada = tiradaSigilo(t.sigilo + (seVe ? 0 : formulaDe(dueño, "[MINTx1]")), 0, rng, v.cuerpoActual.sigilo);
     if (tirada.detectada) {
       t.vista = true;
-      saltos.push({ trampa: t, victima: v.nombre, vista: true, tirada, resumen: `${v.nombre} ve el hilo de ${t.nombre} de ${t.dueño} (Sigilo ${tirada.busca} contra ${tirada.oculto}) y lo atraviesa sin que salte.` });
+      saltos.push({ trampa: t, victima: v.nombre, vista: true, tirada, resumen: `${v.nombre} ve el hilo de ${t.nombre} de ${t.dueño} (Sigilo ${tirada.busca} contra ${tirada.oculto}) y lo atraviesa sin que salte${seVe ? "; lo delataba su sombra" : ""}.` });
       continue;
     }
     v.pos = en;

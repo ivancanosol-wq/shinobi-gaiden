@@ -15,6 +15,7 @@ import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, bu
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
+import { caminoDeSombra } from "./camino-sombra.js";
 import { METROS_CUERPO, alcanceDe } from "../alcances.js";
 import { golpeDeSangre, sangra } from "./sangre.js";
 import { golpeDeVeneno } from "./venenos.js";
@@ -866,8 +867,9 @@ function centroEnkaku(c: Combate, p: Participante, t: TecnicaLanzada, centro: st
   const punto = m ? encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) : q?.pos;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
   const rango = valorDe(kage.efectos ?? [], /^de (rango|alcance)$/);
-  const lejos = p.pos ? distanciaEntre(p.pos, punto) : 0;
-  if (rango > 0 && lejos > rango + 0.05) return { motivo: `La sombra del Kagemane de ${p.nombre} llega a ${rango} m y ese punto está a ${Math.round(lejos * 10) / 10} m.` };
+  // Por las sombras del mapa avanza sin gastar Rango (camino-sombra.ts).
+  const lejos = caminoDeSombra(c, p, punto)?.metros ?? 0;
+  if (rango > 0 && lejos > rango + 0.05) return { motivo: `La sombra del Kagemane de ${p.nombre} llega a ${rango} m y ese punto está a ${lejos} m.` };
   t.centroUsuario = false;
   t.centro = { ...punto };
   const radio = radioDeArea(t);

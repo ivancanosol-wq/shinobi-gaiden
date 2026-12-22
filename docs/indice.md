@@ -257,6 +257,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 22 de diciembre (herramientas preparadas):** con Kōgu No Ketsugō, al empezar el combate se pregunta qué armas llevaba ya con herramientas atadas; unir sello e hilo en combate, el turno completo.
 
+**Decisión del 22 de diciembre (sombras Nara):** avanzan gratis por cualquier sombra del mapa, también la de los hilos metálicos, y el Rango solo se gasta fuera de ellas; el hilo pierde su Sigilo donde se ve su sombra.
+
 **Decisión del 22 de diciembre (Shuriken Kage Bunshin):** solo copia shurikens, no otras armas; el Fūma Shuriken también vale.
 
 **Decisión del 22 de diciembre (herramientas de Bukijutsu):** atar hilo, sello o bomba de humo a un arma cuesta 1 acción; tirar del hilo, detonar lo clavado y recoger, 1 acción cada uno; el sello estalla al llegar o queda clavado; la bomba de humo es una zona que funciona como la niebla; trampas con un hilo tendido, que salta si no se ve y que los aliados cruzan sin tirar (normas 13.11, 13.12 y 20).

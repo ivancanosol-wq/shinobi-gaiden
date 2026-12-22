@@ -7,7 +7,7 @@ Los controles de las técnicas Nara se resisten contra el **Control de Chakra** 
 ### Jutsu base del árbol
 
 - **Kagemane No Jutsu** (Yin · Nivel cero · 25 de Chakra | 15 de Chakra por Turno · NARA101B)
-  - Técnica de estilo Yin: el usuario extiende su sombra y la une a la del enemigo. El objetivo queda bajo Control Físico, obligado a imitar los movimientos del usuario. La sombra solo avanza por superficies conectadas al suelo, pero alcanza a cualquier objetivo dentro del rango en línea entre ambos, aunque esté volando o sobre una estructura elevada. Mientras la sombra se desplaza, el usuario no puede moverse de su sitio; una vez hecha la conexión, recupera la movilidad y sigue controlando la técnica.
+  - Técnica de estilo Yin: el usuario extiende su sombra y la une a la del enemigo. El objetivo queda bajo Control Físico, obligado a imitar los movimientos del usuario. La sombra solo avanza por superficies conectadas al suelo, pero alcanza a cualquier objetivo dentro del rango en línea entre ambos, aunque esté volando o sobre una estructura elevada. Puede usar cualquier sombra del mapa para alargarse: por ella avanza sin gastar Rango, que es lo que se estira fuera de las sombras que ya hay. Mientras la sombra se desplaza, el usuario no puede moverse de su sitio; una vez hecha la conexión, recupera la movilidad y sigue controlando la técnica.
   - **Efecto:** [MCCKx5] de Rango - Control Físico
 
 ### Rama 1

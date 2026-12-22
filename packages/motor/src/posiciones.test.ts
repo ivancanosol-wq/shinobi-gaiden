@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buscarParticipante,
-  distanciaASombra,
+  caminoDeSombra,
   empezarCombate,
   enVuelo,
   motivoRequisito,
@@ -188,7 +188,7 @@ describe("posiciones y escenario", () => {
     expect(areas()[0]!.puntos).toHaveLength(6);
     // Por una sombra va con ella: la franja solo sale en lo que queda fuera.
     prepararEscenario(c, { elementos: [{ nombre: "Toldo", tipo: "sombra", x: 0, y: 5, ancho: 4, largo: 4 }] });
-    expect(areas().map((a) => a.puntos!.map((p) => p.y))).toEqual([[0, 2.8, 2.8, 0], [7.3, 10, 10, 7.3]]);
+    expect(areas().map((a) => a.puntos!.map((p) => p.y))).toEqual([[0, 3, 3, 0], [7, 10, 10, 7]]);
     // Atrapado: sigue en el mapa aunque ya no haya nada pendiente, hasta que lo suelta o deja de mantenerlo.
     prepararEscenario(c, { elementos: [{ nombre: "Roca", tipo: "obstaculo", x: 0, y: 5, radio: 3 }] });
     unirSombra(s, r, true);
@@ -242,12 +242,13 @@ describe("posiciones y escenario", () => {
     // Al anochecer, el triple: el pino echa 0,5 + 12 m hacia el norte.
     expect(sombrasDelSol(c).find((s) => s.de === "Pino")!.hasta).toEqual({ x: 5, y: 12.5 });
     expect(sombraEn(c, { x: 5, y: 8 })).toBe("sombra de Pino");
-    // Ren mide 1,7: su sombra va de y=12 a y≈17,4, lejos de Shikaku; la de Shikaku no cuenta para él.
+    // Ren mide 1,7: su sombra va de y=12 a y≈17,4. La de Shikaku va hacia él, 5,1 + 0,3 m, y por ella avanza gratis.
     expect(sombraEn(c, { x: 0, y: 0 }, "Shikaku")).toBeNull();
-    expect(distanciaASombra(c, { x: 0, y: 0 }, buscarParticipante(c, "Ren")!)).toBe(11.7);
+    const [s, r] = [buscarParticipante(c, "Shikaku")!, buscarParticipante(c, "Ren")!];
+    expect(caminoDeSombra(c, s, r)).toMatchObject({ metros: 6, por: [] });
     // Con el sol al norte, la sombra de Ren viene hacia Shikaku y el Kagemane de 10 m llega.
     prepararEscenario(c, { sol: "norte" });
-    expect(distanciaASombra(c, { x: 0, y: 0 }, buscarParticipante(c, "Ren")!)).toBeLessThan(10);
+    expect(caminoDeSombra(c, s, r)!.metros).toBe(6);
     registrarTecnica(c.participantes[0]!, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[10, "de Rango"]]));
     expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).toMatchObject({ receptor: "Ren" });
   });
@@ -273,6 +274,38 @@ describe("posiciones y escenario", () => {
     expect(resolverAtaque(c, "Shikaku", "Kai", "ninguna")).toMatchObject({ motivo: expect.stringMatching(/fuera del área/) });
     expect(resolverAtaque(c, "Shikaku", "Ren", "ninguna")).not.toHaveProperty("motivo");
   });
+  it("el Nara usa cualquier sombra del mapa y solo gasta Rango fuera de ellas (Ivan, 22-12-2026)", () => {
+    const c = combate({ x: 0, y: 30 });
+    const [s, r] = [buscarParticipante(c, "Shikaku")!, buscarParticipante(c, "Ren")!];
+    // Dos toldos, uno a un lado: 5 m hasta el primero, 2 entre los dos y 3 hasta los pies de Ren.
+    const toldos = [{ nombre: "Toldo", tipo: "sombra" as const, x: 0, y: 10, ancho: 4, largo: 10 }, { nombre: "Lona", tipo: "sombra" as const, x: 0, y: 22, ancho: 4, largo: 10 }];
+    prepararEscenario(c, { elementos: toldos });
+    expect(caminoDeSombra(c, s, r)).toMatchObject({ metros: 10, por: ["Toldo", "Lona"] });
+    const lanzar = (rango: number) => {
+      registrarTecnica(s, tec("NARA101B", "Kagemane No Jutsu", "Yin", 0, [[rango, "de Rango"]]));
+      return resolverAtaque(c, "Shikaku", "Ren", "ninguna");
+    };
+    expect(lanzar(9)).toMatchObject({ receptor: null, resumen: expect.stringMatching(/a 10 metros fuera de las sombras, pasando por Toldo y Lona y su Rango es de 9/) });
+    expect(lanzar(10)).toMatchObject({ receptor: "Ren" });
+    // El Kōrin suma si con su Rango llega a tocar una sombra: con 5 toca el toldo; con 4, no.
+    apuntarKorin(c, s, tec("NARA001R", "Kōrin", "Yin", 0, [[6, "de Rango"]]));
+    expect(lanzar(4)).toMatchObject({ receptor: null, resumen: expect.stringMatching(/su Rango es de 4\./) });
+    expect(lanzar(5)).toMatchObject({ receptor: "Ren" });
+    // Una sombra apartada de la línea también vale si así gasta menos.
+    prepararEscenario(c, { elementos: [{ nombre: "Muro en sombra", tipo: "sombra", x: 6, y: 15, ancho: 2, largo: 30 }] });
+    expect(caminoDeSombra(c, s, r)).toMatchObject({ metros: 10, por: ["Muro en sombra"] });
+    expect(panelCombate(c).mapa!.sombras).toEqual([]);
+  });
+
+  it("en el estadio, con 84 tramos de muro, el camino se calcula rápido", () => {
+    const c = combate({ x: 50, y: 0 });
+    cambiarEscena(c, { momento: "anochecer" });
+    prepararEscenario(c, { elementos: Array.from({ length: 84 }, (_, i) => ({ nombre: `Muro ${i}`, tipo: "obstaculo" as const, x: 60 * Math.cos((i * Math.PI) / 42), y: 40 * Math.sin((i * Math.PI) / 42), radio: 2, altura: 15 })), sol: "norte" });
+    const antes = performance.now();
+    expect(caminoDeSombra(c, buscarParticipante(c, "Shikaku")!, buscarParticipante(c, "Ren")!)!.metros).toBeLessThan(50);
+    expect(performance.now() - antes).toBeLessThan(500);
+  });
+
   it("Kagesō (NARA102E): varios Kōrin en el mismo turno suman su Rango", () => {
     const c = combate({ x: 0, y: 12 });
     const t = buscarParticipante(c, "Shikaku")!;
