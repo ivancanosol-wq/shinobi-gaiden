@@ -240,6 +240,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (r) partes.push(`${r} activo: solo acciones defensivas o evasivas`);
       if (p.entablado) partes.push(`entablado con ${p.entablado}${p.agarradoPor ? " (agarrado)" : ""}`);
       if (p.mantenidas.length) partes.push(`mantiene ${p.mantenidas.map((m) => m.nombre).join(", ")}`);
+      if (p.atadas?.length) partes.push(`lleva preparado: ${p.atadas.join(", ")}`);
       if (p.recursos && (p.esPJ || verRivales))
         for (const [n, r] of Object.entries(p.recursos)) partes.push(n === "Furor" ? `Furor ${r!.valor}` : `${n} ${r!.valor}/${r!.max}`);
       const cd = Object.keys(p.cooldowns);

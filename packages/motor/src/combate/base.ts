@@ -367,6 +367,8 @@ export type TamanoCombate = "gigante" | "diminuto";
 export interface Combate {
   turno: number;
   participantes: Participante[];
+  /** El jugador ya ha dicho qué herramientas llevaba preparadas antes del combate (herramientas.ts). */
+  preparadoPJ?: true;
   /** Bonos de Daño del campo (Shakufu, PAKU003R): suman a las técnicas de todos los que luchan. */
   campo?: EfectoActivo[];
   /** Zonas en llamas (Enryūka, KATO202E): Quemadura por turno a quien siga dentro. */

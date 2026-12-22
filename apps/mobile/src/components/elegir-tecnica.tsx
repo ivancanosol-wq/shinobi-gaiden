@@ -1,4 +1,4 @@
-import { accionesDeAtar, encimaDe, enLinea, esSello, lineasDeCono, seCopia } from '@shinobi/motor';
+import { accionesDeAtar, encimaDe, enLinea, esSello, lineasDeCono, partesDeArma, seCopia } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import type { FormaDeLanzar, LanzaPlan, MapaPanel, TecnicaCombate } from '@/api/
 import { Boton } from '@/components/boton';
 import { MapaCombate, type Punto } from '@/components/mapa-combate';
 import { Opcion } from '@/components/opcion';
+import { contarPreparadas, nombreDePreparada } from '@/components/preparar-herramientas';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
 
@@ -78,6 +79,14 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
   const atar = ata ? accionesDeAtar(ata, armas, objetos.filter((n) => !esArma(n))) : 0;
   const conSello = !!forma.recta && objetos.some(esSello) && armas.some((n) => herramientas.find((h) => h.nombre === n)?.arroja);
 
+  /** Las que ya llevas atadas: de un toque, el arma y lo suyo. */
+  const preparadas = contarPreparadas(ata?.atadas ?? []).flatMap(({ nombre, cuantas: hay }) => {
+    const { arma, lleva } = partesDeArma(nombre);
+    const suyos = [arma === 'Flecha' ? 'Arco y Flechas' : arma, ...lleva];
+    if (!seCopia(tecnica.id, suyos[0]!) || !suyos.every((n) => herramientas.some((h) => h.nombre === n))) return [];
+    return [{ nombre, hay, suyos, elegida: suyos.length === objetos.length && suyos.every((n) => objetos.includes(n)) }];
+  });
+
   const cuantas = (n: string) => objetos.filter((x) => x === n).length;
   const ponCuantas = (n: string, k: number) => setObjetos([...objetos.filter((x) => x !== n), ...Array<string>(k).fill(n)]);
   const puesta = (m: { indice: number; de?: string }) => mejoras.some((x) => x.indice === m.indice && x.de === m.de);
@@ -132,6 +141,16 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
       {tecnica.herramientas ? (
         herramientas.length ? (
           <>
+            {preparadas.length ? (
+              <>
+                <Text style={texto.cuerpo}>Ya preparadas</Text>
+                <View style={styles.fila}>
+                  {preparadas.map((p) => (
+                    <Opcion key={p.nombre} titulo={nombreDePreparada(p.nombre)} detalle={p.hay > 1 ? `Llevas ${p.hay}` : undefined} elegida={p.elegida} onPress={() => setObjetos(p.elegida ? [] : p.suyos)} />
+                  ))}
+                </View>
+              </>
+            ) : null}
             <Text style={texto.cuerpo}>¿Con qué?</Text>
             <View style={styles.fila}>
               {herramientas.filter((o) => !o.arma || seCopia(tecnica.id, o.nombre)).map((o) => (

@@ -276,6 +276,27 @@ function deClavadas(c: Combate): TecnicaCombate[] {
   });
 }
 
+/** Las armas que el jugador dice que llevaba preparadas: con lo que tiene en el inventario y sin contar nada dos veces. */
+export function loQueLleva(o: OpcionesDeTurno | null, pedido: unknown): { armas: { arma: string; lleva: string[] }[] } | { motivo: string } {
+  if (!Array.isArray(pedido) || !o) return { motivo: 'Dime qué armas llevas preparadas.' };
+  const armas: { arma: string; lleva: string[] }[] = [];
+  const usadas = new Map<string, number>();
+  for (const x of pedido as { arma?: unknown; lleva?: unknown }[]) {
+    if (typeof x?.arma !== 'string' || !Array.isArray(x.lleva) || !x.lleva.every((h) => typeof h === 'string')) return { motivo: 'Eso no se puede preparar.' };
+    const lleva = x.lleva as string[];
+    for (const n of [x.arma, ...lleva]) {
+      const h = o.herramientas.find((y) => y.nombre === n);
+      if (!h) return { motivo: `No llevas «${n}».` };
+      if (!!h.arma !== (n === x.arma)) return { motivo: 'Las herramientas se atan a un arma.' };
+      const van = (usadas.get(n) ?? 0) + 1;
+      if (van > h.cantidad) return { motivo: `Solo llevas ${h.cantidad} de ${n}.` };
+      usadas.set(n, van);
+    }
+    armas.push({ arma: x.arma === 'Arco y Flechas' ? 'Flecha' : x.arma, lleva });
+  }
+  return { armas };
+}
+
 /** Atar cuesta acciones, y un sello atado a lo que arroja estalla al llegar o se queda clavado (Ivan, 22-12-2026). */
 export function loQueAta(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], sello?: string): Pick<LanzaPlan, 'atar' | 'sello'> {
   const de = (n: string) => o.herramientas.find((x) => x.nombre === n);

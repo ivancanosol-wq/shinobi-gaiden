@@ -53,6 +53,7 @@ import {
   type DefensaActiva,
   type Pendiente,
   type PlanPJ,
+  puedePreparar,
 } from "./combate.js";
 
 /**
@@ -289,6 +290,10 @@ export interface PanelCombate {
   defensa?: { bloqueo: string | null };
   /** Lo que ya ha elegido este turno en las ventanas. */
   plan?: PlanPJ;
+  /** Al empezar, con Kōgu No Ketsugō: se le pregunta qué herramientas llevaba ya preparadas (Ivan, 22-12-2026). */
+  preparar?: true;
+  /** Armas del PJ con herramientas ya atadas, listas para lanzar. */
+  preparadas?: string[];
   /** Ataques que esperan la reacción del PJ. */
   contraTi: string[];
 }
@@ -343,6 +348,8 @@ export function panelCombate(c: Combate): PanelCombate {
     ...(c.iniciativa ? { empieza: c.iniciativa.empieza } : {}),
     ...(pj ? { defensa: defensaDelPJ(pj) } : {}),
     ...(c.planPJ ? { plan: c.planPJ } : {}),
+    ...(puedePreparar(c) ? { preparar: true as const } : {}),
+    ...(pj?.atadas?.length ? { preparadas: pj.atadas } : {}),
     turno: c.turno, ...(c.mapa ? { mapa: mapaPanel(c) } : {}), luchadores, avisos: c.ultimoCierre?.avisos ?? [], contraTi };
 }
 

@@ -17,6 +17,7 @@ import {
   movimientosLibres,
   pagarAtado,
   planearPJ,
+  prepararAntes,
   prepararEscenario,
   recogerClavada,
   reduccionVision,
@@ -74,7 +75,7 @@ describe("atar", () => {
   it("cuesta 1 acción más, salvo lo que ya va atado o con Kōgu No Ketsugō", () => {
     const c = campo({});
     const p = en(c, "Kenta");
-    expect(costeDeAtar(p, ["Kunai con Hilo metálico con Sello explosivo", "Kunai"]).acciones).toBe(2);
+    expect(costeDeAtar(p, ["Kunai con Hilo metálico con Sello explosivo", "Kunai"]).acciones).toBe(3);
     expect(costeDeAtar({ especialidades: ["BUKI303E"] }, ["Kunai con Hilo metálico"]).acciones).toBe(0);
     expect(atar(p, "Kunai", "Hilo metálico")).toHaveProperty("resumen");
     expect(accionesLibres(p)).toBe(2);
@@ -86,6 +87,39 @@ describe("atar", () => {
     expect(p.atadas).toBeUndefined();
     expect(accionesLibres(p)).toBe(2);
     expect(atar(p, "Kunai", "Tetsubishi")).toHaveProperty("motivo");
+  });
+  it("sello e hilo juntos: un turno completo, salvo que se llevaran ya preparados (Ivan, 22-12-2026)", () => {
+    const juntos = ["Kunai con Sello explosivo con Hilo metálico"];
+    const c = campo({});
+    const p = en(c, "Kenta");
+    expect(motivoAtar(p, juntos)).toContain("gasta 4 acciones");
+    expect(atar(p, "Kunai", "Hilo metálico", "Sello explosivo")).toHaveProperty("resumen");
+    expect(accionesLibres(p)).toBe(0);
+    // En cualquier orden.
+    expect(costeDeAtar(p, juntos)).toEqual({ acciones: 0, quedan: [] });
+    // La especialidad no quita ese turno; un NPC con ella ya las trae hechas.
+    expect(costeDeAtar({ especialidades: ["BUKI303E"] }, juntos).acciones).toBe(3);
+    expect(costeDeAtar({ especialidades: ["BUKI303E"], esPJ: false }, juntos).acciones).toBe(0);
+  });
+  it("Kōgu No Ketsugō: al empezar el combate se dice qué se llevaba preparado, una vez (Ivan, 22-12-2026)", () => {
+    const c = campo({});
+    const kunai = { arma: "Kunai", lleva: ["Hilo metálico", "Sello explosivo"] };
+    expect(panelCombate(c).preparar).toBeUndefined();
+    expect(prepararAntes(c, [kunai])).toHaveProperty("motivo");
+    en(c, "Kenta").especialidades = ["BUKI303E"];
+    expect(panelCombate(c).preparar).toBe(true);
+    expect(prepararAntes(c, [{ arma: "Kunai", lleva: ["Tetsubishi"] }])).toHaveProperty("motivo");
+    expect(prepararAntes(c, [kunai, kunai])).toHaveProperty("resumen");
+    expect(accionesLibres(en(c, "Kenta"))).toBe(3);
+    expect(costeDeAtar(en(c, "Kenta"), ["Kunai con Hilo metálico con Sello explosivo"])).toMatchObject({ acciones: 0, quedan: ["Kunai con Hilo metálico con Sello explosivo"] });
+    expect(panelCombate(c)).toMatchObject({ preparadas: [expect.any(String), expect.any(String)] });
+    expect(panelCombate(c).preparar).toBeUndefined();
+    expect(prepararAntes(c, [])).toHaveProperty("motivo");
+    // Más tarde ya no se pregunta.
+    const otro = campo({});
+    en(otro, "Kenta").especialidades = ["BUKI303E"];
+    otro.turno = 2;
+    expect(panelCombate(otro).preparar).toBeUndefined();
   });
   it("en las ventanas del turno cuenta con las acciones de lanzarla", () => {
     const c = campo({});

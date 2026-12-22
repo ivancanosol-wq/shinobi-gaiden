@@ -163,6 +163,10 @@ export interface PanelCombate {
   defensa?: { bloqueo: string | null };
   /** Lo que ya has elegido este turno. */
   plan?: PlanTurno;
+  /** Al empezar, con Kōgu No Ketsugō: falta decir qué herramientas llevabas ya preparadas. */
+  preparar?: true;
+  /** Tus armas con herramientas ya atadas: «Kunai con Hilo metálico». */
+  preparadas?: string[];
   turno: number;
   mapa?: MapaPanel;
   luchadores: LuchadorPanel[];

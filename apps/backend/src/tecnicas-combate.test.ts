@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { empezarCombate, prepararEscenario, registrarTecnica } from '@shinobi/motor';
 import { describe, expect, it } from 'vitest';
 
-import { lanzarDelPlan, opcionesDeTurno, tecnicaConMejoras } from './tecnicas-combate.js';
+import { lanzarDelPlan, loQueLleva, opcionesDeTurno, tecnicaConMejoras } from './tecnicas-combate.js';
 
 const rutaDocs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../docs');
 const atributos = { FUE: 14, DES: 14, INT: 14, CCK: 14 };
@@ -61,6 +61,16 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     expect(lanzarDelPlan(o, { id: 'RAIT001R' })).toHaveProperty('motivo');
     expect(lanzarDelPlan(o, { id: 'BUKI002R', objetos: ['Katana'] })).toHaveProperty('motivo');
     expect(lanzarDelPlan(o, { id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 0, y: 5 } })).toMatchObject({ objetos: ['Kunai'], hacia: { x: 0, y: 5 }, apunta: true });
+  });
+  it('lo que llevaba preparado: solo lo que tiene en el inventario (Ivan, 22-12-2026)', async () => {
+    const o = await opcionesDeTurno({ ...ficha, datos: { ...ficha.datos, inventario: ['Kunai', 'Sello explosivo', 'Hilo metálico'] } }, combate(), rutaDocs);
+    const uno = { arma: 'Kunai', lleva: ['Sello explosivo', 'Hilo metálico'] };
+    expect(loQueLleva(o, [uno, uno, uno])).toEqual({ armas: [uno, uno, uno] });
+    expect(loQueLleva(o, [uno, uno, uno, uno])).toEqual({ motivo: 'Solo llevas 3 de Kunai.' });
+    expect(loQueLleva(o, [{ arma: 'Shuriken', lleva: ['Hilo metálico'] }])).toEqual({ motivo: expect.stringContaining('No llevas') });
+    expect(loQueLleva(o, [{ arma: 'Sello explosivo', lleva: ['Hilo metálico'] }])).toHaveProperty('motivo');
+    expect(loQueLleva(o, [])).toEqual({ armas: [] });
+    expect(loQueLleva(o, 'x')).toHaveProperty('motivo');
   });
   it('Shuriken Kage Bunshin solo copia shurikens (Ivan, 22-12-2026)', async () => {
     const base = await opcionesDeTurno({ ...ficha, datos: { ...ficha.datos, inventario: ['Kunai', 'Shuriken'] } }, combate(), rutaDocs);

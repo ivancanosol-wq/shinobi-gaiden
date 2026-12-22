@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import cors from '@fastify/cors';
-import { ataquesContraPJ, moverPJ, panelCombate, planearPJ, seguirPlan, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
+import { ataquesContraPJ, moverPJ, panelCombate, planearPJ, prepararAntes, seguirPlan, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
 import Fastify from 'fastify';
 
 import type { VerificarToken } from './auth.js';
@@ -15,7 +15,7 @@ import { gastoMicro } from './gasto.js';
 import { leerTurno } from './leer-turno.js';
 import { ErrorNarrador, type Narrador } from './claude.js';
 import { MODOS, type Datos } from './datos.js';
-import { lanzarDelPlan, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
+import { lanzarDelPlan, loQueLleva, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
 import { calcularEstado, tienePuntosSinRepartir } from './estado.js';
 import { opcionesCreacion } from './creacion.js';
 import { terminarCreacion, type DatosFormulario } from './creacion-final.js';
@@ -554,6 +554,20 @@ export function construirServidor(deps: Dependencias) {
       const plan = await leerPlan(req.body, ficha && (await opcionesDeTurno(ficha, c, deps.rutaDocs)), (con) => tecnicaConMejoras(ficha!, c, deps.rutaDocs, con));
       const r = planearPJ(c, plan);
       if ('motivo' in r) throw new ErrorConMotivo(400, r.motivo);
+      await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
+      return { resumen: r.resumen, estado: await estadoDe(req.jugadorId) };
+    });
+
+    /**
+     * Kōgu No Ketsugō: al empezar el combate, el jugador dice qué armas llevaba ya con herramientas
+     * atadas (Ivan, 22-12-2026). Vacío: ninguna. No gasta acciones; tiene que llevarlo todo encima.
+     */
+    privado.post<{ Body: { armas?: unknown } | undefined }>('/combate/preparar', async (req) => {
+      const { mision, c, ficha } = await combateDelJugador(req.jugadorId);
+      const armas = loQueLleva(ficha && (await opcionesDeTurno(ficha, c, deps.rutaDocs)), req.body?.armas);
+      if ('motivo' in armas) throw new ErrorConMotivo(400, armas.motivo);
+      const r = prepararAntes(c, armas.armas);
+      if ('motivo' in r) throw new ErrorConMotivo(409, r.motivo);
       await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
       return { resumen: r.resumen, estado: await estadoDe(req.jugadorId) };
     });

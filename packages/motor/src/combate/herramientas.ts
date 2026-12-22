@@ -2,7 +2,9 @@
  * Combate: herramientas de Bukijutsu (Uso De Herramientas, BUKI003R; objetos.md; Ivan, 22-12-2026).
  *
  * - Atar una herramienta (hilo metálico, sello explosivo, bomba de humo) a un arma cuesta 1 acción,
- *   al lanzarla o antes. Con Kōgu No Ketsugō (BUKI303E) no cuesta nada.
+ *   al lanzarla o antes; unir sello e hilo a la misma, el turno completo. Con Kōgu No Ketsugō
+ *   (BUKI303E) atar una herramienta no cuesta nada, y al empezar el combate se dice qué
+ *   combinaciones se llevaban ya hechas (Ivan, 22-12-2026).
  * - Hilo metálico: +1 nivel para esquivar el arma. Si queda clavada, con 1 acción se tira del hilo y
  *   vuelve en línea recta: es un ataque contra quien pille por el camino. Mide [MDESx5].
  * - Sello explosivo: al lanzarlo se dice si estalla al llegar (sale recto y explota en el primero que
@@ -51,7 +53,24 @@ export const conLoAtado = (arma: string, lleva: string[]) => [arma, ...lleva].jo
 // Atar
 // ---------------------------------------------------------------------------
 
-type QuienAta = Pick<Participante, "especialidades" | "atadas">;
+type QuienAta = Pick<Participante, "especialidades" | "atadas"> & { esPJ?: boolean };
+
+/** Sello explosivo e hilo metálico en la misma arma: herramienta compleja, un turno completo (BUKI003R). */
+export const ACCIONES_COMPLEJA = 3;
+const esCompleja = (lleva: string[]) => lleva.some(esSello) && lleva.some(esHilo);
+
+/**
+ * Acciones de unir herramientas a un arma que ya lleva `tiene`. Con Kōgu No Ketsugō, las sueltas no
+ * cuestan; la combinación de sello e hilo solo sale gratis si se llevaba ya preparada (prepararAntes).
+ * Un NPC con ella las lleva todas preparadas.
+ */
+function accionesDeUnir(p: QuienAta, tiene: string[], nuevas: string[]): number {
+  const kogu = !!p.especialidades?.includes(ID_KOGU);
+  if (!nuevas.length || (kogu && p.esPJ === false)) return 0;
+  const compleja = esCompleja([...tiene, ...nuevas]) && !esCompleja(tiene);
+  const sueltas = compleja ? nuevas.filter((h) => !esSello(h) && !esHilo(h)) : nuevas;
+  return (compleja ? ACCIONES_COMPLEJA : 0) + (kogu ? 0 : sueltas.length);
+}
 
 /** Una herramienta por arma, por turnos, en el orden en que se dicen. */
 export function repartirAtado(armas: string[], herramientas: string[]): string[] {
@@ -64,11 +83,19 @@ export function costeDeAtar(p: QuienAta, armas: string[]): { acciones: number; q
   let acciones = 0;
   for (const nombre of armas) {
     const { arma, lleva } = partesDeArma(nombre);
-    for (const h of lleva.filter(seAta)) {
-      const i = quedan.indexOf(conLoAtado(arma, [h]));
-      if (i >= 0) quedan.splice(i, 1);
-      else if (!p.especialidades?.includes(ID_KOGU)) acciones += 1;
+    const pide = lleva.filter(seAta);
+    if (!pide.length) continue;
+    // De las preparadas de esa arma, la que más lleva de lo que pide y nada de más.
+    let cual = -1;
+    let tiene: string[] = [];
+    for (const [i, q] of quedan.entries()) {
+      const x = partesDeArma(q);
+      if (x.arma !== arma || x.lleva.length <= tiene.length || !x.lleva.every((h) => pide.includes(h))) continue;
+      cual = i;
+      tiene = x.lleva;
     }
+    if (cual >= 0) quedan.splice(cual, 1);
+    acciones += accionesDeUnir(p, tiene, pide.filter((h) => !tiene.includes(h)));
   }
   return { acciones, quedan };
 }
@@ -81,7 +108,7 @@ export function motivoAtar(p: Participante, armas: string[], deLaTecnica = 1): s
   const { acciones } = costeDeAtar(p, armas);
   const libres = accionesLibres(p);
   return acciones && acciones + deLaTecnica > libres
-    ? `Atar una herramienta a un arma cuesta 1 acción (BUKI003R): esto gasta ${acciones + deLaTecnica} acciones y a ${p.nombre} le quedan ${libres}. Puede atarla antes, en otro turno.`
+    ? `Atar una herramienta a un arma cuesta 1 acción, y unirle sello e hilo, ${ACCIONES_COMPLEJA} (BUKI003R): esto gasta ${acciones + deLaTecnica} acciones y a ${p.nombre} le quedan ${libres}. Puede atarla antes, en otro turno.`
     : null;
 }
 export function pagarAtado(p: Participante, armas: string[]): string | null {
@@ -92,14 +119,44 @@ export function pagarAtado(p: Participante, armas: string[]): string | null {
   return acciones ? `Atar ${acciones > 1 ? "las herramientas" : "la herramienta"} le cuesta ${acciones} ${acciones > 1 ? "acciones" : "acción"} más.` : null;
 }
 
-/** Dejarla atada para lanzarla después: 1 acción. */
-export function atar(p: Participante, arma: string, herramienta: string): { motivo: string } | { resumen: string } {
-  if (!seAta(herramienta)) return { motivo: `${herramienta} no se ata a un arma: hilo metálico, sello explosivo o bomba de humo.` };
-  const inm = motivoInmovilizado(p) ?? (p.especialidades?.includes(ID_KOGU) ? null : gastarAccion(p));
+/** Dejarla atada para lanzarla después: 1 acción, o el turno completo si une sello e hilo. */
+export function atar(p: Participante, arma: string, ...herramientas: string[]): { motivo: string } | { resumen: string } {
+  const no = herramientas.find((h) => !seAta(h));
+  if (no) return { motivo: `${no} no se ata a un arma: hilo metálico, sello explosivo o bomba de humo.` };
+  const inm = motivoInmovilizado(p);
   if (inm) return { motivo: inm };
-  const nombre = conLoAtado(arma, [herramienta]);
+  const cuesta = accionesDeUnir(p, [], herramientas);
+  const libres = accionesLibres(p);
+  if (cuesta > libres) return { motivo: `Atarle ${herramientas.join(" y ")} cuesta ${cuesta} ${cuesta > 1 ? "acciones" : "acción"} (BUKI003R) y a ${p.nombre} le quedan ${libres}.` };
+  if (cuesta) p.acciones = (p.acciones ?? 0) + cuesta;
+  const nombre = conLoAtado(arma, herramientas);
   p.atadas = [...(p.atadas ?? []), nombre];
   return { resumen: `${p.nombre} deja preparado ${nombre}.` };
+}
+
+/** Si toca preguntarle al jugador qué lleva preparado: con Kōgu No Ketsugō, en el turno 1, antes de actuar y una sola vez. */
+export function puedePreparar(c: Combate): boolean {
+  const pj = c.participantes.find((p) => p.esPJ);
+  return !!pj?.especialidades?.includes(ID_KOGU) && c.turno === 1 && !c.preparadoPJ && !(pj.acciones ?? 0);
+}
+
+/**
+ * Kōgu No Ketsugō (BUKI303E): las combinaciones que el PJ ya llevaba hechas antes del combate, sin
+ * límite y sin gastar acciones (Ivan, 22-12-2026). Vacío: no lleva ninguna. Que las lleve en el
+ * inventario lo mira el servidor.
+ */
+export function prepararAntes(c: Combate, armas: { arma: string; lleva: string[] }[]): { motivo: string } | { resumen: string } {
+  if (!puedePreparar(c)) return { motivo: "Lo que llevas preparado de antes solo se dice al empezar el combate, con Kōgu No Ketsugō y antes de actuar." };
+  const pj = c.participantes.find((p) => p.esPJ)!;
+  for (const { arma, lleva } of armas) {
+    const no = lleva.find((h) => !seAta(h));
+    if (no) return { motivo: `${no} no se ata a un arma: hilo metálico, sello explosivo o bomba de humo.` };
+    if (!lleva.length || new Set(lleva).size !== lleva.length) return { motivo: `Elige qué lleva atado ${arma}, una vez cada herramienta.` };
+  }
+  c.preparadoPJ = true;
+  const nombres = armas.map((x) => conLoAtado(x.arma, x.lleva));
+  if (nombres.length) pj.atadas = nombres;
+  return { resumen: nombres.length ? `Llevas preparado: ${nombres.join(", ")}.` : "No llevas nada preparado." };
 }
 
 // ---------------------------------------------------------------------------

@@ -11,6 +11,7 @@ import { useAltoTeclado, type MensajePreparado } from '@/components/chat';
 import { MapaCombate, alcanceDe, rutaHasta, type Punto } from '@/components/mapa-combate';
 import { AjustarTecnica, ApuntarTecnica, ElegirTecnica, seAjusta } from '@/components/elegir-tecnica';
 import { Opcion } from '@/components/opcion';
+import { PrepararHerramientas, contarPreparadas, nombreDePreparada } from '@/components/preparar-herramientas';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
 
@@ -61,17 +62,29 @@ export function VentanasTurno({ combate, guia }: { combate: PanelCombate; guia: 
   const { leer, escrito, acabar } = guia;
   const clave = claveDe(combate);
   const opciones = useOpcionesDeTurno(clave);
-  if (escrito === null) return guia.situacion ? <Situacion combate={combate} onCerrar={guia.cerrarSituacion} /> : null;
+  if (escrito === null) return guia.situacion ? <Situacion clave={clave} combate={combate} onCerrar={guia.cerrarSituacion} /> : null;
   if (leer.isPending || opciones.isPending) return <Leyendo escrito={escrito} onCancelar={() => acabar(false)} />;
   return <GuiaTurno clave={clave} combate={combate} escrito={escrito} lectura={leer.data ?? null} motivo={leer.error?.message} onAcabar={acabar} />;
 }
 
-/** Con qué cuenta y cómo está el mapa, para saber qué escribir. No se elige nada. */
-function Situacion({ combate, onCerrar }: { combate: PanelCombate; onCerrar: () => void }) {
+/**
+ * Con qué cuenta y cómo está el mapa, para saber qué escribir. No se elige nada, salvo al empezar el
+ * combate con Kōgu No Ketsugō: qué herramientas llevaba ya preparadas (Ivan, 22-12-2026).
+ */
+function Situacion({ clave, combate, onCerrar }: { clave: string; combate: PanelCombate; onCerrar: () => void }) {
   const { texto } = useTema();
   const yo = combate.luchadores.find((l) => l.bando === 'pj');
   const quedan = (x?: { usadas: number; max: number }) => (x ? x.max - x.usadas : 3);
   const paraMoverse = yo?.movimiento?.paraMoverse;
+  const [eligiendo, setEligiendo] = useState(false);
+  const escribir = <Boton titulo="Escribir mi turno" onPress={onCerrar} />;
+  const preparar = combate.preparar ? <PrepararHerramientas clave={clave} eligiendo={eligiendo} onElegir={setEligiendo} children={escribir} /> : null;
+  if (preparar && eligiendo)
+    return (
+      <Ventanita titulo="Herramientas preparadas" onAtras={() => setEligiendo(false)}>
+        {preparar}
+      </Ventanita>
+    );
   return (
     <Ventanita titulo={combate.turno === 1 ? 'Empieza el combate' : `Turno ${combate.turno}`} onAtras={onCerrar}>
       <View style={styles.fila}>
@@ -80,7 +93,12 @@ function Situacion({ combate, onCerrar }: { combate: PanelCombate; onCerrar: () 
         {paraMoverse !== undefined ? <Contador numero={paraMoverse} nombre="para moverte o esquivar" alerta /> : null}
       </View>
       {combate.mapa ? <MapaCombate mapa={combate.mapa} atacantes={(combate.ataques ?? []).map((a) => a.de)} /> : <Text style={texto.suave}>El narrador todavía no ha colocado a cada uno en el mapa.</Text>}
-      <Boton titulo="Escribir mi turno" onPress={onCerrar} />
+      {combate.preparadas?.length ? (
+        <Text style={texto.suave}>
+          Llevas preparado: {contarPreparadas(combate.preparadas).map((x) => `${x.cuantas > 1 ? `${x.cuantas} × ` : ''}${nombreDePreparada(x.nombre)}`).join(', ')}.
+        </Text>
+      ) : null}
+      {preparar ?? escribir}
     </Ventanita>
   );
 }

@@ -7,7 +7,7 @@
  * con el script apps/backend/scripts/datos-demo.ts, así que son los de verdad.
  * La app de Android nunca carga este archivo (solo lo importan los .web.ts).
  */
-import { asentar, avanzarFecha, DIAS_APRENDIZAJE, encimaDe, finalDeRuta, nombreConClan, rutaEntre, type FechaMundo, type Punto } from '@shinobi/motor';
+import { asentar, avanzarFecha, conLoAtado, DIAS_APRENDIZAJE, encimaDe, ID_KOGU, finalDeRuta, nombreConClan, rutaEntre, type FechaMundo, type Punto } from '@shinobi/motor';
 
 import datos from '@/api/demo/datos-demo.json';
 import {
@@ -95,6 +95,8 @@ function estadoInicial() {
     pasoSesion: 0,
     /** Mapa de combate de la demo: dónde está el PJ y los segundos que ya se ha movido. */
     posDemo: { x: 0, y: 0 } as Punto,
+    /** Armas con herramientas ya atadas; null: aún no lo ha dicho. */
+    preparadas: null as string[] | null,
     segundosDemo: 0,
     planDemo: null as PlanTurno | null,
     /** Normas 11: misiones normales desde la última de aprendizaje (la demo deja probarla tras la academia). */
@@ -149,10 +151,16 @@ function estado(): EstadoPartida {
   };
 }
 
+/** Kōgu No Ketsugō: al empezar el combate se pregunta qué herramientas llevaba preparadas. */
+const tieneKogu = (f: FichaPJ | null) => /k[oō]gu no ketsug/i.test(JSON.stringify(f ?? ''));
+
 /** Panel de combate de ejemplo (en la app de verdad lo calcula el motor). */
 function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
+  const preparar = tieneKogu(f);
   return {
-    turno: 2,
+    turno: preparar ? 1 : 2,
+    ...(preparar && !s.preparadas ? { preparar: true as const } : {}),
+    ...(s.preparadas?.length ? { preparadas: s.preparadas } : {}),
     mapa: {
       sol: 'este',
       elementos: [
@@ -728,7 +736,7 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
         { nombre: 'Hilo metálico', cantidad: 5, arroja: false },
         { nombre: 'Sello explosivo', cantidad: 3, arroja: false },
       ],
-      ata: { atadas: [], especialidades: [] },
+      ata: { atadas: s.preparadas ?? [], especialidades: tieneKogu(s.ficha) ? [ID_KOGU] : [] },
     };
     if (metodo === 'POST') {
       // Con mejoras: el servidor lo calcula con el motor; aquí, las dos del ejemplo.
@@ -753,6 +761,11 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
       sinReaccion: defensa ? [] : ataques.map((a) => ({ ataque: a.id, parecidas: [] })),
     };
     return { datos: lectura };
+  }
+  if (ruta === '/combate/preparar' && metodo === 'POST') {
+    // En la app de verdad lo comprueba el motor (prepararAntes).
+    s.preparadas = (cuerpo.armas as { arma: string; lleva: string[] }[]).map((x) => conLoAtado(x.arma, x.lleva));
+    return { datos: { resumen: 'Guardado.', estado: estado() } };
   }
   if (ruta === '/combate/plan' && metodo === 'POST') {
     // En la app de verdad lo comprueba el motor (planearPJ) y se cumple al enviar el mensaje.
