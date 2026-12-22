@@ -143,7 +143,7 @@ describe("Inmovilización de 2 segundos", () => {
     expect(de("Yo").efectos.some((e) => /segundos/.test(e.nombre))).toBe(false);
   });
 
-  it("son las mismas acciones con las que se esquiva: con 1, solo una vez", () => {
+  it("con 1 para moverse o esquivar, solo esquiva una vez; bloquear, sí puede", () => {
     const { c, de, lanzar } = campo([10, 0]);
     lanzar("E1", lanzada("KONRAI", 2, "Chidori Senbon"));
     da(c, "E1", "Yo");
@@ -153,6 +153,17 @@ describe("Inmovilización de 2 segundos", () => {
     lanzar("E1", golpe("Y", "Katon"));
     da(c, "E1", "Yo", "esquiva");
     expect(resolverAtaque(c, "E1", "Yo", "esquiva")).toHaveProperty("motivo");
+    de("Yo").bloqueo = { resistencia: 20 };
+    expect(panelCombate(c).luchadores.find((l) => l.bando === "pj")!.movimiento).toEqual({ usadas: 1, max: 3, paraMoverse: 0 });
+    expect(resolverAtaque(c, "E1", "Yo", "bloqueo")).toHaveProperty("resumen");
+  });
+
+  it("haber bloqueado no le quita la acción de moverse, salvo que gaste las 3", () => {
+    const { c, de } = campo([10, 0]);
+    Object.assign(de("Yo"), { segundosPerdidos: 2, defendidos: 2, bloqueados: 2 });
+    expect(panelCombate(c).mapa!.tu!.segundos).toBe(1);
+    Object.assign(de("Yo"), { defendidos: 3, bloqueados: 3 });
+    expect(panelCombate(c).mapa!.tu!.segundos).toBe(0);
   });
 
   it("si se esquiva, nada; Chakra No Hari también vale eligiendo inmovilizar", () => {

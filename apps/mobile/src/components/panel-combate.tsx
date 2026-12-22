@@ -24,7 +24,7 @@ export function PanelCombate({ combate, onDecidir, decidirBloqueado }: { combate
   const resumen = [
     `Combate · turno ${combate.turno}`,
     yo?.acciones ? `${yo.acciones.max - yo.acciones.usadas} de ${yo.acciones.max} acciones${yo.acciones.extra ? ' (¡crítico!)' : ''}` : null,
-    yo?.movimiento ? `${yo.movimiento.max - yo.movimiento.usadas} de movimiento` : null,
+    yo?.movimiento ? `${yo.movimiento.max - yo.movimiento.usadas} de movimiento${yo.movimiento.paraMoverse !== undefined ? ` (${yo.movimiento.paraMoverse} para moverte o esquivar)` : ''}` : null,
     combate.contraTi.length ? `${combate.contraTi.length} ataque${combate.contraTi.length > 1 ? 's' : ''} contra ti` : null,
   ]
     .filter(Boolean)
@@ -105,7 +105,7 @@ function Luchador({ l }: { l: LuchadorPanel }) {
       <Text style={[texto.suave, l.fuera ? { color: paleta.error } : null]}>
         {l.aspecto}
         {l.acciones ? ` · acciones ${l.acciones.usadas}/${l.acciones.max}${l.acciones.extra ? ' (una más por el crítico de iniciativa)' : ''}` : ''}
-        {l.movimiento ? ` · movimiento ${l.movimiento.usadas}/${l.movimiento.max}` : ''}
+        {l.movimiento ? ` · movimiento ${l.movimiento.usadas}/${l.movimiento.max}${l.movimiento.paraMoverse !== undefined ? ` (quedan ${l.movimiento.paraMoverse} para moverse o esquivar)` : ''}` : ''}
       </Text>
       {lineas.map((x) => (
         <Text key={x} style={texto.suave}>
