@@ -6,6 +6,7 @@ import { repartirBabosas } from "./babosas.js";
 import { cubrirDeVeneno } from "./venenos.js";
 import { cargarBolas } from "./aceite.js";
 import { crearClones } from "./clones.js";
+import { apuntarLimpieza, crearBaba } from "./babas.js";
 import { prepararLlamaradas, sacudirBarreras } from "./aldea.js";
 import { usarForja } from "./pactos.js";
 import { cargarVeneno, prepararSerpientes } from "./sapos-serpientes.js";
@@ -249,6 +250,8 @@ export function registrarTecnica(
     ...quedarseQuieto(p, t),
     ...prepararSelloDeSangre(p, t),
     ...crearSuelo(opciones.combate, p, t),
+    ...crearBaba(opciones.combate, p, t),
+    ...apuntarLimpieza(opciones.combate, p, t),
     ...repartirBabosas(opciones.combate, p, t, opciones.aliados),
     ...cubrirDeVeneno(opciones.combate, p, t, opciones.aliados),
     ...cargarBolas(t),

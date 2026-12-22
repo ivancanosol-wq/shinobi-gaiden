@@ -142,7 +142,9 @@ export function costeConPasivas(
   arboles: ArbolPasivas[],
   extra = 0,
 ): CosteCalculado | { motivo: string } {
-  const base = modo === "activar" ? datos.coste.activacion : datos.coste.porTurno;
+  // «55 de Chakra por turno» sin más: lanzarla ya es pagar el primer turno.
+  const soloPorTurno = /^\d+ de chakra por turno$/i.test(datos.coste.texto);
+  const base = modo === "activar" && !soloPorTurno ? datos.coste.activacion : datos.coste.porTurno;
   // «10 de Chakra por Enjambre»: el coste lo pone cada unidad (unidades.ts), aquí 0.
   const porUnidad = modo === "activar" && costePorUnidad(datos.coste.texto) > 0;
   // «Sin coste» en un jutsu de árbol (Ataque Arrojadizo, Uso De Herramientas, Resistencia Física,

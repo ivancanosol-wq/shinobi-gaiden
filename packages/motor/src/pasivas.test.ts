@@ -104,6 +104,11 @@ describe("usar una técnica con mejoras (normas 13.3)", () => {
     expect((r as { efectos: unknown[] }).efectos).toEqual([{ valor: 10, tipo: "de Curación" }]);
   });
 
+  it("«N de Chakra por turno» sin más: al lanzarla se paga el primer turno", () => {
+    const datos = { naturaleza: "Yin", coste: leerCosteTecnica("55 de Chakra por turno") };
+    expect(costeConPasivas(datos, "activar", [])).toMatchObject({ chakra: 55 });
+    expect(costeConPasivas(datos, "mantener", [])).toMatchObject({ chakra: 55 });
+  });
   it("al mantener cobra solo el coste por turno", () => {
     expect(usoDeTecnica(seijun, mejoras, "mantener", atr)).toMatchObject({ chakra: 5 });
   });

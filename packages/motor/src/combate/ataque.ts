@@ -21,7 +21,8 @@ import { golpeDeVeneno } from "./venenos.js";
 import { golpeDeAceite } from "./aceite.js";
 import { conHadae, golpeDePactos } from "./pactos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
-import { APLASTADO, PARO, aguanteContra, atacarSapo, caerSapo, efectosDeParo, enChoque, esEmbestida, objetivoSapo } from "./sapos-serpientes.js";
+import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
+import { desmayadoPorToxina, encenderBabas, gastarClon, motivoClones, moverBaba } from "./babas.js";
 import { babosaPara } from "./babosas.js";
 import { atacarClon, objetivoClon } from "./clones.js";
 import { UNOS_SEGUNDOS, alAtravesar } from "./aldea.js";
@@ -74,7 +75,7 @@ export const MACRO: Record<string, string> = { quemadura: "Lesión", rafaga: "Sa
 const TURNOS_DE_REDUCCION: Record<string, number> = { ICHI201E: 3 };
 
 export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, mantenidaDe?: string): EfectoActivo[] {
-  const suma = new Map<string, { nombre: string; valor: number; turnos: number | null; porTurno?: boolean; veneno?: boolean }>();
+  const suma = new Map<string, { nombre: string; valor: number; turnos: number | null; porTurno?: boolean; veneno?: boolean; reciente?: boolean }>();
   // Normas 14: lo que dura «mientras dure la técnica» va ligado a quien la mantiene;
   // si es instantánea, la Reducción dura hasta el final del turno siguiente.
   const ligada = mantenidaDe ? null : (TURNOS_DE_REDUCCION[origen ?? ""] ?? 2);
@@ -95,7 +96,12 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     // Normas 14: Daño por Turno, al final de cada turno durante 3 turnos (o los que diga la técnica).
     // El que daña al propio usuario no se aplica al rival.
     // «[X] de Veneno» y «de veneno por turno» son Daño por Turno (normas 14: veneno, corrosión, llamas…).
-    if (/^dano por turno\b/.test(t) || /^veneno( por turno)?$/.test(t)) {
+    // Fushoku-Sei: el mismo daño, una vez más, al acabar el turno siguiente (babas.ts).
+    if (t === "corrosion el turno siguiente") {
+      suma.set("Daño por Turno", { nombre: "Daño por Turno", valor: e.valor, turnos: 1, reciente: true });
+      continue;
+    }
+    if (/^dano por turno\b/.test(t) || /^veneno( por turno( desde el turno siguiente)?)?$/.test(t)) {
       if (/\busuario\b/.test(t)) continue;
       const n = t.match(/(\d+)\s*turnos?/);
       const previo = suma.get("Daño por Turno");
@@ -104,6 +110,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
         valor: (previo?.valor ?? 0) + e.valor,
         turnos: previo?.turnos ?? (n ? Number(n[1]) : 3),
         ...(previo?.veneno || /veneno/.test(t) ? { veneno: true } : {}),
+        ...(/desde el turno siguiente$/.test(t) ? { reciente: true } : {}),
       });
       continue;
     }
@@ -167,7 +174,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor, turnos: previo?.turnos ?? turnos });
   }
   const res: EfectoActivo[] = [];
-  for (const { nombre, valor, turnos, porTurno, veneno } of suma.values()) {
+  for (const { nombre, valor, turnos, porTurno, veneno, reciente } of suma.values()) {
     const porIntensidad = ["Sangrado", "Lesión", "Confusión", "Restricción"].includes(nombre);
     const nivel = porIntensidad ? nivelIntensidad(valor) : null;
     if (porIntensidad && !nivel) continue; // normas 14: 0 o menos no se aplica
@@ -183,6 +190,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       ...(nombre === "Abrazo" && origen ? { origen, tecnica: origen.replace(/^ABRAZO:/, "") } : {}),
       ...(porTurno ? { porTurno } : {}),
       ...(veneno ? { veneno } : {}),
+      ...(reciente ? { reciente } : {}),
     });
   }
   return res;
@@ -256,6 +264,8 @@ export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = fals
   }
   for (const k of Object.keys(c) as (keyof Cuerpo)[]) c[k] = Math.max(0, c[k]);
   // Daño por Turno de la misma técnica: se renueva (valor y turnos), no se acumula.
+  // Si ya lo tenía de un turno anterior, sigue cobrándose sin esperar al siguiente.
+  if (e.nombre === "Daño por Turno" && e.origen && p.efectos.some((x) => x.nombre === e.nombre && x.origen === e.origen && !x.reciente)) delete e.reciente;
   if (e.nombre === "Daño por Turno" && e.origen) p.efectos = p.efectos.filter((x) => !(x.nombre === e.nombre && x.origen === e.origen));
   p.efectos.push(e);
 }
@@ -284,7 +294,7 @@ export function liberar(p: Participante): boolean {
 export function estaInconsciente(p: Participante): boolean {
   const c = p.cuerpoActual;
   // Las invocaciones no tienen Chakra propio (usan el del invocador).
-  if (p.efectos.some((e) => e.nombre === "Asfixia" || e.nombre === "Inconsciencia")) return true;
+  if (p.efectos.some((e) => e.nombre === "Asfixia" || e.nombre === "Inconsciencia") || desmayadoPorToxina(p)) return true;
   return p.vida <= 0 || (p.chakra <= 0 && (!p.invocador || !!p.invocacion?.jefe)) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
 }
 
@@ -387,6 +397,13 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     p.escudo -= para;
     daño -= para;
   }
+  // Yamata: la mitad se la lleva la serpiente (sapos-serpientes.ts).
+  let yamata: string | undefined;
+  if (daño > 0) {
+    const y = compartirConYamata(p, daño);
+    daño = y.daño;
+    yamata = y.frase;
+  }
   // Crítico (13.1; Ivan, 22-12-2026): cada golpe que llega al cuerpo con daño tira 1d20, sea del PJ o de
   // un NPC; con un 20, +50 % del daño que entra (ya sin lo que paran defensas y resistencias).
   const dado = golpe && daño > 0 ? tirarDado(20) : undefined;
@@ -403,7 +420,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
     ...(dado !== undefined ? { dado } : {}),
     ...(critico ? { critico } : {}),
-    ...(manta || amortiguado || babosa || lobo || hadae?.frase ? { manta: [hadae?.frase, amortiguado, manta, babosa, lobo].filter(Boolean).join("; ") } : {}),
+    ...(manta || amortiguado || babosa || lobo || yamata || hadae?.frase ? { manta: [hadae?.frase, amortiguado, manta, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
   };
 }
 
@@ -455,7 +472,8 @@ export function resolverAtaque(
   nombreAtacante: string,
   nombreObjetivo: string,
   defensa: Defensa,
-  opciones: { tecnica?: string; respuesta?: string } = {},
+  /** forma: cuántas serpientes (Hachi Hebi) o con qué ataque (Yamata). */
+  opciones: { tecnica?: string; respuesta?: string; forma?: string } = {},
 ): ResultadoAtaque | { motivo: string } {
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
@@ -473,8 +491,10 @@ export function resolverAtaque(
     movido = gastarDefensa(c, o, activa, p, t, quienGasta(c, o));
     if (p) p.defendidoPor = [...(p.defendidoPor ?? []), o.nombre];
   }
+  // Sansei Ame: un Katon que toque la nube la enciende.
+  const fuego = encenderBabas(c, a, o, t, defensa);
   const sigue = o.esPJ ? seguirPlan(c) : null;
-  const extra = [movido, sigue].filter(Boolean).join(" ");
+  const extra = [fuego, movido, sigue].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
 }
 
@@ -483,7 +503,8 @@ function resolverConReaccion(
   nombreAtacante: string,
   nombreObjetivo: string,
   defensa: Defensa,
-  opciones: { tecnica?: string; respuesta?: string } = {},
+  /** forma: cuántas serpientes (Hachi Hebi) o con qué ataque (Yamata). */
+  opciones: { tecnica?: string; respuesta?: string; forma?: string } = {},
 ): ResultadoAtaque | { motivo: string } {
   // Atacar a un clon ilusorio (clones.ts): objetivo «clon de X».
   const dueño = objetivoClon(nombreObjetivo);
@@ -491,6 +512,9 @@ function resolverConReaccion(
   // El sapo de Yatai Kuzushi: objetivo «sapo de X».
   const sapo = objetivoSapo(c, nombreObjetivo);
   if (sapo) return atacarSapo(c, nombreAtacante, sapo, opciones);
+  // Las serpientes de Hachi Hebi: objetivo «serpiente de X».
+  const serpiente = objetivoSerpiente(c, nombreObjetivo);
+  if (serpiente) return atacarSerpiente(c, nombreAtacante, serpiente, opciones);
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
   if (!a || !o) return resolverUltima(c, nombreAtacante, nombreObjetivo, defensa);
@@ -531,6 +555,10 @@ function resolverConReaccion(
       p.tecnica = entera;
     }
   }
+  const sinClones = motivoClones(a, p?.tecnica ?? a.ultima);
+  if (sinClones && defensa !== "fuera_de_alcance") return { motivo: sinClones };
+  // Hachi Hebi y Yamata: cuántas serpientes, o con qué ataque, van a este.
+  if (p && (p.tecnica.manada || p.tecnica.id === "INSE203E")) return conCabezas(p, a, o, opciones.forma, defensa, () => conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa)));
   if (p?.tecnica.tiro?.cono && defensa !== "fuera_de_alcance") return resolverCono(c, a, o, p, defensa, opciones);
   const r = conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
   // Se para en quien le da o lo para; si lo esquivan, sigue su trayectoria.
@@ -639,6 +667,7 @@ export const rectaSiApunta = (t: TecnicaLanzada): boolean => vaEnRecta(t) || (da
 /** Proyectiles y lo que se lanza en recta contra alguien: ni áreas, ni golpes de cerca, ni ilusiones o sombras (Yin). */
 export function vaEnRecta(t: TecnicaLanzada): boolean {
   if (t.tiro) return true;
+  if (VAN_SOLAS.includes(t.id)) return false;
   if (t.forma || radioDeArea(t) > 0 || /taijutsu|genjutsu|yin|dojutsu/.test(normal(t.naturaleza)) || t.arma === "empuñada" || alcanceDe(t.id)?.cuerpo) return false;
   return !!t.proyectil || cuantosProyectiles(t) > 0 || t.arma === "arrojadiza" || (dañoDe(t) > 0 && rangoDe(t) > METROS_CUERPO + 1);
 }
@@ -763,6 +792,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   }
   t.centro = { ...punto };
   if (suelo) moverSuelo(c, p, t, punto);
+  moverBaba(c, p, t, punto);
   const dentro = c.participantes.filter((x) => x !== p && x.pos && !x.escapado && distanciaEntre(punto, x.pos) <= radio + 0.05).map((x) => x.nombre);
   return { resumen: `${t.nombre} cae en (${punto.x}, ${punto.y}), ${radio} m de Radio: dentro ${dentro.length ? dentro.join(", ") : "nadie"}.` };
 }
@@ -844,7 +874,9 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const pactos = golpeDePactos(atq, obj, t, r, perdida);
   // Yatai Kuzushi: el sapo se queda encima.
   const sapo = caerSapo(atq, obj, r);
-  const extra = [muertos, sangre, veneno, aceite, pactos, sapo].filter(Boolean).join(" ");
+  // Iryo Kage Bushin: el clon que toca se deshace.
+  const clon = gastarClon(atq, obj, t, defensa, r);
+  const extra = [muertos, sangre, veneno, aceite, pactos, sapo, clon].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }

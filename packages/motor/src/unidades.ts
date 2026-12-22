@@ -79,6 +79,7 @@ export const MAXIMO_DE_LA_TECNICA: Record<string, number> = {
   MIRO102E: 5, // Hyakuman Reeza: «hasta 3 haces (5 con mayor dominio)»
   SHOK101E: 3, // Getsuei: «hasta 3 columnas»
   INSA001R: 3, // Abura Shotto: «hasta 3 bolas» (+2 con la mejora «Bolas extra»: extraPorUso)
+  INBA102E: 2, // Iryo Kage Bushin: «hasta 2 clones»
   INGA201E: 4, // Tsuba Haki: «hasta 4 bolas de saliva»
   AMAG102E: 3, // Jinteki Shakusetsu: «ráfagas de 3 golpes hasta un máximo de 9»
 };
