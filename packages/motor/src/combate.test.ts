@@ -1582,6 +1582,26 @@ describe("Reflejos (Ivan, 18-12-2026)", () => {
     expect(resolverAtaque(c, "Ren", "Takeo", "reflejo")).toMatchObject({ resumen: expect.stringContaining("el doble") });
     expect(r!.vida).toBe(antes - 20);
   });
+  it("clones del Bunshin: se cuentan, el atacado se desvanece con su Confusión y el Sharingan no se equivoca", () => {
+    const c = empezarCombate(pj, [ren]);
+    const [t, r] = c.participantes as [Participante, Participante];
+    registrarTecnica(r, { ...tec("GENBUN", "Bunshin No Jutsu", "Ninjutsu", 4, []), efectos: [{ valor: null, tipo: "5 clones que se mueven por separado: 3 de Confusión a quien ataque a uno de ellos" }] }, { combate: c });
+    expect(r.clones).toEqual({ tecnica: "Bunshin No Jutsu", cantidad: 5, confusion: 3 });
+    registrarTecnica(t, tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[20, "de Daño"]]), { combate: c });
+    const vida = r.vida;
+    const res = resolverAtaque(c, "Takeo", "clon de Ren", "ninguna");
+    if ("motivo" in res) throw new Error(res.motivo);
+    expect(res).toMatchObject({ daño: 0, receptor: "Takeo", resumen: expect.stringContaining("Le quedan 4") });
+    expect(t.efectos.some((e) => e.nombre === "Confusión")).toBe(true);
+    expect(r.vida).toBe(vida);
+    // Con el Sharingan: no ataca a un clon por error.
+    t.mantenidas.push({ id: "UCHI101B", nombre: "Sharingan", porTurno: 30 });
+    t.cooldowns = {};
+    registrarTecnica(t, tec("TAIJ003R", "Patada", "Taijutsu", 1, [[10, "de Daño"]]), { combate: c });
+    expect(resolverAtaque(c, "Takeo", "clon de Ren", "ninguna")).toMatchObject({ motivo: expect.stringContaining("Sharingan") });
+    // Sin clones.
+    expect(resolverAtaque(c, "Ren", "clon de Takeo", "ninguna")).toMatchObject({ motivo: expect.stringContaining("no tiene clones") });
+  });
   it("Shidan Kagami: refleja ninjutsu hasta su número y lo puede desviar contra otro", () => {
     const c = empezarCombate(pj, [ren, { ...ren, nombre: "Shiro" }]);
     const [t, r, s] = c.participantes as [Participante, Participante, Participante];

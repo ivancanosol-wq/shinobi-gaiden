@@ -192,6 +192,8 @@ export interface Participante {
   visionEscena?: Visibilidad[];
   /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
   sorpresa?: { de: string; valor: number };
+  /** Clones ilusorios del Bunshin No Jutsu (clones.ts): solo cuántos quedan. */
+  clones?: { tecnica: string; cantidad: number; confusion?: number };
   /** Puntos de visión del Byakugan gastados en búsquedas adicionales este turno. */
   busquedasExtra?: { turno: number; usadas: number };
   /** Lo que su jutsu base le deja ver sin dōjutsu (Iburi, Kemukan: el humo). */

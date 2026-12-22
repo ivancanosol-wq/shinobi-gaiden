@@ -18,6 +18,7 @@ import { golpeDeSangre, sangra } from "./sangre.js";
 import { golpeDeVeneno } from "./venenos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { babosaPara } from "./babosas.js";
+import { atacarClon, objetivoClon } from "./clones.js";
 import { caparazon, distanciaEntre, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
@@ -407,6 +408,9 @@ export function resolverAtaque(
   defensa: Defensa,
   opciones: { tecnica?: string; respuesta?: string } = {},
 ): ResultadoAtaque | { motivo: string } {
+  // Atacar a un clon ilusorio (clones.ts): objetivo «clon de X».
+  const dueño = objetivoClon(nombreObjetivo);
+  if (dueño) return atacarClon(c, nombreAtacante, dueño, opciones);
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
   if (!a || !o) return resolverUltima(c, nombreAtacante, nombreObjetivo, defensa);
@@ -443,6 +447,16 @@ const A_LOS_LADOS = /mitad de dano a los lados/;
 /** Radio de un área de ataque (no los de detección o vigilancia): «de Radio», «Central», «al Impactar», «de Área», «Radio/Rango». */
 export const RADIO_DE_AREA = /^de radio( central| al impactar| de area|\/rango)?$/;
 
+/**
+ * Radio del área de una técnica. Enkaku Enshū No Jin (NARA103E; Ivan, 19-12-2026: «el alcance es
+ * importante»): desde el usuario, su «Radio Central»; desde el extremo de una sombra ya extendida
+ * (el narrador da el centro), su «Radio a Distancia», la mitad.
+ */
+export function radioDeArea(t: TecnicaLanzada): number {
+  if (t.id === "NARA103E" && t.centro && !t.centroUsuario) return valorDe(t.efectos, /^de radio a distancia$/);
+  return valorDe(t.efectos, RADIO_DE_AREA);
+}
+
 /** Áreas que salen del usuario: lo dice su texto (Ivan, 20-12-2026). */
 export const CENTRO_USUARIO = /(a su alrededor|alrededor del usuario|alrededor de s[ií] mismo|con [ée]l (como centro|siempre de epicentro|de epicentro)|se centra en el usuario|en todas direcciones)/i;
 
@@ -454,7 +468,7 @@ export function centroDelArea(c: Combate, a: Participante, t: TecnicaLanzada, re
 }
 function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada | null | undefined, resueltos: string[]): string | null {
   if (!t || !o.pos || resueltos.includes(o.nombre)) return null;
-  const radio = valorDe(t.efectos, RADIO_DE_AREA);
+  const radio = radioDeArea(t);
   if (radio <= 0) return null;
   const centro = centroDelArea(c, a, t, resueltos);
   if (!centro) return null;
@@ -473,6 +487,8 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   if (!t) return { motivo: `${p.nombre} no ha lanzado ninguna técnica.` };
   // Gamaguchi Shibari (suelos.ts): la carne también se pone con centro.
   const suelo = (c.suelos ?? []).find((x) => x.de === p.nombre && x.origen === t.id);
+  // Enkaku Enshū No Jin: el centro en el extremo de la sombra del Kagemane, dentro de su Rango.
+  if (t.id === "NARA103E") return centroEnkaku(c, p, t, centro);
   const radio = valorDe(t.efectos, RADIO_DE_AREA) || (suelo?.radio ?? 0);
   if (radio <= 0) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
@@ -490,6 +506,24 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   return { resumen: `${t.nombre} cae en (${punto.x}, ${punto.y}), ${radio} m de Radio: dentro ${dentro.length ? dentro.join(", ") : "nadie"}.` };
 }
 export const LADOS_HAKKEI = 3;
+
+/** Enkaku Enshū No Jin desde el extremo de la sombra: hace falta el Kagemane activo y el punto, dentro de su Rango. */
+function centroEnkaku(c: Combate, p: Participante, t: TecnicaLanzada, centro: string): { resumen: string } | { motivo: string } {
+  const kage = p.mantenidas.find((m) => m.id === "NARA101B");
+  if (!kage) return { motivo: `${t.nombre} solo sale del extremo de una sombra ya extendida: ${p.nombre} no tiene el Kagemane activo. Sin centro, sale de ${p.nombre} con su Radio Central.` };
+  const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
+  const q = m ? null : buscarParticipante(c, centro.trim());
+  const punto = m ? { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) } : q?.pos;
+  if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
+  const rango = valorDe(kage.efectos ?? [], /^de (rango|alcance)$/);
+  const lejos = p.pos ? distanciaEntre(p.pos, punto) : 0;
+  if (rango > 0 && lejos > rango + 0.05) return { motivo: `La sombra del Kagemane de ${p.nombre} llega a ${rango} m y ese punto está a ${Math.round(lejos * 10) / 10} m.` };
+  t.centroUsuario = false;
+  t.centro = { x: punto.x, y: punto.y };
+  const radio = radioDeArea(t);
+  const dentro = c.participantes.filter((x) => x !== p && x.pos && !x.escapado && distanciaEntre(punto, x.pos) <= radio + 0.05).map((x) => x.nombre);
+  return { resumen: `${t.nombre} se extiende desde el extremo de la sombra, en (${punto.x}, ${punto.y}), con ${radio} m de Radio a Distancia: dentro ${dentro.length ? dentro.join(", ") : "nadie"}.` };
+}
 
 export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
   const atq = buscarParticipante(c, nombreAtacante);
