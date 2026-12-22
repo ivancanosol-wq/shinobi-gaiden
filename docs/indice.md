@@ -198,6 +198,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 17 de diciembre (motor, Miroku y Ugoki):** «Resistencia a Aliados» (Miko Okage) para el daño de todo su bando, él incluido, antes que la Vida; con Ugoki, un control físico que gana por no más que su Umbral no es total: se mueve con torpeza y pierde la Velocidad de la técnica (normas 13.8 y 14).
 
+**Decisión del 19 de diciembre (motor, clones):** el motor cuenta los clones ilusorios del Bunshin No Jutsu; atacar a uno lo deshace y da su Confusión al atacante; el Sharingan activo no se equivoca de objetivo (normas 14).
+
 **Decisión del 18 de diciembre (motor, dōjutsu y visión):** todos los dōjutsu activos ven el chakra a bastantes metros y no pierden visión de noche ni con niebla o humo (la niebla de chakra de los Heizu no tapa a ninguno); el Hi No Me (Pakura) y el Taka No Me (aves) ven de noche (normas 14).
 
 **Decisión del 18 de diciembre (motor, reflejos por tipo):** cada reflejo solo refleja el tipo de ataque que dice su técnica; el Shidan Kagami refleja ninjutsu hasta su número y puede desviarlo contra otro (normas 14).

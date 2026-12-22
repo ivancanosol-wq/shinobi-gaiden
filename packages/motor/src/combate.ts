@@ -15,7 +15,7 @@ export type { ClaseBono, DatosLuchador, NivelIntensidad } from "./combate/prepar
 export { COLORES_PILDORA, PASIVAS_DE_ESCENA, LIMITE_KEISHO, ajustarEscena, ajustarVoluntad, cambiarEscena, dañoDe, gastarRecurso, motivoPildora, prepararEscena, prepararRecursos, vecesHiNoIshi, recuperarRecurso, resistenciaDe, tieneVentajaVelocidad, tomarPildora, aurasSobre, delatadoPorAstros, TENTAI_KAGE } from "./combate/medidores.js";
 export type { NombreRecurso } from "./combate/medidores.js";
 export { cumpleCondicion, declaradaIgnoraCooldown, desactivarMantenida, desactivarTecnica, gratisPorEspecialidad, motivoCooldown, motivoDeclaradas, motivoDesarmado, ponerNube, reduccionVision, reforzarPorEspecialidades, registrarTecnica, reglasDe, visionDeEscena } from "./combate/tecnicas.js";
-export { atacarEnjambres, contraataquesDeFicha, curar, efectosAlCuerpo, empujeDe, estaInconsciente, liberar, resolverAtaque, CENTRO_USUARIO, centroDelArea, fijarCentro, RADIO_DE_AREA } from "./combate/ataque.js";
+export { atacarEnjambres, contraataquesDeFicha, curar, efectosAlCuerpo, empujeDe, estaInconsciente, liberar, resolverAtaque, CENTRO_USUARIO, centroDelArea, fijarCentro, radioDeArea, RADIO_DE_AREA } from "./combate/ataque.js";
 export type { Defensa, ResultadoAtaque } from "./combate/ataque.js";
 export { busquedaExtra, chakraRegenerado, marcarSorpresa, puntosDeVision, motivoReflejo, reflejarGenjutsu, regenerarChakra, resistir, tiradaSigilo, umbralUgoki } from "./combate/comparativas.js";
 export type { ResultadoRegenerar, TipoResistencia } from "./combate/comparativas.js";
@@ -32,6 +32,7 @@ export type { Suelo } from "./combate/suelos.js";
 export { BABOSA, IRYO_SURAGGU, KATSUYU_BUNRETSU, curaPorCanal, repartirBabosas } from "./combate/babosas.js";
 export { ABURA_SHOTTO, ACEITE, cargarBolas, golpeDeAceite, motivoAbura, pagarConInvocacion } from "./combate/aceite.js";
 export { VENENO_QUE_ESCALA, cubrirDeVeneno, golpeDeVeneno, otrosVenenos } from "./combate/venenos.js";
+export { atacarClon, crearClones, objetivoClon } from "./combate/clones.js";
 export { SELLO_DE_SANGRE, esSelloDeSangre, golpeDeSangre, motivoSelloDeSangre, sangra } from "./combate/sangre.js";
 export { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe, resistenciaA, resistenciasDeFicha } from "./combate/resistencias.js";
 export { ALCANCE_CUERPO, ALTURA_CUERPO, apuntarKorin, distanciaASombra, bajoElAguaDe, caparazon, describirEscenario, distanciaEntre, efectosPorPosicion, empujar, enAgua, enCueva, enVuelo, metrosPorSegundo, mirarA, momentoDe, motivoNoSeMueve, motivoQuieto, motivoRequisito, mover, moverPJ, alLiberarse, puedeLiberarse, sigiloPorPosicion, palabraIchigi, noLlega, obstaculoEntre, posicionEntre, prepararEscenario, rangoDe, sombraEn, sombrasDelSol, velocidadEnVuelo, ventajaPorPosicion, cargarTaiAtari, motivoTaiAtari, SPRINT_TAI_ATARI, TAI_ATARI } from "./combate/posiciones.js";

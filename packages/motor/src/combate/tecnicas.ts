@@ -5,6 +5,7 @@ import { crearSuelo } from "./suelos.js";
 import { repartirBabosas } from "./babosas.js";
 import { cubrirDeVeneno } from "./venenos.js";
 import { cargarBolas } from "./aceite.js";
+import { crearClones } from "./clones.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -234,6 +235,7 @@ export function registrarTecnica(
     ...ponerManta(p, t),
     ...hinoiri(opciones.combate, p),
     ...nubeDeTecnica(opciones.combate, p, t, !!opciones.porTurno),
+    ...crearClones(p, t),
     ...apuntarKorin(opciones.combate, p, t),
     ...quedarseQuieto(p, t),
     ...prepararSelloDeSangre(p, t),
