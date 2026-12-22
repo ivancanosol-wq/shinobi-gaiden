@@ -98,7 +98,7 @@ describe("proyectiles (Ivan, 22-12-2026)", () => {
     d.mapa!.elementos.push({ nombre: "Roca", tipo: "obstaculo", x: 0, y: 10, radio: 2, altura: 3 });
     lanza(d, "Kenta", kunai(), "0, 5");
     cerrarTurno(d);
-    expect(d.clavadas).toEqual([{ nombre: "Kunai", de: "Kenta", x: 0, y: 8, en: "Roca" }]);
+    expect(d.clavadas).toEqual([{ id: 1, desde: 2, nombre: "Kunai", de: "Kenta", x: 0, y: 8, en: "Roca" }]);
     // Esquivado, sigue y se clava; si da, no.
     for (const defensa of ["esquiva", "ninguna"] as const) {
       const e = campo({ Ren: [0, 10] });

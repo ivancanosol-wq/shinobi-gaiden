@@ -14,6 +14,10 @@
  * - Al pisarla, la víctima tira Sigilo contra la trampa (13.6): si la ve, no entra y la trampa
  *   queda a la vista; si no, salta. Lo que lleva lo lanza el dueño sin gastar acción
  *   (`trampaDisparada`) y el golpe es inadvertido: resta la diferencia a su Esquiva (13.6).
+ * - Hilo tendido (Ivan, 22-12-2026): una línea entre dos puntos unida a la trampa. El rival que la
+ *   cruza al moverse tira Sigilo: si ve el hilo, lo atraviesa sin que salte y ya lo conoce; si no, la
+ *   trampa salta donde está puesta y a él lo pilla en el hilo. El bando de quien la puso lo cruza sin tirar.
+ * - Lo que explota o echa humo (sello explosivo, bomba de humo) lo hace saltar el motor solo.
  * - Tetsubishi: cada turno dentro de la zona se clava uno más; cada uno hace [MINTx1] (del dueño)
  *   de Lesión por turno hasta quitarlo (1 segundo, una acción, cada uno).
  * - Emboscada (Ivan): no se tira iniciativa. Quien llega tira Sigilo contra el que espera
@@ -28,10 +32,12 @@ import { saltanGatos } from "./cascabeles.js";
 import { tiradaSigilo } from "./comparativas.js";
 import { buscarParticipante, delBandoPJ } from "./preparar.js";
 import { asentar, encimaDe } from "./ruta.js";
-import { distanciaEntre, distanciaPlana, type Punto } from "./posiciones.js";
+import { esBombaDeHumo, esGranada, esSello, explotar, largoDelHilo, soltarHumo } from "./herramientas.js";
+import { ALTURA_CUERPO, distanciaEntre, distanciaPlana, type Punto } from "./posiciones.js";
 import { formulaDe } from "./tecnicas.js";
 
 export type CargaTrampa = "kit" | "tetsubishi" | "tecnica" | "gatos";
+export type ActivacionTrampa = "pisar" | "distancia" | "hilo";
 export interface Trampa {
   id: number;
   dueño: string;
@@ -46,7 +52,9 @@ export interface Trampa {
   lleva?: string;
   /** Ninpō: Shuryō: el ataque de los gatos, ya calculado (cascabeles.ts). */
   tecnica?: TecnicaLanzada;
-  activacion: "pisar" | "distancia";
+  activacion: ActivacionTrampa;
+  /** Entre qué dos puntos va el hilo, si salta al cruzarlo. */
+  hilo?: { desde: Punto; hasta: Punto };
   sigilo: number;
   /** La ha visto alguien del otro bando: ya no sorprende. */
   vista?: boolean;
@@ -71,11 +79,17 @@ export const accionesParaTrampa = (p: Participante) => ((p.especialidades ?? [])
 export function colocarTrampa(
   c: Combate,
   nombre: string,
-  datos: { x: number; y: number; radio?: number; carga: CargaTrampa; lleva?: string; activacion: "pisar" | "distancia"; preparada?: boolean; nombreTrampa?: string },
+  datos: { x: number; y: number; radio?: number; carga: CargaTrampa; lleva?: string; activacion: ActivacionTrampa; hilo?: { desde: Punto; hasta: Punto }; preparada?: boolean; nombreTrampa?: string },
 ): { motivo: string } | { trampa: Trampa; resumen: string } {
   const p = buscarParticipante(c, nombre);
   if (!p) return { motivo: `«${nombre}» no está en el combate.` };
   if (datos.carga !== "tetsubishi" && !datos.lleva) return { motivo: "Di qué lleva la trampa (el objeto o la técnica que lanza al saltar)." };
+  if (datos.activacion === "hilo") {
+    if (datos.carga === "tetsubishi") return { motivo: "Los Tetsubishi se pisan: no llevan hilo." };
+    if (!datos.hilo) return { motivo: "Di entre qué dos puntos va el hilo." };
+    const largo = distanciaPlana(datos.hilo.desde, datos.hilo.hasta);
+    if (largo < 0.5 || largo > largoDelHilo(p) + 0.05) return { motivo: `El hilo de ${p.nombre} mide como mucho ${largoDelHilo(p)} m ([MDESx5]) y ahí hacen falta ${Math.round(largo * 10) / 10}.` };
+  }
   if (!datos.preparada) {
     const cuesta = accionesParaTrampa(p);
     const quedan = accionesMaximas(p) - (p.acciones ?? 0);
@@ -95,12 +109,16 @@ export function colocarTrampa(
     carga: datos.carga,
     ...(datos.lleva ? { lleva: datos.lleva } : {}),
     activacion: datos.activacion,
+    ...(datos.activacion === "hilo" ? { hilo: datos.hilo! } : {}),
     sigilo: sigiloDeTrampa(p, datos.carga),
     desde: datos.preparada ? c.turno : c.turno + 1,
   };
   c.trampas = [...(c.trampas ?? []), trampa];
-  return { trampa, resumen: `${p.nombre} coloca ${trampa.nombre} (n.º ${id}) en (${trampa.x}, ${trampa.y}), ${radio} m de radio, que salta ${trampa.activacion === "pisar" ? "al pisarla" : "cuando la active"}; Sigilo ${trampa.sigilo}.` };
+  return { trampa, resumen: `${p.nombre} coloca ${trampa.nombre} (n.º ${id}) en (${trampa.x}, ${trampa.y}), ${radio} m de radio, que salta ${cuandoSalta(trampa)}; Sigilo ${trampa.sigilo}.` };
 }
+
+export const cuandoSalta = (t: Trampa): string =>
+  t.hilo ? `al cruzar su hilo, de (${t.hilo.desde.x}, ${t.hilo.desde.y}) a (${t.hilo.hasta.x}, ${t.hilo.hasta.y})` : t.activacion === "pisar" ? "al pisarla" : "cuando la active su dueño";
 
 /** Si alguien del otro bando la ve colocar, se pierde (objetos.md, Kit de Trampas). */
 export function trampaDescubierta(c: Combate, id: number): string | null {
@@ -120,9 +138,9 @@ export interface Salto {
 }
 
 /** Hace saltar una trampa sobre alguien: tira el Sigilo y prepara lo que pasa. */
-function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar = false): Salto {
+function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar = false, respuesta?: string, hecha?: Salto["tirada"]): Salto {
   const dueño = buscarParticipante(c, t.dueño);
-  const tirada = tiradaSigilo(t.sigilo, 0, rng, v.cuerpoActual.sigilo);
+  const tirada = hecha ?? tiradaSigilo(t.sigilo, 0, rng, v.cuerpoActual.sigilo);
   const vista = t.vista || tirada.detectada;
   const partes = [`${v.nombre} ${vista ? "ve" : "no ve"} ${t.nombre} de ${t.dueño} (Sigilo ${tirada.busca} contra ${tirada.oculto}).`];
   if (t.carga === "tetsubishi") {
@@ -133,17 +151,76 @@ function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar
   } else if (alPisar && vista) {
     // La ve antes de pisarla: no salta y queda a la vista (pisarTrampas lo para fuera).
   } else {
+    const sola = dueño && t.lleva ? saltaSola(c, t, dueño, respuesta) : null;
     const gatos = t.carga === "gatos" && !!dueño;
     if (gatos) saltanGatos(c, t, dueño);
-    else if (dueño) dueño.trampaDisparada = t.id;
+    else if (dueño && !sola) dueño.trampaDisparada = t.id;
     // Golpe inadvertido (13.6): resta la diferencia de las tiradas a su Esquiva.
-    if (!vista && dueño) v.sorpresa = { de: dueño.nombre, valor: Math.max(1, tirada.oculto - tirada.busca) };
-    if (gatos) partes.push(`Saltan los gatos sobre ${v.nombre}: resuélvelo con resolver_ataque (atacante ${t.dueño}, tecnica «${t.tecnica!.id}»); no lo vio venir: −${v.sorpresa?.valor ?? 0} a su Esquiva.`);
+    if (!vista && dueño && (!sola || (c.pendientes ?? []).at(-1)?.alcanza?.includes(v.nombre))) v.sorpresa = { de: dueño.nombre, valor: Math.max(1, tirada.oculto - tirada.busca) };
+    if (sola) partes.push(`Salta. ${sola}${v.sorpresa ? ` ${v.nombre} no lo vio venir: −${v.sorpresa.valor} a su Esquiva.` : ""}`);
+    else if (gatos) partes.push(`Saltan los gatos sobre ${v.nombre}: resuélvelo con resolver_ataque (atacante ${t.dueño}, tecnica «${t.tecnica!.id}»); no lo vio venir: −${v.sorpresa?.valor ?? 0} a su Esquiva.`);
     else partes.push(`Salta: lanza ${t.lleva} de ${t.dueño} contra ${v.nombre} (usar_tecnica o tecnica_npc; no gasta acción) y resuélvelo con resolver_ataque${vista ? "" : `; no lo vio venir: −${v.sorpresa?.valor ?? 0} a su Esquiva`}.`);
     c.trampas = (c.trampas ?? []).filter((x) => x !== t);
   }
   if (vista) t.vista = true;
   return { trampa: t, victima: v.nombre, vista, tirada, resumen: partes.join(" ") };
+}
+
+/** Lo que no hace falta lanzar: la explosión y el humo salen de donde está la trampa. */
+function saltaSola(c: Combate, t: Trampa, dueño: Participante, respuesta?: string): string | null {
+  const cosas = t.lleva!.split(/,| y | con /).map((x) => x.trim());
+  const sellos = cosas.filter(esSello).length;
+  const humo = cosas.some(esBombaDeHumo);
+  // Con un arma además, la lanza el narrador como siempre.
+  if (!(sellos || humo) || cosas.some((x) => !esSello(x) && !esBombaDeHumo(x) && !esGranada(x))) return null;
+  return [humo ? soltarHumo(c, dueño, t) : "", sellos ? explotar(c, dueño, t, sellos, cosas.some(esGranada), respuesta) : ""].filter(Boolean).join(" ");
+}
+
+/** Dónde se cruzan el tramo de `a` a `b` y el de `p` a `q`, vistos desde arriba: la parte recorrida de `a` a `b`, o null. */
+function cruce(a: Punto, b: Punto, p: Punto, q: Punto): number | null {
+  const r = { x: b.x - a.x, y: b.y - a.y };
+  const s = { x: q.x - p.x, y: q.y - p.y };
+  const d = r.x * s.y - r.y * s.x;
+  if (Math.abs(d) < 1e-9) return null;
+  const k = ((p.x - a.x) * s.y - (p.y - a.y) * s.x) / d;
+  const u = ((p.x - a.x) * r.y - (p.y - a.y) * r.x) / d;
+  // Quien sale de encima del hilo ya lo había tocado.
+  return k > 1e-6 && k <= 1 && u >= 0 && u <= 1 ? k : null;
+}
+
+/** Al moverse por esa ruta: los hilos de trampas rivales que cruza. Si salta alguna, se queda en el hilo. */
+export function cruzarHilos(c: Combate, v: Participante, ruta: Punto[], rng?: Aleatorio): Salto[] {
+  const toca: { t: Trampa; tramo: number; k: number; en: Punto }[] = [];
+  for (const t of c.trampas ?? []) {
+    const dueño = buscarParticipante(c, t.dueño);
+    if (!t.hilo || t.vista || !dueño || delBandoPJ(c, dueño) === delBandoPJ(c, v)) continue;
+    const alto = Math.max(t.hilo.desde.z ?? 0, t.hilo.hasta.z ?? 0);
+    for (let i = 1; i < ruta.length; i++) {
+      const [a, b] = [ruta[i - 1]!, ruta[i]!];
+      const k = cruce(a, b, t.hilo.desde, t.hilo.hasta);
+      const z = k === null ? 0 : (a.z ?? 0) + ((b.z ?? 0) - (a.z ?? 0)) * k;
+      // Por encima o por debajo no lo toca.
+      if (k === null || Math.abs(z - alto) > ALTURA_CUERPO) continue;
+      const en = (n: number) => Math.round(n * 10) / 10 + 0;
+      toca.push({ t, tramo: i, k, en: { x: en(a.x + (b.x - a.x) * k), y: en(a.y + (b.y - a.y) * k), ...(z > 0.05 ? { z: en(z) } : {}) } });
+      break;
+    }
+  }
+  const saltos: Salto[] = [];
+  for (const { t, en } of toca.sort((x, y) => x.tramo - y.tramo || x.k - y.k)) {
+    const tirada = tiradaSigilo(t.sigilo, 0, rng, v.cuerpoActual.sigilo);
+    if (tirada.detectada) {
+      t.vista = true;
+      saltos.push({ trampa: t, victima: v.nombre, vista: true, tirada, resumen: `${v.nombre} ve el hilo de ${t.nombre} de ${t.dueño} (Sigilo ${tirada.busca} contra ${tirada.oculto}) y lo atraviesa sin que salte.` });
+      continue;
+    }
+    v.pos = en;
+    const s = saltar(c, t, v, undefined, false, undefined, tirada);
+    s.resumen = `${v.nombre} cruza el hilo de la trampa en (${en.x}, ${en.y}) y ahí se queda. ${s.resumen}`;
+    saltos.push(s);
+    break;
+  }
+  return saltos;
 }
 
 function clavar(c: Combate, t: Trampa, v: Participante): void {
@@ -185,14 +262,17 @@ export function pisarTrampas(c: Combate, v: Participante, desde: Punto, rng?: Al
 }
 
 /** El dueño la activa a distancia, a partir del turno siguiente al de colocarla. */
-export function activarTrampa(c: Combate, dueño: string, id: number, victima: string, rng?: Aleatorio): { motivo: string } | Salto {
+export function activarTrampa(c: Combate, dueño: string, id: number, victima: string, rng?: Aleatorio, respuesta?: string): { motivo: string } | Salto {
   const t = (c.trampas ?? []).find((x) => x.id === id);
   if (!t || t.dueño.toLowerCase() !== dueño.toLowerCase()) return { motivo: `${dueño} no tiene la trampa n.º ${id}.` };
   if (c.turno < t.desde) return { motivo: `${t.nombre} se puso este turno: se puede activar desde el siguiente (objetos.md, Kit de Trampas).` };
   const v = buscarParticipante(c, victima);
   if (!v?.pos) return { motivo: `«${victima}» no está en el escenario.` };
-  if (!dentroDe(t, v.pos)) return { motivo: `${v.nombre} no está en la zona de ${t.nombre} (${t.radio} m alrededor de (${t.x}, ${t.y})).` };
-  return saltar(c, t, v, rng);
+  // Un sello alcanza a quien esté en su explosión, no solo a quien pise la trampa.
+  const explota = (t.lleva ?? "").split(/,| y | con /).some((x) => esSello(x.trim())) && t.carga === "kit";
+  const alcance = explota ? Math.max(t.radio, formulaDe(buscarParticipante(c, dueño)!, "[MCCKx1]")) : t.radio;
+  if (distanciaEntre(t, v.pos) > alcance + (explota ? 0.05 : 0)) return { motivo: `${v.nombre} no está en la zona de ${t.nombre} (${alcance} m alrededor de (${t.x}, ${t.y})).` };
+  return saltar(c, t, v, rng, false, respuesta);
 }
 
 /** Al cerrar el turno: un Tetsubishi más a quien siga en la zona, y su Lesión. */

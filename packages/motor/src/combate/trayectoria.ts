@@ -19,6 +19,7 @@
 import { estaInconsciente, metrosDelante, objetivoDe, RADIO_DE_AREA, vaEnRecta } from "./ataque.js";
 import type { ArmaClavada, Combate, LineaDeCono, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { dentroDe, distanciaEntre, obstaculoEntre, rangoDe, type ElementoMapa } from "./posiciones.js";
+import { esHilo, esSello, partesDeArma, quedanEnExplosion } from "./herramientas.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
 import { alturaDe, type Punto } from "./ruta.js";
 
@@ -68,6 +69,21 @@ export function lineasDeCono(desde: Punto, hacia: Punto, n: number, aPersona = f
   });
 }
 
+/** Dónde estalla lo que explota al llegar: en el primero que haya en su línea, en lo que la tape o en su centro. */
+export function puntoDeExplosion(c: Combate, a: Participante, t: TecnicaLanzada): Punto | null {
+  const { vuelo, centro } = t;
+  if (!vuelo || !centro) return centro ?? null;
+  const largo = distanciaEntre(vuelo, centro);
+  if (largo < 0.1) return centro;
+  const primero = c.participantes
+    .filter((p) => p !== a && p.pos && !p.escapado && enLinea(vuelo, centro, p.pos, largo))
+    .sort((x, y) => respectoALinea(vuelo, centro, x.pos!).delante - respectoALinea(vuelo, centro, y.pos!).delante)[0];
+  const tope = topeDe(c, vuelo, centro, primero ? respectoALinea(vuelo, centro, primero.pos!).delante : largo);
+  if (!tope) return primero ? { ...primero.pos! } : centro;
+  const en = (k: number) => Math.round(k * 10) / 10 + 0;
+  return { x: en(vuelo.x + ((centro.x - vuelo.x) * tope.d) / largo), y: en(vuelo.y + ((centro.y - vuelo.y) * tope.d) / largo) };
+}
+
 /** Lo que llevan `k` de sus proyectiles cuando el efecto se reparte entre todos (y cada arma, el suyo). */
 export function parteDelCono(t: TecnicaLanzada, k: number): TecnicaLanzada {
   const n = cuantosProyectiles(t);
@@ -91,6 +107,12 @@ export function apuntar(p: Participante, t: TecnicaLanzada, hacia: Punto, aPerso
 /** Al declararse sin decir a qué punto: donde está ahora su único rival posible. */
 export function apuntarAlDeclarar(c: Combate, p: Participante, t: TecnicaLanzada): void {
   const o = p.pos && ((vaEnRecta(t) && (enCono(t) || !variosProyectiles(t)) && !t.tiro) || (t.forma && !t.centro)) ? objetivoDe(c, p, []) : null;
+  if (p.pos && t.explosion && !t.vuelo) {
+    // Con un sello que estalla al llegar: sale recta y explota en lo primero que encuentra.
+    t.vuelo = { ...p.pos };
+    const r = objetivoDe(c, p, []);
+    if (r?.pos && !t.centro) t.centro = { ...r.pos };
+  }
   if (!o?.pos) return;
   if (t.forma) t.centro = { ...o.pos };
   else apuntar(p, t, o.pos, true);
@@ -199,23 +221,39 @@ export function finDeTrayectorias(c: Combate): string[] {
   const frases: string[] = [];
   for (const x of c.pendientes ?? []) {
     const t = x.tecnica;
-    if (!t.tiro || t.parado || x.opcional) continue;
-    const lineas = t.tiro.cono ? t.tiro.cono.map((l, i) => ({ ...l, i })).filter((l) => !l.parado) : [{ hacia: t.tiro.hacia, i: 0 }];
+    if (!t.tiro || x.opcional) continue;
+    const todas = t.tiro.cono ? t.tiro.cono.map((l, i) => ({ hacia: l.hacia, parado: l.parado, i })) : [{ hacia: t.tiro.hacia, parado: t.parado, i: 0 }];
+    // La que ha dado a alguien (o se la han parado) solo cuenta si lleva algo atado: cae a sus pies.
+    for (const l of todas) {
+      const nombre = t.arrojadas?.[l.i];
+      const o = l.parado ? buscarParticipante(c, l.parado) : null;
+      if (o?.pos && nombre && partesDeArma(nombre).lleva.some((h) => esHilo(h) || esSello(h))) frases.push(`${describirClavada(clavar(c, x, nombre, { x: o.pos.x, y: o.pos.y, en: o.nombre, aLosPies: true }))}.`);
+    }
+    const lineas = todas.filter((l) => !l.parado);
     const { desde } = t.tiro;
     for (const l of lineas) {
       const nombre = t.arrojadas?.[l.i];
       if (!nombre) continue;
       const fin = finDeTiro(c, t, l.hacia);
       const en = topeDe(c, desde, l.hacia, distanciaEntre(desde, fin) + 0.2)?.en;
-      const clavada: ArmaClavada = { nombre, de: x.atacante, x: fin.x, y: fin.y, ...(en ? { en: en.nombre } : {}) };
-      c.clavadas = [...(c.clavadas ?? []), clavada];
+      const clavada = clavar(c, x, nombre, { x: fin.x, y: fin.y, ...(en ? { en: en.nombre } : {}) });
       frases.push(`${describirClavada(clavada)}: no ha dado a nadie.`);
     }
     if (!t.arrojadas?.length && cubre(c, x)) frases.push(`${t.nombre} (${t.id}) de ${x.atacante} llega al final de su trayectoria sin dar a nadie y se deshace.`);
   }
   return frases;
 }
-export const describirClavada = (k: ArmaClavada): string => `${k.nombre} de ${k.de}, clavado en ${k.en ?? "el suelo"}, en (${k.x}, ${k.y})`;
+/** Deja un arma clavada en el escenario, con lo que haría una sola si volviera tirando del hilo. */
+function clavar(c: Combate, x: Pendiente, nombre: string, sitio: Pick<ArmaClavada, "x" | "y" | "en" | "aLosPies">): ArmaClavada {
+  c.ultimaClavada = (c.ultimaClavada ?? 0) + 1;
+  const { proyectiles: _p, arrojadas, tiro: _t, parado: _q, golpesDados: _g, golpeados: _h, humo: _u, ...una } = (arrojaVarias(x.tecnica) ? parteDelCono(x.tecnica, 1) : x.tecnica) as TecnicaLanzada;
+  const conHilo = partesDeArma(nombre).lleva.some(esHilo);
+  const k: ArmaClavada = { id: c.ultimaClavada, desde: c.turno + 1, nombre, de: x.atacante, ...sitio, ...(conHilo && arrojadas ? { golpe: { ...una, hilo: true } } : {}) };
+  c.clavadas = [...(c.clavadas ?? []), k];
+  return k;
+}
+const arrojaVarias = (t: TecnicaLanzada) => (t.arrojadas?.length ?? 0) > 1;
+export const describirClavada = (k: ArmaClavada): string => `${k.nombre} de ${k.de}, ${k.aLosPies ? `a los pies de ${k.en}` : `clavado en ${k.en ?? "el suelo"}`}, en (${k.x}, ${k.y})`;
 
 /** Un punto está en la franja de un área en línea recta. */
 function enFranja(a: Participante, t: TecnicaLanzada, p: Punto): boolean {
@@ -266,11 +304,12 @@ export function cruzar(c: Combate, p: Participante, ruta: Punto[]): string[] {
  * Va a un sitio donde ahora no hay nadie (Ivan, 22-12-2026): lo cubre. No se da por fallado ni
  * hace esperar a los demás ataques; es un ataque contra quien esquive hacia ahí o lo cruce.
  */
-export const cubre = (c: Combate, x: Pendiente): boolean => !!x.tecnica.tiro && !x.resueltoContra.length && !x.cruzan?.length && !enSuCamino(c, x).length;
+export const cubre = (c: Combate, x: Pendiente): boolean => (x.alcanza ? !quedanEnExplosion(c, x).length : false) || !!x.tecnica.tiro && !x.resueltoContra.length && !x.cruzan?.length && !enSuCamino(c, x).length;
 
 /** Contra quién falta resolverlo todavía, aunque ya se haya resuelto contra otro. */
 export function faltanEnCamino(c: Combate, x: Pendiente): string[] {
   const cruzan = (x.cruzan ?? []).filter((n) => !x.resueltoContra.includes(n) && !x.tecnica.parado);
+  if (x.alcanza) return quedanEnExplosion(c, x);
   return [...new Set([...(x.resueltoContra.length ? enSuCamino(c, x).map((p) => p.nombre) : []), ...cruzan])];
 }
 
@@ -279,6 +318,7 @@ const CUBRE = "ahora no hay nadie: cubre ese sitio y es un ataque contra quien e
 /** Para el narrador: hacia dónde va y a quién pilla. */
 export function describirTrayectoria(c: Combate, x: Pendiente): string {
   const tiro = x.tecnica.tiro;
+  if (x.alcanza) return ` en (${x.tecnica.centro!.x}, ${x.tecnica.centro!.y}): pilla a ${quedanEnExplosion(c, x).join(" y a ") || "nadie más"}`;
   if (!tiro) return x.cruzan?.length ? ` (lo atraviesan ${x.cruzan.join(", ")})` : "";
   if (tiro.cono) {
     const van = enSuCamino(c, x).map((p) => `${lineasQueLlegan(c, x, p).length} hacia ${p.nombre}`);

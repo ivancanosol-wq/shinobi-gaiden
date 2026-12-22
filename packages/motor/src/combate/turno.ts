@@ -6,6 +6,7 @@ import { sinSuCausa } from "./sangre.js";
 import { gatosAlFinal } from "./cascabeles.js";
 import { ILUSION, babasAlFinal, ilusionAlFinal, salirDeIlusion } from "./babas.js";
 import { compartirConYamata, paroAlFinal } from "./sapos-serpientes.js";
+import { humosAlFinal } from "./herramientas.js";
 import { suelosAlFinal } from "./suelos.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -216,6 +217,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   for (const p of c.participantes) delete p.sorpresa;
   // Bonos de escena: nieblas y humos, la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).
   avisos.push(...nubesAlFinal(c));
+  avisos.push(...humosAlFinal(c));
   avisos.push(...aurasAlFinal(c));
   for (const p of c.participantes) avisos.push(...ajustarEscena(c, p));
   return avisos;

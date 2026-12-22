@@ -208,7 +208,8 @@ export interface MapaPanel {
   /** z: metros sobre el suelo, subido a algo; apoyo: a qué. */
   posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
-  trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
+  /** hilo: tendido, salta al cruzarlo. */
+  trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
   /** Armas arrojadas clavadas donde acabaron, sin dar a nadie (Ivan, 22-12-2026). */
   clavadas?: { nombre: string; x: number; y: number }[];
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
@@ -261,6 +262,10 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
   for (const b of c.babas ?? []) {
     const a = buscarParticipante(c, b.de);
     if (a) res.push({ nombre: nombreDeBaba(b), x: b.x, y: b.y, radio: b.radio, rival: !delBandoPJ(c, a) });
+  }
+  for (const h of c.humos ?? []) {
+    const a = buscarParticipante(c, h.de);
+    if (a) res.push({ nombre: "Humo", x: h.x, y: h.y, radio: h.radio, rival: !delBandoPJ(c, a) });
   }
   for (const z of c.auras ?? []) {
     const a = buscarParticipante(c, z.de);
@@ -381,7 +386,7 @@ function mapaPanel(c: Combate): MapaPanel {
     trampas: (c.trampas ?? [])
       .map((t) => ({ t, dueño: buscarParticipante(c, t.dueño) }))
       .filter(({ t, dueño }) => (dueño && delBandoPJ(c, dueño)) || t.vista)
-      .map(({ t, dueño }) => ({ nombre: t.nombre, x: t.x, y: t.y, radio: t.radio, tuya: !!dueño && delBandoPJ(c, dueño) })),
+      .map(({ t, dueño }) => ({ nombre: t.nombre, x: t.x, y: t.y, radio: t.radio, tuya: !!dueño && delBandoPJ(c, dueño), ...(t.hilo ? { hilo: t.hilo } : {}) })),
     ...(c.clavadas?.length ? { clavadas: c.clavadas.map(({ nombre, x, y }) => ({ nombre, x, y })) } : {}),
     areas: areasDelMapa(c),
     ...(pj?.pos

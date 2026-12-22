@@ -1,0 +1,283 @@
+import { describe, expect, it } from "vitest";
+import { usoDeArmas, type ObjetoEnUso } from "./armas.js";
+import { modificador } from "./atributos.js";
+import {
+  accionesLibres,
+  ataquesContraPJ,
+  atar,
+  buscarParticipante,
+  colocarTrampa,
+  costeDeAtar,
+  detonarClavada,
+  empezarCombate,
+  fijarCentro,
+  humoAlLanzar,
+  motivoAtar,
+  mover,
+  movimientosLibres,
+  pagarAtado,
+  planearPJ,
+  prepararEscenario,
+  recogerClavada,
+  registrarTecnica,
+  resolverAtaque,
+  sigiloDelHumo,
+  tirarDelHilo,
+  usosDeClavada,
+  type Combate,
+  type TecnicaLanzada,
+} from "./combate.js";
+import { anotarDeclaracion, cerrarTurno, faltaPorResolver, panelCombate } from "./turnos.js";
+import "./pruebas-sin-critico.js";
+
+// Herramientas de Bukijutsu (Ivan, 22-12-2026).
+const atributos = { FUE: 30, DES: 40, INT: 30, CCK: 40 };
+const cuerpo = { velocidad: 10, sigilo: 10, salud: 20, tenketsu: 10 };
+const MCCK = modificador(40);
+const MDES = modificador(40);
+const kunai: ObjetoEnUso = { nombre: "Kunai", categoria: "arrojadizas", tamano: 1, efectos: ["[MDESx1] de Sangrado"], uso: "Empuñar, arrojar" };
+const granada: ObjetoEnUso = { nombre: "Kunai Granada", categoria: "arrojadizas", tamano: 3, efectos: ["[MFUEx3] de Sangrado o Lesión", "Empuñada solo con Enlace", "[MFUEx1] de Radio"], uso: "Arrojar (empuñar solo con un enlace)" };
+const herramienta = (nombre: string, ...efectos: string[]): ObjetoEnUso => ({ nombre, categoria: "herramientas", tamano: 1, efectos });
+const sello = herramienta("Sello explosivo", "[CCKx1] de Daño", "[MCCKx1] de Lesión", "[MCCKx1] de Radio");
+const hilo = herramienta("Hilo metálico", "[MDESx5] de Rango", "[MINTx1] de Sigilo", "Aumenta en +1 el nivel para ser evadido");
+const humo = herramienta("Bomba de humo", "[MINTx1] de Sigilo", "[MDESx2] de Radio", "Impide moverse o reaccionar con normalidad durante 2 segundos");
+
+const campo = (pos: Record<string, [number, number]>, elementos: Parameters<typeof prepararEscenario>[1]["elementos"] = []) => {
+  const c = empezarCombate({ nombre: "Kenta", atributos, cuerpo }, [
+    { nombre: "Ren", atributos: { ...atributos, DES: 20 }, cuerpo },
+    { nombre: "Aiko", atributos, cuerpo },
+    { nombre: "Sora", atributos, cuerpo, aliado: true },
+  ] as Parameters<typeof empezarCombate>[1]);
+  prepararEscenario(c, { posiciones: Object.entries({ Kenta: [0, 0], Sora: [-60, -60], Ren: [60, 60], Aiko: [60, -60], ...pos }).map(([nombre, [x, y]]) => ({ nombre, x: x!, y: y! })), elementos });
+  return c;
+};
+/** Lanza esas armas como lo hace el servidor. */
+const arroja = (c: Combate, quien: string, objetos: ObjetoEnUso[], punto: string, clavado = false, nivel = 0) => {
+  const p = buscarParticipante(c, quien)!;
+  const u = usoDeArmas("BUKI002R", objetos, p.atributos, 1, false, [], clavado);
+  if ("motivo" in u) throw new Error(u.motivo);
+  const nombre = objetos.map((o) => o.nombre).join(" con ");
+  const t: TecnicaLanzada = {
+    id: "BUKI002R", nombre: "Ataque Arrojadizo", naturaleza: "Bukijutsu", nivel, arma: "arrojadiza", proyectiles: 1, arrojadas: [nombre],
+    efectos: [{ valor: 15, tipo: "de Daño" }, { valor: 20, tipo: "de Rango" }, ...u.efectos.filter((e) => !/rango/i.test(e.tipo))],
+    ...(u.explosivo ? { explosivo: true } : {}), ...(u.explosion ? { explosion: u.explosion } : {}), ...(u.hilo ? { hilo: true as const } : {}), ...(u.humo ? { humo: true as const } : {}),
+  };
+  registrarTecnica(p, t, { combate: c });
+  anotarDeclaracion(c, p);
+  return fijarCentro(c, p, punto);
+};
+const en = (c: Combate, n: string) => buscarParticipante(c, n)!;
+const esquiva = (c: Combate, quien: string, nivel: number) => registrarTecnica(en(c, quien), { id: "DEFE001R", nombre: "Esquiva", naturaleza: "Taijutsu", nivel, efectos: [] }, { combate: c });
+
+describe("atar", () => {
+  it("cuesta 1 acción más, salvo lo que ya va atado o con Kōgu No Ketsugō", () => {
+    const c = campo({});
+    const p = en(c, "Kenta");
+    expect(costeDeAtar(p, ["Kunai con Hilo metálico con Sello explosivo", "Kunai"]).acciones).toBe(2);
+    expect(costeDeAtar({ especialidades: ["BUKI303E"] }, ["Kunai con Hilo metálico"]).acciones).toBe(0);
+    expect(atar(p, "Kunai", "Hilo metálico")).toHaveProperty("resumen");
+    expect(accionesLibres(p)).toBe(2);
+    expect(costeDeAtar(p, ["Kunai con Hilo metálico"])).toEqual({ acciones: 0, quedan: [] });
+    // Otra más, sin preparar: 1 de la técnica + 1 de atar caben en 2; con dos herramientas, no.
+    expect(motivoAtar(p, ["Kunai con Sello explosivo"])).toBeNull();
+    expect(motivoAtar(p, ["Kunai con Sello explosivo con Bomba de humo"])).toContain("cuesta 1 acción");
+    pagarAtado(p, ["Kunai con Hilo metálico"]);
+    expect(p.atadas).toBeUndefined();
+    expect(accionesLibres(p)).toBe(2);
+    expect(atar(p, "Kunai", "Tetsubishi")).toHaveProperty("motivo");
+  });
+  it("en las ventanas del turno cuenta con las acciones de lanzarla", () => {
+    const c = campo({});
+    const t = { id: "BUKI002R", nombre: "Ataque Arrojadizo", apunta: true, hacia: { x: 0, y: 5 }, atar: 1 };
+    expect(planearPJ(c, { reacciones: [], acciones: [t, t] })).toEqual({ motivo: "Eso gasta 4 acciones y te quedan 3." });
+    expect(planearPJ(c, { reacciones: [], acciones: [{ ...t, sello: "clavado" }] })).toEqual({ resumen: expect.stringContaining("sello clavado") });
+  });
+});
+
+describe("sello explosivo", () => {
+  it("al llegar: estalla en el primero que hay en su línea; a los demás solo les llega la explosión", () => {
+    const c = campo({ Ren: [0, 8], Aiko: [1.5, 9] });
+    arroja(c, "Kenta", [kunai, sello], "0, 12");
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ receptor: "Ren" });
+    const deRen = en(c, "Ren").vidaMax - en(c, "Ren").vida;
+    expect(resolverAtaque(c, "Kenta", "Aiko", "ninguna")).toMatchObject({ receptor: "Aiko", daño: 40 });
+    expect(deRen).toBeGreaterThan(40);
+    expect(en(c, "Aiko").efectos.some((e) => e.nombre === "Sangrado")).toBe(false);
+    // El arma no queda clavada: ha estallado.
+    cerrarTurno(c);
+    expect(c.clavadas).toBeUndefined();
+  });
+  it("si el de delante se aparta antes, llega hasta el punto; una roca la para", () => {
+    const c = campo({ Ren: [0, 5] });
+    arroja(c, "Kenta", [kunai, sello], "0, 15");
+    expect(panelCombate(c).mapa!.areas).toContainEqual(expect.objectContaining({ x: 0, y: 5, radio: MCCK }));
+    en(c, "Ren").pos = { x: 3, y: 5 };
+    expect(panelCombate(c).mapa!.areas).toContainEqual(expect.objectContaining({ x: 0, y: 15, radio: MCCK }));
+    const d = campo({ Ren: [30, 5] }, [{ nombre: "Roca", tipo: "obstaculo", x: 0, y: 10, radio: 1, altura: 4 }]);
+    arroja(d, "Kenta", [kunai, sello], "0, 15");
+    expect(panelCombate(d).mapa!.areas).toContainEqual(expect.objectContaining({ x: 0, y: 9 }));
+  });
+  it("clavado: se detona desde el turno siguiente, con 1 acción, y alcanza a todos, también a quien lo detona", () => {
+    const c = campo({ Ren: [12, 15] });
+    arroja(c, "Kenta", [kunai, sello], "0, 20", true);
+    cerrarTurno(c);
+    expect(c.clavadas).toMatchObject([{ id: 1, nombre: "Kunai con Sello explosivo", x: 0, y: 20, desde: 2 }]);
+    // De otro no se puede detonar.
+    expect(detonarClavada(c, en(c, "Ren"), 1)).toHaveProperty("motivo");
+    en(c, "Ren").pos = { x: 1, y: 20 };
+    en(c, "Sora").pos = { x: 0, y: 18 };
+    en(c, "Kenta").pos = { x: -1, y: 20 };
+    const r = detonarClavada(c, en(c, "Kenta"), 1);
+    expect(r).toEqual({ resumen: expect.stringMatching(/Le pilla a Kenta.*Pilla a Ren y a Sora/) });
+    expect(accionesLibres(en(c, "Kenta"))).toBe(2);
+    expect(en(c, "Kenta").vida).toBe(en(c, "Kenta").vidaMax - 40);
+    expect(c.clavadas).toEqual([]);
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ daño: 40 });
+    expect(faltaPorResolver(c)).toContain("contra Sora");
+    expect(resolverAtaque(c, "Kenta", "Sora", "ninguna")).toMatchObject({ daño: 40 });
+    expect(faltaPorResolver(c)).toBeNull();
+  });
+  it("recién clavado no se detona, y sin nadie cerca no queda nada pendiente", () => {
+    const c = campo({});
+    arroja(c, "Kenta", [kunai, sello], "0, 20", true);
+    cerrarTurno(c);
+    c.clavadas![0]!.desde = 3;
+    expect(detonarClavada(c, en(c, "Kenta"), 1)).toEqual({ motivo: expect.stringContaining("turno siguiente") });
+    c.clavadas![0]!.desde = 2;
+    expect(detonarClavada(c, en(c, "Kenta"), 1)).toEqual({ resumen: expect.stringContaining("No pilla a nadie") });
+    expect(faltaPorResolver(c)).toBeNull();
+  });
+  it("la que detona un rival es un ataque contra el PJ; si sale de su Radio, ya no", () => {
+    const c = campo({ Ren: [0, 30] });
+    c.clavadas = [{ id: 1, desde: 1, nombre: "Kunai con Sello explosivo", de: "Ren", x: 1, y: 0 }];
+    detonarClavada(c, en(c, "Ren"), 1, "r1");
+    expect(ataquesContraPJ(c)).toHaveLength(1);
+    expect(resolverAtaque(c, "Ren", "Kenta", "ninguna", { respuesta: "r1" })).toEqual({ motivo: expect.stringContaining("todavía no ha reaccionado") });
+    en(c, "Kenta").pos = { x: -20, y: 0 };
+    expect(ataquesContraPJ(c)).toHaveLength(0);
+    expect(faltaPorResolver(c)).toBeNull();
+  });
+});
+
+describe("hilo metálico", () => {
+  it("+1 nivel para esquivarla", () => {
+    const c = campo({ Ren: [0, 8] });
+    arroja(c, "Kenta", [kunai, hilo], "0, 8", false, 1);
+    esquiva(c, "Ren", 1);
+    expect(resolverAtaque(c, "Kenta", "Ren", "esquiva", { hacia: { x: 3, y: 8 } })).toEqual({ motivo: expect.stringContaining("+1 por el hilo") });
+    esquiva(c, "Ren", 2);
+    expect(resolverAtaque(c, "Kenta", "Ren", "esquiva", { hacia: { x: 3, y: 8 } })).toMatchObject({ receptor: null });
+  });
+  it("tirar del hilo: vuelve en línea recta y es un ataque contra quien esté en medio", () => {
+    const c = campo({ Ren: [30, 0] });
+    arroja(c, "Kenta", [kunai, hilo], "0, 20");
+    // El hilo llega a [MDESx5].
+    en(c, "Kenta").pos = { x: 0, y: 12 };
+    cerrarTurno(c);
+    en(c, "Ren").pos = { x: 0, y: 15 };
+    expect(usosDeClavada(c, en(c, "Kenta"), c.clavadas![0]!)).toEqual(["tirar_hilo"]);
+    expect(tirarDelHilo(c, en(c, "Kenta"), 1)).toEqual({ objetos: ["Kunai", "Hilo metálico"], resumen: expect.stringContaining("está Ren") });
+    expect(faltaPorResolver(c)).toContain("Kunai de vuelta");
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ receptor: "Ren", daño: 15 + MDES });
+    // Vuelve con el hilo puesto.
+    expect(en(c, "Kenta").atadas).toEqual(["Kunai con Hilo metálico"]);
+    cerrarTurno(c);
+    expect(c.clavadas).toEqual([]);
+  });
+  it("sin nadie en medio no ataca; si da a alguien, cae a sus pies y se puede recuperar", () => {
+    const c = campo({ Ren: [0, 10] });
+    arroja(c, "Kenta", [kunai, hilo], "0, 10");
+    resolverAtaque(c, "Kenta", "Ren", "ninguna");
+    cerrarTurno(c);
+    expect(c.clavadas).toMatchObject([{ x: 0, y: 10, en: "Ren", aLosPies: true }]);
+    expect(tirarDelHilo(c, en(c, "Kenta"), 1)).toHaveProperty("objetos");
+    expect(faltaPorResolver(c)).toBeNull();
+  });
+  it("una suelta que da a alguien no se cuenta; recoger, cualquiera a 2 m", () => {
+    const c = campo({ Ren: [0, 10] });
+    arroja(c, "Kenta", [kunai], "0, 10");
+    resolverAtaque(c, "Kenta", "Ren", "ninguna");
+    cerrarTurno(c);
+    expect(c.clavadas).toBeUndefined();
+    arroja(c, "Kenta", [kunai], "20, 0");
+    cerrarTurno(c);
+    expect(recogerClavada(c, en(c, "Ren"), 1)).toEqual({ motivo: expect.stringContaining("más de 2 m") });
+    en(c, "Ren").pos = { x: 20, y: 1 };
+    expect(recogerClavada(c, en(c, "Ren"), 1)).toEqual({ objetos: ["Kunai"], resumen: "Ren recoge Kunai de Kenta.".replace(" de ", ", de ") });
+    expect(c.clavadas).toEqual([]);
+  });
+});
+
+describe("Kunai Granada", () => {
+  it("vuela como un arma; con hilo suelta las hojas una vez y con sello explota más", () => {
+    const u = usoDeArmas("BUKI002R", [granada], { ...atributos, DES: 60 }, 1, false);
+    expect("efectos" in u && u.efectos.some((e) => /Radio/.test(e.tipo))).toBe(false);
+    const c = campo({ Ren: [0, 9] });
+    c.clavadas = [{ id: 1, desde: 1, nombre: "Kunai Granada con Hilo metálico", de: "Kenta", x: 0, y: 10 }, { id: 2, desde: 1, nombre: "Kunai Granada con Sello explosivo", de: "Kenta", x: 60, y: 60 }];
+    expect(detonarClavada(c, en(c, "Kenta"), 1)).toEqual({ resumen: expect.stringContaining("suelta las hojas") });
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ daño: MDES * 3 });
+    expect(detonarClavada(c, en(c, "Kenta"), 1)).toEqual({ motivo: expect.stringContaining("ya ha soltado") });
+    expect(detonarClavada(c, en(c, "Kenta"), 2)).toEqual({ resumen: expect.stringContaining(`${MCCK + modificador(30)} m de Radio`) });
+  });
+});
+
+describe("bomba de humo", () => {
+  it("2 turnos: Sigilo para los de dentro y 2 segundos sin moverse para los de menos Destreza", () => {
+    const c = campo({ Ren: [0, 10], Aiko: [1, 10] });
+    arroja(c, "Kenta", [kunai, humo], "0, 10");
+    expect(humoAlLanzar(c, en(c, "Kenta"))).toContain("Ren, con menos Destreza");
+    // La bomba no convierte el kunai en un área.
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ daño: 15 + MDES });
+    expect(sigiloDelHumo(c, en(c, "Aiko"))).toBe(modificador(30));
+    expect(sigiloDelHumo(c, en(c, "Kenta"))).toBe(0);
+    expect(panelCombate(c).mapa!.areas).toContainEqual(expect.objectContaining({ nombre: "Humo", radio: MDES * 2 }));
+    cerrarTurno(c);
+    expect(movimientosLibres(en(c, "Ren"))).toBe(1);
+    expect(movimientosLibres(en(c, "Aiko"))).toBe(3);
+    expect(cerrarTurno(c).avisos.join(" ")).toContain("Se disipa el humo");
+    expect(c.humos).toBeUndefined();
+  });
+});
+
+describe("trampas con hilo tendido", () => {
+  const dados = (...caras: number[]) => {
+    let i = 0;
+    return () => (caras[i++ % caras.length]! - 0.5) / 20;
+  };
+  const conHilo = (c: Combate, lleva = "Sello explosivo", x = 2) =>
+    colocarTrampa(c, "Kenta", { x, y: 10, carga: "kit", lleva, activacion: "hilo", hilo: { desde: { x: -4, y: 10 }, hasta: { x: 4, y: 10 } }, preparada: true });
+  it("sin verlo, explota donde está el sello y lo pilla en el hilo", () => {
+    const c = campo({ Ren: [0, 13] });
+    expect(conHilo(c)).toHaveProperty("trampa");
+    // Oculto 19, busca 2.
+    const r = mover(c, "Ren", { punto: { x: 0, y: 8 }, segundos: 1 }, dados(19, 2));
+    expect(r).toEqual({ resumen: expect.stringMatching(/cruza el hilo.*Salta.*Pilla a Ren/) });
+    expect(en(c, "Ren").pos).toMatchObject({ x: 0, y: 10 });
+    expect(en(c, "Ren").sorpresa?.valor).toBeGreaterThan(0);
+    expect(c.trampas).toEqual([]);
+    expect(en(c, "Kenta").trampaDisparada).toBeUndefined();
+    expect(resolverAtaque(c, "Kenta", "Ren", "ninguna")).toMatchObject({ daño: 40 });
+  });
+  it("si lo ve, lo atraviesa sin que salte y ya no vuelve a tirar", () => {
+    const c = campo({ Ren: [0, 13] });
+    conHilo(c);
+    expect(mover(c, "Ren", { punto: { x: 0, y: 8 }, segundos: 1 }, dados(2, 19))).toEqual({ resumen: expect.stringContaining("lo atraviesa sin que salte") });
+    expect(en(c, "Ren").pos).toMatchObject({ x: 0, y: 8 });
+    expect(c.trampas).toHaveLength(1);
+    expect(mover(c, "Ren", { punto: { x: 0, y: 12 }, segundos: 1 }, dados(19, 2))).toEqual({ resumen: expect.not.stringContaining("hilo") });
+  });
+  it("el bando de quien la puso lo cruza sin tirar; por fuera del hilo no salta", () => {
+    const c = campo({ Ren: [6, 13], Sora: [0, 13] });
+    conHilo(c);
+    expect(mover(c, "Sora", { punto: { x: 0, y: 8 }, segundos: 1 }, dados(19, 2))).toEqual({ resumen: expect.not.stringContaining("hilo") });
+    expect(mover(c, "Ren", { punto: { x: 6, y: 8 }, segundos: 1 }, dados(19, 2))).toEqual({ resumen: expect.not.stringContaining("hilo") });
+    expect(panelCombate(c).mapa!.trampas).toMatchObject([{ tuya: true, hilo: { desde: { x: -4 } } }]);
+  });
+  it("con un arma la lanza el narrador, como las demás trampas; el hilo no mide más de [MDESx5]", () => {
+    const c = campo({ Ren: [0, 13] });
+    conHilo(c, "Kunai");
+    mover(c, "Ren", { punto: { x: 0, y: 8 }, segundos: 1 }, dados(19, 2));
+    expect(en(c, "Kenta").trampaDisparada).toBe(1);
+    expect(colocarTrampa(campo({}), "Kenta", { x: 0, y: 0, carga: "kit", lleva: "Kunai", activacion: "hilo", hilo: { desde: { x: 0, y: 0 }, hasta: { x: 0, y: 200 } }, preparada: true })).toEqual({ motivo: expect.stringContaining("[MDESx5]") });
+  });
+});

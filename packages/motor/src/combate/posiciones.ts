@@ -50,7 +50,7 @@ import { ajustarEscena } from "./medidores.js";
 import { movimientosLibres } from "./plan.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
-import { pisarTrampas } from "./trampas.js";
+import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
 import { alturaDe, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Punto, type Ruta } from "./ruta.js";
 
@@ -302,7 +302,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
   );
   const sombras = (breve ? [] : sombrasDelSol(c)).map((s) => `${s.cuerpo ? "cuerpo de " : ""}${s.de} hasta (${s.hasta.x}, ${s.hasta.y})`);
   const trampas = (c.trampas ?? []).map(
-    (t) => `n.º ${t.id} ${t.nombre} de ${t.dueño} en (${t.x}, ${t.y}), radio ${t.radio}, ${t.activacion === "pisar" ? "al pisarla" : "a distancia"}${t.vista ? ", a la vista" : ""}`,
+    (t) => `n.º ${t.id} ${t.nombre} de ${t.dueño} en (${t.x}, ${t.y}), radio ${t.radio}, ${cuandoSalta(t)}${t.vista ? ", a la vista" : ""}`,
   );
   return [
     ...lineas,
@@ -310,7 +310,8 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     ...(breve && c.mapa.sol ? [`Sol al ${c.mapa.sol}: las sombras las mide el motor.`] : []),
     ...(terreno.length ? [`Terreno${breve && c.mapa.lugar ? " añadido" : ""}: ${terreno.join("; ")}.`] : []),
     ...(sombras.length ? [`Sombras del sol (${c.mapa.sol}): ${sombras.join("; ")}.`] : []),
-    ...(c.clavadas?.length ? [`Armas que no dieron a nadie: ${c.clavadas.map(describirClavada).join("; ")}.`] : []),
+    ...(c.clavadas?.length ? [`Armas clavadas o en el suelo (herramienta: detonar, tirar_hilo o recoger, con su número): ${c.clavadas.map((k) => `n.º ${k.id} ${describirClavada(k)}`).join("; ")}.`] : []),
+    ...(c.humos?.length ? [`Humo: ${c.humos.map((h) => `${h.radio} m alrededor de (${h.x}, ${h.y}), ${h.turnos} turno${h.turnos > 1 ? "s" : ""} más`).join("; ")}.`] : []),
     ...(trampas.length ? [`Trampas (solo tú las ves todas): ${trampas.join("; ")}.`] : []),
   ];
 }
@@ -402,9 +403,10 @@ export function mover(
   if (c.auras?.length) for (const q of c.participantes) ajustarEscena(c, q);
   else if (p.deEscena) ajustarEscena(c, p);
   // Trampas de rivales que pisa (trampas.ts).
-  const saltos = pisarTrampas(c, p, desde, rng);
+  const alCruzar = cruzarHilos(c, p, ruta.puntos, rng);
+  const saltos = [...alCruzar, ...pisarTrampas(c, p, desde, rng)];
   // Proyectiles y franjas que cruza por el camino (Ivan, 22-12-2026).
-  const cruza = cruzar(c, p, ruta.puntos);
+  const cruza = cruzar(c, p, alCruzar.some((s) => !s.vista) ? hastaElHilo(ruta.puntos, p.pos) : ruta.puntos);
   // «Mientras permanece inmóvil» (Kakuremino): al moverse se pierde.
   const pierde = p.mantenidas.filter((m) => (m.efectos ?? []).some((e) => /mientras permanece inmovil/.test(normal(e.tipo))));
   for (const m of pierde) desactivarMantenida(p, m.id);
@@ -424,6 +426,15 @@ export function mover(
   return {
     resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${rompe}`,
   };
+}
+
+/** La ruta cortada donde lo ha parado un hilo. */
+function hastaElHilo(puntos: Punto[], en: Punto): Punto[] {
+  const i = puntos.findIndex((b, k) => {
+    const a = puntos[k - 1];
+    return !!a && distanciaEntre(a, en) + distanciaEntre(en, b) <= distanciaEntre(a, b) + 0.2;
+  });
+  return i < 0 ? puntos : [...puntos.slice(0, i), en];
 }
 
 /** El obstáculo con ese nombre; si varios empiezan así («Árbol»), el más cercano. */
