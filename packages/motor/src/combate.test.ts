@@ -124,6 +124,20 @@ describe("combate (normas 13 y 14)", () => {
     expect(res).toMatchObject({ daño: 25, receptor: "Takeo" });
   });
 
+  it("Ippan No Chikara (DEFE302E): ventaja contra su mismo elemento, solo si es el primero", () => {
+    const otro = tec("KATO002R", "Llama", "Katon", 1, [[45, "de Daño"]]);
+    const choque = (primerRen: string, especialidadesPj: string[] = []) => {
+      const c = empezarCombate({ ...pj, primerElemento: "Katon", especialidades: especialidadesPj }, [{ ...ren, primerElemento: primerRen, especialidades: ["DEFE302E"] }]);
+      registrarTecnica(c.participantes[1]!, katon); // 40, +30 con la ventaja (Ren, M3)
+      registrarTecnica(c.participantes[0]!, otro); // 45
+      return resolverAtaque(c, "Ren", "Takeo", "choque");
+    };
+    expect(choque("Katon")).toMatchObject({ daño: 25, receptor: "Takeo" });
+    expect(choque("Raiton")).toMatchObject({ daño: 5, receptor: "Ren" });
+    // Si los dos la tienen, los dos suman su bono (Takeo, M2: 45 + 20 = 65).
+    expect(choque("Katon", ["DEFE302E"])).toMatchObject({ daño: 70 - 65, receptor: "Takeo" });
+  });
+
   it("cooldown de 1 turno y final de turno", () => {
     const c = empezarCombate(pj, [ren]);
     const t = c.participantes[0]!;

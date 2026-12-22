@@ -31,6 +31,8 @@ export interface DatosLuchador {
   rasgos?: string[];
   /** IDs de las especialidades que tiene (las que el motor aplica: especialidades.ts). */
   especialidades?: string[];
+  /** Su primer elemento (normas 10.2 y 12). */
+  primerElemento?: string;
   /** Compañero NPC que lucha en el bando del PJ (Ivan, 16-12-2026). */
   aliado?: boolean;
 }
@@ -62,6 +64,7 @@ export function nuevoParticipante(d: DatosLuchador, esPJ = false): Participante 
     ...(miembros > 1 ? { miembros } : {}),
     ...(d.rasgos?.length ? { rasgos: d.rasgos.filter((r) => RASGOS_COMBATE.includes(r)) } : {}),
     ...(d.especialidades?.some((e) => reglaEspecialidad(e)) ? { especialidades: d.especialidades.filter((e) => reglaEspecialidad(e)) } : {}),
+    ...(d.primerElemento ? { primerElemento: d.primerElemento } : {}),
   };
 }
 

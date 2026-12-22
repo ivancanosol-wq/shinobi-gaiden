@@ -2,7 +2,7 @@
 
 Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama permite elegir 2 de sus 6 mejoras.
 
-**Afinidad elemental:** Todos. **Se puede enseñar como estilo:** Sí.
+**Afinidad elemental:** Ninguno. **Se puede enseñar como estilo:** Sí.
 
 **Efectos Hiru y Yoru:** las técnicas del clan tienen un efecto distinto según el momento del día. De día aplican el efecto Hiru y de noche el efecto Yoru. Sin acceso a la luz exterior (por ejemplo, bajo tierra) no se aplica ninguno.
 

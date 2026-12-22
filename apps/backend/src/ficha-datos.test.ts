@@ -24,6 +24,7 @@ const entrada: EntradaFicha = {
     { nombre: 'Adinerado', valor: 2 },
     { nombre: 'Sinceridad', valor: -2 },
   ],
+  eleccionElemental: ['Katon'],
   ramasIniciales: { Taijutsu: 1, Defensivo: 2, Bukijutsu: 1, Resistencia: 3, Clan: 3 },
   mejorasIniciales: { Taijutsu: [0, 3], Defensivo: [0, 1], Bukijutsu: [1, 4], Resistencia: [0, 3] },
   especialidadesIniciales: { Taijutsu: 'Uke Nagashi' },

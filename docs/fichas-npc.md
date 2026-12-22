@@ -19,7 +19,7 @@ Instrucciones de Claude para crear o revisar la ficha de un NPC (los NPC importa
 
 ## Cuánto sabe (compras, normas 16)
 
-Cada compra es un árbol nuevo, una rama nueva, un nivel de rama o un nivel de una técnica de aldea o general. Las compras de su nivel salen de la tabla de la sección 16 (niveles gratis, misiones de aprendizaje y veteranía de su rango). Los caminos especiales de `tecnicas-npc.md` no gastan compras.
+De las técnicas elementales de su aldea, solo las de sus elementos principales (normas 10.2 y 12). Cada compra es un árbol nuevo, una rama nueva, un nivel de rama o un nivel de una técnica de aldea o general. Las compras de su nivel salen de la tabla de la sección 16 (niveles gratis, misiones de aprendizaje y veteranía de su rango). Los caminos especiales de `tecnicas-npc.md` no gastan compras.
 
 - Topes por nivel (normas 10): rama máxima 1 (niveles 1–4), 2 (5–9), 3 (10–20); técnica máxima 2 (1–4), 3 (5–9), 4 (10–14), 5 (15–20).
 - De clan, solo el árbol del propio clan. Un solo pacto de invocación; el Senjutsu exige ese pacto y nivel 15.

@@ -1,4 +1,4 @@
-import { REGLAS_ESPECIALIDAD, type CondicionEsp } from '@shinobi/motor';
+import { ELEMENTOS_BASICOS, REGLAS_ESPECIALIDAD, type CondicionEsp } from '@shinobi/motor';
 
 import { tecnicasPJ } from './documentos.js';
 
@@ -42,6 +42,21 @@ export async function especialidadesDeNPC(ficha: unknown, rutaDocs: string): Pro
     if (t && enTexto.includes(normal(t.nombre))) ids.add(id);
   }
   return [...ids];
+}
+
+/**
+ * Primer elemento (normas 10.2 y 12), para Ippan No Chikara: en el PJ, el primero
+ * que aprendió; en un NPC, el primero que nombra su ficha (`textoFicha`).
+ */
+export function primerElementoDelPJ(datos: unknown): string | undefined {
+  const e = lista((datos as { elementos?: unknown } | null)?.elementos)[0];
+  return cadena(e) || cadena((e as { nombre?: unknown } | undefined)?.nombre) || undefined;
+}
+export function primerElementoDeNPC(ficha: unknown): string | undefined {
+  const t = normal(JSON.stringify(ficha ?? {})).replace(/\bfuton/g, 'fuuton');
+  return ELEMENTOS_BASICOS.map((e) => ({ e, i: t.indexOf(normal(e)) }))
+    .filter((x) => x.i >= 0)
+    .sort((a, b) => a.i - b.i)[0]?.e;
 }
 
 /** Macro-efecto que todo jutsu de cada elemento lleva (normas 14). */

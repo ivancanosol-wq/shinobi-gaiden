@@ -275,6 +275,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 21 de diciembre (Chi No Meiyaku / Kuroyuketsu):** por el motor (normas 20): drenaje y Vida por Sangrado; sello de sangre tras un turno de concentración, hasta curar el Sangrado.
 **Decisión del 21 de diciembre (Empuje):** contra algo sólido se para y hace de daño los metros que faltaban (normas 14).
 
+**Decisión del 22 de diciembre (elemento principal):** el primero se elige al crear la ficha; solo los de la afinidad del clan abren las técnicas elementales de la aldea; los demás dan solo su árbol; la afinidad «Todos» pasa a «Ninguno» (normas 10.2 y 12).
+
 **Decisión del 22 de diciembre (Rango del texto):** el motor aplica el Rango, el Radio y la forma (área, cono, línea) que solo dice la descripción de la técnica (normas 13.11 y 20; tabla en `packages/motor/src/alcances.ts`). Los golpes cuerpo a cuerpo que no dicen «Taijutsu» llegan a 2 metros. En el mapa, un proyectil es una línea, un área en línea recta es una franja y el cono acaba en recto; así se miden. Un cono cuyo texto no dice los grados es de 70°. El Kagemane va con las sombras y, fuera de ellas, se ve como una franja desde el Nara hasta la sombra del objetivo, también mientras lo atrapa.
 
 **Decisión del 22 de diciembre (Rangos nuevos):** las 59 técnicas ofensivas que no decían a qué distancia llegan ya la dicen en su texto, con una escala por nivel (normas 20).

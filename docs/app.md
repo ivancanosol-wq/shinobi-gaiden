@@ -34,10 +34,11 @@ La memoria del narrador (notas secretas y fichas de los NPC) es interna de Claud
 
 Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (normas, sección 5.1). Claude solo interviene al final.
 
-1. **Formularios:** aldea, clan (y elementos si el clan los elige), orígenes (normas, sección 5.4), virtudes y defectos y la rama inicial de cada árbol. Cada paso explica lo que implica la decisión y no deja seguir hasta que es válido:
+1. **Formularios:** aldea, clan, orígenes (normas, sección 5.4), virtudes y defectos, elemento y la rama inicial de cada árbol. Cada paso explica lo que implica la decisión y no deja seguir hasta que es válido:
    - **Aldea:** fija el entorno, los clanes disponibles y las técnicas de aldea. No se cambia después.
-   - **Clan:** fija las técnicas más específicas y la afinidad elemental (`resumen-clanes.md`), que decide qué elementos salen primero al aprenderlos (normas, sección 12). No se cambia después.
+   - **Clan:** fija las técnicas más específicas y la afinidad elemental (`resumen-clanes.md`), que decide entre qué elementos se elige el primero (normas, sección 12). No se cambia después.
    - **Virtudes y defectos:** tienen que sumar 0, con al menos una virtud y un defecto.
+   - **Elemento:** el primero que aprenderá, entre los de la afinidad del clan (los Hyouji, sus dos caminos). Con Incompatibilidad Elemental no se elige ninguno.
    - **Ramas:** en cada árbol de academia, una rama a nivel 1 con 2 mejoras, y una especialidad gratis de una de esas ramas (dos, de árboles distintos, con Ninja Prodigio; normas, sección 10); en el clan, una rama.
 2. **Tu ninja:** datos básicos (nombre, apodo, edad, estación de cumpleaños, sexo o género, estatura y peso), un par de rasgos de personalidad y, si quiere, su propia imagen y cómo es por fuera.
 3. **Resumen:** la app comprueba la ficha con código y enseña lo que falta o falla.

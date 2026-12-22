@@ -13,14 +13,14 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 ## Reglas
 
 - **9 clanes por aldea, 45 en total.**
-- **Afinidad elemental:** los elementos que el clan puede obtener en las tiradas elementales (normas, sección 12).
+- **Afinidad elemental:** los elementos principales del clan: entre ellos se elige el primero al crear la ficha y salen antes en las tiradas. «Ninguno»: sin principales; se elige entre todos (normas, sección 12).
 - Ninguna técnica de clan mata ni deja inconsciente de forma automática (normas, sección 13.2).
 
 ## Konoha
 
 ### Aburame
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Kikaichu** (Pasiva). Los Aburame albergan en su interior a los Kikaichū, una especie de insectos simbióticos que viven dentro del cuerpo del usuario y pueden salir o entrar a voluntad. Estos insectos, aunque vivos, son utilizados como armas a través de comandos mentales emitidos por el usuario, ejecutando instrucciones sin razonamiento propio ni iniciativa, actuando únicamente por órdenes preestablecidas. *Efecto:* [MDESx1] de Enjambres Simultaneos - [MCCKx1] de Bloqueo
 - **Rama 1: Kikaichū No Hōi** (Yang · nivel 1 · 45 de Chakra, 35 de Chakra por Turno). El usuario Aburame extiende su voluntad sobre sus Kikaichū, permitiéndoles desplazarse libremente por el campo de batalla antes de recibir una orden directa. *Efecto:* [MDESx5] de Rango - [MCCKx1] de Restricción
 - **Rama 2: Jumon No Kikai** (Yang · nivel 1 · 45 de Chakra, 35 de Chakra por Turno). El usuario canaliza su chakra en insectos del entorno, transformándolos en herramientas que pueden activar o atacar dentro de trampas ya preparadas. *Efecto:* [MCCKx10] de Rango - [MDESx1] de Infección - [MCCKx1] de Radio
@@ -28,7 +28,7 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 
 ### Akimichi
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Karorī Kontorōru** (Pasiva). El Karorī Kontorōru establece el fundamento del poder del clan Akimichi. El usuario dispone de 20 puntos de Gordura base. Esta Gordura aumenta el daño de cada jutsu Akimichi que se utilice, reflejando cómo la fuerza y el tamaño del cuerpo potencian los ataques. *Efecto:* [1] de Daño por Punto de Gordura - [MCCKx1] de Gordura Base
 - **Rama 1: Bubun Baika No Jutsu** (Yang · nivel 1 · 15 de Chakra, 5 de Chakra por Turno). El Bubun Baika no Jutsu permite al usuario expandir selectivamente una de sus extremidades, aumentando su alcance en proporción a la Gordura invertida en la técnica. *Efecto:* [MCCKx1] de Gordura Máxima - [MCCKx2] de Daño o Resistencia
 - **Rama 2: Baika No Jutsu: Nikudan Sensha** (Yang · nivel 1 · 25 de Chakra, 15 de Chakra por Turno). El Baika no Jutsu: Nikudan Sensha se ejecuta en dos partes: primero, el usuario aplica el Baika no Jutsu para expandir su cuerpo y aumentar su masa según la Gordura invertida; durante esta expansión, no puede usar manos ni piernas, pero posee resistencia equiv… *Efecto:* [CCKx1] de Resistencia/Daño - [MCCKx1] de Gordura Máxima por Expansión
@@ -36,7 +36,7 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 
 ### Hyūga
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: [Dōjutsu] - Byakugan** (Dōjutsu). Al activarse, este dōjutsu otorga al usuario la visión característica del clan Hyūga. En combate, el usuario obtiene una cantidad de puntos de visión independientes equivalente a su modificador de Destreza, los cuales puede mover libremente dentro de un rango definido. *Efecto:* [MDESx10] de Rango de Visión, [MDESx1] de Puntos de Visión, [MDESx1] de Reducción de Sigilo
 - **Rama 1: Hakke No Jutsu** (Taijutsu · nivel 1 · 15 de Chakra). El usuario puede ejecutar esta técnica incluso sin tener el dōjutsu activo, realizando una ráfaga de golpes en una secuencia precisa que reproduce los movimientos del Hakke. *Efecto:* [CCKx1] de Daño, [DESx1] para Comparativa de Control Físico.
 - **Rama 2: Hakke Kūshō** (Yang · nivel 1 · 15 de Chakra). El usuario concentra chakra en su palma y la imbuye con precisión para ejecutar un poderoso golpe frontal. En condiciones normales, esta técnica se manifiesta como un simple golpe cargado de chakra, donde la fuerza física pasa a segundo plano y la verdadera po… *Efecto:* [CCKx1] de Daño, [MCCKx1] de Rango por Punto de Visión
@@ -44,7 +44,7 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 
 ### Inuzuka
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Inu No Nakama**. El Ninken es un arma única del Clan Inuzuka que representa al compañero animal y vínculo espiritual del usuario. A diferencia de un arma convencional, se trata de una entidad viva que actúa bajo las órdenes directas del Inuzuka y que solo puede ejecutar acciones pertenecientes al árbol de técnicas del clan. *Efecto:* [MDESx5] de Rango
 - **Rama 1: Shikyaku No Jutsu** (Yang · nivel cero · 20 de Chakra | 10 de Chakra por Turno). El miembro del clan Inuzuka adopta un estilo de combate bestial que imita las cualidades animales de su Ninken. Al activar esta técnica, el usuario asume una postura cuadrúpeda y pasa a combatir como un perro, compartiendo con su compañero tanto sus ventajas c…
 - **Rama 2: Yoshi No Ko** (Taijutsu · nivel cero · 30 de Chakra, 20 de Chakra por Turno). Esta habilidad posee una modalidad pasiva y una modalidad activa. En su modalidad pasiva, la descripción base del Ninken se ve mejorada por su capacidad de rastreo. *Efecto:* [MDESx1] de Daño, [MDESx2] de Velocidad en Ninken Grande
@@ -52,7 +52,7 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 
 ### Nara
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Kagemane No Jutsu** (Yin). El Kagemane no Jutsu es una técnica de estilo Yin que permite al usuario extender su sombra para conectarla con la de un enemigo. Una vez enlazadas, el objetivo queda atrapado bajo el estado de Control Físico, forzado a imitar los movimientos del usuario y perdiendo el control sobre su cuerpo. *Efecto:* [MCCKx5] de Rango - Control Físico
 - **Rama 1: Kōrin** (Yin · nivel cero · 10 de Chakra). A través del dominio avanzado del Kagemane no Jutsu, el usuario ha aprendido a ampliar el alcance de su técnica utilizando sombras externas como extensión. *Efecto:* [MINTx2] de Rango
 - **Rama 2: Kage Kubishibari No Jutsu** (Yin · nivel cero · 15 de Chakra | 5 de Chakra por Turno). A través del dominio avanzado del Kagemane no Jutsu, el usuario manipula la sombra extendida para generar manos sombrías que emergen y se aferran al enemigo atrapado. *Efecto:* [MINTx1] de Nivel de Lesión
@@ -84,7 +84,7 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 
 ### Yamanaka
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Shintenshin No Jutsu** (Yin). El usuario proyecta su conciencia a través de su red de Tenketsu, separando completamente su flujo de chakra del cuerpo físico y lanzándolo en línea recta hacia un objetivo. Para ejecutar la técnica, forma un marco cuadrado con sus dedos frente a sí, alineando sus manos como un “cañón” por donde dispara su chakra. *Efecto:* [MCCKx5] de Rango
 - **Rama 1: Nikutaishihai No Jutsu** (Yin · nivel cero · 15 de Chakra, 5 de Chakra por Turno). Una vez que el Shintenshin no Jutsu ha surtido efecto y el usuario se encuentra dentro de la mente del objetivo, este puede permanecer en su sistema de chakra, manteniendo el control mientras su conciencia habita el cuerpo ajeno. *Efecto:* [MCCKx1] de Reducción de Fuerza o Destreza
 - **Rama 2: Seishin Yokusei No Jutsu** (Yin · nivel cero · 15 de Chakra, 5 de Chakra por Turno). Una vez que el Shintenshin no Jutsu ha surtido efecto y el usuario se encuentra dentro de la mente del objetivo, puede ejercer un dominio mental enfocado en la supresión de su voluntad. *Efecto:* [MINTx1] de Restricción
@@ -94,7 +94,7 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 
 ### Akizu
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Kyōdai No En** (Pasiva). Los Akizu suelen presentarse como hermanos, familiares, amigos o amantes que comparten un mismo estilo de combate. Mecánicamente, ambos son considerados como un único personaje dividido en dos cuerpos, aunque estéticamente se presenten como individuos diferentes. *Efecto:* [MDESx5] de Rango - [MINTx2] de Daño/Resistencia por Apoyo
 - **Rama 1: Kyōdai Kakeagari** (Taijutsu · nivel 1 · 25 de Chakra). El Kyōdai Kakeagari es una maniobra acrobática propia del estilo Akizu, basada en la confianza y coordinación absoluta entre los hermanos. *Efecto:* [MDESx1] de Velocidad
 - **Rama 2: Kyōdai Enketsu** (Bukijutsu · nivel 1 · 35 de Chakra, 25 de Chakra por Turno). El Kyōdai Enketsu es una técnica de enlace característica de los hermanos Akizu. Para enlazarse, ambos deben encontrarse juntos y establecer una unión mediante cualquier elemento que pueda funcionar como enlace. *Efecto:* [DESx1] de Destreza para Comparativa, [MDESx2] de Metros de Enlace
@@ -110,7 +110,7 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 
 ### Heizu
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: [Dōjutsu] - Aokigan** (Yang). Al activarse, los ojos del usuario brillan con un intenso azul, mientras la esclerótica se torna negra. En cada ojo aparece una flecha, que puede apuntar hacia arriba o hacia abajo. La posición de estas flechas determina cómo interactúa el Aokigan con la niebla de chakra. *Efecto:* [MDES-10] de Sigilo por Niebla - [MCCKx1] de Reducción de Sigilo por Vista
 - **Rama 1: Kōmu Enkai No Jutsu** (Yang · nivel 1 · 30 de Chakra, 20 de Chakra por Turno). El usuario genera una niebla de chakra densa que se extiende en un radio alrededor de su cuerpo. Esta niebla se mantiene concentrada en torno al usuario, desplazándose junto a él mientras se mueve, lo que le permite conservar su cobertura sin importar su posic…
 - **Rama 2: Shikan Bakudan** (Yang · nivel 1 · 35 de Chakra). El usuario concentra chakra en una esfera compacta de niebla, la cual lanza como un proyectil hacia su objetivo. Al impactar contra una persona, objeto o superficie, la esfera estalla en una explosión silenciosa que libera una densa niebla que cubre únicamente… *Efecto:* [CCK/2] de Daño - [MCCKx5] de Rango - [MCCKx1] de Turnos con Niebla
@@ -134,7 +134,7 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 
 ### Kaguya
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Shikotsumyaku** (Pasiva). El clan Kaguya posee la habilidad de manipular su estructura ósea, expulsando y endureciendo sus huesos para emplearlos como armas o refuerzos en su propio cuerpo. Esta técnica base representa el inicio de su estilo de combate, donde convierten su anatomía en un arsenal viviente. *Efecto:* [MCCKx1] de Velocidad o Salud Invertida
 - **Rama 1: Yanagi No Mai** (Yang · nivel cero · 20 de Chakra, 10 de Chakra por Turno). El usuario hace brotar huesos de su cuerpo, moldeándolos como armas naturales que emergen de cualquier parte de su anatomía. *Efecto:* [MDESx2] de Inversión Máxima
 - **Rama 2: Teshi Sendan** (Yang · nivel cero · 35 de Chakra). El usuario concentra su habilidad en disparar las falanges de sus propios dedos como proyectiles de altísimo poder ofensivo. *Efecto:* [CCK/2] de Daño - [MCCKx5] de Rango - [MCCKx2] de Inversión Máxima
@@ -142,7 +142,7 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 
 ### Kodon
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Saigenzai: Kotaro** (Pasiva). El usuario del clan Kodon posee en su sangre un componente único que le permite generar toxinas de manera natural en su organismo. Este proceso, conocido como Saigenzai, le permite infectar su propia sangre para producir Kotaro, la fuente de poder de todas sus habilidades. *Efecto:* [MINTx1] de Kotaro
 - **Rama 1: Dokugiri Kotaro** (Yang · nivel 1 · 30 de Chakra). El usuario solo puede ejecutar este jutsu si posee Salud infectada a través del Saigenzai. Consiste en liberar una densa nube de toxinas frente a sí mismo, la cual se expande en un área determinada y permanece suspendida en el aire. *Efecto:* [MDESx2] de Radio - [-1] de Velocidad por Kotaro
 - **Rama 2: Kotaro No Ken** (Yang · nivel cero · 20 de Chakra, 10 de Chakra por Turno). Este jutsu permite al usuario recubrir su cuerpo con Kotaro, una toxina generada a partir del Saigenzai y expulsada a través de sus poros. *Efecto:* [-1] de Sigilo por Kotaro
@@ -178,7 +178,7 @@ Detalle completo en los archivos `clan-suna-<clan>.md`.
 
 ### Amagiri
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Oniketsuryū** (Pasiva). Kekkei Genkai de la sangre: cada inoculación añade una carga de toxina acumulable (máximo 10) que daña cada turno; resistencia a venenos y detección de sangre alterada. *Efecto:* [MCCKx1] de Daño por Carga - [MCCKx1] de Turnos de Duración
 - **Rama 1: Hasami Ryū** (Taijutsu · nivel 1 · 25 de Chakra, 15 de Chakra por Turno). Estilo escorpión con aguijón en la uña que inocula cargas. Especialidades: Nigeki / Gogeki Kessatsu, Jinteki Shakusetsu, Benishikei. *Efecto:* [MDESx2] de Velocidad - [MCCKx1] de Daño
 - **Rama 2: Kōka** (Yang · nivel 1 · 25 de Chakra, 15 de Chakra por Turno). Aura de sangre que impregna armas con cargas. Especialidades: Mushigatsuku (insectos), Keikyoku (agujas), Kurenai Senzai (campo de rosas). *Efecto:* [MCCKx1] de Radio
@@ -202,7 +202,7 @@ Detalle completo en los archivos `clan-suna-<clan>.md`.
 
 ### Maki
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Maki No Gijutsu** (Pasiva). Rollos de tela y vendajes imbuidos de chakra que se mueven a voluntad; más rollos y vendajes con los niveles del árbol; mejora la curación realizada. *Efecto:* [MCCKx1] de Curación Realizada - [2] de Vendajes por Nivel
 - **Rama 1: Kaesu No Jutsu / Dai Kaesu No Jutsu** (Ninjutsu · nivel 1 · 20 de Chakra más la mitad del coste del ninjutsu sellado). Pantalla que sella o refleja ninjutsus. Especialidades: Butsuri Yohishi, Genso Tekina Hogo, Maki No Yoroi. *Efecto:* [CCKx1] de Resistencia al Sellar
 - **Rama 2: Tsukamaeru No Jutsu** (Ninjutsu · nivel 1 · 30 de Chakra). Vendajes que atrapan. Especialidades: Maki No Shuriken, Nanoshibari No Jutsu, Sabaku No Sogi (nivel 5). *Efecto:* [MCCKx5] de Rango - [MCCKx1] de Chakra Drenado por Turno
@@ -210,7 +210,7 @@ Detalle completo en los archivos `clan-suna-<clan>.md`.
 
 ### Yoichi
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Amanoyumi Shiro** (Pasiva). Flecha de chakra (Arco Divino) con alcance creciente según los segundos de canalización; base de todas las técnicas Amanoyumi. *Efecto:* [MCCKx1] de Daño - [MCCKx5] de Rango
 - **Rama 1: Amanoyumi: Bakuha** (Ninjutsu · nivel 1 · 30 de Chakra). Flecha explosiva. Especialidades: Amanoyumi: Ao, Amanoyumi: Midori (nivel 4), Ame No Ya (nivel 5). *Efecto:* [CCK/2] de Daño - [MCCKx5] de Radio
 - **Rama 2: Amanoyumi: Aka** (Ninjutsu · nivel 1 · 20 de Chakra). Infusión de chakra que actúa como veneno. Especialidades: Amanoyumi: Murasaki, Ryoushi No Rakuin, Hayai Shotto / Chāji Shotto. *Efecto:* [MCCKx1] de Daño por Turno - [MDESx1] de Reducción de Velocidad
@@ -218,7 +218,7 @@ Detalle completo en los archivos `clan-suna-<clan>.md`.
 
 ### Shijin
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Gakki** (Pasiva). Instrumento con el que tocan melodías (Senritsu) que transmiten chakra y sentimientos; cuentan como expansión de chakra. *Efecto:* [MCCKx1] de Presencia por Ataque Sorpresa Escuchado - [MCCKx1] de Radio de Melodías
 - **Rama 1: Senritsu: Disonante Agudo** (Ninjutsu · nivel 1 · 20 de Chakra). Ondas sonoras cortantes en cono. Especialidades: Disonante Grave, Hamelin, Extensión. *Efecto:* [CCK/2] de Daño - [MCCKx5] de Rango
 - **Rama 2: Senritsu: Presto** (Ninjutsu · nivel 1 · 10 de Chakra por Turno). Melodías de apoyo a aliados. Especialidades: Mayor, Brioso, Acompañamiento (nivel 4). *Efecto:* [MDESx1] de Velocidad y Destreza de Aliados - [MCCKx1] de Radio
@@ -234,7 +234,7 @@ Detalle completo en los archivos `clan-suna-<clan>.md`.
 
 ### Shoku
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Hinoiri** (Pasiva). Sus técnicas tienen efecto Hiru de día y efecto Yoru de noche; ambos al amanecer y al anochecer. *Efecto:* [MCCKx1] de Control de Chakra de Día - [MDESx1] de Velocidad de Noche
 - **Rama 1: Hidama** (Ninjutsu · nivel 1 · 20 de Chakra). Esfera de luz reflejada. Especialidades: Getsuei, Taiyou Enkan, Ankokuki. *Efecto:* [CCK/2] de Daño - Hiru: [MCCKx1] de Daño por Quemadura - Yoru: [MDESx1] de Reducción de Velocidad
 - **Rama 2: Hoshi No Tate** (Ninjutsu · nivel 1 · 20 de Chakra, 5 de Chakra por Turno). Escudo de energía estelar. Especialidades: Hi No Tsuyosa, Seikan Bakunen, Tentai Kage. *Efecto:* [CCK/2] de Resistencia - Yoru: [MCCKx1] de Resistencia Regenerada por Turno
@@ -246,7 +246,7 @@ Detalle completo en los archivos `clan-iwa-<clan>.md`.
 
 ### Kamizuru
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Hachi No Jutsu** (Pasiva). Enjambres de abejas (Ninhachi) desde las mangas; resistencia a los venenos. *Efecto:* [MCCKx2] de Daño por Enjambre - [MCCKx1] de Resistencia al Veneno
 - **Rama 1: Hachi Senbon No Jutsu / Hachi No Shippu** (Ninjutsu · nivel 1 · 20 de Chakra). Veneno a distancia que ralentiza. Especialidades: Hachikuton No Jutsu, Yochu No Jutsu, Mitsubachi Dai Shūdan No Jutsu (nivel 4). *Efecto:* [CCK/2] de Daño - [MDESx1] de Reducción de Velocidad
 - **Rama 2: Hachi No Kabe** (Ninjutsu · nivel 1 · 30 de Chakra). Pared de cera. Especialidades: Bōgyoshirei, Hachimitsu No Kaifuku, Kuchiyose No Haibu (nivel 5). *Efecto:* [CCKx1] de Resistencia
@@ -286,7 +286,7 @@ Detalle completo en los archivos `clan-iwa-<clan>.md`.
 
 ### Origami
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Kami Shuriken No Jutsu** (Ninjutsu). Shuriken, rosas y papeles explosivos; mensajes por aviones de papel. *Efecto:* Daño de un Shuriken + [MCCKx1] de Daño - [MCCKx1] de Daño al Atacante Cuerpo a Cuerpo
 - **Rama 1: Shikigami No Mai: Bachi** (nivel 2). Tornado de papel. Especialidades: Kamienzan / Tenshi No Fukuin, Kami No Tatsumaki (nivel 4), Hebikami. *Efecto:* [CCK/2] de Daño
 - **Rama 2: Kami No Kabe** (nivel 1). Muro de papel. Especialidades: Origami Bunshin No Jutsu, Kami No Tsubasa (nivel 4), Shikigami No Mai (nivel 4). *Efecto:* [CCKx1] de Resistencia
@@ -302,7 +302,7 @@ Detalle completo en los archivos `clan-iwa-<clan>.md`.
 
 ### Onikuma
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Oni Keitaigaku** (Taijutsu). Kanabō y cuernos (1 o 2). *Efecto:* [MDESx1] de Control de Chakra e Inteligencia (1 cuerno) - [MDESx1] de Fuerza (2 cuernos) - [MCCKx1] de Chakra Regenerado
 - **Rama 1: Bachiatari Kari** (nivel 1). Kanabō y sangrado. Especialidades: Oni Gokko, Tsugikomu Kanabō, Iki Kanabō (nivel 4). *Efecto:* [CCK/2] de Daño - [MCCKx1] de Daño por Turno
 - **Rama 2: Aku No Kousen** (nivel 2). Chakra maldito. Especialidades: Aku No Kyuutai, Kimon, Onitsuki (nivel 4). *Efecto:* [CCK/2] de Daño
@@ -310,7 +310,7 @@ Detalle completo en los archivos `clan-iwa-<clan>.md`.
 
 ### Ichigi
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Godai** (Ninjutsu). Palabras de los cinco elementos y sellos más rápidos. *Efecto:* [CCK/2] de Daño - ventaja elemental en choques
 - **Rama 1: Hitto** (nivel 1). Precisión y ánimo. Especialidades: Ganbare, Kyuuzou, Katto. *Efecto:* [MDESx1] de Precisión
 - **Rama 2: Shinkan** (nivel 2). Silencio y control. Especialidades: Yasui, Keiyou, Tenkan. *Efecto:* Silencio ([MINT] igual o superior)
@@ -330,7 +330,7 @@ Detalle completo en los archivos `clan-kumo-<clan>.md`.
 
 ### Chinoike
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Ketsuryugan** (Dōjutsu). Control de la sangre y el hierro; regeneración de Salud. *Efecto:* [MFUEx1] y [MDESx1] de Reducción de Fuerza y Velocidad - [MCCKx1] de Salud Regenerada por Turno
 - **Rama 1: Akesaku** (nivel 1). Látigo de sangre. Especialidades: Ake No Soukihei / Akajou, Akehabai (nivel 4), Ningen No Bakuhatsu (nivel 4). *Efecto:* [CCK/2] de Daño
 - **Rama 2: Houkanchi** (nivel 2). Sangre curativa. Especialidades: Chigakari, Bakemonochi, Shikyomai (nivel 5). *Efecto:* [CCKx1] de Salud Curada
@@ -338,7 +338,7 @@ Detalle completo en los archivos `clan-kumo-<clan>.md`.
 
 ### Fuuma
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Ito Shori** (Ninjutsu). Hilos de chakra; menos daño al defender con hilos. *Efecto:* [MDESx1] de Destreza con Hilos - [MCCKx1] de Resistencia al Defender con Hilos
 - **Rama 1: Hoippukatto** (nivel 1). Hilos ofensivos. Especialidades: Fuuma Senbon, Yatsuzaki No Ito (nivel 4), Goddo Sureddo (nivel 5). *Efecto:* [CCK/2] de Daño
 - **Rama 2: Sureddowana / Kakushi Sureddo** (nivel 1). Trampas de hilo. Especialidades: Yānfīrudo / Sureddo No Ō, Sureddokēji (nivel 4), Ito Shureddā (nivel 5). *Efecto:* [CCK/2] de Daño - [MDESx1] de Inmovilización
@@ -346,7 +346,7 @@ Detalle completo en los archivos `clan-kumo-<clan>.md`.
 
 ### Miroku
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Shiryokugan** (Dōjutsu). Visión del futuro y regeneración de chakra. *Efecto:* [MDESx1] de Velocidad y Percepción - [MDESx1] de Reducción de Velocidad al Enemigo Enfocado - [MCCKx1] de Chakra Regenerado Fuera de Combate
 - **Rama 1: Ichijou Ranpu** (nivel 1). Haces de chakra. Especialidades: Kenage Kyuutai, Hyakuman Reeza, Chousenki (nivel 4). *Efecto:* [CCK/2] de Daño
 - **Rama 2: Karakara Kekkai** (nivel 2). Barreras. Especialidades: Miko Okage, Hikari No Tate (nivel 4), Kutsū Fūin. *Efecto:* [CCKx1] de Resistencia
@@ -362,7 +362,7 @@ Detalle completo en los archivos `clan-kumo-<clan>.md`.
 
 ### Tokage
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Seki Iken** (Ninjutsu). Sangre de dragón, lengua sensorial y lagarto mensajero. *Efecto:* [MDESx1] de Fuerza y Resistencia - [MCCKx1] de Daño Katon - detección de presencias en 50 metros
 - **Rama 1: Shita Nameru** (nivel 1). Cola y golpes. Especialidades: Supīdo Sutā, Pawā Wippu, Aian Tēru (nivel 4). *Efecto:* [CCK/2] de Daño
 - **Rama 2: Kara Hasamu** (nivel 2). Mordida y veneno. Especialidades: Dokudoku No Kiba, Ikari, Doragon Kurō (nivel 4). *Efecto:* [CCK/2] de Daño - [MCCKx1] de Daño al Chocar
@@ -370,7 +370,7 @@ Detalle completo en los archivos `clan-kumo-<clan>.md`.
 
 ### Tajuken
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Akurobatto** (Taijutsu). Shirasaya (hasta 7) y acrobacias. *Efecto:* daño de shirasaya con [MDESx1] de Destreza - [MCCKx1] de Resistencia a Bukijutsu
 - **Rama 1: Surasshu** (nivel 1). Cortes y combos. Especialidades: Rendaringu, Sutoraiki, Taigā Rendan. *Efecto:* [CCK/2] de Daño - [MDESx1] de Reducción de Velocidad
 - **Rama 2: Sunēku Rendan** (nivel 3). Combos acrobáticos. Especialidades: Kurēn Rendan, Henkyaku Shōhin No Jutsu / Senpū Rendan, Ratto Rendan. *Efecto:* [CCKx1] de Daño - desarme
@@ -386,7 +386,7 @@ Detalle completo en los archivos `clan-kumo-<clan>.md`.
 
 ### Kidō
 
-- **Afinidad elemental:** Todos
+- **Afinidad elemental:** Ninguno
 - **Jutsu base: Onigumo** (Ninjutsu). Brazos extra de araña; ventaja al Liberarse. *Efecto:* un par de brazos extra (dos con mayor dominio) - [MDESx1] de Ventaja al Liberarse
 - **Rama 1: Kumo Nento** (nivel 1). Telarañas. Especialidades: Kumo Sōka, Kumo Mayu, Kumosōkai (nivel 4). *Efecto:* [CCK/2] de Daño - [MDESx1] de Reducción de Velocidad
 - **Rama 2: Mōjōrō** (nivel 1). Fibra dorada. Especialidades: Kumo Nenkin, Nenkin No Yoroi, Kumo Senkyū: Suzaku / Ame No Nenkin (nivel 4). *Efecto:* [CCK/2] de Daño

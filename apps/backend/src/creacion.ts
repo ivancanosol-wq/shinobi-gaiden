@@ -1,4 +1,4 @@
-import { premioDeNivel, CUERPO_BASE, CUERPO_MAX_BASE } from '@shinobi/motor';
+import { caminoDeRama, premioDeNivel, CUERPO_BASE, CUERPO_MAX_BASE } from '@shinobi/motor';
 
 import { eleccionAfinidadDe, type EleccionAfinidad } from './afinidad.js';
 import { normalizar, seccionesDe, tecnicasDe, type Tecnica } from './documentos.js';
@@ -32,13 +32,15 @@ export interface OpcionRama extends OpcionTecnica {
   mejoras?: Mejora[];
   /** Solo en academia: las 3 especialidades de la rama; al crear se regala una (normas 10, Ivan 8-12-2026). */
   especialidades?: OpcionTecnica[];
+  /** Camino elemental de la rama: solo se puede elegir con ese elemento (Hyouji). */
+  camino?: string;
 }
 
 export interface OpcionClan {
   nombre: string;
   afinidad: string;
-  /** Si la afinidad obliga a elegir elementos al crear la ficha (por ejemplo Hyouji). */
-  eleccionAfinidad: EleccionAfinidad | null;
+  /** Elemento que se elige al crear la ficha (normas 12); los Hyouji, 2 caminos. */
+  eleccionAfinidad: EleccionAfinidad;
   jutsuBase: OpcionTecnica;
   ramas: OpcionRama[];
 }
@@ -104,7 +106,8 @@ export function arbolDe(tecnicas: Tecnica[], prefijoLugar: string): { base: Opci
   const base = delArbol.find((t) => /Jutsu base/i.test(t.lugar));
   const ramas = [1, 2, 3].flatMap((rama) => {
     const t = delArbol.find((x) => x.lugar.endsWith(`Rama ${rama}`) || x.lugar.includes(`Rama ${rama} `) || x.lugar.includes(`Rama ${rama}:`));
-    return t ? [{ rama, ...opcionTecnica(t) }] : [];
+    const camino = t ? caminoDeRama(t.lugar) : null;
+    return t ? [{ rama, ...opcionTecnica(t), ...(camino ? { camino } : {}) }] : [];
   });
   return { base: base ? opcionTecnica(base) : null, ramas };
 }
@@ -198,7 +201,7 @@ export function textoBorrador(b: Borrador, r: ResumenBorrador, opciones: Opcione
       return `${a.arbol}: ${rama?.nombre} a nivel 1${nombres ? ` (${nombres})` : ''}${esp ? `, con la especialidad ${esp}` : ''}`;
     })
     .join('; ');
-  const eleccion = b.eleccionElemental?.length ? ` Elementos elegidos: ${b.eleccionElemental.join(' y ')}.` : '';
+  const eleccion = b.eleccionElemental?.length ? ` Elemento elegido (aún por aprender): ${b.eleccionElemental.join(' y ')}.` : '';
   return [
     `Aldea: ${aldea?.nombre ?? b.aldea} (${aldea?.pais ?? ''}). Clan: ${r.clan}${clan ? ` (afinidad: ${clan.afinidad})` : ''}.${eleccion}`,
     `Virtudes y defectos: ${rasgos}.`,

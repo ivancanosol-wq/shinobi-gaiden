@@ -2,7 +2,7 @@
 
 Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama permite elegir 2 de sus 6 mejoras.
 
-**Afinidad elemental:** Todos. El clan no tiene elemento propio; su poder es el Kekkei Genkai de la sangre (Oniketsuryū).
+**Afinidad elemental:** Ninguno. El clan no tiene elemento propio; su poder es el Kekkei Genkai de la sangre (Oniketsuryū).
 
 **Reglas del clan:** La fuerza del clan está en las cargas, no en el daño directo.
 

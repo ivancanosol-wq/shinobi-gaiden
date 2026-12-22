@@ -109,7 +109,7 @@ import {
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
-import { especialidadesDeNPC, especialidadesDelPJ } from '../especialidades.js';
+import { especialidadesDeNPC, especialidadesDelPJ, primerElementoDeNPC, primerElementoDelPJ } from '../especialidades.js';
 import { especialidadesDeJefe, fichaDeJefe, tecnicasDeJefe } from '../jefes.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
@@ -323,13 +323,13 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const rasgos = Array.isArray(o.rasgos) ? o.rasgos.filter((x): x is string => typeof x === 'string') : [];
         // Especialidades que aplica el motor: solo las que tiene su ficha (Ivan, 13-12-2026).
         const especialidades = guardado && ctx.rutaDocs ? await especialidadesDeNPC(guardado.ficha, ctx.rutaDocs) : [];
-        return { nombre: guardado?.nombre ?? nombre, ...numeros, miembros, rasgos, especialidades, ...(o.aliado === true ? { aliado: true } : {}) };
+        return { nombre: guardado?.nombre ?? nombre, ...numeros, miembros, rasgos, especialidades, primerElemento: primerElementoDeNPC(guardado?.ficha), ...(o.aliado === true ? { aliado: true } : {}) };
       }));
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
       let c: Combate;
       try {
         c = empezarCombate(
-          { nombre: f.nombre, atributos: leerAtributos(f.atributos), cuerpo: leerCuerpo(f.cuerpo), vida: f.vidaActual, chakra: f.chakraActual, rasgos: rasgosDe(f.datos), especialidades: ctx.rutaDocs ? await especialidadesDelPJ(f.datos, ctx.rutaDocs) : [] },
+          { nombre: f.nombre, atributos: leerAtributos(f.atributos), cuerpo: leerCuerpo(f.cuerpo), vida: f.vidaActual, chakra: f.chakraActual, rasgos: rasgosDe(f.datos), primerElemento: primerElementoDelPJ(f.datos), especialidades: ctx.rutaDocs ? await especialidadesDelPJ(f.datos, ctx.rutaDocs) : [] },
           rivales,
         );
       } catch (err) {

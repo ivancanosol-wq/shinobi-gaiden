@@ -2,7 +2,7 @@
 
 Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama permite elegir 2 de sus 6 mejoras.
 
-**Afinidad elemental:** Todos. **Se puede enseñar como estilo:** No (depende de rasgos biológicos).
+**Afinidad elemental:** Ninguno. **Se puede enseñar como estilo:** No (depende de rasgos biológicos).
 
 ### Jutsu base del árbol
 

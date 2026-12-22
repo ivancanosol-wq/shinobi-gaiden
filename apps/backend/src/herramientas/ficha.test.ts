@@ -34,6 +34,7 @@ function hyuga(cambios: Partial<EntradaFicha> = {}): EntradaFicha {
     especialidadesIniciales: { Taijutsu: 'Uke Nagashi' },
     origenes: { Familia: 'Normal', Infancia: 'Normal', Academia: 'Normal', 'Marca del pasado': 'Normal', Vínculo: 'Normal' },
     inventario: [],
+    eleccionElemental: ['Katon'],
     perfil: { psicologia: 'Seria y tenaz', apariencia: 'Pelo negro largo, ojos blancos', historia: 'Rama secundaria' },
     extras: '',
     avatarSvg: '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>',
@@ -218,19 +219,39 @@ describe('afinidad con elección (resumen de clanes)', () => {
     const { eleccionAfinidadDe } = await import('../afinidad.js');
     expect(eleccionAfinidadDe('Raiton, Katon o Suiton (elegir 2 de los 3 caminos)')).toMatchObject({ cuantos: 2, opciones: ['Katon', 'Suiton', 'Raiton'] });
     expect(eleccionAfinidadDe('Shakuton (Katon y Fuuton obligatorios; se elige uno como inicial)')).toMatchObject({ cuantos: 1, opciones: ['Katon', 'Fuuton'] });
-    expect(eleccionAfinidadDe('Todos')).toBeNull();
-    expect(eleccionAfinidadDe('Jinton de velocidad (Raiton obligatorio como elemento primario)')).toBeNull();
+    expect(eleccionAfinidadDe('Ninguno').opciones).toHaveLength(5);
+    expect(eleccionAfinidadDe('Todos, excepto Fuuton').opciones).toEqual(['Katon', 'Suiton', 'Doton', 'Raiton']);
+    expect(eleccionAfinidadDe('Jinton de velocidad (Raiton obligatorio como elemento primario)')).toMatchObject({ cuantos: 1, opciones: ['Raiton'] });
   });
 
   it('un Hyouji tiene que elegir 2 de sus 3 caminos', async () => {
-    const hyouji = hyuga({ aldea: 'Kumo', clan: 'Hyouji' });
+    const hyouji = hyuga({ aldea: 'Kumo', clan: 'Hyouji', eleccionElemental: undefined });
     const sin = await comprobarFicha(hyouji, rutaDocs);
-    expect(sin.problemas.join(' ')).toMatch(/pide elegir 2 elementos/);
+    expect(sin.problemas.join(' ')).toMatch(/elige 2 elementos/);
     const mal = await comprobarFicha({ ...hyouji, eleccionElemental: ['Katon', 'Doton'] }, rutaDocs);
-    expect(mal.problemas.join(' ')).toMatch(/pide elegir 2/);
+    expect(mal.problemas.join(' ')).toMatch(/elige 2/);
     const bien = await comprobarFicha({ ...hyouji, eleccionElemental: ['Katon', 'Raiton'] }, rutaDocs);
     expect(bien.problemas).toEqual([]);
     expect(bien.ficha!.datos.eleccionElemental).toEqual(['Katon', 'Raiton']);
+    // Su rama inicial tiene que ser de uno de los dos caminos (la 3 es Katon).
+    const otra = await comprobarFicha({ ...hyouji, eleccionElemental: ['Suiton', 'Raiton'] }, rutaDocs);
+    expect(otra.problemas.join(' ')).toMatch(/camino Katon/);
+  });
+
+  it('todos eligen su primer elemento, salvo con Incompatibilidad Elemental (Ivan, 22-12-2026)', async () => {
+    expect((await comprobarFicha(hyuga({ eleccionElemental: [] }), rutaDocs)).problemas.join(' ')).toMatch(/elige 1 elemento/);
+    const ok = await comprobarFicha(hyuga(), rutaDocs);
+    // Elegirlo no lo da: se aprende en una misión de aprendizaje.
+    expect(ok.ficha!.datos).toMatchObject({ eleccionElemental: ['Katon'], elementos: [] });
+    // Una sola opción (Jinsoku): no hace falta mandarla.
+    const jin = await comprobarFicha(hyuga({ aldea: 'Suna', clan: 'Jinsoku', eleccionElemental: undefined }), rutaDocs);
+    expect(jin.ficha!.datos.eleccionElemental).toEqual(['Raiton']);
+    const sin = await comprobarFicha(
+      hyuga({ virtudesDefectos: [{ nombre: 'Contactos', valor: 3 }, { nombre: 'Incompatibilidad Elemental', valor: -3 }] }),
+      rutaDocs,
+    );
+    expect(sin.problemas).toEqual([]);
+    expect(sin.ficha!.datos.eleccionElemental).toBeUndefined();
   });
 });
 

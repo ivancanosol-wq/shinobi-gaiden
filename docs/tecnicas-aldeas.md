@@ -4,7 +4,7 @@ Técnicas únicas de las cinco aldeas (Konoha, Suna, Kiri, Iwa y Kumo). Cada té
 
 ## Reglas
 
-- **Quién puede aprenderlas:** cualquier persona de esa aldea, solo las de su aldea. Se pueden aprender todas las que se quiera, cada una con una misión de aprendizaje (sección 11). Las elementales exigen el elemento.
+- **Quién puede aprenderlas:** cualquier persona de esa aldea, solo las de su aldea. Se pueden aprender todas las que se quiera, cada una con una misión de aprendizaje (sección 11). De las elementales, solo las de sus elementos principales (sección 12).
 - **Niveles:** al aprender la técnica se obtiene el nivel 1; cada nivel siguiente se compra con una misión de aprendizaje (sección 11). El usuario lanza la técnica al nivel que quiera, hasta el que tenga. Máximo 5.
 - **Escala:** el daño sube de [CCK/2] (nivel 1-2) a [CCKx1] (nivel 3) y hasta [CCKx2] (nivel 5); el coste en chakra sube con el nivel (aprox. 20-30, 30-40, 45-55, 65-85 y 90-115). Los efectos de control usan [MCCK] o [MINT] según la técnica; las técnicas de utilidad escalan en alcance, duración y objetivos.
 - **Variantes:** cada técnica puede tener variantes. Al llegar al nivel indicado, el usuario elige **una** variante al aprender ese nivel; con ella lanza la técnica con ese efecto en lugar del base, al coste del nivel.

@@ -520,9 +520,9 @@ Tu rango limita hasta dónde llega tu fama, porque marca el alcance de lo que pu
 ### 10.2 Técnicas de aldea
 
 - **Qué son:** técnicas únicas de la aldea, **sin árbol**: cada una es **una sola técnica** con niveles 1–5 y variantes.
-- **Cada una de las cinco aldeas** (Konoha, Kiri, Suna, Iwa y Kumo) tiene técnicas de **Ninjutsu, Genjutsu, Taijutsu y de cada elemento básico** (Katon, Suiton, Doton, Fuuton y Raiton). Los elementales exigen tener ese elemento (sección 12).
+- **Cada una de las cinco aldeas** (Konoha, Kiri, Suna, Iwa y Kumo) tiene técnicas de **Ninjutsu, Genjutsu, Taijutsu y de cada elemento básico** (Katon, Suiton, Doton, Fuuton y Raiton). Las elementales, solo las de sus **elementos principales** (sección 12): las de los demás elementos no se pueden aprender.
 - **Puede acceder cualquier persona de esa aldea:** son de la aldea, no de un clan; el PJ solo aprende las de **su** aldea. Excepciones: el Sharingan de los Uchiha y el Kioku Tansa No Jutsu de los Yamanaka permiten obtener técnicas de otras aldeas.
-- **Sin límite:** el PJ puede aprender todas las de su aldea que quiera (las elementales, si tiene el elemento).
+- **Sin límite:** el PJ puede aprender todas las de su aldea que quiera (las elementales, solo las de sus elementos principales).
 - Se aprenden con **misiones de aprendizaje** (sección 11), sin maestro.
 - Son independientes del clan: un PJ puede tener las técnicas de su clan y las de su aldea.
 - **Dónde están:** las 40 técnicas (8 por aldea) están en «Lista de técnicas».
@@ -572,7 +572,11 @@ Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su m
 > Los cinco elementos básicos, Yin y Yang, y qué elemento gana a cuál.
 
 - **Elementos básicos:** Katon (fuego), Suiton (agua), Doton (tierra), Fuuton (viento) y Raiton (rayo). Un personaje puede tener como máximo los 5.
-- **Cómo se consigue un elemento:** con una misión de aprendizaje (sección 11) que da el árbol de ese elemento. Al empezarla, Claude decide el elemento con una **tirada aleatoria**: primero entre los de la afinidad del clan, hasta completarlos; después, entre los demás. No hace falta maestro. Cada elemento nuevo se consigue igual.
+- **Primer elemento:** se elige al crear la ficha entre los de la afinidad del clan (entre todos, si no tiene), salvo con el defecto Incompatibilidad Elemental, que no deja tener ninguno. Los Hyouji eligen dos (sus caminos) y aprenden antes el primero. La elección no da todavía el elemento: se aprende sin tirada, con una misión de aprendizaje.
+- **Elementos principales:** los de la afinidad del clan (por ejemplo, Suiton y Fuuton en los Yuki); en los Hyouji, sus dos caminos; en los Iburi, todos menos Fuuton. Un clan con afinidad «Ninguno» no tiene principales: todos los elementos que consiga son secundarios.
+- **Qué abre cada elemento:** un principal, al aprenderlo, su árbol elemental y las técnicas de ese elemento de la aldea (10.2). Un secundario, solo su árbol elemental. Las ramas del clan se aprenden siempre, sean del elemento que sean; en los Hyouji, solo las de sus dos caminos.
+- **Cómo se consigue un elemento:** con una misión de aprendizaje (sección 11) que da el árbol de ese elemento. No hace falta maestro. Desde el segundo, sale de una **tirada aleatoria** antes de empezar la misión: primero entre los de la afinidad del clan, hasta completarlos; después, entre los demás.
+- **Clanes con elementos propios, sin tirada:** Jiki (Fuuton y Doton) y Pakura (Katon y Fuuton) eligen uno de los dos y el segundo es el otro; el segundo de los Hyouji es su otro camino; el primero de los Jinsoku es Raiton; los Sarutobi eligen entre Katon, Fuuton y Doton mientras les falte alguno. Los Iburi nunca obtienen Fuuton.
 - **Kekkei Genkai y Kekkei Tōta:** son árboles de clan (por ejemplo, el Hyōton de los Yuki). Un Kekkei Genkai combina 2 elementos y un Kekkei Tōta, 3.
 - **Yin** (espiritual y mental) y **Yang** (físico y vital) se aprenden como cualquier otro árbol y no cuentan entre los 5 elementos. Tener afinidad Yin o Yang es tener ese árbol.
 - **Ventaja elemental:** Katon > Fuuton > Raiton > Doton > Suiton > Katon. Un Kekkei Genkai tiene ventaja sobre los elementos que lo componen; un Kekkei Tōta es superior a los básicos y a los Kekkei Genkai.

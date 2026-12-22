@@ -57,7 +57,7 @@ export interface ReglaEspecialidad {
   /** Efecto que recibe quien golpea al usuario cuerpo a cuerpo (Taijutsu). */
   alContacto?: string;
   /** En un choque de técnicas del usuario. */
-  choque?: { reduceRival?: string; arrastraEfectos?: boolean; dañoCompletoCon?: string };
+  choque?: { reduceRival?: string; arrastraEfectos?: boolean; dañoCompletoCon?: string; mismoElemento?: boolean };
   /** Niveles de más que cuentan sus técnicas ofensivas contra la Esquiva rival. */
   nivelContraEsquiva?: number;
   /** Lo que resta al Sigilo de quien se oculta de él. */
@@ -84,6 +84,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   TAIJ103E: { alDeclarar: { cond: { ids: ["TAIJ001R"], fueraDeEntablado: true }, sinDañoBase: true, añade: "[MFUEx1] de Empuje", ignoraCooldown: true } },
   // Kansetsu Dageki: los Agarres hacen daño y Lesión (fuera del entablado, donde el Agarre no daña).
   TAIJ302E: { alLanzar: { cond: { ids: ["TAIJ003R"], fueraDeEntablado: true }, añade: "[FUE/2] de Daño - [MFUEx1] de Lesión" } },
+  // Ippan No Chikara: en su primer elemento, ventaja también contra ese mismo elemento.
+  DEFE302E: { choque: { mismoElemento: true } },
   // Utsushi No Kage: al ganar un choque suma los efectos del jutsu vencido.
   DEFE303E: { choque: { arrastraEfectos: true } },
 

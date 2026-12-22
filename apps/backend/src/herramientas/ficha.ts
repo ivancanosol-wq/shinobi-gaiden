@@ -18,9 +18,10 @@ import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { Datos, FichaNueva } from '../datos.js';
 import { buscarSeccion, normalizar, seccionesDe } from '../documentos.js';
 import { especialidadesAcademia, mejorasAcademia } from '../mejoras.js';
-import { eleccionAfinidadDe, problemasDeEleccion, type EleccionAfinidad } from '../afinidad.js';
+import { eleccionAfinidadDe, eleccionCompleta, problemasDeEleccion, type EleccionAfinidad } from '../afinidad.js';
 import { origenesDe, problemasDeOrigenes, type Bloque, type Origen } from '../origenes.js';
 import { catalogoRasgos, problemasDeRasgos, type RasgoElegido } from '../rasgos.js';
+import { detalleRama } from '../reparto.js';
 
 /**
  * Ficha del PJ al terminar la creación (app.md 3; normas 5).
@@ -67,7 +68,7 @@ export interface Borrador {
   especialidadesIniciales?: Partial<Record<(typeof ARBOLES_ACADEMIA)[number], string>>;
   /** Normas 5.4: un origen de cada bloque (Familia, Infancia, Academia, Marca del pasado, Vínculo). */
   origenes?: Partial<Record<Bloque, string>>;
-  /** Elementos elegidos cuando la afinidad del clan obliga a elegir (por ejemplo Hyouji). */
+  /** Primer elemento, elegido entre los de la afinidad del clan (normas 12); los Hyouji, sus 2 caminos. */
   eleccionElemental?: string[];
 }
 
@@ -91,6 +92,8 @@ export type EntradaFicha = Borrador & DatosPersonales;
 
 /** Lo que el motor calcula del borrador: lo que verá el jugador antes del chat. */
 export interface ResumenBorrador {
+  /** Normas 12: elemento elegido (2 en los Hyouji); vacío con Incompatibilidad Elemental. */
+  eleccionElemental: string[];
   /** Normas 5.4: los cinco orígenes elegidos, con su gancho (solo para Claude). */
   origenes: Origen[];
   /** Ramas activas definitivas (en academia, la de la especialidad elegida). */
@@ -161,7 +164,7 @@ export async function comprobarBorrador(
   // Normas 5.1 y 5.2: aldea y clan de esa aldea.
   const aldea = normalizar(String(b.aldea ?? '')) as keyof typeof ALDEAS;
   let clan = String(b.clan ?? '').trim();
-  let eleccion: EleccionAfinidad | null = null;
+  let elegidos: string[] = [];
   const documentoClan = `clan-${aldea}-${normalizar(clan).replace(/\s+/g, '')}`;
   if (!(aldea in ALDEAS)) {
     p.push('La aldea debe ser Konoha, Kiri, Suna, Iwa o Kumo (normas 5.1)');
@@ -171,10 +174,16 @@ export async function comprobarBorrador(
     const s = buscarSeccion(await seccionesDe(rutaDocs, 'resumen-clanes.md'), clan);
     if (s) {
       clan = s.titulo;
-      // Resumen de clanes y normas 12: algunos clanes obligan a elegir elementos.
+      // Normas 12 (Ivan, 22-12-2026): el primer elemento se elige al crear, salvo con Incompatibilidad Elemental.
       const linea = s.texto.split(/\r?\n/).find((l) => l.includes('Afinidad elemental')) ?? '';
-      eleccion = eleccionAfinidadDe(linea.replace(/^.*Afinidad elemental:\*\*\s*/, ''));
-      p.push(...problemasDeEleccion(eleccion, b.eleccionElemental, clan));
+      const eleccion: EleccionAfinidad = eleccionAfinidadDe(linea.replace(/^.*Afinidad elemental:\*\*\s*/, ''));
+      const sinElementos = (Array.isArray(b.virtudesDefectos) ? b.virtudesDefectos : []).some((x) => normalizar(x.nombre) === 'incompatibilidad elemental');
+      if (!sinElementos) {
+        p.push(...problemasDeEleccion(eleccion, b.eleccionElemental, clan));
+        elegidos = eleccionCompleta(eleccion, b.eleccionElemental);
+        const camino = (await detalleRama(rutaDocs, documentoClan, clan, Number(b.ramasIniciales?.Clan))).camino;
+        if (camino && !elegidos.includes(camino)) p.push(`La rama de clan elegida es el camino ${camino}, y has elegido ${elegidos.join(' y ')} (normas 12)`);
+      }
     }
   }
 
@@ -265,6 +274,7 @@ export async function comprobarBorrador(
     problemas: [],
     resumen: {
       origenes,
+      eleccionElemental: elegidos,
       ramas,
       mejoras: mejorasElegidas,
       especialidades: especialidadesElegidas,
@@ -343,7 +353,7 @@ export async function comprobarFicha(
         // Normas 5.4: el gancho va en la ficha para Claude; la app solo ve nombre y significado.
         origenes: resumen.origenes.map((o) => ({ bloque: o.bloque, nombre: o.nombre, significado: o.significado, gancho: o.gancho })),
         rangosRecorridos: ['Academia'],
-        ...(e.eleccionElemental?.length ? { eleccionElemental: e.eleccionElemental } : {}),
+        ...(resumen.eleccionElemental.length ? { eleccionElemental: resumen.eleccionElemental } : {}),
         arboles: [
           ...ARBOLES_ACADEMIA.map((a) => ({
             arbol: a,
