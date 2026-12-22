@@ -231,7 +231,7 @@ function faltaEsquiva(ataque: NonNullable<PanelCombate['ataques']>[number], desd
 }
 
 const describir = (t: LanzaPlan) =>
-  `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.objetos?.length ? ` con ${t.objetos.join(', ')}` : ''}${t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
+  `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.cantidad ? ` × ${t.cantidad}` : ''}${t.objetos?.length ? ` con ${[...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${k} ${n}` : n; }).join(', ')}` : ''}${t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
 
 function PasoAtaque({
   clave,
