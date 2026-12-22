@@ -475,6 +475,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const desinvocadas = retirarInvocaciones(c);
       if (desinvocadas.length) r.resumen = `${r.resumen} ${desinvocadas.join(' ')}`;
       await guardarCombate(ctx, c);
+      delete r.dado; // el dado del crítico solo se cuenta cuando sale (va en el resumen)
       const receptorPJ = r.receptor && buscarParticipante(c, r.receptor)?.esPJ;
       return {
         ...r,

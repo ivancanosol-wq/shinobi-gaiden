@@ -647,6 +647,7 @@ Puedes aprender todas sus técnicas que quieras.
 - **Manos:** lanzar un jutsu requiere ambas manos, salvo que la técnica diga lo contrario.
 - **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.). Desde el cuarto pierde cada turno la décima parte de su Vida máxima.
 - **Impacto:** un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de su alcance.
+- **Crítico:** cuando un golpe llega al cuerpo y hace daño, la app tira 1d20, pegues tú o te peguen. Con un 20 hace un **50 % más** (40 pasan a 60). Si lo esquivas o lo bloqueas entero, no hay dado; si rompe el Bloqueo o gana un choque, el crítico cuenta solo para lo que pasa. El Daño por Turno (veneno, llamas) y los contraataques no tienen crítico. Solo se te avisa cuando sale el 20.
 - **Efectos:** si un jutsu impacta, sus efectos se aplican automáticamente y se calculan con las estadísticas de quien lo lanzó.
 - **Stats fijos:** al empezar el combate se fijan los atributos y las estadísticas de cuerpo. **Los PV y el Chakra máximos no cambian durante el combate** aunque un efecto baje una estadística; si una llega a 0, el personaje queda inconsciente (13.2).
 - **Turno 1:** Claude describe la posición de cada participante según la escena (emboscada, encuentro, duelo) y la pone en el escenario (13.11). Tú indicas dónde está tu PJ si la escena lo permite.

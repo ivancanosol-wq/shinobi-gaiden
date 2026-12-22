@@ -95,7 +95,7 @@ describe("salamandra", () => {
       expect(efecto(r, "Reducción de Visión")).toBeUndefined();
       expect(lanzar(20, 8, 200)).toBe(0);
       expect(efecto(r, "Reducción de Visión")).toBeUndefined();
-      expect(lanzar(20, 0)).toBe(24);
+      expect(lanzar(20, 0)).toBe(36); // 24 y el +50 % del mismo crítico
       expect(efecto(r, "Reducción de Visión")).toMatchObject({ valor: 10, turnos: 2 });
     } finally {
       dado.mockRestore();
