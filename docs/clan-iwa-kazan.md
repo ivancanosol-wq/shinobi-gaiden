@@ -19,7 +19,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Yōton: Gomumari** (Especialidad · Nivel 2 · 35 de Chakra, 20 de Chakra por Turno · KAZA101E)
-  - Tras amasar chakra en la boca, el shinobi libera 4 bolas de goma de 50 cm de diámetro que flotan a su alrededor y se mueven en la dirección que sus manos indican. Sus golpes son bastante duros.
+  - Tras amasar chakra en la boca, el shinobi libera 4 bolas de goma de 50 cm de diámetro que flotan a su alrededor y se mueven en la dirección que sus manos indican. Sus golpes son bastante duros. Las bolas golpean hasta a 10 metros.
   - **Efecto:** [CCK/2] de Daño repartido entre las Bolas
 - **Yōton: Gomuheki** (Especialidad · Nivel 3 · 50 de Chakra · KAZA102E)
   - El shinobi expulsa por la boca un torrente de lava que se endurece en una pared de goma de 10 metros de largo y 4 de alto, que puede lanzarse hasta 10 metros. Si se aplica a una barrera, aumenta su resistencia.
@@ -48,13 +48,13 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Yōton: Sekkaigyō No Jutsu** (Especialidad · Nivel 3 · 40 de Chakra · KAZA201E · Arrojadiza)
-  - El usuario lanza de su boca cal hidráulica en un proyectil de 70 cm de diámetro que daña al enemigo y se queda pegado a él durante un turno. Si se mezcla con agua, se endurece como cemento rápido e impide mover las partes afectadas.
+  - El usuario lanza de su boca cal hidráulica en un proyectil de 70 cm de diámetro que daña al enemigo y se queda pegado a él durante un turno. Si se mezcla con agua, se endurece como cemento rápido e impide mover las partes afectadas. Alcanza a 25 metros.
   - **Efecto:** [CCKx1] de Daño - [MDESx1] de Reducción de Velocidad
 - **Yōton: Shakugaryūgan No Jutsu** (Especialidad · Nivel 3 · 80 de Chakra · KAZA202E · Arrojadiza)
   - El shinobi expulsa lava que se solidifica en 4 bolas de roca fundida de 1 metro de diámetro, que pueden dispararse a 15 metros contra varios objetivos.
   - **Efecto:** [CCKx1] de Daño repartido entre las Bolas
 - **Yōton: Yōgan Gurōbu** (Especialidad · Nivel 4 · 30 de Chakra por Globo · KAZA203E · Arrojadiza)
-  - El shinobi lanza 3 globos de lava como proyectiles, pudiendo cambiar el objetivo con cada uno. Queman al oponente y, tras unos segundos, se solidifican y pueden atraparlo (solo sale quien sea de rango igual o mayor) o usarse para cerrar salidas.
+  - El shinobi lanza 3 globos de lava como proyectiles, pudiendo cambiar el objetivo con cada uno. Queman al oponente y, tras unos segundos, se solidifican y pueden atraparlo (solo sale quien sea de rango igual o mayor) o usarse para cerrar salidas. Alcanza a 30 metros.
   - **Efecto:** [CCKx1] de Daño repartido entre los Globos - [MDESx1] de Reducción de Velocidad
 
 **Mejoras**

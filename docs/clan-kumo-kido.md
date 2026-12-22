@@ -13,16 +13,16 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Rama 1
 
 - **Kumo Nento** (Ninjutsu · Nivel 1 · 15 de Chakra · KIDO001R · Arrojadiza)
-  - Estas telarañas son blancas, lo que maximiza sus propiedades adhesivas: son las mejores redes del clan para atrapar a sus víctimas. Tras los sellos (con mayor dominio, solo uno), se dispara desde las manos o la boca un cúmulo de telas contra un objetivo que, además de un daño moderado, se pegan a su cuerpo y entorpecen su movimiento.
+  - Estas telarañas son blancas, lo que maximiza sus propiedades adhesivas: son las mejores redes del clan para atrapar a sus víctimas. Tras los sellos (con mayor dominio, solo uno), se dispara desde las manos o la boca un cúmulo de telas contra un objetivo que, además de un daño moderado, se pegan a su cuerpo y entorpecen su movimiento. Alcanza a 15 metros.
   - **Efecto:** [CCK/2] de Daño - [MDESx1] de Reducción de Velocidad
 
 **Especialidades**
 
 - **Kumo Sōka** (Especialidad · Nivel 2 · 15 de Chakra por Red · KIDO101E · Arrojadiza)
-  - El shinobi dispara telas de araña blancas que forman rápidamente en el aire una red con un patrón de tejido que recuerda a una flor. Puede disparar hasta 3 redes simultáneas contra distintos objetivos o el mismo. Cada una inmoviliza durante 2 segundos; si varias impactan en un mismo objetivo, el tiempo se suma.
+  - El shinobi dispara telas de araña blancas que forman rápidamente en el aire una red con un patrón de tejido que recuerda a una flor. Puede disparar hasta 3 redes simultáneas contra distintos objetivos o el mismo. Cada una inmoviliza durante 2 segundos; si varias impactan en un mismo objetivo, el tiempo se suma. Alcanza a 20 metros.
   - **Efecto:** [CCK/2] de Daño - [MDESx1] de Inmovilización
 - **Kumo Mayu** (Especialidad · Nivel 3 · 45 de Chakra · KIDO102E)
-  - El shinobi amasa en su boca grandes cantidades de tela de araña y dispara incontables hilos que se amarran al objetivo, enredándolo y dejándolo atrapado en un capullo de seda. La víctima queda paralizada dentro del capullo durante 3 segundos y puede soltarse con un Liberar de Fuerza contra el Control de Chakra del usuario. Desde fuera, el capullo tiene resistencia propia para liberar a la presa; el Katon tiene ventaja elemental sobre las telas.
+  - El shinobi amasa en su boca grandes cantidades de tela de araña y dispara incontables hilos que se amarran al objetivo, enredándolo y dejándolo atrapado en un capullo de seda. La víctima queda paralizada dentro del capullo durante 3 segundos y puede soltarse con un Liberar de Fuerza contra el Control de Chakra del usuario. Desde fuera, el capullo tiene resistencia propia para liberar a la presa; el Katon tiene ventaja elemental sobre las telas. Alcanza a 25 metros.
   - **Efecto:** [CCKx1] de Daño - [MDESx2] de Inmovilización
 - **Kumosōkai** (Especialidad · Nivel 4 · 80 de Chakra · KIDO103E)
   - Técnica maestra para capturar a las presas del clan: el shinobi esparce desde sus brazos y boca ingentes cantidades de tela de araña blanca, que forman una intrincada red que se precipita sobre un área de 35x35 metros. Inmoviliza a todo aquel que alcance (se sueltan con un Liberar de Fuerza contra Control de Chakra del usuario). Aun liberándose, las víctimas permanecen pegajosas durante 3 turnos con su Velocidad reducida, igual que al pasar por encima del área. Golpear las redes solo las esparce más.
@@ -42,7 +42,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Rama 2
 
 - **Mōjōrō** (Ninjutsu · Nivel 1 · 15 de Chakra · KIDO002R · Arrojadiza)
-  - La sustancia que el shinobi segrega es amarillenta, la tela que más rápido se endurece y adquiere una consistencia similar al metal, ideal para formar un proyectil con el que atacar con más potencia. Con mayor dominio, el daño sube.
+  - La sustancia que el shinobi segrega es amarillenta, la tela que más rápido se endurece y adquiere una consistencia similar al metal, ideal para formar un proyectil con el que atacar con más potencia. Con mayor dominio, el daño sube. Alcanza a 15 metros.
   - **Efecto:** [CCK/2] de Daño
 
 **Especialidades**

@@ -21,7 +21,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Kamaitachi / Dai Kamaitachi** (Especialidad · Nivel 2 · 35 de Chakra, 25 de Chakra por Turno · TATS101E)
-  - Con el abanico completamente desplegado, el usuario lanza una ráfaga que origina un tornado de 2 metros de altura. El tornado avanza hacia el objetivo, lo succiona y lo eleva hasta 3 metros, causándole cortes por todo el cuerpo y dejándolo en Restricción 2 turnos; puede liberarse comparando su Fuerza con el Control de Chakra del usuario. La versión Dai Kamaitachi (+20 de Chakra) envía dos ráfagas enfrentadas que atrapan al objetivo en un tornado instantáneo, suspendido en una vorágine continua que le mantiene en Restricción mientras dura.
+  - Con el abanico completamente desplegado, el usuario lanza una ráfaga que origina un tornado de 2 metros de altura. El tornado avanza hacia el objetivo, lo succiona y lo eleva hasta 3 metros, causándole cortes por todo el cuerpo y dejándolo en Restricción 2 turnos; puede liberarse comparando su Fuerza con el Control de Chakra del usuario. La versión Dai Kamaitachi (+20 de Chakra) envía dos ráfagas enfrentadas que atrapan al objetivo en un tornado instantáneo, suspendido en una vorágine continua que le mantiene en Restricción mientras dura. Alcanza a 20 metros.
   - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Turnos de Restricción
 - **Ookamaitachi** (Especialidad · Nivel 3 · 45 de Chakra · TATS102E)
   - El usuario abanica con violencia una única vez y desata una ráfaga de gran poder destructivo sobre un área de 15x15 metros. Controla las corrientes para no afectar a aliados ni a las estructuras que no quiera dañar. Las víctimas quedan derribadas en el suelo.
@@ -44,7 +44,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Rama 2
 
 - **Kakeami / Ookakeami** (Fuuton · Nivel 1 · 30 de Chakra · TATS002R)
-  - El usuario abanica su tessen tantas veces como necesite y crea finas ráfagas de aire comprimido de dos metros de largo y diez centímetros de grosor. Sacrifica alcance y capacidad destructiva por precisión, y tiene un poder de corte y penetración mucho mayor. Produce sangrado por turno hasta recibir tratamiento médico. La versión Ookakeami (+20 de Chakra) exige abanicar al menos 2 veces en direcciones contrarias: las dos corrientes colisionan y forman una red cuadriculada de viento de 2 metros de alto y 10 de largo, que se lanza en línea recta, envuelve al objetivo y le hace profundos cortes. Si varios usuarios la ejecutan juntos, sus daños se suman y el tamaño de la red se multiplica por cada ejecutor.
+  - El usuario abanica su tessen tantas veces como necesite y crea finas ráfagas de aire comprimido de dos metros de largo y diez centímetros de grosor. Sacrifica alcance y capacidad destructiva por precisión, y tiene un poder de corte y penetración mucho mayor. Produce sangrado por turno hasta recibir tratamiento médico. La versión Ookakeami (+20 de Chakra) exige abanicar al menos 2 veces en direcciones contrarias: las dos corrientes colisionan y forman una red cuadriculada de viento de 2 metros de alto y 10 de largo, que se lanza en línea recta, envuelve al objetivo y le hace profundos cortes. Si varios usuarios la ejecutan juntos, sus daños se suman y el tamaño de la red se multiplica por cada ejecutor. Las ráfagas alcanzan a 10 metros; la red de Ookakeami avanza 10 metros con sus 10 de ancho.
   - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Sangrado
 
 **Especialidades**

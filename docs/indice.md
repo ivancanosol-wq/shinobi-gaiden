@@ -277,6 +277,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 22 de diciembre (Rango del texto):** el motor aplica el Rango, el Radio y la forma (área, cono, línea) que solo dice la descripción de la técnica (normas 13.11 y 20; tabla en `packages/motor/src/alcances.ts`). Los golpes cuerpo a cuerpo que no dicen «Taijutsu» llegan a 2 metros. En el mapa, un proyectil es una línea, un área en línea recta es una franja y el cono acaba en recto; así se miden. Un cono cuyo texto no dice los grados es de 70°. El Kagemane va con las sombras y, fuera de ellas, se ve como una franja desde el Nara hasta la sombra del objetivo, también mientras lo atrapa.
 
+**Decisión del 22 de diciembre (Rangos nuevos):** las 59 técnicas ofensivas que no decían a qué distancia llegan ya la dicen en su texto, con una escala por nivel (normas 20).
+
 **Decisión del 22 de diciembre (Hide de un NPC):** el narrador solo calla lo que un NPC hace con una acción de Hide que supera la tirada de Sigilo; todo lo demás lo cuenta (normas 13.6).
 **Decisión del 22 de diciembre (salamandra, tortuga y mono):** nueve técnicas por el motor (normas 20): armas de veneno forjadas, Enjō ciega con un 20 en 1d20, Tsume, Hadae y las líneas «Daño:» simples.
 **Decisión del 21 de diciembre (Gamaguchi Shibari):** por el motor (normas 20): carne de 10 m que daña, frena y encierra al cuarto turno; se rompe con ofensivas.
