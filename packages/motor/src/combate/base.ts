@@ -398,6 +398,8 @@ export interface Pendiente {
   id?: number;
   /** Quién ha gastado ya movimiento en defenderse de él (varios golpes, una sola vez). */
   defendidoPor?: string[];
+  /** Quién se ha defendido ya de él con una técnica: no lo esquiva después (Ivan, 22-12-2026). */
+  conTecnica?: string[];
   atacante: string;
   tecnica: TecnicaLanzada;
   /** Respuesta del narrador en la que se declaró. */

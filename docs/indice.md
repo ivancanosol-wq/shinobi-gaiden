@@ -251,6 +251,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 22 de diciembre (motor, trepar y subirse a las cosas):** los obstáculos no se atraviesan: se trepan contando los metros de subida y bajada o se rodean, lo más corto, y uno se queda encima o agarrado a la pared; la altura cuenta en distancias y línea de tiro (normas 13.11).
 
+**Decisión del 22 de diciembre (turno por fases):** una ventana para declarar (reacciones, técnicas con sus mejoras y si se mueve) y después una pequeña por cada cosa que resolver en el mapa; quien se defiende de un ataque con una técnica no lo esquiva después (normas 13.1 y 20, `app.md`).
+
 **Decisión del 22 de diciembre (varios proyectiles):** salen en un cono de 20° hacia donde se elige, repartidos por igual en líneas rectas; cada uno se queda en el primero que alcanza y, si lo esquiva, sigue (normas 13.11 y 20).
 
 **Decisión del 22 de diciembre (acciones y ventanas del turno):** 3 acciones por turno y 3 de movimiento aparte, que se gastan en moverse, esquivar y bloquear; bloquear gasta una de cada y chocar, solo 1 acción (normas 13.1); Kawamawari no gasta, salvo contra áreas, donde no vale; la app guía cada turno con ventanas (reacciones, movimiento y técnicas, con su dirección en el mapa); se apunta a un punto, el proyectil va contra todo el que esté en su línea y quien atraviesa un área en línea recta recibe su daño (normas 13.11); el motor comprueba lo elegido (normas 13.11 y «Guía: combate»).

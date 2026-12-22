@@ -1,9 +1,11 @@
-import { QueryClient, useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, QueryClient, useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
 import { api } from '@/api/cliente';
 import { ErrorApi } from '@/api/error-api';
 import type {
+  LanzaPlan,
+  TecnicaCombate,
   Borrador,
   CategoriaCatalogo,
   ComprobacionBorrador,
@@ -350,6 +352,24 @@ export function useMoverPJ() {
 /** Técnicas y herramientas que puedes usar en este turno del combate (clave: el turno). */
 export function useOpcionesDeTurno(clave: string) {
   return useQuery({ queryKey: ['combate', 'opciones', clave], queryFn: () => api<OpcionesDeTurno>('/combate/opciones') });
+}
+
+/** Lo que manda la app de las mejoras elegidas: las suyas y las prestadas, por su posición. */
+const posiciones = (mejoras: LanzaPlan['mejoras']) => ({
+  mejoras: (mejoras ?? []).filter((m) => !m.de).map((m) => m.indice),
+  prestadas: (mejoras ?? []).filter((m) => m.de).map((m) => m.indice),
+});
+
+/** Una técnica con las mejoras que le pones: cambia su Chakra, su Rango y su Radio (Ivan, 22-12-2026). */
+export function useTecnicaConMejoras(clave: string, id: string, mejoras: LanzaPlan['mejoras']) {
+  const con = posiciones(mejoras);
+  return useQuery({
+    queryKey: ['combate', 'opciones', clave, id, con],
+    queryFn: () => api<TecnicaCombate>('/combate/opciones', { method: 'POST', body: JSON.stringify({ id, ...con }) }),
+    enabled: !!mejoras?.length,
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
 }
 
 /** Ventanas del turno: guarda lo que eliges; se puede cambiar hasta enviar el mensaje. */

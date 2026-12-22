@@ -1,6 +1,10 @@
 import {
   atributosEnCombate,
   costePorUnidad,
+  efectosDe,
+  extraPorUso,
+  numeroDeNivel,
+  leerCosteTecnica,
   cuantosProyectiles,
   enCono,
   ID_ATAQUE_ARROJADIZO,
@@ -24,15 +28,17 @@ import {
   variantesDe,
   type Combate,
   type LanzaPlan,
+  type MejoraTecnica,
   type TecnicaLanzada,
 } from '@shinobi/motor';
 
+import { especialidadesDelPJ, prestamoDeMejoras } from './especialidades.js';
 import { leerAtributos } from './estado.js';
 import { inventarioDe } from './ficha-datos.js';
 import { conVariante, lanzada, lanzadaSuelta } from './herramientas/sesion.js';
 import { normalizar, tecnicasPJ } from './documentos.js';
 import { sueltaEnFicha, tecnicasSueltas } from './tecnicas-sueltas.js';
-import { arbolesParaPasivas, comprobarEnFicha, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from './uso-tecnica.js';
+import { arbolesParaPasivas, comprobarEnFicha, mejorasCompradas, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from './uso-tecnica.js';
 
 /**
  * Lo que el PJ puede lanzar en combate, para las ventanas del turno (Ivan, 22-12-2026): sus
@@ -44,7 +50,7 @@ export interface FormaDeLanzar {
   chakra: number;
   /** Hay que decir hacia dónde. */
   apunta: boolean;
-  /** Metros a los que llega y Radio del área, sin mejoras. */
+  /** Metros a los que llega y Radio del área, con las mejoras elegidas. */
   alcance?: number;
   radio?: number;
   /** Proyectil: va en línea recta y sigue más allá del punto. */
@@ -53,6 +59,22 @@ export interface FormaDeLanzar {
   proyectiles?: number;
   /** Cobra cada uno: el jugador dice cuántos manda, hasta `maximo`. */
   unidad?: { nombre: string; chakra: number; maximo: number; cono: boolean };
+}
+/** Una mejora que el PJ tiene comprada y puede poner a la técnica (normas 13.3). */
+export interface MejoraCombate {
+  indice: number;
+  nombre: string;
+  efecto: string;
+  nivel: string;
+  chakra: number;
+  /** Prestada de la rama de otra técnica por una especialidad. */
+  de?: string;
+}
+/** Con qué mejoras se pregunta por una técnica: posiciones en la tabla de su rama. */
+export interface ConMejoras {
+  id: string;
+  mejoras: number[];
+  prestadas: number[];
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;
@@ -64,6 +86,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   maximoArmas?: number;
   /** Si tiene variantes, la forma de cada una. */
   variantes?: (FormaDeLanzar & { nombre: string })[];
+  /** Las que puede ponerle: las compradas de su rama y las que le presta una especialidad. */
+  mejoras?: MejoraCombate[];
   /** Por qué no puede ahora (cooldown). */
   motivo?: string;
 }
@@ -96,7 +120,25 @@ function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean): Forma
   };
 }
 
+/** Con su efecto ya calculado («4 de Daño»); si el nombre es la fórmula («[MCCKx1] Daño»), se llama como su efecto. */
+function paraElegir(m: MejoraTecnica, atr: Parameters<typeof efectosDe>[1], nivel: number, de?: string): MejoraCombate {
+  const efecto = efectosDe(m.efecto.trim().replace(/^\+(?=\[)/, ''), atr, nivel).map((e) => (e.valor === null ? e.tipo : `${e.valor} ${e.tipo}`)).join(' · ') || m.efecto;
+  return { indice: m.indice, nombre: m.nombre.includes('[') ? efecto : m.nombre, efecto, nivel: m.nivel, chakra: leerCosteTecnica(m.coste).activacion ?? 0, ...(de ? { de } : {}) };
+}
+
+/** Lo que puede lanzar, sin mejoras. */
 export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: string): Promise<OpcionesDeTurno> {
+  return calcular(f, c, rutaDocs, null) as Promise<OpcionesDeTurno>;
+}
+
+/** La misma técnica con las mejoras que elige: su Chakra, su Rango y su Radio (Ivan, 22-12-2026). */
+export async function tecnicaConMejoras(f: FichaCombate, c: Combate, rutaDocs: string, con: ConMejoras): Promise<TecnicaCombate | { motivo: string }> {
+  const r = await calcular(f, c, rutaDocs, con);
+  if ('motivo' in r) return r;
+  return r.tecnicas[0] ?? { motivo: 'No tienes esa técnica.' };
+}
+
+async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConMejoras | null): Promise<OpcionesDeTurno | { motivo: string }> {
   const yo = c.participantes.find((p) => p.esPJ);
   const atr = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
   const tope = nivelMaxTecnica(nivelPorExp(f.exp));
@@ -107,33 +149,51 @@ export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: str
     const m = yo ? motivoCooldown(yo, id) : null;
     return m ? { motivo: 'En cooldown.' } : {};
   };
+  const especialidades = await especialidadesDelPJ(f.datos, rutaDocs);
   for (const doc of (await tecnicasPJ(rutaDocs)).values()) {
+    if (con && doc.id !== con.id) continue;
     if (!suyos.has(doc.documento) || APARTE.includes(doc.id)) continue;
     const t0 = await tecnicaParaUso(rutaDocs, doc.id);
     if ('motivo' in t0) continue;
     // Sin coste indicado: es una pasiva o se declara con otra técnica (el Kawarimi sí se lanza).
     if (t0.datos.coste.activacion === null && doc.id !== ID_KAWARIMI) continue;
-    const enFicha = comprobarEnFicha(f.datos, t0, []);
+    const enFicha = comprobarEnFicha(f.datos, t0, con?.mejoras ?? []);
     const t = segunSexo(t0, sexoDe(datos.basicos?.sexoGenero));
+    if (con && 'motivo' in enFicha) return enFicha;
     if ('motivo' in enFicha || 'motivo' in t) continue;
+    const pres = prestamoDeMejoras(especialidades, { id: doc.id, naturaleza: t.datos.naturaleza, efecto: t.efecto });
+    const deOtra = pres ? await tecnicaParaUso(rutaDocs, pres.tecnica) : null;
+    const donante = deOtra && !('motivo' in deOtra) ? deOtra : null;
+    const prestables = donante ? mejorasCompradas(f.datos, donante) : [];
+    const prestadas = (con?.prestadas ?? []).map((i) => prestables.find((m) => m.indice === i));
+    if (prestadas.some((m) => !m) || new Set(prestadas).size !== prestadas.length) return { motivo: `Ninguna especialidad te presta esa mejora para ${doc.nombre}.` };
+    const nivel = numeroDeNivel(t.datos.nivel);
+    const mejoras = [...mejorasCompradas(f.datos, t).map((m) => paraElegir(m, atr, nivel)), ...prestables.map((m) => paraElegir(m, atr, nivel, donante!.tecnica.nombre))];
+    let motivo = '';
     const herramientas = /bukijutsu/i.test(t.datos.naturaleza);
     const forma = (x: TecnicaParaUso): FormaDeLanzar | null => {
-      const uso = usoDeTecnica(x, [], 'activar', atr, enFicha.arboles, 0, tope);
-      if ('motivo' in uso) return null;
+      const suyas = mejorasPedidas(x, con?.mejoras ?? []);
+      const uso = 'motivo' in suyas ? suyas : usoDeTecnica(x, [...suyas, ...(prestadas as MejoraTecnica[])], 'activar', atr, enFicha.arboles, 0, tope);
+      if ('motivo' in uso) {
+        motivo = uso.motivo;
+        return null;
+      }
       const l = lanzada(x, uso);
       const f = comoVa(l, uso.chakra, herramientas);
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);
       if (!cada || !nombre || !esOfensiva(l)) return f;
       const porNivel = maximoPorNivel(x.tecnica.texto, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === x.documento)?.ramas ?? []));
-      const maximo = porNivel?.maximo ?? MAXIMO_DE_LA_TECNICA[x.tecnica.id] ?? 10;
+      const suyo = MAXIMO_DE_LA_TECNICA[x.tecnica.id];
+      const maximo = porNivel?.maximo ?? (suyo ? suyo + extraPorUso(uso.efectos) : 10);
       return { ...f, unidad: { nombre, chakra: cada, maximo, cono: !!f.recta && enCono({ ...l, proyectiles: 2 }) } };
     };
     const variantes = variantesDe(t.efecto).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre));
       return x ? [{ nombre, ...x }] : [];
     });
-    const base = variantes[0] ?? forma(t);
+    const base = variantes[0] ?? (variantesDe(t.efecto).length ? null : forma(t));
+    if (con && !base) return { motivo };
     if (!base) continue;
     tecnicas.push({
       id: doc.id,
@@ -146,13 +206,15 @@ export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: str
       ...(base.recta ? { recta: true as const } : {}),
       ...(base.proyectiles ? { proyectiles: base.proyectiles } : {}),
       ...(base.unidad ? { unidad: base.unidad } : {}),
-      // Cada arma de más sube 1 el nivel del lanzamiento (BUKI002R).
-      ...(doc.id === ID_ATAQUE_ARROJADIZO ? { maximoArmas: Math.max(1, Math.min(modificador(atr.DES), Math.min(tope, NIVEL_MAXIMO_JUTSU) + 1)) } : {}),
+      // Cada arma de más sube 1 el nivel del lanzamiento, y varias no llevan mejoras (BUKI002R).
+      ...(doc.id === ID_ATAQUE_ARROJADIZO ? { maximoArmas: con?.mejoras.length || con?.prestadas.length ? 1 : Math.max(1, Math.min(modificador(atr.DES), Math.min(tope, NIVEL_MAXIMO_JUTSU) + 1)) } : {}),
       ...(herramientas ? { herramientas: true as const } : {}),
       ...(variantes.length ? { variantes } : {}),
+      ...(mejoras.length ? { mejoras } : {}),
       ...cooldown(doc.id),
     });
   }
+  if (con) return { tecnicas, herramientas: [] };
   // Técnicas de aldea y generales (normas 10.2 y 10.3), al nivel que tiene.
   for (const t of (await tecnicasSueltas(rutaDocs)).values()) {
     const tiene = sueltaEnFicha(f.datos, t);
@@ -178,7 +240,7 @@ export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: str
 }
 
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
-export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number }): LanzaPlan | { motivo: string } {
+export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[] }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
   if (!t) return { motivo: 'No tienes esa técnica.' };
   if (t.motivo) return { motivo: `${t.nombre}: ${t.motivo}` };
@@ -194,10 +256,16 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
   const arroja = (v.objetos ?? []).filter((n) => o.herramientas.find((x) => x.nombre === n)?.arroja).length;
   if (t.maximoArmas && arroja > t.maximoArmas) return { motivo: `Puedes arrojar ${t.maximoArmas} armas a la vez como mucho.` };
   if (v.cantidad !== undefined && f.unidad && (!Number.isInteger(v.cantidad) || v.cantidad < 1 || v.cantidad > f.unidad.maximo)) return { motivo: `${t.nombre}: de 1 a ${f.unidad.maximo}.` };
+  const elegidas = [
+    ...(v.mejoras ?? []).map((i) => t.mejoras?.find((m) => m.indice === i && !m.de)),
+    ...(v.prestadas ?? []).map((i) => t.mejoras?.find((m) => m.indice === i && m.de)),
+  ];
+  if (elegidas.some((m) => !m)) return { motivo: `No tienes esa mejora para ${t.nombre}.` };
   return {
     id: t.id,
     nombre: t.nombre,
     apunta: f.apunta,
+    ...(elegidas.length ? { mejoras: elegidas.map((m) => ({ indice: m!.indice, nombre: m!.nombre, ...(m!.de ? { de: m!.de } : {}) })) } : {}),
     ...(variante ? { variante: variante.nombre } : {}),
     ...(f.alcance ? { alcance: f.alcance } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),

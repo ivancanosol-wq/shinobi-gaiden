@@ -66,7 +66,9 @@ export interface LanzaPlan {
   nombre: string;
   variante?: string;
   apunta: boolean;
-  /** Metros a los que llega sin mejoras; sin él, no la limita. */
+  /** Mejoras que le pone, por su posición en la rama; `de`: la técnica que se la presta (Ivan, 22-12-2026). */
+  mejoras?: { indice: number; nombre: string; de?: string }[];
+  /** Metros a los que llega, con esas mejoras; sin él, no la limita. */
   alcance?: number;
   /** Siempre un punto, no una persona: aún se puede mover (Ivan, 22-12-2026). */
   hacia?: Punto;
@@ -222,8 +224,13 @@ const punto = (p: Punto) => `(${p.x}, ${p.y}${p.z ? `, a ${p.z} m de alto` : ""}
 
 /** «3 Shuriken, Kunai». */
 const contar = (l: string[]) => [...new Set(l)].map((n) => [l.filter((x) => x === n).length, n] as const).map(([k, n]) => (k > 1 ? `${k} ${n}` : n)).join(", ");
+/** «, mejoras 0 y 2 (Rango, Daño)» y «, prestadas 1 (Impacto, de Hōenka No Jutsu)», como las pide usar_tecnica. */
+const conMejoras = (t: LanzaPlan) =>
+  ([["mejoras", t.mejoras?.filter((m) => !m.de)], ["prestadas", t.mejoras?.filter((m) => m.de)]] as const)
+    .map(([n, l]) => (l?.length ? `, ${n} ${l.map((m) => m.indice).join(" y ")} (${l.map((m) => m.nombre).join(", ")}${l[0]!.de ? `, de ${l[0]!.de}` : ""})` : ""))
+    .join("");
 const como = (t: LanzaPlan) =>
-  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}`;
+  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${conMejoras(t)}${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}`;
 
 /** A qué punto apuntó en las ventanas esa técnica (y la da por lanzada), o null. */
 export function puntoDelPlan(c: Combate, id: string): string | null {

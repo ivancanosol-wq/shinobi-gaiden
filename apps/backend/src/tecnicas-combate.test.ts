@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { empezarCombate, prepararEscenario, registrarTecnica } from '@shinobi/motor';
 import { describe, expect, it } from 'vitest';
 
-import { lanzarDelPlan, opcionesDeTurno } from './tecnicas-combate.js';
+import { lanzarDelPlan, opcionesDeTurno, tecnicaConMejoras } from './tecnicas-combate.js';
 
 const rutaDocs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../docs');
 const atributos = { FUE: 14, DES: 14, INT: 14, CCK: 14 };
@@ -56,5 +56,26 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     const con = (n: number) => lanzarDelPlan(o, { id: 'BUKI002R', objetos: Array(n).fill('Kunai'), hacia: { x: 0, y: 5 } });
     expect(con(2)).toMatchObject({ objetos: ['Kunai', 'Kunai'] });
     expect(con(4)).toEqual({ motivo: expect.stringMatching(/Solo te quedan 3/) });
+  });
+  it('mejoras: solo las compradas; cambian el Chakra y el alcance, y respetan el nivel máximo', async () => {
+    const con = { ...ficha, datos: { ...ficha.datos, arboles: [{ arbol: 'Bukijutsu', documento: 'tecnicas-academia', ramas: [{ rama: 2, nivel: 1, mejoras: [{ indice: 0 }, { indice: 3 }] }] }, ficha.datos.arboles[4]!] } };
+    const c = combate();
+    const o = await opcionesDeTurno(con, c, rutaDocs);
+    const base = o.tecnicas.find((t) => t.id === 'BUKI002R')!;
+    expect(base.mejoras).toMatchObject([{ indice: 0, chakra: 10 }, { indice: 3, chakra: 10 }]);
+    expect(base.mejoras!.every((m) => !m.nombre.includes('['))).toBe(true);
+    expect(o.tecnicas.find((t) => t.id === 'KATO001R')!.mejoras).toBeUndefined();
+    const t = await tecnicaConMejoras(con, c, rutaDocs, { id: 'BUKI002R', mejoras: [3], prestadas: [] });
+    if ('motivo' in t && !('id' in t)) throw new Error(t.motivo);
+    const mejor = t as typeof base;
+    expect(mejor.chakra).toBe(base.chakra + 10);
+    expect(mejor.alcance).toBeGreaterThan(base.alcance!);
+    // Al arrojar varias armas no se usan mejoras (BUKI002R).
+    expect(mejor.maximoArmas).toBe(1);
+    expect(lanzarDelPlan({ ...o, tecnicas: [mejor] }, { id: 'BUKI002R', objetos: ['Kunai'], mejoras: [3], hacia: { x: 0, y: 5 } })).toMatchObject({ alcance: mejor.alcance, mejoras: [{ indice: 3 }] });
+    expect(await tecnicaConMejoras(con, c, rutaDocs, { id: 'BUKI002R', mejoras: [1], prestadas: [] })).toEqual({ motivo: expect.stringContaining('no tiene comprada') });
+    expect(await tecnicaConMejoras(con, c, rutaDocs, { id: 'BUKI002R', mejoras: [], prestadas: [0] })).toEqual({ motivo: expect.stringContaining('presta') });
+    const novato = { ...con, exp: 0, datos: { ...con.datos, arboles: [con.datos.arboles[0], { arbol: 'Katon', documento: 'elemento-katon', ramas: [{ rama: 1, nivel: 1, mejoras: [2, 3, 4].map((indice) => ({ indice })) }] }] } };
+    expect(await tecnicaConMejoras(novato, c, rutaDocs, { id: 'KATO001R', mejoras: [2, 3, 4], prestadas: [] })).toEqual({ motivo: expect.stringMatching(/máximo/) });
   });
 });

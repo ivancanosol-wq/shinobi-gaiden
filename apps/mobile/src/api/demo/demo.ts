@@ -717,13 +717,19 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
         { id: 'TAIJ001R', nombre: 'Golpe Rápido', arbol: 'Taijutsu', chakra: 5, apunta: false },
         { id: 'TAIJ002R', nombre: 'Golpe Fuerte', arbol: 'Taijutsu', chakra: 15, apunta: false },
         { id: 'BUKI001R', nombre: 'Ataque Empuñado', arbol: 'Bukijutsu', chakra: 15, apunta: true, herramientas: true },
-        { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', arbol: 'Bukijutsu', chakra: 0, apunta: true, alcance: 15, recta: true, herramientas: true, maximoArmas: 5 },
+        { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', arbol: 'Bukijutsu', chakra: 0, apunta: true, alcance: 15, recta: true, herramientas: true, maximoArmas: 5, mejoras: [{ indice: 0, nombre: 'Lanzamiento Largo', efecto: '5 metros de Rango', nivel: 'CERO', chakra: 10 }, { indice: 1, nombre: 'Puntería', efecto: '4 de Daño', nivel: 'CERO', chakra: 10 }] },
       ],
       herramientas: [
         { nombre: 'Kunai', cantidad: 3, arroja: true },
         { nombre: 'Shuriken', cantidad: 5, arroja: true },
       ],
     };
+    if (metodo === 'POST') {
+      // Con mejoras: el servidor lo calcula con el motor; aquí, las dos del ejemplo.
+      const t = datos.tecnicas.find((x) => x.id === cuerpo.id)!;
+      const suyas = cuerpo.mejoras as number[];
+      return { datos: { ...t, chakra: t.chakra + 10 * suyas.length, alcance: (t.alcance ?? 0) + (suyas.includes(0) ? 5 : 0), maximoArmas: 1 } };
+    }
     return { datos };
   }
   if (ruta === '/combate/plan' && metodo === 'POST') {

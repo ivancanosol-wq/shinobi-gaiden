@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alLiberarse, buscarParticipante, describirPlan, empezarCombate, movimientosLibres, planearPJ, prepararEscenario, registrarTecnica, resolverAtaque, seguirPlan, type Combate, type LanzaPlan } from "./combate.js";
+import { alLiberarse, buscarParticipante, describirPlan, empezarCombate, movimientosLibres, planearPJ, prepararEscenario, puntoDelPlan, registrarTecnica, resolverAtaque, seguirPlan, type Combate, type LanzaPlan } from "./combate.js";
 import { anotarDeclaracion, cerrarTurno, panelCombate } from "./turnos.js";
 import "./pruebas-sin-critico.js";
 
@@ -66,6 +66,36 @@ describe("acciones de movimiento (Ivan, 22-12-2026)", () => {
     anotarDeclaracion(c, pj(c), { reaccion: true });
     expect(resolverAtaque(c, "Ren", "Shikaku", "choque")).toHaveProperty("resumen");
     expect(pj(c).defendidos ?? 0).toBe(0);
+  });
+  it("quien se defiende de un ataque con una técnica no lo esquiva después (Ivan, 22-12-2026)", () => {
+    const c = combate();
+    const a = lanza(c, "A");
+    const muro = { id: "Y", nombre: "Muro", apunta: false };
+    esquiva(c);
+    planearPJ(c, { reacciones: [{ ataque: a, defensa: "tecnica", lanza: muro }] });
+    registrarTecnica(pj(c), { id: "Y", nombre: "Muro", naturaleza: "Ninjutsu", nivel: 1, efectos: [{ valor: 5, tipo: "de Daño" }] }, { combate: c });
+    anotarDeclaracion(c, pj(c), { reaccion: true });
+    puntoDelPlan(c, "Y");
+    expect(resolverAtaque(c, "Ren", "Shikaku", "esquiva")).toEqual({ motivo: expect.stringContaining("ya se ha defendido") });
+    expect(resolverAtaque(c, "Ren", "Shikaku", "choque")).toHaveProperty("resumen");
+    // Otro ataque sí lo esquiva.
+    lanza(c, "B");
+    expect(resolverAtaque(c, "Ren", "Shikaku", "esquiva", { tecnica: "B" })).toHaveProperty("resumen");
+  });
+  it("tras chocar con el primer golpe de un ataque, no esquiva los demás", () => {
+    const c = combate();
+    lanza(c, "A");
+    c.pendientes!.at(-1)!.tecnica.golpes = 2;
+    esquiva(c);
+    registrarTecnica(pj(c), { id: "Y", nombre: "Muro", naturaleza: "Ninjutsu", nivel: 1, efectos: [{ valor: 5, tipo: "de Daño" }] }, { combate: c });
+    anotarDeclaracion(c, pj(c), { reaccion: true });
+    expect(resolverAtaque(c, "Ren", "Shikaku", "choque")).toHaveProperty("resumen");
+    expect(resolverAtaque(c, "Ren", "Shikaku", "esquiva", { tecnica: "A" })).toEqual({ motivo: expect.stringContaining("ya se ha defendido") });
+  });
+  it("el plan dice al narrador las mejoras elegidas, con sus posiciones", () => {
+    const c = combate();
+    planearPJ(c, { reacciones: [], acciones: [{ id: "KATO001R", nombre: "Bola", apunta: false, mejoras: [{ indice: 0, nombre: "4 de Daño" }, { indice: 2, nombre: "Rango" }, { indice: 1, nombre: "Impacto", de: "Hōenka" }] }] });
+    expect(describirPlan(c)).toEqual(["Acción 1: lanza Bola (KATO001R), mejoras 0 y 2 (4 de Daño, Rango), prestadas 1 (Impacto, de Hōenka)."]);
   });
   it("Kawamawari esquiva sin gastar movimiento, también quieto, salvo contra un área", () => {
     const c = combate();

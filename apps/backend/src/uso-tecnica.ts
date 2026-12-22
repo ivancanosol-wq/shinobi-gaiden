@@ -142,11 +142,6 @@ const cadena = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 /** Documentos de árbol: para usarlos hay que tener el árbol (normas 10). */
 const DE_ARBOL = /^(clan-|elemento-|tecnicas-(academia|invocaciones|senjutsu)$)/;
 
-/**
- * Comprueba en la ficha del PJ que puede usar la técnica y las mejoras pedidas:
- * tiene el árbol, la rama activa (salvo academia, que conoce sus tres ramas,
- * normas 10) y ha comprado esas mejoras. Devuelve sus árboles para las pasivas.
- */
 /** Árboles del PJ tal como los leen las pasivas (Yin, Yang). */
 export function arbolesParaPasivas(datos: unknown): ArbolPasivas[] {
   return lista((datos as { arboles?: unknown } | null)?.arboles)
@@ -158,28 +153,10 @@ export function arbolesParaPasivas(datos: unknown): ArbolPasivas[] {
     }));
 }
 
-export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: number[]): { arboles: ArbolPasivas[] } | { motivo: string } {
-  const crudos = lista((datos as { arboles?: unknown } | null)?.arboles).map((a) => (a ?? {}) as Record<string, unknown>);
-  const arboles = arbolesParaPasivas(datos);
-  if (!DE_ARBOL.test(t.documento)) {
-    // Técnicas de aldea y generales: van sueltas, sin árbol ni mejoras de rama.
-    return indices.length ? { motivo: 'Esta técnica no tiene mejoras de rama.' } : { arboles };
-  }
-  const arbol = crudos.find(
-    (o) => cadena(o.documento) === t.documento && (!t.arbolAcademia || normalizar(cadena(o.arbol) || cadena(o.nombre)) === normalizar(t.arbolAcademia)),
-  );
-  if (!arbol) return { motivo: `El PJ no tiene el árbol de «${t.tecnica.nombre}» (${t.tecnica.lugar}).` };
-  // Una especialidad solo la usa quien la ha aprendido (Ivan, 13-12-2026).
-  if (/^[A-Z]{3,4}\d{3}E$/.test(t.tecnica.id) && !lista(arbol.especialidades).some((x) => normalizar(cadena(x)) === normalizar(t.tecnica.nombre))) {
-    return { motivo: `El PJ no ha aprendido la especialidad «${t.tecnica.nombre}» (se aprende en una misión de aprendizaje).` };
-  }
-  if (!t.rama) return indices.length ? { motivo: 'El jutsu base no tiene mejoras de rama.' } : { arboles };
-  const rama = lista(arbol.ramas)
-    .map((r) => (r ?? {}) as Record<string, unknown>)
-    .find((r) => Number(r.rama) === t.rama);
-  if (!rama && t.documento !== 'tecnicas-academia') return { motivo: `El PJ no tiene activa la rama ${t.rama} de ese árbol.` };
+/** Posiciones de las mejoras apuntadas en una rama de la ficha. */
+function tomadasDe(mejoras: unknown, t: TecnicaParaUso): Set<number> {
   const tomadas = new Set<number>();
-  for (const g of lista(rama?.mejoras)) {
+  for (const g of lista(mejoras)) {
     const o = (g ?? {}) as { indice?: unknown };
     if (typeof o.indice === 'number') tomadas.add(o.indice);
     else {
@@ -188,6 +165,47 @@ export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: num
       if (i >= 0) tomadas.add(i);
     }
   }
+  return tomadas;
+}
+
+/** El árbol de la ficha del PJ al que pertenece la técnica. */
+const arbolDe = (datos: unknown, t: TecnicaParaUso) =>
+  lista((datos as { arboles?: unknown } | null)?.arboles)
+    .map((a) => (a ?? {}) as Record<string, unknown>)
+    .find((o) => cadena(o.documento) === t.documento && (!t.arbolAcademia || normalizar(cadena(o.arbol) || cadena(o.nombre)) === normalizar(t.arbolAcademia)));
+const ramaDe = (arbol: Record<string, unknown> | undefined, t: TecnicaParaUso) =>
+  lista(arbol?.ramas)
+    .map((r) => (r ?? {}) as Record<string, unknown>)
+    .find((r) => Number(r.rama) === t.rama);
+
+/** Las mejoras de la rama de la técnica que el PJ tiene compradas. */
+export function mejorasCompradas(datos: unknown, t: TecnicaParaUso): MejoraTecnica[] {
+  if (!t.rama) return [];
+  const tomadas = tomadasDe(ramaDe(arbolDe(datos, t), t)?.mejoras, t);
+  return t.mejorasRama.filter((_, i) => tomadas.has(i));
+}
+
+/**
+ * Comprueba en la ficha del PJ que puede usar la técnica y las mejoras pedidas:
+ * tiene el árbol, la rama activa (salvo academia, que conoce sus tres ramas,
+ * normas 10) y ha comprado esas mejoras. Devuelve sus árboles para las pasivas.
+ */
+export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: number[]): { arboles: ArbolPasivas[] } | { motivo: string } {
+  const arboles = arbolesParaPasivas(datos);
+  if (!DE_ARBOL.test(t.documento)) {
+    // Técnicas de aldea y generales: van sueltas, sin árbol ni mejoras de rama.
+    return indices.length ? { motivo: 'Esta técnica no tiene mejoras de rama.' } : { arboles };
+  }
+  const arbol = arbolDe(datos, t);
+  if (!arbol) return { motivo: `El PJ no tiene el árbol de «${t.tecnica.nombre}» (${t.tecnica.lugar}).` };
+  // Una especialidad solo la usa quien la ha aprendido (Ivan, 13-12-2026).
+  if (/^[A-Z]{3,4}\d{3}E$/.test(t.tecnica.id) && !lista(arbol.especialidades).some((x) => normalizar(cadena(x)) === normalizar(t.tecnica.nombre))) {
+    return { motivo: `El PJ no ha aprendido la especialidad «${t.tecnica.nombre}» (se aprende en una misión de aprendizaje).` };
+  }
+  if (!t.rama) return indices.length ? { motivo: 'El jutsu base no tiene mejoras de rama.' } : { arboles };
+  const rama = ramaDe(arbol, t);
+  if (!rama && t.documento !== 'tecnicas-academia') return { motivo: `El PJ no tiene activa la rama ${t.rama} de ese árbol.` };
+  const tomadas = tomadasDe(rama?.mejoras, t);
   const sinComprar = indices.filter((i) => !tomadas.has(i));
   if (sinComprar.length) {
     return { motivo: `El PJ no tiene comprada${sinComprar.length > 1 ? 's las mejoras' : ' la mejora'} ${sinComprar.join(', ')} de esa rama. Tiene: ${[...tomadas].sort().join(', ') || 'ninguna'}.` };

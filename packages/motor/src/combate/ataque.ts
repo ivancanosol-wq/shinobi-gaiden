@@ -435,6 +435,13 @@ export function quitarMantaRota(p: Participante | undefined): void {
  * (normas 13.1, 13.4, 13.7, 13.8). Para «choque», el objetivo tiene que haber
  * lanzado ya su técnica de choque (registrarTecnica). Cambia el combate.
  */
+/**
+ * Quien se defiende de un ataque con una técnica no lo esquiva después (Ivan, 22-12-2026): ya la
+ * ha enfrentado a él o, si es el PJ, la eligió en las ventanas y ya la ha lanzado.
+ */
+const defendidoConTecnica = (c: Combate, p: Pendiente, o: Participante): boolean =>
+  !!p.conTecnica?.includes(o.nombre) || (!!o.esPJ && !!c.planPJ?.reacciones.some((r) => r.ataque === p.id && r.defensa === "tecnica" && r.lanza?.lanzada));
+
 /** Un ataque contra alguien, con su reacción. Defenderse gasta 1 acción de movimiento (plan.ts; Ivan, 22-12-2026). */
 export function resolverAtaque(
   c: Combate,
@@ -449,10 +456,14 @@ export function resolverAtaque(
   const p = pendienteDe(c, a, opciones.tecnica);
   const t = p?.tecnica ?? a.ultima;
   const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) ? defensa : null;
+  if (defensa === "esquiva" && p && defendidoConTecnica(c, p, o)) {
+    return { motivo: `${o.nombre} ya se ha defendido de ${p.tecnica.nombre} con una técnica: ese ataque no lo puede esquivar después (normas 13.1). Si su técnica lo intercepta, «choque»; si no, «ninguna».` };
+  }
   const no = activa ? motivoSinDefensa(o, activa, t, quienGasta(c, o)) : null;
   if (no) return { motivo: no };
   const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
+  if (p && (defensa === "choque" || defensa === "reflejo") && !p.conTecnica?.includes(o.nombre)) p.conTecnica = [...(p.conTecnica ?? []), o.nombre];
   let movido: string | null = null;
   // Bloquear algo que al final no pasa por donde está no gasta nada.
   if (activa && !(activa === "bloqueo" && r.falla)) {

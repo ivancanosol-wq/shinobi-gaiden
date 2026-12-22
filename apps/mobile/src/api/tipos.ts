@@ -78,12 +78,16 @@ export interface LanzaPlan {
   id: string;
   nombre: string;
   variante?: string;
+  /** Hay que decir en el mapa hacia dónde va. */
+  apunta?: boolean;
   hacia?: { x: number; y: number; z?: number };
+  /** Las que le pones, por su posición en la rama; `de`: la técnica que te la presta. */
+  mejoras?: { indice: number; nombre: string; de?: string }[];
   objetos?: string[];
   /** Cuántas mandas, si cobra cada una. */
   cantidad?: number;
 }
-interface FormaDeLanzar {
+export interface FormaDeLanzar {
   chakra: number;
   /** De apuntado o con herramientas: se pregunta hacia dónde. */
   apunta: boolean;
@@ -104,9 +108,11 @@ export interface TecnicaCombate extends FormaDeLanzar {
   /** Cuántas armas puedes arrojar a la vez. */
   maximoArmas?: number;
   variantes?: (FormaDeLanzar & { nombre: string })[];
+  /** Las que tienes compradas para ella y las que te presta una especialidad. */
+  mejoras?: { indice: number; nombre: string; efecto: string; nivel: string; chakra: number; de?: string }[];
   motivo?: string;
 }
-/** `GET /combate/opciones`: lo que puedes usar este turno. */
+/** `GET /combate/opciones`: lo que puedes usar este turno. `POST` con las mejoras que pones: esa técnica con ellas. */
 export interface OpcionesDeTurno {
   tecnicas: TecnicaCombate[];
   herramientas: { nombre: string; cantidad: number; arroja: boolean }[];
