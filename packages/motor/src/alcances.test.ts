@@ -14,7 +14,8 @@ const docs = readdirSync(carpeta).filter((f) => /^(clan|elemento|tecnicas)-.*\.m
 function textoDe(id: string): string {
   const doc = docs.find((d) => d.includes(`· ${id}`));
   if (!doc) throw new Error(`${id} no está en docs`);
-  return doc.slice(doc.indexOf(`· ${id}`)).split(/\n(?:- \*\*|\n)/)[0]!;
+  // Las de aldea (ID sin números) llevan su texto en la tabla de niveles y las variantes: la sección entera.
+  return doc.slice(doc.indexOf(`· ${id}`)).split(/\d/.test(id) ? /\n(?:- \*\*|\n)/ : /\n#{2,3} /)[0]!;
 }
 function usar(id: string, mejoras: string[] = [], variante?: string, efecto?: string): TecnicaLanzada {
   const linea = efecto ?? /\*\*Efecto:\*\* (.*)/.exec(textoDe(id))?.[1] ?? "[CCKx1] de Daño";
@@ -49,7 +50,7 @@ function campo(...puntos: [number, number][]) {
 }
 
 describe("tabla de alcances", () => {
-  const lista = Object.entries(ALCANCES).flatMap(([id, a]) => ("variantes" in a ? Object.values(a.variantes) : [a as Alcance]).map((x) => [id, x] as const));
+  const lista = Object.entries(ALCANCES).flatMap(([id, a]) => ("variantes" in a ? [...Object.values(a.variantes), ...(a.resto ? [a.resto] : [])] : [a as Alcance]).map((x) => [id, x] as const));
   // Un radio puede venir como lado o diámetro; aquí, los que son suma de dos medidas.
   const DERIVADOS: Record<string, string[]> = { CHIN202E: ["20", "10"] };
   it.each(lista)("%s: sus metros están en su texto", (id, a) => {
@@ -72,7 +73,7 @@ describe("Rango del texto", () => {
   });
   it("una mejora de Rango suma al de la técnica; sin Rango en ningún sitio, no la limita", () => {
     expect(valor(usar("ICHI103E", ["+[MCCKx2] de Rango"]), "de Rango")).toBe(33);
-    const t = usar("KAZA201E", ["+[MCCKx1] de Rango"], undefined, "[CCKx1] de Daño");
+    const t = usar("IBUR201E", ["+[MCCKx1] de Rango"], undefined, "[CCKx1] de Daño");
     expect(valor(t, "de Rango")).toBe(0);
     expect(valor(t, RANGO_SIN_BASE)).toBe(4);
     const { lanzar, dar } = campo([30, 0]);
@@ -99,7 +100,7 @@ describe("Rango del texto", () => {
     expect(dar(1)).toBeNull();
     expect(valor(usar("KONJ001R", ["+[MCCKx1] de Rango"]), "de Rango")).toBe(6);
     expect(valor(usar("KONJ102E"), "de Rango")).toBe(3);
-    expect(valor(usar("SPGT301E", [], "Kedama"), "de Rango")).toBe(0);
+    expect(valor(usar("SPGT301E", [], "Kedama"), "de Rango")).toBe(30);
   });
   it("Raitoningu Sutorēto: 2 metros, o 5 con el Raiton Chakura Mōdo", () => {
     const { c, lanzar, dar } = campo([4.5, 0]);
@@ -182,6 +183,41 @@ describe("áreas, conos y líneas", () => {
     const cuatro = campo([1, 0]);
     cuatro.lanzar(usar("TAJU101E"));
     expect(panelCombate(cuatro.c).mapa?.areas).toEqual([]);
+  });
+  it("cada forma con el suyo y, si no se dice cuál, el del resto (Rangos aprobados por Ivan)", () => {
+    expect(valor(usar("IBUR101E", [], "Kerumi Nakami"), "de Rango")).toBe(2);
+    expect(valor(usar("IBUR101E"), "de Rango")).toBe(20);
+    expect(usar("TATS002R").forma).toBeUndefined();
+    expect(usar("TATS002R", [], "Ookakeami").forma).toEqual({ linea: 10 });
+    expect(valor(usar("JIKI302E", [], "Sabaku Taisō"), "de Rango")).toBe(0);
+    expect(usar("SPGA301E", [], "Kawazu Naki").forma).toEqual({ cono: 30 });
+  });
+  it("Aian Tēru: la franja sale por delante y por detrás", () => {
+    const { c, lanzar, dar } = campo([8, 0], [-8, 0], [0, 8], [-12, 0]);
+    lanzar(usar("TOKA103E"));
+    expect(dar(1)).toBeNull();
+    expect(dar(2)).toBeNull();
+    expect(dar(3)).toContain("no está en la línea");
+    expect(dar(4)).toContain("su Rango es de 10");
+    expect(panelCombate(c).mapa?.areas[0]?.puntos).toEqual([{ x: -10, y: 1 }, { x: 10, y: 1 }, { x: 10, y: -1 }, { x: -10, y: -1 }]);
+  });
+  it("Yadama: a su alrededor menos hacia delante; con centro se dice hacia dónde mira", () => {
+    const { c, lanzar, dar } = campo([5, 0], [-10, 0], [0, 10], [-16, 0]);
+    lanzar(usar("SPTO301E"), "E1");
+    expect(dar(1)).toContain("está delante");
+    expect(dar(2)).toBeNull();
+    expect(dar(3)).toBeNull();
+    expect(dar(4)).toContain("fuera del área");
+    const areas = panelCombate(c).mapa!.areas;
+    expect(areas).toHaveLength(1);
+    expect(areas[0]!.puntos![1]).toEqual({ x: 12.3, y: 8.6 });
+  });
+  it("Getsuei: de noche, 5 m de Radio", () => {
+    const { c, lanzar } = campo([10, 0]);
+    const t = usar("SHOK101E");
+    c.escena = { momento: "noche" } as never;
+    lanzar(t);
+    expect(valor(t, "de Radio")).toBe(5);
   });
   it("línea: su ancho, hacia el punto que se diga", () => {
     const { lanzar, dar } = campo([30, 0.8], [30, 3], [-10, 0]);

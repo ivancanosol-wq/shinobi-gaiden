@@ -52,10 +52,10 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Mushigatsuku** (Especialidad · Nivel 3 · 45 de Chakra · AMAG201E)
-  - El usuario materializa a partir del aura una serie de bichos voladores del tamaño de una rata grande, que atacan con sus aguijones. Puede crear hasta 5, que atacan juntos o por separado. Si un bicho recibe daño, explota y deja una fina cortina de niebla carmesí de 1 metro de diámetro. Quien entre en contacto con esa niebla y la inhale queda inoculado con 1 carga de Oniketsuryū.
+  - El usuario materializa a partir del aura una serie de bichos voladores del tamaño de una rata grande, que atacan con sus aguijones. Puede crear hasta 5, que atacan juntos o por separado. Si un bicho recibe daño, explota y deja una fina cortina de niebla carmesí de 1 metro de diámetro. Quien entre en contacto con esa niebla y la inhale queda inoculado con 1 carga de Oniketsuryū. Alcanza a 25 metros.
   - **Efecto:** [CCKx1] de Daño repartido entre los Insectos
 - **Keikyoku** (Especialidad · Nivel 3 · 40 de Chakra y 5 de Salud por Aguja · AMAG202E · Arrojadiza)
-  - Tras los sellos, el usuario condensa la sangre del aura en afiladas agujas de 15 centímetros y las dispara al objetivo. Cada impacto inocula 1 carga de Oniketsuryū. Puede formar 3 agujas. El uso indiscriminado de la propia sangre tiene consecuencias para el ejecutor, por eso cada aguja le cuesta Salud.
+  - Tras los sellos, el usuario condensa la sangre del aura en afiladas agujas de 15 centímetros y las dispara al objetivo. Cada impacto inocula 1 carga de Oniketsuryū. Puede formar 3 agujas. El uso indiscriminado de la propia sangre tiene consecuencias para el ejecutor, por eso cada aguja le cuesta Salud. Alcanza a 25 metros.
   - **Efecto:** [CCKx1] de Daño repartido entre las Agujas - [MCCKx1] de Agujas Adicionales
 - **Kurenai Senzai** (Especialidad · Nivel 4 · 50 de Chakra, 15 de Chakra por Expansión · AMAG203E)
   - El usuario apuñala el suelo bajo sus pies e inyecta sangre y chakra a la vez. Tras 2 segundos, en 20 metros de radio desde el punto de impacto brotan innumerables rosas de un rojo intenso, hechas por completo de sangre. Sueltan sus pétalos y estos se disuelven poco a poco en una niebla con las propiedades del Oniketsuryū. Cada turno que un individuo pase en la niebla recibe 1 carga, sin coste adicional para el usuario. Puede añadir más chakra a la tierra para ampliar el campo en 5 metros.

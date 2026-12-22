@@ -214,7 +214,7 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     const forma = a && !a.inadvertido?.posicion ? dibujoDe(c, a, p.tecnica, p.resueltoContra) : null;
     if (a?.pos && forma) res.push({ nombre: p.tecnica.nombre, x: a.pos.x, y: a.pos.y, radio: 0, rival: !delBandoPJ(c, a), ...forma });
     const radio = radioDeArea(p.tecnica);
-    const centro = a && radio > 0 ? centroDelArea(c, a, p.tecnica, p.resueltoContra) : null;
+    const centro = a && radio > 0 && !p.tecnica.salvoCono ? centroDelArea(c, a, p.tecnica, p.resueltoContra) : null;
     if (a && centro) res.push({ nombre: p.tecnica.nombre, x: centro.x, y: centro.y, radio, rival: !delBandoPJ(c, a) });
   }
   for (const a of c.participantes) {

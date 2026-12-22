@@ -19,7 +19,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Kusabi** (Especialidad · Nivel 2 · 15 de Chakra · KUSA101E · Requiere Kusari)
-  - El usuario hace un ataque en arco con una cadena que, al impactar, se enrosca alrededor de la zona afectada y la inmoviliza. También sirve para agarrarse a objetos. El usuario y su objetivo quedan atados por cada extremo; dura hasta que se rompa la cadena o el usuario la retire. Con mayor dominio la cadena se extiende por el resto del cuerpo e inmoviliza por completo, y solo se libera quien supere la Fuerza o use jutsus.
+  - El usuario hace un ataque en arco con una cadena que, al impactar, se enrosca alrededor de la zona afectada y la inmoviliza. También sirve para agarrarse a objetos. El usuario y su objetivo quedan atados por cada extremo; dura hasta que se rompa la cadena o el usuario la retire. Con mayor dominio la cadena se extiende por el resto del cuerpo e inmoviliza por completo, y solo se libera quien supere la Fuerza o use jutsus. La cadena llega a 5 metros.
   - **Efecto:** [CCK/2] de Daño - [MDESx1] de Inmovilización
 - **Katamaru / Rensa Nenshou** (Especialidad · Nivel 2 · 25 de Chakra por Turno por Cadena · KUSA102E · Requiere Kusari)
   - Katamaru: el ninja concentra chakra en las cadenas y duplica su durabilidad (con el sello potencia ambas). Rensa Nenshou (15 de Chakra por turno por cadena): concentra chakra Katon y las pone al rojo vivo; hacen daño abrasivo a todo lo que tocan, incluido el usuario, y todos los golpes y técnicas de cadena queman al objetivo.
@@ -77,7 +77,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Semeku** (Especialidad · Nivel 3 · 85 de Chakra · KUSA301E)
-  - Tras los sellos las cadenas se introducen bajo el suelo y viajan hacia el objetivo, alrededor del cual surgen una decena desde todas direcciones, atrapando partes del cuerpo y desgarrando piel y carne con un fuerte tirón. Lo hacen caer de rodillas, sangrando y recibiendo daño durante 2 turnos. Después las cadenas vuelven a su longitud previa.
+  - Tras los sellos las cadenas se introducen bajo el suelo y viajan hacia el objetivo, alrededor del cual surgen una decena desde todas direcciones, atrapando partes del cuerpo y desgarrando piel y carne con un fuerte tirón. Lo hacen caer de rodillas, sangrando y recibiendo daño durante 2 turnos. Después las cadenas vuelven a su longitud previa. Las cadenas llegan a 15 metros.
   - **Efecto:** [CCKx1] de Daño - [CCK/2] de Daño por Turno
 - **Kinkouu** (Especialidad · Nivel 4 · 105 de Chakra · KUSA302E · Requiere Kusari)
   - Tras el sello los extremos de las cadenas pegados a los brazos se alargan y se desprenden. El usuario los coge y golpea el suelo, elevándose hasta 15 metros con las cadenas rígidas. Con los otros extremos realiza una lluvia de latigazos contra el objetivo en un área de 15 metros de radio; la rápida sucesión de golpes da la sensación de ser casi simultáneos.

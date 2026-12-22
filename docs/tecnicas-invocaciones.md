@@ -927,7 +927,7 @@ Las aves vuelan siempre. La ave grande puede cargar al invocador y a otra person
 *Qué hace:* mejora la salamandra, la hace disparar veneno inflamable y convoca la ciénaga. Jutsu de rama: **Abura Shotto**.
 
 - **Abura Shotto** (Yang · Nivel 2 · 20 de Chakra del usuario y 15 de la invocación por proyectil · INSA001R)
-  - Requiere la invocación a menos de 2 m del usuario. La salamandra dispara hasta 3 bolas de veneno inflamable que explotan en un radio de 1 m al entrar en contacto con cualquier jutsu Katon.
+  - Requiere la invocación a menos de 2 m del usuario. La salamandra dispara hasta 3 bolas de veneno inflamable que explotan en un radio de 1 m al entrar en contacto con cualquier jutsu Katon. Las bolas alcanzan a 20 metros.
   - **Efecto:** [CCK/2] de Daño por explosión
 
 | Mejora | Nivel | Coste | Efecto |
@@ -1151,7 +1151,7 @@ Las aves vuelan siempre. La ave grande puede cargar al invocador y a otra person
 | Reducción de coste | 1 | 10 de Chakra | −10 de Chakra |
 
 **Especialidades:**
-- **Isshuu Tsuyosa** (Yang · Nivel 4 · 70 de Chakra · INMO201E). Concentra mucho chakra puro en las palmas y dispara una onda que arrasa con todo.
+- **Isshuu Tsuyosa** (Yang · Nivel 4 · 70 de Chakra · INMO201E). Concentra mucho chakra puro en las palmas y dispara una onda que arrasa con todo. Alcanza a 30 metros en un cono de 70°.
   - **Daño:** [CCKx2]
 - **Fūinjutsu: Sanpō Fūin** (Yang · Nivel 5 · 45 de Chakra por persona · INMO202E). Sellado con dos clones o dos conocedores. Los tres rodean al objetivo (6 m entre sí) y hacen sellos con manos rodeadas de luz verde: se forma un triángulo bajo sus pies que rodea al enemigo y explota, dejando un agujero triangular. Con clones, el coste baja 25.
   - **Daño:** [CCKx2]

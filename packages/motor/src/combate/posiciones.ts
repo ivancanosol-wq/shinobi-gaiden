@@ -201,7 +201,7 @@ export const momentoDe = (c: Combate | undefined, p: Participante): MomentoEscen
 export const bajoElAguaDe = (c: Combate | undefined, p: Participante): boolean => !!c?.escena?.bajoElAgua || !!p.sumergido;
 
 /** Hacia dónde mira: el último al que se dirigió o, si no, el rival más cerca. */
-function miraA(c: Combate, p: Participante): Punto | null {
+export function miraA(c: Combate, p: Participante): Punto | null {
   if (!p.pos) return null;
   if (p.mira) return p.mira;
   const rivales = c.participantes.filter((x) => x.pos && x !== p && delBandoPJ(c, x) !== delBandoPJ(c, p));
@@ -689,7 +689,7 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   // Un área llega a su centro (`centro`, o el primer objetivo) con su Rango y, desde ahí, a quien pille su Radio.
   const primero = (c.pendientes ?? []).find((p) => p.tecnica === t)?.resueltoContra[0];
   const centro = t.centro ?? (primero && primero !== obj.nombre ? buscarParticipante(c, primero)?.pos : null);
-  const hasta = nara ? redondo((distanciaASombra(c, atq.pos, obj) ?? pos.distancia) + rodeo) : t.forma ? metrosDelante(atq.pos, obj.pos, centro) : pos.distancia;
+  const hasta = nara ? redondo((distanciaASombra(c, atq.pos, obj) ?? pos.distancia) + rodeo) : t.forma ? (t.forma.atras ? Math.abs(metrosDelante(atq.pos, obj.pos, centro)) : metrosDelante(atq.pos, obj.pos, centro)) : pos.distancia;
   const caida = !t.centroUsuario && radioDeArea(t) > 0 && !!centro && distanciaEntre(atq.pos, centro) <= r + 0.05;
   if (r > 0 && hasta > r && !caida && esGolpe(t)) return `${t.nombre} es cuerpo a cuerpo (${r} m) y ${obj.nombre} está a ${hasta} m: primero hay que acercarse (mover).`;
   if (r > 0 && hasta > r && !caida) return `${t.nombre} no alcanza a ${obj.nombre}: ${nara ? `su sombra está a ${hasta}${rodeo ? ` rodeando ${o!.nombre}` : ""}` : `está a ${hasta}`} metros y su Rango es de ${r}${korin ? ` (con Kōrin desde la ${korin.sombra})` : ""}.`;

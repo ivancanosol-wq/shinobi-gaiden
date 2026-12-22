@@ -71,6 +71,8 @@ import {
   textoEfecto,
   usoDeTecnica,
   usoTecnicaSuelta,
+  formaDeSuelta,
+  esDañoTotal,
   type UsoSuelta,
   nivelMaxTecnica,
   type ModoArma,
@@ -181,7 +183,15 @@ export interface RespuestaEnCurso {
 /** Técnica de aldea o general lanzada (normas 10.2 y 10.3). */
 export function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
   const elemento = elementoPropio(t.naturaleza, t.nombre);
-  return { id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, ...(typeof (uso as { chakra?: unknown }).chakra === 'number' ? { coste: (uso as { chakra: number }).chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}), ...(uso.arrojadiza ? { proyectil: true } : {}) };
+  return { ...formaDe(t.id, formaDeSuelta(uso.variante, uso.nivel)), id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, ...(typeof (uso as { chakra?: unknown }).chakra === 'number' ? { coste: (uso as { chakra: number }).chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}), ...(uso.arrojadiza ? { proyectil: true } : {}) };
+}
+
+/** «Daño total» de una técnica suelta (Shinkūgyoku): con varios blancos, el motor lo divide. */
+function repartirSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta, vBlancos: unknown): string | null {
+  const blancos = vBlancos === undefined || vBlancos === null ? 1 : entero(vBlancos, 'blancos');
+  if (blancos <= 1 || !esDañoTotal(t, uso.nivel, uso.variante)) return null;
+  uso.efectos = repartirDaño(uso.efectos, blancos);
+  return `daño repartido entre ${blancos} blancos: resolver_ataque con cada uno`;
 }
 
 /** Lo que queda apuntado en el combate de una técnica lanzada. */
@@ -663,6 +673,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           nivelMaxTecnica(nivelPorExp(f.exp)),
         );
         if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
+        const repartoS = repartirSuelta(suelta, usoS, (d as { blancos?: unknown }).blancos);
         const soloDefS = yoS && motivoSoloDefensa(yoS, usoS.efectos);
         if (soloDefS) throw new ErrorHerramienta(soloDefS);
         const coste = modo === 'mantener' ? (usoS.porTurno ?? 0) : usoS.chakra + Math.max(0, masChakra);
@@ -687,6 +698,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           tecnica: `${suelta.nombre} (${suelta.id})${usoS.variante ? `, variante ${usoS.variante}` : ''}`,
           nivel: usoS.nivel,
           efectos: usoS.efectos.map(textoEfecto),
+          ...(repartoS ? { reparto: repartoS } : {}),
           coste,
           ...(usoS.pasivas.length ? { pasivas: usoS.pasivas.map((p) => `${p.nombre}: −${p.descuento}`).join(', '), sinPasivas: usoS.sinPasivas } : {}),
           chakra: `${chakraS} / ${b!.chakraMax}`,
@@ -908,6 +920,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           atrS,
         );
         if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
+        const repartoS = repartirSuelta(suelta, usoS, (d as { blancos?: unknown }).blancos);
         const soloDefN = pS && motivoSoloDefensa(pS, usoS.efectos);
         if (soloDefN) throw new ErrorHerramienta(soloDefN);
         let avisoN: string | null = null;
@@ -927,6 +940,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           tecnica: `${suelta.nombre} (${suelta.id})${usoS.variante ? `, variante ${usoS.variante}` : ''}`,
           nivel: usoS.nivel,
           efectos: usoS.efectos.map(textoEfecto),
+          ...(repartoS ? { reparto: repartoS } : {}),
           coste: usoS.chakra,
           ...(pS ? { chakra: `${pS.chakra} / ${pS.chakraMax}` } : {}),
           ...(pS && pS.chakra === 0 ? { aviso: `${pS.nombre} se queda sin Chakra: inconsciente (normas 13.2).` } : {}),

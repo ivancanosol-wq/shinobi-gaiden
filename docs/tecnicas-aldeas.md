@@ -138,7 +138,7 @@ Técnicas únicas de las cinco aldeas (Konoha, Suna, Kiri, Iwa y Kumo). Cada té
     | Nivel | Coste | Efecto |
     |---|---|---|
     | 1 | 20 de Chakra | Corriente cortante a 5 m a la redonda: [CCK/4] de Daño |
-    | 2 | 30 de Chakra | 6 balas de viento en cono de 45°: [CCK/2] de Daño total |
+    | 2 | 30 de Chakra | 6 balas de viento en cono de 45° y 20 m: [CCK/2] de Daño total |
     | 3 | 45 de Chakra | Bala esférica de 4 m (Shinkū Taigyoku): [CCKx1] de Daño a 30 m |
     | 4 | 70 de Chakra | Hojas de viento de 3 m en abanico (Shinkū Renpa): [CCKx1,5] de Daño y sangrado de 2 turnos |
     | 5 | 95 de Chakra | [CCKx2] de Daño; corrientes en 10 m a la redonda |
@@ -688,7 +688,7 @@ Técnicas únicas de las cinco aldeas (Konoha, Suna, Kiri, Iwa y Kumo). Cada té
 
     - **Gekiryūdan** (desde nivel 3): Tornado de agua a +10 de Destreza: [CCKx1,5] de Daño; lanza 20 m.
     - **Naminorigeki** (desde nivel 4): Ola de 4 m sobre la que surfea el usuario hasta 50 m: [CCKx1] de Daño al desmoronarse.
-    - **Karakusa Seiken** (desde nivel 2): Onda de agua en cono de 60°: [CCK/2] de Daño; invisible salvo comparativa de Sigilo superada.
+    - **Karakusa Seiken** (desde nivel 2): Onda de agua en cono de 60° y 20 m: [CCK/2] de Daño; invisible salvo comparativa de Sigilo superada.
 
 ### Doton: Jishin
 

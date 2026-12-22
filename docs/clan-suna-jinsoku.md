@@ -79,10 +79,10 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Shinkūha** (Especialidad · Nivel 2 · 40 de Chakra · JINS301E)
-  - Tras el sello, el usuario emite desde las manos ondas de chakra Dōtekiton al hacer un movimiento similar a una palmada, y transmite ese chakra mezclado con aire de forma acelerada hacia un objetivo, causándole un severo daño al ser atravesado por el chakra y el aire a presión. Las ondas viajan con ventaja de Destreza.
+  - Tras el sello, el usuario emite desde las manos ondas de chakra Dōtekiton al hacer un movimiento similar a una palmada, y transmite ese chakra mezclado con aire de forma acelerada hacia un objetivo, causándole un severo daño al ser atravesado por el chakra y el aire a presión. Las ondas viajan con ventaja de Destreza. Alcanza a 20 metros.
   - **Efecto:** [CCK/2] de Daño - [MDESx1] de Destreza
 - **Touhin Deyou** (Especialidad · Nivel 3 · 45 de Chakra, 30 de Chakra por Turno · JINS302E)
-  - El usuario proyecta su chakra sobre un objetivo, que percibe el mundo de un modo extraño y siente el cuerpo pesado y más lento: los movimientos no fluyen con tanta velocidad y sus jutsus también se ven afectados. Su Control de Chakra, Velocidad y Destreza se reducen en las comparativas de ataque y defensa.
+  - El usuario proyecta su chakra sobre un objetivo, que percibe el mundo de un modo extraño y siente el cuerpo pesado y más lento: los movimientos no fluyen con tanta velocidad y sus jutsus también se ven afectados. Su Control de Chakra, Velocidad y Destreza se reducen en las comparativas de ataque y defensa. Alcanza a 25 metros.
   - **Efecto:** [MDESx1] de Reducción de Control de Chakra, Velocidad y Destreza
 - **Torikku Rūmu** (Especialidad · Ninjutsu · Nivel 5 · 65 de Chakra, 45 de Chakra por Turno · JINS303E)
   - El usuario forma con su chakra un área esférica de 35 metros de radio, en la que todo el espacio se aprecia con una ligera opacidad por el chakra Dōtekiton. Dentro de ella puede acelerar o desacelerar a los presentes con su control del elemento velocidad; él no se ve afectado. Los acelerados aumentan su Velocidad y su Destreza en lo que se refiere a la velocidad de sus ofensivas. Los desacelerados las ven reducidas.

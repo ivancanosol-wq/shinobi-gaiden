@@ -1,7 +1,7 @@
 /**
  * Alcance y forma de las técnicas que solo lo dicen en su texto (Ivan, 22-12-2026): a qué
  * distancia llegan y cómo apuntan. Manda la línea de Efecto: el Rango o el Radio de aquí solo
- * se ponen si la técnica no lo lleva en ella. Las que no dan metros en su texto no están.
+ * se ponen si la técnica no lo lleva en ella.
  *
  * - Un objetivo o proyectiles (cada uno, su golpe y su objetivo): solo `rango`.
  * - Área que cae en un punto: `rango` hasta el centro y `radio` desde él.
@@ -21,10 +21,15 @@ export interface Alcance {
   usuario?: true;
   cono?: number;
   linea?: number;
+  /** Una línea que también sale hacia atrás (Aian Tēru). */
+  atras?: true;
+  /** Alrededor del usuario, menos en este cono (grados) por delante de él (Yadama). */
+  salvoCono?: number;
   /** Golpe cuerpo a cuerpo: 2 metros (normas 13.11), o el `rango` que diga. */
   cuerpo?: true;
 }
-type PorVariante = { variantes: Record<string, Alcance> };
+/** `resto`: el de las demás formas, o cuando no se dice cuál. */
+type PorVariante = { variantes: Record<string, Alcance>; resto?: Alcance };
 
 /** Grados de un cono cuyo texto no los dice (Ivan, 22-12-2026). */
 const CONO = 70;
@@ -49,7 +54,7 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   ...Object.fromEntries(GOLPES.map((id) => [id, { cuerpo: true as const }])),
   KONJ102E: { cuerpo: true, rango: 3 }, // «su alcance aumenta 1 metro»
   TAJU202E: { variantes: { "Senpū Rendan": { cuerpo: true } } },
-  SPGT301E: { variantes: { Hikaku: { cuerpo: true } } },
+  SPGT301E: { variantes: { Hikaku: { cuerpo: true }, Kedama: { rango: 30 } } },
   SPLO301E: { variantes: { "Dorobō No Hitto": { cuerpo: true }, "Rōgafūfūken": { cuerpo: true } } },
   SPOS303E: { variantes: { Kousou: { cuerpo: true } } },
   // Iwa
@@ -151,6 +156,69 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   SPTO303E: { variantes: { "Kame Kousou": { rango: 5 } } },
   SPMO301E: { rango: 45 },
   SPMO302E: { variantes: { "puño": { rango: 30 }, patada: { rango: 25, linea: 2 } } },
+  // Rangos aprobados por Ivan el 22-12-2026: su texto no decía a qué distancia llegan.
+  ICHI101B: { rango: 10 },
+  ICHI201E: { rango: 20 },
+  ICHI003R: { rango: 30 },
+  ICHI302E: { rango: 30 },
+  KAMI101B: { rango: 20 },
+  KAZA101E: { rango: 10 },
+  KAZA201E: { rango: 25 },
+  KAZA203E: { rango: 30 },
+  KONJ303E: { rango: 30 },
+  KUSA101E: { rango: 5 },
+  KUSA301E: { rango: 15 },
+  ORIG001R: { rango: 20 },
+  ORIG103E: { rango: 25 },
+  ORIG302E: { rango: 30 },
+  RYOT103E: { rango: 40, linea: 2 },
+  ARAS101B: { rango: 10 },
+  ARAS001R: { rango: 15 },
+  ARAS003R: { rango: 20 },
+  FUUM102E: { rango: 20 },
+  FUUM103E: { rango: 40 },
+  HYOU101E: { rango: 25 },
+  HYOU002R: { rango: 20 },
+  HYOU201E: { rango: 25, linea: 3 },
+  HYOU301E: { rango: 15, linea: 4 },
+  KIDO001R: { rango: 15 },
+  KIDO101E: { rango: 20 },
+  KIDO102E: { rango: 25 },
+  KIDO002R: { rango: 15 },
+  MIRO001R: { rango: 15 },
+  MIRO102E: { rango: 25 },
+  MIRO303E: { rango: 20 },
+  TOKA102E: { radio: 5, usuario: true },
+  TOKA103E: { rango: 10, linea: 2, atras: true },
+  AMAG201E: { rango: 25 },
+  AMAG202E: { rango: 25 },
+  JIKI301E: { rango: 15 },
+  JIKI302E: { variantes: { "Sabaku Taisō": {} }, resto: { rango: 30, linea: 30 } },
+  JINS301E: { rango: 20 },
+  JINS302E: { rango: 25 },
+  MAKI202E: { rango: 25 },
+  MAKI203E: { rango: 40 },
+  PAKU202E: { rango: 30 },
+  SHIJ102E: { rango: 25 },
+  SHIJ303E: { radio: 20, usuario: true },
+  SHOK001R: { rango: 15 },
+  SHOK101E: { rango: 20 },
+  SHOK102E: { rango: 15 },
+  TATS101E: { rango: 20 },
+  TATS002R: { variantes: { Ookakeami: { rango: 10, linea: 10 } }, resto: { rango: 10 } },
+  IBUR101E: { variantes: { "Kerumi Nakami": { cuerpo: true } }, resto: { rango: 20 } },
+  FUUM002R: { variantes: { "Kakushi Sureddo": { radio: 10, usuario: true } } },
+  INMO201E: { rango: 30, cono: CONO },
+  INMO202E: { rango: 6 },
+  INSA001R: { rango: 20 },
+  SPMU301E: { rango: 30 },
+  SPTO301E: { radio: 15, usuario: true, salvoCono: CONO },
+  SPTO003R: { rango: 15 },
+  SPGA301E: { variantes: { "Kawazu Naki": { rango: 30, cono: 30 } } },
+  // De aldea (sueltas.ts): por variante o, sin ella, por el nivel al que se lanzan.
+  KONFUU: { variantes: { "nivel 2": { rango: 20, cono: 45 } } },
+  KONRAI: { variantes: { "Chidori Senbon": { rango: 20, cono: CONO } } },
+  KUMSUI: { variantes: { "Karakusa Seiken": { rango: 20, cono: 60 } } },
   // NPC
   OTEN001R: { rango: 15 },
   OTEN003R: { radio: 15 },
@@ -191,7 +259,7 @@ export function alcanceDe(id: string | undefined, variante?: string): Alcance | 
   if (!a) return null;
   if (!("variantes" in a)) return a;
   const v = variante ? Object.entries(a.variantes).find(([n]) => clave(n) === clave(variante)) : undefined;
-  return v?.[1] ?? null;
+  return v?.[1] ?? a.resto ?? null;
 }
 
 const ES_RANGO = /^de (rango|alcance)( maximo)?$/;
@@ -239,10 +307,11 @@ export function conAlcance(
 }
 
 /** Cómo apunta: para TecnicaLanzada. */
-export function formaDe(id: string, variante?: string): { centroUsuario?: true; forma?: { cono?: number; linea?: number } } {
+export function formaDe(id: string, variante?: string): { centroUsuario?: true; forma?: { cono?: number; linea?: number; atras?: true }; salvoCono?: number } {
   const a = alcanceDe(id, variante);
   return {
     ...(a?.usuario ? { centroUsuario: true as const } : {}),
-    ...(a?.cono ? { forma: { cono: a.cono } } : a?.linea ? { forma: { linea: a.linea } } : {}),
+    ...(a?.cono ? { forma: { cono: a.cono } } : a?.linea ? { forma: { linea: a.linea, ...(a.atras ? { atras: true as const } : {}) } } : {}),
+    ...(a?.salvoCono ? { salvoCono: a.salvoCono } : {}),
   };
 }

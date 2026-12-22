@@ -94,7 +94,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 **Especialidades**
 
 - **Senpō: Kawazu Naki / Gama Rinsho** (Especialidad · Nivel 4 · 65 de Chakra · SPGA301E)
-  - Requiere el Modo Sennin Inicial. Kawazu Naki: el usuario junta las palmas y libera su voz con chakra senjutsu en ondas sónicas estridentes, que causan gran daño y paralizan 2 segundos; con varios ejecutores el alcance forma un cono que aumenta 30º por usuario, el daño se suma y la parálisis sube a 3 segundos (los clones no cuentan como usuarios). Gama Rinsho (Genjutsu): la víctima pierde la vista y es transportada a una dimensión oscura donde 4 sapos samurái forman una prisión de chakra que corta los jutsus que mantuviera; si no escapa del genjutsu, los sapos despliegan sus espadas y la derrotan con una Lesión grave.
+  - Requiere el Modo Sennin Inicial. Kawazu Naki: el usuario junta las palmas y libera su voz con chakra senjutsu en ondas sónicas estridentes, que causan gran daño y paralizan 2 segundos; con varios ejecutores el alcance forma un cono que aumenta 30º por usuario, el daño se suma y la parálisis sube a 3 segundos (los clones no cuentan como usuarios). Gama Rinsho (Genjutsu): la víctima pierde la vista y es transportada a una dimensión oscura donde 4 sapos samurái forman una prisión de chakra que corta los jutsus que mantuviera; si no escapa del genjutsu, los sapos despliegan sus espadas y la derrotan con una Lesión grave. Kawazu Naki alcanza a 30 metros en un cono de 30° por usuario.
   - **Efecto:** [CCKx1] de Daño - [MDESx2] de Inmovilización (Kawazu Naki) - [CCKx1] de Daño y Lesión grave (Gama Rinsho)
 
 - **Senpō: Zessenzan** (Especialidad · Nivel 4 · 80 de Chakra · SPGA302E)
@@ -205,7 +205,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 **Especialidades**
 
 - **Senpō: Hikaku / Kedama** (Especialidad · Nivel 4 · 55 de Chakra y 20 de Chakra por Turno (Hikaku), 60 de Chakra (Kedama) · SPGT301E)
-  - Requiere el Modo Sennin Imperfecto. Hikaku: al juntar y separar las palmas, el ninja crea garras de chakra de 20 centímetros tan filosas como una katana, que dejan sangrado 2 turnos extra al herir; no se pueden hacer sellos mientras estén activas. Kedama: realizados los sellos, el ninja escupe una bola de chakra de 10 centímetros que explota al tocar al objetivo y se resuelve con la Destreza del usuario más [MDESx1].
+  - Requiere el Modo Sennin Imperfecto. Hikaku: al juntar y separar las palmas, el ninja crea garras de chakra de 20 centímetros tan filosas como una katana, que dejan sangrado 2 turnos extra al herir; no se pueden hacer sellos mientras estén activas. Kedama: realizados los sellos, el ninja escupe una bola de chakra de 10 centímetros que explota al tocar al objetivo y se resuelve con la Destreza del usuario más [MDESx1]. Kedama alcanza a 30 metros.
   - **Efecto:** [CCK/2] de Daño y [MCCKx1] de Sangrado (Hikaku) - [CCKx1] de Daño (Kedama)
 
 - **Senpō: Hyō Kumite** (Especialidad · Nivel 5 · 45 de Chakra y 15 de Chakra por Turno · SPGT302E)
@@ -279,7 +279,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 **Especialidades**
 
 - **Senpō: Kuronadare** (Especialidad · Nivel 4 · 80 de Chakra · SPMU301E)
-  - Requiere el Modo Sennin Imperfecto. Tras los sellos y un turno de preparación, el shinobi libera cientos de murciélagos desde sus ropas y el ambiente que se lanzan contra el enemigo con una velocidad de Control de Chakra más [MDESx1]. Solo atacan una vez; pueden encaminarse desde 2 direcciones. El objetivo pierde mucha sangre y ve dificultadas sus acciones al turno siguiente.
+  - Requiere el Modo Sennin Imperfecto. Tras los sellos y un turno de preparación, el shinobi libera cientos de murciélagos desde sus ropas y el ambiente que se lanzan contra el enemigo con una velocidad de Control de Chakra más [MDESx1]. Solo atacan una vez; pueden encaminarse desde 2 direcciones. El objetivo pierde mucha sangre y ve dificultadas sus acciones al turno siguiente. Alcanza a 30 metros.
   - **Efecto:** [CCKx1] de Daño - [MDESx1] de Reducción de Velocidad
 
 - **Senpō: Chi No Meiyaku / Kuroyuketsu** (Especialidad · Nivel 5 · 65 de Chakra y 25 de Chakra por Turno (Chi No Meiyaku), 100 de Chakra (Kuroyuketsu) · SPMU302E)
@@ -458,13 +458,13 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 ### Rama 3
 
 - **Senpō: Keibiheki** (Ninjutsu · Nivel 3 · 60 de Chakra · SPTO003R)
-  - Requiere Kame Koukaku y el Modo Sennin Imperfecto. Tras concentrarse unos segundos, el usuario corre hacia un lugar y encoge brazos y cabeza dentro del caparazón, que rueda a gran velocidad contra el objetivo. Hace más daño a técnicas defensivas y, en choque de jutsus, aplica la defensa de Caparazón de Tortuga. Tras impactar, el caparazón rebota 5 metros y el usuario emerge.
+  - Requiere Kame Koukaku y el Modo Sennin Imperfecto. Tras concentrarse unos segundos, el usuario corre hacia un lugar y encoge brazos y cabeza dentro del caparazón, que rueda a gran velocidad contra el objetivo. Hace más daño a técnicas defensivas y, en choque de jutsus, aplica la defensa de Caparazón de Tortuga. Tras impactar, el caparazón rebota 5 metros y el usuario emerge. Rueda hasta 15 metros.
   - **Efecto:** [CCK/2] de Daño - [MCCKx1] de Daño contra Defensas
 
 **Especialidades**
 
 - **Senpō: Yadama** (Especialidad · Nivel 4 · 60 de Chakra · SPTO301E · Arrojadiza)
-  - Requiere Kame Koukaku y el Modo Sennin Imperfecto. Tras 2 segundos y un sello, el usuario dispara las puntas de su caparazón en todas direcciones menos hacia delante: un par de docenas de púas que se clavan como kunais. Las púas vuelven a crecer para el turno siguiente.
+  - Requiere Kame Koukaku y el Modo Sennin Imperfecto. Tras 2 segundos y un sello, el usuario dispara las puntas de su caparazón en todas direcciones menos hacia delante: un par de docenas de púas que se clavan como kunais. Las púas vuelven a crecer para el turno siguiente. Alcanzan a 15 metros a su alrededor, menos en un cono de 70° por delante.
   - **Efecto:** [CCKx1] de Daño - Sin Cono Frontal
 
 - **Senpō: Kame Shima No Geijutsu** (Especialidad · Nivel 5 · 75 de Chakra y sacrificio de sangre · SPTO302E)

@@ -15,7 +15,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Rama 1
 
 - **Ichijou Ranpu** (Ninjutsu · Nivel 1 · 20 de Chakra · MIRO001R)
-  - Desde las manos al terminar los sellos, o desde su cascabel, el shinobi proyecta un haz de chakra rosado muy fino que busca rechazar todo mal.
+  - Desde las manos al terminar los sellos, o desde su cascabel, el shinobi proyecta un haz de chakra rosado muy fino que busca rechazar todo mal. Alcanza a 15 metros.
   - **Efecto:** [CCK/2] de Daño
 
 **Especialidades**
@@ -24,7 +24,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - En el aire alrededor del usuario se forman pequeñas esferas de chakra rosadas a un máximo de 10 metros y a medio metro o más de un ser vivo. Elige cuántas forma (hasta 4; 6 u 8 con mayor dominio) y dónde; al chasquear los dedos todas explotan causando un pequeño daño en un radio de 2 metros, pudiendo apuntar a distintos blancos o concentrarse en uno.
   - **Efecto:** [CCK/2] de Daño repartido entre las Esferas
 - **Hyakuman Reeza** (Especialidad · Nivel 3 · 20 de Chakra por Haz · MIRO102E)
-  - Versión simplificada del Ichijou Ranpu: múltiples haces de chakra simultáneos, más débiles, que persiguen distintos objetivos con precisión o atacan desde distintos flancos a una sola víctima. Hasta 3 haces (5 con mayor dominio) con ventaja de Destreza.
+  - Versión simplificada del Ichijou Ranpu: múltiples haces de chakra simultáneos, más débiles, que persiguen distintos objetivos con precisión o atacan desde distintos flancos a una sola víctima. Hasta 3 haces (5 con mayor dominio) con ventaja de Destreza. Alcanza a 25 metros.
   - **Efecto:** [CCK/2] de Daño - [MDESx1] de Destreza
 - **Chousenki** (Especialidad · Nivel 4 · 90 de Chakra · MIRO103E)
   - Tras el sello entre las dos manos, el chakra del usuario forma una gran esfera de chakra púrpura y rosado, caótica y frenética, sobre un núcleo extremadamente brillante, de 1 metro de radio. La lanza hasta 20 metros y crea una explosión de 5 metros de radio al impactar. Las víctimas son purificadas por el chakra sagrado y pierden chakra máximo (más si es una criatura de chakra o un espíritu).
@@ -85,7 +85,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
   - Shiryokugan Yochi: el patrón de los ojos se entrelaza en uno más complejo y ve con más nitidez el futuro cercano: más Velocidad y Percepción; se vuelve sensible a premoniciones de muertes e incidentes, y cuando un aliado va a sufrir un daño que lo dejaría fuera de combate, advierte al shinobi con un aumento temporal de Velocidad para protegerlo. Inochi No Kirameki: liberando su chakra sagrado durante 5 segundos con el Shiryokugan activado, su aspecto cambia: cabello rosado brillante, atuendo de sacerdote hecho íntegramente de chakra, el cascabel atado al pecho y un halo de puro chakra sobre la cabeza. Ejecuta todos sus jutsus sin sellos (canalizando 2 segundos los que requerían sellos y 1 segundo los de un solo sello), con mejores capacidades físicas y más daño y resistencia en sus jutsus.
   - **Efecto:** [MDESx1] de Velocidad y Percepción - [MDESx2] de Velocidad al Proteger (Yochi) - [MDESx2] de Estadísticas Físicas - [MCCKx1] de Daño y Resistencia (Inochi No Kirameki)
 - **Yashiro No Fūin** (Especialidad · Nivel 5 · 170 de Chakra · MIRO303E)
-  - Técnica de sellado en 3 fases que se ejecutan mientras el usuario permanece quieto y concentrado. Fase 1: un patrón de sellos aparece en el suelo alrededor del objetivo, en 10 metros de radio, y en su perímetro se alza una barrera que se extiende hacia el cielo y expulsa a todo ser que no sea el objetivo; el usuario recita sutras que alteran el patrón. Fase 2: los sellos forman una puerta que comienza a abrirse mientras el objetivo levita durante todo el turno. Fase 3: con las puertas desplegadas, la víctima desciende hacia su interior (una inmensidad rosada y brillante) y la puerta se cierra sellándola dentro del usuario. La esencia de ambos se fusiona y el usuario dispone de las reservas de chakra del objetivo sellado mientras dure el sellado.
+  - Técnica de sellado en 3 fases que se ejecutan mientras el usuario permanece quieto y concentrado. Fase 1: un patrón de sellos aparece en el suelo alrededor del objetivo, en 10 metros de radio, y en su perímetro se alza una barrera que se extiende hacia el cielo y expulsa a todo ser que no sea el objetivo; el usuario recita sutras que alteran el patrón. Fase 2: los sellos forman una puerta que comienza a abrirse mientras el objetivo levita durante todo el turno. Fase 3: con las puertas desplegadas, la víctima desciende hacia su interior (una inmensidad rosada y brillante) y la puerta se cierra sellándola dentro del usuario. La esencia de ambos se fusiona y el usuario dispone de las reservas de chakra del objetivo sellado mientras dure el sellado. El patrón se traza hasta a 20 metros.
   - **Efecto:** [MDESx3] de Inmovilización - [CCKx2] de Resistencia de la Barrera - [CCKx2] de Chakra Drenado (durante el sellado)
 
 **Mejoras**

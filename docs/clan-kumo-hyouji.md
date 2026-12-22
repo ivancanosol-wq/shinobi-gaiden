@@ -21,7 +21,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Gensora Shinban: Kuropansa** (Especialidad · Nivel 3 · 65 de Chakra · HYOU101E)
-  - Tras los sellos, el ninja se rodea de un aura de Kuroi Kaminari y de ella emana una pantera que se dirige hacia el objetivo flotando a un máximo de 1 metro del suelo, manejada por el usuario hasta 3 turnos o hasta que cancele la técnica (requiere encauzar). No da giros bruscos, pero puede alcanzar con una pata o un mordisco a un enemigo cercano. Si golpea, daña y paraliza el cuerpo del rival durante un segundo.
+  - Tras los sellos, el ninja se rodea de un aura de Kuroi Kaminari y de ella emana una pantera que se dirige hacia el objetivo flotando a un máximo de 1 metro del suelo, manejada por el usuario hasta 3 turnos o hasta que cancele la técnica (requiere encauzar). No da giros bruscos, pero puede alcanzar con una pata o un mordisco a un enemigo cercano. Si golpea, daña y paraliza el cuerpo del rival durante un segundo. Alcanza a 25 metros.
   - **Efecto:** [CCKx1] de Daño - [MDESx1] de Parálisis
 - **Gensora Shinban: Daburu Kuropansa** (Especialidad · Nivel 4 · 90 de Chakra, 35 de Chakra por Turno · HYOU102E)
   - Tras una tanda de sellos, el shinobi acumula Kuroi Kaminari en ambas manos y surgen dos panteras negras de 2 metros y medio de alto, con ventaja de Velocidad, que pueden dirigirse a dos objetivos distintos. Al morder o dar un zarpazo, explotan en una descarga de 2 metros de radio. Su mordisco retiene a quien tenga poca Fuerza.
@@ -44,13 +44,13 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 ### Rama 2 (camino Suiton: Denki-Mizu)
 
 - **Gensora Shinban: Kangekiha** (Ninjutsu · Nivel 2 · 40 de Chakra · HYOU002R)
-  - Con un solo sello de mano, el shinobi sopla un torrente de agua de gran presión con características eléctricas, capaz de paralizar durante un segundo al oponente. No tiene debilidad ante el elemento Doton.
+  - Con un solo sello de mano, el shinobi sopla un torrente de agua de gran presión con características eléctricas, capaz de paralizar durante un segundo al oponente. No tiene debilidad ante el elemento Doton. Alcanza a 20 metros.
   - **Efecto:** [CCK/2] de Daño - [MDESx1] de Parálisis
 
 **Especialidades**
 
 - **Gensora Shinban: Raisuiryūdan** (Especialidad · Nivel 3 · 70 de Chakra · HYOU201E)
-  - Tras los sellos, el shinobi expulsa por la boca un torrente de agua (afectada por Denki-Mizu) que toma la forma de la cabeza de un dragón (3 metros de ancho y dos de alto) en su extremo. Es lo bastante fuerte como para tumbar árboles y paraliza durante un segundo solo con rozar.
+  - Tras los sellos, el shinobi expulsa por la boca un torrente de agua (afectada por Denki-Mizu) que toma la forma de la cabeza de un dragón (3 metros de ancho y dos de alto) en su extremo. Es lo bastante fuerte como para tumbar árboles y paraliza durante un segundo solo con rozar. Alcanza a 25 metros en línea recta, con el ancho del dragón.
   - **Efecto:** [CCKx1] de Daño - [MDESx1] de Parálisis
 - **Gensora Shinban: Namida No Umi** (Especialidad · Nivel 4 · 75 de Chakra · HYOU202E)
   - El shinobi da un fuerte pisotón y crea un área de Denki-Mizu desde su pie, de 10 metros de lado por 30 de largo hacia delante. Al comienzo de cada turno, la víctima sufre una leve descarga y queda paralizada 0,5 segundos, pudiendo retomar sus acciones a continuación sin perder la concentración. El área solo dura un turno, pero quienes la tocan quedan afectados los próximos turnos.
@@ -79,7 +79,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Gensora Shinban: Mikazukigiri** (Especialidad · Nivel 3 · 70 de Chakra · HYOU301E)
-  - El shinobi carga en Katon su filo y realiza un corte en forma de media luna con ventaja de Velocidad o Destreza. Abarca hasta 4 metros de ancho y apenas requiere preparación, pero debe empuñar un arma al menos un turno antes de ejecutarlo.
+  - El shinobi carga en Katon su filo y realiza un corte en forma de media luna con ventaja de Velocidad o Destreza. Abarca hasta 4 metros de ancho y apenas requiere preparación, pero debe empuñar un arma al menos un turno antes de ejecutarlo. El corte avanza 15 metros en línea recta.
   - **Efecto:** [CCKx1] de Daño - [MDESx1] de Velocidad
 - **Gensora Shinban: Kumoryū Uragiri** (Especialidad · Nivel 4 · 100 de Chakra · HYOU302E)
   - No requiere sellos. Durante tres segundos el ninja gana ventaja de Presencia y, con el arma imbuida en Katon, realiza una de las técnicas más emblemáticas del Moeru Honō: un amago de corte horizontal hacia delante, para darse la vuelta con ventaja de Velocidad o Destreza. Es lo bastante potente y diestro como para causar una Lesión grave en una extremidad.
