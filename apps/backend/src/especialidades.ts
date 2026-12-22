@@ -59,6 +59,13 @@ export function primerElementoDeNPC(ficha: unknown): string | undefined {
     .sort((a, b) => a.i - b.i)[0]?.e;
 }
 
+/** Si tiene el elemento Katon: el Sarutobi enciende su ceniza con un chasquido (SARU002R). */
+export const tieneKatonPJ = (datos: unknown): boolean => {
+  const d = datos as { elementos?: unknown; arboles?: unknown } | null;
+  return /\bkaton\b/.test(normal(JSON.stringify(d?.elementos ?? [])));
+};
+export const tieneKatonNPC = (ficha: unknown): boolean => /\bkaton\b/.test(normal(JSON.stringify(ficha ?? {})));
+
 /** Macro-efecto que todo jutsu de cada elemento lleva (normas 14). */
 const MACRO: Record<string, string> = { katon: 'quemadura', fuuton: 'rafaga', raiton: 'electro', suiton: 'presion' };
 

@@ -89,16 +89,16 @@ function aSegmento(q: { x: number; y: number }, a: { x: number; y: number }, b: 
   return Math.hypot(q.x - a.x - v.x * k, q.y - a.y - v.y * k);
 }
 
-/** ¿Pasa este jutsu por la nube? Por su área, por su línea o por llegar a quien está dentro. */
-function laToca(c: Combate, b: Baba, a: Participante, o: Participante, t: TecnicaLanzada, defensa: Defensa): boolean {
+/** ¿Pasa este jutsu por esa zona? Por su área, por su línea o, si llega a `o`, por el camino hasta él. */
+export function pasaPorZona(c: Combate, b: { x: number; y: number; radio: number }, a: Participante, o: Participante | undefined, t: TecnicaLanzada, llega: boolean): boolean {
   const cerca = (x: { x: number; y: number }, y: { x: number; y: number }) => aSegmento(b, x, y) <= b.radio + 0.05;
   if (t.tiro) return t.tiro.cono ? finesDeCono(c, t).some((f) => cerca(t.tiro!.desde, f)) : cerca(t.tiro.desde, finDe(c, a, t) ?? t.tiro.hacia);
   const radio = radioDeArea(t);
   if (radio > 0) {
-    const centros = t.centros ?? [t.centroUsuario ? a.pos : (t.centro ?? o.pos)];
+    const centros = t.centros ?? [t.centroUsuario ? a.pos : (t.centro ?? o?.pos)];
     return centros.some((q) => q && distanciaEntre(q, b) <= radio + b.radio + 0.05);
   }
-  return defensa !== "fuera_de_alcance" && !!a.pos && !!o.pos && cerca(a.pos, o.pos);
+  return llega && !!a.pos && !!o?.pos && cerca(a.pos, o.pos);
 }
 function finDe(c: Combate, a: Participante, t: TecnicaLanzada): { x: number; y: number } | null {
   const d = dibujoDe(c, a, t, []);
@@ -115,7 +115,7 @@ export function encenderBabas(c: Combate, a: Participante, o: Participante, t: T
   ];
   const frases: string[] = [];
   for (const b of [...c.babas]) {
-    const f = b.tipo === "inflamable" ? fuegos.find((x) => laToca(c, b, x.a, x.o, x.t, x.t === t ? defensa : "ninguna")) : undefined;
+    const f = b.tipo === "inflamable" ? fuegos.find((x) => pasaPorZona(c, b, x.a, x.o, x.t, x.t !== t || defensa !== "fuera_de_alcance")) : undefined;
     if (!f) continue;
     c.babas = c.babas.filter((x) => x !== b);
     const partes = dentroDe(c, b).map((q) => {
