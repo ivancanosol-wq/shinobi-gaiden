@@ -28,7 +28,7 @@ import {
   peticionConversacion,
   type ConversacionTerminada,
 } from './conversacion.js';
-import { describirEscenario, describirPlan, describirTrayectoria, estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
+import { describirEscenario, describirClima, describirPlan, describirTrayectoria, estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
 
 /**
  * Un turno de chat: monta el prompt del modo, llama a Claude y guarda el
@@ -483,6 +483,7 @@ export function textoCombateParaNarrador(c: Combate): string {
   const plan = describirPlan(c);
   if (plan.length) partes.push(`El jugador ha elegido en las ventanas del turno (manda sobre su texto; el motor lo mueve solo, no uses mover para eso):\n${plan.join('\n')}`);
   if (c.movidoPJ?.length) partes.push(`El jugador ya ha movido a su PJ desde el mapa este turno (no uses mover para eso):\n${c.movidoPJ.join('\n')}`);
+  if (c.clima) partes.push(`Clima ${c.clima.nombre} de ${c.clima.de} (${c.clima.turnos === null ? 'todo el combate' : `quedan ${c.clima.turnos} turnos`}; el motor lo aplica): ${describirClima(c)}`);
   if (c.ultimoCierre?.avisos.length) partes.push(`Al cerrar el turno ${c.ultimoCierre.turno}: ${c.ultimoCierre.avisos.join(' ')}`);
   const pendientes = (c.pendientes ?? []).filter((p) => !p.resueltoContra.length);
   if (pendientes.length) {

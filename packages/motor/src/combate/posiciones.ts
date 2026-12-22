@@ -38,6 +38,7 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros.
  */
+import { alcanceDeGoma } from "./materiales.js";
 import { repartoAlAtravesar } from "./aldea.js";
 import type { EfectoCalculado } from "../pasivas.js";
 import type { Combate, MomentoEscena, Participante, TecnicaLanzada } from "./base.js";
@@ -680,7 +681,8 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   const max = t.id === "YOTS201E" && atq.mantenidas.some((m) => m.id === "YOTS101B") ? 5 : DISTANCIA_MAXIMA[t.id];
   if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : null;
   if (esCuerpoACuerpo(t)) {
-    return pos.distancia > ALCANCE_CUERPO ? `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).` : null;
+    // Dōka, Gomu: sus golpes se estiran 5 o 10 m (materiales.ts).
+    return pos.distancia > Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq)) ? `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).` : null;
   }
   const korin = rangoKorin(c, atq, t);
   const r = rangoDe(t) + (korin?.valor ?? 0);

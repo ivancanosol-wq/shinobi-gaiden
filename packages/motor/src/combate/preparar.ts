@@ -12,6 +12,7 @@ import { UMBRAL } from "./comparativas.js";
 import { dañoDe, prepararEscena, resistenciaDe } from "./medidores.js";
 import { velocidadEnVuelo } from "./posiciones.js";
 import { elementoLanzada, modoArmaDe } from "./resistencias.js";
+import { comoSeSuelta, presaDe } from "./agarres.js";
 import { APLASTADO, PARALIZADO } from "./sapos-serpientes.js";
 import { esDeVeneno, tatchiEnArmas } from "./pactos.js";
 import { formulaDe, registrarTecnica, reglasDe } from "./tecnicas.js";
@@ -176,6 +177,11 @@ export function aumentoDeMantenida(efectos: EfectoCalculado[]): Record<string, n
   if (valorDe(efectos, UMBRAL) > 0) return res;
   for (const e of efectos) {
     if (e.valor === null) continue;
+    // Materiales de Dōka (materiales.ts): «10 de Velocidad de menos».
+    if (normal(e.tipo).trim() === "de velocidad de menos") {
+      res.velocidad = (res.velocidad ?? 0) - e.valor;
+      continue;
+    }
     // Velocidad en Vuelo (o su Reducción): mantenerla es volar (posiciones.ts, Ivan 19-12-2026).
     const vuelo = velocidadEnVuelo(e);
     if (vuelo !== null) {
@@ -267,6 +273,8 @@ export function motivoInmovilizado(p: Participante, naturaleza?: string): string
   if (sapo) return `${p.nombre} está inmovilizado bajo el sapo de ${sapo.tecnica ?? "Yatai Kuzushi"}: no puede moverse ni actuar hasta que se vaya o lo derroten (objetivo «sapo de ${sapo.lanzador ?? p.nombre}»).`;
   const veneno = p.efectos.find((e) => e.nombre === PARALIZADO);
   if (veneno) return `${p.nombre} está paralizado por el veneno de ${veneno.tecnica}: este turno no puede moverse ni actuar, salvo que lo curen.`;
+  const presa = presaDe(p);
+  if (presa) return `${p.nombre} está apresado por ${presa.tecnica ?? "un agarre"}: no puede moverse ni actuar. ${comoSeSuelta(presa)}`;
   const x = inmovilizacion(p);
   return x ? `${p.nombre} está inmovilizado (Inmovilización ${x}): no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (normas 13.8 y 14).` : null;
 }
