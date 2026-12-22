@@ -34,6 +34,7 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros.
  */
+import { repartoAlAtravesar, segundosGastados } from "./aldea.js";
 import type { EfectoCalculado } from "../pasivas.js";
 import type { Combate, MomentoEscena, Participante, TecnicaLanzada } from "./base.js";
 import { metrosDelante, radioDeArea } from "./ataque.js";
@@ -317,9 +318,9 @@ export function mover(
   if (!p.pos) return { motivo: `${p.nombre} no está colocado: primero escenario.` };
   const quieto = motivoNoSeMueve(p);
   if (quieto) return { motivo: quieto };
-  const usados = p.segundosMovidos ?? 0;
+  const usados = segundosGastados(p);
   const seg = Math.floor(datos.segundos);
-  if (seg < 1 || usados + seg > 3) return { motivo: `${p.nombre} ya se ha movido ${usados} de los 3 segundos del turno: le quedan ${3 - usados}.` };
+  if (seg < 1 || usados + seg > 3) return { motivo: `${p.nombre} ya ha gastado ${usados} de los 3 segundos de movimiento del turno${p.segundosPerdidos ? ` (${p.segundosPerdidos} por la inmovilización)` : ""}: le quedan ${3 - usados}.` };
   const max = redondo(seg * metrosPorSegundo(p));
   const otro = datos.hacia ?? datos.alejarse_de;
   const ref = otro ? buscarParticipante(c, otro) : null;
@@ -346,7 +347,7 @@ export function mover(
   if (datos.sumergirse && !enAgua(c, queda)) return { motivo: `Ahí no hay agua: ${p.nombre} no se puede sumergir.` };
   const desde = p.pos;
   p.pos = queda;
-  p.segundosMovidos = usados + seg;
+  p.segundosMovidos = (p.segundosMovidos ?? 0) + seg;
   p.metrosMovidos = redondo((p.metrosMovidos ?? 0) + metros);
   if (ref?.pos && datos.hacia) mirarA(p, ref.pos);
   if (datos.sumergirse) p.sumergido = true;
@@ -374,7 +375,7 @@ export function mover(
     rompe = ` Se rompe el entablado con ${pareja.nombre}: 1 turno sin poder entablar.`;
   }
   return {
-    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s. Le quedan ${3 - p.segundosMovidos} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${rompe}`,
+    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s. Le quedan ${3 - segundosGastados(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${rompe}`,
   };
 }
 
@@ -456,7 +457,7 @@ export function moverPJ(c: Combate, punto: Punto, rng?: Aleatorio): { motivo: st
   // Atrapado: el destino queda para cuando se libere este turno (Ivan, 20-12-2026).
   const siSeLibera = puedeLiberarse(p);
   const porSegundo = metrosPorSegundo(p);
-  const quedan = 3 - (p.segundosMovidos ?? 0);
+  const quedan = 3 - segundosGastados(p);
   const d = distanciaEntre(p.pos, punto);
   if (d < 0.1) return { motivo: "Ya estás ahí." };
   const segundos = porSegundo > 0 ? Math.ceil(d / porSegundo - 1e-9) : Infinity;
@@ -565,7 +566,7 @@ export const ALCANCE_CUERPO = 2;
 /** Metros que alcanza la técnica: su «de Rango» o «de Alcance» (y «Rango Extra»), con mejoras. 0 si no lo dice. */
 export const rangoDe = (t: TecnicaLanzada): number => valorDe(t.efectos, /^de (rango|alcance)( maximo| extra)?$/);
 
-const esCuerpoACuerpo = (t: TecnicaLanzada) => /taijutsu/.test(normal(t.naturaleza)) || t.arma === "empuñada";
+export const esCuerpoACuerpo = (t: TecnicaLanzada) => /taijutsu/.test(normal(t.naturaleza)) || t.arma === "empuñada";
 
 /** Kōrin (NARA001R): si el Nara empieza en una sombra, su Rango se suma al del Kagemane y sus derivados. */
 export function rangoKorin(c: Combate, atq: Participante, t: TecnicaLanzada): { valor: number; sombra: string } | null {
@@ -622,7 +623,8 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   const caida = !t.centroUsuario && radioDeArea(t) > 0 && !!centro && distanciaEntre(atq.pos, centro) <= r + 0.05;
   if (r > 0 && hasta > r && !caida && esGolpe(t)) return `${t.nombre} es cuerpo a cuerpo (${r} m) y ${obj.nombre} está a ${hasta} m: primero hay que acercarse (mover).`;
   if (r > 0 && hasta > r && !caida) return `${t.nombre} no alcanza a ${obj.nombre}: ${nara ? `su sombra está a ${hasta}${rodeo ? ` rodeando ${o!.nombre}` : ""}` : `está a ${hasta}`} metros y su Rango es de ${r}${korin ? ` (con Kōrin desde la ${korin.sombra})` : ""}.`;
-  if (o && !nara) return `${t.nombre} no llega a ${obj.nombre}: ${o.nombre} se interpone en la línea.`;
+  // Kōtei No Ikari «atraviesa personas y obstáculos» (aldea.ts).
+  if (o && !nara && !repartoAlAtravesar(t)) return `${t.nombre} no llega a ${obj.nombre}: ${o.nombre} se interpone en la línea.`;
   return null;
 }
 

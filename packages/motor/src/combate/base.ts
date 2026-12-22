@@ -55,6 +55,9 @@ export interface TecnicaLanzada {
   golpesDados?: Record<string, number>;
   /** A quiénes ha llegado ya al cuerpo algún golpe de este lanzamiento. */
   golpeados?: string[];
+  /** Kōtei No Ikari (aldea.ts): a quiénes ha atravesado y quiénes la han evitado. */
+  atravesados?: string[];
+  libres?: string[];
   /** Va con armas: empuñadas o arrojadas (armas.ts). */
   arma?: ModoArma;
   /** Alguna de sus armas se clava aunque no haga Sangrado (senbon, flechas). */
@@ -216,8 +219,8 @@ export interface Participante {
   visionEscena?: Visibilidad[];
   /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
   sorpresa?: { de: string; valor: number };
-  /** Clones ilusorios del Bunshin No Jutsu (clones.ts): solo cuántos quedan. */
-  clones?: { tecnica: string; cantidad: number; confusion?: number };
+  /** Clones del Bunshin No Jutsu, o el de barro (clones.ts): solo cuántos quedan. `barro`: el daño al deshacerse. */
+  clones?: { tecnica: string; cantidad: number; confusion?: number; barro?: TecnicaLanzada };
   /** Puntos de visión del Byakugan gastados en búsquedas adicionales este turno. */
   busquedasExtra?: { turno: number; usadas: number };
   /** Lo que su jutsu base le deja ver sin dōjutsu (Iburi, Kemukan: el humo). */
@@ -234,6 +237,10 @@ export interface Participante {
   sumergido?: boolean;
   /** Segundos que se ha movido este turno (como mucho 3). */
   segundosMovidos?: number;
+  /** Segundos de movimiento que pierde este turno por una inmovilización breve (aldea.ts). */
+  segundosPerdidos?: number;
+  /** Koukiaru Taiyou: la llamarada que repite cada turno y cuántas le quedan (aldea.ts). */
+  llamaradas?: { tecnica: TecnicaLanzada; quedan: number };
   /** Metros que ha recorrido este turno (Tai Atari, JINS002R: sprint previo de 15 m). */
   metrosMovidos?: number;
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */

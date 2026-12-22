@@ -134,7 +134,7 @@ export async function antesDeDeclarar(ctx: ContextoHerramientas, c: Combate, p: 
 async function cerrarYa(ctx: ContextoHerramientas, c: Combate): Promise<object> {
   const falta = faltaPorResolver(c, ctx.respuesta?.id);
   if (falta) throw new ErrorHerramienta(falta);
-  const cierre = cerrarTurno(c);
+  const cierre = cerrarTurno(c, ctx.respuesta?.id);
   if (ctx.respuesta) ctx.respuesta.cerrado = true;
   if (cierre.fin) {
     await acabarCombate(ctx, c);
@@ -166,7 +166,7 @@ export async function cerrarAlTerminar(ctx: ContextoHerramientas): Promise<strin
   if (!r?.cerrar || r.cerrado || !c) return null;
   const falta = faltaPorResolver(c, r.id);
   if (falta) return `${falta} Hazlo ahora con las herramientas y añade solo el resultado, sin repetir lo que ya has narrado.`;
-  const cierre = cerrarTurno(c);
+  const cierre = cerrarTurno(c, r.id);
   r.cerrado = true;
   if (cierre.fin) await acabarCombate(ctx, c);
   else await guardarCombate(ctx, c);

@@ -1231,6 +1231,8 @@ Decisión del 22 de diciembre (Rango del texto, Ivan): el motor aplica los metro
 
 Decisión del 22 de diciembre (Rangos nuevos, Ivan): las 59 técnicas que se lanzan contra alguien y no decían a qué distancia llegan ya la dicen en su texto. Escala por nivel: cero, 10 metros; 1, 15; 2, 20; 3, 25; 4, 30; 5, 40; cambia solo cuando la técnica lo pide (látigos, cadenas, hilos, cortes, sellados). Kerumi No Baratsuki y Gama Rinsho siguen sin Rango: una alcanza a quien esté en la nube y la otra es un genjutsu. Los conos de aldea también los mide el motor: Shinkūgyoku a nivel 2 (45°), Chidori Senbon (70°) y Karakusa Seiken (60°), los tres a 20 metros; en el primero y el último, esos metros son [PROPUESTO].
 
+Decisión del 22 de diciembre (técnicas de aldea, Ivan): el motor aplica cinco formas que el texto no concretaba. Doton: Kage Bunshin a nivel 4 daña al deshacerse a quien destruya el clon a 2 metros o menos. Koukiaru Taiyou a nivel 2 lanza una llamarada gratis por turno durante 3 turnos, contando el del lanzamiento. Jishin a nivel 5 solo daña barreras y muros de técnicas, no a las personas. Kōtei No Ikari hace el daño entero al primero de la línea, la mitad al segundo (desde nivel 4) y nada a los demás. «Inmovilización de 2 segundos» quita 2 de los 3 segundos de movimiento del turno siguiente.
+
 Decisión del 22 de diciembre (salamandra, tortuga y mono, aprobada por Ivan): el motor las aplica.
 - Doku Mizumi (INSA002R) y las demás «−[X] de Velocidad N turnos»: Reducción de Velocidad; «Quemadura» la alarga 1 turno.
 - Yūdokuna Tatchi (INSA003R): su Daño va a los golpes y taijutsus y, con «Veneno en armas», a las armas que cortan o clavan.

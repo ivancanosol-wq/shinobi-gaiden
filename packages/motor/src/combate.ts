@@ -41,3 +41,4 @@ export { ALCANCE_CUERPO, ALTURA_CUERPO, apuntarKorin, distanciaASombra, bajoElAg
 export type { Colocacion, DireccionSol, ElementoMapa, Mapa, Posicion, Punto, TipoElemento } from "./combate/posiciones.js";
 export { ID_SENRYAKU, accionesParaTrampa, activarTrampa, colocarTrampa, pisarTrampas, quitarTetsubishi, sigiloDeTrampa, trampaDescubierta, trampasAlFinal, tirarEmboscada } from "./combate/trampas.js";
 export type { CargaTrampa, Salto, Trampa } from "./combate/trampas.js";
+export { TURNOS_LLAMARADA, UNOS_SEGUNDOS, llamaradasDelTurno, segundosGastados } from "./combate/aldea.js";
