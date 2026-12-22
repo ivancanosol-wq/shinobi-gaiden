@@ -334,6 +334,7 @@ describe('herramientas del narrador', () => {
     const s = await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'YANG202E', mejoras: [], variante: 'Sangrado' });
     expect(JSON.stringify(s)).toContain('a cuerpo a cuerpo para Ino, hasta el final del combate');
     // Mōmoku (Ryotenbin): la Reducción de Visión dura 1 turno.
+    fin();
     await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'RYOT101B', mejoras: [] });
     const v = (await h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Hinoka', defensa: 'ninguna' })) as { efectos: string[] };
     expect(v.efectos).toEqual(['Reducción de Visión 1']);
@@ -366,6 +367,7 @@ describe('herramientas del narrador', () => {
     await h('invocacion').ejecutar({ accion: 'atacar', nombre: 'Gamakichi' });
     const a = (await h('resolver_ataque').ejecutar({ atacante: 'Gamakichi', objetivo: 'Ren', defensa: 'ninguna' })) as { receptor: string };
     expect(a.receptor).toBe('Ren');
+    fin();
     // Sus técnicas: las de su árbol, que tenga el PJ, con el Chakra del PJ; no las de otros árboles.
     await expect(h('tecnica_npc').ejecutar({ npc: 'Gamakichi', id: 'KATO001R', mejoras: [] })).rejects.toThrow(/árbol de invocación/);
     const t = (await h('tecnica_npc').ejecutar({ npc: 'Gamakichi', id: 'INGA001R', mejoras: [] })) as { chakra: string };

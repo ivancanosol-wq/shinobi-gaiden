@@ -31,6 +31,7 @@ import {
 import { ajustePrecio, buscarObjeto, comprarVarios, fraseVenta, leerCatalogo, maximoCompra, precioFinal } from '@/api/tienda-logica';
 import type {
   PanelCombate,
+  PlanTurno,
   Aldea,
   ArbolPJ,
   Borrador,
@@ -90,6 +91,7 @@ function estadoInicial() {
     /** Mapa de combate de la demo: dónde está el PJ y los segundos que ya se ha movido. */
     posDemo: { x: 0, y: 0 } as Punto,
     segundosDemo: 0,
+    planDemo: null as PlanTurno | null,
     /** Normas 11: misiones normales desde la última de aprendizaje (la demo deja probarla tras la academia). */
     contador: 0,
     aprendizaje: null as { objetivo: ObjetivoMotor; titulo: string; rango: string; paso: number; abierta?: boolean } | null,
@@ -164,6 +166,10 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
       tu: { ...s.posDemo, salto: 2.25, porSegundo: 4.5, segundos: 3 - s.segundosDemo },
     },
     contraTi: ['Rival de la academia: Ataque Arrojadizo'],
+    ataques: [{ id: 1, de: 'Rival de la academia', tecnica: 'Ataque Arrojadizo', sinEsquiva: null }],
+    empieza: 'Rival de la academia',
+    defensa: { bloqueo: null, choque: null },
+    ...(s.planDemo ? { plan: s.planDemo } : {}),
     avisos: ['Rival de la academia recibe 1 de Sangrado.'],
     luchadores: [
       {
@@ -172,7 +178,8 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
         vida: { actual: f.vida, max: f.vidaMax },
         chakra: { actual: f.chakra, max: f.chakraMax },
         aspecto: f.vida < f.vidaMax ? 'con rasguños' : 'ileso',
-        acciones: { usadas: 0, max: 3 },
+        acciones: { usadas: 0, max: 2 },
+        movimiento: { usadas: s.segundosDemo, max: 3 },
         defensas: ['Esquiva nivel 1 (2 de potencial)'],
         mantenidas: [],
         cooldowns: [{ nombre: 'Esquiva', turnos: 1 }],
@@ -684,6 +691,11 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     s.posDemo = finalDeRuta(elementos, ruta);
     s.segundosDemo += seg;
     return { datos: { resumen: `Te mueves ${Math.round(d * 10) / 10} m en ${seg} s.`, estado: estado() } };
+  }
+  if (ruta === '/combate/plan' && metodo === 'POST') {
+    // En la app de verdad lo comprueba el motor (planearPJ) y se cumple al enviar el mensaje.
+    s.planDemo = cuerpo as PlanTurno;
+    return { datos: { resumen: 'Guardado.', estado: estado() } };
   }
   if (ruta === '/partida' && metodo === 'DELETE') {
     const clave = s.clave;

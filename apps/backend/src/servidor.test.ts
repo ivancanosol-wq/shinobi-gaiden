@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { empezarCombate, prepararEscenario } from '@shinobi/motor';
 
 import { historialParaClaude, ventanaDeHistorial } from './chat.js';
 import type { Enviado } from './contexto-narrador.js';
@@ -552,6 +553,26 @@ describe('servidor', () => {
     expect(r.statusCode).toBe(200);
     expect(r.json()).toMatchObject({ tieneFicha: false, tieneClave: true });
     expect((await pedir('/ficha', token)).statusCode).toBe(404);
+  });
+
+  it('POST /combate/plan: guarda lo que elige el jugador, lo ve el panel y rechaza lo que no vale (Ivan, 22-12-2026)', async () => {
+    const atributos = { FUE: 14, DES: 14, CON: 12, INT: 14, SAB: 12, CCK: 14 };
+    const cuerpo = { velocidad: 10, sigilo: 10, reflejos: 10, vision: 10, salud: 10, tenketsu: 10 };
+    const c = empezarCombate({ nombre: 'Kenta', atributos, cuerpo }, [{ nombre: 'Ren', atributos, cuerpo }]);
+    prepararEscenario(c, { posiciones: [{ nombre: 'Kenta', x: 0, y: 0 }, { nombre: 'Ren', x: 0, y: 10 }], elementos: [] });
+    const antes = contextoFalso;
+    contextoFalso = { ...antes, mision: { id: 'mision-plan', estado: { combate: c } } as never };
+    const enviar = (payload: object) =>
+      servidor.inject({ method: 'POST', url: '/combate/plan', headers: { authorization: `Bearer ${token}` }, payload });
+    expect((await enviar({ reacciones: [{ ataque: 'uno', defensa: 'esquiva' }] })).statusCode).toBe(400);
+    const lejos = await enviar({ reacciones: [], mover: { x: 40, y: 0 } });
+    expect(lejos.statusCode).toBe(400);
+    expect(lejos.json().motivo).toMatch(/movimiento/);
+    const bien = await enviar({ reacciones: [], mover: { x: 8, y: 0 }, cuando: 'despues' });
+    expect(bien.statusCode).toBe(200);
+    expect(c.planPJ).toMatchObject({ mover: { x: 8, y: 0 }, cuando: 'despues' });
+    contextoFalso = antes;
+    expect((await enviar({ reacciones: [] })).statusCode).toBe(409);
   });
 
   it('Sesión: «Entrar a la sesión» abre la escena sin que el jugador escriba', async () => {

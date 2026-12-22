@@ -49,7 +49,7 @@ export function rutaHasta(mapa: MapaPanel, p: Punto): { destino: Punto; ruta: Ru
   return null;
 }
 
-export function MapaCombate({ mapa, destino, ruta, onToque }: { mapa: MapaPanel; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
+export function MapaCombate({ mapa, destino, ruta, atacantes, onToque }: { mapa: MapaPanel; /** Quién te ataca: una línea de cada uno hasta ti. */ atacantes?: string[]; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
   const [tamano, setTamano] = useState(0);
   const { paleta, texto } = useTema();
   // Tu ficha en el mapa es tu avatar (Ivan, 20-12-2026).
@@ -195,6 +195,22 @@ export function MapaCombate({ mapa, destino, ruta, onToque }: { mapa: MapaPanel;
             strokeWidth={k * 0.12}
           />
         ))}
+        {mapa.tu
+          ? mapa.posiciones
+              .filter((p) => atacantes?.includes(p.nombre))
+              .map((p) => (
+                <Line
+                  key={`f${p.nombre}`}
+                  x1={p.x}
+                  y1={Y(p.y)}
+                  x2={mapa.tu!.x}
+                  y2={Y(mapa.tu!.y)}
+                  stroke={colores.error}
+                  strokeWidth={k * 0.2}
+                  strokeDasharray={`${k * 0.7} ${k * 0.45}`}
+                />
+              ))
+          : null}
         {mapa.trampas.map((t, i) => (
           <Circle
             key={`t${i}`}

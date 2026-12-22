@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import { alLiberarse, buscarParticipante, describirPlan, empezarCombate, movimientosLibres, planearPJ, prepararEscenario, registrarTecnica, resolverAtaque, seguirPlan, type Combate } from "./combate.js";
+import { anotarDeclaracion, cerrarTurno, panelCombate } from "./turnos.js";
+import "./pruebas-sin-critico.js";
+
+const at = { FUE: 14, DES: 14, CON: 12, INT: 14, SAB: 12, CCK: 14 };
+const cu = { velocidad: 10, sigilo: 10, reflejos: 10, vision: 10, salud: 10, tenketsu: 10 };
+const combate = (elementos: Parameters<typeof prepararEscenario>[1]["elementos"] = []) => {
+  const c = empezarCombate({ nombre: "Shikaku", atributos: at, cuerpo: cu }, [{ nombre: "Ren", atributos: at, cuerpo: cu }]);
+  prepararEscenario(c, { posiciones: [{ nombre: "Shikaku", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 10 }], elementos });
+  return c;
+};
+const pj = (c: Combate) => buscarParticipante(c, "Shikaku")!;
+const lanza = (c: Combate, id = "X", efectos = [{ valor: 10, tipo: "de Daño" }], centro?: { x: number; y: number }) => {
+  const ren = buscarParticipante(c, "Ren")!;
+  registrarTecnica(ren, { id, nombre: `Flecha ${id}`, naturaleza: "Ninjutsu", nivel: 1, efectos, ...(centro ? { centro } : {}) }, { combate: c });
+  anotarDeclaracion(c, ren);
+  return c.pendientes!.at(-1)!.id!;
+};
+const esquiva = (c: Combate) => registrarTecnica(pj(c), { id: "DEFE001R", nombre: "Esquiva", naturaleza: "Taijutsu", nivel: 1, efectos: [] }, { combate: c });
+const bloqueo = (c: Combate) => registrarTecnica(pj(c), { id: "DEFE002R", nombre: "Bloqueo", naturaleza: "Taijutsu", nivel: 1, efectos: [] }, { combate: c });
+
+describe("acciones de movimiento (Ivan, 22-12-2026)", () => {
+  it("esquivar y bloquear gastan 1 cada uno; sin movimiento no se puede", () => {
+    const c = combate();
+    for (const id of ["A", "B", "C", "D"]) lanza(c, id);
+    bloqueo(c);
+    for (const id of ["A", "B", "C"]) expect(resolverAtaque(c, "Ren", "Shikaku", "bloqueo", { tecnica: id })).toHaveProperty("resumen");
+    expect(movimientosLibres(pj(c))).toBe(0);
+    expect(resolverAtaque(c, "Ren", "Shikaku", "bloqueo", { tecnica: "D" })).toEqual({ motivo: expect.stringContaining("no le quedan acciones de movimiento para bloquear") });
+    expect(resolverAtaque(c, "Ren", "Shikaku", "ninguna", { tecnica: "D" })).toHaveProperty("resumen");
+    expect(pj(c).acciones ?? 0).toBe(0);
+    cerrarTurno(c);
+    expect(movimientosLibres(pj(c))).toBe(3);
+  });
+  it("quieto por una técnica suya puede bloquear, pero no esquivar; inmovilizado, nada", () => {
+    const c = combate();
+    lanza(c);
+    esquiva(c);
+    bloqueo(c);
+    pj(c).quieto = "medita";
+    expect(resolverAtaque(c, "Ren", "Shikaku", "esquiva")).toHaveProperty("motivo");
+    pj(c).efectos.push({ nombre: "Inmovilización", valor: 5, nivel: null, turnos: 1 });
+    expect(resolverAtaque(c, "Ren", "Shikaku", "bloqueo")).toHaveProperty("motivo");
+    pj(c).efectos = [];
+    expect(resolverAtaque(c, "Ren", "Shikaku", "bloqueo")).toHaveProperty("resumen");
+  });
+  it("Kawamawari esquiva sin gastar movimiento, también quieto, salvo contra un área", () => {
+    const c = combate();
+    pj(c).especialidades = ["DEFE103E"];
+    pj(c).quieto = "medita";
+    lanza(c, "A");
+    lanza(c, "B", [{ valor: 10, tipo: "de Daño" }, { valor: 5, tipo: "de Radio" }], { x: 0, y: 0 });
+    esquiva(c);
+    expect(panelCombate(c).ataques).toMatchObject([{ enElSitio: true, sinEsquiva: null }, { area: { x: 0, y: 0, radio: 5 }, sinEsquiva: expect.any(String) }]);
+    expect(resolverAtaque(c, "Ren", "Shikaku", "esquiva", { tecnica: "A" })).toEqual(expect.objectContaining({ resumen: expect.stringContaining("Kawamawari") }));
+    expect(movimientosLibres(pj(c))).toBe(3);
+    expect(resolverAtaque(c, "Ren", "Shikaku", "esquiva", { tecnica: "B" })).toHaveProperty("motivo");
+  });
+});
+
+describe("el plan de las ventanas", () => {
+  it("al esquivar va a donde eligió y después se mueve, todo con 3 de movimiento", () => {
+    const c = combate();
+    const a = lanza(c);
+    esquiva(c);
+    expect(planearPJ(c, { reacciones: [{ ataque: a, defensa: "esquiva", hacia: { x: 4, y: 0 } }], mover: { x: 14, y: 0 } })).toHaveProperty("resumen");
+    expect(pj(c).pos).toEqual({ x: 0, y: 0 });
+    expect(describirPlan(c)).toHaveLength(2);
+    expect(panelCombate(c).plan?.mover).toEqual({ x: 14, y: 0 });
+    const r = resolverAtaque(c, "Ren", "Shikaku", "esquiva");
+    expect((r as { resumen: string }).resumen).toMatch(/hasta \(4, 0\).*hasta \(14, 0\)/);
+    expect(pj(c).pos).toEqual({ x: 14, y: 0 });
+    expect(movimientosLibres(pj(c))).toBe(0);
+  });
+  it("no deja gastar más de lo que hay ni esquivar más lejos de un segundo, menos de 1 m o dentro del área", () => {
+    const c = combate();
+    const a = lanza(c, "A", [{ valor: 10, tipo: "de Daño" }, { valor: 3, tipo: "de Radio" }], { x: 0, y: 0 });
+    const plan = (hacia: { x: number; y: number }, mover?: { x: number; y: number }) => planearPJ(c, { reacciones: [{ ataque: a, defensa: "esquiva", hacia }], ...(mover ? { mover } : {}) });
+    expect(plan({ x: 6, y: 0 })).toEqual({ motivo: expect.stringContaining("5 m como mucho") });
+    expect(plan({ x: 2, y: 0 })).toEqual({ motivo: expect.stringContaining("dentro del área") });
+    expect(plan({ x: 4, y: 0 }, { x: 15, y: 0 })).toEqual({ motivo: "Eso gasta 4 acciones de movimiento y te quedan 3." });
+    expect(c.planPJ).toBeUndefined();
+    expect(planearPJ(c, { reacciones: [{ ataque: 99, defensa: "ninguna" }] })).toHaveProperty("motivo");
+  });
+  it("sin ataques se mueve al enviar; «después», al cerrar el turno; y el plan se borra", () => {
+    const c = combate();
+    planearPJ(c, { reacciones: [], mover: { x: 5, y: 0 } });
+    expect(seguirPlan(c)).toContain("(5, 0)");
+    planearPJ(c, { reacciones: [], mover: { x: 5, y: 5 }, cuando: "despues" });
+    expect(seguirPlan(c)).toBeNull();
+    expect(cerrarTurno(c).avisos[0]).toContain("(5, 5)");
+    expect(pj(c).pos).toEqual({ x: 5, y: 5 });
+    expect(c.planPJ).toBeUndefined();
+  });
+  it("si lo dejan inmovilizado, no se mueve", () => {
+    const c = combate();
+    const a = lanza(c);
+    planearPJ(c, { reacciones: [{ ataque: a, defensa: "ninguna" }], mover: { x: 5, y: 0 } });
+    pj(c).efectos.push({ nombre: "Inmovilización", valor: 5, nivel: null, turnos: 1 });
+    expect((resolverAtaque(c, "Ren", "Shikaku", "ninguna") as { resumen: string }).resumen).toContain("no llega a moverse");
+    expect(pj(c).pos).toEqual({ x: 0, y: 0 });
+    expect(alLiberarse(c, pj(c))).toBeNull();
+  });
+});

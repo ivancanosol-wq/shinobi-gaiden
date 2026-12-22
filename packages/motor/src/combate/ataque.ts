@@ -23,6 +23,7 @@ import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { babosaPara } from "./babosas.js";
 import { atacarClon, objetivoClon } from "./clones.js";
 import { encimaDe } from "./ruta.js";
+import { esDefensaActiva, gastarDefensa, motivoSinDefensa, seguirPlan } from "./plan.js";
 import { caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, empujar, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
@@ -424,7 +425,35 @@ export function quitarMantaRota(p: Participante | undefined): void {
  * (normas 13.1, 13.4, 13.7, 13.8). Para «choque», el objetivo tiene que haber
  * lanzado ya su técnica de choque (registrarTecnica). Cambia el combate.
  */
+/** Un ataque contra alguien, con su reacción. Defenderse gasta 1 acción de movimiento (plan.ts; Ivan, 22-12-2026). */
 export function resolverAtaque(
+  c: Combate,
+  nombreAtacante: string,
+  nombreObjetivo: string,
+  defensa: Defensa,
+  opciones: { tecnica?: string; respuesta?: string } = {},
+): ResultadoAtaque | { motivo: string } {
+  const a = buscarParticipante(c, nombreAtacante);
+  const o = buscarParticipante(c, nombreObjetivo);
+  if (!a || !o || a === o) return resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  const p = pendienteDe(c, a, opciones.tecnica);
+  const t = p?.tecnica ?? a.ultima;
+  const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) ? defensa : null;
+  const no = activa ? motivoSinDefensa(o, activa, t) : null;
+  if (no) return { motivo: no };
+  const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  if ("motivo" in r) return r;
+  let movido: string | null = null;
+  if (activa) {
+    movido = gastarDefensa(c, o, activa, p, t);
+    if (p) p.defendidoPor = [...(p.defendidoPor ?? []), o.nombre];
+  }
+  const sigue = o.esPJ ? seguirPlan(c) : null;
+  const extra = [movido, sigue].filter(Boolean).join(" ");
+  return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
+}
+
+function resolverConReaccion(
   c: Combate,
   nombreAtacante: string,
   nombreObjetivo: string,

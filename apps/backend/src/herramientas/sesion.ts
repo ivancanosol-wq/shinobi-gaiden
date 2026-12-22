@@ -613,7 +613,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           motivo: { type: 'string' },
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
           variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre. Sanshoku No Ganyaku (AKIM301E): el color de la píldora, y en «con» la especialidad que le da.' },
-          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta una de las 3 acciones.' },
+          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta una de las 2 acciones.' },
           prestadas: {
             type: 'array',
             items: { type: 'integer' },

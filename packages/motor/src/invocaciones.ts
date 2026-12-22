@@ -8,7 +8,7 @@
  *   Velocidad y Sigilo con su ajuste, daño de sus golpes, veneno…).
  * - Los jefes (Fukasaku, Katsuyu, Enma…) luchan con su ficha de
  *   personajes-del-mundo.md, sección 6, y gastan el Chakra del invocador.
- * - Actúan en el turno del invocador con una de sus 3 acciones; el invocador
+ * - Actúan en el turno del invocador con una de sus 2 acciones; el invocador
  *   paga el mantenimiento cada turno. Se desinvocan a 0 de Vida o cuando el
  *   invocador no puede mantenerlas.
  */

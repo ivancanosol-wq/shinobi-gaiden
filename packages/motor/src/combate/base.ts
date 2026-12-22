@@ -2,6 +2,7 @@
 import type { Suelo } from "./suelos.js";
 import type { Mapa, Punto } from "./posiciones.js";
 import type { Trampa } from "./trampas.js";
+import type { PlanPJ } from "./plan.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -229,6 +230,8 @@ export interface Participante {
   sumergido?: boolean;
   /** Segundos que se ha movido este turno (como mucho 3). */
   segundosMovidos?: number;
+  /** Acciones de movimiento gastadas este turno en esquivar, bloquear o chocar (plan.ts; Ivan, 22-12-2026). */
+  defendidos?: number;
   /** Metros que ha recorrido este turno (Tai Atari, JINS002R: sprint previo de 15 m). */
   metrosMovidos?: number;
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
@@ -301,6 +304,10 @@ export interface Combate {
   movidoPJ?: string[];
   /** A dónde quiere ir el PJ si se libera este turno (lo elige en el mapa estando atrapado; Ivan, 20-12-2026). */
   destinoPJ?: Punto;
+  /** Lo que el jugador ha elegido en las ventanas del turno (plan.ts; Ivan, 22-12-2026). */
+  planPJ?: PlanPJ;
+  /** Último número de ataque dado. */
+  ultimoAtaque?: number;
   /** Trampas puestas en el escenario (trampas.ts). */
   trampas?: Trampa[];
 }
@@ -354,6 +361,10 @@ export interface Escena {
 
 /** Un ataque lanzado contra alguien que todavía no se ha enfrentado con su reacción. */
 export interface Pendiente {
+  /** Número del ataque en el combate, para reaccionar a él desde la app (plan.ts). */
+  id?: number;
+  /** Quién ha gastado ya movimiento en defenderse de él (varios golpes, una sola vez). */
+  defendidoPor?: string[];
   atacante: string;
   tecnica: TecnicaLanzada;
   /** Respuesta del narrador en la que se declaró. */

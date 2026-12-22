@@ -45,6 +45,7 @@ import { alcanceDe } from "../alcances.js";
 import { SIN_MOVERSE } from "./pactos.js";
 import { abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { ajustarEscena } from "./medidores.js";
+import { movimientosLibres } from "./plan.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
@@ -340,7 +341,8 @@ export function mover(
   if (quieto) return { motivo: quieto };
   const usados = p.segundosMovidos ?? 0;
   const seg = Math.floor(datos.segundos);
-  if (seg < 1 || usados + seg > 3) return { motivo: `${p.nombre} ya se ha movido ${usados} de los 3 segundos del turno: le quedan ${3 - usados}.` };
+  const libres = movimientosLibres(p);
+  if (seg < 1 || seg > libres) return { motivo: `A ${p.nombre} le quedan ${libres} de las 3 acciones de movimiento del turno (moverse un segundo, esquivar, bloquear y chocar gastan 1 cada una).` };
   const max = redondo(seg * metrosPorSegundo(p));
   const otro = datos.hacia ?? datos.alejarse_de;
   const ref = otro ? buscarParticipante(c, otro) : null;
@@ -400,7 +402,7 @@ export function mover(
     rompe = ` Se rompe el entablado con ${pareja.nombre}: 1 turno sin poder entablar.`;
   }
   return {
-    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${3 - p.segundosMovidos} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${rompe}`,
+    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${rompe}`,
   };
 }
 
@@ -493,7 +495,7 @@ export function moverPJ(c: Combate, punto: Punto, rng?: Aleatorio): { motivo: st
   // Atrapado: el destino queda para cuando se libere este turno (Ivan, 20-12-2026).
   const siSeLibera = puedeLiberarse(p);
   const porSegundo = metrosPorSegundo(p);
-  const quedan = 3 - (p.segundosMovidos ?? 0);
+  const quedan = movimientosLibres(p);
   const elementos = c.mapa?.elementos ?? [];
   const destino = punto.z ? asentar(elementos, punto) : encimaDe(elementos, punto);
   const ruta = rutaDe(c, p, destino);

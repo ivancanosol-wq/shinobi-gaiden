@@ -74,7 +74,7 @@ describe("turnos por el motor (Ivan, 18-12-2026)", () => {
 
   it("al cerrar se reinician las acciones; un ataque del PJ sin resolver bloquea el cierre", () => {
     const c = empezarCombate(pj, [ren]);
-    c.participantes[0]!.acciones = 3;
+    c.participantes[0]!.acciones = 2;
     lanza(c, 0, katon, "r1");
     expect(faltaPorResolver(c, "r1")).toMatch(/Bola de fuego \(KATO001R\) de Takeo/);
     resolverAtaque(c, "Takeo", "Ren", "fuera_de_alcance", { respuesta: "r1" });
@@ -121,7 +121,7 @@ describe("turnos por el motor (Ivan, 18-12-2026)", () => {
     lanza(c, 1, katon, "r1");
     c.participantes[1]!.vida = Math.floor(c.participantes[1]!.vidaMax / 2);
     const p = panelCombate(c);
-    expect(p.luchadores[0]).toMatchObject({ bando: "pj", vida: { actual: expect.any(Number) }, acciones: { usadas: 0, max: 3 } });
+    expect(p.luchadores[0]).toMatchObject({ bando: "pj", vida: { actual: expect.any(Number) }, acciones: { usadas: 0, max: 2 }, movimiento: { usadas: 0, max: 3 } });
     expect(p.luchadores[1]).toMatchObject({ bando: "rival", aspecto: "herido" });
     expect(p.luchadores[1]!.vida).toBeUndefined();
     expect(p.contraTi).toEqual(["Ren: Bola de fuego"]);

@@ -1,0 +1,184 @@
+/**
+ * Combate: acciones de movimiento y lo que el jugador elige en las ventanas de cada turno
+ * (Ivan, 22-12-2026).
+ *
+ * Cada uno tiene 2 acciones y, aparte, 3 de movimiento. Las de movimiento sirven para moverse
+ * (una por segundo) y para defenderse: esquivar, bloquear o chocar gasta 1 por cada ataque. Los
+ * cooldowns no cambian. Inmovilizado o atrapado por otro no se puede usar ninguna; quien se
+ * queda quieto por una técnica suya puede bloquear y chocar, pero no moverse ni esquivar.
+ *
+ * Excepción (Ivan, 22-12-2026): Kawamawari (DEFE103E) esquiva en el sitio, sin gastar movimiento y
+ * aunque esté quieto por una técnica suya; no vale contra ataques de área.
+ *
+ * Ventanas: el jugador dice cómo reacciona a cada ataque declarado contra él (si esquiva, hacia
+ * dónde) y a dónde se mueve. Se puede cambiar hasta que envía su mensaje. El narrador lo recibe
+ * escrito y el motor lo mueve: al esquivar, a donde dijo; lo demás, tras reaccionar o al cerrar
+ * el turno.
+ */
+import type { Aleatorio } from "../dados.js";
+import { buscarParticipante, delBandoPJ, motivoInmovilizado } from "./preparar.js";
+import { centroDelArea, estaInconsciente, radioDeArea, type Defensa } from "./ataque.js";
+import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
+import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type ElementoMapa } from "./posiciones.js";
+import { asentar, encimaDe, type Punto } from "./ruta.js";
+
+export type DefensaActiva = "esquiva" | "bloqueo" | "choque";
+export const esDefensaActiva = (d: Defensa): d is DefensaActiva => d === "esquiva" || d === "bloqueo" || d === "choque";
+
+export const MOVIMIENTOS = 3;
+/** Acciones de movimiento que le quedan este turno. */
+export const movimientosLibres = (p: Participante): number => Math.max(0, MOVIMIENTOS - (p.segundosMovidos ?? 0) - (p.defendidos ?? 0));
+
+const COMO: Record<DefensaActiva, string> = { esquiva: "esquivar", bloqueo: "bloquear", choque: "chocar" };
+
+/** Kawamawari (DEFE103E): esquiva sin desplazarse. No vale contra áreas, conos ni líneas. */
+export const ID_KAWAMAWARI = "DEFE103E";
+export const esquivaEnElSitio = (p: Participante, t: TecnicaLanzada | null | undefined): boolean =>
+  !!t && !!p.especialidades?.includes(ID_KAWAMAWARI) && !t.forma && !t.centroUsuario && radioDeArea(t) <= 0;
+
+/** Por qué no puede defenderse así ahora (de esa técnica), o null. */
+export function motivoSinDefensa(p: Participante, defensa: DefensaActiva, t?: TecnicaLanzada | null): string | null {
+  if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return motivoInmovilizado(p);
+  const quieto = defensa === "esquiva" ? motivoNoSeMueve(p) : motivoInmovilizado(p);
+  if (quieto) return quieto;
+  return movimientosLibres(p) < 1 ? `A ${p.nombre} no le quedan acciones de movimiento para ${COMO[defensa]} (${MOVIMIENTOS} por turno: moverse, esquivar, bloquear y chocar gastan 1 cada una; normas 13.1). Se resuelve con «ninguna».` : null;
+}
+
+// ---------------------------------------------------------------------------
+// El plan del jugador
+// ---------------------------------------------------------------------------
+
+export interface ReaccionPlan {
+  /** Pendiente.id del ataque. */
+  ataque: number;
+  defensa: DefensaActiva | "ninguna";
+  /** Al esquivar, hacia dónde: como mucho lo que avanza en un segundo. */
+  hacia?: Punto;
+}
+export interface PlanPJ {
+  reacciones: ReaccionPlan[];
+  mover?: Punto;
+  /** «antes» de sus acciones (tras reaccionar) o «despues», al cerrar el turno. */
+  cuando?: "antes" | "despues";
+}
+
+/** Ataques de rivales sin resolver que el PJ ve venir: a los que puede reaccionar. */
+export const ataquesContraPJ = (c: Combate): Pendiente[] =>
+  (c.pendientes ?? []).filter((x) => {
+    const a = buscarParticipante(c, x.atacante);
+    return !x.resueltoContra.length && !x.oculto && !!a && !delBandoPJ(c, a);
+  });
+
+const sitio = (c: Combate, p: Punto): Punto => {
+  const e: ElementoMapa[] = c.mapa?.elementos ?? [];
+  return p.z ? asentar(e, p) : encimaDe(e, p);
+};
+const segundosHasta = (c: Combate, p: Participante, desde: Punto, hasta: Punto): number => {
+  const m = rutaDe(c, { ...p, pos: desde }, hasta).metros;
+  return m < 0.1 ? 0 : metrosPorSegundo(p) > 0 ? Math.ceil(m / metrosPorSegundo(p) - 1e-9) : Infinity;
+};
+
+/** DEFE001R: al menos 1 metro fuera de la trayectoria; de un área, fuera de todo su alcance. */
+function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): string | null {
+  const a = buscarParticipante(c, x.atacante);
+  const radio = radioDeArea(x.tecnica);
+  const centro = a && radio > 0 ? centroDelArea(c, a, x.tecnica, []) : null;
+  if (centro && distanciaEntre(centro, hacia) <= radio + 0.05) return `Ahí sigues dentro del área de ${x.tecnica.nombre} (${radio} m).`;
+  return distanciaEntre(desde, hacia) < 0.95 ? `Para esquivar ${x.tecnica.nombre} tienes que moverte al menos 1 m.` : null;
+}
+
+/** Guarda lo que ha elegido el jugador, si cabe en sus acciones de movimiento. Sustituye al plan anterior. */
+export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resumen: string } {
+  const p = c.participantes.find((x) => x.esPJ);
+  if (!p) return { motivo: "No estás en el combate." };
+  if (estaInconsciente(p)) return { motivo: "Estás inconsciente." };
+  const ataques = ataquesContraPJ(c);
+  const limpio: PlanPJ = { reacciones: [] };
+  let gasto = 0;
+  let desde = p.pos;
+  // En el orden en que llegan, que es como se resuelven.
+  for (const x of ataques) {
+    const r = plan.reacciones.find((y) => y.ataque === x.id);
+    if (!r) continue;
+    if (r.defensa === "ninguna") {
+      limpio.reacciones.push({ ataque: r.ataque, defensa: "ninguna" });
+      continue;
+    }
+    const m = motivoSinDefensa(p, r.defensa, x.tecnica);
+    if (m) return { motivo: m };
+    // Kawamawari no gasta, salvo que elija moverse.
+    if (!(r.defensa === "esquiva" && !r.hacia && esquivaEnElSitio(p, x.tecnica))) gasto += 1;
+    const hacia = r.defensa === "esquiva" && r.hacia && desde ? sitio(c, r.hacia) : undefined;
+    if (hacia && segundosHasta(c, p, desde!, hacia) > 1) return { motivo: `Al esquivar ${x.tecnica.nombre} te mueves un segundo: ${Math.round(metrosPorSegundo(p) * 10) / 10} m como mucho.` };
+    const mal = hacia ? noSale(c, x, desde!, hacia) : null;
+    if (mal) return { motivo: mal };
+    if (hacia) desde = hacia;
+    limpio.reacciones.push({ ataque: r.ataque, defensa: r.defensa, ...(hacia ? { hacia } : {}) });
+  }
+  if (plan.reacciones.some((r) => !ataques.some((x) => x.id === r.ataque))) return { motivo: "Ese ataque ya no está pendiente: vuelve a abrir el turno." };
+  if (plan.mover && desde) {
+    const m = motivoNoSeMueve(p);
+    if (m) return { motivo: m };
+    const hasta = sitio(c, plan.mover);
+    const seg = segundosHasta(c, p, desde, hasta);
+    if (seg > 0) {
+      gasto += seg;
+      limpio.mover = hasta;
+      limpio.cuando = plan.cuando === "despues" ? "despues" : "antes";
+    }
+  }
+  const libres = movimientosLibres(p);
+  if (gasto > libres) return { motivo: `Eso gasta ${gasto} acciones de movimiento y te quedan ${libres}.` };
+  c.planPJ = limpio;
+  return { resumen: describirPlan(c).join(" ") || "Sin reacciones ni movimiento." };
+}
+
+const punto = (p: Punto) => `(${p.x}, ${p.y}${p.z ? `, a ${p.z} m de alto` : ""})`;
+
+/** El plan, para el narrador. */
+export function describirPlan(c: Combate): string[] {
+  const plan = c.planPJ;
+  if (!plan) return [];
+  const lineas = plan.reacciones.flatMap((r) => {
+    const x = (c.pendientes ?? []).find((y) => y.id === r.ataque && !y.resueltoContra.length);
+    if (!x) return [];
+    const que = r.defensa === "ninguna" ? "no se defiende" : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
+    return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: ${que}.`];
+  });
+  if (plan.mover) lineas.push(`Se mueve a ${punto(plan.mover)} ${plan.cuando === "despues" ? "al final del turno" : "después de reaccionar y antes de actuar"}.`);
+  return lineas;
+}
+
+/**
+ * Mueve al PJ a donde eligió si ya toca: tras reaccionar al último ataque o, con cierre, al
+ * cerrar el turno. Devuelve la frase, o null si no había nada que hacer.
+ */
+export function seguirPlan(c: Combate, opciones: { cierre?: boolean } = {}, rng?: Aleatorio): string | null {
+  const plan = c.planPJ;
+  const p = c.participantes.find((x) => x.esPJ);
+  if (!plan?.mover || !p?.pos || estaInconsciente(p)) return null;
+  if (!opciones.cierre && (plan.cuando === "despues" || ataquesContraPJ(c).length)) return null;
+  const hasta = plan.mover;
+  delete plan.mover;
+  const seg = segundosHasta(c, p, p.pos, hasta);
+  if (!seg) return null;
+  const r = seg > movimientosLibres(p) ? { motivo: "ya no le queda movimiento para llegar." } : mover(c, p.nombre, { punto: hasta, segundos: seg }, rng);
+  const frase = "resumen" in r ? r.resumen : `${p.nombre} no llega a moverse a ${punto(hasta)}: ${r.motivo}`;
+  c.movidoPJ = [...(c.movidoPJ ?? []), frase];
+  return frase;
+}
+
+/**
+ * Tras una defensa que ha valido: gasta 1 de movimiento, una sola vez por ataque aunque traiga
+ * varios golpes. Si el jugador eligió hacia dónde esquiva, ese segundo lo lleva allí.
+ */
+export function gastarDefensa(c: Combate, p: Participante, defensa: DefensaActiva, ataque: Pendiente | undefined, t: TecnicaLanzada | null | undefined, rng?: Aleatorio): string | null {
+  const plan = p.esPJ && defensa === "esquiva" ? c.planPJ?.reacciones.find((r) => r.ataque === ataque?.id && r.hacia) : undefined;
+  if (plan?.hacia && p.pos && segundosHasta(c, p, p.pos, plan.hacia) === 1) {
+    const r = mover(c, p.nombre, { punto: plan.hacia, segundos: 1 }, rng);
+    if ("resumen" in r) return r.resumen;
+  }
+  if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return `${p.nombre} esquiva sin moverse del sitio (Kawamawari).`;
+  p.defendidos = (p.defendidos ?? 0) + 1;
+  return null;
+}

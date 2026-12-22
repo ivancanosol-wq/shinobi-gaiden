@@ -10,7 +10,7 @@ Las **12 familias** de invocación: Gama, Serpientes, Babosas, Gatos, Arañas, M
 
 - **Una familia animal = un árbol de invocación = un pacto.** Solo se puede tener **un pacto**, y es **permanente**: no se puede abandonar, cambiar ni combinar con otra familia. Del árbol del pacto se pueden aprender todas las técnicas.
 - **El pacto se firma en la primera misión de aprendizaje** (sección 11). El maestro es el **titular** de ese pacto, un NPC importante. Hay **12 pactos con 12 titulares**: los 5 Kage (uno cada uno), un Sannin por aldea (5), un líder de organización (1) y un Sannin renegado (1). El reparto de animales está en `personajes-del-mundo.md`.
-- **Jutsu base (Kuchiyose):** invoca al animal. Usa las **estadísticas del invocador**, como el Ninken. **Actúa en el turno del invocador**, gastando una de sus 3 acciones.
+- **Jutsu base (Kuchiyose):** invoca al animal. Usa las **estadísticas del invocador**, como el Ninken. **Actúa en el turno del invocador**, gastando una de sus 2 acciones.
 - **Tamaño y Vida de la invocación:** la Vida es un porcentaje de la Vida máxima del invocador.
 
 | Tamaño | Vida | Coste de Chakra | Cómo se consigue |
@@ -21,7 +21,7 @@ Las **12 familias** de invocación: Gama, Serpientes, Babosas, Gatos, Arañas, M
 
 - **Los jefes de invocación no acuden por capricho:** los sapos jefe (y los de las demás familias) son personajes con voluntad. Aunque el invocador tenga el pacto, **solo aparecen si la situación es realmente importante** y si lo considera Claude según su carácter y su relación con el invocador. Si no acuden, Claude lo narra. **También pueden aparecer y marcharse** cuando consideren que ya no hace falta su ayuda, o si el invocador los trata mal o abusa de ellos. En ese caso el invocador pierde la acción pero no gasta el Chakra. Los sapos normales (pequeño, mediano y grande) sí acuden siempre.
 - **Se desinvoca** al llegar a 0 de Vida, por decisión del invocador o cuando este se queda sin Chakra para mantenerla.
-- **En combate la lleva el motor:** lucha en el bando de quien la invoca, y le llegan los bonos «a aliados» de ese bando. La invocación normal entra con la Vida, la Velocidad, el Sigilo y el golpe de la tabla de su familia, calculados con los atributos del invocador; el jefe, con su ficha. Sus técnicas (en las normales, las de su árbol de invocación que tenga el invocador; en los jefes, las de su ficha: las ramas, mejoras y especialidades de sus árboles, sus técnicas propias y los Senpō de su familia, estos dos sin mejoras) de la invocación normal gastan las acciones y el Chakra del invocador: sale de su técnica. El jefe tiene su propia Vida, su Chakra y sus 3 acciones, y lanza sus técnicas con ellos. El invocador paga el coste de invocar y el mantenimiento al final de cada turno.
+- **En combate la lleva el motor:** lucha en el bando de quien la invoca, y le llegan los bonos «a aliados» de ese bando. La invocación normal entra con la Vida, la Velocidad, el Sigilo y el golpe de la tabla de su familia, calculados con los atributos del invocador; el jefe, con su ficha. Sus técnicas (en las normales, las de su árbol de invocación que tenga el invocador; en los jefes, las de su ficha: las ramas, mejoras y especialidades de sus árboles, sus técnicas propias y los Senpō de su familia, estos dos sin mejoras) de la invocación normal gastan las acciones y el Chakra del invocador: sale de su técnica. El jefe tiene su propia Vida, su Chakra y sus 2 acciones, y lanza sus técnicas con ellos. El invocador paga el coste de invocar y el mantenimiento al final de cada turno.
 - **Mejoras de la invocación:** las mejoras de la rama 1 que suman a la invocación (Vida, Resistencia, Daño, Velocidad, veneno, caparazón) se pagan al invocarla con su coste, como las de cualquier técnica (máximo 5): si el jugador no dice nada, se usan y se pagan todas las que tiene; puede decidir no pagar alguna. Las que desbloquean un tamaño no se pagan: el coste de ese tamaño ya está en la tabla. La Resistencia de la invocación para el daño antes que su Vida (sección 14 de las normas). El golpe de la tabla no es un jutsu: no tiene cooldown ni coste.
 
 ---
@@ -48,7 +48,7 @@ El sapo usa los **atributos del invocador** (FUE, DES, CCK, INT), como el Ninken
 | Coste de invocación | 15 | 30 | 45 |
 
 - **Ejemplo:** un invocador con 600 de Vida tiene un sapo pequeño de 120 PV, mediano de 240 PV y grande de 420 PV.
-- El sapo **actúa en el turno del invocador** gastando una de sus 3 acciones. Solo puede haber **un sapo invocado** a la vez, salvo los efectos de las técnicas que indican otra cosa.
+- El sapo **actúa en el turno del invocador** gastando una de sus 2 acciones. Solo puede haber **un sapo invocado** a la vez, salvo los efectos de las técnicas que indican otra cosa.
 - **Se desinvoca** al llegar a 0 de Vida, por decisión del invocador, o al quedarse este sin Chakra para mantenerlo. Al desinvocarse, vuelve al Monte Myōboku.
 - Un sapo de tamaño pequeño y mediano puede usar las técnicas de la rama 1 y la rama 3. Solo el **grande** puede usar las de la rama 2 que lo piden.
 
@@ -84,7 +84,7 @@ El sapo usa los **atributos del invocador** (FUE, DES, CCK, INT), como el Ninken
 
 **Especialidades:**
 - **Kuchiyose: Fukasaku** (Yang · Nivel 5 · 90 de Chakra y 45 por turno · INGA101E). Invoca a Fukasaku, un sapo anciano (30 cm) de cejas y barba canosas, muy inteligente y olvidadizo, uno de los dos Nidaisengama.
-  - **Ficha propia:** actúa con su ficha completa (en `personajes-del-mundo.md`, nivel 17), no con tus estadísticas. Gasta tu Chakra en sus técnicas. **El equilibrio de su poder se compensa con el coste en Chakra**: invocarlo y mantenerlo es caro, y no se limita su nivel al del invocador. Actúa en tu turno, gastando una de tus 3 acciones.
+  - **Ficha propia:** actúa con su ficha completa (en `personajes-del-mundo.md`, nivel 17), no con tus estadísticas. Gasta tu Chakra en sus técnicas. **El equilibrio de su poder se compensa con el coste en Chakra**: invocarlo y mantenerlo es caro, y no se limita su nivel al del invocador. Actúa en tu turno, gastando una de tus 2 acciones.
   - **Técnicas:** Suiton y Fuuton hasta rango B. Con el Modo Sennin del invocador, usa por su cuenta las técnicas Senpō de Gama (Senjutsu).
 - **Kuchiyose: Shima** (Yang · Nivel 5 · 90 de Chakra y 45 por turno · INGA102E). Invoca a Shima, una sapa anciana (30 cm) de color violeta y rulos, de corazón abierto y respetada como «Madre del Camino del Sapo».
   - **Ficha propia:** como Fukasaku, con su ficha completa en `personajes-del-mundo.md` (nivel 17).

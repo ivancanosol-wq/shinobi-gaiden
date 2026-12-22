@@ -12,6 +12,7 @@ import type {
   EstadoPartida,
   EstadoTurno,
   HistoriaPJ,
+  PlanTurno,
   EstadoTienda,
   FichaPJ,
   InfoClave,
@@ -33,7 +34,7 @@ export const queryClient = new QueryClient({
   },
 });
 
-const claves = {
+export const claves = {
   estado: ['estado'] as const,
   mensajes: (modo: ModoChat) => ['mensajes', modo] as const,
   ficha: ['ficha'] as const,
@@ -341,6 +342,15 @@ export function useMoverPJ() {
   return useMutation({
     mutationFn: (punto: { x: number; y: number; z?: number }) =>
       api<{ resumen: string; estado: EstadoPartida }>('/combate/mover', { method: 'POST', body: JSON.stringify(punto) }),
+    onSuccess: (r) => cliente.setQueryData(claves.estado, r.estado),
+  });
+}
+
+/** Ventanas del turno: guarda lo que eliges; se puede cambiar hasta enviar el mensaje. */
+export function usePlanTurno() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (plan: PlanTurno) => api<{ resumen: string; estado: EstadoPartida }>('/combate/plan', { method: 'POST', body: JSON.stringify(plan) }),
     onSuccess: (r) => cliente.setQueryData(claves.estado, r.estado),
   });
 }

@@ -72,7 +72,22 @@ export interface MapaPanel {
   tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
 }
 
+/** Lo que el jugador elige en las ventanas del turno (motor combate/plan.ts; Ivan, 22-12-2026). */
+export interface PlanTurno {
+  reacciones: { ataque: number; defensa: 'esquiva' | 'bloqueo' | 'choque' | 'ninguna'; hacia?: { x: number; y: number; z?: number } }[];
+  mover?: { x: number; y: number; z?: number };
+  cuando?: 'antes' | 'despues';
+}
+
 export interface PanelCombate {
+  /** Ataques contra ti con su número (los mismos que contraTi). enElSitio: Kawamawari; area: hay que salir de ella. */
+  ataques?: { id: number; de: string; tecnica: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null }[];
+  /** Quién ganó la iniciativa. */
+  empieza?: string;
+  /** Por qué no puedes bloquear o chocar (null: puedes). */
+  defensa?: { bloqueo: string | null; choque: string | null };
+  /** Lo que ya has elegido este turno. */
+  plan?: PlanTurno;
   turno: number;
   mapa?: MapaPanel;
   luchadores: LuchadorPanel[];
@@ -91,6 +106,8 @@ export interface LuchadorPanel {
   aspecto: string;
   /** extra: acciones de más en el primer turno por el crítico de iniciativa (ya sumadas en max). */
   acciones?: { usadas: number; max: number; extra?: number };
+  /** Acciones de movimiento: moverse, esquivar, bloquear y chocar (Ivan, 22-12-2026). */
+  movimiento?: { usadas: number; max: number };
   defensas: string[];
   mantenidas: string[];
   cooldowns: { nombre: string; turnos: number }[];

@@ -19,13 +19,15 @@ export { atacarEnjambres, contraataquesDeFicha, curar, efectosAlCuerpo, empujeDe
 export type { Defensa, ResultadoAtaque } from "./combate/ataque.js";
 export { busquedaExtra, chakraRegenerado, marcarSorpresa, pasaInadvertido, puntosDeVision, motivoReflejo, reflejarGenjutsu, regenerarChakra, resistir, tiradaSigilo, totalSigilo, umbralUgoki } from "./combate/comparativas.js";
 export type { ResultadoRegenerar, TipoResistencia } from "./combate/comparativas.js";
+export { ataquesContraPJ, esquivaEnElSitio, ID_KAWAMAWARI, describirPlan, MOVIMIENTOS, motivoSinDefensa, movimientosLibres, planearPJ, seguirPlan } from "./combate/plan.js";
+export type { DefensaActiva, PlanPJ, ReaccionPlan } from "./combate/plan.js";
 export { estadoCombate, finDeTurno } from "./combate/turno.js";
 export { entablarTaijutsu, romperEntablado } from "./combate/entablar.js";
 export { CURA_TRATAMIENTO, aplicarCuracion, aplicarHeridasNPC, aplicarSecuelas, cambiarRecursos, curacionDe, curarSecuelas, heridasDeRivales, nocheParaNPC, quienAplica, secuelasDelCombate, textoSecuelas, tieneCuracion, tratarSecuelas } from "./combate/despues.js";
 export type { Curacion, HeridasNPC, Secuelas, Tratamiento } from "./combate/despues.js";
 export { MAX_CHAKRA_NATURAL, accionSenjutsu, chakraDisponible, maxNatural, pagarChakra, textoSenjutsu } from "./combate/senjutsu.js";
 export type { AccionSenjutsu } from "./combate/senjutsu.js";
-export { accionesMaximas, cambiarRespiracion, castigoRestriccion, enPie, expulsarInfeccion, gastarAccion, gastarHide, intentarHuir, topeRestriccion } from "./combate/acciones.js";
+export { ACCIONES, accionesMaximas, cambiarRespiracion, castigoRestriccion, enPie, expulsarInfeccion, gastarAccion, gastarHide, intentarHuir, topeRestriccion } from "./combate/acciones.js";
 export { abrazoDeInvocacion, caparazonDeInvocacion, desinvocar, golpeDeInvocacion, invocar, quienGasta, quienPaga, reservaPropia, retirarInvocaciones } from "./combate/invocaciones.js";
 export { ENCERRADO, GAMAGUCHI, crearSuelo, motivoEncerrado, romperEncierro, suelosAlFinal } from "./combate/suelos.js";
 export type { Suelo } from "./combate/suelos.js";
