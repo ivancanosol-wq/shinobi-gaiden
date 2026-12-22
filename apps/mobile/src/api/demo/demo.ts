@@ -31,6 +31,7 @@ import {
 import { ajustePrecio, buscarObjeto, comprarVarios, fraseVenta, leerCatalogo, maximoCompra, precioFinal } from '@/api/tienda-logica';
 import type {
   PanelCombate,
+  OpcionesDeTurno,
   PlanTurno,
   Aldea,
   ArbolPJ,
@@ -691,6 +692,19 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     s.posDemo = finalDeRuta(elementos, ruta);
     s.segundosDemo += seg;
     return { datos: { resumen: `Te mueves ${Math.round(d * 10) / 10} m en ${seg} s.`, estado: estado() } };
+  }
+  if (ruta === '/combate/opciones') {
+    // En la app de verdad salen de tu ficha (servidor, tecnicas-combate.ts).
+    const datos: OpcionesDeTurno = {
+      tecnicas: [
+        { id: 'TAIJ001R', nombre: 'Golpe Rápido', arbol: 'Taijutsu', chakra: 5, apunta: false },
+        { id: 'TAIJ002R', nombre: 'Golpe Fuerte', arbol: 'Taijutsu', chakra: 15, apunta: false },
+        { id: 'BUKI001R', nombre: 'Ataque Empuñado', arbol: 'Bukijutsu', chakra: 15, apunta: true, herramientas: true },
+        { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', arbol: 'Bukijutsu', chakra: 0, apunta: true, alcance: 15, herramientas: true },
+      ],
+      herramientas: ['Kunai', 'Shuriken'],
+    };
+    return { datos };
   }
   if (ruta === '/combate/plan' && metodo === 'POST') {
     // En la app de verdad lo comprueba el motor (planearPJ) y se cumple al enviar el mensaje.

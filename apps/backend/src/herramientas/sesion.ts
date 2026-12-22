@@ -178,7 +178,7 @@ export interface RespuestaEnCurso {
 }
 
 /** Técnica de aldea o general lanzada (normas 10.2 y 10.3). */
-function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
+export function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
   const elemento = elementoPropio(t.naturaleza, t.nombre);
   return { id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, ...(typeof (uso as { chakra?: unknown }).chakra === 'number' ? { coste: (uso as { chakra: number }).chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}), ...(uso.arrojadiza ? { proyectil: true } : {}) };
 }
@@ -197,7 +197,7 @@ function dañoDeMejoras(t: TecnicaParaUso, uso: { nivel: number; efectos: Tecnic
   return Math.max(0, dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: uso.efectos }) - base);
 }
 
-function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number }, atr?: Atr): TecnicaLanzada {
+export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; clava?: boolean; explosivo?: boolean; forjadas?: number }, atr?: Atr): TecnicaLanzada {
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
   return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}) };
 }
@@ -299,7 +299,7 @@ function aplicarCantidad(
  * el narrador dice cuál usa en «variante» y el motor toma solo esa. Lo mismo con
  * el rasgo «Arrojadiza (Hachi Senbon)»: solo cuenta en esa forma.
  */
-function conVariante(t0: TecnicaParaUso, v: unknown): TecnicaParaUso {
+export function conVariante(t0: TecnicaParaUso, v: unknown): TecnicaParaUso {
   const rasgo = t0.datos.arrojadiza;
   const proyectil = rasgo === true || (!!rasgo && typeof v === 'string' && normalizar(v) === normalizar(rasgo));
   const t = proyectil ? { ...t0, proyectil } : t0;

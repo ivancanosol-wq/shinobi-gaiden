@@ -12,6 +12,7 @@ import type {
   EstadoPartida,
   EstadoTurno,
   HistoriaPJ,
+  OpcionesDeTurno,
   PlanTurno,
   EstadoTienda,
   FichaPJ,
@@ -344,6 +345,11 @@ export function useMoverPJ() {
       api<{ resumen: string; estado: EstadoPartida }>('/combate/mover', { method: 'POST', body: JSON.stringify(punto) }),
     onSuccess: (r) => cliente.setQueryData(claves.estado, r.estado),
   });
+}
+
+/** Técnicas y herramientas que puedes usar en este turno del combate (clave: el turno). */
+export function useOpcionesDeTurno(clave: string) {
+  return useQuery({ queryKey: ['combate', 'opciones', clave], queryFn: () => api<OpcionesDeTurno>('/combate/opciones') });
 }
 
 /** Ventanas del turno: guarda lo que eliges; se puede cambiar hasta enviar el mensaje. */

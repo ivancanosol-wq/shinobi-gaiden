@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alLiberarse, buscarParticipante, describirPlan, empezarCombate, movimientosLibres, planearPJ, prepararEscenario, registrarTecnica, resolverAtaque, seguirPlan, type Combate } from "./combate.js";
+import { alLiberarse, buscarParticipante, describirPlan, empezarCombate, movimientosLibres, planearPJ, prepararEscenario, registrarTecnica, resolverAtaque, seguirPlan, type Combate, type LanzaPlan } from "./combate.js";
 import { anotarDeclaracion, cerrarTurno, panelCombate } from "./turnos.js";
 import "./pruebas-sin-critico.js";
 
@@ -39,7 +39,7 @@ describe("acciones de movimiento (Ivan, 22-12-2026)", () => {
     esquiva(c);
     bloqueo(c);
     pj(c).acciones = 2;
-    expect(planearPJ(c, { reacciones: ids.map((ataque) => ({ ataque, defensa: "bloqueo" })) })).toEqual({ motivo: "Bloquear 2 ataques gasta 2 acciones y te quedan 1." });
+    expect(planearPJ(c, { reacciones: ids.map((ataque) => ({ ataque, defensa: "bloqueo" })) })).toEqual({ motivo: "Eso gasta 2 acciones y te quedan 1." });
     pj(c).acciones = 3;
     expect(resolverAtaque(c, "Ren", "Shikaku", "bloqueo", { tecnica: "A" })).toEqual({ motivo: expect.stringContaining("no le quedan acciones para bloquear") });
     expect(resolverAtaque(c, "Ren", "Shikaku", "esquiva", { tecnica: "A" })).toHaveProperty("resumen");
@@ -114,6 +114,21 @@ describe("el plan de las ventanas", () => {
     expect(cerrarTurno(c).avisos[0]).toContain("(5, 5)");
     expect(pj(c).pos).toEqual({ x: 5, y: 5 });
     expect(c.planPJ).toBeUndefined();
+  });
+  it("se defiende con una técnica y lanza otras: cada una, 1 acción, con su punto y su alcance", () => {
+    const c = combate();
+    const a = lanza(c);
+    const muro = { id: "DOTO001R", nombre: "Muro", apunta: true, alcance: 10, hacia: { x: 0, y: 3 } };
+    const bola = { id: "KATO001R", nombre: "Bola", apunta: true, alcance: 8, hacia: { x: 0, y: 10 }, objetivo: "Ren" };
+    const plan = (acciones: LanzaPlan[], mover?: { x: number; y: number }) => planearPJ(c, { reacciones: [{ ataque: a, defensa: "tecnica", lanza: muro }], acciones, ...(mover ? { mover } : {}) });
+    expect(plan([bola])).toEqual({ motivo: "Bola llega a 8 m y ese punto está a 10 m." });
+    // Si antes se acerca, sí llega.
+    expect(plan([bola], { x: 0, y: 4 })).toHaveProperty("resumen");
+    expect(describirPlan(c).join(" ")).toMatch(/se defiende con Muro \(DOTO001R\) hacia \(0, 3\).*Acción 1: lanza Bola \(KATO001R\) hacia Ren, en \(0, 10\)/);
+    expect(plan([{ ...bola, hacia: undefined }])).toEqual({ motivo: expect.stringContaining("hacia dónde lanzas Bola") });
+    expect(plan([muro])).toEqual({ motivo: expect.stringContaining("cooldown") });
+    const golpe = { id: "TAIJ001R", nombre: "Golpe", apunta: false };
+    expect(plan([golpe, golpe, golpe])).toEqual({ motivo: "Eso gasta 4 acciones y te quedan 3." });
   });
   it("si lo dejan inmovilizado, no se mueve", () => {
     const c = combate();

@@ -49,7 +49,7 @@ export function rutaHasta(mapa: MapaPanel, p: Punto): { destino: Punto; ruta: Ru
   return null;
 }
 
-export function MapaCombate({ mapa, destino, ruta, atacantes, onToque }: { mapa: MapaPanel; /** Quién te ataca: una línea de cada uno hasta ti. */ atacantes?: string[]; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
+export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: { /** Apuntar una técnica: hasta dónde llega y el Radio de su área. */ tiro?: { alcance?: number; radio?: number }; mapa: MapaPanel; /** Quién te ataca: una línea de cada uno hasta ti. */ atacantes?: string[]; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
   const [tamano, setTamano] = useState(0);
   const { paleta, texto } = useTema();
   // Tu ficha en el mapa es tu avatar (Ivan, 20-12-2026).
@@ -79,8 +79,8 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, onToque }: { mapa:
       ys.push(p.y);
     }
   }
-  const alcance = alcanceDe(mapa);
-  if (onToque && mapa.tu && alcance > 0) {
+  const alcance = tiro ? (tiro.alcance ?? 0) : alcanceDe(mapa);
+  if (!tiro && onToque && mapa.tu && alcance > 0) {
     xs.push(mapa.tu.x - alcance, mapa.tu.x + alcance);
     ys.push(mapa.tu.y - alcance, mapa.tu.y + alcance);
   }
@@ -114,7 +114,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, onToque }: { mapa:
     <View style={[styles.marco, { borderColor: paleta.borde, backgroundColor: paleta.superficie }]} onLayout={(e) => setTamano(e.nativeEvent.layout.width)}>
       <Pressable
         disabled={!onToque}
-        accessibilityLabel={onToque ? 'Toca dónde quieres moverte' : undefined}
+        accessibilityLabel={onToque ? (tiro ? 'Toca hacia dónde lanzas' : 'Toca dónde quieres moverte') : undefined}
         style={StyleSheet.absoluteFill}
         onPress={(e) => {
           if (!onToque || !tamano) return;
@@ -244,6 +244,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, onToque }: { mapa:
               strokeWidth={k * 0.15}
               strokeDasharray={`${k * 0.4} ${k * 0.3}`}
             />
+            {tiro?.radio ? <Circle cx={destino.x} cy={Y(destino.y)} r={tiro.radio} fill={paleta.acento} fillOpacity={0.15} stroke={paleta.acento} strokeWidth={k * 0.12} /> : null}
             <Circle cx={destino.x} cy={Y(destino.y)} r={k * 0.9} fill="none" stroke={paleta.texto} strokeWidth={k * 0.2} />
           </G>
         ) : null}

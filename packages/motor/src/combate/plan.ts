@@ -11,7 +11,7 @@
  * aunque esté quieto por una técnica suya; no vale contra ataques de área.
  *
  * Ventanas: el jugador dice cómo reacciona a cada ataque declarado contra él (si esquiva, hacia
- * dónde) y a dónde se mueve. Chocar es lanzar una técnica propia: se escribe en el mensaje. Se puede cambiar hasta que envía su mensaje. El narrador lo recibe
+ * dónde; si usa una técnica suya, cuál y hacia dónde), a dónde se mueve y qué técnicas lanza. Se puede cambiar hasta que envía su mensaje. El narrador lo recibe
  * escrito y el motor lo mueve: al esquivar, a donde dijo; lo demás, tras reaccionar o al cerrar
  * el turno.
  */
@@ -21,6 +21,7 @@ import { centroDelArea, estaInconsciente, radioDeArea, type Defensa } from "./at
 import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type ElementoMapa } from "./posiciones.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
+import { motivoCooldown } from "./tecnicas.js";
 import { asentar, encimaDe, type Punto } from "./ruta.js";
 
 /** Las que gastan movimiento. El choque, no: su acción se cobra al lanzar la técnica (Ivan, 22-12-2026). */
@@ -52,11 +53,27 @@ export function motivoSinDefensa(p: Participante, defensa: DefensaActiva, t?: Te
 // El plan del jugador
 // ---------------------------------------------------------------------------
 
+/** Una técnica que va a lanzar, con hacia dónde si es de apuntado o usa herramientas. */
+export interface LanzaPlan {
+  id: string;
+  nombre: string;
+  variante?: string;
+  apunta: boolean;
+  /** Metros a los que llega sin mejoras; sin él, no la limita. */
+  alcance?: number;
+  hacia?: Punto;
+  /** A quién apunta, si tocó a alguien en el mapa. */
+  objetivo?: string;
+  /** Armas y herramientas que usa. */
+  objetos?: string[];
+}
+
 export interface ReaccionPlan {
   /** Pendiente.id del ataque. */
   ataque: number;
-  /** Chocar no se elige aquí (Ivan, 22-12-2026): se escribe con la técnica que se lanza. */
-  defensa: DefensaActiva | "ninguna";
+  /** «tecnica»: se defiende con una técnica suya (Ivan, 22-12-2026): un muro, chocar con ella… */
+  defensa: DefensaActiva | "tecnica" | "ninguna";
+  lanza?: LanzaPlan;
   /** Al esquivar, hacia dónde: como mucho lo que avanza en un segundo. */
   hacia?: Punto;
 }
@@ -65,6 +82,8 @@ export interface PlanPJ {
   mover?: Punto;
   /** «antes» de sus acciones (tras reaccionar) o «despues», al cerrar el turno. */
   cuando?: "antes" | "despues";
+  /** Lo que lanza este turno, en orden. */
+  acciones?: LanzaPlan[];
 }
 
 /** Ataques de rivales sin resolver que el PJ ve venir: a los que puede reaccionar. */
@@ -92,7 +111,17 @@ function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): string | 
   return distanciaEntre(desde, hacia) < 0.95 ? `Para esquivar ${x.tecnica.nombre} tienes que moverte al menos 1 m.` : null;
 }
 
-/** Guarda lo que ha elegido el jugador, si cabe en sus acciones de movimiento. Sustituye al plan anterior. */
+/** Por qué no puede lanzarla así desde ahí, o null. */
+function motivoNoLanza(c: Combate, p: Participante, t: LanzaPlan, desde: Punto | undefined): string | null {
+  const inm = motivoInmovilizado(p) ?? motivoCooldown(p, t.id);
+  if (inm) return inm;
+  if (!t.apunta || !c.mapa || !desde) return null;
+  if (!t.hacia) return `Toca en el mapa hacia dónde lanzas ${t.nombre}.`;
+  const m = distanciaEntre(desde, t.hacia);
+  return t.alcance && m > t.alcance + 0.05 ? `${t.nombre} llega a ${t.alcance} m y ese punto está a ${Math.round(m * 10) / 10} m.` : null;
+}
+
+/** Guarda lo que ha elegido el jugador, si cabe en sus acciones y en su movimiento. Sustituye al plan anterior. */
 export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resumen: string } {
   const p = c.participantes.find((x) => x.esPJ);
   if (!p) return { motivo: "No estás en el combate." };
@@ -100,7 +129,9 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   const ataques = ataquesContraPJ(c);
   const limpio: PlanPJ = { reacciones: [] };
   let gasto = 0;
-  let bloqueos = 0;
+  /** Acciones normales: bloqueos y técnicas. */
+  let acciones = 0;
+  const lanzadas: LanzaPlan[] = [];
   let desde = p.pos;
   // En el orden en que llegan, que es como se resuelven.
   for (const x of ataques) {
@@ -110,11 +141,20 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
       limpio.reacciones.push({ ataque: r.ataque, defensa: "ninguna" });
       continue;
     }
+    if (r.defensa === "tecnica") {
+      if (!r.lanza) return { motivo: `Elige con qué técnica te defiendes de ${x.tecnica.nombre}.` };
+      const mal = motivoNoLanza(c, p, r.lanza, desde);
+      if (mal) return { motivo: mal };
+      acciones += 1;
+      lanzadas.push(r.lanza);
+      limpio.reacciones.push({ ataque: r.ataque, defensa: "tecnica", lanza: r.lanza });
+      continue;
+    }
     const m = motivoSinDefensa(p, r.defensa, x.tecnica);
     if (m) return { motivo: m };
     // Kawamawari no gasta, salvo que elija moverse.
     if (!(r.defensa === "esquiva" && !r.hacia && esquivaEnElSitio(p, x.tecnica))) gasto += 1;
-    if (r.defensa === "bloqueo") bloqueos += 1;
+    if (r.defensa === "bloqueo") acciones += 1;
     const hacia = r.defensa === "esquiva" && r.hacia && desde ? sitio(c, r.hacia) : undefined;
     if (hacia && segundosHasta(c, p, desde!, hacia) > 1) return { motivo: `Al esquivar ${x.tecnica.nombre} te mueves un segundo: ${Math.round(metrosPorSegundo(p) * 10) / 10} m como mucho.` };
     const mal = hacia ? noSale(c, x, desde!, hacia) : null;
@@ -134,14 +174,28 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
       limpio.cuando = plan.cuando === "despues" ? "despues" : "antes";
     }
   }
+  const tira = limpio.mover && limpio.cuando === "antes" ? limpio.mover : desde;
+  for (const t of plan.acciones ?? []) {
+    const mal = motivoNoLanza(c, p, t, tira);
+    if (mal) return { motivo: mal };
+    acciones += 1;
+    lanzadas.push(t);
+  }
+  if (plan.acciones?.length) limpio.acciones = plan.acciones;
+  // Un turno de cooldown (13.1), salvo el Bukijutsu y los golpes que se encadenan.
+  const repetida = lanzadas.find((t, i) => !/^(BUKI|TAIJ)/.test(t.id) && lanzadas.findIndex((y) => y.id === t.id) < i);
+  if (repetida) return { motivo: `${repetida.nombre} tiene un turno de cooldown: solo puedes lanzarla una vez.` };
   const libres = movimientosLibres(p);
   if (gasto > libres) return { motivo: `Eso gasta ${gasto} acciones de movimiento y te quedan ${libres}.` };
-  if (bloqueos > accionesLibres(p)) return { motivo: `Bloquear ${bloqueos} ataques gasta ${bloqueos} acciones y te quedan ${accionesLibres(p)}.` };
+  if (acciones > accionesLibres(p)) return { motivo: `Eso gasta ${acciones} acciones y te quedan ${accionesLibres(p)}.` };
   c.planPJ = limpio;
   return { resumen: describirPlan(c).join(" ") || "Sin reacciones ni movimiento." };
 }
 
 const punto = (p: Punto) => `(${p.x}, ${p.y}${p.z ? `, a ${p.z} m de alto` : ""})`;
+
+const como = (t: LanzaPlan) =>
+  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.objetos?.length ? ` con ${t.objetos.join(", ")}` : ""}${t.hacia ? ` hacia ${t.objetivo ? `${t.objetivo}, en ` : ""}${punto(t.hacia)}` : ""}`;
 
 /** El plan, para el narrador. */
 export function describirPlan(c: Combate): string[] {
@@ -150,10 +204,11 @@ export function describirPlan(c: Combate): string[] {
   const lineas = plan.reacciones.flatMap((r) => {
     const x = (c.pendientes ?? []).find((y) => y.id === r.ataque && !y.resueltoContra.length);
     if (!x) return [];
-    const que = r.defensa === "ninguna" ? "no se defiende" : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
+    const que = r.defensa === "ninguna" ? "no se defiende" : r.defensa === "tecnica" ? `se defiende con ${como(r.lanza!)}` : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
     return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: ${que}.`];
   });
   if (plan.mover) lineas.push(`Se mueve a ${punto(plan.mover)} ${plan.cuando === "despues" ? "al final del turno" : "después de reaccionar y antes de actuar"}.`);
+  plan.acciones?.forEach((t, i) => lineas.push(`Acción ${i + 1}: lanza ${como(t)}.`));
   return lineas;
 }
 

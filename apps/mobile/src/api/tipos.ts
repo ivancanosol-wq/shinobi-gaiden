@@ -72,9 +72,42 @@ export interface MapaPanel {
   tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
 }
 
+/** Una técnica que vas a lanzar y hacia dónde. */
+export interface LanzaPlan {
+  id: string;
+  nombre: string;
+  variante?: string;
+  hacia?: { x: number; y: number; z?: number };
+  /** Si tocaste a alguien en el mapa. */
+  objetivo?: string;
+  objetos?: string[];
+}
+interface FormaDeLanzar {
+  chakra: number;
+  /** De apuntado o con herramientas: se pregunta hacia dónde. */
+  apunta: boolean;
+  alcance?: number;
+  radio?: number;
+}
+export interface TecnicaCombate extends FormaDeLanzar {
+  id: string;
+  nombre: string;
+  arbol: string;
+  herramientas?: true;
+  variantes?: (FormaDeLanzar & { nombre: string })[];
+  motivo?: string;
+}
+/** `GET /combate/opciones`: lo que puedes usar este turno. */
+export interface OpcionesDeTurno {
+  tecnicas: TecnicaCombate[];
+  herramientas: string[];
+}
+
 /** Lo que el jugador elige en las ventanas del turno (motor combate/plan.ts; Ivan, 22-12-2026). */
 export interface PlanTurno {
-  reacciones: { ataque: number; defensa: 'esquiva' | 'bloqueo' | 'ninguna'; hacia?: { x: number; y: number; z?: number } }[];
+  reacciones: { ataque: number; defensa: 'esquiva' | 'bloqueo' | 'tecnica' | 'ninguna'; hacia?: { x: number; y: number; z?: number }; lanza?: LanzaPlan }[];
+  /** Lo que lanzas este turno, en orden. */
+  acciones?: LanzaPlan[];
   mover?: { x: number; y: number; z?: number };
   cuando?: 'antes' | 'despues';
 }

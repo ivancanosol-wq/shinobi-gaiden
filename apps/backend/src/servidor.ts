@@ -13,6 +13,7 @@ import type { DatosSesion } from './datos-sesion.js';
 import { cifrar, descifrar } from './cifrado.js';
 import { ErrorNarrador, type Narrador } from './claude.js';
 import { MODOS, type Datos } from './datos.js';
+import { lanzarDelPlan, opcionesDeTurno, type OpcionesDeTurno } from './tecnicas-combate.js';
 import { calcularEstado, tienePuntosSinRepartir } from './estado.js';
 import { opcionesCreacion } from './creacion.js';
 import { terminarCreacion, type DatosFormulario } from './creacion-final.js';
@@ -504,8 +505,16 @@ export function construirServidor(deps: Dependencias) {
       const { mision } = await deps.sesion.contexto(partida.id);
       const c = (mision?.estado as { combate?: Combate } | undefined)?.combate;
       if (!mision || !c || !Array.isArray(c.participantes)) throw new ErrorConMotivo(409, 'No estás en combate.');
-      return { mision, c };
+      return { mision, c, ficha: partida.ficha };
     };
+
+    /** Técnicas y herramientas que el PJ puede usar este turno, para las ventanas. */
+    privado.get('/combate/opciones', async (req) => {
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      const c = ((await deps.sesion.contexto(partida.id)).mision?.estado as { combate?: Combate } | undefined)?.combate;
+      if (!partida.ficha || !c || !Array.isArray(c.participantes)) throw new ErrorConMotivo(409, 'No estás en combate.');
+      return opcionesDeTurno(partida.ficha, c, deps.rutaDocs);
+    });
 
     /**
      * El jugador mueve a su PJ tocando el mapa del combate (decisión de Ivan, 20-12-2026): sin IA,
@@ -528,8 +537,8 @@ export function construirServidor(deps: Dependencias) {
      * cada ataque y a dónde se mueve. Se guarda y se puede cambiar hasta que envía su mensaje.
      */
     privado.post<{ Body: unknown }>('/combate/plan', async (req) => {
-      const plan = leerPlan(req.body);
-      const { mision, c } = await combateDelJugador(req.jugadorId);
+      const { mision, c, ficha } = await combateDelJugador(req.jugadorId);
+      const plan = leerPlan(req.body, ficha && (await opcionesDeTurno(ficha, c, deps.rutaDocs)));
       const r = planearPJ(c, plan);
       if ('motivo' in r) throw new ErrorConMotivo(400, r.motivo);
       await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
@@ -592,24 +601,40 @@ function leerModo(valor: string): (typeof MODOS)[number] {
 }
 
 /** El plan que manda la app: se comprueba la forma; si cabe en el turno, lo dice el motor. */
-function leerPlan(cuerpo: unknown): PlanPJ {
-  const d = (cuerpo ?? {}) as { reacciones?: unknown; mover?: unknown; cuando?: unknown };
+function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null): PlanPJ {
+  const d = (cuerpo ?? {}) as { reacciones?: unknown; mover?: unknown; cuando?: unknown; acciones?: unknown };
   const punto = (v: unknown) => {
     if (v === undefined || v === null) return undefined;
     const { x, y, z } = v as { x?: unknown; y?: unknown; z?: unknown };
     if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) throw new ErrorConMotivo(400, 'Ese punto del mapa no vale.');
     return { x, y, ...(typeof z === 'number' && Number.isFinite(z) && z > 0 ? { z } : {}) };
   };
+  const lanza = (v: unknown) => {
+    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetivo?: unknown; objetos?: unknown };
+    if (typeof t.id !== 'string' || !opciones) throw new ErrorConMotivo(400, 'Esa técnica no vale.');
+    const hacia = punto(t.hacia);
+    const l = lanzarDelPlan(opciones, {
+      id: t.id,
+      ...(typeof t.variante === 'string' ? { variante: t.variante } : {}),
+      ...(hacia ? { hacia } : {}),
+      ...(typeof t.objetivo === 'string' ? { objetivo: t.objetivo.slice(0, 80) } : {}),
+      ...(Array.isArray(t.objetos) ? { objetos: t.objetos.filter((x): x is string => typeof x === 'string').slice(0, 10) } : {}),
+    });
+    if ('motivo' in l) throw new ErrorConMotivo(400, l.motivo);
+    return l;
+  };
   const lista = Array.isArray(d.reacciones) ? d.reacciones.slice(0, 50) : [];
   const reacciones = lista.map((v) => {
-    const r = (v ?? {}) as { ataque?: unknown; defensa?: unknown; hacia?: unknown };
-    const defensa = (['esquiva', 'bloqueo', 'ninguna'] as const).find((x) => x === r.defensa);
+    const r = (v ?? {}) as { ataque?: unknown; defensa?: unknown; hacia?: unknown; lanza?: unknown };
+    const defensa = (['esquiva', 'bloqueo', 'tecnica', 'ninguna'] as const).find((x) => x === r.defensa);
     if (typeof r.ataque !== 'number' || !defensa) throw new ErrorConMotivo(400, 'Esa reacción no vale.');
+    if (defensa === 'tecnica') return { ataque: r.ataque, defensa, lanza: lanza(r.lanza) };
     const hacia = punto(r.hacia);
     return { ataque: r.ataque, defensa, ...(hacia ? { hacia } : {}) };
   });
   const mover = punto(d.mover);
-  return { reacciones, ...(mover ? { mover, cuando: d.cuando === 'despues' ? ('despues' as const) : ('antes' as const) } : {}) };
+  const acciones = (Array.isArray(d.acciones) ? d.acciones.slice(0, 10) : []).map(lanza);
+  return { reacciones, ...(acciones.length ? { acciones } : {}), ...(mover ? { mover, cuando: d.cuando === 'despues' ? ('despues' as const) : ('antes' as const) } : {}) };
 }
 
 /** Al enviar el mensaje, si no hay ataques a los que reaccionar, el PJ se mueve ya a donde eligió. */

@@ -1,21 +1,23 @@
 import { desnivel } from '@shinobi/motor';
 import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { claves, usePlanTurno, useTurnoEnCurso } from '@/api/consultas';
-import type { MapaPanel, ModoChat, PanelCombate, PlanTurno } from '@/api/tipos';
+import type { LanzaPlan, MapaPanel, ModoChat, PanelCombate, PlanTurno } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import { BotonAtras } from '@/components/boton-atras';
 import { MapaCombate, alcanceDe, rutaHasta, type Punto } from '@/components/mapa-combate';
+import { ElegirTecnica } from '@/components/elegir-tecnica';
+import { Opcion } from '@/components/opcion';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
 
 type Defensa = PlanTurno['reacciones'][number]['defensa'];
-type Reaccion = { defensa: Defensa; hacia?: Punto };
+type Reaccion = { defensa: Defensa; hacia?: Punto; lanza?: LanzaPlan };
 
-const NOMBRE: Record<Defensa, string> = { esquiva: 'Esquivar', bloqueo: 'Bloquear', ninguna: 'No defenderme' };
+const NOMBRE: Record<Defensa, string> = { esquiva: 'Esquivar', bloqueo: 'Bloquear', tecnica: 'Usar una técnica', ninguna: 'No defenderme' };
 
 /** Qué turno es: cambia con el turno y con los ataques que te llegan. */
 const claveDe = (c: PanelCombate) => `${c.turno}:${(c.ataques ?? []).map((a) => a.id).join(',')}`;
@@ -51,10 +53,12 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
   const guardar = usePlanTurno();
   const ataques = combate.ataques ?? [];
   const yo = combate.luchadores.find((l) => l.bando === 'pj');
-  const previas = new Map((combate.plan?.reacciones ?? []).map((r) => [r.ataque, { defensa: r.defensa, ...(r.hacia ? { hacia: r.hacia } : {}) }]));
+  const previas = new Map((combate.plan?.reacciones ?? []).map((r) => [r.ataque, { defensa: r.defensa, ...(r.hacia ? { hacia: r.hacia } : {}), ...(r.lanza ? { lanza: r.lanza } : {}) }]));
   const [paso, setPaso] = useState(0);
   const [reacciones, setReacciones] = useState<Map<number, Reaccion>>(previas);
   const [mover, setMover] = useState<Punto | null>(combate.plan?.mover ?? null);
+  const [lanzas, setLanzas] = useState<LanzaPlan[]>(combate.plan?.acciones ?? []);
+  const [eligiendo, setEligiendo] = useState(false);
   const [cuando, setCuando] = useState<'antes' | 'despues'>(combate.plan?.cuando ?? 'antes');
 
   const libres = yo?.movimiento ? yo.movimiento.max - yo.movimiento.usadas : 3;
@@ -62,29 +66,29 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
   /** Lo que gasta y dónde deja al PJ lo elegido para los ataques anteriores a `n`. */
   const hasta = (n: number) => {
     let gasto = 0;
-    let bloqueos = 0;
+    /** Acciones: bloqueos y técnicas con las que se defiende. */
+    let usadas = 0;
     let sitio: Punto | null = combate.mapa?.tu ?? null;
     for (const a of ataques.slice(0, n)) {
       const r = reacciones.get(a.id);
       if (!r || r.defensa === 'ninguna') continue;
+      if (r.defensa === 'tecnica') {
+        usadas += 1;
+        continue;
+      }
       if (r.defensa !== 'esquiva' || r.hacia || !a.enElSitio) gasto += 1;
-      if (r.defensa === 'bloqueo') bloqueos += 1;
+      if (r.defensa === 'bloqueo') usadas += 1;
       if (r.hacia) sitio = r.hacia;
     }
-    return { gasto, bloqueos, sitio };
+    return { gasto, usadas, sitio };
   };
   /** El mapa con el PJ donde estará y los segundos que puede gastar en ese paso. */
   const mapaEn = (n: number, segundos: number): MapaPanel | null => {
     const m = combate.mapa;
     const { sitio } = hasta(n);
     if (!m?.tu || !sitio) return m ?? null;
-    const { z: _z, ...tu } = m.tu;
-    const alto = sitio.z ? { z: sitio.z } : {};
-    return {
-      ...m,
-      tu: { ...tu, x: sitio.x, y: sitio.y, ...alto, segundos },
-      posiciones: m.posiciones.map((p) => (p.bando === 'pj' ? { ...p, x: sitio.x, y: sitio.y, z: sitio.z } : p)),
-    };
+    const movido = conPJen(m, sitio);
+    return { ...movido, tu: { ...movido.tu!, segundos } };
   };
   /** Cambiar una reacción mueve de sitio lo que viene después: se vuelve a elegir. */
   const elegir = (n: number, r: Reaccion) => {
@@ -95,23 +99,31 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
       return nuevo;
     });
     setMover(null);
+    setLanzas([]);
+  };
+  /** Desde otro sitio se apunta distinto. */
+  const irA = (p: Punto | null) => {
+    setMover(p);
+    if (cuando === 'antes') setLanzas([]);
   };
 
   const ataque = paso >= 1 && paso <= ataques.length ? ataques[paso - 1]! : null;
-  const ultimo = ataques.length + 1;
+  const ultimo = ataques.length + 2;
   const quedan = Math.max(0, libres - hasta(ataque ? paso - 1 : ataques.length).gasto);
-  const quedanAcciones = Math.max(0, acciones - hasta(ataque ? paso - 1 : ataques.length).bloqueos);
+  const quedanAcciones = Math.max(0, acciones - hasta(ataque ? paso - 1 : ataques.length).usadas - (paso === ultimo ? lanzas.length : 0));
   const terminar = () =>
     guardar.mutate(
       {
         reacciones: ataques.flatMap((a) => (reacciones.has(a.id) ? [{ ataque: a.id, ...reacciones.get(a.id)! }] : [])),
         ...(mover ? { mover, cuando } : {}),
+        ...(lanzas.length ? { acciones: lanzas } : {}),
       },
       { onSuccess: onCerrar },
     );
 
-  const titulo = paso === 0 ? (combate.turno === 1 ? 'Empieza el combate' : `Turno ${combate.turno}`) : ataque ? `Ataque ${paso} de ${ataques.length}` : 'Tu movimiento';
+  const titulo = paso === 0 ? (combate.turno === 1 ? 'Empieza el combate' : `Turno ${combate.turno}`) : ataque ? `Ataque ${paso} de ${ataques.length}` : paso === ultimo ? 'Tus acciones' : 'Tu movimiento';
   const mapaMover = mapaEn(ataques.length, quedan);
+  const mapaTiro: MapaPanel | null = mapaMover?.tu && mover && cuando === 'antes' ? conPJen(mapaMover, mover) : mapaMover;
 
   return (
     <Modal visible animationType="slide" onRequestClose={() => (paso ? setPaso(paso - 1) : onCerrar())}>
@@ -143,6 +155,7 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
           ) : ataque ? (
             <PasoAtaque
               key={ataque.id}
+              clave={claveDe(combate)}
               ataque={ataque}
               defensa={combate.defensa}
               quedan={quedan}
@@ -152,20 +165,33 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
               onElegir={(r) => elegir(paso - 1, r)}
               onSeguir={() => setPaso(paso + 1)}
             />
-          ) : (
+          ) : paso < ultimo ? (
             <>
               <Text style={texto.cuerpo}>{motivoSinMover(mapaMover, quedan) ?? `Toca dónde quieres ir, o sigue sin moverte. Llegas a ${metros(mapaMover ? alcanceDe(mapaMover) : 0)} m con lo que te queda.`}</Text>
-              {mapaMover ? <MapaConRuta mapa={mapaMover} destino={mover} onDestino={quedan > 0 ? setMover : undefined} /> : null}
+              {mapaMover ? <MapaConRuta mapa={mapaMover} destino={mover} onDestino={quedan > 0 ? irA : undefined} /> : null}
               {mover ? (
                 <View style={styles.fila}>
-                  <Opcion titulo="Antes de actuar" elegida={cuando === 'antes'} onPress={() => setCuando('antes')} />
-                  <Opcion titulo="Después de actuar" elegida={cuando === 'despues'} onPress={() => setCuando('despues')} />
+                  <Opcion titulo="Antes de actuar" elegida={cuando === 'antes'} onPress={() => { setCuando('antes'); setLanzas([]); }} />
+                  <Opcion titulo="Después de actuar" elegida={cuando === 'despues'} onPress={() => { setCuando('despues'); setLanzas([]); }} />
                 </View>
               ) : null}
-              {mover ? <Boton titulo="No moverme" variante="secundario" onPress={() => setMover(null)} /> : null}
+              {mover ? <Boton titulo="No moverme" variante="secundario" onPress={() => irA(null)} /> : null}
+              <Boton titulo="Seguir" onPress={() => setPaso(ultimo)} />
+            </>
+          ) : eligiendo ? (
+            <ElegirTecnica clave={claveDe(combate)} mapa={mapaTiro} onCancelar={() => setEligiendo(false)} onElegir={(t) => { setLanzas([...lanzas, t]); setEligiendo(false); }} />
+          ) : (
+            <>
+              <Text style={texto.cuerpo}>{lanzas.length ? 'Lo que haces este turno, en orden:' : '¿Qué lanzas este turno? Cada técnica u objeto gasta 1 acción.'}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espacio.s }}>
+              {lanzas.map((t, i) => (
+                <Opcion key={i} titulo={`${i + 1}. ${describir(t)}`} detalle="Toca para quitarla" elegida onPress={() => setLanzas(lanzas.filter((_, j) => j !== i))} />
+              ))}
+              </View>
+              <Boton titulo="Añadir técnica" variante="secundario" bloqueado={quedanAcciones < 1} motivoBloqueo="No te quedan acciones." onPress={() => setEligiendo(true)} />
               {guardar.error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{guardar.error.message}</Text> : null}
               <Text style={texto.suave}>
-                Te quedan {quedanAcciones} acciones: escribe en el chat qué técnicas u objetos usas. Hasta que envíes el mensaje puedes cambiar todo esto.
+                Después cuéntalo en el chat a tu manera; lo que lleve mejoras o un Hide, dilo ahí. Hasta que envíes el mensaje puedes cambiar todo esto.
               </Text>
               <Boton titulo="Listo" cargando={guardar.isPending} onPress={terminar} />
             </>
@@ -175,6 +201,17 @@ export function GuiaTurno({ combate, onCerrar }: { combate: PanelCombate; onCerr
       </View>
     </Modal>
   );
+}
+
+/** El mapa con el PJ en otro sitio. */
+function conPJen(m: MapaPanel, p: Punto): MapaPanel {
+  if (!m.tu) return m;
+  const { z: _z, ...tu } = m.tu;
+  return {
+    ...m,
+    tu: { ...tu, x: p.x, y: p.y, ...(p.z ? { z: p.z } : {}) },
+    posiciones: m.posiciones.map((q) => (q.bando === 'pj' ? { ...q, x: p.x, y: p.y, z: p.z } : q)),
+  };
 }
 
 const metros = (n: number) => Math.round(n * 10) / 10;
@@ -193,7 +230,11 @@ function faltaEsquiva(ataque: NonNullable<PanelCombate['ataques']>[number], desd
   return lejos(desde, hacia) < 0.95 ? 'Tienes que moverte al menos 1 m.' : null;
 }
 
+const describir = (t: LanzaPlan) =>
+  `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.objetos?.length ? ` con ${t.objetos.join(', ')}` : ''}${t.objetivo ? ` a ${t.objetivo}` : t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
+
 function PasoAtaque({
+  clave,
   ataque,
   defensa,
   quedan,
@@ -203,6 +244,7 @@ function PasoAtaque({
   onElegir,
   onSeguir,
 }: {
+  clave: string;
   ataque: NonNullable<PanelCombate['ataques']>[number];
   defensa: PanelCombate['defensa'];
   quedan: number;
@@ -217,8 +259,11 @@ function PasoAtaque({
   const motivos: Record<Defensa, string | null> = {
     esquiva: ataque.sinEsquiva ?? (ataque.enElSitio ? null : sin),
     bloqueo: defensa?.bloqueo ?? sin ?? (acciones < 1 ? 'No te quedan acciones.' : null),
+    tecnica: acciones < 1 ? 'No te quedan acciones.' : null,
     ninguna: null,
   };
+  const [eligiendo, setEligiendo] = useState(false);
+  if (eligiendo) return <ElegirTecnica clave={clave} mapa={mapa} atacante={ataque.de} onCancelar={() => setEligiendo(false)} onElegir={(lanza) => { onElegir({ defensa: 'tecnica', lanza }); setEligiendo(false); }} />;
   // Se esquiva hacia algún sitio, salvo con Kawamawari o si aún no hay mapa.
   const conMapa = !!mapa?.tu && !mapa.tu.motivo;
   const falta = elegida?.defensa === 'esquiva' && conMapa ? faltaEsquiva(ataque, mapa.tu!, elegida.hacia) : null;
@@ -228,18 +273,17 @@ function PasoAtaque({
         {ataque.de} te ataca con {ataque.tecnica}. ¿Qué haces?
       </Text>
       <View style={styles.opciones}>
-      {(['esquiva', 'bloqueo', 'ninguna'] as const).map((d) => (
+      {(['esquiva', 'bloqueo', 'tecnica', 'ninguna'] as const).map((d) => (
         <Opcion
           key={d}
           titulo={NOMBRE[d]}
-          detalle={d === 'ninguna' ? 'Recibes el golpe' : d === 'esquiva' && ataque.enElSitio ? 'Sin gastar (Kawamawari)' : d === 'bloqueo' ? '1 acción y 1 de movimiento' : '1 de movimiento'}
+          detalle={d === 'tecnica' ? (elegida?.lanza ? describir(elegida.lanza) : '1 acción') : d === 'ninguna' ? 'Recibes el golpe' : d === 'esquiva' && ataque.enElSitio ? 'Sin gastar (Kawamawari)' : d === 'bloqueo' ? '1 acción y 1 de movimiento' : '1 de movimiento'}
           motivo={motivos[d]}
           elegida={elegida?.defensa === d}
-          onPress={() => onElegir({ defensa: d })}
+          onPress={() => (d === 'tecnica' ? setEligiendo(true) : onElegir({ defensa: d }))}
         />
       ))}
       </View>
-      <Text style={texto.suave}>¿Prefieres chocar con una técnica tuya? Marca «No defenderme» y escríbelo en el chat: gasta 1 acción.</Text>
       {elegida?.defensa === 'esquiva' && mapa && conMapa && quedan > 0 ? (
         <>
           <Text style={texto.cuerpo}>{ataque.enElSitio ? 'Puedes esquivar sin moverte o, si quieres, gastar 1 de movimiento y tocar hacia dónde vas.' : 'Toca hacia dónde esquivas.'}</Text>
@@ -293,22 +337,6 @@ function Contador({ numero, nombre, alerta }: { numero: number; nombre: string; 
   );
 }
 
-function Opcion({ titulo, detalle, motivo, elegida, onPress }: { titulo: string; detalle?: string; motivo?: string | null; elegida: boolean; onPress: () => void }) {
-  const { paleta, texto } = useTema();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!!motivo}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: elegida, disabled: !!motivo }}
-      style={[styles.opcion, { borderColor: elegida ? paleta.acento : paleta.borde, backgroundColor: elegida ? paleta.superficieAlta : paleta.superficie, opacity: motivo ? 0.55 : 1 }]}
-    >
-      <Text style={[texto.cuerpo, elegida && { fontWeight: '700' }]}>{titulo}</Text>
-      {(motivo ?? detalle) ? <Text style={texto.suave}>{motivo ?? detalle}</Text> : null}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   pantalla: { flex: 1 },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: espacio.m, paddingHorizontal: espacio.l, paddingVertical: espacio.m },
@@ -318,5 +346,4 @@ const styles = StyleSheet.create({
   contador: { flex: 1, alignItems: 'center', padding: espacio.s, borderWidth: 1, borderRadius: radio.s },
   numero: { fontFamily: fuentes.titulo, fontSize: 24 },
   opciones: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.s },
-  opcion: { flexGrow: 1, flexBasis: '45%', padding: espacio.m, borderWidth: 2, borderRadius: radio.s },
 });

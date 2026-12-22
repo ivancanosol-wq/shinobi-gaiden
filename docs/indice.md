@@ -251,7 +251,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 22 de diciembre (motor, trepar y subirse a las cosas):** los obstáculos no se atraviesan: se trepan contando los metros de subida y bajada o se rodean, lo más corto, y uno se queda encima o agarrado a la pared; la altura cuenta en distancias y línea de tiro (normas 13.11).
 
-**Decisión del 22 de diciembre (acciones y ventanas del turno):** 3 acciones por turno y 3 de movimiento aparte, que se gastan en moverse, esquivar y bloquear; bloquear gasta una de cada y chocar, solo 1 acción (normas 13.1); Kawamawari no gasta, salvo contra áreas, donde no vale; la app guía cada turno con ventanas y el motor comprueba lo elegido (normas 13.11 y «Guía: combate»).
+**Decisión del 22 de diciembre (acciones y ventanas del turno):** 3 acciones por turno y 3 de movimiento aparte, que se gastan en moverse, esquivar y bloquear; bloquear gasta una de cada y chocar, solo 1 acción (normas 13.1); Kawamawari no gasta, salvo contra áreas, donde no vale; la app guía cada turno con ventanas (reacciones, movimiento y técnicas, con su dirección en el mapa) y el motor comprueba lo elegido (normas 13.11 y «Guía: combate»).
 
 **Decisión del 19 de diciembre (motor, escenario y posiciones):** al empezar el combate Claude coloca a todos en un plano en metros con el terreno que tiene números (obstáculos, agua, sombras del sol y de los cuerpos, cuevas); moverse, Velocidad/2 metros por segundo, hasta 3 segundos por turno; el motor saca distancias, Rango (Kagemane hasta la sombra del objetivo, Kōrin), cuerpo a cuerpo a 2 metros, espalda, Empuje y vuelo (normas 13.11).
 
