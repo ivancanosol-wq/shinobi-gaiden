@@ -26,10 +26,11 @@ export type { Curacion, HeridasNPC, Secuelas, Tratamiento } from "./combate/desp
 export { MAX_CHAKRA_NATURAL, accionSenjutsu, chakraDisponible, maxNatural, pagarChakra, textoSenjutsu } from "./combate/senjutsu.js";
 export type { AccionSenjutsu } from "./combate/senjutsu.js";
 export { accionesMaximas, cambiarRespiracion, castigoRestriccion, enPie, expulsarInfeccion, gastarAccion, gastarHide, intentarHuir, topeRestriccion } from "./combate/acciones.js";
-export { abrazoDeInvocacion, caparazonDeInvocacion, desinvocar, golpeDeInvocacion, invocar, quienPaga, retirarInvocaciones } from "./combate/invocaciones.js";
+export { abrazoDeInvocacion, caparazonDeInvocacion, desinvocar, golpeDeInvocacion, invocar, quienGasta, quienPaga, reservaPropia, retirarInvocaciones } from "./combate/invocaciones.js";
 export { ENCERRADO, GAMAGUCHI, crearSuelo, motivoEncerrado, romperEncierro, suelosAlFinal } from "./combate/suelos.js";
 export type { Suelo } from "./combate/suelos.js";
 export { BABOSA, IRYO_SURAGGU, KATSUYU_BUNRETSU, curaPorCanal, repartirBabosas } from "./combate/babosas.js";
+export { ABURA_SHOTTO, ACEITE, cargarBolas, golpeDeAceite, motivoAbura, pagarConInvocacion } from "./combate/aceite.js";
 export { VENENO_QUE_ESCALA, cubrirDeVeneno, golpeDeVeneno, otrosVenenos } from "./combate/venenos.js";
 export { atacarClon, crearClones, objetivoClon } from "./combate/clones.js";
 export { SELLO_DE_SANGRE, esSelloDeSangre, golpeDeSangre, motivoSelloDeSangre, sangra } from "./combate/sangre.js";

@@ -17,15 +17,25 @@ import { pagarChakra } from "./senjutsu.js";
 
 export const ID_INVOCACION = (nombre: string) => `INVOCACION:${nombre.toLowerCase()}`;
 
-/** Quien gasta las acciones y el Chakra: el invocador si es una invocación («actúa en el turno del invocador»). */
+/** De quién es: el invocador si es una invocación (bando y quién la maneja). */
 export function quienPaga(c: Combate, p: Participante): Participante {
   return (p.invocador && buscarParticipante(c, p.invocador)) || p;
 }
 
 /**
+ * Quien gasta las acciones y el Chakra (Ivan, 21-12-2026): la invocación normal sale de una técnica
+ * del usuario, así que gasta las acciones y el Chakra del usuario; el jefe tiene su ficha, su
+ * Chakra, sus 3 acciones y su Vida.
+ */
+export const reservaPropia = (p: Participante) => !!p.invocacion?.jefe;
+export function quienGasta(c: Combate, p: Participante): Participante {
+  return reservaPropia(p) ? p : quienPaga(c, p);
+}
+
+/**
  * Invoca: el invocador gasta una acción y el coste de invocación, y paga el
  * mantenimiento cada turno (como una técnica mantenida). Normales con la tabla
- * de su familia; jefes con su ficha (atributos y Vida propios, Chakra del invocador).
+ * de su familia; jefes con su ficha (atributos, Vida, Chakra y acciones propios; Ivan, 21-12-2026).
  */
 export function invocar(
   c: Combate,
@@ -62,9 +72,11 @@ export function invocar(
     coste = datos.coste;
     porTurno = datos.porTurno;
   }
-  // Usa el Chakra del invocador: la invocación no tiene reserva propia.
-  p.chakra = 0;
-  p.chakraMax = 0;
+  // La normal usa el Chakra del invocador; el jefe tiene el suyo, el de su ficha (Ivan, 21-12-2026).
+  if (!p.invocacion.jefe) {
+    p.chakra = 0;
+    p.chakraMax = 0;
+  }
   p.invocador = inv.nombre;
   // Aparece junto a quien la invoca (a 1 m); el narrador la recoloca con escenario si hace falta.
   if (inv.pos) p.pos = { x: inv.pos.x + 1, y: inv.pos.y };
@@ -89,7 +101,7 @@ export function golpeDeInvocacion(c: Combate, nombre: string): { resumen: string
   if (!p.invocacion.golpe?.length) return { motivo: `${p.nombre} lucha con su ficha: sus ataques son sus técnicas (tecnica_npc).` };
   const inm = motivoInmovilizado(p);
   if (inm) return { motivo: inm };
-  const m = gastarAccion(quienPaga(c, p));
+  const m = gastarAccion(quienGasta(c, p));
   if (m) return { motivo: m };
   p.ultima = { id: `GOLPE:${p.invocacion.familia}`, nombre: `Golpe de ${p.nombre}`, naturaleza: "Taijutsu", nivel: 1, efectos: p.invocacion.golpe.map((e) => ({ ...e })) };
   const txt = p.invocacion.golpe.map((e) => `${e.valor} ${e.tipo}`).join(", ");
@@ -100,7 +112,7 @@ export function golpeDeInvocacion(c: Combate, nombre: string): { resumen: string
 export function caparazonDeInvocacion(c: Combate, nombre: string): { resumen: string } | { motivo: string } {
   const p = buscarParticipante(c, nombre);
   if (!p?.invocacion?.caparazon) return { motivo: `«${nombre}» no tiene caparazón.` };
-  const m = gastarAccion(quienPaga(c, p));
+  const m = gastarAccion(quienGasta(c, p));
   if (m) return { motivo: m };
   p.escudo = (p.escudo ?? 0) + p.invocacion.caparazon;
   return { resumen: `${p.nombre} se mete en su caparazón: Resistencia ${p.escudo}.` };
@@ -119,7 +131,7 @@ export function abrazoDeInvocacion(c: Combate, nombre: string): { resumen: strin
   const inm = motivoInmovilizado(p);
   if (inm) return { motivo: inm };
   if (c.participantes.some((x) => abrazoDe(x)?.tecnica === p.nombre)) return { motivo: `${p.nombre} ya tiene a alguien atrapado en su Abrazo.` };
-  const m = gastarAccion(quienPaga(c, p));
+  const m = gastarAccion(quienGasta(c, p));
   if (m) return { motivo: m };
   const mordisco = atributosEnCombate(p).CCK;
   p.ultima = { id: `ABRAZO:${p.nombre}`, nombre: `Abrazo de ${p.nombre}`, naturaleza: "Taijutsu", nivel: 1, efectos: [{ valor: mordisco, tipo: "de Daño" }, { valor: 1, tipo: "de Abrazo" }] };

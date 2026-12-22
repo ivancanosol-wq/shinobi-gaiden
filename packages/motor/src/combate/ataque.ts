@@ -16,6 +16,7 @@ import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } f
 import { finDeTurno } from "./turno.js";
 import { golpeDeSangre, sangra } from "./sangre.js";
 import { golpeDeVeneno } from "./venenos.js";
+import { golpeDeAceite } from "./aceite.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { babosaPara } from "./babosas.js";
 import { atacarClon, objetivoClon } from "./clones.js";
@@ -250,7 +251,7 @@ export function estaInconsciente(p: Participante): boolean {
   const c = p.cuerpoActual;
   // Las invocaciones no tienen Chakra propio (usan el del invocador).
   if (p.efectos.some((e) => e.nombre === "Asfixia" || e.nombre === "Inconsciencia")) return true;
-  return p.vida <= 0 || (p.chakra <= 0 && !p.invocador) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
+  return p.vida <= 0 || (p.chakra <= 0 && (!p.invocador || !!p.invocacion?.jefe)) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
 }
 
 /** Resta Vida. Con la Bendición de Miko Okage no baja de 1 (Ivan, 17-12-2026), salvo que ya estuviera a 0. */
@@ -564,7 +565,9 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const sangre = golpeDeSangre(c, atq, obj, r, sangraba);
   // Hyaku-Biki No Doku Kumo (INAR201E): el veneno de las armas escala con los otros venenos.
   const veneno = golpeDeVeneno(c, atq, obj, t, r);
-  const extra = [muertos, sangre, veneno].filter(Boolean).join(" ");
+  // Abura Shotto (INSA001R): la bola se pega; un Katon las hace estallar.
+  const aceite = golpeDeAceite(c, obj, t, r);
+  const extra = [muertos, sangre, veneno, aceite].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }

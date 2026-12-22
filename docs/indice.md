@@ -266,6 +266,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 21 de diciembre (lugares):** Estadio del examen (en cualquier aldea) y Llanura (fuera) en lore 8.7, aprobados por Ivan.
 
 **Decisión del 21 de diciembre (babosas de Katsuyu):** por el motor (normas 20): una babosa por aliado que para daño; Iryō Suraggu cura por ellas, dividida (mínimo 4).
+**Decisión del 21 de diciembre (invocaciones):** el jefe tiene su Vida, su Chakra y sus 3 acciones; la normal gasta las del invocador (normas 20).
+**Decisión del 21 de diciembre (Abura Shotto):** por el motor (normas 20): 35 por bola; se pegan y estallan con cualquier Katon.
 **Decisión del 21 de diciembre (Dankai-1: Ganbari):** por el motor (normas 20): resta a cada golpe de arma o sello explosivo, no a jutsus.
 **Decisión del 21 de diciembre (Ōkami No Mamori):** por el motor (normas 20): resta [CCK/2] al primer golpe de cada turno mientras se mantiene.
 **Decisión del 21 de diciembre (Hyaku-Biki No Doku Kumo):** por el motor (normas 20): cubre lo que toca, 55 por arma; por cada otro veneno del golpeado, hasta 3, Daño por Turno y −Velocidad.

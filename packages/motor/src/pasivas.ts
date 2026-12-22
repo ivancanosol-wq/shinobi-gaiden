@@ -31,6 +31,8 @@ export function leerCosteTecnica(texto: string): CosteTecnica {
   const porTurno = /(\d+)\s*(?:puntos\s+)?(?:de\s+chakra\s+)?por\s+turno/i.exec(t);
   // Activación: «N de Chakra» que no va seguido de «por …» (por turno, por clon…).
   let activacion: number | null = null;
+  // «N de Chakra del usuario y M de la invocación por X»: todo va por unidad (unidades.ts).
+  if (!/de\s+chakra\s+del\s+usuario\s+y\s+\d+\s+de\s+la\s+invocaci[oó]n\s+por/i.test(t))
   for (const m of t.matchAll(/(\d+)\s+de\s+chakra(?!\s+(?:natural|por\b))/gi)) {
     activacion = Number(m[1]);
     break;

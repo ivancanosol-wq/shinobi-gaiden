@@ -4,6 +4,7 @@ import { prepararSelloDeSangre } from "./sangre.js";
 import { crearSuelo } from "./suelos.js";
 import { repartirBabosas } from "./babosas.js";
 import { cubrirDeVeneno } from "./venenos.js";
+import { cargarBolas } from "./aceite.js";
 import { crearClones } from "./clones.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -241,6 +242,7 @@ export function registrarTecnica(
     ...crearSuelo(opciones.combate, p, t),
     ...repartirBabosas(opciones.combate, p, t, opciones.aliados),
     ...cubrirDeVeneno(opciones.combate, p, t, opciones.aliados),
+    ...cargarBolas(t),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).

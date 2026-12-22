@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { calcularVida, modificador } from "./atributos.js";
-import { empezarCombate, finDeTurno, buscarParticipante, golpeDeInvocacion, abrazoDeInvocacion, resistir, liberar, estaInconsciente, motivoInmovilizado, invocar, desinvocar, registrarTecnica, resolverAtaque, caparazonDeInvocacion, retirarInvocaciones, delBandoPJ } from "./combate.js";
+import { empezarCombate, finDeTurno, buscarParticipante, golpeDeInvocacion, abrazoDeInvocacion, resistir, liberar, estaInconsciente, motivoInmovilizado, invocar, desinvocar, registrarTecnica, resolverAtaque, caparazonDeInvocacion, retirarInvocaciones, delBandoPJ, quienGasta } from "./combate.js";
 import { bonoDeMejora, buscarFamilia, calcularInvocacion, fichasDeJefes, leerFamilias, motivoTecnicaDeInvocacion, sumarBonos, tamanoQueDesbloquea } from "./invocaciones.js";
 
 const doc = (f: string) => readFileSync(new URL(`../../../docs/${f}`, import.meta.url), "utf8");
@@ -128,6 +128,9 @@ describe("invocaciones (tecnicas-invocaciones.md)", () => {
     const f = buscarParticipante(c, "Fukasaku")!;
     expect(f.vidaMax).toBe(661);
     expect(f.atributos.CCK).toBe(100);
+    // Ivan (21-12-2026): el jefe tiene su Chakra y sus acciones; la normal, las del invocador.
+    expect(f.chakraMax).toBeGreaterThan(0);
+    expect(quienGasta(c, f)).toBe(f);
     expect(golpeDeInvocacion(c, "Fukasaku")).toHaveProperty("motivo");
     const puede = (t: object, j = fuk, d = f.invocacion!) => motivoTecnicaDeInvocacion(d, { id: "X001R", nombre: "X", documento: "", ...t }, j);
     expect(puede({ documento: "elemento-suiton.md", rama: 1, mejoras: ["cualquiera"] })).toBeNull();

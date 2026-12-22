@@ -36,6 +36,9 @@ import {
   costePorUnidad,
   nombreDeUnidad,
   MAXIMO_DE_LA_TECNICA,
+  extraPorUso,
+  motivoAbura,
+  pagarConInvocacion,
   porUnidades,
   maximoDeUnidades,
   maximoPorNivel,
@@ -45,6 +48,7 @@ import {
   repartirDaño,
   motivoTecnicaDeInvocacion,
   quienPaga,
+  quienGasta,
   declaradaIgnoraCooldown,
   dañoDe,
   efectosDe,
@@ -197,6 +201,9 @@ function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzad
 const DESCRIPCION_ALIADOS =
   'Solo técnicas que dan Daño o mejoras a otros («de Daño de Aliados», «Velocidad y Destreza de Aliados», «en las próximas 3 Ofensivas», la jalea «Daño Cuerpo a Cuerpo»): a quién llega (nombres del combate, él incluido si le toca). Si no lo pasas, a todo su bando, con sus invocaciones (la jalea, solo a él). Hyaku-Biki No Doku Kumo: quienes llevan lo que toca (armas, garras, su invocación; si no, las suyas), con `cantidad` = armas cubiertas.';
 
+/** «cantidad» de una técnica (1 si no la dice). */
+const cantidadDe = (v: unknown) => (typeof v === 'number' && v >= 1 ? Math.floor(v) : 1);
+
 /** Nombres de `aliados` → luchadores del combate (patrón 12 del motor). */
 function aliadosDe(combate: Combate | null, v: unknown): Participante[] | undefined {
   if (v === undefined || v === null) return undefined;
@@ -255,7 +262,7 @@ function aplicarCantidad(
   const cada = costePorUnidad(t.datos.coste.texto);
   if (cada) {
     const nombre = nombreDeUnidad(t.datos.coste.texto)!;
-    const tope = MAXIMO_DE_LA_TECNICA[t.tecnica.id];
+    const tope = MAXIMO_DE_LA_TECNICA[t.tecnica.id] ? MAXIMO_DE_LA_TECNICA[t.tecnica.id]! + extraPorUso(uso.efectos) : undefined;
     if (tope && cantidad > tope) throw new ErrorHerramienta(`Como mucho ${tope} a la vez (texto de la técnica).`);
     uso.chakra += cada * cantidad;
     if (esRepartido(t.efecto)) {
@@ -732,7 +739,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -787,16 +794,21 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual - uso.chakra));
       let avisoT: string | null = null;
       let espT: string[] = [];
+      let espReparto: string | null = null;
       let gratis: string | null = null;
       if (combate && yo) {
         avisoT = accionEnCombate(yo, t.tecnica.id, reaccionDe(e), uso.nivel, false, yo, t.datos.naturaleza);
         // Especialidades del PJ que dejan la técnica sin coste (Senju: el sello pasa a ser pasivo).
         gratis = gratisPorEspecialidad(yo, t.tecnica.id);
         if (gratis) uso.chakra = 0;
-        pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
+        // Abura Shotto con un jefe (Ivan, 21-12-2026): la parte «de la invocación» la paga el jefe.
+        const repartoT = pagarConInvocacion(combate!, yo, t.datos.coste.texto, cantidadDe((e as { cantidad?: unknown })?.cantidad), uso.chakra);
+        if (!repartoT) pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
+        else espReparto = repartoT;
         nuevoChakra = yo.chakra;
         espT = registrarTecnica(yo, lanzada(t, { ...uso, mejoraDaño: mejoraT, arma: armasPJ?.modo, clava: armasPJ?.clava, explosivo: armasPJ?.explosivo }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
         if (TAI_ATARI.test(t.efecto)) espT = [...espT, cargarTaiAtari(yo, t.tecnica.id, t.tecnica.nombre)];
+        if (espReparto) espT = [...espT, espReparto];
         despuesDeDeclarar(ctx, combate, yo, reaccionDe(e));
         if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         if (pildora) espT = [...espT, ...tomarPildora(yo, String((e as { variante?: unknown }).variante), espPildora)];
@@ -924,7 +936,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (conN.length && !p) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       // Invocaciones (Ivan, 14 y 16-12-2026): sus técnicas van ligadas a su ficha. Los jefes,
       // las ramas, especialidades y técnicas propias de ella y los Senpō de su familia; las normales, las de su árbol de invocación que tenga su invocador.
-      const pagador = combate && p ? quienPaga(combate, p) : p;
+      const pagador = combate && p ? quienGasta(combate, p) : p;
       if (p?.invocacion) {
         const jefe = p.invocacion.jefe ? await fichaDeJefe(ctx.rutaDocs, p.invocacion.jefe) : undefined;
         const mal = motivoTecnicaDeInvocacion(
@@ -947,7 +959,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre);
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id);
         if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
@@ -992,15 +1004,19 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (soloDefP) throw new ErrorHerramienta(soloDefP);
       let avisoP: string | null = null;
       let espP: string[] = [];
+      let espRepartoN: string | null = null;
       let gratisP: string | null = null;
       if (combate && p) {
         avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false, pagador!, t.datos.naturaleza);
         // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
         if (gratisP) uso.chakra = 0;
-        pagarChakra(pagador!, uso.chakra); // la invocación gasta el Chakra de su invocador
+        const repartoP = pagarConInvocacion(combate!, p, t.datos.coste.texto, cantidadDe(d.cantidad), uso.chakra);
+        if (!repartoP) pagarChakra(pagador!, uso.chakra); // la normal gasta el Chakra de su invocador; el jefe, el suyo
+        else espRepartoN = repartoP;
         espP = registrarTecnica(p, lanzada(t, { ...uso, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo }, atributosEnCombate(p)), { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
         if (TAI_ATARI.test(t.efecto)) espP = [...espP, cargarTaiAtari(p, t.tecnica.id, t.tecnica.nombre)];
+        if (espRepartoN) espP = [...espP, espRepartoN];
         despuesDeDeclarar(ctx, combate, p, reaccionDe(d));
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
         await guardarCombate(ctx, combate);

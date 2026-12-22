@@ -386,7 +386,8 @@ describe('herramientas del narrador', () => {
     await expect(h('tecnica_npc').ejecutar({ npc: 'Fukasaku', id: 'SPLO003R', mejoras: [] })).rejects.toThrow(/Senpō de Gama/);
     await expect(h('usar_tecnica').ejecutar({ id: 'INGA101E', mejoras: [], modo: 'activar', extra: 0, motivo: 'x' })).rejects.toThrow(/herramienta invocacion/);
     const s = (await h('tecnica_npc').ejecutar({ npc: 'Fukasaku', id: 'SUIT001R', mejoras: [] })) as { efectos: string[]; chakra: string };
-    expect(s.chakra).toContain('(de Hinoka)');
+    // Ivan (21-12-2026): el jefe gasta su propio Chakra.
+    expect(s.chakra).not.toContain('(de Hinoka)');
     expect((await h('invocacion').ejecutar({ accion: 'desinvocar', nombre: 'Gamakichi' })) as { resumen: string }).toHaveProperty('resumen');
   });
 
