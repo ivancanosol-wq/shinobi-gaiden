@@ -45,7 +45,9 @@ import {
   aplicarHeridasNPC,
   intentarHuir,
   liberar,
+  motivoLiberarse,
   reduccionDeteccion,
+  motivoNoLoVe,
   reduccionVision,
   desactivarTecnica,
   cambiarRespiracion,
@@ -215,7 +217,7 @@ export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Prom
  */
 
 const MOMENTOS = ['dia', 'noche', 'amanecer', 'anochecer', 'sin_cielo'];
-const MEDIOS = ['al_aire', 'bajo_el_agua', 'niebla', 'humo'];
+const MEDIOS = ['al_aire', 'bajo_el_agua', 'niebla', 'humo', 'lluvia', 'nieve'];
 const SIN_ESCENARIO = 'Falta el escenario: coloca a todos con «escenario» (posiciones y terreno) antes de resolver.';
 const esquema = (props: Record<string, object>, requeridos = Object.keys(props)) => ({
   type: 'object' as const,
@@ -291,9 +293,11 @@ function escenaDe(e: unknown): Escena | null {
   const m = typeof d.momento === 'string' && MOMENTOS.includes(d.momento) ? (d.momento as MomentoEscena) : undefined;
   const medio = typeof d.medio === 'string' && MEDIOS.includes(d.medio) ? d.medio : undefined;
   const agua = medio ? medio === 'bajo_el_agua' : undefined;
-  const niebla = medio === 'niebla' || medio === 'humo' ? medio : medio ? null : undefined;
-  if (m === undefined && agua === undefined && niebla === undefined) return null;
-  return { ...(m ? { momento: m } : {}), ...(agua !== undefined ? { bajoElAgua: agua } : {}), ...(niebla !== undefined ? { niebla } : {}) };
+  const niebla = medio === 'niebla' || medio === 'humo' ? medio : medio && medio !== 'lluvia' && medio !== 'nieve' ? null : undefined;
+  // Lluvia o nieve: el terreno queda húmedo (Yukigakure; Ivan, 22-12-2026). Pueden coincidir con la niebla: solo «al_aire» lo quita todo.
+  const clima = medio === 'lluvia' || medio === 'nieve' ? medio : medio === 'al_aire' ? null : undefined;
+  if (m === undefined && medio === undefined) return null;
+  return { ...(m ? { momento: m } : {}), ...(agua !== undefined ? { bajoElAgua: agua } : {}), ...(niebla !== undefined ? { niebla } : {}), ...(clima !== undefined ? { clima } : {}) };
 }
 
 export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
@@ -301,7 +305,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza; un 20 es crítico y da a quien lo saca una acción más en el primer turno. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc. momento (dia, noche, amanecer, anochecer, o sin_cielo si no se ve el cielo, como bajo tierra) y medio (al_aire, bajo_el_agua, o niebla o humo si hay niebla o humo denso en el campo) son la escena: el motor aplica los bonos que dependen de ella (Hiru y Yoru de los Shoku, Hoshigaki bajo el agua). De noche se ve peor (Reducción de Visión 5) y en niebla o humo denso, mucho peor (10), salvo con un dōjutsu activo que vea a través. Si la escena cambia, pásala en cambiar_escena. emboscada: solo si un bando espera oculto a que llegue el otro («rivales» si emboscan al PJ, «pj» si es él quien embosca): no se tira iniciativa; quien llega tira Sigilo contra el oculto y, si lo descubre, empieza su bando; si no, empiezan los ocultos y su primer golpe es inadvertido (Ivan, 19-12-2026). Justo después, el escenario (escenario).',
+        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza; un 20 es crítico y da a quien lo saca una acción más en el primer turno. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc. momento (dia, noche, amanecer, anochecer, o sin_cielo si no se ve el cielo, como bajo tierra) y medio (al_aire, bajo_el_agua, niebla o humo si hay niebla o humo denso en el campo, o lluvia o nieve si llueve o nieva) son la escena: el motor aplica los bonos que dependen de ella (Hiru y Yoru de los Shoku, Hoshigaki bajo el agua, el Control de Nieve de Yukigakure con lluvia o nieve). De noche se ve peor (Reducción de Visión 5) y en niebla o humo denso, mucho peor (10), salvo con un dōjutsu activo que vea a través. Si la escena cambia, pásala en cambiar_escena. emboscada: solo si un bando espera oculto a que llegue el otro («rivales» si emboscan al PJ, «pj» si es él quien embosca): no se tira iniciativa; quien llega tira Sigilo contra el oculto y, si lo descubre, empieza su bando; si no, empiezan los ocultos y su primer golpe es inadvertido (Ivan, 19-12-2026). Justo después, el escenario (escenario).',
       input_schema: esquema({
         rivales: {
           type: 'array',
@@ -455,7 +459,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta el ataque pendiente del atacante (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces; Hachi Hebi, «INSE201E:3» manda 3 serpientes a este objetivo; Yamata, «INSE203E:embestida» o «:mordisco»). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»; una serpiente de Hachi Hebi, «serpiente de X»; un murciélago de Yogyuu, «murciélago de X»): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; con el Sharingan activo el motor no deja (distingue los clones). Lo demás, en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver (un proyectil que cubre un sitio vacío no se resuelve hasta que alguien pase por ahí), y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes; si esquiva un NPC, hacia: el punto «x, y» al que se aparta, de 1 metro a Velocidad/2, según lo que él ve; si por ahí pasa otro ataque, tendrá que reaccionar también a ese), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
+        'Enfrenta el ataque pendiente del atacante (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces; Hachi Hebi, «INSE201E:3» manda 3 serpientes a este objetivo; Yamata, «INSE203E:embestida» o «:mordisco»). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»; una serpiente de Hachi Hebi, «serpiente de X»; un murciélago de Yogyuu, «murciélago de X»; lo que retiene a un apresado que se puede romper desde fuera, «presa de X»): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; con el Sharingan activo el motor no deja (distingue los clones). Lo demás, en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver (un proyectil que cubre un sitio vacío no se resuelve hasta que alguien pase por ahí), y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes; si esquiva un NPC, hacia: el punto «x, y» al que se aparta, de 1 metro a Velocidad/2, según lo que él ve; si por ahí pasa otro ataque, tendrá que reaccionar también a ese), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
       input_schema: esquema(
         {
           atacante: { type: 'string' },
@@ -594,6 +598,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const liberandose = d.liberandose === true;
       // Normas 13.8: liberarse cuesta una de las 3 acciones.
       if (liberandose) {
+        const no = motivoLiberarse(a, o);
+        if (no) throw new ErrorHerramienta(no);
         const m = gastarAccion(o);
         if (m) throw new ErrorHerramienta(m);
       }
@@ -635,7 +641,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const DEF = { control_fisico: 'FUE', control_mental: 'DES', ilusion: 'CCK' } as const;
       return {
         ...r,
-        comparan: `${r.conSuTecnica ? `La comparativa de ${a.ultima!.nombre}` : NOMBRE[atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
+        comparan: `${r.conSuTecnica ? `La comparativa de ${a.ultima!.nombre}` : NOMBRE[r.con?.atacante ?? atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[r.con?.defensor ?? atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
         resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
         ...(reflejo ? { reflejo } : {}),
         ...(ilusion ? { ilusion } : {}),
@@ -700,6 +706,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Byakugan: si falla, gasta sus puntos de visión en búsquedas adicionales (una por punto y turno).
       const extra = c && !r.detectada ? busquedaExtra(participante(c, d.buscador, 'buscador'), c.turno, r.oculto, r.sigiloBusca) : null;
       if (extra?.detectada) r.detectada = true;
+      // La bruma de los Otenki: a quien no alcanza a ver, no le descubre (clima.ts; Ivan, 22-12-2026).
+      const bruma = c ? motivoNoLoVe(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : null;
+      if (bruma) r.detectada = false;
       // Si pasa inadvertido, el buscador tiene la diferencia menos de Esquiva contra su siguiente golpe (Ivan, 18-12-2026).
       if (c && !r.detectada) marcarSorpresa(c, oculto.nombre, busca.nombre, r.oculto - r.busca);
       // Lo único que no se narra de un rival: lo que hace con Hide y no se le ve (Ivan, 22-12-2026).
@@ -711,6 +720,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo}${porPosicion.notas.length ? ` (${porPosicion.notas.join('; ')})` : ''}${r.criticoOculto ? ' + 5 (¡crítico!)' : ''} = ${r.oculto}`,
         buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión)` : ''}${r.criticoBusca ? ' + 5 (¡crítico!)' : ''} = ${r.busca}`,
         ...(extra?.dados.length ? { byakugan: `${busca.nombre} gasta ${extra.dados.length} punto${extra.dados.length > 1 ? 's' : ''} de visión en buscar otra vez: ${extra.dados.map((x) => totalSigilo(x, r.sigiloBusca)).join(', ')}${extra.detectada ? ' (le encuentra)' : ''}.` } : {}),
+        ...(bruma ? { bruma } : {}),
         resultado: r.detectada ? 'Detectada' : 'Indetectable',
         ...(callar
           ? { narrar: `${busca.nombre} no lo ve: no lo cuentes ni lo insinúes hasta que se resuelva. Lo demás que haga ${oculto.nombre}, sí.` }
@@ -777,7 +787,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'cambiar_escena',
       description:
-        'La escena del combate cambia (amanece, anochece, entran o salen del agua, se levanta o se disipa la niebla o el humo): pasa solo lo que cambia. El motor aplica desde ese momento las pasivas que dependen de la escena (14). Antes iba en fin_de_turno; ahora el turno lo cierra el motor solo (Ivan, 18-12-2026). Voluntad de Fuego (Sarutobi, Hi No Ishi): llámala justo después de empezar_combate si hay un Sarutobi o alguien con su Keishō, y cuando cambie. konoha: quiénes luchan en defensa de Konoha o en una misión de guerra por Konoha; protegen: quiénes, además, protegen algo; keisho: los aliados a los que un Sarutobi con Hi No Ishi No Keishō extiende su Voluntad de Fuego (Genin 1, Chūnin 2, Jōnin 3; Tokubetsu Jōnin y ANBU, todo su escuadrón; el del Kage lo narras tú). Cada lista sustituye a la anterior; [] la vacía. El motor suma el Daño y resta a cada golpe recibido.',
+        'La escena del combate cambia (amanece, anochece, entran o salen del agua, se levanta o se disipa la niebla o el humo, empieza o para de llover o nevar): pasa solo lo que cambia. El motor aplica desde ese momento las pasivas que dependen de la escena (14). Antes iba en fin_de_turno; ahora el turno lo cierra el motor solo (Ivan, 18-12-2026). Voluntad de Fuego (Sarutobi, Hi No Ishi): llámala justo después de empezar_combate si hay un Sarutobi o alguien con su Keishō, y cuando cambie. konoha: quiénes luchan en defensa de Konoha o en una misión de guerra por Konoha; protegen: quiénes, además, protegen algo; keisho: los aliados a los que un Sarutobi con Hi No Ishi No Keishō extiende su Voluntad de Fuego (Genin 1, Chūnin 2, Jōnin 3; Tokubetsu Jōnin y ANBU, todo su escuadrón; el del Kage lo narras tú). Cada lista sustituye a la anterior; [] la vacía. El motor suma el Daño y resta a cada golpe recibido.',
       input_schema: esquema(
         {
           momento: { type: 'string', enum: MOMENTOS },

@@ -10,7 +10,9 @@ import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocac
 import { quitarEfecto } from "./ataque.js";
 import { type Aura, type Combate, type EfectoActivo, type Escena, type MomentoEscena, type Participante, type TecnicaLanzada, type Visibilidad } from "./base.js";
 import { BONOS, DURACION_BONO, atributosEnCombate, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, tipoNoDaño, valorDe } from "./preparar.js";
+import { ajustarNieve } from "./hielo.js";
 import { elementoLanzada, modoArmaDe } from "./resistencias.js";
+import { nieblaExtrema } from "./clima.js";
 import { desactivarMantenida, formulaDe, visionDeEscena } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
 // ---------------------------------------------------------------------------
@@ -118,7 +120,7 @@ export function usarRecursos(p: Participante, t: TecnicaLanzada, mantiene: boole
  *   Suiton, Taijutsu y armas empuñadas; con Same No Yūgō (HOSH102E) y el Samehada No Hifu
  *   (HOSH001R) mantenido, el doble.
  */
-export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B", "SARU101B"];
+export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B", "SARU101B", "HYOT101B", "DOKA101B"];
 export function prepararEscena(p: Participante, bases: { id: string; efectos: EfectoCalculado[] }[]): void {
   const de = bases.filter((x) => PASIVAS_DE_ESCENA.includes(x.id));
   // Kemukan (IBUR101B): el Iburi ve a través del humo.
@@ -133,8 +135,10 @@ export const NOMBRE_MOMENTO: Record<MomentoEscena, string> = { dia: "de día", n
 
 /** Cambia la escena y rehace lo que depende de ella. */
 export function cambiarEscena(c: Combate, escena: Escena): string[] {
+  // Si deja de llover o nevar, el suelo sigue húmedo.
+  if (c.escena?.clima && escena.clima === null) c.mojado = true;
   c.escena = { ...c.escena, ...escena };
-  const avisos = [`Escena: ${[c.escena.momento ? NOMBRE_MOMENTO[c.escena.momento] : null, c.escena.bajoElAgua ? "bajo el agua" : null, c.escena.niebla ? `con ${c.escena.niebla} denso${c.escena.niebla === "niebla" ? "a" : ""}` : null].filter(Boolean).join(", ") || "sin marcar"}.`];
+  const avisos = [`Escena: ${[c.escena.momento ? NOMBRE_MOMENTO[c.escena.momento] : null, c.escena.bajoElAgua ? "bajo el agua" : null, c.escena.niebla ? `con ${c.escena.niebla} denso${c.escena.niebla === "niebla" ? "a" : ""}` : null, c.escena.clima ? `con ${c.escena.clima}` : null].filter(Boolean).join(", ") || "sin marcar"}.`];
   for (const p of c.participantes) avisos.push(...ajustarEscena(c, p));
   const vision = c.participantes.filter((p) => visionDeEscena(p) > 0).map((p) => `${p.nombre} ${visionDeEscena(p)}`);
   if (vision.length) avisos.push(`Reducción de Visión por la escena (Esquiva y búsqueda): ${vision.join(", ")}.`);
@@ -153,6 +157,7 @@ export function ajustarEscena(c: Combate, p: Participante): string[] {
   const astros = aurasSobre(c, p);
   const sol = astros.some((a) => a.hiru > 0);
   if (c.escena?.niebla && !(astros.length && c.escena.niebla === "niebla")) v.add(c.escena.niebla);
+  if (nieblaExtrema(c)) v.add("niebla_extrema");
   for (const n of c.nubes ?? []) {
     const de = buscarParticipante(c, n.de);
     if (n.libraBando && de && delBandoPJ(c, de) === delBandoPJ(c, p)) continue;
@@ -163,6 +168,7 @@ export function ajustarEscena(c: Combate, p: Participante): string[] {
   else delete p.visionEscena;
   avisos.push(...ajustarVoluntad(c, p));
   if (!p.deEscena) return avisos;
+  avisos.push(...ajustarNieve(c, p));
   const previa = p.efectos.find((e) => e.nombre === "Escena");
   const hosh = p.deEscena.find((x) => x.id === "HOSH101B");
   const vel = hosh && bajoElAguaDe(c, p) ? (hosh.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0) * dobleTiburon(p) : 0;

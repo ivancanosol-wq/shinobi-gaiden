@@ -38,6 +38,7 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros.
  */
+import { alcanceDeGoma } from "./materiales.js";
 import { repartoAlAtravesar } from "./aldea.js";
 import type { EfectoCalculado } from "../pasivas.js";
 import type { Combate, MomentoEscena, Participante, TecnicaLanzada } from "./base.js";
@@ -49,6 +50,7 @@ import { motivoInmovilizado, abrazoDe, buscarParticipante, delBandoPJ, normal, v
 import { ajustarEscena } from "./medidores.js";
 import { movimientosLibres } from "./plan.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
+import { motivoHuracan } from "./clima.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
@@ -115,7 +117,7 @@ const SOL: Record<DireccionSol, Punto> = { norte: { x: 0, y: 1 }, sur: { x: 0, y
 const anchoDe = (e: ElementoMapa) => (e.ancho !== undefined || e.largo !== undefined ? Math.max(e.ancho ?? 1, e.largo ?? 1) / 2 : (e.radio ?? 0.5));
 
 export const enCueva = (c: Combate, p: Punto | undefined): boolean => !!p && (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p, e));
-export const enAgua = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && (c.mapa?.elementos ?? []).some((e) => e.tipo === "agua" && dentroDe(p, e));
+export const enAgua = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && (((c.inundado ?? 0) >= 1 && !enCueva(c, p)) || (c.mapa?.elementos ?? []).some((e) => e.tipo === "agua" && dentroDe(p, e)));
 
 /** Altura de un cuerpo si Claude no dice otra (decisión mía). */
 export const ALTURA_CUERPO = 1.7;
@@ -355,7 +357,7 @@ export function mover(
   const p = buscarParticipante(c, nombre);
   if (!p) return { motivo: `«${nombre}» no está en el combate.` };
   if (!p.pos) return { motivo: `${p.nombre} no está colocado: primero escenario.` };
-  const quieto = motivoNoSeMueve(p);
+  const quieto = motivoNoSeMueve(p) ?? motivoHuracan(c, p);
   if (quieto) return { motivo: quieto };
   const seg = Math.floor(datos.segundos);
   const libres = movimientosLibres(p);
@@ -400,6 +402,7 @@ export function mover(
   const aPJ = pj?.pos && pj !== p ? ` (a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre})` : "";
   // Tentai Kage va con quien la lanza: al moverse alguien, cambia quién queda dentro.
   if (c.auras?.length) for (const q of c.participantes) ajustarEscena(c, q);
+  else if (p.deEscena) ajustarEscena(c, p);
   // Trampas de rivales que pisa (trampas.ts).
   const saltos = pisarTrampas(c, p, desde, rng);
   // Proyectiles y franjas que cruza por el camino (Ivan, 22-12-2026).
@@ -680,7 +683,8 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   const max = t.id === "YOTS201E" && atq.mantenidas.some((m) => m.id === "YOTS101B") ? 5 : DISTANCIA_MAXIMA[t.id];
   if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : null;
   if (esCuerpoACuerpo(t)) {
-    return pos.distancia > ALCANCE_CUERPO ? `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).` : null;
+    // Dōka, Gomu: sus golpes se estiran 5 o 10 m (materiales.ts).
+    return pos.distancia > Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq)) ? `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).` : null;
   }
   const korin = rangoKorin(c, atq, t);
   const r = rangoDe(t) + (korin?.valor ?? 0);

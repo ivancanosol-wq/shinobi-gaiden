@@ -102,6 +102,16 @@ export interface TecnicaLanzada {
   manada?: { cada: number; hay: number; quedan: number };
   /** Yogyuu (murcielagos.ts): intentos que quedan este turno y a quién ha mordido ya uno. */
   bandada?: { intentos: number; mordidos: string[] };
+  /** Variante con la que se lanzó (el material de Dōka, materiales.ts). */
+  variante?: string;
+  /** Elementos contra los que tiene ventaja en un choque por su material (materiales.ts). */
+  ventajaContra?: string[];
+  /** Multiplica su daño al chocar contra un jutsu con armas (Dai Kaiten con Kongou). */
+  choqueArmas?: number;
+  /** Ya ha dejado su estanque (Taki Nobori). */
+  poza?: true;
+  /** Nivel más alto que su usuario tiene en ese árbol, si su ficha lo dice (Kikou, clima.ts). */
+  nivelArbol?: number;
   /** Sale de una trampa (Shuryō, cascabeles.ts): ya está encima; ni Rango ni obstáculos. */
   suelta?: true;
 }
@@ -157,7 +167,9 @@ export interface EfectoActivo {
   mientras?: string;
   /** Hyaku-Biki No Doku Kumo (venenos.ts): Velocidad, máximo de venenos y turnos en el cuerpo. */
   escala?: { velocidad: number; maximo: number; turnos: number };
-  /** Yatai Kuzushi (sapos-serpientes.ts): Vida del sapo que tiene encima y quién lo invocó. */
+  /** Agarres (agarres.ts): atributo de quien lo retiene contra la Fuerza del atrapado. */
+  compara?: "FUE" | "CCK";
+  /** Yatai Kuzushi (sapos-serpientes.ts) y agarres.ts: Vida del sapo que tiene encima y quién lo invocó. */
   vida?: number;
   lanzador?: string;
   /** Recibido este turno, que no cuenta: el paro cardíaco (Doku Outsu) o un Daño por Turno que empieza el siguiente. */
@@ -188,7 +200,7 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
   /** Ōkami No Mamori (INLO303E): ya ha absorbido un golpe este turno; se borra al cerrar el turno. */
@@ -261,7 +273,9 @@ export interface Participante {
   escudoElemental?: number;
   /** Medidores de clan (decisión de Ivan, 16-12-2026): Gordura (Akimichi), Hidratación (Hōzuki), Furor (Shijin). */
   recursos?: Partial<Record<NombreRecurso, { valor: number; max: number }>>;
-  /** Pasivas de su jutsu base que dependen de la escena (Hoshigaki, Shoku), con sus números. */
+  /** Daño de Taijutsu que su cuerpo de goma va a devolver tras el golpe (goma.ts). */
+  reflejado?: number;
+  /** Pasivas de su jutsu base que dependen de la escena (Hoshigaki, Shoku, Yukigakure), con sus números. */
   deEscena?: { id: string; efectos: EfectoCalculado[] }[];
   /** Lo que la escena le quita de visión (noche, niebla o humo), sin contar su dōjutsu. */
   visionEscena?: Visibilidad[];
@@ -364,7 +378,13 @@ export interface Combate {
   /** Lo que pasó al cerrar el último turno (lo ve el narrador y el panel de combate). */
   ultimoCierre?: { turno: number; avisos: string[] };
   /** Dónde y cuándo se lucha: lo marca el narrador (Ivan, 18-12-2026). */
+  /** El campo está mojado por un Suiton o por la lluvia o la nieve que ya ha parado (hielo.ts). */
+  mojado?: true;
+  /** Metros de agua que cubren el campo (Diluvio, clima.ts). Desde 1 m, todo el campo es agua. */
+  inundado?: number;
   escena?: Escena;
+  /** Clima de un Otenki (Kikou, clima.ts; Ivan, 22-12-2026). */
+  clima?: ClimaOtenki;
   /** Nieblas y humos que han puesto técnicas u objetos en el campo. */
   nubes?: Nube[];
   /** Zonas que van con quien las lanza (Tentai Kage, SHOK203E; Ivan, 20-12-2026). */
@@ -387,7 +407,8 @@ export interface Combate {
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
 /** «niebla_heizu»: la niebla de chakra de los Heizu, que no tapa a ningún dōjutsu activo (Aokigan). */
-export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri" | "niebla_heizu";
+/** «niebla_extrema»: la de Kageki Kishou, que no atraviesa ningún dōjutsu (clima.ts). */
+export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri" | "niebla_heizu" | "niebla_extrema";
 /**
  * Tentai Kage (SHOK203E): zona de [MCCKx1] m alrededor de quien la lanza, que se mueve con él,
  * 3 turnos. Dentro no cuenta la niebla natural; de día («hiru») tampoco las nieblas y humos de
@@ -419,11 +440,22 @@ export interface Nube {
 }
 
 export type MomentoEscena = "dia" | "noche" | "amanecer" | "anochecer" | "sin_cielo";
+/** El clima que ha puesto un Otenki: cuál, quién, los turnos que le quedan (null, todo el combate) y los que lleva. */
+export interface ClimaOtenki {
+  /** La Tempestad ya ha rebajado las defensas que había en pie. */
+  tempestad?: true;
+  nombre: string;
+  de: string;
+  turnos: number | null;
+  lleva: number;
+}
 export interface Escena {
   momento?: MomentoEscena;
   bajoElAgua?: boolean;
   /** Niebla o humo denso en el campo. */
   niebla?: "niebla" | "humo" | null;
+  /** Llueve o nieva: el terreno está húmedo (hielo.ts; Ivan, 22-12-2026). */
+  clima?: "lluvia" | "nieve" | null;
   /** Voluntad de Fuego (SARU101B, Ivan 20-12-2026): quiénes luchan en defensa de Konoha o en una misión de guerra por Konoha. */
   konoha?: string[];
   /** Quiénes, además, protegen algo (el Hi No Ishi se aplica otra vez). */

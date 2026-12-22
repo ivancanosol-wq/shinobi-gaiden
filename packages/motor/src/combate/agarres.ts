@@ -1,0 +1,116 @@
+/**
+ * Combate: agarres de los clanes de NPC (Ivan, 22-12-2026: «sí hay agarres»). Es la Inmovilización
+ * [X] de siempre (normas 13.8 y 14: +10 por turno atrapado y X para quien lo retiene), con la
+ * comparativa que dice cada técnica:
+ * - Ichidan Damu (NAGA002R): Fuerza contra Fuerza +10; desde nivel 3 asfixia, −10 a Fuerza.
+ * - Nagai Ude (TENB002R): Fuerza contra Fuerza.
+ * - Supotto Denki (DOKA201E): Fuerza contra Control de Chakra +10 (+20 con Moku); con Kongou no se
+ *   puede liberar, pero la estructura se rompe.
+ * - Kubire (KUJA201E): Fuerza contra Control de Chakra; también se rompe desde fuera. El daño por
+ *   turno dura lo que el agarre.
+ * - Yukinadare (OTEN202E, encerrar): solo rompiendo la nieve.
+ * Lo que se puede romper lleva su Resistencia en `vida`: objetivo «presa de X».
+ */
+import { calcularFormula } from "../pasivas.js";
+import { conPendiente, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
+import { aplicarEfecto, liberar, type ResultadoAtaque } from "./ataque.js";
+import { materialDe } from "./materiales.js";
+import { dañoDe } from "./medidores.js";
+import { noLlega, posicionEntre } from "./posiciones.js";
+import { atributosEnCombate, buscarParticipante } from "./preparar.js";
+
+interface Agarre {
+  /** Atributo de quien agarra; sin él, no hay comparativa: solo se rompe. */
+  atacante?: "FUE" | "CCK";
+  /** Resistencia de lo que lo retiene, si se puede romper a golpes. */
+  resistencia?: string;
+}
+export const AGARRES: Record<string, Agarre> = {
+  NAGA002R: { atacante: "FUE" },
+  TENB002R: { atacante: "FUE" },
+  DOKA201E: { atacante: "CCK" },
+  KUJA201E: { atacante: "CCK", resistencia: "CCKx1" },
+  OTEN202E: { resistencia: "CCKx1" },
+};
+
+export const presaDe = (p: Participante): EfectoActivo | undefined => p.efectos.find((e) => e.nombre === "Inmovilización" && !!e.origen && !!AGARRES[e.origen]);
+
+/** Tras el golpe: quién lo tiene, con qué se suelta y qué más le hace. */
+export function apresar(atq: Participante, obj: Participante, t: TecnicaLanzada, r: ResultadoAtaque): string | null {
+  const a = AGARRES[t.id];
+  const e = a && r.receptor === obj.nombre ? obj.efectos.find((x) => x.nombre === "Inmovilización" && r.efectos.includes(x)) : undefined;
+  if (!a || !e) return null;
+  obj.efectos = obj.efectos.filter((x) => x === e || !(x.nombre === "Inmovilización" && x.origen === t.id));
+  const kongou = t.id === "DOKA201E" && materialDe(atq)?.nombre === "Kongou";
+  e.origen = t.id;
+  e.tecnica = t.nombre;
+  e.lanzador = atq.nombre;
+  e.compara = kongou ? undefined : a.atacante;
+  const formula = kongou ? "CCKx1" : a.resistencia;
+  if (formula) e.vida = calcularFormula(formula, atributosEnCombate(atq)) ?? 0;
+  // El daño por turno de Kubire dura mientras siga atrapado.
+  for (const x of obj.efectos)
+    if (t.id === "KUJA201E" && x.nombre === "Daño por Turno" && x.origen === t.id) {
+      x.turnos = null;
+      x.mientras = "Inmovilización";
+    }
+  const asfixia = t.id === "NAGA002R" && t.nivel >= 3;
+  if (asfixia) {
+    obj.efectos = obj.efectos.filter((x) => !(x.nombre === "Reducción de Fuerza" && x.origen === t.id));
+    aplicarEfecto(obj, { nombre: "Reducción de Fuerza", valor: 10, nivel: null, turnos: null, origen: t.id, tecnica: t.nombre, mientras: "Inmovilización" });
+  }
+  return `${obj.nombre} queda apresado por ${t.nombre}${asfixia ? " y se asfixia: −10 de Fuerza" : ""}. ${comoSeSuelta(e)}`;
+}
+
+export function comoSeSuelta(e: EfectoActivo): string {
+  const lucha = e.compara ? `se suelta con resistir_control y liberandose (control físico): su Fuerza contra ${e.compara === "FUE" ? "la Fuerza" : "el Control de Chakra"} de ${e.lanzador}${e.valor ? ` +${e.valor}` : ""}, y él +10 por turno atrapado` : "";
+  const rompe = e.vida !== undefined ? `${lucha ? "o " : ""}lo sueltan rompiendo lo que lo retiene (objetivo «presa de ${e.lanzador}», ${e.vida} de Resistencia)` : "";
+  const s = [lucha, rompe].filter(Boolean).join(", ");
+  return `${s[0]!.toUpperCase()}${s.slice(1)}.`;
+}
+
+/** Por qué no vale este intento de liberarse, o null. */
+export function motivoLiberarse(a: Participante, o: Participante): string | null {
+  const e = presaDe(o);
+  if (!e) return null;
+  if (e.lanzador !== a.nombre) return `A ${o.nombre} lo tiene apresado ${e.lanzador}: pásalo como atacante.`;
+  return e.compara ? null : `${o.nombre} no puede liberarse solo de ${e.tecnica}. ${comoSeSuelta(e)}`;
+}
+
+/** «presa de Ren»: por quien agarra o por quien está atrapado. */
+export function objetivoPresa(c: Combate, nombre: string): { dentro: Participante; presa: EfectoActivo } | null {
+  const de = /^(?:la\s+)?presa\s+de\s+(.+)$/i.exec(nombre.trim())?.[1]?.trim().toLowerCase();
+  if (!de || buscarParticipante(c, nombre)) return null;
+  for (const p of c.participantes) {
+    const presa = presaDe(p);
+    if (presa?.vida !== undefined && (presa.lanzador?.toLowerCase() === de || p.nombre.toLowerCase() === de)) return { dentro: p, presa };
+  }
+  return null;
+}
+
+/** Atacar lo que lo retiene desde fuera: a 0 de Resistencia, queda libre. */
+export function atacarPresa(
+  c: Combate,
+  nombreAtacante: string,
+  x: { dentro: Participante; presa: EfectoActivo },
+  opciones: { tecnica?: string; respuesta?: string },
+): ResultadoAtaque | { motivo: string } {
+  const a = buscarParticipante(c, nombreAtacante);
+  if (!a) return { motivo: `«${nombreAtacante}» no está en el combate.` };
+  return conPendiente<ResultadoAtaque>(c, a, x.dentro, opciones, () => {
+    const t = a.ultima;
+    if (!t) return { motivo: `${a.nombre} no ha lanzado ninguna técnica: primero usar_tecnica o tecnica_npc.` };
+    const nada = { daño: 0, receptor: null, efectos: [] };
+    const lejos = noLlega(c, a, x.dentro, t, posicionEntre(c, a, x.dentro));
+    if (lejos) return { resumen: lejos, ...nada };
+    const clave = `presa de ${x.presa.lanzador}`;
+    const dados = t.golpesDados?.[clave] ?? 0;
+    if (dados >= (t.golpes ?? 1)) return { motivo: `${t.nombre} ya la ha golpeado.` };
+    t.golpesDados = { ...t.golpesDados, [clave]: dados + 1 };
+    const daño = dañoDe(t);
+    x.presa.vida = Math.max(0, x.presa.vida! - daño);
+    const rota = x.presa.vida <= 0;
+    if (rota) liberar(x.dentro);
+    return { resumen: `${t.nombre} golpea lo que retiene a ${x.dentro.nombre} (${x.presa.tecnica}) con ${daño} de daño: ${rota ? "se rompe y queda libre" : `le quedan ${x.presa.vida} de Resistencia`}.`, ...nada };
+  });
+}

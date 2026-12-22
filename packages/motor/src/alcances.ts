@@ -249,6 +249,8 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   DOKA201E: { radio: 12.5 },
   DOKA301E: { radio: 50, usuario: true },
   NAGA302E: { rango: 35, linea: 10 },
+  // Hakurai y Amane Dachi: el golpe, o su chakra como proyectil (escala por nivel aprobada por Ivan: nivel 4, 30 m).
+  RAKA302E: { variantes: { "impacto directo": { cuerpo: true }, distancia: { rango: 30 }, patada: { cuerpo: true }, "cuchilla de chakra": { rango: 30 } } },
   KUJA101E: { rango: 20 },
   KUJA103E: { rango: 5 },
   KUJA201E: { rango: 10 },

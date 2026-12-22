@@ -143,7 +143,8 @@ export function costeConPasivas(
   extra = 0,
 ): CosteCalculado | { motivo: string } {
   // «55 de Chakra por turno» sin más: lanzarla ya es pagar el primer turno.
-  const soloPorTurno = /^\d+ de chakra por turno$/i.test(datos.coste.texto);
+  // También si cada variante dice el suyo («15 de Chakra por turno (Kami) · 25 de Chakra por turno (Kami 3)»).
+  const soloPorTurno = datos.coste.texto.split(" · ").every((x) => /^\d+ de chakra por turno( \([^()]+\))?$/i.test(x));
   const base = modo === "activar" && !soloPorTurno ? datos.coste.activacion : datos.coste.porTurno;
   // «10 de Chakra por Enjambre»: el coste lo pone cada unidad (unidades.ts), aquí 0.
   const porUnidad = modo === "activar" && costePorUnidad(datos.coste.texto) > 0;

@@ -13,6 +13,7 @@
  * - Iryo Kage Bushin (INBA102E): cada clon que toca a alguien le hace su daño y se deshace; los que
  *   quedan pueden atacar los turnos siguientes. Quien destruye uno de cerca también lo toca (clones.ts).
  */
+import { COSTE_EXTRA } from "./clima.js";
 import { declararSinAccion } from "./aldea.js";
 import { aplicarEfecto, dibujoDe, estaInconsciente, perderVida, radioDeArea, recibir, type Defensa, type ResultadoAtaque } from "./ataque.js";
 import { controlaJugador, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
@@ -192,15 +193,17 @@ export function caerEnIlusion(a: Participante, o: Participante, t: TecnicaLanzad
   }
   const daño = t ? valorDe(t.efectos, ILUSORIO) : 0;
   if (!t || !daño || o.efectos.some((e) => e.nombre === ILUSION && e.de === a.nombre)) return null;
+  const coste = valorDe(t.efectos, /^de coste de chakra en la ilusion$/);
+  if (coste) o.efectos.push({ nombre: COSTE_EXTRA, valor: coste, nivel: null, turnos: null, origen: t.id, tecnica: t.nombre, de: a.nombre, mientras: ILUSION });
   o.efectos.push({ nombre: ILUSION, valor: daño, nivel: null, turnos: null, origen: t.id, tecnica: t.nombre, de: a.nombre, alSalir: valorDe(t.efectos, /^de velocidad perdida al salir$/) });
-  return `${o.nombre} siente la lluvia ácida de ${t.nombre}: ${daño} de Daño al cerrar cada turno mientras siga en la ilusión.`;
+  return `${o.nombre} ${coste ? "cae en" : "siente la lluvia ácida de"} ${t.nombre}: ${daño} de Daño al cerrar cada turno${coste ? ` y sus técnicas cuestan ${coste} de Chakra más` : ""} mientras siga en la ilusión.`;
 }
 
 /** Al salir pierde Velocidad 2 turnos enteros. `cerrando`: el turno en curso ya se ha cobrado. */
 export function salirDeIlusion(p: Participante, cerrando = false): string | null {
   const e = p.efectos.find((x) => x.nombre === ILUSION);
   if (!e) return null;
-  p.efectos = p.efectos.filter((x) => x !== e);
+  p.efectos = p.efectos.filter((x) => x !== e && x.mientras !== ILUSION);
   if (!e.alSalir) return null;
   aplicarEfecto(p, { nombre: "Reducción de Velocidad", valor: e.alSalir, nivel: null, turnos: cerrando ? 2 : 3, origen: e.origen, tecnica: e.tecnica });
   return `${p.nombre} sale de ${e.tecnica}: −${e.alSalir} de Velocidad 2 turnos.`;

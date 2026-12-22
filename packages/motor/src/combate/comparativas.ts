@@ -10,6 +10,7 @@ import { enfrentarAtaque, estaInconsciente, quitarEfecto, type ResultadoAtaque }
 import { type Combate, type Participante, type TecnicaLanzada } from "./base.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
 import { NOMBRE_ATR, abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, ganaComparativa, inmovilizacion, moverAumento, normal, valorDe } from "./preparar.js";
+import { presaDe } from "./agarres.js";
 import { presaDeGatos } from "./cascabeles.js";
 import { esElemental, modoArmaDe } from "./resistencias.js";
 import { pagarChakra } from "./senjutsu.js";
@@ -90,16 +91,19 @@ export function resistir(
   // Abrazo de Hebi Hime: Fuerza del atrapado contra el Control de Chakra de ella (+10 por turno).
   const ab = liberandose ? abrazoDe(defensor) : undefined;
   if (ab && ab.tecnica === atacante.nombre) con = { atacante: "CCK", defensor: "FUE", ...con };
+  // Agarres de los clanes de NPC (agarres.ts): Fuerza contra lo que dice la técnica.
+  const presa = liberandose ? presaDe(defensor) : undefined;
+  if (presa?.compara) con = { atacante: presa.compara, defensor: "FUE" };
   const porDefecto: keyof Atributos = atacante.ultima?.id.startsWith("NARA") ? "CCK" : "INT";
   // Patrón 18 (Ivan, 16-12-2026): si la técnica dice con qué se compara, vale eso con sus mejoras.
-  const suya = ab?.tecnica === atacante.nombre ? 0 : comparativaPropia(atacante.ultima, tipo);
+  const suya = presa || ab?.tecnica === atacante.nombre ? 0 : comparativaPropia(atacante.ultima, tipo);
   // Ninpō: Shuryō: la Fuerza del atrapado contra la de los gatos, que ya lleva lo que sube por turno.
   const gatos = liberandose ? presaDeGatos(defensor) : undefined;
   if (gatos) {
     const fuerza = atributosEnCombate(defensor).FUE + alLiberarse(defensor, "FUE") + mejorasDeResistencia(defensor, "FUE");
     return { atacante: gatos.valor, defensor: fuerza, gana: ganaComparativa(gatos.valor, fuerza) };
   }
-  const valorAtq = (suya || atributosEnCombate(atacante)[con.atacante ?? porDefecto]) + valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/) + (liberandose ? inmovilizacion(defensor) : 0);
+  const valorAtq = (suya || atributosEnCombate(atacante)[con.atacante ?? porDefecto]) + (presa ? 0 : valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/)) + (liberandose ? inmovilizacion(defensor) : 0);
   const k = con.defensor ?? ATRIBUTO_RESISTE[tipo];
   const valorDef = atributosEnCombate(defensor)[k] + (liberandose ? 10 * defensor.atrapado + alLiberarse(defensor, k) : 0) + mejorasDeResistencia(defensor, k);
   const gana = ganaComparativa(valorAtq, valorDef);
@@ -112,6 +116,7 @@ export function resistir(
     defensor: valorDef,
     gana,
     ...(suya ? { conSuTecnica: true } : {}),
+    ...(presa?.compara ? { con: { atacante: presa.compara, defensor: "FUE" as const } } : {}),
     ...(torpe
       ? { ugoki: `Ugoki: el control no es total (diferencia ${valorAtq - valorDef}, umbral ${u.umbral}). ${defensor.nombre} se mueve con torpeza (−${u.velocidad} de Velocidad) y no puede defenderse, atacar ni usar técnicas o respuestas, salvo Taijutsu cuerpo a cuerpo.` }
       : {}),

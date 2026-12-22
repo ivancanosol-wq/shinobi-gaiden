@@ -69,6 +69,7 @@ export function nombreDeUnidad(costeTexto: string): string | null {
  * mayor dominio», el máximo con dominio.
  */
 export const MAXIMO_DE_LA_TECNICA: Record<string, number> = {
+  NAGA201E: 4, // Hebikimo: dos serpientes, «4 desde el nivel 3» (maximoDeLaTecnica)
   KAZA203E: 3, // Yōgan Gurōbu: «lanza 3 globos»
   ARAS003R: 5, // Neonraito: «hasta cuatro esferas (cinco con mayor dominio)»
   MIRO101E: 8, // Kenage Kyuutai: «hasta 4; 6 u 8 con mayor dominio»
@@ -160,3 +161,6 @@ export function repartirDaño(efectos: EfectoCalculado[], blancos: number): Efec
 /** Mejora «+N proyectiles por uso» (Bolas extra de Abura Shotto): sube el máximo de la técnica. */
 export const extraPorUso = (efectos: EfectoCalculado[]) =>
   efectos.reduce((s, e) => s + Number(/^\+(\d+) proyectiles por uso$/i.exec(e.tipo.trim())?.[1] ?? 0), 0);
+
+/** El máximo de la tabla con el nivel del jutsu: Hebikimo (NAGA201E), 2 serpientes hasta el nivel 3. */
+export const maximoDeLaTecnica = (id: string, nivel: number): number | undefined => (id === "NAGA201E" && nivel < 3 ? 2 : MAXIMO_DE_LA_TECNICA[id]);
