@@ -20,6 +20,8 @@ import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
+import { mojarTerreno } from "./hielo.js";
+import { hacerseGoma } from "./goma.js";
 import { contraataque, ponerManta, prepararContraataques, quitarEfecto, resolverAtaque } from "./ataque.js";
 import { ID_BLOQUEO, ID_ESQUIVA, ID_POSTURA, type Combate, type Nube, type Participante, type TecnicaLanzada, type Visibilidad } from "./base.js";
 import { UMBRAL, quitarTorpeza } from "./comparativas.js";
@@ -263,6 +265,8 @@ export function registrarTecnica(
     ...soltarMurcielagos(p, t),
     ...ponerCascabeles(opciones.combate, p, t),
     ...invocarOsoFantasma(opciones.combate, p, t),
+    ...mojarTerreno(opciones.combate, t),
+    ...hacerseGoma(p, t),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).

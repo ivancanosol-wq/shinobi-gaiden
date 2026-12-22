@@ -21,6 +21,7 @@ import { golpeDeVeneno } from "./venenos.js";
 import { golpeDeAceite } from "./aceite.js";
 import { conHadae, golpeDePactos } from "./pactos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
+import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desmayadoPorToxina, encenderBabas, gastarClon, motivoClones, moverBaba } from "./babas.js";
 import { atacarMurcielago, ataqueDeBandada, chuparSangre, objetivoMurcielago } from "./murcielagos.js";
@@ -320,6 +321,12 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
   if (fantasma) {
     daño = 0;
     efectos = [];
+  }
+  // Koujin, Gomu (DOKA103E): la mitad del Taijutsu vuelve a quien golpea (goma.ts).
+  const goma = reflejoDeGoma(p, t, daño);
+  if (goma) {
+    daño -= goma;
+    p.reflejado = goma;
   }
   // Kame Koukaku (INTO301E): el caparazón reduce cada golpe, más por la espalda (posiciones.ts).
   if (t && daño > 0) daño = Math.max(0, daño - caparazon(p, espalda));
@@ -876,6 +883,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   if (obj.sorpresa?.de === atq.nombre) delete obj.sorpresa;
   if (t.golpes) t.golpesDados = { ...t.golpesDados, [obj.nombre]: dados + 1 };
   const contra = r.receptor === obj.nombre ? contraatacar(atq, obj, t) : null;
+  const goma = devolverGoma(atq, obj);
   quitarMantaRota(atq);
   quitarMantaRota(obj);
   const muertos = enjambresMuertos(atq, t, obj, defensa, r);
@@ -894,7 +902,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   // Kyūketsu Kōmori y Ninpō: Shuryō.
   const chupa = chuparSangre(c, atq, obj, t, r, perdida);
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
-  const extra = [muertos, sangre, veneno, aceite, pactos, sapo, clon, chupa, gatos].filter(Boolean).join(" ");
+  const extra = [muertos, sangre, veneno, aceite, pactos, sapo, clon, chupa, gatos, goma].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1101,7 +1109,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
 
   // Ponerse la manta (Henjinshiki) como reacción no es un choque: el golpe da en ella (recibir).
   const suyaChoque = obj.reaccion ?? obj.ultima;
-  if (defensa === "choque" && suyaChoque && mantaDe(obj)?.origen === suyaChoque.id) defensa = "ninguna";
+  if (defensa === "choque" && suyaChoque && (mantaDe(obj)?.origen === suyaChoque.id || esGoma(suyaChoque))) defensa = "ninguna";
 
   if (defensa === "choque") {
     const suya = suyaChoque;

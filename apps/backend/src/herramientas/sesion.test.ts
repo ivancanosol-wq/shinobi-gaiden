@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { PartidaCargada } from '../datos.js';
 import type { CambiosFicha, ContextoSesion, DatosSesion, MisionSesion, NpcSesion } from '../datos-sesion.js';
-import { cerrarTurno, type Combate } from '@shinobi/motor';
+import { atributosEnCombate, cerrarTurno, type Combate } from '@shinobi/motor';
 
 import { cerrarAlTerminar } from './combate.js';
 import { cambiarVinculo, guardarNotas, herramientasSesion, type RespuestaEnCurso } from './sesion.js';
@@ -803,6 +803,34 @@ describe('herramientas del narrador', () => {
     expect(await usa('Osa', 'INOS102E')).toMatchObject({ coste: 100 });
     const m = (await h('invocacion').ejecutar({ accion: 'mordisco', nombre: 'Oso Fantasma' })) as Record<string, unknown>;
     expect(m.resumen).toContain('80 de Daño');
+  });
+
+  it('Yukigakure con lluvia y Koujin de goma (Ivan, 22-12-2026)', async () => {
+    const { h, estado } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const rival = (nombre: string) => ({ nombre, miembros: 1, FUE: 10, DES: 10, CCK: 80, INT: 60, salud: 90, velocidad: 10, tenketsu: 90, sigilo: 10 });
+    await h('empezar_combate').ejecutar({ rivales: ['Yuki Hyōten', 'Doka'].map(rival) });
+    const c = estado.mision!.estado.combate as Combate;
+    const pj = c.participantes.find((p) => p.esPJ)!;
+    const hielo = c.participantes.find((p) => p.nombre === 'Yuki Hyōten')!;
+    pj.vida = pj.vidaMax = 5000;
+    const usa = (npc: string, id: string, mas: object = {}) => h('tecnica_npc').ejecutar({ npc, id, mejoras: [], ...mas }) as Promise<Record<string, unknown>>;
+    await expect(usa('Yuki Hyōten', 'HYOT101E')).rejects.toThrow(/terreno húmedo/);
+    await h('cambiar_escena').ejecutar({ medio: 'lluvia' });
+    expect(atributosEnCombate(hielo).CCK).toBe(85);
+    // Lanzar el propio Control de Nieve no lo suma otra vez.
+    await usa('Yuki Hyōten', 'HYOT101B');
+    expect(atributosEnCombate(hielo).CCK).toBe(85);
+    expect(await usa('Yuki Hyōten', 'HYOT101E')).toMatchObject({ efectos: expect.arrayContaining(['42 de Daño']) });
+    // La niebla no quita la lluvia; «al_aire» lo despeja todo, pero el suelo sigue húmedo.
+    await h('cambiar_escena').ejecutar({ medio: 'niebla' });
+    expect(c.escena).toMatchObject({ niebla: 'niebla', clima: 'lluvia' });
+    await h('cambiar_escena').ejecutar({ medio: 'al_aire' });
+    expect(c.escena).toMatchObject({ niebla: null, clima: null });
+    expect(atributosEnCombate(hielo).CCK).toBe(85);
+    await expect(usa('Doka', 'DOKA103E')).rejects.toThrow(/Gomu/);
+    await usa('Doka', 'DOKA103E', { variante: 'Gomu' });
+    expect(c.participantes.find((p) => p.nombre === 'Doka')!.efectos).toContainEqual(expect.objectContaining({ nombre: 'Reflejo de goma', valor: 50 }));
   });
 
   it('cambiar_inventario: recibe del catálogo, gasta munición y guarda la lista (normas 15)', async () => {

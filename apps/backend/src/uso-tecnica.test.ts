@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { esElemental, tieneVentajaElemental } from '@shinobi/motor';
 import { describe, expect, it } from 'vitest';
 
-import { tecnicasPJ } from './documentos.js';
+import { tecnicasPJ, tecnicasSoloNPC } from './documentos.js';
 import { elementoPropio, tecnicaParaUso } from './uso-tecnica.js';
 
 const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
@@ -19,6 +19,16 @@ describe('datos del paréntesis', () => {
     expect(malas).toEqual([]);
     expect(await tecnicaParaUso(rutaDocs, 'TAJU203E')).toMatchObject({ datos: { nivel: 'Nivel 3', coste: { activacion: 70 }, requisito: 'Requiere Bunkai activado' } });
     expect(await tecnicaParaUso(rutaDocs, 'UCHI103E')).toMatchObject({ datos: { naturaleza: 'Especialidad', nivel: '', coste: { activacion: 20 } } });
+  });
+  it('las de tecnicas-npc.md: todas para un NPC, con las mejoras de su rama; ninguna para el PJ (Ivan, 22-12-2026)', async () => {
+    const malas: string[] = [];
+    for (const id of (await tecnicasSoloNPC(rutaDocs)).keys()) {
+      const t = await tecnicaParaUso(rutaDocs, id, true);
+      if ('motivo' in t || (t.rama !== null && t.mejorasRama.length !== 6)) malas.push(id);
+      expect(await tecnicaParaUso(rutaDocs, id)).toHaveProperty('motivo');
+    }
+    expect(malas).toEqual([]);
+    expect(await tecnicaParaUso(rutaDocs, 'HYOT201E', true)).toMatchObject({ rama: 2, elemento: 'Hyōton' });
   });
   it('rasgo «Arrojadiza»: proyectiles físicos, entero o en una de sus formas', async () => {
     expect(await tecnicaParaUso(rutaDocs, 'KONJ301E')).toMatchObject({ datos: { arrojadiza: true } });
