@@ -9,6 +9,7 @@ import {
   nivelPorExp,
   usoDeTecnica,
   usoTecnicaSuelta,
+  rectaSiApunta,
   variantesDe,
   type Combate,
   type LanzaPlan,
@@ -35,6 +36,8 @@ export interface FormaDeLanzar {
   /** Metros a los que llega y Radio del área, sin mejoras. */
   alcance?: number;
   radio?: number;
+  /** Proyectil: va en línea recta y sigue más allá del punto. */
+  recta?: true;
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;
@@ -71,6 +74,7 @@ function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean): Forma
     apunta: herramientas || (!t.centroUsuario && deLejos),
     ...(alcance ? { alcance } : {}),
     ...(radio ? { radio } : {}),
+    ...(rectaSiApunta(t) || (herramientas && !radio && !cuerpo) ? { recta: true as const } : {}),
   };
 }
 
@@ -113,6 +117,7 @@ export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: str
       apunta: base.apunta,
       ...(base.alcance ? { alcance: base.alcance } : {}),
       ...(base.radio ? { radio: base.radio } : {}),
+      ...(base.recta ? { recta: true as const } : {}),
       ...(herramientas ? { herramientas: true as const } : {}),
       ...(variantes.length ? { variantes } : {}),
       ...cooldown(doc.id),
@@ -139,7 +144,7 @@ export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: str
 }
 
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
-export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetivo?: string; objetos?: string[] }): LanzaPlan | { motivo: string } {
+export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[] }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
   if (!t) return { motivo: 'No tienes esa técnica.' };
   if (t.motivo) return { motivo: `${t.nombre}: ${t.motivo}` };
@@ -154,7 +159,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     apunta: f.apunta,
     ...(variante ? { variante: variante.nombre } : {}),
     ...(f.alcance ? { alcance: f.alcance } : {}),
-    ...(f.apunta && v.hacia ? { hacia: v.hacia, ...(v.objetivo ? { objetivo: v.objetivo } : {}) } : {}),
+    ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
     ...(t.herramientas && v.objetos?.length ? { objetos: v.objetos } : {}),
   };
 }

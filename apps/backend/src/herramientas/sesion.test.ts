@@ -284,6 +284,8 @@ describe('herramientas del narrador', () => {
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     const n = { miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 };
     await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ino', ...n }, { nombre: 'Maki', ...n, aliado: true }] });
+    // Fuera de la línea de Hinoka: un proyectil va contra todo el que pilla.
+    await h('escenario').ejecutar({ posiciones: [{ nombre: 'Hinoka', x: 0, y: 0 }, { nombre: 'Ino', x: 0, y: 8 }, { nombre: 'Maki', x: 5, y: 0 }] });
     const ultima = () => (estado.mision!.estado.combate as { participantes: { nombre: string; ultima: { proyectil?: boolean } }[] }).participantes.find((p) => p.nombre === 'Ino')!.ultima;
     await h('tecnica_npc').ejecutar({ npc: 'Maki', id: 'MAKI101E', mejoras: [] });
     await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'KAMI001R', mejoras: [], variante: 'Hachi Senbon' });
@@ -294,6 +296,19 @@ describe('herramientas del narrador', () => {
     fin();
     await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'KAMI001R', mejoras: [], variante: 'Hachi No Shippu' });
     expect(ultima().proyectil).toBeUndefined();
+  });
+
+  it('el punto que tocó el jugador en las ventanas lo pone el motor al lanzar (Ivan, 22-12-2026)', async () => {
+    const { h, estado } = preparar({ arboles: [{ arbol: 'Katon', documento: 'elemento-katon', ramas: [{ rama: 1, nivel: 1, mejoras: [] }] }] });
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ino', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
+    await h('escenario').ejecutar({ posiciones: [{ nombre: 'Hinoka', x: 0, y: 0 }, { nombre: 'Ino', x: 0, y: 6 }] });
+    const c = () => estado.mision!.estado.combate as Combate;
+    c().planPJ = { reacciones: [], acciones: [{ id: 'KATO001R', nombre: 'Katon', apunta: true, hacia: { x: 4, y: 6 } }] };
+    const r = (await h('usar_tecnica').ejecutar({ id: 'KATO001R', modo: 'activar', mejoras: [], extra: 0, motivo: 'x', centro: 'Ino' })) as { area?: string };
+    expect(r.area).toContain('(4, 6)');
+    const t = c().pendientes!.at(-1)!.tecnica;
+    expect(t.tiro?.hacia ?? t.centro).toMatchObject({ x: 4, y: 6 });
   });
 
   it('lugar de la biblioteca en escenario y moverse a la vez que la técnica (Ivan, 20-12-2026)', async () => {

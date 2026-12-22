@@ -49,7 +49,13 @@ export function rutaHasta(mapa: MapaPanel, p: Punto): { destino: Punto; ruta: Ru
   return null;
 }
 
-export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: { /** Apuntar una técnica: hasta dónde llega y el Radio de su área. */ tiro?: { alcance?: number; radio?: number }; mapa: MapaPanel; /** Quién te ataca: una línea de cada uno hasta ti. */ atacantes?: string[]; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
+/** Un proyectil no acaba en el punto: sigue recto hasta su alcance. */
+function finRecto(a: Punto, b: Punto, largo: number): Punto {
+  const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  return { x: a.x + ((b.x - a.x) * largo) / l, y: a.y + ((b.y - a.y) * largo) / l };
+}
+
+export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: { /** Apuntar una técnica: hasta dónde llega, el Radio de su área y si es un proyectil (sigue recto). */ tiro?: { alcance?: number; radio?: number; recta?: boolean }; mapa: MapaPanel; /** Quién te ataca: una línea de cada uno hasta ti. */ atacantes?: string[]; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
   const [tamano, setTamano] = useState(0);
   const { paleta, texto } = useTema();
   // Tu ficha en el mapa es tu avatar (Ivan, 20-12-2026).
@@ -239,7 +245,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
         {mapa.tu && destino ? (
           <G>
             <Polyline
-              points={(ruta?.puntos ?? [mapa.tu, destino]).map((p) => `${p.x},${Y(p.y)}`).join(' ')}
+              points={(ruta?.puntos ?? [mapa.tu, tiro?.recta ? finRecto(mapa.tu, destino, tiro.alcance ?? lado) : destino]).map((p) => `${p.x},${Y(p.y)}`).join(' ')}
               fill="none"
               stroke={paleta.texto}
               strokeWidth={k * 0.15}

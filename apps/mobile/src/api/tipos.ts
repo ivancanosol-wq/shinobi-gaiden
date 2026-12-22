@@ -65,7 +65,7 @@ export interface MapaPanel {
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
   /** Técnicas de área sin resolver y zonas (Tentai Kage); puede faltar en datos antiguos. */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
-  /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` su objetivo). */
+  /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
   areas?: { nombre: string; x: number; y: number; radio: number; rival: boolean; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
   /** Dónde estás y cuánto puedes moverte este turno (Velocidad/2 por segundo); motivo si no puedes. */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
@@ -79,8 +79,6 @@ export interface LanzaPlan {
   nombre: string;
   variante?: string;
   hacia?: { x: number; y: number; z?: number };
-  /** Si tocaste a alguien en el mapa. */
-  objetivo?: string;
   objetos?: string[];
 }
 interface FormaDeLanzar {
@@ -89,6 +87,8 @@ interface FormaDeLanzar {
   apunta: boolean;
   alcance?: number;
   radio?: number;
+  /** Proyectil: sigue recto más allá del punto y va contra todo el que pille. */
+  recta?: true;
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;

@@ -30,6 +30,8 @@ import {
   enVuelo,
   fraseApoyo,
   saltoDe,
+  apuntarAlDeclarar,
+  faltanEnCamino,
   ataquesContraPJ,
   esquivaEnElSitio,
   MOVIMIENTOS,
@@ -74,6 +76,7 @@ export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reacc
     return;
   }
   if (!esOfensiva(t)) return;
+  apuntarAlDeclarar(c, p, t);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
   c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), resueltoContra: [] }];
 }
@@ -92,12 +95,12 @@ export function faltaPorResolver(c: Combate, respuesta?: string): string | null 
     return a && enCombate(a);
   });
   const faltan = c.pendientes.filter((p) => {
-    if (p.resueltoContra.length) return false;
+    if (p.resueltoContra.length && !faltanEnCamino(c, p).length) return false;
     const a = buscarParticipante(c, p.atacante)!;
     return controlaJugador(c, a) || !respuesta || p.respuesta !== respuesta;
   });
   if (!faltan.length) return null;
-  const lista = faltan.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}`).join(", ");
+  const lista = faltan.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}${faltanEnCamino(c, p).length ? ` contra ${faltanEnCamino(c, p).join(" y ")}` : ""}`).join(", ");
   return `Antes de cerrar el turno falta resolver ${lista}: enfréntalo con la reacción de su objetivo (resolver_ataque o resistir_control; «fuera_de_alcance» si ya no le alcanza).`;
 }
 
@@ -183,7 +186,7 @@ export interface MapaPanel {
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean }[];
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
-  /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` su objetivo). */
+  /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
   areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */

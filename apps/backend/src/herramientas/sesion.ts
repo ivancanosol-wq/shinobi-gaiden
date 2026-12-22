@@ -24,6 +24,7 @@ import {
   motivoDesarmado,
   CENTRO_USUARIO,
   fijarCentro,
+  puntoDelPlan,
   formaDe,
   motivoTaiAtari,
   cargarTaiAtari,
@@ -1473,7 +1474,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           },
           centro: {
             type: 'string',
-            description: 'Solo en combate, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje o un punto «x, y». El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Las que dicen «a su alrededor» van centradas en el usuario solas.',
+            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Las que dicen «a su alrededor» van centradas en el usuario solas.',
           },
           sobre: {
             type: 'string',
@@ -1486,12 +1487,15 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let r = await h.ejecutar(e, ...resto);
       const d = (e ?? {}) as Record<string, unknown>;
       // Técnicas de área: dónde cae (Ivan, 20-12-2026), antes de moverse.
-      if (typeof d.centro === 'string' && d.centro.trim()) {
+      {
         const c = combateDe(ctx);
         const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
+        // El punto que tocó el jugador en las ventanas del turno manda (Ivan, 22-12-2026).
+        const elegido = c && yo?.esPJ && typeof d.id === 'string' ? puntoDelPlan(c, d.id.trim().toUpperCase()) : null;
+        const centro = elegido ?? (typeof d.centro === 'string' ? d.centro.trim() : '');
         const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
-        if (c && yo) {
-          const f = fijarCentro(c, yo, d.centro.trim());
+        if (c && yo && centro) {
+          const f = fijarCentro(c, yo, centro);
           if ('motivo' in f) r = { ...base, area: `Sin centro: ${f.motivo}` };
           else {
             await guardarCombate(ctx, c);

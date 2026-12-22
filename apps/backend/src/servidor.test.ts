@@ -571,6 +571,14 @@ describe('servidor', () => {
     const bien = await enviar({ reacciones: [], mover: { x: 8, y: 0 }, cuando: 'despues' });
     expect(bien.statusCode).toBe(200);
     expect(c.planPJ).toMatchObject({ mover: { x: 8, y: 0 }, cuando: 'despues' });
+    // Técnicas: solo las suyas, y hacia un punto.
+    partidas.get('jugador-1')!.ficha = { ...fichaBase, datos: { ...(fichaBase.datos as object), arboles: [{ arbol: 'Bukijutsu', documento: 'tecnicas-academia', ramas: [] }], inventario: ['Kunai'] } } as never;
+    const op = await pedir('/combate/opciones', token);
+    expect(op.json().tecnicas.map((t: { id: string }) => t.id)).toContain('BUKI002R');
+    expect((await enviar({ reacciones: [], acciones: [{ id: 'KATO001R' }] })).json().motivo).toMatch(/No tienes/);
+    expect((await enviar({ reacciones: [], acciones: [{ id: 'BUKI002R', objetos: ['Kunai'] }] })).json().motivo).toMatch(/hacia dónde/);
+    expect((await enviar({ reacciones: [], acciones: [{ id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 1, y: 4 } }] })).json().motivo).toBeUndefined();
+    expect(c.planPJ?.acciones).toMatchObject([{ id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 1, y: 4 } }]);
     contextoFalso = antes;
     expect((await enviar({ reacciones: [] })).statusCode).toBe(409);
   });

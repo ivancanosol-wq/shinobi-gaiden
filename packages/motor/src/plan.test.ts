@@ -119,12 +119,12 @@ describe("el plan de las ventanas", () => {
     const c = combate();
     const a = lanza(c);
     const muro = { id: "DOTO001R", nombre: "Muro", apunta: true, alcance: 10, hacia: { x: 0, y: 3 } };
-    const bola = { id: "KATO001R", nombre: "Bola", apunta: true, alcance: 8, hacia: { x: 0, y: 10 }, objetivo: "Ren" };
+    const bola = { id: "KATO001R", nombre: "Bola", apunta: true, alcance: 8, hacia: { x: 0, y: 10 } };
     const plan = (acciones: LanzaPlan[], mover?: { x: number; y: number }) => planearPJ(c, { reacciones: [{ ataque: a, defensa: "tecnica", lanza: muro }], acciones, ...(mover ? { mover } : {}) });
     expect(plan([bola])).toEqual({ motivo: "Bola llega a 8 m y ese punto está a 10 m." });
     // Si antes se acerca, sí llega.
     expect(plan([bola], { x: 0, y: 4 })).toHaveProperty("resumen");
-    expect(describirPlan(c).join(" ")).toMatch(/se defiende con Muro \(DOTO001R\) hacia \(0, 3\).*Acción 1: lanza Bola \(KATO001R\) hacia Ren, en \(0, 10\)/);
+    expect(describirPlan(c).join(" ")).toMatch(/se defiende con Muro \(DOTO001R\) hacia \(0, 3\).*Acción 1: lanza Bola \(KATO001R\) hacia \(0, 10\)/);
     expect(plan([{ ...bola, hacia: undefined }])).toEqual({ motivo: expect.stringContaining("hacia dónde lanzas Bola") });
     expect(plan([muro])).toEqual({ motivo: expect.stringContaining("cooldown") });
     const golpe = { id: "TAIJ001R", nombre: "Golpe", apunta: false };

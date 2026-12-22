@@ -28,7 +28,7 @@ import {
   peticionConversacion,
   type ConversacionTerminada,
 } from './conversacion.js';
-import { describirEscenario, describirPlan, estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
+import { describirEscenario, describirPlan, describirTrayectoria, estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
 
 /**
  * Un turno de chat: monta el prompt del modo, llama a Claude y guarda el
@@ -487,7 +487,7 @@ export function textoCombateParaNarrador(c: Combate): string {
   const pendientes = (c.pendientes ?? []).filter((p) => !p.resueltoContra.length);
   if (pendientes.length) {
     partes.push(
-      `Ataques pendientes (resuélvelos ahora con la reacción que declara el jugador, antes de que los NPC declaren lo nuevo): ${pendientes.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}`).join(', ')}.`,
+      `Ataques pendientes (resuélvelos ahora con la reacción que declara el jugador, antes de que los NPC declaren lo nuevo): ${pendientes.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}${describirTrayectoria(c, p)}`).join('; ')}.`,
     );
   }
   return partes.join('\n');

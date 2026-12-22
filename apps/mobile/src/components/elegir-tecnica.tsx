@@ -1,3 +1,4 @@
+import { encimaDe, enLinea } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -9,14 +10,12 @@ import { Opcion } from '@/components/opcion';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
 
-/** Tocar a menos de estos metros de alguien es apuntarle a él. */
-const CERCA = 1.5;
 const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /**
  * Elegir una técnica en las ventanas del turno (Ivan, 22-12-2026), para defenderse o para
  * atacar. Si es de apuntado o usa herramientas, se toca en el mapa hacia dónde va; tocando a
- * alguien, se le apunta a él. El motor comprueba que llega.
+ * alguien, se apunta a donde está ahora, no a él. El motor comprueba que llega.
  */
 export function ElegirTecnica({
   clave,
@@ -38,7 +37,7 @@ export function ElegirTecnica({
   const [tecnica, setTecnica] = useState<TecnicaCombate | null>(null);
   const [variante, setVariante] = useState<string | null>(null);
   const [objetos, setObjetos] = useState<string[]>([]);
-  const [hacia, setHacia] = useState<{ punto: Punto; objetivo?: string } | null>(null);
+  const [hacia, setHacia] = useState<Punto | null>(null);
 
   if (!tecnica) {
     const lista = (opciones.data?.tecnicas ?? []).filter((t) => sinTildes(`${t.nombre} ${t.arbol}`).includes(sinTildes(busca.trim())));
@@ -65,16 +64,17 @@ export function ElegirTecnica({
   }
 
   const forma = tecnica.variantes?.find((v) => v.nombre === variante) ?? tecnica;
+  /** Tocando un árbol o una roca, a lo alto. */
+  const conAltura = (p: Punto): Punto => encimaDe(mapa?.elementos ?? [], p);
   const conMapa = forma.apunta && !!mapa?.tu;
-  const lejos = hacia && mapa?.tu && forma.alcance ? Math.hypot(hacia.punto.x - mapa.tu.x, hacia.punto.y - mapa.tu.y, (hacia.punto.z ?? 0) - (mapa.tu.z ?? 0)) > forma.alcance + 0.05 : false;
+  const lejos = hacia && mapa?.tu && forma.alcance ? Math.hypot(hacia.x - mapa.tu.x, hacia.y - mapa.tu.y, (conAltura(hacia).z ?? 0) - (mapa.tu.z ?? 0)) > forma.alcance + 0.05 : false;
   const falta = tecnica.variantes && !variante ? 'Elige cómo la usas.' : tecnica.herramientas && opciones.data?.herramientas.length && !objetos.length ? 'Elige con qué.' : conMapa && !hacia ? 'Toca en el mapa hacia dónde la lanzas.' : lejos ? `No llega: su alcance es ${forma.alcance} m.` : null;
-  const apuntar = (p: Punto) => {
-    const cerca = (mapa?.posiciones ?? [])
-      .filter((q) => q.bando !== 'pj' && !q.fuera)
-      .map((q) => ({ q, m: Math.hypot(q.x - p.x, q.y - p.y) }))
-      .sort((a, b) => a.m - b.m)[0];
-    setHacia(cerca && cerca.m <= CERCA ? { punto: { x: cerca.q.x, y: cerca.q.y, ...(cerca.q.z ? { z: cerca.q.z } : {}) }, objetivo: cerca.q.nombre } : { punto: { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 } });
-  };
+  // Siempre un punto, no una persona: aún se puede mover (Ivan, 22-12-2026).
+  const apuntar = (p: Punto) => setHacia({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 });
+  const pillaA =
+    hacia && mapa?.tu && (forma.recta || forma.radio)
+      ? mapa.posiciones.filter((q) => q.bando !== 'pj' && !q.fuera && (forma.recta ? enLinea(mapa.tu!, conAltura(hacia), q, forma.alcance) : Math.hypot(q.x - hacia.x, q.y - hacia.y) <= forma.radio!)).map((q) => q.nombre)
+      : null;
 
   return (
     <>
@@ -105,10 +105,10 @@ export function ElegirTecnica({
       {conMapa ? (
         <>
           <Text style={texto.cuerpo}>
-            Toca hacia dónde la lanzas{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. Si tocas a alguien, va a por él.
+            Toca hacia dónde la lanzas{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {forma.recta ? 'Sigue recto y va contra todo el que esté en su línea.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
           </Text>
-          <MapaCombate mapa={mapa!} tiro={{ alcance: forma.alcance, radio: forma.radio }} destino={hacia?.punto} atacantes={atacante ? [atacante] : undefined} onToque={apuntar} />
-          {hacia ? <Text style={[texto.cuerpo, { textAlign: 'center' }]}>{hacia.objetivo ? `Hacia ${hacia.objetivo}.` : 'Hacia ese punto.'}</Text> : null}
+          <MapaCombate mapa={mapa!} tiro={{ alcance: forma.alcance, radio: forma.radio, recta: forma.recta }} destino={hacia ?? undefined} atacantes={atacante ? [atacante] : undefined} onToque={apuntar} />
+          {pillaA ? <Text style={[texto.cuerpo, { textAlign: 'center' }]}>{pillaA.length ? `Ahora mismo pilla a ${pillaA.join(' y a ')}.` : 'Ahora mismo no pilla a nadie.'}</Text> : null}
         </>
       ) : null}
       <Boton
@@ -121,7 +121,7 @@ export function ElegirTecnica({
             nombre: tecnica.nombre,
             ...(variante ? { variante } : {}),
             ...(objetos.length ? { objetos } : {}),
-            ...(conMapa && hacia ? { hacia: hacia.punto, ...(hacia.objetivo ? { objetivo: hacia.objetivo } : {}) } : {}),
+            ...(conMapa && hacia ? { hacia: conAltura(hacia) } : {}),
           })
         }
       />

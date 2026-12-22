@@ -16,11 +16,12 @@ export { COLORES_PILDORA, PASIVAS_DE_ESCENA, LIMITE_KEISHO, ajustarEscena, ajust
 export type { NombreRecurso } from "./combate/medidores.js";
 export { cumpleCondicion, declaradaIgnoraCooldown, desactivarMantenida, desactivarTecnica, gratisPorEspecialidad, motivoCooldown, motivoDeclaradas, motivoDesarmado, ponerNube, reduccionVision, reforzarPorEspecialidades, registrarTecnica, reglasDe, visionDeEscena } from "./combate/tecnicas.js";
 export { ANCHO_SOMBRA, extiendeSombra, franjasDeSombra, sombraExtendiendose, unirSombra, unidosPorSombra } from "./combate/sombras.js";
-export { atacarEnjambres, contraataquesDeFicha, curar, efectosAlCuerpo, empujeDe, estaInconsciente, liberar, resolverAtaque, CENTRO_USUARIO, centroDelArea, fijarCentro, dibujoDe, objetivoDe, radioDeArea, RADIO_DE_AREA } from "./combate/ataque.js";
+export { atacarEnjambres, contraataquesDeFicha, curar, efectosAlCuerpo, empujeDe, estaInconsciente, liberar, resolverAtaque, CENTRO_USUARIO, centroDelArea, fijarCentro, dibujoDe, rectaSiApunta, objetivoDe, radioDeArea, RADIO_DE_AREA } from "./combate/ataque.js";
 export type { Defensa, ResultadoAtaque } from "./combate/ataque.js";
 export { busquedaExtra, chakraRegenerado, marcarSorpresa, pasaInadvertido, puntosDeVision, motivoReflejo, reflejarGenjutsu, regenerarChakra, resistir, tiradaSigilo, totalSigilo, umbralUgoki } from "./combate/comparativas.js";
 export type { ResultadoRegenerar, TipoResistencia } from "./combate/comparativas.js";
-export { ataquesContraPJ, esquivaEnElSitio, ID_KAWAMAWARI, describirPlan, MOVIMIENTOS, motivoSinDefensa, movimientosLibres, planearPJ, seguirPlan } from "./combate/plan.js";
+export { apuntarAlDeclarar, cruzar, describirTrayectoria, enLinea, enTrayectoria, faltanEnCamino } from "./combate/trayectoria.js";
+export { puntoDelPlan, ataquesContraPJ, esquivaEnElSitio, ID_KAWAMAWARI, describirPlan, MOVIMIENTOS, motivoSinDefensa, movimientosLibres, planearPJ, seguirPlan } from "./combate/plan.js";
 export type { DefensaActiva, LanzaPlan, PlanPJ, ReaccionPlan } from "./combate/plan.js";
 export { estadoCombate, finDeTurno } from "./combate/turno.js";
 export { entablarTaijutsu, romperEntablado } from "./combate/entablar.js";

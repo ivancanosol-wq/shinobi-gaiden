@@ -47,6 +47,7 @@ import { abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./pre
 import { ajustarEscena } from "./medidores.js";
 import { movimientosLibres } from "./plan.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
+import { cruzar } from "./trayectoria.js";
 import { pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
 import { alturaDe, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Punto, type Ruta } from "./ruta.js";
@@ -399,6 +400,8 @@ export function mover(
   if (c.auras?.length) for (const q of c.participantes) ajustarEscena(c, q);
   // Trampas de rivales que pisa (trampas.ts).
   const saltos = pisarTrampas(c, p, desde, rng);
+  // Proyectiles y franjas que cruza por el camino (Ivan, 22-12-2026).
+  const cruza = cruzar(c, p, ruta.puntos);
   // «Mientras permanece inmóvil» (Kakuremino): al moverse se pierde.
   const pierde = p.mantenidas.filter((m) => (m.efectos ?? []).some((e) => /mientras permanece inmovil/.test(normal(e.tipo))));
   for (const m of pierde) desactivarMantenida(p, m.id);
@@ -416,7 +419,7 @@ export function mover(
     rompe = ` Se rompe el entablado con ${pareja.nombre}: 1 turno sin poder entablar.`;
   }
   return {
-    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${rompe}`,
+    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${rompe}`,
   };
 }
 
@@ -662,6 +665,14 @@ const esGolpe = (t: TecnicaLanzada) => rangoDe(t) > 0 && !!alcanceDe(t.id)?.cuer
 /** Si no llega: la frase de por qué (más lejos que su Rango o su alcance, o un obstáculo en medio). */
 export function noLlega(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, pos: Posicion): string | null {
   if (pos.distancia === undefined || !atq.pos || !obj.pos) return null;
+  // Ha cruzado su línea o su zona: le llega, esté donde esté ahora.
+  if ((c.pendientes ?? []).some((p) => p.tecnica === t && p.cruzan?.includes(obj.nombre))) return null;
+  // Un proyectil se mide desde donde salió, aunque quien lo lanzó se haya movido.
+  if (t.tiro) {
+    atq = { ...atq, pos: t.tiro.desde };
+    pos = { ...pos, distancia: redondo(distanciaEntre(t.tiro.desde, obj.pos)) };
+  }
+  if (!atq.pos || pos.distancia === undefined) return null;
   // Raitoningu Sutorēto: con el Raiton Chakura Mōdo se desplaza desde 5 metros.
   const max = t.id === "YOTS201E" && atq.mantenidas.some((m) => m.id === "YOTS101B") ? 5 : DISTANCIA_MAXIMA[t.id];
   if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : null;

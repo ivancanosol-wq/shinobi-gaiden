@@ -31,7 +31,7 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     const o = await opcionesDeTurno(ficha, combate(), rutaDocs);
     const de = (id: string) => o.tecnicas.find((t) => t.id === id);
     expect(de('TAIJ001R')).toMatchObject({ apunta: false, chakra: 5 });
-    expect(de('BUKI002R')).toMatchObject({ apunta: true, herramientas: true });
+    expect(de('BUKI002R')).toMatchObject({ apunta: true, herramientas: true, recta: true });
     expect(de('KATO001R')).toMatchObject({ apunta: true, arbol: expect.stringMatching(/katon/i) });
     expect(de('KATO002R')).toBeUndefined();
     for (const id of ['DEFE001R', 'DEFE002R', 'DEFE003R', 'DEFE103E']) expect(de(id)).toBeUndefined();
@@ -44,6 +44,6 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     expect(lanzarDelPlan(o, { id: 'KATO001R' })).toEqual({ motivo: expect.stringContaining('cooldown') });
     expect(lanzarDelPlan(o, { id: 'RAIT001R' })).toHaveProperty('motivo');
     expect(lanzarDelPlan(o, { id: 'BUKI002R', objetos: ['Katana'] })).toHaveProperty('motivo');
-    expect(lanzarDelPlan(o, { id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 0, y: 5 }, objetivo: 'Ren' })).toMatchObject({ objetos: ['Kunai'], objetivo: 'Ren', apunta: true });
+    expect(lanzarDelPlan(o, { id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 0, y: 5 } })).toMatchObject({ objetos: ['Kunai'], hacia: { x: 0, y: 5 }, apunta: true });
   });
 });

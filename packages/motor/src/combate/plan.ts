@@ -22,6 +22,7 @@ import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js
 import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type ElementoMapa } from "./posiciones.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { motivoCooldown } from "./tecnicas.js";
+import { enLinea, enTrayectoria } from "./trayectoria.js";
 import { asentar, encimaDe, type Punto } from "./ruta.js";
 
 /** Las que gastan movimiento. El choque, no: su acción se cobra al lanzar la técnica (Ivan, 22-12-2026). */
@@ -61,9 +62,10 @@ export interface LanzaPlan {
   apunta: boolean;
   /** Metros a los que llega sin mejoras; sin él, no la limita. */
   alcance?: number;
+  /** Siempre un punto, no una persona: aún se puede mover (Ivan, 22-12-2026). */
   hacia?: Punto;
-  /** A quién apunta, si tocó a alguien en el mapa. */
-  objetivo?: string;
+  /** Ya lanzada: el siguiente uso de la misma técnica toma el otro punto. */
+  lanzada?: true;
   /** Armas y herramientas que usa. */
   objetos?: string[];
 }
@@ -86,11 +88,15 @@ export interface PlanPJ {
   acciones?: LanzaPlan[];
 }
 
-/** Ataques de rivales sin resolver que el PJ ve venir: a los que puede reaccionar. */
+/** Ataques sin resolver que el PJ ve venir: los de rivales y cualquier proyectil que pase por donde está, también de un aliado. */
 export const ataquesContraPJ = (c: Combate): Pendiente[] =>
   (c.pendientes ?? []).filter((x) => {
     const a = buscarParticipante(c, x.atacante);
-    return !x.resueltoContra.length && !x.oculto && !!a && !delBandoPJ(c, a);
+    const pj = c.participantes.find((y) => y.esPJ);
+    if (x.oculto || !a || a === pj) return false;
+    if (pj && x.cruzan?.includes(pj.nombre)) return !x.resueltoContra.includes(pj.nombre);
+    if (x.resueltoContra.length) return false;
+    return x.tecnica.tiro && pj?.pos ? enTrayectoria(c, x, pj) : !delBandoPJ(c, a);
   });
 
 const sitio = (c: Combate, p: Punto): Punto => {
@@ -108,6 +114,8 @@ function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): string | 
   const radio = radioDeArea(x.tecnica);
   const centro = a && radio > 0 ? centroDelArea(c, a, x.tecnica, []) : null;
   if (centro && distanciaEntre(centro, hacia) <= radio + 0.05) return `Ahí sigues dentro del área de ${x.tecnica.nombre} (${radio} m).`;
+  const tiro = x.tecnica.tiro;
+  if (tiro && enLinea(tiro.desde, tiro.hacia, hacia)) return `Ahí sigues en la trayectoria de ${x.tecnica.nombre}: apártate al menos 1 m de su línea.`;
   return distanciaEntre(desde, hacia) < 0.95 ? `Para esquivar ${x.tecnica.nombre} tienes que moverte al menos 1 m.` : null;
 }
 
@@ -195,7 +203,16 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
 const punto = (p: Punto) => `(${p.x}, ${p.y}${p.z ? `, a ${p.z} m de alto` : ""})`;
 
 const como = (t: LanzaPlan) =>
-  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.objetos?.length ? ` con ${t.objetos.join(", ")}` : ""}${t.hacia ? ` hacia ${t.objetivo ? `${t.objetivo}, en ` : ""}${punto(t.hacia)}` : ""}`;
+  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.objetos?.length ? ` con ${t.objetos.join(", ")}` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}`;
+
+/** A qué punto apuntó en las ventanas esa técnica (y la da por lanzada), o null. */
+export function puntoDelPlan(c: Combate, id: string): string | null {
+  const plan = c.planPJ;
+  const t = [...(plan?.reacciones ?? []).map((r) => r.lanza), ...(plan?.acciones ?? [])].find((x) => x?.id === id && !x.lanzada);
+  if (!t) return null;
+  t.lanzada = true;
+  return t.hacia ? `${t.hacia.x}, ${t.hacia.y}` : null;
+}
 
 /** El plan, para el narrador. */
 export function describirPlan(c: Combate): string[] {

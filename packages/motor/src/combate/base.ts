@@ -30,6 +30,10 @@ export interface TecnicaLanzada {
   forma?: { cono?: number; linea?: number };
   /** Técnicas de área: dónde cae (lo dice el narrador con `centro`). */
   centro?: Punto;
+  /** En línea recta: de dónde salió y a qué punto va (trayectoria.ts; Ivan, 22-12-2026). */
+  tiro?: { desde: Punto; hacia: Punto };
+  /** En quién se ha parado ya el proyectil. */
+  parado?: string;
   nombre: string;
   /** Naturaleza: «Katon», «Taijutsu», «Yang»… */
   naturaleza: string;
@@ -375,6 +379,8 @@ export interface Pendiente {
   oculto?: true;
   /** Contra quién se ha resuelto ya (una técnica de área, contra varios). */
   resueltoContra: string[];
+  /** Quienes han cruzado su línea o su zona al moverse (trayectoria.ts): también va contra ellos. */
+  cruzan?: string[];
 }
 
 /** Lo maneja el jugador: el PJ y sus invocaciones (el resto lo decide el narrador). */
