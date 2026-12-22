@@ -18,6 +18,13 @@ const LECTURAS: Record<string, [RegExp, string]> = {
   INMO001R: [/^de dano( del (bo|baston))?$/, "de Daño del bastón"], // Henge: Kongōnyoi
   INSA202E: [/^de dano( del arma)?$/, "de Daño del arma"], // Doku Heiki No Sakusei
   INSA203E: [/^de dano( extra)?$/, "de Daño extra"], // Enjō Nōryoku
+  // Clanes de NPC (lecturas-npc.ts): también sus mejoras de Daño.
+  IZUN001R: [/^de dano$/, "de Daño a golpes blancos y taijutsus"],
+  IZUN201E: [/^de dano$/, "de Daño a golpes blancos y taijutsus"],
+  IZUN202E: [/^de dano$/, "de Daño en genjutsu"],
+  IZUN203E: [/^de dano$/, "de Daño en todos los jutsus"],
+  NAGA303E: [/^de dano$/, "de Daño en genjutsu"],
+  HYOT302E: [/^de dano$/, "de Daño Hyōton"],
 };
 export function lecturaDe(id: string | undefined, efectos: EfectoCalculado[]): EfectoCalculado[] {
   const l = id ? LECTURAS[id] : undefined;

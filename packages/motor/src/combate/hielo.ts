@@ -45,7 +45,8 @@ export function ajustarNieve(c: Combate, p: Participante): string[] {
 
 /** Un Suiton moja el campo hasta el final del combate. */
 export function mojarTerreno(c: Combate | undefined, t: TecnicaLanzada): string[] {
-  if (!c || c.mojado || !elementoLanzada(t).includes("suiton")) return [];
+  // El altar (Niji Saidan, HYOT302E) pone 100 m de nieve alrededor.
+  if (!c || c.mojado || !(elementoLanzada(t).includes("suiton") || t.id === "HYOT302E")) return [];
   c.mojado = true;
   return c.participantes.flatMap((p) => ajustarEscena(c, p));
 }

@@ -330,6 +330,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
   }
   // Kame Koukaku (INTO301E): el caparazón reduce cada golpe, más por la espalda (posiciones.ts).
   if (t && daño > 0) daño = Math.max(0, daño - caparazon(p, espalda));
+  if (t && daño > 0) daño = Math.max(0, daño - menosPorGolpe(p));
   // Voluntad de Fuego (SARU101B): resta a cada golpe que recibe (medidores.ts).
   if (t && daño > 0 && p.voluntad) daño = Math.max(0, daño - p.voluntad);
   const haceDaño = daño > 0;
@@ -459,6 +460,8 @@ export function pielDe(p: Participante): number {
   for (const m of p.mantenidas) for (const e of m.efectos ?? []) total += Number(PIEL.exec(normal(e.tipo).trim())?.[1] ?? 0);
   return total;
 }
+/** «[X] de Daño recibido menos» de sus mantenidas: resta a cada golpe (Shachihoko, IZUN203E; Senninka Completo, TENB203E). */
+export const menosPorGolpe = (p: Participante) => p.mantenidas.reduce((s, m) => s + valorDe(m.efectos ?? [], /^de dano recibido menos$/), 0);
 /** «Absorbe [X] del daño al usuario por golpe, una vez por turno» de una mantenida (Ōkami No Mamori). */
 const GUARDIA = /^absorbe (\d+) del dano al usuario por golpe, una vez por turno/;
 export function guardiaDe(p: Participante): { valor: number; tecnica: string } | null {
