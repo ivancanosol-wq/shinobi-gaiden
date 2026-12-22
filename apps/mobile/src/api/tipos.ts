@@ -87,7 +87,8 @@ export interface LuchadorPanel {
   vida?: { actual: number; max: number };
   chakra?: { actual: number; max: number };
   aspecto: string;
-  acciones?: { usadas: number; max: number };
+  /** extra: acciones de más en el primer turno por el crítico de iniciativa (ya sumadas en max). */
+  acciones?: { usadas: number; max: number; extra?: number };
   defensas: string[];
   mantenidas: string[];
   cooldowns: { nombre: string; turnos: number }[];

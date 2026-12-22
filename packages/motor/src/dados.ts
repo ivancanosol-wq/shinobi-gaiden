@@ -17,6 +17,14 @@ export function tirarDado(caras: number, rng: Aleatorio = Math.random): number {
   return Math.floor(rng() * caras) + 1;
 }
 
+/**
+ * Crítico: el dado saca su puntuación máxima, un 20 en 1d20 (Ivan, 22-12-2026). Vale para el PJ y
+ * los NPC: una acción más en el primer turno (iniciativa), +5 al resultado (Sigilo) y algo muy bien
+ * hecho en las pruebas. No es la Intensidad «crítica» de los efectos (normas 14).
+ */
+export const esCritico = (tirada: number): boolean => tirada === 20;
+export const BONO_CRITICO_SIGILO = 5;
+
 export type ResultadoSigilo = "indetectable" | "detectada";
 
 /**
@@ -51,10 +59,12 @@ export function resolverBusqueda(
  * Pruebas fuera de combate (decisión de Ivan, 13-12-2026): saltar, escalar,
  * convencer… 1d20 + modificador del atributo (normas 6.1) contra una dificultad
  * que pone el narrador (10 fácil, 15 normal, 20 difícil). Iguala o supera: lo logra.
+ * Con un crítico lo logra siempre, y muy bien hecho (Ivan, 22-12-2026).
  */
 export function pruebaAtributo(modificadorAtributo: number, dificultad: number, rng: Aleatorio = Math.random) {
   if (!Number.isInteger(dificultad) || dificultad < 1 || dificultad > 30) throw new RangeError("La dificultad va de 1 a 30");
   const tirada = tirarDado(20, rng);
   const total = tirada + modificadorAtributo;
-  return { tirada, modificador: modificadorAtributo, total, dificultad, exito: total >= dificultad };
+  const critico = esCritico(tirada);
+  return { tirada, modificador: modificadorAtributo, total, dificultad, exito: critico || total >= dificultad, critico };
 }

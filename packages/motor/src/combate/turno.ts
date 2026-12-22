@@ -76,6 +76,11 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     delete p.escudoArmas; // las barreras contra armas duran 1 turno
     delete p.amortigua; // Suika No Jutsu: solo el turno en que reacciona
     p.acciones = 0;
+    // Crítico de iniciativa: solo su primer turno.
+    if (p.accionExtra && c.turno >= (p.accionExtraHasta ?? 0)) {
+      delete p.accionExtra;
+      delete p.accionExtraHasta;
+    }
     p.hides = 0;
     p.segundosMovidos = 0;
     delete p.metrosMovidos;
@@ -195,6 +200,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (p.esquiva) partes.push(`Esquiva nivel ${p.esquiva.nivel} (${p.esquiva.potencial} de potencial)`);
       if (p.bloqueo) partes.push(`Bloqueo ${p.bloqueo.resistencia}`);
       if (p.miembros) partes.push(`grupo: ${enPie(p)} de ${p.miembros} en pie (${accionesMaximas(p)} acciones por turno)`);
+      if (p.accionExtra) partes.push(`${accionesMaximas(p)} acciones este turno (crítico de iniciativa)`);
       for (const b of p.escudoArmas ?? []) partes.push(`${b.tecnica}: ${b.valor} contra armas${b.soloArrojadizas ? " arrojadas" : ""} y técnicas arrojadizas`);
       if (p.tamano) partes.push(p.tamano === "gigante" ? `Gigante (Escudo ${p.escudo ?? 0})` : "Diminuto");
       const sj = (p.esPJ || verRivales) && textoSenjutsu(p);

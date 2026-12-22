@@ -24,9 +24,9 @@ export function enPie(p: Participante): number {
   return Math.max(0, Math.min(p.miembros, Math.ceil(p.vida / porMiembro - 1e-9)));
 }
 
-/** Normas 13.1 y 13.9: 3 acciones por turno; un grupo, 1 por miembro en pie (máximo 3). */
+/** Normas 13.1 y 13.9: 3 acciones por turno; un grupo, 1 por miembro en pie (máximo 3). El crítico de iniciativa suma 1 en el primer turno. */
 export function accionesMaximas(p: Participante): number {
-  return p.miembros ? Math.min(3, enPie(p)) : 3;
+  return (p.miembros ? Math.min(3, enPie(p)) : 3) + (p.accionExtra ?? 0);
 }
 
 /**
@@ -38,7 +38,7 @@ export function gastarAccion(p: Participante): string | null {
   if ((p.acciones ?? 0) >= max) {
     return p.miembros
       ? `${p.nombre} ya ha hecho sus ${max} acciones este turno (1 por miembro en pie, normas 13.9).`
-      : `${p.nombre} ya ha hecho sus 3 acciones este turno (normas 13.1). Las reacciones (esquivar, bloquear, chocar) no cuentan.`;
+      : `${p.nombre} ya ha hecho sus ${max} acciones este turno (normas 13.1). Las reacciones (esquivar, bloquear, chocar) no cuentan.`;
   }
   p.acciones = (p.acciones ?? 0) + 1;
   return null;

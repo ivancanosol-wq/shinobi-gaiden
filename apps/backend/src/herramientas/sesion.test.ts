@@ -604,7 +604,7 @@ describe('herramientas del narrador', () => {
     const { h } = preparar();
     const r = (await h('prueba_atributo').ejecutar({ atributo: 'CCK', dificultad: 15, motivo: 'caminar por el agua' })) as { tirada: string; resultado: string };
     expect(r.tirada).toMatch(/^1d20 \(\d+\) \+ MCCK \(1\) = \d+ contra 15$/);
-    expect(['lo logra', 'falla']).toContain(r.resultado);
+    expect(['lo logra', 'falla', '¡Crítico! Lo logra: nárralo como algo muy bien hecho']).toContain(r.resultado);
     await expect(h('prueba_atributo').ejecutar({ atributo: 'FUE', dificultad: 10, motivo: 'otra' })).rejects.toThrow(/como mucho una/);
   });
 

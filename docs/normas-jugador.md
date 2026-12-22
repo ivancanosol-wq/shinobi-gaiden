@@ -156,7 +156,7 @@ Juegas **misiones**: historias completas que Claude crea y dirige. Cada misión 
 
 ### 4.2 Misiones normales
 
-- **Pruebas** (decisión de Ivan, 13-12-2026): cuando el PJ intenta algo difícil que no enfrenta a nadie (saltar un barranco, escalar, convencer), a veces se tira **1d20 + el modificador** del atributo que toque contra una dificultad: 10 fácil, 15 normal, 20 difícil. Igualar basta. No se tira por todo: como mucho una prueba por mensaje del narrador. El Sigilo va aparte y se tira siempre que toque (13.6).
+- **Pruebas** (decisión de Ivan, 13-12-2026): cuando el PJ intenta algo difícil que no enfrenta a nadie (saltar un barranco, escalar, convencer), a veces se tira **1d20 + el modificador** del atributo que toque contra una dificultad: 10 fácil, 15 normal, 20 difícil. Igualar basta. Un 20 en el dado es un **crítico**: lo logras siempre, y muy bien hecho. No se tira por todo: como mucho una prueba por mensaje del narrador. El Sigilo va aparte y se tira siempre que toque (13.6).
 - **El tiempo pasa:** los viajes y las esperas avanzan la fecha del mundo, y una noche de descanso recupera Vida y Chakra (13.10).
 
 Las narra Claude, con encargo de la aldea o sin él, y él decide cuánto duran. El nivel de la tabla es el recomendado para la misión y el mínimo de los enemigos que aparecen.
@@ -637,11 +637,11 @@ Puedes aprender todas sus técnicas que quieras.
 
 ### 13.1 Estructura del turno
 
-- **Quién empieza:** al empezar el combate se tira **1d20 + Velocidad** tuya contra la del rival más rápido. Si ganas, la app te dice «Empiezas tú»; si gana el rival, te cuenta lo que hace y tú reaccionas. En empate empieza quien tenga más Velocidad (y si también empatan, tú).
+- **Quién empieza:** al empezar el combate se tira **1d20 + Velocidad** tuya contra la del rival más rápido. Si ganas, la app te dice «Empiezas tú»; si gana el rival, te cuenta lo que hace y tú reaccionas. En empate empieza quien tenga más Velocidad (y si también empatan, tú). **Crítico:** quien saca un 20, tú o el rival, tiene una acción más en el primer turno; la ves en el panel de combate.
 - El combate es por turnos: tú declaras las acciones de tu PJ y Claude responde con las de sus NPC. **Un turno son dos mensajes:** cada uno reacciona a lo que le viene encima (esquivar, bloquear, chocar) y declara lo nuevo. Lo que lanzas contra alguien es un intento que se resuelve cuando el otro reacciona. Las cosas pasan en el orden en que se narran: si lanzas un kunai y luego un jutsu, el rival reacciona primero al kunai y después al jutsu (y tú igual con lo suyo); el turno se cierra solo con la respuesta de Claude. Claude lleva también a tus compañeros NPC, que gastan sus acciones en ayudarte.
 - **Duración del turno:** un turno son unos **3 segundos** del mundo. Las técnicas que hablan de segundos de preparación se miden con esta escala.
 - **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que declaras en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Quién impacta antes: primero lo cuerpo a cuerpo, después lo de distancia; si son del mismo tipo, quien tenga más Velocidad (con la misma, quien tenga ventaja de Velocidad o de Destreza, 13.8).
-- **3 acciones por turno.** Una acción es un segundo. Moverse oculto con un Hide gasta una. No cuentan como acción: moverse a la vista (se mide en m/s), esquivar y bloquear lo que haga el rival (son reacciones), y las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.), que cuentan como una.
+- **3 acciones por turno** (4 en el primero si sacas un crítico en la iniciativa). Una acción es un segundo. Moverse oculto con un Hide gasta una. No cuentan como acción: moverse a la vista (se mide en m/s), esquivar y bloquear lo que haga el rival (son reacciones), y las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.), que cuentan como una.
 - Todos los jutsus tienen **1 turno de cooldown**, salvo el Bukijutsu, que usa armas con munición, y lo que una especialidad deja sin él (los sellos Senju, los Golpes Rápidos encadenados con Rensoku Dageki). Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
 - **Moverse y saltar** se mide en m/s (Velocidad/2 por segundo) y puede hacerse mientras se ejecuta un jutsu: cada segundo del turno te puedes mover, hasta 3 (13.11). Desenvainar o sacar un objeto va junto con la acción que lo usa.
 - **Manos:** lanzar un jutsu requiere ambas manos, salvo que la técnica diga lo contrario.
@@ -706,6 +706,7 @@ Puedes aprender todas sus técnicas que quieras.
 - **Hide de Claude:** Claude avisa de que un NPC hace algo oculto sin contarlo, y lo revela cuando toque.
 - Si la tirada de Sigilo falla y la acción implicaba un Hide, se revela.
 - **Golpe que no se ve venir** (Ivan, 18-12-2026): si una ofensiva sigilosa pasa inadvertida, el objetivo tiene contra ese golpe tanto menos potencial de Esquiva como la diferencia entre las dos tiradas (lo cobra el motor; vale para un golpe y hasta el final del turno).
+- **Crítico:** un 20 suma +5 al resultado de quien lo saca, se oculte o busque (también en trampas y emboscadas).
 - **Límites del Sigilo:** un **20 natural** del que busca siempre detecta. Las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales, Postura Defensiva) se restan al Sigilo del oculto antes de tirar.
 
 ### 13.7 Choque
