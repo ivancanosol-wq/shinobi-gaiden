@@ -182,7 +182,7 @@ export interface RespuestaEnCurso {
 /** Técnica de aldea o general lanzada (normas 10.2 y 10.3). */
 function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
   const elemento = elementoPropio(t.naturaleza, t.nombre);
-  return { ...formaDe(t.id, formaDeSuelta(uso.variante, uso.nivel)), id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, ...(typeof (uso as { chakra?: unknown }).chakra === 'number' ? { coste: (uso as { chakra: number }).chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}), ...(uso.arrojadiza ? { proyectil: true } : {}) };
+  return { ...formaDe(t.id, formaDeSuelta(uso.variante, uso.nivel)), id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, ...(typeof (uso as { chakra?: unknown }).chakra === 'number' ? { coste: (uso as { chakra: number }).chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}), ...(uso.arrojadiza ? { proyectil: true } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}) };
 }
 
 /** «Daño total» de una técnica suelta (Shinkūgyoku): con varios blancos, el motor lo divide. */
@@ -622,7 +622,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           extra: { type: 'integer' },
           motivo: { type: 'string' },
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
-          variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre. Sanshoku No Ganyaku (AKIM301E): el color de la píldora, y en «con» la especialidad que le da.' },
+          variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Si su efecto es «Daño o Inmovilización» y elige inmovilizar, «Inmovilización» (o «Variante (Inmovilización)»). Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre. Sanshoku No Ganyaku (AKIM301E): el color de la píldora, y en «con» la especialidad que le da.' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): no gasta una de las 3 acciones.' },
           prestadas: {
             type: 'array',
@@ -698,6 +698,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           nivel: usoS.nivel,
           efectos: usoS.efectos.map(textoEfecto),
           ...(repartoS ? { reparto: repartoS } : {}),
+          ...(usoS.golpes ? { golpes: `${usoS.golpes}: el daño es el de cada uno; resolver_ataque con cada uno, al mismo objetivo o a varios, ${usoS.golpes} en total` } : {}),
           coste,
           ...(usoS.pasivas.length ? { pasivas: usoS.pasivas.map((p) => `${p.nombre}: −${p.descuento}`).join(', '), sinPasivas: usoS.sinPasivas } : {}),
           chakra: `${chakraS} / ${b!.chakraMax}`,
@@ -940,6 +941,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           nivel: usoS.nivel,
           efectos: usoS.efectos.map(textoEfecto),
           ...(repartoS ? { reparto: repartoS } : {}),
+          ...(usoS.golpes ? { golpes: `${usoS.golpes}: el daño es el de cada uno; resolver_ataque con cada uno, al mismo objetivo o a varios, ${usoS.golpes} en total` } : {}),
           coste: usoS.chakra,
           ...(pS ? { chakra: `${pS.chakra} / ${pS.chakraMax}` } : {}),
           ...(pS && pS.chakra === 0 ? { aviso: `${pS.nombre} se queda sin Chakra: inconsciente (normas 13.2).` } : {}),
