@@ -47,6 +47,7 @@ import { encimaDe } from "./ruta.js";
 import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { TURNOS_FUEGO_EN_ARENA, atraviesaLaArena, enArena, esChoetsu, reaparecer } from "./arena.js";
+import { resolverDragon } from "./dragones.js";
 import { esOla, moverOla, resolverOla } from "./ola.js";
 import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
@@ -781,6 +782,7 @@ function resolverConReaccion(
   // Yogyuu: los murciélagos lo intentan hasta que uno muerde.
   if (p?.tecnica.bandada) return conPendiente(c, a, o, opciones, () => ataqueDeBandada(c, a, o, p.tecnica, opciones.forma, defensa, (d) => resolverUltima(c, nombreAtacante, nombreObjetivo, d)));
   // La gran ola del Kaihō Suishō (ola.ts).
+  if (p?.tecnica.dragon) return resolverDragon(c, a, o, p, defensa, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
   if (p?.tecnica.ola) return resolverOla(c, a, o, p, defensa, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
   if (p?.tecnica.tiro?.cono && defensa !== "fuera_de_alcance") return resolverCono(c, a, o, p, defensa, opciones);
   const r = conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));

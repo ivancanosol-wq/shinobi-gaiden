@@ -9,6 +9,7 @@ import { hacerseArena } from "./arena.js";
 import { YOROI, cuidarYoroi, usarSatetsu } from "./satetsu.js";
 import { ESFERA, crearEsfera } from "./agua.js";
 import { dejarAgua } from "./fuentes.js";
+import { crearDragones } from "./dragones.js";
 import { crearOla } from "./ola.js";
 import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
 import { CENIZA, HONO, crearCeniza, prestarCeniza, vientoYCeniza } from "./ceniza.js";
@@ -328,6 +329,7 @@ export function registrarTecnica(
     ...cambiarTerreno(opciones.combate, p, t, !!opciones.porTurno, con, aliados),
     ...dejarAgua(opciones.combate, p, t, !!opciones.porTurno),
     ...crearOla(opciones.combate, p, t),
+    ...crearDragones(opciones.combate, p, t),
     ...crearEsfera(opciones.combate, p, t, !!opciones.porTurno),
   ];
   p.ultima = t;

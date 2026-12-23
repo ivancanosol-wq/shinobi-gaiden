@@ -1,6 +1,7 @@
 import type { Aspecto } from "./combate/terreno.js";
 import { hayTormenta } from "./combate/arena.js";
 import { prisionesDe, unidadesLibres } from "./combate/satetsu.js";
+import { declararDragones, dragonesDe, dragonesDelTurno } from "./combate/dragones.js";
 import { olasAlFinal, olasDelTurno, zonaDeOla } from "./combate/ola.js";
 import { SUIRO, burbujasDe, esferaEn } from "./combate/agua.js";
 import { arrasa } from "./combate/gigante.js";
@@ -118,6 +119,7 @@ export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reacc
   apuntarAlDeclarar(c, p, t);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
   c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), ...(t.id === CLON_CORROSIVO && controlaJugador(c, p) ? { opcional: true as const } : {}), ...(t.ola ? { alcanza: [] } : {}), resueltoContra: [] }];
+  declararDragones(c, p, opciones.respuesta);
 }
 
 /** Sigue en el combate: ni inconsciente ni ha escapado. */
@@ -179,6 +181,8 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   avisos.push(...dispararCargas(c, respuesta));
   // Sen'Eijashu: las serpientes que se siguen manteniendo vuelven a morder.
   avisos.push(...serpientesDelTurno(c, respuesta));
+  // Suiryū No Haha: los dragones que siguen en pie.
+  avisos.push(...dragonesDelTurno(c, respuesta));
   // Iryo Kage Bushin: los clones que siguen en pie.
   avisos.push(...clonesDelTurno(c, respuesta));
   // Yogyuu: los murciélagos que quedan.
@@ -256,6 +260,8 @@ export interface MapaPanel {
   /** «suelo»: lo que deja un jutsu en el suelo. aspecto: de qué está hecho (la app elige el dibujo); resistencia, si se puede romper; rival, si lo ha puesto un rival. */
   elementos: { nombre: string; tipo: "obstaculo" | "cupula" | "agua" | "sombra" | "cueva" | "suelo" | "arena"; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: Aspecto; resistencia?: number; rival?: boolean; /** Una cúpula suya: entra y sale. */ tuya?: true }[];
   /** La gran ola del Kaihō Suishō (Ivan, 23-12-2026): su cresta, de `ancho` m y hacia dónde va, o un anillo de `radio` m. */
+  /** Dragones menores de Suiryū No Haha. */
+  dragones?: { nombre: string; clase: "mediano" | "pequeño"; x: number; y: number; rival: boolean }[];
   olas?: { nombre: string; x: number; y: number; hacia?: { x: number; y: number }; ancho?: number; radio?: number; rival: boolean }[];
   sol?: string;
   /** Lugar de la biblioteca de escenarios, si lo es. */
@@ -508,6 +514,7 @@ function mapaPanel(c: Combate): MapaPanel {
   return {
     elementos: [...m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura, aspecto, jutsu }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}), ...(aspecto ? { aspecto } : esHoguera({ nombre, tipo }) ? { aspecto: "fuego" as const } : {}), ...(tipo === "cupula" && jutsu?.de === pj?.nombre ? { tuya: true as const } : {}), ...(jutsu ? { rival: esDeRival(c, jutsu.de), ...(jutsu.resistencia !== undefined ? { resistencia: jutsu.resistencia } : {}) } : {}) })), ...enLlamas(c), ...enCorriente(c)],
     ...olasDelMapa(c),
+    ...(c.participantes.some((p) => p.dragones) ? { dragones: dragonesDe(c) } : {}),
     ...(m.sol ? { sol: m.sol } : {}),
     ...(m.lugar ? { lugar: m.lugar } : {}),
     ...(m.suelo ? { suelo: m.suelo } : {}),

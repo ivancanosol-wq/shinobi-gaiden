@@ -7,7 +7,7 @@ import type { MapaPanel } from '@/api/tipos';
 import { apoyoDe, conCupulas, derribable, encimaDe, esHilo, esSello, finalDeRuta, lineasDeCono, partesDeArma, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
 import { Herramienta, HILO } from '@/components/dibujos-objetos';
-import { conVida, CorrienteDeOla, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, OlaGrandeEnMapa, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
+import { conVida, CorrienteDeOla, DragonEnMapa, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, OlaGrandeEnMapa, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
 import { Efecto, EfectosDeCupula, EstadosDeFicha, Remolino } from '@/components/mapa-efectos';
 import { estiloTerreno, leyendaDeJutsus, nombreDelVelo, skinMapa } from '@/components/mapa-skin';
 import { BotonVerTodo, limitar, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
@@ -274,6 +274,10 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
         <Terreno elementos={mapa.elementos} tipos={POR_ENCIMA} g={g} />
         <Terreno elementos={burbujas} tipos={POR_ENCIMA} g={g} />
       </Svg>
+      {mapa.dragones ? (
+        // A proporción de las fichas: el mediano, vez y media una persona.
+        <Svg {...lamina}>{mapa.dragones.map((d) => <DragonEnMapa key={d.nombre} d={d} largo={persona * (d.clase === 'mediano' ? 1.5 : 0.9)} g={g} />)}</Svg>
+      ) : null}
       {mapa.olas ? (
         <>
           <Svg {...lamina}>{mapa.olas.map((o, i) => <OlaGrandeEnMapa key={i} o={o} g={g} />)}</Svg>
