@@ -5,7 +5,7 @@ import { useAdmin, useCambioAdmin } from '@/api/consultas';
 import type { JugadorAdmin } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import { Panel } from '@/components/panel';
-import { formatoDolares } from '@/components/saldo-jugador';
+import { formatoEuros } from '@/components/saldo-jugador';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
 
@@ -45,10 +45,12 @@ export default function Admin() {
     <ScrollView contentContainerStyle={styles.contenedor} keyboardShouldPersistTaps="handled">
       <Panel titulo="Resumen">
         <Text style={texto.cuerpo}>Usuarios: {panel.totales.jugadores}</Text>
-        <Text style={texto.cuerpo}>Gastado entre todos: {formatoDolares(panel.totales.gastoDolares)}</Text>
-        <Text style={texto.cuerpo}>Saldo repartido sin gastar: {formatoDolares(panel.totales.saldoDolares)}</Text>
+        <Text style={texto.cuerpo}>Gastado entre todos: {formatoEuros(panel.totales.gastoEuros)}</Text>
+        <Text style={texto.cuerpo}>Saldo repartido sin gastar: {formatoEuros(panel.totales.saldoEuros)}</Text>
         <Text style={texto.suave}>El gasto es una estimación; la cifra exacta está en la consola de Anthropic.</Text>
       </Panel>
+
+      <Cambio actual={panel.eurosPorDolar} />
 
       <ClaveServidor />
 
@@ -63,7 +65,28 @@ export default function Admin() {
   );
 }
 
-/** La clave de Anthropic con la que juegan los que no tienen la suya. */
+/** Euros por dólar con que se pasa a euros lo que cobra Anthropic. */
+function Cambio({ actual }: { actual: number }) {
+  const cambio = useCambioAdmin();
+  const { texto } = useTema();
+  const [valor, setValor] = useState('');
+  const n = Number(valor.replace(',', '.'));
+  return (
+    <Panel titulo="Cambio de moneda">
+      <Text style={texto.cuerpo}>1 $ = {actual.toLocaleString('es-ES', { maximumFractionDigits: 4 })} €</Text>
+      <Text style={texto.suave}>Anthropic cobra en dólares; con este cambio se descuenta en euros del saldo de cada uno. Pon el que te aplique tu banco.</Text>
+      <Campo valor={valor} cambiar={setValor} pista="Euros por dólar, por ejemplo 0,86" numero />
+      <Boton
+        titulo="Cambiar"
+        bloqueado={!Number.isFinite(n) || n < 0.5 || n > 1.5}
+        cargando={cambio.isPending}
+        onPress={() => cambio.mutate({ tipo: 'cambio', eurosPorDolar: n }, { onSuccess: () => setValor('') })}
+      />
+    </Panel>
+  );
+}
+
+/** La clave de Anthropic con la que juegan todos. */
 function ClaveServidor() {
   const { data: panel } = useAdmin();
   const cambio = useCambioAdmin();
@@ -74,13 +97,13 @@ function ClaveServidor() {
     <Panel titulo="Clave del servidor">
       <Text style={texto.cuerpo}>
         {!actual
-          ? 'No hay. Solo puede jugar quien ponga su propia clave.'
+          ? 'No hay: nadie puede jugar hasta que la pongas.'
           : actual.origen === 'app'
             ? `Puesta desde aquí, termina en …${actual.final}.`
             : `La de Render (ANTHROPIC_API_KEY), termina en …${actual.final}.`}
       </Text>
       <Text style={texto.suave}>
-        Con ella juegan los que no tienen clave propia, mientras les quede saldo (o sin tope). Usa una de cuenta de servicio, no la tuya personal.
+        Con ella juegan todos mientras les quede saldo (o sin tope). Usa una de cuenta de servicio, no la tuya personal.
       </Text>
       <Campo valor={clave} cambiar={setClave} pista="sk-ant-..." secreto />
       {cambio.isError ? <Text style={{ color: paleta.error }}>{cambio.error.message}</Text> : null}
@@ -100,9 +123,9 @@ function ClaveServidor() {
 function FilaJugador({ j, abierto, alPulsar }: { j: JugadorAdmin; abierto: boolean; alPulsar: () => void }) {
   const cambio = useCambioAdmin();
   const { paleta, texto } = useTema();
-  const [dolares, setDolares] = useState('');
-  const cantidad = Number(dolares.replace(',', '.'));
-  const modo = j.sinTope || j.sinTopePorServidor ? 'sin tope' : `saldo ${formatoDolares(j.saldoDolares)}`;
+  const [euros, setEuros] = useState('');
+  const cantidad = Number(euros.replace(',', '.'));
+  const modo = j.sinTope || j.sinTopePorServidor ? 'sin tope' : `saldo ${formatoEuros(j.saldoEuros)}`;
   return (
     <View style={[styles.fila, { borderColor: paleta.borde }]}>
       <Pressable onPress={alPulsar} accessibilityRole="button" style={styles.cabecera}>
@@ -112,7 +135,7 @@ function FilaJugador({ j, abierto, alPulsar }: { j: JugadorAdmin; abierto: boole
           {j.bloqueado ? ' · EN PAUSA' : ''}
         </Text>
         <Text style={texto.suave}>
-          {j.nombrePJ ? `${j.nombrePJ}${j.nivelPJ ? `, nivel ${j.nivelPJ}` : ''}` : 'sin personaje'} · {modo} · gastado {formatoDolares(j.gastoDolares)}
+          {j.nombrePJ ? `${j.nombrePJ}${j.nivelPJ ? `, nivel ${j.nivelPJ}` : ''}` : 'sin personaje'} · {modo} · gastado {formatoEuros(j.gastoEuros)}
         </Text>
       </Pressable>
       {abierto ? (
@@ -120,12 +143,12 @@ function FilaJugador({ j, abierto, alPulsar }: { j: JugadorAdmin; abierto: boole
           {j.alta ? <Text style={texto.suave}>Alta {new Date(j.alta).toLocaleDateString('es-ES')}</Text> : null}
           {!j.sinTope && !j.sinTopePorServidor ? (
             <>
-              <Campo valor={dolares} cambiar={setDolares} pista="Dólares a recargar (negativo para quitar)" numero />
+              <Campo valor={euros} cambiar={setEuros} pista="Euros a recargar (negativo para quitar)" numero />
               <Boton
                 titulo="Recargar saldo"
                 bloqueado={!Number.isFinite(cantidad) || cantidad === 0}
                 cargando={cambio.isPending}
-                onPress={() => cambio.mutate({ tipo: 'saldo', codigo: j.codigo, dolares: cantidad }, { onSuccess: () => setDolares('') })}
+                onPress={() => cambio.mutate({ tipo: 'saldo', codigo: j.codigo, euros: cantidad }, { onSuccess: () => setEuros('') })}
               />
             </>
           ) : null}

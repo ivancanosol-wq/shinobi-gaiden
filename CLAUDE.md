@@ -109,11 +109,13 @@ necesita; usa caché de prompt para la parte fija (normas y técnicas).
   usuario, 23-12-2026: Ivan paga la API y cobra aparte a sus amigos): con `ANTHROPIC_API_KEY` en
   el servidor, quien no tiene clave propia juega con ella mientras `Jugador.saldoMicro` > 0 (cada
   gasto lo descuenta en `sumarGasto`; sin saldo, 402 «sin saldo»); los ids de
-  `CLAVE_SERVIDOR_PARA` y los marcados `Jugador.sinTope`, sin tope. `InfoClave` lleva `saldoDolares`,
+  `CLAVE_SERVIDOR_PARA` y los marcados `Jugador.sinTope`, sin tope. Euros (Ivan, 23-12-2026): `saldoMicro` va en
+  millonésimas de euro y `gastoMicro` sigue en dólares; el gasto se descuenta por `euros_por_dolar` (tabla `Ajuste`,
+  `POST /admin/cambio { eurosPorDolar }`, 0,86 si no hay) y la app enseña todo en € (`saldoEuros`, `gastoEuros`, `POST /admin/saldo { codigo, euros }`). `InfoClave` lleva `saldoDolares`,
   `hayClaveServidor`, `codigo` (8 primeros caracteres del id; solo lo usa la pantalla de Administración para identificar a cada uno, la app ya no lo enseña: Ivan busca por correo, 23-12-2026), `administrador`
   y `bloqueado`. Administración (decisión del usuario, 23-12-2026; `app/admin.tsx`, botón en Ajustes
   para los ids de `ADMINISTRADORES`): `GET /admin` → `PanelAdmin` (clave del servidor, usuarios de
-  `neon_auth.user` con su correo unidos a `Jugador`, totales); `POST /admin/saldo { codigo, dolares }`
+  `neon_auth.user` con su correo unidos a `Jugador`, totales); `POST /admin/saldo { codigo, euros }`
   (negativo para quitar, máximo 200), `POST /admin/jugador { codigo, sinTope?, bloqueado?, quitarClave? }`
   (`Jugador.bloqueado`: no juega, 403; a un administrador no se le pausa; administrador = `Jugador.administrador`, puesto en la base de datos, o `ADMINISTRADORES`; va por cuenta, no por PJ) y `PUT|DELETE /admin/clave`:
   la clave del servidor puesta desde la app se guarda cifrada en la tabla `Ajuste` y manda sobre

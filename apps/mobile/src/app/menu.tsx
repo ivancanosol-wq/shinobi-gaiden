@@ -47,6 +47,8 @@ export default function Menu() {
           Ahora mismo no puedes jugar: no te queda saldo o tu cuenta está en pausa. Pídele a quien lleva el juego que te lo active.
         </Text>
         <Boton titulo="Comprobar de nuevo" onPress={() => refetch()} />
+        {/* Desde Ajustes se ve el saldo y, si es administrador, se llega a Administración para recargarse. */}
+        <Boton titulo="Ajustes" variante="secundario" onPress={() => router.push('/ajustes')} />
         <Boton titulo="Cerrar sesión" variante="secundario" onPress={salir} />
       </View>
     );

@@ -10,10 +10,10 @@ import { useTema } from '@/components/tema';
  */
 export function SaldoJugador({ info }: { info: InfoClave }) {
   const { paleta, texto } = useTema();
-  const saldo = info.saldoDolares ?? 0;
+  const saldo = info.saldoEuros ?? 0;
   return (
     <Panel titulo="Saldo para jugar">
-      <Text style={[texto.titulo, saldo <= 0 ? { color: paleta.error } : null]}>{formatoDolares(saldo)}</Text>
+      <Text style={[texto.titulo, saldo <= 0 ? { color: paleta.error } : null]}>{formatoEuros(saldo)}</Text>
       <Text style={texto.cuerpo}>
         {saldo > 0
           ? 'Cada respuesta del narrador gasta un poco. Cuando se acabe, pide que te lo recarguen.'
@@ -23,6 +23,6 @@ export function SaldoJugador({ info }: { info: InfoClave }) {
   );
 }
 
-export function formatoDolares(valor: number): string {
-  return `${valor.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(valor) < 1 ? 3 : 2 })} $`;
+export function formatoEuros(valor: number): string {
+  return `${valor.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(valor) < 1 ? 3 : 2 })} €`;
 }
