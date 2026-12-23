@@ -163,7 +163,7 @@ describe('servidor', () => {
     },
     async sumarGasto(id, micro) {
       const j = jugadores.get(id) ?? { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false, saldoMicro: 0 };
-      jugadores.set(id, { ...j, gastoMicro: j.gastoMicro + micro, saldoMicro: j.sinTope || j.administrador ? j.saldoMicro : j.saldoMicro - micro });
+      jugadores.set(id, { ...j, gastoMicro: j.gastoMicro + micro, saldoMicro: j.sinTope ? j.saldoMicro : j.saldoMicro - micro });
     },
     async asegurarJugador(id) {
       if (!jugadores.has(id)) jugadores.set(id, { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false, saldoMicro: 0 });
@@ -414,9 +414,9 @@ describe('servidor', () => {
     expect((await ir('/chat/NORMAS/mensajes', amigo, 'POST', { contenido: 'Hola' })).statusCode).toBe(200);
     expect(clavesUsadas).toContain('sk-ant-servidor');
     expect(jugadores.get('amigo-9f3a2b1c')!.saldoMicro).toBeLessThan(5e6);
-    // El administrador juega sin tope, sin saldo.
-    expect((await ir('/jugador/clave', admin)).json()).toMatchObject({ tieneClave: true, saldoDolares: null });
-    expect((await ir('/chat/NORMAS/mensajes', admin, 'POST', { contenido: 'Hola' })).statusCode).toBe(200);
+    // El administrador también tiene tope (Ivan, 23-12-2026): sin saldo no juega.
+    expect((await ir('/jugador/clave', admin)).json()).toMatchObject({ tieneClave: false, saldoDolares: 0 });
+    expect((await ir('/chat/NORMAS/mensajes', admin, 'POST', { contenido: 'Hola' })).statusCode).toBe(402);
   });
 
   it('administración: clave del servidor desde la app, sin tope, pausar y quitar clave', async () => {

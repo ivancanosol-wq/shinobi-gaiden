@@ -258,10 +258,9 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
         create: { id: jugadorId, gastoMicro: BigInt(micro) },
         update: { gastoMicro: { increment: BigInt(micro) } },
       });
-      // Todos juegan con la clave del servidor: se descuenta del saldo salvo sin tope o
-      // administrador (puede quedar un poco por debajo de 0 en el último turno; el siguiente
+      // Todos juegan con la clave del servidor: se descuenta del saldo salvo sin tope (puede quedar un poco por debajo de 0 en el último turno; el siguiente
       // ya no se deja empezar).
-      await prisma.jugador.updateMany({ where: { id: jugadorId, sinTope: false, administrador: false }, data: { saldoMicro: { decrement: BigInt(micro) } } });
+      await prisma.jugador.updateMany({ where: { id: jugadorId, sinTope: false }, data: { saldoMicro: { decrement: BigInt(micro) } } });
     },
 
     async asegurarJugador(jugadorId) {

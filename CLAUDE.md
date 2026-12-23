@@ -105,7 +105,7 @@ necesita; usa caché de prompt para la parte fija (normas y técnicas).
 - `GET /jugador/clave` → `InfoClave` (saldo y gasto). Todos juegan con la clave del servidor
   (decisión del usuario, 23-12-2026): ya no hay clave propia ni pantalla `/clave`; las guardadas
   antes se ignoran. Sin saldo, `POST /chat` devuelve 402 y `EstadoPartida.tieneClave` es false
-  (el menú lo avisa). Los administradores juegan sin tope. Clave cifrada con `CLAVE_CIFRADO`. Saldo por jugador (decisión del
+  (el menú lo avisa). El administrador también tiene tope (se recarga a sí mismo). Clave cifrada con `CLAVE_CIFRADO`. Saldo por jugador (decisión del
   usuario, 23-12-2026: Ivan paga la API y cobra aparte a sus amigos): con `ANTHROPIC_API_KEY` en
   el servidor, quien no tiene clave propia juega con ella mientras `Jugador.saldoMicro` > 0 (cada
   gasto lo descuenta en `sumarGasto`; sin saldo, 402 «sin saldo»); los ids de

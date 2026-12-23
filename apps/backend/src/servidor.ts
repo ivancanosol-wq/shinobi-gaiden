@@ -105,12 +105,11 @@ export function construirServidor(deps: Dependencias) {
     return deps.claveServidor ? { clave: deps.claveServidor.clave, origen: 'servidor' } : null;
   }
 
-  /** Sin tope: marcado en la administración, en CLAVE_SERVIDOR_PARA o administrador (paga él; Ivan, 23-12-2026). */
+  /** Sin tope: marcado en la administración o en CLAVE_SERVIDOR_PARA. El administrador también tiene tope (Ivan, 23-12-2026). */
   const sinTopeDe = (jugadorId: string, j: DatosJugador | null) =>
     Boolean(j?.sinTope || sinTopeFijo(jugadorId, j));
-  /** Sin tope que no se quita desde la app: CLAVE_SERVIDOR_PARA o ser administrador. */
-  const sinTopeFijo = (jugadorId: string, j: { administrador?: boolean } | null) =>
-    Boolean(deps.claveServidor?.jugadores.includes(jugadorId) || esAdministrador(jugadorId, j));
+  /** Sin tope que no se quita desde la app: CLAVE_SERVIDOR_PARA. */
+  const sinTopeFijo = (jugadorId: string, _j?: unknown) => Boolean(deps.claveServidor?.jugadores.includes(jugadorId));
 
   /**
    * La clave con la que se llama a Claude por este jugador, o null si no puede jugar: nada si
