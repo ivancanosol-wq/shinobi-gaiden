@@ -42,7 +42,7 @@ describe('técnicas de NPC con los patrones del motor (22-12-2026)', () => {
     for (const id of Object.keys(EFECTO_NPC)) {
       expect(todas.has(id), id).toBe(true);
       for (const v of variantesDe(EFECTO_NPC[id]!).length ? variantesDe(EFECTO_NPC[id]!) : [undefined])
-        for (const e of (await usar(id, v)).efectos) expect(e.valor !== null || /^Inmovilización de 3 segundos$/.test(e.tipo), `${id}: ${e.tipo}`).toBe(true);
+        for (const e of (await usar(id, v ?? (id === 'SHII103E' ? 'KATO101E' : undefined))).efectos) expect(e.valor !== null || /^Inmovilización de 3 segundos$/.test(e.tipo), `${id}: ${e.tipo}`).toBe(true);
     }
   });
 

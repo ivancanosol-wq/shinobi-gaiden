@@ -7,6 +7,7 @@ import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
+import { brazosPerdidos } from "./cuerpo-ajeno.js";
 import { aplicarEfecto, estaInconsciente } from "./ataque.js";
 import { type Combate, type Participante } from "./base.js";
 import { delBandoPJ, motivoInmovilizado, type NivelIntensidad } from "./preparar.js";
@@ -28,9 +29,9 @@ export function enPie(p: Participante): number {
 /** Normas 13.1 (Ivan, 22-12-2026): acciones normales por turno; las de movimiento van aparte (plan.ts). */
 export const ACCIONES = 3;
 
-/** Normas 13.1 y 13.9: 3 acciones por turno; un grupo, 1 por miembro en pie (máximo 3). El crítico de iniciativa suma 1 en el primer turno. */
+/** Normas 13.1 y 13.9: 3 acciones por turno; un grupo, 1 por miembro en pie (máximo 3). El crítico de iniciativa suma 1 en el primer turno; cada brazo incapacitado quita 1 (Hebikimo). */
 export function accionesMaximas(p: Participante): number {
-  return (p.miembros ? Math.min(ACCIONES, enPie(p)) : ACCIONES) + (p.accionExtra ?? 0);
+  return (p.miembros ? Math.min(ACCIONES, enPie(p)) : ACCIONES) + (p.accionExtra ?? 0) - brazosPerdidos(p);
 }
 
 /** Acciones normales que le quedan este turno. */

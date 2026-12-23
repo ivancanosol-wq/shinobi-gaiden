@@ -70,6 +70,8 @@ export function dañoSegunMaterial(p: Participante, t: TecnicaLanzada | undefine
 /** Metros a los que llegan sus golpes (Gomu), o 0. */
 export const alcanceDeGoma = (p: Participante) => Math.max(0, ...p.mantenidas.map((m) => valorDe(m.efectos ?? [], /^de metros de alcance cuerpo a cuerpo$/)));
 
+/** Una Lesión «grave» es la de Intensidad crítica: 23 o más (normas 14). */
+const LESION_GRAVE = 23;
 /** Lo que cada material suma a las técnicas del clan («las técnicas ofensivas siguen el material activo»). */
 const POR_MATERIAL: Record<string, Record<string, [string | number, string][]>> = {
   DOKA001R: { Kami: [[5, "de Velocidad"]], Sekkai: [["MCCKx1", "de Daño a defensas"]], Gomu: [[10, "de Rango"]], Kongou: [["MCCKx1", "de Daño"]] },
@@ -78,6 +80,31 @@ const POR_MATERIAL: Record<string, Record<string, [string | number, string][]>> 
   DOKA201E: { Kami: [[15, "de Velocidad"]], Moku: [[10, "de Inmovilización"]], Sekkai: [["MCCKx1", "de Daño"]], Tetsu: [["MCCKx1", "de Sangrado"]] },
   DOKA003R: { Kami: [[10, "de Velocidad"]], Sekkai: [["MCCKx1", "de Daño"]], Gomu: [[15, "de Radio"]], Tetsu: [["MCCKx1", "de Daño a defensas"]], Kongou: [[0, "Inmovilización de 3 segundos"]] },
 };
+/**
+ * Kakusei Seikaku (DOKA301E): «Despertar» convierte 50 m de terreno y se mantiene; después, cada orden
+ * (Atacar, Muro o Atrapar) cuesta 15 de Chakra y 1 acción, sin cooldown, y sigue el material activo.
+ * Decisiones de Claude: el «+20» de Kami es Velocidad, como en las demás técnicas del clan, y con Gomu
+ * se atrapa igual, porque el texto no dice cuánta Parálisis causa.
+ */
+export const TERRENO = "DOKA301E";
+export const EFECTO_TERRENO = "50 de Metros de terreno (Despertar) - [CCKx2] de Daño (Atacar) - [CCKx1,5] de Resistencia (Muro) - 20 de Inmovilización (Atrapar)";
+export const COSTE_TERRENO = "110 de Chakra (Despertar) · 60 de Chakra por turno (Despertar) · 15 de Chakra (Atacar) · 15 de Chakra (Muro) · 15 de Chakra (Atrapar)";
+const ORDENES: Record<string, Record<string, [string | number, string][]>> = {
+  atacar: { Kami: [[20, "de Velocidad"]], Sekkai: [["MCCKx1", "de Daño"]], Tetsu: [[LESION_GRAVE, "de Lesión"]] },
+  muro: { Sekkai: [["MCCKx1", "de Resistencia"]], Tetsu: [["CCKx1,5", "de Daño (Contraataque)"]], Kongou: [["MCCKx3", "de Resistencia"]] },
+  atrapar: { Kami: [[20, "de Velocidad"]], Kongou: [["MCCKx2", "de Daño por Turno"]] },
+};
+export const esOrdenDelTerreno = (t: Pick<TecnicaLanzada, "id" | "variante">) => t.id === TERRENO && normal(t.variante ?? "") in ORDENES;
+export function motivoTerreno(p: Participante, id: string, variante?: string): string | null {
+  if (id !== TERRENO) return null;
+  const activo = p.mantenidas.some((m) => m.id === TERRENO);
+  if (esOrdenDelTerreno({ id, variante })) return activo ? null : `${p.nombre} no tiene el terreno convertido: antes, Kakusei Seikaku con la variante «Despertar».`;
+  if (activo) return `${p.nombre} ya tiene el terreno convertido: usa «Atacar», «Muro» o «Atrapar».`;
+  return materialDe(p) ? null : `${p.nombre} necesita un material activo (Dōka Ninpō, ${DOKA}).`;
+}
+/** Moku: mantener el terreno cuesta 20 de Chakra menos por turno. */
+export const turnoDelTerreno = (p: Participante, t: TecnicaLanzada, porTurno: number) => (t.id === TERRENO && materialDe(p)?.nombre === "Moku" ? Math.max(0, porTurno - 20) : porTurno);
+
 const VENTAJA: Record<string, Record<string, string[]>> = {
   DOKA001R: { Moku: ["suiton", "doton"] },
   DOKA102E: { Moku: ["suiton"], Sekkai: ["katon"] },
@@ -88,7 +115,7 @@ export function aplicarMaterial(p: Participante, t: TecnicaLanzada, c?: Combate)
   const m = materialDe(p);
   if (!m) return [];
   const notas: string[] = [];
-  const extra = [...(POR_MATERIAL[t.id]?.[m.nombre] ?? [])];
+  const extra = [...(POR_MATERIAL[t.id]?.[m.nombre] ?? []), ...(t.id === TERRENO ? ORDENES[normal(t.variante ?? "")]?.[m.nombre] ?? [] : [])];
   if (t.id === "DOKA101E" && m.nombre === "Moku" && c && enAgua(c, p.pos)) extra.push([10, "de Velocidad"]);
   for (const [x, tipo] of extra) {
     const valor = typeof x === "number" ? x : formulaDe(p, x);

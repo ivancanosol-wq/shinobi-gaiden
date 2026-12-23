@@ -29,7 +29,7 @@ const HADAE = "INTO003R";
 const TATCHI = "INSA003R";
 export const ARMAS_FORJADAS = "Armas de veneno";
 export const SIN_MOVERSE = "Sin moverse";
-const VISION_CIEGO = 10; // como la niebla espesa
+export const VISION_CIEGO = 10; // como la niebla espesa
 
 /** Nubes, lluvias y ondas de veneno: envuelven el cuerpo entero (Doku Mizumi, Doku Bunshin, Doku Ame). */
 const NUBE_DE_VENENO = ["INSA002R", "INSA103E", "INSA201E"];

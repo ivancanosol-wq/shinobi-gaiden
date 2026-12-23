@@ -38,6 +38,8 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros.
  */
+import { loMuevenOtros, motivoControlado, motivoDePiedra } from "./cuerpo-ajeno.js";
+import { motivoLejosDelDueño } from "./seres.js";
 import { alcanceDeGoma } from "./materiales.js";
 import { repartoAlAtravesar } from "./aldea.js";
 import type { EfectoCalculado } from "../pasivas.js";
@@ -52,6 +54,7 @@ import { movimientosLibres } from "./plan.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { motivoHuracan } from "./clima.js";
+import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
@@ -335,7 +338,8 @@ function comoVa(ruta: Ruta): string {
 }
 
 /** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2). */
-export const metrosPorSegundo = (p: Participante) => Math.max(0, p.cuerpoActual.velocidad) / 2;
+export const metrosPorSegundo = (p: Participante) =>
+  p.invocacion?.metros ?? Math.max(0, p.efectos.find((e) => e.nombre === VOLANDO && e.origen === PLATAFORMA)?.valor ?? p.cuerpoActual.velocidad) / 2;
 
 /**
  * Mover a alguien: hacia otro (se queda a 1 m), lejos de otro, o a un punto. Gasta los
@@ -352,7 +356,8 @@ export function mover(
   const p = buscarParticipante(c, nombre);
   if (!p) return { motivo: `«${nombre}» no está en el combate.` };
   if (!p.pos) return { motivo: `${p.nombre} no está colocado: primero escenario.` };
-  const quieto = motivoNoSeMueve(p) ?? motivoHuracan(c, p);
+  // A quien mueve otro (Shihai No Enshuu, Sunekosuri) no le frena estar inmóvil o caído.
+  const quieto = loMuevenOtros(p) ? null : motivoNoSeMueve(p) ?? motivoHuracan(c, p);
   if (quieto) return { motivo: quieto };
   const seg = Math.floor(datos.segundos);
   const libres = movimientosLibres(p);
@@ -386,6 +391,8 @@ export function mover(
   }
   const queda = finalDeRuta(elementos, ruta);
   if (datos.sumergirse && !enAgua(c, queda)) return { motivo: `Ahí no hay agua: ${p.nombre} no se puede sumergir.` };
+  const lejos = motivoLejosDelDueño(c, p, queda);
+  if (lejos) return { motivo: lejos };
   const desde = p.pos;
   p.pos = queda;
   p.segundosMovidos = (p.segundosMovidos ?? 0) + seg;
@@ -398,9 +405,9 @@ export function mover(
   // Tentai Kage va con quien la lanza: al moverse alguien, cambia quién queda dentro.
   if (c.auras?.length) for (const q of c.participantes) ajustarEscena(c, q);
   else if (p.deEscena || c.nubes?.some((n) => n.centro)) ajustarEscena(c, p);
-  // Trampas de rivales que pisa (trampas.ts).
-  const alCruzar = cruzarHilos(c, p, ruta.puntos, rng);
-  const saltos = [...alCruzar, ...pisarTrampas(c, p, desde, rng)];
+  // Trampas de rivales que pisa (trampas.ts); volando, pasa por encima.
+  const alCruzar = enVuelo(p) ? [] : cruzarHilos(c, p, ruta.puntos, rng);
+  const saltos = enVuelo(p) ? [] : [...alCruzar, ...pisarTrampas(c, p, desde, rng)];
   // Proyectiles y franjas que cruza por el camino (Ivan, 22-12-2026).
   const cruza = cruzar(c, p, alCruzar.some((s) => !s.vista) ? hastaElHilo(ruta.puntos, p.pos) : ruta.puntos);
   // «Mientras permanece inmóvil» (Kakuremino): al moverse se pierde.
@@ -481,6 +488,8 @@ const quietaPorVariante = (nombre: string) => /karorisora/i.test(nombre); // Kya
 /** Por qué no puede moverse ahora (inmovilizado, atrapado, una técnica suya), o null. */
 export function motivoNoSeMueve(p: Participante): string | null {
   if (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || abrazoDe(p)) return `${p.nombre} está atrapado o inmovilizado: no se puede mover.`;
+  const piedra = motivoDePiedra(p);
+  if (piedra) return piedra;
   const sin = p.efectos.find((e) => e.nombre === SIN_MOVERSE);
   if (sin) return `${p.nombre} no puede moverse todavía (${sin.tecnica}), aunque sí atacar.`;
   if (p.efectos.some((e) => e.nombre === APLASTADO || e.nombre === PARALIZADO)) return motivoInmovilizado(p);
@@ -520,6 +529,8 @@ export function moverPJ(c: Combate, punto: Punto, rng?: Aleatorio): { motivo: st
   const p = c.participantes.find((x) => x.esPJ);
   if (!p?.pos) return { motivo: "Tu personaje no está colocado en el escenario." };
   if (p.vida <= 0) return { motivo: "Estás inconsciente." };
+  const manda = motivoControlado(p);
+  if (manda) return { motivo: manda };
   // Atrapado: el destino queda para cuando se libere este turno (Ivan, 20-12-2026).
   const siSeLibera = puedeLiberarse(p);
   const porSegundo = metrosPorSegundo(p);
@@ -583,6 +594,7 @@ export function empujar(c: Combate, atq: Participante, obj: Participante, metros
   const uy = d ? (obj.pos.y - atq.pos.y) / d : 1;
   const desde = obj.pos;
   // Los obstáculos en los que ya estaba (un árbol al que se subió) no lo paran.
+  // A quien vuela, sí: el empuje lo estampa igual (Ivan, 23-12-2026).
   const solidos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e) && alturaDe(e) > (desde.z ?? 0));
   const PASO = 0.1;
   let hecho = 0;
@@ -607,17 +619,7 @@ export function empujar(c: Combate, atq: Participante, obj: Participante, metros
 // Vuelo
 // ---------------------------------------------------------------------------
 
-const VUELO = /^de (reduccion de )?velocidad en vuelo$/;
-
-/** «[X] de Velocidad en Vuelo» suma X a la Velocidad mientras vuela; «Reducción de…», la resta. */
-export function velocidadEnVuelo(e: EfectoCalculado): number | null {
-  const m = VUELO.exec(normal(e.tipo).trim());
-  if (!m || e.valor === null) return null;
-  return m[1] ? -e.valor : e.valor;
-}
-
-/** Vuela quien mantiene una técnica de vuelo. */
-export const enVuelo = (p: Participante): boolean => p.mantenidas.some((m) => (m.efectos ?? []).some((e) => velocidadEnVuelo(e) !== null));
+export { enVuelo, velocidadEnVuelo };
 
 /** Requisitos de posición de la ficha de la técnica («Solo en vuelo»). */
 export function motivoRequisito(p: Participante, requisito: string | undefined, nombre: string): string | null {
@@ -681,7 +683,7 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   // Las sombras Nara van a la sombra del objetivo por las del mapa, y solo gastan Rango fuera de ellas (camino-sombra.ts).
   const nara = t.id.startsWith("NARA") ? alcanceDeSombra(c, atq, obj, t) : null;
   const r = nara?.rango ?? rangoDe(t);
-  const o = obstaculoEntre(c, atq.pos, obj.pos);
+  const o = obstaculoPara(c, t, atq.pos, obj.pos);
   // Un área llega a su centro (`centro`, o el primer objetivo) con su Rango y, desde ahí, a quien pille su Radio.
   const primero = (c.pendientes ?? []).find((p) => p.tecnica === t)?.resueltoContra[0];
   // Con varias áreas, la que le cae más cerca.
@@ -705,6 +707,8 @@ export function ventajaPorPosicion(atq: Participante, t: TecnicaLanzada, pos: Po
   if (t.id === "YOTS202E") return "Erubō: carga lateral";
   if (t.id === "TAJU201E" && pos.distancia !== undefined && pos.distancia < 2) return "Kurēn Rendan a menos de 2 m";
   if (atq.flota && enVuelo(atq)) return "Ryotenbin en el aire";
+  const alas = ventajaVolando(atq, t);
+  if (alas) return `${alas}: volando`;
   return null;
 }
 

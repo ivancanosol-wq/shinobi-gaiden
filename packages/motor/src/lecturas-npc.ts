@@ -5,7 +5,9 @@
  */
 
 import { EFECTO_KIKOU } from "./combate/clima.js";
-import { COSTE_DOKA, EFECTO_DOKA } from "./combate/materiales.js";
+import { COSTE_RAKANKEN, EFECTO_RAKANKEN } from "./combate/clanes-npc.js";
+import { VISION_CIEGO } from "./combate/pactos.js";
+import { COSTE_DOKA, COSTE_TERRENO, EFECTO_DOKA, EFECTO_TERRENO } from "./combate/materiales.js";
 
 const CUERPO = "Salud, Velocidad, Tenketsu y Sigilo";
 
@@ -26,7 +28,8 @@ export const EFECTO_NPC: Record<string, string> = {
   HIGA101B: "8 de Daño con armas cuerpo a cuerpo",
   KUJA101B: "5 de Daño o Resistencia del Clan",
   HYOT302E: "[MCCKx2] de Daño Hyōton",
-  IZUN001R: "[MFUEx1] de Daño a golpes blancos y taijutsus",
+  IZUN001R: "[MFUEx1] de Daño a golpes blancos y taijutsus - [MCCKx1] de Sangrado en golpes blancos", // el Sangrado, desde nivel 3
+  SHII002R: "[MCCKx1] de Daño de Aliados - [MCCKx1] de Velocidad de Aliados",
   // Transformaciones que se mantienen: suben las estadísticas mientras duran (patrón 17).
   IZUN101B: "5 de Velocidad y Sigilo",
   IZUN201E: "10 de Fuerza y Resistencia - [MFUEx1] de Daño a golpes blancos y taijutsus",
@@ -48,6 +51,44 @@ export const EFECTO_NPC: Record<string, string> = {
   // El material de Dōka y el clima de los Otenki se eligen como variante (materiales.ts, clima.ts).
   DOKA101B: EFECTO_DOKA,
   OTEN101B: EFECTO_KIKOU,
+  // Mecánica propia en combate/clanes-npc.ts.
+  RAKA101B: EFECTO_RAKANKEN,
+  SUZU101E: "[CCK/2] de Daño - 15 de Empuje hasta fuera - [MCCKx1] de Resistencia perdida",
+  IZUN301E: "1 de Evasión (Suto Rakki) - [CCKx1] de Daño devorado (Houshoku Bakemono)",
+  NAGA203E: "[MCCKx2] de Curación - 1 de Muda de piel",
+  TENR102E: "[CCKx1,5] de Daño (Tenrou) - 1 de Resurrección (Tensei)",
+  DOKA301E: EFECTO_TERRENO,
+  // Animales de tinta: Batto ciega como la niebla espesa y su ejecución es ventaja de Velocidad (13.8);
+  // cada ave de Tori Bakuha lleva un sello explosivo (objetos.md) con [MCCKx1] de Daño más.
+  EMAK001R: `[MCCKx1] de Velocidad - ${VISION_CIEGO} de Reducción de Visión (1 turno)`,
+  EMAK101B: "[CCK/2] de Daño - [MCCKx1] de Sangrado (Hiru) - 200 de Metros de rastreo (Nezumi) - 2000 de Metros de comunicación (Sakana)",
+  EMAK102E: "[CCKx1] de Daño - [MCCKx1] de Daño - [MCCKx1] de Lesión - [MCCKx1] de Radio",
+  // Mandan en el cuerpo o la mente de otro (combate/cuerpo-ajeno.ts; Ivan, 22-12-2026).
+  NAGA301E: "1 de Petrificación ilusoria",
+  NAGA302E: "1 de Petrificación",
+  NAGA103E: "2 de Turnos de control mental",
+  KUJA301E: "1 de Cuerpo movido",
+  IZUN302E: "1 de Posesión",
+  SHII103E: "1 de Técnica olvidada",
+  SUZU302E: "1 de Dolor compartido",
+  EMAK302E: "[MCCKx1] de Velocidad - 0 de Inmovilización",
+  NAGA201E: "[CCK/2] de Daño - 1 de Brazo incapacitado (Brazo) - [CCK/2] de Daño - 1 de Pierna incapacitada (Pierna)",
+  // Seres con su Vida y sus golpes en el combate (combate/seres.ts).
+  EMAK002R: "[CCKx1] de Vida del ser - [CCKx1] de Daño del ser",
+  EMAK003R: "140 de Vida del ser - [CCKx1] de Daño del ser",
+  EMAK301E: "[CCKx1,5] de Vida del ser - [CCKx1] de Daño del ser",
+  SHII003R: "[CCKx1] de Vida del ser",
+  KUJA003R: "[CCKx1] de Daño del ser (Kemono) - [CCKx1] de Daño del ser - [CCKx1] de Vida del ser (Gou)",
+  KUJA302E: "[CCKx2] de Daño del ser",
+  NAGA202E: "[CCKx1] de Vida del ser - [CCKx1,5] de Daño del ser - [MCCKx1] de Reducción del ser",
+  SHII301E: "[CCKx1] de Resistencia (Mizaru) - [CCKx1] de Daño - [MCCKx1] de Parálisis 2 turnos (Kikazaru) - 0 de Inmovilización 2 turnos - [CCK/2] de Daño por Turno 2 turnos (Iwazaru)",
+  SHII302E: "[MCCKx1] de Daño de Aliados - [MCCKx1] de Resistencia de los Doki",
+  KUJA303E: "1 de Ente sellado",
+  EMAK201E: "[CCKx1] de Daño - [MCCKx1] de Velocidad", // diez leones que corren: un ataque más rápido
+  KUJA203E: "[CCK/2] de Daño - 5 de Daño", // «con +10 de Control de Chakra»
+  // El altar de Yukigakure y la carne de los Tenbin (combate/clanes-npc.ts).
+  HYOT303E: "[CCKx1,5] de Daño o Resistencia al siguiente jutsu",
+  TENB301E: "[MCCKx3] de Curación - 50 de Vida cedida - 10 de Estadísticas cedidas",
   // Varias formas, cada una con su coste: variantes (patrón 6).
   RAKA302E: "[CCKx1,5] de Daño (impacto directo) - [CCK/2] de Daño (distancia) - [CCKx2] de Daño y Lesión grave (patada) - [CCKx2] de Daño y Lesión grave (cuchilla de chakra)",
   KUJA001R: "[CCK/2] de Daño (Normal) - [CCKx1] de Daño (Más poder)",
@@ -61,11 +102,18 @@ const COSTE_NPC: Record<string, string> = {
   KUJA101B: "5 de Chakra por turno", // más lo que quiera invertir, que sigue siendo su Chakra
   DOKA101B: COSTE_DOKA,
   OTEN101B: "20 de Chakra",
+  RAKA101B: COSTE_RAKANKEN,
+  DOKA301E: COSTE_TERRENO,
+  IZUN301E: "40 / 80 de Chakra",
+  TENR102E: "70 / 85 de Chakra",
   KUJA001R: "25 / 35 de Chakra",
   KUJA101E: "30 / 45 de Chakra",
   SUZU102E: "50 / 45 de Chakra",
   SUZU103E: "75 / 80 de Chakra",
   HYOT301E: "75 / 70 de Chakra",
+  KUJA003R: "50 de Chakra (Kemono) · 40 de Chakra por turno (Kemono) · 65 de Chakra (Gou) · 50 de Chakra por turno (Gou)",
+  KUJA303E: "0 de Chakra", // más lo que selle, en «cantidad»
+  TENB301E: "0 de Chakra", // cuesta 50 de Vida
 };
 
 /**
@@ -73,3 +121,13 @@ const COSTE_NPC: Record<string, string> = {
  * modo (KUJA101B): cada técnica gasta ese mismo Chakra.
  */
 export const costeNPC = (id: string, texto: string): string => COSTE_NPC[id] ?? texto.replace(/\bde Kujaku\b/g, "de Chakra");
+
+/** Formas que cobran de una manera distinta cada una (por animal o por turno). */
+const COSTE_FORMA_NPC: Record<string, Record<string, string>> = {
+  EMAK101B: { hiru: "20 de Chakra por animal", nezumi: "15 de Chakra por animal", sakana: "10 de Chakra por turno" },
+};
+export const costeFormaNPC = (id: string, variante: string): string | null => COSTE_FORMA_NPC[id]?.[variante.trim().toLowerCase()] ?? null;
+
+/** Árbol de cada técnica cuyo efecto depende del nivel que su usuario tiene en él, como lo llama la ficha. */
+const ARBOL_NPC: Record<string, string> = { OTEN101B: "Otenki", RAKA201E: "Rakan", IZUN001R: "Izuno", TENR102E: "Tenrou" };
+export const arbolQueCuenta = (id: string): string | null => ARBOL_NPC[id] ?? null;

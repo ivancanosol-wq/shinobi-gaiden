@@ -20,6 +20,7 @@
  *
  * Los «N turnos» cuentan enteros los siguientes al golpe, como en pactos.ts.
  */
+import { KOSHI_TANDAN } from "./cuerpo-ajeno.js";
 import { calcularFormula, type EfectoCalculado } from "../pasivas.js";
 import { declararSinAccion } from "./aldea.js";
 import { estaInconsciente, type ResultadoAtaque } from "./ataque.js";
@@ -114,6 +115,8 @@ export const enChoque = (t: TecnicaLanzada, daño: number) => (dice(t.efectos, /
 
 const SEN_EIJASHU = "INSE303E";
 const HACHI_HEBI = "INSE201E";
+/** Kujaku Myōhō, Sukoshi Ryuu: «ataca en todas direcciones», mientras se mantiene (Ivan, 22-12-2026). */
+const SUKOSHI_RYUU = "KUJA203E";
 const YAMATA = "INSE203E";
 const CABEZAS = 8;
 export const SERPIENTE_YAMATA = "Serpiente de Yamata";
@@ -122,6 +125,10 @@ const copia = (t: TecnicaLanzada): TecnicaLanzada => ({ ...t, efectos: t.efectos
 
 /** Va de las primeras en registrarTecnica: los turnos siguientes no llevan los bonos de un uso de este. */
 export function prepararSerpientes(p: Participante, t: TecnicaLanzada, mantenida: boolean): string[] {
+  if (t.id === SUKOSHI_RYUU && mantenida) {
+    p.serpientes = copia(t);
+    return [`${t.nombre}: mientras lo mantenga, el dragón vuelve a atacar cada turno a quien siga a 10 m o menos, sin gastar acción`];
+  }
   if (![SEN_EIJASHU, HACHI_HEBI, YAMATA].includes(t.id)) return [];
   if (t.id !== SEN_EIJASHU) t.golpes = 1; // a cada uno, un golpe por turno
   if (t.id === HACHI_HEBI) t.manada = { cada: t.dañoBase || valorDe(t.efectos, /^de dano$/), hay: CABEZAS, quedan: CABEZAS };
@@ -152,6 +159,7 @@ export function serpientesDelTurno(c: Combate, respuesta?: string): string[] {
     }
     declararSinAccion(c, p, copia(t), respuesta);
     if (t.id === YAMATA) avisos.push(`${p.nombre} (${t.nombre}, ${t.id}) ataca otra vez con sus cabezas, sin gastar acción: una vez a cada rival, hasta ${CABEZAS}.`);
+    else if (t.id === SUKOSHI_RYUU) avisos.push(`El dragón de ${p.nombre} (${t.nombre}, ${t.id}) vuelve a atacar a su alrededor, sin gastar acción: resolver_ataque con cada rival a 10 m o menos.`);
     else if (t.manada) avisos.push(`Las ${t.manada.hay} serpientes de ${p.nombre} (${t.nombre}, ${t.id}) vuelven a morder, sin gastar acción: tecnica «${t.id}:N» dice cuántas van a cada rival.`);
     else avisos.push(`Las ${t.golpes ?? 1} serpientes de ${p.nombre} (${t.nombre}, ${t.id}) vuelven a morder, sin gastar acción: quedan pendientes de resolver, una vez por serpiente (15 m; «fuera_de_alcance» si no llegan a nadie).`);
   }
@@ -161,7 +169,7 @@ export function serpientesDelTurno(c: Combate, respuesta?: string): string[] {
 // ---- Hachi Hebi y Yamata: a quién va cada cabeza ----
 
 /** Van solas o las guía su usuario: no salen en línea recta hacia un punto. */
-export const VAN_SOLAS = [HACHI_HEBI, YAMATA, "INBA102E", "INMU102E", "INMU203E", "INGT103E"];
+export const VAN_SOLAS = [HACHI_HEBI, YAMATA, "INBA102E", "INMU102E", "INMU203E", "INGT103E", "EMAK101B", "EMAK102E"];
 
 /** Lo que manda contra uno: `forma` es cuántas serpientes (Hachi Hebi) o la embestida (Yamata). */
 export function conCabezas(p: Pendiente, a: Participante, o: Participante, forma: string | undefined, defensa: string, resolver: () => ResultadoAtaque | { motivo: string }): ResultadoAtaque | { motivo: string } {
@@ -259,16 +267,21 @@ const PARO_SI_SANGRABA = /^paro cardiaco si sangraba$/;
 
 /** Al lanzarla solo carga: el disparo, con sus mejoras y bonos, sale el turno siguiente. */
 export function cargarVeneno(p: Participante, t: TecnicaLanzada): string[] {
-  if (!dice(t.efectos, PARO_SI_SANGRABA)) return [];
+  const lienzo = t.id === KOSHI_TANDAN;
+  if (!lienzo && !dice(t.efectos, PARO_SI_SANGRABA)) return [];
   p.carga = { ...t, efectos: t.efectos.map((e) => ({ ...e })) };
   t.efectos = [{ valor: null, tipo: "acumula veneno en el paladar: dispara al empezar el turno siguiente" }];
+  if (lienzo) {
+    t.efectos = [{ valor: null, tipo: "dibuja el tigre en el lienzo: salta al empezar el turno siguiente" }];
+    return [`${t.nombre}: este turno dibuja el tigre (5 pergaminos completos, que se gastan); puede moverse y combatir, pero no lanzar jutsus nuevos. El motor lo suelta al empezar el turno siguiente, sin gastar acción`];
+  }
   return [`${t.nombre}: este turno solo acumula el veneno; puede moverse y combatir, pero no hablar ni lanzar jutsus nuevos. El motor lo dispara al empezar el turno siguiente, sin gastar acción`];
 }
 
 /** Mientras carga no moldea chakra nuevo: solo Taijutsu, armas y las defensas del cuerpo. */
 export function motivoCargando(p: Participante, id = "", naturaleza = ""): string | null {
   if (!p.carga || [ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA].includes(id) || /taijutsu|bukijutsu/.test(normal(naturaleza))) return null;
-  return `${p.nombre} está acumulando el veneno de ${p.carga.nombre}: este turno puede moverse y combatir con Taijutsu o armas, pero no moldear chakra para otro jutsu.`;
+  return `${p.nombre} está ${p.carga.id === KOSHI_TANDAN ? "dibujando" : "acumulando el veneno de"} ${p.carga.nombre}: este turno puede moverse y combatir con Taijutsu o armas, pero no moldear chakra para otro jutsu.`;
 }
 
 /** Al empezar un turno: el disparo de quien cargó en el anterior, como ataque pendiente. */
@@ -279,11 +292,11 @@ export function dispararCargas(c: Combate, respuesta?: string): string[] {
     if (!t) continue;
     delete p.carga;
     if (p.escapado || estaInconsciente(p) || motivoInmovilizado(p)) {
-      avisos.push(`${p.nombre} no puede disparar ${t.nombre}: pierde el veneno que había acumulado.`);
+      avisos.push(`${p.nombre} no puede ${t.id === KOSHI_TANDAN ? `soltar el tigre de ${t.nombre}: se pierde el lienzo` : `disparar ${t.nombre}: pierde el veneno que había acumulado`}.`);
       continue;
     }
     declararSinAccion(c, p, t, respuesta);
-    avisos.push(`${p.nombre} dispara el veneno de ${t.nombre} (${t.id}), sin gastar acción ni Chakra: queda pendiente de resolver.`);
+    avisos.push(`${p.nombre} ${t.id === KOSHI_TANDAN ? "suelta el tigre" : "dispara el veneno"} de ${t.nombre} (${t.id}), sin gastar acción ni Chakra: queda pendiente de resolver.`);
   }
   return avisos;
 }

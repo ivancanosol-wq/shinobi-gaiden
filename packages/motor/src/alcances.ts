@@ -239,7 +239,10 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   // NPC
   OTEN001R: { rango: 15 },
   OTEN003R: { radio: 15 },
+  EMAK001R: { rango: 15 }, // sin metros en su texto: la escala por nivel de Ivan
   EMAK002R: { rango: 25 },
+  EMAK101B: { variantes: { Hiru: { rango: 10 } } },
+  EMAK102E: { rango: 20 }, // escala por nivel
   SUZU101B: { radio: 15, usuario: true },
   SUZU101E: { radio: 15, usuario: true },
   SUZU103E: { variantes: { "Haipā Boisu": { radio: 50, usuario: true }, "Tori Sanjo": { rango: 50 } } },
@@ -249,6 +252,18 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   DOKA201E: { radio: 12.5 },
   DOKA301E: { radio: 50, usuario: true },
   NAGA302E: { rango: 35, linea: 10 },
+  // Sin metros en su texto: la escala por nivel de Ivan (combate/cuerpo-ajeno.ts y seres.ts).
+  NAGA301E: { rango: 25 },
+  NAGA103E: { rango: 40 },
+  NAGA201E: { rango: 20 },
+  KUJA301E: { rango: 30 },
+  IZUN302E: { cuerpo: true },
+  SHII103E: { rango: 40 },
+  SHII301E: { variantes: { Kikazaru: { cuerpo: true }, Iwazaru: { cuerpo: true } } },
+  SHII303E: { rango: 30 },
+  SUZU302E: { rango: 30 },
+  EMAK201E: { rango: 25 },
+  EMAK302E: { rango: 40 },
   // Hakurai y Amane Dachi: el golpe, o su chakra como proyectil (escala por nivel aprobada por Ivan: nivel 4, 30 m).
   RAKA302E: { variantes: { "impacto directo": { cuerpo: true }, distancia: { rango: 30 }, patada: { cuerpo: true }, "cuchilla de chakra": { rango: 30 } } },
   KUJA101E: { rango: 20 },
@@ -257,6 +272,7 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   KUJA203E: { radio: 10, usuario: true },
   HYOT103E: { radio: 5 },
   HYOT301E: { variantes: { Kokuryuu: { rango: 30 }, Soryuu: { radio: 12.5 } } },
+  TENR102E: { variantes: { Tenrou: { cuerpo: true } } },
   TENB103E: { rango: 8 },
   TENB002R: { rango: 10 },
   TENB303E: { rango: 40, linea: 10 },

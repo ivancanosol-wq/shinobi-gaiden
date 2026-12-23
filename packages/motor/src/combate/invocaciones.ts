@@ -8,11 +8,14 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { gastarAccion } from "./acciones.js";
-import { estaInconsciente } from "./ataque.js";
+import { presaDe } from "./agarres.js";
+import { estaInconsciente, liberar } from "./ataque.js";
+import { alQuitarSer, motivoGigantes, ordenarASer } from "./seres.js";
 import { type Combate, type Participante } from "./base.js";
 import { abrazoDe, atributosEnCombate, buscarParticipante, motivoInmovilizado, normal, nuevoParticipante } from "./preparar.js";
 import { motivoCargando } from "./sapos-serpientes.js";
 import { pagarChakra } from "./senjutsu.js";
+import { familiaQueVuela, ponerVolando, quitarVolando } from "./vuelo.js";
 // ---------------------------------------------------------------------------
 // Invocaciones (tecnicas-invocaciones.md; decisión de Ivan, 14-12-2026)
 // ---------------------------------------------------------------------------
@@ -48,6 +51,8 @@ export function invocar(
 ): { resumen: string; invocacion: Participante } | { motivo: string } {
   const inv = buscarParticipante(c, nombreInvocador);
   if (!inv) return { motivo: `«${nombreInvocador}» no está en el combate.` };
+  const gigantes = motivoGigantes(c, inv);
+  if (gigantes) return { motivo: gigantes };
   if (inv.invocador) return { motivo: "Una invocación no invoca." };
   if (buscarParticipante(c, nombre)) return { motivo: `Ya hay alguien llamado «${nombre}» en el combate.` };
   const inm = motivoInmovilizado(inv) ?? motivoCargando(inv);
@@ -80,6 +85,11 @@ export function invocar(
     p.chakraMax = 0;
   }
   p.invocador = inv.nombre;
+  if (familiaQueVuela(p.invocacion.familia)) {
+    p.invocacion.vuela = true;
+    // «El grande puede llevar al invocador».
+    if (p.invocacion.tamano === "grande") ponerVolando(inv, { origen: ID_INVOCACION(nombre), tecnica: nombre, dueño: inv.nombre });
+  }
   // Aparece junto a quien la invoca (a 1 m); el narrador la recoloca con escenario si hace falta.
   if (inv.pos) p.pos = encimaDe(c.mapa?.elementos ?? [], { x: inv.pos.x + 1, y: inv.pos.y });
   pagarChakra(inv, coste);
@@ -100,6 +110,7 @@ export function invocar(
 export function golpeDeInvocacion(c: Combate, nombre: string, ataque: "golpe" | "mordisco" = "golpe"): { resumen: string } | { motivo: string } {
   const p = buscarParticipante(c, nombre);
   if (!p?.invocacion) return { motivo: `«${nombre}» no es una invocación del combate.` };
+  if (p.invocacion.ser) return ordenarASer(c, nombre);
   const golpe = p.invocacion[ataque];
   if (ataque === "mordisco" && !golpe) return { motivo: `${p.nombre} no tiene un mordisco aparte: usa «atacar».` };
   if (!golpe?.length) return { motivo: `${p.nombre} lucha con su ficha: sus ataques son sus técnicas (tecnica_npc).` };
@@ -153,7 +164,13 @@ export function desinvocar(c: Combate, nombre: string): { resumen: string } | { 
 export function quitarInvocacion(c: Combate, p: Participante): void {
   c.participantes = c.participantes.filter((x) => x !== p);
   const inv = p.invocador ? buscarParticipante(c, p.invocador) : undefined;
-  if (inv) inv.mantenidas = inv.mantenidas.filter((m) => m.id !== ID_INVOCACION(p.nombre));
+  if (inv) {
+    inv.mantenidas = inv.mantenidas.filter((m) => m.id !== ID_INVOCACION(p.nombre));
+    quitarVolando(inv, ID_INVOCACION(p.nombre));
+  }
+  // A quien tuviera agarrado (agarres.ts), lo suelta.
+  for (const x of c.participantes) if (presaDe(x)?.lanzador === p.nombre) liberar(x);
+  alQuitarSer(c, p, inv);
 }
 
 /** Se desinvocan a 0 de Vida o cuando el invocador ya no las mantiene (sin Chakra, inconsciente o fuera). */
@@ -162,7 +179,7 @@ export function retirarInvocaciones(c: Combate): string[] {
   for (const p of c.participantes.filter((x) => x.invocador)) {
     const inv = buscarParticipante(c, p.invocador!);
     const mantenida = inv?.mantenidas.some((m) => m.id === ID_INVOCACION(p.nombre));
-    if (p.vida <= 0) avisos.push(`${p.nombre} llega a 0 de Vida y se desinvoca.`);
+    if (p.vida <= 0) avisos.push(`${p.nombre} ${p.invocacion?.ser ? "se deshace" : "llega a 0 de Vida y se desinvoca"}.`);
     else if (!inv || !mantenida || estaInconsciente(inv)) avisos.push(`${p.nombre} se desinvoca: ${p.invocador} ya no puede mantenerla.`);
     else continue;
     quitarInvocacion(c, p);

@@ -206,6 +206,23 @@ export interface DatosInvocacion {
   /** Espíritu (Kuma Kutsemono, oso-fantasma.ts): su otro ataque y a qué es inmune. */
   mordisco?: EfectoCalculado[];
   fantasma?: true;
+  /** Ser que crea una técnica de clan (seres.ts): cuál, su nombre en ella y lo que suman las mejoras a sus golpes. */
+  ser?: { id: string; clase: string; variante?: string; mantenida: boolean; extra?: EfectoCalculado[] };
+  ordenes?: string[];
+  tecnicas?: string[];
+  /** Órdenes que ha cumplido este turno. */
+  mandado?: number;
+  /** Turnos que le quedan. */
+  turnos?: number;
+  /** Su Vida cuenta golpes, no puntos. */
+  porGolpes?: true;
+  vuela?: true;
+  /** Metros por segundo, si no son los de su Velocidad. */
+  metros?: number;
+  soloEsteTurno?: true;
+  /** Metros que puede separarse de su dueño. */
+  hasta?: number;
+  sinArrojadizas?: true;
 }
 
 export interface InvocacionCalculada {
@@ -369,6 +386,7 @@ export function motivoTecnicaDeInvocacion(d: DatosInvocacion, t: TecnicaDeInvoca
   const doc = normal(t.documento).replace(/\.md$/, "");
   const arbol = normal(t.arbol ?? "");
   const deSuFamilia = doc === "tecnicas-invocaciones" && arbol === normal(d.familia);
+  if (d.ser) return d.tecnicas?.includes(t.id) ? null : d.tecnicas ? "Solo lanza " + d.tecnicas.join(" y ") + "." : "No lanza técnicas: ataca con invocacion «atacar» y ataque (" + (d.ordenes ?? []).join(", ") + ").";
   if (!d.jefe) return deSuFamilia ? null : "Una invocación sin ficha solo lanza técnicas de su árbol de invocación (" + d.familia + ").";
   if (!jefe) return "No encuentro la ficha de " + d.jefe + " en personajes-del-mundo.md.";
   const no = (por: string) => d.jefe + " lucha con su ficha: " + por;

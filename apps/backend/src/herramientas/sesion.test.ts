@@ -279,6 +279,51 @@ describe('herramientas del narrador', () => {
     expect(combate()).toBeUndefined();
   });
 
+  it('Tenrou Tensei con el combate acabado levanta al PJ y mata a quien la usa', async () => {
+    const { h, estado, ctx } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const numeros = { FUE: 10, DES: 10, CCK: 80, INT: 10, salud: 20, velocidad: 10, tenketsu: 40, sigilo: 10 };
+    const usar = () => h('tecnica_npc').ejecutar({ npc: 'Kusa', id: 'TENR102E', mejoras: [], variante: 'Tensei', aliados: ['Hinoka'], numeros });
+    await expect(usar()).rejects.toThrow(/no está caído/);
+    ctx.partida.ficha!.vidaActual = 0;
+    const r = (await usar()) as { especialidades: string[] };
+    expect(r.especialidades[0]).toMatch(/Kusa da su vida por Hinoka: Hinoka vuelve con 97 \/ 195 PV/);
+    expect(ctx.partida.ficha!.vidaActual).toBe(97);
+    expect(ctx.partida.ficha!.chakraActual).toBeGreaterThan(0);
+    expect(estado.mision!.estado.heridasNPC).toMatchObject({ kusa: { vida: 0, chakra: 0 } });
+    await expect(usar()).rejects.toThrow(/Kusa está caído/);
+  });
+
+  it('seres creados y control mental por las herramientas (22-12-2026)', async () => {
+    const { h, estado, fin } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const n = { miembros: 1, FUE: 10, DES: 10, CCK: 80, INT: 90, salud: 60, velocidad: 10, tenketsu: 90, sigilo: 10 };
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Hebi', ...n }, { nombre: 'Aliada', ...n, aliado: true }] });
+    await h('escenario').ejecutar({ posiciones: [{ nombre: 'Hinoka', x: 0, y: 0 }, { nombre: 'Hebi', x: 0, y: 2 }, { nombre: 'Aliada', x: 9, y: 0 }] });
+    type P = { nombre: string; chakra: number; vida: number; acciones: number; ultima: { id: string } | null; efectos: { nombre: string }[]; pos: { x: number; y: number } };
+    const p = (x: string) => (estado.mision!.estado.combate as { participantes: P[] }).participantes.find((y) => y.nombre === x)!;
+    const antes = p('Hebi').chakra;
+    await h('tecnica_npc').ejecutar({ npc: 'Hebi', id: 'NAGA202E', mejoras: [], cantidad: 2 });
+    expect(antes - p('Hebi').chakra).toBe(120);
+    expect(p('Aokuchinawa 2').vida).toBe(80);
+    await expect(h('tecnica_npc').ejecutar({ npc: 'Hebi', id: 'NAGA202E', mejoras: [] })).rejects.toThrow(/ya tiene 2|cooldown|turno/i);
+    p('Aokuchinawa').pos = { x: 1, y: 1 };
+    const a = (await h('invocacion').ejecutar({ accion: 'atacar', nombre: 'Aokuchinawa' })) as { resumen: string };
+    expect(a.resumen).toMatch(/120 de Daño/);
+    const vida = p('Hinoka').vida;
+    await h('resolver_ataque').ejecutar({ atacante: 'Aokuchinawa', objetivo: 'Hinoka', defensa: 'ninguna' });
+    expect(vida - p('Hinoka').vida).toBe(120);
+    await h('tecnica_npc').ejecutar({ npc: 'Hebi', id: 'NAGA103E', mejoras: [] });
+    await expect(h('resolver_ataque').ejecutar({ atacante: 'Hebi', objetivo: 'Hinoka', defensa: 'ninguna' })).rejects.toThrow(/resistir_control/);
+    const r = (await h('resistir_control').ejecutar({ atacante: 'Hebi', objetivo: 'Hinoka', tipo: 'control_mental' })) as { efecto?: string };
+    expect(r.efecto).toMatch(/Hebi controla a Hinoka/);
+    fin();
+    await expect(h('tecnica_npc').ejecutar({ npc: 'Aliada', id: 'KUJA303E', mejoras: [] })).rejects.toThrow(/cuánto Chakra/);
+    const c0 = p('Aliada').chakra;
+    await h('tecnica_npc').ejecutar({ npc: 'Aliada', id: 'KUJA303E', mejoras: [], cantidad: 100 });
+    expect(c0 - p('Aliada').chakra).toBe(100);
+  });
+
   it('rasgo «Arrojadiza»: las barreras contra armas paran los proyectiles y sus efectos, solo en esa forma', async () => {
     const { h, estado, fin } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });

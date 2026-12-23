@@ -58,6 +58,8 @@ export interface TecnicaLanzada {
   centros?: Punto[];
   /** En línea recta: de dónde salió y a qué punto va (trayectoria.ts; Ivan, 22-12-2026). */
   tiro?: { desde: Punto; hacia: Punto; cono?: LineaDeCono[] };
+  /** Fushichō No Hikō con la mejora «Pasajero» (vuelo.ts): puede llevar a otro. */
+  pasajero?: true;
   /** Cuántos proyectiles manda a la vez, si su Efecto no lo dice (armas arrojadas, esferas, senbon…). */
   proyectiles?: number;
   /** En quién se ha parado ya el proyectil. */
@@ -196,6 +198,8 @@ export interface EfectoActivo {
   reciente?: boolean;
   /** Mugon No Namekuji (babas.ts): la Velocidad que pierde al salir de la ilusión. */
   alSalir?: number;
+  /** Kioku (cuerpo-ajeno.ts): el ID de la técnica que ha olvidado. */
+  olvida?: string;
   /** Armas de veneno (Doku Heiki, pactos.ts): el veneno por turno de cada una. */
   dañoPorTurno?: number;
 }
@@ -220,9 +224,11 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
+  /** Daño del sello de Tenrou que falta por contar (clanes-npc.ts). */
+  selloTenrou?: number;
   /** Ōkami No Mamori (INLO303E): ya ha absorbido un golpe este turno; se borra al cerrar el turno. */
   guardiaUsada?: boolean;
   efectos: EfectoActivo[];
@@ -285,7 +291,7 @@ export interface Participante {
   invocador?: string;
   invocacion?: DatosInvocacion;
   /** Resistencias que da su ficha (pasivas): restan al efecto al recibirlo (Ivan, 14-12-2026). */
-  resistencias?: { veneno?: number; sangrado?: number; katon?: number; bukijutsu?: number; cortes?: number };
+  resistencias?: { /** Pasiva Rakan (clanes-npc.ts). */ taijutsu?: number; veneno?: number; sangrado?: number; katon?: number; bukijutsu?: number; cortes?: number };
   /**
    * Barreras contra armas (Ivan, 17-12-2026): «Resistencia a Armas» (Butsuri Yohishi) para lo
    * empuñado y lo arrojado; «a Proyectiles» (Henkyaku, Kinuzu), solo lo arrojado. Hasta el final del turno. Mientras
@@ -363,6 +369,17 @@ export interface Participante {
   marca?: { valor: number; tecnica: string };
   /** Familia de su pacto de invocación, si tiene (para la herramienta de invocar). */
   pacto?: string;
+  /** Ha dado su vida (Tenrou Tensei, clanes-npc.ts): ninguna cura lo levanta. */
+  muerto?: true;
+  /** Ya le ha tocado un jutsu Kujaku (Shihai No Enshuu, cuerpo-ajeno.ts). */
+  kujaku?: true;
+  /** Kai Denpa: lo que ha perdido y aún no han sentido sus víctimas (cuerpo-ajeno.ts). */
+  dolor?: number;
+  /** Youkai (seres.ts): el Chakra que tiene sellado para cuando caiga. */
+  sello?: { valor: number; tecnica: string };
+  /** El ente del sello: el Chakra es su Vida y solo tiene técnicas de este árbol. */
+  chakraEsVida?: true;
+  soloArbol?: string;
 }
 
 export type ModoSennin = "inicial" | "imperfecto" | "perfecto";

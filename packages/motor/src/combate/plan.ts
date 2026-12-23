@@ -15,6 +15,7 @@
  * escrito y el motor lo mueve: al esquivar, a donde dijo; lo demás, tras reaccionar o al cerrar
  * el turno.
  */
+import { motivoControlado, piernasPerdidas, soloTecnicas } from "./cuerpo-ajeno.js";
 import type { Aleatorio } from "../dados.js";
 import { buscarParticipante, delBandoPJ, motivoInmovilizado } from "./preparar.js";
 import { centroDelArea, estaInconsciente, radioDeArea, type Defensa } from "./ataque.js";
@@ -32,8 +33,10 @@ export type DefensaActiva = "esquiva" | "bloqueo";
 export const esDefensaActiva = (d: Defensa): d is DefensaActiva => d === "esquiva" || d === "bloqueo";
 
 export const MOVIMIENTOS = 3;
+/** Cada pierna incapacitada quita una (Hebikimo, cuerpo-ajeno.ts). */
+export const movimientosMaximos = (p: Participante): number => MOVIMIENTOS - piernasPerdidas(p);
 /** Acciones de movimiento sin gastar este turno: con todas ellas puede bloquear. */
-export const movimientosSinGastar = (p: Participante): number => Math.max(0, MOVIMIENTOS - (p.segundosMovidos ?? 0) - (p.defendidos ?? 0));
+export const movimientosSinGastar = (p: Participante): number => Math.max(0, movimientosMaximos(p) - (p.segundosMovidos ?? 0) - (p.defendidos ?? 0));
 /**
  * Las que le quedan para moverse o esquivar: una inmovilización de N segundos (aldea.ts) quita N
  * de esas, pero no impide bloquear (Ivan, 22-12-2026).
@@ -149,7 +152,8 @@ export function motivoEsquivaHacia(c: Combate, p: Participante, x: Pendiente | u
 
 /** Por qué no puede lanzarla así desde ahí, o null. */
 function motivoNoLanza(c: Combate, p: Participante, t: LanzaPlan, desde: Punto | undefined): string | null {
-  const inm = motivoInmovilizado(p) ?? motivoCooldown(p, t.id);
+  // Con solo el torso de piedra, al lanzarla se mira su naturaleza.
+  const inm = (soloTecnicas(p) ? null : motivoInmovilizado(p)) ?? motivoCooldown(p, t.id);
   if (inm) return inm;
   if (!t.apunta || !c.mapa || !desde) return null;
   if (!t.hacia) return `Toca en el mapa hacia dónde lanzas ${t.nombre}.`;
@@ -162,6 +166,8 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   const p = c.participantes.find((x) => x.esPJ);
   if (!p) return { motivo: "No estás en el combate." };
   if (estaInconsciente(p)) return { motivo: "Estás inconsciente." };
+  const manda = motivoControlado(p);
+  if (manda) return { motivo: manda };
   const ataques = ataquesContraPJ(c);
   const limpio: PlanPJ = { reacciones: [] };
   let gasto = 0;

@@ -1,5 +1,9 @@
 import type { RangoMision, RangoShinobi, TipoMision } from '@prisma/client';
 import {
+  arbolQueCuenta,
+  costeFormaNPC,
+  motivoTerreno,
+  leerCosteTecnica,
   ajustarEscena as ajustarEscenaMotor,
   mover as moverMotor,
   palabraIchigi,
@@ -50,6 +54,15 @@ import {
   extraPorUso,
   motivoAbura,
   motivoNieve,
+  COSTE_TENSEI,
+  motivoTensei,
+  vidaTrasTensei,
+  calcularVida,
+  calcularChakra,
+  KIOKU,
+  creaSeres,
+  motivoNiji,
+  motivoSer,
   motivoClima,
   costeEnCombate,
   DOKU_HEIKI,
@@ -234,14 +247,14 @@ function dañoDeMejoras(t: TecnicaParaUso, uso: { nivel: number; efectos: Tecnic
 type LoAtado = Pick<TecnicaLanzada, 'explosion' | 'hilo' | 'humo'>;
 const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: boolean } | null): LoAtado => ({ ...(x?.explosion ? { explosion: x.explosion } : {}), ...(x?.hilo ? { hilo: true } : {}), ...(x?.humo ? { humo: true } : {}) });
 
-export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number } & LoAtado, atr?: Atr): TecnicaLanzada {
+export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
   const proyectiles = uso.proyectiles ?? proyectilesFijos(t.tecnica.id, uso.efectos);
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(proyectiles > 1 ? { proyectiles } : {}) };
+  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 ? { proyectiles } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
-  'Solo técnicas que dan Daño o mejoras a otros («de Daño de Aliados», «Velocidad y Destreza de Aliados», «en las próximas 3 Ofensivas», la jalea «Daño Cuerpo a Cuerpo»): a quién llega (nombres del combate, él incluido si le toca). Si no lo pasas, a todo su bando, con sus invocaciones (la jalea, solo a él). Hyaku-Biki No Doku Kumo: quienes llevan lo que toca (armas, garras, su invocación; si no, las suyas), con `cantidad` = armas cubiertas.';
+  'Solo técnicas que dan Daño o mejoras a otros («de Daño de Aliados», «Velocidad y Destreza de Aliados», «en las próximas 3 Ofensivas», la jalea «Daño Cuerpo a Cuerpo»): a quién llega (nombres del combate, él incluido si le toca). Si no lo pasas, a todo su bando, con sus invocaciones (la jalea, solo a él). Hyaku-Biki No Doku Kumo: quienes llevan lo que toca (armas, garras, su invocación; si no, las suyas), con `cantidad` = armas cubiertas. Tenrou Tensei (TENR102E): a quién resucita, también justo después del combate. Técnicas de vuelo que llevan a otros (halcón gigante, Sabaku Fuyū, Pasajero, Keijūgan): a quién.';
 
 /** «cantidad» de una técnica (1 si no la dice). */
 const cantidadDe = (v: unknown) => (typeof v === 'number' && v >= 1 ? Math.floor(v) : 1);
@@ -259,7 +272,7 @@ function aliadosDe(combate: Combate | null, v: unknown): Participante[] | undefi
 }
 
 const DESCRIPCION_CANTIDAD =
-  'Técnicas «por Enjambre», «por Clon» o «por Senbon»: cuántos manda (el motor multiplica el daño y el Chakra, sin pasar del máximo de su ficha). Técnicas que cobran por abeja, esfera, globo, sol, red, haz, flecha, columna o serie: cuántas manda (el motor cobra cada una). Si el daño es «repartido», es el total; si no, cada una es un golpe aparte con todo el efecto: resolver_ataque una vez por cada una, y el objetivo se defiende de cada una. Otras de «Daño repartido entre…»: entre cuántos blancos lo reparte. Gordura (jutsu Akimichi) o Hidratación («por Punto de Hidratación») que invierte: el motor la gasta. Si no lo pasas, 1.';
+  'Técnicas «por Enjambre», «por Clon» o «por Senbon»: cuántos manda (el motor multiplica el daño y el Chakra, sin pasar del máximo de su ficha). Técnicas que cobran por abeja, esfera, globo, sol, red, haz, flecha, columna o serie: cuántas manda (el motor cobra cada una). Si el daño es «repartido», es el total; si no, cada una es un golpe aparte con todo el efecto: resolver_ataque una vez por cada una, y el objetivo se defiende de cada una. Otras de «Daño repartido entre…»: entre cuántos blancos lo reparte. Gordura (jutsu Akimichi) o Hidratación («por Punto de Hidratación») que invierte: el motor la gasta. Kujaku Youkai (KUJA303E): el Chakra que sella. Si no lo pasas, 1.';
 
 const DESCRIPCION_BLANCOS =
   'Solo si reparte lo que manda entre varios blancos: cuántos blancos (el motor divide el daño; llama a resolver_ataque con cada uno). Si no lo pasas, todo va a uno.';
@@ -279,6 +292,12 @@ function aplicarCantidad(
   /** Con mapa, varios proyectiles van en cono y el motor reparte según a quién llegan (Ivan, 22-12-2026). */
   enMapa = false,
 ): string | null {
+  // Youkai (KUJA303E): cuesta lo que se selle.
+  if (t.tecnica.id === 'KUJA303E') {
+    if (v === undefined || v === null || entero(v, 'cantidad') < 1) throw new ErrorHerramienta('Di en «cantidad» cuánto Chakra sella en el suelo: es el Chakra y la Vida que tendrá el ente.');
+    uso.chakra = entero(v, 'cantidad');
+    return `${uso.chakra} de Chakra sellado`;
+  }
   const cono = enMapa && !sinCono(t.tecnica.id);
   const cantidad = v === undefined || v === null ? 1 : entero(v, 'cantidad');
   if (cantidad < 1) throw new ErrorHerramienta('«cantidad» tiene que ser 1 o más.');
@@ -332,6 +351,7 @@ function aplicarCantidad(
     if (uso.efectos.some((x) => x.valor !== null && /^de da(ñ|n)o\b/i.test(x.tipo))) {
       if (blancos > cantidad) throw new ErrorHerramienta(`Manda ${cantidad}: no pueden ir a ${blancos} blancos.`);
       uso.golpes = cantidad;
+      if (creaSeres(t.tecnica.id)) return `${cantidad} a la vez`;
       if (t.tecnica.id === DOKU_HEIKI) return `${cantidad} arma${cantidad > 1 ? 's' : ''} de veneno: se usan después con «objetos»`;
       return cantidad > 1
         ? `${cantidad} × ${nombre}: el efecto es el de cada una; ${cono ? 'si son proyectiles van en cono (centro) y solo cuentan las que le llegan a cada uno; ' : ''}resolver_ataque ${cantidad} veces, una por cada una, ${blancos > 1 ? `repartidas entre ${blancos} blancos` : 'al mismo objetivo o a varios'}, con su propia defensa. Las mejoras de Daño van solo en el primer golpe que resuelvas: si el jugador dice cuál las lleva, resuelve ese primero; si no, eliges tú`
@@ -375,6 +395,11 @@ export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: stri
   const rasgo = t0.datos.arrojadiza;
   const proyectil = rasgo === true || (!!rasgo && typeof v === 'string' && normalizar(v) === normalizar(rasgo));
   const t = proyectil ? { ...t0, proyectil } : t0;
+  // Kioku (SHII103E): la variante es la técnica que hace olvidar.
+  if (t.tecnica.id === KIOKU) {
+    if (typeof v !== 'string' || !/^[a-z]{4}\d{3}[a-z]$/i.test(v.trim())) throw new ErrorHerramienta(`«${t.tecnica.nombre}» hace olvidar una técnica: pasa su ID en «variante».`);
+    return { ...t, variante: v.trim().toUpperCase() };
+  }
   const variantes = variantesDe(t.efecto);
   if (!variantes.length) return t;
   if (typeof v !== 'string' || !v.trim()) throw new ErrorHerramienta(`«${t.tecnica.nombre}» tiene variantes: ${variantes.join(', ')}. Pasa la que usa en «variante».`);
@@ -385,6 +410,9 @@ export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: stri
     const e = efectoDeVariante(m.efecto, v);
     return typeof e === 'string' ? { ...m, efecto: e } : m;
   });
+  // Chouju Giga: unos animales cobran cada uno y otros, por turno (lecturas-npc.ts del motor).
+  const costeForma = costeFormaNPC(t.tecnica.id, v);
+  if (costeForma) return { ...t, datos: { ...t.datos, coste: leerCosteTecnica(costeForma) }, efecto, mejorasRama, variante: v };
   // Cada variante con su coste («60 / 75 / 95 / 115 de Chakra (Jigokuzuki) · 120 de Chakra (Busō Kaijo)»).
   const coste = costeDeVariante(t.datos.coste.texto, variantes, v);
   // Una variante con coste propio no hereda el mantenimiento de otra (Kuroyuketsu, SPMU302E).
@@ -840,7 +868,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -917,7 +945,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (!repartoT) pagarChakra(yo, uso.chakra); // primero la reserva del Modo Sennin (normas 10.1)
         else espReparto = repartoT;
         nuevoChakra = yo.chakra;
-        espT = registrarTecnica(yo, lanzada(t, { ...uso, mejoraDaño: mejoraT, arma: armasPJ?.modo, clava: armasPJ?.clava, explosivo: armasPJ?.explosivo, ...loAtado(armasPJ), ...(armasPJ?.lanzadas ? { proyectiles: armasPJ.lanzadas.length, arrojadas: armasPJ.lanzadas } : {}), forjadas: armasPJ?.forjadas }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
+        espT = registrarTecnica(yo, lanzada(t, { ...uso, mejoras: elegidas, mejoraDaño: mejoraT, arma: armasPJ?.modo, clava: armasPJ?.clava, explosivo: armasPJ?.explosivo, ...loAtado(armasPJ), ...(armasPJ?.lanzadas ? { proyectiles: armasPJ.lanzadas.length, arrojadas: armasPJ.lanzadas } : {}), forjadas: armasPJ?.forjadas }, atributosEnCombate(yo)), { porTurno: turnoDe(t, (e as { cantidad?: unknown })?.cantidad), con, combate, aliados: aliadosDe(combate, (e as { aliados?: unknown })?.aliados) });
         const atado = armasPJ && !deTrampa ? pagarAtado(yo, armasPJ.conAtado, llevaPJ) : null;
         if (atado) espT = [...espT, atado];
         if (TAI_ATARI.test(t.efecto)) espT = [...espT, cargarTaiAtari(yo, t.tecnica.id, t.tecnica.nombre)];
@@ -967,7 +995,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           mejoras: { type: 'array', items: { type: 'integer' } },
           numeros: ESQUEMA_NUMEROS,
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
-          variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…) o si la ficha dice «Arrojadiza (forma)». Haisekishō: «Fūjin No Jutsu» u «Honō No Renkei», como en usar_tecnica.' },
+          variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…) o si la ficha dice «Arrojadiza (forma)». Haisekishō: «Fūjin No Jutsu» u «Honō No Renkei», como en usar_tecnica. Kioku (SHII103E): el ID de la técnica que hace olvidar.' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): gasta 1 acción, la de lanzarla.' },
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
@@ -1081,7 +1109,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id);
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
         if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
@@ -1138,12 +1166,13 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (gratisP) uso.chakra = 0;
         const conCampoP = costeEnCombate(combate, p, { naturaleza: t.datos.naturaleza, ...(t.elemento ? { elemento: t.elemento } : {}) }, uso.chakra);
         uso.chakra = conCampoP.coste;
-        // Kikou dura según el nivel del árbol, si la ficha del NPC lo dice (clima.ts).
-        const nivelArbol = nivelDelArbolNPC(fichaNPC, 'Otenki');
+        // Kikou, Shishi Gekko, Nagai Kugi y Tenrou miran el nivel del árbol, si la ficha del NPC lo dice.
+        const arbol = arbolQueCuenta(t.tecnica.id);
+        const nivelArbol = arbol ? nivelDelArbolNPC(fichaNPC, arbol) : 0;
         const repartoP = pagarConInvocacion(combate!, p, t.datos.coste.texto, cantidadDe(d.cantidad), uso.chakra);
         if (!repartoP) pagarChakra(pagador!, uso.chakra); // la normal gasta el Chakra de su invocador; el jefe, el suyo
         else espRepartoN = repartoP;
-        espP = registrarTecnica(p, { ...lanzada(t, { ...uso, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo, ...loAtado(armasN), ...(armasN?.lanzadas ? { proyectiles: armasN.lanzadas.length, arrojadas: armasN.lanzadas } : {}), forjadas: armasN?.forjadas }, atributosEnCombate(p)), ...(t.tecnica.id === 'OTEN101B' && nivelArbol ? { nivelArbol } : {}) }, { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        espP = registrarTecnica(p, { ...lanzada(t, { ...uso, mejoras: elegidas, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo || t.tecnica.id === 'EMAK102E', ...loAtado(armasN), ...(armasN?.lanzadas ? { proyectiles: armasN.lanzadas.length, arrojadas: armasN.lanzadas } : {}), forjadas: armasN?.forjadas }, atributosEnCombate(p)), ...(nivelArbol ? { nivelArbol } : {}) }, { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
         const atado = armasN && !deTrampa ? pagarAtado(p, armasN.conAtado) : null;
         if (atado) espP = [...espP, atado];
         if (TAI_ATARI.test(t.efecto)) espP = [...espP, cargarTaiAtari(p, t.tecnica.id, t.tecnica.nombre)];
@@ -1151,7 +1180,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         espP = [...conCampoP.notas, ...espP];
         despuesDeDeclarar(ctx, combate, p, reaccionDe(d));
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
+        if (p.muerto) await marcarMuerto(ctx, p.nombre);
         await guardarCombate(ctx, combate);
+      } else if (!combate && t.tecnica.id === 'TENR102E' && normalizar(t.variante ?? '') === 'tensei') {
+        espP = [await tenseiSinCombate(ctx, guardado?.nombre ?? npc, numerosDe(guardado?.ficha.combate) ?? numerosDe(d.numeros), d.aliados)];
       } else if (!combate) await recordarCuracion(ctx, guardado?.nombre ?? npc, uso.efectos);
       return {
         ...(cierreP ? { turnoCerrado: cierreP } : {}),
@@ -1677,6 +1709,61 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
  * Fuera de combate, la última técnica con curación que se ha lanzado (del PJ o
  * de un NPC) queda lista para aplicar_curacion sobre el PJ (normas 13.10).
  */
+async function marcarMuerto(ctx: ContextoHerramientas, nombre: string, vivo = false): Promise<void> {
+  const n = ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === nombre.toLowerCase());
+  if (!n || (vivo && n.estado !== 'MUERTO')) return;
+  n.estado = vivo ? 'VIVO' : 'MUERTO';
+  await ctx.sesion.actualizarNpc(n.id, { estado: n.estado });
+}
+
+/**
+ * Tenrou Tensei con el combate ya terminado (Ivan, 23-12-2026: «la resurrección no es narrada»):
+ * mismos números que en combate, con la Vida y el Chakra con que quedó cada uno.
+ */
+async function tenseiSinCombate(ctx: ContextoHerramientas, npc: string, suyos: ReturnType<typeof numerosDe>, aliados: unknown): Promise<string> {
+  const m = ctx.estado.mision;
+  const f = ctx.partida.ficha;
+  if (!m || !f) throw new ErrorHerramienta('Tenrou Tensei necesita una misión en curso.');
+  const nombre = Array.isArray(aliados) && typeof aliados[0] === 'string' ? aliados[0].trim() : '';
+  if (!nombre) throw new ErrorHerramienta('Di en «aliados» a quién resucita Tenrou Tensei.');
+  const heridas = { ...((m.estado.heridasNPC as Record<string, HeridasNPC> | undefined) ?? {}) };
+  if (!suyos) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
+  const previo = heridas[npc.toLowerCase()];
+  if (previo && (previo.vida === 0 || previo.chakra === 0)) throw new ErrorHerramienta(`${npc} está caído: no puede usarla.`);
+  const chakra = (previo?.chakra ?? calcularChakra(suyos.cuerpo, suyos.atributos)) - COSTE_TENSEI;
+  if (chakra <= 0) throw new ErrorHerramienta(`A ${npc} no le quedaría Chakra que dar: Tenrou Tensei cuesta ${COSTE_TENSEI}.`);
+  const alPJ = nombre.toLowerCase() === 'pj' || f.nombre.toLowerCase() === nombre.toLowerCase() || f.nombre.toLowerCase().startsWith(`${nombre.toLowerCase()} `);
+  let quien = f.nombre;
+  let maximos: { vidaMax: number; chakraMax: number };
+  if (alPJ) {
+    if (f.vidaActual > 0 && f.chakraActual > 0) throw new ErrorHerramienta(`${f.nombre} no está caído.`);
+    const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
+    maximos = { vidaMax: barras!.vidaMax, chakraMax: barras!.chakraMax };
+  } else {
+    const o = ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === nombre.toLowerCase());
+    const n = numerosDe(o?.ficha.combate);
+    if (!o || !n) throw new ErrorHerramienta(`No tengo la ficha de «${nombre}»: guárdalo antes con guardar_npc y su «combate».`);
+    if (o.nombre.toLowerCase() === npc.toLowerCase()) throw new ErrorHerramienta('Tenrou Tensei resucita a otra persona.');
+    const h = heridas[o.nombre.toLowerCase()];
+    if (o.estado !== 'MUERTO' && h?.vida !== 0 && h?.chakra !== 0) throw new ErrorHerramienta(`${o.nombre} no está caído ni muerto.`);
+    quien = o.nombre;
+    maximos = { vidaMax: calcularVida(n.cuerpo, n.atributos), chakraMax: calcularChakra(n.cuerpo, n.atributos) };
+  }
+  const r = vidaTrasTensei(chakra, maximos);
+  const { secuelasPJ, ...resto } = m.estado;
+  heridas[npc.toLowerCase()] = { vida: 0, chakra: 0, secuelas: null };
+  if (!alPJ) heridas[quien.toLowerCase()] = { ...r, secuelas: null };
+  m.estado = { ...resto, ...(!alPJ && secuelasPJ ? { secuelasPJ } : {}), heridasNPC: heridas };
+  await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+  if (alPJ) {
+    await ctx.sesion.actualizarFicha(ctx.partida.id, { vidaActual: r.vida, chakraActual: r.chakra });
+    f.vidaActual = r.vida;
+    f.chakraActual = r.chakra;
+  } else await marcarMuerto(ctx, quien, true);
+  await marcarMuerto(ctx, npc);
+  return `${npc} da su vida por ${quien}: ${quien} vuelve con ${r.vida} / ${maximos.vidaMax} PV y ${r.chakra} / ${maximos.chakraMax} de Chakra, sin heridas, y ${npc} muere`;
+}
+
 async function recordarCuracion(ctx: ContextoHerramientas, usuario: string, efectos: EfectoCalculado[]): Promise<void> {
   const m = ctx.estado.mision;
   if (!m || !tieneCuracion(efectos)) return;

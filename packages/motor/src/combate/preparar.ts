@@ -1,4 +1,5 @@
 /** Combate: preparar (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { motivoCuerpoAjeno } from "./cuerpo-ajeno.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -177,9 +178,10 @@ export function aumentoDeMantenida(efectos: EfectoCalculado[]): Record<string, n
   if (valorDe(efectos, UMBRAL) > 0) return res;
   for (const e of efectos) {
     if (e.valor === null) continue;
-    // Materiales de Dōka (materiales.ts): «10 de Velocidad de menos».
-    if (normal(e.tipo).trim() === "de velocidad de menos") {
-      res.velocidad = (res.velocidad ?? 0) - e.valor;
+    // Materiales de Dōka («10 de Velocidad de menos») y Rakanken («5 de Control de Chakra de menos»).
+    const menos = ESTADISTICA[/^de (.+) de menos$/.exec(normal(e.tipo).trim())?.[1] ?? ""];
+    if (menos) {
+      res[menos] = (res[menos] ?? 0) - e.valor;
       continue;
     }
     // Velocidad en Vuelo (o su Reducción): mantenerla es volar (posiciones.ts, Ivan 19-12-2026).
@@ -201,7 +203,9 @@ export function aumentoDeMantenida(efectos: EfectoCalculado[]): Record<string, n
  * Percepción, que no es una estadística, la aplica Claude. Si algo no encaja, nada.
  */
 export function partesDeMejora(tipo: string, valor: number): [string, number][] {
-  const t = normal(tipo).trim().replace(/^de\s+/, "").replace(/^aumento de\s+/, "").replace(/ mientras permanece inmovil$/, "");
+  const t = normal(tipo).trim().replace(/^de\s+/, "").replace(/^aumento de\s+/, "").replace(/ mientras permanece inmovil$/, "")
+    // Fushichō No Hikō: volando, siempre (Ivan, 23-12-2026).
+    .replace(/ (en altura|a cualquier altura\b.*)$/, "");
   const dos = /^(.+?) e (\d+) de (.+)$/.exec(t);
   if (dos) {
     const [a, b] = [ESTADISTICA[dos[1]!], ESTADISTICA[dos[3]!]];
@@ -275,6 +279,8 @@ export function motivoInmovilizado(p: Participante, naturaleza?: string): string
   if (veneno) return `${p.nombre} está paralizado por el veneno de ${veneno.tecnica}: este turno no puede moverse ni actuar, salvo que lo curen.`;
   const presa = presaDe(p);
   if (presa) return `${p.nombre} está apresado por ${presa.tecnica ?? "un agarre"}: no puede moverse ni actuar. ${comoSeSuelta(presa)}`;
+  const ajeno = motivoCuerpoAjeno(p, naturaleza);
+  if (ajeno) return ajeno;
   const x = inmovilizacion(p);
   return x ? `${p.nombre} está inmovilizado (Inmovilización ${x}): no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (normas 13.8 y 14).` : null;
 }
@@ -384,7 +390,7 @@ export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valor
  * - «campo»: a todos los que luchan, los turnos que diga la técnica (Shakufu).
  * Solo suma a técnicas que hacen daño; con «resiste», también (o solo) Resistencia a las que defienden.
  */
-export type ClaseBono = "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "hyōton" | "genjutsu" | "todos" | "ofensivas" | "clan" | "bastón" | "veneno";
+export type ClaseBono = "golpe blanco" | "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "hyōton" | "genjutsu" | "todos" | "ofensivas" | "clan" | "bastón" | "veneno" | "con chakra";
 export type ParaBono = "propio" | "aliados" | "quien" | "campo";
 export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?: number; resiste?: "tambien" | "solo" }[] = [
   { re: /^de dano (a taijutsu( y golpes blancos)?|a golpes? (blancos|basicos?)( y taijutsus)?)$/, a: "taijutsu", para: "propio" },
@@ -392,6 +398,8 @@ export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; t
   { re: /^de dano (a (las )?armas( arrojadizas)?|de arma|con armas cuerpo a cuerpo|adicional por ataque)$/, a: "bukijutsu", para: "propio" },
   // Ressōshiki (YANG202E; Ivan, 16-12-2026): Sangrado o Lesión en sus golpes cuerpo a cuerpo.
   { re: /^de (sangrado|lesion) en ataques cuerpo a cuerpo$/, a: "cuerpo a cuerpo", para: "propio" },
+  // Nagai Kugi (IZUN001R): las garras hacen sangrar en los golpes blancos, no en los demás Taijutsus.
+  { re: /^de sangrado en golpes blancos$/, a: "golpe blanco", para: "propio" },
   { re: /^de dano cuerpo a cuerpo$/, a: "cuerpo a cuerpo", para: "quien" },
   { re: /^de dano katon$/, a: "katon", para: "propio" },
   { re: /^de dano katon del campo$/, a: "katon", para: "campo" },
@@ -408,6 +416,8 @@ export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; t
   { re: /^de dano de aliados$/, a: "todos", para: "aliados" },
   { re: /^de dano en las proximas \d+ ofensivas$/, a: "ofensivas", para: "aliados" },
   // Henge: Kongōnyoi (INMO001R): los golpes con el bastón que empuña. Enjō Nōryoku (INSA203E): la siguiente técnica de veneno del turno.
+  // Niji Shutsugen (HYOT303E): el siguiente jutsu que gaste Chakra, ataque o defienda.
+  { re: /^de dano o resistencia al siguiente jutsu$/, a: "con chakra", para: "aliados", usos: 1, resiste: "tambien" },
   { re: /^de dano del baston$/, a: "bastón", para: "propio" },
   { re: /^de dano extra$/, a: "veneno", para: "propio", usos: 1, turnos: 1 },
   // Aceite de las salamandras: el Katon que se combina con él este turno sube su daño (una vez).
@@ -417,7 +427,7 @@ export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; t
   { re: /^de dano extra al combinar con katon$/, a: "katon", para: "aliados", usos: 1, turnos: 1 },
 ];
 /** «de Sangrado en ataques…», «de Lesión al atacante…» → «de Sangrado», «de Lesión»; undefined si es Daño. */
-export const tipoNoDaño = (tipo: string) => /^de (sangrado|lesi[oó]n)(?= (en ataques|al atacante) )/i.exec(tipo.trim())?.[0];
+export const tipoNoDaño = (tipo: string) => /^de (sangrado|lesi[oó]n)(?= (en ataques|en golpes|al atacante) )/i.exec(tipo.trim())?.[0];
 /** Letras del ID: «KATO» de KATO001R, «YIN» de YIN001R (el Yin lleva tres). */
 export const arbolDeId = (id: string) => id.replace(/\d.*$/, "");
 export const claseBono = (e: EfectoCalculado) => (e.valor !== null && e.valor > 0 ? BONOS.find((b) => b.re.test(normal(e.tipo).trim())) ?? null : null);
@@ -428,11 +438,16 @@ export const DURACION_BONO: Record<string, number> = {
   SHOK303E: 6, // Kaiki: tres fases de 2 turnos
 };
 
+/** Golpe Rápido y Golpe Fuerte: los golpes básicos, sin más técnica que el puño o la pierna. */
+export const esGolpeBlanco = (t: Pick<TecnicaLanzada, "id">) => /^TAIJ00[12]R$/.test(t.id);
+
 /** ¿Suma el bono a esta técnica? `de` es la técnica que lo da (para «del Clan»: mismo prefijo de ID). */
 export function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string, p?: Participante): boolean {
   const n = normal(t.naturaleza);
   const el = elementoLanzada(t);
   switch (a) {
+    case "golpe blanco":
+      return /taijutsu/.test(n) && esGolpeBlanco(t);
     case "taijutsu":
       return /taijutsu/.test(n);
     case "bukijutsu":
@@ -451,6 +466,8 @@ export function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string, p?: Part
       return modoArmaDe(t) === "empuñada";
     case "veneno":
       return !!p && esDeVeneno(p, t);
+    case "con chakra":
+      return (t.coste ?? 0) > 0 && !/^SER:/.test(t.id);
     case "clan":
       return arbolDeId(t.id) === arbolDeId(de);
     default:

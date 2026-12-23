@@ -1,7 +1,11 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { echarAVolar, quitarVolando } from "./vuelo.js";
+import { motivoOlvidada } from "./cuerpo-ajeno.js";
+import { crearSeres, motivoSoloArbol } from "./seres.js";
+import { aliadosDeTecnica, avisoDeTenrou, cederEnergia, lanzarDeClanNPC, resucitarConTensei } from "./clanes-npc.js";
 import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
 import { CENIZA, HONO, crearCeniza, prestarCeniza, vientoYCeniza } from "./ceniza.js";
-import { DOKA, aplicarMaterial, evadirComoPapel } from "./materiales.js";
+import { DOKA, aplicarMaterial, evadirComoPapel, esOrdenDelTerreno, turnoDelTerreno } from "./materiales.js";
 import { apuntarKorin, distanciaEntre, quedarseQuieto } from "./posiciones.js";
 import { prepararSelloDeSangre } from "./sangre.js";
 import { crearSuelo } from "./suelos.js";
@@ -46,6 +50,10 @@ export function motivoDesarmado(p: Participante, arma: string | undefined): stri
 }
 
 export function motivoCooldown(p: Participante, id: string): string | null {
+  const olvidada = motivoOlvidada(p, id);
+  if (olvidada) return olvidada;
+  const soloSuyas = motivoSoloArbol(p, id);
+  if (soloSuyas) return soloSuyas;
   const c = p.cooldowns[id] ?? 0;
   return c > 0 ? `${p.nombre} tiene esa técnica en cooldown (${c} turno${c > 1 ? "s" : ""}, normas 13.1).` : null;
 }
@@ -236,6 +244,7 @@ export function registrarTecnica(
 ): string[] {
   if (opciones.mantener) return []; // pagar un turno más no cambia nada más
   const con = opciones.con ?? [];
+  const aliados = aliadosDeTecnica(opciones.combate, p, t, opciones.aliados);
   if (t.id === CENIZA && t.variante === HONO) {
     const da = prestarCeniza(opciones.combate, p, t, opciones.aliados);
     p.ultima = t;
@@ -243,6 +252,8 @@ export function registrarTecnica(
     return da;
   }
   const notas = [
+    ...avisoDeTenrou(p),
+    ...lanzarDeClanNPC(opciones.combate, p, t),
     ...prepararLlamaradas(p, t),
     ...prepararSerpientes(p, t, !!opciones.porTurno),
     ...aplicarEscena(p, t, opciones.combate),
@@ -257,8 +268,8 @@ export function registrarTecnica(
     ...evadirComoPapel(p, t),
     ...aplicarClima(opciones.combate, t),
     ...doblarSenjutsu(p, t),
-    ...darBonos(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
-    ...darMejoras(p, t, !!opciones.porTurno, opciones.combate, opciones.aliados),
+    ...darBonos(p, t, !!opciones.porTurno, opciones.combate, aliados),
+    ...darMejoras(p, t, !!opciones.porTurno, opciones.combate, aliados),
     ...prepararContraataques(p, t, !!opciones.porTurno),
     ...ponerManta(p, t),
     ...hinoiri(opciones.combate, p),
@@ -278,9 +289,13 @@ export function registrarTecnica(
     ...soltarMurcielagos(p, t),
     ...ponerCascabeles(opciones.combate, p, t),
     ...invocarOsoFantasma(opciones.combate, p, t),
+    ...crearSeres(opciones.combate, p, t, !!opciones.porTurno, opciones.aliados),
+    ...cederEnergia(p, t),
+    ...resucitarConTensei(p, t, opciones.aliados),
     ...mojarTerreno(opciones.combate, t),
     ...hacerseGoma(p, t),
     ...cambiarClima(opciones.combate, p, t),
+    ...echarAVolar(p, t, !!opciones.porTurno, opciones.aliados),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
@@ -336,10 +351,11 @@ export function registrarTecnica(
       .concat({
         id: t.id,
         nombre: t.nombre,
-        porTurno: opciones.porTurno,
+        porTurno: turnoDelTerreno(p, t, opciones.porTurno),
         efectos: t.efectos,
         nivel: t.nivel,
         ...(t.variante ? { forma: t.variante } : {}),
+        ...(/genjutsu/.test(normal(t.naturaleza)) ? { genjutsu: true as const } : {}),
         ...(Object.keys(aumento).length ? { aumento } : {}),
         // Desde qué turno está activa (la Postura Defensiva vale el turno siguiente, Ivan 18-12-2026).
         ...(opciones.combate ? { desde: p.mantenidas.find((m) => m.id === t.id)?.desde ?? opciones.combate.turno } : {}),
@@ -347,6 +363,7 @@ export function registrarTecnica(
   } else if (
     !(p.entablado && MANIOBRAS.includes(t.id)) &&
     !gratisPorEspecialidad(p, t.id) &&
+    !esOrdenDelTerreno(t) &&
     !declaradaIgnoraCooldown(p, t.id, con) &&
     // BUKI101B: «como el Bukijutsu usa armas con munición, no tiene cooldown entre turnos».
     normal(t.naturaleza).trim() !== "bukijutsu"
@@ -486,6 +503,7 @@ export function desactivarMantenida(p: Participante, id: string): boolean {
   if (valorDe(m.efectos ?? [], UMBRAL) > 0) quitarTorpeza(p);
   p.mantenidas = p.mantenidas.filter((x) => x.id !== id);
   p.cooldowns[id] = 2;
+  quitarVolando(p, id);
   if (id === ID_BLOQUEO) p.bloqueo = null;
   return true;
 }

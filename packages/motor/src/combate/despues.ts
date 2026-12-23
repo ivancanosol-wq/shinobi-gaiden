@@ -1,4 +1,5 @@
 /** Combate: despues (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { mudarPiel } from "./clanes-npc.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -151,7 +152,7 @@ export function quienAplica(tipo: string): string | null {
   const e: EfectoCalculado[] = [{ valor: 20, tipo }];
   const t = normal(tipo).replace(/^de\s+/, "");
   if (esDaño(tipo)) return "daño";
-  if (tipoNoDaño(tipo)) return / en ataques /i.test(tipo) ? "bono" : "contraataque";
+  if (tipoNoDaño(tipo)) return / en (ataques|golpes) /i.test(tipo) ? "bono" : "contraataque";
   if (/^resistencia$/.test(t)) return "resistencia";
   if (/^resistencia a aliados$/.test(t)) return "resistencia a aliados";
   if (/^resistencia a efectos secundarios$/.test(t)) return "bendición";
@@ -179,14 +180,15 @@ export function tieneCuracion(efectos: EfectoCalculado[]): boolean {
  * En combate: aplica una cura a un participante. Suma PV y Salud sin pasar de
  * su máximo y cierra las heridas (Sangrado y Lesión) que no pasan de su nivel.
  */
-export function aplicarCuracion(p: Participante, efectos: EfectoCalculado[]): { pv: number; salud: number; nivel: NivelIntensidad | null; curadas: string[] } {
+export function aplicarCuracion(p: Participante, efectos: EfectoCalculado[], cierraGraves = false): { pv: number; salud: number; nivel: NivelIntensidad | null; curadas: string[] } {
   const c = curacionDe(efectos, p.cuerpoActual.salud);
   const pv = curar(p, c.pv);
   const saludAntes = p.cuerpoActual.salud;
   p.cuerpoActual.salud = Math.min(p.cuerpo.salud, p.cuerpoActual.salud + c.salud);
   const curadas: string[] = [];
   if (c.nivel) {
-    const tope = GRAVEDAD[c.nivel];
+    // Saibou Haishutsu «cierra heridas graves», cure lo que cure.
+    const tope = cierraGraves ? GRAVEDAD.crítico : GRAVEDAD[c.nivel];
     for (const k of ["salud", "velocidad"] as const) {
       const suyas = p.efectos.filter((e) => ESTADISTICA_DE[e.nombre] === k && e.nivel);
       if (!suyas.length || !suyas.every((e) => GRAVEDAD[e.nivel!] <= tope)) continue;
@@ -202,6 +204,8 @@ export function aplicarCuracion(p: Participante, efectos: EfectoCalculado[]): { 
   if (c.nivel && curarParo(p)) curadas.push("veneno de Doku Outsu");
   // Jūyōna Kenshutsu: extrae la toxina.
   if (c.nivel && curarToxina(p)) curadas.push("toxina de la babosa");
+  // Koya Kahi (NAGA203E): se va con la piel, sea cual sea su Intensidad.
+  curadas.push(...mudarPiel(p, efectos));
   // Kuroyuketsu: el sello se va al curarse el Sangrado.
   if (curadas.length && limpiarSinCausa(p).length) curadas.push("sello de sangre");
   return { pv, salud: p.cuerpoActual.salud - saludAntes, nivel: c.nivel, curadas };

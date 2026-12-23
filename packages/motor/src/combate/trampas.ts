@@ -35,6 +35,7 @@ import { asentar, encimaDe } from "./ruta.js";
 import { esBombaDeHumo, esGranada, esSello, explotar, largoDelHilo, soltarHumo } from "./herramientas.js";
 import { ALTURA_CUERPO, distanciaEntre, distanciaPlana, type Punto } from "./posiciones.js";
 import { formulaDe } from "./tecnicas.js";
+import { enVuelo } from "./vuelo.js";
 
 export type CargaTrampa = "kit" | "tetsubishi" | "tecnica" | "gatos";
 export type ActivacionTrampa = "pisar" | "distancia" | "hilo";
@@ -281,7 +282,7 @@ export function trampasAlFinal(c: Combate): string[] {
   for (const t of c.trampas ?? []) {
     if (t.carga !== "tetsubishi") continue;
     for (const p of c.participantes) {
-      if (p.pos && (t.dentro ?? []).includes(p.nombre) && dentroDe(t, p.pos) && p.vida > 0) {
+      if (p.pos && (t.dentro ?? []).includes(p.nombre) && dentroDe(t, p.pos) && p.vida > 0 && !enVuelo(p)) {
         clavar(c, t, p);
         avisos.push(`${p.nombre} sigue entre los Tetsubishi: se le clava otro.`);
       }
