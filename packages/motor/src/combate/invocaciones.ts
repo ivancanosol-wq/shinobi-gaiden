@@ -33,7 +33,8 @@ export function quienPaga(c: Combate, p: Participante): Participante {
  * del usuario, así que gasta las acciones y el Chakra del usuario; el jefe tiene su ficha, su
  * Chakra, sus 3 acciones y su Vida.
  */
-export const reservaPropia = (p: Participante) => !!p.invocacion?.jefe;
+/** Los jefes y los guerreros de Shishi Dojo (Ivan, 23-12-2026) gastan lo suyo. */
+export const reservaPropia = (p: Participante) => !!p.invocacion?.jefe || !!p.invocacion?.acciones;
 export function quienGasta(c: Combate, p: Participante): Participante {
   return reservaPropia(p) ? p : quienPaga(c, p);
 }

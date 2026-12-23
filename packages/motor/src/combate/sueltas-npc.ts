@@ -9,6 +9,8 @@
  * - Shokyou No Kaihi (SHII202E): con Butou-Ka activo, quien baila tiene la misma Resistencia.
  * - Bakuretsu Hyouzankuzushi (HYOT202E): rompe hielo de hasta [CCKx1] de Resistencia.
  * - Sumi Bunshin (EMAK202E): un clon. Sumigasumi: una cortina que lo oculta y, si ataca sin que lo vean, más Daño.
+ * - Kekkaimon Gofuu Jutsu (TENR303E): cuatro muros que cierran 80×80 m, hasta el final del combate; 80 de Chakra por
+ *   participante. Los 10 m de alto, propuestos a Ivan (23-12-2026).
  *
  * Decisiones de Claude: la fragilidad dura los 2 turnos en que la zona sigue tocada y cuenta para
  * cualquier golpe, porque el motor no sabe dónde da cada uno; la cortina de tinta es humo de 5 m
@@ -18,8 +20,9 @@ import { esCritico } from "../dados.js";
 import { UNOS_SEGUNDOS } from "./aldea.js";
 import { aplicarEfecto, type ResultadoAtaque } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
-import { distanciaEntre } from "./posiciones.js";
+import { distanciaEntre, type Punto } from "./posiciones.js";
 import { atributosEnCombate, delBandoPJ, modDe, normal, valorDe } from "./preparar.js";
+import { pagarChakra } from "./senjutsu.js";
 import { desactivarMantenida, ponerNube } from "./tecnicas.js";
 
 export const FRAGIL = "Zona frágil";
@@ -31,6 +34,8 @@ const SAISEI = "SHII201E";
 const KAIHI = "SHII202E";
 const BUTOU_KA = "SHII002R";
 const TINTA = "EMAK202E";
+export const PUERTAS = "TENR303E";
+const ALTO_PUERTAS = 10;
 const TURNOS_CORTINA = 4;
 const RADIO_CORTINA = 5;
 
@@ -64,7 +69,38 @@ export function lanzarSueltasNPC(c: Combate | undefined, p: Participante, t: Tec
     for (const q of bailan) q.escudo = (q.escudo ?? 0) + valor;
     return bailan.map((q) => `Con Butou-Ka activo, ${q.nombre} tiene ${valor} de Resistencia al daño`);
   }
+  if (t.id === PUERTAS) return cerrarPuertas(c, p, t, aliados);
   return t.id === HIELO ? romperHielo(c, p, t) : [];
+}
+
+/** Los cuatro muros: norte, sur, este y oeste, a la mitad del lado de su centro. */
+const MUROS = [["norte", 0, 1], ["sur", 0, -1], ["este", 1, 0], ["oeste", -1, 0]] as const;
+const nombreMuro = (p: Participante, lado: string) => `Puerta ${lado} de ${p.nombre}`;
+
+/** Kekkaimon Gofuu Jutsu: hacen falta cuatro; los que falten son clones y los paga el usuario. */
+function cerrarPuertas(c: Combate, p: Participante, t: TecnicaLanzada, aliados?: Participante[]): string[] {
+  const cada = t.coste ?? 80;
+  const otros = [...new Set((aliados ?? []).filter((x) => x !== p))].slice(0, 3);
+  for (const q of otros) pagarChakra(q, cada);
+  const clones = 3 - otros.length;
+  if (clones) pagarChakra(p, cada * clones);
+  const paga = [...otros.map((q) => `${q.nombre} paga ${cada} de Chakra`), ...(clones ? [`${p.nombre} paga ${cada * clones} más por ${clones} clon${clones > 1 ? "es" : ""}`] : [])].join(", ");
+  if (!c.mapa || !p.pos) return [`${t.nombre}: ${paga}. Sin escenario no hay dónde poner las puertas: primero escenario`];
+  const lado = valorDe(t.efectos, /^de metros de barrera$/);
+  const { x, y } = p.pos;
+  c.mapa.elementos = c.mapa.elementos.filter((e) => !MUROS.some(([l]) => e.nombre === nombreMuro(p, l)));
+  for (const [l, dx, dy] of MUROS) c.mapa.elementos.push({ nombre: nombreMuro(p, l), tipo: "obstaculo", x: x + (dx * lado) / 2, y: y + (dy * lado) / 2, ancho: dx ? 1 : lado, largo: dy ? 1 : lado, altura: ALTO_PUERTAS });
+  return [`${t.nombre}: ${paga}. Cuatro puertas de ${ALTO_PUERTAS} m de alto cierran ${lado}×${lado} m alrededor de (${x}, ${y}) (con centro, donde diga)`];
+}
+
+/** Con `centro`, las puertas se levantan alrededor de ese punto. */
+export function moverPuertas(c: Combate, p: Participante, t: TecnicaLanzada, punto: Punto): string {
+  const lado = valorDe(t.efectos, /^de metros de barrera$/);
+  for (const [l, dx, dy] of MUROS) {
+    const e = c.mapa?.elementos.find((x) => x.nombre === nombreMuro(p, l));
+    if (e) Object.assign(e, { x: punto.x + (dx * lado) / 2, y: punto.y + (dy * lado) / 2 });
+  }
+  return `Las cuatro puertas cierran ${lado}×${lado} m alrededor de (${punto.x}, ${punto.y}).`;
 }
 
 /** Barreras de hielo de los demás, lanzadas o mantenidas, que no aguanten más de su valor. */

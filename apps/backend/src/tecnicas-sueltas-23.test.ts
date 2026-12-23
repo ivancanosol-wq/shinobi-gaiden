@@ -1,13 +1,20 @@
 import { fileURLToPath } from 'node:url';
 import {
+  accionesMaximas,
   atributosEnCombate,
   empezarCombate,
+  fijarCentro,
   finDeTurno,
+  motivoSer,
+  motivoTecnicaDeInvocacion,
+  movimientosLibres,
+  quienGasta,
   motivoVirus,
   registrarTecnica,
   resistir,
   resolverAtaque,
   usoDeTecnica,
+  usoTecnicaSuelta,
   type Atr,
   type Defensa,
   type Participante,
@@ -15,7 +22,8 @@ import {
 } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { conVariante, lanzada } from './herramientas/sesion.js';
+import { conVariante, lanzada, lanzadaSuelta } from './herramientas/sesion.js';
+import { tecnicaSuelta } from './tecnicas-sueltas.js';
 import { tecnicaParaUso } from './uso-tecnica.js';
 
 // Técnicas que quedaban sueltas, tal como están en los documentos (Ivan, 23-12-2026).
@@ -238,5 +246,64 @@ describe('Aldeas y clanes de NPC', () => {
     for (let i = 0; i < 4; i++) finDeTurno(c);
     expect(c.nubes).toHaveLength(0);
     expect(s.mantenidas).toHaveLength(0);
+  });
+});
+
+describe('Las tres sin números en su texto (Ivan, 23-12-2026)', () => {
+  const suelta = async (c: ReturnType<typeof preparar>['c'], p: Participante, id: string, nivel: number, variante?: string) => {
+    const t = (await tecnicaSuelta(rutaDocs, id))!;
+    const uso = usoTecnicaSuelta(t, { nivel, variante }, null, atributosEnCombate(p));
+    if ('motivo' in uso) throw new Error(uso.motivo);
+    return registrarTecnica(p, lanzadaSuelta(t, uso), { combate: c });
+  };
+
+  it('Shishi Dojo: cinco guerreros con la mitad de todo, 1 acción y su propio Chakra, 3 turnos', async () => {
+    const { c, s, r, lanza, pegar } = preparar();
+    await suelta(c, s, 'SUNDOT', 5, 'Shishi Dojo');
+    const g = c.participantes.filter((p) => p.invocador === 'Sala');
+    expect(g.map((x) => x.nombre)).toEqual([1, 2, 3, 4, 5].map((n) => `Guerrero ${n}`));
+    expect(g[0]).toMatchObject({ vida: 1000, vidaMax: 1000, chakra: 2500, atributos: { FUE: 20, DES: 20, CCK: 40, INT: 30 }, cuerpoActual: { velocidad: 10 } });
+    expect(accionesMaximas(g[0]!)).toBe(1);
+    expect(movimientosLibres(g[0]!)).toBe(3);
+    expect(quienGasta(c, g[0]!)).toBe(g[0]);
+    expect(motivoSer(c, s, 'SUNDOT', 'Shishi Dojo')).toMatch(/ya tiene/);
+    // Solo técnicas de academia de Taijutsu y defensivas.
+    const puede = (id: string) => motivoTecnicaDeInvocacion(g[0]!.invocacion!, { id, nombre: id, documento: 'tecnicas-academia.md' });
+    expect(puede('TAIJ002R')).toBeNull();
+    expect(puede('DEFE001R')).toBeNull();
+    expect(puede('KATO001R')).toMatch(/Solo lanza/);
+    await lanza(g[0]!, 'TAIJ001R');
+    expect(pegar(g[0]!, r).perdida).toBeGreaterThan(0);
+    // El Bloqueo que mantiene lo paga él.
+    await lanza(g[1]!, 'DEFE002R');
+    const antes = s.chakra;
+    finDeTurno(c);
+    expect(g[1]!.chakra).toBeLessThan(2500);
+    expect(s.chakra).toBe(antes);
+    finDeTurno(c);
+    finDeTurno(c);
+    expect(c.participantes.some((p) => p.invocador === 'Sala')).toBe(false);
+  });
+
+  it('Shinkū Renpa: [CCKx1,5] de Daño y [MCCKx1] de Sangrado 2 turnos', async () => {
+    const { c, s, r, pegar } = preparar();
+    await suelta(c, s, 'KONFUU', 4);
+    expect(pegar(s, r).perdida).toBe(120);
+    expect(efecto(r, 'Sangrado')).toMatchObject({ valor: 4, turnos: 2 });
+  });
+
+  it('Kekkaimon Gofuu Jutsu: cuatro puertas en el mapa; pagan cuatro, y los clones los paga el usuario', async () => {
+    const { c, s, k, lanza } = preparar();
+    c.mapa = { elementos: [] };
+    s.pos = { x: 0, y: 0 };
+    k.pos = { x: 5, y: 0 };
+    const [antes, suyo] = [s.chakra, k.chakra];
+    await lanza(s, 'TENR303E', undefined, [k]);
+    expect(suyo - k.chakra).toBe(80);
+    expect(antes - s.chakra).toBe(160); // dos clones; los 80 suyos los cobra la herramienta al lanzarla
+    expect(c.mapa.elementos).toHaveLength(4);
+    expect(c.mapa.elementos).toContainEqual({ nombre: 'Puerta norte de Sala', tipo: 'obstaculo', x: 0, y: 40, ancho: 80, largo: 1, altura: 10 });
+    expect(fijarCentro(c, s, '100, 0')).not.toHaveProperty('motivo');
+    expect(c.mapa.elementos).toContainEqual({ nombre: 'Puerta oeste de Sala', tipo: 'obstaculo', x: 60, y: 0, ancho: 1, largo: 80, altura: 10 });
   });
 });

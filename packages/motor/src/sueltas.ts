@@ -117,6 +117,9 @@ function comoPatron(parte: string): string[] {
   // «Daño y Daño por Turno (durante 2 turnos)»: el mismo valor a los dos, como «Daño y Sangrado» (patrón 5).
   const turno = /^y Daño por Turno( durante \d+ turnos)?$/i.exec(cola);
   if (turno) return [`${x} de Daño`, `${x} de Daño por Turno${turno[1] ?? ""}`, ...antes];
+  // Shinkū Renpa: «y sangrado de 2 turnos», sin decir cuánto: como el del Hari Jigoku (propuesto a Ivan, 23-12-2026).
+  const sangra = /^y sangrado de (\d+ turnos)$/i.exec(cola);
+  if (sangra) return [`${x} de Daño`, `[MCCKx1] de Sangrado ${sangra[1]}`, ...antes];
   if (COLA_NARRADA.test(cola)) return [`${x} de Daño`, cola.replace(/^,\s*/, ""), ...antes];
   return [resto, ...antes];
 }

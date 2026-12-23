@@ -223,6 +223,8 @@ export interface DatosInvocacion {
   /** Metros que puede separarse de su dueño. */
   hasta?: number;
   sinArrojadizas?: true;
+  /** Acciones suyas por turno; con ellas gasta también su propio Chakra (Shishi Dojo). */
+  acciones?: number;
 }
 
 export interface InvocacionCalculada {

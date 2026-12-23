@@ -24,7 +24,7 @@ import { accionesMaximas, enPie, sangrar } from "./acciones.js";
 import { efectosAlCuerpo, estaInconsciente, perderVida, quitarEfecto, recibir } from "./ataque.js";
 import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type EfectoActivo } from "./base.js";
 import { chakraRegenerado } from "./comparativas.js";
-import { retirarInvocaciones } from "./invocaciones.js";
+import { quienGasta, retirarInvocaciones } from "./invocaciones.js";
 import { ajustarEscena, aurasAlFinal, finDePildora, recursosAlFinal } from "./medidores.js";
 import { abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, rasgoActivo } from "./preparar.js";
 import { chakraDisponible, finDeTurnoSenjutsu, pagarChakra, textoSenjutsu } from "./senjutsu.js";
@@ -129,7 +129,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     }
     for (const m of [...p.mantenidas]) {
       if (m.gratis) m.gratis -= 1;
-      else if (chakraDisponible(p) >= m.porTurno) pagarChakra(p, m.porTurno);
+      else if (chakraDisponible(quienGasta(c, p)) >= m.porTurno) pagarChakra(quienGasta(c, p), m.porTurno); // lo de una invocación normal, su dueño
       else {
         desactivarMantenida(p, m.id);
         avisos.push(`${p.nombre} no puede pagar ${m.nombre} (${m.porTurno} de Chakra): se desactiva.`);
