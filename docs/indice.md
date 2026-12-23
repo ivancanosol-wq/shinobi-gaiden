@@ -165,7 +165,7 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 - **Sannin:** Konoha: Tetsuya Akimichi (Gama) y Ren Uchiha (Tensai) · Kiri: Shizuku Hoshigaki (Salamandras) y Fuyumi Yuki (Juinjutsu) · Suna: Yoru Shijin (Murciélagos) y Akira Maki (Yobidashi) · Iwa: Tsubame Origami (Aves) y Ganseki Kazan (Pseudo Jinchuuriki) · Kumo: Nao Miroku (Gatos) y Takeru Arashi (Tokubetsu) · Renegados: Akeno Chinoike (Serpientes, antes de Kumo) y Jūzō Kusarizoku (Jashin, antes de Iwa).
 - **Clan de los Kage:** Hokage Senju · Mizukage Terumi · Kazekage Tatsumaki · Tsuchikage Onikuma · Raikage Yotsuki.
 - **Villanos preparados:** Hibari Suzume (nivel 6), Shigure Higasa (7), Gōken Rakan (11), Mujina Dōka (13), Jinpachi Kuzuhara (16, Jiongu) y Sōma Kaguya con su gemelo Rōma (18, Kazoku).
-- **Takeo Nara y su gente** [PROPUESTO]: Takeo «Tak» Nara (Genin, nivel 2), Shikaro Nara, Kagemaru Nara, Senzō, Tsubaki Yamanaka, Haruki Uchiha, su madre Natsume, Chōta Akimichi y Riku.
+- **Takeo Nara y su gente:** Takeo «Tak» Nara (Genin, nivel 2), Shikaro Nara, Kagemaru Nara, Senzō, Tsubaki Yamanaka, Haruki Uchiha, su madre Natsume, Chōta Akimichi y Riku.
 - **Bosses:** Fukasaku y Shima (Gama), Hebi Hime, Katsuyu, Nekomata Shiori, Jorōgumo Kinuyo, Yamikōmori Kurohane, Makami, Hayabusa, Gozan, Hanzaki, Genbu, Enma.
 
 ### 6.4 Reglas de diseño que ya están fijadas
@@ -187,7 +187,7 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 
 Todos los documentos de técnicas están resumidos al mismo estilo.
 
-**Propuesta del 23 de diciembre (Takeo Nara, idea de Ivan):** Genin de Konoha con ficha e historia en `personajes-del-mundo.md` 7 [PROPUESTO].
+**Decisión del 23 de diciembre (Takeo Nara, de Ivan):** Genin de Konoha con ficha e historia en `personajes-del-mundo.md` 7; sale cuando el narrador quiera.
 
 **Decisión del 14 de diciembre (motor, resistencias):** al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida (normas 14).
 **Decisión del 14 de diciembre (motor, unidades):** lo que va «por Enjambre», «por Clon» o «por Senbon» se multiplica por las que se mandan, hasta el máximo de la ficha; el daño repartido se divide entre los blancos (normas 14).

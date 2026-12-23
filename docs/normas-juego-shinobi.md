@@ -1235,7 +1235,7 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
 
-Propuesta del 23 de diciembre (Takeo Nara, idea de Ivan): Genin de Konoha con ficha e historia en `personajes-del-mundo.md` 7, a partir de su partida de prueba [PROPUESTO].
+Decisión del 23 de diciembre (Takeo Nara, de Ivan): Genin de Konoha con ficha e historia en `personajes-del-mundo.md` 7, a partir de su partida de prueba; sale cuando el narrador quiera, si encaja en la historia del PJ.
 
 Decisión del 23 de diciembre (jutsus de terreno, 13.11, de Ivan): los muros, suelos, llamas y agua que ponen los jutsus están en el mapa y los lleva el motor. Los muros no chocan, tapan desde que se levantan: el ataque les hace daño a ellos. Lo que rompe un muro sigue con el daño que le sobra; un muro sin duración dura hasta que se rompe (el de agua, un turno); el terreno incendiado por el Gōryūka arde 3 turnos; las llamas de Enryūka, 2 metros si no hay área; la fuente pequeña mide 1 metro; el Rocoso solo suma a los jutsus Doton que ya tienen Resistencia (14).
 

@@ -2072,7 +2072,7 @@ Ninjas jóvenes que ya tienen vida propia cuando empieza la historia del PJ. No 
 
 #### Takeo Nara
 
-*[PROPUESTO] «Tak». Heredero del clan Nara y Genin del Equipo 8 de Konoha.*
+*«Tak». Heredero del clan Nara y Genin del Equipo 8 de Konoha.*
 
 | | |
 |---|---|
