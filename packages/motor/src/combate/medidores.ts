@@ -467,7 +467,7 @@ export function darBonos(p: Participante, t: TecnicaLanzada, mantiene: boolean, 
   return notas;
 }
 
-export const dañoDe = (t: TecnicaLanzada) => t.efectos.filter((e) => e.valor !== null && esDaño(e.tipo)).reduce((s, e) => s + e.valor!, 0);
+export const dañoDe = (t: TecnicaLanzada) => Math.max(0, t.efectos.filter((e) => e.valor !== null && esDaño(e.tipo)).reduce((s, e) => s + e.valor!, 0) - (t.calmada ?? 0));
 export const resistenciaDe = (t: TecnicaLanzada) => valorDe(t.efectos, /^de resistencia$/);
 
 /** Normas 13.8: una técnica ofensiva con mejoras de Velocidad o Destreza tiene esa ventaja. */

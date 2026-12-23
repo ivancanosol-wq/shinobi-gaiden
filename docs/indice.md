@@ -302,6 +302,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 22 de diciembre (ceniza de los Sarutobi):** Haisekishō por el motor: nube de humo delante, sin daño al lanzarla; explota con un Katon, una explosión o el chasquido; Fūjin No Jutsu y Honō No Renkei, como variantes (normas 13.11).
 
+**Decisión del 23 de diciembre (ilusiones y Confusión, 14):** al perder la comparativa se sufren los efectos de la ilusión; Pánico y Decaimiento impiden atacar; el motor pone la Confusión de todas las técnicas que la causan. Onitsuki llega a 30 metros, Senritsu: Menor a 20 y Fuka Kanjou a 10 [PROPUESTO].
+
 **Decisión del 23 de diciembre (Shishi Dojo, `tecnicas-aldeas.md`):** los guerreros resucitados tienen la mitad de los atributos, el cuerpo, la Vida y el Chakra del usuario, 1 acción y 3 de movimiento por turno, y las técnicas de academia de Taijutsu y defensivas.
 
 **Decisión del 23 de diciembre (Gigante, 14):** el motor pone y quita solo el estado Gigante (Chō Harite, Tate Eboshi, Sōtōrō y Santōrō, Raijinga y los jefes de invocación de 3 m o más); un Gigante que se mueve destruye los árboles y las rocas que se interponen.

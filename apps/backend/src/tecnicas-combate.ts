@@ -74,6 +74,8 @@ export interface FormaDeLanzar {
   recta?: true;
   /** Cuántos manda siempre, si son varios: salen en cono hacia el punto (Ivan, 22-12-2026). */
   proyectiles?: number;
+  /** Ataca (motor: esOfensiva). */
+  ofensiva?: true;
   /** El jugador dice cuántos manda, de `minimo` (Sen'Eijashu) a `maximo`; chakra 0 si el coste no va por cada uno. */
   unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean };
 }
@@ -133,6 +135,7 @@ function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean): Forma
   return {
     chakra,
     apunta: herramientas || (!t.centroUsuario && deLejos),
+    ...(esOfensiva(t) ? { ofensiva: true as const } : {}),
     ...(alcance ? { alcance } : {}),
     ...(radio ? { radio } : {}),
     ...(rectaSiApunta(t) && enCono(t) ? { proyectiles: cuantosProyectiles(t) } : {}),
@@ -230,6 +233,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       apunta: base.apunta,
       ...(base.alcance ? { alcance: base.alcance } : {}),
       ...(base.radio ? { radio: base.radio } : {}),
+      ...(base.ofensiva ? { ofensiva: true as const } : {}),
       ...(base.recta ? { recta: true as const } : {}),
       ...(base.proyectiles ? { proyectiles: base.proyectiles } : {}),
       ...(base.unidad ? { unidad: base.unidad } : {}),
@@ -345,6 +349,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(elegidas.length ? { mejoras: elegidas.map((m) => ({ indice: m!.indice, nombre: m!.nombre, ...(m!.de ? { de: m!.de } : {}) })) } : {}),
     ...(variante ? { variante: variante.nombre } : {}),
     ...(f.alcance ? { alcance: f.alcance } : {}),
+    ...(f.ofensiva ? { ofensiva: true as const } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
     ...(f.unidad && (v.cantidad ?? 1) > 1 ? { cantidad: v.cantidad } : {}),
     ...(t.herramientas && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello) } : {}),

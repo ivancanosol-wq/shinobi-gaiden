@@ -77,7 +77,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama per
 **Especialidades**
 
 - **Senritsu: Menor** (Especialidad · Genjutsu · Nivel 2 · 40 de Chakra, 30 de Chakra por Turno · SHIJ301E)
-  - Es un genjutsu y sigue sus normas habituales. Tras tocar una melodía triste en modo menor, el oponente se siente decaído. Mientras está bajo este genjutsu no puede atacar, pero sí esquivar y defenderse con normalidad.
+  - Es un genjutsu y sigue sus normas habituales, con un alcance de 20 metros. Tras tocar una melodía triste en modo menor, el oponente se siente decaído. Mientras está bajo este genjutsu no puede atacar, pero sí esquivar y defenderse con normalidad.
   - **Efecto:** [MINTx1] de Turnos de Decaimiento
 - **Senritsu: Morpheo** (Especialidad · Genjutsu · Nivel 3 · 45 de Chakra, 35 de Chakra por Turno · SHIJ302E)
   - Funciona como un genjutsu. Tras tocar la melodía, todo objetivo que el usuario desee dentro del rango se siente muy cansado y empieza a dormirse. Resisten la somnolencia los que tengan una Presencia superior a 35; los demás caen dormidos 2 turnos. Quien despierta no puede volver a ser afectado por esta melodía hasta pasados 3 turnos completos. Los que resisten ven reducidas su Destreza y su Control de Chakra por el cansancio físico.

@@ -7,7 +7,7 @@ import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
-import { brazosPerdidos } from "./cuerpo-ajeno.js";
+import { PANICO, brazosPerdidos } from "./cuerpo-ajeno.js";
 import { aplicarEfecto, estaInconsciente } from "./ataque.js";
 import { type Combate, type Participante } from "./base.js";
 import { delBandoPJ, motivoInmovilizado, type NivelIntensidad } from "./preparar.js";
@@ -119,6 +119,9 @@ export function intentarHuir(p: Participante, c: Combate, rasgos: string[] = [])
   const persiguen = c.participantes.filter((x) => delBandoPJ(c, x) !== delBandoPJ(c, p) && !estaInconsciente(x));
   const mas = persiguen.filter((x) => x.cuerpoActual.velocidad >= p.cuerpoActual.velocidad);
   p.huyendo = true;
+  // Onitsuki: «al intentar huir, el usuario siempre es más rápido».
+  const panico = p.efectos.find((e) => e.nombre === PANICO);
+  if (panico) return { resumen: `${p.nombre} intenta huir en pánico, pero ${panico.lanzador} siempre es más rápido (${panico.tecnica}): si no se libera, no escapará al final del turno.` };
   return {
     resumen: mas.length
       ? `${p.nombre} intenta huir, pero ${mas.map((x) => x.nombre).join(", ")} es igual o más rápido: si nada cambia, no escapará al final del turno.`

@@ -1,6 +1,14 @@
 import { fileURLToPath } from 'node:url';
 import {
   accionesMaximas,
+  anotarDeclaracion,
+  caerBajoControl,
+  desactivarMantenida,
+  esOfensiva,
+  intentarHuir,
+  motivoNoAtaca,
+  motivoUnaVez,
+  soltarDe,
   atributosEnCombate,
   empezarCombate,
   fijarCentro,
@@ -78,9 +86,8 @@ describe('Kaigan (TENR101B)', () => {
   it('las técnicas de miedo y emociones no le hacen nada; al resto, sí', async () => {
     const { r, k, s, lanza, pegar } = preparar();
     r.kaigan = true;
-    await lanza(s, 'ONIK203E');
-    expect(pegar(s, r).resumen).toMatch(/Ren tiene Kaigan: el pánico de Onitsuki/);
-    expect(r.efectos).toEqual([]);
+    const { l: onitsuki } = await lanza(s, 'ONIK203E');
+    expect(motivoKaigan(r, onitsuki, true)).toMatch(/Ren tiene Kaigan: el pánico de Onitsuki/);
     await lanza(s, 'YIN303E');
     expect(pegar(s, r).resumen).toMatch(/Kaigan/);
     expect(topeRestriccion(r)).toBeNull();
@@ -107,6 +114,135 @@ describe('Kaigan (TENR101B)', () => {
     expect(esTenro('Muku', { clan: 'Tenrou' })).toBe(true);
     expect(esTenro('Muku', { tecnicas: ['TENR001R'] })).toBe(true);
     expect(esTenro('Yuki Hyōten', { notas: 'lucha contra los Tenrō' })).toBe(false);
+  });
+});
+
+describe('miedo, emociones y Confusión (Ivan, 23-12-2026)', () => {
+  const cae = (de: Participante, a: Participante, tipo: 'ilusion' | 'control_mental' = 'ilusion') => caerBajoControl(de, a, de.ultima, tipo);
+
+  it('Onitsuki: pánico; ni ataca, salvo para chocar, ni huye, y se acaba al dejar de mantenerlo', async () => {
+    const { c, s, r, lanza } = preparar();
+    await lanza(s, 'ONIK203E');
+    expect(resolverAtaque(c, 'Sala', 'Ren', 'ninguna')).toHaveProperty('motivo');
+    expect(cae(s, r)).toMatch(/pánico/);
+    expect(r.cuerpoActual.velocidad).toBe(18);
+    expect(motivoNoAtaca(r, true)).toMatch(/no puede atacar/);
+    expect(motivoNoAtaca(r, true, true)).toBeNull();
+    expect(motivoNoAtaca(r, false)).toBeNull();
+    r.cuerpo.velocidad = r.cuerpoActual.velocidad = 90;
+    expect(intentarHuir(r, c)).toMatchObject({ resumen: expect.stringMatching(/siempre es más rápido/) });
+    finDeTurno(c);
+    expect(r.escapado).toBeFalsy();
+    desactivarMantenida(s, 'ONIK203E');
+    finDeTurno(c);
+    expect(r.efectos).toEqual([]);
+  });
+
+  it('Onitsuki: al liberarse recupera la Velocidad', async () => {
+    const { s, r, lanza } = preparar();
+    await lanza(s, 'ONIK203E');
+    cae(s, r);
+    expect(soltarDe(s, r)).toMatch(/Onitsuki/);
+    expect(r.efectos).toEqual([]);
+    expect(r.cuerpoActual.velocidad).toBe(20);
+  });
+
+  it('Senritsu: Menor: sin atacar [MINTx1] turnos', async () => {
+    const { c, s, r, lanza } = preparar();
+    await lanza(s, 'SHIJ301E');
+    cae(s, r);
+    for (let i = 0; i < 3; i++) finDeTurno(c);
+    expect(motivoNoAtaca(r, true)).toMatch(/Decaimiento/);
+    finDeTurno(c);
+    expect(motivoNoAtaca(r, true)).toBeNull();
+  });
+
+  it('Fuka Kanjou: menos daño en sus dos próximas ofensivas, contra todos a los que alcancen', async () => {
+    const { c, s, r, k, lanza, pegar } = preparar();
+    await lanza(s, 'MIRO301E', 'Fuka Kanjou');
+    pegar(s, r);
+    const ataca = () => {
+      registrarTecnica(r, golpe(), { combate: c });
+      anotarDeclaracion(c, r);
+    };
+    ataca();
+    expect([pegar(r, s).perdida, pegar(r, k).perdida]).toEqual([2, 2]);
+    ataca();
+    expect(pegar(r, s).perdida).toBe(2);
+    ataca();
+    expect(pegar(r, s).perdida).toBe(10);
+  });
+
+  it('Kiriri Kyōsatsu: la Confusión sale de la diferencia de Sigilo', () => {
+    for (const [sigilo, queda] of [[20, 15], [21, 13], [40, 10]] as const) {
+      const { s, r } = preparar();
+      s.cuerpoActual.sigilo = sigilo;
+      s.ultima = golpe({ id: 'TERU103E', nombre: 'Kiriri Kyōsatsu', efectos: [] });
+      cae(s, r, 'control_mental');
+      expect(r.cuerpoActual.sigilo).toBe(queda);
+    }
+  });
+
+  it('una ilusión deja sus efectos al perder la comparativa, una sola vez', async () => {
+    const { c, s, r, lanza } = preparar();
+    await lanza(s, 'SHII001R');
+    expect(cae(s, r)).toMatch(/Confusión básico, Reducción de Velocidad 3/);
+    expect(r.cuerpoActual).toMatchObject({ sigilo: 15, velocidad: 17 });
+    expect(resolverAtaque(c, 'Sala', 'Ren', 'ninguna')).toMatchObject({ motivo: expect.stringMatching(/ya sufre/) });
+    expect(cae(s, r)).toBeNull();
+    expect(r.cuerpoActual.sigilo).toBe(15);
+  });
+
+  it('Sasayaki No Mure: una vez por combate', async () => {
+    const { s, r } = preparar();
+    s.ultima = golpe({ id: 'YIN201E', nombre: 'Sasayaki', naturaleza: 'Yin', efectos: [{ valor: 3, tipo: 'de Confusión' }] });
+    cae(s, r);
+    expect(motivoUnaVez(r, s.ultima)).toMatch(/ya afectó/);
+  });
+
+  it('las que solo lo dicen en el texto: Tsubasa Ni, Nigeki y Bachi en la cabeza', async () => {
+    for (const [id, variante] of [['KAMI003R', 'Hachi No Tsubasa Ni'], ['AMAG101E', undefined]] as const) {
+      const { s, r, lanza, pegar } = preparar();
+      await lanza(s, id, variante);
+      expect(pegar(s, r).resumen).toMatch(/Confusión de nivel básico/);
+      expect(r.cuerpoActual.sigilo).toBe(15);
+    }
+    const { s, r, lanza, pegar } = preparar();
+    await lanza(s, 'RAKA101E');
+    pegar(s, r);
+    expect(r.cuerpoActual.sigilo).toBe(20);
+    await lanza(s, 'RAKA101E');
+    azar.mockReturnValue(0.99);
+    pegar(s, r);
+    expect(r.cuerpoActual.sigilo).toBe(15);
+  });
+
+  it('Terumi: Kyōatsu Tenka si no iba oculto y no la resiste; Sairento Kiringu desde un punto ciego', async () => {
+    const { s, r, lanza, golpear } = preparar();
+    s.especialidades = ['TERU102E'];
+    golpear(s, r);
+    expect(r.cuerpoActual.sigilo).toBe(15);
+    r.sorpresa = { de: 'Sala', valor: 3 };
+    golpear(s, r);
+    expect(r.cuerpoActual.sigilo).toBe(15);
+    const { l } = await lanza(s, 'TERU001R');
+    expect(esOfensiva(l)).toBe(false);
+    r.sorpresa = { de: 'Sala', valor: 3 };
+    golpear(s, r);
+    expect(r.cuerpoActual.sigilo).toBe(10);
+  });
+
+  it('Shinten Kugutsu Jūin: una carga por turno, todas al acabar el Shintenshin', async () => {
+    const { c, s, r, lanza } = preparar();
+    await lanza(s, 'YAMA101B');
+    s.ultima = golpe({ id: 'YAMA202E', nombre: 'Shinten Kugutsu Jūin No Jutsu', naturaleza: 'Yin', efectos: [{ valor: 3, tipo: 'de Confusión' }] });
+    cae(s, r, 'control_mental');
+    for (let i = 0; i < 4; i++) finDeTurno(c);
+    expect(r.cuerpoActual.sigilo).toBe(20);
+    desactivarMantenida(s, 'YAMA101B');
+    // La quinta carga: 15, Confusión media.
+    expect(finDeTurno(c).join(' ')).toMatch(/Confusión de nivel medio/);
+    expect(r.cuerpoActual.sigilo).toBe(13);
   });
 });
 
