@@ -293,6 +293,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 23 de diciembre (jutsus de terreno, 13.11):** los muros, suelos, llamas y agua que ponen los jutsus están en el mapa y los lleva el motor; los muros tapan, no chocan.
 
+**Decisión del 23 de diciembre (muros en el mapa, 13.11):** Senbon Yoroi, Suijinchū, Tentogomi y Bogo, también en el mapa; las medidas que no dice su texto, [PROPUESTO].
+
 **Decisión del 23 de diciembre (Raiton en el agua, 13.11):** el agua que toca un Raiton queda electrificada un turno y quien está en ella recibe el ataque por separado. A quién alcanza además de los rivales, [PROPUESTO].
 
 **Decisión del 23 de diciembre (cúpulas, columnas y colinas, 13.11):** las cúpulas cierran por todos lados con el usuario dentro, el Ganchūrō deja una columna y el Tsuchi No Oka una colina; Sawarabi No Mai y Tsuchi No Bō suman al Rocoso (14). Medidas que no dice su texto, [PROPUESTO].

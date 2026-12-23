@@ -21,3 +21,18 @@ describe("Estados en el mapa", () => {
     expect(panelCombate(c).luchadores.find((l) => l.nombre === "Kaito")!.efectos).toEqual(["Veneno"]);
   });
 });
+
+describe("Niebla y humo en todo el campo", () => {
+  it("el mapa sabe si lo cubre todo; lo que tiene su sitio no cuenta", () => {
+    const c = empezarCombate({ nombre: "Kaito", atributos: { FUE: 10, DES: 10, CCK: 10, INT: 10 }, cuerpo: { salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 } }, [{ nombre: "Ren", atributos: { FUE: 10, DES: 10, CCK: 10, INT: 10 }, cuerpo: { salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 } }]);
+    prepararEscenario(c, { posiciones: [{ nombre: "Kaito", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 5 }], elementos: [] });
+    const velo = () => panelCombate(c).mapa!.velo;
+    expect(velo()).toBeUndefined();
+    c.nubes = [{ tipo: "humo", tecnica: "Bomba de humo", origen: "x", de: "Ren", turnos: 2, centro: { x: 0, y: 5 }, radio: 3 }];
+    expect(velo()).toBeUndefined();
+    c.nubes.push({ tipo: "niebla_kiri", tecnica: "Kirigakure", origen: "KIRNIN", de: "Ren", turnos: null });
+    expect(velo()).toBe("niebla");
+    c.escena = { niebla: "humo" };
+    expect(velo()).toBe("humo");
+  });
+});

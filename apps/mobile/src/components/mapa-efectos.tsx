@@ -13,60 +13,57 @@ import { ESTADOS } from '@/components/mapa-skin';
  * dibujadas (posición y opacidad), así que no se vuelve a pintar el mapa. Quien tenga quitadas las
  * animaciones en el móvil lo ve quieto.
  */
-const VAIVENES: Record<Exclude<Movimiento, 'rayos'>, { ms: number; dx: number; dy: number; de: number; a: number }> = {
-  olas: { ms: 2600, dx: 4, dy: 1, de: 0.65, a: 1 },
-  llamas: { ms: 420, dx: 0, dy: -1.5, de: 0.6, a: 1 },
-  humo: { ms: 4200, dx: 7, dy: -3, de: 0.6, a: 1 },
+type Curva = 'suave' | 'llama' | 'burbuja' | 'rayo';
+/** Cada efecto son varias tandas de dibujo que se turnan: cuánto dura la vuelta, cuántas, hacia dónde derivan (en puntos) y cómo se encienden. */
+const RITMOS: Record<Movimiento, { ms: number; tandas: number; dx: number; dy: number; curva: Curva; luz?: true }> = {
+  olas: { ms: 6500, tandas: 3, dx: 12, dy: 2, curva: 'suave' },
+  llamas: { ms: 1300, tandas: 3, dx: 0, dy: -7, curva: 'llama', luz: true },
+  veneno: { ms: 4200, tandas: 3, dx: 0, dy: -5, curva: 'burbuja' },
+  humo: { ms: 9000, tandas: 3, dx: 16, dy: -5, curva: 'suave' },
+  // Menos de 2 fogonazos por segundo, para no molestar a la vista.
+  rayos: { ms: 2600, tandas: 4, dx: 0, dy: 0, curva: 'rayo', luz: true },
 };
 
-/** De 0 a 1 sin parar; `vuelve`: ida y vuelta. */
-function useCiclo(ms: number, vuelve: boolean, retraso = 0) {
+/** De 0 a 1 sin parar. */
+function useCiclo(ms: number, retraso = 0) {
   const quieto = useReducedMotion();
   const v = useSharedValue(0);
   useEffect(() => {
     if (quieto) return;
-    v.set(withDelay(retraso, withRepeat(withTiming(1, { duration: ms, easing: vuelve ? Easing.inOut(Easing.sin) : Easing.linear }), -1, vuelve)));
+    v.set(withDelay(retraso, withRepeat(withTiming(1, { duration: ms, easing: Easing.linear }), -1, false)));
     return () => cancelAnimation(v);
-  }, [ms, quieto, retraso, v, vuelve]);
+  }, [ms, quieto, retraso, v]);
   return { v, quieto };
 }
 
-export function Vaiven({ clase, children }: { clase: Exclude<Movimiento, 'rayos'>; children: ReactNode }) {
-  const { ms, dx, dy, de, a } = VAIVENES[clase];
-  const { v, quieto } = useCiclo(ms, true);
-  const estilo = useAnimatedStyle(() => ({
-    opacity: quieto ? a : interpolate(v.get(), [0, 1], [de, a]),
-    transform: [{ translateX: interpolate(v.get(), [0, 1], [-dx / 2, dx / 2]) }, { translateY: interpolate(v.get(), [0, 1], [0, dy]) }],
-  }));
-  return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, estilo]}>
-      {children}
-    </Animated.View>
-  );
-}
-
-/** Cada tanda de rayos se enciende una vez por vuelta: menos de 2 fogonazos por segundo, para no molestar a la vista. */
-const TANDAS = 4;
-const VUELTA_RAYOS = 2600;
-
-function Tanda({ i, v, quieto, children }: { i: number; v: SharedValue<number>; quieto: boolean; children: ReactNode }) {
+function Tanda({ i, clase, v, quieto, children }: { i: number; clase: Movimiento; v: SharedValue<number>; quieto: boolean; children: ReactNode }) {
+  const { tandas, dx, dy, curva } = RITMOS[clase];
   const estilo = useAnimatedStyle(() => {
-    if (quieto) return { opacity: i ? 0 : 1 };
-    // Salta de golpe, tiembla y se apaga despacio; la siguiente empieza antes de que esta acabe.
-    const t = ((v.get() - i / TANDAS + 1) % 1) * TANDAS;
-    return { opacity: interpolate(t, [0, 0.08, 0.22, 0.34, 0.6, 1.25, 4], [0, 1, 0.55, 1, 0.8, 0, 0]) };
+    // Sin animaciones: el humo y el agua, enteros; lo demás, un solo dibujo.
+    if (quieto) return { opacity: curva === 'suave' ? 0.6 : i ? 0 : 1, transform: [{ translateX: 0 }, { translateY: 0 }] };
+    const f = (v.get() - i / tandas + 1) % 1;
+    const opacity =
+      curva === 'suave'
+        ? Math.sin(Math.PI * f) ** 2 // Entre todas suman siempre lo mismo: no parpadea.
+        : curva === 'llama'
+          ? interpolate(f, [0, 0.2, 0.5, 0.85, 1], [0, 1, 0.9, 0, 0])
+          : curva === 'burbuja'
+            ? interpolate(f, [0, 0.25, 0.6, 0.66, 1], [0, 0.9, 1, 0, 0])
+            : interpolate(f * tandas, [0, 0.08, 0.22, 0.34, 0.6, 1.25, tandas], [0, 1, 0.55, 1, 0.8, 0, 0]);
+    return { opacity, transform: [{ translateX: dx * (f - 0.5) }, { translateY: dy * (f - 0.5) }] };
   });
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, estilo]}>{children}</Animated.View>;
 }
 
-/** El agua electrificada (Ivan, 23-12-2026): rayos con ramas que saltan de sitio y una luz que late debajo. */
-export function Rayos({ luz, tanda }: { luz: ReactNode; tanda: (i: number) => ReactNode }) {
-  const { v, quieto } = useCiclo(VUELTA_RAYOS, false);
-  const late = useAnimatedStyle(() => ({ opacity: quieto ? 0.6 : 0.6 + 0.4 * Math.sin(v.get() * 2 * Math.PI * 2) }));
+/** Un efecto del mapa (Ivan, 23-12-2026): sus tandas, que se turnan, y la luz que late debajo si la tiene. */
+export function Efecto({ clase, luz, tanda }: { clase: Movimiento; luz: ReactNode; tanda: (i: number) => ReactNode }) {
+  const ritmo = RITMOS[clase];
+  const { v, quieto } = useCiclo(ritmo.ms);
+  const late = useAnimatedStyle(() => ({ opacity: quieto ? 0.6 : 0.6 + 0.4 * Math.sin(v.get() * 2 * Math.PI) }));
   return (
     <>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, late]}>{luz}</Animated.View>
-      {Array.from({ length: TANDAS }, (_, i) => <Tanda key={i} i={i} v={v} quieto={quieto}>{tanda(i)}</Tanda>)}
+      {ritmo.luz ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, late]}>{luz}</Animated.View> : null}
+      {Array.from({ length: ritmo.tandas }, (_, i) => <Tanda key={i} i={i} clase={clase} v={v} quieto={quieto}>{tanda(i)}</Tanda>)}
     </>
   );
 }
@@ -77,7 +74,7 @@ const CUANTAS = 3;
 
 function Particula({ i, x, y, radio, color, sentido }: { i: number; x: number; y: number; radio: number; color: string; sentido: 1 | -1 }) {
   const ms = 1500;
-  const { v, quieto } = useCiclo(ms, false, (i * ms) / CUANTAS);
+  const { v, quieto } = useCiclo(ms, (i * ms) / CUANTAS);
   const t = Math.max(5, radio * (0.44 + 0.12 * (i % 2)));
   const estilo = useAnimatedStyle(() => ({
     opacity: quieto ? 0 : interpolate(v.get(), [0, 0.15, 0.7, 1], [0, 1, 0.9, 0]),
