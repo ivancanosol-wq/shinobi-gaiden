@@ -47,15 +47,19 @@ export const MODOS_CONECTADOS = ['NORMAS', 'FICHA', 'CREACION', 'SESION', 'APREN
 /** Modelo del narrador: Opus 5.5, elegido por Ivan tras compararlo con Sonnet (04-12-2026). */
 export const MODELO_SESION = MODELO;
 /**
- * Mensajes que lee el narrador: todos los de la misión en curso y ninguno de las anteriores, que
- * están en <diario> (Ivan, 23-12-2026; antes, los 15 a 24 últimos). Empieza donde <historia>: al
- * acabar la última misión, así que entran su despedida, que se guarda justo después, y lo hablado
- * hasta empezar la siguiente. Como solo se añade al final, el principio no cambia y la caché vale.
+ * Mensajes de la sesión que se mandan a Claude; lo anterior está resumido en la memoria (<historia>).
+ * Unos 20 (antes 40) por decisión de Ivan, 13-12-2026: menos mensajes largos que imitar.
+ * El recorte va por bloques (entre 15 y 24 mensajes) y no de uno en uno: si cada turno se cae
+ * el mensaje más antiguo, cambia el principio de la conversación y la caché se escribe entera
+ * otra vez (18-12-2026). Así el principio solo cambia cada 10 mensajes.
  */
-export function mensajesDeLaMision(previos: MensajeChat[], finDeLaAnterior: string | undefined): MensajeChat[] {
-  if (!finDeLaAnterior) return previos;
-  const desde = new Date(finDeLaAnterior).getTime();
-  return previos.filter((m) => new Date(m.creadoEn).getTime() >= desde);
+const MENSAJES_DE_SESION_MIN = 15;
+const MENSAJES_DE_SESION_BLOQUE = 10;
+
+/** Los últimos mensajes, recortados por bloques para que el principio no cambie en cada turno. */
+export function ventanaDeHistorial<T>(previos: T[], minimo = MENSAJES_DE_SESION_MIN, bloque = MENSAJES_DE_SESION_BLOQUE): T[] {
+  const sobran = Math.max(0, previos.length - minimo);
+  return previos.slice(Math.floor(sobran / bloque) * bloque);
 }
 /** Lo que recibe el narrador cuando el jugador pulsa «Entrar a la sesión» sin escribir nada. */
 export const ORDEN_DE_INICIO = '(El jugador entra en la sesión. Empieza una historia nueva: abre la escena.)';
@@ -414,7 +418,7 @@ async function peticionSesion(
   // Solo lo que ha cambiado desde lo que Claude ya tiene en la conversación
   // (contexto-narrador.ts, 19-12-2026); en combate la ficha se queda quieta.
   const enviados = await ctx.datos.enviados(ctx.partida.id, modo);
-  const { mensajes, sabe } = historialConContexto(mensajesDeLaMision(previos, estado.diario.at(-1)?.terminadaEn), contenido, enviados);
+  const { mensajes, sabe } = historialConContexto(ventanaDeHistorial(previos), contenido, enviados);
   // Fichas de los NPC que se nombran, sin que tenga que pedirlas (npcs-escena.ts, 19-12-2026).
   const escena = await fichasEnEscena(ctx.sesion, ctx.partida.id, estado.npcs, { nombre: f.nombre, clan: f.clan }, [contenido, ultimaNarracion(previos)], sabe.escena);
   const nuevo = contextoNuevo({ ...(await partesSesion(datosNarrador)), ...(escena ? { escena } : {}) }, sabe, combate ? ['ficha'] : []);
