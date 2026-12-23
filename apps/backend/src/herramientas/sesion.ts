@@ -517,7 +517,7 @@ const DESCRIPCION_OBJETOS =
   'Armas y herramientas de objetos.md que usa en esta ofensiva, una vez por unidad («Kunai», «Kunai», «Sello explosivo»): con Ataque Empuñado (BUKI001R), Ataque Arrojadizo (BUKI002R) o Uso De Herramientas (BUKI003R). El motor comprueba si el arma se empuña o se arroja (su «Uso» en objetos.md: un kunai, las dos; un shuriken, solo arrojado) y el Valor de Tamaño, suma el daño por tamaño y los efectos del objeto y gasta la munición (las empuñadas no se gastan; del Arco y Flechas, una flecha por cada vez que lo nombres). Hilo metálico, sello explosivo o bomba de humo van atados a las armas, uno por arma en el orden en que los dices: atar cada uno cuesta 1 acción más, salvo si ya lo dejó preparado (herramienta «atar») o tiene Kōgu No Ketsugō. El hilo da +1 nivel para esquivarla. Lo que se clava sin dar a nadie se usa luego con la herramienta «herramienta».';
 
 const DESCRIPCION_CON =
-  'Especialidades que declara en este uso y que tiene: Rensoku Dageki (TAIJ103E, Golpe Rápido encadenado fuera del entablado), Uke Nagashi (TAIJ101E, en el entablado), Kaiten (HYUG201E, una vez por combate), Raikyū con el número de esferas («RAIT102E:3»), Suijin No Mizuumi (SUIT101E, el Suikōsen hace un lago), Enkei Keisei (DOTO101E, el Doryūheki sale como cúpula alrededor del usuario), Tsuchi No Oka (DOTO202E, el Ganchūrō levanta una colina sin daño; con «centro» en el usuario, él queda encima). Solo en combate.';
+  'Especialidades que declara en este uso y que tiene: Rensoku Dageki (TAIJ103E, Golpe Rápido encadenado fuera del entablado), Uke Nagashi (TAIJ101E, en el entablado), Kaiten (HYUG201E, una vez por combate), Raikyū con el número de esferas («RAIT102E:3»), Suijin No Mizuumi (SUIT101E, el Suikōsen hace un lago), Enkei Keisei (DOTO101E, el Doryūheki sale como cúpula alrededor del usuario), Tsuchi No Oka (DOTO202E, el Ganchūrō levanta una colina sin daño debajo del usuario; en_montana dice dónde queda él y los suyos). Solo en combate.';
 
 function texto(v: unknown, nombre: string): string {
   if (typeof v !== 'string' || !v.trim()) throw new ErrorHerramienta(`Falta «${nombre}»`);
@@ -1639,7 +1639,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           },
           en_montana: {
             type: 'string',
-            description: 'Solo si levanta una montaña o colina (Tsuchi No Oka, Enkatsu Jiban): dónde quedan los de su bando que estén dentro de su Rango, «Ren: detrás; Aiko: encima» (encima, detrás o delante). Para el PJ, lo que haya dicho el jugador; a quien no nombre, se queda donde estaba. No gasta acción ni movimientos.',
+            description: 'Solo si levanta una montaña o colina (Tsuchi No Oka, Enkatsu Jiban): sale debajo de quien la lanza (con «centro» en otro punto, ahí) y sube a quien pilla. Dónde quedan los de su bando a los que ha pillado, él incluido: «Ren: detrás; Aiko: encima» (encima, detrás o delante). Para el PJ, lo que haya dicho el jugador; a quien no nombre, se queda encima. No gasta acción ni movimientos.',
           },
           sobre: {
             type: 'string',
