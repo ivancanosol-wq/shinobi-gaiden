@@ -119,6 +119,17 @@ const FORMAS = {
 } satisfies Record<string, ReactNode>;
 type Forma = keyof typeof FORMAS;
 
+/**
+ * Lo que mide cada una en el mapa, más o menos a proporción (Ivan, 23-12-2026: «un kunai cabe en la
+ * mano del usuario»): 1 es la ficha de una persona.
+ */
+const MEDIDAS: Record<Forma, number> = {
+  kunai: 0.42, granada: 0.44, shuriken: 0.3, fuma: 0.75, chakram: 0.4, boomerang: 0.45, senbon: 0.36, senbonsDiminutas: 0.22,
+  flecha: 0.5, arco: 0.9, bo: 1.1, espadasKunai: 0.55, hoz: 0.6, kanabo: 0.95, katana: 0.85, tanto: 0.45, nudillera: 0.3, oishi: 0.8, chakuraTo: 0.4,
+  bombaHumo: 0.2, botiquin: 0.4, hilo: 0.22, analgesicos: 0.2, trampas: 0.45, manta: 0.7, sello: 0.28, tetsubishi: 0.2, bandana: 0.35, bolsa: 0.4,
+  escudo: 0.75, marioneta: 1, ninken: 0.7, porta: 0.35,
+};
+
 // Con el nombre sin tildes y en minúsculas; el primero que encaja.
 const POR_NOMBRE: [RegExp, Forma][] = [
   [/granada/, 'granada'],
@@ -177,13 +188,13 @@ export function DibujoObjeto({ nombre, categoria, tamano = 40 }: { nombre: strin
 }
 
 /**
- * Dentro del mapa: centrada en (x, y), de `t` metros de lado y con la punta girada `giro` grados desde
+ * Dentro del mapa: centrada en (x, y), a proporción de `persona` (lo que ocupa una ficha, en metros) y con la punta girada `giro` grados desde
  * arriba. `vuela`: la que va por el aire (del arco sale la flecha, y de los senbon, uno por proyectil).
  * Lo que no tiene dibujo (una técnica en una trampa) sale como el Kit de Trampas.
  */
-export function Herramienta({ nombre, x, y, t, giro = 0, sello: conSello, vuela }: { nombre: string; x: number; y: number; t: number; giro?: number; sello?: boolean; vuela?: boolean }) {
+export function Herramienta({ nombre, x, y, persona, giro = 0, sello: conSello, vuela }: { nombre: string; x: number; y: number; persona: number; giro?: number; sello?: boolean; vuela?: boolean }) {
   const forma = formaDe(nombre) ?? 'trampas';
-  const lado = forma === 'fuma' ? t * 1.35 : t;
+  const lado = persona * MEDIDAS[vuela && forma === 'arco' ? 'flecha' : forma];
   return (
     <G transform={`translate(${x} ${y}) rotate(${giro}) scale(${lado / 40}) translate(-20 -20)`}>
       {vuela && forma === 'arco' ? FORMAS.flecha : vuela && forma === 'senbon' ? aguja(20, 20, 38, 0) : FORMAS[forma]}

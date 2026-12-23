@@ -17,6 +17,7 @@ type Curva = 'suave' | 'burbuja' | 'rayo';
 /** Cada efecto son varias tandas de dibujo que se turnan: cuánto dura la vuelta, cuántas, hacia dónde derivan (en puntos) y cómo se encienden. */
 const RITMOS: Record<Movimiento, { ms: number; tandas: number; dx: number; dy: number; curva: Curva; luz?: true }> = {
   olas: { ms: 6500, tandas: 3, dx: 12, dy: 2, curva: 'suave' },
+  cascada: { ms: 1500, tandas: 3, dx: 2, dy: 5, curva: 'suave' },
   llamas: { ms: 1500, tandas: 3, dx: 0, dy: -8, curva: 'suave', luz: true },
   veneno: { ms: 4200, tandas: 3, dx: 0, dy: -5, curva: 'burbuja' },
   humo: { ms: 9000, tandas: 3, dx: 16, dy: -5, curva: 'suave' },
