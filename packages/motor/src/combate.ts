@@ -56,6 +56,7 @@ export { materialDe, motivoTerreno } from "./combate/materiales.js";
 export { AIKOU, KIOKU, KOSHI_TANDAN, PETRIFICADO, caerBajoControl, comparaInteligencia, esControl, fueraPorSello, motivoControl, motivoNoAtaca, motivoControlado, motivoEspiritu, motivoOlvidada, sinComparar, soltarDe, soloTecnicas } from "./combate/cuerpo-ajeno.js";
 export { aguaElectrica, describirAgua, porElAgua } from "./combate/electricidad.js";
 export { estaInundado, motivoAgua, tamanoDelAgua } from "./combate/fuentes.js";
+export { ALTO_OLA, CHORRO, KAIHO, OLA_CIRCULAR, OLA_FRONTAL, alcanceDeVortice, enLaOla, esOla, formasDeOla, motivoOla } from "./combate/ola.js";
 export { motivoSuiro, trasDesactivar } from "./combate/agua.js";
 export { costeDeReparar, esReparar, esTaiso, motivoSatetsu, puedeTaiso, unidadesLibres } from "./combate/satetsu.js";
 export { motivoVirus } from "./combate/virus.js";

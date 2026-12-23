@@ -15,6 +15,7 @@
  * escrito y el motor lo mueve: al esquivar, a donde dijo; lo demás, tras reaccionar o al cerrar
  * el turno.
  */
+import { ALTO_OLA, enLaOla } from "./ola.js";
 import { motivoControlado, motivoNoAtaca, piernasPerdidas, soloTecnicas } from "./cuerpo-ajeno.js";
 import type { Aleatorio } from "../dados.js";
 import { buscarParticipante, delBandoPJ, motivoInmovilizado } from "./preparar.js";
@@ -137,6 +138,7 @@ const segundosHasta = (c: Combate, p: Participante, desde: Punto, hasta: Punto):
 /** DEFE001R: al menos 1 metro fuera de la trayectoria; de un área, fuera de todo su alcance. */
 function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): string | null {
   const a = buscarParticipante(c, x.atacante);
+  if (x.tecnica.ola && enLaOla(x.tecnica.ola, hacia)) return `Ahí te pilla igual ${x.tecnica.nombre}: sal de su frente, ponte detrás o sube a ${ALTO_OLA} m o más.`;
   const radio = radioDeArea(x.tecnica);
   const centro = a && radio > 0 ? centroDelArea(c, a, x.tecnica, []) : null;
   if (centro && (x.tecnica.centros ?? [centro]).some((q) => distanciaEntre(q, hacia) <= radio + 0.05)) return `Ahí sigues dentro del área de ${x.tecnica.nombre} (${radio} m).`;

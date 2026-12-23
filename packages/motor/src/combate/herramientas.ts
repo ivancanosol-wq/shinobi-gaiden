@@ -24,6 +24,7 @@
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { UNOS_SEGUNDOS, declararSinAccion } from "./aldea.js";
 import { aplicarEfecto, efectosAlCuerpo, estaInconsciente, recibir } from "./ataque.js";
+import { quedanEnOla } from "./ola.js";
 import type { ArmaClavada, Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { tiradaSigilo } from "./comparativas.js";
 import type { Aleatorio } from "../dados.js";
@@ -219,6 +220,7 @@ const noActua = (p: Participante) => (estaInconsciente(p) ? `${p.nombre} está i
 
 /** A quiénes de los que pilló la explosión les falta reaccionar. Quien ya ha salido de su Radio no la recibe. */
 export function quedanEnExplosion(c: Combate, x: Pendiente): string[] {
+  if (x.tecnica.ola) return quedanEnOla(c, x.atacante, x.tecnica, x.resueltoContra);
   const { centro, efectos } = x.tecnica;
   const radio = efectos.find((e) => e.tipo === "de Radio")?.valor ?? 0;
   return (x.alcanza ?? []).filter((n) => {

@@ -34,7 +34,7 @@ const SUIGEN = "SUIT201E";
 const KAKURE = "SUIT103E";
 const SUIKOSEN = "SUIT001R";
 /** Suiton que ya necesitan agua, o que dejan la suya: Suigen Kyōka no les añade otra. */
-const SIN_CHARCO = new Set(["SUIT002R", SUIRO, "HOSH002R", ESFERA, DRAGON, BAKUSUI, GEKIRYU, SUIKOSEN]);
+const sinCharco = (id: string) => ["SUIT002R", SUIRO, "HOSH002R", ESFERA, DRAGON, BAKUSUI, GEKIRYU, SUIKOSEN].includes(id);
 
 const redondo = (n: number) => Math.round(n * 10) / 10 + 0;
 const enMetros = (n: number) => String(redondo(n)).replace(".", ",");
@@ -113,7 +113,7 @@ export function dejarAgua(c: Combate | undefined, p: Participante, t: TecnicaLan
     const l = distanciaPlana(p.pos, h) || 1;
     return verterAgua(c, p, { x: p.pos.x + ((h.x - p.pos.x) / l) * (metros / 2), y: p.pos.y + ((h.y - p.pos.y) / l) * (metros / 2) }, metros);
   }
-  if (!tiene(p, SUIGEN) || SIN_CHARCO.has(id) || !elementoLanzada(t).includes("suiton")) return [];
+  if (!tiene(p, SUIGEN) || sinCharco(id) || !elementoLanzada(t).includes("suiton")) return [];
   if (!mantiene) return verterAgua(c, p, p.pos, 1);
   if (!p.charcos?.includes(t.id)) p.charcos = [...(p.charcos ?? []), t.id];
   return [];

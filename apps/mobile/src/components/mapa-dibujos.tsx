@@ -709,6 +709,70 @@ function Muro({ e, g, color }: Trozo & { color: { base: string; claro: string; o
   );
 }
 
+type OlaGrande = NonNullable<MapaPanel['olas']>[number];
+/** Metros de fondo del muro de agua, y lo que sobresale su cresta. */
+const FONDO_OLA = 2.6;
+const CRESTA = 0.7;
+
+/** Pasa de «a lo largo de la cresta, hacia delante» a su sitio en el plano: recta o en anillo. */
+function enLaOla(o: OlaGrande) {
+  if (o.hacia) {
+    const [ux, uy] = [o.hacia.x, -o.hacia.y];
+    const largo = o.ancho ?? 1;
+    return { largo, cerrada: false, en: (s: number, d: number) => `${n(o.x + ux * d - uy * (s - largo / 2))} ${n(-o.y + uy * d + ux * (s - largo / 2))}` };
+  }
+  // Recién lanzada sale de quien la lanza: un anillo a su alrededor.
+  const r = Math.max(FONDO_OLA + 0.6, o.radio ?? 0);
+  const largo = 2 * Math.PI * r;
+  return { largo, cerrada: true, en: (s: number, d: number) => `${n(o.x + Math.cos(s / r) * (r + d))} ${n(-o.y + Math.sin(s / r) * (r + d))}` };
+}
+
+/** La gran ola del Kaihō Suishō (Ivan, 23-12-2026): un muro de agua con la cresta rompiendo hacia donde avanza. */
+export function OlaGrandeEnMapa({ o, g }: { o: OlaGrande; g: number }) {
+  const { largo, cerrada, en } = enLaOla(o);
+  const { base, claro, oscuro, borde } = MURO.agua!;
+  const cuantas = Math.max(4, Math.round(largo / 1.7));
+  const paso = largo / cuantas;
+  const a = azar(o.x, o.y, largo);
+  const orden = Array.from({ length: cuantas }, (_, i) => i);
+  /** Una línea a lo largo de la ola, con lomos que miran hacia delante. */
+  const lomos = (d: number, alto: number) => orden.map((i) => `Q${en((i + 0.5) * paso, d + alto * 2)} ${en((i + 1) * paso, d)}`).join('');
+  const recta = (d: number) => [...orden, cuantas].reverse().map((i) => `L${en(i * paso, d)}`).join('');
+  const banda = (d1: number, alto: number, d2: number) => `M${en(0, d1)}${lomos(d1, alto)}${cerrada ? 'Z' : ''}${cerrada ? `M${en(largo, d2)}` : ''}${recta(d2)}Z`;
+  const vetas = orden.flatMap((i) => [0.25, 0.7].map((k) => {
+    const s = (i + k) * paso;
+    const d = -FONDO_OLA + 0.3 + a() * 0.7;
+    return `M${en(s, d)}L${en(s, d + 0.6 + a() * 0.7)}`;
+  })).join('');
+  const copos = Math.min(160, cuantas * 3);
+  const espuma = Array.from({ length: copos }, (_, i) => {
+    const [x, y] = en(((i + a() * 0.6) / copos) * largo, CRESTA * (0.5 + a())).split(' ').map(Number);
+    return punto(x!, y!, 0.1 + a() * 0.16);
+  }).join('');
+  return (
+    <G>
+      <Path d={banda(CRESTA + 0.5, 0.3, -FONDO_OLA)} fill={DIBUJO.sombra} fillOpacity={0.28} fillRule="evenodd" />
+      <Path d={banda(0, CRESTA, -FONDO_OLA)} fill={base} fillOpacity={0.94} fillRule="evenodd" stroke={o.rival ? estiloTerreno({ aspecto: 'agua', rival: true }).borde : borde} strokeWidth={g * 1.4} strokeLinejoin="round" />
+      <Path d={banda(-FONDO_OLA + 0.9, 0.2, -FONDO_OLA)} fill={oscuro} fillOpacity={0.75} fillRule="evenodd" />
+      <Path d={vetas} stroke={claro} strokeOpacity={0.8} strokeWidth={g * 1.1} strokeLinecap="round" fill="none" />
+      <Path d={banda(0, CRESTA, -0.5)} fill={claro} fillRule="evenodd" />
+      <Path d={espuma} fill={DIBUJO.brillo} fillOpacity={0.95} />
+    </G>
+  );
+}
+
+/** Lo que se mueve de la ola: rayas de agua que suben hacia la cresta. */
+export function CorrienteDeOla({ o, g, tanda }: { o: OlaGrande; g: number; tanda: number }) {
+  const { largo, en } = enLaOla(o);
+  const a = azar(o.x, o.y, largo, tanda);
+  const d = Array.from({ length: Math.min(60, Math.round(largo / 1.4)) }, () => {
+    const s = a() * largo;
+    const atras = -FONDO_OLA + 0.5 + a();
+    return `M${en(s, atras)}L${en(s, atras + 0.9)}`;
+  }).join('');
+  return <Path d={d} stroke={DIBUJO.brillo} strokeOpacity={0.85} strokeWidth={g * 1.3} strokeLinecap="round" fill="none" />;
+}
+
 const CHARCOS: AspectoMapa[] = ['lodo', 'aceite', 'baba', 'cera', 'arena', 'agua', 'crater'];
 
 function Jutsu({ e, g }: Trozo) {

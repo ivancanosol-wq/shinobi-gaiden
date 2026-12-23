@@ -1,6 +1,7 @@
 import type { Aspecto } from "./combate/terreno.js";
 import { hayTormenta } from "./combate/arena.js";
 import { prisionesDe, unidadesLibres } from "./combate/satetsu.js";
+import { olasAlFinal, olasDelTurno, zonaDeOla } from "./combate/ola.js";
 import { SUIRO, burbujasDe, esferaEn } from "./combate/agua.js";
 import { arrasa } from "./combate/gigante.js";
 import {
@@ -116,7 +117,7 @@ export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reacc
   if (!ofensiva) return;
   apuntarAlDeclarar(c, p, t);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
-  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), ...(t.id === CLON_CORROSIVO && controlaJugador(c, p) ? { opcional: true as const } : {}), resueltoContra: [] }];
+  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), ...(t.id === CLON_CORROSIVO && controlaJugador(c, p) ? { opcional: true as const } : {}), ...(t.ola ? { alcanza: [] } : {}), resueltoContra: [] }];
 }
 
 /** Sigue en el combate: ni inconsciente ni ha escapado. */
@@ -163,12 +164,15 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   // Si el jugador eligió moverse al final del turno, va ahora (plan.ts).
   const alFinal = seguirPlan(c, { cierre: true });
   const alAire = [...finDeTrayectorias(c), ...columnasAlFinal(c)];
+  const olas = olasAlFinal(c);
   const prendidas = cenizasPrendidas(c);
-  const avisos = [...(alFinal ? [alFinal] : []), ...alAire, ...finDeTurno(c)];
+  const avisos = [...(alFinal ? [alFinal] : []), ...alAire, ...olas.avisos, ...finDeTurno(c)];
   // Lo que quedaba sin resolver ya no llega (quien llama ha comprobado faltaPorResolver).
   c.pendientes = [];
   // Koukiaru Taiyou: la llamarada del turno que empieza (con su respuesta: el jugador aún tiene que reaccionar).
   avisos.push(...llamaradasDelTurno(c, respuesta));
+  // Kaihō Suishō: la gran ola sigue avanzando.
+  avisos.push(...olasDelTurno(c, olas.siguen, respuesta));
   // Haisekishō: la ceniza que tocó un Katon que no iba contra nadie.
   avisos.push(...estallarPrendidas(c, prendidas, respuesta));
   // Doku Outsu: quien acumuló el veneno lo dispara ahora.
@@ -251,6 +255,8 @@ export interface MapaPanel {
   /** Terreno con números: obstáculos, agua, sombras marcadas, cuevas. */
   /** «suelo»: lo que deja un jutsu en el suelo. aspecto: de qué está hecho (la app elige el dibujo); resistencia, si se puede romper; rival, si lo ha puesto un rival. */
   elementos: { nombre: string; tipo: "obstaculo" | "cupula" | "agua" | "sombra" | "cueva" | "suelo" | "arena"; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: Aspecto; resistencia?: number; rival?: boolean; /** Una cúpula suya: entra y sale. */ tuya?: true }[];
+  /** La gran ola del Kaihō Suishō (Ivan, 23-12-2026): su cresta, de `ancho` m y hacia dónde va, o un anillo de `radio` m. */
+  olas?: { nombre: string; x: number; y: number; hacia?: { x: number; y: number }; ancho?: number; radio?: number; rival: boolean }[];
   sol?: string;
   /** Lugar de la biblioteca de escenarios, si lo es. */
   lugar?: string;
@@ -314,6 +320,11 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
   for (const p of c.pendientes ?? []) {
     const a = buscarParticipante(c, p.atacante);
     if (p.oculto && !p.resueltoContra.length) continue;
+    if (a && p.tecnica.ola) {
+      const z = zonaDeOla(p.tecnica.ola);
+      res.push({ nombre: p.tecnica.nombre, x: p.tecnica.ola.desde.x, y: p.tecnica.ola.desde.y, radio: 0, rival: !delBandoPJ(c, a), ...z });
+      continue;
+    }
     // Quien no está a la vista no deja ver de dónde sale.
     if (a?.pos && extiendeSombra(p.tecnica)) {
       const obj = objetivoDe(c, a, p.resueltoContra);
@@ -445,6 +456,8 @@ export function panelCombate(c: Combate): PanelCombate {
 
 /** El área de un ataque, si se sabe dónde cae: para esquivarlo hay que salir de ella (DEFE001R). */
 function areaDe(c: Combate, x: Pendiente): { area?: { x: number; y: number; radio: number } } {
+  // De una ola se sale por un lado, por detrás o subiéndose a algo: lo mira el motor (plan.ts).
+  if (x.tecnica.ola) return {};
   const a = buscarParticipante(c, x.atacante);
   const radio = radioDeArea(x.tecnica);
   const centro = a && radio > 0 ? centroDelArea(c, a, x.tecnica, []) : null;
@@ -482,11 +495,19 @@ function veloDelCampo(c: Combate): Pick<MapaPanel, "velo"> {
   return hay.length ? { velo: hay.includes("humo") ? "humo" : "niebla" } : {};
 }
 
+/** La cresta de cada ola: dónde está al empezar el turno; lo que va a barrer sale en `areas`. */
+function olasDelMapa(c: Combate): Pick<MapaPanel, "olas"> {
+  const m = (n: number) => Math.round(n * 100) / 100;
+  const olas = (c.pendientes ?? []).flatMap(({ atacante, tecnica: { nombre, ola: o } }) => (o ? [{ nombre, x: m(o.desde.x + (o.hacia?.x ?? 0) * o.hecho), y: m(o.desde.y + (o.hacia?.y ?? 0) * o.hecho), ...(o.hacia ? { hacia: { x: m(o.hacia.x), y: m(o.hacia.y) }, ancho: o.ancho! } : { radio: o.hecho }), rival: esDeRival(c, atacante) }] : []));
+  return olas.length ? { olas } : {};
+}
+
 function mapaPanel(c: Combate): MapaPanel {
   const m = c.mapa!;
   const pj = c.participantes.find((p) => p.esPJ);
   return {
     elementos: [...m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura, aspecto, jutsu }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}), ...(aspecto ? { aspecto } : esHoguera({ nombre, tipo }) ? { aspecto: "fuego" as const } : {}), ...(tipo === "cupula" && jutsu?.de === pj?.nombre ? { tuya: true as const } : {}), ...(jutsu ? { rival: esDeRival(c, jutsu.de), ...(jutsu.resistencia !== undefined ? { resistencia: jutsu.resistencia } : {}) } : {}) })), ...enLlamas(c), ...enCorriente(c)],
+    ...olasDelMapa(c),
     ...(m.sol ? { sol: m.sol } : {}),
     ...(m.lugar ? { lugar: m.lugar } : {}),
     ...(m.suelo ? { suelo: m.suelo } : {}),

@@ -47,6 +47,7 @@ import { encimaDe } from "./ruta.js";
 import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { TURNOS_FUEGO_EN_ARENA, atraviesaLaArena, enArena, esChoetsu, reaparecer } from "./arena.js";
+import { esOla, moverOla, resolverOla } from "./ola.js";
 import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
@@ -779,6 +780,8 @@ function resolverConReaccion(
   if (p && (p.tecnica.manada || p.tecnica.id === "INSE203E")) return conCabezas(p, a, o, opciones.forma, defensa, () => conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa)));
   // Yogyuu: los murciélagos lo intentan hasta que uno muerde.
   if (p?.tecnica.bandada) return conPendiente(c, a, o, opciones, () => ataqueDeBandada(c, a, o, p.tecnica, opciones.forma, defensa, (d) => resolverUltima(c, nombreAtacante, nombreObjetivo, d)));
+  // La gran ola del Kaihō Suishō (ola.ts).
+  if (p?.tecnica.ola) return resolverOla(c, a, o, p, defensa, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
   if (p?.tecnica.tiro?.cono && defensa !== "fuera_de_alcance") return resolverCono(c, a, o, p, defensa, opciones);
   const r = conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
   // Se para en quien le da o lo para; si lo esquivan, sigue su trayectoria.
@@ -888,6 +891,7 @@ export const rectaSiApunta = (t: TecnicaLanzada): boolean => vaEnRecta(t) || (da
 /** Proyectiles y lo que se lanza en recta contra alguien: ni áreas, ni golpes de cerca, ni ilusiones o sombras (Yin). */
 export function vaEnRecta(t: TecnicaLanzada): boolean {
   if (t.tiro) return true;
+  if (esOla(t)) return false;
   if (VAN_SOLAS.includes(t.id)) return false;
   if (t.forma || radioDeArea(t) > 0 || /taijutsu|genjutsu|yin|dojutsu/.test(normal(t.naturaleza)) || t.arma === "empuñada" || alcanceDe(t.id)?.cuerpo) return false;
   return !!t.proyectil || cuantosProyectiles(t) > 0 || t.arma === "arrojadiza" || (dañoDe(t) > 0 && rangoDe(t) > METROS_CUERPO + 1);
@@ -988,12 +992,13 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   const recta = rectaSiApunta(t);
   const puertas = t.id === PUERTAS;
   const terreno = ponTerreno(c, p, t);
-  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !esChoetsu(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
-  if (t.centroUsuario && !t.salvoCono) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
+  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  if (t.centroUsuario && !t.salvoCono && !t.ola) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
   const q = m ? null : buscarParticipante(c, centro.trim());
   const punto = m ? encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) : q?.pos;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
+  if (t.ola) return moverOla(c, p, t, punto);
   if (esChoetsu(t)) return reaparecer(c, p, punto);
   if (puertas) return { resumen: moverPuertas(c, p, t, punto) };
   const deTerreno = terreno ? moverTerreno(c, p, t, punto) : null;

@@ -58,6 +58,7 @@ import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { motivoHuracan } from "./clima.js";
 import { derribarAlPasar, terrenoDe, velocidadDeGigante } from "./gigante.js";
 import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
+import { cubiertoPorOla } from "./ola.js";
 import { SUIRO, esferaEn } from "./agua.js";
 import { dejarSatetsu } from "./satetsu.js";
 import { medidaDelAgua, motivoSumergirse } from "./fuentes.js";
@@ -325,7 +326,7 @@ export const salioAntes = (c: Combate, e: ElementoMapa, t: TecnicaLanzada): bool
 /** Los muros y las cúpulas que no paran esa técnica: los muros suyos de ahora mismo, la cúpula que levantó después de lanzarla y, a la embestida de Sanhebi, lo que no es de materia. */
 const noLePara = (c: Combate, atq: Participante, t: TecnicaLanzada) => {
   const suyo = deAhoraDe(c, atq.nombre);
-  return (e: ElementoMapa): boolean => (e.tipo === "cupula" ? salioAntes(c, e, t) : suyo(e)) || (!!e.jutsu && embisteA(t, e.jutsu.id));
+  return (e: ElementoMapa): boolean => (e.tipo === "cupula" ? salioAntes(c, e, t) : suyo(e)) || (!!e.jutsu && embisteA(t, e.jutsu.id)) || cubiertoPorOla(t, e);
 };
 
 // ---------------------------------------------------------------------------

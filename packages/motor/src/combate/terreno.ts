@@ -491,6 +491,7 @@ export function moverTerreno(c: Combate, p: Participante, t: TecnicaLanzada, pun
 /** Lo que le hace esa técnica: el daño «a defensas» cuenta, la cera sufre el doble con Katon y la embestida de Sanhebi rompe el doble. */
 const dañoAlMuro = (e: ElementoMapa, t: TecnicaLanzada) => (dañoDe(t) + dañoSi(t, "defensa")) * (e.aspecto === "cera" && elementoLanzada(t) === "katon" ? 2 : 1) * (esEmbestida(t) ? 2 : 1);
 
+export const golpearMuro = (c: Combate, e: ElementoMapa, daño: number): string => gastar(c, e, daño);
 function gastar(c: Combate, e: ElementoMapa, daño: number): string {
   const j = e.jutsu!;
   j.resistencia = Math.max(0, j.resistencia! - daño);
