@@ -131,7 +131,7 @@ export function reiniciarDemo() {
 function estado(): EstadoPartida {
   const f = s.ficha;
   return {
-    tieneClave: !!s.clave,
+    tieneClave: true,
     tieneFicha: !!f,
     misionActiva: s.misionActiva,
     enPausaExamen: false,
@@ -206,7 +206,7 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
 }
 
 const info = (): InfoClave => ({
-  tieneClave: !!s.clave,
+  tieneClave: true,
   claveFinal: s.clave ? s.clave.slice(-4) : null,
   gastoDolares: s.gasto,
   saldoDolares: null,

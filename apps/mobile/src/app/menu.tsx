@@ -38,8 +38,19 @@ export default function Menu() {
       </View>
     );
   }
-  // Sin clave de Anthropic propia no se puede jugar: primero la pantalla de la clave.
-  if (!estado.tieneClave) return <Redirect href="/clave" />;
+  // Sin saldo o en pausa no se puede jugar (todos juegan con la clave del servidor; Ivan,
+  // 23-12-2026): se avisa aquí, sin pantalla de clave, y se comprueba de nuevo al pulsar.
+  if (!estado.tieneClave) {
+    return (
+      <View style={[styles.centro, { padding: espacio.xl, gap: espacio.l }]}>
+        <Text style={[texto.cuerpo, { textAlign: 'center' }]}>
+          Ahora mismo no puedes jugar: no te queda saldo o tu cuenta está en pausa. Pídele a quien lleva el juego que te lo active.
+        </Text>
+        <Boton titulo="Comprobar de nuevo" onPress={() => refetch()} />
+        <Boton titulo="Cerrar sesión" variante="secundario" onPress={salir} />
+      </View>
+    );
+  }
   if (!estado.tieneFicha) return <Redirect href="/creacion" />;
 
   const faltan = estado.misionesParaAprender;

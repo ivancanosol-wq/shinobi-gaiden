@@ -163,7 +163,7 @@ describe('servidor', () => {
     },
     async sumarGasto(id, micro) {
       const j = jugadores.get(id) ?? { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false, saldoMicro: 0 };
-      jugadores.set(id, { ...j, gastoMicro: j.gastoMicro + micro, saldoMicro: j.claveCifrada || j.sinTope ? j.saldoMicro : j.saldoMicro - micro });
+      jugadores.set(id, { ...j, gastoMicro: j.gastoMicro + micro, saldoMicro: j.sinTope ? j.saldoMicro : j.saldoMicro - micro });
     },
     async asegurarJugador(id) {
       if (!jugadores.has(id)) jugadores.set(id, { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false, saldoMicro: 0 });
@@ -309,6 +309,8 @@ describe('servidor', () => {
         };
       },
       comprobarClave: async (clave) => (clave === CLAVE_BUENA ? 'ok' : 'no_valida'),
+      // Todos juegan con la clave del servidor (Ivan, 23-12-2026); jugador-1, sin tope.
+      claveServidor: { clave: CLAVE_BUENA, jugadores: ['jugador-1'] },
       claveMaestra: Buffer.alloc(32, 7).toString('base64'),
       verificarToken: async (t) => (await jwtVerify(t, jwks)).payload.sub!,
     };
@@ -323,10 +325,10 @@ describe('servidor', () => {
       ...(cuerpo ? { payload: cuerpo } : {}),
     });
 
-  it('el navegador puede mandar PUT y DELETE (guardar o borrar la clave)', async () => {
+  it('el navegador puede mandar PUT y DELETE (clave del servidor desde Administración)', async () => {
     const r = await servidor.inject({
       method: 'OPTIONS',
-      url: '/jugador/clave',
+      url: '/admin/clave',
       headers: { origin: 'http://localhost:8081', 'access-control-request-method': 'PUT' },
     });
     expect(r.statusCode).toBe(204);
@@ -376,11 +378,14 @@ describe('servidor', () => {
     expect(r.json().motivo).toContain('combate');
   });
 
-  it('sin clave propia no se puede hablar con Claude (402) y el estado lo dice', async () => {
-    expect((await pedir('/partida/estado', token)).json().tieneClave).toBe(false);
-    const r = await pedir('/chat/NORMAS/mensajes', token, 'POST', { contenido: 'Hola' });
+  it('sin clave del servidor no se puede hablar con Claude (402) y el estado lo dice', async () => {
+    const sinClave = construirServidor({ ...depsBase, claveServidor: undefined });
+    const ir = (url: string, metodo: 'GET' | 'POST' = 'GET', cuerpo?: object) =>
+      sinClave.inject({ method: metodo, url, headers: { authorization: `Bearer ${token}` }, ...(cuerpo ? { payload: cuerpo } : {}) });
+    expect((await ir('/partida/estado')).json().tieneClave).toBe(false);
+    const r = await ir('/chat/NORMAS/mensajes', 'POST', { contenido: 'Hola' });
     expect(r.statusCode).toBe(402);
-    expect(r.json().motivo).toContain('clave de Anthropic');
+    expect(r.json().motivo).toContain('todavía no tiene clave');
   });
 
   it('saldo por jugador con la clave del servidor (Ivan, 23-12-2026)', async () => {
@@ -409,10 +414,13 @@ describe('servidor', () => {
     expect((await ir('/chat/NORMAS/mensajes', amigo, 'POST', { contenido: 'Hola' })).statusCode).toBe(200);
     expect(clavesUsadas).toContain('sk-ant-servidor');
     expect(jugadores.get('amigo-9f3a2b1c')!.saldoMicro).toBeLessThan(5e6);
+    // El administrador también tiene tope (Ivan, 23-12-2026): sin saldo no juega.
+    expect((await ir('/jugador/clave', admin)).json()).toMatchObject({ tieneClave: false, saldoDolares: 0 });
+    expect((await ir('/chat/NORMAS/mensajes', admin, 'POST', { contenido: 'Hola' })).statusCode).toBe(402);
   });
 
   it('administración: clave del servidor desde la app, sin tope, pausar y quitar clave', async () => {
-    const srv = construirServidor({ ...depsBase, administradores: ['admin-2'] });
+    const srv = construirServidor({ ...depsBase, claveServidor: undefined, administradores: ['admin-2'] });
     const ir = (url: string, t: string, metodo: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET', cuerpo?: object) =>
       srv.inject({ method: metodo, url, headers: { authorization: `Bearer ${t}` }, ...(cuerpo ? { payload: cuerpo } : {}) });
     const admin = await firmarComo('admin-2');
@@ -451,17 +459,15 @@ describe('servidor', () => {
     expect((await ir('/admin/clave', admin, 'DELETE')).json().claveServidor).toBeNull();
   });
 
-  it('PUT /jugador/clave: rechaza claves malas y guarda la buena cifrada', async () => {
-    expect((await pedir('/jugador/clave', token, 'PUT', { clave: 'hola' })).statusCode).toBe(400);
-    const mala = await pedir('/jugador/clave', token, 'PUT', { clave: 'sk-ant-api03-' + 'b'.repeat(40) });
-    expect(mala.statusCode).toBe(400);
-    expect(mala.json().motivo).toContain('no reconoce');
-    const r = await pedir('/jugador/clave', token, 'PUT', { clave: CLAVE_BUENA });
-    expect(r.statusCode).toBe(200);
-    expect(r.json()).toMatchObject({ tieneClave: true, claveFinal: 'aaaa', gastoDolares: 0, saldoDolares: null, administrador: false });
-    // Se guarda cifrada, nunca en claro.
-    expect(jugadores.get('jugador-1')!.claveCifrada).not.toContain('sk-ant');
-    expect((await pedir('/partida/estado', token)).json().tieneClave).toBe(true);
+  it('las claves propias ya no se usan: no se pueden poner y la que quedara guardada se ignora (Ivan, 23-12-2026)', async () => {
+    expect((await pedir('/jugador/clave', token, 'PUT', { clave: CLAVE_BUENA })).statusCode).toBe(404);
+    await datos.guardarClave('jugador-1', 'cifrada-vieja-caducada', 'zzzz');
+    expect((await pedir('/jugador/clave', token)).json()).toMatchObject({ tieneClave: true, claveFinal: null, saldoDolares: null });
+    clavesUsadas.length = 0;
+    expect((await pedir('/chat/NORMAS/mensajes', token, 'POST', { contenido: 'Hola' })).statusCode).toBe(200);
+    expect(clavesUsadas).toEqual([CLAVE_BUENA]);
+    await datos.borrarClave('jugador-1');
+    guardados.delete('p-jugador-1/NORMAS');
   });
 
   it('POST vacío: 400; chats aún sin conectar: 503', async () => {
@@ -477,7 +483,7 @@ describe('servidor', () => {
     const cuerpo = r.json();
     expect(cuerpo.mensajes.map((m: MensajeChat) => m.autor)).toEqual(['JUGADOR', 'CLAUDE']);
     expect(cuerpo.mensajes[1].contenido).toBe('Respuesta de prueba');
-    // Usa la clave del jugador y apunta el gasto.
+    // Usa la clave del servidor y apunta el gasto.
     expect(clavesUsadas.at(-1)).toBe(CLAVE_BUENA);
     expect(jugadores.get('jugador-1')!.gastoMicro).toBeGreaterThan(0);
     expect(cuerpo.estado).toHaveProperty('tieneFicha');
@@ -646,7 +652,7 @@ describe('servidor', () => {
     expect((await pedir('/partida/estado', token)).json().temaLibre).toBe(true);
   });
 
-  it('DELETE /partida: borrar personaje y empezar de cero; la clave se queda', async () => {
+  it('DELETE /partida: borrar personaje y empezar de cero; el jugador sigue pudiendo jugar', async () => {
     partidas.get('jugador-1')!.ficha = fichaBase;
     const r = await servidor.inject({
       method: 'DELETE',

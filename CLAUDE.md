@@ -102,14 +102,15 @@ necesita; usa caché de prompt para la parte fija (normas y técnicas).
 - `POST /chat/:modo/mensajes` `{ contenido }` → `{ mensajes, estado }`
 - `GET /ficha` → `{ texto }` · `GET /normas` → `{ texto }`
 - `GET /tecnicas` → `{ categorias }` y `GET /tecnicas/:documento?parte=` → `DocumentoTecnicas` (`src/tecnicas.ts`): Lista de técnicas (app.md 8) leída de los docs de técnicas, sin `tecnicas-npc.md`. La app la enseña en `tecnicas.tsx` (pestañas «Mis técnicas» y «Catálogo»), `tecnicas-lista.tsx` y `tecnicas-documento.tsx`; es solo consulta.
-- `GET|PUT|DELETE /jugador/clave` (`PUT { clave }`) → `InfoClave`. Sin clave
-  propia, `POST /chat` devuelve 402 y `EstadoPartida.tieneClave` es false (la
-  app lleva a `/clave`). Clave cifrada con `CLAVE_CIFRADO`. Saldo por jugador (decisión del
+- `GET /jugador/clave` → `InfoClave` (saldo y gasto). Todos juegan con la clave del servidor
+  (decisión del usuario, 23-12-2026): ya no hay clave propia ni pantalla `/clave`; las guardadas
+  antes se ignoran. Sin saldo, `POST /chat` devuelve 402 y `EstadoPartida.tieneClave` es false
+  (el menú lo avisa). El administrador también tiene tope (se recarga a sí mismo). Clave cifrada con `CLAVE_CIFRADO`. Saldo por jugador (decisión del
   usuario, 23-12-2026: Ivan paga la API y cobra aparte a sus amigos): con `ANTHROPIC_API_KEY` en
   el servidor, quien no tiene clave propia juega con ella mientras `Jugador.saldoMicro` > 0 (cada
   gasto lo descuenta en `sumarGasto`; sin saldo, 402 «sin saldo»); los ids de
   `CLAVE_SERVIDOR_PARA` y los marcados `Jugador.sinTope`, sin tope. `InfoClave` lleva `saldoDolares`,
-  `hayClaveServidor`, `codigo` (8 primeros caracteres del id, para pedir la recarga), `administrador`
+  `hayClaveServidor`, `codigo` (8 primeros caracteres del id; solo lo usa la pantalla de Administración para identificar a cada uno, la app ya no lo enseña: Ivan busca por correo, 23-12-2026), `administrador`
   y `bloqueado`. Administración (decisión del usuario, 23-12-2026; `app/admin.tsx`, botón en Ajustes
   para los ids de `ADMINISTRADORES`): `GET /admin` → `PanelAdmin` (clave del servidor, usuarios de
   `neon_auth.user` con su correo unidos a `Jugador`, totales); `POST /admin/saldo { codigo, dolares }`

@@ -3,20 +3,18 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { useState } from 'react';
 
-import { useBorrarPersonaje, useClave, useEstadoPartida, useGuardarClave } from '@/api/consultas';
+import { useBorrarPersonaje, useClave, useEstadoPartida } from '@/api/consultas';
 import { AjustePantalla } from '@/components/ajuste-pantalla';
 import { Boton } from '@/components/boton';
-import { FormularioClave } from '@/components/formulario-clave';
 import { SaldoJugador, formatoDolares } from '@/components/saldo-jugador';
-import { Panel, TituloSeccion } from '@/components/panel';
+import { Panel } from '@/components/panel';
 import { SelectorTema } from '@/components/selector-tema';
 import { useTema } from '@/components/tema';
 import { espacio } from '@/theme';
 
-/** Ajustes: la clave de Anthropic del jugador y lo que lleva gastado. */
+/** Ajustes: saldo, lo que lleva gastado, tema, pantalla y personaje (la clave es del servidor). */
 export default function Ajustes() {
   const { data: info, isLoading } = useClave();
-  const borrar = useGuardarClave();
   const { paleta, texto } = useTema();
   const { data: estado } = useEstadoPartida();
   const borrarPj = useBorrarPersonaje();
@@ -39,7 +37,7 @@ export default function Ajustes() {
       <Panel titulo="Gasto">
         <Text style={texto.suave}>Gastado en Claude (aproximado)</Text>
         <Text style={texto.titulo}>{formatoDolares(info.gastoDolares)}</Text>
-        <Text style={texto.suave}>{info.claveFinal ? 'La cifra exacta está en la consola de Anthropic.' : 'Lo que llevas jugado desde el principio.'}</Text>
+        <Text style={texto.suave}>Lo que llevas jugado desde el principio.</Text>
       </Panel>
 
       <SelectorTema />
@@ -49,7 +47,7 @@ export default function Ajustes() {
       {estado?.tieneFicha ? (
         <Panel titulo="Personaje">
           <Text style={texto.cuerpo}>
-            Borrar a {estado.nombrePJ ?? 'tu personaje'} termina su partida y te lleva a crear uno nuevo desde cero. No se puede deshacer. Tu clave y tu gasto se quedan.
+            Borrar a {estado.nombrePJ ?? 'tu personaje'} termina su partida y te lleva a crear uno nuevo desde cero. No se puede deshacer. Tu saldo y tu gasto se quedan.
           </Text>
           {confirmar ? (
             <>
@@ -68,22 +66,6 @@ export default function Ajustes() {
         </Panel>
       ) : null}
 
-      <Panel titulo="Clave de Anthropic">
-        <Text style={texto.cuerpo}>
-          {info.claveFinal ? `Guardada, termina en …${info.claveFinal}` : info.saldoDolares !== null ? 'No tienes clave propia: juegas con tu saldo.' : info.tieneClave ? 'Usas la clave de pruebas.' : 'No tienes clave.'}
-        </Text>
-        {info.claveFinal ? (
-          <Boton
-            titulo="Borrar mi clave"
-            variante="secundario"
-            cargando={borrar.isPending}
-            onPress={() => borrar.mutate(null, { onSuccess: () => router.replace('/menu') })}
-          />
-        ) : null}
-      </Panel>
-
-      <TituloSeccion texto={info.claveFinal ? 'Cambiar la clave' : 'Poner tu clave'} />
-      <FormularioClave />
     </ScrollView>
   );
 }

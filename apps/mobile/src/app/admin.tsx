@@ -11,7 +11,8 @@ import { espacio, radio } from '@/theme';
 
 /**
  * Administración (Ivan, 23-12-2026), solo para los ids de ADMINISTRADORES: la clave de
- * Anthropic del servidor, los usuarios (saldo, sin tope, pausa, quitar su clave) y los totales.
+ * Anthropic del servidor, los usuarios (saldo, sin tope, pausa) y los totales. Todos juegan con
+ * la clave del servidor: las claves propias ya no se usan (Ivan, 23-12-2026).
  */
 export default function Admin() {
   const { data: panel, isLoading, isError, error } = useAdmin();
@@ -52,7 +53,7 @@ export default function Admin() {
       <ClaveServidor />
 
       <Panel titulo="Usuarios">
-        <Campo valor={buscar} cambiar={setBuscar} pista="Buscar por correo, nombre, PJ o código" />
+        <Campo valor={buscar} cambiar={setBuscar} pista="Buscar por correo, nombre o PJ" />
         {jugadores.map((j) => (
           <FilaJugador key={j.codigo} j={j} abierto={abierto === j.codigo} alPulsar={() => setAbierto(abierto === j.codigo ? null : j.codigo)} />
         ))}
@@ -100,14 +101,13 @@ function FilaJugador({ j, abierto, alPulsar }: { j: JugadorAdmin; abierto: boole
   const cambio = useCambioAdmin();
   const { paleta, texto } = useTema();
   const [dolares, setDolares] = useState('');
-  const [quitar, setQuitar] = useState(false);
   const cantidad = Number(dolares.replace(',', '.'));
-  const modo = j.clavePropia ? 'clave propia' : j.sinTope ? 'sin tope' : `saldo ${formatoDolares(j.saldoDolares)}`;
+  const modo = j.sinTope || j.sinTopePorServidor ? 'sin tope' : `saldo ${formatoDolares(j.saldoDolares)}`;
   return (
     <View style={[styles.fila, { borderColor: paleta.borde }]}>
       <Pressable onPress={alPulsar} accessibilityRole="button" style={styles.cabecera}>
         <Text style={texto.cuerpo}>
-          {j.correo ?? j.nombre ?? j.codigo}
+          {j.correo ?? j.nombre ?? 'sin correo'}
           {j.administrador ? ' · admin' : ''}
           {j.bloqueado ? ' · EN PAUSA' : ''}
         </Text>
@@ -117,11 +117,8 @@ function FilaJugador({ j, abierto, alPulsar }: { j: JugadorAdmin; abierto: boole
       </Pressable>
       {abierto ? (
         <View style={styles.detalle}>
-          <Text style={texto.suave}>
-            Código {j.codigo}
-            {j.alta ? ` · alta ${new Date(j.alta).toLocaleDateString('es-ES')}` : ''}
-          </Text>
-          {!j.clavePropia && !j.sinTope ? (
+          {j.alta ? <Text style={texto.suave}>Alta {new Date(j.alta).toLocaleDateString('es-ES')}</Text> : null}
+          {!j.sinTope && !j.sinTopePorServidor ? (
             <>
               <Campo valor={dolares} cambiar={setDolares} pista="Dólares a recargar (negativo para quitar)" numero />
               <Boton
@@ -132,7 +129,7 @@ function FilaJugador({ j, abierto, alPulsar }: { j: JugadorAdmin; abierto: boole
               />
             </>
           ) : null}
-          {!j.clavePropia && !j.sinTopePorServidor ? (
+          {!j.sinTopePorServidor ? (
             <Boton
               titulo={j.sinTope ? 'Quitar «sin tope» (vuelve a gastar saldo)' : 'Sin tope (no gasta saldo)'}
               variante="secundario"
@@ -145,17 +142,6 @@ function FilaJugador({ j, abierto, alPulsar }: { j: JugadorAdmin; abierto: boole
               variante="secundario"
               onPress={() => cambio.mutate({ tipo: 'jugador', codigo: j.codigo, bloqueado: !j.bloqueado })}
             />
-          ) : null}
-          {j.clavePropia ? (
-            quitar ? (
-              <>
-                <Text style={[texto.cuerpo, { color: paleta.error }]}>¿Seguro? Tendrá que volver a ponerla o jugar con saldo.</Text>
-                <Boton titulo="Sí, quitar su clave" onPress={() => cambio.mutate({ tipo: 'jugador', codigo: j.codigo, quitarClave: true }, { onSuccess: () => setQuitar(false) })} />
-                <Boton titulo="Cancelar" variante="secundario" onPress={() => setQuitar(false)} />
-              </>
-            ) : (
-              <Boton titulo="Quitar su clave de Anthropic" variante="secundario" onPress={() => setQuitar(true)} />
-            )
           ) : null}
         </View>
       ) : null}

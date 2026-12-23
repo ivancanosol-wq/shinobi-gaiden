@@ -105,8 +105,11 @@ export function construirServidor(deps: Dependencias) {
     return deps.claveServidor ? { clave: deps.claveServidor.clave, origen: 'servidor' } : null;
   }
 
-  /** Sin tope: marcado en la administración o en CLAVE_SERVIDOR_PARA. */
-  const sinTopeDe = (jugadorId: string, j: DatosJugador | null) => Boolean(j?.sinTope || deps.claveServidor?.jugadores.includes(jugadorId));
+  /** Sin tope: marcado en la administración o en CLAVE_SERVIDOR_PARA. El administrador también tiene tope (Ivan, 23-12-2026). */
+  const sinTopeDe = (jugadorId: string, j: DatosJugador | null) =>
+    Boolean(j?.sinTope || sinTopeFijo(jugadorId, j));
+  /** Sin tope que no se quita desde la app: CLAVE_SERVIDOR_PARA. */
+  const sinTopeFijo = (jugadorId: string, _j?: unknown) => Boolean(deps.claveServidor?.jugadores.includes(jugadorId));
 
   /**
    * La clave con la que se llama a Claude por este jugador, o null si no puede jugar: nada si
@@ -115,7 +118,8 @@ export function construirServidor(deps: Dependencias) {
   async function claveDe(jugadorId: string): Promise<string | null> {
     const j = await deps.datos.jugador(jugadorId);
     if (j?.bloqueado) return null;
-    if (j?.claveCifrada) return descifrar(j.claveCifrada, deps.claveMaestra);
+    // Todos juegan con la clave del servidor (Ivan, 23-12-2026): las claves propias que
+    // quedaran guardadas ya no se usan, para que nadie se atasque con una caducada.
     const servidor = await claveDelServidor();
     if (!servidor) return null;
     if (sinTopeDe(jugadorId, j)) return servidor.clave;
@@ -130,8 +134,8 @@ export function construirServidor(deps: Dependencias) {
     return new ErrorConMotivo(
       402,
       (await claveDelServidor())
-        ? 'Te has quedado sin saldo para jugar. Pide que te lo recarguen, o pon tu propia clave de Anthropic en Ajustes.'
-        : 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.',
+        ? 'Te has quedado sin saldo para jugar. Pídele a quien lleva el juego que te lo recargue.'
+        : 'El juego todavía no tiene clave de Anthropic. Avisa a quien lleva el juego.',
     );
   }
 
@@ -169,14 +173,13 @@ export function construirServidor(deps: Dependencias) {
 
   async function infoClave(jugadorId: string) {
     const j = await deps.datos.jugador(jugadorId);
-    const propia = Boolean(j?.claveCifrada);
     const servidor = await claveDelServidor();
     const sinTope = Boolean(servidor) && sinTopeDe(jugadorId, j);
-    const conSaldo = Boolean(servidor) && !propia && !sinTope;
+    const conSaldo = Boolean(servidor) && !sinTope;
     const bloqueado = Boolean(j?.bloqueado);
     return {
-      tieneClave: !bloqueado && (propia || sinTope || (conSaldo && (j?.saldoMicro ?? 0) > 0)),
-      claveFinal: propia ? j!.claveFinal : null,
+      tieneClave: !bloqueado && (sinTope || (conSaldo && (j?.saldoMicro ?? 0) > 0)),
+      claveFinal: null,
       gastoDolares: (j?.gastoMicro ?? 0) / 1e6,
       saldoDolares: conSaldo ? (j?.saldoMicro ?? 0) / 1e6 : null,
       hayClaveServidor: Boolean(servidor),
@@ -197,8 +200,8 @@ export function construirServidor(deps: Dependencias) {
       nombrePJ: j.nombrePJ,
       nivelPJ: typeof j.expPJ === 'number' ? nivelPorExp(j.expPJ) : null,
       clavePropia: j.clavePropia,
-      sinTope: Boolean(j.sinTope || deps.claveServidor?.jugadores.includes(j.id)),
-      sinTopePorServidor: Boolean(deps.claveServidor?.jugadores.includes(j.id)),
+      sinTope: Boolean(j.sinTope || sinTopeFijo(j.id, j)),
+      sinTopePorServidor: sinTopeFijo(j.id, j),
       bloqueado: Boolean(j.bloqueado),
       administrador: esAdministrador(j.id, j),
       saldoDolares: j.saldoMicro / 1e6,
@@ -210,7 +213,7 @@ export function construirServidor(deps: Dependencias) {
       totales: {
         jugadores: jugadores.length,
         gastoDolares: jugadores.reduce((t, j) => t + j.gastoDolares, 0),
-        saldoDolares: jugadores.filter((j) => !j.clavePropia && !j.sinTope).reduce((t, j) => t + Math.max(0, j.saldoDolares), 0),
+        saldoDolares: jugadores.filter((j) => !j.sinTope).reduce((t, j) => t + Math.max(0, j.saldoDolares), 0),
       },
     };
   }
@@ -390,18 +393,6 @@ export function construirServidor(deps: Dependencias) {
       return panelAdmin();
     });
 
-    privado.put<{ Body: { clave?: unknown } | undefined }>('/jugador/clave', async (req) => {
-      const clave = typeof req.body?.clave === 'string' ? req.body.clave.trim() : '';
-      if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(clave)) {
-        throw new ErrorConMotivo(400, 'Eso no parece una clave de Anthropic. Empieza por «sk-ant-».');
-      }
-      const prueba = await deps.comprobarClave(clave);
-      if (prueba === 'no_valida') throw new ErrorConMotivo(400, 'Anthropic no reconoce esa clave. Revisa que la has copiado entera.');
-      if (prueba === 'error') throw new ErrorConMotivo(502, 'No he podido comprobar la clave con Anthropic. Prueba de nuevo en un momento.');
-      await deps.datos.guardarClave(req.jugadorId, cifrar(clave, deps.claveMaestra), clave.slice(-4));
-      return infoClave(req.jugadorId);
-    });
-
     /**
      * Borrar personaje (decisión de Ivan, 01-12-2026): para el jugador y para
      * pruebas. La partida en curso pasa a terminada y la próxima vez se empieza
@@ -410,11 +401,6 @@ export function construirServidor(deps: Dependencias) {
     privado.delete('/partida', async (req) => {
       await deps.datos.terminarPartida(req.jugadorId);
       return estadoDe(req.jugadorId);
-    });
-
-    privado.delete('/jugador/clave', async (req) => {
-      await deps.datos.borrarClave(req.jugadorId);
-      return infoClave(req.jugadorId);
     });
 
     privado.get<{ Params: { modo: string } }>('/chat/:modo/mensajes', async (req) => {
