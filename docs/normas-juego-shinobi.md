@@ -73,7 +73,7 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 
 Hay dos fuentes, y las dos se usan para que el mundo sea coherente:
 - **Los NPC importantes del PJ** (sección 16: unos 20 preparados al crear al PJ y unos 10 que se añaden después): salen en `<npcs>` con su Vínculo. `consultar_npc` antes de sacarlo, o al empezar una escena en la que ya se sabe quién saldrá; devuelve su ficha, sus secretos, su Vínculo y los hechos anotados con él. Su trato con el PJ sigue su Vínculo (16.1).
-- **Los personajes del mundo** (Kage, Sannin, líderes de organización, villanos preparados): `leer_documento` con `personajes-del-mundo` (16). Lo que hacen ocurre aunque el PJ no lo sepa. Si uno entra en la historia del PJ, se guarda (1.5) con la ficha que ya tiene y pasa a tener Vínculo.
+- **Los personajes del mundo** (Kage, Sannin, líderes de organización, villanos preparados y ninjas de aldea como el Genin Takeo Nara, de Konoha): `leer_documento` con `personajes-del-mundo` (16). Lo que hacen ocurre aunque el PJ no lo sepa. Si uno entra en la historia del PJ, se guarda (1.5) con la ficha que ya tiene y pasa a tener Vínculo.
 - **Un NPC nuevo**, solo si no sirve ninguno de los anteriores: elegir su tipo (civil, olvidable o importante) y hacer la ficha que le toca según la sección 16 y `fichas-npc.md` (cómo crearla, con `leer_documento`), con el nivel mínimo del rango de la misión (4.2). Sus técnicas salen de los archivos de técnicas (10 y 16.2); los clanes, de `resumen-clanes` y `clan-<aldea>-<clan>`.
 - **La clase, los compañeros y los maestros:** sección 17. **El titular de un pacto:** sección 11.
 
@@ -1101,7 +1101,7 @@ Los precios, con sus descuentos y recargos (Adinerado y Comprador Impulsivo, sec
   |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
   | Compras (sin veteranía) | 1 | 5 | 9 | 14 | 19 | 24 | 30 | 32 | 35 | 38 | 40 | 43 | 46 |
 
-  En cada rama se eligen primero las mejoras de nivel más bajo: 2 mejoras y 1 especialidad por cada nivel desde el 2 (sección 10). Las fichas de `personajes-del-mundo.md` se hicieron con la norma anterior (ramas de nivel 0 a 3, hasta 6 mejoras) y se quedan como están (Ivan, 23-12-2026). Los caminos especiales no gastan compras. Los NPC olvidables no llevan este detalle: usan 2 o 3 técnicas.
+  En cada rama se eligen primero las mejoras de nivel más bajo: 2 mejoras y 1 especialidad por cada nivel desde el 2 (sección 10). Las fichas de `personajes-del-mundo.md` se hicieron con la norma anterior (ramas de nivel 0 a 3, hasta 6 mejoras) y se quedan como están (Ivan, 23-12-2026); la de Takeo Nara, posterior, sigue la norma actual. Los caminos especiales no gastan compras. Los NPC olvidables no llevan este detalle: usan 2 o 3 técnicas.
 - **Técnicas raras de NPC fuertes:** para enemigos fuertes (rivales, renegados, líderes, bosses) y para personajes del mundo de aldeas menores o clanes errantes, Claude busca técnicas especiales en `tecnicas-npc.md`: los 13 clanes errantes y de aldeas menores (Otenki, Emaki Ninpō, Rakanken, Suzume, Izuno, Dōka, Nagamushi, Shiin, Kujaku Myōhō, Hyōten, Tenbin, Higasa y Tenrō) y los caminos especiales (por ejemplo, la religión de Jashin). Un NPC solo puede tener **un camino especial o un clan errante**. El PJ puede enfrentarse a ellas, pero **no puede aprenderlas**.
 - El **nivel mínimo** de los NPC combativos de una misión es el del rango de la misión (sección 4.2).
 - **Tipos de NPC**:
@@ -1235,6 +1235,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 ## 20. Estado del trabajo
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
+
+Decisión del 23 de diciembre (Takeo Nara, de Ivan): Genin de Konoha con ficha e historia en `personajes-del-mundo.md` 7, a partir de su partida de prueba; sale cuando el narrador quiera, si encaja en la historia del PJ.
 
 Decisión del 23 de diciembre (jutsus de terreno, 13.11, de Ivan): los muros, suelos, llamas y agua que ponen los jutsus están en el mapa y los lleva el motor. Los muros no chocan, tapan desde que se levantan: el ataque les hace daño a ellos. Lo que rompe un muro sigue con el daño que le sobra; un muro sin duración dura hasta que se rompe (el de agua, un turno); el terreno incendiado por el Gōryūka arde 3 turnos; las llamas de Enryūka, 2 metros si no hay área; la fuente pequeña mide 1 metro; el Rocoso solo suma a los jutsus Doton que ya tienen Resistencia (14).
 

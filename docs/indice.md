@@ -63,6 +63,7 @@ El nombre va en minúsculas y sin acentos ni macrones (Hyūga = `hyuga`, Hōzuki
 | Una invocación o su jefe | `tecnicas-invocaciones.md`; ficha del jefe en `personajes-del-mundo.md` sección 6 |
 | Un Kage, un Sannin o una organización | `personajes-del-mundo.md` secciones 2, 3 y 4 |
 | Un villano ya preparado | `personajes-del-mundo.md` sección 5 |
+| Un ninja de aldea ya preparado (Takeo Nara) | `personajes-del-mundo.md` sección 7 |
 | Un nombre propio (Kage, líderes, jefes) | punto 6.3 de este índice |
 | Qué hace Claude en cada pantalla de la app | `app.md` |
 | Qué es on-rol y qué off-rol, consultas en partida, errores de Claude | normas 2 |
@@ -124,7 +125,7 @@ Es la versión para el jugador (revisada el 2 de diciembre): escrita de «tú»,
 
 ## 4. Mapa de `personajes-del-mundo.md` y `tecnicas-invocaciones.md`
 
-**`personajes-del-mundo.md`:** 1 Situación del mundo · fichas con árboles, técnicas de aldea y técnicas generales, revisadas con las reglas actuales · 2 Cinco Kage (fichas) · 3 Sannin (12 fichas) y tabla de titulares · 4 Organizaciones (Ichigan, Kakusei, Yuugure: ideal, origen, ganchos y 4 fichas cada una) · 5 Villanos preparados (6 fichas con el detalle de sus árboles) · 6 Sabios invocados (13 fichas: Fukasaku, Shima, Hebi Hime, Katsuyu, Nekomata Shiori, Jorōgumo Kinuyo, Yamikōmori Kurohane, Makami, Hayabusa, Gozan, Hanzaki, Genbu, Enma).
+**`personajes-del-mundo.md`:** 1 Situación del mundo · fichas con árboles, técnicas de aldea y técnicas generales, revisadas con las reglas actuales · 2 Cinco Kage (fichas) · 3 Sannin (12 fichas) y tabla de titulares · 4 Organizaciones (Ichigan, Kakusei, Yuugure: ideal, origen, ganchos y 4 fichas cada una) · 5 Villanos preparados (6 fichas con el detalle de sus árboles) · 6 Sabios invocados (13 fichas: Fukasaku, Shima, Hebi Hime, Katsuyu, Nekomata Shiori, Jorōgumo Kinuyo, Yamikōmori Kurohane, Makami, Hayabusa, Gozan, Hanzaki, Genbu, Enma) · 7 Ninjas de aldea (Takeo Nara, con su historia, su gente y sus hilos abiertos).
 
 **`tecnicas-invocaciones.md`:** reglas generales (líneas ~9–28) y 12 familias, cada una con tabla de tamaños, jutsu base, 3 ramas (jutsu, 6 mejoras, 3 especialidades) y boss. Orden: Gama, Serpientes, Babosas, Gatos, Arañas, Murciélagos, Lobos, Aves, Osos, Salamandras, Tortugas, Monos.
 
@@ -164,6 +165,7 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 - **Sannin:** Konoha: Tetsuya Akimichi (Gama) y Ren Uchiha (Tensai) · Kiri: Shizuku Hoshigaki (Salamandras) y Fuyumi Yuki (Juinjutsu) · Suna: Yoru Shijin (Murciélagos) y Akira Maki (Yobidashi) · Iwa: Tsubame Origami (Aves) y Ganseki Kazan (Pseudo Jinchuuriki) · Kumo: Nao Miroku (Gatos) y Takeru Arashi (Tokubetsu) · Renegados: Akeno Chinoike (Serpientes, antes de Kumo) y Jūzō Kusarizoku (Jashin, antes de Iwa).
 - **Clan de los Kage:** Hokage Senju · Mizukage Terumi · Kazekage Tatsumaki · Tsuchikage Onikuma · Raikage Yotsuki.
 - **Villanos preparados:** Hibari Suzume (nivel 6), Shigure Higasa (7), Gōken Rakan (11), Mujina Dōka (13), Jinpachi Kuzuhara (16, Jiongu) y Sōma Kaguya con su gemelo Rōma (18, Kazoku).
+- **Takeo Nara y su gente:** Takeo «Tak» Nara (Genin, nivel 2), Shikaro Nara, Kagemaru Nara, Senzō, Tsubaki Yamanaka, Haruki Uchiha, su madre Natsume, Chōta Akimichi y Riku.
 - **Bosses:** Fukasaku y Shima (Gama), Hebi Hime, Katsuyu, Nekomata Shiori, Jorōgumo Kinuyo, Yamikōmori Kurohane, Makami, Hayabusa, Gozan, Hanzaki, Genbu, Enma.
 
 ### 6.4 Reglas de diseño que ya están fijadas
@@ -184,6 +186,8 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 - **Blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`.
 
 Todos los documentos de técnicas están resumidos al mismo estilo.
+
+**Decisión del 23 de diciembre (Takeo Nara, de Ivan):** Genin de Konoha con ficha e historia en `personajes-del-mundo.md` 7; sale cuando el narrador quiera.
 
 **Decisión del 14 de diciembre (motor, resistencias):** al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida (normas 14).
 **Decisión del 14 de diciembre (motor, unidades):** lo que va «por Enjambre», «por Clon» o «por Senbon» se multiplica por las que se mandan, hasta el máximo de la ficha; el daño repartido se divide entre los blancos (normas 14).
