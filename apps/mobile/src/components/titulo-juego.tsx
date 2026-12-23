@@ -87,12 +87,11 @@ export function TituloJuego({ ancho = 320 }: { ancho?: number }) {
         </G>
         <Path d={arriba} fill="none" stroke={colorTitulo.filo} strokeWidth={5} strokeLinejoin="round" />
         <Path d={arriba} fill="url(#titulo-azul)" />
-        {/* Sombra, contorno de tinta y filo claro. */}
+        {/* Sombra y filo blanco. */}
         <G transform="translate(2.5 4)">
           <Path d={abajo} fill={colorTitulo.tinta} stroke={colorTitulo.tinta} strokeWidth={9} strokeLinejoin="round" opacity={0.3} />
         </G>
-        <Path d={abajo} fill="none" stroke={colorTitulo.tinta} strokeWidth={9} strokeLinejoin="round" />
-        <Path d={abajo} fill="none" stroke={colorTitulo.filo} strokeWidth={2.5} strokeLinejoin="round" />
+        <Path d={abajo} fill="none" stroke={colorTitulo.filo} strokeWidth={8} strokeLinejoin="round" />
         <Path d={abajo} fill="url(#titulo-naranja)" />
       </Svg>
       {quieto ? null : (
