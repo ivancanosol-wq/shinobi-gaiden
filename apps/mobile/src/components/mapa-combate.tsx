@@ -180,7 +180,9 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
               ),
             ),
         )}
-        {mapa.sombras.map((s, i) => (
+        {mapa.sombras.map((s, i) => s.puntos ? (
+          <Polygon key={`s${i}`} points={s.puntos.map((p) => `${p.x},${Y(p.y)}`).join(' ')} fill={skin.sombra.color} fillOpacity={skin.sombra.opacidad} />
+        ) : (
           <Line
             key={`s${i}`}
             x1={s.desde.x}
