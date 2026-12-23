@@ -30,4 +30,4 @@ export * from "./invocaciones.js";
 export * from "./unidades.js";
 export * from "./turnos.js";
 export * from "./escenarios.js";
-export { ALTURA_OBSTACULO, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type ElementoRuta, type Ruta } from "./combate/ruta.js";
+export { ALTURA_OBSTACULO, apoyoDe, asentar, derribable, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type ElementoRuta, type Ruta } from "./combate/ruta.js";

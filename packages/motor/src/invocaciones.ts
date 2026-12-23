@@ -313,6 +313,8 @@ export interface FichaJefe {
   propias: string;
   /** Su ficha le da también «los ataques de» la invocación grande de su familia. */
   golpeGrande: boolean;
+  /** Metros que mide según su «Aspecto». */
+  altura?: number;
 }
 
 export interface ArbolJefe {
@@ -346,8 +348,10 @@ export function fichasDeJefes(texto: string): FichaJefe[] {
     if (!nombre || !atr || !cue) continue;
     const detalle = f.split("\n").map(arbolDeJefe).filter((x): x is ArbolJefe => !!x);
     const propias = /^- \*\*Técnicas propias:\*\* (.+)$/m.exec(f)?.[1]?.trim() ?? "";
+    const mide = /^\| Aspecto \|[^|]*?\b(\d+(?:,\d+)?) m\b/m.exec(f)?.[1];
     res.push({
       nombre,
+      ...(mide ? { altura: Number(mide.replace(",", ".")) } : {}),
       atributos: { FUE: +atr[1]!, DES: +atr[2]!, CCK: +atr[3]!, INT: +atr[4]! },
       cuerpo: { salud: +cue[1]!, velocidad: +cue[2]!, tenketsu: +cue[3]!, sigilo: +cue[4]! },
       arboles: detalle.map((x) => x.arbol),

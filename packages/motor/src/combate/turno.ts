@@ -6,6 +6,7 @@ import { avisoDeTenrou } from "./clanes-npc.js";
 import { segundosQuePierde } from "./aldea.js";
 import { unidosPorSombra } from "./sombras.js";
 import { trampasAlFinal } from "./trampas.js";
+import { giganteAlFinal } from "./gigante.js";
 import { sinSuCausa } from "./sangre.js";
 import { gatosAlFinal } from "./cascabeles.js";
 import { ILUSION, babasAlFinal, ilusionAlFinal, salirDeIlusion } from "./babas.js";
@@ -110,6 +111,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     delete p.trampaDisparada;
     avisos.push(...finDeTurnoSenjutsu(p));
     avisos.push(...recursosAlFinal(p));
+    avisos.push(...giganteAlFinal(c, p));
     if (p.tamano === "gigante") {
       const g = atributosEnCombate(p);
       p.escudo = g.FUE + g.CCK; // normas 14: el Escudo se regenera cada turno

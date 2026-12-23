@@ -39,6 +39,7 @@ import { UNOS_SEGUNDOS, alAtravesar } from "./aldea.js";
 import { AIKOU, apuntarDolor, compartirDolor, estatuaDe, golpeEnCuerpoAjeno, motivoContraPiedra, motivoContraSuVida, motivoEspiritu, motivoSoloControl, PETRIFICADO, soltarPiedra } from "./cuerpo-ajeno.js";
 import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
 import { encimaDe } from "./ruta.js";
+import { atacaComoGigante } from "./gigante.js";
 import { quienGasta } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { esDefensaActiva, gastarDefensa, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
@@ -1194,7 +1195,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     if (!obj.esquiva) return { motivo: `${obj.nombre} no tiene la Esquiva activa: primero tiene que usarla (DEFE001R).` };
     const inm = motivoInmovilizado(obj);
     if (inm) return { motivo: inm };
-    if (obj.tamano === "gigante" && atq.tamano !== "gigante") return { motivo: `${obj.nombre} es Gigante: no puede esquivar ofensivas de quien no lo es (normas 14).` };
+    if (obj.tamano === "gigante" && !atacaComoGigante(c, atq)) return { motivo: `${obj.nombre} es Gigante: no puede esquivar ofensivas de quien no lo es (normas 14).` };
     // Yokushi Gainen (UCHI302E): sus jutsus ofensivos cuentan más nivel contra la Esquiva, sin pasar de 5.
     const masNivel = dañoDe(t) > 0 ? reglasDe(atq).reduce((s, r) => s + (r.regla.nivelContraEsquiva ?? 0), 0) : 0;
     const nivelT = Math.min(5, t.nivel + masNivel + (t.hilo ? 1 : 0));

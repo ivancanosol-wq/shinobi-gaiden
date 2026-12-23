@@ -12,9 +12,10 @@ import { presaDe } from "./agarres.js";
 import { estaInconsciente, liberar } from "./ataque.js";
 import { alQuitarSer, motivoGigantes, ordenarASer } from "./seres.js";
 import { type Combate, type Participante } from "./base.js";
-import { abrazoDe, atributosEnCombate, buscarParticipante, motivoInmovilizado, normal, nuevoParticipante } from "./preparar.js";
+import { abrazoDe, atributosEnCombate, buscarParticipante, cambiarTamano, motivoInmovilizado, normal, nuevoParticipante } from "./preparar.js";
 import { motivoCargando } from "./sapos-serpientes.js";
 import { pagarChakra } from "./senjutsu.js";
+import { METROS_DE_GIGANTE } from "./gigante.js";
 import { familiaQueVuela, ponerVolando, quitarVolando } from "./vuelo.js";
 // ---------------------------------------------------------------------------
 // Invocaciones (tecnicas-invocaciones.md; decisión de Ivan, 14-12-2026)
@@ -85,6 +86,10 @@ export function invocar(
     p.chakraMax = 0;
   }
   p.invocador = inv.nombre;
+  if ("jefe" in datos && (datos.jefe.altura ?? 0) >= METROS_DE_GIGANTE) {
+    cambiarTamano(p, "gigante");
+    p.altura = datos.jefe.altura!;
+  }
   if (familiaQueVuela(p.invocacion.familia)) {
     p.invocacion.vuela = true;
     // «El grande puede llevar al invocador».
@@ -98,7 +103,7 @@ export function invocar(
   const tam = p.invocacion.jefe ? "jefe, con su ficha" : p.invocacion.tamano;
   return {
     invocacion: p,
-    resumen: `${inv.nombre} invoca a ${nombre} (${p.invocacion.familia}, ${tam}): ${p.vida} PV${p.escudo ? `, Resistencia ${p.escudo}` : ""}, Velocidad ${p.cuerpoActual.velocidad}, Sigilo ${p.cuerpoActual.sigilo}. Cuesta ${coste} de Chakra y ${porTurno} por turno (${inv.chakra} / ${inv.chakraMax}).`,
+    resumen: `${inv.nombre} invoca a ${nombre} (${p.invocacion.familia}, ${tam}): ${p.vida} PV${p.tamano === "gigante" ? ", Gigante" : ""}${p.escudo ? `, Resistencia ${p.escudo}` : ""}, Velocidad ${p.cuerpoActual.velocidad}, Sigilo ${p.cuerpoActual.sigilo}. Cuesta ${coste} de Chakra y ${porTurno} por turno (${inv.chakra} / ${inv.chakraMax}).`,
   };
 }
 

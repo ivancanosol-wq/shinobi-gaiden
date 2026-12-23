@@ -4,7 +4,7 @@ import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from '
 
 import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
-import { apoyoDe, encimaDe, finalDeRuta, lineasDeCono, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
+import { apoyoDe, derribable, encimaDe, finalDeRuta, lineasDeCono, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
 import { useTema } from '@/components/tema';
 import { colores, espacio, radio } from '@/theme';
@@ -33,17 +33,19 @@ export function rutaHasta(mapa: MapaPanel, p: Punto): { destino: Punto; ruta: Ru
   const tu = mapa.tu;
   const r = alcanceDe(mapa);
   if (!tu || r <= 0) return null;
+  // Un Gigante no trepa ni rodea árboles ni rocas: los destruye (Ivan, 23-12-2026).
+  const terreno = tu.arrasa ? mapa.elementos.filter((e) => !derribable(e)) : mapa.elementos;
   const opciones = { salto: tu.salto ?? 0, vuela: !!tu.vuela };
-  const entera = rutaEntre(mapa.elementos, tu, encimaDe(mapa.elementos, { x: p.x, y: p.y }), opciones);
+  const entera = rutaEntre(terreno, tu, encimaDe(terreno, { x: p.x, y: p.y }), opciones);
   const llega = entera.metros <= r;
   const conApoyo = (destino: Punto, ruta: Ruta) => {
-    const a = apoyoDe(mapa.elementos, destino);
+    const a = apoyoDe(terreno, destino);
     return { destino, ruta, llega, apoyo: a ? `${a.encima ? 'Encima de' : 'Agarrado a'} ${a.elemento.nombre}, a ${destino.z} m de alto` : null };
   };
   // Al redondear la posición la ruta cambia unos centímetros: se busca la que cabe.
   for (let metros = Math.min(entera.metros, r), i = 0; i < 8 && metros > 0; metros -= 0.1, i++) {
-    const destino = finalDeRuta(mapa.elementos, recortarRuta(entera, metros));
-    const ruta = rutaEntre(mapa.elementos, tu, destino, opciones);
+    const destino = finalDeRuta(terreno, recortarRuta(entera, metros));
+    const ruta = rutaEntre(terreno, tu, destino, opciones);
     if (ruta.metros <= r) return ruta.metros < 0.1 ? null : conApoyo(destino, ruta);
   }
   return null;

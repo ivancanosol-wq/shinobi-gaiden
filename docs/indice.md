@@ -302,6 +302,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 22 de diciembre (ceniza de los Sarutobi):** Haisekishō por el motor: nube de humo delante, sin daño al lanzarla; explota con un Katon, una explosión o el chasquido; Fūjin No Jutsu y Honō No Renkei, como variantes (normas 13.11).
 
+**Decisión del 23 de diciembre (Gigante, 14):** el motor pone y quita solo el estado Gigante (Chō Harite, Tate Eboshi, Sōtōrō y Santōrō, Raijinga y los jefes de invocación de 3 m o más); un Gigante que se mueve destruye los árboles y las rocas que se interponen.
+
 **Decisión del 23 de diciembre (vuelo, 13.11):** volar es un efecto positivo, «Volando», que dan todas las técnicas que hacen volar; quien vuela pasa por encima de obstáculos, hilos y trampas, y también los jutsus hechos de criaturas que vuelan; los proyectiles corrientes se paran en los obstáculos (decisión de Claude).
 
 **Decisión del 22 de diciembre (once técnicas raras de clanes de NPC):** petrificaciones, control mental, extremidades incapaces, seres creados, Youkai, Kai Denpa, Koshi Tandan, Niji Shutsugen y Saibou Haishutsu, por el motor (normas 14).

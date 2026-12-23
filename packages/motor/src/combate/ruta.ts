@@ -215,6 +215,21 @@ function esquinas(e: ElementoRuta): Punto[] {
   return Array.from({ length: LADOS }, (_, i) => ({ x: e.x + r * Math.cos((2 * Math.PI * i) / LADOS), y: e.y + r * Math.sin((2 * Math.PI * i) / LADOS) }));
 }
 
+/** Árboles y rocas: un Gigante los destruye al pasar (Ivan, 23-12-2026). Una pared de roca de más de 10 m, no. */
+export const derribable = (e: { nombre: string; tipo: string; ancho?: number; largo?: number }): boolean =>
+  e.tipo === "obstaculo" &&
+  /^(arbol|arboles|tronco|pino|cerezo|palmera|roble|sauce|bambu|abeto|cipres|roca|rocas|penasco|pedrusco)\b/.test(e.nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()) &&
+  Math.max(e.ancho ?? 0, e.largo ?? 0) <= 10;
+
+/** La ruta pasa por encima de su planta (o a menos de medio metro). */
+export function tocaRuta(e: ElementoRuta, puntos: Punto[]): boolean {
+  return puntos.some((b, i) => {
+    const a = puntos[i - 1] ?? b;
+    const n = Math.max(1, Math.ceil(plana(a, b) / 0.25));
+    return Array.from({ length: n + 1 }, (_, k) => k / n).some((k) => aPlanta({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }, e) <= 0.5);
+  });
+}
+
 /**
  * La ruta más corta entre dos puntos, por encima de los obstáculos o rodeándolos.
  * salto: metros de hueco que cruza sin bajar (Velocidad/4). vuela: en línea recta.

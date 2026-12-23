@@ -339,6 +339,11 @@ export function cambiarTamano(p: Participante, tamano: TamanoCombate | null): vo
   };
   if (p.tamano) mover(p.tamano, -1);
   p.tamano = tamano;
+  if (p.gigante?.antes !== undefined) {
+    if (p.gigante.antes === null) delete p.altura;
+    else p.altura = p.gigante.antes;
+  }
+  delete p.gigante;
   delete p.escudo;
   if (tamano) mover(tamano, 1);
   if (tamano === "gigante") {

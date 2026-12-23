@@ -1,4 +1,5 @@
 /** Combate: medidores (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { medidorQuieto } from "./gigante.js";
 import { bajoElAguaDe, distanciaEntre, enCueva, momentoDe } from "./posiciones.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -44,6 +45,7 @@ export function prepararRecursos(p: Participante, clanes: string[], enjambres?: 
 export function gastarRecurso(p: Participante, nombre: NombreRecurso, n: number): string | null {
   const r = p.recursos?.[nombre];
   if (!r) return `${p.nombre} no tiene ${nombre}.`;
+  if (nombre === "Hidratación" && medidorQuieto(p, nombre)) return null;
   if (n > r.valor) return `${p.nombre} solo tiene ${r.valor} de ${nombre}.`;
   r.valor -= n;
   return null;
@@ -52,7 +54,7 @@ export function gastarRecurso(p: Participante, nombre: NombreRecurso, n: number)
 /** Recupera puntos de un medidor, sin pasar del máximo. */
 export function recuperarRecurso(p: Participante, nombre: NombreRecurso, n: number | "todo"): number {
   const r = p.recursos?.[nombre];
-  if (!r) return 0;
+  if (!r || medidorQuieto(p, nombre)) return 0;
   const antes = r.valor;
   r.valor = n === "todo" ? Math.max(r.valor, r.max) : Math.min(r.max, r.valor + n);
   return r.valor - antes;

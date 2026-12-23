@@ -55,6 +55,7 @@ import {
   motivoAbura,
   motivoNieve,
   COSTE_TENSEI,
+  motivoGigante,
   motivoTensei,
   vidaTrasTensei,
   calcularVida,
@@ -254,7 +255,7 @@ export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: Tecnic
 }
 
 const DESCRIPCION_ALIADOS =
-  'Solo técnicas que dan Daño o mejoras a otros («de Daño de Aliados», «Velocidad y Destreza de Aliados», «en las próximas 3 Ofensivas», la jalea «Daño Cuerpo a Cuerpo»): a quién llega (nombres del combate, él incluido si le toca). Si no lo pasas, a todo su bando, con sus invocaciones (la jalea, solo a él). Hyaku-Biki No Doku Kumo: quienes llevan lo que toca (armas, garras, su invocación; si no, las suyas), con `cantidad` = armas cubiertas. Tenrou Tensei (TENR102E): a quién resucita, también justo después del combate. Técnicas de vuelo que llevan a otros (halcón gigante, Sabaku Fuyū, Pasajero, Keijūgan): a quién.';
+  'Solo técnicas que dan Daño o mejoras a otros («de Daño de Aliados», «Velocidad y Destreza de Aliados», «en las próximas 3 Ofensivas», la jalea «Daño Cuerpo a Cuerpo»): a quién llega (nombres del combate, él incluido si le toca). Si no lo pasas, a todo su bando, con sus invocaciones (la jalea, solo a él). Hyaku-Biki No Doku Kumo: quienes llevan lo que toca (armas, garras, su invocación; si no, las suyas), con `cantidad` = armas cubiertas. Tenrou Tensei (TENR102E): a quién resucita, también justo después del combate. Técnicas de vuelo que llevan a otros (halcón gigante, Sabaku Fuyū, Pasajero, Keijūgan): a quién. Kyōyū Kankaku: el Nara y el Akimichi.';
 
 /** «cantidad» de una técnica (1 si no la dice). */
 const cantidadDe = (v: unknown) => (typeof v === 'number' && v >= 1 ? Math.floor(v) : 1);
@@ -868,7 +869,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -1109,7 +1110,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
         if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
