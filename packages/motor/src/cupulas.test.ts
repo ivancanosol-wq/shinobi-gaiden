@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { buscarParticipante, columnasAlFinal, empezarCombate, fijarCentro, finDeTurno, prepararEscenario, registrarTecnica, resolverAtaque, type TecnicaLanzada } from "./combate.js";
-import { empujar, enCueva, mover, noLlega, posicionEntre } from "./combate/posiciones.js";
+import { empujar, enCueva, mover, obstaculoEntre, noLlega, posicionEntre } from "./combate/posiciones.js";
+import { enVuelo } from "./combate/vuelo.js";
 import { conCupulas, rutaEntre } from "./combate/ruta.js";
 import { anotarDeclaracion, cerrarTurno, panelCombate } from "./turnos.js";
 
@@ -61,14 +62,20 @@ describe("Cúpulas", () => {
     expect(noLlega(c, r, k, golpe, posicionEntre(c, r, k))).toMatch(/se interpone/);
   });
 
-  it("los ataques de quien la hizo salen, salvo de la de roca", () => {
+  it("los ataques de quien está dentro no salen, tampoco los del que la hizo (Ivan, 23-12-2026)", () => {
     const x = preparar();
+    const antes = bola(10);
+    registrarTecnica(x.k, antes, { combate: x.c });
+    anotarDeclaracion(x.c, x.k);
     registrarTecnica(x.k, cascabel(), { combate: x.c });
-    x.c.turno++;
-    expect(noLlega(x.c, x.k, x.r, bola(10), posicionEntre(x.c, x.k, x.r))).toBeNull();
-    domo(x);
-    x.c.turno++;
-    expect(noLlega(x.c, x.k, x.r, bola(10), posicionEntre(x.c, x.k, x.r))).toMatch(/Cúpula de Kaito/);
+    // Lo que lanzó antes de levantarla ya había salido.
+    expect(noLlega(x.c, x.k, x.r, antes, posicionEntre(x.c, x.k, x.r))).toBeNull();
+    registrarTecnica(x.k, bola(25), { combate: x.c });
+    anotarDeclaracion(x.c, x.k);
+    x.c.pendientes = x.c.pendientes!.slice(1);
+    const vida = x.r.vida;
+    expect(resolverAtaque(x.c, "Kaito", "Ren", "ninguna")).toMatchObject({ resumen: expect.stringContaining("le quedan 15 de Resistencia") });
+    expect(x.r.vida).toBe(vida);
   });
 
   it("con los dos dentro no estorba", () => {
@@ -142,13 +149,24 @@ describe("Cúpulas", () => {
 describe("Ganchūrō", () => {
   const pilar = (c: Todo["c"]) => c.mapa!.elementos.find((e) => e.nombre === "Columna de Kaito");
 
-  it("deja una columna delante de a quien golpea, más alta que un árbol y con Resistencia", () => {
+  it("deja una columna delante de a quien golpea, tan alta como su Rango y con Resistencia", () => {
     const { c, k } = preparar(6);
     registrarTecnica(k, columna(), { combate: c });
     anotarDeclaracion(c, k);
     resolverAtaque(c, "Kaito", "Ren", "ninguna");
-    expect(pilar(c)).toMatchObject({ tipo: "obstaculo", x: 0, y: 4.5, radio: 1, altura: 12, aspecto: "roca", jutsu: { resistencia: 20 } });
+    expect(pilar(c)).toMatchObject({ tipo: "obstaculo", x: 0, y: 4.5, radio: 1, altura: 10, aspecto: "roca", jutsu: { resistencia: 20 } });
     expect(columnasAlFinal(c)).toEqual([]);
+  });
+
+  it("le da a un enemigo que vuela si supera los 10 m (Ivan, 23-12-2026)", () => {
+    const { c, k, r } = preparar(6);
+    r.efectos.push({ nombre: "Volando", valor: 0, nivel: null, turnos: null });
+    expect(enVuelo(r)).toBe(true);
+    expect(noLlega(c, k, r, columna(10), posicionEntre(c, k, r))).toMatch(/que vuela/);
+    registrarTecnica(k, columna(15), { combate: c });
+    anotarDeclaracion(c, k);
+    expect(resolverAtaque(c, "Kaito", "Ren", "ninguna")).toMatchObject({ daño: 20, receptor: "Ren" });
+    expect(pilar(c)).toBeDefined();
   });
 
   it("si no golpea a nadie, queda donde se acaba su Rango", () => {
@@ -172,6 +190,24 @@ describe("Ganchūrō", () => {
     expect(fijarCentro(c, k, "Kaito")).toHaveProperty("resumen");
     expect(k.pos).toEqual({ x: 0, y: 0, z: 10 });
     expect(pilar(c)).toBeUndefined();
+  });
+});
+
+describe("Montañas y colinas", () => {
+  it("tapan a quien está detrás y no se cruzan por encima: se rodean (Ivan, 23-12-2026)", () => {
+    const { c, k, r } = preparar(20);
+    k.especialidades = ["DOTO202E"];
+    registrarTecnica(k, columna(), { combate: c, con: ["DOTO202E"] });
+    expect(obstaculoEntre(c, r.pos!, k.pos!)?.nombre).toBe("Colina de Kaito");
+    expect(noLlega(c, r, k, bola(10), posicionEntre(c, r, k))).toMatch(/Colina de Kaito se interpone/);
+    // Muy ancha y baja: por encima serían 24 m, pero hay que rodearla.
+    const ancha = [{ nombre: "Montaña", tipo: "obstaculo", x: 0, y: 5, ancho: 100, largo: 2, altura: 7, aspecto: "montaña" }];
+    const ruta = rutaEntre(ancha, { x: 0, y: 0 }, { x: 0, y: 10 });
+    expect(ruta.metros).toBeGreaterThan(100);
+    expect(ruta.metros).toBeLessThan(110);
+    expect(ruta.puntos.every((p) => p.z === 0)).toBe(true);
+    // Hasta arriba sí se sube.
+    expect(rutaEntre(ancha, { x: 0, y: 0 }, { x: 0, y: 5, z: 7 }).metros).toBeCloseTo(12);
   });
 });
 

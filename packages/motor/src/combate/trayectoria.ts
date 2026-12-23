@@ -18,7 +18,7 @@
  */
 import { estaInconsciente, metrosDelante, objetivoDe, RADIO_DE_AREA, vaEnRecta } from "./ataque.js";
 import type { ArmaClavada, Combate, LineaDeCono, Participante, Pendiente, TecnicaLanzada } from "./base.js";
-import { dentroDe, distanciaEntre, rangoDe, type ElementoMapa } from "./posiciones.js";
+import { dentroDe, distanciaEntre, rangoDe, salioAntes, type ElementoMapa } from "./posiciones.js";
 import { esHilo, esSello, partesDeArma, quedanEnExplosion } from "./herramientas.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
 import { alturaDe, enCupula, type Punto } from "./ruta.js";
@@ -194,8 +194,7 @@ function topeDe(c: Combate, t: TecnicaLanzada, desde: Punto, hacia: Punto, largo
   if (vuelaSola(t)) return null;
   const l = distanciaEntre(desde, hacia);
   const obstaculos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e));
-  const de = (c.pendientes ?? []).find((x) => x.tecnica === t)?.atacante;
-  const cupulas = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "cupula" && !(e.jutsu?.de === de && (e.jutsu?.sale || e.jutsu?.turno === c.turno)));
+  const cupulas = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "cupula" && !salioAntes(c, e, t));
   const dentroAlSalir = cupulas.filter((e) => enCupula(e, desde));
   for (let i = 1; obstaculos.length + cupulas.length && i / 10 <= largo; i++) {
     const d = i / 10;

@@ -56,7 +56,7 @@ import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { motivoHuracan } from "./clima.js";
 import { derribarAlPasar, terrenoDe, velocidadDeGigante } from "./gigante.js";
 import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
-import { deAhoraDe, rompible, type Aspecto } from "./terreno.js";
+import { columnaBajoVuelo, deAhoraDe, rompible, type Aspecto } from "./terreno.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
@@ -82,7 +82,7 @@ export interface ElementoMapa {
   /** De qué está hecho lo que ha puesto un jutsu (terreno.ts). */
   aspecto?: Aspecto;
   /** Lo ha puesto un jutsu: de quién, cuál, desde qué turno, lo que le queda y, si se puede romper, su Resistencia. */
-  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true; /** Cúpulas: los ataques de quien la hizo salen; se cierra sobre un rival. */ sale?: true; encierra?: true };
+  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true; /** Cúpulas: el último ataque declarado antes de levantarla (lo que ya había salido no se para); se cierra sobre un rival. */ tras?: number; encierra?: true };
 }
 export type DireccionSol = "norte" | "sur" | "este" | "oeste";
 export interface Mapa {
@@ -222,10 +222,14 @@ export function cupulaEntre(c: Combate, a: Punto, b: Punto, sinContar?: (e: Elem
   return null;
 }
 
-/** Los muros y las cúpulas que no paran esa técnica: los suyos de ahora mismo, la cúpula que deja salir lo suyo y, a la embestida de Sanhebi, lo que no es de materia. */
+/** Lo que lanzó quien hizo la cúpula antes de levantarla ya ha salido; lo de después, no sale (Ivan, 23-12-2026). */
+export const salioAntes = (c: Combate, e: ElementoMapa, t: TecnicaLanzada): boolean =>
+  (c.pendientes ?? []).some((x) => x.tecnica === t && x.atacante === e.jutsu?.de && (x.id ?? Infinity) <= (e.jutsu.tras ?? 0));
+
+/** Los muros y las cúpulas que no paran esa técnica: los muros suyos de ahora mismo, la cúpula que levantó después de lanzarla y, a la embestida de Sanhebi, lo que no es de materia. */
 const noLePara = (c: Combate, atq: Participante, t: TecnicaLanzada) => {
   const suyo = deAhoraDe(c, atq.nombre);
-  return (e: ElementoMapa): boolean => suyo(e) || (!!e.jutsu?.sale && e.jutsu.de === atq.nombre) || (!!e.jutsu && embisteA(t, e.jutsu.id));
+  return (e: ElementoMapa): boolean => (e.tipo === "cupula" ? salioAntes(c, e, t) : suyo(e)) || (!!e.jutsu && embisteA(t, e.jutsu.id));
 };
 
 // ---------------------------------------------------------------------------
@@ -729,6 +733,7 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
     pos = { ...pos, distancia: redondo(distanciaEntre(t.tiro.desde, obj.pos)) };
   }
   if (!atq.pos || pos.distancia === undefined) return null;
+  if (columnaBajoVuelo(t) && enVuelo(obj)) return `${t.nombre} no alcanza a ${obj.nombre}, que vuela: la columna mide ${rangoDe(t)} m y tiene que superar los 10.`;
   const pasa = noLePara(c, atq, t);
   const cupula = cupulaEntre(c, atq.pos, obj.pos, pasa);
   const tapa = (e: ElementoMapa | null) => (e ? `${t.nombre} no llega a ${obj.nombre}: ${e.nombre} se interpone en la línea.` : null);

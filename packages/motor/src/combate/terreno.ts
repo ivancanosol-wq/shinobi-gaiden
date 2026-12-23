@@ -18,10 +18,10 @@
  * área de la técnica o, si no la tiene, 2 m alrededor de a quien alcanzan; el lago del Suijin No
  * Mizuumi crece su Radio cada turno; una fuente de agua pequeña mide 1 m de radio.
  * Cúpulas: 2 m la de hielo y 1,5 la del cascabel, que no dicen su medida; se encogen para dejar fuera
- * al rival que esté pegado; quien la hace entra y sale de la suya, y sus ataques también, salvo la de
- * roca y la de cadenas; la de viento dura un turno, como el agua; la de cadenas acaba de cerrarse al
+ * al rival que esté pegado; quien la hace entra y sale de la suya; sus ataques, no (Ivan,
+ * 23-12-2026), salvo lo que lanzó antes de levantarla; la de viento dura un turno, como el agua; la de cadenas acaba de cerrarse al
  * terminar el turno: hasta entonces se puede salir. La colina mide 3 m de fondo; la columna, 1 m de
- * radio y de alto lo que su Rango, 12 m como poco.
+ * radio y de alto lo que su Rango.
  */
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { conPendiente } from "./base.js";
@@ -85,8 +85,6 @@ interface DatosCupula {
   /** A cuántos metros; sin él, siempre alrededor de quien la lanza. */
   alcance?: number | ((p: Participante) => number);
   turnos?: number;
-  /** Los ataques de quien la hizo salen de ella. */
-  sale?: true;
   /** Va alrededor de un rival, que se queda dentro. */
   encierra?: true;
   /** No se encoge para dejar fuera a un rival. */
@@ -99,14 +97,14 @@ const HURACAN = "SUNRAI";
 const DE_ROCA: DatosCupula = { aspecto: "roca", radio: (_t, p) => formulaDe(p, "MCCKx1"), alcance: (p) => (tiene(p, "DOTO103E") ? formulaDe(p, "MCCKx5") : 0) };
 const CUPULAS: Record<string, DatosCupula> = {
   // Hyōgan Dōmu: «con una resistencia igual al daño del Kōri No Hakai».
-  YUKI302E: { aspecto: "hielo", radio: 2, resistencia: "CCKx1", sale: true },
-  MIRO002R: { aspecto: "chakra", radio: 1.5, alcance: 10, sale: true },
-  MIRO202E: { aspecto: "chakra", radio: 1.5, resistencia: "CCKx2", alcance: 10, sale: true },
-  TATS203E: { aspecto: "viento", radio: (_t, p) => Math.min(5, formulaDe(p, "MCCKx1")), turnos: 1, sale: true, empuja: 5 },
+  YUKI302E: { aspecto: "hielo", radio: 2, resistencia: "CCKx1" },
+  MIRO002R: { aspecto: "chakra", radio: 1.5, alcance: 10 },
+  MIRO202E: { aspecto: "chakra", radio: 1.5, resistencia: "CCKx2", alcance: 10 },
+  TATS203E: { aspecto: "viento", radio: (_t, p) => Math.min(5, formulaDe(p, "MCCKx1")), turnos: 1, empuja: 5 },
   // Suchīrudōmu: 4 m de diámetro y 3 de alto, alrededor del objetivo.
   KONJ302E: { aspecto: "acero", radio: 2, alto: 3, alcance: 10, encierra: true },
   // Idaina Rainu Hariken: cúpula de 10 m a nivel 3 y de 20 m a nivel 4; a nivel 5 estalla.
-  SUNRAI: { aspecto: "rayo", radio: (t) => (t.nivel === 3 ? 10 : 20), resistencia: "CCKx1", sale: true, fija: true, vale: (t) => (t.nivel === 3 || t.nivel === 4) && !/muchi/.test(normal(t.variante ?? "")) },
+  SUNRAI: { aspecto: "rayo", radio: (t) => (t.nivel === 3 ? 10 : 20), resistencia: "CCKx1", fija: true, vale: (t) => (t.nivel === 3 || t.nivel === 4) && !/muchi/.test(normal(t.variante ?? "")) },
 };
 
 interface DatosSuelo {
@@ -154,7 +152,10 @@ const DOMO = "DOTO101E";
 const COLUMNA = "DOTO002R";
 const COLINA = "DOTO202E";
 const FONDO_COLINA = 3;
-const ALTO_COLUMNA = 12;
+/** La columna del Ganchūrō solo alcanza a quien vuela si supera estos metros (Ivan, 23-12-2026). */
+const ALTURA_DE_VUELO = 10;
+/** Mide de alto lo que su Rango. */
+export const columnaBajoVuelo = (t: TecnicaLanzada): boolean => t.id === COLUMNA && rangoDe(t) <= ALTURA_DE_VUELO;
 
 const base = (id: string) => id.replace(/:.*$/, "");
 const redondo = (n: number) => Math.round(n * 10) / 10 + 0;
@@ -262,7 +263,7 @@ function levantarCupula(c: Combate, p: Participante, t: TecnicaLanzada, mantiene
     tipo: "cupula",
     ...rodear(c, p, d, radio, centro),
     aspecto: d.aspecto,
-    jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}), ...(d.sale ? { sale: true as const } : {}), ...(d.encierra ? { encierra: true as const } : {}) },
+    jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}), tras: c.ultimoAtaque ?? 0, ...(d.encierra ? { encierra: true as const } : {}) },
   };
   c.mapa.elementos.push(e);
   t.enMapa = true;
@@ -350,7 +351,7 @@ function dejarColumna(c: Combate, p: Participante, t: TecnicaLanzada, obj: Parti
     radio = Math.max(0.3, Math.min(1, hueco - 0.3));
   }
   const resistencia = formulaDe(p, "CCK/2") + rocosoDe(p, t);
-  const altura = Math.max(ALTO_COLUMNA, rangoDe(t));
+  const altura = Math.max(2, rangoDe(t));
   const e: ElementoMapa = {
     nombre: nombreNuevo(c, `Columna de ${p.nombre}`),
     tipo: "obstaculo",

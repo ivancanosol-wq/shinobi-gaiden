@@ -9,6 +9,8 @@
  * - Quien acaba dentro de la planta de un obstáculo está encima de él. Si no le llega el
  *   movimiento, se queda agarrado a la pared a la altura a la que llegó y sigue otro turno.
  * - Un hueco que cabe en su salto (Velocidad/4 metros, normas 6.2) se salta sin bajar.
+ * - Una montaña o una colina de jutsu no se cruza por encima: hay que rodearla (Ivan, 23-12-2026).
+ *   Sí se puede ir hasta arriba, o bajar si ya se está en ella.
  * - Volando se va en línea recta.
  * Es geometría pura, sin el combate: la usa también la app para dibujar la ruta antes de moverse.
  */
@@ -29,6 +31,8 @@ export interface ElementoRuta {
   ancho?: number;
   largo?: number;
   altura?: number;
+  /** De qué está hecho lo que pone un jutsu. */
+  aspecto?: string;
 }
 export interface Ruta {
   /** Todos los metros que se recorren, también los de subir y bajar. */
@@ -46,6 +50,8 @@ const PEGADO = 0.15;
 /** Hasta esta distancia de la planta se considera pegado. */
 const CERCA = 0.3;
 const HOLGURA = 0.2;
+/** Metros de más por cruzar una montaña: siempre sale mejor rodearla. */
+const CRUZAR_MONTAÑA = 10000;
 const LADOS = 8;
 /** Tope de esquinas que se miran al buscar un rodeo. */
 const MAX_ESQUINAS = 160;
@@ -201,7 +207,7 @@ function recta(solidos: ElementoRuta[], a: Punto, b: Punto, salto: number): Ruta
     if ((p.a - p.de) * L <= (extremo ? CERCA + 0.1 : Math.max(CERCA, salto))) p.h = Math.max(p.h, Math.min(antes, luego));
   });
   const puntos = [A];
-  let metros = L;
+  let metros = L + (solidos.some((e) => e.aspecto === "montaña" && corte(A, B, e) && aPlanta(A, e) > 0 && aPlanta(B, e) > 0) ? CRUZAR_MONTAÑA : 0);
   const subir = (x: number, y: number, z: number) => {
     const u = puntos[puntos.length - 1]!;
     if (plana(u, { x, y }) > 1e-6) puntos.push({ x, y, z: u.z });
