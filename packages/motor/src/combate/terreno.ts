@@ -27,11 +27,12 @@ import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { conPendiente } from "./base.js";
 import { objetivoDe, perderVida, radioDeArea, type ResultadoAtaque } from "./ataque.js";
 import { dañoDe, resistenciaDe } from "./medidores.js";
-import { ALCANCE_CUERPO, dentroDe, distanciaEntre, distanciaPlana, empujar, miraA, noLlega, obstaculoEntre, rangoDe, posicionEntre, type ElementoMapa } from "./posiciones.js";
+import { ALCANCE_CUERPO, dentroDe, distanciaEntre, distanciaPlana, empujar, miraA, motivoNoSeMueve, noLlega, obstaculoEntre, rangoDe, posicionEntre, type ElementoMapa } from "./posiciones.js";
 import { buscarParticipante, dañoSi, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
-import { apoyoDe, enCupula, encimaDe, type Punto } from "./ruta.js";
+import { apoyoDe, asentar, enCupula, encimaDe, type Punto } from "./ruta.js";
 import { esEmbestida } from "./sapos-serpientes.js";
+import { enVuelo } from "./vuelo.js";
 import { formulaDe, rocosoDe } from "./tecnicas.js";
 
 /** De qué está hecho: la app lo pinta según esto (mapa-skin.ts). */
@@ -227,6 +228,10 @@ function levantarMuro(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: 
     aspecto: d.aspecto,
     jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}) },
   };
+  if (d.aspecto === "montaña") {
+    t.enMapa = true;
+    return [`${t.nombre}: ${asentarMontaña(c, p, e, d, null).resumen} Mide ${enMetros(ancho)} m de ancho y ${d.alto} de alto; ${resistencia} de Resistencia`];
+  }
   c.mapa.elementos.push(e);
   t.enMapa = true;
   return [`${t.nombre}: queda en el mapa, en (${e.x}, ${e.y}), ${enMetros(ancho)} m de ancho y ${d.alto} de alto, ${resistencia} de Resistencia${d.turnos ? `, ${d.turnos} turno${d.turnos > 1 ? "s" : ""}` : ""} (nombre: «${e.nombre}»)`];
@@ -300,31 +305,72 @@ function levantarColina(c: Combate, p: Participante, t: TecnicaLanzada): string[
   const e: ElementoMapa = {
     nombre: nombreNuevo(c, `Colina de ${p.nombre}`),
     tipo: "obstaculo",
-    ...colocar(c, p, { aspecto: "montaña", ancho: lado, alto: lado, grueso: FONDO_COLINA }, lado, haciaDonde(c, p), false),
+    x: 0,
+    y: 0,
     altura: lado,
     aspecto: "montaña",
     jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: null },
   };
-  c.mapa.elementos.push(e);
+  const { resumen } = asentarMontaña(c, p, e, { aspecto: "montaña", ancho: lado, alto: lado, grueso: FONDO_COLINA }, null);
   t.enMapa = true;
-  subirA(c, e);
-  return [`Tsuchi No Oka: «${e.nombre}», ${enMetros(lado)} m de ancho y de alto, en (${e.x}, ${e.y}); no tiene Resistencia ni hace daño. Con centro en ${p.nombre}, queda encima`];
+  return [`Tsuchi No Oka: ${resumen} Mide ${enMetros(lado)} m de ancho y de alto; no tiene Resistencia ni hace daño`];
 }
 
-/** Sale del suelo: a quien pille encima, lo sube. */
-function subirA(c: Combate, e: ElementoMapa): void {
-  for (const q of c.participantes) if (q.pos && !q.escapado && dentroDe(q.pos, e) && (q.pos.z ?? 0) < e.altura!) q.pos = { x: q.pos.x, y: q.pos.y, z: e.altura! };
-}
-
-function moverColina(c: Combate, p: Participante, t: TecnicaLanzada, e: ElementoMapa, punto: Punto): { resumen: string } {
-  quitarDelMapa(c, [e]);
-  const encima = distanciaPlana(p.pos!, punto) < 0.1;
-  const lado = e.altura!;
-  const sitio = colocar(c, p, { aspecto: "montaña", ancho: lado, alto: lado, grueso: FONDO_COLINA }, lado, encima ? haciaDonde(c, p) : punto, false);
-  Object.assign(e, sitio, encima ? { x: redondo(p.pos!.x), y: redondo(p.pos!.y) } : {});
+/**
+ * Una montaña o colina sale debajo de quien la lanza (Ivan, 23-12-2026) o, con `centro`, donde diga.
+ * A quien pille lo sube; de esos, su dueño coloca a los suyos con `colocarEnMontaña`.
+ */
+function asentarMontaña(c: Combate, p: Participante, e: ElementoMapa, d: DatosMuro, punto: Punto | null, enPunto = false): { resumen: string } {
+  if (c.mapa!.elementos.includes(e)) quitarDelMapa(c, [e]);
+  const debajo = !punto || distanciaPlana(p.pos!, punto) < 0.1;
+  Object.assign(e, colocar(c, p, d, typeof d.ancho === "number" ? d.ancho : 0, debajo ? haciaDonde(c, p) : punto, !debajo && enPunto), debajo ? { x: redondo(p.pos!.x), y: redondo(p.pos!.y) } : {});
   c.mapa!.elementos.push(e);
-  subirA(c, e);
-  return { resumen: `${e.nombre} se levanta en (${e.x}, ${e.y})${encima ? ` y ${p.nombre} queda encima, a ${enMetros(lado)} m de alto` : ""}.` };
+  const pilla = c.participantes.filter((q) => q.pos && !q.escapado && !enVuelo(q) && dentroDe(q.pos, e) && (q.pos.z ?? 0) < e.altura!);
+  for (const q of pilla) q.pos = { x: q.pos!.x, y: q.pos!.y, z: e.altura! };
+  e.jutsu!.pillados = pilla.map((q) => q.nombre);
+  const suyos = pilla.filter((q) => delBandoPJ(c, q) === delBandoPJ(c, p)).map((q) => q.nombre);
+  return { resumen: `«${e.nombre}» se levanta en (${e.x}, ${e.y})${pilla.length ? `; deja encima, a ${enMetros(e.altura!)} m de alto, a ${pilla.map((q) => q.nombre).join(", ")}` : ""}.${suyos.length ? ` ${p.nombre} elige dónde quedan ${suyos.join(", ")} (en_montana: encima, detrás o delante).` : ""}` };
+}
+
+/**
+ * Quien levanta la montaña elige dónde quedan los suyos a los que ha pillado, él incluido (Ivan,
+ * 23-12-2026): «Ren: detrás; Aiko: encima». Encima, detrás (el lado contrario al rival más cercano)
+ * o delante, cada uno en el sitio más próximo a donde estaba. No gasta acción ni movimientos.
+ */
+export function colocarEnMontaña(c: Combate, p: Participante, quienes: string): { resumen: string } | { motivo: string } {
+  const e = p.ultima && suyoDeAhora(c, p, p.ultima);
+  if (!e || e.aspecto !== "montaña") return { motivo: `${p.nombre} no acaba de levantar ninguna montaña o colina en el mapa.` };
+  const rival = c.participantes
+    .filter((q) => q.pos && !q.escapado && delBandoPJ(c, q) !== delBandoPJ(c, p))
+    .sort((a, b) => distanciaPlana(a.pos!, e) - distanciaPlana(b.pos!, e))[0];
+  const deLado = e.ancho! < e.largo!;
+  /** De qué lado de la montaña está un punto: 1 o −1. */
+  const lado = (x: Punto) => ((deLado ? x.x - e.x : x.y - e.y) >= 0 ? 1 : -1);
+  const enemigo = lado(rival?.pos ?? haciaDonde(c, p));
+  const hechos: string[] = [];
+  const fallos: string[] = [];
+  for (const parte of quienes.split(";").map((x) => x.trim()).filter(Boolean)) {
+    const [nombre = "", sitio = ""] = parte.split(":").map((x) => x.trim());
+    const donde = normal(sitio);
+    const q = buscarParticipante(c, nombre);
+    if (!q?.pos || q.escapado) fallos.push(`«${nombre}» no está en el combate`);
+    else if (delBandoPJ(c, q) !== delBandoPJ(c, p)) fallos.push(`${q.nombre} no es de su bando`);
+    else if (!/^(encima|detras|delante)$/.test(donde)) fallos.push(`${q.nombre}: di «encima», «detrás» o «delante»`);
+    else if (!e.jutsu!.pillados?.includes(q.nombre)) fallos.push(`a ${q.nombre} no le ha pillado la montaña: se queda donde estaba`);
+    else if (q.entablado || motivoNoSeMueve(q)) fallos.push(motivoNoSeMueve(q) ?? `${q.nombre} está en un entablado: antes tiene que separarse`);
+    else {
+      // El sitio más cercano a donde estaba, sin salirse de la montaña.
+      const mx = Math.max(0, e.ancho! / 2 - 0.3);
+      const my = Math.max(0, e.largo! / 2 - 0.3);
+      const x = Math.max(-mx, Math.min(mx, q.pos.x - e.x));
+      const y = Math.max(-my, Math.min(my, q.pos.y - e.y));
+      const l = (donde === "delante" ? enemigo : -enemigo) * ((deLado ? e.ancho! : e.largo!) / 2 + 0.7);
+      q.pos = asentar(c.mapa!.elementos, donde === "encima" ? { x: e.x + x, y: e.y + y, z: e.altura! } : deLado ? { x: e.x + l, y: e.y + y } : { x: e.x + x, y: e.y + l });
+      hechos.push(`${q.nombre}, ${sitio.toLowerCase()} (${q.pos.x}, ${q.pos.y}${q.pos.z ? `, a ${enMetros(q.pos.z)} m de alto` : ""})`);
+    }
+  }
+  const no = fallos.length ? `No se colocan: ${fallos.join("; ")}.` : "";
+  return hechos.length ? { resumen: `${e.nombre}: ${hechos.join("; ")}.${no ? ` ${no}` : ""}` } : { motivo: no || "Di a quién y dónde: «Ren: detrás; Aiko: encima»." };
 }
 
 /** El Ganchūrō deja su columna al final de su recorrido, delante de a quien ha golpeado o donde se acaba su Rango. */
@@ -383,7 +429,7 @@ export function moverTerreno(c: Combate, p: Participante, t: TecnicaLanzada, pun
   const e = suyoDeAhora(c, p, t);
   if (!e || !p.pos) return null;
   if (e.tipo === "cupula") return moverCupula(c, p, t, e, punto);
-  if (base(t.id) === COLUMNA) return moverColina(c, p, t, e, punto);
+  if (base(t.id) === COLUMNA) return asentarMontaña(c, p, e, { aspecto: "montaña", ancho: e.altura!, alto: e.altura!, grueso: FONDO_COLINA }, punto);
   const lejos = distanciaPlana(p.pos, punto);
   const d = MUROS[base(t.id)];
   if (!d) {
@@ -393,10 +439,11 @@ export function moverTerreno(c: Combate, p: Participante, t: TecnicaLanzada, pun
     Object.assign(e, { x: punto.x, y: punto.y });
     return { resumen: `${e.nombre} queda en (${e.x}, ${e.y}).` };
   }
-  if (lejos < 0.1) return { motivo: `${t.nombre} no puede levantarse encima de ${p.nombre}: di otro punto.` };
+  if (lejos < 0.1 && d.aspecto !== "montaña") return { motivo: `${t.nombre} no puede levantarse encima de ${p.nombre}: di otro punto.` };
   const alcance = metros(d.alcance, p) ?? 1;
   // Los que salen pegados al usuario: el punto dice hacia dónde.
   if (alcance > 1 && lejos > alcance + 0.05) return { motivo: `${t.nombre} se levanta a ${enMetros(alcance)} m como mucho y ese punto está a ${enMetros(lejos)} m de ${p.nombre}.` };
+  if (d.aspecto === "montaña") return asentarMontaña(c, p, e, d, punto, true);
   const ancho = Math.max(e.ancho!, e.largo!);
   Object.assign(e, colocar(c, p, d, ancho, punto, alcance > 1));
   return { resumen: `${e.nombre} se levanta en (${e.x}, ${e.y}), de cara a (${punto.x}, ${punto.y}).` };
