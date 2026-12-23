@@ -363,8 +363,6 @@ export async function comprobarFicha(
         origenes: resumen.origenes.map((o) => ({ bloque: o.bloque, nombre: o.nombre, significado: o.significado, gancho: o.gancho })),
         rangosRecorridos: ['Academia'],
         ...(resumen.eleccionElemental.length ? { eleccionElemental: resumen.eleccionElemental } : {}),
-        // Ramas de 3 niveles desde el jutsu (nivel 1): la migración «niveles_de_rama» no la toca.
-        normaRamas: 2,
         arboles: [
           ...ARBOLES_ACADEMIA.map((a) => ({
             arbol: a,
