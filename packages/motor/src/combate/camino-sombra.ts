@@ -54,8 +54,8 @@ interface Forma {
 function formas(c: Combate, nara: Participante, obj?: string): Forma[] {
   const deSol = [...sombrasDelSol(c), ...sombrasDeHilos(c)].map((s): Forma => ({
     nombre: `sombra de ${s.de}`,
-    puntos: [s.desde, { ...s.hasta, ...(s.desde.z ? { z: s.desde.z } : {}) }],
-    radio: s.ancho,
+    puntos: s.puntos ?? [s.desde, { ...s.hasta, ...(s.desde.z ? { z: s.desde.z } : {}) }],
+    radio: s.puntos ? 0 : s.ancho,
     ...("cuerpo" in s && s.cuerpo && (s.cuerpo === nara.nombre || s.cuerpo === obj) ? {} : { externa: true as const }),
   }));
   const marcadas = (c.mapa?.elementos ?? [])
