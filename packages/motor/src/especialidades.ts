@@ -131,7 +131,7 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   // Kikaichū No Gekido: las técnicas con enjambres ganan daño (por enjambre: el narrador suma los demás).
   ABUR101E: { alLanzar: { cond: { ids: ["ABUR001R", "ABUR002R", "ABUR003R"] }, añade: "[MCCKx1] de Daño" } },
   // Chō Nikudan Sensha: +1 de daño por punto de Velocidad.
-  AKIM202E: { alLanzar: { cond: { ids: ["AKIM002R"] }, dañoPorVelocidad: true } },
+  AKIM202E: { alLanzar: { cond: { ids: ["AKIM002R"], efecto: "dano" }, dañoPorVelocidad: true } },
   // Garōga Kaidō: el Tsūga suma la Fuerza del usuario.
   INUZ302E: { alLanzar: { cond: { ids: ["INUZ003R"] }, añade: "[FUE/2] de Daño" } },
   // Hien No Tsubame: su Ráfaga gana Empuje.

@@ -237,6 +237,9 @@ function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
   return uno !== null && turnoPorUnidad(t.datos.coste.texto) && typeof cantidad === 'number' ? uno * cantidad : uno;
 }
 
+/** La Gordura invertida suma a la Resistencia si la técnica defiende (Baika) y, si no, al Daño. */
+const tipoDeGordura = (efectos: EfectoCalculado[]) => (valorEfecto(efectos, /^de resistencia$/) && !valorEfecto(efectos, /^de dano$/) ? 'de Resistencia' : 'de Daño');
+
 /** Daño que suman las mejoras elegidas (sin armas ni Gordura): con varios golpes, solo va en uno. */
 function dañoDeMejoras(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos'] }, atr: Atr, mejoras: number): number {
   if (!mejoras) return 0;
@@ -891,8 +894,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (tope && n > tope) throw new ErrorHerramienta(`Esa técnica admite como mucho ${tope} de Gordura.`);
         const mal = gastarRecurso(yo!, 'Gordura', n);
         if (mal) throw new ErrorHerramienta(mal);
-        uso.efectos = [...uso.efectos, { valor: n, tipo: 'de Daño' }];
-        notaCantidad = `${n} de Gordura invertida: +${n} de Daño (le quedan ${gordura.valor})`;
+        uso.efectos = [...uso.efectos, { valor: n, tipo: tipoDeGordura(uso.efectos) }];
+        notaCantidad = `${n} de Gordura invertida: +${n} ${tipoDeGordura(uso.efectos)} (le quedan ${gordura.valor})`;
       } else if (modo === 'activar') {
         // Kamizuru: solo manda los enjambres que le quedan vivos (Ivan, 17-12-2026).
         const vivos = unidadesU === 'enjambre' ? yo?.recursos?.Enjambres : undefined;
@@ -1127,8 +1130,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (topeG && n > topeG) throw new ErrorHerramienta(`Esa técnica admite como mucho ${topeG} de Gordura.`);
         const malG = gastarRecurso(p!, 'Gordura', n);
         if (malG) throw new ErrorHerramienta(malG);
-        uso.efectos = [...uso.efectos, { valor: n, tipo: 'de Daño' }];
-        notaCantidadN = `${n} de Gordura invertida: +${n} de Daño (le quedan ${gordN.valor})`;
+        uso.efectos = [...uso.efectos, { valor: n, tipo: tipoDeGordura(uso.efectos) }];
+        notaCantidadN = `${n} de Gordura invertida: +${n} ${tipoDeGordura(uso.efectos)} (le quedan ${gordN.valor})`;
       } else {
         const hidN = combate && unidadesN === 'punto de hidratacion' ? p?.recursos?.Hidratación : undefined;
         const vivosN = combate && unidadesN === 'enjambre' ? p?.recursos?.Enjambres : undefined;

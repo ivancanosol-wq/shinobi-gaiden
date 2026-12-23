@@ -102,6 +102,13 @@ function elementoDeTecnica(tecnica: Tecnica, naturaleza: string, documento: stri
   return jutsu ? elementoPropio(tipo ?? '', jutsu.nombre) : null;
 }
 
+/**
+ * Nikudan Sensha (AKIM002R): «[CCKx1] de Resistencia/Daño» son sus dos partes, y se dice cuál en
+ * «variante»: en el Baika es Resistencia y al rodar, Daño. Las mejoras siguen a la que se use (patrón 16).
+ */
+const NIKUDAN = 'AKIM002R';
+const dosFormas = (efecto: string): string => efecto.replace(/(\[[^\]]+\]) de Resistencia\/Daño/, '$1 de Daño en modo Nikudan Sensha - $1 de Resistencia en modo Baika');
+
 /** `npc`: también vale una técnica de tecnicas-npc.md, que el PJ no puede usar (normas 17). */
 export async function tecnicaParaUso(rutaDocs: string, id: string, npc = false): Promise<TecnicaParaUso | { motivo: string }> {
   const clave = id.trim().toUpperCase();
@@ -126,7 +133,8 @@ export async function tecnicaParaUso(rutaDocs: string, id: string, npc = false):
   const elemento = elementoDeTecnica(tecnica, datos.naturaleza, documento, rama, tecnica.documento === DOC_NPC ? await tecnicasSoloNPC(rutaDocs) : todas);
   // Invocaciones con el daño en su propia línea («Daño: [CCKx1]»), sin mantenimiento.
   const suyo = op.efecto && FORMAS_DEL_TEXTO[clave] ? `${op.efecto} - ${FORMAS_DEL_TEXTO[clave]}` : op.efecto;
-  const efecto = suyo || (datos.coste.porTurno === null || DAÑO_DE_MANTENIDA.includes(clave) ? efectoDeLineaDeDaño(tecnica.texto) : '');
+  const leido = suyo || (datos.coste.porTurno === null || DAÑO_DE_MANTENIDA.includes(clave) ? efectoDeLineaDeDaño(tecnica.texto) : '');
+  const efecto = clave === NIKUDAN ? dosFormas(leido) : leido;
   return { tecnica, datos, efecto, elemento, documento, arbolAcademia, rama, mejorasRama, ...(op.efectoSexo ? { efectoSexo: op.efectoSexo } : {}) };
 }
 
