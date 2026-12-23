@@ -695,7 +695,6 @@ function resolverConReaccion(
   if (p && defensa !== "fuera_de_alcance" && porElAgua(c, p).includes(o)) {
     const antes = enSuCamino(c, p)[0];
     if (antes) return { motivo: `${p.tecnica.nombre} llega antes a ${antes.nombre}: resuélvelo primero contra ${antes.nombre}, con su reacción; después, lo que corra por el agua.` };
-    if (o === a && defensa !== "ninguna") return { motivo: `${a.nombre} está en el agua que electrifica: su propia descarga la recibe con «ninguna».` };
     const entera = p.tecnica;
     const llega = entera.tiro?.cono ? parteDelCono(entera, 1) : entera;
     p.tecnica = descargaDe(llega);

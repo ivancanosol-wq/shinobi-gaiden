@@ -9,8 +9,8 @@
  *   al que se apuntó, al final de su trayectoria, o en el agua que pilla su área.
  * - La zona es toda esa agua (y la que está pegada a ella), y nada más que el agua. Con el campo
  *   inundado, el campo entero. Ni la lluvia ni el suelo mojado cuentan.
- * - Pilla a todo el que la toque, sea del bando que sea y también a quien la lanza (decisión de
- *   Claude): no a quien vuela ni a quien está encima de algo. Cada uno reacciona con sus defensas
+ * - Pilla a todo el que la toque, también a los aliados (decisión de Claude); nunca a quien
+ *   la lanza (Ivan, 23-12-2026), ni a quien vuela o está encima de algo. Cada uno reacciona con sus defensas
  *   de siempre. Quien entre antes de cerrar el turno también la recibe; quien haya salido, no.
  * - Si un choque, un reflejo o un muro la paran antes, no llega al agua.
  */
@@ -110,7 +110,6 @@ export function aguaElectrica(c: Combate, x: Pendiente): { campo: boolean; aguas
 function deLleno(c: Combate, x: Pendiente, o: Participante): boolean {
   const a = buscarParticipante(c, x.atacante)!;
   const t = x.tecnica;
-  if (o === a) return false;
   if (t.tiro) return enSuCamino(c, x).includes(o);
   if (t.forma || radioDeArea(t) > 0) return !fueraDelArea(c, a, o, t, x.resueltoContra);
   return !x.resueltoContra.length && (objetivoDe(c, a, []) ?? o) === o;
@@ -121,7 +120,7 @@ export function porElAgua(c: Combate, x: Pendiente): Participante[] {
   const zona = aguaElectrica(c, x);
   if (!zona) return [];
   return c.participantes.filter(
-    (p) => p.pos && !p.escapado && !estaInconsciente(p) && !enVuelo(p) && !x.resueltoContra.includes(p.nombre) && !(p.pos.z ?? 0) && ((zona.campo && !enCueva(c, p.pos)) || zona.aguas.some((e) => dentroDe(p.pos!, e))) && !deLleno(c, x, p),
+    (p) => p.pos && p.nombre !== x.atacante && !p.escapado && !estaInconsciente(p) && !enVuelo(p) && !x.resueltoContra.includes(p.nombre) && !(p.pos.z ?? 0) && ((zona.campo && !enCueva(c, p.pos)) || zona.aguas.some((e) => dentroDe(p.pos!, e))) && !deLleno(c, x, p),
   );
 }
 

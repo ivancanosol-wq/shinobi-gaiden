@@ -119,15 +119,14 @@ describe("Raiton en el agua", () => {
     expect(faltaPorResolver(c)).toContain("contra Mei");
   });
 
-  it("quien la lanza también la recibe si está en el agua, sin defenderse", () => {
+  it("a quien la lanza no le afecta nunca, aunque esté en el agua (Ivan, 23-12-2026)", () => {
     const { c, lanzar, de } = preparar([RIO], { Kaito: [-15, 20] });
-    lanzar("Kaito", tec());
+    const x = lanzar("Kaito", tec());
     bien(resolverAtaque(c, "Kaito", "Ren", "ninguna"));
-    expect(faltaPorResolver(c)).toContain("Kaito");
-    expect(resolverAtaque(c, "Kaito", "Kaito", "esquiva")).toHaveProperty("motivo");
-    const vida = de("Kaito").vida;
-    bien(resolverAtaque(c, "Kaito", "Kaito", "ninguna"));
-    expect(de("Kaito").vida).toBeLessThan(vida);
+    expect(porElAgua(c, x).map((p) => p.nombre)).toEqual(["Goro"]);
+    bien(resolverAtaque(c, "Kaito", "Goro", "ninguna"));
+    expect(faltaPorResolver(c)).toBeNull();
+    expect(de("Kaito").vida).toBe(de("Kaito").vidaMax);
   });
 
   it("un choque que la para no deja que llegue al agua", () => {
@@ -152,6 +151,6 @@ describe("Raiton en el agua", () => {
     c.inundado = 1;
     const x = lanzar("Kaito", tec());
     bien(resolverAtaque(c, "Kaito", "Ren", "ninguna"));
-    expect(porElAgua(c, x).map((p) => p.nombre)).toEqual(["Kaito", "Goro", "Mei"]);
+    expect(porElAgua(c, x).map((p) => p.nombre)).toEqual(["Goro", "Mei"]);
   });
 });
