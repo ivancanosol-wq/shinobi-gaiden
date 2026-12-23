@@ -20,6 +20,7 @@ import type {
   EstadoTienda,
   FichaPJ,
   InfoClave,
+  JugadorAdmin,
   MensajeChat,
   ModoChat,
   OpcionesReparto,
@@ -204,6 +205,21 @@ export function useNormas() {
 /** Clave de Anthropic del jugador y lo que lleva gastado (Ajustes). */
 export function useClave() {
   return useQuery({ queryKey: claves.clave, queryFn: () => api<InfoClave>('/jugador/clave') });
+}
+
+/** Jugadores y su saldo (solo administradores). */
+export function useJugadoresAdmin(activo: boolean) {
+  return useQuery({ queryKey: ['admin', 'jugadores'], queryFn: () => api<JugadorAdmin[]>('/admin/jugadores'), enabled: activo });
+}
+
+/** Recarga (o quita, en negativo) saldo a un jugador por su código. */
+export function useRecargarSaldo() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { codigo: string; dolares: number }) =>
+      api<{ codigo: string; nombrePJ: string | null; saldoDolares: number }>('/admin/saldo', { method: 'POST', body: JSON.stringify(p) }),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['admin', 'jugadores'] }),
+  });
 }
 
 /** Guarda (o borra, con null) la clave. El backend la comprueba con Anthropic y la cifra. */

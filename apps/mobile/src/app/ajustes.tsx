@@ -7,6 +7,8 @@ import { useBorrarPersonaje, useClave, useEstadoPartida, useGuardarClave } from 
 import { AjustePantalla } from '@/components/ajuste-pantalla';
 import { Boton } from '@/components/boton';
 import { FormularioClave } from '@/components/formulario-clave';
+import { PanelAdmin } from '@/components/panel-admin';
+import { SaldoJugador, formatoDolares } from '@/components/saldo-jugador';
 import { Panel, TituloSeccion } from '@/components/panel';
 import { SelectorTema } from '@/components/selector-tema';
 import { useTema } from '@/components/tema';
@@ -31,10 +33,14 @@ export default function Ajustes() {
 
   return (
     <ScrollView contentContainerStyle={styles.contenedor} keyboardShouldPersistTaps="handled">
+      {info.saldoDolares !== null ? <SaldoJugador info={info} /> : null}
+
+      {info.administrador ? <PanelAdmin /> : null}
+
       <Panel titulo="Gasto">
         <Text style={texto.suave}>Gastado en Claude (aproximado)</Text>
         <Text style={texto.titulo}>{formatoDolares(info.gastoDolares)}</Text>
-        <Text style={texto.suave}>La cifra exacta está en la consola de Anthropic.</Text>
+        <Text style={texto.suave}>{info.claveFinal ? 'La cifra exacta está en la consola de Anthropic.' : 'Lo que llevas jugado desde el principio.'}</Text>
       </Panel>
 
       <SelectorTema />
@@ -65,7 +71,7 @@ export default function Ajustes() {
 
       <Panel titulo="Clave de Anthropic">
         <Text style={texto.cuerpo}>
-          {info.claveFinal ? `Guardada, termina en …${info.claveFinal}` : info.tieneClave ? 'Usas la clave de pruebas.' : 'No tienes clave.'}
+          {info.claveFinal ? `Guardada, termina en …${info.claveFinal}` : info.saldoDolares !== null ? 'No tienes clave propia: juegas con tu saldo.' : info.tieneClave ? 'Usas la clave de pruebas.' : 'No tienes clave.'}
         </Text>
         {info.claveFinal ? (
           <Boton
@@ -81,10 +87,6 @@ export default function Ajustes() {
       <FormularioClave />
     </ScrollView>
   );
-}
-
-function formatoDolares(valor: number): string {
-  return `${valor.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: valor < 1 ? 3 : 2 })} $`;
 }
 
 const styles = StyleSheet.create({

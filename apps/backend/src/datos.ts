@@ -46,7 +46,14 @@ export interface Datos {
   borrarClave(jugadorId: string): Promise<void>;
   /** Borrar personaje: la partida en curso pasa a terminada y la próxima vez se crea otra. */
   terminarPartida(jugadorId: string): Promise<void>;
+  /** Suma al gasto y, si juega sin clave propia, lo descuenta de su saldo. */
   sumarGasto(jugadorId: string, micro: number): Promise<void>;
+  /** Crea la fila del jugador si no existe (para que se le pueda recargar saldo). */
+  asegurarJugador(jugadorId: string): Promise<void>;
+  /** Todos los jugadores, para recargar saldo (solo administradores). */
+  listaJugadores(): Promise<ResumenJugador[]>;
+  /** Suma (o resta) saldo; devuelve el nuevo, en millonésimas. */
+  recargarSaldo(jugadorId: string, micro: number): Promise<number>;
   /** Recompensa off-rol: el jugador ha llevado un PJ a nivel 10 (se queda para siempre). */
   desbloquearTemaLibre(jugadorId: string): Promise<void>;
 }
@@ -58,6 +65,17 @@ export interface DatosJugador {
   gastoMicro: number;
   /** Ha llevado alguna vez un PJ a nivel 10: puede elegir el tema de la app. */
   temaLibre: boolean;
+  /** Saldo para la clave del servidor, en millonésimas de dólar. */
+  saldoMicro: number;
+}
+
+export interface ResumenJugador {
+  id: string;
+  clavePropia: boolean;
+  gastoMicro: number;
+  saldoMicro: number;
+  /** El PJ de su partida viva, si tiene. */
+  nombrePJ: string | null;
 }
 
 /** Ficha nueva de nivel 1, rango Academia y 0 EXP (normas 5.3). */
@@ -186,7 +204,7 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
     async jugador(jugadorId) {
       const j = await prisma.jugador.findUnique({ where: { id: jugadorId } });
       return j
-        ? { claveCifrada: j.claveCifrada, claveFinal: j.claveFinal, gastoMicro: Number(j.gastoMicro), temaLibre: j.temaLibre }
+        ? { claveCifrada: j.claveCifrada, claveFinal: j.claveFinal, gastoMicro: Number(j.gastoMicro), temaLibre: j.temaLibre, saldoMicro: Number(j.saldoMicro) }
         : null;
     },
 
@@ -221,6 +239,33 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
         create: { id: jugadorId, gastoMicro: BigInt(micro) },
         update: { gastoMicro: { increment: BigInt(micro) } },
       });
+      // Sin clave propia juega con la del servidor: se le descuenta del saldo (puede quedar
+      // un poco por debajo de 0 en el último turno; el siguiente ya no se deja empezar).
+      await prisma.jugador.updateMany({ where: { id: jugadorId, claveCifrada: null }, data: { saldoMicro: { decrement: BigInt(micro) } } });
+    },
+
+    async asegurarJugador(jugadorId) {
+      await prisma.jugador.upsert({ where: { id: jugadorId }, create: { id: jugadorId }, update: {} });
+    },
+
+    async listaJugadores() {
+      const jugadores = await prisma.jugador.findMany({ orderBy: { creadoEn: 'asc' } });
+      const partidas = await prisma.partida.findMany({
+        where: { jugadorId: { in: jugadores.map((j) => j.id) }, terminada: false },
+        select: { jugadorId: true, ficha: { select: { nombre: true } } },
+      });
+      return jugadores.map((j) => ({
+        id: j.id,
+        clavePropia: Boolean(j.claveCifrada),
+        gastoMicro: Number(j.gastoMicro),
+        saldoMicro: Number(j.saldoMicro),
+        nombrePJ: partidas.find((p) => p.jugadorId === j.id)?.ficha?.nombre ?? null,
+      }));
+    },
+
+    async recargarSaldo(jugadorId, micro) {
+      const j = await prisma.jugador.update({ where: { id: jugadorId }, data: { saldoMicro: { increment: BigInt(micro) } } });
+      return Number(j.saldoMicro);
     },
 
     cerrar: () => prisma.$disconnect(),

@@ -104,8 +104,14 @@ necesita; usa caché de prompt para la parte fija (normas y técnicas).
 - `GET /tecnicas` → `{ categorias }` y `GET /tecnicas/:documento?parte=` → `DocumentoTecnicas` (`src/tecnicas.ts`): Lista de técnicas (app.md 8) leída de los docs de técnicas, sin `tecnicas-npc.md`. La app la enseña en `tecnicas.tsx` (pestañas «Mis técnicas» y «Catálogo»), `tecnicas-lista.tsx` y `tecnicas-documento.tsx`; es solo consulta.
 - `GET|PUT|DELETE /jugador/clave` (`PUT { clave }`) → `InfoClave`. Sin clave
   propia, `POST /chat` devuelve 402 y `EstadoPartida.tieneClave` es false (la
-  app lleva a `/clave`). Clave cifrada con `CLAVE_CIFRADO`; la del servidor
-  solo para los ids de `CLAVE_SERVIDOR_PARA`.
+  app lleva a `/clave`). Clave cifrada con `CLAVE_CIFRADO`. Saldo por jugador (decisión del
+  usuario, 23-12-2026: Ivan paga la API y cobra aparte a sus amigos): con `ANTHROPIC_API_KEY` en
+  el servidor, quien no tiene clave propia juega con ella mientras `Jugador.saldoMicro` > 0 (cada
+  gasto lo descuenta en `sumarGasto`; sin saldo, 402 «sin saldo»); los ids de
+  `CLAVE_SERVIDOR_PARA`, sin tope. `InfoClave` lleva `saldoDolares`, `hayClaveServidor`, `codigo`
+  (8 primeros caracteres del id, para pedir la recarga) y `administrador`. Los ids de
+  `ADMINISTRADORES` recargan en Ajustes (`components/panel-admin.tsx`): `GET /admin/jugadores` y
+  `POST /admin/saldo { codigo, dolares }` (negativo para quitar, máximo 200).
 - `EstadoPartida` lleva también `aldea`, `renegado` (normas 9.3, de `datos.renegado` de la ficha) y `temaLibre` (recompensa off-rol: un PJ llegó a nivel 10; columna `Jugador.temaLibre`, se conserva aunque el PJ muera).
 - `DELETE /partida` → `EstadoPartida`: borrar personaje (Ajustes). La partida pasa a `terminada` (no se borra de la base de datos) y la siguiente vez empieza la creación.
 - `POST /chat/SESION/iniciar` → `{ mensajes, estado }`: si no hay misión en curso, el narrador abre la escena sin que el jugador escriba (la app lo llama al entrar en Sesión). Narrador: `chat.ts` (peticionSesion, Opus 5.5 por decisión del usuario, 04-12-2026), `prompts.ts` (sistemaSesion), `herramientas/sesion.ts` (tirar_dado, cambiar_vida_chakra, empezar/terminar_mision, cambiar_rango_mision, guardar_npc, cambiar_bingo, consultar_npc, muerte_del_pj, cambiar_inventario: gastar/perder/recibir con `packages/motor/src/inventario.ts`, decisión del usuario 12-12-2026), `datos-sesion.ts`.

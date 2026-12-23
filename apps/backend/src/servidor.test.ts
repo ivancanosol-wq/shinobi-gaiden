@@ -115,6 +115,8 @@ describe('servidor', () => {
   let token: string;
   let tokenAjeno: string;
   let servidor: ReturnType<typeof construirServidor>;
+  let depsBase: Parameters<typeof construirServidor>[0];
+  let firmarComo: (sub: string) => Promise<string>;
   const partidas = new Map<string, PartidaCargada>();
 
   const guardados = new Map<string, MensajeChat[]>();
@@ -145,7 +147,7 @@ describe('servidor', () => {
       return jugadores.get(id) ?? null;
     },
     async guardarClave(id, claveCifrada, claveFinal) {
-      jugadores.set(id, { gastoMicro: 0, temaLibre: false, ...jugadores.get(id), claveCifrada, claveFinal });
+      jugadores.set(id, { gastoMicro: 0, temaLibre: false, saldoMicro: 0, ...jugadores.get(id), claveCifrada, claveFinal });
     },
     async borrarClave(id) {
       const j = jugadores.get(id);
@@ -155,12 +157,23 @@ describe('servidor', () => {
       partidas.delete(jugadorId);
     },
     async desbloquearTemaLibre(id) {
-      const j = jugadores.get(id) ?? { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false };
+      const j = jugadores.get(id) ?? { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false, saldoMicro: 0 };
       jugadores.set(id, { ...j, temaLibre: true });
     },
     async sumarGasto(id, micro) {
-      const j = jugadores.get(id) ?? { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false };
-      jugadores.set(id, { ...j, gastoMicro: j.gastoMicro + micro });
+      const j = jugadores.get(id) ?? { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false, saldoMicro: 0 };
+      jugadores.set(id, { ...j, gastoMicro: j.gastoMicro + micro, saldoMicro: j.claveCifrada ? j.saldoMicro : j.saldoMicro - micro });
+    },
+    async asegurarJugador(id) {
+      if (!jugadores.has(id)) jugadores.set(id, { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false, saldoMicro: 0 });
+    },
+    async listaJugadores() {
+      return [...jugadores].map(([id, j]) => ({ id, clavePropia: Boolean(j.claveCifrada), gastoMicro: j.gastoMicro, saldoMicro: j.saldoMicro, nombrePJ: partidas.get(id)?.ficha?.nombre ?? null }));
+    },
+    async recargarSaldo(id, micro) {
+      const j = jugadores.get(id)!;
+      jugadores.set(id, { ...j, saldoMicro: j.saldoMicro + micro });
+      return j.saldoMicro + micro;
     },
     async guardarBorrador(partidaId, borrador) {
       [...partidas.values()].find((x) => x.id === partidaId)!.borradorCreacion = borrador;
@@ -206,10 +219,11 @@ describe('servidor', () => {
     const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), alg: 'EdDSA' }] });
     const firmar = (clave: CryptoKey, sub: string) =>
       new SignJWT({}).setProtectedHeader({ alg: 'EdDSA' }).setSubject(sub).setExpirationTime('5m').sign(clave);
+    firmarComo = (sub: string) => firmar(privateKey, sub);
     token = await firmar(privateKey, 'jugador-1');
     tokenAjeno = await firmar(ajeno.privateKey, 'intruso');
 
-    servidor = construirServidor({
+    depsBase = {
       rutaDocs,
       datos,
       esperaTurnoMs: 30,
@@ -285,7 +299,8 @@ describe('servidor', () => {
       comprobarClave: async (clave) => (clave === CLAVE_BUENA ? 'ok' : 'no_valida'),
       claveMaestra: Buffer.alloc(32, 7).toString('base64'),
       verificarToken: async (t) => (await jwtVerify(t, jwks)).payload.sub!,
-    });
+    };
+    servidor = construirServidor(depsBase);
   });
 
   const pedir = (url: string, t?: string, metodo: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET', cuerpo?: object) =>
@@ -356,6 +371,33 @@ describe('servidor', () => {
     expect(r.json().motivo).toContain('clave de Anthropic');
   });
 
+  it('saldo por jugador con la clave del servidor (Ivan, 23-12-2026)', async () => {
+    const conSaldo = construirServidor({ ...depsBase, claveServidor: { clave: 'sk-ant-servidor', jugadores: [] }, administradores: ['admin-1'] });
+    const ir = (url: string, t: string, metodo: 'GET' | 'POST' = 'GET', cuerpo?: object) =>
+      conSaldo.inject({ method: metodo, url, headers: { authorization: `Bearer ${t}` }, ...(cuerpo ? { payload: cuerpo } : {}) });
+    const amigo = await firmarComo('amigo-9f3a2b1c');
+    const admin = await firmarComo('admin-1');
+    // Sin saldo: no juega, y el mensaje habla del saldo.
+    const info = (await ir('/jugador/clave', amigo)).json();
+    expect(info).toMatchObject({ tieneClave: false, saldoDolares: 0, hayClaveServidor: true, codigo: 'AMIGO9F3', administrador: false });
+    const sin = await ir('/chat/NORMAS/mensajes', amigo, 'POST', { contenido: 'Hola' });
+    expect(sin.statusCode).toBe(402);
+    expect(sin.json().motivo).toContain('saldo');
+    // Solo un administrador recarga.
+    expect((await ir('/admin/jugadores', amigo)).statusCode).toBe(403);
+    expect((await ir('/admin/saldo', amigo, 'POST', { codigo: 'AMIGO9F3', dolares: 5 })).statusCode).toBe(403);
+    expect((await ir('/admin/saldo', admin, 'POST', { codigo: 'NOEXISTE', dolares: 5 })).statusCode).toBe(404);
+    expect((await ir('/admin/saldo', admin, 'POST', { codigo: 'amigo9f3', dolares: 0 })).statusCode).toBe(400);
+    expect((await ir('/admin/saldo', admin, 'POST', { codigo: 'amigo9f3', dolares: 5 })).json()).toMatchObject({ saldoDolares: 5 });
+    expect((await ir('/admin/jugadores', admin)).json()).toContainEqual(expect.objectContaining({ codigo: 'AMIGO9F3', saldoDolares: 5 }));
+    // Con saldo juega con la clave del servidor, y el gasto se descuenta.
+    expect((await ir('/jugador/clave', amigo)).json()).toMatchObject({ tieneClave: true, saldoDolares: 5 });
+    clavesUsadas.length = 0;
+    expect((await ir('/chat/NORMAS/mensajes', amigo, 'POST', { contenido: 'Hola' })).statusCode).toBe(200);
+    expect(clavesUsadas).toContain('sk-ant-servidor');
+    expect(jugadores.get('amigo-9f3a2b1c')!.saldoMicro).toBeLessThan(5e6);
+  });
+
   it('PUT /jugador/clave: rechaza claves malas y guarda la buena cifrada', async () => {
     expect((await pedir('/jugador/clave', token, 'PUT', { clave: 'hola' })).statusCode).toBe(400);
     const mala = await pedir('/jugador/clave', token, 'PUT', { clave: 'sk-ant-api03-' + 'b'.repeat(40) });
@@ -363,7 +405,7 @@ describe('servidor', () => {
     expect(mala.json().motivo).toContain('no reconoce');
     const r = await pedir('/jugador/clave', token, 'PUT', { clave: CLAVE_BUENA });
     expect(r.statusCode).toBe(200);
-    expect(r.json()).toEqual({ tieneClave: true, claveFinal: 'aaaa', gastoDolares: 0 });
+    expect(r.json()).toMatchObject({ tieneClave: true, claveFinal: 'aaaa', gastoDolares: 0, saldoDolares: null, administrador: false });
     // Se guarda cifrada, nunca en claro.
     expect(jugadores.get('jugador-1')!.claveCifrada).not.toContain('sk-ant');
     expect((await pedir('/partida/estado', token)).json().tieneClave).toBe(true);
