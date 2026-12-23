@@ -7,7 +7,7 @@ import type { MapaPanel } from '@/api/tipos';
 import { apoyoDe, conCupulas, derribable, encimaDe, esHilo, esSello, finalDeRuta, lineasDeCono, partesDeArma, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
 import { Herramienta, HILO } from '@/components/dibujos-objetos';
-import { conVida, Letrero, LuzDe, movimientoDe, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
+import { conVida, Letrero, LuzDe, movimientoDe, Noche, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
 import { Efecto, EstadosDeFicha } from '@/components/mapa-efectos';
 import { estiloTerreno, leyendaDeJutsus, skinMapa } from '@/components/mapa-skin';
 import { useTema } from '@/components/tema';
@@ -259,6 +259,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
           {capa('humo', [velo])}
         </>
       ) : null}
+      {mapa.noche ? <Svg {...lamina}><Noche {...mapa.noche} x={minX} y={Y(maxY)} lado={lado} /></Svg> : null}
       <Svg {...lamina}>
         {(mapa.areas ?? []).map((a, i) => a.hasta ? (
           // Un proyectil: su trayectoria (Ivan, 22-12-2026).
@@ -425,7 +426,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
         : null}
       </View>
       <Text style={[texto.suave, styles.leyenda]}>
-        {mapa.lugar ? `${mapa.lugar} · ` : ''}Cuadrícula de {PASO_REJILLA} m{mapa.sol ? ` · sol al ${mapa.sol}` : ''}
+        {mapa.lugar ? `${mapa.lugar} · ` : ''}Cuadrícula de {PASO_REJILLA} m{mapa.noche ? ' · de noche' : mapa.sol ? ` · sol al ${mapa.sol}` : ''}
         {mapa.trampas.length ? ' · trampas en discontinua' : ''}
         {mapa.areas?.some((a) => !a.hasta && !a.aspecto) ? ' · áreas sombreadas' : ''}
         {deJutsus ? ` · jutsus: ${deJutsus}` : ''}

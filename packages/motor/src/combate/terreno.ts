@@ -26,7 +26,7 @@
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { conPendiente } from "./base.js";
 import { objetivoDe, perderVida, radioDeArea, type ResultadoAtaque } from "./ataque.js";
-import { dañoDe, resistenciaDe } from "./medidores.js";
+import { cambiaLaLuz, dañoDe, resistenciaDe } from "./medidores.js";
 import { ALCANCE_CUERPO, dentroDe, distanciaEntre, distanciaPlana, empujar, miraA, motivoNoSeMueve, noLlega, obstaculoEntre, rangoDe, posicionEntre, type ElementoMapa } from "./posiciones.js";
 import { buscarParticipante, dañoSi, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
@@ -194,6 +194,7 @@ export function quitarDelMapa(c: Combate, van: ElementoMapa[]): void {
   const caen = c.participantes.filter((q) => q.pos?.z && van.some((e) => apoyoDe([e.tipo === "cupula" ? { ...e, tipo: "obstaculo" } : e], q.pos!)));
   c.mapa.elementos = c.mapa.elementos.filter((e) => !van.includes(e));
   for (const q of caen) q.pos = encimaDe(c.mapa.elementos, { x: q.pos!.x, y: q.pos!.y });
+  if (van.some((e) => e.aspecto === "fuego")) cambiaLaLuz(c);
 }
 
 // ---- Muros ----
@@ -246,6 +247,7 @@ function levantarMuro(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: 
     return [`${t.nombre}: ${asentarMontaña(c, p, e, d, null).resumen} Mide ${enMetros(ancho)} m de ancho y ${alto} de alto; ${resistencia} de Resistencia`];
   }
   c.mapa.elementos.push(e);
+  if (e.aspecto === "fuego") cambiaLaLuz(c);
   t.enMapa = true;
   return [`${t.nombre}: queda en el mapa, en (${e.x}, ${e.y}), ${enMetros(ancho)} m de ancho y ${alto} de alto, ${resistencia} de Resistencia${d.turnos ? `, ${d.turnos} turno${d.turnos > 1 ? "s" : ""}` : ""} (nombre: «${e.nombre}»)`];
 }
@@ -284,6 +286,7 @@ function levantarCupula(c: Combate, p: Participante, t: TecnicaLanzada, mantiene
     jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}), tras: c.ultimoAtaque ?? 0, ...(d.encierra ? { encierra: true as const } : {}) },
   };
   c.mapa.elementos.push(e);
+  if (e.aspecto === "fuego") cambiaLaLuz(c);
   t.enMapa = true;
   return [...notas, describirCupula(c, e)];
 }
@@ -623,6 +626,7 @@ export function marcarTerreno(c: Combate, atq: Participante, t: TecnicaLanzada, 
 function incendiar(c: Combate, atq: Participante, t: TecnicaLanzada, centro: Punto, radio: number): string | null {
   const quemadura = t.efectos.filter((e) => e.valor !== null && /\bquemadura\b/.test(normal(e.tipo))).reduce((s, e) => s + e.valor!, 0) || formulaDe(atq, "MCCKx1");
   c.zonas = [...(c.zonas ?? []).filter((z) => !(z.de === atq.nombre && z.tecnica === t.nombre)), { de: atq.nombre, tecnica: t.nombre, quemadura, turnos: TURNOS_INCENDIO, sitios: [{ x: redondo(centro.x), y: redondo(centro.y), radio }] }];
+  cambiaLaLuz(c);
   return `El terreno arde en ${radio} m alrededor de (${redondo(centro.x)}, ${redondo(centro.y)}) durante ${TURNOS_INCENDIO} turnos: ${quemadura} de Lesión por Quemadura a quien siga dentro al cerrar cada turno.`;
 }
 
