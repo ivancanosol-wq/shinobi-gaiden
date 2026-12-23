@@ -12,8 +12,8 @@ const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
 
 const datos = () => ({
   arboles: [
-    { arbol: 'Taijutsu', documento: 'tecnicas-academia', ramas: [{ rama: 1, nivel: 1, mejoras: [{ indice: 0, nombre: 'a' }, { indice: 1, nombre: 'b' }] }], especialidades: [] },
-    { arbol: 'Clan Nara', documento: 'clan-konoha-nara', ramas: [{ rama: 1, nivel: 0, mejoras: [] }], especialidades: [] },
+    { arbol: 'Taijutsu', documento: 'tecnicas-academia', ramas: [{ rama: 1, nivel: 2, mejoras: [{ indice: 0, nombre: 'a' }, { indice: 1, nombre: 'b' }] }], especialidades: [] },
+    { arbol: 'Clan Nara', documento: 'clan-konoha-nara', ramas: [{ rama: 1, nivel: 1, mejoras: [] }], especialidades: [] },
   ],
   elementos: [],
   tecnicasAldea: [],
@@ -63,7 +63,7 @@ describe('misión de aprendizaje en el backend (normas 10, 11 y 12)', () => {
   it('elementos de cada clan (Ivan, 22-12-2026)', async () => {
     const de = async (clan: string, aldea: string, d: object, documento = '') => {
       const base = datos();
-      if (documento) base.arboles[1] = { arbol: `Clan ${clan}`, documento, ramas: [{ rama: 1, nivel: 0, mejoras: [] }], especialidades: [] };
+      if (documento) base.arboles[1] = { arbol: `Clan ${clan}`, documento, ramas: [{ rama: 1, nivel: 1, mejoras: [] }], especialidades: [] };
       return entradaAprendizaje({ ...ficha, clan, aldea, datos: { ...base, ...d } }, [], rutaDocs);
     };
     // Jiki: el elegido y luego, sin tirada, el otro.
@@ -80,19 +80,20 @@ describe('misión de aprendizaje en el backend (normas 10, 11 y 12)', () => {
   });
 
   it('nivel de rama: pide las mejoras y las guarda con su nombre', async () => {
-    const f = { ...ficha, exp: 300 }; // nivel 3: rama hasta nivel 1
+    const f = { ...ficha, exp: 300 };
     const e = await entradaAprendizaje(f, [], rutaDocs);
-    expect(comprobarObjetivo(e, { tipo: 'nivel', documento: 'tecnicas-academia', arbol: 'Taijutsu', rama: 1, mejoras: [2, 3] })).toHaveProperty('motivo');
+    expect(comprobarObjetivo(e, { tipo: 'nivel', documento: 'tecnicas-academia', arbol: 'Taijutsu', rama: 1, mejoras: [2, 3] })).toHaveProperty('motivo'); // falta la especialidad
     const f5 = { ...ficha, exp: 1000 };
     const e5 = await entradaAprendizaje(f5, [], rutaDocs);
-    expect(comprobarObjetivo(e5, { tipo: 'nivel', documento: 'tecnicas-academia', arbol: 'Taijutsu', rama: 1, mejoras: [2] })).toHaveProperty('motivo');
-    const op = comprobarObjetivo(e5, { tipo: 'nivel', documento: 'tecnicas-academia', arbol: 'Taijutsu', rama: 1, mejoras: [2, 3] });
+    expect(comprobarObjetivo(e5, { tipo: 'nivel', documento: 'tecnicas-academia', arbol: 'Taijutsu', rama: 1, mejoras: [2], especialidad: 'Kensei No Mōi' })).toHaveProperty('motivo');
+    const op = comprobarObjetivo(e5, { tipo: 'nivel', documento: 'tecnicas-academia', arbol: 'Taijutsu', rama: 1, mejoras: [2, 3], especialidad: 'Kensei No Mōi' });
     if ('motivo' in op) throw new Error(op.motivo);
     const d = await datosTrasAprender(f5.datos, op.objetivo, rutaDocs);
     const rama = (d.arboles as { ramas: { nivel: number; mejoras: { indice: number; nombre: string }[] }[] }[])[0]!.ramas[0]!;
-    expect(rama.nivel).toBe(2);
+    expect(rama.nivel).toBe(3);
     expect(rama.mejoras.map((m) => m.indice)).toEqual([0, 1, 2, 3]);
     expect(rama.mejoras[2]!.nombre).not.toBe('');
+    expect((d.arboles as { especialidades: string[] }[])[0]!.especialidades).toEqual(['Kensei No Mōi']);
   });
 
   it('terminar_mision de aprendizaje: media EXP, sin Ryos, contador a 0 y lo aprendido en la ficha', async () => {
@@ -155,7 +156,7 @@ describe('técnicas de invocación y Senjutsu en usar_tecnica (normas 10.1 y 11)
     const d = {
       arboles: [
         { arbol: 'Gama', documento: 'tecnicas-invocaciones', ramas: [{ rama: 1, nivel: 1, mejoras: [{ indice: 0, nombre: '' }] }] },
-        { arbol: 'Senjutsu (Gama)', documento: 'tecnicas-senjutsu', ramas: [{ rama: 3, nivel: 0, mejoras: [] }] },
+        { arbol: 'Senjutsu (Gama)', documento: 'tecnicas-senjutsu', ramas: [{ rama: 3, nivel: 1, mejoras: [] }] },
       ],
     };
     const comprobar = async (id: string, mejoras: number[] = []) => {

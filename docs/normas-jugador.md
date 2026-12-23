@@ -324,8 +324,8 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 
 - Nivel máximo: **20**.
 - Cada atributo empieza en **1**. En el nivel 1 repartes **14 puntos de atributos** y cada nivel siguiente da **15** (303 en total al nivel 20, con la base), sin mínimo obligatorio en ninguno.
-- Cada nivel da además **1 punto de cuerpo** (Salud, Velocidad, Tenketsu o Sigilo; el del nivel 1 se reparte al crear la ficha) y **+1 nivel gratis en una rama que el PJ ya tenga** (2 mejoras de las 6 de esa rama), respetando el tope de la sección 10. El nivel gratis no da árboles ni ramas nuevas: esos se consiguen con misiones de aprendizaje (sección 11). El primer nivel gratis llega al subir al nivel 2.
-- Cada nivel da también **1 mejora suelta**: una mejora más de una rama que el PJ ya tenga, sin subir su nivel. Llega desde el nivel 2, como el nivel gratis. Una rama no pasa nunca de sus 6 mejoras: si al subirla de nivel le quedan menos de 2 libres, se eligen solo las que queden.
+- Cada nivel da además **1 punto de cuerpo** (Salud, Velocidad, Tenketsu o Sigilo; el del nivel 1 se reparte al crear la ficha) y **+1 nivel gratis en una rama que el PJ ya tenga** (2 mejoras y 1 especialidad de esa rama; sección 10), hasta el máximo de 3 niveles por rama. El nivel gratis no da árboles ni ramas nuevas: esos se consiguen con misiones de aprendizaje (sección 11). El primer nivel gratis llega al subir al nivel 2.
+- Cada nivel da también **1 mejora suelta**: una mejora más de una rama que el PJ ya tenga, sin subir su nivel. Llega desde el nivel 2, como el nivel gratis. Una rama no pasa nunca de 4 mejoras, así que las sueltas adelantan mejoras: si al subirla de nivel le caben menos de 2, se eligen solo las que quepan. Un nivel o una mejora que ya no cabe en ninguna rama se guarda y no impide seguir jugando.
 
 | Nivel | EXP para subir | EXP acumulada |
 |---|---|---|
@@ -374,7 +374,7 @@ Desde Chūnin hay dos caminos:
 | Academia | Rango inicial de todo personaje (ver 4.1) | Ninguna |
 | Genin | Superar la misión de academia (rango E) | Ninguna |
 | Chūnin | Aprobar el **examen chūnin** (sección 8.4). Para presentarse: ser Genin, nivel 10+ y 4 misiones normales de rango C o superior | +1 Salud, +1 Tenketsu |
-| Tokubetsu Jōnin | Especialista en un campo concreto. Ser Chūnin, nivel 15+ y aprobar el **examen de Tokubetsu Jōnin** (8.4): una misión de rango A+ o superior que demuestre una especialización (infiltración, rastreo, interrogatorio, trampas, medicina, etc.). **Rango final: no se puede ascender desde él.** | Una **especialidad más** en el árbol de su especialización (rompe el máximo de 3) y +1 en dos mejoras de cuerpo a elección |
+| Tokubetsu Jōnin | Especialista en un campo concreto. Ser Chūnin, nivel 15+ y aprobar el **examen de Tokubetsu Jōnin** (8.4): una misión de rango A+ o superior que demuestre una especialización (infiltración, rastreo, interrogatorio, trampas, medicina, etc.). **Rango final: no se puede ascender desde él.** | Una **especialidad más** en el árbol de su especialización (rompe el máximo de 2 por rama) y +1 en dos mejoras de cuerpo a elección |
 | Jōnin | Ser Chūnin, nivel 15+ y aprobar el **examen de Jōnin** (8.4): una misión de rango S que el PJ debe liderar o resolver | +1 Velocidad, +1 Sigilo |
 | ANBU | Ser Jōnin, nivel 15+ y aprobar el **examen de ANBU** (8.4): una misión de infiltración narrada por Claude. Es una unidad de élite. | +1 en cada mejora de cuerpo |
 | Sannin | Ser **ANBU** con el poder de un Kage (nivel 17+) y que quede **libre** uno de los puestos de Sannin de su aldea. **Sin examen:** lo concede Claude por los actos y el poder del PJ. Es un rango **muy raro**: hay **12 Sannin en el mundo**, 2 por aldea y 2 renegados. Un Sannin puede servir a su aldea, viajar libre o ser renegado, pero antes tiene que haber llegado al rango siendo ANBU de una aldea. | +2 en cada mejora de cuerpo |
@@ -491,20 +491,17 @@ Tu rango limita hasta dónde llega tu fama, porque marca el alcance de lo que pu
 > Las técnicas se agrupan en árboles con ramas, y se avanzan con misiones de aprendizaje.
 
 - Un árbol tiene un **jutsu base**, **3 ramas** y, en cada rama, **6 mejoras y 3 especialidades**.
-- Cada rama sube hasta **3 niveles**; cada nivel permite elegir **2 de las 6 mejoras** de esa rama. Las mejoras sueltas de la sección 8.1 permiten tener más antes de llegar a nivel 3.
-- Una rama recién obtenida está **activa a nivel 0**: da su jutsu de rama, sin mejoras. Los niveles 1 a 3 se compran después.
-- Cada **3 niveles acumulados** en el árbol se desbloquea una **especialidad** (máximo 3 por árbol, con 9 niveles en total). Desbloquearla no la da: se aprende con una misión de aprendizaje (sección 11), eligiéndola entre las de una rama activa. Las únicas especialidades gratis son las de la creación (abajo), que se suman a las desbloqueadas sin pasar del máximo de 3 ni del tope por nivel de la tabla.
-- **Cómo se consigue un árbol y se avanza en él:** no se compran. Todo se aprende con **misiones de aprendizaje** (sección 11): una para obtener el árbol (recibes su jutsu base y una rama activa con su jutsu base de rama), y otra por cada rama nueva, por cada nivel de rama y por cada especialidad desbloqueada que quieras comprar. Los niveles gratis que da subir de nivel (sección 8.1) no necesitan misión.
+- Cada rama tiene **3 niveles** como máximo:
+  - **Nivel 1:** da solo su **jutsu de rama**. Es el nivel de una rama recién obtenida.
+  - **Niveles 2 y 3:** cada uno da **2 de las 6 mejoras** y **1 de las 3 especialidades** de esa rama, a elegir.
+  - Una rama completa tiene, por tanto, **4 mejoras y 2 especialidades**; las demás quedan fuera. Las mejoras sueltas de la sección 8.1 cuentan en esas 4.
+- **El nivel del personaje no limita el de las ramas:** se puede llevar una rama a nivel 3 en cuanto se tengan los niveles de rama para hacerlo.
+- **Las especialidades vienen incluidas al subir la rama**, sin otra misión, y son siempre de esa misma rama.
+- **Cómo se consigue un árbol y se avanza en él:** no se compran. Todo se aprende con **misiones de aprendizaje** (sección 11): una para obtener el árbol (recibes su jutsu base y una rama activa con su jutsu base de rama), y otra por cada rama nueva y por cada nivel de rama. Los niveles gratis que da subir de nivel (sección 8.1) no necesitan misión.
 - **Sin límite de árboles ni de técnicas:** el PJ puede aprender todos los que quiera. El ritmo lo marcan las misiones de aprendizaje: una después de cada 3 misiones normales (sección 11).
-- **Lo que tienes desde el principio:** los árboles de Taijutsu, Defensa, Bukijutsu, Resistencia, el de tu clan y el del elemento que elijas (sección 12), cada uno con su jutsu base. En los cuatro de academia conoces además las técnicas de sus tres ramas (sección 13.4), y al crear la ficha eliges en cada uno una rama, que empieza a nivel 1 con 2 de sus 6 mejoras. Además eliges **gratis una especialidad** de una de esas cuatro ramas (con Ninja Prodigio, dos, de árboles distintos; sección 7). En el de clan eliges una rama, que empieza activa a nivel 0, y lo mismo en el de tu elemento. De clan, solo el tuyo, más las ramas de un ojo trasplantado si lo tienes.
-- **Tope según el nivel del personaje:** el nivel del PJ limita hasta dónde puede llegar en cada árbol y en cada técnica. Vale igual para los NPC.
+- **Lo que tienes desde el principio:** los árboles de Taijutsu, Defensa, Bukijutsu, Resistencia, el de tu clan y el del elemento que elijas (sección 12), cada uno con su jutsu base. En los cuatro de academia conoces además las técnicas de sus tres ramas (sección 13.4), y al crear la ficha eliges en cada uno una rama, que empieza a nivel 2 con 2 de sus 6 mejoras. Además eliges **gratis una especialidad** de una de esas cuatro ramas (con Ninja Prodigio, dos, de árboles distintos; sección 7): es la de su nivel 2. En las otras, la especialidad de ese nivel queda pendiente y puedes aprenderla con una misión de aprendizaje. En el de clan eliges una rama, que empieza a nivel 1, y lo mismo en el de tu elemento. De clan, solo el tuyo, más las ramas de un ojo trasplantado si lo tienes.
+- **Tope de nivel de técnica:** el nivel del PJ limita el nivel al que puede usar o aprender una técnica. Vale igual para los NPC.
 - **Especialidades en combate:** las que funcionan solas salen en tu ficha entre las pasivas y se aplican sin decir nada. Las que se usan cuando quieres (encadenar Golpes Rápidos, repartir una esfera en varias…) basta con decirlo al usar la técnica. Solo cuentan las que tienes; vale igual para los NPC.
-
-| Nivel del PJ | Nivel máximo de cada rama | Especialidades por árbol |
-|---|---|---|
-| 1 a 4 | 1 | 1 |
-| 5 a 9 | 2 | 2 |
-| 10 a 20 | 3 | 3 |
 
 | Nivel del PJ | Nivel máximo de técnica (jutsus 0–5, técnicas de aldea y generales 1–5) |
 |---|---|
@@ -513,7 +510,6 @@ Tu rango limita hasta dónde llega tu fama, porque marca el alcance de lo que pu
 | 10 a 14 | 4 |
 | 15 a 20 | 5 |
 
-  Las especialidades se limitan solas: con las ramas a nivel 1 un árbol acumula como mucho 3 niveles (una especialidad); a nivel 2, 6 (dos); a nivel 3, 9 (tres). En el árbol con la especialidad gratis de la creación manda la tabla: una especialidad desbloqueada que el tope aún no permite se puede aprender cuando el nivel del PJ ya la permita.
 - **Pacto y Senjutsu:** van aparte, en «Invocaciones y Senjutsu», al final de esta parte.
 - **Dónde verlas:** todas las técnicas que el PJ puede aprender están en «Lista de técnicas»: los cuatro árboles de academia (Taijutsu, Defensivo, Bukijutsu, Resistencia), los siete elementos (Katon, Suiton, Doton, Fuuton, Raiton, Yin, Yang), los clanes, las técnicas de aldea, las generales, las invocaciones y el Senjutsu.
 
@@ -536,14 +532,14 @@ Tu rango limita hasta dónde llega tu fama, porque marca el alcance de lo que pu
 
 > La única forma de aprender técnicas: una misión especial después de cada 3 misiones normales.
 
-Es un tipo de misión especial en el que el PJ **aprende una técnica** para dominar un árbol de habilidad. Es la única forma de conseguir árboles, ramas, niveles de rama y especialidades (sección 10), salvo las especialidades gratis de la creación. El jugador **elige qué quiere aprender** antes de empezarla, entre lo que su PJ puede aprender.
+Es un tipo de misión especial en el que el PJ **aprende una técnica** para dominar un árbol de habilidad. Es la única forma de conseguir árboles, ramas, niveles de rama y especialidades (sección 10), salvo lo que se elige al crear la ficha y los niveles gratis al subir de nivel. El jugador **elige qué quiere aprender** antes de empezarla, entre lo que su PJ puede aprender.
 
 - **Quién necesita maestro:** solo dos casos. En las **invocaciones**, la misión que da el pacto y su jutsu base. En las **técnicas de clan**, las **tres primeras misiones de aprendizaje** del árbol del clan. Todo lo demás lo aprende el PJ entrenando por su cuenta. Después de esas misiones, el maestro puede seguir apareciendo en las misiones de aprendizaje a nivel narrativo, a criterio de Claude; su presencia ya no es obligatoria.
 
 - **Invocaciones y Senjutsu:** cómo se consiguen, en «Invocaciones y Senjutsu».
 - **Técnicas de clan:** en las tres primeras misiones de aprendizaje del árbol del clan, el **maestro de clan** del PJ (sección 17) va en el equipo. Con un ojo trasplantado, las tres primeras misiones de aprendizaje de sus ramas se hacen con un NPC importante de ese clan que tenga el dōjutsu.
 - **Primera misión de un árbol:** es de **puro entrenamiento** (rango E, sin peligro) y da el árbol.
-- **Después:** cada vez que el PJ quiere comprar una parte del árbol (una rama nueva, un nivel de rama o una especialidad desbloqueada) hace otra misión de aprendizaje. Cada una es **más difícil que la anterior** conforme avanza en ese árbol:
+- **Después:** cada vez que el PJ quiere comprar una parte del árbol (una rama nueva o un nivel de rama) hace otra misión de aprendizaje. Cada una es **más difícil que la anterior** conforme avanza en ese árbol:
 
 | Compras ya hechas en ese árbol | Rango de la misión |
 |---|---|
@@ -553,7 +549,7 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 | 7 a 9 | B |
 | 10 o más | A |
 
-Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su misión tiene el rango que corresponde a las compras ya hechas en ese árbol, y no sube el de las siguientes.
+Aprender la especialidad que le falta a una rama de academia no cuenta como compra en esta tabla: su misión tiene el rango que corresponde a las compras ya hechas en ese árbol, y no sube el de las siguientes.
 
 - **Técnicas de aldea y generales** (sin árbol, secciones 10.2 y 10.3): el rango depende del nivel de la técnica que se aprende: nivel 1, entrenamiento (E); niveles 2 y 3, D; nivel 4, C; nivel 5, B.
 - **Fracaso:** si fracasa, **no aprende nada** y la compra se queda pendiente. No recibe EXP y vuelve a empezar: para intentarlo otra vez tiene que completar de nuevo las misiones normales del contador (punto 4 de la lista de abajo). Además sufre las consecuencias que Claude narre según lo ocurrido (sección 4.2).
@@ -572,7 +568,7 @@ Aprender una especialidad desbloqueada no cuenta como compra en esta tabla: su m
 > Los cinco elementos básicos, Yin y Yang, y qué elemento gana a cuál.
 
 - **Elementos básicos:** Katon (fuego), Suiton (agua), Doton (tierra), Fuuton (viento) y Raiton (rayo). Un personaje puede tener como máximo los 5.
-- **Primer elemento:** se elige al crear la ficha entre los de la afinidad del clan (entre todos, si no tiene), salvo con el defecto Incompatibilidad Elemental, que no deja tener ninguno. El PJ **empieza ya con él**: tiene su árbol, con el jutsu base y una rama elegida, activa a nivel 0. Los Hyouji eligen dos (sus caminos): empiezan con el primero y el otro lo aprenden después.
+- **Primer elemento:** se elige al crear la ficha entre los de la afinidad del clan (entre todos, si no tiene), salvo con el defecto Incompatibilidad Elemental, que no deja tener ninguno. El PJ **empieza ya con él**: tiene su árbol, con el jutsu base y una rama elegida, activa a nivel 1. Los Hyouji eligen dos (sus caminos): empiezan con el primero y el otro lo aprenden después.
 - **Elementos principales:** los de la afinidad del clan (por ejemplo, Suiton y Fuuton en los Yuki); en los Hyouji, sus dos caminos; en los Iburi, todos menos Fuuton. Un clan con afinidad «Ninguno» no tiene principales: todos los elementos que consiga son secundarios.
 - **Qué abre cada elemento:** un principal, al aprenderlo, su árbol elemental y las técnicas de ese elemento de la aldea (10.2). Un secundario, solo su árbol elemental. Las ramas del clan se aprenden siempre, sean del elemento que sean; en los Hyouji, solo las de sus dos caminos.
 - **Cómo se consigue un elemento:** con una misión de aprendizaje (sección 11) que da el árbol de ese elemento. No hace falta maestro. Desde el segundo, sale de una **tirada aleatoria** antes de empezar la misión: primero entre los de la afinidad del clan, hasta completarlos; después, entre los demás.

@@ -8,6 +8,8 @@ import {
   CUERPO_MAX_BASE,
   especialidadesIniciales,
   MEJORAS_POR_NIVEL_DE_RAMA,
+  NIVEL_RAMA_ACADEMIA,
+  NIVEL_RAMA_NUEVA,
   premioDeNivel,
   ryosIniciales,
   type Atributos,
@@ -38,7 +40,7 @@ import { detalleRama } from '../reparto.js';
 
 export const ALDEAS = { konoha: 'KONOHA', kiri: 'KIRI', suna: 'SUNA', iwa: 'IWA', kumo: 'KUMO' } as const;
 const ESTACIONES = ['primavera', 'verano', 'otono', 'invierno'];
-/** Normas 10: árboles de academia con los que empiezan todos (una rama a nivel 1 con 2 mejoras en cada uno). */
+/** Normas 10: árboles de academia con los que empiezan todos (una rama a nivel 2 con 2 mejoras en cada uno). */
 export const ARBOLES_ACADEMIA = ['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia'] as const;
 const TAMANO_MAX_SVG = 20_000;
 
@@ -61,7 +63,7 @@ export interface Borrador {
   cuerpo: Cuerpo;
   /** Rama inicial (1 a 3) de cada árbol de academia, del árbol del clan y del primer elemento. */
   ramasIniciales: RamasIniciales;
-  /** Normas 10: en academia, las 2 mejoras (posición 0 a 5) del nivel 1 de la rama elegida. */
+  /** Normas 10: en academia, las 2 mejoras (posición 0 a 5) del nivel 2 de la rama elegida. */
   mejorasIniciales?: Partial<Record<(typeof ARBOLES_ACADEMIA)[number], number[]>>;
   /**
    * Normas 10 (Ivan, 8-12-2026): especialidad gratis de la rama inicial de un
@@ -226,7 +228,7 @@ export async function comprobarBorrador(
   if (!tipos.includes('virtud') || !tipos.includes('defecto')) p.push('Elige al menos una virtud y un defecto');
   const tiene = (n: string) => rasgos.some((x) => normalizar(x.nombre) === n);
 
-  // Normas 10: en cada árbol de academia, una rama a nivel 1 con 2 de sus 6 mejoras.
+  // Normas 10: en cada árbol de academia, una rama a nivel 2 con 2 de sus 6 mejoras.
   const ramas = { ...(b.ramasIniciales ?? ({} as RamasIniciales)) };
   const mejorasElegidas: { arbol: string; mejoras: { indice: number; nombre: string }[] }[] = [];
   for (const arbol of ARBOLES_ACADEMIA) {
@@ -271,7 +273,7 @@ export async function comprobarBorrador(
     }
   }
 
-  // Normas 10 y 12: el árbol del primer elemento empieza con una rama a nivel 0, como el del clan.
+  // Normas 10 y 12: el árbol del primer elemento empieza con una rama a nivel 1, como el del clan.
   if (!elegidos.length) delete ramas.Elemento;
   else if (![1, 2, 3].includes(Number(ramas.Elemento))) p.push(`Elige la rama inicial (1, 2 o 3) del árbol de ${elegidos[0]} (normas 10)`);
 
@@ -361,27 +363,28 @@ export async function comprobarFicha(
         origenes: resumen.origenes.map((o) => ({ bloque: o.bloque, nombre: o.nombre, significado: o.significado, gancho: o.gancho })),
         rangosRecorridos: ['Academia'],
         ...(resumen.eleccionElemental.length ? { eleccionElemental: resumen.eleccionElemental } : {}),
+        // Ramas de 3 niveles desde el jutsu (nivel 1): la migración «niveles_de_rama» no la toca.
+        normaRamas: 2,
         arboles: [
           ...ARBOLES_ACADEMIA.map((a) => ({
             arbol: a,
             documento: 'tecnicas-academia',
-            // Normas 10: la rama elegida empieza a nivel 1 con sus 2 mejoras.
-            ramas: [{ rama: ramas[a], nivel: 1, mejoras: resumen.mejoras.find((x) => x.arbol === a)?.mejoras ?? [] }],
+            // Normas 10: la rama elegida empieza a nivel 2 con sus 2 mejoras.
+            ramas: [{ rama: ramas[a], nivel: NIVEL_RAMA_ACADEMIA, mejoras: resumen.mejoras.find((x) => x.arbol === a)?.mejoras ?? [] }],
             // Normas 10 y 13.4: en academia se conocen las técnicas de las tres ramas.
             tecnicasConocidas: [1, 2, 3],
-            // Normas 10 (Ivan, 8-12-2026): la especialidad regalada al crear.
+            // Normas 10 (Ivan, 8-12-2026): la especialidad de la rama, solo en el árbol elegido.
             especialidades: resumen.especialidades.filter((x) => x.arbol === a).map((x) => x.nombre),
-            ...(resumen.especialidades.some((x) => x.arbol === a) ? { especialidadesRegaladas: 1 } : {}),
           })),
           {
             arbol: `Clan ${resumen.clan}`,
             documento: resumen.documentoClan,
-            ramas: [{ rama: ramas.Clan, nivel: 0, mejoras: [] }],
+            ramas: [{ rama: ramas.Clan, nivel: NIVEL_RAMA_NUEVA, mejoras: [] }],
             especialidades: [],
           },
           // Normas 10 y 12 (Ivan, 22-12-2026): empieza con el árbol del elemento elegido.
           ...(elemento
-            ? [{ arbol: elemento, documento: `elemento-${normalizar(elemento)}`, ramas: [{ rama: ramas.Elemento!, nivel: 0, mejoras: [] }], especialidades: [] }]
+            ? [{ arbol: elemento, documento: `elemento-${normalizar(elemento)}`, ramas: [{ rama: ramas.Elemento!, nivel: NIVEL_RAMA_NUEVA, mejoras: [] }], especialidades: [] }]
             : []),
         ],
         elementos: elemento ? [elemento] : [],

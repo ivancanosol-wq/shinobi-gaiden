@@ -67,7 +67,7 @@ describe('ficha con datos para la app (GET /ficha)', () => {
     // Normas 10: nombres de rama y jutsu base sacados de los documentos.
     const taijutsu = f.arboles.find((a) => a.nombre === 'Taijutsu')!;
     expect(taijutsu).toMatchObject({ tipo: 'ACADEMIA', base: 'Entablar Taijutsu' });
-    expect(taijutsu.ramas[0]).toEqual({ nombre: 'Golpe Rápido', nivel: 1, mejoras: ['[MDESx1] Daño', '[1] Comparativa en entablar taijutsu'] });
+    expect(taijutsu.ramas[0]).toEqual({ nombre: 'Golpe Rápido', nivel: 2, mejoras: ['[MDESx1] Daño', '[1] Comparativa en entablar taijutsu'] });
     const clan = f.arboles.find((a) => a.tipo === 'CLAN')!;
     expect(clan.nombre).toBe('Hyūga');
     expect(clan.base).toContain('Byakugan');

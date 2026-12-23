@@ -8,6 +8,7 @@
  * su coste en los documentos y el motor aplica las pasivas (decisión del
  * usuario, 8-12-2026: «las técnicas pasivas, que vayan por motor»).
  */
+import { nivelesDeArbol } from "./unidades.js";
 import { conAlcance } from "./alcances.js";
 import { aumentoAlVolar, lecturaDe } from "./lecturas.js";
 import { modificador } from "./atributos.js";
@@ -97,11 +98,10 @@ export const DESCUENTO_MAXIMO_YIN_YANG = 10;
 
 /**
  * Jutsu base Yin (YIN101B) y Yang (YANG101B): con el árbol, las técnicas de esa
- * naturaleza cuestan 1 menos, más 1 por cada nivel de rama del árbol, hasta 10.
+ * naturaleza cuestan 1 menos, más 1 por cada nivel de rama adquirido después de conseguirlo, hasta 10.
  */
 export function descuentoYinYang(ramas: { nivel: number }[]): number {
-  const niveles = ramas.reduce((s, r) => s + Math.max(0, r.nivel), 0);
-  return Math.min(DESCUENTO_MAXIMO_YIN_YANG, 1 + niveles);
+  return Math.min(DESCUENTO_MAXIMO_YIN_YANG, 1 + nivelesDeArbol(ramas));
 }
 
 function arbolDe(arboles: ArbolPasivas[], naturaleza: "Yin" | "Yang"): ArbolPasivas | undefined {

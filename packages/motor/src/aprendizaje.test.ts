@@ -31,8 +31,8 @@ const base = (): SituacionAprendizaje => ({
   elementoPendiente: null,
   eligeElemento: [],
   arboles: [
-    { nombre: "Clan Nara", documento: "clan-konoha-nara", tipo: "CLAN", compras: 0, estado: { ramas: [{ rama: 1, nivel: 0, mejoras: [] }], especialidades: [] } },
-    { nombre: "Taijutsu", documento: "tecnicas-academia", tipo: "ACADEMIA", compras: 0, estado: { ramas: [{ rama: 1, nivel: 1, mejoras: [0, 1] }], especialidades: [] } },
+    { nombre: "Clan Nara", documento: "clan-konoha-nara", tipo: "CLAN", compras: 0, estado: { ramas: [{ rama: 1, nivel: 1, mejoras: [] }], especialidades: [] } },
+    { nombre: "Taijutsu", documento: "tecnicas-academia", tipo: "ACADEMIA", compras: 0, estado: { ramas: [{ rama: 1, nivel: 2, mejoras: [0, 1] }], especialidades: [] } },
   ],
   tecnicasAldea: [{ nombre: "Rasengan", nivel: 2 }],
   tecnicasGenerales: [],
@@ -57,26 +57,26 @@ describe("misión de aprendizaje (normas 10, 11 y 12)", () => {
     expect(opcionesAprendizaje(t, cat).find((x) => x.objetivo.tipo === "rama" && x.objetivo.documento === "clan-konoha-nara")).toMatchObject({ rango: "D", bloqueo: null, maestro: null });
   });
 
-  it("nivel de rama: tope por nivel del PJ y 2 mejoras libres", () => {
-    const o = opcionesAprendizaje(base(), cat);
-    const tai = o.find((x) => x.objetivo.tipo === "nivel" && x.objetivo.documento === "tecnicas-academia")!;
-    expect(tai.bloqueo).toMatch(/como mucho a nivel 1/);
+  it("nivel de rama: sin tope por nivel del PJ, 2 mejoras libres y 1 especialidad (Ivan, 23-12-2026)", () => {
+    const ok = opcionesAprendizaje(base(), cat);
+    const tai = ok.find((x) => x.objetivo.tipo === "nivel" && x.objetivo.documento === "tecnicas-academia")!;
+    expect(tai).toMatchObject({ bloqueo: null, mejorasQueElige: 2, especialidadesLibres: ["TaiE1a", "TaiE1b"] });
+    const pedido = { tipo: "nivel" as const, documento: "tecnicas-academia", arbol: "Taijutsu", rama: 1, mejoras: [2, 3] };
+    expect(comprobarPedido(ok, { ...pedido, mejoras: [0, 2], especialidad: "TaiE1a" })).toHaveProperty("motivo");
+    expect(comprobarPedido(ok, pedido)).toMatchObject({ motivo: expect.stringMatching(/especialidad/) });
+    expect(comprobarPedido(ok, { ...pedido, especialidad: "TaiE2a" })).toHaveProperty("motivo");
+    expect(comprobarPedido(ok, { ...pedido, especialidad: "TaiE1a" })).toMatchObject({ rango: "E", objetivo: { mejoras: [2, 3], especialidad: "TaiE1a" } });
     const s = base();
-    s.nivelPJ = 5;
-    const ok = opcionesAprendizaje(s, cat);
-    expect(comprobarPedido(ok, { tipo: "nivel", documento: "tecnicas-academia", arbol: "Taijutsu", rama: 1, mejoras: [0, 2] })).toHaveProperty("motivo");
-    expect(comprobarPedido(ok, { tipo: "nivel", documento: "tecnicas-academia", arbol: "Taijutsu", rama: 1, mejoras: [2, 3] })).toMatchObject({ rango: "E" });
+    s.arboles[1]!.estado.ramas[0] = { rama: 1, nivel: 3, mejoras: [0, 1, 2, 3] };
+    expect(opcionesAprendizaje(s, cat).find((x) => x.objetivo.tipo === "nivel" && x.objetivo.documento === "tecnicas-academia")!.bloqueo).toMatch(/nivel 3, el máximo/);
   });
 
-  it("especialidad: solo si está desbloqueada (3 niveles en el árbol)", () => {
+  it("especialidad aparte: solo la que le falta a una rama para su nivel (academia sin la de la creación)", () => {
     const s = base();
-    expect(opcionesAprendizaje(s, cat).some((x) => x.objetivo.tipo === "especialidad")).toBe(false);
-    s.nivelPJ = 10;
-    s.arboles[1]!.estado.ramas[0]!.nivel = 3;
-    expect(opcionesAprendizaje(s, cat).filter((x) => x.objetivo.tipo === "especialidad").map((x) => x.titulo)).toEqual([
-      "Taijutsu: TaiE1a (rama 1)",
-      "Taijutsu: TaiE1b (rama 1)",
-    ]);
+    const esp = () => opcionesAprendizaje(s, cat).filter((x) => x.objetivo.tipo === "especialidad").map((x) => x.titulo);
+    expect(esp()).toEqual(["Taijutsu: TaiE1a (rama 1)", "Taijutsu: TaiE1b (rama 1)"]);
+    s.arboles[1]!.estado.especialidades = ["TaiE1b"];
+    expect(esp()).toEqual([]);
   });
 
   it("técnicas de aldea y generales: nivel siguiente, tope y elemento (10.2)", () => {
@@ -103,7 +103,7 @@ describe("misión de aprendizaje (normas 10, 11 y 12)", () => {
 
   it("aplica lo aprendido y suma la compra", () => {
     const f = {
-      arboles: [{ arbol: "Taijutsu", documento: "tecnicas-academia", ramas: [{ rama: 1, nivel: 1, mejoras: [{ indice: 0, nombre: "a" }] }], especialidades: [] }],
+      arboles: [{ arbol: "Taijutsu", documento: "tecnicas-academia", ramas: [{ rama: 1, nivel: 2, mejoras: [{ indice: 0, nombre: "a" }] }], especialidades: [] }],
       elementos: [],
       tecnicasAldea: [{ nombre: "Rasengan", nivel: 2 }],
       tecnicasGenerales: [],
@@ -112,17 +112,18 @@ describe("misión de aprendizaje (normas 10, 11 y 12)", () => {
     const a = aplicarAprendizaje(f, { tipo: "arbol", documento: "elemento-katon", nombre: "Katon", arbolTipo: "ELEMENTO", rama: 2 });
     expect(a.elementos).toEqual(["Katon"]);
     expect(a.elementoPendiente).toBeNull();
-    expect(a.arboles[1]).toMatchObject({ arbol: "Katon", ramas: [{ rama: 2, nivel: 0 }], compras: 1 });
-    const b = aplicarAprendizaje(a, { tipo: "nivel", documento: "tecnicas-academia", arbol: "Taijutsu", rama: 1, mejoras: [2, 3] }, ["a", "b", "c", "d"]);
-    expect(b.arboles[0]!.ramas[0]).toMatchObject({ nivel: 2, mejoras: [{ indice: 0 }, { indice: 2, nombre: "c" }, { indice: 3, nombre: "d" }] });
+    expect(a.arboles[1]).toMatchObject({ arbol: "Katon", ramas: [{ rama: 2, nivel: 1 }], compras: 1 });
+    const b = aplicarAprendizaje(a, { tipo: "nivel", documento: "tecnicas-academia", arbol: "Taijutsu", rama: 1, mejoras: [2, 3], especialidad: "Kage" }, ["a", "b", "c", "d"]);
+    expect(b.arboles[0]!.ramas[0]).toMatchObject({ nivel: 3, mejoras: [{ indice: 0 }, { indice: 2, nombre: "c" }, { indice: 3, nombre: "d" }] });
     expect(b.arboles[0]!.compras).toBe(1);
+    expect(b.arboles[0]!.especialidades).toEqual(["Kage"]);
     const c = aplicarAprendizaje(b, { tipo: "tecnica", clase: "aldea", nombre: "Rasengan", nivel: 3 });
     expect(c.tecnicasAldea).toEqual([{ nombre: "Rasengan", nivel: 3 }]);
     // Normas 11 (Ivan, 8-12-2026): la especialidad no cuenta como compra.
     const d = aplicarAprendizaje(c, { tipo: "especialidad", documento: "tecnicas-academia", arbol: "Taijutsu", especialidad: "Puño de Hierro" });
-    expect(d.arboles[0]!.especialidades).toEqual(["Puño de Hierro"]);
+    expect(d.arboles[0]!.especialidades).toEqual(["Kage", "Puño de Hierro"]);
     expect(d.arboles[0]!.compras).toBe(1);
-    expect(f.arboles[0]!.ramas[0]!.nivel).toBe(1); // no cambia el original
+    expect(f.arboles[0]!.ramas[0]!.nivel).toBe(2); // no cambia el original
   });
 
   it("variantes de técnicas de aldea: se eligen al aprender su nivel y quedan en la ficha (normas 10.2)", () => {
@@ -167,7 +168,7 @@ describe("misión de aprendizaje (normas 10, 11 y 12)", () => {
     const con: SituacionAprendizaje = {
       ...s,
       pacto: "Gama",
-      arboles: [...s.arboles, { nombre: "Gama", documento: "tecnicas-invocaciones", tipo: "INVOCACION", compras: 1, estado: { ramas: [{ rama: 1, nivel: 0, mejoras: [] }], especialidades: [] } }],
+      arboles: [...s.arboles, { nombre: "Gama", documento: "tecnicas-invocaciones", tipo: "INVOCACION", compras: 1, estado: { ramas: [{ rama: 1, nivel: 1, mejoras: [] }], especialidades: [] } }],
     };
     const o2 = opcionesAprendizaje(con, c);
     expect(o2.some((x) => x.titulo.startsWith("Pacto de"))).toBe(false);
@@ -186,7 +187,7 @@ describe("misión de aprendizaje (normas 10, 11 y 12)", () => {
       ...base(),
       pacto: "Gama",
       nivelPJ: 15,
-      arboles: [{ nombre: "Senjutsu (Gama)", documento: "tecnicas-senjutsu", tipo: "SENJUTSU", compras: 1, estado: { ramas: [{ rama: 1, nivel: 0, mejoras: [] }], especialidades: [] } }],
+      arboles: [{ nombre: "Senjutsu (Gama)", documento: "tecnicas-senjutsu", tipo: "SENJUTSU", compras: 1, estado: { ramas: [{ rama: 1, nivel: 1, mejoras: [] }], especialidades: [] } }],
     };
     const o = opcionesAprendizaje(con, c).filter((x) => x.titulo.startsWith("Senjutsu (Gama):"));
     expect(o.length).toBeGreaterThan(0);

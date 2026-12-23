@@ -1,11 +1,11 @@
 # Árbol elemental: Yang
 
-Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama permite elegir 2 de sus 6 mejoras.
+Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama da su jutsu; los niveles 2 y 3 dan, cada uno, 2 de sus 6 mejoras y 1 de sus 3 especialidades.
 
 ### Jutsu base del árbol
 
 - **Yang** (Pasiva · Nivel cero · Sin coste indicado · YANG101B)
-  - Pasiva que se activa al obtener este árbol. Todas las técnicas de naturaleza Yang, mantenidas o de activación única, sean o no de este árbol, cuestan 1 punto menos de Chakra, más 1 punto menos por cada nivel de rama adquirido en este árbol, hasta un máximo de 10 puntos de descuento.
+  - Pasiva que se activa al obtener este árbol. Todas las técnicas de naturaleza Yang, mantenidas o de activación única, sean o no de este árbol, cuestan 1 punto menos de Chakra, más 1 punto menos por cada nivel de rama adquirido en este árbol después del primero (el que viene con el árbol), hasta un máximo de 10 puntos de descuento.
 
 ### Rama 1
 

@@ -174,19 +174,19 @@ describe('herramientas del narrador', () => {
   it('usar_tecnica: coste de los docs con la pasiva Yang (YANG101B)', async () => {
     const yang = { arboles: [{ arbol: 'Yang', documento: 'elemento-yang', ramas: [{ rama: 1, nivel: 3, mejoras: [{ indice: 1, nombre: '[MCCKx1] Curación' }] }] }] };
     const { h, registro } = preparar(yang);
-    // Seijun No Shinzō: 15 de Chakra, 5 por turno; rama Yang a nivel 3 → −4.
+    // Seijun No Shinzō: 15 de Chakra, 5 por turno; rama Yang a nivel 3 → −3.
     expect(await h('usar_tecnica').ejecutar({ id: 'yang001r', modo: 'activar', mejoras: [], extra: 0, motivo: 'curarse' })).toMatchObject({
-      coste: 11,
+      coste: 12,
       sinPasivas: 15,
-      chakra: '209 / 220',
+      chakra: '208 / 220',
     });
-    expect(await h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'mantener', mejoras: [], extra: 0, motivo: 'sigue' })).toMatchObject({ coste: 1, chakra: '208 / 220' });
-    expect(registro.ficha.at(-1)).toEqual({ chakraActual: 208 });
+    expect(await h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'mantener', mejoras: [], extra: 0, motivo: 'sigue' })).toMatchObject({ coste: 2, chakra: '206 / 220' });
+    expect(registro.ficha.at(-1)).toEqual({ chakraActual: 206 });
     // CCK 10 → M1: [MCCKx1] de Curación + mejora 1 ([MCCKx1], nivel 1, 15 de Chakra).
     expect(await h('usar_tecnica').ejecutar({ id: 'YANG001R', modo: 'activar', mejoras: [1], extra: 0, motivo: 'x' })).toMatchObject({
       nivel: 1,
       efectos: ['2 de Curación'],
-      coste: 26,
+      coste: 27,
     });
     expect(await h('tecnica_npc').ejecutar({ npc: 'Ren', id: 'YANG001R', mejoras: [0, 1], numeros: { FUE: 0, DES: 0, CCK: 50, INT: 0, salud: 9, velocidad: 9, tenketsu: 9, sigilo: 9 } })).toMatchObject({
       efectos: ['9 de Curación'],
@@ -506,7 +506,7 @@ describe('herramientas del narrador', () => {
   });
 
   it('unidades: enjambres de los Kamizuru multiplican daño y coste, hasta 4 (Ivan, 14-12-2026)', async () => {
-    const { h } = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [{ rama: 1, nivel: 2, mejoras: [] }, { rama: 2, nivel: 1, mejoras: [] }] }] });
+    const { h } = preparar({ arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: [{ rama: 1, nivel: 3, mejoras: [] }, { rama: 2, nivel: 1, mejoras: [] }] }] });
     const uno = (await h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas' })) as { coste: number; efectos: string[] };
     expect(uno.coste).toBe(10);
     const tres = (await h('usar_tecnica').ejecutar({ id: 'KAMI101B', modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad: 3 })) as { coste: number; efectos: string[] };
@@ -610,7 +610,7 @@ describe('herramientas del narrador', () => {
         basicos: { sexoGenero: 'Hombre' },
         arboles: [{ arbol: 'Clan Kamizuru', documento: 'clan-iwa-kamizuru', ramas: niveles.map((nivel, i) => ({ rama: i + 1, nivel, mejoras: [] })), especialidades: ['Hachikuton No Jutsu'] }],
       }).h;
-    for (const [niveles, maximo] of [[[0], 1], [[1], 2], [[1, 1], 3], [[3, 0], 4], [[3, 3, 3], 4]] as [number[], number][]) {
+    for (const [niveles, maximo] of [[[1], 1], [[2], 2], [[2, 1], 3], [[3, 1], 4], [[3, 3, 3], 4]] as [number[], number][]) {
       for (const id of ['KAMI101B', 'KAMI101E']) {
         const usar = (cantidad: number) => conNiveles(...niveles)('usar_tecnica').ejecutar({ id, modo: 'activar', mejoras: [], extra: 0, motivo: 'abejas', cantidad }) as Promise<{ coste: number }>;
         expect((await usar(maximo)).coste).toBe(maximo * (id === 'KAMI101B' ? 10 : 25));

@@ -787,7 +787,7 @@ export function construirServidor(deps: Dependencias) {
  * sesiones: no se empieza otra sin repartir antes lo ganado en la Ficha
  * (decisión del usuario, 2-12-2026). Una misión a medias sí se puede seguir.
  */
-function comprobarRepartido(partida: { misionActiva: unknown; ficha: { pendientes?: unknown } | null }): void {
+function comprobarRepartido(partida: { misionActiva: unknown; ficha: { pendientes?: unknown; datos: unknown } | null }): void {
   if (partida.misionActiva === null && tienePuntosSinRepartir(partida.ficha)) {
     throw new ErrorConMotivo(409, 'Has subido de nivel: reparte antes tus puntos en la Ficha de personaje');
   }

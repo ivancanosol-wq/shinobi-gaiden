@@ -1,5 +1,5 @@
 /**
- * Topes de ramas, especialidades y técnicas según el nivel del personaje.
+ * Niveles de las ramas, sus mejoras y especialidades, y tope de las técnicas.
  * Referencia: normas-juego-shinobi.md, sección 10.
  */
 
@@ -9,18 +9,41 @@ function comprobarNivel(nivel: number): void {
   }
 }
 
-/** Normas 10: nivel máximo de cada rama según el nivel del PJ. */
-export function nivelMaxRama(nivelPJ: number): number {
-  comprobarNivel(nivelPJ);
-  if (nivelPJ <= 4) return 1;
-  if (nivelPJ <= 9) return 2;
-  return 3;
+/**
+ * Normas 10 (Ivan, 23-12-2026): cada rama llega a nivel 3, sin tope por el
+ * nivel del personaje. El nivel 1 da su jutsu; el 2 y el 3, 2 mejoras y 1
+ * especialidad de esa rama cada uno.
+ */
+export const NIVEL_MAX_RAMA = 3;
+
+/** Normas 10: una rama recién obtenida empieza a nivel 1. */
+export const NIVEL_RAMA_NUEVA = 1;
+
+/** Normas 10: las ramas de academia elegidas al crear la ficha empiezan a nivel 2. */
+export const NIVEL_RAMA_ACADEMIA = 2;
+
+/** Normas 10: mejoras que dan los niveles 2 y 3 de una rama, de las 6 de su tabla. */
+export const MEJORAS_POR_NIVEL_DE_RAMA = 2;
+
+/** Normas 10: mejoras que puede tener una rama, contando las sueltas (8.1). */
+export const MEJORAS_MAX_POR_RAMA = 4;
+
+/** Normas 10: especialidades de una rama según su nivel: 0, 1 y 2. */
+export function especialidadesDeNivel(nivelRama: number): number {
+  return Math.max(0, Math.min(NIVEL_MAX_RAMA, nivelRama) - 1);
 }
 
-/** Normas 10: especialidades por árbol según el nivel del PJ. */
-export function maxEspecialidadesPorArbol(nivelPJ: number): number {
-  comprobarNivel(nivelPJ);
-  return nivelPJ <= 4 ? 1 : nivelPJ <= 9 ? 2 : 3;
+/** Mejoras que aún caben en una rama que ya tiene `tomadas` (y `enTabla` en su documento). */
+export function mejorasQueCaben(tomadas: number, enTabla = 6): number {
+  return Math.max(0, Math.min(MEJORAS_MAX_POR_RAMA, enTabla) - tomadas);
+}
+
+/**
+ * Mejoras que se eligen al subir un nivel de rama: 2, o las que quepan si ya
+ * se cogieron mejoras sueltas al subir de nivel (Ivan, 8-12-2026).
+ */
+export function mejorasAlSubirRama(tomadas: number, enTabla = 6): number {
+  return Math.min(MEJORAS_POR_NIVEL_DE_RAMA, mejorasQueCaben(tomadas, enTabla));
 }
 
 /** Normas 10: nivel máximo de una técnica (jutsus 0–5, aldea y generales 1–5). */
@@ -33,35 +56,9 @@ export function nivelMaxTecnica(nivelPJ: number): number {
 }
 
 /**
- * Normas 10: cada 3 niveles acumulados en el árbol se desbloquea una
- * especialidad (máximo 3 por árbol, con 9 niveles en total).
- */
-export function especialidadesDesbloqueadas(
-  nivelesAcumuladosEnArbol: number,
-): number {
-  if (nivelesAcumuladosEnArbol < 0) {
-    throw new RangeError("Los niveles acumulados no pueden ser negativos");
-  }
-  return Math.min(3, Math.floor(nivelesAcumuladosEnArbol / 3));
-}
-
-/** Normas 10: cada nivel de rama permite elegir 2 de las 6 mejoras de esa rama. */
-export const MEJORAS_POR_NIVEL_DE_RAMA = 2;
-
-/**
- * Mejoras que se eligen al subir un nivel de rama: 2, o las que queden libres
- * si ya se cogieron mejoras sueltas al subir de nivel (Ivan, 8-12-2026).
- */
-export function mejorasAlSubirRama(libres: number): number {
-  return Math.max(0, Math.min(MEJORAS_POR_NIVEL_DE_RAMA, libres));
-}
-
-/**
- * Normas 10 (decisión de Ivan, 8-12-2026): al crear la ficha se elige gratis
- * una especialidad de la rama inicial de un árbol de academia; con Ninja
- * Prodigio (normas 7), dos, en árboles distintos. Es un extra que se suma a
- * las que desbloquean los niveles, sin saltarse el tope por nivel ni el
- * máximo de 3 por árbol (reparto.ts, especialidadesPermitidas).
+ * Normas 10 (Ivan, 8-12-2026 y 23-12-2026): al crear la ficha, las ramas de
+ * academia empiezan a nivel 2, pero solo una trae su especialidad; con Ninja
+ * Prodigio (normas 7), dos, en árboles distintos.
  */
 export function especialidadesIniciales(ninjaProdigio: boolean): number {
   return ninjaProdigio ? 2 : 1;

@@ -55,8 +55,8 @@ El sapo usa los **atributos del invocador** (FUE, DES, CCK, INT), como el Ninken
 ### Cómo se avanza en el árbol
 
 - Se empieza con el **jutsu base** y una rama activa con su jutsu de rama (sección 10 de las normas).
-- Cada **nivel de rama** (hasta 3) permite elegir **2 de las 6 mejoras** de esa rama.
-- Cada **3 niveles acumulados** en el árbol se desbloquea una **especialidad** (máximo 3), de cualquier rama.
+- Una rama nueva empieza a **nivel 1**, con su jutsu. Los **niveles 2 y 3** dan, cada uno, **2 de las 6 mejoras** y **1 de las 3 especialidades** de esa rama.
+- El nivel del personaje no limita el de las ramas (sección 10).
 - La primera misión de aprendizaje (el pacto y su jutsu base) se hace con el titular del pacto; cada rama nueva y cada nivel de rama se aprenden después con los animales del pacto, sin el titular (sección 11).
 
 ### Jutsu base del árbol

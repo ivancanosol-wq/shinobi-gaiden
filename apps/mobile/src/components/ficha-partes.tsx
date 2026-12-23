@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { especialidadesDeNivel, MEJORAS_POR_NIVEL_DE_RAMA } from '@shinobi/motor';
+
 import type { ArbolPJ, ObjetoPJ, RasgoPJ, TipoArbol } from '@/api/tipos';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
@@ -24,9 +26,6 @@ export function nombreFama(bingo: number): string {
           : ['Leyenda', 'Amenaza mundial'];
   return bingo > 0 ? pos : neg;
 }
-
-/** Tope de nivel de rama y de especialidades por árbol (normas 10). */
-export const topeRama = (nivelPJ: number) => (nivelPJ >= 10 ? 3 : nivelPJ >= 5 ? 2 : 1);
 
 /** Tarjeta de un atributo: siglas grandes, valor, barra sobre 100 y su M. */
 export function TarjetaAtributo({ sigla, nombre, valor }: { sigla: string; nombre: string; valor: number }) {
@@ -152,16 +151,14 @@ const ETIQUETA_ARBOL: Record<TipoArbol, string> = {
  */
 export function TarjetaArbol({
   arbol,
-  nivelPJ,
   abrirTecnica,
 }: {
   arbol: ArbolPJ;
-  nivelPJ: number;
   abrirTecnica?: (nombre: string) => void;
 }) {
   const { paleta } = useTema();
-  const acumulados = arbol.ramas.reduce((s, r) => s + r.nivel, 0);
-  const especialidadesPosibles = Math.min(Math.floor(acumulados / 3), topeRama(nivelPJ), 3);
+  // Normas 10: una rama de academia que empezó a nivel 2 sin su especialidad la aprende aparte.
+  const faltan = arbol.ramas.reduce((s, r) => s + especialidadesDeNivel(r.nivel), 0) - arbol.especialidades.length;
   return (
     <View style={[styles.arbol, { borderColor: paleta.borde, backgroundColor: paleta.fondo }]}>
       <View style={styles.arbolCabecera}>
@@ -174,7 +171,7 @@ export function TarjetaArbol({
       {arbol.ramas.map((rama) => (
         <View key={rama.nombre} style={[styles.rama, { borderLeftColor: paleta.acento }]}>
           <FilaTecnica nombre={rama.nombre} abrir={abrirTecnica} derecha={<NivelRama nivel={rama.nivel} />} />
-          {rama.nivel === 0 ? (
+          {rama.nivel <= 1 && rama.mejoras.length === 0 ? (
             <Text style={[styles.mini, { color: paleta.textoSuave }]}>Sin mejoras todavía</Text>
           ) : rama.mejoras.length > 0 ? (
             <View style={styles.chips}>
@@ -188,14 +185,14 @@ export function TarjetaArbol({
               ))}
             </View>
           ) : (
-            <Text style={[styles.mini, { color: paleta.textoSuave }]}>{rama.nivel * 2} mejoras</Text>
+            <Text style={[styles.mini, { color: paleta.textoSuave }]}>{(rama.nivel - 1) * MEJORAS_POR_NIVEL_DE_RAMA} mejoras</Text>
           )}
         </View>
       ))}
       {arbol.especialidades.map((e) => (
         <FilaTecnica key={e} nombre={e} etiqueta="Especialidad" abrir={abrirTecnica} />
       ))}
-      {arbol.especialidades.length === 0 && especialidadesPosibles > 0 ? (
+      {faltan > 0 ? (
         <Text style={[styles.mini, { color: paleta.sello }]}>Puede aprender una especialidad en una misión de aprendizaje</Text>
       ) : null}
     </View>
@@ -235,7 +232,7 @@ function FilaTecnica({
   );
 }
 
-/** Tres rombos: los llenos son los niveles comprados de la rama. */
+/** Tres rombos: los llenos son los niveles de la rama. */
 function NivelRama({ nivel }: { nivel: number }) {
   const { paleta } = useTema();
   return (

@@ -105,8 +105,8 @@ export const proyectilesFijos = (id: string, efectos: EfectoCalculado[]): number
 /** «30 de Chakra por Turno por Sol» (Kajosatsu) o «por turno y por serpiente» (Sen'Eijashu): mantenerla cuesta eso por cada una. */
 export const turnoPorUnidad = (costeTexto: string) => /por\s+turno\s+(?:y\s+)?por\s+\p{L}+/iu.test(costeTexto);
 
-/** Niveles de un árbol: la suma de los de sus ramas (normas 10). Una rama recién activa cuenta 0. */
-export const nivelesDeArbol = (ramas: { nivel: number }[]) => ramas.reduce((s, r) => s + Math.max(0, r.nivel), 0);
+/** Niveles adquiridos en un árbol: la suma de los de sus ramas sin contar el primero, el de la rama con la que se consigue (normas 10; Ivan, 23-12-2026). */
+export const nivelesDeArbol = (ramas: { nivel: number }[]) => Math.max(0, ramas.reduce((s, r) => s + Math.max(0, r.nivel), 0) - 1);
 
 /**
  * «Empieza con 1 enjambre y gana uno más con cada nivel que adquiera en el árbol,

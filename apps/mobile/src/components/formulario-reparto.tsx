@@ -22,8 +22,8 @@ const CHAKRA = { FUE: 1, DES: 2, CCK: 2, INT: 1, salud: 0, velocidad: 5, tenkets
 
 /**
  * Reparto al subir de nivel (app.md 6; normas 6.2, 8.1 y 10), sin IA: puntos
- * de atributo, punto de cuerpo, nivel de rama gratis con sus 2 mejoras y
- * mejora suelta (1 por nivel, en una rama que ya tiene; Ivan, 8-12-2026). Se
+ * de atributo, punto de cuerpo, nivel de rama gratis con sus 2 mejoras y su
+ * especialidad (Ivan, 23-12-2026) y mejora suelta (1 por nivel, en una rama que ya tiene; Ivan, 8-12-2026). Se
  * puede guardar solo una parte; lo demás queda pendiente. El backend vuelve a
  * comprobarlo todo con las normas.
  */
@@ -42,17 +42,18 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
   const [cuerpo, setCuerpo] = useState<Cuerpo>(CERO_CUERPO);
   const [ramaId, setRamaId] = useState<string | null>(null);
   const [mejoras, setMejoras] = useState<number[]>([]);
+  const [especialidad, setEspecialidad] = useState<string | null>(null);
   const [suelta, setSuelta] = useState<{ id: string; mejora: number | null } | null>(null);
 
   const suma = (o: Record<string, number>) => Object.values(o).reduce((s, v) => s + v, 0);
   const quedanAtr = op.pendientes.atributos - suma(atr);
   const quedanCuerpo = op.pendientes.cuerpo - suma(cuerpo);
   const rama = op.ramas.find((r) => r.id === ramaId);
-  // Si ya cogió mejoras sueltas en la rama, al subirla elige solo las que queden (máximo 2).
-  const libresDe = (r: RamaReparto) =>
-    r.mejoras.filter((m) => !m.tomada && !(suelta?.id === r.id && suelta.mejora === m.indice)).length;
-  const toca = rama ? Math.min(2, libresDe(rama)) : 0;
-  const ramaCompleta = !rama || mejoras.length === toca;
+  // Si ya cogió mejoras sueltas en la rama, al subirla elige solo las que quepan (4 por rama).
+  const toca = rama?.mejorasAlSubir ?? 0;
+  const ramaCompleta = !rama || (mejoras.length === toca && (!rama.especialidades.length || !!especialidad));
+  // Lo que queda para una mejora suelta, contando las que se eligen al subir esa rama.
+  const cabeSuelta = (r: RamaReparto) => r.caben - (r.id === ramaId ? r.mejorasAlSubir : 0) > 0;
   const sueltaLista = !!suelta && suelta.mejora !== null;
   const algo = suma(atr) + suma(cuerpo) > 0 || !!rama || sueltaLista;
   const todos = { ...atr, ...cuerpo };
@@ -62,6 +63,9 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
   const elegirRama = (r: RamaReparto) => {
     setRamaId(ramaId === r.id ? null : r.id);
     setMejoras([]);
+    setEspecialidad(null);
+    // Subir la rama puede llenarla: la mejora suelta elegida en ella ya no cabría.
+    if (suelta?.id === r.id && r.caben - r.mejorasAlSubir <= 0) setSuelta(null);
   };
   const tocarMejora = (i: number) =>
     setMejoras(mejoras.includes(i) ? mejoras.filter((x) => x !== i) : mejoras.length < toca ? [...mejoras, i] : mejoras);
@@ -73,7 +77,7 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
       {
         ...(suma(atr) ? { atributos: atr } : {}),
         ...(suma(cuerpo) ? { cuerpo } : {}),
-        ...(rama ? { rama: { id: rama.id, mejoras } } : {}),
+        ...(rama ? { rama: { id: rama.id, mejoras, ...(especialidad ? { especialidad } : {}) } } : {}),
         ...(suelta && suelta.mejora !== null ? { mejoraSuelta: { id: suelta.id, mejora: suelta.mejora } } : {}),
       },
       { onSuccess: alTerminar },
@@ -126,7 +130,7 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
       {p.nivelesRama > 0 ? (
         <Panel titulo={`Nivel de rama gratis · ${p.nivelesRama === 1 ? 'tienes 1' : `tienes ${p.nivelesRama}`}`}>
           <Text style={texto.suave}>
-            Sube un nivel una rama que ya tienes y elige 2 de sus mejoras. Las ramas nuevas se aprenden en las misiones de aprendizaje.
+            Sube un nivel una rama que ya tienes y elige 2 de sus mejoras y 1 de sus especialidades. Las ramas nuevas se aprenden en las misiones de aprendizaje.
           </Text>
           {op.ramas.map((r) => {
             const elegida = r.id === ramaId;
@@ -155,7 +159,7 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
                 {elegida ? (
                   <View style={styles.detalle}>
                     <Text style={texto.suave}>
-                      {toca ? `Elige ${toca} ${toca === 1 ? 'mejora' : 'mejoras'} (${mejoras.length} de ${toca}):` : 'Ya tiene todas sus mejoras: sube de nivel sin elegir ninguna.'}
+                      {toca ? `Elige ${toca} ${toca === 1 ? 'mejora' : 'mejoras'} (${mejoras.length} de ${toca}):` : 'Ya tiene sus 4 mejoras: sube de nivel sin elegir ninguna.'}
                     </Text>
                     {r.mejoras.map((m) => {
                       const marcada = mejoras.includes(m.indice);
@@ -182,6 +186,27 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
                         </Pressable>
                       );
                     })}
+                    {r.especialidades.length ? <Text style={texto.suave}>Elige 1 especialidad:</Text> : null}
+                    {r.especialidades.map((e) => {
+                      const marcada = especialidad === e.nombre;
+                      return (
+                        <Pressable
+                          key={e.nombre}
+                          onPress={() => setEspecialidad(marcada ? null : e.nombre)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: marcada }}
+                          style={[
+                            styles.mejora,
+                            { borderColor: marcada ? paleta.acento : paleta.borde, backgroundColor: marcada ? paleta.superficieAlta : 'transparent' },
+                          ]}
+                        >
+                          <Text style={texto.cuerpo}>
+                            {marcada ? '◉' : '○'} {e.nombre}
+                          </Text>
+                          {e.descripcion ? <Text style={texto.suave}>{e.descripcion}</Text> : null}
+                        </Pressable>
+                      );
+                    })}
                   </View>
                 ) : null}
               </View>
@@ -192,10 +217,10 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
 
       {(p.mejorasSueltas ?? 0) > 0 ? (
         <Panel titulo={`Mejora suelta · ${p.mejorasSueltas === 1 ? 'tienes 1' : `tienes ${p.mejorasSueltas}`}`}>
-          <Text style={texto.suave}>Cada nivel te da 1 mejora más en una rama que ya tienes, sin subir su nivel.</Text>
+          <Text style={texto.suave}>Cada nivel te da 1 mejora más en una rama que ya tienes, sin subir su nivel. Una rama llega como mucho a 4.</Text>
           {op.ramas.map((r) => {
             const elegida = suelta?.id === r.id;
-            const sinLibres = r.mejoras.every((m) => m.tomada || (r.id === ramaId && mejoras.includes(m.indice)));
+            const sinLibres = !cabeSuelta(r);
             return (
               <View key={r.id} style={styles.grupo}>
                 <Pressable
@@ -213,7 +238,7 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
                   <Text style={texto.subtitulo}>
                     {r.arbol} · {r.nombre}
                   </Text>
-                  <Text style={texto.suave}>{sinLibres ? 'No le quedan mejoras libres' : `Nivel ${r.nivel}`}</Text>
+                  <Text style={texto.suave}>{sinLibres ? 'No le caben más mejoras' : `Nivel ${r.nivel}`}</Text>
                 </Pressable>
                 {elegida ? (
                   <View style={styles.detalle}>
@@ -265,7 +290,7 @@ function Formulario({ op, alTerminar }: { op: OpcionesReparto; alTerminar: () =>
           !algo
             ? 'Reparte algún punto primero'
             : !ramaCompleta
-              ? 'Termina de elegir las mejoras de la rama'
+              ? 'Termina de elegir lo que da el nivel de la rama'
               : suelta && !sueltaLista
                 ? 'Elige la mejora suelta'
                 : undefined

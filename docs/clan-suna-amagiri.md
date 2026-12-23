@@ -1,6 +1,6 @@
 # Clan Amagiri (Suna)
 
-Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama permite elegir 2 de sus 6 mejoras.
+Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama da su jutsu; los niveles 2 y 3 dan, cada uno, 2 de sus 6 mejoras y 1 de sus 3 especialidades.
 
 **Afinidad elemental:** Ninguno. El clan no tiene elemento propio; su poder es el Kekkei Genkai de la sangre (Oniketsuryū).
 

@@ -22,7 +22,7 @@ import { espacio, radio } from '@/theme';
  * Misión de aprendizaje (app.md 5; normas 10, 11 y 12). On-rol.
  * Primero un formulario: el jugador elige qué aprender entre lo que el motor
  * permite (con su rango y, si no se puede, el motivo); en un nivel de rama
- * elige también las mejoras. Luego el narrador cuenta la misión en el chat y,
+ * elige también las mejoras y la especialidad. Luego el narrador cuenta la misión en el chat y,
  * al aprobar, el motor lo apunta en la ficha.
  */
 export default function Pantalla() {
@@ -76,6 +76,7 @@ function Elegir({ op }: { op: OpcionesAprendizaje }) {
   const tirar = useTirarElemento();
   const [elegida, setElegida] = useState<number | null>(null);
   const [mejoras, setMejoras] = useState<number[]>([]);
+  const [especialidad, setEspecialidad] = useState<string | null>(null);
   const [variante, setVariante] = useState<string | null>(null);
   const [verBloqueadas, setVerBloqueadas] = useState(false);
 
@@ -86,12 +87,15 @@ function Elegir({ op }: { op: OpcionesAprendizaje }) {
 
   const actual = elegida !== null ? op.opciones[elegida] : undefined;
   const libres = actual?.mejorasLibres ?? [];
-  const toca = actual?.objetivo.tipo === 'nivel' ? Math.min(2, libres.length) : 0;
-  const listo = !!actual && !actual.bloqueo && mejoras.length === toca && op.disponible;
+  const toca = actual?.objetivo.tipo === 'nivel' ? (actual.mejorasQueElige ?? 0) : 0;
+  const especialidades = actual?.objetivo.tipo === 'nivel' ? (actual.especialidadesLibres ?? []) : [];
+  const faltaEspecialidad = especialidades.length > 0 && !especialidad;
+  const listo = !!actual && !actual.bloqueo && mejoras.length === toca && !faltaEspecialidad && op.disponible;
 
   const elegir = (i: number) => {
     setElegida(elegida === i ? null : i);
     setMejoras([]);
+    setEspecialidad(null);
     setVariante(null);
   };
   const tocarMejora = (i: number) =>
@@ -101,7 +105,7 @@ function Elegir({ op }: { op: OpcionesAprendizaje }) {
     if (!actual) return;
     const objetivo =
       actual.objetivo.tipo === 'nivel'
-        ? { ...actual.objetivo, mejoras }
+        ? { ...actual.objetivo, mejoras, ...(especialidad ? { especialidad } : {}) }
         : actual.objetivo.tipo === 'tecnica'
           ? { ...actual.objetivo, variante }
           : actual.objetivo;
@@ -140,7 +144,7 @@ function Elegir({ op }: { op: OpcionesAprendizaje }) {
               {elegida === i && o.objetivo.tipo === 'nivel' ? (
                 <View style={styles.detalle}>
                   <Text style={texto.suave}>
-                    {toca ? `Elige ${toca} ${toca === 1 ? 'mejora' : 'mejoras'} (${mejoras.length} de ${toca}):` : 'Ya tiene todas sus mejoras: sube de nivel sin elegir ninguna.'}
+                    {toca ? `Elige ${toca} ${toca === 1 ? 'mejora' : 'mejoras'} (${mejoras.length} de ${toca}):` : 'Ya tiene sus 4 mejoras: sube de nivel sin elegir ninguna.'}
                   </Text>
                   {libres.map((m) => {
                     const marcada = mejoras.includes(m.indice);
@@ -160,6 +164,23 @@ function Elegir({ op }: { op: OpcionesAprendizaje }) {
                       >
                         <Text style={texto.cuerpo}>
                           {marcada ? '☑' : '☐'} {m.nombre}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                  {especialidades.length ? <Text style={texto.suave}>Elige 1 especialidad:</Text> : null}
+                  {especialidades.map((e) => {
+                    const marcada = especialidad === e;
+                    return (
+                      <Pressable
+                        key={e}
+                        onPress={() => setEspecialidad(marcada ? null : e)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: marcada }}
+                        style={[styles.mejora, { borderColor: marcada ? paleta.acento : paleta.borde, backgroundColor: marcada ? paleta.superficieAlta : 'transparent' }]}
+                      >
+                        <Text style={texto.cuerpo}>
+                          {marcada ? '◉' : '○'} {e}
                         </Text>
                       </Pressable>
                     );
@@ -213,7 +234,9 @@ function Elegir({ op }: { op: OpcionesAprendizaje }) {
                 ? actual.bloqueo
                 : mejoras.length !== toca
                   ? 'Termina de elegir las mejoras'
-                  : undefined
+                  : faltaEspecialidad
+                    ? 'Elige la especialidad'
+                    : undefined
         }
       />
     </ScrollView>

@@ -39,7 +39,7 @@ Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (norma
    - **Clan:** fija las técnicas más específicas y la afinidad elemental (`resumen-clanes.md`), que decide entre qué elementos se elige el primero (normas, sección 12). No se cambia después.
    - **Virtudes y defectos:** tienen que sumar 0, con al menos una virtud y un defecto.
    - **Elemento:** el PJ empieza con su árbol; se elige entre los de la afinidad del clan (los Hyouji, sus dos caminos, y empiezan con el primero). Con Incompatibilidad Elemental no se elige ninguno.
-   - **Ramas:** en cada árbol de academia, una rama a nivel 1 con 2 mejoras, y una especialidad gratis de una de esas ramas (dos, de árboles distintos, con Ninja Prodigio; normas, sección 10); en el clan, una rama.
+   - **Ramas:** en cada árbol de academia, una rama a nivel 2 con 2 mejoras, y una especialidad gratis de una de esas ramas (dos, de árboles distintos, con Ninja Prodigio; normas, sección 10); en el clan y el elemento, una rama a nivel 1 (solo su jutsu).
 2. **Tu ninja:** datos básicos (nombre, apodo, edad, estación de cumpleaños, sexo o género, estatura y peso), un par de rasgos de personalidad y, si quiere, su propia imagen y cómo es por fuera.
 3. **Resumen:** la app comprueba la ficha con código y enseña lo que falta o falla.
 4. **El toque de Claude:** al confirmar, Claude escribe el perfil (psicología, apariencia, historia que une los cinco orígenes y extras que piden las virtudes y defectos) y, si no hay imagen, un retrato sencillo en SVG. No cambia nada de lo elegido. La ficha se guarda en la base de datos; a la vez, Claude prepara los unos 20 NPC importantes iniciales (normas 16 y 17, con `fichas-npc.md`), que se guardan sin que el jugador los vea, y queda disponible «Entrar a la sesión» con la misión de academia.
@@ -65,7 +65,7 @@ Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (norma
 ## 5. Misión de aprendizaje
 
 - El botón está **bloqueado** hasta que el contador de misiones normales lo permite (normas, sección 11).
-- Al pulsarlo, el jugador **elige qué aprender**: un árbol nuevo, una rama, un nivel de rama o una técnica de aldea o general. Claude ofrece solo lo que el PJ puede aprender por su nivel.
+- Al pulsarlo, el jugador **elige qué aprender**: un árbol nuevo, una rama, un nivel de rama (con sus 2 mejoras y su especialidad) o una técnica de aldea o general. La app ofrece solo lo que el PJ puede aprender por su nivel.
 - Si el aprendizaje exige maestro, Claude comprueba su Vínculo (normas, sección 16.1).
 - Después **se juega** como una sesión, con su rango, su posible fracaso y su recompensa (normas, sección 11).
 
@@ -74,7 +74,7 @@ Se hace con **formularios**, paso a paso, siguiendo los pasos de la ficha (norma
 ## 6. Ficha de personaje
 
 - Muestra la **ficha completa** del PJ, con sus objetos, sacada de la base de datos, con la estructura fija de las normas (sección 5.3). De las técnicas solo enseña las **pasivas**; los árboles y las técnicas se ven en «Lista de técnicas» (pestaña «Mis técnicas»).
-- **Repartir** los puntos de atributo, el punto de cuerpo, el nivel de rama gratis y la mejora suelta al subir de nivel: se hace con un **formulario, sin IA** (botón «Repartir ahora»). El código comprueba los límites y recalcula Vida y Chakra.
+- **Repartir** los puntos de atributo, el punto de cuerpo, el nivel de rama gratis (con sus 2 mejoras y su especialidad) y la mejora suelta al subir de nivel: se hace con un **formulario, sin IA** (botón «Repartir ahora»). El código comprueba los límites y recalcula Vida y Chakra.
 - El chat («Preguntar») es **off-rol**, lo atiende el guía ninja (Claude, con Haiku) y sirve para:
   - **Entender la ficha:** qué técnicas tiene el PJ, cuáles podrá aprender al subir de nivel o en la próxima misión de aprendizaje, de dónde sale cada número y qué hacen sus virtudes y defectos. Claude lee los documentos de técnicas de sus árboles para no inventar nada.
   - **Detectar errores** de cálculo o de aplicación de una norma: Claude lo comprueba con las normas y explica qué valor debería tener. Por ahora no cambia la ficha desde aquí.

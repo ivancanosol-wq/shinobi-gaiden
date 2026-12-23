@@ -209,7 +209,7 @@ export function textoBorrador(b: Borrador, r: ResumenBorrador, opciones: Opcione
       const elegidas = b.mejorasIniciales?.[a.arbol as keyof NonNullable<Borrador['mejorasIniciales']>] ?? [];
       const nombres = elegidas.map((i) => rama?.mejoras?.[i]?.nombre).filter(Boolean).join(' y ');
       const esp = b.especialidadesIniciales?.[a.arbol as keyof NonNullable<Borrador['especialidadesIniciales']>];
-      return `${a.arbol}: ${rama?.nombre} a nivel 1${nombres ? ` (${nombres})` : ''}${esp ? `, con la especialidad ${esp}` : ''}`;
+      return `${a.arbol}: ${rama?.nombre} a nivel 2${nombres ? ` (${nombres})` : ''}${esp ? `, con la especialidad ${esp}` : ''}`;
     })
     .join('; ');
   const [elemento, segundo] = r.eleccionElemental;

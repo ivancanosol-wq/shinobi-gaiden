@@ -88,17 +88,17 @@ describe('comprobarFicha', () => {
     expect(ficha!.datos.arboles).toHaveLength(6);
   });
 
-  it('academia: la rama elegida sube a nivel 1 con 2 mejoras (normas 10)', async () => {
+  it('academia: la rama elegida empieza a nivel 2 con 2 mejoras (normas 10)', async () => {
     const { ficha } = await comprobarFicha(hyuga(), rutaDocs);
     const arboles = ficha!.datos.arboles as { arbol: string; ramas: { rama: number; nivel: number; mejoras: { indice: number; nombre: string }[] }[]; especialidades: unknown[] }[];
     const taijutsu = arboles.find((a) => a.arbol === 'Taijutsu')!;
-    expect(taijutsu.ramas[0]).toMatchObject({ rama: 1, nivel: 1 });
+    expect(taijutsu.ramas[0]).toMatchObject({ rama: 1, nivel: 2 });
     expect(taijutsu.ramas[0]!.mejoras.map((m) => m.nombre)).toEqual(['[MDESx1] Daño', '[1] Comparativa en entablar taijutsu']);
     // Ivan, 8-12-2026: la especialidad de academia regalada al crear.
     expect(taijutsu.especialidades).toEqual(['Uke Nagashi']);
     expect(arboles.find((a) => a.arbol === 'Defensivo')!.especialidades).toEqual([]);
-    // El clan sigue a nivel 0.
-    expect(arboles.find((a) => a.arbol.startsWith('Clan'))!.ramas[0]!.nivel).toBe(0);
+    // El clan empieza a nivel 1: solo el jutsu base de la rama.
+    expect(arboles.find((a) => a.arbol.startsWith('Clan'))!.ramas[0]!.nivel).toBe(1);
     // Una sola mejora, repetida o fuera de la tabla: no vale.
     const mal = await comprobarFicha(hyuga({ mejorasIniciales: { Taijutsu: [0], Defensivo: [1, 1], Bukijutsu: [0, 9] } }), rutaDocs);
     for (const arbol of ['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia']) {
@@ -243,11 +243,11 @@ describe('afinidad con elección (resumen de clanes)', () => {
   it('todos eligen su primer elemento, salvo con Incompatibilidad Elemental (Ivan, 22-12-2026)', async () => {
     expect((await comprobarFicha(hyuga({ eleccionElemental: [] }), rutaDocs)).problemas.join(' ')).toMatch(/elige 1 elemento/);
     const ok = await comprobarFicha(hyuga(), rutaDocs);
-    // Empieza con su árbol: el jutsu base y la rama elegida a nivel 0 (normas 10 y 12).
+    // Empieza con su árbol: el jutsu base y la rama elegida a nivel 1 (normas 10 y 12).
     expect(ok.ficha!.datos).toMatchObject({ eleccionElemental: ['Katon'], elementos: ['Katon'] });
     const arboles = ok.ficha!.datos.arboles as { arbol: string }[];
     expect(arboles).toHaveLength(6);
-    expect(arboles[5]).toEqual({ arbol: 'Katon', documento: 'elemento-katon', ramas: [{ rama: 1, nivel: 0, mejoras: [] }], especialidades: [] });
+    expect(arboles[5]).toEqual({ arbol: 'Katon', documento: 'elemento-katon', ramas: [{ rama: 1, nivel: 1, mejoras: [] }], especialidades: [] });
     const { Elemento: _sin, ...ramasSin } = hyuga().ramasIniciales;
     expect((await comprobarFicha(hyuga({ ramasIniciales: ramasSin }), rutaDocs)).problemas).toEqual(['Elige la rama inicial (1, 2 o 3) del árbol de Katon (normas 10)']);
     // Una sola opción (Jinsoku): no hace falta mandarla.

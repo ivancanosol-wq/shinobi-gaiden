@@ -21,9 +21,9 @@ Instrucciones de Claude para crear o revisar la ficha de un NPC (los NPC importa
 
 De las técnicas elementales de su aldea, solo las de sus elementos principales (normas 10.2 y 12). Cada compra es un árbol nuevo, una rama nueva, un nivel de rama o un nivel de una técnica de aldea o general. Las compras de su nivel salen de la tabla de la sección 16 (niveles gratis, misiones de aprendizaje y veteranía de su rango). Los caminos especiales de `tecnicas-npc.md` no gastan compras.
 
-- Topes por nivel (normas 10): rama máxima 1 (niveles 1–4), 2 (5–9), 3 (10–20); técnica máxima 2 (1–4), 3 (5–9), 4 (10–14), 5 (15–20).
+- Ramas (normas 10): máximo nivel 3, sin tope por nivel del personaje; nivel 1, solo el jutsu; niveles 2 y 3, cada uno 2 mejoras y 1 especialidad de esa rama. Tope de nivel de técnica: 2 (1–4), 3 (5–9), 4 (10–14), 5 (15–20).
 - De clan, solo el árbol del propio clan. Un solo pacto de invocación; el Senjutsu exige ese pacto y nivel 15.
-- Reparto habitual: primero el clan y la invocación (o el primer árbol elegido) hasta completarlos; después una rama de cada árbol restante, y así sucesivamente. En cada rama, primero las mejoras de nivel más bajo (2 por nivel de rama). Una especialidad por cada 3 niveles acumulados en el árbol, de una rama activa.
+- Reparto habitual: primero el clan y la invocación (o el primer árbol elegido) hasta completarlos; después una rama de cada árbol restante, y así sucesivamente. En cada rama, primero las mejoras de nivel más bajo (2 en el nivel 2 y otras 2 en el nivel 3).
 - Solo técnicas que existan en los archivos de técnicas.
 - Los NPC olvidables no llevan este detalle: nivel, rango, atributos, cuerpo y 2 o 3 técnicas.
 

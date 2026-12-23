@@ -216,7 +216,7 @@ export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: num
   if (!arbol) return { motivo: `El PJ no tiene el árbol de «${t.tecnica.nombre}» (${t.tecnica.lugar}).` };
   // Una especialidad solo la usa quien la ha aprendido (Ivan, 13-12-2026).
   if (/^[A-Z]{3,4}\d{3}E$/.test(t.tecnica.id) && !lista(arbol.especialidades).some((x) => normalizar(cadena(x)) === normalizar(t.tecnica.nombre))) {
-    return { motivo: `El PJ no ha aprendido la especialidad «${t.tecnica.nombre}» (se aprende en una misión de aprendizaje).` };
+    return { motivo: `El PJ no ha aprendido la especialidad «${t.tecnica.nombre}» (se elige al subir de nivel la rama).` };
   }
   if (!t.rama) return indices.length ? { motivo: 'El jutsu base no tiene mejoras de rama.' } : { arboles };
   const rama = ramaDe(arbol, t);
