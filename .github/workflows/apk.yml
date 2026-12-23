@@ -87,7 +87,7 @@ jobs:
           NOTAS="Compilada desde ${GITHUB_REF_NAME} (${GITHUB_SHA::7}) el $(date -u +'%d-%m-%Y %H:%M') UTC. Servidor: ${EXPO_PUBLIC_API_URL}"
           if gh release view apk-ultima >/dev/null 2>&1; then
             gh release upload apk-ultima shinobi-gaiden.apk --clobber
-            gh release edit apk-ultima --notes "$NOTAS"
+            gh release edit apk-ultima --title "Las Crónicas Shinobi (APK de prueba)" --notes "$NOTAS"
           else
             gh release create apk-ultima shinobi-gaiden.apk --title "Las Crónicas Shinobi (APK de prueba)" --notes "$NOTAS" --prerelease
           fi

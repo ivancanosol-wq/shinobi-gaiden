@@ -95,7 +95,7 @@ jobs:
           NOTAS="Compilada desde ${GITHUB_REF_NAME} (${GITHUB_SHA::7}) el $(date -u +'%d-%m-%Y %H:%M') UTC. Servidor: ${EXPO_PUBLIC_API_URL}"
           if gh release view escritorio-ultima >/dev/null 2>&1; then
             gh release upload escritorio-ultima "$EXE" --clobber
-            gh release edit escritorio-ultima --notes "$NOTAS"
+            gh release edit escritorio-ultima --title "Las Crónicas Shinobi para Windows" --notes "$NOTAS"
           else
             gh release create escritorio-ultima "$EXE" --title "Las Crónicas Shinobi para Windows" --notes "$NOTAS" --prerelease
           fi
