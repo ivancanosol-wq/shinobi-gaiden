@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Polygon, Polyline, Text as SvgText } from 'react-native-svg';
 
 import { useEstadoPartida } from '@/api/consultas';
@@ -9,6 +9,7 @@ import { Avatar } from '@/components/avatar';
 import { EnMovimiento, Letrero, movimientoDe, Suelo, Terreno, type Movimiento } from '@/components/mapa-dibujos';
 import { EstadosDeFicha, Vaiven } from '@/components/mapa-efectos';
 import { leyendaDeJutsus, skinMapa } from '@/components/mapa-skin';
+import { BotonVerTodo, limitar, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
 
@@ -72,6 +73,8 @@ const POR_ENCIMA = ['obstaculo', 'cupula'] as const;
 
 export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: { /** Apuntar una técnica: hasta dónde llega, el Radio de su área y si es un proyectil (sigue recto) y, si son varios, cuántos salen en cono. */ tiro?: { alcance?: number; radio?: number; recta?: boolean; proyectiles?: number }; mapa: MapaPanel; /** Quién te ataca: una línea de cada uno hasta ti. */ atacantes?: string[]; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
   const [tamano, setTamano] = useState(0);
+  /** El trozo del mapa que se ve; null, entero. */
+  const [zoom, setZoom] = useState<Vista | null>(null);
   const { paleta, texto } = useTema();
   // Tu ficha en el mapa es tu avatar (Ivan, 20-12-2026).
   const avatarUrl = useEstadoPartida().data?.avatarUrl;
@@ -134,7 +137,19 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
   maxY = cy + lado / 2;
   // En el SVG la «y» crece hacia abajo: el norte (y del plano) va arriba.
   const Y = (y: number) => -y;
-  const k = lado / 40; // tamaño de trazos y letras, proporcional al plano
+  // Lo que se ve y lo que se dibuja (con zoom, un poco más de lo que se ve).
+  const plano: Vista = { x: minX, y: maxY, lado };
+  const vista = zoom ? limitar(zoom, plano) : plano;
+  const zona = zonaDibujada(vista, plano);
+  const tamanoZona = (zona.lado / vista.lado) * tamano;
+  /** De metros a píxeles, dentro de lo dibujado. */
+  const pxX = (x: number) => ((x - zona.x) / zona.lado) * tamanoZona;
+  const pxY = (y: number) => ((zona.y - y) / zona.lado) * tamanoZona;
+  // Tamaño de trazos y letras, proporcional al plano; al ampliar crecen menos que el terreno, para separar a los que están juntos.
+  const k = (lado / 40) * (vista.lado / lado) ** 0.75;
+  /** Tu avatar, en píxeles, y dónde va tu nombre encima de él, en metros. */
+  const tamanoAvatar = Math.max(26, Math.min(40, (tamano / vista.lado) * 2.6));
+  const nombrePJ = tamano ? Math.max(k * 1.9, (tamanoAvatar / 2 / tamano) * vista.lado + k * 0.5) : k * 1.9;
   const rejilla: number[] = [];
   for (let v = Math.ceil(minX / PASO_REJILLA) * PASO_REJILLA; v <= maxX; v += PASO_REJILLA) rejilla.push(v);
   const rejillaY: number[] = [];
@@ -144,7 +159,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
   /** Humo, niebla y auras con su sitio: se dibujan como lo demás de los jutsus. */
   const nubes = (mapa.areas ?? []).flatMap((a) => (a.aspecto && !a.hasta && !a.puntos ? [{ nombre: a.nombre, tipo: 'suelo' as const, x: a.x, y: a.y, radio: a.radio, aspecto: a.aspecto, rival: a.rival }] : []));
   // Tres láminas, y entre ellas lo que se mueve (Ivan, 23-12-2026): se desplaza la capa entera, sin volver a dibujar.
-  const lamina = { pointerEvents: 'none' as const, style: StyleSheet.absoluteFill, viewBox: `${minX} ${Y(maxY)} ${lado} ${lado}` };
+  const lamina = { pointerEvents: 'none' as const, style: StyleSheet.absoluteFill, viewBox: `${zona.x} ${Y(zona.y)} ${zona.lado} ${zona.lado}` };
   const capa = (clase: Movimiento, elementos: MapaPanel['elementos']) =>
     elementos.some((e) => movimientoDe(e) === clase) ? (
       <Vaiven clase={clase}>
@@ -158,20 +173,8 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
   return (
     <View style={[styles.marco, { borderColor: skin.marco, backgroundColor: skin.fondo }]}>
       <View style={styles.plano} onLayout={(e) => setTamano(e.nativeEvent.layout.width)}>
-      <Pressable
-        disabled={!onToque}
-        accessibilityLabel={onToque ? (tiro ? 'Toca hacia dónde lanzas' : 'Toca dónde quieres moverte') : undefined}
-        style={StyleSheet.absoluteFill}
-        onPress={(e) => {
-          if (!onToque || !tamano) return;
-          // En Android llega locationX/Y; en la web (demo) el clic trae offsetX/Y.
-          const n = e.nativeEvent as { locationX?: number; locationY?: number; offsetX?: number; offsetY?: number };
-          const lx = Number.isFinite(n.locationX) ? n.locationX! : (n.offsetX ?? NaN);
-          const ly = Number.isFinite(n.locationY) ? n.locationY! : (n.offsetY ?? NaN);
-          if (!Number.isFinite(lx) || !Number.isFinite(ly)) return;
-          onToque({ x: minX + (lx / tamano) * lado, y: maxY - (ly / tamano) * lado });
-        }}
-      >
+      <VentanaMapa plano={plano} vista={vista} tamano={tamano} onVista={setZoom} onToque={onToque} etiqueta={tiro ? 'Toca hacia dónde lanzas' : 'Toca dónde quieres moverte'}>
+      <View style={{ position: 'absolute', left: ((zona.x - vista.x) / vista.lado) * tamano, top: ((vista.y - zona.y) / vista.lado) * tamano, width: tamanoZona, height: tamanoZona }}>
       <Svg {...lamina} accessibilityLabel="Mapa del combate">
         <Suelo lugar={mapa.lugar} x={minX} y={Y(maxY)} lado={lado} />
         <G opacity={skin.rejilla.opacidad}>
@@ -325,26 +328,22 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
                 </SvgText>
               </G>
             )}
-            <Letrero x={p.x} y={Y(p.y) - (p.bando === 'pj' ? k * 1.9 : k * 1.35)} tamano={k * 1.15} color={skin.letra} centrado>
+            <Letrero x={p.x} y={Y(p.y) - (p.bando === 'pj' ? nombrePJ : k * 1.35)} tamano={k * 1.15} color={skin.letra} centrado>
               {`${p.bando === 'pj' ? 'Tú' : p.nombre.split(' ')[0]}${p.z ? ` (${p.z} m)` : ''}`}
             </Letrero>
           </G>
         ))}
-        <Letrero x={maxX - k * 1.4} y={Y(maxY) + k * 1.6} tamano={k * 1.2} color={skin.letra} centrado>
-          N ↑
-        </Letrero>
       </Svg>
-      </Pressable>
       {tamano
         ? mapa.posiciones
             .filter((p) => p.bando === 'pj')
             .map((p) => {
-              const t = Math.max(26, Math.min(40, (tamano / lado) * 2.6));
+              const t = tamanoAvatar;
               return (
                 <View
                   key={p.nombre}
                   pointerEvents="none"
-                  style={{ position: 'absolute', left: ((p.x - minX) / lado) * tamano - t / 2, top: ((maxY - p.y) / lado) * tamano - t / 2, opacity: p.fuera ? 0.45 : 1 }}
+                  style={{ position: 'absolute', left: pxX(p.x) - t / 2, top: pxY(p.y) - t / 2, opacity: p.fuera ? 0.45 : 1 }}
                 >
                   <Avatar url={avatarUrl} tamano={t} placa={false} />
                 </View>
@@ -356,14 +355,23 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
             .filter((p) => p.estados?.length)
             .map((p) => {
               const pj = p.bando === 'pj';
-              return <EstadosDeFicha key={p.nombre} nombre={pj ? 'Tú' : p.nombre} estados={p.estados!} x={((p.x - minX) / lado) * tamano} y={((maxY - p.y) / lado) * tamano} radio={pj ? Math.max(26, Math.min(40, (tamano / lado) * 2.6)) / 2 : (tamano / lado) * k} />;
+              return <EstadosDeFicha key={p.nombre} nombre={pj ? 'Tú' : p.nombre} estados={p.estados!} x={pxX(p.x)} y={pxY(p.y)} radio={pj ? tamanoAvatar / 2 : (tamano / vista.lado) * k} />;
             })
         : null}
+      </View>
+      </VentanaMapa>
+      <Svg pointerEvents="none" style={styles.norte} viewBox="0 0 4 3">
+        <Letrero x={2} y={1.8} tamano={1.2} color={skin.letra} centrado>
+          N ↑
+        </Letrero>
+      </Svg>
+      {vista.lado < lado ? <BotonVerTodo onPress={() => setZoom(null)} /> : null}
       </View>
       <Text style={[texto.suave, styles.leyenda]}>
         {mapa.lugar ? `${mapa.lugar} · ` : ''}Cuadrícula de {PASO_REJILLA} m{mapa.sol ? ` · sol al ${mapa.sol}` : ''}
         {mapa.trampas.length ? ' · trampas en discontinua' : ''}
         {mapa.areas?.some((a) => !a.hasta && !a.aspecto) ? ' · áreas sombreadas' : ''}
+        {Platform.OS === 'web' ? ' · rueda del ratón para ampliar' : ' · pellizca para ampliar'}
         {deJutsus ? ` · jutsus: ${deJutsus}` : ''}
       </Text>
     </View>
@@ -373,5 +381,6 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
 const styles = StyleSheet.create({
   marco: { borderWidth: 1, borderRadius: radio.s, overflow: 'hidden' },
   plano: { aspectRatio: 1, overflow: 'hidden' },
+  norte: { position: 'absolute', top: 0, right: 0, width: 36, height: 27 },
   leyenda: { paddingHorizontal: espacio.s, paddingVertical: 2, fontSize: 11 },
 });
