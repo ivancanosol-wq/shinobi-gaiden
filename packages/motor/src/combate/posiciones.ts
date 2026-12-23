@@ -10,7 +10,7 @@
  * - Sombras: las que Claude marca (una antorcha, Kagesō) y las que echan los obstáculos con el
  *   sol: hacia el lado contrario, tan largas como su altura de día y el triple al amanecer y al
  *   anochecer; de noche o en una cueva, ninguna. Los cuerpos también (Ivan): 1,7 m de alto si
- *   Claude no dice otra cosa (decisión mía). Kōrin las usa para alargar el Kagemane, y el
+ *   Claude no dice otra cosa (decisión mía). A oscuras las echa el fuego (luz.ts; Ivan, 23-12-2026). Kōrin las usa para alargar el Kagemane, y el
  *   Kagemane tiene que llegar a la sombra del objetivo, no a sus pies.
  * - Cueva: dentro no hay cielo (Shoku) y se ve como de noche (Reducción de Visión 5).
  * El resto del terreno no tiene números (Ivan: «lo demás sin características»).
@@ -50,6 +50,7 @@ import { alcanceDe } from "../alcances.js";
 import { SIN_MOVERSE } from "./pactos.js";
 import { motivoInmovilizado, abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { ajustarEscena } from "./medidores.js";
+import { aOscuras, esHoguera, sombrasPorFuego } from "./luz.js";
 import { movimientosLibres } from "./plan.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
@@ -161,17 +162,72 @@ const SIN_SOMBRA = new Set<string>(["viento", "rayo", "chakra"]);
 /** En una cueva del terreno (una cúpula de roca no se tapa el sol a sí misma). */
 const bajoCueva = (c: Combate, p: Punto) => (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p, e));
 
+/** Dentro de un polígono convexo (el borde cuenta), giren sus esquinas hacia donde giren. */
+export function enPoligono(p: Punto, puntos: Punto[]): boolean {
+  let signo = 0;
+  for (let i = 0; i < puntos.length; i++) {
+    const [a, b] = [puntos[i]!, puntos[(i + 1) % puntos.length]!];
+    const giro = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    if (Math.abs(giro) < 1e-6) continue;
+    if (signo && Math.sign(giro) !== signo) return false;
+    signo = Math.sign(giro);
+  }
+  return true;
+}
+
 /** De un punto a una sombra, en metros (0 o menos: dentro). */
 function aSombra(p: Punto, s: SombraSol): number {
   if (!s.puntos) return aSegmento(p, s.desde, s.hasta) - s.ancho;
-  const [a, , b] = s.puntos as [Punto, Punto, Punto];
-  return Math.hypot(Math.max(a.x - p.x, 0, p.x - b.x), Math.max(a.y - p.y, 0, p.y - b.y), p.z ?? 0);
+  if (enPoligono(p, s.puntos)) return p.z ?? 0;
+  return Math.min(...s.puntos.map((a, i) => aSegmento(p, a, s.puntos![(i + 1) % s.puntos!.length]!)));
 }
 
-/** Las sombras que echan obstáculos y cuerpos con el sol (de día, como su altura; al amanecer y al anochecer, el triple). */
+/** El contorno de unos puntos, sin los que quedan dentro (cadena de Andrew). */
+function contorno(puntos: Punto[]): Punto[] {
+  const p = [...puntos].sort((a, b) => a.x - b.x || a.y - b.y);
+  const media = (orden: Punto[]) => {
+    const res: Punto[] = [];
+    for (const q of orden) {
+      while (res.length > 1 && (res.at(-1)!.x - res.at(-2)!.x) * (q.y - res.at(-2)!.y) - (res.at(-1)!.y - res.at(-2)!.y) * (q.x - res.at(-2)!.x) <= 1e-9) res.pop();
+      res.push(q);
+    }
+    return res.slice(0, -1);
+  };
+  return [...media(p), ...media(p.reverse())];
+}
+
+/** Las sombras que echa el fuego en la oscuridad (luz.ts; Ivan, 23-12-2026). */
+function sombrasDelFuego(c: Combate): SombraSol[] {
+  const res: SombraSol[] = [];
+  const echa = (de: string, p: Punto, ancho: number, altura: number, planta?: { ancho: number; largo: number }, cuerpo?: string) => {
+    for (const { u, metros } of sombrasPorFuego(c, p, altura)) {
+      const punta = (m: number) => ({ x: redondo(p.x + u.x * m), y: redondo(p.y + u.y * m) });
+      const base = { de, desde: { ...p }, ...(cuerpo ? { cuerpo } : {}) };
+      if (!planta) {
+        res.push({ ...base, hasta: punta(metros + ancho), ancho });
+        continue;
+      }
+      const [mx, my] = [planta.ancho / 2, planta.largo / 2];
+      const esquinas = [[-mx, -my], [mx, -my], [mx, my], [-mx, my]].map(([x, y]) => ({ x: p.x + x!, y: p.y + y! }));
+      res.push({ ...base, hasta: punta(metros), ancho, puntos: contorno([...esquinas, ...esquinas.map((q) => ({ x: q.x + u.x * metros, y: q.y + u.y * metros }))]).map((q) => ({ x: redondo(q.x), y: redondo(q.y) })) });
+    }
+  };
+  for (const e of c.mapa?.elementos ?? []) {
+    if (e.aspecto === "fuego" || esHoguera(e)) continue;
+    const sitio = { x: e.x, y: e.y };
+    if (e.tipo === "cupula" && !SIN_SOMBRA.has(e.aspecto ?? "")) echa(e.nombre, sitio, e.radio ?? 1, e.altura ?? e.radio ?? 1);
+    if (e.tipo !== "obstaculo" || !e.altura) continue;
+    echa(e.nombre, sitio, anchoDe(e), e.altura, e.ancho !== undefined || e.largo !== undefined ? { ancho: e.ancho ?? 1, largo: e.largo ?? 1 } : undefined);
+  }
+  for (const p of c.participantes) if (p.pos && p.vida > 0 && !p.sumergido) echa(p.nombre, p.pos, 0.3, p.altura ?? ALTURA_CUERPO, undefined, p.nombre);
+  return res;
+}
+
+/** Las sombras que echan obstáculos y cuerpos con el sol (de día, como su altura; al amanecer y al anochecer, el triple) y, a oscuras, con el fuego. */
 export function sombrasDelSol(c: Combate): SombraSol[] {
   const d = direccionDeSombra(c);
-  if (!d) return [];
+  const delFuego = sombrasDelFuego(c);
+  if (!d) return delFuego;
   const sombra = (de: string, x: number, y: number, ancho: number, altura: number, cuerpo?: string, z?: number): SombraSol => {
     const cae = (k: number) => k * altura + Math.sign(k) * ancho;
     return { de, desde: { x, y, ...(z ? { z } : {}) }, hasta: { x: redondo(x + cae(d.x)), y: redondo(y + cae(d.y)) }, ancho, ...(cuerpo ? { cuerpo } : {}) };
@@ -201,7 +257,7 @@ export function sombrasDelSol(c: Combate): SombraSol[] {
   const deCuerpos = c.participantes
     .filter((p) => p.pos && p.vida > 0 && !p.sumergido && !enCueva(c, p.pos))
     .map((p) => sombra(p.nombre, p.pos!.x, p.pos!.y, 0.3, p.altura ?? ALTURA_CUERPO, p.nombre, p.pos!.z));
-  return [...deObstaculos, ...deCuerpos];
+  return [...deObstaculos, ...deCuerpos, ...delFuego];
 }
 
 /** ¿Está ese punto en una sombra (marcada o del sol)? Sin contar la del propio cuerpo. Devuelve su nombre. */
@@ -387,7 +443,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     ...(breve && c.mapa.sol ? [`Sol al ${c.mapa.sol}: las sombras las mide el motor.`] : []),
     ...(c.mapa.derribados?.length ? [`Destruido: ${c.mapa.derribados.join(", ")}.`] : []),
     ...(terreno.length ? [`Terreno${breve && c.mapa.lugar ? " añadido" : ""}: ${terreno.join("; ")}.`] : []),
-    ...(sombras.length ? [`Sombras del sol (${c.mapa.sol}): ${sombras.join("; ")}.`] : []),
+    ...(sombras.length ? [`Sombras${c.mapa.sol && direccionDeSombra(c) ? ` del sol (${c.mapa.sol})` : " del fuego"}: ${sombras.join("; ")}.`] : []),
     ...(c.clavadas?.length ? [`Armas clavadas o en el suelo (herramienta: detonar, tirar_hilo o recoger, con su número): ${c.clavadas.map((k) => `n.º ${k.id} ${describirClavada(k)}${k.hiloVisto === false ? " (con un hilo que el PJ no ha visto: no lo cuentes)" : ""}`).join("; ")}.`] : []),
     ...(c.zonas ?? []).filter((z) => z.sitios?.length).map((z) => `En llamas (${z.tecnica}, ${z.turnos} turno${z.turnos > 1 ? "s" : ""} más): ${z.sitios!.map((s) => `${s.radio} m alrededor de (${redondo(s.x)}, ${redondo(s.y)})`).join("; ")}.`),
     ...(c.nubes ?? []).filter((n) => n.centro).map((n) => `${n.tecnica}: ${n.tipo === "humo" ? "humo" : "niebla"} en ${n.radio} m alrededor de (${n.centro!.x}, ${n.centro!.y})${n.turnos === null ? "" : `, ${n.turnos} turno${n.turnos > 1 ? "s" : ""} más`}.`),
@@ -487,7 +543,7 @@ export function mover(
   const aPJ = pj?.pos && pj !== p ? ` (a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre})` : "";
   // Tentai Kage va con quien la lanza: al moverse alguien, cambia quién queda dentro.
   if (c.auras?.length) for (const q of c.participantes) ajustarEscena(c, q);
-  else if (p.deEscena || c.nubes?.some((n) => n.centro)) ajustarEscena(c, p);
+  else if (p.deEscena || c.nubes?.some((n) => n.centro) || aOscuras(c, p.pos) || aOscuras(c, desde)) ajustarEscena(c, p);
   const derriba = derribarAlPasar(c, p, ruta.puntos);
   // Trampas de rivales que pisa (trampas.ts); volando, pasa por encima.
   const alCruzar = enVuelo(p) ? [] : cruzarHilos(c, p, ruta.puntos, rng);

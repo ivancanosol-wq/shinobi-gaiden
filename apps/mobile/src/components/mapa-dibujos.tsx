@@ -1,8 +1,8 @@
 import { memo } from 'react';
-import { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { Circle, Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import type { AspectoMapa, EstadoVisible, MapaPanel } from '@/api/tipos';
-import { DIBUJO, FUEGO, MURO, SUELOS, VENENO, estiloTerreno, sueloDe, type TipoSuelo } from '@/components/mapa-skin';
+import { DIBUJO, FUEGO, MURO, NOCHE, SUELOS, VENENO, estiloTerreno, sueloDe, type TipoSuelo } from '@/components/mapa-skin';
 
 /**
  * Los dibujos del mapa de combate, estilo ilustrado (Ivan, 23-12-2026): hierba, tierra, árboles, rocas,
@@ -731,6 +731,32 @@ export const LuzDe = memo(function LuzDe({ elementos, clase }: { elementos: Elem
         const luz = { fill: clase === 'llamas' ? FUEGO.dentro : estiloTerreno({ aspecto: e.aspecto }).borde, fillOpacity: 0.28 };
         return esRect(e) ? <Rect key={i} x={x} y={y} width={w} height={h} rx={Math.min(0.3, r * 0.3)} {...luz} /> : <Circle key={i} cx={cx} cy={cy} r={r} {...luz} />;
       })}
+    </G>
+  );
+});
+
+/** La noche sobre el mapa, con un claro cálido alrededor de cada fuego hasta donde llega su luz (Ivan, 23-12-2026). */
+export const Noche = memo(function Noche({ luces, alcance, x, y, lado }: NonNullable<MapaPanel['noche']> & Vista) {
+  const claros = luces.map((l) => {
+    const [rx, ry] = [(l.ancho !== undefined ? l.ancho / 2 : (l.radio ?? 0.5)) + alcance, (l.largo !== undefined ? l.largo / 2 : (l.radio ?? 0.5)) + alcance];
+    return { cx: l.x, cy: -l.y, rx, ry };
+  });
+  const id = `noche-${luces.length}-${n(x)}-${n(y)}-${n(lado)}`.replace(/[^\w-]/g, '_');
+  const degradado = (nombre: string, color: string, puntos: [number, number][]) => (
+    <RadialGradient id={`${id}-${nombre}`} cx="50%" cy="50%" r="50%">{puntos.map(([o, opacidad]) => <Stop key={o} offset={o} stopColor={color} stopOpacity={opacidad} />)}</RadialGradient>
+  );
+  return (
+    <G>
+      <Defs>
+        {degradado('claro', '#000000', [[0, 1], [0.6, 0.9], [0.92, 0.55], [1, 0]])}
+        {degradado('calor', NOCHE.luz, [[0, 0.3], [0.6, 0.16], [1, 0]])}
+        <Mask id={`${id}-m`} maskUnits="userSpaceOnUse" x={x} y={y} width={lado} height={lado}>
+          <Rect x={x} y={y} width={lado} height={lado} fill="#FFFFFF" />
+          {claros.map((c, i) => <Ellipse key={i} {...c} fill={`url(#${id}-claro)`} />)}
+        </Mask>
+      </Defs>
+      <Rect x={x} y={y} width={lado} height={lado} fill={NOCHE.cielo} fillOpacity={NOCHE.opacidad} mask={`url(#${id}-m)`} />
+      {claros.map((c, i) => <Ellipse key={i} {...c} fill={`url(#${id}-calor)`} />)}
     </G>
   );
 });

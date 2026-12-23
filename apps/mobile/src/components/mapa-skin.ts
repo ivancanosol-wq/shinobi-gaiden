@@ -101,6 +101,8 @@ export const MURO: Partial<Record<AspectoMapa, Bloque>> = {
 
 /** Lo que se mueve: las lenguas de fuego, y las burbujas y el vapor del veneno. */
 export const FUEGO = { punta: '#A81E08', fuera: '#E2440C', medio: '#FF8A1C', dentro: '#FFCB45', blanco: '#FFF3C0' };
+/** De noche: lo que oscurece el mapa y el calor de los fuegos. */
+export const NOCHE = { cielo: '#0F1838', opacidad: 0.62, luz: '#FF9A3C' };
 export const VENENO = { burbuja: '#CBE86B', vapor: '#8FC23A' };
 
 /** Lo que ponen los jutsus, según de qué está hecho, y cómo se llama en la leyenda. */

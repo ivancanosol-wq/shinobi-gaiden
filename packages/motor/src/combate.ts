@@ -66,3 +66,4 @@ export { BONO_NIEVE, motivoNieve, terrenoHumedo } from "./combate/hielo.js";
 export { YOGYUU, murcielagosDelTurno } from "./combate/murcielagos.js";
 export { SHURYO, presaDeGatos } from "./combate/cascabeles.js";
 export { atraviesaAlFantasma } from "./combate/oso-fantasma.js";
+export { aOscuras, esHoguera, iluminado, LUZ_FUEGO, lucesDe, type Luz } from "./combate/luz.js";

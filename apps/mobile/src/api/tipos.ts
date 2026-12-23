@@ -70,6 +70,8 @@ export interface MapaPanel {
   lugar?: string;
   /** Niebla o humo en todo el campo. */
   velo?: 'niebla' | 'humo';
+  /** De noche: los fuegos que alumbran y cuántos metros llega su luz desde el borde de las llamas. */
+  noche?: { luces: { x: number; y: number; radio?: number; ancho?: number; largo?: number }[]; alcance: number };
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** De algo rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
   posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; estados?: EstadoVisible[] }[];
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];

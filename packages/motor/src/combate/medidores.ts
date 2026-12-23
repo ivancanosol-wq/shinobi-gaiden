@@ -1,5 +1,6 @@
 /** Combate: medidores (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { medidorQuieto } from "./gigante.js";
+import { aOscuras, iluminado } from "./luz.js";
 import { bajoElAguaDe, distanciaEntre, enCueva, momentoDe } from "./posiciones.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -150,11 +151,17 @@ export function cambiarEscena(c: Combate, escena: Escena): string[] {
 /** El doble de los Hoshigaki: Same No Yūgō con el Samehada No Hifu mantenido. */
 export const dobleTiburon = (p: Participante) => (p.especialidades ?? []).includes("HOSH102E") && p.mantenidas.some((m) => m.id === "HOSH001R") ? 2 : 1;
 
+/** Se enciende o se apaga un fuego: cambia quién ve bien a oscuras (luz.ts). */
+export const cambiaLaLuz = (c: Combate): void => {
+  for (const q of c.participantes) ajustarEscena(c, q);
+};
+
 /** Rehace los efectos de escena de un participante (se llama al cambiar la escena y en cada fin de turno). */
 export function ajustarEscena(c: Combate, p: Participante): string[] {
   const avisos: string[] = [];
   const v = new Set<Visibilidad>();
-  if (c.escena?.momento === "noche" || enCueva(c, p.pos)) v.add("noche");
+  // Cerca de un fuego se ve como de día (luz.ts; Ivan, 23-12-2026).
+  if (aOscuras(c, p.pos) && !iluminado(c, p.pos)) v.add("noche");
   // Tentai Kage: dentro de su zona no cuenta la niebla natural; de día, tampoco la de técnicas de nivel 2 o menor.
   const astros = aurasSobre(c, p);
   const sol = astros.some((a) => a.hiru > 0);

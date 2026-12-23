@@ -7,7 +7,7 @@
  */
 import type { ArmaClavada, Combate, Participante, TecnicaLanzada } from "./base.js";
 import { esHilo, largoDelHilo, partesDeArma } from "./herramientas.js";
-import { direccionDeSombra, distanciaEntre, distanciaPlana, enCueva, obstaculoEntre, puntoDeRodeo, rangoDe, sombrasDelSol, type Punto, type SombraSol } from "./posiciones.js";
+import { direccionDeSombra, distanciaEntre, distanciaPlana, enCueva, enPoligono, obstaculoEntre, puntoDeRodeo, rangoDe, sombrasDelSol, type Punto, type SombraSol } from "./posiciones.js";
 import { buscarParticipante } from "./preparar.js";
 
 /** Altura de un hilo tendido entre dos puntos y de la mano que sujeta uno (decisión de Claude). */
@@ -80,8 +80,7 @@ function formas(c: Combate, nara: Participante, obj?: string): Forma[] {
 
 const lados = (p: Punto[]): [Punto, Punto][] => (p.length < 3 ? [[p[0]!, p[p.length - 1]!]] : p.map((a, i) => [a, p[(i + 1) % p.length]!]));
 
-/** Un punto dentro de un rectángulo con los lados en los ejes. */
-const dentro = (p: Punto, f: Forma) => f.puntos.length === 4 && p.x >= f.puntos[0]!.x && p.x <= f.puntos[2]!.x && p.y >= f.puntos[0]!.y && p.y <= f.puntos[2]!.y;
+const dentro = (p: Punto, f: Forma) => f.puntos.length > 2 && enPoligono(p, f.puntos);
 
 function enSegmento(p: Punto, a: Punto, b: Punto): Punto {
   const v = { x: b.x - a.x, y: b.y - a.y };

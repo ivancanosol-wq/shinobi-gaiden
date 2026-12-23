@@ -10,7 +10,7 @@ import { sangrar } from "./acciones.js";
 import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante,
   type Pendiente, type TecnicaLanzada } from "./base.js";
 import { quitarTorpeza, reflejar } from "./comparativas.js";
-import { darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
+import { cambiaLaLuz, darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
 import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
@@ -1454,6 +1454,7 @@ export function dejarEnLlamas(c: Combate, atq: Participante, t: TecnicaLanzada, 
   const sitio = c.mapa ? sitioDeLlamas(t, atq, obj) : null;
   const sitios = [...(previa?.sitios ?? []).filter((s) => s.x !== sitio?.x || s.y !== sitio?.y), ...(sitio ? [sitio] : [])];
   c.zonas = (c.zonas ?? []).filter((z) => z !== previa).concat({ de: atq.nombre, tecnica: t.nombre, quemadura, turnos, dentro, ...(sitios.length ? { sitios } : {}) });
+  cambiaLaLuz(c);
   return `Las llamas de ${t.nombre} se quedan ${turnos} turno${turnos > 1 ? "s" : ""} (Enryūka): quien sigue dentro al cerrar el turno recibe la Quemadura; ${sitios.length ? "quien se mueve fuera, no" : "quien sale, huir_o_respirar «sale_de_llamas»"}.`;
 }
 
