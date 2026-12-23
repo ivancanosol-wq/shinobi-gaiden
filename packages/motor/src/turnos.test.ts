@@ -123,7 +123,9 @@ describe("turnos por el motor (Ivan, 18-12-2026)", () => {
     const p = panelCombate(c);
     expect(p.luchadores[0]).toMatchObject({ bando: "pj", vida: { actual: expect.any(Number) }, acciones: { usadas: 0, max: 3 }, movimiento: { usadas: 0, max: 3 } });
     expect(p.luchadores[1]).toMatchObject({ bando: "rival", aspecto: "herido" });
-    expect(p.luchadores[1]!.vida).toBeUndefined();
+    // De un rival, en tanto por ciento y nunca sus números (Ivan, 23-12-2026).
+    expect(p.luchadores[1]!.vida).toEqual({ actual: Math.ceil((c.participantes[1]!.vida / c.participantes[1]!.vidaMax) * 100), max: 100 });
+    expect(p.luchadores[1]!.chakra!.max).toBe(100);
     expect(p.contraTi).toEqual(["Ren: Bola de fuego"]);
   });
 });

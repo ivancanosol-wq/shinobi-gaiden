@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { LuchadorPanel, PanelCombate as Datos } from '@/api/tipos';
-import { BarraRecurso } from '@/components/barra-recurso';
+import { Barras } from '@/components/estado-de-otros';
 import { Mapa } from '@/components/junto-al-mapa';
 import { MapaCombate } from '@/components/mapa-combate';
 import { MoverPJ } from '@/components/mover-pj';
@@ -103,8 +103,7 @@ function Luchador({ l }: { l: LuchadorPanel }) {
   ].filter((x): x is string => Boolean(x));
   return (
     <Bloque titulo={`${l.nombre} · ${quien}`}>
-      {l.vida ? <BarraRecurso etiqueta="Vida" actual={l.vida.actual} maximo={l.vida.max} color={paleta.vida} /> : null}
-      {l.chakra ? <BarraRecurso etiqueta="Chakra" actual={l.chakra.actual} maximo={l.chakra.max} color={paleta.chakra} /> : null}
+      <Barras l={l} />
       <Text style={[texto.suave, l.fuera ? { color: paleta.error } : null]}>
         {l.aspecto}
         {l.acciones ? ` · acciones ${l.acciones.usadas}/${l.acciones.max}${l.acciones.extra ? ' (una más por el crítico de iniciativa)' : ''}` : ''}

@@ -8,7 +8,7 @@ import { apoyoDe, conCupulas, derribable, encimaDe, esHilo, esSello, finalDeRuta
 import { Avatar } from '@/components/avatar';
 import { Herramienta, HILO } from '@/components/dibujos-objetos';
 import { conVida, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
-import { Efecto, EstadosDeFicha, Remolino } from '@/components/mapa-efectos';
+import { Efecto, EfectosDeCupula, EstadosDeFicha, Remolino } from '@/components/mapa-efectos';
 import { estiloTerreno, leyendaDeJutsus, skinMapa } from '@/components/mapa-skin';
 import { BotonVerTodo, limitar, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
 import { useTema } from '@/components/tema';
@@ -265,12 +265,16 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
       {tamano
         ? mapa.elementos.filter((e) => e.tipo === 'cupula').map((e) => {
             const r = e.radio ?? 0.5;
+            const sitio = { x: pxX(e.x), y: pxY(e.y), radio: (r / zona.lado) * tamanoZona };
             return (
-              <Remolino key={e.nombre} aspecto={e.aspecto} x={pxX(e.x)} y={pxY(e.y)} radio={(r / zona.lado) * tamanoZona}>
+              <Fragment key={e.nombre}>
+              <Remolino aspecto={e.aspecto} {...sitio}>
                 <Svg width="100%" height="100%" viewBox={`${-r} ${-r} ${2 * r} ${2 * r}`}>
                   <EspiralDeCupula e={e} g={g} />
                 </Svg>
               </Remolino>
+              {e.aspecto && e.aspecto !== 'roca' ? <EfectosDeCupula aspecto={e.aspecto} {...sitio} /> : null}
+              </Fragment>
             );
           })
         : null}

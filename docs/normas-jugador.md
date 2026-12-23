@@ -655,7 +655,7 @@ Puedes aprender todas sus técnicas que quieras.
 - **Efectos:** si un jutsu impacta, sus efectos se aplican automáticamente y se calculan con las estadísticas de quien lo lanzó.
 - **Stats fijos:** al empezar el combate se fijan los atributos y las estadísticas de cuerpo. **Los PV y el Chakra máximos no cambian durante el combate** aunque un efecto baje una estadística; si una llega a 0, el personaje queda inconsciente (13.2).
 - **Turno 1:** Claude describe la posición de cada participante según la escena (emboscada, encuentro, duelo) y la pone en el escenario (13.11). Tú indicas dónde está tu PJ si la escena lo permite.
-- **Recursos:** la app lleva todas las cuentas (daño, efectos, chakra, cooldowns y nivel máximo) del PJ y de los NPC. El **estado del combate** está en el panel de combate de la Sesión (tócalo para abrirlo): tu Vida, Chakra, acciones, defensas, efectos y técnicas mantenidas y en cooldown, los de tus aliados y lo que ves de tus enemigos.
+- **Recursos:** la app lleva todas las cuentas (daño, efectos, chakra, cooldowns y nivel máximo) del PJ y de los NPC. El **estado del combate** está en la Sesión, en «Ver mapa»: tu Vida, Chakra, acciones, defensas, efectos y técnicas mantenidas y en cooldown, los de tus aliados y lo que ves de tus enemigos, con cuánta Vida y Chakra les queda en tanto por ciento.
 
 ### 13.2 Inconsciencia y muerte
 
