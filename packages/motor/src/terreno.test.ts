@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buscarParticipante, empezarCombate, fijarCentro, finDeTurno, obstaculoEntre, prepararEscenario, registrarTecnica, resolverAtaque, type TecnicaLanzada } from "./combate.js";
 import { mover } from "./combate/posiciones.js";
 import { conRocoso } from "./pasivas.js";
-import { panelCombate } from "./turnos.js";
+import { anotarDeclaracion, panelCombate } from "./turnos.js";
 
 // Jutsus de terreno en el mapa (Ivan, 23-12-2026).
 const cuerpo = { salud: 30, velocidad: 20, tenketsu: 10, sigilo: 10 };
@@ -35,23 +35,55 @@ describe("Muros de jutsu", () => {
     expect(panelCombate(c).mapa!.elementos).toContainEqual(expect.objectContaining({ aspecto: "roca", resistencia: 40, rival: false }));
   });
 
-  it("el turno en que se levanta se enfrenta con «choque» y le queda lo que ha aguantado", () => {
+  it("tapa desde que se levanta, aunque se diga «choque»: el ataque daña al muro (Ivan, 23-12-2026)", () => {
     const { c, k, r } = preparar();
+    registrarTecnica(r, bola(25), { combate: c });
+    anotarDeclaracion(c, r);
     registrarTecnica(k, muralla(), { combate: c });
-    expect(obstaculoEntre(c, r.pos!, k.pos!)).toBeNull();
+    expect(obstaculoEntre(c, r.pos!, k.pos!)?.aspecto).toBe("roca");
     const vida = k.vida;
-    expect(pegar(c, r, bola(25), "Kaito", "choque").resumen).toContain("le quedan 15 de Resistencia");
+    const x = resolverAtaque(c, "Ren", "Kaito", "choque");
+    expect(x).toMatchObject({ daño: 0, resumen: expect.stringContaining("le quedan 15 de Resistencia") });
     expect([k.vida, muro(c)!.jutsu!.resistencia]).toEqual([vida, 15]);
   });
 
-  it("si el choque la rompe, desaparece del mapa", () => {
+  it("si lo rompe, desaparece del mapa y pasa lo que sobra", () => {
     const { c, k, r } = preparar();
+    registrarTecnica(r, bola(50), { combate: c });
+    anotarDeclaracion(c, r);
     registrarTecnica(k, muralla(), { combate: c });
-    pegar(c, r, bola(50), "Kaito", "choque");
+    expect(resolverAtaque(c, "Ren", "Kaito", "choque")).toMatchObject({ daño: 10, receptor: "Kaito" });
     expect(muro(c)).toBeUndefined();
   });
 
-  it("los turnos siguientes tapa: para lo que no la rompe y, si se rompe, pasa lo que sobra", () => {
+  it("sale de cara al ataque que viene, aunque mire a otro lado", () => {
+    const { c, k, r } = preparar();
+    registrarTecnica(r, bola(25), { combate: c });
+    anotarDeclaracion(c, r);
+    k.mira = { x: 1, y: 0 };
+    registrarTecnica(k, muralla(), { combate: c });
+    expect(muro(c)).toMatchObject({ x: 0, y: 1 });
+  });
+
+  it("también para un golpe cuerpo a cuerpo", () => {
+    const { c, k, r } = preparar(2);
+    registrarTecnica(r, tec("TAIJ001R", "Golpe", 1, [[25, "de Daño"]], { naturaleza: "Taijutsu" }), { combate: c });
+    anotarDeclaracion(c, r);
+    registrarTecnica(k, muralla(), { combate: c });
+    expect(resolverAtaque(c, "Ren", "Kaito", "ninguna")).toMatchObject({ daño: 0, resumen: expect.stringContaining("le quedan 15") });
+  });
+
+  it("lo que uno lanzó antes de levantarlo no se para en su propio muro ese turno", () => {
+    const { c, k, r } = preparar();
+    registrarTecnica(k, bola(25), { combate: c });
+    anotarDeclaracion(c, k);
+    registrarTecnica(k, muralla(), { combate: c });
+    const vida = r.vida;
+    expect(resolverAtaque(c, "Kaito", "Ren", "ninguna", { tecnica: "KATO003R" })).toMatchObject({ receptor: "Ren" });
+    expect(r.vida).toBeLessThan(vida);
+  });
+
+  it("los turnos siguientes sigue tapando: para lo que no la rompe y, si se rompe, pasa lo que sobra", () => {
     const { c, k, r } = preparar();
     registrarTecnica(k, muralla(), { combate: c });
     finDeTurno(c);

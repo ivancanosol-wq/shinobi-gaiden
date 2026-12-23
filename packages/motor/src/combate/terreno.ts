@@ -2,10 +2,9 @@
  * Combate: jutsus que cambian el terreno (Ivan, 23-12-2026: «aplica eso al mapa»).
  *
  * - Muros: se levantan delante de quien los lanza, hacia donde mira (con `centro`, donde diga, dentro
- *   de su alcance), con las medidas de su texto. El turno en que se levantan se enfrentan como
- *   siempre («choque»); los siguientes son un obstáculo más del mapa: tapan, se trepan o se rodean y
- *   dan sombra. Lo que choca contra ellos les quita Resistencia y, si los rompe, sigue con lo que
- *   le sobra, como en un choque. También se atacan aposta: objetivo, el nombre del muro.
+ *   de su alcance), con las medidas de su texto. Desde ese momento son un obstáculo más del mapa: no
+ *   chocan, tapan (Ivan, 23-12-2026); también se trepan o se rodean y dan sombra. El ataque que
+ *   tiene uno en medio le hace su daño al muro y, si lo rompe, sigue con lo que le sobra. También se atacan aposta: objetivo, el nombre del muro.
  * - Suelos: agua, llamas, lodo, aceite, arena, hilos y cráteres, cada uno con su sitio.
  * - Llamas que se quedan (Enryūka y el Gōryūka que incendia el terreno): queman a quien esté dentro
  *   al cerrar el turno, según su posición.
@@ -23,6 +22,7 @@ import { ALCANCE_CUERPO, dentroDe, distanciaPlana, miraA, noLlega, posicionEntre
 import { buscarParticipante, dañoSi, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
 import { apoyoDe, encimaDe, type Punto } from "./ruta.js";
+import { esEmbestida } from "./sapos-serpientes.js";
 import { formulaDe } from "./tecnicas.js";
 
 /** De qué está hecho: la app lo pinta según esto (mapa-skin.ts). */
@@ -59,8 +59,8 @@ const MUROS: Record<string, DatosMuro> = {
   HYOU001R: { aspecto: "rayo", ancho: 3, alto: 2, turnos: 3 },
   INBA003R: { aspecto: "baba", ancho: (t) => (t.efectos.some((e) => /mide 4 m de ancho/.test(normal(e.tipo))) ? 4 : 1), alto: 2 },
   INSE301E: { aspecto: "serpientes", ancho: 5, alto: 3, resistencia: "MCCKx2" },
-  // Mizukagami a nivel 2: «muro de agua de 5x20 m».
-  KIRSUI: { aspecto: "agua", ancho: 20, alto: 5, turnos: 1, vale: (t) => t.nivel === 2 && !t.variante },
+  // Mizukagami a nivel 2: «muro de agua de 5x20 m», con la Resistencia del de nivel 1.
+  KIRSUI: { aspecto: "agua", ancho: 20, alto: 5, turnos: 1, resistencia: "CCK/2", vale: (t) => t.nivel === 2 && !t.variante },
   // Enkatsu Jiban: la montaña que divide el campo; el túnel no es un obstáculo.
   TENR302E: { aspecto: "montaña", ancho: 100, alto: 20, grueso: 10, alcance: 100, vale: (t) => !/tunel/.test(normal(t.variante ?? "")) },
 };
@@ -113,8 +113,10 @@ const metros = (v: number | ((p: Participante) => number) | undefined, p: Partic
 const enMetros = (n: number) => String(redondo(n)).replace(".", ",");
 
 const jutsus = (c: Combate) => (c.mapa?.elementos ?? []).filter((e) => e.jutsu);
-/** El muro que se ha levantado este mismo turno: aún se enfrenta con «choque» y no corta la línea. */
-export const reciente = (c: Combate, e: ElementoMapa): boolean => e.tipo === "obstaculo" && e.jutsu?.turno === c.turno;
+/** Lo que uno lanzó antes de levantar su propio muro ya ha salido: ese turno no le estorba. */
+export const deAhoraDe = (c: Combate, nombre: string) => (e: ElementoMapa): boolean => e.jutsu?.de === nombre && e.jutsu.turno === c.turno;
+/** Un muro de jutsu que se puede romper. */
+export const rompible = (e: ElementoMapa): boolean => e.jutsu?.resistencia !== undefined;
 
 function nombreNuevo(c: Combate, nombre: string): string {
   const hay = new Set((c.mapa?.elementos ?? []).map((e) => e.nombre));
@@ -146,7 +148,11 @@ function colocar(c: Combate, p: Participante, d: DatosMuro, ancho: number, hacia
   return { x: redondo(p.pos!.x + u.x * lejos), y: redondo(p.pos!.y + u.y * lejos), ancho: deLado ? grueso : ancho, largo: deLado ? ancho : grueso };
 }
 
+/** De cara al ataque que le viene o, si no hay ninguno, a donde mira. */
 const haciaDonde = (c: Combate, p: Participante): Punto => {
+  const viene = (c.pendientes ?? []).map((x) => ({ x, a: buscarParticipante(c, x.atacante) })).find(({ x, a }) => a?.pos && delBandoPJ(c, a) !== delBandoPJ(c, p) && !x.resueltoContra.includes(p.nombre));
+  const desde = viene && (viene.x.tecnica.tiro?.desde ?? viene.a!.pos!);
+  if (desde && distanciaPlana(desde, p.pos!) > 0.1) return { x: desde.x, y: desde.y };
   const m = miraA(c, p) ?? { x: 0, y: 1 };
   return { x: p.pos!.x + m.x, y: p.pos!.y + m.y };
 };
@@ -155,7 +161,7 @@ function levantarMuro(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: 
   const d = MUROS[base(t.id)];
   if (!d || (d.vale && !d.vale(t)) || !c.mapa || !p.pos) return [];
   const resistencia = resistenciaDe(t) || (d.resistencia ? formulaDe(p, d.resistencia) : 0);
-  if (resistencia <= 0 && base(t.id) !== "KIRSUI") return [];
+  if (resistencia <= 0) return [];
   // Lo que se mantiene no se duplica; de lo demás puede haber varios.
   if (mantiene) quitarDelMapa(c, jutsus(c).filter((e) => e.jutsu!.de === p.nombre && e.jutsu!.id === t.id));
   // Kōri No Tate: [MCCKx1] estructuras a la vez; con una más, se va la primera.
@@ -169,10 +175,11 @@ function levantarMuro(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: 
     ...colocar(c, p, d, ancho, haciaDonde(c, p), false),
     altura: d.alto,
     aspecto: d.aspecto,
-    jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, ...(resistencia > 0 ? { resistencia, entera: resistencia } : {}), ...(mantiene ? { mantenida: true as const } : {}) },
+    jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}) },
   };
   c.mapa.elementos.push(e);
-  return [`${t.nombre}: queda en el mapa, en (${e.x}, ${e.y}), ${enMetros(ancho)} m de ancho y ${d.alto} de alto${resistencia > 0 ? `, ${resistencia} de Resistencia` : ""}${d.turnos ? `, ${d.turnos} turno${d.turnos > 1 ? "s" : ""}` : ""} (nombre: «${e.nombre}»)`];
+  t.enMapa = true;
+  return [`${t.nombre}: queda en el mapa, en (${e.x}, ${e.y}), ${enMetros(ancho)} m de ancho y ${d.alto} de alto, ${resistencia} de Resistencia${d.turnos ? `, ${d.turnos} turno${d.turnos > 1 ? "s" : ""}` : ""} (nombre: «${e.nombre}»)`];
 }
 
 /** Lo último que ha puesto en el mapa con esa técnica, este turno. */
@@ -201,8 +208,8 @@ export function moverTerreno(c: Combate, p: Participante, t: TecnicaLanzada, pun
   return { resumen: `${e.nombre} se levanta en (${e.x}, ${e.y}), de cara a (${punto.x}, ${punto.y}).` };
 }
 
-/** Lo que aguanta y lo que le hace esa técnica: el daño «a defensas» cuenta, y la cera sufre el doble con Katon. */
-const dañoAlMuro = (e: ElementoMapa, t: TecnicaLanzada) => (dañoDe(t) + dañoSi(t, "defensa")) * (e.aspecto === "cera" && elementoLanzada(t) === "katon" ? 2 : 1);
+/** Lo que le hace esa técnica: el daño «a defensas» cuenta, la cera sufre el doble con Katon y la embestida de Sanhebi rompe el doble. */
+const dañoAlMuro = (e: ElementoMapa, t: TecnicaLanzada) => (dañoDe(t) + dañoSi(t, "defensa")) * (e.aspecto === "cera" && elementoLanzada(t) === "katon" ? 2 : 1) * (esEmbestida(t) ? 2 : 1);
 
 function gastar(c: Combate, e: ElementoMapa, daño: number): string {
   const j = e.jutsu!;
@@ -210,12 +217,6 @@ function gastar(c: Combate, e: ElementoMapa, daño: number): string {
   if (j.resistencia > 0) return `a ${e.nombre} le quedan ${j.resistencia} de Resistencia`;
   quitarDelMapa(c, [e]);
   return `${e.nombre} se rompe`;
-}
-
-/** Tras un choque contra un muro recién levantado: lo que le queda en pie (`daño`, el de ese choque). */
-export function desgastarMuro(c: Combate, dueño: Participante, suya: TecnicaLanzada, daño: number): string | null {
-  const e = jutsus(c).filter((x) => x.jutsu!.de === dueño.nombre && x.jutsu!.id === suya.id && x.jutsu!.resistencia !== undefined).at(-1);
-  return e ? gastar(c, e, daño) : null;
 }
 
 /** El muro de jutsu en pie que para a esa técnica antes de llegar a él. */

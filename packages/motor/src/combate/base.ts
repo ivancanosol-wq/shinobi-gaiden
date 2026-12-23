@@ -136,6 +136,8 @@ export interface TecnicaLanzada {
   choqueArmas?: number;
   /** Lo que ya se ha dejado en cada muro de jutsu que tenía en medio (terreno.ts). */
   contraMuros?: Record<string, number>;
+  /** Es un muro que está en el mapa: tapa, no choca (terreno.ts). */
+  enMapa?: true;
   /** Ya ha dejado su cráter, su pantano o su incendio (terreno.ts). */
   marcado?: true;
   /** Ya ha dejado su estanque (Taki Nobori). */

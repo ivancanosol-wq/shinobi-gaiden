@@ -56,7 +56,7 @@ import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { motivoHuracan } from "./clima.js";
 import { derribarAlPasar, terrenoDe, velocidadDeGigante } from "./gigante.js";
 import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
-import { reciente, type Aspecto } from "./terreno.js";
+import { deAhoraDe, rompible, type Aspecto } from "./terreno.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
@@ -186,8 +186,7 @@ export function obstaculoEntre(c: Combate, a: Punto, b: Punto, sinContar?: (e: E
   const d = distanciaEntre(a, b);
   if (d < 0.5) return null;
   for (const e of c.mapa?.elementos ?? []) {
-    // El muro que se acaba de levantar se enfrenta con «choque» (terreno.ts).
-    if (e.tipo !== "obstaculo" || reciente(c, e) || sinContar?.(e)) continue;
+    if (e.tipo !== "obstaculo" || sinContar?.(e)) continue;
     // La línea pasa lejos: no hace falta recorrerla.
     const alcanza = e.ancho !== undefined || e.largo !== undefined ? Math.hypot(e.ancho ?? 1, e.largo ?? 1) / 2 : (e.radio ?? 0.5);
     if (aSegmento({ x: e.x, y: e.y }, { x: a.x, y: a.y }, b) > alcanza + 0.01 || dentroDe(a, e) || dentroDe(b, e)) continue;
@@ -694,17 +693,21 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
     pos = { ...pos, distancia: redondo(distanciaEntre(t.tiro.desde, obj.pos)) };
   }
   if (!atq.pos || pos.distancia === undefined) return null;
+  const suyo = deAhoraDe(c, atq.nombre);
   // Raitoningu Sutorēto: con el Raiton Chakura Mōdo se desplaza desde 5 metros.
   const max = t.id === "YOTS201E" && atq.mantenidas.some((m) => m.id === "YOTS101B") ? 5 : DISTANCIA_MAXIMA[t.id];
   if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : null;
   if (esCuerpoACuerpo(t)) {
     // Dōka, Gomu: sus golpes se estiran 5 o 10 m (materiales.ts).
-    return pos.distancia > Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t)) ? `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).` : null;
+    if (pos.distancia > Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t))) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).`;
+    // Los muros de jutsu también paran los golpes (terreno.ts).
+    const muro = enVuelo(atq) ? null : obstaculoEntre(c, atq.pos, obj.pos, (e) => !rompible(e) || suyo(e));
+    return muro ? `${t.nombre} no llega a ${obj.nombre}: ${muro.nombre} se interpone en la línea.` : null;
   }
   // Las sombras Nara van a la sombra del objetivo por las del mapa, y solo gastan Rango fuera de ellas (camino-sombra.ts).
   const nara = t.id.startsWith("NARA") ? alcanceDeSombra(c, atq, obj, t) : null;
   const r = nara?.rango ?? rangoDe(t);
-  const o = obstaculoPara(c, t, atq.pos, obj.pos);
+  const o = obstaculoPara(c, t, atq.pos, obj.pos, suyo);
   // Un área llega a su centro (`centro`, o el primer objetivo) con su Rango y, desde ahí, a quien pille su Radio.
   const primero = (c.pendientes ?? []).find((p) => p.tecnica === t)?.resueltoContra[0];
   // Con varias áreas, la que le cae más cerca.

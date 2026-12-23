@@ -28,7 +28,7 @@ import { conHadae, golpeDePactos } from "./pactos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { AGARRES, apresar, atacarPresa, objetivoPresa } from "./agarres.js";
 import { COSTE_EXTRA, dejarPoza } from "./clima.js";
-import { atacarMuro, chocarConMuros, desgastarMuro, marcarTerreno, moverTerreno, objetivoMuro, ponTerreno, sitioDeLlamas } from "./terreno.js";
+import { atacarMuro, chocarConMuros, marcarTerreno, moverTerreno, objetivoMuro, ponTerreno, sitioDeLlamas } from "./terreno.js";
 import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { SIN_RESISTENCIA, empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
@@ -1310,6 +1310,9 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     return contactoB ? { ...golpe, resumen: `${golpe.resumen} ${contactoB}` } : golpe;
   }
 
+  // Un muro en el mapa tapa, no choca (Ivan, 23-12-2026): lo que lo rompe o no pasa por él llega sin otra defensa.
+  if (defensa === "choque" && c.mapa && (obj.reaccion ?? obj.ultima)?.enMapa) defensa = "ninguna";
+
   // Ponerse la manta (Henjinshiki) como reacción no es un choque: el golpe da en ella (recibir).
   const suyaChoque = obj.reaccion ?? obj.ultima;
   if (defensa === "choque" && suyaChoque && (mantaDe(obj)?.origen === suyaChoque.id || esGoma(suyaChoque))) defensa = "ninguna";
@@ -1338,17 +1341,15 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     d = Math.max(0, d - reduce(atq));
     // Utsushi No Kage (DEFE303E): quien gana el choque arrastra los efectos del jutsu vencido.
     const arrastra = (p: Participante) => reglasDe(p).some((r) => r.regla.choque?.arrastraEfectos);
-    const cae = defensiva ? desgastarMuro(c, obj, suya, a) : null;
-    const muro = cae ? ` ${cae[0]!.toUpperCase()}${cae.slice(1)}.` : "";
     if (a === d) {
-      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.${muro}`, daño: 0, receptor: null, efectos: [], empate: true };
+      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [], empate: true };
     }
     if (a > d) {
       const zanka = reglasDe(atq).find((r) => r.regla.choque?.dañoCompletoCon && tieneEfecto(t.efectos, r.regla.choque.dañoCompletoCon));
       const resto = zanka ? a : a - d;
       const conArrastre = arrastra(atq) ? [...efectos, ...efectosAlCuerpo(suya.efectos, suya.id)] : efectos;
       return conEmpuje(c, atq, obj, t, {
-        resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño${zanka ? " (Zanka: todo su daño)" : ""} contra ${obj.nombre}${conArrastre !== efectos ? `, con los efectos de ${suya.nombre} (Utsushi No Kage)` : ""}.${muro}`,
+        resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño${zanka ? " (Zanka: todo su daño)" : ""} contra ${obj.nombre}${conArrastre !== efectos ? `, con los efectos de ${suya.nombre} (Utsushi No Kage)` : ""}.`,
         daño: resto,
         receptor: obj.nombre,
         ...recibir(obj, resto, conArrastre, t, espalda),
@@ -1356,7 +1357,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     }
     const resto = d - a;
     if (defensiva) {
-      return { resumen: `${suya.nombre} (${d}) aguanta ${t.nombre} (${a}).${muro}`, daño: 0, receptor: null, efectos: [] };
+      return { resumen: `${suya.nombre} (${d}) aguanta ${t.nombre} (${a}).`, daño: 0, receptor: null, efectos: [] };
     }
     const suyos = [...efectosAlCuerpo(suya.efectos, suya.id), ...(arrastra(obj) ? efectos : [])];
     return conEmpuje(c, obj, atq, suya, {

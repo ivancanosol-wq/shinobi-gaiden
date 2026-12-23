@@ -22,7 +22,7 @@ import { dentroDe, distanciaEntre, rangoDe, type ElementoMapa } from "./posicion
 import { esHilo, esSello, partesDeArma, quedanEnExplosion } from "./herramientas.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
 import { alturaDe, type Punto } from "./ruta.js";
-import { reciente } from "./terreno.js";
+import { rompible } from "./terreno.js";
 import { obstaculoPara, vuelaSola } from "./vuelo.js";
 
 /** Menos de 1 metro, con margen para los redondeos del mapa. */
@@ -121,7 +121,7 @@ export function apuntarAlDeclarar(c: Combate, p: Participante, t: TecnicaLanzada
 }
 
 /** Algo que no se puede romper lo tapa: contra un muro de jutsu el proyectil sí choca (terreno.ts). */
-const tapado = (c: Combate, t: TecnicaLanzada, a: Punto, b: Punto) => !!obstaculoPara(c, t, a, b, (e) => e.jutsu?.resistencia !== undefined);
+const tapado = (c: Combate, t: TecnicaLanzada, a: Punto, b: Punto) => !!obstaculoPara(c, t, a, b, rompible);
 const largoDe = (t: TecnicaLanzada) => rangoDe(t) || Infinity;
 
 /** Los proyectiles del cono que le llegan y aún no se han resuelto contra él. */
@@ -193,7 +193,7 @@ export const finesDeCono = (c: Combate, t: TecnicaLanzada): Punto[] => (t.tiro?.
 function topeDe(c: Combate, t: TecnicaLanzada, desde: Punto, hacia: Punto, largo: number): { d: number; en: ElementoMapa } | null {
   if (vuelaSola(t)) return null;
   const l = distanciaEntre(desde, hacia);
-  const obstaculos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !reciente(c, e) && !dentroDe(desde, e));
+  const obstaculos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e));
   for (let i = 1; obstaculos.length && i / 10 <= largo; i++) {
     const d = i / 10;
     const z = (desde.z ?? 0) + (((hacia.z ?? 0) - (desde.z ?? 0)) * d) / l;
