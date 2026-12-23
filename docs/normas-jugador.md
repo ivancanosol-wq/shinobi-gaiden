@@ -156,7 +156,7 @@ Juegas **misiones**: historias completas que Claude crea y dirige. Cada misión 
 
 ### 4.2 Misiones normales
 
-- **Pruebas** (decisión de Ivan, 13-12-2026): cuando el PJ intenta algo difícil que no enfrenta a nadie (saltar un barranco, escalar, convencer), a veces se tira **1d20 + el modificador** del atributo que toque contra una dificultad: 10 fácil, 15 normal, 20 difícil. Igualar basta. Un 20 en el dado es un **crítico**: lo logras siempre, y muy bien hecho. No se tira por todo: como mucho una prueba por mensaje del narrador. El Sigilo va aparte y se tira siempre que toque (13.6).
+- **Pruebas:** cuando el PJ intenta algo difícil que no enfrenta a nadie (saltar un barranco, escalar, convencer), a veces se tira **1d20 + el modificador** del atributo que toque contra una dificultad: 10 fácil, 15 normal, 20 difícil. Igualar basta. Un 20 en el dado es un **crítico**: lo logras siempre, y muy bien hecho. No se tira por todo: como mucho una prueba por mensaje del narrador. El Sigilo va aparte y se tira siempre que toque (13.6).
 - **El tiempo pasa:** los viajes y las esperas avanzan la fecha del mundo, y una noche de descanso recupera Vida y Chakra (13.10).
 
 Las narra Claude, con encargo de la aldea o sin él, y él decide cuánto duran. El nivel de la tabla es el recomendado para la misión y el mínimo de los enemigos que aparecen.
@@ -250,7 +250,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Atractivo | +1 | Belleza que facilita vínculos y oportunidades. Incompatible con Feúra. |
 | Bien Organizado | +2 | Un objeto más de cada tipo en el inventario, salvo espadas. |
 | Brújula Interna | +1 | Buen sentido de orientación. |
-| Capacidad Sensorial Aumentada | +3 | Un sentido a elección (anotar en extras, no cambiable). Oído: una vez por combate anula el sigilo de un ataque. Olfato: una vez por escena o misión escanea olores ya asociados. Tacto: una vez por combate −20% al daño de un ataque bloqueado con las manos. Vista: una vez por combate esquiva como si los jutsus enemigos fueran de nivel −1 (si los ve). Gusto: una vez por misión identifica venenos al probar. |
+| Capacidad Sensorial Aumentada | +3 | Un sentido a elección (no se puede cambiar). Oído: una vez por combate anula el sigilo de un ataque. Olfato: una vez por escena o misión escanea olores ya asociados. Tacto: una vez por combate −20% al daño de un ataque bloqueado con las manos. Vista: una vez por combate esquiva como si los jutsus enemigos fueran de nivel −1 (si los ve). Gusto: una vez por misión identifica venenos al probar. |
 | Contactos | +3 | Contacto con un NPC de importancia media, máx. nivel 10 (se pacta con Claude). |
 | Curandero | +3 | Conocimientos básicos de heridas y remedios; permite usar curaciones del árbol Yang en otros ninjas. |
 | Disciplina Ascética | +2 | Aguanta hasta 3 días sin comer ni beber. |
@@ -259,7 +259,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Instinto de Supervivencia | +4 | Con PV por debajo del 20%: todos los atributos +10, pero solo acciones defensivas o evasivas. Incompatible con Voluntad Vacilante. |
 | Investigador | +4 | Al inicio de una misión o evento recibe información sobre la trama (objetivos principales o secundarios). |
 | Líder Nato | +1 | Facilidad para dirigir; los demás lo ven como líder capaz. |
-| Médium | +4 | Una vez por escena o misión puede contactar con el espíritu de un fallecido (información limitada, a discreción de Claude). |
+| Médium | +4 | Una vez por escena o misión puede contactar con el espíritu de un fallecido (información limitada). |
 | Mentira Convincente | +2 | Facilidad para sostener mentiras bajo presión. |
 | Nadador de Corriente | +2 | [MFUEx1] de Velocidad en el agua. No compatible con Hoshigaki. |
 | Ninja Prodigio | +4 | Al crear la ficha elige **2** especialidades gratis de los árboles de academia en lugar de 1, en árboles distintos (sección 10). |
@@ -276,21 +276,21 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 
 | Defecto | Valor | Efecto resumido |
 |---|---|---|
-| Adicción | −3 | Debe satisfacerse cada 5 turnos del jugador dentro de una escena (anotar en extras). Si no, todos los atributos −10 acumulativo por turno. |
-| Alergia | −3 | Alergia a una sustancia común (anotar en extras, no cambiable). En su presencia: Velocidad a la mitad y sin saltar; se quita el turno siguiente tras alejarse. |
-| Código Selectivo | −4 | No puede agredir a hombres o a mujeres (a elección, anotar en extras). |
+| Adicción | −3 | Debe satisfacerse cada 5 turnos del jugador dentro de una escena. Si no, todos los atributos −10 acumulativo por turno. |
+| Alergia | −3 | Alergia a una sustancia común (no se puede cambiar). En su presencia: Velocidad a la mitad y sin saltar; se quita el turno siguiente tras alejarse. |
+| Código Selectivo | −4 | No puede agredir a hombres o a mujeres (a elección). |
 | Comprador Impulsivo | −2 | Empieza con 2000 Ryos menos de los iniciales (si quedan en negativo, es una deuda: sección 8.2) y objetos un 20% más caros. Incompatible con Adinerado. |
 | Deshonor | −3 | Renegado de una aldea; no accede a sus beneficios ni puede unirse a otra aldea después, salvo causa lógica. Incompatible con Lealtad. |
-| Despistado | −3 | Al inicio de cada misión se tira 1d20: 1-10 olvida algo importante; 11-20 algo de baja importancia (a discreción de Claude). |
+| Despistado | −3 | Al inicio de cada misión se tira 1d20: 1-10 olvida algo importante; 11-20 algo de baja importancia. |
 | Esquizofrenia | −2 | Debe rolearse de forma coherente. |
 | Feúra | −1 | Dificulta vínculos y oportunidades. Incompatible con Atractivo. |
-| Fobia | −2 | Miedo a algo común (anotar en extras, no cambiable). Todos los atributos −10 en su presencia; se restauran el turno siguiente tras alejarse. |
+| Fobia | −2 | Miedo a algo común (no se puede cambiar). Todos los atributos −10 en su presencia; se restauran el turno siguiente tras alejarse. |
 | Ignorante | −2 | Sabe poco del mundo; la información que obtiene tiene menos utilidad. |
 | Impopularidad | −2 | Los actos malos que afecten a tu aldea restan el doble de puntos de Bingo. Incompatible con Fama. |
 | Incompatibilidad Elemental | −3 | No puede obtener elementos básicos ni avanzados. Incompatible con clanes que requieran elementos. |
 | Incompatibilidad Yang | −3 | No puede aprender técnicas Yang (salvo de clan). |
 | Incompatibilidad Yin | −3 | No puede aprender técnicas Yin (salvo de clan). |
-| Irritante | −2 | Genera rechazo (especificar en la ficha). |
+| Irritante | −2 | Genera rechazo. |
 | Lealtad | −2 | Muy leal a su aldea; no puede renegar de ella salvo causa lógica. Incompatible con Deshonor. |
 | Mudez | −4 | No puede hablar. Incompatible con Voto de Silencio. |
 | Nunca Eludir | −3 | No puede huir ni rendirse en combate (sección 13.10). |
@@ -306,7 +306,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 | Trastorno Histriónico | −2 | Necesidad de ser el centro de atención. |
 | Tuerto | −3 | Falta un ojo (a elección); las ofensivas contra él cuentan con +1 nivel para esquivar. |
 | Último Acto | −3 | Empieza con −10 puntos de Bingo (Sospechoso en tu aldea). Incompatible con Primer Acto. |
-| Venganza | −3 | Rencor hacia un clan, aldea o facción (anotar en extras). |
+| Venganza | −3 | Rencor hacia un clan, aldea o facción. |
 | Verborrea Shinobi | −1 | Debe anunciar en voz alta cada jutsu. Incompatible con Mudez y Voto de Silencio. |
 | Vicio | −1 | Debe satisfacerse cada 5 turnos del jugador dentro de una escena; si no, su atributo más alto −10. |
 | Voluntad Vacilante | −4 | Con PV por debajo del 20%: todos los atributos −20 y solo acciones defensivas o evasivas. Incompatible con Instinto de Supervivencia. |
@@ -323,7 +323,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 ### 8.1 Niveles y experiencia
 
 - Nivel máximo: **20**.
-- Cada atributo empieza en **1**. En el nivel 1 repartes **14 puntos de atributos** y cada nivel siguiente da **15** (303 en total al nivel 20, con la base), sin mínimo obligatorio en ninguno.
+- Cada atributo empieza en **1**. En el nivel 1 repartes **14 puntos de atributos** y cada nivel siguiente da **15**, sin mínimo obligatorio en ninguno.
 - Cada nivel da además **1 punto de cuerpo** (Salud, Velocidad, Tenketsu o Sigilo; el del nivel 1 se reparte al crear la ficha) y **+1 nivel gratis en una rama que el PJ ya tenga** (2 mejoras y 1 especialidad de esa rama; sección 10), hasta el máximo de 3 niveles por rama. El nivel gratis no da árboles ni ramas nuevas: esos se consiguen con misiones de aprendizaje (sección 11). El primer nivel gratis llega al subir al nivel 2. Si ya no cabe en ninguna rama, se guarda y no impide seguir jugando.
 
 | Nivel | EXP para subir | EXP acumulada |
@@ -706,11 +706,11 @@ Puedes aprender todas sus técnicas que quieras.
 
 - **Acción sigilosa:** Sigilo contra Sigilo. El que se oculta tira 1d20 + su Sigilo y el rival que podría notarlo tira 1d20 + su Sigilo. Si el rival saca **menos**, la acción es indetectable; si **iguala o supera**, es detectada. En combate todos están atentos: el rival es aquel contra quien va la acción, sin que tenga que buscar. Así, un Jōnin descubre mucho mejor que un Genin.
 - **Búsqueda:** al final de su turno, quien sospeche que hay alguien oculto hace la misma tirada enfrentada; si iguala o supera al oculto, lo detecta.
-- **De frente o por la espalda:** algunas técnicas cambian tu Sigilo según por dónde te ve el rival (Uso De Herramientas y Kaze No Kage restan de frente; Reikyori Mizudeppō suma a quemarropa contra quien te da la espalda). Lo calcula el motor con el mapa.
+- **De frente o por la espalda:** algunas técnicas cambian tu Sigilo según por dónde te ve el rival (Uso De Herramientas y Kaze No Kage restan de frente; Reikyori Mizudeppō suma a quemarropa contra quien te da la espalda).
 - **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Un Hide por turno, cuenta como una de las 3 acciones y el chakra se paga al declararlo.
 - **Hide de un NPC:** Claude te cuenta todo lo que hacen los NPC, menos lo que hagan con un Hide que supere tu tirada de Sigilo: eso lo descubres cuando se resuelve.
 - Si la tirada de Sigilo falla y la acción implicaba un Hide, se revela.
-- **Golpe que no se ve venir** (Ivan, 18-12-2026): si una ofensiva sigilosa pasa inadvertida, el objetivo tiene contra ese golpe tanto menos potencial de Esquiva como la diferencia entre las dos tiradas (lo cobra el motor; vale para un golpe y hasta el final del turno).
+- **Golpe que no se ve venir:** si una ofensiva sigilosa pasa inadvertida, el objetivo tiene contra ese golpe tanto menos potencial de Esquiva como la diferencia entre las dos tiradas (vale para un golpe y hasta el final del turno).
 - **Crítico:** un 20 suma +5 al resultado de quien lo saca, se oculte o busque (también en trampas y emboscadas). Si lo sacáis los dos, se compensa.
 - **Límites del Sigilo:** las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales, Postura Defensiva) se restan al Sigilo del oculto antes de tirar.
 
@@ -730,7 +730,7 @@ Puedes aprender todas sus técnicas que quieras.
 
 ### 13.10 Después del combate
 
-- **Recuperación** (decisión de Ivan, 13-12-2026): al terminar un combate no se recupera nada: los PV y el Chakra se quedan como están. Una **noche** completa de descanso recupera todos los PV y el Chakra, y al **terminar la misión** se recupera todo. Entre medias, solo las curaciones devuelven PV. Lo mismo vale para los NPC: si vuelven a luchar en la misma misión, lo hacen como quedaron.
+- **Recuperación:** al terminar un combate no se recupera nada: los PV y el Chakra se quedan como están. Una **noche** completa de descanso recupera todos los PV y el Chakra, y al **terminar la misión** se recupera todo. Entre medias, solo las curaciones devuelven PV. Lo mismo vale para los NPC: si vuelven a luchar en la misma misión, lo hacen como quedaron.
 - **Heridas:** el **Sangrado** y la **Lesión** (de cualquier nivel) siguen después del combate hasta que los traten o termine la misión; el resto de efectos acaban con el combate. Un **vendaje** o primeros auxilios curan las leves (básicas); una **técnica sanadora** las cura según su nivel: básica, las leves; media, también las medias; crítica, todas (como la de Katsuyu); el **hospital** las cura todas.
 - **Huir** (cuesta una acción; no se puede con el defecto Nunca Eludir): se rompe el combate si el que huye supera a sus perseguidores en Velocidad durante un turno completo o logra una acción sigilosa (13.6) fuera de su vista.
 - **Rendirse** (no se puede con el defecto Nunca Eludir):
@@ -745,8 +745,9 @@ Puedes aprender todas sus técnicas que quieras.
 - **Moverse:** cada segundo del turno avanzas hasta Velocidad/2 metros, y cada segundo gasta 1 de tus 3 acciones de movimiento, las mismas que esquivar y bloquear (13.1). Te mueves a la vez que usas técnicas o herramientas. No te mueves si estás inmovilizado o atrapado, mientras mantienes una técnica que te deja quieto, ni en lo que queda de turno tras usar una que pide estar quieto (como el Kagemane mientras avanza la sombra); lo que solo vale quieto (Kakuremino) se pierde al moverte. Lo eliges en las ventanas del turno: primero cómo reaccionas a los ataques y después, con el movimiento que te queda, el mapa marca hasta dónde llegas y eliges si vas antes o después de actuar. Si estás atrapado, puedes elegir a dónde irás si te liberas; si no lo consigues, te quedas donde estás.
 - **Trepar y subirse:** no atraviesas árboles, rocas ni muros, pero caminas por ellos. Vas por lo más corto: por encima, contando los metros que subes y bajas, o rodeando. Si tocas uno en el mapa, te subes y te quedas encima; si no te llega el movimiento, quedas agarrado a la pared y sigues otro turno. Un hueco de hasta Velocidad/4 metros entre dos sitios altos lo saltas sin bajar. La altura cuenta como distancia: desde el suelo no alcanzas con un golpe a quien está en lo alto, y tus ataques a distancia pasan por encima de lo que es más bajo que la línea.
 - **Volar:** si una técnica te hace volar tienes el efecto **Volando** mientras la mantengas: vas en línea recta por encima de obstáculos, hilos y trampas; un empuje sí te estampa contra ellos. Las abejas, insectos, aves y murciélagos que lances también pasan por encima; un proyectil corriente se para en lo que haya en medio.
-- **Alcance:** una técnica no llega más allá de su Rango, esté en su Efecto o en su descripción (las sombras Nara, hasta la sombra del objetivo: avanzan gratis por cualquier sombra del mapa, también la de un hilo metálico, y solo gastas Rango fuera de ellas; el Kōrin alarga el Kagemane si empiezas en una sombra o tocas una, y con Kagesō varios Kōrin se suman; una roca o una pared en medio no corta la sombra: pasa por la suya si la echa o la rodea, y el rodeo cuenta para el Rango; el Enkaku Enshū No Jin cubre su Radio Central a tu alrededor o, desde el extremo de tu Kagemane, la mitad), y un golpe cuerpo a cuerpo (con el cuerpo o con el arma en la mano) necesita estar a 2 metros o menos. Algunas técnicas cambian con la distancia o si el golpe llega por la espalda.
-- **Técnicas de área:** salen de quien las lanza. Si dicen «a su alrededor», el área va centrada en él; si no, caen donde se apunta, dentro de su Rango. Solo alcanzan a quien esté dentro de su Radio, y cada uno reacciona por su cuenta. Los conos y las líneas salen de quien los lanza hacia donde apunta. Un cono abre 70° si la técnica no dice otra cosa. Puedes lanzar un kunai a donde no hay nadie para cubrir un sitio: si el rival esquiva hacia ahí o lo cruza, tiene que reaccionar también a ese. Un arma arrojada que no da a nadie se clava donde acaba su trayectoria, en el suelo o en lo que se encuentre, y el mapa la marca con un aspa y su número. Mientras están en el aire se ven en el mapa: un proyectil es una línea (varios, una línea cada uno, repartidas en un cono de 20°); un área en línea recta, una franja; un cono, un triángulo; la sombra del Kagemane, fuera de otras sombras, una franja oscura. Lo calcula la app.
+- **Alcance:** una técnica no llega más allá de su Rango, esté en su Efecto o en su descripción, y un golpe cuerpo a cuerpo (con el cuerpo o con el arma en la mano) necesita estar a 2 metros o menos. Algunas técnicas cambian con la distancia o si el golpe llega por la espalda.
+  - **Sombras Nara:** llegan hasta la sombra del objetivo. Avanzan gratis por cualquier sombra del mapa, también la de un hilo metálico, y solo gastas Rango fuera de ellas. Una roca o una pared en medio no las corta: pasan por su sombra, si la echa, o la rodean, y el rodeo cuenta para el Rango. El Kōrin alarga el Kagemane si empiezas en una sombra o tocas una, y con Kagesō varios Kōrin se suman. El Enkaku Enshū No Jin cubre su Radio Central a tu alrededor o, desde el extremo de tu Kagemane, la mitad.
+- **Técnicas de área:** salen de quien las lanza. Si dicen «a su alrededor», el área va centrada en él; si no, caen donde se apunta, dentro de su Rango. Solo alcanzan a quien esté dentro de su Radio, y cada uno reacciona por su cuenta. Los conos y las líneas salen de quien los lanza hacia donde apunta. Un cono abre 70° si la técnica no dice otra cosa. Puedes lanzar un kunai a donde no hay nadie para cubrir un sitio: si el rival esquiva hacia ahí o lo cruza, tiene que reaccionar también a ese. Un arma arrojada que no da a nadie se clava donde acaba su trayectoria, en el suelo o en lo que se encuentre, y el mapa la marca con un aspa y su número. Mientras están en el aire se ven en el mapa: un proyectil es una línea (varios, una línea cada uno, repartidas en un cono de 20°); un área en línea recta, una franja; un cono, un triángulo; la sombra del Kagemane, fuera de otras sombras, una franja oscura.
 
 - **Herramientas en tus armas:** atar un hilo metálico, un sello explosivo o una bomba de humo a un arma te cuesta 1 acción más al lanzarla. No te cuesta nada si la dejaste atada antes o tienes Kōgu No Ketsugō. Unir un sello y un hilo a la misma arma te lleva el turno completo; con Shunkan Riyō, 1 acción, pero gastas dos de cada uno.
   - **Preparadas de antes:** con Kōgu No Ketsugō, al empezar el combate te preguntamos qué armas llevabas ya con herramientas atadas. Elige todas las que quieras de tu inventario: no gastas acciones.
@@ -786,12 +787,12 @@ Puedes aprender todas sus técnicas que quieras.
   - **Inmovilización [X]:** el objetivo no puede moverse ni actuar. Para liberarse (sección 13.8), X se suma a la comparativa de quien lo retiene.
   - **Empuje [X]:** X metros, alejándote de quien te golpea. Si chocas con algo sólido (un muro, un árbol, una roca), te paras ahí y recibes de daño los metros que te faltaban.
   - **Reducción de una estadística o atributo [X]:** resta X puntos mientras dure la técnica; si es instantánea, hasta el final del turno siguiente. Si dice «Fuerza o Destreza», quien la usa elige una, y sus mejoras van a esa misma.
-  - **Reducción de Visión [X]:** a quien ve peor le cuesta más descubrir a quien se oculta: resta X a su tirada para descubrir a otros (1d20 + Sigilo − X). No baja la Esquiva por sí misma: la baja el golpe sigiloso que no ve venir (13.6; Ivan, 18-12-2026). No cambia su propio Sigilo: él se oculta igual de bien. De noche tienes 5 y con niebla o humo denso, 10, salvo con el Byakugan o el Sharingan activos (el Aokigan, en la niebla; los Iburi, en el humo). Todos los dōjutsu ven el chakra a bastantes metros: el Aokigan, el Ketsuryugan y el Shiryokugan activos tampoco pierden visión de noche ni con niebla o humo. Además, de noche ven bien el Hi No Me de los Pakura y el Taka No Me de las aves. El Sharingan activo distingue los clones del original: no le engañan ni le confunde atacar a uno (el motor cuenta los clones del Bunshin No Jutsu y quita el que se ataca). El Byakugan, no, pero ve más lejos y detecta mejor: si no encuentra a quien se oculta, cada punto de visión le da otra tirada de búsqueda ese turno. Dura los turnos que diga la técnica (si no los dice, como cualquier Reducción).
+  - **Reducción de Visión [X]:** a quien ve peor le cuesta más descubrir a quien se oculta: resta X a su tirada para descubrir a otros (1d20 + Sigilo − X). No baja la Esquiva por sí misma: la baja el golpe sigiloso que no ve venir (13.6). No cambia su propio Sigilo: él se oculta igual de bien. De noche tienes 5 y con niebla o humo denso, 10, salvo con el Byakugan o el Sharingan activos (el Aokigan, en la niebla; los Iburi, en el humo). Todos los dōjutsu ven el chakra a bastantes metros: el Aokigan, el Ketsuryugan y el Shiryokugan activos tampoco pierden visión de noche ni con niebla o humo. Además, de noche ven bien el Hi No Me de los Pakura y el Taka No Me de las aves. El Sharingan activo distingue los clones del original: no le engañan ni le confunde atacar a uno. El Byakugan, no, pero ve más lejos y detecta mejor: si no encuentra a quien se oculta, cada punto de visión le da otra tirada de búsqueda ese turno. Dura los turnos que diga la técnica (si no los dice, como cualquier Reducción).
   - **Reducción de Daño [X]:** cada golpe que da el afectado hace X menos mientras dure.
   - **Desarme:** el arma empuñada sale volando; ese turno no se pueden usar armas empuñadas, mientras se recoge.
   - **Daño a Defensas [X]:** solo cuenta contra un Bloqueo o una técnica que crea una defensa física o de chakra (muro, barrera, escudo).
   - **Resistencia [X]:** el daño que aguanta una defensa, una barrera o una creación antes de romperse (como el Bloqueo, sección 13.4).
-  - **Resistencia al Veneno o al Sangrado [X]:** resta X a ese efecto al recibirlo (al Daño por Turno del veneno; al Sangrado, antes de mirar su Intensidad). **Resistencia a Katon [X]** (pasiva de los Pakura): resta X a cada golpe de Katon. **Resistencia a Bukijutsu [X]** (Tajuken): resta X a cada golpe de Bukijutsu o con armas. **a Cortes y Clavadas [X]** (Konjiki): resta X a cada golpe que hace Sangrado o que corta, se clava o perfora (también senbon y flechas). **a Armas [X]** (Butsuri Yohishi, de los Maki): barrera que para X de daño de armas, empuñadas o arrojadas, hasta el final del turno; **a Proyectiles [X]** (Henkyaku, Kinuzu), lo mismo solo con lo arrojado. Cuentan como arrojadas las técnicas con el rasgo **Arrojadiza** en su ficha (lanzan proyectiles físicos; con «(forma)», solo en esa forma), y Kinuzu solo para las de su nivel o menos. Mientras la barrera aguante, no pasa ningún efecto de lo que para; si el daño la supera, pasa el daño que sobra. **Resistencia al daño recibido**, **a Aliados** (Miko Okage: a todo su bando, él incluido, o a quienes diga la técnica; mientras la mantiene, además, los efectos de una ofensiva solo les entran si su daño supera la Resistencia a Efectos Secundarios, y su Vida no baja de 1) y **contra ninjutsu elemental [X]:** paran ese daño antes que la Vida; la elemental, solo el de las técnicas de elementos (los documentos de Katon, Suiton, Doton, Fuuton y Raiton enteros, y las de clan o aldea con un elemento en su tipo, en su nombre, como «Yōton: Kagandan», o en el jutsu de su rama). Las demás («al Humo», «al Sellar»…) valen solo en la situación que explica su técnica.
+  - **Resistencia al Veneno o al Sangrado [X]:** resta X a ese efecto al recibirlo (al Daño por Turno del veneno; al Sangrado, antes de mirar su Intensidad). **Resistencia a Katon [X]** (pasiva de los Pakura): resta X a cada golpe de Katon. **Resistencia a Bukijutsu [X]** (Tajuken): resta X a cada golpe de Bukijutsu o con armas. **a Cortes y Clavadas [X]** (Konjiki): resta X a cada golpe que hace Sangrado o que corta, se clava o perfora (también senbon y flechas). **a Armas [X]** (Butsuri Yohishi, de los Maki): barrera que para X de daño de armas, empuñadas o arrojadas, hasta el final del turno; **a Proyectiles [X]** (Henkyaku, Kinuzu), lo mismo solo con lo arrojado. Cuentan como arrojadas las técnicas con el rasgo **Arrojadiza** en su ficha (lanzan proyectiles físicos; con «(forma)», solo en esa forma), y Kinuzu solo para las de su nivel o menos. Mientras la barrera aguante, no pasa ningún efecto de lo que para; si el daño la supera, pasa el daño que sobra. **Resistencia al daño recibido**, **a Aliados** (Miko Okage: a todo su bando, él incluido, o a quienes diga la técnica; mientras la mantiene, además, los efectos de una ofensiva solo les entran si su daño supera la Resistencia a Efectos Secundarios, y su Vida no baja de 1) y **contra ninjutsu elemental [X]:** paran ese daño antes que la Vida; la elemental, solo el de las técnicas de elementos (las de Katon, Suiton, Doton, Fuuton y Raiton, y las de clan o aldea que usan un elemento). Las demás («al Humo», «al Sellar»…) valen solo en la situación que explica su técnica.
   - **Veneno [X]:** es Daño por Turno.
   - **Gordura, Hidratación y Furor:** la app los lleva en combate. Gordura (Akimichi): empiezas con 20 + [MCCKx1]; la que inviertes en un jutsu del clan se gasta y suma 1 de Daño por punto; comer (Shokuji No Jutsu) la recupera. Hidratación (Hōzuki): empiezas con tu Tenketsu; la que inviertes se gasta y te hidratas al regenerar Chakra. Furor (Shijin): cada Senritsu da una carga; un turno sin Senritsu las pierde todas y Bis las consume. Las píldoras Akimichi van en orden (verde, amarilla, roja), llenan la Gordura y dan su bono y una especialidad durante unos turnos; al acabar te quedas sin Gordura y, tras la roja, inconsciente. El Suika No Jutsu amortigua un golpe físico gastando Hidratación.
   - **Reflejos:** el Go-Banme (desde nivel 3) devuelve al atacante un Taijutsu de su nivel o menor, y desde nivel 4 también las armas arrojadas al doble. El Shidan Kagami (Senpō de las tortugas) refleja un ninjutsu de hasta su número de daño y lo puede desviar contra otro, nunca contra quien lo lanzó. Cada reflejo solo refleja el tipo de ataque que dice su técnica. El Uchiha con Gyakuten No Kagami y el Sharingan activo puede devolver una ilusión de la que se libra, pagando su coste.
@@ -803,7 +804,7 @@ Puedes aprender todas sus técnicas que quieras.
   - **«(con [técnica])»:** ese efecto solo cuenta si mantienes esa técnica (Raiton Chakura Mōdo de los Yotsuki); si no, no se aplica o vale el número de fuera del paréntesis. **Daño extra al combinar con Katon:** se suma al siguiente Katon que se combine con él ese turno.
   - **Radio, Alcance, Rango y Detección [X]:** X metros.
 - Empujes: se puede reducir la distancia moviéndose en sentido contrario.
-- **Control e Ilusión** (principalmente Yin): mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.
+- **Control e Ilusión:** mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.
 - **Gigante:** tamaño de 2 a 4 veces; +5 a las estadísticas de cuerpo; +1 a todos los modificadores; Escudo [FUE+CCK] que se regenera cada turno; no esquiva ofensivas de no gigantes; solo puede Entablar Taijutsu con otro gigante. Al moverse a pie, un Gigante no trepa ni rodea árboles ni rocas: va recto y los destruye; los muros, las casas y las paredes de roca siguen siendo obstáculos.
 - **Diminuto:** +5 Sigilo; −5 al resto de estadísticas de cuerpo; +1 MDES y MINT; −1 MFUE y MCCK; su daño se calcula al 50%; sin cooldown de Esquiva; no puede bloquear daño de no diminutos.
 
@@ -827,7 +828,7 @@ Puedes aprender todas sus técnicas que quieras.
 
 | Rango | Objetos |
 |---|---|
-| Academia | Ninguno (la bandana se recibe al superar la misión de academia) |
+| Academia | Ninguno |
 | Genin | Bandana Ninja, Porta-Kunais, Porta-Utilidades Ninja (se entregan al superar la misión de academia) |
 | Chūnin | Chaleco Ninja Estándar |
 | Tokubetsu Jōnin | Chaleco Ninja Avanzado |
