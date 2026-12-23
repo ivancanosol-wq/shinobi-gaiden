@@ -80,7 +80,6 @@ function Navegacion() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="entrar" options={{ title: 'Entrar' }} />
         <Stack.Screen name="menu" options={{ title: 'Menú' }} />
-        <Stack.Screen name="clave" options={{ title: 'Tu clave de Anthropic' }} />
         <Stack.Screen name="ajustes" options={{ title: 'Ajustes' }} />
         <Stack.Screen name="admin" options={{ title: 'Administración' }} />
         <Stack.Screen name="creacion" options={{ title: 'Creación de personaje' }} />

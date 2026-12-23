@@ -6,7 +6,7 @@ import { useTema } from '@/components/tema';
 
 /**
  * Saldo para jugar con la clave del servidor (Ivan, 23-12-2026: paga él la API y recarga a
- * mano el saldo de cada uno). Con el código, el jugador le dice a quién recargar.
+ * mano el saldo de cada uno, buscándolo por su correo en Administración).
  */
 export function SaldoJugador({ info }: { info: InfoClave }) {
   const { paleta, texto } = useTema();
@@ -17,10 +17,7 @@ export function SaldoJugador({ info }: { info: InfoClave }) {
       <Text style={texto.cuerpo}>
         {saldo > 0
           ? 'Cada respuesta del narrador gasta un poco. Cuando se acabe, pide que te lo recarguen.'
-          : 'No te queda saldo. Para que te lo recarguen, pasa este código a quien te invitó:'}
-      </Text>
-      <Text style={[texto.titulo, { color: paleta.acento }]} selectable>
-        {info.codigo}
+          : 'No te queda saldo. Pídele a quien lleva el juego que te lo recargue.'}
       </Text>
     </Panel>
   );

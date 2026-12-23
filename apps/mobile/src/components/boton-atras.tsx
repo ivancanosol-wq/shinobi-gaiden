@@ -32,15 +32,15 @@ const DESTINO: Record<string, string> = {
 
 /**
  * Flecha de volver de todas las pantallas: vuelve a la anterior si la hay y,
- * si no, a la que le toca. La clave y la creación son la entrada de un jugador
- * nuevo: volver desde ellas cierra la sesión, como su botón de abajo. La
+ * si no, a la que le toca. La creación es la entrada de un jugador
+ * nuevo: volver desde ella cierra la sesión, como su botón de abajo. La
  * creación cambia la flecha para ir al paso anterior (asistente-creacion.tsx).
  */
 export function AtrasCabecera({ color }: { color?: ColorValue }) {
   const ruta = usePathname();
   const { salir } = useSesion();
   const volver = () => {
-    if (ruta === '/clave' || ruta === '/creacion') {
+    if (ruta === '/creacion') {
       salir().then(() => router.replace('/entrar'));
     } else if (router.canGoBack()) {
       router.back();
