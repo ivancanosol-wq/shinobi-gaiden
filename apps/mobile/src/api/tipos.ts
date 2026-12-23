@@ -66,6 +66,8 @@ export type EstadoVisible = 'veneno' | 'sangrado' | 'lesion' | 'quemadura' | 'pa
 export interface MapaPanel {
   /** suelo: lo que deja un jutsu en el suelo; aspecto: de qué está hecho (lo pinta mapa-skin.ts); resistencia: si se puede romper. */
   elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena'; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
+  /** La gran ola del Kaihō Suishō: su cresta, de `ancho` m y hacia dónde va, o un anillo de `radio` m. */
+  olas?: { nombre: string; x: number; y: number; hacia?: { x: number; y: number }; ancho?: number; radio?: number; rival: boolean }[];
   sol?: string;
   lugar?: string;
   /** Todo el suelo es de arena (Suna y su desierto). */

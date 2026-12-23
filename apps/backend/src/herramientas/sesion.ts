@@ -102,6 +102,10 @@ import {
   HONO,
   efectoDeCeniza,
   formasDeCeniza,
+  CHORRO,
+  KAIHO,
+  formasDeOla,
+  motivoOla,
   motivoHono,
   costeDeVariante,
   porTurnoDeVariante,
@@ -267,7 +271,7 @@ const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: b
 export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; unidades?: number; arma?: ModoArma; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
   const proyectiles = uso.proyectiles ?? proyectilesFijos(t.tecnica.id, uso.efectos);
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.unidades ? { unidades: uso.unidades } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 ? { proyectiles } : {}) };
+  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) && t.tecnica.id !== KAIHO ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.unidades ? { unidades: uso.unidades } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 ? { proyectiles } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -415,6 +419,13 @@ export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: stri
   if (forma && forma !== formas[0]) {
     const viento = forma === FUJIN ? { datos: { ...t0.datos, naturaleza: 'Fuuton' }, elemento: 'Fuuton' } : {};
     return { ...t0, ...viento, tecnica: { ...t0.tecnica, nombre: forma }, efecto: efectoDeCeniza(t0.efecto, forma), variante: forma };
+  }
+  // El Kaihō Suishō, como chorro o como gran ola (ola.ts del motor).
+  const olas = formasDeOla(t0.tecnica.id);
+  if (olas.length && typeof v === 'string' && v.trim()) {
+    const cual = olas.find((x) => normalizar(x) === normalizar(v));
+    if (!cual) throw new ErrorHerramienta(`«${t0.tecnica.nombre}» puede ir como: ${olas.join(', ')}.`);
+    return cual === CHORRO ? t0 : { ...t0, tecnica: { ...t0.tecnica, nombre: `${t0.tecnica.nombre} (${cual.toLowerCase()})` }, variante: cual };
   }
   const rasgo = t0.datos.arrojadiza;
   const proyectil = rasgo === true || (!!rasgo && typeof v === 'string' && normalizar(v) === normalizar(rasgo));
@@ -742,7 +753,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           extra: { type: 'integer' },
           motivo: { type: 'string' },
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
-          variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Si su efecto es «Daño o Inmovilización» y elige inmovilizar, «Inmovilización» (o «Variante (Inmovilización)»). Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre. Sanshoku No Ganyaku (AKIM301E): el color de la píldora, y en «con» la especialidad que le da. Haisekishō (SARU002R) de quien tenga la especialidad: «Fūjin No Jutsu» (en línea recta) u «Honō No Renkei» (sus mejoras pasan al Katon que un compañero, en `aliados`, ya ha lanzado y está sin resolver).' },
+          variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Si su efecto es «Daño o Inmovilización» y elige inmovilizar, «Inmovilización» (o «Variante (Inmovilización)»). Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre. Sanshoku No Ganyaku (AKIM301E): el color de la píldora, y en «con» la especialidad que le da. Haisekishō (SARU002R) de quien tenga la especialidad: «Fūjin No Jutsu» (en línea recta) u «Honō No Renkei» (sus mejoras pasan al Katon que un compañero, en `aliados`, ya ha lanzado y está sin resolver). Kaihō Suishō (SUIT002R): «Chorro» (si no se dice), «Ola frontal» (5 m de radio de agua; `centro` es hacia dónde va) u «Ola en todas direcciones» (terreno inundado): el motor la hace avanzar cada turno.' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): gasta 1 acción, la de lanzarla, y nada de movimiento.' },
           prestadas: {
             type: 'array',
@@ -892,7 +903,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoAgua(combate!, yo, t.tecnica.id) ?? motivoSatetsu(combate!, yo, t.tecnica.id, t.variante, (e as { cantidad?: number })?.cantidad ?? undefined) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoAgua(combate!, yo, t.tecnica.id) ?? motivoOla(combate!, yo, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, yo, t.tecnica.id, t.variante, (e as { cantidad?: number })?.cantidad ?? undefined) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -1020,7 +1031,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           mejoras: { type: 'array', items: { type: 'integer' } },
           numeros: ESQUEMA_NUMEROS,
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
-          variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…) o si la ficha dice «Arrojadiza (forma)». Haisekishō: «Fūjin No Jutsu» u «Honō No Renkei», como en usar_tecnica. Kioku (SHII103E): el ID de la técnica que hace olvidar.' },
+          variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…) o si la ficha dice «Arrojadiza (forma)». Haisekishō: «Fūjin No Jutsu» u «Honō No Renkei», como en usar_tecnica. Kaihō Suishō: «Ola frontal» u «Ola en todas direcciones», igual. Kioku (SHII103E): el ID de la técnica que hace olvidar.' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): gasta 1 acción, la de lanzarla.' },
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
@@ -1134,7 +1145,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoAgua(combate!, p, t.tecnica.id) ?? motivoSatetsu(combate!, p, t.tecnica.id, t.variante, typeof d.cantidad === 'number' ? d.cantidad : undefined) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoAgua(combate!, p, t.tecnica.id) ?? motivoOla(combate!, p, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, p, t.tecnica.id, t.variante, typeof d.cantidad === 'number' ? d.cantidad : undefined) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
         if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);

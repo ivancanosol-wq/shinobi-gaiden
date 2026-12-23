@@ -45,6 +45,11 @@ import {
   variantesDe,
   HONO,
   formasDeCeniza,
+  OLA_FRONTAL,
+  alcanceDeVortice,
+  esOla,
+  formasDeOla,
+  motivoOla,
   motivoHono,
   type Combate,
   type LanzaPlan,
@@ -211,6 +216,11 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       // Honō No Renkei no va a ningún punto: refuerza el Katon de un compañero.
       if (x.variante === HONO) return { chakra: uso.chakra, apunta: false };
       const l = lanzada(x, uso);
+      // La gran ola del Kaihō Suishō: la frontal va hacia donde diga; la otra, solo con Mizukaze Uzu sale de un punto.
+      if (esOla(l) && yo) {
+        const vortice = alcanceDeVortice(yo);
+        return { chakra: uso.chakra, ofensiva: true, apunta: l.variante === OLA_FRONTAL || vortice > 0, ...(l.variante !== OLA_FRONTAL && vortice ? { alcance: vortice } : {}) };
+      }
       const f = comoVa(l, uso.chakra, herramientas);
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);
@@ -226,6 +236,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       return { ...f, unidad: { nombre, chakra: cada, maximo, cono: !!f.recta && enCono({ ...l, proyectiles: 2 }) } };
     };
     const formas = formasDeCeniza(doc.id, especialidades).filter((nombre) => nombre !== HONO || (yo && !motivoHono(c, yo)));
+    formas.push(...formasDeOla(doc.id).filter((nombre) => !motivoOla(c, yo ?? c.participantes[0]!, doc.id, nombre)));
     const variantes = (formas.length > 1 ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades));
       return x ? [{ nombre, ...x }] : [];

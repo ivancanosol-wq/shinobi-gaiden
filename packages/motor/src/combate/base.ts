@@ -47,7 +47,27 @@ export interface ArmaClavada {
 }
 
 /** Lo último que ha lanzado un participante, para enfrentarlo con las defensas. */
+/** La gran ola del Kaihō Suishō (ola.ts), en el turno en el que está. */
+export interface OlaLanzada {
+  /** De dónde nació. */
+  desde: { x: number; y: number };
+  /** La frontal: hacia dónde va (vector unidad) y metros de frente. Sin ellos, va en todas direcciones. */
+  hacia?: { x: number; y: number };
+  ancho?: number;
+  /** Mizukaze Uzu: arrastra hacia su centro. */
+  vortice?: true;
+  turno: number;
+  /** Metros que avanza cada turno y los que ya ha recorrido. */
+  avance: number;
+  hecho: number;
+  /** Daño del primer turno. */
+  daño: number;
+  /** Por quiénes ha pasado ya en turnos anteriores. */
+  hechos: string[];
+}
+
 export interface TecnicaLanzada {
+  ola?: OlaLanzada;
   id: string;
   /** Daño que pierde porque a quien la lanza le han sofocado la agresividad (Fuka Kanjou; calmar). */
   calmada?: number;
@@ -580,7 +600,7 @@ export interface Pendiente {
   resueltoContra: string[];
   /** Puede no usarse: no hace falta resolverlo para cerrar el turno (clones de Iryo Kage Bushin del jugador). */
   opcional?: true;
-  /** Una explosión: a quiénes pilla (herramientas.ts). Hay que resolverla contra cada uno. */
+  /** Una explosión: a quiénes pilla (herramientas.ts). Hay que resolverla contra cada uno. En una ola (ola.ts), vacío: pilla a quien esté donde pasa. */
   alcanza?: string[];
   /** Raiton que ya ha dado (electricidad.ts): por dónde ha tocado el agua; vacío si no la tocó. */
   tocaAgua?: Punto[];

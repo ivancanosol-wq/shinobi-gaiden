@@ -7,7 +7,7 @@ import type { MapaPanel } from '@/api/tipos';
 import { apoyoDe, conCupulas, derribable, encimaDe, esHilo, esSello, finalDeRuta, lineasDeCono, partesDeArma, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
 import { Herramienta, HILO } from '@/components/dibujos-objetos';
-import { conVida, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
+import { conVida, CorrienteDeOla, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, OlaGrandeEnMapa, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
 import { Efecto, EfectosDeCupula, EstadosDeFicha, Remolino } from '@/components/mapa-efectos';
 import { estiloTerreno, leyendaDeJutsus, nombreDelVelo, skinMapa } from '@/components/mapa-skin';
 import { BotonVerTodo, limitar, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
@@ -274,6 +274,12 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
         <Terreno elementos={mapa.elementos} tipos={POR_ENCIMA} g={g} />
         <Terreno elementos={burbujas} tipos={POR_ENCIMA} g={g} />
       </Svg>
+      {mapa.olas ? (
+        <>
+          <Svg {...lamina}>{mapa.olas.map((o, i) => <OlaGrandeEnMapa key={i} o={o} g={g} />)}</Svg>
+          <Efecto clase="olas" luz={null} tanda={(i) => <Svg {...lamina}>{mapa.olas!.map((o, j) => <CorrienteDeOla key={j} o={o} g={g} tanda={i} />)}</Svg>} />
+        </>
+      ) : null}
       {tamano
         ? [...mapa.elementos.filter((e) => e.tipo === 'cupula'), ...burbujas].map((e) => {
             const r = e.radio ?? 0.5;

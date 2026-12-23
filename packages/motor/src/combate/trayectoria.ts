@@ -19,6 +19,7 @@
 import { estaInconsciente, metrosDelante, objetivoDe, RADIO_DE_AREA, vaEnRecta } from "./ataque.js";
 import type { ArmaClavada, Combate, LineaDeCono, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { dentroDe, distanciaEntre, rangoDe, salioAntes, type ElementoMapa } from "./posiciones.js";
+import { describirOlaPendiente } from "./ola.js";
 import { esHilo, esSello, partesDeArma, quedanEnExplosion, sinHilo } from "./herramientas.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
 import { alturaDe, enCupula, type Punto } from "./ruta.js";
@@ -335,6 +336,7 @@ export function describirTrayectoria(c: Combate, x: Pendiente): string {
 }
 function porDonde(c: Combate, x: Pendiente): string {
   const tiro = x.tecnica.tiro;
+  if (x.tecnica.ola) return describirOlaPendiente(c, x);
   if (x.alcanza) return ` en (${x.tecnica.centro!.x}, ${x.tecnica.centro!.y}): pilla a ${quedanEnExplosion(c, x).join(" y a ") || "nadie más"}`;
   if (!tiro) return x.cruzan?.length ? ` (lo atraviesan ${x.cruzan.join(", ")})` : "";
   if (tiro.cono) {
