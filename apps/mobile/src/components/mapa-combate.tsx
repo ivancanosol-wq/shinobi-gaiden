@@ -6,17 +6,21 @@ import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
 import { apoyoDe, derribable, encimaDe, finalDeRuta, lineasDeCono, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
+import { estiloTerreno, leyendaDeJutsus, skinMapa } from '@/components/mapa-skin';
 import { useTema } from '@/components/tema';
-import { colores, espacio, radio } from '@/theme';
+import { espacio, radio } from '@/theme';
 
 /**
  * Mapa del escenario en el panel de combate (decisión de Ivan, 20-12-2026): el plano en
  * metros que lleva el motor (posiciones.ts), con el norte arriba. Se ve el terreno con
  * números, las sombras del sol, dónde está cada uno (de los rivales, los que no se ocultan)
- * y tus trampas (y las de los rivales que ya se han visto).
+ * y tus trampas (y las de los rivales que ya se han visto), y lo que los jutsus dejan en el terreno. Los
+ * colores están todos en `mapa-skin.ts`.
  */
 const MARGEN = 3;
 const PASO_REJILLA = 5;
+/** Un jutsu enorme (100 m de aceite, una montaña) no aleja el mapa más de esto desde su centro. */
+const MAX_JUTSU = 15;
 
 /** Punto del plano, en metros (z: sobre el suelo). */
 export type Punto = { x: number; y: number; z?: number };
@@ -70,8 +74,9 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
     ys.push(p.y);
   }
   for (const e of mapa.elementos) {
-    const rx = e.ancho !== undefined ? e.ancho / 2 : (e.radio ?? 0.5);
-    const ry = e.largo !== undefined ? e.largo / 2 : (e.radio ?? 0.5);
+    const tope = e.aspecto ? MAX_JUTSU : Infinity;
+    const rx = Math.min(tope, e.ancho !== undefined ? e.ancho / 2 : (e.radio ?? 0.5));
+    const ry = Math.min(tope, e.largo !== undefined ? e.largo / 2 : (e.radio ?? 0.5));
     xs.push(e.x - rx, e.x + rx);
     ys.push(e.y - ry, e.y + ry);
   }
@@ -124,10 +129,20 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
   for (let v = Math.ceil(minX / PASO_REJILLA) * PASO_REJILLA; v <= maxX; v += PASO_REJILLA) rejilla.push(v);
   const rejillaY: number[] = [];
   for (let v = Math.ceil(minY / PASO_REJILLA) * PASO_REJILLA; v <= maxY; v += PASO_REJILLA) rejillaY.push(v);
-  const colorDe = (b: 'pj' | 'aliado' | 'rival') => (b === 'pj' ? paleta.texto : b === 'aliado' ? colores.vida : colores.bingo);
+  const skin = skinMapa(paleta);
+  const dibujo = (e: Parameters<typeof estiloTerreno>[0]) => {
+    const s = estiloTerreno(e);
+    return {
+      fill: s.relleno,
+      fillOpacity: s.opacidad,
+      ...(s.borde ? { stroke: s.borde, strokeWidth: k * (s.grosor ?? 0.12) } : {}),
+      ...(s.rayas ? { strokeDasharray: s.rayas.map((r) => r * k).join(' ') } : {}),
+    };
+  };
+  const deJutsus = leyendaDeJutsus(mapa);
 
   return (
-    <View style={[styles.marco, { borderColor: paleta.borde, backgroundColor: paleta.superficie }]} onLayout={(e) => setTamano(e.nativeEvent.layout.width)}>
+    <View style={[styles.marco, { borderColor: skin.marco, backgroundColor: skin.fondo }]} onLayout={(e) => setTamano(e.nativeEvent.layout.width)}>
       <Pressable
         disabled={!onToque}
         accessibilityLabel={onToque ? (tiro ? 'Toca hacia dónde lanzas' : 'Toca dónde quieres moverte') : undefined}
@@ -143,35 +158,25 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
         }}
       >
       <Svg pointerEvents="none" width="100%" height="100%" viewBox={`${minX} ${Y(maxY)} ${lado} ${lado}`} accessibilityLabel="Mapa del combate">
-        <G opacity={0.35}>
+        <G opacity={skin.rejilla.opacidad}>
           {rejilla.map((v) => (
-            <Line key={`x${v}`} x1={v} y1={Y(minY)} x2={v} y2={Y(maxY)} stroke={paleta.borde} strokeWidth={k * 0.08} />
+            <Line key={`x${v}`} x1={v} y1={Y(minY)} x2={v} y2={Y(maxY)} stroke={skin.rejilla.color} strokeWidth={k * 0.08} />
           ))}
           {rejillaY.map((v) => (
-            <Line key={`y${v}`} x1={minX} y1={Y(v)} x2={maxX} y2={Y(v)} stroke={paleta.borde} strokeWidth={k * 0.08} />
+            <Line key={`y${v}`} x1={minX} y1={Y(v)} x2={maxX} y2={Y(v)} stroke={skin.rejilla.color} strokeWidth={k * 0.08} />
           ))}
         </G>
-        {/* Terreno: cuevas y agua debajo; sombras; obstáculos encima. */}
-        {(['cueva', 'agua', 'sombra', 'obstaculo'] as const).map((tipo) =>
+        {/* Terreno: cuevas, agua y suelos de jutsu debajo; sombras; obstáculos y muros encima. */}
+        {(['cueva', 'agua', 'suelo', 'sombra', 'obstaculo'] as const).map((tipo) =>
           mapa.elementos
             .filter((e) => e.tipo === tipo)
-            .map((e, i) => {
-              const relleno = { cueva: '#4A4238', agua: colores.chakra, sombra: '#1E1A16', obstaculo: '#7A5A3A' }[tipo];
-              const opacidad = { cueva: 0.35, agua: 0.35, sombra: 0.3, obstaculo: 0.85 }[tipo];
-              return e.ancho !== undefined || e.largo !== undefined ? (
-                <Rect
-                  key={`${tipo}${i}`}
-                  x={e.x - (e.ancho ?? 1) / 2}
-                  y={Y(e.y + (e.largo ?? 1) / 2)}
-                  width={e.ancho ?? 1}
-                  height={e.largo ?? 1}
-                  fill={relleno}
-                  opacity={opacidad}
-                />
+            .map((e, i) =>
+              e.ancho !== undefined || e.largo !== undefined ? (
+                <Rect key={`${tipo}${i}`} x={e.x - (e.ancho ?? 1) / 2} y={Y(e.y + (e.largo ?? 1) / 2)} width={e.ancho ?? 1} height={e.largo ?? 1} {...dibujo(e)} />
               ) : (
-                <Circle key={`${tipo}${i}`} cx={e.x} cy={Y(e.y)} r={e.radio ?? 0.5} fill={relleno} opacity={opacidad} />
-              );
-            }),
+                <Circle key={`${tipo}${i}`} cx={e.x} cy={Y(e.y)} r={e.radio ?? 0.5} {...dibujo(e)} />
+              ),
+            ),
         )}
         {mapa.sombras.map((s, i) => (
           <Line
@@ -180,35 +185,36 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
             y1={Y(s.desde.y)}
             x2={s.hasta.x}
             y2={Y(s.hasta.y)}
-            stroke="#1E1A16"
-            strokeOpacity={0.3}
+            stroke={skin.sombra.color}
+            strokeOpacity={skin.sombra.opacidad}
             strokeWidth={Math.max(s.ancho, 0.12) * 2} // `ancho` es a cada lado, como lo mide el motor
             strokeLinecap="round"
           />
         ))}
         {(mapa.areas ?? []).map((a, i) => a.hasta ? (
           // Un proyectil: su trayectoria (Ivan, 22-12-2026).
-          <Line key={`a${i}`} x1={a.x} y1={Y(a.y)} x2={a.hasta.x} y2={Y(a.hasta.y)} stroke={a.rival ? colores.error : paleta.acento} strokeWidth={k * 0.25} strokeLinecap="round" />
+          <Line key={`a${i}`} x1={a.x} y1={Y(a.y)} x2={a.hasta.x} y2={Y(a.hasta.y)} stroke={skin.area(a.rival).color} strokeWidth={k * 0.25} strokeLinecap="round" />
         ) : a.puntos ? (
           <Polygon
             key={`a${i}`}
             points={a.puntos.map((p) => `${p.x},${Y(p.y)}`).join(' ')}
-            // La sombra del Kagemane, oscura; el borde dice de quién es (Ivan, 22-12-2026).
-            fill={a.sombra ? '#1E1A16' : a.rival ? colores.error : paleta.acento}
-            fillOpacity={a.sombra ? 0.6 : 0.12}
-            stroke={a.rival ? colores.error : paleta.acento}
+            fill={a.sombra ? skin.kagemane.color : skin.area(a.rival).color}
+            fillOpacity={a.sombra ? skin.kagemane.opacidad : skin.area(a.rival).opacidad}
+            stroke={skin.area(a.rival).color}
             strokeWidth={k * 0.12}
             strokeLinejoin="round"
           />
+        ) : a.aspecto ? (
+          <Circle key={`a${i}`} cx={a.x} cy={Y(a.y)} r={a.radio} {...dibujo({ aspecto: a.aspecto, rival: a.rival })} />
         ) : (
           <Circle
             key={`a${i}`}
             cx={a.x}
             cy={Y(a.y)}
             r={a.radio}
-            fill={a.rival ? colores.error : paleta.acento}
-            fillOpacity={0.12}
-            stroke={a.rival ? colores.error : paleta.acento}
+            fill={skin.area(a.rival).color}
+            fillOpacity={skin.area(a.rival).opacidad}
+            stroke={skin.area(a.rival).color}
             strokeWidth={k * 0.12}
           />
         ))}
@@ -222,7 +228,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
                   y1={Y(p.y)}
                   x2={mapa.tu!.x}
                   y2={Y(mapa.tu!.y)}
-                  stroke={colores.error}
+                  stroke={skin.ataque}
                   strokeWidth={k * 0.2}
                   strokeDasharray={`${k * 0.7} ${k * 0.45}`}
                 />
@@ -230,17 +236,17 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
           : null}
         {/* Armas clavadas donde acabaron: un aspa (Ivan, 22-12-2026). */}
         {(mapa.clavadas ?? []).map((c, i) => (
-          <G key={`c${i}`} stroke={paleta.texto} strokeWidth={k * 0.2} strokeLinecap="round">
+          <G key={`c${i}`} stroke={skin.clavada} strokeWidth={k * 0.2} strokeLinecap="round">
             <Line x1={c.x - k * 0.4} y1={Y(c.y) - k * 0.4} x2={c.x + k * 0.4} y2={Y(c.y) + k * 0.4} />
             <Line x1={c.x - k * 0.4} y1={Y(c.y) + k * 0.4} x2={c.x + k * 0.4} y2={Y(c.y) - k * 0.4} />
-            <SvgText x={c.x + k * 0.6} y={Y(c.y) - k * 0.5} fontSize={k * 1.2} fill={paleta.texto} strokeWidth={0}>
+            <SvgText x={c.x + k * 0.6} y={Y(c.y) - k * 0.5} fontSize={k * 1.2} fill={skin.clavada} strokeWidth={0}>
               {c.id}
             </SvgText>
           </G>
         ))}
         {/* Hilo tendido de una trampa: salta al cruzarlo (Ivan, 22-12-2026). */}
         {mapa.trampas.map((t, i) =>
-          t.hilo ? <Line key={`h${i}`} x1={t.hilo.desde.x} y1={Y(t.hilo.desde.y)} x2={t.hilo.hasta.x} y2={Y(t.hilo.hasta.y)} stroke={t.tuya ? paleta.texto : colores.error} strokeWidth={k * 0.12} /> : null,
+          t.hilo ? <Line key={`h${i}`} x1={t.hilo.desde.x} y1={Y(t.hilo.desde.y)} x2={t.hilo.hasta.x} y2={Y(t.hilo.hasta.y)} stroke={skin.trampa(t.tuya)} strokeWidth={k * 0.12} /> : null,
         )}
         {mapa.trampas.map((t, i) => (
           <Circle
@@ -249,7 +255,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
             cy={Y(t.y)}
             r={t.radio}
             fill="none"
-            stroke={t.tuya ? paleta.texto : colores.error}
+            stroke={skin.trampa(t.tuya)}
             strokeWidth={k * 0.15}
             strokeDasharray={`${k * 0.5} ${k * 0.35}`}
           />
@@ -259,10 +265,10 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
             cx={mapa.tu.x}
             cy={Y(mapa.tu.y)}
             r={alcance}
-            fill={paleta.acento}
-            fillOpacity={onToque ? 0.12 : 0.06}
-            stroke={paleta.acento}
-            strokeOpacity={0.6}
+            fill={skin.alcance.color}
+            fillOpacity={onToque ? skin.alcance.opacidadAlTocar : skin.alcance.opacidad}
+            stroke={skin.alcance.color}
+            strokeOpacity={skin.alcance.borde}
             strokeWidth={k * 0.12}
           />
         ) : null}
@@ -278,25 +284,33 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
                 key={`l${i}`}
                 points={linea.map((p) => `${p.x},${Y(p.y)}`).join(' ')}
                 fill="none"
-                stroke={paleta.texto}
+                stroke={skin.destino}
                 strokeWidth={k * 0.15}
                 strokeDasharray={`${k * 0.4} ${k * 0.3}`}
               />
             ))}
-            {tiro?.radio ? <Circle cx={destino.x} cy={Y(destino.y)} r={tiro.radio} fill={paleta.acento} fillOpacity={0.15} stroke={paleta.acento} strokeWidth={k * 0.12} /> : null}
-            <Circle cx={destino.x} cy={Y(destino.y)} r={k * 0.9} fill="none" stroke={paleta.texto} strokeWidth={k * 0.2} />
+            {tiro?.radio ? <Circle cx={destino.x} cy={Y(destino.y)} r={tiro.radio} fill={skin.punteria.color} fillOpacity={skin.punteria.opacidad} stroke={skin.punteria.color} strokeWidth={k * 0.12} /> : null}
+            <Circle cx={destino.x} cy={Y(destino.y)} r={k * 0.9} fill="none" stroke={skin.destino} strokeWidth={k * 0.2} />
           </G>
         ) : null}
+        {/* Lo que aguanta aún cada muro de jutsu. */}
+        {mapa.elementos.map((e, i) =>
+          e.resistencia === undefined ? null : (
+            <SvgText key={`r${i}`} x={e.x + (e.ancho ?? (e.radio ?? 0.5) * 2) / 2 + k * 0.3} y={Y(e.y) + k * 0.35} fontSize={k} fill={skin.letra} fontWeight="bold">
+              {e.resistencia}
+            </SvgText>
+          ),
+        )}
         {mapa.posiciones.map((p) => (
           <G key={p.nombre} opacity={p.fuera ? 0.45 : p.sumergido ? 0.7 : 1}>
-            {p.bando === 'pj' ? null : <Circle cx={p.x} cy={Y(p.y)} r={k * 0.9} fill={colorDe(p.bando)} stroke={paleta.superficie} strokeWidth={k * 0.12} />}
-            <SvgText x={p.x} y={Y(p.y) - (p.bando === 'pj' ? k * 1.9 : k * 1.1)} fontSize={k * 1.1} fill={paleta.texto} textAnchor="middle" fontWeight="bold">
+            {p.bando === 'pj' ? null : <Circle cx={p.x} cy={Y(p.y)} r={k * 0.9} fill={skin.ficha[p.bando]} stroke={skin.bordeFicha} strokeWidth={k * 0.12} />}
+            <SvgText x={p.x} y={Y(p.y) - (p.bando === 'pj' ? k * 1.9 : k * 1.1)} fontSize={k * 1.1} fill={skin.letra} textAnchor="middle" fontWeight="bold">
               {p.bando === 'pj' ? 'Tú' : p.nombre.split(' ')[0]}
               {p.z ? ` (${p.z} m)` : ''}
             </SvgText>
           </G>
         ))}
-        <SvgText x={maxX - k * 1.2} y={Y(maxY) + k * 1.6} fontSize={k * 1.2} fill={paleta.textoSuave} textAnchor="middle" fontWeight="bold">
+        <SvgText x={maxX - k * 1.2} y={Y(maxY) + k * 1.6} fontSize={k * 1.2} fill={skin.letraSuave} textAnchor="middle" fontWeight="bold">
           N ↑
         </SvgText>
       </Svg>
@@ -320,7 +334,8 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
       <Text style={[texto.suave, styles.leyenda]}>
         {mapa.lugar ? `${mapa.lugar} · ` : ''}Cuadrícula de {PASO_REJILLA} m{mapa.sol ? ` · sol al ${mapa.sol}` : ''}
         {mapa.trampas.length ? ' · trampas en discontinua' : ''}
-        {mapa.areas?.some((a) => !a.hasta) ? ' · áreas sombreadas' : ''}
+        {mapa.areas?.some((a) => !a.hasta && !a.aspecto) ? ' · áreas sombreadas' : ''}
+        {deJutsus ? ` · jutsus: ${deJutsus}` : ''}
       </Text>
     </View>
   );

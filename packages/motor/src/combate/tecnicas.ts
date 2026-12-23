@@ -4,6 +4,7 @@ import { echarAVolar, quitarVolando } from "./vuelo.js";
 import { motivoOlvidada } from "./cuerpo-ajeno.js";
 import { crearSeres, motivoSoloArbol } from "./seres.js";
 import { aliadosDeTecnica, avisoDeTenrou, cederEnergia, lanzarDeClanNPC, resucitarConTensei } from "./clanes-npc.js";
+import { cambiarTerreno } from "./terreno.js";
 import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
 import { CENIZA, HONO, crearCeniza, prestarCeniza, vientoYCeniza } from "./ceniza.js";
 import { DOKA, aplicarMaterial, evadirComoPapel, esOrdenDelTerreno, turnoDelTerreno } from "./materiales.js";
@@ -301,6 +302,7 @@ export function registrarTecnica(
     ...cambiarClima(opciones.combate, p, t),
     ...echarAVolar(p, t, !!opciones.porTurno, opciones.aliados),
     ...hacerseGigante(p, t, !!opciones.porTurno, opciones.aliados),
+    ...cambiarTerreno(opciones.combate, p, t, !!opciones.porTurno, con),
   ];
   p.ultima = t;
   // La palma del Chō Harite es un golpe: ni se mantiene ni pasa de una vez por turno (gigante.ts).

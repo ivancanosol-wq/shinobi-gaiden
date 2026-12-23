@@ -92,4 +92,4 @@ const VUELAN = new Set([
 export const vuelaSola = (t: Pick<TecnicaLanzada, "id" | "variante" | "arrojadas">): boolean => VUELAN.has(t.id) || (t.id === "KAMI001R" && /shippu/.test(normal(t.variante ?? ""))) || (!!t.arrojadas?.length && t.arrojadas.every((a) => /^(enjambre|kikaichu)/.test(normal(a).trim())));
 
 /** El obstáculo que tapa esa técnica entre dos puntos; lo que vuela pasa por encima. */
-export const obstaculoPara = (c: Combate, t: Pick<TecnicaLanzada, "id" | "variante" | "arrojadas">, a: Punto, b: Punto): ElementoMapa | null => (vuelaSola(t) ? null : obstaculoEntre(c, a, b));
+export const obstaculoPara = (c: Combate, t: Pick<TecnicaLanzada, "id" | "variante" | "arrojadas">, a: Punto, b: Punto, sinContar?: (e: ElementoMapa) => boolean): ElementoMapa | null => (vuelaSola(t) ? null : obstaculoEntre(c, a, b, sinContar));

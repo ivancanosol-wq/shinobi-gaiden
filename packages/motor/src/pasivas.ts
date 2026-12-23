@@ -526,7 +526,7 @@ export const textoEfecto = (e: EfectoCalculado) => (e.valor === null ? e.tipo : 
  * ([MCCKx1] de Lesión), Fūton Ráfaga ([MCCKx1] de Sangrado), Raiton Electro
  * ([MCCKx1] de Parálisis, 1 turno) y Suiton Presión ([MCCKx1] de Empuje) al
  * impactar, con el Control de Chakra de quien lo lanza. Si la técnica ya lo
- * trae, no se repite. El Rocoso del Doton lo narra Claude.
+ * trae, no se repite. El Rocoso del Doton, en `conRocoso`.
  */
 const MACRO_ELEMENTAL: Record<string, { tipo: string; clave: RegExp }> = {
   katon: { tipo: "de Lesión por Quemadura", clave: /quemadura/i },
@@ -545,6 +545,16 @@ export function efectoElemental(naturaleza: string, efectos: EfectoCalculado[], 
   if (!m || efectos.some((e) => m.clave.test(e.tipo))) return [];
   const valor = calcularFormula("MCCKx1", atr);
   return valor && valor > 0 ? [{ valor, tipo: m.tipo }] : [];
+}
+
+/**
+ * Rocoso (jutsu base del Doton, 23-12-2026): todo jutsu Doton que tiene Resistencia la mejora
+ * en [CCK/2] de quien lo lanza. Lo que levanta se queda en el campo (combate/terreno.ts).
+ */
+export function conRocoso(naturaleza: string, efectos: EfectoCalculado[], atr: Atr): EfectoCalculado[] {
+  if (naturalezaElemental(naturaleza) !== "doton" || !efectos.some((e) => e.valor !== null && /^de resistencia$/i.test(e.tipo.trim()))) return efectos;
+  const valor = calcularFormula("CCK/2", atr);
+  return valor && valor > 0 ? sumarEfectos([efectos, [{ valor, tipo: "de Resistencia" }]]) : efectos;
 }
 
 export interface UsoTecnica {
@@ -592,6 +602,6 @@ export function usoDeTecnica(
   const sumados = sumarEfectos([deBase, ...suman].map((x) => lecturaDe(id, x)));
   // El Rango y el Radio que solo dice su texto (alcances.ts).
   const propios = dañoOResistencia(conAlcance(id, tecnica.variante, deBase, sumados, (f) => calcularFormula(f, atr)));
-  const efectos = [...propios, ...efectoElemental(tecnica.datos.naturaleza, propios, atr)];
+  const efectos = [...conRocoso(tecnica.datos.naturaleza, propios, atr), ...efectoElemental(tecnica.datos.naturaleza, propios, atr)];
   return { ...coste, nivel, efectos };
 }

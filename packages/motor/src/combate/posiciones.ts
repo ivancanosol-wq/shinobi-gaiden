@@ -56,13 +56,15 @@ import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { motivoHuracan } from "./clima.js";
 import { derribarAlPasar, terrenoDe, velocidadDeGigante } from "./gigante.js";
 import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
+import { deAhoraDe, rompible, type Aspecto } from "./terreno.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
 import { alturaDe, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Punto, type Ruta } from "./ruta.js";
 
 export type { Punto } from "./ruta.js";
-export type TipoElemento = "obstaculo" | "agua" | "sombra" | "cueva";
+/** «suelo»: lo que un jutsu deja en el suelo (terreno.ts); ni tapa ni frena. */
+export type TipoElemento = "obstaculo" | "agua" | "sombra" | "cueva" | "suelo";
 export interface ElementoMapa {
   nombre: string;
   tipo: TipoElemento;
@@ -75,6 +77,10 @@ export interface ElementoMapa {
   largo?: number;
   /** Obstáculos: altura en metros (para su sombra). */
   altura?: number;
+  /** De qué está hecho lo que ha puesto un jutsu (terreno.ts). */
+  aspecto?: Aspecto;
+  /** Lo ha puesto un jutsu: de quién, cuál, desde qué turno, lo que le queda y, si se puede romper, su Resistencia. */
+  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true };
 }
 export type DireccionSol = "norte" | "sur" | "este" | "oeste";
 export interface Mapa {
@@ -176,11 +182,11 @@ export const enSombraDelTerreno = (c: Combate, p: Punto): boolean =>
   (c.mapa?.elementos ?? []).some((e) => e.tipo === "sombra" && dentroDe(p, e)) || sombrasDelSol(c).some((s) => !s.cuerpo && aSegmento(p, s.desde, s.hasta) <= s.ancho);
 
 /** El obstáculo que corta la línea recta entre dos puntos (sin contar el que tenga a uno de ellos dentro o encima, ni los que quedan por debajo de la línea). */
-export function obstaculoEntre(c: Combate, a: Punto, b: Punto): ElementoMapa | null {
+export function obstaculoEntre(c: Combate, a: Punto, b: Punto, sinContar?: (e: ElementoMapa) => boolean): ElementoMapa | null {
   const d = distanciaEntre(a, b);
   if (d < 0.5) return null;
   for (const e of c.mapa?.elementos ?? []) {
-    if (e.tipo !== "obstaculo") continue;
+    if (e.tipo !== "obstaculo" || sinContar?.(e)) continue;
     // La línea pasa lejos: no hace falta recorrerla.
     const alcanza = e.ancho !== undefined || e.largo !== undefined ? Math.hypot(e.ancho ?? 1, e.largo ?? 1) / 2 : (e.radio ?? 0.5);
     if (aSegmento({ x: e.x, y: e.y }, { x: a.x, y: a.y }, b) > alcanza + 0.01 || dentroDe(a, e) || dentroDe(b, e)) continue;
@@ -248,7 +254,8 @@ export function prepararEscenario(
   datos: { posiciones?: Colocacion[]; elementos?: ElementoMapa[]; sol?: DireccionSol | null; lugar?: { nombre: string; elementos: number } },
 ): { motivo: string } | { resumen: string[] } {
   for (const x of datos.posiciones ?? []) if (!buscarParticipante(c, x.nombre)) return { motivo: `«${x.nombre}» no está en el combate.` };
-  const mapa: Mapa = { elementos: datos.elementos ?? c.mapa?.elementos ?? [], ...(c.mapa?.sol ? { sol: c.mapa.sol } : {}) };
+  // Lo que han puesto los jutsus sigue ahí aunque cambie el terreno (terreno.ts).
+  const mapa: Mapa = { elementos: datos.elementos ? [...datos.elementos, ...(c.mapa?.elementos ?? []).filter((e) => e.jutsu)] : (c.mapa?.elementos ?? []), ...(c.mapa?.sol ? { sol: c.mapa.sol } : {}) };
   if (datos.elementos) {
     if (datos.lugar) {
       mapa.lugar = datos.lugar.nombre;
@@ -300,7 +307,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
   const propios = breve && c.mapa.lugar ? c.mapa.elementos.slice(c.mapa.delLugar ?? 0) : c.mapa.elementos;
   const terreno = propios.map(
     (e) =>
-      `${e.nombre} (${e.tipo}) en (${e.x}, ${e.y})${e.radio !== undefined ? `, radio ${e.radio}` : ""}${e.ancho !== undefined || e.largo !== undefined ? `, ${e.ancho ?? 1} × ${e.largo ?? 1}` : ""}${e.altura ? `, ${e.altura} m de alto` : ""}`,
+      `${e.nombre} (${e.tipo}) en (${e.x}, ${e.y})${e.radio !== undefined ? `, radio ${e.radio}` : ""}${e.ancho !== undefined || e.largo !== undefined ? `, ${e.ancho ?? 1} × ${e.largo ?? 1}` : ""}${e.altura ? `, ${e.altura} m de alto` : ""}${e.jutsu?.resistencia !== undefined ? `, ${e.jutsu.resistencia} de Resistencia` : ""}${e.jutsu?.turnos ? `, ${e.jutsu.turnos} turno${e.jutsu.turnos > 1 ? "s" : ""} más` : ""}`,
   );
   const sombras = (breve ? [] : sombrasDelSol(c)).map((s) => `${s.cuerpo ? "cuerpo de " : ""}${s.de} hasta (${s.hasta.x}, ${s.hasta.y})`);
   if (!breve) sombras.push(...sombrasDeHilos(c).map((s) => `${s.de} de (${redondo(s.desde.x)}, ${redondo(s.desde.y)}) a (${redondo(s.hasta.x)}, ${redondo(s.hasta.y)})`));
@@ -315,6 +322,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     ...(terreno.length ? [`Terreno${breve && c.mapa.lugar ? " añadido" : ""}: ${terreno.join("; ")}.`] : []),
     ...(sombras.length ? [`Sombras del sol (${c.mapa.sol}): ${sombras.join("; ")}.`] : []),
     ...(c.clavadas?.length ? [`Armas clavadas o en el suelo (herramienta: detonar, tirar_hilo o recoger, con su número): ${c.clavadas.map((k) => `n.º ${k.id} ${describirClavada(k)}`).join("; ")}.`] : []),
+    ...(c.zonas ?? []).filter((z) => z.sitios?.length).map((z) => `En llamas (${z.tecnica}, ${z.turnos} turno${z.turnos > 1 ? "s" : ""} más): ${z.sitios!.map((s) => `${s.radio} m alrededor de (${redondo(s.x)}, ${redondo(s.y)})`).join("; ")}.`),
     ...(c.nubes ?? []).filter((n) => n.centro).map((n) => `${n.tecnica}: ${n.tipo === "humo" ? "humo" : "niebla"} en ${n.radio} m alrededor de (${n.centro!.x}, ${n.centro!.y})${n.turnos === null ? "" : `, ${n.turnos} turno${n.turnos > 1 ? "s" : ""} más`}.`),
     ...(trampas.length ? [`Trampas (solo tú las ves todas): ${trampas.join("; ")}.`] : []),
   ];
@@ -685,17 +693,21 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
     pos = { ...pos, distancia: redondo(distanciaEntre(t.tiro.desde, obj.pos)) };
   }
   if (!atq.pos || pos.distancia === undefined) return null;
+  const suyo = deAhoraDe(c, atq.nombre);
   // Raitoningu Sutorēto: con el Raiton Chakura Mōdo se desplaza desde 5 metros.
   const max = t.id === "YOTS201E" && atq.mantenidas.some((m) => m.id === "YOTS101B") ? 5 : DISTANCIA_MAXIMA[t.id];
   if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : null;
   if (esCuerpoACuerpo(t)) {
     // Dōka, Gomu: sus golpes se estiran 5 o 10 m (materiales.ts).
-    return pos.distancia > Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t)) ? `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).` : null;
+    if (pos.distancia > Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t))) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).`;
+    // Los muros de jutsu también paran los golpes (terreno.ts).
+    const muro = enVuelo(atq) ? null : obstaculoEntre(c, atq.pos, obj.pos, (e) => !rompible(e) || suyo(e));
+    return muro ? `${t.nombre} no llega a ${obj.nombre}: ${muro.nombre} se interpone en la línea.` : null;
   }
   // Las sombras Nara van a la sombra del objetivo por las del mapa, y solo gastan Rango fuera de ellas (camino-sombra.ts).
   const nara = t.id.startsWith("NARA") ? alcanceDeSombra(c, atq, obj, t) : null;
   const r = nara?.rango ?? rangoDe(t);
-  const o = obstaculoPara(c, t, atq.pos, obj.pos);
+  const o = obstaculoPara(c, t, atq.pos, obj.pos, suyo);
   // Un área llega a su centro (`centro`, o el primer objetivo) con su Rango y, desde ahí, a quien pille su Radio.
   const primero = (c.pendientes ?? []).find((p) => p.tecnica === t)?.resueltoContra[0];
   // Con varias áreas, la que le cae más cerca.
