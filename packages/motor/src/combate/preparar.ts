@@ -12,6 +12,7 @@ import { ID_POSTURA, type Combate, type EfectoActivo, type Participante, type Ta
 import { UMBRAL } from "./comparativas.js";
 import { dañoDe, prepararEscena, resistenciaDe } from "./medidores.js";
 import { velocidadEnVuelo } from "./posiciones.js";
+import { fueraDelCampo } from "./satetsu.js";
 import { elementoLanzada, modoArmaDe } from "./resistencias.js";
 import { comoSeSuelta, presaDe } from "./agarres.js";
 import { APLASTADO, PARALIZADO } from "./sapos-serpientes.js";
@@ -229,10 +230,10 @@ export function moverAumento(p: Participante, aumento: Record<string, number> | 
  * Normas 13.6: lo que las técnicas mantenidas del que busca (dōjutsu, olfato,
  * sensoriales) restan al Sigilo del que se oculta.
  */
-export function reduccionDeteccion(p: Participante, turno?: number): number {
+export function reduccionDeteccion(p: Participante, turno?: number, oculto?: Participante): number {
   const esp = reglasDe(p).reduce((s, r) => s + (r.regla.reduceSigilo ? formulaDe(p, r.regla.reduceSigilo) : 0), 0);
   // Postura Defensiva: solo cuenta si se activó un turno antes (Ivan, 18-12-2026).
-  const valen = p.mantenidas.filter((m) => m.id !== ID_POSTURA || turno === undefined || posturaVale(p, turno));
+  const valen = p.mantenidas.filter((m) => m.id !== ID_POSTURA || turno === undefined || posturaVale(p, turno)).filter((m) => !fueraDelCampo(p, oculto, m.id));
   return reduccionDeteccionDe(valen.flatMap((m) => m.efectos ?? [])) + esp;
 }
 

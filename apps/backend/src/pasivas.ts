@@ -181,6 +181,16 @@ const esHyoten = (nombre: string, ficha: unknown) =>
 export const esTenro = (nombre: string, ficha: unknown): boolean =>
   /\btenro\b/.test(apellido(`${nombre} ${cadena((ficha as { clan?: unknown } | null | undefined)?.clan)}`)) || /\bTENR\d{3}[BRE]\b/.test(JSON.stringify(ficha ?? {}));
 
+/** La aldea de un NPC: la de su ficha o la de su clan. */
+export async function aldeaDeNPC(nombre: string, ficha: unknown, rutaDocs: string): Promise<string | undefined> {
+  const suya = cadena((ficha as { aldea?: unknown } | null | undefined)?.aldea).toLowerCase();
+  return suya || /^clan-([a-z]+)-/.exec((await clanDeNPC(nombre, ficha, rutaDocs)) ?? '')?.[1];
+}
+
+/** Tenkkenro (SUNDOT): quien lo sabe usa jutsus de arena, sin ser Jiki (arena.ts del motor). */
+export const usaTenkkenro = (ficha: unknown): { id: string; efectos: [] }[] =>
+  /\bSUNDOT\b|Tenkkenro/i.test(JSON.stringify(ficha ?? {})) ? [{ id: 'SUNDOT', efectos: [] }] : [];
+
 export async function basesDeNPC(
   nombre: string,
   ficha: unknown,

@@ -233,6 +233,8 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   KONKAT: { variantes: { "nivel 5": { rango: 35, radio: 5 } } },
   KONSUI: { variantes: { "nivel 3": { rango: 20 } } },
   SUNKAT: { variantes: { "nivel 2": { rango: 25 }, "nivel 3": { rango: 25 }, Hikasei: { rango: 20 } } },
+  SUNDOT: { variantes: { "nivel 2": { radio: 10, usuario: true } } },
+  SUNGEN: { variantes: { "nivel 3": { radio: 20, usuario: true }, "nivel 4": { radio: 30, usuario: true }, "nivel 5": { radio: 30, usuario: true } } },
   SUNFUU: { variantes: { "nivel 3": { rango: 60, linea: 2 } } },
   IWATAI: { variantes: { "Tatakai No Ikari": { radio: 5, usuario: true } } },
   IWAKAT: { variantes: { "nivel 3": { radio: 20, usuario: true }, "nivel 4": { radio: 10 }, "nivel 5": { rango: 40, radio: 20 } } },

@@ -45,6 +45,8 @@ import { AIKOU, apuntarDolor, compartirDolor, estatuaDe, golpeEnCuerpoAjeno, mot
 import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
 import { encimaDe } from "./ruta.js";
 import { atacaComoGigante } from "./gigante.js";
+import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
+import { TURNOS_FUEGO_EN_ARENA, atraviesaLaArena, enArena, esChoetsu, reaparecer } from "./arena.js";
 import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
@@ -410,7 +412,9 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
   }
   // La bestia Kujaku (seres.ts).
   const arroja = !!t && inmuneAArrojadizas(p, t);
-  if (arroja) {
+  // Choetsu (arena.ts).
+  const transito = !!t && atraviesaLaArena(p, t);
+  if (arroja || transito) {
     daño = 0;
     efectos = [];
   }
@@ -480,6 +484,12 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     if (daño === 0) efectos = [];
     manta = `${m.tecnica} para ${para} de daño${m.valor > 0 ? ` (le quedan ${m.valor} de Resistencia)` : " y se rompe"}${daño ? `; pasan ${daño}` : ": no llega al cuerpo"}`;
   }
+  // Sabaku No Yoroi: la armadura de arena, igual (satetsu.ts).
+  const arena = t ? pararConArena(p, daño) : null;
+  if (arena) {
+    daño = arena.daño;
+    if (daño === 0) efectos = [];
+  }
   // Bendición (Miko Okage): una ofensiva de daño necesita superarla para aplicar sus efectos.
   const bendicion = Math.max(0, ...p.efectos.filter((e) => e.nombre === "Bendición").map((e) => e.valor));
   if (t && haceDaño && bendicion && daño <= bendicion) efectos = [];
@@ -532,7 +542,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
     ...(dado !== undefined ? { dado } : {}),
     ...(critico ? { critico } : {}),
-    ...(manta || amortiguado || babosa || lobo || yamata || fantasma || arroja || hadae?.frase ? { manta: [arroja ? `A ${p.nombre} no le hacen nada las armas arrojadizas sin chakra` : "", fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
+    ...(transito || manta || arena || amortiguado || babosa || lobo || yamata || fantasma || arroja || hadae?.frase ? { manta: [transito ? `${t!.nombre} atraviesa a ${p.nombre}, deshecho en arena: no le hace nada` : "", arroja ? `A ${p.nombre} no le hacen nada las armas arrojadizas sin chakra` : "", fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, arena?.frase, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
   };
 }
 
@@ -645,7 +655,7 @@ export function resolverAtaque(
   const sigue = o.esPJ ? seguirPlan(c) : null;
   // Kai Denpa, y la piedra de Aikou Ishi si acaba de caer quien la hizo.
   const agua = p ? describirAgua(c, p) : "";
-  const ajeno = [...compartirDolor(c), ...soltarPiedra(c), ...soltarCarceles(c), ...salirDelSello(c)].join(" ");
+  const ajeno = [...compartirDolor(c), ...soltarPiedra(c), ...soltarCarceles(c), ...soltarPrisiones(c), ...salirDelSello(c)].join(" ");
   const extra = [fuego, movido, sigue, agua, ajeno].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
 }
@@ -667,6 +677,9 @@ function resolverConReaccion(
   // Lo que retiene a alguien (Kubire, Supotto Denki, Yukinadare): objetivo «presa de X».
   const presa = objetivoPresa(c, nombreObjetivo);
   if (presa) return atacarPresa(c, nombreAtacante, presa, opciones);
+  // La plataforma de Sabaku Fuyū: objetivo «plataforma de X».
+  const plataforma = objetivoPlataforma(c, nombreObjetivo);
+  if (plataforma) return atacarPlataforma(c, nombreAtacante, plataforma, opciones);
   // Las serpientes de Hachi Hebi: objetivo «serpiente de X».
   const serpiente = objetivoSerpiente(c, nombreObjetivo);
   if (serpiente) return atacarSerpiente(c, nombreAtacante, serpiente, opciones);
@@ -975,12 +988,13 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   const recta = rectaSiApunta(t);
   const puertas = t.id === PUERTAS;
   const terreno = ponTerreno(c, p, t);
-  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !esChoetsu(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario && !t.salvoCono) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
   const q = m ? null : buscarParticipante(c, centro.trim());
   const punto = m ? encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) : q?.pos;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
+  if (esChoetsu(t)) return reaparecer(c, p, punto);
   if (puertas) return { resumen: moverPuertas(c, p, t, punto) };
   const deTerreno = terreno ? moverTerreno(c, p, t, punto) : null;
   if (deTerreno) return deTerreno;
@@ -1113,6 +1127,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   // Aikou Ishi, y los golpes que rompen Nitari Ishi o echan a Sunekosuri.
   const ajeno = golpeEnCuerpoAjeno(atq, obj, t, r, perdida);
   const tenrou = marcarConTenrou(obj, t, r);
+  const marcado = marcarConArena(atq, obj, t, r);
   const nekomata = drenar(atq, obj, r, perdida);
   // Iryo Kage Bushin: el clon que toca se deshace.
   const clon = gastarClon(atq, obj, t, defensa, r);
@@ -1123,7 +1138,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const marca = cae ? marcarTerreno(c, atq, t, donde, obj) : null;
   if (marca) r.resumen = `${r.resumen} ${marca}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
-  const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, confunde, sapo, presa, ajeno, tenrou, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
+  const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, confunde, sapo, presa, ajeno, tenrou, marcado, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1293,7 +1308,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
       return { motivo: `La Esquiva de ${obj.nombre} es de nivel ${obj.esquiva.nivel} y ${t.nombre} es de nivel ${nivelT}${masNivel ? " (Yokushi Gainen)" : t.hilo ? " (+1 por el hilo metálico)" : ""}: no puede esquivarla (normas 13.4).` };
     }
     // DEFE001R: cuesta el nivel actual de la Esquiva; un jutsu de nivel 0 cuesta 1. Normas 13.8: +1 con ventaja.
-    const costeNormal = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) || ventajaPorPosicion(atq, t, pos) ? 1 : 0);
+    const costeNormal = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) || ventajaPorPosicion(atq, t, pos) || marcadoPor(atq, obj, t) ? 1 : 0);
     // La onda de Aikou Ishi va más lenta: «velocidad −[MCCKx1]» (cuerpo-ajeno.ts).
     const coste = t.id === AIKOU ? Math.max(1, costeNormal - 1) : costeNormal;
     // Ataque sigiloso que pasó inadvertido (Ivan, 18-12-2026): resta la diferencia de las tiradas
@@ -1449,11 +1464,11 @@ export function dejarEnLlamas(c: Combate, atq: Participante, t: TecnicaLanzada, 
   if (!r) return null;
   const quemadura = t.efectos.filter((e) => e.valor !== null && /\bquemadura\b/.test(normal(e.tipo))).reduce((s, e) => s + e.valor!, 0);
   if (!quemadura) return null;
-  const turnos = Math.max(1, formulaDe(atq, r.regla.zonaEnLlamas!));
   // Quién queda dentro lo guarda el motor: a quien alcanza; sale con huir_o_respirar «sale_de_llamas» (Ivan, 18-12-2026).
   const previa = (c.zonas ?? []).find((z) => z.de === atq.nombre && z.tecnica === t.nombre);
   const dentro = [...new Set([...(previa?.dentro ?? []), ...(obj ? [obj.nombre] : [])])];
   const sitio = c.mapa ? sitioDeLlamas(t, atq, obj) : null;
+  const turnos = enArena(c, sitio ?? undefined) ? TURNOS_FUEGO_EN_ARENA : Math.max(1, formulaDe(atq, r.regla.zonaEnLlamas!));
   const sitios = [...(previa?.sitios ?? []).filter((s) => s.x !== sitio?.x || s.y !== sitio?.y), ...(sitio ? [sitio] : [])];
   c.zonas = (c.zonas ?? []).filter((z) => z !== previa).concat({ de: atq.nombre, tecnica: t.nombre, quemadura, turnos, dentro, ...(sitios.length ? { sitios } : {}) });
   cambiaLaLuz(c);

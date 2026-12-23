@@ -28,6 +28,7 @@ const TERRENO: Record<TipoTerreno, Estilo> = {
   agua: { relleno: colores.chakra, opacidad: 0.35 },
   sombra: { relleno: SOMBRA, opacidad: 0.3 },
   suelo: { relleno: '#8A7A5C', opacidad: 0.3 },
+  arena: { relleno: '#E6D3A0', opacidad: 1, borde: '#C2A565' },
   obstaculo: { relleno: '#7A5A3A', opacidad: 0.85 },
   cupula: { relleno: '#7A5A3A', opacidad: 0.25 },
 };
@@ -44,13 +45,14 @@ export const SUELOS: Record<TipoSuelo, { base: string; oscuro: string; claro: st
 };
 
 /** Qué suelo tiene un lugar de la biblioteca (motor, escenarios.ts) o el que ponga el narrador; si no se sabe, hierba. */
-export function sueloDe(lugar?: string): TipoSuelo {
+export function sueloDe(lugar?: string, suelo?: MapaPanel['suelo']): TipoSuelo {
+  if (suelo) return suelo;
   const t = (lugar ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   if (/cueva|mina|galeria|tunel|subterran/.test(t)) return 'cueva';
   if (/montana roja|volcan/.test(t)) return 'rojo';
-  if (/desierto|oasis|desfiladero|especias|costa|isla|playa|estadio|arena|kaminari/.test(t)) return 'arena';
+  if (/desierto|oasis|desfiladero|especias/.test(t)) return 'arena';
   if (/puerta|calle|comercial|residencial|fortaleza|puerto|canales|mercado|plaza|aldea|ciudad/.test(t)) return 'calle';
-  if (/montana|puentes de roca|escalera|cascada/.test(t)) return 'roca';
+  if (/montana|puentes de roca|escalera|cascada|estadio/.test(t)) return 'roca';
   return 'hierba';
 }
 
@@ -86,6 +88,7 @@ export const MURO: Partial<Record<AspectoMapa, Bloque>> = {
   montaña: DIBUJO.tierra,
   hielo: { base: '#A9DDEE', claro: '#EAF9FF', oscuro: '#4E9DBD', borde: '#3A83A3' },
   viento: { base: '#BFE0CF', claro: '#F1FBF5', oscuro: '#6FA68C', borde: '#4F8A70', opacidad: 0.7 },
+  arena: { base: '#C9A45C', claro: '#EBD39A', oscuro: '#8F6E33', borde: '#6E5324' },
   agua: { base: '#4A93BC', claro: '#8CCAE4', oscuro: '#24607F', borde: '#1F5673', opacidad: 0.9 },
   fuego: { base: '#C2410C', claro: '#FF9422', oscuro: '#7A1F05', borde: '#7A1F05' },
   rayo: { base: '#3A3F92', claro: '#8FA6F0', oscuro: '#DDF4FF', borde: '#7FD8FF', opacidad: 0.9 },
@@ -131,6 +134,7 @@ const JUTSUS: Record<AspectoMapa, Estilo & { nombre: string }> = {
   carne: { nombre: 'carne', relleno: '#B5565A', opacidad: 0.4, borde: '#7A2E33', grosor: 0.15 },
   humo: { nombre: 'humo', relleno: '#6E6A66', opacidad: 0.3, borde: '#4A4744', grosor: 0.1, detalle: '#5F5B58' },
   niebla: { nombre: 'niebla', relleno: '#C9D2D8', opacidad: 0.2, borde: '#8A979F', grosor: 0.1, detalle: '#EEF3F6' },
+  tormenta: { nombre: 'tormenta de arena', relleno: '#D3A95C', opacidad: 0.34, borde: '#9C7B32', grosor: 0.1, detalle: '#EACB86' },
   aura: { nombre: 'aura', relleno: '#C9A93A', opacidad: 0.14, borde: '#C9A93A', grosor: 0.12, rayas: [0.3, 0.3] },
 };
 
@@ -144,9 +148,12 @@ export function estiloTerreno(e: { tipo?: TipoTerreno; aspecto?: AspectoMapa; ri
 
 /** Lo que han puesto los jutsus, para la leyenda: «hielo, fuego». */
 export function leyendaDeJutsus(mapa: MapaPanel): string {
-  const hay = [...mapa.elementos, ...(mapa.areas ?? []), ...(mapa.velo ? [{ aspecto: mapa.velo }] : [])].flatMap((e) => (e.aspecto ? [JUTSUS[e.aspecto].nombre] : []));
+  const hay = [...mapa.elementos, ...(mapa.areas ?? [])].flatMap((e) => (e.aspecto ? [JUTSUS[e.aspecto].nombre] : []));
   return [...new Set(hay)].join(', ');
 }
+
+/** Lo que llena todo el campo, sea del lugar o de un jutsu. */
+export const nombreDelVelo = (mapa: MapaPanel) => (mapa.velo ? JUTSUS[mapa.velo].nombre : '');
 
 /** Lo que no es terreno: fichas, ataques, trampas y tu alcance, con la paleta de la aldea. */
 export function skinMapa(paleta: Paleta) {

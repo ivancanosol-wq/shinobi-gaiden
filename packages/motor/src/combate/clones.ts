@@ -12,6 +12,8 @@
 import { efectosAlCuerpo, recibir, type ResultadoAtaque } from "./ataque.js";
 import { conPendiente, type Combate, type Participante, type TecnicaLanzada } from "./base.js";
 import { CLON_CORROSIVO } from "./babas.js";
+import { dañoDe } from "./medidores.js";
+import { CLON_DE_ARENA } from "./satetsu.js";
 import { METROS_CUERPO } from "../alcances.js";
 import { esCuerpoACuerpo } from "./posiciones.js";
 import { buscarParticipante, valorDe } from "./preparar.js";
@@ -32,6 +34,12 @@ export function crearClones(p: Participante, t: TecnicaLanzada): string[] {
     const cantidad = t.golpes ?? 1;
     p.clones = { tecnica: t.nombre, cantidad, corrosivo: true, barro: { ...t, efectos: t.efectos.map((e) => ({ ...e })) } };
     return [`${p.nombre} tiene ${cantidad} clon${cantidad > 1 ? "es" : ""} de ${t.nombre}: cada uno ataca con resolver_ataque (tecnica «${t.id}») y se deshace al tocar; el que no toque sigue en pie. A un clon se le ataca con objetivo «clon de ${p.nombre}»`];
+  }
+  // Sabaku Bunshin (JIKI201E, satetsu.ts): uno, con Resistencia propia.
+  if (t.id === CLON_DE_ARENA) {
+    const vida = valorDe(t.efectos, /^de resistencia del clon$/);
+    p.clones = { tecnica: t.nombre, cantidad: 1, arena: true, vida };
+    return [`${p.nombre} tiene un clon de arena con ${vida} de Resistencia (${t.nombre}): se ataca con objetivo «clon de ${p.nombre}»; solo usa jutsus del clan y de cerca (3 m) se ve que es de arena.`];
   }
   if (!CLONES_ILUSORIOS.includes(t.id.replace(/:.*$/, ""))) return [];
   const texto = t.efectos.map((e) => (e.valor !== null ? `${e.valor} ${e.tipo}` : e.tipo)).join(" - ");
@@ -56,11 +64,18 @@ export function atacarClon(
   if (!a || !o) return { motivo: `No encuentro a ${a ? nombreDueño : nombreAtacante} en el combate.` };
   if (!o.clones?.cantidad) return { motivo: `${o.nombre} no tiene clones.` };
   // El de barro es sólido: con el Sharingan también se le puede atacar a propósito.
-  if (!o.clones.barro && a.mantenidas.some((m) => SHARINGAN.includes(m.id))) {
+  if (!o.clones.barro && !o.clones.arena && a.mantenidas.some((m) => SHARINGAN.includes(m.id))) {
     return { motivo: `${a.nombre} tiene el Sharingan activo y distingue los clones del original: resuelve el ataque contra ${o.nombre}.` };
   }
   return conPendiente(c, a, o, opciones, () => {
     const t = a.ultima;
+    if (o.clones!.arena) {
+      const daño = t ? dañoDe(t) : 0;
+      const queda = (o.clones!.vida ?? 0) - daño;
+      if (queda > 0) o.clones!.vida = queda;
+      else delete o.clones;
+      return { resumen: `${a.nombre} golpea al clon de arena de ${o.nombre} con ${daño} de daño: ${queda > 0 ? `le quedan ${queda} de Resistencia` : "se deshace y su Unidad de Satetsu queda libre"}.`, daño: 0, receptor: null, efectos: [] };
+    }
     o.clones!.cantidad -= 1;
     const quedan = o.clones!.cantidad;
     const confusion = o.clones!.confusion ?? 0;

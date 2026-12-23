@@ -295,6 +295,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 21 de diciembre (Chi No Meiyaku / Kuroyuketsu):** por el motor (normas 20): drenaje y Vida por Sangrado; sello de sangre tras un turno de concentración, hasta curar el Sangrado.
 **Decisión del 21 de diciembre (Empuje):** contra algo sólido se para y hace de daño los metros que faltaban (normas 14).
 
+**Decisión del 23 de diciembre (arena, 13.11 y 14):** terreno de arena en Suna y su desierto y por zonas en otros sitios; tormenta de arena solo en Suna; niebla en Kiri que no afecta a los de Kiri; Unidades de Satetsu de los Jiki por el motor.
+
 **Decisión del 23 de diciembre (jutsus de terreno, 13.11):** los muros, suelos, llamas y agua que ponen los jutsus están en el mapa y los lleva el motor; los muros tapan, no chocan.
 
 **Decisión del 23 de diciembre (hilo metálico, 13.11):** el hilo de un arma clavada se suelta donde está su dueño (queda clavado ahí) o se lleva encima, sin gastar nada; al ganar, el PJ recupera sus armas clavadas.

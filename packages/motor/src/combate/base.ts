@@ -124,6 +124,8 @@ export interface TecnicaLanzada {
   proyectil?: boolean;
   /** Su elemento, si no se ve en la naturaleza («Especialidad» de Katon, «Yōton: Kagandan»…): elementoDeTecnica en el backend. */
   elemento?: string;
+  /** Satetsu (satetsu.ts): Unidades dedicadas a la prisión, proyectiles o puntos que repara. */
+  unidades?: number;
   /** Armas de Doku Heiki No Sakusei que usa (pactos.ts). */
   forjadas?: number;
   /** Potenciada con Enjō Nōryoku: puede cegar (pactos.ts). */
@@ -229,6 +231,8 @@ export interface Participante {
   esPJ: boolean;
   /** Compañero NPC en el bando del PJ (Ivan, 16-12-2026). */
   aliado?: boolean;
+  /** Su aldea: la arena no frena a los de Suna y la niebla natural no estorba a los de Kiri (arena.ts; Ivan, 23-12-2026). */
+  aldea?: string;
   atributos: Atributos;
   /** Cuerpo al empezar (normas 13.1: stats fijos) y el actual con los efectos. */
   cuerpo: Cuerpo;
@@ -244,7 +248,7 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
   /** Mordeduras de murciélagos con el virus estimulado (virus.ts). */
@@ -340,7 +344,15 @@ export interface Participante {
   /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
   sorpresa?: { de: string; valor: number };
   /** Clones del Bunshin No Jutsu, o el de barro (clones.ts): solo cuántos quedan. `barro`: el daño al deshacerse. */
-  clones?: { tecnica: string; cantidad: number; confusion?: number; barro?: TecnicaLanzada; corrosivo?: true };
+  clones?: { tecnica: string; cantidad: number; confusion?: number; barro?: TecnicaLanzada; corrosivo?: true; /** Sabaku Bunshin (satetsu.ts): lo que aguanta. */ arena?: true; vida?: number };
+  /** Unidades de arena metálica de los Jiki (satetsu.ts): las que ha ganado con Sabakuha y en qué usa cada una. */
+  satetsu?: { extra: number; usos: { clave: string; n: number; turno: number }[]; /** Turno en que ha comprimido la arena. */ comprimio?: number };
+  /** Sabaku No Yoroi: la armadura de arena, lo que le queda y lo que tenía entera. */
+  coraza?: { valor: number; entera: number };
+  /** Choetsu (arena.ts): este turno es arena para las armas y los golpes blancos. */
+  enTransito?: true;
+  /** Sabaku Fuyū: Resistencia que le queda a su plataforma. */
+  plataforma?: number;
   /** Yogyuu: los murciélagos que le quedan y sus turnos (murcielagos.ts). */
   bandada?: { tecnica: TecnicaLanzada; hay: number; turnos: number };
   /** Turno en que ha lanzado un Suiton o un Fuuton (limpian la baba corrosiva, babas.ts). */
@@ -488,8 +500,8 @@ export interface Combate {
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
 /** «niebla_heizu»: la niebla de chakra de los Heizu, que no tapa a ningún dōjutsu activo (Aokigan). */
-/** «niebla_extrema»: la de Kageki Kishou, que no atraviesa ningún dōjutsu (clima.ts). */
-export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri" | "niebla_heizu" | "niebla_extrema";
+/** «niebla_extrema»: la de Kageki Kishou, que no atraviesa ningún dōjutsu (clima.ts). «tormenta»: de arena (arena.ts). */
+export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri" | "niebla_heizu" | "niebla_extrema" | "tormenta";
 /**
  * Tentai Kage (SHOK203E): zona de [MCCKx1] m alrededor de quien la lanza, que se mueve con él,
  * 3 turnos. Dentro no cuenta la niebla natural; de día («hiru») tampoco las nieblas y humos de
@@ -541,7 +553,7 @@ export interface Escena {
   /** Niebla o humo denso en el campo. */
   niebla?: "niebla" | "humo" | null;
   /** Llueve o nieva: el terreno está húmedo (hielo.ts; Ivan, 22-12-2026). */
-  clima?: "lluvia" | "nieve" | null;
+  clima?: "lluvia" | "nieve" | "tormenta de arena" | null;
   /** Voluntad de Fuego (SARU101B, Ivan 20-12-2026): quiénes luchan en defensa de Konoha o en una misión de guerra por Konoha. */
   konoha?: string[];
   /** Quiénes, además, protegen algo (el Hi No Ishi se aplica otra vez). */

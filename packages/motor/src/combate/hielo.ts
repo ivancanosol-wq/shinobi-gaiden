@@ -20,11 +20,13 @@ export const BONO_NIEVE = 5;
 /** Sus técnicas de Hyōton: las del Nanairo Chakra no lo son. */
 const HYOTON_DE_NIEVE = ["HYOT101B", "HYOT001R", "HYOT101E", "HYOT102E", "HYOT103E", "HYOT002R", "HYOT201E", "HYOT202E", "HYOT301E"];
 
+export const llueveONieva = (c: Combate): boolean => c.escena?.clima === "lluvia" || c.escena?.clima === "nieve";
+
 export function terrenoHumedo(c: Combate | undefined, p: Participante): boolean {
   if (!c) return false;
   if (bajoElAguaDe(c, p)) return true;
   if (enVuelo(p)) return false;
-  return enAgua(c, p.pos) || (!!(c.escena?.clima || c.mojado) && !enCueva(c, p.pos));
+  return enAgua(c, p.pos) || ((llueveONieva(c) || !!c.mojado) && !enCueva(c, p.pos));
 }
 
 /** Pone o quita el +5 de Control de Chakra según el terreno que pisa. */

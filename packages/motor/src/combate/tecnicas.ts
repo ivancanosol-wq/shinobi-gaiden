@@ -5,6 +5,8 @@ import { motivoOlvidada } from "./cuerpo-ajeno.js";
 import { crearSeres, motivoSoloArbol } from "./seres.js";
 import { aliadosDeTecnica, avisoDeTenrou, cederEnergia, lanzarDeClanNPC, resucitarConTensei } from "./clanes-npc.js";
 import { cambiarTerreno } from "./terreno.js";
+import { hacerseArena } from "./arena.js";
+import { YOROI, cuidarYoroi, usarSatetsu } from "./satetsu.js";
 import { ESFERA, crearEsfera } from "./agua.js";
 import { dejarAgua } from "./fuentes.js";
 import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
@@ -320,6 +322,8 @@ export function registrarTecnica(
     ...cambiarClima(opciones.combate, p, t),
     ...echarAVolar(p, t, !!opciones.porTurno, opciones.aliados),
     ...hacerseGigante(p, t, !!opciones.porTurno, opciones.aliados),
+    ...hacerseArena(p, t),
+    ...usarSatetsu(opciones.combate, p, t, !!opciones.porTurno),
     ...cambiarTerreno(opciones.combate, p, t, !!opciones.porTurno, con, aliados),
     ...dejarAgua(opciones.combate, p, t, !!opciones.porTurno),
     ...crearEsfera(opciones.combate, p, t, !!opciones.porTurno),
@@ -393,6 +397,7 @@ export function registrarTecnica(
         // Desde qué turno está activa (la Postura Defensiva vale el turno siguiente, Ivan 18-12-2026).
         ...(opciones.combate ? { desde: p.mantenidas.find((m) => m.id === t.id)?.desde ?? opciones.combate.turno } : {}),
       });
+    if (t.id === YOROI) cuidarYoroi(opciones.combate, p, opciones.porTurno);
   } else if (
     !(p.entablado && MANIOBRAS.includes(t.id)) &&
     !gratisPorEspecialidad(p, t.id) &&
@@ -443,14 +448,14 @@ export const reduccionVision = (p: Participante) => p.efectos.filter((e) => e.no
  *   o humo ven como el Sharingan (la niebla del Kirigakure de Kiri tapa al que no sea Byakugan ni Aokigan).
  */
 export const DOJUTSU_VEN: Record<string, Visibilidad[]> = {
-  HYUG101B: ["noche", "niebla", "humo", "niebla_kiri", "niebla_heizu"],
-  HYUG102B: ["noche", "niebla", "humo", "niebla_kiri", "niebla_heizu"],
-  UCHI101B: ["noche", "niebla", "humo", "niebla_heizu"],
-  UCHI102B: ["noche", "niebla", "humo", "niebla_heizu"],
-  HEIZ101B: ["noche", "niebla", "humo", "niebla_kiri", "niebla_heizu"],
-  HEIZ102B: ["noche", "niebla", "humo", "niebla_kiri", "niebla_heizu"],
-  CHIN101B: ["noche", "niebla", "humo", "niebla_heizu"],
-  MIRO101B: ["noche", "niebla", "humo", "niebla_heizu"],
+  HYUG101B: ["noche", "niebla", "humo", "tormenta", "niebla_kiri", "niebla_heizu"],
+  HYUG102B: ["noche", "niebla", "humo", "tormenta", "niebla_kiri", "niebla_heizu"],
+  UCHI101B: ["noche", "niebla", "humo", "tormenta", "niebla_heizu"],
+  UCHI102B: ["noche", "niebla", "humo", "tormenta", "niebla_heizu"],
+  HEIZ101B: ["noche", "niebla", "humo", "tormenta", "niebla_kiri", "niebla_heizu"],
+  HEIZ102B: ["noche", "niebla", "humo", "tormenta", "niebla_kiri", "niebla_heizu"],
+  CHIN101B: ["noche", "niebla", "humo", "tormenta", "niebla_heizu"],
+  MIRO101B: ["noche", "niebla", "humo", "tormenta", "niebla_heizu"],
   PAKU301E: ["noche"],
   INAV302E: ["noche"],
 };

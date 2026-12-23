@@ -96,6 +96,8 @@ function comoPatron(parte: string): string[] {
   // Koukiaru Taiyou a nivel 2 (combate/aldea.ts): «Anillo de fuego: una llamarada por turno de [X] de Daño».
   const llamarada = /^(.*?):\s*(una llamarada por turno) de (\[[^\]]+\] de Daño)$/i.exec(parte);
   if (llamarada) return [llamarada[3]!, llamarada[2]!, llamarada[1]!];
+  // Tenkkenro a nivel 2: sin moverse el turno siguiente (Ivan, 23-12-2026).
+  if (/^Arena de \d+ m: Restricción o Inmovilización de 1 turno$/i.test(parte)) return ["Inmovilización de 3 segundos", parte];
   // Kōtei No Ikari (combate/aldea.ts): «Pulso de 30 m: [X] al primero, mitad al segundo».
   const pulso = /^(.*?):\s*(\[[^\]]+\]) (al primero, mitad al segundo.*)$/i.exec(parte);
   if (pulso) return [`${pulso[2]} de Daño`, pulso[3]!, pulso[1]!];
@@ -145,6 +147,8 @@ export function efectosSuelta(efecto: string, atr: Atr, nivel: number): EfectoCa
     efecto
       // «[X] de Daño; Lesión grave» es lo mismo que «[X] de Daño y Lesión grave» (patrón 5).
       .replace(/(\] de Daño); (Lesión grave|sangrado|Daño por Turno)(?=\s*(;|\.?$))/gi, "$1 y $2")
+      // Fūjin No Ibuki: «se revela como ilusión al tercer turno»: dura tres.
+      .replace(/(de Reducción de Velocidad)(?=; se revela como ilusión al tercer turno)/i, "$1 (3 turnos)")
       // Las reducciones, como las lee el motor: «(2 turnos)», y «al rival» sobra.
       .replace(/(de Reducción de \p{L}+)(?: (\d+ turnos?)(?=\s*(?:;|\.?$))| al rival)/giu, (_, r: string, n?: string) => (n ? `${r} (${n})` : r))
       .split(/;\s*/)

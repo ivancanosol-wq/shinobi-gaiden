@@ -20,6 +20,7 @@ import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base
 import { ajustarEscena, resistenciaDe } from "./medidores.js";
 import { ALCANCE_CUERPO, distanciaEntre, enAgua, rangoDe, type ElementoMapa, type Punto } from "./posiciones.js";
 import { buscarParticipante, delBandoPJ, normal } from "./preparar.js";
+import { soltarPrisiones } from "./satetsu.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 
 export const ESFERA = "HOSH302E";
@@ -97,7 +98,7 @@ export function soltarCarceles(c: Combate): string[] {
 }
 
 /** Al dejar de mantener una técnica: se van sus burbujas y lo que daba estar dentro. */
-export const trasDesactivar = (c: Combate): string[] => [...soltarCarceles(c), ...c.participantes.flatMap((p) => ajustarEscena(c, p))];
+export const trasDesactivar = (c: Combate): string[] => [...soltarCarceles(c), ...soltarPrisiones(c), ...c.participantes.flatMap((p) => ajustarEscena(c, p))];
 
 /** Al cerrar el turno, antes de cobrar lo mantenido: la burbuja sin nadie dentro se deshace. */
 export function carcelesVacias(c: Combate): string[] {

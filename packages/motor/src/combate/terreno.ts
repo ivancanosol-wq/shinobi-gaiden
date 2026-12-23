@@ -23,14 +23,17 @@
  * terminar el turno: hasta entonces se puede salir. La colina mide 3 m de fondo; la columna, 1 m de
  * radio y de alto lo que su Rango.
  */
+import { TENKKENRO, TURNOS_FUEGO_EN_ARENA, enArena, murosDeKanji } from "./arena.js";
+import { derribar } from "./gigante.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { conPendiente } from "./base.js";
 import { objetivoDe, perderVida, radioDeArea, type ResultadoAtaque } from "./ataque.js";
 import { cambiaLaLuz, dañoDe, resistenciaDe } from "./medidores.js";
 import { ALCANCE_CUERPO, dentroDe, distanciaEntre, distanciaPlana, empujar, miraA, motivoNoSeMueve, noLlega, obstaculoEntre, rangoDe, posicionEntre, type ElementoMapa } from "./posiciones.js";
+import { OLA } from "./satetsu.js";
 import { buscarParticipante, dañoSi, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
-import { apoyoDe, asentar, enCupula, encimaDe, type Punto } from "./ruta.js";
+import { apoyoDe, asentar, derribable, enCupula, encimaDe, type Punto } from "./ruta.js";
 import { esEmbestida } from "./sapos-serpientes.js";
 import { dejaFuente, verterAgua } from "./fuentes.js";
 import { enVuelo } from "./vuelo.js";
@@ -81,6 +84,8 @@ const MUROS: Record<string, DatosMuro> = {
   KIRSUI: { aspecto: "agua", ancho: (t) => (t.nivel === 2 ? 20 : anchoDeTierra(t)), alto: (t) => (t.nivel === 2 ? 5 : ALTO_DE_TIERRA), turnos: 1, resistencia: "CCK/2", vale: (t) => t.nivel <= 2 && !t.variante },
   // Senbon Yoroi: «muro de viento casi invisible», sin medidas: las del muro de tierra (Ivan).
   KIRFUU: { aspecto: "viento", ancho: anchoDeTierra, alto: ALTO_DE_TIERRA, resistencia: "CCKx1,5", vale: (t) => esVariante(t, /senbon yoroi/) },
+  // Sabaku No Yoroi en forma de escudo: el de tierra, de arena metálica (Ivan, 23-12-2026).
+  JIKI002R: { aspecto: "arena", ancho: anchoDeTierra, alto: ALTO_DE_TIERRA, vale: (t) => esVariante(t, /escudo/) },
   // Enkatsu Jiban: la montaña que divide el campo; el túnel no es un obstáculo.
   TENR302E: { aspecto: "montaña", ancho: 100, alto: 20, grueso: 10, alcance: 100, vale: (t) => !/tunel/.test(normal(t.variante ?? "")) },
 };
@@ -117,6 +122,8 @@ const CUPULAS: Record<string, DatosCupula> = {
   TATS203E: { aspecto: "viento", radio: (_t, p) => Math.min(5, formulaDe(p, "MCCKx1")), turnos: 1, empuja: 5 },
   // Suchīrudōmu: 4 m de diámetro y 3 de alto, alrededor del objetivo.
   KONJ302E: { aspecto: "acero", radio: 2, alto: 3, alcance: 10, encierra: true },
+  // Sabaku No Yoroi en forma de cúpula: como la del Doton.
+  JIKI002R: { aspecto: "arena", radio: (_t, p) => formulaDe(p, "MCCKx1"), vale: (t) => esVariante(t, /cupula/) },
   // Idaina Rainu Hariken: cúpula de 10 m a nivel 3 y de 20 m a nivel 4; a nivel 5 estalla.
   SUNRAI: { aspecto: "rayo", radio: (t) => (t.nivel === 3 ? 10 : 20), resistencia: "CCKx1", fija: true, vale: (t) => (t.nivel === 3 || t.nivel === 4) && !/muchi/.test(normal(t.variante ?? "")) },
 };
@@ -139,7 +146,7 @@ const SUELOS_AL_LANZAR: Record<string, DatosSuelo> = {
   KAMI203E: { aspecto: "cera" },
   AMAG203E: { aspecto: "flores" },
   DOTO301E: { aspecto: "lodo", radio: 2, delante: 2 },
-  SUNDOT: { aspecto: "arena", radio: deNivel({ 2: 10, 3: 30 }) },
+  SUNDOT: { aspecto: "arena", radio: deNivel({ 2: 10, 3: 30, 4: 90, 5: 100 }) },
   SUNSUI: { aspecto: "aceite", radio: deNivel({ 3: 30, 4: 60, 5: 100 }) },
 };
 
@@ -158,6 +165,7 @@ const INCENDIA: Record<string, (t: TecnicaLanzada) => number> = {
 };
 const TURNOS_INCENDIO = 3;
 const RADIO_FUENTE = 1;
+const RADIO_OLA = 15;
 export const RADIO_LLAMAS = 2;
 const MURALLA = "DOTO001R";
 const SUIKOSEN = "SUIT001R";
@@ -228,7 +236,7 @@ function levantarMuro(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: 
   const resistencia = resistenciaDe(t) || (d.resistencia ? formulaDe(p, d.resistencia) : 0);
   if (resistencia <= 0) return [];
   // Lo que se mantiene no se duplica; de lo demás puede haber varios.
-  if (mantiene) quitarDelMapa(c, jutsus(c).filter((e) => e.jutsu!.de === p.nombre && e.jutsu!.id === t.id));
+  if (mantiene) quitarDelMapa(c, jutsus(c).filter((e) => e.jutsu!.de === p.nombre && e.jutsu!.id === t.id && e.tipo === "obstaculo"));
   // Kōri No Tate: [MCCKx1] estructuras a la vez; con una más, se va la primera.
   const max = valorDe(t.efectos, /^de estructuras simultaneas$/);
   const suyos = jutsus(c).filter((e) => e.jutsu!.de === p.nombre && e.jutsu!.id === t.id);
@@ -278,7 +286,7 @@ function levantarCupula(c: Combate, p: Participante, t: TecnicaLanzada, mantiene
       if (e?.daño) perderVida(q, e.daño);
       if (e) notas.push(`${t.nombre}: a ${q.nombre} ${e.frase}`);
     }
-  if (mantiene || d.fija) quitarDelMapa(c, jutsus(c).filter((e) => e.jutsu!.de === p.nombre && e.jutsu!.id === t.id));
+  if (mantiene || d.fija) quitarDelMapa(c, jutsus(c).filter((e) => e.tipo === "cupula" && e.jutsu!.de === p.nombre && e.jutsu!.id === t.id));
   const e: ElementoMapa = {
     nombre: nombreNuevo(c, `${d === DE_ROCA ? "Cúpula" : t.nombre} de ${p.nombre}`),
     tipo: "cupula",
@@ -429,9 +437,23 @@ function dejarColumna(c: Combate, p: Participante, t: TecnicaLanzada, obj: Parti
   return `Queda en pie «${e.nombre}» en (${e.x}, ${e.y}): ${enMetros(altura)} m de alto y ${resistencia} de Resistencia.`;
 }
 
-/** Al cerrar el turno: las que no han golpeado a nadie. */
+/** Ryūsa Bakuryū: los 30 m que ha arrasado quedan cubiertos de arena, haya dado o no. */
+function dejarArena(c: Combate, p: Participante, t: TecnicaLanzada): string | null {
+  if (t.marcado || !p.pos) return null;
+  t.marcado = true;
+  const hacia = t.centro ?? objetivoDe(c, p, [])?.pos ?? haciaDonde(c, p);
+  const l = distanciaPlana(p.pos, hacia) || 1;
+  const en = (n: "x" | "y") => p.pos![n] + ((hacia[n] - p.pos![n]) / l) * RADIO_OLA;
+  const nota = ponerSuelo(c, p, t, { aspecto: "arena", radio: RADIO_OLA }, { x: en("x"), y: en("y") }, false);
+  return nota && `${nota}.`;
+}
+
+/** Al cerrar el turno: las que no han golpeado a nadie, y la arena de la ola de los Jiki. */
 export const columnasAlFinal = (c: Combate): string[] =>
   (c.pendientes ?? []).flatMap((x) => {
+    const jiki = x.tecnica.id === OLA ? buscarParticipante(c, x.atacante) : null;
+    const arena = jiki ? dejarArena(c, jiki, x.tecnica) : null;
+    if (arena) return [arena];
     const p = x.tecnica.id === COLUMNA ? buscarParticipante(c, x.atacante) : null;
     const nota = p ? dejarColumna(c, p, x.tecnica, null) : null;
     return nota ? [nota] : [];
@@ -585,7 +607,7 @@ function ponerSuelo(c: Combate, p: Participante, t: TecnicaLanzada, d: DatosSuel
   if (radio <= 0) return null;
   if (d.aspecto !== "crater") quitarDelMapa(c, jutsus(c).filter((e) => e.jutsu!.de === p.nombre && e.jutsu!.id === t.id));
   const nombre = nombreNuevo(c, `${d.aspecto === "crater" ? "Cráter de " : ""}${t.variante && d.aspecto === "lodo" ? t.variante : t.nombre} de ${p.nombre}`);
-  c.mapa.elementos.push({ nombre, tipo: "suelo", x: redondo(centro.x), y: redondo(centro.y), radio, aspecto: d.aspecto, jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, ...(mantiene ? { mantenida: true as const } : {}) } });
+  c.mapa.elementos.push({ nombre, tipo: "suelo", x: redondo(centro.x), y: redondo(centro.y), radio, aspecto: d.aspecto, jutsu: { de: p.nombre, id: t.id, turno: c.turno, nivel: t.nivel, turnos: d.turnos ?? null, ...(mantiene ? { mantenida: true as const } : {}) } });
   return `${nombre}: ${radio} m de radio en el mapa, alrededor de (${redondo(centro.x)}, ${redondo(centro.y)})`;
 }
 
@@ -601,6 +623,7 @@ export function cambiarTerreno(c: Combate | undefined, p: Participante, t: Tecni
   if (id === "DOTO102E") return repararMuralla(c, p);
   if (id === SUIKOSEN && mantiene) p.chorro = { desde: c.turno, ...(con.includes(LAGO) ? { lago: true as const } : {}) };
   else if (id === SUIKOSEN && con.includes(LAGO)) p.chorro = { desde: c.turno, lago: true };
+  if (id === TENKKENRO && t.nivel === 4 && !t.variante) return pulverizar(c, p, t);
   const d = SUELOS_AL_LANZAR[id];
   if (!d) return levantarMuro(c, p, t, mantiene);
   const h = haciaDonde(c, p);
@@ -608,6 +631,16 @@ export function cambiarTerreno(c: Combate | undefined, p: Participante, t: Tecni
   const m = d.delante ?? 0;
   const nota = ponerSuelo(c, p, t, d, { x: p.pos.x + ((h.x - p.pos.x) / l) * m, y: p.pos.y + ((h.y - p.pos.y) / l) * m }, mantiene);
   return nota ? [nota] : [];
+}
+
+/** Tenkkenro: los 36 muros con kanji y todo lo de dentro, hecho arena. */
+function pulverizar(c: Combate, p: Participante, t: TecnicaLanzada): string[] {
+  const nota = ponerSuelo(c, p, t, SUELOS_AL_LANZAR[TENKKENRO]!, p.pos!, false);
+  const radio = SUELOS_AL_LANZAR[TENKKENRO]!.radio as (t: TecnicaLanzada) => number;
+  const caen = c.mapa!.elementos.filter((e) => derribable(e) && distanciaPlana(e, p.pos!) <= radio(t));
+  const n = caen.length ? derribar(c, caen) : null;
+  for (const m of murosDeKanji(p.pos!)) c.mapa!.elementos.push({ ...m, jutsu: { de: p.nombre, id: t.id, turno: c.turno, nivel: t.nivel, turnos: null } });
+  return [`${t.nombre}: 36 muros con kanji de 10 m de alto, a 90 m alrededor de ${p.nombre}; todo lo de dentro es arena${n ? `. ${n}` : ""}`, ...(nota ? [nota] : [])];
 }
 
 /** Al caer el golpe: cráteres, pantanos y terreno incendiado, una vez por técnica. */
@@ -626,9 +659,10 @@ export function marcarTerreno(c: Combate, atq: Participante, t: TecnicaLanzada, 
 
 function incendiar(c: Combate, atq: Participante, t: TecnicaLanzada, centro: Punto, radio: number): string | null {
   const quemadura = t.efectos.filter((e) => e.valor !== null && /\bquemadura\b/.test(normal(e.tipo))).reduce((s, e) => s + e.valor!, 0) || formulaDe(atq, "MCCKx1");
-  c.zonas = [...(c.zonas ?? []).filter((z) => !(z.de === atq.nombre && z.tecnica === t.nombre)), { de: atq.nombre, tecnica: t.nombre, quemadura, turnos: TURNOS_INCENDIO, sitios: [{ x: redondo(centro.x), y: redondo(centro.y), radio }] }];
+  const turnos = enArena(c, { x: centro.x, y: centro.y }) ? TURNOS_FUEGO_EN_ARENA : TURNOS_INCENDIO;
+  c.zonas = [...(c.zonas ?? []).filter((z) => !(z.de === atq.nombre && z.tecnica === t.nombre)), { de: atq.nombre, tecnica: t.nombre, quemadura, turnos, sitios: [{ x: redondo(centro.x), y: redondo(centro.y), radio }] }];
   cambiaLaLuz(c);
-  return `El terreno arde en ${radio} m alrededor de (${redondo(centro.x)}, ${redondo(centro.y)}) durante ${TURNOS_INCENDIO} turnos: ${quemadura} de Lesión por Quemadura a quien siga dentro al cerrar cada turno.`;
+  return `El terreno arde en ${radio} m alrededor de (${redondo(centro.x)}, ${redondo(centro.y)}) durante ${turnos} turno${turnos > 1 ? "s" : ""}${turnos < TURNOS_INCENDIO ? " (en la arena no hay qué quemar)" : ""}: ${quemadura} de Lesión por Quemadura a quien siga dentro al cerrar cada turno.`;
 }
 
 /** Enryūka: dónde se quedan las llamas de esa técnica al alcanzar a alguien. */

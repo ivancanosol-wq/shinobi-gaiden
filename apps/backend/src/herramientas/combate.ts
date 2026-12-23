@@ -28,6 +28,8 @@ import {
   alLiberarse,
   seguirPlan,
   escenarioDe,
+  aldeaDelLugar,
+  motivoTormenta,
   listaDeEscenarios,
   controlaJugador,
   faltaPorResolver,
@@ -149,7 +151,7 @@ import { especialidadesDeNPC, especialidadesDelPJ, primerElementoDeNPC, primerEl
 import { especialidadesDeJefe, fichaDeJefe, tecnicasDeJefe } from '../jefes.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
-import { enjambresDeNPC, basesDeNPC, basesDelPJ, efectosDeTexto, esTenro, pasivasDelPJ, resistenciasDe } from '../pasivas.js';
+import { aldeaDeNPC, usaTenkkenro, enjambresDeNPC, basesDeNPC, basesDelPJ, efectosDeTexto, esTenro, pasivasDelPJ, resistenciasDe } from '../pasivas.js';
 import { ficha, guardarInventario, type ContextoHerramientas } from './sesion.js';
 import { inventarioDe } from '../ficha-datos.js';
 import { catalogoTienda, compradorDe } from '../tienda.js';
@@ -283,7 +285,9 @@ export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Prom
  */
 
 const MOMENTOS = ['dia', 'noche', 'amanecer', 'anochecer', 'sin_cielo'];
-const MEDIOS = ['al_aire', 'bajo_el_agua', 'niebla', 'humo', 'lluvia', 'nieve'];
+const MEDIOS = ['al_aire', 'bajo_el_agua', 'niebla', 'humo', 'lluvia', 'nieve', 'tormenta_de_arena'];
+/** Los que no quitan la niebla ni el humo que haya. */
+const CLIMAS_DE_ESCENA: Record<string, NonNullable<Escena['clima']>> = { lluvia: 'lluvia', nieve: 'nieve', tormenta_de_arena: 'tormenta de arena' };
 const SIN_ESCENARIO = 'Falta el escenario: coloca a todos con «escenario» (posiciones y terreno) antes de resolver.';
 const esquema = (props: Record<string, object>, requeridos = Object.keys(props)) => ({
   type: 'object' as const,
@@ -359,9 +363,9 @@ function escenaDe(e: unknown): Escena | null {
   const m = typeof d.momento === 'string' && MOMENTOS.includes(d.momento) ? (d.momento as MomentoEscena) : undefined;
   const medio = typeof d.medio === 'string' && MEDIOS.includes(d.medio) ? d.medio : undefined;
   const agua = medio ? medio === 'bajo_el_agua' : undefined;
-  const niebla = medio === 'niebla' || medio === 'humo' ? medio : medio && medio !== 'lluvia' && medio !== 'nieve' ? null : undefined;
+  const niebla = medio === 'niebla' || medio === 'humo' ? medio : medio && !CLIMAS_DE_ESCENA[medio] ? null : undefined;
   // Lluvia o nieve: el terreno queda húmedo (Yukigakure; Ivan, 22-12-2026). Pueden coincidir con la niebla: solo «al_aire» lo quita todo.
-  const clima = medio === 'lluvia' || medio === 'nieve' ? medio : medio === 'al_aire' ? null : undefined;
+  const clima = medio && CLIMAS_DE_ESCENA[medio] ? CLIMAS_DE_ESCENA[medio] : medio === 'al_aire' ? null : undefined;
   if (m === undefined && medio === undefined) return null;
   return { ...(m ? { momento: m } : {}), ...(agua !== undefined ? { bajoElAgua: agua } : {}), ...(niebla !== undefined ? { niebla } : {}), ...(clima !== undefined ? { clima } : {}) };
 }
@@ -371,7 +375,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza; un 20 es crítico y da a quien lo saca una acción más en el primer turno. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc. momento (dia, noche, amanecer, anochecer, o sin_cielo si no se ve el cielo, como bajo tierra) y medio (al_aire, bajo_el_agua, niebla o humo si hay niebla o humo denso en el campo, o lluvia o nieve si llueve o nieva) son la escena: el motor aplica los bonos que dependen de ella (Hiru y Yoru de los Shoku, Hoshigaki bajo el agua, el Control de Nieve de Yukigakure con lluvia o nieve). De noche se ve peor (Reducción de Visión 5) y en niebla o humo denso, mucho peor (10), salvo con un dōjutsu activo que vea a través. Si la escena cambia, pásala en cambiar_escena. emboscada: solo si un bando espera oculto a que llegue el otro («rivales» si emboscan al PJ, «pj» si es él quien embosca): no se tira iniciativa; quien llega tira Sigilo contra el oculto y, si lo descubre, empieza su bando; si no, empiezan los ocultos y su primer golpe es inadvertido (Ivan, 19-12-2026). Justo después, el escenario (escenario).',
+        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza; un 20 es crítico y da a quien lo saca una acción más en el primer turno. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc. momento (dia, noche, amanecer, anochecer, o sin_cielo si no se ve el cielo, como bajo tierra) y medio (al_aire, bajo_el_agua, niebla o humo si hay niebla o humo denso en el campo, lluvia o nieve si llueve o nieva, o tormenta_de_arena, solo en Suna y su desierto) son la escena: el motor aplica los bonos que dependen de ella (Hiru y Yoru de los Shoku, Hoshigaki bajo el agua, el Control de Nieve de Yukigakure con lluvia o nieve). De noche se ve peor (Reducción de Visión 5) y en niebla o humo denso, mucho peor (10), salvo con un dōjutsu activo que vea a través. Si la escena cambia, pásala en cambiar_escena. emboscada: solo si un bando espera oculto a que llegue el otro («rivales» si emboscan al PJ, «pj» si es él quien embosca): no se tira iniciativa; quien llega tira Sigilo contra el oculto y, si lo descubre, empieza su bando; si no, empiezan los ocultos y su primer golpe es inadvertido (Ivan, 19-12-2026). Justo después, el escenario (escenario).',
       input_schema: esquema({
         rivales: {
           type: 'array',
@@ -424,6 +428,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const tiene = i ? tieneElementoNPC : tieneElementoPJ;
         if (tiene(ficha, 'Katon')) p.conKaton = true;
         if (tiene(ficha, 'Fuuton')) p.conFuuton = true;
+        // La arena no frena a los de Suna ni la niebla estorba a los de Kiri (arena.ts).
+        const aldea = i ? ctx.rutaDocs && (await aldeaDeNPC(p.nombre, ficha, ctx.rutaDocs)) : f.aldea?.toLowerCase();
+        if (aldea) p.aldea = aldea;
       }
       // El PJ, con los máximos de su ficha.
       const pj = c.participantes[0]!;
@@ -459,7 +466,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         // Kamizuru: enjambres vivos, tantos como su ficha (Ivan, 17-12-2026).
         const enjambres = maximoDeUnidades('enjambre', await pasivasDelPJ(f, ctx.rutaDocs));
         prepararRecursos(pj, bases.map((x) => x.id.slice(0, 4)), enjambres);
-        prepararEscena(pj, bases);
+        prepararEscena(pj, [...bases, ...usaTenkkenro(f.datos)]);
       }
       // Los NPC, igual por el jutsu base de su clan (Ivan, 17-12-2026): resistencias y contraataques.
       if (ctx.rutaDocs) {
@@ -470,8 +477,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           // Kaigan (TENR101B): los Tenrō, inmunes a las técnicas de miedo y emociones (23-12-2026).
           if (esTenro(p.nombre, g?.ficha)) p.kaigan = true;
           const bases = (await basesDeNPC(p.nombre, g?.ficha, p.atributos, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
+          prepararEscena(p, [...bases, ...usaTenkkenro(g?.ficha)]);
           if (!bases.length) continue;
-          prepararEscena(p, bases);
           // Medidores de clan también para los NPC (Ivan, 18-12-2026).
           prepararRecursos(p, bases.map((x) => x.id.slice(0, 4)), enjambresDeNPC(bases, g?.ficha));
           const efectosR = bases.flatMap((x) => (x.pasiva ? x.efectos : x.efectos.filter((e) => /^de resistencia a (bukijutsu|cortes y clavadas)$/i.test(e.tipo))));
@@ -789,7 +796,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         return { resultado: 'Detectada', motivo: astros };
       }
       // Normas 13.6: las técnicas mantenidas del buscador (dōjutsu, sensoriales) restan solas.
-      const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador'), c.turno) : 0;
+      const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador'), c.turno, participante(c, d.personaje, 'personaje')) : 0;
       // Reducción de Visión del buscador: resta a su tirada para descubrir; al ocultarse él, no cuenta (Ivan, 16-12-2026).
       const vision = c ? reduccionVision(participante(c, d.buscador, 'buscador')) : 0;
       // De frente o por la espalda, con la técnica que hace oculto (Ivan, 20-12-2026).
@@ -923,6 +930,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (keisho.length > limite) throw new ErrorHerramienta(`Con su rango, el Keishō solo llega a ${limite} aliado${limite === 1 ? '' : 's'}.`);
       }
       const base = escenaDe(e) ?? {};
+      const arena = motivoTormenta(c, base);
+      if (arena) throw new ErrorHerramienta(arena);
       const nueva = { ...base, ...(konoha ? { konoha } : {}), ...(protegen ? { protegen } : {}), ...(keisho ? { keisho } : {}) };
       if (!Object.keys(nueva).length) throw new ErrorHerramienta('Pasa «momento», «medio» o las listas de la Voluntad de Fuego.');
       const avisos = cambiarEscena(c, nueva);
@@ -936,7 +945,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'escenario',
       description:
-        'Escenario del combate (Ivan, 19-12-2026). Llámala justo después de empezar_combate, antes de resolver nada, y otra vez si alguien cambia de sitio sin moverse por su pie (un salto con técnica, una caída, una invocación que aparece) o cambia el terreno. Plano en metros: el PJ en (0, 0) al empezar, «y» hacia delante (norte), «x» a la derecha (este). posiciones: dónde está cada participante (altura: solo si no mide 1,7 m: Gigante, animal, niño; alto: metros sobre el suelo: si su punto cae en un obstáculo está encima de él, y con alto 0, dentro, como en una casa). elementos: el terreno con números, todo de una vez (sustituye al anterior): obstaculo (árbol, roca, muro, con su altura: corta la línea de los ataques a distancia que no le pasan por encima, se trepa o se rodea, y con sol echa sombra), agua (río, lago: se camina por encima; se puede sumergir), sombra (una que no sea del sol ni del fuego: Kagesō), cueva (sin cielo y Reducción de Visión 5). Redondos con radio; rectángulos con ancho (este-oeste) y largo (norte-sur), centrados en x, y. El resto del terreno no tiene números: nárralo. lugar: si la escena está en un lugar de la biblioteca (lore 8.7), pasa su nombre y el motor pone su terreno (el PJ en el centro, en 0, 0; elementos suma lo que haya de más). Lugares: ' + listaDeEscenarios() + ' sol: hacia dónde está el sol (las sombras de obstáculos y cuerpos van al lado contrario; de noche y en cuevas, solo las del fuego: pon las hogueras, fogatas, antorchas y braseros como obstaculo con ese nombre; alumbran 10 m, quitan la Reducción de Visión de la noche y echan sombras). Con esto el motor sabe las distancias, el Rango de cada técnica, si un obstáculo tapa la línea, si un golpe llega por la espalda y las sombras para el Kagemane.',
+        'Escenario del combate (Ivan, 19-12-2026). Llámala justo después de empezar_combate, antes de resolver nada, y otra vez si alguien cambia de sitio sin moverse por su pie (un salto con técnica, una caída, una invocación que aparece) o cambia el terreno. Plano en metros: el PJ en (0, 0) al empezar, «y» hacia delante (norte), «x» a la derecha (este). posiciones: dónde está cada participante (altura: solo si no mide 1,7 m: Gigante, animal, niño; alto: metros sobre el suelo: si su punto cae en un obstáculo está encima de él, y con alto 0, dentro, como en una casa). elementos: el terreno con números, todo de una vez (sustituye al anterior): obstaculo (árbol, roca, muro, con su altura: corta la línea de los ataques a distancia que no le pasan por encima, se trepa o se rodea, y con sol echa sombra), agua (río, lago: se camina por encima; se puede sumergir), arena (una zona de arena: frena a quien no es de Suna, el fuego dura allí un turno y refuerza los jutsus de arena), sombra (una que no sea del sol ni del fuego: Kagesō), cueva (sin cielo y Reducción de Visión 5). Redondos con radio; rectángulos con ancho (este-oeste) y largo (norte-sur), centrados en x, y. El resto del terreno no tiene números: nárralo. lugar: si la escena está en un lugar de la biblioteca (lore 8.7), pasa su nombre y el motor pone su terreno (el PJ en el centro, en 0, 0; elementos suma lo que haya de más). Los que valen para cualquier aldea son de la del PJ; si están en otra, ponla delante («Suna: Academia»). En los de Suna y en el Desierto todo el suelo es de arena y en los de Kiri hay niebla: los pone el motor. aldea: solo si la escena está en un sitio de Suna o de Kiri que no sale en la biblioteca. de_suna y de_kiri: quiénes son de esa aldea y el motor no lo sabe (el PJ y los de sus clanes ya cuentan): a los de Suna no les frena la arena y a los de Kiri no les estorba la niebla natural. Lugares: ' + listaDeEscenarios() + ' sol: hacia dónde está el sol (las sombras de obstáculos y cuerpos van al lado contrario; de noche y en cuevas, solo las del fuego: pon las hogueras, fogatas, antorchas y braseros como obstaculo con ese nombre; alumbran 10 m, quitan la Reducción de Visión de la noche y echan sombras). Con esto el motor sabe las distancias, el Rango de cada técnica, si un obstáculo tapa la línea, si un golpe llega por la espalda y las sombras para el Kagemane.',
       input_schema: esquema(
         {
           posiciones: { type: 'array', items: esquema({ nombre: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, altura: { type: 'number' }, alto: { type: 'number' } }, ['nombre', 'x', 'y']) },
@@ -945,7 +954,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
             items: esquema(
               {
                 nombre: { type: 'string' },
-                tipo: { type: 'string', enum: ['obstaculo', 'agua', 'sombra', 'cueva'] },
+                tipo: { type: 'string', enum: ['obstaculo', 'agua', 'arena', 'sombra', 'cueva'] },
                 x: { type: 'number' },
                 y: { type: 'number' },
                 radio: { type: 'number' },
@@ -958,6 +967,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           },
           sol: { type: 'string', enum: ['norte', 'sur', 'este', 'oeste', 'ninguno'] },
           lugar: { type: 'string' },
+          aldea: { type: 'string', enum: ['suna', 'kiri'] },
+          de_suna: { type: 'array', items: { type: 'string' } },
+          de_kiri: { type: 'array', items: { type: 'string' } },
         },
         [],
       ),
@@ -976,12 +988,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
             return { nombre: texto(o.nombre, 'nombre'), x: num(o.x, 'x'), y: num(o.y, 'y'), ...(typeof o.altura === 'number' && o.altura > 0 ? { altura: o.altura } : {}), ...(typeof o.alto === 'number' && o.alto >= 0 ? { alto: o.alto } : {}) };
           })
         : undefined;
-      const TIPOS = ['obstaculo', 'agua', 'sombra', 'cueva'] as const;
+      const TIPOS = ['obstaculo', 'agua', 'arena', 'sombra', 'cueva'] as const;
       const elementos = Array.isArray(d.elementos)
         ? d.elementos.map((x) => {
             const o = (x ?? {}) as Record<string, unknown>;
             const tipo = TIPOS.find((t) => t === o.tipo);
-            if (!tipo) throw new ErrorHerramienta('«tipo» es obstaculo, agua, sombra o cueva.');
+            if (!tipo) throw new ErrorHerramienta('«tipo» es obstaculo, agua, arena, sombra o cueva.');
             const opc = (k: 'radio' | 'ancho' | 'largo' | 'altura') => (typeof o[k] === 'number' && (o[k] as number) > 0 ? { [k]: o[k] as number } : {});
             return { nombre: texto(o.nombre, 'nombre'), tipo, x: num(o.x, 'x'), y: num(o.y, 'y'), ...opc('radio'), ...opc('ancho'), ...opc('largo'), ...opc('altura') };
           })
@@ -993,8 +1005,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       const terreno = lugar ? [...lugar.elementos, ...(elementos ?? [])] : elementos;
       const sol = d.sol === 'ninguno' ? null : d.sol === 'norte' || d.sol === 'sur' || d.sol === 'este' || d.sol === 'oeste' ? d.sol : undefined;
-      if (!posiciones && !terreno && sol === undefined) throw new ErrorHerramienta('Pasa posiciones, lugar, elementos o sol.');
-      const r = prepararEscenario(c, { ...(posiciones ? { posiciones } : {}), ...(terreno ? { elementos: terreno } : {}), ...(lugar ? { lugar: { nombre: lugar.nombre, elementos: lugar.elementos.length } } : {}), ...(sol !== undefined ? { sol } : {}) });
+      const vecinos = (['suna', 'kiri'] as const).flatMap((aldea) => {
+        const quienes = d[`de_${aldea}`];
+        return Array.isArray(quienes) ? quienes.map((x) => ({ p: participante(c, x, `de_${aldea}`), aldea })) : [];
+      });
+      const aldea = lugar ? aldeaDelLugar(String(d.lugar), lugar, ctx.partida.ficha?.aldea) : d.aldea;
+      for (const x of vecinos) x.p.aldea = x.aldea;
+      if (!vecinos.length && !aldea && !posiciones && !terreno && sol === undefined) throw new ErrorHerramienta('Pasa posiciones, lugar, elementos o sol.');
+      const r = prepararEscenario(c, { ...(posiciones ? { posiciones } : {}), ...(terreno ? { elementos: terreno } : {}), ...(lugar ? { lugar: { nombre: lugar.nombre, elementos: lugar.elementos.length } } : {}), ...(sol !== undefined ? { sol } : {}), ...(aldea === 'suna' ? { suelo: 'arena' as const } : {}), ...(aldea === 'kiri' ? { niebla: true } : {}) });
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       const sinColocar = c.participantes.filter((p) => !p.pos).map((p) => p.nombre);
       await guardarCombate(ctx, c);

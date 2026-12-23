@@ -13,6 +13,8 @@
  * - Koshi Tandan (EMAK302E): solo rompiendo el lienzo. Kamu (KUJA003R) e Iwazaru (SHII301E): Fuerza
  *   contra Control de Chakra; se sueltan solos a los 2 turnos (seres.ts).
  * - Suirō (SUIT301E, agua.ts): Fuerza contra Inteligencia; también se rompe desde fuera.
+ * - Sabaku Kyū (JIKI301E) y la ola que sepulta (JIKI302E; satetsu.ts): Fuerza contra Control de Chakra;
+ *   la prisión también se rompe.
  * Lo que se puede romper lleva su Resistencia en `vida`: objetivo «presa de X».
  */
 import { calcularFormula } from "../pasivas.js";
@@ -22,7 +24,7 @@ import { PETRIFICADO, motivoNoSeLibera, romperPiedra } from "./cuerpo-ajeno.js";
 import { materialDe } from "./materiales.js";
 import { dañoDe } from "./medidores.js";
 import { noLlega, posicionEntre } from "./posiciones.js";
-import { atributosEnCombate, buscarParticipante } from "./preparar.js";
+import { atributosEnCombate, buscarParticipante, valorDe } from "./preparar.js";
 
 interface Agarre {
   /** Atributo de quien agarra; sin él, no hay comparativa: solo se rompe. */
@@ -43,6 +45,9 @@ export const AGARRES: Record<string, Agarre> = {
   "SER:KUJA003R:KAMU": { atacante: "CCK" },
   SHII301E: { atacante: "CCK" },
   // Suirō (agua.ts): control físico sin comparativa propia, la de las normas (13.8).
+  // Sabaku Kyū y Ryūsa Bakuryū (satetsu.ts).
+  JIKI301E: { atacante: "CCK" },
+  JIKI302E: { atacante: "CCK" },
   SUIT301E: { atacante: "INT", resistencia: "CCK/2" },
 };
 
@@ -61,6 +66,9 @@ export function apresar(atq: Participante, obj: Participante, t: TecnicaLanzada,
   e.compara = kongou ? undefined : a.atacante;
   const formula = kongou ? "CCKx1" : a.resistencia;
   if (formula) e.vida = calcularFormula(formula, atributosEnCombate(atq)) ?? 0;
+  // Sabaku Kyū: la Resistencia de la Prisión, con sus mejoras.
+  const prision = valorDe(t.efectos, /^de resistencia de la prision$/);
+  if (prision) e.vida = prision;
   // El daño por turno de Kubire y el de Kakusei Seikaku con Kongou duran mientras siga atrapado.
   for (const x of obj.efectos)
     if ((t.id === "KUJA201E" || t.id === "DOKA301E") && x.nombre === "Daño por Turno" && x.origen === t.id) {

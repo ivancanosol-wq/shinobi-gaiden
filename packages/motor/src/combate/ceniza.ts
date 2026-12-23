@@ -174,7 +174,7 @@ function detonar(c: Combate, n: Ceniza, respuesta?: string): string {
   const noLaVen: string[] = [];
   for (const nombre of x?.atacante === de.nombre && x.tecnica.id === CENIZA ? (x.alcanza ?? []) : []) {
     const v = buscarParticipante(c, nombre)!;
-    const r = tiradaSigilo(de.cuerpoActual.sigilo + n.carga.sigilo, reduccionDeteccion(v, c.turno), undefined, Math.max(0, v.cuerpoActual.sigilo - reduccionVision(v)));
+    const r = tiradaSigilo(de.cuerpoActual.sigilo + n.carga.sigilo, reduccionDeteccion(v, c.turno, de), undefined, Math.max(0, v.cuerpoActual.sigilo - reduccionVision(v)));
     if (r.detectada) continue;
     const margen = Math.max(1, r.oculto - r.busca);
     marcarSorpresa(c, de.nombre, v.nombre, margen);
