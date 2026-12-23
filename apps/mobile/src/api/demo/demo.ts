@@ -221,7 +221,7 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
         cooldowns: [{ nombre: 'Esquiva', turnos: 1 }],
         efectos: [],
       },
-      { nombre: 'Rival de la academia', bando: 'rival', aspecto: 'herido', defensas: [], mantenidas: [], cooldowns: [], efectos: ['Sangrado básico'] },
+      { nombre: 'Rival de la academia', bando: 'rival', aspecto: 'herido', vida: { actual: 55, max: 100 }, chakra: { actual: 80, max: 100 }, defensas: [], mantenidas: [], cooldowns: [], efectos: ['Sangrado básico'] },
     ],
   };
 }

@@ -634,6 +634,28 @@ export const EspiralDeCupula = memo(function EspiralDeCupula({ e, g }: Trozo) {
   }
 });
 
+/** Lo que se traga una cúpula según su elemento: ascuas, gotas, copos, chispas… En un cuadro de 20 × 20. */
+export function motaDeCupula(aspecto: AspectoMapa): { d: string; color: string; borde: string; halo: string } {
+  const c = MURO[aspecto] ?? MURO.chakra!;
+  switch (aspecto) {
+    case 'fuego':
+      return { d: llama(10, 11, 8), color: FUEGO.dentro, borde: FUEGO.fuera, halo: FUEGO.medio };
+    case 'agua':
+      // Una gota: la punta va por delante.
+      return { d: 'M3 10Q9 3 13 5A5.4 5.4 0 1 1 13 15Q9 17 3 10z', color: DIBUJO.agua.ola, borde: c.oscuro, halo: c.claro };
+    case 'hielo':
+      return { d: estrella(10, 10, 8, 6, 0.35, 0), color: c.claro, borde: c.borde, halo: c.claro };
+    case 'rayo':
+      return { d: 'M12 1L4 11H9L7 19L16 8H11z', color: DIBUJO.brillo, borde: c.borde, halo: c.borde };
+    case 'viento':
+      return { d: 'M2 12Q10 2 18 8Q10 7 2 12z', color: c.claro, borde: c.borde, halo: c.claro };
+    case 'acero':
+      return { d: rombo(10, 10, 8), color: c.claro, borde: c.borde, halo: c.claro };
+    default:
+      return { d: punto(10, 10, 6), color: c.claro, borde: c.borde, halo: c.base };
+  }
+}
+
 /** Un muro de jutsu, y no un charco ni una montaña. */
 const esMuro = (e: Elemento) => e.tipo === 'obstaculo' && esRect(e) && !!e.aspecto && e.aspecto !== 'montaña' && !!MURO[e.aspecto];
 

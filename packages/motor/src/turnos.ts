@@ -204,7 +204,7 @@ export interface LuchadorPanel {
   nombre: string;
   /** «pj», «aliado» (su bando) o «rival». */
   bando: "pj" | "aliado" | "rival";
-  /** Números exactos: solo los de su bando. De los rivales, lo que se ve (normas 16). */
+  /** De su bando, los números exactos; de los rivales, en tanto por ciento (max 100; Ivan, 23-12-2026). */
   vida?: { actual: number; max: number };
   chakra?: { actual: number; max: number };
   /** «ileso», «herido», «malherido»… */
@@ -384,7 +384,10 @@ function nombreDe(c: Combate, p: Participante, id: string): string {
   return conocidas.find((t) => t?.id === id)?.nombre ?? id;
 }
 
-/** Lo que enseña la app: del bando del PJ, todo; de los rivales, lo que se percibe (normas 16). */
+/** Lo que le queda a un rival, sin decir sus números; mientras le quede algo, al menos un 1 %. */
+const enPorcentaje = (actual: number, max: number) => ({ actual: max > 0 ? Math.min(100, Math.max(0, Math.ceil((actual / max) * 100))) : 0, max: 100 });
+
+/** Lo que enseña la app: del bando del PJ, todo; de los rivales, lo que se percibe (normas 16) y su Vida y Chakra en tanto por ciento. */
 export function panelCombate(c: Combate): PanelCombate {
   const luchadores = c.participantes.map((p): LuchadorPanel => {
     // Lo hecho con un Hide que ha pasado inadvertido no se enseña.
@@ -399,7 +402,8 @@ export function panelCombate(c: Combate): PanelCombate {
     return {
       nombre: p.nombre,
       bando: p.esPJ ? "pj" : suyo ? "aliado" : "rival",
-      ...(suyo ? { vida: { actual: p.vida, max: p.vidaMax }, chakra: { actual: p.chakra, max: p.chakraMax } } : {}),
+      vida: suyo ? { actual: p.vida, max: p.vidaMax } : enPorcentaje(p.vida, p.vidaMax),
+      chakra: suyo ? { actual: p.chakra, max: p.chakraMax } : enPorcentaje(p.chakra, p.chakraMax),
       aspecto: aspectoDe(p),
       ...(suyo && (!p.invocador || !!p.invocacion?.jefe || !!p.invocacion?.acciones) ? { acciones: { usadas: p.acciones ?? 0, max: accionesMaximas(p), ...(p.accionExtra ? { extra: p.accionExtra } : {}) } } : {}),
       ...(suyo ? { movimiento: { usadas: movimientosMaximos(p) - movimientosSinGastar(p), max: movimientosMaximos(p), ...(p.segundosPerdidos ? { paraMoverse: movimientosLibres(p) } : {}) } } : {}),

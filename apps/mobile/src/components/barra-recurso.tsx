@@ -9,11 +9,14 @@ export function BarraRecurso({
   actual,
   maximo,
   color,
+  porcentaje = false,
 }: {
   etiqueta: string;
   actual: number;
   maximo: number;
   color: string;
+  /** De un rival no se dicen los números, solo cuánto le queda. */
+  porcentaje?: boolean;
 }) {
   const { paleta, texto } = useTema();
   const proporcion = maximo > 0 ? Math.max(0, Math.min(1, actual / maximo)) : 0;
@@ -21,12 +24,12 @@ export function BarraRecurso({
     <View
       style={styles.contenedor}
       accessibilityRole="progressbar"
-      accessibilityLabel={`${etiqueta}: ${actual} de ${maximo}`}
+      accessibilityLabel={porcentaje ? `${etiqueta}: ${actual} %` : `${etiqueta}: ${actual} de ${maximo}`}
     >
       <View style={styles.cabecera}>
         <Text style={texto.suave}>{etiqueta}</Text>
         <Text style={texto.suave}>
-          {actual} / {maximo}
+          {porcentaje ? `${actual} %` : `${actual} / ${maximo}`}
         </Text>
       </View>
       <View style={[styles.pista, { backgroundColor: paleta.barraFondo, borderColor: paleta.borde }]}>

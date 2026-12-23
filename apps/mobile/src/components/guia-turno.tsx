@@ -7,6 +7,7 @@ import { claves, useLeerTurno, useOpcionesDeTurno, usePlanTurno, useSoltarHilo, 
 import type { DudaTecnica, LanzaPlan, LecturaTurno, MapaPanel, ModoChat, PanelCombate, PlanTurno } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import type { MensajePreparado } from '@/components/chat';
+import { EstadoDeOtros } from '@/components/estado-de-otros';
 import { Mapa } from '@/components/junto-al-mapa';
 import { MapaCombate, alcanceDe, rutaHasta, type Punto } from '@/components/mapa-combate';
 import { AjustarTecnica, ApuntarTecnica, ElegirTecnica, seAjusta } from '@/components/elegir-tecnica';
@@ -108,6 +109,7 @@ function Situacion({ clave, combate, onCerrar }: { clave: string; combate: Panel
       ) : null}
       <Hilos mapa={combate.mapa} />
       {preparar ?? escribir}
+      <EstadoDeOtros luchadores={combate.luchadores} />
     </Ventanita>
   );
 }
@@ -516,6 +518,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
       {/* Buscando técnica, la lista ya trae su «Volver»; el aviso no deja cambiar nada. */}
       {eligiendo || (ahora.tipo === 'aviso' && anterior < 0) ? null : <Boton titulo={anterior < 0 ? 'Cambiar el mensaje' : 'Volver'} variante="secundario" onPress={atras} />}
       {quedan > 1 ? <Text style={[texto.suave, { textAlign: 'center' }]}>{quedan === 2 ? 'Queda 1 cosa más' : `Quedan ${quedan - 1} cosas más`}</Text> : null}
+      {eligiendo ? null : <EstadoDeOtros luchadores={combate.luchadores} />}
     </Ventanita>
   );
 }

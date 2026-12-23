@@ -4,7 +4,7 @@ import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useRe
 import Svg, { Path } from 'react-native-svg';
 
 import type { AspectoMapa, EstadoVisible } from '@/api/tipos';
-import { dibujoDeEstado, type Movimiento } from '@/components/mapa-dibujos';
+import { dibujoDeEstado, motaDeCupula, type Movimiento } from '@/components/mapa-dibujos';
 import { ESTADOS } from '@/components/mapa-skin';
 
 /**
@@ -78,6 +78,45 @@ export function Remolino({ aspecto, x, y, radio, children }: { aspecto?: Aspecto
     <Animated.View pointerEvents="none" style={[styles.remolino, { left: x - radio, top: y - radio, width: 2 * radio, height: 2 * radio }, estilo]}>
       {children}
     </Animated.View>
+  );
+}
+
+/** Cuántas motas se traga a la vez y cuánto tardan. */
+const MOTAS = 9;
+
+function Mota({ i, v, radio, dibujo }: { i: number; v: SharedValue<number>; radio: number; dibujo: ReturnType<typeof motaDeCupula> }) {
+  const t = Math.max(9, Math.min(24, radio * 0.34)) * (0.8 + 0.2 * (i % 3));
+  const estilo = useAnimatedStyle(() => {
+    const f = (v.get() + (i * 0.382) % 1) % 1;
+    // Entra por fuera del borde y gira con la espiral hasta perderse cerca del centro.
+    return {
+      opacity: interpolate(f, [0, 0.12, 0.75, 1], [0, 1, 0.9, 0]),
+      transform: [{ rotate: `${(360 * i) / MOTAS - 300 * f}deg` }, { translateX: radio * (1.28 - 0.88 * f) }, { scale: 1 - 0.55 * f }],
+    };
+  });
+  return (
+    <Animated.View style={[styles.remolino, { left: radio - t / 2, top: radio - t / 2, width: t, height: t }, estilo]}>
+      <Svg width={t} height={t} viewBox="0 0 20 20">
+        <Path d={dibujo.d} fill={dibujo.color} stroke={dibujo.borde} strokeWidth={1.8} strokeLinejoin="round" />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+/** Los efectos de una cúpula (Ivan, 23-12-2026): un halo que late en su borde y motas de su elemento que se traga. La de tierra no lleva: Ivan la quiso tal cual. En píxeles del mapa. */
+export function EfectosDeCupula({ aspecto, x, y, radio }: { aspecto: AspectoMapa; x: number; y: number; radio: number }) {
+  const { v, quieto } = useCiclo((VUELTA[aspecto] ?? 12000) * 0.55);
+  const late = useAnimatedStyle(() => {
+    const s = quieto ? 0.5 : 0.5 + 0.5 * Math.sin(v.get() * 4 * Math.PI);
+    return { opacity: 0.25 + 0.5 * s, transform: [{ scale: 1 + 0.05 * s }] };
+  });
+  const dibujo = motaDeCupula(aspecto);
+  const halo = Math.max(2, radio * 0.07);
+  return (
+    <View pointerEvents="none" style={[styles.remolino, { left: x - radio, top: y - radio, width: 2 * radio, height: 2 * radio }]}>
+      <Animated.View style={[styles.remolino, { left: -halo, top: -halo, right: -halo, bottom: -halo, borderRadius: radio + halo, borderWidth: halo, borderColor: dibujo.halo }, late]} />
+      {quieto ? null : Array.from({ length: MOTAS }, (_, i) => <Mota key={i} i={i} v={v} radio={radio} dibujo={dibujo} />)}
+    </View>
   );
 }
 

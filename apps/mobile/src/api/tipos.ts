@@ -192,7 +192,7 @@ export interface PanelCombate {
 export interface LuchadorPanel {
   nombre: string;
   bando: 'pj' | 'aliado' | 'rival';
-  /** Solo los de tu bando: de los rivales, lo que se ve. */
+  /** De tu bando, los números; de los rivales, en tanto por ciento (max 100). */
   vida?: { actual: number; max: number };
   chakra?: { actual: number; max: number };
   aspecto: string;
