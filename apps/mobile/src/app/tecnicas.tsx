@@ -2,10 +2,12 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { especialidadesDeNivel, NIVEL_MAX_RAMA } from '@shinobi/motor';
+
 import { useCatalogoTecnicas, useEstadoPartida, useFicha } from '@/api/consultas';
 import type { CategoriaCatalogo, FichaPJ } from '@/api/tipos';
 import { ALDEAS } from '@/aldeas';
-import { Dato, TarjetaArbol, Vacio, topeRama } from '@/components/ficha-partes';
+import { Dato, TarjetaArbol, Vacio } from '@/components/ficha-partes';
 import { Icono, type NombreIcono } from '@/components/iconos';
 import { Losa, Mosaico } from '@/components/mosaico';
 import { Panel } from '@/components/panel';
@@ -107,7 +109,7 @@ function ListaMias({ ficha }: { ficha: FichaPJ }) {
     const entrada = entradaDeArbol(catalogo, a);
     return (
       <View key={`${a.tipo}-${a.nombre}`}>
-        <TarjetaArbol arbol={a} nivelPJ={ficha.nivel} abrirTecnica={entrada ? (t) => abrirTecnicaEn(entrada, t) : undefined} />
+        <TarjetaArbol arbol={a} abrirTecnica={entrada ? (t) => abrirTecnicaEn(entrada, t) : undefined} />
         {entrada ? (
           <Pressable
             onPress={() => abrirEntrada(entrada)}
@@ -125,11 +127,11 @@ function ListaMias({ ficha }: { ficha: FichaPJ }) {
   return (
     <ScrollView contentContainerStyle={styles.contenido}>
       <Panel titulo="Tus topes">
-        <Text style={[styles.mini, { color: paleta.textoSuave }]}>Con nivel {ficha.nivel} (normas 10):</Text>
+        <Text style={[styles.mini, { color: paleta.textoSuave }]}>Las técnicas, con nivel {ficha.nivel}; las ramas, a cualquier nivel (normas 10):</Text>
         <View style={styles.topes}>
-          <Tope etiqueta="Ramas" valor={`Nv ${topeRama(ficha.nivel)}`} />
+          <Tope etiqueta="Ramas" valor={`Nv ${NIVEL_MAX_RAMA}`} />
           <Tope etiqueta="Técnicas" valor={`Nv ${topeTecnica(ficha.nivel)}`} />
-          <Tope etiqueta="Especialidades" valor={`${topeRama(ficha.nivel)} por árbol`} />
+          <Tope etiqueta="Especialidades" valor={`${especialidadesDeNivel(NIVEL_MAX_RAMA)} por rama`} />
         </View>
         {estado ? (
           <View style={styles.filaIcono}>

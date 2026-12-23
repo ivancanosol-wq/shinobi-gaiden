@@ -19,12 +19,12 @@ describe("coste de las técnicas (elemento-yang.md, elemento-yin.md)", () => {
     expect(d.coste).toMatchObject({ activacion: 15, porTurno: 5 });
   });
 
-  it("YANG101B: 1 menos, más 1 por nivel de rama, hasta 10", () => {
-    expect(descuentoYinYang([{ nivel: 0 }])).toBe(1);
+  it("YANG101B: 1 menos, más 1 por cada nivel adquirido después del primero del árbol, hasta 10", () => {
+    expect(descuentoYinYang([{ nivel: 1 }])).toBe(1);
     // Hokage de personajes-del-mundo.md: Yang rama 1 a nivel 3.
-    expect(descuentoYinYang([{ nivel: 3 }])).toBe(4);
-    expect(descuentoYinYang([{ nivel: 3 }, { nivel: 3 }])).toBe(7);
-    expect(descuentoYinYang([{ nivel: 4 }, { nivel: 4 }, { nivel: 4 }])).toBe(10);
+    expect(descuentoYinYang([{ nivel: 3 }])).toBe(3);
+    expect(descuentoYinYang([{ nivel: 3 }, { nivel: 3 }])).toBe(6);
+    expect(descuentoYinYang([{ nivel: 3 }, { nivel: 3 }, { nivel: 3 }])).toBe(9);
   });
 
   const conYang: ArbolPasivas[] = [
@@ -35,11 +35,11 @@ describe("coste de las técnicas (elemento-yang.md, elemento-yin.md)", () => {
 
   it("rebaja las técnicas Yang al activar y al mantener", () => {
     expect(costeConPasivas(seijun, "activar", conYang)).toEqual({
-      chakra: 11,
+      chakra: 12,
       sinPasivas: 15,
-      pasivas: [{ nombre: "Yang (YANG101B)", descuento: 4 }],
+      pasivas: [{ nombre: "Yang (YANG101B)", descuento: 3 }],
     });
-    expect(costeConPasivas(seijun, "mantener", conYang)).toMatchObject({ chakra: 1 });
+    expect(costeConPasivas(seijun, "mantener", conYang)).toMatchObject({ chakra: 2 });
   });
 
   it("vale también para técnicas Yang de otros árboles y nunca baja de 0", () => {
@@ -55,11 +55,11 @@ describe("coste de las técnicas (elemento-yang.md, elemento-yin.md)", () => {
 
   it("Yin funciona igual con su árbol", () => {
     const yin = { naturaleza: "Yin", coste: leerCosteTecnica("40 de Chakra") };
-    expect(costeConPasivas(yin, "activar", [{ nombre: "Yin", ramas: [{ nivel: 1 }] }])).toMatchObject({ chakra: 38 });
+    expect(costeConPasivas(yin, "activar", [{ nombre: "Yin", ramas: [{ nivel: 2 }] }])).toMatchObject({ chakra: 38 });
   });
 
   it("suma el extra antes de rebajar y avisa si no hay coste", () => {
-    expect(costeConPasivas(seijun, "activar", conYang, 15)).toMatchObject({ chakra: 26, sinPasivas: 30 });
+    expect(costeConPasivas(seijun, "activar", conYang, 15)).toMatchObject({ chakra: 27, sinPasivas: 30 });
     // Ataque Arrojadizo, Resistencia Física…: sin coste es gratis, no un error.
     expect(costeConPasivas({ naturaleza: "Bukijutsu", coste: leerCosteTecnica("Sin coste indicado") }, "activar", [])).toMatchObject({ chakra: 0 });
     expect(costeConPasivas({ naturaleza: "Bukijutsu", coste: leerCosteTecnica("Sin coste indicado") }, "mantener", [])).toHaveProperty("motivo");
@@ -99,7 +99,7 @@ describe("usar una técnica con mejoras (normas 13.3)", () => {
   const mejoras = [m(0, "[MCCKx1] Curación", "CERO", "15 de Chakra", "[MCCKx1] de Curación"), m(3, "[MINTx1] Curación", "1", "15 de Chakra", "[MINTx1] de Curación")];
 
   it("suma coste, nivel y efectos de las mejoras, y aplica la pasiva Yang", () => {
-    const r = usoDeTecnica(seijun, mejoras, "activar", atr, [{ nombre: "Yang", ramas: [{ nivel: 1 }] }]);
+    const r = usoDeTecnica(seijun, mejoras, "activar", atr, [{ nombre: "Yang", ramas: [{ nivel: 2 }] }]);
     expect(r).toMatchObject({ chakra: 43, sinPasivas: 45, nivel: 1 });
     expect((r as { efectos: unknown[] }).efectos).toEqual([{ valor: 10, tipo: "de Curación" }]);
   });

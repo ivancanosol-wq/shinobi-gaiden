@@ -11,17 +11,17 @@ import {
   calcularChakra,
   calcularVida,
   cumpleBingoParaExamen,
-  especialidadesDesbloqueadas,
+  especialidadesDeNivel,
   especialidadesIniciales,
   etiquetaDeFama,
   expAcumuladaParaNivel,
   expParaSiguienteNivel,
   maestroDispuestoAEnsenar,
-  maxEspecialidadesPorArbol,
+  mejorasAlSubirRama,
   mejorasAcumuladas,
   modificador,
   nivelDeFama,
-  nivelMaxRama,
+  NIVEL_MAX_RAMA,
   nivelMaxTecnica,
   nivelPorExp,
   precioFinalTienda,
@@ -154,8 +154,8 @@ describe("niveles y EXP (normas 8.1)", () => {
   });
 
   it("premio de nivel: 14 atributos en el 1, 15 después, 1 cuerpo y rama gratis desde el 2", () => {
-    expect(premioDeNivel(1)).toEqual({ puntosAtributo: 14, puntosCuerpo: 1, nivelRamaGratis: 0, mejoraSuelta: 0 });
-    expect(premioDeNivel(2)).toEqual({ puntosAtributo: 15, puntosCuerpo: 1, nivelRamaGratis: 1, mejoraSuelta: 1 });
+    expect(premioDeNivel(1)).toEqual({ puntosAtributo: 14, puntosCuerpo: 1, nivelRamaGratis: 0 });
+    expect(premioDeNivel(2)).toEqual({ puntosAtributo: 15, puntosCuerpo: 1, nivelRamaGratis: 1 });
   });
 
   it("303 de atributos al nivel 20: 4 de base (1 cada uno) y 299 repartidos", () => {
@@ -250,14 +250,6 @@ describe("tienda (normas 15.6 y 8.4)", () => {
 // 10 Árboles
 // ---------------------------------------------------------------------------
 describe("topes de árboles y técnicas (normas 10)", () => {
-  it.each([[1, 1], [4, 1], [5, 2], [9, 2], [10, 3], [20, 3]])(
-    "nivel %i → rama máx. %i",
-    (nivel, max) => {
-      expect(nivelMaxRama(nivel)).toBe(max);
-      expect(maxEspecialidadesPorArbol(nivel)).toBe(max);
-    },
-  );
-
   it.each([[1, 2], [4, 2], [5, 3], [9, 3], [10, 4], [14, 4], [15, 5], [20, 5]])(
     "nivel %i → técnica máx. %i",
     (nivel, max) => {
@@ -265,15 +257,14 @@ describe("topes de árboles y técnicas (normas 10)", () => {
     },
   );
 
-  it("una especialidad cada 3 niveles acumulados, máximo 3", () => {
-    expect(especialidadesDesbloqueadas(2)).toBe(0);
-    expect(especialidadesDesbloqueadas(3)).toBe(1);
-    // Ivan, 8-12-2026: al crear, 1 especialidad de academia gratis; 2 con Ninja Prodigio.
+  it("ramas de 3 niveles: el 1 da el jutsu; el 2 y el 3, 2 mejoras y 1 especialidad (Ivan, 23-12-2026)", () => {
+    expect(NIVEL_MAX_RAMA).toBe(3);
+    expect([1, 2, 3].map(especialidadesDeNivel)).toEqual([0, 1, 2]);
+    // Con 0, 2, 3 y 4 mejoras ya cogidas (máximo 4 por rama).
+    expect([0, 2, 3, 4].map((n) => mejorasAlSubirRama(n))).toEqual([2, 2, 1, 0]);
+    // Al crear, la especialidad de una rama de academia; 2 con Ninja Prodigio.
     expect(especialidadesIniciales(false)).toBe(1);
     expect(especialidadesIniciales(true)).toBe(2);
-    expect(especialidadesDesbloqueadas(6)).toBe(2);
-    expect(especialidadesDesbloqueadas(9)).toBe(3);
-    expect(especialidadesDesbloqueadas(12)).toBe(3);
   });
 });
 

@@ -275,7 +275,7 @@ export function AsistenteCreacion() {
       {paso === 5 && clanElegido && (
         <>
           <Text style={texto.cuerpo}>
-            En los árboles de academia ya tienes su jutsu base y las técnicas de sus tres ramas. En cada uno, elige una rama para subirla a nivel 1 y 2 de sus mejoras.
+            En los árboles de academia ya tienes su jutsu base y las técnicas de sus tres ramas. En cada uno, elige una rama, que empieza a nivel 2, y 2 de sus mejoras.
           </Text>
           {op.arbolesAcademia.map((a) => (
             <GrupoAcademia
@@ -612,7 +612,7 @@ function GrupoRamas({
 
 /**
  * Árbol de academia como desplegable (normas 10): se conocen las tres ramas y
- * se elige una para subirla a nivel 1 con 2 de sus 6 mejoras.
+ * se elige una, que empieza a nivel 2 con 2 de sus 6 mejoras.
  */
 function GrupoAcademia({
   arbol,
@@ -633,7 +633,7 @@ function GrupoAcademia({
   const nombres = mejoras.map((i) => elegida?.mejoras?.[i]?.nombre).filter(Boolean);
   const resumen = !elegida
     ? 'Sin elegir'
-    : `${elegida.nombre} a nivel 1${nombres.length === 2 ? `: ${nombres.join(' y ')}` : ` (elige ${2 - nombres.length} ${2 - nombres.length === 1 ? 'mejora' : 'mejoras'} más)`}`;
+    : `${elegida.nombre} a nivel 2${nombres.length === 2 ? `: ${nombres.join(' y ')}` : ` (elige ${2 - nombres.length} ${2 - nombres.length === 1 ? 'mejora' : 'mejoras'} más)`}`;
 
   /** Marca o desmarca una mejora; si es de otra rama, cambia de rama. */
   const tocar = (r: number, i: number) => {
@@ -670,7 +670,7 @@ function GrupoAcademia({
                 Rama {r.rama}: {r.nombre}
               </Text>
               <Text style={texto.cuerpo}>{r.descripcion}</Text>
-              <Text style={texto.suave}>Mejoras (elige 2 para el nivel 1):</Text>
+              <Text style={texto.suave}>Mejoras (elige 2):</Text>
               {(r.mejoras ?? []).map((m) => {
                 const marcada = r.rama === rama && mejoras.includes(m.indice);
                 const llena = r.rama === rama && !marcada && mejoras.length >= 2;
@@ -739,7 +739,7 @@ function GrupoEspecialidades({
         {cuantas === 2
           ? `Elige 2 especialidades de las ramas que has cogido, en árboles distintos (${llevas} de 2).`
           : `Elige 1 especialidad de una de las ramas que has cogido (${llevas} de 1).`}{' '}
-        Es un extra: las que desbloquees después al subir en un árbol las aprenderás en misiones de aprendizaje, hasta 3 por árbol.
+        Después, cada nivel que subas en una rama te dará 1 de las suyas, hasta 2 por rama.
       </Text>
       {arboles.map((a) => {
         const rama = a.ramas.find((r) => r.rama === ramas[a.arbol]);

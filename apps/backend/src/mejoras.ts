@@ -1,8 +1,8 @@
 import { normalizar, seccionesDe } from './documentos.js';
 
 /**
- * Mejoras de cada rama (normas 10: cada nivel de rama permite elegir 2 de sus
- * 6 mejoras). Salen de la tabla «| Mejora | Nivel | Coste | Efecto |» de cada
+ * Mejoras de cada rama (normas 10: los niveles 2 y 3 de la rama dan 2 de sus
+ * 6 mejoras cada uno). Salen de la tabla «| Mejora | Nivel | Coste | Efecto |» de cada
  * rama. Algunas mejoras se repiten con el mismo nombre (se pueden coger varias
  * veces), así que se identifican por su posición en la tabla (0 a 5).
  */

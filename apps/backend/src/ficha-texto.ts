@@ -59,7 +59,7 @@ function texto(valor: unknown): string {
 }
 
 
-/** «- Taijutsu: rama 2 (nivel 0)», una línea por árbol (normas 10). */
+/** «- Taijutsu: rama 2 (nivel 1)», una línea por árbol (normas 10). */
 /** Los aprendidos; si aún no hay ninguno, el elegido al crear (normas 12). */
 function textoElementos(datos: Record<string, unknown>): string {
   const lista = (v: unknown) => (Array.isArray(v) ? v.map(texto).filter(Boolean) : []);

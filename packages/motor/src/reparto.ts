@@ -1,22 +1,18 @@
 /**
  * Reparto de lo ganado al subir de nivel: puntos de atributo, punto de cuerpo,
- * nivel de rama gratis (con sus 2 mejoras) y mejora suelta (Ivan, 8-12-2026). Las especialidades no se dan
- * aquí: los niveles solo las desbloquean para aprenderlas en una misión de
- * aprendizaje (normas 10 y 11; Ivan, 8-12-2026).
+ * nivel de rama gratis (con sus 2 mejoras y su especialidad; Ivan, 23-12-2026).
  * Referencia: normas-juego-shinobi.md, secciones 6.2, 8.1 y 10.
  *
  * Se puede repartir solo una parte y dejar el resto para más tarde (app.md 4:
  * «Se puede entrar con puntos o ramas sin repartir»).
  */
-import { nivelMaxRama, mejorasAlSubirRama, especialidadesDesbloqueadas, maxEspecialidadesPorArbol } from "./arboles.js";
+import { especialidadesDeNivel, mejorasAlSubirRama, NIVEL_MAX_RAMA } from "./arboles.js";
 import { CUERPO_MAX_BASE, type Atributos, type Cuerpo } from "./atributos.js";
 
 export interface Pendientes {
   atributo: number;
   cuerpo: number;
   ramaGratis: number;
-  /** Mejoras sueltas por repartir: 1 por nivel subido (Ivan, 8-12-2026). */
-  mejoraSuelta?: number;
 }
 
 export interface RamaEstado {
@@ -29,8 +25,6 @@ export interface RamaEstado {
 export interface ArbolEstado {
   ramas: RamaEstado[];
   especialidades: string[];
-  /** Especialidades regaladas al crear la ficha (normas 10; Ivan, 8-12-2026). */
-  regaladas?: number;
 }
 
 export interface PedidoNivelRama {
@@ -39,6 +33,9 @@ export interface PedidoNivelRama {
   mejoras: number[];
   /** Cuántas mejoras tiene la tabla de esa rama (normalmente 6). */
   mejorasEnTabla: number;
+  /** La especialidad del nivel nuevo, de las de esa rama (`especialidadesEnRama`). */
+  especialidad?: string | null;
+  especialidadesEnRama: string[];
 }
 
 export interface PedidoReparto {
@@ -46,11 +43,6 @@ export interface PedidoReparto {
   /** Puntos que se suman al cuerpo base (sin las mejoras de rango). */
   cuerpo?: Partial<Cuerpo>;
   nivelRama?: { arbol: ArbolEstado; pedido: PedidoNivelRama };
-  /**
-   * Una mejora suelta en una rama que ya tiene. Si es del mismo árbol que el
-   * nivel de rama, pasa el mismo objeto `arbol` y se aplica después de él.
-   */
-  mejoraSuelta?: { arbol: ArbolEstado; rama: number; mejora: number; mejorasEnTabla: number };
 }
 
 export interface ResultadoReparto {
@@ -58,10 +50,8 @@ export interface ResultadoReparto {
   atributos: Atributos;
   cuerpo: Cuerpo;
   pendientes: Pendientes;
-  /** El árbol con la rama subida (y la mejora suelta, si es del mismo árbol). */
+  /** El árbol con la rama subida. */
   arbol?: ArbolEstado;
-  /** El árbol con la mejora suelta, si es otro árbol. */
-  arbolMejora?: ArbolEstado;
 }
 
 const CLAVES_ATR: (keyof Atributos)[] = ["FUE", "DES", "CCK", "INT"];
@@ -81,35 +71,43 @@ function esCantidad(v: unknown): boolean {
   return v === undefined || (typeof v === "number" && Number.isInteger(v) && v >= 0);
 }
 
-/** Niveles acumulados en un árbol (normas 10: suma de los niveles de sus ramas). */
-export function nivelesDelArbol(arbol: ArbolEstado): number {
-  return arbol.ramas.reduce((s, r) => s + r.nivel, 0);
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+/** Especialidades de una rama que el PJ aún no tiene. `deLaRama`: las de su documento. */
+export function especialidadesLibres(arbol: Pick<ArbolEstado, "especialidades">, deLaRama: string[]): string[] {
+  const suyas = new Set(arbol.especialidades.map(norm));
+  return deLaRama.filter((e) => !suyas.has(norm(e)));
 }
 
 /**
- * Normas 10: especialidades que puede tener un árbol: una desbloqueada cada 3
- * niveles acumulados (se aprende en misión de aprendizaje), más las regaladas al crear (un extra, decisión de Ivan del
- * 8-12-2026), sin pasar del tope por nivel del PJ ni de 3 por árbol.
+ * Normas 10 (Ivan, 23-12-2026): especialidades que le faltan a una rama para
+ * las que da ese nivel. Al subir se elige la suya; en una rama que ya está a su
+ * nivel solo falta en las de academia que empezaron sin ella, y se aprende en
+ * una misión de aprendizaje.
  */
-export function especialidadesPermitidas(arbol: ArbolEstado, nivelPJ: number): number {
-  const ganadas = (arbol.regaladas ?? 0) + especialidadesDesbloqueadas(nivelesDelArbol(arbol));
-  return Math.min(3, maxEspecialidadesPorArbol(nivelPJ), ganadas);
+export function especialidadesQueFaltan(arbol: Pick<ArbolEstado, "especialidades">, deLaRama: string[], nivelRama: number): number {
+  const libres = especialidadesLibres(arbol, deLaRama).length;
+  const tiene = deLaRama.length - libres;
+  return Math.max(0, Math.min(libres, especialidadesDeNivel(nivelRama) - tiene));
+}
+
+/** Al subir una rama a `nivelNuevo` se elige como mucho 1 especialidad (normas 10). */
+export function especialidadesAlSubirRama(arbol: Pick<ArbolEstado, "especialidades">, deLaRama: string[], nivelNuevo: number): number {
+  return Math.min(1, especialidadesQueFaltan(arbol, deLaRama, nivelNuevo));
+}
+
+/** Normas 10: por qué no se puede subir más esta rama, o null. */
+export function motivoNoSubirRama(rama: Pick<RamaEstado, "nivel">): string | null {
+  return rama.nivel >= NIVEL_MAX_RAMA ? `Esta rama ya está a nivel ${NIVEL_MAX_RAMA}, el máximo (normas 10)` : null;
 }
 
 /**
- * Normas 10 y 11 (Ivan, 8-12-2026): el árbol tiene una especialidad
- * desbloqueada que aún no ha aprendido. No es gratis: se aprende con una
- * misión de aprendizaje.
+ * ¿Queda algo que de verdad se pueda repartir? Un nivel de rama gratis sin
+ * ninguna rama por debajo del máximo se guarda para cuando el PJ aprenda otra
+ * rama y no le impide jugar.
  */
-export function puedeAprenderEspecialidad(arbol: ArbolEstado, nivelPJ: number): boolean {
-  return especialidadesPermitidas(arbol, nivelPJ) > arbol.especialidades.length;
-}
-
-/** Normas 8.1 y 10: por qué no se puede subir esta rama con el nivel gratis, o null. */
-export function motivoNoSubirRama(nivelPJ: number, rama: RamaEstado, _mejorasEnTabla?: number): string | null {
-  const tope = nivelMaxRama(nivelPJ);
-  if (rama.nivel >= tope) return `Con nivel ${nivelPJ} una rama llega como mucho a nivel ${tope} (normas 10)`;
-  return null;
+export function quedaPorRepartir(p: Pendientes, ramas: { nivel: number }[]): boolean {
+  return p.atributo + p.cuerpo > 0 || (p.ramaGratis > 0 && ramas.some((r) => !motivoNoSubirRama(r)));
 }
 
 /**
@@ -117,7 +115,6 @@ export function motivoNoSubirRama(nivelPJ: number, rama: RamaEstado, _mejorasEnT
  * devuelve todos.
  */
 export function repartir(
-  nivelPJ: number,
   atributos: Atributos,
   cuerpo: Cuerpo,
   pendientes: Pendientes,
@@ -157,7 +154,7 @@ export function repartir(
     }
   }
 
-  // Normas 8.1 y 10: +1 nivel en una rama que ya tiene, con 2 de sus 6 mejoras.
+  // Normas 8.1 y 10: +1 nivel en una rama que ya tiene, con 2 de sus 6 mejoras y 1 especialidad suya.
   let arbol: ArbolEstado | undefined;
   if (pedido.nivelRama) {
     const { arbol: a, pedido: p } = pedido.nivelRama;
@@ -168,51 +165,36 @@ export function repartir(
     } else if (!rama) {
       problemas.push("El nivel gratis solo sirve para una rama que ya tienes (normas 8.1)");
     } else {
-      const motivo = motivoNoSubirRama(nivelPJ, rama, p.mejorasEnTabla);
+      const motivo = motivoNoSubirRama(rama);
+      const toca = mejorasAlSubirRama(rama.mejoras.length, p.mejorasEnTabla);
+      const tocaEsp = especialidadesAlSubirRama(a, p.especialidadesEnRama, rama.nivel + 1);
+      const especialidad = p.especialidad ? especialidadesLibres(a, p.especialidadesEnRama).find((e) => norm(e) === norm(p.especialidad!)) : undefined;
       if (motivo) problemas.push(motivo);
-      else if (elegidas.length !== mejorasAlSubirRama(p.mejorasEnTabla - rama.mejoras.length) || elegidas.length !== p.mejoras.length) {
-        const toca = mejorasAlSubirRama(p.mejorasEnTabla - rama.mejoras.length);
+      else if (elegidas.length !== toca || elegidas.length !== p.mejoras.length) {
         problemas.push(toca ? `Elige ${toca} mejoras distintas de la rama (normas 10)` : "Esta rama ya tiene todas sus mejoras: sube de nivel sin elegir ninguna");
       } else if (elegidas.some((i) => !Number.isInteger(i) || i < 0 || i >= p.mejorasEnTabla)) {
         problemas.push("Esa mejora no existe en la rama");
       } else if (elegidas.some((i) => rama.mejoras.includes(i))) {
         problemas.push("Ya tienes esa mejora");
+      } else if (p.especialidad && !especialidad) {
+        problemas.push(`«${p.especialidad}» no es una especialidad libre de esa rama (normas 10)`);
+      } else if (tocaEsp && !especialidad) {
+        problemas.push("Elige 1 especialidad de la rama (normas 10)");
+      } else if (!tocaEsp && especialidad) {
+        problemas.push("Esta rama ya tiene las especialidades de ese nivel (normas 10)");
       }
       if (!problemas.length) {
         arbol = {
           ramas: a.ramas.map((r) =>
             r.rama === p.rama ? { ...r, nivel: r.nivel + 1, mejoras: [...r.mejoras, ...elegidas] } : r,
           ),
-          especialidades: a.especialidades,
-          ...(a.regaladas ? { regaladas: a.regaladas } : {}),
+          especialidades: [...a.especialidades, ...(especialidad ? [especialidad] : [])],
         };
         pend.ramaGratis -= 1;
       }
     }
   }
 
-  // Ivan, 8-12-2026: cada nivel da 1 mejora suelta en una rama que ya tiene (máximo las de su tabla).
-  let arbolMejora: ArbolEstado | undefined;
-  if (pedido.mejoraSuelta) {
-    const s = pedido.mejoraSuelta;
-    const mismo = !!pedido.nivelRama && s.arbol === pedido.nivelRama.arbol;
-    const base = mismo ? (arbol ?? s.arbol) : s.arbol;
-    const rama = base.ramas.find((r) => r.rama === s.rama);
-    if ((pend.mejoraSuelta ?? 0) < 1) problemas.push("No tienes mejoras sueltas por repartir");
-    else if (!rama) problemas.push("La mejora suelta solo sirve para una rama que ya tienes");
-    else if (!Number.isInteger(s.mejora) || s.mejora < 0 || s.mejora >= s.mejorasEnTabla) problemas.push("Esa mejora no existe en la rama");
-    else if (rama.mejoras.includes(s.mejora)) problemas.push("Ya tienes esa mejora");
-    if (!problemas.length && rama) {
-      const nuevo: ArbolEstado = {
-        ...base,
-        ramas: base.ramas.map((r) => (r.rama === s.rama ? { ...r, mejoras: [...r.mejoras, s.mejora] } : r)),
-      };
-      if (mismo) arbol = nuevo;
-      else arbolMejora = nuevo;
-      pend.mejoraSuelta = (pend.mejoraSuelta ?? 0) - 1;
-    }
-  }
-
   if (problemas.length) return { problemas, atributos, cuerpo, pendientes };
-  return { problemas, atributos: atr, cuerpo: cue, pendientes: pend, ...(arbol ? { arbol } : {}), ...(arbolMejora ? { arbolMejora } : {}) };
+  return { problemas, atributos: atr, cuerpo: cue, pendientes: pend, ...(arbol ? { arbol } : {}) };
 }

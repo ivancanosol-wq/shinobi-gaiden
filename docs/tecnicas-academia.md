@@ -1,6 +1,6 @@
 # Árboles de Academia
 
-Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensivo, Bukijutsu y Resistencia. Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama permite elegir 2 de sus 6 mejoras.
+Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensivo, Bukijutsu y Resistencia. Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama da su jutsu; los niveles 2 y 3 dan, cada uno, 2 de sus 6 mejoras y 1 de sus 3 especialidades.
 
 ## Taijutsu
 

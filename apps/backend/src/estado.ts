@@ -3,6 +3,7 @@ import {
   calcularVida,
   MISIONES_PARA_APRENDER,
   puedeHacerAprendizaje,
+  quedaPorRepartir,
   tiendaDisponible,
   type Atributos,
   type Cuerpo,
@@ -73,11 +74,15 @@ export interface EstadoPartida {
   combate: PanelCombate | null;
 }
 
-/** Normas 8.1: ¿le queda algo por repartir (atributos, cuerpo o nivel de rama)? */
-export function tienePuntosSinRepartir(ficha: Pick<FichaParaEstado, 'pendientes'> | null): boolean {
+/** Normas 8.1: ¿le queda algo que pueda repartir (atributos, cuerpo o nivel de rama)? */
+export function tienePuntosSinRepartir(ficha: Pick<FichaParaEstado, 'pendientes' | 'datos'> | null): boolean {
   if (!ficha) return false;
   const p = objeto(ficha.pendientes);
-  return numero(p.atributo) + numero(p.cuerpo) + numero(p.ramaGratis) + numero(p.mejoraSuelta) > 0;
+  const lista = (v: unknown) => (Array.isArray(v) ? v : []);
+  const ramas = lista(objeto(ficha.datos).arboles)
+    .flatMap((a) => lista(objeto(a).ramas))
+    .map((r) => ({ nivel: numero(objeto(r).nivel) }));
+  return quedaPorRepartir({ atributo: numero(p.atributo), cuerpo: numero(p.cuerpo), ramaGratis: numero(p.ramaGratis) }, ramas);
 }
 
 function objeto(valor: unknown): Record<string, unknown> {

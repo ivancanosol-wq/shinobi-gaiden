@@ -1,6 +1,6 @@
 # Clan Nara (Konoha)
 
-Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama permite elegir 2 de sus 6 mejoras.
+Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama da su jutsu; los niveles 2 y 3 dan, cada uno, 2 de sus 6 mejoras y 1 de sus 3 especialidades.
 
 Los controles de las técnicas Nara se resisten contra el **Control de Chakra** del usuario, no contra su Inteligencia (decisión de Ivan, 13-12-2026): el objetivo compara su atributo de resistencia (Fuerza ante un control físico) con el Control de Chakra del Nara.
 

@@ -2,14 +2,14 @@
  * Misión de aprendizaje: qué puede aprender el PJ, con qué requisitos y de qué
  * rango es la misión, y cómo queda la ficha al aprobar.
  * Referencia: normas-juego-shinobi.md, secciones 10, 10.2, 10.3, 11, 12 y 16.1;
- * app.md 5. El jugador elige antes de empezar (normas 11); las mejoras de un
- * nivel de rama también se eligen antes, como en el reparto.
+ * app.md 5. El jugador elige antes de empezar (normas 11); las mejoras y la
+ * especialidad de un nivel de rama también se eligen antes, como en el reparto.
  */
-import { mejorasAlSubirRama, nivelMaxRama, nivelMaxTecnica } from "./arboles.js";
+import { mejorasAlSubirRama, NIVEL_RAMA_NUEVA, nivelMaxTecnica } from "./arboles.js";
 import { tirarDado, type Aleatorio } from "./dados.js";
 import { ELEMENTOS_BASICOS, type ElementoBasico } from "./elementos.js";
 import { rangoAprendizajeArbol, rangoAprendizajeTecnica, type RangoMision } from "./misiones.js";
-import { puedeAprenderEspecialidad, type ArbolEstado } from "./reparto.js";
+import { especialidadesAlSubirRama, especialidadesLibres, especialidadesQueFaltan, motivoNoSubirRama, type ArbolEstado } from "./reparto.js";
 
 /** Normas 11 (punto 5) y 16.1: el maestro obligatorio enseña con Vínculo +10 o más. */
 export const VINCULO_PARA_ENSEÑAR = 10;
@@ -99,12 +99,12 @@ export interface CatalogoAprendizaje {
 export type ObjetivoAprendizaje =
   | { tipo: "arbol"; documento: string; nombre: string; arbolTipo: TipoArbolAprendizaje; rama: number }
   | { tipo: "rama"; documento: string; arbol: string; rama: number }
-  | { tipo: "nivel"; documento: string; arbol: string; rama: number; mejoras: number[] }
+  | { tipo: "nivel"; documento: string; arbol: string; rama: number; mejoras: number[]; especialidad?: string | null }
   | { tipo: "especialidad"; documento: string; arbol: string; especialidad: string }
   | { tipo: "tecnica"; clase: "aldea" | "general"; nombre: string; nivel: number; variante?: string | null };
 
 export interface OpcionAprendizaje {
-  /** Qué se pide al empezar (sin las mejoras, que se eligen en el formulario). */
+  /** Qué se pide al empezar (sin las mejoras ni la especialidad, que se eligen en el formulario). */
   objetivo: ObjetivoAprendizaje;
   grupo: "Árbol nuevo" | "Rama nueva" | "Nivel de rama" | "Especialidad" | "Técnica de aldea" | "Técnica general";
   titulo: string;
@@ -115,6 +115,10 @@ export interface OpcionAprendizaje {
   bloqueo: string | null;
   /** Nivel de rama: mejoras libres que se pueden elegir (posición y nombre). */
   mejorasLibres?: { indice: number; nombre: string }[];
+  /** Nivel de rama: cuántas mejoras se eligen. */
+  mejorasQueElige?: number;
+  /** Nivel de rama: especialidades de la rama entre las que se elige 1 (vacío si no toca ninguna). */
+  especialidadesLibres?: string[];
   /** Técnica de aldea o general: variantes que se pueden elegir al aprender este nivel (o ninguna). */
   variantes?: string[];
 }
@@ -261,31 +265,32 @@ export function opcionesAprendizaje(s: SituacionAprendizaje, cat: CatalogoAprend
         });
         continue;
       }
-      const tope = nivelMaxRama(s.nivelPJ);
+      const tope = motivoNoSubirRama(activa);
       const libres = r.mejoras.map((nombre, indice) => ({ indice, nombre })).filter((m) => !activa.mejoras.includes(m.indice));
       res.push({
         objetivo: { tipo: "nivel", documento: a.documento, arbol: a.nombre, rama: r.rama, mejoras: [] },
         grupo: "Nivel de rama",
-        titulo: `${a.nombre}: rama ${r.rama} (${r.nombre}) a nivel ${activa.nivel + 1}`,
+        titulo: `${a.nombre}: rama ${r.rama} (${r.nombre})${tope ? "" : ` a nivel ${activa.nivel + 1}`}`,
         ...compra,
         bloqueo:
-          activa.nivel >= tope
-            ? `Con nivel ${s.nivelPJ} una rama llega como mucho a nivel ${tope} (normas 10).`
-            : compra.bloqueo,
+          tope ? `${tope}.` : compra.bloqueo,
         mejorasLibres: libres,
+        mejorasQueElige: mejorasAlSubirRama(activa.mejoras.length, r.mejoras.length),
+        especialidadesLibres: especialidadesAlSubirRama(a.estado, r.especialidades, activa.nivel + 1) ? especialidadesLibres(a.estado, r.especialidades) : [],
       });
     }
-    if (puedeAprenderEspecialidad(a.estado, s.nivelPJ)) {
-      const tomadas = new Set(a.estado.especialidades.map(norm));
-      for (const r of doc.ramas.filter((x) => a.estado.ramas.some((y) => y.rama === x.rama))) {
-        for (const e of r.especialidades.filter((x) => !tomadas.has(norm(x)))) {
-          res.push({
-            objetivo: { tipo: "especialidad", documento: a.documento, arbol: a.nombre, especialidad: e },
-            grupo: "Especialidad",
-            titulo: `${a.nombre}: ${e} (rama ${r.rama})`,
-            ...compra,
-          });
-        }
+    // Normas 10 (Ivan, 23-12-2026): subir la rama ya trae su especialidad. Solo se aprende aparte la que
+    // le falta a una rama para su nivel: las de academia que empezaron a nivel 2 sin ella.
+    for (const r of doc.ramas) {
+      const activa = a.estado.ramas.find((x) => x.rama === r.rama);
+      if (!activa || !especialidadesQueFaltan(a.estado, r.especialidades, activa.nivel)) continue;
+      for (const e of especialidadesLibres(a.estado, r.especialidades)) {
+        res.push({
+          objetivo: { tipo: "especialidad", documento: a.documento, arbol: a.nombre, especialidad: e },
+          grupo: "Especialidad",
+          titulo: `${a.nombre}: ${e} (rama ${r.rama})`,
+          ...compra,
+        });
       }
     }
   }
@@ -352,7 +357,7 @@ export function tirarElemento(elementos: string[], afinidad: string[], rng?: Ale
 
 /**
  * Comprueba lo pedido contra las opciones: que exista, que no esté bloqueado y,
- * en un nivel de rama, que elija 2 mejoras libres. Devuelve la opción o el motivo.
+ * en un nivel de rama, que elija sus mejoras y su especialidad. Devuelve la opción o el motivo.
  */
 export function comprobarPedido(opciones: OpcionAprendizaje[], pedido: ObjetivoAprendizaje): OpcionAprendizaje | { motivo: string } {
   const igual = (o: ObjetivoAprendizaje) => {
@@ -376,11 +381,16 @@ export function comprobarPedido(opciones: OpcionAprendizaje[], pedido: ObjetivoA
   if (pedido.tipo === "nivel") {
     const libres = new Set((op.mejorasLibres ?? []).map((m) => m.indice));
     const elegidas = [...new Set(pedido.mejoras)];
-    const toca = mejorasAlSubirRama(libres.size);
+    const toca = op.mejorasQueElige ?? 0;
     if (elegidas.length !== toca || !elegidas.every((i) => libres.has(i))) {
       return { motivo: `Elige ${toca} mejoras libres de esa rama (normas 10).` };
     }
-    return { ...op, objetivo: { ...op.objetivo, mejoras: elegidas } as ObjetivoAprendizaje };
+    const opcionesEsp = op.especialidadesLibres ?? [];
+    const especialidad = pedido.especialidad ? opcionesEsp.find((e) => norm(e) === norm(pedido.especialidad!)) : undefined;
+    if ((opcionesEsp.length || pedido.especialidad) && !especialidad) {
+      return { motivo: opcionesEsp.length ? "Elige 1 especialidad de esa rama (normas 10)." : "Ese nivel de rama no da especialidad (normas 10)." };
+    }
+    return { ...op, objetivo: { ...op.objetivo, mejoras: elegidas, ...(especialidad ? { especialidad } : {}) } as ObjetivoAprendizaje };
   }
   if (pedido.tipo === "tecnica" && pedido.variante) {
     const v = (op.variantes ?? []).find((x) => norm(x) === norm(pedido.variante!));
@@ -418,8 +428,8 @@ export function aplicarAprendizaje(f: FichaAprendizaje, o: ObjetivoAprendizaje, 
     r.arboles.find((a) => a.documento === doc && (doc !== "tecnicas-academia" || norm(a.arbol) === norm(nombre)));
   switch (o.tipo) {
     case "arbol": {
-      // Normas 10: obtener el árbol da su jutsu base y una rama activa a nivel 0.
-      r.arboles.push({ arbol: o.nombre, documento: o.documento, ramas: [{ rama: o.rama, nivel: 0, mejoras: [] }], especialidades: [], compras: 1 });
+      // Normas 10: obtener el árbol da su jutsu base y una rama a nivel 1.
+      r.arboles.push({ arbol: o.nombre, documento: o.documento, ramas: [{ rama: o.rama, nivel: NIVEL_RAMA_NUEVA, mejoras: [] }], especialidades: [], compras: 1 });
       if (o.arbolTipo === "ELEMENTO" && !r.elementos.some((e) => norm(e) === norm(o.nombre))) r.elementos.push(o.nombre);
       if (o.arbolTipo === "ELEMENTO") r.elementoPendiente = null;
       break;
@@ -427,7 +437,7 @@ export function aplicarAprendizaje(f: FichaAprendizaje, o: ObjetivoAprendizaje, 
     case "rama": {
       const a = buscar(o.documento, o.arbol);
       if (!a) throw new RangeError("El PJ no tiene ese árbol");
-      a.ramas.push({ rama: o.rama, nivel: 0, mejoras: [] });
+      a.ramas.push({ rama: o.rama, nivel: NIVEL_RAMA_NUEVA, mejoras: [] });
       a.compras = (a.compras ?? 0) + 1;
       break;
     }
@@ -437,6 +447,7 @@ export function aplicarAprendizaje(f: FichaAprendizaje, o: ObjetivoAprendizaje, 
       if (!a || !rama) throw new RangeError("El PJ no tiene esa rama");
       rama.nivel += 1;
       rama.mejoras.push(...o.mejoras.map((indice) => ({ indice, nombre: nombresMejoras[indice] ?? "" })));
+      if (o.especialidad) a.especialidades.push(o.especialidad);
       a.compras = (a.compras ?? 0) + 1;
       break;
     }
@@ -469,7 +480,7 @@ export function textoObjetivo(o: ObjetivoAprendizaje): string {
     case "rama":
       return `la rama ${o.rama} del árbol ${o.arbol}`;
     case "nivel":
-      return `un nivel más en la rama ${o.rama} del árbol ${o.arbol}`;
+      return `un nivel más en la rama ${o.rama} del árbol ${o.arbol}${o.especialidad ? ` (con la especialidad ${o.especialidad})` : ""}`;
     case "especialidad":
       return `la especialidad ${o.especialidad} del árbol ${o.arbol}`;
     case "tecnica":

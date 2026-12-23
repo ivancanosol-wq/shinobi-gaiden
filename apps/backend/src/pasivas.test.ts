@@ -19,7 +19,7 @@ describe('pasivas del PJ (jutsu base «Pasiva» de sus árboles)', () => {
           { arbol: 'Bukijutsu', documento: 'tecnicas-academia', ramas: [{ rama: 1, nivel: 0 }] },
           { arbol: 'Taijutsu', documento: 'tecnicas-academia', ramas: [{ rama: 1, nivel: 0 }] },
           { arbol: 'Clan Hoshigaki', documento: 'clan-kiri-hoshigaki', ramas: [{ rama: 1, nivel: 0 }] },
-          { arbol: 'Yang', documento: 'elemento-yang', ramas: [{ rama: 1, nivel: 2 }, { rama: 2, nivel: 0 }] },
+          { arbol: 'Yang', documento: 'elemento-yang', ramas: [{ rama: 1, nivel: 2 }, { rama: 2, nivel: 1 }] },
         ],
       },
     };
@@ -67,8 +67,8 @@ describe('pasivas del PJ (jutsu base «Pasiva» de sus árboles)', () => {
           rutaDocs,
         )
       )[0]!.efecto;
-    expect(await con(0)).toContain('1 de Enjambres Simultáneos');
-    expect(await con(1)).toContain('2 de Enjambres Simultáneos');
+    expect(await con(1)).toContain('1 de Enjambres Simultáneos');
+    expect(await con(2)).toContain('2 de Enjambres Simultáneos');
   });
 });
 
@@ -87,7 +87,7 @@ describe('jutsu base de los NPC (Ivan, 17-12-2026)', () => {
     const bases = await basesDeNPC('Hana Kamizuru', undefined, atr, rutaDocs);
     expect(bases.length).toBe(1);
     expect(enjambresDeNPC(bases, undefined)).toBe(1);
-    expect(enjambresDeNPC(bases, { arboles: [{ ramas: [{ nivel: 1 }, { nivel: 1 }] }] })).toBe(3);
+    expect(enjambresDeNPC(bases, { arboles: [{ ramas: [{ nivel: 2 }, { nivel: 1 }] }] })).toBe(3);
   });
 });
 

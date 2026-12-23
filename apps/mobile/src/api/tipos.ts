@@ -459,8 +459,7 @@ export interface FichaPJ {
   bingo: number;
   ryos: number;
   /** Lo que queda por repartir en el chat de la Ficha (app.md 4). */
-  /** mejorasSueltas: 1 por nivel subido (Ivan, 8-12-2026). */
-  pendientes: { atributos: number; cuerpo: number; nivelesRama: number; mejorasSueltas?: number };
+  pendientes: { atributos: number; cuerpo: number; nivelesRama: number };
   origenes: OrigenPJ[];
   virtudes: RasgoPJ[];
   defectos: RasgoPJ[];
@@ -592,6 +591,9 @@ export interface RamaReparto {
   nivel: number;
   nivelMax: number;
   mejoras: MejoraRama[];
+  /** Al subirla de nivel: cuántas mejoras se eligen y entre qué especialidades se elige 1 (vacío si no toca). */
+  mejorasAlSubir: number;
+  especialidades: { nombre: string; descripcion: string }[];
   motivoBloqueo: string | null;
 }
 
@@ -610,9 +612,7 @@ export interface OpcionesReparto {
 export interface PedidoReparto {
   atributos?: Partial<FichaPJ['atributos']>;
   cuerpo?: Partial<FichaPJ['cuerpo']>;
-  rama?: { id: string; mejoras: number[] };
-  /** Mejora suelta en una rama que ya tiene (Ivan, 8-12-2026). */
-  mejoraSuelta?: { id: string; mejora: number };
+  rama?: { id: string; mejoras: number[]; especialidad?: string | null };
 }
 
 /** POST /tienda/comprar `{ objeto, cantidad }`: compra directa validada por el motor. */
@@ -645,7 +645,7 @@ export interface HistoriaPJ {
 export type ObjetivoAprendizaje =
   | { tipo: 'arbol'; documento: string; nombre: string; arbolTipo: string; rama: number }
   | { tipo: 'rama'; documento: string; arbol: string; rama: number }
-  | { tipo: 'nivel'; documento: string; arbol: string; rama: number; mejoras: number[] }
+  | { tipo: 'nivel'; documento: string; arbol: string; rama: number; mejoras: number[]; especialidad?: string | null }
   | { tipo: 'especialidad'; documento: string; arbol: string; especialidad: string }
   | { tipo: 'tecnica'; clase: 'aldea' | 'general'; nombre: string; nivel: number; variante?: string | null };
 
@@ -657,6 +657,9 @@ export interface OpcionAprendizaje {
   maestro: { papel: string; nombre: string | null } | null;
   bloqueo: string | null;
   mejorasLibres?: { indice: number; nombre: string }[];
+  /** Nivel de rama: cuántas mejoras se eligen y entre qué especialidades se elige 1 (vacío si no toca). */
+  mejorasQueElige?: number;
+  especialidadesLibres?: string[];
   /** Variantes que se pueden aprender junto a este nivel (técnicas de aldea y generales). */
   variantes?: string[];
 }

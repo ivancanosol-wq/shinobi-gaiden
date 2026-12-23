@@ -1,6 +1,6 @@
 # Árbol de Senjutsu (Modo Sennin)
 
-Formato: nombre (tipo · nivel · coste en chakra · ID). Cada nivel de rama permite elegir 2 de sus 6 mejoras. Las reglas de acceso (pacto, nivel 15, misiones de rango A), el chakra natural y los modos Sennin están en `normas-juego-shinobi.md`, sección 10.1.
+Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama da su jutsu; los niveles 2 y 3 dan, cada uno, 2 de sus 6 mejoras y 1 de sus 3 especialidades. Las reglas de acceso (pacto, nivel 15, misiones de rango A), el chakra natural y los modos Sennin están en `normas-juego-shinobi.md`, sección 10.1.
 
 ---
 
