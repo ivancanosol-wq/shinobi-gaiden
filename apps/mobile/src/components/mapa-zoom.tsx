@@ -16,8 +16,8 @@ import { espacio, radio } from '@/theme';
 export type Vista = { x: number; y: number; lado: number };
 type Pixel = { x: number; y: number };
 
-/** Lo que se dibuja de más alrededor de lo que se ve, para arrastrar sin huecos. */
-const DE_MAS = 1.4;
+/** Lo que se dibuja de más alrededor de lo que se ve, para arrastrar sin huecos. Poco: cada capa del mapa ocupa memoria. */
+const DE_MAS = 1.25;
 /** Menos de esto (píxeles) es un toque, no un arrastre. */
 const TOQUE = 8;
 

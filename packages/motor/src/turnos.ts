@@ -50,6 +50,7 @@ import {
   faltanEnCamino,
   finDeTrayectorias,
   columnasAlFinal,
+  aguaElectrica,
   ataquesContraPJ,
   esquivaEnElSitio,
   movimientosMaximos,
@@ -243,8 +244,10 @@ export interface MapaPanel {
   sol?: string;
   /** Lugar de la biblioteca de escenarios, si lo es. */
   lugar?: string;
+  /** Niebla o humo que llena todo el campo, el de la escena o el de un jutsu (Ivan, 23-12-2026). */
+  velo?: "niebla" | "humo";
   /** Sombras del sol (obstáculos y cuerpos), como segmentos. */
-  sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
+  sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** Rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
   /** Dónde está cada uno (menos los rivales que se han movido con un Hide sin que se les vea). */
   /** z: metros sobre el suelo, subido a algo; apoyo: a qué. */
   posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Lo que se le ve encima, para dibujarlo en su ficha. */ estados?: EstadoVisible[] }[];
@@ -423,18 +426,31 @@ const esDeRival = (c: Combate, nombre: string): boolean => {
   return !!p && !delBandoPJ(c, p);
 };
 /** El terreno que arde (Enryūka, Gōryūka). */
+/** El agua electrificada por un Raiton este turno (electricidad.ts): encima del agua, con su forma. */
+const enCorriente = (c: Combate): MapaPanel["elementos"] =>
+  (c.pendientes ?? [])
+    .filter((x) => !x.oculto || x.resueltoContra.length)
+    .flatMap((x) => (aguaElectrica(c, x)?.aguas ?? []).map(({ x: ex, y, radio, ancho, largo }) => ({ nombre: `Agua electrificada (${x.tecnica.nombre})`, tipo: "suelo" as const, x: ex, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), aspecto: "rayo" as const, rival: esDeRival(c, x.atacante) })));
+
 const enLlamas = (c: Combate): MapaPanel["elementos"] =>
   (c.zonas ?? []).flatMap((z) => (z.sitios ?? []).map((s) => ({ nombre: `Llamas de ${z.tecnica}`, tipo: "suelo" as const, ...s, aspecto: "fuego" as const, rival: esDeRival(c, z.de) })));
+
+/** La niebla o el humo sin sitio propio cubren el campo; si hay de los dos, se ve el humo. */
+function veloDelCampo(c: Combate): Pick<MapaPanel, "velo"> {
+  const hay = [c.escena?.niebla, ...(c.nubes ?? []).filter((n) => !n.centro).map((n) => (n.tipo === "humo" ? "humo" : "niebla"))].filter(Boolean);
+  return hay.length ? { velo: hay.includes("humo") ? "humo" : "niebla" } : {};
+}
 
 function mapaPanel(c: Combate): MapaPanel {
   const m = c.mapa!;
   const pj = c.participantes.find((p) => p.esPJ);
   return {
-    elementos: [...m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura, aspecto, jutsu }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}), ...(aspecto ? { aspecto } : {}), ...(tipo === "cupula" && jutsu?.de === pj?.nombre ? { tuya: true as const } : {}), ...(jutsu ? { rival: esDeRival(c, jutsu.de), ...(jutsu.resistencia !== undefined ? { resistencia: jutsu.resistencia } : {}) } : {}) })), ...enLlamas(c)],
+    elementos: [...m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura, aspecto, jutsu }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}), ...(aspecto ? { aspecto } : {}), ...(tipo === "cupula" && jutsu?.de === pj?.nombre ? { tuya: true as const } : {}), ...(jutsu ? { rival: esDeRival(c, jutsu.de), ...(jutsu.resistencia !== undefined ? { resistencia: jutsu.resistencia } : {}) } : {}) })), ...enLlamas(c), ...enCorriente(c)],
     ...(m.sol ? { sol: m.sol } : {}),
     ...(m.lugar ? { lugar: m.lugar } : {}),
+    ...veloDelCampo(c),
     // La sombra de un hilo rival solo sale si ya lo ha visto: si no, el mapa lo delataría.
-    sombras: [...sombrasDelSol(c), ...sombrasDeHilos(c).filter((s) => !s.trampa || hiloALaVista(c, s.trampa))].map((s) => ({ desde: s.desde, hasta: s.hasta, ancho: s.ancho })),
+    sombras: [...sombrasDelSol(c), ...sombrasDeHilos(c).filter((s) => !s.trampa || hiloALaVista(c, s.trampa))].map((s) => ({ desde: s.desde, hasta: s.hasta, ancho: s.ancho, ...(s.puntos ? { puntos: s.puntos } : {}) })),
     posiciones: c.participantes
       .filter((p) => p.pos && !p.escapado && (delBandoPJ(c, p) || !p.inadvertido?.posicion))
       .map((p) => ({

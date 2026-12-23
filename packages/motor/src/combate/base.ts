@@ -560,6 +560,8 @@ export interface Pendiente {
   opcional?: true;
   /** Una explosión: a quiénes pilla (herramientas.ts). Hay que resolverla contra cada uno. */
   alcanza?: string[];
+  /** Raiton que ya ha dado (electricidad.ts): por dónde ha tocado el agua; vacío si no la tocó. */
+  tocaAgua?: Punto[];
   /** Quienes han cruzado su línea o su zona al moverse (trayectoria.ts): también va contra ellos. */
   cruzan?: string[];
 }

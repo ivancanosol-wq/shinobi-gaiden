@@ -276,3 +276,32 @@ describe("Rocoso de los Kaguya y del Bō", () => {
     expect(c.mapa!.elementos.at(-1)!.jutsu!.resistencia).toBe(22);
   });
 });
+
+// Muros y cúpulas que faltaban en el mapa (Ivan, 23-12-2026: «¿también hay muros de hielo y de viento?»).
+describe("Muros de agua y de viento, esfera de fuego y Bogo", () => {
+  const mio = (c: Todo["c"]) => c.mapa!.elementos.find((e) => e.jutsu?.de === "Kaito");
+
+  it("Senbon Yoroi (viento) y Suijinchū (agua, un turno) se levantan delante, con su Resistencia", () => {
+    const a = preparar();
+    registrarTecnica(a.k, tec("KIRFUU", "Akusei Bakuhatsu (Senbon Yoroi)", 3, [], { variante: "Senbon Yoroi" }), { combate: a.c });
+    expect(mio(a.c)).toMatchObject({ tipo: "obstaculo", aspecto: "viento", ancho: 3, altura: 2, jutsu: { resistencia: 60, turnos: null } });
+    const b = preparar();
+    registrarTecnica(b.k, tec("KIRSUI", "Mizukagami", 1, [[20, "de Resistencia"]]), { combate: b.c });
+    expect(mio(b.c)).toMatchObject({ tipo: "obstaculo", aspecto: "agua", ancho: 1, altura: 2, jutsu: { resistencia: 20, turnos: 1 } });
+  });
+
+  it("Akusei Bakuhatsu sin la variante no levanta nada", () => {
+    const { c, k } = preparar();
+    registrarTecnica(k, tec("KIRFUU", "Akusei Bakuhatsu", 4, [[60, "de Daño"]]), { combate: c });
+    expect(mio(c)).toBeUndefined();
+  });
+
+  it("Tentogomi encierra al rival en una esfera de fuego de 3 m; Bogo rodea a quien la lanza", () => {
+    const a = preparar(8);
+    registrarTecnica(a.k, tec("KIRKAT", "Ketsueki Onsen (Tentogomi)", 4, [], { variante: "Tentogomi" }), { combate: a.c });
+    expect(cupula(a.c)).toMatchObject({ x: 0, y: 8, radio: 1.5, aspecto: "fuego", jutsu: { resistencia: 80, encierra: true } });
+    const b = preparar();
+    registrarTecnica(b.k, tec("KUJA002R", "Kujaku Myōhō, Bogo", 2, [[20, "de Resistencia"]]), { combate: b.c });
+    expect(cupula(b.c)).toMatchObject({ x: 0, y: 0, radio: 1.5, aspecto: "chakra" });
+  });
+});

@@ -45,7 +45,7 @@ interface DatosMuro {
   aspecto: Aspecto;
   /** Metros de frente, de alto y de grosor. */
   ancho: number | ((t: TecnicaLanzada, p: Participante) => number);
-  alto: number;
+  alto: number | ((t: TecnicaLanzada) => number);
   grueso?: number;
   /** A cuántos metros se puede levantar; sin él, justo delante. */
   alcance?: number | ((p: Participante) => number);
@@ -56,10 +56,15 @@ interface DatosMuro {
   vale?: (t: TecnicaLanzada) => boolean;
 }
 
+const esVariante = (t: TecnicaLanzada, cual: RegExp) => cual.test(normal(`${t.variante ?? ""} ${t.nombre}`));
 const tiene = (p: Participante, id: string) => !!p.especialidades?.includes(id);
+/** El muro de tierra (Doryūheki) es el modelo de los que no dicen sus medidas (Ivan, 23-12-2026). */
+const ALTO_DE_TIERRA = 2;
+const anchoDeTierra = (t: TecnicaLanzada) => Math.min(5, Math.max(1, t.nivel));
+
 const MUROS: Record<string, DatosMuro> = {
   // Doryūheki: 2 m de alto y de 1 a 5 de ancho según su nivel; Kōzō Sōzō, a distancia y el doble de ancho.
-  DOTO001R: { aspecto: "roca", ancho: (t, p) => Math.min(5, Math.max(1, t.nivel)) * (tiene(p, "DOTO103E") ? 2 : 1), alto: 2, alcance: (p) => (tiene(p, "DOTO103E") ? formulaDe(p, "MCCKx5") : 1) },
+  DOTO001R: { aspecto: "roca", ancho: (t, p) => anchoDeTierra(t) * (tiene(p, "DOTO103E") ? 2 : 1), alto: ALTO_DE_TIERRA, alcance: (p) => (tiene(p, "DOTO103E") ? formulaDe(p, "MCCKx5") : 1) },
   YUKI001R: { aspecto: "hielo", ancho: 1, alto: 2, regenera: true },
   HYOT002R: { aspecto: "hielo", ancho: 2, alto: 2 },
   KAMI002R: { aspecto: "cera", ancho: 2, alto: 2 },
@@ -71,7 +76,10 @@ const MUROS: Record<string, DatosMuro> = {
   INBA003R: { aspecto: "baba", ancho: (t) => (t.efectos.some((e) => /mide 4 m de ancho/.test(normal(e.tipo))) ? 4 : 1), alto: 2 },
   INSE301E: { aspecto: "serpientes", ancho: 5, alto: 3, resistencia: "MCCKx2" },
   // Mizukagami a nivel 2: «muro de agua de 5x20 m», con la Resistencia del de nivel 1.
-  KIRSUI: { aspecto: "agua", ancho: 20, alto: 5, turnos: 1, resistencia: "CCK/2", vale: (t) => t.nivel === 2 && !t.variante },
+  // A nivel 1, el Suijinchū, que no dice sus medidas: las del muro de tierra (Ivan, 23-12-2026).
+  KIRSUI: { aspecto: "agua", ancho: (t) => (t.nivel === 2 ? 20 : anchoDeTierra(t)), alto: (t) => (t.nivel === 2 ? 5 : ALTO_DE_TIERRA), turnos: 1, resistencia: "CCK/2", vale: (t) => t.nivel <= 2 && !t.variante },
+  // Senbon Yoroi: «muro de viento casi invisible», sin medidas: las del muro de tierra (Ivan).
+  KIRFUU: { aspecto: "viento", ancho: anchoDeTierra, alto: ALTO_DE_TIERRA, resistencia: "CCKx1,5", vale: (t) => esVariante(t, /senbon yoroi/) },
   // Enkatsu Jiban: la montaña que divide el campo; el túnel no es un obstáculo.
   TENR302E: { aspecto: "montaña", ancho: 100, alto: 20, grueso: 10, alcance: 100, vale: (t) => !/tunel/.test(normal(t.variante ?? "")) },
 };
@@ -97,6 +105,10 @@ interface DatosCupula {
 const HURACAN = "SUNRAI";
 const DE_ROCA: DatosCupula = { aspecto: "roca", radio: (_t, p) => formulaDe(p, "MCCKx1"), alcance: (p) => (tiene(p, "DOTO103E") ? formulaDe(p, "MCCKx5") : 0) };
 const CUPULAS: Record<string, DatosCupula> = {
+  // Tentogomi: «muralla de fuego que se cierra en esfera de 3 m»; a cuántos metros, como la Suchīrudōmu (decisión de Claude).
+  KIRKAT: { aspecto: "fuego", radio: 1.5, alto: 3, alcance: 10, encierra: true, resistencia: "CCKx2", vale: (t) => esVariante(t, /tentogomi/) },
+  // Bogo: «alrededor del usuario o hasta a 10 m»; el radio, el de las barreras de los Miroku (decisión de Claude).
+  KUJA002R: { aspecto: "chakra", radio: 1.5, alcance: 10 },
   // Hyōgan Dōmu: «con una resistencia igual al daño del Kōri No Hakai».
   YUKI302E: { aspecto: "hielo", radio: 2, resistencia: "CCKx1" },
   MIRO002R: { aspecto: "chakra", radio: 1.5, alcance: 10 },
@@ -220,21 +232,22 @@ function levantarMuro(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: 
   const suyos = jutsus(c).filter((e) => e.jutsu!.de === p.nombre && e.jutsu!.id === t.id);
   if (max > 0 && suyos.length >= max) quitarDelMapa(c, suyos.slice(0, suyos.length - max + 1));
   const ancho = typeof d.ancho === "function" ? d.ancho(t, p) : d.ancho;
+  const alto = typeof d.alto === "function" ? d.alto(t) : d.alto;
   const e: ElementoMapa = {
     nombre: nombreNuevo(c, `${t.nombre} de ${p.nombre}`),
     tipo: "obstaculo",
     ...colocar(c, p, d, ancho, haciaDonde(c, p), false),
-    altura: d.alto,
+    altura: alto,
     aspecto: d.aspecto,
     jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}) },
   };
   if (d.aspecto === "montaña") {
     t.enMapa = true;
-    return [`${t.nombre}: ${asentarMontaña(c, p, e, d, null).resumen} Mide ${enMetros(ancho)} m de ancho y ${d.alto} de alto; ${resistencia} de Resistencia`];
+    return [`${t.nombre}: ${asentarMontaña(c, p, e, d, null).resumen} Mide ${enMetros(ancho)} m de ancho y ${alto} de alto; ${resistencia} de Resistencia`];
   }
   c.mapa.elementos.push(e);
   t.enMapa = true;
-  return [`${t.nombre}: queda en el mapa, en (${e.x}, ${e.y}), ${enMetros(ancho)} m de ancho y ${d.alto} de alto, ${resistencia} de Resistencia${d.turnos ? `, ${d.turnos} turno${d.turnos > 1 ? "s" : ""}` : ""} (nombre: «${e.nombre}»)`];
+  return [`${t.nombre}: queda en el mapa, en (${e.x}, ${e.y}), ${enMetros(ancho)} m de ancho y ${alto} de alto, ${resistencia} de Resistencia${d.turnos ? `, ${d.turnos} turno${d.turnos > 1 ? "s" : ""}` : ""} (nombre: «${e.nombre}»)`];
 }
 
 // ---- Cúpulas ----

@@ -141,6 +141,8 @@ export interface SombraSol {
   desde: Punto;
   hasta: Punto;
   ancho: number;
+  /** La de algo rectangular (muros, casas, montañas): sus cuatro esquinas, con su planta dentro. Entonces `ancho` no cuenta. */
+  puntos?: Punto[];
   /** Si es la de un cuerpo, de quién. */
   cuerpo?: string;
 }
@@ -154,6 +156,18 @@ export function direccionDeSombra(c: Combate): Punto | null {
   return { x: -SOL[sol].x * por, y: -SOL[sol].y * por };
 }
 
+/** Cúpulas de viento, rayos o chakra: dejan pasar la luz (decisión de Claude). */
+const SIN_SOMBRA = new Set<string>(["viento", "rayo", "chakra"]);
+/** En una cueva del terreno (una cúpula de roca no se tapa el sol a sí misma). */
+const bajoCueva = (c: Combate, p: Punto) => (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p, e));
+
+/** De un punto a una sombra, en metros (0 o menos: dentro). */
+function aSombra(p: Punto, s: SombraSol): number {
+  if (!s.puntos) return aSegmento(p, s.desde, s.hasta) - s.ancho;
+  const [a, , b] = s.puntos as [Punto, Punto, Punto];
+  return Math.hypot(Math.max(a.x - p.x, 0, p.x - b.x), Math.max(a.y - p.y, 0, p.y - b.y), p.z ?? 0);
+}
+
 /** Las sombras que echan obstáculos y cuerpos con el sol (de día, como su altura; al amanecer y al anochecer, el triple). */
 export function sombrasDelSol(c: Combate): SombraSol[] {
   const d = direccionDeSombra(c);
@@ -162,9 +176,28 @@ export function sombrasDelSol(c: Combate): SombraSol[] {
     const cae = (k: number) => k * altura + Math.sign(k) * ancho;
     return { de, desde: { x, y, ...(z ? { z } : {}) }, hasta: { x: redondo(x + cae(d.x)), y: redondo(y + cae(d.y)) }, ancho, ...(cuerpo ? { cuerpo } : {}) };
   };
+  // Un rectángulo la echa con su forma: su planta, alargada hacia ese lado lo que mide de alto.
+  const deRectangulo = (e: ElementoMapa): SombraSol => {
+    const [mx, my] = [(e.ancho ?? 1) / 2, (e.largo ?? 1) / 2];
+    const [cx, cy] = [d.x * e.altura!, d.y * e.altura!];
+    const [x0, x1, y0, y1] = [e.x - mx + Math.min(0, cx), e.x + mx + Math.max(0, cx), e.y - my + Math.min(0, cy), e.y + my + Math.max(0, cy)].map(redondo) as [number, number, number, number];
+    return {
+      de: e.nombre,
+      desde: { x: e.x, y: e.y },
+      hasta: { x: redondo(e.x + cx + Math.sign(d.x) * mx), y: redondo(e.y + cy + Math.sign(d.y) * my) },
+      ancho: d.x ? my : mx,
+      puntos: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }],
+    };
+  };
+  // Una cúpula es redonda por arriba: su punta se queda más corta que la de una columna igual de alta.
+  const deCupula = (e: ElementoMapa): SombraSol => {
+    const r = e.radio ?? 1;
+    const largo = Math.hypot(r, Math.hypot(d.x, d.y) * (e.altura ?? r)) - r;
+    return { de: e.nombre, desde: { x: e.x, y: e.y, ...(e.base ? { z: e.base } : {}) }, hasta: { x: redondo(e.x + Math.sign(d.x) * largo), y: redondo(e.y + Math.sign(d.y) * largo) }, ancho: r };
+  };
   const deObstaculos = (c.mapa?.elementos ?? [])
-    .filter((e) => e.tipo === "obstaculo" && (e.altura ?? 0) > 0 && !enCueva(c, e))
-    .map((e) => sombra(e.nombre, e.x, e.y, anchoDe(e), e.altura ?? 0));
+    .filter((e) => (e.tipo === "obstaculo" ? (e.altura ?? 0) > 0 : e.tipo === "cupula" && !SIN_SOMBRA.has(e.aspecto ?? "")) && !bajoCueva(c, e))
+    .map((e) => (e.tipo === "cupula" ? deCupula(e) : e.ancho !== undefined || e.largo !== undefined ? deRectangulo(e) : sombra(e.nombre, e.x, e.y, e.radio ?? 0.5, e.altura ?? 0)));
   const deCuerpos = c.participantes
     .filter((p) => p.pos && p.vida > 0 && !p.sumergido && !enCueva(c, p.pos))
     .map((p) => sombra(p.nombre, p.pos!.x, p.pos!.y, 0.3, p.altura ?? ALTURA_CUERPO, p.nombre, p.pos!.z));
@@ -175,13 +208,13 @@ export function sombrasDelSol(c: Combate): SombraSol[] {
 export function sombraEn(c: Combate, p: Punto, sinLaDe?: string): string | null {
   const marcada = (c.mapa?.elementos ?? []).find((e) => e.tipo === "sombra" && dentroDe(p, e, 0.5));
   if (marcada) return marcada.nombre;
-  const delSol = sombrasDelSol(c).find((s) => (!s.cuerpo || s.cuerpo !== sinLaDe) && aSegmento(p, s.desde, s.hasta) <= s.ancho + 0.5);
+  const delSol = sombrasDelSol(c).find((s) => (!s.cuerpo || s.cuerpo !== sinLaDe) && aSombra(p, s) <= 0.5);
   return delSol ? `sombra de ${delSol.de}` : null;
 }
 
 /** Dentro de una sombra del terreno (marcada o de un obstáculo), sin contar la de los cuerpos. */
 export const enSombraDelTerreno = (c: Combate, p: Punto): boolean =>
-  (c.mapa?.elementos ?? []).some((e) => e.tipo === "sombra" && dentroDe(p, e)) || sombrasDelSol(c).some((s) => !s.cuerpo && aSegmento(p, s.desde, s.hasta) <= s.ancho);
+  (c.mapa?.elementos ?? []).some((e) => e.tipo === "sombra" && dentroDe(p, e)) || sombrasDelSol(c).some((s) => !s.cuerpo && aSombra(p, s) <= 0);
 
 /** El obstáculo que corta la línea recta entre dos puntos (sin contar el que tenga a uno de ellos dentro o encima, ni los que quedan por debajo de la línea). */
 export function obstaculoEntre(c: Combate, a: Punto, b: Punto, sinContar?: (e: ElementoMapa) => boolean): ElementoMapa | null {

@@ -79,6 +79,30 @@ export const DIBUJO = {
   agua: { base: '#5B9DBE', claro: '#83BAD3', oscuro: '#3D7A9A', orilla: '#E3D5A8', ola: '#D6EDF5' },
 };
 
+/** Los muros de jutsu son todos el de tierra, cada uno con su skin (Ivan, 23-12-2026). */
+type Bloque = { base: string; claro: string; oscuro: string; borde: string; opacidad?: number };
+export const MURO: Partial<Record<AspectoMapa, Bloque>> = {
+  roca: DIBUJO.tierra,
+  montaña: DIBUJO.tierra,
+  hielo: { base: '#A9DDEE', claro: '#EAF9FF', oscuro: '#4E9DBD', borde: '#3A83A3' },
+  viento: { base: '#BFE0CF', claro: '#F1FBF5', oscuro: '#6FA68C', borde: '#4F8A70', opacidad: 0.7 },
+  agua: { base: '#4A93BC', claro: '#8CCAE4', oscuro: '#24607F', borde: '#1F5673', opacidad: 0.9 },
+  fuego: { base: '#C2410C', claro: '#FF9422', oscuro: '#7A1F05', borde: '#7A1F05' },
+  rayo: { base: '#3A3F92', claro: '#8FA6F0', oscuro: '#DDF4FF', borde: '#7FD8FF', opacidad: 0.9 },
+  chakra: { base: '#DE7FAA', claro: '#F8C4DA', oscuro: '#A63E70', borde: '#A63E70', opacidad: 0.9 },
+  acero: { base: '#8C969E', claro: '#CBD3D9', oscuro: '#4B535A', borde: '#3C4349' },
+  papel: { base: '#EFE6CC', claro: '#FFFDF4', oscuro: '#B0A27C', borde: '#7F7355' },
+  goma: { base: '#D497A3', claro: '#EFC6CE', oscuro: '#96606B', borde: '#7E4A55' },
+  cera: { base: '#E6D48F', claro: '#FAF1C8', oscuro: '#B39B4C', borde: '#94803A' },
+  baba: { base: '#A9C24A', claro: '#D9EC8C', oscuro: '#6B7F22', borde: '#5A6C1B', opacidad: 0.9 },
+  serpientes: { base: '#5F7F4E', claro: '#93B57C', oscuro: '#2F4526', borde: '#2F4526' },
+  hilos: { base: '#A5A5AE', claro: '#E4E4EA', oscuro: '#5E5E68', borde: '#5E5E68', opacidad: 0.6 },
+};
+
+/** Lo que se mueve: las lenguas de fuego, y las burbujas y el vapor del veneno. */
+export const FUEGO = { fuera: '#D8400E', medio: '#FF9422', dentro: '#FFE68A' };
+export const VENENO = { burbuja: '#CBE86B', vapor: '#8FC23A' };
+
 /** Lo que ponen los jutsus, según de qué está hecho, y cómo se llama en la leyenda. */
 const JUTSUS: Record<AspectoMapa, Estilo & { nombre: string }> = {
   roca: { nombre: 'roca', relleno: '#8C7B62', opacidad: 0.95, borde: '#4E4232', grosor: 0.15 },
@@ -89,13 +113,13 @@ const JUTSUS: Record<AspectoMapa, Estilo & { nombre: string }> = {
   cera: { nombre: 'cera', relleno: '#EFE0A8', opacidad: 0.8, borde: '#B39B4C', grosor: 0.12 },
   papel: { nombre: 'papel', relleno: '#FBF6E6', opacidad: 0.95, borde: '#8F8468', grosor: 0.12 },
   hilos: { nombre: 'hilos', relleno: '#8E8E96', opacidad: 0.22, borde: '#5E5E68', grosor: 0.12, rayas: [0.25, 0.25] },
-  rayo: { nombre: 'rayos', relleno: '#4C4A7A', opacidad: 0.6, borde: '#C99A00', detalle: '#FFE45C', grosor: 0.15, rayas: [0.5, 0.2] },
+  rayo: { nombre: 'rayos', relleno: '#2B2F7A', opacidad: 0.45, borde: '#7FD8FF', detalle: '#F4FBFF', grosor: 0.15 },
   chakra: { nombre: 'chakra', relleno: '#E58CB4', opacidad: 0.85, borde: '#B8487C', grosor: 0.15 },
   viento: { nombre: 'viento', relleno: '#CFE3D6', opacidad: 0.85, borde: '#5F8F78', grosor: 0.15, rayas: [0.7, 0.3] },
   baba: { nombre: 'baba', relleno: '#A9C24A', opacidad: 0.45, borde: '#6B7F22', grosor: 0.12 },
   serpientes: { nombre: 'serpientes', relleno: '#5F7F4E', opacidad: 0.9, borde: '#2F4526', grosor: 0.15 },
   agua: { nombre: 'agua', relleno: '#5B9DBE', opacidad: 0.9, borde: '#2F6B8C', grosor: 0.12, detalle: '#D6EDF5' },
-  fuego: { nombre: 'fuego', relleno: '#E2681C', opacidad: 0.4, borde: '#B8330A', grosor: 0.18, rayas: [0.5, 0.25], detalle: '#FF9A1F' },
+  fuego: { nombre: 'fuego', relleno: '#8E2F0C', opacidad: 0.5, borde: '#B8330A', grosor: 0.18, rayas: [0.5, 0.25], detalle: '#FF9A1F' },
   lodo: { nombre: 'lodo', relleno: '#6B4E2C', opacidad: 0.85, borde: '#3B2A16', grosor: 0.12 },
   aceite: { nombre: 'aceite', relleno: '#3A3320', opacidad: 0.6, borde: '#8A6C1A', grosor: 0.12, detalle: '#E2C35A' },
   arena: { nombre: 'arena', relleno: '#E0C077', opacidad: 0.75, borde: '#9C7B32', grosor: 0.12 },
@@ -103,8 +127,8 @@ const JUTSUS: Record<AspectoMapa, Estilo & { nombre: string }> = {
   flores: { nombre: 'flores', relleno: '#D77FA8', opacidad: 0.25, borde: '#A34873', grosor: 0.12, rayas: [0.15, 0.3] },
   crater: { nombre: 'cráter', relleno: '#8A7354', opacidad: 0.8, borde: '#3F352A', grosor: 0.2 },
   carne: { nombre: 'carne', relleno: '#B5565A', opacidad: 0.4, borde: '#7A2E33', grosor: 0.15 },
-  humo: { nombre: 'humo', relleno: '#6E6A66', opacidad: 0.4, borde: '#4A4744', grosor: 0.1, detalle: '#8F8A85' },
-  niebla: { nombre: 'niebla', relleno: '#C9D2D8', opacidad: 0.5, borde: '#8A979F', grosor: 0.1, detalle: '#EEF3F6' },
+  humo: { nombre: 'humo', relleno: '#6E6A66', opacidad: 0.3, borde: '#4A4744', grosor: 0.1, detalle: '#5F5B58' },
+  niebla: { nombre: 'niebla', relleno: '#C9D2D8', opacidad: 0.2, borde: '#8A979F', grosor: 0.1, detalle: '#EEF3F6' },
   aura: { nombre: 'aura', relleno: '#C9A93A', opacidad: 0.14, borde: '#C9A93A', grosor: 0.12, rayas: [0.3, 0.3] },
 };
 
@@ -118,7 +142,7 @@ export function estiloTerreno(e: { tipo?: TipoTerreno; aspecto?: AspectoMapa; ri
 
 /** Lo que han puesto los jutsus, para la leyenda: «hielo, fuego». */
 export function leyendaDeJutsus(mapa: MapaPanel): string {
-  const hay = [...mapa.elementos, ...(mapa.areas ?? [])].flatMap((e) => (e.aspecto ? [JUTSUS[e.aspecto].nombre] : []));
+  const hay = [...mapa.elementos, ...(mapa.areas ?? []), ...(mapa.velo ? [{ aspecto: mapa.velo }] : [])].flatMap((e) => (e.aspecto ? [JUTSUS[e.aspecto].nombre] : []));
   return [...new Set(hay)].join(', ');
 }
 

@@ -1,14 +1,14 @@
 import { Fragment, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, G, Line, Polygon, Polyline, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 
 import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
 import { apoyoDe, conCupulas, derribable, encimaDe, finalDeRuta, lineasDeCono, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
-import { EnMovimiento, Letrero, movimientoDe, Suelo, Terreno, type Movimiento } from '@/components/mapa-dibujos';
-import { EstadosDeFicha, Vaiven } from '@/components/mapa-efectos';
-import { leyendaDeJutsus, skinMapa } from '@/components/mapa-skin';
+import { conVida, Letrero, LuzDe, movimientoDe, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
+import { Efecto, EstadosDeFicha } from '@/components/mapa-efectos';
+import { estiloTerreno, leyendaDeJutsus, skinMapa } from '@/components/mapa-skin';
 import { BotonVerTodo, limitar, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
@@ -68,7 +68,8 @@ function finRecto(a: Punto, b: Punto, largo: number): Punto {
 
 /** De abajo arriba: cuevas, agua y suelos; después las sombras y, encima, lo que tiene altura. Las cúpulas, transparentes para ver a quien está dentro. */
 const POR_DEBAJO = ['cueva', 'agua', 'suelo', 'sombra'] as const;
-const CLASES = ['olas', 'llamas', 'humo'] as const;
+const EN_EL_SUELO = ['olas', 'llamas', 'veneno', 'rayos'] as const;
+const CLASES = [...EN_EL_SUELO, 'humo'] as const;
 const POR_ENCIMA = ['obstaculo', 'cupula'] as const;
 
 export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: { /** Apuntar una técnica: hasta dónde llega, el Radio de su área y si es un proyectil (sigue recto) y, si son varios, cuántos salen en cono. */ tiro?: { alcance?: number; radio?: number; recta?: boolean; proyectiles?: number }; mapa: MapaPanel; /** Quién te ataca: una línea de cada uno hasta ti. */ atacantes?: string[]; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
@@ -158,16 +159,19 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
   const g = k * 0.1; // grosor de línea de los dibujos
   /** Humo, niebla y auras con su sitio: se dibujan como lo demás de los jutsus. */
   const nubes = (mapa.areas ?? []).flatMap((a) => (a.aspecto && !a.hasta && !a.puntos ? [{ nombre: a.nombre, tipo: 'suelo' as const, x: a.x, y: a.y, radio: a.radio, aspecto: a.aspecto, rival: a.rival }] : []));
+  /** Niebla o humo en todo el campo (Ivan, 23-12-2026): cubre el mapa entero, por debajo de las fichas. */
+  const velo = mapa.velo ? { nombre: 'Niebla', tipo: 'suelo' as const, x: cx, y: cy, ancho: lado, largo: lado, aspecto: mapa.velo } : null;
   // Tres láminas, y entre ellas lo que se mueve (Ivan, 23-12-2026): se desplaza la capa entera, sin volver a dibujar.
   const lamina = { pointerEvents: 'none' as const, style: StyleSheet.absoluteFill, viewBox: `${zona.x} ${Y(zona.y)} ${zona.lado} ${zona.lado}` };
   const capa = (clase: Movimiento, elementos: MapaPanel['elementos']) =>
     elementos.some((e) => movimientoDe(e) === clase) ? (
-      <Vaiven clase={clase}>
-        <Svg {...lamina}>
-          <EnMovimiento elementos={elementos} clase={clase} g={g} />
-        </Svg>
-      </Vaiven>
+      <Efecto
+        clase={clase}
+        luz={<Svg {...lamina}><LuzDe elementos={elementos} clase={clase} /></Svg>}
+        tanda={(i) => <Svg {...lamina}><TandaDe elementos={elementos} clase={clase} g={g} tanda={i} /></Svg>}
+      />
     ) : null;
+  const muros = conVida(mapa.elementos);
   const deJutsus = leyendaDeJutsus(mapa);
 
   return (
@@ -187,10 +191,11 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
         </G>
         <Terreno elementos={mapa.elementos} tipos={POR_DEBAJO} g={g} />
       </Svg>
-      {capa('olas', mapa.elementos)}
-      {capa('llamas', mapa.elementos)}
+      {EN_EL_SUELO.map((c) => <Fragment key={c}>{capa(c, mapa.elementos)}</Fragment>)}
       <Svg {...lamina}>
-        {mapa.sombras.map((s, i) => (
+        {mapa.sombras.map((s, i) => s.puntos ? (
+          <Polygon key={`s${i}`} points={s.puntos.map((p) => `${p.x},${Y(p.y)}`).join(' ')} fill={skin.sombra.color} fillOpacity={skin.sombra.opacidad} />
+        ) : (
           <Line
             key={`s${i}`}
             x1={s.desde.x}
@@ -204,10 +209,21 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
           />
         ))}
         <Terreno elementos={mapa.elementos} tipos={POR_ENCIMA} g={g} />
+      </Svg>
+      {EN_EL_SUELO.map((c) => <Fragment key={c}>{capa(c, muros)}</Fragment>)}
+      <Svg {...lamina}>
         <Terreno elementos={nubes} tipos={POR_DEBAJO} g={g} />
       </Svg>
       {capa('humo', mapa.elementos)}
       {CLASES.map((c) => <Fragment key={c}>{capa(c, nubes)}</Fragment>)}
+      {velo ? (
+        <>
+          <Svg {...lamina}>
+            <Rect x={minX} y={Y(maxY)} width={lado} height={lado} fill={estiloTerreno(velo).relleno} fillOpacity={estiloTerreno(velo).opacidad} />
+          </Svg>
+          {capa('humo', [velo])}
+        </>
+      ) : null}
       <Svg {...lamina}>
         {(mapa.areas ?? []).map((a, i) => a.hasta ? (
           // Un proyectil: su trayectoria (Ivan, 22-12-2026).

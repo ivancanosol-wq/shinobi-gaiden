@@ -1,8 +1,8 @@
 import { memo } from 'react';
-import { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { Circle, Defs, G, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import type { AspectoMapa, EstadoVisible, MapaPanel } from '@/api/tipos';
-import { DIBUJO, SUELOS, estiloTerreno, sueloDe, type TipoSuelo } from '@/components/mapa-skin';
+import { DIBUJO, FUEGO, MURO, SUELOS, VENENO, estiloTerreno, sueloDe, type TipoSuelo } from '@/components/mapa-skin';
 
 /**
  * Los dibujos del mapa de combate, estilo ilustrado (Ivan, 23-12-2026): hierba, tierra, árboles, rocas,
@@ -42,7 +42,6 @@ const caja = (x: number, y: number, w: number, h: number) => `M${n(x)} ${n(y)}h$
 const onda = (x: number, y: number, s: number) => `M${n(x - s)} ${n(y)}q${n(s / 2)} ${n(-s / 2)} ${n(s)} 0t${n(s)} 0`;
 const mata = (x: number, y: number, s: number) => `M${n(x - s * 0.5)} ${n(y - s * 0.7)}L${n(x)} ${n(y)}L${n(x)} ${n(y - s)}M${n(x)} ${n(y)}L${n(x + s * 0.5)} ${n(y - s * 0.7)}`;
 const llama = (x: number, y: number, s: number) => `M${n(x)} ${n(y - s)}q${n(s * 0.75)} ${n(s * 0.8)} ${n(s * 0.35)} ${n(s * 1.4)}q${n(-s * 0.35)} ${n(s * 0.35)} ${n(-s * 0.7)} 0q${n(-s * 0.4)} ${n(-s * 0.6)} ${n(s * 0.35)} ${n(-s * 1.4)}z`;
-const rayo = (x: number, y: number, s: number) => `M${n(x - s * 0.3)} ${n(y - s)}L${n(x + s * 0.2)} ${n(y - s * 0.2)}L${n(x - s * 0.2)} ${n(y + s * 0.1)}L${n(x + s * 0.3)} ${n(y + s)}`;
 const rombo = (x: number, y: number, s: number) => `M${n(x)} ${n(y - s)}L${n(x + s * 0.5)} ${n(y)}L${n(x)} ${n(y + s)}L${n(x - s * 0.5)} ${n(y)}z`;
 
 /** Contorno redondo con lóbulos: copas, rocas y charcos. `picos`: de recta en recta. */
@@ -382,25 +381,77 @@ function Agua({ e, g }: Trozo) {
   );
 }
 
-/** Las olas del agua: van aparte porque se mueven. */
-function olasDe(e: Elemento, g: number): string {
-  const { w, h, r } = medidas(e);
-  return esparcir(e, Math.min(46, Math.max(4, (w * h) / 14)))
-    .map(([a, b, s]) => onda(a, b, Math.max(g * 4, Math.min(1.1, r * 0.2)) * (0.7 + s * 0.6)))
-    .join('');
-}
-
 /** Puntos repartidos dentro de un elemento, con un tercer número al azar. */
-function esparcir(e: Elemento, cuantos: number): [number, number, number][] {
+function esparcir(e: Elemento, cuantos: number, tanda = 0): [number, number, number][] {
   const { x, y, w, h, cx, cy, r } = medidas(e);
-  const a = azar(cx, cy, w, h);
+  const a = azar(cx, cy, w, h, ...(tanda ? [tanda * 13] : []));
   return Array.from({ length: Math.round(cuantos) }, (_, i) => {
     if (esRect(e)) return [x + w * (0.06 + a() * 0.88), y + h * (0.15 + a() * 0.7), a()];
     // En espiral, para que no se amontonen.
     const d = r * 0.8 * Math.sqrt((i + 0.5) / cuantos);
-    const t = i * 2.4 + a() * 0.5;
+    const t = i * 2.4 + tanda * 1.1 + a() * 0.5;
     return [cx + d * Math.cos(t), cy + d * Math.sin(t), a()];
   });
+}
+
+// ---- Rayos ----
+
+/** Un rayo quebrado de un punto a otro, con ramas: se parte por la mitad una y otra vez, cada vez menos torcido. */
+function descarga(x1: number, y1: number, x2: number, y2: number, a: () => number, dentro: (x: number, y: number) => [number, number], ramas = 2): string {
+  let p: [number, number][] = [[x1, y1], [x2, y2]];
+  for (let desvio = Math.hypot(x2 - x1, y2 - y1) * 0.17, v = 0; v < 4; v++, desvio *= 0.56) {
+    p = p.flatMap((q, i) => {
+      const s = p[i + 1];
+      if (!s) return [q];
+      const l = Math.hypot(s[0] - q[0], s[1] - q[1]) || 1;
+      const m = (a() - 0.5) * 2 * desvio;
+      const t = 0.4 + a() * 0.2;
+      return [q, dentro(q[0] + (s[0] - q[0]) * t - ((s[1] - q[1]) / l) * m, q[1] + (s[1] - q[1]) * t + ((s[0] - q[0]) / l) * m)];
+    });
+  }
+  const giro = Math.atan2(y2 - y1, x2 - x1);
+  const largo = Math.hypot(x2 - x1, y2 - y1);
+  const salen = Array.from({ length: ramas }, (_, i) => {
+    const [px, py] = p[Math.floor(p.length * (0.2 + 0.55 * a()))]!;
+    const t = giro + (i % 2 ? 1 : -1) * (0.45 + a() * 0.6);
+    const l = largo * (0.2 + a() * 0.2);
+    return descarga(px, py, ...dentro(px + l * Math.cos(t), py + l * Math.sin(t)), a, dentro, 0);
+  });
+  return `M${p.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}${salen.join('')}`;
+}
+
+/** Las descargas que corren por una superficie electrificada: `tanda` cambia el dibujo. */
+function descargasDe(e: Elemento, g: number, tanda: number): string {
+  const { x, y, w, h, cx, cy, r } = medidas(e);
+  const a = azar(cx, cy, w, tanda * 31 + 5);
+  const dentro = (px: number, py: number): [number, number] => {
+    if (esRect(e)) return [Math.max(x + g * 2, Math.min(x + w - g * 2, px)), Math.max(y + g * 2, Math.min(y + h - g * 2, py))];
+    const d = Math.hypot(px - cx, py - cy);
+    const k = d > r * 0.95 ? (r * 0.95) / d : 1;
+    return [cx + (px - cx) * k, cy + (py - cy) * k];
+  };
+  const largo = Math.min(g * 130, Math.max(w, h) * 0.75);
+  const cuantas = Math.round(Math.min(7, Math.max(2, (w * h) / (largo * largo) + 1)));
+  return Array.from({ length: cuantas }, (_, i) => {
+    // Repartidas a lo largo, para que no salgan todas juntas.
+    const t = (i + 0.2 + a() * 0.6) / cuantas;
+    const [px, py] = esRect(e) ? (w >= h ? [x + w * t, y + h * (0.2 + a() * 0.6)] : [x + w * (0.2 + a() * 0.6), y + h * t]) : [cx + r * 0.45 * Math.cos(2 * Math.PI * (t + tanda * 0.13)), cy + r * 0.45 * Math.sin(2 * Math.PI * (t + tanda * 0.13))];
+    const giro = (esRect(e) && h > w * 1.5 ? Math.PI / 2 : 0) + (a() - 0.5) * (esRect(e) && Math.max(w, h) > Math.min(w, h) * 1.5 ? 1 : 2 * Math.PI);
+    const l = (largo * (0.7 + a() * 0.5)) / 2;
+    return descarga(...dentro(px - l * Math.cos(giro), py - l * Math.sin(giro)), ...dentro(px + l * Math.cos(giro), py + l * Math.sin(giro)), a, dentro, 2 + Math.round(a()));
+  }).join('');
+}
+
+/** Un rayo se ve con su resplandor: tres trazos, del más ancho y tenue al más fino y blanco. */
+function Resplandor({ d, g, color, nucleo }: { d: string; g: number; color: string; nucleo: string }) {
+  const trazo = { d, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  return (
+    <>
+      <Path {...trazo} stroke={color} strokeWidth={g * 7} strokeOpacity={0.2} />
+      <Path {...trazo} stroke={color} strokeWidth={g * 3.2} strokeOpacity={0.6} />
+      <Path {...trazo} stroke={nucleo} strokeWidth={g * 1.2} />
+    </>
+  );
 }
 
 // ---- Lo que ponen los jutsus ----
@@ -416,7 +467,7 @@ function detalleDeJutsu(e: Elemento, g: number): { d: string; relleno?: boolean 
     case 'fuego':
       return { d: con(cuantos, (px, py, t) => llama(px, py, s * (0.6 + t * 0.6))), relleno: true };
     case 'rayo':
-      return { d: con(Math.min(14, cuantos), (px, py, t) => rayo(px, py, s * (0.8 + t * 0.6))) };
+      return { d: descargasDe(e, g, 0) };
     case 'flores':
       return { d: con(cuantos, (px, py, t) => estrella(px, py, s * (0.35 + t * 0.25), 5, 0.5, t * 6)), relleno: true };
     case 'hielo':
@@ -474,13 +525,11 @@ function Cupula({ e, g }: Trozo) {
     const t = (2 * Math.PI * i) / nervios;
     return raya(cx + r * 0.72 * Math.cos(t), cy + r * 0.72 * Math.sin(t), cx + r * Math.cos(t), cy + r * Math.sin(t));
   }).join('');
-  const vientos = e.aspecto === 'viento' || e.aspecto === 'rayo' ? detalleDeJutsu(e, g).d : '';
   return (
     <G>
       <Circle cx={cx} cy={cy} r={r} fill={s.relleno} fillOpacity={s.opacidad} />
       <Circle cx={cx} cy={cy} r={r * 0.86} fill="none" stroke={s.relleno} strokeOpacity={0.75} strokeWidth={r * 0.28} />
       <Path d={trama} stroke={s.borde} strokeWidth={g * 1.2} strokeOpacity={0.8} />
-      {vientos ? <Path d={vientos} stroke={s.borde} strokeWidth={g} strokeOpacity={0.7} strokeLinecap="round" fill="none" /> : null}
       <Circle cx={cx} cy={cy} r={r} fill="none" stroke={s.borde} strokeWidth={g * 2.4} />
       <Path d={`M${n(cx - r * 0.72)} ${n(cy - r * 0.3)}A${n(r * 0.78)} ${n(r * 0.78)} 0 0 1 ${n(cx - r * 0.1)} ${n(cy - r * 0.77)}`} stroke={DIBUJO.brillo} strokeWidth={g * 2.4} strokeOpacity={0.85} strokeLinecap="round" fill="none" />
     </G>
@@ -493,7 +542,8 @@ function Jutsu({ e, g }: Trozo) {
   if (e.tipo === 'cupula') return <Cupula e={e} g={g} />;
   const { x, y, w, h, cx, cy, r } = medidas(e);
   const s = estiloTerreno(e);
-  if (e.aspecto === 'roca' || e.aspecto === 'montaña') return <Roca e={e} g={g * 1.4} color={{ ...DIBUJO.tierra, borde: s.borde ?? DIBUJO.tierra.borde }} />;
+  const bloque = e.tipo === 'obstaculo' || e.aspecto === 'roca' || e.aspecto === 'montaña' ? e.aspecto && MURO[e.aspecto] : undefined;
+  if (bloque) return <G opacity={bloque.opacidad ?? 1}><Roca e={e} g={g * 1.4} color={{ ...bloque, borde: e.rival ? (s.borde ?? bloque.borde) : bloque.borde }} /></G>;
   const { d, relleno } = detalleDeJutsu(e, g);
   const detalle = s.detalle ?? s.borde;
   const borde = { stroke: s.borde, strokeWidth: g * 1.6, ...(s.rayas ? { strokeDasharray: s.rayas.map((v) => v * g * 8).join(' ') } : {}) };
@@ -517,27 +567,127 @@ function Jutsu({ e, g }: Trozo) {
 
 // ---- Lo que se mueve ----
 
-/** Las olas y lo ondulado van y vienen; el fuego y los rayos parpadean; el humo deriva. */
-export type Movimiento = 'olas' | 'llamas' | 'humo';
-const MOVIMIENTOS: Partial<Record<AspectoMapa, Movimiento>> = { agua: 'olas', viento: 'olas', fuego: 'llamas', rayo: 'llamas', humo: 'humo', niebla: 'humo' };
-/** Los muros y las cúpulas llevan su detalle quieto: van por encima de esta capa. */
+/** Agua y viento, fuego, veneno, humo y niebla, y rayos (Ivan, 23-12-2026). */
+export type Movimiento = 'olas' | 'llamas' | 'veneno' | 'humo' | 'rayos';
+const MOVIMIENTOS: Partial<Record<AspectoMapa, Movimiento>> = { agua: 'olas', viento: 'olas', fuego: 'llamas', baba: 'veneno', rayo: 'rayos', humo: 'humo', niebla: 'humo' };
+/** Los muros y las cúpulas van por encima de esta capa: `conVida`. */
 export const movimientoDe = (e: Pick<Elemento, 'tipo' | 'aspecto'>): Movimiento | null =>
   e.tipo === 'obstaculo' || e.tipo === 'cupula' ? null : e.aspecto ? (MOVIMIENTOS[e.aspecto] ?? null) : e.tipo === 'agua' ? 'olas' : null;
-const seMueve = (e: Elemento) => movimientoDe(e) !== null;
+const seMueve = (e: Elemento) => !!e.aspecto && !!MOVIMIENTOS[e.aspecto];
+/** Muros y cúpulas de fuego, viento, agua o rayo: también se mueven, en una capa por encima de ellos. */
+export const conVida = (elementos: Elemento[]): Elemento[] => elementos.filter((e) => (e.tipo === 'obstaculo' || e.tipo === 'cupula') && seMueve(e)).map((e) => ({ ...e, tipo: 'suelo' as const }));
 
-/** El detalle de lo que se mueve de esa manera, para la capa que lo anima. */
-export const EnMovimiento = memo(function EnMovimiento({ elementos, clase, g }: { elementos: Elemento[]; clase: Movimiento; g: number }) {
+/** El humo y la niebla: bocanadas de bordes suaves que cubren toda su zona. */
+function Bocanadas({ e, tanda, color, opacidad }: { e: Elemento; tanda: number; color: string; opacidad: number }) {
+  const { x, y, w, h, cx, cy, r } = medidas(e);
+  const a = azar(cx, cy, w, tanda * 17 + 3);
+  const id = `bocanada-${e.aspecto}-${n(cx)}-${n(cy)}-${n(w)}-${tanda}`.replace(/[^\w-]/g, '_');
+  const lados = 4;
+  const sitios: [number, number, number][] = esRect(e)
+    ? Array.from({ length: lados * lados }, (_, i) => [x + (w * ((i % lados) + 0.2 + a() * 0.6)) / lados, y + (h * (Math.floor(i / lados) + 0.2 + a() * 0.6)) / lados, Math.max(w, h) * (0.17 + a() * 0.1)])
+    : Array.from({ length: 10 }, (_, i) => {
+        // Dentro de su Radio: el dibujo no engaña con hasta dónde llega.
+        const radio = r * (0.4 + a() * 0.14);
+        const d = (r - radio * 0.72) * Math.sqrt((i + 0.4) / 10);
+        const t = i * 2.4 + tanda * 0.8 + a() * 0.5;
+        return [cx + d * Math.cos(t), cy + d * Math.sin(t), radio];
+      });
   return (
     <G>
-      {elementos
-        .filter((e) => movimientoDe(e) === clase)
-        .map((e, i) => {
-          if (!e.aspecto) return <Path key={i} d={olasDe(e, g)} stroke={DIBUJO.agua.ola} strokeWidth={g * 1.1} strokeOpacity={0.8} strokeLinecap="round" fill="none" />;
-          const s = estiloTerreno(e);
-          const { d, relleno } = detalleDeJutsu(e, g);
-          const color = s.detalle ?? s.borde;
-          return <Path key={i} d={d} fill={relleno ? color : 'none'} fillOpacity={clase === 'humo' ? 0.45 : 0.9} stroke={relleno ? 'none' : color} strokeOpacity={0.8} strokeWidth={g * 1.2} strokeLinecap="round" strokeLinejoin="round" />;
-        })}
+      <Defs>
+        <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={color} stopOpacity={opacidad} />
+          <Stop offset="0.55" stopColor={color} stopOpacity={opacidad * 0.6} />
+          <Stop offset="1" stopColor={color} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      {sitios.map(([px, py, radio], i) => <Circle key={i} cx={px} cy={py} r={radio} fill={`url(#${id})`} />)}
+    </G>
+  );
+}
+
+/** Agua que se mueve: crestas con su sombra y brillos. El viento, solo sus ráfagas. */
+function Olas({ e, g, tanda }: Trozo & { tanda: number }) {
+  const { w, h, r } = medidas(e);
+  const sitios = esparcir(e, Math.min(26, Math.max(3, (w * h) / 20)), tanda + 1);
+  const tamano = (s: number) => Math.max(g * 5, Math.min(1.3, r * 0.22)) * (0.7 + s * 0.7);
+  const olas = (baja: number) => sitios.map(([a, b, s]) => onda(a, b + baja, tamano(s))).join('');
+  const trazo = { fill: 'none', strokeLinecap: 'round' as const };
+  if (e.aspecto === 'viento') return <Path {...trazo} d={olas(0)} stroke={estiloTerreno(e).borde} strokeWidth={g * 1.3} strokeOpacity={0.85} />;
+  const brillos = sitios.filter((_, i) => i % 4 === 0).map(([a, b, s]) => estrella(a, b - tamano(s) * 0.7, g * (3.5 + s * 3), 4, 0.22, 0)).join('');
+  return (
+    <G>
+      <Path {...trazo} d={olas(g * 2.2)} stroke={DIBUJO.agua.oscuro} strokeWidth={g * 2.4} strokeOpacity={0.45} />
+      <Path {...trazo} d={olas(0)} stroke={DIBUJO.agua.ola} strokeWidth={g * 1.7} strokeOpacity={0.95} />
+      <Path d={brillos} fill={DIBUJO.brillo} />
+    </G>
+  );
+}
+
+/** Lenguas de fuego de tres colores y pavesas que suben. */
+function Llamas({ e, g, tanda }: Trozo & { tanda: number }) {
+  const { w, h, r } = medidas(e);
+  const s = Math.max(g * 9, Math.min(1.7, r * 0.4));
+  const sitios = esparcir(e, Math.min(20, Math.max(5, ((esRect(e) ? 1 : 0.8) * w * h) / (s * s * 3.2))), tanda + 1).sort((a, b) => a[1] - b[1]);
+  const lenguas = (k: number) => sitios.map(([a, b, t]) => llama(a, b + s * (1 - k) * 0.55, s * k * (0.65 + t * 0.6))).join('');
+  const pavesas = sitios.filter((_, i) => i % 2 === 0).map(([a, b, t]) => punto(a + s * (t - 0.5) * 1.4, b - s * (1 + t * 0.7), g * (0.8 + t))).join('');
+  return (
+    <G>
+      <Path d={lenguas(1)} fill={FUEGO.fuera} fillOpacity={0.85} />
+      <Path d={lenguas(0.68)} fill={FUEGO.medio} fillOpacity={0.95} />
+      <Path d={lenguas(0.36)} fill={FUEGO.dentro} />
+      <Path d={pavesas} fill={FUEGO.medio} />
+    </G>
+  );
+}
+
+/** Veneno: burbujas que salen, brillan y revientan, con su vapor. */
+function Burbujas({ e, g, tanda }: Trozo & { tanda: number }) {
+  const { w, h, r } = medidas(e);
+  const s = Math.max(g * 3, Math.min(0.75, r * 0.17));
+  const sitios = esparcir(e, Math.min(18, Math.max(4, (w * h) / 9)), tanda + 1);
+  const estilo = estiloTerreno({ aspecto: e.aspecto });
+  return (
+    <G>
+      <Bocanadas e={e} tanda={tanda} color={VENENO.vapor} opacidad={0.45} />
+      <Path d={sitios.map(([a, b, t]) => punto(a, b, s * (0.45 + t))).join('')} fill={VENENO.burbuja} fillOpacity={0.6} stroke={estilo.borde} strokeWidth={g * 1.2} />
+      <Path d={sitios.map(([a, b, t]) => punto(a - s * (0.45 + t) * 0.35, b - s * (0.45 + t) * 0.35, s * (0.45 + t) * 0.24)).join('')} fill={DIBUJO.brillo} />
+    </G>
+  );
+}
+
+/** Una tanda de lo que se mueve de esa manera: `mapa-efectos.tsx` las enciende por turnos. */
+export const TandaDe = memo(function TandaDe({ elementos, clase, g, tanda }: { elementos: Elemento[]; clase: Movimiento; g: number; tanda: number }) {
+  return (
+    <G>
+      {elementos.filter((e) => movimientoDe(e) === clase).map((e, i) => {
+        const s = estiloTerreno({ tipo: e.tipo, aspecto: e.aspecto });
+        switch (clase) {
+          case 'olas':
+            return <Olas key={i} e={e} g={g} tanda={tanda} />;
+          case 'llamas':
+            return <Llamas key={i} e={e} g={g} tanda={tanda} />;
+          case 'veneno':
+            return <Burbujas key={i} e={e} g={g} tanda={tanda} />;
+          case 'humo':
+            return <Bocanadas key={i} e={e} tanda={tanda} color={s.detalle ?? s.relleno} opacidad={e.aspecto === 'humo' ? 0.75 : 0.42} />;
+          case 'rayos':
+            return <Resplandor key={i} d={descargasDe(e, g, tanda)} g={g} color={s.borde ?? DIBUJO.brillo} nucleo={s.detalle ?? DIBUJO.brillo} />;
+        }
+      })}
+    </G>
+  );
+});
+
+/** La luz que late sobre lo electrificado y lo que arde. */
+export const LuzDe = memo(function LuzDe({ elementos, clase }: { elementos: Elemento[]; clase: Movimiento }) {
+  return (
+    <G>
+      {elementos.filter((e) => movimientoDe(e) === clase).map((e, i) => {
+        const { x, y, w, h, cx, cy, r } = medidas(e);
+        const luz = { fill: clase === 'llamas' ? FUEGO.dentro : estiloTerreno({ aspecto: e.aspecto }).borde, fillOpacity: 0.28 };
+        return esRect(e) ? <Rect key={i} x={x} y={y} width={w} height={h} rx={Math.min(0.3, r * 0.3)} {...luz} /> : <Circle key={i} cx={cx} cy={cy} r={r} {...luz} />;
+      })}
     </G>
   );
 });
