@@ -4,9 +4,10 @@ import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from '
 
 import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
-import { apoyoDe, conCupulas, derribable, encimaDe, finalDeRuta, lineasDeCono, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
+import { apoyoDe, conCupulas, derribable, encimaDe, esHilo, esSello, finalDeRuta, lineasDeCono, partesDeArma, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
-import { conVida, Letrero, LuzDe, movimientoDe, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
+import { Herramienta, HILO } from '@/components/dibujos-objetos';
+import { conVida, Letrero, LuzDe, movimientoDe, Noche, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
 import { Efecto, EstadosDeFicha } from '@/components/mapa-efectos';
 import { estiloTerreno, leyendaDeJutsus, skinMapa } from '@/components/mapa-skin';
 import { BotonVerTodo, limitar, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
@@ -66,13 +67,50 @@ function finRecto(a: Punto, b: Punto, largo: number): Punto {
   return { x: a.x + ((b.x - a.x) * largo) / l, y: a.y + ((b.y - a.y) * largo) / l };
 }
 
+/** El hilo metálico: muy fino, acero con su brillo (Ivan, 23-12-2026). */
+function HiloMetalico({ desde, hasta, k }: { desde: Punto; hasta: Punto; k: number }) {
+  const linea = { x1: desde.x, y1: -desde.y, x2: hasta.x, y2: -hasta.y, strokeLinecap: 'round' as const };
+  return (
+    <G>
+      <Line {...linea} stroke={HILO.base} strokeWidth={k * 0.11} />
+      <Line {...linea} stroke={HILO.brillo} strokeWidth={k * 0.05} />
+    </G>
+  );
+}
+
+/** Un arma con lo que lleve atado: «Kunai con Sello explosivo». */
+function Arma({ nombre, ...sitio }: { nombre: string; x: number; y: number; t: number; giro?: number; vuela?: boolean }) {
+  const { arma, lleva } = partesDeArma(nombre);
+  return <Herramienta nombre={arma} sello={lleva.some(esSello)} {...sitio} />;
+}
+
+/** A medio camino, con la punta hacia donde va. Quieta: solo su skin (Ivan, 23-12-2026). */
+function EnElAire({ objeto, desde, hasta, k }: { objeto: string; desde: Punto; hasta: Punto; k: number }) {
+  const q = { x: desde.x + (hasta.x - desde.x) * 0.45, y: desde.y + (hasta.y - desde.y) * 0.45 };
+  return (
+    <G>
+      {partesDeArma(objeto).lleva.some(esHilo) ? <HiloMetalico desde={desde} hasta={q} k={k} /> : null}
+      <Arma nombre={objeto} x={q.x} y={-q.y} t={k * 2.8} giro={(Math.atan2(hasta.x - desde.x, hasta.y - desde.y) * 180) / Math.PI} vuela />
+    </G>
+  );
+}
+
+/** Tetsubishi repartidos por su zona, siempre igual: en espiral, sin salirse. */
+function esparcidos(radio: number, k: number): [number, number, number][] {
+  const cuantos = Math.max(3, Math.min(14, Math.round((radio / (k * 1.1)) ** 2)));
+  return Array.from({ length: cuantos }, (_, i) => {
+    const d = Math.max(0, radio - k * 0.7) * Math.sqrt((i + 0.5) / cuantos);
+    return [d * Math.cos(i * 2.4), d * Math.sin(i * 2.4), (i * 73) % 360];
+  });
+}
+
 /** De abajo arriba: cuevas, agua y suelos; después las sombras y, encima, lo que tiene altura. Las cúpulas, transparentes para ver a quien está dentro. */
 const POR_DEBAJO = ['cueva', 'agua', 'suelo', 'sombra'] as const;
 const EN_EL_SUELO = ['olas', 'llamas', 'veneno', 'rayos'] as const;
 const CLASES = [...EN_EL_SUELO, 'humo'] as const;
 const POR_ENCIMA = ['obstaculo', 'cupula'] as const;
 
-export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: { /** Apuntar una técnica: hasta dónde llega, el Radio de su área y si es un proyectil (sigue recto) y, si son varios, cuántos salen en cono. */ tiro?: { alcance?: number; radio?: number; recta?: boolean; proyectiles?: number }; mapa: MapaPanel; /** Quién te ataca: una línea de cada uno hasta ti. */ atacantes?: string[]; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
+export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: { /** Apuntar una técnica: hasta dónde llega, el Radio de su área y si es un proyectil (sigue recto) y, si son varios, cuántos salen en cono. */ tiro?: { alcance?: number; radio?: number; recta?: boolean; proyectiles?: number; /** Las armas que arroja. */ objetos?: string[] }; mapa: MapaPanel; /** Quién te ataca: una línea de cada uno hasta ti. */ atacantes?: string[]; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
   const [tamano, setTamano] = useState(0);
   /** El trozo del mapa que se ve; null, entero. */
   const [zoom, setZoom] = useState<Vista | null>(null);
@@ -224,10 +262,11 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
           {capa('humo', [velo])}
         </>
       ) : null}
+      {mapa.noche ? <Svg {...lamina}><Noche {...mapa.noche} x={minX} y={Y(maxY)} lado={lado} /></Svg> : null}
       <Svg {...lamina}>
         {(mapa.areas ?? []).map((a, i) => a.hasta ? (
           // Un proyectil: su trayectoria (Ivan, 22-12-2026).
-          <Line key={`a${i}`} x1={a.x} y1={Y(a.y)} x2={a.hasta.x} y2={Y(a.hasta.y)} stroke={skin.area(a.rival).color} strokeWidth={k * 0.25} strokeLinecap="round" />
+          <Line key={`a${i}`} x1={a.x} y1={Y(a.y)} x2={a.hasta.x} y2={Y(a.hasta.y)} stroke={skin.area(a.rival).color} strokeWidth={k * (a.objeto ? 0.12 : 0.25)} strokeOpacity={a.objeto ? 0.55 : 1} strokeLinecap="round" />
         ) : a.puntos ? (
           <Polygon
             key={`a${i}`}
@@ -266,31 +305,38 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
                 />
               ))
           : null}
-        {/* Armas clavadas donde acabaron: un aspa (Ivan, 22-12-2026). */}
-        {(mapa.clavadas ?? []).map((c, i) => (
-          <G key={`c${i}`} stroke={skin.clavada} strokeWidth={k * 0.2} strokeLinecap="round">
-            <Line x1={c.x - k * 0.4} y1={Y(c.y) - k * 0.4} x2={c.x + k * 0.4} y2={Y(c.y) + k * 0.4} />
-            <Line x1={c.x - k * 0.4} y1={Y(c.y) + k * 0.4} x2={c.x + k * 0.4} y2={Y(c.y) - k * 0.4} />
-            <SvgText x={c.x + k * 0.6} y={Y(c.y) - k * 0.5} fontSize={k * 1.2} fill={skin.clavada} strokeWidth={0}>
-              {c.id}
-            </SvgText>
-          </G>
-        ))}
-        {/* Hilo tendido de una trampa: salta al cruzarlo (Ivan, 22-12-2026). */}
+        {/* El arma que va por el aire, con su hilo si es de los tuyos. */}
+        {(mapa.areas ?? []).map((a, i) => (a.hasta && a.objeto ? <EnElAire key={`o${i}`} objeto={a.objeto} desde={a} hasta={a.hasta} k={k} /> : null))}
+        {/* Hilo tendido de una trampa: salta al cruzarlo (Ivan, 22-12-2026). Las estacas dicen de quién es. */}
         {mapa.trampas.map((t, i) =>
-          t.hilo ? <Line key={`h${i}`} x1={t.hilo.desde.x} y1={Y(t.hilo.desde.y)} x2={t.hilo.hasta.x} y2={Y(t.hilo.hasta.y)} stroke={skin.trampa(t.tuya)} strokeWidth={k * 0.12} /> : null,
+          t.hilo ? (
+            <G key={`h${i}`}>
+              <HiloMetalico desde={t.hilo.desde} hasta={t.hilo.hasta} k={k} />
+              {[t.hilo.desde, t.hilo.hasta].map((q, j) => (
+                <Circle key={j} cx={q.x} cy={Y(q.y)} r={k * 0.22} fill={skin.trampa(t.tuya)} stroke={skin.bordeFicha} strokeWidth={k * 0.06} />
+              ))}
+            </G>
+          ) : null,
         )}
         {mapa.trampas.map((t, i) => (
-          <Circle
-            key={`t${i}`}
-            cx={t.x}
-            cy={Y(t.y)}
-            r={t.radio}
-            fill="none"
-            stroke={skin.trampa(t.tuya)}
-            strokeWidth={k * 0.15}
-            strokeDasharray={`${k * 0.5} ${k * 0.35}`}
-          />
+          <G key={`t${i}`}>
+            <Circle cx={t.x} cy={Y(t.y)} r={t.radio} fill="none" stroke={skin.trampa(t.tuya)} strokeWidth={k * 0.15} strokeDasharray={`${k * 0.5} ${k * 0.35}`} />
+            {/tetsubishi/i.test(t.objeto ?? t.nombre) ? (
+              esparcidos(t.radio, k).map(([dx, dy, giro], j) => <Herramienta key={j} nombre="Tetsubishi" x={t.x + dx} y={Y(t.y) + dy} t={k * 1.8} giro={giro} />)
+            ) : (
+              <Herramienta nombre={partesDeArma(t.objeto ?? t.nombre).arma} x={t.x} y={Y(t.y)} t={k * 2.6} giro={20} />
+            )}
+          </G>
+        ))}
+        {/* Armas clavadas donde acabaron, con su número (Ivan, 22-12-2026) y su skin. */}
+        {(mapa.clavadas ?? []).map((c, i) => (
+          <G key={`c${i}`}>
+            {c.hilo ? <HiloMetalico desde={c.hilo} hasta={c} k={k} /> : null}
+            <Arma nombre={c.nombre} x={c.x} y={Y(c.y)} t={k * 3} giro={205} />
+            <Letrero x={c.x + k * 1.1} y={Y(c.y) - k * 0.7} tamano={k * 1.1} color={skin.letra}>
+              {String(c.id)}
+            </Letrero>
+          </G>
         ))}
         {mapa.tu && alcance > 0 ? (
           <Circle
@@ -321,6 +367,9 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
                 strokeDasharray={`${k * 0.4} ${k * 0.3}`}
               />
             ))}
+            {tiro?.recta && tiro.objetos?.length
+              ? lineasDeCono(mapa.tu, destino, tiro.proyectiles ?? 1).map((q, i) => <EnElAire key={`v${i}`} objeto={tiro.objetos![i] ?? tiro.objetos![0]!} desde={mapa.tu!} hasta={finRecto(mapa.tu!, q, tiro.alcance ?? lado)} k={k} />)
+              : null}
             {tiro?.radio ? <Circle cx={destino.x} cy={Y(destino.y)} r={tiro.radio} fill={skin.punteria.color} fillOpacity={skin.punteria.opacidad} stroke={skin.punteria.color} strokeWidth={k * 0.12} /> : null}
             <Circle cx={destino.x} cy={Y(destino.y)} r={k * 0.9} fill="none" stroke={skin.destino} strokeWidth={k * 0.2} />
           </G>
@@ -384,7 +433,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
       {vista.lado < lado ? <BotonVerTodo onPress={() => setZoom(null)} /> : null}
       </View>
       <Text style={[texto.suave, styles.leyenda]}>
-        {mapa.lugar ? `${mapa.lugar} · ` : ''}Cuadrícula de {PASO_REJILLA} m{mapa.sol ? ` · sol al ${mapa.sol}` : ''}
+        {mapa.lugar ? `${mapa.lugar} · ` : ''}Cuadrícula de {PASO_REJILLA} m{mapa.noche ? ' · de noche' : mapa.sol ? ` · sol al ${mapa.sol}` : ''}
         {mapa.trampas.length ? ' · trampas en discontinua' : ''}
         {mapa.areas?.some((a) => !a.hasta && !a.aspecto) ? ' · áreas sombreadas' : ''}
         {Platform.OS === 'web' ? ' · rueda del ratón para ampliar' : ' · pellizca para ampliar'}

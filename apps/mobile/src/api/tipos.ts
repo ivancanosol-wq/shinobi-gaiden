@@ -70,15 +70,18 @@ export interface MapaPanel {
   lugar?: string;
   /** Niebla o humo en todo el campo. */
   velo?: 'niebla' | 'humo';
+  /** De noche: los fuegos que alumbran y cuántos metros llega su luz desde el borde de las llamas. */
+  noche?: { luces: { x: number; y: number; radio?: number; ancho?: number; largo?: number }[]; alcance: number };
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** De algo rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
   posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; estados?: EstadoVisible[] }[];
-  trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
+  trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
   /** Armas arrojadas clavadas donde acabaron, sin dar a nadie. */
-  clavadas?: { id: number; nombre: string; x: number; y: number }[];
+  /** `hilo`: la mano que tiene la otra punta (de los tuyos). */
+  clavadas?: { id: number; nombre: string; x: number; y: number; hilo?: { x: number; y: number } }[];
   /** Técnicas de área sin resolver y zonas (Tentai Kage); puede faltar en datos antiguos. */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
-  areas?: { nombre: string; x: number; y: number; radio: number; rival: boolean; aspecto?: AspectoMapa; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
+  areas?: { nombre: string; x: number; y: number; radio: number; rival: boolean; aspecto?: AspectoMapa; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number }; /** El arma que va por el aire. */ objeto?: string }[];
   /** Dónde estás y cuánto puedes moverte este turno (Velocidad/2 por segundo); motivo si no puedes. */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   /** z: metros sobre el suelo; salto y vuela: para la ruta (motor, combate/ruta.ts). */

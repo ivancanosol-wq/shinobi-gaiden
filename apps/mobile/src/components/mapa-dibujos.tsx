@@ -1,8 +1,8 @@
 import { memo } from 'react';
-import { Circle, Defs, G, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { Circle, Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import type { AspectoMapa, EstadoVisible, MapaPanel } from '@/api/tipos';
-import { DIBUJO, FUEGO, MURO, SUELOS, VENENO, estiloTerreno, sueloDe, type TipoSuelo } from '@/components/mapa-skin';
+import { DIBUJO, FUEGO, MURO, NOCHE, SUELOS, VENENO, estiloTerreno, sueloDe, type TipoSuelo } from '@/components/mapa-skin';
 
 /**
  * Los dibujos del mapa de combate, estilo ilustrado (Ivan, 23-12-2026): hierba, tierra, árboles, rocas,
@@ -624,19 +624,62 @@ function Olas({ e, g, tanda }: Trozo & { tanda: number }) {
   );
 }
 
-/** Lenguas de fuego de tres colores y pavesas que suben. */
+/** Un frente de fuego de `x1` a `x2`: lenguas desiguales que nacen unas de otras y se tuercen, más altas en medio. */
+function frente(x1: number, x2: number, base: number, alto: number, a: () => number): string {
+  const ancho = x2 - x1;
+  const lenguas = Math.max(1, Math.round(ancho / (alto * 0.62)));
+  const paso = ancho / lenguas;
+  let d = `M${n(x1)} ${n(base)}`;
+  let [vx, vy] = [x1, base];
+  for (let i = 0; i < lenguas; i++) {
+    const medio = 1 - Math.abs(((i + 0.5) / lenguas) * 2 - 1);
+    const h = alto * (0.45 + 0.35 * medio + a() * 0.55);
+    const px = x1 + paso * (i + 0.5 + (a() - 0.5) * 0.7);
+    const py = base - h;
+    const [sx, sy] = i === lenguas - 1 ? [x2, base] : [x1 + paso * (i + 1), base - h * (0.12 + a() * 0.25)];
+    const tuerce = (a() - 0.5) * paso * 0.9;
+    d += `C${n(vx - paso * 0.12)} ${n(vy - h * 0.45)} ${n(px + tuerce)} ${n(py + h * 0.5)} ${n(px)} ${n(py)}C${n(px + tuerce * 0.4 + paso * 0.1)} ${n(py + h * 0.45)} ${n(sx + paso * 0.14)} ${n(sy - h * 0.4)} ${n(sx)} ${n(sy)}`;
+    [vx, vy] = [sx, sy];
+  }
+  return `${d}Q${n((x1 + x2) / 2)} ${n(base + alto * 0.4)} ${n(x1)} ${n(base)}z`;
+}
+
+/** Fuego: un lecho al rojo, más claro en medio, y encima hogueras sueltas de lenguas que se tapan unas a otras, con pavesas. */
 function Llamas({ e, g, tanda }: Trozo & { tanda: number }) {
-  const { w, h, r } = medidas(e);
-  const s = Math.max(g * 9, Math.min(1.7, r * 0.4));
-  const sitios = esparcir(e, Math.min(20, Math.max(5, ((esRect(e) ? 1 : 0.8) * w * h) / (s * s * 3.2))), tanda + 1).sort((a, b) => a[1] - b[1]);
-  const lenguas = (k: number) => sitios.map(([a, b, t]) => llama(a, b + s * (1 - k) * 0.55, s * k * (0.65 + t * 0.6))).join('');
-  const pavesas = sitios.filter((_, i) => i % 2 === 0).map(([a, b, t]) => punto(a + s * (t - 0.5) * 1.4, b - s * (1 + t * 0.7), g * (0.8 + t))).join('');
+  const { x, y, w, h, cx, cy, r } = medidas(e);
+  const a = azar(cx, cy, w, tanda * 19 + 5);
+  const recto = esRect(e);
+  const alto = Math.max(g * 13, Math.min(3.4, Math.min(w, h) * 0.42));
+  const id = `fuego-${n(cx)}-${n(cy)}-${n(w)}-${tanda}`.replace(/[^\w-]/g, '_');
+  const hogueras = esparcir(e, Math.min(22, Math.max(4, (w * h) / (alto * (recto ? Math.min(alto, h * 2) : alto) * 0.8))), tanda + 1)
+    .sort((p, q) => p[1] - q[1])
+    .map(([px, py, t]) => {
+      // Las de arriba, más bajas: que el fuego no parezca llegar más allá de su zona.
+      const cabe = recto ? 1 : 0.6 + 0.4 * Math.min(1, (py - (cy - r)) / alto);
+      const suyo = alto * (0.6 + t * 0.7) * cabe;
+      const base = Math.min(py + suyo * 0.35, recto ? y + h : cy + r * 0.93);
+      // Ni por los lados.
+      const hueco = recto ? Math.min(px - x, x + w - px) : Math.sqrt(Math.max(0, r * r - (base - cy) ** 2)) - Math.abs(px - cx);
+      const medio = Math.max(suyo * 0.25, Math.min(suyo * (0.55 + a() * 0.35), hueco));
+      return { fuera: frente(px - medio, px + medio, base, suyo, a), dentro: frente(px - medio * 0.55, px + medio * 0.55, base, suyo * 0.55, a) };
+    });
+  const pavesas = esparcir(e, Math.min(16, Math.max(4, (w * h) / 10)), tanda + 1);
+  const paradas = (puntos: [number, string, number][]) => puntos.map(([o, color, opacidad]) => <Stop key={o} offset={o} stopColor={color} stopOpacity={opacidad} />);
   return (
     <G>
-      <Path d={lenguas(1)} fill={FUEGO.fuera} fillOpacity={0.85} />
-      <Path d={lenguas(0.68)} fill={FUEGO.medio} fillOpacity={0.95} />
-      <Path d={lenguas(0.36)} fill={FUEGO.dentro} />
-      <Path d={pavesas} fill={FUEGO.medio} />
+      <Defs>
+        <RadialGradient id={`${id}-l`} cx="50%" cy="54%" r="52%">{paradas([[0, FUEGO.dentro, 0.95], [0.4, FUEGO.medio, 0.9], [0.75, FUEGO.fuera, 0.8], [1, FUEGO.punta, 0.15]])}</RadialGradient>
+        <LinearGradient id={`${id}-f`} x1="0" y1="0" x2="0" y2="1">{paradas([[0, FUEGO.punta, 0.75], [0.35, FUEGO.fuera, 0.9], [0.7, FUEGO.medio, 0.7], [1, FUEGO.medio, 0]])}</LinearGradient>
+        <LinearGradient id={`${id}-d`} x1="0" y1="0" x2="0" y2="1">{paradas([[0, FUEGO.medio, 0.7], [0.45, FUEGO.dentro, 0.95], [0.75, FUEGO.blanco, 0.7], [1, FUEGO.dentro, 0]])}</LinearGradient>
+      </Defs>
+      {recto ? <Rect x={x} y={y} width={w} height={h} fill={`url(#${id}-l)`} /> : <Path d={mancha(cx, cy, r, 16, 0.14, a)} fill={`url(#${id}-l)`} />}
+      {hogueras.map((f, i) => (
+        <G key={i}>
+          <Path d={f.fuera} fill={`url(#${id}-f)`} />
+          <Path d={f.dentro} fill={`url(#${id}-d)`} />
+        </G>
+      ))}
+      <Path d={pavesas.map(([px, py, t]) => punto(px, py - alto * (0.4 + t * 0.6), g * (0.5 + t * 0.7))).join('')} fill={FUEGO.dentro} />
     </G>
   );
 }
@@ -688,6 +731,32 @@ export const LuzDe = memo(function LuzDe({ elementos, clase }: { elementos: Elem
         const luz = { fill: clase === 'llamas' ? FUEGO.dentro : estiloTerreno({ aspecto: e.aspecto }).borde, fillOpacity: 0.28 };
         return esRect(e) ? <Rect key={i} x={x} y={y} width={w} height={h} rx={Math.min(0.3, r * 0.3)} {...luz} /> : <Circle key={i} cx={cx} cy={cy} r={r} {...luz} />;
       })}
+    </G>
+  );
+});
+
+/** La noche sobre el mapa, con un claro cálido alrededor de cada fuego hasta donde llega su luz (Ivan, 23-12-2026). */
+export const Noche = memo(function Noche({ luces, alcance, x, y, lado }: NonNullable<MapaPanel['noche']> & Vista) {
+  const claros = luces.map((l) => {
+    const [rx, ry] = [(l.ancho !== undefined ? l.ancho / 2 : (l.radio ?? 0.5)) + alcance, (l.largo !== undefined ? l.largo / 2 : (l.radio ?? 0.5)) + alcance];
+    return { cx: l.x, cy: -l.y, rx, ry };
+  });
+  const id = `noche-${luces.length}-${n(x)}-${n(y)}-${n(lado)}`.replace(/[^\w-]/g, '_');
+  const degradado = (nombre: string, color: string, puntos: [number, number][]) => (
+    <RadialGradient id={`${id}-${nombre}`} cx="50%" cy="50%" r="50%">{puntos.map(([o, opacidad]) => <Stop key={o} offset={o} stopColor={color} stopOpacity={opacidad} />)}</RadialGradient>
+  );
+  return (
+    <G>
+      <Defs>
+        {degradado('claro', '#000000', [[0, 1], [0.6, 0.9], [0.92, 0.55], [1, 0]])}
+        {degradado('calor', NOCHE.luz, [[0, 0.3], [0.6, 0.16], [1, 0]])}
+        <Mask id={`${id}-m`} maskUnits="userSpaceOnUse" x={x} y={y} width={lado} height={lado}>
+          <Rect x={x} y={y} width={lado} height={lado} fill="#FFFFFF" />
+          {claros.map((c, i) => <Ellipse key={i} {...c} fill={`url(#${id}-claro)`} />)}
+        </Mask>
+      </Defs>
+      <Rect x={x} y={y} width={lado} height={lado} fill={NOCHE.cielo} fillOpacity={NOCHE.opacidad} mask={`url(#${id}-m)`} />
+      {claros.map((c, i) => <Ellipse key={i} {...c} fill={`url(#${id}-calor)`} />)}
     </G>
   );
 });

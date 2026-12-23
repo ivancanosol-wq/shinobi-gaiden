@@ -100,7 +100,9 @@ export const MURO: Partial<Record<AspectoMapa, Bloque>> = {
 };
 
 /** Lo que se mueve: las lenguas de fuego, y las burbujas y el vapor del veneno. */
-export const FUEGO = { fuera: '#D8400E', medio: '#FF9422', dentro: '#FFE68A' };
+export const FUEGO = { punta: '#A81E08', fuera: '#E2440C', medio: '#FF8A1C', dentro: '#FFCB45', blanco: '#FFF3C0' };
+/** De noche: lo que oscurece el mapa y el calor de los fuegos. */
+export const NOCHE = { cielo: '#0F1838', opacidad: 0.62, luz: '#FF9A3C' };
 export const VENENO = { burbuja: '#CBE86B', vapor: '#8FC23A' };
 
 /** Lo que ponen los jutsus, según de qué está hecho, y cómo se llama en la leyenda. */
@@ -119,7 +121,7 @@ const JUTSUS: Record<AspectoMapa, Estilo & { nombre: string }> = {
   baba: { nombre: 'baba', relleno: '#A9C24A', opacidad: 0.45, borde: '#6B7F22', grosor: 0.12 },
   serpientes: { nombre: 'serpientes', relleno: '#5F7F4E', opacidad: 0.9, borde: '#2F4526', grosor: 0.15 },
   agua: { nombre: 'agua', relleno: '#5B9DBE', opacidad: 0.9, borde: '#2F6B8C', grosor: 0.12, detalle: '#D6EDF5' },
-  fuego: { nombre: 'fuego', relleno: '#8E2F0C', opacidad: 0.5, borde: '#B8330A', grosor: 0.18, rayas: [0.5, 0.25], detalle: '#FF9A1F' },
+  fuego: { nombre: 'fuego', relleno: '#4A1C0C', opacidad: 0.62, borde: '#7A2A0C', grosor: 0.12, detalle: '#FF9A1F' },
   lodo: { nombre: 'lodo', relleno: '#6B4E2C', opacidad: 0.85, borde: '#3B2A16', grosor: 0.12 },
   aceite: { nombre: 'aceite', relleno: '#3A3320', opacidad: 0.6, borde: '#8A6C1A', grosor: 0.12, detalle: '#E2C35A' },
   arena: { nombre: 'arena', relleno: '#E0C077', opacidad: 0.75, borde: '#9C7B32', grosor: 0.12 },

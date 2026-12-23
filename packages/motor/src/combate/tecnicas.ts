@@ -35,6 +35,7 @@ import { hacerseGoma } from "./goma.js";
 import { contraataque, ponerManta, prepararContraataques, quitarEfecto, resolverAtaque } from "./ataque.js";
 import { ID_BLOQUEO, ID_ESQUIVA, ID_POSTURA, type Combate, type Nube, type Participante, type TecnicaLanzada, type Visibilidad } from "./base.js";
 import { UMBRAL, quitarTorpeza } from "./comparativas.js";
+import { descubrirHilo } from "./herramientas.js";
 import { MANIOBRAS } from "./entablar.js";
 import { ajustarEscena, aplicarEscena, darBonos, hinoiri, resistenciaDe, usarRecursos } from "./medidores.js";
 import { DURACION_BONO, aplicarModos, atributosEnCombate, aumentoDeMantenida, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, partesDeMejora, potencialEsquiva, resistenciaBloqueo, sumarBonos, valorDe } from "./preparar.js";
@@ -292,6 +293,7 @@ export function registrarTecnica(
     ...ponerManta(p, t),
     ...hinoiri(opciones.combate, p),
     ...(t.id === CENIZA && (p.pos || t.variante) ? crearCeniza(opciones.combate, p, t) : nubeDeTecnica(opciones.combate, p, t, !!opciones.porTurno)),
+    ...descubrirHilo(opciones.combate, p, t),
     ...crearClones(p, t),
     ...lanzarSueltasNPC(opciones.combate, p, t, opciones.aliados),
     ...apuntarKorin(opciones.combate, p, t),
