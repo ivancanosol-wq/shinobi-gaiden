@@ -58,6 +58,7 @@ import { motivoHuracan } from "./clima.js";
 import { derribarAlPasar, terrenoDe, velocidadDeGigante } from "./gigante.js";
 import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
 import { SUIRO, esferaEn } from "./agua.js";
+import { medidaDelAgua, motivoSumergirse } from "./fuentes.js";
 import { columnaBajoVuelo, deAhoraDe, rompible, type Aspecto } from "./terreno.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
@@ -419,7 +420,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     const sitio = [
       ...cupulasDe(c, p.pos).map((e) => `dentro de ${e.nombre}`),
       (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p.pos!, e)) ? "en la cueva" : "",
-      esferaEn(c, p.pos) ? `sumergido en la ${esferaEn(c, p.pos)!.nombre.replace(/^E/, "e")}` : enAgua(c, p.pos) ? (p.sumergido ? "sumergido" : "sobre el agua") : "",
+      esferaEn(c, p.pos) ? `sumergido en la ${esferaEn(c, p.pos)!.nombre.replace(/^E/, "e")}` : enAgua(c, p.pos) ? `${p.sumergido ? "sumergido" : "sobre el agua"}${medidaDelAgua(c, p.pos)}` : "",
       sombra ? `en ${sombra}` : "",
       fraseApoyo(c, p.pos),
       enVuelo(p) ? "volando" : "",
@@ -527,7 +528,8 @@ export function mover(
     return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2): en ${seg} s llega a ${max} m, no a ${redondo(metros)}${comoVa(ruta)}.` };
   }
   const queda = finalDeRuta(elementos, ruta);
-  if (datos.sumergirse && !enAgua(c, queda)) return { motivo: `Ahí no hay agua: ${p.nombre} no se puede sumergir.` };
+  const poca = datos.sumergirse ? motivoSumergirse(c, p, queda) : null;
+  if (poca) return { motivo: poca };
   // Una cúpula cierra por todos lados: solo pasa quien la hizo. La que se echa sobre un rival acaba de cerrarse al terminar el turno.
   const cierra = cupulasDe(c, p.pos).find((e) => e.jutsu?.de !== p.nombre && !(e.jutsu?.encierra && e.jutsu.turno === c.turno) && [...ruta.puntos, queda].some((q) => !enCupula(e, q)));
   if (cierra) return { motivo: `${p.nombre} está dentro de ${cierra.nombre}: para salir tiene que romperla (objetivo «${cierra.nombre}», le quedan ${cierra.jutsu?.resistencia} de Resistencia).` };

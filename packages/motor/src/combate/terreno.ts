@@ -32,6 +32,7 @@ import { buscarParticipante, dañoSi, delBandoPJ, normal, valorDe } from "./prep
 import { elementoLanzada } from "./resistencias.js";
 import { apoyoDe, asentar, enCupula, encimaDe, type Punto } from "./ruta.js";
 import { esEmbestida } from "./sapos-serpientes.js";
+import { dejaFuente, verterAgua } from "./fuentes.js";
 import { enVuelo } from "./vuelo.js";
 import { formulaDe, rocosoDe } from "./tecnicas.js";
 
@@ -213,7 +214,7 @@ function colocar(c: Combate, p: Participante, d: DatosMuro, ancho: number, hacia
 }
 
 /** De cara al ataque que le viene o, si no hay ninguno, a donde mira. */
-const haciaDonde = (c: Combate, p: Participante): Punto => {
+export const haciaDonde = (c: Combate, p: Participante): Punto => {
   const viene = (c.pendientes ?? []).map((x) => ({ x, a: buscarParticipante(c, x.atacante) })).find(({ x, a }) => a?.pos && delBandoPJ(c, a) !== delBandoPJ(c, p) && !x.resueltoContra.includes(p.nombre));
   const desde = viene && (viene.x.tecnica.tiro?.desde ?? viene.a!.pos!);
   if (desde && distanciaPlana(desde, p.pos!) > 0.1) return { x: desde.x, y: desde.y };
@@ -670,7 +671,7 @@ function aguaDelSuikosen(c: Combate, p: Participante): string[] {
   if (!k || !p.pos || !c.mapa) return [];
   const turnos = c.turno - k.desde;
   const sigue = p.mantenidas.some((m) => m.id === SUIKOSEN);
-  const nombre = `${k.lago ? "Lago" : "Fuente"} de ${p.nombre}`;
+  const nombre = `Lago de ${p.nombre}`;
   const e = c.mapa.elementos.find((x) => x.jutsu?.id === LAGO && x.jutsu.de === p.nombre && x.nombre === nombre);
   const poner = (radio: number) => {
     if (e) e.radio = Math.max(e.radio ?? 0, radio);
@@ -683,7 +684,6 @@ function aguaDelSuikosen(c: Combate, p: Participante): string[] {
     return [`El lago de ${p.nombre} cubre ya ${radio} m a su alrededor.`];
   }
   delete p.chorro;
-  if (e || (!k.lago && turnos < 2)) return [];
-  poner(RADIO_FUENTE);
-  return [`El agua de ${p.nombre} deja una fuente en (${redondo(p.pos.x)}, ${redondo(p.pos.y)}).`];
+  if (e || (!k.lago && !dejaFuente(p, turnos))) return [];
+  return verterAgua(c, p, p.pos, RADIO_FUENTE).map((x) => `${x}.`);
 }

@@ -2,6 +2,7 @@
 import { DECAIMIENTO, PANICO, PETRIFICADO, cuerpoAjenoAlFinal } from "./cuerpo-ajeno.js";
 import { CONCIENCIA, alVolverEnSi, cargasDeConciencia } from "./confusion.js";
 import { salirDelSello, seresAlFinal } from "./seres.js";
+import { aguaAlFinal } from "./fuentes.js";
 import { enLasLlamas, terrenoAlFinal } from "./terreno.js";
 import { climaAlFinal } from "./clima.js";
 import { avisoDeTenrou } from "./clanes-npc.js";
@@ -237,7 +238,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
   }
   avisos.push(...climaAlFinal(c));
-  avisos.push(...terrenoAlFinal(c));
+  avisos.push(...terrenoAlFinal(c), ...aguaAlFinal(c));
   avisos.push(...seresAlFinal(c));
   avisos.push(...retirarInvocaciones(c));
   avisos.push(...salirDelSello(c));
