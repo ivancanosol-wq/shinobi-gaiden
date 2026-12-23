@@ -70,16 +70,16 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 ### Rama 3
 
 - **Suiton: Bakusui Shōha** (Suiton · Nivel cero · 20 de Chakra · HOSH003R)
-  - El usuario escupe una gran ola de agua que avanza en línea recta y lo barre todo. Los enemigos atrapados que no la resistan son arrastrados hasta el final del alcance del jutsu. Además deja varias fuentes de agua en el terreno, según el Control de Chakra del usuario. Con 10 fuentes de agua en el campo, de este o de otros jutsus, el terreno cuenta como completamente inundado, con todas las ventajas del combate acuático.
+  - El usuario escupe una gran ola de agua que avanza en línea recta y lo barre todo. Los enemigos atrapados que no la resistan son arrastrados hasta el final del alcance del jutsu. Además deja varias fuentes de agua en el terreno, según el Control de Chakra del usuario. Cada fuente es 1 metro de radio de agua, y las que se tocan se juntan y suman. Donde el agua, de este o de otros jutsus, llega a 10 metros de radio, el terreno cuenta como completamente inundado, con todas las ventajas del combate acuático.
   - **Efecto:** [MCCKx1] de Fuentes de Agua - [MCCKx5] de Rango
 
 **Especialidades**
 
 - **Gekiryū Suiiki** (Especialidad · Nivel 2 · 25 de Chakra · HOSH301E)
-  - El Bakusui Shōha deja el doble de fuentes de agua en el terreno y además hace daño directo. Sigue empujando a los enemigos atrapados hasta el final del rango. Las fuentes creadas así cuentan para las 10 que hacen que el entorno esté completamente inundado.
+  - El Bakusui Shōha deja el doble de fuentes de agua en el terreno y además hace daño directo. Sigue empujando a los enemigos atrapados hasta el final del rango. El agua creada así cuenta para los 10 metros de radio con los que el terreno está completamente inundado.
   - **Efecto:** [CCKx1] de Daño
 - **Suiatsu No Ori** (Especialidad · Nivel 1 · 30 de Chakra | 20 de Chakra por Turno · HOSH302E)
-  - Con el terreno completamente cubierto de agua, el usuario puede generar una esfera móvil de agua que lo rodea, con él en el centro. Se desplaza con él, tiene el mismo rango que el Suiton: Bakusui Shōha, y todo lo que hay dentro cuenta como sumergido: el usuario tiene todas las ventajas del combate acuático sea cual sea la superficie. Además, si no hay ninguna fuente de agua en el terreno, puede crear una desde su boca al ejecutar cualquier jutsu Suiton que la necesite.
+  - Con el terreno completamente cubierto de agua (10 metros de radio), el usuario puede generar una esfera móvil de agua que lo rodea, con él en el centro. Se desplaza con él, tiene el mismo rango que el Suiton: Bakusui Shōha, y todo lo que hay dentro cuenta como sumergido: el usuario tiene todas las ventajas del combate acuático sea cual sea la superficie. Además, si no hay ninguna fuente de agua en el terreno, puede crear una desde su boca al ejecutar cualquier jutsu Suiton que la necesite.
 - **Samekage No Kengen** (Especialidad · Nivel 1 · 15 de Chakra · HOSH303E)
   - Pagando un pequeño coste adicional de chakra, cualquier jutsu Suiton del usuario toma forma de tiburón. Los jutsus así imbuidos ganan el efecto Presión aunque no lo tuvieran, y esa Presión añade un Sangrado leve a los enemigos alcanzados. De forma pasiva, se aplica automáticamente al Suiton: Goshokizame y al Samehada No Hifu.
   - **Efecto:** [MCCKx1] de Sangrado por Presión

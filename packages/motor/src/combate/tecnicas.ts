@@ -6,6 +6,7 @@ import { crearSeres, motivoSoloArbol } from "./seres.js";
 import { aliadosDeTecnica, avisoDeTenrou, cederEnergia, lanzarDeClanNPC, resucitarConTensei } from "./clanes-npc.js";
 import { cambiarTerreno } from "./terreno.js";
 import { ESFERA, crearEsfera } from "./agua.js";
+import { dejarAgua } from "./fuentes.js";
 import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
 import { CENIZA, HONO, crearCeniza, prestarCeniza, vientoYCeniza } from "./ceniza.js";
 import { DOKA, aplicarMaterial, evadirComoPapel, esOrdenDelTerreno, turnoDelTerreno } from "./materiales.js";
@@ -320,6 +321,7 @@ export function registrarTecnica(
     ...echarAVolar(p, t, !!opciones.porTurno, opciones.aliados),
     ...hacerseGigante(p, t, !!opciones.porTurno, opciones.aliados),
     ...cambiarTerreno(opciones.combate, p, t, !!opciones.porTurno, con, aliados),
+    ...dejarAgua(opciones.combate, p, t, !!opciones.porTurno),
     ...crearEsfera(opciones.combate, p, t, !!opciones.porTurno),
   ];
   p.ultima = t;

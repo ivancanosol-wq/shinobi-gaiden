@@ -3,10 +3,13 @@ import {
   anotarDeclaracion,
   caerBajoControl,
   desactivarMantenida,
+  estaInundado,
   empezarCombate,
   estaInconsciente,
   finDeTurno,
   liberar,
+  motivoAgua,
+  motivoGigante,
   motivoNoAtaca,
   motivoSuiro,
   mover,
@@ -17,6 +20,7 @@ import {
   registrarTecnica,
   resistir,
   resolverAtaque,
+  tamanoDelAgua,
   trasDesactivar,
   usoDeTecnica,
   type Participante,
@@ -64,7 +68,7 @@ describe('Suiatsu No Ori (HOSH302E)', () => {
   it('rodea a quien la lanza, va con él y lo de dentro cuenta como sumergido', async () => {
     const { c, k, r, lanza } = preparar(false);
     const { notas } = await lanza(k, 'HOSH302E');
-    expect(notas.join(' ')).toMatch(/15 m de radio.*sumergido: Kisa, Ren\./);
+    expect(notas.join(' ')).toMatch(/15 m de radio.*sumergido: Kisa, Ren$/);
     expect(burbujas(c)).toEqual([expect.objectContaining({ x: 0, y: 0, radio: 15, aspecto: 'agua', rival: false })]);
     expect(panelCombate(c).mapa!.posiciones.map((p) => !!p.sumergido)).toEqual([true, true, false]);
     // No es un obstáculo: no está entre los elementos.
@@ -178,5 +182,81 @@ describe('Suirō (SUIT301E)', () => {
     finDeTurno(c);
     expect(k.mantenidas).toEqual([]);
     expect(k.chakra).toBe(antes);
+  });
+});
+
+describe('Agua por tamaño (Ivan, 23-12-2026)', () => {
+  const agua = (c: ReturnType<typeof preparar>['c']) => c.mapa!.elementos.filter((e) => e.tipo === 'agua');
+
+  it('Bakusui Shōha deja [MCCKx1] m, se suman y con 10 permite la esfera', async () => {
+    const { c, k, lanza } = preparar(false);
+    expect(motivoAgua(c, k, 'HOSH302E')).toMatch(/10 m de radio.*no está en el agua/);
+    await lanza(k, 'HOSH003R');
+    expect(tamanoDelAgua(c, k.pos)).toBe(3);
+    expect(motivoAgua(c, k, 'HOSH302E')).toMatch(/la suya mide 3\./);
+    await lanza(k, 'HOSH301E'); // Gekiryū Suiiki: el doble
+    expect([tamanoDelAgua(c, k.pos), estaInundado(c, k.pos)]).toEqual([9, false]);
+    const { notas } = await lanza(k, 'HOSH003R');
+    expect(notas.join(' ')).toMatch(/Agua de Kisa: 12 m de radio.*inundado/);
+    expect(agua(c)).toHaveLength(1);
+    expect(motivoAgua(c, k, 'HOSH302E')).toBeNull();
+  });
+
+  it('un lago del escenario vale por su tamaño y el agua que lo toca suma', async () => {
+    const { c, k, lanza } = preparar(); // 8 m
+    expect(motivoAgua(c, k, 'HOSH302E')).toMatch(/mide 8\./);
+    await lanza(k, 'HOSH003R');
+    expect(tamanoDelAgua(c, k.pos)).toBe(11);
+    expect(motivoAgua(c, k, 'HOSH302E')).toBeNull();
+    k.pos = { x: 60, y: 60 };
+    expect(motivoAgua(c, k, 'HOSH302E')).toMatch(/no está en el agua/);
+  });
+
+  it('el Suiryūdan pide agua natural o 5 m; el Tate Eboshi, 5 m', async () => {
+    const { c, k, lanza } = preparar(false);
+    const eboshi = () => motivoGigante(c, k, { id: 'HOZU201E', nombre: 'Tate Eboshi', naturaleza: 'Suiton' });
+    expect(motivoAgua(c, k, 'TERU002R')).toMatch(/no la hay/);
+    await lanza(k, 'HOSH003R');
+    expect(motivoAgua(c, k, 'TERU002R')).toMatch(/la mayor mide 3/);
+    expect(eboshi()).toMatch(/un agua de 5 m/);
+    await lanza(k, 'HOSH003R');
+    expect(motivoAgua(c, k, 'TERU002R')).toBeNull();
+    expect(eboshi()).toBeNull();
+    c.mapa!.elementos = [{ nombre: 'Arroyo', tipo: 'agua', x: 0, y: 10, ancho: 6, largo: 2 }];
+    expect(motivoAgua(c, k, 'TERU002R')).toBeNull();
+    k.pos = { x: 0, y: -20 };
+    expect(motivoAgua(c, k, 'TERU002R')).toMatch(/no la hay/);
+  });
+
+  it('Suigen Kyōka deja 1 m con cada Suiton: al lanzarlo o al dejar de mantenerlo', async () => {
+    const { c, k, lanza } = preparar(false);
+    k.especialidades = ['SUIT201E'];
+    registrarTecnica(k, { id: 'KIRSUI', nombre: 'Suiton: Mizukagami', naturaleza: 'Suiton', nivel: 3, efectos: [] }, { combate: c });
+    expect(tamanoDelAgua(c, k.pos)).toBe(1);
+    await lanza(k, 'SUIT003R');
+    expect(tamanoDelAgua(c, k.pos)).toBe(1);
+    desactivarMantenida(k, 'SUIT003R');
+    finDeTurno(c);
+    expect(tamanoDelAgua(c, k.pos)).toBe(2);
+    await lanza(k, 'SUIT002R'); // necesita agua: no deja otra
+    expect(tamanoDelAgua(c, k.pos)).toBe(2);
+  });
+
+  it('en un charco no se sumerge nadie, salvo con Suichū Kakure', async () => {
+    const { c, k, lanza } = preparar(false);
+    await lanza(k, 'HOSH003R');
+    const baja = () => mover(c, 'Kisa', { punto: { x: 0, y: 0.5 }, segundos: 1, sumergirse: true });
+    expect(baja()).toMatchObject({ motivo: expect.stringMatching(/poco profunda.*3 m/) });
+    k.especialidades = ['SUIT103E'];
+    expect(baja()).not.toHaveProperty('motivo');
+  });
+
+  it('con Suiatsu No Ori y sin agua en el terreno, el Suirō crea la suya', async () => {
+    const { c, k, lanza } = preparar(false);
+    expect(motivoAgua(c, k, 'SUIT301E')).toMatch(/fuente de agua/);
+    k.especialidades = ['HOSH302E'];
+    expect(motivoAgua(c, k, 'SUIT301E')).toBeNull();
+    await lanza(k, 'SUIT301E');
+    expect(tamanoDelAgua(c, k.pos)).toBe(1);
   });
 });

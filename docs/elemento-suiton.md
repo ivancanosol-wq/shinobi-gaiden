@@ -45,7 +45,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 **Especialidades**
 
 - **Suigen Kyōka** (Especialidad · Nivel cero · Sin coste indicado · SUIT201E)
-  - Todo jutsu Suiton del usuario que no requiera una fuente de agua crea una al terminar (un charco o un resto de agua a baja presión), que permanece en el campo. Con cinco fuentes hay agua suficiente para la ola frontal del Kaihō Suishō No Jutsu. Con diez, el campo cuenta como completamente cubierto de agua para cualquier técnica que lo requiera.
+  - Todo jutsu Suiton del usuario que no requiera una fuente de agua crea una al terminar (un charco o un resto de agua a baja presión), que permanece en el campo. Cada fuente es 1 metro de radio de agua, y las que se tocan se juntan y suman. Con 5 metros de radio hay agua suficiente para la ola frontal del Kaihō Suishō No Jutsu. Con 10, el campo cuenta como completamente cubierto de agua para cualquier técnica que lo requiera.
 - **Suichū Suioku** (Especialidad · Nivel cero · Sin coste indicado · SUIT202E)
   - El Kaihō Suishō No Jutsu del usuario aplica siempre más metros de empuje que su versión base. Con el campo completamente cubierto de agua, puede dirigir el empuje también hacia abajo en diagonal: empuja al enemigo hacia atrás y a la vez lo hunde. La distancia horizontal es la del jutsu original; la distancia hacia abajo depende solo de esta especialidad. El usuario decide cómo repartir la mejora de empuje: toda hacia atrás, toda hacia abajo o dividida.
   - **Efecto:** [MDESx1] de Empuje por Presión

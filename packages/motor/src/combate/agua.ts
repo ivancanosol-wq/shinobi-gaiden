@@ -48,7 +48,7 @@ export function crearEsfera(c: Combate | undefined, p: Participante, t: TecnicaL
   if (!c) return [];
   const avisos = c.participantes.flatMap((q) => ajustarEscena(c, q));
   const dentro = c.participantes.filter((q) => q !== p && q.pos && !q.escapado && esferaEn(c, q.pos)).map((q) => q.nombre);
-  return [`${t.nombre}: esfera de agua de ${p.esfera} m de radio que se mueve con ${p.nombre} mientras la mantenga. Quien está dentro cuenta como sumergido: ${[p.nombre, ...dentro].join(", ")}. Exige el terreno cubierto de agua (10 fuentes)`, ...avisos];
+  return [`${t.nombre}: esfera de agua de ${p.esfera} m de radio que se mueve con ${p.nombre} mientras la mantenga. Quien está dentro cuenta como sumergido: ${[p.nombre, ...dentro].join(", ")}`, ...avisos];
 }
 
 // ---- Suirō ----
