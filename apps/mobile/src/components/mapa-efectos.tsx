@@ -13,11 +13,11 @@ import { ESTADOS } from '@/components/mapa-skin';
  * dibujadas (posición y opacidad), así que no se vuelve a pintar el mapa. Quien tenga quitadas las
  * animaciones en el móvil lo ve quieto.
  */
-type Curva = 'suave' | 'llama' | 'burbuja' | 'rayo';
+type Curva = 'suave' | 'burbuja' | 'rayo';
 /** Cada efecto son varias tandas de dibujo que se turnan: cuánto dura la vuelta, cuántas, hacia dónde derivan (en puntos) y cómo se encienden. */
 const RITMOS: Record<Movimiento, { ms: number; tandas: number; dx: number; dy: number; curva: Curva; luz?: true }> = {
   olas: { ms: 6500, tandas: 3, dx: 12, dy: 2, curva: 'suave' },
-  llamas: { ms: 1300, tandas: 3, dx: 0, dy: -7, curva: 'llama', luz: true },
+  llamas: { ms: 1500, tandas: 3, dx: 0, dy: -8, curva: 'suave', luz: true },
   veneno: { ms: 4200, tandas: 3, dx: 0, dy: -5, curva: 'burbuja' },
   humo: { ms: 9000, tandas: 3, dx: 16, dy: -5, curva: 'suave' },
   // Menos de 2 fogonazos por segundo, para no molestar a la vista.
@@ -45,11 +45,9 @@ function Tanda({ i, clase, v, quieto, children }: { i: number; clase: Movimiento
     const opacity =
       curva === 'suave'
         ? Math.sin(Math.PI * f) ** 2 // Entre todas suman siempre lo mismo: no parpadea.
-        : curva === 'llama'
-          ? interpolate(f, [0, 0.2, 0.5, 0.85, 1], [0, 1, 0.9, 0, 0])
-          : curva === 'burbuja'
-            ? interpolate(f, [0, 0.25, 0.6, 0.66, 1], [0, 0.9, 1, 0, 0])
-            : interpolate(f * tandas, [0, 0.08, 0.22, 0.34, 0.6, 1.25, tandas], [0, 1, 0.55, 1, 0.8, 0, 0]);
+        : curva === 'burbuja'
+          ? interpolate(f, [0, 0.25, 0.6, 0.66, 1], [0, 0.9, 1, 0, 0])
+          : interpolate(f * tandas, [0, 0.08, 0.22, 0.34, 0.6, 1.25, tandas], [0, 1, 0.55, 1, 0.8, 0, 0]);
     return { opacity, transform: [{ translateX: dx * (f - 0.5) }, { translateY: dy * (f - 0.5) }] };
   });
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, estilo]}>{children}</Animated.View>;

@@ -213,7 +213,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
 export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { clave: string; mapa: MapaPanel; /** Al defenderse, de quién viene el ataque. */ atacante?: string; lanza: LanzaPlan; onApuntar: (hacia: Punto) => void }) {
   const { paleta, texto } = useTema();
   const [hacia, setHacia] = useState<Punto | null>(lanza.hacia ?? null);
-  const { forma, proyectiles, error } = useForma(clave, lanza);
+  const { forma, herramientas, proyectiles, error } = useForma(clave, lanza);
   if (!forma || !mapa.tu) return error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{error.message}</Text> : <ActivityIndicator color={paleta.acento} />;
   const tu = mapa.tu;
   /** Tocando un árbol o una roca, a lo alto. */
@@ -236,7 +236,7 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
       </Text>
       <MapaCombate
         mapa={mapa}
-        tiro={{ alcance: forma.alcance, radio: forma.radio, recta: forma.recta, proyectiles }}
+        tiro={{ alcance: forma.alcance, radio: forma.radio, recta: forma.recta, proyectiles, objetos: lanza.objetos?.filter((n) => herramientas.find((h) => h.nombre === n)?.arroja) }}
         destino={hacia ?? undefined}
         atacantes={atacante ? [atacante] : undefined}
         // Siempre un punto, no una persona: aún se puede mover (Ivan, 22-12-2026).

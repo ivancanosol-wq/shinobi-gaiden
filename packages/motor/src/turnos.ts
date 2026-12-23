@@ -18,6 +18,10 @@ import {
   type Participante,
   type TecnicaLanzada,
   sombrasDeHilos,
+  manoDelHilo,
+  partesDeArma,
+  conLoAtado,
+  esHilo,
   sombrasDelSol,
   metrosPorSegundo,
   motivoHuracan,
@@ -253,13 +257,14 @@ export interface MapaPanel {
   posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Lo que se le ve encima, para dibujarlo en su ficha. */ estados?: EstadoVisible[] }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   /** hilo: tendido, salta al cruzarlo. */
-  trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
+  trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
   /** Armas arrojadas clavadas donde acabaron, sin dar a nadie (Ivan, 22-12-2026). */
-  clavadas?: { id: number; nombre: string; x: number; y: number }[];
+  /** `hilo`: la mano que tiene la otra punta. El de un rival no sale: tiene su Sigilo. */
+  clavadas?: { id: number; nombre: string; x: number; y: number; hilo?: { x: number; y: number } }[];
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
-  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; aspecto?: Aspecto; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
+  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; aspecto?: Aspecto; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number }; /** El arma que va por el aire. */ objeto?: string }[];
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   /** salto y vuela: para calcular la ruta en la app con el mismo motor (ruta.ts). */
@@ -271,6 +276,10 @@ const trampaALaVista = (c: Combate, t: NonNullable<Combate["trampas"]>[number]):
   const dueño = buscarParticipante(c, t.dueño);
   return !!t.vista || (!!dueño && delBandoPJ(c, dueño));
 };
+const esDelBando = (c: Combate, nombre?: string): boolean => {
+  const p = nombre ? buscarParticipante(c, nombre) : null;
+  return !!p && delBandoPJ(c, p);
+};
 const hiloALaVista = (c: Combate, id: number): boolean => (c.trampas ?? []).some((t) => t.id === id && trampaALaVista(c, t));
 
 /** La sombra de un Nara hasta alguien, como franjas del mapa (sombras.ts). */
@@ -278,6 +287,13 @@ const sombraEnMapa = (c: Combate, nara: Participante, obj: Participante, t?: Tec
   franjasDeSombra(c, nara, obj, t).map((puntos) => ({ nombre: t?.nombre ?? "Kagemane No Jutsu", x: nara.pos!.x, y: nara.pos!.y, radio: 0, rival: !delBandoPJ(c, nara), sombra: true, puntos }));
 
 /** Técnicas de área pendientes (con su centro) y zonas que van con alguien (Tentai Kage). */
+/** El arma como se ve: el hilo de un rival no, que tiene su Sigilo; el sello, sí. */
+const sinHiloRival = (nombre: string, tuya: boolean): string => {
+  const { arma, lleva } = partesDeArma(nombre);
+  return tuya ? nombre : conLoAtado(arma, lleva.filter((h) => !esHilo(h)));
+};
+const armaALaVista = (c: Combate, de: Participante, nombre: string | undefined) => (nombre ? { objeto: sinHiloRival(nombre, delBandoPJ(c, de)) } : {});
+
 function areasDelMapa(c: Combate): MapaPanel["areas"] {
   const res: MapaPanel["areas"] = [];
   for (const p of c.pendientes ?? []) {
@@ -292,11 +308,11 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     if (a && !a.inadvertido?.posicion && p.tecnica.tiro?.cono) {
       // Varios proyectiles: una línea de cada uno que sigue en el aire.
       const { desde } = p.tecnica.tiro;
-      res.push(...finesDeCono(c, p.tecnica).map((hasta) => ({ nombre: p.tecnica.nombre, x: desde.x, y: desde.y, radio: 0, rival: !delBandoPJ(c, a), hasta })));
+      res.push(...finesDeCono(c, p.tecnica).map(({ i, ...hasta }) => ({ nombre: p.tecnica.nombre, x: desde.x, y: desde.y, radio: 0, rival: !delBandoPJ(c, a), hasta, ...armaALaVista(c, a, p.tecnica.arrojadas?.[i]) })));
       continue;
     }
     const forma = a && !a.inadvertido?.posicion ? dibujoDe(c, a, p.tecnica, p.resueltoContra) : null;
-    if (a?.pos && forma) res.push({ nombre: p.tecnica.nombre, x: a.pos.x, y: a.pos.y, radio: 0, rival: !delBandoPJ(c, a), ...forma });
+    if (a?.pos && forma) res.push({ nombre: p.tecnica.nombre, x: a.pos.x, y: a.pos.y, radio: 0, rival: !delBandoPJ(c, a), ...forma, ...("hasta" in forma ? armaALaVista(c, a, p.tecnica.arrojadas?.[0]) : {}) });
     const radio = radioDeArea(p.tecnica);
     const centro = a && radio > 0 && !p.tecnica.salvoCono ? centroDelArea(c, a, p.tecnica, p.resueltoContra) : null;
     if (a && centro) for (const q of p.tecnica.centros ?? [centro]) res.push({ nombre: p.tecnica.nombre, x: q.x, y: q.y, radio, rival: !delBandoPJ(c, a) });
@@ -450,7 +466,7 @@ function mapaPanel(c: Combate): MapaPanel {
     ...(m.lugar ? { lugar: m.lugar } : {}),
     ...veloDelCampo(c),
     // La sombra de un hilo rival solo sale si ya lo ha visto: si no, el mapa lo delataría.
-    sombras: [...sombrasDelSol(c), ...sombrasDeHilos(c).filter((s) => !s.trampa || hiloALaVista(c, s.trampa))].map((s) => ({ desde: s.desde, hasta: s.hasta, ancho: s.ancho, ...(s.puntos ? { puntos: s.puntos } : {}) })),
+    sombras: [...sombrasDelSol(c), ...sombrasDeHilos(c).filter((s) => (s.trampa ? hiloALaVista(c, s.trampa) : esDelBando(c, s.dueño)))].map((s) => ({ desde: s.desde, hasta: s.hasta, ancho: s.ancho, ...(s.puntos ? { puntos: s.puntos } : {}) })),
     posiciones: c.participantes
       .filter((p) => p.pos && !p.escapado && (delBandoPJ(c, p) || !p.inadvertido?.posicion))
       .map((p) => ({
@@ -466,8 +482,14 @@ function mapaPanel(c: Combate): MapaPanel {
     trampas: (c.trampas ?? [])
       .map((t) => ({ t, dueño: buscarParticipante(c, t.dueño) }))
       .filter(({ t }) => trampaALaVista(c, t))
-      .map(({ t, dueño }) => ({ nombre: t.nombre, x: t.x, y: t.y, radio: t.radio, tuya: !!dueño && delBandoPJ(c, dueño), ...(t.hilo ? { hilo: t.hilo } : {}) })),
-    ...(c.clavadas?.length ? { clavadas: c.clavadas.map(({ id, nombre, x, y }) => ({ id, nombre, x, y })) } : {}),
+      .map(({ t, dueño }) => ({ nombre: t.nombre, x: t.x, y: t.y, radio: t.radio, tuya: !!dueño && delBandoPJ(c, dueño), objeto: t.carga === "tetsubishi" ? "Tetsubishi" : (t.lleva ?? t.nombre), ...(t.hilo ? { hilo: t.hilo } : {}) })),
+    ...(c.clavadas?.length ? {
+          clavadas: c.clavadas.map((k) => {
+            const tuya = esDelBando(c, k.de);
+            const mano = tuya ? manoDelHilo(c, k) : null;
+            return { id: k.id, nombre: sinHiloRival(k.nombre, tuya), x: k.x, y: k.y, ...(mano ? { hilo: { x: mano.x, y: mano.y } } : {}) };
+          }),
+        } : {}),
     areas: areasDelMapa(c),
     ...(pj?.pos
       ? {

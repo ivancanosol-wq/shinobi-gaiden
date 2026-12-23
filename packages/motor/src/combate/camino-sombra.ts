@@ -5,7 +5,7 @@
  * entre dos sombras gasta los metros que las separan. El motor busca el camino que menos gasta.
  * Las sombras son las marcadas, las de obstáculos y cuerpos con el sol y las de los hilos.
  */
-import type { Combate, Participante, TecnicaLanzada } from "./base.js";
+import type { ArmaClavada, Combate, Participante, TecnicaLanzada } from "./base.js";
 import { esHilo, largoDelHilo, partesDeArma } from "./herramientas.js";
 import { direccionDeSombra, distanciaEntre, distanciaPlana, enCueva, obstaculoEntre, puntoDeRodeo, rangoDe, sombrasDelSol, type Punto, type SombraSol } from "./posiciones.js";
 import { buscarParticipante } from "./preparar.js";
@@ -21,6 +21,15 @@ const MARGEN_PIES = 0.5;
 export interface SombraHilo extends SombraSol {
   /** Número de la trampa cuyo hilo la echa. */
   trampa?: number;
+  /** De quién es el arma clavada, si el hilo es de una. */
+  dueño?: string;
+}
+
+/** Dónde está la mano que sujeta el hilo de un arma clavada; null si no lleva hilo o ya no llega. */
+export function manoDelHilo(c: Combate, k: ArmaClavada): Punto | null {
+  const p = buscarParticipante(c, k.de);
+  if (!p?.pos || p.vida <= 0 || !partesDeArma(k.nombre).lleva.some(esHilo)) return null;
+  return distanciaEntre(p.pos, k) > largoDelHilo(p) + 0.05 ? null : p.pos;
 }
 
 /** Las sombras de los hilos con el sol: los tendidos de las trampas y los que unen un arma clavada con la mano de su dueño (Ivan, 22-12-2026). */
@@ -32,10 +41,9 @@ export function sombrasDeHilos(c: Combate): SombraHilo[] {
     .filter((t) => t.hilo && !enCueva(c, t.hilo.desde) && !enCueva(c, t.hilo.hasta))
     .map((t) => ({ de: `hilo de ${t.nombre}`, desde: caida(t.hilo!.desde, ALTURA_HILO), hasta: caida(t.hilo!.hasta, ALTURA_HILO), ancho: ANCHO_HILO, trampa: t.id }));
   const deArmas = (c.clavadas ?? []).flatMap((k) => {
-    const p = buscarParticipante(c, k.de);
-    if (!p?.pos || p.vida <= 0 || !partesDeArma(k.nombre).lleva.some(esHilo)) return [];
-    if (distanciaEntre(p.pos, k) > largoDelHilo(p) + 0.05 || enCueva(c, p.pos) || enCueva(c, k)) return [];
-    return [{ de: `hilo de ${k.nombre} de ${k.de}`, desde: caida(p.pos, ALTURA_MANO), hasta: { x: k.x, y: k.y }, ancho: ANCHO_HILO }];
+    const mano = manoDelHilo(c, k);
+    if (!mano || enCueva(c, mano) || enCueva(c, k)) return [];
+    return [{ de: `hilo de ${k.nombre} de ${k.de}`, desde: caida(mano, ALTURA_MANO), hasta: { x: k.x, y: k.y }, ancho: ANCHO_HILO, dueño: k.de }];
   });
   return [...deTrampas, ...deArmas];
 }

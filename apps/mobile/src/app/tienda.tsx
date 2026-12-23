@@ -222,7 +222,7 @@ function Estanteria({
               style={[styles.hueco, activo && styles.huecoActivo]}
             >
               <View style={{ opacity: caro ? 0.55 : 1 }}>
-                <DibujoObjeto nombre={o.nombre} categoria={o.categoria} tamano={42} color="#2B1A0E" relleno="#D9C2A0" />
+                <DibujoObjeto nombre={o.nombre} categoria={o.categoria} tamano={42} />
               </View>
               <Text style={styles.nombreHueco} numberOfLines={2}>
                 {o.nombre}

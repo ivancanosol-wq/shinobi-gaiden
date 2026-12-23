@@ -188,7 +188,8 @@ function motivoCono(c: Combate, x: Pendiente, o: Participante, cono: LineaDeCono
 }
 
 /** Hasta dónde llega dibujado cada proyectil del cono que sigue en el aire. */
-export const finesDeCono = (c: Combate, t: TecnicaLanzada): Punto[] => (t.tiro?.cono ?? []).filter((l) => !l.parado).map((l) => finDeTiro(c, t, l.hacia));
+/** `i`: cuál de ellos es. */
+export const finesDeCono = (c: Combate, t: TecnicaLanzada): (Punto & { i: number })[] => (t.tiro?.cono ?? []).flatMap((l, i) => (l.parado ? [] : [{ ...finDeTiro(c, t, l.hacia), i }]));
 
 /** El primer obstáculo que encuentra en línea recta, y a cuántos metros. */
 function topeDe(c: Combate, t: TecnicaLanzada, desde: Punto, hacia: Punto, largo: number): { d: number; en: ElementoMapa } | null {
