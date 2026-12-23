@@ -9,7 +9,7 @@ import { Avatar } from '@/components/avatar';
 import { Herramienta, HILO } from '@/components/dibujos-objetos';
 import { conVida, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
 import { Efecto, EfectosDeCupula, EstadosDeFicha, Remolino } from '@/components/mapa-efectos';
-import { estiloTerreno, leyendaDeJutsus, skinMapa } from '@/components/mapa-skin';
+import { estiloTerreno, leyendaDeJutsus, nombreDelVelo, skinMapa } from '@/components/mapa-skin';
 import { BotonVerTodo, limitar, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
@@ -25,6 +25,12 @@ const MARGEN = 3;
 const PASO_REJILLA = 5;
 /** Un jutsu enorme (100 m de aceite, una montaña) no aleja el mapa más de esto desde su centro. */
 const MAX_JUTSU = 15;
+/** Si alguien está a menos de esos metros de un elemento (de su borde). */
+const cercaDe = (p: Punto, e: MapaPanel['elementos'][number]) => {
+  const dx = Math.max(0, Math.abs(p.x - e.x) - (e.ancho ?? 2 * (e.radio ?? 0.5)) / 2);
+  const dy = Math.max(0, Math.abs(p.y - e.y) - (e.largo ?? 2 * (e.radio ?? 0.5)) / 2);
+  return Math.hypot(dx, dy) <= MAX_JUTSU;
+};
 
 /** Punto del plano, en metros (z: sobre el suelo). */
 export type Punto = { x: number; y: number; z?: number };
@@ -139,6 +145,8 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
     ys.push(p.y);
   }
   for (const e of mapa.elementos) {
+    // Un jutsu enorme que no tiene a nadie cerca (los muros del Tenrō Kekkai) no aleja el mapa.
+    if (e.aspecto && !mapa.posiciones.some((p) => cercaDe(p, e))) continue;
     const tope = e.aspecto ? MAX_JUTSU : Infinity;
     const rx = Math.min(tope, e.ancho !== undefined ? e.ancho / 2 : (e.radio ?? 0.5));
     const ry = Math.min(tope, e.largo !== undefined ? e.largo / 2 : (e.radio ?? 0.5));
@@ -227,6 +235,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
     ) : null;
   const muros = conVida(mapa.elementos);
   const deJutsus = leyendaDeJutsus(mapa);
+  const deTodo = nombreDelVelo(mapa);
 
   return (
     <View style={[styles.marco, { borderColor: skin.marco, backgroundColor: skin.fondo }]}>
@@ -471,7 +480,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
         {mapa.trampas.length ? ' · trampas en discontinua' : ''}
         {mapa.areas?.some((a) => !a.hasta && !a.aspecto) ? ' · áreas sombreadas' : ''}
         {Platform.OS === 'web' ? ' · rueda del ratón para ampliar' : ' · pellizca para ampliar'}
-        {deJutsus ? ` · jutsus: ${deJutsus}` : ''}
+        {deTodo ? ` · ${deTodo}` : ''}{deJutsus ? ` · jutsus: ${deJutsus}` : ''}
       </Text>
     </View>
   );

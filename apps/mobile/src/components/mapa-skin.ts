@@ -148,9 +148,12 @@ export function estiloTerreno(e: { tipo?: TipoTerreno; aspecto?: AspectoMapa; ri
 
 /** Lo que han puesto los jutsus, para la leyenda: «hielo, fuego». */
 export function leyendaDeJutsus(mapa: MapaPanel): string {
-  const hay = [...mapa.elementos, ...(mapa.areas ?? []), ...(mapa.velo ? [{ aspecto: mapa.velo }] : [])].flatMap((e) => (e.aspecto ? [JUTSUS[e.aspecto].nombre] : []));
+  const hay = [...mapa.elementos, ...(mapa.areas ?? [])].flatMap((e) => (e.aspecto ? [JUTSUS[e.aspecto].nombre] : []));
   return [...new Set(hay)].join(', ');
 }
+
+/** Lo que llena todo el campo, sea del lugar o de un jutsu. */
+export const nombreDelVelo = (mapa: MapaPanel) => (mapa.velo ? JUTSUS[mapa.velo].nombre : '');
 
 /** Lo que no es terreno: fichas, ataques, trampas y tu alcance, con la paleta de la aldea. */
 export function skinMapa(paleta: Paleta) {
