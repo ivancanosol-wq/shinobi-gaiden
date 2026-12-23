@@ -299,13 +299,13 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 23 de diciembre (hilo metálico, 13.11):** el hilo de un arma clavada se suelta donde está su dueño (queda clavado ahí) o se lleva encima, sin gastar nada; al ganar, el PJ recupera sus armas clavadas.
 
-**Decisión del 23 de diciembre (luz del fuego, 13.11):** a oscuras alumbra 10 metros, quita la Reducción de Visión de la noche y echa sombras; el largo de las sombras, [PROPUESTO].
+**Decisión del 23 de diciembre (luz del fuego, 13.11):** a oscuras alumbra 10 metros, quita la Reducción de Visión de la noche y echa sombras, el triple de largas que la altura de lo que alumbra.
 
-**Decisión del 23 de diciembre (muros en el mapa, 13.11):** Senbon Yoroi, Suijinchū, Tentogomi y Bogo, también en el mapa; las medidas que no dice su texto, [PROPUESTO].
+**Decisión del 23 de diciembre (muros en el mapa, 13.11):** Senbon Yoroi, Suijinchū, Tentogomi y Bogo, también en el mapa.
 
-**Decisión del 23 de diciembre (Raiton en el agua, 13.11):** el agua que toca un Raiton queda electrificada un turno y quien está en ella recibe el ataque por separado. A quién alcanza además de los rivales, [PROPUESTO].
+**Decisión del 23 de diciembre (Raiton en el agua, 13.11):** el agua que toca un Raiton queda electrificada un turno y quien está en ella recibe el ataque por separado. También alcanza a los aliados.
 
-**Decisión del 23 de diciembre (cúpulas, columnas y colinas, 13.11):** las cúpulas cierran por todos lados con el usuario dentro, el Ganchūrō deja una columna y el Tsuchi No Oka una colina; Sawarabi No Mai y Tsuchi No Bō suman al Rocoso (14). Medidas que no dice su texto, [PROPUESTO].
+**Decisión del 23 de diciembre (cúpulas, columnas y colinas, 13.11):** las cúpulas cierran por todos lados con el usuario dentro, el Ganchūrō deja una columna y el Tsuchi No Oka una colina; Sawarabi No Mai y Tsuchi No Bō suman al Rocoso (14).
 
 **Decisión del 23 de diciembre (niveles de rama):** nivel 1, solo el jutsu; niveles 2 y 3, 2 mejoras y 1 especialidad cada uno; sin tope por nivel del personaje; sin mejora suelta; las fichas de `personajes-del-mundo.md` no cambian (normas 8.1, 10, 11 y 16). Sustituye lo que se dijo el 8 de diciembre sobre especialidades desbloqueadas.
 
@@ -320,7 +320,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 22 de diciembre (ceniza de los Sarutobi):** Haisekishō por el motor: nube de humo delante, sin daño al lanzarla; explota con un Katon, una explosión o el chasquido; Fūjin No Jutsu y Honō No Renkei, como variantes (normas 13.11).
 
-**Decisión del 23 de diciembre (ilusiones y Confusión, 14):** al perder la comparativa se sufren los efectos de la ilusión; Pánico y Decaimiento impiden atacar; el motor pone la Confusión de todas las técnicas que la causan. Onitsuki llega a 30 metros, Senritsu: Menor a 20 y Fuka Kanjou a 10 [PROPUESTO].
+**Decisión del 23 de diciembre (ilusiones y Confusión, 14):** al perder la comparativa se sufren los efectos de la ilusión; Pánico y Decaimiento impiden atacar; el motor pone la Confusión de todas las técnicas que la causan. Onitsuki llega a 30 metros, Senritsu: Menor a 20 y Fuka Kanjou a 10.
 
 **Decisión del 23 de diciembre (Shishi Dojo, `tecnicas-aldeas.md`):** los guerreros resucitados tienen la mitad de los atributos, el cuerpo, la Vida y el Chakra del usuario, 1 acción y 3 de movimiento por turno, y las técnicas de academia de Taijutsu y defensivas.
 
