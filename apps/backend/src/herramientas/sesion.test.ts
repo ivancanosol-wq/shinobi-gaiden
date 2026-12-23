@@ -965,6 +965,21 @@ describe('herramientas del narrador', () => {
     expect(c.participantes.find((p) => p.nombre === 'Doka')!.efectos).toContainEqual(expect.objectContaining({ nombre: 'Reflejo de goma', valor: 50 }));
   });
 
+  it('Kaigan: un Tenrō no cae bajo una melodía triste (resistir_control)', async () => {
+    const { h, estado } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const rival = (nombre: string) => ({ nombre, miembros: 1, FUE: 10, DES: 10, CCK: 80, INT: 60, salud: 90, velocidad: 10, tenketsu: 90, sigilo: 10 });
+    await h('empezar_combate').ejecutar({ rivales: ['Muku Tenrō', 'Uta'].map(rival) });
+    const c = estado.mision!.estado.combate as Combate;
+    const muku = c.participantes.find((p) => p.nombre === 'Muku Tenrō')!;
+    expect(muku.kaigan).toBe(true);
+    expect(c.participantes.filter((p) => p.kaigan)).toHaveLength(1);
+    await h('tecnica_npc').ejecutar({ npc: 'Uta', id: 'SHIJ301E', mejoras: [] });
+    const r = (await h('resistir_control').ejecutar({ atacante: 'Uta', objetivo: 'Muku Tenrō', tipo: 'ilusion' })) as { resultado: string };
+    expect(r.resultado).toMatch(/Kaigan/);
+    expect(muku.atrapado).toBe(0);
+  });
+
   it('cambiar_inventario: recibe del catálogo, gasta munición y guarda la lista (normas 15)', async () => {
     const { h, registro, partida } = preparar({ inventario: ['Bandana Ninja'] });
     const r = await h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'kunai', cantidad: 1, motivo: 'se lo da su maestro' });

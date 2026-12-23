@@ -45,6 +45,10 @@ export interface ArmaClavada {
 /** Lo último que ha lanzado un participante, para enfrentarlo con las defensas. */
 export interface TecnicaLanzada {
   id: string;
+  /** Daño que pierde porque a quien la lanza le han sofocado la agresividad (Fuka Kanjou; calmar). */
+  calmada?: number;
+  /** Quiénes ya sufren sus efectos por perder la comparativa (confusion.ts). */
+  sufrida?: string[];
   /** Técnicas de área (Ivan, 20-12-2026): sale del usuario y su Radio se cuenta desde él («a su alrededor»). */
   centroUsuario?: boolean;
   /** Cono (grados) o línea (metros de ancho) desde el usuario hacia donde apunta (alcances.ts). */
@@ -196,6 +200,8 @@ export interface EfectoActivo {
   /** Yatai Kuzushi (sapos-serpientes.ts) y agarres.ts: Vida del sapo que tiene encima y quién lo invocó. */
   vida?: number;
   lanzador?: string;
+  /** Conciencia encerrada (confusion.ts): Confusión de cada carga. */
+  carga?: number;
   /** Recibido este turno, que no cuenta: el paro cardíaco (Doku Outsu) o un Daño por Turno que empieza el siguiente. */
   reciente?: boolean;
   /** Mugon No Namekuji (babas.ts): la Velocidad que pierde al salir de la ilusión. */
@@ -296,6 +302,10 @@ export interface Participante {
   /** Invocación (tecnicas-invocaciones.md): quién la invocó y cómo es. Actúa con las acciones del invocador y gasta su Chakra. */
   invocador?: string;
   invocacion?: DatosInvocacion;
+  /** Técnicas de una vez por combate que ya le afectaron (confusion.ts). */
+  yaConfundido?: string[];
+  /** Kaigan de los Tenrō (kaigan.ts): inmune a las técnicas de miedo y emociones. */
+  kaigan?: boolean;
   /** Resistencias que da su ficha (pasivas): restan al efecto al recibirlo (Ivan, 14-12-2026). */
   resistencias?: { /** Pasiva Rakan (clanes-npc.ts). */ taijutsu?: number; veneno?: number; sangrado?: number; katon?: number; bukijutsu?: number; cortes?: number };
   /**

@@ -15,7 +15,7 @@
  * escrito y el motor lo mueve: al esquivar, a donde dijo; lo demás, tras reaccionar o al cerrar
  * el turno.
  */
-import { motivoControlado, piernasPerdidas, soloTecnicas } from "./cuerpo-ajeno.js";
+import { motivoControlado, motivoNoAtaca, piernasPerdidas, soloTecnicas } from "./cuerpo-ajeno.js";
 import type { Aleatorio } from "../dados.js";
 import { buscarParticipante, delBandoPJ, motivoInmovilizado } from "./preparar.js";
 import { centroDelArea, estaInconsciente, radioDeArea, type Defensa } from "./ataque.js";
@@ -77,6 +77,8 @@ export interface LanzaPlan {
   alcance?: number;
   /** Siempre un punto, no una persona: aún se puede mover (Ivan, 22-12-2026). */
   hacia?: Punto;
+  /** Ataca: con Pánico o Decaimiento solo vale para defenderse. */
+  ofensiva?: true;
   /** Ya lanzada: el siguiente uso de la misma técnica toma el otro punto. */
   lanzada?: true;
   /** Armas y herramientas que usa; cada una, tantas veces como lanza. */
@@ -224,7 +226,7 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   }
   const tira = limpio.mover && limpio.cuando === "antes" ? limpio.mover : desde;
   for (const t of plan.acciones ?? []) {
-    const mal = motivoNoLanza(c, p, t, tira);
+    const mal = motivoNoLanza(c, p, t, tira) ?? motivoNoAtaca(p, !!t.ofensiva);
     if (mal) return { motivo: mal };
     acciones += 1 + (t.atar ?? 0);
     lanzadas.push(t);

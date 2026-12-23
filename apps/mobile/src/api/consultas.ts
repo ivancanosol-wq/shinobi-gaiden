@@ -236,27 +236,6 @@ export function useCambioAdmin() {
   });
 }
 
-/** Guarda (o borra, con null) la clave. El backend la comprueba con Anthropic y la cifra. */
-export function useGuardarClave() {
-  const cliente = useQueryClient();
-  return useMutation({
-    mutationFn: (clave: string | null) =>
-      clave === null
-        ? api<InfoClave>('/jugador/clave', { method: 'DELETE' })
-        : api<InfoClave>('/jugador/clave', { method: 'PUT', body: JSON.stringify({ clave }) }),
-    onSuccess: (info) => {
-      cliente.setQueryData(claves.clave, info);
-      // Se espera al estado nuevo antes de volver al menú (si no, el menú ve
-      // aún «sin clave» y vuelve a mandar a /clave).
-      return cliente.fetchQuery({
-        queryKey: claves.estado,
-        queryFn: () => api<EstadoPartida>('/partida/estado'),
-        staleTime: 0,
-      });
-    },
-  });
-}
-
 /** Opciones de los formularios de la creación (aldeas, clanes, rasgos, ramas). Cambian poco. */
 export function useOpcionesCreacion() {
   return useQuery({

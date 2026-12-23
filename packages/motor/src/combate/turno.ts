@@ -1,5 +1,6 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { PETRIFICADO, cuerpoAjenoAlFinal } from "./cuerpo-ajeno.js";
+import { DECAIMIENTO, PANICO, PETRIFICADO, cuerpoAjenoAlFinal } from "./cuerpo-ajeno.js";
+import { CONCIENCIA, alVolverEnSi, cargasDeConciencia } from "./confusion.js";
 import { salirDelSello, seresAlFinal } from "./seres.js";
 import { climaAlFinal } from "./clima.js";
 import { avisoDeTenrou } from "./clanes-npc.js";
@@ -188,7 +189,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       if (estaInconsciente(p) || p.efectos.some((x) => x.nombre === "Parálisis" && p.cuerpoActual.velocidad <= 0)) {
         p.huyendo = false;
         avisos.push(`${p.nombre} no puede seguir huyendo.`);
-      } else if (persiguen.every((x) => p.cuerpoActual.velocidad > x.cuerpoActual.velocidad)) {
+      } else if (!p.efectos.some((x) => x.nombre === PANICO) && persiguen.every((x) => p.cuerpoActual.velocidad > x.cuerpoActual.velocidad)) {
         p.escapado = true;
         p.huyendo = false;
         avisos.push(`${p.nombre} supera en Velocidad a sus perseguidores durante el turno completo: escapa (normas 13.10). ${p.esPJ ? "El combate termina." : "Ya no está en la escena."}`);
@@ -203,13 +204,19 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   // Kai Denpa y la piedra de Nitari y Aikou Ishi (cuerpo-ajeno.ts).
   avisos.push(...cuerpoAjenoAlFinal(c));
   for (const p of c.participantes) {
+    cargasDeConciencia(p);
     // Lo ligado a una técnica mantenida acaba cuando su usuario deja de mantenerla (normas 14).
     const acaba = (x: EfectoActivo) =>
       (x.turnos !== null && x.turnos <= 0) || x.usos === 0 || sinSuCausa(p, x) || (!!x.de && !buscarParticipante(c, x.de)?.mantenidas.some((m) => m.id === x.origen));
     for (const e of p.efectos.filter(acaba)) {
       if (e.nombre === "Píldora") avisos.push(...finDePildora(p, e));
       quitarEfecto(p, e);
-      if (e.nombre === "Inmovilización" || e.nombre === PETRIFICADO) p.atrapado = 0;
+      if (e.nombre === CONCIENCIA) {
+        const vuelve = alVolverEnSi(p, e);
+        if (vuelve) avisos.push(vuelve);
+        continue;
+      }
+      if (["Inmovilización", PETRIFICADO, PANICO, DECAIMIENTO].includes(e.nombre)) p.atrapado = 0;
       if (e.nombre === ILUSION) {
         const sale = salirDeIlusion(p, true);
         if (sale) avisos.push(sale);

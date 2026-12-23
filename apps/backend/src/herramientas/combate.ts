@@ -1,5 +1,7 @@
 import {
   PASIVA_RAKAN,
+  motivoKaigan,
+  motivoUnaVez,
   resistenciasDeFicha,
   atributosEnCombate,
   buscarParticipante,
@@ -144,7 +146,7 @@ import { especialidadesDeNPC, especialidadesDelPJ, primerElementoDeNPC, primerEl
 import { especialidadesDeJefe, fichaDeJefe, tecnicasDeJefe } from '../jefes.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
-import { enjambresDeNPC, basesDeNPC, basesDelPJ, efectosDeTexto, pasivasDelPJ, resistenciasDe } from '../pasivas.js';
+import { enjambresDeNPC, basesDeNPC, basesDelPJ, efectosDeTexto, esTenro, pasivasDelPJ, resistenciasDe } from '../pasivas.js';
 import { ficha, guardarInventario, type ContextoHerramientas } from './sesion.js';
 import { inventarioDe } from '../ficha-datos.js';
 import { catalogoTienda, compradorDe } from '../tienda.js';
@@ -426,6 +428,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
           // Pasiva Rakan (RAKA101B): menos daño de los Taijutsus, si su ficha lleva alguna técnica del árbol.
           if (/\bRAKA\d{3}[BRE]\b/.test(JSON.stringify(g?.ficha ?? {}))) p.resistencias = { ...p.resistencias, taijutsu: PASIVA_RAKAN };
+          // Kaigan (TENR101B): los Tenrō, inmunes a las técnicas de miedo y emociones (23-12-2026).
+          if (esTenro(p.nombre, g?.ficha)) p.kaigan = true;
           const bases = (await basesDeNPC(p.nombre, g?.ficha, p.atributos, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
           if (!bases.length) continue;
           prepararEscena(p, bases);
@@ -615,7 +619,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Nitari Ishi y Kai Denpa (ilusion), Shihai No Enshuu (control_fisico), Hebi Aikyou, Sunekosuri y Kioku (control_mental) no hacen daño: se resuelven aquí y el motor dice en «efecto» lo que le pasa y cuánto dura; quien controla decide lo que hace la víctima, con sus acciones y su Chakra, nunca contra su vida. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo. Si el objetivo está más lejos que el Rango de la técnica (Kagemane…) o tras un obstáculo, no llega (lo saca el motor del escenario). reflejar: true solo si el objetivo es un Uchiha con Gyakuten No Kagami y el Sharingan activo, la técnica es una ilusión y el jugador (o tú, con un NPC) quiere devolverla si se libra: si resiste, el motor le cobra el coste de la ilusión y el atacante la resiste.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Nitari Ishi, Kai Denpa, Onitsuki y Senritsu: Menor (ilusion), Shihai No Enshuu (control_fisico), Hebi Aikyou, Sunekosuri, Kioku y el terror de Kiriri Kyōsatsu (control_mental, uno por afectado) no hacen daño: se resuelven aquí y el motor dice en «efecto» lo que le pasa y cuánto dura; quien controla decide lo que hace la víctima, con sus acciones y su Chakra, nunca contra su vida. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo. Si el objetivo está más lejos que el Rango de la técnica (Kagemane…) o tras un obstáculo, no llega (lo saca el motor del escenario). reflejar: true solo si el objetivo es un Uchiha con Gyakuten No Kagami y el Sharingan activo, la técnica es una ilusión y el jugador (o tú, con un NPC) quiere devolverla si se libra: si resiste, el motor le cobra el coste de la ilusión y el atacante la resiste.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -646,7 +650,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (!c.mapa) throw new ErrorHerramienta(SIN_ESCENARIO);
         // Un espíritu (Kuma Kutsemono) es inmune a los genjutsus.
         const inmune = d.tipo === 'ilusion' && !!o.invocacion?.fantasma;
-        const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : motivoControl(a, o, a.ultima) ?? noLlega(c, a, o, a.ultima, posicionEntre(c, a, o));
+        const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : motivoKaigan(o, a.ultima, true) ?? motivoUnaVez(o, a.ultima) ?? motivoControl(a, o, a.ultima) ?? noLlega(c, a, o, a.ultima, posicionEntre(c, a, o));
         if (lejos) {
           const p = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => ({ lejos }));
           if ('motivo' in p) throw new ErrorHerramienta(p.motivo);
@@ -666,7 +670,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if (r.gana === 'atacante') {
         o.atrapado += 1;
         // Petrificación, control mental, posesión, amnesia y dolor compartido (Ivan, 22-12-2026).
-        if (!liberandose) ajeno = caerBajoControl(a, o, lanzada);
+        if (!liberandose) ajeno = caerBajoControl(a, o, lanzada, d.tipo as TipoResistencia);
       } else if (liberandose) {
         ajeno = soltarDe(a, o);
         liberar(o);

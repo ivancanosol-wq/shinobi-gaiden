@@ -54,7 +54,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
   - Tras los sellos, el usuario invoca una puerta demoníaca hacia el noreste, de 1 metro de ancho y 2 de alto. De ella salen espíritus (esferas llameantes y rostros demoníacos flotantes) que se introducen en todo el que esté a menos de 10 metros, salvo el invocador. Los afectados se notan fríos y tocados. La puerta tiene resistencia propia.
   - **Efecto:** [MDESx2] de Reducción de Velocidad - [MCCKx5] de Radio - [CCKx1] de Resistencia de la Puerta
 - **Onitsuki** (Especialidad · Nivel 4 · 50 de Chakra, 35 de Chakra por Turno · ONIK203E)
-  - Es un genjutsu y sigue sus reglas. El oponente ve cómo el chakra maligno del usuario asciende al cielo y transforma el sol en un sol negro (la luna, en una luna roja). Sopla un viento ligero lleno de susurros y le parece ver cosas por el rabillo del ojo; el aspecto del usuario le resulta mucho más intimidatorio. Entra en pánico y solo puede atacar para defenderse. Al intentar huir, el usuario siempre es más rápido.
+  - Es un genjutsu y sigue sus reglas, con un alcance de 30 metros. El oponente ve cómo el chakra maligno del usuario asciende al cielo y transforma el sol en un sol negro (la luna, en una luna roja). Sopla un viento ligero lleno de susurros y le parece ver cosas por el rabillo del ojo; el aspecto del usuario le resulta mucho más intimidatorio. Entra en pánico y solo puede atacar para defenderse. Al intentar huir, el usuario siempre es más rápido.
   - **Efecto:** Pánico (solo puede atacar para defenderse) - [MDESx1] de Reducción de Velocidad
 
 **Mejoras**

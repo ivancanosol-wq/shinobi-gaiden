@@ -33,7 +33,6 @@ const LOS_APLICA_CLAUDE = new Set([
   "de reducción al jutsu objetivo por turno",
   "de reducción de chakra regenerado (con raiton chakura mōdo)",
   "de reducción de coste con clima",
-  "de reducción de daño en 2 ofensivas",
   "de reducción de efectos",
   "de reducción de esquiva",
   "de reducción de fuerza y velocidad y mitad de chakra máximo",

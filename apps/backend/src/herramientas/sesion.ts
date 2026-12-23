@@ -102,6 +102,8 @@ import {
   efectoDeVariante,
   atributosEnCombate,
   motivoSoloDefensa,
+  esOfensiva,
+  motivoNoAtaca,
   textoEfecto,
   usoDeTecnica,
   usoTecnicaSuelta,
@@ -777,7 +779,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         );
         if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
         const repartoS = repartirSuelta(suelta, usoS, (d as { blancos?: unknown }).blancos);
-        const soloDefS = yoS && motivoSoloDefensa(yoS, usoS.efectos);
+        const soloDefS = yoS && (motivoSoloDefensa(yoS, usoS.efectos) ?? motivoNoAtaca(yoS, modo !== 'mantener' && esOfensiva(lanzadaSuelta(suelta, usoS)), reaccionDe(d)));
         if (soloDefS) throw new ErrorHerramienta(soloDefS);
         const conCampoS = costeEnCombate(combateS, yoS, lanzadaSuelta(suelta, usoS), modo === 'mantener' ? 0 : usoS.chakra + Math.max(0, masChakra));
         const coste = modo === 'mantener' ? (usoS.porTurno ?? 0) : conCampoS.coste;
@@ -931,7 +933,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         uso.efectos = sumarEfectos([uso.efectos, armasPJ.efectos]);
         if (armasPJ.inventario) await guardarInventario(ctx, f, armasPJ.inventario);
       }
-      const soloDef = yo && motivoSoloDefensa(yo, uso.efectos);
+      const soloDef = yo && (motivoSoloDefensa(yo, uso.efectos) ?? motivoNoAtaca(yo, esOfensiva(lanzada(t, uso)), reaccionDe(e)));
       if (soloDef) throw new ErrorHerramienta(soloDef);
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
       let nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual - uso.chakra));
@@ -1041,7 +1043,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         );
         if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
         const repartoS = repartirSuelta(suelta, usoS, (d as { blancos?: unknown }).blancos);
-        const soloDefN = pS && motivoSoloDefensa(pS, usoS.efectos);
+        const soloDefN = pS && (motivoSoloDefensa(pS, usoS.efectos) ?? motivoNoAtaca(pS, esOfensiva(lanzadaSuelta(suelta, usoS)), reaccionDe(d)));
         if (soloDefN) throw new ErrorHerramienta(soloDefN);
         let avisoN: string | null = null;
         let espN: string[] = [];
@@ -1160,7 +1162,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (uso.nivel > NIVEL_MAXIMO_JUTSU) throw new ErrorHerramienta(`Con tantas armas el jutsu sería de nivel ${uso.nivel}; el máximo es ${NIVEL_MAXIMO_JUTSU} (normas 13.3).`);
         uso.efectos = sumarEfectos([uso.efectos, armasN.efectos]);
       }
-      const soloDefP = p && motivoSoloDefensa(p, uso.efectos);
+      const soloDefP = p && (motivoSoloDefensa(p, uso.efectos) ?? motivoNoAtaca(p, esOfensiva(lanzada(t, uso)), reaccionDe(d)));
       if (soloDefP) throw new ErrorHerramienta(soloDefP);
       let avisoP: string | null = null;
       let espP: string[] = [];
