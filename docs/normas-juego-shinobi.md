@@ -1,4 +1,4 @@
-# Normas del juego: Shinobi (adaptación de Shinobi Gaiden para dos jugadores)
+# Normas del juego: Las Crónicas Shinobi (para dos jugadores)
 
 Este archivo reúne las normas del juego entre el usuario y Claude: una partida de dos ambientada 100 años después del final de Naruto, sin Boruto. Todo lo escrito aquí está acordado; lo nuevo que proponga Claude se marca [PROPUESTO] hasta que el usuario lo confirme.
 

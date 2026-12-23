@@ -1,4 +1,4 @@
-# Servidor de Shinobi Gaiden en Render (plan gratis). Render lee este archivo
+# Servidor de Las Crónicas Shinobi en Render (plan gratis). Render lee este archivo
 # al crear el servicio con «New > Blueprint» y el repositorio shinobi-gaiden.
 # Los secretos (sync: false) se pegan a mano en Render; nunca van al repositorio.
 services:

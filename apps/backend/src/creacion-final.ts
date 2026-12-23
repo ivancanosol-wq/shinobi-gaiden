@@ -39,7 +39,7 @@ const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp'];
 /** Unos 400 KB: basta para un retrato y no llena la base de datos. */
 const MAX_BASE64 = 550_000;
 
-const ROL_PERFIL = `Eres el Staff del juego de rol Shinobi. El jugador acaba de crear su personaje (PJ) con formularios y te pasa sus datos. Escribe su perfil (normas 5.1) en una sola respuesta, en español y en texto plano (sin Markdown):
+const ROL_PERFIL = `Eres el Staff del juego de rol Las Crónicas Shinobi. El jugador acaba de crear su personaje (PJ) con formularios y te pasa sus datos. Escribe su perfil (normas 5.1) en una sola respuesta, en español y en texto plano (sin Markdown):
 
 - psicologia: 2 a 4 frases a partir de los rasgos que da el jugador, coherentes con sus virtudes y defectos.
 - apariencia: 2 o 3 frases. Si hay imagen, descríbela; si no, usa lo que diga el jugador y complétalo con rasgos propios de su clan (por ejemplo, los ojos blancos de un Hyūga).

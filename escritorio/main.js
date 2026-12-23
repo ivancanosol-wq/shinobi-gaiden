@@ -1,4 +1,4 @@
-// App de escritorio de Shinobi Gaiden para Windows (Electron).
+// App de escritorio de Las Crónicas Shinobi para Windows (Electron).
 // Abre la versión web de la app (carpeta «web», sacada de apps/mobile con
 // `npx expo export -p web` y EXPO_PUBLIC_WEB_REAL=1) en una ventana propia,
 // servida por servidor.js.
@@ -13,6 +13,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { PUERTO, ORIGEN, arrancarServidor } = require('./servidor');
+
+// La app se llamó «Shinobi Gaiden» hasta el 23-12-2026: se sigue usando su carpeta de datos
+// para no perder la sesión ni las preferencias al actualizar.
+app.setPath('userData', path.join(app.getPath('appData'), 'Shinobi Gaiden'));
 
 let ventana = null;
 
@@ -40,8 +44,8 @@ function crearVentana() {
     height: 860,
     minWidth: 360,
     minHeight: 600,
-    title: 'Shinobi Gaiden',
-    backgroundColor: '#EFE4CC',
+    title: 'Las Crónicas Shinobi',
+    backgroundColor: '#E6EFFA',
     icon: path.join(__dirname, 'icono.png'),
     autoHideMenuBar: true,
     // Se abre en pantalla completa salvo que se quite en Ajustes. F11 o Esc salen; F11 vuelve a entrar.
@@ -140,7 +144,7 @@ if (!app.requestSingleInstanceLock()) {
       await arrancarServidor(undefined, alVolverDeGoogle);
     } catch (e) {
       dialog.showErrorBox(
-        'Shinobi Gaiden',
+        'Las Crónicas Shinobi',
         `No se pudo abrir la app: el puerto ${PUERTO} está ocupado por otro programa.\n\n${e.message}`,
       );
       app.quit();

@@ -161,7 +161,7 @@ export function notaParaNarrador(t: ConversacionTerminada): string {
   return `<conversacion_terminada>\nAcaba de terminar la conversación (${porque[t.motivo]}). Resumen: ${t.resumen}\nLas réplicas están en el historial. Sigue tú la escena desde ahí y, si lo hablado lo merece, ajusta el Vínculo de ${t.personajes.join(', ') || 'los NPC'} con la marca <vinculo>.\n</conversacion_terminada>`;
 }
 
-const ROL_CONVERSACION = `Das voz a los NPC presentes en una conversación de una partida de rol de ninjas (Shinobi Gaiden), en la app. El jugador lleva a su PJ; tú, solo a los NPC.
+const ROL_CONVERSACION = `Das voz a los NPC presentes en una conversación de una partida de rol de ninjas (Las Crónicas Shinobi), en la app. El jugador lleva a su PJ; tú, solo a los NPC.
 
 - Cada respuesta: lo que dicen y hacen los NPC presentes, con su gesto, como reacción a lo último del PJ. Para en cuanto uno se dirige al PJ o espera su respuesta. De uno a tres párrafos cortos.
 - Nunca escribas lo que el PJ dice, hace, piensa o siente, ni repitas o reescribas lo que escribió el jugador: sigue desde ahí.

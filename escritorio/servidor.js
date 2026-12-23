@@ -101,13 +101,13 @@ function paginaVueltaGoogle(peticion, respuesta) {
   if (verifier) alVolverDeGoogle(verifier);
   const titulo = verifier ? 'Ya has entrado' : 'No se pudo entrar con Google';
   const texto = verifier
-    ? 'Vuelve a la ventana de Shinobi Gaiden. Ya puedes cerrar esta pestaña.'
-    : `Vuelve a Shinobi Gaiden e inténtalo otra vez, o entra con correo y contraseña.${
+    ? 'Vuelve a la ventana de Las Crónicas Shinobi. Ya puedes cerrar esta pestaña.'
+    : `Vuelve a Las Crónicas Shinobi e inténtalo otra vez, o entra con correo y contraseña.${
         url.searchParams.get('error') ? ` (${url.searchParams.get('error').replace(/[<>&"]/g, '')})` : ''
       }`;
   respuesta.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-  respuesta.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Shinobi Gaiden</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#EFE4CC;color:#3b2a1a;font-family:Georgia,serif;text-align:center}
+  respuesta.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Las Crónicas Shinobi</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#E6EFFA;color:#12233F;font-family:Georgia,serif;text-align:center}
 main{max-width:420px;padding:24px}h1{font-size:28px}</style></head>
 <body><main><h1>${titulo}</h1><p>${texto}</p></main></body></html>`);
 }

@@ -1,4 +1,4 @@
-# Objetos (Shinobi Gaiden)
+# Objetos (Las Crónicas Shinobi)
 
 Tamaño: Chico = 1 punto de inventario y Valor de Tamaño 1; Mediano = 2; Grande = 3. «Munición» = usos o unidades por compra. «Uso» = cómo se ataca con el arma: empuñar (Ataque Empuñado), arrojar (Ataque Arrojadizo) o en los golpes de Taijutsu; hay armas que valen para varias.
 

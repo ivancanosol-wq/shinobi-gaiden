@@ -97,5 +97,5 @@ jobs:
             gh release upload escritorio-ultima "$EXE" --clobber
             gh release edit escritorio-ultima --notes "$NOTAS"
           else
-            gh release create escritorio-ultima "$EXE" --title "Shinobi Gaiden para Windows" --notes "$NOTAS" --prerelease
+            gh release create escritorio-ultima "$EXE" --title "Las Crónicas Shinobi para Windows" --notes "$NOTAS" --prerelease
           fi

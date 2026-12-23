@@ -1,18 +1,18 @@
 {
   "name": "shinobi-gaiden-escritorio",
-  "productName": "Shinobi Gaiden",
+  "productName": "Las Crónicas Shinobi",
   "version": "1.0.0",
-  "description": "Shinobi Gaiden para Windows",
+  "description": "Las Crónicas Shinobi para Windows",
   "main": "main.js",
   "private": true,
-  "author": "Shinobi Gaiden",
+  "author": "Las Crónicas Shinobi",
   "scripts": {
     "start": "electron .",
     "exe": "electron-builder --win --publish never"
   },
   "build": {
     "appId": "com.shinobigaiden.escritorio",
-    "productName": "Shinobi Gaiden",
+    "productName": "Las Crónicas Shinobi",
     "files": [
       "main.js",
       "servidor.js",
@@ -30,7 +30,7 @@
       "perMachine": false,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "Shinobi Gaiden"
+      "shortcutName": "Las Crónicas Shinobi"
     }
   },
   "devDependencies": {

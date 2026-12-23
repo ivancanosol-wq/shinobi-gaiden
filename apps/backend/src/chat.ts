@@ -310,7 +310,7 @@ async function rehacerAntecedentes(ctx: ContextoTurno, diario: MisionDiario[], p
       sistema: [
         {
           type: 'text',
-          text: 'Eres el narrador de una partida de rol de Shinobi y llevas tu propia memoria. Junta los antecedentes que ya tenías y las misiones nuevas en un solo párrafo de 6 a 10 frases: lo que sigue importando para la historia (relaciones, promesas, deudas, enemigos, secretos y ganchos abiertos, cambios del PJ). Deja fuera lo que ya no tiene consecuencias. Puedes incluir secretos: solo lo lees tú. Texto plano, en español, sin introducción.',
+          text: 'Eres el narrador de una partida de rol de Las Crónicas Shinobi y llevas tu propia memoria. Junta los antecedentes que ya tenías y las misiones nuevas en un solo párrafo de 6 a 10 frases: lo que sigue importando para la historia (relaciones, promesas, deudas, enemigos, secretos y ganchos abiertos, cambios del PJ). Deja fuera lo que ya no tiene consecuencias. Puedes incluir secretos: solo lo lees tú. Texto plano, en español, sin introducción.',
         },
       ],
       mensajes: [{ role: 'user', content: texto }],

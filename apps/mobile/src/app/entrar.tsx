@@ -6,6 +6,7 @@ import { useSesion } from '@/api/sesion';
 import { Boton } from '@/components/boton';
 import { Pergamino } from '@/components/pergamino';
 import { useTema } from '@/components/tema';
+import { TituloJuego } from '@/components/titulo-juego';
 import { espacio, fuentes, radio } from '@/theme';
 
 /** Inicio de sesión y registro con correo o con Google (Neon Auth). */
@@ -46,6 +47,9 @@ export default function Entrar() {
 
   return (
     <ScrollView contentContainerStyle={styles.contenedor} keyboardShouldPersistTaps="handled">
+      <View style={styles.titular}>
+        <TituloJuego ancho={250} />
+      </View>
       <Pergamino>
         <Text style={[styles.titulo, { color: paleta.texto }]}>
           {modo === 'entrar' ? 'Entra en tu cuenta' : 'Crea tu cuenta'}
@@ -106,6 +110,7 @@ function Campo({
 
 const styles = StyleSheet.create({
   contenedor: { flexGrow: 1, justifyContent: 'center', padding: espacio.l },
+  titular: { alignItems: 'center', marginBottom: espacio.l },
   titulo: { fontFamily: fuentes.titulo, fontSize: 22, textAlign: 'center' },
   campo: { gap: espacio.xs },
   input: {

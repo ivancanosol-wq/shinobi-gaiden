@@ -1,4 +1,4 @@
-# App de Shinobi Gaiden
+# App de Las Crónicas Shinobi
 
 Monorepo de la app de rol narrativo (React Native + Expo, backend Node + TypeScript).
 

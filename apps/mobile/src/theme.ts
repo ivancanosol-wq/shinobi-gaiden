@@ -1,7 +1,7 @@
 /**
  * Tema de la app: paletas, espaciados, radios y tipografía.
  *
- * Hay un tema común (pergamino: papel de arroz y tinta) para el inicio, el
+ * Hay un tema común (azul y naranja, los colores del título) para el inicio, el
  * login y para quien aún no tiene aldea, y un tema por cada aldea jugable.
  * El tema activo lo da `useTema()` (components/tema.tsx). Las barras siguen
  * app.md (sección 4): Vida verde, Chakra azul, Bingo rojo, en todos los temas.
@@ -53,24 +53,24 @@ const barras = {
 export type IdTema = 'COMUN' | Aldea;
 
 export const paletas: Record<IdTema, Paleta> = {
-  // Papel de arroz, tinta sumi y sello bermellón.
+  // Los colores del título (Ivan, 23-12-2026): azul de chakra y naranja, con un amanecer de fondo.
   COMUN: {
-    fondo: '#EFE4CC',
-    superficie: '#F8F0DE',
-    superficieAlta: '#E7D8B8',
-    borde: '#C6B087',
-    texto: '#1E1A16',
-    textoSuave: '#6B5E4E',
-    acento: '#A8322D',
-    acentoTexto: '#FFF7E8',
-    cabecera: '#2A2420',
-    cabeceraTexto: '#F3E9D2',
-    decor: '#2A2420',
-    decorSuave: '#8C7B62',
-    sello: '#B3362E',
-    simbolo: '#1E1A16',
-    barraFondo: '#DCCDAF',
-    bloqueado: '#B9AD98',
+    fondo: '#E6EFFA',
+    superficie: '#F7FAFF',
+    superficieAlta: '#D3E2F5',
+    borde: '#93B1D8',
+    texto: '#12233F',
+    textoSuave: '#475C7D',
+    acento: '#C2500F',
+    acentoTexto: '#FFF8EF',
+    cabecera: '#143567',
+    cabeceraTexto: '#FFE9D2',
+    decor: '#1D4E94',
+    decorSuave: '#F39A4A',
+    sello: '#C2500F',
+    simbolo: '#1D4E94',
+    barraFondo: '#CBDAEE',
+    bloqueado: '#AEBACB',
     ...barras,
   },
   // Hojas y bosque: verdes con un toque de llama (Voluntad de Fuego).
@@ -214,6 +214,15 @@ export const paletasRenegado: Record<Aldea, Paleta> = {
   IWA: rastro('#4E4438', '#D9D3CA', '#C8C0B4', '#221D18'),
   KUMO: rastro('#3A3F57', '#D6D7DE', '#C3C5CF', '#1B1D29'),
 };
+
+/** Colores del título del juego (components/titulo-juego.tsx): los mismos en cualquier tema. */
+export const colorTitulo = {
+  azul: ['#4FA3F2', '#1B5DB8', '#123C82'],
+  naranja: ['#FFC04A', '#FA8518', '#DB4B0C'],
+  tinta: '#0E2247',
+  filo: '#FFFFFF',
+  halo: '#FF9A3D',
+} as const;
 
 /** Paleta común. Para lo que cambia según la aldea, usa `useTema()`. */
 export const colores = paletas.COMUN;

@@ -1,4 +1,4 @@
-# Personajes del mundo (Shinobi Gaiden)
+# Personajes del mundo (Las Crónicas Shinobi)
 
 Documento **interno de Claude**. El jugador no lo lee. Reúne el lore de lo que está pasando en el mundo, **se entere el PJ o no**, y las fichas de los personajes importantes **para el mundo** (no para la historia del PJ). Sirve para crear historias: las organizaciones, los Kage o los Sannin pueden captar a un compañero del PJ, secuestrar a alguien por algo del clan, de la aldea o del propio PJ, etc. El PJ no tiene por qué interactuar con ellos.
 

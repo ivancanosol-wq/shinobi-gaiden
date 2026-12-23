@@ -80,23 +80,30 @@ export function EmblemaComun({
   tinta,
   sello,
   papel,
+  parte,
 }: {
   tamano?: number;
   tinta: string;
   sello: string;
   papel: string;
+  /** Solo el círculo o solo el shuriken, para poder girar este último. */
+  parte?: 'circulo' | 'shuriken';
 }) {
   return (
     <Svg width={tamano} height={tamano} viewBox="0 0 100 100">
-      <Path
-        fill={tinta}
-        opacity={0.9}
-        d="M58 8 C82 12 96 34 92 58 C88 82 64 96 42 92 C20 88 6 68 8 46 C10 28 22 14 38 9 C26 16 15 30 15 47 C15 68 30 85 49 86 C70 87 86 72 87 52 C88 32 75 16 58 12 Z"
-      />
-      <G transform="translate(50 50) rotate(20)">
-        <Path fill={sello} d="M0 -30 L7 -7 L30 0 L7 7 L0 30 L-7 7 L-30 0 L-7 -7 Z" />
-        <Circle r={5} fill={papel} />
-      </G>
+      {parte !== 'shuriken' ? (
+        <Path
+          fill={tinta}
+          opacity={0.9}
+          d="M58 8 C82 12 96 34 92 58 C88 82 64 96 42 92 C20 88 6 68 8 46 C10 28 22 14 38 9 C26 16 15 30 15 47 C15 68 30 85 49 86 C70 87 86 72 87 52 C88 32 75 16 58 12 Z"
+        />
+      ) : null}
+      {parte !== 'circulo' ? (
+        <G transform="translate(50 50) rotate(20)">
+          <Path fill={sello} d="M0 -30 L7 -7 L30 0 L7 7 L0 30 L-7 7 L-30 0 L-7 -7 Z" />
+          <Circle r={5} fill={papel} />
+        </G>
+      ) : null}
     </Svg>
   );
 }
