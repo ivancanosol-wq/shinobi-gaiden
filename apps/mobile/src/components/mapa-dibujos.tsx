@@ -536,6 +536,59 @@ function Cupula({ e, g }: Trozo) {
   );
 }
 
+/** Un muro de jutsu, y no un charco ni una montaña. */
+const esMuro = (e: Elemento) => e.tipo === 'obstaculo' && esRect(e) && !!e.aspecto && e.aspecto !== 'montaña' && !!MURO[e.aspecto];
+
+/** El muro en alto: su cara de arriba y cuánto bajan, hacia el sureste, las dos caras que se ven. */
+function relieve(e: Elemento, g: number) {
+  const { x, y, w, h } = medidas(e);
+  const dy = Math.max(g * 7, Math.min(1.8, (e.altura ?? 2) * 0.4));
+  const dx = dy * 0.5;
+  return { x: x - dx / 2, y: y - dy / 2, w, h, dx, dy };
+}
+
+/** Rayas que bajan por las dos caras, una cada `cada` metros. `tramo`: dónde cae dentro de su hueco y de dónde a dónde baja, de 0 (arriba) a 1 (abajo). */
+function bajadas({ x, y, w, h, dx, dy }: ReturnType<typeof relieve>, cada: number, tramo: () => [number, number, number]): string {
+  const porCara = (largo: number, sitio: (d: number) => [number, number]) => {
+    const cuantas = Math.max(1, Math.min(60, Math.round(largo / cada)));
+    return Array.from({ length: cuantas }, (_, i) => {
+      const [corre, de, a] = tramo();
+      const [px, py] = sitio(((i + corre) / cuantas) * largo);
+      return raya(px + dx * de, py + dy * de, px + dx * a, py + dy * a);
+    }).join('');
+  };
+  return porCara(w, (d) => [x + d, y + h]) + porCara(h, (d) => [x + w, y + d]);
+}
+
+/** Un muro de jutsu, con volumen y sombra para no confundirlo con un río o un charco (Ivan, 23-12-2026). El de agua cae como una cascada, con espuma al pie. */
+function Muro({ e, g, color }: Trozo & { color: { base: string; claro: string; oscuro: string; borde: string; opacidad?: number } }) {
+  const m = relieve(e, g);
+  const { x, y, w, h, dx, dy } = m;
+  const agua = e.aspecto === 'agua';
+  const a = azar(e.x, e.y, w);
+  const sur = `M${n(x)} ${n(y + h)}h${n(w)}l${n(dx)} ${n(dy)}h${n(-w)}z`;
+  const este = `M${n(x + w)} ${n(y)}l${n(dx)} ${n(dy)}v${n(h)}l${n(-dx)} ${n(-dy)}z`;
+  const sombra = `M${n(x + dx)} ${n(y + h + dy)}h${n(w)}v${n(-h)}l${n(dy * 0.7)} ${n(dy * 0.45)}v${n(h)}h${n(-w)}z`;
+  const copos = agua ? Math.min(60, Math.round((w + h) / (g * 5))) : 0;
+  const espuma = Array.from({ length: copos }, (_, i) => {
+    const d = ((i + 0.5) / copos) * (w + h);
+    const r = g * (1.4 + a() * 1.4);
+    return d < w ? punto(x + dx + d, y + h + dy, r) : punto(x + w + dx, y + h + dy - (d - w), r);
+  }).join('');
+  const rayas = agua ? bajadas(m, g * 5, () => [0.2 + a() * 0.6, a() * 0.15, 0.7 + a() * 0.3]) : bajadas(m, Math.max(0.7, g * 8), () => [0.3 + a() * 0.4, 0, 1]);
+  const borde = { stroke: color.borde, strokeWidth: g * 1.3, strokeLinejoin: 'round' as const };
+  return (
+    <G opacity={color.opacidad ?? 1}>
+      <Path d={sombra} fill={DIBUJO.sombra} fillOpacity={0.32} />
+      <Path d={este} fill={color.oscuro} {...borde} />
+      <Path d={sur} fill={color.base} {...borde} />
+      <Path d={rayas} stroke={agua ? color.claro : color.borde} strokeOpacity={agua ? 0.9 : 0.55} strokeWidth={g * (agua ? 1.2 : 0.9)} strokeLinecap="round" />
+      <Rect x={x} y={y} width={w} height={h} fill={color.claro} {...borde} />
+      {espuma ? <Path d={espuma} fill={DIBUJO.brillo} fillOpacity={0.95} /> : null}
+    </G>
+  );
+}
+
 const CHARCOS: AspectoMapa[] = ['lodo', 'aceite', 'baba', 'cera', 'arena', 'agua', 'crater'];
 
 function Jutsu({ e, g }: Trozo) {
@@ -543,6 +596,7 @@ function Jutsu({ e, g }: Trozo) {
   const { x, y, w, h, cx, cy, r } = medidas(e);
   const s = estiloTerreno(e);
   const bloque = e.tipo === 'obstaculo' || e.aspecto === 'roca' || e.aspecto === 'montaña' ? e.aspecto && MURO[e.aspecto] : undefined;
+  if (bloque && esMuro(e)) return <Muro e={e} g={g} color={{ ...bloque, borde: e.rival ? (s.borde ?? bloque.borde) : bloque.borde }} />;
   if (bloque) return <G opacity={bloque.opacidad ?? 1}><Roca e={e} g={g * 1.4} color={{ ...bloque, borde: e.rival ? (s.borde ?? bloque.borde) : bloque.borde }} /></G>;
   const { d, relleno } = detalleDeJutsu(e, g);
   const detalle = s.detalle ?? s.borde;
@@ -568,14 +622,16 @@ function Jutsu({ e, g }: Trozo) {
 // ---- Lo que se mueve ----
 
 /** Agua y viento, fuego, veneno, humo y niebla, y rayos (Ivan, 23-12-2026). */
-export type Movimiento = 'olas' | 'llamas' | 'veneno' | 'humo' | 'rayos';
+export type Movimiento = 'olas' | 'cascada' | 'llamas' | 'veneno' | 'humo' | 'rayos';
 const MOVIMIENTOS: Partial<Record<AspectoMapa, Movimiento>> = { agua: 'olas', viento: 'olas', fuego: 'llamas', baba: 'veneno', rayo: 'rayos', humo: 'humo', niebla: 'humo' };
 /** Los muros y las cúpulas van por encima de esta capa: `conVida`. */
-export const movimientoDe = (e: Pick<Elemento, 'tipo' | 'aspecto'>): Movimiento | null =>
-  e.tipo === 'obstaculo' || e.tipo === 'cupula' ? null : e.aspecto ? (MOVIMIENTOS[e.aspecto] ?? null) : e.tipo === 'agua' ? 'olas' : null;
+export const movimientoDe = (e: Pick<ConVida, 'tipo' | 'aspecto' | 'cae'>): Movimiento | null =>
+  e.tipo === 'obstaculo' || e.tipo === 'cupula' ? null : e.cae ? 'cascada' : e.aspecto ? (MOVIMIENTOS[e.aspecto] ?? null) : e.tipo === 'agua' ? 'olas' : null;
+/** `cae`: un muro de agua, que en vez de olas lleva agua cayendo por sus caras. */
+type ConVida = Elemento & { cae?: true };
 const seMueve = (e: Elemento) => !!e.aspecto && !!MOVIMIENTOS[e.aspecto];
 /** Muros y cúpulas de fuego, viento, agua o rayo: también se mueven, en una capa por encima de ellos. */
-export const conVida = (elementos: Elemento[]): Elemento[] => elementos.filter((e) => (e.tipo === 'obstaculo' || e.tipo === 'cupula') && seMueve(e)).map((e) => ({ ...e, tipo: 'suelo' as const }));
+export const conVida = (elementos: Elemento[]): ConVida[] => elementos.filter((e) => (e.tipo === 'obstaculo' || e.tipo === 'cupula') && seMueve(e)).map((e) => ({ ...e, tipo: 'suelo' as const, ...(esMuro(e) && e.aspecto === 'agua' ? { cae: true as const } : {}) }));
 
 /** El humo y la niebla: bocanadas de bordes suaves que cubren toda su zona. */
 function Bocanadas({ e, tanda, color, opacidad }: { e: Elemento; tanda: number; color: string; opacidad: number }) {
@@ -604,6 +660,16 @@ function Bocanadas({ e, tanda, color, opacidad }: { e: Elemento; tanda: number; 
       {sitios.map(([px, py, radio], i) => <Circle key={i} cx={px} cy={py} r={radio} fill={`url(#${id})`} />)}
     </G>
   );
+}
+
+/** El agua que cae por las caras de un muro de agua. */
+function Cascada({ e, g, tanda }: Trozo & { tanda: number }) {
+  const a = azar(e.x, e.y, tanda * 31 + 7);
+  const d = bajadas(relieve(e, g), g * 9, () => {
+    const de = a() * 0.55;
+    return [a(), de, de + 0.35];
+  });
+  return <Path d={d} stroke={DIBUJO.brillo} strokeOpacity={0.95} strokeWidth={g * 1.6} strokeLinecap="round" />;
 }
 
 /** Agua que se mueve: crestas con su sombra y brillos. El viento, solo sus ráfagas. */
@@ -708,6 +774,8 @@ export const TandaDe = memo(function TandaDe({ elementos, clase, g, tanda }: { e
         switch (clase) {
           case 'olas':
             return <Olas key={i} e={e} g={g} tanda={tanda} />;
+          case 'cascada':
+            return <Cascada key={i} e={e} g={g} tanda={tanda} />;
           case 'llamas':
             return <Llamas key={i} e={e} g={g} tanda={tanda} />;
           case 'veneno':

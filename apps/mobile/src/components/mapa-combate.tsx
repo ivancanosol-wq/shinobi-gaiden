@@ -79,34 +79,48 @@ function HiloMetalico({ desde, hasta, k }: { desde: Punto; hasta: Punto; k: numb
 }
 
 /** Un arma con lo que lleve atado: «Kunai con Sello explosivo». */
-function Arma({ nombre, ...sitio }: { nombre: string; x: number; y: number; t: number; giro?: number; vuela?: boolean }) {
+function Arma({ nombre, ...sitio }: { nombre: string; x: number; y: number; persona: number; giro?: number; vuela?: boolean }) {
   const { arma, lleva } = partesDeArma(nombre);
   return <Herramienta nombre={arma} sello={lleva.some(esSello)} {...sitio} />;
 }
 
 /** A medio camino, con la punta hacia donde va. Quieta: solo su skin (Ivan, 23-12-2026). */
-function EnElAire({ objeto, desde, hasta, k }: { objeto: string; desde: Punto; hasta: Punto; k: number }) {
+function EnElAire({ objeto, desde, hasta, k, persona }: { objeto: string; desde: Punto; hasta: Punto; k: number; persona: number }) {
   const q = { x: desde.x + (hasta.x - desde.x) * 0.45, y: desde.y + (hasta.y - desde.y) * 0.45 };
   return (
     <G>
       {partesDeArma(objeto).lleva.some(esHilo) ? <HiloMetalico desde={desde} hasta={q} k={k} /> : null}
-      <Arma nombre={objeto} x={q.x} y={-q.y} t={k * 2.8} giro={(Math.atan2(hasta.x - desde.x, hasta.y - desde.y) * 180) / Math.PI} vuela />
+      <Arma nombre={objeto} x={q.x} y={-q.y} persona={persona} giro={(Math.atan2(hasta.x - desde.x, hasta.y - desde.y) * 180) / Math.PI} vuela />
     </G>
   );
 }
 
 /** Tetsubishi repartidos por su zona, siempre igual: en espiral, sin salirse. */
-function esparcidos(radio: number, k: number): [number, number, number][] {
-  const cuantos = Math.max(3, Math.min(14, Math.round((radio / (k * 1.1)) ** 2)));
+function esparcidos(radio: number, persona: number): [number, number, number][] {
+  const cuantos = Math.max(5, Math.min(24, Math.round((radio / (persona * 0.22)) ** 2)));
   return Array.from({ length: cuantos }, (_, i) => {
-    const d = Math.max(0, radio - k * 0.7) * Math.sqrt((i + 0.5) / cuantos);
+    const d = Math.max(0, radio - persona * 0.12) * Math.sqrt((i + 0.5) / cuantos);
     return [d * Math.cos(i * 2.4), d * Math.sin(i * 2.4), (i * 73) % 360];
+  });
+}
+
+/** Un arma a los pies de alguien se dibuja a su lado, para que su ficha no la tape: primero a la derecha y luego a la izquierda. */
+const A_LOS_LADOS = [-20, 15, 160, 195, 45, 135];
+function aLaVista(clavadas: NonNullable<MapaPanel['clavadas']>, posiciones: MapaPanel['posiciones'], persona: number) {
+  const juntas = new Map<string, number>();
+  return clavadas.map((c) => {
+    const quien = posiciones.find((p) => Math.hypot(p.x - c.x, p.y - c.y) < persona * 0.6);
+    if (!quien) return { ...c, sitio: { x: c.x, y: c.y } };
+    const i = juntas.get(quien.nombre) ?? 0;
+    juntas.set(quien.nombre, i + 1);
+    const a = (A_LOS_LADOS[i % A_LOS_LADOS.length]! * Math.PI) / 180;
+    return { ...c, sitio: { x: quien.x + Math.cos(a) * persona * 0.75, y: quien.y + Math.sin(a) * persona * 0.75 } };
   });
 }
 
 /** De abajo arriba: cuevas, agua y suelos; después las sombras y, encima, lo que tiene altura. Las cúpulas, transparentes para ver a quien está dentro. */
 const POR_DEBAJO = ['cueva', 'agua', 'suelo', 'sombra'] as const;
-const EN_EL_SUELO = ['olas', 'llamas', 'veneno', 'rayos'] as const;
+const EN_EL_SUELO = ['olas', 'cascada', 'llamas', 'veneno', 'rayos'] as const;
 const CLASES = [...EN_EL_SUELO, 'humo'] as const;
 const POR_ENCIMA = ['obstaculo', 'cupula'] as const;
 
@@ -186,9 +200,9 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
   const pxY = (y: number) => ((zona.y - y) / zona.lado) * tamanoZona;
   // Tamaño de trazos y letras, proporcional al plano; al ampliar crecen menos que el terreno, para separar a los que están juntos.
   const k = (lado / 40) * (vista.lado / lado) ** 0.75;
-  /** Tu avatar, en píxeles, y dónde va tu nombre encima de él, en metros. */
-  const tamanoAvatar = Math.max(26, Math.min(40, (tamano / vista.lado) * 2.6));
-  const nombrePJ = tamano ? Math.max(k * 1.9, (tamanoAvatar / 2 / tamano) * vista.lado + k * 0.5) : k * 1.9;
+  /** Lo que ocupa la ficha de cada uno, en píxeles y en metros (la de todos, como la tuya): las herramientas van a proporción (Ivan, 23-12-2026). */
+  const tamanoFicha = Math.max(26, Math.min(40, (tamano / vista.lado) * 2.6));
+  const persona = (tamanoFicha / (tamano || 360)) * vista.lado;
   const rejilla: number[] = [];
   for (let v = Math.ceil(minX / PASO_REJILLA) * PASO_REJILLA; v <= maxX; v += PASO_REJILLA) rejilla.push(v);
   const rejillaY: number[] = [];
@@ -306,14 +320,14 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
               ))
           : null}
         {/* El arma que va por el aire, con su hilo si es de los tuyos. */}
-        {(mapa.areas ?? []).map((a, i) => (a.hasta && a.objeto ? <EnElAire key={`o${i}`} objeto={a.objeto} desde={a} hasta={a.hasta} k={k} /> : null))}
+        {(mapa.areas ?? []).map((a, i) => (a.hasta && a.objeto ? <EnElAire key={`o${i}`} objeto={a.objeto} desde={a} hasta={a.hasta} k={k} persona={persona} /> : null))}
         {/* Hilo tendido de una trampa: salta al cruzarlo (Ivan, 22-12-2026). Las estacas dicen de quién es. */}
         {mapa.trampas.map((t, i) =>
           t.hilo ? (
             <G key={`h${i}`}>
               <HiloMetalico desde={t.hilo.desde} hasta={t.hilo.hasta} k={k} />
               {[t.hilo.desde, t.hilo.hasta].map((q, j) => (
-                <Circle key={j} cx={q.x} cy={Y(q.y)} r={k * 0.22} fill={skin.trampa(t.tuya)} stroke={skin.bordeFicha} strokeWidth={k * 0.06} />
+                <Circle key={j} cx={q.x} cy={Y(q.y)} r={k * 0.16} fill={skin.trampa(t.tuya)} stroke={skin.bordeFicha} strokeWidth={k * 0.06} />
               ))}
             </G>
           ) : null,
@@ -322,19 +336,19 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
           <G key={`t${i}`}>
             <Circle cx={t.x} cy={Y(t.y)} r={t.radio} fill="none" stroke={skin.trampa(t.tuya)} strokeWidth={k * 0.15} strokeDasharray={`${k * 0.5} ${k * 0.35}`} />
             {/tetsubishi/i.test(t.objeto ?? t.nombre) ? (
-              esparcidos(t.radio, k).map(([dx, dy, giro], j) => <Herramienta key={j} nombre="Tetsubishi" x={t.x + dx} y={Y(t.y) + dy} t={k * 1.8} giro={giro} />)
+              esparcidos(t.radio, persona).map(([dx, dy, giro], j) => <Herramienta key={j} nombre="Tetsubishi" x={t.x + dx} y={Y(t.y) + dy} persona={persona} giro={giro} />)
             ) : (
-              <Herramienta nombre={partesDeArma(t.objeto ?? t.nombre).arma} x={t.x} y={Y(t.y)} t={k * 2.6} giro={20} />
+              <Herramienta nombre={partesDeArma(t.objeto ?? t.nombre).arma} x={t.x} y={Y(t.y)} persona={persona} giro={20} />
             )}
           </G>
         ))}
         {/* Armas clavadas donde acabaron, con su número (Ivan, 22-12-2026) y su skin. */}
-        {(mapa.clavadas ?? []).map((c, i) => (
+        {aLaVista(mapa.clavadas ?? [], mapa.posiciones, persona).map((c, i) => (
           <G key={`c${i}`}>
-            {c.hilo ? <HiloMetalico desde={c.hilo} hasta={c} k={k} /> : null}
-            {c.hilo && c.suelto ? <Circle cx={c.hilo.x} cy={Y(c.hilo.y)} r={k * 0.22} fill={HILO.base} stroke={skin.bordeFicha} strokeWidth={k * 0.06} /> : null}
-            <Arma nombre={c.nombre} x={c.x} y={Y(c.y)} t={k * 3} giro={205} />
-            <Letrero x={c.x + k * 1.1} y={Y(c.y) - k * 0.7} tamano={k * 1.1} color={skin.letra}>
+            {c.hilo ? <HiloMetalico desde={c.hilo} hasta={c.sitio} k={k} /> : null}
+            {c.hilo && c.suelto ? <Circle cx={c.hilo.x} cy={Y(c.hilo.y)} r={k * 0.16} fill={HILO.base} stroke={skin.bordeFicha} strokeWidth={k * 0.06} /> : null}
+            <Arma nombre={c.nombre} x={c.sitio.x} y={Y(c.sitio.y)} persona={persona} giro={205} />
+            <Letrero x={c.sitio.x + persona * 0.2} y={Y(c.sitio.y) - persona * 0.1} tamano={k * 1.1} color={skin.letra}>
               {String(c.id)}
             </Letrero>
           </G>
@@ -369,7 +383,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
               />
             ))}
             {tiro?.recta && tiro.objetos?.length
-              ? lineasDeCono(mapa.tu, destino, tiro.proyectiles ?? 1).map((q, i) => <EnElAire key={`v${i}`} objeto={tiro.objetos![i] ?? tiro.objetos![0]!} desde={mapa.tu!} hasta={finRecto(mapa.tu!, q, tiro.alcance ?? lado)} k={k} />)
+              ? lineasDeCono(mapa.tu, destino, tiro.proyectiles ?? 1).map((q, i) => <EnElAire key={`v${i}`} objeto={tiro.objetos![i] ?? tiro.objetos![0]!} desde={mapa.tu!} hasta={finRecto(mapa.tu!, q, tiro.alcance ?? lado)} k={k} persona={persona} />)
               : null}
             {tiro?.radio ? <Circle cx={destino.x} cy={Y(destino.y)} r={tiro.radio} fill={skin.punteria.color} fillOpacity={skin.punteria.opacidad} stroke={skin.punteria.color} strokeWidth={k * 0.12} /> : null}
             <Circle cx={destino.x} cy={Y(destino.y)} r={k * 0.9} fill="none" stroke={skin.destino} strokeWidth={k * 0.2} />
@@ -387,14 +401,14 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
           <G key={p.nombre} opacity={p.fuera ? 0.45 : p.sumergido ? 0.7 : 1}>
             {p.bando === 'pj' ? null : (
               <G>
-                <Circle cx={p.x + k * 0.1} cy={Y(p.y) + k * 0.18} r={k} fill={skin.sombra.color} fillOpacity={0.35} />
-                <Circle cx={p.x} cy={Y(p.y)} r={k * 0.95} fill={skin.ficha[p.bando]} stroke={skin.bordeFicha} strokeWidth={k * 0.2} />
-                <SvgText x={p.x} y={Y(p.y) + k * 0.4} fontSize={k * 1.1} fill={skin.bordeFicha} textAnchor="middle" fontWeight="bold">
+                <Circle cx={p.x + persona * 0.04} cy={Y(p.y) + persona * 0.08} r={persona / 2} fill={skin.sombra.color} fillOpacity={0.35} />
+                <Circle cx={p.x} cy={Y(p.y)} r={persona * 0.46} fill={skin.ficha[p.bando]} stroke={skin.bordeFicha} strokeWidth={persona * 0.08} />
+                <SvgText x={p.x} y={Y(p.y) + persona * 0.19} fontSize={persona * 0.54} fill={skin.bordeFicha} textAnchor="middle" fontWeight="bold">
                   {p.nombre.charAt(0)}
                 </SvgText>
               </G>
             )}
-            <Letrero x={p.x} y={Y(p.y) - (p.bando === 'pj' ? nombrePJ : k * 1.35)} tamano={k * 1.15} color={skin.letra} centrado>
+            <Letrero x={p.x} y={Y(p.y) - persona / 2 - k * 0.4} tamano={k * 1.15} color={skin.letra} centrado>
               {`${p.bando === 'pj' ? 'Tú' : p.nombre.split(' ')[0]}${p.z ? ` (${p.z} m)` : ''}`}
             </Letrero>
           </G>
@@ -404,7 +418,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
         ? mapa.posiciones
             .filter((p) => p.bando === 'pj')
             .map((p) => {
-              const t = tamanoAvatar;
+              const t = tamanoFicha;
               return (
                 <View
                   key={p.nombre}
@@ -421,7 +435,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
             .filter((p) => p.estados?.length)
             .map((p) => {
               const pj = p.bando === 'pj';
-              return <EstadosDeFicha key={p.nombre} nombre={pj ? 'Tú' : p.nombre} estados={p.estados!} x={pxX(p.x)} y={pxY(p.y)} radio={pj ? tamanoAvatar / 2 : (tamano / vista.lado) * k} />;
+              return <EstadosDeFicha key={p.nombre} nombre={pj ? 'Tú' : p.nombre} estados={p.estados!} x={pxX(p.x)} y={pxY(p.y)} radio={tamanoFicha / 2} />;
             })
         : null}
       </View>
