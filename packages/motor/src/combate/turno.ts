@@ -15,6 +15,7 @@ import { gatosAlFinal } from "./cascabeles.js";
 import { ILUSION, babasAlFinal, ilusionAlFinal, salirDeIlusion } from "./babas.js";
 import { compartirConYamata, paroAlFinal } from "./sapos-serpientes.js";
 import { suelosAlFinal } from "./suelos.js";
+import { ahogarAlFinal, carcelesVacias } from "./agua.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -87,6 +88,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   const unidos = new Set(unidosPorSombra(c).map((u) => u.obj));
   for (const p of c.participantes) if (p.enSombraDe && !unidos.has(p)) delete p.enSombraDe;
   avisos.push(...gatosAlFinal(c));
+  // Suirō: la burbuja que ya no sostiene nadie o no tiene a nadie dentro (agua.ts).
+  avisos.push(...carcelesVacias(c));
   delete c.movidoPJ;
   delete c.destinoPJ;
   delete c.planPJ;
@@ -202,6 +205,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   }
   // Gamaguchi Shibari: daño, Velocidad y encierro a quien sigue en la carne (suelos.ts).
   avisos.push(...suelosAlFinal(c));
+  // Suirō: el atrapado se ahoga.
+  avisos.push(...ahogarAlFinal(c));
   // Kai Denpa y la piedra de Nitari y Aikou Ishi (cuerpo-ajeno.ts).
   avisos.push(...cuerpoAjenoAlFinal(c));
   for (const p of c.participantes) {

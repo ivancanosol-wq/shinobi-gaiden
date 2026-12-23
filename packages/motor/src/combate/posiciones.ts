@@ -57,6 +57,7 @@ import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { motivoHuracan } from "./clima.js";
 import { derribarAlPasar, terrenoDe, velocidadDeGigante } from "./gigante.js";
 import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
+import { SUIRO, esferaEn } from "./agua.js";
 import { columnaBajoVuelo, deAhoraDe, rompible, type Aspecto } from "./terreno.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
@@ -133,7 +134,7 @@ const SOL: Record<DireccionSol, Punto> = { norte: { x: 0, y: 1 }, sur: { x: 0, y
 const anchoDe = (e: ElementoMapa) => (e.ancho !== undefined || e.largo !== undefined ? Math.max(e.ancho ?? 1, e.largo ?? 1) / 2 : (e.radio ?? 0.5));
 
 export const enCueva = (c: Combate, p: Punto | undefined): boolean => !!p && (c.mapa?.elementos ?? []).some((e) => (e.tipo === "cueva" && dentroDe(p, e)) || (e.aspecto === "roca" && enCupula(e, p)));
-export const enAgua = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && (((c.inundado ?? 0) >= 1 && !enCueva(c, p)) || (c.mapa?.elementos ?? []).some((e) => e.tipo === "agua" && dentroDe(p, e)));
+export const enAgua = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && (((c.inundado ?? 0) >= 1 && !enCueva(c, p)) || (c.mapa?.elementos ?? []).some((e) => e.tipo === "agua" && dentroDe(p, e)) || !!esferaEn(c, p));
 
 /** Altura de un cuerpo si Claude no dice otra (decisión mía). */
 export const ALTURA_CUERPO = 1.7;
@@ -329,7 +330,7 @@ const noLePara = (c: Combate, atq: Participante, t: TecnicaLanzada) => {
 export const momentoDe = (c: Combate | undefined, p: Participante): MomentoEscena | undefined =>
   c && enCueva(c, p.pos) ? "sin_cielo" : c?.escena?.momento;
 /** Bajo el agua: toda la escena, o él si se ha sumergido. */
-export const bajoElAguaDe = (c: Combate | undefined, p: Participante): boolean => !!c?.escena?.bajoElAgua || !!p.sumergido;
+export const bajoElAguaDe = (c: Combate | undefined, p: Participante): boolean => !!c?.escena?.bajoElAgua || !!p.sumergido || !!p.esfera || (!!c && !!esferaEn(c, p.pos));
 
 /** Hacia dónde mira: el último al que se dirigió o, si no, el rival más cerca. */
 export function miraA(c: Combate, p: Participante): Punto | null {
@@ -418,7 +419,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     const sitio = [
       ...cupulasDe(c, p.pos).map((e) => `dentro de ${e.nombre}`),
       (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p.pos!, e)) ? "en la cueva" : "",
-      enAgua(c, p.pos) ? (p.sumergido ? "sumergido" : "sobre el agua") : "",
+      esferaEn(c, p.pos) ? `sumergido en la ${esferaEn(c, p.pos)!.nombre.replace(/^E/, "e")}` : enAgua(c, p.pos) ? (p.sumergido ? "sumergido" : "sobre el agua") : "",
       sombra ? `en ${sombra}` : "",
       fraseApoyo(c, p.pos),
       enVuelo(p) ? "volando" : "",
@@ -777,7 +778,7 @@ export function motivoRequisito(p: Participante, requisito: string | undefined, 
 // ---------------------------------------------------------------------------
 
 /** Técnicas con su propia distancia para usarse (cuerpo a cuerpo con carga). */
-const DISTANCIA_MAXIMA: Record<string, number> = { YOTS202E: 10, YOTS301E: 10, YOTS302E: 3, JINS202E: 5, TAJU203E: 20 };
+const DISTANCIA_MAXIMA: Record<string, number> = { YOTS202E: 10, YOTS301E: 10, YOTS302E: 3, JINS202E: 5, TAJU203E: 20, SUIT301E: 2 };
 /** Cuerpo a cuerpo: a 2 m o menos (decisión mía). */
 export const ALCANCE_CUERPO = 2;
 

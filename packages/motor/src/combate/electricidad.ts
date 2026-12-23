@@ -21,11 +21,12 @@ import { buscarParticipante, normal } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
 import { enSuCamino, finDeTiro, finesDeCono } from "./trayectoria.js";
 import { enVuelo } from "./vuelo.js";
+import { esferasDeAgua } from "./agua.js";
 
 /** Lo que electriza el agua que toca. */
 export const electrifica = (t: TecnicaLanzada): boolean => elementoLanzada(t).includes("raiton") && !/genjutsu/.test(normal(t.naturaleza));
 
-const aguas = (c: Combate): ElementoMapa[] => (c.mapa?.elementos ?? []).filter((e) => e.tipo === "agua");
+const aguas = (c: Combate): ElementoMapa[] => [...(c.mapa?.elementos ?? []).filter((e) => e.tipo === "agua"), ...esferasDeAgua(c)];
 const inundado = (c: Combate) => (c.inundado ?? 0) >= 1;
 
 const esRecto = (e: ElementoMapa) => e.ancho !== undefined || e.largo !== undefined;

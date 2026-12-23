@@ -208,7 +208,7 @@ export interface EfectoActivo {
   /** Hyaku-Biki No Doku Kumo (venenos.ts): Velocidad, máximo de venenos y turnos en el cuerpo. */
   escala?: { velocidad: number; maximo: number; turnos: number };
   /** Agarres (agarres.ts): atributo de quien lo retiene contra la Fuerza del atrapado. */
-  compara?: "FUE" | "CCK";
+  compara?: "FUE" | "CCK" | "INT";
   /** Yatai Kuzushi (sapos-serpientes.ts) y agarres.ts: Vida del sapo que tiene encima y quién lo invocó. */
   vida?: number;
   lanzador?: string;
@@ -359,6 +359,8 @@ export interface Participante {
   mira?: Punto;
   /** Se ha sumergido en el agua del escenario. */
   sumergido?: boolean;
+  /** Suiatsu No Ori (agua.ts): metros de radio de la esfera de agua que va con él. */
+  esfera?: number;
   /** Segundos que se ha movido este turno (como mucho 3). */
   segundosMovidos?: number;
   /** Segundos en los que este turno no puede moverse ni esquivar, por una inmovilización breve (aldea.ts). */

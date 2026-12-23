@@ -1,4 +1,5 @@
 import type { Aspecto } from "./combate/terreno.js";
+import { SUIRO, burbujasDe, esferaEn } from "./combate/agua.js";
 import { arrasa } from "./combate/gigante.js";
 import {
   accionesMaximas,
@@ -235,7 +236,7 @@ const ESTADOS: [EstadoVisible, (e: Participante["efectos"][number]) => boolean][
   ["paralisis", (e) => /^Paralizado\b|^Parálisis$/.test(e.nombre)],
   ["inmovil", (e) => /^(Inmovilización|Encerrado|Aplastado)$/.test(e.nombre)],
   ["confusion", (e) => /^(Confusión|Pánico|Decaimiento)$/.test(e.nombre)],
-  ["asfixia", (e) => e.nombre === "Asfixia"],
+  ["asfixia", (e) => e.nombre === "Asfixia" || (e.nombre === "Inmovilización" && e.origen === SUIRO)],
 ];
 /** Los mismos efectos que ya salen en el panel, sin bonos ni contraataques. */
 export function estadosVisibles(p: Participante): EstadoVisible[] {
@@ -269,7 +270,7 @@ export interface MapaPanel {
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
-  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; aspecto?: Aspecto; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number }; /** El arma que va por el aire. */ objeto?: string }[];
+  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; aspecto?: Aspecto; /** Se dibuja como una cúpula, pero no tapa ni frena. */ burbuja?: true; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number }; /** El arma que va por el aire. */ objeto?: string }[];
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   /** salto y vuela: para calcular la ruta en la app con el mismo motor (ruta.ts). */
@@ -341,6 +342,11 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
   for (const z of c.auras ?? []) {
     const a = buscarParticipante(c, z.de);
     if (a?.pos) res.push({ nombre: z.tecnica, x: a.pos.x, y: a.pos.y, radio: z.radio, rival: !delBandoPJ(c, a), aspecto: "aura" });
+  }
+  // Suiatsu No Ori y Suirō (agua.ts).
+  for (const b of burbujasDe(c)) {
+    const a = buscarParticipante(c, b.de);
+    if (a && !a.inadvertido?.posicion) res.push({ nombre: b.nombre, x: b.x, y: b.y, radio: b.radio, rival: !delBandoPJ(c, a), aspecto: "agua", burbuja: true });
   }
   return res;
 }
@@ -485,7 +491,7 @@ function mapaPanel(c: Combate): MapaPanel {
         y: p.pos!.y,
         ...(p.pos!.z ? { z: p.pos!.z, apoyo: fraseApoyo(c, p.pos) } : {}),
         ...(estaInconsciente(p) ? { fuera: true } : {}),
-        ...(p.sumergido ? { sumergido: true } : {}),
+        ...(p.sumergido || esferaEn(c, p.pos) ? { sumergido: true } : {}),
         ...(estadosVisibles(p).length ? { estados: estadosVisibles(p) } : {}),
       })),
     trampas: (c.trampas ?? [])

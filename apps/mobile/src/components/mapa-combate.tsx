@@ -210,7 +210,9 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
   const skin = skinMapa(paleta);
   const g = k * 0.1; // grosor de línea de los dibujos
   /** Humo, niebla y auras con su sitio: se dibujan como lo demás de los jutsus. */
-  const nubes = (mapa.areas ?? []).flatMap((a) => (a.aspecto && !a.hasta && !a.puntos ? [{ nombre: a.nombre, tipo: 'suelo' as const, x: a.x, y: a.y, radio: a.radio, aspecto: a.aspecto, rival: a.rival }] : []));
+  const nubes = (mapa.areas ?? []).flatMap((a) => (a.aspecto && !a.burbuja && !a.hasta && !a.puntos ? [{ nombre: a.nombre, tipo: 'suelo' as const, x: a.x, y: a.y, radio: a.radio, aspecto: a.aspecto, rival: a.rival }] : []));
+  /** Esfera y cárcel de agua (Ivan, 23-12-2026): como cúpulas, y siempre más grandes que la ficha de quien está dentro. */
+  const burbujas = (mapa.areas ?? []).flatMap((a) => (a.burbuja ? [{ nombre: a.nombre, tipo: 'cupula' as const, x: a.x, y: a.y, radio: Math.max(a.radio, persona * 0.85), aspecto: a.aspecto, rival: a.rival }] : []));
   /** Niebla o humo en todo el campo (Ivan, 23-12-2026): cubre el mapa entero, por debajo de las fichas. */
   const velo = mapa.velo ? { nombre: 'Niebla', tipo: 'suelo' as const, x: cx, y: cy, ancho: lado, largo: lado, aspecto: mapa.velo } : null;
   // Tres láminas, y entre ellas lo que se mueve (Ivan, 23-12-2026): se desplaza la capa entera, sin volver a dibujar.
@@ -261,9 +263,10 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
           />
         ))}
         <Terreno elementos={mapa.elementos} tipos={POR_ENCIMA} g={g} />
+        <Terreno elementos={burbujas} tipos={POR_ENCIMA} g={g} />
       </Svg>
       {tamano
-        ? mapa.elementos.filter((e) => e.tipo === 'cupula').map((e) => {
+        ? [...mapa.elementos.filter((e) => e.tipo === 'cupula'), ...burbujas].map((e) => {
             const r = e.radio ?? 0.5;
             const sitio = { x: pxX(e.x), y: pxY(e.y), radio: (r / zona.lado) * tamanoZona };
             return (

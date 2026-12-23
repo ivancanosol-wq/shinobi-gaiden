@@ -45,6 +45,7 @@ import { AIKOU, apuntarDolor, compartirDolor, estatuaDe, golpeEnCuerpoAjeno, mot
 import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
 import { encimaDe } from "./ruta.js";
 import { atacaComoGigante } from "./gigante.js";
+import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
@@ -361,6 +362,7 @@ export function quitarEfecto(p: Participante, e: EfectoActivo): void {
 /** Normas 13.8: quien se libera deja de estar inmovilizado. */
 export function liberar(p: Participante): boolean {
   quitarTorpeza(p);
+  salirDelAgua(p);
   const antes = p.efectos.length;
   delete p.enSombraDe;
   p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización" && e.nombre !== "Abrazo" && e.origen !== SHURYO);
@@ -643,7 +645,7 @@ export function resolverAtaque(
   const sigue = o.esPJ ? seguirPlan(c) : null;
   // Kai Denpa, y la piedra de Aikou Ishi si acaba de caer quien la hizo.
   const agua = p ? describirAgua(c, p) : "";
-  const ajeno = [...compartirDolor(c), ...soltarPiedra(c), ...salirDelSello(c)].join(" ");
+  const ajeno = [...compartirDolor(c), ...soltarPiedra(c), ...soltarCarceles(c), ...salirDelSello(c)].join(" ");
   const extra = [fuego, movido, sigue, agua, ajeno].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
 }

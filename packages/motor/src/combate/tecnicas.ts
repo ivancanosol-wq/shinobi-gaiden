@@ -5,6 +5,7 @@ import { motivoOlvidada } from "./cuerpo-ajeno.js";
 import { crearSeres, motivoSoloArbol } from "./seres.js";
 import { aliadosDeTecnica, avisoDeTenrou, cederEnergia, lanzarDeClanNPC, resucitarConTensei } from "./clanes-npc.js";
 import { cambiarTerreno } from "./terreno.js";
+import { ESFERA, crearEsfera } from "./agua.js";
 import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
 import { CENIZA, HONO, crearCeniza, prestarCeniza, vientoYCeniza } from "./ceniza.js";
 import { DOKA, aplicarMaterial, evadirComoPapel, esOrdenDelTerreno, turnoDelTerreno } from "./materiales.js";
@@ -319,6 +320,7 @@ export function registrarTecnica(
     ...echarAVolar(p, t, !!opciones.porTurno, opciones.aliados),
     ...hacerseGigante(p, t, !!opciones.porTurno, opciones.aliados),
     ...cambiarTerreno(opciones.combate, p, t, !!opciones.porTurno, con, aliados),
+    ...crearEsfera(opciones.combate, p, t, !!opciones.porTurno),
   ];
   p.ultima = t;
   // La palma del Chō Harite es un golpe: ni se mantiene ni pasa de una vez por turno (gigante.ts).
@@ -536,6 +538,7 @@ export function desactivarMantenida(p: Participante, id: string): boolean {
   p.cooldowns[id] = 2;
   quitarVolando(p, id);
   dejarDeSerGigante(p, id);
+  if (id === ESFERA) delete p.esfera;
   if (id === ID_BLOQUEO) p.bloqueo = null;
   return true;
 }
