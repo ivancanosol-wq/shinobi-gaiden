@@ -79,7 +79,8 @@ describe('Suiryū No Haha (TERU203E)', () => {
   });
 
   it('el grande no cambia; el mediano lleva la mitad del daño base y el pequeño, solo el de las mejoras', async () => {
-    const { lanza, golpe, c, m } = preparar(8);
+    const { lanza, golpe, c, m, o } = preparar(8);
+    o.pos = { x: 0, y: 6 }; // el grande la empuja: que no se salga del Rango de los otros
     await lanza('1 mediano y 1 pequeño', ['[MCCKx1] Daño']);
     expect(faltaPorResolver(c)).toMatch(/TERU002R.*TERU203E:1.*TERU203E:2/);
     expect(golpe('TERU002R').quita).toBe(63);
