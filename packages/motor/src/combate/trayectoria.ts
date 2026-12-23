@@ -22,6 +22,7 @@ import { dentroDe, distanciaEntre, rangoDe, type ElementoMapa } from "./posicion
 import { esHilo, esSello, partesDeArma, quedanEnExplosion } from "./herramientas.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
 import { alturaDe, type Punto } from "./ruta.js";
+import { reciente } from "./terreno.js";
 import { obstaculoPara, vuelaSola } from "./vuelo.js";
 
 /** Menos de 1 metro, con margen para los redondeos del mapa. */
@@ -119,13 +120,15 @@ export function apuntarAlDeclarar(c: Combate, p: Participante, t: TecnicaLanzada
   else apuntar(p, t, o.pos, true);
 }
 
+/** Algo que no se puede romper lo tapa: contra un muro de jutsu el proyectil sí choca (terreno.ts). */
+const tapado = (c: Combate, t: TecnicaLanzada, a: Punto, b: Punto) => !!obstaculoPara(c, t, a, b, (e) => e.jutsu?.resistencia !== undefined);
 const largoDe = (t: TecnicaLanzada) => rangoDe(t) || Infinity;
 
 /** Los proyectiles del cono que le llegan y aún no se han resuelto contra él. */
 export function lineasQueLlegan(c: Combate, x: Pick<Pendiente, "tecnica">, o: Participante): LineaDeCono[] {
   const { desde, cono } = x.tecnica.tiro ?? {};
   if (!desde || !cono || !o.pos) return [];
-  const pasa = (l: LineaDeCono) => l.cruzan?.includes(o.nombre) || (enLinea(desde, l.hacia, o.pos!, largoDe(x.tecnica)) && !obstaculoPara(c, x.tecnica, desde, o.pos!));
+  const pasa = (l: LineaDeCono) => l.cruzan?.includes(o.nombre) || (enLinea(desde, l.hacia, o.pos!, largoDe(x.tecnica)) && !tapado(c, x.tecnica, desde, o.pos!));
   return cono.filter((l) => !l.parado && !l.hechos.includes(o.nombre) && pasa(l));
 }
 
@@ -134,7 +137,7 @@ export function enTrayectoria(c: Combate, x: Pick<Pendiente, "tecnica" | "cruzan
   if (x.tecnica.tiro?.cono) return lineasQueLlegan(c, x, o).length > 0;
   if (x.cruzan?.includes(o.nombre)) return true;
   const tiro = x.tecnica.tiro;
-  return !!tiro && !!o.pos && enLinea(tiro.desde, tiro.hacia, o.pos, largoDe(x.tecnica)) && !obstaculoPara(c, x.tecnica, tiro.desde, o.pos);
+  return !!tiro && !!o.pos && enLinea(tiro.desde, tiro.hacia, o.pos, largoDe(x.tecnica)) && !tapado(c, x.tecnica, tiro.desde, o.pos);
 }
 
 /** Los que tienen un proyectil encima y aún no han reaccionado, del más cercano al más lejano. */
@@ -190,7 +193,7 @@ export const finesDeCono = (c: Combate, t: TecnicaLanzada): Punto[] => (t.tiro?.
 function topeDe(c: Combate, t: TecnicaLanzada, desde: Punto, hacia: Punto, largo: number): { d: number; en: ElementoMapa } | null {
   if (vuelaSola(t)) return null;
   const l = distanciaEntre(desde, hacia);
-  const obstaculos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e));
+  const obstaculos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !reciente(c, e) && !dentroDe(desde, e));
   for (let i = 1; obstaculos.length && i / 10 <= largo; i++) {
     const d = i / 10;
     const z = (desde.z ?? 0) + (((hacia.z ?? 0) - (desde.z ?? 0)) * d) / l;
@@ -284,13 +287,13 @@ export function cruzar(c: Combate, p: Participante, ruta: Punto[]): string[] {
     if (!a || a === p || x.resueltoContra.length || x.cruzan?.includes(p.nombre)) continue;
     if (t.tiro?.cono) {
       const { desde, cono } = t.tiro;
-      const en = (l: LineaDeCono, q: Punto) => enLinea(desde, l.hacia, q, largoDe(t)) && !obstaculoPara(c, t, desde, q);
+      const en = (l: LineaDeCono, q: Punto) => enLinea(desde, l.hacia, q, largoDe(t)) && !tapado(c, t, desde, q);
       const cruza = camino.length ? cono.filter((l) => !l.cruzan?.includes(p.nombre) && !en(l, camino[0]!) && camino.some((q) => en(l, q))) : [];
       for (const l of cruza) l.cruzan = [...(l.cruzan ?? []), p.nombre];
       if (cruza.length) frases.push(`Cruza la trayectoria de ${cruza.length} proyectil${cruza.length > 1 ? "es" : ""} de ${t.nombre} (${t.id}) de ${a.nombre}: es un ataque contra ${p.nombre} y tiene que reaccionar.`);
       continue;
     }
-    const pasa = (q: Punto) => (t.tiro ? enLinea(t.tiro.desde, t.tiro.hacia, q, largoDe(t)) && !obstaculoPara(c, t, t.tiro.desde, q) : enFranja(a, t, q));
+    const pasa = (q: Punto) => (t.tiro ? enLinea(t.tiro.desde, t.tiro.hacia, q, largoDe(t)) && !tapado(c, t, t.tiro.desde, q) : enFranja(a, t, q));
     if (!camino.length || pasa(camino[0]!) || !camino.some(pasa)) continue;
     x.cruzan = [...(x.cruzan ?? []), p.nombre];
     frases.push(

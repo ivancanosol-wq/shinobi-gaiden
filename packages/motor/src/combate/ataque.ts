@@ -28,6 +28,7 @@ import { conHadae, golpeDePactos } from "./pactos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { AGARRES, apresar, atacarPresa, objetivoPresa } from "./agarres.js";
 import { COSTE_EXTRA, dejarPoza } from "./clima.js";
+import { atacarMuro, chocarConMuros, desgastarMuro, marcarTerreno, moverTerreno, objetivoMuro, ponTerreno, sitioDeLlamas } from "./terreno.js";
 import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { SIN_RESISTENCIA, empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
@@ -661,6 +662,9 @@ function resolverConReaccion(
   // Los murciélagos de Yogyuu: objetivo «murciélago de X».
   const murcielago = objetivoMurcielago(c, nombreObjetivo);
   if (murcielago) return atacarMurcielago(c, nombreAtacante, murcielago, opciones);
+  // Un muro de jutsu en pie: por su nombre o «muro de X» (terreno.ts).
+  const muro = objetivoMuro(c, nombreObjetivo);
+  if (muro) return atacarMuro(c, nombreAtacante, muro, opciones);
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
   if (!a || !o) return resolverUltima(c, nombreAtacante, nombreObjetivo, defensa);
@@ -943,13 +947,16 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   const radio = valorDe(t.efectos, RADIO_DE_AREA) || (suelo?.radio ?? 0);
   const recta = rectaSiApunta(t);
   const puertas = t.id === PUERTAS;
-  if (radio <= 0 && !t.forma && !recta && !puertas) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  const terreno = ponTerreno(c, p, t);
+  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario && !t.salvoCono) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
   const q = m ? null : buscarParticipante(c, centro.trim());
   const punto = m ? encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) : q?.pos;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
   if (puertas) return { resumen: moverPuertas(c, p, t, punto) };
+  const deTerreno = terreno ? moverTerreno(c, p, t, punto) : null;
+  if (deTerreno) return deTerreno;
   const ceniza = moverCeniza(c, p, t, punto);
   if (ceniza) return ceniza;
   if (recta) {
@@ -1037,8 +1044,17 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
   const sangraba = !!obj && sangra(obj);
   const vida = obj?.vida ?? 0;
-  const r = enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa);
+  // Los muros de jutsu que tenga en medio (terreno.ts): si los rompe, sigue con lo que le sobra.
+  const muros = atq && obj && t && defensa !== "fuera_de_alcance" ? chocarConMuros(c, atq, obj, t) : null;
+  const donde = obj?.pos ? { ...obj.pos } : undefined;
+  const cae = !!atq && !!obj && !!t && defensa !== "fuera_de_alcance" && !noLlega(c, atq, obj, t, posicionEntre(c, atq, obj));
+  const agotada = cae && !!muros && muros.gastado >= dañoDe(t);
+  const r = agotada
+    ? { resumen: `${t.nombre} se queda ahí y no llega a ${obj.nombre}.`, daño: 0, receptor: null, efectos: [] }
+    : enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa, muros?.gastado);
+  if ("motivo" in r) muros?.deshacer();
   if ("motivo" in r || !atq || !obj || !t) return r;
+  if (muros?.frase) r.resumen = `${muros.frase} ${r.resumen}`;
   const perdida = vida - obj.vida;
   const oculto = obj.sorpresa?.de === atq.nombre;
   // La sorpresa vale para un golpe.
@@ -1077,6 +1093,8 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const chupa = chuparSangre(c, atq, obj, t, r, perdida);
   const poza = dejarPoza(c, obj, t);
   if (poza) r.resumen = `${r.resumen} ${poza}`;
+  const marca = cae ? marcarTerreno(c, atq, t, donde) : null;
+  if (marca) r.resumen = `${r.resumen} ${marca}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
   const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, confunde, sapo, presa, ajeno, tenrou, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
@@ -1183,8 +1201,9 @@ export function contraatacar(atq: Participante, obj: Participante, t: TecnicaLan
   return `${partes.join("; ")} (${atq.vida} / ${atq.vidaMax} PV)`;
 }
 
-export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
-  const r = enfrentar(c, nombreAtacante, nombreObjetivo, defensa);
+/** `gastado`: el daño que se ha dejado en los muros de antes (terreno.ts). */
+export function enfrentarAtaque(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa, gastado = 0): ResultadoAtaque | { motivo: string } {
+  const r = enfrentar(c, nombreAtacante, nombreObjetivo, defensa, gastado);
   return "motivo" in r ? r : conCritico(r);
 }
 
@@ -1194,7 +1213,7 @@ export function conCritico<R extends ResultadoAtaque>(r: R): R {
   return { ...r, daño: r.daño + r.critico, resumen: `${r.resumen} ¡Crítico! (20 en 1d20): ${r.critico} de daño más a ${r.receptor}.` };
 }
 
-function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa): ResultadoAtaque | { motivo: string } {
+function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa, gastado: number): ResultadoAtaque | { motivo: string } {
   const atq = buscarParticipante(c, nombreAtacante);
   const obj = buscarParticipante(c, nombreObjetivo);
   if (!atq) return { motivo: `«${nombreAtacante}» no está en el combate.` };
@@ -1220,7 +1239,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   const marcado = obj.efectos.filter((e) => (e.nombre === "Marca" && e.origen !== t.id) || e.nombre === SIN_RESISTENCIA).reduce((s, e) => s + e.valor, 0);
   // Reducción de Daño (Yasui, ICHI201E): quien la sufre hace menos daño con cada golpe.
   const amansado = atq.efectos.filter((e) => e.nombre === "Reducción de Daño").reduce((s, e) => s + e.valor, 0);
-  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado + dañoTrasLaTinta(atq, obj) : 0) - (dañoDe(t) > 0 ? amansado : 0));
+  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado + dañoTrasLaTinta(atq, obj) : 0) - (dañoDe(t) > 0 ? amansado : 0) - gastado);
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   const efectos = efectosAlCuerpo([...t.efectos, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined);
@@ -1319,15 +1338,17 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     d = Math.max(0, d - reduce(atq));
     // Utsushi No Kage (DEFE303E): quien gana el choque arrastra los efectos del jutsu vencido.
     const arrastra = (p: Participante) => reglasDe(p).some((r) => r.regla.choque?.arrastraEfectos);
+    const cae = defensiva ? desgastarMuro(c, obj, suya, a) : null;
+    const muro = cae ? ` ${cae[0]!.toUpperCase()}${cae.slice(1)}.` : "";
     if (a === d) {
-      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [], empate: true };
+      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.${muro}`, daño: 0, receptor: null, efectos: [], empate: true };
     }
     if (a > d) {
       const zanka = reglasDe(atq).find((r) => r.regla.choque?.dañoCompletoCon && tieneEfecto(t.efectos, r.regla.choque.dañoCompletoCon));
       const resto = zanka ? a : a - d;
       const conArrastre = arrastra(atq) ? [...efectos, ...efectosAlCuerpo(suya.efectos, suya.id)] : efectos;
       return conEmpuje(c, atq, obj, t, {
-        resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño${zanka ? " (Zanka: todo su daño)" : ""} contra ${obj.nombre}${conArrastre !== efectos ? `, con los efectos de ${suya.nombre} (Utsushi No Kage)` : ""}.`,
+        resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño${zanka ? " (Zanka: todo su daño)" : ""} contra ${obj.nombre}${conArrastre !== efectos ? `, con los efectos de ${suya.nombre} (Utsushi No Kage)` : ""}.${muro}`,
         daño: resto,
         receptor: obj.nombre,
         ...recibir(obj, resto, conArrastre, t, espalda),
@@ -1335,7 +1356,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     }
     const resto = d - a;
     if (defensiva) {
-      return { resumen: `${suya.nombre} (${d}) aguanta ${t.nombre} (${a}).`, daño: 0, receptor: null, efectos: [] };
+      return { resumen: `${suya.nombre} (${d}) aguanta ${t.nombre} (${a}).${muro}`, daño: 0, receptor: null, efectos: [] };
     }
     const suyos = [...efectosAlCuerpo(suya.efectos, suya.id), ...(arrastra(obj) ? efectos : [])];
     return conEmpuje(c, obj, atq, suya, {
@@ -1404,8 +1425,10 @@ export function dejarEnLlamas(c: Combate, atq: Participante, t: TecnicaLanzada, 
   // Quién queda dentro lo guarda el motor: a quien alcanza; sale con huir_o_respirar «sale_de_llamas» (Ivan, 18-12-2026).
   const previa = (c.zonas ?? []).find((z) => z.de === atq.nombre && z.tecnica === t.nombre);
   const dentro = [...new Set([...(previa?.dentro ?? []), ...(obj ? [obj.nombre] : [])])];
-  c.zonas = (c.zonas ?? []).filter((z) => z !== previa).concat({ de: atq.nombre, tecnica: t.nombre, quemadura, turnos, dentro });
-  return `Las llamas de ${t.nombre} se quedan ${turnos} turno${turnos > 1 ? "s" : ""} (Enryūka): quien sigue dentro al cerrar el turno recibe la Quemadura; quien sale, huir_o_respirar «sale_de_llamas».`;
+  const sitio = c.mapa ? sitioDeLlamas(t, atq, obj) : null;
+  const sitios = [...(previa?.sitios ?? []).filter((s) => s.x !== sitio?.x || s.y !== sitio?.y), ...(sitio ? [sitio] : [])];
+  c.zonas = (c.zonas ?? []).filter((z) => z !== previa).concat({ de: atq.nombre, tecnica: t.nombre, quemadura, turnos, dentro, ...(sitios.length ? { sitios } : {}) });
+  return `Las llamas de ${t.nombre} se quedan ${turnos} turno${turnos > 1 ? "s" : ""} (Enryūka): quien sigue dentro al cerrar el turno recibe la Quemadura; ${sitios.length ? "quien se mueve fuera, no" : "quien sale, huir_o_respirar «sale_de_llamas»"}.`;
 }
 
 /** Curación de una técnica (normas 14: PV recuperados), sin pasar del máximo. */
