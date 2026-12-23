@@ -5,6 +5,10 @@
  *   de su alcance), con las medidas de su texto. Desde ese momento son un obstáculo más del mapa: no
  *   chocan, tapan (Ivan, 23-12-2026); también se trepan o se rodean y dan sombra. El ataque que
  *   tiene uno en medio le hace su daño al muro y, si lo rompe, sigue con lo que le sobra. También se atacan aposta: objetivo, el nombre del muro.
+ * - Cúpulas: cierran por todos lados, con quien esté dentro (Ivan, 23-12-2026: «es como una mini
+ *   cueva»). Lo que va de fuera adentro, o al revés, le hace su daño a la cúpula, como a un muro.
+ * - Columnas (Ganchūrō): «son como árboles pero más altas y resistentes» (Ivan, 23-12-2026); y la
+ *   colina del Tsuchi No Oka, un obstáculo sin Resistencia al que se puede quedar subido.
  * - Suelos: agua, llamas, lodo, aceite, arena, hilos y cráteres, cada uno con su sitio.
  * - Llamas que se quedan (Enryūka y el Gōryūka que incendia el terreno): queman a quien esté dentro
  *   al cerrar el turno, según su posición.
@@ -13,21 +17,27 @@
  * ese turno); el terreno incendiado por el Gōryūka arde 3 turnos; las llamas de Enryūka ocupan el
  * área de la técnica o, si no la tiene, 2 m alrededor de a quien alcanzan; el lago del Suijin No
  * Mizuumi crece su Radio cada turno; una fuente de agua pequeña mide 1 m de radio.
+ * Cúpulas: 2 m la de hielo y 1,5 la del cascabel, que no dicen su medida; se encogen para dejar fuera
+ * al rival que esté pegado; quien la hace entra y sale de la suya; sus ataques, no (Ivan,
+ * 23-12-2026), salvo lo que lanzó antes de levantarla; la de viento dura un turno, como el agua; la de cadenas acaba de cerrarse al
+ * terminar el turno: hasta entonces se puede salir. La colina mide 3 m de fondo; la columna, 1 m de
+ * radio y de alto lo que su Rango.
  */
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { conPendiente } from "./base.js";
-import { radioDeArea, type ResultadoAtaque } from "./ataque.js";
+import { objetivoDe, perderVida, radioDeArea, type ResultadoAtaque } from "./ataque.js";
 import { dañoDe, resistenciaDe } from "./medidores.js";
-import { ALCANCE_CUERPO, dentroDe, distanciaPlana, miraA, noLlega, posicionEntre, type ElementoMapa } from "./posiciones.js";
+import { ALCANCE_CUERPO, dentroDe, distanciaEntre, distanciaPlana, empujar, miraA, noLlega, obstaculoEntre, rangoDe, posicionEntre, type ElementoMapa } from "./posiciones.js";
 import { buscarParticipante, dañoSi, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
-import { apoyoDe, encimaDe, type Punto } from "./ruta.js";
+import { apoyoDe, enCupula, encimaDe, type Punto } from "./ruta.js";
 import { esEmbestida } from "./sapos-serpientes.js";
-import { formulaDe } from "./tecnicas.js";
+import { formulaDe, rocosoDe } from "./tecnicas.js";
 
 /** De qué está hecho: la app lo pinta según esto (mapa-skin.ts). */
 export type Aspecto =
   | "roca" | "hielo" | "acero" | "goma" | "cera" | "papel" | "hilos" | "rayo" | "baba" | "serpientes" | "montaña"
+  | "chakra" | "viento"
   | "agua" | "fuego" | "lodo" | "aceite" | "arena" | "telaraña" | "flores" | "crater" | "carne" | "humo" | "niebla" | "aura";
 
 interface DatosMuro {
@@ -63,6 +73,38 @@ const MUROS: Record<string, DatosMuro> = {
   KIRSUI: { aspecto: "agua", ancho: 20, alto: 5, turnos: 1, resistencia: "CCK/2", vale: (t) => t.nivel === 2 && !t.variante },
   // Enkatsu Jiban: la montaña que divide el campo; el túnel no es un obstáculo.
   TENR302E: { aspecto: "montaña", ancho: 100, alto: 20, grueso: 10, alcance: 100, vale: (t) => !/tunel/.test(normal(t.variante ?? "")) },
+};
+
+interface DatosCupula {
+  aspecto: Aspecto;
+  radio: number | ((t: TecnicaLanzada, p: Participante) => number);
+  /** Sin decirla, media esfera: su Radio (2 m como poco). */
+  alto?: number;
+  /** Si no la dice su Efecto con «de Resistencia». */
+  resistencia?: string;
+  /** A cuántos metros; sin él, siempre alrededor de quien la lanza. */
+  alcance?: number | ((p: Participante) => number);
+  turnos?: number;
+  /** Va alrededor de un rival, que se queda dentro. */
+  encierra?: true;
+  /** No se encoge para dejar fuera a un rival. */
+  fija?: true;
+  /** Metros que empuja a los rivales que pille al salir. */
+  empuja?: number;
+  vale?: (t: TecnicaLanzada) => boolean;
+}
+const HURACAN = "SUNRAI";
+const DE_ROCA: DatosCupula = { aspecto: "roca", radio: (_t, p) => formulaDe(p, "MCCKx1"), alcance: (p) => (tiene(p, "DOTO103E") ? formulaDe(p, "MCCKx5") : 0) };
+const CUPULAS: Record<string, DatosCupula> = {
+  // Hyōgan Dōmu: «con una resistencia igual al daño del Kōri No Hakai».
+  YUKI302E: { aspecto: "hielo", radio: 2, resistencia: "CCKx1" },
+  MIRO002R: { aspecto: "chakra", radio: 1.5, alcance: 10 },
+  MIRO202E: { aspecto: "chakra", radio: 1.5, resistencia: "CCKx2", alcance: 10 },
+  TATS203E: { aspecto: "viento", radio: (_t, p) => Math.min(5, formulaDe(p, "MCCKx1")), turnos: 1, empuja: 5 },
+  // Suchīrudōmu: 4 m de diámetro y 3 de alto, alrededor del objetivo.
+  KONJ302E: { aspecto: "acero", radio: 2, alto: 3, alcance: 10, encierra: true },
+  // Idaina Rainu Hariken: cúpula de 10 m a nivel 3 y de 20 m a nivel 4; a nivel 5 estalla.
+  SUNRAI: { aspecto: "rayo", radio: (t) => (t.nivel === 3 ? 10 : 20), resistencia: "CCKx1", fija: true, vale: (t) => (t.nivel === 3 || t.nivel === 4) && !/muchi/.test(normal(t.variante ?? "")) },
 };
 
 interface DatosSuelo {
@@ -106,6 +148,14 @@ export const RADIO_LLAMAS = 2;
 const MURALLA = "DOTO001R";
 const SUIKOSEN = "SUIT001R";
 const LAGO = "SUIT101E";
+const DOMO = "DOTO101E";
+const COLUMNA = "DOTO002R";
+const COLINA = "DOTO202E";
+const FONDO_COLINA = 3;
+/** La columna del Ganchūrō solo alcanza a quien vuela si supera estos metros (Ivan, 23-12-2026). */
+const ALTURA_DE_VUELO = 10;
+/** Mide de alto lo que su Rango. */
+export const columnaBajoVuelo = (t: TecnicaLanzada): boolean => t.id === COLUMNA && rangoDe(t) <= ALTURA_DE_VUELO;
 
 const base = (id: string) => id.replace(/:.*$/, "");
 const redondo = (n: number) => Math.round(n * 10) / 10 + 0;
@@ -128,7 +178,7 @@ function nombreNuevo(c: Combate, nombre: string): string {
 /** Quita elementos del mapa; quien estuviera encima o agarrado baja a lo que quede. */
 export function quitarDelMapa(c: Combate, van: ElementoMapa[]): void {
   if (!c.mapa || !van.length) return;
-  const caen = c.participantes.filter((q) => q.pos?.z && van.some((e) => apoyoDe([e], q.pos!)));
+  const caen = c.participantes.filter((q) => q.pos?.z && van.some((e) => apoyoDe([e.tipo === "cupula" ? { ...e, tipo: "obstaculo" } : e], q.pos!)));
   c.mapa.elementos = c.mapa.elementos.filter((e) => !van.includes(e));
   for (const q of caen) q.pos = encimaDe(c.mapa.elementos, { x: q.pos!.x, y: q.pos!.y });
 }
@@ -182,6 +232,148 @@ function levantarMuro(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: 
   return [`${t.nombre}: queda en el mapa, en (${e.x}, ${e.y}), ${enMetros(ancho)} m de ancho y ${d.alto} de alto, ${resistencia} de Resistencia${d.turnos ? `, ${d.turnos} turno${d.turnos > 1 ? "s" : ""}` : ""} (nombre: «${e.nombre}»)`];
 }
 
+// ---- Cúpulas ----
+
+/** Alrededor de ese punto. Encoge si hay un rival pegado: se queda fuera. */
+function rodear(c: Combate, p: Participante, d: DatosCupula, radio: number, centro: Punto): Pick<ElementoMapa, "x" | "y" | "radio" | "altura" | "base"> {
+  const cerca = d.encierra || d.fija ? Infinity : Math.min(...c.participantes.filter((q) => q.pos && !q.escapado && delBandoPJ(c, q) !== delBandoPJ(c, p)).map((q) => distanciaEntre(q.pos!, centro)));
+  const r = redondo(Math.max(0.6, Math.min(radio, cerca - 0.3)));
+  return { x: redondo(centro.x), y: redondo(centro.y), radio: r, altura: d.alto ?? Math.max(2, r), base: centro.z ?? 0 };
+}
+
+function levantarCupula(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: boolean, d: DatosCupula, aliado: Participante | undefined): string[] {
+  const resistencia = resistenciaDe(t) || (d.resistencia ? formulaDe(p, d.resistencia) : 0);
+  const radio = typeof d.radio === "function" ? d.radio(t, p) : d.radio;
+  if (!c.mapa || !p.pos || resistencia <= 0 || radio <= 0) return [];
+  const notas: string[] = [];
+  const alcance = metros(d.alcance, p) ?? 0;
+  const rivales = c.participantes.filter((q) => q.pos && !q.escapado && delBandoPJ(c, q) !== delBandoPJ(c, p)).sort((a, b) => distanciaEntre(p.pos!, a.pos!) - distanciaEntre(p.pos!, b.pos!));
+  const suyo = d.encierra ? rivales[0] : aliado;
+  const centro = suyo?.pos && distanciaEntre(p.pos, suyo.pos) <= alcance + 0.05 ? suyo.pos : p.pos;
+  if (d.encierra && centro === p.pos) return [`${t.nombre}: no hay ningún rival a ${alcance} m`];
+  if (d.empuja)
+    for (const q of rivales.filter((x) => distanciaEntre(p.pos!, x.pos!) <= radio + 0.05)) {
+      const e = empujar(c, p, q, d.empuja);
+      if (e?.daño) perderVida(q, e.daño);
+      if (e) notas.push(`${t.nombre}: a ${q.nombre} ${e.frase}`);
+    }
+  if (mantiene || d.fija) quitarDelMapa(c, jutsus(c).filter((e) => e.jutsu!.de === p.nombre && e.jutsu!.id === t.id));
+  const e: ElementoMapa = {
+    nombre: nombreNuevo(c, `${d === DE_ROCA ? "Cúpula" : t.nombre} de ${p.nombre}`),
+    tipo: "cupula",
+    ...rodear(c, p, d, radio, centro),
+    aspecto: d.aspecto,
+    jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}), tras: c.ultimoAtaque ?? 0, ...(d.encierra ? { encierra: true as const } : {}) },
+  };
+  c.mapa.elementos.push(e);
+  t.enMapa = true;
+  return [...notas, describirCupula(c, e)];
+}
+
+const describirCupula = (c: Combate, e: ElementoMapa): string => {
+  const dentro = c.participantes.filter((q) => q.pos && !q.escapado && enCupula(e, q.pos)).map((q) => q.nombre);
+  return `«${e.nombre}»: cúpula de ${enMetros(e.radio!)} m de radio alrededor de (${e.x}, ${e.y}), ${e.jutsu!.resistencia} de Resistencia; dentro: ${dentro.join(", ") || "nadie"}${e.jutsu!.encierra ? ". Acaba de cerrarse al terminar el turno: hasta entonces se puede salir moviéndose" : ""}`;
+};
+
+const cupulaDe = (t: TecnicaLanzada, con: string[]): DatosCupula | undefined => {
+  const d = base(t.id) === MURALLA ? (con.includes(DOMO) ? DE_ROCA : undefined) : CUPULAS[base(t.id)];
+  return d && (!d.vale || d.vale(t)) ? d : undefined;
+};
+
+function moverCupula(c: Combate, p: Participante, t: TecnicaLanzada, e: ElementoMapa, punto: Punto): { resumen: string } | { motivo: string } {
+  const d = base(t.id) === MURALLA ? DE_ROCA : CUPULAS[base(t.id)]!;
+  const alcance = metros(d.alcance, p) ?? 0;
+  const lejos = distanciaEntre(p.pos!, punto);
+  if (lejos > alcance + 0.05) return { motivo: alcance ? `${t.nombre} se levanta a ${enMetros(alcance)} m como mucho y ese punto está a ${enMetros(lejos)} m de ${p.nombre}.` : `${t.nombre} se levanta siempre alrededor de ${p.nombre}.` };
+  Object.assign(e, rodear(c, p, d, typeof d.radio === "function" ? d.radio(t, p) : d.radio, punto));
+  return { resumen: `${describirCupula(c, e)}.` };
+}
+
+// ---- Columna y colina (Ganchūrō) ----
+
+/** Tsuchi No Oka: de ancho y de alto lo que el Rango del Ganchūrō, delante de él; con `centro` en sí mismo, él queda encima. */
+function levantarColina(c: Combate, p: Participante, t: TecnicaLanzada): string[] {
+  const lado = rangoDe(t);
+  t.efectos = t.efectos.filter((e) => /^de rango$/.test(normal(e.tipo).trim()));
+  t.marcado = true;
+  if (!c.mapa || lado <= 0) return [];
+  const e: ElementoMapa = {
+    nombre: nombreNuevo(c, `Colina de ${p.nombre}`),
+    tipo: "obstaculo",
+    ...colocar(c, p, { aspecto: "montaña", ancho: lado, alto: lado, grueso: FONDO_COLINA }, lado, haciaDonde(c, p), false),
+    altura: lado,
+    aspecto: "montaña",
+    jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: null },
+  };
+  c.mapa.elementos.push(e);
+  t.enMapa = true;
+  subirA(c, e);
+  return [`Tsuchi No Oka: «${e.nombre}», ${enMetros(lado)} m de ancho y de alto, en (${e.x}, ${e.y}); no tiene Resistencia ni hace daño. Con centro en ${p.nombre}, queda encima`];
+}
+
+/** Sale del suelo: a quien pille encima, lo sube. */
+function subirA(c: Combate, e: ElementoMapa): void {
+  for (const q of c.participantes) if (q.pos && !q.escapado && dentroDe(q.pos, e) && (q.pos.z ?? 0) < e.altura!) q.pos = { x: q.pos.x, y: q.pos.y, z: e.altura! };
+}
+
+function moverColina(c: Combate, p: Participante, t: TecnicaLanzada, e: ElementoMapa, punto: Punto): { resumen: string } {
+  quitarDelMapa(c, [e]);
+  const encima = distanciaPlana(p.pos!, punto) < 0.1;
+  const lado = e.altura!;
+  const sitio = colocar(c, p, { aspecto: "montaña", ancho: lado, alto: lado, grueso: FONDO_COLINA }, lado, encima ? haciaDonde(c, p) : punto, false);
+  Object.assign(e, sitio, encima ? { x: redondo(p.pos!.x), y: redondo(p.pos!.y) } : {});
+  c.mapa!.elementos.push(e);
+  subirA(c, e);
+  return { resumen: `${e.nombre} se levanta en (${e.x}, ${e.y})${encima ? ` y ${p.nombre} queda encima, a ${enMetros(lado)} m de alto` : ""}.` };
+}
+
+/** El Ganchūrō deja su columna al final de su recorrido, delante de a quien ha golpeado o donde se acaba su Rango. */
+function dejarColumna(c: Combate, p: Participante, t: TecnicaLanzada, obj: Participante | null): string | null {
+  const desde = t.tiro?.desde ?? p.pos;
+  if (t.marcado || !c.mapa || !desde) return null;
+  const rival = objetivoDe(c, p, []);
+  const mira = miraA(c, p) ?? { x: 0, y: 1 };
+  const hacia = obj?.pos ?? t.tiro?.hacia ?? t.centro ?? rival?.pos ?? { x: desde.x + mira.x, y: desde.y + mira.y };
+  const l = distanciaPlana(desde, hacia);
+  if (l < 0.1) return null;
+  t.marcado = true;
+  const en = (d: number): Punto => ({ x: desde.x + ((hacia.x - desde.x) * d) / l, y: desde.y + ((hacia.y - desde.y) * d) / l });
+  let radio = 1;
+  let d: number;
+  if (obj) {
+    radio = Math.max(0.3, Math.min(1, (l - 1) / 2));
+    d = Math.max(l / 2, l - radio - 0.5);
+  } else {
+    // Hasta su Rango, o hasta lo que lo pare.
+    d = Math.max(1.5, rangoDe(t) || l);
+    while (d > 1.5 && obstaculoEntre(c, desde, en(d + 0.5))) d -= 0.5;
+    const hueco = Math.min(...c.participantes.filter((q) => q.pos && !q.escapado).map((q) => distanciaPlana(q.pos!, en(d))));
+    radio = Math.max(0.3, Math.min(1, hueco - 0.3));
+  }
+  const resistencia = formulaDe(p, "CCK/2") + rocosoDe(p, t);
+  const altura = Math.max(2, rangoDe(t));
+  const e: ElementoMapa = {
+    nombre: nombreNuevo(c, `Columna de ${p.nombre}`),
+    tipo: "obstaculo",
+    x: redondo(en(d).x),
+    y: redondo(en(d).y),
+    radio: redondo(radio),
+    altura,
+    aspecto: "roca",
+    jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: null, resistencia, entera: resistencia },
+  };
+  c.mapa.elementos.push(e);
+  return `Queda en pie «${e.nombre}» en (${e.x}, ${e.y}): ${enMetros(altura)} m de alto y ${resistencia} de Resistencia.`;
+}
+
+/** Al cerrar el turno: las que no han golpeado a nadie. */
+export const columnasAlFinal = (c: Combate): string[] =>
+  (c.pendientes ?? []).flatMap((x) => {
+    const p = x.tecnica.id === COLUMNA ? buscarParticipante(c, x.atacante) : null;
+    const nota = p ? dejarColumna(c, p, x.tecnica, null) : null;
+    return nota ? [nota] : [];
+  });
+
 /** Lo último que ha puesto en el mapa con esa técnica, este turno. */
 const suyoDeAhora = (c: Combate, p: Participante, t: TecnicaLanzada) => jutsus(c).filter((e) => e.jutsu!.de === p.nombre && e.jutsu!.id === t.id && e.jutsu!.turno === c.turno).at(-1);
 export const ponTerreno = (c: Combate, p: Participante, t: TecnicaLanzada): boolean => !!suyoDeAhora(c, p, t);
@@ -190,6 +382,8 @@ export const ponTerreno = (c: Combate, p: Participante, t: TecnicaLanzada): bool
 export function moverTerreno(c: Combate, p: Participante, t: TecnicaLanzada, punto: Punto): { resumen: string } | { motivo: string } | null {
   const e = suyoDeAhora(c, p, t);
   if (!e || !p.pos) return null;
+  if (e.tipo === "cupula") return moverCupula(c, p, t, e, punto);
+  if (base(t.id) === COLUMNA) return moverColina(c, p, t, e, punto);
   const lejos = distanciaPlana(p.pos, punto);
   const d = MUROS[base(t.id)];
   if (!d) {
@@ -273,13 +467,21 @@ export function objetivoMuro(c: Combate, nombre: string): ElementoMapa | null {
   return muros.find((e) => normal(e.nombre) === n) ?? (de ? muros.filter((e) => normal(e.jutsu!.de) === de).at(-1) : undefined) ?? null;
 }
 
+/** El punto de algo redondo que tiene más cerca, por el lado de quien ataca (dentro o fuera de la cúpula). */
+function alBordeDe(e: ElementoMapa, p: Punto): Punto {
+  const l = distanciaPlana(p, e);
+  const r = e.radio! + (l < e.radio! ? -0.05 : 0.05);
+  const u = l > 0.01 ? { x: (p.x - e.x) / l, y: (p.y - e.y) / l } : { x: 0, y: 1 };
+  return { x: e.x + u.x * r, y: e.y + u.y * r, ...(p.z ? { z: p.z } : {}) };
+}
+
 export function atacarMuro(c: Combate, nombreAtacante: string, e: ElementoMapa, opciones: { tecnica?: string; respuesta?: string }): ResultadoAtaque | { motivo: string } {
   const a = buscarParticipante(c, nombreAtacante);
   if (!a) return { motivo: `«${nombreAtacante}» no está en el combate.` };
   // El punto del muro que tiene más cerca hace de objetivo para medir.
   const rx = (e.ancho ?? 1) / 2;
   const ry = (e.largo ?? 1) / 2;
-  const cerca = a.pos ? { x: Math.max(e.x - rx, Math.min(e.x + rx, a.pos.x)), y: Math.max(e.y - ry, Math.min(e.y + ry, a.pos.y)) } : { x: e.x, y: e.y };
+  const cerca = a.pos && e.radio !== undefined ? alBordeDe(e, a.pos) : a.pos ? { x: Math.max(e.x - rx, Math.min(e.x + rx, a.pos.x)), y: Math.max(e.y - ry, Math.min(e.y + ry, a.pos.y)) } : { x: e.x, y: e.y };
   const blanco: Participante = { ...a, nombre: e.nombre, esPJ: false, pos: cerca, mira: undefined };
   return conPendiente<ResultadoAtaque>(c, a, blanco, opciones, () => {
     const t = a.ultima;
@@ -324,9 +526,14 @@ function ponerSuelo(c: Combate, p: Participante, t: TecnicaLanzada, d: DatosSuel
 }
 
 /** Al lanzar una técnica: levanta su muro, cubre su suelo o repara la muralla. */
-export function cambiarTerreno(c: Combate | undefined, p: Participante, t: TecnicaLanzada, mantiene: boolean, con: string[]): string[] {
+export function cambiarTerreno(c: Combate | undefined, p: Participante, t: TecnicaLanzada, mantiene: boolean, con: string[], aliados: Participante[] = []): string[] {
   if (!c?.mapa || !p.pos) return [];
   const id = base(t.id);
+  // El pulso de nivel 5 del Rainu Hariken es la cúpula, que estalla.
+  if (id === HURACAN && t.nivel === 5) quitarDelMapa(c, jutsus(c).filter((e) => e.jutsu!.de === p.nombre && e.jutsu!.id === t.id));
+  if (id === COLUMNA) return con.includes(COLINA) ? levantarColina(c, p, t) : [];
+  const cupula = cupulaDe(t, con);
+  if (cupula) return levantarCupula(c, p, t, mantiene, cupula, aliados.find((q) => q !== p));
   if (id === "DOTO102E") return repararMuralla(c, p);
   if (id === SUIKOSEN && mantiene) p.chorro = { desde: c.turno, ...(con.includes(LAGO) ? { lago: true as const } : {}) };
   else if (id === SUIKOSEN && con.includes(LAGO)) p.chorro = { desde: c.turno, lago: true };
@@ -340,7 +547,8 @@ export function cambiarTerreno(c: Combate | undefined, p: Participante, t: Tecni
 }
 
 /** Al caer el golpe: cráteres, pantanos y terreno incendiado, una vez por técnica. */
-export function marcarTerreno(c: Combate, atq: Participante, t: TecnicaLanzada, donde: Punto | undefined): string | null {
+export function marcarTerreno(c: Combate, atq: Participante, t: TecnicaLanzada, donde: Punto | undefined, obj: Participante): string | null {
+  if (t.id === COLUMNA) return dejarColumna(c, atq, t, obj);
   const centro = t.centroUsuario ? atq.pos : (t.centro ?? donde);
   if (t.marcado || !c.mapa || !centro) return null;
   const fuego = INCENDIA[base(t.id)]?.(t) ?? 0;

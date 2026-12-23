@@ -17,7 +17,7 @@ import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { estaInconsciente } from "./ataque.js";
 import { atributosEnCombate, buscarParticipante, cambiarTamano, motivoInmovilizado, normal } from "./preparar.js";
 import { enAgua, type ElementoMapa } from "./posiciones.js";
-import { apoyoDe, derribable, encimaDe, tocaRuta, type Punto } from "./ruta.js";
+import { apoyoDe, conCupulas, derribable, encimaDe, tocaRuta, type Punto } from "./ruta.js";
 import { desactivarMantenida } from "./tecnicas.js";
 import { enVuelo } from "./vuelo.js";
 
@@ -149,7 +149,7 @@ export const arrasa = (p: Participante): boolean => p.tamano === "gigante" && !e
 
 /** El terreno que cuenta para moverse. */
 export function terrenoDe(c: Combate, p: Participante): ElementoMapa[] {
-  const todo = c.mapa?.elementos ?? [];
+  const todo = conCupulas(c.mapa?.elementos ?? [], p.pos, (e) => e.jutsu?.de === p.nombre);
   return arrasa(p) ? todo.filter((e) => !derribable(e)) : todo;
 }
 

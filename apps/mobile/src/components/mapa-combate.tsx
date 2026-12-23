@@ -4,7 +4,7 @@ import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from '
 
 import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
-import { apoyoDe, derribable, encimaDe, finalDeRuta, lineasDeCono, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
+import { apoyoDe, conCupulas, derribable, encimaDe, finalDeRuta, lineasDeCono, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
 import { estiloTerreno, leyendaDeJutsus, skinMapa } from '@/components/mapa-skin';
 import { useTema } from '@/components/tema';
@@ -38,7 +38,9 @@ export function rutaHasta(mapa: MapaPanel, p: Punto): { destino: Punto; ruta: Ru
   const r = alcanceDe(mapa);
   if (!tu || r <= 0) return null;
   // Un Gigante no trepa ni rodea árboles ni rocas: los destruye (Ivan, 23-12-2026).
-  const terreno = tu.arrasa ? mapa.elementos.filter((e) => !derribable(e)) : mapa.elementos;
+  // Las cúpulas, desde fuera, se trepan o se rodean como lo demás.
+  const conTodo = conCupulas(mapa.elementos, tu, (e) => !!e.tuya);
+  const terreno = tu.arrasa ? conTodo.filter((e) => !derribable(e)) : conTodo;
   const opciones = { salto: tu.salto ?? 0, vuela: !!tu.vuela };
   const entera = rutaEntre(terreno, tu, encimaDe(terreno, { x: p.x, y: p.y }), opciones);
   const llega = entera.metros <= r;
@@ -166,8 +168,8 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
             <Line key={`y${v}`} x1={minX} y1={Y(v)} x2={maxX} y2={Y(v)} stroke={skin.rejilla.color} strokeWidth={k * 0.08} />
           ))}
         </G>
-        {/* Terreno: cuevas, agua y suelos de jutsu debajo; sombras; obstáculos y muros encima. */}
-        {(['cueva', 'agua', 'suelo', 'sombra', 'obstaculo'] as const).map((tipo) =>
+        {/* Terreno: cuevas, agua y suelos de jutsu debajo; sombras; obstáculos y muros encima; las cúpulas, transparentes para ver a quien está dentro. */}
+        {(['cueva', 'agua', 'suelo', 'sombra', 'obstaculo', 'cupula'] as const).map((tipo) =>
           mapa.elementos
             .filter((e) => e.tipo === tipo)
             .map((e, i) =>

@@ -45,7 +45,7 @@ import { repartoAlAtravesar } from "./aldea.js";
 import type { EfectoCalculado } from "../pasivas.js";
 import type { Combate, MomentoEscena, Participante, TecnicaLanzada } from "./base.js";
 import { metrosDelante, radioDeArea } from "./ataque.js";
-import { APLASTADO, PARALIZADO } from "./sapos-serpientes.js";
+import { APLASTADO, PARALIZADO, embisteA } from "./sapos-serpientes.js";
 import { alcanceDe } from "../alcances.js";
 import { SIN_MOVERSE } from "./pactos.js";
 import { motivoInmovilizado, abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
@@ -56,15 +56,15 @@ import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { motivoHuracan } from "./clima.js";
 import { derribarAlPasar, terrenoDe, velocidadDeGigante } from "./gigante.js";
 import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
-import { deAhoraDe, rompible, type Aspecto } from "./terreno.js";
+import { columnaBajoVuelo, deAhoraDe, rompible, type Aspecto } from "./terreno.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
-import { alturaDe, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Punto, type Ruta } from "./ruta.js";
+import { alturaDe, enCupula, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Punto, type Ruta } from "./ruta.js";
 
 export type { Punto } from "./ruta.js";
-/** «suelo»: lo que un jutsu deja en el suelo (terreno.ts); ni tapa ni frena. */
-export type TipoElemento = "obstaculo" | "agua" | "sombra" | "cueva" | "suelo";
+/** «suelo»: lo que un jutsu deja en el suelo (terreno.ts); ni tapa ni frena. «cupula»: cierra por todos lados a quien está dentro. */
+export type TipoElemento = "obstaculo" | "cupula" | "agua" | "sombra" | "cueva" | "suelo";
 export interface ElementoMapa {
   nombre: string;
   tipo: TipoElemento;
@@ -77,10 +77,12 @@ export interface ElementoMapa {
   largo?: number;
   /** Obstáculos: altura en metros (para su sombra). */
   altura?: number;
+  /** Cúpulas: a cuántos metros del suelo se levantó (encima de un tejado). */
+  base?: number;
   /** De qué está hecho lo que ha puesto un jutsu (terreno.ts). */
   aspecto?: Aspecto;
   /** Lo ha puesto un jutsu: de quién, cuál, desde qué turno, lo que le queda y, si se puede romper, su Resistencia. */
-  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true };
+  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true; /** Cúpulas: el último ataque declarado antes de levantarla (lo que ya había salido no se para); se cierra sobre un rival. */ tras?: number; encierra?: true };
 }
 export type DireccionSol = "norte" | "sur" | "este" | "oeste";
 export interface Mapa {
@@ -129,7 +131,7 @@ function aSegmento(p: Punto, a: Punto, b: Punto): number {
 const SOL: Record<DireccionSol, Punto> = { norte: { x: 0, y: 1 }, sur: { x: 0, y: -1 }, este: { x: 1, y: 0 }, oeste: { x: -1, y: 0 } };
 const anchoDe = (e: ElementoMapa) => (e.ancho !== undefined || e.largo !== undefined ? Math.max(e.ancho ?? 1, e.largo ?? 1) / 2 : (e.radio ?? 0.5));
 
-export const enCueva = (c: Combate, p: Punto | undefined): boolean => !!p && (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p, e));
+export const enCueva = (c: Combate, p: Punto | undefined): boolean => !!p && (c.mapa?.elementos ?? []).some((e) => (e.tipo === "cueva" && dentroDe(p, e)) || (e.aspecto === "roca" && enCupula(e, p)));
 export const enAgua = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && (((c.inundado ?? 0) >= 1 && !enCueva(c, p)) || (c.mapa?.elementos ?? []).some((e) => e.tipo === "agua" && dentroDe(p, e)));
 
 /** Altura de un cuerpo si Claude no dice otra (decisión mía). */
@@ -198,6 +200,37 @@ export function obstaculoEntre(c: Combate, a: Punto, b: Punto, sinContar?: (e: E
   }
   return null;
 }
+
+/** Las cúpulas de jutsu que tienen dentro ese punto. */
+export const cupulasDe = (c: Combate, p: Punto | undefined): ElementoMapa[] => (p ? (c.mapa?.elementos ?? []).filter((e) => enCupula(e, p)) : []);
+
+/** La cúpula que separa dos puntos: con uno dentro y otro fuera, o en medio de los dos. Con los dos dentro, no estorba. */
+export function cupulaEntre(c: Combate, a: Punto, b: Punto, sinContar?: (e: ElementoMapa) => boolean): ElementoMapa | null {
+  const d = distanciaEntre(a, b);
+  const pasos = Math.ceil(d / 0.25);
+  for (const e of c.mapa?.elementos ?? []) {
+    if (e.tipo !== "cupula" || sinContar?.(e)) continue;
+    const de = enCupula(e, a);
+    const hasta = enCupula(e, b);
+    if (de !== hasta) return e;
+    if (de) continue;
+    for (let i = 1; i < pasos; i++) {
+      const k = i / pasos;
+      if (enCupula(e, { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: (a.z ?? 0) + ((b.z ?? 0) - (a.z ?? 0)) * k })) return e;
+    }
+  }
+  return null;
+}
+
+/** Lo que lanzó quien hizo la cúpula antes de levantarla ya ha salido; lo de después, no sale (Ivan, 23-12-2026). */
+export const salioAntes = (c: Combate, e: ElementoMapa, t: TecnicaLanzada): boolean =>
+  (c.pendientes ?? []).some((x) => x.tecnica === t && x.atacante === e.jutsu?.de && (x.id ?? Infinity) <= (e.jutsu.tras ?? 0));
+
+/** Los muros y las cúpulas que no paran esa técnica: los muros suyos de ahora mismo, la cúpula que levantó después de lanzarla y, a la embestida de Sanhebi, lo que no es de materia. */
+const noLePara = (c: Combate, atq: Participante, t: TecnicaLanzada) => {
+  const suyo = deAhoraDe(c, atq.nombre);
+  return (e: ElementoMapa): boolean => (e.tipo === "cupula" ? salioAntes(c, e, t) : suyo(e)) || (!!e.jutsu && embisteA(t, e.jutsu.id));
+};
 
 // ---------------------------------------------------------------------------
 // Escenario y movimiento
@@ -294,7 +327,8 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     if (!p.pos) return `${p.nombre}: sin colocar.`;
     const sombra = sombraEn(c, p.pos, p.nombre);
     const sitio = [
-      enCueva(c, p.pos) ? "en la cueva" : "",
+      ...cupulasDe(c, p.pos).map((e) => `dentro de ${e.nombre}`),
+      (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p.pos!, e)) ? "en la cueva" : "",
       enAgua(c, p.pos) ? (p.sumergido ? "sumergido" : "sobre el agua") : "",
       sombra ? `en ${sombra}` : "",
       fraseApoyo(c, p.pos),
@@ -404,6 +438,9 @@ export function mover(
   }
   const queda = finalDeRuta(elementos, ruta);
   if (datos.sumergirse && !enAgua(c, queda)) return { motivo: `Ahí no hay agua: ${p.nombre} no se puede sumergir.` };
+  // Una cúpula cierra por todos lados: solo pasa quien la hizo. La que se echa sobre un rival acaba de cerrarse al terminar el turno.
+  const cierra = cupulasDe(c, p.pos).find((e) => e.jutsu?.de !== p.nombre && !(e.jutsu?.encierra && e.jutsu.turno === c.turno) && [...ruta.puntos, queda].some((q) => !enCupula(e, q)));
+  if (cierra) return { motivo: `${p.nombre} está dentro de ${cierra.nombre}: para salir tiene que romperla (objetivo «${cierra.nombre}», le quedan ${cierra.jutsu?.resistencia} de Resistencia).` };
   const lejos = motivoLejosDelDueño(c, p, queda);
   if (lejos) return { motivo: lejos };
   const desde = p.pos;
@@ -610,12 +647,15 @@ export function empujar(c: Combate, atq: Participante, obj: Participante, metros
   // Los obstáculos en los que ya estaba (un árbol al que se subió) no lo paran.
   // A quien vuela, sí: el empuje lo estampa igual (Ivan, 23-12-2026).
   const solidos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e) && alturaDe(e) > (desde.z ?? 0));
+  const dentroAlSalir = cupulasDe(c, desde);
+  const cupulas = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "cupula");
   const PASO = 0.1;
   let hecho = 0;
   let contra: ElementoMapa | undefined;
   while (hecho < metros) {
     const s = Math.min(metros, hecho + PASO);
-    contra = solidos.find((e) => dentroDe({ x: desde.x + ux * s, y: desde.y + uy * s }, e));
+    const ahi = { x: desde.x + ux * s, y: desde.y + uy * s };
+    contra = solidos.find((e) => dentroDe(ahi, e)) ?? cupulas.find((e) => enCupula(e, { ...ahi, z: desde.z }) !== dentroAlSalir.includes(e));
     if (contra) break;
     hecho = s;
   }
@@ -693,21 +733,24 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
     pos = { ...pos, distancia: redondo(distanciaEntre(t.tiro.desde, obj.pos)) };
   }
   if (!atq.pos || pos.distancia === undefined) return null;
-  const suyo = deAhoraDe(c, atq.nombre);
+  if (columnaBajoVuelo(t) && enVuelo(obj)) return `${t.nombre} no alcanza a ${obj.nombre}, que vuela: la columna mide ${rangoDe(t)} m y tiene que superar los 10.`;
+  const pasa = noLePara(c, atq, t);
+  const cupula = cupulaEntre(c, atq.pos, obj.pos, pasa);
+  const tapa = (e: ElementoMapa | null) => (e ? `${t.nombre} no llega a ${obj.nombre}: ${e.nombre} se interpone en la línea.` : null);
   // Raitoningu Sutorēto: con el Raiton Chakura Mōdo se desplaza desde 5 metros.
   const max = t.id === "YOTS201E" && atq.mantenidas.some((m) => m.id === "YOTS101B") ? 5 : DISTANCIA_MAXIMA[t.id];
-  if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : null;
+  if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : tapa(cupula);
   if (esCuerpoACuerpo(t)) {
     // Dōka, Gomu: sus golpes se estiran 5 o 10 m (materiales.ts).
     if (pos.distancia > Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t))) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).`;
     // Los muros de jutsu también paran los golpes (terreno.ts).
-    const muro = enVuelo(atq) ? null : obstaculoEntre(c, atq.pos, obj.pos, (e) => !rompible(e) || suyo(e));
-    return muro ? `${t.nombre} no llega a ${obj.nombre}: ${muro.nombre} se interpone en la línea.` : null;
+    const muro = enVuelo(atq) ? null : obstaculoEntre(c, atq.pos, obj.pos, (e) => !rompible(e) || pasa(e));
+    return tapa(muro ?? cupula);
   }
   // Las sombras Nara van a la sombra del objetivo por las del mapa, y solo gastan Rango fuera de ellas (camino-sombra.ts).
   const nara = t.id.startsWith("NARA") ? alcanceDeSombra(c, atq, obj, t) : null;
   const r = nara?.rango ?? rangoDe(t);
-  const o = obstaculoPara(c, t, atq.pos, obj.pos, suyo);
+  const o = obstaculoPara(c, t, atq.pos, obj.pos, pasa);
   // Un área llega a su centro (`centro`, o el primer objetivo) con su Rango y, desde ahí, a quien pille su Radio.
   const primero = (c.pendientes ?? []).find((p) => p.tecnica === t)?.resueltoContra[0];
   // Con varias áreas, la que le cae más cerca.
@@ -722,8 +765,8 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
     return `${t.nombre} no alcanza a ${obj.nombre}: ${donde} y su Rango es de ${r}${nara?.korin ? " con Kōrin" : ""}.`;
   }
   // Kōtei No Ikari «atraviesa personas y obstáculos» (aldea.ts).
-  if (o && !nara && !repartoAlAtravesar(t)) return `${t.nombre} no llega a ${obj.nombre}: ${o.nombre} se interpone en la línea.`;
-  return null;
+  // A una cúpula, cerrada por todos lados, tampoco entra una sombra.
+  return repartoAlAtravesar(t) ? null : tapa((nara ? null : o) ?? cupula);
 }
 
 /** Ventaja de Velocidad por la posición (normas 13.8): en la Esquiva, cuesta 1 más. */

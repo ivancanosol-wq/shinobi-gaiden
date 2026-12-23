@@ -58,12 +58,12 @@ export interface EstadoPartida {
 /** De qué está hecho lo que pone un jutsu en el mapa (motor, combate/terreno.ts). */
 export type AspectoMapa =
   | 'roca' | 'hielo' | 'acero' | 'goma' | 'cera' | 'papel' | 'hilos' | 'rayo' | 'baba' | 'serpientes' | 'montaña'
-  | 'agua' | 'fuego' | 'lodo' | 'aceite' | 'arena' | 'telaraña' | 'flores' | 'crater' | 'carne' | 'humo' | 'niebla' | 'aura';
+  | 'chakra' | 'viento' | 'agua' | 'fuego' | 'lodo' | 'aceite' | 'arena' | 'telaraña' | 'flores' | 'crater' | 'carne' | 'humo' | 'niebla' | 'aura';
 
 /** Mapa del escenario (motor turnos.ts, MapaPanel): metros, «y» hacia el norte. */
 export interface MapaPanel {
   /** suelo: lo que deja un jutsu en el suelo; aspecto: de qué está hecho (lo pinta mapa-skin.ts); resistencia: si se puede romper. */
-  elementos: { nombre: string; tipo: 'obstaculo' | 'agua' | 'sombra' | 'cueva' | 'suelo'; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean }[];
+  elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo'; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
   sol?: string;
   lugar?: string;
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
