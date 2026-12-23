@@ -5,6 +5,7 @@ import {
   empezarCombate,
   fijarCentro,
   finDeTurno,
+  motivoKaigan,
   motivoSer,
   motivoTecnicaDeInvocacion,
   movimientosLibres,
@@ -13,6 +14,7 @@ import {
   registrarTecnica,
   resistir,
   resolverAtaque,
+  topeRestriccion,
   usoDeTecnica,
   usoTecnicaSuelta,
   type Atr,
@@ -23,6 +25,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { conVariante, lanzada, lanzadaSuelta } from './herramientas/sesion.js';
+import { esTenro } from './pasivas.js';
 import { tecnicaSuelta } from './tecnicas-sueltas.js';
 import { tecnicaParaUso } from './uso-tecnica.js';
 
@@ -70,6 +73,42 @@ function preparar() {
   return { c, s, r, k, lanza, pegar, golpear };
 }
 const efecto = (p: Participante, n: string) => p.efectos.find((e) => e.nombre === n);
+
+describe('Kaigan (TENR101B)', () => {
+  it('las técnicas de miedo y emociones no le hacen nada; al resto, sí', async () => {
+    const { r, k, s, lanza, pegar } = preparar();
+    r.kaigan = true;
+    await lanza(s, 'ONIK203E');
+    expect(pegar(s, r).resumen).toMatch(/Ren tiene Kaigan: el pánico de Onitsuki/);
+    expect(r.efectos).toEqual([]);
+    await lanza(s, 'YIN303E');
+    expect(pegar(s, r).resumen).toMatch(/Kaigan/);
+    expect(topeRestriccion(r)).toBeNull();
+    await lanza(s, 'YIN303E');
+    expect(pegar(s, k).resumen).toMatch(/impacta/);
+    expect(topeRestriccion(k)).toBe(4);
+    const { l: menor } = await lanza(s, 'SHIJ301E');
+    expect(motivoKaigan(r, menor, true)).toMatch(/tristeza/);
+    const { l: fuka } = await lanza(s, 'MIRO301E', 'Fuka Kanjou');
+    expect(motivoKaigan(r, fuka)).toMatch(/Fuka Kanjou/);
+    const { l: asagao } = await lanza(s, 'MIRO301E', 'Asagao Tera');
+    expect(motivoKaigan(r, asagao)).toBeNull();
+    // Kiriri Kyōsatsu: el terror no; el ataque desde el sigilo, sí.
+    const kiriri = golpe({ id: 'TERU103E', nombre: 'Kiriri Kyōsatsu' });
+    expect(motivoKaigan(r, kiriri, true)).toMatch(/terror/);
+    expect(motivoKaigan(r, kiriri)).toBeNull();
+    // Shironitsune No Shin hace su daño: su texto no habla de miedo.
+    await lanza(s, 'INOS203E');
+    expect(pegar(s, r).perdida).toBe(40);
+  });
+
+  it('lo tiene todo Tenrō, por su apellido, su clan o una técnica de su ficha', () => {
+    expect(esTenro('Muku Tenrō', undefined)).toBe(true);
+    expect(esTenro('Muku', { clan: 'Tenrou' })).toBe(true);
+    expect(esTenro('Muku', { tecnicas: ['TENR001R'] })).toBe(true);
+    expect(esTenro('Yuki Hyōten', { notas: 'lucha contra los Tenrō' })).toBe(false);
+  });
+});
 
 describe('Bubun Baika No Jutsu (AKIM001R)', () => {
   it('potencia los Taijutsus y las defensas mientras se mantiene, no los demás jutsus', async () => {

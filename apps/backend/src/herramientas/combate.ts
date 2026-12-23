@@ -1,5 +1,6 @@
 import {
   PASIVA_RAKAN,
+  motivoKaigan,
   resistenciasDeFicha,
   atributosEnCombate,
   buscarParticipante,
@@ -144,7 +145,7 @@ import { especialidadesDeNPC, especialidadesDelPJ, primerElementoDeNPC, primerEl
 import { especialidadesDeJefe, fichaDeJefe, tecnicasDeJefe } from '../jefes.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
-import { enjambresDeNPC, basesDeNPC, basesDelPJ, efectosDeTexto, pasivasDelPJ, resistenciasDe } from '../pasivas.js';
+import { enjambresDeNPC, basesDeNPC, basesDelPJ, efectosDeTexto, esTenro, pasivasDelPJ, resistenciasDe } from '../pasivas.js';
 import { ficha, guardarInventario, type ContextoHerramientas } from './sesion.js';
 import { inventarioDe } from '../ficha-datos.js';
 import { catalogoTienda, compradorDe } from '../tienda.js';
@@ -426,6 +427,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
           // Pasiva Rakan (RAKA101B): menos daño de los Taijutsus, si su ficha lleva alguna técnica del árbol.
           if (/\bRAKA\d{3}[BRE]\b/.test(JSON.stringify(g?.ficha ?? {}))) p.resistencias = { ...p.resistencias, taijutsu: PASIVA_RAKAN };
+          // Kaigan (TENR101B): los Tenrō, inmunes a las técnicas de miedo y emociones (23-12-2026).
+          if (esTenro(p.nombre, g?.ficha)) p.kaigan = true;
           const bases = (await basesDeNPC(p.nombre, g?.ficha, p.atributos, ctx.rutaDocs)).map((x) => ({ ...x, efectos: efectosDeTexto(x.efecto) }));
           if (!bases.length) continue;
           prepararEscena(p, bases);
@@ -646,7 +649,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (!c.mapa) throw new ErrorHerramienta(SIN_ESCENARIO);
         // Un espíritu (Kuma Kutsemono) es inmune a los genjutsus.
         const inmune = d.tipo === 'ilusion' && !!o.invocacion?.fantasma;
-        const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : motivoControl(a, o, a.ultima) ?? noLlega(c, a, o, a.ultima, posicionEntre(c, a, o));
+        const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : motivoKaigan(o, a.ultima, true) ?? motivoControl(a, o, a.ultima) ?? noLlega(c, a, o, a.ultima, posicionEntre(c, a, o));
         if (lejos) {
           const p = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => ({ lejos }));
           if ('motivo' in p) throw new ErrorHerramienta(p.motivo);

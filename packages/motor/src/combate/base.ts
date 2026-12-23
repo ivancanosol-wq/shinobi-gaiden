@@ -296,6 +296,8 @@ export interface Participante {
   /** Invocación (tecnicas-invocaciones.md): quién la invocó y cómo es. Actúa con las acciones del invocador y gasta su Chakra. */
   invocador?: string;
   invocacion?: DatosInvocacion;
+  /** Kaigan de los Tenrō (kaigan.ts): inmune a las técnicas de miedo y emociones. */
+  kaigan?: boolean;
   /** Resistencias que da su ficha (pasivas): restan al efecto al recibirlo (Ivan, 14-12-2026). */
   resistencias?: { /** Pasiva Rakan (clanes-npc.ts). */ taijutsu?: number; veneno?: number; sangrado?: number; katon?: number; bukijutsu?: number; cortes?: number };
   /**

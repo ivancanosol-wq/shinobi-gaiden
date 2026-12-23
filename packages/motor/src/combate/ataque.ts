@@ -20,6 +20,7 @@ import { METROS_CUERPO, alcanceDe } from "../alcances.js";
 import { golpeDeSangre, sangra } from "./sangre.js";
 import { golpeDeVeneno } from "./venenos.js";
 import { contagiar } from "./virus.js";
+import { motivoKaigan } from "./kaigan.js";
 import { FRAGIL, PUERTAS, aturdir, conFragilidad, dañoTrasLaTinta, moverPuertas } from "./sueltas-npc.js";
 import { golpeDeAceite } from "./aceite.js";
 import { conHadae, golpeDePactos } from "./pactos.js";
@@ -1185,6 +1186,8 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   }
   const gato = atq !== obj && defensa !== "fuera_de_alcance" ? evadeComoGato(c, obj, t) : null;
   if (gato) return { resumen: gato, daño: 0, receptor: null, efectos: [] };
+  const frio = defensa === "fuera_de_alcance" ? null : motivoKaigan(obj, t);
+  if (frio) return { resumen: frio, daño: 0, receptor: null, efectos: [] };
   const espalda = !!pos.espalda;
   // Patrón 10: daño extra contra quien ya sangra o tiene una Lesión.
   const herido = obj.efectos.some((e) => /^(sangrado|lesion)/.test(normal(e.nombre)));

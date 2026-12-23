@@ -177,6 +177,10 @@ export function nivelDelArbolNPC(ficha: unknown, arbol: string): number {
 const esHyoten = (nombre: string, ficha: unknown) =>
   /\bhyoten\b/.test(apellido(`${nombre} ${cadena((ficha as { clan?: unknown } | null | undefined)?.clan)}`)) || /\bHYOT\d{3}[BRE]\b/.test(JSON.stringify(ficha ?? {}));
 
+/** Tenrō de Kusagakure, igual: tienen Kaigan (TENR101B). */
+export const esTenro = (nombre: string, ficha: unknown): boolean =>
+  /\btenro\b/.test(apellido(`${nombre} ${cadena((ficha as { clan?: unknown } | null | undefined)?.clan)}`)) || /\bTENR\d{3}[BRE]\b/.test(JSON.stringify(ficha ?? {}));
+
 export async function basesDeNPC(
   nombre: string,
   ficha: unknown,
