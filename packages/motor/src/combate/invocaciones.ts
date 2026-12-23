@@ -15,6 +15,7 @@ import { type Combate, type Participante } from "./base.js";
 import { abrazoDe, atributosEnCombate, buscarParticipante, motivoInmovilizado, normal, nuevoParticipante } from "./preparar.js";
 import { motivoCargando } from "./sapos-serpientes.js";
 import { pagarChakra } from "./senjutsu.js";
+import { familiaQueVuela, ponerVolando, quitarVolando } from "./vuelo.js";
 // ---------------------------------------------------------------------------
 // Invocaciones (tecnicas-invocaciones.md; decisión de Ivan, 14-12-2026)
 // ---------------------------------------------------------------------------
@@ -84,6 +85,11 @@ export function invocar(
     p.chakraMax = 0;
   }
   p.invocador = inv.nombre;
+  if (familiaQueVuela(p.invocacion.familia)) {
+    p.invocacion.vuela = true;
+    // «El grande puede llevar al invocador».
+    if (p.invocacion.tamano === "grande") ponerVolando(inv, { origen: ID_INVOCACION(nombre), tecnica: nombre, dueño: inv.nombre });
+  }
   // Aparece junto a quien la invoca (a 1 m); el narrador la recoloca con escenario si hace falta.
   if (inv.pos) p.pos = encimaDe(c.mapa?.elementos ?? [], { x: inv.pos.x + 1, y: inv.pos.y });
   pagarChakra(inv, coste);
@@ -158,7 +164,10 @@ export function desinvocar(c: Combate, nombre: string): { resumen: string } | { 
 export function quitarInvocacion(c: Combate, p: Participante): void {
   c.participantes = c.participantes.filter((x) => x !== p);
   const inv = p.invocador ? buscarParticipante(c, p.invocador) : undefined;
-  if (inv) inv.mantenidas = inv.mantenidas.filter((m) => m.id !== ID_INVOCACION(p.nombre));
+  if (inv) {
+    inv.mantenidas = inv.mantenidas.filter((m) => m.id !== ID_INVOCACION(p.nombre));
+    quitarVolando(inv, ID_INVOCACION(p.nombre));
+  }
   // A quien tuviera agarrado (agarres.ts), lo suelta.
   for (const x of c.participantes) if (presaDe(x)?.lanzador === p.nombre) liberar(x);
   alQuitarSer(c, p, inv);

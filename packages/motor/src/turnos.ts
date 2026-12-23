@@ -355,7 +355,7 @@ export function panelCombate(c: Combate): PanelCombate {
       defensas,
       mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
-      efectos: p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`),
+      efectos: [...(p.invocacion?.vuela ? ["Volando"] : []), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
       ...(fuera ? { fuera } : {}),
     };
   });

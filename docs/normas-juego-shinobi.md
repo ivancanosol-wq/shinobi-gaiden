@@ -958,7 +958,11 @@ Decisiones de Ivan del 19 de diciembre. Lo lleva el motor (`packages/motor/src/c
     - **Área en línea recta:** además de quien esté dentro, recibe su daño quien atraviese la zona al moverse antes de que se resuelva, aunque acabe fuera; no puede esquivarlo. El motor avisa al mover y no cierra el turno hasta que se resuelve contra él.
   - Un golpe cuerpo a cuerpo (Taijutsu o arma empuñada) necesita estar a 2 metros o menos, salvo que la técnica diga su propia distancia. Vale también para las técnicas que golpean con el cuerpo o con el arma en la mano aunque su tipo no diga «Taijutsu» (Yotsuki, Tajuken, punciones Amagiri…; Ivan, 22-12-2026). Raitoningu Sutorēto llega desde 5 metros con el Raiton Chakura Mōdo.
 - **Lo que cambia con la posición:** Erubō solo a 10 metros o menos; Kurēn Rendan a menos de 2 metros tiene ventaja de Velocidad; Suidanha (nivel 3) a menos de 10 metros añade Lesión grave; el caparazón Kame Koukaku para más por la espalda. Un golpe llega por la espalda si viene de detrás de hacia donde mira el objetivo (el último al que atacó o hacia el que fue; si no, el rival más cerca). El Empuje aleja al golpeado esos metros; contra algo sólido se para y recibe de daño los metros que faltaban.
-- **Vuelo:** vuela quien mantiene una técnica de vuelo; su Velocidad en Vuelo solo cuenta entonces, las técnicas «Solo en vuelo» lo piden y los Ryotenbin en el aire tienen ventaja de Velocidad.
+- **Vuelo** (Ivan, 23-12-2026; `packages/motor/src/combate/vuelo.ts`): vuela quien tiene el efecto positivo **Volando**. Lo pone el motor con toda técnica que haga volar y dura lo que se mantenga; en `aliados` va a quién lleva, si la técnica lleva a otros. Quien vuela va en línea recta por encima de los obstáculos, los hilos y las trampas del suelo, y un empuje no lo estampa contra un obstáculo.
+  - Dan Volando: las que tienen Velocidad en Vuelo, Kiri Hishō, Sabaku Fuyū (se desplaza a su Control de Chakra −10 por persona, él incluido), Musoku Ryu, Fushichō No Hikō (lleva a otro con la mejora Pasajero), Sanran Karasu (ese turno), Kagemanto, Kujaku Myōhō Yoku, Kyodaina Taka y Keijūgan (a un aliado, 2 turnos).
+  - Los murciélagos y las aves invocados vuelan siempre, y el grande lleva a su invocador.
+  - Los jutsus hechos de criaturas que vuelan (abejas de los Kamizuru, bichos de los Amagiri, aves y murciélagos de tinta o invocados, Hebikimo) pasan también por encima de los obstáculos. Los proyectiles corrientes, no: se paran en lo que haya en medio.
+  - Su Velocidad en Vuelo solo cuenta entonces, las técnicas «Solo en vuelo» lo piden y los Ryotenbin en el aire tienen ventaja de Velocidad.
 
 ### 13.12 Trampas y emboscadas
 
@@ -1297,6 +1301,8 @@ Cambio del 22 de diciembre (técnicas de NPC): el motor aplica 26 efectos más d
 Decisión del 22 de diciembre (ceniza de los Sarutobi, de Ivan): Katon: Haisekishō la aplica el motor como humo con sitio que tapa y que explota después, con un Katon, una explosión o el chasquido (13.11). Sus especialidades Fūjin No Jutsu y Honō No Renkei también las aplica el motor, como variantes.
 
 Decisión del 22 de diciembre (más técnicas de clanes de NPC): Rakanken, Shishi Gekko, Bakuonpa, Nagai Kugi, Suto Rakki, Houshoku Bakemono, Koya Kahi, Tenrou, Butou-Ka, Sousai No Ne, los animales pequeños de tinta y Kakusei Seikaku los aplica el motor (14).
+
+Decisión del 23 de diciembre (vuelo, 13.11): volar es un efecto positivo, «Volando», que dan todas las técnicas que hacen volar; quien vuela pasa por encima de obstáculos, hilos y trampas, y también los jutsus hechos de criaturas que vuelan; los proyectiles corrientes se paran en los obstáculos (decisión de Claude).
 
 Decisión del 22 de diciembre (once técnicas raras de clanes de NPC): petrificaciones, control mental, extremidades incapaces, seres creados, Youkai, Kai Denpa, Koshi Tandan, Niji Shutsugen y Saibou Haishutsu los aplica el motor (14).
 

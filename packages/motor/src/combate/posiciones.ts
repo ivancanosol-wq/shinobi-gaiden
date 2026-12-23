@@ -54,6 +54,7 @@ import { movimientosLibres } from "./plan.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { motivoHuracan } from "./clima.js";
+import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, VOLANDO } from "./vuelo.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
@@ -337,7 +338,8 @@ function comoVa(ruta: Ruta): string {
 }
 
 /** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2). */
-export const metrosPorSegundo = (p: Participante) => p.invocacion?.metros ?? Math.max(0, p.cuerpoActual.velocidad) / 2;
+export const metrosPorSegundo = (p: Participante) =>
+  p.invocacion?.metros ?? Math.max(0, p.efectos.find((e) => e.nombre === VOLANDO && e.origen === PLATAFORMA)?.valor ?? p.cuerpoActual.velocidad) / 2;
 
 /**
  * Mover a alguien: hacia otro (se queda a 1 m), lejos de otro, o a un punto. Gasta los
@@ -403,9 +405,9 @@ export function mover(
   // Tentai Kage va con quien la lanza: al moverse alguien, cambia quién queda dentro.
   if (c.auras?.length) for (const q of c.participantes) ajustarEscena(c, q);
   else if (p.deEscena || c.nubes?.some((n) => n.centro)) ajustarEscena(c, p);
-  // Trampas de rivales que pisa (trampas.ts).
-  const alCruzar = cruzarHilos(c, p, ruta.puntos, rng);
-  const saltos = [...alCruzar, ...pisarTrampas(c, p, desde, rng)];
+  // Trampas de rivales que pisa (trampas.ts); volando, pasa por encima.
+  const alCruzar = enVuelo(p) ? [] : cruzarHilos(c, p, ruta.puntos, rng);
+  const saltos = enVuelo(p) ? [] : [...alCruzar, ...pisarTrampas(c, p, desde, rng)];
   // Proyectiles y franjas que cruza por el camino (Ivan, 22-12-2026).
   const cruza = cruzar(c, p, alCruzar.some((s) => !s.vista) ? hastaElHilo(ruta.puntos, p.pos) : ruta.puntos);
   // «Mientras permanece inmóvil» (Kakuremino): al moverse se pierde.
@@ -592,7 +594,8 @@ export function empujar(c: Combate, atq: Participante, obj: Participante, metros
   const uy = d ? (obj.pos.y - atq.pos.y) / d : 1;
   const desde = obj.pos;
   // Los obstáculos en los que ya estaba (un árbol al que se subió) no lo paran.
-  const solidos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e) && alturaDe(e) > (desde.z ?? 0));
+  // A quien vuela, tampoco: pasa por encima (vuelo.ts).
+  const solidos = enVuelo(obj) ? [] : (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e) && alturaDe(e) > (desde.z ?? 0));
   const PASO = 0.1;
   let hecho = 0;
   let contra: ElementoMapa | undefined;
@@ -616,17 +619,7 @@ export function empujar(c: Combate, atq: Participante, obj: Participante, metros
 // Vuelo
 // ---------------------------------------------------------------------------
 
-const VUELO = /^de (reduccion de )?velocidad en vuelo$/;
-
-/** «[X] de Velocidad en Vuelo» suma X a la Velocidad mientras vuela; «Reducción de…», la resta. */
-export function velocidadEnVuelo(e: EfectoCalculado): number | null {
-  const m = VUELO.exec(normal(e.tipo).trim());
-  if (!m || e.valor === null) return null;
-  return m[1] ? -e.valor : e.valor;
-}
-
-/** Vuela quien mantiene una técnica de vuelo. */
-export const enVuelo = (p: Participante): boolean => !!p.invocacion?.vuela || p.mantenidas.some((m) => (m.efectos ?? []).some((e) => velocidadEnVuelo(e) !== null));
+export { enVuelo, velocidadEnVuelo };
 
 /** Requisitos de posición de la ficha de la técnica («Solo en vuelo»). */
 export function motivoRequisito(p: Participante, requisito: string | undefined, nombre: string): string | null {
@@ -690,7 +683,7 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   // Las sombras Nara van a la sombra del objetivo por las del mapa, y solo gastan Rango fuera de ellas (camino-sombra.ts).
   const nara = t.id.startsWith("NARA") ? alcanceDeSombra(c, atq, obj, t) : null;
   const r = nara?.rango ?? rangoDe(t);
-  const o = obstaculoEntre(c, atq.pos, obj.pos);
+  const o = obstaculoPara(c, t, atq.pos, obj.pos);
   // Un área llega a su centro (`centro`, o el primer objetivo) con su Rango y, desde ahí, a quien pille su Radio.
   const primero = (c.pendientes ?? []).find((p) => p.tecnica === t)?.resueltoContra[0];
   // Con varias áreas, la que le cae más cerca.

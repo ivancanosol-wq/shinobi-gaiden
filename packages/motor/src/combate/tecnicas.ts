@@ -1,4 +1,5 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { echarAVolar, quitarVolando } from "./vuelo.js";
 import { motivoOlvidada } from "./cuerpo-ajeno.js";
 import { crearSeres, motivoSoloArbol } from "./seres.js";
 import { aliadosDeTecnica, avisoDeTenrou, cederEnergia, lanzarDeClanNPC, resucitarConTensei } from "./clanes-npc.js";
@@ -294,6 +295,7 @@ export function registrarTecnica(
     ...mojarTerreno(opciones.combate, t),
     ...hacerseGoma(p, t),
     ...cambiarClima(opciones.combate, p, t),
+    ...echarAVolar(p, t, !!opciones.porTurno, opciones.aliados),
   ];
   p.ultima = t;
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
@@ -501,6 +503,7 @@ export function desactivarMantenida(p: Participante, id: string): boolean {
   if (valorDe(m.efectos ?? [], UMBRAL) > 0) quitarTorpeza(p);
   p.mantenidas = p.mantenidas.filter((x) => x.id !== id);
   p.cooldowns[id] = 2;
+  quitarVolando(p, id);
   if (id === ID_BLOQUEO) p.bloqueo = null;
   return true;
 }

@@ -58,6 +58,8 @@ export interface TecnicaLanzada {
   centros?: Punto[];
   /** En línea recta: de dónde salió y a qué punto va (trayectoria.ts; Ivan, 22-12-2026). */
   tiro?: { desde: Punto; hacia: Punto; cono?: LineaDeCono[] };
+  /** Fushichō No Hikō con la mejora «Pasajero» (vuelo.ts): puede llevar a otro. */
+  pasajero?: true;
   /** Cuántos proyectiles manda a la vez, si su Efecto no lo dice (armas arrojadas, esferas, senbon…). */
   proyectiles?: number;
   /** En quién se ha parado ya el proyectil. */
