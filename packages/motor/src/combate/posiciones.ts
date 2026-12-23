@@ -82,7 +82,7 @@ export interface ElementoMapa {
   /** De qué está hecho lo que ha puesto un jutsu (terreno.ts). */
   aspecto?: Aspecto;
   /** Lo ha puesto un jutsu: de quién, cuál, desde qué turno, lo que le queda y, si se puede romper, su Resistencia. */
-  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true; /** Cúpulas: el último ataque declarado antes de levantarla (lo que ya había salido no se para); se cierra sobre un rival. */ tras?: number; encierra?: true };
+  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true; /** Cúpulas: el último ataque declarado antes de levantarla (lo que ya había salido no se para); se cierra sobre un rival. */ tras?: number; encierra?: true; /** Montañas: a quiénes pilló encima al levantarse. */ pillados?: string[] };
 }
 export type DireccionSol = "norte" | "sur" | "este" | "oeste";
 export interface Mapa {

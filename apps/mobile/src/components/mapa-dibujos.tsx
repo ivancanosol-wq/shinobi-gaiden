@@ -1,0 +1,631 @@
+import { memo } from 'react';
+import { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
+
+import type { AspectoMapa, EstadoVisible, MapaPanel } from '@/api/tipos';
+import { DIBUJO, SUELOS, estiloTerreno, sueloDe, type TipoSuelo } from '@/components/mapa-skin';
+
+/**
+ * Los dibujos del mapa de combate, estilo ilustrado (Ivan, 23-12-2026): hierba, tierra, árboles, rocas,
+ * edificios y agua vistos desde arriba. Cada cosa ocupa justo lo que mide en el motor: el dibujo no
+ * engaña con las distancias. Los colores están en `mapa-skin.ts`; aquí, solo las formas.
+ * Todo sale siempre igual para el mismo sitio (azar con semilla) y junta los detalles en pocos trazos,
+ * para que el móvil no sufra.
+ */
+type Elemento = MapaPanel['elementos'][number];
+/** Lo que se ve del plano, en coordenadas del SVG (la «y» hacia abajo). */
+export interface Vista {
+  x: number;
+  y: number;
+  lado: number;
+}
+
+const n = (v: number) => Math.round(v * 100) / 100;
+const sinTildes = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** Azar con semilla: el mismo sitio da siempre el mismo dibujo. */
+function azar(...semilla: number[]): () => number {
+  let s = 1779033703;
+  for (const v of semilla) s = Math.imul(s ^ Math.round(v * 10 + 7919), 3432918353) ^ (s >>> 13);
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---- Trazos ----
+
+const punto = (x: number, y: number, r: number) => `M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0`;
+const raya = (x1: number, y1: number, x2: number, y2: number) => `M${n(x1)} ${n(y1)}L${n(x2)} ${n(y2)}`;
+const caja = (x: number, y: number, w: number, h: number) => `M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}z`;
+const onda = (x: number, y: number, s: number) => `M${n(x - s)} ${n(y)}q${n(s / 2)} ${n(-s / 2)} ${n(s)} 0t${n(s)} 0`;
+const mata = (x: number, y: number, s: number) => `M${n(x - s * 0.5)} ${n(y - s * 0.7)}L${n(x)} ${n(y)}L${n(x)} ${n(y - s)}M${n(x)} ${n(y)}L${n(x + s * 0.5)} ${n(y - s * 0.7)}`;
+const llama = (x: number, y: number, s: number) => `M${n(x)} ${n(y - s)}q${n(s * 0.75)} ${n(s * 0.8)} ${n(s * 0.35)} ${n(s * 1.4)}q${n(-s * 0.35)} ${n(s * 0.35)} ${n(-s * 0.7)} 0q${n(-s * 0.4)} ${n(-s * 0.6)} ${n(s * 0.35)} ${n(-s * 1.4)}z`;
+const rayo = (x: number, y: number, s: number) => `M${n(x - s * 0.3)} ${n(y - s)}L${n(x + s * 0.2)} ${n(y - s * 0.2)}L${n(x - s * 0.2)} ${n(y + s * 0.1)}L${n(x + s * 0.3)} ${n(y + s)}`;
+const rombo = (x: number, y: number, s: number) => `M${n(x)} ${n(y - s)}L${n(x + s * 0.5)} ${n(y)}L${n(x)} ${n(y + s)}L${n(x - s * 0.5)} ${n(y)}z`;
+
+/** Contorno redondo con lóbulos: copas, rocas y charcos. `picos`: de recta en recta. */
+function mancha(x: number, y: number, r: number, lados: number, irregular: number, semilla: () => number, picos = false): string {
+  const p = Array.from({ length: lados }, (_, i) => {
+    const a = (2 * Math.PI * i) / lados + semilla() * 0.2;
+    const d = r * (1 - semilla() * irregular);
+    return [x + d * Math.cos(a), y + d * Math.sin(a)] as const;
+  });
+  if (picos) return `M${p.map(([a, b]) => `${n(a)} ${n(b)}`).join('L')}z`;
+  const medio = (i: number) => [(p[i]![0] + p[(i + 1) % lados]![0]) / 2, (p[i]![1] + p[(i + 1) % lados]![1]) / 2] as const;
+  const [ix, iy] = medio(lados - 1);
+  return `M${n(ix)} ${n(iy)}${p.map(([a, b], i) => `Q${n(a)} ${n(b)} ${n(medio(i)[0])} ${n(medio(i)[1])}`).join('')}z`;
+}
+
+/** Copa de árbol: arcos hacia fuera. */
+function copa(x: number, y: number, r: number, lobulos: number, giro: number): string {
+  const d = r * 0.9;
+  const p = Array.from({ length: lobulos }, (_, i) => [x + d * Math.cos(giro + (2 * Math.PI * i) / lobulos), y + d * Math.sin(giro + (2 * Math.PI * i) / lobulos)] as const);
+  const arco = d * Math.sin(Math.PI / lobulos) * 1.08;
+  return `M${n(p[0]![0])} ${n(p[0]![1])}${p.map((_, i) => `A${n(arco)} ${n(arco)} 0 0 1 ${n(p[(i + 1) % lobulos]![0])} ${n(p[(i + 1) % lobulos]![1])}`).join('')}z`;
+}
+
+/** Estrella: pinos, palmeras y destellos. */
+function estrella(x: number, y: number, r: number, puntas: number, dentro: number, giro: number): string {
+  const p = Array.from({ length: puntas * 2 }, (_, i) => {
+    const a = giro + (Math.PI * i) / puntas;
+    const d = i % 2 ? r * dentro : r;
+    return `${n(x + d * Math.cos(a))} ${n(y + d * Math.sin(a))}`;
+  });
+  return `M${p.join('L')}z`;
+}
+
+// ---- El suelo ----
+
+/** Hierba, arena, calle, roca o cueva, según el lugar, con sus detalles pegados al plano. */
+export const Suelo = memo(function Suelo({ lugar, ...vista }: { lugar?: string } & Vista) {
+  const tipo: TipoSuelo = sueloDe(lugar);
+  const s = SUELOS[tipo];
+  // Celdas de tamaño fijo por escalones: al mover la vista, cada mata sigue en su sitio.
+  const c = 2.5 * 2 ** Math.max(0, Math.ceil(Math.log2(vista.lado / 40)));
+  const manchas: string[] = [];
+  const claras: string[] = [];
+  const trazos: string[] = [];
+  const puntos: string[] = [];
+  for (let i = Math.floor(vista.x / c); i * c < vista.x + vista.lado; i++) {
+    for (let j = Math.floor(vista.y / c); j * c < vista.y + vista.lado; j++) {
+      const r = azar(i, j, c);
+      const x = (i + r()) * c;
+      const y = (j + r()) * c;
+      const que = r();
+      if (tipo === 'calle') {
+        // Losas a matajuntas.
+        const fila = ((j % 2) + 2) % 2;
+        trazos.push(raya((i + fila / 2) * c, j * c, (i + fila / 2) * c, (j + 1) * c), raya(i * c, j * c, (i + 1) * c, j * c));
+        if (que < 0.16) manchas.push(caja((i + fila / 2) * c, j * c, c, c));
+        else if (que > 0.88) claras.push(caja((i + fila / 2) * c, j * c, c, c));
+        continue;
+      }
+      if (que < 0.1) manchas.push(mancha(x, y, c * (0.7 + r()), 7, 0.4, r));
+      else if (que < 0.2) claras.push(mancha(x, y, c * (0.6 + r()), 7, 0.4, r));
+      else if (que < 0.55) {
+        const t = c * (0.12 + r() * 0.1);
+        trazos.push(tipo === 'hierba' ? mata(x, y, t * 1.3) : tipo === 'arena' ? onda(x, y, t * 2.2) : raya(x, y, x + t * 2, y + t * (r() * 2 - 1)) + raya(x + t, y, x + t * 1.4, y + t));
+      } else if (que > 0.86) puntos.push(punto(x, y, c * (0.03 + r() * 0.04)));
+    }
+  }
+  const grosor = vista.lado * 0.0028;
+  return (
+    <G>
+      <Rect x={vista.x} y={vista.y} width={vista.lado} height={vista.lado} fill={s.base} />
+      <Path d={manchas.join('')} fill={s.oscuro} fillOpacity={0.45} />
+      <Path d={claras.join('')} fill={s.claro} fillOpacity={0.5} />
+      <Path d={trazos.join('')} stroke={s.trazo} strokeWidth={grosor} strokeOpacity={tipo === 'calle' ? 0.45 : 0.7} strokeLinecap="round" fill="none" />
+      <Path d={puntos.join('')} fill={s.punto} />
+    </G>
+  );
+});
+
+// ---- El terreno de siempre ----
+
+type Que = 'arbol' | 'cerezo' | 'pino' | 'palmera' | 'duna' | 'roca' | 'casa' | 'muralla' | 'valla' | 'madera' | 'barco' | 'cajas' | 'toldo' | 'pozo' | 'diana' | 'poste' | 'piedra';
+
+/** Qué dibujar, por el nombre que le pone el lugar o el narrador. */
+export function queEs(nombre: string, rect: boolean): Que {
+  const t = sinTildes(nombre);
+  const hay = (r: RegExp) => r.test(t);
+  if (hay(/cerezo|sakura/)) return 'cerezo';
+  if (hay(/\bpino|abeto|cipres/)) return 'pino';
+  if (hay(/palmera/)) return 'palmera';
+  if (hay(/arbol|roble|sauce|tronco|bambu|arbusto|seto/)) return 'arbol';
+  if (hay(/duna/)) return 'duna';
+  if (hay(/diana/)) return 'diana';
+  if (hay(/pozo|fuente/)) return 'pozo';
+  if (hay(/toldo|puesto|carpa/)) return 'toldo';
+  if (hay(/caja|barril|carro|vagoneta/)) return 'cajas';
+  if (hay(/barco|barca/)) return 'barco';
+  if (hay(/muelle|puente|tablon|plataforma/)) return 'madera';
+  if (hay(/valla|cerca|empalizada/)) return 'valla';
+  if (hay(/poste|farol|campana/)) return 'poste';
+  if (hay(/estatua|memorial|pilar|columna|lapida/)) return 'piedra';
+  if (hay(/roca|penasco|pared|ladera|piedra|monte|acantilado/)) return 'roca';
+  if (hay(/muralla|muro/)) return 'muralla';
+  return rect ? 'casa' : 'roca';
+}
+
+interface Trozo {
+  e: Elemento;
+  /** Grosor de línea, en metros. */
+  g: number;
+}
+/** Esquina y medidas de un elemento, en coordenadas del SVG. */
+const medidas = (e: Elemento) => {
+  const w = e.ancho ?? (e.radio ?? 0.5) * 2;
+  const h = e.largo ?? (e.radio ?? 0.5) * 2;
+  return { w, h, x: e.x - w / 2, y: -e.y - h / 2, cx: e.x, cy: -e.y, r: Math.min(w, h) / 2 };
+};
+const esRect = (e: Elemento) => e.ancho !== undefined || e.largo !== undefined;
+
+function Arbol({ e, g, que }: Trozo & { que: 'arbol' | 'cerezo' | 'pino' | 'palmera' }) {
+  const { cx, cy, r } = medidas(e);
+  const a = azar(cx, cy);
+  const color = DIBUJO[/gigante/.test(sinTildes(e.nombre)) ? 'gigante' : que];
+  const giro = a() * 6;
+  const forma = (radio: number, vuelta: number) => (que === 'pino' ? estrella(cx, cy, radio, 10, 0.72, vuelta) : que === 'palmera' ? estrella(cx, cy, radio * 1.15, 7, 0.3, vuelta) : copa(cx, cy, radio, 9, vuelta));
+  const flores = que === 'cerezo' || que === 'arbol' ? Array.from({ length: 9 }, () => punto(cx + (a() - 0.5) * r * 1.3, cy + (a() - 0.5) * r * 1.3, r * (que === 'cerezo' ? 0.08 : 0.06))).join('') : '';
+  return (
+    <G>
+      <Path d={forma(r, giro)} fill={DIBUJO.sombra} fillOpacity={0.28} x={r * 0.14} y={r * 0.18} />
+      <Path d={forma(r, giro)} fill={color.base} stroke={color.borde} strokeWidth={g} strokeLinejoin="round" />
+      <G x={-r * 0.12} y={-r * 0.12}>
+        <Path d={forma(r * 0.68, giro + 0.4)} fill={color.claro} fillOpacity={0.75} />
+        <Path d={forma(r * 0.34, giro + 0.9)} fill={color.brillo} fillOpacity={0.8} />
+      </G>
+      {flores ? <Path d={flores} fill={color.punto} fillOpacity={0.85} /> : null}
+      {que === 'palmera' ? <Circle cx={cx} cy={cy} r={r * 0.2} fill={DIBUJO.madera.base} /> : null}
+    </G>
+  );
+}
+
+/** Roca suelta (redonda) o pared de roca (rectángulo): aristas y caras a la luz. */
+function Roca({ e, g, color = DIBUJO.roca }: Trozo & { color?: { base: string; claro: string; oscuro: string; borde: string } }) {
+  const { x, y, w, h, cx, cy, r } = medidas(e);
+  const a = azar(cx, cy, w);
+  if (!esRect(e)) {
+    const fuera = mancha(cx, cy, r, 9, 0.1, azar(cx, cy), true);
+    return (
+      <G>
+        <Path d={fuera} fill={DIBUJO.sombra} fillOpacity={0.28} x={r * 0.12} y={r * 0.16} />
+        <Path d={fuera} fill={color.base} stroke={color.borde} strokeWidth={g} strokeLinejoin="round" />
+        <Path d={mancha(cx - r * 0.16, cy - r * 0.18, r * 0.62, 7, 0.2, a, true)} fill={color.claro} fillOpacity={0.8} />
+        <Path d={raya(cx + r * 0.1, cy + r * 0.2, cx + r * 0.55, cy + r * 0.5) + raya(cx - r * 0.1, cy + r * 0.4, cx - r * 0.35, cy + r * 0.75)} stroke={color.oscuro} strokeWidth={g} strokeLinecap="round" />
+      </G>
+    );
+  }
+  // Una pared: bloques irregulares a lo largo del lado más largo.
+  const largo = Math.max(w, h);
+  const corto = Math.min(w, h);
+  const trozos = Math.max(2, Math.min(24, Math.round(largo / Math.max(corto * 0.6, 1.2))));
+  const claras: string[] = [];
+  const grietas: string[] = [];
+  for (let i = 0; i < trozos; i++) {
+    const d = ((i + 0.5) / trozos) * largo;
+    const [px, py] = w >= h ? [x + d, y + h * (0.3 + a() * 0.25)] : [x + w * (0.3 + a() * 0.25), y + d];
+    claras.push(mancha(px, py, Math.min(corto * 0.36, (largo / trozos) * 0.55), 6, 0.35, a, true));
+    const q = d + (a() - 0.5) * (largo / trozos) * 0.6;
+    const m = corto * (0.35 + a() * 0.4);
+    grietas.push(w >= h ? raya(x + q, y + h, x + q + corto * 0.1, y + h - m) : raya(x + w, y + q, x + w - m, y + q + corto * 0.1));
+  }
+  return (
+    <G>
+      <Rect x={x + g * 2} y={y + g * 2.5} width={w} height={h} fill={DIBUJO.sombra} fillOpacity={0.28} />
+      <Rect x={x} y={y} width={w} height={h} rx={Math.min(corto * 0.2, 0.8)} fill={color.base} stroke={color.borde} strokeWidth={g} />
+      <Path d={claras.join('')} fill={color.claro} fillOpacity={0.75} />
+      <Path d={grietas.join('')} stroke={color.oscuro} strokeWidth={g} strokeLinecap="round" />
+    </G>
+  );
+}
+
+/** Tejado a dos aguas, con el caballete por el lado largo, y sus hileras de tejas. */
+function Casa({ e, g }: Trozo) {
+  const { x, y, w, h, cx, cy } = medidas(e);
+  const t = sinTildes(e.nombre);
+  const plano = /adobe/.test(t);
+  const c = plano ? DIBUJO.adobe : /hospital/.test(t) ? DIBUJO.tejadoBlanco : /templo|academia/.test(t) ? DIBUJO.tejadoRojo : /almacen|caseta/.test(t) ? DIBUJO.tejadoPardo : [DIBUJO.tejadoAzul, DIBUJO.tejadoRojo, DIBUJO.tejadoPardo][Math.floor(azar(cx, cy)() * 3)]!;
+  const acostada = w >= h;
+  const corto = Math.min(w, h);
+  const paso = Math.max(corto / 7, g * 3);
+  const tejas: string[] = [];
+  if (plano) {
+    // Casas pegadas con azotea: muretes entre una y otra.
+    for (let d = corto; d < Math.max(w, h) - corto / 2; d += corto) tejas.push(acostada ? raya(x + d, y, x + d, y + h) : raya(x, y + d, x + w, y + d));
+  } else for (let d = paso; d < Math.max(w, h); d += paso) tejas.push(acostada ? raya(x + d, y, x + d, y + h) : raya(x, y + d, x + w, y + d));
+  const vuelo = Math.min(corto * 0.08, 0.4);
+  return (
+    <G>
+      <Rect x={x + corto * 0.06 + g} y={y + corto * 0.08 + g} width={w} height={h} fill={DIBUJO.sombra} fillOpacity={0.3} />
+      <Rect x={x} y={y} width={w} height={h} fill={c.oscuro} />
+      {plano ? <Rect x={x + vuelo} y={y + vuelo} width={w - vuelo * 2} height={h - vuelo * 2} fill={c.claro} /> : acostada ? <Rect x={x} y={y} width={w} height={h / 2} fill={c.claro} /> : <Rect x={x} y={y} width={w / 2} height={h} fill={c.claro} />}
+      <Path d={tejas.join('')} stroke={c.borde} strokeOpacity={plano ? 0.9 : 0.35} strokeWidth={g * (plano ? 1.4 : 0.8)} />
+      {plano ? null : <Path d={acostada ? raya(x, cy, x + w, cy) : raya(cx, y, cx, y + h)} stroke={c.borde} strokeWidth={g * 2.4} />}
+      <Rect x={x} y={y} width={w} height={h} fill="none" stroke={c.borde} strokeWidth={g * 1.4} />
+    </G>
+  );
+}
+
+function Muralla({ e, g }: Trozo) {
+  const { x, y, w, h, cx, cy, r } = medidas(e);
+  const c = DIBUJO.muralla;
+  // Un tramo redondo (el estadio): piedra lisa, sin borde, para que se vean seguidos.
+  if (!esRect(e)) return <Circle cx={cx} cy={cy} r={r} fill={c.base} stroke={c.borde} strokeWidth={g * 0.6} strokeOpacity={0.5} />;
+  const acostada = w >= h;
+  const corto = Math.min(w, h);
+  const paso = Math.max(1.2, Math.max(w, h) / 40);
+  const almenas: string[] = [];
+  for (let d = paso * 0.25; d + paso * 0.5 <= Math.max(w, h); d += paso) {
+    const b = corto * 0.18;
+    almenas.push(...(acostada ? [caja(x + d, y, paso * 0.5, b), caja(x + d, y + h - b, paso * 0.5, b)] : [caja(x, y + d, b, paso * 0.5), caja(x + w - b, y + d, b, paso * 0.5)]));
+  }
+  return (
+    <G>
+      <Rect x={x + g * 2} y={y + g * 3} width={w} height={h} fill={DIBUJO.sombra} fillOpacity={0.3} />
+      <Rect x={x} y={y} width={w} height={h} fill={c.base} stroke={c.borde} strokeWidth={g} />
+      <Path d={almenas.join('')} fill={c.claro} stroke={c.borde} strokeWidth={g * 0.5} />
+    </G>
+  );
+}
+
+/** Muelles, puentes, vallas y barcos: tablones. */
+function Madera({ e, g, barco }: Trozo & { barco?: boolean }) {
+  const { x, y, w, h, cx, cy } = medidas(e);
+  const c = DIBUJO.madera;
+  const acostada = w >= h;
+  const paso = Math.max(0.8, g * 4);
+  const tablas: string[] = [];
+  for (let d = paso; d < Math.max(w, h); d += paso) tablas.push(acostada ? raya(x + d, y, x + d, y + h) : raya(x, y + d, x + w, y + d));
+  if (!barco)
+    return (
+      <G>
+        <Rect x={x} y={y} width={w} height={h} fill={c.claro} stroke={c.borde} strokeWidth={g} />
+        <Path d={tablas.join('')} stroke={c.oscuro} strokeWidth={g * 0.8} />
+      </G>
+    );
+  const casco = acostada
+    ? `M${n(x)} ${n(cy)}Q${n(x + w * 0.15)} ${n(y)} ${n(x + w * 0.4)} ${n(y)}H${n(x + w)}V${n(y + h)}H${n(x + w * 0.4)}Q${n(x + w * 0.15)} ${n(y + h)} ${n(x)} ${n(cy)}z`
+    : `M${n(cx)} ${n(y)}Q${n(x + w)} ${n(y + h * 0.15)} ${n(x + w)} ${n(y + h * 0.4)}V${n(y + h)}H${n(x)}V${n(y + h * 0.4)}Q${n(x)} ${n(y + h * 0.15)} ${n(cx)} ${n(y)}z`;
+  return (
+    <G>
+      <Path d={casco} fill={c.claro} stroke={c.borde} strokeWidth={g * 2} strokeLinejoin="round" />
+      <Path d={acostada ? raya(x + w * 0.2, cy, x + w, cy) : raya(cx, y + h * 0.2, cx, y + h)} stroke={c.oscuro} strokeWidth={g} />
+      <Circle cx={cx} cy={cy} r={Math.min(w, h) * 0.1} fill={c.borde} />
+    </G>
+  );
+}
+
+/** Lo pequeño de los lugares: cajas, puestos, pozos, dianas, postes, estatuas. */
+function Trasto({ e, g, que }: Trozo & { que: 'cajas' | 'toldo' | 'pozo' | 'diana' | 'poste' | 'piedra' }) {
+  const { x, y, w, h, cx, cy, r } = medidas(e);
+  const madera = DIBUJO.madera;
+  const piedra = DIBUJO.muralla;
+  switch (que) {
+    case 'cajas':
+      return (
+        <G>
+          <Rect x={x} y={y} width={w} height={h} rx={r * 0.12} fill={madera.claro} stroke={madera.borde} strokeWidth={g} />
+          <Path d={raya(x, y, x + w, y + h) + raya(x + w, y, x, y + h)} stroke={madera.oscuro} strokeWidth={g} />
+        </G>
+      );
+    case 'toldo': {
+      const gajo = (i: number) => {
+        const p = (a: number) => `${n(cx + r * Math.cos(a))} ${n(cy + r * Math.sin(a))}`;
+        return `M${n(cx)} ${n(cy)}L${p((Math.PI * i) / 4)}A${n(r)} ${n(r)} 0 0 1 ${p((Math.PI * (i + 1)) / 4)}z`;
+      };
+      return (
+        <G>
+          <Circle cx={cx + r * 0.12} cy={cy + r * 0.16} r={r} fill={DIBUJO.sombra} fillOpacity={0.28} />
+          <Circle cx={cx} cy={cy} r={r} fill={DIBUJO.toldo.claro} stroke={DIBUJO.toldo.borde} strokeWidth={g} />
+          <Path d={[0, 2, 4, 6].map(gajo).join('')} fill={DIBUJO.toldo.base} />
+        </G>
+      );
+    }
+    case 'pozo':
+      return (
+        <G>
+          <Circle cx={cx} cy={cy} r={r} fill={piedra.base} stroke={piedra.borde} strokeWidth={g} />
+          <Circle cx={cx} cy={cy} r={r * 0.62} fill={DIBUJO.agua.oscuro} stroke={piedra.borde} strokeWidth={g} />
+        </G>
+      );
+    case 'diana':
+      return (
+        <G>
+          <Circle cx={cx} cy={cy} r={r} fill={DIBUJO.toldo.claro} stroke={DIBUJO.toldo.borde} strokeWidth={g} />
+          <Circle cx={cx} cy={cy} r={r * 0.62} fill={DIBUJO.toldo.base} />
+          <Circle cx={cx} cy={cy} r={r * 0.26} fill={DIBUJO.toldo.claro} />
+        </G>
+      );
+    case 'poste':
+      return (
+        <G>
+          <Circle cx={cx + r * 0.2} cy={cy + r * 0.25} r={r} fill={DIBUJO.sombra} fillOpacity={0.3} />
+          <Circle cx={cx} cy={cy} r={r} fill={madera.base} stroke={madera.borde} strokeWidth={g} />
+          <Circle cx={cx} cy={cy} r={r * 0.5} fill={madera.claro} />
+        </G>
+      );
+    default:
+      return (
+        <G>
+          <Circle cx={cx + r * 0.12} cy={cy + r * 0.16} r={r} fill={DIBUJO.sombra} fillOpacity={0.3} />
+          <Circle cx={cx} cy={cy} r={r} fill={piedra.base} stroke={piedra.borde} strokeWidth={g} />
+          <Rect x={cx - r * 0.5} y={cy - r * 0.5} width={r} height={r} fill={piedra.claro} stroke={piedra.borde} strokeWidth={g * 0.7} />
+        </G>
+      );
+  }
+}
+
+/** Ríos, lagos y mar: orilla clara, fondo y olas. */
+function Agua({ e, g }: Trozo) {
+  const { x, y, w, h, cx, cy, r } = medidas(e);
+  const c = DIBUJO.agua;
+  const orilla = Math.min(r * 0.16, Math.max(0.5, g * 4));
+  return (
+    <G>
+      {esRect(e) ? (
+        <>
+          <Rect x={x} y={y} width={w} height={h} rx={orilla} fill={c.orilla} />
+          <Rect x={x + orilla * 0.6} y={y + orilla * 0.6} width={w - orilla * 1.2} height={h - orilla * 1.2} rx={orilla} fill={c.claro} />
+          <Rect x={x + orilla * 1.6} y={y + orilla * 1.6} width={Math.max(0.1, w - orilla * 3.2)} height={Math.max(0.1, h - orilla * 3.2)} rx={orilla} fill={c.base} />
+        </>
+      ) : (
+        <>
+          <Circle cx={cx} cy={cy} r={r} fill={c.orilla} />
+          <Circle cx={cx} cy={cy} r={r - orilla * 0.6} fill={c.claro} />
+          <Path d={mancha(cx, cy, r - orilla * 1.2, 12, 0.08, azar(cx, cy))} fill={c.base} />
+        </>
+      )}
+    </G>
+  );
+}
+
+/** Las olas del agua: van aparte porque se mueven. */
+function olasDe(e: Elemento, g: number): string {
+  const { w, h, r } = medidas(e);
+  return esparcir(e, Math.min(46, Math.max(4, (w * h) / 14)))
+    .map(([a, b, s]) => onda(a, b, Math.max(g * 4, Math.min(1.1, r * 0.2)) * (0.7 + s * 0.6)))
+    .join('');
+}
+
+/** Puntos repartidos dentro de un elemento, con un tercer número al azar. */
+function esparcir(e: Elemento, cuantos: number): [number, number, number][] {
+  const { x, y, w, h, cx, cy, r } = medidas(e);
+  const a = azar(cx, cy, w, h);
+  return Array.from({ length: Math.round(cuantos) }, (_, i) => {
+    if (esRect(e)) return [x + w * (0.06 + a() * 0.88), y + h * (0.15 + a() * 0.7), a()];
+    // En espiral, para que no se amontonen.
+    const d = r * 0.8 * Math.sqrt((i + 0.5) / cuantos);
+    const t = i * 2.4 + a() * 0.5;
+    return [cx + d * Math.cos(t), cy + d * Math.sin(t), a()];
+  });
+}
+
+// ---- Lo que ponen los jutsus ----
+
+/** El detalle que llevan encima, según de qué está hecho. */
+function detalleDeJutsu(e: Elemento, g: number): { d: string; relleno?: boolean } {
+  const { x, y, w, h, cx, cy, r } = medidas(e);
+  const a = azar(cx, cy, w);
+  const cuantos = Math.min(40, Math.max(5, ((esRect(e) ? w * h : Math.PI * r * r) / 6) * 1.2));
+  const s = Math.max(g * 5, Math.min(1.2, r * 0.32));
+  const con = (que: number, f: (px: number, py: number, t: number) => string) => esparcir(e, que).map(([px, py, t]) => f(px, py, t)).join('');
+  switch (e.aspecto) {
+    case 'fuego':
+      return { d: con(cuantos, (px, py, t) => llama(px, py, s * (0.6 + t * 0.6))), relleno: true };
+    case 'rayo':
+      return { d: con(Math.min(14, cuantos), (px, py, t) => rayo(px, py, s * (0.8 + t * 0.6))) };
+    case 'flores':
+      return { d: con(cuantos, (px, py, t) => estrella(px, py, s * (0.35 + t * 0.25), 5, 0.5, t * 6)), relleno: true };
+    case 'hielo':
+      return { d: con(Math.min(16, cuantos), (px, py, t) => rombo(px, py, s * (0.5 + t * 0.5))), relleno: true };
+    case 'agua':
+    case 'arena':
+    case 'viento':
+    case 'serpientes':
+      return { d: con(cuantos, (px, py, t) => onda(px, py, s * (0.6 + t * 0.4))) };
+    case 'lodo':
+    case 'aceite':
+    case 'baba':
+    case 'cera':
+    case 'carne':
+      return { d: con(Math.min(18, cuantos), (px, py, t) => punto(px, py, s * (0.15 + t * 0.25))) };
+    case 'humo':
+    case 'niebla':
+      return { d: con(14, (px, py, t) => punto(cx + (px - cx) * 0.8, cy + (py - cy) * 0.8, r * (0.16 + t * 0.12))), relleno: true };
+    case 'telaraña':
+    case 'hilos': {
+      const rayos = 10;
+      const lados = Array.from({ length: rayos }, (_, i) => (2 * Math.PI * i) / rayos);
+      const aro = (k: number) => `M${lados.map((t) => `${n(cx + (w / 2) * k * Math.cos(t))} ${n(cy + (h / 2) * k * Math.sin(t))}`).join('L')}z`;
+      return { d: lados.map((t) => raya(cx, cy, cx + (w / 2) * Math.cos(t), cy + (h / 2) * Math.sin(t))).join('') + [0.3, 0.55, 0.8].map(aro).join('') };
+    }
+    case 'crater':
+      return {
+        d: Array.from({ length: 11 }, (_, i) => {
+          const t = (2 * Math.PI * i) / 11 + a() * 0.3;
+          const d = r * (0.55 + a() * 0.2);
+          return raya(cx + d * Math.cos(t), cy + d * Math.sin(t), cx + r * 0.97 * Math.cos(t + 0.1), cy + r * 0.97 * Math.sin(t + 0.1));
+        }).join(''),
+      };
+    case 'acero':
+    case 'papel':
+    case 'goma': {
+      // Planchas u hojas: juntas a lo largo.
+      const largo = Math.max(w, h);
+      const paso = Math.max(0.8, largo / 12);
+      const juntas: string[] = [];
+      for (let d = paso; d < largo - 0.1; d += paso) juntas.push(w >= h ? raya(x + d, y, x + d, y + h) : raya(x, y + d, x + w, y + d));
+      return { d: juntas.join('') };
+    }
+    default:
+      return { d: '' };
+  }
+}
+
+/** Una cúpula se ve por fuera como un cristal: se distingue a quien está dentro. */
+function Cupula({ e, g }: Trozo) {
+  const { cx, cy, r } = medidas(e);
+  const s = estiloTerreno(e);
+  const nervios = e.aspecto === 'acero' || e.aspecto === 'roca' ? 10 : e.aspecto === 'hielo' ? 6 : 0;
+  const trama = Array.from({ length: nervios }, (_, i) => {
+    const t = (2 * Math.PI * i) / nervios;
+    return raya(cx + r * 0.72 * Math.cos(t), cy + r * 0.72 * Math.sin(t), cx + r * Math.cos(t), cy + r * Math.sin(t));
+  }).join('');
+  const vientos = e.aspecto === 'viento' || e.aspecto === 'rayo' ? detalleDeJutsu(e, g).d : '';
+  return (
+    <G>
+      <Circle cx={cx} cy={cy} r={r} fill={s.relleno} fillOpacity={s.opacidad} />
+      <Circle cx={cx} cy={cy} r={r * 0.86} fill="none" stroke={s.relleno} strokeOpacity={0.75} strokeWidth={r * 0.28} />
+      <Path d={trama} stroke={s.borde} strokeWidth={g * 1.2} strokeOpacity={0.8} />
+      {vientos ? <Path d={vientos} stroke={s.borde} strokeWidth={g} strokeOpacity={0.7} strokeLinecap="round" fill="none" /> : null}
+      <Circle cx={cx} cy={cy} r={r} fill="none" stroke={s.borde} strokeWidth={g * 2.4} />
+      <Path d={`M${n(cx - r * 0.72)} ${n(cy - r * 0.3)}A${n(r * 0.78)} ${n(r * 0.78)} 0 0 1 ${n(cx - r * 0.1)} ${n(cy - r * 0.77)}`} stroke={DIBUJO.brillo} strokeWidth={g * 2.4} strokeOpacity={0.85} strokeLinecap="round" fill="none" />
+    </G>
+  );
+}
+
+const CHARCOS: AspectoMapa[] = ['lodo', 'aceite', 'baba', 'cera', 'arena', 'agua', 'crater'];
+
+function Jutsu({ e, g }: Trozo) {
+  if (e.tipo === 'cupula') return <Cupula e={e} g={g} />;
+  const { x, y, w, h, cx, cy, r } = medidas(e);
+  const s = estiloTerreno(e);
+  if (e.aspecto === 'roca' || e.aspecto === 'montaña') return <Roca e={e} g={g * 1.4} color={{ ...DIBUJO.tierra, borde: s.borde ?? DIBUJO.tierra.borde }} />;
+  const { d, relleno } = detalleDeJutsu(e, g);
+  const detalle = s.detalle ?? s.borde;
+  const borde = { stroke: s.borde, strokeWidth: g * 1.6, ...(s.rayas ? { strokeDasharray: s.rayas.map((v) => v * g * 8).join(' ') } : {}) };
+  return (
+    <G>
+      {esRect(e) ? (
+        <>
+          <Rect x={x + g * 2} y={y + g * 2.5} width={w} height={h} fill={DIBUJO.sombra} fillOpacity={e.tipo === 'obstaculo' ? 0.28 : 0} />
+          <Rect x={x} y={y} width={w} height={h} rx={Math.min(0.3, r * 0.3)} fill={s.relleno} fillOpacity={s.opacidad} {...borde} />
+        </>
+      ) : e.aspecto && CHARCOS.includes(e.aspecto) ? (
+        <Path d={mancha(cx, cy, r * 1.02, 14, 0.09, azar(cx, cy))} fill={s.relleno} fillOpacity={s.opacidad} {...borde} />
+      ) : (
+        <Circle cx={cx} cy={cy} r={r} fill={s.relleno} fillOpacity={s.opacidad} {...borde} />
+      )}
+      {e.aspecto === 'crater' ? <Path d={mancha(cx, cy, r * 0.6, 10, 0.15, azar(cx, cy, 3))} fill={s.borde} fillOpacity={0.45} /> : null}
+      {d && !seMueve(e) ? <Path d={d} fill={relleno ? detalle : 'none'} fillOpacity={0.8} stroke={relleno ? 'none' : detalle} strokeOpacity={0.75} strokeWidth={g} strokeLinecap="round" strokeLinejoin="round" /> : null}
+    </G>
+  );
+}
+
+// ---- Lo que se mueve ----
+
+/** Las olas y lo ondulado van y vienen; el fuego y los rayos parpadean; el humo deriva. */
+export type Movimiento = 'olas' | 'llamas' | 'humo';
+const MOVIMIENTOS: Partial<Record<AspectoMapa, Movimiento>> = { agua: 'olas', viento: 'olas', fuego: 'llamas', rayo: 'llamas', humo: 'humo', niebla: 'humo' };
+/** Los muros y las cúpulas llevan su detalle quieto: van por encima de esta capa. */
+export const movimientoDe = (e: Pick<Elemento, 'tipo' | 'aspecto'>): Movimiento | null =>
+  e.tipo === 'obstaculo' || e.tipo === 'cupula' ? null : e.aspecto ? (MOVIMIENTOS[e.aspecto] ?? null) : e.tipo === 'agua' ? 'olas' : null;
+const seMueve = (e: Elemento) => movimientoDe(e) !== null;
+
+/** El detalle de lo que se mueve de esa manera, para la capa que lo anima. */
+export const EnMovimiento = memo(function EnMovimiento({ elementos, clase, g }: { elementos: Elemento[]; clase: Movimiento; g: number }) {
+  return (
+    <G>
+      {elementos
+        .filter((e) => movimientoDe(e) === clase)
+        .map((e, i) => {
+          if (!e.aspecto) return <Path key={i} d={olasDe(e, g)} stroke={DIBUJO.agua.ola} strokeWidth={g * 1.1} strokeOpacity={0.8} strokeLinecap="round" fill="none" />;
+          const s = estiloTerreno(e);
+          const { d, relleno } = detalleDeJutsu(e, g);
+          const color = s.detalle ?? s.borde;
+          return <Path key={i} d={d} fill={relleno ? color : 'none'} fillOpacity={clase === 'humo' ? 0.45 : 0.9} stroke={relleno ? 'none' : color} strokeOpacity={0.8} strokeWidth={g * 1.2} strokeLinecap="round" strokeLinejoin="round" />;
+        })}
+    </G>
+  );
+});
+
+// ---- Los estados de cada uno ----
+
+/** El dibujo de una chapa de estado, en un cuadro de 20 × 20. */
+export function dibujoDeEstado(estado: EstadoVisible): { d: string; linea?: boolean } {
+  const gota = (x: number, y: number, s: number) => `M${n(x)} ${n(y - s)}C${n(x + s * 0.3)} ${n(y - s * 0.3)} ${n(x + s * 0.75)} ${n(y)} ${n(x + s * 0.75)} ${n(y + s * 0.4)}A${n(s * 0.75)} ${n(s * 0.75)} 0 0 1 ${n(x - s * 0.75)} ${n(y + s * 0.4)}C${n(x - s * 0.75)} ${n(y)} ${n(x - s * 0.3)} ${n(y - s * 0.3)} ${n(x)} ${n(y - s)}z`;
+  switch (estado) {
+    case 'veneno':
+      return { d: punto(8, 12, 3.6) + punto(13.6, 8, 2.4) + punto(8.6, 5.4, 1.6) };
+    case 'sangrado':
+      return { d: gota(10, 10, 6) };
+    case 'quemadura':
+      return { d: llama(10, 10, 6) };
+    case 'lesion':
+      return { d: caja(8.2, 4.4, 3.6, 11.2) + caja(4.4, 8.2, 11.2, 3.6) };
+    case 'paralisis':
+      return { d: 'M11.6 3.6L5.8 11.2H9.6L8.4 16.4L14.2 8.8H10.4z' };
+    case 'inmovil':
+      return { d: `${punto(6.8, 10, 2.8)}${punto(13.2, 10, 2.8)}`, linea: true };
+    case 'confusion':
+      return { d: 'M10 10.4a1.2 1.2 0 1 1 1.4-1.2a2.8 2.8 0 1 1-3-2.8a4.6 4.6 0 1 1-3 4.6', linea: true };
+    case 'asfixia':
+      return { d: `${onda(10, 7.4, 5)}${onda(10, 12.6, 5)}`, linea: true };
+  }
+}
+
+// ---- Todo junto ----
+
+function Dibujo({ e, g }: Trozo) {
+  if (e.aspecto) return <Jutsu e={e} g={g} />;
+  if (e.tipo === 'agua') return <Agua e={e} g={g} />;
+  if (e.tipo === 'cueva' || e.tipo === 'sombra' || e.tipo === 'suelo') {
+    const { x, y, w, h, cx, cy, r } = medidas(e);
+    const s = estiloTerreno(e);
+    return esRect(e) ? (
+      <Rect x={x} y={y} width={w} height={h} rx={r * 0.1} fill={s.relleno} fillOpacity={s.opacidad} />
+    ) : (
+      <Path d={mancha(cx, cy, r, 16, 0.04, azar(cx, cy))} fill={s.relleno} fillOpacity={s.opacidad} {...(e.tipo === 'cueva' ? { stroke: s.borde, strokeWidth: g * 6 } : {})} />
+    );
+  }
+  const que = queEs(e.nombre, esRect(e));
+  switch (que) {
+    case 'arbol':
+    case 'cerezo':
+    case 'pino':
+    case 'palmera':
+      return <Arbol e={e} g={g} que={que} />;
+    case 'casa':
+      return <Casa e={e} g={g} />;
+    case 'muralla':
+      return <Muralla e={e} g={g} />;
+    case 'madera':
+    case 'valla':
+      return <Madera e={e} g={g} />;
+    case 'barco':
+      return <Madera e={e} g={g} barco />;
+    case 'duna':
+      return <Roca e={e} g={g} color={DIBUJO.duna} />;
+    case 'roca':
+      return <Roca e={e} g={g} color={/volcanic|roja/.test(sinTildes(e.nombre)) ? DIBUJO.volcanica : DIBUJO.roca} />;
+    default:
+      return <Trasto e={e} g={g} que={que} />;
+  }
+}
+
+/** Los elementos de esos tipos, en ese orden. `g`: grosor de línea, en metros. */
+export const Terreno = memo(function Terreno({ elementos, tipos, g }: { elementos: Elemento[]; tipos: readonly Elemento['tipo'][]; g: number }) {
+  return (
+    <G>
+      {tipos.flatMap((tipo) => elementos.filter((e) => e.tipo === tipo).map((e, i) => <Dibujo key={`${tipo}${i}`} e={e} g={g} />))}
+    </G>
+  );
+});
+
+/** Letra con reborde claro, para que se lea encima de cualquier dibujo. */
+export function Letrero({ x, y, tamano, color, centrado, children }: { x: number; y: number; tamano: number; color: string; centrado?: boolean; children: string }) {
+  const comun = { x, y, fontSize: tamano, fontWeight: 'bold' as const, textAnchor: centrado ? ('middle' as const) : ('start' as const) };
+  return (
+    <G>
+      <SvgText {...comun} fill={DIBUJO.brillo} stroke={DIBUJO.brillo} strokeWidth={tamano * 0.28} strokeLinejoin="round">
+        {children}
+      </SvgText>
+      <SvgText {...comun} fill={color}>
+        {children}
+      </SvgText>
+    </G>
+  );
+}

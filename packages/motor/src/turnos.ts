@@ -215,6 +215,26 @@ export interface LuchadorPanel {
   fuera?: string;
 }
 
+/** Estados que la app dibuja en la ficha de cada uno en el mapa (Ivan, 23-12-2026: «veneno en los estados»). */
+export type EstadoVisible = "veneno" | "sangrado" | "lesion" | "quemadura" | "paralisis" | "inmovil" | "confusion" | "asfixia";
+
+const ESTADOS: [EstadoVisible, (e: Participante["efectos"][number]) => boolean][] = [
+  ["veneno", (e) => !!e.veneno || /^Veneno\b/.test(e.nombre)],
+  ["sangrado", (e) => e.nombre === "Sangrado"],
+  // Daño por Turno que no es veneno: llamas, corrosión…
+  ["quemadura", (e) => e.nombre === "Daño por Turno" && !e.veneno],
+  ["lesion", (e) => e.nombre === "Lesión"],
+  ["paralisis", (e) => /^Paralizado\b|^Parálisis$/.test(e.nombre)],
+  ["inmovil", (e) => /^(Inmovilización|Encerrado|Aplastado)$/.test(e.nombre)],
+  ["confusion", (e) => /^(Confusión|Pánico|Decaimiento)$/.test(e.nombre)],
+  ["asfixia", (e) => e.nombre === "Asfixia"],
+];
+/** Los mismos efectos que ya salen en el panel, sin bonos ni contraataques. */
+export function estadosVisibles(p: Participante): EstadoVisible[] {
+  const suyos = p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque");
+  return ESTADOS.filter(([, es]) => suyos.some(es)).map(([nombre]) => nombre);
+}
+
 /** Mapa del escenario para el panel (posiciones.ts y trampas.ts; Ivan, 20-12-2026). */
 export interface MapaPanel {
   /** Terreno con números: obstáculos, agua, sombras marcadas, cuevas. */
@@ -227,7 +247,7 @@ export interface MapaPanel {
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** Rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
   /** Dónde está cada uno (menos los rivales que se han movido con un Hide sin que se les vea). */
   /** z: metros sobre el suelo, subido a algo; apoyo: a qué. */
-  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean }[];
+  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Lo que se le ve encima, para dibujarlo en su ficha. */ estados?: EstadoVisible[] }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   /** hilo: tendido, salta al cruzarlo. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
@@ -363,7 +383,7 @@ export function panelCombate(c: Combate): PanelCombate {
       defensas,
       mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
-      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
+      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
       ...(fuera ? { fuera } : {}),
     };
   });
@@ -425,6 +445,7 @@ function mapaPanel(c: Combate): MapaPanel {
         ...(p.pos!.z ? { z: p.pos!.z, apoyo: fraseApoyo(c, p.pos) } : {}),
         ...(estaInconsciente(p) ? { fuera: true } : {}),
         ...(p.sumergido ? { sumergido: true } : {}),
+        ...(estadosVisibles(p).length ? { estados: estadosVisibles(p) } : {}),
       })),
     trampas: (c.trampas ?? [])
       .map((t) => ({ t, dueño: buscarParticipante(c, t.dueño) }))

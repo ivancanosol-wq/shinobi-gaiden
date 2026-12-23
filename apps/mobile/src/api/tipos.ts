@@ -61,13 +61,15 @@ export type AspectoMapa =
   | 'chakra' | 'viento' | 'agua' | 'fuego' | 'lodo' | 'aceite' | 'arena' | 'telaraña' | 'flores' | 'crater' | 'carne' | 'humo' | 'niebla' | 'aura';
 
 /** Mapa del escenario (motor turnos.ts, MapaPanel): metros, «y» hacia el norte. */
+/** Lo que se le ve encima a alguien en el mapa (motor, turnos.ts). */
+export type EstadoVisible = 'veneno' | 'sangrado' | 'lesion' | 'quemadura' | 'paralisis' | 'inmovil' | 'confusion' | 'asfixia';
 export interface MapaPanel {
   /** suelo: lo que deja un jutsu en el suelo; aspecto: de qué está hecho (lo pinta mapa-skin.ts); resistencia: si se puede romper. */
   elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo'; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
   sol?: string;
   lugar?: string;
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** De algo rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
-  posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean }[];
+  posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; estados?: EstadoVisible[] }[];
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
   /** Armas arrojadas clavadas donde acabaron, sin dar a nadie. */
   clavadas?: { id: number; nombre: string; x: number; y: number }[];
