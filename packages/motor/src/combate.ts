@@ -54,6 +54,7 @@ export { motivoLiberarse, presaDe } from "./combate/agarres.js";
 export { CLIMAS, costeEnCombate, describirClima, metrosQueVe, motivoClima, motivoHuracan, motivoNoLoVe } from "./combate/clima.js";
 export { materialDe, motivoTerreno } from "./combate/materiales.js";
 export { AIKOU, KIOKU, KOSHI_TANDAN, PETRIFICADO, caerBajoControl, comparaInteligencia, esControl, fueraPorSello, motivoControl, motivoNoAtaca, motivoControlado, motivoEspiritu, motivoOlvidada, sinComparar, soltarDe, soloTecnicas } from "./combate/cuerpo-ajeno.js";
+export { aguaElectrica, describirAgua, porElAgua } from "./combate/electricidad.js";
 export { motivoVirus } from "./combate/virus.js";
 export { atacaComoGigante, motivoGigante } from "./combate/gigante.js";
 export { creaSeres, esOrdenDeEscudo, motivoSer, ordenarASer } from "./combate/seres.js";

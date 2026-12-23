@@ -45,11 +45,12 @@ import { AIKOU, apuntarDolor, compartirDolor, estatuaDe, golpeEnCuerpoAjeno, mot
 import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
 import { encimaDe } from "./ruta.js";
 import { atacaComoGigante } from "./gigante.js";
+import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
-import { apuntar, describirTrayectoria, enCono, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
+import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { esDefensaActiva, gastarDefensa, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import type { Punto } from "./posiciones.js";
-import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
+import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
@@ -621,8 +622,15 @@ export function resolverAtaque(
   if (no) return { motivo: no };
   const mal = activa === "esquiva" && !o.esPJ && opciones.hacia ? motivoEsquivaHacia(c, o, p, opciones.hacia) : null;
   if (mal) return { motivo: mal };
+  const estaba = o.pos && { ...o.pos };
   const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
+  // Raiton: dónde ha tocado el agua queda fijado en cuanto da a alguien o la paran.
+  if (p && !p.tocaAgua && electrifica(p.tecnica) && !p.tecnica.forma && !radioDeArea(p.tecnica) && !p.tecnica.tiro?.cono) {
+    const parada = defensa === "choque" || defensa === "reflejo" || defensa === "ninguna" ? r.receptor !== o.nombre : defensa === "fuera_de_alcance" || !!(a.pos && estaba && obstaculoEntre(c, p.tecnica.tiro?.desde ?? a.pos, estaba));
+    if (parada && !r.falla) p.tocaAgua = [];
+    else if (estaba && !r.falla && (!p.tecnica.tiro || p.tecnica.parado)) p.tocaAgua = enAgua(c, estaba) ? [estaba] : [];
+  }
   if (p && (defensa === "choque" || defensa === "reflejo") && !p.conTecnica?.includes(o.nombre)) p.conTecnica = [...(p.conTecnica ?? []), o.nombre];
   let movido: string | null = null;
   // Bloquear algo que al final no pasa por donde está no gasta nada.
@@ -634,8 +642,9 @@ export function resolverAtaque(
   const fuego = [encenderBabas(c, a, o, t, defensa), encenderCenizas(c, a, o, t, defensa === "choque", defensa !== "fuera_de_alcance", opciones.respuesta)].filter(Boolean).join(" ");
   const sigue = o.esPJ ? seguirPlan(c) : null;
   // Kai Denpa, y la piedra de Aikou Ishi si acaba de caer quien la hizo.
+  const agua = p ? describirAgua(c, p) : "";
   const ajeno = [...compartirDolor(c), ...soltarPiedra(c), ...salirDelSello(c)].join(" ");
-  const extra = [fuego, movido, sigue, ajeno].filter(Boolean).join(" ");
+  const extra = [fuego, movido, sigue, agua, ajeno].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
 }
 
@@ -682,6 +691,23 @@ function resolverConReaccion(
   if (noVale) return { motivo: noVale };
   const piedra = defensa !== "fuera_de_alcance" ? estatuaDe(o) : undefined;
   if (piedra) return atacarPresa(c, nombreAtacante, { dentro: o, presa: piedra }, opciones);
+  // Raiton en el agua (electricidad.ts; Ivan, 23-12-2026): quien está en ella recibe el ataque aparte.
+  if (p && defensa !== "fuera_de_alcance" && porElAgua(c, p).includes(o)) {
+    const antes = enSuCamino(c, p)[0];
+    if (antes) return { motivo: `${p.tecnica.nombre} llega antes a ${antes.nombre}: resuélvelo primero contra ${antes.nombre}, con su reacción; después, lo que corra por el agua.` };
+    if (o === a && defensa !== "ninguna") return { motivo: `${a.nombre} está en el agua que electrifica: su propia descarga la recibe con «ninguna».` };
+    const entera = p.tecnica;
+    const llega = entera.tiro?.cono ? parteDelCono(entera, 1) : entera;
+    p.tecnica = descargaDe(llega);
+    try {
+      return conPendiente(c, a, o, opciones, () => {
+        const r = resolverUltima(c, nombreAtacante, nombreObjetivo, defensa);
+        return "motivo" in r ? r : { ...r, resumen: `La descarga le llega a ${o.nombre} por el agua. ${r.resumen}` };
+      });
+    } finally {
+      p.tecnica = entera;
+    }
+  }
   // Técnicas de área (Ivan, 20-12-2026: «que el motor sepa de dónde sale y adónde va»): solo
   // alcanzan a quien esté dentro de su Radio, desde el usuario («a su alrededor»), desde el
   // centro que dijo el narrador o, si no lo dijo, desde el primer objetivo.
@@ -894,7 +920,7 @@ function sinFrente(c: Combate, a: Participante, t: TecnicaLanzada): { puntos: { 
   return { puntos: [{ x: a.pos.x, y: a.pos.y }, ...arco.map((g) => ({ x: m(a.pos!.x + r * Math.cos(g)), y: m(a.pos!.y + r * Math.sin(g)) }))] };
 }
 
-function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada | null | undefined, resueltos: string[]): string | null {
+export function fueraDelArea(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada | null | undefined, resueltos: string[]): string | null {
   if (!t || !o.pos || resueltos.includes(o.nombre)) return null;
   if ((c.pendientes ?? []).some((x) => x.tecnica === t && x.cruzan?.includes(o.nombre))) return null;
   if (t.forma) return fueraDeLaForma(c, a, o, t, resueltos);
