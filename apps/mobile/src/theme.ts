@@ -217,7 +217,7 @@ export const paletasRenegado: Record<Aldea, Paleta> = {
 
 /** Colores del título del juego (components/titulo-juego.tsx): los mismos en cualquier tema. */
 export const colorTitulo = {
-  azul: ['#4FA3F2', '#1B5DB8', '#123C82'],
+  azul: ['#B5E6FF', '#5CBDF8', '#2A8FE6'],
   naranja: ['#FFC04A', '#FA8518', '#DB4B0C'],
   tinta: '#0E2247',
   filo: '#FFFFFF',

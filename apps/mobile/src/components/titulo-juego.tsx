@@ -80,7 +80,8 @@ export function TituloJuego({ ancho = 320 }: { ancho?: number }) {
             {tonos(colorTitulo.naranja)}
           </LinearGradient>
         </Defs>
-        <Path d={arriba} fill="none" stroke={colorTitulo.filo} strokeWidth={5} strokeLinejoin="round" />
+        {/* El azul es claro: lleva el mismo contorno de tinta que el naranja para leerse sobre el cielo. */}
+        <Path d={arriba} fill="none" stroke={colorTitulo.tinta} strokeWidth={6} strokeLinejoin="round" />
         <Path d={arriba} fill="url(#titulo-azul)" />
         {/* Sombra, contorno de tinta y filo claro. */}
         <G transform="translate(2.5 4)">

@@ -6,7 +6,7 @@ import { useSesion } from '@/api/sesion';
 import { Boton } from '@/components/boton';
 import { useTema } from '@/components/tema';
 import { EmblemaAnimado, TituloJuego } from '@/components/titulo-juego';
-import { espacio } from '@/theme';
+import { colorTitulo, espacio } from '@/theme';
 
 /**
  * Pantalla de inicio (app.md, sección 1): emblema, título y botón de inicio,
@@ -24,7 +24,7 @@ export default function Inicio() {
           onLongPress={__DEV__ ? () => router.push('/temas') : undefined}
           accessibilityLabel="Emblema de Las Crónicas Shinobi"
         >
-          <EmblemaAnimado tamano={170} tinta={paleta.decor} sello={paleta.sello} papel={paleta.fondo} />
+          <EmblemaAnimado tamano={170} tinta={colorTitulo.azul[2]} sello={paleta.sello} papel={paleta.fondo} />
         </Pressable>
         <TituloJuego ancho={Math.min(width - 2 * espacio.xl, 380)} />
         <Text style={[styles.lema, { color: paleta.texto }]}>
