@@ -299,11 +299,11 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 23 de diciembre (hilo metálico, 13.11):** el hilo de un arma clavada se suelta donde está su dueño (queda clavado ahí) o se lleva encima, sin gastar nada; al ganar, el PJ recupera sus armas clavadas.
 
-**Decisión del 23 de diciembre (luz del fuego, 13.11):** a oscuras alumbra 10 metros, quita la Reducción de Visión de la noche y echa sombras; el largo de las sombras, [PROPUESTO].
+**Decisión del 23 de diciembre (luz del fuego, 13.11):** a oscuras alumbra 10 metros, quita la Reducción de Visión de la noche y echa sombras, el triple de largas que la altura de lo que alumbra.
 
 **Decisión del 23 de diciembre (muros en el mapa, 13.11):** Senbon Yoroi, Suijinchū, Tentogomi y Bogo, también en el mapa; las medidas que no dice su texto, [PROPUESTO].
 
-**Decisión del 23 de diciembre (Raiton en el agua, 13.11):** el agua que toca un Raiton queda electrificada un turno y quien está en ella recibe el ataque por separado. A quién alcanza además de los rivales, [PROPUESTO].
+**Decisión del 23 de diciembre (Raiton en el agua, 13.11):** el agua que toca un Raiton queda electrificada un turno y quien está en ella recibe el ataque por separado. También alcanza a los aliados.
 
 **Decisión del 23 de diciembre (cúpulas, columnas y colinas, 13.11):** las cúpulas cierran por todos lados con el usuario dentro, el Ganchūrō deja una columna y el Tsuchi No Oka una colina; Sawarabi No Mai y Tsuchi No Bō suman al Rocoso (14). Medidas que no dice su texto, [PROPUESTO].
 
