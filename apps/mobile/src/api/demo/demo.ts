@@ -103,6 +103,8 @@ function estadoInicial() {
     pasoSesion: 0,
     /** Mapa de combate de la demo: dónde está el PJ y los segundos que ya se ha movido. */
     posDemo: { x: 0, y: 0 } as Punto,
+    /** Dónde ha soltado el hilo del kunai clavado; null, lo lleva encima. */
+    hiloDemo: null as Punto | null,
     /** Armas con herramientas ya atadas; null: aún no lo ha dicho. */
     preparadas: null as string[] | null,
     segundosDemo: 0,
@@ -166,6 +168,13 @@ function estado(): EstadoPartida {
 /** Kōgu No Ketsugō: al empezar el combate se pregunta qué herramientas llevaba preparadas. */
 const tieneKogu = (f: FichaPJ | null) => /k[oō]gu no ketsug/i.test(JSON.stringify(f ?? ''));
 
+const hiloDemo = () => {
+  const suelto = s.hiloDemo;
+  if (!suelto) return { hilo: { ...s.posDemo }, decide: 'soltar' as const };
+  const cerca = Math.hypot(suelto.x - s.posDemo.x, suelto.y - s.posDemo.y) <= 2;
+  return { hilo: suelto, suelto: true as const, ...(cerca ? { decide: 'coger' as const } : {}) };
+};
+
 /** Panel de combate de ejemplo (en la app de verdad lo calcula el motor). */
 function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
   const preparar = tieneKogu(f);
@@ -189,7 +198,7 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
         { nombre: 'Rival de la academia', bando: 'rival', x: 2, y: 9 },
       ],
       trampas: [{ nombre: 'Tetsubishi', x: 1, y: 4, radio: 2, tuya: true }, { nombre: 'Trampa de Sello explosivo', x: -4, y: 6, radio: 1, tuya: true, hilo: { desde: { x: -8, y: 6 }, hasta: { x: 0, y: 6 } } }],
-      clavadas: [{ id: 1, nombre: 'Kunai con Hilo metálico', x: 5, y: -3 }],
+      clavadas: [{ id: 1, nombre: 'Kunai con Hilo metálico', x: 5, y: -3, ...hiloDemo() }],
       tu: { ...s.posDemo, salto: 2.25, porSegundo: 4.5, segundos: 3 - s.segundosDemo },
     },
     contraTi: ['Rival de la academia: Ataque Arrojadizo'],
@@ -770,6 +779,11 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
   if (ruta === '/combate/preparar' && metodo === 'POST') {
     // En la app de verdad lo comprueba el motor (prepararAntes).
     s.preparadas = (cuerpo.armas as { arma: string; lleva: string[] }[]).map((x) => conLoAtado(x.arma, x.lleva));
+    return { datos: { resumen: 'Guardado.', estado: estado() } };
+  }
+  if (ruta === '/combate/hilo' && metodo === 'POST') {
+    // En la app de verdad lo comprueba el motor (soltarHilo).
+    s.hiloDemo = cuerpo.suelta ? { ...s.posDemo } : null;
     return { datos: { resumen: 'Guardado.', estado: estado() } };
   }
   if (ruta === '/combate/plan' && metodo === 'POST') {

@@ -76,8 +76,8 @@ export interface MapaPanel {
   posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; estados?: EstadoVisible[] }[];
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
   /** Armas arrojadas clavadas donde acabaron, sin dar a nadie. */
-  /** `hilo`: la mano que tiene la otra punta (de los tuyos). */
-  clavadas?: { id: number; nombre: string; x: number; y: number; hilo?: { x: number; y: number } }[];
+  /** `hilo`: dónde está la otra punta; `suelto`: clavada en el suelo; `decide`: lo que puedes hacer con ella, gratis. */
+  clavadas?: { id: number; nombre: string; x: number; y: number; hilo?: { x: number; y: number }; suelto?: true; decide?: 'soltar' | 'coger' }[];
   /** Técnicas de área sin resolver y zonas (Tentai Kage); puede faltar en datos antiguos. */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */

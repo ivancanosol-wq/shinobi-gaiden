@@ -1,10 +1,10 @@
-import { desnivel, loQueNoLlega } from '@shinobi/motor';
+import { desnivel, loQueNoLlega, partesDeArma } from '@shinobi/motor';
 import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { claves, useLeerTurno, useOpcionesDeTurno, usePlanTurno, useTurnoEnCurso } from '@/api/consultas';
+import { claves, useLeerTurno, useOpcionesDeTurno, usePlanTurno, useSoltarHilo, useTurnoEnCurso } from '@/api/consultas';
 import type { DudaTecnica, LanzaPlan, LecturaTurno, MapaPanel, ModoChat, PanelCombate, PlanTurno } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import { useAltoTeclado, type MensajePreparado } from '@/components/chat';
@@ -68,8 +68,9 @@ export function VentanasTurno({ combate, guia }: { combate: PanelCombate; guia: 
 }
 
 /**
- * Con qué cuenta y cómo está el mapa, para saber qué escribir. No se elige nada, salvo al empezar el
- * combate con Kōgu No Ketsugō: qué herramientas llevaba ya preparadas (Ivan, 22-12-2026).
+ * Con qué cuenta y cómo está el mapa, para saber qué escribir. Solo se elige, al empezar el combate
+ * con Kōgu No Ketsugō, qué herramientas llevaba ya preparadas (Ivan, 22-12-2026) y, si tiene un arma
+ * clavada con hilo, si lo suelta o lo lleva encima (Ivan, 23-12-2026).
  */
 function Situacion({ clave, combate, onCerrar }: { clave: string; combate: PanelCombate; onCerrar: () => void }) {
   const { texto } = useTema();
@@ -98,8 +99,38 @@ function Situacion({ clave, combate, onCerrar }: { clave: string; combate: Panel
           Llevas preparado: {contarPreparadas(combate.preparadas).map((x) => `${x.cuantas > 1 ? `${x.cuantas} × ` : ''}${nombreDePreparada(x.nombre)}`).join(', ')}.
         </Text>
       ) : null}
+      <Hilos mapa={combate.mapa} />
       {preparar ?? escribir}
     </Ventanita>
+  );
+}
+
+/** El hilo de cada arma tuya clavada: llevarlo encima o soltarlo, que lo deja clavado donde estás. No gasta nada. */
+function Hilos({ mapa }: { mapa: PanelCombate['mapa'] }) {
+  const { paleta, texto } = useTema();
+  const cambiar = useSoltarHilo();
+  const suyas = (mapa?.clavadas ?? []).filter((k) => k.decide);
+  if (!suyas.length) return null;
+  return (
+    <>
+      {suyas.map((k) => {
+        const elegir = (suelta: boolean) => {
+          if (suelta !== !!k.suelto && !cambiar.isPending) cambiar.mutate({ numero: k.id, suelta });
+        };
+        return (
+          <View key={k.id} style={{ gap: espacio.xs }}>
+            <Text style={texto.cuerpo}>
+              Hilo de {partesDeArma(k.nombre).arma} (n.º {k.id})
+            </Text>
+            <View style={styles.fila}>
+              <Opcion titulo="Llevarlo encima" detalle="Puedes tirar de él" elegida={!k.suelto} onPress={() => elegir(false)} />
+              <Opcion titulo={k.suelto ? 'Dejarlo suelto' : 'Soltarlo aquí'} detalle={k.suelto ? 'Sigue clavado en el suelo' : 'Queda clavado donde estás'} elegida={!!k.suelto} onPress={() => elegir(true)} />
+            </View>
+          </View>
+        );
+      })}
+      {cambiar.error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{cambiar.error.message}</Text> : null}
+    </>
   );
 }
 

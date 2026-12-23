@@ -412,6 +412,18 @@ export function usePrepararArmas() {
   });
 }
 
+/** El hilo de un arma tuya clavada: soltarlo donde estás o volver a cogerlo. No gasta nada. */
+export function useSoltarHilo() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (hilo: { numero: number; suelta: boolean }) => api<{ resumen: string; estado: EstadoPartida }>('/combate/hilo', { method: 'POST', body: JSON.stringify(hilo) }),
+    onSuccess: (r) => {
+      cliente.setQueryData(claves.estado, r.estado);
+      return cliente.invalidateQueries({ queryKey: ['combate', 'opciones'] });
+    },
+  });
+}
+
 /** Lo que se puede repartir al subir de nivel (app.md 6, normas 8.1). */
 export function useOpcionesReparto() {
   return useQuery({

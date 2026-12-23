@@ -824,6 +824,15 @@ describe('herramientas del narrador', () => {
     fin();
     expect(await lanza({ objetos: ['Kunai', 'Bomba de humo'], centro: `${yo.pos.x}, ${yo.pos.y + 2}` })).toMatchObject({ humo: expect.stringContaining('cubre de humo') });
     expect(c.nubes).toHaveLength(1);
+    // Soltar el hilo es gratis; al ganar, sus armas clavadas vuelven al inventario (Ivan, 23-12-2026).
+    c.clavadas = [{ id: 9, desde: 1, nombre: 'Kunai con Hilo metálico', de: 'Hinoka', x: yo.pos.x, y: yo.pos.y + 3 }];
+    const [acciones, antes] = [yo.acciones, lleva()];
+    await h('herramienta').ejecutar({ accion: 'soltar_hilo', personaje: 'Hinoka', numero: 9 });
+    expect(yo.acciones).toBe(acciones);
+    expect(c.clavadas[0]!.suelto).toEqual(yo.pos);
+    ren.vida = 0;
+    expect(await h('terminar_combate').ejecutar({ motivo: 'x' })).toMatchObject({ armasRecuperadas: expect.stringContaining('Kunai con Hilo metálico') });
+    expect(lleva()).toMatchObject({ Kunai: antes.Kunai! + 1, 'Hilo metálico': (antes['Hilo metálico'] ?? 0) + 1 });
   });
 
   it('trampa con hilo tendido: gasta el hilo y el sello, y salta al cruzarlo (Ivan, 22-12-2026)', async () => {

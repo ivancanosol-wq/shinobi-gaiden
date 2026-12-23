@@ -20,6 +20,8 @@ import {
   pagarAtado,
   planearPJ,
   prepararAntes,
+  armasAlGanar,
+  soltarHilo,
   prepararEscenario,
   recogerClavada,
   reduccionVision,
@@ -379,5 +381,53 @@ describe("trampas con hilo tendido", () => {
     mover(c, "Ren", { punto: { x: 0, y: 8 }, segundos: 1 }, dados(19, 2));
     expect(en(c, "Kenta").trampaDisparada).toBe(1);
     expect(colocarTrampa(campo({}), "Kenta", { x: 0, y: 0, carga: "kit", lleva: "Kunai", activacion: "hilo", hilo: { desde: { x: 0, y: 0 }, hasta: { x: 0, y: 200 } }, preparada: true })).toEqual({ motivo: expect.stringContaining("[MDESx5]") });
+  });
+});
+
+describe("soltar el hilo y recuperar las armas al ganar (Ivan, 23-12-2026)", () => {
+  const conClavada = () => {
+    const c = campo({});
+    cambiarEscena(c, { momento: "amanecer" });
+    c.mapa!.sol = "sur";
+    c.clavadas = [{ id: 1, desde: 1, nombre: "Kunai con Hilo metálico", de: "Kenta", x: 0, y: 8 }];
+    return c;
+  };
+  it("soltarlo lo deja clavado donde está, sin gastar nada; suelto no se tira de él", () => {
+    const c = conClavada();
+    const yo = en(c, "Kenta");
+    const antes = accionesLibres(yo);
+    expect(panelCombate(c).mapa!.clavadas![0]).toMatchObject({ hilo: { x: 0, y: 0 }, decide: "soltar" });
+    expect(soltarHilo(c, yo, 1, true)).toHaveProperty("resumen");
+    expect(accionesLibres(yo)).toBe(antes);
+    expect(usosDeClavada(c, yo, c.clavadas![0]!)).toEqual([]);
+    expect(tirarDelHilo(c, yo, 1)).toEqual({ motivo: expect.stringContaining("soltó el hilo") });
+    expect(soltarHilo(c, yo, 1, true)).toHaveProperty("motivo");
+    // Aunque se vaya lejos, la punta sigue ahí, con su sombra.
+    yo.pos = { x: -40, y: 0 };
+    expect(panelCombate(c).mapa!.clavadas![0]).toEqual({ id: 1, nombre: "Kunai con Hilo metálico", x: 0, y: 8, hilo: { x: 0, y: 0 }, suelto: true });
+    expect(sombrasDeHilos(c)).toHaveLength(1);
+    expect(soltarHilo(c, yo, 1, false)).toHaveProperty("motivo");
+    // A 2 m de la punta lo vuelve a coger.
+    yo.pos = { x: 2, y: 0 };
+    expect(soltarHilo(c, yo, 1, false)).toHaveProperty("resumen");
+    expect(usosDeClavada(c, yo, c.clavadas![0]!)).toEqual(["tirar_hilo"]);
+  });
+  it("no se suelta el de otro, ni sin hilo, ni si ya no llega", () => {
+    const c = conClavada();
+    expect(soltarHilo(c, en(c, "Ren"), 1, true)).toHaveProperty("motivo");
+    c.clavadas![0]!.y = 200;
+    expect(soltarHilo(c, en(c, "Kenta"), 1, true)).toEqual({ motivo: expect.stringContaining("más lejos") });
+    c.clavadas![0]!.nombre = "Kunai";
+    expect(soltarHilo(c, en(c, "Kenta"), 1, true)).toEqual({ motivo: expect.stringContaining("no lleva hilo") });
+  });
+  it("al ganar recupera las suyas; si queda un rival en pie o ha caído, no", () => {
+    const c = conClavada();
+    c.clavadas!.push({ id: 2, desde: 1, nombre: "Kunai", de: "Ren", x: 1, y: 1 });
+    en(c, "Ren").vida = 0;
+    expect(armasAlGanar(c)).toEqual([]);
+    en(c, "Aiko").escapado = true;
+    expect(armasAlGanar(c).map((k) => k.id)).toEqual([1]);
+    en(c, "Kenta").vida = 0;
+    expect(armasAlGanar(c)).toEqual([]);
   });
 });

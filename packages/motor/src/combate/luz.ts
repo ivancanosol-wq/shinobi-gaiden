@@ -6,7 +6,7 @@
  * - lo que ilumina (obstáculos, cúpulas y cuerpos) echa sombra hacia el lado contrario al fuego, el
  *   triple de larga que su altura y sin pasar de donde llega la luz. Le valen a un Nara como las del sol.
  * Es fuego un muro, una cúpula o un suelo de fuego, un terreno en llamas y las hogueras y antorchas
- * que ponga Claude. Los metros y el largo de las sombras los ha decidido Claude [PROPUESTO].
+ * que ponga Claude. Los 10 metros, aprobados por Ivan (23-12-2026); el largo de las sombras lo ha decidido Claude [PROPUESTO].
  */
 import type { Combate } from "./base.js";
 import { dentroDe, enCueva, type ElementoMapa, type Punto } from "./posiciones.js";

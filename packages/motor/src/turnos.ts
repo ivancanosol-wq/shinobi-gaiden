@@ -19,6 +19,7 @@ import {
   type TecnicaLanzada,
   sombrasDeHilos,
   manoDelHilo,
+  opcionDelHilo,
   sinHilo,
   lucesDe,
   esHoguera,
@@ -263,8 +264,8 @@ export interface MapaPanel {
   /** hilo: tendido, salta al cruzarlo. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
   /** Armas arrojadas clavadas donde acabaron, sin dar a nadie (Ivan, 22-12-2026). */
-  /** `hilo`: la mano que tiene la otra punta. El de un rival, solo si se ha descubierto. */
-  clavadas?: { id: number; nombre: string; x: number; y: number; hilo?: { x: number; y: number } }[];
+  /** `hilo`: dónde está la otra punta. El de un rival, solo si se ha descubierto. `suelto`: clavada en el suelo; `decide`: lo que el PJ puede hacer con ella, gratis. */
+  clavadas?: { id: number; nombre: string; x: number; y: number; hilo?: { x: number; y: number }; suelto?: true; decide?: "soltar" | "coger" }[];
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
@@ -491,7 +492,8 @@ function mapaPanel(c: Combate): MapaPanel {
           clavadas: c.clavadas.map((k) => {
             const seVe = !!k.hiloVisto || esDelBando(c, k.de);
             const mano = seVe ? manoDelHilo(c, k) : null;
-            return { id: k.id, nombre: seVe ? k.nombre : sinHilo(k.nombre), x: k.x, y: k.y, ...(mano ? { hilo: { x: mano.x, y: mano.y } } : {}) };
+            const decide = pj ? opcionDelHilo(pj, k) : null;
+            return { id: k.id, nombre: seVe ? k.nombre : sinHilo(k.nombre), x: k.x, y: k.y, ...(mano ? { hilo: { x: mano.x, y: mano.y }, ...(k.suelto ? { suelto: true as const } : {}) } : {}), ...(decide ? { decide } : {}) };
           }),
         } : {}),
     areas: areasDelMapa(c),
