@@ -67,12 +67,13 @@ export function Efecto({ clase, luz, tanda }: { clase: Movimiento; luz: ReactNod
   );
 }
 
-/** Lo que tarda en dar una vuelta la espiral de una cúpula: lo que pesa, despacio. */
-const VUELTA: Partial<Record<AspectoMapa, number>> = { viento: 6000, fuego: 8000, rayo: 9000, agua: 10000, hielo: 18000, acero: 20000, roca: 20000 };
+/** Lo que tarda en dar una vuelta la espiral de una cúpula: muy despacio, que si no marea (Ivan, 23-12-2026). */
+const VUELTA: Partial<Record<AspectoMapa, number>> = { viento: 40000, fuego: 50000, rayo: 50000, agua: 60000, hielo: 90000, acero: 100000, roca: 100000 };
+const VUELTA_NORMAL = 60000;
 
 /** Hace girar la espiral de una cúpula sobre su centro (Ivan, 23-12-2026), en el sentido en que parece que se cierra. En píxeles del mapa. */
 export function Remolino({ aspecto, x, y, radio, children }: { aspecto?: AspectoMapa; x: number; y: number; radio: number; children: ReactNode }) {
-  const { v, quieto } = useCiclo(VUELTA[aspecto ?? 'roca'] ?? 12000);
+  const { v, quieto } = useCiclo(VUELTA[aspecto ?? 'roca'] ?? VUELTA_NORMAL);
   const estilo = useAnimatedStyle(() => ({ transform: [{ rotate: `${quieto ? 0 : -360 * v.get()}deg` }] }));
   return (
     <Animated.View pointerEvents="none" style={[styles.remolino, { left: x - radio, top: y - radio, width: 2 * radio, height: 2 * radio }, estilo]}>
@@ -105,7 +106,7 @@ function Mota({ i, v, radio, dibujo }: { i: number; v: SharedValue<number>; radi
 
 /** Los efectos de una cúpula (Ivan, 23-12-2026): un halo que late en su borde y motas de su elemento que se traga. La de tierra no lleva: Ivan la quiso tal cual. En píxeles del mapa. */
 export function EfectosDeCupula({ aspecto, x, y, radio }: { aspecto: AspectoMapa; x: number; y: number; radio: number }) {
-  const { v, quieto } = useCiclo((VUELTA[aspecto] ?? 12000) * 0.55);
+  const { v, quieto } = useCiclo((VUELTA[aspecto] ?? VUELTA_NORMAL) * 0.4);
   const late = useAnimatedStyle(() => {
     const s = quieto ? 0.5 : 0.5 + 0.5 * Math.sin(v.get() * 4 * Math.PI);
     return { opacity: 0.25 + 0.5 * s, transform: [{ scale: 1 + 0.05 * s }] };
