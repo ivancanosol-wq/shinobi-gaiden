@@ -240,9 +240,24 @@ model Jugador {
   /// Saldo para jugar con la clave del servidor, en millonésimas de dólar (Ivan, 23-12-2026:
   /// paga él la API y lo recarga a mano tras cobrar). Baja con cada gasto sin clave propia.
   saldoMicro    BigInt   @default(0)
+  /// Juega con la clave del servidor sin gastar saldo (pantalla de administración, 23-12-2026).
+  sinTope       Boolean  @default(false)
+  /// Pausado por un administrador: no puede jugar hasta que lo reactive.
+  bloqueado     Boolean  @default(false)
+  /// Puede abrir la pantalla de administración (por cuenta: se conserva con otro PJ). Se pone en
+  /// la base de datos o con ADMINISTRADORES de Render; desde la app no se puede.
+  administrador Boolean  @default(false)
   /// Recompensa off-rol: ha llevado alguna vez un PJ a nivel 10. Desbloquea
   /// elegir el tema de la app. Va por cuenta y se conserva aunque el PJ muera.
   temaLibre     Boolean  @default(false)
   creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+/// Ajustes del servidor que se cambian desde la pantalla de administración (23-12-2026),
+/// como la clave de Anthropic del servidor (cifrada con CLAVE_CIFRADO).
+model Ajuste {
+  clave         String   @id
+  valor         String
   actualizadoEn DateTime @updatedAt
 }

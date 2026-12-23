@@ -208,18 +208,37 @@ export interface InfoClave {
   hayClaveServidor: boolean;
   /** Código corto para pedir que te recarguen el saldo. */
   codigo: string;
-  /** Puede recargar el saldo de los demás. */
+  /** Puede abrir la pantalla de administración. */
   administrador: boolean;
+  /** Un administrador ha puesto su cuenta en pausa. */
+  bloqueado: boolean;
 }
 
-/** Un jugador en la lista de recargas (solo administradores). */
+/** Un usuario en la pantalla de administración. */
 export interface JugadorAdmin {
   codigo: string;
+  correo: string | null;
+  nombre: string | null;
+  /** Alta (ISO). */
+  alta: string | null;
   nombrePJ: string | null;
+  nivelPJ: number | null;
   clavePropia: boolean;
   sinTope: boolean;
+  /** Sin tope por CLAVE_SERVIDOR_PARA de Render (no se quita desde la app). */
+  sinTopePorServidor: boolean;
+  bloqueado: boolean;
+  administrador: boolean;
   saldoDolares: number;
   gastoDolares: number;
+}
+
+/** Pantalla de administración (GET /admin). */
+export interface PanelAdmin {
+  /** La clave del servidor: puesta desde la app o en Render (ANTHROPIC_API_KEY). */
+  claveServidor: { origen: 'app' | 'servidor'; final: string } | null;
+  jugadores: JugadorAdmin[];
+  totales: { jugadores: number; gastoDolares: number; saldoDolares: number };
 }
 
 export interface RespuestaChat {

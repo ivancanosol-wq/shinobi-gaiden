@@ -7,7 +7,6 @@ import { useBorrarPersonaje, useClave, useEstadoPartida, useGuardarClave } from 
 import { AjustePantalla } from '@/components/ajuste-pantalla';
 import { Boton } from '@/components/boton';
 import { FormularioClave } from '@/components/formulario-clave';
-import { PanelAdmin } from '@/components/panel-admin';
 import { SaldoJugador, formatoDolares } from '@/components/saldo-jugador';
 import { Panel, TituloSeccion } from '@/components/panel';
 import { SelectorTema } from '@/components/selector-tema';
@@ -35,7 +34,7 @@ export default function Ajustes() {
     <ScrollView contentContainerStyle={styles.contenedor} keyboardShouldPersistTaps="handled">
       {info.saldoDolares !== null ? <SaldoJugador info={info} /> : null}
 
-      {info.administrador ? <PanelAdmin /> : null}
+      {info.administrador ? <Boton titulo="Administración" onPress={() => router.push('/admin')} /> : null}
 
       <Panel titulo="Gasto">
         <Text style={texto.suave}>Gastado en Claude (aproximado)</Text>

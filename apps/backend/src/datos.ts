@@ -50,8 +50,13 @@ export interface Datos {
   sumarGasto(jugadorId: string, micro: number): Promise<void>;
   /** Crea la fila del jugador si no existe (para que se le pueda recargar saldo). */
   asegurarJugador(jugadorId: string): Promise<void>;
-  /** Todos los jugadores, para recargar saldo (solo administradores). */
+  /** Todos los usuarios (también los que aún no han abierto la app), para la administración. */
   listaJugadores(): Promise<ResumenJugador[]>;
+  /** Sin tope o pausado (pantalla de administración). */
+  cambiarJugador(jugadorId: string, cambios: { sinTope?: boolean; bloqueado?: boolean }): Promise<void>;
+  /** Ajustes del servidor guardados en la base de datos (null si no hay). */
+  ajuste(clave: string): Promise<string | null>;
+  guardarAjuste(clave: string, valor: string | null): Promise<void>;
   /** Suma (o resta) saldo; devuelve el nuevo, en millonésimas. */
   recargarSaldo(jugadorId: string, micro: number): Promise<number>;
   /** Recompensa off-rol: el jugador ha llevado un PJ a nivel 10 (se queda para siempre). */
@@ -67,6 +72,12 @@ export interface DatosJugador {
   temaLibre: boolean;
   /** Saldo para la clave del servidor, en millonésimas de dólar. */
   saldoMicro: number;
+  /** Juega con la clave del servidor sin gastar saldo. */
+  sinTope?: boolean;
+  /** Pausado por un administrador. */
+  bloqueado?: boolean;
+  /** Puede abrir la administración (por cuenta). */
+  administrador?: boolean;
 }
 
 export interface ResumenJugador {
@@ -76,6 +87,14 @@ export interface ResumenJugador {
   saldoMicro: number;
   /** El PJ de su partida viva, si tiene. */
   nombrePJ: string | null;
+  expPJ?: number | null;
+  correo?: string | null;
+  nombre?: string | null;
+  sinTope?: boolean;
+  bloqueado?: boolean;
+  administrador?: boolean;
+  /** Cuándo se dio de alta (ISO). */
+  alta?: string | null;
 }
 
 /** Ficha nueva de nivel 1, rango Academia y 0 EXP (normas 5.3). */
@@ -204,7 +223,7 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
     async jugador(jugadorId) {
       const j = await prisma.jugador.findUnique({ where: { id: jugadorId } });
       return j
-        ? { claveCifrada: j.claveCifrada, claveFinal: j.claveFinal, gastoMicro: Number(j.gastoMicro), temaLibre: j.temaLibre, saldoMicro: Number(j.saldoMicro) }
+        ? { claveCifrada: j.claveCifrada, claveFinal: j.claveFinal, gastoMicro: Number(j.gastoMicro), temaLibre: j.temaLibre, saldoMicro: Number(j.saldoMicro), sinTope: j.sinTope, bloqueado: j.bloqueado, administrador: j.administrador }
         : null;
     },
 
@@ -241,7 +260,7 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
       });
       // Sin clave propia juega con la del servidor: se le descuenta del saldo (puede quedar
       // un poco por debajo de 0 en el último turno; el siguiente ya no se deja empezar).
-      await prisma.jugador.updateMany({ where: { id: jugadorId, claveCifrada: null }, data: { saldoMicro: { decrement: BigInt(micro) } } });
+      await prisma.jugador.updateMany({ where: { id: jugadorId, claveCifrada: null, sinTope: false }, data: { saldoMicro: { decrement: BigInt(micro) } } });
     },
 
     async asegurarJugador(jugadorId) {
@@ -249,22 +268,75 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
     },
 
     async listaJugadores() {
-      const jugadores = await prisma.jugador.findMany({ orderBy: { creadoEn: 'asc' } });
-      const partidas = await prisma.partida.findMany({
-        where: { jugadorId: { in: jugadores.map((j) => j.id) }, terminada: false },
-        select: { jugadorId: true, ficha: { select: { nombre: true } } },
-      });
-      return jugadores.map((j) => ({
-        id: j.id,
-        clavePropia: Boolean(j.claveCifrada),
-        gastoMicro: Number(j.gastoMicro),
-        saldoMicro: Number(j.saldoMicro),
-        nombrePJ: partidas.find((p) => p.jugadorId === j.id)?.ficha?.nombre ?? null,
-      }));
+      // Con el correo y el nombre de Neon Auth si se puede leer (esquema neon_auth); si no, solo los jugadores.
+      try {
+        const filas = await prisma.$queryRaw<
+          { id: string; correo: string | null; nombre: string | null; alta: Date | null; propia: boolean; gasto: bigint; saldo: bigint; sintope: boolean; bloqueado: boolean; admin: boolean; pj: string | null; exp: number | null }[]
+        >`SELECT COALESCE(j.id, u.id::text) AS id, u.email AS correo, u.name AS nombre, COALESCE(u."createdAt", j."creadoEn") AS alta,
+                 (j."claveCifrada" IS NOT NULL) AS propia, COALESCE(j."gastoMicro", 0) AS gasto, COALESCE(j."saldoMicro", 0) AS saldo,
+                 COALESCE(j."sinTope", false) AS sintope, COALESCE(j."bloqueado", false) AS bloqueado, COALESCE(j."administrador", false) AS admin, f.nombre AS pj, f.exp AS exp
+            FROM neon_auth."user" u
+            FULL OUTER JOIN "Jugador" j ON j.id = u.id::text
+            LEFT JOIN "Partida" p ON p."jugadorId" = COALESCE(j.id, u.id::text) AND p.terminada = false
+            LEFT JOIN "FichaPJ" f ON f."partidaId" = p.id
+           ORDER BY alta ASC NULLS LAST`;
+        return filas.map((f) => ({
+          id: f.id,
+          correo: f.correo,
+          nombre: f.nombre,
+          alta: f.alta ? new Date(f.alta).toISOString() : null,
+          clavePropia: f.propia,
+          gastoMicro: Number(f.gasto),
+          saldoMicro: Number(f.saldo),
+          sinTope: f.sintope,
+          bloqueado: f.bloqueado,
+          administrador: f.admin,
+          nombrePJ: f.pj,
+          expPJ: f.exp,
+        }));
+      } catch {
+        const jugadores = await prisma.jugador.findMany({ orderBy: { creadoEn: 'asc' } });
+        const partidas = await prisma.partida.findMany({
+          where: { jugadorId: { in: jugadores.map((j) => j.id) }, terminada: false },
+          select: { jugadorId: true, ficha: { select: { nombre: true, exp: true } } },
+        });
+        return jugadores.map((j) => {
+          const f = partidas.find((p) => p.jugadorId === j.id)?.ficha;
+          return {
+            id: j.id,
+            alta: j.creadoEn.toISOString(),
+            clavePropia: Boolean(j.claveCifrada),
+            gastoMicro: Number(j.gastoMicro),
+            saldoMicro: Number(j.saldoMicro),
+            sinTope: j.sinTope,
+            bloqueado: j.bloqueado,
+            administrador: j.administrador,
+            nombrePJ: f?.nombre ?? null,
+            expPJ: f?.exp ?? null,
+          };
+        });
+      }
+    },
+
+    async cambiarJugador(jugadorId, cambios) {
+      await prisma.jugador.upsert({ where: { id: jugadorId }, create: { id: jugadorId, ...cambios }, update: cambios });
+    },
+
+    async ajuste(clave) {
+      return (await prisma.ajuste.findUnique({ where: { clave } }))?.valor ?? null;
+    },
+
+    async guardarAjuste(clave, valor) {
+      if (valor === null) await prisma.ajuste.deleteMany({ where: { clave } });
+      else await prisma.ajuste.upsert({ where: { clave }, create: { clave, valor }, update: { valor } });
     },
 
     async recargarSaldo(jugadorId, micro) {
-      const j = await prisma.jugador.update({ where: { id: jugadorId }, data: { saldoMicro: { increment: BigInt(micro) } } });
+      const j = await prisma.jugador.upsert({
+        where: { id: jugadorId },
+        create: { id: jugadorId, saldoMicro: BigInt(micro) },
+        update: { saldoMicro: { increment: BigInt(micro) } },
+      });
       return Number(j.saldoMicro);
     },
 

@@ -82,6 +82,7 @@ function Navegacion() {
         <Stack.Screen name="menu" options={{ title: 'Menú' }} />
         <Stack.Screen name="clave" options={{ title: 'Tu clave de Anthropic' }} />
         <Stack.Screen name="ajustes" options={{ title: 'Ajustes' }} />
+        <Stack.Screen name="admin" options={{ title: 'Administración' }} />
         <Stack.Screen name="creacion" options={{ title: 'Creación de personaje' }} />
         <Stack.Screen name="sesion" options={{ title: 'Sesión' }} />
         <Stack.Screen name="aprendizaje" options={{ title: 'Misión de aprendizaje' }} />
