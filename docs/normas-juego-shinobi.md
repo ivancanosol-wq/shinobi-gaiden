@@ -589,8 +589,7 @@ Los jutsus usan fórmulas como [MFUEx2]. Los efectos de la misma categoría se s
 
 - Nivel máximo: **20**.
 - Cada atributo empieza en **1**. En el nivel 1 se reparten **14 puntos de atributos** y cada nivel siguiente da **15** (303 en total al nivel 20, con la base), sin mínimo obligatorio en ninguno. Los calcula el motor (`premioDeNivel` en `packages/motor/src/niveles.ts`).
-- Cada nivel da además **1 punto de cuerpo** (Salud, Velocidad, Tenketsu o Sigilo; el del nivel 1 se reparte al crear la ficha) y **+1 nivel gratis en una rama que el PJ ya tenga** (2 mejoras y 1 especialidad de esa rama; sección 10), hasta el máximo de 3 niveles por rama. El nivel gratis no da árboles ni ramas nuevas: esos se consiguen con misiones de aprendizaje (sección 11). El primer nivel gratis llega al subir al nivel 2.
-- Cada nivel da también **1 mejora suelta**: una mejora más de una rama que el PJ ya tenga, sin subir su nivel. Llega desde el nivel 2, como el nivel gratis. Una rama no pasa nunca de 4 mejoras, así que las sueltas adelantan mejoras: si al subirla de nivel le caben menos de 2, se eligen solo las que quepan. Un nivel o una mejora que ya no cabe en ninguna rama se guarda y no impide seguir jugando.
+- Cada nivel da además **1 punto de cuerpo** (Salud, Velocidad, Tenketsu o Sigilo; el del nivel 1 se reparte al crear la ficha) y **+1 nivel gratis en una rama que el PJ ya tenga** (2 mejoras y 1 especialidad de esa rama; sección 10), hasta el máximo de 3 niveles por rama. El nivel gratis no da árboles ni ramas nuevas: esos se consiguen con misiones de aprendizaje (sección 11). El primer nivel gratis llega al subir al nivel 2. Si ya no cabe en ninguna rama, se guarda y no impide seguir jugando.
 
 El reparto lo hace el jugador en un formulario de la Ficha, con las reglas del motor (`packages/motor/src/reparto.ts`). La EXP que pide cada nivel la calcula el motor (`packages/motor/src/niveles.ts`; tabla en `normas-jugador.md`, 8.1).
 
@@ -757,7 +756,7 @@ Claude elige el alcance y la gravedad (leve, media o grave) del acto; los puntos
 - Cada rama tiene **3 niveles** como máximo:
   - **Nivel 1:** da solo su **jutsu de rama**. Es el nivel de una rama recién obtenida.
   - **Niveles 2 y 3:** cada uno da **2 de las 6 mejoras** y **1 de las 3 especialidades** de esa rama, a elegir.
-  - Una rama completa tiene, por tanto, **4 mejoras y 2 especialidades**; las demás quedan fuera. Las mejoras sueltas de la sección 8.1 cuentan en esas 4.
+  - Una rama completa tiene, por tanto, **4 mejoras y 2 especialidades**; las demás quedan fuera.
 - **El nivel del personaje no limita el de las ramas:** se puede llevar una rama a nivel 3 en cuanto se tengan los niveles de rama para hacerlo.
 - **Las especialidades vienen incluidas al subir la rama**, sin otra misión, y son siempre de esa misma rama.
 - **Cómo se consigue un árbol y se avanza en él:** no se compran. Todo se aprende con **misiones de aprendizaje** (sección 11): una para obtener el árbol (recibes su jutsu base y una rama activa con su jutsu base de rama), y otra por cada rama nueva y por cada nivel de rama. Los niveles gratis que da subir de nivel (sección 8.1) no necesitan misión.
@@ -1221,7 +1220,7 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
 
-Decisión del 23 de diciembre (niveles de rama, de Ivan): el nivel 1 de una rama da solo su jutsu; los niveles 2 y 3, cada uno, 2 mejoras y 1 especialidad de esa rama (máximo 4 mejoras y 2 especialidades por rama); el nivel del personaje ya no limita el de las ramas; la especialidad viene al subir la rama, sin misión aparte; la rama de academia elegida empieza a nivel 2, las de clan y elemento a nivel 1 (8.1, 10, 11 y 12). Las fichas de `personajes-del-mundo.md` no cambian.
+Decisión del 23 de diciembre (niveles de rama, de Ivan): el nivel 1 de una rama da solo su jutsu; los niveles 2 y 3, cada uno, 2 mejoras y 1 especialidad de esa rama (máximo 4 mejoras y 2 especialidades por rama); el nivel del personaje ya no limita el de las ramas; la especialidad viene al subir la rama, sin misión aparte; se quita la mejora suelta por nivel; la rama de academia elegida empieza a nivel 2, las de clan y elemento a nivel 1 (8.1, 10, 11 y 12). Las fichas de `personajes-del-mundo.md` no cambian.
 
 Decisión del 23 de diciembre (ilusiones y Confusión, 14): al perder la comparativa se sufren los efectos de la ilusión; Pánico y Decaimiento impiden atacar; el motor pone la Confusión de todas las técnicas que la causan. Onitsuki llega a 30 metros, Senritsu: Menor a 20 y Fuka Kanjou a 10 [PROPUESTO].
 

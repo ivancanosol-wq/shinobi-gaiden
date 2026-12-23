@@ -324,8 +324,7 @@ Cada punto de estadística de cuerpo y de atributo suma Vida y Chakra:
 
 - Nivel máximo: **20**.
 - Cada atributo empieza en **1**. En el nivel 1 repartes **14 puntos de atributos** y cada nivel siguiente da **15** (303 en total al nivel 20, con la base), sin mínimo obligatorio en ninguno.
-- Cada nivel da además **1 punto de cuerpo** (Salud, Velocidad, Tenketsu o Sigilo; el del nivel 1 se reparte al crear la ficha) y **+1 nivel gratis en una rama que el PJ ya tenga** (2 mejoras y 1 especialidad de esa rama; sección 10), hasta el máximo de 3 niveles por rama. El nivel gratis no da árboles ni ramas nuevas: esos se consiguen con misiones de aprendizaje (sección 11). El primer nivel gratis llega al subir al nivel 2.
-- Cada nivel da también **1 mejora suelta**: una mejora más de una rama que el PJ ya tenga, sin subir su nivel. Llega desde el nivel 2, como el nivel gratis. Una rama no pasa nunca de 4 mejoras, así que las sueltas adelantan mejoras: si al subirla de nivel le caben menos de 2, se eligen solo las que quepan. Un nivel o una mejora que ya no cabe en ninguna rama se guarda y no impide seguir jugando.
+- Cada nivel da además **1 punto de cuerpo** (Salud, Velocidad, Tenketsu o Sigilo; el del nivel 1 se reparte al crear la ficha) y **+1 nivel gratis en una rama que el PJ ya tenga** (2 mejoras y 1 especialidad de esa rama; sección 10), hasta el máximo de 3 niveles por rama. El nivel gratis no da árboles ni ramas nuevas: esos se consiguen con misiones de aprendizaje (sección 11). El primer nivel gratis llega al subir al nivel 2. Si ya no cabe en ninguna rama, se guarda y no impide seguir jugando.
 
 | Nivel | EXP para subir | EXP acumulada |
 |---|---|---|
@@ -494,7 +493,7 @@ Tu rango limita hasta dónde llega tu fama, porque marca el alcance de lo que pu
 - Cada rama tiene **3 niveles** como máximo:
   - **Nivel 1:** da solo su **jutsu de rama**. Es el nivel de una rama recién obtenida.
   - **Niveles 2 y 3:** cada uno da **2 de las 6 mejoras** y **1 de las 3 especialidades** de esa rama, a elegir.
-  - Una rama completa tiene, por tanto, **4 mejoras y 2 especialidades**; las demás quedan fuera. Las mejoras sueltas de la sección 8.1 cuentan en esas 4.
+  - Una rama completa tiene, por tanto, **4 mejoras y 2 especialidades**; las demás quedan fuera.
 - **El nivel del personaje no limita el de las ramas:** se puede llevar una rama a nivel 3 en cuanto se tengan los niveles de rama para hacerlo.
 - **Las especialidades vienen incluidas al subir la rama**, sin otra misión, y son siempre de esa misma rama.
 - **Cómo se consigue un árbol y se avanza en él:** no se compran. Todo se aprende con **misiones de aprendizaje** (sección 11): una para obtener el árbol (recibes su jutsu base y una rama activa con su jutsu base de rama), y otra por cada rama nueva y por cada nivel de rama. Los niveles gratis que da subir de nivel (sección 8.1) no necesitan misión.

@@ -1,21 +1,18 @@
 /**
  * Reparto de lo ganado al subir de nivel: puntos de atributo, punto de cuerpo,
- * nivel de rama gratis (con sus 2 mejoras y su especialidad; Ivan, 23-12-2026) y
- * mejora suelta (Ivan, 8-12-2026).
+ * nivel de rama gratis (con sus 2 mejoras y su especialidad; Ivan, 23-12-2026).
  * Referencia: normas-juego-shinobi.md, secciones 6.2, 8.1 y 10.
  *
  * Se puede repartir solo una parte y dejar el resto para más tarde (app.md 4:
  * «Se puede entrar con puntos o ramas sin repartir»).
  */
-import { especialidadesDeNivel, mejorasAlSubirRama, mejorasQueCaben, MEJORAS_MAX_POR_RAMA, NIVEL_MAX_RAMA } from "./arboles.js";
+import { especialidadesDeNivel, mejorasAlSubirRama, NIVEL_MAX_RAMA } from "./arboles.js";
 import { CUERPO_MAX_BASE, type Atributos, type Cuerpo } from "./atributos.js";
 
 export interface Pendientes {
   atributo: number;
   cuerpo: number;
   ramaGratis: number;
-  /** Mejoras sueltas por repartir: 1 por nivel subido (Ivan, 8-12-2026). */
-  mejoraSuelta?: number;
 }
 
 export interface RamaEstado {
@@ -46,11 +43,6 @@ export interface PedidoReparto {
   /** Puntos que se suman al cuerpo base (sin las mejoras de rango). */
   cuerpo?: Partial<Cuerpo>;
   nivelRama?: { arbol: ArbolEstado; pedido: PedidoNivelRama };
-  /**
-   * Una mejora suelta en una rama que ya tiene. Si es del mismo árbol que el
-   * nivel de rama, pasa el mismo objeto `arbol` y se aplica después de él.
-   */
-  mejoraSuelta?: { arbol: ArbolEstado; rama: number; mejora: number; mejorasEnTabla: number };
 }
 
 export interface ResultadoReparto {
@@ -58,10 +50,8 @@ export interface ResultadoReparto {
   atributos: Atributos;
   cuerpo: Cuerpo;
   pendientes: Pendientes;
-  /** El árbol con la rama subida (y la mejora suelta, si es del mismo árbol). */
+  /** El árbol con la rama subida. */
   arbol?: ArbolEstado;
-  /** El árbol con la mejora suelta, si es otro árbol. */
-  arbolMejora?: ArbolEstado;
 }
 
 const CLAVES_ATR: (keyof Atributos)[] = ["FUE", "DES", "CCK", "INT"];
@@ -113,15 +103,11 @@ export function motivoNoSubirRama(rama: Pick<RamaEstado, "nivel">): string | nul
 
 /**
  * ¿Queda algo que de verdad se pueda repartir? Un nivel de rama gratis sin
- * ninguna rama por debajo del máximo, o una mejora suelta sin hueco en ninguna,
- * se guardan para cuando el PJ aprenda otra rama y no le impiden jugar.
+ * ninguna rama por debajo del máximo se guarda para cuando el PJ aprenda otra
+ * rama y no le impide jugar.
  */
-export function quedaPorRepartir(p: Pendientes, ramas: { nivel: number; mejoras: number }[]): boolean {
-  return (
-    p.atributo + p.cuerpo > 0 ||
-    (p.ramaGratis > 0 && ramas.some((r) => !motivoNoSubirRama(r))) ||
-    ((p.mejoraSuelta ?? 0) > 0 && ramas.some((r) => mejorasQueCaben(r.mejoras) > 0))
-  );
+export function quedaPorRepartir(p: Pendientes, ramas: { nivel: number }[]): boolean {
+  return p.atributo + p.cuerpo > 0 || (p.ramaGratis > 0 && ramas.some((r) => !motivoNoSubirRama(r)));
 }
 
 /**
@@ -209,29 +195,6 @@ export function repartir(
     }
   }
 
-  // Ivan, 8-12-2026: cada nivel da 1 mejora suelta en una rama que ya tiene, sin pasar de 4 (normas 10).
-  let arbolMejora: ArbolEstado | undefined;
-  if (pedido.mejoraSuelta) {
-    const s = pedido.mejoraSuelta;
-    const mismo = !!pedido.nivelRama && s.arbol === pedido.nivelRama.arbol;
-    const base = mismo ? (arbol ?? s.arbol) : s.arbol;
-    const rama = base.ramas.find((r) => r.rama === s.rama);
-    if ((pend.mejoraSuelta ?? 0) < 1) problemas.push("No tienes mejoras sueltas por repartir");
-    else if (!rama) problemas.push("La mejora suelta solo sirve para una rama que ya tienes");
-    else if (!Number.isInteger(s.mejora) || s.mejora < 0 || s.mejora >= s.mejorasEnTabla) problemas.push("Esa mejora no existe en la rama");
-    else if (rama.mejoras.includes(s.mejora)) problemas.push("Ya tienes esa mejora");
-    else if (!mejorasQueCaben(rama.mejoras.length, s.mejorasEnTabla)) problemas.push(`Esa rama ya tiene ${MEJORAS_MAX_POR_RAMA} mejoras, el máximo (normas 10)`);
-    if (!problemas.length && rama) {
-      const nuevo: ArbolEstado = {
-        ...base,
-        ramas: base.ramas.map((r) => (r.rama === s.rama ? { ...r, mejoras: [...r.mejoras, s.mejora] } : r)),
-      };
-      if (mismo) arbol = nuevo;
-      else arbolMejora = nuevo;
-      pend.mejoraSuelta = (pend.mejoraSuelta ?? 0) - 1;
-    }
-  }
-
   if (problemas.length) return { problemas, atributos, cuerpo, pendientes };
-  return { problemas, atributos: atr, cuerpo: cue, pendientes: pend, ...(arbol ? { arbol } : {}), ...(arbolMejora ? { arbolMejora } : {}) };
+  return { problemas, atributos: atr, cuerpo: cue, pendientes: pend, ...(arbol ? { arbol } : {}) };
 }

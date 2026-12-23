@@ -6,7 +6,6 @@ import {
   especialidadesAlSubirRama,
   especialidadesLibres,
   mejorasAlSubirRama,
-  mejorasQueCaben,
   motivoNoSubirRama,
   NIVEL_MAX_RAMA,
   nivelPorExp,
@@ -25,8 +24,7 @@ import { mejorasDeTexto, type Mejora } from './mejoras.js';
 /**
  * Reparto al subir de nivel desde la pantalla de Ficha (app.md 6), con un
  * formulario y sin IA (decisión del usuario, 2-12-2026): 15 puntos de
- * atributo, 1 de cuerpo, 1 nivel de rama gratis con sus mejoras y su especialidad (normas 8.1) y 1 mejora suelta
- * (Ivan, 8-12-2026) por nivel. Las
+ * atributo, 1 de cuerpo, 1 nivel de rama gratis con sus mejoras y su especialidad (normas 8.1) por nivel. Las
  * reglas están en el motor (`repartir`); aquí se leen las ramas de los
  * documentos de técnicas y se traduce a la ficha guardada.
  */
@@ -52,15 +50,13 @@ export interface RamaReparto {
   /** Al subirla de nivel: cuántas mejoras se eligen y entre qué especialidades se elige 1 (vacío si no toca). */
   mejorasAlSubir: number;
   especialidades: { nombre: string; descripcion: string }[];
-  /** Mejoras que aún caben (normas 10: 4 por rama, contando las sueltas). */
-  caben: number;
   motivoBloqueo: string | null;
 }
 
 /** GET /ficha/reparto */
 export interface OpcionesReparto {
   nivel: number;
-  pendientes: { atributos: number; cuerpo: number; nivelesRama: number; mejorasSueltas: number };
+  pendientes: { atributos: number; cuerpo: number; nivelesRama: number };
   atributos: Atributos;
   /** Cuerpo base, sin las mejoras de rango (normas 6.2: máximo 20). */
   cuerpo: Cuerpo;
@@ -73,8 +69,6 @@ export interface PedidoRepartoApp {
   atributos?: Partial<Atributos>;
   cuerpo?: Partial<Cuerpo>;
   rama?: { id: string; mejoras: number[]; especialidad?: string | null };
-  /** Mejora suelta (Ivan, 8-12-2026): rama por su id y posición de la mejora. */
-  mejoraSuelta?: { id: string; mejora: number };
 }
 
 export interface FichaParaReparto {
@@ -105,7 +99,7 @@ function entero(v: unknown): number {
 
 export function leerPendientes(v: unknown): Pendientes {
   const p = obj(v);
-  return { atributo: entero(p.atributo), cuerpo: entero(p.cuerpo), ramaGratis: entero(p.ramaGratis), mejoraSuelta: entero(p.mejoraSuelta) };
+  return { atributo: entero(p.atributo), cuerpo: entero(p.cuerpo), ramaGratis: entero(p.ramaGratis) };
 }
 
 /** Normas 10: las especialidades de una rama, del bloque «**Especialidades**». */
@@ -236,14 +230,13 @@ export async function opcionesReparto(ficha: FichaParaReparto, rutaDocs: string)
         mejoras: d.mejoras.map((m) => ({ ...m, tomada: r.mejoras.includes(m.indice) })),
         mejorasAlSubir: mejorasAlSubirRama(r.mejoras.length, d.mejoras.length),
         especialidades: d.especialidades.filter((e) => libres.includes(e.nombre)).map(({ nombre, descripcion }) => ({ nombre, descripcion })),
-        caben: mejorasQueCaben(r.mejoras.length, d.mejoras.length),
         motivoBloqueo: d.mejoras.length ? motivoNoSubirRama(r) : 'No se encuentran las mejoras de esta rama en los documentos',
       };
     }),
   );
   return {
     nivel,
-    pendientes: { atributos: pend.atributo, cuerpo: pend.cuerpo, nivelesRama: pend.ramaGratis, mejorasSueltas: pend.mejoraSuelta ?? 0 },
+    pendientes: { atributos: pend.atributo, cuerpo: pend.cuerpo, nivelesRama: pend.ramaGratis },
     atributos: leerAtributos(ficha.atributos),
     cuerpo: leerCuerpo(ficha.cuerpo),
     cuerpoMax: CUERPO_MAX_BASE,
@@ -266,21 +259,8 @@ export async function aplicarReparto(
   const datos = obj(ficha.datos);
 
   let nivelRama: Parameters<typeof repartir>[3]['nivelRama'];
-  let mejoraSuelta: Parameters<typeof repartir>[3]['mejoraSuelta'];
   let arbolLeido: ArbolLeido | undefined;
-  let arbolSuelta: ArbolLeido | undefined;
-  const arboles = pedido.rama || pedido.mejoraSuelta ? await arbolesLeidos(datos, rutaDocs) : [];
-  if (pedido.mejoraSuelta) {
-    const [pos, num] = String(pedido.mejoraSuelta.id).split(':').map(Number);
-    arbolSuelta = arboles.find((a) => a.posicion === pos);
-    if (!arbolSuelta || !arbolSuelta.detalles.has(num!)) return { problemas: ['La mejora suelta solo sirve para una rama que ya tienes'] };
-    mejoraSuelta = {
-      arbol: arbolSuelta.estado,
-      rama: num!,
-      mejora: Number(pedido.mejoraSuelta.mejora),
-      mejorasEnTabla: arbolSuelta.detalles.get(num!)!.mejoras.length,
-    };
-  }
+  const arboles = pedido.rama ? await arbolesLeidos(datos, rutaDocs) : [];
   if (pedido.rama) {
     const [pos, num] = String(pedido.rama.id).split(':').map(Number);
     arbolLeido = arboles.find((a) => a.posicion === pos);
@@ -301,33 +281,34 @@ export async function aplicarReparto(
     ...(pedido.atributos ? { atributos: pedido.atributos } : {}),
     ...(pedido.cuerpo ? { cuerpo: pedido.cuerpo } : {}),
     ...(nivelRama ? { nivelRama } : {}),
-    ...(mejoraSuelta ? { mejoraSuelta } : {}),
   });
   if (r.problemas.length) return { problemas: r.problemas };
 
-  // Se guarda en la ficha: +1 nivel, sus mejoras y su especialidad en la rama subida, y la mejora suelta.
+  // Se guarda en la ficha: +1 nivel, sus mejoras y su especialidad en la rama subida.
   let datosNuevos: Objeto | undefined;
-  const cambiosRama = (leido: ArbolLeido, num: number, mejoras: number[], subeNivel: boolean) => {
-    const tabla = leido.detalles.get(num)!.mejoras;
-    const guardados = lista((datosNuevos ?? datos).arboles).map((a, i) => {
-      if (i !== leido.posicion) return a;
-      const o = obj(a);
-      return {
-        ...o,
-        // El motor devuelve el nombre de la especialidad tal como está en el documento.
-        ...(subeNivel && r.arbol ? { especialidades: [...lista(o.especialidades), ...r.arbol.especialidades.slice(leido.estado.especialidades.length)] } : {}),
-        ramas: lista(o.ramas).map((x) => {
-          const rx = obj(x);
-          if (entero(rx.rama) !== num) return x;
-          const nuevas = mejoras.map((i) => ({ indice: i, nombre: tabla[i]!.nombre }));
-          return { ...rx, nivel: entero(rx.nivel) + (subeNivel ? 1 : 0), mejoras: [...lista(rx.mejoras), ...nuevas] };
-        }),
-      };
-    });
-    datosNuevos = { ...(datosNuevos ?? datos), arboles: guardados };
-  };
-  if (arbolLeido && pedido.rama && nivelRama) cambiosRama(arbolLeido, nivelRama.pedido.rama, pedido.rama.mejoras, true);
-  if (arbolSuelta && mejoraSuelta) cambiosRama(arbolSuelta, mejoraSuelta.rama, [mejoraSuelta.mejora], false);
+  if (arbolLeido && pedido.rama && nivelRama && r.arbol) {
+    const { posicion, detalles, estado } = arbolLeido;
+    const num = nivelRama.pedido.rama;
+    const tabla = detalles.get(num)!.mejoras;
+    const nuevas = pedido.rama.mejoras.map((i) => ({ indice: i, nombre: tabla[i]!.nombre }));
+    // El motor devuelve el nombre de la especialidad tal como está en el documento.
+    const especialidades = r.arbol.especialidades.slice(estado.especialidades.length);
+    datosNuevos = {
+      ...datos,
+      arboles: lista(datos.arboles).map((a, i) => {
+        if (i !== posicion) return a;
+        const o = obj(a);
+        return {
+          ...o,
+          especialidades: [...lista(o.especialidades), ...especialidades],
+          ramas: lista(o.ramas).map((x) => {
+            const rx = obj(x);
+            return entero(rx.rama) === num ? { ...rx, nivel: entero(rx.nivel) + 1, mejoras: [...lista(rx.mejoras), ...nuevas] } : x;
+          }),
+        };
+      }),
+    };
+  }
 
   const subeVida = calcularVida(r.cuerpo, r.atributos) - calcularVida(cuerpo, atributos);
   const subeChakra = calcularChakra(r.cuerpo, r.atributos) - calcularChakra(cuerpo, atributos);

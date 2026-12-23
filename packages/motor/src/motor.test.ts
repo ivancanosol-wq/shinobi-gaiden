@@ -154,8 +154,8 @@ describe("niveles y EXP (normas 8.1)", () => {
   });
 
   it("premio de nivel: 14 atributos en el 1, 15 después, 1 cuerpo y rama gratis desde el 2", () => {
-    expect(premioDeNivel(1)).toEqual({ puntosAtributo: 14, puntosCuerpo: 1, nivelRamaGratis: 0, mejoraSuelta: 0 });
-    expect(premioDeNivel(2)).toEqual({ puntosAtributo: 15, puntosCuerpo: 1, nivelRamaGratis: 1, mejoraSuelta: 1 });
+    expect(premioDeNivel(1)).toEqual({ puntosAtributo: 14, puntosCuerpo: 1, nivelRamaGratis: 0 });
+    expect(premioDeNivel(2)).toEqual({ puntosAtributo: 15, puntosCuerpo: 1, nivelRamaGratis: 1 });
   });
 
   it("303 de atributos al nivel 20: 4 de base (1 cada uno) y 299 repartidos", () => {

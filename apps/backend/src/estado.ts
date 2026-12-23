@@ -74,15 +74,15 @@ export interface EstadoPartida {
   combate: PanelCombate | null;
 }
 
-/** Normas 8.1: ¿le queda algo que pueda repartir (atributos, cuerpo, nivel de rama o mejora suelta)? */
+/** Normas 8.1: ¿le queda algo que pueda repartir (atributos, cuerpo o nivel de rama)? */
 export function tienePuntosSinRepartir(ficha: Pick<FichaParaEstado, 'pendientes' | 'datos'> | null): boolean {
   if (!ficha) return false;
   const p = objeto(ficha.pendientes);
   const lista = (v: unknown) => (Array.isArray(v) ? v : []);
   const ramas = lista(objeto(ficha.datos).arboles)
     .flatMap((a) => lista(objeto(a).ramas))
-    .map((r) => ({ nivel: numero(objeto(r).nivel), mejoras: lista(objeto(r).mejoras).length }));
-  return quedaPorRepartir({ atributo: numero(p.atributo), cuerpo: numero(p.cuerpo), ramaGratis: numero(p.ramaGratis), mejoraSuelta: numero(p.mejoraSuelta) }, ramas);
+    .map((r) => ({ nivel: numero(objeto(r).nivel) }));
+  return quedaPorRepartir({ atributo: numero(p.atributo), cuerpo: numero(p.cuerpo), ramaGratis: numero(p.ramaGratis) }, ramas);
 }
 
 function objeto(valor: unknown): Record<string, unknown> {

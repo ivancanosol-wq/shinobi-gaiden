@@ -57,7 +57,7 @@ export interface FichaParaApp {
   chakraMax: number;
   bingo: number;
   ryos: number;
-  pendientes: { atributos: number; cuerpo: number; nivelesRama: number; mejorasSueltas: number };
+  pendientes: { atributos: number; cuerpo: number; nivelesRama: number };
   origenes: { bloque: string; nombre: string; significado: string }[];
   virtudes: { nombre: string; valor: number }[];
   defectos: { nombre: string; valor: number }[];
@@ -329,7 +329,7 @@ export async function fichaParaApp(
     chakraMax: estado.barras!.chakraMax,
     bingo: ficha.bingo,
     ryos: ficha.ryos,
-    pendientes: { atributos: entero(pend.atributo), cuerpo: entero(pend.cuerpo), nivelesRama: entero(pend.ramaGratis), mejorasSueltas: entero(pend.mejoraSuelta) },
+    pendientes: { atributos: entero(pend.atributo), cuerpo: entero(pend.cuerpo), nivelesRama: entero(pend.ramaGratis) },
     origenes: lista(datos.origenes)
       .map((x) => obj(x))
       .map((x) => ({ bloque: cadena(x.bloque), nombre: cadena(x.nombre), significado: cadena(x.significado) }))

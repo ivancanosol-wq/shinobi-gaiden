@@ -32,7 +32,7 @@ describe('reparto al subir de nivel (app.md 6, normas 8.1)', () => {
   it('ofrece las ramas con sus mejoras de los documentos', async () => {
     const o = await opcionesReparto(ficha(), rutaDocs);
     expect(o.nivel).toBe(2);
-    expect(o.pendientes).toEqual({ atributos: 15, cuerpo: 1, nivelesRama: 1, mejorasSueltas: 0 });
+    expect(o.pendientes).toEqual({ atributos: 15, cuerpo: 1, nivelesRama: 1 });
     const tai = o.ramas.find((r) => r.arbol === 'Taijutsu')!;
     expect(tai.nombre).toBe('Golpe Rápido');
     expect(tai.mejoras.filter((m) => m.tomada).map((m) => m.indice)).toEqual([0, 3]);
@@ -54,7 +54,7 @@ describe('reparto al subir de nivel (app.md 6, normas 8.1)', () => {
     expect(problemas).toEqual([]);
     expect(cambios!.atributos).toEqual({ FUE: 13, DES: 4, CCK: 4, INT: 9 });
     expect(cambios!.cuerpo!.salud).toBe(11);
-    expect(cambios!.pendientes).toEqual({ atributo: 0, cuerpo: 0, ramaGratis: 0, mejoraSuelta: 0 });
+    expect(cambios!.pendientes).toEqual({ atributo: 0, cuerpo: 0, ramaGratis: 0 });
     // Vida: +2×10 FUE +2×5 INT +10 Salud = +40; Chakra: +10 +5 = +15.
     expect(cambios!.vidaActual).toBe(190);
     expect(cambios!.chakraActual).toBe(215);
@@ -84,16 +84,5 @@ describe('reparto al subir de nivel (app.md 6, normas 8.1)', () => {
     expect(arbol.ramas[0]!.nivel).toBe(3);
     expect(arbol.ramas[0]!.mejoras).toHaveLength(4);
     expect(arbol.especialidades).toEqual([libres[0], libres[2]]);
-  });
-
-  it('mejora suelta en la misma rama que sube de nivel (Ivan, 8-12-2026)', async () => {
-    const f = ficha();
-    f.pendientes = { ...(f.pendientes as object), mejoraSuelta: 1 };
-    const r = await aplicarReparto(f, { rama: { id: '1:1', mejoras: [1, 4], especialidad: await especialidadNara() }, mejoraSuelta: { id: '1:1', mejora: 2 } }, rutaDocs);
-    expect(r.problemas).toEqual([]);
-    const rama = (r.cambios!.datos!.arboles as { ramas: { nivel: number; mejoras: { indice: number }[] }[] }[])[1]!.ramas[0]!;
-    expect(rama.nivel).toBe(2);
-    expect(rama.mejoras.map((m) => m.indice)).toEqual([1, 4, 2]);
-    expect(r.cambios!.pendientes).toMatchObject({ ramaGratis: 0, mejoraSuelta: 0 });
   });
 });

@@ -459,8 +459,7 @@ export interface FichaPJ {
   bingo: number;
   ryos: number;
   /** Lo que queda por repartir en el chat de la Ficha (app.md 4). */
-  /** mejorasSueltas: 1 por nivel subido (Ivan, 8-12-2026). */
-  pendientes: { atributos: number; cuerpo: number; nivelesRama: number; mejorasSueltas?: number };
+  pendientes: { atributos: number; cuerpo: number; nivelesRama: number };
   origenes: OrigenPJ[];
   virtudes: RasgoPJ[];
   defectos: RasgoPJ[];
@@ -595,8 +594,6 @@ export interface RamaReparto {
   /** Al subirla de nivel: cuántas mejoras se eligen y entre qué especialidades se elige 1 (vacío si no toca). */
   mejorasAlSubir: number;
   especialidades: { nombre: string; descripcion: string }[];
-  /** Mejoras que aún caben (4 por rama, contando las sueltas). */
-  caben: number;
   motivoBloqueo: string | null;
 }
 
@@ -616,8 +613,6 @@ export interface PedidoReparto {
   atributos?: Partial<FichaPJ['atributos']>;
   cuerpo?: Partial<FichaPJ['cuerpo']>;
   rama?: { id: string; mejoras: number[]; especialidad?: string | null };
-  /** Mejora suelta en una rama que ya tiene (Ivan, 8-12-2026). */
-  mejoraSuelta?: { id: string; mejora: number };
 }
 
 /** POST /tienda/comprar `{ objeto, cantidad }`: compra directa validada por el motor. */

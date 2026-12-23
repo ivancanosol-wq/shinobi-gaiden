@@ -70,36 +70,12 @@ describe("reparto al subir de nivel (normas 6.2, 8.1 y 10)", () => {
     expect(p([2, 6])).toEqual(["Esa mejora no existe en la rama"]);
   });
 
-  it("mejora suelta: 1 por nivel en una rama que ya tiene (Ivan, 8-12-2026)", () => {
-    const p2 = { ...pend, mejoraSuelta: 1 };
-    const a: ArbolEstado = { ramas: [{ rama: 1, nivel: 1, mejoras: [0, 1] }], especialidades: [] };
-    const r = repartir(atr, cuerpo, p2, { mejoraSuelta: { arbol: a, rama: 1, mejora: 4, mejorasEnTabla: 6 } });
+  it("una rama no pasa de 4 mejoras: 2 en el nivel 2 y 2 en el nivel 3", () => {
+    const a: ArbolEstado = { ramas: [{ rama: 1, nivel: 2, mejoras: [3, 4] }], especialidades: ["Uno"] };
+    const r = repartir(atr, cuerpo, pend, { nivelRama: { arbol: a, pedido: { rama: 1, mejoras: [0, 5], mejorasEnTabla: 6, especialidad: "Dos", especialidadesEnRama: ESP } } });
     expect(r.problemas).toEqual([]);
-    expect(r.arbolMejora!.ramas[0]).toEqual({ rama: 1, nivel: 1, mejoras: [0, 1, 4] });
-    expect(r.pendientes.mejoraSuelta).toBe(0);
-    expect(repartir(atr, cuerpo, pend, { mejoraSuelta: { arbol: a, rama: 1, mejora: 4, mejorasEnTabla: 6 } }).problemas[0]).toMatch(/No tienes mejoras sueltas/);
-    expect(repartir(atr, cuerpo, p2, { mejoraSuelta: { arbol: a, rama: 1, mejora: 0, mejorasEnTabla: 6 } }).problemas).toEqual(["Ya tienes esa mejora"]);
-    expect(repartir(atr, cuerpo, p2, { mejoraSuelta: { arbol: a, rama: 3, mejora: 2, mejorasEnTabla: 6 } }).problemas[0]).toMatch(/ya tienes/);
-  });
-
-  it("una rama no pasa de 4 mejoras, contando las sueltas", () => {
-    const p2 = { ...pend, mejoraSuelta: 1 };
-    const sin: ArbolEstado = { ramas: [{ rama: 1, nivel: 1, mejoras: [] }], especialidades: [] };
-    const r = repartir(atr, cuerpo, p2, {
-      nivelRama: { arbol: sin, pedido: { rama: 1, mejoras: [3, 4], mejorasEnTabla: 6, especialidad: "Uno", especialidadesEnRama: ESP } },
-      mejoraSuelta: { arbol: sin, rama: 1, mejora: 5, mejorasEnTabla: 6 },
-    });
-    expect(r.problemas).toEqual([]);
-    expect(r.arbol!.ramas[0]).toEqual({ rama: 1, nivel: 2, mejoras: [3, 4, 5] });
-    expect(r.arbol!.especialidades).toEqual(["Uno"]);
-    // Con 3, al subir a nivel 3 solo cabe 1; con 4, ninguna suelta más.
-    const subir = (mejoras: number[]) =>
-      repartir(atr, cuerpo, p2, { nivelRama: { arbol: r.arbol!, pedido: { rama: 1, mejoras, mejorasEnTabla: 6, especialidad: "Dos", especialidadesEnRama: ESP } } });
-    expect(subir([0, 1]).problemas[0]).toMatch(/Elige 1 mejora/);
-    const llena = subir([0]);
-    expect(llena.problemas).toEqual([]);
-    expect(llena.arbol!.ramas[0]).toMatchObject({ nivel: 3, mejoras: [3, 4, 5, 0] });
-    expect(repartir(atr, cuerpo, p2, { mejoraSuelta: { arbol: llena.arbol!, rama: 1, mejora: 1, mejorasEnTabla: 6 } }).problemas[0]).toMatch(/ya tiene 4 mejoras/);
+    expect(r.arbol!.ramas[0]).toEqual({ rama: 1, nivel: 3, mejoras: [3, 4, 0, 5] });
+    expect(r.arbol!.especialidades).toEqual(["Uno", "Dos"]);
   });
 
   it("solo sirve para una rama que ya tiene y si quedan niveles gratis", () => {
@@ -120,10 +96,9 @@ describe("reparto al subir de nivel (normas 6.2, 8.1 y 10)", () => {
   });
 
   it("lo que ya no cabe en ninguna rama no impide jugar", () => {
-    const p = { atributo: 0, cuerpo: 0, ramaGratis: 1, mejoraSuelta: 1 };
-    expect(quedaPorRepartir(p, [{ nivel: 3, mejoras: 4 }])).toBe(false);
-    expect(quedaPorRepartir(p, [{ nivel: 3, mejoras: 4 }, { nivel: 1, mejoras: 0 }])).toBe(true);
-    expect(quedaPorRepartir({ ...p, ramaGratis: 0 }, [{ nivel: 3, mejoras: 3 }])).toBe(true);
-    expect(quedaPorRepartir({ ...p, atributo: 2 }, [{ nivel: 3, mejoras: 4 }])).toBe(true);
+    const p = { atributo: 0, cuerpo: 0, ramaGratis: 1 };
+    expect(quedaPorRepartir(p, [{ nivel: 3 }])).toBe(false);
+    expect(quedaPorRepartir(p, [{ nivel: 3 }, { nivel: 1 }])).toBe(true);
+    expect(quedaPorRepartir({ ...p, atributo: 2 }, [{ nivel: 3 }])).toBe(true);
   });
 });

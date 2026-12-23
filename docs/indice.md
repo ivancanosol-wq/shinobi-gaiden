@@ -291,7 +291,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 **Decisión del 21 de diciembre (Chi No Meiyaku / Kuroyuketsu):** por el motor (normas 20): drenaje y Vida por Sangrado; sello de sangre tras un turno de concentración, hasta curar el Sangrado.
 **Decisión del 21 de diciembre (Empuje):** contra algo sólido se para y hace de daño los metros que faltaban (normas 14).
 
-**Decisión del 23 de diciembre (niveles de rama):** nivel 1, solo el jutsu; niveles 2 y 3, 2 mejoras y 1 especialidad cada uno; sin tope por nivel del personaje; las fichas de `personajes-del-mundo.md` no cambian (normas 8.1, 10, 11 y 16). Sustituye lo que se dijo el 8 de diciembre sobre especialidades desbloqueadas.
+**Decisión del 23 de diciembre (niveles de rama):** nivel 1, solo el jutsu; niveles 2 y 3, 2 mejoras y 1 especialidad cada uno; sin tope por nivel del personaje; sin mejora suelta; las fichas de `personajes-del-mundo.md` no cambian (normas 8.1, 10, 11 y 16). Sustituye lo que se dijo el 8 de diciembre sobre especialidades desbloqueadas.
 
 **Decisión del 22 de diciembre (elemento principal):** el PJ empieza con el árbol del elemento que elige al crear la ficha (jutsu base y una rama a nivel 0); solo los de la afinidad del clan abren las técnicas elementales de la aldea; los demás dan solo su árbol; la afinidad «Todos» pasa a «Ninguno» (normas 10.2 y 12).
 

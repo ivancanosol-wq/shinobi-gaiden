@@ -116,7 +116,7 @@ export interface ResumenBorrador {
   /** Normas 6.1: atributos con la base de 1 ya puesta (los borradores viejos llegan con 0). */
   atributos: Atributos;
   /** Normas 8.1: puntos del nivel 1 que quedan para la Ficha (Ivan, 4-12-2026: se reparten al final, fuera de la creación). */
-  pendientes: { atributo: number; cuerpo: number; ramaGratis: number; mejoraSuelta?: number };
+  pendientes: { atributo: number; cuerpo: number; ramaGratis: number };
 }
 
 const str = { type: 'string' };

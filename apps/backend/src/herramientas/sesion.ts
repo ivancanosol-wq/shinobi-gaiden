@@ -1293,17 +1293,16 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ? recompensaAprendizaje(MISION_MOTOR[rangoFinal], resultado)
           : recompensaMision(MISION_MOTOR[rangoFinal], resultado);
 
-      // Normas 8.1: cada nivel que se sube da 15 puntos de atributo, 1 de cuerpo, 1 nivel de rama gratis y 1 mejora suelta.
+      // Normas 8.1: cada nivel que se sube da 15 puntos de atributo, 1 de cuerpo y 1 nivel de rama gratis.
       const nivelAntes = nivelPorExp(f.exp);
       const exp = f.exp + premio.exp;
       const nivelDespues = nivelPorExp(exp);
-      const pend = { atributo: 0, cuerpo: 0, ramaGratis: 0, mejoraSuelta: 0, ...((f.pendientes as Record<string, number>) ?? {}) };
+      const pend = { atributo: 0, cuerpo: 0, ramaGratis: 0, ...((f.pendientes as Record<string, number>) ?? {}) };
       for (let n = nivelAntes + 1; n <= nivelDespues; n++) {
         const p = premioDeNivel(n);
         pend.atributo += p.puntosAtributo;
         pend.cuerpo += p.puntosCuerpo;
         pend.ramaGratis += p.nivelRamaGratis;
-        pend.mejoraSuelta += p.mejoraSuelta;
       }
       let datos = { ...((f.datos as Record<string, unknown>) ?? {}) };
       // Normas 11: al aprobar, lo aprendido entra en la ficha (con las mejoras elegidas en el formulario).

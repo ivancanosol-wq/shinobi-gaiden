@@ -234,7 +234,7 @@ async function peticionFicha(ctx: ContextoTurno, previos: MensajeChat[], conteni
   const n = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
   const progreso = [
     estado.puntosSinRepartir
-      ? `Puntos sin repartir: ${n(p.atributo)} de atributos, ${n(p.cuerpo)} de cuerpo, ${n(p.ramaGratis)} niveles de rama gratis y ${n(p.mejoraSuelta)} mejoras sueltas (se reparten con «Repartir ahora»).`
+      ? `Puntos sin repartir: ${n(p.atributo)} de atributos, ${n(p.cuerpo)} de cuerpo y ${n(p.ramaGratis)} niveles de rama gratis (se reparten con «Repartir ahora»).`
       : 'No tiene puntos sin repartir.',
     estado.misionActiva ? 'Tiene una misión en curso.' : 'No tiene ninguna misión en curso.',
     estado.puedeAprender
