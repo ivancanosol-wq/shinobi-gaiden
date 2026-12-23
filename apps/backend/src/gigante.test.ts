@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { atacaComoGigante, atributosEnCombate, empezarCombate, registrarTecnica, resolverAtaque, usoDeTecnica, type Atr, type Participante } from '@shinobi/motor';
+import { atacaComoGigante, atributosEnCombate, empezarCombate, esOfensiva, registrarTecnica, resolverAtaque, usoDeTecnica, type Atr, type Participante } from '@shinobi/motor';
 import { describe, expect, it, vi } from 'vitest';
 
 import { conVariante, lanzada } from './herramientas/sesion.js';
@@ -52,10 +52,38 @@ describe('Estado Gigante con las técnicas de los docs (23-12-2026)', () => {
     const { c, s, r, lanza } = preparar();
     s.recursos = { Gordura: { valor: 10, max: 24 } };
     await lanza(s, 'AKIM201E');
-    const { l } = await lanza(s, 'AKIM002R');
+    const { l } = await lanza(s, 'AKIM002R', 'Nikudan Sensha');
     expect(l).toMatchObject({ nombre: 'Chō Harite', naturaleza: 'Taijutsu' });
     const x = resolverAtaque(c, 'Sala', 'Ren', 'ninguna');
     expect('motivo' in x ? x.motivo : x.daño).toBeGreaterThanOrEqual(80);
     expect(s.escudo).toBe(120);
+  });
+});
+
+describe('Nikudan Sensha: sus dos partes', () => {
+  it('al rodar pega con su número, y el Chō Nikudan Sensha suma la Velocidad', async () => {
+    const { c, s, r, lanza } = preparar();
+    await lanza(s, 'AKIM002R', 'Nikudan Sensha');
+    const x = resolverAtaque(c, 'Sala', 'Ren', 'ninguna');
+    expect('motivo' in x ? x.motivo : x.daño).toBe(80);
+    expect(r.vida).toBe(920);
+    s.especialidades = ['AKIM202E'];
+    const { l } = await lanza(s, 'AKIM002R', 'Nikudan Sensha');
+    expect(l.efectos.filter((e) => e.tipo === 'de Daño').reduce((n, e) => n + e.valor!, 0)).toBe(100);
+  });
+
+  it('en el Baika es Resistencia: no ataca y para un golpe', async () => {
+    const { c, s, r, lanza } = preparar();
+    s.especialidades = ['AKIM202E'];
+    registrarTecnica(r, { id: 'X001R', nombre: 'Golpe', naturaleza: 'Katon', nivel: 1, efectos: [{ valor: 100, tipo: 'de Daño' }] }, { combate: c });
+    const { l } = await lanza(s, 'AKIM002R', 'Baika');
+    expect(esOfensiva(l)).toBe(false);
+    const x = resolverAtaque(c, 'Ren', 'Sala', 'choque');
+    expect('motivo' in x ? x.motivo : x.daño).toBe(20);
+  });
+
+  it('sin decir la forma, pide cuál', async () => {
+    const { s, lanza } = preparar();
+    await expect(lanza(s, 'AKIM002R')).rejects.toThrow(/Nikudan Sensha, Baika/);
   });
 });
