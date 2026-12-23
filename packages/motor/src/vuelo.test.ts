@@ -41,13 +41,21 @@ describe("Volando", () => {
     expect(dos.aki.pos).toMatchObject({ x: 0, y: 3 });
   });
 
-  it("un empuje no lo estampa contra el muro", () => {
+  it("un empuje sí lo estampa contra el muro (Ivan, 23-12-2026)", () => {
     const { c, aki, ren } = combate();
     aki.pos = { x: 0, y: 3 };
     ren.pos = { x: 0, y: 1 };
     registrarTecnica(aki, tec("KUJA102E"), { porTurno: 35, combate: c });
-    expect(empujar(c, ren, aki, 8)).toMatchObject({ daño: 0 });
-    expect(aki.pos).toMatchObject({ x: 0, y: 11 });
+    expect(empujar(c, ren, aki, 8)!.daño).toBeGreaterThan(0);
+    expect(aki.pos!.y).toBeLessThan(5);
+  });
+
+  it("Suketo vuela; los insectos de los Aburame pasan por encima del muro", () => {
+    const { c, aki } = combate();
+    registrarTecnica(aki, tec("ABUR001R", [[10, "de Daño"], [20, "de Rango"]]), { combate: c });
+    expect(resolverAtaque(c, "Aki", "Ren", "ninguna")).toMatchObject({ daño: 10 });
+    registrarTecnica(aki, tec("SUNFUU", [], { nombre: "Hebi Nami (Suketo)" }), { combate: c, porTurno: 15 });
+    expect(enVuelo(aki)).toBe(true);
   });
 
   it("Keijūgan: solo el aliado, 2 turnos; Musoku Ryu vuela y Ryūseigun no", () => {

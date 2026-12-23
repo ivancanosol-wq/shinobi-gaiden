@@ -594,8 +594,8 @@ export function empujar(c: Combate, atq: Participante, obj: Participante, metros
   const uy = d ? (obj.pos.y - atq.pos.y) / d : 1;
   const desde = obj.pos;
   // Los obstáculos en los que ya estaba (un árbol al que se subió) no lo paran.
-  // A quien vuela, tampoco: pasa por encima (vuelo.ts).
-  const solidos = enVuelo(obj) ? [] : (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e) && alturaDe(e) > (desde.z ?? 0));
+  // A quien vuela, sí: el empuje lo estampa igual (Ivan, 23-12-2026).
+  const solidos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e) && alturaDe(e) > (desde.z ?? 0));
   const PASO = 0.1;
   let hecho = 0;
   let contra: ElementoMapa | undefined;

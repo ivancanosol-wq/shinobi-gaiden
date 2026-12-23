@@ -1,11 +1,11 @@
 /**
  * «Volando» (Ivan, 23-12-2026: «todo lo que vuele pasa por encima de obstáculos y cables», «podría
  * aplicar como un estado o efecto positivo»). Es un efecto que dan las técnicas que hablan de volar:
- * quien lo tiene va en línea recta por encima de los obstáculos, no toca hilos ni pisa trampas, y un
- * empuje no lo estampa contra ellos. Dura lo que se mantenga la técnica.
+ * quien lo tiene va en línea recta por encima de los obstáculos, no toca hilos ni pisa trampas; un
+ * empuje sí lo estampa contra ellos (Ivan). Dura lo que se mantenga la técnica.
  *
  * Las invocaciones que vuelan siempre (murciélagos y aves) y los seres alados lo llevan en `vuela`.
- * Los jutsus hechos de criaturas que vuelan (abejas, aves, murciélagos) también pasan por encima;
+ * Los jutsus hechos de criaturas que vuelan (abejas, insectos Aburame, aves, murciélagos) también pasan por encima;
  * los proyectiles corrientes, no: se paran en lo que haya en medio (decisión de Claude).
  */
 import type { EfectoCalculado } from "../pasivas.js";
@@ -26,7 +26,7 @@ export function velocidadEnVuelo(e: EfectoCalculado): number | null {
 }
 
 /** Técnicas que hacen volar sin decir «Velocidad en Vuelo» en su Efecto, y a cuántos llevan además del usuario. */
-const DE_VUELO: Record<string, { variante?: RegExp; nivel?: number; turnos?: number; pasajeros?: number; soloAliado?: true }> = {
+const DE_VUELO: Record<string, { variante?: RegExp; nombre?: RegExp; nivel?: number; turnos?: number; pasajeros?: number; soloAliado?: true }> = {
   HEIZ303E: {}, // Kiri Hishō
   JIKI202E: { pasajeros: Infinity }, // Sabaku Fuyū
   TOKA303E: { variante: /musoku/ }, // Musoku Ryu
@@ -35,6 +35,7 @@ const DE_VUELO: Record<string, { variante?: RegExp; nivel?: number; turnos?: num
   INMU303E: {}, // Kagemanto
   KUJA102E: {}, // Kujaku Myōhō, Yoku
   EMAK103E: { pasajeros: 1 }, // Kyodaina Taka
+  SUNFUU: { nombre: /\(suketo\)/ }, // Suketo, patinaje sobre el aire
   IWADOT: { nivel: 2, turnos: 2, pasajeros: 1, soloAliado: true }, // Keijūgan
 };
 
@@ -58,7 +59,7 @@ export function quitarVolando(p: Participante, origen: string): void {
 /** Al lanzar una técnica de vuelo: «Volando» a quien la usa y a quienes lleve (`aliados`). */
 export function echarAVolar(p: Participante, t: TecnicaLanzada, mantenida: boolean, aliados?: Participante[]): string[] {
   const r = DE_VUELO[t.id];
-  const vale = r ? (!r.variante || r.variante.test(normal(t.variante ?? ""))) && (r.nivel === undefined || r.nivel === t.nivel) : t.efectos.some((e) => velocidadEnVuelo(e) !== null);
+  const vale = r ? (!r.variante || r.variante.test(normal(t.variante ?? ""))) && (!r.nombre || r.nombre.test(normal(t.nombre))) && (r.nivel === undefined || r.nivel === t.nivel) : t.efectos.some((e) => velocidadEnVuelo(e) !== null);
   if (!vale || (!mantenida && !r?.turnos)) return [];
   const caben = t.id === "INAV003R" && !t.pasajero ? 0 : (r?.pasajeros ?? 0);
   const otros = [...new Set(aliados ?? [])].filter((q) => q !== p).slice(0, caben);
@@ -69,13 +70,13 @@ export function echarAVolar(p: Participante, t: TecnicaLanzada, mantenida: boole
   return van.length ? [`${van.map((q) => q.nombre).join(" y ")}: Volando${mantenida ? " mientras se mantenga" : r!.turnos === 1 ? " este turno" : ` ${r!.turnos} turnos`} (pasa por encima de obstáculos, hilos y trampas)`] : [];
 }
 
-/** Jutsus hechos de criaturas que vuelan: abejas, aves, murciélagos, bichos y serpientes de chakra. */
+/** Jutsus hechos de criaturas que vuelan: abejas, insectos de los Aburame (Ivan, 23-12-2026), aves, murciélagos, bichos y serpientes de chakra. */
 const VUELAN = new Set([
-  "KAMI101B", "KAMI101E", "KAMI103E", "KAMI303E", "AMAG201E", "NAGA201E", "EMAK001R", "EMAK101E", "EMAK102E",
+  "ABUR101B", "ABUR001R", "ABUR201E", "ABUR202E", "KAMI101B", "KAMI101E", "KAMI103E", "KAMI303E", "AMAG201E", "NAGA201E", "EMAK001R", "EMAK101E", "EMAK102E",
   "INMU102E", "INMU203E", "INAV001R", "SPMU301E",
 ]);
 
-export const vuelaSola = (t: Pick<TecnicaLanzada, "id" | "variante">): boolean => VUELAN.has(t.id) || (t.id === "KAMI001R" && /shippu/.test(normal(t.variante ?? "")));
+export const vuelaSola = (t: Pick<TecnicaLanzada, "id" | "variante" | "arrojadas">): boolean => VUELAN.has(t.id) || (t.id === "KAMI001R" && /shippu/.test(normal(t.variante ?? ""))) || (!!t.arrojadas?.length && t.arrojadas.every((a) => /^(enjambre|kikaichu)/.test(normal(a).trim())));
 
 /** El obstáculo que tapa esa técnica entre dos puntos; lo que vuela pasa por encima. */
-export const obstaculoPara = (c: Combate, t: Pick<TecnicaLanzada, "id" | "variante">, a: Punto, b: Punto): ElementoMapa | null => (vuelaSola(t) ? null : obstaculoEntre(c, a, b));
+export const obstaculoPara = (c: Combate, t: Pick<TecnicaLanzada, "id" | "variante" | "arrojadas">, a: Punto, b: Punto): ElementoMapa | null => (vuelaSola(t) ? null : obstaculoEntre(c, a, b));
