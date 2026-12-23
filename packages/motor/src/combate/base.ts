@@ -33,6 +33,8 @@ export interface ArmaClavada {
   golpe?: TecnicaLanzada;
   /** A los pies de quien recibió el golpe. */
   aLosPies?: true;
+  /** De un rival: si el PJ ha visto su hilo. Sin verlo, ni él ni su sombra salen en el mapa. */
+  hiloVisto?: boolean;
   /** Kunai Granada que ya ha soltado las hojas. */
   sinHojas?: true;
   nombre: string;
@@ -100,6 +102,8 @@ export interface TecnicaLanzada {
   arma?: ModoArma;
   /** Las que arroja, por su nombre y con lo que lleven atado, una por unidad: donde acaben quedan clavadas (trayectoria.ts). */
   arrojadas?: string[];
+  /** De un rival: si el PJ ha visto el hilo que lleva atado (herramientas.ts, descubrirHilo). */
+  hiloVisto?: boolean;
   /** Alguna lleva hilo metálico: +1 nivel para esquivarla (herramientas.ts). */
   hilo?: true;
   /** Lleva una bomba de humo que aún no ha estallado. */

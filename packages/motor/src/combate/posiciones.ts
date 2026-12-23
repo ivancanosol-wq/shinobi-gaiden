@@ -388,7 +388,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     ...(c.mapa.derribados?.length ? [`Destruido: ${c.mapa.derribados.join(", ")}.`] : []),
     ...(terreno.length ? [`Terreno${breve && c.mapa.lugar ? " añadido" : ""}: ${terreno.join("; ")}.`] : []),
     ...(sombras.length ? [`Sombras del sol (${c.mapa.sol}): ${sombras.join("; ")}.`] : []),
-    ...(c.clavadas?.length ? [`Armas clavadas o en el suelo (herramienta: detonar, tirar_hilo o recoger, con su número): ${c.clavadas.map((k) => `n.º ${k.id} ${describirClavada(k)}`).join("; ")}.`] : []),
+    ...(c.clavadas?.length ? [`Armas clavadas o en el suelo (herramienta: detonar, tirar_hilo o recoger, con su número): ${c.clavadas.map((k) => `n.º ${k.id} ${describirClavada(k)}${k.hiloVisto === false ? " (con un hilo que el PJ no ha visto: no lo cuentes)" : ""}`).join("; ")}.`] : []),
     ...(c.zonas ?? []).filter((z) => z.sitios?.length).map((z) => `En llamas (${z.tecnica}, ${z.turnos} turno${z.turnos > 1 ? "s" : ""} más): ${z.sitios!.map((s) => `${s.radio} m alrededor de (${redondo(s.x)}, ${redondo(s.y)})`).join("; ")}.`),
     ...(c.nubes ?? []).filter((n) => n.centro).map((n) => `${n.tecnica}: ${n.tipo === "humo" ? "humo" : "niebla"} en ${n.radio} m alrededor de (${n.centro!.x}, ${n.centro!.y})${n.turnos === null ? "" : `, ${n.turnos} turno${n.turnos > 1 ? "s" : ""} más`}.`),
     ...(trampas.length ? [`Trampas (solo tú las ves todas): ${trampas.join("; ")}.`] : []),

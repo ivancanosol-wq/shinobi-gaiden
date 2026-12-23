@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buscarParticipante, empezarCombate, prepararEscenario } from "./combate.js";
+import { buscarParticipante, descubrirHilo, empezarCombate, prepararEscenario, type TecnicaLanzada } from "./combate.js";
 import { panelCombate } from "./turnos.js";
 
 // Ivan, 23-12-2026: «veneno en los estados»: cada uno lleva los suyos en su ficha del mapa.
@@ -48,15 +48,34 @@ describe("Las armas y sus hilos en el mapa", () => {
   };
   const clavada = (id: number, de: string) => ({ id, desde: 1, nombre: "Kunai con Sello explosivo con Hilo metálico", de, x: 2, y: 2 });
 
-  it("el hilo de un arma clavada sale si es tuya; el de un rival, ni en su sombra (tiene su Sigilo)", () => {
+  it("el hilo de un arma clavada sale si es tuya; el de un rival, ni en su sombra hasta que se descubre", () => {
     const c = campo();
     const sinArmas = panelCombate(c).mapa!.sombras.length;
     c.clavadas = [clavada(1, "Ren")];
     expect(panelCombate(c).mapa!.clavadas).toEqual([{ id: 1, nombre: "Kunai con Sello explosivo", x: 2, y: 2 }]);
     expect(panelCombate(c).mapa!.sombras).toHaveLength(sinArmas);
+    c.clavadas = [{ ...clavada(1, "Ren"), hiloVisto: true }];
+    expect(panelCombate(c).mapa!.clavadas![0]).toMatchObject({ hilo: { x: 0, y: 5 } });
+    expect(panelCombate(c).mapa!.sombras).toHaveLength(sinArmas + 1);
     c.clavadas = [clavada(2, "Kaito")];
     expect(panelCombate(c).mapa!.clavadas![0]).toMatchObject({ nombre: "Kunai con Sello explosivo con Hilo metálico", hilo: { x: 0, y: 0 } });
     expect(panelCombate(c).mapa!.sombras).toHaveLength(sinArmas + 1);
+  });
+
+  it("el hilo de un rival se descubre al lanzar, por Sigilo", () => {
+    const c = campo();
+    const [kaito, ren] = [buscarParticipante(c, "Kaito")!, buscarParticipante(c, "Ren")!];
+    const t = () => ({ id: "BUKI001R", nombre: "Ataque Arrojadizo", nivel: 1, naturaleza: "Bukijutsu", efectos: [], arrojadas: ["Kunai con Hilo metálico"] }) as unknown as TecnicaLanzada;
+    const dados = (...v: number[]) => () => (v.shift()! - 0.5) / 20;
+    const ve = t();
+    expect(descubrirHilo(c, ren, ve, dados(2, 18))[0]).toMatch(/Kaito ve el hilo/);
+    expect(ve.hiloVisto).toBe(true);
+    const noVe = t();
+    expect(descubrirHilo(c, ren, noVe, dados(18, 2))[0]).toMatch(/no lo cuentes/);
+    expect(noVe.hiloVisto).toBe(false);
+    // El tuyo no se tira, ni un arma sin hilo.
+    expect(descubrirHilo(c, kaito, t())).toEqual([]);
+    expect(descubrirHilo(c, ren, { ...t(), arrojadas: ["Kunai"] })).toEqual([]);
   });
 
   it("cada trampa dice lo que lleva, para dibujarla", () => {

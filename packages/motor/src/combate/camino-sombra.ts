@@ -23,6 +23,8 @@ export interface SombraHilo extends SombraSol {
   trampa?: number;
   /** De quién es el arma clavada, si el hilo es de una. */
   dueño?: string;
+  /** El hilo de un rival que el PJ ha descubierto. */
+  visto?: boolean;
 }
 
 /** Dónde está la mano que sujeta el hilo de un arma clavada; null si no lleva hilo o ya no llega. */
@@ -43,7 +45,7 @@ export function sombrasDeHilos(c: Combate): SombraHilo[] {
   const deArmas = (c.clavadas ?? []).flatMap((k) => {
     const mano = manoDelHilo(c, k);
     if (!mano || enCueva(c, mano) || enCueva(c, k)) return [];
-    return [{ de: `hilo de ${k.nombre} de ${k.de}`, desde: caida(mano, ALTURA_MANO), hasta: { x: k.x, y: k.y }, ancho: ANCHO_HILO, dueño: k.de }];
+    return [{ de: `hilo de ${k.nombre} de ${k.de}`, desde: caida(mano, ALTURA_MANO), hasta: { x: k.x, y: k.y }, ancho: ANCHO_HILO, dueño: k.de, visto: !!k.hiloVisto }];
   });
   return [...deTrampas, ...deArmas];
 }

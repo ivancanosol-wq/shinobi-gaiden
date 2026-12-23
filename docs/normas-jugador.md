@@ -754,7 +754,7 @@ Puedes aprender todas sus técnicas que quieras.
 
 - **Herramientas en tus armas:** atar un hilo metálico, un sello explosivo o una bomba de humo a un arma te cuesta 1 acción más al lanzarla. No te cuesta nada si la dejaste atada antes o tienes Kōgu No Ketsugō. Unir un sello y un hilo a la misma arma te lleva el turno completo; con Shunkan Riyō, 1 acción, pero gastas dos de cada uno.
   - **Preparadas de antes:** con Kōgu No Ketsugō, al empezar el combate te preguntamos qué armas llevabas ya con herramientas atadas. Elige todas las que quieras de tu inventario: no gastas acciones.
-  - **Hilo metálico:** tu arma cuesta 1 nivel más de esquivar. Si se queda clavada, con 1 acción tiras del hilo y vuelve a tu mano en línea recta, golpeando a quien esté en medio. Mide [MDESx5] metros.
+  - **Hilo metálico:** tu arma cuesta 1 nivel más de esquivar. Si se queda clavada, con 1 acción tiras del hilo y vuelve a tu mano en línea recta, golpeando a quien esté en medio. Mide [MDESx5] metros. El de un rival solo sale en el mapa si lo descubres por Sigilo.
   - **Sello explosivo:** eliges si estalla al llegar o si el arma se queda clavada. Clavada, la detonas con 1 acción desde el turno siguiente. La explosión alcanza a todos los que estén en su Radio, también a ti y a tus aliados.
   - **Kunai Granada:** clavada y con hilo, le haces soltar las hojas una vez, con 1 acción; con un sello, la explosión es mayor.
   - **Bomba de humo:** dentro de su Radio, durante 2 turnos, es como la niebla: Reducción de Visión 10 a quien no vea a través. Quien se oculta dentro suma su [MINTx1] al Sigilo. Quien tenga menos Destreza que quien la lanza no puede moverse ni esquivar durante 2 segundos.
