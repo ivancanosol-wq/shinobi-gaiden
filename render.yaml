@@ -26,3 +26,11 @@ services:
       # Ajustes. Si se quiere la misma, se cambia a mano en Render.
       - key: CLAVE_CIFRADO
         generateValue: true
+      # Clave de Anthropic del servidor (Ivan, 23-12-2026: paga él y recarga el saldo de cada
+      # jugador). Mejor de una cuenta de servicio, limitada a un espacio de trabajo. Sin ella,
+      # cada jugador tiene que poner su propia clave.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Quién puede recargar saldo en Ajustes: ids de jugador (el sub de Neon Auth), con comas.
+      - key: ADMINISTRADORES
+        sync: false

@@ -237,6 +237,9 @@ model Jugador {
   claveFinal    String?
   /// Gasto acumulado en millonésimas de dólar, según los tokens usados.
   gastoMicro    BigInt   @default(0)
+  /// Saldo para jugar con la clave del servidor, en millonésimas de dólar (Ivan, 23-12-2026:
+  /// paga él la API y lo recarga a mano tras cobrar). Baja con cada gasto sin clave propia.
+  saldoMicro    BigInt   @default(0)
   /// Recompensa off-rol: ha llevado alguna vez un PJ a nivel 10. Desbloquea
   /// elegir el tema de la app. Va por cuenta y se conserva aunque el PJ muera.
   temaLibre     Boolean  @default(false)

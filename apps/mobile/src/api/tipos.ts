@@ -202,6 +202,24 @@ export interface InfoClave {
   claveFinal: string | null;
   /** Estimación según los tokens usados. */
   gastoDolares: number;
+  /** Saldo para jugar con la clave del servidor (null si usa la suya o no tiene tope). */
+  saldoDolares: number | null;
+  /** El servidor tiene clave propia: se puede jugar con saldo sin sacarse una. */
+  hayClaveServidor: boolean;
+  /** Código corto para pedir que te recarguen el saldo. */
+  codigo: string;
+  /** Puede recargar el saldo de los demás. */
+  administrador: boolean;
+}
+
+/** Un jugador en la lista de recargas (solo administradores). */
+export interface JugadorAdmin {
+  codigo: string;
+  nombrePJ: string | null;
+  clavePropia: boolean;
+  sinTope: boolean;
+  saldoDolares: number;
+  gastoDolares: number;
 }
 
 export interface RespuestaChat {

@@ -23,14 +23,17 @@ export const config = {
   jwksUrl: () => obligatoria('NEON_AUTH_JWKS_URL'),
   claveMaestra: () => obligatoria('CLAVE_CIFRADO'),
   /**
-   * La clave de Anthropic del servidor solo la usan los jugadores de pruebas
-   * cuyo id esté en CLAVE_SERVIDOR_PARA (separados por comas). El resto pone la suya.
+   * La clave de Anthropic del servidor (ANTHROPIC_API_KEY; Ivan, 23-12-2026: paga él y cobra
+   * aparte). La usa quien no tiene clave propia mientras le quede saldo, y sin tope los ids
+   * de CLAVE_SERVIDOR_PARA (separados por comas). Sin ella, cada jugador pone la suya.
    */
   claveServidor: () => {
     const jugadores = (process.env.CLAVE_SERVIDOR_PARA ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     const clave = process.env.ANTHROPIC_API_KEY;
-    return clave && jugadores.length ? { clave, jugadores } : undefined;
+    return clave ? { clave, jugadores } : undefined;
   },
+  /** Quién puede recargar el saldo de los jugadores (ids separados por comas). */
+  administradores: () => (process.env.ADMINISTRADORES ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   /** Carpeta docs/ del monorepo (normas-jugador.md y técnicas). */
   rutaDocs: path.resolve(raiz, '..', '..', 'docs'),
 };

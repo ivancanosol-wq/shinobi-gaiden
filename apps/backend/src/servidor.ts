@@ -49,8 +49,10 @@ export interface Dependencias {
   comprobarClave: (apiKey: string) => Promise<'ok' | 'no_valida' | 'error'>;
   /** CLAVE_CIFRADO del .env. */
   claveMaestra: string;
-  /** La clave del servidor, solo para los jugadores de pruebas (CLAVE_SERVIDOR_PARA). */
+  /** La clave del servidor: con saldo, o sin tope para los de CLAVE_SERVIDOR_PARA. */
   claveServidor?: { clave: string; jugadores: string[] };
+  /** Ids que pueden recargar saldo (ADMINISTRADORES). */
+  administradores?: string[];
   rutaDocs: string;
   registros?: boolean;
   /** Cuánto espera el servidor al narrador antes de contestar «pendiente» (turnos.ts). */
@@ -86,13 +88,32 @@ export class ErrorConMotivo extends Error {
 export function construirServidor(deps: Dependencias) {
   const app = Fastify({ logger: deps.registros ?? false });
 
-  /** La clave con la que se llama a Claude por este jugador, o null si no tiene. */
+  /**
+   * La clave con la que se llama a Claude por este jugador, o null si no tiene: la suya;
+   * si no, la del servidor sin tope (CLAVE_SERVIDOR_PARA) o mientras le quede saldo.
+   */
   async function claveDe(jugadorId: string): Promise<string | null> {
     const j = await deps.datos.jugador(jugadorId);
     if (j?.claveCifrada) return descifrar(j.claveCifrada, deps.claveMaestra);
-    if (deps.claveServidor?.jugadores.includes(jugadorId)) return deps.claveServidor.clave;
+    if (!deps.claveServidor) return null;
+    if (deps.claveServidor.jugadores.includes(jugadorId)) return deps.claveServidor.clave;
+    if ((j?.saldoMicro ?? 0) > 0) return deps.claveServidor.clave;
     return null;
   }
+
+  /** Por qué no puede jugar: sin clave propia, o sin saldo si hay clave del servidor. */
+  function sinClave(): ErrorConMotivo {
+    return new ErrorConMotivo(
+      402,
+      deps.claveServidor
+        ? 'Te has quedado sin saldo para jugar. Pide que te lo recarguen, o pon tu propia clave de Anthropic en Ajustes.'
+        : 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.',
+    );
+  }
+
+  const esAdministrador = (jugadorId: string) => Boolean(deps.administradores?.includes(jugadorId));
+  /** Código corto para que un amigo le diga a Ivan a quién recargar. */
+  const codigoDe = (jugadorId: string) => jugadorId.replace(/-/g, '').slice(0, 8).toUpperCase();
 
   async function estadoDe(jugadorId: string) {
     const [partida, clave, jugador] = await Promise.all([
@@ -113,10 +134,16 @@ export function construirServidor(deps: Dependencias) {
   async function infoClave(jugadorId: string) {
     const j = await deps.datos.jugador(jugadorId);
     const propia = Boolean(j?.claveCifrada);
+    const sinTope = Boolean(deps.claveServidor?.jugadores.includes(jugadorId));
+    const conSaldo = Boolean(deps.claveServidor) && !propia && !sinTope;
     return {
-      tieneClave: propia || Boolean(deps.claveServidor?.jugadores.includes(jugadorId)),
+      tieneClave: propia || sinTope || (conSaldo && (j?.saldoMicro ?? 0) > 0),
       claveFinal: propia ? j!.claveFinal : null,
       gastoDolares: (j?.gastoMicro ?? 0) / 1e6,
+      saldoDolares: conSaldo ? (j?.saldoMicro ?? 0) / 1e6 : null,
+      hayClaveServidor: Boolean(deps.claveServidor),
+      codigo: codigoDe(jugadorId),
+      administrador: esAdministrador(jugadorId),
     };
   }
 
@@ -234,7 +261,37 @@ export function construirServidor(deps: Dependencias) {
     });
 
     // La app es gratis: cada jugador usa su propia clave de Anthropic.
-    privado.get('/jugador/clave', async (req) => infoClave(req.jugadorId));
+    privado.get('/jugador/clave', async (req) => {
+      // La fila tiene que existir para que se le pueda recargar saldo por su código.
+      await deps.datos.asegurarJugador(req.jugadorId);
+      return infoClave(req.jugadorId);
+    });
+
+    /** Saldo por jugador (Ivan, 23-12-2026): la lista y la recarga, solo para ADMINISTRADORES. */
+    privado.get('/admin/jugadores', async (req) => {
+      if (!esAdministrador(req.jugadorId)) throw new ErrorConMotivo(403, 'Solo para administradores.');
+      return (await deps.datos.listaJugadores()).map((j) => ({
+        codigo: codigoDe(j.id),
+        nombrePJ: j.nombrePJ,
+        clavePropia: j.clavePropia,
+        sinTope: Boolean(deps.claveServidor?.jugadores.includes(j.id)),
+        saldoDolares: j.saldoMicro / 1e6,
+        gastoDolares: j.gastoMicro / 1e6,
+      }));
+    });
+
+    privado.post<{ Body: { codigo?: unknown; dolares?: unknown } | undefined }>('/admin/saldo', async (req) => {
+      if (!esAdministrador(req.jugadorId)) throw new ErrorConMotivo(403, 'Solo para administradores.');
+      const codigo = typeof req.body?.codigo === 'string' ? req.body.codigo.trim().toUpperCase() : '';
+      const dolares = typeof req.body?.dolares === 'number' ? req.body.dolares : NaN;
+      if (!Number.isFinite(dolares) || dolares === 0 || Math.abs(dolares) > 200) {
+        throw new ErrorConMotivo(400, 'La recarga va en dólares, distinta de 0 y como mucho 200 (en negativo, para quitar).');
+      }
+      const jugadores = (await deps.datos.listaJugadores()).filter((j) => codigoDe(j.id) === codigo);
+      if (jugadores.length !== 1) throw new ErrorConMotivo(404, `No hay ningún jugador con el código ${codigo || '(vacío)'}.`);
+      const saldo = await deps.datos.recargarSaldo(jugadores[0]!.id, Math.round(dolares * 1e6));
+      return { codigo, nombrePJ: jugadores[0]!.nombrePJ, saldoDolares: saldo / 1e6 };
+    });
 
     privado.put<{ Body: { clave?: unknown } | undefined }>('/jugador/clave', async (req) => {
       const clave = typeof req.body?.clave === 'string' ? req.body.clave.trim() : '';
@@ -293,9 +350,7 @@ export function construirServidor(deps: Dependencias) {
           throw new ErrorConMotivo(503, 'Este chat todavía no está conectado');
         }
         const apiKey = await claveDe(req.jugadorId);
-        if (!apiKey) {
-          throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
-        }
+        if (!apiKey) throw sinClave();
         const partida = await deps.datos.partidaDe(req.jugadorId);
         if (['SESION', 'APRENDIZAJE'].includes(modo)) comprobarRepartido(partida);
         const ctx: ContextoTurno = {
@@ -323,7 +378,7 @@ export function construirServidor(deps: Dependencias) {
       const partida = await deps.datos.partidaDe(req.jugadorId);
       comprobarRepartido(partida);
       const apiKey = await claveDe(req.jugadorId);
-      if (!apiKey) throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
+      if (!apiKey) throw sinClave();
       const ctx: ContextoTurno = {
         datos: deps.datos,
         narrador: deps.narradorPara(apiKey),
@@ -379,7 +434,7 @@ export function construirServidor(deps: Dependencias) {
 
     privado.post<{ Body: { id?: unknown } | undefined }>('/chat/APRENDIZAJE/iniciar', async (req, reply) => {
       const apiKey = await claveDe(req.jugadorId);
-      if (!apiKey) throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
+      if (!apiKey) throw sinClave();
       const partida = await deps.datos.partidaDe(req.jugadorId);
       const ctx: ContextoTurno = {
         datos: deps.datos,
@@ -426,7 +481,7 @@ export function construirServidor(deps: Dependencias) {
     /** Final de la creación sin chat: Claude escribe el perfil y el retrato y se guarda la ficha. */
     privado.post<{ Body: { borrador?: Borrador; datos?: DatosFormulario } | undefined }>('/creacion/terminar', async (req) => {
       const apiKey = await claveDe(req.jugadorId);
-      if (!apiKey) throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
+      if (!apiKey) throw sinClave();
       const { borrador, datos } = req.body ?? {};
       if (!borrador || !datos) throw new ErrorConMotivo(400, 'Faltan los datos de la creación');
       try {
@@ -583,7 +638,7 @@ export function construirServidor(deps: Dependencias) {
       const { c, ficha } = await combateDelJugador(req.jugadorId);
       if (!ficha) throw new ErrorConMotivo(409, 'No estás en combate.');
       const apiKey = await claveDe(req.jugadorId);
-      if (!apiKey) throw new ErrorConMotivo(402, 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.');
+      if (!apiKey) throw sinClave();
       try {
         const r = await leerTurno(deps.redactorPara(apiKey), texto, await opcionesDeTurno(ficha, c, deps.rutaDocs), panelCombate(c));
         await deps.datos.sumarGasto(req.jugadorId, gastoMicro(r.modelo, r.uso));

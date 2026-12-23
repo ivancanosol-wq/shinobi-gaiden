@@ -19,6 +19,7 @@ const app = construirServidor({
   comprobarClave,
   claveMaestra: config.claveMaestra(),
   claveServidor: config.claveServidor(),
+  administradores: config.administradores(),
   rutaDocs: config.rutaDocs,
   registros: true,
 });

@@ -205,7 +205,15 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
   };
 }
 
-const info = (): InfoClave => ({ tieneClave: !!s.clave, claveFinal: s.clave ? s.clave.slice(-4) : null, gastoDolares: s.gasto });
+const info = (): InfoClave => ({
+  tieneClave: !!s.clave,
+  claveFinal: s.clave ? s.clave.slice(-4) : null,
+  gastoDolares: s.gasto,
+  saldoDolares: null,
+  hayClaveServidor: false,
+  codigo: 'DEMO0000',
+  administrador: false,
+});
 
 type ArbolDemo = { nombre: string; ramas: { rama: number; nivel: number; mejoras: number[] }[]; especialidades: string[]; regaladas?: number };
 
