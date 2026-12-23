@@ -6,7 +6,8 @@
  * - Bakuonpa (SUZU101E): empuja hasta sacar de los 15 m y deja menos Resistencia.
  * - Suto Rakki y Houshoku Bakemono (IZUN301E): evade sola la siguiente ofensiva; devora un ninjutsu.
  * - Koya Kahi (NAGA203E): quita Veneno, Quemadura y Sangrado.
- * - Tenrou (TENR102E): el sello daña cada vez que la víctima gasta Chakra.
+ * - Tenrou (TENR102E): el sello daña cada vez que la víctima gasta Chakra. Tenrou Tensei: da la vida
+ *   por alguien caído, que se levanta con la mitad de su Vida y el Chakra que le quedaba al usuario.
  * - Butou-Ka (SHII002R): a un solo aliado. Sousai No Ne (SHII203E): anula los genjutsus del campo.
  *
  * Decisiones de Claude: la Resistencia del Rakanken resta a cada golpe, como la de los materiales de
@@ -184,6 +185,40 @@ export function avisoDeTenrou(p: Participante): string[] {
   const daño = p.selloTenrou;
   delete p.selloTenrou;
   return daño ? [`El sello de Tenrou quema a ${p.nombre} por usar Chakra: ${daño} de Daño (${p.vida} / ${p.vidaMax} PV)`] : [];
+}
+
+/** Lo que cuesta Tenrou Tensei: sin más Chakra que ese no queda nada que dar. */
+export const COSTE_TENSEI = 85;
+const esTensei = (id: string, variante?: string) => esForma({ id, ...(variante ? { variante } : {}) }, TENROU, "Tensei");
+/** «Con todo el chakra restante del usuario y la mitad de su Salud»; ese Chakra, sin pasar del máximo de quien vuelve. */
+export const vidaTrasTensei = (restante: number, o: { vidaMax: number; chakraMax: number }) => ({ vida: Math.max(1, Math.floor(o.vidaMax / 2)), chakra: Math.min(o.chakraMax, restante) });
+
+/** «Alguien caído o muerto hace poco», tocándolo; el primero de `aliados`. */
+export function motivoTensei(p: Participante, id: string, variante?: string, aliados?: Participante[]): string | null {
+  if (!esTensei(id, variante)) return null;
+  const o = aliados?.[0];
+  if (!o) return "Di en «aliados» a quién resucita Tenrou Tensei.";
+  if (o === p || o.invocador) return "Tenrou Tensei resucita a otra persona.";
+  if (o.escapado || !estaInconsciente(o)) return `${o.nombre} no está caído ni muerto: Tenrou Tensei no sirve con él.`;
+  if (p.chakra <= COSTE_TENSEI) return `A ${p.nombre} no le quedaría Chakra que dar: tiene ${p.chakra} y Tenrou Tensei cuesta ${COSTE_TENSEI}.`;
+  const d = p.pos && o.pos ? distanciaPlana(p.pos, o.pos) : 0;
+  return d > 2.05 ? `${o.nombre} está a ${Math.round(d * 10) / 10} m: ${p.nombre} tiene que tocarlo (2 m).` : null;
+}
+/** Quien la usa muere y el caído se levanta, limpio de lo que lo tumbó. Ya se ha cobrado su Chakra. */
+export function resucitarConTensei(p: Participante, t: TecnicaLanzada, aliados?: Participante[]): string[] {
+  const o = aliados?.[0];
+  if (!o || !esTensei(t.id, t.variante)) return [];
+  for (const e of [...o.efectos]) quitarEfecto(o, e);
+  o.efectos = [];
+  o.atrapado = 0;
+  for (const k of Object.keys(o.cuerpoActual) as (keyof typeof o.cuerpoActual)[]) if (o.cuerpoActual[k] <= 0) o.cuerpoActual[k] = o.cuerpo[k];
+  Object.assign(o, vidaTrasTensei(p.chakra, o));
+  delete o.muerto;
+  for (const m of [...p.mantenidas]) desactivarMantenida(p, m.id);
+  p.vida = 0;
+  p.chakra = 0;
+  p.muerto = true;
+  return [`${p.nombre} da su vida por ${o.nombre}: ${o.nombre} vuelve con ${o.vida} / ${o.vidaMax} PV y ${o.chakra} / ${o.chakraMax} de Chakra, sin heridas ni efectos, y ${p.nombre} muere`];
 }
 
 // ---- Niji Shutsugen ----

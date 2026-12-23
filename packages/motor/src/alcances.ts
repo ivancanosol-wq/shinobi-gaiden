@@ -272,6 +272,7 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   KUJA203E: { radio: 10, usuario: true },
   HYOT103E: { radio: 5 },
   HYOT301E: { variantes: { Kokuryuu: { rango: 30 }, Soryuu: { radio: 12.5 } } },
+  TENR102E: { variantes: { Tenrou: { cuerpo: true } } },
   TENB103E: { rango: 8 },
   TENB002R: { rango: 10 },
   TENB303E: { rango: 40, linea: 10 },

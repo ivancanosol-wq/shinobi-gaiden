@@ -54,6 +54,11 @@ import {
   extraPorUso,
   motivoAbura,
   motivoNieve,
+  COSTE_TENSEI,
+  motivoTensei,
+  vidaTrasTensei,
+  calcularVida,
+  calcularChakra,
   KIOKU,
   creaSeres,
   motivoNiji,
@@ -249,7 +254,7 @@ export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: Tecnic
 }
 
 const DESCRIPCION_ALIADOS =
-  'Solo técnicas que dan Daño o mejoras a otros («de Daño de Aliados», «Velocidad y Destreza de Aliados», «en las próximas 3 Ofensivas», la jalea «Daño Cuerpo a Cuerpo»): a quién llega (nombres del combate, él incluido si le toca). Si no lo pasas, a todo su bando, con sus invocaciones (la jalea, solo a él). Hyaku-Biki No Doku Kumo: quienes llevan lo que toca (armas, garras, su invocación; si no, las suyas), con `cantidad` = armas cubiertas.';
+  'Solo técnicas que dan Daño o mejoras a otros («de Daño de Aliados», «Velocidad y Destreza de Aliados», «en las próximas 3 Ofensivas», la jalea «Daño Cuerpo a Cuerpo»): a quién llega (nombres del combate, él incluido si le toca). Si no lo pasas, a todo su bando, con sus invocaciones (la jalea, solo a él). Hyaku-Biki No Doku Kumo: quienes llevan lo que toca (armas, garras, su invocación; si no, las suyas), con `cantidad` = armas cubiertas. Tenrou Tensei (TENR102E): a quién resucita, también justo después del combate.';
 
 /** «cantidad» de una técnica (1 si no la dice). */
 const cantidadDe = (v: unknown) => (typeof v === 'number' && v >= 1 ? Math.floor(v) : 1);
@@ -1104,7 +1109,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados));
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
         if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
@@ -1175,7 +1180,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         espP = [...conCampoP.notas, ...espP];
         despuesDeDeclarar(ctx, combate, p, reaccionDe(d));
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
+        if (p.muerto) await marcarMuerto(ctx, p.nombre);
         await guardarCombate(ctx, combate);
+      } else if (!combate && t.tecnica.id === 'TENR102E' && normalizar(t.variante ?? '') === 'tensei') {
+        espP = [await tenseiSinCombate(ctx, guardado?.nombre ?? npc, numerosDe(guardado?.ficha.combate) ?? numerosDe(d.numeros), d.aliados)];
       } else if (!combate) await recordarCuracion(ctx, guardado?.nombre ?? npc, uso.efectos);
       return {
         ...(cierreP ? { turnoCerrado: cierreP } : {}),
@@ -1701,6 +1709,61 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
  * Fuera de combate, la última técnica con curación que se ha lanzado (del PJ o
  * de un NPC) queda lista para aplicar_curacion sobre el PJ (normas 13.10).
  */
+async function marcarMuerto(ctx: ContextoHerramientas, nombre: string, vivo = false): Promise<void> {
+  const n = ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === nombre.toLowerCase());
+  if (!n || (vivo && n.estado !== 'MUERTO')) return;
+  n.estado = vivo ? 'VIVO' : 'MUERTO';
+  await ctx.sesion.actualizarNpc(n.id, { estado: n.estado });
+}
+
+/**
+ * Tenrou Tensei con el combate ya terminado (Ivan, 23-12-2026: «la resurrección no es narrada»):
+ * mismos números que en combate, con la Vida y el Chakra con que quedó cada uno.
+ */
+async function tenseiSinCombate(ctx: ContextoHerramientas, npc: string, suyos: ReturnType<typeof numerosDe>, aliados: unknown): Promise<string> {
+  const m = ctx.estado.mision;
+  const f = ctx.partida.ficha;
+  if (!m || !f) throw new ErrorHerramienta('Tenrou Tensei necesita una misión en curso.');
+  const nombre = Array.isArray(aliados) && typeof aliados[0] === 'string' ? aliados[0].trim() : '';
+  if (!nombre) throw new ErrorHerramienta('Di en «aliados» a quién resucita Tenrou Tensei.');
+  const heridas = { ...((m.estado.heridasNPC as Record<string, HeridasNPC> | undefined) ?? {}) };
+  if (!suyos) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
+  const previo = heridas[npc.toLowerCase()];
+  if (previo && (previo.vida === 0 || previo.chakra === 0)) throw new ErrorHerramienta(`${npc} está caído: no puede usarla.`);
+  const chakra = (previo?.chakra ?? calcularChakra(suyos.cuerpo, suyos.atributos)) - COSTE_TENSEI;
+  if (chakra <= 0) throw new ErrorHerramienta(`A ${npc} no le quedaría Chakra que dar: Tenrou Tensei cuesta ${COSTE_TENSEI}.`);
+  const alPJ = nombre.toLowerCase() === 'pj' || f.nombre.toLowerCase() === nombre.toLowerCase() || f.nombre.toLowerCase().startsWith(`${nombre.toLowerCase()} `);
+  let quien = f.nombre;
+  let maximos: { vidaMax: number; chakraMax: number };
+  if (alPJ) {
+    if (f.vidaActual > 0 && f.chakraActual > 0) throw new ErrorHerramienta(`${f.nombre} no está caído.`);
+    const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
+    maximos = { vidaMax: barras!.vidaMax, chakraMax: barras!.chakraMax };
+  } else {
+    const o = ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === nombre.toLowerCase());
+    const n = numerosDe(o?.ficha.combate);
+    if (!o || !n) throw new ErrorHerramienta(`No tengo la ficha de «${nombre}»: guárdalo antes con guardar_npc y su «combate».`);
+    if (o.nombre.toLowerCase() === npc.toLowerCase()) throw new ErrorHerramienta('Tenrou Tensei resucita a otra persona.');
+    const h = heridas[o.nombre.toLowerCase()];
+    if (o.estado !== 'MUERTO' && h?.vida !== 0 && h?.chakra !== 0) throw new ErrorHerramienta(`${o.nombre} no está caído ni muerto.`);
+    quien = o.nombre;
+    maximos = { vidaMax: calcularVida(n.cuerpo, n.atributos), chakraMax: calcularChakra(n.cuerpo, n.atributos) };
+  }
+  const r = vidaTrasTensei(chakra, maximos);
+  const { secuelasPJ, ...resto } = m.estado;
+  heridas[npc.toLowerCase()] = { vida: 0, chakra: 0, secuelas: null };
+  if (!alPJ) heridas[quien.toLowerCase()] = { ...r, secuelas: null };
+  m.estado = { ...resto, ...(!alPJ && secuelasPJ ? { secuelasPJ } : {}), heridasNPC: heridas };
+  await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+  if (alPJ) {
+    await ctx.sesion.actualizarFicha(ctx.partida.id, { vidaActual: r.vida, chakraActual: r.chakra });
+    f.vidaActual = r.vida;
+    f.chakraActual = r.chakra;
+  } else await marcarMuerto(ctx, quien, true);
+  await marcarMuerto(ctx, npc);
+  return `${npc} da su vida por ${quien}: ${quien} vuelve con ${r.vida} / ${maximos.vidaMax} PV y ${r.chakra} / ${maximos.chakraMax} de Chakra, sin heridas, y ${npc} muere`;
+}
+
 async function recordarCuracion(ctx: ContextoHerramientas, usuario: string, efectos: EfectoCalculado[]): Promise<void> {
   const m = ctx.estado.mision;
   if (!m || !tieneCuracion(efectos)) return;

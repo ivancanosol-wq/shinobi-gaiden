@@ -279,6 +279,21 @@ describe('herramientas del narrador', () => {
     expect(combate()).toBeUndefined();
   });
 
+  it('Tenrou Tensei con el combate acabado levanta al PJ y mata a quien la usa', async () => {
+    const { h, estado, ctx } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const numeros = { FUE: 10, DES: 10, CCK: 80, INT: 10, salud: 20, velocidad: 10, tenketsu: 40, sigilo: 10 };
+    const usar = () => h('tecnica_npc').ejecutar({ npc: 'Kusa', id: 'TENR102E', mejoras: [], variante: 'Tensei', aliados: ['Hinoka'], numeros });
+    await expect(usar()).rejects.toThrow(/no está caído/);
+    ctx.partida.ficha!.vidaActual = 0;
+    const r = (await usar()) as { especialidades: string[] };
+    expect(r.especialidades[0]).toMatch(/Kusa da su vida por Hinoka: Hinoka vuelve con 97 \/ 195 PV/);
+    expect(ctx.partida.ficha!.vidaActual).toBe(97);
+    expect(ctx.partida.ficha!.chakraActual).toBeGreaterThan(0);
+    expect(estado.mision!.estado.heridasNPC).toMatchObject({ kusa: { vida: 0, chakra: 0 } });
+    await expect(usar()).rejects.toThrow(/Kusa está caído/);
+  });
+
   it('seres creados y control mental por las herramientas (22-12-2026)', async () => {
     const { h, estado, fin } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });

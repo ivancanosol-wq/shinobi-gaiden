@@ -367,6 +367,8 @@ export interface Participante {
   marca?: { valor: number; tecnica: string };
   /** Familia de su pacto de invocación, si tiene (para la herramienta de invocar). */
   pacto?: string;
+  /** Ha dado su vida (Tenrou Tensei, clanes-npc.ts): ninguna cura lo levanta. */
+  muerto?: true;
   /** Ya le ha tocado un jutsu Kujaku (Shihai No Enshuu, cuerpo-ajeno.ts). */
   kujaku?: true;
   /** Kai Denpa: lo que ha perdido y aún no han sentido sus víctimas (cuerpo-ajeno.ts). */

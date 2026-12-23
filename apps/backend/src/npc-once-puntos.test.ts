@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import {
   accionesLibres, aplicarCuracion, atributosEnCombate, buscarParticipante, caerBajoControl, cierraGraves, dispararCargas, empezarCombate, esOrdenDeEscudo, estadoCombate, estaInconsciente, finDeTurno, golpeDeInvocacion, motivoControl,
-  motivoControlado, motivoCooldown, motivoCuraSaibou, motivoInmovilizado, motivoNiji, motivoSer, mover, movimientosLibres, ordenarASer, pagarChakra, quienGasta, registrarTecnica, resolverAtaque, sinComparar, soltarDe, usoDeTecnica,
+  motivoControlado, motivoCooldown, motivoCuraSaibou, motivoInmovilizado, motivoNiji, motivoSer, motivoTensei, mover, movimientosLibres, ordenarASer, pagarChakra, quienGasta, registrarTecnica, resolverAtaque, sinComparar, soltarDe, usoDeTecnica,
   type Atr, type Defensa, type Participante, type TecnicaLanzada,
 } from '@shinobi/motor';
 import { describe, expect, it, vi } from 'vitest';
@@ -420,5 +420,33 @@ describe('Niji Shutsugen y Saibou Haishutsu (22-12-2026)', () => {
     expect(r.cuerpoActual.velocidad).toBe(10);
     await lanza(r, 'TENB302E');
     expect(r.cuerpoActual).toEqual({ salud: 20, velocidad: 20, tenketsu: 20, sigilo: 20 });
+  });
+});
+
+describe('Tenrou Tensei (Ivan, 23-12-2026: la resurrección no es narrada)', () => {
+  it('el caído vuelve con media Vida y el Chakra que quedaba; el usuario muere', async () => {
+    const { c, r, s, k, lanza, golpe, da } = preparar();
+    expect(motivoTensei(r, 'TENR102E', 'Tensei', [k])).toMatch(/no está caído/);
+    k.efectos.push({ nombre: 'Sangrado', valor: 5, nivel: null, turnos: null });
+    golpe(s, 5000, 'Ninjutsu');
+    da(s, k);
+    expect(estaInconsciente(k)).toBe(true);
+    expect(motivoTensei(r, 'TENR102E', 'Tensei')).toMatch(/aliados/);
+    expect(motivoTensei(r, 'TENR102E', 'Tenrou')).toBeNull();
+    r.pos = { x: 60, y: 50 };
+    expect(motivoTensei(r, 'TENR102E', 'Tensei', [k])).toMatch(/tocarlo/);
+    r.pos = { x: 51, y: 50 };
+    r.chakra = 85;
+    expect(motivoTensei(r, 'TENR102E', 'Tensei', [k])).toMatch(/no le quedaría/);
+    r.chakra = 385;
+    expect(motivoTensei(r, 'TENR102E', 'Tensei', [k])).toBeNull();
+    pagarChakra(r, 85);
+    const x = await lanza(r, 'TENR102E', 'Tensei', {}, [k]);
+    expect(x.chakra).toBe(85);
+    expect(x.notas.join()).toMatch(/da su vida por Kiba/);
+    expect([k.vida, k.chakra, k.efectos.length, estaInconsciente(k)]).toEqual([500, 300, 0, false]);
+    expect([r.vida, r.chakra, r.muerto]).toEqual([0, 0, true]);
+    finDeTurno(c);
+    expect(estaInconsciente(r)).toBe(true);
   });
 });

@@ -568,7 +568,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const canal = curaPorCanal(c, u, o);
         if (canal && 'motivo' in canal) throw new ErrorHerramienta(canal.motivo);
         // Saibou Haishutsu: a otro, tocándolo y sin estar caído; cierra heridas graves (Ivan, 22-12-2026).
-        const noSirve = motivoCuraSaibou(u, o);
+        const noSirve = o.muerto ? `${o.nombre} ha muerto: no hay cura que valga.` : motivoCuraSaibou(u, o);
         if (noSirve) throw new ErrorHerramienta(noSirve);
         const r = aplicarCuracion(o, canal ? canal.efectos : u.ultima.efectos, cierraGraves(u.ultima));
         await guardarCombate(ctx, c);

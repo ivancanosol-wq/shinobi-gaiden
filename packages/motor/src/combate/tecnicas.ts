@@ -1,7 +1,7 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { motivoOlvidada } from "./cuerpo-ajeno.js";
 import { crearSeres, motivoSoloArbol } from "./seres.js";
-import { aliadosDeTecnica, avisoDeTenrou, cederEnergia, lanzarDeClanNPC } from "./clanes-npc.js";
+import { aliadosDeTecnica, avisoDeTenrou, cederEnergia, lanzarDeClanNPC, resucitarConTensei } from "./clanes-npc.js";
 import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
 import { CENIZA, HONO, crearCeniza, prestarCeniza, vientoYCeniza } from "./ceniza.js";
 import { DOKA, aplicarMaterial, evadirComoPapel, esOrdenDelTerreno, turnoDelTerreno } from "./materiales.js";
@@ -290,6 +290,7 @@ export function registrarTecnica(
     ...invocarOsoFantasma(opciones.combate, p, t),
     ...crearSeres(opciones.combate, p, t, !!opciones.porTurno, opciones.aliados),
     ...cederEnergia(p, t),
+    ...resucitarConTensei(p, t, opciones.aliados),
     ...mojarTerreno(opciones.combate, t),
     ...hacerseGoma(p, t),
     ...cambiarClima(opciones.combate, p, t),
