@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { useOpcionesDeTurno, useTecnicaConMejoras } from '@/api/consultas';
 import type { FormaDeLanzar, LanzaPlan, MapaPanel, TecnicaCombate } from '@/api/tipos';
 import { Boton } from '@/components/boton';
+import { Mapa } from '@/components/junto-al-mapa';
 import { MapaCombate, type Punto } from '@/components/mapa-combate';
 import { Opcion } from '@/components/opcion';
 import { contarPreparadas, nombreDePreparada } from '@/components/preparar-herramientas';
@@ -234,14 +235,16 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
       <Text style={texto.cuerpo}>
         Toca hacia dónde la lanzas{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {proyectiles > 1 ? `Los ${proyectiles} salen en cono hacia ahí, repartidos en líneas rectas. Cada uno se queda en el primero que alcance.` : forma.recta ? 'Sigue recto y se queda en el primero que alcance; si lo esquiva, sigue.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
       </Text>
-      <MapaCombate
-        mapa={mapa}
-        tiro={{ alcance: forma.alcance, radio: forma.radio, recta: forma.recta, proyectiles, objetos: lanza.objetos?.filter((n) => herramientas.find((h) => h.nombre === n)?.arroja) }}
-        destino={hacia ?? undefined}
-        atacantes={atacante ? [atacante] : undefined}
-        // Siempre un punto, no una persona: aún se puede mover (Ivan, 22-12-2026).
-        onToque={(p) => setHacia({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 })}
-      />
+      <Mapa>
+        <MapaCombate
+          mapa={mapa}
+          tiro={{ alcance: forma.alcance, radio: forma.radio, recta: forma.recta, proyectiles, objetos: lanza.objetos?.filter((n) => herramientas.find((h) => h.nombre === n)?.arroja) }}
+          destino={hacia ?? undefined}
+          atacantes={atacante ? [atacante] : undefined}
+          // Siempre un punto, no una persona: aún se puede mover (Ivan, 22-12-2026).
+          onToque={(p) => setHacia({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 })}
+        />
+      </Mapa>
       {pillaA ? <Text style={[texto.cuerpo, { textAlign: 'center' }]}>{pillaA.length ? `Ahora mismo pilla a ${pillaA.join(' y a ')}.` : 'Ahora mismo no pilla a nadie.'}</Text> : null}
       <Boton titulo="Lanzarla ahí" bloqueado={!!falta} motivoBloqueo={falta ?? undefined} onPress={() => onApuntar(conAltura(hacia!))} />
     </>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMoverPJ } from '@/api/consultas';
@@ -7,6 +7,7 @@ import type { MapaPanel } from '@/api/tipos';
 import { desnivel } from '@shinobi/motor';
 import { Boton } from '@/components/boton';
 import { BotonAtras } from '@/components/boton-atras';
+import { JuntoAlMapa, Mapa, useLadoDelMapa } from '@/components/junto-al-mapa';
 import { MapaCombate, alcanceDe, rutaHasta } from '@/components/mapa-combate';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes } from '@/theme';
@@ -21,6 +22,7 @@ import { espacio, fuentes } from '@/theme';
 export function MoverPJ({ mapa, visible, onCerrar }: { mapa: MapaPanel; visible: boolean; onCerrar: () => void }) {
   const { paleta, texto } = useTema();
   const margen = useSafeAreaInsets();
+  const lado = useLadoDelMapa(margen.top + margen.bottom + CABECERA + 2 * espacio.l);
   const [elegido, setElegido] = useState<ReturnType<typeof rutaHasta>>(null);
   const destino = elegido?.destino ?? null;
   const mover = useMoverPJ();
@@ -42,7 +44,7 @@ export function MoverPJ({ mapa, visible, onCerrar }: { mapa: MapaPanel; visible:
           <BotonAtras color={paleta.cabeceraTexto} onPress={cerrar} />
           <Text style={[styles.titulo, { color: paleta.cabeceraTexto }]}>Moverte</Text>
         </View>
-        <ScrollView contentContainerStyle={styles.cuerpo}>
+        <JuntoAlMapa lado={lado} style={styles.cuerpo}>
           <Text style={texto.cuerpo}>
             {tu?.motivo && tu.liberable && alcance > 0
               ? `${tu.motivo} Si intentas liberarte, elige a dónde irás si lo consigues (hasta ${Math.round(alcance * 10) / 10} m); si no te liberas, te quedas donde estás.${tu.destino ? ` Ya elegiste (${tu.destino.x}, ${tu.destino.y}).` : ''}`
@@ -52,7 +54,9 @@ export function MoverPJ({ mapa, visible, onCerrar }: { mapa: MapaPanel; visible:
                 ? `Toca dónde quieres ir; si tocas un árbol, una roca o un muro, te subes encima. Lo que hay en medio se trepa o se rodea, lo más corto. Este turno llegas a ${Math.round(alcance * 10) / 10} m (${tu!.porSegundo} m por segundo, te quedan ${tu!.segundos} s).`
                 : 'Ya has usado los 3 segundos de movimiento de este turno.'}
           </Text>
-          <MapaCombate mapa={mapa} destino={destino} ruta={elegido?.ruta} onToque={alcance > 0 ? (p) => setElegido(rutaHasta(mapa, p)) : undefined} />
+          <Mapa>
+            <MapaCombate mapa={mapa} destino={destino} ruta={elegido?.ruta} onToque={alcance > 0 ? (p) => setElegido(rutaHasta(mapa, p)) : undefined} />
+          </Mapa>
           {destino ? (
             <Text style={[texto.cuerpo, { textAlign: 'center' }]}>
               {Math.round(metros * 10) / 10} m en {segundos} s
@@ -71,15 +75,18 @@ export function MoverPJ({ mapa, visible, onCerrar }: { mapa: MapaPanel; visible:
             onPress={() => destino && mover.mutate(destino, { onSuccess: cerrar })}
           />
           <Boton titulo="Cancelar" variante="secundario" onPress={cerrar} />
-        </ScrollView>
+        </JuntoAlMapa>
       </View>
     </Modal>
   );
 }
 
+/** Alto de la cabecera. */
+const CABECERA = 60;
+
 const styles = StyleSheet.create({
   pantalla: { flex: 1 },
-  cabecera: { flexDirection: 'row', alignItems: 'center', gap: espacio.m, paddingHorizontal: espacio.l, paddingVertical: espacio.m },
+  cabecera: { minHeight: CABECERA, flexDirection: 'row', alignItems: 'center', gap: espacio.m, paddingHorizontal: espacio.l, paddingVertical: espacio.m },
   titulo: { fontFamily: fuentes.titulo, fontSize: 20 },
   cuerpo: { gap: espacio.m, padding: espacio.l },
 });

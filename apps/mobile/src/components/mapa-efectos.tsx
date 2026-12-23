@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-import type { EstadoVisible } from '@/api/tipos';
+import type { AspectoMapa, EstadoVisible } from '@/api/tipos';
 import { dibujoDeEstado, type Movimiento } from '@/components/mapa-dibujos';
 import { ESTADOS } from '@/components/mapa-skin';
 
@@ -67,6 +67,20 @@ export function Efecto({ clase, luz, tanda }: { clase: Movimiento; luz: ReactNod
   );
 }
 
+/** Lo que tarda en dar una vuelta la espiral de una cúpula: lo que pesa, despacio. */
+const VUELTA: Partial<Record<AspectoMapa, number>> = { viento: 6000, fuego: 8000, rayo: 9000, agua: 10000, hielo: 18000, acero: 20000, roca: 20000 };
+
+/** Hace girar la espiral de una cúpula sobre su centro (Ivan, 23-12-2026), en el sentido en que parece que se cierra. En píxeles del mapa. */
+export function Remolino({ aspecto, x, y, radio, children }: { aspecto?: AspectoMapa; x: number; y: number; radio: number; children: ReactNode }) {
+  const { v, quieto } = useCiclo(VUELTA[aspecto ?? 'roca'] ?? 12000);
+  const estilo = useAnimatedStyle(() => ({ transform: [{ rotate: `${quieto ? 0 : -360 * v.get()}deg` }] }));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.remolino, { left: x - radio, top: y - radio, width: 2 * radio, height: 2 * radio }, estilo]}>
+      {children}
+    </Animated.View>
+  );
+}
+
 /** Hacia dónde va lo que sale de la ficha: burbujas y llamas suben, la sangre gotea. Los demás, solo la chapa. */
 const SALEN: Partial<Record<EstadoVisible, 1 | -1>> = { veneno: -1, quemadura: -1, asfixia: -1, sangrado: 1 };
 const CUANTAS = 3;
@@ -114,6 +128,7 @@ export function EstadosDeFicha({ nombre, estados, x, y, radio }: { nombre: strin
 }
 
 const styles = StyleSheet.create({
+  remolino: { position: 'absolute' },
   particula: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(255, 251, 239, 0.8)' },
   chapas: { position: 'absolute', flexDirection: 'row', gap: 1 },
   chapa: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
