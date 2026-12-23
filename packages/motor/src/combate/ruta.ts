@@ -67,6 +67,17 @@ function aPlanta(p: Punto, e: ElementoRuta): number {
 
 const obstaculos = (elementos: ElementoRuta[]) => elementos.filter((e) => e.tipo === "obstaculo");
 
+/** Dentro de una cúpula de jutsu: como en una cueva pequeña (Ivan, 23-12-2026). `base`: metros sobre el suelo a los que se levantó. */
+export const enCupula = (e: ElementoRuta & { base?: number }, p: Punto): boolean =>
+  e.tipo === "cupula" && plana(p, e) < (e.radio ?? 0) && (p.z ?? 0) >= (e.base ?? 0) - 0.06 && (p.z ?? 0) < (e.base ?? 0) + alturaDe(e) - 0.06;
+
+/**
+ * Cómo ve las cúpulas quien se mueve: desde fuera son un obstáculo más (se trepan o se rodean);
+ * desde dentro, o si es suya, no hay nada que trepar.
+ */
+export const conCupulas = <T extends ElementoRuta & { base?: number }>(elementos: T[], desde: Punto | undefined, suya: (e: T) => boolean): T[] =>
+  elementos.flatMap((e) => (e.tipo !== "cupula" ? [e] : suya(e) || (desde && enCupula(e, desde)) ? [] : [{ ...e, tipo: "obstaculo", altura: (e.base ?? 0) + alturaDe(e) }]));
+
 /** El más alto de los obstáculos cuya planta tiene ese punto. */
 function bajo(elementos: ElementoRuta[], p: Punto): ElementoRuta | null {
   let alto: ElementoRuta | null = null;

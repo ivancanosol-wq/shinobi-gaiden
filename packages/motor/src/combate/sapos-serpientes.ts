@@ -99,6 +99,8 @@ export const esEmbestida = (t: TecnicaLanzada) => dice(t.efectos, /^doble a defe
 
 /** Defensas que no son de materia: barreras de chakra o de luz, muros de rayo o de viento (por su texto). */
 const DEFENSA_NO_FISICA = ["ARAS002R", "HYOU001R", "HYUG101E", "MIRO002R", "MIRO202E", "MIRO303E", "SHOK002R", "SPLO003R", "TATS203E"];
+/** La embestida de Sanhebi atraviesa ese muro o esa cúpula. */
+export const embisteA = (t: TecnicaLanzada, idDefensa: string): boolean => esEmbestida(t) && DEFENSA_NO_FISICA.includes(idDefensa);
 const defensaNoFisica = (t: TecnicaLanzada) => DEFENSA_NO_FISICA.includes(t.id) || /^(katon|raiton|fuuton|ranton)\b/.test(elementoLanzada(t));
 
 /** Lo que aguanta de verdad una defensa: `null` es el Bloqueo (el cuerpo, física). */

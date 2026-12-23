@@ -21,7 +21,7 @@ import type { ArmaClavada, Combate, LineaDeCono, Participante, Pendiente, Tecnic
 import { dentroDe, distanciaEntre, rangoDe, type ElementoMapa } from "./posiciones.js";
 import { esHilo, esSello, partesDeArma, quedanEnExplosion } from "./herramientas.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
-import { alturaDe, type Punto } from "./ruta.js";
+import { alturaDe, enCupula, type Punto } from "./ruta.js";
 import { rompible } from "./terreno.js";
 import { obstaculoPara, vuelaSola } from "./vuelo.js";
 
@@ -194,11 +194,14 @@ function topeDe(c: Combate, t: TecnicaLanzada, desde: Punto, hacia: Punto, largo
   if (vuelaSola(t)) return null;
   const l = distanciaEntre(desde, hacia);
   const obstaculos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e));
-  for (let i = 1; obstaculos.length && i / 10 <= largo; i++) {
+  const de = (c.pendientes ?? []).find((x) => x.tecnica === t)?.atacante;
+  const cupulas = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "cupula" && !(e.jutsu?.de === de && (e.jutsu?.sale || e.jutsu?.turno === c.turno)));
+  const dentroAlSalir = cupulas.filter((e) => enCupula(e, desde));
+  for (let i = 1; obstaculos.length + cupulas.length && i / 10 <= largo; i++) {
     const d = i / 10;
     const z = (desde.z ?? 0) + (((hacia.z ?? 0) - (desde.z ?? 0)) * d) / l;
     const p = { x: desde.x + ((hacia.x - desde.x) * d) / l, y: desde.y + ((hacia.y - desde.y) * d) / l };
-    const en = obstaculos.find((e) => (z <= 0 || z < alturaDe(e)) && dentroDe(p, e));
+    const en = obstaculos.find((e) => (z <= 0 || z < alturaDe(e)) && dentroDe(p, e)) ?? cupulas.find((e) => enCupula(e, { ...p, z }) !== dentroAlSalir.includes(e));
     if (en) return { d, en };
   }
   return null;

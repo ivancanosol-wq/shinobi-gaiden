@@ -13,7 +13,7 @@ import { atributosEnCombate, buscarParticipante, modDe, valorDe } from "./prepar
 import { reglasDe } from "./tecnicas.js";
 import { derribarAlPasar, terrenoDe } from "./gigante.js";
 import { finalDeRuta, recortarRuta } from "./ruta.js";
-import { distanciaEntre, metrosPorSegundo, rutaDe } from "./posiciones.js";
+import { cupulaEntre, distanciaEntre, metrosPorSegundo, rutaDe } from "./posiciones.js";
 
 const redondo = (n: number) => Math.round(n * 10) / 10;
 // ---------------------------------------------------------------------------
@@ -63,6 +63,8 @@ export function entablarTaijutsu(
     const d = distanciaEntre(a.pos, b.pos);
     const alcance = Math.max(2, metrosPorSegundo(a));
     if (d > alcance + 0.05) return { motivo: `${b.nombre} está a ${redondo(d)} m de ${a.nombre}: fuera de su alcance para entablar (${redondo(alcance)} m, Velocidad/2; normas 13.5).` };
+    const cupula = cupulaEntre(c, a.pos, b.pos);
+    if (cupula) return { motivo: `${cupula.nombre} separa a ${a.nombre} de ${b.nombre}: no pueden entablar.` };
     if (d > 2) {
       // Lo que hay en medio se trepa o se rodea (Ivan, 22-12-2026).
       const ruta = rutaDe(c, a, b.pos);
