@@ -22,10 +22,12 @@ import { accionesLibres, gastarAccion } from "./acciones.js";
 import { UNOS_SEGUNDOS, declararSinAccion } from "./aldea.js";
 import { aplicarEfecto, efectosAlCuerpo, estaInconsciente, recibir } from "./ataque.js";
 import type { ArmaClavada, Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
+import { tiradaSigilo } from "./comparativas.js";
+import type { Aleatorio } from "../dados.js";
 import { explosionEnCeniza } from "./ceniza.js";
-import { atributosEnCombate, buscarParticipante, motivoInmovilizado, normal } from "./preparar.js";
+import { atributosEnCombate, buscarParticipante, delBandoPJ, motivoInmovilizado, normal } from "./preparar.js";
 import { distanciaEntre, type Punto } from "./posiciones.js";
-import { enNube, formulaDe, ponerNube } from "./tecnicas.js";
+import { enNube, formulaDe, ponerNube, reduccionVision } from "./tecnicas.js";
 import { cubre } from "./trayectoria.js";
 
 export const ID_KOGU = "BUKI303E";
@@ -51,6 +53,24 @@ export function partesDeArma(nombre: string): { arma: string; lleva: string[] } 
   return { arma, lleva };
 }
 export const conLoAtado = (arma: string, lleva: string[]) => [arma, ...lleva].join(" con ");
+/** El arma como la ve quien no ha descubierto su hilo. */
+export function sinHilo(nombre: string): string {
+  const { arma, lleva } = partesDeArma(nombre);
+  return conLoAtado(arma, lleva.filter((h) => !esHilo(h)));
+}
+
+/**
+ * Un rival arroja un arma con hilo: el PJ lo ve si le gana en Sigilo, con el [MINTx1] del hilo
+ * (objetos.md), como el de una trampa (Ivan, 23-12-2026: «sale si se detecta el sigilo»). Una
+ * tirada por lanzamiento. Las reglas del arma son las mismas lo vea o no.
+ */
+export function descubrirHilo(c: Combate | undefined, p: Participante, t: TecnicaLanzada, rng?: Aleatorio): string[] {
+  const pj = c?.participantes.find((x) => x.esPJ);
+  if (!c || !pj || delBandoPJ(c, p) || !t.arrojadas?.some((n) => partesDeArma(n).lleva.some(esHilo))) return [];
+  const r = tiradaSigilo(p.cuerpoActual.sigilo + formulaDe(p, "[MINTx1]"), 0, rng, Math.max(0, pj.cuerpoActual.sigilo - reduccionVision(pj)));
+  t.hiloVisto = r.detectada && !estaInconsciente(pj);
+  return [`${pj.nombre} ${t.hiloVisto ? "ve" : "no ve"} el hilo atado (Sigilo ${r.busca} contra ${r.oculto})${t.hiloVisto ? "" : ": no lo cuentes"}.`];
+}
 
 // ---------------------------------------------------------------------------
 // Atar

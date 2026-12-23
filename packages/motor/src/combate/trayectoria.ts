@@ -19,7 +19,7 @@
 import { estaInconsciente, metrosDelante, objetivoDe, RADIO_DE_AREA, vaEnRecta } from "./ataque.js";
 import type { ArmaClavada, Combate, LineaDeCono, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { dentroDe, distanciaEntre, rangoDe, salioAntes, type ElementoMapa } from "./posiciones.js";
-import { esHilo, esSello, partesDeArma, quedanEnExplosion } from "./herramientas.js";
+import { esHilo, esSello, partesDeArma, quedanEnExplosion, sinHilo } from "./herramientas.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
 import { alturaDe, enCupula, type Punto } from "./ruta.js";
 import { describirAgua, porElAgua } from "./electricidad.js";
@@ -188,7 +188,8 @@ function motivoCono(c: Combate, x: Pendiente, o: Participante, cono: LineaDeCono
 }
 
 /** Hasta dónde llega dibujado cada proyectil del cono que sigue en el aire. */
-export const finesDeCono = (c: Combate, t: TecnicaLanzada): Punto[] => (t.tiro?.cono ?? []).filter((l) => !l.parado).map((l) => finDeTiro(c, t, l.hacia));
+/** `i`: cuál de ellos es. */
+export const finesDeCono = (c: Combate, t: TecnicaLanzada): (Punto & { i: number })[] => (t.tiro?.cono ?? []).flatMap((l, i) => (l.parado ? [] : [{ ...finDeTiro(c, t, l.hacia), i }]));
 
 /** El primer obstáculo que encuentra en línea recta, y a cuántos metros. */
 function topeDe(c: Combate, t: TecnicaLanzada, desde: Punto, hacia: Punto, largo: number): { d: number; en: ElementoMapa } | null {
@@ -256,12 +257,13 @@ function clavar(c: Combate, x: Pendiente, nombre: string, sitio: Pick<ArmaClavad
   c.ultimaClavada = (c.ultimaClavada ?? 0) + 1;
   const { proyectiles: _p, arrojadas, tiro: _t, parado: _q, golpesDados: _g, golpeados: _h, humo: _u, ...una } = (arrojaVarias(x.tecnica) ? parteDelCono(x.tecnica, 1) : x.tecnica) as TecnicaLanzada;
   const conHilo = partesDeArma(nombre).lleva.some(esHilo);
-  const k: ArmaClavada = { id: c.ultimaClavada, desde: c.turno + 1, nombre, de: x.atacante, ...sitio, ...(conHilo && arrojadas ? { golpe: { ...una, hilo: true } } : {}) };
+  const k: ArmaClavada = { id: c.ultimaClavada, desde: c.turno + 1, nombre, de: x.atacante, ...sitio, ...(conHilo && x.tecnica.hiloVisto !== undefined ? { hiloVisto: x.tecnica.hiloVisto } : {}), ...(conHilo && arrojadas ? { golpe: { ...una, hilo: true } } : {}) };
   c.clavadas = [...(c.clavadas ?? []), k];
   return k;
 }
 const arrojaVarias = (t: TecnicaLanzada) => (t.arrojadas?.length ?? 0) > 1;
-export const describirClavada = (k: ArmaClavada): string => `${k.nombre} de ${k.de}, ${k.aLosPies ? `a los pies de ${k.en}` : `clavado en ${k.en ?? "el suelo"}`}, en (${k.x}, ${k.y})`;
+/** Sin el hilo que el PJ no ha visto: estas frases también le llegan a él. */
+export const describirClavada = (k: ArmaClavada): string => `${k.hiloVisto === false ? sinHilo(k.nombre) : k.nombre} de ${k.de}, ${k.aLosPies ? `a los pies de ${k.en}` : `clavado en ${k.en ?? "el suelo"}`}, en (${k.x}, ${k.y})`;
 
 /** Un punto está en la franja de un área en línea recta. */
 function enFranja(a: Participante, t: TecnicaLanzada, p: Punto): boolean {
