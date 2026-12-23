@@ -1093,7 +1093,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const chupa = chuparSangre(c, atq, obj, t, r, perdida);
   const poza = dejarPoza(c, obj, t);
   if (poza) r.resumen = `${r.resumen} ${poza}`;
-  const marca = cae ? marcarTerreno(c, atq, t, donde) : null;
+  const marca = cae ? marcarTerreno(c, atq, t, donde, obj) : null;
   if (marca) r.resumen = `${r.resumen} ${marca}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
   const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, confunde, sapo, presa, ajeno, tenrou, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");

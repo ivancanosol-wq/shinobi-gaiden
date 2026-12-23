@@ -104,6 +104,19 @@ export function reforzarPorEspecialidades(p: Participante, t: TecnicaLanzada): s
   return notas;
 }
 
+/** Lo que suman a la Resistencia de un jutsu Rocoso Sawarabi No Mai y Tsuchi No Bō. */
+export const rocosoDe = (p: Participante, t: { id: string; naturaleza: string }): number =>
+  reglasDe(p).reduce((s, { regla: { rocoso: r } }) => s + (r && (normal(t.naturaleza) === "doton" || (!!r.clan && t.id.startsWith(r.clan))) ? formulaDe(p, r.formula) : 0), 0);
+
+/** Se la suma a la técnica, si tiene Resistencia. */
+function reforzarRocoso(p: Participante, t: TecnicaLanzada): string[] {
+  const e = t.efectos.find((x) => x.valor !== null && normal(x.tipo).trim() === "de resistencia");
+  const suma = e ? rocosoDe(p, t) : 0;
+  if (!e || suma <= 0) return [];
+  e.valor! += suma;
+  return [`${t.nombre}: +${suma} de Resistencia por Rocoso`];
+}
+
 /** «RAIT102E:3» → { id: "RAIT102E", partes: 3 }. */
 export function leerDeclarada(d: string): { id: string; partes: number | null } {
   const [id, n] = d.trim().toUpperCase().split(":");
@@ -265,6 +278,7 @@ export function registrarTecnica(
     ...aplicarDeclaradas(p, t, con),
     ...vientoYCeniza(p, t),
     ...reforzarPorEspecialidades(p, t),
+    ...reforzarRocoso(p, t),
     ...usarForja(p, t),
     ...zarpazos(p, t),
     ...sumarBonos(p, t, opciones.combate),
@@ -302,7 +316,7 @@ export function registrarTecnica(
     ...cambiarClima(opciones.combate, p, t),
     ...echarAVolar(p, t, !!opciones.porTurno, opciones.aliados),
     ...hacerseGigante(p, t, !!opciones.porTurno, opciones.aliados),
-    ...cambiarTerreno(opciones.combate, p, t, !!opciones.porTurno, con),
+    ...cambiarTerreno(opciones.combate, p, t, !!opciones.porTurno, con, aliados),
   ];
   p.ultima = t;
   // La palma del Chō Harite es un golpe: ni se mantiene ni pasa de una vez por turno (gigante.ts).
@@ -312,7 +326,7 @@ export function registrarTecnica(
   }
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
   const alDaño = valorDe(t.efectos, /^de (resistencia al dano (recibido|externo)|fuerza y resistencia)$/);
-  if (alDaño > 0) {
+  if (alDaño > 0 && !t.enMapa) {
     p.escudo = (p.escudo ?? 0) + alDaño;
     notas.push(`${alDaño} de Resistencia al daño: para el daño antes que la Vida`);
   }

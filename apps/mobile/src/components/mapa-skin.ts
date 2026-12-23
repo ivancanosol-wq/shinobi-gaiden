@@ -27,6 +27,7 @@ const TERRENO: Record<TipoTerreno, Estilo> = {
   sombra: { relleno: SOMBRA, opacidad: 0.3 },
   suelo: { relleno: '#8A7A5C', opacidad: 0.3 },
   obstaculo: { relleno: '#7A5A3A', opacidad: 0.85 },
+  cupula: { relleno: '#7A5A3A', opacidad: 0.25 },
 };
 
 /** Lo que ponen los jutsus, según de qué está hecho, y cómo se llama en la leyenda. */
@@ -40,6 +41,8 @@ const JUTSUS: Record<AspectoMapa, Estilo & { nombre: string }> = {
   papel: { nombre: 'papel', relleno: '#FBF6E6', opacidad: 0.95, borde: '#8F8468', grosor: 0.12 },
   hilos: { nombre: 'hilos', relleno: '#8E8E96', opacidad: 0.22, borde: '#5E5E68', grosor: 0.12, rayas: [0.25, 0.25] },
   rayo: { nombre: 'rayos', relleno: '#F2D544', opacidad: 0.85, borde: '#A68400', grosor: 0.15, rayas: [0.5, 0.2] },
+  chakra: { nombre: 'chakra', relleno: '#E58CB4', opacidad: 0.85, borde: '#B8487C', grosor: 0.15 },
+  viento: { nombre: 'viento', relleno: '#CFE3D6', opacidad: 0.85, borde: '#5F8F78', grosor: 0.15, rayas: [0.7, 0.3] },
   baba: { nombre: 'baba', relleno: '#A9C24A', opacidad: 0.45, borde: '#6B7F22', grosor: 0.12 },
   serpientes: { nombre: 'serpientes', relleno: '#5F7F4E', opacidad: 0.9, borde: '#2F4526', grosor: 0.15 },
   agua: { nombre: 'agua', relleno: colores.chakra, opacidad: 0.6, borde: colores.chakra, grosor: 0.12 },
@@ -58,7 +61,9 @@ const JUTSUS: Record<AspectoMapa, Estilo & { nombre: string }> = {
 
 /** Cómo se pinta un trozo de terreno; el borde de lo que pone un rival va en rojo. */
 export function estiloTerreno(e: { tipo?: TipoTerreno; aspecto?: AspectoMapa; rival?: boolean }): Estilo {
-  const estilo = e.aspecto ? JUTSUS[e.aspecto] : TERRENO[e.tipo ?? 'suelo'];
+  const deQue: Estilo = e.aspecto ? JUTSUS[e.aspecto] : TERRENO[e.tipo ?? 'suelo'];
+  // Una cúpula deja ver a quien está dentro: casi solo su borde, más grueso.
+  const estilo = e.tipo === 'cupula' ? { ...deQue, opacidad: 0.28, grosor: 0.3 } : deQue;
   return e.aspecto && e.rival ? { ...estilo, borde: colores.error } : estilo;
 }
 

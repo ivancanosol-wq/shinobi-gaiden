@@ -54,6 +54,8 @@ export interface ReglaEspecialidad {
   };
   /** Técnicas que pasan a no costar Chakra ni tener cooldown. */
   sinCoste?: string[];
+  /** Rocoso (pasiva): Resistencia de más para sus jutsus Doton que la tengan y para los de `clan`. */
+  rocoso?: { formula: string; clan?: string };
   /** Efecto que recibe quien golpea al usuario cuerpo a cuerpo (Taijutsu). */
   alContacto?: string;
   /** En un choque de técnicas del usuario. */
@@ -90,6 +92,14 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   DEFE303E: { choque: { arrastraEfectos: true } },
 
   // --- Elementos ---
+  // Enkei Keisei: la muralla del Doryūheki sale en forma de cúpula (combate/terreno.ts).
+  DOTO101E: { alDeclarar: { cond: { ids: ["DOTO001R"] } } },
+  // Tsuchi No Oka: en vez de la columna, una colina sin daño ni Resistencia (combate/terreno.ts).
+  DOTO202E: { alDeclarar: { cond: { ids: ["DOTO002R"] }, sinDañoBase: true } },
+  // Sawarabi No Mai: los jutsus Kaguya son Rocosos, y suma a todos los que lo son.
+  KAGU103E: { rocoso: { formula: "MFUEx1", clan: "KAGU" } },
+  // Doton: Tsuchi No Bō: «de forma pasiva, el efecto Rocoso aumenta la resistencia de todos los jutsus del usuario que lo usen».
+  SARU303E: { rocoso: { formula: "MCCKx1" } },
   // Kinzoku Raijutsu No Gokui: mejoras del Inazuma Te en todo jutsu Raiton.
   RAIT301E: { mejorasDe: { tecnica: "RAIT003R", cond: { naturalezas: ["Raiton"] } } },
   // Kindengekiryū No Gokui: mientras controla el Inazuma Te, sus Taijutsus aplican Electro.
