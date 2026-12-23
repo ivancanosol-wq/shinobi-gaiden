@@ -309,7 +309,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 23 de diciembre (gran ola, 13.11):** la ola del Kaihō Suishō es un muro de agua que avanza por el mapa cada turno y golpea a todo el que pilla.
 
-**Decisión del 23 de diciembre (dragones del Suiryū No Haha, 13.11):** los dragones menores están en el mapa y cada uno ataca por su cuenta cada turno; sus medidas están propuestas.
+**Decisión del 23 de diciembre (dragones del Suiryū No Haha, 13.11):** los dragones menores están en el mapa y cada uno ataca por su cuenta cada turno.
 
 **Decisión del 23 de diciembre (agua por tamaño, 13.11):** el terreno está inundado con 10 metros de radio de agua, no con 10 fuentes; cada fuente es 1 metro y las aguas que se tocan se suman.
 
