@@ -20,6 +20,7 @@ import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { distanciaEntre } from "./posiciones.js";
 import { buscarParticipante, esDaño, normal, valorDe } from "./preparar.js";
 import { desactivarMantenida } from "./tecnicas.js";
+import { sacudirMuros } from "./terreno.js";
 import { apuntarAlDeclarar } from "./trayectoria.js";
 
 const narrado = (t: TecnicaLanzada, re: RegExp) => t.efectos.some((e) => e.valor === null && re.test(normal(e.tipo).trim()));
@@ -99,6 +100,8 @@ export function sacudirBarreras(c: Combate | undefined, p: Participante, t: Tecn
     }
     if (caen.length) notas.push(`${q.nombre}: ${[...new Set(caen)].join("; ")}`);
   }
+  const enPie = sacudirMuros(c, p, METROS_JISHIN, daño);
+  if (enPie.length) notas.push(`En el campo, ${enPie.join("; ")}`);
   return [`${t.nombre}: ${daño} de Daño a barreras y muros en ${METROS_JISHIN} m, sin dañar a las personas. ${notas.length ? notas.join(". ") : "Nadie tiene ninguno en pie."}`];
 }
 

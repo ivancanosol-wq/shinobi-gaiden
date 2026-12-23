@@ -16,6 +16,7 @@
  * cualquier golpe, porque el motor no sabe dónde da cada uno; la cortina de tinta es humo de 5 m
  * alrededor del usuario; romper hielo es todo o nada.
  */
+import { sacudirMuros } from "./terreno.js";
 import { esCritico } from "../dados.js";
 import { UNOS_SEGUNDOS } from "./aldea.js";
 import { aplicarEfecto, type ResultadoAtaque } from "./ataque.js";
@@ -125,6 +126,7 @@ function romperHielo(c: Combate, p: Participante, t: TecnicaLanzada): string[] {
       if (q.mantenidas.some((m) => m.id === x.id)) desactivarMantenida(q, x.id);
     }
   }
+  caen.push(...sacudirMuros(c, p, METROS_HIELO, hasta, true));
   return [`${t.nombre}: rompe el hielo de hasta ${hasta} de Resistencia a ${METROS_HIELO} m. ${[...caen, ...aguantan].join("; ") || "Nadie tiene ninguna barrera de hielo en pie"}`];
 }
 

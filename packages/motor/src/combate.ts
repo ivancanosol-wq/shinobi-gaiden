@@ -58,6 +58,7 @@ export { motivoVirus } from "./combate/virus.js";
 export { atacaComoGigante, motivoGigante } from "./combate/gigante.js";
 export { creaSeres, esOrdenDeEscudo, motivoSer, ordenarASer } from "./combate/seres.js";
 export { confundeAlGolpear, motivoUnaVez } from "./combate/confusion.js";
+export { atacarMuro, objetivoMuro, type Aspecto } from "./combate/terreno.js";
 export { motivoKaigan } from "./combate/kaigan.js";
 export { PASIVA_RAKAN, POSTURA_GATO, cierraGraves, motivoCuraSaibou, motivoNiji, motivoTensei, COSTE_TENSEI, vidaTrasTensei } from "./combate/clanes-npc.js";
 export { BONO_NIEVE, motivoNieve, terrenoHumedo } from "./combate/hielo.js";

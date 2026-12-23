@@ -2,6 +2,7 @@
 import { DECAIMIENTO, PANICO, PETRIFICADO, cuerpoAjenoAlFinal } from "./cuerpo-ajeno.js";
 import { CONCIENCIA, alVolverEnSi, cargasDeConciencia } from "./confusion.js";
 import { salirDelSello, seresAlFinal } from "./seres.js";
+import { enLasLlamas, terrenoAlFinal } from "./terreno.js";
 import { climaAlFinal } from "./clima.js";
 import { avisoDeTenrou } from "./clanes-npc.js";
 import { segundosQuePierde } from "./aldea.js";
@@ -46,7 +47,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   // Enryūka: quien sigue dentro de una zona en llamas recibe solo la Quemadura (Lesión por Quemadura).
   // Sin lista, los que el motor tiene dentro de cada zona.
   if (c.zonas?.length) {
-    const porZona = enLlamas ? [{ z: c.zonas[c.zonas.length - 1]!, dentro: enLlamas }] : c.zonas.map((z) => ({ z, dentro: z.dentro ?? [] }));
+    const porZona = enLlamas ? [{ z: c.zonas[c.zonas.length - 1]!, dentro: enLlamas }] : c.zonas.map((z) => ({ z, dentro: enLasLlamas(c, z) }));
     for (const { z, dentro } of porZona)
       for (const nombre of dentro) {
         const p = buscarParticipante(c, nombre);
@@ -231,6 +232,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
   }
   avisos.push(...climaAlFinal(c));
+  avisos.push(...terrenoAlFinal(c));
   avisos.push(...seresAlFinal(c));
   avisos.push(...retirarInvocaciones(c));
   avisos.push(...salirDelSello(c));

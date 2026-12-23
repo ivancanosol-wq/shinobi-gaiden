@@ -104,6 +104,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   KATO302E: { mejorasDe: { tecnica: "KATO003R", cond: { efecto: "quemadura" } } },
   // Aramijutsu: mejoras del Tatsumaki en cualquier jutsu con Ráfaga.
   FUUT301E: { mejorasDe: { tecnica: "FUUT003R", cond: { efecto: "rafaga" } } },
+  // Suijin No Mizuumi: el Suikōsen sin daño hace un lago mientras se mantiene (combate/terreno.ts).
+  SUIT101E: { alDeclarar: { cond: { ids: ["SUIT001R"] }, sinDañoBase: true } },
   // Suiatsu Renkei: mejoras del Suikōsen en cualquier jutsu con Presión.
   SUIT102E: { mejorasDe: { tecnica: "SUIT001R", cond: { efecto: "presion" } } },
   // Suichū Suioku: el Kaihō Suishō empuja más.

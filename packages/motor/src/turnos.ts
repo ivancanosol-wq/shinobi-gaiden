@@ -1,3 +1,4 @@
+import type { Aspecto } from "./combate/terreno.js";
 import { arrasa } from "./combate/gigante.js";
 import {
   accionesMaximas,
@@ -216,7 +217,8 @@ export interface LuchadorPanel {
 /** Mapa del escenario para el panel (posiciones.ts y trampas.ts; Ivan, 20-12-2026). */
 export interface MapaPanel {
   /** Terreno con números: obstáculos, agua, sombras marcadas, cuevas. */
-  elementos: { nombre: string; tipo: "obstaculo" | "agua" | "sombra" | "cueva"; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number }[];
+  /** «suelo»: lo que deja un jutsu en el suelo. aspecto: de qué está hecho (la app elige el dibujo); resistencia, si se puede romper; rival, si lo ha puesto un rival. */
+  elementos: { nombre: string; tipo: "obstaculo" | "agua" | "sombra" | "cueva" | "suelo"; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: Aspecto; resistencia?: number; rival?: boolean }[];
   sol?: string;
   /** Lugar de la biblioteca de escenarios, si lo es. */
   lugar?: string;
@@ -233,7 +235,7 @@ export interface MapaPanel {
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
-  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
+  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; aspecto?: Aspecto; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number } }[];
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   /** salto y vuela: para calcular la ruta en la app con el mismo motor (ruta.ts). */
@@ -282,19 +284,19 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
   for (const { nara, obj } of unidosPorSombra(c)) if (!nara.inadvertido?.posicion) res.push(...sombraEnMapa(c, nara, obj));
   for (const s of c.suelos ?? []) {
     const a = buscarParticipante(c, s.de);
-    if (a) res.push({ nombre: s.tecnica, x: s.x, y: s.y, radio: s.radio, rival: !delBandoPJ(c, a) });
+    if (a) res.push({ nombre: s.tecnica, x: s.x, y: s.y, radio: s.radio, rival: !delBandoPJ(c, a), aspecto: "carne" });
   }
   for (const b of c.babas ?? []) {
     const a = buscarParticipante(c, b.de);
-    if (a) res.push({ nombre: nombreDeBaba(b), x: b.x, y: b.y, radio: b.radio, rival: !delBandoPJ(c, a) });
+    if (a) res.push({ nombre: nombreDeBaba(b), x: b.x, y: b.y, radio: b.radio, rival: !delBandoPJ(c, a), aspecto: "baba" });
   }
   for (const n of c.nubes ?? []) {
     const a = buscarParticipante(c, n.de);
-    if (a && n.centro) res.push({ nombre: n.tecnica, x: n.centro.x, y: n.centro.y, radio: n.radio ?? 0, rival: !delBandoPJ(c, a) });
+    if (a && n.centro) res.push({ nombre: n.tecnica, x: n.centro.x, y: n.centro.y, radio: n.radio ?? 0, rival: !delBandoPJ(c, a), aspecto: n.tipo === "humo" ? "humo" : "niebla" });
   }
   for (const z of c.auras ?? []) {
     const a = buscarParticipante(c, z.de);
-    if (a?.pos) res.push({ nombre: z.tecnica, x: a.pos.x, y: a.pos.y, radio: z.radio, rival: !delBandoPJ(c, a) });
+    if (a?.pos) res.push({ nombre: z.tecnica, x: a.pos.x, y: a.pos.y, radio: z.radio, rival: !delBandoPJ(c, a), aspecto: "aura" });
   }
   return res;
 }
@@ -395,11 +397,19 @@ function defensaDelPJ(p: Participante): { bloqueo: string | null } {
   };
 }
 
+const esDeRival = (c: Combate, nombre: string): boolean => {
+  const p = buscarParticipante(c, nombre);
+  return !!p && !delBandoPJ(c, p);
+};
+/** El terreno que arde (Enryūka, Gōryūka). */
+const enLlamas = (c: Combate): MapaPanel["elementos"] =>
+  (c.zonas ?? []).flatMap((z) => (z.sitios ?? []).map((s) => ({ nombre: `Llamas de ${z.tecnica}`, tipo: "suelo" as const, ...s, aspecto: "fuego" as const, rival: esDeRival(c, z.de) })));
+
 function mapaPanel(c: Combate): MapaPanel {
   const m = c.mapa!;
   const pj = c.participantes.find((p) => p.esPJ);
   return {
-    elementos: m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}) })),
+    elementos: [...m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura, aspecto, jutsu }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}), ...(aspecto ? { aspecto } : {}), ...(jutsu ? { rival: esDeRival(c, jutsu.de), ...(jutsu.resistencia !== undefined ? { resistencia: jutsu.resistencia } : {}) } : {}) })), ...enLlamas(c)],
     ...(m.sol ? { sol: m.sol } : {}),
     ...(m.lugar ? { lugar: m.lugar } : {}),
     // La sombra de un hilo rival solo sale si ya lo ha visto: si no, el mapa lo delataría.

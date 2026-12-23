@@ -134,6 +134,12 @@ export interface TecnicaLanzada {
   ventajaContra?: string[];
   /** Multiplica su daño al chocar contra un jutsu con armas (Dai Kaiten con Kongou). */
   choqueArmas?: number;
+  /** Lo que ya se ha dejado en cada muro de jutsu que tenía en medio (terreno.ts). */
+  contraMuros?: Record<string, number>;
+  /** Es un muro que está en el mapa: tapa, no choca (terreno.ts). */
+  enMapa?: true;
+  /** Ya ha dejado su cráter, su pantano o su incendio (terreno.ts). */
+  marcado?: true;
   /** Ya ha dejado su estanque (Taki Nobori). */
   poza?: true;
   /** Nivel más alto que su usuario tiene en ese árbol, si su ficha lo dice (Kikou, clima.ts). */
@@ -351,6 +357,8 @@ export interface Participante {
   segundosMovidos?: number;
   /** Segundos en los que este turno no puede moverse ni esquivar, por una inmovilización breve (aldea.ts). */
   segundosPerdidos?: number;
+  /** Suikōsen (terreno.ts): desde qué turno lo echa y si hace un lago (Suijin No Mizuumi). */
+  chorro?: { desde: number; lago?: true };
   /** Koukiaru Taiyou: la llamarada que repite cada turno y cuántas le quedan (aldea.ts). */
   llamaradas?: { tecnica: TecnicaLanzada; quedan: number };
   /** Doku Outsu: el disparo que está cargando para el turno siguiente (sapos-serpientes.ts). */
@@ -427,7 +435,7 @@ export interface Combate {
   suelos?: Suelo[];
   /** Nubes y charcos de baba (Sansei Ame y Jūyōna Kenshutsu, babas.ts). */
   babas?: Baba[];
-  zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; dentro?: string[] }[];
+  zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; dentro?: string[]; /** Dónde arde, si hay escenario: manda sobre `dentro` (terreno.ts). */ sitios?: { x: number; y: number; radio: number }[] }[];
   /** Quién empieza (decisión de Ivan, 13-12-2026). */
   iniciativa?: Iniciativa;
   /**
