@@ -71,7 +71,8 @@ export function TituloJuego({ ancho = 320 }: { ancho?: number }) {
           </G>
         </Svg>
       </Animated.View>
-      <Svg width={ancho} height={alto} viewBox={CAJA}>
+      {/* Con sitio absoluto como el halo: en la web, si no, el halo se pinta encima. */}
+      <Svg width={ancho} height={alto} viewBox={CAJA} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id="titulo-azul" x1="0" y1="0" x2="0" y2="1">
             {tonos(colorTitulo.azul)}
