@@ -370,7 +370,7 @@ export const valorDe = (efectos: EfectoCalculado[], tipo: RegExp) =>
 export const DAÑO = /^de dano( por (?!turno\b|cada\b|punto\b|carga\b|fuente\b)[^()]*)?$/;
 export const esDaño = (tipo: string) => {
   const t = normal(tipo).trim();
-  return DAÑO.test(t) && !/\b(agresor|atacante|usuario)\b/.test(t);
+  return DAÑO.test(t) && !/\b(agresor|atacante|usuario|contacto)\b/.test(t);
 };
 /**
  * Daño que solo cuenta en un caso (patrones 8 a 10; Ivan, 14-12-2026: «ve creando
@@ -395,7 +395,7 @@ export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valor
  * - «campo»: a todos los que luchan, los turnos que diga la técnica (Shakufu).
  * Solo suma a técnicas que hacen daño; con «resiste», también (o solo) Resistencia a las que defienden.
  */
-export type ClaseBono = "golpe blanco" | "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "hyōton" | "genjutsu" | "todos" | "ofensivas" | "clan" | "bastón" | "veneno" | "con chakra";
+export type ClaseBono = "golpe blanco" | "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "hyōton" | "genjutsu" | "todos" | "ofensivas" | "clan" | "bastón" | "taijutsu o defensa" | "veneno" | "con chakra";
 export type ParaBono = "propio" | "aliados" | "quien" | "campo";
 export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?: number; resiste?: "tambien" | "solo" }[] = [
   { re: /^de dano (a taijutsu( y golpes blancos)?|a golpes? (blancos|basicos?)( y taijutsus)?)$/, a: "taijutsu", para: "propio" },
@@ -416,6 +416,8 @@ export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; t
   { re: /^de dano en todos los jutsus$/, a: "todos", para: "propio" },
   { re: /^de dano del clan$/, a: "clan", para: "propio" },
   // «Toda ofensiva del clan gana daño y toda defensa gana resistencia» (Kamizuru, Miroku); Jiki, solo las defensas.
+  // Bubun Baika No Jutsu: «potencia otros Taijutsus y defensas».
+  { re: /^de dano a taijutsu o resistencia a defensas$/, a: "taijutsu o defensa", para: "propio", resiste: "tambien" },
   { re: /^de dano o resistencia del clan$/, a: "clan", para: "propio", resiste: "tambien" },
   { re: /^de resistencia en defensas jiton$/, a: "clan", para: "propio", resiste: "solo" },
   { re: /^de dano de aliados$/, a: "todos", para: "aliados" },
@@ -455,6 +457,8 @@ export function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string, p?: Part
       return /taijutsu/.test(n) && esGolpeBlanco(t);
     case "taijutsu":
       return /taijutsu/.test(n);
+    case "taijutsu o defensa":
+      return /taijutsu/.test(n) || dañoDe(t) <= 0;
     case "bukijutsu":
       return /bukijutsu/.test(n);
     case "cuerpo a cuerpo":

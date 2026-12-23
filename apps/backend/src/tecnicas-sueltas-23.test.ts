@@ -1,0 +1,242 @@
+import { fileURLToPath } from 'node:url';
+import {
+  atributosEnCombate,
+  empezarCombate,
+  finDeTurno,
+  motivoVirus,
+  registrarTecnica,
+  resistir,
+  resolverAtaque,
+  usoDeTecnica,
+  type Atr,
+  type Defensa,
+  type Participante,
+  type TecnicaLanzada,
+} from '@shinobi/motor';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { conVariante, lanzada } from './herramientas/sesion.js';
+import { tecnicaParaUso } from './uso-tecnica.js';
+
+// Técnicas que quedaban sueltas, tal como están en los documentos (Ivan, 23-12-2026).
+const azar = vi.spyOn(Math, 'random');
+beforeEach(() => void azar.mockReturnValue(0)); // el dado siempre saca 1: sin críticos
+
+const rutaDocs = fileURLToPath(new URL('../../../docs', import.meta.url));
+// CCK 80: MCCK 4, CCK/2 40. DES y FUE 40: M 2.
+const atr: Atr = { FUE: 40, DES: 40, CCK: 80, INT: 60 };
+const golpe = (extra: Partial<TecnicaLanzada> = {}): TecnicaLanzada => ({ id: 'TAIJ001R', nombre: 'Golpe Rápido', naturaleza: 'Taijutsu', nivel: 0, efectos: [{ valor: 10, tipo: 'de Daño' }], ...extra });
+
+function preparar() {
+  const cuerpo = { salud: 20, velocidad: 20, tenketsu: 20, sigilo: 20 };
+  const c = empezarCombate({ nombre: 'Sala', atributos: atr, cuerpo }, [{ nombre: 'Ren', atributos: atr, cuerpo }, { nombre: 'Kiba', atributos: atr, cuerpo }]);
+  const [s, r, k] = c.participantes as [Participante, Participante, Participante];
+  for (const p of c.participantes) {
+    p.vida = p.vidaMax = 2000;
+    p.chakra = p.chakraMax = 5000;
+  }
+  const lanza = async (p: Participante, id: string, variante?: string, aliados?: Participante[], mejoras: string[] = []) => {
+    const t0 = await tecnicaParaUso(rutaDocs, id, true);
+    if ('motivo' in t0) throw new Error(t0.motivo);
+    const t = conVariante(t0, variante);
+    const elegidas = mejoras.map((n) => {
+      const m = t.mejorasRama.find((x) => x.nombre.startsWith(n));
+      if (!m) throw new Error(`${id} no tiene la mejora ${n}: ${t.mejorasRama.map((x) => x.nombre).join(', ')}`);
+      return m;
+    });
+    const uso = usoDeTecnica(t, elegidas, 'activar', atributosEnCombate(p));
+    if ('motivo' in uso) throw new Error(`${id}: ${uso.motivo}`);
+    const l = lanzada(t, uso, atributosEnCombate(p));
+    return { l, t, notas: registrarTecnica(p, l, { combate: c, porTurno: t.datos.coste.porTurno, aliados }) };
+  };
+  const pegar = (de: Participante, a: Participante, defensa: Defensa = 'ninguna') => {
+    const antes = a.vida;
+    const x = resolverAtaque(c, de.nombre, a.nombre, defensa);
+    if ('motivo' in x) throw new Error(x.motivo);
+    return { perdida: antes - a.vida, resumen: x.resumen };
+  };
+  const golpear = (de: Participante, a: Participante, extra: Partial<TecnicaLanzada> = {}) => {
+    registrarTecnica(de, golpe(extra), { combate: c });
+    return pegar(de, a).perdida;
+  };
+  return { c, s, r, k, lanza, pegar, golpear };
+}
+const efecto = (p: Participante, n: string) => p.efectos.find((e) => e.nombre === n);
+
+describe('Bubun Baika No Jutsu (AKIM001R)', () => {
+  it('potencia los Taijutsus y las defensas mientras se mantiene, no los demás jutsus', async () => {
+    const { s, r, lanza, golpear } = preparar();
+    await lanza(s, 'AKIM001R');
+    expect(golpear(s, r)).toBe(18);
+    expect(golpear(s, r, { id: 'KATO001R', naturaleza: 'Katon' })).toBe(10);
+    const muro = golpe({ id: 'DOTO001R', naturaleza: 'Doton', efectos: [{ valor: 40, tipo: 'de Resistencia' }] });
+    registrarTecnica(s, muro);
+    expect(muro.efectos.reduce((n, e) => n + e.valor!, 0)).toBe(48);
+  });
+});
+
+describe('Invocaciones', () => {
+  it('Sekiryoku empuja, y si estrella al rival contra algo hace daño extra', async () => {
+    const { c, s, r, lanza, pegar } = preparar();
+    c.mapa = { elementos: [{ nombre: 'muro', tipo: 'obstaculo', x: 10, y: 0, ancho: 1, largo: 20, altura: 6 }] };
+    s.pos = { x: 0, y: 0 };
+    r.pos = { x: 2, y: 0 };
+    await lanza(s, 'INAV002R');
+    const x = pegar(s, r);
+    expect(x.resumen).toMatch(/contra muro.*4 de Daño extra por el choque/);
+    expect(x.perdida).toBeGreaterThan(164);
+  });
+
+  it('Tsume con «Garra doble»: los golpes blancos son dos', async () => {
+    const { s, r, lanza, golpear, pegar } = preparar();
+    await lanza(s, 'INTO002R', undefined, undefined, ['Garra doble']);
+    const uno = golpear(s, r);
+    expect(s.ultima!.golpes).toBe(2);
+    expect(pegar(s, r).perdida).toBe(uno);
+  });
+
+  it('Yūdokuna Tatchi «Duradero»: los dos primeros turnos no se pagan', async () => {
+    const { c, s, lanza } = preparar();
+    const { t } = await lanza(s, 'INSA003R', undefined, undefined, ['Duradero']);
+    const antes = s.chakra;
+    finDeTurno(c);
+    finDeTurno(c);
+    expect(s.chakra).toBe(antes);
+    finDeTurno(c);
+    expect(antes - s.chakra).toBe(t.datos.coste.porTurno);
+  });
+
+  it('Doku Mizumi con «Nube persistente»: quema otra vez a quien siga dentro', async () => {
+    const { c, s, r, k, lanza } = preparar();
+    c.mapa = { elementos: [] };
+    s.pos = { x: 0, y: 0 };
+    r.pos = { x: 8, y: 0 };
+    k.pos = { x: 300, y: 0 };
+    await lanza(s, 'INSA002R', undefined, undefined, ['Nube persistente']);
+    const antes = r.vida;
+    finDeTurno(c);
+    expect(r.vida).toBe(antes);
+    finDeTurno(c);
+    expect(r.vida).toBeLessThan(antes);
+    expect(k.vida).toBe(k.vidaMax);
+    expect(c.babas).toEqual([]);
+  });
+
+  it('Gaidoku Kanshou: exige un murciélago, infecta 2 turnos y a las 11 mordeduras es pleno', async () => {
+    const { c, s, r, lanza, pegar } = preparar();
+    expect(motivoVirus(c, s, 'INMU002R')).toMatch(/necesita un murciélago/);
+    expect(motivoVirus(c, s, 'INMU201E')).toMatch(/necesita Gaidoku Kanshou/);
+    await lanza(s, 'INMU002R');
+    const fuerza = atributosEnCombate(r).FUE;
+    const murci = { ...structuredClone(s), nombre: 'Murciélago', invocador: 'Sala', mantenidas: [], invocacion: { familia: 'Murciélagos', tamano: 'pequeño', arboles: [] } } as unknown as Participante;
+    c.participantes.push(murci);
+    expect(motivoVirus(c, s, 'INMU002R')).toBeNull();
+    const morder = () => {
+      registrarTecnica(murci, golpe({ id: 'GOLPE:Murciélagos' }));
+      return pegar(murci, r).resumen;
+    };
+    expect(morder()).toMatch(/infecta a Ren.*2 turnos/);
+    expect(atributosEnCombate(r).FUE).toBeLessThan(fuerza);
+    expect(efecto(r, 'Reducción de Fuerza')!.turnos).toBe(3);
+    for (let i = 0; i < 9; i++) morder();
+    expect(efecto(r, 'Reducción de Fuerza')!.turnos).toBe(3);
+    expect(morder()).toMatch(/infectado pleno/);
+    expect(efecto(r, 'Reducción de Fuerza')!.turnos).toBeNull();
+    // Se renueva, no se suma.
+    expect(r.efectos.filter((e) => e.origen === 'INMU002R' && e.nombre === 'Reducción de Fuerza')).toHaveLength(1);
+  });
+});
+
+describe('Aldeas y clanes de NPC', () => {
+  it('Funshashiki Kasoku Kōgeki: aturde 3 segundos solo con un crítico', async () => {
+    const { c, s, r, lanza, pegar } = preparar();
+    await lanza(s, 'TENB102E');
+    expect(pegar(s, r).resumen).not.toMatch(/aturdido/);
+    azar.mockReturnValue(0.999);
+    await lanza(s, 'TENB102E');
+    expect(pegar(s, r).resumen).toMatch(/aturdido 3 segundos/);
+    finDeTurno(c);
+    expect(r.segundosPerdidos).toBe(3);
+  });
+
+  it('Aberración sube las tres estadísticas elegidas y resta 20 a cada golpe; Taren Fujizuho cuesta 125', async () => {
+    const { s, r, lanza, golpear } = preparar();
+    const antes = { ...s.cuerpoActual };
+    const { t } = await lanza(s, 'TENB303E', 'Aberración salvo Sigilo');
+    expect(t.datos.coste).toMatchObject({ activacion: 75, porTurno: 65 });
+    expect(s.cuerpoActual).toMatchObject({ velocidad: antes.velocidad + 20, tenketsu: antes.tenketsu + 20, sigilo: antes.sigilo });
+    expect(golpear(r, s, { efectos: [{ valor: 50, tipo: 'de Daño' }] })).toBe(30);
+    const k = await lanza(r, 'TENB303E', 'Taren Fujizuho');
+    expect(k.t.datos.coste).toMatchObject({ activacion: 125, porTurno: null });
+    expect(k.l.efectos).toContainEqual({ valor: 160, tipo: 'de Daño' });
+  });
+
+  it('Doku Hebi: veneno y −10 durante 5 turnos', async () => {
+    const { s, r, lanza, pegar } = preparar();
+    await lanza(s, 'NAGA003R', 'Doku Hebi');
+    expect(pegar(s, r).perdida).toBe(40);
+    expect(efecto(r, 'Daño por Turno')).toMatchObject({ valor: 8, turnos: 5 });
+    for (const x of ['Velocidad', 'Destreza', 'Sigilo']) expect(efecto(r, `Reducción de ${x}`)).toMatchObject({ valor: 10, turnos: 5 });
+  });
+
+  it('Ai Samui: el brazo queda incapacitado y la zona recibe un 20 % más', async () => {
+    const { c, s, r, k, lanza, pegar, golpear } = preparar();
+    await lanza(s, 'NAGA003R', 'Ai Samui brazo');
+    expect(pegar(s, r).perdida).toBe(40);
+    expect(efecto(r, 'Brazo incapacitado')).toBeTruthy();
+    expect(golpear(k, r)).toBe(12);
+    finDeTurno(c);
+    finDeTurno(c);
+    expect(efecto(r, 'Brazo incapacitado')).toBeUndefined();
+    finDeTurno(c);
+    expect(golpear(k, r)).toBe(10);
+  });
+
+  it('Hebi No Okurimono: +5 para liberarse', async () => {
+    const { s, r, lanza } = preparar();
+    const antes = resistir(s, r, 'control_fisico', true).defensor;
+    await lanza(r, 'NAGA101B', 'Rasgos');
+    expect(resistir(s, r, 'control_fisico', true).defensor).toBe(antes + 5);
+  });
+
+  it('Chakura No Saisei: el aliado recupera Chakra 3 turnos', async () => {
+    const { c, r, k, lanza } = preparar();
+    k.chakra = 100;
+    await lanza(r, 'SHII201E', undefined, [k]);
+    for (let i = 0; i < 5; i++) finDeTurno(c);
+    expect(k.chakra).toBe(112);
+  });
+
+  it('Shokyou No Kaihi: con Butou-Ka, el que baila tiene el mismo escudo', async () => {
+    const { r, k, lanza } = preparar();
+    await lanza(r, 'SHII202E');
+    expect(k.escudo ?? 0).toBe(0);
+    await lanza(r, 'SHII002R', undefined, [k]);
+    await lanza(r, 'SHII202E');
+    expect(k.escudo).toBe(80);
+  });
+
+  it('Bakuretsu Hyouzankuzushi rompe el hielo que aguanta 80 o menos', async () => {
+    const { s, r, k, lanza } = preparar();
+    const hielo = (valor: number) => golpe({ id: 'HYOT203E', nombre: 'Muro', naturaleza: 'Hyōton', efectos: [{ valor, tipo: 'de Resistencia' }] });
+    registrarTecnica(r, hielo(60));
+    registrarTecnica(k, hielo(90));
+    const { notas } = await lanza(s, 'HYOT202E');
+    expect(notas.join()).toMatch(/Muro de Ren se rompe; Muro de Kiba aguanta \(90\)/);
+    expect(r.ultima!.efectos[0]!.valor).toBe(0);
+  });
+
+  it('Sumi Bunshin deja un clon; Sumigasumi, humo 4 turnos y más daño si no lo ven venir', async () => {
+    const { c, s, r, lanza, golpear } = preparar();
+    await lanza(r, 'EMAK202E', 'Sumi Bunshin');
+    expect(r.clones).toMatchObject({ cantidad: 1 });
+    await lanza(s, 'EMAK202E', 'Sumigasumi');
+    expect(c.nubes).toHaveLength(1);
+    expect(golpear(s, r)).toBe(10);
+    r.sorpresa = { de: 'Sala', valor: 3 };
+    expect(golpear(s, r)).toBe(12);
+    for (let i = 0; i < 4; i++) finDeTurno(c);
+    expect(c.nubes).toHaveLength(0);
+    expect(s.mantenidas).toHaveLength(0);
+  });
+});
