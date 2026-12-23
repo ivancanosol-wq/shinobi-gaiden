@@ -122,6 +122,7 @@ describe('servidor', () => {
   const guardados = new Map<string, MensajeChat[]>();
   const peticiones: PeticionNarrador[] = [];
   const jugadores = new Map<string, DatosJugador>();
+  const ajustes = new Map<string, string>();
   const clavesUsadas: string[] = [];
   const CLAVE_BUENA = 'sk-ant-api03-' + 'a'.repeat(40);
   const fichasGuardadas: { partidaId: string; ficha: FichaNueva }[] = [];
@@ -162,13 +163,24 @@ describe('servidor', () => {
     },
     async sumarGasto(id, micro) {
       const j = jugadores.get(id) ?? { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false, saldoMicro: 0 };
-      jugadores.set(id, { ...j, gastoMicro: j.gastoMicro + micro, saldoMicro: j.claveCifrada ? j.saldoMicro : j.saldoMicro - micro });
+      jugadores.set(id, { ...j, gastoMicro: j.gastoMicro + micro, saldoMicro: j.claveCifrada || j.sinTope ? j.saldoMicro : j.saldoMicro - micro });
     },
     async asegurarJugador(id) {
       if (!jugadores.has(id)) jugadores.set(id, { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false, saldoMicro: 0 });
     },
     async listaJugadores() {
       return [...jugadores].map(([id, j]) => ({ id, clavePropia: Boolean(j.claveCifrada), gastoMicro: j.gastoMicro, saldoMicro: j.saldoMicro, nombrePJ: partidas.get(id)?.ficha?.nombre ?? null }));
+    },
+    async cambiarJugador(id, cambios) {
+      const j = jugadores.get(id) ?? { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false, saldoMicro: 0 };
+      jugadores.set(id, { ...j, ...cambios });
+    },
+    async ajuste(clave) {
+      return ajustes.get(clave) ?? null;
+    },
+    async guardarAjuste(clave, valor) {
+      if (valor === null) ajustes.delete(clave);
+      else ajustes.set(clave, valor);
     },
     async recargarSaldo(id, micro) {
       const j = jugadores.get(id)!;
@@ -384,18 +396,55 @@ describe('servidor', () => {
     expect(sin.statusCode).toBe(402);
     expect(sin.json().motivo).toContain('saldo');
     // Solo un administrador recarga.
-    expect((await ir('/admin/jugadores', amigo)).statusCode).toBe(403);
+    expect((await ir('/admin', amigo)).statusCode).toBe(403);
     expect((await ir('/admin/saldo', amigo, 'POST', { codigo: 'AMIGO9F3', dolares: 5 })).statusCode).toBe(403);
     expect((await ir('/admin/saldo', admin, 'POST', { codigo: 'NOEXISTE', dolares: 5 })).statusCode).toBe(404);
     expect((await ir('/admin/saldo', admin, 'POST', { codigo: 'amigo9f3', dolares: 0 })).statusCode).toBe(400);
-    expect((await ir('/admin/saldo', admin, 'POST', { codigo: 'amigo9f3', dolares: 5 })).json()).toMatchObject({ saldoDolares: 5 });
-    expect((await ir('/admin/jugadores', admin)).json()).toContainEqual(expect.objectContaining({ codigo: 'AMIGO9F3', saldoDolares: 5 }));
+    expect((await ir('/admin/saldo', admin, 'POST', { codigo: 'amigo9f3', dolares: 5 })).json().jugadores).toContainEqual(
+      expect.objectContaining({ codigo: 'AMIGO9F3', saldoDolares: 5 }),
+    );
     // Con saldo juega con la clave del servidor, y el gasto se descuenta.
     expect((await ir('/jugador/clave', amigo)).json()).toMatchObject({ tieneClave: true, saldoDolares: 5 });
     clavesUsadas.length = 0;
     expect((await ir('/chat/NORMAS/mensajes', amigo, 'POST', { contenido: 'Hola' })).statusCode).toBe(200);
     expect(clavesUsadas).toContain('sk-ant-servidor');
     expect(jugadores.get('amigo-9f3a2b1c')!.saldoMicro).toBeLessThan(5e6);
+  });
+
+  it('administración: clave del servidor desde la app, sin tope, pausar y quitar clave', async () => {
+    const srv = construirServidor({ ...depsBase, administradores: ['admin-2'] });
+    const ir = (url: string, t: string, metodo: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET', cuerpo?: object) =>
+      srv.inject({ method: metodo, url, headers: { authorization: `Bearer ${t}` }, ...(cuerpo ? { payload: cuerpo } : {}) });
+    const admin = await firmarComo('admin-2');
+    const otro = await firmarComo('otro-7c1d0e2f');
+    await ir('/jugador/clave', otro);
+    // Sin clave del servidor, nadie juega sin la suya.
+    expect((await ir('/admin', admin)).json().claveServidor).toBeNull();
+    expect((await ir('/jugador/clave', otro)).json()).toMatchObject({ hayClaveServidor: false, tieneClave: false });
+    // La clave se pone desde la app, se comprueba y se guarda cifrada.
+    expect((await ir('/admin/clave', admin, 'PUT', { clave: 'hola' })).statusCode).toBe(400);
+    const puesta = await ir('/admin/clave', admin, 'PUT', { clave: CLAVE_BUENA });
+    expect(puesta.json().claveServidor).toEqual({ origen: 'app', final: 'aaaa' });
+    expect([...ajustes.values()][0]).not.toContain('sk-ant');
+    // Sin tope: juega con la del servidor sin gastar saldo.
+    await ir('/admin/jugador', admin, 'POST', { codigo: 'OTRO7C1D', sinTope: true });
+    expect((await ir('/jugador/clave', otro)).json()).toMatchObject({ tieneClave: true, saldoDolares: null });
+    clavesUsadas.length = 0;
+    expect((await ir('/chat/NORMAS/mensajes', otro, 'POST', { contenido: 'Hola' })).statusCode).toBe(200);
+    expect(clavesUsadas).toEqual([CLAVE_BUENA]);
+    expect(jugadores.get('otro-7c1d0e2f')!.saldoMicro).toBe(0);
+    // En pausa no juega, ni con tope ni con clave propia; a un administrador no se le pausa.
+    await ir('/admin/jugador', admin, 'POST', { codigo: 'OTRO7C1D', bloqueado: true });
+    const pausado = await ir('/chat/NORMAS/mensajes', otro, 'POST', { contenido: 'Hola' });
+    expect(pausado.statusCode).toBe(403);
+    expect((await ir('/jugador/clave', otro)).json()).toMatchObject({ tieneClave: false, bloqueado: true });
+    expect((await ir('/admin/jugador', admin, 'POST', { codigo: (await ir('/jugador/clave', admin)).json().codigo, bloqueado: true })).statusCode).toBe(400);
+    await ir('/admin/jugador', admin, 'POST', { codigo: 'OTRO7C1D', bloqueado: false, sinTope: false });
+    const lista = (await ir('/admin', admin)).json();
+    expect(lista.jugadores).toContainEqual(expect.objectContaining({ codigo: 'OTRO7C1D', sinTope: false, bloqueado: false }));
+    expect(lista.totales.jugadores).toBeGreaterThan(0);
+    // Quitar la clave del servidor de la app.
+    expect((await ir('/admin/clave', admin, 'DELETE')).json().claveServidor).toBeNull();
   });
 
   it('PUT /jugador/clave: rechaza claves malas y guarda la buena cifrada', async () => {

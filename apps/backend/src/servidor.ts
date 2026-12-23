@@ -14,7 +14,7 @@ import { cifrar, descifrar } from './cifrado.js';
 import { gastoMicro } from './gasto.js';
 import { leerTurno } from './leer-turno.js';
 import { ErrorNarrador, type Narrador } from './claude.js';
-import { MODOS, type Datos } from './datos.js';
+import { MODOS, type Datos, type DatosJugador } from './datos.js';
 import { lanzarDelPlan, loQueLleva, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
 import { calcularEstado, tienePuntosSinRepartir } from './estado.js';
 import { opcionesCreacion } from './creacion.js';
@@ -65,6 +65,9 @@ declare module 'fastify' {
   }
 }
 
+/** Dónde se guarda la clave del servidor que se pone desde la app. */
+const AJUSTE_CLAVE = 'clave_servidor';
+
 /** Nivel del PJ que desbloquea elegir el tema de la app. */
 const NIVEL_TEMA_LIBRE = 10;
 
@@ -89,23 +92,44 @@ export function construirServidor(deps: Dependencias) {
   const app = Fastify({ logger: deps.registros ?? false });
 
   /**
-   * La clave con la que se llama a Claude por este jugador, o null si no tiene: la suya;
-   * si no, la del servidor sin tope (CLAVE_SERVIDOR_PARA) o mientras le quede saldo.
+   * La clave del servidor: la que se pone en la pantalla de administración (tabla Ajuste,
+   * cifrada) o, si no hay, ANTHROPIC_API_KEY de Render. Se guarda en memoria hasta que cambie.
+   */
+  let claveGuardada: { valor: string | null } | null = null;
+  async function claveDelServidor(): Promise<{ clave: string; origen: 'app' | 'servidor' } | null> {
+    if (!claveGuardada) {
+      const cifrada = await deps.datos.ajuste(AJUSTE_CLAVE).catch(() => null);
+      claveGuardada = { valor: cifrada ? descifrar(cifrada, deps.claveMaestra) : null };
+    }
+    if (claveGuardada.valor) return { clave: claveGuardada.valor, origen: 'app' };
+    return deps.claveServidor ? { clave: deps.claveServidor.clave, origen: 'servidor' } : null;
+  }
+
+  /** Sin tope: marcado en la administración o en CLAVE_SERVIDOR_PARA. */
+  const sinTopeDe = (jugadorId: string, j: DatosJugador | null) => Boolean(j?.sinTope || deps.claveServidor?.jugadores.includes(jugadorId));
+
+  /**
+   * La clave con la que se llama a Claude por este jugador, o null si no puede jugar: nada si
+   * está pausado; la suya; si no, la del servidor sin tope o mientras le quede saldo.
    */
   async function claveDe(jugadorId: string): Promise<string | null> {
     const j = await deps.datos.jugador(jugadorId);
+    if (j?.bloqueado) return null;
     if (j?.claveCifrada) return descifrar(j.claveCifrada, deps.claveMaestra);
-    if (!deps.claveServidor) return null;
-    if (deps.claveServidor.jugadores.includes(jugadorId)) return deps.claveServidor.clave;
-    if ((j?.saldoMicro ?? 0) > 0) return deps.claveServidor.clave;
+    const servidor = await claveDelServidor();
+    if (!servidor) return null;
+    if (sinTopeDe(jugadorId, j)) return servidor.clave;
+    if ((j?.saldoMicro ?? 0) > 0) return servidor.clave;
     return null;
   }
 
-  /** Por qué no puede jugar: sin clave propia, o sin saldo si hay clave del servidor. */
-  function sinClave(): ErrorConMotivo {
+  /** Por qué no puede jugar: pausado, sin clave propia, o sin saldo si hay clave del servidor. */
+  async function sinClave(jugadorId: string): Promise<ErrorConMotivo> {
+    const j = await deps.datos.jugador(jugadorId);
+    if (j?.bloqueado) return new ErrorConMotivo(403, 'Tu cuenta está en pausa. Habla con quien te invitó.');
     return new ErrorConMotivo(
       402,
-      deps.claveServidor
+      (await claveDelServidor())
         ? 'Te has quedado sin saldo para jugar. Pide que te lo recarguen, o pon tu propia clave de Anthropic en Ajustes.'
         : 'Para jugar necesitas tu propia clave de Anthropic. Ponla en Ajustes.',
     );
@@ -114,6 +138,16 @@ export function construirServidor(deps: Dependencias) {
   const esAdministrador = (jugadorId: string) => Boolean(deps.administradores?.includes(jugadorId));
   /** Código corto para que un amigo le diga a Ivan a quién recargar. */
   const codigoDe = (jugadorId: string) => jugadorId.replace(/-/g, '').slice(0, 8).toUpperCase();
+  function soloAdministrador(jugadorId: string) {
+    if (!esAdministrador(jugadorId)) throw new ErrorConMotivo(403, 'Solo para administradores.');
+  }
+  /** El usuario de un código (de la lista de administración). */
+  async function porCodigo(codigo: unknown) {
+    const c = typeof codigo === 'string' ? codigo.trim().toUpperCase() : '';
+    const encontrados = (await deps.datos.listaJugadores()).filter((j) => codigoDe(j.id) === c);
+    if (encontrados.length !== 1) throw new ErrorConMotivo(404, `No hay ningún jugador con el código ${c || '(vacío)'}.`);
+    return encontrados[0]!;
+  }
 
   async function estadoDe(jugadorId: string) {
     const [partida, clave, jugador] = await Promise.all([
@@ -134,16 +168,48 @@ export function construirServidor(deps: Dependencias) {
   async function infoClave(jugadorId: string) {
     const j = await deps.datos.jugador(jugadorId);
     const propia = Boolean(j?.claveCifrada);
-    const sinTope = Boolean(deps.claveServidor?.jugadores.includes(jugadorId));
-    const conSaldo = Boolean(deps.claveServidor) && !propia && !sinTope;
+    const servidor = await claveDelServidor();
+    const sinTope = Boolean(servidor) && sinTopeDe(jugadorId, j);
+    const conSaldo = Boolean(servidor) && !propia && !sinTope;
+    const bloqueado = Boolean(j?.bloqueado);
     return {
-      tieneClave: propia || sinTope || (conSaldo && (j?.saldoMicro ?? 0) > 0),
+      tieneClave: !bloqueado && (propia || sinTope || (conSaldo && (j?.saldoMicro ?? 0) > 0)),
       claveFinal: propia ? j!.claveFinal : null,
       gastoDolares: (j?.gastoMicro ?? 0) / 1e6,
       saldoDolares: conSaldo ? (j?.saldoMicro ?? 0) / 1e6 : null,
-      hayClaveServidor: Boolean(deps.claveServidor),
+      hayClaveServidor: Boolean(servidor),
       codigo: codigoDe(jugadorId),
       administrador: esAdministrador(jugadorId),
+      bloqueado,
+    };
+  }
+
+  /** Todo lo de la pantalla de administración (Ivan, 23-12-2026). */
+  async function panelAdmin() {
+    const servidor = await claveDelServidor();
+    const jugadores = (await deps.datos.listaJugadores()).map((j) => ({
+      codigo: codigoDe(j.id),
+      correo: j.correo ?? null,
+      nombre: j.nombre ?? null,
+      alta: j.alta ?? null,
+      nombrePJ: j.nombrePJ,
+      nivelPJ: typeof j.expPJ === 'number' ? nivelPorExp(j.expPJ) : null,
+      clavePropia: j.clavePropia,
+      sinTope: Boolean(j.sinTope || deps.claveServidor?.jugadores.includes(j.id)),
+      sinTopePorServidor: Boolean(deps.claveServidor?.jugadores.includes(j.id)),
+      bloqueado: Boolean(j.bloqueado),
+      administrador: esAdministrador(j.id),
+      saldoDolares: j.saldoMicro / 1e6,
+      gastoDolares: j.gastoMicro / 1e6,
+    }));
+    return {
+      claveServidor: servidor ? { origen: servidor.origen, final: servidor.clave.slice(-4) } : null,
+      jugadores,
+      totales: {
+        jugadores: jugadores.length,
+        gastoDolares: jugadores.reduce((t, j) => t + j.gastoDolares, 0),
+        saldoDolares: jugadores.filter((j) => !j.clavePropia && !j.sinTope).reduce((t, j) => t + Math.max(0, j.saldoDolares), 0),
+      },
     };
   }
 
@@ -267,30 +333,59 @@ export function construirServidor(deps: Dependencias) {
       return infoClave(req.jugadorId);
     });
 
-    /** Saldo por jugador (Ivan, 23-12-2026): la lista y la recarga, solo para ADMINISTRADORES. */
-    privado.get('/admin/jugadores', async (req) => {
-      if (!esAdministrador(req.jugadorId)) throw new ErrorConMotivo(403, 'Solo para administradores.');
-      return (await deps.datos.listaJugadores()).map((j) => ({
-        codigo: codigoDe(j.id),
-        nombrePJ: j.nombrePJ,
-        clavePropia: j.clavePropia,
-        sinTope: Boolean(deps.claveServidor?.jugadores.includes(j.id)),
-        saldoDolares: j.saldoMicro / 1e6,
-        gastoDolares: j.gastoMicro / 1e6,
-      }));
+    /** Pantalla de administración (Ivan, 23-12-2026), solo para ADMINISTRADORES. */
+    privado.get('/admin', async (req) => {
+      soloAdministrador(req.jugadorId);
+      return panelAdmin();
     });
 
     privado.post<{ Body: { codigo?: unknown; dolares?: unknown } | undefined }>('/admin/saldo', async (req) => {
-      if (!esAdministrador(req.jugadorId)) throw new ErrorConMotivo(403, 'Solo para administradores.');
-      const codigo = typeof req.body?.codigo === 'string' ? req.body.codigo.trim().toUpperCase() : '';
+      soloAdministrador(req.jugadorId);
       const dolares = typeof req.body?.dolares === 'number' ? req.body.dolares : NaN;
       if (!Number.isFinite(dolares) || dolares === 0 || Math.abs(dolares) > 200) {
         throw new ErrorConMotivo(400, 'La recarga va en dólares, distinta de 0 y como mucho 200 (en negativo, para quitar).');
       }
-      const jugadores = (await deps.datos.listaJugadores()).filter((j) => codigoDe(j.id) === codigo);
-      if (jugadores.length !== 1) throw new ErrorConMotivo(404, `No hay ningún jugador con el código ${codigo || '(vacío)'}.`);
-      const saldo = await deps.datos.recargarSaldo(jugadores[0]!.id, Math.round(dolares * 1e6));
-      return { codigo, nombrePJ: jugadores[0]!.nombrePJ, saldoDolares: saldo / 1e6 };
+      const j = await porCodigo(req.body?.codigo);
+      await deps.datos.recargarSaldo(j.id, Math.round(dolares * 1e6));
+      return panelAdmin();
+    });
+
+    /** Sin tope, pausar o quitarle la clave propia a un usuario. */
+    privado.post<{ Body: { codigo?: unknown; sinTope?: unknown; bloqueado?: unknown; quitarClave?: unknown } | undefined }>(
+      '/admin/jugador',
+      async (req) => {
+        soloAdministrador(req.jugadorId);
+        const j = await porCodigo(req.body?.codigo);
+        const cambios: { sinTope?: boolean; bloqueado?: boolean } = {};
+        if (typeof req.body?.sinTope === 'boolean') cambios.sinTope = req.body.sinTope;
+        if (typeof req.body?.bloqueado === 'boolean') {
+          if (req.body.bloqueado && esAdministrador(j.id)) throw new ErrorConMotivo(400, 'No puedes pausar a un administrador.');
+          cambios.bloqueado = req.body.bloqueado;
+        }
+        if (Object.keys(cambios).length) await deps.datos.cambiarJugador(j.id, cambios);
+        if (req.body?.quitarClave === true) await deps.datos.borrarClave(j.id);
+        return panelAdmin();
+      },
+    );
+
+    /** La clave de Anthropic del servidor desde la app (cifrada); con null se vuelve a la de Render. */
+    privado.put<{ Body: { clave?: unknown } | undefined }>('/admin/clave', async (req) => {
+      soloAdministrador(req.jugadorId);
+      const clave = typeof req.body?.clave === 'string' ? req.body.clave.trim() : '';
+      if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(clave)) throw new ErrorConMotivo(400, 'Eso no parece una clave de Anthropic. Empieza por «sk-ant-».');
+      const prueba = await deps.comprobarClave(clave);
+      if (prueba === 'no_valida') throw new ErrorConMotivo(400, 'Anthropic no reconoce esa clave. Revisa que la has copiado entera.');
+      if (prueba === 'error') throw new ErrorConMotivo(502, 'No he podido comprobar la clave con Anthropic. Prueba de nuevo en un momento.');
+      await deps.datos.guardarAjuste(AJUSTE_CLAVE, cifrar(clave, deps.claveMaestra));
+      claveGuardada = null;
+      return panelAdmin();
+    });
+
+    privado.delete('/admin/clave', async (req) => {
+      soloAdministrador(req.jugadorId);
+      await deps.datos.guardarAjuste(AJUSTE_CLAVE, null);
+      claveGuardada = null;
+      return panelAdmin();
     });
 
     privado.put<{ Body: { clave?: unknown } | undefined }>('/jugador/clave', async (req) => {
@@ -350,7 +445,7 @@ export function construirServidor(deps: Dependencias) {
           throw new ErrorConMotivo(503, 'Este chat todavía no está conectado');
         }
         const apiKey = await claveDe(req.jugadorId);
-        if (!apiKey) throw sinClave();
+        if (!apiKey) throw await sinClave(req.jugadorId);
         const partida = await deps.datos.partidaDe(req.jugadorId);
         if (['SESION', 'APRENDIZAJE'].includes(modo)) comprobarRepartido(partida);
         const ctx: ContextoTurno = {
@@ -378,7 +473,7 @@ export function construirServidor(deps: Dependencias) {
       const partida = await deps.datos.partidaDe(req.jugadorId);
       comprobarRepartido(partida);
       const apiKey = await claveDe(req.jugadorId);
-      if (!apiKey) throw sinClave();
+      if (!apiKey) throw await sinClave(req.jugadorId);
       const ctx: ContextoTurno = {
         datos: deps.datos,
         narrador: deps.narradorPara(apiKey),
@@ -434,7 +529,7 @@ export function construirServidor(deps: Dependencias) {
 
     privado.post<{ Body: { id?: unknown } | undefined }>('/chat/APRENDIZAJE/iniciar', async (req, reply) => {
       const apiKey = await claveDe(req.jugadorId);
-      if (!apiKey) throw sinClave();
+      if (!apiKey) throw await sinClave(req.jugadorId);
       const partida = await deps.datos.partidaDe(req.jugadorId);
       const ctx: ContextoTurno = {
         datos: deps.datos,
@@ -481,7 +576,7 @@ export function construirServidor(deps: Dependencias) {
     /** Final de la creación sin chat: Claude escribe el perfil y el retrato y se guarda la ficha. */
     privado.post<{ Body: { borrador?: Borrador; datos?: DatosFormulario } | undefined }>('/creacion/terminar', async (req) => {
       const apiKey = await claveDe(req.jugadorId);
-      if (!apiKey) throw sinClave();
+      if (!apiKey) throw await sinClave(req.jugadorId);
       const { borrador, datos } = req.body ?? {};
       if (!borrador || !datos) throw new ErrorConMotivo(400, 'Faltan los datos de la creación');
       try {
@@ -638,7 +733,7 @@ export function construirServidor(deps: Dependencias) {
       const { c, ficha } = await combateDelJugador(req.jugadorId);
       if (!ficha) throw new ErrorConMotivo(409, 'No estás en combate.');
       const apiKey = await claveDe(req.jugadorId);
-      if (!apiKey) throw sinClave();
+      if (!apiKey) throw await sinClave(req.jugadorId);
       try {
         const r = await leerTurno(deps.redactorPara(apiKey), texto, await opcionesDeTurno(ficha, c, deps.rutaDocs), panelCombate(c));
         await deps.datos.sumarGasto(req.jugadorId, gastoMicro(r.modelo, r.uso));

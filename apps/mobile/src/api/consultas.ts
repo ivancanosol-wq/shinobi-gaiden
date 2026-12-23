@@ -20,7 +20,7 @@ import type {
   EstadoTienda,
   FichaPJ,
   InfoClave,
-  JugadorAdmin,
+  PanelAdmin,
   MensajeChat,
   ModoChat,
   OpcionesReparto,
@@ -207,18 +207,32 @@ export function useClave() {
   return useQuery({ queryKey: claves.clave, queryFn: () => api<InfoClave>('/jugador/clave') });
 }
 
-/** Jugadores y su saldo (solo administradores). */
-export function useJugadoresAdmin(activo: boolean) {
-  return useQuery({ queryKey: ['admin', 'jugadores'], queryFn: () => api<JugadorAdmin[]>('/admin/jugadores'), enabled: activo });
+/** Pantalla de administración: clave del servidor, usuarios y totales. */
+export function useAdmin() {
+  return useQuery({ queryKey: ['admin'], queryFn: () => api<PanelAdmin>('/admin') });
 }
 
-/** Recarga (o quita, en negativo) saldo a un jugador por su código. */
-export function useRecargarSaldo() {
+/** Cambios de la administración; cada uno devuelve el panel entero, que se guarda tal cual. */
+export function useCambioAdmin() {
   const cliente = useQueryClient();
   return useMutation({
-    mutationFn: (p: { codigo: string; dolares: number }) =>
-      api<{ codigo: string; nombrePJ: string | null; saldoDolares: number }>('/admin/saldo', { method: 'POST', body: JSON.stringify(p) }),
-    onSuccess: () => cliente.invalidateQueries({ queryKey: ['admin', 'jugadores'] }),
+    mutationFn: (c:
+      | { tipo: 'saldo'; codigo: string; dolares: number }
+      | { tipo: 'jugador'; codigo: string; sinTope?: boolean; bloqueado?: boolean; quitarClave?: boolean }
+      | { tipo: 'clave'; clave: string | null }) => {
+      if (c.tipo === 'saldo') return api<PanelAdmin>('/admin/saldo', { method: 'POST', body: JSON.stringify({ codigo: c.codigo, dolares: c.dolares }) });
+      if (c.tipo === 'jugador') {
+        const { tipo: _, ...cuerpo } = c;
+        return api<PanelAdmin>('/admin/jugador', { method: 'POST', body: JSON.stringify(cuerpo) });
+      }
+      return c.clave === null
+        ? api<PanelAdmin>('/admin/clave', { method: 'DELETE' })
+        : api<PanelAdmin>('/admin/clave', { method: 'PUT', body: JSON.stringify({ clave: c.clave }) });
+    },
+    onSuccess: (panel) => {
+      cliente.setQueryData(['admin'], panel);
+      cliente.invalidateQueries({ queryKey: claves.clave });
+    },
   });
 }
 

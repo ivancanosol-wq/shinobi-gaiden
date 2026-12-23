@@ -108,10 +108,15 @@ necesita; usa caché de prompt para la parte fija (normas y técnicas).
   usuario, 23-12-2026: Ivan paga la API y cobra aparte a sus amigos): con `ANTHROPIC_API_KEY` en
   el servidor, quien no tiene clave propia juega con ella mientras `Jugador.saldoMicro` > 0 (cada
   gasto lo descuenta en `sumarGasto`; sin saldo, 402 «sin saldo»); los ids de
-  `CLAVE_SERVIDOR_PARA`, sin tope. `InfoClave` lleva `saldoDolares`, `hayClaveServidor`, `codigo`
-  (8 primeros caracteres del id, para pedir la recarga) y `administrador`. Los ids de
-  `ADMINISTRADORES` recargan en Ajustes (`components/panel-admin.tsx`): `GET /admin/jugadores` y
-  `POST /admin/saldo { codigo, dolares }` (negativo para quitar, máximo 200).
+  `CLAVE_SERVIDOR_PARA` y los marcados `Jugador.sinTope`, sin tope. `InfoClave` lleva `saldoDolares`,
+  `hayClaveServidor`, `codigo` (8 primeros caracteres del id, para pedir la recarga), `administrador`
+  y `bloqueado`. Administración (decisión del usuario, 23-12-2026; `app/admin.tsx`, botón en Ajustes
+  para los ids de `ADMINISTRADORES`): `GET /admin` → `PanelAdmin` (clave del servidor, usuarios de
+  `neon_auth.user` con su correo unidos a `Jugador`, totales); `POST /admin/saldo { codigo, dolares }`
+  (negativo para quitar, máximo 200), `POST /admin/jugador { codigo, sinTope?, bloqueado?, quitarClave? }`
+  (`Jugador.bloqueado`: no juega, 403; a un administrador no se le pausa) y `PUT|DELETE /admin/clave`:
+  la clave del servidor puesta desde la app se guarda cifrada en la tabla `Ajuste` y manda sobre
+  `ANTHROPIC_API_KEY` (`claveDelServidor`).
 - `EstadoPartida` lleva también `aldea`, `renegado` (normas 9.3, de `datos.renegado` de la ficha) y `temaLibre` (recompensa off-rol: un PJ llegó a nivel 10; columna `Jugador.temaLibre`, se conserva aunque el PJ muera).
 - `DELETE /partida` → `EstadoPartida`: borrar personaje (Ajustes). La partida pasa a `terminada` (no se borra de la base de datos) y la siguiente vez empieza la creación.
 - `POST /chat/SESION/iniciar` → `{ mensajes, estado }`: si no hay misión en curso, el narrador abre la escena sin que el jugador escriba (la app lo llama al entrar en Sesión). Narrador: `chat.ts` (peticionSesion, Opus 5.5 por decisión del usuario, 04-12-2026), `prompts.ts` (sistemaSesion), `herramientas/sesion.ts` (tirar_dado, cambiar_vida_chakra, empezar/terminar_mision, cambiar_rango_mision, guardar_npc, cambiar_bingo, consultar_npc, muerte_del_pj, cambiar_inventario: gastar/perder/recibir con `packages/motor/src/inventario.ts`, decisión del usuario 12-12-2026), `datos-sesion.ts`.

@@ -213,6 +213,7 @@ const info = (): InfoClave => ({
   hayClaveServidor: false,
   codigo: 'DEMO0000',
   administrador: false,
+  bloqueado: false,
 });
 
 type ArbolDemo = { nombre: string; ramas: { rama: number; nivel: number; mejoras: number[] }[]; especialidades: string[]; regaladas?: number };
