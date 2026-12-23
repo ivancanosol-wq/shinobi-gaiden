@@ -229,6 +229,8 @@ export interface Participante {
   esPJ: boolean;
   /** Compañero NPC en el bando del PJ (Ivan, 16-12-2026). */
   aliado?: boolean;
+  /** Su aldea: la arena no frena a los de Suna y la niebla natural no estorba a los de Kiri (arena.ts; Ivan, 23-12-2026). */
+  aldea?: string;
   atributos: Atributos;
   /** Cuerpo al empezar (normas 13.1: stats fijos) y el actual con los efectos. */
   cuerpo: Cuerpo;
@@ -484,8 +486,8 @@ export interface Combate {
 
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
 /** «niebla_heizu»: la niebla de chakra de los Heizu, que no tapa a ningún dōjutsu activo (Aokigan). */
-/** «niebla_extrema»: la de Kageki Kishou, que no atraviesa ningún dōjutsu (clima.ts). */
-export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri" | "niebla_heizu" | "niebla_extrema";
+/** «niebla_extrema»: la de Kageki Kishou, que no atraviesa ningún dōjutsu (clima.ts). «tormenta»: de arena (arena.ts). */
+export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri" | "niebla_heizu" | "niebla_extrema" | "tormenta";
 /**
  * Tentai Kage (SHOK203E): zona de [MCCKx1] m alrededor de quien la lanza, que se mueve con él,
  * 3 turnos. Dentro no cuenta la niebla natural; de día («hiru») tampoco las nieblas y humos de
@@ -537,7 +539,7 @@ export interface Escena {
   /** Niebla o humo denso en el campo. */
   niebla?: "niebla" | "humo" | null;
   /** Llueve o nieva: el terreno está húmedo (hielo.ts; Ivan, 22-12-2026). */
-  clima?: "lluvia" | "nieve" | null;
+  clima?: "lluvia" | "nieve" | "tormenta de arena" | null;
   /** Voluntad de Fuego (SARU101B, Ivan 20-12-2026): quiénes luchan en defensa de Konoha o en una misión de guerra por Konoha. */
   konoha?: string[];
   /** Quiénes, además, protegen algo (el Hi No Ishi se aplica otra vez). */

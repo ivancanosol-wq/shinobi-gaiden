@@ -23,6 +23,7 @@
  * terminar el turno: hasta entonces se puede salir. La colina mide 3 m de fondo; la columna, 1 m de
  * radio y de alto lo que su Rango.
  */
+import { TURNOS_FUEGO_EN_ARENA, enArena } from "./arena.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { conPendiente } from "./base.js";
 import { objetivoDe, perderVida, radioDeArea, type ResultadoAtaque } from "./ataque.js";
@@ -625,9 +626,10 @@ export function marcarTerreno(c: Combate, atq: Participante, t: TecnicaLanzada, 
 
 function incendiar(c: Combate, atq: Participante, t: TecnicaLanzada, centro: Punto, radio: number): string | null {
   const quemadura = t.efectos.filter((e) => e.valor !== null && /\bquemadura\b/.test(normal(e.tipo))).reduce((s, e) => s + e.valor!, 0) || formulaDe(atq, "MCCKx1");
-  c.zonas = [...(c.zonas ?? []).filter((z) => !(z.de === atq.nombre && z.tecnica === t.nombre)), { de: atq.nombre, tecnica: t.nombre, quemadura, turnos: TURNOS_INCENDIO, sitios: [{ x: redondo(centro.x), y: redondo(centro.y), radio }] }];
+  const turnos = enArena(c, { x: centro.x, y: centro.y }) ? TURNOS_FUEGO_EN_ARENA : TURNOS_INCENDIO;
+  c.zonas = [...(c.zonas ?? []).filter((z) => !(z.de === atq.nombre && z.tecnica === t.nombre)), { de: atq.nombre, tecnica: t.nombre, quemadura, turnos, sitios: [{ x: redondo(centro.x), y: redondo(centro.y), radio }] }];
   cambiaLaLuz(c);
-  return `El terreno arde en ${radio} m alrededor de (${redondo(centro.x)}, ${redondo(centro.y)}) durante ${TURNOS_INCENDIO} turnos: ${quemadura} de Lesión por Quemadura a quien siga dentro al cerrar cada turno.`;
+  return `El terreno arde en ${radio} m alrededor de (${redondo(centro.x)}, ${redondo(centro.y)}) durante ${turnos} turno${turnos > 1 ? "s" : ""}${turnos < TURNOS_INCENDIO ? " (en la arena no hay qué quemar)" : ""}: ${quemadura} de Lesión por Quemadura a quien siga dentro al cerrar cada turno.`;
 }
 
 /** Enryūka: dónde se quedan las llamas de esa técnica al alcanzar a alguien. */

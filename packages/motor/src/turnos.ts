@@ -1,4 +1,5 @@
 import type { Aspecto } from "./combate/terreno.js";
+import { hayTormenta } from "./combate/arena.js";
 import { arrasa } from "./combate/gigante.js";
 import {
   accionesMaximas,
@@ -247,12 +248,14 @@ export function estadosVisibles(p: Participante): EstadoVisible[] {
 export interface MapaPanel {
   /** Terreno con números: obstáculos, agua, sombras marcadas, cuevas. */
   /** «suelo»: lo que deja un jutsu en el suelo. aspecto: de qué está hecho (la app elige el dibujo); resistencia, si se puede romper; rival, si lo ha puesto un rival. */
-  elementos: { nombre: string; tipo: "obstaculo" | "cupula" | "agua" | "sombra" | "cueva" | "suelo"; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: Aspecto; resistencia?: number; rival?: boolean; /** Una cúpula suya: entra y sale. */ tuya?: true }[];
+  elementos: { nombre: string; tipo: "obstaculo" | "cupula" | "agua" | "sombra" | "cueva" | "suelo" | "arena"; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: Aspecto; resistencia?: number; rival?: boolean; /** Una cúpula suya: entra y sale. */ tuya?: true }[];
   sol?: string;
   /** Lugar de la biblioteca de escenarios, si lo es. */
   lugar?: string;
+  /** Todo el suelo es de arena (Suna y su desierto). */
+  suelo?: "arena";
   /** Niebla o humo que llena todo el campo, el de la escena o el de un jutsu (Ivan, 23-12-2026). */
-  velo?: "niebla" | "humo";
+  velo?: "niebla" | "humo" | "arena";
   /** De noche: los fuegos que alumbran, y cuántos metros llega su luz desde el borde (combate/luz.ts). */
   noche?: { luces: Luz[]; alcance: number };
   /** Sombras del sol (obstáculos y cuerpos), como segmentos. */
@@ -462,6 +465,7 @@ const enLlamas = (c: Combate): MapaPanel["elementos"] =>
 /** La niebla o el humo sin sitio propio cubren el campo; si hay de los dos, se ve el humo. */
 function veloDelCampo(c: Combate): Pick<MapaPanel, "velo"> {
   const hay = [c.escena?.niebla, ...(c.nubes ?? []).filter((n) => !n.centro).map((n) => (n.tipo === "humo" ? "humo" : "niebla"))].filter(Boolean);
+  if (hayTormenta(c)) return { velo: "arena" };
   return hay.length ? { velo: hay.includes("humo") ? "humo" : "niebla" } : {};
 }
 
@@ -472,6 +476,7 @@ function mapaPanel(c: Combate): MapaPanel {
     elementos: [...m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura, aspecto, jutsu }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}), ...(aspecto ? { aspecto } : esHoguera({ nombre, tipo }) ? { aspecto: "fuego" as const } : {}), ...(tipo === "cupula" && jutsu?.de === pj?.nombre ? { tuya: true as const } : {}), ...(jutsu ? { rival: esDeRival(c, jutsu.de), ...(jutsu.resistencia !== undefined ? { resistencia: jutsu.resistencia } : {}) } : {}) })), ...enLlamas(c), ...enCorriente(c)],
     ...(m.sol ? { sol: m.sol } : {}),
     ...(m.lugar ? { lugar: m.lugar } : {}),
+    ...(m.suelo ? { suelo: m.suelo } : {}),
     ...veloDelCampo(c),
     ...(c.escena?.momento === "noche" ? { noche: { luces: lucesDe(c), alcance: LUZ_FUEGO } } : {}),
     // La sombra de un hilo rival solo sale si ya lo ha visto: si no, el mapa lo delataría.
@@ -510,7 +515,7 @@ function mapaPanel(c: Combate): MapaPanel {
             salto: saltoDe(pj),
             ...(enVuelo(pj) ? { vuela: true } : {}),
             ...(arrasa(pj) ? { arrasa: true } : {}),
-            porSegundo: metrosPorSegundo(pj),
+            porSegundo: metrosPorSegundo(pj, c),
             segundos: movimientosLibres(pj),
             ...(motivoControlado(pj) || motivoNoSeMueve(pj) || motivoHuracan(c, pj) || estaInconsciente(pj) ? { motivo: motivoControlado(pj) ?? motivoNoSeMueve(pj) ?? motivoHuracan(c, pj) ?? "Estás inconsciente." } : {}),
             ...(!estaInconsciente(pj) && puedeLiberarse(pj) ? { liberable: true } : {}),

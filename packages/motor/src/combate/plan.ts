@@ -131,7 +131,7 @@ const sitio = (c: Combate, p: Punto): Punto => {
 };
 const segundosHasta = (c: Combate, p: Participante, desde: Punto, hasta: Punto): number => {
   const m = rutaDe(c, { ...p, pos: desde }, hasta).metros;
-  return m < 0.1 ? 0 : metrosPorSegundo(p) > 0 ? Math.ceil(m / metrosPorSegundo(p) - 1e-9) : Infinity;
+  return m < 0.1 ? 0 : metrosPorSegundo(p, c) > 0 ? Math.ceil(m / metrosPorSegundo(p, c) - 1e-9) : Infinity;
 };
 
 /** DEFE001R: al menos 1 metro fuera de la trayectoria; de un área, fuera de todo su alcance. */
@@ -148,9 +148,9 @@ function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): string | 
 /** Un NPC que esquiva dice hacia dónde (Ivan, 22-12-2026), con lo mismo que se le pide al jugador: así sirve cubrir un sitio. */
 export function motivoEsquivaHacia(c: Combate, p: Participante, x: Pendiente | undefined, hacia: Punto | undefined): string | null {
   if (!p.pos || !x || x.defendidoPor?.includes(p.nombre) || (x.tecnica.tiro && !enTrayectoria(c, x, p) && !porElAgua(c, x).includes(p))) return null;
-  if (!hacia) return esquivaEnElSitio(p, x.tecnica) ? null : `Di en «hacia» a qué punto «x, y» esquiva ${p.nombre}: está en (${p.pos.x}, ${p.pos.y}) y se aparta entre 1 y ${Math.round(metrosPorSegundo(p) * 10) / 10} m.`;
+  if (!hacia) return esquivaEnElSitio(p, x.tecnica) ? null : `Di en «hacia» a qué punto «x, y» esquiva ${p.nombre}: está en (${p.pos.x}, ${p.pos.y}) y se aparta entre 1 y ${Math.round(metrosPorSegundo(p, c) * 10) / 10} m.`;
   const h = sitio(c, hacia);
-  if (segundosHasta(c, p, p.pos, h) > 1) return `Al esquivar ${x.tecnica.nombre}, ${p.nombre} se mueve un segundo: ${Math.round(metrosPorSegundo(p) * 10) / 10} m como mucho.`;
+  if (segundosHasta(c, p, p.pos, h) > 1) return `Al esquivar ${x.tecnica.nombre}, ${p.nombre} se mueve un segundo: ${Math.round(metrosPorSegundo(p, c) * 10) / 10} m como mucho.`;
   return noSale(c, x, p.pos, h);
 }
 
@@ -207,7 +207,7 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
     }
     if (r.defensa === "bloqueo") acciones += 1;
     const hacia = r.defensa === "esquiva" && r.hacia && desde ? sitio(c, r.hacia) : undefined;
-    if (hacia && segundosHasta(c, p, desde!, hacia) > 1) return { motivo: `Al esquivar ${x.tecnica.nombre} te mueves un segundo: ${Math.round(metrosPorSegundo(p) * 10) / 10} m como mucho.` };
+    if (hacia && segundosHasta(c, p, desde!, hacia) > 1) return { motivo: `Al esquivar ${x.tecnica.nombre} te mueves un segundo: ${Math.round(metrosPorSegundo(p, c) * 10) / 10} m como mucho.` };
     const mal = hacia ? noSale(c, x, desde!, hacia) : null;
     if (mal) return { motivo: mal };
     if (hacia) desde = hacia;

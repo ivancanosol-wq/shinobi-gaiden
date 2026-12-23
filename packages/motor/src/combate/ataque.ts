@@ -45,6 +45,7 @@ import { AIKOU, apuntarDolor, compartirDolor, estatuaDe, golpeEnCuerpoAjeno, mot
 import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
 import { encimaDe } from "./ruta.js";
 import { atacaComoGigante } from "./gigante.js";
+import { TURNOS_FUEGO_EN_ARENA, enArena } from "./arena.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
@@ -1447,11 +1448,11 @@ export function dejarEnLlamas(c: Combate, atq: Participante, t: TecnicaLanzada, 
   if (!r) return null;
   const quemadura = t.efectos.filter((e) => e.valor !== null && /\bquemadura\b/.test(normal(e.tipo))).reduce((s, e) => s + e.valor!, 0);
   if (!quemadura) return null;
-  const turnos = Math.max(1, formulaDe(atq, r.regla.zonaEnLlamas!));
   // Quién queda dentro lo guarda el motor: a quien alcanza; sale con huir_o_respirar «sale_de_llamas» (Ivan, 18-12-2026).
   const previa = (c.zonas ?? []).find((z) => z.de === atq.nombre && z.tecnica === t.nombre);
   const dentro = [...new Set([...(previa?.dentro ?? []), ...(obj ? [obj.nombre] : [])])];
   const sitio = c.mapa ? sitioDeLlamas(t, atq, obj) : null;
+  const turnos = enArena(c, sitio ?? undefined) ? TURNOS_FUEGO_EN_ARENA : Math.max(1, formulaDe(atq, r.regla.zonaEnLlamas!));
   const sitios = [...(previa?.sitios ?? []).filter((s) => s.x !== sitio?.x || s.y !== sitio?.y), ...(sitio ? [sitio] : [])];
   c.zonas = (c.zonas ?? []).filter((z) => z !== previa).concat({ de: atq.nombre, tecnica: t.nombre, quemadura, turnos, dentro, ...(sitios.length ? { sitios } : {}) });
   cambiaLaLuz(c);

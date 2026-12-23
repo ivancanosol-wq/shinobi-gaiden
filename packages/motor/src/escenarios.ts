@@ -91,6 +91,7 @@ export const ESCENARIOS: Escenario[] = [
       ...arboles("Poste", [[-2, 6], [0, 6], [2, 6]], 0.3, 1.5),
       redondo("Piedra memorial", "obstaculo", -7, 10, 1, 2),
       rect("Río", "agua", 22, 0, 8, 80),
+      redondo("Foso de arena", "arena", 9, 7, 4),
       ...arboles("Árbol", [[-16, -12], [-18, 4], [-15, 18], [-6, 22], [6, 24], [12, 16]]),
     ],
   },
@@ -129,12 +130,12 @@ export const ESCENARIOS: Escenario[] = [
   {
     nombre: "Isla del Norte",
     aldea: "Kiri",
-    elementos: [rect("Mar", "agua", 0, 30, 80, 30), ...arboles("Roca", [[-8, 6], [10, 10], [2, -8]], 2, 3), rect("Muelle", "obstaculo", 16, 14, 3, 10, 1)],
+    elementos: [rect("Mar", "agua", 0, 30, 80, 30), rect("Playa", "arena", 0, 11, 80, 8), ...arboles("Roca", [[-8, 6], [10, 10], [2, -8]], 2, 3), rect("Muelle", "obstaculo", 16, 14, 3, 10, 1)],
   },
   {
     nombre: "Isla del Oeste",
     aldea: "Kiri",
-    elementos: [rect("Mar", "agua", -30, 0, 30, 80), ...arboles("Pino", [[6, 8], [10, -6], [-4, 14], [14, 18]], 1, 9), redondo("Roca", "obstaculo", -6, -6, 2, 3)],
+    elementos: [rect("Mar", "agua", -30, 0, 30, 80), rect("Playa", "arena", -11, 0, 8, 80), ...arboles("Pino", [[6, 8], [10, -6], [-4, 14], [14, 18]], 1, 9), redondo("Roca", "obstaculo", -6, -6, 2, 3)],
   },
   {
     nombre: "Fortaleza Shoseki",
@@ -219,7 +220,7 @@ export const ESCENARIOS: Escenario[] = [
   {
     nombre: "Puerto Kaminari",
     aldea: "Kumo",
-    elementos: [rect("Mar", "agua", 0, 30, 80, 30), rect("Muelle", "obstaculo", -8, 10, 3, 10, 1), rect("Almacén", "obstaculo", 14, -4, 10, 8, 6)],
+    elementos: [rect("Mar", "agua", 0, 30, 80, 30), rect("Playa", "arena", 12, 11, 30, 8), rect("Muelle", "obstaculo", -8, 10, 3, 10, 1), rect("Almacén", "obstaculo", 14, -4, 10, 8, 6)],
   },
   {
     nombre: "Templo Miroku",
@@ -230,15 +231,15 @@ export const ESCENARIOS: Escenario[] = [
   {
     // Arena de la tercera prueba del examen chūnin (normas 8.4): campo ovalado de 120 m
     // (este-oeste) por 80 m (norte-sur), cerrado por un muro de 15 m (gradas por fuera) que
-    // echa sombra; nada dentro. El muro son tramos redondos pegados, porque el mapa solo tiene
+    // echa sombra; dentro, solo dos zonas de arena. El muro son tramos redondos pegados, porque el mapa solo tiene
     // rectángulos y círculos. El PJ empieza en el centro.
     nombre: "Estadio del examen",
-    elementos: Array.from({ length: TRAMOS_ESTADIO }, (_, i) => {
+    elementos: [...Array.from({ length: TRAMOS_ESTADIO }, (_, i) => {
       const a = (2 * Math.PI * i) / TRAMOS_ESTADIO;
       const x = (ESTADIO.ancho / 2 + 2.5) * Math.sin(a);
       const y = (ESTADIO.largo / 2 + 2.5) * Math.cos(a);
       return redondo(`Muro ${i + 1}`, "obstaculo", Math.round(x * 10) / 10, Math.round(y * 10) / 10, 2.5, 15);
-    }),
+    }), redondo("Zona de arena oeste", "arena", -28, 8, 12), redondo("Zona de arena este", "arena", 28, -8, 12)],
   },
 
   // --- Fuera de las aldeas ---
@@ -270,12 +271,12 @@ export const ESCENARIOS: Escenario[] = [
   {
     nombre: "Costa",
     fuera: true,
-    elementos: [rect("Mar", "agua", 0, 30, 80, 30), ...arboles("Roca", [[-10, 6], [7, 10]], 2, 3)],
+    elementos: [rect("Mar", "agua", 0, 30, 80, 30), rect("Playa", "arena", 0, 9, 80, 12), ...arboles("Roca", [[-10, 6], [7, 10]], 2, 3)],
   },
   {
     nombre: "Lago",
     fuera: true,
-    elementos: [redondo("Lago", "agua", 0, 22, 14), ...arboles("Árbol", [[-14, 4], [12, 6], [-18, 26]])],
+    elementos: [redondo("Lago", "agua", 0, 22, 14), redondo("Orilla de arena", "arena", 10, 10, 5), ...arboles("Árbol", [[-14, 4], [12, 6], [-18, 26]])],
   },
   {
     nombre: "Desierto",
@@ -293,6 +294,17 @@ export const ESCENARIOS: Escenario[] = [
 export function escenarioDe(nombre: string): Escenario | undefined {
   const n = normal(nombre.replace(/^\s*(konoha|kiri|suna|iwa|kumo)\s*[:,-]\s*/i, ""));
   return ESCENARIOS.find((e) => normal(e.nombre) === n);
+}
+
+/**
+ * De qué aldea es el sitio: la que lleve delante («Suna: Academia»), la suya o, en los lugares que
+ * valen para todas, la del PJ. El desierto que rodea Suna cuenta como Suna (Ivan, 23-12-2026).
+ */
+export function aldeaDelLugar(pedido: string, lugar: Escenario, aldeaPJ?: string): string | undefined {
+  if (normal(lugar.nombre) === "desierto") return "suna";
+  if (lugar.fuera) return undefined;
+  const delante = /^\s*(konoha|kiri|suna|iwa|kumo)\s*[:,-]/i.exec(pedido)?.[1];
+  return normal(lugar.aldea ?? delante ?? aldeaPJ ?? "") || undefined;
 }
 
 /** Los nombres de la biblioteca agrupados, para la herramienta del narrador. */

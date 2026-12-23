@@ -12,6 +12,7 @@
  *   anochecer; de noche o en una cueva, ninguna. Los cuerpos también (Ivan): 1,7 m de alto si
  *   Claude no dice otra cosa (decisión mía). A oscuras las echa el fuego (luz.ts; Ivan, 23-12-2026). Kōrin las usa para alargar el Kagemane, y el
  *   Kagemane tiene que llegar a la sombra del objetivo, no a sus pies.
+ * - Arena: en Suna, todo el suelo; en otros sitios, por zonas (arena.ts; Ivan, 23-12-2026).
  * - Cueva: dentro no hay cielo (Shoku) y se ve como de noche (Reducción de Visión 5).
  * El resto del terreno no tiene números (Ivan: «lo demás sin características»).
  *
@@ -60,12 +61,13 @@ import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, V
 import { columnaBajoVuelo, deAhoraDe, rompible, type Aspecto } from "./terreno.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
+import { amainar, enArena, frenoDeArena } from "./arena.js";
 import type { Aleatorio } from "../dados.js";
 import { alturaDe, enCupula, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Punto, type Ruta } from "./ruta.js";
 
 export type { Punto } from "./ruta.js";
 /** «suelo»: lo que un jutsu deja en el suelo (terreno.ts); ni tapa ni frena. «cupula»: cierra por todos lados a quien está dentro. */
-export type TipoElemento = "obstaculo" | "cupula" | "agua" | "sombra" | "cueva" | "suelo";
+export type TipoElemento = "obstaculo" | "cupula" | "agua" | "arena" | "sombra" | "cueva" | "suelo";
 export interface ElementoMapa {
   nombre: string;
   tipo: TipoElemento;
@@ -83,7 +85,7 @@ export interface ElementoMapa {
   /** De qué está hecho lo que ha puesto un jutsu (terreno.ts). */
   aspecto?: Aspecto;
   /** Lo ha puesto un jutsu: de quién, cuál, desde qué turno, lo que le queda y, si se puede romper, su Resistencia. */
-  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true; /** Cúpulas: el último ataque declarado antes de levantarla (lo que ya había salido no se para); se cierra sobre un rival. */ tras?: number; encierra?: true; /** Montañas: a quiénes pilló encima al levantarse. */ pillados?: string[] };
+  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true; /** Nivel con que se lanzó (arena.ts). */ nivel?: number; /** Cúpulas: el último ataque declarado antes de levantarla (lo que ya había salido no se para); se cierra sobre un rival. */ tras?: number; encierra?: true; /** Montañas: a quiénes pilló encima al levantarse. */ pillados?: string[] };
 }
 export type DireccionSol = "norte" | "sur" | "este" | "oeste";
 export interface Mapa {
@@ -93,6 +95,8 @@ export interface Mapa {
   /** Lugar de la biblioteca (escenarios.ts) y cuántos de los elementos son suyos (van primero). */
   lugar?: string;
   delLugar?: number;
+  /** Todo el suelo es de arena: los lugares de Suna y su desierto (arena.ts; Ivan, 23-12-2026). */
+  suelo?: "arena";
   /** Lo que un Gigante ha destruido del lugar (gigante.ts). */
   derribados?: string[];
 }
@@ -373,7 +377,7 @@ export interface Colocacion {
 /** Coloca a los participantes y, si se pasa, pone el terreno (lo sustituye entero). */
 export function prepararEscenario(
   c: Combate,
-  datos: { posiciones?: Colocacion[]; elementos?: ElementoMapa[]; sol?: DireccionSol | null; lugar?: { nombre: string; elementos: number } },
+  datos: { posiciones?: Colocacion[]; elementos?: ElementoMapa[]; sol?: DireccionSol | null; lugar?: { nombre: string; elementos: number }; suelo?: "arena"; /** Kiri: niebla por defecto (Ivan, 23-12-2026). */ niebla?: boolean },
 ): { motivo: string } | { resumen: string[] } {
   for (const x of datos.posiciones ?? []) if (!buscarParticipante(c, x.nombre)) return { motivo: `«${x.nombre}» no está en el combate.` };
   // Lo que han puesto los jutsus sigue ahí aunque cambie el terreno (terreno.ts).
@@ -388,8 +392,13 @@ export function prepararEscenario(
     mapa.delLugar = c.mapa.delLugar;
     if (c.mapa.derribados) mapa.derribados = c.mapa.derribados;
   }
+  // El suelo es del sitio: al cambiar el terreno, el que se diga.
+  const suelo = datos.suelo ?? (datos.elementos ? undefined : c.mapa?.suelo);
+  if (suelo) mapa.suelo = suelo;
   if (datos.sol === null) delete mapa.sol;
   else if (datos.sol) mapa.sol = datos.sol;
+  // En Kiri hay niebla al llegar al sitio; si el narrador la levanta después (cambiar_escena), no vuelve sola.
+  if (datos.niebla && !c.escena?.niebla && (!datos.lugar || datos.lugar.nombre !== c.mapa?.lugar)) c.escena = { ...c.escena, niebla: "niebla" };
   c.mapa = mapa;
   for (const x of datos.posiciones ?? []) {
     const p = buscarParticipante(c, x.nombre)!;
@@ -400,7 +409,7 @@ export function prepararEscenario(
   }
   // Si ha cambiado el terreno y ya no tiene dónde apoyarse, está en el suelo.
   if (datos.elementos) for (const p of c.participantes) if (p.pos?.z && !apoyoDe(mapa.elementos, p.pos)) p.pos = { x: p.pos.x, y: p.pos.y };
-  const avisos = c.participantes.flatMap((p) => ajustarEscena(c, p));
+  const avisos = [...amainar(c), ...c.participantes.flatMap((p) => ajustarEscena(c, p))];
   return { resumen: [...describirEscenario(c), ...avisos] };
 }
 
@@ -419,6 +428,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
       ...cupulasDe(c, p.pos).map((e) => `dentro de ${e.nombre}`),
       (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p.pos!, e)) ? "en la cueva" : "",
       enAgua(c, p.pos) ? (p.sumergido ? "sumergido" : "sobre el agua") : "",
+      enArena(c, p.pos) && c.mapa!.suelo !== "arena" ? "sobre arena" : "",
       sombra ? `en ${sombra}` : "",
       fraseApoyo(c, p.pos),
       enVuelo(p) ? "volando" : "",
@@ -440,6 +450,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
   return [
     ...lineas,
     ...(c.mapa.lugar ? [`Lugar: ${c.mapa.lugar}${breve ? " (su terreno lo tiene el motor)" : ""}.`] : []),
+    ...(c.mapa.suelo === "arena" ? ["Suelo de arena: a quien no es de Suna le frena (lo aplica el motor)."] : []),
     ...(breve && c.mapa.sol ? [`Sol al ${c.mapa.sol}: las sombras las mide el motor.`] : []),
     ...(c.mapa.derribados?.length ? [`Destruido: ${c.mapa.derribados.join(", ")}.`] : []),
     ...(terreno.length ? [`Terreno${breve && c.mapa.lugar ? " añadido" : ""}: ${terreno.join("; ")}.`] : []),
@@ -473,9 +484,12 @@ function comoVa(ruta: Ruta): string {
   return partes.length ? `, ${partes.join(", ")}` : "";
 }
 
-/** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2). */
-export const metrosPorSegundo = (p: Participante) =>
+/** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2); con el combate, según la arena que pise (arena.ts). */
+export const metrosPorSegundo = (p: Participante, c?: Combate) => frenoDeArena(c, p) * metrosEnFirme(p);
+const metrosEnFirme = (p: Participante) =>
   p.invocacion?.metros ?? Math.max(0, velocidadDeGigante(p) ?? p.efectos.find((e) => e.nombre === VOLANDO && e.origen === PLATAFORMA)?.valor ?? p.cuerpoActual.velocidad) / 2;
+
+const enLaArena = (c: Combate, p: Participante) => (frenoDeArena(c, p) < 1 ? ", frenado por la arena" : "");
 
 /**
  * Mover a alguien: hacia otro (se queda a 1 m), lejos de otro, o a un punto. Gasta los
@@ -498,7 +512,7 @@ export function mover(
   const seg = Math.floor(datos.segundos);
   const libres = movimientosLibres(p);
   if (seg < 1 || seg > libres) return { motivo: `A ${p.nombre} le quedan ${libres} de las 3 acciones de movimiento del turno (moverse un segundo, esquivar y bloquear gastan 1 cada una${p.segundosPerdidos ? `; sigue inmovilizado ${p.segundosPerdidos} s` : ""}).` };
-  const max = redondo(seg * metrosPorSegundo(p));
+  const max = redondo(seg * metrosPorSegundo(p, c));
   const otro = datos.hacia ?? datos.alejarse_de;
   const ref = otro ? buscarParticipante(c, otro) : null;
   const cosa = datos.hacia && !ref ? obstaculoLlamado(c, datos.hacia, p.pos) : null;
@@ -515,7 +529,7 @@ export function mover(
     const uy = d ? (ref.pos.y - p.pos.y) / d : 0;
     const signo = datos.hacia ? 1 : -1;
     const metros = datos.metros ?? max;
-    if (metros > max + 0.05) return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2): en ${seg} s llega a ${max} m, no a ${redondo(metros)}.` };
+    if (metros > max + 0.05) return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p, c))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2${enLaArena(c, p)}): en ${seg} s llega a ${max} m, no a ${redondo(metros)}.` };
     if (datos.hacia) {
       const entera = rutaDe(c, p, ref.pos);
       ruta = recortarRuta(entera, Math.min(metros, Math.max(0, entera.metros - 1)));
@@ -523,7 +537,7 @@ export function mover(
   } else return { motivo: "Di hacia quién (hacia), de quién se aleja (alejarse_de) o a qué punto." };
   const metros = ruta.metros;
   if (metros > max + 0.05) {
-    return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2): en ${seg} s llega a ${max} m, no a ${redondo(metros)}${comoVa(ruta)}.` };
+    return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p, c))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2${enLaArena(c, p)}): en ${seg} s llega a ${max} m, no a ${redondo(metros)}${comoVa(ruta)}.` };
   }
   const queda = finalDeRuta(elementos, ruta);
   if (datos.sumergirse && !enAgua(c, queda)) return { motivo: `Ahí no hay agua: ${p.nombre} no se puede sumergir.` };
@@ -557,7 +571,7 @@ export function mover(
   // el entablado se rompe y los dos pasan 1 turno sin poder entablar (Ivan, 20-12-2026).
   let rompe = "";
   const pareja = p.entablado ? buscarParticipante(c, p.entablado) : null;
-  if (pareja?.pos && distanciaEntre(p.pos, pareja.pos) > Math.max(2, metrosPorSegundo(pareja)) + 0.05) {
+  if (pareja?.pos && distanciaEntre(p.pos, pareja.pos) > Math.max(2, metrosPorSegundo(pareja, c)) + 0.05) {
     for (const x of [p, pareja]) {
       x.entablado = null;
       x.ventajaEntablado = false;
@@ -673,7 +687,7 @@ export function moverPJ(c: Combate, punto: Punto, rng?: Aleatorio): { motivo: st
   if (manda) return { motivo: manda };
   // Atrapado: el destino queda para cuando se libere este turno (Ivan, 20-12-2026).
   const siSeLibera = puedeLiberarse(p);
-  const porSegundo = metrosPorSegundo(p);
+  const porSegundo = metrosPorSegundo(p, c);
   const quedan = movimientosLibres(p);
   const elementos = terrenoDe(c, p);
   const destino = punto.z ? asentar(elementos, punto) : encimaDe(elementos, punto);
@@ -900,7 +914,7 @@ export function sigiloPorPosicion(c: Combate, oculto: Participante, busca: Parti
     if (t.id === "FUUT001R" && (oculto.especialidades ?? []).includes("FUUT103E")) sumar(formulaDe(oculto, "MDES-6"), "Kaze No Kage: le ven ejecutarlo de frente");
   }
   const desprevenido = busca.sorpresa?.de === oculto.nombre;
-  if (t.id === "HOZU003R" && (oculto.especialidades ?? []).includes("HOZU301E") && (espalda || desprevenido) && (pos.distancia ?? Infinity) <= metrosPorSegundo(oculto)) {
+  if (t.id === "HOZU003R" && (oculto.especialidades ?? []).includes("HOZU301E") && (espalda || desprevenido) && (pos.distancia ?? Infinity) <= metrosPorSegundo(oculto, c)) {
     sumar(formulaDe(oculto, "MDESx1"), `Reikyori Mizudeppō ${espalda ? "por la espalda" : "contra un desprevenido"}`);
   }
   return { valor, notas };

@@ -62,6 +62,7 @@ export { confundeAlGolpear, motivoUnaVez } from "./combate/confusion.js";
 export { atacarMuro, colocarEnMontaña, columnasAlFinal, objetivoMuro, type Aspecto } from "./combate/terreno.js";
 export { motivoKaigan } from "./combate/kaigan.js";
 export { PASIVA_RAKAN, POSTURA_GATO, cierraGraves, motivoCuraSaibou, motivoNiji, motivoTensei, COSTE_TENSEI, vidaTrasTensei } from "./combate/clanes-npc.js";
+export { BONO_ARENA, amainar, enArena, frenoDeArena, hayTormenta, motivoTormenta } from "./combate/arena.js";
 export { BONO_NIEVE, motivoNieve, terrenoHumedo } from "./combate/hielo.js";
 export { YOGYUU, murcielagosDelTurno } from "./combate/murcielagos.js";
 export { SHURYO, presaDeGatos } from "./combate/cascabeles.js";

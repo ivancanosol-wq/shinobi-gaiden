@@ -61,7 +61,7 @@ export function entablarTaijutsu(
   let acerca = "";
   if (c.mapa && a.pos && b.pos) {
     const d = distanciaEntre(a.pos, b.pos);
-    const alcance = Math.max(2, metrosPorSegundo(a));
+    const alcance = Math.max(2, metrosPorSegundo(a, c));
     if (d > alcance + 0.05) return { motivo: `${b.nombre} está a ${redondo(d)} m de ${a.nombre}: fuera de su alcance para entablar (${redondo(alcance)} m, Velocidad/2; normas 13.5).` };
     const cupula = cupulaEntre(c, a.pos, b.pos);
     if (cupula) return { motivo: `${cupula.nombre} separa a ${a.nombre} de ${b.nombre}: no pueden entablar.` };

@@ -12,7 +12,8 @@ import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocac
 import { quitarEfecto } from "./ataque.js";
 import { type Aura, type Combate, type EfectoActivo, type Escena, type MomentoEscena, type Participante, type TecnicaLanzada, type Visibilidad } from "./base.js";
 import { BONOS, DURACION_BONO, atributosEnCombate, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, tipoNoDaño, valorDe } from "./preparar.js";
-import { ajustarNieve } from "./hielo.js";
+import { DE_ARENA, ajustarArena, esDe, hayTormenta } from "./arena.js";
+import { ajustarNieve, llueveONieva } from "./hielo.js";
 import { elementoLanzada, modoArmaDe } from "./resistencias.js";
 import { nieblaExtrema } from "./clima.js";
 import { desactivarMantenida, enNube, formulaDe, visionDeEscena } from "./tecnicas.js";
@@ -123,7 +124,7 @@ export function usarRecursos(p: Participante, t: TecnicaLanzada, mantiene: boole
  *   Suiton, Taijutsu y armas empuñadas; con Same No Yūgō (HOSH102E) y el Samehada No Hifu
  *   (HOSH001R) mantenido, el doble.
  */
-export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B", "SARU101B", "HYOT101B", "DOKA101B"];
+export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B", "SARU101B", "HYOT101B", "DOKA101B", ...DE_ARENA];
 export function prepararEscena(p: Participante, bases: { id: string; efectos: EfectoCalculado[] }[]): void {
   const de = bases.filter((x) => PASIVAS_DE_ESCENA.includes(x.id));
   // Kemukan (IBUR101B): el Iburi ve a través del humo.
@@ -139,7 +140,7 @@ export const NOMBRE_MOMENTO: Record<MomentoEscena, string> = { dia: "de día", n
 /** Cambia la escena y rehace lo que depende de ella. */
 export function cambiarEscena(c: Combate, escena: Escena): string[] {
   // Si deja de llover o nevar, el suelo sigue húmedo.
-  if (c.escena?.clima && escena.clima === null) c.mojado = true;
+  if (llueveONieva(c) && escena.clima === null) c.mojado = true;
   c.escena = { ...c.escena, ...escena };
   const avisos = [`Escena: ${[c.escena.momento ? NOMBRE_MOMENTO[c.escena.momento] : null, c.escena.bajoElAgua ? "bajo el agua" : null, c.escena.niebla ? `con ${c.escena.niebla} denso${c.escena.niebla === "niebla" ? "a" : ""}` : null, c.escena.clima ? `con ${c.escena.clima}` : null].filter(Boolean).join(", ") || "sin marcar"}.`];
   for (const p of c.participantes) avisos.push(...ajustarEscena(c, p));
@@ -165,8 +166,10 @@ export function ajustarEscena(c: Combate, p: Participante): string[] {
   // Tentai Kage: dentro de su zona no cuenta la niebla natural; de día, tampoco la de técnicas de nivel 2 o menor.
   const astros = aurasSobre(c, p);
   const sol = astros.some((a) => a.hiru > 0);
-  if (c.escena?.niebla && !(astros.length && c.escena.niebla === "niebla")) v.add(c.escena.niebla);
+  // Los de Kiri están hechos a la niebla (Ivan, 23-12-2026).
+  if (c.escena?.niebla && !(c.escena.niebla === "niebla" && (astros.length || esDe(c, p, "kiri")))) v.add(c.escena.niebla);
   if (nieblaExtrema(c)) v.add("niebla_extrema");
+  if (hayTormenta(c) && !enCueva(c, p.pos)) v.add("tormenta");
   for (const n of c.nubes ?? []) {
     if (!enNube(n, p)) continue;
     const de = buscarParticipante(c, n.de);
@@ -178,7 +181,7 @@ export function ajustarEscena(c: Combate, p: Participante): string[] {
   else delete p.visionEscena;
   avisos.push(...ajustarVoluntad(c, p));
   if (!p.deEscena) return avisos;
-  avisos.push(...ajustarNieve(c, p));
+  avisos.push(...ajustarNieve(c, p), ...ajustarArena(c, p));
   const previa = p.efectos.find((e) => e.nombre === "Escena");
   const hosh = p.deEscena.find((x) => x.id === "HOSH101B");
   const vel = hosh && bajoElAguaDe(c, p) ? (hosh.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0) * dobleTiburon(p) : 0;
