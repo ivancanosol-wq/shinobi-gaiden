@@ -443,6 +443,10 @@ describe('servidor', () => {
     const lista = (await ir('/admin', admin)).json();
     expect(lista.jugadores).toContainEqual(expect.objectContaining({ codigo: 'OTRO7C1D', sinTope: false, bloqueado: false }));
     expect(lista.totales.jugadores).toBeGreaterThan(0);
+    // Administrador marcado en su cuenta (sin ADMINISTRADORES): sigue siéndolo aunque cambie de PJ.
+    jugadores.set('otro-7c1d0e2f', { ...jugadores.get('otro-7c1d0e2f')!, administrador: true });
+    expect((await ir('/admin', otro)).statusCode).toBe(200);
+    expect((await ir('/jugador/clave', otro)).json().administrador).toBe(true);
     // Quitar la clave del servidor de la app.
     expect((await ir('/admin/clave', admin, 'DELETE')).json().claveServidor).toBeNull();
   });

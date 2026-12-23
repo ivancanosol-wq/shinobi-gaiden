@@ -76,6 +76,8 @@ export interface DatosJugador {
   sinTope?: boolean;
   /** Pausado por un administrador. */
   bloqueado?: boolean;
+  /** Puede abrir la administración (por cuenta). */
+  administrador?: boolean;
 }
 
 export interface ResumenJugador {
@@ -90,6 +92,7 @@ export interface ResumenJugador {
   nombre?: string | null;
   sinTope?: boolean;
   bloqueado?: boolean;
+  administrador?: boolean;
   /** Cuándo se dio de alta (ISO). */
   alta?: string | null;
 }
@@ -220,7 +223,7 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
     async jugador(jugadorId) {
       const j = await prisma.jugador.findUnique({ where: { id: jugadorId } });
       return j
-        ? { claveCifrada: j.claveCifrada, claveFinal: j.claveFinal, gastoMicro: Number(j.gastoMicro), temaLibre: j.temaLibre, saldoMicro: Number(j.saldoMicro), sinTope: j.sinTope, bloqueado: j.bloqueado }
+        ? { claveCifrada: j.claveCifrada, claveFinal: j.claveFinal, gastoMicro: Number(j.gastoMicro), temaLibre: j.temaLibre, saldoMicro: Number(j.saldoMicro), sinTope: j.sinTope, bloqueado: j.bloqueado, administrador: j.administrador }
         : null;
     },
 
@@ -268,10 +271,10 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
       // Con el correo y el nombre de Neon Auth si se puede leer (esquema neon_auth); si no, solo los jugadores.
       try {
         const filas = await prisma.$queryRaw<
-          { id: string; correo: string | null; nombre: string | null; alta: Date | null; propia: boolean; gasto: bigint; saldo: bigint; sintope: boolean; bloqueado: boolean; pj: string | null; exp: number | null }[]
+          { id: string; correo: string | null; nombre: string | null; alta: Date | null; propia: boolean; gasto: bigint; saldo: bigint; sintope: boolean; bloqueado: boolean; admin: boolean; pj: string | null; exp: number | null }[]
         >`SELECT COALESCE(j.id, u.id::text) AS id, u.email AS correo, u.name AS nombre, COALESCE(u."createdAt", j."creadoEn") AS alta,
                  (j."claveCifrada" IS NOT NULL) AS propia, COALESCE(j."gastoMicro", 0) AS gasto, COALESCE(j."saldoMicro", 0) AS saldo,
-                 COALESCE(j."sinTope", false) AS sintope, COALESCE(j."bloqueado", false) AS bloqueado, f.nombre AS pj, f.exp AS exp
+                 COALESCE(j."sinTope", false) AS sintope, COALESCE(j."bloqueado", false) AS bloqueado, COALESCE(j."administrador", false) AS admin, f.nombre AS pj, f.exp AS exp
             FROM neon_auth."user" u
             FULL OUTER JOIN "Jugador" j ON j.id = u.id::text
             LEFT JOIN "Partida" p ON p."jugadorId" = COALESCE(j.id, u.id::text) AND p.terminada = false
@@ -287,6 +290,7 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
           saldoMicro: Number(f.saldo),
           sinTope: f.sintope,
           bloqueado: f.bloqueado,
+          administrador: f.admin,
           nombrePJ: f.pj,
           expPJ: f.exp,
         }));
@@ -306,6 +310,7 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
             saldoMicro: Number(j.saldoMicro),
             sinTope: j.sinTope,
             bloqueado: j.bloqueado,
+            administrador: j.administrador,
             nombrePJ: f?.nombre ?? null,
             expPJ: f?.exp ?? null,
           };

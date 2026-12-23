@@ -135,11 +135,13 @@ export function construirServidor(deps: Dependencias) {
     );
   }
 
-  const esAdministrador = (jugadorId: string) => Boolean(deps.administradores?.includes(jugadorId));
+  /** Administrador: marcado en su cuenta (Jugador.administrador) o en ADMINISTRADORES de Render. Va por cuenta, no por personaje. */
+  const esAdministrador = (jugadorId: string, j?: { administrador?: boolean } | null) =>
+    Boolean(j?.administrador || deps.administradores?.includes(jugadorId));
   /** Código corto para que un amigo le diga a Ivan a quién recargar. */
   const codigoDe = (jugadorId: string) => jugadorId.replace(/-/g, '').slice(0, 8).toUpperCase();
-  function soloAdministrador(jugadorId: string) {
-    if (!esAdministrador(jugadorId)) throw new ErrorConMotivo(403, 'Solo para administradores.');
+  async function soloAdministrador(jugadorId: string) {
+    if (!esAdministrador(jugadorId, await deps.datos.jugador(jugadorId))) throw new ErrorConMotivo(403, 'Solo para administradores.');
   }
   /** El usuario de un código (de la lista de administración). */
   async function porCodigo(codigo: unknown) {
@@ -179,7 +181,7 @@ export function construirServidor(deps: Dependencias) {
       saldoDolares: conSaldo ? (j?.saldoMicro ?? 0) / 1e6 : null,
       hayClaveServidor: Boolean(servidor),
       codigo: codigoDe(jugadorId),
-      administrador: esAdministrador(jugadorId),
+      administrador: esAdministrador(jugadorId, j),
       bloqueado,
     };
   }
@@ -198,7 +200,7 @@ export function construirServidor(deps: Dependencias) {
       sinTope: Boolean(j.sinTope || deps.claveServidor?.jugadores.includes(j.id)),
       sinTopePorServidor: Boolean(deps.claveServidor?.jugadores.includes(j.id)),
       bloqueado: Boolean(j.bloqueado),
-      administrador: esAdministrador(j.id),
+      administrador: esAdministrador(j.id, j),
       saldoDolares: j.saldoMicro / 1e6,
       gastoDolares: j.gastoMicro / 1e6,
     }));
@@ -335,12 +337,12 @@ export function construirServidor(deps: Dependencias) {
 
     /** Pantalla de administración (Ivan, 23-12-2026), solo para ADMINISTRADORES. */
     privado.get('/admin', async (req) => {
-      soloAdministrador(req.jugadorId);
+      await soloAdministrador(req.jugadorId);
       return panelAdmin();
     });
 
     privado.post<{ Body: { codigo?: unknown; dolares?: unknown } | undefined }>('/admin/saldo', async (req) => {
-      soloAdministrador(req.jugadorId);
+      await soloAdministrador(req.jugadorId);
       const dolares = typeof req.body?.dolares === 'number' ? req.body.dolares : NaN;
       if (!Number.isFinite(dolares) || dolares === 0 || Math.abs(dolares) > 200) {
         throw new ErrorConMotivo(400, 'La recarga va en dólares, distinta de 0 y como mucho 200 (en negativo, para quitar).');
@@ -354,12 +356,12 @@ export function construirServidor(deps: Dependencias) {
     privado.post<{ Body: { codigo?: unknown; sinTope?: unknown; bloqueado?: unknown; quitarClave?: unknown } | undefined }>(
       '/admin/jugador',
       async (req) => {
-        soloAdministrador(req.jugadorId);
+        await soloAdministrador(req.jugadorId);
         const j = await porCodigo(req.body?.codigo);
         const cambios: { sinTope?: boolean; bloqueado?: boolean } = {};
         if (typeof req.body?.sinTope === 'boolean') cambios.sinTope = req.body.sinTope;
         if (typeof req.body?.bloqueado === 'boolean') {
-          if (req.body.bloqueado && esAdministrador(j.id)) throw new ErrorConMotivo(400, 'No puedes pausar a un administrador.');
+          if (req.body.bloqueado && esAdministrador(j.id, j)) throw new ErrorConMotivo(400, 'No puedes pausar a un administrador.');
           cambios.bloqueado = req.body.bloqueado;
         }
         if (Object.keys(cambios).length) await deps.datos.cambiarJugador(j.id, cambios);
@@ -370,7 +372,7 @@ export function construirServidor(deps: Dependencias) {
 
     /** La clave de Anthropic del servidor desde la app (cifrada); con null se vuelve a la de Render. */
     privado.put<{ Body: { clave?: unknown } | undefined }>('/admin/clave', async (req) => {
-      soloAdministrador(req.jugadorId);
+      await soloAdministrador(req.jugadorId);
       const clave = typeof req.body?.clave === 'string' ? req.body.clave.trim() : '';
       if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(clave)) throw new ErrorConMotivo(400, 'Eso no parece una clave de Anthropic. Empieza por «sk-ant-».');
       const prueba = await deps.comprobarClave(clave);
@@ -382,7 +384,7 @@ export function construirServidor(deps: Dependencias) {
     });
 
     privado.delete('/admin/clave', async (req) => {
-      soloAdministrador(req.jugadorId);
+      await soloAdministrador(req.jugadorId);
       await deps.datos.guardarAjuste(AJUSTE_CLAVE, null);
       claveGuardada = null;
       return panelAdmin();
