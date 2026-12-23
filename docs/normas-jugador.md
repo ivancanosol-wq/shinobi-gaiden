@@ -856,11 +856,11 @@ La lista completa (tamaño, precio en Ryos, munición, descripción y efectos) e
 
 ### 15.6 Tienda
 
-- Los objetos se compran en la **Tienda**, una escena corta en la que Claude hace de vendedor. No es una misión y no da recompensa.
-- El jugador **solo puede comprar**. Si pregunta, el vendedor le enseña lo que tiene.
+- Los objetos se compran en la **Tienda**, una pantalla automática: buscas en las estanterías, eliges la cantidad y compras. No es una misión y no da recompensa.
+- **Solo puedes comprar**, no vender. El vendedor te contesta con frases fijas; no hay chat con él.
 - **No se puede abrir con una misión a medias**, salvo en los 30 días de un examen (sección 8.4).
-- La tienda está **donde esté el PJ** al terminar su última misión; Claude ambienta el lugar y el vendedor. Todas las tiendas tienen **todo el catálogo**.
-- Al comprar, Claude descuenta los Ryos, añade el objeto al inventario (15.1) y actualiza la ficha. Con Ryos en negativo no se puede comprar (sección 8.2).
+- La tienda está **donde esté el PJ** al terminar su última misión; todas las tiendas tienen **todo el catálogo**.
+- Al comprar, la app descuenta los Ryos y añade el objeto a tu inventario si cabe (15.1). Con Ryos en negativo no se puede comprar (sección 8.2).
 
 ---
 
