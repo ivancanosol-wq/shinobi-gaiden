@@ -31,7 +31,7 @@ export const ACCIONES = 3;
 
 /** Normas 13.1 y 13.9: 3 acciones por turno; un grupo, 1 por miembro en pie (máximo 3). El crítico de iniciativa suma 1 en el primer turno; cada brazo incapacitado quita 1 (Hebikimo). */
 export function accionesMaximas(p: Participante): number {
-  return (p.miembros ? Math.min(ACCIONES, enPie(p)) : ACCIONES) + (p.accionExtra ?? 0) - brazosPerdidos(p);
+  return (p.miembros ? Math.min(ACCIONES, enPie(p)) : p.invocacion?.acciones ?? ACCIONES) + (p.accionExtra ?? 0) - brazosPerdidos(p);
 }
 
 /** Acciones normales que le quedan este turno. */

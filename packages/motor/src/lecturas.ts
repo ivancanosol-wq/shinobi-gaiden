@@ -11,8 +11,23 @@ const clave = (t: string) =>
     .replace(/[̀-ͯ]/g, "")
     .trim();
 
+/** Lo que el Bubun Baika suma a otras técnicas (BONOS). */
+export const BONO_BUBUN = "de Daño a Taijutsu o Resistencia a defensas";
+
 /** El daño de estas técnicas y de sus mejoras no va en un golpe suyo, sino en los golpes o las armas que potencian. */
-const LECTURAS: Record<string, [RegExp, string]> = {
+const LECTURAS: Record<string, [RegExp, string] | [RegExp, string][]> = {
+  // Bubun Baika (Akimichi): la extremidad agrandada potencia sus otros Taijutsus y sus defensas, y llega más lejos.
+  AKIM001R: [
+    [/^de dano o resistencia$/, BONO_BUBUN],
+    [/^de dano$/, "de Daño a golpes blancos y taijutsus"],
+    [/^de rango anadido\b/, "de metros de alcance cuerpo a cuerpo"],
+  ],
+  // Sekiryoku: el empuje de su texto (FORMAS_DEL_TEXTO); el «choque» es contra un muro, no contra otro jutsu.
+  INAV002R: [
+    [/^metros de empuje$/, "de Empuje"],
+    [/^de dano extra por choque$/, "de Daño al estrellarse"],
+  ],
+  INMU002R: [/^de chakra( drenado)? por turno$/, "de Chakra que quita el virus"], // Gaidoku Kanshou (virus.ts)
   INTO002R: [/^de dano$/, "de Daño a golpes blancos y taijutsus"], // Tsume
   INSA003R: [/^(de dano|al dano de la tecnica)$/, "de Daño a golpes blancos y taijutsus"], // Yūdokuna Tatchi
   INMO001R: [/^de dano( del (bo|baston))?$/, "de Daño del bastón"], // Henge: Kongōnyoi
@@ -29,7 +44,11 @@ const LECTURAS: Record<string, [RegExp, string]> = {
 export function lecturaDe(id: string | undefined, efectos: EfectoCalculado[]): EfectoCalculado[] {
   const l = id ? LECTURAS[id] : undefined;
   if (!l) return efectos;
-  return efectos.map((e) => (e.valor !== null && l[0].test(clave(e.tipo)) ? { valor: e.valor, tipo: l[1] } : e));
+  const pares = (l[0] instanceof RegExp ? [l] : l) as [RegExp, string][];
+  return efectos.map((e) => {
+    const par = e.valor === null ? undefined : pares.find(([re]) => re.test(clave(e.tipo)));
+    return par ? { valor: e.valor, tipo: par[1] } : e;
+  });
 }
 
 /**
@@ -44,6 +63,8 @@ export const aumentoAlVolar = (id: string | undefined, efecto: string): string =
  * Koujin (DOKA103E): con Gomu devuelve el 50 % del Taijutsu (goma.ts); Kami, Moku y Sekkai solo huyen.
  */
 export const FORMAS_DEL_TEXTO: Record<string, string> = {
+  // Sekiryoku: «alejándolo hasta [MCCKx4] metros».
+  INAV002R: "[MCCKx4] de Empuje",
   DOKA103E: "Evasión (Kami) - Bajo tierra (Moku) - Cortina de polvo (Sekkai) - 50 de Taijutsu reflejado (Gomu)",
 };
 

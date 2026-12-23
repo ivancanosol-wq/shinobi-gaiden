@@ -16,6 +16,7 @@
 import { METROS_CUERPO } from "../alcances.js";
 import { efectosDe, type EfectoCalculado } from "../pasivas.js";
 import { gastarAccion } from "./acciones.js";
+import { MOVIMIENTOS } from "./plan.js";
 import { estaInconsciente } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { ID_ESQUIVA } from "./base.js";
@@ -70,6 +71,10 @@ interface Ser {
   sinArrojadizas?: true;
   /** Técnicas que lanza él, con su nombre como variante si la tiene. */
   tecnicas?: string[];
+  /** Acciones suyas por turno, y su propio Chakra; sin ellas gasta lo de su dueño. */
+  acciones?: number;
+  /** Atributos, cuerpo, Vida y Chakra: la mitad de los de su dueño. */
+  mitad?: true;
   /** De cada uno, por nombre de ser («*» para todos). */
   ordenes?: Record<string, Record<string, Orden>>;
 }
@@ -104,6 +109,9 @@ const SERES: Record<string, Ser> = {
     porTurno: { ordenes: 1, extra: 65 },
     ordenes: { "*": { gekiryuu: { efecto: "[CCKx2] de Daño - 10 de Radio - 10 de Rango" }, zan: { efecto: "[CCKx1] de Daño - [CCK/2] de Daño" }, tsubasa: { efecto: "", vuela: true } } },
   },
+  // Shishi Dojo (Doton: Tenkkenro a nivel 5; Ivan, 23-12-2026): «una acción propia y 3 de movimiento», «las técnicas de
+  // academia de taijutsu y defensivas» y «todo entre 2» de lo del usuario. Los 3 turnos se le propusieron y no los cambió.
+  "SUNDOT:shishi dojo": { nombres: [1, 2, 3, 4, 5].map((n) => `Guerrero ${n}`), vida: [], mitad: true, turnos: 3, acciones: 1, tecnicas: ["TAIJ001R", "TAIJ002R", "TAIJ003R", "DEFE001R", "DEFE002R", "DEFE003R"] },
   NAGA202E: { nombres: ["Aokuchinawa"], vida: ["CCKx1"], maximo: 2, ordenes: { "*": { mordisco: { efecto: "[CCKx1,5] de Daño - [MCCKx1] de Reducción de Velocidad, Destreza y Sigilo" } } } },
 };
 
@@ -149,6 +157,16 @@ function sitioJunto(c: Combate, p: Participante, i: number): Punto | undefined {
   return encimaDe(c.mapa?.elementos ?? [], { x: p.pos.x + Math.round(Math.cos(g)), y: p.pos.y + Math.round(Math.sin(g)) });
 }
 
+const mitad = (n: number) => Math.max(1, Math.floor(n / 2));
+/** Shishi Dojo: la mitad de lo que tiene quien los levanta, hacia abajo. */
+function partirPorDos(x: Participante, p: Participante): void {
+  const atr = p.atributos;
+  x.atributos = { ...atr, FUE: mitad(atr.FUE), DES: mitad(atr.DES), CCK: mitad(atr.CCK), INT: mitad(atr.INT) };
+  for (const k of Object.keys(x.cuerpo) as (keyof typeof x.cuerpo)[]) x.cuerpo[k] = x.cuerpoActual[k] = mitad(p.cuerpo[k]);
+  x.vida = x.vidaMax = mitad(p.vidaMax);
+  x.chakra = x.chakraMax = mitad(p.chakraMax);
+}
+
 /** Al lanzar la técnica: entran en el combate. */
 export function crearSeres(c: Combate | undefined, p: Participante, t: TecnicaLanzada, mantenida: boolean, aliados?: Participante[]): string[] {
   if (t.id === YOUKAI) {
@@ -170,8 +188,9 @@ export function crearSeres(c: Combate | undefined, p: Participante, t: TecnicaLa
     let nombre = clase;
     for (let n = 2; buscarParticipante(c, nombre); n++) nombre = `${clase} ${n}`;
     const x = nuevoParticipante({ nombre, atributos: { ...p.atributos, ...atr, CCK: atr.CCK + (s.cck ?? 0) }, cuerpo: { ...p.cuerpo } });
-    x.vida = x.vidaMax = unValor(s.vida[i] ?? s.vida[0]!, p) + (s.porGolpes ? 0 : masVida);
+    x.vida = x.vidaMax = (s.mitad ? 0 : unValor(s.vida[i] ?? s.vida[0]!, p)) + (s.porGolpes ? 0 : masVida);
     x.chakra = x.chakraMax = 0;
+    if (s.mitad) partirPorDos(x, p);
     x.invocador = p.nombre;
     x.invocacion = {
       familia: t.nombre,
@@ -184,6 +203,7 @@ export function crearSeres(c: Combate | undefined, p: Participante, t: TecnicaLa
       ...(s.hasta ? { hasta: s.hasta } : {}),
       ...(s.sinArrojadizas ? { sinArrojadizas: true } : {}),
       ...(s.tecnicas ? { tecnicas: s.tecnicas } : {}),
+      ...(s.acciones ? { acciones: s.acciones } : {}),
       ...(s.ordenes ? { ordenes: Object.keys(ordenesDe(s, clase)) } : {}),
     };
     const pos = sitioJunto(c, p, suyos(c, p).length);
@@ -198,7 +218,7 @@ export function crearSeres(c: Combate | undefined, p: Participante, t: TecnicaLa
   const x = nuevos[0]!;
   const vida = nuevos.map((n) => `${n.nombre} (${s.porGolpes ? (n.vida === 1 ? "aguanta un golpe" : `aguanta ${n.vida - 1} golpes`) : `${n.vida} PV`})`).join(", ");
   const como = x.invocacion!.ordenes ? `atacan con invocacion «atacar» y ataque: ${[...new Set(nuevos.flatMap((n) => n.invocacion!.ordenes!))].join(", ")}` : `actúan con tecnica_npc y su nombre: ${s.tecnicas!.join(", ")}`;
-  return [...notas, `${t.nombre}: ${vida} en el bando de ${p.nombre}${s.turnos ? `, ${s.turnos} turnos` : ""}; ${como}. Gastan la acción y el Chakra de ${p.nombre}`];
+  return [...notas, `${t.nombre}: ${vida} en el bando de ${p.nombre}${s.turnos ? `, ${s.turnos} turnos` : ""}; ${como}. ${s.acciones ? `Cada uno tiene ${s.acciones} acción y ${MOVIMIENTOS} de movimiento, y la mitad de los atributos, el cuerpo, la Vida y el Chakra` : "Gastan la acción y el Chakra"} de ${p.nombre}`];
 }
 
 const ordenesDe = (s: Ser, clase: string): Record<string, Orden> => ({ ...s.ordenes?.["*"], ...s.ordenes?.[clase] });

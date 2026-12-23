@@ -4,6 +4,7 @@ import { salirDelSello, seresAlFinal } from "./seres.js";
 import { climaAlFinal } from "./clima.js";
 import { avisoDeTenrou } from "./clanes-npc.js";
 import { segundosQuePierde } from "./aldea.js";
+import { chakraDeAliado } from "./sueltas-npc.js";
 import { unidosPorSombra } from "./sombras.js";
 import { trampasAlFinal } from "./trampas.js";
 import { giganteAlFinal } from "./gigante.js";
@@ -23,7 +24,7 @@ import { accionesMaximas, enPie, sangrar } from "./acciones.js";
 import { efectosAlCuerpo, estaInconsciente, perderVida, quitarEfecto, recibir } from "./ataque.js";
 import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type EfectoActivo } from "./base.js";
 import { chakraRegenerado } from "./comparativas.js";
-import { retirarInvocaciones } from "./invocaciones.js";
+import { quienGasta, retirarInvocaciones } from "./invocaciones.js";
 import { ajustarEscena, aurasAlFinal, finDePildora, recursosAlFinal } from "./medidores.js";
 import { abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, rasgoActivo } from "./preparar.js";
 import { chakraDisponible, finDeTurnoSenjutsu, pagarChakra, textoSenjutsu } from "./senjutsu.js";
@@ -117,7 +118,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       p.escudo = g.FUE + g.CCK; // normas 14: el Escudo se regenera cada turno
     }
     // Técnicas mantenidas con «Chakra Regenerado por Turno»: se recupera solo.
-    const solo = p.mantenidas.reduce((s, m) => s + chakraRegenerado(m.efectos ?? []).porTurno, 0);
+    const solo = p.mantenidas.reduce((s, m) => s + chakraRegenerado(m.efectos ?? []).porTurno, 0) + chakraDeAliado(p);
     if (solo > 0 && !estaInconsciente(p)) p.chakra = Math.min(p.chakraMax, p.chakra + solo);
     for (const [id, n] of Object.entries(p.cooldowns)) {
       if (n <= 1) {
@@ -127,7 +128,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       } else p.cooldowns[id] = n - 1;
     }
     for (const m of [...p.mantenidas]) {
-      if (chakraDisponible(p) >= m.porTurno) pagarChakra(p, m.porTurno);
+      if (m.gratis) m.gratis -= 1;
+      else if (chakraDisponible(quienGasta(c, p)) >= m.porTurno) pagarChakra(quienGasta(c, p), m.porTurno); // lo de una invocación normal, su dueño
       else {
         desactivarMantenida(p, m.id);
         avisos.push(`${p.nombre} no puede pagar ${m.nombre} (${m.porTurno} de Chakra): se desactiva.`);
@@ -136,7 +138,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     avisos.push(...avisoDeTenrou(p));
     for (const e of p.efectos) {
       // Empieza a contar el turno siguiente (Yamata, Fushoku-Sei).
-      if (e.nombre === "Daño por Turno" && e.reciente) {
+      if ((e.nombre === "Daño por Turno" || (e.nombre === "Chakra drenado" && e.porTurno)) && e.reciente) {
         delete e.reciente;
         continue;
       }

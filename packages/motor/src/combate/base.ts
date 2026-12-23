@@ -226,9 +226,11 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
+  /** Mordeduras de murciélagos con el virus estimulado (virus.ts). */
+  mordeduras?: { pequeñas: number; grandes: number };
   /** Daño del sello de Tenrou que falta por contar (clanes-npc.ts). */
   selloTenrou?: number;
   /** Ōkami No Mamori (INLO303E): ya ha absorbido un golpe este turno; se borra al cerrar el turno. */

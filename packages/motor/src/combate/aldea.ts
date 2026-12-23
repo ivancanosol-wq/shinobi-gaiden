@@ -6,6 +6,7 @@
  * - Koukiaru Taiyou a nivel 2 (SUNKAT): una llamarada por turno durante 3 turnos, contando el que
  *   la lanza. Las siguientes las declara el motor al empezar el turno, sin acción ni Chakra; cada una
  *   se enfrenta como cualquier ataque.
+ * - Hari Jizou (GENHAR) a nivel 1 y 2: qué golpes para y, a nivel 1, el daño a quien toca el pelo.
  * - Jishin a nivel 5 (KUMDOT): su daño va solo a las barreras y muros de técnicas de quienes estén
  *   en 50 m, no a las personas. No se bloquea: se aplica al lanzarla.
  * - Kōtei No Ikari desde nivel 3 (KUMKAT): atraviesa a quien encuentra. Daño entero al primero de la
@@ -168,4 +169,20 @@ export function segundosQuePierde(p: Participante): string | null {
   p.segundosPerdidos = Math.min(3, e.valor);
   p.efectos = p.efectos.filter((x) => x.nombre !== UNOS_SEGUNDOS);
   return `${p.nombre} sigue inmovilizado ${p.segundosPerdidos} s: este turno solo le quedan ${3 - p.segundosPerdidos} acciones de movimiento para moverse o esquivar; bloquear y atacar, como siempre.`;
+}
+
+// ---- Hari Jizou: el pelo que para golpes ----
+
+export const PELO = "GENHAR";
+export const esPelo = (t: TecnicaLanzada): boolean => t.id === PELO && t.nivel <= 2 && !t.variante;
+
+/**
+ * Lo que aguanta el Hari Jizou contra ese golpe: a nivel 1, solo lo que no gasta Chakra; a nivel 2,
+ * también técnicas de nivel 1 y 2, con su «[MCCKx3] extra». Null si no es el pelo.
+ */
+export function resistenciaDelPelo(suya: TecnicaLanzada, t: TecnicaLanzada): number | null {
+  if (!esPelo(suya)) return null;
+  const conChakra = (t.coste ?? 0) > 0;
+  if (conChakra && (suya.nivel < 2 || t.nivel > 2)) return 0;
+  return valorDe(suya.efectos, /^(de resistencia( contra ataques sin chakra)?|extra)$/);
 }

@@ -8,6 +8,7 @@
  *   «veneno») y puede cegar: nubes y lluvias, siempre que lleguen; armas y golpes, si hacen
  *   daño y sale un crítico, un 20 en 1d20 (Ivan: «cuando el dado da la puntuación máxima»).
  * - Tsume (INTO002R): cada zarpazo que llega resta Velocidad y, con «Poro abierto», hace Sangrado.
+ *   Con «Garra doble», los golpes blancos son dos.
  * - Kame Hasami (INTO203E): el mordido no puede moverse.
  * - Hadae (INTO003R): inmune a lo que corta o clava; el resto del daño baja un porcentaje.
  *
@@ -19,7 +20,7 @@ import { calcularFormula, type EfectoCalculado } from "../pasivas.js";
 import { aplicarEfecto, type ResultadoAtaque } from "./ataque.js";
 import type { EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { resistenciaDe } from "./medidores.js";
-import { atributosEnCombate, nivelIntensidad, normal, valorDe } from "./preparar.js";
+import { atributosEnCombate, esGolpeBlanco, nivelIntensidad, normal, valorDe } from "./preparar.js";
 import { conResistencias, cortaOClava, esBukijutsu } from "./resistencias.js";
 
 export const DOKU_HEIKI = "INSA202E";
@@ -87,6 +88,17 @@ export function usarForja(p: Participante, t: TecnicaLanzada): string[] {
   if (!forja.usos) p.efectos = p.efectos.filter((e) => e !== forja);
   return [`${forja.tecnica}: ${n} arma${n > 1 ? "s" : ""} de veneno, +${forja.valor * n} de Daño (quedan ${forja.usos})`];
 }
+
+/** Tsume con «Garra doble»: sus golpes blancos son dos zarpazos, cada uno con su resolver_ataque (decisión de Claude: solo los golpes blancos). */
+export function zarpazos(p: Participante, t: TecnicaLanzada): string[] {
+  const m = esGolpeBlanco(t) && !t.golpes ? p.mantenidas.find((x) => x.id === TSUME) : undefined;
+  if (!m?.efectos?.some((e) => /^dos zarpazos$/.test(normal(e.tipo).trim()))) return [];
+  t.golpes = 2;
+  return [`${m.nombre}, Garra doble: dos zarpazos, resolver_ataque una vez por cada uno`];
+}
+
+/** Yūdokuna Tatchi con «Duradero»: «Dura 2 turnos más sin pagar» (los primeros, decisión de Claude: cuesta lo mismo). */
+export const turnosSinPagar = (t: TecnicaLanzada): number => Number(t.efectos.map((e) => /^dura (\d+) turnos mas sin pagar$/.exec(normal(e.tipo).trim())?.[1]).find((x) => x) ?? 0);
 
 /** Tras un golpe resuelto. `perdida`: la Vida que ha perdido de verdad con él. */
 export function golpeDePactos(atq: Participante, obj: Participante, t: TecnicaLanzada, r: ResultadoAtaque, perdida: number): string | null {

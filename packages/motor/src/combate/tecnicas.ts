@@ -19,7 +19,8 @@ import { ponerCascabeles } from "./cascabeles.js";
 import { soltarMurcielagos } from "./murcielagos.js";
 import { invocarOsoFantasma } from "./oso-fantasma.js";
 import { prepararLlamaradas, sacudirBarreras } from "./aldea.js";
-import { usarForja } from "./pactos.js";
+import { lanzarSueltasNPC } from "./sueltas-npc.js";
+import { usarForja, turnosSinPagar, zarpazos } from "./pactos.js";
 import { cargarVeneno, prepararSerpientes } from "./sapos-serpientes.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -264,6 +265,7 @@ export function registrarTecnica(
     ...vientoYCeniza(p, t),
     ...reforzarPorEspecialidades(p, t),
     ...usarForja(p, t),
+    ...zarpazos(p, t),
     ...sumarBonos(p, t, opciones.combate),
     ...aplicarMaterial(p, t, opciones.combate),
     ...evadirComoPapel(p, t),
@@ -276,6 +278,7 @@ export function registrarTecnica(
     ...hinoiri(opciones.combate, p),
     ...(t.id === CENIZA && (p.pos || t.variante) ? crearCeniza(opciones.combate, p, t) : nubeDeTecnica(opciones.combate, p, t, !!opciones.porTurno)),
     ...crearClones(p, t),
+    ...lanzarSueltasNPC(opciones.combate, p, t, opciones.aliados),
     ...apuntarKorin(opciones.combate, p, t),
     ...quedarseQuieto(p, t),
     ...prepararSelloDeSangre(p, t),
@@ -362,6 +365,7 @@ export function registrarTecnica(
         efectos: t.efectos,
         nivel: t.nivel,
         ...(t.variante ? { forma: t.variante } : {}),
+        ...(turnosSinPagar(t) ? { gratis: turnosSinPagar(t) } : {}),
         ...(/genjutsu/.test(normal(t.naturaleza)) ? { genjutsu: true as const } : {}),
         ...(Object.keys(aumento).length ? { aumento } : {}),
         // Desde qué turno está activa (la Postura Defensiva vale el turno siguiente, Ivan 18-12-2026).
@@ -485,6 +489,8 @@ export function nubesAlFinal(c: Combate): string[] {
     if (n.turnos === null) return true;
     n.turnos -= 1;
     if (n.turnos > 0) return true;
+    // Sumigasumi (EMAK202E): «hasta 4 turnos»; no se sigue pagando.
+    if (n.mantenida && de) desactivarMantenida(de, n.origen);
     avisos.push(`Se disipa la ${n.tipo === "humo" ? "humareda" : "niebla"} de ${n.tecnica}.`);
     return false;
   });

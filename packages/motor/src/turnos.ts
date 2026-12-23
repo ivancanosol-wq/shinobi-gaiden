@@ -351,7 +351,7 @@ export function panelCombate(c: Combate): PanelCombate {
       bando: p.esPJ ? "pj" : suyo ? "aliado" : "rival",
       ...(suyo ? { vida: { actual: p.vida, max: p.vidaMax }, chakra: { actual: p.chakra, max: p.chakraMax } } : {}),
       aspecto: aspectoDe(p),
-      ...(suyo && (!p.invocador || !!p.invocacion?.jefe) ? { acciones: { usadas: p.acciones ?? 0, max: accionesMaximas(p), ...(p.accionExtra ? { extra: p.accionExtra } : {}) } } : {}),
+      ...(suyo && (!p.invocador || !!p.invocacion?.jefe || !!p.invocacion?.acciones) ? { acciones: { usadas: p.acciones ?? 0, max: accionesMaximas(p), ...(p.accionExtra ? { extra: p.accionExtra } : {}) } } : {}),
       ...(suyo ? { movimiento: { usadas: movimientosMaximos(p) - movimientosSinGastar(p), max: movimientosMaximos(p), ...(p.segundosPerdidos ? { paraMoverse: movimientosLibres(p) } : {}) } } : {}),
       defensas,
       mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && seVe(m.id)).map((m) => m.nombre),

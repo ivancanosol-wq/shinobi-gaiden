@@ -55,8 +55,10 @@ import {
   motivoAbura,
   motivoNieve,
   COSTE_TENSEI,
+  BONO_BUBUN,
   motivoGigante,
   motivoTensei,
+  motivoVirus,
   vidaTrasTensei,
   calcularVida,
   calcularChakra,
@@ -216,7 +218,7 @@ export interface RespuestaEnCurso {
 /** Técnica de aldea o general lanzada (normas 10.2 y 10.3). */
 export function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLanzada {
   const elemento = elementoPropio(t.naturaleza, t.nombre);
-  return { ...formaDe(t.id, formaDeSuelta(uso.variante, uso.nivel)), id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, ...(typeof (uso as { chakra?: unknown }).chakra === 'number' ? { coste: (uso as { chakra: number }).chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}), ...(uso.arrojadiza ? { proyectil: true } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}) };
+  return { ...formaDe(t.id, formaDeSuelta(uso.variante, uso.nivel)), id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, ...(uso.variante ? { variante: uso.variante } : {}), ...(typeof (uso as { chakra?: unknown }).chakra === 'number' ? { coste: (uso as { chakra: number }).chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}), ...(uso.arrojadiza ? { proyectil: true } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}) };
 }
 
 /** «Daño total» de una técnica suelta (Shinkūgyoku): con varios blancos, el motor lo divide. */
@@ -238,7 +240,9 @@ function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
 }
 
 /** La Gordura invertida suma a la Resistencia si la técnica defiende (Baika) y, si no, al Daño. */
-const tipoDeGordura = (efectos: EfectoCalculado[]) => (valorEfecto(efectos, /^de resistencia$/) && !valorEfecto(efectos, /^de dano$/) ? 'de Resistencia' : 'de Daño');
+const tipoDeGordura = (efectos: EfectoCalculado[]) =>
+  // Bubun Baika: al bono que da a sus otros golpes y defensas.
+  efectos.find((e) => e.tipo === BONO_BUBUN)?.tipo ?? (valorEfecto(efectos, /^de resistencia$/) && !valorEfecto(efectos, /^de dano$/) ? 'de Resistencia' : 'de Daño');
 
 /** Daño que suman las mejoras elegidas (sin armas ni Gordura): con varios golpes, solo va en uno. */
 function dañoDeMejoras(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos'] }, atr: Atr, mejoras: number): number {
@@ -760,7 +764,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const yoS = combateS?.participantes.find((p) => p.esPJ);
         if (yoS) {
           if (modo === 'mantener') throw new ErrorHerramienta('En combate las técnicas mantenidas se cobran solas al cerrar el turno.');
-          const cd = motivoCooldown(yoS, suelta.id);
+          const cd = motivoCooldown(yoS, suelta.id) ?? motivoSer(combateS!, yoS, suelta.id, String(d.variante ?? ''));
           if (cd) throw new ErrorHerramienta(cd);
         }
         const usoS = usoTecnicaSuelta(
@@ -872,7 +876,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -1026,7 +1030,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const atrS = (pS && atributosEnCombate(pS)) ?? numerosDe(guardadoS?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
         if (!atrS) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
         if (pS) {
-          const cd = motivoCooldown(pS, suelta.id);
+          const cd = motivoCooldown(pS, suelta.id) ?? motivoSer(combateS!, pS, suelta.id, String(d.variante ?? ''));
           if (cd) throw new ErrorHerramienta(cd);
         }
         const usoS = usoTecnicaSuelta(
@@ -1099,7 +1103,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           jefe,
         );
         if (mal) throw new ErrorHerramienta(mal);
-        if (!p.invocacion.jefe && pagador?.esPJ) {
+        if (!p.invocacion.jefe && !p.invocacion.ser && pagador?.esPJ) {
           const enFicha = comprobarEnFicha(ctx.partida.ficha?.datos, t, elegidas.map((m) => m.indice));
           if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
         }
@@ -1113,7 +1117,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
         if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);

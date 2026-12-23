@@ -8,6 +8,8 @@
  *   cuánto dura la nube: 3 turnos, como Sansei Ame (decisión de Claude).
  * - Fushoku-Sei Suraimu (INBA203E): el golpe y, al acabar el turno siguiente, otra vez lo mismo, salvo
  *   que se limpie antes con agua, un Suiton o un Fuuton (huir_o_respirar «limpiar_baba»).
+ * - Doku Mizumi (INSA002R) con «Nube persistente»: quien siga dentro al cerrar el turno siguiente se
+ *   vuelve a quemar, sea de quien sea (22-12-2026).
  * - Mugon No Namekuji (INBA301E): mientras siga en la ilusión, daño al cerrar cada turno; al salir,
  *   menos Velocidad 2 turnos.
  * - Iryo Kage Bushin (INBA102E): cada clon que toca a alguien le hace su daño y se deshace; los que
@@ -15,7 +17,8 @@
  */
 import { COSTE_EXTRA } from "./clima.js";
 import { declararSinAccion } from "./aldea.js";
-import { aplicarEfecto, dibujoDe, estaInconsciente, perderVida, radioDeArea, recibir, type Defensa, type ResultadoAtaque } from "./ataque.js";
+import { dañoDe } from "./medidores.js";
+import { aplicarEfecto, dibujoDe, efectosAlCuerpo, estaInconsciente, perderVida, radioDeArea, recibir, type Defensa, type ResultadoAtaque } from "./ataque.js";
 import { controlaJugador, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
 import { bajoElAguaDe, distanciaEntre, enAgua, type Punto } from "./posiciones.js";
 import { delBandoPJ, normal, valorDe } from "./preparar.js";
@@ -31,6 +34,8 @@ const TURNOS_CHARCOS = 2;
 /** Jūyōna Kenshutsu: «3 m de alto». */
 const ALTO_GAS = 3;
 
+/** «La nube dura 2 turnos» (Doku Mizumi con Nube persistente). */
+const PERSISTE = /^la nube dura (\d+) turnos$/;
 const ENCENDIDA = /^de dano a todos si se enciende$/;
 const TOXINA = /^de toxina por turno a quien la respire$/;
 /** Magen: Jinrō (INLO203E; Ivan, 22-12-2026): «al terminar, el enemigo sale dañado y sin fuerzas». */
@@ -39,7 +44,10 @@ const ILUSORIO = /^de dano ilusorio por turno$/;
 
 /** Una nube de baba en el campo: la inflamable (con sus charcos) o la tóxica. */
 export interface Baba {
-  tipo: "inflamable" | "toxica";
+  tipo: "inflamable" | "toxica" | "corrosiva";
+  /** Corrosiva (Doku Mizumi): Velocidad que quita y sus turnos; el turno en que cae ya ha dado con el golpe. */
+  frena?: { valor: number; turnos: number };
+  nueva?: boolean;
   de: string;
   tecnica: string;
   origen: string;
@@ -58,16 +66,19 @@ const dentroDe = (c: Combate, b: Baba) => c.participantes.filter((q) => q.pos &&
 /** Al lanzarla: la nube, sobre el rival más cercano (con `centro`, donde diga). */
 export function crearBaba(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
   const fuego = valorDe(t.efectos, ENCENDIDA);
-  const valor = fuego || valorDe(t.efectos, TOXINA);
+  const persiste = Number(t.efectos.map((e) => PERSISTE.exec(normal(e.tipo).trim())?.[1]).find((x) => x) ?? 0);
+  const valor = fuego || valorDe(t.efectos, TOXINA) || (persiste ? dañoDe(t) : 0);
   if (!c || !valor) return [];
   if (!p.pos) return [`${t.nombre}: sin escenario el motor no sabe dónde está la nube; primero escenario.`];
   const rivales = c.participantes.filter((q) => q.pos && !q.escapado && !estaInconsciente(q) && delBandoPJ(c, q) !== delBandoPJ(c, p));
   const cerca = rivales.sort((a, b) => distanciaEntre(a.pos!, p.pos!) - distanciaEntre(b.pos!, p.pos!))[0];
   const rango = valorDe(t.efectos, /^de rango$/);
   const donde = cerca && (!rango || distanciaEntre(cerca.pos!, p.pos) <= rango + 0.05) ? cerca.pos! : p.pos;
-  const b: Baba = { tipo: fuego ? "inflamable" : "toxica", de: p.nombre, tecnica: t.nombre, origen: t.id, x: donde.x, y: donde.y, radio: radioDeArea(t), valor, turnos: fuego ? TURNOS_NUBE + TURNOS_CHARCOS : TURNOS_NUBE };
+  const lento = persiste ? efectosAlCuerpo(t.efectos, t.id).find((e) => e.nombre === "Reducción de Velocidad") : undefined;
+  const b: Baba = { ...(persiste ? { nueva: true, ...(lento ? { frena: { valor: lento.valor, turnos: lento.turnos ?? 2 } } : {}) } : {}), tipo: fuego ? "inflamable" : persiste ? "corrosiva" : "toxica", de: p.nombre, tecnica: t.nombre, origen: t.id, x: donde.x, y: donde.y, radio: radioDeArea(t), valor, turnos: fuego ? TURNOS_NUBE + TURNOS_CHARCOS : persiste || TURNOS_NUBE };
   c.babas = [...(c.babas ?? []).filter((x) => !(x.de === p.nombre && x.origen === t.id)), b];
   const sitio = `una nube de ${b.radio} m alrededor de (${b.x}, ${b.y}) (con centro, donde diga)`;
+  if (persiste) return [`${t.nombre}: ${sitio} que dura ${persiste} turnos; quien siga dentro al cerrar el siguiente vuelve a quemarse (${valor} de Daño${lento ? ` y −${lento.valor} de Velocidad` : ""})`];
   return [
     fuego
       ? `${t.nombre}: ${sitio}, ${TURNOS_NUBE} turnos y ${TURNOS_CHARCOS} más en charcos; cualquier Katon que la toque la enciende: ${valor} de Daño a todos los que estén dentro`
@@ -140,8 +151,16 @@ export function babasAlFinal(c: Combate): string[] {
         for (const e of llega) aplicarEfecto(q, e);
         if (llega.length) avisos.push(`${q.nombre} respira el gas de ${b.tecnica}: envenenado hasta que lo cure una técnica sanadora; con el 20 % de Vida o menos cae inconsciente.`);
       }
+    if (b.tipo === "corrosiva" && !b.nueva)
+      for (const q of dentroDe(c, b)) {
+        // Sus turnos cuentan desde el siguiente: este mismo cierre gasta uno.
+        const lento: EfectoActivo[] = b.frena ? [{ nombre: "Reducción de Velocidad", valor: b.frena.valor, nivel: null, turnos: b.frena.turnos + 1, origen: b.origen, tecnica: b.tecnica }] : [];
+        const r = recibir(q, b.valor, conResistencias(q, lento, { nombre: b.tecnica }));
+        avisos.push(`${q.nombre} sigue en la nube de ${b.tecnica}: ${b.valor} de Daño${b.frena ? ` y −${b.frena.valor} de Velocidad` : ""} (${r.vidaReceptor} PV)${r.muerte ? ` y, como estaba a 0 PV, muere${q.esPJ ? " (muerte_del_pj)" : ""}` : ""}.`);
+      }
+    delete b.nueva;
     b.turnos -= 1;
-    if (b.turnos <= 0) avisos.push(`${b.tipo === "toxica" ? `La nube de ${b.tecnica} se disipa` : `Los charcos de ${b.tecnica} se secan`}.`);
+    if (b.turnos <= 0) avisos.push(`${b.tipo !== "inflamable" ? `La nube de ${b.tecnica} se disipa` : `Los charcos de ${b.tecnica} se secan`}.`);
     else if (b.tipo === "inflamable" && b.turnos === TURNOS_CHARCOS) avisos.push(`Deja de llover la baba de ${b.tecnica}: quedan charcos inflamables ${TURNOS_CHARCOS} turnos.`);
   }
   if (c.babas) c.babas = c.babas.filter((b) => b.turnos > 0);

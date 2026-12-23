@@ -591,7 +591,7 @@ export function cargarTaiAtari(p: Participante, id: string, tecnica: string): st
  * sólido (un obstáculo del mapa: muro, árbol, roca), se para delante y recibe de daño los
  * metros que le faltaban (Ivan, 21-12-2026). Devuelve la frase, o null si no hay Empuje.
  */
-export function empujar(c: Combate, atq: Participante, obj: Participante, metros: number): { frase: string; daño: number } | null {
+export function empujar(c: Combate, atq: Participante, obj: Participante, metros: number): { frase: string; daño: number; /** Se ha estrellado contra algo. */ contra?: true } | null {
   if (metros <= 0) return null;
   // Sin escenario, lo narra Claude con los metros.
   if (!atq.pos || !obj.pos) return { frase: `lo empuja ${metros} metros`, daño: 0 };
@@ -618,7 +618,7 @@ export function empujar(c: Combate, atq: Participante, obj: Participante, metros
   const caida = cae > 0 ? ` y cae ${cae} metros${obj.pos.z ? "" : " hasta el suelo"}` : "";
   if (!contra) return { frase: `lo empuja ${metros} metros${caida}`, daño: 0 };
   const daño = Math.round(metros - hecho);
-  return { frase: `lo empuja ${redondo(hecho)} metros contra ${contra.nombre}${daño ? `, que le hace ${daño} de daño (los metros que le faltaban)` : ""}${caida}`, daño };
+  return { frase: `lo empuja ${redondo(hecho)} metros contra ${contra.nombre}${daño ? `, que le hace ${daño} de daño (los metros que le faltaban)` : ""}${caida}`, daño, contra: true };
 }
 
 // ---------------------------------------------------------------------------
@@ -665,6 +665,12 @@ export function puntoDeRodeo(c: Combate, a: Punto, b: Punto, o: ElementoMapa): P
   return metros(por(1)) <= metros(por(-1)) ? por(1) : por(-1);
 }
 
+/** Bubun Baika con mejoras de Rango: sus Taijutsus llegan esos metros más allá de los 2 de un golpe. */
+const alcanceDeBubun = (p: Participante, t: TecnicaLanzada): number => {
+  const m = /taijutsu/.test(normal(t.naturaleza)) ? valorDe(p.mantenidas.find((x) => x.id === "AKIM001R")?.efectos ?? [], /^de metros de alcance cuerpo a cuerpo$/) : 0;
+  return m ? ALCANCE_CUERPO + m : 0;
+};
+
 /** Golpes que no dicen «Taijutsu» (alcances.ts). */
 const esGolpe = (t: TecnicaLanzada) => rangoDe(t) > 0 && !!alcanceDe(t.id)?.cuerpo;
 
@@ -684,7 +690,7 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : null;
   if (esCuerpoACuerpo(t)) {
     // Dōka, Gomu: sus golpes se estiran 5 o 10 m (materiales.ts).
-    return pos.distancia > Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq)) ? `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).` : null;
+    return pos.distancia > Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t)) ? `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).` : null;
   }
   // Las sombras Nara van a la sombra del objetivo por las del mapa, y solo gastan Rango fuera de ellas (camino-sombra.ts).
   const nara = t.id.startsWith("NARA") ? alcanceDeSombra(c, atq, obj, t) : null;

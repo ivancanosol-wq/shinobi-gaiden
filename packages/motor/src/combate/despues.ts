@@ -9,6 +9,7 @@ import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "..
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { expulsarInfeccion } from "./acciones.js";
 import { curarToxina } from "./babas.js";
+import { curarVirus } from "./virus.js";
 import { PARO, curarParo } from "./sapos-serpientes.js";
 import { limpiarSinCausa } from "./sangre.js";
 import { RESTA_LESION, contraataque, curar, efectosAlCuerpo, empujeDe } from "./ataque.js";
@@ -204,6 +205,7 @@ export function aplicarCuracion(p: Participante, efectos: EfectoCalculado[], cie
   if (c.nivel && curarParo(p)) curadas.push("veneno de Doku Outsu");
   // Jūyōna Kenshutsu: extrae la toxina.
   if (c.nivel && curarToxina(p)) curadas.push("toxina de la babosa");
+  if (c.nivel && curarVirus(p)) curadas.push("virus de los murciélagos");
   // Koya Kahi (NAGA203E): se va con la piel, sea cual sea su Intensidad.
   curadas.push(...mudarPiel(p, efectos));
   // Kuroyuketsu: el sello se va al curarse el Sangrado.

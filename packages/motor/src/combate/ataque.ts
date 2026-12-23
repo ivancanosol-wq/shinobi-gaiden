@@ -19,6 +19,8 @@ import { caminoDeSombra } from "./camino-sombra.js";
 import { METROS_CUERPO, alcanceDe } from "../alcances.js";
 import { golpeDeSangre, sangra } from "./sangre.js";
 import { golpeDeVeneno } from "./venenos.js";
+import { contagiar } from "./virus.js";
+import { FRAGIL, PUERTAS, aturdir, conFragilidad, dañoTrasLaTinta, moverPuertas } from "./sueltas-npc.js";
 import { golpeDeAceite } from "./aceite.js";
 import { conHadae, golpeDePactos } from "./pactos.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
@@ -35,16 +37,16 @@ import { atraviesaAlFantasma } from "./oso-fantasma.js";
 import { babosaPara } from "./babosas.js";
 import { encenderCenizas, moverCeniza } from "./ceniza.js";
 import { atacarClon, objetivoClon } from "./clones.js";
-import { UNOS_SEGUNDOS, alAtravesar } from "./aldea.js";
+import { UNOS_SEGUNDOS, PELO, alAtravesar, esPelo, resistenciaDelPelo } from "./aldea.js";
 import { AIKOU, apuntarDolor, compartirDolor, estatuaDe, golpeEnCuerpoAjeno, motivoContraPiedra, motivoContraSuVida, motivoEspiritu, motivoSoloControl, PETRIFICADO, soltarPiedra } from "./cuerpo-ajeno.js";
 import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
 import { encimaDe } from "./ruta.js";
 import { atacaComoGigante } from "./gigante.js";
-import { quienGasta } from "./invocaciones.js";
+import { quienGasta, reservaPropia } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { esDefensaActiva, gastarDefensa, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import type { Punto } from "./posiciones.js";
-import { caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
+import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
@@ -189,10 +191,15 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       suma.set(PETRIFICADO, { nombre: PETRIFICADO, valor: 1, turnos: null, reciente: true });
       continue;
     }
-    const miembro = /^(brazo incapacitado|pierna incapacitada)$/.exec(t);
+    const miembro = /^(brazo incapacitado|pierna incapacitada)( 1 turno)?$/.exec(t);
     if (miembro) {
-      const nombre = `${t[0]!.toUpperCase()}${t.slice(1)}`;
-      suma.set(nombre, { nombre, valor: 1, turnos: 3 });
+      const nombre = `${t[0]!.toUpperCase()}${miembro[1]!.slice(1)}`;
+      suma.set(nombre, { nombre, valor: 1, turnos: miembro[2] ? 2 : 3 });
+      continue;
+    }
+    // Ai Samui (sueltas-npc.ts): la zona tocada recibe más daño.
+    if (t === "porcentaje de fragilidad") {
+      suma.set(FRAGIL, { nombre: FRAGIL, valor: e.valor, turnos: 3 });
       continue;
     }
     const [primera = "", ...resto] = t.split(/\s+/);
@@ -343,7 +350,7 @@ export function estaInconsciente(p: Participante): boolean {
   const c = p.cuerpoActual;
   // Las invocaciones no tienen Chakra propio (usan el del invocador).
   if (p.efectos.some((e) => e.nombre === "Asfixia" || e.nombre === "Inconsciencia") || desmayadoPorToxina(p)) return true;
-  return p.vida <= 0 || (p.chakra <= 0 && (!p.invocador || !!p.invocacion?.jefe)) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
+  return p.vida <= 0 || (p.chakra <= 0 && (!p.invocador || reservaPropia(p))) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
 }
 
 /** Resta Vida. Con la Bendición de Miko Okage no baja de 1 (Ivan, 17-12-2026), salvo que ya estuviera a 0. */
@@ -380,7 +387,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     efectos = [];
   }
   // Dōka (DOKA101B): el material aguanta mejor unas cosas y peor otras (materiales.ts).
-  if (t) daño = dañoSegunMaterial(p, t, daño);
+  if (t) daño = conFragilidad(p, dañoSegunMaterial(p, t, daño));
   // Koujin, Gomu (DOKA103E): la mitad del Taijutsu vuelve a quien golpea (goma.ts).
   const goma = reflejoDeGoma(p, t, daño);
   if (goma) {
@@ -911,12 +918,14 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   if (t.id === "NARA103E") return centroEnkaku(c, p, t, centro);
   const radio = valorDe(t.efectos, RADIO_DE_AREA) || (suelo?.radio ?? 0);
   const recta = rectaSiApunta(t);
-  if (radio <= 0 && !t.forma && !recta) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  const puertas = t.id === PUERTAS;
+  if (radio <= 0 && !t.forma && !recta && !puertas) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario && !t.salvoCono) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
   const q = m ? null : buscarParticipante(c, centro.trim());
   const punto = m ? encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) : q?.pos;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
+  if (puertas) return { resumen: moverPuertas(c, p, t, punto) };
   const ceniza = moverCeniza(c, p, t, punto);
   if (ceniza) return ceniza;
   if (recta) {
@@ -1010,7 +1019,9 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   // La sorpresa vale para un golpe.
   if (obj.sorpresa?.de === atq.nombre) delete obj.sorpresa;
   if (t.golpes) t.golpesDados = { ...t.golpesDados, [obj.nombre]: dados + 1 };
-  const contra = r.receptor === obj.nombre ? contraatacar(atq, obj, t) : null;
+  // Hari Jizou: tocar el pelo ya daña, aunque lo pare (y solo a quien lo toca).
+  const pelo = defensa === "choque" && obj.efectos.some((e) => e.nombre === "Contraataque" && e.origen === PELO) && esCuerpoACuerpo(t);
+  const contra = r.receptor === obj.nombre || pelo ? contraatacar(atq, obj, t) : null;
   const goma = devolverGoma(atq, obj);
   quitarMantaRota(atq);
   quitarMantaRota(obj);
@@ -1023,6 +1034,9 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const aceite = golpeDeAceite(c, obj, t, r);
   // Doku Heiki, Enjō Nōryoku, Tsume y Kame Hasami (pactos.ts).
   const pactos = golpeDePactos(atq, obj, t, r, perdida);
+  // Gaidoku Kanshou: las mordeduras de sus murciélagos infectan.
+  const virus = contagiar(c, atq, obj, t, r, perdida);
+  const aturde = aturdir(obj, t, r, perdida);
   // Yatai Kuzushi: el sapo se queda encima.
   const sapo = caerSapo(atq, obj, r);
   // Agarres de los clanes de NPC y lo que chupa el Nekomata.
@@ -1038,7 +1052,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const poza = dejarPoza(c, obj, t);
   if (poza) r.resumen = `${r.resumen} ${poza}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
-  const extra = [muertos, sangre, veneno, aceite, pactos, sapo, presa, ajeno, tenrou, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
+  const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, sapo, presa, ajeno, tenrou, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1087,6 +1101,8 @@ export const CONTRAATAQUES: { re: RegExp; usos?: number; turnos?: number; veneno
   { re: /^de dano \(contraataque\)$/, usos: 1, turnos: 1 },
   { re: /^de dano al contraatacar$/ },
   { re: /^de dano al atacante cuerpo a cuerpo$/, siempre: true },
+  // Hari Jizou (GENHAR) a nivel 1: a todo el que toque el pelo, este turno.
+  { re: /^de dano por contacto$/, turnos: 1 },
   { re: /^de dano por veneno al agresor$/, usos: 1, veneno: true },
   // Henjinshiki: Sangrado o Lesión a quien golpea la manta, mientras dure.
   { re: /^de (sangrado|lesion) al atacante cuerpo a cuerpo$/ },
@@ -1176,7 +1192,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   const marcado = obj.efectos.filter((e) => (e.nombre === "Marca" && e.origen !== t.id) || e.nombre === SIN_RESISTENCIA).reduce((s, e) => s + e.valor, 0);
   // Reducción de Daño (Yasui, ICHI201E): quien la sufre hace menos daño con cada golpe.
   const amansado = atq.efectos.filter((e) => e.nombre === "Reducción de Daño").reduce((s, e) => s + e.valor, 0);
-  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado : 0) - (dañoDe(t) > 0 ? amansado : 0));
+  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado + dañoTrasLaTinta(atq, obj) : 0) - (dañoDe(t) > 0 ? amansado : 0));
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   const efectos = efectosAlCuerpo([...t.efectos, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined);
@@ -1254,13 +1270,14 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   if (defensa === "choque") {
     const suya = suyaChoque;
     if (!suya || suya === t) return { motivo: `${obj.nombre} no ha lanzado ninguna técnica con la que chocar: primero úsala.` };
-    const defensiva = dañoDe(suya) === 0 && resistenciaDe(suya) > 0;
+    const resiste = resistenciaDelPelo(suya, t) ?? resistenciaDe(suya);
+    const defensiva = dañoDe(suya) === 0 && (resiste > 0 || esPelo(suya));
     // Patrón 8: el daño que solo cuenta al chocar.
     // Patrón 9 (Ivan, 20-12-2026): las técnicas que crean una defensa física o de chakra
     // (muros, barreras, escudos) también son defensas para el daño «a defensas».
     // Sen'Eijashu vale la mitad; la embestida de Sanhebi ignora lo no físico y rompe el doble.
     let a = enChoque(t, daño) * contraArmas(t, suya) + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : 0);
-    let d = defensiva ? aguanteContra(t, suya, resistenciaDe(suya)) : enChoque(suya, obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) * contraArmas(suya, t) + dañoSi(suya, "choque");
+    let d = defensiva ? aguanteContra(t, suya, resiste) : enChoque(suya, obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) * contraArmas(suya, t) + dañoSi(suya, "choque");
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
     // Ippan No Chikara (DEFE302E): en su primer elemento, también contra ese mismo elemento.
     const [elT, elSuya] = [elementoLanzada(t), elementoLanzada(suya)];
@@ -1322,12 +1339,14 @@ function conEmpuje<R extends ResultadoAtaque>(c: Combate, de: Participante, a: P
   const metros = empujeDe(t.efectos) + empujeHastaFuera(de, a, t.efectos);
   const e = metros ? empujar(c, de, a, metros) : null;
   if (!e) return r;
-  if (e.daño) perderVida(a, e.daño);
+  // Sekiryoku: «si choca contra algo, recibe daño extra».
+  const extra = e.contra ? valorDe(t.efectos, /^de dano al estrellarse$/) : 0;
+  if (e.daño + extra) perderVida(a, e.daño + extra);
   const fin = r.resumen.replace(/\.$/, "");
   return {
     ...r,
-    resumen: `${fin}, y ${e.frase}.`,
-    daño: r.daño + e.daño,
+    resumen: `${fin}, y ${e.frase}${extra ? `, con ${extra} de Daño extra por el choque` : ""}.`,
+    daño: r.daño + e.daño + extra,
     vidaReceptor: `${a.vida} / ${a.vidaMax}`,
     ...(estaInconsciente(a) ? { inconsciente: true } : {}),
   };

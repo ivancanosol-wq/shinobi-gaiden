@@ -275,7 +275,7 @@ Técnicas únicas de las cinco aldeas (Konoha, Suna, Kiri, Iwa y Kumo). Cada té
 
   - **Variantes** (se elige al aprender el nivel indicado; sustituyen el efecto base):
 
-    - **Shishi Dojo** (desde nivel 5): Onda expansiva que levanta cadáveres del campo de batalla: hasta 5 guerreros resucitados que luchan al lado del usuario.
+    - **Shishi Dojo** (desde nivel 5): Onda expansiva que levanta cadáveres del campo de batalla: hasta 5 guerreros resucitados que luchan al lado del usuario, con la mitad de sus atributos, cuerpo, Vida y Chakra; cada uno tiene 1 acción y 3 de movimiento por turno, y las técnicas de academia de Taijutsu y defensivas.
 
 ### Fuuton: Hebi Nami
 

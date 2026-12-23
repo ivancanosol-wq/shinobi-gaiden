@@ -68,7 +68,7 @@ export function dañoSegunMaterial(p: Participante, t: TecnicaLanzada | undefine
 }
 
 /** Metros a los que llegan sus golpes (Gomu), o 0. */
-export const alcanceDeGoma = (p: Participante) => Math.max(0, ...p.mantenidas.map((m) => valorDe(m.efectos ?? [], /^de metros de alcance cuerpo a cuerpo$/)));
+export const alcanceDeGoma = (p: Participante) => Math.max(0, ...p.mantenidas.filter((m) => m.id !== "AKIM001R").map((m) => valorDe(m.efectos ?? [], /^de metros de alcance cuerpo a cuerpo$/)));
 
 /** Una Lesión «grave» es la de Intensidad crítica: 23 o más (normas 14). */
 const LESION_GRAVE = 23;
