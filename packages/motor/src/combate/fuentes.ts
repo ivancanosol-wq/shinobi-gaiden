@@ -102,6 +102,30 @@ export function motivoAgua(c: Combate, p: Participante, id: string): string | nu
   return null;
 }
 
+/** Metros de radio de agua que puede gastar (Suiryū No Haha), a su alcance; un río, un lago o el campo inundado no se acaban. */
+export function aguaParaGastar(c: Combate, p: Participante): number {
+  if (!p.pos) return 0;
+  const cerca = aSuAlcance(c, p);
+  if (campoInundado(c, p.pos) || cerca.some((e) => !e.jutsu)) return Infinity;
+  return cerca.reduce((s, e) => s + radioDe(e), 0);
+}
+const aSuAlcance = (c: Combate, p: Participante) => aguasDe(c).filter((e) => dentroDe(p.pos!, e, formulaDe(p, "MCCKx5")));
+
+/** Encoge esa agua, empezando por la mayor. Devuelve la coletilla para el resumen. */
+export function gastarAgua(c: Combate, p: Participante, metros: number): string {
+  if (aguaParaGastar(c, p) === Infinity) return "";
+  let quedan = metros;
+  for (const e of aSuAlcance(c, p).sort((a, b) => radioDe(b) - radioDe(a))) {
+    const quita = Math.min(quedan, radioDe(e));
+    if (quita <= 0) break;
+    quedan -= quita;
+    const queda = redondo(radioDe(e) - quita);
+    if (queda <= 0) c.mapa!.elementos = c.mapa!.elementos.filter((x) => x !== e);
+    else e.radio = queda;
+  }
+  return `, que gastan ${enMetros(metros)} m de radio de agua`;
+}
+
 /** Al lanzar un Suiton: el agua que deja. */
 export function dejarAgua(c: Combate | undefined, p: Participante, t: TecnicaLanzada, mantiene: boolean): string[] {
   if (!c?.mapa || !p.pos) return [];

@@ -773,6 +773,25 @@ export function CorrienteDeOla({ o, g, tanda }: { o: OlaGrande; g: number; tanda
   return <Path d={d} stroke={DIBUJO.brillo} strokeOpacity={0.85} strokeWidth={g * 1.3} strokeLinecap="round" fill="none" />;
 }
 
+/** Un dragón menor de Suiryū No Haha, visto desde arriba: cuerpo de agua que serpentea y cabeza con cuernos y bigotes. `largo`, en metros. */
+export function DragonEnMapa({ d, largo, g }: { d: NonNullable<MapaPanel['dragones']>[number]; largo: number; g: number }) {
+  const { base, claro, oscuro, borde } = MURO.agua!;
+  const s = largo / 10;
+  const contorno = d.rival ? estiloTerreno({ aspecto: 'agua', rival: true }).borde : borde;
+  const cuerpo = 'M-5 2Q-3.6 -2.4 -1.8 0.2T1.6 0L3 -1';
+  return (
+    <G transform={`translate(${n(d.x)} ${n(-d.y)}) scale(${n(s * 100) / 100})`}>
+      <Path d={cuerpo} fill="none" stroke={contorno} strokeWidth={2.1} strokeLinecap="round" />
+      <Path d={cuerpo} fill="none" stroke={base} strokeWidth={1.6} strokeLinecap="round" />
+      <Path d={cuerpo} fill="none" stroke={claro} strokeWidth={0.5} strokeLinecap="round" strokeDasharray="0.9 0.7" />
+      <Path d="M3.1 -2.1L1.9 -3.5M4 -2.3L3.5 -3.9M5 -0.6Q6.2 0.4 5.6 1.4M3.6 0Q4.2 1.4 3.2 2" fill="none" stroke={oscuro} strokeWidth={0.4} strokeLinecap="round" />
+      <Path d="M2 -1.2Q2.4 -2.6 4 -2.4L5.8 -1.6Q6.2 -0.9 5.5 -0.5L3.8 0.2Q2.2 0.2 2 -1.2Z" fill={base} stroke={contorno} strokeWidth={Math.min(0.5, (g * 1.2) / s)} strokeLinejoin="round" />
+      <Path d={punto(4, -1.5, 0.34)} fill={DIBUJO.brillo} />
+      <Path d={punto(4.1, -1.5, 0.15)} fill={DIBUJO.sombra} />
+    </G>
+  );
+}
+
 const CHARCOS: AspectoMapa[] = ['lodo', 'aceite', 'baba', 'cera', 'arena', 'agua', 'crater'];
 
 function Jutsu({ e, g }: Trozo) {

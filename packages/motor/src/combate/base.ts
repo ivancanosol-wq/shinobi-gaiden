@@ -66,8 +66,21 @@ export interface OlaLanzada {
   hechos: string[];
 }
 
+/** Un dragón menor de Suiryū No Haha (dragones.ts). */
+export interface Dragon {
+  n: number;
+  clase: "mediano" | "pequeño";
+  x: number;
+  y: number;
+  tecnica: TecnicaLanzada;
+  /** Recién creado: aún no ha atacado. */
+  nuevo?: true;
+}
+
 export interface TecnicaLanzada {
   ola?: OlaLanzada;
+  /** Qué dragón de Suiryū No Haha ataca y desde dónde (dragones.ts). */
+  dragon?: { n: number; desde: { x: number; y: number } };
   id: string;
   /** Daño que pierde porque a quien la lanza le han sofocado la agresividad (Fuka Kanjou; calmar). */
   calmada?: number;
@@ -365,6 +378,8 @@ export interface Participante {
   sorpresa?: { de: string; valor: number };
   /** Clones del Bunshin No Jutsu, o el de barro (clones.ts): solo cuántos quedan. `barro`: el daño al deshacerse. */
   clones?: { tecnica: string; cantidad: number; confusion?: number; barro?: TecnicaLanzada; corrosivo?: true; /** Sabaku Bunshin (satetsu.ts): lo que aguanta. */ arena?: true; vida?: number };
+  /** Dragones menores de Suiryū No Haha (dragones.ts). */
+  dragones?: Dragon[];
   /** Unidades de arena metálica de los Jiki (satetsu.ts): las que ha ganado con Sabakuha y en qué usa cada una. */
   satetsu?: { extra: number; usos: { clave: string; n: number; turno: number }[]; /** Turno en que ha comprimido la arena. */ comprimio?: number };
   /** Sabaku No Yoroi: la armadura de arena, lo que le queda y lo que tenía entera. */

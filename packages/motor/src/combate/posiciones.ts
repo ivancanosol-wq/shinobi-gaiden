@@ -624,6 +624,7 @@ function obstaculoLlamado(c: Combate, nombre: string, desde: Punto): ElementoMap
 export const QUIETO_MIENTRAS_MANTIENE: Record<string, { hasta?: number }> = {
   AKIZ002R: {}, // Kyōdai Enketsu: «los dos deben quedarse inmóviles»
   TERU002R: {}, // Suiryūdan: «mientras lo controla debe quedarse completamente inmóvil»
+  TERU203E: { hasta: 0 }, // Suiryū No Haha: con algún dragón mediano (dragones.ts)
   FUUT003R: {}, // Tatsumaki: «mientras está activo, el usuario no puede desplazarse»
   SUIT301E: {}, // Suirō: «el usuario no puede moverse ni retirar la mano»
   YIN001R: {}, // Sōtaishiki: «el usuario también queda con Velocidad 0 mientras lo mantiene»

@@ -68,6 +68,8 @@ export interface MapaPanel {
   elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena'; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
   /** La gran ola del Kaihō Suishō: su cresta, de `ancho` m y hacia dónde va, o un anillo de `radio` m. */
   olas?: { nombre: string; x: number; y: number; hacia?: { x: number; y: number }; ancho?: number; radio?: number; rival: boolean }[];
+  /** Dragones menores de Suiryū No Haha. */
+  dragones?: { nombre: string; clase: 'mediano' | 'pequeño'; x: number; y: number; rival: boolean }[];
   sol?: string;
   lugar?: string;
   /** Todo el suelo es de arena (Suna y su desierto). */

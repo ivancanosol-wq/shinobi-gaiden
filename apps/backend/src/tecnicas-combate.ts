@@ -50,6 +50,7 @@ import {
   esOla,
   formasDeOla,
   motivoOla,
+  repartosDeDragones,
   motivoHono,
   type Combate,
   type LanzaPlan,
@@ -237,6 +238,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     };
     const formas = formasDeCeniza(doc.id, especialidades).filter((nombre) => nombre !== HONO || (yo && !motivoHono(c, yo)));
     formas.push(...formasDeOla(doc.id).filter((nombre) => !motivoOla(c, yo ?? c.participantes[0]!, doc.id, nombre)));
+    if (yo) formas.push(...repartosDeDragones(c, yo, doc.id));
     const variantes = (formas.length > 1 ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades));
       return x ? [{ nombre, ...x }] : [];
