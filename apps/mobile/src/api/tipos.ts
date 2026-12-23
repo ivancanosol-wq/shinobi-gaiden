@@ -207,9 +207,9 @@ export interface InfoClave {
   /** Últimos 4 caracteres, para reconocerla. */
   claveFinal: string | null;
   /** Estimación según los tokens usados. */
-  gastoDolares: number;
+  gastoEuros: number;
   /** Saldo para jugar con la clave del servidor (null si usa la suya o no tiene tope). */
-  saldoDolares: number | null;
+  saldoEuros: number | null;
   /** El servidor tiene clave propia: se puede jugar con saldo sin sacarse una. */
   hayClaveServidor: boolean;
   /** Código corto para pedir que te recarguen el saldo. */
@@ -235,8 +235,8 @@ export interface JugadorAdmin {
   sinTopePorServidor: boolean;
   bloqueado: boolean;
   administrador: boolean;
-  saldoDolares: number;
-  gastoDolares: number;
+  saldoEuros: number;
+  gastoEuros: number;
 }
 
 /** Pantalla de administración (GET /admin). */
@@ -244,7 +244,9 @@ export interface PanelAdmin {
   /** La clave del servidor: puesta desde la app o en Render (ANTHROPIC_API_KEY). */
   claveServidor: { origen: 'app' | 'servidor'; final: string } | null;
   jugadores: JugadorAdmin[];
-  totales: { jugadores: number; gastoDolares: number; saldoDolares: number };
+  /** Euros por dólar: Anthropic cobra en dólares y el saldo va en euros. */
+  eurosPorDolar: number;
+  totales: { jugadores: number; gastoEuros: number; saldoEuros: number };
 }
 
 export interface RespuestaChat {

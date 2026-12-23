@@ -217,10 +217,12 @@ export function useCambioAdmin() {
   const cliente = useQueryClient();
   return useMutation({
     mutationFn: (c:
-      | { tipo: 'saldo'; codigo: string; dolares: number }
+      | { tipo: 'saldo'; codigo: string; euros: number }
       | { tipo: 'jugador'; codigo: string; sinTope?: boolean; bloqueado?: boolean; quitarClave?: boolean }
-      | { tipo: 'clave'; clave: string | null }) => {
-      if (c.tipo === 'saldo') return api<PanelAdmin>('/admin/saldo', { method: 'POST', body: JSON.stringify({ codigo: c.codigo, dolares: c.dolares }) });
+      | { tipo: 'clave'; clave: string | null }
+      | { tipo: 'cambio'; eurosPorDolar: number }) => {
+      if (c.tipo === 'cambio') return api<PanelAdmin>('/admin/cambio', { method: 'POST', body: JSON.stringify({ eurosPorDolar: c.eurosPorDolar }) });
+      if (c.tipo === 'saldo') return api<PanelAdmin>('/admin/saldo', { method: 'POST', body: JSON.stringify({ codigo: c.codigo, euros: c.euros }) });
       if (c.tipo === 'jugador') {
         const { tipo: _, ...cuerpo } = c;
         return api<PanelAdmin>('/admin/jugador', { method: 'POST', body: JSON.stringify(cuerpo) });

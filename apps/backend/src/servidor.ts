@@ -67,6 +67,9 @@ declare module 'fastify' {
 
 /** Dónde se guarda la clave del servidor que se pone desde la app. */
 const AJUSTE_CLAVE = 'clave_servidor';
+/** Euros por dólar: el saldo va en euros y Anthropic cobra en dólares (Ivan, 23-12-2026). Se cambia en Administración. */
+const AJUSTE_CAMBIO = 'euros_por_dolar';
+export const CAMBIO_INICIAL = 0.86;
 
 /** Nivel del PJ que desbloquea elegir el tema de la app. */
 const NIVEL_TEMA_LIBRE = 10;
@@ -88,8 +91,25 @@ export class ErrorConMotivo extends Error {
   }
 }
 
-export function construirServidor(deps: Dependencias) {
-  const app = Fastify({ logger: deps.registros ?? false });
+export function construirServidor(depsRecibidas: Dependencias) {
+  const app = Fastify({ logger: depsRecibidas.registros ?? false });
+
+  /** Euros por dólar guardados en Administración, en memoria hasta que cambien. */
+  let cambioGuardado: number | null = null;
+  async function cambio(): Promise<number> {
+    if (cambioGuardado === null) {
+      const texto = await depsRecibidas.datos.ajuste(AJUSTE_CAMBIO).catch(() => null);
+      const n = Number(texto);
+      cambioGuardado = texto && Number.isFinite(n) && n > 0 ? n : CAMBIO_INICIAL;
+    }
+    return cambioGuardado;
+  }
+  // El gasto se apunta en dólares (lo que cobra Anthropic) y se descuenta del saldo en euros.
+  const datosBase = depsRecibidas.datos;
+  const deps: Dependencias = {
+    ...depsRecibidas,
+    datos: { ...datosBase, sumarGasto: async (id, micro) => datosBase.sumarGasto(id, micro, Math.round(micro * (await cambio()))) },
+  };
 
   /**
    * La clave del servidor: la que se pone en la pantalla de administración (tabla Ajuste,
@@ -180,8 +200,8 @@ export function construirServidor(deps: Dependencias) {
     return {
       tieneClave: !bloqueado && (sinTope || (conSaldo && (j?.saldoMicro ?? 0) > 0)),
       claveFinal: null,
-      gastoDolares: (j?.gastoMicro ?? 0) / 1e6,
-      saldoDolares: conSaldo ? (j?.saldoMicro ?? 0) / 1e6 : null,
+      gastoEuros: ((j?.gastoMicro ?? 0) * (await cambio())) / 1e6,
+      saldoEuros: conSaldo ? (j?.saldoMicro ?? 0) / 1e6 : null,
       hayClaveServidor: Boolean(servidor),
       codigo: codigoDe(jugadorId),
       administrador: esAdministrador(jugadorId, j),
@@ -192,6 +212,7 @@ export function construirServidor(deps: Dependencias) {
   /** Todo lo de la pantalla de administración (Ivan, 23-12-2026). */
   async function panelAdmin() {
     const servidor = await claveDelServidor();
+    const eurosPorDolar = await cambio();
     const jugadores = (await deps.datos.listaJugadores()).map((j) => ({
       codigo: codigoDe(j.id),
       correo: j.correo ?? null,
@@ -204,16 +225,17 @@ export function construirServidor(deps: Dependencias) {
       sinTopePorServidor: sinTopeFijo(j.id, j),
       bloqueado: Boolean(j.bloqueado),
       administrador: esAdministrador(j.id, j),
-      saldoDolares: j.saldoMicro / 1e6,
-      gastoDolares: j.gastoMicro / 1e6,
+      saldoEuros: j.saldoMicro / 1e6,
+      gastoEuros: (j.gastoMicro * eurosPorDolar) / 1e6,
     }));
     return {
       claveServidor: servidor ? { origen: servidor.origen, final: servidor.clave.slice(-4) } : null,
       jugadores,
+      eurosPorDolar,
       totales: {
         jugadores: jugadores.length,
-        gastoDolares: jugadores.reduce((t, j) => t + j.gastoDolares, 0),
-        saldoDolares: jugadores.filter((j) => !j.sinTope).reduce((t, j) => t + Math.max(0, j.saldoDolares), 0),
+        gastoEuros: jugadores.reduce((t, j) => t + j.gastoEuros, 0),
+        saldoEuros: jugadores.filter((j) => !j.sinTope).reduce((t, j) => t + Math.max(0, j.saldoEuros), 0),
       },
     };
   }
@@ -344,14 +366,24 @@ export function construirServidor(deps: Dependencias) {
       return panelAdmin();
     });
 
-    privado.post<{ Body: { codigo?: unknown; dolares?: unknown } | undefined }>('/admin/saldo', async (req) => {
+    privado.post<{ Body: { codigo?: unknown; euros?: unknown } | undefined }>('/admin/saldo', async (req) => {
       await soloAdministrador(req.jugadorId);
-      const dolares = typeof req.body?.dolares === 'number' ? req.body.dolares : NaN;
-      if (!Number.isFinite(dolares) || dolares === 0 || Math.abs(dolares) > 200) {
-        throw new ErrorConMotivo(400, 'La recarga va en dólares, distinta de 0 y como mucho 200 (en negativo, para quitar).');
+      const euros = typeof req.body?.euros === 'number' ? req.body.euros : NaN;
+      if (!Number.isFinite(euros) || euros === 0 || Math.abs(euros) > 200) {
+        throw new ErrorConMotivo(400, 'La recarga va en euros, distinta de 0 y como mucho 200 (en negativo, para quitar).');
       }
       const j = await porCodigo(req.body?.codigo);
-      await deps.datos.recargarSaldo(j.id, Math.round(dolares * 1e6));
+      await deps.datos.recargarSaldo(j.id, Math.round(euros * 1e6));
+      return panelAdmin();
+    });
+
+    /** Euros por dólar con que se descuenta el gasto del saldo. */
+    privado.post<{ Body: { eurosPorDolar?: unknown } | undefined }>('/admin/cambio', async (req) => {
+      await soloAdministrador(req.jugadorId);
+      const n = typeof req.body?.eurosPorDolar === 'number' ? req.body.eurosPorDolar : NaN;
+      if (!Number.isFinite(n) || n < 0.5 || n > 1.5) throw new ErrorConMotivo(400, 'El cambio va entre 0,5 y 1,5 euros por dólar.');
+      await deps.datos.guardarAjuste(AJUSTE_CAMBIO, String(n));
+      cambioGuardado = n;
       return panelAdmin();
     });
 

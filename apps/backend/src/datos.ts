@@ -47,7 +47,8 @@ export interface Datos {
   /** Borrar personaje: la partida en curso pasa a terminada y la próxima vez se crea otra. */
   terminarPartida(jugadorId: string): Promise<void>;
   /** Suma al gasto y, si juega sin clave propia, lo descuenta de su saldo. */
-  sumarGasto(jugadorId: string, micro: number): Promise<void>;
+  /** Gasto en millonésimas de dólar; `saldoMicro` es lo que se descuenta del saldo, en millonésimas de euro. */
+  sumarGasto(jugadorId: string, micro: number, saldoMicro?: number): Promise<void>;
   /** Crea la fila del jugador si no existe (para que se le pueda recargar saldo). */
   asegurarJugador(jugadorId: string): Promise<void>;
   /** Todos los usuarios (también los que aún no han abierto la app), para la administración. */
@@ -70,7 +71,7 @@ export interface DatosJugador {
   gastoMicro: number;
   /** Ha llevado alguna vez un PJ a nivel 10: puede elegir el tema de la app. */
   temaLibre: boolean;
-  /** Saldo para la clave del servidor, en millonésimas de dólar. */
+  /** Saldo para la clave del servidor, en millonésimas de EURO (Ivan, 23-12-2026). */
   saldoMicro: number;
   /** Juega con la clave del servidor sin gastar saldo. */
   sinTope?: boolean;
@@ -252,7 +253,7 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
       });
     },
 
-    async sumarGasto(jugadorId, micro) {
+    async sumarGasto(jugadorId, micro, saldoMicro = micro) {
       await prisma.jugador.upsert({
         where: { id: jugadorId },
         create: { id: jugadorId, gastoMicro: BigInt(micro) },
@@ -260,7 +261,7 @@ export function crearDatosPrisma(prisma = new PrismaClient()): Datos & { cerrar(
       });
       // Todos juegan con la clave del servidor: se descuenta del saldo salvo sin tope (puede quedar un poco por debajo de 0 en el último turno; el siguiente
       // ya no se deja empezar).
-      await prisma.jugador.updateMany({ where: { id: jugadorId, sinTope: false }, data: { saldoMicro: { decrement: BigInt(micro) } } });
+      await prisma.jugador.updateMany({ where: { id: jugadorId, sinTope: false }, data: { saldoMicro: { decrement: BigInt(saldoMicro) } } });
     },
 
     async asegurarJugador(jugadorId) {
