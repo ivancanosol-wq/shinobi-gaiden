@@ -5,7 +5,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } fro
 import { beforeAll, describe, expect, it } from 'vitest';
 import { empezarCombate, prepararEscenario } from '@shinobi/motor';
 
-import { historialParaClaude, ventanaDeHistorial } from './chat.js';
+import { historialParaClaude, mensajesDeLaMision } from './chat.js';
 import type { Enviado } from './contexto-narrador.js';
 import { RECORDATORIO_RITMO } from './prompts.js';
 import { ErrorNarrador, type Narrador, type PeticionNarrador, type RespuestaNarrador } from './claude.js';
@@ -944,21 +944,22 @@ describe('historialParaClaude', () => {
   });
 });
 
-describe('ventanaDeHistorial', () => {
-  const lista = (n: number) => Array.from({ length: n }, (_, i) => i);
+describe('mensajesDeLaMision (normas 1.2)', () => {
+  const lista = Array.from({ length: 60 }, (_, i) => ({
+    id: String(i),
+    autor: i % 2 ? ('CLAUDE' as const) : ('JUGADOR' as const),
+    contenido: `m${i}`,
+    creadoEn: new Date(Date.UTC(2026, 11, 23, 12, i)).toISOString(),
+  }));
 
-  it('recorta por bloques de 10 y deja entre 15 y 24 mensajes', () => {
-    expect(ventanaDeHistorial(lista(10))).toEqual(lista(10));
-    expect(ventanaDeHistorial(lista(24))).toEqual(lista(24));
-    expect(ventanaDeHistorial(lista(25))[0]).toBe(10);
-    expect(ventanaDeHistorial(lista(25))).toHaveLength(15);
-    expect(ventanaDeHistorial(lista(34))[0]).toBe(10);
-    expect(ventanaDeHistorial(lista(35))[0]).toBe(20);
+  it('en la primera misión van todos los mensajes, sin tope', () => {
+    expect(mensajesDeLaMision(lista, undefined)).toEqual(lista);
   });
 
-  it('el principio no cambia de un turno al siguiente dentro del mismo bloque', () => {
-    const primeros = [25, 26, 27, 28, 29, 30, 31, 32, 33, 34].map((n) => ventanaDeHistorial(lista(n))[0]);
-    expect(new Set(primeros).size).toBe(1);
+  it('los de las misiones terminadas se quedan fuera', () => {
+    const r = mensajesDeLaMision(lista, new Date(Date.UTC(2026, 11, 23, 12, 9, 30)).toISOString());
+    expect(r[0]!.id).toBe('10');
+    expect(r).toHaveLength(50);
   });
 });
 
