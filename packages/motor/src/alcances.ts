@@ -118,6 +118,7 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   TATS103E: { radio: 10 },
   YOIC103E: { radio: 30 },
   // Invocaciones
+  HOSH302E: { rango: "MCCKx5" }, // «el mismo rango que el Suiton: Bakusui Shōha»: el radio de su esfera (combate/agua.ts)
   INGA002R: { rango: "MCCKx5" },
   INGA201E: { radio: 5 },
   INGA303E: { radio: "MCCKx5", usuario: true },

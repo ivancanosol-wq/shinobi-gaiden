@@ -53,8 +53,10 @@ describe("tabla de alcances", () => {
   const lista = Object.entries(ALCANCES).flatMap(([id, a]) => ("variantes" in a ? [...Object.values(a.variantes), ...(a.resto ? [a.resto] : [])] : [a as Alcance]).map((x) => [id, x] as const));
   // Un radio puede venir como lado o diámetro; aquí, los que son suma de dos medidas.
   const DERIVADOS: Record<string, string[]> = { CHIN202E: ["20", "10"] };
+  // Las que remiten al Rango de otra técnica.
+  const REMITE: Record<string, string> = { HOSH302E: "HOSH003R" };
   it.each(lista)("%s: sus metros están en su texto", (id, a) => {
-    const t = textoDe(id).replace(/,/g, ".");
+    const t = `${textoDe(id)}${REMITE[id] ? textoDe(REMITE[id]) : ""}`.replace(/,/g, ".");
     if (a.cuerpo) return;
     for (const v of [a.rango, a.radio]) {
       if (v === undefined) continue;

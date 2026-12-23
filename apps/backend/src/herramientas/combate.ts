@@ -72,6 +72,7 @@ import {
   ordenarASer,
   sinComparar,
   soltarDe,
+  trasDesactivar,
   aplicarCuracion,
   curacionDe,
   curarSecuelas,
@@ -845,8 +846,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const d = (e ?? {}) as Record<string, unknown>;
       const p = participante(c, d.usuario, 'usuario');
       if (!desactivarTecnica(p, texto(d.id, 'id').toUpperCase())) throw new ErrorHerramienta(`${p.nombre} no tiene activa esa técnica.`);
+      const avisos = trasDesactivar(c);
       await guardarCombate(ctx, c);
-      return { estado: estadoCombate(c) };
+      return { estado: estadoCombate(c), ...(avisos.length ? { avisos } : {}) };
     },
   };
 
