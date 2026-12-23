@@ -245,7 +245,7 @@ export interface MapaPanel {
   /** Lugar de la biblioteca de escenarios, si lo es. */
   lugar?: string;
   /** Sombras del sol (obstáculos y cuerpos), como segmentos. */
-  sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number }[];
+  sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** Rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
   /** Dónde está cada uno (menos los rivales que se han movido con un Hide sin que se les vea). */
   /** z: metros sobre el suelo, subido a algo; apoyo: a qué. */
   posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Lo que se le ve encima, para dibujarlo en su ficha. */ estados?: EstadoVisible[] }[];
@@ -441,7 +441,7 @@ function mapaPanel(c: Combate): MapaPanel {
     ...(m.sol ? { sol: m.sol } : {}),
     ...(m.lugar ? { lugar: m.lugar } : {}),
     // La sombra de un hilo rival solo sale si ya lo ha visto: si no, el mapa lo delataría.
-    sombras: [...sombrasDelSol(c), ...sombrasDeHilos(c).filter((s) => !s.trampa || hiloALaVista(c, s.trampa))].map((s) => ({ desde: s.desde, hasta: s.hasta, ancho: s.ancho })),
+    sombras: [...sombrasDelSol(c), ...sombrasDeHilos(c).filter((s) => !s.trampa || hiloALaVista(c, s.trampa))].map((s) => ({ desde: s.desde, hasta: s.hasta, ancho: s.ancho, ...(s.puntos ? { puntos: s.puntos } : {}) })),
     posiciones: c.participantes
       .filter((p) => p.pos && !p.escapado && (delBandoPJ(c, p) || !p.inadvertido?.posicion))
       .map((p) => ({
