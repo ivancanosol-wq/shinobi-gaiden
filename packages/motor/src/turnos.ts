@@ -52,6 +52,8 @@ import {
   esquivaEnElSitio,
   movimientosMaximos,
   esControl,
+  confundeAlGolpear,
+  calmar,
   fueraPorSello,
   motivoControlado,
   motivoSinDefensa,
@@ -80,7 +82,7 @@ import {
 
 /** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
 export function esOfensiva(t: TecnicaLanzada): boolean {
-  if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI].includes(t.id)) return false;
+  if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI].includes(t.id) || confundeAlGolpear(t)) return false;
   return dañoDe(t) > 0 || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 
@@ -91,12 +93,14 @@ export function esOfensiva(t: TecnicaLanzada): boolean {
 export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reaccion?: boolean; respuesta?: string } = {}): void {
   const t = p.ultima;
   if (!t) return;
+  const ofensiva = esOfensiva(t);
+  calmar(p, t);
   if (opciones.reaccion) {
     p.reaccion = t;
     p.choques = [...new Set([...(p.choques ?? []), t.id])];
     return;
   }
-  if (!esOfensiva(t)) return;
+  if (!ofensiva) return;
   apuntarAlDeclarar(c, p, t);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
   c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), ...(t.id === CLON_CORROSIVO && controlaJugador(c, p) ? { opcional: true as const } : {}), resueltoContra: [] }];

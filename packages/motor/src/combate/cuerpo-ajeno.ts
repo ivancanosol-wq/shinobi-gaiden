@@ -21,9 +21,12 @@
  * caídos para acabar el combate; de Shihai No Enshuu se sale como de un control físico.
  */
 import { calcularFormula } from "../pasivas.js";
-import { estaInconsciente, type ResultadoAtaque } from "./ataque.js";
+import { aplicarEfecto, estaInconsciente, type ResultadoAtaque } from "./ataque.js";
+import type { TipoResistencia } from "./comparativas.js";
 import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
-import { atributosEnCombate, buscarParticipante, motivoInmovilizado, normal } from "./preparar.js";
+import { atributosEnCombate, buscarParticipante, motivoInmovilizado, normal, valorDe } from "./preparar.js";
+import { CONCIENCIA, alVolverEnSi, caerEnSusEfectos } from "./confusion.js";
+import { limpiarSinCausa } from "./sangre.js";
 
 const NITARI = "NAGA301E";
 export const AIKOU = "NAGA302E";
@@ -44,11 +47,24 @@ const BRAZO = "Brazo incapacitado";
 const PIERNA = "Pierna incapacitada";
 const TURNOS_CONTROL = 2;
 
-const CONTROLES = [NITARI, HEBI, SHIHAI, SUNEKOSURI, KIOKU, KAI_DENPA];
+/**
+ * Pánico (Onitsuki, ONIK203E) y Decaimiento (Senritsu: Menor, SHIJ301E): genjutsus en los que la
+ * víctima no puede atacar, pero sí defenderse, también chocando (23-12-2026). Decisión de Claude:
+ * los turnos del Decaimiento cuentan enteros desde el siguiente, como los de Hebi Aikyou.
+ */
+const ONITSUKI = "ONIK203E";
+const MENOR = "SHIJ301E";
+export const PANICO = "Pánico";
+export const DECAIMIENTO = "Decaimiento";
+/** Kiriri Kyōsatsu: al revelarse, Confusión según la diferencia de Sigilo. No queda pendiente: también puede atacar. */
+const KIRIRI = "TERU103E";
+
+const CONTROLES = [NITARI, HEBI, SHIHAI, SUNEKOSURI, KIOKU, KAI_DENPA, ONITSUKI, MENOR];
+const ILUSIONES = [NITARI, KAI_DENPA, ONITSUKI, MENOR];
 /** Va contra alguien aunque no haga daño: se resiste con resistir_control. */
 export const esControl = (t: Pick<TecnicaLanzada, "id">): boolean => CONTROLES.includes(t.id);
 export const motivoSoloControl = (t: TecnicaLanzada | undefined): string | null =>
-  t && esControl(t) ? `${t.nombre} no es un golpe: resuélvela con resistir_control (tipo ${t.id === NITARI || t.id === KAI_DENPA ? "ilusion" : t.id === SHIHAI ? "control_fisico" : "control_mental"}).` : null;
+  t && esControl(t) ? `${t.nombre} no es un golpe: resuélvela con resistir_control (tipo ${ILUSIONES.includes(t.id) ? "ilusion" : t.id === SHIHAI ? "control_fisico" : "control_mental"}).` : null;
 
 const de = (p: Participante, nombre: string) => p.efectos.find((e) => e.nombre === nombre);
 const quitar = (p: Participante, e: EfectoActivo) => (p.efectos = p.efectos.filter((x) => x !== e));
@@ -97,6 +113,12 @@ const cuantos = (p: Participante, nombre: string) => Math.min(2, p.efectos.filte
 export const brazosPerdidos = (p: Participante): number => cuantos(p, BRAZO);
 export const piernasPerdidas = (p: Participante): number => cuantos(p, PIERNA);
 
+/** Con Pánico o Decaimiento no lanza ofensivas, salvo como reacción para chocar con lo que le viene. */
+export function motivoNoAtaca(p: Participante, ofensiva: boolean, reaccion = false): string | null {
+  const e = ofensiva && !reaccion ? (de(p, PANICO) ?? de(p, DECAIMIENTO)) : undefined;
+  return e ? `${p.nombre} está bajo ${e.tecnica} (${e.nombre}): no puede atacar, solo defenderse, también chocando con un ataque que le venga (reaccion), o liberarse de la ilusión con resistir_control (ilusion, liberandose).` : null;
+}
+
 /** Kioku: la técnica olvidada. */
 export function motivoOlvidada(p: Participante, id: string): string | null {
   const e = p.efectos.find((x) => x.nombre === AMNESIA && x.olvida === id.toUpperCase());
@@ -123,14 +145,21 @@ export const sinComparar = (o: Participante, t: TecnicaLanzada | null): boolean 
 export const comparaInteligencia = (t: TecnicaLanzada | null): boolean => t?.id === SUNEKOSURI;
 
 /** Ha perdido la comparativa: lo que le pasa. No toca `atrapado` salvo en la que inmoviliza. */
-export function caerBajoControl(a: Participante, o: Participante, t: TecnicaLanzada | null): string | null {
-  if (!t || !esControl(t)) return null;
+export function caerBajoControl(a: Participante, o: Participante, t: TecnicaLanzada | null, tipo?: TipoResistencia): string | null {
+  if (t?.id === KIRIRI) {
+    const mas = a.cuerpoActual.sigilo - o.cuerpoActual.sigilo;
+    const nivel = mas >= 20 ? "crítico" : mas > 0 ? "medio" : "básico";
+    o.atrapado = 0;
+    aplicarEfecto(o, { nombre: "Confusión", valor: 1, nivel, turnos: null, origen: t.id, tecnica: t.nombre });
+    return `El terror deja a ${o.nombre} con Confusión de nivel ${nivel}: Sigilo ${o.cuerpoActual.sigilo}; recupera 1 por turno.`;
+  }
+  if (!t || !esControl(t)) return tipo && tipo !== "control_fisico" ? caerEnSusEfectos(a, o, t, tipo === "ilusion") : null;
   const atr = atributosEnCombate(a);
   const base = { nivel: null, turnos: null, origen: t.id, tecnica: t.nombre, lanzador: a.nombre };
   const poner = (e: Pick<EfectoActivo, "nombre" | "valor"> & Partial<EfectoActivo>) => {
     o.efectos = [...o.efectos.filter((x) => !(x.nombre === e.nombre && x.origen === t.id)), { ...base, ...e }];
   };
-  if (t.id !== NITARI) o.atrapado = 0;
+  if (![NITARI, ONITSUKI, MENOR].includes(t.id)) o.atrapado = 0;
   switch (t.id) {
     case NITARI:
       if (de(o, PETRIFICADO)) return null;
@@ -151,6 +180,17 @@ export function caerBajoControl(a: Participante, o: Participante, t: TecnicaLanz
       if (!t.variante) return null;
       poner({ nombre: AMNESIA, valor: 1, de: a.nombre, olvida: t.variante.toUpperCase() });
       return `${o.nombre} olvida la técnica ${t.variante.toUpperCase()} mientras ${a.nombre} siga tocando.`;
+    case ONITSUKI: {
+      poner({ nombre: PANICO, valor: 1, de: a.nombre });
+      const lento = valorDe(t.efectos, /^de reduccion de velocidad$/);
+      if (lento) aplicarEfecto(o, { ...base, nombre: "Reducción de Velocidad", valor: lento, de: a.nombre, mientras: PANICO });
+      return `${o.nombre} entra en pánico: solo puede atacar para defenderse, no puede huir de ${a.nombre}${lento ? ` y pierde ${lento} de Velocidad` : ""}, mientras ${a.nombre} lo mantenga o hasta que se libere.`;
+    }
+    case MENOR: {
+      const turnos = Math.max(1, valorDe(t.efectos, /^de turnos de decaimiento$/));
+      poner({ nombre: DECAIMIENTO, valor: 1, turnos: turnos + 1, de: a.nombre });
+      return `${o.nombre} se siente decaído: no puede atacar, pero sí esquivar y defenderse, este turno y los ${turnos} siguientes, mientras ${a.nombre} siga tocando o hasta que se libere.`;
+    }
     default:
       poner({ nombre: DOLOR, valor: 0, de: a.nombre });
       return `${o.nombre} siente desde ahora cada daño que reciba ${a.nombre}, sin perder Vida: si lo sentido llega a la Vida que le queda, cae inconsciente.`;
@@ -169,10 +209,12 @@ export function motivoNoSeLibera(o: Participante): string | null {
 
 /** Se libera de `a`: fuera lo que duraba mientras siguiera en la ilusión o en el control. */
 export function soltarDe(a: Participante, o: Participante): string | null {
-  const suyos = o.efectos.filter((e) => e.lanzador === a.nombre && [PETRIFICADO, MARIONETA, AMNESIA, DOLOR].includes(e.nombre) && e.origen !== AIKOU);
+  const suyos = o.efectos.filter((e) => e.lanzador === a.nombre && [PETRIFICADO, MARIONETA, AMNESIA, DOLOR, PANICO, DECAIMIENTO, CONCIENCIA].includes(e.nombre) && e.origen !== AIKOU);
   if (!suyos.length) return null;
   o.efectos = o.efectos.filter((e) => !suyos.includes(e));
-  return `${o.nombre} se libra de ${suyos.map((e) => e.tecnica).join(", ")}.`;
+  limpiarSinCausa(o);
+  const vuelve = suyos.map((e) => alVolverEnSi(o, e)).filter(Boolean).map((x) => ` ${x}`).join("");
+  return `${o.nombre} se libra de ${suyos.map((e) => e.tecnica).join(", ")}.${vuelve}`;
 }
 /** La piedra de Aikou Ishi, rota desde fuera: sale ileso. */
 export function romperPiedra(p: Participante): void {
@@ -180,9 +222,10 @@ export function romperPiedra(p: Participante): void {
 }
 /** Los que son ilusiones, para lo que anula genjutsus (Sousai No Ne). */
 export function anularIlusiones(p: Participante): string[] {
-  const suyos = p.efectos.filter((e) => [NITARI, HEBI, KIOKU, KAI_DENPA].includes(e.origen ?? ""));
+  const suyos = p.efectos.filter((e) => [NITARI, HEBI, KIOKU, KAI_DENPA, ONITSUKI, MENOR].includes(e.origen ?? "") && !e.mientras);
   if (!suyos.length) return [];
   p.efectos = p.efectos.filter((e) => !suyos.includes(e));
+  limpiarSinCausa(p);
   p.atrapado = 0;
   return suyos.map((e) => `${p.nombre} se libra de ${e.tecnica}`);
 }

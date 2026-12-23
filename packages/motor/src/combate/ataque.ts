@@ -20,6 +20,8 @@ import { METROS_CUERPO, alcanceDe } from "../alcances.js";
 import { golpeDeSangre, sangra } from "./sangre.js";
 import { golpeDeVeneno } from "./venenos.js";
 import { contagiar } from "./virus.js";
+import { confundirAlGolpear, motivoUnaVez, motivoYaSufrida } from "./confusion.js";
+import { motivoKaigan } from "./kaigan.js";
 import { FRAGIL, PUERTAS, aturdir, conFragilidad, dañoTrasLaTinta, moverPuertas } from "./sueltas-npc.js";
 import { golpeDeAceite } from "./aceite.js";
 import { conHadae, golpeDePactos } from "./pactos.js";
@@ -90,7 +92,7 @@ export const MACRO: Record<string, string> = { quemadura: "Lesión", rafaga: "Sa
 const TURNOS_DE_REDUCCION: Record<string, number> = { ICHI201E: 3 };
 
 export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, mantenidaDe?: string): EfectoActivo[] {
-  const suma = new Map<string, { nombre: string; valor: number; turnos: number | null; porTurno?: boolean; veneno?: boolean; reciente?: boolean }>();
+  const suma = new Map<string, { nombre: string; valor: number; turnos: number | null; porTurno?: boolean; veneno?: boolean; reciente?: boolean; usos?: number }>();
   // Normas 14: lo que dura «mientras dure la técnica» va ligado a quien la mantiene;
   // si es instantánea, la Reducción dura hasta el final del turno siguiente.
   const ligada = mantenidaDe ? null : (TURNOS_DE_REDUCCION[origen ?? ""] ?? 2);
@@ -136,6 +138,12 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     }
     // Bonos y contraataques de Sangrado o Lesión: no van en este golpe (darBonos, prepararContraataques).
     if (tipoNoDaño(`de ${t}`)) continue;
+    // Fuka Kanjou (MIRO301E): sus próximas N ofensivas hacen menos daño (amansar, turnos.ts).
+    const calma = /^reduccion de dano en (\d+) ofensivas$/.exec(t);
+    if (calma) {
+      suma.set(CALMADO, { nombre: CALMADO, valor: e.valor, turnos: null, usos: Number(calma[1]) });
+      continue;
+    }
     // Reducción de una estadística o atributo [X] (normas 14), con sus turnos si los dice: «(2 turnos)».
     const red = /^reduccion de (.+?)(?: \((\d+) turnos?\))?$/.exec(t);
     if (red) {
@@ -220,7 +228,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor, turnos: previo?.turnos ?? turnos });
   }
   const res: EfectoActivo[] = [];
-  for (const { nombre, valor, turnos, porTurno, veneno, reciente } of suma.values()) {
+  for (const { nombre, valor, turnos, porTurno, veneno, reciente, usos } of suma.values()) {
     const porIntensidad = ["Sangrado", "Lesión", "Confusión", "Restricción"].includes(nombre);
     const nivel = porIntensidad ? nivelIntensidad(valor) : null;
     if (porIntensidad && !nivel) continue; // normas 14: 0 o menos no se aplica
@@ -238,6 +246,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       ...(porTurno ? { porTurno } : {}),
       ...(veneno ? { veneno } : {}),
       ...(reciente ? { reciente } : {}),
+      ...(usos ? { usos, ...(origen ? { origen } : {}) } : {}),
     });
   }
   return res;
@@ -252,6 +261,17 @@ export function empujeDe(efectos: EfectoCalculado[]): number {
 
 export const RESTA_LESION: Record<NivelIntensidad, number> = { básico: 1, medio: 3, crítico: 5 };
 export const RESTA_CONFUSION: Record<NivelIntensidad, number> = { básico: 5, medio: 7, crítico: 10 };
+
+/** Fuka Kanjou: menos daño en sus próximas ofensivas. */
+export const CALMADO = "Agresividad sofocada";
+/** Gasta una de esas ofensivas al lanzarla: su daño baja contra todos a los que alcance (dañoDe). */
+export function calmar(p: Participante, t: TecnicaLanzada): void {
+  const e = p.efectos.find((x) => x.nombre === CALMADO);
+  if (!e || !dañoDe(t)) return;
+  t.calmada = e.valor;
+  e.usos = (e.usos ?? 1) - 1;
+  if (e.usos <= 0) p.efectos = p.efectos.filter((x) => x !== e);
+}
 
 /** Aplica al cuerpo lo que restan los efectos al recibirlos (normas 14). */
 export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = false): void {
@@ -279,6 +299,10 @@ export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = fals
       break;
     case APLASTADO:
       p.efectos = p.efectos.filter((x) => x.nombre !== APLASTADO);
+      break;
+    case CALMADO:
+      // Otra vez no se suma: vuelve a contar.
+      p.efectos = p.efectos.filter((x) => x.nombre !== CALMADO);
       break;
     case "Lesión":
       c.velocidad -= RESTA_LESION[e.nivel!];
@@ -650,7 +674,7 @@ function resolverConReaccion(
   const lanzo = p?.tecnica ?? a.ultima;
   // Lo que aún se carga (Doku Outsu, Koshi Tandan) no golpea hasta el turno siguiente.
   if (a.carga && a.carga.id === a.ultima?.id) return { motivo: `${a.nombre} todavía prepara ${a.carga.nombre}: sale al empezar el turno siguiente.` };
-  const noVale = motivoContraSuVida(a, o) ?? motivoContraPiedra(o, lanzo, defensa) ?? (defensa === "ninguna" ? motivoSoloControl(lanzo ?? undefined) : null) ?? (a !== o && defensa !== "fuera_de_alcance" ? motivoEspiritu(a, lanzo) : null);
+  const noVale = motivoContraSuVida(a, o) ?? motivoContraPiedra(o, lanzo, defensa) ?? (defensa === "ninguna" ? (motivoSoloControl(lanzo ?? undefined) ?? motivoYaSufrida(o, lanzo)) : null) ?? (a !== o && defensa !== "fuera_de_alcance" ? motivoEspiritu(a, lanzo) : null);
   if (noVale) return { motivo: noVale };
   const piedra = defensa !== "fuera_de_alcance" ? estatuaDe(o) : undefined;
   if (piedra) return atacarPresa(c, nombreAtacante, { dentro: o, presa: piedra }, opciones);
@@ -1016,6 +1040,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const r = enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa);
   if ("motivo" in r || !atq || !obj || !t) return r;
   const perdida = vida - obj.vida;
+  const oculto = obj.sorpresa?.de === atq.nombre;
   // La sorpresa vale para un golpe.
   if (obj.sorpresa?.de === atq.nombre) delete obj.sorpresa;
   if (t.golpes) t.golpesDados = { ...t.golpesDados, [obj.nombre]: dados + 1 };
@@ -1037,6 +1062,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   // Gaidoku Kanshou: las mordeduras de sus murciélagos infectan.
   const virus = contagiar(c, atq, obj, t, r, perdida);
   const aturde = aturdir(obj, t, r, perdida);
+  const confunde = confundirAlGolpear(atq, obj, t, r, perdida, oculto, atq !== obj && !!posicionEntre(c, atq, obj).espalda);
   // Yatai Kuzushi: el sapo se queda encima.
   const sapo = caerSapo(atq, obj, r);
   // Agarres de los clanes de NPC y lo que chupa el Nekomata.
@@ -1052,7 +1078,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const poza = dejarPoza(c, obj, t);
   if (poza) r.resumen = `${r.resumen} ${poza}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
-  const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, sapo, presa, ajeno, tenrou, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
+  const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, confunde, sapo, presa, ajeno, tenrou, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1185,6 +1211,8 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   }
   const gato = atq !== obj && defensa !== "fuera_de_alcance" ? evadeComoGato(c, obj, t) : null;
   if (gato) return { resumen: gato, daño: 0, receptor: null, efectos: [] };
+  const frio = defensa === "fuera_de_alcance" ? null : (motivoKaigan(obj, t) ?? motivoUnaVez(obj, t));
+  if (frio) return { resumen: frio, daño: 0, receptor: null, efectos: [] };
   const espalda = !!pos.espalda;
   // Patrón 10: daño extra contra quien ya sangra o tiene una Lesión.
   const herido = obj.efectos.some((e) => /^(sangrado|lesion)/.test(normal(e.nombre)));
