@@ -783,7 +783,7 @@ Puedes aprender todas sus técnicas que quieras.
 - **Efectos de las técnicas** (cuando la técnica no indica otra cosa):
   - **Lesión grave:** es una Lesión crítica (−5 de Velocidad).
   - **Daño por Turno** (veneno, corrosión, llamas que siguen ardiendo): se aplica al final de cada turno durante 3 turnos, o los que diga la técnica. Resta Vida y la Resistencia no lo para; si alcanza a alguien a 0 PV, muere (13.2). La misma técnica otra vez renueva el efecto, no lo suma; técnicas distintas sí se suman.
-  - **Macro-efectos de los elementos:** Quemadura causa Lesión; Ráfaga causa Sangrado; Electro causa Parálisis durante 1 turno; Presión empuja; Rocoso da Resistencia mejorada y deja la estructura en el campo (jutsu base de cada elemento).
+  - **Macro-efectos de los elementos:** Quemadura causa Lesión; Ráfaga causa Sangrado; Electro causa Parálisis durante 1 turno; Presión empuja; Rocoso suma [CCK/2] de Resistencia a los jutsus Doton que ya la tienen y deja la estructura en el campo (jutsu base de cada elemento).
   - **Inmovilización [X]:** el objetivo no puede moverse ni actuar. Para liberarse (sección 13.8), X se suma a la comparativa de quien lo retiene.
   - **Empuje [X]:** X metros, alejándote de quien te golpea. Si chocas con algo sólido (un muro, un árbol, una roca), te paras ahí y recibes de daño los metros que te faltaban.
   - **Reducción de una estadística o atributo [X]:** resta X puntos mientras dure la técnica; si es instantánea, hasta el final del turno siguiente. Si dice «Fuerza o Destreza», quien la usa elige una, y sus mejoras van a esa misma.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buscarParticipante, empezarCombate, fijarCentro, finDeTurno, obstaculoEntre, prepararEscenario, registrarTecnica, resolverAtaque, type TecnicaLanzada } from "./combate.js";
 import { mover } from "./combate/posiciones.js";
+import { conRocoso } from "./pasivas.js";
 import { panelCombate } from "./turnos.js";
 
 // Jutsus de terreno en el mapa (Ivan, 23-12-2026).
@@ -124,6 +125,19 @@ describe("Muros de jutsu", () => {
     muro(c)!.jutsu!.resistencia = 5;
     registrarTecnica(k, tec("DOTO102E", "Doyō Saisei", 1, []), { combate: c });
     expect(muro(c)!.jutsu!.resistencia).toBe(25);
+  });
+});
+
+describe("Rocoso", () => {
+  const atr = { FUE: 20, DES: 30, CCK: 41, INT: 30 };
+  it("suma [CCK/2] a un jutsu Doton con Resistencia", () => {
+    expect(conRocoso("Doton", [{ valor: 41, tipo: "de Resistencia" }], atr)).toEqual([{ valor: 61, tipo: "de Resistencia" }]);
+  });
+  it("no toca los que no tienen Resistencia ni los de otro elemento", () => {
+    const daño = [{ valor: 20, tipo: "de Daño" }];
+    expect(conRocoso("Doton", daño, atr)).toEqual(daño);
+    const muro = [{ valor: 41, tipo: "de Resistencia" }];
+    expect(conRocoso("Suiton", muro, atr)).toEqual(muro);
   });
 });
 

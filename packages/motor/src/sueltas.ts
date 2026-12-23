@@ -8,6 +8,7 @@
 import { conAlcance } from "./alcances.js";
 import {
   calcularFormula,
+  conRocoso,
   efectoElemental,
   costeConPasivas,
   efectosDe,
@@ -223,5 +224,5 @@ export function usoTecnicaSuelta(
   const deTabla = efectosSuelta(efecto, atr, nivel);
   const propios = conAlcance(t.id, formaDeSuelta(variante, nivel), deTabla, deTabla, (f) => calcularFormula(f, atr));
   // Normas 12: el macro-efecto de su elemento, como cualquier jutsu de esa naturaleza.
-  return { ...coste, nivel, efectos: [...propios, ...efectoElemental(t.naturaleza, propios, atr)], porTurno, variante, ...(golpes ? { golpes } : {}), ...(t.arrojadiza || ARROJADIZA.test(efecto) ? { arrojadiza: true } : {}) };
+  return { ...coste, nivel, efectos: [...conRocoso(t.naturaleza, propios, atr), ...efectoElemental(t.naturaleza, propios, atr)], porTurno, variante, ...(golpes ? { golpes } : {}), ...(t.arrojadiza || ARROJADIZA.test(efecto) ? { arrojadiza: true } : {}) };
 }
