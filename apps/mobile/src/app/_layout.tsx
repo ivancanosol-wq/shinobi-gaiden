@@ -8,6 +8,7 @@ import { queryClient } from '@/api/consultas';
 import { ProveedorSesion } from '@/api/sesion';
 import { SimboloAldea } from '@/aldeas';
 import { AtrasCabecera } from '@/components/boton-atras';
+import { botonesDeLaApp } from '@/components/escritorio';
 import { ProveedorEnlacesNormas } from '@/components/enlaces-normas';
 import { Presencia } from '@/components/presencia';
 import { FondoTema, ProveedorTema, useTema } from '@/components/tema';
@@ -64,7 +65,7 @@ function Navegacion() {
             !simbolo
               ? undefined
               : () => (
-                  <View style={{ paddingHorizontal: 4 }}>
+                  <View style={{ paddingLeft: 4, paddingRight: Math.max(4, botonesDeLaApp().ancho) }}>
                     <SimboloAldea
                       aldea={simbolo}
                       tamano={28}

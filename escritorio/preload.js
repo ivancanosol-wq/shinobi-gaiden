@@ -9,21 +9,22 @@ contextBridge.exposeInMainWorld('escritorio', {
 
 // Botones de minimizar y cerrar (Ivan, 7-12-2026). En pantalla completa no se ve
 // la barra de Windows, así que se dibujan arriba a la derecha, encima de la app.
-// En modo ventana no salen: ya están los de Windows.
+// En modo ventana no salen: ya están los de Windows. Ocupan 48 px de alto y 100 de ancho: la app
+// no pone nada debajo (botonesDeLaApp en apps/mobile/src/components/escritorio.ts).
 function crearBotones() {
   const caja = document.createElement('div');
   caja.id = 'shinobi-botones-ventana';
   caja.style.cssText =
     'position:fixed;top:6px;right:6px;z-index:2147483647;display:none;gap:4px;' +
-    'background:rgba(30,20,10,0.55);border-radius:8px;padding:3px;';
+    'background:rgba(30,20,10,0.9);border-radius:8px;padding:3px;';
   const boton = (texto, titulo, canal, colorHover) => {
     const b = document.createElement('button');
     b.textContent = texto;
     b.title = titulo;
     b.setAttribute('aria-label', titulo);
     b.style.cssText =
-      'width:34px;height:28px;border:none;border-radius:6px;background:transparent;color:#fff;' +
-      'font:16px/28px system-ui,sans-serif;cursor:pointer;padding:0;';
+      'width:40px;height:32px;border:none;border-radius:6px;background:transparent;color:#fff;' +
+      'font:bold 17px/32px system-ui,sans-serif;cursor:pointer;padding:0;';
     b.onmouseenter = () => (b.style.background = colorHover);
     b.onmouseleave = () => (b.style.background = 'transparent');
     b.onclick = () => ipcRenderer.send(canal);

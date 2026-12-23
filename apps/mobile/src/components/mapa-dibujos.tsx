@@ -516,25 +516,123 @@ function detalleDeJutsu(e: Elemento, g: number): { d: string; relleno?: boolean 
   }
 }
 
-/** Una cúpula se ve por fuera como un cristal: se distingue a quien está dentro. */
+/** Una cúpula por fuera: maciza en el borde y clara en el centro, para distinguir a quien está dentro. Encima gira su espiral (`EspiralDeCupula`). */
 function Cupula({ e, g }: Trozo) {
   const { cx, cy, r } = medidas(e);
   const s = estiloTerreno(e);
-  const nervios = e.aspecto === 'acero' || e.aspecto === 'roca' ? 10 : e.aspecto === 'hielo' ? 6 : 0;
-  const trama = Array.from({ length: nervios }, (_, i) => {
-    const t = (2 * Math.PI * i) / nervios;
-    return raya(cx + r * 0.72 * Math.cos(t), cy + r * 0.72 * Math.sin(t), cx + r * Math.cos(t), cy + r * Math.sin(t));
-  }).join('');
+  const color = MURO[e.aspecto ?? 'roca']?.base ?? s.relleno;
+  const id = `cupula-${e.aspecto}-${n(cx)}-${n(cy)}-${n(r)}`.replace(/[^\w-]/g, '_');
   return (
     <G>
-      <Circle cx={cx} cy={cy} r={r} fill={s.relleno} fillOpacity={s.opacidad} />
-      <Circle cx={cx} cy={cy} r={r * 0.86} fill="none" stroke={s.relleno} strokeOpacity={0.75} strokeWidth={r * 0.28} />
-      <Path d={trama} stroke={s.borde} strokeWidth={g * 1.2} strokeOpacity={0.8} />
-      <Circle cx={cx} cy={cy} r={r} fill="none" stroke={s.borde} strokeWidth={g * 2.4} />
-      <Path d={`M${n(cx - r * 0.72)} ${n(cy - r * 0.3)}A${n(r * 0.78)} ${n(r * 0.78)} 0 0 1 ${n(cx - r * 0.1)} ${n(cy - r * 0.77)}`} stroke={DIBUJO.brillo} strokeWidth={g * 2.4} strokeOpacity={0.85} strokeLinecap="round" fill="none" />
+      <Defs>
+        <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+          <Stop offset="0.3" stopColor={color} stopOpacity={0.08} />
+          <Stop offset="0.7" stopColor={color} stopOpacity={0.38} />
+          <Stop offset="1" stopColor={color} stopOpacity={0.85} />
+        </RadialGradient>
+      </Defs>
+      <Circle cx={cx + r * 0.1} cy={cy + r * 0.14} r={r} fill={DIBUJO.sombra} fillOpacity={0.22} />
+      <Circle cx={cx} cy={cy} r={r} fill={`url(#${id})`} stroke={s.borde} strokeWidth={g * 2.4} />
+      <Path d={`M${n(cx - r * 0.72)} ${n(cy - r * 0.3)}A${n(r * 0.78)} ${n(r * 0.78)} 0 0 1 ${n(cx - r * 0.1)} ${n(cy - r * 0.77)}`} stroke={DIBUJO.brillo} strokeWidth={g * 2.4} strokeOpacity={0.6} strokeLinecap="round" fill="none" />
     </G>
   );
 }
+
+/** Cuántos brazos tiene la espiral y cuánto se enrosca (en vueltas). */
+const BRAZOS: Partial<Record<AspectoMapa, [number, number]>> = { roca: [4, 0.5], acero: [5, 0.35], hielo: [6, 0.35], rayo: [5, 0.4], fuego: [6, 0.5], viento: [7, 0.6] };
+/** La espiral se para antes del centro, donde está la gente. */
+const HUECO = 0.34;
+
+/**
+ * Lo que gira en una cúpula (Ivan, 23-12-2026): su elemento, en espiral desde el borde hacia el centro.
+ * Dibujada alrededor de (0, 0); la mueve `Remolino`, en mapa-efectos.tsx.
+ */
+export const EspiralDeCupula = memo(function EspiralDeCupula({ e, g }: Trozo) {
+  const { cx, cy, r } = medidas(e);
+  const de = e.aspecto ?? 'roca';
+  const color = MURO[de] ?? { base: estiloTerreno(e).relleno, claro: DIBUJO.brillo, oscuro: estiloTerreno(e).relleno, borde: estiloTerreno(e).relleno };
+  const a = azar(cx, cy, r);
+  const [brazos, vueltas] = BRAZOS[de] ?? [5, 0.5];
+  /** Punto del brazo a `t` de su recorrido (0, el borde), desplazado `lado` hacia fuera. */
+  const en = (brazo: number, t: number, lado = 0): [number, number] => {
+    const giro = 2 * Math.PI * (brazo / brazos + vueltas * t);
+    const d = r * (0.97 - (0.97 - HUECO) * t) + lado;
+    return [d * Math.cos(giro), d * Math.sin(giro)];
+  };
+  /** Cinta que se afila hacia el centro. `parte`: qué trozo del ancho ocupa, desde el lado de fuera. */
+  const cinta = (brazo: number, ancho: number, desde = 0, hasta = 1, parte = 1) => {
+    const pasos = 14;
+    const ts = Array.from({ length: pasos + 1 }, (_, i) => desde + ((hasta - desde) * i) / pasos);
+    const grueso = (t: number) => r * ancho * (1 - t) ** 0.7;
+    const fuera = ts.map((t) => en(brazo, t));
+    const dentro = ts.map((t) => en(brazo, t, -grueso(t) * parte)).reverse();
+    return `M${[...fuera, ...dentro].map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}z`;
+  };
+  const todos = (f: (brazo: number) => string) => Array.from({ length: brazos }, (_, i) => f(i)).join('');
+  const alo = (cuantos: number, f: (x: number, y: number, t: number) => string) =>
+    todos((b) => Array.from({ length: cuantos }, (_, i) => { const t = (i + 0.3 + a() * 0.4) / cuantos; return f(...en(b, t, -r * 0.09 * (1 - t)), t); }).join(''));
+  const linea = { fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  const fino = { stroke: color.borde, strokeWidth: g * 0.9, strokeLinejoin: 'round' as const };
+
+  switch (de) {
+    case 'roca':
+    case 'montaña': {
+      // Peñascos de más a menos, arrastrados por la tierra que gira.
+      const penascos = Array.from({ length: brazos }, (_, b) =>
+        [0.02, 0.17, 0.33, 0.5, 0.68, 0.87].map((t) => ({ sitio: en(b, t + a() * 0.04, -r * 0.1 * (1 - t)), tam: r * (0.17 - 0.12 * t) * (0.85 + a() * 0.3) })),
+      ).flat();
+      const cara = penascos.map(({ sitio: [x, y], tam }) => ({ fuera: mancha(x, y, tam, 7, 0.28, a, true), luz: mancha(x - tam * 0.18, y - tam * 0.2, tam * 0.55, 6, 0.3, a, true) }));
+      return (
+        <G>
+          <Path d={todos((b) => cinta(b, 0.42))} fill={color.oscuro} fillOpacity={0.6} />
+          <Path d={todos((b) => cinta(b, 0.42, 0, 1, 0.5))} fill={color.base} fillOpacity={0.75} />
+          <Path d={cara.map((c) => c.fuera).join('')} fill={color.base} {...fino} />
+          <Path d={cara.map((c) => c.luz).join('')} fill={color.claro} />
+          <Path d={alo(7, (x, y) => punto(x + (a() - 0.5) * r * 0.2, y + (a() - 0.5) * r * 0.2, g * (0.8 + a())))} fill={color.oscuro} />
+        </G>
+      );
+    }
+    case 'acero': {
+      const planchas = 5;
+      return (
+        <G>
+          <Path d={todos((b) => Array.from({ length: planchas }, (_, i) => cinta(b, 0.26, i / planchas, (i + 0.86) / planchas)).join(''))} fill={color.base} fillOpacity={0.9} {...fino} />
+          <Path d={todos((b) => cinta(b, 0.26, 0, 1, 0.3))} fill={color.claro} fillOpacity={0.85} />
+        </G>
+      );
+    }
+    case 'hielo':
+      return (
+        <G>
+          <Path d={todos((b) => cinta(b, 0.24))} fill={color.base} fillOpacity={0.6} />
+          <Path d={alo(5, (x, y, t) => rombo(x, y, r * (0.15 - 0.09 * t)))} fill={color.claro} {...fino} />
+        </G>
+      );
+    case 'fuego':
+      return (
+        <G>
+          <Path d={todos((b) => cinta(b, 0.34))} fill={FUEGO.fuera} fillOpacity={0.8} />
+          <Path d={todos((b) => cinta(b, 0.34, 0, 0.92, 0.62))} fill={FUEGO.medio} fillOpacity={0.9} />
+          <Path d={todos((b) => cinta(b, 0.34, 0, 0.8, 0.3))} fill={FUEGO.dentro} />
+          <Path d={alo(4, (x, y, t) => llama(x, y, r * (0.11 - 0.06 * t)))} fill={FUEGO.blanco} fillOpacity={0.8} />
+        </G>
+      );
+    case 'rayo': {
+      const d = todos((b) => `M${Array.from({ length: 12 }, (_, i) => en(b, i / 11, i && i < 11 ? (a() - 0.5) * r * 0.16 : 0)).map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}`);
+      return <Resplandor d={d} g={g} color={color.borde} nucleo={DIBUJO.brillo} />;
+    }
+    default:
+      // Agua, viento, chakra y lo demás: corrientes con su cresta clara.
+      return (
+        <G>
+          <Path d={todos((b) => cinta(b, 0.26))} fill={color.base} fillOpacity={0.7} />
+          <Path d={todos((b) => cinta(b, 0.26, 0, 1, 0.35))} fill={color.claro} fillOpacity={0.9} />
+          <Path d={todos((b) => `M${Array.from({ length: 12 }, (_, i) => en(b + 0.5, i / 12)).map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}`)} {...linea} stroke={color.oscuro} strokeOpacity={0.55} strokeWidth={g * 1.3} />
+          {de === 'agua' ? <Path d={alo(6, (x, y) => punto(x, y, g * (0.9 + a() * 1.2)))} fill={DIBUJO.brillo} /> : null}
+        </G>
+      );
+  }
+});
 
 /** Un muro de jutsu, y no un charco ni una montaña. */
 const esMuro = (e: Elemento) => e.tipo === 'obstaculo' && esRect(e) && !!e.aspecto && e.aspecto !== 'montaña' && !!MURO[e.aspecto];
@@ -624,14 +722,14 @@ function Jutsu({ e, g }: Trozo) {
 /** Agua y viento, fuego, veneno, humo y niebla, y rayos (Ivan, 23-12-2026). */
 export type Movimiento = 'olas' | 'cascada' | 'llamas' | 'veneno' | 'humo' | 'rayos';
 const MOVIMIENTOS: Partial<Record<AspectoMapa, Movimiento>> = { agua: 'olas', viento: 'olas', fuego: 'llamas', baba: 'veneno', rayo: 'rayos', humo: 'humo', niebla: 'humo' };
-/** Los muros y las cúpulas van por encima de esta capa: `conVida`. */
+/** Los muros van por encima de esta capa (`conVida`); las cúpulas llevan su espiral. */
 export const movimientoDe = (e: Pick<ConVida, 'tipo' | 'aspecto' | 'cae'>): Movimiento | null =>
   e.tipo === 'obstaculo' || e.tipo === 'cupula' ? null : e.cae ? 'cascada' : e.aspecto ? (MOVIMIENTOS[e.aspecto] ?? null) : e.tipo === 'agua' ? 'olas' : null;
 /** `cae`: un muro de agua, que en vez de olas lleva agua cayendo por sus caras. */
 type ConVida = Elemento & { cae?: true };
 const seMueve = (e: Elemento) => !!e.aspecto && !!MOVIMIENTOS[e.aspecto];
-/** Muros y cúpulas de fuego, viento, agua o rayo: también se mueven, en una capa por encima de ellos. */
-export const conVida = (elementos: Elemento[]): ConVida[] => elementos.filter((e) => (e.tipo === 'obstaculo' || e.tipo === 'cupula') && seMueve(e)).map((e) => ({ ...e, tipo: 'suelo' as const, ...(esMuro(e) && e.aspecto === 'agua' ? { cae: true as const } : {}) }));
+/** Muros de fuego, viento, agua o rayo: también se mueven, en una capa por encima de ellos. */
+export const conVida = (elementos: Elemento[]): ConVida[] => elementos.filter((e) => e.tipo === 'obstaculo' && seMueve(e)).map((e) => ({ ...e, tipo: 'suelo' as const, ...(esMuro(e) && e.aspecto === 'agua' ? { cae: true as const } : {}) }));
 
 /** El humo y la niebla: bocanadas de bordes suaves que cubren toda su zona. */
 function Bocanadas({ e, tanda, color, opacidad }: { e: Elemento; tanda: number; color: string; opacidad: number }) {

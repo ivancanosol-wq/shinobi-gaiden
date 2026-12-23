@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { LuchadorPanel, PanelCombate as Datos } from '@/api/tipos';
 import { BarraRecurso } from '@/components/barra-recurso';
+import { JuntoAlMapa, Mapa, useLadoDelMapa } from '@/components/junto-al-mapa';
 import { MapaCombate } from '@/components/mapa-combate';
 import { MoverPJ } from '@/components/mover-pj';
 import { Boton } from '@/components/boton';
@@ -19,6 +20,10 @@ export function PanelCombate({ combate }: { combate: Datos }) {
   const { paleta, texto } = useTema();
   const [abierto, setAbierto] = useState(false);
   const [moviendo, setMoviendo] = useState(false);
+  // En el ordenador, el mapa a un lado y los luchadores al otro; debajo tiene que seguir cabiendo el chat.
+  const { height } = useWindowDimensions();
+  const alto = Math.round(height * 0.55);
+  const lado = useLadoDelMapa(height - alto + 2 * espacio.l);
   const atrapado = !!combate.mapa?.tu?.liberable;
   const yo = combate.luchadores.find((l) => l.bando === 'pj');
   const resumen = [
@@ -43,36 +48,40 @@ export function PanelCombate({ combate }: { combate: Datos }) {
         <Text style={texto.suave}>{abierto ? '▲' : '▼'}</Text>
       </Pressable>
       {abierto ? (
-        <ScrollView style={styles.cuerpo} contentContainerStyle={{ gap: espacio.m, paddingBottom: espacio.m }}>
-          {combate.contraTi.length ? (
-            <Bloque titulo="Te viene encima">
-              {combate.contraTi.map((a) => (
-                <Text key={a} style={[texto.cuerpo, { color: paleta.sello }]}>
-                  • {a}
-                </Text>
-              ))}
-            </Bloque>
-          ) : null}
-          {combate.mapa ? (
-            <>
-              <MapaCombate mapa={combate.mapa} />
-              {atrapado ? <Boton titulo="A dónde ir si te liberas" variante="secundario" onPress={() => setMoviendo(true)} /> : null}
-              <MoverPJ mapa={combate.mapa} visible={moviendo} onCerrar={() => setMoviendo(false)} />
-            </>
-          ) : null}
-          {combate.luchadores.map((l) => (
-            <Luchador key={l.nombre} l={l} />
-          ))}
-          {combate.avisos.length ? (
-            <Bloque titulo="Al cerrar el turno anterior">
-              {combate.avisos.map((a, i) => (
-                <Text key={i} style={texto.suave}>
-                  • {a}
-                </Text>
-              ))}
-            </Bloque>
-          ) : null}
-        </ScrollView>
+        <View style={lado === null ? styles.plegable : { height: alto }}>
+          <JuntoAlMapa lado={lado} style={[styles.cuerpo, lado !== null && { paddingTop: espacio.l }]}>
+            {combate.contraTi.length ? (
+              <Bloque titulo="Te viene encima">
+                {combate.contraTi.map((a) => (
+                  <Text key={a} style={[texto.cuerpo, { color: paleta.sello }]}>
+                    • {a}
+                  </Text>
+                ))}
+              </Bloque>
+            ) : null}
+            {combate.mapa ? (
+              <>
+                <Mapa>
+                  <MapaCombate mapa={combate.mapa} />
+                </Mapa>
+                {atrapado ? <Boton titulo="A dónde ir si te liberas" variante="secundario" onPress={() => setMoviendo(true)} /> : null}
+                <MoverPJ mapa={combate.mapa} visible={moviendo} onCerrar={() => setMoviendo(false)} />
+              </>
+            ) : null}
+            {combate.luchadores.map((l) => (
+              <Luchador key={l.nombre} l={l} />
+            ))}
+            {combate.avisos.length ? (
+              <Bloque titulo="Al cerrar el turno anterior">
+                {combate.avisos.map((a, i) => (
+                  <Text key={i} style={texto.suave}>
+                    • {a}
+                  </Text>
+                ))}
+              </Bloque>
+            ) : null}
+          </JuntoAlMapa>
+        </View>
       ) : null}
     </View>
   );
@@ -119,7 +128,8 @@ const styles = StyleSheet.create({
   contenedor: { borderBottomWidth: 1 },
   barra: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espacio.s, paddingHorizontal: espacio.l, paddingVertical: espacio.s },
   titulo: { fontFamily: fuentes.titulo, fontSize: 14, flex: 1 },
-  cuerpo: { maxHeight: 480, paddingHorizontal: espacio.l },
+  plegable: { maxHeight: 480 },
+  cuerpo: { gap: espacio.m, paddingHorizontal: espacio.l, paddingBottom: espacio.m },
   bloque: { gap: espacio.xs, padding: espacio.m, borderWidth: 1, borderRadius: radio.s },
   subtitulo: { fontSize: 15, fontWeight: '700' },
 });

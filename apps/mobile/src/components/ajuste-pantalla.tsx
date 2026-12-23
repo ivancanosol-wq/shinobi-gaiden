@@ -1,20 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { puente } from '@/components/escritorio';
 import { Panel } from '@/components/panel';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
-
-/** Lo que expone escritorio/preload.js en la app de Windows. En el móvil y la demo no existe. */
-type PuenteEscritorio = {
-  pantallaCompleta: () => Promise<boolean>;
-  ponerPantallaCompleta: (activa: boolean) => Promise<boolean>;
-};
-
-function puente(): PuenteEscritorio | null {
-  const g = globalThis as { escritorio?: PuenteEscritorio };
-  return g.escritorio ?? null;
-}
 
 /**
  * Ajustes (solo app de escritorio, Ivan 7-12-2026): pantalla completa o modo

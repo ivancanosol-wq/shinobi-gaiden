@@ -7,8 +7,8 @@ import type { MapaPanel } from '@/api/tipos';
 import { apoyoDe, conCupulas, derribable, encimaDe, esHilo, esSello, finalDeRuta, lineasDeCono, partesDeArma, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
 import { Herramienta, HILO } from '@/components/dibujos-objetos';
-import { conVida, Letrero, LuzDe, movimientoDe, Noche, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
-import { Efecto, EstadosDeFicha } from '@/components/mapa-efectos';
+import { conVida, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
+import { Efecto, EstadosDeFicha, Remolino } from '@/components/mapa-efectos';
 import { estiloTerreno, leyendaDeJutsus, skinMapa } from '@/components/mapa-skin';
 import { BotonVerTodo, limitar, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
 import { useTema } from '@/components/tema';
@@ -262,6 +262,18 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
         ))}
         <Terreno elementos={mapa.elementos} tipos={POR_ENCIMA} g={g} />
       </Svg>
+      {tamano
+        ? mapa.elementos.filter((e) => e.tipo === 'cupula').map((e) => {
+            const r = e.radio ?? 0.5;
+            return (
+              <Remolino key={e.nombre} aspecto={e.aspecto} x={pxX(e.x)} y={pxY(e.y)} radio={(r / zona.lado) * tamanoZona}>
+                <Svg width="100%" height="100%" viewBox={`${-r} ${-r} ${2 * r} ${2 * r}`}>
+                  <EspiralDeCupula e={e} g={g} />
+                </Svg>
+              </Remolino>
+            );
+          })
+        : null}
       {EN_EL_SUELO.map((c) => <Fragment key={c}>{capa(c, muros)}</Fragment>)}
       <Svg {...lamina}>
         <Terreno elementos={nubes} tipos={POR_DEBAJO} g={g} />

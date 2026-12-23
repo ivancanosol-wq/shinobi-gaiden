@@ -1,13 +1,15 @@
 import { desnivel, loQueNoLlega, partesDeArma } from '@shinobi/motor';
 import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { claves, useLeerTurno, useOpcionesDeTurno, usePlanTurno, useSoltarHilo, useTurnoEnCurso } from '@/api/consultas';
 import type { DudaTecnica, LanzaPlan, LecturaTurno, MapaPanel, ModoChat, PanelCombate, PlanTurno } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import { useAltoTeclado, type MensajePreparado } from '@/components/chat';
+import { botonesDeLaApp } from '@/components/escritorio';
+import { JuntoAlMapa, Mapa, useLadoDelMapa } from '@/components/junto-al-mapa';
 import { MapaCombate, alcanceDe, rutaHasta, type Punto } from '@/components/mapa-combate';
 import { AjustarTecnica, ApuntarTecnica, ElegirTecnica, seAjusta } from '@/components/elegir-tecnica';
 import { Opcion } from '@/components/opcion';
@@ -82,18 +84,24 @@ function Situacion({ clave, combate, onCerrar }: { clave: string; combate: Panel
   const preparar = combate.preparar ? <PrepararHerramientas clave={clave} eligiendo={eligiendo} onElegir={setEligiendo} children={escribir} /> : null;
   if (preparar && eligiendo)
     return (
-      <Ventanita titulo="Herramientas preparadas" onAtras={() => setEligiendo(false)}>
+      <Ventanita titulo="Herramientas preparadas" onAtras={() => setEligiendo(false)} onCerrar={onCerrar}>
         {preparar}
       </Ventanita>
     );
   return (
-    <Ventanita titulo={combate.turno === 1 ? 'Empieza el combate' : `Turno ${combate.turno}`} onAtras={onCerrar}>
+    <Ventanita titulo={combate.turno === 1 ? 'Empieza el combate' : `Turno ${combate.turno}`} onAtras={onCerrar} onCerrar={onCerrar}>
       <View style={styles.fila}>
         <Contador numero={quedan(yo?.acciones)} nombre="acciones" />
         <Contador numero={quedan(yo?.movimiento)} nombre="de movimiento" />
         {paraMoverse !== undefined ? <Contador numero={paraMoverse} nombre="para moverte o esquivar" alerta /> : null}
       </View>
-      {combate.mapa ? <MapaCombate mapa={combate.mapa} atacantes={(combate.ataques ?? []).map((a) => a.de)} /> : <Text style={texto.suave}>El narrador todavía no ha colocado a cada uno en el mapa.</Text>}
+      {combate.mapa ? (
+        <Mapa>
+          <MapaCombate mapa={combate.mapa} atacantes={(combate.ataques ?? []).map((a) => a.de)} />
+        </Mapa>
+      ) : (
+        <Text style={texto.suave}>El narrador todavía no ha colocado a cada uno en el mapa.</Text>
+      )}
       {combate.preparadas?.length ? (
         <Text style={texto.suave}>
           Llevas preparado: {contarPreparadas(combate.preparadas).map((x) => `${x.cuantas > 1 ? `${x.cuantas} × ` : ''}${nombreDePreparada(x.nombre)}`).join(', ')}.
@@ -349,7 +357,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
 
   if (!ahora)
     return guardar.error ? (
-      <Ventanita titulo="No se puede así" escrito={escrito} onAtras={atras}>
+      <Ventanita titulo="No se puede así" escrito={escrito} onAtras={atras} onCerrar={() => onAcabar(false)}>
         <Text style={[texto.cuerpo, { color: paleta.error }]}>{guardar.error.message}</Text>
         <Boton titulo="Reintentar" onPress={mandar} />
         <Boton titulo={anterior < 0 ? 'Cambiar el mensaje' : 'Volver'} variante="secundario" onPress={atras} />
@@ -504,7 +512,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const quedan = pasos.filter((p) => !hechas.includes(p.clave)).length;
 
   return (
-    <Ventanita key={`${ahora.clave}${eligiendo}`} titulo={titulo()} escrito={escrito} onAtras={ahora.tipo === 'aviso' && anterior < 0 ? undefined : atras}>
+    <Ventanita key={`${ahora.clave}${eligiendo}`} titulo={titulo()} escrito={escrito} onAtras={ahora.tipo === 'aviso' && anterior < 0 ? undefined : atras} onCerrar={() => onAcabar(false)}>
       {contenido()}
       {/* Buscando técnica, la lista ya trae su «Volver»; el aviso no deja cambiar nada. */}
       {eligiendo || (ahora.tipo === 'aviso' && anterior < 0) ? null : <Boton titulo={anterior < 0 ? 'Cambiar el mensaje' : 'Volver'} variante="secundario" onPress={atras} />}
@@ -513,24 +521,41 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   );
 }
 
-/** Ventana pequeña sobre el chat, con lo que ha escrito el jugador a la vista. */
-function Ventanita({ titulo, escrito, onAtras, children }: { titulo: string; escrito?: string; onAtras?: () => void; children: ReactNode }) {
+/** Ventana pequeña sobre el chat, con lo que ha escrito el jugador a la vista. Cerrarla (Ivan, 23-12-2026) devuelve al chat sin enviar nada. */
+function Ventanita({ titulo, escrito, onAtras, onCerrar, children }: { titulo: string; escrito?: string; onAtras?: () => void; onCerrar?: () => void; children: ReactNode }) {
   const { paleta, texto } = useTema();
   const margen = useSafeAreaInsets();
   const teclado = useAltoTeclado();
+  const arriba = Math.max(espacio.m + margen.top, botonesDeLaApp().alto);
+  const abajo = espacio.m + margen.bottom + teclado;
+  const lado = useLadoDelMapa(arriba + abajo + 2 * espacio.l + 2 * BORDE);
   return (
     <Modal visible transparent animationType="none" onRequestClose={onAtras}>
-      <View style={[styles.velo, { paddingTop: espacio.m + margen.top, paddingBottom: espacio.m + margen.bottom + teclado }]}>
-        <View style={[styles.ventanita, { backgroundColor: paleta.fondo, borderColor: paleta.borde }]}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.cuerpo}>
-            {escrito ? (
-              <Text style={[texto.suave, { fontStyle: 'italic' }]} numberOfLines={2}>
-                «{escrito}»
-              </Text>
-            ) : null}
-            <Text style={[styles.apartado, { color: paleta.texto }]}>{titulo}</Text>
+      <View style={[styles.velo, { paddingTop: arriba, paddingBottom: abajo }]}>
+        <View style={[styles.ventanita, lado === null && { width: '100%' }, { backgroundColor: paleta.fondo, borderColor: paleta.borde }]}>
+          <JuntoAlMapa
+            lado={lado}
+            style={styles.cuerpo}
+            cabecera={
+              <>
+                <View style={styles.cabecera}>
+                  <Text style={[styles.apartado, { color: paleta.texto }]}>{titulo}</Text>
+                  {onCerrar ? (
+                    <Pressable onPress={onCerrar} accessibilityRole="button" accessibilityLabel="Cerrar la ventana" hitSlop={8} style={({ pressed }) => [styles.cerrar, { borderColor: paleta.borde, backgroundColor: paleta.superficie, opacity: pressed ? 0.6 : 1 }]}>
+                      <Text style={texto.cuerpo}>✕ Cerrar</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+                {escrito ? (
+                  <Text style={[texto.suave, { fontStyle: 'italic' }]} numberOfLines={2}>
+                    «{escrito}»
+                  </Text>
+                ) : null}
+              </>
+            }
+          >
             {children}
-          </ScrollView>
+          </JuntoAlMapa>
         </View>
       </View>
     </Modal>
@@ -540,7 +565,7 @@ function Ventanita({ titulo, escrito, onAtras, children }: { titulo: string; esc
 function Leyendo({ escrito, onCancelar }: { escrito: string; onCancelar?: () => void }) {
   const { paleta } = useTema();
   return (
-    <Ventanita titulo={onCancelar ? 'Leyendo lo que haces…' : 'Preparando tu turno…'} escrito={escrito} onAtras={onCancelar}>
+    <Ventanita titulo={onCancelar ? 'Leyendo lo que haces…' : 'Preparando tu turno…'} escrito={escrito} onAtras={onCancelar} onCerrar={onCancelar}>
       <ActivityIndicator color={paleta.acento} />
       {onCancelar ? <Boton titulo="Cambiar el mensaje" variante="secundario" onPress={onCancelar} /> : null}
     </Ventanita>
@@ -639,20 +664,22 @@ function MapaConRuta({ mapa, destino, atacantes, onDestino }: { mapa: MapaPanel;
   const { sube, baja } = elegido ? desnivel(elegido.ruta) : { sube: 0, baja: 0 };
   return (
     <>
-      <MapaCombate
-        mapa={mapa}
-        destino={elegido?.destino}
-        ruta={elegido?.ruta}
-        atacantes={atacantes}
-        onToque={
-          onDestino && alcanceDe(mapa) > 0
-            ? (p) => {
-                const r = rutaHasta(mapa, p);
-                if (r) onDestino(r.destino);
-              }
-            : undefined
-        }
-      />
+      <Mapa>
+        <MapaCombate
+          mapa={mapa}
+          destino={elegido?.destino}
+          ruta={elegido?.ruta}
+          atacantes={atacantes}
+          onToque={
+            onDestino && alcanceDe(mapa) > 0
+              ? (p) => {
+                  const r = rutaHasta(mapa, p);
+                  if (r) onDestino(r.destino);
+                }
+              : undefined
+          }
+        />
+      </Mapa>
       {elegido ? (
         <Text style={[texto.cuerpo, { textAlign: 'center' }]}>
           {metros(elegido.ruta.metros)} m{sube ? `, trepas ${sube} m` : ''}
@@ -664,11 +691,16 @@ function MapaConRuta({ mapa, destino, atacantes, onDestino }: { mapa: MapaPanel;
   );
 }
 
+/** Grosor del marco de la ventana. */
+const BORDE = 2;
+
 const styles = StyleSheet.create({
   cuerpo: { gap: espacio.m, padding: espacio.l },
-  apartado: { fontFamily: fuentes.titulo, fontSize: 17 },
+  cabecera: { flexDirection: 'row', alignItems: 'flex-start', gap: espacio.m },
+  apartado: { flex: 1, fontFamily: fuentes.titulo, fontSize: 17 },
+  cerrar: { minHeight: 36, justifyContent: 'center', paddingHorizontal: espacio.m, borderWidth: 1, borderRadius: radio.s },
   velo: { flex: 1, justifyContent: 'center', paddingHorizontal: espacio.m, backgroundColor: 'rgba(0,0,0,0.55)' },
-  ventanita: { maxHeight: '100%', borderWidth: 2, borderRadius: radio.s, overflow: 'hidden' },
+  ventanita: { maxHeight: '100%', maxWidth: '100%', alignSelf: 'center', borderWidth: BORDE, borderRadius: radio.s, overflow: 'hidden' },
   fila: { flexDirection: 'row', gap: espacio.s },
   contador: { flex: 1, alignItems: 'center', padding: espacio.s, borderWidth: 1, borderRadius: radio.s },
   numero: { fontFamily: fuentes.titulo, fontSize: 24 },
