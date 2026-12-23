@@ -16,6 +16,8 @@
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { estaInconsciente } from "./ataque.js";
 import { atributosEnCombate, buscarParticipante, cambiarTamano, motivoInmovilizado, normal } from "./preparar.js";
+import { esferaEn } from "./agua.js";
+import { AGUA_GRANDE, tamanoDelAgua } from "./fuentes.js";
 import { enAgua, type ElementoMapa } from "./posiciones.js";
 import { apoyoDe, conCupulas, derribable, encimaDe, tocaRuta, type Punto } from "./ruta.js";
 import { desactivarMantenida } from "./tecnicas.js";
@@ -44,6 +46,7 @@ export function motivoGigante(c: Combate, p: Participante, t: { id: string; nomb
   if (t.id === EBOSHI) {
     if (p.recursos?.Hidratación && p.recursos.Hidratación.valor < HIDRATACION) return `${t.nombre} necesita ${HIDRATACION} de Hidratación y ${p.nombre} tiene ${p.recursos.Hidratación.valor}.`;
     if (c.mapa && p.pos && !enAgua(c, p.pos)) return `${t.nombre} necesita estar en contacto con el agua y ${p.nombre} no lo está.`;
+    if (c.mapa && p.pos && !esferaEn(c, p.pos) && tamanoDelAgua(c, p.pos) < AGUA_GRANDE - 0.05) return `${t.nombre} necesita un agua de ${AGUA_GRANDE} m de radio y la de ${p.nombre} es más pequeña.`;
   }
   if (t.id === KYOYU && aliados && aliados.length > 1 && !akimichiDe(aliados)) return `${t.nombre} con un Nara y un Akimichi: ninguno de los que nombras en «aliados» es Akimichi.`;
   if (t.id.startsWith("DEFE")) return null; // esquivar y bloquear no son técnicas de ningún clan

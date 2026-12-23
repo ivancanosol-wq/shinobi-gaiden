@@ -373,6 +373,8 @@ export interface Participante {
   sumergido?: boolean;
   /** Suiatsu No Ori (agua.ts): metros de radio de la esfera de agua que va con él. */
   esfera?: number;
+  /** Suigen Kyōka: Suiton mantenidos que dejarán agua al terminar (fuentes.ts). */
+  charcos?: string[];
   /** Segundos que se ha movido este turno (como mucho 3). */
   segundosMovidos?: number;
   /** Segundos en los que este turno no puede moverse ni esquivar, por una inmovilización breve (aldea.ts). */

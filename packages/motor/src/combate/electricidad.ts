@@ -41,7 +41,7 @@ function cercaDe(e: ElementoMapa, p: Punto): Punto {
   return d <= r ? { x: p.x, y: p.y } : { x: e.x + ((p.x - e.x) * r) / d, y: e.y + ((p.y - e.y) * r) / d };
 }
 /** Dos aguas que se tocan son la misma. */
-function pegadas(a: ElementoMapa, b: ElementoMapa): boolean {
+export function pegadas(a: ElementoMapa, b: ElementoMapa): boolean {
   if (esRecto(a) && esRecto(b)) return Math.abs(a.x - b.x) <= ((a.ancho ?? 1) + (b.ancho ?? 1)) / 2 + 0.1 && Math.abs(a.y - b.y) <= ((a.largo ?? 1) + (b.largo ?? 1)) / 2 + 0.1;
   const [redonda, otra] = esRecto(a) ? [b, a] : [a, b];
   return distanciaPlana(cercaDe(otra, redonda), redonda) <= (redonda.radio ?? 0.5) + 0.1;

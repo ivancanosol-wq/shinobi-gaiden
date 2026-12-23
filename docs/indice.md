@@ -307,6 +307,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 23 de diciembre (Raiton en el agua, 13.11):** el agua que toca un Raiton queda electrificada un turno y quien está en ella recibe el ataque por separado. También alcanza a los aliados.
 
+**Decisión del 23 de diciembre (agua por tamaño, 13.11):** el terreno está inundado con 10 metros de radio de agua, no con 10 fuentes; cada fuente es 1 metro y las aguas que se tocan se suman.
+
 **Decisión del 23 de diciembre (cúpulas, columnas y colinas, 13.11):** las cúpulas cierran por todos lados con el usuario dentro, el Ganchūrō deja una columna y el Tsuchi No Oka una colina; Sawarabi No Mai y Tsuchi No Bō suman al Rocoso (14).
 
 **Decisión del 23 de diciembre (niveles de rama):** nivel 1, solo el jutsu; niveles 2 y 3, 2 mejoras y 1 especialidad cada uno; sin tope por nivel del personaje; sin mejora suelta; las fichas de `personajes-del-mundo.md` no cambian (normas 8.1, 10, 11 y 16). Sustituye lo que se dijo el 8 de diciembre sobre especialidades desbloqueadas.
