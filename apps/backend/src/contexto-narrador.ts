@@ -8,7 +8,7 @@
  * El estado del combate va aparte: cada turno el último, al final y sin guardarse.
  * En combate la ficha se queda quieta (la Vida y el Chakra al día van en el combate).
  *
- * Lo que Claude «ya sabe» se calcula solo con los turnos que van en la ventana de
+ * Lo que Claude «ya sabe» se calcula solo con los turnos que van en el
  * historial: si el turno con la ficha entera se queda fuera, se vuelve a mandar entera.
  * Los números de verdad siempre están en la base de datos; esto es solo lo que lee Claude.
  */
