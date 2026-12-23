@@ -1,4 +1,5 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { dejarDeSerGigante, esPalma, hacerseGigante } from "./gigante.js";
 import { echarAVolar, quitarVolando } from "./vuelo.js";
 import { motivoOlvidada } from "./cuerpo-ajeno.js";
 import { crearSeres, motivoSoloArbol } from "./seres.js";
@@ -296,8 +297,14 @@ export function registrarTecnica(
     ...hacerseGoma(p, t),
     ...cambiarClima(opciones.combate, p, t),
     ...echarAVolar(p, t, !!opciones.porTurno, opciones.aliados),
+    ...hacerseGigante(p, t, !!opciones.porTurno, opciones.aliados),
   ];
   p.ultima = t;
+  // La palma del Chō Harite es un golpe: ni se mantiene ni pasa de una vez por turno (gigante.ts).
+  if (esPalma(p, t)) {
+    p.cooldowns[t.id] = 1;
+    return notas;
+  }
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
   const alDaño = valorDe(t.efectos, /^de (resistencia al dano (recibido|externo)|fuerza y resistencia)$/);
   if (alDaño > 0) {
@@ -504,6 +511,7 @@ export function desactivarMantenida(p: Participante, id: string): boolean {
   p.mantenidas = p.mantenidas.filter((x) => x.id !== id);
   p.cooldowns[id] = 2;
   quitarVolando(p, id);
+  dejarDeSerGigante(p, id);
   if (id === ID_BLOQUEO) p.bloqueo = null;
   return true;
 }

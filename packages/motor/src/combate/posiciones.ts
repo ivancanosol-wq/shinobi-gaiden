@@ -54,6 +54,7 @@ import { movimientosLibres } from "./plan.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { motivoHuracan } from "./clima.js";
+import { derribarAlPasar, terrenoDe, velocidadDeGigante } from "./gigante.js";
 import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
@@ -83,6 +84,8 @@ export interface Mapa {
   /** Lugar de la biblioteca (escenarios.ts) y cuántos de los elementos son suyos (van primero). */
   lugar?: string;
   delLugar?: number;
+  /** Lo que un Gigante ha destruido del lugar (gigante.ts). */
+  derribados?: string[];
 }
 
 /** Lo que el motor sabe de la posición en un ataque. */
@@ -254,6 +257,7 @@ export function prepararEscenario(
   } else if (c.mapa?.lugar) {
     mapa.lugar = c.mapa.lugar;
     mapa.delLugar = c.mapa.delLugar;
+    if (c.mapa.derribados) mapa.derribados = c.mapa.derribados;
   }
   if (datos.sol === null) delete mapa.sol;
   else if (datos.sol) mapa.sol = datos.sol;
@@ -307,6 +311,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     ...lineas,
     ...(c.mapa.lugar ? [`Lugar: ${c.mapa.lugar}${breve ? " (su terreno lo tiene el motor)" : ""}.`] : []),
     ...(breve && c.mapa.sol ? [`Sol al ${c.mapa.sol}: las sombras las mide el motor.`] : []),
+    ...(c.mapa.derribados?.length ? [`Destruido: ${c.mapa.derribados.join(", ")}.`] : []),
     ...(terreno.length ? [`Terreno${breve && c.mapa.lugar ? " añadido" : ""}: ${terreno.join("; ")}.`] : []),
     ...(sombras.length ? [`Sombras del sol (${c.mapa.sol}): ${sombras.join("; ")}.`] : []),
     ...(c.clavadas?.length ? [`Armas clavadas o en el suelo (herramienta: detonar, tirar_hilo o recoger, con su número): ${c.clavadas.map((k) => `n.º ${k.id} ${describirClavada(k)}`).join("; ")}.`] : []),
@@ -326,7 +331,7 @@ export const saltoDe = (p: Participante) => Math.max(0, p.cuerpoActual.velocidad
 
 /** La ruta de alguien hasta un punto: trepando o rodeando, la más corta (ruta.ts). */
 export const rutaDe = (c: Combate, p: Participante, hasta: Punto): Ruta =>
-  rutaEntre(c.mapa?.elementos ?? [], p.pos!, hasta, { salto: saltoDe(p), vuela: enVuelo(p) });
+  rutaEntre(terrenoDe(c, p), p.pos!, hasta, { salto: saltoDe(p), vuela: enVuelo(p) });
 
 /** « trepando 10 m», « bajando 3 m», « rodeando lo que hay en medio»; vacío si va recto y llano. */
 function comoVa(ruta: Ruta): string {
@@ -339,7 +344,7 @@ function comoVa(ruta: Ruta): string {
 
 /** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2). */
 export const metrosPorSegundo = (p: Participante) =>
-  p.invocacion?.metros ?? Math.max(0, p.efectos.find((e) => e.nombre === VOLANDO && e.origen === PLATAFORMA)?.valor ?? p.cuerpoActual.velocidad) / 2;
+  p.invocacion?.metros ?? Math.max(0, velocidadDeGigante(p) ?? p.efectos.find((e) => e.nombre === VOLANDO && e.origen === PLATAFORMA)?.valor ?? p.cuerpoActual.velocidad) / 2;
 
 /**
  * Mover a alguien: hacia otro (se queda a 1 m), lejos de otro, o a un punto. Gasta los
@@ -367,7 +372,7 @@ export function mover(
   const ref = otro ? buscarParticipante(c, otro) : null;
   const cosa = datos.hacia && !ref ? obstaculoLlamado(c, datos.hacia, p.pos) : null;
   if (otro && !ref?.pos && !cosa) return { motivo: `«${otro}» no está colocado en el combate.` };
-  const elementos = c.mapa?.elementos ?? [];
+  const elementos = terrenoDe(c, p);
   let ruta: Ruta;
   if (datos.punto) {
     ruta = rutaDe(c, p, datos.punto.z ? asentar(elementos, datos.punto) : encimaDe(elementos, datos.punto));
@@ -405,6 +410,7 @@ export function mover(
   // Tentai Kage va con quien la lanza: al moverse alguien, cambia quién queda dentro.
   if (c.auras?.length) for (const q of c.participantes) ajustarEscena(c, q);
   else if (p.deEscena || c.nubes?.some((n) => n.centro)) ajustarEscena(c, p);
+  const derriba = derribarAlPasar(c, p, ruta.puntos);
   // Trampas de rivales que pisa (trampas.ts); volando, pasa por encima.
   const alCruzar = enVuelo(p) ? [] : cruzarHilos(c, p, ruta.puntos, rng);
   const saltos = enVuelo(p) ? [] : [...alCruzar, ...pisarTrampas(c, p, desde, rng)];
@@ -427,7 +433,7 @@ export function mover(
     rompe = ` Se rompe el entablado con ${pareja.nombre}: 1 turno sin poder entablar.`;
   }
   return {
-    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${rompe}`,
+    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${rompe}`,
   };
 }
 
@@ -535,7 +541,7 @@ export function moverPJ(c: Combate, punto: Punto, rng?: Aleatorio): { motivo: st
   const siSeLibera = puedeLiberarse(p);
   const porSegundo = metrosPorSegundo(p);
   const quedan = movimientosLibres(p);
-  const elementos = c.mapa?.elementos ?? [];
+  const elementos = terrenoDe(c, p);
   const destino = punto.z ? asentar(elementos, punto) : encimaDe(elementos, punto);
   const ruta = rutaDe(c, p, destino);
   const d = ruta.metros;

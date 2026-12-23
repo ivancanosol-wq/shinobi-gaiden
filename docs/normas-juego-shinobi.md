@@ -1018,7 +1018,8 @@ Los efectos al cuerpo los aplica el motor en combate (`packages/motor/src/combat
 - **Control e Ilusión** (principalmente Yin): mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.
 - **Gigante:** tamaño de 2 a 4 veces; +5 a las estadísticas de cuerpo; +1 a todos los modificadores; Escudo [FUE+CCK] que se regenera cada turno; no esquiva ofensivas de no gigantes; solo puede Entablar Taijutsu con otro gigante.
 - **Diminuto:** +5 Sigilo; −5 al resto de estadísticas de cuerpo; +1 MDES y MINT; −1 MFUE y MCCK; su daño se calcula al 50%; sin cooldown de Esquiva; no puede bloquear daño de no diminutos.
-- Gigante y Diminuto los aplica el motor con `cambiar_tamano` cuando una técnica lo dice (`packages/motor/src/combate.ts`); que un Gigante solo entable Taijutsu con otro lo aplica Claude.
+- **Destrozos del Gigante:** al moverse a pie, un Gigante no trepa ni rodea árboles ni rocas: va recto y los destruye; los muros, las casas y las paredes de roca siguen siendo obstáculos.
+- El motor pone y quita solo el Gigante de Chō Harite, Tate Eboshi, Sōtōrō y Santōrō, Raijinga y los jefes de invocación de 3 m o más (Katsuyu, Kurohane, Gozan, Hanzaki y Genbu); con Kyōyū Kankaku, los ataques del Akimichi son de Gigante. En lo demás, `cambiar_tamano`.
 
 ---
 
@@ -1302,6 +1303,8 @@ Cambio del 22 de diciembre (técnicas de NPC): el motor aplica 26 efectos más d
 Decisión del 22 de diciembre (ceniza de los Sarutobi, de Ivan): Katon: Haisekishō la aplica el motor como humo con sitio que tapa y que explota después, con un Katon, una explosión o el chasquido (13.11). Sus especialidades Fūjin No Jutsu y Honō No Renkei también las aplica el motor, como variantes.
 
 Decisión del 22 de diciembre (más técnicas de clanes de NPC): Rakanken, Shishi Gekko, Bakuonpa, Nagai Kugi, Suto Rakki, Houshoku Bakemono, Koya Kahi, Tenrou, Butou-Ka, Sousai No Ne, los animales pequeños de tinta y Kakusei Seikaku los aplica el motor (14).
+
+Decisión del 23 de diciembre (Gigante, 14): el motor pone y quita solo el estado Gigante de las técnicas que lo dan y de los jefes de invocación de 3 m o más; al moverse, un Gigante destruye los árboles y las rocas que se interponen.
 
 Decisión del 23 de diciembre (vuelo, 13.11): volar es un efecto positivo, «Volando», que dan todas las técnicas que hacen volar; quien vuela pasa por encima de obstáculos, hilos y trampas, y también los jutsus hechos de criaturas que vuelan; los proyectiles corrientes se paran en los obstáculos (decisión de Claude).
 

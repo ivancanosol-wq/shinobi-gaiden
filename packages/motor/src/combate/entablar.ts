@@ -11,6 +11,7 @@ import { type Combate, type Participante, type TecnicaLanzada } from "./base.js"
 import { dañoDe } from "./medidores.js";
 import { atributosEnCombate, buscarParticipante, modDe, valorDe } from "./preparar.js";
 import { reglasDe } from "./tecnicas.js";
+import { derribarAlPasar, terrenoDe } from "./gigante.js";
 import { finalDeRuta, recortarRuta } from "./ruta.js";
 import { distanciaEntre, metrosPorSegundo, rutaDe } from "./posiciones.js";
 
@@ -66,8 +67,10 @@ export function entablarTaijutsu(
       // Lo que hay en medio se trepa o se rodea (Ivan, 22-12-2026).
       const ruta = rutaDe(c, a, b.pos);
       if (ruta.metros > alcance + 0.05) return { motivo: `Hasta ${b.nombre} hay ${redondo(ruta.metros)} m trepando o rodeando: fuera del alcance de ${a.nombre} para entablar (${redondo(alcance)} m, Velocidad/2; normas 13.5).` };
-      a.pos = finalDeRuta(c.mapa.elementos, recortarRuta(ruta, ruta.metros - 1));
-      acerca = `${a.nombre} se lanza sobre ${b.nombre} (${redondo(ruta.metros - 1)} m) y entablan. `;
+      const hasta = recortarRuta(ruta, ruta.metros - 1);
+      a.pos = finalDeRuta(terrenoDe(c, a), hasta);
+      const derriba = derribarAlPasar(c, a, hasta.puntos);
+      acerca = `${a.nombre} se lanza sobre ${b.nombre} (${redondo(ruta.metros - 1)} m) y entablan. ${derriba ? `${derriba} ` : ""}`;
     }
   }
   const ta = a.ultima!;

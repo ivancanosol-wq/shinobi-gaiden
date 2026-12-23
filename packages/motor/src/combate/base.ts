@@ -175,6 +175,8 @@ export interface EfectoActivo {
   contra?: "cuerpo a cuerpo";
   /** Bono de las próximas N ofensivas: las que le quedan. */
   usos?: number;
+  /** Ataques de Gigante (gigante.ts): quiénes lo sostienen. */
+  sostienen?: string[];
   /** Nombre de la técnica que lo da (para las notas). */
   tecnica?: string;
   /** Quien la lanzó, si la mantiene: el efecto dura mientras la mantenga (normas 14). */
@@ -259,6 +261,8 @@ export interface Participante {
   gastadas?: string[];
   /** Normas 14: Gigante o Diminuto, mientras dure la técnica que lo da. */
   tamano?: TamanoCombate | null;
+  /** Técnica que lo hace Gigante, los puntos que le quedan y su altura de antes (gigante.ts). */
+  gigante?: { por: string; puntos?: number; antes?: number | null };
   /** Escudo del Gigante [FUE+CCK]: para el daño antes que la Vida y se rellena cada turno. */
   escudo?: number;
   /** Normas 13.5: con quién tiene entablado el Taijutsu. */

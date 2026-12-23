@@ -1,3 +1,4 @@
+import { arrasa } from "./combate/gigante.js";
 import {
   accionesMaximas,
   dañoDe,
@@ -232,7 +233,7 @@ export interface MapaPanel {
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   /** salto y vuela: para calcular la ruta en la app con el mismo motor (ruta.ts). */
-  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
+  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; /** Gigante a pie: los árboles y las rocas no le frenan. */ arrasa?: boolean; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
 }
 
 /** Las trampas que ve el jugador: las de su bando y las descubiertas. */
@@ -355,7 +356,7 @@ export function panelCombate(c: Combate): PanelCombate {
       defensas,
       mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
-      efectos: [...(p.invocacion?.vuela ? ["Volando"] : []), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
+      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
       ...(fuera ? { fuera } : {}),
     };
   });
@@ -424,6 +425,7 @@ function mapaPanel(c: Combate): MapaPanel {
             ...(pj.pos.z ? { z: pj.pos.z } : {}),
             salto: saltoDe(pj),
             ...(enVuelo(pj) ? { vuela: true } : {}),
+            ...(arrasa(pj) ? { arrasa: true } : {}),
             porSegundo: metrosPorSegundo(pj),
             segundos: movimientosLibres(pj),
             ...(motivoControlado(pj) || motivoNoSeMueve(pj) || motivoHuracan(c, pj) || estaInconsciente(pj) ? { motivo: motivoControlado(pj) ?? motivoNoSeMueve(pj) ?? motivoHuracan(c, pj) ?? "Estás inconsciente." } : {}),

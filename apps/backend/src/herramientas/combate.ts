@@ -1193,7 +1193,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'cambiar_tamano',
       description:
-        'Un participante pasa a Gigante o Diminuto (normas 14) porque una técnica lo dice, o vuelve a su tamaño («normal») cuando termina. El motor aplica los números: Gigante, +5 a las estadísticas de cuerpo, +1 a todos los modificadores, Escudo [FUE+CCK] que para el daño y se rellena cada turno, y no esquiva ofensivas de no gigantes; Diminuto, +5 Sigilo y −5 al resto, +1 MDES y MINT, −1 MFUE y MCCK, daño al 50 %, Esquiva sin cooldown y no bloquea a no diminutos. Que un Gigante solo entable Taijutsu con otro Gigante lo aplicas tú.',
+        'Un participante pasa a Gigante o Diminuto (normas 14) porque una técnica lo dice, o vuelve a su tamaño («normal») cuando termina. El motor aplica los números: Gigante, +5 a las estadísticas de cuerpo, +1 a todos los modificadores, Escudo [FUE+CCK] que para el daño y se rellena cada turno, y no esquiva ofensivas de no gigantes; Diminuto, +5 Sigilo y −5 al resto, +1 MDES y MINT, −1 MFUE y MCCK, daño al 50 %, Esquiva sin cooldown y no bloquea a no diminutos. Chō Harite, Tate Eboshi, Sōtōrō, Raijinga y los jefes de invocación grandes ya lo ponen y lo quitan solos: con ellos no la uses.',
       input_schema: esquema({ participante: { type: 'string' }, tamano: { type: 'string', enum: ['gigante', 'diminuto', 'normal'] } }),
       strict: true,
     },
@@ -1202,6 +1202,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const d = (e ?? {}) as Record<string, unknown>;
       const p = participante(c, d.participante, 'participante');
       if (d.tamano !== 'gigante' && d.tamano !== 'diminuto' && d.tamano !== 'normal') throw new ErrorHerramienta('«tamano» debe ser gigante, diminuto o normal');
+      if (p.gigante) throw new ErrorHerramienta(`${p.nombre} es Gigante por una técnica que mantiene: vuelve a su tamaño al desactivarla (desactivar_tecnica).`);
       cambiarTamano(p, d.tamano === 'normal' ? null : d.tamano);
       await guardarCombate(ctx, c);
       return { estado: estadoCombate(c) };

@@ -129,6 +129,9 @@ export interface CosteCalculado {
   pasivas: PasivaAplicada[];
 }
 
+/** Especialidades «Sin coste indicado» que se lanzan: Kyōyū Kankaku con un Nara y un Akimichi (gigante.ts). */
+const SE_LANZAN_GRATIS = ["YAMA303E"];
+
 /**
  * Coste final de usar o mantener una técnica.
  * - `modo` «activar» cobra el coste de activación; «mantener», el de un turno.
@@ -141,6 +144,8 @@ export function costeConPasivas(
   modo: "activar" | "mantener",
   arboles: ArbolPasivas[],
   extra = 0,
+  /** Especialidad sin coste que sí se lanza (`SE_LANZAN_GRATIS`). */
+  gratisPropia = false,
 ): CosteCalculado | { motivo: string } {
   // «55 de Chakra por turno» sin más: lanzarla ya es pagar el primer turno.
   // También si cada variante dice el suyo («15 de Chakra por turno (Kami) · 25 de Chakra por turno (Kami 3)»).
@@ -151,7 +156,7 @@ export function costeConPasivas(
   // «Sin coste» en un jutsu de árbol (Ataque Arrojadizo, Uso De Herramientas, Resistencia Física,
   // Entablar Taijutsu…): se lanza gratis y solo se pagan sus mejoras. En las especialidades, el motor
   // sigue preguntando: muchas son pasivas o cobran de otra forma.
-  const gratis = modo === "activar" && /^sin coste/i.test(datos.coste.texto) && !/^(especialidad|pasiva)/i.test(datos.naturaleza);
+  const gratis = modo === "activar" && /^sin coste/i.test(datos.coste.texto) && (gratisPropia || !/^(especialidad|pasiva)/i.test(datos.naturaleza));
   if (base === null && extra <= 0 && !porUnidad && !gratis) {
     return {
       motivo:
@@ -576,7 +581,7 @@ export function usoDeTecnica(
     return { motivo: `Con esas mejoras el jutsu sería de nivel ${nivel}; a su nivel el máximo es ${tope} (normas 10).` };
   }
   const costeMejoras = modo === "activar" ? mejoras.reduce((s, m) => s + (leerCosteTecnica(m.coste).activacion ?? 0), 0) : 0;
-  const coste = costeConPasivas(tecnica.datos, modo, arboles, Math.max(0, extra) + costeMejoras);
+  const coste = costeConPasivas(tecnica.datos, modo, arboles, Math.max(0, extra) + costeMejoras, SE_LANZAN_GRATIS.includes(tecnica.tecnica?.id ?? ""));
   if ("motivo" in coste) return coste;
   const id = tecnica.tecnica?.id;
   // Tsume (INTO002R): su «+[X] de Daño» también es un bono (lecturas.ts).
