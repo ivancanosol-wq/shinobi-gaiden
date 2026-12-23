@@ -27,10 +27,10 @@ import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { conPendiente } from "./base.js";
 import { objetivoDe, perderVida, radioDeArea, type ResultadoAtaque } from "./ataque.js";
 import { dañoDe, resistenciaDe } from "./medidores.js";
-import { ALCANCE_CUERPO, dentroDe, distanciaEntre, distanciaPlana, empujar, miraA, noLlega, obstaculoEntre, rangoDe, posicionEntre, type ElementoMapa } from "./posiciones.js";
+import { ALCANCE_CUERPO, dentroDe, distanciaEntre, distanciaPlana, empujar, miraA, motivoNoSeMueve, noLlega, obstaculoEntre, rangoDe, posicionEntre, type ElementoMapa } from "./posiciones.js";
 import { buscarParticipante, dañoSi, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
-import { apoyoDe, enCupula, encimaDe, type Punto } from "./ruta.js";
+import { apoyoDe, aPlanta, asentar, enCupula, encimaDe, type Punto } from "./ruta.js";
 import { esEmbestida } from "./sapos-serpientes.js";
 import { formulaDe, rocosoDe } from "./tecnicas.js";
 
@@ -325,6 +325,50 @@ function moverColina(c: Combate, p: Participante, t: TecnicaLanzada, e: Elemento
   c.mapa!.elementos.push(e);
   subirA(c, e);
   return { resumen: `${e.nombre} se levanta en (${e.x}, ${e.y})${encima ? ` y ${p.nombre} queda encima, a ${enMetros(lado)} m de alto` : ""}.` };
+}
+
+/**
+ * Quien levanta la montaña elige dónde quedan los suyos que estén dentro de su Rango (Ivan,
+ * 23-12-2026): «Ren: detrás; Aiko: encima». Encima, detrás (el lado contrario al rival más cercano)
+ * o delante, cada uno en el sitio más próximo a donde estaba. No gasta acción ni movimientos.
+ * El Rango es el de la colina; en la montaña del Enkatsu Jiban, que no lo dice, los metros que mide de alto.
+ */
+export function colocarEnMontaña(c: Combate, p: Participante, quienes: string): { resumen: string } | { motivo: string } {
+  const e = p.ultima && suyoDeAhora(c, p, p.ultima);
+  if (!e || e.aspecto !== "montaña") return { motivo: `${p.nombre} no acaba de levantar ninguna montaña o colina en el mapa.` };
+  const rango = e.altura!;
+  const rival = c.participantes
+    .filter((q) => q.pos && !q.escapado && delBandoPJ(c, q) !== delBandoPJ(c, p))
+    .sort((a, b) => distanciaPlana(a.pos!, e) - distanciaPlana(b.pos!, e))[0];
+  const deLado = e.ancho! < e.largo!;
+  /** De qué lado de la montaña está un punto: 1 o −1. */
+  const lado = (x: Punto) => (deLado ? x.x - e.x : x.y - e.y) >= 0 ? 1 : -1;
+  const enemigo = rival ? lado(rival.pos!) : -lado(p.pos!);
+  const hechos: string[] = [];
+  const fallos: string[] = [];
+  for (const parte of quienes.split(";").map((x) => x.trim()).filter(Boolean)) {
+    const [nombre = "", sitio = ""] = parte.split(":").map((x) => x.trim());
+    const donde = normal(sitio);
+    const q = buscarParticipante(c, nombre);
+    if (!q?.pos || q.escapado) fallos.push(`«${nombre}» no está en el combate`);
+    else if (delBandoPJ(c, q) !== delBandoPJ(c, p)) fallos.push(`${q.nombre} no es de su bando`);
+    else if (!/^(encima|detras|delante)$/.test(donde)) fallos.push(`${q.nombre}: di «encima», «detrás» o «delante»`);
+    else if (aPlanta(q.pos, e) > rango + 0.05) fallos.push(`${q.nombre} está a ${enMetros(redondo(aPlanta(q.pos, e)))} m de la montaña: fuera de su Rango (${enMetros(rango)} m)`);
+    else if (q.entablado || motivoNoSeMueve(q)) fallos.push(motivoNoSeMueve(q) ?? `${q.nombre} está en un entablado: antes tiene que separarse`);
+    else {
+      // El sitio más cercano a donde estaba, sin salirse de la montaña.
+      const mx = Math.max(0, e.ancho! / 2 - 0.3);
+      const my = Math.max(0, e.largo! / 2 - 0.3);
+      const x = Math.max(-mx, Math.min(mx, q.pos.x - e.x));
+      const y = Math.max(-my, Math.min(my, q.pos.y - e.y));
+      const l = (donde === "delante" ? enemigo : -enemigo) * ((deLado ? e.ancho! : e.largo!) / 2 + 0.7);
+      const punto = donde === "encima" ? { x: e.x + x, y: e.y + y, z: rango } : deLado ? { x: e.x + l, y: e.y + y } : { x: e.x + x, y: e.y + l };
+      q.pos = asentar(c.mapa!.elementos, punto);
+      hechos.push(`${q.nombre}, ${sitio.toLowerCase()} (${q.pos.x}, ${q.pos.y}${q.pos.z ? `, a ${enMetros(q.pos.z)} m de alto` : ""})`);
+    }
+  }
+  const no = fallos.length ? `No se colocan: ${fallos.join("; ")}.` : "";
+  return hechos.length ? { resumen: `${e.nombre}: ${hechos.join("; ")}.${no ? ` ${no}` : ""}` } : { motivo: no || "Di a quién y dónde: «Ren: detrás; Aiko: encima»." };
 }
 
 /** El Ganchūrō deja su columna al final de su recorrido, delante de a quien ha golpeado o donde se acaba su Rango. */

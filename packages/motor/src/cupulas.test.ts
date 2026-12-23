@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buscarParticipante, columnasAlFinal, empezarCombate, fijarCentro, finDeTurno, prepararEscenario, registrarTecnica, resolverAtaque, type TecnicaLanzada } from "./combate.js";
+import { buscarParticipante, colocarEnMontaña, columnasAlFinal, empezarCombate, fijarCentro, finDeTurno, prepararEscenario, registrarTecnica, resolverAtaque, type TecnicaLanzada } from "./combate.js";
 import { empujar, enCueva, mover, obstaculoEntre, noLlega, posicionEntre } from "./combate/posiciones.js";
 import { enVuelo } from "./combate/vuelo.js";
 import { conCupulas, rutaEntre } from "./combate/ruta.js";
@@ -194,6 +194,31 @@ describe("Ganchūrō", () => {
 });
 
 describe("Montañas y colinas", () => {
+  it("quien la levanta elige dónde quedan los suyos, si están dentro de su Rango (Ivan, 23-12-2026)", () => {
+    const aiko = { ...ren, nombre: "Aiko", aliado: true };
+    const lejos = { ...ren, nombre: "Goro", aliado: true };
+    const c = empezarCombate(pj, [ren, aiko, lejos]);
+    prepararEscenario(c, { posiciones: [{ nombre: "Kaito", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 20 }, { nombre: "Aiko", x: 3, y: 6 }, { nombre: "Goro", x: 30, y: 0 }], elementos: [] });
+    const k = buscarParticipante(c, "Kaito")!;
+    const a = buscarParticipante(c, "Aiko")!;
+    expect(colocarEnMontaña(c, k, "Aiko: detrás")).toHaveProperty("motivo");
+    k.especialidades = ["DOTO202E"];
+    registrarTecnica(k, columna(), { combate: c, con: ["DOTO202E"] });
+    const colina = c.mapa!.elementos.find((e) => e.aspecto === "montaña")!;
+    // Detrás: el lado contrario al rival, enfrente de donde estaba.
+    expect(colocarEnMontaña(c, k, "Aiko: detrás")).toHaveProperty("resumen");
+    expect(a.pos!.x).toBe(3);
+    expect(a.pos!.y).toBeLessThan(colina.y - colina.largo! / 2);
+    expect(obstaculoEntre(c, buscarParticipante(c, "Ren")!.pos!, a.pos!)?.nombre).toBe("Colina de Kaito");
+    expect(colocarEnMontaña(c, k, "Aiko: delante")).toHaveProperty("resumen");
+    expect(a.pos!.y).toBeGreaterThan(colina.y + colina.largo! / 2);
+    expect(colocarEnMontaña(c, k, "Aiko: encima")).toHaveProperty("resumen");
+    expect(a.pos!.z).toBe(10);
+    // Ni a los rivales, ni a quien está lejos.
+    expect(colocarEnMontaña(c, k, "Ren: encima")).toEqual({ motivo: expect.stringMatching(/no es de su bando/) });
+    expect(colocarEnMontaña(c, k, "Goro: detrás")).toEqual({ motivo: expect.stringMatching(/fuera de su Rango/) });
+  });
+
   it("tapan a quien está detrás y no se cruzan por encima: se rodean (Ivan, 23-12-2026)", () => {
     const { c, k, r } = preparar(20);
     k.especialidades = ["DOTO202E"];

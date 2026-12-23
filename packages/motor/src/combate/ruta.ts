@@ -63,7 +63,7 @@ const esRect = (e: ElementoRuta) => e.ancho !== undefined || e.largo !== undefin
 const medios = (e: ElementoRuta) => ({ mx: (e.ancho ?? 1) / 2, my: (e.largo ?? 1) / 2 });
 
 /** Metros de un punto a la planta de un elemento: negativos si está dentro. */
-function aPlanta(p: Punto, e: ElementoRuta): number {
+export function aPlanta(p: Punto, e: ElementoRuta): number {
   if (!esRect(e)) return plana(p, e) - (e.radio ?? 0.5);
   const { mx, my } = medios(e);
   const dx = Math.abs(p.x - e.x) - mx;

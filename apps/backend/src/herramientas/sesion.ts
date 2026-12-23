@@ -27,6 +27,7 @@ import {
   motivoCooldown,
   motivoDesarmado,
   CENTRO_USUARIO,
+  colocarEnMontaña,
   fijarCentro,
   proyectilesFijos,
   puntoDelPlan,
@@ -1636,6 +1637,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
             enum: ['al_llegar', 'clavado'],
             description: 'Solo si arroja un arma con sello explosivo: «al_llegar» (por defecto), estalla en el primero que encuentra en su línea, en el obstáculo que la para o en el punto al que va, y alcanza a todos en su Radio; «clavado», el arma se queda clavada con el sello y se detona otro turno con la herramienta «herramienta».',
           },
+          en_montana: {
+            type: 'string',
+            description: 'Solo si levanta una montaña o colina (Tsuchi No Oka, Enkatsu Jiban): dónde quedan los de su bando que estén dentro de su Rango, «Ren: detrás; Aiko: encima» (encima, detrás o delante). Para el PJ, lo que haya dicho el jugador; a quien no nombre, se queda donde estaba. No gasta acción ni movimientos.',
+          },
           sobre: {
             type: 'string',
             description: 'Solo con Tsubun / Fuyashi (ICHI301E) en combate: quién lanzó el jutsu sin resolver que cambia la palabra (Tsubun, el de un rival, como reacción; Fuyashi, el propio o el de un aliado).',
@@ -1660,6 +1665,20 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           else {
             await guardarCombate(ctx, c);
             r = { ...base, area: f.resumen };
+          }
+        }
+      }
+      // Montaña o colina (Ivan, 23-12-2026): quien la levanta coloca a los suyos.
+      if (typeof d.en_montana === 'string' && d.en_montana.trim()) {
+        const c = combateDe(ctx);
+        const yo = c?.participantes.find((x) => x.nombre === quien(d));
+        const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
+        if (c && yo && !('error' in base)) {
+          const s = colocarEnMontaña(c, yo, d.en_montana);
+          if ('motivo' in s) r = { ...base, montaña: s.motivo };
+          else {
+            await guardarCombate(ctx, c);
+            r = { ...base, montaña: s.resumen };
           }
         }
       }
