@@ -203,7 +203,9 @@ export function aumentoDeMantenida(efectos: EfectoCalculado[]): Record<string, n
  * Percepción, que no es una estadística, la aplica Claude. Si algo no encaja, nada.
  */
 export function partesDeMejora(tipo: string, valor: number): [string, number][] {
-  const t = normal(tipo).trim().replace(/^de\s+/, "").replace(/^aumento de\s+/, "").replace(/ mientras permanece inmovil$/, "");
+  const t = normal(tipo).trim().replace(/^de\s+/, "").replace(/^aumento de\s+/, "").replace(/ mientras permanece inmovil$/, "")
+    // Fushichō No Hikō: volando, siempre (Ivan, 23-12-2026).
+    .replace(/ (en altura|a cualquier altura\b.*)$/, "");
   const dos = /^(.+?) e (\d+) de (.+)$/.exec(t);
   if (dos) {
     const [a, b] = [ESTADISTICA[dos[1]!], ESTADISTICA[dos[3]!]];

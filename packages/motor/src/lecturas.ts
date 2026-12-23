@@ -33,6 +33,13 @@ export function lecturaDe(id: string | undefined, efectos: EfectoCalculado[]): E
 }
 
 /**
+ * Fushichō No Hikō (INAV003R) y Alas doradas: «vuelo y +[X] de Velocidad y Destreza en altura» y
+ * «Las alas brillan doradas: +[Y] de Velocidad y Destreza a cualquier altura…» son un aumento al volar (vuelo.ts).
+ */
+export const aumentoAlVolar = (id: string | undefined, efecto: string): string =>
+  id === "INAV003R" ? efecto.replace(/^.*?\+(\[[^\[\]]+\] de Velocidad y Destreza (?:en|a cualquier) altura).*$/, "$1") : efecto;
+
+/**
  * Formas que la línea de Efecto no nombra pero el texto sí: sin ellas no se podrían elegir.
  * Koujin (DOKA103E): con Gomu devuelve el 50 % del Taijutsu (goma.ts); Kami, Moku y Sekkai solo huyen.
  */

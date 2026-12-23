@@ -9,7 +9,7 @@
  * usuario, 8-12-2026: «las técnicas pasivas, que vayan por motor»).
  */
 import { conAlcance } from "./alcances.js";
-import { lecturaDe } from "./lecturas.js";
+import { aumentoAlVolar, lecturaDe } from "./lecturas.js";
 import { modificador } from "./atributos.js";
 import { costePorUnidad } from "./unidades.js";
 
@@ -580,9 +580,9 @@ export function usoDeTecnica(
   if ("motivo" in coste) return coste;
   const id = tecnica.tecnica?.id;
   // Tsume (INTO002R): su «+[X] de Daño» también es un bono (lecturas.ts).
-  const base = id === "INTO002R" ? tecnica.efecto.replace(/^\+(?=\[)/, "") : tecnica.efecto;
+  const base = id === "INTO002R" ? tecnica.efecto.replace(/^\+(?=\[)/, "") : aumentoAlVolar(id, tecnica.efecto);
   // En una mejora, «+[X] de Daño» suma a la técnica.
-  const suman = mejoras.map((m) => efectosDe(m.efecto.trim().replace(/^\+(?=\[)/, ""), atr, nivel));
+  const suman = mejoras.map((m) => efectosDe(aumentoAlVolar(id, m.efecto).trim().replace(/^\+(?=\[)/, ""), atr, nivel));
   const deBase = efectosDe(base, atr, nivel);
   const sumados = sumarEfectos([deBase, ...suman].map((x) => lecturaDe(id, x)));
   // El Rango y el Radio que solo dice su texto (alcances.ts).

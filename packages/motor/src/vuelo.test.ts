@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { buscarParticipante, desactivarMantenida, empezarCombate, empujar, enVuelo, finDeTurno, metrosPorSegundo, mover, prepararEscenario, registrarTecnica, resolverAtaque, type TecnicaLanzada } from "./combate.js";
+import { buscarParticipante, desactivarMantenida, empezarCombate, empujar, enVuelo, finDeTurno, metrosPorSegundo, mover, posicionEntre, prepararEscenario, registrarTecnica, resolverAtaque, ventajaPorPosicion, type TecnicaLanzada } from "./combate.js";
+import { calcularFormula, usoDeTecnica } from "./pasivas.js";
 import { panelCombate } from "./turnos.js";
 
 // «Todo lo que vuele pasa por encima de obstáculos y cables» (Ivan, 23-12-2026).
@@ -48,6 +49,40 @@ describe("Volando", () => {
     registrarTecnica(aki, tec("KUJA102E"), { porTurno: 35, combate: c });
     expect(empujar(c, ren, aki, 8)!.daño).toBeGreaterThan(0);
     expect(aki.pos!.y).toBeLessThan(5);
+  });
+
+  it("ventaja de Velocidad al volar, a cualquier altura (Ivan, 23-12-2026)", () => {
+    const { c, aki, ren } = combate();
+    const golpe = tec("TAIJ001R", [[5, "de Daño"]], { naturaleza: "Taijutsu" });
+    const pos = posicionEntre(c, aki, ren);
+    expect(ventajaPorPosicion(aki, golpe, pos)).toBeNull();
+    registrarTecnica(aki, tec("KAMI003R", [[4, "de Velocidad en Vuelo"]]), { combate: c, porTurno: 20 });
+    expect(ventajaPorPosicion(aki, golpe, pos)).toMatch(/KAMI003R/);
+    desactivarMantenida(aki, "KAMI003R");
+    expect(ventajaPorPosicion(aki, golpe, pos)).toBeNull();
+    expect(ventajaPorPosicion(aki, tec("KAMI303E"), pos)).toMatch(/KAMI303E/);
+  });
+
+  it("Fushichō No Hikō: +[MDESx1] de Velocidad y Destreza al volar; Alas doradas lo sustituye", () => {
+    const { c, aki } = combate();
+    const v = aki.cuerpoActual.velocidad;
+    const atr = { FUE: 10, DES: 20, CCK: 40, INT: 20 };
+    const uso = (mejoras: { nombre: string; efecto: string }[]) => {
+      const u = usoDeTecnica(
+        { datos: { naturaleza: "Yang", nivel: "Nivel 2", coste: { texto: "", activacion: 35, porTurno: 20 } } as never, efecto: "vuelo y +[MDESx1] de Velocidad y Destreza en altura", tecnica: { id: "INAV003R" } },
+        mejoras.map((m, indice) => ({ indice, nivel: "1", coste: "10 de Chakra", ...m })),
+        "activar",
+        atr,
+      );
+      if ("motivo" in u) throw new Error(u.motivo);
+      return u.efectos;
+    };
+    const x1 = calcularFormula("MDESx1", atr)!;
+    registrarTecnica(aki, tec("INAV003R", [], { efectos: uso([]) }), { combate: c, porTurno: 20 });
+    expect(aki.cuerpoActual.velocidad).toBe(v + x1);
+    const doradas = { nombre: "Alas doradas", efecto: "Las alas brillan doradas: +[MDESx2] de Velocidad y Destreza a cualquier altura, y mejor puntería en jutsus" };
+    registrarTecnica(aki, tec("INAV003R", [], { efectos: uso([doradas]) }), { combate: c, porTurno: 20 });
+    expect(aki.cuerpoActual.velocidad).toBe(v + calcularFormula("MDESx2", atr)!);
   });
 
   it("Suketo vuela; los insectos de los Aburame pasan por encima del muro", () => {

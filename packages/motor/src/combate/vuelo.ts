@@ -59,6 +59,8 @@ export function quitarVolando(p: Participante, origen: string): void {
 /** Al lanzar una técnica de vuelo: «Volando» a quien la usa y a quienes lleve (`aliados`). */
 export function echarAVolar(p: Participante, t: TecnicaLanzada, mantenida: boolean, aliados?: Participante[]): string[] {
   const r = DE_VUELO[t.id];
+  // Alas doradas: su aumento sustituye al normal del Fushichō.
+  if (t.efectos.some((e) => /a cualquier altura/.test(normal(e.tipo)))) t.efectos = t.efectos.filter((e) => !/ en altura$/.test(normal(e.tipo).trim()));
   const vale = r ? (!r.variante || r.variante.test(normal(t.variante ?? ""))) && (!r.nombre || r.nombre.test(normal(t.nombre))) && (r.nivel === undefined || r.nivel === t.nivel) : t.efectos.some((e) => velocidadEnVuelo(e) !== null);
   if (!vale || (!mantenida && !r?.turnos)) return [];
   const caben = t.id === "INAV003R" && !t.pasajero ? 0 : (r?.pasajeros ?? 0);
@@ -68,6 +70,17 @@ export function echarAVolar(p: Participante, t: TecnicaLanzada, mantenida: boole
   const valor = t.id === PLATAFORMA ? Math.max(1, atributosEnCombate(p).CCK - 10 * van.length) : 0;
   for (const q of van) ponerVolando(q, { origen: t.id, tecnica: t.nombre, valor, ...(mantenida ? { dueño: p.nombre } : { turnos: r!.turnos! }) });
   return van.length ? [`${van.map((q) => q.nombre).join(" y ")}: Volando${mantenida ? " mientras se mantenga" : r!.turnos === 1 ? " este turno" : ` ${r!.turnos} turnos`} (pasa por encima de obstáculos, hilos y trampas)`] : [];
+}
+
+/** Vuelan «con ventaja de Velocidad», a cualquier altura (Ivan, 23-12-2026): alas Kamizuru y Musoku Ryu. */
+const CON_VENTAJA = ["KAMI003R", "TOKA303E"];
+/** La abeja gigante de Suzumebachi, que «se mueve con ventaja de Velocidad». */
+const KYODAIBACHI = "KAMI303E";
+
+/** Qué vuelo le da ventaja de Velocidad en ese ataque, o null. */
+export function ventajaVolando(p: Participante, t: Pick<TecnicaLanzada, "id" | "nombre">): string | null {
+  if (t.id === KYODAIBACHI) return t.nombre;
+  return p.efectos.find((e) => e.nombre === VOLANDO && CON_VENTAJA.includes(e.origen ?? ""))?.tecnica ?? null;
 }
 
 /** Jutsus hechos de criaturas que vuelan: abejas, insectos de los Aburame (Ivan, 23-12-2026), aves, murciélagos, bichos y serpientes de chakra. */

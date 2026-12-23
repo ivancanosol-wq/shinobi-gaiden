@@ -963,6 +963,7 @@ Decisiones de Ivan del 19 de diciembre. Lo lleva el motor (`packages/motor/src/c
   - Los murciélagos y las aves invocados vuelan siempre, y el grande lleva a su invocador.
   - Los jutsus hechos de criaturas que vuelan (abejas de los Kamizuru, insectos de los Aburame, bichos de los Amagiri, aves y murciélagos de tinta o invocados, Hebikimo) pasan también por encima de los obstáculos. Los proyectiles corrientes, no: se paran en lo que haya en medio.
   - Su Velocidad en Vuelo solo cuenta entonces, las técnicas «Solo en vuelo» lo piden y los Ryotenbin en el aire tienen ventaja de Velocidad.
+  - **Ventajas al volar** (Ivan, 23-12-2026): se tienen siempre que se vuela, sin medir la altura. Ventaja de Velocidad con las alas de los Kamizuru y Musoku Ryu, y en los ataques de la Kyodaibachi; Fushichō No Hikō da su aumento de Velocidad y Destreza, que Alas doradas sustituye por el suyo.
 
 ### 13.12 Trampas y emboscadas
 

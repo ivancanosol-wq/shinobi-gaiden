@@ -54,7 +54,7 @@ import { movimientosLibres } from "./plan.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { motivoHuracan } from "./clima.js";
-import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, VOLANDO } from "./vuelo.js";
+import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
 import type { Aleatorio } from "../dados.js";
@@ -707,6 +707,8 @@ export function ventajaPorPosicion(atq: Participante, t: TecnicaLanzada, pos: Po
   if (t.id === "YOTS202E") return "Erubō: carga lateral";
   if (t.id === "TAJU201E" && pos.distancia !== undefined && pos.distancia < 2) return "Kurēn Rendan a menos de 2 m";
   if (atq.flota && enVuelo(atq)) return "Ryotenbin en el aire";
+  const alas = ventajaVolando(atq, t);
+  if (alas) return `${alas}: volando`;
   return null;
 }
 
