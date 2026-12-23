@@ -39,7 +39,7 @@ Esta sección es la guía de trabajo de Claude cuando narra (Sesión y Misión d
 - `<npcs>`: los NPC guardados, con quién es cada uno y su Vínculo. Su ficha completa se pide con `consultar_npc` (1.4).
 - `<diario>` (la memoria de las misiones anteriores, sección 19) y `<historia>` (lo anotado en la misión en curso).
 - Primero, cómo narrar (1.10 y 1.11); después, el resto de esta sección, las secciones 3 y 13.2, el índice de estas normas y la guía del momento (al empezar una escena, también la sección 4). Los orígenes del PJ están en `<origenes>`; la tabla completa (5.4) y cualquier otra sección se leen con `leer_norma`; técnicas, clanes, lore y personajes, con `leer_documento` y `leer_tecnica`.
-- Los últimos 20 mensajes de la sesión; lo anterior de la misión está en `<historia>`, así que lo importante de cada escena se anota (1.5).
+- Todos los mensajes de la misión en curso, desde que terminó la anterior. Los de misiones ya terminadas no llegan: de ellas queda lo que diga el `<diario>` y los hechos de cada NPC, así que lo importante de cada escena se anota (1.5).
 
 ### 1.3 Cómo mediar con las normas
 
@@ -1447,6 +1447,8 @@ Decisión del 15 de diciembre (motor): lo que vale «(con X)» solo cuenta si el
 Decisión del 15 de diciembre (motor): contraataques (14, patrón 13): «Daño (Contraataque)», «al Contraatacar», «al Atacante Cuerpo a Cuerpo» y «por Veneno al Agresor» los devuelve el motor al que golpea cuerpo a cuerpo y alcanza (`contraataque` en `resolver_ataque`); el del jutsu base de los Origami vale todo el combate aunque no lo lance.
 Decisión del 15 de diciembre (motor): bonos de Daño a otras técnicas (14, patrón 12): «Daño Katon», «al Doton», «Fuuton», «del Clan», «en todos los Jutsus», «Adicional por Ataque», «de Aliados», «en las próximas 3 Ofensivas», «Cuerpo a Cuerpo» y «Katon del Campo» los suma el motor a las técnicas que hacen daño (`aliados` en `usar_tecnica` y `tecnica_npc`); los de las pasivas de la ficha, todo el combate; «Daño Adicional Recibido» deja una marca de 3 turnos. Duraciones leídas del texto (Ivan, 15-12-2026): Kaiki 6 turnos, la jalea real 3; el «Daño al Doton» de los Kazan cuenta desde que lanzan Kaisekifū hasta el final del combate.
 Decisión del 14 de diciembre (motor): las invocaciones entran en el combate como un luchador más del bando de su invocador (`tecnicas-invocaciones.md`, reglas generales): las normales con la tabla de su familia y los atributos del invocador, los jefes con su ficha; sus técnicas y su mantenimiento se pagan con las acciones y el Chakra del invocador. Las mejoras de la rama 1 que suman a la invocación se pagan al invocarla, con su coste; las de desbloqueo de tamaño, no.
+
+Decisión del 23 de diciembre (memoria del narrador, de Ivan): el narrador lee todos los mensajes de la misión en curso, además del diario y la historia; los de misiones terminadas no le llegan (1.2). Sustituye a los últimos 20 mensajes del 13 de diciembre.
 
 Decisión del 13 de diciembre: el narrador recibe primero cómo narrar (1.10 y 1.11); la sección 4 solo al empezar una escena, la tabla de orígenes (5.4) con `leer_norma` y los últimos 20 mensajes en vez de 40 (1.2).
 

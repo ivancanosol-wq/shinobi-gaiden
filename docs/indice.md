@@ -249,6 +249,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 14 de diciembre (motor):** las invocaciones van por el motor en combate (`tecnicas-invocaciones.md`, reglas generales; guía de combate de las normas): las normales con la tabla de su familia y los atributos del invocador, los jefes con su ficha; las técnicas de las normales gastan las acciones y el Chakra del invocador y las de los jefes, los suyos (Ivan, 21-12-2026). Las mejoras de la rama 1 que suman a la invocación se pagan al invocarla; las de desbloqueo de tamaño, no.
 
+**Decisión del 23 de diciembre (memoria del narrador):** lee todos los mensajes de la misión en curso, el diario y la historia; los mensajes de misiones terminadas no le llegan (normas 1.2). Sustituye a los últimos 20 mensajes.
+
 **Decisión del 13 de diciembre (prompt del narrador):** primero cómo narrar (normas 1.10 y 1.11); la sección 4 solo al empezar una escena; la tabla de orígenes (5.4) con `leer_norma`; los últimos 20 mensajes en vez de 40 (normas 1.2).
 
 **Decisión del 13 de diciembre (narrador):** el ritmo lo marca el jugador (normas 1.11 y `normas-jugador.md` 1): cada respuesta se para en el primer momento en que el PJ puede reaccionar, conversaciones intercambio a intercambio, el tiempo no avanza solo, nunca se narra ni se decide por el PJ, largo según el momento y una sola narración por respuesta.
