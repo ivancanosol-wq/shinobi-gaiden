@@ -22,6 +22,7 @@ import { dentroDe, distanciaEntre, rangoDe, salioAntes, type ElementoMapa } from
 import { esHilo, esSello, partesDeArma, quedanEnExplosion } from "./herramientas.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
 import { alturaDe, enCupula, type Punto } from "./ruta.js";
+import { describirAgua, porElAgua } from "./electricidad.js";
 import { rompible } from "./terreno.js";
 import { obstaculoPara, vuelaSola } from "./vuelo.js";
 
@@ -311,19 +312,26 @@ export function cruzar(c: Combate, p: Participante, ruta: Punto[]): string[] {
  * Va a un sitio donde ahora no hay nadie (Ivan, 22-12-2026): lo cubre. No se da por fallado ni
  * hace esperar a los demás ataques; es un ataque contra quien esquive hacia ahí o lo cruce.
  */
-export const cubre = (c: Combate, x: Pendiente): boolean => (x.alcanza ? !quedanEnExplosion(c, x).length : false) || !!x.tecnica.tiro && !x.resueltoContra.length && !x.cruzan?.length && !enSuCamino(c, x).length;
+export const cubre = (c: Combate, x: Pendiente): boolean => (x.alcanza ? !quedanEnExplosion(c, x).length : false) || !!x.tecnica.tiro && !x.resueltoContra.length && !x.cruzan?.length && !enSuCamino(c, x).length && !porElAgua(c, x).length;
 
 /** Contra quién falta resolverlo todavía, aunque ya se haya resuelto contra otro. */
 export function faltanEnCamino(c: Combate, x: Pendiente): string[] {
   const cruzan = (x.cruzan ?? []).filter((n) => !x.resueltoContra.includes(n) && !x.tecnica.parado);
   if (x.alcanza) return quedanEnExplosion(c, x);
-  return [...new Set([...(x.resueltoContra.length ? enSuCamino(c, x).map((p) => p.nombre) : []), ...cruzan])];
+  // Raiton: después, quienes están en el agua que ha tocado (electricidad.ts).
+  const camino = x.resueltoContra.length || x.tecnica.tiro ? enSuCamino(c, x) : [];
+  const agua = x.resueltoContra.length || (x.tecnica.tiro && !camino.length) ? porElAgua(c, x).map((p) => p.nombre) : [];
+  return [...new Set([...(x.resueltoContra.length ? camino.map((p) => p.nombre) : []), ...cruzan, ...agua])];
 }
 
 const CUBRE = "ahora no hay nadie: cubre ese sitio y es un ataque contra quien esquive hacia ahí o lo cruce";
 
 /** Para el narrador: hacia dónde va y a quién pilla. */
 export function describirTrayectoria(c: Combate, x: Pendiente): string {
+  const agua = describirAgua(c, x);
+  return porDonde(c, x) + (agua ? ` (${agua.replace(/\.$/, "")})` : "");
+}
+function porDonde(c: Combate, x: Pendiente): string {
   const tiro = x.tecnica.tiro;
   if (x.alcanza) return ` en (${x.tecnica.centro!.x}, ${x.tecnica.centro!.y}): pilla a ${quedanEnExplosion(c, x).join(" y a ") || "nadie más"}`;
   if (!tiro) return x.cruzan?.length ? ` (lo atraviesan ${x.cruzan.join(", ")})` : "";

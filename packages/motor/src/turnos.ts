@@ -50,6 +50,7 @@ import {
   faltanEnCamino,
   finDeTrayectorias,
   columnasAlFinal,
+  aguaElectrica,
   ataquesContraPJ,
   esquivaEnElSitio,
   movimientosMaximos,
@@ -423,6 +424,12 @@ const esDeRival = (c: Combate, nombre: string): boolean => {
   return !!p && !delBandoPJ(c, p);
 };
 /** El terreno que arde (Enryūka, Gōryūka). */
+/** El agua electrificada por un Raiton este turno (electricidad.ts): encima del agua, con su forma. */
+const enCorriente = (c: Combate): MapaPanel["elementos"] =>
+  (c.pendientes ?? [])
+    .filter((x) => !x.oculto || x.resueltoContra.length)
+    .flatMap((x) => (aguaElectrica(c, x)?.aguas ?? []).map(({ x: ex, y, radio, ancho, largo }) => ({ nombre: `Agua electrificada (${x.tecnica.nombre})`, tipo: "suelo" as const, x: ex, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), aspecto: "rayo" as const, rival: esDeRival(c, x.atacante) })));
+
 const enLlamas = (c: Combate): MapaPanel["elementos"] =>
   (c.zonas ?? []).flatMap((z) => (z.sitios ?? []).map((s) => ({ nombre: `Llamas de ${z.tecnica}`, tipo: "suelo" as const, ...s, aspecto: "fuego" as const, rival: esDeRival(c, z.de) })));
 
@@ -430,7 +437,7 @@ function mapaPanel(c: Combate): MapaPanel {
   const m = c.mapa!;
   const pj = c.participantes.find((p) => p.esPJ);
   return {
-    elementos: [...m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura, aspecto, jutsu }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}), ...(aspecto ? { aspecto } : {}), ...(tipo === "cupula" && jutsu?.de === pj?.nombre ? { tuya: true as const } : {}), ...(jutsu ? { rival: esDeRival(c, jutsu.de), ...(jutsu.resistencia !== undefined ? { resistencia: jutsu.resistencia } : {}) } : {}) })), ...enLlamas(c)],
+    elementos: [...m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura, aspecto, jutsu }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}), ...(aspecto ? { aspecto } : {}), ...(tipo === "cupula" && jutsu?.de === pj?.nombre ? { tuya: true as const } : {}), ...(jutsu ? { rival: esDeRival(c, jutsu.de), ...(jutsu.resistencia !== undefined ? { resistencia: jutsu.resistencia } : {}) } : {}) })), ...enLlamas(c), ...enCorriente(c)],
     ...(m.sol ? { sol: m.sol } : {}),
     ...(m.lugar ? { lugar: m.lugar } : {}),
     // La sombra de un hilo rival solo sale si ya lo ha visto: si no, el mapa lo delataría.

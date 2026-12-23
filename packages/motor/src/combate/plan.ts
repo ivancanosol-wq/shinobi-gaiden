@@ -25,6 +25,7 @@ import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type 
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { motivoCooldown } from "./tecnicas.js";
 import { enLinea, enTrayectoria } from "./trayectoria.js";
+import { porElAgua } from "./electricidad.js";
 import { quedanEnExplosion } from "./herramientas.js";
 import { asentar, encimaDe, type Punto } from "./ruta.js";
 
@@ -116,6 +117,7 @@ export const ataquesContraPJ = (c: Combate): Pendiente[] =>
     const pj = c.participantes.find((y) => y.esPJ);
     if (x.oculto || !a || a === pj) return false;
     if (x.alcanza) return !!pj && quedanEnExplosion(c, x).includes(pj.nombre);
+    if (pj && porElAgua(c, x).includes(pj)) return true;
     // De un cono pueden llegarle varios, uno tras otro.
     if (pj && x.tecnica.tiro?.cono) return enTrayectoria(c, x, pj);
     if (pj && x.cruzan?.includes(pj.nombre)) return !x.resueltoContra.includes(pj.nombre);
@@ -145,7 +147,7 @@ function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): string | 
 
 /** Un NPC que esquiva dice hacia dónde (Ivan, 22-12-2026), con lo mismo que se le pide al jugador: así sirve cubrir un sitio. */
 export function motivoEsquivaHacia(c: Combate, p: Participante, x: Pendiente | undefined, hacia: Punto | undefined): string | null {
-  if (!p.pos || !x || x.defendidoPor?.includes(p.nombre) || (x.tecnica.tiro && !enTrayectoria(c, x, p))) return null;
+  if (!p.pos || !x || x.defendidoPor?.includes(p.nombre) || (x.tecnica.tiro && !enTrayectoria(c, x, p) && !porElAgua(c, x).includes(p))) return null;
   if (!hacia) return esquivaEnElSitio(p, x.tecnica) ? null : `Di en «hacia» a qué punto «x, y» esquiva ${p.nombre}: está en (${p.pos.x}, ${p.pos.y}) y se aparta entre 1 y ${Math.round(metrosPorSegundo(p) * 10) / 10} m.`;
   const h = sitio(c, hacia);
   if (segundosHasta(c, p, p.pos, h) > 1) return `Al esquivar ${x.tecnica.nombre}, ${p.nombre} se mueve un segundo: ${Math.round(metrosPorSegundo(p) * 10) / 10} m como mucho.`;
@@ -282,7 +284,7 @@ export function describirPlan(c: Combate): string[] {
   const plan = c.planPJ;
   if (!plan) return [];
   const lineas = plan.reacciones.flatMap((r) => {
-    const x = (c.pendientes ?? []).find((y) => y.id === r.ataque && !y.resueltoContra.length);
+    const x = (c.pendientes ?? []).find((y) => y.id === r.ataque && !y.resueltoContra.some((n) => buscarParticipante(c, n)?.esPJ));
     if (!x) return [];
     const que = r.defensa === "ninguna" ? "no se defiende" : r.defensa === "tecnica" ? `se defiende con ${como(r.lanza!)}` : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
     return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: ${que}.`];

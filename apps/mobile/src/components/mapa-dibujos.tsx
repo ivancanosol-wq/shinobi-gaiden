@@ -42,7 +42,6 @@ const caja = (x: number, y: number, w: number, h: number) => `M${n(x)} ${n(y)}h$
 const onda = (x: number, y: number, s: number) => `M${n(x - s)} ${n(y)}q${n(s / 2)} ${n(-s / 2)} ${n(s)} 0t${n(s)} 0`;
 const mata = (x: number, y: number, s: number) => `M${n(x - s * 0.5)} ${n(y - s * 0.7)}L${n(x)} ${n(y)}L${n(x)} ${n(y - s)}M${n(x)} ${n(y)}L${n(x + s * 0.5)} ${n(y - s * 0.7)}`;
 const llama = (x: number, y: number, s: number) => `M${n(x)} ${n(y - s)}q${n(s * 0.75)} ${n(s * 0.8)} ${n(s * 0.35)} ${n(s * 1.4)}q${n(-s * 0.35)} ${n(s * 0.35)} ${n(-s * 0.7)} 0q${n(-s * 0.4)} ${n(-s * 0.6)} ${n(s * 0.35)} ${n(-s * 1.4)}z`;
-const rayo = (x: number, y: number, s: number) => `M${n(x - s * 0.3)} ${n(y - s)}L${n(x + s * 0.2)} ${n(y - s * 0.2)}L${n(x - s * 0.2)} ${n(y + s * 0.1)}L${n(x + s * 0.3)} ${n(y + s)}`;
 const rombo = (x: number, y: number, s: number) => `M${n(x)} ${n(y - s)}L${n(x + s * 0.5)} ${n(y)}L${n(x)} ${n(y + s)}L${n(x - s * 0.5)} ${n(y)}z`;
 
 /** Contorno redondo con lóbulos: copas, rocas y charcos. `picos`: de recta en recta. */
@@ -403,6 +402,90 @@ function esparcir(e: Elemento, cuantos: number): [number, number, number][] {
   });
 }
 
+// ---- Rayos ----
+
+/** Un rayo quebrado de un punto a otro, con ramas: se parte por la mitad una y otra vez, cada vez menos torcido. */
+function descarga(x1: number, y1: number, x2: number, y2: number, a: () => number, dentro: (x: number, y: number) => [number, number], ramas = 2): string {
+  let p: [number, number][] = [[x1, y1], [x2, y2]];
+  for (let desvio = Math.hypot(x2 - x1, y2 - y1) * 0.17, v = 0; v < 4; v++, desvio *= 0.56) {
+    p = p.flatMap((q, i) => {
+      const s = p[i + 1];
+      if (!s) return [q];
+      const l = Math.hypot(s[0] - q[0], s[1] - q[1]) || 1;
+      const m = (a() - 0.5) * 2 * desvio;
+      const t = 0.4 + a() * 0.2;
+      return [q, dentro(q[0] + (s[0] - q[0]) * t - ((s[1] - q[1]) / l) * m, q[1] + (s[1] - q[1]) * t + ((s[0] - q[0]) / l) * m)];
+    });
+  }
+  const giro = Math.atan2(y2 - y1, x2 - x1);
+  const largo = Math.hypot(x2 - x1, y2 - y1);
+  const salen = Array.from({ length: ramas }, (_, i) => {
+    const [px, py] = p[Math.floor(p.length * (0.2 + 0.55 * a()))]!;
+    const t = giro + (i % 2 ? 1 : -1) * (0.45 + a() * 0.6);
+    const l = largo * (0.2 + a() * 0.2);
+    return descarga(px, py, ...dentro(px + l * Math.cos(t), py + l * Math.sin(t)), a, dentro, 0);
+  });
+  return `M${p.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}${salen.join('')}`;
+}
+
+/** Las descargas que corren por una superficie electrificada: `tanda` cambia el dibujo. */
+function descargasDe(e: Elemento, g: number, tanda: number): string {
+  const { x, y, w, h, cx, cy, r } = medidas(e);
+  const a = azar(cx, cy, w, tanda * 31 + 5);
+  const dentro = (px: number, py: number): [number, number] => {
+    if (esRect(e)) return [Math.max(x + g * 2, Math.min(x + w - g * 2, px)), Math.max(y + g * 2, Math.min(y + h - g * 2, py))];
+    const d = Math.hypot(px - cx, py - cy);
+    const k = d > r * 0.95 ? (r * 0.95) / d : 1;
+    return [cx + (px - cx) * k, cy + (py - cy) * k];
+  };
+  const largo = Math.min(g * 130, Math.max(w, h) * 0.75);
+  const cuantas = Math.round(Math.min(7, Math.max(2, (w * h) / (largo * largo) + 1)));
+  return Array.from({ length: cuantas }, (_, i) => {
+    // Repartidas a lo largo, para que no salgan todas juntas.
+    const t = (i + 0.2 + a() * 0.6) / cuantas;
+    const [px, py] = esRect(e) ? (w >= h ? [x + w * t, y + h * (0.2 + a() * 0.6)] : [x + w * (0.2 + a() * 0.6), y + h * t]) : [cx + r * 0.45 * Math.cos(2 * Math.PI * (t + tanda * 0.13)), cy + r * 0.45 * Math.sin(2 * Math.PI * (t + tanda * 0.13))];
+    const giro = (esRect(e) && h > w * 1.5 ? Math.PI / 2 : 0) + (a() - 0.5) * (esRect(e) && Math.max(w, h) > Math.min(w, h) * 1.5 ? 1 : 2 * Math.PI);
+    const l = (largo * (0.7 + a() * 0.5)) / 2;
+    return descarga(...dentro(px - l * Math.cos(giro), py - l * Math.sin(giro)), ...dentro(px + l * Math.cos(giro), py + l * Math.sin(giro)), a, dentro, 2 + Math.round(a()));
+  }).join('');
+}
+
+/** Un rayo se ve con su resplandor: tres trazos, del más ancho y tenue al más fino y blanco. */
+function Resplandor({ d, g, color, nucleo }: { d: string; g: number; color: string; nucleo: string }) {
+  const trazo = { d, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  return (
+    <>
+      <Path {...trazo} stroke={color} strokeWidth={g * 7} strokeOpacity={0.2} />
+      <Path {...trazo} stroke={color} strokeWidth={g * 3.2} strokeOpacity={0.6} />
+      <Path {...trazo} stroke={nucleo} strokeWidth={g * 1.2} />
+    </>
+  );
+}
+
+/** Una tanda de rayos de todo lo electrificado (mapa-efectos.tsx las enciende por turnos). */
+export const TandaDeRayos = memo(function TandaDeRayos({ elementos, g, tanda }: { elementos: Elemento[]; g: number; tanda: number }) {
+  return (
+    <G>
+      {elementos.filter((e) => movimientoDe(e) === 'rayos').map((e, i) => (
+        <Resplandor key={i} d={descargasDe(e, g, tanda)} g={g} color={estiloTerreno(e).borde ?? DIBUJO.brillo} nucleo={estiloTerreno(e).detalle ?? DIBUJO.brillo} />
+      ))}
+    </G>
+  );
+});
+
+/** La luz que late sobre lo electrificado. */
+export const LuzDeRayos = memo(function LuzDeRayos({ elementos }: { elementos: Elemento[] }) {
+  return (
+    <G>
+      {elementos.filter((e) => movimientoDe(e) === 'rayos').map((e, i) => {
+        const { x, y, w, h, cx, cy, r } = medidas(e);
+        const luz = { fill: estiloTerreno(e).borde, fillOpacity: 0.28 };
+        return esRect(e) ? <Rect key={i} x={x} y={y} width={w} height={h} rx={Math.min(0.3, r * 0.3)} {...luz} /> : <Circle key={i} cx={cx} cy={cy} r={r} {...luz} />;
+      })}
+    </G>
+  );
+});
+
 // ---- Lo que ponen los jutsus ----
 
 /** El detalle que llevan encima, según de qué está hecho. */
@@ -416,7 +499,7 @@ function detalleDeJutsu(e: Elemento, g: number): { d: string; relleno?: boolean 
     case 'fuego':
       return { d: con(cuantos, (px, py, t) => llama(px, py, s * (0.6 + t * 0.6))), relleno: true };
     case 'rayo':
-      return { d: con(Math.min(14, cuantos), (px, py, t) => rayo(px, py, s * (0.8 + t * 0.6))) };
+      return { d: descargasDe(e, g, 0) };
     case 'flores':
       return { d: con(cuantos, (px, py, t) => estrella(px, py, s * (0.35 + t * 0.25), 5, 0.5, t * 6)), relleno: true };
     case 'hielo':
@@ -517,9 +600,9 @@ function Jutsu({ e, g }: Trozo) {
 
 // ---- Lo que se mueve ----
 
-/** Las olas y lo ondulado van y vienen; el fuego y los rayos parpadean; el humo deriva. */
-export type Movimiento = 'olas' | 'llamas' | 'humo';
-const MOVIMIENTOS: Partial<Record<AspectoMapa, Movimiento>> = { agua: 'olas', viento: 'olas', fuego: 'llamas', rayo: 'llamas', humo: 'humo', niebla: 'humo' };
+/** Las olas y lo ondulado van y vienen; el fuego parpadea; el humo deriva; los rayos saltan de un sitio a otro. */
+export type Movimiento = 'olas' | 'llamas' | 'humo' | 'rayos';
+const MOVIMIENTOS: Partial<Record<AspectoMapa, Movimiento>> = { agua: 'olas', viento: 'olas', fuego: 'llamas', rayo: 'rayos', humo: 'humo', niebla: 'humo' };
 /** Los muros y las cúpulas llevan su detalle quieto: van por encima de esta capa. */
 export const movimientoDe = (e: Pick<Elemento, 'tipo' | 'aspecto'>): Movimiento | null =>
   e.tipo === 'obstaculo' || e.tipo === 'cupula' ? null : e.aspecto ? (MOVIMIENTOS[e.aspecto] ?? null) : e.tipo === 'agua' ? 'olas' : null;
