@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, G, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import type { Aldea } from '@/api/tipos';
 import type { Paleta, IdTema } from '@/theme';
@@ -41,21 +41,34 @@ function Hoja({ x, y, r, e, color, o }: { x: number; y: number; r: number; e: nu
   );
 }
 
+/** Amanecer: cielo azul que se vuelve naranja tras las montañas. */
 function Comun({ p }: { p: Paleta }) {
   return (
     <>
-      <Circle cx={300} cy={170} r={70} fill={p.sello} opacity={0.1} />
-      <Path
-        d="M0 640 L60 560 L95 590 L160 500 L215 575 L260 540 L320 610 L360 570 L400 600 L400 800 L0 800 Z"
-        fill={p.decor}
-        opacity={0.07}
-      />
-      <Path
-        d="M0 700 C40 660 70 690 110 650 C150 610 190 680 240 660 C290 640 330 690 400 660 L400 800 L0 800 Z"
-        fill={p.decor}
-        opacity={0.11}
-      />
-      <Path d="M250 230 l10 -6 l10 6 M285 250 l8 -5 l8 5" stroke={p.decor} strokeWidth={2} fill="none" opacity={0.3} />
+      <Defs>
+        <LinearGradient id="cielo-comun" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={p.decor} stopOpacity={0.3} />
+          <Stop offset="0.4" stopColor={p.decor} stopOpacity={0.04} />
+          <Stop offset="0.78" stopColor={p.decorSuave} stopOpacity={0.38} />
+          <Stop offset="1" stopColor={p.decorSuave} stopOpacity={0.1} />
+        </LinearGradient>
+      </Defs>
+      <Rect width={400} height={800} fill="url(#cielo-comun)" />
+      <G transform="translate(0 55)">
+        <Circle cx={292} cy={545} r={92} fill={p.decorSuave} opacity={0.22} />
+        <Circle cx={292} cy={545} r={62} fill={p.decorSuave} opacity={0.5} />
+        <Path
+          d="M0 640 L60 560 L95 590 L160 500 L215 575 L260 540 L320 610 L360 570 L400 600 L400 800 L0 800 Z"
+          fill={p.decor}
+          opacity={0.17}
+        />
+        <Path
+          d="M0 700 C40 660 70 690 110 650 C150 610 190 680 240 660 C290 640 330 690 400 660 L400 800 L0 800 Z"
+          fill={p.decor}
+          opacity={0.2}
+        />
+        <Path d="M318 130 l10 -6 l10 6 M350 148 l8 -5 l8 5" stroke={p.decor} strokeWidth={2} fill="none" opacity={0.45} />
+      </G>
     </>
   );
 }

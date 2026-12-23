@@ -319,12 +319,12 @@ export function construirServidor(depsRecibidas: Dependencias) {
       .send(
         `<!doctype html><html lang="es"><head><meta charset="utf-8">` +
           `<meta name="viewport" content="width=device-width,initial-scale=1">` +
-          `<title>Shinobi Gaiden</title></head>` +
-          `<body style="font-family:sans-serif;text-align:center;padding:3em 1.5em;background:#EFE4CC;color:#1E1A16">` +
+          `<title>Las Crónicas Shinobi</title></head>` +
+          `<body style="font-family:sans-serif;text-align:center;padding:3em 1.5em;background:#E6EFFA;color:#12233F">` +
           `<h2>Ya has entrado con Google</h2><p>Pulsa el botón para volver al juego.</p>` +
           `<a href="${attr(intento)}" style="display:block;margin:2em auto;max-width:320px;padding:1em;` +
-          `background:#B3362E;color:#fff;border-radius:10px;font-size:1.2em;text-decoration:none">Volver a Shinobi Gaiden</a>` +
-          `<p><a href="${attr(destino)}" style="color:#1E1A16">Si no funciona, pulsa aquí</a></p>` +
+          `background:#C2500F;color:#fff;border-radius:10px;font-size:1.2em;text-decoration:none">Volver a Las Crónicas Shinobi</a>` +
+          `<p><a href="${attr(destino)}" style="color:#12233F">Si no funciona, pulsa aquí</a></p>` +
           `<script>setTimeout(function(){location.href=${js(destino)}},300);</script>` +
           `</body></html>`,
       );

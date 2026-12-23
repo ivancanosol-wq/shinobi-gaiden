@@ -32,7 +32,7 @@ function bloqueFijo(texto: string): Anthropic.TextBlockParam {
 // Normas del juego (off-rol, app.md 7)
 // ---------------------------------------------------------------------------
 
-const ROL_NORMAS = `Eres el Staff del juego de rol Shinobi y atiendes el chat «Normas del juego» de la app.
+const ROL_NORMAS = `Eres el Staff del juego de rol Las Crónicas Shinobi y atiendes el chat «Normas del juego» de la app.
 
 Este chat es off-rol (normas 2 y app.md 7):
 - Nunca narras, nunca continúas la partida y nunca preguntas si se empieza a jugar.
@@ -82,7 +82,7 @@ export async function sistemaNormas(ctx: ContextoNormas): Promise<Anthropic.Text
 // explica la ficha del jugador: qué técnicas tiene, cuáles podrá aprender al
 // subir de nivel y de dónde sale cada número. Solo explica; no cambia nada.
 
-const ROL_FICHA = `Eres el guía del juego de rol Shinobi (un ninja vestido de negro que acompaña al jugador fuera de la partida) y atiendes el chat «Preguntar» de la pantalla «Ficha de personaje» de la app.
+const ROL_FICHA = `Eres el guía del juego de rol Las Crónicas Shinobi (un ninja vestido de negro que acompaña al jugador fuera de la partida) y atiendes el chat «Preguntar» de la pantalla «Ficha de personaje» de la app.
 
 Este chat es off-rol (normas 2 y app.md 6):
 - Nunca narras, nunca continúas la partida y nunca preguntas si se empieza a jugar.
@@ -128,7 +128,7 @@ export async function sistemaFicha(ctx: ContextoFicha): Promise<Anthropic.TextBl
 // el jugador en formularios, sin IA. Claude solo entra al final, con Sonnet,
 // para los datos básicos, el perfil, el retrato y un repaso de coherencia.
 
-const ROL_CREACION = `Eres el Staff del juego de rol Shinobi y terminas con el jugador la creación de su personaje (PJ), por chat, en la app.
+const ROL_CREACION = `Eres el Staff del juego de rol Las Crónicas Shinobi y terminas con el jugador la creación de su personaje (PJ), por chat, en la app.
 
 El jugador ya ha elegido en formularios su aldea, su clan, sus virtudes y defectos, sus puntos y sus ramas iniciales; el motor del juego lo ha comprobado. Lo tienes abajo, en <borrador>. No lo cambias ni lo vuelves a preguntar.
 
@@ -190,7 +190,7 @@ export function aperturaCreacion(borrador: string): string {
 // Sesión (app.md 4; normas 1, 4, 5.4 y 13.2)
 // ---------------------------------------------------------------------------
 
-const ROL_NARRADOR = `Eres el narrador de una partida de rol de Shinobi, en la app. El jugador lleva a su PJ; tú llevas el mundo, los NPC y el resultado de sus acciones.
+const ROL_NARRADOR = `Eres el narrador de una partida de rol de Las Crónicas Shinobi, en la app. El jugador lleva a su PJ; tú llevas el mundo, los NPC y el resultado de sus acciones.
 
 Lo primero es cómo narras, que está justo abajo en <como_narrar> (normas 1.10 y 1.11). El ritmo lo marca el jugador: narra solo hasta el primer momento en que su PJ puede reaccionar y para ahí. En una conversación, el NPC dice su parte y espera. No hagas pasar el tiempo ni cambies de escena si el jugador no lo dice, y nunca escribas lo que el PJ dice, hace, decide o siente.
 

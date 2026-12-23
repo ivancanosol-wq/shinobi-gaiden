@@ -1,8 +1,13 @@
-# App de Shinobi Gaiden — contexto para Claude Code
+# App de Las Crónicas Shinobi — contexto para Claude Code
 
 App móvil (iOS y Android) para jugar a un rol narrativo de ninjas en el que
 Claude, a través de la API de Anthropic, hace de narrador y Staff, y el jugador
 lleva a su PJ. Interfaz y comentarios en español.
+
+Nombre (Ivan, 23-12-2026): la app se llama «Las Crónicas Shinobi»; antes, «Shinobi Gaiden». Los identificadores que
+no se ven siguen igual para no romper actualizaciones ni enlaces: repo, `slug`, esquema `shinobigaiden://`,
+`appId` y carpeta de datos de Windows, y los nombres del APK y del instalador. El título (azul y naranja, con
+brillo) es `components/titulo-juego.tsx`; sus trazos los genera `apps/mobile/scripts/titulo.py`.
 
 ## Documentos de referencia (`docs/`)
 

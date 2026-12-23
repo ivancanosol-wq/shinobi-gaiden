@@ -1,4 +1,4 @@
-# Invocaciones (Shinobi Gaiden)
+# Invocaciones (Las Crónicas Shinobi)
 
 Las **12 familias** de invocación: Gama, Serpientes, Babosas, Gatos, Arañas, Murciélagos, Lobos, Aves, Osos, Salamandras, Tortugas y Monos.
 

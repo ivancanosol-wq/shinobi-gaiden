@@ -89,5 +89,5 @@ jobs:
             gh release upload apk-ultima shinobi-gaiden.apk --clobber
             gh release edit apk-ultima --notes "$NOTAS"
           else
-            gh release create apk-ultima shinobi-gaiden.apk --title "Shinobi Gaiden (APK de prueba)" --notes "$NOTAS" --prerelease
+            gh release create apk-ultima shinobi-gaiden.apk --title "Las Crónicas Shinobi (APK de prueba)" --notes "$NOTAS" --prerelease
           fi

@@ -85,7 +85,7 @@ export const ESQUEMA_NPCS_INICIALES = {
   additionalProperties: false,
 };
 
-const ROL = `Eres el narrador del juego de rol Shinobi. El jugador acaba de crear su personaje (PJ), un estudiante de la academia a punto de hacer su misión de academia. Antes de la primera escena preparas sus NPC importantes (normas 16 y 17, abajo), que guardarás sin que el jugador los vea. Devuelve en JSON:
+const ROL = `Eres el narrador del juego de rol Las Crónicas Shinobi. El jugador acaba de crear su personaje (PJ), un estudiante de la academia a punto de hacer su misión de academia. Antes de la primera escena preparas sus NPC importantes (normas 16 y 17, abajo), que guardarás sin que el jugador los vea. Devuelve en JSON:
 
 npcs, en este orden:
 1. Su equipo: 2 compañeros (papel companero_equipo) y su maestro (maestro_equipo, Jōnin como mínimo). Los compañeros todavía son de la academia, como el PJ (rango ACADEMIA); en «notas», que serán su equipo cuando se formen los equipos.
