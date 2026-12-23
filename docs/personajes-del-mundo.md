@@ -2064,3 +2064,88 @@ Personajes con ficha completa que no son shinobi, sino **invocaciones jefe**. Cu
 
 - **Motivación:** Que el pacto de los monos se use con honor. Acude con quien lo honra y se retira ante el engaño.
 
+---
+
+## 7. Ninjas de aldea
+
+Ninjas jóvenes que ya tienen vida propia cuando empieza la historia del PJ. No son villanos ni maestros: crecen, se equivocan y suben de nivel, con el PJ o sin él. Cuando uno entra en la historia del PJ, ocupa uno de los 30 puestos de NPC importantes con esta ficha (sección 16 de las normas). Sus ramas siguen la sección 10 de las normas: nivel 1, solo el jutsu; niveles 2 y 3, cada uno, 2 mejoras y 1 especialidad.
+
+#### Takeo Nara
+
+*[PROPUESTO] «Tak». Heredero del clan Nara y Genin del Equipo 8 de Konoha.*
+
+| | |
+|---|---|
+| Edad / aldea | 14 (cumple en otoño) / Konoha |
+| Clan | Nara (jutsu base: Kagemane No Jutsu, NARA101B) |
+| Rango / nivel | Genin / 2 |
+| Bingo | 0 (nivel 0, Desconocido) |
+| Atributos | FUE 1 (M1) · DES 1 (M1) · CCK 30 (M2) · INT 1 (M1) |
+| Cuerpo (con mejoras de rango) | Salud 9 · Velocidad 9 · Tenketsu 10 · Sigilo 10 |
+| Vida / Chakra | 220 PV / 259 de Chakra |
+| Aspecto | 1,65 m y 55 kg. Pelo oscuro en coleta alta, pendientes discretos, mirada serena y algo desafiante. Ropa cara con detalles verdes |
+| Árboles | Taijutsu, Defensa, Bukijutsu, Resistencia, Nara |
+| Virtudes | Ninja Prodigio (+4); Pasado Influyente (+2); Atractivo (+1) |
+| Defectos | Incompatibilidad Elemental (−3); Lealtad (−2) [a Konoha]; Comprador Impulsivo (−2) |
+
+- **Detalle de árboles** (1 compra):
+
+ - **Taijutsu** (base: Entablar Taijutsu): rama 3 (Agarre) a nivel 2: [1] Comparativa en entablar taijutsu, [1] Comparativa en entablar taijutsu. Especialidad pendiente.
+
+ - **Defensa** (base: Postura Defensiva): rama 1 (Esquiva) a nivel 2: [+1] Nivel, [+1] Nivel. Especialidades: Kawamawari (DEFE103E).
+
+ - **Bukijutsu** (base: Bukijutsu): rama 3 (Uso De Herramientas) a nivel 2: [1] Herramienta o arma extra, [1] Sigilo. Especialidades: Kōgu No Ketsugō (BUKI303E).
+
+ - **Resistencia** (base: Instinto De Supervivencia): rama 2 (Resistencia Mental) a nivel 2: [MCCKx1] Destreza, [MCCKx2] Destreza. Especialidad pendiente.
+
+ - **Nara** (base: Kagemane No Jutsu): rama 1 (Kōrin, NARA001R) a nivel 2: [MCCKx1] Rango, [MCCKx2] Rango. Especialidades: Junbi (NARA101E).
+
+- **Personalidad:** Se tiene por el más listo de la sala y no lo disimula. Pincha a los demás con un humor que incomoda, gasta sin pensar en lo caro y lo exclusivo, y llega tarde a propósito. Debajo hay alguien que no soporta deber nada ni que otro pague por él. Pide perdón con hechos, nunca con palabras.
+
+- **Trasfondo:** Hijo de Shikaro Nara, líder del clan. Creció entre ciervos, tableros de shogi y conversaciones que se callaban cuando él entraba. Fue el mejor de la promoción anterior a la del PJ, un prodigio sin elemento: su chakra solo sabe hacer sombras, y lo lleva peor de lo que admite. Cuando tenía ocho años desapareció Riku, su mejor amigo, hijo de una sirvienta de la casa. Le dijeron que se ahogó en el río. No hubo cuerpo ni funeral, y Tak no se lo creyó nunca. Desde entonces sueña con un puente de piedra sobre un río rojizo, entre acantilados, y con una mujer de pelo blanco que dice su nombre. Cree que lo ha soñado siempre.
+
+- **Lo que ya ha pasado:** En el examen de graduación le tocó de pareja Haruki Uchiha, que ocultó una trampa y luego lo ayudó. Al terminar, Haruki rompió una nota con lacre verde: le ofrecían una recomendación para la policía si dejaba mal a Tak. El trío tradicional de Nara, Akimichi y Yamanaka no se formó, y a Tak le tocó el Equipo 8 con Haruki y Chōta Akimichi, a los que llamó fracasados delante de todos. Al día siguiente atrapó a su maestra con el Kagemane, le quitó los dos cascabeles de la prueba y se los dio a ellos. Desde entonces son un equipo.
+
+- **El secreto (Tak no lo sabe):** Hace seis años, Kakusei quiso llevarse al heredero de los Nara. Kagemaru, su tío, le dijo a un intermediario qué días estaría el niño en el santuario de los ciervos, junto al puente del río rojo. Los dos niños jugaban con la ropa cambiada cuando llegó Hikari Pakura (sección 4), con el pelo blanco por el chakra de Matatabi, y preguntó con dulzura quién era Takeo. Riku contestó: «Yo». Tak lo vio todo desde los juncos y no se movió. Shikaro encontró a su hijo mudo de miedo. Pidió a Tsubaki Yamanaka que le durmiera el recuerdo y firmó que Riku se había ahogado: si se sabía que se habían llevado al niño equivocado, volverían a por el suyo.
+
+- **Motivación:** Encontrar a Riku y demostrar que merece dirigir el clan. No sabe que las dos cosas chocan: la verdad sobre Riku hunde a su tío, mancha a su padre y le quita la única excusa que le quedaba.
+
+- **Su gente** (la ficha se hace al sacarlos, con `fichas-npc.md`):
+
+ - **Shikaro Nara**, su padre. Jōnin, nivel 16. Lento de voz y diez jugadas por delante. Sabe lo de Riku y sospecha de su hermano, sin pruebas. Cada año que calla le cuesta más hablar.
+
+ - **Kagemaru Nara**, su tío. Jōnin, nivel 15. Afable, siempre con un regalo caro. Quiere el clan para su rama. Creyó que a Takeo lo esconderían, no que lo reclutarían; ya no puede echarse atrás, porque Kakusei le recuerda lo que hizo.
+
+ - **Senzō**, su enlace comercial. Civil: haori verde, cicatriz en el labio, lacre verde. Compra deudas y patios en el barrio de los tintoreros.
+
+ - **Tsubaki Yamanaka**, maestra del Equipo 8. Jōnin, nivel 15, antes de la División de Interrogatorio. Ella cerró el recuerdo de Tak, y el sueño le dice que se está abriendo.
+
+ - **Haruki Uchiha**, compañero. Genin, nivel 2. Rama humilde, sin Sharingan. Su madre Natsume, viuda y tintorera, debe dinero a Senzō.
+
+ - **Chōta Akimichi**, compañero. Genin, nivel 2. Bondadoso y fuerte, se bloquea bajo presión.
+
+ - **Riku.** 14 años, criado por Kakusei. Durante meses respondió al nombre de Takeo. No odia a Tak por haberse quedado quieto: lo odia porque nadie fue a buscarlo.
+
+- **Papel en la historia:** Un rival que puede acabar siendo amigo, o una advertencia de lo que cuesta callar. Va una promoción por delante del PJ. Primero cae mal; después hace algo que no encaja con lo que dice. Cómo entra según el PJ:
+
+ - **De Konoha:** encargo conjunto con el Equipo 8 o un cruce en el barrio de los tintoreros.
+
+ - **Nara:** es su primo, y el clan ya se está dividiendo entre los dos hermanos.
+
+ - **De otra aldea:** el examen de Chūnin o un encargo compartido.
+
+- **Hilos abiertos** (avanzan aunque el PJ no intervenga, y Claude decide cómo terminan):
+
+ 1. **Los tintes.** Alguien echa sal en las cubas de los que no venden su patio. Detrás está Senzō. ¿Para qué quiere Kagemaru ese barrio?
+
+ 2. **El sueño.** Cada vez trae un detalle más. Tak acabará buscando el puente, aunque tenga que ir sin nadie.
+
+ 3. **La herencia.** Kagemaru empuja a Tak a quedar como un frívolo ante los ancianos y prepara a su propio hijo.
+
+ 4. **Riku.** Vuelve como enviado de Kakusei, y la primera vez no dice quién es.
+
+ 5. **La elección.** Cuando Tak sepa la verdad, tendrá que elegir entre el clan, su padre y su amigo. Su Lealtad a Konoha le impide irse con Riku sin una causa que lo justifique.
+
+- **Cómo pelea:** No pelea: coloca. Habla para ganar tiempo mientras su sombra avanza, busca las que ya hay en el terreno (Kōrin) y atrapa con el Kagemane desde lejos. Lleva kunais ya preparados con hilo o sello (Kōgu No Ketsugō) para empujar al rival hacia la sombra, y con Junbi puede llevar el Kagemane listo una vez al día. De cerca es flojo y aguanta poco. Es listo, pero no ha entrenado la mente contra las ilusiones: un Genjutsu lo desarma, y más si le enseña un puente.
+
+- **Cómo crece:** Sube de nivel con la historia (normas 17). Hacia el nivel 5 abre la rama 2 del clan (Kage Kubishibari), que le da miedo usar. Se presenta a Chūnin a partir del nivel 10.
