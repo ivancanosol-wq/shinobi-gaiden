@@ -15,6 +15,8 @@ import { gatosAlFinal } from "./cascabeles.js";
 import { ILUSION, babasAlFinal, ilusionAlFinal, salirDeIlusion } from "./babas.js";
 import { compartirConYamata, paroAlFinal } from "./sapos-serpientes.js";
 import { suelosAlFinal } from "./suelos.js";
+import { ahogarAlFinal, carcelesVacias } from "./agua.js";
+import { arenaAntesDeCobrar, satetsuAlFinal, unidadesLibres } from "./satetsu.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -87,6 +89,10 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   const unidos = new Set(unidosPorSombra(c).map((u) => u.obj));
   for (const p of c.participantes) if (p.enSombraDe && !unidos.has(p)) delete p.enSombraDe;
   avisos.push(...gatosAlFinal(c));
+  // Suirō: la burbuja que ya no sostiene nadie o no tiene a nadie dentro (agua.ts).
+  avisos.push(...carcelesVacias(c));
+  // Satetsu: la prisión vacía y lo que cuesta cada forma del Yoroi (satetsu.ts).
+  avisos.push(...arenaAntesDeCobrar(c));
   delete c.movidoPJ;
   delete c.destinoPJ;
   delete c.planPJ;
@@ -111,6 +117,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     delete p.metrosMovidos;
     delete p.quieto;
     delete p.guardiaUsada;
+    delete p.enTransito;
     delete p.trampaDisparada;
     avisos.push(...finDeTurnoSenjutsu(p));
     avisos.push(...recursosAlFinal(p));
@@ -202,6 +209,9 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   }
   // Gamaguchi Shibari: daño, Velocidad y encierro a quien sigue en la carne (suelos.ts).
   avisos.push(...suelosAlFinal(c));
+  // Suirō: el atrapado se ahoga.
+  avisos.push(...ahogarAlFinal(c));
+  avisos.push(...satetsuAlFinal(c));
   // Kai Denpa y la piedra de Nitari y Aikou Ishi (cuerpo-ajeno.ts).
   avisos.push(...cuerpoAjenoAlFinal(c));
   for (const p of c.participantes) {
@@ -266,6 +276,9 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (p.entablado) partes.push(`entablado con ${p.entablado}${p.agarradoPor ? " (agarrado)" : ""}`);
       if (p.mantenidas.length) partes.push(`mantiene ${p.mantenidas.map((m) => (m.forma ? `${m.nombre} (${m.forma})` : m.nombre)).join(", ")}`);
       if (p.atadas?.length) partes.push(`lleva preparado: ${p.atadas.join(", ")}`);
+      const arena = p.esPJ || verRivales ? unidadesLibres(c, p) : null;
+      if (arena) partes.push(`Satetsu ${arena.libres}/${arena.total} Unidades libres`);
+      if (p.coraza) partes.push(`armadura de arena ${p.coraza.valor}`);
       if (p.recursos && (p.esPJ || verRivales))
         for (const [n, r] of Object.entries(p.recursos)) partes.push(n === "Furor" ? `Furor ${r!.valor}` : `${n} ${r!.valor}/${r!.max}`);
       const cd = Object.keys(p.cooldowns);

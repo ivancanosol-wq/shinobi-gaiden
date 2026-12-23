@@ -59,6 +59,12 @@ import {
   BONO_BUBUN,
   motivoGigante,
   motivoTensei,
+  motivoSuiro,
+  motivoSatetsu,
+  costeDeReparar,
+  esReparar,
+  esTaiso,
+  puedeTaiso,
   motivoVirus,
   vidaTrasTensei,
   calcularVida,
@@ -258,10 +264,10 @@ function dañoDeMejoras(t: TecnicaParaUso, uso: { nivel: number; efectos: Tecnic
 type LoAtado = Pick<TecnicaLanzada, 'explosion' | 'hilo' | 'humo'>;
 const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: boolean } | null): LoAtado => ({ ...(x?.explosion ? { explosion: x.explosion } : {}), ...(x?.hilo ? { hilo: true } : {}), ...(x?.humo ? { humo: true } : {}) });
 
-export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; arma?: ModoArma; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
+export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; unidades?: number; arma?: ModoArma; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
   const proyectiles = uso.proyectiles ?? proyectilesFijos(t.tecnica.id, uso.efectos);
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 ? { proyectiles } : {}) };
+  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.unidades ? { unidades: uso.unidades } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 ? { proyectiles } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -283,7 +289,7 @@ function aliadosDe(combate: Combate | null, v: unknown): Participante[] | undefi
 }
 
 const DESCRIPCION_CANTIDAD =
-  'Técnicas «por Enjambre», «por Clon» o «por Senbon»: cuántos manda (el motor multiplica el daño y el Chakra, sin pasar del máximo de su ficha). Técnicas que cobran por abeja, esfera, globo, sol, red, haz, flecha, columna o serie: cuántas manda (el motor cobra cada una). Si el daño es «repartido», es el total; si no, cada una es un golpe aparte con todo el efecto: resolver_ataque una vez por cada una, y el objetivo se defiende de cada una. Otras de «Daño repartido entre…»: entre cuántos blancos lo reparte. Gordura (jutsu Akimichi) o Hidratación («por Punto de Hidratación») que invierte: el motor la gasta. Kujaku Youkai (KUJA303E): el Chakra que sella. Si no lo pasas, 1.';
+  'Técnicas «por Enjambre», «por Clon» o «por Senbon»: cuántos manda (el motor multiplica el daño y el Chakra, sin pasar del máximo de su ficha). Técnicas que cobran por abeja, esfera, globo, sol, red, haz, flecha, columna o serie: cuántas manda (el motor cobra cada una). Si el daño es «repartido», es el total; si no, cada una es un golpe aparte con todo el efecto: resolver_ataque una vez por cada una, y el objetivo se defiende de cada una. Otras de «Daño repartido entre…»: entre cuántos blancos lo reparte. Gordura (jutsu Akimichi) o Hidratación («por Punto de Hidratación») que invierte: el motor la gasta. Kujaku Youkai (KUJA303E): el Chakra que sella. Sabaku Kyū: las Unidades de Satetsu que dedica; reparar el Sabaku No Yoroi: los puntos (sin decirlo, todos). Si no lo pasas, 1.';
 
 const DESCRIPCION_BLANCOS =
   'Solo si reparte lo que manda entre varios blancos: cuántos blancos (el motor divide el daño; llama a resolver_ataque con cada uno). Si no lo pasas, todo va a uno.';
@@ -294,7 +300,7 @@ const DESCRIPCION_BLANCOS =
  */
 function aplicarCantidad(
   t: TecnicaParaUso,
-  uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra: number; golpes?: number; proyectiles?: number },
+  uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra: number; golpes?: number; proyectiles?: number; unidades?: number },
   v: unknown,
   maximo: number | null,
   vBlancos?: unknown,
@@ -308,6 +314,13 @@ function aplicarCantidad(
     if (v === undefined || v === null || entero(v, 'cantidad') < 1) throw new ErrorHerramienta('Di en «cantidad» cuánto Chakra sella en el suelo: es el Chakra y la Vida que tendrá el ente.');
     uso.chakra = entero(v, 'cantidad');
     return `${uso.chakra} de Chakra sellado`;
+  }
+  // Sabaku Kyū: Unidades de Satetsu dedicadas; al reparar el Yoroi, los puntos (satetsu.ts del motor).
+  if (t.tecnica.id === 'JIKI301E' || t.tecnica.id === 'JIKI002R') {
+    if (v === undefined || v === null) return null;
+    uso.unidades = entero(v, 'cantidad');
+    if (uso.unidades < 1) throw new ErrorHerramienta('«cantidad» tiene que ser 1 o más.');
+    return t.tecnica.id === 'JIKI301E' ? `${uso.unidades} Unidades de Satetsu` : null;
   }
   const cono = enMapa && !sinCono(t.tecnica.id);
   const cantidad = v === undefined || v === null ? 1 : entero(v, 'cantidad');
@@ -873,13 +886,13 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (modo === 'mantener') throw new ErrorHerramienta('En combate las técnicas mantenidas se cobran solas al cerrar el turno.');
         const mal = motivoDeclaradas(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza }, con);
         if (mal) throw new ErrorHerramienta(mal);
-        const cd = declaradaIgnoraCooldown(yo, t.tecnica.id, con) ? null : motivoCooldown(yo, t.tecnica.id);
+        const cd = declaradaIgnoraCooldown(yo, t.tecnica.id, con) || (esTaiso(t.tecnica.id, t.variante) && puedeTaiso(combate!, yo)) ? null : motivoCooldown(yo, t.tecnica.id);
         if (cd) throw new ErrorHerramienta(cd);
         const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(yo, combate!.turno) : null;
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoSuiro(combate!, yo, t.tecnica.id) ?? motivoSatetsu(combate!, yo, t.tecnica.id, t.variante, (e as { cantidad?: number })?.cantidad ?? undefined) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -948,6 +961,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         // Especialidades del PJ que dejan la técnica sin coste (Senju: el sello pasa a ser pasivo).
         gratis = gratisPorEspecialidad(yo, t.tecnica.id);
         if (gratis) uso.chakra = 0;
+        if (esReparar(t.tecnica.id, t.variante)) (uso as { unidades?: number }).unidades = uso.chakra = costeDeReparar(combate, yo, (uso as { unidades?: number }).unidades);
         // Clima de un Otenki y venenos que encarecen sus técnicas (Ivan, 22-12-2026).
         const conCampo = costeEnCombate(combate, yo, { naturaleza: t.datos.naturaleza, ...(t.elemento ? { elemento: t.elemento } : {}) }, uso.chakra);
         uso.chakra = conCampo.coste;
@@ -1114,13 +1128,13 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (p) {
         const mal = motivoDeclaradas(p, { id: t.tecnica.id, naturaleza: t.datos.naturaleza }, conN);
         if (mal) throw new ErrorHerramienta(mal);
-        const cd = declaradaIgnoraCooldown(p, t.tecnica.id, conN) ? null : motivoCooldown(p, t.tecnica.id);
+        const cd = declaradaIgnoraCooldown(p, t.tecnica.id, conN) || (esTaiso(t.tecnica.id, t.variante) && puedeTaiso(combate!, p)) ? null : motivoCooldown(p, t.tecnica.id);
         if (cd) throw new ErrorHerramienta(cd);
         const kw = t.tecnica.id === ID_KAWARIMI ? motivoKawarimi(p, combate!.turno) : null;
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoSuiro(combate!, p, t.tecnica.id) ?? motivoSatetsu(combate!, p, t.tecnica.id, t.variante, typeof d.cantidad === 'number' ? d.cantidad : undefined) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
         if (req) throw new ErrorHerramienta(req);
       }
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
@@ -1175,6 +1189,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
         if (gratisP) uso.chakra = 0;
+        if (esReparar(t.tecnica.id, t.variante)) (uso as { unidades?: number }).unidades = uso.chakra = costeDeReparar(combate, p, (uso as { unidades?: number }).unidades);
         const conCampoP = costeEnCombate(combate, p, { naturaleza: t.datos.naturaleza, ...(t.elemento ? { elemento: t.elemento } : {}) }, uso.chakra);
         uso.chakra = conCampoP.coste;
         // Kikou, Shishi Gekko, Nagai Kugi y Tenrou miran el nivel del árbol, si la ficha del NPC lo dice.

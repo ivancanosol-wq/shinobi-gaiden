@@ -68,6 +68,17 @@ export const FORMAS_DEL_TEXTO: Record<string, string> = {
   DOKA103E: "Evasión (Kami) - Bajo tierra (Moku) - Cortina de polvo (Sekkai) - 50 de Taijutsu reflejado (Gomu)",
 };
 
+/**
+ * Las formas de los Jiki, cada una con su nombre para elegirla (combate/satetsu.ts; Ivan, 23-12-2026):
+ * los números son los de su línea de Efecto.
+ */
+export const EFECTO_CON_FORMAS: Record<string, string> = {
+  JIKI002R: "[CCKx1] de Resistencia (Armadura) - [CCKx1] de Resistencia (Escudo) - [CCKx1] de Resistencia (Cúpula) - 0 de Reparación (Reparar)",
+  JIKI003R: "[CCK/2] de Daño (Arma de arena) - [CCK/2] de Daño - [MCCKx1] de Proyectiles (Proyectiles de arena) - [MCCKx5] de Rango",
+  JIKI301E: "[MCCKx2] de Resistencia de la Prisión - 0 de Inmovilización (Sabaku Kyū) - [MCCKx1] de Lesión (Sabaku Sōsō)",
+  JIKI302E: "[CCKx1] de Daño - 0 de Inmovilización (Ryūsa Bakuryū) - [MCCKx2] de Lesión (Sabaku Taisō)",
+};
+
 /** Mantenidas cuya línea «Daño:» también se lee: el motor sabe qué hacer con ella cada turno. */
 export const DAÑO_DE_MANTENIDA = ["INSE201E", "INSE203E", "INSE303E", "INBA301E"];
 

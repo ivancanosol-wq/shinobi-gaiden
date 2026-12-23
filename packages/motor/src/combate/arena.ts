@@ -8,15 +8,19 @@
  * - Tenkkenro a nivel 3 o más: sobre esa arena, los rivales de quien la puso se mueven la mitad.
  * - Tormenta de arena: un clima «que solo puede estar en Suna». Se ve tan mal como en humo denso.
  *
+ * - Choetsu (SUNNIN): se deshace en arena y aparece a 10 m como mucho, sin gastar movimiento; ese turno no
+ *   le hacen nada las armas ni los golpes blancos.
+ *
  * Decisiones de Claude: cuenta el suelo que se pisa al empezar a moverse; no afecta a quien vuela, está
  * subido a algo o va por el agua; una invocación o un guerrero de jutsu es de donde sea su dueño; los dos
  * frenos no se suman, cuenta el mayor; dentro de una cueva no hay tormenta.
  */
 import { quitarEfecto } from "./ataque.js";
-import type { Combate, Escena, Participante } from "./base.js";
-import { dentroDe, enAgua, enCueva, type ElementoMapa } from "./posiciones.js";
-import { buscarParticipante, delBandoPJ, moverAumento } from "./preparar.js";
-import type { Punto } from "./ruta.js";
+import type { Combate, Escena, Participante, TecnicaLanzada } from "./base.js";
+import { dentroDe, distanciaEntre, enAgua, enCueva, motivoNoSeMueve, type ElementoMapa } from "./posiciones.js";
+import { buscarParticipante, delBandoPJ, esGolpeBlanco, moverAumento, normal } from "./preparar.js";
+import { modoArmaDe } from "./resistencias.js";
+import { asentar, type Punto } from "./ruta.js";
 import { enVuelo } from "./vuelo.js";
 
 /** Lo que avanza sobre arena quien no es de Suna, y los rivales en la del Tenkkenro. */
@@ -81,3 +85,44 @@ export function amainar(c: Combate): string[] {
   c.escena = { ...c.escena, clima: null };
   return ["Aquí no hay tormenta de arena: solo se da en los lugares de Suna y en su desierto."];
 }
+
+// ---- Choetsu ----
+
+const METROS_CHOETSU = 10;
+export const esChoetsu = (t: Pick<TecnicaLanzada, "id" | "variante">): boolean => t.id === "SUNNIN" && /choetsu/.test(normal(t.variante ?? ""));
+
+export function hacerseArena(p: Participante, t: TecnicaLanzada): string[] {
+  if (!esChoetsu(t)) return [];
+  p.enTransito = true;
+  return [`${p.nombre} se deshace en arena: este turno no le hacen nada las armas ni los golpes blancos. Reaparece a ${METROS_CHOETSU} m como mucho, donde diga «centro», sin gastar movimiento`];
+}
+
+/** `centro`: dónde reaparece. */
+export function reaparecer(c: Combate, p: Participante, punto: Punto): { resumen: string } | { motivo: string } {
+  if (!c.mapa || !p.pos) return { motivo: "Sin escenario no hay a dónde ir." };
+  const no = motivoNoSeMueve(p);
+  if (no) return { motivo: no };
+  const lejos = distanciaEntre(p.pos, punto);
+  if (lejos > METROS_CHOETSU + 0.05) return { motivo: `Con Choetsu reaparece a ${METROS_CHOETSU} m como mucho, y ese punto está a ${Math.round(lejos * 10) / 10} m.` };
+  if (c.participantes.some((q) => q !== p && q.pos && !q.escapado && distanciaEntre(q.pos, punto) < 0.5)) return { motivo: "Ahí ya hay alguien: di un punto libre a su lado." };
+  p.pos = asentar(c.mapa.elementos, punto);
+  delete p.entablado;
+  return { resumen: `${p.nombre} reaparece en (${p.pos.x}, ${p.pos.y}).` };
+}
+
+export const atraviesaLaArena = (p: Participante, t: TecnicaLanzada): boolean => !!p.enTransito && (!!modoArmaDe(t) || esGolpeBlanco(t));
+
+// ---- Tenkkenro: los treinta y seis muros ----
+
+const MUROS_KANJI = 36;
+const LEJOS_KANJI = 90;
+const ALTO_KANJI = 10;
+export const MURO_KANJI = "Muro de kanji";
+
+/** En círculo, a 90 m de quien lo lanza. */
+export const murosDeKanji = (centro: Punto): Pick<ElementoMapa, "nombre" | "tipo" | "x" | "y" | "radio" | "altura" | "aspecto">[] =>
+  Array.from({ length: MUROS_KANJI }, (_, i) => {
+    const a = (i * 2 * Math.PI) / MUROS_KANJI;
+    const en = (n: number) => Math.round(n * 10) / 10;
+    return { nombre: `${MURO_KANJI} ${i + 1}`, tipo: "obstaculo", x: en(centro.x + Math.sin(a) * LEJOS_KANJI), y: en(centro.y + Math.cos(a) * LEJOS_KANJI), radio: 2, altura: ALTO_KANJI, aspecto: "arena" };
+  });

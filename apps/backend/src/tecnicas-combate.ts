@@ -24,6 +24,9 @@ import {
   ID_KAWARIMI,
   motivoCargando,
   motivoCooldown,
+  esChoetsu,
+  puedeTaiso,
+  unidadesLibres,
   accionesDeAtar,
   ALCANCE_RECOGER,
   distanciaEntre,
@@ -131,6 +134,8 @@ function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean): Forma
   // Un golpe cuerpo a cuerpo va a quien se tiene delante: no se apunta.
   const cuerpo = (alcance > 0 && alcance <= 3) || (!alcance && /taijutsu/i.test(t.naturaleza));
   // Las que guía él contra cada rival (Hachi Hebi, Yamata, clones) no se apuntan a un punto.
+  // Choetsu: dónde reaparece, a 10 m como mucho.
+  if (esChoetsu(t)) return { chakra, apunta: true, alcance: 10 };
   const deLejos = !cuerpo && !VAN_SOLAS.includes(t.id) && (alcance > 0 || radio > 0 || !!t.forma || esOfensiva(t));
   return {
     chakra,
@@ -171,7 +176,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   const cooldown = (id: string, naturaleza: string) => {
     const cargando = yo ? motivoCargando(yo, id, naturaleza) : null;
     if (cargando) return { motivo: cargando };
-    const m = yo ? motivoCooldown(yo, id) : null;
+    const m = yo && !(id === 'JIKI302E' && puedeTaiso(c, yo)) ? motivoCooldown(yo, id) : null;
     return m ? { motivo: 'En cooldown.' } : {};
   };
   const especialidades = await especialidadesDelPJ(f.datos, rutaDocs);
@@ -211,6 +216,9 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       const nombre = nombreDeUnidad(x.datos.coste.texto);
       const varias = VARIAS_A_LA_VEZ[x.tecnica.id];
       if (varias) return { ...f, unidad: { nombre: varias.nombre, chakra: 0, minimo: varias.minimo, maximo: varias.maximo, cono: false } };
+      // Sabaku Kyū: cada Unidad de más la hace más difícil de romper.
+      const arena = yo && x.tecnica.id === 'JIKI301E' && /ky[uū]$/i.test(x.variante ?? '') ? unidadesLibres(c, yo) : null;
+      if (arena && arena.total > 1) return { ...f, unidad: { nombre: 'Unidades de Satetsu', chakra: 0, maximo: arena.total, cono: false } };
       if (!cada || !nombre || !esOfensiva(l)) return f;
       const porNivel = maximoPorNivel(x.tecnica.texto, nivelesDeArbol(enFicha.arboles.find((a) => a.documento === x.documento)?.ramas ?? []));
       const suyo = MAXIMO_DE_LA_TECNICA[x.tecnica.id];

@@ -58,10 +58,12 @@ import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { motivoHuracan } from "./clima.js";
 import { derribarAlPasar, terrenoDe, velocidadDeGigante } from "./gigante.js";
 import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
+import { SUIRO, esferaEn } from "./agua.js";
+import { dejarSatetsu } from "./satetsu.js";
 import { columnaBajoVuelo, deAhoraDe, rompible, type Aspecto } from "./terreno.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
-import { amainar, enArena, frenoDeArena } from "./arena.js";
+import { MURO_KANJI, amainar, enArena, frenoDeArena } from "./arena.js";
 import type { Aleatorio } from "../dados.js";
 import { alturaDe, enCupula, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Punto, type Ruta } from "./ruta.js";
 
@@ -137,7 +139,7 @@ const SOL: Record<DireccionSol, Punto> = { norte: { x: 0, y: 1 }, sur: { x: 0, y
 const anchoDe = (e: ElementoMapa) => (e.ancho !== undefined || e.largo !== undefined ? Math.max(e.ancho ?? 1, e.largo ?? 1) / 2 : (e.radio ?? 0.5));
 
 export const enCueva = (c: Combate, p: Punto | undefined): boolean => !!p && (c.mapa?.elementos ?? []).some((e) => (e.tipo === "cueva" && dentroDe(p, e)) || (e.aspecto === "roca" && enCupula(e, p)));
-export const enAgua = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && (((c.inundado ?? 0) >= 1 && !enCueva(c, p)) || (c.mapa?.elementos ?? []).some((e) => e.tipo === "agua" && dentroDe(p, e)));
+export const enAgua = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && (((c.inundado ?? 0) >= 1 && !enCueva(c, p)) || (c.mapa?.elementos ?? []).some((e) => e.tipo === "agua" && dentroDe(p, e)) || !!esferaEn(c, p));
 
 /** Altura de un cuerpo si Claude no dice otra (decisión mía). */
 export const ALTURA_CUERPO = 1.7;
@@ -333,7 +335,7 @@ const noLePara = (c: Combate, atq: Participante, t: TecnicaLanzada) => {
 export const momentoDe = (c: Combate | undefined, p: Participante): MomentoEscena | undefined =>
   c && enCueva(c, p.pos) ? "sin_cielo" : c?.escena?.momento;
 /** Bajo el agua: toda la escena, o él si se ha sumergido. */
-export const bajoElAguaDe = (c: Combate | undefined, p: Participante): boolean => !!c?.escena?.bajoElAgua || !!p.sumergido;
+export const bajoElAguaDe = (c: Combate | undefined, p: Participante): boolean => !!c?.escena?.bajoElAgua || !!p.sumergido || !!p.esfera || (!!c && !!esferaEn(c, p.pos));
 
 /** Hacia dónde mira: el último al que se dirigió o, si no, el rival más cerca. */
 export function miraA(c: Combate, p: Participante): Punto | null {
@@ -398,6 +400,7 @@ export function prepararEscenario(
   if (datos.sol === null) delete mapa.sol;
   else if (datos.sol) mapa.sol = datos.sol;
   // En Kiri hay niebla al llegar al sitio; si el narrador la levanta después (cambiar_escena), no vuelve sola.
+  if (c.mapa && datos.lugar && datos.lugar.nombre !== c.mapa.lugar) dejarSatetsu(c);
   if (datos.niebla && !c.escena?.niebla && (!datos.lugar || datos.lugar.nombre !== c.mapa?.lugar)) c.escena = { ...c.escena, niebla: "niebla" };
   c.mapa = mapa;
   for (const x of datos.posiciones ?? []) {
@@ -427,8 +430,8 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     const sitio = [
       ...cupulasDe(c, p.pos).map((e) => `dentro de ${e.nombre}`),
       (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p.pos!, e)) ? "en la cueva" : "",
-      enAgua(c, p.pos) ? (p.sumergido ? "sumergido" : "sobre el agua") : "",
       enArena(c, p.pos) && c.mapa!.suelo !== "arena" ? "sobre arena" : "",
+      esferaEn(c, p.pos) ? `sumergido en la ${esferaEn(c, p.pos)!.nombre.replace(/^E/, "e")}` : enAgua(c, p.pos) ? (p.sumergido ? "sumergido" : "sobre el agua") : "",
       sombra ? `en ${sombra}` : "",
       fraseApoyo(c, p.pos),
       enVuelo(p) ? "volando" : "",
@@ -437,7 +440,8 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     return `${p.nombre}: (${redondo(p.pos.x)}, ${redondo(p.pos.y)})${aPJ}${sitio.length ? ` (${sitio.join(", ")})` : ""}.`;
   });
   const breve = !!opciones.breve;
-  const propios = breve && c.mapa.lugar ? c.mapa.elementos.slice(c.mapa.delLugar ?? 0) : c.mapa.elementos;
+  const kanji = c.mapa.elementos.filter((e) => e.nombre.startsWith(MURO_KANJI));
+  const propios = (breve && c.mapa.lugar ? c.mapa.elementos.slice(c.mapa.delLugar ?? 0) : c.mapa.elementos).filter((e) => !kanji.includes(e));
   const terreno = propios.map(
     (e) =>
       `${e.nombre} (${e.tipo}) en (${e.x}, ${e.y})${e.radio !== undefined ? `, radio ${e.radio}` : ""}${e.ancho !== undefined || e.largo !== undefined ? `, ${e.ancho ?? 1} × ${e.largo ?? 1}` : ""}${e.altura ? `, ${e.altura} m de alto` : ""}${e.jutsu?.resistencia !== undefined ? `, ${e.jutsu.resistencia} de Resistencia` : ""}${e.jutsu?.turnos ? `, ${e.jutsu.turnos} turno${e.jutsu.turnos > 1 ? "s" : ""} más` : ""}`,
@@ -451,6 +455,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     ...lineas,
     ...(c.mapa.lugar ? [`Lugar: ${c.mapa.lugar}${breve ? " (su terreno lo tiene el motor)" : ""}.`] : []),
     ...(c.mapa.suelo === "arena" ? ["Suelo de arena: a quien no es de Suna le frena (lo aplica el motor)."] : []),
+    ...(kanji.length ? [`${kanji.length} muros con kanji de 10 m de alto, a 90 m alrededor de quien lanzó Tenkkenro.`] : []),
     ...(breve && c.mapa.sol ? [`Sol al ${c.mapa.sol}: las sombras las mide el motor.`] : []),
     ...(c.mapa.derribados?.length ? [`Destruido: ${c.mapa.derribados.join(", ")}.`] : []),
     ...(terreno.length ? [`Terreno${breve && c.mapa.lugar ? " añadido" : ""}: ${terreno.join("; ")}.`] : []),
@@ -791,7 +796,7 @@ export function motivoRequisito(p: Participante, requisito: string | undefined, 
 // ---------------------------------------------------------------------------
 
 /** Técnicas con su propia distancia para usarse (cuerpo a cuerpo con carga). */
-const DISTANCIA_MAXIMA: Record<string, number> = { YOTS202E: 10, YOTS301E: 10, YOTS302E: 3, JINS202E: 5, TAJU203E: 20 };
+const DISTANCIA_MAXIMA: Record<string, number> = { YOTS202E: 10, YOTS301E: 10, YOTS302E: 3, JINS202E: 5, TAJU203E: 20, SUIT301E: 2 };
 /** Cuerpo a cuerpo: a 2 m o menos (decisión mía). */
 export const ALCANCE_CUERPO = 2;
 

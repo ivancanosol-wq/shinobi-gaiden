@@ -159,7 +159,14 @@ export function derribarAlPasar(c: Combate, p: Participante, ruta: Punto[]): str
   const antes = c.mapa.elementos;
   const caen = antes.filter((e) => derribable(e) && tocaRuta(e, ruta));
   if (!caen.length) return null;
-  const encima = c.participantes.filter((q) => q !== p && q.pos?.z && caen.some((e) => apoyoDe([e], q.pos!)));
+  return `A su paso ${derribar(c, caen, p)}`;
+}
+
+/** Quita del mapa árboles y rocas; quien estuviera encima cae. */
+export function derribar(c: Combate, caen: ElementoMapa[], menos?: Participante): string {
+  if (!c.mapa) return "";
+  const antes = c.mapa.elementos;
+  const encima = c.participantes.filter((q) => q !== menos && q.pos?.z && caen.some((e) => apoyoDe([e], q.pos!)));
   if (c.mapa.delLugar !== undefined) {
     const delLugar = antes.slice(0, c.mapa.delLugar);
     c.mapa.derribados = [...(c.mapa.derribados ?? []), ...caen.filter((e) => delLugar.includes(e)).map((e) => e.nombre)];
@@ -167,5 +174,5 @@ export function derribarAlPasar(c: Combate, p: Participante, ruta: Punto[]): str
   }
   c.mapa.elementos = antes.filter((e) => !caen.includes(e));
   for (const q of encima) q.pos = encimaDe(c.mapa.elementos, { x: q.pos!.x, y: q.pos!.y });
-  return `A su paso destruye ${caen.map((e) => e.nombre).join(", ")}.${encima.length ? ` ${encima.map((q) => q.nombre).join(" y ")}, que estaba encima, cae.` : ""}`;
+  return `destruye ${caen.map((e) => e.nombre).join(", ")}.${encima.length ? ` ${encima.map((q) => q.nombre).join(" y ")}, que estaba encima, cae.` : ""}`;
 }

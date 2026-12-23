@@ -27,6 +27,7 @@ import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base
 import { atributosEnCombate, buscarParticipante, motivoInmovilizado, normal, valorDe } from "./preparar.js";
 import { CONCIENCIA, alVolverEnSi, caerEnSusEfectos } from "./confusion.js";
 import { limpiarSinCausa } from "./sangre.js";
+import { SIN_ALIENTO, SUIRO, encerrarEnAgua } from "./agua.js";
 
 const NITARI = "NAGA301E";
 export const AIKOU = "NAGA302E";
@@ -59,12 +60,12 @@ export const DECAIMIENTO = "Decaimiento";
 /** Kiriri Kyōsatsu: al revelarse, Confusión según la diferencia de Sigilo. No queda pendiente: también puede atacar. */
 const KIRIRI = "TERU103E";
 
-const CONTROLES = [NITARI, HEBI, SHIHAI, SUNEKOSURI, KIOKU, KAI_DENPA, ONITSUKI, MENOR];
+const CONTROLES = [NITARI, HEBI, SHIHAI, SUNEKOSURI, KIOKU, KAI_DENPA, ONITSUKI, MENOR, "SUIT301E"];
 const ILUSIONES = [NITARI, KAI_DENPA, ONITSUKI, MENOR];
 /** Va contra alguien aunque no haga daño: se resiste con resistir_control. */
 export const esControl = (t: Pick<TecnicaLanzada, "id">): boolean => CONTROLES.includes(t.id);
 export const motivoSoloControl = (t: TecnicaLanzada | undefined): string | null =>
-  t && esControl(t) ? `${t.nombre} no es un golpe: resuélvela con resistir_control (tipo ${ILUSIONES.includes(t.id) ? "ilusion" : t.id === SHIHAI ? "control_fisico" : "control_mental"}).` : null;
+  t && esControl(t) ? `${t.nombre} no es un golpe: resuélvela con resistir_control (tipo ${ILUSIONES.includes(t.id) ? "ilusion" : t.id === SHIHAI || t.id === SUIRO ? "control_fisico" : "control_mental"}).` : null;
 
 const de = (p: Participante, nombre: string) => p.efectos.find((e) => e.nombre === nombre);
 const quitar = (p: Participante, e: EfectoActivo) => (p.efectos = p.efectos.filter((x) => x !== e));
@@ -116,6 +117,7 @@ export const piernasPerdidas = (p: Participante): number => cuantos(p, PIERNA);
 /** Con Pánico o Decaimiento no lanza ofensivas, salvo como reacción para chocar con lo que le viene. */
 export function motivoNoAtaca(p: Participante, ofensiva: boolean, reaccion = false): string | null {
   const e = ofensiva && !reaccion ? (de(p, PANICO) ?? de(p, DECAIMIENTO)) : undefined;
+  if (ofensiva && de(p, SIN_ALIENTO)) return `${p.nombre} recupera el aliento tras el Suirō: este turno solo puede moverse o defenderse.`;
   return e ? `${p.nombre} está bajo ${e.tecnica} (${e.nombre}): no puede atacar, solo defenderse, también chocando con un ataque que le venga (reaccion), o liberarse de la ilusión con resistir_control (ilusion, liberandose).` : null;
 }
 
@@ -161,6 +163,8 @@ export function caerBajoControl(a: Participante, o: Participante, t: TecnicaLanz
   };
   if (![NITARI, ONITSUKI, MENOR].includes(t.id)) o.atrapado = 0;
   switch (t.id) {
+    case SUIRO:
+      return encerrarEnAgua(a, o, t);
     case NITARI:
       if (de(o, PETRIFICADO)) return null;
       poner({ nombre: PETRIFICADO, valor: 1, de: a.nombre, vida: atr.INT, reciente: true });

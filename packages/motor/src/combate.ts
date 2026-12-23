@@ -55,6 +55,8 @@ export { CLIMAS, costeEnCombate, describirClima, metrosQueVe, motivoClima, motiv
 export { materialDe, motivoTerreno } from "./combate/materiales.js";
 export { AIKOU, KIOKU, KOSHI_TANDAN, PETRIFICADO, caerBajoControl, comparaInteligencia, esControl, fueraPorSello, motivoControl, motivoNoAtaca, motivoControlado, motivoEspiritu, motivoOlvidada, sinComparar, soltarDe, soloTecnicas } from "./combate/cuerpo-ajeno.js";
 export { aguaElectrica, describirAgua, porElAgua } from "./combate/electricidad.js";
+export { motivoSuiro, trasDesactivar } from "./combate/agua.js";
+export { costeDeReparar, esReparar, esTaiso, motivoSatetsu, puedeTaiso, unidadesLibres } from "./combate/satetsu.js";
 export { motivoVirus } from "./combate/virus.js";
 export { atacaComoGigante, motivoGigante } from "./combate/gigante.js";
 export { creaSeres, esOrdenDeEscudo, motivoSer, ordenarASer } from "./combate/seres.js";
@@ -62,7 +64,7 @@ export { confundeAlGolpear, motivoUnaVez } from "./combate/confusion.js";
 export { atacarMuro, colocarEnMontaña, columnasAlFinal, objetivoMuro, type Aspecto } from "./combate/terreno.js";
 export { motivoKaigan } from "./combate/kaigan.js";
 export { PASIVA_RAKAN, POSTURA_GATO, cierraGraves, motivoCuraSaibou, motivoNiji, motivoTensei, COSTE_TENSEI, vidaTrasTensei } from "./combate/clanes-npc.js";
-export { BONO_ARENA, amainar, enArena, frenoDeArena, hayTormenta, motivoTormenta } from "./combate/arena.js";
+export { BONO_ARENA, esChoetsu, amainar, enArena, frenoDeArena, hayTormenta, motivoTormenta } from "./combate/arena.js";
 export { BONO_NIEVE, motivoNieve, terrenoHumedo } from "./combate/hielo.js";
 export { YOGYUU, murcielagosDelTurno } from "./combate/murcielagos.js";
 export { SHURYO, presaDeGatos } from "./combate/cascabeles.js";

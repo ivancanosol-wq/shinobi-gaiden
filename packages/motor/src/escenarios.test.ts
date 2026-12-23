@@ -23,9 +23,9 @@ describe("biblioteca de escenarios", () => {
     const estadio = escenarioDe("Estadio del examen")!;
     expect(estadio.aldea).toBeUndefined();
     expect(estadio.fuera).toBeUndefined();
-    expect(estadio.elementos.every((x) => x.nombre.startsWith("Muro") && x.altura === 15)).toBe(true);
+    const m = estadio.elementos.filter((x) => x.tipo === "obstaculo");
+    expect(m.every((x) => x.nombre.startsWith("Muro") && x.altura === 15)).toBe(true);
     // Ovalado (120 × 80 m de campo): el muro en el óvalo y sin huecos entre tramos.
-    const m = estadio.elementos;
     for (const x of m) expect((x.x / 62.5) ** 2 + (x.y / 42.5) ** 2).toBeCloseTo(1, 1);
     m.forEach((x, i) => {
       const y = m[(i + 1) % m.length]!;

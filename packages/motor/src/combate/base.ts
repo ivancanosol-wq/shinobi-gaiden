@@ -124,6 +124,8 @@ export interface TecnicaLanzada {
   proyectil?: boolean;
   /** Su elemento, si no se ve en la naturaleza («Especialidad» de Katon, «Yōton: Kagandan»…): elementoDeTecnica en el backend. */
   elemento?: string;
+  /** Satetsu (satetsu.ts): Unidades dedicadas a la prisión, proyectiles o puntos que repara. */
+  unidades?: number;
   /** Armas de Doku Heiki No Sakusei que usa (pactos.ts). */
   forjadas?: number;
   /** Potenciada con Enjō Nōryoku: puede cegar (pactos.ts). */
@@ -208,7 +210,7 @@ export interface EfectoActivo {
   /** Hyaku-Biki No Doku Kumo (venenos.ts): Velocidad, máximo de venenos y turnos en el cuerpo. */
   escala?: { velocidad: number; maximo: number; turnos: number };
   /** Agarres (agarres.ts): atributo de quien lo retiene contra la Fuerza del atrapado. */
-  compara?: "FUE" | "CCK";
+  compara?: "FUE" | "CCK" | "INT";
   /** Yatai Kuzushi (sapos-serpientes.ts) y agarres.ts: Vida del sapo que tiene encima y quién lo invocó. */
   vida?: number;
   lanzador?: string;
@@ -246,7 +248,7 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
   /** Mordeduras de murciélagos con el virus estimulado (virus.ts). */
@@ -342,7 +344,15 @@ export interface Participante {
   /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
   sorpresa?: { de: string; valor: number };
   /** Clones del Bunshin No Jutsu, o el de barro (clones.ts): solo cuántos quedan. `barro`: el daño al deshacerse. */
-  clones?: { tecnica: string; cantidad: number; confusion?: number; barro?: TecnicaLanzada; corrosivo?: true };
+  clones?: { tecnica: string; cantidad: number; confusion?: number; barro?: TecnicaLanzada; corrosivo?: true; /** Sabaku Bunshin (satetsu.ts): lo que aguanta. */ arena?: true; vida?: number };
+  /** Unidades de arena metálica de los Jiki (satetsu.ts): las que ha ganado con Sabakuha y en qué usa cada una. */
+  satetsu?: { extra: number; usos: { clave: string; n: number; turno: number }[]; /** Turno en que ha comprimido la arena. */ comprimio?: number };
+  /** Sabaku No Yoroi: la armadura de arena, lo que le queda y lo que tenía entera. */
+  coraza?: { valor: number; entera: number };
+  /** Choetsu (arena.ts): este turno es arena para las armas y los golpes blancos. */
+  enTransito?: true;
+  /** Sabaku Fuyū: Resistencia que le queda a su plataforma. */
+  plataforma?: number;
   /** Yogyuu: los murciélagos que le quedan y sus turnos (murcielagos.ts). */
   bandada?: { tecnica: TecnicaLanzada; hay: number; turnos: number };
   /** Turno en que ha lanzado un Suiton o un Fuuton (limpian la baba corrosiva, babas.ts). */
@@ -361,6 +371,8 @@ export interface Participante {
   mira?: Punto;
   /** Se ha sumergido en el agua del escenario. */
   sumergido?: boolean;
+  /** Suiatsu No Ori (agua.ts): metros de radio de la esfera de agua que va con él. */
+  esfera?: number;
   /** Segundos que se ha movido este turno (como mucho 3). */
   segundosMovidos?: number;
   /** Segundos en los que este turno no puede moverse ni esquivar, por una inmovilización breve (aldea.ts). */

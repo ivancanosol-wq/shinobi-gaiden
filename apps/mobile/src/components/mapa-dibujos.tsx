@@ -78,8 +78,8 @@ function estrella(x: number, y: number, r: number, puntas: number, dentro: numbe
 // ---- El suelo ----
 
 /** Hierba, arena, calle, roca o cueva, según el lugar, con sus detalles pegados al plano. */
-export const Suelo = memo(function Suelo({ lugar, ...vista }: { lugar?: string } & Vista) {
-  const tipo: TipoSuelo = sueloDe(lugar);
+export const Suelo = memo(function Suelo({ lugar, suelo, ...vista }: { lugar?: string; suelo?: MapaPanel['suelo'] } & Vista) {
+  const tipo: TipoSuelo = sueloDe(lugar, suelo);
   const s = SUELOS[tipo];
   // Celdas de tamaño fijo por escalones: al mover la vista, cada mata sigue en su sitio.
   const c = 2.5 * 2 ** Math.max(0, Math.ceil(Math.log2(vista.lado / 40)));
@@ -743,7 +743,7 @@ function Jutsu({ e, g }: Trozo) {
 
 /** Agua y viento, fuego, veneno, humo y niebla, y rayos (Ivan, 23-12-2026). */
 export type Movimiento = 'olas' | 'cascada' | 'llamas' | 'veneno' | 'humo' | 'rayos';
-const MOVIMIENTOS: Partial<Record<AspectoMapa, Movimiento>> = { agua: 'olas', viento: 'olas', fuego: 'llamas', baba: 'veneno', rayo: 'rayos', humo: 'humo', niebla: 'humo' };
+const MOVIMIENTOS: Partial<Record<AspectoMapa, Movimiento>> = { agua: 'olas', viento: 'olas', fuego: 'llamas', baba: 'veneno', rayo: 'rayos', humo: 'humo', niebla: 'humo', tormenta: 'humo' };
 /** Los muros van por encima de esta capa (`conVida`); las cúpulas llevan su espiral. */
 export const movimientoDe = (e: Pick<ConVida, 'tipo' | 'aspecto' | 'cae'>): Movimiento | null =>
   e.tipo === 'obstaculo' || e.tipo === 'cupula' ? null : e.cae ? 'cascada' : e.aspecto ? (MOVIMIENTOS[e.aspecto] ?? null) : e.tipo === 'agua' ? 'olas' : null;
@@ -978,6 +978,8 @@ export function dibujoDeEstado(estado: EstadoVisible): { d: string; linea?: bool
 
 function Dibujo({ e, g }: Trozo) {
   if (e.aspecto) return <Jutsu e={e} g={g} />;
+  // Una zona de arena del lugar: como la que dejan los jutsus.
+  if (e.tipo === 'arena') return <Jutsu e={{ ...e, aspecto: 'arena' }} g={g} />;
   if (e.tipo === 'agua') return <Agua e={e} g={g} />;
   if (e.tipo === 'cueva' || e.tipo === 'sombra' || e.tipo === 'suelo') {
     const { x, y, w, h, cx, cy, r } = medidas(e);

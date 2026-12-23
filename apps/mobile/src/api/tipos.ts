@@ -58,7 +58,7 @@ export interface EstadoPartida {
 /** De qué está hecho lo que pone un jutsu en el mapa (motor, combate/terreno.ts). */
 export type AspectoMapa =
   | 'roca' | 'hielo' | 'acero' | 'goma' | 'cera' | 'papel' | 'hilos' | 'rayo' | 'baba' | 'serpientes' | 'montaña'
-  | 'chakra' | 'viento' | 'agua' | 'fuego' | 'lodo' | 'aceite' | 'arena' | 'telaraña' | 'flores' | 'crater' | 'carne' | 'humo' | 'niebla' | 'aura';
+  | 'chakra' | 'viento' | 'agua' | 'fuego' | 'lodo' | 'aceite' | 'arena' | 'telaraña' | 'flores' | 'crater' | 'carne' | 'humo' | 'niebla' | 'tormenta' | 'aura';
 
 /** Mapa del escenario (motor turnos.ts, MapaPanel): metros, «y» hacia el norte. */
 /** Lo que se le ve encima a alguien en el mapa (motor, turnos.ts). */
@@ -71,7 +71,7 @@ export interface MapaPanel {
   /** Todo el suelo es de arena (Suna y su desierto). */
   suelo?: 'arena';
   /** Niebla o humo en todo el campo. */
-  velo?: 'niebla' | 'humo' | 'arena';
+  velo?: 'niebla' | 'humo' | 'tormenta';
   /** De noche: los fuegos que alumbran y cuántos metros llega su luz desde el borde de las llamas. */
   noche?: { luces: { x: number; y: number; radio?: number; ancho?: number; largo?: number }[]; alcance: number };
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** De algo rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
@@ -83,7 +83,7 @@ export interface MapaPanel {
   /** Técnicas de área sin resolver y zonas (Tentai Kage); puede faltar en datos antiguos. */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
-  areas?: { nombre: string; x: number; y: number; radio: number; rival: boolean; aspecto?: AspectoMapa; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number }; /** El arma que va por el aire. */ objeto?: string }[];
+  areas?: { nombre: string; x: number; y: number; radio: number; rival: boolean; aspecto?: AspectoMapa; /** Esfera o cárcel de agua: se dibuja como una cúpula, pero no tapa ni frena. */ burbuja?: true; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number }; /** El arma que va por el aire. */ objeto?: string }[];
   /** Dónde estás y cuánto puedes moverte este turno (Velocidad/2 por segundo); motivo si no puedes. */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   /** z: metros sobre el suelo; salto y vuela: para la ruta (motor, combate/ruta.ts). */
