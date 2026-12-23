@@ -220,8 +220,8 @@ function combateDemo(f: NonNullable<typeof s.ficha>): PanelCombate {
 const info = (): InfoClave => ({
   tieneClave: true,
   claveFinal: s.clave ? s.clave.slice(-4) : null,
-  gastoDolares: s.gasto,
-  saldoDolares: null,
+  gastoEuros: s.gasto,
+  saldoEuros: null,
   hayClaveServidor: false,
   codigo: 'DEMO0000',
   administrador: false,

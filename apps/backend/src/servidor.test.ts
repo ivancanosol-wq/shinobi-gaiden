@@ -161,9 +161,9 @@ describe('servidor', () => {
       const j = jugadores.get(id) ?? { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false, saldoMicro: 0 };
       jugadores.set(id, { ...j, temaLibre: true });
     },
-    async sumarGasto(id, micro) {
+    async sumarGasto(id, micro, saldo = micro) {
       const j = jugadores.get(id) ?? { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false, saldoMicro: 0 };
-      jugadores.set(id, { ...j, gastoMicro: j.gastoMicro + micro, saldoMicro: j.sinTope ? j.saldoMicro : j.saldoMicro - micro });
+      jugadores.set(id, { ...j, gastoMicro: j.gastoMicro + micro, saldoMicro: j.sinTope ? j.saldoMicro : j.saldoMicro - saldo });
     },
     async asegurarJugador(id) {
       if (!jugadores.has(id)) jugadores.set(id, { claveCifrada: null, claveFinal: null, gastoMicro: 0, temaLibre: false, saldoMicro: 0 });
@@ -396,26 +396,37 @@ describe('servidor', () => {
     const admin = await firmarComo('admin-1');
     // Sin saldo: no juega, y el mensaje habla del saldo.
     const info = (await ir('/jugador/clave', amigo)).json();
-    expect(info).toMatchObject({ tieneClave: false, saldoDolares: 0, hayClaveServidor: true, codigo: 'AMIGO9F3', administrador: false });
+    expect(info).toMatchObject({ tieneClave: false, saldoEuros: 0, hayClaveServidor: true, codigo: 'AMIGO9F3', administrador: false });
     const sin = await ir('/chat/NORMAS/mensajes', amigo, 'POST', { contenido: 'Hola' });
     expect(sin.statusCode).toBe(402);
     expect(sin.json().motivo).toContain('saldo');
     // Solo un administrador recarga.
     expect((await ir('/admin', amigo)).statusCode).toBe(403);
-    expect((await ir('/admin/saldo', amigo, 'POST', { codigo: 'AMIGO9F3', dolares: 5 })).statusCode).toBe(403);
-    expect((await ir('/admin/saldo', admin, 'POST', { codigo: 'NOEXISTE', dolares: 5 })).statusCode).toBe(404);
-    expect((await ir('/admin/saldo', admin, 'POST', { codigo: 'amigo9f3', dolares: 0 })).statusCode).toBe(400);
-    expect((await ir('/admin/saldo', admin, 'POST', { codigo: 'amigo9f3', dolares: 5 })).json().jugadores).toContainEqual(
-      expect.objectContaining({ codigo: 'AMIGO9F3', saldoDolares: 5 }),
+    expect((await ir('/admin/saldo', amigo, 'POST', { codigo: 'AMIGO9F3', euros: 5 })).statusCode).toBe(403);
+    expect((await ir('/admin/saldo', admin, 'POST', { codigo: 'NOEXISTE', euros: 5 })).statusCode).toBe(404);
+    expect((await ir('/admin/saldo', admin, 'POST', { codigo: 'amigo9f3', euros: 0 })).statusCode).toBe(400);
+    expect((await ir('/admin/saldo', admin, 'POST', { codigo: 'amigo9f3', euros: 5 })).json().jugadores).toContainEqual(
+      expect.objectContaining({ codigo: 'AMIGO9F3', saldoEuros: 5 }),
     );
     // Con saldo juega con la clave del servidor, y el gasto se descuenta.
-    expect((await ir('/jugador/clave', amigo)).json()).toMatchObject({ tieneClave: true, saldoDolares: 5 });
+    expect((await ir('/jugador/clave', amigo)).json()).toMatchObject({ tieneClave: true, saldoEuros: 5 });
     clavesUsadas.length = 0;
     expect((await ir('/chat/NORMAS/mensajes', amigo, 'POST', { contenido: 'Hola' })).statusCode).toBe(200);
     expect(clavesUsadas).toContain('sk-ant-servidor');
     expect(jugadores.get('amigo-9f3a2b1c')!.saldoMicro).toBeLessThan(5e6);
+    // El saldo va en euros: se descuenta el gasto en dólares por el cambio (Ivan, 23-12-2026).
+    const j = jugadores.get('amigo-9f3a2b1c')!;
+    expect(5e6 - j.saldoMicro).toBe(Math.round(j.gastoMicro * 0.86));
+    expect((await ir('/admin/cambio', amigo, 'POST', { eurosPorDolar: 0.9 })).statusCode).toBe(403);
+    expect((await ir('/admin/cambio', admin, 'POST', { eurosPorDolar: 3 })).statusCode).toBe(400);
+    expect((await ir('/admin/cambio', admin, 'POST', { eurosPorDolar: 0.9 })).json().eurosPorDolar).toBe(0.9);
+    const antes = jugadores.get('amigo-9f3a2b1c')!;
+    await ir('/chat/NORMAS/mensajes', amigo, 'POST', { contenido: 'Otra' });
+    const despues = jugadores.get('amigo-9f3a2b1c')!;
+    expect(antes.saldoMicro - despues.saldoMicro).toBe(Math.round((despues.gastoMicro - antes.gastoMicro) * 0.9));
+    ajustes.delete('euros_por_dolar');
     // El administrador también tiene tope (Ivan, 23-12-2026): sin saldo no juega.
-    expect((await ir('/jugador/clave', admin)).json()).toMatchObject({ tieneClave: false, saldoDolares: 0 });
+    expect((await ir('/jugador/clave', admin)).json()).toMatchObject({ tieneClave: false, saldoEuros: 0 });
     expect((await ir('/chat/NORMAS/mensajes', admin, 'POST', { contenido: 'Hola' })).statusCode).toBe(402);
   });
 
@@ -436,7 +447,7 @@ describe('servidor', () => {
     expect([...ajustes.values()][0]).not.toContain('sk-ant');
     // Sin tope: juega con la del servidor sin gastar saldo.
     await ir('/admin/jugador', admin, 'POST', { codigo: 'OTRO7C1D', sinTope: true });
-    expect((await ir('/jugador/clave', otro)).json()).toMatchObject({ tieneClave: true, saldoDolares: null });
+    expect((await ir('/jugador/clave', otro)).json()).toMatchObject({ tieneClave: true, saldoEuros: null });
     clavesUsadas.length = 0;
     expect((await ir('/chat/NORMAS/mensajes', otro, 'POST', { contenido: 'Hola' })).statusCode).toBe(200);
     expect(clavesUsadas).toEqual([CLAVE_BUENA]);
@@ -462,7 +473,7 @@ describe('servidor', () => {
   it('las claves propias ya no se usan: no se pueden poner y la que quedara guardada se ignora (Ivan, 23-12-2026)', async () => {
     expect((await pedir('/jugador/clave', token, 'PUT', { clave: CLAVE_BUENA })).statusCode).toBe(404);
     await datos.guardarClave('jugador-1', 'cifrada-vieja-caducada', 'zzzz');
-    expect((await pedir('/jugador/clave', token)).json()).toMatchObject({ tieneClave: true, claveFinal: null, saldoDolares: null });
+    expect((await pedir('/jugador/clave', token)).json()).toMatchObject({ tieneClave: true, claveFinal: null, saldoEuros: null });
     clavesUsadas.length = 0;
     expect((await pedir('/chat/NORMAS/mensajes', token, 'POST', { contenido: 'Hola' })).statusCode).toBe(200);
     expect(clavesUsadas).toEqual([CLAVE_BUENA]);

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useBorrarPersonaje, useClave, useEstadoPartida } from '@/api/consultas';
 import { AjustePantalla } from '@/components/ajuste-pantalla';
 import { Boton } from '@/components/boton';
-import { SaldoJugador, formatoDolares } from '@/components/saldo-jugador';
+import { SaldoJugador, formatoEuros } from '@/components/saldo-jugador';
 import { Panel } from '@/components/panel';
 import { SelectorTema } from '@/components/selector-tema';
 import { useTema } from '@/components/tema';
@@ -30,13 +30,13 @@ export default function Ajustes() {
 
   return (
     <ScrollView contentContainerStyle={styles.contenedor} keyboardShouldPersistTaps="handled">
-      {info.saldoDolares !== null ? <SaldoJugador info={info} /> : null}
+      {info.saldoEuros !== null ? <SaldoJugador info={info} /> : null}
 
       {info.administrador ? <Boton titulo="Administración" onPress={() => router.push('/admin')} /> : null}
 
       <Panel titulo="Gasto">
         <Text style={texto.suave}>Gastado en Claude (aproximado)</Text>
-        <Text style={texto.titulo}>{formatoDolares(info.gastoDolares)}</Text>
+        <Text style={texto.titulo}>{formatoEuros(info.gastoEuros)}</Text>
         <Text style={texto.suave}>Lo que llevas jugado desde el principio.</Text>
       </Panel>
 
