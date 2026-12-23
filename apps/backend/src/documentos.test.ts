@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +17,11 @@ describe('trocear', () => {
     expect(s[0]!.texto).toContain('B');
     expect(s[0]!.texto).toContain('## no es título');
     expect(s[1]!.texto).not.toContain('Dos');
+  });
+
+  it('las normas del jugador no llevan notas internas (quién decidió, fechas, el motor)', async () => {
+    const texto = await readFile(path.join(rutaDocs, 'normas-jugador.md'), 'utf8');
+    expect(texto.match(/\bIvan\b|\d{1,2}-\d{1,2}-20\d\d|\bmotor\b|anotar en extras/gi) ?? []).toEqual([]);
   });
 
   it('busca por número, por título y sin acentos', async () => {

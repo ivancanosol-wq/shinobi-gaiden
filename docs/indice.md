@@ -370,5 +370,5 @@ Las tareas nuevas se añaden aquí y en la sección 20 de las normas.
 2. Editar la copia local con código (`replace` con `assert` de que el texto existe) y comprobar con código todo lo que sea cálculo antes de publicar.
 3. Publicar con `project_write` con `local_path`; el mismo `path` reemplaza el documento. Se escribe siempre el documento completo.
 4. Todos los documentos, también los nuevos, van en `claude/`.
-5. Si se cambia una norma que el jugador ve, el mismo cambio se hace en `normas-jugador.md`.
+5. Si se cambia una norma que el jugador ve, el mismo cambio se hace en `normas-jugador.md`. Allí van solo las reglas: sin nombres propios de quien decide, fechas de decisiones, menciones al motor ni a los documentos, ni paréntesis con aclaraciones que el jugador no necesita.
 6. Al terminar cada sesión de trabajo: actualizar el punto 7 de este índice y la sección 20 de las normas.
