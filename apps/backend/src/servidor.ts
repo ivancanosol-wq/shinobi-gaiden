@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import cors from '@fastify/cors';
-import { ataquesContraPJ, moverPJ, panelCombate, planearPJ, prepararAntes, seguirPlan, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
+import { ataquesContraPJ, moverPJ, panelCombate, planearPJ, prepararAntes, seguirPlan, soltarHilo, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
 import Fastify from 'fastify';
 
 import type { VerificarToken } from './auth.js';
@@ -737,6 +737,18 @@ export function construirServidor(depsRecibidas: Dependencias) {
       const armas = loQueLleva(ficha && (await opcionesDeTurno(ficha, c, deps.rutaDocs)), req.body?.armas);
       if ('motivo' in armas) throw new ErrorConMotivo(400, armas.motivo);
       const r = prepararAntes(c, armas.armas);
+      if ('motivo' in r) throw new ErrorConMotivo(409, r.motivo);
+      await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
+      return { resumen: r.resumen, estado: await estadoDe(req.jugadorId) };
+    });
+
+    /** Soltar el hilo de un arma clavada, que queda clavado donde está el PJ, o volver a cogerlo (Ivan, 23-12-2026). No gasta nada. */
+    privado.post<{ Body: { numero?: unknown; suelta?: unknown } | undefined }>('/combate/hilo', async (req) => {
+      const { mision, c } = await combateDelJugador(req.jugadorId);
+      const { numero, suelta } = req.body ?? {};
+      const pj = c.participantes.find((p) => p.esPJ);
+      if (!pj || typeof numero !== 'number' || typeof suelta !== 'boolean') throw new ErrorConMotivo(400, 'Dime qué arma y si sueltas el hilo o lo coges.');
+      const r = soltarHilo(c, pj, numero, suelta);
       if ('motivo' in r) throw new ErrorConMotivo(409, r.motivo);
       await deps.sesion.actualizarMision(mision.id, { estado: { ...mision.estado, combate: c } });
       return { resumen: r.resumen, estado: await estadoDe(req.jugadorId) };

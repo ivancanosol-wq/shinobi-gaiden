@@ -332,6 +332,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
         {(mapa.clavadas ?? []).map((c, i) => (
           <G key={`c${i}`}>
             {c.hilo ? <HiloMetalico desde={c.hilo} hasta={c} k={k} /> : null}
+            {c.hilo && c.suelto ? <Circle cx={c.hilo.x} cy={Y(c.hilo.y)} r={k * 0.22} fill={HILO.base} stroke={skin.bordeFicha} strokeWidth={k * 0.06} /> : null}
             <Arma nombre={c.nombre} x={c.x} y={Y(c.y)} t={k * 3} giro={205} />
             <Letrero x={c.x + k * 1.1} y={Y(c.y) - k * 0.7} tamano={k * 1.1} color={skin.letra}>
               {String(c.id)}

@@ -297,7 +297,9 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 23 de diciembre (jutsus de terreno, 13.11):** los muros, suelos, llamas y agua que ponen los jutsus están en el mapa y los lleva el motor; los muros tapan, no chocan.
 
-**Decisión del 23 de diciembre (luz del fuego, 13.11):** a oscuras alumbra 10 metros, quita la Reducción de Visión de la noche y echa sombras; los metros y el largo de las sombras, [PROPUESTO].
+**Decisión del 23 de diciembre (hilo metálico, 13.11):** el hilo de un arma clavada se suelta donde está su dueño (queda clavado ahí) o se lleva encima, sin gastar nada; al ganar, el PJ recupera sus armas clavadas.
+
+**Decisión del 23 de diciembre (luz del fuego, 13.11):** a oscuras alumbra 10 metros, quita la Reducción de Visión de la noche y echa sombras; el largo de las sombras, [PROPUESTO].
 
 **Decisión del 23 de diciembre (muros en el mapa, 13.11):** Senbon Yoroi, Suijinchū, Tentogomi y Bogo, también en el mapa; las medidas que no dice su texto, [PROPUESTO].
 

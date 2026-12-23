@@ -129,6 +129,8 @@ import {
   partesDeArma,
   recogerClavada,
   recuperarUnidad,
+  armasAlGanar,
+  soltarHilo,
   seAta,
   sigiloDelHumo,
   tirarDelHilo,
@@ -179,9 +181,9 @@ async function cerrarYa(ctx: ContextoHerramientas, c: Combate): Promise<object> 
   const cierre = cerrarTurno(c, ctx.respuesta?.id);
   if (ctx.respuesta) ctx.respuesta.cerrado = true;
   if (cierre.fin) {
-    await acabarCombate(ctx, c);
+    const { armas } = await acabarCombate(ctx, c);
     throw new ErrorHerramienta(
-      `Turno ${cierre.turno} cerrado por el motor${cierre.avisos.length ? ` (${cierre.avisos.join(' ')})` : ''}. ${cierre.fin} El combate ha terminado: nárralo y vuelve a narrar libre (13.10).${cierre.muertePJ ? ' El PJ ha muerto: llama a muerte_del_pj.' : ''}`,
+      `Turno ${cierre.turno} cerrado por el motor${cierre.avisos.length ? ` (${cierre.avisos.join(' ')})` : ''}. ${cierre.fin} El combate ha terminado: nárralo y vuelve a narrar libre (13.10).${armas ? ` ${armas}` : ''}${cierre.muertePJ ? ' El PJ ha muerto: llama a muerte_del_pj.' : ''}`,
     );
   }
   await guardarCombate(ctx, c);
@@ -216,13 +218,49 @@ export async function cerrarAlTerminar(ctx: ContextoHerramientas): Promise<strin
   return null;
 }
 
-/** Termina el combate (normas 13.10): heridas que siguen y NPC como han quedado. */
-export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Promise<{ estadoFinal: string; secuelasPJ: string | null }> {
+type CompradorPJ = Awaited<ReturnType<typeof compradorDe>>;
+/** Un arma y lo que lleva atado, de vuelta al inventario; si algo no cabe, su nombre. */
+function devolverArma(catalogo: Awaited<ReturnType<typeof catalogoTienda>>, comprador: CompradorPJ, nombre: string): CompradorPJ | string {
+  const { arma, lleva } = partesDeArma(nombre);
+  let c = comprador;
+  for (const n of [arma, ...lleva]) {
+    const o = buscarObjeto(catalogo, n === 'Flecha' ? 'Arco y Flechas' : n);
+    // Una flecha suelta, sin el arco, no se guarda.
+    if (!o || (n === 'Flecha' && !unidadesDe(c.inventario, o.nombre))) continue;
+    const mas = recuperarUnidad(c, o);
+    if (!mas) return o.nombre;
+    c = mas;
+  }
+  return c;
+}
+
+/** Al ganar, el PJ recupera sus armas clavadas con lo que llevan atado (Ivan, 23-12-2026). Lo que no le cabe se queda. */
+async function recuperarArmas(ctx: ContextoHerramientas, c: Combate): Promise<string | null> {
+  const armas = armasAlGanar(c);
+  if (!armas.length || !ctx.rutaDocs) return null;
+  const catalogo = await catalogoTienda(ctx.rutaDocs);
+  let comprador = await compradorDe(ficha(ctx) as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs);
+  const [vuelven, noCaben]: [string[], string[]] = [[], []];
+  for (const k of armas) {
+    const mas = devolverArma(catalogo, comprador, k.nombre);
+    if (typeof mas === 'string') noCaben.push(k.nombre);
+    else {
+      comprador = mas;
+      vuelven.push(k.nombre);
+    }
+  }
+  if (vuelven.length) await guardarInventario(ctx, ficha(ctx), comprador.inventario);
+  return [vuelven.length ? `El PJ recoge del suelo lo suyo, ya en su inventario: ${vuelven.join(', ')}.` : '', noCaben.length ? `No le cabe y se queda allí: ${noCaben.join(', ')}.` : ''].filter(Boolean).join(' ');
+}
+
+/** Termina el combate (normas 13.10): heridas que siguen, NPC como han quedado y armas que recupera el PJ. */
+export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Promise<{ estadoFinal: string; secuelasPJ: string | null; armas: string | null }> {
   const final = estadoCombate(c);
   await guardarCombate(ctx, c); // copia la Vida y el Chakra del PJ
   const pj = c.participantes.find((p) => p.esPJ);
   const secuelas = pj ? secuelasDelCombate(pj) : null;
   const rivales = heridasDeRivales(c);
+  const armas = await recuperarArmas(ctx, c);
   await guardarCombate(ctx, null);
   const m = ctx.estado.mision!;
   const { secuelasPJ: _antes, heridasNPC: previas, ...resto } = m.estado;
@@ -232,7 +270,7 @@ export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Prom
   Object.assign(heridasNPC, rivales);
   m.estado = { ...resto, ...(secuelas ? { secuelasPJ: secuelas } : {}), ...(Object.keys(heridasNPC).length ? { heridasNPC } : {}) };
   await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
-  return { estadoFinal: final, secuelasPJ: secuelas ? textoSecuelas(secuelas) : null };
+  return { estadoFinal: final, secuelasPJ: secuelas ? textoSecuelas(secuelas) : null, armas };
 }
 
 /**
@@ -1117,10 +1155,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'herramienta',
       description:
-        'Herramientas de Bukijutsu en combate (Ivan, 22-12-2026); cada una gasta 1 acción de personaje. «atar»: deja preparada un arma con hilo metálico, sello explosivo o bomba de humo (arma y herramienta; varias, separadas por comas) para lanzarla después sin pagar la acción de atar (con Kōgu No Ketsugō no gasta). Unir sello explosivo e hilo metálico a la misma arma cuesta las 3 acciones del turno, también con esa especialidad (1 acción con Shunkan Riyō, y el motor gasta dos de cada uno; si no le llegan, las 3); un NPC que la tenga ya las trae hechas y el PJ lo dice al empezar el combate («lleva preparado» en el estado). Sobre un arma clavada (numero, el n.º que sale en el escenario): «detonar» la suya con sello, desde el turno siguiente a clavarse, o soltar las hojas de su Kunai Granada con el hilo; «tirar_hilo», si lleva hilo que llegue: vuelve en línea recta a su mano y es un ataque contra quien esté en medio; «recoger», a 2 m o menos, también la de un rival. «chasquido»: el Sarutobi con Katon enciende su nube de ceniza (Haisekishō), sin numero. El motor aplica todo: lo que diga que pilla a alguien se resuelve con resolver_ataque contra cada uno, con su reacción. Si el jugador lo eligió en las ventanas del turno, sale en su plan: hazlo tal cual.',
+        'Herramientas de Bukijutsu en combate (Ivan, 22-12-2026); cada una gasta 1 acción de personaje, menos soltar o coger el hilo. «atar»: deja preparada un arma con hilo metálico, sello explosivo o bomba de humo (arma y herramienta; varias, separadas por comas) para lanzarla después sin pagar la acción de atar (con Kōgu No Ketsugō no gasta). Unir sello explosivo e hilo metálico a la misma arma cuesta las 3 acciones del turno, también con esa especialidad (1 acción con Shunkan Riyō, y el motor gasta dos de cada uno; si no le llegan, las 3); un NPC que la tenga ya las trae hechas y el PJ lo dice al empezar el combate («lleva preparado» en el estado). Sobre un arma clavada (numero, el n.º que sale en el escenario): «detonar» la suya con sello, desde el turno siguiente a clavarse, o soltar las hojas de su Kunai Granada con el hilo; «tirar_hilo», si lleva hilo que llegue: vuelve en línea recta a su mano y es un ataque contra quien esté en medio; «soltar_hilo»: deja la punta del hilo clavada donde está, y «coger_hilo», a 2 m o menos de ella, la vuelve a llevar; no gastan nada y el jugador lo elige en la app o escribiéndolo. «recoger», a 2 m o menos, también la de un rival. «chasquido»: el Sarutobi con Katon enciende su nube de ceniza (Haisekishō), sin numero. El motor aplica todo: lo que diga que pilla a alguien se resuelve con resolver_ataque contra cada uno, con su reacción. Si el jugador lo eligió en las ventanas del turno, sale en su plan: hazlo tal cual.',
       input_schema: esquema(
         {
-          accion: { type: 'string', enum: ['atar', 'detonar', 'tirar_hilo', 'recoger', 'chasquido'] },
+          accion: { type: 'string', enum: ['atar', 'detonar', 'tirar_hilo', 'soltar_hilo', 'coger_hilo', 'recoger', 'chasquido'] },
           personaje: { type: 'string' },
           numero: { type: 'integer' },
           arma: { type: 'string' },
@@ -1156,20 +1194,13 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (d.accion === 'detonar') r = detonarClavada(c, p, d.numero, id);
         else if (d.accion === 'tirar_hilo' || d.accion === 'recoger') {
           // Lo que recupera vuelve al inventario del PJ; si no le cabe, no llega a cogerlo.
-          let despues = comprador;
           const k = (c.clavadas ?? []).find((x) => x.id === d.numero);
-          const { arma, lleva } = partesDeArma(k?.nombre ?? '');
-          for (const n of comprador && k ? [arma, ...lleva] : []) {
-            const o = buscarObjeto(catalogo, n === 'Flecha' ? 'Arco y Flechas' : n);
-            // Una flecha suelta, sin el arco, no se guarda.
-            if (!o || (n === 'Flecha' && !unidadesDe(despues!.inventario, o.nombre))) continue;
-            const mas = recuperarUnidad(despues!, o);
-            if (!mas) throw new ErrorHerramienta(`${o.nombre} no le cabe al PJ (normas 15.1): tiene que dejar algo antes.`);
-            despues = mas;
-          }
+          const despues = comprador && k ? devolverArma(catalogo, comprador, k.nombre) : comprador;
+          if (typeof despues === 'string') throw new ErrorHerramienta(`${despues} no le cabe al PJ (normas 15.1): tiene que dejar algo antes.`);
           r = d.accion === 'recoger' ? recogerClavada(c, p, d.numero) : tirarDelHilo(c, p, d.numero, id);
           if (!('motivo' in r) && despues) await guardarInventario(ctx, ficha(ctx), despues.inventario);
-        } else throw new ErrorHerramienta('«accion» es atar, detonar, tirar_hilo, recoger o chasquido.');
+        } else if (d.accion === 'soltar_hilo' || d.accion === 'coger_hilo') r = soltarHilo(c, p, d.numero, d.accion === 'soltar_hilo');
+        else throw new ErrorHerramienta('«accion» es atar, detonar, tirar_hilo, soltar_hilo, coger_hilo, recoger o chasquido.');
       }
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       await guardarCombate(ctx, c);
@@ -1189,7 +1220,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const c = enCombate(ctx);
       const r = await acabarCombate(ctx, c);
       if (ctx.respuesta) ctx.respuesta.cerrado = true;
-      return { terminado: true, estadoFinal: r.estadoFinal, ...(r.secuelasPJ ? { secuelasPJ: r.secuelasPJ } : {}) };
+      return { terminado: true, estadoFinal: r.estadoFinal, ...(r.secuelasPJ ? { secuelasPJ: r.secuelasPJ } : {}), ...(r.armas ? { armasRecuperadas: r.armas } : {}) };
     },
   };
 

@@ -27,8 +27,9 @@ export interface SombraHilo extends SombraSol {
   visto?: boolean;
 }
 
-/** Dónde está la mano que sujeta el hilo de un arma clavada; null si no lleva hilo o ya no llega. */
+/** Dónde está la otra punta del hilo de un arma clavada: en la mano de su dueño o donde la soltó; null si no lleva hilo o ya no llega. */
 export function manoDelHilo(c: Combate, k: ArmaClavada): Punto | null {
+  if (k.suelto) return k.suelto;
   const p = buscarParticipante(c, k.de);
   if (!p?.pos || p.vida <= 0 || !partesDeArma(k.nombre).lleva.some(esHilo)) return null;
   return distanciaEntre(p.pos, k) > largoDelHilo(p) + 0.05 ? null : p.pos;
@@ -45,7 +46,7 @@ export function sombrasDeHilos(c: Combate): SombraHilo[] {
   const deArmas = (c.clavadas ?? []).flatMap((k) => {
     const mano = manoDelHilo(c, k);
     if (!mano || enCueva(c, mano) || enCueva(c, k)) return [];
-    return [{ de: `hilo de ${k.nombre} de ${k.de}`, desde: caida(mano, ALTURA_MANO), hasta: { x: k.x, y: k.y }, ancho: ANCHO_HILO, dueño: k.de, visto: !!k.hiloVisto }];
+    return [{ de: `hilo de ${k.nombre} de ${k.de}`, desde: caida(mano, k.suelto ? ALTURA_HILO : ALTURA_MANO), hasta: { x: k.x, y: k.y }, ancho: ANCHO_HILO, dueño: k.de, visto: !!k.hiloVisto }];
   });
   return [...deTrampas, ...deArmas];
 }

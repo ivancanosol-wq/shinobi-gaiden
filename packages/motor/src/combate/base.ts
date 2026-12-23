@@ -35,6 +35,8 @@ export interface ArmaClavada {
   aLosPies?: true;
   /** De un rival: si el PJ ha visto su hilo. Sin verlo, ni él ni su sombra salen en el mapa. */
   hiloVisto?: boolean;
+  /** Dónde ha dejado su dueño la otra punta del hilo, clavada en el suelo (soltarHilo); sin esto, la lleva en la mano. */
+  suelto?: { x: number; y: number; z?: number };
   /** Kunai Granada que ya ha soltado las hojas. */
   sinHojas?: true;
   nombre: string;

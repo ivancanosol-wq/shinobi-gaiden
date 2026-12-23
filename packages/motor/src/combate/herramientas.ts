@@ -16,7 +16,10 @@
  * - Bomba de humo: 2 turnos de humo en [MDESx2]. Dentro es humo denso como el de la escena (Ivan,
  *   22-12-2026: «sería como la niebla»): Reducción de Visión 10 a quien no vea a través. Quien está dentro suma su [MINTx1] a su Sigilo al
  *   ocultarse; quien tenga menos Destreza que el que la lanza pierde 2 segundos.
- * - Un arma clavada la recoge cualquiera con 1 acción a 2 metros o menos.
+ *   Su dueño puede soltar el hilo, que queda clavado donde está, y volver a cogerlo a 2 m o menos,
+ *   sin gastar nada (Ivan, 23-12-2026). Suelto no se tira de él ni es una trampa, pero su sombra sigue.
+ * - Un arma clavada la recoge cualquiera con 1 acción a 2 metros o menos. Al ganar, el PJ recupera
+ *   las suyas (`armasAlGanar`; Ivan, 23-12-2026).
  */
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { UNOS_SEGUNDOS, declararSinAccion } from "./aldea.js";
@@ -25,6 +28,7 @@ import type { ArmaClavada, Combate, Participante, Pendiente, TecnicaLanzada } fr
 import { tiradaSigilo } from "./comparativas.js";
 import type { Aleatorio } from "../dados.js";
 import { explosionEnCeniza } from "./ceniza.js";
+import { fueraPorSello } from "./cuerpo-ajeno.js";
 import { atributosEnCombate, buscarParticipante, delBandoPJ, motivoInmovilizado, normal } from "./preparar.js";
 import { distanciaEntre, type Punto } from "./posiciones.js";
 import { enNube, formulaDe, ponerNube, reduccionVision } from "./tecnicas.js";
@@ -301,7 +305,7 @@ export function usosDeClavada(c: Combate, p: Participante, k: ArmaClavada): ("de
   const { arma, lleva } = partesDeArma(k.nombre);
   const suya = k.de === p.nombre;
   const cerca = distanciaEntre(p.pos, k);
-  const conHilo = lleva.some(esHilo) && cerca <= largoDelHilo(p) + 0.05;
+  const conHilo = lleva.some(esHilo) && !k.suelto && cerca <= largoDelHilo(p) + 0.05;
   return [
     ...(suya && c.turno >= k.desde && (lleva.some(esSello) || (esGranada(arma) && !k.sinHojas && conHilo)) ? (["detonar"] as const) : []),
     ...(suya && conHilo ? (["tirar_hilo"] as const) : []),
@@ -317,7 +321,7 @@ export function detonarClavada(c: Combate, p: Participante, numero: number, resp
   const sellos = lleva.filter(esSello).length;
   if (!sellos && !esGranada(arma)) return { motivo: `${k.nombre} no lleva sello explosivo.` };
   if (c.turno < k.desde) return { motivo: `${k.nombre} se acaba de clavar: se detona desde el turno siguiente.` };
-  if (!usosDeClavada(c, p, k).includes("detonar")) return { motivo: k.sinHojas ? `${arma} ya ha soltado las hojas.` : `Para soltar las hojas de ${arma} hace falta un hilo atado que llegue (${largoDelHilo(p)} m).` };
+  if (!usosDeClavada(c, p, k).includes("detonar")) return { motivo: k.sinHojas ? `${arma} ya ha soltado las hojas.` : `Para soltar las hojas de ${arma} hace falta un hilo atado, en la mano y que llegue (${largoDelHilo(p)} m).` };
   const no = noActua(p) ?? gastarAccion(p);
   if (no) return { motivo: no };
   if (sellos) {
@@ -344,6 +348,7 @@ export function tirarDelHilo(c: Combate, p: Participante, numero: number, respue
   const k = clavadaNumero(c, numero);
   if (!k || k.de !== p.nombre) return { motivo: `${p.nombre} no tiene clavada el arma n.º ${numero}.` };
   if (!partesDeArma(k.nombre).lleva.some(esHilo)) return { motivo: `${k.nombre} no lleva hilo.` };
+  if (k.suelto) return { motivo: `${p.nombre} soltó el hilo de ${k.nombre} en (${k.suelto.x}, ${k.suelto.y}): primero tiene que cogerlo, a ${ALCANCE_RECOGER} m o menos.` };
   if (!p.pos || !usosDeClavada(c, p, k).includes("tirar_hilo")) return { motivo: `El hilo de ${p.nombre} mide ${largoDelHilo(p)} m y ${k.nombre} está más lejos.` };
   const no = noActua(p) ?? gastarAccion(p);
   if (no) return { motivo: no };
@@ -369,6 +374,37 @@ export function tirarDelHilo(c: Combate, p: Participante, numero: number, respue
     objetos,
     resumen: `${p.nombre} tira del hilo y ${objetos[0]} vuelve a su mano desde (${k.x}, ${k.y}).${pilla.length ? ` Por el camino pasa por donde está ${pilla.join(" y ")}: es un ataque y tiene que reaccionar (resolver_ataque, tecnica ${k.golpe!.id}).` : ""}`,
   };
+}
+
+/** Lo que puede decidir ahora con el hilo de un arma suya: soltarlo donde está o volver a cogerlo (Ivan, 23-12-2026). */
+export function opcionDelHilo(p: Participante, k: ArmaClavada): "soltar" | "coger" | null {
+  if (!p.pos || k.de !== p.nombre || noActua(p) || !partesDeArma(k.nombre).lleva.some(esHilo)) return null;
+  if (k.suelto) return distanciaEntre(p.pos, k.suelto) <= ALCANCE_RECOGER + 0.05 ? "coger" : null;
+  return distanciaEntre(p.pos, k) <= largoDelHilo(p) + 0.05 ? "soltar" : null;
+}
+
+/** Suelta el hilo, que queda clavado donde está su dueño, o vuelve a cogerlo. No gasta nada (Ivan, 23-12-2026). */
+export function soltarHilo(c: Combate, p: Participante, numero: number, suelta: boolean): { motivo: string } | { resumen: string } {
+  const k = clavadaNumero(c, numero);
+  if (!k || k.de !== p.nombre) return { motivo: `${p.nombre} no tiene clavada el arma n.º ${numero}.` };
+  if (!partesDeArma(k.nombre).lleva.some(esHilo)) return { motivo: `${k.nombre} no lleva hilo.` };
+  if (suelta === !!k.suelto) return { motivo: suelta ? `${p.nombre} ya ha soltado el hilo de ${k.nombre}.` : `${p.nombre} ya lleva el hilo de ${k.nombre}.` };
+  if (!opcionDelHilo(p, k)) return { motivo: noActua(p) ?? (suelta ? `El hilo de ${p.nombre} mide ${largoDelHilo(p)} m y ${k.nombre} está más lejos.` : `La punta del hilo está en (${k.suelto!.x}, ${k.suelto!.y}), a más de ${ALCANCE_RECOGER} m de ${p.nombre}.`) };
+  if (suelta) {
+    k.suelto = { ...p.pos! };
+    return { resumen: `${p.nombre} suelta el hilo de ${k.nombre} y lo deja clavado en (${k.suelto.x}, ${k.suelto.y}).` };
+  }
+  delete k.suelto;
+  return { resumen: `${p.nombre} vuelve a coger el hilo de ${k.nombre}.` };
+}
+
+/** Las armas clavadas del PJ si su bando ha ganado y él sigue en pie: las recupera (Ivan, 23-12-2026). */
+export function armasAlGanar(c: Combate): ArmaClavada[] {
+  const pj = c.participantes.find((p) => p.esPJ);
+  const rivales = c.participantes.filter((p) => !p.invocador && !delBandoPJ(c, p));
+  const enPie = (p: Participante) => !p.escapado && !estaInconsciente(p) && !fueraPorSello(p);
+  if (!pj || !enPie(pj) || !rivales.length || rivales.some(enPie)) return [];
+  return (c.clavadas ?? []).filter((k) => k.de === pj.nombre);
 }
 
 /** Recoger un arma clavada a mano, también la de un rival: 1 acción a 2 m o menos. */
