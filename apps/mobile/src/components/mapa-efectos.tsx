@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import type { EstadoVisible } from '@/api/tipos';
@@ -13,7 +13,7 @@ import { ESTADOS } from '@/components/mapa-skin';
  * dibujadas (posición y opacidad), así que no se vuelve a pintar el mapa. Quien tenga quitadas las
  * animaciones en el móvil lo ve quieto.
  */
-const VAIVENES: Record<Movimiento, { ms: number; dx: number; dy: number; de: number; a: number }> = {
+const VAIVENES: Record<Exclude<Movimiento, 'rayos'>, { ms: number; dx: number; dy: number; de: number; a: number }> = {
   olas: { ms: 2600, dx: 4, dy: 1, de: 0.65, a: 1 },
   llamas: { ms: 420, dx: 0, dy: -1.5, de: 0.6, a: 1 },
   humo: { ms: 4200, dx: 7, dy: -3, de: 0.6, a: 1 },
@@ -31,7 +31,7 @@ function useCiclo(ms: number, vuelve: boolean, retraso = 0) {
   return { v, quieto };
 }
 
-export function Vaiven({ clase, children }: { clase: Movimiento; children: ReactNode }) {
+export function Vaiven({ clase, children }: { clase: Exclude<Movimiento, 'rayos'>; children: ReactNode }) {
   const { ms, dx, dy, de, a } = VAIVENES[clase];
   const { v, quieto } = useCiclo(ms, true);
   const estilo = useAnimatedStyle(() => ({
@@ -42,6 +42,32 @@ export function Vaiven({ clase, children }: { clase: Movimiento; children: React
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, estilo]}>
       {children}
     </Animated.View>
+  );
+}
+
+/** Cada tanda de rayos se enciende una vez por vuelta: menos de 2 fogonazos por segundo, para no molestar a la vista. */
+const TANDAS = 4;
+const VUELTA_RAYOS = 2600;
+
+function Tanda({ i, v, quieto, children }: { i: number; v: SharedValue<number>; quieto: boolean; children: ReactNode }) {
+  const estilo = useAnimatedStyle(() => {
+    if (quieto) return { opacity: i ? 0 : 1 };
+    // Salta de golpe, tiembla y se apaga despacio; la siguiente empieza antes de que esta acabe.
+    const t = ((v.get() - i / TANDAS + 1) % 1) * TANDAS;
+    return { opacity: interpolate(t, [0, 0.08, 0.22, 0.34, 0.6, 1.25, 4], [0, 1, 0.55, 1, 0.8, 0, 0]) };
+  });
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, estilo]}>{children}</Animated.View>;
+}
+
+/** El agua electrificada (Ivan, 23-12-2026): rayos con ramas que saltan de sitio y una luz que late debajo. */
+export function Rayos({ luz, tanda }: { luz: ReactNode; tanda: (i: number) => ReactNode }) {
+  const { v, quieto } = useCiclo(VUELTA_RAYOS, false);
+  const late = useAnimatedStyle(() => ({ opacity: quieto ? 0.6 : 0.6 + 0.4 * Math.sin(v.get() * 2 * Math.PI * 2) }));
+  return (
+    <>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, late]}>{luz}</Animated.View>
+      {Array.from({ length: TANDAS }, (_, i) => <Tanda key={i} i={i} v={v} quieto={quieto}>{tanda(i)}</Tanda>)}
+    </>
   );
 }
 

@@ -6,8 +6,8 @@ import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
 import { apoyoDe, conCupulas, derribable, encimaDe, finalDeRuta, lineasDeCono, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
-import { EnMovimiento, Letrero, movimientoDe, Suelo, Terreno, type Movimiento } from '@/components/mapa-dibujos';
-import { EstadosDeFicha, Vaiven } from '@/components/mapa-efectos';
+import { EnMovimiento, Letrero, LuzDeRayos, movimientoDe, Suelo, TandaDeRayos, Terreno, type Movimiento } from '@/components/mapa-dibujos';
+import { EstadosDeFicha, Rayos, Vaiven } from '@/components/mapa-efectos';
 import { leyendaDeJutsus, skinMapa } from '@/components/mapa-skin';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
@@ -145,7 +145,7 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
   const nubes = (mapa.areas ?? []).flatMap((a) => (a.aspecto && !a.hasta && !a.puntos ? [{ nombre: a.nombre, tipo: 'suelo' as const, x: a.x, y: a.y, radio: a.radio, aspecto: a.aspecto, rival: a.rival }] : []));
   // Tres láminas, y entre ellas lo que se mueve (Ivan, 23-12-2026): se desplaza la capa entera, sin volver a dibujar.
   const lamina = { pointerEvents: 'none' as const, style: StyleSheet.absoluteFill, viewBox: `${minX} ${Y(maxY)} ${lado} ${lado}` };
-  const capa = (clase: Movimiento, elementos: MapaPanel['elementos']) =>
+  const capa = (clase: Exclude<Movimiento, 'rayos'>, elementos: MapaPanel['elementos']) =>
     elementos.some((e) => movimientoDe(e) === clase) ? (
       <Vaiven clase={clase}>
         <Svg {...lamina}>
@@ -186,6 +186,12 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
       </Svg>
       {capa('olas', mapa.elementos)}
       {capa('llamas', mapa.elementos)}
+      {mapa.elementos.some((e) => movimientoDe(e) === 'rayos') ? (
+        <Rayos
+          luz={<Svg {...lamina}><LuzDeRayos elementos={mapa.elementos} /></Svg>}
+          tanda={(i) => <Svg {...lamina}><TandaDeRayos elementos={mapa.elementos} g={g} tanda={i} /></Svg>}
+        />
+      ) : null}
       <Svg {...lamina}>
         {mapa.sombras.map((s, i) => (
           <Line

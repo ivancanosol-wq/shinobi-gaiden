@@ -89,7 +89,7 @@ const JUTSUS: Record<AspectoMapa, Estilo & { nombre: string }> = {
   cera: { nombre: 'cera', relleno: '#EFE0A8', opacidad: 0.8, borde: '#B39B4C', grosor: 0.12 },
   papel: { nombre: 'papel', relleno: '#FBF6E6', opacidad: 0.95, borde: '#8F8468', grosor: 0.12 },
   hilos: { nombre: 'hilos', relleno: '#8E8E96', opacidad: 0.22, borde: '#5E5E68', grosor: 0.12, rayas: [0.25, 0.25] },
-  rayo: { nombre: 'rayos', relleno: '#4C4A7A', opacidad: 0.6, borde: '#C99A00', detalle: '#FFE45C', grosor: 0.15, rayas: [0.5, 0.2] },
+  rayo: { nombre: 'rayos', relleno: '#2B2F7A', opacidad: 0.45, borde: '#7FD8FF', detalle: '#F4FBFF', grosor: 0.15 },
   chakra: { nombre: 'chakra', relleno: '#E58CB4', opacidad: 0.85, borde: '#B8487C', grosor: 0.15 },
   viento: { nombre: 'viento', relleno: '#CFE3D6', opacidad: 0.85, borde: '#5F8F78', grosor: 0.15, rayas: [0.7, 0.3] },
   baba: { nombre: 'baba', relleno: '#A9C24A', opacidad: 0.45, borde: '#6B7F22', grosor: 0.12 },
