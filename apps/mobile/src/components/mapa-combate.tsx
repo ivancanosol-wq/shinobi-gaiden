@@ -1,18 +1,22 @@
-import { Fragment, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Fragment, useState, type ReactNode } from 'react';
+import { Modal, Platform, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 
 import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
 import { apoyoDe, conCupulas, derribable, encimaDe, esHilo, esSello, finalDeRuta, lineasDeCono, partesDeArma, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
+import { Boton } from '@/components/boton';
+import { BotonAtras } from '@/components/boton-atras';
 import { Herramienta, HILO } from '@/components/dibujos-objetos';
 import { conVida, CorrienteDeOla, DragonEnMapa, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, OlaGrandeEnMapa, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
+import { useLadoDelMapa } from '@/components/junto-al-mapa';
 import { Efecto, EfectosDeCupula, EstadosDeFicha, Remolino } from '@/components/mapa-efectos';
 import { estiloTerreno, leyendaDeJutsus, nombreDelVelo, skinMapa } from '@/components/mapa-skin';
-import { BotonVerTodo, limitar, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
+import { BotonDelMapa, limitar, MapaQuieto, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
 import { useTema } from '@/components/tema';
-import { espacio, radio } from '@/theme';
+import { espacio, fuentes, radio } from '@/theme';
 
 /**
  * Mapa del escenario en el panel de combate (decisión de Ivan, 20-12-2026): el plano en
@@ -130,7 +134,56 @@ const EN_EL_SUELO = ['olas', 'cascada', 'llamas', 'veneno', 'rayos'] as const;
 const CLASES = [...EN_EL_SUELO, 'humo'] as const;
 const POR_ENCIMA = ['obstaculo', 'cupula'] as const;
 
-export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: { /** Apuntar una técnica: hasta dónde llega, el Radio de su área y si es un proyectil (sigue recto) y, si son varios, cuántos salen en cono. */ tiro?: { alcance?: number; radio?: number; recta?: boolean; proyectiles?: number; /** Las armas que arroja. */ objetos?: string[] }; mapa: MapaPanel; /** Quién te ataca: una línea de cada uno hasta ti. */ atacantes?: string[]; destino?: Punto | null; ruta?: Ruta | null; onToque?: (p: Punto) => void }) {
+type Props = {
+  mapa: MapaPanel;
+  /** Apuntar una técnica: hasta dónde llega, el Radio de su área y si es un proyectil (sigue recto) y, si son varios, cuántos salen en cono. */
+  tiro?: { alcance?: number; radio?: number; recta?: boolean; proyectiles?: number; /** Las armas que arroja. */ objetos?: string[] };
+  /** Quién te ataca: una línea de cada uno hasta ti. */
+  atacantes?: string[];
+  destino?: Punto | null;
+  ruta?: Ruta | null;
+  onToque?: (p: Punto) => void;
+};
+
+/**
+ * El mapa. En el ordenador se amplía ahí mismo. En el móvil (Ivan, 24-12-2026) está quieto dentro de
+ * su ventana: al tocarlo se abre a pantalla completa, con zoom y un botón para volver. Si al tocarlo
+ * se elige un punto (moverse, apuntar), se abre con «Ampliar», y dentro también se puede elegir.
+ */
+export function MapaCombate(props: Props) {
+  const [abierto, setAbierto] = useState(false);
+  const enElMovil = useLadoDelMapa(0) === null;
+  return (
+    <>
+      <Plano {...props} onAmpliar={enElMovil ? () => setAbierto(true) : undefined} />
+      {abierto && enElMovil ? <MapaEntero {...props} onVolver={() => setAbierto(false)} /> : null}
+    </>
+  );
+}
+
+function MapaEntero({ onVolver, ...props }: Props & { onVolver: () => void }) {
+  const { paleta } = useTema();
+  const margen = useSafeAreaInsets();
+  return (
+    <Modal visible animationType="fade" onRequestClose={onVolver}>
+      <View style={[styles.pantalla, { backgroundColor: paleta.fondo, paddingTop: margen.top, paddingBottom: margen.bottom }]}>
+        <View style={[styles.cabecera, { backgroundColor: paleta.cabecera }]}>
+          <BotonAtras color={paleta.cabeceraTexto} onPress={onVolver} />
+          <Text style={[styles.titulo, { color: paleta.cabeceraTexto }]}>Mapa del combate</Text>
+        </View>
+        <Plano {...props} entero />
+        <View style={styles.volver}>
+          <Boton titulo="Volver" onPress={onVolver} />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+/** El plano dibujado. `entero`: ocupa todo el sitio que haya. `onAmpliar`: quieto, y abre el de pantalla completa. */
+function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, entero }: Props & { onAmpliar?: () => void; entero?: boolean }) {
+  /** Alto entre ancho de la ventana: cuadrada, salvo a pantalla completa. */
+  const [proporcion, setProporcion] = useState(1);
   const [tamano, setTamano] = useState(0);
   /** El trozo del mapa que se ve; null, entero. */
   const [zoom, setZoom] = useState<Vista | null>(null);
@@ -188,24 +241,26 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
   let maxX = Math.max(...xs) + MARGEN;
   let minY = Math.min(...ys) - MARGEN;
   let maxY = Math.max(...ys) + MARGEN;
-  // Cuadrado, para no deformar las distancias.
-  const lado = Math.max(maxX - minX, maxY - minY, 12);
+  // Con la proporción de la ventana, para no deformar las distancias: cabe todo y lo que sobra es más terreno.
+  const cuadro = Math.max(maxX - minX, maxY - minY, 12);
+  const lado = cuadro / Math.min(1, proporcion);
+  const alto = lado * proporcion;
   const cx = (minX + maxX) / 2;
   const cy = (minY + maxY) / 2;
   minX = cx - lado / 2;
   maxX = cx + lado / 2;
-  minY = cy - lado / 2;
-  maxY = cy + lado / 2;
+  minY = cy - alto / 2;
+  maxY = cy + alto / 2;
   // En el SVG la «y» crece hacia abajo: el norte (y del plano) va arriba.
   const Y = (y: number) => -y;
   // Lo que se ve y lo que se dibuja (con zoom, un poco más de lo que se ve).
-  const plano: Vista = { x: minX, y: maxY, lado };
+  const plano: Vista = { x: minX, y: maxY, lado, alto };
   const vista = zoom ? limitar(zoom, plano) : plano;
   const zona = zonaDibujada(vista, plano);
   const tamanoZona = (zona.lado / vista.lado) * tamano;
   /** De metros a píxeles, dentro de lo dibujado. */
   const pxX = (x: number) => ((x - zona.x) / zona.lado) * tamanoZona;
-  const pxY = (y: number) => ((zona.y - y) / zona.lado) * tamanoZona;
+  const pxY = (y: number) => ((zona.y - y) / zona.alto) * tamanoZona * proporcion;
   // Tamaño de trazos y letras, proporcional al plano; al ampliar crecen menos que el terreno, para separar a los que están juntos.
   const k = (lado / 40) * (vista.lado / lado) ** 0.75;
   /** Lo que ocupa la ficha de cada uno, en píxeles y en metros (la de todos, como la tuya): las herramientas van a proporción (Ivan, 23-12-2026). */
@@ -222,9 +277,9 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
   /** Esfera y cárcel de agua (Ivan, 23-12-2026): como cúpulas, y siempre más grandes que la ficha de quien está dentro. */
   const burbujas = (mapa.areas ?? []).flatMap((a) => (a.burbuja ? [{ nombre: a.nombre, tipo: 'cupula' as const, x: a.x, y: a.y, radio: Math.max(a.radio, persona * 0.85), aspecto: a.aspecto, rival: a.rival }] : []));
   /** Niebla o humo en todo el campo (Ivan, 23-12-2026): cubre el mapa entero, por debajo de las fichas. */
-  const velo = mapa.velo ? { nombre: 'Velo', tipo: 'suelo' as const, x: cx, y: cy, ancho: lado, largo: lado, aspecto: mapa.velo } : null;
+  const velo = mapa.velo ? { nombre: 'Velo', tipo: 'suelo' as const, x: cx, y: cy, ancho: lado, largo: alto, aspecto: mapa.velo } : null;
   // Tres láminas, y entre ellas lo que se mueve (Ivan, 23-12-2026): se desplaza la capa entera, sin volver a dibujar.
-  const lamina = { pointerEvents: 'none' as const, style: StyleSheet.absoluteFill, viewBox: `${zona.x} ${Y(zona.y)} ${zona.lado} ${zona.lado}` };
+  const lamina = { pointerEvents: 'none' as const, style: StyleSheet.absoluteFill, viewBox: `${zona.x} ${Y(zona.y)} ${zona.lado} ${zona.alto}` };
   const capa = (clase: Movimiento, elementos: MapaPanel['elementos']) =>
     elementos.some((e) => movimientoDe(e) === clase) ? (
       <Efecto
@@ -236,14 +291,32 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
   const muros = conVida(mapa.elementos);
   const deJutsus = leyendaDeJutsus(mapa);
   const deTodo = nombreDelVelo(mapa);
+  const queElige = tiro ? 'Toca hacia dónde lanzas' : 'Toca dónde quieres moverte';
+  const ventana = (dibujo: ReactNode) =>
+    onAmpliar ? (
+      <MapaQuieto vista={vista} tamano={tamano} onToque={onToque} onPress={onAmpliar} etiqueta={onToque ? queElige : 'Abrir el mapa a pantalla completa'}>
+        {dibujo}
+      </MapaQuieto>
+    ) : (
+      <VentanaMapa plano={plano} vista={vista} tamano={tamano} onVista={setZoom} onToque={onToque} etiqueta={onToque ? queElige : undefined}>
+        {dibujo}
+      </VentanaMapa>
+    );
 
   return (
-    <View style={[styles.marco, { borderColor: skin.marco, backgroundColor: skin.fondo }]}>
-      <View style={styles.plano} onLayout={(e) => setTamano(e.nativeEvent.layout.width)}>
-      <VentanaMapa plano={plano} vista={vista} tamano={tamano} onVista={setZoom} onToque={onToque} etiqueta={tiro ? 'Toca hacia dónde lanzas' : 'Toca dónde quieres moverte'}>
-      <View style={{ position: 'absolute', left: ((zona.x - vista.x) / vista.lado) * tamano, top: ((vista.y - zona.y) / vista.lado) * tamano, width: tamanoZona, height: tamanoZona }}>
+    <View style={[styles.marco, entero && styles.entero, { borderColor: skin.marco, backgroundColor: skin.fondo }]}>
+      <View
+        style={entero ? styles.entero : styles.plano}
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout;
+          setTamano(width);
+          if (entero && width && height) setProporcion(height / width);
+        }}
+      >
+      {ventana(
+      <View style={{ position: 'absolute', left: ((zona.x - vista.x) / vista.lado) * tamano, top: ((vista.y - zona.y) / vista.lado) * tamano, width: tamanoZona, height: tamanoZona * proporcion }}>
       <Svg {...lamina} accessibilityLabel="Mapa del combate">
-        <Suelo lugar={mapa.lugar} suelo={mapa.suelo} x={minX} y={Y(maxY)} lado={lado} />
+        <Suelo lugar={mapa.lugar} suelo={mapa.suelo} x={minX} y={Y(maxY)} lado={lado} alto={alto} />
         <G opacity={skin.rejilla.opacidad}>
           {rejilla.map((v) => (
             <Line key={`x${v}`} x1={v} y1={Y(minY)} x2={v} y2={Y(maxY)} stroke={skin.rejilla.color} strokeWidth={k * 0.08} />
@@ -309,12 +382,12 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
       {velo ? (
         <>
           <Svg {...lamina}>
-            <Rect x={minX} y={Y(maxY)} width={lado} height={lado} fill={estiloTerreno(velo).relleno} fillOpacity={estiloTerreno(velo).opacidad} />
+            <Rect x={minX} y={Y(maxY)} width={lado} height={alto} fill={estiloTerreno(velo).relleno} fillOpacity={estiloTerreno(velo).opacidad} />
           </Svg>
           {capa('humo', [velo])}
         </>
       ) : null}
-      {mapa.noche ? <Svg {...lamina}><Noche {...mapa.noche} x={minX} y={Y(maxY)} lado={lado} /></Svg> : null}
+      {mapa.noche ? <Svg {...lamina}><Noche {...mapa.noche} x={minX} y={Y(maxY)} lado={lado} alto={alto} /></Svg> : null}
       <Svg {...lamina}>
         {(mapa.areas ?? []).map((a, i) => a.hasta ? (
           // Un proyectil: su trayectoria (Ivan, 22-12-2026).
@@ -477,19 +550,20 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
             })
         : null}
       </View>
-      </VentanaMapa>
+      )}
       <Svg pointerEvents="none" style={styles.norte} viewBox="0 0 4 3">
         <Letrero x={2} y={1.8} tamano={1.2} color={skin.letra} centrado>
           N ↑
         </Letrero>
       </Svg>
-      {vista.lado < lado ? <BotonVerTodo onPress={() => setZoom(null)} /> : null}
+      {onAmpliar ? <BotonDelMapa titulo="Ampliar" etiqueta="Ver el mapa a pantalla completa" onPress={onAmpliar} /> : null}
+      {vista.lado < lado ? <BotonDelMapa titulo="Ver todo" etiqueta="Ver todo el mapa" onPress={() => setZoom(null)} /> : null}
       </View>
       <Text style={[texto.suave, styles.leyenda]}>
         {mapa.lugar ? `${mapa.lugar} · ` : ''}Cuadrícula de {PASO_REJILLA} m{mapa.noche ? ' · de noche' : mapa.sol ? ` · sol al ${mapa.sol}` : ''}
         {mapa.trampas.length ? ' · trampas en discontinua' : ''}
         {mapa.areas?.some((a) => !a.hasta && !a.aspecto) ? ' · áreas sombreadas' : ''}
-        {Platform.OS === 'web' ? ' · rueda del ratón para ampliar' : ' · pellizca para ampliar'}
+        {onAmpliar ? '' : Platform.OS === 'web' && !entero ? ' · rueda del ratón para ampliar' : ' · pellizca para ampliar'}
         {deTodo ? ` · ${deTodo}` : ''}{deJutsus ? ` · jutsus: ${deJutsus}` : ''}
       </Text>
     </View>
@@ -499,6 +573,11 @@ export function MapaCombate({ mapa, destino, ruta, atacantes, tiro, onToque }: {
 const styles = StyleSheet.create({
   marco: { borderWidth: 1, borderRadius: radio.s, overflow: 'hidden' },
   plano: { aspectRatio: 1, overflow: 'hidden' },
+  entero: { flex: 1, overflow: 'hidden' },
+  pantalla: { flex: 1 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', gap: espacio.m, paddingHorizontal: espacio.l, paddingVertical: espacio.m },
+  titulo: { fontFamily: fuentes.titulo, fontSize: 20 },
+  volver: { paddingHorizontal: espacio.l, paddingVertical: espacio.m },
   norte: { position: 'absolute', top: 0, right: 0, width: 36, height: 27 },
   leyenda: { paddingHorizontal: espacio.s, paddingVertical: 2, fontSize: 11 },
 });
