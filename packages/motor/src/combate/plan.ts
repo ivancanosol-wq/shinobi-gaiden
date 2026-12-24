@@ -24,7 +24,8 @@ import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js
 import { motivoHuracan } from "./clima.js";
 import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type ElementoMapa } from "./posiciones.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
-import { motivoCooldown } from "./tecnicas.js";
+import { formulaDe, motivoCooldown } from "./tecnicas.js";
+import { SHUNPO } from "./yuki.js";
 import { enLinea, enTrayectoria } from "./trayectoria.js";
 import { porElAgua } from "./electricidad.js";
 import { quedanEnExplosion } from "./herramientas.js";
@@ -36,7 +37,7 @@ export const esDefensaActiva = (d: Defensa): d is DefensaActiva => d === "esquiv
 
 export const MOVIMIENTOS = 3;
 /** Cada pierna incapacitada quita una (Hebikimo, cuerpo-ajeno.ts). */
-export const movimientosMaximos = (p: Participante): number => MOVIMIENTOS - piernasPerdidas(p);
+export const movimientosMaximos = (p: Participante): number => (p.enCaida ? 0 : MOVIMIENTOS - piernasPerdidas(p));
 /** Acciones de movimiento sin gastar este turno: con todas ellas puede bloquear. */
 export const movimientosSinGastar = (p: Participante): number => Math.max(0, movimientosMaximos(p) - (p.segundosMovidos ?? 0) - (p.defendidos ?? 0));
 /**
@@ -57,6 +58,7 @@ export const esquivaEnElSitio = (p: Participante, t: TecnicaLanzada | null | und
 export function motivoSinDefensa(p: Participante, defensa: DefensaActiva, t?: TecnicaLanzada | null, quien: Participante = p): string | null {
   // quien: de quién son las acciones (una invocación normal gasta las de su invocador).
   if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return motivoInmovilizado(p);
+  if (p.enCaida) return `${p.nombre} está cayendo: este turno no tiene movimiento para ${COMO[defensa]}. Se resuelve con «ninguna», o usa su acción en una técnica que lo defienda.`;
   const quieto = defensa === "esquiva" ? motivoNoSeMueve(p) : motivoInmovilizado(p);
   if (quieto) return quieto;
   if (defensa === "bloqueo" && accionesLibres(quien) < 1) return `A ${quien.nombre} no le quedan acciones para bloquear (gasta 1 acción y 1 de movimiento; normas 13.1). Se resuelve con «ninguna».`;
@@ -131,9 +133,15 @@ const sitio = (c: Combate, p: Punto): Punto => {
   return p.z ? asentar(e, p) : encimaDe(e, p);
 };
 const segundosHasta = (c: Combate, p: Participante, desde: Punto, hasta: Punto): number => {
-  const m = rutaDe(c, { ...p, pos: desde }, hasta).metros;
-  return m < 0.1 ? 0 : metrosPorSegundo(p, c) > 0 ? Math.ceil(m / metrosPorSegundo(p, c) - 1e-9) : Infinity;
+  const q = { ...p, pos: desde };
+  const m = rutaDe(c, q, hasta).metros;
+  return m < 0.1 ? 0 : metrosPorSegundo(q, c) > 0 ? Math.ceil(m / metrosPorSegundo(q, c) - 1e-9) : Infinity;
 };
+
+/** El Kōri Shunpō que va a lanzar: se mueve con él, así que espera a que lo lance. */
+const lanzaShunpo = (plan: PlanPJ): LanzaPlan | undefined => [...plan.reacciones.map((r) => (r.defensa === "tecnica" ? r.lanza : undefined)), ...(plan.acciones ?? [])].find((t) => t?.id === SHUNPO && !t.lanzada);
+/** Lo que sumará, con sus mejoras de Velocidad. */
+const shunpoDelPlan = (p: Participante, t: LanzaPlan): number => (t.mejoras ?? []).reduce((s, m) => s + Number(/(\d+) de Velocidad/i.exec(m.nombre)?.[1] ?? 0), formulaDe(p, "MDESx1"));
 
 /** DEFE001R: al menos 1 metro fuera de la trayectoria; de un área, fuera de todo su alcance. */
 function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): string | null {
@@ -220,7 +228,8 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
     const m = motivoNoSeMueve(p) ?? motivoHuracan(c, p, !!plan.acciones?.length);
     if (m) return { motivo: m };
     const hasta = sitio(c, plan.mover);
-    const seg = segundosHasta(c, p, desde, hasta);
+    const salta = lanzaShunpo(plan);
+    const seg = segundosHasta(c, salta ? { ...p, shunpo: shunpoDelPlan(p, salta) } : p, desde, hasta);
     if (seg > 0) {
       gasto += seg;
       moviendose += seg;
@@ -237,8 +246,9 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   }
   if (plan.acciones?.length) limpio.acciones = plan.acciones;
   // Un turno de cooldown (13.1), salvo el Bukijutsu y los golpes que se encadenan.
-  const repetida = lanzadas.find((t, i) => !/^(BUKI|TAIJ)/.test(t.id) && lanzadas.findIndex((y) => y.id === t.id) < i);
+  const repetida = lanzadas.find((t, i) => !/^(BUKI|TAIJ|YUKI002R)/.test(t.id) && lanzadas.findIndex((y) => y.id === t.id) < i);
   if (repetida) return { motivo: `${repetida.nombre} tiene un turno de cooldown: solo puedes lanzarla una vez.` };
+  if (p.enCaida && gasto) return { motivo: "Estás cayendo: este turno tienes 1 acción y nada de movimiento." };
   // Si cae, moverse empieza por agarrarse (huecos.ts).
   if (p.cayendo && (limpio.mover || limpio.reacciones.some((r) => r.hacia))) {
     gasto += 1;
@@ -309,7 +319,7 @@ export function seguirPlan(c: Combate, opciones: { cierre?: boolean } = {}, rng?
   const plan = c.planPJ;
   const p = c.participantes.find((x) => x.esPJ);
   if (!plan?.mover || !p?.pos || estaInconsciente(p)) return null;
-  if (!opciones.cierre && (plan.cuando === "despues" || ataquesContraPJ(c).length)) return null;
+  if (!opciones.cierre && (plan.cuando === "despues" || ataquesContraPJ(c).length || (p.shunpo === undefined && lanzaShunpo(plan)))) return null;
   const hasta = plan.mover;
   delete plan.mover;
   const seg = segundosHasta(c, p, p.pos, hasta);

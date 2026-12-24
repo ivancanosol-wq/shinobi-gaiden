@@ -124,8 +124,9 @@ export function usarRecursos(p: Participante, t: TecnicaLanzada, mantiene: boole
  * - Hoshigaki (HOSH101B): bajo el agua, [MFUEx1] de Velocidad y [MFUEx1] de Daño a sus
  *   Suiton, Taijutsu y armas empuñadas; con Same No Yūgō (HOSH102E) y el Samehada No Hifu
  *   (HOSH001R) mantenido, el doble.
+ * - YUKI101B: solo dice a la app que es un Yuki (alcance del Kōri Shunpō, yuki.ts).
  */
-export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B", "SARU101B", "HYOT101B", "DOKA101B", ...DE_ARENA, "KAZA101B"];
+export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B", "SARU101B", "HYOT101B", "DOKA101B", ...DE_ARENA, "KAZA101B", "YUKI101B"];
 export function prepararEscena(p: Participante, bases: { id: string; efectos: EfectoCalculado[] }[]): void {
   const de = bases.filter((x) => PASIVAS_DE_ESCENA.includes(x.id));
   // Kemukan (IBUR101B): el Iburi ve a través del humo.

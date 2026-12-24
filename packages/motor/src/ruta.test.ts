@@ -127,9 +127,8 @@ describe("subirse a las cosas en combate", () => {
     const [a, b] = [buscarParticipante(c, "Shikaku")!, buscarParticipante(c, "Ren")!];
     expect(empujar(c, b, a, 5)).toMatchObject({ frase: expect.stringMatching(/^lo empuja 5 metros y cae por .*8 m hasta el suelo/), daño: 0 });
     finDeTurno(c);
-    finDeTurno(c); // se agarra al árbol
-    expect([a.pos!.z, a.vida]).toEqual([1, a.vidaMax]);
-    expect(a.pos).toMatchObject({ x: 0, y: 4.9 });
+    finDeTurno(c); // llega al suelo antes de poder agarrarse al árbol
+    expect([a.pos!.z ?? 0, a.vida]).toEqual([0, a.vidaMax - 8]);
   });
   it("si desaparece lo que lo sostiene, está en el suelo; y dentro de una casa se dice con alto 0", () => {
     const c = combate([{ ...arbol, altura: 8 }]);

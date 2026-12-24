@@ -405,9 +405,22 @@ export interface Participante {
   /** Ryotenbin (RYOT101B): en el aire tienen ventaja de Velocidad (posiciones.ts). */
   flota?: boolean;
   /** Cae pegado a una pared: de dónde, los metros que lleva, a dónde llega y el turno que se pasa cayendo (huecos.ts). */
-  cayendo?: { de?: string; metros: number; suelo: { x: number; y: number; z?: number }; pared?: true; /** Ya ha pasado un turno: puede librarse. */ puede?: true };
+  cayendo?: { de?: string; metros: number; suelo: { x: number; y: number; z?: number }; pared?: true; /** Está en su turno entero cayendo: 1 acción y 0 de movimiento. */ entero?: true; /** Ya ha pasado ese turno y cae junto a una pared: puede agarrarse. */ puede?: true };
+  /** Cayendo (Ivan, 24-12-2026): hasta que pase su turno entero en el aire, sin movimiento y con estas acciones como mucho (huecos.ts). */
+  enCaida?: { acciones: number };
   /** Lo que lo protege de una caída hasta que se cierre el turno (Shichishou, Caída suave…; huecos.ts). */
-  aterriza?: { por: string; metros: number; mitad?: true; todo?: true };
+  aterriza?: {
+    por: string;
+    metros: number;
+    mitad?: true;
+    todo?: true;
+    /** Lo carga otro (Arrastre): también vale inconsciente. */
+    llevado?: true;
+    /** Pisada silenciosa: Sigilo de más al llegar al suelo. */
+    sigilo?: number;
+    /** Shichishou: puede cambiar una vez dónde cae; con Giro en el aire, esa Esquiva de más. */
+    recoloca?: { esquiva: number };
+  };
   /** Dónde está en el plano del escenario, en metros (posiciones.ts). */
   pos?: Punto;
   /** Altura del cuerpo en metros para su sombra (1,7 si no se dice). */
@@ -438,6 +451,10 @@ export interface Participante {
   bloqueados?: number;
   /** Metros que ha recorrido este turno (Tai Atari, JINS002R: sprint previo de 15 m). */
   metrosMovidos?: number;
+  /** Kōri Shunpō lanzado este turno: la Velocidad que suma al salir desde el hielo (yuki.ts). */
+  shunpo?: number;
+  /** Shunshin No Kōri: ha saltado de hielo a hielo fuera de la vista; su siguiente «moverse oculto» no gasta acción. */
+  saltoDeHielo?: true;
   /** Armas con una herramienta ya atada, listas para lanzar: «Kunai con Hilo metálico» (herramientas.ts). */
   atadas?: string[];
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */
@@ -655,6 +672,9 @@ export interface Pendiente {
   tocaAgua?: Punto[];
   /** Lo mismo con un Suiton y las llamas (vapor.ts); un Katon guarda en `tocaAgua` el agua. */
   tocaFuego?: Punto[];
+  /** Un Katon: por dónde ha tocado el suelo de hielo; y si un Hyōton o un Katon ya lo ha congelado o derretido (suelo-hielo.ts). */
+  tocaHielo?: Punto[];
+  tocoHielo?: true;
   /** Quienes han cruzado su línea o su zona al moverse (trayectoria.ts): también va contra ellos. */
   cruzan?: string[];
 }

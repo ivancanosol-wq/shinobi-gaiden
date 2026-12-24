@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { anotarDeclaracion, empezarCombate, prepararEscena, prepararEscenario, registrarTecnica, usoDeTecnica, type Participante } from '@shinobi/motor';
+import { anotarDeclaracion, subidaDe, empezarCombate, prepararEscena, prepararEscenario, registrarTecnica, usoDeTecnica, type Participante } from '@shinobi/motor';
 import { describe, expect, it } from 'vitest';
 
 import { lanzada } from './herramientas/sesion.js';
@@ -28,8 +28,14 @@ async function lanza(id: string, mejora?: string) {
 
 describe('Técnicas que protegen de las caídas', () => {
   it('Shichishou: el triple de su salto; con Aterrizaje de acero, además la mitad del resto', async () => {
-    expect((await lanza('INGT003R')).aterriza).toEqual({ por: 'Shichishou', metros: 15 });
+    expect((await lanza('INGT003R')).aterriza).toEqual({ por: 'Shichishou', metros: 15, recoloca: { esquiva: 0 } });
     expect((await lanza('INGT003R', 'Aterrizaje de acero')).aterriza).toMatchObject({ metros: 15, mitad: true });
+  });
+  it('los extras del gato y Corriente ascendente se leen de los documentos', async () => {
+    expect((await lanza('INGT003R', 'Pisada silenciosa')).aterriza).toMatchObject({ sigilo: 2 });
+    expect((await lanza('INGT003R', 'Giro en el aire')).aterriza).toMatchObject({ recoloca: { esquiva: 2 } });
+    const aves = await lanza('INAV002R', 'Corriente ascendente');
+    expect(subidaDe(aves, aves.ultima!)).toEqual({ alto: 15, sinEmpuje: true });
   });
   it('los Ryotenbin flotan un poco', () => {
     const c = empezarCombate({ nombre: 'Aki', atributos: atr, cuerpo }, [{ nombre: 'Ren', atributos: atr, cuerpo }]);

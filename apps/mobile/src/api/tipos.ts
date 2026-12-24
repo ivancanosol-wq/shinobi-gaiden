@@ -67,10 +67,10 @@ export type AspectoMapa =
 
 /** Mapa del escenario (motor turnos.ts, MapaPanel): metros, «y» hacia el norte. */
 /** Lo que se le ve encima a alguien en el mapa (motor, turnos.ts). */
-export type EstadoVisible = 'veneno' | 'sangrado' | 'lesion' | 'quemadura' | 'paralisis' | 'inmovil' | 'confusion' | 'asfixia';
+export type EstadoVisible = 'veneno' | 'sangrado' | 'lesion' | 'quemadura' | 'paralisis' | 'inmovil' | 'confusion' | 'asfixia' | 'cayendo';
 export interface MapaPanel {
   /** suelo: lo que deja un jutsu en el suelo; aspecto: de qué está hecho (lo pinta mapa-skin.ts); resistencia: si se puede romper. */
-  elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena' | 'lava'; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; /** Agujeros, grietas y cráteres: metros de profundidad, y el líquido que hay en el fondo. */ hondo?: number; lleno?: 'agua' | 'lava' | 'aceite'; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Lo que el agua ha apagado de unas llamas. */ huecos?: { x: number; y: number; radio?: number; ancho?: number; largo?: number; puntos?: { x: number; y: number }[] }[]; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
+  elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena' | 'lava' | 'hielo'; /** Suelo de hielo de una parte del agua. */ contorno?: { x: number; y: number }[]; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; /** Agujeros, grietas y cráteres: metros de profundidad, y el líquido que hay en el fondo. */ hondo?: number; lleno?: 'agua' | 'lava' | 'aceite'; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Lo que el agua ha apagado de unas llamas. */ huecos?: { x: number; y: number; radio?: number; ancho?: number; largo?: number; puntos?: { x: number; y: number }[] }[]; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
   /** La gran ola del Kaihō Suishō: su cresta, de `ancho` m y hacia dónde va, o un anillo de `radio` m. */
   olas?: { nombre: string; x: number; y: number; hacia?: { x: number; y: number }; ancho?: number; radio?: number; rival: boolean }[];
   /** Dragones menores de Suiryū No Haha. */
@@ -78,7 +78,7 @@ export interface MapaPanel {
   sol?: string;
   lugar?: string;
   /** Todo el suelo es de arena (Suna y su desierto). */
-  suelo?: 'arena';
+  suelo?: 'arena' | 'hielo';
   /** Niebla o humo en todo el campo. */
   velo?: 'niebla' | 'humo' | 'tormenta';
   /** El velo es de niebla clara: se ve más a través. */
@@ -98,7 +98,7 @@ export interface MapaPanel {
   /** Dónde estás y cuánto puedes moverte este turno (Velocidad/2 por segundo); motivo si no puedes. */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   /** z: metros sobre el suelo; salto y vuela: para la ruta (motor, combate/ruta.ts). */
-  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; /** Gigante: pasa por encima de árboles y rocas, que destruye. */ arrasa?: boolean; /** Aviso si está cayendo. */ cayendo?: string; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
+  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; /** Lo que correrá y saltará si lanza el Kōri Shunpō, sin mejoras; `hielo`: sale desde el hielo. */ conShunpo?: { porSegundo: number; salto: number; hielo?: true }; vuela?: boolean; /** Gigante: pasa por encima de árboles y rocas, que destruye. */ arrasa?: boolean; /** Aviso si está cayendo. */ cayendo?: string; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
 }
 
 /** Una técnica que vas a lanzar y hacia dónde. */

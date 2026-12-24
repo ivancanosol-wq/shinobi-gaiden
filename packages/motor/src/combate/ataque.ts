@@ -44,11 +44,14 @@ import { UNOS_SEGUNDOS, PELO, alAtravesar, esPelo, resistenciaDelPelo } from "./
 import { AIKOU, apuntarDolor, compartirDolor, estatuaDe, golpeEnCuerpoAjeno, motivoContraPiedra, motivoContraSuVida, motivoEspiritu, motivoSoloControl, PETRIFICADO, soltarPiedra } from "./cuerpo-ajeno.js";
 import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
 import { encimaDe } from "./ruta.js";
-import { resolverCaidas } from "./huecos.js";
+import { resolverCaidas, subidaDe } from "./huecos.js";
+import { enVuelo } from "./vuelo.js";
 import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { golpeConFuego } from "./aceite-suelo.js";
 import { golpeConLava } from "./lava.js";
+import { esDeHielo, hieloYAgua } from "./suelo-hielo.js";
+import { ajustarRyoiki } from "./yuki.js";
 import { apagarConSuiton, apagarSobreAgua, enFuego, esDeAgua, esDeFuego, vaporAlChocar } from "./vapor.js";
 import { TURNOS_FUEGO_EN_ARENA, atraviesaLaArena, enArena, esChoetsu, reaparecer } from "./arena.js";
 import { resolverDragon } from "./dragones.js";
@@ -59,7 +62,7 @@ import { quienGasta, reservaPropia } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { esDefensaActiva, gastarDefensa, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import type { Punto } from "./posiciones.js";
-import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
+import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, enHielo, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
@@ -263,7 +266,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
   return res;
 }
 
-/** Normas 14: Empuje [X] metros (también «por Presión» o «por Ráfaga»). Lo narra Claude; no hay daño por caída (Ivan, 13-12-2026). */
+/** Normas 14: Empuje [X] metros (también «por Presión» o «por Ráfaga»). El daño de caer, en huecos.ts. */
 export function empujeDe(efectos: EfectoCalculado[]): number {
   return efectos
     .filter((e) => e.valor !== null && /^(de )?empuje( por (presion|rafaga))?$/.test(normal(e.tipo)))
@@ -649,11 +652,13 @@ export function resolverAtaque(
   const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
   // Raiton, Katon y Suiton: dónde han tocado el agua o el fuego queda fijado en cuanto dan a alguien o los paran.
-  if (p && !p.tocaAgua && !p.tocaFuego && (electrifica(p.tecnica) || esDeFuego(p.tecnica) || esDeAgua(p.tecnica)) && !p.tecnica.forma && !radioDeArea(p.tecnica) && !p.tecnica.tiro?.cono) {
+  if (p && !p.tocaAgua && !p.tocaFuego && (electrifica(p.tecnica) || esDeFuego(p.tecnica) || esDeAgua(p.tecnica) || esDeHielo(p.tecnica)) && !p.tecnica.forma && !radioDeArea(p.tecnica) && !p.tecnica.tiro?.cono) {
     const parada = defensa === "choque" || defensa === "reflejo" || defensa === "ninguna" ? r.receptor !== o.nombre : defensa === "fuera_de_alcance" || !!(a.pos && estaba && obstaculoEntre(c, p.tecnica.tiro?.desde ?? a.pos, estaba));
     const toca = esDeAgua(p.tecnica) ? "tocaFuego" : "tocaAgua";
+    const enElHielo = esDeFuego(p.tecnica) && !parada && !r.falla && !!estaba && enHielo(c, estaba);
     if (parada && !r.falla) p[toca] = [];
     else if (estaba && !r.falla && (!p.tecnica.tiro || p.tecnica.parado)) p[toca] = (toca === "tocaFuego" ? enFuego(c, estaba) : enAgua(c, estaba)) ? [estaba] : [];
+    if (p[toca] && esDeFuego(p.tecnica)) p.tocaHielo = enElHielo ? [estaba!] : [];
   }
   if (p && (defensa === "choque" || defensa === "reflejo") && !p.conTecnica?.includes(o.nombre)) p.conTecnica = [...(p.conTecnica ?? []), o.nombre];
   let movido: string | null = null;
@@ -667,9 +672,10 @@ export function resolverAtaque(
   const sigue = o.esPJ ? seguirPlan(c) : null;
   // Kai Denpa, y la piedra de Aikou Ishi si acaba de caer quien la hizo.
   const caidas = resolverCaidas(c).join(" ");
-  const agua = p ? [describirAgua(c, p), apagarConSuiton(c, p)].filter(Boolean).join(" ") : "";
+  const agua = p ? [describirAgua(c, p), apagarConSuiton(c, p), hieloYAgua(c, p)].filter(Boolean).join(" ") : "";
+  const ryoiki = ajustarRyoiki(c).join(" ");
   const ajeno = [...compartirDolor(c), ...soltarPiedra(c), ...soltarCarceles(c), ...soltarPrisiones(c), ...salirDelSello(c)].join(" ");
-  const extra = [fuego, caidas, movido, sigue, agua, ajeno].filter(Boolean).join(" ");
+  const extra = [fuego, caidas, movido, sigue, agua, ajeno, ryoiki].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
 }
 
@@ -1453,8 +1459,12 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
  * ganando el choque). Contra algo sólido se para y recibe de daño los metros que faltaban (Ivan, 21-12-2026).
  */
 function conEmpuje<R extends ResultadoAtaque>(c: Combate, de: Participante, a: Participante, t: TecnicaLanzada, r: R): R {
-  const metros = empujeDe(t.efectos) + empujeHastaFuera(de, a, t.efectos);
-  const e = metros ? empujar(c, de, a, metros, t.arriba) : null;
+  const sube = subidaDe(de, t);
+  const metros = sube?.sinEmpuje ? 0 : empujeDe(t.efectos) + (sube?.lejos ?? 0) + empujeHastaFuera(de, a, t.efectos);
+  const lleva = metros ? empujar(c, de, a, metros, t.arriba) : null;
+  // Las que además lo levantan del suelo: cae desde ahí (huecos.ts).
+  const alza = sube && !a.cayendo && !enVuelo(a) ? empujar(c, de, a, sube.alto, true) : null;
+  const e = lleva && alza ? { ...lleva, frase: `${lleva.frase} y ${alza.frase}` } : (lleva ?? alza);
   if (!e) return r;
   // Sekiryoku: «si choca contra algo, recibe daño extra».
   const extra = e.contra ? valorDe(t.efectos, /^de dano al estrellarse$/) : 0;

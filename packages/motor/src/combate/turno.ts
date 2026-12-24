@@ -34,9 +34,11 @@ import { ajustarEscena, aurasAlFinal, finDePildora, recursosAlFinal } from "./me
 import { abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, rasgoActivo } from "./preparar.js";
 import { chakraDisponible, finDeTurnoSenjutsu, pagarChakra, textoSenjutsu } from "./senjutsu.js";
 import { desactivarMantenida, nubesAlFinal } from "./tecnicas.js";
+import { calorEnHielo, hieloAlFinal } from "./suelo-hielo.js";
+import { ajustarRyoiki } from "./yuki.js";
 import { hieloEnLava, lavaAlFinal } from "./lava.js";
 import { aguaYFuego, vaporAlFinal } from "./vapor.js";
-import { dejarLibrarse, huecosAlFinal, liquidosAlFinal, resolverCaidas, seguirCayendo } from "./huecos.js";
+import { dejarLibrarse, huecosAlFinal, liquidosAlFinal, resolverCaidas, seguirCayendo, textoCayendo } from "./huecos.js";
 import { aceiteAlFinal } from "./aceite-suelo.js";
 // ---------------------------------------------------------------------------
 // Final del turno y del combate
@@ -54,8 +56,10 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   // Enryūka: quien sigue dentro de una zona en llamas recibe solo la Quemadura (Lesión por Quemadura).
   // Sin lista, los que el motor tiene dentro de cada zona.
   // La lava, la del lugar y la de los jutsus, y el hielo que la toca (lava.ts).
+  avisos.push(...hieloAlFinal(c));
   avisos.push(...seguirCayendo(c), ...huecosAlFinal(c));
   hieloEnLava(c);
+  avisos.push(...calorEnHielo(c));
   // El aceite del suelo que toca fuego o lava se prende (aceite-suelo.ts), y el agua apaga lo que toca (vapor.ts).
   avisos.push(...aceiteAlFinal(c), ...aguaYFuego(c), ...lavaAlFinal(c), ...liquidosAlFinal(c));
   if (c.zonas?.length) {
@@ -127,6 +131,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     delete p.defendidos;
     delete p.bloqueados;
     delete p.metrosMovidos;
+    delete p.shunpo;
+    delete p.saltoDeHielo;
     delete p.quieto;
     delete p.guardiaUsada;
     delete p.enTransito;
@@ -254,7 +260,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
   }
   avisos.push(...climaAlFinal(c));
-  avisos.push(...terrenoAlFinal(c), ...aguaAlFinal(c), ...resolverCaidas(c));
+  avisos.push(...terrenoAlFinal(c), ...aguaAlFinal(c), ...ajustarRyoiki(c), ...resolverCaidas(c));
   avisos.push(...seresAlFinal(c));
   avisos.push(...retirarInvocaciones(c));
   avisos.push(...salirDelSello(c));
@@ -283,6 +289,8 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (p.accionExtra) partes.push(`${accionesMaximas(p)} acciones este turno (crítico de iniciativa)`);
       for (const b of p.escudoArmas ?? []) partes.push(`${b.tecnica}: ${b.valor} contra armas${b.soloArrojadizas ? " arrojadas" : ""} y técnicas arrojadizas`);
       if (p.tamano) partes.push(p.tamano === "gigante" ? `Gigante (Escudo ${p.escudo ?? 0})` : "Diminuto");
+      const cae = textoCayendo(p);
+      if (cae) partes.push(`${cae}: ${p.cayendo!.puede ? "gasta 1 de movimiento para agarrarse a la pared (mover), o una técnica que lo libre" : "que use esa acción en una técnica que lo libre (volar, amortiguar, levantar algo sólido debajo) si la tiene, o en lo que quiera"}; si llega abajo, 1 de Daño por metro`);
       const sj = (p.esPJ || verRivales) && textoSenjutsu(p);
       if (sj) partes.push(sj);
       const r = rasgoActivo(p);

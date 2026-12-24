@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { describirEscenario, empezarCombate, buscarParticipante, columnasAlFinal, fijarCentro, finDeTurno, motivoNoSeMueve, formasDeHueco, mover, prepararEscenario, registrarTecnica, resolverAtaque, type ElementoMapa, type ResultadoAtaque, type TecnicaLanzada } from "./combate.js";
+import { accionesMaximas, gastarAccion, motivoSinDefensa, movimientosLibres, estadoCombate, motivoDeclaradas, describirEscenario, empezarCombate, buscarParticipante, columnasAlFinal, fijarCentro, finDeTurno, motivoNoSeMueve, formasDeHueco, mover, prepararEscenario, registrarTecnica, resolverAtaque, type ElementoMapa, type ResultadoAtaque, type TecnicaLanzada } from "./combate.js";
 import { dañoDeCaida } from "./combate/huecos.js";
 import { verterAgua } from "./combate/fuentes.js";
 import { empujar, obstaculoEntre } from "./combate/posiciones.js";
@@ -77,34 +77,42 @@ describe("el borde tapa a quien está dentro", () => {
 });
 
 const quieto = { nombre: "Inmovilización", valor: 1, nivel: null, turnos: 9, origen: "X" };
-describe("caídas: 1 de Daño por metro, con un turno para librarse", () => {
-  it("un Empuje lo tira a la grieta: ese turno baja 15 m sin poder moverse; al siguiente se agarra con 1 de movimiento", () => {
+describe("caídas: 1 de Daño por metro, con un turno entero cayendo", () => {
+  it("un Empuje lo tira a la grieta: un turno entero con 1 acción y 0 de movimiento; al siguiente se agarra con 1 de movimiento", () => {
     const { c, k, r } = campo([grieta({ y: 16, hondo: 40 })]);
     const e = empujar(c, k, r, 8)!;
     expect(e.daño).toBe(0);
-    expect(e.frase).toMatch(/^lo empuja 2.1 metros y cae por Grieta: 40 m hasta el fondo\. El turno que viene puede librarse/);
+    expect(e.frase).toMatch(/^lo empuja 2.1 metros y cae por Grieta: 40 m hasta el fondo\. Pasa un turno cayendo, con 1 acción y nada de movimiento.*en el siguiente, agarrarse/);
     expect(r.pos!.z).toBe(-15);
-    expect(motivoNoSeMueve(r)).toMatch(/acaba de empezar a caer/);
+    expect(motivoNoSeMueve(r)).toMatch(/está cayendo/);
     expect(describirEscenario(c).join(" ")).toMatch(/cayendo por Grieta, lleva 15 m/);
     finDeTurno(c);
     expect([r.vida, r.pos!.z]).toEqual([1000, -15]);
+    expect([accionesMaximas(r), movimientosLibres(r)]).toEqual([1, 0]);
+    expect(motivoSinDefensa(r, "esquiva")).toMatch(/está cayendo/);
+    expect(estadoCombate(c)).toMatch(/1 acción y 0 de movimiento\): que use esa acción en una técnica que lo libre/);
+    expect([gastarAccion(r), gastarAccion(r)]).toEqual([null, expect.stringMatching(/solo tenía 1 acción/)]);
+    finDeTurno(c);
+    expect([accionesMaximas(r), movimientosLibres(r), r.pos!.z]).toEqual([3, 3, -30]);
     // Se agarra y sube 10 m con los otros dos segundos.
-    const r1 = mover(c, "Ren", { punto: { ...r.pos!, z: -5 }, segundos: 1 }) as { resumen: string };
-    expect(r1.resumen).toMatch(/Ren se agarra a la pared de Grieta tras caer 15 m, sin hacerse daño \(1 de movimiento\)\./);
-    expect([r.pos!.z, r.defendidos, r.segundosMovidos, r.vida]).toEqual([-5, 1, 1, 1000]);
+    const r1 = mover(c, "Ren", { punto: { ...r.pos!, z: -20 }, segundos: 1 }) as { resumen: string };
+    expect(r1.resumen).toMatch(/Ren se agarra a la pared de Grieta tras caer 30 m, sin hacerse daño \(1 de movimiento\)\./);
+    expect([r.pos!.z, r.defendidos, r.segundosMovidos, r.vida]).toEqual([-20, 1, 1, 1000]);
   });
   it("si no dice nada, el motor lo agarra al cerrar el turno con el movimiento que le quede", () => {
     const { c, k, r } = campo([grieta({ y: 16, hondo: 40 })]);
     empujar(c, k, r, 8);
     finDeTurno(c);
-    expect(finDeTurno(c)).toContain("Ren se agarra a la pared de Grieta tras caer 15 m, sin hacerse daño (1 de movimiento).");
-    expect([r.pos!.z, r.vida]).toEqual([-15, 1000]);
+    finDeTurno(c);
+    expect(finDeTurno(c)).toContain("Ren se agarra a la pared de Grieta tras caer 30 m, sin hacerse daño (1 de movimiento).");
+    expect([r.pos!.z, r.vida]).toEqual([-30, 1000]);
     // Si lo empujan contra la pared contraria, se suelta y vuelve a caer.
-    expect(empujar(c, k, r, 1)!.frase).toMatch(/cae por Grieta: 25 m hasta el fondo/);
+    expect(empujar(c, k, r, 1)!.frase).toMatch(/cae por Grieta: 10 m hasta el fondo/);
   });
   it("si no llega a donde quería, no ha gastado nada", () => {
     const { c, k, r } = campo([grieta({ y: 16, hondo: 40 })]);
     empujar(c, k, r, 8);
+    finDeTurno(c);
     finDeTurno(c);
     expect(mover(c, "Ren", { punto: { x: 0, y: 90 }, segundos: 1 })).toHaveProperty("motivo");
     expect([!!r.cayendo, r.defendidos ?? 0]).toEqual([true, 0]);
@@ -118,12 +126,11 @@ describe("caídas: 1 de Daño por metro, con un turno para librarse", () => {
     expect(finDeTurno(c)).toContain("Ren llega al fondo tras caer 40 m por Grieta y recibe 40 de Daño por la caída (960 / 1000 PV).");
     expect([r.pos!.z, r.cayendo]).toEqual([-40, undefined]);
   });
-  it("aunque sea poco hondo, siempre tiene su turno para librarse", () => {
+  it("si es poco hondo y llega antes de poder agarrarse, cae", () => {
     const { c, k, r } = campo([grieta({ y: 16, hondo: 12 })]);
     empujar(c, k, r, 8);
     expect(r.pos!.z).toBe(-11);
     finDeTurno(c);
-    r.segundosMovidos = 3; // ha gastado todo su movimiento
     expect(finDeTurno(c).join(" ")).toMatch(/llega al fondo tras caer 12 m por Grieta y recibe 12 de Daño/);
     expect([r.pos!.z, r.vida]).toEqual([-12, 988]);
   });
@@ -189,20 +196,16 @@ describe("caídas: 1 de Daño por metro, con un turno para librarse", () => {
     expect(empujar(c, k, r, 6)).toMatchObject({ daño: 0 });
     expect(r.pos!.z).toBe(-4);
   });
-  it("si se rompe lo que lo sostiene, cae; sin pared, el movimiento es para caer bien", () => {
-    const rompe = () => {
-      const x = campo([torre], 5);
-      quitarDelMapa(x.c, [x.c.mapa!.elementos[0]!]);
-      expect(finDeTurno(x.c).join(" ")).toMatch(/Ren se queda sin apoyo y cae: 12 m hasta el suelo/);
-      return x;
-    };
-    const bien = rompe();
-    expect(finDeTurno(bien.c)).toContain("Ren cae bien, sin hacerse daño (1 de movimiento).");
-    expect([bien.r.pos!.z ?? 0, bien.r.vida]).toEqual([0, 1000]);
-    const mal = rompe();
-    mal.r.segundosMovidos = 3;
-    finDeTurno(mal.c);
-    expect([mal.r.pos!.z ?? 0, mal.r.vida]).toEqual([0, 988]);
+  it("si se rompe lo que lo sostiene, cae al suelo; sin pared no hay a qué agarrarse", () => {
+    const { c, r } = campo([{ ...torre, altura: 50 }], 5);
+    r.pos!.z = 50;
+    quitarDelMapa(c, [c.mapa!.elementos[0]!]);
+    expect(finDeTurno(c).join(" ")).toMatch(/Ren se queda sin apoyo y cae: 50 m hasta el suelo/);
+    finDeTurno(c);
+    finDeTurno(c);
+    expect([r.pos!.z, movimientosLibres(r)]).toEqual([5, 0]);
+    finDeTurno(c);
+    expect([r.pos!.z ?? 0, r.vida]).toEqual([0, 950]);
   });
   it("quien vuela no cae; los Ryotenbin caen con menos daño", () => {
     const { c, k, r } = campo([grieta({ y: 16, hondo: 14 })]);
@@ -312,4 +315,87 @@ it("el narrador y el mapa saben qué hay y cuánto baja", () => {
   const { c } = campo([grieta()]);
   expect(describirEscenario(c).join("\n")).toMatch(/Grieta \(suelo\) en \(0, 5\), 40 × 4, grieta, 20 m de profundidad/);
   expect(panelCombate(c).mapa!.elementos[0]).toMatchObject({ aspecto: "grieta", hondo: 20 });
+});
+
+// Las que dicen cuánto suben, Kaen Suishin y lo que falta del gato (Ivan, 24-12-2026).
+describe("técnicas que lanzan hacia arriba", () => {
+  const pega = (t: TecnicaLanzada, antes?: (x: ReturnType<typeof campo>) => void) => {
+    const x = campo([], 1);
+    antes?.(x);
+    registrarTecnica(x.k, t, { combate: x.c });
+    anotarDeclaracion(x.c, x.k);
+    const res = resolverAtaque(x.c, "Kaito", "Ren", "ninguna") as ResultadoAtaque;
+    return { ...x, res };
+  };
+  it("Kanketsusen sube 5 m, 10 desde el nivel 4, y Mujin Meisai no", () => {
+    const alto = (nivel: number, mas: Partial<TecnicaLanzada> = {}) => pega(tec("IWASUI", [[10, "de Daño"]], { nivel, ...mas })).r.pos!.z ?? 0;
+    expect([alto(1), alto(3), alto(4), alto(5), alto(4, { variante: "Mujin Meisai" })]).toEqual([5, 5, 10, 10, 0]);
+  });
+  it("Kurēn Rendan empuja y además lo sube 5 m; sin librarse, 5 de Daño", () => {
+    const { c, r, res } = pega(tec("TAJU201E", [[10, "de Daño"], [15, "de Empuje"]], { naturaleza: "Especialidad" }));
+    expect(res.resumen).toMatch(/lo empuja 15 metros y lo lanza 5 metros hacia arriba/);
+    expect(r.pos).toEqual({ x: 0, y: 16, z: 5 });
+    const antes = r.vida;
+    finDeTurno(c);
+    finDeTurno(c);
+    expect([antes - r.vida, r.pos!.z ?? 0]).toEqual([5, 0]);
+  });
+  it("Shōjun Fukku: 2 m, 10 con el Raiton Chakura Mōdo, y cae a 5", () => {
+    const fukku = () => tec("YOTS101E", [[10, "de Daño"]], { naturaleza: "Especialidad" });
+    expect(pega(fukku()).r.pos).toEqual({ x: 0, y: 6, z: 2 });
+    expect(pega(fukku(), ({ k }) => k.mantenidas.push({ id: "YOTS101B", nombre: "Raiton Chakura Mōdo", coste: 0 } as never)).r.pos).toEqual({ x: 0, y: 6, z: 10 });
+  });
+  it("a quien vuela no lo levanta", () => {
+    const { r } = pega(tec("IWASUI", [[10, "de Daño"]], { nivel: 4 }), ({ r }) => r.efectos.push({ nombre: "Volando", valor: 0, nivel: null, turnos: 3, origen: "X", tecnica: "X" }));
+    expect(r.cayendo).toBeUndefined();
+  });
+});
+
+describe("mientras cae", () => {
+  const cae = (especialidades: string[] = []) => {
+    const x = campo([], 12, especialidades);
+    x.k.pos = { x: 0, y: 0, z: 10 };
+    x.k.cayendo = { metros: 10, suelo: { x: 0, y: 0 }, entero: true };
+    return x;
+  };
+  it("sale como estado «Cayendo» en el panel, en el mapa y para el narrador, y se va al llegar abajo", () => {
+    const { c, k } = cae();
+    const suyo = () => ({ panel: panelCombate(c).luchadores[0]!.efectos, mapa: panelCombate(c).mapa!.posiciones[0]!.estados ?? [], texto: estadoCombate(c) });
+    expect(suyo().panel).toEqual(["Cayendo (10 m hasta el suelo; 1 acción y 0 de movimiento)"]);
+    expect(suyo().mapa).toEqual(["cayendo"]);
+    expect(suyo().texto).toMatch(/Kaito.*Cayendo \(10 m/);
+    finDeTurno(c);
+    expect([suyo().panel, suyo().mapa]).toEqual([[], []]);
+    expect(suyo().texto).not.toMatch(/Cayendo/);
+  });
+  it("Kaen Suishin resta los metros de más del Enshōka, y solo se declara cayendo", () => {
+    const { c, k } = cae(["KATO203E"]);
+    const t = { id: "KATO002R", naturaleza: "Katon" };
+    expect(motivoDeclaradas(k, t, ["KATO203E"])).toBeNull();
+    const ensho = tec("KATO002R", [[10, "de Daño"], [6, "de Radio"], [8, "de Metros de Rango"]], { naturaleza: "Katon" });
+    registrarTecnica(k, ensho, { combate: c, con: ["KATO203E"] });
+    expect(ensho.efectos.some((e) => /Metros de Rango/.test(e.tipo))).toBe(false);
+    finDeTurno(c);
+    expect(k.vida).toBe(1000 - 12); // 20 m menos 8
+    expect(motivoDeclaradas(k, t, ["KATO203E"])).toMatch(/cayendo/);
+  });
+  it("Shichishou: cambia una vez dónde cae, hasta lo que salta, sin gastar movimiento", () => {
+    const { c, k } = cae();
+    registrarTecnica(k, tec("INGT003R", [[null, "×3 a los metros de caída sin daño"], [2, "de Esquiva al reposicionarse"]], { naturaleza: "Yang" }), { combate: c });
+    expect(mover(c, "Kaito", { punto: { x: 9, y: 0 }, segundos: 1 })).toEqual({ resumen: "Kaito se recoloca en el aire: caerá en (5, 0)." });
+    finDeTurno(c);
+    expect(k.pos).toEqual({ x: 5, y: 0 });
+  });
+  it("Arrastre protege a quien cae al lado y Pisada silenciosa da Sigilo un turno", () => {
+    const { c, k, r } = cae();
+    r.pos = { x: 1, y: 0, z: 10 };
+    r.cayendo = { metros: 0, suelo: { x: 1, y: 0 }, entero: true };
+    const antes = k.cuerpoActual.sigilo;
+    registrarTecnica(k, tec("INGT003R", [[null, "×3 a los metros de caída sin daño"], [null, "Puede aterrizar y cargar a otra persona"], [3, "de Sigilo tras caer"]], { naturaleza: "Yang" }), { combate: c, aliados: [r] });
+    finDeTurno(c);
+    expect(r.vida).toBe(1000); // 10 m, y el triple de su salto son 15
+    expect(k.cuerpoActual.sigilo).toBe(antes + 3);
+    finDeTurno(c);
+    expect(k.cuerpoActual.sigilo).toBe(antes);
+  });
 });

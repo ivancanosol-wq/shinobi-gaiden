@@ -53,6 +53,8 @@ export interface ReglaEspecialidad {
     unaVezPorCombate?: boolean;
     /** El Empuje lanza hacia arriba: cae y recibe el daño de la caída (Aramijutsu). */
     arriba?: boolean;
+    /** Resta metros de su caída: solo mientras cae (Kaen Suishin; huecos.ts). */
+    frenaCaida?: boolean;
   };
   /** Técnicas que pasan a no costar Chakra ni tener cooldown. */
   sinCoste?: string[];
@@ -115,6 +117,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   // Enryūka: las llamas se quedan [MINTx1] turnos; quien sigue dentro (lo dice el narrador) recibe la Quemadura.
   KATO202E: { zonaEnLlamas: "[MINTx1]" },
   // Gōka Fūyō: mejoras del Gōka Dan en cualquier técnica que cause Quemadura.
+  // Kaen Suishin: el impulso del Enshōka frena una caída.
+  KATO203E: { alDeclarar: { cond: { ids: ["KATO002R"] }, frenaCaida: true } },
   KATO302E: { mejorasDe: { tecnica: "KATO003R", cond: { efecto: "quemadura" } } },
   // Aramijutsu: mejoras del Tatsumaki en cualquier jutsu con Ráfaga; declarada, su Empuje va hacia arriba (huecos.ts).
   FUUT301E: { alDeclarar: { cond: { efecto: "rafaga" }, arriba: true }, mejorasDe: { tecnica: "FUUT003R", cond: { efecto: "rafaga" } } },

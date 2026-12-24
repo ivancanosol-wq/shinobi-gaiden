@@ -57,7 +57,7 @@ export { AIKOU, KIOKU, KOSHI_TANDAN, PETRIFICADO, caerBajoControl, comparaInteli
 export { aguaElectrica, describirAgua, porElAgua } from "./combate/electricidad.js";
 export { estaInundado, motivoAgua, tamanoDelAgua } from "./combate/fuentes.js";
 export { HAHA, SUIRYUDAN, leerDragones, motivoDragones, repartosDeDragones } from "./combate/dragones.js";
-export { AGUJERO, ELEVACION, GRIETA, MURO, esFormaDeHueco, formasDeHueco, medidasDeHueco } from "./combate/huecos.js";
+export { AGUJERO, ELEVACION, GRIETA, MURO, esFormaDeHueco, formasDeHueco, medidasDeHueco, subidaDe } from "./combate/huecos.js";
 export { ALTO_OLA, CHORRO, KAIHO, OLA_CIRCULAR, OLA_FRONTAL, alcanceDeVortice, enLaOla, esOla, formasDeOla, motivoOla } from "./combate/ola.js";
 export { motivoSuiro, trasDesactivar } from "./combate/agua.js";
 export { costeDeReparar, esReparar, esTaiso, motivoSatetsu, puedeTaiso, unidadesLibres } from "./combate/satetsu.js";
@@ -71,6 +71,7 @@ export { PASIVA_RAKAN, POSTURA_GATO, cierraGraves, motivoCuraSaibou, motivoNiji,
 export { nieblaDelLugar } from "./combate/medidores.js";
 export { fuegoSinDar } from "./combate/aceite-suelo.js";
 export { BONO_LAVA, NIVEL_KINOBORI, enLava, entraEnLava, lavaSinDar } from "./combate/lava.js";
+export { ESTRUCTURAS_RYOIKI, SHUNPO, ajustarRyoiki, alcanceConShunpo, enSuperficieDeHielo, estructurasDeHielo } from "./combate/yuki.js";
 export { BONO_ARENA, esChoetsu, amainar, enArena, frenoDeArena, hayTormenta, motivoTormenta } from "./combate/arena.js";
 export { BONO_NIEVE, motivoNieve, terrenoHumedo } from "./combate/hielo.js";
 export { YOGYUU, murcielagosDelTurno } from "./combate/murcielagos.js";

@@ -31,7 +31,9 @@ export const ACCIONES = 3;
 
 /** Normas 13.1 y 13.9: 3 acciones por turno; un grupo, 1 por miembro en pie (máximo 3). El crítico de iniciativa suma 1 en el primer turno; cada brazo incapacitado quita 1 (Hebikimo). */
 export function accionesMaximas(p: Participante): number {
-  return (p.miembros ? Math.min(ACCIONES, enPie(p)) : p.invocacion?.acciones ?? ACCIONES) + (p.accionExtra ?? 0) - brazosPerdidos(p);
+  const max = (p.miembros ? Math.min(ACCIONES, enPie(p)) : p.invocacion?.acciones ?? ACCIONES) + (p.accionExtra ?? 0) - brazosPerdidos(p);
+  // Cayendo, solo le queda una (huecos.ts).
+  return p.enCaida ? Math.min(max, p.enCaida.acciones) : max;
 }
 
 /** Acciones normales que le quedan este turno. */
@@ -45,6 +47,7 @@ export const accionesLibres = (p: Participante): number => Math.max(0, accionesM
 export function gastarAccion(p: Participante): string | null {
   const max = accionesMaximas(p);
   if ((p.acciones ?? 0) >= max) {
+    if (p.enCaida) return `${p.nombre} ha caído este turno: solo tenía 1 acción, y ya la ha gastado (normas 14, Cayendo).`;
     return p.miembros
       ? `${p.nombre} ya ha hecho sus ${max} acciones este turno (1 por miembro en pie, normas 13.9).`
       : `${p.nombre} ya ha hecho sus ${max} acciones este turno (normas 13.1). Esquivar gasta movimiento, no acciones; bloquear, una de cada; chocar, la acción de la técnica.`;

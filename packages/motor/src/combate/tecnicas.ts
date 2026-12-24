@@ -1,11 +1,12 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { SHUNPO, ajustarRyoiki, prepararShunpo } from "./yuki.js";
 import { dejarDeSerGigante, esPalma, hacerseGigante } from "./gigante.js";
 import { echarAVolar, quitarVolando } from "./vuelo.js";
 import { motivoOlvidada } from "./cuerpo-ajeno.js";
 import { crearSeres, motivoSoloArbol } from "./seres.js";
 import { aliadosDeTecnica, avisoDeTenrou, cederEnergia, lanzarDeClanNPC, resucitarConTensei } from "./clanes-npc.js";
 import { cambiarTerreno } from "./terreno.js";
-import { prepararAterrizaje } from "./huecos.js";
+import { frenarConLlamas, prepararAterrizaje } from "./huecos.js";
 import { hacerseArena } from "./arena.js";
 import { YOROI, cuidarYoroi, usarSatetsu } from "./satetsu.js";
 import { ESFERA, crearEsfera } from "./agua.js";
@@ -145,6 +146,7 @@ export function motivoDeclaradas(p: Participante, t: { id: string; naturaleza: s
     if (!regla) return `${id} no es una especialidad que se declare al usar una técnica.`;
     if (!(p.especialidades ?? []).includes(id)) return `${p.nombre} no tiene la especialidad ${id}.`;
     if (!cumpleCondicion(p, { ...t, efectos: [] }, { ...regla.cond, efecto: undefined })) return `${id} no se puede usar con esa técnica${regla.cond.enEntablado ? " (solo en Entablar Taijutsu)" : regla.cond.fueraDeEntablado ? " (solo fuera de Entablar Taijutsu)" : ""}.`;
+    if (regla.frenaCaida && !p.cayendo) return `${id} solo la aplica el motor mientras ${p.nombre} está cayendo.`;
     if (regla.unaVezPorCombate && p.gastadas?.includes(id)) return `${p.nombre} ya usó ${id} en este combate (una vez por combate).`;
     if (regla.partesHasta) {
       const max = Math.max(1, formulaDe(p, regla.partesHasta));
@@ -199,6 +201,7 @@ export function aplicarDeclaradas(p: Participante, t: TecnicaLanzada, con: strin
       t.arriba = true;
       cambios.push("el Empuje lo lanza hacia arriba");
     }
+    if (r.frenaCaida) cambios.push(frenarConLlamas(p, t));
     if (r.unaVezPorCombate) p.gastadas = [...(p.gastadas ?? []), id];
     notas.push(`${id}: ${cambios.join(", ") || "declarada"}`);
   }
@@ -327,7 +330,7 @@ export function registrarTecnica(
     ...resucitarConTensei(p, t, opciones.aliados),
     ...mojarTerreno(opciones.combate, t),
     ...hacerseGoma(p, t),
-    ...prepararAterrizaje(p, t),
+    ...prepararAterrizaje(p, t, opciones.aliados),
     ...cambiarClima(opciones.combate, p, t),
     ...echarAVolar(p, t, !!opciones.porTurno, opciones.aliados),
     ...hacerseGigante(p, t, !!opciones.porTurno, opciones.aliados),
@@ -338,6 +341,8 @@ export function registrarTecnica(
     ...crearOla(opciones.combate, p, t),
     ...crearDragones(opciones.combate, p, t),
     ...crearEsfera(opciones.combate, p, t, !!opciones.porTurno),
+    ...prepararShunpo(opciones.combate, p, t),
+    ...ajustarRyoiki(opciones.combate),
   ];
   p.ultima = t;
   // La palma del Chō Harite es un golpe: ni se mantiene ni pasa de una vez por turno (gigante.ts).
@@ -415,7 +420,9 @@ export function registrarTecnica(
     !esOrdenDelTerreno(t) &&
     !declaradaIgnoraCooldown(p, t.id, con) &&
     // BUKI101B: «como el Bukijutsu usa armas con munición, no tiene cooldown entre turnos».
-    normal(t.naturaleza).trim() !== "bukijutsu"
+    normal(t.naturaleza).trim() !== "bukijutsu" &&
+    // Kōri Shunpō: «no tiene cooldown y puede repetirse cuantas veces haga falta».
+    t.id !== SHUNPO
   ) {
     p.cooldowns[t.id] = 2; // este turno y el siguiente (baja a 1 al terminar este)
   }

@@ -30,12 +30,13 @@ const TERRENO: Record<TipoTerreno, Estilo> = {
   suelo: { relleno: '#8A7A5C', opacidad: 0.3 },
   arena: { relleno: '#E6D3A0', opacidad: 1, borde: '#C2A565' },
   lava: { relleno: '#E2440C', opacidad: 1, borde: '#2E1712' },
+  hielo: { relleno: '#CDEAF4', opacidad: 1, borde: '#7DB6CD' },
   obstaculo: { relleno: '#7A5A3A', opacidad: 0.85 },
   cupula: { relleno: '#7A5A3A', opacidad: 0.25 },
 };
 
 /** El suelo de cada lugar: base, manchas oscuras y claras, trazos (hierba, ondas, grietas, juntas) y puntos (flores, chinas). */
-export type TipoSuelo = 'hierba' | 'arena' | 'calle' | 'roca' | 'rojo' | 'cueva' | 'nieve';
+export type TipoSuelo = 'hierba' | 'arena' | 'calle' | 'roca' | 'rojo' | 'cueva' | 'hielo' | 'nieve';
 export const SUELOS: Record<TipoSuelo, { base: string; oscuro: string; claro: string; trazo: string; punto: string }> = {
   hierba: { base: '#A9C27A', oscuro: '#94B067', claro: '#BDD28E', trazo: '#6F9148', punto: '#F6EDC2' },
   arena: { base: '#E6D3A0', oscuro: '#D8C088', claro: '#F1E3BB', trazo: '#C2A565', punto: '#B99C63' },
@@ -45,6 +46,8 @@ export const SUELOS: Record<TipoSuelo, { base: string; oscuro: string; claro: st
   roca: { base: '#C4BCA9', oscuro: '#B0A792', claro: '#D3CCBC', trazo: '#8D8470', punto: '#8D8470' },
   /** Volcánico (Ivan, 24-12-2026): ceniza y roca quemada, con brasas. */
   rojo: { base: '#7A5A4E', oscuro: '#5F443B', claro: '#92705F', trazo: '#3F2C26', punto: '#E0662A' },
+  /** Kōri No Ryōiki: todo el suelo helado (Ivan, 24-12-2026). */
+  hielo: { base: '#D3EBF3', oscuro: '#A9D3E3', claro: '#EAF7FB', trazo: '#7FB3C8', punto: '#FFFFFF' },
   cueva: { base: '#3F3932', oscuro: '#342F29', claro: '#4B443B', trazo: '#221E1A', punto: '#221E1A' },
 };
 
@@ -113,6 +116,9 @@ export const MURO: Partial<Record<AspectoMapa, Bloque>> = {
 export const FUEGO = { punta: '#A81E08', fuera: '#E2440C', medio: '#FF8A1C', dentro: '#FFCB45', blanco: '#FFF3C0' };
 /** La lava (Ivan, 24-12-2026): orilla de costra, de más frío a más caliente, y las placas que lleva encima. */
 export const LAVA = { orilla: '#2E1712', costra: '#4A2018', frio: '#A8260A', medio: '#E8520F', vivo: '#FF9A22', nucleo: '#FFDD6B' };
+/** El suelo de hielo (Ivan, 24-12-2026): la orilla escarchada, la placa, sus vetas y sus grietas. */
+export const HIELO = { orilla: '#F4FBFD', base: '#BFE3F0', hondo: '#9CCDE1', grieta: '#FFFFFF', filo: '#6FAAC3', brillo: '#FFFFFF' };
+
 /** Lo que baja del suelo (Ivan, 24-12-2026): el labio iluminado, la pared y el fondo. */
 export const HONDURA = { labio: '#CDB38B', pared: '#8A6B47', sombra: '#4A3623', fondo: '#17110D' };
 /** De noche: lo que oscurece el mapa y el calor de los fuegos. */
@@ -208,4 +214,5 @@ export const ESTADOS: Record<EstadoVisible, { nombre: string; fondo: string; dib
   inmovil: { nombre: 'Inmovilización', fondo: '#4A4F5C', dibujo: '#E3E6EE' },
   confusion: { nombre: 'Confusión', fondo: '#7A4A9C', dibujo: '#F0DCFF' },
   asfixia: { nombre: 'Asfixia', fondo: '#2F6B8C', dibujo: '#D6EDF5' },
+  cayendo: { nombre: 'Cayendo', fondo: '#8C3F14', dibujo: '#FFE6CC' },
 };

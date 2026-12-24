@@ -1,4 +1,4 @@
-import { desnivel, loQueNoLlega, partesDeArma } from '@shinobi/motor';
+import { SHUNPO, desnivel, loQueNoLlega, partesDeArma } from '@shinobi/motor';
 import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -302,8 +302,10 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
       if (r?.defensa === 'esquiva' && enMapa && !quieto) return [{ clave: `esquiva${ataque.id}`, tipo: 'esquiva', ataque }];
       return r?.defensa === 'tecnica' && r.lanza ? concretarTecnica(r.lanza, ataque) : [];
     }),
+    // El Kōri Shunpō, antes de moverse: sus mejoras cambian hasta dónde llega.
+    ...acciones.flatMap((x, de) => (x.t?.id === SHUNPO ? concretarTecnica(x.t, de) : [])),
     ...(cuando === 'antes' && enMapa ? [pasoMover] : []),
-    ...acciones.flatMap((x, de) => (x.t ? concretarTecnica(x.t, de) : [])),
+    ...acciones.flatMap((x, de) => (x.t && x.t.id !== SHUNPO ? concretarTecnica(x.t, de) : [])),
     ...(cuando === 'despues' && enMapa ? [pasoMover] : []),
   ];
   const ahora = pasos.find((p) => !hechas.includes(p.clave));
@@ -339,7 +341,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
 
   /** El mapa con el PJ donde estará en ese momento y los segundos que puede gastar. */
   const mapaPara = (ataque: Ataque | null, moviendose = false): MapaPanel => {
-    const m = combate.mapa!;
+    const m = moviendose ? conShunpo(combate.mapa!, [...reacciones.values()].flatMap((r) => r.lanza ?? []).concat(acciones.flatMap((x) => x.t ?? []))) : combate.mapa!;
     if (ataque) return conPJen(m, cuenta(ataques.slice(0, ataques.indexOf(ataque))).sitio!, 1);
     return conPJen(m, !moviendose && cuando === 'antes' && mover ? mover : total.sitio!, total.quedanMover);
   };
@@ -532,6 +534,15 @@ function Leyendo({ escrito, onCancelar }: { escrito: string; onCancelar?: () => 
       {onCancelar ? <Boton titulo="Cambiar el mensaje" variante="secundario" onPress={onCancelar} /> : null}
     </Ventanita>
   );
+}
+
+/** Si va a lanzar el Kōri Shunpō, su alcance ya con él (motor, yuki.ts): cada punto de Velocidad de una mejora, medio metro si sale desde el hielo. */
+function conShunpo(m: MapaPanel, lanza: LanzaPlan[]): MapaPanel {
+  const con = m.tu?.conShunpo;
+  const t = lanza.find((x) => x.id === SHUNPO);
+  if (!con || !t) return m;
+  const mas = con.hielo ? (t.mejoras ?? []).reduce((s, x) => s + Number(/(\d+) de Velocidad/i.exec(x.nombre)?.[1] ?? 0), 0) / 2 : 0;
+  return { ...m, tu: { ...m.tu!, porSegundo: con.porSegundo + mas, salto: con.salto + mas } };
 }
 
 /** El mapa con el PJ en otro sitio y los segundos que le quedan para moverse. */

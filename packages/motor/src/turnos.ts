@@ -1,5 +1,6 @@
 import type { Aspecto } from "./combate/terreno.js";
 import type { Hueco } from "./combate/base.js";
+import { METROS_POR_TURNO, textoCayendo } from "./combate/huecos.js";
 import { hayTormenta } from "./combate/arena.js";
 import { prisionesDe, unidadesLibres } from "./combate/satetsu.js";
 import { declararDragones, dragonesDe, dragonesDelTurno } from "./combate/dragones.js";
@@ -58,6 +59,7 @@ import {
   enVuelo,
   fraseApoyo,
   saltoDe,
+  alcanceConShunpo,
   apuntarAlDeclarar,
   cubre,
   faltanEnCamino,
@@ -238,7 +240,7 @@ export interface LuchadorPanel {
 }
 
 /** Estados que la app dibuja en la ficha de cada uno en el mapa (Ivan, 23-12-2026: «veneno en los estados»). */
-export type EstadoVisible = "veneno" | "sangrado" | "lesion" | "quemadura" | "paralisis" | "inmovil" | "confusion" | "asfixia";
+export type EstadoVisible = "veneno" | "sangrado" | "lesion" | "quemadura" | "paralisis" | "inmovil" | "confusion" | "asfixia" | "cayendo";
 
 const ESTADOS: [EstadoVisible, (e: Participante["efectos"][number]) => boolean][] = [
   ["veneno", (e) => !!e.veneno || /^Veneno\b/.test(e.nombre)],
@@ -254,14 +256,14 @@ const ESTADOS: [EstadoVisible, (e: Participante["efectos"][number]) => boolean][
 /** Los mismos efectos que ya salen en el panel, sin bonos ni contraataques. */
 export function estadosVisibles(p: Participante): EstadoVisible[] {
   const suyos = p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque");
-  return ESTADOS.filter(([, es]) => suyos.some(es)).map(([nombre]) => nombre);
+  return [...ESTADOS.filter(([, es]) => suyos.some(es)).map(([nombre]) => nombre), ...(textoCayendo(p) ? ["cayendo" as const] : [])];
 }
 
 /** Mapa del escenario para el panel (posiciones.ts y trampas.ts; Ivan, 20-12-2026). */
 export interface MapaPanel {
   /** Terreno con números: obstáculos, agua, sombras marcadas, cuevas. */
   /** «suelo»: lo que deja un jutsu en el suelo. aspecto: de qué está hecho (la app elige el dibujo); resistencia, si se puede romper; rival, si lo ha puesto un rival. */
-  elementos: { nombre: string; tipo: "obstaculo" | "cupula" | "agua" | "sombra" | "cueva" | "suelo" | "arena" | "lava"; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: Aspecto; resistencia?: number; rival?: boolean; /** Lo que el agua ha apagado de unas llamas (vapor.ts). */ huecos?: Hueco[]; /** Una cúpula suya: entra y sale. */ tuya?: true }[];
+  elementos: { nombre: string; tipo: "obstaculo" | "cupula" | "agua" | "sombra" | "cueva" | "suelo" | "arena" | "lava" | "hielo"; /** Suelo de hielo de una parte del agua. */ contorno?: { x: number; y: number }[]; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: Aspecto; resistencia?: number; rival?: boolean; /** Lo que el agua ha apagado de unas llamas (vapor.ts). */ huecos?: Hueco[]; /** Una cúpula suya: entra y sale. */ tuya?: true }[];
   /** La gran ola del Kaihō Suishō (Ivan, 23-12-2026): su cresta, de `ancho` m y hacia dónde va, o un anillo de `radio` m. */
   /** Dragones menores de Suiryū No Haha. */
   dragones?: { nombre: string; clase: "mediano" | "pequeño"; x: number; y: number; rival: boolean }[];
@@ -270,7 +272,7 @@ export interface MapaPanel {
   /** Lugar de la biblioteca de escenarios, si lo es. */
   lugar?: string;
   /** Todo el suelo es de arena (Suna y su desierto). */
-  suelo?: "arena";
+  suelo?: "arena" | "hielo";
   /** Niebla, humo o tormenta de arena que llena todo el campo, el de la escena o el de un jutsu (Ivan, 23-12-2026). */
   velo?: "niebla" | "humo" | "tormenta";
   /** El velo es de niebla clara (Ivan, 24-12-2026). Va aparte para no romper las apps sin actualizar. */
@@ -295,13 +297,15 @@ export interface MapaPanel {
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   /** salto y vuela: para calcular la ruta en la app con el mismo motor (ruta.ts). */
-  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; /** Gigante a pie: los árboles y las rocas no le frenan. */ arrasa?: boolean; /** Lo que le espera si está cayendo. */ cayendo?: string; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
+  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; /** Si lanza el Kōri Shunpō este turno, sin mejoras (yuki.ts): desde el hielo, cada punto de más es medio metro. */ conShunpo?: { porSegundo: number; salto: number; hielo?: true }; /** Gigante a pie: los árboles y las rocas no le frenan. */ arrasa?: boolean; /** Lo que le espera si está cayendo. */ cayendo?: string; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
 }
 
 const avisoDeCaida = (p: Participante): string => {
   const k = p.cayendo!;
   const total = Math.round(k.metros + (p.pos!.z ?? 0) - (k.suelo.z ?? 0));
-  return `Estás cayendo${k.de ? ` por ${k.de}` : ""}. ${k.puede ? "Guarda" : "El turno que viene, guarda"} 1 de movimiento para ${k.pared ? "agarrarte a la pared" : "caer bien"}, o usa una técnica: volar, o levantar algo sólido debajo. Si no, recibes 1 de Daño por metro (${total} m en total).`;
+  const llega = (p.pos!.z ?? 0) - (k.suelo.z ?? 0) <= METROS_POR_TURNO;
+  const daño = `Si llegas abajo, recibes 1 de Daño por metro (${total} m en total).`;
+  return `Estás cayendo${k.de ? ` por ${k.de}` : ""}. ${k.puede ? `Guarda 1 de movimiento para agarrarte a la pared, o usa una técnica que te libre.` : `Este turno tienes 1 acción y nada de movimiento: úsala en una técnica que te libre (volar, amortiguar, levantar algo sólido debajo) o en lo que quieras. ${llega ? "Al acabar el turno llegas abajo." : k.pared ? "El que viene podrás agarrarte a la pared con 1 de movimiento." : ""}`} ${daño}`;
 };
 
 /** Las trampas que ve el jugador: las de su bando y las descubiertas. */
@@ -454,7 +458,7 @@ export function panelCombate(c: Combate): PanelCombate {
       defensas,
       mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
-      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...arenaDe(c, p), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
+      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...(textoCayendo(p) ? [textoCayendo(p)!] : []), ...arenaDe(c, p), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
       ...(fuera ? { fuera } : {}),
     };
   });
@@ -525,12 +529,12 @@ function mapaPanel(c: Combate): MapaPanel {
   const m = c.mapa!;
   const pj = c.participantes.find((p) => p.esPJ);
   return {
-    elementos: [...m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura, hondo, lleno, aspecto, jutsu }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}), ...(hondo !== undefined ? { hondo } : {}), ...(lleno ? { lleno: lleno.de } : {}), ...(aspecto ? { aspecto } : esHoguera({ nombre, tipo }) ? { aspecto: "fuego" as const } : {}), ...(tipo === "cupula" && jutsu?.de === pj?.nombre ? { tuya: true as const } : {}), ...(jutsu ? { rival: esDeRival(c, jutsu.de), ...(jutsu.resistencia !== undefined ? { resistencia: jutsu.resistencia } : {}) } : {}) })), ...enLlamas(c), ...enCorriente(c)],
+    elementos: [...m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura, hondo, lleno, aspecto, jutsu, contorno }) => ({ nombre, tipo, x, y, ...(contorno ? { contorno } : {}), ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}), ...(hondo !== undefined ? { hondo } : {}), ...(lleno ? { lleno: lleno.de } : {}), ...(aspecto ? { aspecto } : esHoguera({ nombre, tipo }) ? { aspecto: "fuego" as const } : {}), ...(tipo === "cupula" && jutsu?.de === pj?.nombre ? { tuya: true as const } : {}), ...(jutsu ? { rival: esDeRival(c, jutsu.de), ...(jutsu.resistencia !== undefined ? { resistencia: jutsu.resistencia } : {}) } : {}) })), ...enLlamas(c), ...enCorriente(c)],
     ...olasDelMapa(c),
     ...(c.participantes.some((p) => p.dragones) ? { dragones: dragonesDe(c) } : {}),
     ...(m.sol ? { sol: m.sol } : {}),
     ...(m.lugar ? { lugar: m.lugar } : {}),
-    ...(m.suelo ? { suelo: m.suelo } : {}),
+    ...(m.helado ? { suelo: "hielo" as const } : m.suelo ? { suelo: m.suelo } : {}),
     ...veloDelCampo(c),
     ...(c.escena?.momento === "noche" ? { noche: { luces: lucesDe(c), alcance: LUZ_FUEGO } } : {}),
     // La sombra de un hilo rival solo sale si ya lo ha visto: si no, el mapa lo delataría.
@@ -567,11 +571,12 @@ function mapaPanel(c: Combate): MapaPanel {
             x: pj.pos.x,
             y: pj.pos.y,
             ...(pj.pos.z ? { z: pj.pos.z } : {}),
-            salto: saltoDe(pj),
+            salto: saltoDe(pj, c),
+            ...(pj.shunpo === undefined && pj.deEscena?.some((x) => x.id === "YUKI101B") ? { conShunpo: alcanceConShunpo(c, pj) } : {}),
             ...(enVuelo(pj) ? { vuela: true } : {}),
             ...(arrasa(pj) ? { arrasa: true } : {}),
             porSegundo: metrosPorSegundo(pj, c),
-            segundos: Math.max(0, movimientosLibres(pj) - (pj.cayendo ? 1 : 0)),
+            segundos: Math.max(0, movimientosLibres(pj) - (pj.cayendo?.puede ? 1 : 0)),
             ...(pj.cayendo && !enVuelo(pj) ? { cayendo: avisoDeCaida(pj) } : {}),
             ...(motivoControlado(pj) || motivoNoSeMueve(pj) || motivoHuracan(c, pj) || estaInconsciente(pj) ? { motivo: motivoControlado(pj) ?? motivoNoSeMueve(pj) ?? motivoHuracan(c, pj) ?? "Estás inconsciente." } : {}),
             ...(!estaInconsciente(pj) && puedeLiberarse(pj) ? { liberable: true } : {}),

@@ -94,7 +94,7 @@ export function huecoEn<T extends ElementoRuta>(elementos: T[], p: Punto): T | n
 
 /** Metros que baja el suelo del cráter en ese punto: nada en el borde, todo en el centro. Lo que lo llena, lo iguala. */
 function cuesta(elementos: ElementoRuta[], p: Punto): number {
-  if (elementos.some((e) => (e.tipo === "agua" || e.tipo === "lava") && aPlanta(p, e) <= 0)) return 0;
+  if (elementos.some((e) => (e.tipo === "agua" || e.tipo === "hielo" || e.tipo === "lava") && aPlanta(p, e) <= 0)) return 0;
   return Math.max(0, ...elementos.filter((e) => esCrater(e) && aPlanta(p, e) < 0).map((e) => e.hondo! * (1 - (plana(p, e) / (e.radio ?? 0.5)) ** 2)));
 }
 const enCuesta = (elementos: ElementoRuta[], p: Punto): Punto => {

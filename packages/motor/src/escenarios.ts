@@ -279,7 +279,7 @@ export const ESCENARIOS: Escenario[] = [
     aldea: "Kumo",
     // Nieve y hielo: un lago entre picos y una grieta de glaciar que se salta por el centro (2 m).
     elementos: [
-      redondo("Lago helado", "agua", -13, 14, 6),
+      redondo("Lago helado", "hielo", -13, 14, 6),
       grieta("Grieta del glaciar oeste", -9, 6, 12, 3, 35),
       grieta("Grieta del glaciar", 0, 6, 6, 2, 35),
       grieta("Grieta del glaciar este", 11, 6, 16, 3.5, 35),

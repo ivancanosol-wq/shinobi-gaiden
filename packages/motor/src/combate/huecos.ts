@@ -5,12 +5,17 @@
  *   saltan si caben en el salto (Velocidad/4), se rodean o se baja y se sube por ellas (ruta.ts).
  * - Cráter: «casi una cúpula inversa». Baja en cuesta: se cruza andando y no hay caída; dentro, el
  *   borde tapa. Lo mismo en un agujero o una grieta, que tapan más cuanto más hondos (bordeEntre).
- * - Caídas: 1 de Daño por metro. Siempre pasa un turno cayendo, y siempre puede librarse
- *   (Ivan, 24-12-2026): el turno siguiente se agarra a la pared con 1 de movimiento, o usa una técnica (volar, las que
+ * - Caídas: 1 de Daño por metro. Es un estado, «Cayendo» (Ivan, 24-12-2026): pasa un turno entero en el aire
+ *   con 1 acción y 0 de movimiento, para que pueda usar una técnica que lo libre. Si al acabarlo ya ha llegado abajo,
+ *   recibe el daño; si aún cae junto a una pared, en el siguiente se agarra con 1 de movimiento. Vale cualquier técnica que lo saque (volar, las que
  *   quitan daño de caída, o levantar debajo una montaña, columna, muro u otra elevación sólida, suya o de otro). Si no
  *   hace nada y le queda movimiento, el motor lo agarra al cerrar el turno; si no puede, cae. Sustituye a «la caída no tiene daño» (13-12-2026), y vuelven las técnicas que protegían de ella:
  *   los Ryotenbin restan [MCCKx1]; Shichishou, hasta el triple de su salto; Aterrizaje de acero,
  *   además la mitad del resto; Aterrizaje seguro y Caída suave, toda.
+ *   Kaen Suishin resta de la altura los metros de impulso.
+ * - Las que lanzan hacia arriba (Ivan, 24-12-2026: «las que dicen cuánto suben»; `subidaDe`): Corriente
+ *   ascendente, Kanketsusen, Kurēn Rendan y Shōjun Fukku, y Aramijutsu (empujar, posiciones.ts). Las que
+ *   solo dicen «por los aires» empujan, y las que ya estrellan a alguien contra el suelo llevan ese golpe en su Daño.
  * - Líquidos: el agua, la lava y el aceite que tocan el borde caen dentro. Un agujero se llena y
  *   queda un pozo de eso; una grieta no se llena nunca: se los traga. En un cráter se juntan en el centro.
  *
@@ -18,7 +23,9 @@
  * agarrarse (se rompe lo que lo sostenía, lo lanzan hacia arriba), ese movimiento es para caer bien. Un hueco que se abre bajo los pies de alguien lo traga al
  * cerrar el turno: hasta entonces puede salir moviéndose. Un agujero de 2 m de hondo se llena con tantos
  * metros de radio de líquido como mide el suyo; uno más hondo, en proporción. El agua y la lava del lugar
- * lo llenan de una vez. La lava de un jutsu dura 3 turnos en el pozo y, al endurecerse, lo tapa.
+ * lo llenan de una vez. Con Shichishou se cambia una vez el sitio de la caída, hasta lo que se salta y sin gastar movimiento;
+ * Arrastre vale con alguien que cae a 2 m o menos, y el Sigilo de Pisada silenciosa dura hasta acabar el turno siguiente.
+ * Quien ya está cayendo no sube más con otra de las que lanzan. La lava de un jutsu dura 3 turnos en el pozo y, al endurecerse, lo tapa.
  */
 import { estaInconsciente, perderVida } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
@@ -27,7 +34,7 @@ import { quemar } from "./lava.js";
 import { cambiaLaLuz } from "./medidores.js";
 import { movimientosLibres } from "./plan.js";
 import { dentroDe, distanciaPlana, motivoNoSeMueve, saltoDe, type ElementoMapa } from "./posiciones.js";
-import { buscarParticipante, normal } from "./preparar.js";
+import { buscarParticipante, moverAumento, normal, valorDe } from "./preparar.js";
 import { encimaDe, esHueco, huecoEn, paredCercana, type Punto } from "./ruta.js";
 import { formulaDe } from "./tecnicas.js";
 import { nombreNuevo } from "./terreno.js";
@@ -45,7 +52,7 @@ const elementosDe = (c: Combate): ElementoMapa[] => c.mapa?.elementos ?? [];
 export const METROS_POR_TURNO = 15;
 
 /**
- * Empieza a caer. Este turno baja hasta 15 m, pero nunca llega: el que viene puede librarse del daño.
+ * Empieza a caer. Este turno baja hasta 15 m, pero nunca llega: el que viene lo pasa entero cayendo.
  * `pared`: por dónde cae y se puede agarrar; `baja`: lo que ya baja este turno. `de`: por qué hueco o de dónde.
  */
 export function empezarACaer(c: Combate, p: Participante, caida: { desde: number; suelo: Punto; pared?: Punto; de?: string; baja?: number }): string {
@@ -54,27 +61,26 @@ export function empezarACaer(c: Combate, p: Participante, caida: { desde: number
   const baja = Math.min(caida.baja ?? METROS_POR_TURNO, Math.max(total / 2, total - 1));
   delete p.sumergido;
   p.pos = { x: redondo((pared ?? suelo).x), y: redondo((pared ?? suelo).y), z: redondo(caida.desde - baja) };
+  p.enCaida ??= { acciones: (p.acciones ?? 0) + 1 };
   p.cayendo = { ...(de ? { de } : {}), metros: redondo(baja), suelo, ...(pared ? { pared: true as const } : {}) };
-  return `cae${de ? ` por ${de}` : ""}: ${enMetros(total)} m hasta ${(suelo.z ?? 0) < 0 ? "el fondo" : "el suelo"}. El turno que viene puede librarse del daño: ${pared ? "agarrarse a la pared" : "caer bien"} gasta 1 de movimiento, y también vale una técnica`;
+  return `cae${de ? ` por ${de}` : ""}: ${enMetros(total)} m hasta ${(suelo.z ?? 0) < 0 ? "el fondo" : "el suelo"}. Pasa un turno cayendo, con 1 acción y nada de movimiento, para usar una técnica que lo libre${pared && total - baja > METROS_POR_TURNO ? "; en el siguiente, agarrarse a la pared gasta 1 de movimiento" : ""}`;
 }
 
-/** Se libra del daño gastando 1 de movimiento: se queda agarrado a la pared o, si no la hay, cae de pie. */
+/** Se agarra a la pared gastando 1 de movimiento, si no ha llegado ya abajo. Sin pared no hay a qué agarrarse. */
 export function librarseDeLaCaida(p: Participante): string | null {
   const k = p.cayendo;
   if (!k?.puede || !p.pos || estaInconsciente(p) || motivoNoSeMueve(p) || movimientosLibres(p) < 1) return null;
   p.defendidos = (p.defendidos ?? 0) + 1;
   delete p.cayendo;
-  if (k.pared) return `${p.nombre} se agarra a la pared${k.de ? ` de ${k.de}` : ""} tras caer ${enMetros(k.metros)} m, sin hacerse daño (1 de movimiento).`;
-  p.pos = k.suelo;
-  return `${p.nombre} cae bien, sin hacerse daño (1 de movimiento).`;
+  return `${p.nombre} se agarra a la pared${k.de ? ` de ${k.de}` : ""} tras caer ${enMetros(k.metros)} m, sin hacerse daño (1 de movimiento).`;
 }
 
-/** Al cerrar el turno: quien ya tuvo el suyo para librarse se agarra con el movimiento que le quede, o sigue bajando. */
+/** Al cerrar el turno: quien ya puede se agarra con el movimiento que le quede; los demás siguen bajando y, si llegan, se hacen daño. */
 export function seguirCayendo(c: Combate): string[] {
   const avisos: string[] = [];
   for (const p of c.participantes) {
     const k = p.cayendo;
-    if (!k?.puede) continue;
+    if (!k?.puede && !k?.entero) continue;
     const fondo = k.suelo.z ?? 0;
     // Lo que ha frenado la caída: ha echado a volar o lo han sacado, o el hueco se ha llenado.
     if (!p.pos || p.escapado || enVuelo(p) || (p.pos.z ?? 0) <= fondo + 0.05 || (fondo < 0 && !huecoEn(elementosDe(c), p.pos))) {
@@ -98,14 +104,34 @@ export function seguirCayendo(c: Combate): string[] {
     p.pos = k.suelo;
     const { daño, nota } = dañoDeCaida(p, metros);
     if (daño) perderVida(p, daño);
-    avisos.push(`${p.nombre} llega ${fondo < 0 ? "al fondo" : "al suelo"} tras caer ${enMetros(metros)} m${k.de ? ` por ${k.de}` : ""}${nota}${daño ? ` (${p.vida} / ${p.vidaMax} PV)` : ""}.`);
+    const silencio = pisarEnSilencio(p);
+    avisos.push(`${p.nombre} llega ${fondo < 0 ? "al fondo" : "al suelo"} tras caer ${enMetros(metros)} m${k.de ? ` por ${k.de}` : ""}${nota}${daño ? ` (${p.vida} / ${p.vidaMax} PV)` : ""}${silencio}.`);
   }
   return avisos;
 }
 
-/** Ya ha pasado un turno cayendo: en el que empieza puede librarse. */
+/**
+ * El estado «Cayendo» (Ivan, 24-12-2026), tal como se enseña: cuánto queda y si ya puede agarrarse. No es un
+ * efecto suelto: sale de `Participante.cayendo`, que ponen y quitan las reglas de este archivo.
+ */
+export function textoCayendo(p: Participante): string | null {
+  const k = p.cayendo;
+  if (!k || !p.pos || p.escapado || enVuelo(p)) return null;
+  const fondo = k.suelo.z ?? 0;
+  return `Cayendo (${enMetros((p.pos.z ?? 0) - fondo)} m hasta ${fondo < 0 ? "el fondo" : "el suelo"}; ${k.puede ? "ya puede agarrarse" : "1 acción y 0 de movimiento"})`;
+}
+
+/** Al empezar el turno: el primero entero lo pasa cayendo, con 1 acción y 0 de movimiento; en el siguiente puede agarrarse, si hay pared. */
 export function dejarLibrarse(c: Combate): void {
-  for (const p of c.participantes) if (p.cayendo) p.cayendo.puede = true;
+  for (const p of c.participantes) {
+    const k = p.cayendo;
+    if (k && (k.entero || k.puede) && k.pared) {
+      delete k.entero;
+      k.puede = true;
+    } else if (k) k.entero = true;
+    if (k?.entero) p.enCaida = { acciones: 1 };
+    else delete p.enCaida;
+  }
 }
 
 /** Los que no aguantan a nadie. */
@@ -136,7 +162,7 @@ export function soltarRecogidos(c: Combate, e: ElementoMapa): void {
 /** El daño de caer esos metros, con lo que lo quita. */
 export function dañoDeCaida(p: Participante, metros: number): { daño: number; nota: string } {
   let daño = Math.round(metros);
-  const a = estaInconsciente(p) ? undefined : p.aterriza;
+  const a = estaInconsciente(p) && !p.aterriza?.llevado ? undefined : p.aterriza;
   const notas: string[] = [];
   if (a && daño > 0) {
     daño = a.todo ? 0 : Math.max(0, Math.ceil((metros - a.metros) * (a.mitad ? 0.5 : 1)));
@@ -150,15 +176,86 @@ export function dañoDeCaida(p: Participante, metros: number): { daño: number; 
 }
 
 /** «Ignora el daño de caída», «triplica los metros de caída sin daño»: lo que protege al aterrizar, hasta que se cierre el turno. */
-export function prepararAterrizaje(p: Participante, t: TecnicaLanzada): string[] {
+export function prepararAterrizaje(p: Participante, t: TecnicaLanzada, aliados: Participante[] = []): string[] {
   const textos = t.efectos.map((e) => normal(e.tipo)).filter((x) => /caida/.test(x));
   const triple = textos.some((x) => /metros de caida sin dano/.test(x));
   const mitad = textos.some((x) => /la mitad del resto/.test(x));
   const todo = textos.some((x) => /^ignora dano de caida/.test(x.trim()));
   if (!triple && !mitad && !todo) return [];
   const metros = redondo(saltoDe(p) * 3);
-  p.aterriza = { por: t.nombre, metros, ...(mitad ? { mitad: true as const } : {}), ...(todo ? { todo: true as const } : {}) };
-  return [todo ? `${p.nombre} no recibe daño por caída este turno` : `${p.nombre} cae ${enMetros(metros)} m sin hacerse daño este turno${mitad ? " y la mitad del resto" : ""}`];
+  const sigilo = valorDe(t.efectos, /^de sigilo tras caer$/);
+  p.aterriza = {
+    por: t.nombre,
+    metros,
+    ...(mitad ? { mitad: true as const } : {}),
+    ...(todo ? { todo: true as const } : {}),
+    ...(sigilo ? { sigilo } : {}),
+    ...(base(t.id) === SHICHISHOU ? { recoloca: { esquiva: valorDe(t.efectos, /^de esquiva al reposicionarse$/) } } : {}),
+  };
+  const carga = t.efectos.some((e) => /aterrizar y cargar a otra persona/.test(normal(e.tipo))) ? aliados.find((q) => q !== p && q.cayendo && q.pos && p.pos && distanciaPlana(p.pos, q.pos) <= 2) : undefined;
+  if (carga) {
+    const { recoloca: _, sigilo: __, ...protege } = p.aterriza;
+    carga.aterriza = { ...protege, llevado: true };
+  }
+  return [...(carga ? [`${p.nombre} carga con ${carga.nombre} al caer: lo protege igual`] : []), todo ? `${p.nombre} no recibe daño por caída este turno` : `${p.nombre} cae ${enMetros(metros)} m sin hacerse daño este turno${mitad ? " y la mitad del resto" : ""}`];
+}
+
+const SHICHISHOU = "INGT003R";
+/** Pisada silenciosa: al llegar al suelo gana Sigilo hasta que acabe el turno siguiente. */
+function pisarEnSilencio(p: Participante): string {
+  const valor = p.aterriza?.sigilo;
+  if (!valor || estaInconsciente(p)) return "";
+  const aumento = { sigilo: valor };
+  moverAumento(p, aumento, 1);
+  p.efectos.push({ nombre: "Pisada silenciosa", valor, nivel: null, turnos: 2, origen: SHICHISHOU, tecnica: "Pisada silenciosa", aumento });
+  delete p.aterriza!.sigilo;
+  return `, en silencio: +${valor} de Sigilo hasta que acabe el turno siguiente`;
+}
+
+/**
+ * Shichishou: «puede reposicionarse en el aire si lo han empujado o lanzado». Cambia dónde va a caer, hasta lo que
+ * salta, también en el turno en que empieza a caer. Null si no puede; de un hueco no se sale así.
+ */
+export function recolocarse(c: Combate, p: Participante, hacia: Punto): string | null {
+  const [k, r] = [p.cayendo, p.aterriza?.recoloca];
+  if (!k || !r || !p.pos || estaInconsciente(p)) return null;
+  const d = distanciaPlana(p.pos, hacia);
+  const parte = d > 0 ? Math.min(1, saltoDe(p, c) / d) : 0;
+  const suelo = encimaDe(elementosDe(c), { x: redondo(p.pos.x + (hacia.x - p.pos.x) * parte), y: redondo(p.pos.y + (hacia.y - p.pos.y) * parte) });
+  if ((suelo.z ?? 0) >= (p.pos.z ?? 0) || (p.pos.z ?? 0) < 0 || huecoEn(elementosDe(c), suelo)) return null;
+  delete p.aterriza!.recoloca;
+  p.pos = { x: suelo.x, y: suelo.y, z: p.pos.z };
+  k.suelo = suelo;
+  delete k.pared;
+  if (p.esquiva && r.esquiva) p.esquiva.potencial += r.esquiva;
+  return `${p.nombre} se recoloca en el aire: caerá en (${suelo.x}, ${suelo.y})${p.esquiva && r.esquiva ? `, con +${r.esquiva} de Esquiva` : ""}.`;
+}
+
+/** Kaen Suishin: el Enshōka, contra el suelo mientras cae. Los metros de más de su alcance se restan de la altura. */
+export function frenarConLlamas(p: Participante, t: TecnicaLanzada): string {
+  const deMas = (tipo: string) => /^de metros de rango$/.test(normal(tipo).trim());
+  const metros = valorDe(t.efectos, /^de metros de rango$/);
+  t.efectos = t.efectos.filter((e) => !deMas(e.tipo));
+  if (metros) p.aterriza = p.aterriza ? { ...p.aterriza, metros: redondo(p.aterriza.metros + metros) } : { por: "Kaen Suishin", metros };
+  return metros ? `las llamas lo frenan: ${enMetros(metros)} m menos de caída, y el jutsu no gana ese alcance` : "sin mejoras de alcance no lo frena nada";
+}
+
+// ---- Las que lanzan hacia arriba ----
+
+/** Cuánto sube a quien golpea, según su texto. `lejos`: a cuántos metros cae si su Efecto no lo dice; `sinEmpuje`: sube en vez de empujar. */
+export function subidaDe(p: Participante, t: TecnicaLanzada): { alto: number; lejos?: number; sinEmpuje?: true } | null {
+  const corriente = t.efectos.map((e) => /eleva al objetivo hasta (\d+) metros/.exec(normal(e.tipo))).find(Boolean);
+  if (corriente) return { alto: Number(corriente[1]), sinEmpuje: true };
+  switch (base(t.id)) {
+    case "IWASUI": // Kanketsusen; Mujin Meisai no lanza géiseres
+      return t.variante ? null : { alto: t.nivel >= 4 ? 10 : 5 };
+    case "TAJU201E": // Kurēn Rendan
+      return { alto: 5 };
+    case "YOTS101E": // Shōjun Fukku: con el Raiton Chakura Mōdo lo remata en el aire
+      return { alto: p.mantenidas.some((m) => m.id === "YOTS101B") ? 10 : 2, lejos: 5 };
+    default:
+      return null;
+  }
 }
 
 /** Entra en un hueco por el borde. */
