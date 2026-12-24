@@ -332,7 +332,7 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 22 de diciembre (ceniza de los Sarutobi):** Haisekishō por el motor: nube de humo delante, sin daño al lanzarla; explota con un Katon, una explosión o el chasquido; Fūjin No Jutsu y Honō No Renkei, como variantes (normas 13.11).
 
-**Decisión del 24 de diciembre (agujeros, grietas, cráteres y caídas, 13.11 y 14):** el suelo puede bajar y caer hace 1 de Daño por metro, con un turno para librarse. Vuelven las técnicas que protegen de caídas y hay lugares nuevos en Iwa y Kumo. Medidas por confirmar, marcadas [PROPUESTO].
+**Decisión del 24 de diciembre (agujeros, grietas, cráteres y caídas, 13.11 y 14):** el suelo puede bajar y caer hace 1 de Daño por metro, con un turno para librarse. Vuelven las técnicas que protegen de caídas y hay lugares nuevos en Iwa y Kumo.
 
 **Decisión del 23 de diciembre (ilusiones y Confusión, 14):** al perder la comparativa se sufren los efectos de la ilusión; Pánico y Decaimiento impiden atacar; el motor pone la Confusión de todas las técnicas que la causan. Onitsuki llega a 30 metros, Senritsu: Menor a 20 y Fuka Kanjou a 10.
 

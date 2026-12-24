@@ -14,7 +14,7 @@
  * - Líquidos: el agua, la lava y el aceite que tocan el borde caen dentro. Un agujero se llena y
  *   queda un pozo de eso; una grieta no se llena nunca: se los traga. En un cráter se juntan en el centro.
  *
- * Decisiones de Claude: se caen 5 m por segundo, 15 por turno; sin pared a la que
+ * Decisiones de Claude, aprobadas por Ivan: se caen 5 m por segundo, 15 por turno; sin pared a la que
  * agarrarse (se rompe lo que lo sostenía, lo lanzan hacia arriba), ese movimiento es para caer bien. Un hueco que se abre bajo los pies de alguien lo traga al
  * cerrar el turno: hasta entonces puede salir moviéndose. Un agujero de 2 m de hondo se llena con tantos
  * metros de radio de líquido como mide el suyo; uno más hondo, en proporción. El agua y la lava del lugar
@@ -41,7 +41,7 @@ const elementosDe = (c: Combate): ElementoMapa[] => c.mapa?.elementos ?? [];
 
 // ---- Caídas ----
 
-/** Cae 5 metros por segundo (propuesta de Claude): 15 en los 3 segundos de un turno. */
+/** Cae 5 metros por segundo (aprobado por Ivan): 15 en los 3 segundos de un turno. */
 export const METROS_POR_TURNO = 15;
 
 /**
