@@ -58,6 +58,7 @@ import {
   enVuelo,
   fraseApoyo,
   saltoDe,
+  alcanceConShunpo,
   apuntarAlDeclarar,
   cubre,
   faltanEnCamino,
@@ -270,7 +271,7 @@ export interface MapaPanel {
   /** Lugar de la biblioteca de escenarios, si lo es. */
   lugar?: string;
   /** Todo el suelo es de arena (Suna y su desierto). */
-  suelo?: "arena";
+  suelo?: "arena" | "hielo";
   /** Niebla, humo o tormenta de arena que llena todo el campo, el de la escena o el de un jutsu (Ivan, 23-12-2026). */
   velo?: "niebla" | "humo" | "tormenta";
   /** El velo es de niebla clara (Ivan, 24-12-2026). Va aparte para no romper las apps sin actualizar. */
@@ -295,7 +296,7 @@ export interface MapaPanel {
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   /** salto y vuela: para calcular la ruta en la app con el mismo motor (ruta.ts). */
-  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; /** Gigante a pie: los árboles y las rocas no le frenan. */ arrasa?: boolean; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
+  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; /** Si lanza el Kōri Shunpō este turno, sin mejoras (yuki.ts): desde el hielo, cada punto de más es medio metro. */ conShunpo?: { porSegundo: number; salto: number; hielo?: true }; /** Gigante a pie: los árboles y las rocas no le frenan. */ arrasa?: boolean; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
 }
 
 /** Las trampas que ve el jugador: las de su bando y las descubiertas. */
@@ -524,7 +525,7 @@ function mapaPanel(c: Combate): MapaPanel {
     ...(c.participantes.some((p) => p.dragones) ? { dragones: dragonesDe(c) } : {}),
     ...(m.sol ? { sol: m.sol } : {}),
     ...(m.lugar ? { lugar: m.lugar } : {}),
-    ...(m.suelo ? { suelo: m.suelo } : {}),
+    ...(m.helado ? { suelo: "hielo" as const } : m.suelo ? { suelo: m.suelo } : {}),
     ...veloDelCampo(c),
     ...(c.escena?.momento === "noche" ? { noche: { luces: lucesDe(c), alcance: LUZ_FUEGO } } : {}),
     // La sombra de un hilo rival solo sale si ya lo ha visto: si no, el mapa lo delataría.
@@ -560,7 +561,8 @@ function mapaPanel(c: Combate): MapaPanel {
             x: pj.pos.x,
             y: pj.pos.y,
             ...(pj.pos.z ? { z: pj.pos.z } : {}),
-            salto: saltoDe(pj),
+            salto: saltoDe(pj, c),
+            ...(pj.shunpo === undefined && pj.deEscena?.some((x) => x.id === "YUKI101B") ? { conShunpo: alcanceConShunpo(c, pj) } : {}),
             ...(enVuelo(pj) ? { vuela: true } : {}),
             ...(arrasa(pj) ? { arrasa: true } : {}),
             porSegundo: metrosPorSegundo(pj, c),

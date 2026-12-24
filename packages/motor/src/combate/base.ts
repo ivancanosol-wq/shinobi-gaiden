@@ -432,6 +432,10 @@ export interface Participante {
   bloqueados?: number;
   /** Metros que ha recorrido este turno (Tai Atari, JINS002R: sprint previo de 15 m). */
   metrosMovidos?: number;
+  /** Kōri Shunpō lanzado este turno: la Velocidad que suma al salir desde el hielo (yuki.ts). */
+  shunpo?: number;
+  /** Shunshin No Kōri: ha saltado de hielo a hielo fuera de la vista; su siguiente «moverse oculto» no gasta acción. */
+  saltoDeHielo?: true;
   /** Armas con una herramienta ya atada, listas para lanzar: «Kunai con Hilo metálico» (herramientas.ts). */
   atadas?: string[];
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */

@@ -1,4 +1,5 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { SHUNPO, ajustarRyoiki, prepararShunpo } from "./yuki.js";
 import { dejarDeSerGigante, esPalma, hacerseGigante } from "./gigante.js";
 import { echarAVolar, quitarVolando } from "./vuelo.js";
 import { motivoOlvidada } from "./cuerpo-ajeno.js";
@@ -332,6 +333,8 @@ export function registrarTecnica(
     ...crearOla(opciones.combate, p, t),
     ...crearDragones(opciones.combate, p, t),
     ...crearEsfera(opciones.combate, p, t, !!opciones.porTurno),
+    ...prepararShunpo(opciones.combate, p, t),
+    ...ajustarRyoiki(opciones.combate),
   ];
   p.ultima = t;
   // La palma del Chō Harite es un golpe: ni se mantiene ni pasa de una vez por turno (gigante.ts).
@@ -409,7 +412,9 @@ export function registrarTecnica(
     !esOrdenDelTerreno(t) &&
     !declaradaIgnoraCooldown(p, t.id, con) &&
     // BUKI101B: «como el Bukijutsu usa armas con munición, no tiene cooldown entre turnos».
-    normal(t.naturaleza).trim() !== "bukijutsu"
+    normal(t.naturaleza).trim() !== "bukijutsu" &&
+    // Kōri Shunpō: «no tiene cooldown y puede repetirse cuantas veces haga falta».
+    t.id !== SHUNPO
   ) {
     p.cooldowns[t.id] = 2; // este turno y el siguiente (baja a 1 al terminar este)
   }

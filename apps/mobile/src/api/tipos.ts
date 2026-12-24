@@ -78,7 +78,7 @@ export interface MapaPanel {
   sol?: string;
   lugar?: string;
   /** Todo el suelo es de arena (Suna y su desierto). */
-  suelo?: 'arena';
+  suelo?: 'arena' | 'hielo';
   /** Niebla o humo en todo el campo. */
   velo?: 'niebla' | 'humo' | 'tormenta';
   /** El velo es de niebla clara: se ve más a través. */
@@ -98,7 +98,7 @@ export interface MapaPanel {
   /** Dónde estás y cuánto puedes moverte este turno (Velocidad/2 por segundo); motivo si no puedes. */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   /** z: metros sobre el suelo; salto y vuela: para la ruta (motor, combate/ruta.ts). */
-  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; /** Gigante: pasa por encima de árboles y rocas, que destruye. */ arrasa?: boolean; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
+  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; /** Lo que correrá y saltará si lanza el Kōri Shunpō, sin mejoras; `hielo`: sale desde el hielo. */ conShunpo?: { porSegundo: number; salto: number; hielo?: true }; vuela?: boolean; /** Gigante: pasa por encima de árboles y rocas, que destruye. */ arrasa?: boolean; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
 }
 
 /** Una técnica que vas a lanzar y hacia dónde. */

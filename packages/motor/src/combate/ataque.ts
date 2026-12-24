@@ -49,6 +49,7 @@ import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, parar
 import { golpeConFuego } from "./aceite-suelo.js";
 import { golpeConLava } from "./lava.js";
 import { esDeHielo, hieloYAgua } from "./suelo-hielo.js";
+import { ajustarRyoiki } from "./yuki.js";
 import { apagarConSuiton, apagarSobreAgua, enFuego, esDeAgua, esDeFuego, vaporAlChocar } from "./vapor.js";
 import { TURNOS_FUEGO_EN_ARENA, atraviesaLaArena, enArena, esChoetsu, reaparecer } from "./arena.js";
 import { resolverDragon } from "./dragones.js";
@@ -664,8 +665,9 @@ export function resolverAtaque(
   const sigue = o.esPJ ? seguirPlan(c) : null;
   // Kai Denpa, y la piedra de Aikou Ishi si acaba de caer quien la hizo.
   const agua = p ? [describirAgua(c, p), apagarConSuiton(c, p), hieloYAgua(c, p)].filter(Boolean).join(" ") : "";
+  const ryoiki = ajustarRyoiki(c).join(" ");
   const ajeno = [...compartirDolor(c), ...soltarPiedra(c), ...soltarCarceles(c), ...soltarPrisiones(c), ...salirDelSello(c)].join(" ");
-  const extra = [fuego, movido, sigue, agua, ajeno].filter(Boolean).join(" ");
+  const extra = [fuego, movido, sigue, agua, ajeno, ryoiki].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
 }
 

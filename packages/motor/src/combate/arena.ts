@@ -17,7 +17,7 @@
  */
 import { quitarEfecto } from "./ataque.js";
 import type { Combate, Escena, Participante, TecnicaLanzada } from "./base.js";
-import { dentroDe, distanciaEntre, enAgua, enCueva, motivoNoSeMueve, type ElementoMapa } from "./posiciones.js";
+import { dentroDe, distanciaEntre, enAgua, enCueva, enHielo, motivoNoSeMueve, type ElementoMapa } from "./posiciones.js";
 import { buscarParticipante, delBandoPJ, esGolpeBlanco, moverAumento, normal } from "./preparar.js";
 import { modoArmaDe } from "./resistencias.js";
 import { asentar, type Punto } from "./ruta.js";
@@ -36,7 +36,7 @@ const SOBRE_ARENA = "Sobre arena";
 const esArena = (e: ElementoMapa) => e.tipo === "arena" || (e.tipo === "suelo" && e.aspecto === "arena");
 
 export function enArena(c: Combate | undefined, p: Punto | undefined): boolean {
-  if (!c?.mapa || !p || p.z || enAgua(c, p)) return false;
+  if (!c?.mapa || !p || p.z || enAgua(c, p) || enHielo(c, p)) return false;
   return (c.mapa.suelo === "arena" && !enCueva(c, p)) || c.mapa.elementos.some((e) => esArena(e) && dentroDe(p, e));
 }
 

@@ -8,60 +8,27 @@
  *   inundado, solo la zona que se toca y 2,5 m más allá, como la niebla del agua y el fuego (vapor.ts).
  * - Ya no es agua: se anda por encima, no moja, no sirve para un Suiton ni lleva el Raiton. Quien estaba
  *   sumergido sale encima.
- * - Quien lo pisa se mueve una cuarta parte menos. A los Yuki y a los de Yukigakure no los frena, y tienen
- *   +5 de Control de Chakra sobre él, como los de Suna y los Jiki con la arena.
+ * - No hace nada más a quien lo pisa: «solo que el agua pase a ser sólida» (Ivan, 24-12-2026). Lo aprovechan
+ *   las técnicas de los Yuki (yuki.ts) y, como terreno húmedo, el Control de Nieve de Yukigakure (hielo.ts).
  * - Un Katon, unas llamas o la lava que lo tocan lo derriten y vuelve a ser agua.
  *
  * Decisiones de Claude: no se deshace solo; el hielo del lugar ni se derrite ni congela el agua de su lado;
- * las esferas y los muros de agua no se congelan; cuenta el suelo que se pisa al empezar a moverse, y no
- * afecta a quien vuela o está subido a algo.
+ * las esferas y los muros de agua no se congelan.
  */
-import { quitarEfecto, radioDeArea } from "./ataque.js";
-import type { Combate, Hueco, Participante, Pendiente, TecnicaLanzada } from "./base.js";
+import { radioDeArea } from "./ataque.js";
+import type { Combate, Hueco, Pendiente, TecnicaLanzada } from "./base.js";
 import { contactosCon, dentroDelContorno, inundado, pegadas } from "./electricidad.js";
-import { CONTROL_DE_NIEVE } from "./hielo.js";
 import { ajustarEscena } from "./medidores.js";
 import { dentroDe, distanciaPlana, enAgua, enCueva, enHielo, type ElementoMapa, type Punto } from "./posiciones.js";
-import { moverAumento } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
 import { RADIO_VAPOR_CLARO, crecer, enFuego, enHueco, envolver, esDeFuego, huella, mediaDe, repartidos, solape } from "./vapor.js";
-import { enVuelo } from "./vuelo.js";
 
-/** Lo que avanza sobre hielo quien no es de hielo. */
-const FRENO_HIELO = 0.75;
-export const BONO_HIELO = 5;
 /** Hasta este radio, un agua se congela entera. */
 export const AGUA_QUE_SE_HIELA = 10;
-const YUKI = "YUKI101B";
-const SOBRE_HIELO = "Sobre hielo";
 const redondo = (n: number) => Math.round(n * 10) / 10 + 0;
 
 export const esDeHielo = (t: TecnicaLanzada): boolean => elementoLanzada(t).includes("hyoton");
 const suelos = (c: Combate) => (c.mapa?.elementos ?? []).filter((e) => e.tipo === "hielo");
-const pisaHielo = (c: Combate, p: Participante) => enHielo(c, p.pos) && !enVuelo(p);
-
-// ---- Quien lo pisa ----
-
-export function frenoDeHielo(c: Combate | undefined, p: Participante): number {
-  if (!c || !pisaHielo(c, p) || p.deEscena?.some((x) => x.id === YUKI || x.id === CONTROL_DE_NIEVE)) return 1;
-  return FRENO_HIELO;
-}
-
-/** Pone o quita el +5 de Control de Chakra de los Yuki. El de Yukigakure ya lo da su terreno húmedo (hielo.ts). */
-export function ajustarHielo(c: Combate, p: Participante): string[] {
-  if (!p.deEscena?.some((x) => x.id === YUKI)) return [];
-  const previa = p.efectos.find((e) => e.nombre === SOBRE_HIELO);
-  if (pisaHielo(c, p) === !!previa) return [];
-  if (previa) {
-    quitarEfecto(p, previa);
-    p.efectos = p.efectos.filter((e) => e !== previa);
-    return [`${p.nombre} deja el hielo: pierde los ${BONO_HIELO} de Control de Chakra.`];
-  }
-  const aumento = { CCK: BONO_HIELO };
-  moverAumento(p, aumento, 1);
-  p.efectos.push({ nombre: SOBRE_HIELO, valor: BONO_HIELO, nivel: null, turnos: null, origen: "HIELO", tecnica: "Suelo de hielo", aumento });
-  return [`${p.nombre} sobre el hielo: +${BONO_HIELO} de Control de Chakra (es Yuki).`];
-}
 
 // ---- Congelar ----
 
@@ -108,7 +75,7 @@ function congelar(c: Combate, h: Hueco): string[] {
 }
 
 /** El suelo ha cambiado: nadie sigue bajo el hielo, y se ajusta lo que da el agua o el hielo. */
-function trasCambiar(c: Combate): string[] {
+export function trasCambiar(c: Combate): string[] {
   for (const p of c.participantes) if (p.sumergido && !enAgua(c, p.pos)) delete p.sumergido;
   return c.participantes.flatMap((p) => ajustarEscena(c, p));
 }

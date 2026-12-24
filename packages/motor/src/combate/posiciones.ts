@@ -67,7 +67,7 @@ import { columnaBajoVuelo, deAhoraDe, rompible, type Aspecto } from "./terreno.j
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
 import { enLava, quemarAlPasar } from "./lava.js";
-import { frenoDeHielo } from "./suelo-hielo.js";
+import { ajustarRyoiki, saltarPorHielo, velocidadEnHielo } from "./yuki.js";
 import { dentroDelContorno } from "./electricidad.js";
 import { MURO_KANJI, amainar, enArena, frenoDeArena } from "./arena.js";
 import type { Aleatorio } from "../dados.js";
@@ -90,6 +90,8 @@ export interface ElementoMapa {
   contorno?: Punto[];
   /** Suelo de hielo que era agua: si se derrite, vuelve a serlo. */
   deAgua?: true;
+  /** Agua helada por el Kōri No Ryōiki: vuelve a serlo cuando acabe (yuki.ts). */
+  deRyoiki?: true;
   /** Obstáculos: altura en metros (para su sombra). */
   altura?: number;
   /** Cúpulas: a cuántos metros del suelo se levantó (encima de un tejado). */
@@ -109,6 +111,8 @@ export interface Mapa {
   delLugar?: number;
   /** Todo el suelo es de arena: los lugares de Suna y su desierto (arena.ts; Ivan, 23-12-2026). */
   suelo?: "arena";
+  /** Kōri No Ryōiki (yuki.ts): todo el suelo es de hielo mientras lo sostengan estos Yuki. */
+  helado?: string[];
   /** Un lugar de Kiri: su niebla es clara (medidores.ts, nieblaDelLugar; Ivan, 24-12-2026). */
   deKiri?: true;
   /** Lo que un Gigante ha destruido del lugar (gigante.ts). */
@@ -153,7 +157,7 @@ const anchoDe = (e: ElementoMapa) => (e.ancho !== undefined || e.largo !== undef
 
 export const enCueva = (c: Combate, p: Punto | undefined): boolean => !!p && (c.mapa?.elementos ?? []).some((e) => (e.tipo === "cueva" && dentroDe(p, e)) || (e.aspecto === "roca" && enCupula(e, p)));
 /** Sobre el suelo de hielo (suelo-hielo.ts), también el que cubre una parte del agua. */
-export const enHielo = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && (c.mapa?.elementos ?? []).some((e) => e.tipo === "hielo" && dentroDe(p, e));
+export const enHielo = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && ((!!c.mapa?.helado && !enLava(c, p)) || (c.mapa?.elementos ?? []).some((e) => e.tipo === "hielo" && dentroDe(p, e)));
 export const enAgua = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && !(enHielo(c, p) && !esferaEn(c, p)) && (((c.inundado ?? 0) >= 1 && !enCueva(c, p)) || (c.mapa?.elementos ?? []).some((e) => e.tipo === "agua" && dentroDe(p, e)) || !!esferaEn(c, p));
 
 /** Altura de un cuerpo si Claude no dice otra (decisión mía). */
@@ -415,6 +419,7 @@ export function prepararEscenario(
   // El suelo es del sitio: al cambiar el terreno, el que se diga.
   const suelo = datos.suelo ?? (datos.elementos ? undefined : c.mapa?.suelo);
   if (suelo) mapa.suelo = suelo;
+  if (c.mapa?.helado) mapa.helado = c.mapa.helado;
   if (datos.sol === null) delete mapa.sol;
   else if (datos.sol) mapa.sol = datos.sol;
   // En Kiri hay niebla al llegar al sitio; si el narrador la levanta después (cambiar_escena), no vuelve sola.
@@ -433,7 +438,7 @@ export function prepararEscenario(
   }
   // Si ha cambiado el terreno y ya no tiene dónde apoyarse, está en el suelo.
   if (datos.elementos) for (const p of c.participantes) if (p.pos?.z && !apoyoDe(mapa.elementos, p.pos)) p.pos = { x: p.pos.x, y: p.pos.y };
-  const avisos = [...amainar(c), ...c.participantes.flatMap((p) => ajustarEscena(c, p))];
+  const avisos = [...amainar(c), ...ajustarRyoiki(c), ...c.participantes.flatMap((p) => ajustarEscena(c, p))];
   if (datos.elementos?.some(sobraEnEscenario)) avisos.push("En los escenarios no hay hogueras: no se ha puesto. No la narres.");
   return { resumen: [...describirEscenario(c), ...avisos] };
 }
@@ -488,6 +493,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     ...lineas,
     ...(lava.length ? [`Lava (quema a quien la pisa o la cruza; rodéala con mover a un punto): ${lava.map((e) => `${e.nombre} en (${e.x}, ${e.y}), ${medidas(e)}`).join("; ")}.`] : []),
     ...(c.mapa.lugar ? [`Lugar: ${c.mapa.lugar}${breve ? " (su terreno lo tiene el motor)" : ""}.`] : []),
+    ...(c.mapa.helado ? [`Kōri No Ryōiki de ${c.mapa.helado.join(", ")}: todo el suelo es de hielo (las Velocidades las aplica el motor).`] : []),
     ...(c.mapa.suelo === "arena" ? ["Suelo de arena: a quien no es de Suna le frena (lo aplica el motor)."] : []),
     ...(kanji.length ? [`${kanji.length} muros con kanji de 10 m de alto, a 90 m alrededor de quien lanzó Tenkkenro.`] : []),
     ...(breve && c.mapa.sol ? [`Sol al ${c.mapa.sol}: las sombras las mide el motor.`] : []),
@@ -507,12 +513,12 @@ export function fraseApoyo(c: Combate, p: Punto | undefined): string {
   return a ? `${a.encima ? "subido a" : "agarrado a"} ${a.elemento.nombre}, a ${redondo(p!.z!)} m de alto` : p?.z ? `a ${redondo(p.z)} m de alto` : "";
 }
 
-/** Metros de hueco que salta sin bajar: Velocidad/4 (normas 6.2). */
-export const saltoDe = (p: Participante) => Math.max(0, p.cuerpoActual.velocidad) / 4;
+/** Metros de hueco que salta sin bajar: Velocidad/4 (normas 6.2); con el Kōri Shunpō, lo que corre en un segundo (yuki.ts). */
+export const saltoDe = (p: Participante, c?: Combate) => (p.shunpo !== undefined ? metrosPorSegundo(p, c) : Math.max(0, p.cuerpoActual.velocidad) / 4);
 
 /** La ruta de alguien hasta un punto: trepando o rodeando, la más corta (ruta.ts). */
 export const rutaDe = (c: Combate, p: Participante, hasta: Punto): Ruta =>
-  rutaEntre(terrenoDe(c, p), p.pos!, hasta, { salto: saltoDe(p), vuela: enVuelo(p) });
+  rutaEntre(terrenoDe(c, p), p.pos!, hasta, { salto: saltoDe(p, c), vuela: enVuelo(p) });
 
 /** « trepando 10 m», « bajando 3 m», « rodeando lo que hay en medio»; vacío si va recto y llano. */
 function comoVa(ruta: Ruta): string {
@@ -523,12 +529,12 @@ function comoVa(ruta: Ruta): string {
   return partes.length ? `, ${partes.join(", ")}` : "";
 }
 
-/** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2); con el combate, según la arena o el hielo que pise (arena.ts, suelo-hielo.ts). */
-export const metrosPorSegundo = (p: Participante, c?: Combate) => frenoDeArena(c, p) * frenoDeHielo(c, p) * metrosEnFirme(p);
+/** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2); con el combate, según la arena que pise y lo que corra por el hielo (arena.ts, yuki.ts). */
+export const metrosPorSegundo = (p: Participante, c?: Combate) => frenoDeArena(c, p) * metrosEnFirme(p) + velocidadEnHielo(c, p) / 2;
 const metrosEnFirme = (p: Participante) =>
   p.invocacion?.metros ?? Math.max(0, velocidadDeGigante(p) ?? p.efectos.find((e) => e.nombre === VOLANDO && e.origen === PLATAFORMA)?.valor ?? p.cuerpoActual.velocidad) / 2;
 
-const enLaArena = (c: Combate, p: Participante) => (frenoDeArena(c, p) < 1 ? ", frenado por la arena" : frenoDeHielo(c, p) < 1 ? ", frenado por el hielo" : "");
+const enLaArena = (c: Combate, p: Participante) => (frenoDeArena(c, p) < 1 ? ", frenado por la arena" : velocidadEnHielo(c, p) ? `, +${velocidadEnHielo(c, p)} por el hielo` : "");
 
 /**
  * Mover a alguien: hacia otro (se queda a 1 m), lejos de otro, o a un punto. Gasta los
@@ -610,6 +616,7 @@ export function mover(
   for (const m of pierde) desactivarMantenida(p, m.id);
   // Normas 13.5: si se alejan más de lo que el otro avanza en un segundo (y del cuerpo a cuerpo),
   // el entablado se rompe y los dos pasan 1 turno sin poder entablar (Ivan, 20-12-2026).
+  const porHielo = saltarPorHielo(c, p, desde, metros);
   let rompe = "";
   const pareja = p.entablado ? buscarParticipante(c, p.entablado) : null;
   if (pareja?.pos && distanciaEntre(p.pos, pareja.pos) > Math.max(2, metrosPorSegundo(pareja, c)) + 0.05) {
@@ -622,7 +629,7 @@ export function mover(
     rompe = ` Se rompe el entablado con ${pareja.nombre}: 1 turno sin poder entablar.`;
   }
   return {
-    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${rompe}`,
+    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${porHielo ? ` ${porHielo}` : ""}${rompe}`,
   };
 }
 

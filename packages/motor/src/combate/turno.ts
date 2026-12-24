@@ -35,6 +35,7 @@ import { abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, rasgoActi
 import { chakraDisponible, finDeTurnoSenjutsu, pagarChakra, textoSenjutsu } from "./senjutsu.js";
 import { desactivarMantenida, nubesAlFinal } from "./tecnicas.js";
 import { calorEnHielo, hieloAlFinal } from "./suelo-hielo.js";
+import { ajustarRyoiki } from "./yuki.js";
 import { hieloEnLava, lavaAlFinal } from "./lava.js";
 import { aguaYFuego, vaporAlFinal } from "./vapor.js";
 import { aceiteAlFinal } from "./aceite-suelo.js";
@@ -128,6 +129,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     delete p.defendidos;
     delete p.bloqueados;
     delete p.metrosMovidos;
+    delete p.shunpo;
+    delete p.saltoDeHielo;
     delete p.quieto;
     delete p.guardiaUsada;
     delete p.enTransito;
@@ -255,7 +258,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
   }
   avisos.push(...climaAlFinal(c));
-  avisos.push(...terrenoAlFinal(c), ...aguaAlFinal(c));
+  avisos.push(...terrenoAlFinal(c), ...aguaAlFinal(c), ...ajustarRyoiki(c));
   avisos.push(...seresAlFinal(c));
   avisos.push(...retirarInvocaciones(c));
   avisos.push(...salirDelSello(c));

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buscarParticipante, empezarCombate, finDeTurno, frenoDeHielo, prepararEscena, prepararEscenario, registrarTecnica, resolverAtaque, type ElementoMapa, type ResultadoAtaque, type TecnicaLanzada } from "./combate.js";
-import { ajustarEscena } from "./combate/medidores.js";
+import { buscarParticipante, empezarCombate, finDeTurno, prepararEscenario, registrarTecnica, resolverAtaque, type ElementoMapa, type ResultadoAtaque, type TecnicaLanzada } from "./combate.js";
 import { enAgua, enHielo, metrosPorSegundo } from "./combate/posiciones.js";
 import { anotarDeclaracion, cerrarTurno, panelCombate } from "./turnos.js";
 
@@ -21,7 +20,6 @@ function campo(elementos: ElementoMapa[] = []) {
   const c = empezarCombate({ nombre: "Kaito", atributos, cuerpo }, [{ nombre: "Ren", atributos, cuerpo }]);
   for (const p of c.participantes) p.vida = p.vidaMax = 1000;
   const [k, r] = [buscarParticipante(c, "Kaito")!, buscarParticipante(c, "Ren")!];
-  prepararEscena(k, [{ id: "YUKI101B", efectos: [] }]);
   prepararEscenario(c, { posiciones: [{ nombre: "Kaito", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 12 }], elementos: elementos.map((e) => ({ ...e })) });
   const lanza = (t: TecnicaLanzada) => {
     registrarTecnica(k, t, { combate: c });
@@ -85,16 +83,10 @@ describe("Congelar el agua", () => {
 });
 
 describe("Pisar el hielo", () => {
-  it("frena una cuarta parte, salvo a los Yuki, que ganan 5 de Control de Chakra", () => {
-    const { c, k, r } = campo([{ ...charco, tipo: "hielo" }]);
-    expect([metrosPorSegundo(r, c), frenoDeHielo(c, r)]).toEqual([7.5, 0.75]);
-    k.pos = { x: 0, y: 12 };
-    ajustarEscena(c, k);
-    expect(frenoDeHielo(c, k)).toBe(1);
-    expect(k.efectos.find((e) => e.nombre === "Sobre hielo")?.valor).toBe(5);
-    k.pos = { x: 0, y: 0 };
-    ajustarEscena(c, k);
-    expect(k.efectos.some((e) => e.nombre === "Sobre hielo")).toBe(false);
+  it("solo es agua sólida: ni frena ni cambia ninguna estadística", () => {
+    const { r, c } = campo([{ ...charco, tipo: "hielo" }]);
+    expect(metrosPorSegundo(r, c)).toBe(10);
+    expect(r.efectos).toEqual([]);
   });
 });
 

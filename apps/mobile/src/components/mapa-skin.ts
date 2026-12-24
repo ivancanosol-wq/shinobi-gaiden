@@ -36,7 +36,7 @@ const TERRENO: Record<TipoTerreno, Estilo> = {
 };
 
 /** El suelo de cada lugar: base, manchas oscuras y claras, trazos (hierba, ondas, grietas, juntas) y puntos (flores, chinas). */
-export type TipoSuelo = 'hierba' | 'arena' | 'calle' | 'roca' | 'rojo' | 'cueva';
+export type TipoSuelo = 'hierba' | 'arena' | 'calle' | 'roca' | 'rojo' | 'cueva' | 'hielo';
 export const SUELOS: Record<TipoSuelo, { base: string; oscuro: string; claro: string; trazo: string; punto: string }> = {
   hierba: { base: '#A9C27A', oscuro: '#94B067', claro: '#BDD28E', trazo: '#6F9148', punto: '#F6EDC2' },
   arena: { base: '#E6D3A0', oscuro: '#D8C088', claro: '#F1E3BB', trazo: '#C2A565', punto: '#B99C63' },
@@ -44,6 +44,8 @@ export const SUELOS: Record<TipoSuelo, { base: string; oscuro: string; claro: st
   roca: { base: '#C4BCA9', oscuro: '#B0A792', claro: '#D3CCBC', trazo: '#8D8470', punto: '#8D8470' },
   /** Volcánico (Ivan, 24-12-2026): ceniza y roca quemada, con brasas. */
   rojo: { base: '#7A5A4E', oscuro: '#5F443B', claro: '#92705F', trazo: '#3F2C26', punto: '#E0662A' },
+  /** Kōri No Ryōiki: todo el suelo helado (Ivan, 24-12-2026). */
+  hielo: { base: '#D3EBF3', oscuro: '#A9D3E3', claro: '#EAF7FB', trazo: '#7FB3C8', punto: '#FFFFFF' },
   cueva: { base: '#3F3932', oscuro: '#342F29', claro: '#4B443B', trazo: '#221E1A', punto: '#221E1A' },
 };
 
