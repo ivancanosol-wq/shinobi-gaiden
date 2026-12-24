@@ -20,6 +20,8 @@ import {
 
 export interface FichaParaEstado {
   nombre: string;
+  /** Enum RangoShinobi de Prisma. */
+  rango?: string;
   /** Enum Aldea de Prisma: KONOHA, KIRI, SUNA, IWA o KUMO. */
   aldea?: string;
   vidaActual: number;
@@ -43,6 +45,9 @@ export interface PartidaParaEstado {
   combate?: unknown;
 }
 
+const RANGOS = ['ACADEMIA', 'GENIN', 'CHUNIN', 'TOKUBETSU_JONIN', 'JONIN', 'ANBU', 'SANNIN', 'KAGE'] as const;
+type RangoPrisma = (typeof RANGOS)[number];
+
 export interface EstadoPartida {
   tieneFicha: boolean;
   misionActiva: boolean;
@@ -63,6 +68,8 @@ export interface EstadoPartida {
   nombrePJ: string | null;
   /** Aldea del PJ (o la elegida en la creación): la app cambia el tema con ella. */
   aldea: 'KONOHA' | 'KIRI' | 'SUNA' | 'IWA' | 'KUMO' | null;
+  /** Rango shinobi del PJ (normas 8.3): la app cambia los adornos del menú y del medallón con él. */
+  rango: RangoPrisma | null;
   /** Normas 9.3: renegado de su aldea (lo decide la aldea en la historia; la app cambia el tema). */
   renegado: boolean;
   /**
@@ -181,6 +188,7 @@ export function calcularEstado(partida: PartidaParaEstado): EstadoPartida {
     avatarUrl,
     nombrePJ: ficha?.nombre ?? null,
     aldea: aldeaDe(ficha?.aldea ?? partida.borradorCreacion?.aldea),
+    rango: RANGOS.find((r) => r === ficha?.rango) ?? null,
     renegado: ficha ? objeto(ficha.datos).renegado === true : false,
     puntosSinRepartir: tienePuntosSinRepartir(ficha),
     combate: partida.combate && typeof partida.combate === 'object' && Array.isArray((partida.combate as Combate).participantes) ? panelCombate(partida.combate as Combate) : null,

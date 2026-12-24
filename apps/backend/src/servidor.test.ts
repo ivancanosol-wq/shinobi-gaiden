@@ -62,6 +62,12 @@ describe('calcularEstado', () => {
     expect(e.nombrePJ).toBe('Kenta');
   });
 
+  it('manda el rango shinobi para los adornos del menú (normas 8.3)', () => {
+    expect(calcularEstado(partida()).rango).toBeNull();
+    expect(calcularEstado(partida({ ficha: fichaBase })).rango).toBe('ACADEMIA');
+    expect(calcularEstado(partida({ ficha: { ...fichaBase, rango: 'TOKUBETSU_JONIN' } })).rango).toBe('TOKUBETSU_JONIN');
+  });
+
   it('aprendizaje tras 3 misiones normales, también con Ninja Prodigio (normas 11; Ivan, 8-12-2026)', () => {
     expect(calcularEstado(partida({ ficha: fichaBase, contadorAprendizaje: 2 }))).toMatchObject({
       puedeAprender: false,

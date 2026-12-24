@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { almacen } from '@/components/almacen';
 import { api } from '@/api/cliente';
-import type { Aldea, EstadoPartida } from '@/api/tipos';
+import type { Aldea, EstadoPartida, Rango } from '@/api/tipos';
 import { useSesion } from '@/api/sesion';
 import { Paisaje } from '@/aldeas';
 import { Ambiente } from '@/components/ambiente';
@@ -29,6 +29,8 @@ interface ValorTema {
   simbolo: Aldea | null;
   /** El PJ es renegado: tema de ceniza y símbolo tachado. */
   renegado: boolean;
+  /** Rango shinobi del PJ: adornos del medallón y del menú (src/rangos.ts). */
+  rango: Rango | null;
   /** Recompensa de nivel 10: puede elegir también los temas de las otras aldeas. */
   temaLibre: boolean;
   /** Tema elegido por el jugador; de serie, el de la aldea de su PJ (ALDEA). */
@@ -38,6 +40,7 @@ interface ValorTema {
   prueba: IdTema | null;
   setPrueba: (t: IdTema | null) => void;
   setPruebaRenegado: (r: boolean) => void;
+  setPruebaRango: (r: Rango) => void;
 }
 
 const Contexto = createContext<ValorTema | null>(null);
@@ -66,6 +69,7 @@ export function ProveedorTema({ children }: { children: ReactNode }) {
   });
   const [prueba, setPrueba] = useState<IdTema | null>(null);
   const [pruebaRenegado, setPruebaRenegado] = useState<boolean | null>(null);
+  const [pruebaRango, setPruebaRango] = useState<Rango | null>(null);
   // Tema elegido, guardado junto a la cuenta a la que pertenece: al cambiar de
   // cuenta deja de valer sin tener que borrarlo.
   const [guardado, setGuardado] = useState<{ cuenta: string; tema: TemaElegido } | null>(null);
@@ -98,6 +102,8 @@ export function ProveedorTema({ children }: { children: ReactNode }) {
   // También con el tema original, que no tiene versión de ceniza: el símbolo de la aldea sale tachado.
   const renegado = !rutaComun && (pruebaRenegado ?? (usuario ? (estado?.renegado ?? false) : false));
 
+  const rango = rutaComun ? null : (pruebaRango ?? (usuario ? (estado?.rango ?? null) : null));
+
   const valor = useMemo<ValorTema>(() => {
     const paleta = tema !== 'COMUN' && renegado ? paletasRenegado[tema] : paletas[tema];
     return {
@@ -107,14 +113,16 @@ export function ProveedorTema({ children }: { children: ReactNode }) {
       aldea,
       simbolo: rutaComun ? null : (aldea ?? (tema === 'COMUN' ? null : tema)),
       renegado,
+      rango,
       temaLibre,
       elegido,
       setElegido,
       prueba,
       setPrueba,
       setPruebaRenegado,
+      setPruebaRango,
     };
-  }, [tema, rutaComun, aldea, renegado, temaLibre, elegido, setElegido, prueba]);
+  }, [tema, rutaComun, aldea, renegado, rango, temaLibre, elegido, setElegido, prueba]);
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
@@ -130,12 +138,14 @@ export function useTema(): ValorTema {
       aldea: null,
       simbolo: null,
       renegado: false,
+      rango: null,
       temaLibre: false,
       elegido: 'ALDEA',
       setElegido: () => {},
       prueba: null,
       setPrueba: () => {},
       setPruebaRenegado: () => {},
+      setPruebaRango: () => {},
     };
   }
   return valor;
