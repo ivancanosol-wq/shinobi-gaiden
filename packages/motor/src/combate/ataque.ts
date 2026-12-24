@@ -37,6 +37,7 @@ import { atacarMuro, chocarConMuros, marcarTerreno, moverTerreno, objetivoMuro, 
 import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { SIN_RESISTENCIA, empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
+import { cancelarConGolpeRapido, sigiloTrasGolpeFuerte, trasGolpeFuerte } from "./golpes.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desconcentrarAlGolpear } from "./concentrado.js";
 import { dispersarGases, esDeGases, moverGases } from "./gases.js";
@@ -741,9 +742,18 @@ export function resolverAtaque(
   if (no) return { motivo: no };
   const mal = activa === "esquiva" && !o.esPJ && opciones.hacia ? motivoEsquivaHacia(c, o, p, opciones.hacia) : null;
   if (mal) return { motivo: mal };
+  // Un Golpe Rápido como respuesta a un jutsu a distancia lo cancela (golpes.ts).
+  const cancelado = defensa === "choque" && p ? cancelarConGolpeRapido(c, a, o, p, opciones) : null;
+  if (cancelado && ("motivo" in cancelado || !cancelado.falla)) {
+    if ("motivo" in cancelado) return cancelado;
+    const despues = [...resolverCaidas(c), o.esPJ ? seguirPlan(c) : null].filter(Boolean).join(" ");
+    return despues ? { ...cancelado, resumen: `${cancelado.resumen} ${despues}` } : cancelado;
+  }
+  if (cancelado) defensa = "ninguna";
   const estaba = o.pos && { ...o.pos };
   const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
+  if (cancelado) r.resumen = `${cancelado.resumen} ${r.resumen}`;
   // Raiton, Katon y Suiton: dónde han tocado el agua o el fuego queda fijado en cuanto dan a alguien o los paran.
   if (p && !p.tocaAgua && !p.tocaFuego && (electrifica(p.tecnica) || esDeFuego(p.tecnica) || esDeAgua(p.tecnica) || esDeHielo(p.tecnica)) && !p.tecnica.forma && !radioDeArea(p.tecnica) && !p.tecnica.tiro?.cono) {
     const parada = defensa === "choque" || defensa === "reflejo" || defensa === "ninguna" ? r.receptor !== o.nombre : defensa === "fuera_de_alcance" || !!(a.pos && estaba && obstaculoEntre(c, p.tecnica.tiro?.desde ?? a.pos, estaba));
@@ -1226,6 +1236,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const t = atq?.ultima;
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
   if (t && obj?.sorpresa?.de === nombreAtacante && noLoSorprende(obj, t)) delete obj.sorpresa;
+  const trasFuerte = t && atq && obj ? sigiloTrasGolpeFuerte(c, atq, obj, defensa) : null;
   const sangraba = !!obj && sangra(obj);
   const vida = obj?.vida ?? 0;
   // Los muros de jutsu que tenga en medio (terreno.ts): si los rompe, sigue con lo que le sobra.
@@ -1238,7 +1249,9 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
     ? { resumen: `${t.nombre} se queda ahí y no llega a ${obj.nombre}.`, daño: 0, receptor: null, efectos: [] }
     : enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa, muros?.gastado);
   if ("motivo" in r) muros?.deshacer();
-  if ("motivo" in r || !atq || !obj || !t) return r;
+  if ("motivo" in r) return trasFuerte ? { motivo: `${trasFuerte} ${r.motivo}` } : r;
+  if (!atq || !obj || !t) return r;
+  if (trasFuerte) r.resumen = `${trasFuerte} ${r.resumen}`;
   if (muros?.frase) r.resumen = `${muros.frase}${muros.tocar()} ${r.resumen}`;
   const perdida = vida - obj.vida;
   const oculto = obj.sorpresa?.de === atq.nombre;
@@ -1273,6 +1286,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const tenrou = marcarConTenrou(obj, t, r);
   const marcado = marcarConArena(atq, obj, t, r);
   const roba = robarChakra(c, atq, obj, t, r);
+  const fuerte = r.receptor === obj.nombre ? trasGolpeFuerte(c, atq, obj, t, defensa, perdida) : null;
   const nekomata = drenar(atq, obj, r, perdida);
   // Iryo Kage Bushin: el clon que toca se deshace.
   gastarClon(atq, obj, t, defensa, r);
@@ -1293,7 +1307,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const desconcentra = desconcentrarAlGolpear(atq, obj, t, r, perdida);
   const clon = [...relevarCuerpo(c), deshacerClon(c, obj, { a: atq, t }), deshacerClon(c, atq)].filter(Boolean).join(" ");
   const alterado = [...trasAlterar(c, obj), ...(atq === obj ? [] : trasAlterar(c, atq))].join(" ");
-  const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
+  const extra = [fuerte, muertos, sangre, veneno, aceite, pactos, virus, aturde, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }

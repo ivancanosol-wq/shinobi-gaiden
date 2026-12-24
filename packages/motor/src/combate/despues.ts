@@ -153,6 +153,8 @@ export function quienAplica(tipo: string): string | null {
   const e: EfectoCalculado[] = [{ valor: 20, tipo }];
   const t = normal(tipo).replace(/^de\s+/, "");
   if (esDaño(tipo)) return "daño";
+  // Los números de un ser que saca la técnica (seres.ts).
+  if (/ del ser$/.test(t)) return "ser";
   if (tipoNoDaño(tipo)) return / en (ataques|golpes) /i.test(tipo) ? "bono" : "contraataque";
   if (/^resistencia$/.test(t)) return "resistencia";
   if (/^resistencia a aliados$/.test(t)) return "resistencia a aliados";

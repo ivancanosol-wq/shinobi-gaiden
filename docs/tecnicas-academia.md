@@ -8,13 +8,13 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 ### Jutsu base del árbol
 
 - **Entablar Taijutsu** (Taijutsu · 0 de Chakra · TAIJ101B)
-  - Mecánica opcional cuerpo a cuerpo: se puede entablar con quien esté a tantos metros o menos como la Velocidad en m/s del usuario. Funciona como piedra, papel o tijera: Golpe Fuerte vence a Golpe Rápido, Agarre vence a Golpe Fuerte y Golpe Rápido vence a Agarre. Comparativa: Golpe Fuerte MFUEx2, Golpe Rápido MDESx2, Agarre MFUE+MDES; quien tiene ventaja suma MFUEx1. Quien gana aplica su Taijutsu. No se puede esquivar ni bloquear. Dentro del entablado, Golpe Rápido, Golpe Fuerte y Agarre no gastan cooldown. El primero en entablar declara su elección en un Hide (no es acción sigilosa) y se revela al resolver. Sigue activo mientras se mantenga la distancia; si se alejan, se rompe y entra en cooldown de 1 turno para ambos. Durante el entablado se pueden seguir usando las demás acciones (armas, jutsus, Taijutsu). Si usan ataques distintos y empatan, se anulan.
+  - Mecánica opcional cuerpo a cuerpo: se puede entablar con quien esté a lo que el usuario avanza en un segundo (Velocidad/2 metros, como poco 2). Funciona como piedra, papel o tijera: Golpe Fuerte vence a Golpe Rápido, Agarre vence a Golpe Fuerte y Golpe Rápido vence a Agarre. Comparativa: Golpe Fuerte MFUEx2, Golpe Rápido MDESx2, Agarre MFUE+MDES; quien tiene ventaja suma MFUEx1. Quien gana aplica su Taijutsu. No se puede esquivar ni bloquear. Dentro del entablado, Golpe Rápido, Golpe Fuerte y Agarre no gastan cooldown. Cada uno elige en secreto, sin gastar su Hide del turno, y se revela al resolver. Sigue activo mientras se mantenga la distancia; si se alejan, se rompe y entra en cooldown de 1 turno para ambos. Durante el entablado se pueden seguir usando las demás acciones (armas, jutsus, Taijutsu). Si usan ataques distintos y empatan, se anulan.
   - **Efecto:** [MFUEx1] de Ventaja en Comparativa
 
 ### Rama 1
 
 - **Golpe Rápido** (Taijutsu · Nivel cero · 5 de Chakra · TAIJ001R)
-  - Golpe veloz y preciso. En Entablar Taijutsu vence a Agarre y usa el modificador de Destreza; si ambos usan Golpe Rápido, gana el de más daño. Fuera del entablado, además del daño, si impacta durante el primer segundo de ejecución de un jutsu de rango enemigo, lo cancela. No vale contra un jutsu mantenido que ya está en ejecución.
+  - Golpe veloz y preciso. En Entablar Taijutsu vence a Agarre y usa el modificador de Destreza; si ambos usan Golpe Rápido, gana el de más daño. Fuera del entablado, sirve también para responder a un jutsu a distancia de un rival que esté cuerpo a cuerpo: si le da, además del daño, el jutsu se cancela para todos. No vale contra un jutsu mantenido que ya está en marcha ni contra armas arrojadas.
   - **Efecto:** [FUE/2] de Daño, [MDESx2] de Comparativa en Entablar Taijutsu
 
 **Especialidades**
@@ -43,7 +43,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 ### Rama 2
 
 - **Golpe Fuerte** (Taijutsu · Nivel 1 · 15 de Chakra · TAIJ002R)
-  - Golpe directo y contundente. En Entablar Taijutsu vence a Golpe Rápido y usa el modificador de Fuerza; si ambos usan Golpe Fuerte, gana el de más daño. Fuera del entablado, si impacta sin ser bloqueado ni detenido, la siguiente acción de 1 segundo del usuario es sigilosa (otro golpe cuerpo a cuerpo, un arma o herramienta, o un jutsu), porque el impacto hace que el rival lo pierda de vista un instante.
+  - Golpe directo y contundente. En Entablar Taijutsu vence a Golpe Rápido y usa el modificador de Fuerza; si ambos usan Golpe Fuerte, gana el de más daño. Fuera del entablado, si impacta sin ser bloqueado ni detenido, el siguiente ataque del usuario contra ese rival es sigiloso, con su tirada de Sigilo (otro golpe cuerpo a cuerpo, un arma o herramienta, o un jutsu), hasta el final del turno siguiente, porque el impacto hace que el rival lo pierda de vista un instante.
   - **Efecto:** [FUEx1] de Daño, [MFUEx2] de Comparativa en Entablar Taijutsu
 
 **Especialidades**

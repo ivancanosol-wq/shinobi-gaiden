@@ -189,7 +189,11 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 24 de diciembre (técnicas que no encajaban, de Ivan):** diez arreglos en el motor y Sanpō Fūin con clones de cualquier técnica o aliados que hayan aprendido el pacto (normas 10.1, 11, 13.11 y 14). Queda leer enteras, con el mismo criterio, las técnicas de los clanes, Suiton, Yin, Yang, academia, invocaciones, Senjutsu y NPC.
 
+**Decisión del 24 de diciembre (técnicas que no encajaban, segunda parte, y Ninken, de Ivan):** doce grupos de arreglos en el motor y el Ninken de los Inuzuka con ficha propia, en combate y en la pantalla de Ficha (normas 14 y 20); textos corregidos en `tecnicas-academia.md`, `elemento-yang.md`, `clan-kumo-arashi.md` y `tecnicas-invocaciones.md`.
+
 **Decisión del 24 de diciembre (normas del jugador, de Ivan):** la sección 14 se ha vuelto a escribir, efecto por efecto y con los iconos del mapa, y hay una sección nueva, «El mapa del combate», que lleva dentro la 13.11.
+
+**Decisión del 24 de diciembre (combate, 13.1 a 13.8, de Ivan):** todo se resuelve en el orden narrado, sin mirar si es cuerpo a cuerpo ni la Velocidad; se entabla a Velocidad/2 metros; lo que no cambia en combate son la Vida y el Chakra máximos; entablar no gasta el Hide; la Postura Defensiva es un estado con icono; un Golpe Rápido cancela el jutsu a distancia de un rival pegado, y un Golpe Fuerte que da hace sigiloso el siguiente ataque contra él. La sección 13 del jugador se ha vuelto a escribir, con una tabla de lo que gasta cada cosa.
 
 **Decisión del 24 de diciembre (Parálisis, 14, de Ivan):** si la técnica no dice cuánto dura, 1 turno, como la del Raiton. La de una técnica mantenida dura mientras se mantenga; la del lodo (Tsuchi Nurumashi), mientras siga dentro; la de Namida No Umi, 3 turnos, como su Daño por Turno, y la de Kugiri, los turnos que dice su texto.
 

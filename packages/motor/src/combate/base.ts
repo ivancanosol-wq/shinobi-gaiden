@@ -397,6 +397,8 @@ export interface Participante {
   visionEscena?: Visibilidad[];
   /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
   sorpresa?: { de: string; valor: number };
+  /** Dio un Golpe Fuerte: su siguiente ataque contra ese rival es sigiloso (golpes.ts). */
+  trasGolpeFuerte?: { contra: string; hasta: number };
   /** Concentrado (concentrado.ts): segundos por cobrar; `espera`: el PJ, hasta recibir los ataques del turno siguiente. */
   concentrado?: { segundos: number; espera?: true };
   /** De quién se ha ocultado (Hide o búsqueda) y en qué turno: no lo tiene a la vista (despiste.ts). */

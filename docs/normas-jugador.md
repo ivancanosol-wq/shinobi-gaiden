@@ -637,26 +637,69 @@ Puedes aprender todas sus técnicas que quieras.
 
 ### 13.1 Estructura del turno
 
-- **Quién empieza:** al empezar el combate se tira **1d20 + Velocidad** tuya contra la del rival más rápido. Si ganas, la app te dice «Empiezas tú»; si gana el rival, te cuenta lo que hace y tú reaccionas. En empate empieza quien tenga más Velocidad (y si también empatan, tú). **Crítico:** quien saca un 20, tú o el rival, tiene una acción más en el primer turno; la ves en el panel de combate.
-- El combate es por turnos: tú declaras las acciones de tu PJ y Claude responde con las de sus NPC. **Un turno son dos mensajes:** cada uno reacciona a lo que le viene encima (esquivar, bloquear, chocar) y declara lo nuevo. Lo que lanzas contra alguien es un intento que se resuelve cuando el otro reacciona. Las cosas pasan en el orden en que se narran: si lanzas un kunai y luego un jutsu, el rival reacciona primero al kunai y después al jutsu (y tú igual con lo suyo); el turno se cierra solo con la respuesta de Claude. Claude lleva también a tus compañeros NPC, que gastan sus acciones en ayudarte.
-- **Duración del turno:** un turno son unos **3 segundos** del mundo. Las técnicas que hablan de segundos de preparación se miden con esta escala.
-- **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que declaras en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Quién impacta antes: primero lo cuerpo a cuerpo, después lo de distancia; si son del mismo tipo, quien tenga más Velocidad (con la misma, quien tenga ventaja de Velocidad o de Destreza, 13.8).
-- **3 acciones por turno** (4 en el primero si sacas un crítico en la iniciativa): cada técnica u objeto que usas gasta una, y moverte oculto con un Hide o bloquear un ataque, también. Las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.) cuentan como una.
-- **3 acciones de movimiento por turno**, aparte: moverte un segundo gasta una; esquivar o bloquear, una por cada ataque del que te defiendes. Bloquear gasta las dos cosas: 1 acción y 1 de movimiento. Chocar gasta solo 1 acción, la de la técnica que lanzas. Los cooldowns siguen igual. Si no te queda lo que cuesta, recibes el ataque.
-  - Si te defiendes de un ataque con una técnica, ese mismo ataque ya no lo puedes esquivar: recibes lo que la técnica no pare.
-  - Si otro te inmoviliza o te atrapa, no puedes hacer nada de eso. Si estás quieto por una técnica tuya, puedes bloquear, pero no moverte ni esquivar.
-  - **Kawamawari** esquiva sin moverte y no gasta movimiento. Contra un ataque de área no sirve: necesitas la Esquiva normal, que gasta una y tiene que sacarte de toda el área.
-- **Las ventanas del turno:** al empezar cada turno la app te enseña con cuántas acciones cuentas y el mapa. Ciérrala y manda en el chat, a tu manera, todo lo que quieres hacer: cómo reaccionas a cada ataque, qué técnicas lanzas, a 1 acción cada una, y si te mueves antes o después. También puedes defenderte con una técnica tuya (un muro, o una que choque con la del rival). Si algo no queda claro, la app te lo pregunta. Si no te llegan las acciones, se queda fuera lo último que hayas escrito; las que no uses se pierden, y si no dices cómo te defiendes de un ataque, lo recibes. La app te avisa. Después sale una ventana pequeña por cada cosa que falte por concretar: hacia dónde esquivas, a dónde vas, con qué mejoras o armas usas cada técnica y hacia dónde la apuntas. Siempre es un punto, no una persona, porque aún se puede mover. Un proyectil sigue recto hasta donde llega y es un ataque contra todo el que esté en su línea o la cruce, también tus compañeros; se queda en el primero que alcanza y, si lo esquiva, sigue. Si lanzas varios a la vez, salen en cono: eliges hacia dónde va y se reparten por igual en líneas rectas. Quien atraviesa un área en línea recta recibe su daño. Cuando lo resuelves todo, tu mensaje llega al narrador.
-- Todos los jutsus tienen **1 turno de cooldown**, salvo el Bukijutsu, que usa armas con munición, y lo que una especialidad deja sin él (los sellos Senju, los Golpes Rápidos encadenados con Rensoku Dageki). Los jutsus mantenidos pueden mantenerse todo el tiempo que se quiera; al desactivarlos entran en cooldown de 1 turno. Mientras están activos se puede subir o bajar su nivel pagando cada cambio.
-- **Moverse y saltar** se mide en m/s (Velocidad/2 por segundo) y puede hacerse mientras se ejecuta un jutsu: cada segundo gasta 1 acción de movimiento, hasta 3 por turno (13.11). Desenvainar o sacar un objeto va junto con la acción que lo usa.
-- **Manos:** lanzar un jutsu requiere ambas manos, salvo que la técnica diga lo contrario.
-- **Respiración:** un personaje aguanta la respiración **3 turnos** (bajo el agua, en una nube de veneno, etc.). Desde el cuarto pierde cada turno la décima parte de su Vida máxima.
-- **Impacto:** un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de su alcance.
-- **Crítico:** cuando un golpe llega al cuerpo y hace daño, la app tira 1d20, pegues tú o te peguen. Con un 20 hace un **50 % más** (40 pasan a 60). Si lo esquivas o lo bloqueas entero, no hay dado; si rompe el Bloqueo o gana un choque, el crítico cuenta solo para lo que pasa. El Daño por Turno (veneno, llamas) y los contraataques no tienen crítico. Solo se te avisa cuando sale el 20.
-- **Efectos:** si un jutsu impacta, sus efectos se aplican automáticamente y se calculan con las estadísticas de quien lo lanzó.
-- **Stats fijos:** al empezar el combate se fijan los atributos y las estadísticas de cuerpo. **Los PV y el Chakra máximos no cambian durante el combate** aunque un efecto baje una estadística; si una llega a 0, el personaje queda inconsciente (13.2).
-- **Turno 1:** Claude describe la posición de cada participante según la escena (emboscada, encuentro, duelo) y la pone en el escenario (13.11). Tú indicas dónde está tu PJ si la escena lo permite.
-- **Recursos:** la app lleva todas las cuentas (daño, efectos, chakra, cooldowns y nivel máximo) del PJ y de los NPC. El **estado del combate** está en la Sesión, en «Ver mapa»: tu Vida, Chakra, acciones, defensas, efectos y técnicas mantenidas y en cooldown, los de tus aliados y lo que ves de tus enemigos, con cuánta Vida y Chakra les queda en tanto por ciento.
+#### Cómo va un turno
+
+- **Quién empieza:** al empezar el combate se tira **1d20 + Velocidad** tuya contra la del rival más rápido. Si ganas, la app te dice «Empiezas tú»; si gana el rival, te cuenta lo que hace y tú reaccionas. En empate empieza quien tenga más Velocidad, y si también empatan, tú.
+- **Un turno son dos mensajes:** el tuyo y la respuesta de Claude. Cada uno primero reacciona a lo que le viene encima y después declara lo nuevo. Con la respuesta de Claude, el turno se cierra solo.
+- **Lo que lanzas es un intento:** se resuelve cuando el otro reacciona. Un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de su alcance. Si impacta, sus efectos se aplican solos, con las estadísticas de quien lo lanzó.
+- **Todo pasa en el orden en que se escribe:** si lanzas un kunai y luego un jutsu, el rival reacciona primero al kunai y después al jutsu. Tú, igual con lo suyo.
+- **Los NPC no juegan con ventaja:** Claude decide lo que hacen solo con lo que sabían al empezar el turno. Lo que declaras lo usan para reaccionar, y solo si pueden percibirlo. Claude lleva también a tus compañeros NPC, que gastan sus acciones en ayudarte.
+- **Dónde empieza cada uno:** Claude os coloca en el mapa según la escena: una emboscada, un encuentro, un duelo. Tú dices dónde está tu PJ si la escena lo permite.
+
+> **Ejemplo:** Ren te lanza una bola de fuego y un shuriken. En tu mensaje esquivas la bola, bloqueas el shuriken y le lanzas un kunai: gastas 2 de movimiento, los de defenderte, y 2 acciones, la del Bloqueo y la del kunai. Te quedan 1 acción y 1 de movimiento, así que lanzas también un jutsu y te alejas un segundo. Claude responde con lo que hace Ren contra tu kunai y tu jutsu, el turno se cierra y te cuenta lo que Ren hace ahora.
+
+#### Qué gasta cada cosa
+
+Cada turno, de unos **3 segundos**, tienes **3 acciones** y, aparte, **3 de movimiento**. Lo que no uses se pierde.
+
+| Qué haces | Qué gasta |
+|---|---|
+| Usar una técnica o un objeto | 1 acción |
+| Esquivar un ataque | 1 de movimiento |
+| Bloquear un ataque | 1 acción y 1 de movimiento |
+| Chocar o defenderte con otra técnica | 1 acción |
+| Moverte un segundo | 1 de movimiento |
+| Moverte oculto con un Hide | 1 acción |
+| Concentrarte un segundo | 1 acción |
+| Liberarte, huir o rendirte | 1 acción |
+| Poner una trampa | 3 acciones |
+| Activar la Esquiva o el Bloqueo, o mantener una técnica | Nada |
+
+- Una cadena de una especialidad, como Ichi-Ni o Rensoku Dageki, cuenta como una acción. Desenvainar o sacar un objeto va junto con la acción que lo usa.
+- Puedes moverte y saltar mientras haces un jutsu (13.11).
+- Si no te queda lo que cuesta defenderte, recibes el ataque.
+- Si te defiendes de un ataque con una técnica, ese mismo ataque ya no lo puedes esquivar: recibes lo que la técnica no pare.
+- **Inmovilizado o atrapado** por otro, no puedes defenderte, moverte ni atacar. Si estás quieto por una técnica tuya, puedes bloquear, pero no moverte ni esquivar.
+- **Kawamawari** esquiva sin moverte y no gasta movimiento. Contra un ataque de área no sirve: necesitas la Esquiva normal, que tiene que sacarte de toda el área.
+
+#### Las ventanas del turno
+
+1. La app te enseña con cuántas acciones cuentas y el mapa. Cierra la ventana.
+2. Escribe en el chat, a tu manera, todo lo que quieres hacer: cómo reaccionas a cada ataque, qué técnicas lanzas y si te mueves antes o después.
+3. Si algo no queda claro, la app te lo pregunta. También te avisa si no te llegan las acciones, y entonces se queda fuera lo último que hayas escrito, o si no dices cómo te defiendes de un ataque, y entonces lo recibes.
+4. Después sale una ventana pequeña por cada cosa que falte por concretar: hacia dónde esquivas, a dónde vas, con qué mejoras o armas usas cada técnica y hacia dónde la apuntas.
+5. Cuando lo resuelves todo, tu mensaje llega al narrador.
+
+#### Apuntar
+
+- Apuntas siempre a un punto, no a una persona, porque aún se puede mover.
+- **Un proyectil** sigue recto hasta donde llega. Es un ataque contra todo el que esté en su línea o la cruce, también tus compañeros. Se queda en el primero al que alcanza; si ese lo esquiva, sigue.
+- **Varios proyectiles a la vez** salen en cono: eliges hacia dónde va y se reparten por igual en líneas rectas.
+- **Un área** alcanza a todo el que esté dentro, y a quien la atraviese.
+
+#### Crítico: sacar un 20
+
+- **Al empezar el combate:** quien lo saca tiene 1 acción más en el primer turno.
+- **Al hacer daño:** cuando un golpe llega al cuerpo, la app tira 1d20, pegues tú o te peguen. Con un 20 hace un **50 % más**: 40 pasan a 60. Si lo esquivas o lo bloqueas entero, no hay dado; si rompe el Bloqueo o gana un choque, cuenta solo para lo que pasa. El Daño por Turno y los contraataques no tienen crítico. Solo se te avisa cuando sale.
+- **En una tirada de Sigilo:** suma 5 a quien lo saca, se oculte o busque, también en trampas y emboscadas. Si lo sacáis los dos, se compensa.
+
+#### Otras reglas
+
+- **Cooldown:** todos los jutsus tienen **1 turno de cooldown**, salvo el Bukijutsu, que gasta munición, y lo que una especialidad deja sin él, como los sellos Senju o los Golpes Rápidos encadenados con Rensoku Dageki. Un jutsu mantenido puede seguir activo todo lo que quieras; entra en cooldown al desactivarlo. Mientras está activo puedes subir o bajar su nivel pagando cada cambio.
+- **Manos:** lanzar un jutsu requiere las dos, salvo que la técnica diga lo contrario.
+- **Respiración:** aguantas **3 turnos** sin respirar, bajo el agua o en una nube de veneno. Desde el cuarto pierdes cada turno la décima parte de tu Vida máxima.
+- **Vida y Chakra máximos:** se fijan al empezar el combate y no cambian, aunque un efecto te baje un atributo o una estadística. Lo que sí baja es ese atributo o esa estadística, y si una de cuerpo llega a 0 quedas inconsciente (13.2).
+- **Las cuentas las lleva la app.** En «Ver mapa» está el **estado del combate**: tu Vida, Chakra, acciones, defensas, efectos y técnicas activas o en cooldown, los de tus aliados y lo que ves de tus enemigos, con su Vida y su Chakra en tanto por ciento.
 
 ### 13.2 Inconsciencia y muerte
 
@@ -678,56 +721,103 @@ Puedes aprender todas sus técnicas que quieras.
 
 ### 13.4 Técnicas básicas (Academia)
 
-| Técnica | Coste de chakra | Efecto |
-|---|---|---|
-| Golpe Rápido | 5 | [FUE/2] de daño; [MDESx2] de comparativa en Entablar Taijutsu. Fuera del entablado, si impacta durante el primer segundo de un jutsu de rango enemigo, lo cancela (no vale contra jutsus mantenidos ya en ejecución). |
-| Golpe Fuerte | 15 | [FUEx1] de daño; [MFUEx2] de comparativa. Si impacta sin ser detenido, la siguiente acción de 1 segundo del usuario es sigilosa. |
-| Agarre | 35 (+25 por turno) | [MFUE+MDES] de comparativa en Entablar Taijutsu. Si gana, da ventaja a la siguiente maniobra e impide al rival romper el entablado. Fuera del entablado aplica Control Físico ([FUEx1] de comparativa). |
-| Esquiva | 20 | Potencial de Esquiva = [MDES+MINT]. La Esquiva tiene su propio nivel (1 de base, +1 por cada mejora de nivel de su rama): solo esquiva técnicas de **su nivel o menos**, y cada uso cuesta tantos puntos de potencial como **el nivel de la Esquiva usada** (esquivar una técnica de nivel 0 cuesta 1). El potencial se recupera con el cooldown. Hay que moverse al menos 1 m fuera de la trayectoria. |
-| Bloqueo | 25 (+15 por turno) | Resistencia [FUE+CCK]. El daño recibido la va gastando; el excedente pasa al usuario. Los efectos como veneno o parálisis siguen aplicándose si el ataque toca el cuerpo. |
-| Postura Defensiva | 35 (+25 por turno) | Debe activarse un turno antes: vale si está activa y no la has activado este mismo turno. Al activarla reinicia el cooldown de Esquiva, Bloqueo y Choque. [MDESx1] de disminución del sigilo del oponente. Puede ocultarse con un Hide. |
-| Ataque Arrojadizo | — | [FUE/2] de daño, [MFUEx5] de rango. Se pueden lanzar varias armas si la suma de sus valores de tamaño (1 pequeña, 2 mediana, 3 grande) no supera [MDES]. Cada arma extra suma +1 nivel al jutsu base. |
+Las conocen todos los ninjas.
 
-**Defensas por tipo:** esquivar usa DES e INT; bloquear usa FUE y CCK; el choque de ninjutsu usa CCK e INT; el choque de armas usa FUE y DES.
+#### Atacar
+
+| Técnica | Chakra | Qué hace |
+|---|---|---|
+| Golpe Rápido | 5 | [FUE/2] de daño. Puede cancelar un jutsu a distancia. |
+| Golpe Fuerte | 15 | [FUEx1] de daño. Si da, tu siguiente ataque es sigiloso. |
+| Agarre | 35, y 25 por turno | Control físico con [FUEx1] de comparativa (13.8). |
+| Ataque Arrojadizo | Nada | [FUE/2] de daño, a [MFUEx5] metros. |
+
+- **Golpe Rápido para cancelar un jutsu:** si un rival que está cuerpo a cuerpo contigo te lanza un jutsu a distancia, puedes responder con un Golpe Rápido. Si le da, recibe el daño y su jutsu se cancela para todos. No vale contra un jutsu mantenido que ya estaba en marcha ni contra armas arrojadas.
+- **Golpe Fuerte:** si da sin que lo paren, tu siguiente ataque contra ese rival es sigiloso, sin gastar un Hide. La app tira el Sigilo sola (13.6). Lo pierdes si antes atacas a otro o si pasa el turno siguiente.
+- **Varias armas a la vez:** puedes lanzar varias si la suma de sus tamaños no supera [MDES]. Una pequeña vale 1, una mediana 2 y una grande 3. Cada arma extra sube 1 el nivel del lanzamiento.
+
+#### Defenderte
+
+| Técnica | Chakra | Qué hace |
+|---|---|---|
+| Esquiva | 20 | Evita ataques enteros mientras te quede potencial. |
+| Bloqueo | 25, y 15 por turno | Aguanta [FUE+CCK] de daño. |
+| Postura Defensiva | 35, y 25 por turno | Te prepara para el turno siguiente. |
+
+- **Esquiva:** tienes [MDES+MINT] de potencial, y cada ataque que esquivas gasta tanto como el nivel de tu Esquiva. Ese nivel es también el máximo que puedes esquivar: empieza en 1 y sube con sus mejoras. Un ataque de nivel 0 gasta 1, y uno con ventaja de Velocidad o de Destreza, 1 más. El potencial vuelve cuando la Esquiva sale del cooldown. Tienes que apartarte al menos 1 metro de su trayectoria.
+
+> **Ejemplo:** Con 4 de potencial y la Esquiva a nivel 2, esquivas dos ataques de nivel 1 o 2, porque cada uno te gasta 2. Uno de nivel 3 no lo puedes esquivar. Con la Esquiva a nivel 1 esquivarías hasta cuatro ataques, pero solo de nivel 0 o 1, y tu movimiento te deja hacerlo tres veces por turno.
+
+- **Bloqueo:** el daño que paras va gastando su aguante, y lo que sobra te llega. Los efectos, como un veneno o una parálisis, se aplican si el ataque toca tu cuerpo.
+- <!-- estado: postura --> **Postura Defensiva:** es un estado, y su icono sale junto a tu ficha mientras está activa.
+  - **Al activarla** gastas 1 acción, y la Esquiva, el Bloqueo y las técnicas con las que has chocado salen del cooldown: puedes volver a usarlas ya.
+  - **Desde el turno siguiente,** quien te ataca a escondidas tiene [MDESx1] menos de Sigilo y tú puedes usar el **Kawarimi**, que la necesita.
+  - Puedes activarla con un Hide para que no te la vean.
 
 ### 13.5 Entablar Taijutsu
 
-- Es una mecánica opcional cuerpo a cuerpo (a la distancia que cubre tu Velocidad en m/s). No se puede esquivar ni bloquear.
-- Funciona como piedra, papel o tijera: **Golpe Rápido** vence a **Agarre**, **Agarre** vence a **Golpe Fuerte** y **Golpe Fuerte** vence a **Golpe Rápido**.
+Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede esquivar ni bloquear.
+
+1. **Llegas a tu rival:** tiene que estar a lo que avanzas en un segundo, la mitad de tu Velocidad en metros. Se mira después de que reaccione: si se aleja a tiempo, fallas.
+2. **Cada uno elige un golpe sin que el otro lo sepa.** No gasta tu Hide del turno.
+3. **Se enseñan los dos y se comparan.** Quien gana aplica el suyo.
 
 <!-- dibujo: taijutsu -->
 
-- Comparativas: Golpe Fuerte = MFUEx2; Golpe Rápido = MDESx2; Agarre = MFUE+MDES. Quien tiene ventaja suma [MFUEx1]. Quien gana aplica su Taijutsu. Los empates con ataques distintos se anulan.
-- Durante el entablado, Golpe Rápido, Golpe Fuerte y Agarre no gastan cooldown.
-- Si los participantes se alejan, el entablado se rompe y ambos tienen 1 turno de cooldown.
-- Para entablar tienes que llegar a tu rival en un segundo (Velocidad/2 metros). Se mira después de que reaccione: si se aleja a tiempo, falla. Si después uno se aleja más de lo que el otro avanza en un segundo, se rompe solo. Agarrado no te puedes alejar.
-- Las elecciones se declaran en un Hide y se revelan al resolver.
+| Golpe | Vence a | Comparativa |
+|---|---|---|
+| Golpe Rápido | Agarre | [MDESx2] |
+| Agarre | Golpe Fuerte | [MFUE+MDES] |
+| Golpe Fuerte | Golpe Rápido | [MFUEx2] |
+
+- **La ventaja no gana sola:** a quien vence en el piedra, papel o tijera se le suma [MFUEx1] a su comparativa, y gana el número más alto. Si empatan, los dos golpes se anulan.
+- **El mismo golpe:** con dos Golpes Rápidos o dos Golpes Fuertes gana el que más daño hace.
+- **Si gana un Agarre,** tienes esa misma ventaja en el siguiente golpe y el rival no puede alejarse.
+- **Mientras dura,** esos tres golpes no tienen cooldown.
+- **Se rompe** si uno se aleja más de lo que el otro avanza en un segundo. Entonces ninguno de los dos puede entablar durante 1 turno.
 
 ### 13.6 Sigilo y Hide
 
-- **Acción sigilosa:** Sigilo contra Sigilo. El que se oculta tira 1d20 + su Sigilo y el rival que podría notarlo tira 1d20 + su Sigilo. Si el rival saca **menos**, la acción es indetectable; si **iguala o supera**, es detectada. En combate todos están atentos: el rival es aquel contra quien va la acción, sin que tenga que buscar. Así, un Jōnin descubre mucho mejor que un Genin.
-- **Búsqueda:** al final de su turno, quien sospeche que hay alguien oculto hace la misma tirada enfrentada; si iguala o supera al oculto, lo detecta.
-- **De frente o por la espalda:** algunas técnicas cambian tu Sigilo según por dónde te ve el rival (Uso De Herramientas y Kaze No Kage restan de frente; Reikyori Mizudeppō suma a quemarropa contra quien te da la espalda).
-- **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Un Hide por turno, cuenta como una de las 3 acciones y el chakra se paga al declararlo.
-- **Hide de un NPC:** Claude te cuenta todo lo que hacen los NPC, menos lo que hagan con un Hide que supere tu tirada de Sigilo: eso lo descubres cuando se resuelve.
-- Si la tirada de Sigilo falla y la acción implicaba un Hide, se revela.
-- **Golpe que no se ve venir:** si una ofensiva sigilosa pasa inadvertida, el objetivo tiene contra ese golpe tanto menos potencial de Esquiva como la diferencia entre las dos tiradas (vale para un golpe y hasta el final del turno).
-- **Crítico:** un 20 suma +5 al resultado de quien lo saca, se oculte o busque (también en trampas y emboscadas). Si lo sacáis los dos, se compensa.
-- **Límites del Sigilo:** las reducciones de sigilo del rival (dōjutsu, técnicas sensoriales, Postura Defensiva) se restan al Sigilo del oculto antes de tirar.
+- **Acción sigilosa:** quien se oculta tira 1d20 + su Sigilo, y el rival, 1d20 + el suyo. Si el rival saca **menos**, no se entera; si **iguala o supera**, lo descubre. En combate todos están atentos: tira aquel contra quien va la acción, sin que tenga que buscar.
+- **Golpe que no se ve venir:** si el rival no lo descubre, tiene contra ese golpe tanto menos potencial de Esquiva como la diferencia entre las dos tiradas. Vale para un golpe y hasta el final del turno.
+- **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Puedes hacer uno por turno, cuenta como una de tus 3 acciones y su Chakra se paga al declararlo. Si fallas la tirada, se revela.
+- **Hide de un NPC:** Claude te cuenta todo lo que hacen los NPC, menos lo que hagan con un Hide que supere tu tirada: eso lo descubres cuando se resuelve.
+- **Buscar:** al final de su turno, quien sospeche que hay alguien oculto hace la misma tirada; si iguala o supera, lo descubre.
+- **Lo que cambia la tirada:** los dōjutsu, las técnicas sensoriales y la Postura Defensiva del rival restan Sigilo a quien se oculta. Algunas técnicas cuentan si te ven de frente o por la espalda: Uso De Herramientas y Kaze No Kage restan de frente, y Reikyori Mizudeppō suma de cerca contra quien te da la espalda.
 
 ### 13.7 Choque
 
-- Chocar es usar una técnica propia para interceptar una técnica del rival. Es una reacción, pero cuenta como lanzar esa técnica: gasta 1 acción (y nada de movimiento; 13.1), su chakra y su cooldown. Tiene que llegar a tiempo: una técnica de distancia no intercepta una cuerpo a cuerpo que ya está encima (orden de 13.1).
-- Se comparan los daños (o el daño contra la Resistencia, si una de las dos es defensiva). **Gana la mayor, y la diferencia sigue su trayectoria** como daño contra el objetivo. Si empatan, las dos se anulan.
-- Los efectos de la técnica ganadora solo se aplican si llega al cuerpo del objetivo.
-- La ventaja elemental suma [MCCKx10] de daño a quien la tiene (sección 12). El choque de ninjutsu usa CCK e INT y el de armas, FUE y DES (13.4).
+- **Qué es:** usar una técnica tuya para interceptar una del rival. Cuenta como lanzarla: gasta 1 acción, su Chakra y su cooldown.
+- **Quién gana:** se compara el daño de las dos. Si una es defensiva, cuenta su Resistencia. Gana la mayor y **la diferencia sigue su camino** contra el objetivo. Si empatan, las dos se anulan.
+- **Ventaja elemental:** suma [MCCKx10] de daño a quien la tiene (sección 12).
+- **Los efectos** de la técnica ganadora solo se aplican si llega al cuerpo.
+
+> **Ejemplo:** Ren te lanza un jutsu de 60 de daño y tú lo chocas con uno de 45. Gana el suyo y te llegan los 15 que sobran.
 
 ### 13.8 Ventajas y comparativas
 
-- **Ventaja de Velocidad o de Destreza:** cuando una técnica ofensiva la tiene, esquivarla cuesta **1 punto más** de potencial de Esquiva. En una disputa de quién llega antes o de movimiento, quien tiene la ventaja gana el empate.
-- **Comparativa:** se enfrenta el atributo que indique la técnica del atacante, más sus bonos, contra el atributo del defensor, más los suyos. Gana el mayor; **en empate gana quien se defiende o resiste**. Si la técnica trae su propia comparativa (Agarre, Hakke, Kyōdai Enketsu, el Kotaro), se usa esa en lugar de la Inteligencia.
-- **Liberarse:** cuesta una de las 3 acciones del turno. Quien está atrapado suma **+10 acumulativo por cada turno** que lleve atrapado, salvo que la técnica indique otro bono. Suman también el Onigumo de los Kidō, lo que Tekkō, Tōsō o Gōryū ganan por cada turno atrapado, y las mejoras de Resistencia Física, Mental o Ilusoria, en ese intento. **Ugoki** (mantenido): si un control físico le gana por no más que su Umbral, el control no es total: se mueve con torpeza, perdiendo la Velocidad Perdida de la técnica, y no puede defenderse, atacar ni usar técnicas o respuestas, salvo Taijutsu cuerpo a cuerpo, hasta liberarse o dejar de mantenerlo.
-- **Resistencias por defecto** (si la técnica no indica otra cosa), siempre contra la **Inteligencia** de quien lanza la técnica (los controles del clan Nara, contra su **Control de Chakra**): control físico, con **Fuerza**; control mental, con **Destreza**; ilusión, con **Control de Chakra**. El árbol de Resistencia mejora estas comparativas.
+- **Comparativa:** se enfrenta un atributo del atacante, más sus bonos, contra uno del defensor, más los suyos. Gana el mayor, y **en empate gana quien se defiende o resiste**.
+- **Con qué resistes,** si la técnica no dice otra cosa:
+
+| Te ataca | Resistes con | Contra |
+|---|---|---|
+| Un control físico | Tu Fuerza | Su Inteligencia |
+| Un control mental | Tu Destreza | Su Inteligencia |
+| Una ilusión | Tu Control de Chakra | Su Inteligencia |
+
+- Los controles del clan Nara usan su Control de Chakra en lugar de su Inteligencia. Si una técnica trae su propia comparativa, como el Agarre, el Hakke, el Kyōdai Enketsu o el Kotaro, se usa esa.
+- **Ventaja de Velocidad o de Destreza:** esquivar una ofensiva que la tiene cuesta **1 punto más** de potencial. En una disputa de quién llega antes, quien la tiene gana el empate.
+
+#### Liberarte
+
+- Cuesta 1 acción y se repite la misma comparativa. Sumas **10 más por cada turno** que lleves atrapado, salvo que la técnica diga otro número.
+- También suman las mejoras de Resistencia Física, Mental o Ilusoria, el Onigumo de los Kidō y lo que ganan por cada turno atrapado Tekkō, Tōsō o Gōryū.
+
+#### Ugoki
+
+- Si lo mantienes y un control físico te gana por poco, no más que su Umbral, el control no es total: te mueves con torpeza.
+- Pierdes la Velocidad Perdida que diga la técnica y solo puedes usar Taijutsu cuerpo a cuerpo. No te defiendes, no atacas de otra forma ni usas más técnicas.
+- Dura hasta que te liberas o dejas de mantenerlo.
 
 ### 13.10 Después del combate
 
@@ -994,6 +1084,8 @@ El Rocoso suma [CCK/2] a los jutsus Doton que ya tienen Resistencia y deja la es
 
 **Resistencia [X]:** el daño que aguanta una defensa, una barrera o una creación antes de romperse, como el Bloqueo (sección 13.4). El **Daño a Defensas [X]** solo cuenta contra un Bloqueo o una defensa física o de Chakra, como un muro o un escudo.
 
+**Postura Defensiva:** te cuesta menos descubrir a quien te ataca a escondidas y puedes usar el Kawarimi (sección 13.4).
+
 **Resistencias que restan X a cada golpe o efecto:**
 
 - **Al Veneno o al Sangrado:** a ese efecto al recibirlo; en el Sangrado, antes de mirar su nivel.
@@ -1064,11 +1156,12 @@ Son reservas de algunos clanes. La app las lleva en combate.
 - **Hidratación,** de los Hōzuki: empiezas con tu Tenketsu. La que inviertes se gasta, y te hidratas al regenerar Chakra. El Suika No Jutsu la gasta para amortiguar un golpe físico.
 - **Furor,** de los Shijin: cada Senritsu te da una carga. Un turno sin Senritsu las pierdes todas, y Bis las consume.
 
-### 14.14 Clones
+### 14.14 Clones y Ninken
 
 - **Clones sólidos** (de barro, humo, papel, arena, aves, veneno, pelo, baba o tinta): cada uno es un luchador más, con 1 acción y 3 de movimiento por turno, te muevas tú o no, y hace lo que digas. Tiene el 20 % de tu Vida y de tu Chakra, tus atributos −5, tu cuerpo −3 y tus mismas técnicas, que paga con su Chakra. Desaparece aturdido, inconsciente o con la Vida o el Chakra a 0, y si tú quedas inconsciente o sin Chakra. Concentrado, te da 2 × su Tenketsu en Chakra al acabar el turno si sigue en pie. Si la técnica del clon dice otra cosa, manda la técnica. En el mapa los ves con tu avatar y los ojos en X. Los del Bunshin No Jutsu son ilusiones y no actúan, pero también despistan.
 - **Distinguir al original:** quien ataca a alguien con clones tira una vez por turno 1d20 + Sigilo contra 1d20 + el Sigilo del original. Cada tirada que iguala o gana delata a uno de los clones, que ya no le engaña más. Su ataque va al azar contra el original o uno de los clones sin delatar. El Sharingan los distingue todos; el Byakugan no. Contra un clon de tinta, quien detecte su chakra compara su Control de Chakra con el del usuario. Un ataque de área no se despista con las ilusiones. Si el rival con clones es otro, tiras tú cada turno: en el mapa todos se ven iguales y eliges a cuál atacar, y cada clon que se delata sale con los ojos en X.
 - **Pasar por el original:** solo cuentan los que se ven. Si tú estás oculto y a tu clon sí se le ve, puede hablar y actuar como si fuera tú, y los demás lo tratarán así hasta que lo delate una tirada de Sigilo, también fuera del combate. A ti te puede pasar lo mismo con los clones de otro.
+- **Ninken,** de los Inuzuka: lucha a tu lado desde el principio, con 1 acción y 3 de movimiento por turno, y hace lo que digas. Tiene el 20 % de tu Vida y de tu Chakra, tus atributos −5 y tu cuerpo −3, y sube contigo. Usa jutsus del clan, Taijutsu y defensa. Un golpe lo deja un turno sin Taijutsu. Si cae queda fuera de combate, pero no muere, y no perdéis hasta que caéis los dos.
 - **Zanzo Bunshin:** los ataques contra ti dan a una de tus imágenes, que no desaparece, salvo que decidas defenderte. Las áreas sí te dan. Golpeas desde cualquiera de ellas, hasta 10 metros más allá, pero no puedes hacer sellos.
 - **Mizukagami:** desde el nivel 3, la copia de agua del rival lucha por ti con 1 acción y 3 de movimiento. A nivel 5 usa además los jutsus que él haya enseñado en el combate.
 - **Bunretsu:** te divides en dos cuerpos, cada uno con la mitad de tu Vida y tu Chakra y −5 de cuerpo. Si cae uno, sigues en el otro. Al juntarlos sumas lo que les quede.
