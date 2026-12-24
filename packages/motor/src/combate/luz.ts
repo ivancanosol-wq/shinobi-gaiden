@@ -5,7 +5,7 @@
  * - quien esté a LUZ_FUEGO metros o menos de las llamas no sufre la Reducción de Visión de la noche;
  * - lo que ilumina (obstáculos, cúpulas y cuerpos) echa sombra hacia el lado contrario al fuego, el
  *   triple de larga que su altura y sin pasar de donde llega la luz. Le valen a un Nara como las del sol.
- * Es fuego un muro, una cúpula o un suelo de fuego, un terreno en llamas, la lava y las hogueras y antorchas
+ * Es fuego un muro, una cúpula o un suelo de fuego, un terreno en llamas, la lava y las antorchas y braseros
  * que ponga Claude. Los 10 metros y el largo de las sombras, aprobados por Ivan (23-12-2026).
  * La lava alumbra menos, 5 metros (Ivan, 24-12-2026).
  */
@@ -33,7 +33,10 @@ export interface Luz {
 
 const HOGUERA = /\b(hoguera|fogata|antorcha|brasero)s?\b/;
 
-/** Una hoguera o una antorcha que pone Claude («sombra de una antorcha» es una sombra, no la antorcha). */
+/** Sin hogueras en el escenario (Ivan, 24-12-2026): las que ponga el narrador no salen; antorchas y braseros, sí. */
+export const sobraEnEscenario = (e: Pick<ElementoMapa, "nombre" | "tipo">): boolean => e.tipo === "obstaculo" && /\b(hoguera|fogata)s?\b/.test(normal(e.nombre));
+
+/** Una hoguera (de un combate guardado antes) o una antorcha que pone Claude («sombra de una antorcha» es una sombra, no la antorcha). */
 export const esHoguera = (e: Pick<ElementoMapa, "nombre" | "tipo">): boolean => e.tipo === "obstaculo" && HOGUERA.test(normal(e.nombre));
 
 /** Todo lo que arde en el escenario. */

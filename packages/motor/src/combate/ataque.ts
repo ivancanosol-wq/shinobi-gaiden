@@ -48,6 +48,7 @@ import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { golpeConFuego } from "./aceite-suelo.js";
 import { golpeConLava } from "./lava.js";
+import { apagarConSuiton, apagarSobreAgua, enFuego, esDeAgua, esDeFuego, vaporAlChocar } from "./vapor.js";
 import { TURNOS_FUEGO_EN_ARENA, atraviesaLaArena, enArena, esChoetsu, reaparecer } from "./arena.js";
 import { resolverDragon } from "./dragones.js";
 import { esOla, moverOla, resolverOla } from "./ola.js";
@@ -641,11 +642,12 @@ export function resolverAtaque(
   const estaba = o.pos && { ...o.pos };
   const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
-  // Raiton: dónde ha tocado el agua queda fijado en cuanto da a alguien o la paran.
-  if (p && !p.tocaAgua && electrifica(p.tecnica) && !p.tecnica.forma && !radioDeArea(p.tecnica) && !p.tecnica.tiro?.cono) {
+  // Raiton, Katon y Suiton: dónde han tocado el agua o el fuego queda fijado en cuanto dan a alguien o los paran.
+  if (p && !p.tocaAgua && !p.tocaFuego && (electrifica(p.tecnica) || esDeFuego(p.tecnica) || esDeAgua(p.tecnica)) && !p.tecnica.forma && !radioDeArea(p.tecnica) && !p.tecnica.tiro?.cono) {
     const parada = defensa === "choque" || defensa === "reflejo" || defensa === "ninguna" ? r.receptor !== o.nombre : defensa === "fuera_de_alcance" || !!(a.pos && estaba && obstaculoEntre(c, p.tecnica.tiro?.desde ?? a.pos, estaba));
-    if (parada && !r.falla) p.tocaAgua = [];
-    else if (estaba && !r.falla && (!p.tecnica.tiro || p.tecnica.parado)) p.tocaAgua = enAgua(c, estaba) ? [estaba] : [];
+    const toca = esDeAgua(p.tecnica) ? "tocaFuego" : "tocaAgua";
+    if (parada && !r.falla) p[toca] = [];
+    else if (estaba && !r.falla && (!p.tecnica.tiro || p.tecnica.parado)) p[toca] = (toca === "tocaFuego" ? enFuego(c, estaba) : enAgua(c, estaba)) ? [estaba] : [];
   }
   if (p && (defensa === "choque" || defensa === "reflejo") && !p.conTecnica?.includes(o.nombre)) p.conTecnica = [...(p.conTecnica ?? []), o.nombre];
   let movido: string | null = null;
@@ -658,7 +660,7 @@ export function resolverAtaque(
   const fuego = [encenderBabas(c, a, o, t, defensa), encenderCenizas(c, a, o, t, defensa === "choque", defensa !== "fuera_de_alcance", opciones.respuesta)].filter(Boolean).join(" ");
   const sigue = o.esPJ ? seguirPlan(c) : null;
   // Kai Denpa, y la piedra de Aikou Ishi si acaba de caer quien la hizo.
-  const agua = p ? describirAgua(c, p) : "";
+  const agua = p ? [describirAgua(c, p), apagarConSuiton(c, p)].filter(Boolean).join(" ") : "";
   const ajeno = [...compartirDolor(c), ...soltarPiedra(c), ...soltarCarceles(c), ...soltarPrisiones(c), ...salirDelSello(c)].join(" ");
   const extra = [fuego, movido, sigue, agua, ajeno].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
@@ -1149,6 +1151,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   if (marca) r.resumen = `${r.resumen} ${marca}`;
   const lava = cae && !agotada ? golpeConLava(c, atq, t, donde, defensa === "choque" ? conQue : null) : null;
   if (lava) r.resumen = `${r.resumen} ${lava}`;
+  if (cae && !agotada && defensa === "choque") vaporAlChocar(c, t, conQue, donde, atq.nombre);
   // El lago de Goemon y el aceite del suelo que prende un Katon.
   const arde = cae && !agotada ? golpeConFuego(c, atq, t, donde) : null;
   if (arde) r.resumen = `${r.resumen} ${arde}`;
@@ -1487,7 +1490,9 @@ export function dejarEnLlamas(c: Combate, atq: Participante, t: TecnicaLanzada, 
   const sitios = [...(previa?.sitios ?? []).filter((s) => s.x !== sitio?.x || s.y !== sitio?.y), ...(sitio ? [sitio] : [])];
   c.zonas = (c.zonas ?? []).filter((z) => z !== previa).concat({ de: atq.nombre, tecnica: t.nombre, quemadura, turnos, dentro, ...(sitios.length ? { sitios } : {}) });
   cambiaLaLuz(c);
-  return `Las llamas de ${t.nombre} se quedan ${turnos} turno${turnos > 1 ? "s" : ""} (Enryūka): quien sigue dentro al cerrar el turno recibe la Quemadura; ${sitios.length ? "quien se mueve fuera, no" : "quien sale, huir_o_respirar «sale_de_llamas»"}.`;
+  const agua = apagarSobreAgua(c);
+  if (agua && sitios.length && !c.zonas.some((z) => z.de === atq.nombre && z.tecnica === t.nombre)) return `Las llamas de ${t.nombre} se apagan en el agua.`;
+  return `${agua ? `${agua} ` : ""}Las llamas de ${t.nombre} se quedan ${turnos} turno${turnos > 1 ? "s" : ""} (Enryūka): quien sigue dentro al cerrar el turno recibe la Quemadura; ${sitios.length ? "quien se mueve fuera, no" : "quien sale, huir_o_respirar «sale_de_llamas»"}.`;
 }
 
 /** Curación de una técnica (normas 14: PV recuperados), sin pasar del máximo. */

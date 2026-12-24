@@ -10,7 +10,7 @@
  * - Kinobori No Waza a nivel 3: «en la lava solo sufre quemaduras por la cercanía»: por 5 de Chakra
  *   la pisa sin perder Vida, solo con la Quemadura.
  * - Hielo y lava (Ivan, 24-12-2026: «crean 1 turno de niebla en la zona por turno interactuado», «por
- *   motor»): por cada turno en que se tocan, niebla el turno siguiente.
+ *   motor»): por cada turno en que se tocan, niebla densa el turno siguiente (vapor.ts).
  * - Los Kazan ganan 5 de Control de Chakra junto a la lava (Ivan, 24-12-2026), como los Jiki con la arena.
  *
  * Decisiones de Claude: «junto a la lava» es a 5 m o menos, hasta donde llega su luz, la pisen o no.
@@ -33,6 +33,7 @@ import { elementoLanzada } from "./resistencias.js";
 import { chakraDisponible, pagarChakra } from "./senjutsu.js";
 import { formulaDe } from "./tecnicas.js";
 import { finDeTiro, finesDeCono } from "./trayectoria.js";
+import { apuntarVapor, solape } from "./vapor.js";
 import { enVuelo } from "./vuelo.js";
 
 /** Parte de la Vida máxima que quita. */
@@ -44,8 +45,6 @@ const TURNOS_LAVA = 3;
 export const NIVEL_KINOBORI = 3;
 const CHAKRA_KINOBORI = 5;
 const ARMADURA = "KAZA303E";
-export const RADIO_VAPOR = 5;
-export const VAPOR = "HIELO_Y_LAVA";
 
 interface DejaLava {
   radio: number;
@@ -217,7 +216,8 @@ export function golpeConLava(c: Combate, atq: Participante, t: TecnicaLanzada, d
   const centro = t.centroUsuario ? atq.pos : (t.centro ?? donde);
   if (!c.mapa || !centro) return null;
   if (respuesta && ((esDeLava(t) && esHielo(respuesta)) || (esHielo(t) && esDeLava(respuesta)))) apuntarVapor(c, centro, atq.nombre);
-  if (esHielo(t) && lavasDe(c).some((l) => pegadas({ ...enPunto(centro), radio: radioDe(t) }, l.sitio))) apuntarVapor(c, centro, atq.nombre);
+  const helado = { ...enPunto(centro), radio: radioDe(t) };
+  if (esHielo(t)) for (const l of lavasDe(c)) if (pegadas(helado, l.sitio)) apuntarVapor(c, solape(helado, l.sitio), atq.nombre);
   if (esSuiton(t)) return enfriarLava(c, centro, radioDe(t));
   return dejarLava(c, atq, t, donde);
 }
@@ -247,36 +247,14 @@ export function lavaSinDar(c: Combate): string[] {
 
 // ---- Hielo y lava ----
 
-/** Se han tocado este turno: la niebla sale al cerrarlo. */
-function apuntarVapor(c: Combate, p: Punto, de: string): void {
-  c.vapor = [...(c.vapor ?? []), { x: redondo(p.x), y: redondo(p.y), de }];
-}
-
 /** Una técnica de lava que golpea un muro o una cúpula de hielo. */
-export function fundirHielo(c: Combate, t: TecnicaLanzada, e: ElementoMapa): void {
-  if (e.aspecto === "hielo" && esDeLava(t)) apuntarVapor(c, e, e.jutsu?.de ?? "");
+export function fundirHielo(c: Combate, t: TecnicaLanzada, e: ElementoMapa, donde: Punto): void {
+  if (e.aspecto === "hielo" && esDeLava(t)) apuntarVapor(c, donde, e.jutsu?.de ?? "");
 }
 
 /** Antes de que se vaya nada del mapa: el hielo que está tocando lava. */
 export function hieloEnLava(c: Combate): void {
   const lavas = lavasDe(c);
   if (!lavas.length) return;
-  for (const e of c.mapa!.elementos) if (e.aspecto === "hielo" && lavas.some((l) => pegadas(e, l.sitio))) apuntarVapor(c, e, e.jutsu?.de ?? "");
-}
-
-/** Después de gastar las nubes: un turno de niebla en cada sitio donde se han tocado. */
-export function vaporAlFinal(c: Combate): string[] {
-  const van = c.vapor ?? [];
-  delete c.vapor;
-  const avisos: string[] = [];
-  const nuevas: { x: number; y: number }[] = [];
-  for (const { de, ...s } of van) {
-    // Lo mismo tocado varias veces en el turno cuenta una.
-    if (nuevas.some((n) => distanciaPlana(n, s) < RADIO_VAPOR)) continue;
-    nuevas.push(s);
-    const quien = buscarParticipante(c, de)?.nombre ?? c.participantes[0]!.nombre;
-    c.nubes = [...(c.nubes ?? []), { tipo: "niebla", tecnica: "Vapor del hielo y la lava", origen: VAPOR, de: quien, turnos: 1, centro: s, radio: RADIO_VAPOR }];
-    avisos.push(`El hielo y la lava levantan niebla en ${RADIO_VAPOR} m alrededor de (${s.x}, ${s.y}), 1 turno.`);
-  }
-  return avisos;
+  for (const e of c.mapa!.elementos) if (e.aspecto === "hielo") for (const l of lavas) if (pegadas(e, l.sitio)) apuntarVapor(c, solape(e, l.sitio), e.jutsu?.de ?? "");
 }

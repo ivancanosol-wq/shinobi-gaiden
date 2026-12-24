@@ -138,12 +138,15 @@ export const hayHiru = (m?: MomentoEscena) => m === "dia" || m === "amanecer" ||
 export const hayYoru = (m?: MomentoEscena) => m === "noche" || m === "amanecer" || m === "anochecer";
 export const NOMBRE_MOMENTO: Record<MomentoEscena, string> = { dia: "de día", noche: "de noche", amanecer: "al amanecer", anochecer: "al anochecer", sin_cielo: "sin cielo" };
 
+/** La niebla de los lugares de Kiri es clara; la de la bruma de un Otenki, no (Ivan, 24-12-2026). */
+export const nieblaDelLugar = (c: Combate, niebla: Escena["niebla"]): Escena["niebla"] => (niebla === "niebla" && c.mapa?.deKiri && c.clima?.nombre !== "Brumoso" ? "niebla_clara" : niebla);
+
 /** Cambia la escena y rehace lo que depende de ella. */
 export function cambiarEscena(c: Combate, escena: Escena): string[] {
   // Si deja de llover o nevar, el suelo sigue húmedo.
   if (llueveONieva(c) && escena.clima === null) c.mojado = true;
   c.escena = { ...c.escena, ...escena };
-  const avisos = [`Escena: ${[c.escena.momento ? NOMBRE_MOMENTO[c.escena.momento] : null, c.escena.bajoElAgua ? "bajo el agua" : null, c.escena.niebla ? `con ${c.escena.niebla} denso${c.escena.niebla === "niebla" ? "a" : ""}` : null, c.escena.clima ? `con ${c.escena.clima}` : null].filter(Boolean).join(", ") || "sin marcar"}.`];
+  const avisos = [`Escena: ${[c.escena.momento ? NOMBRE_MOMENTO[c.escena.momento] : null, c.escena.bajoElAgua ? "bajo el agua" : null, c.escena.niebla ? { niebla: "con niebla densa", niebla_clara: "con niebla clara", humo: "con humo denso" }[c.escena.niebla] : null, c.escena.clima ? `con ${c.escena.clima}` : null].filter(Boolean).join(", ") || "sin marcar"}.`];
   for (const p of c.participantes) avisos.push(...ajustarEscena(c, p));
   const vision = c.participantes.filter((p) => visionDeEscena(p) > 0).map((p) => `${p.nombre} ${visionDeEscena(p)}`);
   if (vision.length) avisos.push(`Reducción de Visión por la escena (Esquiva y búsqueda): ${vision.join(", ")}.`);
@@ -168,7 +171,7 @@ export function ajustarEscena(c: Combate, p: Participante): string[] {
   const astros = aurasSobre(c, p);
   const sol = astros.some((a) => a.hiru > 0);
   // Los de Kiri están hechos a la niebla (Ivan, 23-12-2026).
-  if (c.escena?.niebla && !(c.escena.niebla === "niebla" && (astros.length || esDe(c, p, "kiri")))) v.add(c.escena.niebla);
+  if (c.escena?.niebla && !(c.escena.niebla !== "humo" && (astros.length || esDe(c, p, "kiri")))) v.add(c.escena.niebla);
   if (nieblaExtrema(c)) v.add("niebla_extrema");
   if (hayTormenta(c) && !enCueva(c, p.pos)) v.add("tormenta");
   for (const n of c.nubes ?? []) {

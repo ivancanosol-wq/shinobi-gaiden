@@ -34,8 +34,9 @@ import { ajustarEscena, aurasAlFinal, finDePildora, recursosAlFinal } from "./me
 import { abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, rasgoActivo } from "./preparar.js";
 import { chakraDisponible, finDeTurnoSenjutsu, pagarChakra, textoSenjutsu } from "./senjutsu.js";
 import { desactivarMantenida, nubesAlFinal } from "./tecnicas.js";
+import { hieloEnLava, lavaAlFinal } from "./lava.js";
+import { aguaYFuego, vaporAlFinal } from "./vapor.js";
 import { aceiteAlFinal } from "./aceite-suelo.js";
-import { hieloEnLava, lavaAlFinal, vaporAlFinal } from "./lava.js";
 // ---------------------------------------------------------------------------
 // Final del turno y del combate
 // ---------------------------------------------------------------------------
@@ -53,9 +54,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   // Sin lista, los que el motor tiene dentro de cada zona.
   // La lava, la del lugar y la de los jutsus, y el hielo que la toca (lava.ts).
   hieloEnLava(c);
-  // El aceite del suelo que toca fuego o lava se prende (aceite-suelo.ts).
-  avisos.push(...aceiteAlFinal(c));
-  avisos.push(...lavaAlFinal(c));
+  // El aceite del suelo que toca fuego o lava se prende (aceite-suelo.ts), y el agua apaga lo que toca (vapor.ts).
+  avisos.push(...aceiteAlFinal(c), ...aguaYFuego(c), ...lavaAlFinal(c));
   if (c.zonas?.length) {
     const llamas = c.zonas.filter((z) => !z.lava);
     const porZona = enLlamas && llamas.length ? [{ z: llamas[llamas.length - 1]!, dentro: enLlamas }] : llamas.map((z) => ({ z, dentro: enLasLlamas(c, z) }));
