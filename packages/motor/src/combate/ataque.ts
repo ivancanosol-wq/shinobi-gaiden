@@ -22,7 +22,7 @@ import { golpeDeVeneno } from "./venenos.js";
 import { contagiar } from "./virus.js";
 import { confundirAlGolpear, motivoUnaVez, motivoYaSufrida } from "./confusion.js";
 import { motivoKaigan } from "./kaigan.js";
-import { ATURDIDO, dañoDeLaViuda, trasElGolpe } from "./aturdido.js";
+import { ATURDIDO, dañoDeLaViuda, trasElGolpe, noLoSorprende } from "./aturdido.js";
 import { FRAGIL, PUERTAS, aturdir, conFragilidad, dañoTrasLaTinta, moverPuertas } from "./sueltas-npc.js";
 import { golpeDeAceite } from "./aceite.js";
 import { conHadae, golpeDePactos } from "./pactos.js";
@@ -1130,6 +1130,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const obj = buscarParticipante(c, nombreObjetivo);
   const t = atq?.ultima;
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
+  if (t && obj?.sorpresa?.de === nombreAtacante && noLoSorprende(obj, t)) delete obj.sorpresa;
   const sangraba = !!obj && sangra(obj);
   const vida = obj?.vida ?? 0;
   // Los muros de jutsu que tenga en medio (terreno.ts): si los rompe, sigue con lo que le sobra.

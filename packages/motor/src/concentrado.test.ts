@@ -246,6 +246,33 @@ describe("Sordera de las flechas (alterados.ts)", () => {
   });
 });
 
+describe("Shūhenshiryoku: no lo sorprenden (INAR102E)", () => {
+  it("ni ataques ni trampas de nivel 3 o menos; los de más nivel, sí", () => {
+    const { c, yo, ren, lanza } = campo();
+    const golpe = (nivel: number) => {
+      ren.vida = 100;
+      ren.sorpresa = { de: "Yo", valor: 5 };
+      yo.mantenidas = [{ id: "SPAR003R", nombre: "Mibōjin No Himitsu", porTurno: 0 }];
+      lanza(yo, tec("X", [[10, "de Daño"]], { nivel }));
+      resolverAtaque(c, "Yo", "Ren", "ninguna");
+      return 100 - ren.vida;
+    };
+    const conSorpresa = golpe(3);
+    ren.mantenidas = [{ id: "INAR102E", nombre: "Shūhenshiryoku", porTurno: 15 }];
+    expect(golpe(3)).toBe(conSorpresa - 2);
+    expect(golpe(4)).toBe(conSorpresa);
+    expect(ventajaAlDescubrir(ren, true).valor).toBe(1);
+  });
+  it("con la Esquiva: el ataque de nivel 3 no le resta potencial", () => {
+    const { c, yo, ren, lanza } = campo();
+    ren.esquiva = { nivel: 3, potencial: 4 };
+    ren.sorpresa = { de: "Yo", valor: 4 };
+    ren.mantenidas = [{ id: "INAR102E", nombre: "Shūhenshiryoku", porTurno: 15 }];
+    lanza(yo, tec("X", [[10, "de Daño"]], { nivel: 3 }));
+    expect(resolverAtaque(c, "Yo", "Ren", "esquiva")).toMatchObject({ daño: 0 });
+  });
+});
+
 describe("Clones sólidos: personajes propios (Ivan, 24-12-2026)", () => {
   const barro = (nivel = 3) => tec("KONDOT", [], { nivel, nombre: "Doton: Kage Bunshin" });
   const sacar = (c: Combate, p: Participante, t: TecnicaLanzada) => {

@@ -28,6 +28,7 @@ const HOROBI = "INAV303E";
 const BAKUHA = "YOIC001R";
 const AO = "YOIC101E";
 const URAGIRI = "HYOU302E";
+const SEIS_OJOS = "INAR102E";
 const GAKKI = "SHIJ101B";
 const VIUDA = "SPAR003R";
 const CUERVOS = "SPAV303E";
@@ -106,8 +107,19 @@ export function ventajaAlDescubrir(p: Participante, ataque: boolean): { valor: n
   };
   if (p.gakki && ataque && !noOye(p)) suma(mcck(p), "Gakki");
   for (const e of p.efectos) if (e.nombre === DESCUBRIR) suma(e.valor, e.tecnica ?? DESCUBRIR);
+  // Shūhenshiryoku: +[MDESx1] de Sigilo para detectar.
+  if (seisOjos(p)) suma(modDe(atributosEnCombate(p), "DES"), "Shūhenshiryoku");
   return { valor, notas };
 }
+
+/** Shūhenshiryoku (INAR102E) activo. */
+export const seisOjos = (p: Participante): boolean => p.mantenidas.some((m) => m.id === SEIS_OJOS);
+/**
+ * «No puede ser sorprendido por técnicas de nivel 3 o inferior» (Ivan, 24-12-2026): aunque pierda la
+ * tirada de Sigilo contra un ataque o una trampa, no sufre lo que añade la sorpresa (menos Esquiva y Daño extra).
+ */
+export const noLoSorprende = (p: Participante, t: Pick<TecnicaLanzada, "nivel">): boolean => seisOjos(p) && t.nivel <= 3;
+
 export const tieneGakki = (bases: { id: string }[]): boolean => bases.some((x) => x.id === GAKKI);
 
 /** Al lanzarlas: Kumoryū Uragiri, durante sus tres segundos, y la bandada de Sanzengarasu. */
