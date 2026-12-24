@@ -893,7 +893,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 ### 14.4 Los que no te dejan moverte o actuar
 
 - <!-- estado: inmovil --> **Inmovilización:** no puedes moverte ni actuar, solo intentar liberarte (sección 13.8). Su número se suma a la comparativa de quien te retiene.
-- <!-- estado: paralisis --> **Parálisis:** resta Velocidad. Si te la deja a 0, quedas inmóvil, sin poder usar ni las manos. La que causa el Raiton dura 1 turno; al acabarse recuperas la Velocidad.
+- <!-- estado: paralisis --> **Parálisis:** resta Velocidad. Si te la deja a 0, quedas inmóvil, sin poder usar ni las manos. Dura 1 turno, salvo que la técnica diga otra cosa o se siga manteniendo; al acabarse recuperas la Velocidad.
 - <!-- estado: congelado --> **Congelado:** no puedes moverte ni actuar, ni liberarte por tu cuenta, los turnos que diga la técnica. Un golpe de fuego te descongela.
 - <!-- estado: dormido --> **Dormido:** no puedes moverte ni actuar los turnos que diga la técnica. Cualquier daño te despierta, también el del veneno.
 - <!-- estado: piedra --> **Petrificación:** tu cuerpo se vuelve de piedra. Primero las piernas: no te mueves ni esquivas. Después el torso: solo lanzas técnicas que no sean de Taijutsu ni de armas. Al final, todo: no puedes hacer nada. Si es una ilusión, puedes liberarte. La espuma que se endurece te petrifica entero de golpe.

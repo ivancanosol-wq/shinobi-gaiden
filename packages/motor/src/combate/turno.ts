@@ -27,7 +27,7 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { accionesMaximas, enPie, sangrar } from "./acciones.js";
-import { efectosAlCuerpo, estaInconsciente, perderVida, quitarEfecto, recibir } from "./ataque.js";
+import { efectosAlCuerpo, estaInconsciente, paralisisEnLodo, perderVida, quitarEfecto, recibir } from "./ataque.js";
 import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type EfectoActivo } from "./base.js";
 import { chakraRegenerado } from "./comparativas.js";
 import { quienGasta, retirarInvocaciones } from "./invocaciones.js";
@@ -236,6 +236,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...cuerpoAjenoAlFinal(c));
   for (const p of c.participantes) {
     cargasDeConciencia(p);
+    paralisisEnLodo(c, p);
     // Lo ligado a una técnica mantenida acaba cuando su usuario deja de mantenerla (normas 14).
     const acaba = (x: EfectoActivo) =>
       (x.turnos !== null && x.turnos <= 0) || x.usos === 0 || sinSuCausa(p, x) || (!!x.de && !buscarParticipante(c, x.de)?.mantenidas.some((m) => m.id === x.origen));
