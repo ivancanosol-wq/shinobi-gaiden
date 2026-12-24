@@ -1085,7 +1085,7 @@ export const TandaDe = memo(function TandaDe({ elementos, clase, g, tanda }: { e
           case 'veneno':
             return <Burbujas key={i} e={e} g={g} tanda={tanda} />;
           case 'humo':
-            return <Bocanadas key={i} e={e} tanda={tanda} color={s.detalle ?? s.relleno} opacidad={e.aspecto === 'humo' ? 0.75 : e.clara ? 0.2 : 0.55} />;
+            return <Bocanadas key={i} e={e} tanda={tanda} color={s.detalle ?? s.relleno} opacidad={e.aspecto === 'humo' ? 0.75 : e.clara ? 0.3 : 0.7} />;
           case 'rayos':
             return <Resplandor key={i} d={descargasDe(e, g, tanda)} g={g} color={s.borde ?? DIBUJO.brillo} nucleo={s.detalle ?? DIBUJO.brillo} />;
         }
