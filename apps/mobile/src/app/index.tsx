@@ -6,7 +6,7 @@ import { useSesion } from '@/api/sesion';
 import { Boton } from '@/components/boton';
 import { useTema } from '@/components/tema';
 import { EmblemaAnimado, TituloJuego } from '@/components/titulo-juego';
-import { colorTitulo, espacio } from '@/theme';
+import { colorTitulo, espacio, radio } from '@/theme';
 
 /**
  * Pantalla de inicio (app.md, sección 1): emblema, título y botón de inicio,
@@ -27,7 +27,7 @@ export default function Inicio() {
           <EmblemaAnimado tamano={170} tinta={colorTitulo.azul[2]} sello={paleta.sello} papel={paleta.fondo} />
         </Pressable>
         <TituloJuego ancho={Math.min(width - 2 * espacio.xl, 380)} />
-        <Text style={[styles.lema, { color: paleta.texto }]}>
+        <Text style={[styles.lema, { color: paleta.texto, backgroundColor: paleta.superficie }]}>
           Una historia shinobi narrada a tu medida
         </Text>
       </View>
@@ -43,5 +43,5 @@ export default function Inicio() {
 const styles = StyleSheet.create({
   contenedor: { flex: 1, padding: espacio.xl },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: espacio.l },
-  lema: { fontSize: 15, fontStyle: 'italic', textAlign: 'center' },
+  lema: { fontSize: 15, fontStyle: 'italic', textAlign: 'center', paddingHorizontal: espacio.l, paddingVertical: 6, borderRadius: radio.redondo, overflow: 'hidden', opacity: 0.92 },
 });

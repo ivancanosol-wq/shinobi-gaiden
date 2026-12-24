@@ -33,7 +33,9 @@ export function BarraRecurso({
         </Text>
       </View>
       <View style={[styles.pista, { backgroundColor: paleta.barraFondo, borderColor: paleta.borde }]}>
-        <View style={[styles.relleno, { width: `${proporcion * 100}%`, backgroundColor: color }]} />
+        <View style={[styles.relleno, { width: `${proporcion * 100}%`, backgroundColor: color }]}>
+          <View style={styles.brillo} />
+        </View>
       </View>
     </View>
   );
@@ -43,10 +45,11 @@ const styles = StyleSheet.create({
   contenedor: { gap: espacio.xs },
   cabecera: { flexDirection: 'row', justifyContent: 'space-between' },
   pista: {
-    height: 10,
+    height: 12,
     borderRadius: radio.redondo,
     borderWidth: 1,
     overflow: 'hidden',
   },
-  relleno: { height: '100%', borderRadius: radio.redondo },
+  relleno: { height: '100%', borderRadius: radio.redondo, overflow: 'hidden' },
+  brillo: { height: '45%', backgroundColor: 'rgba(255,255,255,0.32)' },
 });

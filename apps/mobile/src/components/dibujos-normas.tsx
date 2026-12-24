@@ -125,7 +125,7 @@ function CicloTaijutsu() {
       centro="vence a →"
       pie="Como piedra, papel o tijera: cada golpe vence al que señala su flecha. Cómo se resuelve, en la lista de abajo."
       nodos={[
-        { nombre: 'Golpe', sub: 'Rápido', color: paleta.acento },
+        { nombre: 'Golpe', sub: 'Rápido', color: paleta.acentoTinta },
         { nombre: 'Agarre', color: paleta.sello },
         { nombre: 'Golpe', sub: 'Fuerte', color: '#3E3A36' },
       ]}

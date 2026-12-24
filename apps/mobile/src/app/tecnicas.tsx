@@ -117,7 +117,7 @@ function ListaMias({ ficha }: { ficha: FichaPJ }) {
             accessibilityHint="Abre todas las técnicas de este árbol"
             style={({ pressed }) => pressed && { opacity: 0.7 }}
           >
-            <Text style={[styles.verArbol, { color: paleta.acento }]}>Ver el árbol completo ›</Text>
+            <Text style={[styles.verArbol, { color: paleta.acentoTinta }]}>Ver el árbol completo ›</Text>
           </Pressable>
         ) : null}
       </View>
@@ -135,7 +135,7 @@ function ListaMias({ ficha }: { ficha: FichaPJ }) {
         </View>
         {estado ? (
           <View style={styles.filaIcono}>
-            <Icono nombre="aprendizaje" tamano={20} color={estado.puedeAprender ? paleta.acento : paleta.textoSuave} />
+            <Icono nombre="aprendizaje" tamano={20} color={estado.puedeAprender ? paleta.acentoTinta : paleta.textoSuave} />
             <Text style={[styles.mini, { color: paleta.texto, flex: 1 }]}>
               {estado.puedeAprender
                 ? 'Puedes hacer una misión de aprendizaje para aprender algo nuevo.'
@@ -209,7 +209,7 @@ function ListaNiveles({
   return (
     <View style={{ gap: espacio.s }}>
       <View style={styles.filaIcono}>
-        <Icono nombre={icono} tamano={18} color={paleta.acento} />
+        <Icono nombre={icono} tamano={18} color={paleta.acentoTinta} />
         <Text style={[styles.subtitulo, { color: paleta.texto }]}>{titulo}</Text>
       </View>
       {lista.length ? (

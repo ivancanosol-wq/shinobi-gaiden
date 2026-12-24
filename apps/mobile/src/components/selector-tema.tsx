@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Aldea } from '@/api/tipos';
-import { ALDEAS, LISTA_ALDEAS, SimboloAldea } from '@/aldeas';
+import { ALDEAS, Estampa, LISTA_ALDEAS, SimboloAldea } from '@/aldeas';
 import { Icono } from '@/components/iconos';
 import { Panel } from '@/components/panel';
 import { useTema } from '@/components/tema';
-import { espacio, fuentes, paletas, radio } from '@/theme';
+import { espacio, fuentes, paletas, paletasRenegado, radio } from '@/theme';
 
 /**
  * Recompensa off-rol de nivel 10 (Ajustes): elegir el tema de la app. Hasta
@@ -13,7 +13,7 @@ import { espacio, fuentes, paletas, radio } from '@/theme';
  * tema de la aldea del PJ. El pergamino es solo del inicio y el login.
  */
 export function SelectorTema() {
-  const { paleta, texto, temaLibre, elegido, setElegido } = useTema();
+  const { paleta, texto, aldea, renegado, temaLibre, elegido, setElegido } = useTema();
 
   if (!temaLibre) {
     return (
@@ -38,7 +38,9 @@ export function SelectorTema() {
       <View style={styles.rejilla}>
         {opciones.map((id) => {
           const activo = id === elegido;
-          const p = paletas[id ?? 'COMUN'];
+          // «Mi aldea» enseña el paisaje de la del PJ.
+          const muestra = id ?? aldea ?? 'COMUN';
+          const p = renegado && muestra !== 'COMUN' ? paletasRenegado[muestra] : paletas[muestra];
           const nombre = id === null ? 'Mi aldea' : ALDEAS[id].nombre;
           return (
             <Pressable
@@ -53,13 +55,19 @@ export function SelectorTema() {
                 activo && styles.activa,
               ]}
             >
-              {id === null ? (
-                <Icono nombre="aldeas" tamano={28} color={paleta.simbolo} />
-              ) : (
-                <SimboloAldea aldea={id} tamano={28} color={p.simbolo} />
-              )}
-              <Text style={[styles.nombre, { color: p.texto }]}>{nombre}</Text>
-              <View style={[styles.franja, { backgroundColor: id === null ? paleta.acento : p.acento }]} />
+              <View style={styles.muestra}>
+                <Estampa tema={muestra} paleta={p} renegado={renegado} alto={ALTO_MUESTRA} sombra={false} />
+              </View>
+              <View style={[styles.rotulo, { backgroundColor: p.cabecera }]}>
+                {id === null ? (
+                  <Icono nombre="aldeas" tamano={16} color={p.cabeceraTexto} />
+                ) : (
+                  <SimboloAldea aldea={id} tamano={16} color={p.cabeceraTexto} grosor={8} />
+                )}
+                <Text style={[styles.nombre, { color: p.cabeceraTexto }]} numberOfLines={1}>
+                  {nombre}
+                </Text>
+              </View>
             </Pressable>
           );
         })}
@@ -68,20 +76,21 @@ export function SelectorTema() {
   );
 }
 
+const ALTO_MUESTRA = 84;
+
 const styles = StyleSheet.create({
   bloqueo: { flexDirection: 'row', alignItems: 'center', gap: espacio.m },
   candado: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.s },
   opcion: {
-    width: '31.5%',
-    alignItems: 'center',
-    gap: 4,
-    paddingTop: espacio.s,
+    flexBasis: '46%',
+    flexGrow: 1,
     borderWidth: 1.5,
     borderRadius: radio.m,
     overflow: 'hidden',
   },
   activa: { borderWidth: 3 },
   nombre: { fontFamily: fuentes.titulo, fontSize: 12 },
-  franja: { alignSelf: 'stretch', height: 5, marginTop: 2 },
+  muestra: { height: ALTO_MUESTRA, overflow: 'hidden' },
+  rotulo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 6 },
 });

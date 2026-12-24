@@ -259,7 +259,7 @@ function Contador({
     <View style={[styles.contador, { borderColor: paleta.borde }]}>
       <Text style={[texto.cuerpo, { flex: 1 }]}>
         {etiqueta}
-        {extra ? <Text style={{ color: paleta.acento }}> +{extra}</Text> : null}
+        {extra ? <Text style={{ color: paleta.acentoTinta }}> +{extra}</Text> : null}
       </Text>
       {boton('−', menos, -1)}
       <Text style={[texto.subtitulo, styles.valor]}>{valor}</Text>

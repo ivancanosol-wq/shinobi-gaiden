@@ -8,6 +8,8 @@ import { api } from '@/api/cliente';
 import type { Aldea, EstadoPartida } from '@/api/tipos';
 import { useSesion } from '@/api/sesion';
 import { Paisaje } from '@/aldeas';
+import { Ambiente } from '@/components/ambiente';
+import { Cenefa } from '@/components/cenefa';
 import { estilosTexto, paletas, paletasRenegado, type IdTema, type Paleta } from '@/theme';
 
 interface ValorTema {
@@ -139,10 +141,14 @@ export function useTema(): ValorTema {
 
 /** Envuelve cada pantalla con el papel y el paisaje del tema activo. */
 export function FondoTema({ children }: { children: ReactNode }) {
-  const { tema, simbolo, paleta, renegado } = useTema();
+  const { tema, paleta, renegado } = useTema();
+  // El inicio no tiene cabecera y apenas lleva texto: enseña el paisaje a todo color.
+  const inicio = usePathname() === '/';
   return (
     <View style={{ flex: 1, backgroundColor: paleta.fondo }}>
-      <Paisaje tema={tema} paleta={paleta} renegado={renegado} simbolo={simbolo} />
+      <Paisaje tema={tema} paleta={paleta} renegado={renegado} vivo={inicio} />
+      <Ambiente tema={tema} renegado={renegado} />
+      {inicio ? null : <Cenefa />}
       {children}
     </View>
   );

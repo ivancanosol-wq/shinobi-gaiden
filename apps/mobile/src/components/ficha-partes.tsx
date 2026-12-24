@@ -222,7 +222,7 @@ function FilaTecnica({
     >
       <View style={{ flexShrink: 1 }}>
         {etiqueta ? <Text style={[styles.tecnicaEtiqueta, { color: paleta.textoSuave }]}>{etiqueta}</Text> : null}
-        <Text style={[styles.tecnicaNombre, { color: abrir ? paleta.acento : paleta.texto }]}>
+        <Text style={[styles.tecnicaNombre, { color: abrir ? paleta.acentoTinta : paleta.texto }]}>
           {nombre}
           {abrir ? ' ›' : ''}
         </Text>

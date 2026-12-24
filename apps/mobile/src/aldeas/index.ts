@@ -63,4 +63,4 @@ export const ALDEAS: Record<Aldea, DatosAldea> = {
 export const LISTA_ALDEAS: Aldea[] = ['KONOHA', 'KIRI', 'SUNA', 'IWA', 'KUMO'];
 
 export { EmblemaComun, SimboloAldea } from './simbolos';
-export { Paisaje } from './paisajes';
+export { Estampa, Paisaje } from './paisajes';

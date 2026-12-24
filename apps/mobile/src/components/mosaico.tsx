@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icono, type NombreIcono } from '@/components/iconos';
 import { useTema } from '@/components/tema';
-import { espacio, fuentes, radio } from '@/theme';
+import { espacio, fuentes, radio, sombra } from '@/theme';
 
 /**
  * Losa de menú: icono grande y nombre, en papel con borde. Bloqueada, sale
@@ -37,11 +37,12 @@ export function Losa({
           borderColor: paleta.borde,
           borderBottomColor: bloqueado ? paleta.borde : paleta.acento,
         },
+        !bloqueado && sombra,
         pressed && styles.pulsada,
       ]}
     >
-      <View style={[styles.circulo, { backgroundColor: bloqueado ? paleta.bloqueado : paleta.fondo, borderColor: paleta.borde }]}>
-        <Icono nombre={bloqueado ? 'candado' : icono} tamano={26} color={bloqueado ? paleta.textoSuave : paleta.simbolo} />
+      <View style={[styles.circulo, { backgroundColor: bloqueado ? paleta.bloqueado : paleta.cabecera, borderColor: bloqueado ? paleta.borde : paleta.acento }]}>
+        <Icono nombre={bloqueado ? 'candado' : icono} tamano={26} color={bloqueado ? paleta.textoSuave : paleta.cabeceraTexto} />
       </View>
       <Text style={[styles.titulo, { color: bloqueado ? paleta.textoSuave : paleta.texto }]} numberOfLines={2}>
         {titulo}
@@ -71,11 +72,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderBottomWidth: 3,
-    borderRadius: radio.m,
+    borderBottomWidth: 4,
+    borderRadius: radio.l,
   },
   pulsada: { opacity: 0.85, transform: [{ scale: 0.98 }] },
-  circulo: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  circulo: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   titulo: { fontFamily: fuentes.titulo, fontSize: 14, textAlign: 'center' },
   motivo: { fontSize: 12, textAlign: 'center' },
 });

@@ -209,7 +209,7 @@ function Pensando({ guia, narrador }: { guia?: boolean; narrador?: boolean }) {
   const nombre = guia ? NOMBRE_GUIA : narrador ? NOMBRE_NARRADOR : null;
   const burbuja = (
     <View style={[styles.burbuja, styles.ajena, conAvatar && styles.burbujaConAvatar, { backgroundColor: paleta.superficie, borderColor: paleta.borde, borderLeftColor: paleta.acento }]}>
-      {nombre ? <Text style={[styles.nombre, { color: paleta.acento }]}>{nombre}</Text> : null}
+      {nombre ? <Text style={[styles.nombre, { color: paleta.acentoTinta }]}>{nombre}</Text> : null}
       <View style={styles.filaPensando}>
         <ActivityIndicator size="small" color={paleta.acento} />
         <Text style={[texto.suave, { fontStyle: 'italic' }]}>{guia ? 'Pensando…' : 'Escribiendo…'}</Text>
@@ -254,7 +254,7 @@ function Burbuja({ mensaje, guia, pj }: { mensaje: MensajeChat; guia?: boolean; 
       <View style={styles.filaAjena}>
         <AvatarGuia tamano={TAMANO_AVATAR} traje={guia ? 'sensei' : 'ninja'} borde={paleta.acento} />
         <View style={[styles.burbuja, styles.ajena, styles.burbujaConAvatar, { backgroundColor: paleta.superficie, borderColor: paleta.borde, borderLeftColor: paleta.acento }]}>
-          <Text style={[styles.nombre, { color: paleta.acento }]}>{guia ? NOMBRE_GUIA : NOMBRE_NARRADOR}</Text>
+          <Text style={[styles.nombre, { color: paleta.acentoTinta }]}>{guia ? NOMBRE_GUIA : NOMBRE_NARRADOR}</Text>
           <Text style={texto.cuerpo}>{mensaje.contenido}</Text>
         </View>
       </View>

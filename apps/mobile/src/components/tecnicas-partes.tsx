@@ -122,7 +122,7 @@ export function SeccionPlegable({
           {subtitulo ? <Text style={[styles.mini, { color: paleta.textoSuave }]}>{subtitulo}</Text> : null}
         </View>
         {detalle ? <Text style={[styles.mini, { color: paleta.textoSuave }]}>{detalle}</Text> : null}
-        <Text style={[styles.flecha, { color: paleta.acento }]}>{abierta ? '▾' : '▸'}</Text>
+        <Text style={[styles.flecha, { color: paleta.acentoTinta }]}>{abierta ? '▾' : '▸'}</Text>
       </Pressable>
       {abierta ? <View style={styles.seccionCuerpo}>{children}</View> : null}
     </View>
@@ -221,7 +221,7 @@ export function FilaBoton({
         {subtitulo ? <Text style={[styles.mini, { color: paleta.textoSuave }]}>{subtitulo}</Text> : null}
       </View>
       {derecha ? <Text style={[styles.mini, { color: paleta.textoSuave }]}>{derecha}</Text> : null}
-      {onPress ? <Text style={[styles.flecha, { color: paleta.acento }]}>›</Text> : null}
+      {onPress ? <Text style={[styles.flecha, { color: paleta.acentoTinta }]}>›</Text> : null}
     </Pressable>
   );
 }

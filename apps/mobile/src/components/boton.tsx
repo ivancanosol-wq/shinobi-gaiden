@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTema } from '@/components/tema';
-import { espacio, fuentes, radio } from '@/theme';
+import { espacio, fuentes, radio, sombra } from '@/theme';
 
 /**
  * Botón principal (tablilla del color de la aldea con filete interior) o
@@ -35,6 +35,7 @@ export function Boton({
         accessibilityState={{ disabled: desactivado }}
         style={({ pressed }) => [
           styles.base,
+          !bloqueado && sombra,
           principal
             ? { backgroundColor: paleta.acento, borderColor: 'rgba(0,0,0,0.28)' }
             : {
@@ -52,7 +53,12 @@ export function Boton({
         ]}
       >
         {principal && !bloqueado ? (
-          <View style={[styles.filete, { borderColor: paleta.acentoTexto }]} pointerEvents="none" />
+          <>
+            {/* Luz arriba y sombra abajo: la tablilla parece lacada. */}
+            <View style={styles.brillo} pointerEvents="none" />
+            <View style={styles.canto} pointerEvents="none" />
+            <View style={[styles.filete, { borderColor: paleta.acentoTexto }]} pointerEvents="none" />
+          </>
         ) : null}
         {cargando ? (
           <ActivityIndicator color={principal ? paleta.acentoTexto : paleta.acento} />
@@ -71,12 +77,14 @@ const styles = StyleSheet.create({
   envoltorio: { gap: espacio.xs },
   base: {
     minHeight: 54,
-    borderRadius: radio.s,
+    borderRadius: radio.m,
     borderWidth: 1.5,
     paddingHorizontal: espacio.l,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  brillo: { position: 'absolute', top: 0, left: 0, right: 0, height: '48%', backgroundColor: 'rgba(255,255,255,0.13)', borderTopLeftRadius: radio.m - 2, borderTopRightRadius: radio.m - 2 },
+  canto: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 4, backgroundColor: 'rgba(0,0,0,0.18)', borderBottomLeftRadius: radio.m - 2, borderBottomRightRadius: radio.m - 2 },
   filete: {
     position: 'absolute',
     top: 4,
@@ -84,8 +92,8 @@ const styles = StyleSheet.create({
     right: 4,
     bottom: 4,
     borderWidth: 1,
-    borderRadius: 2,
-    opacity: 0.35,
+    borderRadius: radio.s,
+    opacity: 0.4,
   },
   pulsado: { opacity: 0.82, transform: [{ scale: 0.99 }] },
   texto: { fontSize: 16, fontFamily: fuentes.titulo, letterSpacing: 0.5 },
