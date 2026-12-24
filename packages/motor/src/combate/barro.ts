@@ -1,13 +1,13 @@
 /**
- * Combate: el barro como terreno (Ivan, 24-12-2026: «Solo frena»; «Queda debajo de lo que le echen»).
+ * Combate: el barro como terreno (Ivan, 24-12-2026: «Solo frena»; «Queda debajo de lo que le echen»; a quien lo hizo, no).
  *
  * - Es el suelo de lodo que dejan los jutsus (terreno.ts). Frena a quien lo pisa y nada más: ni el agua ni
  *   el fuego, la lava, el hielo o el Raiton lo crean, lo secan, lo endurecen o pasan por él.
  * - Manda lo que diga cada técnica: Tsuchi Nurumashi, [MCCKx2] de Parálisis a quien esté dentro, haya
  *   recibido el golpe o entrado después. El que no dice cuánto (Yomi Numa), una cuarta parte menos.
  *
- * Decisiones de Claude: la cuarta parte es la de la arena, y los dos frenos no se suman; frena a todos,
- * también a quien lo hizo; no cuenta para quien vuela, está subido a algo o tiene encima del barro agua,
+ * Decisiones de Claude: la cuarta parte es la de la arena, y los dos frenos no se suman; frena
+ * también a los compañeros de quien lo hizo; no cuenta para quien vuela, está subido a algo o tiene encima del barro agua,
  * hielo o lava, que es lo que pisa. Al irse eso, el barro sigue ahí.
  */
 import { aplicarEfecto, NURUMASHI, PARALISIS } from "./ataque.js";
@@ -20,7 +20,7 @@ import { formulaDe } from "./tecnicas.js";
 import { enVuelo } from "./vuelo.js";
 
 const FRENO_BARRO = 0.75;
-/** Quien lo hace delante de él queda justo en el borde: ahí no se pisa. */
+/** Justo en el borde no se pisa. */
 const BORDE = 0.1;
 
 /** El barro que se pisa en ese punto: nada si está cubierto. */
@@ -30,7 +30,8 @@ export function barroEn(c: Combate | undefined, p: Punto | undefined): ElementoM
   return barro.length && !enAgua(c, p) && !enHielo(c, p) && !enLava(c, p) ? barro : [];
 }
 
-const barroDe = (c: Combate | undefined, p: Participante) => (enVuelo(p) ? [] : barroEn(c, p.pos));
+/** El que le frena: el suyo, no (Ivan, 24-12-2026). */
+const barroDe = (c: Combate | undefined, p: Participante) => (enVuelo(p) ? [] : barroEn(c, p.pos).filter((e) => e.jutsu?.de !== p.nombre));
 const esNurumashi = (e: ElementoMapa) => e.jutsu?.id === NURUMASHI;
 
 /** Por cuánto se multiplica lo que se mueve. El de Tsuchi Nurumashi frena con su Parálisis. */

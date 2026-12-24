@@ -18,11 +18,11 @@ const preparar = (suelo: ElementoMapa[], y = 10) => {
 const encima = (tipo: ElementoMapa["tipo"], aspecto?: ElementoMapa["aspecto"]): ElementoMapa => ({ nombre: "Encima", tipo, x: 0, y: 10, radio: 5, ...(aspecto ? { aspecto } : {}) });
 
 describe("Barro", () => {
-  it("quien lo pisa avanza una cuarta parte menos, también quien lo hizo", () => {
+  it("quien lo pisa avanza una cuarta parte menos, salvo quien lo hizo", () => {
     const { c, k, r } = preparar([lodo()]);
     expect([metrosPorSegundo(k, c), metrosPorSegundo(r, c)]).toEqual([10, 7.5]);
     k.pos = { x: 0, y: 9 };
-    expect(metrosPorSegundo(k, c)).toBe(7.5);
+    expect(metrosPorSegundo(k, c)).toBe(10);
     expect(describirEscenario(c).join(" ")).toContain("en el barro");
     expect(mover(c, "Ren", { alejarse_de: "Kaito", metros: 9, segundos: 1 })).toMatchObject({ motivo: expect.stringContaining("frenado por el barro") });
   });
@@ -79,11 +79,12 @@ describe("Lodo de Tsuchi Nurumashi", () => {
     expect(r.cuerpoActual.velocidad).toBe(20);
   });
 
-  it("quien lo crea delante de él queda en el borde, sin pisarlo", () => {
+  it("a quien lo crea no le hace nada, tampoco dentro", () => {
     const { c, k } = preparar([]);
     registrarTecnica(k, { id: "DOTO301E", nombre: "Tsuchi Nurumashi", naturaleza: "Doton", nivel: 3, efectos: [{ valor: 4, tipo: "de Parálisis" }] }, { combate: c });
     expect(c.mapa!.elementos).toHaveLength(1);
     c.pendientes = [];
+    k.pos = { x: c.mapa!.elementos[0]!.x, y: c.mapa!.elementos[0]!.y };
     finDeTurno(c);
     expect(k.cuerpoActual.velocidad).toBe(20);
   });
