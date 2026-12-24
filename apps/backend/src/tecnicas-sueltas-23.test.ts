@@ -1,3 +1,4 @@
+import { clonesDe } from '@shinobi/motor';
 import { fileURLToPath } from 'node:url';
 import {
   accionesMaximas,
@@ -331,15 +332,18 @@ describe('Invocaciones', () => {
 });
 
 describe('Aldeas y clanes de NPC', () => {
-  it('Funshashiki Kasoku Kōgeki: aturde 3 segundos solo con un crítico', async () => {
+  it('Funshashiki Kasoku Kōgeki: aturde un turno solo con un crítico', async () => {
     const { c, s, r, lanza, pegar } = preparar();
     await lanza(s, 'TENB102E');
     expect(pegar(s, r).resumen).not.toMatch(/aturdido/);
     azar.mockReturnValue(0.999);
     await lanza(s, 'TENB102E');
-    expect(pegar(s, r).resumen).toMatch(/aturdido 3 segundos/);
+    expect(pegar(s, r).resumen).toMatch(/aturdido 1 turno/);
     finDeTurno(c);
-    expect(r.segundosPerdidos).toBe(3);
+    expect(r.aturdido).toBe(true);
+    expect(accionesMaximas(r)).toBe(1);
+    finDeTurno(c);
+    expect(r.aturdido).toBeUndefined();
   });
 
   it('Aberración sube las tres estadísticas elegidas y resta 20 a cada golpe; Taren Fujizuho cuesta 125', async () => {
@@ -412,7 +416,7 @@ describe('Aldeas y clanes de NPC', () => {
   it('Sumi Bunshin deja un clon; Sumigasumi, humo 4 turnos y más daño si no lo ven venir', async () => {
     const { c, s, r, lanza, golpear } = preparar();
     await lanza(r, 'EMAK202E', 'Sumi Bunshin');
-    expect(r.clones).toMatchObject({ cantidad: 1 });
+    expect(clonesDe(c, r)).toHaveLength(1);
     await lanza(s, 'EMAK202E', 'Sumigasumi');
     expect(c.nubes).toHaveLength(1);
     expect(golpear(s, r)).toBe(10);

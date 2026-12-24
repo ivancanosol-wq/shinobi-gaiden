@@ -8,6 +8,10 @@ import { enLasLlamas, terrenoAlFinal } from "./terreno.js";
 import { climaAlFinal } from "./clima.js";
 import { avisoDeTenrou } from "./clanes-npc.js";
 import { segundosQuePierde } from "./aldea.js";
+import { clonesCaidos } from "./clones.js";
+import { avisoDeClones, despisteDelTurno } from "./despiste.js";
+import { concentradosAlFinal, romperCadaTurno } from "./concentrado.js";
+import { aturdidosDelTurno, cuervosAlFinal } from "./aturdido.js";
 import { chakraDeAliado } from "./sueltas-npc.js";
 import { unidosPorSombra } from "./sombras.js";
 import { trampasAlFinal } from "./trampas.js";
@@ -26,7 +30,7 @@ import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
-import { accionesMaximas, enPie, sangrar } from "./acciones.js";
+import { accionesLibres, accionesMaximas, enPie, sangrar } from "./acciones.js";
 import { efectosAlCuerpo, estaInconsciente, perderVida, quitarEfecto, recibir } from "./ataque.js";
 import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type EfectoActivo } from "./base.js";
 import { chakraRegenerado } from "./comparativas.js";
@@ -54,7 +58,7 @@ import { hundirseEnBarro } from "./barro.js";
  * Confusión que se recupera y efectos con duración.
  */
 export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
-  const avisos: string[] = [];
+  const avisos: string[] = [...concentradosAlFinal(c)];
   // Enryūka: quien sigue dentro de una zona en llamas recibe solo la Quemadura (Lesión por Quemadura).
   // Sin lista, los que el motor tiene dentro de cada zona.
   // La lava, la del lugar y la de los jutsus, y el hielo que la toca (lava.ts).
@@ -277,6 +281,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...salirDelSello(c));
   c.turno += 1;
   dejarLibrarse(c);
+  avisos.push(...cuervosAlFinal(c), ...romperCadaTurno(c), ...aturdidosDelTurno(c), ...clonesCaidos(c), ...despisteDelTurno(c));
   for (const p of c.participantes) if (!p.cayendo) delete p.aterriza;
   for (const p of c.participantes) delete p.sorpresa;
   // Bonos de escena: nieblas y humos, la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).
@@ -288,10 +293,11 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
 
 /** Normas 13.1: estado breve del combate al final de cada turno. */
 export function estadoCombate(c: Combate, verRivales = true): string {
-  return c.participantes
+  const luchadores = c.participantes
     .map((p) => {
       const partes = [`${p.nombre}${p.esPJ ? " (PJ)" : ""}: ${p.vida}/${p.vidaMax} PV`];
       if (p.invocacion?.ser) partes.push(`ser de ${p.invocador}${p.invocacion.ordenes ? `, órdenes: ${p.invocacion.ordenes.join(", ")}` : ""}${p.invocacion.turnos ? `, le quedan ${p.invocacion.turnos} turnos` : ""}`);
+      else if (p.invocacion?.clon) partes.push(`clon de ${p.invocador} (${p.invocacion.familia})`, `${p.chakra}/${p.chakraMax} de Chakra`, `${accionesLibres(p)} de 1 acción`);
       else if (p.invocador) partes.push(`invocación de ${p.invocador}${p.escudo ? `, Resistencia ${p.escudo}` : ""}`);
       else if (p.esPJ || verRivales) partes.push(`${p.chakra}/${p.chakraMax} de Chakra`);
       if (p.esquiva) partes.push(`Esquiva nivel ${p.esquiva.nivel} (${p.esquiva.potencial} de potencial)`);
@@ -300,6 +306,8 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (p.accionExtra) partes.push(`${accionesMaximas(p)} acciones este turno (crítico de iniciativa)`);
       for (const b of p.escudoArmas ?? []) partes.push(`${b.tecnica}: ${b.valor} contra armas${b.soloArrojadizas ? " arrojadas" : ""} y técnicas arrojadizas`);
       if (p.tamano) partes.push(p.tamano === "gigante" ? `Gigante (Escudo ${p.escudo ?? 0})` : "Diminuto");
+      if (p.concentrado) partes.push("concentrado: sin técnicas ni movimiento");
+      if (p.clones) partes.push(`${p.clones.cantidad} clon${p.clones.cantidad > 1 ? "es" : ""} de ${p.clones.tecnica}`);
       const cae = textoCayendo(p);
       if (cae) partes.push(`${cae}: ${p.cayendo!.puede ? "gasta 1 de movimiento para agarrarse a la pared (mover), o una técnica que lo libre" : "que use esa acción en una técnica que lo libre (volar, amortiguar, levantar algo sólido debajo) si la tiene, o en lo que quiera"}; si llega abajo, 1 de Daño por metro`);
       const sj = (p.esPJ || verRivales) && textoSenjutsu(p);
@@ -323,6 +331,6 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (oculto.length && verRivales) partes.push(`el PJ no ha visto (no lo cuentes hasta que se resuelva): ${oculto.join(", ")}`);
       if (estaInconsciente(p)) partes.push("INCONSCIENTE");
       return `- ${partes.join(" · ")}`;
-    })
-    .join("\n");
+    });
+  return [...luchadores, ...avisoDeClones(c)].join("\n");
 }

@@ -40,6 +40,8 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros; si lo echa a un agujero o de una altura, cae (huecos.ts).
  */
+import { motivoConcentrado } from "./concentrado.js";
+import { noLoSorprende } from "./aturdido.js";
 import { motivoAlterado } from "./alterados.js";
 import { loMuevenOtros, motivoControlado, motivoDePiedra } from "./cuerpo-ajeno.js";
 import { motivoLejosDelDueño } from "./seres.js";
@@ -587,7 +589,7 @@ export function mover(
     return r;
   }
   const libres = movimientosLibres(p);
-  if (seg < 1 || seg > libres) return { motivo: `A ${p.nombre} le quedan ${libres} de las 3 acciones de movimiento del turno (moverse un segundo, esquivar y bloquear gastan 1 cada una${p.segundosPerdidos ? `; sigue inmovilizado ${p.segundosPerdidos} s` : ""}).` };
+  if (seg < 1 || seg > libres) return { motivo: `A ${p.nombre} le quedan ${libres} de ${p.aturdido ? "su única acción de movimiento del turno, porque está aturdido" : "las 3 acciones de movimiento del turno"} (moverse un segundo, esquivar y bloquear gastan 1 cada una${p.segundosPerdidos ? `; sigue inmovilizado ${p.segundosPerdidos} s` : ""}).` };
   const max = redondo(seg * metrosPorSegundo(p, c));
   const otro = datos.hacia ?? datos.alejarse_de;
   const ref = otro ? buscarParticipante(c, otro) : null;
@@ -740,6 +742,7 @@ export const puedeLiberarse = (p: Participante): boolean =>
 
 /** Si una técnica suya no le deja moverse, el motivo. */
 export function motivoQuieto(p: Participante): string | null {
+  if (p.concentrado) return motivoConcentrado(p);
   if (p.quieto) return `${p.nombre} no puede moverse este turno: ${p.quieto}.`;
   const m = p.mantenidas.find((x) => {
     const r = QUIETO_MIENTRAS_MANTIENE[x.id];
@@ -1029,7 +1032,7 @@ export function sigiloPorPosicion(c: Combate, oculto: Participante, busca: Parti
     for (const e of t.efectos) if (e.valor !== null && /^de sigilo al usarlo de frente$/.test(normal(e.tipo))) sumar(e.valor, `${t.nombre} de frente`);
     if (t.id === "FUUT001R" && (oculto.especialidades ?? []).includes("FUUT103E")) sumar(formulaDe(oculto, "MDES-6"), "Kaze No Kage: le ven ejecutarlo de frente");
   }
-  const desprevenido = busca.sorpresa?.de === oculto.nombre;
+  const desprevenido = busca.sorpresa?.de === oculto.nombre && !noLoSorprende(busca, t);
   if (t.id === "HOZU003R" && (oculto.especialidades ?? []).includes("HOZU301E") && (espalda || desprevenido) && (pos.distancia ?? Infinity) <= metrosPorSegundo(oculto, c)) {
     sumar(formulaDe(oculto, "MDESx1"), `Reikyori Mizudeppō ${espalda ? "por la espalda" : "contra un desprevenido"}`);
   }

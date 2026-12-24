@@ -1,4 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { motivoBlanco } from "./despiste.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -22,6 +23,7 @@ import { golpeDeVeneno } from "./venenos.js";
 import { contagiar } from "./virus.js";
 import { confundirAlGolpear, motivoUnaVez, motivoYaSufrida } from "./confusion.js";
 import { motivoKaigan } from "./kaigan.js";
+import { ATURDIDO, dañoDeLaViuda, trasElGolpe, noLoSorprende } from "./aturdido.js";
 import { FRAGIL, PUERTAS, aturdir, conFragilidad, dañoTrasLaTinta, moverPuertas } from "./sueltas-npc.js";
 import { golpeDeAceite } from "./aceite.js";
 import { conHadae, golpeDePactos } from "./pactos.js";
@@ -34,13 +36,14 @@ import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { SIN_RESISTENCIA, empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
-import { desmayadoPorToxina, encenderBabas, gastarClon, motivoClones, moverBaba } from "./babas.js";
+import { desconcentrarAlGolpear } from "./concentrado.js";
+import { desmayadoPorToxina, encenderBabas, moverBaba } from "./babas.js";
 import { atacarMurcielago, ataqueDeBandada, chuparSangre, objetivoMurcielago } from "./murcielagos.js";
 import { atraparConGatos, moverCascabeles, SHURYO } from "./cascabeles.js";
 import { atraviesaAlFantasma } from "./oso-fantasma.js";
 import { babosaPara } from "./babosas.js";
 import { encenderCenizas, moverCeniza } from "./ceniza.js";
-import { atacarClon, objetivoClon } from "./clones.js";
+import { atacarClon, conClonSolido, deshacerClon, gastarClon, golpeAlClon, objetivoClon } from "./clones.js";
 import { UNOS_SEGUNDOS, PELO, alAtravesar, esPelo, resistenciaDelPelo } from "./aldea.js";
 import { AIKOU, apuntarDolor, compartirDolor, estatuaDe, golpeEnCuerpoAjeno, motivoContraPiedra, motivoContraSuVida, motivoEspiritu, motivoSoloControl, PETRIFICADO, soltarPiedra } from "./cuerpo-ajeno.js";
 import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
@@ -141,6 +144,8 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     // «Inmovilización de 2 segundos» (aldea.ts): los pierde de su movimiento en el turno siguiente.
     const seg = e.valor === null ? /^inmovilizacion de (\d+) segundos$/.exec(t.trim()) : null;
     if (seg) suma.set(UNOS_SEGUNDOS, { nombre: UNOS_SEGUNDOS, valor: Number(seg[1]), turnos: null });
+    const aturde = e.valor === null ? /^aturdido (\d+) turnos?$/.exec(t.trim()) : null;
+    if (aturde) suma.set(ATURDIDO, { nombre: ATURDIDO, valor: 1, turnos: Number(aturde[1]) + 1 });
     // Congelación, sordera, silencio y espuma (alterados.ts).
     const alterado = alteradoDe(t, e.valor);
     if (alterado) {
@@ -338,6 +343,13 @@ export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = fals
       // Otra onda no lo vuelve a empezar.
       if (p.efectos.some((x) => x.nombre === PETRIFICADO)) return;
       break;
+    case ATURDIDO: {
+      // Otro no se suma: vale el que más dure (aturdido.ts).
+      const ya = p.efectos.find((x) => x.nombre === ATURDIDO);
+      if (ya && (ya.turnos ?? 0) >= (e.turnos ?? 0)) return;
+      p.efectos = p.efectos.filter((x) => x !== ya);
+      break;
+    }
     case APLASTADO:
       p.efectos = p.efectos.filter((x) => x.nombre !== APLASTADO);
       break;
@@ -475,6 +487,8 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
   if (t && daño > 0) daño = Math.max(0, daño - menosPorGolpe(p));
   // Voluntad de Fuego (SARU101B): resta a cada golpe que recibe (medidores.ts).
   if (t && daño > 0 && p.voluntad) daño = Math.max(0, daño - p.voluntad);
+  // Hari Bunshin (clones.ts).
+  if (t && daño > 0) daño = golpeAlClon(p, t, daño);
   const haceDaño = daño > 0;
   let manta: string | undefined;
   let amortiguado: string | undefined;
@@ -667,15 +681,20 @@ export function resolverAtaque(
   /** forma: cuántas serpientes (Hachi Hebi) o con qué ataque (Yamata). */
   opciones: { tecnica?: string; respuesta?: string; forma?: string; hacia?: Punto } = {},
 ): ResultadoAtaque | { motivo: string } {
+  nombreObjetivo = conClonSolido(c, nombreObjetivo);
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
   if (!a || !o || a === o) {
+    const otro = a && !o ? motivoBlanco(c, a, nombreObjetivo, pendienteDe(c, a, opciones.tecnica)) : null;
+    if (otro) return { motivo: otro };
     const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
     // Quien estuviera subido al muro que se rompe.
     const caidas = "motivo" in r ? "" : resolverCaidas(c).join(" ");
     return "motivo" in r || !caidas ? r : { ...r, resumen: `${r.resumen} ${caidas}` };
   }
   const p = pendienteDe(c, a, opciones.tecnica);
+  const otro = motivoBlanco(c, a, o.nombre, p);
+  if (otro) return { motivo: otro };
   const t = p?.tecnica ?? a.ultima;
   const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) ? defensa : null;
   if (defensa === "esquiva" && p && defendidoConTecnica(c, p, o)) {
@@ -726,7 +745,7 @@ function resolverConReaccion(
 ): ResultadoAtaque | { motivo: string } {
   // Atacar a un clon ilusorio (clones.ts): objetivo «clon de X».
   const dueño = objetivoClon(nombreObjetivo);
-  if (dueño) return atacarClon(c, nombreAtacante, dueño, opciones);
+  if (dueño && !buscarParticipante(c, nombreObjetivo)) return atacarClon(c, nombreAtacante, dueño, opciones);
   // El sapo de Yatai Kuzushi: objetivo «sapo de X».
   const sapo = objetivoSapo(c, nombreObjetivo);
   if (sapo) return atacarSapo(c, nombreAtacante, sapo, opciones);
@@ -829,8 +848,6 @@ function resolverConReaccion(
     }
     return r;
   }
-  const sinClones = motivoClones(a, p?.tecnica ?? a.ultima);
-  if (sinClones && defensa !== "fuera_de_alcance") return { motivo: sinClones };
   // Hachi Hebi y Yamata: cuántas serpientes, o con qué ataque, van a este.
   if (p && (p.tecnica.manada || p.tecnica.id === "INSE203E")) return conCabezas(p, a, o, opciones.forma, defensa, () => conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa)));
   // Yogyuu: los murciélagos lo intentan hasta que uno muerde.
@@ -1144,6 +1161,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const obj = buscarParticipante(c, nombreObjetivo);
   const t = atq?.ultima;
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
+  if (t && obj?.sorpresa?.de === nombreAtacante && noLoSorprende(obj, t)) delete obj.sorpresa;
   const sangraba = !!obj && sangra(obj);
   const vida = obj?.vida ?? 0;
   // Los muros de jutsu que tenga en medio (terreno.ts): si los rompe, sigue con lo que le sobra.
@@ -1180,7 +1198,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const pactos = golpeDePactos(atq, obj, t, r, perdida);
   // Gaidoku Kanshou: las mordeduras de sus murciélagos infectan.
   const virus = contagiar(c, atq, obj, t, r, perdida);
-  const aturde = aturdir(obj, t, r, perdida);
+  const aturde = [aturdir(obj, t, r, perdida), trasElGolpe(c, atq, obj, t, r, defensa === "choque" ? conQue : null)].filter(Boolean).join(" ");
   const confunde = confundirAlGolpear(atq, obj, t, r, perdida, oculto, atq !== obj && !!posicionEntre(c, atq, obj).espalda);
   // Yatai Kuzushi: el sapo se queda encima.
   const sapo = caerSapo(atq, obj, r);
@@ -1192,7 +1210,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const marcado = marcarConArena(atq, obj, t, r);
   const nekomata = drenar(atq, obj, r, perdida);
   // Iryo Kage Bushin: el clon que toca se deshace.
-  const clon = gastarClon(atq, obj, t, defensa, r);
+  gastarClon(atq, obj, t, defensa, r);
   // Kyūketsu Kōmori y Ninpō: Shuryō.
   const chupa = chuparSangre(c, atq, obj, t, r, perdida);
   const poza = dejarPoza(c, obj, t);
@@ -1206,8 +1224,11 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const arde = cae && !agotada ? golpeConFuego(c, atq, t, donde) : null;
   if (arde) r.resumen = `${r.resumen} ${arde}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
+  // Lo último: ya se sabe si lo han dejado apresado o de piedra.
+  const desconcentra = desconcentrarAlGolpear(atq, obj, t, r, perdida);
+  const clon = [deshacerClon(c, obj, { a: atq, t }), deshacerClon(c, atq)].filter(Boolean).join(" ");
   const alterado = [...trasAlterar(c, obj), ...(atq === obj ? [] : trasAlterar(c, atq))].join(" ");
-  const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, confunde, sapo, presa, ajeno, tenrou, marcado, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
+  const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1350,7 +1371,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   const marcado = obj.efectos.filter((e) => (e.nombre === "Marca" && e.origen !== t.id) || e.nombre === SIN_RESISTENCIA).reduce((s, e) => s + e.valor, 0);
   // Reducción de Daño (Yasui, ICHI201E): quien la sufre hace menos daño con cada golpe.
   const amansado = atq.efectos.filter((e) => e.nombre === "Reducción de Daño").reduce((s, e) => s + e.valor, 0);
-  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado + dañoTrasLaTinta(atq, obj) : 0) - (dañoDe(t) > 0 ? amansado : 0) - gastado);
+  const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado + dañoTrasLaTinta(atq, obj) + dañoDeLaViuda(atq, obj) : 0) - (dañoDe(t) > 0 ? amansado : 0) - gastado);
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
   const efectos = conKugiri(atq, obj, t, efectosAlCuerpo([...t.efectos, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined));

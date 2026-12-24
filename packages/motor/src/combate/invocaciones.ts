@@ -8,6 +8,7 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { gastarAccion } from "./acciones.js";
+import { clonesCaidos, nubeDeClon } from "./clones.js";
 import { presaDe } from "./agarres.js";
 import { estaInconsciente, liberar } from "./ataque.js";
 import { alQuitarSer, motivoGigantes, ordenarASer } from "./seres.js";
@@ -164,11 +165,12 @@ export function desinvocar(c: Combate, nombre: string): { resumen: string } | { 
   const p = buscarParticipante(c, nombre);
   if (!p?.invocador) return { motivo: `«${nombre}» no es una invocación del combate.` };
   quitarInvocacion(c, p);
-  return { resumen: `${p.nombre} se desinvoca y vuelve con los suyos.` };
+  return { resumen: p.invocacion?.clon ? `${p.nombre} se deshace.` : `${p.nombre} se desinvoca y vuelve con los suyos.` };
 }
 
 export function quitarInvocacion(c: Combate, p: Participante): void {
   c.participantes = c.participantes.filter((x) => x !== p);
+  nubeDeClon(c, p);
   const inv = p.invocador ? buscarParticipante(c, p.invocador) : undefined;
   if (inv) {
     inv.mantenidas = inv.mantenidas.filter((m) => m.id !== ID_INVOCACION(p.nombre));
@@ -181,12 +183,12 @@ export function quitarInvocacion(c: Combate, p: Participante): void {
 
 /** Se desinvocan a 0 de Vida o cuando el invocador ya no las mantiene (sin Chakra, inconsciente o fuera). */
 export function retirarInvocaciones(c: Combate): string[] {
-  const avisos: string[] = [];
+  const avisos: string[] = clonesCaidos(c);
   for (const p of c.participantes.filter((x) => x.invocador)) {
     const inv = buscarParticipante(c, p.invocador!);
     const mantenida = inv?.mantenidas.some((m) => m.id === ID_INVOCACION(p.nombre));
     if (p.vida <= 0) avisos.push(`${p.nombre} ${p.invocacion?.ser ? "se deshace" : "llega a 0 de Vida y se desinvoca"}.`);
-    else if (!inv || !mantenida || estaInconsciente(inv)) avisos.push(`${p.nombre} se desinvoca: ${p.invocador} ya no puede mantenerla.`);
+    else if (!inv || !mantenida || estaInconsciente(inv)) avisos.push(`${p.nombre} ${p.invocacion?.clon ? "se deshace" : "se desinvoca"}: ${p.invocador} ya no puede mantener${p.invocacion?.clon ? "lo" : "la"}.`);
     else continue;
     quitarInvocacion(c, p);
   }

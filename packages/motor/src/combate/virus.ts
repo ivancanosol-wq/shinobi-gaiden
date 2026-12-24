@@ -13,6 +13,7 @@ import type { ResultadoAtaque } from "./ataque.js";
 import { aplicarEfecto, quitarEfecto } from "./ataque.js";
 import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
+import { costarConcentrarse } from "./concentrado.js";
 import { conResistencias } from "./resistencias.js";
 
 const GAIDOKU = "INMU002R";
@@ -65,6 +66,7 @@ export function contagiar(c: Combate, atq: Participante, obj: Participante, t: T
   for (const e of antes) quitarEfecto(obj, e);
   obj.efectos = obj.efectos.filter((e) => !antes.includes(e));
   for (const e of llega) aplicarEfecto(obj, e);
+  costarConcentrarse(obj, numero(fuerte, /^[−-](\d+) a mantener la concentracion$/), dura === null ? null : dura + 1, virus.nombre, GAIDOKU);
   const que = llega.map((e) => (e.nombre === "Chakra drenado" ? `pierde ${e.valor} de Chakra por turno` : `−${e.valor} de ${e.nombre.replace("Reducción de ", "")}`)).join(", ");
   return `${virus.nombre} infecta a ${obj.nombre}: ${que}, ${dura === null ? "infectado pleno, hasta que lo cure una técnica sanadora" : `${turnos} turnos`}.`;
 }

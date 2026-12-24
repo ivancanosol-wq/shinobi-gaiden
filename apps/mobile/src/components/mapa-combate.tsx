@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Modal, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 
 import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
@@ -437,9 +437,9 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
         {mapa.tu
           ? mapa.posiciones
               .filter((p) => atacantes?.includes(p.nombre))
-              .map((p) => (
+              .map((p, i) => (
                 <Line
-                  key={`f${p.nombre}`}
+                  key={`f${p.nombre}${i}`}
                   x1={p.x}
                   y1={Y(p.y)}
                   x2={mapa.tu!.x}
@@ -528,31 +528,31 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
             </Letrero>
           ),
         )}
-        {mapa.posiciones.map((p) => (
-          <G key={p.nombre} opacity={p.fuera ? 0.45 : p.sumergido ? 0.7 : 1}>
-            {p.bando === 'pj' ? null : (
+        {mapa.posiciones.map((p, i) => (
+          <G key={`${p.nombre}${i}`} opacity={p.fuera ? 0.45 : p.sumergido ? 0.7 : 1}>
+            {p.bando === 'pj' || p.clon ? null : (
               <G>
                 <Circle cx={p.x + persona * 0.04} cy={Y(p.y) + persona * 0.08} r={persona / 2} fill={skin.sombra.color} fillOpacity={0.35} />
                 <Circle cx={p.x} cy={Y(p.y)} r={persona * 0.46} fill={skin.ficha[p.bando]} stroke={skin.bordeFicha} strokeWidth={persona * 0.08} />
-                <SvgText x={p.x} y={Y(p.y) + persona * 0.19} fontSize={persona * 0.54} fill={skin.bordeFicha} textAnchor="middle" fontWeight="bold">
-                  {p.nombre.charAt(0)}
+                <SvgText x={p.x} y={Y(p.y) + persona * (p.falso ? 0.32 : 0.19)} fontSize={persona * 0.54} fill={skin.bordeFicha} textAnchor="middle" fontWeight="bold">
+                  {(p.falso ? p.nombre.replace(/^Clon( \d+)? de /, '') : p.nombre).charAt(0)}
                 </SvgText>
               </G>
             )}
             <Letrero x={p.x} y={Y(p.y) - persona / 2 - k * 0.4} tamano={k * 1.15} color={skin.letra} centrado>
-              {`${p.bando === 'pj' ? 'Tú' : p.nombre.split(' ')[0]}${p.z ? ` (${p.z} m)` : ''}`}
+              {`${p.bando === 'pj' ? 'Tú' : p.clon || p.falso ? p.nombre.replace(/ de .*/, '') : p.nombre.split(' ')[0]}${p.z ? ` (${p.z} m)` : ''}`}
             </Letrero>
           </G>
         ))}
       </Svg>
       {tamano
-        ? mapa.posiciones.map((p) =>
-            p.vuela ? <AlasDeFicha key={p.nombre} nombre={p.bando === 'pj' ? 'Tú' : p.nombre} x={pxX(p.x)} y={pxY(p.y)} radio={tamanoFicha / 2} fuera={p.fuera} /> : null,
+        ? mapa.posiciones.map((p, i) =>
+            p.vuela ? <AlasDeFicha key={`${p.nombre}${i}`} nombre={p.bando === 'pj' ? 'Tú' : p.nombre} x={pxX(p.x)} y={pxY(p.y)} radio={tamanoFicha / 2} fuera={p.fuera} /> : null,
           )
         : null}
       {tamano
         ? mapa.posiciones
-            .filter((p) => p.bando === 'pj')
+            .filter((p) => p.bando === 'pj' || p.clon || p.falso)
             .map((p) => {
               const t = tamanoFicha;
               return (
@@ -561,7 +561,8 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
                   pointerEvents="none"
                   style={{ position: 'absolute', left: pxX(p.x) - t / 2, top: pxY(p.y) - t / 2, opacity: p.fuera ? 0.45 : 1 }}
                 >
-                  <Avatar url={avatarUrl} tamano={t} placa={false} />
+                  {p.falso ? <View style={{ width: t, height: t }} /> : <Avatar url={avatarUrl} tamano={t} placa={false} />}
+                  {p.clon || p.falso ? <OjosEnX tamano={t} tinta={skin.letra} borde={skin.bordeFicha} arriba={p.falso} /> : null}
                 </View>
               );
             })
@@ -569,9 +570,9 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
       {tamano
         ? mapa.posiciones
             .filter((p) => (p.chapas ?? p.estados)?.length)
-            .map((p) => {
+            .map((p, i) => {
               const pj = p.bando === 'pj';
-              return <EstadosDeFicha key={p.nombre} nombre={pj ? 'Tú' : p.nombre} estados={(p.chapas ?? p.estados)!} x={pxX(p.x)} y={pxY(p.y)} radio={tamanoFicha / 2} />;
+              return <EstadosDeFicha key={`${p.nombre}${i}`} nombre={pj ? 'Tú' : p.nombre} estados={(p.chapas ?? p.estados)!} x={pxX(p.x)} y={pxY(p.y)} radio={tamanoFicha / 2} />;
             })
         : null}
       </View>
@@ -606,3 +607,17 @@ const styles = StyleSheet.create({
   norte: { position: 'absolute', top: 0, right: 0, width: 36, height: 27 },
   leyenda: { paddingHorizontal: espacio.s, paddingVertical: 2, fontSize: 11 },
 });
+
+/** Los clones del jugador llevan su avatar con los ojos en X; los de un rival, solo si los distingue (Ivan, 24-12-2026). */
+function OjosEnX({ tamano, tinta, borde, arriba }: { tamano: number; tinta: string; borde: string; arriba?: boolean }) {
+  const equis = 'M29 33 L43 49 M43 33 L29 49 M57 33 L71 49 M71 33 L57 49';
+  return (
+    <Svg style={StyleSheet.absoluteFill} width={tamano} height={tamano} viewBox="0 0 100 100">
+      {/* Sobre la inicial de un rival, más pequeños y encima de ella: se ve de quién es el clon. */}
+      <G transform={arriba ? 'translate(10 -8) scale(0.8)' : undefined}>
+        <Path d={equis} stroke={borde} strokeWidth={13} strokeLinecap="round" />
+        <Path d={equis} stroke={tinta} strokeWidth={7} strokeLinecap="round" />
+      </G>
+    </Svg>
+  );
+}

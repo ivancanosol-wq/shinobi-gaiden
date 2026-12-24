@@ -20,6 +20,10 @@ import {
   anotarDeclaracion,
   cerrarTurno,
   conPendiente,
+  motivoBlanco,
+  clonesDe,
+  crearClones,
+  type TecnicaLanzada,
   ajustarEscena,
   describirEscenario,
   mover,
@@ -45,6 +49,10 @@ import {
   ID_KAWARIMI,
   numeroDeNivel,
   regenerarChakra,
+  concentrarse,
+  concentrarClones,
+  romperSiNoPuede,
+  salirDeConcentracion,
   resistir,
   caerEnIlusion,
   limpiarBaba,
@@ -60,6 +68,7 @@ import {
   motivoNoLoVe,
   tapadoPorCeniza,
   reduccionVision,
+  ventajaAlDescubrir,
   desactivarTecnica,
   cambiarRespiracion,
   gastarAccion,
@@ -216,11 +225,14 @@ export function despuesDeDeclarar(ctx: ContextoHerramientas, c: Combate, p: Part
 export async function cerrarAlTerminar(ctx: ContextoHerramientas): Promise<string | null> {
   const r = ctx.respuesta;
   const c = combateDe(ctx);
+  // Nadie más ataca al PJ: si estaba concentrado, ya puede actuar (concentrado.ts).
+  if (r?.cerrar && r.cerrado && c && salirDeConcentracion(c)) await guardarCombate(ctx, c);
   if (!r?.cerrar || r.cerrado || !c) return null;
   const falta = faltaPorResolver(c, r.id);
   if (falta) return `${falta} Hazlo ahora con las herramientas y añade solo el resultado, sin repetir lo que ya has narrado.`;
   const cierre = cerrarTurno(c, r.id);
   r.cerrado = true;
+  salirDeConcentracion(c);
   if (cierre.fin) await acabarCombate(ctx, c);
   else await guardarCombate(ctx, c);
   if (cierre.muertePJ) return `Al cerrar el turno: ${cierre.avisos.join(' ')} El PJ ha muerto: llama a muerte_del_pj y nárralo en pocas líneas, sin repetir lo ya narrado.`;
@@ -381,7 +393,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza; un 20 es crítico y da a quien lo saca una acción más en el primer turno. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc. momento (dia, noche, amanecer, anochecer, o sin_cielo si no se ve el cielo, como bajo tierra) y medio (al_aire, bajo_el_agua, niebla o humo si hay niebla o humo denso en el campo, lluvia o nieve si llueve o nieva, o tormenta_de_arena, solo en Suna y su desierto) son la escena: el motor aplica los bonos que dependen de ella (Hiru y Yoru de los Shoku, Hoshigaki bajo el agua, el Control de Nieve de Yukigakure con lluvia o nieve). De noche se ve peor (Reducción de Visión 5) y en niebla o humo denso, mucho peor (10), salvo con un dōjutsu activo que vea a través. Si la escena cambia, pásala en cambiar_escena. emboscada: solo si un bando espera oculto a que llegue el otro («rivales» si emboscan al PJ, «pj» si es él quien embosca): no se tira iniciativa; quien llega tira Sigilo contra el oculto y, si lo descubre, empieza su bando; si no, empiezan los ocultos y su primer golpe es inadvertido (Ivan, 19-12-2026). Justo después, el escenario (escenario).',
+        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza; un 20 es crítico y da a quien lo saca una acción más en el primer turno. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc. momento (dia, noche, amanecer, anochecer, o sin_cielo si no se ve el cielo, como bajo tierra) y medio (al_aire, bajo_el_agua, niebla o humo si hay niebla o humo denso en el campo, lluvia o nieve si llueve o nieva, o tormenta_de_arena, solo en Suna y su desierto) son la escena: el motor aplica los bonos que dependen de ella (Hiru y Yoru de los Shoku, Hoshigaki bajo el agua, el Control de Nieve de Yukigakure con lluvia o nieve). De noche se ve peor (Reducción de Visión 5) y en niebla o humo denso, mucho peor (10), salvo con un dōjutsu activo que vea a través. Si la escena cambia, pásala en cambiar_escena. emboscada: solo si un bando espera oculto a que llegue el otro («rivales» si emboscan al PJ, «pj» si es él quien embosca): no se tira iniciativa; quien llega tira Sigilo contra el oculto y, si lo descubre, empieza su bando; si no, empiezan los ocultos y su primer golpe es inadvertido (Ivan, 19-12-2026). clones: quién ya tenía fuera clones que sacó antes del combate con su técnica y siguen en pie (nombres; [] o nada si nadie). Justo después, el escenario (escenario), con ellos.',
       input_schema: esquema({
         rivales: {
           type: 'array',
@@ -396,7 +408,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         momento: { type: 'string', enum: MOMENTOS },
         medio: { type: 'string', enum: MEDIOS },
         emboscada: { type: 'string', enum: ['pj', 'rivales'] },
-      }),
+        clones: { type: 'array', items: { type: 'string' } },
+      }, ['rivales', 'momento', 'medio']),
       strict: true,
     },
     async ejecutar(e) {
@@ -511,6 +524,21 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
         if (g && /senjutsu|sennin|senp[oō]/i.test(JSON.stringify(g.ficha))) p.senjutsu = { puntos: 0, modo: null, reserva: 0 };
       }
+      // Clones que ya estaban fuera (Ivan, 24-12-2026): entran como luchadores, sin volver a pagarlos.
+      const fuera = (ctx.estado.mision.estado.clonesFuera ?? {}) as Record<string, TecnicaLanzada>;
+      const pedidos = (e as { clones?: unknown }).clones;
+      const conClones: string[] = [];
+      for (const n of Array.isArray(pedidos) ? pedidos : []) {
+        const p = String(n).trim().toLowerCase() === 'pj' ? pj : c.participantes.find((x) => x.nombre.toLowerCase() === String(n).trim().toLowerCase());
+        const t = p && Object.entries(fuera).find(([k]) => k.toLowerCase() === p.nombre.toLowerCase())?.[1];
+        if (!p || !t) throw new ErrorHerramienta(`«${String(n)}» no ha sacado clones en esta misión antes del combate: quítalo de «clones».`);
+        crearClones(c, p, structuredClone(t));
+        conClones.push(...clonesDe(c, p).map((x) => x.nombre));
+      }
+      if (ctx.estado.mision.estado.clonesFuera) {
+        const { clonesFuera: _, ...resto } = ctx.estado.mision.estado;
+        ctx.estado.mision.estado = resto;
+      }
       // Bonos de escena (Ivan, 18-12-2026).
       const avisosEscena = cambiarEscena(c, escenaDe(e) ?? {});
       // Decisión de Ivan (13-12-2026): quién empieza se tira con la Velocidad.
@@ -539,6 +567,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         [emb ? 'emboscada' : 'iniciativa']: tirada,
         empieza: ini.empieza,
         escena: avisosEscena,
+        ...(conClones.length ? { clones: `Entran también ${conClones.join(', ')}: colócalos en escenario.` } : {}),
         // Las herramientas de combate llegan en la siguiente ronda de este mismo turno (chat.ts, fases).
         aviso: ini.empiezaPJ
           ? 'Combate empezado y empieza el PJ. Pon ahora el escenario con escenario (posiciones y terreno; las trampas preparadas, con trampa); en cuanto esté, el motor cierra tu respuesta con la tirada y «Empiezas tú». No lances ni resuelvas nada más.'
@@ -551,7 +580,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta el ataque pendiente del atacante (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces; Hachi Hebi, «INSE201E:3» manda 3 serpientes a este objetivo; Yamata, «INSE203E:embestida» o «:mordisco»). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»; una serpiente de Hachi Hebi, «serpiente de X»; un murciélago de Yogyuu, «murciélago de X»; lo que retiene a un apresado que se puede romper desde fuera, «presa de X»; un muro de jutsu en pie, su nombre en el escenario o «muro de X»; si está en medio, el motor ya lo hace chocar contra él): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; con el Sharingan activo el motor no deja (distingue los clones). Lo demás, en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver (un proyectil que cubre un sitio vacío no se resuelve hasta que alguien pase por ahí), y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes; si esquiva un NPC, hacia: el punto «x, y» al que se aparta, de 1 metro a Velocidad/2, según lo que él ve; si por ahí pasa otro ataque, tendrá que reaccionar también a ese), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; un muro que queda en el mapa no choca, tapa: si se ha levantado, defensa «ninguna» y el motor le hace el daño al muro; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
+        'Enfrenta el ataque pendiente del atacante (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces; Hachi Hebi, «INSE201E:3» manda 3 serpientes a este objetivo; Yamata, «INSE203E:embestida» o «:mordisco»). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»; una serpiente de Hachi Hebi, «serpiente de X»; un murciélago de Yogyuu, «murciélago de X»; lo que retiene a un apresado que se puede romper desde fuera, «presa de X»; un muro de jutsu en pie, su nombre en el escenario o «muro de X»; si está en medio, el motor ya lo hace chocar contra él): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; si el objetivo tiene clones, el motor sortea a cuál va quien no distingue al verdadero y rechaza cualquier otro, y con el Sharingan activo no deja atacar a una ilusión. Lo demás, en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver (un proyectil que cubre un sitio vacío no se resuelve hasta que alguien pase por ahí), y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes; si esquiva un NPC, hacia: el punto «x, y» al que se aparta, de 1 metro a Velocidad/2, según lo que él ve; si por ahí pasa otro ataque, tendrá que reaccionar también a ese), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado su técnica de choque; un muro que queda en el mapa no choca, tapa: si se ha levantado, defensa «ninguna» y el motor le hace el daño al muro; la diferencia sigue y cuenta la ventaja elemental) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
       input_schema: esquema(
         {
           atacante: { type: 'string' },
@@ -698,6 +727,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const m = gastarAccion(o);
         if (m) throw new ErrorHerramienta(m);
       }
+      const otro = liberandose ? null : motivoBlanco(c, a, o.nombre, pendienteDe(c, a));
+      if (otro) throw new ErrorHerramienta(otro);
       const atr = (v: unknown) => (v === 'FUE' || v === 'DES' || v === 'CCK' || v === 'INT' ? v : undefined);
       // Rango (Kagemane y demás; Ivan, 19-12-2026): al lanzar el control, el escenario decide si llega.
       if (!liberandose && a.ultima) {
@@ -725,7 +756,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if (r.gana === 'atacante') {
         o.atrapado += 1;
         // Petrificación, control mental, posesión, amnesia y dolor compartido (Ivan, 22-12-2026).
-        if (!liberandose) ajeno = caerBajoControl(a, o, lanzada, d.tipo as TipoResistencia);
+        if (!liberandose) ajeno = [caerBajoControl(a, o, lanzada, d.tipo as TipoResistencia), romperSiNoPuede(o)].filter(Boolean).join(' ') || null;
       } else if (liberandose) {
         ajeno = soltarDe(a, o);
         liberar(o);
@@ -816,6 +847,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador'), c.turno, participante(c, d.personaje, 'personaje')) : 0;
       // Reducción de Visión del buscador: resta a su tirada para descubrir; al ocultarse él, no cuenta (Ivan, 16-12-2026).
       const vision = c ? reduccionVision(participante(c, d.buscador, 'buscador')) : 0;
+      // Gakki y Kumoryū Uragiri: lo que suma a descubrir (Ivan, 24-12-2026).
+      const ventaja = c ? ventajaAlDescubrir(participante(c, d.buscador, 'buscador'), d.moverse !== true) : { valor: 0, notas: [] };
       // De frente o por la espalda, con la técnica que hace oculto (Ivan, 20-12-2026).
       const porPosicion = c ? sigiloPorPosicion(c, participante(c, d.personaje, 'personaje'), participante(c, d.buscador, 'buscador')) : { valor: 0, notas: [] };
       // Dentro del humo de una bomba, más Sigilo al ocultarse (objetos.md; Ivan, 22-12-2026).
@@ -829,7 +862,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         porPosicion.valor += deHumo;
         porPosicion.notas.push(`+${deHumo} por el humo`);
       }
-      const r = tiradaSigilo(oculto.valor + porPosicion.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision));
+      const r = tiradaSigilo(oculto.valor + porPosicion.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision) + ventaja.valor);
       // Byakugan: si falla, gasta sus puntos de visión en búsquedas adicionales (una por punto y turno).
       const extra = c && !r.detectada ? busquedaExtra(participante(c, d.buscador, 'buscador'), c.turno, r.oculto, r.sigiloBusca) : null;
       if (extra?.detectada) r.detectada = true;
@@ -845,7 +878,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       return {
         ...(c && !r.detectada ? { sorpresa: `Si ${oculto.nombre} golpea a ${busca.nombre} este turno, ${busca.nombre} tiene ${r.oculto - r.busca} menos de potencial de Esquiva contra ese golpe.` } : {}),
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo}${porPosicion.notas.length ? ` (${porPosicion.notas.join('; ')})` : ''}${r.criticoOculto ? ' + 5 (¡crítico!)' : ''} = ${r.oculto}`,
-        buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión)` : ''}${r.criticoBusca ? ' + 5 (¡crítico!)' : ''} = ${r.busca}`,
+        buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión${ventaja.valor ? `, ${ventaja.notas.join(', ')}` : ''})` : ventaja.valor ? ` (${ventaja.notas.join(', ')})` : ''}${r.criticoBusca ? ' + 5 (¡crítico!)' : ''} = ${r.busca}`,
         ...(extra?.dados.length ? { byakugan: `${busca.nombre} gasta ${extra.dados.length} punto${extra.dados.length > 1 ? 's' : ''} de visión en buscar otra vez: ${extra.dados.map((x) => totalSigilo(x, r.sigiloBusca)).join(', ')}${extra.detectada ? ' (le encuentra)' : ''}.` } : {}),
         ...(bruma ? { bruma } : {}),
         resultado: r.detectada ? 'Detectada' : 'Indetectable',
@@ -908,6 +941,35 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       await guardarCombate(ctx, c);
       return { participante: p.nombre, ...r, ...(sumadas.length ? { tecnicasSumadas: sumadas } : {}) };
+    },
+  };
+
+  const concentra: Herramienta = {
+    definicion: {
+      name: 'concentrarse',
+      description:
+        'Un participante entra en estado Concentrado (normas 14), o manda a sus clones a concentrarse por él. segundos (1 a 3): cada uno gasta 1 acción; el primero recupera su regeneración normal de Chakra y los demás, 2 × Tenketsu si nada le rompe la concentración. Mientras tanto no usa técnicas ni se mueve, esquiva o bloquea: lo que le ataquen se resuelve con «ninguna». clones: cuántos de sus clones sólidos se concentran, cada uno con su acción: al acabar el turno le dan a su dueño 2 × su Tenketsu si siguen en pie, y el dueño puede seguir luchando (para uno concreto, su nombre en participante y segundos 1). Cualquiera puede hacerlo, también los NPC. Para el PJ, solo si el jugador lo dice. El motor avisa cuando algo rompe la concentración.',
+      input_schema: esquema({ participante: { type: 'string' }, segundos: { type: 'integer' }, clones: { type: 'integer' } }, ['participante']),
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.participante, 'participante');
+      const segundos = Number(d.segundos ?? 0);
+      const clones = Number(d.clones ?? 0);
+      if (!segundos && !clones) throw new ErrorHerramienta('Di «segundos» (1 a 3), «clones» o las dos cosas.');
+      const cierre = await antesDeDeclarar(ctx, c, p, false, 'CONCENTRARSE');
+      const hecho: string[] = [];
+      for (const r of [clones ? concentrarClones(c, p, clones) : null, segundos ? concentrarse(p, segundos) : null]) {
+        if (!r) continue;
+        if ('motivo' in r) {
+          if (hecho.length) await guardarCombate(ctx, c);
+          throw new ErrorHerramienta([...hecho, r.motivo].join(' '));
+        }
+        hecho.push(r.resumen);
+      }
+      await guardarCombate(ctx, c);
+      return { ...(cierre ? { turnoCerrado: cierre } : {}), participante: p.nombre, resultado: hecho.join(' ') };
     },
   };
 
@@ -1543,7 +1605,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, escena, escenario, moverse, trampa, herramienta, terminar, senjutsu, situacion, invocacion];
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, concentra, tamano, entablar, escena, escenario, moverse, trampa, herramienta, terminar, senjutsu, situacion, invocacion];
 }
 
 /** Normas 10.1: el PJ tiene Senjutsu si aprendió su árbol («Senjutsu (Gama)»). */

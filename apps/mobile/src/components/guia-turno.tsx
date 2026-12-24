@@ -1,4 +1,4 @@
-import { SHUNPO, desnivel, loQueNoLlega, partesDeArma } from '@shinobi/motor';
+import { SHUNPO, accionesDeLanza, desnivel, loQueNoLlega, partesDeArma } from '@shinobi/motor';
 import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -356,7 +356,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const parecidas = (ids: string[], de: Ataque | number) =>
     (opciones.data?.tecnicas ?? [])
       .filter((t) => ids.includes(t.id))
-      .map((t) => <Opcion key={t.id} titulo={t.nombre} detalle={`${t.arbol} · ${t.chakra} de Chakra`} motivo={t.motivo} elegida={false} onPress={() => ponerTecnica(de, { id: t.id, nombre: t.nombre, apunta: t.apunta })} />);
+      .map((t) => <Opcion key={t.id} titulo={t.nombre} detalle={/^CONCENTRARSE/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra`} motivo={t.motivo} elegida={false} onPress={() => ponerTecnica(de, { id: t.id, nombre: t.nombre, apunta: t.apunta })} />);
   const buscar = (onElegir: (t: LanzaPlan) => void) => <ElegirTecnica clave={clave} onCancelar={() => setEligiendo(false)} onElegir={onElegir} />;
 
   if (!ahora)
@@ -573,10 +573,10 @@ function faltaEsquiva(ataque: Ataque, desde: Punto, hacia?: Punto): string | nul
 }
 
 /** Acciones que cuesta: la suya y las de atar lo que lleva. */
-const gastaDe = (t?: LanzaPlan) => 1 + (t?.atar ?? 0);
+const gastaDe = (t?: LanzaPlan) => (t ? accionesDeLanza(t) : 1);
 
 const describir = (t: LanzaPlan) =>
-  `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.mejoras?.length ? ` + ${t.mejoras.map((m) => m.nombre).join(' + ')}` : ''}${t.cantidad ? ` × ${t.cantidad}` : ''}${t.objetos?.length ? ` con ${[...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${k} ${n}` : n; }).join(', ')}` : ''}${t.sello === 'clavado' ? ', para que quede clavado' : ''}${t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
+  `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.clon ? `, con ${t.clon}` : ''}${t.mejoras?.length ? ` + ${t.mejoras.map((m) => m.nombre).join(' + ')}` : ''}${t.cantidad ? ` × ${t.cantidad}` : ''}${t.objetos?.length ? ` con ${[...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${k} ${n}` : n; }).join(', ')}` : ''}${t.sello === 'clavado' ? ', para que quede clavado' : ''}${t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
 
 /** Un ataque contra ti y cómo reaccionas: una sola defensa por ataque. */
 function Reaccionar({ ataque, defensa, quedan, elegida, onElegir }: { ataque: Ataque; defensa: PanelCombate['defensa']; quedan: { quedan: number; quedanMover: number; acciones: number; lanzas: number }; elegida?: Reaccion; onElegir: (d: Defensa) => void }) {

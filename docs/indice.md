@@ -340,6 +340,10 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 22 de diciembre (ceniza de los Sarutobi):** Haisekishō por el motor: nube de humo delante, sin daño al lanzarla; explota con un Katon, una explosión o el chasquido; Fūjin No Jutsu y Honō No Renkei, como variantes (normas 13.11).
 
+**Decisión del 24 de diciembre (los clones despistan, 14):** quien ataca a alguien con clones, sólidos o ilusorios, tira cada turno 1d20 + Sigilo contra el Sigilo del original; cada tirada ganada delata a un clon y, mientras, ataca al azar. Si solo se ve a un clon sin delatar, pasa por el original, dentro y fuera del combate. Al desaparecer, un Kage Bunshin deja 1 m de niebla densa un turno. El Sharingan siempre los distingue; el Byakugan no; el Sumi Bunshin, con Control de Chakra para quien detecte su chakra.
+
+**Decisión del 24 de diciembre (Aturdido, Concentrado, clones y Presencia, 14):** Aturdido, 1 acción y 1 de movimiento; Concentrado, sin técnicas ni moverse y recuperando Chakra por segundo; cada clon sólido es un luchador más (20 % de Vida y Chakra, atributos −5, cuerpo −3, su acción y su movimiento) y, concentrado, gana Chakra para su dueño; si su técnica dice otra cosa, manda la técnica. La Presencia pasa a ser Visión o tirada para descubrir.
+
 **Decisión del 24 de diciembre (agujeros, grietas, cráteres y caídas, 13.11 y 14):** el suelo puede bajar y caer hace 1 de Daño por metro, con un turno para librarse. Vuelven las técnicas que protegen de caídas y hay lugares nuevos en Iwa y Kumo.
 
 **Decisión del 23 de diciembre (ilusiones y Confusión, 14):** al perder la comparativa se sufren los efectos de la ilusión; Pánico y Decaimiento impiden atacar; el motor pone la Confusión de todas las técnicas que la causan. Onitsuki llega a 30 metros, Senritsu: Menor a 20 y Fuka Kanjou a 10.

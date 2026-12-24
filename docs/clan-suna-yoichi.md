@@ -13,13 +13,13 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 ### Rama 1
 
 - **Amanoyumi: Bakuha** (Ninjutsu · Nivel 1 · 30 de Chakra · YOIC001R)
-  - Técnica de la categoría «Arco Divino». La flecha tiene más cuerpo de lo habitual y genera una explosión de chakra de 10 metros de radio alrededor de su punto de impacto, o al llegar al límite de su alcance (lo primero que ocurra), incrementando el daño habitual de la flecha. La explosión aturde a los afectados con una reducción de Presencia y, a menos de 5 metros, también sordera durante 1 turno. Con mayor dominio, la flecha se clava en un punto y se convierte en una mina, que detona cuando cualquier movimiento se acerque a menos de 1 metro, con los mismos efectos.
+  - Técnica de la categoría «Arco Divino». La flecha tiene más cuerpo de lo habitual y genera una explosión de chakra de 10 metros de radio alrededor de su punto de impacto, o al llegar al límite de su alcance (lo primero que ocurra), incrementando el daño habitual de la flecha. La explosión aturde a los afectados con [MCCKx1] de Reducción de Visión hasta el final del turno siguiente y, a menos de 5 metros, también sordera durante 1 turno. Con mayor dominio, la flecha se clava en un punto y se convierte en una mina, que detona cuando cualquier movimiento se acerque a menos de 1 metro, con los mismos efectos.
   - **Efecto:** [CCK/2] de Daño - [MCCKx5] de Radio
 
 **Especialidades**
 
 - **Amanoyumi: Ao** (Especialidad · Nivel 1 · 20 de Chakra · YOIC101E)
-  - Técnica de la categoría «Arco Divino». La flecha, al impactar o llegar al límite de su alcance (lo primero), genera una explosión de sonido de 4 metros de radio. Si el afectado está a menos de 2 metros, reduce su Presencia durante 2 turnos, queda sordo y reduce en 5 metros el alcance de sus técnicas de 15 metros o más. Si está de 2 a 4 metros, la reducción de Presencia es menor y el efecto dura 1 turno menos.
+  - Técnica de la categoría «Arco Divino». La flecha, al impactar o llegar al límite de su alcance (lo primero), genera una explosión de sonido de 4 metros de radio. Si el afectado está a menos de 2 metros, sufre [MCCKx2] de Reducción de Visión durante 2 turnos, queda sordo y reduce en 5 metros el alcance de sus técnicas de 15 metros o más. Si está de 2 a 4 metros, la Reducción de Visión es de [MCCKx1] y el efecto dura 1 turno menos.
   - **Efecto:** [MCCKx1] de Radio
 - **Amanoyumi: Midori** (Especialidad · Nivel 4 · 50 de Chakra · YOIC102E)
   - Técnica de la categoría «Arco Divino». Es una flecha verde cuyo chakra busca destruir otras formaciones de chakra al impactar, e incrementa su daño frente a choques y, sobre todo, contra barreras y armaduras.

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { formaDe } from "./alcances.js";
 import { empezarCombate, finDeTurno, mover, moverPJ, registrarTecnica, resolverAtaque, type Combate, type TecnicaLanzada } from "./combate.js";
+import { clonesDe } from "./combate.js";
 import { formaDeSuelta, leerTecnicaSuelta, usoTecnicaSuelta } from "./sueltas.js";
 import { anotarDeclaracion, cerrarTurno, panelCombate } from "./turnos.js";
 
@@ -46,9 +47,10 @@ describe("Doton: Kage Bunshin a nivel 4: el clon daña al deshacerse", () => {
       lanzar("E1", lanzada("KONDOT", 4));
       lanzar("Yo", golpe("X", naturaleza));
       const vida = de("Yo").vida;
+      clonesDe(c, de("E1"))[0]!.vida = 1;
       da(c, "Yo", "clon de E1");
       expect(vida - de("Yo").vida).toBe(daño);
-      expect(de("E1").clones).toBeUndefined();
+      expect(clonesDe(c, de("E1"))).toHaveLength(3); // «hasta 3 clones»; el deshecho se rehace
     }
   });
 });

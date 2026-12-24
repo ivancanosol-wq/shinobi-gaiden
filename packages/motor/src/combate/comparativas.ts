@@ -1,4 +1,6 @@
 /** Combate: comparativas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { clonesDe, motivoClonNoRegenera, SOLIDOS } from "./clones.js";
+import { olvidarClones } from "./despiste.js";
 import { motivoReflejoNPC, reflejarNPC } from "./clanes-npc.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -10,6 +12,7 @@ import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocac
 import { enfrentarAtaque, estaInconsciente, quitarEfecto, type ResultadoAtaque } from "./ataque.js";
 import { type Combate, type Participante, type TecnicaLanzada } from "./base.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
+import { motivoConcentrado, motivoSinConcentracion } from "./concentrado.js";
 import { NOMBRE_ATR, abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, ganaComparativa, inmovilizacion, moverAumento, normal, valorDe } from "./preparar.js";
 import { presaDe } from "./agarres.js";
 import { presaDeGatos } from "./cascabeles.js";
@@ -144,13 +147,19 @@ export function resistir(
 export function pasaInadvertido(c: Combate, oculto: string, buscador: string, moverse: boolean): boolean {
   const o = buscarParticipante(c, oculto);
   const b = buscarParticipante(c, buscador);
-  if (!o || !b || delBandoPJ(c, o) || !delBandoPJ(c, b)) return false;
+  if (!o || !b) return false;
+  if (moverse || !o.ultima) o.ocultoDe = { ...o.ocultoDe, [b.nombre]: c.turno };
+  if (delBandoPJ(c, o) || !delBandoPJ(c, b)) return false;
   const t = o.ultima;
   if (moverse || !t) o.inadvertido = { ...o.inadvertido, posicion: true };
   else {
     o.inadvertido = { ...o.inadvertido, tecnicas: [...(o.inadvertido?.tecnicas ?? []), t.id] };
     const p = (c.pendientes ?? []).find((x) => x.tecnica === t || (x.atacante === o.nombre && x.tecnica.id === t.id && !x.resueltoContra.length));
     if (p) p.oculto = true;
+    // Ha sacado clones sin que se vea: tampoco se los ve a ellos este turno, ni se han delatado (despiste.ts).
+    const nuevos = SOLIDOS[t.id] ? clonesDe(c, o, t.id) : [];
+    for (const x of nuevos) x.inadvertido = { posicion: true };
+    if (nuevos.length) olvidarClones(c, o, nuevos.map((x) => x.nombre));
   }
   return true;
 }
@@ -329,6 +338,8 @@ export interface ResultadoRegenerar {
  */
 export function regenerarChakra(p: Participante, opciones: { extra?: number; doble?: boolean } = {}): ResultadoRegenerar {
   if (estaInconsciente(p)) throw new RangeError(`${p.nombre} está inconsciente y no puede regenerar Chakra (normas 13.2).`);
+  const sin = motivoClonNoRegenera(p) ?? motivoSinConcentracion(p) ?? motivoConcentrado(p);
+  if (sin) throw new RangeError(sin);
   if (p.regenerado) throw new RangeError(`${p.nombre} ya ha regenerado Chakra este turno (normas 14: una vez por turno).`);
   const base = 4 * p.cuerpoActual.tenketsu * (opciones.doble ? 2 : 1);
   const deMantenidas = p.mantenidas.reduce((s, m) => s + chakraRegenerado(m.efectos ?? []).alRegenerar, 0);

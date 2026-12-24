@@ -2,7 +2,7 @@
  * Combate: técnicas de clanes de NPC que quedaban sueltas (Ivan, 23-12-2026: «sigamos por ahí»),
  * con los patrones que ya existen:
  * - Funshashiki Kasoku Kōgeki (TENB102E): «si impacta en la cabeza, aturde 3 segundos». Acierta en la
- *   cabeza con un crítico, como el veneno de Enjō en los ojos, y son 3 segundos de movimiento (aldea.ts).
+ *   cabeza con un crítico, como el veneno de Enjō en los ojos, y 3 segundos son un turno Aturdido (aturdido.ts).
  * - Ai Samui (NAGA003R): la extremidad queda incapacitada 1 turno y la zona, frágil: +20 % de daño.
  * - Hebi No Okurimono (NAGA101B): ventaja al liberarse (comparativas.ts). Nan No Kaizō alarga los golpes (materiales.ts).
  * - Chakura No Saisei (SHII201E): sus aliados recuperan Chakra al cerrar 3 turnos.
@@ -18,7 +18,7 @@
  */
 import { sacudirMuros } from "./terreno.js";
 import { esCritico } from "../dados.js";
-import { UNOS_SEGUNDOS } from "./aldea.js";
+import { dejarAturdido } from "./aturdido.js";
 import { aplicarEfecto, type ResultadoAtaque } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { distanciaEntre, type Punto } from "./posiciones.js";
@@ -43,10 +43,7 @@ const RADIO_CORTINA = 5;
 /** Al lanzarlas. */
 export function lanzarSueltasNPC(c: Combate | undefined, p: Participante, t: TecnicaLanzada, aliados?: Participante[]): string[] {
   const variante = normal(t.variante ?? "").trim();
-  if (t.id === TINTA && variante === "sumi bunshin") {
-    p.clones = { tecnica: t.nombre, cantidad: 1 };
-    return [`${p.nombre} tiene un clon de tinta: se ataca con resolver_ataque y objetivo «clon de ${p.nombre}»`];
-  }
+  if (t.id === TINTA && variante === "sumi bunshin") return []; // su clon, en clones.ts
   // Hebi No Okurimono: 5; desde nivel 2, 10; en nivel 4, 15. Lo que se alarga el cuerpo, igual.
   if (t.id === "NAGA101B") {
     const n = Math.max(t.nivel, t.nivelArbol ?? 0);
@@ -134,8 +131,7 @@ function romperHielo(c: Combate, p: Participante, t: TecnicaLanzada): string[] {
 export function aturdir(obj: Participante, t: TecnicaLanzada, r: ResultadoAtaque, perdida: number): string | null {
   const segundos = valorDe(t.efectos, /^de segundos de aturdimiento$/);
   if (!segundos || r.receptor !== obj.nombre || perdida <= 0 || r.dado === undefined || !esCritico(r.dado)) return null;
-  aplicarEfecto(obj, { nombre: UNOS_SEGUNDOS, valor: segundos, nivel: null, turnos: null, origen: t.id, tecnica: t.nombre });
-  return `El golpe le da en la cabeza: ${obj.nombre} queda aturdido ${segundos} segundos, y el turno que viene no puede moverse ni esquivar.`;
+  return `El golpe le da en la cabeza. ${dejarAturdido(obj, Math.ceil(segundos / 3), t)}`;
 }
 
 /** Ai Samui: la zona petrificada recibe más. */

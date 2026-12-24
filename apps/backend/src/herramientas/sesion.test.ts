@@ -1,10 +1,10 @@
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { PartidaCargada } from '../datos.js';
 import type { CambiosFicha, ContextoSesion, DatosSesion, MisionSesion, NpcSesion } from '../datos-sesion.js';
-import { atributosEnCombate, cerrarTurno, type Combate } from '@shinobi/motor';
+import { atributosEnCombate, cerrarTurno, clonesDe, registrarTecnica, type Combate } from '@shinobi/motor';
 
 import { cerrarAlTerminar } from './combate.js';
 import { cambiarVinculo, guardarNotas, herramientasSesion, type RespuestaEnCurso } from './sesion.js';
@@ -354,6 +354,39 @@ describe('herramientas del narrador', () => {
     expect(r.area).toContain('(4, 6)');
     const t = c().pendientes!.at(-1)!.tecnica;
     expect(t.tiro?.hacia ?? t.centro).toMatchObject({ x: 4, y: 6 });
+  });
+
+  it('contra alguien con clones, el motor dice a cuál va y mueve al NPC hacia ese (Ivan, 24-12-2026)', async () => {
+    const { h, estado } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ino', miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
+    await h('escenario').ejecutar({ posiciones: [{ nombre: 'Hinoka', x: 0, y: 0 }, { nombre: 'Ino', x: 0, y: 6 }] });
+    const c = estado.mision!.estado.combate as Combate;
+    const [yo, ino] = [c.participantes.find((p) => p.esPJ)!, c.participantes.find((p) => p.nombre === 'Ino')!];
+    registrarTecnica(yo, { id: 'KONDOT', nombre: 'Doton: Kage Bunshin', naturaleza: 'Ninjutsu', nivel: 1, efectos: [] }, { combate: c });
+    const clon = clonesDe(c, yo)[0]!;
+    clon.pos = { x: 6, y: 3 };
+    ino.despiste = { Hinoka: { turno: c.turno, clones: [], ilusiones: 0, nota: 'Ino no distingue.' } };
+    const azar = vi.spyOn(Math, 'random').mockReturnValue(0.9);
+    const r = (await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'TAIJ001R', mejoras: [], centro: 'Hinoka', mover: { hacia: 'Hinoka', segundos: 1 } })) as Record<string, string>;
+    azar.mockRestore();
+    expect(r.va_contra).toContain(`va contra ${clon.nombre}`);
+    expect(r.area).toBeUndefined();
+    expect(ino.pos!.x).toBeGreaterThan(0);
+    await expect(h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Hinoka', defensa: 'ninguna' })).rejects.toThrow(clon.nombre);
+  });
+
+  it('clones sacados antes del combate: pasan por el original, y entran con «clones» (Ivan, 24-12-2026)', async () => {
+    const { h, estado } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const numeros = { FUE: 20, DES: 20, CCK: 60, INT: 20, salud: 20, velocidad: 20, tenketsu: 20, sigilo: 20 };
+    const r = (await h('tecnica_npc').ejecutar({ npc: 'Ren', id: 'KONDOT', mejoras: [], nivel: 3, numeros })) as { clones: string };
+    expect(r.clones).toContain('lo toma por Ren');
+    const rivales = [{ nombre: 'Ren', miembros: 1, ...numeros }];
+    await expect(h('empezar_combate').ejecutar({ rivales, clones: ['Hinoka'] })).rejects.toThrow(/no ha sacado clones/);
+    expect(await h('empezar_combate').ejecutar({ rivales, clones: ['Ren'] })).toMatchObject({ clones: expect.stringContaining('Ren 2, Ren 3, Ren 4') });
+    expect((estado.mision!.estado.combate as Combate).participantes).toHaveLength(5);
+    expect(estado.mision!.estado.clonesFuera).toBeUndefined();
   });
 
   it('lugar de la biblioteca en escenario y moverse a la vez que la técnica (Ivan, 20-12-2026)', async () => {
@@ -898,6 +931,25 @@ describe('herramientas del narrador', () => {
     expect(c.pendientes?.map((p) => [p.tecnica.id, p.tecnica.golpes ?? 1])).toEqual([['INSE202E', 1], ['INSE303E', 3]]);
   });
 
+  it('un clon sólido del PJ lanza con tecnica_npc lo que sabe el PJ, con su acción y su Chakra (Ivan, 24-12-2026)', async () => {
+    const { h, estado } = preparar({ arboles: [{ arbol: 'Katon', documento: 'elemento-katon', ramas: [{ rama: 1, nivel: 1, mejoras: [] }] }] });
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 10, DES: 10, CCK: 10, INT: 10, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 }] });
+    const c = estado.mision!.estado.combate as Combate;
+    const pj = c.participantes.find((p) => p.esPJ)!;
+    pj.chakra = pj.chakraMax = 1000;
+    registrarTecnica(pj, { id: 'KONDOT', nombre: 'Doton: Kage Bunshin', naturaleza: 'Yin', nivel: 1, efectos: [] }, { combate: c });
+    const npc = `Clon de ${pj.nombre}`;
+    const clon = c.participantes.find((p) => p.nombre === npc)!;
+    const antes = [pj.chakra, pj.acciones];
+    await expect(h('tecnica_npc').ejecutar({ npc, id: 'RAIT001R', mejoras: [] })).rejects.toThrow();
+    await h('tecnica_npc').ejecutar({ npc, id: 'KATO001R', mejoras: [], centro: 'Ren' });
+    expect(clon.chakra).toBeLessThan(200);
+    expect([pj.chakra, pj.acciones]).toEqual(antes);
+    expect(c.pendientes!.at(-1)).toMatchObject({ atacante: npc });
+    expect(clon.acciones).toBe(1);
+  });
+
   it('serpientes y babosas: a quién van las cabezas, clones, baba e ilusión (Ivan, 22-12-2026)', async () => {
     const { h, estado } = preparar();
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
@@ -913,8 +965,11 @@ describe('herramientas del narrador', () => {
     // Iryo Kage Bushin: 70 por clon, hasta 2.
     await expect(usa('Tsuna', 'INBA102E', { cantidad: 3 })).rejects.toThrow(/Como mucho 2/);
     expect(await usa('Tsuna', 'INBA102E', { cantidad: 2 })).toMatchObject({ coste: 140 });
-    expect(await pega('Tsuna', 'INBA102E')).toMatchObject({ daño: 80 });
-    expect(c.participantes.find((p) => p.nombre === 'Tsuna')!.clones?.cantidad).toBe(1);
+    const clones = () => c.participantes.filter((p) => p.invocador === 'Tsuna').map((p) => p.nombre);
+    expect(clones()).toEqual(['Tsuna 2', 'Tsuna 3']);
+    await h('invocacion').ejecutar({ accion: 'atacar', nombre: 'Tsuna 2' });
+    expect(await h('resolver_ataque').ejecutar({ atacante: 'Tsuna 2', objetivo: pj.nombre, defensa: 'ninguna' })).toMatchObject({ daño: 80 });
+    expect(clones()).toEqual(['Tsuna 3']);
     // Mugon No Namekuji: la ilusión se resuelve con resistir_control.
     expect(await usa('Suji', 'INBA301E')).toMatchObject({ coste: 55 });
     const r = (await h('resistir_control').ejecutar({ atacante: 'Suji', objetivo: pj.nombre, tipo: 'ilusion' })) as Record<string, unknown>;

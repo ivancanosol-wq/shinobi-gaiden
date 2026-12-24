@@ -53,6 +53,23 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     c.participantes[0]!.atadas = ['Kunai con Sello explosivo'];
     expect(lanzarDelPlan(await opcionesDeTurno(conSello, c, rutaDocs), lanza)).not.toHaveProperty('atar');
   });
+  it('concentrarse sale en la lista con sus segundos, y con clones sólidos, lo que pueden hacer ellos (Ivan, 24-12-2026)', async () => {
+    const c = combate();
+    const yo = c.participantes[0]!;
+    const o = await opcionesDeTurno(ficha, c, rutaDocs);
+    expect(o.tecnicas.find((t) => t.id === 'CONCENTRARSE')).toMatchObject({ nombre: 'Concentrarse (+40 de Chakra; +20 cada segundo más)', unidad: { maximo: 3 } });
+    expect(o.tecnicas.some((t) => t.clones || t.id === 'CONCENTRARSE:CLON')).toBe(false);
+    expect(lanzarDelPlan(o, { id: 'KATO001R', clon: 'Clon de Kenta' })).toHaveProperty('motivo');
+    registrarTecnica(yo, { id: 'KONDOT', nombre: 'Doton: Kage Bunshin', naturaleza: 'Yin', nivel: 3, efectos: [] }, { combate: c });
+    const con = await opcionesDeTurno(ficha, c, rutaDocs);
+    expect(con.tecnicas.find((t) => t.id === 'CONCENTRARSE:CLON')).toMatchObject({ unidad: { maximo: 3 } });
+    expect(lanzarDelPlan(con, { id: 'KATO001R', clon: 'Clon de Kenta', hacia: { x: 0, y: 5 } })).toMatchObject({ clon: 'Clon de Kenta' });
+    // Ya ha actuado: quedan los otros dos.
+    c.participantes.find((p) => p.nombre === 'Clon de Kenta')!.acciones = 1;
+    expect((await opcionesDeTurno(ficha, c, rutaDocs)).tecnicas.find((t) => t.id === 'KATO001R')!.clones).toEqual(['Clon 2 de Kenta', 'Clon 3 de Kenta']);
+    yo.aturdido = true;
+    expect((await opcionesDeTurno(ficha, c, rutaDocs)).tecnicas.find((t) => t.id === 'CONCENTRARSE')!.motivo).toMatch(/aturdido/);
+  });
   it('en cooldown lo dice; y no deja lo que no tiene', async () => {
     const c = combate();
     registrarTecnica(c.participantes[0]!, { id: 'KATO001R', nombre: 'x', naturaleza: 'Katon', nivel: 1, efectos: [{ valor: 10, tipo: 'de Daño' }] }, { combate: c });

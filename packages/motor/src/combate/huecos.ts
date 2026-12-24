@@ -27,6 +27,7 @@
  * Arrastre vale con alguien que cae a 2 m o menos, y el Sigilo de Pisada silenciosa dura hasta acabar el turno siguiente.
  * Quien ya está cayendo no sube más con otra de las que lanzan. La lava de un jutsu dura 3 turnos en el pozo y, al endurecerse, lo tapa.
  */
+import { romperSiNoPuede } from "./concentrado.js";
 import { estaInconsciente, perderVida } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { pegadas } from "./electricidad.js";
@@ -63,7 +64,8 @@ export function empezarACaer(c: Combate, p: Participante, caida: { desde: number
   p.pos = { x: redondo((pared ?? suelo).x), y: redondo((pared ?? suelo).y), z: redondo(caida.desde - baja) };
   p.enCaida ??= { acciones: (p.acciones ?? 0) + 1 };
   p.cayendo = { ...(de ? { de } : {}), metros: redondo(baja), suelo, ...(pared ? { pared: true as const } : {}) };
-  return `cae${de ? ` por ${de}` : ""}: ${enMetros(total)} m hasta ${(suelo.z ?? 0) < 0 ? "el fondo" : "el suelo"}. Pasa un turno cayendo, con 1 acción y nada de movimiento, para usar una técnica que lo libre${pared && total - baja > METROS_POR_TURNO ? "; en el siguiente, agarrarse a la pared gasta 1 de movimiento" : ""}`;
+  const pierde = romperSiNoPuede(p);
+  return `cae${de ? ` por ${de}` : ""}: ${enMetros(total)} m hasta ${(suelo.z ?? 0) < 0 ? "el fondo" : "el suelo"}. Pasa un turno cayendo, con 1 acción y nada de movimiento, para usar una técnica que lo libre${pared && total - baja > METROS_POR_TURNO ? "; en el siguiente, agarrarse a la pared gasta 1 de movimiento" : ""}${pierde ? `. ${pierde.slice(0, -1)}` : ""}`;
 }
 
 /** Se agarra a la pared gastando 1 de movimiento, si no ha llegado ya abajo. Sin pared no hay a qué agarrarse. */

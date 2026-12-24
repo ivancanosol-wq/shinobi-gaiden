@@ -1,6 +1,7 @@
 import type { Aspecto } from "./combate/terreno.js";
 import type { Hueco } from "./combate/base.js";
 import { METROS_POR_TURNO, textoCayendo } from "./combate/huecos.js";
+import { cegadora, soltarCuervos } from "./combate/aturdido.js";
 import { estadosDe, estadosVisibles, type Estado, type EstadoVisible } from "./combate/estados.js";
 import { hayTormenta } from "./combate/arena.js";
 import { prisionesDe, unidadesLibres } from "./combate/satetsu.js";
@@ -37,6 +38,7 @@ import {
   metrosPorSegundo,
   motivoHuracan,
   motivoNoSeMueve,
+  trasConcentrarse,
   puedeLiberarse,
   centroDelArea,
   dibujoDe,
@@ -52,9 +54,7 @@ import {
   llamaradasDelTurno,
   dispararCargas,
   serpientesDelTurno,
-  clonesDelTurno,
   murcielagosDelTurno,
-  CLON_CORROSIVO,
   esOfensivaDeBabosa,
   nombreDeBaba,
   enVuelo,
@@ -70,6 +70,12 @@ import {
   fuegoSinDar,
   aguaElectrica,
   ataquesContraPJ,
+  clonDescubierto,
+  enganaAlPJ,
+  nombreALaVista,
+  igualesALaVista,
+  textoALaVista,
+  textoBlanco,
   esquivaEnElSitio,
   movimientosMaximos,
   esControl,
@@ -104,7 +110,7 @@ import {
 /** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
 export function esOfensiva(t: TecnicaLanzada): boolean {
   if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI].includes(t.id) || confundeAlGolpear(t)) return false;
-  return dañoDe(t) > 0 || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
+  return dañoDe(t) > 0 || cegadora(t) || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 
 /**
@@ -122,9 +128,10 @@ export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reacc
     return;
   }
   if (!ofensiva) return;
+  soltarCuervos(c, p);
   apuntarAlDeclarar(c, p, t);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
-  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), ...(t.id === CLON_CORROSIVO && controlaJugador(c, p) ? { opcional: true as const } : {}), ...(t.ola ? { alcanza: [] } : {}), resueltoContra: [] }];
+  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), ...(t.ola ? { alcanza: [] } : {}), resueltoContra: [] }];
   declararDragones(c, p, opciones.respuesta);
 }
 
@@ -147,7 +154,7 @@ export function faltaPorResolver(c: Combate, respuesta?: string): string | null 
     return controlaJugador(c, a) || !respuesta || p.respuesta !== respuesta;
   });
   if (!faltan.length) return null;
-  const lista = faltan.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}${faltanEnCamino(c, p).length ? ` contra ${faltanEnCamino(c, p).join(" y ")}` : ""}`).join(", ");
+  const lista = faltan.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}${textoBlanco(p)}${faltanEnCamino(c, p).length ? ` contra ${faltanEnCamino(c, p).join(" y ")}` : ""}`).join(", ");
   return `Antes de cerrar el turno falta resolver ${lista}: enfréntalo con la reacción de su objetivo (resolver_ataque o resistir_control; «fuera_de_alcance» si ya no le alcanza).`;
 }
 
@@ -189,8 +196,6 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   avisos.push(...serpientesDelTurno(c, respuesta));
   // Suiryū No Haha: los dragones que siguen en pie.
   avisos.push(...dragonesDelTurno(c, respuesta));
-  // Iryo Kage Bushin: los clones que siguen en pie.
-  avisos.push(...clonesDelTurno(c, respuesta));
   // Yogyuu: los murciélagos que quedan.
   avisos.push(...murcielagosDelTurno(c, respuesta));
   c.ultimoCierre = { turno, avisos };
@@ -221,6 +226,10 @@ export interface LuchadorPanel {
   nombre: string;
   /** «pj», «aliado» (su bando) o «rival». */
   bando: "pj" | "aliado" | "rival";
+  /** Con clones que el PJ no distingue de él: cuántos hay a la vista, él incluido. */
+  iguales?: number;
+  /** Clon del PJ o de un aliado, o de un rival que ya se ha delatado. */
+  clon?: true;
   /** De su bando, los números exactos; de los rivales, en tanto por ciento (max 100; Ivan, 23-12-2026). */
   vida?: { actual: number; max: number };
   chakra?: { actual: number; max: number };
@@ -264,7 +273,7 @@ export interface MapaPanel {
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** Rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
   /** Dónde está cada uno (menos los rivales que se han movido con un Hide sin que se les vea). */
   /** z: metros sobre el suelo, subido a algo; apoyo: a qué. */
-  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Con alas en el mapa (Ivan, 24-12-2026). */ vuela?: true; /** Lo que se le ve encima, para dibujarlo en su ficha: `chapas`, todos en orden; `estados`, los que conocen las apps sin actualizar. */ estados?: EstadoVisible[]; chapas?: Estado[] }[];
+  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Clon del PJ: su avatar con los ojos en X. */ clon?: true; /** Clon de un rival que el PJ ha distinguido. */ falso?: true; /** Con alas en el mapa (Ivan, 24-12-2026). */ vuela?: true; /** Lo que se le ve encima, para dibujarlo en su ficha: `chapas`, todos en orden; `estados`, los que conocen las apps sin actualizar. */ estados?: EstadoVisible[]; chapas?: Estado[] }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   /** hilo: tendido, salta al cruzarlo. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
@@ -418,7 +427,9 @@ const enPorcentaje = (actual: number, max: number) => ({ actual: max > 0 ? Math.
 
 /** Lo que enseña la app: del bando del PJ, todo; de los rivales, lo que se percibe (normas 16) y su Vida y Chakra en tanto por ciento. */
 export function panelCombate(c: Combate): PanelCombate {
-  const luchadores = c.participantes.map((p): LuchadorPanel => {
+  // Los clones de un rival que el PJ no distingue van con el original, en uno solo (despiste.ts).
+  const luchadores = c.participantes.filter((p) => !enganaAlPJ(c, p)).map((p): LuchadorPanel => {
+    const iguales = igualesALaVista(c, p);
     // Lo hecho con un Hide que ha pasado inadvertido no se enseña.
     const seVe = (id: string) => !p.inadvertido?.tecnicas?.includes(id);
     const suyo = delBandoPJ(c, p);
@@ -429,7 +440,9 @@ export function panelCombate(c: Combate): PanelCombate {
       ...(p.mantenidas.some((m) => m.id === ID_POSTURA) && seVe(ID_POSTURA) ? [posturaVale(p, c.turno) ? "Postura Defensiva" : "Postura Defensiva (vale desde el turno que viene)"] : []),
     ];
     return {
-      nombre: p.nombre,
+      nombre: nombreALaVista(c, p),
+      ...(iguales ? { iguales } : {}),
+      ...(p.invocacion?.clon ? { clon: true as const } : {}),
       bando: p.esPJ ? "pj" : suyo ? "aliado" : "rival",
       vida: suyo ? { actual: p.vida, max: p.vidaMax } : enPorcentaje(p.vida, p.vidaMax),
       chakra: suyo ? { actual: p.chakra, max: p.chakraMax } : enPorcentaje(p.chakra, p.chakraMax),
@@ -437,23 +450,23 @@ export function panelCombate(c: Combate): PanelCombate {
       ...(suyo && (!p.invocador || !!p.invocacion?.jefe || !!p.invocacion?.acciones) ? { acciones: { usadas: p.acciones ?? 0, max: accionesMaximas(p), ...(p.accionExtra ? { extra: p.accionExtra } : {}) } } : {}),
       ...(suyo ? { movimiento: { usadas: movimientosMaximos(p) - movimientosSinGastar(p), max: movimientosMaximos(p), ...(p.segundosPerdidos ? { paraMoverse: movimientosLibres(p) } : {}) } } : {}),
       defensas,
-      mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && seVe(m.id)).map((m) => m.nombre),
+      mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && !/^Clon: /.test(m.nombre) && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
-      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...(textoCayendo(p) ? [textoCayendo(p)!] : []), ...arenaDe(c, p), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
+      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...(textoCayendo(p) ? [textoCayendo(p)!] : []), ...arenaDe(c, p), ...(p.concentrado ? ["Concentrado"] : []), ...(p.clones ? [suyo ? `Clones: ${p.clones.cantidad}` : "Clones"] : []), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
       ...(fuera ? { fuera } : {}),
     };
   });
   const ataques = ataquesContraPJ(c);
-  const contraTi = ataques.map((x) => `${x.atacante}: ${x.tecnica.nombre}`);
+  const contraTi = ataques.map((x) => textoALaVista(c, `${x.atacante}: ${x.tecnica.nombre}`));
   const pj = c.participantes.find((p) => p.esPJ);
   return {
-    ataques: ataques.flatMap((x) => (x.id === undefined ? [] : [{ id: x.id, de: x.atacante, tecnica: x.tecnica.nombre, ...(pj && esquivaEnElSitio(pj, x.tecnica) ? { enElSitio: true as const } : {}), ...areaDe(c, x), sinEsquiva: pj ? sinEsquiva(pj, x.tecnica) : null }])),
+    ataques: ataques.flatMap((x) => (x.id === undefined ? [] : [{ id: x.id, de: textoALaVista(c, x.atacante), tecnica: x.tecnica.nombre, ...(pj && esquivaEnElSitio(pj, x.tecnica) ? { enElSitio: true as const } : {}), ...areaDe(c, x), sinEsquiva: pj ? sinEsquiva(pj, x.tecnica) : null }])),
     ...(c.iniciativa ? { empieza: c.iniciativa.empieza } : {}),
     ...(pj ? { defensa: defensaDelPJ(pj) } : {}),
     ...(c.planPJ ? { plan: c.planPJ } : {}),
     ...(puedePreparar(c) ? { preparar: true as const } : {}),
     ...(pj?.atadas?.length ? { preparadas: pj.atadas } : {}),
-    turno: c.turno, ...(c.mapa ? { mapa: mapaPanel(c) } : {}), luchadores, avisos: c.ultimoCierre?.avisos ?? [], contraTi };
+    turno: c.turno, ...(c.mapa ? { mapa: mapaPanel(c) } : {}), luchadores, avisos: (c.ultimoCierre?.avisos ?? []).map((a) => textoALaVista(c, a)), contraTi };
 }
 
 /** El área de un ataque, si se sabe dónde cae: para esquivarlo hay que salir de ella (DEFE001R). */
@@ -523,8 +536,10 @@ function mapaPanel(c: Combate): MapaPanel {
     posiciones: c.participantes
       .filter((p) => p.pos && !p.escapado && (delBandoPJ(c, p) || !p.inadvertido?.posicion))
       .map((p) => ({
-        nombre: p.nombre,
+        nombre: nombreALaVista(c, p),
         bando: p.esPJ ? "pj" : delBandoPJ(c, p) ? "aliado" : "rival",
+        // Los de un rival, solo si el PJ los distingue (Ivan, 24-12-2026; despiste.ts).
+        ...(p.invocacion?.clon && pj && p.invocador === pj.nombre ? { clon: true as const } : clonDescubierto(c, p) ? { falso: true as const } : {}),
         x: p.pos!.x,
         y: p.pos!.y,
         ...(p.pos!.z ? { z: p.pos!.z, apoyo: p.cayendo ? `cayendo${p.cayendo.de ? ` por ${p.cayendo.de}` : ""}` : fraseApoyo(c, p.pos) } : {}),
@@ -560,7 +575,7 @@ function mapaPanel(c: Combate): MapaPanel {
             porSegundo: metrosPorSegundo(pj, c),
             segundos: Math.max(0, movimientosLibres(pj) - (pj.cayendo?.puede ? 1 : 0)),
             ...(pj.cayendo && !enVuelo(pj) ? { cayendo: avisoDeCaida(pj) } : {}),
-            ...(motivoControlado(pj) || motivoNoSeMueve(pj) || motivoHuracan(c, pj) || estaInconsciente(pj) ? { motivo: motivoControlado(pj) ?? motivoNoSeMueve(pj) ?? motivoHuracan(c, pj) ?? "Estás inconsciente." } : {}),
+            ...(motivoControlado(pj) || motivoNoSeMueve(trasConcentrarse(pj)) || motivoHuracan(c, pj) || estaInconsciente(pj) ? { motivo: motivoControlado(pj) ?? motivoNoSeMueve(trasConcentrarse(pj)) ?? motivoHuracan(c, pj) ?? "Estás inconsciente." } : {}),
             ...(!estaInconsciente(pj) && puedeLiberarse(pj) ? { liberable: true } : {}),
             ...(c.destinoPJ ? { destino: c.destinoPJ } : {}),
           },

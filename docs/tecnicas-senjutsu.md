@@ -236,7 +236,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
 ### Rama 3
 
 - **Senpō: Mibōjin No Himitsu** (Ninjutsu · Nivel 3 · 30 de Chakra y 10 de Chakra por Turno · SPAR003R)
-  - Requiere el Modo Sennin Imperfecto. El usuario relaja su respiración y se mueve con más sigilo, siendo más difícil predecir sus ataques y detectarlo por métodos convencionales. Cuando el oponente necesite Presencia contra un ataque del usuario, este hace daño extra.
+  - Requiere el Modo Sennin Imperfecto. El usuario relaja su respiración y se mueve con más sigilo, siendo más difícil predecir sus ataques y detectarlo por métodos convencionales. Cuando el oponente no descubra un ataque oculto del usuario, este hace daño extra.
   - **Efecto:** [MDESx2] de Sigilo - [MCCKx1] de Daño
 
 **Especialidades**
@@ -250,8 +250,8 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
   - **Efecto:** [CCKx1] de Daño - [MDESx1] de Destreza - 40 metros de Alcance
 
 - **Senpō: Tsuyoi Doku / Shinkei Doku** (Especialidad · Nivel 5 · 50 de Chakra (Tsuyoi Doku), 80 de Chakra (Shinkei Doku) · SPAR303E)
-  - Requiere el Modo Sennin Imperfecto y Kumogatarui No Ude (Tsuyoi Doku); el Modo Sennin Perfecto (Shinkei Doku). Tsuyoi Doku: con las patas creadas en forma de punta, el usuario inyecta veneno al impactar cuerpo a cuerpo, que daña automáticamente durante 3 turnos. Shinkei Doku: expulsa un gas de neurotoxinas hasta 10 metros hacia delante en un área de 5 metros de radio; quien lo respire pierde Velocidad, Destreza y Presencia mientras dure el veneno (2 turnos).
-  - **Efecto:** [CCK/2] de Daño y [MCCKx1] de Daño por Turno (Tsuyoi Doku) - [MDESx2] de Reducción de Velocidad y Destreza - [MCCKx5] de Radio (Shinkei Doku)
+  - Requiere el Modo Sennin Imperfecto y Kumogatarui No Ude (Tsuyoi Doku); el Modo Sennin Perfecto (Shinkei Doku). Tsuyoi Doku: con las patas creadas en forma de punta, el usuario inyecta veneno al impactar cuerpo a cuerpo, que daña automáticamente durante 3 turnos. Shinkei Doku: expulsa un gas de neurotoxinas hasta 10 metros hacia delante en un área de 5 metros de radio; quien lo respire pierde Velocidad, Destreza y Visión mientras dure el veneno (2 turnos).
+  - **Efecto:** [CCK/2] de Daño y [MCCKx1] de Daño por Turno (Tsuyoi Doku) - [MDESx2] de Reducción de Velocidad, Destreza y Visión - [MCCKx5] de Radio (Shinkei Doku)
 
 **Mejoras**
 
@@ -361,7 +361,7 @@ La rama 3 del árbol de Senjutsu es siempre la Senpō de la familia con la que e
   - **Efecto:** [CCKx1] de Salud Curada - [CCK/2] de Resistencia de las Alas (Hōyō No Suzaku) - 20% de Vida y [MDESx1] a las Estadísticas Base (Fukkatsu Fushichō)
 
 - **Senpō: Sanzengarasu No Jutsu** (Especialidad · Nivel 5 · 70 de Chakra y 25 de Chakra por Turno · SPAV303E)
-  - Requiere el Modo Sennin Perfecto. El usuario convoca una bandada de aves que vuela caóticamente a su alrededor en 50 metros de radio, con efectos visuales que confunden a los adversarios. Oculta la presencia y el chakra del usuario y sus aliados dentro de la bandada, incluso de dōjutsus. El adversario que esté dentro necesita [MDESx1] adicional de Velocidad y Presencia para reaccionar. Dura 3 turnos o hasta que el usuario se mueva para actuar ofensivamente.
+  - Requiere el Modo Sennin Perfecto. El usuario convoca una bandada de aves que vuela caóticamente a su alrededor en 50 metros de radio, con efectos visuales que confunden a los adversarios. Oculta la presencia y el chakra del usuario y sus aliados dentro de la bandada, incluso de dōjutsus. El adversario que esté dentro reacciona peor: pierde [MDESx1] de Velocidad y sufre [MDESx1] de Reducción de Visión. Dura 3 turnos o hasta que el usuario se mueva para actuar ofensivamente.
   - **Efecto:** [MCCKx10] de Radio - [MDESx1] de Reducción de Reacción del Enemigo
 
 **Mejoras**

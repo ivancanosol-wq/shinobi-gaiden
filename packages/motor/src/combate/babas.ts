@@ -12,8 +12,7 @@
  *   vuelve a quemar, sea de quien sea (22-12-2026).
  * - Mugon No Namekuji (INBA301E): mientras siga en la ilusión, daño al cerrar cada turno; al salir,
  *   menos Velocidad 2 turnos.
- * - Iryo Kage Bushin (INBA102E): cada clon que toca a alguien le hace su daño y se deshace; los que
- *   quedan pueden atacar los turnos siguientes. Quien destruye uno de cerca también lo toca (clones.ts).
+ * Los clones de Iryo Kage Bushin (INBA102E), en clones.ts.
  */
 import { COSTE_EXTRA } from "./clima.js";
 import { declararSinAccion } from "./aldea.js";
@@ -27,7 +26,6 @@ import { finesDeCono } from "./trayectoria.js";
 
 const JUYONA = "INBA202E";
 const FUSHOKU = "INBA203E";
-export const CLON_CORROSIVO = "INBA102E";
 export const ILUSION = "Ilusión de la babosa";
 const TURNOS_NUBE = 3;
 const TURNOS_CHARCOS = 2;
@@ -234,42 +232,6 @@ export function ilusionAlFinal(p: Participante): string[] {
   if (!e || p.vida <= 0) return [];
   perderVida(p, e.valor);
   return [`${p.nombre} sigue en ${e.tecnica}: ${e.valor} de Daño (${p.vida} / ${p.vidaMax} PV).`];
-}
-
-// ---- Iryo Kage Bushin: clones que corroen ----
-
-/** Cada clon ataca una vez por turno; el que ya no está, no. */
-export function motivoClones(p: Participante, t: TecnicaLanzada | null | undefined): string | null {
-  if (t?.id !== CLON_CORROSIVO) return null;
-  if (!p.clones?.corrosivo || p.clones.cantidad <= 0) return `A ${p.nombre} no le quedan clones de ${t.nombre}.`;
-  const dados = Object.values(t.golpesDados ?? {}).reduce((s, n) => s + n, 0);
-  return dados >= (t.golpes ?? 1) ? `Los clones de ${p.nombre} ya han atacado este turno.` : null;
-}
-
-/** El clon que toca (o choca) se deshace; si lo esquivan o no llega, sigue en pie. */
-export function gastarClon(p: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa, r: ResultadoAtaque): string | null {
-  if (t.id !== CLON_CORROSIVO || !p.clones?.corrosivo || !(r.receptor === obj.nombre || defensa === "choque")) return null;
-  p.clones.cantidad -= 1;
-  const quedan = p.clones.cantidad;
-  if (quedan <= 0) delete p.clones;
-  return `El clon se deshace; ${quedan > 0 ? `le queda ${quedan}` : "no le quedan más"}.`;
-}
-
-/** Al empezar un turno: los clones que siguen en pie pueden atacar, sin gastar acción. */
-export function clonesDelTurno(c: Combate, respuesta?: string): string[] {
-  const avisos: string[] = [];
-  for (const p of c.participantes) {
-    const k = p.clones;
-    if (!k?.corrosivo || !k.barro) continue;
-    if (p.escapado || estaInconsciente(p)) {
-      delete p.clones;
-      continue;
-    }
-    const suyo = controlaJugador(c, p);
-    declararSinAccion(c, p, { ...k.barro, efectos: k.barro.efectos.map((e) => ({ ...e })), golpes: k.cantidad }, respuesta, suyo);
-    avisos.push(`${p.nombre} tiene ${k.cantidad} clon${k.cantidad > 1 ? "es" : ""} de ${k.tecnica} en pie: ${suyo ? "si los manda atacar" : "atacan"}, resolver_ataque con tecnica «${CLON_CORROSIVO}», una vez por clon, sin gastar acción${suyo ? "" : " («fuera_de_alcance» si no van a por nadie)"}.`);
-  }
-  return avisos;
 }
 
 /** Son un ataque de este catálogo aunque su daño no vaya en un golpe. */
