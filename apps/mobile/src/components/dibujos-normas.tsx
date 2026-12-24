@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Polygon, Text as SvgText } from 'react-native-svg';
 
+import type { MapaPanel } from '@/api/tipos';
+import { MapaCombate } from '@/components/mapa-combate';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
 
@@ -18,10 +20,41 @@ export function DibujoNormas({ nombre }: { nombre: string }) {
       return <EscaleraRangos />;
     case 'bingo':
       return <TramosBingo />;
+    case 'mapa':
+      return <MapaCombate mapa={MAPA_DE_EJEMPLO} atacantes={['Rival']} />;
     default:
       return null;
   }
 }
+
+// ---------------------------------------------------------------- Mapa
+
+/** El de la sección «El mapa del combate»: es el mapa de verdad, con un poco de cada cosa. */
+const MAPA_DE_EJEMPLO: MapaPanel = {
+  sol: 'este',
+  elementos: [
+    { nombre: 'Árbol', tipo: 'obstaculo', x: -9, y: 8, radio: 1.6, altura: 6 },
+    { nombre: 'Árbol', tipo: 'obstaculo', x: -6, y: 10, radio: 1.3, altura: 6 },
+    { nombre: 'Roca', tipo: 'obstaculo', x: 9, y: -1, radio: 1.8, altura: 3 },
+    { nombre: 'Estanque', tipo: 'agua', x: -8, y: -7, radio: 3.5 },
+    { nombre: 'Llamas', tipo: 'suelo', x: 8, y: -8, radio: 2.5, aspecto: 'fuego', rival: true },
+    { nombre: 'Muro de tierra', tipo: 'obstaculo', x: 0, y: 3, ancho: 5, largo: 1, altura: 3, aspecto: 'roca', resistencia: 40, rival: false },
+  ],
+  sombras: [
+    { desde: { x: -9, y: 8 }, hasta: { x: -12.5, y: 8 }, ancho: 1.5 },
+    { desde: { x: -6, y: 10 }, hasta: { x: -10, y: 10 }, ancho: 1.2 },
+    { desde: { x: 9, y: -1 }, hasta: { x: 6.5, y: -1 }, ancho: 1.5 },
+  ],
+  posiciones: [
+    { nombre: 'Tú', bando: 'pj', x: 0, y: -2 },
+    { nombre: 'Aliado', bando: 'aliado', x: -5, y: 1 },
+    { nombre: 'Rival', bando: 'rival', x: 6, y: 7, chapas: ['sangrado', 'lesion'] },
+  ],
+  trampas: [{ nombre: 'Trampa de Sello explosivo', objeto: 'Sello explosivo', x: 1, y: 10, radio: 1.5, tuya: true }],
+  clavadas: [{ id: 1, nombre: 'Kunai', x: 3, y: -7 }],
+  areas: [],
+  tu: { x: 0, y: -2, salto: 2.25, porSegundo: 1.5, segundos: 3 },
+};
 
 // ---------------------------------------------------------------- Ciclos
 

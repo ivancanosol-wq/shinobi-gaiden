@@ -2,6 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DibujoNormas } from '@/components/dibujos-normas';
+import { hayIcono, IconoNormas } from '@/components/iconos-normas';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes, radio } from '@/theme';
 
@@ -11,11 +12,19 @@ import { espacio, fuentes, radio } from '@/theme';
  * tarjetas (una por fila) para que se lean bien en el móvil.
  */
 
+/** `icono`: el de un estado o el de algo del mapa, en vez del punto (iconos-normas.tsx). */
+interface Item {
+  nivel: number;
+  texto: string;
+  numero?: string;
+  icono?: { clase: 'estado' | 'mapa'; nombre: string };
+}
+
 type Bloque =
   | { tipo: 'h3' | 'h4' | 'p'; texto: string }
   | {
       tipo: 'lista';
-      items: { nivel: number; texto: string; numero?: string }[];
+      items: Item[];
     }
   | { tipo: 'tabla'; cabecera: string[]; filas: string[][] }
   | { tipo: 'codigo'; texto: string }
@@ -94,15 +103,18 @@ export function analizar(texto: string): Bloque[] {
         filas: resto.map(celdas),
       });
     } else if (/^\s*([-*]|\d+\.) /.test(l)) {
-      const items: { nivel: number; texto: string; numero?: string }[] = [];
+      const items: Item[] = [];
       while (i < lineas.length && (/^\s*([-*]|\d+\.) /.test(lineas[i]) || /^\s{2,}\S/.test(lineas[i]))) {
         const m = lineas[i].match(/^(\s*)([-*]|\d+\.) (.*)$/);
-        if (m)
+        if (m) {
+          const icono = m[3].match(/^<!--\s*(estado|mapa):\s*([\w-]+)\s*-->\s*/);
           items.push({
             nivel: Math.floor(m[1].length / 2),
-            texto: m[3],
+            texto: icono ? m[3].slice(icono[0].length) : m[3],
             numero: /\d/.test(m[2]) ? m[2] : undefined,
+            icono: icono ? { clase: icono[1] as 'estado' | 'mapa', nombre: icono[2] } : undefined,
           });
+        }
         else if (items.length) items[items.length - 1].texto += ' ' + lineas[i].trim();
         i++;
       }
@@ -244,7 +256,11 @@ function PintaBloque({ bloque }: { bloque: Bloque }): ReactNode {
         <View style={styles.lista}>
           {bloque.items.map((it, k) => (
             <View key={k} style={[styles.item, { paddingLeft: it.nivel * 16 }]}>
-              <Text style={[styles.vineta, { color: paleta.acentoTinta }]}>{it.numero ?? (it.nivel ? '◦' : '•')}</Text>
+              {it.icono && hayIcono(it.icono.clase, it.icono.nombre) ? (
+                <IconoNormas {...it.icono} />
+              ) : (
+                <Text style={[styles.vineta, { color: paleta.acentoTinta }]}>{it.numero ?? (it.nivel ? '◦' : '•')}</Text>
+              )}
               <Enlinea texto={it.texto} estilo={[texto.cuerpo, { flex: 1 }]} />
             </View>
           ))}
