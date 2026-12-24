@@ -2,14 +2,14 @@
  * Combate: terreno húmedo y Yukigakure (Control de Nieve, HYOT101B; Ivan, 22-12-2026: «sí»).
  *
  * El narrador marca en la escena la lluvia o la nieve («clima»). El terreno está húmedo donde
- * llueve o nieva (en una cueva no), sobre el agua del escenario o bajo ella y, si alguien lanza un
+ * llueve o nieva (en una cueva no), sobre el agua del escenario, bajo ella o en el suelo de hielo (suelo-hielo.ts) y, si alguien lanza un
  * Suiton o si deja de llover o nevar, en todo el campo hasta el final del combate (decisión de
  * Claude: el texto dice que aprovechan las técnicas de otros). Sobre él, los de Yukigakure tienen
  * +5 de Control de Chakra; fuera de él no pueden usar su Hyōton.
  */
 import { quitarEfecto } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
-import { bajoElAguaDe, enAgua, enCueva, enVuelo } from "./posiciones.js";
+import { bajoElAguaDe, enAgua, enCueva, enHielo, enVuelo } from "./posiciones.js";
 import { moverAumento } from "./preparar.js";
 import { ajustarEscena } from "./medidores.js";
 import { elementoLanzada } from "./resistencias.js";
@@ -26,7 +26,7 @@ export function terrenoHumedo(c: Combate | undefined, p: Participante): boolean 
   if (!c) return false;
   if (bajoElAguaDe(c, p)) return true;
   if (enVuelo(p)) return false;
-  return enAgua(c, p.pos) || ((llueveONieva(c) || !!c.mojado) && !enCueva(c, p.pos));
+  return enAgua(c, p.pos) || enHielo(c, p.pos) || ((llueveONieva(c) || !!c.mojado) && !enCueva(c, p.pos));
 }
 
 /** Pone o quita el +5 de Control de Chakra según el terreno que pisa. */

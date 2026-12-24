@@ -34,6 +34,7 @@ import { ajustarEscena, aurasAlFinal, finDePildora, recursosAlFinal } from "./me
 import { abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, rasgoActivo } from "./preparar.js";
 import { chakraDisponible, finDeTurnoSenjutsu, pagarChakra, textoSenjutsu } from "./senjutsu.js";
 import { desactivarMantenida, nubesAlFinal } from "./tecnicas.js";
+import { calorEnHielo, hieloAlFinal } from "./suelo-hielo.js";
 import { hieloEnLava, lavaAlFinal } from "./lava.js";
 import { aguaYFuego, vaporAlFinal } from "./vapor.js";
 import { aceiteAlFinal } from "./aceite-suelo.js";
@@ -53,7 +54,9 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   // Enryūka: quien sigue dentro de una zona en llamas recibe solo la Quemadura (Lesión por Quemadura).
   // Sin lista, los que el motor tiene dentro de cada zona.
   // La lava, la del lugar y la de los jutsus, y el hielo que la toca (lava.ts).
+  avisos.push(...hieloAlFinal(c));
   hieloEnLava(c);
+  avisos.push(...calorEnHielo(c));
   // El aceite del suelo que toca fuego o lava se prende (aceite-suelo.ts), y el agua apaga lo que toca (vapor.ts).
   avisos.push(...aceiteAlFinal(c), ...aguaYFuego(c), ...lavaAlFinal(c));
   if (c.zonas?.length) {

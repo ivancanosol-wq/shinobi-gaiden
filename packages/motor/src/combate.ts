@@ -70,6 +70,7 @@ export { PASIVA_RAKAN, POSTURA_GATO, cierraGraves, motivoCuraSaibou, motivoNiji,
 export { nieblaDelLugar } from "./combate/medidores.js";
 export { fuegoSinDar } from "./combate/aceite-suelo.js";
 export { BONO_LAVA, NIVEL_KINOBORI, enLava, entraEnLava, lavaSinDar } from "./combate/lava.js";
+export { BONO_HIELO, frenoDeHielo } from "./combate/suelo-hielo.js";
 export { BONO_ARENA, esChoetsu, amainar, enArena, frenoDeArena, hayTormenta, motivoTormenta } from "./combate/arena.js";
 export { BONO_NIEVE, motivoNieve, terrenoHumedo } from "./combate/hielo.js";
 export { YOGYUU, murcielagosDelTurno } from "./combate/murcielagos.js";

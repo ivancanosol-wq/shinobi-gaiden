@@ -65,7 +65,7 @@ export type AspectoMapa =
 export type EstadoVisible = 'veneno' | 'sangrado' | 'lesion' | 'quemadura' | 'paralisis' | 'inmovil' | 'confusion' | 'asfixia';
 export interface MapaPanel {
   /** suelo: lo que deja un jutsu en el suelo; aspecto: de qué está hecho (lo pinta mapa-skin.ts); resistencia: si se puede romper. */
-  elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena' | 'lava'; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Lo que el agua ha apagado de unas llamas. */ huecos?: { x: number; y: number; radio?: number; ancho?: number; largo?: number; puntos?: { x: number; y: number }[] }[]; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
+  elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena' | 'lava' | 'hielo'; /** Suelo de hielo de una parte del agua. */ contorno?: { x: number; y: number }[]; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Lo que el agua ha apagado de unas llamas. */ huecos?: { x: number; y: number; radio?: number; ancho?: number; largo?: number; puntos?: { x: number; y: number }[] }[]; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
   /** La gran ola del Kaihō Suishō: su cresta, de `ancho` m y hacia dónde va, o un anillo de `radio` m. */
   olas?: { nombre: string; x: number; y: number; hacia?: { x: number; y: number }; ancho?: number; radio?: number; rival: boolean }[];
   /** Dragones menores de Suiryū No Haha. */

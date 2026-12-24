@@ -301,6 +301,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 24 de diciembre (niebla clara, 13.11 y 14):** la natural de Kiri y la del agua con el fuego dan Reducción de Visión 5; las demás y el humo, 10. El agua apaga el suelo ardiendo donde lo toca y deja 2,5 metros de niebla clara; Katon contra Suiton sigue siendo un choque.
 
+**Decisión del 24 de diciembre (suelo de hielo, 13.11):** el hielo congela el agua que toca; quien no es de hielo se mueve una cuarta parte menos sobre él; el fuego y la lava lo derriten.
+
 **Decisión del 23 de diciembre (jutsus de terreno, 13.11):** los muros, suelos, llamas y agua que ponen los jutsus están en el mapa y los lleva el motor; los muros tapan, no chocan.
 
 **Decisión del 23 de diciembre (hilo metálico, 13.11):** el hilo de un arma clavada se suelta donde está su dueño (queda clavado ahí) o se lleva encima, sin gastar nada; al ganar, el PJ recupera sus armas clavadas.

@@ -67,13 +67,15 @@ import { columnaBajoVuelo, deAhoraDe, rompible, type Aspecto } from "./terreno.j
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
 import { enLava, quemarAlPasar } from "./lava.js";
+import { frenoDeHielo } from "./suelo-hielo.js";
+import { dentroDelContorno } from "./electricidad.js";
 import { MURO_KANJI, amainar, enArena, frenoDeArena } from "./arena.js";
 import type { Aleatorio } from "../dados.js";
 import { alturaDe, enCupula, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Punto, type Ruta } from "./ruta.js";
 
 export type { Punto } from "./ruta.js";
 /** «suelo»: lo que un jutsu deja en el suelo (terreno.ts); ni tapa ni frena. «cupula»: cierra por todos lados a quien está dentro. */
-export type TipoElemento = "obstaculo" | "cupula" | "agua" | "arena" | "lava" | "sombra" | "cueva" | "suelo";
+export type TipoElemento = "obstaculo" | "cupula" | "agua" | "arena" | "lava" | "hielo" | "sombra" | "cueva" | "suelo";
 export interface ElementoMapa {
   nombre: string;
   tipo: TipoElemento;
@@ -84,6 +86,10 @@ export interface ElementoMapa {
   /** Rectángulo centrado en x, y: ancho (este-oeste) y largo (norte-sur), en metros. */
   ancho?: number;
   largo?: number;
+  /** Suelo de hielo de una parte del agua: su forma (suelo-hielo.ts; Ivan, 24-12-2026). `radio` la abarca entera. */
+  contorno?: Punto[];
+  /** Suelo de hielo que era agua: si se derrite, vuelve a serlo. */
+  deAgua?: true;
   /** Obstáculos: altura en metros (para su sombra). */
   altura?: number;
   /** Cúpulas: a cuántos metros del suelo se levantó (encima de un tejado). */
@@ -126,6 +132,7 @@ export const distanciaPlana = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y 
 const redondo = (n: number) => Math.round(n * 10) / 10;
 
 export function dentroDe(p: Punto, e: ElementoMapa, margen = 0): boolean {
+  if (e.contorno && margen < 0.1) return dentroDelContorno(p, e.contorno);
   if (e.ancho !== undefined || e.largo !== undefined) {
     return Math.abs(p.x - e.x) <= (e.ancho ?? 1) / 2 + margen && Math.abs(p.y - e.y) <= (e.largo ?? 1) / 2 + margen;
   }
@@ -145,7 +152,9 @@ const SOL: Record<DireccionSol, Punto> = { norte: { x: 0, y: 1 }, sur: { x: 0, y
 const anchoDe = (e: ElementoMapa) => (e.ancho !== undefined || e.largo !== undefined ? Math.max(e.ancho ?? 1, e.largo ?? 1) / 2 : (e.radio ?? 0.5));
 
 export const enCueva = (c: Combate, p: Punto | undefined): boolean => !!p && (c.mapa?.elementos ?? []).some((e) => (e.tipo === "cueva" && dentroDe(p, e)) || (e.aspecto === "roca" && enCupula(e, p)));
-export const enAgua = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && (((c.inundado ?? 0) >= 1 && !enCueva(c, p)) || (c.mapa?.elementos ?? []).some((e) => e.tipo === "agua" && dentroDe(p, e)) || !!esferaEn(c, p));
+/** Sobre el suelo de hielo (suelo-hielo.ts), también el que cubre una parte del agua. */
+export const enHielo = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && (c.mapa?.elementos ?? []).some((e) => e.tipo === "hielo" && dentroDe(p, e));
+export const enAgua = (c: Combate, p: Punto | undefined): boolean => !!p && !(p.z ?? 0) && !(enHielo(c, p) && !esferaEn(c, p)) && (((c.inundado ?? 0) >= 1 && !enCueva(c, p)) || (c.mapa?.elementos ?? []).some((e) => e.tipo === "agua" && dentroDe(p, e)) || !!esferaEn(c, p));
 
 /** Altura de un cuerpo si Claude no dice otra (decisión mía). */
 export const ALTURA_CUERPO = 1.7;
@@ -389,7 +398,10 @@ export function prepararEscenario(
 ): { motivo: string } | { resumen: string[] } {
   for (const x of datos.posiciones ?? []) if (!buscarParticipante(c, x.nombre)) return { motivo: `«${x.nombre}» no está en el combate.` };
   // Lo que han puesto los jutsus sigue ahí aunque cambie el terreno (terreno.ts).
-  const mapa: Mapa = { elementos: datos.elementos ? [...datos.elementos.filter((e) => !sobraEnEscenario(e)), ...(c.mapa?.elementos ?? []).filter((e) => e.jutsu)] : (c.mapa?.elementos ?? []), ...(c.mapa?.sol ? { sol: c.mapa.sol } : {}) };
+  // El agua que sigue ahí, sigue helada (suelo-hielo.ts).
+  const nuevos = datos.elementos?.filter((e) => !sobraEnEscenario(e)).map((e) => (e.tipo === "agua" && c.mapa?.elementos.some((h) => h.deAgua && !h.contorno && h.nombre === e.nombre && h.x === e.x && h.y === e.y) ? { ...e, tipo: "hielo" as const, deAgua: true as const } : e));
+  const trozos = (c.mapa?.elementos ?? []).filter((h) => h.contorno && nuevos?.some((e) => e.tipo === "agua" && h.nombre === `Hielo de ${e.nombre}` && dentroDe(h, e)));
+  const mapa: Mapa = { elementos: nuevos ? [...nuevos, ...trozos, ...(c.mapa?.elementos ?? []).filter((e) => e.jutsu)] : (c.mapa?.elementos ?? []), ...(c.mapa?.sol ? { sol: c.mapa.sol } : {}) };
   if (datos.elementos) {
     if (datos.lugar) {
       mapa.lugar = datos.lugar.nombre;
@@ -447,6 +459,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
       ...cupulasDe(c, p.pos).map((e) => `dentro de ${e.nombre}`),
       (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p.pos!, e)) ? "en la cueva" : "",
       enArena(c, p.pos) && c.mapa!.suelo !== "arena" ? "sobre arena" : "",
+      enHielo(c, p.pos) && !enVuelo(p) ? "sobre el hielo" : "",
       enLava(c, p.pos) && !enVuelo(p) ? "en la lava" : "",
       esferaEn(c, p.pos) ? `sumergido en la ${esferaEn(c, p.pos)!.nombre.replace(/^E/, "e")}` : enAgua(c, p.pos) ? `${p.sumergido ? "sumergido" : "sobre el agua"}${medidaDelAgua(c, p.pos)}` : "",
       sombra ? `en ${sombra}` : "",
@@ -510,12 +523,12 @@ function comoVa(ruta: Ruta): string {
   return partes.length ? `, ${partes.join(", ")}` : "";
 }
 
-/** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2); con el combate, según la arena que pise (arena.ts). */
-export const metrosPorSegundo = (p: Participante, c?: Combate) => frenoDeArena(c, p) * metrosEnFirme(p);
+/** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2); con el combate, según la arena o el hielo que pise (arena.ts, suelo-hielo.ts). */
+export const metrosPorSegundo = (p: Participante, c?: Combate) => frenoDeArena(c, p) * frenoDeHielo(c, p) * metrosEnFirme(p);
 const metrosEnFirme = (p: Participante) =>
   p.invocacion?.metros ?? Math.max(0, velocidadDeGigante(p) ?? p.efectos.find((e) => e.nombre === VOLANDO && e.origen === PLATAFORMA)?.valor ?? p.cuerpoActual.velocidad) / 2;
 
-const enLaArena = (c: Combate, p: Participante) => (frenoDeArena(c, p) < 1 ? ", frenado por la arena" : "");
+const enLaArena = (c: Combate, p: Participante) => (frenoDeArena(c, p) < 1 ? ", frenado por la arena" : frenoDeHielo(c, p) < 1 ? ", frenado por el hielo" : "");
 
 /**
  * Mover a alguien: hacia otro (se queda a 1 m), lejos de otro, o a un punto. Gasta los

@@ -13,6 +13,7 @@ import { quitarEfecto } from "./ataque.js";
 import { type Aura, type Combate, type EfectoActivo, type Escena, type MomentoEscena, type Participante, type TecnicaLanzada, type Visibilidad } from "./base.js";
 import { BONOS, DURACION_BONO, atributosEnCombate, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, tipoNoDaño, valorDe } from "./preparar.js";
 import { ajustarLava } from "./lava.js";
+import { ajustarHielo } from "./suelo-hielo.js";
 import { DE_ARENA, ajustarArena, esDe, hayTormenta } from "./arena.js";
 import { ajustarNieve, llueveONieva } from "./hielo.js";
 import { elementoLanzada, modoArmaDe } from "./resistencias.js";
@@ -125,7 +126,7 @@ export function usarRecursos(p: Participante, t: TecnicaLanzada, mantiene: boole
  *   Suiton, Taijutsu y armas empuñadas; con Same No Yūgō (HOSH102E) y el Samehada No Hifu
  *   (HOSH001R) mantenido, el doble.
  */
-export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B", "SARU101B", "HYOT101B", "DOKA101B", ...DE_ARENA, "KAZA101B"];
+export const PASIVAS_DE_ESCENA = ["SHOK101B", "HOSH101B", "SARU101B", "HYOT101B", "DOKA101B", ...DE_ARENA, "KAZA101B", "YUKI101B"];
 export function prepararEscena(p: Participante, bases: { id: string; efectos: EfectoCalculado[] }[]): void {
   const de = bases.filter((x) => PASIVAS_DE_ESCENA.includes(x.id));
   // Kemukan (IBUR101B): el Iburi ve a través del humo.
@@ -185,7 +186,7 @@ export function ajustarEscena(c: Combate, p: Participante): string[] {
   else delete p.visionEscena;
   avisos.push(...ajustarVoluntad(c, p));
   if (!p.deEscena) return avisos;
-  avisos.push(...ajustarNieve(c, p), ...ajustarArena(c, p), ...ajustarLava(c, p));
+  avisos.push(...ajustarNieve(c, p), ...ajustarArena(c, p), ...ajustarLava(c, p), ...ajustarHielo(c, p));
   const previa = p.efectos.find((e) => e.nombre === "Escena");
   const hosh = p.deEscena.find((x) => x.id === "HOSH101B");
   const vel = hosh && bajoElAguaDe(c, p) ? (hosh.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0) * dobleTiburon(p) : 0;

@@ -48,6 +48,7 @@ import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { golpeConFuego } from "./aceite-suelo.js";
 import { golpeConLava } from "./lava.js";
+import { esDeHielo, hieloYAgua } from "./suelo-hielo.js";
 import { apagarConSuiton, apagarSobreAgua, enFuego, esDeAgua, esDeFuego, vaporAlChocar } from "./vapor.js";
 import { TURNOS_FUEGO_EN_ARENA, atraviesaLaArena, enArena, esChoetsu, reaparecer } from "./arena.js";
 import { resolverDragon } from "./dragones.js";
@@ -58,7 +59,7 @@ import { quienGasta, reservaPropia } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { esDefensaActiva, gastarDefensa, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import type { Punto } from "./posiciones.js";
-import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
+import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, enHielo, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
@@ -643,11 +644,13 @@ export function resolverAtaque(
   const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
   // Raiton, Katon y Suiton: dónde han tocado el agua o el fuego queda fijado en cuanto dan a alguien o los paran.
-  if (p && !p.tocaAgua && !p.tocaFuego && (electrifica(p.tecnica) || esDeFuego(p.tecnica) || esDeAgua(p.tecnica)) && !p.tecnica.forma && !radioDeArea(p.tecnica) && !p.tecnica.tiro?.cono) {
+  if (p && !p.tocaAgua && !p.tocaFuego && (electrifica(p.tecnica) || esDeFuego(p.tecnica) || esDeAgua(p.tecnica) || esDeHielo(p.tecnica)) && !p.tecnica.forma && !radioDeArea(p.tecnica) && !p.tecnica.tiro?.cono) {
     const parada = defensa === "choque" || defensa === "reflejo" || defensa === "ninguna" ? r.receptor !== o.nombre : defensa === "fuera_de_alcance" || !!(a.pos && estaba && obstaculoEntre(c, p.tecnica.tiro?.desde ?? a.pos, estaba));
     const toca = esDeAgua(p.tecnica) ? "tocaFuego" : "tocaAgua";
+    const enElHielo = esDeFuego(p.tecnica) && !parada && !r.falla && !!estaba && enHielo(c, estaba);
     if (parada && !r.falla) p[toca] = [];
     else if (estaba && !r.falla && (!p.tecnica.tiro || p.tecnica.parado)) p[toca] = (toca === "tocaFuego" ? enFuego(c, estaba) : enAgua(c, estaba)) ? [estaba] : [];
+    if (p[toca] && esDeFuego(p.tecnica)) p.tocaHielo = enElHielo ? [estaba!] : [];
   }
   if (p && (defensa === "choque" || defensa === "reflejo") && !p.conTecnica?.includes(o.nombre)) p.conTecnica = [...(p.conTecnica ?? []), o.nombre];
   let movido: string | null = null;
@@ -660,7 +663,7 @@ export function resolverAtaque(
   const fuego = [encenderBabas(c, a, o, t, defensa), encenderCenizas(c, a, o, t, defensa === "choque", defensa !== "fuera_de_alcance", opciones.respuesta)].filter(Boolean).join(" ");
   const sigue = o.esPJ ? seguirPlan(c) : null;
   // Kai Denpa, y la piedra de Aikou Ishi si acaba de caer quien la hizo.
-  const agua = p ? [describirAgua(c, p), apagarConSuiton(c, p)].filter(Boolean).join(" ") : "";
+  const agua = p ? [describirAgua(c, p), apagarConSuiton(c, p), hieloYAgua(c, p)].filter(Boolean).join(" ") : "";
   const ajeno = [...compartirDolor(c), ...soltarPiedra(c), ...soltarCarceles(c), ...soltarPrisiones(c), ...salirDelSello(c)].join(" ");
   const extra = [fuego, movido, sigue, agua, ajeno].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;

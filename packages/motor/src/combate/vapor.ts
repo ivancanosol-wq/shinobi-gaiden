@@ -36,12 +36,12 @@ export function apuntarVapor(c: Combate, donde: Punto | Punto[], de: string, cla
 }
 
 /** El centro de la caja que ocupan. */
-function mediaDe(g: Punto[]): Punto {
+export function mediaDe(g: Punto[]): Punto {
   const [xs, ys] = [g.map((p) => p.x), g.map((p) => p.y)];
   return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
 }
 /** El contorno convexo de unos puntos. */
-function envolver(puntos: Punto[]): Punto[] {
+export function envolver(puntos: Punto[]): Punto[] {
   const p = [...puntos].sort((a, b) => a.x - b.x || a.y - b.y).filter((q, i, l) => !i || q.x !== l[i - 1]!.x || q.y !== l[i - 1]!.y);
   if (p.length < 3) return p;
   const lado = (van: Punto[]) => {
@@ -55,7 +55,7 @@ function envolver(puntos: Punto[]): Punto[] {
   return [...lado(p), ...lado([...p].reverse())];
 }
 /** Ese contorno, esos metros más allá por todos los lados. */
-const crecer = (zona: Punto[], m: number): Punto[] =>
+export const crecer = (zona: Punto[], m: number): Punto[] =>
   envolver(zona.flatMap((p) => Array.from({ length: 24 }, (_, i) => ({ x: redondo(p.x + m * Math.cos((i * Math.PI) / 12)), y: redondo(p.y + m * Math.sin((i * Math.PI) / 12)) }))));
 
 /** Donde se tocan un hielo y una lava, o cualquier otra pareja del mapa. */
@@ -82,7 +82,7 @@ export const esDeAgua = (t: TecnicaLanzada): boolean => deElemento(t, "suiton");
 
 // ---- El suelo ardiendo ----
 
-const enHueco = (p: Punto, h: Hueco): boolean => (h.puntos ? dentroDelContorno(p, h.puntos) : dentroDe(p, h as ElementoMapa));
+export const enHueco = (p: Punto, h: Hueco): boolean => (h.puntos ? dentroDelContorno(p, h.puntos) : dentroDe(p, h as ElementoMapa));
 /** Ese punto del suelo sigue ardiendo. */
 export const arde = (s: SitioEnLlamas, p: Punto): boolean => distanciaPlana(s, p) <= s.radio + 0.05 && !s.huecos?.some((h) => enHueco(p, h));
 const llamasDe = (c: Combate) => (c.zonas ?? []).filter((z) => !z.lava).flatMap((z) => z.sitios ?? []);
@@ -97,7 +97,7 @@ function rejilla(s: SitioEnLlamas, h: Hueco): Punto[] {
   if (x0 > x1 || y0 > y1) return [];
   return repartidos(x0, x1, y0, y1);
 }
-function repartidos(x0: number, x1: number, y0: number, y1: number): Punto[] {
+export function repartidos(x0: number, x1: number, y0: number, y1: number): Punto[] {
   const N = 24;
   return Array.from({ length: (N + 1) ** 2 }, (_, i) => ({ x: x0 + ((x1 - x0) * (i % (N + 1))) / N, y: y0 + ((y1 - y0) * Math.floor(i / (N + 1))) / N }));
 }
@@ -138,8 +138,8 @@ export function apagarSobreAgua(c: Combate): string | null {
   return toca ? APAGA : null;
 }
 
-/** Lo que moja un Suiton donde ha dado; [] si aún no ha caído. */
-function huella(c: Combate, x: Pendiente): Hueco[] {
+/** Lo que cubre un Suiton (o un Hyōton) donde ha dado; [] si aún no ha caído. De uno sin área, solo lo que ha tocado de lo que se mira (`en`). */
+export function huella(c: Combate, x: Pendiente, que: { ya: Punto[] | undefined; en: (p: Punto) => boolean }): Hueco[] {
   const t = x.tecnica;
   const a = buscarParticipante(c, x.atacante);
   if (!a?.pos) return [];
@@ -160,14 +160,14 @@ function huella(c: Combate, x: Pendiente): Hueco[] {
     const centro = centroDelArea(c, a, t, x.resueltoContra);
     return centro ? ((t.centros ?? [centro]) as Punto[]).filter((p) => !(p.z ?? 0)).map((p) => ({ x: p.x, y: p.y, radio })) : [];
   }
-  return contactosCon(c, x, { ya: x.tocaFuego, sitios: [], campo: false, en: (p) => enFuego(c, p) }).map((p) => ({ x: p.x, y: p.y, radio }));
+  return contactosCon(c, x, { ...que, sitios: [], campo: false }).map((p) => ({ x: p.x, y: p.y, radio }));
 }
 
 /** Un Suiton que ya ha caído apaga lo que moja. */
 export function apagarConSuiton(c: Combate, x: Pendiente): string | null {
   if (!c.mapa || !esDeAgua(x.tecnica) || !llamasDe(c).length) return null;
   let toca = false;
-  for (const h of huella(c, x)) toca = apagarSuelo(c, h, x.atacante) || toca;
+  for (const h of huella(c, x, { ya: x.tocaFuego, en: (p) => enFuego(c, p) })) toca = apagarSuelo(c, h, x.atacante) || toca;
   return toca ? APAGA : null;
 }
 

@@ -647,6 +647,9 @@ export interface Pendiente {
   tocaAgua?: Punto[];
   /** Lo mismo con un Suiton y las llamas (vapor.ts); un Katon guarda en `tocaAgua` el agua. */
   tocaFuego?: Punto[];
+  /** Un Katon: por dónde ha tocado el suelo de hielo; y si un Hyōton o un Katon ya lo ha congelado o derretido (suelo-hielo.ts). */
+  tocaHielo?: Punto[];
+  tocoHielo?: true;
   /** Quienes han cruzado su línea o su zona al moverse (trayectoria.ts): también va contra ellos. */
   cruzan?: string[];
 }

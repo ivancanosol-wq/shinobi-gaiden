@@ -33,6 +33,7 @@ import { elementoLanzada } from "./resistencias.js";
 import { chakraDisponible, pagarChakra } from "./senjutsu.js";
 import { formulaDe } from "./tecnicas.js";
 import { finDeTiro, finesDeCono } from "./trayectoria.js";
+import { tocaLava } from "./suelo-hielo.js";
 import { apuntarVapor, solape } from "./vapor.js";
 import { enVuelo } from "./vuelo.js";
 
@@ -256,5 +257,5 @@ export function fundirHielo(c: Combate, t: TecnicaLanzada, e: ElementoMapa, dond
 export function hieloEnLava(c: Combate): void {
   const lavas = lavasDe(c);
   if (!lavas.length) return;
-  for (const e of c.mapa!.elementos) if (e.aspecto === "hielo") for (const l of lavas) if (pegadas(e, l.sitio)) apuntarVapor(c, solape(e, l.sitio), e.jutsu?.de ?? "");
+  for (const e of c.mapa!.elementos) if (e.aspecto === "hielo" || e.tipo === "hielo") for (const l of lavas) if (e.tipo === "hielo" ? tocaLava(e, [l.sitio]) : pegadas(e, l.sitio)) apuntarVapor(c, solape(e, l.sitio), e.jutsu?.de ?? "");
 }

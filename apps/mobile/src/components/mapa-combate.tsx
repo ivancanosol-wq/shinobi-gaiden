@@ -135,7 +135,7 @@ function aLaVista(clavadas: NonNullable<MapaPanel['clavadas']>, posiciones: Mapa
 }
 
 /** De abajo arriba: cuevas, agua y suelos; después las sombras y, encima, lo que tiene altura. Las cúpulas, transparentes para ver a quien está dentro. */
-const POR_DEBAJO = ['cueva', 'arena', 'agua', 'lava', 'suelo', 'sombra'] as const;
+const POR_DEBAJO = ['cueva', 'arena', 'agua', 'hielo', 'lava', 'suelo', 'sombra'] as const;
 const EN_EL_SUELO = ['olas', 'cascada', 'lava', 'llamas', 'veneno', 'rayos'] as const;
 const CLASES = [...EN_EL_SUELO, 'humo'] as const;
 const POR_ENCIMA = ['obstaculo', 'cupula'] as const;

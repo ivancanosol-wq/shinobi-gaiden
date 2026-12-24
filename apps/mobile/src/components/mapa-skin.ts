@@ -30,6 +30,7 @@ const TERRENO: Record<TipoTerreno, Estilo> = {
   suelo: { relleno: '#8A7A5C', opacidad: 0.3 },
   arena: { relleno: '#E6D3A0', opacidad: 1, borde: '#C2A565' },
   lava: { relleno: '#E2440C', opacidad: 1, borde: '#2E1712' },
+  hielo: { relleno: '#CDEAF4', opacidad: 1, borde: '#7DB6CD' },
   obstaculo: { relleno: '#7A5A3A', opacidad: 0.85 },
   cupula: { relleno: '#7A5A3A', opacidad: 0.25 },
 };
@@ -108,6 +109,8 @@ export const MURO: Partial<Record<AspectoMapa, Bloque>> = {
 export const FUEGO = { punta: '#A81E08', fuera: '#E2440C', medio: '#FF8A1C', dentro: '#FFCB45', blanco: '#FFF3C0' };
 /** La lava (Ivan, 24-12-2026): orilla de costra, de más frío a más caliente, y las placas que lleva encima. */
 export const LAVA = { orilla: '#2E1712', costra: '#4A2018', frio: '#A8260A', medio: '#E8520F', vivo: '#FF9A22', nucleo: '#FFDD6B' };
+/** El suelo de hielo (Ivan, 24-12-2026): la orilla escarchada, la placa, sus vetas y sus grietas. */
+export const HIELO = { orilla: '#F4FBFD', base: '#BFE3F0', hondo: '#9CCDE1', grieta: '#FFFFFF', filo: '#6FAAC3', brillo: '#FFFFFF' };
 /** De noche: lo que oscurece el mapa y el calor de los fuegos. */
 export const NOCHE = { cielo: '#0F1838', opacidad: 0.62, luz: '#FF9A3C' };
 export const VENENO = { burbuja: '#CBE86B', vapor: '#8FC23A' };

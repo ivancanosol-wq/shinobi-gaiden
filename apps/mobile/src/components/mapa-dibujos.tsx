@@ -2,7 +2,7 @@ import { memo, type ReactNode } from 'react';
 import { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import type { AspectoMapa, EstadoVisible, MapaPanel } from '@/api/tipos';
-import { DIBUJO, FUEGO, LAVA, MURO, NOCHE, SUELOS, VENENO, estiloTerreno, sueloDe, type TipoSuelo } from '@/components/mapa-skin';
+import { DIBUJO, FUEGO, HIELO, LAVA, MURO, NOCHE, SUELOS, VENENO, estiloTerreno, sueloDe, type TipoSuelo } from '@/components/mapa-skin';
 
 /**
  * Los dibujos del mapa de combate, estilo ilustrado (Ivan, 23-12-2026): hierba, tierra, árboles, rocas,
@@ -380,6 +380,46 @@ function Agua({ e, g }: Trozo) {
           <Path d={mancha(cx, cy, r - orilla * 1.2, 12, 0.08, azar(cx, cy))} fill={c.base} />
         </>
       )}
+    </G>
+  );
+}
+
+/** Suelo de hielo (Ivan, 24-12-2026): una placa lisa con manchas más hondas, grietas en estrella y brillos. No se confunde con el agua: no tiene olas ni orilla de arena. */
+function SueloDeHielo({ e, g }: Trozo) {
+  const { x, y, w, h, cx, cy, r } = medidas(e);
+  const a = azar(cx, cy, w, h);
+  const id = `hielo-${n(cx)}-${n(cy)}-${n(w)}-${n(h)}`.replace(/[^\w-]/g, '_');
+  const forma = e.contorno ? trazoDe(e.contorno) : esRect(e) ? caja(x, y, w, h) : punto(cx, cy, r);
+  const borde = Math.min(r * 0.12, Math.max(0.35, g * 3));
+  const sitios = (cuantos: number): [number, number][] => Array.from({ length: cuantos }, () => [x + w * (0.05 + a() * 0.9), y + h * (0.05 + a() * 0.9)]);
+  const cuantos = Math.min(24, Math.max(2, Math.round((w * h) / 45)));
+  const hondas = sitios(cuantos).map(([px, py]) => mancha(px, py, 1.4 + a() * 1.8, 9, 0.25, a)).join('');
+  // Cada grieta: tres o cuatro brazos quebrados que salen de un punto.
+  const grietas = sitios(cuantos).map(([px, py]) => {
+    const brazos = 3 + Math.floor(a() * 2);
+    const giro = a() * 6.3;
+    return Array.from({ length: brazos }, (_, i) => {
+      const t = giro + (i * 6.283) / brazos + a() * 0.5;
+      const [l, q] = [0.8 + a() * 1.3, t + (a() - 0.5) * 1.2];
+      const [mx, my] = [px + Math.cos(t) * l, py + Math.sin(t) * l];
+      return `M${n(px)} ${n(py)}L${n(mx)} ${n(my)}L${n(mx + Math.cos(q) * l * 0.8)} ${n(my + Math.sin(q) * l * 0.8)}`;
+    }).join('');
+  }).join('');
+  const brillos = sitios(cuantos).map(([px, py]) => raya(px, py, px + 1.3, py - 1.3) + raya(px + 0.5, py + 0.1, px + 1.2, py - 0.6)).join('');
+  return (
+    <G>
+      <Defs>
+        <ClipPath id={id}><Path d={forma} /></ClipPath>
+      </Defs>
+      <Path d={forma} fill={HIELO.base} />
+      <G clipPath={`url(#${id})`}>
+        <Path d={hondas} fill={HIELO.hondo} fillOpacity={0.55} />
+        <Path d={grietas} fill="none" stroke={HIELO.filo} strokeWidth={g * 2.2} strokeOpacity={0.5} strokeLinejoin="round" />
+        <Path d={grietas} fill="none" stroke={HIELO.grieta} strokeWidth={g * 1.1} strokeLinejoin="round" />
+        <Path d={brillos} stroke={HIELO.brillo} strokeWidth={g * 1.8} strokeOpacity={0.75} strokeLinecap="round" />
+        <Path d={forma} fill="none" stroke={HIELO.orilla} strokeWidth={borde * 2} />
+      </G>
+      <Path d={forma} fill="none" stroke={HIELO.filo} strokeWidth={g * 1.2} />
     </G>
   );
 }
@@ -1183,6 +1223,7 @@ function Dibujo({ e, g }: Trozo) {
   // Una zona de arena del lugar: como la que dejan los jutsus.
   if (e.tipo === 'arena') return <Jutsu e={{ ...e, aspecto: 'arena' }} g={g} />;
   if (e.tipo === 'lava') return <Lava e={e} g={g} />;
+  if (e.tipo === 'hielo') return <SueloDeHielo e={e} g={g} />;
   if (e.tipo === 'agua') return <Agua e={e} g={g} />;
   if (e.tipo === 'cueva' || e.tipo === 'sombra' || e.tipo === 'suelo') {
     const { x, y, w, h, cx, cy, r } = medidas(e);
