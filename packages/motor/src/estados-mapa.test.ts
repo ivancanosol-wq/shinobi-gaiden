@@ -17,8 +17,41 @@ describe("Estados en el mapa", () => {
     buscarParticipante(c, "Kaito")!.efectos.push(efecto("Daño por Turno", { veneno: true }), efecto("Contraataque"));
     buscarParticipante(c, "Ren")!.efectos.push(efecto("Daño por Turno"), efecto("Sangrado"), efecto("Inmovilización"));
     expect(de("Kaito")).toEqual(["veneno"]);
-    expect(de("Ren")).toEqual(["sangrado", "quemadura", "inmovil"]);
+    expect(de("Ren")).toEqual(["inmovil", "quemadura", "sangrado"]);
     expect(panelCombate(c).luchadores.find((l) => l.nombre === "Kaito")!.efectos).toEqual(["Veneno"]);
+  });
+});
+
+describe("Chapas de los estados (Ivan, 24-12-2026)", () => {
+  const con = (...nombres: string[]) => {
+    const c = empezarCombate({ nombre: "Kaito", atributos, cuerpo }, [{ nombre: "Ren", atributos, cuerpo }]);
+    prepararEscenario(c, { posiciones: [{ nombre: "Kaito", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 8 }], elementos: [] });
+    const ren = buscarParticipante(c, "Ren")!;
+    for (const nombre of nombres) ren.efectos.push({ nombre, valor: 5, nivel: null, turnos: 3 });
+    const { chapas, estados } = panelCombate(c).mapa!.posiciones.find((p) => p.nombre === "Ren")!;
+    return { chapas, estados, ren, c };
+  };
+
+  it("primero lo que más importa, con los estados que antes no salían", () => {
+    expect(con("Reducción de Fuerza", "Mareo", "Infección", "Control Mental").chapas).toEqual(["controlado", "infeccion", "mareo", "debil"]);
+    expect(con("Restricción", "Bloqueo", "Desarmado", "Reducción de Visión", "Aceite inflamable").chapas).toEqual(["vision", "restriccion", "bloqueo", "desarmado", "aceite"]);
+  });
+
+  it("quien no puede moverse no lleva además que va lento, y el resto se junta", () => {
+    expect(con("Reducción de Velocidad").chapas).toEqual(["lento"]);
+    expect(con("Reducción de Velocidad", "Inmovilización", "Sangrado").chapas).toEqual(["inmovil", "sangrado"]);
+    expect(con("Petrificación", "Inmovilización", "Parálisis", "Sangrado").chapas).toEqual(["piedra", "sangrado"]);
+  });
+
+  it("los segundos sin moverse se ven en el turno en que cuentan", () => {
+    const { ren, c } = con();
+    ren.segundosPerdidos = 2;
+    expect(panelCombate(c).mapa!.posiciones.find((p) => p.nombre === "Ren")!.chapas).toEqual(["inmovil"]);
+  });
+
+  it("a una app sin actualizar solo le llegan los que conoce", () => {
+    expect(con("Petrificación", "Pánico", "Mareo", "Sangrado").estados).toEqual(["inmovil", "sangrado", "confusion"]);
+    expect(con("Mareo").estados).toBeUndefined();
   });
 });
 

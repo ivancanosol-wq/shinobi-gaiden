@@ -1364,6 +1364,34 @@ export function dibujoDeEstado(estado: EstadoVisible): { d: string; linea?: bool
       return { d: `${onda(10, 7.4, 5)}${onda(10, 12.6, 5)}`, linea: true };
     case 'cayendo':
       return { d: 'M10 3.6V16M5.2 11.2L10 16L14.8 11.2', linea: true };
+    case 'piedra': // un bloque agrietado
+      return { d: 'M5 5.6L9 3.6L15 5L16.4 11L13.6 16L6.4 15.6L3.6 10.6z', dentro: { d: 'M9.6 4L11 8.4L8.4 10.6L10.6 15.6L9.4 15.6L7 10.4L9.6 8z', color: '#6E675C' } };
+    case 'paro': // un corazón partido
+      return { d: 'M10 16.6C5.4 13.2 3.2 10.6 3.2 7.8C3.2 5.6 4.8 4 6.8 4C8.2 4 9.4 4.8 10 6C10.6 4.8 11.8 4 13.2 4C15.2 4 16.8 5.6 16.8 7.8C16.8 10.6 14.6 13.2 10 16.6z', dentro: { d: 'M9.6 5.2L11.4 8.2L8.6 10.4L10.6 16.4L9.2 15.6L6.8 10L9.4 8.2L8.6 5z', color: '#6B0F2E' } };
+    case 'miedo': // una calavera
+      return { d: 'M10 3.4C6.2 3.4 3.8 6 3.8 9.2C3.8 11.4 5 12.8 6.4 13.6V16.4H13.6V13.6C15 12.8 16.2 11.4 16.2 9.2C16.2 6 13.8 3.4 10 3.4z', dentro: { d: punto(7.4, 9.4, 1.7) + punto(12.6, 9.4, 1.7), color: '#3B2A57' } };
+    case 'controlado': // una marioneta colgada de su cruceta
+      return { d: `M4.6 3.6H15.4M6 3.6L8 9M14 3.6L12 9M10 11.4V14M10 14L7.4 17M10 14L12.6 17M6.4 12.6H13.6${punto(10, 9.2, 1.6)}`, linea: true };
+    case 'ilusion': // un ojo abierto
+      return { d: 'M2.8 10C5.4 5.6 14.6 5.6 17.2 10C14.6 14.4 5.4 14.4 2.8 10z', dentro: { d: punto(10, 10, 2.6), color: '#5A3FA0' } };
+    case 'infeccion': // un virus
+      return { d: `${punto(10, 10, 3)}M10 3.4V7M10 13V16.6M3.4 10H7M13 10H16.6M5.4 5.4L7.8 7.8M12.2 12.2L14.6 14.6M14.6 5.4L12.2 7.8M7.8 12.2L5.4 14.6`, linea: true };
+    case 'mareo': // estrellas dando vueltas
+      return { d: 'M7 3.4L8.2 6.4L11.4 6.6L9 8.6L9.8 11.8L7 10L4.2 11.8L5 8.6L2.6 6.6L5.8 6.4zM14 9.6L14.8 11.8L17.2 12L15.4 13.4L16 15.8L14 14.4L12 15.8L12.6 13.4L10.8 12L13.2 11.8z' };
+    case 'vision': // un ojo tachado
+      return { d: 'M3 10C5.6 6 14.4 6 17 10C14.4 14 5.6 14 3 10M4.6 15.6L15.4 4.4', linea: true };
+    case 'restriccion': // un tope por arriba
+      return { d: 'M4 4.6H16M10 16.4V8M6 11.6L10 7.8L14 11.6', linea: true };
+    case 'bloqueo': // un candado
+      return { d: `${caja(4.6, 9, 10.8, 7.4)}M6.4 9V7.2a3.6 3.6 0 0 1 7.2 0V9H11.8V7.2a1.8 1.8 0 0 0 -3.6 0V9z` };
+    case 'desarmado': // un kunai tachado
+      return { d: 'M14.8 5.2L9 7.4L12.6 11zM10.4 9.6L6 14M3.8 5L15 16.2', linea: true };
+    case 'aceite': // una gota con brillo
+      return { d: gota(10, 10, 6.4), dentro: { d: punto(8.4, 12.2, 1.5), color: '#5A4310' } };
+    case 'lento': // dos flechas hacia atrás
+      return { d: 'M9.4 5L4.6 10L9.4 15M15.6 5L10.8 10L15.6 15', linea: true };
+    case 'debil': // dos flechas hacia abajo
+      return { d: 'M5 4.8L10 9.4L15 4.8M5 10.8L10 15.4L15 10.8', linea: true };
   }
 }
 

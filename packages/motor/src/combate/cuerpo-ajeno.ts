@@ -39,11 +39,11 @@ export const KAI_DENPA = "SUZU302E";
 export const KOSHI_TANDAN = "EMAK302E";
 
 export const PETRIFICADO = "Petrificación";
-const CONTROL_MENTAL = "Control Mental";
-const MARIONETA = "Marioneta";
-const POSESION = "Posesión";
-const AMNESIA = "Amnesia";
-const DOLOR = "Dolor ajeno";
+export const CONTROL_MENTAL = "Control Mental";
+export const MARIONETA = "Marioneta";
+export const POSESION = "Posesión";
+export const AMNESIA = "Amnesia";
+export const DOLOR = "Dolor ajeno";
 const BRAZO = "Brazo incapacitado";
 const PIERNA = "Pierna incapacitada";
 const TURNOS_CONTROL = 2;

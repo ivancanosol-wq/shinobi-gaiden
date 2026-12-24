@@ -561,10 +561,10 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
         : null}
       {tamano
         ? mapa.posiciones
-            .filter((p) => p.estados?.length)
+            .filter((p) => (p.chapas ?? p.estados)?.length)
             .map((p) => {
               const pj = p.bando === 'pj';
-              return <EstadosDeFicha key={p.nombre} nombre={pj ? 'Tú' : p.nombre} estados={p.estados!} x={pxX(p.x)} y={pxY(p.y)} radio={tamanoFicha / 2} />;
+              return <EstadosDeFicha key={p.nombre} nombre={pj ? 'Tú' : p.nombre} estados={(p.chapas ?? p.estados)!} x={pxX(p.x)} y={pxY(p.y)} radio={tamanoFicha / 2} />;
             })
         : null}
       </View>

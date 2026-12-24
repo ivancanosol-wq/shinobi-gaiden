@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -212,9 +212,18 @@ function Ala({ lado, radio }: { lado: 1 | -1; radio: number }) {
   );
 }
 
-/** Chapas de los estados, debajo de la ficha, y lo que sale de ella. En píxeles del mapa. */
-export function EstadosDeFicha({ nombre, estados, x, y, radio }: { nombre: string; estados: EstadoVisible[]; x: number; y: number; radio: number }) {
-  const lado = 16;
+/** Chapas que caben sin tapar a los de al lado; el resto se cuenta («+2») y se lee en el estado de cada uno. */
+const CHAPAS = 4;
+const POR_FILA = 3;
+
+/** Chapas de los estados, pequeñas y abajo a la derecha de la ficha (Ivan, 24-12-2026), y lo que sale de ella. En píxeles del mapa. */
+export function EstadosDeFicha({ nombre, estados: todos, x, y, radio }: { nombre: string; estados: EstadoVisible[]; x: number; y: number; radio: number }) {
+  // Uno que esta versión de la app aún no conoce no se dibuja.
+  const estados = todos.filter((e) => e in ESTADOS);
+  if (!estados.length) return null;
+  const lado = Math.max(11, Math.round(radio * 0.7));
+  const caben = estados.length > CHAPAS + 1 ? estados.slice(0, CHAPAS) : estados;
+  const mas = estados.length - caben.length;
   return (
     <>
       {estados.includes('quemadura') ? LLAMAS.map((en, i) => <Llamarada key={`llama${i}`} en={en} x={x} y={y} radio={radio} />) : null}
@@ -222,19 +231,31 @@ export function EstadosDeFicha({ nombre, estados, x, y, radio }: { nombre: strin
         const sentido = SALEN[e];
         return sentido ? Array.from({ length: CUANTAS }, (_, i) => <Particula key={`${e}${i}`} i={i} x={x} y={y} radio={radio} color={ESTADOS[e].fondo} sentido={sentido} />) : null;
       })}
-      <View pointerEvents="none" accessible accessibilityLabel={`${nombre}: ${estados.map((e) => ESTADOS[e].nombre).join(', ')}`} style={[styles.chapas, { left: x - (estados.length * (lado + 1)) / 2, top: y + radio + 1 }]}>
-        {estados.map((e) => {
+      <View
+        pointerEvents="none"
+        accessible
+        accessibilityLabel={`${nombre}: ${estados.map((e) => ESTADOS[e].nombre).join(', ')}`}
+        style={[styles.chapas, { left: x + radio * 0.71 - lado / 2, top: y + radio * 0.71 - lado / 2, width: POR_FILA * (lado + 1) }]}
+      >
+        {caben.map((e) => {
           const { d, linea, dentro } = dibujoDeEstado(e);
           const color = ESTADOS[e].dibujo;
           return (
-            <View key={e} style={[styles.chapa, { width: lado, height: lado, borderRadius: lado / 2, backgroundColor: ESTADOS[e].fondo, borderColor: color }]}>
-              <Svg width={lado - 2} height={lado - 2} viewBox="0 0 20 20">
-                <Path d={d} fill={linea ? 'none' : color} stroke={linea ? color : 'none'} strokeWidth={2} strokeLinecap="round" />
+            <View key={e} style={[styles.chapa, { width: lado, height: lado, borderRadius: lado / 2, backgroundColor: ESTADOS[e].fondo }]}>
+              <Svg width={lado - 1} height={lado - 1} viewBox="0 0 20 20">
+                <Path d={d} fill={linea ? 'none' : color} stroke={linea ? color : 'none'} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
                 {dentro ? <Path d={dentro.d} fill={dentro.color} /> : null}
               </Svg>
             </View>
           );
         })}
+        {mas ? (
+          <View style={[styles.chapa, { minWidth: lado, height: lado, borderRadius: lado / 2, backgroundColor: DIBUJO.sombra }]}>
+            <Text allowFontScaling={false} style={{ color: DIBUJO.brillo, fontSize: lado * 0.6, lineHeight: lado * 0.8, fontWeight: '700', includeFontPadding: false, textAlign: 'center' }}>
+              +{mas}
+            </Text>
+          </View>
+        ) : null}
       </View>
     </>
   );
@@ -243,6 +264,6 @@ export function EstadosDeFicha({ nombre, estados, x, y, radio }: { nombre: strin
 const styles = StyleSheet.create({
   remolino: { position: 'absolute' },
   particula: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(255, 251, 239, 0.8)' },
-  chapas: { position: 'absolute', flexDirection: 'row', gap: 1 },
-  chapa: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  chapas: { position: 'absolute', flexDirection: 'row', flexWrap: 'wrap', gap: 1 },
+  chapa: { alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: 'rgba(255, 251, 239, 0.8)' },
 });
