@@ -31,6 +31,7 @@ import {
   aldeaDelLugar,
   NIVEL_KINOBORI,
   motivoTormenta,
+  nieblaDelLugar,
   listaDeEscenarios,
   controlaJugador,
   faltaPorResolver,
@@ -936,6 +937,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const base = escenaDe(e) ?? {};
       const arena = motivoTormenta(c, base);
       if (arena) throw new ErrorHerramienta(arena);
+      if (base.niebla) base.niebla = nieblaDelLugar(c, base.niebla); // en Kiri, clara
       const nueva = { ...base, ...(konoha ? { konoha } : {}), ...(protegen ? { protegen } : {}), ...(keisho ? { keisho } : {}) };
       if (!Object.keys(nueva).length) throw new ErrorHerramienta('Pasa «momento», «medio» o las listas de la Voluntad de Fuego.');
       const avisos = cambiarEscena(c, nueva);

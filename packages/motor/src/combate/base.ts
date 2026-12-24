@@ -496,7 +496,7 @@ export interface Combate {
   suelos?: Suelo[];
   /** Nubes y charcos de baba (Sansei Ame y Jūyōna Kenshutsu, babas.ts). */
   babas?: Baba[];
-  zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; /** Lava de un jutsu (lava.ts), y el turno en que cayó. */ lava?: true; turno?: number; dentro?: string[]; /** Dónde arde, si hay escenario: manda sobre `dentro` (terreno.ts). */ sitios?: { x: number; y: number; radio: number }[] }[];
+  zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; /** Lava de un jutsu (lava.ts), y el turno en que cayó. */ lava?: true; turno?: number; dentro?: string[]; /** Dónde arde, si hay escenario: manda sobre `dentro` (terreno.ts). */ sitios?: SitioEnLlamas[] }[];
   /** Quién empieza (decisión de Ivan, 13-12-2026). */
   iniciativa?: Iniciativa;
   /**
@@ -518,7 +518,7 @@ export interface Combate {
   /** Nieblas y humos que han puesto técnicas u objetos en el campo. */
   nubes?: Nube[];
   /** Dónde se han tocado este turno hielo y lava (lava.ts). */
-  vapor?: { x: number; y: number; de: string }[];
+  vapor?: { x: number; y: number; de: string; /** De agua y fuego: niebla clara. */ clara?: true }[];
   /** Zonas que van con quien las lanza (Tentai Kage, SHOK203E; Ivan, 20-12-2026). */
   auras?: Aura[];
   /** El escenario: terreno y sol (posiciones.ts, Ivan 19-12-2026). */
@@ -542,7 +542,8 @@ export interface Combate {
 /** Lo que quita visión: la noche, la niebla, el humo y la niebla de Kiri que tapa el Sharingan. */
 /** «niebla_heizu»: la niebla de chakra de los Heizu, que no tapa a ningún dōjutsu activo (Aokigan). */
 /** «niebla_extrema»: la de Kageki Kishou, que no atraviesa ningún dōjutsu (clima.ts). «tormenta»: de arena (arena.ts). */
-export type Visibilidad = "noche" | "niebla" | "humo" | "niebla_kiri" | "niebla_heizu" | "niebla_extrema" | "tormenta";
+/** «niebla_clara»: la natural de Kiri y la del agua con el fuego (vapor.ts); quita la mitad (Ivan, 24-12-2026). */
+export type Visibilidad = "noche" | "niebla" | "niebla_clara" | "humo" | "niebla_kiri" | "niebla_heizu" | "niebla_extrema" | "tormenta";
 /**
  * Tentai Kage (SHOK203E): zona de [MCCKx1] m alrededor de quien la lanza, que se mueve con él,
  * 3 turnos. Dentro no cuenta la niebla natural; de día («hiru») tampoco las nieblas y humos de
@@ -559,11 +560,27 @@ export interface Aura {
   yoru: boolean;
 }
 
+/** Lo que el agua ha apagado de unas llamas (vapor.ts; Ivan, 24-12-2026): un círculo, un rectángulo o un contorno. */
+export interface Hueco {
+  x: number;
+  y: number;
+  radio?: number;
+  ancho?: number;
+  largo?: number;
+  puntos?: { x: number; y: number }[];
+}
+export interface SitioEnLlamas {
+  x: number;
+  y: number;
+  radio: number;
+  huecos?: Hueco[];
+}
+
 export interface Nube {
   /** Si no llena el campo (bomba de humo; Ivan, 22-12-2026): dónde está y cuántos metros cubre. */
   centro?: Punto;
   radio?: number;
-  tipo: "niebla" | "humo" | "niebla_kiri" | "niebla_heizu";
+  tipo: "niebla" | "niebla_clara" | "humo" | "niebla_kiri" | "niebla_heizu";
   tecnica: string;
   origen: string;
   de: string;
@@ -591,8 +608,8 @@ export interface ClimaOtenki {
 export interface Escena {
   momento?: MomentoEscena;
   bajoElAgua?: boolean;
-  /** Niebla o humo denso en el campo. */
-  niebla?: "niebla" | "humo" | null;
+  /** Niebla o humo denso en el campo, o la niebla clara de los lugares de Kiri. */
+  niebla?: "niebla" | "niebla_clara" | "humo" | null;
   /** Llueve o nieva: el terreno está húmedo (hielo.ts; Ivan, 22-12-2026). */
   clima?: "lluvia" | "nieve" | "tormenta de arena" | null;
   /** Voluntad de Fuego (SARU101B, Ivan 20-12-2026): quiénes luchan en defensa de Konoha o en una misión de guerra por Konoha. */
@@ -625,6 +642,8 @@ export interface Pendiente {
   alcanza?: string[];
   /** Raiton que ya ha dado (electricidad.ts): por dónde ha tocado el agua; vacío si no la tocó. */
   tocaAgua?: Punto[];
+  /** Lo mismo con un Suiton y las llamas (vapor.ts); un Katon guarda en `tocaAgua` el agua. */
+  tocaFuego?: Punto[];
   /** Quienes han cruzado su línea o su zona al moverse (trayectoria.ts): también va contra ellos. */
   cruzan?: string[];
 }

@@ -38,6 +38,7 @@ import { esEmbestida } from "./sapos-serpientes.js";
 import { dejaFuente, verterAgua } from "./fuentes.js";
 import { enVuelo } from "./vuelo.js";
 import { fundirHielo } from "./lava.js";
+import { apagarSobreAgua, arde, vaporEnMuro } from "./vapor.js";
 import { formulaDe, rocosoDe } from "./tecnicas.js";
 
 /** De qué está hecho: la app lo pinta según esto (mapa-skin.ts). */
@@ -533,6 +534,7 @@ export function chocarConMuros(c: Combate, a: Participante, o: Participante, t: 
     t.contraMuros = { ...t.contraMuros, [e.nombre]: quita };
     gastado += quita;
     fundirHielo(c, t, e);
+    vaporEnMuro(c, t, e);
     frases.push(`${t.nombre} choca contra ${e.nombre} con ${daño} de daño: ${gastar(c, e, daño)}.`);
   }
   if (!frases.length && !gastado) return null;
@@ -587,6 +589,7 @@ export function atacarMuro(c: Combate, nombreAtacante: string, e: ElementoMapa, 
     if (daño <= 0) return { motivo: `${t.nombre} no hace Daño: no le quita Resistencia a ${e.nombre}.` };
     t.contraMuros = { ...t.contraMuros, [e.nombre]: Math.min(daño, e.jutsu!.resistencia!) };
     fundirHielo(c, t, e);
+    vaporEnMuro(c, t, e);
     return { resumen: `${t.nombre} golpea ${e.nombre} con ${daño} de daño: ${gastar(c, e, daño)}.`, ...nada };
   });
 }
@@ -670,7 +673,9 @@ function incendiar(c: Combate, atq: Participante, t: TecnicaLanzada, centro: Pun
   const turnos = enArena(c, { x: centro.x, y: centro.y }) ? TURNOS_FUEGO_EN_ARENA : TURNOS_INCENDIO;
   c.zonas = [...(c.zonas ?? []).filter((z) => !(z.de === atq.nombre && z.tecnica === t.nombre)), { de: atq.nombre, tecnica: t.nombre, quemadura, turnos, sitios: [{ x: redondo(centro.x), y: redondo(centro.y), radio }] }];
   cambiaLaLuz(c);
-  return `El terreno arde en ${radio} m alrededor de (${redondo(centro.x)}, ${redondo(centro.y)}) durante ${turnos} turno${turnos > 1 ? "s" : ""}${turnos < TURNOS_INCENDIO ? " (en la arena no hay qué quemar)" : ""}: ${quemadura} de Lesión por Quemadura a quien siga dentro al cerrar cada turno.`;
+  const agua = apagarSobreAgua(c);
+  if (agua && !c.zonas.some((z) => z.de === atq.nombre && z.tecnica === t.nombre)) return `${t.nombre} cae entera en el agua: el suelo no llega a arder.`;
+  return `${agua ? `${agua} ` : ""}El terreno arde en ${radio} m alrededor de (${redondo(centro.x)}, ${redondo(centro.y)}) durante ${turnos} turno${turnos > 1 ? "s" : ""}${turnos < TURNOS_INCENDIO ? " (en la arena no hay qué quemar)" : ""}: ${quemadura} de Lesión por Quemadura a quien siga dentro al cerrar cada turno.`;
 }
 
 /** Enryūka: dónde se quedan las llamas de esa técnica al alcanzar a alguien. */
@@ -683,7 +688,7 @@ export function sitioDeLlamas(t: TecnicaLanzada, atq: Participante, obj: Partici
 /** Quiénes están en las llamas: con escenario, según dónde estén; sin él, los que apuntó el motor. */
 export function enLasLlamas(c: Combate, z: NonNullable<Combate["zonas"]>[number]): string[] {
   if (!z.sitios?.length) return z.dentro ?? [];
-  return c.participantes.filter((q) => (q.pos ? !(q.pos.z ?? 0) && !q.escapado && z.sitios!.some((s) => distanciaPlana(s, q.pos!) <= s.radio + 0.05) : (z.dentro ?? []).includes(q.nombre))).map((q) => q.nombre);
+  return c.participantes.filter((q) => (q.pos ? !(q.pos.z ?? 0) && !q.escapado && z.sitios!.some((s) => arde(s, q.pos!)) : (z.dentro ?? []).includes(q.nombre))).map((q) => q.nombre);
 }
 
 /** Al cerrar el turno: se va lo que ya no se mantiene o se acaba, el hielo se rehace y crece el lago. */

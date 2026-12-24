@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Circle, Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import type { AspectoMapa, EstadoVisible, MapaPanel } from '@/api/tipos';
@@ -11,7 +11,8 @@ import { DIBUJO, FUEGO, LAVA, MURO, NOCHE, SUELOS, VENENO, estiloTerreno, sueloD
  * Todo sale siempre igual para el mismo sitio (azar con semilla) y junta los detalles en pocos trazos,
  * para que el móvil no sufra.
  */
-type Elemento = MapaPanel['elementos'][number];
+/** `clara`: la niebla clara. */
+type Elemento = MapaPanel['elementos'][number] & { clara?: true };
 /** Lo que se ve del plano, en coordenadas del SVG (la «y» hacia abajo). */
 export interface Vista {
   x: number;
@@ -866,7 +867,32 @@ function Corteza({ e, g, tanda }: Trozo & { tanda: number }) {
   );
 }
 
+/** Lo que el agua ha apagado no se dibuja (Ivan, 24-12-2026). `capa`: para que cada máscara tenga su nombre. */
+function SinLoApagado({ e, capa, children }: { e: Elemento; capa: string; children: ReactNode }) {
+  if (!e.huecos?.length) return <>{children}</>;
+  const { x, y, w, h, cx, cy } = medidas(e);
+  const id = `apagado-${capa}-${n(cx)}-${n(cy)}-${n(w)}-${e.huecos.length}`.replace(/[^\w-]/g, '_');
+  // Las lenguas y las pavesas se salen un poco de su zona.
+  const m = 4;
+  return (
+    <G>
+      <Defs>
+        <Mask id={id} maskUnits="userSpaceOnUse" x={x - m} y={y - m} width={w + m * 2} height={h + m * 2}>
+          <Rect x={x - m} y={y - m} width={w + m * 2} height={h + m * 2} fill="#FFFFFF" />
+          {e.huecos.map((q, i) =>
+            q.puntos ? <Path key={i} d={`M${q.puntos.map((p) => `${n(p.x)} ${n(-p.y)}`).join('L')}z`} fill="#000000" />
+            : q.ancho !== undefined || q.largo !== undefined ? <Rect key={i} x={q.x - (q.ancho ?? 1) / 2} y={-q.y - (q.largo ?? 1) / 2} width={q.ancho ?? 1} height={q.largo ?? 1} fill="#000000" />
+            : <Circle key={i} cx={q.x} cy={-q.y} r={q.radio ?? 0.5} fill="#000000" />,
+          )}
+        </Mask>
+      </Defs>
+      <G mask={`url(#${id})`}>{children}</G>
+    </G>
+  );
+}
+
 function Jutsu({ e, g }: Trozo) {
+  if (e.huecos?.length) return <SinLoApagado e={e} capa="suelo"><Jutsu e={{ ...e, huecos: undefined }} g={g} /></SinLoApagado>;
   if (e.tipo === 'cupula') return <Cupula e={e} g={g} />;
   if (e.aspecto === 'lava') return <Lava e={e} g={g} />;
   const { x, y, w, h, cx, cy, r } = medidas(e);
@@ -1053,13 +1079,13 @@ export const TandaDe = memo(function TandaDe({ elementos, clase, g, tanda }: { e
           case 'cascada':
             return <Cascada key={i} e={e} g={g} tanda={tanda} />;
           case 'llamas':
-            return <Llamas key={i} e={e} g={g} tanda={tanda} />;
+            return <SinLoApagado key={i} e={e} capa={`llamas${tanda}`}><Llamas e={e} g={g} tanda={tanda} /></SinLoApagado>;
           case 'lava':
             return <Corteza key={i} e={e} g={g} tanda={tanda} />;
           case 'veneno':
             return <Burbujas key={i} e={e} g={g} tanda={tanda} />;
           case 'humo':
-            return <Bocanadas key={i} e={e} tanda={tanda} color={s.detalle ?? s.relleno} opacidad={e.aspecto === 'humo' ? 0.75 : 0.42} />;
+            return <Bocanadas key={i} e={e} tanda={tanda} color={s.detalle ?? s.relleno} opacidad={e.aspecto === 'humo' ? 0.75 : e.clara ? 0.2 : 0.55} />;
           case 'rayos':
             return <Resplandor key={i} d={descargasDe(e, g, tanda)} g={g} color={s.borde ?? DIBUJO.brillo} nucleo={s.detalle ?? DIBUJO.brillo} />;
         }
@@ -1077,7 +1103,7 @@ export const LuzDe = memo(function LuzDe({ elementos, clase }: { elementos: Elem
         if (clase === 'lava') return <Path key={i} d={esRect(e) ? cauce(e, orillaDeLava(e, 0)) : punto(e.x, -e.y, medidas(e).r * 0.8)} fill={LAVA.vivo} fillOpacity={0.28} />;
         const { x, y, w, h, cx, cy, r } = medidas(e);
         const luz = { fill: clase === 'llamas' ? FUEGO.dentro : estiloTerreno({ aspecto: e.aspecto }).borde, fillOpacity: 0.28 };
-        return esRect(e) ? <Rect key={i} x={x} y={y} width={w} height={h} rx={Math.min(0.3, r * 0.3)} {...luz} /> : <Circle key={i} cx={cx} cy={cy} r={r} {...luz} />;
+        return <SinLoApagado key={i} e={e} capa="luz">{esRect(e) ? <Rect x={x} y={y} width={w} height={h} rx={Math.min(0.3, r * 0.3)} {...luz} /> : <Circle cx={cx} cy={cy} r={r} {...luz} />}</SinLoApagado>;
       })}
     </G>
   );

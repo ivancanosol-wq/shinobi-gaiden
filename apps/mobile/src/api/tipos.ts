@@ -65,7 +65,7 @@ export type AspectoMapa =
 export type EstadoVisible = 'veneno' | 'sangrado' | 'lesion' | 'quemadura' | 'paralisis' | 'inmovil' | 'confusion' | 'asfixia';
 export interface MapaPanel {
   /** suelo: lo que deja un jutsu en el suelo; aspecto: de qué está hecho (lo pinta mapa-skin.ts); resistencia: si se puede romper. */
-  elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena' | 'lava'; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
+  elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena' | 'lava'; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Lo que el agua ha apagado de unas llamas. */ huecos?: { x: number; y: number; radio?: number; ancho?: number; largo?: number; puntos?: { x: number; y: number }[] }[]; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
   /** La gran ola del Kaihō Suishō: su cresta, de `ancho` m y hacia dónde va, o un anillo de `radio` m. */
   olas?: { nombre: string; x: number; y: number; hacia?: { x: number; y: number }; ancho?: number; radio?: number; rival: boolean }[];
   /** Dragones menores de Suiryū No Haha. */
@@ -76,6 +76,8 @@ export interface MapaPanel {
   suelo?: 'arena';
   /** Niebla o humo en todo el campo. */
   velo?: 'niebla' | 'humo' | 'tormenta';
+  /** El velo es de niebla clara: se ve más a través. */
+  veloClaro?: true;
   /** De noche: los fuegos que alumbran y cuántos metros llega su luz desde el borde de las llamas. */
   noche?: { luces: { x: number; y: number; radio?: number; ancho?: number; largo?: number; /** Si no alumbra lo mismo que un fuego (la lava). */ alcance?: number }[]; alcance: number };
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** De algo rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
@@ -87,7 +89,7 @@ export interface MapaPanel {
   /** Técnicas de área sin resolver y zonas (Tentai Kage); puede faltar en datos antiguos. */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
-  areas?: { nombre: string; x: number; y: number; radio: number; rival: boolean; aspecto?: AspectoMapa; /** Esfera o cárcel de agua: se dibuja como una cúpula, pero no tapa ni frena. */ burbuja?: true; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number }; /** El arma que va por el aire. */ objeto?: string }[];
+  areas?: { nombre: string; x: number; y: number; radio: number; rival: boolean; aspecto?: AspectoMapa; /** Niebla clara. */ clara?: true; /** Esfera o cárcel de agua: se dibuja como una cúpula, pero no tapa ni frena. */ burbuja?: true; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number }; /** El arma que va por el aire. */ objeto?: string }[];
   /** Dónde estás y cuánto puedes moverte este turno (Velocidad/2 por segundo); motivo si no puedes. */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   /** z: metros sobre el suelo; salto y vuela: para la ruta (motor, combate/ruta.ts). */
