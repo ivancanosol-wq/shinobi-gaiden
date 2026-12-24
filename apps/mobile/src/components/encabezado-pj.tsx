@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { ALDEAS, Estampa } from '@/aldeas';
 import { AvatarConRango, BrilloTarjeta, CintaRango, Esquinas } from '@/components/adorno-rango';
+import { FilaInsignias } from '@/components/insignias-rango';
 import { useTema } from '@/components/tema';
 import { adornoDe } from '@/rangos';
 import { espacio, fuentes, radio, sombra } from '@/theme';
@@ -25,6 +26,7 @@ export function EncabezadoPJ({ nombre, avatarUrl }: { nombre: string | null; ava
         <View style={[styles.fila, adorno && styles.filaConMarco]}>
           <AvatarConRango url={avatarUrl} tamano={adorno ? 68 : 76} />
           <View style={styles.textos}>
+            <FilaInsignias />
             <CintaRango />
             <Text style={[styles.nombre, { color: paleta.cabeceraTexto }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {nombre ?? 'Tu shinobi'}

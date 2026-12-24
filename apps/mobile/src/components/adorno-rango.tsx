@@ -28,7 +28,7 @@ const PROPORCION = 1.6;
 const ROJO = '#B3261E';
 const PAPEL = '#FBF6EA';
 
-/** Medallón del PJ con el marco de su rango. En la Academia es el medallón de siempre. */
+/** Medallón del PJ con el marco de su rango. Sin rango (aún sin ficha) es el medallón a secas. */
 export function AvatarConRango({ url, tamano }: { url: string | null | undefined; tamano: number }) {
   const { rango, simbolo: aldea, renegado } = useTema();
   const id = `metal-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -115,6 +115,35 @@ function Detras({ rango, relleno, filo }: { rango: Rango; relleno: string; filo:
 /** Los clavos y las piezas del aro. */
 function Remaches({ rango, adorno }: { rango: Rango; adorno: AdornoRango }) {
   const [claro, , oscuro] = adorno.metal;
+  if (rango === 'ACADEMIA') {
+    // Aro de madera: vetas que siguen la curva, nudos y las juntas de sus cuatro piezas.
+    const arco = (r: number, de: number, a: number) => {
+      const p = (g: number) => `${(r * Math.cos((g * Math.PI) / 180)).toFixed(1)} ${(r * Math.sin((g * Math.PI) / 180)).toFixed(1)}`;
+      return `M${p(de)} A${r} ${r} 0 0 1 ${p(a)}`;
+    };
+    return (
+      <G transform="translate(100 100)" fill="none" stroke={oscuro} strokeLinecap="round">
+        <Path
+          d={giros(4).flatMap((g) => [arco(70, g + 8, g + 44), arco(69.5, g + 56, g + 82), arco(66.5, g + 14, g + 70), arco(63.8, g + 6, g + 34), arco(64, g + 46, g + 80)]).join(' ')}
+          strokeWidth={1.3}
+          opacity={0.6}
+        />
+        {giros(4, 45).map((g) => (
+          <G key={g} transform={`rotate(${g})`}>
+            <Path d="M0 -61.5 L0 -72.5" strokeWidth={2.2} />
+            <Circle cx={-6} cy={-67} r={1.7} fill={oscuro} stroke="none" />
+            <Circle cx={6} cy={-67} r={1.7} fill={oscuro} stroke="none" />
+          </G>
+        ))}
+        {[20, 155, 262].map((g) => (
+          <G key={g} transform={`rotate(${g})`}>
+            <Ellipse cx={0} cy={-67} rx={5} ry={2.6} fill={claro} strokeWidth={1.2} />
+            <Ellipse cx={0} cy={-67} rx={2} ry={1} fill={oscuro} stroke="none" />
+          </G>
+        ))}
+      </G>
+    );
+  }
   if (rango === 'CHUNIN') {
     return (
       <G transform="translate(100 100)" fill={claro} stroke={oscuro} strokeWidth={2} strokeLinejoin="round">
@@ -203,7 +232,7 @@ function Halo({ caja, adorno, kage }: { caja: number; adorno: AdornoRango; kage:
   );
 }
 
-/** Cinta con el nombre del rango y un shuriken por cada escalón. */
+/** Cinta con el nombre del rango. Las insignias están en insignias-rango.tsx. */
 export function CintaRango() {
   const { rango, simbolo: aldea, renegado, paleta } = useTema();
   if (!rango) return null;
@@ -218,15 +247,6 @@ export function CintaRango() {
       <Text style={[styles.cintaTexto, { color: paleta.cabeceraTexto }]} numberOfLines={1} adjustsFontSizeToFit>
         {nombre}
       </Text>
-      {adorno ? (
-        <View style={styles.estrellas}>
-          {Array.from({ length: adorno.estrellas }, (_, i) => (
-            <Svg key={i} width={10} height={10} viewBox="-10 -10 20 20">
-              <Path d="M0 -10 L2.6 -2.6 L10 0 L2.6 2.6 L0 10 L-2.6 2.6 L-10 0 L-2.6 -2.6 Z" fill={adorno.metal[0]} />
-            </Svg>
-          ))}
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -274,9 +294,6 @@ export function BrilloTarjeta({ color }: { color: string }) {
 
 const styles = StyleSheet.create({
   cinta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
     alignSelf: 'flex-start',
     maxWidth: '100%',
     paddingHorizontal: 10,
@@ -284,8 +301,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: radio.redondo,
   },
-  cintaTexto: { fontFamily: fuentes.titulo, fontSize: 12, flexShrink: 1 },
-  estrellas: { flexDirection: 'row', gap: 2 },
+  cintaTexto: { fontFamily: fuentes.titulo, fontSize: 13 },
   brillo: { position: 'absolute', top: -40, bottom: -40, flexDirection: 'row', gap: 8, transform: [{ rotate: '18deg' }] },
   banda: { height: '100%' },
 });

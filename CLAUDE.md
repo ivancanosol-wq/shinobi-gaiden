@@ -17,7 +17,8 @@ solo en inicio y menú. De serie, el tema de la aldea del PJ (`ALDEA`); en Ajust
 naranja, `COMUN`) siempre, y los de las otras aldeas con `temaLibre` (`TemaElegido` en `tema.tsx`). El acento como texto o icono es `acentoTinta`, no `acento` (el dorado de Kumo no se lee).
 
 Adornos por rango shinobi (Ivan, 24-12-2026): `EstadoPartida.rango` → `useTema().rango`; metal, esquinas y cinta de cada rango en
-`apps/mobile/src/rangos.ts` y dibujos en `components/adorno-rango.tsx` (`AvatarConRango`, `CintaRango`, `Esquinas`); se prueban en `/temas`.
+`apps/mobile/src/rangos.ts` y dibujos en `components/adorno-rango.tsx` (`AvatarConRango`, `CintaRango`, `Esquinas`), y las insignias, una
+distinta por rango que se suman al ascender, en `components/insignias-rango.tsx`; se prueban en `/temas`.
 
 ## Documentos de referencia (`docs/`)
 
