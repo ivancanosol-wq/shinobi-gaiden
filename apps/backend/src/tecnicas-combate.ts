@@ -48,7 +48,10 @@ import {
   OLA_FRONTAL,
   alcanceDeVortice,
   esOla,
+  ELEVACION,
+  formasDeHueco,
   formasDeOla,
+  medidasDeHueco,
   motivoOla,
   repartosDeDragones,
   motivoHono,
@@ -133,7 +136,11 @@ const DE_RADIO = /^de radio( central| al impactar| de area|\/rango)?$/;
 /** Se eligen en las ventanas aparte (Esquiva, Bloqueo) o no se lanzan solas (Choque: es la técnica con la que se choca). */
 const APARTE = [ID_ESQUIVA, ID_BLOQUEO, 'DEFE003R'];
 
-function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean): FormaDeLanzar {
+function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: Combate['participantes'][number]): FormaDeLanzar {
+  // Un agujero, una grieta o una montaña: dónde se abre o se levanta (huecos.ts del motor).
+  const hueco = yo ? medidasDeHueco(yo, t) : null;
+  if (hueco) return { chakra, apunta: true, alcance: hueco.alcance, ...(hueco.radio ? { radio: hueco.radio } : {}) };
+  if (t.variante === ELEVACION) return { chakra, apunta: true, alcance: 250 };
   const metros = (re: RegExp) => Math.max(0, ...t.efectos.filter((e) => re.test(normalizar(e.tipo))).map((e) => e.valor ?? 0));
   const alcance = metros(DE_DISTANCIA);
   const radio = metros(DE_RADIO);
@@ -222,7 +229,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         const vortice = alcanceDeVortice(yo);
         return { chakra: uso.chakra, ofensiva: true, apunta: l.variante === OLA_FRONTAL || vortice > 0, ...(l.variante !== OLA_FRONTAL && vortice ? { alcance: vortice } : {}) };
       }
-      const f = comoVa(l, uso.chakra, herramientas);
+      const f = comoVa(l, uso.chakra, herramientas, yo);
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);
       const varias = VARIAS_A_LA_VEZ[x.tecnica.id];
@@ -238,6 +245,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     };
     const formas = formasDeCeniza(doc.id, especialidades).filter((nombre) => nombre !== HONO || (yo && !motivoHono(c, yo)));
     formas.push(...formasDeOla(doc.id).filter((nombre) => !motivoOla(c, yo ?? c.participantes[0]!, doc.id, nombre)));
+    formas.push(...formasDeHueco(doc.id, especialidades));
     if (yo) formas.push(...repartosDeDragones(c, yo, doc.id));
     const variantes = (formas.length > 1 ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades));
@@ -274,9 +282,9 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     if (!tiene) continue;
     const forma = (variante: string | null) => {
       const uso = usoTecnicaSuelta(t, { nivel: tiene.nivel, variante }, tiene, atr, arbolesParaPasivas(f.datos), tope);
-      return 'motivo' in uso ? null : comoVa(lanzadaSuelta(t, uso), uso.chakra, false);
+      return 'motivo' in uso ? null : comoVa(lanzadaSuelta(t, uso), uso.chakra, false, yo);
     };
-    const variantes = tiene.variantes.flatMap((nombre) => {
+    const variantes = [...formasDeHueco(t.id, [], tiene.nivel), ...tiene.variantes].flatMap((nombre) => {
       const x = forma(nombre);
       return x ? [{ nombre, ...x }] : [];
     });

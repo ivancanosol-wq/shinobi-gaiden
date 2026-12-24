@@ -22,7 +22,7 @@ import { dentroDe, distanciaEntre, rangoDe, salioAntes, type ElementoMapa } from
 import { describirOlaPendiente } from "./ola.js";
 import { esHilo, esSello, partesDeArma, quedanEnExplosion, sinHilo } from "./herramientas.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
-import { alturaDe, enCupula, type Punto } from "./ruta.js";
+import { alturaDe, bordeEntre, enCupula, type Punto } from "./ruta.js";
 import { describirAgua, porElAgua } from "./electricidad.js";
 import { rompible } from "./terreno.js";
 import { obstaculoPara, vuelaSola } from "./vuelo.js";
@@ -199,11 +199,12 @@ function topeDe(c: Combate, t: TecnicaLanzada, desde: Punto, hacia: Punto, largo
   const obstaculos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e));
   const cupulas = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "cupula" && !salioAntes(c, e, t));
   const dentroAlSalir = cupulas.filter((e) => enCupula(e, desde));
-  for (let i = 1; obstaculos.length + cupulas.length && i / 10 <= largo; i++) {
+  const bordes = (c.mapa?.elementos ?? []).filter((e) => e.hondo);
+  for (let i = 1; obstaculos.length + cupulas.length + bordes.length && i / 10 <= largo; i++) {
     const d = i / 10;
     const z = (desde.z ?? 0) + (((hacia.z ?? 0) - (desde.z ?? 0)) * d) / l;
     const p = { x: desde.x + ((hacia.x - desde.x) * d) / l, y: desde.y + ((hacia.y - desde.y) * d) / l };
-    const en = obstaculos.find((e) => (z <= 0 || z < alturaDe(e)) && dentroDe(p, e)) ?? cupulas.find((e) => enCupula(e, { ...p, z }) !== dentroAlSalir.includes(e));
+    const en = obstaculos.find((e) => (z <= 0 || z < alturaDe(e)) && dentroDe(p, e)) ?? cupulas.find((e) => enCupula(e, { ...p, z }) !== dentroAlSalir.includes(e)) ?? bordeEntre(bordes, desde, { ...p, z });
     if (en) return { d, en };
   }
   return null;

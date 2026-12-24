@@ -104,6 +104,7 @@ import {
   formasDeCeniza,
   CHORRO,
   KAIHO,
+  formasDeHueco,
   formasDeOla,
   motivoOla,
   SUIRYUDAN,
@@ -430,6 +431,13 @@ export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: stri
     if (!cual) throw new ErrorHerramienta(`«${t0.tecnica.nombre}» puede ir como: ${olas.join(', ')}.`);
     return cual === CHORRO ? t0 : { ...t0, tecnica: { ...t0.tecnica, nombre: `${t0.tecnica.nombre} (${cual.toLowerCase()})` }, variante: cual };
   }
+  // El Doryūheki con Kōzō Sōzō, también hacia abajo (huecos.ts del motor).
+  const huecos = formasDeHueco(t0.tecnica.id, especialidades);
+  if (huecos.length && typeof v === 'string' && v.trim()) {
+    const cual = huecos.find((x) => normalizar(x) === normalizar(v));
+    if (!cual) throw new ErrorHerramienta(`«${t0.tecnica.nombre}» puede ir como: ${huecos.join(', ')}.`);
+    return cual === huecos[0] ? t0 : { ...t0, tecnica: { ...t0.tecnica, nombre: `${t0.tecnica.nombre} (${cual.toLowerCase()})` }, variante: cual };
+  }
   // Suiryū No Haha: en cuántos dragones divide el Suiryūdan (dragones.ts del motor).
   if (t0.tecnica.id === SUIRYUDAN && typeof v === 'string' && v.trim()) {
     const cuantos = leerDragones(v);
@@ -550,7 +558,7 @@ const DESCRIPCION_OBJETOS =
   'Armas y herramientas de objetos.md que usa en esta ofensiva, una vez por unidad («Kunai», «Kunai», «Sello explosivo»): con Ataque Empuñado (BUKI001R), Ataque Arrojadizo (BUKI002R) o Uso De Herramientas (BUKI003R). El motor comprueba si el arma se empuña o se arroja (su «Uso» en objetos.md: un kunai, las dos; un shuriken, solo arrojado) y el Valor de Tamaño, suma el daño por tamaño y los efectos del objeto y gasta la munición (las empuñadas no se gastan; del Arco y Flechas, una flecha por cada vez que lo nombres). Hilo metálico, sello explosivo o bomba de humo van atados a las armas, uno por arma en el orden en que los dices: atar cada uno cuesta 1 acción más, salvo si ya lo dejó preparado (herramienta «atar») o tiene Kōgu No Ketsugō. El hilo da +1 nivel para esquivarla. Lo que se clava sin dar a nadie se usa luego con la herramienta «herramienta».';
 
 const DESCRIPCION_CON =
-  'Especialidades que declara en este uso y que tiene: Rensoku Dageki (TAIJ103E, Golpe Rápido encadenado fuera del entablado), Uke Nagashi (TAIJ101E, en el entablado), Kaiten (HYUG201E, una vez por combate), Raikyū con el número de esferas («RAIT102E:3»), Suijin No Mizuumi (SUIT101E, el Suikōsen hace un lago), Enkei Keisei (DOTO101E, el Doryūheki sale como cúpula alrededor del usuario), Tsuchi No Oka (DOTO202E, el Ganchūrō levanta una colina sin daño debajo del usuario; en_montana dice dónde queda él y los suyos). Solo en combate.';
+  'Especialidades que declara en este uso y que tiene: Rensoku Dageki (TAIJ103E, Golpe Rápido encadenado fuera del entablado), Uke Nagashi (TAIJ101E, en el entablado), Kaiten (HYUG201E, una vez por combate), Raikyū con el número de esferas («RAIT102E:3»), Suijin No Mizuumi (SUIT101E, el Suikōsen hace un lago), Enkei Keisei (DOTO101E, el Doryūheki sale como cúpula alrededor del usuario), Tsuchi No Oka (DOTO202E, el Ganchūrō levanta una colina sin daño debajo del usuario; en_montana dice dónde queda él y los suyos), Aramijutsu (FUUT301E, el Empuje por Ráfaga lanza al rival hacia arriba: cae y recibe 1 de Daño por metro). Solo en combate.';
 
 function texto(v: unknown, nombre: string): string {
   if (typeof v !== 'string' || !v.trim()) throw new ErrorHerramienta(`Falta «${nombre}»`);
@@ -762,7 +770,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           extra: { type: 'integer' },
           motivo: { type: 'string' },
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
-          variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Si su efecto es «Daño o Inmovilización» y elige inmovilizar, «Inmovilización» (o «Variante (Inmovilización)»). Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre. Sanshoku No Ganyaku (AKIM301E): el color de la píldora, y en «con» la especialidad que le da. Haisekishō (SARU002R) de quien tenga la especialidad: «Fūjin No Jutsu» (en línea recta) u «Honō No Renkei» (sus mejoras pasan al Katon que un compañero, en `aliados`, ya ha lanzado y está sin resolver). Kaihō Suishō (SUIT002R): «Chorro» (si no se dice), «Ola frontal» (5 m de radio de agua; `centro` es hacia dónde va) u «Ola en todas direcciones» (terreno inundado): el motor la hace avanzar cada turno. Suiryūdan (TERU002R) con Suiryū No Haha: en cuántos dragones lo divide, «1 mediano y 2 pequeños».' },
+          variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Si su efecto es «Daño o Inmovilización» y elige inmovilizar, «Inmovilización» (o «Variante (Inmovilización)»). Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre. Sanshoku No Ganyaku (AKIM301E): el color de la píldora, y en «con» la especialidad que le da. Haisekishō (SARU002R) de quien tenga la especialidad: «Fūjin No Jutsu» (en línea recta) u «Honō No Renkei» (sus mejoras pasan al Katon que un compañero, en `aliados`, ya ha lanzado y está sin resolver). Kaihō Suishō (SUIT002R): «Chorro» (si no se dice), «Ola frontal» (5 m de radio de agua; `centro` es hacia dónde va) u «Ola en todas direcciones» (terreno inundado): el motor la hace avanzar cada turno. Doryūheki (DOTO001R) con Kōzō Sōzō: «Muro» (si no se dice), «Agujero» o «Grieta», que abren el suelo en `centro`. Kajūgan a nivel 5: «Elevación» (si no se dice), «Agujero» o «Grieta». Suiryūdan (TERU002R) con Suiryū No Haha: en cuántos dragones lo divide, «1 mediano y 2 pequeños».' },
           reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): gasta 1 acción, la de lanzarla, y nada de movimiento.' },
           prestadas: {
             type: 'array',
