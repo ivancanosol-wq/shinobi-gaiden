@@ -496,7 +496,7 @@ export interface Combate {
   suelos?: Suelo[];
   /** Nubes y charcos de baba (Sansei Ame y Jūyōna Kenshutsu, babas.ts). */
   babas?: Baba[];
-  zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; /** Lava de un jutsu (lava.ts), y el turno en que cayó. */ lava?: true; turno?: number; dentro?: string[]; /** Dónde arde, si hay escenario: manda sobre `dentro` (terreno.ts). */ sitios?: SitioEnLlamas[] }[];
+  zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; /** Aceite ardiendo (aceite-suelo.ts). */ aceite?: true; /** Lava de un jutsu (lava.ts), y el turno en que cayó. */ lava?: true; turno?: number; dentro?: string[]; /** Dónde arde, si hay escenario: manda sobre `dentro` (terreno.ts). */ sitios?: SitioEnLlamas[] }[];
   /** Quién empieza (decisión de Ivan, 13-12-2026). */
   iniciativa?: Iniciativa;
   /**

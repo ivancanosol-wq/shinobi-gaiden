@@ -116,6 +116,13 @@ describe("El agua apaga el suelo ardiendo donde lo toca", () => {
     expect(vapores()).toHaveLength(1);
     expect(verterAgua(c, k, { x: 0, y: 3 }, 1).join(" ")).toMatch(/apaga el suelo/);
   });
+  it("también apaga el aceite en llamas", () => {
+    const { c, lanza, arde } = campo();
+    arde(12, 8);
+    c.zonas![0]!.aceite = true;
+    lanza(suiton(2));
+    expect(c.zonas![0]!.sitios![0]!.huecos).toHaveLength(1);
+  });
   it("no apaga la lava ni la vuelve niebla clara", () => {
     const { c, vapores } = campo([lago(10)]);
     c.zonas = [{ de: "Ren", tecnica: "Lava", quemadura: 20, turnos: 3, lava: true, sitios: [{ x: 0, y: 8, radio: 2 }] }];
