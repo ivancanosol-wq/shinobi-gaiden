@@ -281,7 +281,7 @@ export interface MapaPanel {
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** Rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
   /** Dónde está cada uno (menos los rivales que se han movido con un Hide sin que se les vea). */
   /** z: metros sobre el suelo, subido a algo; apoyo: a qué. */
-  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Lo que se le ve encima, para dibujarlo en su ficha. */ estados?: EstadoVisible[] }[];
+  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Con alas en el mapa (Ivan, 24-12-2026). */ vuela?: true; /** Lo que se le ve encima, para dibujarlo en su ficha. */ estados?: EstadoVisible[] }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   /** hilo: tendido, salta al cruzarlo. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
@@ -545,6 +545,7 @@ function mapaPanel(c: Combate): MapaPanel {
         ...(p.pos!.z ? { z: p.pos!.z, apoyo: p.cayendo ? `cayendo${p.cayendo.de ? ` por ${p.cayendo.de}` : ""}` : fraseApoyo(c, p.pos) } : {}),
         ...(estaInconsciente(p) ? { fuera: true } : {}),
         ...(p.sumergido || esferaEn(c, p.pos) ? { sumergido: true } : {}),
+        ...(enVuelo(p) && !estaInconsciente(p) ? { vuela: true as const } : {}),
         ...(estadosVisibles(p).length ? { estados: estadosVisibles(p) } : {}),
       })),
     trampas: (c.trampas ?? [])

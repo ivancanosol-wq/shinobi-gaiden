@@ -146,6 +146,8 @@ describe("caídas: 1 de Daño por metro, con un turno para librarse", () => {
     r.efectos.push({ nombre: "Volando", valor: 0, nivel: null, turnos: null, origen: "X" });
     finDeTurno(c);
     expect([r.vida, r.cayendo]).toEqual([1000, undefined]);
+    // En el mapa le salen alas, también a un rival.
+    expect(panelCombate(c).mapa!.posiciones.map((p) => !!p.vuela)).toEqual([false, true]);
   });
   it("un muro, una montaña o una columna que se levanta debajo lo recoge; uno de agua, no", () => {
     for (const [t, recoge] of [
