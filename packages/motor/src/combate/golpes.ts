@@ -1,0 +1,87 @@
+/**
+ * Golpe Rápido y Golpe Fuerte fuera del entablado (tecnicas-academia.md; normas 13.4; Ivan, 24-12-2026).
+ *
+ * - Golpe Rápido como reacción a un jutsu a distancia: si llega a quien lo lanza, el jutsu se
+ *   cancela para todos y él recibe el golpe. No vale contra lo que ya estaba en marcha.
+ * - Golpe Fuerte que da sin que lo paren: el siguiente ataque contra ese rival es sigiloso, con
+ *   su tirada (13.6). Dura hasta el final del turno siguiente.
+ *
+ * Decisiones de Claude: si el rival está lejos, el Golpe Rápido choca como cualquier técnica; las
+ * armas arrojadas no son un jutsu; atacar antes a otro pierde el sigilo del Golpe Fuerte.
+ */
+import { resolverUltima, type Defensa, type ResultadoAtaque } from "./ataque.js";
+import { ventajaAlDescubrir } from "./aturdido.js";
+import { conPendiente, type Combate, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
+import { motivoNoLoVe } from "./clima.js";
+import { busquedaExtra, marcarSorpresa, tiradaSigilo } from "./comparativas.js";
+import { sigiloDelHumo } from "./herramientas.js";
+import { esCuerpoACuerpo, noLlega, posicionEntre, sigiloPorPosicion } from "./posiciones.js";
+import { reduccionDeteccion } from "./preparar.js";
+import { modoArmaDe } from "./resistencias.js";
+import { reduccionVision } from "./tecnicas.js";
+
+export const GOLPE_RAPIDO = "TAIJ001R";
+export const GOLPE_FUERTE = "TAIJ002R";
+
+/** Un jutsu a distancia recién lanzado: ni golpes, ni armas, ni algo que ya estaba en marcha. */
+function seCancela(c: Combate, a: Participante, t: TecnicaLanzada): boolean {
+  if (esCuerpoACuerpo(t) || modoArmaDe(t) || t.suelta || t.ola || t.dragon) return false;
+  const m = a.mantenidas.find((x) => x.id === t.id);
+  return !m || (m.desde ?? c.turno) >= c.turno;
+}
+
+/** «o» responde con un Golpe Rápido al jutsu «p» de «a». null si no es el caso y sigue como un choque normal. */
+export function cancelarConGolpeRapido(
+  c: Combate,
+  a: Participante,
+  o: Participante,
+  p: Pendiente,
+  opciones: { tecnica?: string; respuesta?: string },
+): ResultadoAtaque | { motivo: string } | null {
+  const suya = o.reaccion ?? o.ultima;
+  const t = p.tecnica;
+  if (suya?.id !== GOLPE_RAPIDO || !seCancela(c, a, t) || noLlega(c, o, a, suya, posicionEntre(c, o, a))) return null;
+  const r = conPendiente(c, a, o, opciones, () => {
+    const previa = o.ultima;
+    o.ultima = suya;
+    try {
+      return resolverUltima(c, o.nombre, a.nombre, "ninguna");
+    } finally {
+      o.ultima = previa;
+    }
+  });
+  if ("motivo" in r) return r;
+  if (r.receptor !== a.nombre) {
+    // No le da: el jutsu le llega igual (resolverAtaque lo enfrenta sin defensa).
+    p.resueltoContra = p.resueltoContra.filter((n) => n !== o.nombre);
+    return { ...r, resumen: `El Golpe Rápido de ${o.nombre} no da a ${a.nombre}. ${r.resumen}`, falla: true };
+  }
+  c.pendientes = (c.pendientes ?? []).filter((x) => x !== p);
+  a.mantenidas = a.mantenidas.filter((m) => m.id !== t.id);
+  return { ...r, resumen: `${o.nombre} golpea a ${a.nombre} antes de que salga ${t.nombre}: el jutsu se cancela para todos. ${r.resumen}` };
+}
+
+/** Un Golpe Fuerte que ha dado sin que lo paren. */
+export function trasGolpeFuerte(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa, perdida: number): string | null {
+  if (t.id !== GOLPE_FUERTE || defensa !== "ninguna" || perdida <= 0 || atq === obj) return null;
+  atq.trasGolpeFuerte = { contra: obj.nombre, hasta: c.turno + 1 };
+  return `${obj.nombre} pierde de vista a ${atq.nombre} un instante: su siguiente ataque contra ${obj.nombre} es sigiloso (el motor tira el Sigilo solo).`;
+}
+
+/** Antes de resolver el siguiente ataque de quien dio un Golpe Fuerte: la tirada de Sigilo contra Sigilo. */
+export function sigiloTrasGolpeFuerte(c: Combate, atq: Participante, obj: Participante, defensa: Defensa): string | null {
+  const g = atq.trasGolpeFuerte;
+  if (!g || defensa === "fuera_de_alcance") return null;
+  delete atq.trasGolpeFuerte;
+  // Si ya se había ocultado con un Hide, vale esa tirada.
+  if (g.contra !== obj.nombre || c.turno > g.hasta || obj.sorpresa?.de === atq.nombre) return null;
+  const r = tiradaSigilo(
+    atq.cuerpoActual.sigilo + sigiloPorPosicion(c, atq, obj).valor + sigiloDelHumo(c, atq),
+    reduccionDeteccion(obj, c.turno, atq),
+    undefined,
+    Math.max(0, obj.cuerpoActual.sigilo - reduccionVision(obj)) + ventajaAlDescubrir(obj, true).valor,
+  );
+  const visto = !motivoNoLoVe(c, obj, atq) && (r.detectada || busquedaExtra(obj, c.turno, r.oculto, r.sigiloBusca).detectada);
+  if (!visto) marcarSorpresa(c, atq.nombre, obj.nombre, Math.max(1, r.oculto - r.busca));
+  return `Tras el Golpe Fuerte, ${atq.nombre} ataca sin que se le vea venir: Sigilo ${r.oculto} contra ${r.busca}, ${visto ? `${obj.nombre} lo ve` : `${obj.nombre} no lo ve (−${obj.sorpresa?.valor ?? 0} de potencial de Esquiva)`}.`;
+}
