@@ -12,7 +12,7 @@ import { BotonAtras } from '@/components/boton-atras';
 import { Herramienta, HILO } from '@/components/dibujos-objetos';
 import { Cascadas, conVida, CorrienteDeOla, DragonEnMapa, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, OlaGrandeEnMapa, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
 import { useLadoDelMapa } from '@/components/junto-al-mapa';
-import { Efecto, EfectosDeCupula, EstadosDeFicha, Remolino } from '@/components/mapa-efectos';
+import { AlasDeFicha, Efecto, EfectosDeCupula, EstadosDeFicha, Remolino } from '@/components/mapa-efectos';
 import { estiloTerreno, leyendaDeJutsus, nombreDelVelo, skinMapa } from '@/components/mapa-skin';
 import { BotonDelMapa, limitar, MapaQuieto, VentanaMapa, zonaDibujada, type Vista } from '@/components/mapa-zoom';
 import { useTema } from '@/components/tema';
@@ -535,6 +535,11 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
           </G>
         ))}
       </Svg>
+      {tamano
+        ? mapa.posiciones.map((p) =>
+            p.vuela ? <AlasDeFicha key={p.nombre} nombre={p.bando === 'pj' ? 'Tú' : p.nombre} x={pxX(p.x)} y={pxY(p.y)} radio={tamanoFicha / 2} fuera={p.fuera} /> : null,
+          )
+        : null}
       {tamano
         ? mapa.posiciones
             .filter((p) => p.bando === 'pj')

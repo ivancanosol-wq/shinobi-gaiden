@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { AspectoMapa, EstadoVisible } from '@/api/tipos';
 import { dibujoDeEstado, LLAMA, motaDeCupula, type Movimiento } from '@/components/mapa-dibujos';
-import { ESTADOS, FUEGO } from '@/components/mapa-skin';
+import { DIBUJO, ESTADOS, FUEGO } from '@/components/mapa-skin';
 
 /**
  * Lo que se mueve en el mapa de combate (Ivan, 23-12-2026): agua, fuego, humo y los estados de cada
@@ -175,6 +175,38 @@ function Llamarada({ en, x, y, radio }: { en: (typeof LLAMAS)[number]; x: number
         <Path d={LLAMA.fuera} fill={FUEGO.fuera} />
         <Path d="M10.4 5.4C10.8 8.4 14.4 9.4 14.4 13C14.4 16 12.4 18 10 18C7.4 18 5.6 16 5.6 13.4C5.6 11.6 6.4 10.6 6.9 9.2C7.8 10 8.3 10.8 8.5 11.8C9.8 10 10.6 7.8 10.4 5.4z" fill={FUEGO.medio} />
         <Path d={LLAMA.dentro} fill={FUEGO.dentro} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+/** Un ala con sus plumas, unida al cuerpo por la izquierda. */
+const ALA = {
+  d: 'M0 13C2 6 8 1 19 1C18.6 3.6 17.4 5.4 15.8 6.6C16 8.6 14.4 10.4 12.4 11C12.2 13 10.2 14.6 8 14.6C6.6 16.6 3 17 0 16z',
+  plumas: 'M3.5 11.5C7 8 11 6.6 15.8 6.6M3 13.6C6 11.8 9 11 12.4 11M2.6 15.2C4.4 14.6 6 14.5 8 14.6',
+};
+/** A quien vuela, sea quien sea, le salen alas que baten despacio (Ivan, 24-12-2026). En píxeles del mapa. */
+export function AlasDeFicha({ nombre, x, y, radio, fuera }: { nombre: string; x: number; y: number; radio: number; fuera?: boolean }) {
+  return (
+    <View pointerEvents="none" accessible accessibilityLabel={`${nombre}: volando`} style={[styles.remolino, { left: x, top: y, opacity: fuera ? 0.45 : 1 }]}>
+      <Ala lado={-1} radio={radio} />
+      <Ala lado={1} radio={radio} />
+    </View>
+  );
+}
+function Ala({ lado, radio }: { lado: 1 | -1; radio: number }) {
+  const { v, quieto } = useCiclo(2800);
+  const t = Math.max(12, radio * 1.35);
+  const estilo = useAnimatedStyle(() => {
+    const f = quieto ? 0 : (1 - Math.cos(v.get() * 2 * Math.PI)) / 2;
+    return { transform: [{ rotate: `${lado * 14 * f}deg` }, { scaleX: lado * (1 - 0.18 * f) }] };
+  });
+  return (
+    // La caja va centrada en el cuerpo, para que el ala gire desde él.
+    <Animated.View style={[styles.remolino, { left: -radio * 0.82 - t, top: -t * 1.05, width: (radio * 0.82 + t) * 2, height: t * 2.1 }, estilo]}>
+      <Svg width={t} height={t} viewBox="-1 0 21 18" style={{ position: 'absolute', right: 0, top: t * 0.12 }}>
+        <Path d={ALA.d} fill={DIBUJO.brillo} stroke={DIBUJO.sombra} strokeWidth={1.2} strokeLinejoin="round" />
+        <Path d={ALA.plumas} fill="none" stroke={DIBUJO.sombra} strokeOpacity={0.55} strokeWidth={0.9} strokeLinecap="round" />
       </Svg>
     </Animated.View>
   );
