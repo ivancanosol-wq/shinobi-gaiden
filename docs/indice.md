@@ -187,6 +187,10 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 
 Todos los documentos de técnicas están resumidos al mismo estilo.
 
+**Decisión del 24 de diciembre (normas del jugador, de Ivan):** la sección 14 se ha vuelto a escribir, efecto por efecto y con los iconos del mapa, y hay una sección nueva, «El mapa del combate», que lleva dentro la 13.11.
+
+**Decisión del 24 de diciembre (Parálisis, 14, de Ivan):** si la técnica no dice cuánto dura, 1 turno, como la del Raiton. La de una técnica mantenida dura mientras se mantenga; la del lodo (Tsuchi Nurumashi), mientras siga dentro; la de Namida No Umi, 3 turnos, como su Daño por Turno, y la de Kugiri, los turnos que dice su texto.
+
 **Decisión del 23 de diciembre (Takeo Nara, de Ivan):** Genin de Konoha con ficha e historia en `personajes-del-mundo.md` 7; sale cuando el narrador quiera.
 
 **Decisión del 14 de diciembre (motor, resistencias):** al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida (normas 14).
