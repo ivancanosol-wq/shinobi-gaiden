@@ -301,6 +301,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 23 de diciembre (arena, 13.11 y 14):** terreno de arena en Suna y su desierto y por zonas en otros sitios; tormenta de arena solo en Suna; niebla en Kiri que no afecta a los de Kiri; Unidades de Satetsu de los Jiki por el motor.
 
+**Decisión del 24 de diciembre (barro, 13.11, de Ivan):** el barro de los jutsus solo frena a quien lo pisa, menos a quien lo hizo; ningún elemento lo cambia y queda debajo de lo que le echen.
+
 **Decisión del 24 de diciembre (lava, 13.11):** terreno que quema (10 % de Vida y Quemadura por turno), alumbra 5 metros y refuerza a los Kazan; la dejan cuatro de sus jutsus; con hielo levanta niebla; Montaña Roja con ríos de lava.
 
 **Decisión del 24 de diciembre (niebla clara, 13.11 y 14):** la natural de Kiri y la del agua con el fuego dan Reducción de Visión 5; las demás y el humo, 10. El agua apaga el suelo ardiendo donde lo toca y deja 2,5 metros de niebla clara; Katon contra Suiton sigue siendo un choque.

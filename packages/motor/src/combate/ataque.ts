@@ -66,7 +66,7 @@ import { quienGasta, reservaPropia } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { esDefensaActiva, gastarDefensa, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import type { Punto } from "./posiciones.js";
-import { esCuerpoACuerpo, caparazon, dentroDe, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, enHielo, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
+import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, enHielo, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
@@ -112,9 +112,10 @@ const TURNOS_DE_REDUCCION: Record<string, number> = { ICHI201E: 3 };
 const TURNOS_PARALISIS = 1;
 /** Las que lo dicen en su texto. Namida No Umi: «los próximos turnos», los de su Daño por Turno. */
 const TURNOS_DE_PARALISIS: Record<string, number> = { HYOU202E: 3 };
-/** Tsuchi Nurumashi: «mientras siga atrapado» en el lodo (paralisisEnLodo). */
-const NURUMASHI = "DOTO301E";
+/** Tsuchi Nurumashi: «mientras siga atrapado» en el lodo (barro.ts). */
+export const NURUMASHI = "DOTO301E";
 const KUGIRI = "ICHI003R";
+export const PARALISIS = "Parálisis";
 
 /** Kugiri: paralizado del todo 1 turno, +1 o −1 por cada punto de [MINT] de diferencia (mínimo 0). */
 export function conKugiri(a: Participante, o: Participante, t: TecnicaLanzada, efectos: EfectoActivo[]): EfectoActivo[] {
@@ -122,12 +123,6 @@ export function conKugiri(a: Participante, o: Participante, t: TecnicaLanzada, e
   const mint = (p: Participante) => calcularFormula("MINTx1", atributosEnCombate(p)) ?? 0;
   const turnos = 1 + mint(a) - mint(o);
   return efectos.flatMap((e) => (e.nombre !== "Parálisis" ? [e] : turnos > 0 ? [{ ...e, valor: Math.max(1, o.cuerpoActual.velocidad), turnos }] : []));
-}
-
-/** Al cerrar el turno: la Parálisis del lodo sigue si no ha salido de él. */
-export function paralisisEnLodo(c: Combate, p: Participante): void {
-  const e = p.efectos.find((x) => x.nombre === "Parálisis" && x.origen === NURUMASHI && x.turnos === 0);
-  if (e && p.pos && c.mapa?.elementos.some((l) => l.jutsu?.id === NURUMASHI && dentroDe(p.pos!, l))) e.turnos = 1;
 }
 
 /** De los efectos de una técnica, los que se aplican al cuerpo (normas 14), sumando los de la ofensiva. */
@@ -374,6 +369,8 @@ export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = fals
         for (const previa of p.efectos.filter((x) => x.nombre === e.nombre && x.origen === e.origen)) quitarEfecto(p, previa);
         p.efectos = p.efectos.filter((x) => !(x.nombre === e.nombre && x.origen === e.origen));
       }
+      // El barro solo frena: siempre le queda 1 de Velocidad para salir andando (barro.ts).
+      if (e.origen === NURUMASHI) e = { ...e, valor: Math.min(e.valor, Math.max(0, c.velocidad - 1)) };
       c.velocidad -= e.valor;
       break;
     case "Bloqueo":

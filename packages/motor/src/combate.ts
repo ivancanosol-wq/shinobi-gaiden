@@ -77,6 +77,7 @@ export { nieblaDelLugar } from "./combate/medidores.js";
 export { fuegoSinDar } from "./combate/aceite-suelo.js";
 export { BONO_LAVA, NIVEL_KINOBORI, enLava, entraEnLava, lavaSinDar } from "./combate/lava.js";
 export { ESTRUCTURAS_RYOIKI, SHUNPO, ajustarRyoiki, alcanceConShunpo, enSuperficieDeHielo, estructurasDeHielo } from "./combate/yuki.js";
+export { barroEn, frenoDeBarro } from "./combate/barro.js";
 export { BONO_ARENA, esChoetsu, amainar, enArena, frenoDeArena, hayTormenta, motivoTormenta } from "./combate/arena.js";
 export { BONO_NIEVE, motivoNieve, terrenoHumedo } from "./combate/hielo.js";
 export { YOGYUU, murcielagosDelTurno } from "./combate/murcielagos.js";
