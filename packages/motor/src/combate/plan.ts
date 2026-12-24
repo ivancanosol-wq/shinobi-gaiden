@@ -342,7 +342,7 @@ export function describirPlan(c: Combate): string[] {
   const lineas = plan.reacciones.flatMap((r) => {
     const x = (c.pendientes ?? []).find((y) => y.id === r.ataque && !y.resueltoContra.some((n) => buscarParticipante(c, n)?.esPJ));
     if (!x) return [];
-    const que = r.defensa === "ninguna" ? "no se defiende" : r.defensa === "tecnica" ? `se defiende con ${como(r.lanza!)}` : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
+    const que = r.defensa === "ninguna" ? "no se defiende" : r.defensa === "tecnica" ? `se defiende con ${como(r.lanza!)}${r.lanza!.id === "TAIJ001R" ? " (reaccion y «choque»: si le alcanza y es un jutsu a distancia, lo cancela)" : ""}` : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
     return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: ${que}.`];
   });
   if (plan.mover) lineas.push(`Se mueve a ${punto(plan.mover)} ${plan.cuando === "despues" ? "al final del turno" : "después de reaccionar y antes de actuar"}.`);

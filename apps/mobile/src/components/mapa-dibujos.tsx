@@ -1390,6 +1390,8 @@ export function dibujoDeEstado(estado: EstadoVisible): { d: string; linea?: bool
       return { d: 'M10 2.4L11.8 6.6L16 4.6L14.4 8.8L18 10.6L14 12L15.4 16.2L11.4 14L9.4 17.8L8 13.8L3.6 15.4L5.6 11.4L2 9.4L6 8L4.8 4L8.6 6.4z' };
     case 'concentrado': // sentado en loto
       return { d: `${punto(10, 5, 2.4)}M10 8.2C7.6 8.2 6.8 9.8 6.4 12.2L3.4 14.4C2.6 15.8 3.6 16.8 5 16.8H15C16.4 16.8 17.4 15.8 16.6 14.4L13.6 12.2C13.2 9.8 12.4 8.2 10 8.2z` };
+    case 'postura': // un escudo
+      return { d: 'M10 2.6L16.4 4.8V9.6C16.4 13.4 13.8 16.2 10 17.6C6.2 16.2 3.6 13.4 3.6 9.6V4.8zM10 5.2V15C12.4 13.8 14 12 14 9.4V6.5z' };
     case 'vision': // un ojo tachado
       return { d: 'M3 10C5.6 6 14.4 6 17 10C14.4 14 5.6 14 3 10M4.6 15.6L15.4 4.4', linea: true };
     case 'restriccion': // un tope por arriba

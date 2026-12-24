@@ -836,8 +836,8 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 
 - El combate es por turnos: el usuario declara sus acciones y Claude responde con las de sus NPC. **Un turno son dos mensajes** (decisión de Ivan, 18-12-2026): lo que declara un bando y la respuesta del otro, que reacciona a lo pendiente y declara lo nuevo. Cada técnica contra alguien es un intento que queda **pendiente** hasta que el objetivo reacciona; lo resuelve el motor, en el orden en que se narró: quien reacciona lo hace a cada ataque en ese orden (decisión de Ivan, 19-12-2026). El motor cierra el turno solo en cada respuesta de Claude, después de resolver lo pendiente y antes de que los NPC declaren lo nuevo.
 - **Duración del turno:** un turno son unos **3 segundos** del mundo. Las técnicas que hablan de segundos de preparación se miden con esta escala.
-- **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que el usuario declara en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Quién impacta antes: primero lo cuerpo a cuerpo, después lo de distancia; si son del mismo tipo, quien tenga más Velocidad (con la misma, quien tenga ventaja de Velocidad o de Destreza, 13.8).
-- **3 acciones por turno** (4 en el primero para quien sacó un crítico en la iniciativa; Ivan, 22-12-2026). Las cuenta el motor y las repone al cerrar el turno: cada técnica gasta una, salvo Esquiva y mantener una técnica activa; la técnica con la que se choca también gasta la suya, y nada de movimiento; bloquear gasta una por cada ataque que se para (activar el Bloqueo, ninguna); moverse oculto con un Hide gasta una (decisión de Ivan, 18-12-2026). Las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.) cuentan como una.
+- **Orden del turno:** Claude decide las acciones de sus NPC solo con lo que sabían al empezar el turno. Lo que el usuario declara en ese turno solo lo usan para reaccionar (esquivar, bloquear o chocar) y solo si pueden percibirlo. Todo se resuelve en el orden en que se narró.
+- **3 acciones por turno** (4 en el primero para quien sacó un crítico en la iniciativa; Ivan, 22-12-2026). Las cuenta el motor y las repone al cerrar el turno: cada técnica gasta una, salvo la Esquiva, el Bloqueo y mantener una técnica activa; la técnica con la que se choca también gasta la suya, y nada de movimiento; bloquear gasta una por cada ataque que se para (activar el Bloqueo, ninguna); moverse oculto con un Hide gasta una (decisión de Ivan, 18-12-2026). Las cadenas de una especialidad (Ichi-Ni, Rensoku Dageki, etc.) cuentan como una.
 - **3 acciones de movimiento por turno**, aparte de las otras (Ivan, 22-12-2026): moverse un segundo a la vista gasta una; esquivar o bloquear gasta una por cada ataque del que uno se defiende (bloquear, además, 1 acción). No sirven para nada más, y los cooldowns siguen igual. Sin lo que cuesta la defensa, el ataque se recibe.
   - **Una técnica como defensa** (Ivan, 22-12-2026): quien se defiende de un ataque con una técnica no puede esquivar después ese mismo ataque; lo que la técnica no pare, lo recibe. Vale para el PJ y para los NPC, y lo comprueba el motor.
   - Inmovilizado o atrapado por otro no se puede hacer ninguna de esas cosas. Quieto por una técnica propia (13.11), se puede bloquear, pero no moverse ni esquivar.
@@ -849,7 +849,7 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 - **Impacto:** un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de su alcance.
 - **Crítico** (Ivan, 22-12-2026): cada golpe que llega al cuerpo con daño tira 1d20, sea del PJ o de un NPC. Con un 20, hace un 50 % más del daño que entra (40 pasan a 60, hacia abajo); los efectos no cambian. Si se esquiva o se para entero, no hay dado; si rompe el Bloqueo o gana un choque, cuenta solo lo que pasa. No tienen crítico el Daño por Turno, los contraataques ni las explosiones que siguen a un golpe. Lo tira y lo suma el motor; Claude lo narra cuando sale. No es la Intensidad «crítica» de los efectos (14).
 - **Efectos:** si un jutsu impacta, sus efectos se aplican automáticamente y se calculan con las estadísticas de quien lo lanzó.
-- **Stats fijos:** al empezar el combate se fijan los atributos y las estadísticas de cuerpo. **Los PV y el Chakra máximos no cambian durante el combate** aunque un efecto baje una estadística (si una llega a 0, ver 13.2).
+- **Vida y Chakra máximos:** se fijan al empezar el combate y no cambian aunque un efecto baje un atributo o una estadística, que sí bajan (si una de cuerpo llega a 0, ver 13.2).
 - **Turno 1:** Claude describe la posición de cada participante según la escena (emboscada, encuentro, duelo) y la pone en el escenario (13.11). El usuario indica dónde está su PJ si la escena lo permite.
 - **Recursos:** las cuentas (daño, efectos, chakra, cooldowns y nivel máximo) del PJ y de los NPC las lleva el motor (`packages/motor/src/combate.ts` y `turnos.ts`). El **estado del combate** no se escribe en el chat, ni el motor ni Claude (decisión de Ivan, 18-12-2026): la app lo enseña en su panel de combate, con todo lo del PJ y sus aliados y lo que el PJ puede ver de sus enemigos.
 
@@ -871,19 +871,20 @@ Es un tipo de misión especial en el que el PJ **aprende una técnica** para dom
 
 ### 13.4 Técnicas básicas (Academia)
 
-Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataque Arrojadizo: todo PJ y todo NPC ninja las conoce. Su coste y sus efectos están en `tecnicas-academia.md` y el motor los aplica (la Esquiva y el Bloqueo, en `resolver_ataque`). **Postura Defensiva** (decisión de Ivan, 18-12-2026): activarla gasta una acción y reinicia el cooldown de Esquiva, Bloqueo y de las técnicas usadas para chocar; vale (su reducción de Sigilo y el Kawarimi) si está activa y no se activó en ese mismo turno. La Esquiva no la necesita.
+Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataque Arrojadizo: todo PJ y todo NPC ninja las conoce. Su coste y sus efectos están en `tecnicas-academia.md` y el motor los aplica (la Esquiva y el Bloqueo, en `resolver_ataque`). **Postura Defensiva** (decisión de Ivan, 18-12-2026): activarla gasta una acción y reinicia el cooldown de Esquiva, Bloqueo y de las técnicas usadas para chocar; vale (su reducción de Sigilo y el Kawarimi) si está activa y no se activó en ese mismo turno. La Esquiva no la necesita. Activa, es un estado con su icono en el mapa, que no sale si el rival la activó sin que el PJ lo viera (Ivan, 24-12-2026).
 
-**Defensas por tipo:** esquivar usa DES e INT; bloquear usa FUE y CCK; el choque de ninjutsu usa CCK e INT; el choque de armas usa FUE y DES.
+- **Golpe Rápido contra un jutsu** (Ivan, 24-12-2026): quien recibe un jutsu a distancia de un rival que tiene cuerpo a cuerpo puede responder con un Golpe Rápido (se lanza como choque). Si da, el rival recibe su daño y el jutsu se cancela para todos; si no, el jutsu llega. No vale contra un jutsu mantenido que ya estaba en marcha ni contra armas arrojadas. Fuera de alcance, es un choque normal.
+- **Golpe Fuerte** (Ivan, 24-12-2026): si da sin que lo paren, el siguiente ataque contra ese rival es sigiloso, sin Hide: el motor tira el Sigilo solo. Se pierde si antes se ataca a otro o si acaba el turno siguiente.
 
 ### 13.5 Entablar Taijutsu
 
-- Es una mecánica opcional cuerpo a cuerpo (a la distancia que cubre su Velocidad en m/s). No se puede esquivar ni bloquear.
+- Es una mecánica opcional cuerpo a cuerpo. No se puede esquivar ni bloquear.
 - Funciona como piedra, papel o tijera: **Golpe Rápido** vence a **Agarre**, **Agarre** vence a **Golpe Fuerte** y **Golpe Fuerte** vence a **Golpe Rápido**.
 - Comparativas: Golpe Fuerte = MFUEx2; Golpe Rápido = MDESx2; Agarre = MFUE+MDES. Quien tiene ventaja suma [MFUEx1]. Quien gana aplica su Taijutsu. Los empates con ataques distintos se anulan.
 - Durante el entablado, Golpe Rápido, Golpe Fuerte y Agarre no gastan cooldown.
 - Si los participantes se alejan, el entablado se rompe y ambos tienen 1 turno de cooldown.
 - **Distancia** (Ivan, 20-12-2026): la mide el motor al resolver, después de la reacción del otro, que puede alejarse con el movimiento que le quede. Quien entabla llega hasta lo que avanza en un segundo (Velocidad/2, como poco 2 m); si está más lejos, falla. Si después uno se aleja más de lo que el otro avanza en un segundo, el motor rompe el entablado. Quien está agarrado no puede alejarse.
-- Las elecciones se declaran en un Hide y se revelan al resolver.
+- Las elecciones son secretas y se revelan al resolver; no gastan el Hide del turno.
 - Lo resuelve el motor con `entablar_taijutsu` (`packages/motor/src/combate.ts`): cada uno lanza antes su maniobra con `usar_tecnica` o `tecnica_npc` (la del NPC, sin saber la del PJ). Con la misma maniobra, Golpe Rápido y Golpe Fuerte comparan el daño. Si gana un Agarre, el que gana tiene ventaja en la siguiente maniobra y el rival no puede romper el entablado.
 
 ### 13.6 Sigilo y Hide
@@ -899,8 +900,8 @@ Golpe Rápido, Golpe Fuerte, Agarre, Esquiva, Bloqueo, Postura Defensiva y Ataqu
 
 ### 13.7 Choque
 
-- Chocar es usar una técnica propia para interceptar una técnica del rival. Es una reacción, pero cuenta como lanzar esa técnica: gasta 1 acción (y nada de movimiento; Ivan, 22-12-2026), su chakra y su cooldown. Tiene que llegar a tiempo: una técnica de distancia no intercepta una cuerpo a cuerpo que ya está encima (orden de 13.1).
-- **Gana la más fuerte y la diferencia sigue su trayectoria;** si empatan, se anulan. Los efectos de la ganadora solo se aplican si llega al cuerpo. Lo calcula el motor en `resolver_ataque`, con la ventaja elemental (12).
+- Chocar es usar una técnica propia para interceptar una técnica del rival. Es una reacción, pero cuenta como lanzar esa técnica: gasta 1 acción (y nada de movimiento; Ivan, 22-12-2026), su chakra y su cooldown.
+- Se comparan los daños, o el daño contra la Resistencia si una es defensiva. **Gana la mayor y la diferencia sigue su trayectoria;** si empatan, se anulan. Los efectos de la ganadora solo se aplican si llega al cuerpo. Lo calcula el motor en `resolver_ataque`, con la ventaja elemental (12).
 
 ### 13.8 Ventajas y comparativas
 
@@ -1315,6 +1316,8 @@ La historia es larga y Claude puede perder el hilo. Para mantener la coherencia 
 Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tarea abierta: **blindar las normas** cuando el usuario las dé por cerradas: añadir entonces la norma de que las normas no se pueden cambiar, en `normas-juego-shinobi.md` y en `normas-jugador.md`. `normas-jugador.md` es la versión de este documento que la app muestra en «Normas del juego»: cada cambio de una norma que el jugador ve se copia también allí. Las tareas nuevas se anotan aquí y en el punto 7 de `indice.md`.
 
 Decisión del 23 de diciembre (arena, 13.11 y 14, de Ivan): la arena es un terreno del mapa; Suna y su desierto la tienen siempre en el suelo y en otros sitios hay zonas. Frena una cuarta parte a quien no es de Suna, el fuego dura allí un turno y los jutsus de arena ganan 5 de Control de Chakra. La tormenta de arena solo se da en Suna; en Kiri hay niebla por defecto, que no afecta a los de Kiri. El motor cuenta las Unidades de Satetsu de los Jiki y lleva sus prisiones, muros y cúpulas.
+
+Decisión del 24 de diciembre (combate, 13.1 a 13.8, de Ivan): todo se resuelve en el orden narrado, sin mirar si es cuerpo a cuerpo ni la Velocidad; se entabla a Velocidad/2 metros; lo que no cambia en combate son la Vida y el Chakra máximos; entablar no gasta el Hide; la Postura Defensiva es un estado con icono; un Golpe Rápido cancela el jutsu a distancia de un rival pegado, y un Golpe Fuerte que da hace sigiloso el siguiente ataque contra él. La sección 13 del jugador se ha vuelto a escribir, con una tabla de lo que gasta cada cosa.
 
 Decisión del 24 de diciembre (Parálisis, 14, de Ivan): si la técnica no dice cuánto dura, 1 turno, como la del Raiton. La de una técnica mantenida dura mientras se mantenga; la del lodo (Tsuchi Nurumashi), mientras siga dentro; la de Namida No Umi, 3 turnos, como su Daño por Turno, y la de Kugiri, los turnos que dice su texto.
 

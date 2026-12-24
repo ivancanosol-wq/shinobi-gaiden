@@ -228,6 +228,7 @@ export const ESTADOS: Record<EstadoVisible, { nombre: string; fondo: string; dib
   silencio: { nombre: 'En silencio', fondo: '#4A4A55', dibujo: '#FFFFFF' },
   aturdido: { nombre: 'Aturdido', fondo: '#C27A00', dibujo: '#FFFFFF' },
   concentrado: { nombre: 'Concentrado', fondo: '#0F7F86', dibujo: '#E6FFFB' },
+  postura: { nombre: 'Postura Defensiva', fondo: '#2E6B3A', dibujo: '#E4F7DC' },
   vision: { nombre: 'Visión reducida', fondo: '#2B2B33', dibujo: '#EDEDF5' },
   restriccion: { nombre: 'Restricción', fondo: '#8A5A12', dibujo: '#FFEBC4' },
   bloqueo: { nombre: 'Tenketsu bloqueados', fondo: '#1E4E9C', dibujo: '#D6E6FF' },
