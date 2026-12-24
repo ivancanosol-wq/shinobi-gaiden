@@ -34,6 +34,7 @@ import { ajustarEscena, aurasAlFinal, finDePildora, recursosAlFinal } from "./me
 import { abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, rasgoActivo } from "./preparar.js";
 import { chakraDisponible, finDeTurnoSenjutsu, pagarChakra, textoSenjutsu } from "./senjutsu.js";
 import { desactivarMantenida, nubesAlFinal } from "./tecnicas.js";
+import { hieloEnLava, lavaAlFinal, vaporAlFinal } from "./lava.js";
 // ---------------------------------------------------------------------------
 // Final del turno y del combate
 // ---------------------------------------------------------------------------
@@ -49,8 +50,12 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   const avisos: string[] = [];
   // Enryūka: quien sigue dentro de una zona en llamas recibe solo la Quemadura (Lesión por Quemadura).
   // Sin lista, los que el motor tiene dentro de cada zona.
+  // La lava, la del lugar y la de los jutsus, y el hielo que la toca (lava.ts).
+  hieloEnLava(c);
+  avisos.push(...lavaAlFinal(c));
   if (c.zonas?.length) {
-    const porZona = enLlamas ? [{ z: c.zonas[c.zonas.length - 1]!, dentro: enLlamas }] : c.zonas.map((z) => ({ z, dentro: enLasLlamas(c, z) }));
+    const llamas = c.zonas.filter((z) => !z.lava);
+    const porZona = enLlamas && llamas.length ? [{ z: llamas[llamas.length - 1]!, dentro: enLlamas }] : llamas.map((z) => ({ z, dentro: enLasLlamas(c, z) }));
     for (const { z, dentro } of porZona)
       for (const nombre of dentro) {
         const p = buscarParticipante(c, nombre);
@@ -58,6 +63,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
         recibir(p, 0, efectosAlCuerpo([{ valor: z.quemadura, tipo: "de Lesión por Quemadura" }], "zona en llamas"));
         avisos.push(`${p.nombre} sigue en las llamas de ${z.tecnica}: ${z.quemadura} de Lesión por Quemadura.`);
       }
+    for (const z of c.zonas) if (z.lava && z.turnos <= 1) avisos.push(`La lava de ${z.tecnica} se endurece.`);
     c.zonas = c.zonas.map((z) => ({ ...z, turnos: z.turnos - 1 })).filter((z) => z.turnos > 0);
   }
   // Tetsubishi: uno más a quien siga en su zona y la Lesión de los clavados (trampas.ts).
@@ -250,7 +256,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   c.turno += 1;
   for (const p of c.participantes) delete p.sorpresa;
   // Bonos de escena: nieblas y humos, la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).
-  avisos.push(...nubesAlFinal(c));
+  avisos.push(...nubesAlFinal(c), ...vaporAlFinal(c));
   avisos.push(...aurasAlFinal(c));
   for (const p of c.participantes) avisos.push(...ajustarEscena(c, p));
   return avisos;

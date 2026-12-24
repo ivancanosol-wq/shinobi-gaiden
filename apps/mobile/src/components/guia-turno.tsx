@@ -9,7 +9,7 @@ import { Boton } from '@/components/boton';
 import type { MensajePreparado } from '@/components/chat';
 import { EstadoDeOtros } from '@/components/estado-de-otros';
 import { Mapa } from '@/components/junto-al-mapa';
-import { MapaCombate, alcanceDe, rutaHasta, type Punto } from '@/components/mapa-combate';
+import { MapaCombate, alcanceDe, avisoDeLava, rutaHasta, type Punto } from '@/components/mapa-combate';
 import { AjustarTecnica, ApuntarTecnica, ElegirTecnica, seAjusta } from '@/components/elegir-tecnica';
 import { Opcion } from '@/components/opcion';
 import { PrepararHerramientas, contarPreparadas, nombreDePreparada } from '@/components/preparar-herramientas';
@@ -645,7 +645,7 @@ function MapaConRuta({ mapa, destino, atacantes, onDestino }: { mapa: MapaPanel;
         <Text style={[texto.cuerpo, { textAlign: 'center' }]}>
           {metros(elegido.ruta.metros)} m{sube ? `, trepas ${sube} m` : ''}
           {baja ? `, bajas ${baja} m` : ''}
-          {elegido.apoyo ? `. ${elegido.apoyo}` : ''}.
+          {elegido.apoyo ? `. ${elegido.apoyo}` : ''}.{avisoDeLava(mapa, elegido.ruta)}
         </Text>
       ) : null}
     </>

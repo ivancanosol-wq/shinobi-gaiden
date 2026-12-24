@@ -5,8 +5,9 @@
  * - quien esté a LUZ_FUEGO metros o menos de las llamas no sufre la Reducción de Visión de la noche;
  * - lo que ilumina (obstáculos, cúpulas y cuerpos) echa sombra hacia el lado contrario al fuego, el
  *   triple de larga que su altura y sin pasar de donde llega la luz. Le valen a un Nara como las del sol.
- * Es fuego un muro, una cúpula o un suelo de fuego, un terreno en llamas y las hogueras y antorchas
+ * Es fuego un muro, una cúpula o un suelo de fuego, un terreno en llamas, la lava y las hogueras y antorchas
  * que ponga Claude. Los 10 metros y el largo de las sombras, aprobados por Ivan (23-12-2026).
+ * La lava alumbra menos, 5 metros (Ivan, 24-12-2026).
  */
 import type { Combate } from "./base.js";
 import { dentroDe, enCueva, type ElementoMapa, type Punto } from "./posiciones.js";
@@ -17,7 +18,12 @@ export const LUZ_FUEGO = 10;
 /** Lo que mide la sombra por cada metro de alto, como al anochecer. */
 const LARGO = 3;
 
+/** La lava alumbra menos (Ivan, 24-12-2026). */
+export const LUZ_LAVA = 5;
+
 export interface Luz {
+  /** Metros que alumbra, si no son los del fuego. */
+  alcance?: number;
   x: number;
   y: number;
   radio?: number;
@@ -34,11 +40,13 @@ export const esHoguera = (e: Pick<ElementoMapa, "nombre" | "tipo">): boolean => 
 export function lucesDe(c: Combate): Luz[] {
   return [
     ...(c.mapa?.elementos ?? [])
-      .filter((e) => e.aspecto === "fuego" || esHoguera(e))
-      .map(({ x, y, radio, ancho, largo }) => ({ x, y, ...(ancho !== undefined || largo !== undefined ? { ancho: ancho ?? 1, largo: largo ?? 1 } : { radio: radio ?? 0.5 }) })),
-    ...(c.zonas ?? []).flatMap((z) => (z.sitios ?? []).map(({ x, y, radio }) => ({ x, y, radio }))),
+      .filter((e) => e.aspecto === "fuego" || e.tipo === "lava" || esHoguera(e))
+      .map(({ tipo, x, y, radio, ancho, largo }) => ({ ...(tipo === "lava" ? { alcance: LUZ_LAVA } : {}), x, y, ...(ancho !== undefined || largo !== undefined ? { ancho: ancho ?? 1, largo: largo ?? 1 } : { radio: radio ?? 0.5 }) })),
+    ...(c.zonas ?? []).flatMap((z) => (z.sitios ?? []).map(({ x, y, radio }) => ({ ...(z.lava ? { alcance: LUZ_LAVA } : {}), x, y, radio }))),
   ];
 }
+
+const alcanceDe = (l: Luz) => l.alcance ?? LUZ_FUEGO;
 
 /** El punto de las llamas más cercano y a cuántos metros está (0: dentro). */
 function cerca(l: Luz, p: Punto): { x: number; y: number; metros: number } {
@@ -58,7 +66,7 @@ function mismoSitio(c: Combate, a: Punto, b: Punto): boolean {
   return (c.mapa?.elementos ?? []).every((e) => !(e.tipo === "cueva" || (e.tipo === "cupula" && e.aspecto === "roca")) || dentroDe(a, e) === dentroDe(b, e));
 }
 
-const alumbran = (c: Combate, p: Punto) => lucesDe(c).filter((l) => cerca(l, p).metros <= LUZ_FUEGO + 0.05 && mismoSitio(c, l, p));
+const alumbran = (c: Combate, p: Punto) => lucesDe(c).filter((l) => cerca(l, p).metros <= alcanceDe(l) + 0.05 && mismoSitio(c, l, p));
 
 /** Hay fuego cerca: ve como de día. */
 export const iluminado = (c: Combate, p: Punto | undefined): boolean => !!p && alumbran(c, p).length > 0;
@@ -72,7 +80,7 @@ export function sombrasPorFuego(c: Combate, p: Punto, altura: number): { u: Punt
   return alumbran(c, p).flatMap((l) => {
     const f = cerca(l, p);
     const d = Math.hypot(p.x - f.x, p.y - f.y);
-    const metros = Math.min(altura * LARGO, LUZ_FUEGO - f.metros);
+    const metros = Math.min(altura * LARGO, alcanceDe(l) - f.metros);
     return f.metros < 0.1 || d < 0.1 || metros < 0.5 ? [] : [{ u: { x: (p.x - f.x) / d, y: (p.y - f.y) / d }, metros }];
   });
 }

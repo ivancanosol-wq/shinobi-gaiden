@@ -46,6 +46,7 @@ import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
 import { encimaDe } from "./ruta.js";
 import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
+import { golpeConLava } from "./lava.js";
 import { TURNOS_FUEGO_EN_ARENA, atraviesaLaArena, enArena, esChoetsu, reaparecer } from "./arena.js";
 import { resolverDragon } from "./dragones.js";
 import { esOla, moverOla, resolverOla } from "./ola.js";
@@ -1095,6 +1096,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   // Los muros de jutsu que tenga en medio (terreno.ts): si los rompe, sigue con lo que le sobra.
   const muros = atq && obj && t && defensa !== "fuera_de_alcance" ? chocarConMuros(c, atq, obj, t) : null;
   const donde = obj?.pos ? { ...obj.pos } : undefined;
+  const conQue = obj?.ultima ?? obj?.reaccion ?? null;
   const cae = !!atq && !!obj && !!t && defensa !== "fuera_de_alcance" && !noLlega(c, atq, obj, t, posicionEntre(c, atq, obj));
   const agotada = cae && !!muros && muros.gastado >= dañoDe(t);
   const r = agotada
@@ -1144,6 +1146,8 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   if (poza) r.resumen = `${r.resumen} ${poza}`;
   const marca = cae ? marcarTerreno(c, atq, t, donde, obj) : null;
   if (marca) r.resumen = `${r.resumen} ${marca}`;
+  const lava = cae && !agotada ? golpeConLava(c, atq, t, donde, defensa === "choque" ? conQue : null) : null;
+  if (lava) r.resumen = `${r.resumen} ${lava}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
   const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, confunde, sapo, presa, ajeno, tenrou, marcado, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;

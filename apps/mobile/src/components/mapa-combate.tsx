@@ -5,7 +5,7 @@ import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from '
 
 import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
-import { apoyoDe, conCupulas, derribable, encimaDe, esHilo, esSello, finalDeRuta, lineasDeCono, partesDeArma, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
+import { entraEnLava, apoyoDe, conCupulas, derribable, encimaDe, esHilo, esSello, finalDeRuta, lineasDeCono, partesDeArma, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
 import { Boton } from '@/components/boton';
 import { BotonAtras } from '@/components/boton-atras';
@@ -71,6 +71,12 @@ export function rutaHasta(mapa: MapaPanel, p: Punto): { destino: Punto; ruta: Ru
   return null;
 }
 
+/** Si la ruta entra en lava, lo que se avisa antes de moverse (Ivan, 24-12-2026); volando no quema. */
+export function avisoDeLava(mapa: MapaPanel, ruta: Ruta | undefined): string {
+  const lavas = mapa.elementos.filter((e) => e.tipo === 'lava' || e.aspecto === 'lava');
+  return ruta && !mapa.tu?.vuela && entraEnLava(lavas, ruta.puntos) ? ' Pasas por la lava: te quemas.' : '';
+}
+
 /** Un proyectil no acaba en el punto: sigue recto hasta su alcance. */
 function finRecto(a: Punto, b: Punto, largo: number): Punto {
   const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -129,8 +135,8 @@ function aLaVista(clavadas: NonNullable<MapaPanel['clavadas']>, posiciones: Mapa
 }
 
 /** De abajo arriba: cuevas, agua y suelos; después las sombras y, encima, lo que tiene altura. Las cúpulas, transparentes para ver a quien está dentro. */
-const POR_DEBAJO = ['cueva', 'arena', 'agua', 'suelo', 'sombra'] as const;
-const EN_EL_SUELO = ['olas', 'cascada', 'llamas', 'veneno', 'rayos'] as const;
+const POR_DEBAJO = ['cueva', 'arena', 'agua', 'lava', 'suelo', 'sombra'] as const;
+const EN_EL_SUELO = ['olas', 'cascada', 'lava', 'llamas', 'veneno', 'rayos'] as const;
 const CLASES = [...EN_EL_SUELO, 'humo'] as const;
 const POR_ENCIMA = ['obstaculo', 'cupula'] as const;
 

@@ -20,6 +20,7 @@ import { dentroDe, distanciaPlana, enAgua, enCueva, type ElementoMapa, type Punt
 import { elementoLanzada } from "./resistencias.js";
 import { formulaDe } from "./tecnicas.js";
 import { haciaDonde } from "./terreno.js";
+import { enfriarLava } from "./lava.js";
 
 /** Metros de radio con los que el terreno cuenta como completamente inundado. */
 export const INUNDADO = 10;
@@ -83,7 +84,8 @@ export function verterAgua(c: Combate | undefined, p: Participante, donde: Punto
     c.mapa.elementos.push(e);
   }
   const total = metrosDe(c, e);
-  return [`${e.nombre}: ${enMetros(e.radio!)} m de radio alrededor de (${e.x}, ${e.y})${total > e.radio! + 0.05 ? `, ${enMetros(total)} m con la que la toca` : ""}${total >= INUNDADO - 0.05 ? "; ahí el terreno está inundado" : ""}`];
+  const fria = enfriarLava(c, donde, metros);
+  return [...(fria ? [fria.replace(/\.$/, "")] : []), `${e.nombre}: ${enMetros(e.radio!)} m de radio alrededor de (${e.x}, ${e.y})${total > e.radio! + 0.05 ? `, ${enMetros(total)} m con la que la toca` : ""}${total >= INUNDADO - 0.05 ? "; ahí el terreno está inundado" : ""}`];
 }
 
 /** Por qué no puede lanzar esa técnica con el agua que hay. */

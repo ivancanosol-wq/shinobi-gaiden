@@ -384,6 +384,10 @@ export interface Participante {
   satetsu?: { extra: number; usos: { clave: string; n: number; turno: number }[]; /** Turno en que ha comprimido la arena. */ comprimio?: number };
   /** Sabaku No Yoroi: la armadura de arena, lo que le queda y lo que tenía entera. */
   coraza?: { valor: number; entera: number };
+  /** Kinobori No Waza a nivel 3 o más: la lava solo le deja la Quemadura (lava.ts). */
+  pisaLava?: true;
+  /** Último turno en que se quemó en la lava: una vez por turno. */
+  quemadoEnLava?: number;
   /** Choetsu (arena.ts): este turno es arena para las armas y los golpes blancos. */
   enTransito?: true;
   /** Sabaku Fuyū: Resistencia que le queda a su plataforma. */
@@ -492,7 +496,7 @@ export interface Combate {
   suelos?: Suelo[];
   /** Nubes y charcos de baba (Sansei Ame y Jūyōna Kenshutsu, babas.ts). */
   babas?: Baba[];
-  zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; dentro?: string[]; /** Dónde arde, si hay escenario: manda sobre `dentro` (terreno.ts). */ sitios?: { x: number; y: number; radio: number }[] }[];
+  zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; /** Lava de un jutsu (lava.ts), y el turno en que cayó. */ lava?: true; turno?: number; dentro?: string[]; /** Dónde arde, si hay escenario: manda sobre `dentro` (terreno.ts). */ sitios?: { x: number; y: number; radio: number }[] }[];
   /** Quién empieza (decisión de Ivan, 13-12-2026). */
   iniciativa?: Iniciativa;
   /**
@@ -513,6 +517,8 @@ export interface Combate {
   clima?: ClimaOtenki;
   /** Nieblas y humos que han puesto técnicas u objetos en el campo. */
   nubes?: Nube[];
+  /** Dónde se han tocado este turno hielo y lava (lava.ts). */
+  vapor?: { x: number; y: number; de: string }[];
   /** Zonas que van con quien las lanza (Tentai Kage, SHOK203E; Ivan, 20-12-2026). */
   auras?: Aura[];
   /** El escenario: terreno y sol (posiciones.ts, Ivan 19-12-2026). */

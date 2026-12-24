@@ -19,6 +19,8 @@ const RITMOS: Record<Movimiento, { ms: number; tandas: number; dx: number; dy: n
   olas: { ms: 6500, tandas: 3, dx: 12, dy: 2, curva: 'suave' },
   cascada: { ms: 1500, tandas: 3, dx: 2, dy: 5, curva: 'suave' },
   llamas: { ms: 1500, tandas: 3, dx: 0, dy: -8, curva: 'suave', luz: true },
+  // Espesa: se mueve despacio.
+  lava: { ms: 9000, tandas: 3, dx: 9, dy: 3, curva: 'suave', luz: true },
   veneno: { ms: 4200, tandas: 3, dx: 0, dy: -5, curva: 'burbuja' },
   humo: { ms: 9000, tandas: 3, dx: 16, dy: -5, curva: 'suave' },
   // Menos de 2 fogonazos por segundo, para no molestar a la vista.

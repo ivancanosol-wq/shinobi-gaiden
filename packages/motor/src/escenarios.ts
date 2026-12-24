@@ -198,7 +198,20 @@ export const ESCENARIOS: Escenario[] = [
   {
     nombre: "Montaña Roja",
     aldea: "Iwa",
-    elementos: [...arboles("Roca volcánica", [[-8, 8], [10, 4], [-2, 18], [14, 20]], 2, 4), rect("Ladera", "obstaculo", 0, 34, 60, 8, 20)],
+    // Un campo de lava (Ivan, 24-12-2026: «más volcánico»): un río que solo se cruza por el paso de roca del
+    // centro (8 m) o saltando de roca en roca, un lago al pie de la ladera y charcas por el lado del PJ.
+    elementos: [
+      rect("Río de lava oeste", "lava", -10, 11, 12, 5),
+      rect("Río de lava oeste", "lava", -22, 8.5, 16, 5),
+      rect("Río de lava este", "lava", 10, 11, 12, 5),
+      rect("Río de lava este", "lava", 22, 13.5, 16, 5),
+      redondo("Lago de lava", "lava", -14, 23, 5),
+      redondo("Charca de lava oeste", "lava", -10, -7, 2),
+      redondo("Charca de lava este", "lava", 11, -4, 2.5),
+      ...arboles("Roca volcánica", [[-9, 11], [10, 11], [-3, 20], [12, 22]], 2, 4),
+      ...arboles("Roca de basalto", [[-5, 4], [7, 3], [3, -12], [6, 26]], 1, 6),
+      rect("Ladera volcánica", "obstaculo", 0, 34, 60, 8, 20),
+    ],
   },
   {
     nombre: "Templo Heiwa",
