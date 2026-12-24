@@ -44,7 +44,8 @@ import { UNOS_SEGUNDOS, PELO, alAtravesar, esPelo, resistenciaDelPelo } from "./
 import { AIKOU, apuntarDolor, compartirDolor, estatuaDe, golpeEnCuerpoAjeno, motivoContraPiedra, motivoContraSuVida, motivoEspiritu, motivoSoloControl, PETRIFICADO, soltarPiedra } from "./cuerpo-ajeno.js";
 import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
 import { encimaDe } from "./ruta.js";
-import { resolverCaidas } from "./huecos.js";
+import { resolverCaidas, subidaDe } from "./huecos.js";
+import { enVuelo } from "./vuelo.js";
 import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { golpeConFuego } from "./aceite-suelo.js";
@@ -265,7 +266,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
   return res;
 }
 
-/** Normas 14: Empuje [X] metros (también «por Presión» o «por Ráfaga»). Lo narra Claude; no hay daño por caída (Ivan, 13-12-2026). */
+/** Normas 14: Empuje [X] metros (también «por Presión» o «por Ráfaga»). El daño de caer, en huecos.ts. */
 export function empujeDe(efectos: EfectoCalculado[]): number {
   return efectos
     .filter((e) => e.valor !== null && /^(de )?empuje( por (presion|rafaga))?$/.test(normal(e.tipo)))
@@ -1458,8 +1459,12 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
  * ganando el choque). Contra algo sólido se para y recibe de daño los metros que faltaban (Ivan, 21-12-2026).
  */
 function conEmpuje<R extends ResultadoAtaque>(c: Combate, de: Participante, a: Participante, t: TecnicaLanzada, r: R): R {
-  const metros = empujeDe(t.efectos) + empujeHastaFuera(de, a, t.efectos);
-  const e = metros ? empujar(c, de, a, metros, t.arriba) : null;
+  const sube = subidaDe(de, t);
+  const metros = sube?.sinEmpuje ? 0 : empujeDe(t.efectos) + (sube?.lejos ?? 0) + empujeHastaFuera(de, a, t.efectos);
+  const lleva = metros ? empujar(c, de, a, metros, t.arriba) : null;
+  // Las que además lo levantan del suelo: cae desde ahí (huecos.ts).
+  const alza = sube && !a.cayendo && !enVuelo(a) ? empujar(c, de, a, sube.alto, true) : null;
+  const e = lleva && alza ? { ...lleva, frase: `${lleva.frase} y ${alza.frase}` } : (lleva ?? alza);
   if (!e) return r;
   // Sekiryoku: «si choca contra algo, recibe daño extra».
   const extra = e.contra ? valorDe(t.efectos, /^de dano al estrellarse$/) : 0;

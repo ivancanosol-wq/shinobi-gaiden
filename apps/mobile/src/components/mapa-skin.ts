@@ -214,4 +214,5 @@ export const ESTADOS: Record<EstadoVisible, { nombre: string; fondo: string; dib
   inmovil: { nombre: 'Inmovilización', fondo: '#4A4F5C', dibujo: '#E3E6EE' },
   confusion: { nombre: 'Confusión', fondo: '#7A4A9C', dibujo: '#F0DCFF' },
   asfixia: { nombre: 'Asfixia', fondo: '#2F6B8C', dibujo: '#D6EDF5' },
+  cayendo: { nombre: 'Cayendo', fondo: '#8C3F14', dibujo: '#FFE6CC' },
 };

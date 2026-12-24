@@ -1362,6 +1362,8 @@ export function dibujoDeEstado(estado: EstadoVisible): { d: string; linea?: bool
       return { d: 'M10 10.4a1.2 1.2 0 1 1 1.4-1.2a2.8 2.8 0 1 1-3-2.8a4.6 4.6 0 1 1-3 4.6', linea: true };
     case 'asfixia':
       return { d: `${onda(10, 7.4, 5)}${onda(10, 12.6, 5)}`, linea: true };
+    case 'cayendo':
+      return { d: 'M10 3.6V16M5.2 11.2L10 16L14.8 11.2', linea: true };
   }
 }
 

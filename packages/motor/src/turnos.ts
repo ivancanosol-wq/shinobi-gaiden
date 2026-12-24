@@ -1,5 +1,6 @@
 import type { Aspecto } from "./combate/terreno.js";
 import type { Hueco } from "./combate/base.js";
+import { textoCayendo } from "./combate/huecos.js";
 import { hayTormenta } from "./combate/arena.js";
 import { prisionesDe, unidadesLibres } from "./combate/satetsu.js";
 import { declararDragones, dragonesDe, dragonesDelTurno } from "./combate/dragones.js";
@@ -239,7 +240,7 @@ export interface LuchadorPanel {
 }
 
 /** Estados que la app dibuja en la ficha de cada uno en el mapa (Ivan, 23-12-2026: «veneno en los estados»). */
-export type EstadoVisible = "veneno" | "sangrado" | "lesion" | "quemadura" | "paralisis" | "inmovil" | "confusion" | "asfixia";
+export type EstadoVisible = "veneno" | "sangrado" | "lesion" | "quemadura" | "paralisis" | "inmovil" | "confusion" | "asfixia" | "cayendo";
 
 const ESTADOS: [EstadoVisible, (e: Participante["efectos"][number]) => boolean][] = [
   ["veneno", (e) => !!e.veneno || /^Veneno\b/.test(e.nombre)],
@@ -255,7 +256,7 @@ const ESTADOS: [EstadoVisible, (e: Participante["efectos"][number]) => boolean][
 /** Los mismos efectos que ya salen en el panel, sin bonos ni contraataques. */
 export function estadosVisibles(p: Participante): EstadoVisible[] {
   const suyos = p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque");
-  return ESTADOS.filter(([, es]) => suyos.some(es)).map(([nombre]) => nombre);
+  return [...ESTADOS.filter(([, es]) => suyos.some(es)).map(([nombre]) => nombre), ...(textoCayendo(p) ? ["cayendo" as const] : [])];
 }
 
 /** Mapa del escenario para el panel (posiciones.ts y trampas.ts; Ivan, 20-12-2026). */
@@ -455,7 +456,7 @@ export function panelCombate(c: Combate): PanelCombate {
       defensas,
       mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
-      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...arenaDe(c, p), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
+      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...(textoCayendo(p) ? [textoCayendo(p)!] : []), ...arenaDe(c, p), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
       ...(fuera ? { fuera } : {}),
     };
   });

@@ -38,7 +38,7 @@ import { calorEnHielo, hieloAlFinal } from "./suelo-hielo.js";
 import { ajustarRyoiki } from "./yuki.js";
 import { hieloEnLava, lavaAlFinal } from "./lava.js";
 import { aguaYFuego, vaporAlFinal } from "./vapor.js";
-import { dejarLibrarse, huecosAlFinal, liquidosAlFinal, resolverCaidas, seguirCayendo } from "./huecos.js";
+import { dejarLibrarse, huecosAlFinal, liquidosAlFinal, resolverCaidas, seguirCayendo, textoCayendo } from "./huecos.js";
 import { aceiteAlFinal } from "./aceite-suelo.js";
 // ---------------------------------------------------------------------------
 // Final del turno y del combate
@@ -289,6 +289,8 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (p.accionExtra) partes.push(`${accionesMaximas(p)} acciones este turno (crítico de iniciativa)`);
       for (const b of p.escudoArmas ?? []) partes.push(`${b.tecnica}: ${b.valor} contra armas${b.soloArrojadizas ? " arrojadas" : ""} y técnicas arrojadizas`);
       if (p.tamano) partes.push(p.tamano === "gigante" ? `Gigante (Escudo ${p.escudo ?? 0})` : "Diminuto");
+      const cae = textoCayendo(p);
+      if (cae) partes.push(cae);
       const sj = (p.esPJ || verRivales) && textoSenjutsu(p);
       if (sj) partes.push(sj);
       const r = rasgoActivo(p);

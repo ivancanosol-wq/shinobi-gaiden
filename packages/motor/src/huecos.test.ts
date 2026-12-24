@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { describirEscenario, empezarCombate, buscarParticipante, columnasAlFinal, fijarCentro, finDeTurno, motivoNoSeMueve, formasDeHueco, mover, prepararEscenario, registrarTecnica, resolverAtaque, type ElementoMapa, type ResultadoAtaque, type TecnicaLanzada } from "./combate.js";
+import { estadoCombate, motivoDeclaradas, describirEscenario, empezarCombate, buscarParticipante, columnasAlFinal, fijarCentro, finDeTurno, motivoNoSeMueve, formasDeHueco, mover, prepararEscenario, registrarTecnica, resolverAtaque, type ElementoMapa, type ResultadoAtaque, type TecnicaLanzada } from "./combate.js";
 import { dañoDeCaida } from "./combate/huecos.js";
 import { verterAgua } from "./combate/fuentes.js";
 import { empujar, obstaculoEntre } from "./combate/posiciones.js";
@@ -312,4 +312,93 @@ it("el narrador y el mapa saben qué hay y cuánto baja", () => {
   const { c } = campo([grieta()]);
   expect(describirEscenario(c).join("\n")).toMatch(/Grieta \(suelo\) en \(0, 5\), 40 × 4, grieta, 20 m de profundidad/);
   expect(panelCombate(c).mapa!.elementos[0]).toMatchObject({ aspecto: "grieta", hondo: 20 });
+});
+
+// Las que dicen cuánto suben, Kaen Suishin y lo que falta del gato (Ivan, 24-12-2026).
+describe("técnicas que lanzan hacia arriba", () => {
+  const pega = (t: TecnicaLanzada, antes?: (x: ReturnType<typeof campo>) => void) => {
+    const x = campo([], 1);
+    antes?.(x);
+    registrarTecnica(x.k, t, { combate: x.c });
+    anotarDeclaracion(x.c, x.k);
+    const res = resolverAtaque(x.c, "Kaito", "Ren", "ninguna") as ResultadoAtaque;
+    return { ...x, res };
+  };
+  it("Kanketsusen sube 5 m, 10 desde el nivel 4, y Mujin Meisai no", () => {
+    const alto = (nivel: number, mas: Partial<TecnicaLanzada> = {}) => pega(tec("IWASUI", [[10, "de Daño"]], { nivel, ...mas })).r.pos!.z ?? 0;
+    expect([alto(1), alto(3), alto(4), alto(5), alto(4, { variante: "Mujin Meisai" })]).toEqual([5, 5, 10, 10, 0]);
+  });
+  it("Kurēn Rendan empuja y además lo sube 5 m; sin librarse, 5 de Daño", () => {
+    const { c, r, res } = pega(tec("TAJU201E", [[10, "de Daño"], [15, "de Empuje"]], { naturaleza: "Especialidad" }));
+    expect(res.resumen).toMatch(/lo empuja 15 metros y lo lanza 5 metros hacia arriba/);
+    expect(r.pos).toEqual({ x: 0, y: 16, z: 5 });
+    const antes = r.vida;
+    finDeTurno(c);
+    r.defendidos = 3; // sin movimiento para caer de pie
+    finDeTurno(c);
+    expect([antes - r.vida, r.pos!.z ?? 0]).toEqual([5, 0]);
+  });
+  it("Shōjun Fukku: 2 m, 10 con el Raiton Chakura Mōdo, y cae a 5", () => {
+    const fukku = () => tec("YOTS101E", [[10, "de Daño"]], { naturaleza: "Especialidad" });
+    expect(pega(fukku()).r.pos).toEqual({ x: 0, y: 6, z: 2 });
+    expect(pega(fukku(), ({ k }) => k.mantenidas.push({ id: "YOTS101B", nombre: "Raiton Chakura Mōdo", coste: 0 } as never)).r.pos).toEqual({ x: 0, y: 6, z: 10 });
+  });
+  it("a quien vuela no lo levanta", () => {
+    const { r } = pega(tec("IWASUI", [[10, "de Daño"]], { nivel: 4 }), ({ r }) => r.efectos.push({ nombre: "Volando", valor: 0, nivel: null, turnos: 3, origen: "X", tecnica: "X" }));
+    expect(r.cayendo).toBeUndefined();
+  });
+});
+
+describe("mientras cae", () => {
+  const cae = (especialidades: string[] = []) => {
+    const x = campo([], 12, especialidades);
+    x.k.pos = { x: 0, y: 0, z: 10 };
+    x.k.cayendo = { metros: 10, suelo: { x: 0, y: 0 }, puede: true };
+    x.k.defendidos = 3;
+    return x;
+  };
+  it("sale como estado «Cayendo» en el panel, en el mapa y para el narrador, y se va al llegar abajo", () => {
+    const { c, k } = cae();
+    const suyo = () => ({ panel: panelCombate(c).luchadores[0]!.efectos, mapa: panelCombate(c).mapa!.posiciones[0]!.estados ?? [], texto: estadoCombate(c) });
+    expect(suyo().panel).toEqual(["Cayendo (10 m hasta el suelo; ya puede librarse)"]);
+    expect(suyo().mapa).toEqual(["cayendo"]);
+    expect(suyo().texto).toMatch(/Kaito.*Cayendo \(10 m/);
+    k.cayendo!.puede = undefined;
+    expect(suyo().panel[0]).toMatch(/se libra desde el turno que viene/);
+    k.cayendo!.puede = true;
+    finDeTurno(c);
+    expect([suyo().panel, suyo().mapa]).toEqual([[], []]);
+    expect(suyo().texto).not.toMatch(/Cayendo/);
+  });
+  it("Kaen Suishin resta los metros de más del Enshōka, y solo se declara cayendo", () => {
+    const { c, k } = cae(["KATO203E"]);
+    const t = { id: "KATO002R", naturaleza: "Katon" };
+    expect(motivoDeclaradas(k, t, ["KATO203E"])).toBeNull();
+    const ensho = tec("KATO002R", [[10, "de Daño"], [6, "de Radio"], [8, "de Metros de Rango"]], { naturaleza: "Katon" });
+    registrarTecnica(k, ensho, { combate: c, con: ["KATO203E"] });
+    expect(ensho.efectos.some((e) => /Metros de Rango/.test(e.tipo))).toBe(false);
+    finDeTurno(c);
+    expect(k.vida).toBe(1000 - 12); // 20 m menos 8
+    expect(motivoDeclaradas(k, t, ["KATO203E"])).toMatch(/cayendo/);
+  });
+  it("Shichishou: cambia una vez dónde cae, hasta lo que salta, sin gastar movimiento", () => {
+    const { c, k } = cae();
+    registrarTecnica(k, tec("INGT003R", [[null, "×3 a los metros de caída sin daño"], [2, "de Esquiva al reposicionarse"]], { naturaleza: "Yang" }), { combate: c });
+    expect(mover(c, "Kaito", { punto: { x: 9, y: 0 }, segundos: 1 })).toEqual({ resumen: "Kaito se recoloca en el aire: caerá en (5, 0)." });
+    finDeTurno(c);
+    expect(k.pos).toEqual({ x: 5, y: 0 });
+  });
+  it("Arrastre protege a quien cae al lado y Pisada silenciosa da Sigilo un turno", () => {
+    const { c, k, r } = cae();
+    r.pos = { x: 1, y: 0, z: 10 };
+    r.cayendo = { metros: 0, suelo: { x: 1, y: 0 }, puede: true };
+    r.defendidos = 3;
+    const antes = k.cuerpoActual.sigilo;
+    registrarTecnica(k, tec("INGT003R", [[null, "×3 a los metros de caída sin daño"], [null, "Puede aterrizar y cargar a otra persona"], [3, "de Sigilo tras caer"]], { naturaleza: "Yang" }), { combate: c, aliados: [r] });
+    finDeTurno(c);
+    expect(r.vida).toBe(1000); // 10 m, y el triple de su salto son 15
+    expect(k.cuerpoActual.sigilo).toBe(antes + 3);
+    finDeTurno(c);
+    expect(k.cuerpoActual.sigilo).toBe(antes);
+  });
 });

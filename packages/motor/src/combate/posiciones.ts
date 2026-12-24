@@ -70,7 +70,7 @@ import { enLava, quemarAlPasar } from "./lava.js";
 import { ajustarRyoiki, saltarPorHielo, velocidadEnHielo } from "./yuki.js";
 import { dentroDelContorno } from "./electricidad.js";
 import { MURO_KANJI, amainar, enArena, frenoDeArena } from "./arena.js";
-import { caerAlHueco, empezarACaer, fraseHueco, librarseDeLaCaida, resolverCaidas } from "./huecos.js";
+import { caerAlHueco, empezarACaer, fraseHueco, librarseDeLaCaida, recolocarse, resolverCaidas } from "./huecos.js";
 import type { Aleatorio } from "../dados.js";
 import { alturaDe, bordeEntre, enCupula, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, huecoEn, recortarRuta, rutaEntre, type Punto, type Ruta, paredCercana } from "./ruta.js";
 
@@ -563,6 +563,12 @@ export function mover(
   const p = buscarParticipante(c, nombre);
   if (!p) return { motivo: `«${nombre}» no está en el combate.` };
   if (!p.pos) return { motivo: `${p.nombre} no está colocado: primero escenario.` };
+  // Shichishou: cambia dónde va a caer, sin gastar movimiento.
+  if (p.cayendo && p.aterriza?.recoloca) {
+    const q = datos.punto ?? buscarParticipante(c, datos.hacia ?? datos.alejarse_de ?? "")?.pos;
+    const va = q && recolocarse(c, p, datos.alejarse_de && !datos.punto ? { x: 2 * p.pos.x - q.x, y: 2 * p.pos.y - q.y } : q);
+    if (va) return { resumen: va };
+  }
   // A quien mueve otro (Shihai No Enshuu, Sunekosuri) no le frena estar inmóvil o caído.
   const quieto = loMuevenOtros(p) ? null : motivoNoSeMueve(p) ?? motivoHuracan(c, p);
   if (quieto) return { motivo: quieto };

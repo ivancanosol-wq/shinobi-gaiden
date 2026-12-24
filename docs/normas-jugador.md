@@ -821,6 +821,7 @@ Puedes aprender todas sus técnicas que quieras.
 - Empujes: se puede reducir la distancia moviéndose en sentido contrario.
 - **Control e Ilusión:** mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.
 - **Gigante:** tamaño de 2 a 4 veces; +5 a las estadísticas de cuerpo; +1 a todos los modificadores; Escudo [FUE+CCK] que se regenera cada turno; no esquiva ofensivas de no gigantes; solo puede Entablar Taijutsu con otro gigante. Al moverse a pie, un Gigante no trepa ni rodea árboles ni rocas: va recto y los destruye; los muros, las casas y las paredes de roca siguen siendo obstáculos.
+- **Cayendo:** estás en el aire sin volar, porque te han lanzado, empujado o te has quedado sin suelo. Este turno no puedes moverte; desde el siguiente te libras con 1 de movimiento o con una técnica. Si llegas abajo sin librarte, 1 de Daño por cada metro de la caída. El estado dice cuántos metros quedan.
 - **Diminuto:** +5 Sigilo; −5 al resto de estadísticas de cuerpo; +1 MDES y MINT; −1 MFUE y MCCK; su daño se calcula al 50%; sin cooldown de Esquiva; no puede bloquear daño de no diminutos.
 
 ---

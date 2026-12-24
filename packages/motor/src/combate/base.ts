@@ -407,7 +407,18 @@ export interface Participante {
   /** Cae pegado a una pared: de dónde, los metros que lleva, a dónde llega y el turno que se pasa cayendo (huecos.ts). */
   cayendo?: { de?: string; metros: number; suelo: { x: number; y: number; z?: number }; pared?: true; /** Ya ha pasado un turno: puede librarse. */ puede?: true };
   /** Lo que lo protege de una caída hasta que se cierre el turno (Shichishou, Caída suave…; huecos.ts). */
-  aterriza?: { por: string; metros: number; mitad?: true; todo?: true };
+  aterriza?: {
+    por: string;
+    metros: number;
+    mitad?: true;
+    todo?: true;
+    /** Lo carga otro (Arrastre): también vale inconsciente. */
+    llevado?: true;
+    /** Pisada silenciosa: Sigilo de más al llegar al suelo. */
+    sigilo?: number;
+    /** Shichishou: puede cambiar una vez dónde cae; con Giro en el aire, esa Esquiva de más. */
+    recoloca?: { esquiva: number };
+  };
   /** Dónde está en el plano del escenario, en metros (posiciones.ts). */
   pos?: Punto;
   /** Altura del cuerpo en metros para su sombra (1,7 si no se dice). */
