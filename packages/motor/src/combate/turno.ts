@@ -290,7 +290,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       for (const b of p.escudoArmas ?? []) partes.push(`${b.tecnica}: ${b.valor} contra armas${b.soloArrojadizas ? " arrojadas" : ""} y técnicas arrojadizas`);
       if (p.tamano) partes.push(p.tamano === "gigante" ? `Gigante (Escudo ${p.escudo ?? 0})` : "Diminuto");
       const cae = textoCayendo(p);
-      if (cae) partes.push(cae);
+      if (cae) partes.push(`${cae}: ${p.cayendo!.puede ? "gasta 1 de movimiento para agarrarse a la pared (mover), o una técnica que lo libre" : "que use esa acción en una técnica que lo libre (volar, amortiguar, levantar algo sólido debajo) si la tiene, o en lo que quiera"}; si llega abajo, 1 de Daño por metro`);
       const sj = (p.esPJ || verRivales) && textoSenjutsu(p);
       if (sj) partes.push(sj);
       const r = rasgoActivo(p);

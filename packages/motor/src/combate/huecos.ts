@@ -5,8 +5,9 @@
  *   saltan si caben en el salto (Velocidad/4), se rodean o se baja y se sube por ellas (ruta.ts).
  * - Cráter: «casi una cúpula inversa». Baja en cuesta: se cruza andando y no hay caída; dentro, el
  *   borde tapa. Lo mismo en un agujero o una grieta, que tapan más cuanto más hondos (bordeEntre).
- * - Caídas: 1 de Daño por metro. Siempre pasa un turno cayendo, y siempre puede librarse
- *   (Ivan, 24-12-2026): el turno siguiente se agarra a la pared con 1 de movimiento, o usa una técnica (volar, las que
+ * - Caídas: 1 de Daño por metro. Es un estado, «Cayendo» (Ivan, 24-12-2026): pasa un turno entero en el aire
+ *   con 1 acción y 0 de movimiento, para que pueda usar una técnica que lo libre. Si al acabarlo ya ha llegado abajo,
+ *   recibe el daño; si aún cae junto a una pared, en el siguiente se agarra con 1 de movimiento. Vale cualquier técnica que lo saque (volar, las que
  *   quitan daño de caída, o levantar debajo una montaña, columna, muro u otra elevación sólida, suya o de otro). Si no
  *   hace nada y le queda movimiento, el motor lo agarra al cerrar el turno; si no puede, cae. Sustituye a «la caída no tiene daño» (13-12-2026), y vuelven las técnicas que protegían de ella:
  *   los Ryotenbin restan [MCCKx1]; Shichishou, hasta el triple de su salto; Aterrizaje de acero,
@@ -51,7 +52,7 @@ const elementosDe = (c: Combate): ElementoMapa[] => c.mapa?.elementos ?? [];
 export const METROS_POR_TURNO = 15;
 
 /**
- * Empieza a caer. Este turno baja hasta 15 m, pero nunca llega: el que viene puede librarse del daño.
+ * Empieza a caer. Este turno baja hasta 15 m, pero nunca llega: el que viene lo pasa entero cayendo.
  * `pared`: por dónde cae y se puede agarrar; `baja`: lo que ya baja este turno. `de`: por qué hueco o de dónde.
  */
 export function empezarACaer(c: Combate, p: Participante, caida: { desde: number; suelo: Punto; pared?: Punto; de?: string; baja?: number }): string {
@@ -60,27 +61,26 @@ export function empezarACaer(c: Combate, p: Participante, caida: { desde: number
   const baja = Math.min(caida.baja ?? METROS_POR_TURNO, Math.max(total / 2, total - 1));
   delete p.sumergido;
   p.pos = { x: redondo((pared ?? suelo).x), y: redondo((pared ?? suelo).y), z: redondo(caida.desde - baja) };
+  p.enCaida ??= { acciones: (p.acciones ?? 0) + 1 };
   p.cayendo = { ...(de ? { de } : {}), metros: redondo(baja), suelo, ...(pared ? { pared: true as const } : {}) };
-  return `cae${de ? ` por ${de}` : ""}: ${enMetros(total)} m hasta ${(suelo.z ?? 0) < 0 ? "el fondo" : "el suelo"}. El turno que viene puede librarse del daño: ${pared ? "agarrarse a la pared" : "caer bien"} gasta 1 de movimiento, y también vale una técnica`;
+  return `cae${de ? ` por ${de}` : ""}: ${enMetros(total)} m hasta ${(suelo.z ?? 0) < 0 ? "el fondo" : "el suelo"}. Pasa un turno cayendo, con 1 acción y nada de movimiento, para usar una técnica que lo libre${pared && total - baja > METROS_POR_TURNO ? "; en el siguiente, agarrarse a la pared gasta 1 de movimiento" : ""}`;
 }
 
-/** Se libra del daño gastando 1 de movimiento: se queda agarrado a la pared o, si no la hay, cae de pie. */
+/** Se agarra a la pared gastando 1 de movimiento, si no ha llegado ya abajo. Sin pared no hay a qué agarrarse. */
 export function librarseDeLaCaida(p: Participante): string | null {
   const k = p.cayendo;
   if (!k?.puede || !p.pos || estaInconsciente(p) || motivoNoSeMueve(p) || movimientosLibres(p) < 1) return null;
   p.defendidos = (p.defendidos ?? 0) + 1;
   delete p.cayendo;
-  if (k.pared) return `${p.nombre} se agarra a la pared${k.de ? ` de ${k.de}` : ""} tras caer ${enMetros(k.metros)} m, sin hacerse daño (1 de movimiento).`;
-  p.pos = k.suelo;
-  return `${p.nombre} cae bien, sin hacerse daño (1 de movimiento)${pisarEnSilencio(p)}.`;
+  return `${p.nombre} se agarra a la pared${k.de ? ` de ${k.de}` : ""} tras caer ${enMetros(k.metros)} m, sin hacerse daño (1 de movimiento).`;
 }
 
-/** Al cerrar el turno: quien ya tuvo el suyo para librarse se agarra con el movimiento que le quede, o sigue bajando. */
+/** Al cerrar el turno: quien ya puede se agarra con el movimiento que le quede; los demás siguen bajando y, si llegan, se hacen daño. */
 export function seguirCayendo(c: Combate): string[] {
   const avisos: string[] = [];
   for (const p of c.participantes) {
     const k = p.cayendo;
-    if (!k?.puede) continue;
+    if (!k?.puede && !k?.entero) continue;
     const fondo = k.suelo.z ?? 0;
     // Lo que ha frenado la caída: ha echado a volar o lo han sacado, o el hueco se ha llenado.
     if (!p.pos || p.escapado || enVuelo(p) || (p.pos.z ?? 0) <= fondo + 0.05 || (fondo < 0 && !huecoEn(elementosDe(c), p.pos))) {
@@ -111,19 +111,27 @@ export function seguirCayendo(c: Combate): string[] {
 }
 
 /**
- * El estado «Cayendo» (Ivan, 24-12-2026), tal como se enseña: cuánto queda y si ya puede librarse. No es un
+ * El estado «Cayendo» (Ivan, 24-12-2026), tal como se enseña: cuánto queda y si ya puede agarrarse. No es un
  * efecto suelto: sale de `Participante.cayendo`, que ponen y quitan las reglas de este archivo.
  */
 export function textoCayendo(p: Participante): string | null {
   const k = p.cayendo;
   if (!k || !p.pos || p.escapado || enVuelo(p)) return null;
   const fondo = k.suelo.z ?? 0;
-  return `Cayendo (${enMetros((p.pos.z ?? 0) - fondo)} m hasta ${fondo < 0 ? "el fondo" : "el suelo"}; ${k.puede ? "ya puede librarse" : "se libra desde el turno que viene"})`;
+  return `Cayendo (${enMetros((p.pos.z ?? 0) - fondo)} m hasta ${fondo < 0 ? "el fondo" : "el suelo"}; ${k.puede ? "ya puede agarrarse" : "1 acción y 0 de movimiento"})`;
 }
 
-/** Ya ha pasado un turno cayendo: en el que empieza puede librarse. */
+/** Al empezar el turno: el primero entero lo pasa cayendo, con 1 acción y 0 de movimiento; en el siguiente puede agarrarse, si hay pared. */
 export function dejarLibrarse(c: Combate): void {
-  for (const p of c.participantes) if (p.cayendo) p.cayendo.puede = true;
+  for (const p of c.participantes) {
+    const k = p.cayendo;
+    if (k && (k.entero || k.puede) && k.pared) {
+      delete k.entero;
+      k.puede = true;
+    } else if (k) k.entero = true;
+    if (k?.entero) p.enCaida = { acciones: 1 };
+    else delete p.enCaida;
+  }
 }
 
 /** Los que no aguantan a nadie. */

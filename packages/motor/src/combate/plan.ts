@@ -37,7 +37,7 @@ export const esDefensaActiva = (d: Defensa): d is DefensaActiva => d === "esquiv
 
 export const MOVIMIENTOS = 3;
 /** Cada pierna incapacitada quita una (Hebikimo, cuerpo-ajeno.ts). */
-export const movimientosMaximos = (p: Participante): number => MOVIMIENTOS - piernasPerdidas(p);
+export const movimientosMaximos = (p: Participante): number => (p.enCaida ? 0 : MOVIMIENTOS - piernasPerdidas(p));
 /** Acciones de movimiento sin gastar este turno: con todas ellas puede bloquear. */
 export const movimientosSinGastar = (p: Participante): number => Math.max(0, movimientosMaximos(p) - (p.segundosMovidos ?? 0) - (p.defendidos ?? 0));
 /**
@@ -58,6 +58,7 @@ export const esquivaEnElSitio = (p: Participante, t: TecnicaLanzada | null | und
 export function motivoSinDefensa(p: Participante, defensa: DefensaActiva, t?: TecnicaLanzada | null, quien: Participante = p): string | null {
   // quien: de quién son las acciones (una invocación normal gasta las de su invocador).
   if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return motivoInmovilizado(p);
+  if (p.enCaida) return `${p.nombre} está cayendo: este turno no tiene movimiento para ${COMO[defensa]}. Se resuelve con «ninguna», o usa su acción en una técnica que lo defienda.`;
   const quieto = defensa === "esquiva" ? motivoNoSeMueve(p) : motivoInmovilizado(p);
   if (quieto) return quieto;
   if (defensa === "bloqueo" && accionesLibres(quien) < 1) return `A ${quien.nombre} no le quedan acciones para bloquear (gasta 1 acción y 1 de movimiento; normas 13.1). Se resuelve con «ninguna».`;
@@ -247,6 +248,7 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   // Un turno de cooldown (13.1), salvo el Bukijutsu y los golpes que se encadenan.
   const repetida = lanzadas.find((t, i) => !/^(BUKI|TAIJ|YUKI002R)/.test(t.id) && lanzadas.findIndex((y) => y.id === t.id) < i);
   if (repetida) return { motivo: `${repetida.nombre} tiene un turno de cooldown: solo puedes lanzarla una vez.` };
+  if (p.enCaida && gasto) return { motivo: "Estás cayendo: este turno tienes 1 acción y nada de movimiento." };
   // Si cae, moverse empieza por agarrarse (huecos.ts).
   if (p.cayendo && (limpio.mover || limpio.reacciones.some((r) => r.hacia))) {
     gasto += 1;

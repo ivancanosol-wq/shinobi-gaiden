@@ -405,7 +405,9 @@ export interface Participante {
   /** Ryotenbin (RYOT101B): en el aire tienen ventaja de Velocidad (posiciones.ts). */
   flota?: boolean;
   /** Cae pegado a una pared: de dónde, los metros que lleva, a dónde llega y el turno que se pasa cayendo (huecos.ts). */
-  cayendo?: { de?: string; metros: number; suelo: { x: number; y: number; z?: number }; pared?: true; /** Ya ha pasado un turno: puede librarse. */ puede?: true };
+  cayendo?: { de?: string; metros: number; suelo: { x: number; y: number; z?: number }; pared?: true; /** Está en su turno entero cayendo: 1 acción y 0 de movimiento. */ entero?: true; /** Ya ha pasado ese turno y cae junto a una pared: puede agarrarse. */ puede?: true };
+  /** Cayendo (Ivan, 24-12-2026): hasta que pase su turno entero en el aire, sin movimiento y con estas acciones como mucho (huecos.ts). */
+  enCaida?: { acciones: number };
   /** Lo que lo protege de una caída hasta que se cierre el turno (Shichishou, Caída suave…; huecos.ts). */
   aterriza?: {
     por: string;

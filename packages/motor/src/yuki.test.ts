@@ -69,8 +69,7 @@ describe("Hielo, huecos y caídas", () => {
     const x = campo([], elementos);
     x.k.vida = x.k.vidaMax = 1000;
     x.k.pos = { x: 0, y: 0, z: 10 };
-    x.k.cayendo = { metros: 10, suelo: { x: 0, y: 0, ...(z ? { z } : {}) }, puede: true };
-    x.k.defendidos = 3; // sin movimiento para caer de pie
+    x.k.cayendo = { metros: 10, suelo: { x: 0, y: 0, ...(z ? { z } : {}) }, entero: true };
     return x;
   };
   it("lanzado mientras cae sobre hielo, la mitad del daño; en tierra o sin lanzarlo, todo", () => {

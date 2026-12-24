@@ -1,6 +1,6 @@
 import type { Aspecto } from "./combate/terreno.js";
 import type { Hueco } from "./combate/base.js";
-import { textoCayendo } from "./combate/huecos.js";
+import { METROS_POR_TURNO, textoCayendo } from "./combate/huecos.js";
 import { hayTormenta } from "./combate/arena.js";
 import { prisionesDe, unidadesLibres } from "./combate/satetsu.js";
 import { declararDragones, dragonesDe, dragonesDelTurno } from "./combate/dragones.js";
@@ -303,7 +303,9 @@ export interface MapaPanel {
 const avisoDeCaida = (p: Participante): string => {
   const k = p.cayendo!;
   const total = Math.round(k.metros + (p.pos!.z ?? 0) - (k.suelo.z ?? 0));
-  return `Estás cayendo${k.de ? ` por ${k.de}` : ""}. ${k.puede ? "Guarda" : "El turno que viene, guarda"} 1 de movimiento para ${k.pared ? "agarrarte a la pared" : "caer bien"}, o usa una técnica: volar, o levantar algo sólido debajo. Si no, recibes 1 de Daño por metro (${total} m en total).`;
+  const llega = (p.pos!.z ?? 0) - (k.suelo.z ?? 0) <= METROS_POR_TURNO;
+  const daño = `Si llegas abajo, recibes 1 de Daño por metro (${total} m en total).`;
+  return `Estás cayendo${k.de ? ` por ${k.de}` : ""}. ${k.puede ? `Guarda 1 de movimiento para agarrarte a la pared, o usa una técnica que te libre.` : `Este turno tienes 1 acción y nada de movimiento: úsala en una técnica que te libre (volar, amortiguar, levantar algo sólido debajo) o en lo que quieras. ${llega ? "Al acabar el turno llegas abajo." : k.pared ? "El que viene podrás agarrarte a la pared con 1 de movimiento." : ""}`} ${daño}`;
 };
 
 /** Las trampas que ve el jugador: las de su bando y las descubiertas. */
@@ -574,7 +576,7 @@ function mapaPanel(c: Combate): MapaPanel {
             ...(enVuelo(pj) ? { vuela: true } : {}),
             ...(arrasa(pj) ? { arrasa: true } : {}),
             porSegundo: metrosPorSegundo(pj, c),
-            segundos: Math.max(0, movimientosLibres(pj) - (pj.cayendo ? 1 : 0)),
+            segundos: Math.max(0, movimientosLibres(pj) - (pj.cayendo?.puede ? 1 : 0)),
             ...(pj.cayendo && !enVuelo(pj) ? { cayendo: avisoDeCaida(pj) } : {}),
             ...(motivoControlado(pj) || motivoNoSeMueve(pj) || motivoHuracan(c, pj) || estaInconsciente(pj) ? { motivo: motivoControlado(pj) ?? motivoNoSeMueve(pj) ?? motivoHuracan(c, pj) ?? "Estás inconsciente." } : {}),
             ...(!estaInconsciente(pj) && puedeLiberarse(pj) ? { liberable: true } : {}),
