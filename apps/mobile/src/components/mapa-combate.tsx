@@ -527,9 +527,9 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
               <G>
                 <Circle cx={p.x + persona * 0.04} cy={Y(p.y) + persona * 0.08} r={persona / 2} fill={skin.sombra.color} fillOpacity={0.35} />
                 <Circle cx={p.x} cy={Y(p.y)} r={persona * 0.46} fill={skin.ficha[p.bando]} stroke={skin.bordeFicha} strokeWidth={persona * 0.08} />
-                {p.falso ? null : <SvgText x={p.x} y={Y(p.y) + persona * 0.19} fontSize={persona * 0.54} fill={skin.bordeFicha} textAnchor="middle" fontWeight="bold">
-                  {p.nombre.charAt(0)}
-                </SvgText>}
+                <SvgText x={p.x} y={Y(p.y) + persona * (p.falso ? 0.32 : 0.19)} fontSize={persona * 0.54} fill={skin.bordeFicha} textAnchor="middle" fontWeight="bold">
+                  {(p.falso ? p.nombre.replace(/^Clon( \d+)? de /, '') : p.nombre).charAt(0)}
+                </SvgText>
               </G>
             )}
             <Letrero x={p.x} y={Y(p.y) - persona / 2 - k * 0.4} tamano={k * 1.15} color={skin.letra} centrado>
@@ -555,7 +555,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
                   style={{ position: 'absolute', left: pxX(p.x) - t / 2, top: pxY(p.y) - t / 2, opacity: p.fuera ? 0.45 : 1 }}
                 >
                   {p.falso ? <View style={{ width: t, height: t }} /> : <Avatar url={avatarUrl} tamano={t} placa={false} />}
-                  {p.clon || p.falso ? <OjosEnX tamano={t} tinta={skin.letra} borde={skin.bordeFicha} /> : null}
+                  {p.clon || p.falso ? <OjosEnX tamano={t} tinta={skin.letra} borde={skin.bordeFicha} arriba={p.falso} /> : null}
                 </View>
               );
             })
@@ -602,12 +602,15 @@ const styles = StyleSheet.create({
 });
 
 /** Los clones del jugador llevan su avatar con los ojos en X; los de un rival, solo si los distingue (Ivan, 24-12-2026). */
-function OjosEnX({ tamano, tinta, borde }: { tamano: number; tinta: string; borde: string }) {
+function OjosEnX({ tamano, tinta, borde, arriba }: { tamano: number; tinta: string; borde: string; arriba?: boolean }) {
   const equis = 'M29 33 L43 49 M43 33 L29 49 M57 33 L71 49 M71 33 L57 49';
   return (
     <Svg style={StyleSheet.absoluteFill} width={tamano} height={tamano} viewBox="0 0 100 100">
-      <Path d={equis} stroke={borde} strokeWidth={13} strokeLinecap="round" />
-      <Path d={equis} stroke={tinta} strokeWidth={7} strokeLinecap="round" />
+      {/* Sobre la inicial de un rival, más pequeños y encima de ella: se ve de quién es el clon. */}
+      <G transform={arriba ? 'translate(10 -8) scale(0.8)' : undefined}>
+        <Path d={equis} stroke={borde} strokeWidth={13} strokeLinecap="round" />
+        <Path d={equis} stroke={tinta} strokeWidth={7} strokeLinecap="round" />
+      </G>
     </Svg>
   );
 }
