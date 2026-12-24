@@ -86,6 +86,6 @@ describe('La lava de los Kazan', () => {
     await lanza(id, r);
     if (c.pendientes?.length) resolverAtaque(c, 'Ren', 'Roshi', 'ninguna');
     expect(finDeTurno(c).join(' ')).toMatch(/hielo y la lava levantan niebla/);
-    expect(c.nubes).toContainEqual(expect.objectContaining({ tipo: 'niebla', turnos: 1, radio: 5 }));
+    expect(c.nubes).toContainEqual(expect.objectContaining({ tipo: 'niebla', turnos: 1, alto: 5 }));
   });
 });

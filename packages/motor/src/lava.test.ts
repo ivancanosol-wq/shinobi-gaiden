@@ -163,7 +163,7 @@ describe("Hielo y lava", () => {
   it("mientras se tocan, cada turno deja un turno de niebla; al separarse, se va", () => {
     const { c } = campo([rio, muroDeHielo(5)]);
     finDeTurno(c);
-    expect(vapores(c)).toMatchObject([{ tipo: "niebla", turnos: 1, radio: 5, centro: { x: 0, y: 5 } }]);
+    expect(vapores(c)).toMatchObject([{ tipo: "niebla", turnos: 1, alto: 5, centro: { x: 0, y: 5 } }]);
     finDeTurno(c);
     expect(vapores(c)).toHaveLength(1);
     c.mapa!.elementos = c.mapa!.elementos.filter((e) => e.aspecto !== "hielo");

@@ -38,7 +38,7 @@ import { esEmbestida } from "./sapos-serpientes.js";
 import { dejaFuente, verterAgua } from "./fuentes.js";
 import { enVuelo } from "./vuelo.js";
 import { fundirHielo } from "./lava.js";
-import { apagarSobreAgua, arde, vaporEnMuro } from "./vapor.js";
+import { apagarSobreAgua, arde, dondeDa, vaporEnMuro } from "./vapor.js";
 import { formulaDe, rocosoDe } from "./tecnicas.js";
 
 /** De qué está hecho: la app lo pinta según esto (mapa-skin.ts). */
@@ -533,8 +533,9 @@ export function chocarConMuros(c: Combate, a: Participante, o: Participante, t: 
     const quita = Math.min(daño, e.jutsu!.resistencia!);
     t.contraMuros = { ...t.contraMuros, [e.nombre]: quita };
     gastado += quita;
-    fundirHielo(c, t, e);
-    vaporEnMuro(c, t, e);
+    const da = dondeDa(e, a.pos, o.pos);
+    fundirHielo(c, t, e, da);
+    vaporEnMuro(c, t, e, da);
     frases.push(`${t.nombre} choca contra ${e.nombre} con ${daño} de daño: ${gastar(c, e, daño)}.`);
   }
   if (!frases.length && !gastado) return null;
@@ -588,8 +589,8 @@ export function atacarMuro(c: Combate, nombreAtacante: string, e: ElementoMapa, 
     const daño = dañoAlMuro(e, t);
     if (daño <= 0) return { motivo: `${t.nombre} no hace Daño: no le quita Resistencia a ${e.nombre}.` };
     t.contraMuros = { ...t.contraMuros, [e.nombre]: Math.min(daño, e.jutsu!.resistencia!) };
-    fundirHielo(c, t, e);
-    vaporEnMuro(c, t, e);
+    fundirHielo(c, t, e, cerca);
+    vaporEnMuro(c, t, e, cerca);
     return { resumen: `${t.nombre} golpea ${e.nombre} con ${daño} de daño: ${gastar(c, e, daño)}.`, ...nada };
   });
 }

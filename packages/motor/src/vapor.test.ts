@@ -76,9 +76,9 @@ describe("El agua apaga el suelo ardiendo donde lo toca", () => {
     r.efectos = [];
     finDeTurno(c);
     expect([quemadura(r), quemadura(k)]).toEqual([false, true]);
-    expect(vapores()).toMatchObject([{ tipo: "niebla_clara", turnos: 1, radio: 2.5, centro: { x: 0, y: 12 } }]);
+    expect(vapores()).toMatchObject([{ tipo: "niebla_clara", turnos: 1, radio: 4.5, centro: { x: 0, y: 12 } }]);
     expect(reduccionVision(r)).toBe(5);
-    expect(panelCombate(c).mapa!.areas).toContainEqual(expect.objectContaining({ aspecto: "niebla", clara: true, radio: 2.5 }));
+    expect(panelCombate(c).mapa!.areas).toContainEqual(expect.objectContaining({ aspecto: "niebla", clara: true, radio: 4.5 }));
     // Ya apagado, no levanta más.
     finDeTurno(c);
     expect(vapores()).toEqual([]);
@@ -115,6 +115,17 @@ describe("El agua apaga el suelo ardiendo donde lo toca", () => {
     expect(c.zonas![0]!.sitios![0]!.huecos).toMatchObject([{ x: 0, y: 10, radio: 3 }]);
     expect(vapores()).toHaveLength(1);
     expect(verterAgua(c, k, { x: 0, y: 3 }, 1).join(" ")).toMatch(/apaga el suelo/);
+  });
+  it("la niebla tiene la forma de lo que se toca, no la de un círculo (Ivan, 24-12-2026)", () => {
+    // Un río de 6 m que pilla solo el borde izquierdo del incendio: de x −8 a −6.
+    const { c, k, arde, vapores } = campo([{ nombre: "Río", tipo: "agua", x: -9, y: 8, ancho: 6, largo: 40 }]);
+    arde(11, 8);
+    finDeTurno(c);
+    expect(vapores()).toHaveLength(1);
+    const en = (x: number, y: number) => (prepararEscenario(c, { posiciones: [{ nombre: "Kaito", x, y }] }), reduccionVision(k));
+    expect([en(-7, 11), en(-6, 15), en(-4, 11), en(-10, 11)]).toEqual([5, 5, 5, 5]);
+    expect([en(-3, 11), en(-11, 11), en(-7, 20), en(0, 11)]).toEqual([0, 0, 0, 0]);
+    expect(panelCombate(c).mapa!.areas!.find((a) => a.clara)!.contorno!.length).toBeGreaterThan(8);
   });
   it("no apaga la lava ni la vuelve niebla clara", () => {
     const { c, vapores } = campo([lago(10)]);
