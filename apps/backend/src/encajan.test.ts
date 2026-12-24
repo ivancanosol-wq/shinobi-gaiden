@@ -35,6 +35,8 @@ import {
   costeEnCombate,
   fijarCentro,
   motivoLiberarse,
+  motivoPiton,
+  motivoReparar,
 } from '@shinobi/motor';
 import { conVariante, lanzada, lanzadaSuelta } from './herramientas/sesion.js';
 import { tecnicaSuelta } from './tecnicas-sueltas.js';
@@ -598,5 +600,218 @@ describe('Armaduras que paran solas y se gastan', () => {
     await y.lanza(y.s, 'RYOT301E');
     golpea(y, 10, 'Taijutsu');
     expect(y.r.vida).toBe(998);
+  });
+});
+
+describe('Barreras, cúpulas y prisiones en el mapa', () => {
+  const muroDe = (x: ReturnType<typeof preparar>, id: string) => x.c.mapa!.elementos.find((e) => e.jutsu?.id === id);
+  const golpea = (x: ReturnType<typeof preparar>, daño: number, naturaleza = 'Ninjutsu', mas: Partial<TecnicaLanzada> = {}) => {
+    x.golpe(x.r, naturaleza, { nivel: 5, efectos: [{ valor: daño, tipo: 'de Daño' }, { valor: 60, tipo: 'de Rango' }], ...mas });
+    return x.da(x.r, 'Sala');
+  };
+
+  it('todas se levantan con su forma, sus medidas y su Resistencia, y paran', async () => {
+    for (const [id, variante, tipo, medida, resistencia] of [
+      ['ONIK202E', undefined, 'obstaculo', 1, 40], ['ARAS002R', 'Reizāmaku, barrera', 'obstaculo', 3, 40], ['ARAS002R', 'Reizāmaku, cubo', 'cupula', 1, 40],
+      ['OTEN202E', 'Muro', 'obstaculo', 3, 40], ['SUZU201E', undefined, 'obstaculo', 3, 40], ['SPMO303E', 'Kongō Rōheki', 'cupula', 2, 80],
+      ['HYOT203E', 'Nivel 2', 'cupula', 1.5, 20], ['HYOT203E', 'Nivel 5', 'cupula', 1.5, 80], ['TENR101E', 'Kadate', 'cupula', 1, 20],
+      ['SPBA303E', 'Barrera', 'cupula', 50, 80], ['SPMU303E', undefined, 'cupula', 125, 80], ['HYUG101E', undefined, 'cupula', 2, 40], ['INOS103E', undefined, 'cupula', 3, 8],
+    ] as const) {
+      const x = preparar([], 5);
+      await x.lanza(x.s, id, variante ? { variante } : {});
+      const e = muroDe(x, id)!;
+      const cual = `${id} ${variante ?? ''}`;
+      expect([e?.tipo, e?.radio ?? Math.max(e?.ancho ?? 0, e?.largo ?? 0), e?.jutsu?.resistencia], cual).toEqual([tipo, medida, resistencia]);
+      if (medida >= 50) continue; // el rival queda dentro
+      x.c.pendientes = [];
+      golpea(x, 5);
+      expect(x.s.vida, cual).toBe(1000);
+    }
+  });
+
+  it('Kerumi No Keimusho encierra a quien está en la nube, y nadie sale', async () => {
+    const x = preparar([], 12);
+    x.s.mantenidas.push({ id: 'IBUR002R', nombre: 'Kerumi No Jutsu', porTurno: 15 });
+    await x.lanza(x.s, 'IBUR202E');
+    const e = muroDe(x, 'IBUR202E')!;
+    expect([e.radio, e.y, e.jutsu!.resistencia]).toEqual([10, 12, 40]);
+    golpea(x, 30);
+    expect([x.s.vida, e.jutsu!.resistencia]).toEqual([1000, 10]);
+  });
+
+  it('Kaiten se rehace tras cada golpe, devuelve lo que sobra y acaba con el turno', async () => {
+    const x = preparar([], 1.5);
+    await x.lanza(x.s, 'HYUG101E');
+    golpea(x, 30, 'Taijutsu');
+    expect([x.s.vida, x.r.vida, muroDe(x, 'HYUG101E')!.jutsu!.resistencia]).toEqual([1000, 990, 40]);
+    golpea(x, 55);
+    expect([x.s.vida, muroDe(x, 'HYUG101E')]).toEqual([985, undefined]);
+    await x.lanza(x.s, 'HYUG101E');
+    x.turno();
+    expect(muroDe(x, 'HYUG101E')).toBeUndefined();
+  });
+
+  it('Kadate quema a quien la toca y Otakebi lo aturde', async () => {
+    const k = preparar([], 1.5);
+    await k.lanza(k.s, 'TENR101E', { variante: 'Kadate' });
+    golpea(k, 5, 'Taijutsu');
+    expect(k.r.efectos.some((e) => e.nombre === 'Lesión')).toBe(true);
+    const o = preparar([], 1.5);
+    await o.lanza(o.s, 'SUZU201E');
+    golpea(o, 5, 'Taijutsu');
+    expect(o.r.efectos.some((e) => e.nombre === 'Aturdido')).toBe(true);
+  });
+
+  it('Kumo Tate para el primer golpe entero y suelta su niebla', async () => {
+    const x = preparar();
+    await x.lanza(x.s, 'HEIZ203E');
+    expect(golpea(x, 300).resumen).toMatch(/lo para entero y estalla/);
+    expect(x.s.vida).toBe(1000);
+    expect(muroDe(x, 'HEIZ203E')).toBeUndefined();
+    expect(x.c.nubes).toEqual([expect.objectContaining({ tipo: 'niebla_heizu', radio: 1 })]);
+  });
+
+  it('Ichigun Keibi se lleva a los rivales hasta los 50 m sin daño y desaparece', async () => {
+    const x = preparar();
+    await x.lanza(x.s, 'INOS103E');
+    x.turno();
+    expect(x.r.pos!.y).toBeCloseTo(50, 0);
+    expect([x.r.vida, x.k.pos, muroDe(x, 'INOS103E')]).toEqual([1000, { x: 2, y: 0 }, undefined]);
+  });
+
+  it('Kyūkyoku No Shōheki se repara una vez por turno', async () => {
+    const x = preparar();
+    expect(motivoReparar(x.c, x.s, 'SPBA303E', 'Reparar')).toMatch(/no tiene en pie/);
+    await x.lanza(x.s, 'SPBA303E', { variante: 'Barrera' });
+    const e = muroDe(x, 'SPBA303E')!;
+    e.jutsu!.resistencia = 10;
+    await x.lanza(x.s, 'SPBA303E', { variante: 'Reparar' });
+    expect(e.jutsu!.resistencia).toBe(80);
+    expect(motivoReparar(x.c, x.s, 'SPBA303E', 'Reparar')).toMatch(/una vez por turno/);
+    expect(x.s.cooldowns.SPBA303E).toBeUndefined();
+  });
+
+  it('dentro del Souran Hora no se oye, hasta que cae', async () => {
+    const x = preparar();
+    await x.lanza(x.s, 'SPMU303E');
+    expect(x.r.efectos.some((e) => e.nombre === 'Sordera')).toBe(true);
+    muroDe(x, 'SPMU303E')!.jutsu!.turnos = 1;
+    x.turno();
+    expect(x.r.efectos.some((e) => e.nombre === 'Sordera')).toBe(false);
+  });
+
+  it('Kakusei Seikaku levanta muros y cúpulas de su material', async () => {
+    for (const [variante, tipo] of [['Muro', 'obstaculo'], ['Cúpula', 'cupula']] as const) {
+      const x = preparar();
+      x.s.mantenidas.push({ id: 'DOKA101B', nombre: 'Dōka', porTurno: 25, forma: 'Tetsu', efectos: [] });
+      await x.lanza(x.s, 'DOKA301E', { variante });
+      const e = muroDe(x, 'DOKA301E')!;
+      expect([e.tipo, e.aspecto, e.jutsu!.resistencia]).toEqual([tipo, 'acero', 60]);
+    }
+  });
+
+  it('Kashikoi Hebi para lo que puede de un golpe y se va; una vez por combate', async () => {
+    const x = preparar();
+    await x.lanza(x.s, 'INSE001R');
+    golpea(x, 10);
+    expect([x.s.vida, x.s.mantenidas]).toEqual([994, []]);
+    expect(motivoPiton(x.s, 'INSE001R', [])).toMatch(/una vez/);
+    expect(motivoPiton(x.s, 'INSE001R', ['Segundo grito'])).toBeNull();
+  });
+
+  it('Kouten: 2 turnos, ni armas de metal ni un Taijutsu por turno; el Fuuton la ignora', async () => {
+    const x = preparar([], 1.5);
+    await x.lanza(x.s, 'ARAS002R', { variante: 'Kouten' });
+    golpea(x, 30, 'Taijutsu', { nivel: 2 });
+    golpea(x, 30, 'Bukijutsu', { arma: 'empuñada' });
+    expect(x.s.vida).toBe(1000);
+    golpea(x, 30, 'Taijutsu', { nivel: 2 });
+    expect([x.s.vida, x.s.armaduras![0]!.valor]).toEqual([1000, 10]);
+    golpea(x, 7, 'Fuuton', { elemento: 'Fuuton' });
+    expect(x.s.vida).toBe(993);
+    x.turno();
+    expect(x.s.armaduras).toHaveLength(1);
+    x.turno();
+    expect(x.s.armaduras).toBeUndefined();
+  });
+});
+
+describe('Gases, ciénagas y nidos con sitio', () => {
+  it('Dokugiri Kotaro: −1 de Velocidad por turno dentro; fuera, la recupera', async () => {
+    const x = preparar([], 3);
+    await x.lanza(x.s, 'KODO001R');
+    const v = x.r.cuerpoActual.velocidad;
+    x.c.gases![0]!.turnos = 3;
+    x.turno();
+    x.turno();
+    expect(x.r.cuerpoActual.velocidad).toBe(v - 2);
+    x.r.pos = { x: 0, y: 40 };
+    x.turno();
+    expect(x.r.cuerpoActual.velocidad).toBe(v);
+  });
+
+  it('Doku-Kyū Shotto: nubes de 5 m y 4 turnos, sin daño doble; un Fuuton se las lleva', async () => {
+    const x = preparar([], 20);
+    await x.lanza(x.s, 'SPSA302E');
+    expect(x.c.gases).toEqual([expect.objectContaining({ x: 0, y: 20, radio: 5, turnos: 4, valor: 2 })]);
+    expect(reduccionVision(x.r)).toBe(4);
+    x.turno();
+    expect(x.r.vida).toBe(998);
+    fijarCentro(x.c, x.s, '0,18; 0,22');
+    expect(x.c.gases).toHaveLength(2);
+    x.turno();
+    expect(x.r.vida).toBe(996);
+    x.golpe(x.k, 'Fuuton', { elemento: 'Fuuton' });
+    x.da(x.k, 'Ren');
+    expect([x.c.gases, reduccionVision(x.r)]).toEqual([undefined, 0]);
+  });
+
+  it('Doku Kikan No Gisei: 35 m, 2 turnos, a todos menos a él', async () => {
+    const x = preparar([], 30);
+    await x.lanza(x.s, 'SPSA303E', { variante: 'Doku Kikan No Gisei' });
+    x.turno();
+    x.turno();
+    x.turno();
+    expect([x.s.vida, x.r.vida, x.k.vida]).toEqual([1000, 920, 920]);
+  });
+
+  it('Yuka No Kaensa frena mientras se está dentro, 3 turnos', async () => {
+    const x = preparar();
+    const { velocidad, sigilo } = x.r.cuerpoActual;
+    await x.lanza(x.s, 'INSA102E');
+    expect(x.c.gases![0]!.radio).toBe(10);
+    expect([x.r.cuerpoActual.velocidad, x.r.cuerpoActual.sigilo]).toEqual([velocidad - 2, sigilo - 2]);
+    for (let i = 0; i < 3; i++) x.turno();
+    expect([x.r.cuerpoActual.velocidad, x.r.cuerpoActual.sigilo]).toEqual([velocidad, sigilo]);
+  });
+
+  it('Okufukai Nesuto: Velocidad, Velocidad, Inmovilización y Parálisis; al dejarlo, libre', async () => {
+    const x = preparar();
+    await x.lanza(x.s, 'KIDO303E', { variante: 'Okufukai Nesuto' });
+    const v = x.r.cuerpoActual.velocidad;
+    x.turno();
+    expect(x.r.cuerpoActual.velocidad).toBe(v - 6);
+    x.turno();
+    expect(x.r.cuerpoActual.velocidad).toBe(v - 12);
+    x.turno();
+    expect(x.r.efectos.some((e) => e.nombre === 'Inmovilización')).toBe(true);
+    x.turno();
+    expect(x.r.cuerpoActual.velocidad).toBe(0);
+    x.s.mantenidas = [];
+    x.turno();
+    expect([x.r.cuerpoActual.velocidad, x.r.efectos]).toEqual([v, []]);
+  });
+
+  it('Shikan Bakudan deja la niebla donde da y Kiri Idō la mueve', async () => {
+    const x = preparar();
+    await x.lanza(x.s, 'HEIZ002R');
+    expect(x.c.nubes ?? []).toEqual([]);
+    x.da(x.s, 'Ren');
+    expect(x.c.nubes![0]).toMatchObject({ centro: { x: 0, y: 5 }, radio: 1 });
+    expect(reduccionVision(x.r)).toBe(10);
+    await x.lanza(x.s, 'HEIZ202E');
+    const f = fijarCentro(x.c, x.s, '0,20');
+    expect('motivo' in f ? f.motivo : x.c.nubes![0]!.centro).toMatchObject({ x: 0, y: 9 });
+    expect(reduccionVision(x.r)).toBe(0);
   });
 });

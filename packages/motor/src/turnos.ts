@@ -2,6 +2,8 @@ import { clavaODrena } from "./combate/efectos-texto.js";
 import type { Aspecto } from "./combate/terreno.js";
 import type { Hueco } from "./combate/base.js";
 import { METROS_POR_TURNO, textoCayendo } from "./combate/huecos.js";
+import { textoArmaduras } from "./combate/armaduras.js";
+import { aspectoDeGas } from "./combate/gases.js";
 import { cegadora, soltarCuervos } from "./combate/aturdido.js";
 import { estadosDe, estadosVisibles, type Estado, type EstadoVisible } from "./combate/estados.js";
 import { hayTormenta } from "./combate/arena.js";
@@ -370,6 +372,10 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     const a = buscarParticipante(c, b.de);
     if (a) res.push({ nombre: nombreDeBaba(b), x: b.x, y: b.y, radio: b.radio, rival: !delBandoPJ(c, a), aspecto: "baba" });
   }
+  for (const g of c.gases ?? []) {
+    const a = buscarParticipante(c, g.de);
+    if (a) res.push({ nombre: g.tecnica, x: g.x, y: g.y, radio: g.radio, rival: !delBandoPJ(c, a), aspecto: aspectoDeGas(g) });
+  }
   for (const n of c.nubes ?? []) {
     const a = buscarParticipante(c, n.de);
     if (a && n.centro) res.push({ nombre: n.tecnica, x: n.centro.x, y: n.centro.y, radio: n.radio ?? 0, rival: !delBandoPJ(c, a), aspecto: n.tipo === "humo" ? "humo" : "niebla", ...(n.tipo === "niebla_clara" ? { clara: true as const } : {}), ...(n.contorno ? { contorno: n.contorno } : {}) });
@@ -455,7 +461,7 @@ export function panelCombate(c: Combate): PanelCombate {
       defensas,
       mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && !/^Clon: /.test(m.nombre) && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
-      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...(textoCayendo(p) ? [textoCayendo(p)!] : []), ...arenaDe(c, p), ...(p.concentrado ? ["Concentrado"] : []), ...(p.clones ? [suyo ? `${p.clones.id === ZANZO ? "Imágenes" : p.clones.id ? "Réplicas" : "Clones"}: ${p.clones.cantidad}` : "Clones"] : []), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
+      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...(textoCayendo(p) ? [textoCayendo(p)!] : []), ...arenaDe(c, p), ...(suyo ? textoArmaduras(p) : []), ...(p.concentrado ? ["Concentrado"] : []), ...(p.clones ? [suyo ? `${p.clones.id === ZANZO ? "Imágenes" : p.clones.id ? "Réplicas" : "Clones"}: ${p.clones.cantidad}` : "Clones"] : []), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
       ...(fuera ? { fuera } : {}),
     };
   });

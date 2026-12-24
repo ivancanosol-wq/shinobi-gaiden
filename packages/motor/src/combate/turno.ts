@@ -20,6 +20,7 @@ import { trampasAlFinal } from "./trampas.js";
 import { giganteAlFinal } from "./gigante.js";
 import { sinSuCausa } from "./sangre.js";
 import { gatosAlFinal } from "./cascabeles.js";
+import { gasesAlFinal } from "./gases.js";
 import { ILUSION, babasAlFinal, ilusionAlFinal, salirDeIlusion } from "./babas.js";
 import { compartirConYamata, paroAlFinal } from "./sapos-serpientes.js";
 import { suelosAlFinal } from "./suelos.js";
@@ -88,6 +89,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...trampasAlFinal(c));
   // Sansei Ame y Jūyōna Kenshutsu: quien respira el gas queda envenenado (babas.ts).
   avisos.push(...babasAlFinal(c));
+  // Gases, ciénagas y nidos con sitio (gases.ts).
+  avisos.push(...gasesAlFinal(c));
   if (c.campo?.length) {
     for (const b of c.campo) if (b.turnos !== null) b.turnos -= 1;
     c.campo = c.campo.filter((b) => b.turnos === null || b.turnos > 0);

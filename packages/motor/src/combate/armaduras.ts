@@ -23,6 +23,10 @@ export interface Armadura {
   entera: number;
   /** Lo que recupera al cerrar cada turno. */
   regenera?: number;
+  turnos?: number;
+  nivel?: number;
+  /** Ya ha desviado un Taijutsu este turno. */
+  desviado?: true;
 }
 
 interface Regla {
@@ -32,6 +36,12 @@ interface Regla {
   sigue?: true;
   /** Vuelve entera cada turno si nadie la ha superado (Utsugi). */
   vuelve?: true;
+  /** Turnos que dura sin mantenerla. */
+  turnos?: number;
+  /** Con el primer golpe, aguante o no, desaparece. */
+  unGolpe?: true;
+  /** Un Taijutsu por turno, de su nivel o menos, no le hace nada. */
+  desviaUno?: true;
   /** Solo para esto. */
   para?: (t: TecnicaLanzada, desde: { espalda: boolean; sorpresa: boolean }) => boolean;
   /** Lo que ni la roza. */
@@ -46,6 +56,8 @@ const armaConvencional = (t: TecnicaLanzada) => !!t.arma && !t.explosivo && norm
 const SOLIDO = /doton|koton|hyoton|mokuton|shoton|jiton|yoton/;
 const HUMO = "IBUR001R";
 const BAIKA = "AKIM002R";
+const PITON = "INSE001R";
+const KOUTEN = "ARAS002R";
 
 const REGLAS: Record<string, Regla> = {
   KONJ002R: { inmune: (t) => armaConvencional(t) && cortaOClava(t) }, // «ningún arma de filo convencional le hace daño»
@@ -66,21 +78,34 @@ const REGLAS: Record<string, Regla> = {
   RAKA002R: { vuelve: true },
   RAKA203E: { sigue: true, vuelve: true },
   MAKI103E: { suelta: true },
+  // Kouten: lo cubre 2 turnos; ni las armas de metal ni un Taijutsu por turno le hacen nada, y el Fuuton la ignora.
+  [KOUTEN]: { suelta: true, turnos: 2, desviaUno: true, inmune: armaConvencional, para: (t) => !elementoLanzada(t).includes("fuuton") },
+  // Kashikoi Hebi: la pitón grita, la cúpula para lo que pueda y las dos desaparecen.
+  [PITON]: { unGolpe: true },
 };
-const RESISTENCIA = /^de (resistencia( de un taijutsu o ninjutsu)?|fuerza y resistencia)$/;
+const RESISTENCIA = /^de (resistencia( de un taijutsu o ninjutsu| de la cupula)?|fuerza y resistencia)$/;
 export const esArmadura = (id: string): boolean => id in REGLAS;
 
 /** Al lanzarla: se la pone, entera. Lanzarla otra vez la rehace. */
 export function ponerArmadura(p: Participante, t: TecnicaLanzada, mantiene: boolean): string[] {
   const r = REGLAS[t.id];
-  if (!r || (!mantiene && !r.suelta)) return [];
+  if (!r || (!mantiene && !r.suelta) || (t.id === KOUTEN && !/kouten/.test(normal(t.variante ?? "")))) return [];
+  if (t.id === PITON) p.gastadas = [...(p.gastadas ?? []), PITON];
   const otras = (p.armaduras ?? []).filter((x) => x.id !== t.id);
   const valor = valorDe(t.efectos, RESISTENCIA);
   p.armaduras = otras;
   if (valor <= 0) return [];
   const regenera = valorDe(t.efectos, /^de resistencia regenerada por turno$/);
-  p.armaduras = [...otras, { id: t.id, tecnica: t.nombre, valor, entera: valor, ...(regenera ? { regenera } : {}) }];
+  p.armaduras = [...otras, { id: t.id, tecnica: t.nombre, valor, entera: valor, ...(regenera ? { regenera } : {}), ...(r.turnos ? { turnos: r.turnos } : {}), ...(r.desviaUno ? { nivel: t.nivel } : {}) }];
   return [`${t.nombre}: armadura con ${valor} de Resistencia: para sola el daño antes que la Vida y se va gastando; mientras lo pare todo, no entran los efectos`];
+}
+
+/** Kashikoi Hebi: «una vez por combate»; con «Segundo grito», dos. */
+export function motivoPiton(p: Participante, id: string, mejoras: string[]): string | null {
+  if (id !== PITON) return null;
+  const veces = (p.gastadas ?? []).filter((x) => x === PITON).length;
+  const max = mejoras.some((m) => /segundo grito/i.test(m)) ? 2 : 1;
+  return veces >= max ? `${p.nombre} ya ha usado la pitón ${veces > 1 ? "dos veces" : "una vez"} en este combate${max < 2 ? " (con la mejora «Segundo grito», dos)" : ""}.` : null;
 }
 
 /** ¿Es una armadura que ya lleva puesta? Declararla contra un golpe no es un choque. */
@@ -96,6 +121,13 @@ export function pararConArmadura(p: Participante, t: TecnicaLanzada, daño: numb
   const lleva = p.mantenidas.filter((m) => REGLAS[m.id]);
   const inmune = lleva.find((m) => REGLAS[m.id]!.inmune?.(t));
   if (inmune) return { daño: 0, inmune: true, frase: `${t.nombre} no le hace nada a ${p.nombre}: ${inmune.nombre}` };
+  const suelta = (p.armaduras ?? []).find((x) => REGLAS[x.id]!.suelta && REGLAS[x.id]!.inmune?.(t));
+  if (suelta) return { daño: 0, inmune: true, frase: `${t.nombre} no le hace nada a ${p.nombre}: ${suelta.tecnica}` };
+  const desvia = /taijutsu/.test(normal(t.naturaleza)) && (p.armaduras ?? []).find((x) => REGLAS[x.id]!.desviaUno && !x.desviado && t.nivel <= (x.nivel ?? 0));
+  if (desvia) {
+    desvia.desviado = true;
+    return { daño: 0, inmune: true, frase: `${desvia.tecnica} desvía ${t.nombre} con una leve descarga (un Taijutsu por turno)` };
+  }
   if (daño <= 0 && extra <= 0) return null;
   const frases: string[] = [];
   for (const m of lleva) {
@@ -115,7 +147,7 @@ export function pararConArmadura(p: Participante, t: TecnicaLanzada, daño: numb
     extra -= gasta - para;
     const mas = gasta > para ? ` y pierde ${gasta - para} más por el daño a armaduras` : "";
     frases.push(`${x.tecnica} para ${para} de daño${mas}${x.valor > 0 ? ` (le quedan ${x.valor} de Resistencia)` : " y se rompe"}`);
-    if (x.valor <= 0) romper(p, x);
+    if (x.valor <= 0 || REGLAS[x.id]!.unGolpe) romper(p, x);
   }
   if (!frases.length) return null;
   return { daño, inmune: false, frase: `${frases.join("; ")}${daño ? `; pasan ${daño}` : ": no llega al cuerpo"}` };
@@ -133,7 +165,11 @@ export function armadurasAlFinal(c: Combate): string[] {
   const avisos: string[] = [];
   for (const p of c.participantes) {
     if (!p.armaduras) continue;
-    p.armaduras = p.armaduras.filter((x) => activa(p, x));
+    for (const x of p.armaduras) {
+      delete x.desviado;
+      if (x.turnos !== undefined) x.turnos -= 1;
+    }
+    p.armaduras = p.armaduras.filter((x) => activa(p, x) && x.turnos !== 0);
     for (const x of p.armaduras) {
       const antes = x.valor;
       x.valor = REGLAS[x.id]!.vuelve ? x.entera : Math.min(x.entera, x.valor + (x.regenera ?? 0));

@@ -22,15 +22,18 @@
  * al rival que esté pegado; quien la hace entra y sale de la suya; sus ataques, no (Ivan,
  * 23-12-2026), salvo lo que lanzó antes de levantarla; la de viento dura un turno, como el agua; la de cadenas acaba de cerrarse al
  * terminar el turno: hasta entonces se puede salir. La colina mide 3 m de fondo; la columna, 1 m de
- * radio y de alto lo que su Rango.
+ * radio y de alto lo que su Rango. (24-12-2026) Kerumi No Keimusho encierra a 30 m como mucho y al momento; la puerta
+ * del Kimon sale a su lado; Kaiten devuelve lo que le sobra de Resistencia a quien la golpea de cerca; los osos de
+ * Ichigun Keibi llegan a los 50 m al cerrar el turno; Yukinadare es hielo; Kumo Tate y Kaiten cuestan lo que el
+ * Shikan Bakudan y el Hakke No Jutsu, de los que salen.
  */
 import { TENKKENRO, TURNOS_FUEGO_EN_ARENA, enArena, murosDeKanji } from "./arena.js";
 import { derribar } from "./gigante.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { conPendiente } from "./base.js";
-import { objetivoDe, perderVida, radioDeArea, type ResultadoAtaque } from "./ataque.js";
+import { efectosAlCuerpo, objetivoDe, perderVida, radioDeArea, recibir, type ResultadoAtaque } from "./ataque.js";
 import { cambiaLaLuz, dañoDe, resistenciaDe } from "./medidores.js";
-import { ALCANCE_CUERPO, dentroDe, distanciaEntre, distanciaPlana, empujar, miraA, motivoNoSeMueve, noLlega, obstaculoEntre, rangoDe, posicionEntre, type ElementoMapa } from "./posiciones.js";
+import { ALCANCE_CUERPO, dentroDe, esCuerpoACuerpo, distanciaEntre, distanciaPlana, empujar, miraA, motivoNoSeMueve, noLlega, obstaculoEntre, rangoDe, posicionEntre, type ElementoMapa } from "./posiciones.js";
 import { OLA } from "./satetsu.js";
 import { buscarParticipante, dañoSi, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
@@ -41,6 +44,10 @@ import { bajoTierra, enVuelo } from "./vuelo.js";
 import { fundirHielo } from "./lava.js";
 import { apagarSobreAgua, arde, dondeDa, vaporEnMuro } from "./vapor.js";
 import { formulaDe, rocosoDe } from "./tecnicas.js";
+import { SORDO } from "./alterados.js";
+import { dejarAturdido } from "./aturdido.js";
+import { esShikan, estallarShikan } from "./gases.js";
+import { materialDe } from "./materiales.js";
 import { ELEVACION, abrirHueco, deTraves, dejarCaer, describirHueco, medidasDeHueco, fraseRecogidos, recogeA, soltarRecogidos } from "./huecos.js";
 
 /** De qué está hecho: la app lo pinta según esto (mapa-skin.ts). */
@@ -50,7 +57,7 @@ export type Aspecto =
   | "agua" | "fuego" | "lava" | "lodo" | "aceite" | "arena" | "telaraña" | "flores" | "crater" | "agujero" | "grieta" | "carne" | "humo" | "niebla" | "aura";
 
 interface DatosMuro {
-  aspecto: Aspecto;
+  aspecto: Aspecto | ((p: Participante) => Aspecto);
   /** Metros de frente, de alto y de grosor. */
   ancho: number | ((t: TecnicaLanzada, p: Participante) => number);
   alto: number | ((t: TecnicaLanzada) => number);
@@ -61,6 +68,8 @@ interface DatosMuro {
   resistencia?: string;
   /** Recupera por turno la mitad de lo que ha perdido. */
   regenera?: true;
+  /** Para entero el primer golpe, sea cual sea, y con eso se rompe. */
+  unGolpe?: true;
   vale?: (t: TecnicaLanzada) => boolean;
 }
 
@@ -69,6 +78,14 @@ const tiene = (p: Participante, id: string) => !!p.especialidades?.includes(id);
 /** El muro de tierra (Doryūheki) es el modelo de los que no dicen sus medidas (Ivan, 23-12-2026). */
 const ALTO_DE_TIERRA = 2;
 const anchoDeTierra = (t: TecnicaLanzada) => Math.min(5, Math.max(1, t.nivel));
+
+const OTAKEBI = "SUZU201E";
+const KUMO_TATE = "HEIZ203E";
+const KAITEN = "HYUG101E";
+const KADATE = "TENR101E";
+const OSOS = "INOS103E";
+/** De qué es lo que levanta Kakusei Seikaku, según el material activo. */
+const DE_DOKA: Record<string, Aspecto> = { Kami: "papel", Moku: "roca", Sekkai: "roca", Gomu: "goma", Tetsu: "acero", Kongou: "acero" };
 
 const MUROS: Record<string, DatosMuro> = {
   // Doryūheki: 2 m de alto y de 1 a 5 de ancho según su nivel; Kōzō Sōzō, a distancia y el doble de ancho.
@@ -90,12 +107,22 @@ const MUROS: Record<string, DatosMuro> = {
   KIRFUU: { aspecto: "viento", ancho: anchoDeTierra, alto: ALTO_DE_TIERRA, resistencia: "CCKx1,5", vale: (t) => esVariante(t, /senbon yoroi/) },
   // Sabaku No Yoroi en forma de escudo: el de tierra, de arena metálica (Ivan, 23-12-2026).
   JIKI002R: { aspecto: "arena", ancho: anchoDeTierra, alto: ALTO_DE_TIERRA, vale: (t) => esVariante(t, /escudo/) },
+  // Kimon: «una puerta demoníaca de 1 metro de ancho y 2 de alto», a su lado; los espíritus, a su alrededor.
+  ONIK202E: { aspecto: "roca", ancho: 1, alto: 2, resistencia: "CCKx1" },
+  // Reizāmaku: «una barrera de 2 metros de alto y 3 de ancho» o un cubo (en CUPULAS).
+  ARAS002R: { aspecto: "rayo", ancho: 3, alto: 2, vale: (t) => esVariante(t, /barrera/) },
+  // Kumo Tate: niebla comprimida «en un punto» adonde llega el Shikan Bakudan; sin medidas, las del muro de tierra.
+  [KUMO_TATE]: { aspecto: "niebla", ancho: 2, alto: ALTO_DE_TIERRA, alcance: (p) => formulaDe(p, "MCCKx5"), resistencia: "CCKx1", unGolpe: true },
+  // Yukinadare, Otakebi y el muro de Kakusei Seikaku: «un muro», sin medidas; las del de tierra.
+  OTEN202E: { aspecto: "hielo", ancho: anchoDeTierra, alto: ALTO_DE_TIERRA, vale: (t) => esVariante(t, /muro/) },
+  [OTAKEBI]: { aspecto: "viento", ancho: anchoDeTierra, alto: ALTO_DE_TIERRA },
+  DOKA301E: { aspecto: (p) => DE_DOKA[materialDe(p)?.nombre ?? ""] ?? "roca", ancho: anchoDeTierra, alto: ALTO_DE_TIERRA, alcance: 50, vale: (t) => esVariante(t, /muro/) },
   // Enkatsu Jiban: la montaña que divide el campo; el túnel no es un obstáculo.
   TENR302E: { aspecto: "montaña", ancho: 100, alto: 20, grueso: 10, alcance: 100, vale: (t) => !/tunel/.test(normal(t.variante ?? "")) },
 };
 
 interface DatosCupula {
-  aspecto: Aspecto;
+  aspecto: Aspecto | ((p: Participante) => Aspecto);
   radio: number | ((t: TecnicaLanzada, p: Participante) => number);
   /** Sin decirla, media esfera: su Radio (2 m como poco). */
   alto?: number;
@@ -106,13 +133,24 @@ interface DatosCupula {
   turnos?: number;
   /** Va alrededor de un rival, que se queda dentro. */
   encierra?: true;
+  /** Se cierra al momento: no da tiempo a salir. */
+  cercado?: true;
   /** No se encoge para dejar fuera a un rival. */
   fija?: true;
   /** Metros que empuja a los rivales que pille al salir. */
   empuja?: number;
+  /** El empujón no hace daño aunque choquen. */
+  sinDaño?: true;
+  /** Vuelve entera tras cada golpe que no la rompa. */
+  seRehace?: true;
   vale?: (t: TecnicaLanzada) => boolean;
 }
 const HURACAN = "SUNRAI";
+/** Metros a los que acaba el muro de osos de Ichigun Keibi. */
+const FIN_DE_LOS_OSOS = 50;
+/** Chillidos del Souran Hora: dentro de su domo no se oye. */
+const SOURAN = "SPMU303E";
+const SHOHEKI = "SPBA303E";
 const DE_ROCA: DatosCupula = { aspecto: "roca", radio: (_t, p) => formulaDe(p, "MCCKx1"), alcance: (p) => (tiene(p, "DOTO103E") ? formulaDe(p, "MCCKx5") : 0) };
 const CUPULAS: Record<string, DatosCupula> = {
   // Tentogomi: «muralla de fuego que se cierra en esfera de 3 m»; a cuántos metros, como la Suchīrudōmu (decisión de Claude).
@@ -128,6 +166,26 @@ const CUPULAS: Record<string, DatosCupula> = {
   TATS203E: { aspecto: "viento", radio: (_t, p) => Math.min(5, formulaDe(p, "MCCKx1")), turnos: 1, empuja: 5 },
   // Suchīrudōmu: 4 m de diámetro y 3 de alto, alrededor del objetivo.
   KONJ302E: { aspecto: "acero", radio: 2, alto: 3, alcance: 10, encierra: true },
+  // Kerumi No Keimusho: la capa de la nube del Kerumi No Jutsu ([MCCKx5] m), con quien esté dentro; se lanza desde fuera.
+  IBUR202E: { aspecto: "humo", radio: (_t, p) => formulaDe(p, "MCCKx5"), resistencia: "CCKx1", alcance: 30, encierra: true, cercado: true },
+  // Reizāmaku en «un cubo de 2x2 que se cierra tras dos segundos».
+  ARAS002R: { aspecto: "rayo", radio: 1, alto: 2, vale: (t) => esVariante(t, /cubo/) },
+  // Hakkeshō Kaiten: gira lo que dura el turno y se rehace tras cada golpe.
+  [KAITEN]: { aspecto: "chakra", radio: 2, turnos: 1, seRehace: true },
+  // Kadate: «esfera de 1 m de radio»; quien se acerca se quema.
+  [KADATE]: { aspecto: "fuego", radio: 1, alto: 2, turnos: 1, vale: (t) => esVariante(t, /kadate/) },
+  // Nanairo Bogyo: columna alrededor de él y de «hasta 2 personas pegadas».
+  HYOT203E: { aspecto: "chakra", radio: 1.5, alto: 3 },
+  // Kongō Rōheki: una prisión de bastones, sin medidas: como la de acero de los Konjiki.
+  SPMO303E: { aspecto: "acero", radio: 2, alto: 3, resistencia: "CCKx2", vale: (t) => esVariante(t, /roheki/) },
+  // Kyūkyoku No Shōheki: la barrera une 4 babosas a 50 m.
+  [SHOHEKI]: { aspecto: "baba", radio: 50, alto: 50, fija: true, vale: (t) => !esVariante(t, /reparar/) },
+  // Souran Hora: «un domo de tierra de 125 metros de radio».
+  [SOURAN]: { aspecto: "roca", radio: 125, resistencia: "CCKx2", fija: true },
+  // Ichigun Keibi: empieza alrededor del usuario; al cerrar el turno llega a los 50 m (correrOsos).
+  [OSOS]: { aspecto: "chakra", radio: 3, alto: 3, turnos: 1, resistencia: "MCCKx4", empuja: 3, sinDaño: true },
+  // Las de Kakusei Seikaku, en los 50 m del terreno.
+  DOKA301E: { aspecto: (p) => DE_DOKA[materialDe(p)?.nombre ?? ""] ?? "roca", radio: 2, alcance: 50, vale: (t) => esVariante(t, /cupula/) },
   // Sabaku No Yoroi en forma de cúpula: como la del Doton.
   JIKI002R: { aspecto: "arena", radio: (_t, p) => formulaDe(p, "MCCKx1"), vale: (t) => esVariante(t, /cupula/) },
   // Idaina Rainu Hariken: cúpula de 10 m a nivel 3 y de 20 m a nivel 4; a nivel 5 estalla.
@@ -262,6 +320,7 @@ function levantarMuro(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: 
   if (!d || (d.vale && !d.vale(t)) || !c.mapa || !p.pos) return [];
   const resistencia = resistenciaDe(t) || (d.resistencia ? formulaDe(p, d.resistencia) : 0);
   if (resistencia <= 0) return [];
+  const aspecto = typeof d.aspecto === "function" ? d.aspecto(p) : d.aspecto;
   // Lo que se mantiene no se duplica; de lo demás puede haber varios.
   if (mantiene) quitarDelMapa(c, jutsus(c).filter((e) => e.jutsu!.de === p.nombre && e.jutsu!.id === t.id && e.tipo === "obstaculo"));
   // Kōri No Tate: [MCCKx1] estructuras a la vez; con una más, se va la primera.
@@ -277,8 +336,8 @@ function levantarMuro(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: 
     // Quien cae la levanta debajo de sí.
     ...(p.cayendo ? { x: redondo(p.pos.x), y: redondo(p.pos.y) } : {}),
     altura: alto,
-    aspecto: d.aspecto,
-    jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}) },
+    aspecto,
+    jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}), ...(d.unGolpe ? { unGolpe: true as const } : {}) },
   };
   if (d.aspecto === "montaña") {
     t.enMapa = true;
@@ -313,20 +372,21 @@ function levantarCupula(c: Combate, p: Participante, t: TecnicaLanzada, mantiene
   if (d.empuja)
     for (const q of rivales.filter((x) => distanciaEntre(p.pos!, x.pos!) <= radio + 0.05)) {
       const e = empujar(c, p, q, d.empuja);
-      if (e?.daño) perderVida(q, e.daño);
-      if (e) notas.push(`${t.nombre}: a ${q.nombre} ${e.frase}`);
+      if (e?.daño && !d.sinDaño) perderVida(q, e.daño);
+      if (e) notas.push(`${t.nombre}: a ${q.nombre} ${d.sinDaño ? sinGolpe(e.frase) : e.frase}`);
     }
   if (mantiene || d.fija) quitarDelMapa(c, jutsus(c).filter((e) => e.tipo === "cupula" && e.jutsu!.de === p.nombre && e.jutsu!.id === t.id));
   const e: ElementoMapa = {
     nombre: nombreNuevo(c, `${d === DE_ROCA ? "Cúpula" : t.nombre} de ${p.nombre}`),
     tipo: "cupula",
     ...rodear(c, p, d, radio, centro),
-    aspecto: d.aspecto,
-    jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}), tras: c.ultimoAtaque ?? 0, ...(d.encierra ? { encierra: true as const } : {}) },
+    aspecto: typeof d.aspecto === "function" ? d.aspecto(p) : d.aspecto,
+    jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}), tras: c.ultimoAtaque ?? 0, ...(d.encierra && !d.cercado ? { encierra: true as const } : {}), ...(d.seRehace ? { seRehace: true as const } : {}) },
   };
   c.mapa.elementos.push(e);
   if (e.aspecto === "fuego") cambiaLaLuz(c);
   t.enMapa = true;
+  if (t.id === SOURAN) notas.push(...ensordecerDomos(c));
   return [...notas, describirCupula(c, e)];
 }
 
@@ -505,6 +565,13 @@ export const columnasAlFinal = (c: Combate): string[] =>
     const jiki = x.tecnica.id === OLA ? buscarParticipante(c, x.atacante) : null;
     const arena = jiki ? dejarArena(c, jiki, x.tecnica) : null;
     if (arena) return [arena];
+    // La esfera de niebla que no ha dado a nadie estalla donde iba.
+    const heizu = esShikan(x.tecnica) && !x.tecnica.marcado ? buscarParticipante(c, x.atacante) : null;
+    const va = heizu?.pos && (x.tecnica.tiro?.hacia ?? x.tecnica.centro ?? objetivoDe(c, heizu, [])?.pos);
+    if (heizu && va) {
+      x.tecnica.marcado = true;
+      return estallarShikan(c, heizu, va, x.tecnica.nombre).map((n) => `${n}.`);
+    }
     const p = x.tecnica.id === COLUMNA ? buscarParticipante(c, x.atacante) : null;
     const nota = p ? dejarColumna(c, p, x.tecnica, null) : null;
     return nota ? [nota] : [];
@@ -547,13 +614,88 @@ export function moverTerreno(c: Combate, p: Participante, t: TecnicaLanzada, pun
   return { resumen: `${e.nombre} se levanta en (${e.x}, ${e.y}), de cara a (${punto.x}, ${punto.y}).${fraseRecogidos(recogeA(c, e), e)}` };
 }
 
+const sinGolpe = (frase: string) => frase.replace(/[^.;]*\bde daño\b[^.;]*/g, "").trim();
+
+/** Ichigun Keibi: al cerrar el turno, los osos corren hasta los 50 m y se llevan por delante a los rivales. Empujan, no dañan. */
+function correrOsos(c: Combate, e: ElementoMapa): string[] {
+  const p = buscarParticipante(c, e.jutsu!.de);
+  if (!p) return [];
+  const centro = { ...p, pos: { x: e.x, y: e.y } };
+  return c.participantes
+    .filter((q) => q.pos && !q.escapado && !enVuelo(q) && !bajoTierra(q) && (q.pos.z ?? 0) < e.altura! && delBandoPJ(c, q) !== delBandoPJ(c, p) && distanciaPlana(q.pos, e) < FIN_DE_LOS_OSOS)
+    .sort((a, b) => distanciaPlana(b.pos!, e) - distanciaPlana(a.pos!, e))
+    .map((q) => {
+      empujar(c, centro, q, redondo(FIN_DE_LOS_OSOS - distanciaPlana(q.pos!, e)));
+      return `Los osos de ${e.nombre} se llevan por delante a ${q.nombre} hasta (${redondo(q.pos!.x)}, ${redondo(q.pos!.y)}), sin hacerle daño.`;
+    });
+}
+
+/** Souran Hora: con los chillidos, dentro del domo no se oye. A las invocaciones de quien lo levanta no les afecta. */
+export function ensordecerDomos(c: Combate): string[] {
+  const domos = jutsus(c).filter((e) => e.jutsu!.id === SOURAN);
+  const nuevos: string[] = [];
+  for (const q of c.participantes) {
+    const dentro = domos.find((e) => q.pos && !q.escapado && enCupula(e, q.pos) && q.invocador !== e.jutsu!.de);
+    const previa = q.efectos.find((e) => e.origen === SOURAN);
+    if (dentro && !previa) {
+      q.efectos.push({ nombre: SORDO, valor: 1, nivel: null, turnos: null, origen: SOURAN, tecnica: dentro.nombre });
+      nuevos.push(q.nombre);
+    } else if (!dentro && previa) q.efectos = q.efectos.filter((e) => e !== previa);
+  }
+  return nuevos.length ? [`con los chillidos de los murciélagos no oyen: ${nuevos.join(", ")}`] : [];
+}
+
+/** Se repara en cualquier turno: no espera cooldown. */
+export const seRepara = (id: string): boolean => id === SHOHEKI;
+/** Kyūkyoku No Shōheki: 40 de Chakra y vuelve a estar entera, una vez por turno. */
+export function motivoReparar(c: Combate | undefined, p: Participante, id: string, variante?: string): string | null {
+  if (id !== SHOHEKI || !/reparar/.test(normal(variante ?? ""))) return null;
+  const e = c && jutsus(c).find((x) => x.jutsu!.id === SHOHEKI && x.jutsu!.de === p.nombre);
+  if (!e) return `${p.nombre} no tiene en pie la barrera de Kyūkyoku No Shōheki: no hay nada que reparar.`;
+  return e.jutsu!.reparada === c!.turno ? `${p.nombre} ya ha reparado la barrera este turno (una vez por turno).` : null;
+}
+function repararBarrera(c: Combate, p: Participante): string[] {
+  const e = jutsus(c).find((x) => x.jutsu!.id === SHOHEKI && x.jutsu!.de === p.nombre);
+  if (!e) return [];
+  Object.assign(e.jutsu!, { resistencia: e.jutsu!.entera, reparada: c.turno });
+  return [`${e.nombre} vuelve a tener ${e.jutsu!.entera} de Resistencia`];
+}
+
+/** Lo que le pasa a quien golpea ciertos muros: los tres solo responden a quien los toca. */
+function alTocarMuro(c: Combate, a: Participante, e: Pick<ElementoMapa, "nombre" | "jutsu">, t: TecnicaLanzada, quedaba: number, daño: number): string {
+  if (!esCuerpoACuerpo(t)) return "";
+  const id = e.jutsu!.id;
+  if (id === OTAKEBI) return ` El muro de sonido retumba. ${dejarAturdido(a, 1, { id, nombre: e.nombre })}`;
+  const dueño = buscarParticipante(c, e.jutsu!.de);
+  if (id === KADATE && dueño) {
+    const quema = formulaDe(dueño, "MCCKx1");
+    recibir(a, 0, efectosAlCuerpo([{ valor: quema, tipo: "de Lesión por Quemadura" }], e.nombre));
+    return ` ${a.nombre} se quema al tocarla: ${quema} de Lesión por Quemadura.`;
+  }
+  // Kaiten: el daño que sobra del enfrentamiento, para quien choca contra ella.
+  const sobra = quedaba - daño;
+  if (id !== KAITEN || sobra <= 0) return "";
+  perderVida(a, sobra);
+  return ` La rotación le devuelve a ${a.nombre} ${sobra} de daño (${a.vida} / ${a.vidaMax} PV).`;
+}
+
 /** Lo que le hace esa técnica: el daño «a defensas» cuenta, la cera sufre el doble con Katon y la embestida de Sanhebi rompe el doble. */
 const dañoAlMuro = (e: ElementoMapa, t: TecnicaLanzada) => (dañoDe(t) + dañoSi(t, "defensa")) * (e.aspecto === "cera" && elementoLanzada(t) === "katon" ? 2 : 1) * (esEmbestida(t) ? 2 : 1);
 
 export const golpearMuro = (c: Combate, e: ElementoMapa, daño: number): string => gastar(c, e, daño);
 function gastar(c: Combate, e: ElementoMapa, daño: number): string {
   const j = e.jutsu!;
+  if (j.unGolpe) {
+    quitarDelMapa(c, [e]);
+    const p = buscarParticipante(c, j.de);
+    const nube = p ? estallarShikan(c, p, { x: e.x, y: e.y }, e.nombre) : [];
+    return `${e.nombre} lo para entero y estalla${nube.length ? `; ${nube.join(". ")}` : ""}`;
+  }
   j.resistencia = Math.max(0, j.resistencia! - daño);
+  if (j.resistencia > 0 && j.seRehace) {
+    j.resistencia = j.entera!;
+    return `${e.nombre} aguanta y se rehace: ${j.resistencia} de Resistencia`;
+  }
   if (j.resistencia > 0) return `a ${e.nombre} le quedan ${j.resistencia} de Resistencia`;
   quitarDelMapa(c, [e]);
   return `${e.nombre} se rompe`;
@@ -570,11 +712,12 @@ function muroEnMedio(c: Combate, a: Participante, o: Participante, t: TecnicaLan
  * cada uno, aunque vaya contra varios. Devuelve lo que se gasta en ellos y cómo deshacerlo si al
  * final el golpe no se resuelve.
  */
-export function chocarConMuros(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada): { gastado: number; frase: string; deshacer: () => void } | null {
+export function chocarConMuros(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada): { gastado: number; frase: string; deshacer: () => void; tocar: () => string } | null {
   if (!c.mapa || a === o || !jutsus(c).some((e) => e.jutsu!.resistencia !== undefined)) return null;
-  const antes = { elementos: c.mapa.elementos, alturas: c.participantes.map((q) => q.pos), contra: t.contraMuros, vapor: c.vapor, caen: c.caen };
+  const antes = { elementos: c.mapa.elementos, alturas: c.participantes.map((q) => q.pos), nubes: c.nubes, contra: t.contraMuros, vapor: c.vapor, caen: c.caen };
   const resistencias = jutsus(c).map((e) => [e, e.jutsu!.resistencia] as const);
   const frases: string[] = [];
+  const tocados: (() => string)[] = [];
   // Lo que se dejó en los muros que ya ha roto; los que lo han parado siguen en pie.
   const enPie = new Set(c.mapa.elementos.map((e) => e.nombre));
   let gastado = Object.entries(t.contraMuros ?? {}).reduce((s, [n, v]) => s + (enPie.has(n) ? 0 : v), 0);
@@ -585,7 +728,9 @@ export function chocarConMuros(c: Combate, a: Participante, o: Participante, t: 
     if (entero <= 0) break;
     // La parte del daño que ya se han llevado los muros de antes no llega a este.
     const daño = Math.max(0, entero - gastado);
-    const quita = Math.min(daño, e.jutsu!.resistencia!);
+    const quedaba = e.jutsu!.resistencia!;
+    const quita = e.jutsu!.unGolpe ? daño : Math.min(daño, quedaba);
+    tocados.push(() => alTocarMuro(c, a, e, t, quedaba, daño));
     t.contraMuros = { ...t.contraMuros, [e.nombre]: quita };
     gastado += quita;
     const da = dondeDa(e, a.pos, o.pos);
@@ -597,8 +742,11 @@ export function chocarConMuros(c: Combate, a: Participante, o: Participante, t: 
   return {
     gastado,
     frase: frases.join(" "),
+    tocar: () => tocados.map((f) => f()).join(""),
     deshacer: () => {
       c.mapa!.elementos = antes.elementos;
+      if (antes.nubes) c.nubes = antes.nubes;
+      else delete c.nubes;
       c.participantes.forEach((q, i) => (q.pos = antes.alturas[i]));
       for (const [e, r] of resistencias) if (r !== undefined) e.jutsu!.resistencia = r;
       if (antes.caen) c.caen = antes.caen;
@@ -648,7 +796,9 @@ export function atacarMuro(c: Combate, nombreAtacante: string, e: ElementoMapa, 
     t.contraMuros = { ...t.contraMuros, [e.nombre]: Math.min(daño, e.jutsu!.resistencia!) };
     fundirHielo(c, t, e, cerca);
     vaporEnMuro(c, t, e, cerca);
-    return { resumen: `${t.nombre} golpea ${e.nombre} con ${daño} de daño: ${gastar(c, e, daño)}.`, ...nada };
+    const quedaba = e.jutsu!.resistencia!;
+    const queda = gastar(c, e, daño);
+    return { resumen: `${t.nombre} golpea ${e.nombre} con ${daño} de daño: ${queda}.${alTocarMuro(c, a, e, t, quedaba, daño)}`, ...nada };
   });
 }
 
@@ -704,6 +854,7 @@ export function cambiarTerreno(c: Combate | undefined, p: Participante, t: Tecni
   const cupula = cupulaDe(t, con);
   if (cupula) return levantarCupula(c, p, t, mantiene, cupula, aliados.find((q) => q !== p));
   if (id === "DOTO102E") return repararMuralla(c, p);
+  if (id === SHOHEKI) return repararBarrera(c, p);
   if (id === SUIKOSEN && mantiene) p.chorro = { desde: c.turno, ...(con.includes(LAGO) ? { lago: true as const } : {}) };
   else if (id === SUIKOSEN && con.includes(LAGO)) p.chorro = { desde: c.turno, lago: true };
   if (id === TENKKENRO && t.nivel === 4 && !t.variante) return pulverizar(c, p, t);
@@ -730,6 +881,10 @@ function pulverizar(c: Combate, p: Participante, t: TecnicaLanzada): string[] {
 export function marcarTerreno(c: Combate, atq: Participante, t: TecnicaLanzada, donde: Punto | undefined, obj: Participante): string | null {
   if (t.id === COLUMNA) return dejarColumna(c, atq, t, obj);
   const centro = t.centroUsuario ? atq.pos : (t.centro ?? donde);
+  if (esShikan(t) && !t.marcado && donde) {
+    t.marcado = true;
+    return `${estallarShikan(c, atq, donde, t.nombre).join(". ")}.`;
+  }
   if (t.marcado || !c.mapa || !centro) return null;
   const fuego = INCENDIA[base(t.id)]?.(t) ?? 0;
   const d = SUELOS_AL_CAER[base(t.id)];
@@ -773,6 +928,7 @@ export function terrenoAlFinal(c: Combate): string[] {
     if (j.turnos !== null) j.turnos -= 1;
     if ((j.turnos !== null && j.turnos <= 0) || (j.mantenida && !buscarParticipante(c, j.de)?.mantenidas.some((m) => m.id === j.id))) {
       van.push(e);
+      if (j.id === OSOS) avisos.push(...correrOsos(c, e));
       avisos.push(`Desaparece ${e.nombre}.`);
     } else if (MUROS[base(j.id)]?.regenera && j.turno < c.turno && j.resistencia! < j.entera!) {
       j.resistencia = Math.min(j.entera!, j.resistencia! + Math.ceil((j.entera! - j.resistencia!) / 2));
@@ -780,6 +936,7 @@ export function terrenoAlFinal(c: Combate): string[] {
     }
   }
   quitarDelMapa(c, van);
+  ensordecerDomos(c);
   for (const p of c.participantes) avisos.push(...aguaDelSuikosen(c, p));
   return avisos;
 }

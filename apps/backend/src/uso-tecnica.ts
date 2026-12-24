@@ -128,8 +128,8 @@ export async function tecnicaParaUso(rutaDocs: string, id: string, npc = false):
   const op = opcionTecnica(tecnica);
   if (tecnica.documento === DOC_NPC) {
     op.efecto = EFECTO_NPC[clave] ?? op.efecto;
-    datos.coste = leerCosteTecnica(costeNPC(clave, datos.coste.texto));
   }
+  datos.coste = leerCosteTecnica(costeNPC(clave, datos.coste.texto));
   op.efecto = EFECTO_CON_FORMAS[clave] ?? op.efecto;
   const elemento = elementoDeTecnica(tecnica, datos.naturaleza, documento, rama, tecnica.documento === DOC_NPC ? await tecnicasSoloNPC(rutaDocs) : todas);
   // Invocaciones con el daño en su propia línea («Daño: [CCKx1]»), sin mantenimiento.

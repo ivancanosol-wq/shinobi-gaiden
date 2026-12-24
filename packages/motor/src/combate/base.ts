@@ -3,6 +3,7 @@ import type { Armadura } from "./armaduras.js";
 import type { Blanco, Delatados } from "./despiste.js";
 import type { Suelo } from "./suelos.js";
 import type { Baba } from "./babas.js";
+import type { Gas } from "./gases.js";
 import type { Mapa, Punto } from "./posiciones.js";
 import type { Trampa } from "./trampas.js";
 import type { PlanPJ } from "./plan.js";
@@ -185,6 +186,8 @@ export interface TecnicaLanzada {
   contraMuros?: Record<string, number>;
   /** Es un muro que está en el mapa: tapa, no choca (terreno.ts). */
   enMapa?: true;
+  /** Kiri Idō: la nube que mueve y dónde estaba al lanzarlo (gases.ts). */
+  niebla?: { nube: Punto; desde: Punto };
   /** Su Empuje lanza hacia arriba (Aramijutsu, FUUT301E; huecos.ts). */
   arriba?: true;
   /** Ya ha dejado su cráter, su pantano o su incendio (terreno.ts). */
@@ -266,6 +269,8 @@ export interface EfectoActivo {
   reciente?: boolean;
   /** Mugon No Namekuji (babas.ts): la Velocidad que pierde al salir de la ilusión. */
   alSalir?: number;
+  /** Solo mientras esté dentro de un gas o una ciénaga (gases.ts). */
+  enGas?: true;
   /** Kioku (cuerpo-ajeno.ts): el ID de la técnica que ha olvidado. */
   olvida?: string;
   /** Armas de veneno (Doku Heiki, pactos.ts): el veneno por turno de cada una. */
@@ -554,6 +559,8 @@ export interface Combate {
   suelos?: Suelo[];
   /** Nubes y charcos de baba (Sansei Ame y Jūyōna Kenshutsu, babas.ts). */
   babas?: Baba[];
+  /** Gases venenosos, ciénagas y nidos de telaraña (gases.ts). */
+  gases?: Gas[];
   zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; /** Aceite ardiendo (aceite-suelo.ts). */ aceite?: true; /** Lava de un jutsu (lava.ts), y el turno en que cayó. */ lava?: true; turno?: number; dentro?: string[]; /** Dónde arde, si hay escenario: manda sobre `dentro` (terreno.ts). */ sitios?: SitioEnLlamas[] }[];
   /** Quién empieza (decisión de Ivan, 13-12-2026). */
   iniciativa?: Iniciativa;

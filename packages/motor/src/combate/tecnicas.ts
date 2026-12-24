@@ -28,6 +28,8 @@ import { cubrirDeVeneno } from "./venenos.js";
 import { cargarBolas } from "./aceite.js";
 import { romperDeLejos } from "./concentrado.js";
 import { borrarImagenes, crearClones } from "./clones.js";
+import { seRepara } from "./terreno.js";
+import { crearGases, esShikan, lanzarIdo } from "./gases.js";
 import { apuntarLimpieza, crearBaba } from "./babas.js";
 import { ponerCascabeles } from "./cascabeles.js";
 import { soltarMurcielagos } from "./murcielagos.js";
@@ -334,6 +336,8 @@ export function registrarTecnica(
     ...prepararSelloDeSangre(p, t),
     ...crearSuelo(opciones.combate, p, t),
     ...crearBaba(opciones.combate, p, t),
+    ...crearGases(opciones.combate, p, t),
+    ...lanzarIdo(opciones.combate, p, t),
     ...apuntarLimpieza(opciones.combate, p, t),
     ...repartirBabosas(opciones.combate, p, t, opciones.aliados),
     ...cubrirDeVeneno(opciones.combate, p, t, opciones.aliados),
@@ -439,6 +443,7 @@ export function registrarTecnica(
     !(p.entablado && MANIOBRAS.includes(t.id)) &&
     !gratisPorEspecialidad(p, t.id) &&
     !esOrdenDelTerreno(t) &&
+    !seRepara(t.id) &&
     !declaradaIgnoraCooldown(p, t.id, con) &&
     // BUKI101B: «como el Bukijutsu usa armas con munición, no tiene cooldown entre turnos».
     normal(t.naturaleza).trim() !== "bukijutsu" &&
@@ -538,7 +543,8 @@ export function ponerNube(c: Combate, p: Participante, nube: Omit<Nube, "de">): 
 export function nubeDeTecnica(c: Combate | undefined, p: Participante, t: TecnicaLanzada, porTurno: boolean): string[] {
   const id = t.id.replace(/:.*$/, "");
   const n = NUBES[id];
-  if (!n || !c) return [];
+  // Con mapa, la del Shikan Bakudan sale donde da (gases.ts).
+  if (!n || !c || (esShikan(t) && c.mapa)) return [];
   const conTurnos = t.efectos.find((e) => e.valor !== null && /^de turnos con niebla$/.test(normal(e.tipo)))?.valor;
   const mantenida = porTurno && !n.estela;
   const turnos = mantenida ? null : n.turnos !== undefined ? n.turnos : conTurnos ?? 3;

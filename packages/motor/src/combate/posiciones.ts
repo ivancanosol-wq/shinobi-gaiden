@@ -53,6 +53,7 @@ import { metrosDelante, radioDeArea } from "./ataque.js";
 import { APLASTADO, PARALIZADO, embisteA } from "./sapos-serpientes.js";
 import { alcanceDe } from "../alcances.js";
 import { SIN_MOVERSE } from "./pactos.js";
+import { alMoverse } from "./gases.js";
 import { motivoInmovilizado, paralizadoDelTodo, abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { ajustarEscena, nieblaDelLugar } from "./medidores.js";
 import { aOscuras, esHoguera, sobraEnEscenario, sombrasPorFuego } from "./luz.js";
@@ -110,7 +111,7 @@ export interface ElementoMapa {
   /** De qué está hecho lo que ha puesto un jutsu (terreno.ts). */
   aspecto?: Aspecto;
   /** Lo ha puesto un jutsu: de quién, cuál, desde qué turno, lo que le queda y, si se puede romper, su Resistencia. */
-  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true; /** Nivel con que se lanzó (arena.ts). */ nivel?: number; /** Cúpulas: el último ataque declarado antes de levantarla (lo que ya había salido no se para); se cierra sobre un rival. */ tras?: number; encierra?: true; /** Montañas: a quiénes pilló encima al levantarse. */ pillados?: string[]; /** Los que caían y ha recogido (huecos.ts). */ recogidos?: { nombre: string; pos: Punto; cayendo: NonNullable<Participante["cayendo"]> }[] };
+  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true; /** Para entero el primer golpe y se rompe; vuelve entera tras cada golpe; turno en que la han reparado (terreno.ts). */ unGolpe?: true; seRehace?: true; reparada?: number; /** Nivel con que se lanzó (arena.ts). */ nivel?: number; /** Cúpulas: el último ataque declarado antes de levantarla (lo que ya había salido no se para); se cierra sobre un rival. */ tras?: number; encierra?: true; /** Montañas: a quiénes pilló encima al levantarse. */ pillados?: string[]; /** Los que caían y ha recogido (huecos.ts). */ recogidos?: { nombre: string; pos: Punto; cayendo: NonNullable<Participante["cayendo"]> }[] };
 }
 export type DireccionSol = "norte" | "sur" | "este" | "oeste";
 export interface Mapa {
@@ -637,6 +638,7 @@ export function mover(
   const pj = c.participantes.find((x) => x.esPJ);
   const aPJ = pj?.pos && pj !== p ? ` (a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre})` : "";
   // Tentai Kage va con quien la lanza: al moverse alguien, cambia quién queda dentro.
+  alMoverse(c);
   if (c.auras?.length) for (const q of c.participantes) ajustarEscena(c, q);
   else if (p.deEscena || c.nubes?.some((n) => n.centro) || aOscuras(c, p.pos) || aOscuras(c, desde)) ajustarEscena(c, p);
   const derriba = [derribarAlPasar(c, p, ruta.puntos), ...resolverCaidas(c)].filter(Boolean).join(" ");

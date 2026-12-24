@@ -83,6 +83,13 @@ export const FORMAS_DEL_TEXTO: Record<string, string> = {
  * los números son los de su línea de Efecto.
  */
 export const EFECTO_CON_FORMAS: Record<string, string> = {
+  // Barreras y cúpulas (combate/terreno.ts) y gases con sitio (combate/gases.ts; Ivan, 24-12-2026).
+  ARAS002R: "[CCKx1] de Resistencia (Kouten) - [CCKx1] de Resistencia (Reizāmaku, barrera) - [CCKx1] de Resistencia (Reizāmaku, cubo)",
+  SPBA303E: "[CCKx2] de Resistencia (Barrera) - Repara la barrera (Reparar)",
+  SPMO303E: "[CCKx2] de Resistencia de la Prisión (Kongō Rōheki) - [MDESx3] de Inmovilización con [MCCKx2] de Control de Chakra (Enyō Fūsatsu)",
+  KODO001R: "[MDESx2] de Radio",
+  SPSA302E: "[MCCKx1] de Gas por turno - 5 de Radio - [MDESx2] de Niebla en el gas - 50 de Rango",
+  SPSA303E: "[MCCKx1] de Daño por Turno (Dokubutsu Kyūnyū) - [CCKx1] de Gas por turno (Doku Kikan No Gisei)",
   // Lo que no se leía (Ivan, 24-12-2026: «Si» a los doce grupos del repaso). Los números son los de su texto.
   RYOT102E: "[CCKx2] de Daño y Lesión grave",
   // El nido, en gases.ts; la flecha, con lo que suma cada par de brazos (`brazos`).

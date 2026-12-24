@@ -38,6 +38,7 @@ import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { SIN_RESISTENCIA, empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desconcentrarAlGolpear } from "./concentrado.js";
+import { dispersarGases, esDeGases, moverGases } from "./gases.js";
 import { desmayadoPorToxina, encenderBabas, moverBaba } from "./babas.js";
 import { atacarMurcielago, ataqueDeBandada, chuparSangre, objetivoMurcielago } from "./murcielagos.js";
 import { atraparConGatos, moverCascabeles, SHURYO } from "./cascabeles.js";
@@ -755,7 +756,7 @@ export function resolverAtaque(
     if (p) p.defendidoPor = [...(p.defendidoPor ?? []), o.nombre];
   }
   // Sansei Ame: un Katon que toque la nube la enciende.
-  const fuego = [encenderBabas(c, a, o, t, defensa), encenderCenizas(c, a, o, t, defensa === "choque", defensa !== "fuera_de_alcance", opciones.respuesta)].filter(Boolean).join(" ");
+  const fuego = [dispersarGases(c, a, o, t, defensa !== "fuera_de_alcance"), dispersarGases(c, o, a, defensa === "choque" ? (o.reaccion ?? o.ultima) : null, true), encenderBabas(c, a, o, t, defensa), encenderCenizas(c, a, o, t, defensa === "choque", defensa !== "fuera_de_alcance", opciones.respuesta)].filter(Boolean).join(" ");
   const sigue = o.esPJ ? seguirPlan(c) : null;
   // Kai Denpa, y la piedra de Aikou Ishi si acaba de caer quien la hizo.
   const caidas = resolverCaidas(c).join(" ");
@@ -1083,6 +1084,17 @@ export function fueraDelArea(c: Combate, a: Participante, o: Participante, t: Te
 export function fijarCentro(c: Combate, p: Participante, centro: string): { resumen: string } | { motivo: string } {
   const t = p.ultima;
   if (!t) return { motivo: `${p.nombre} no ha lanzado ninguna técnica.` };
+  if (esDeGases(c, p, t)) {
+    const puntos: Punto[] = [];
+    for (const x of centro.split(";").map((y) => y.trim()).filter(Boolean)) {
+      const m = /^\(?\s*(-?\d+(?:[.,]\d+)?)\s*,\s*(-?\d+(?:[.,]\d+)?)\s*\)?$/.exec(x);
+      const q = m ? encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) : buscarParticipante(c, x)?.pos;
+      if (!q) return { motivo: `No sé dónde está «${x}»: di un personaje del combate o un punto «x, y».` };
+      puntos.push(q);
+    }
+    const gas = puntos.length ? moverGases(c, p, t, puntos) : null;
+    if (gas) return gas;
+  }
   // Varias a la vez (Tsuba Haki): un punto para cada una, separados por «;»; las que falten, al último.
   delete t.centros;
   if (centro.includes(";") && (t.golpes ?? 1) > 1 && radioDeArea(t) > 0) {
@@ -1221,7 +1233,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
     : enfrentarAtaque(c, nombreAtacante, nombreObjetivo, defensa, muros?.gastado);
   if ("motivo" in r) muros?.deshacer();
   if ("motivo" in r || !atq || !obj || !t) return r;
-  if (muros?.frase) r.resumen = `${muros.frase} ${r.resumen}`;
+  if (muros?.frase) r.resumen = `${muros.frase}${muros.tocar()} ${r.resumen}`;
   const perdida = vida - obj.vida;
   const oculto = obj.sorpresa?.de === atq.nombre;
   // La sorpresa vale para un golpe.

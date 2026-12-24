@@ -110,6 +110,9 @@ export const EFECTO_NPC: Record<string, string> = {
 
 /** Costes: el de activar y, en las que tienen varias formas, uno por variante en su orden. */
 const COSTE_NPC: Record<string, string> = {
+  // Sin coste en su texto: el de la técnica de la que salen, el Shikan Bakudan y el Hakke No Jutsu.
+  HEIZ203E: "35 de Chakra",
+  HYUG101E: "15 de Chakra",
   KUJA101B: "5 de Chakra por turno", // más lo que quiera invertir, que sigue siendo su Chakra
   DOKA101B: COSTE_DOKA,
   OTEN101B: "20 de Chakra",
@@ -142,6 +145,10 @@ const COSTE_FORMA_NPC: Record<string, Record<string, string>> = {
   TENR101E: { kaken: "45 de Chakra y 30 por turno", kadate: "30 de Chakra" },
   // Gōruden Ozaru mejora el Ozaru «mientras ambas estén activas»: se pagan las dos cada turno.
   INMO303E: { ozaru: "85 de Chakra y 60 por turno", "gōruden ozaru": "80 de Chakra y 120 por turno" },
+  SPMO303E: { "kongō rōheki": "100 de Chakra", "enyō fūsatsu": "80 de Chakra y 15 por turno" },
+  SPBA303E: { barrera: "100 de Chakra", reparar: "40 de Chakra" },
+  ARAS002R: { kouten: "45 de Chakra", "reizāmaku, barrera": "60 de Chakra", "reizāmaku, cubo": "60 de Chakra" },
+  SPSA303E: { "dokubutsu kyūnyū": "35 de Chakra por turno", "doku kikan no gisei": "100 de Chakra" },
   // De clan, con la misma forma de cobrar: su texto da a Rensa Nenshou otro coste.
   KUSA102E: { "rensa nenshou": "15 de Chakra por Turno por Cadena" },
   EMAK101B: { hiru: "20 de Chakra por animal", nezumi: "15 de Chakra por animal", sakana: "10 de Chakra por turno" },
