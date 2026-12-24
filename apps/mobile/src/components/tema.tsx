@@ -12,6 +12,9 @@ import { Ambiente } from '@/components/ambiente';
 import { Cenefa } from '@/components/cenefa';
 import { estilosTexto, paletas, paletasRenegado, type IdTema, type Paleta } from '@/theme';
 
+/** Lo que se elige en Ajustes: el original de la app, el de la aldea del PJ o el de una aldea concreta. */
+export type TemaElegido = IdTema | 'ALDEA';
+
 interface ValorTema {
   tema: IdTema;
   paleta: Paleta;
@@ -26,11 +29,11 @@ interface ValorTema {
   simbolo: Aldea | null;
   /** El PJ es renegado: tema de ceniza y símbolo tachado. */
   renegado: boolean;
-  /** Recompensa de nivel 10: puede elegir el tema en Ajustes. */
+  /** Recompensa de nivel 10: puede elegir también los temas de las otras aldeas. */
   temaLibre: boolean;
-  /** Tema elegido por el jugador (null = el de su aldea). */
-  elegido: IdTema | null;
-  setElegido: (t: IdTema | null) => void;
+  /** Tema elegido por el jugador; de serie, el de la aldea de su PJ (ALDEA). */
+  elegido: TemaElegido;
+  setElegido: (t: TemaElegido) => void;
   /** Solo para probar los temas en desarrollo (pantalla /temas). */
   prueba: IdTema | null;
   setPrueba: (t: IdTema | null) => void;
@@ -41,14 +44,14 @@ const Contexto = createContext<ValorTema | null>(null);
 
 /** El tema elegido se guarda en el teléfono, uno por cuenta. */
 const claveElegido = (usuarioId: string) => `tema-elegido-${usuarioId}`;
-const TEMAS_VALIDOS = new Set<string>(['KONOHA', 'KIRI', 'SUNA', 'IWA', 'KUMO']);
+const TEMAS_VALIDOS = new Set<string>(['COMUN', 'ALDEA', 'KONOHA', 'KIRI', 'SUNA', 'IWA', 'KUMO']);
 
 /** El inicio y el login siempre usan el estilo común (pergamino). */
 const RUTAS_COMUNES = new Set(['/', '/entrar']);
 
 /**
- * Decide el tema activo: común en inicio y login; en el resto, el elegido en
- * Ajustes si ya tiene la recompensa de nivel 10, y si no el de la aldea del PJ.
+ * Decide el tema activo (Ivan, 24-12-2026): el de la aldea del PJ, salvo que el jugador elija otro en Ajustes.
+ * El original de la app (COMUN) está siempre disponible; los de las demás aldeas, con la recompensa de nivel 10.
  */
 export function ProveedorTema({ children }: { children: ReactNode }) {
   const ruta = usePathname();
@@ -65,36 +68,35 @@ export function ProveedorTema({ children }: { children: ReactNode }) {
   const [pruebaRenegado, setPruebaRenegado] = useState<boolean | null>(null);
   // Tema elegido, guardado junto a la cuenta a la que pertenece: al cambiar de
   // cuenta deja de valer sin tener que borrarlo.
-  const [guardado, setGuardado] = useState<{ cuenta: string; tema: IdTema | null } | null>(null);
-  const elegido = usuario && guardado?.cuenta === usuario.id ? guardado.tema : null;
+  const [guardado, setGuardado] = useState<{ cuenta: string; tema: TemaElegido } | null>(null);
+  const elegido = usuario && guardado?.cuenta === usuario.id ? guardado.tema : 'ALDEA';
 
   // Carga el tema elegido de esta cuenta.
   useEffect(() => {
     if (!usuario) return;
     const cuenta = usuario.id;
     almacen.leer(claveElegido(cuenta))
-      .then((v) => setGuardado({ cuenta, tema: v && TEMAS_VALIDOS.has(v) ? (v as IdTema) : null }))
+      .then((v) => setGuardado({ cuenta, tema: v && TEMAS_VALIDOS.has(v) ? (v as TemaElegido) : 'ALDEA' }))
       .catch(() => {});
   }, [usuario]);
 
   const setElegido = useCallback(
-    (t: IdTema | null) => {
+    (t: TemaElegido) => {
       if (!usuario) return;
       setGuardado({ cuenta: usuario.id, tema: t });
-      const clave = claveElegido(usuario.id);
-      (t ? almacen.guardar(clave, t) : almacen.borrar(clave)).catch(() => {});
+      almacen.guardar(claveElegido(usuario.id), t).catch(() => {});
     },
     [usuario],
   );
 
   const aldea = usuario ? (estado?.aldea ?? null) : null;
   const temaLibre = usuario ? (estado?.temaLibre ?? false) : false;
-  const tema: IdTema = RUTAS_COMUNES.has(ruta)
-    ? 'COMUN'
-    : (prueba ?? (temaLibre && elegido ? elegido : null) ?? aldea ?? 'COMUN');
+  const rutaComun = RUTAS_COMUNES.has(ruta);
+  const delJugador: IdTema = elegido !== 'ALDEA' && (elegido === 'COMUN' || temaLibre) ? elegido : (aldea ?? 'COMUN');
+  const tema: IdTema = rutaComun ? 'COMUN' : (prueba ?? delJugador);
 
-  const renegado =
-    tema !== 'COMUN' && (pruebaRenegado ?? (usuario ? (estado?.renegado ?? false) : false));
+  // También con el tema original, que no tiene versión de ceniza: el símbolo de la aldea sale tachado.
+  const renegado = !rutaComun && (pruebaRenegado ?? (usuario ? (estado?.renegado ?? false) : false));
 
   const valor = useMemo<ValorTema>(() => {
     const paleta = tema !== 'COMUN' && renegado ? paletasRenegado[tema] : paletas[tema];
@@ -103,7 +105,7 @@ export function ProveedorTema({ children }: { children: ReactNode }) {
       paleta,
       texto: estilosTexto(paleta),
       aldea,
-      simbolo: tema === 'COMUN' ? null : (aldea ?? tema),
+      simbolo: rutaComun ? null : (aldea ?? (tema === 'COMUN' ? null : tema)),
       renegado,
       temaLibre,
       elegido,
@@ -112,7 +114,7 @@ export function ProveedorTema({ children }: { children: ReactNode }) {
       setPrueba,
       setPruebaRenegado,
     };
-  }, [tema, aldea, renegado, temaLibre, elegido, setElegido, prueba]);
+  }, [tema, rutaComun, aldea, renegado, temaLibre, elegido, setElegido, prueba]);
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
@@ -129,7 +131,7 @@ export function useTema(): ValorTema {
       simbolo: null,
       renegado: false,
       temaLibre: false,
-      elegido: null,
+      elegido: 'ALDEA',
       setElegido: () => {},
       prueba: null,
       setPrueba: () => {},

@@ -2,9 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { especialidadesDeNivel, NIVEL_MAX_RAMA } from '@shinobi/motor';
-
-import { useCatalogoTecnicas, useEstadoPartida, useFicha } from '@/api/consultas';
+import { useCatalogoTecnicas, useFicha } from '@/api/consultas';
 import type { CategoriaCatalogo, FichaPJ } from '@/api/tipos';
 import { ALDEAS } from '@/aldeas';
 import { Dato, TarjetaArbol, Vacio } from '@/components/ficha-partes';
@@ -17,8 +15,8 @@ import { espacio, fuentes } from '@/theme';
 
 /**
  * Lista de técnicas (app.md 8). Dos pestañas:
- * - «Mis técnicas»: lo que tiene el PJ (de la ficha) y sus topes por nivel
- *   (normas 10); cada árbol abre su lista completa.
+ * - «Mis técnicas»: lo que tiene el PJ (de la ficha); cada árbol abre su
+ *   lista completa.
  * - «Catálogo»: botones por categoría hasta la lista con sus descripciones.
  * Es solo de consulta: las técnicas se aprenden en las misiones de aprendizaje
  * (normas 11).
@@ -98,7 +96,6 @@ function MisTecnicas({ verCatalogo }: { verCatalogo: () => void }) {
 function ListaMias({ ficha }: { ficha: FichaPJ }) {
   const { paleta } = useTema();
   const { data: catalogo } = useCatalogoTecnicas();
-  const { data: estado } = useEstadoPartida();
   const academia = ficha.arboles.filter((a) => a.tipo === 'ACADEMIA');
   const otros = ficha.arboles.filter((a) => a.tipo !== 'ACADEMIA');
   const nombreAldea = ALDEAS[ficha.aldea]?.nombre ?? ficha.aldea;
@@ -126,31 +123,6 @@ function ListaMias({ ficha }: { ficha: FichaPJ }) {
 
   return (
     <ScrollView contentContainerStyle={styles.contenido}>
-      <Panel titulo="Tus topes">
-        <Text style={[styles.mini, { color: paleta.textoSuave }]}>Las técnicas, con nivel {ficha.nivel}; las ramas, a cualquier nivel (normas 10):</Text>
-        <View style={styles.topes}>
-          <Tope etiqueta="Ramas" valor={`Nv ${NIVEL_MAX_RAMA}`} />
-          <Tope etiqueta="Técnicas" valor={`Nv ${topeTecnica(ficha.nivel)}`} />
-          <Tope etiqueta="Especialidades" valor={`${especialidadesDeNivel(NIVEL_MAX_RAMA)} por rama`} />
-        </View>
-        {estado ? (
-          <View style={styles.filaIcono}>
-            <Icono nombre="aprendizaje" tamano={20} color={estado.puedeAprender ? paleta.acentoTinta : paleta.textoSuave} />
-            <Text style={[styles.mini, { color: paleta.texto, flex: 1 }]}>
-              {estado.puedeAprender
-                ? 'Puedes hacer una misión de aprendizaje para aprender algo nuevo.'
-                : `Te ${estado.misionesParaAprender === 1 ? 'falta 1 misión normal' : `faltan ${estado.misionesParaAprender} misiones normales`} para la próxima misión de aprendizaje.`}
-            </Text>
-          </View>
-        ) : null}
-        {ficha.pendientes.nivelesRama > 0 ? (
-          <Text style={[styles.mini, { color: paleta.sello }]}>
-            Tienes {ficha.pendientes.nivelesRama} {ficha.pendientes.nivelesRama === 1 ? 'nivel de rama' : 'niveles de rama'} gratis
-            por repartir en la Ficha (botón «Repartir ahora»).
-          </Text>
-        ) : null}
-      </Panel>
-
       <Panel titulo="Árboles de habilidad">
         {otros.length ? otros.map(arbol) : <Vacio>Todavía ninguno aparte de la academia.</Vacio>}
         <Text style={[styles.subtitulo, { color: paleta.texto }]}>Árboles de la academia</Text>
@@ -179,16 +151,6 @@ function ListaMias({ ficha }: { ficha: FichaPJ }) {
         />
       </Panel>
     </ScrollView>
-  );
-}
-
-function Tope({ etiqueta, valor }: { etiqueta: string; valor: string }) {
-  const { paleta } = useTema();
-  return (
-    <View style={[styles.tope, { borderColor: paleta.borde, backgroundColor: paleta.fondo }]}>
-      <Text style={[styles.topeEtiqueta, { color: paleta.textoSuave }]}>{etiqueta}</Text>
-      <Text style={[styles.topeValor, { color: paleta.texto }]}>{valor}</Text>
-    </View>
   );
 }
 
@@ -243,12 +205,7 @@ const styles = StyleSheet.create({
   pestanaTexto: { fontFamily: fuentes.titulo, fontSize: 15 },
   contenido: { padding: espacio.l, paddingBottom: espacio.xxl, gap: espacio.l },
   nota: { textAlign: 'center', marginTop: espacio.m },
-  mini: { fontSize: 13, lineHeight: 18 },
   subtitulo: { fontSize: 15, fontWeight: '700' },
-  topes: { flexDirection: 'row', gap: espacio.s },
-  tope: { flex: 1, borderWidth: 1, borderRadius: 4, padding: espacio.s, alignItems: 'center', gap: 2 },
-  topeEtiqueta: { fontSize: 12 },
-  topeValor: { fontSize: 16, fontWeight: '700' },
   filaIcono: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   verArbol: { fontSize: 13, fontWeight: '700', textAlign: 'right', marginTop: 4 },
 });
