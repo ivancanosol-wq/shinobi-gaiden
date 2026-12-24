@@ -1,11 +1,12 @@
 import type { Aspecto } from "./combate/terreno.js";
 import type { Hueco } from "./combate/base.js";
 import { METROS_POR_TURNO, textoCayendo } from "./combate/huecos.js";
+import { estadosDe, estadosVisibles, type Estado, type EstadoVisible } from "./combate/estados.js";
 import { hayTormenta } from "./combate/arena.js";
 import { prisionesDe, unidadesLibres } from "./combate/satetsu.js";
 import { declararDragones, dragonesDe, dragonesDelTurno } from "./combate/dragones.js";
 import { olasAlFinal, olasDelTurno, zonaDeOla } from "./combate/ola.js";
-import { SUIRO, burbujasDe, esferaEn } from "./combate/agua.js";
+import { burbujasDe, esferaEn } from "./combate/agua.js";
 import { arrasa } from "./combate/gigante.js";
 import {
   accionesMaximas,
@@ -239,26 +240,6 @@ export interface LuchadorPanel {
   fuera?: string;
 }
 
-/** Estados que la app dibuja en la ficha de cada uno en el mapa (Ivan, 23-12-2026: «veneno en los estados»). */
-export type EstadoVisible = "veneno" | "sangrado" | "lesion" | "quemadura" | "paralisis" | "inmovil" | "confusion" | "asfixia" | "cayendo";
-
-const ESTADOS: [EstadoVisible, (e: Participante["efectos"][number]) => boolean][] = [
-  ["veneno", (e) => !!e.veneno || /^Veneno\b/.test(e.nombre)],
-  ["sangrado", (e) => e.nombre === "Sangrado"],
-  // Daño por Turno que no es veneno: llamas, corrosión…
-  ["quemadura", (e) => e.nombre === "Daño por Turno" && !e.veneno],
-  ["lesion", (e) => e.nombre === "Lesión"],
-  ["paralisis", (e) => /^Paralizado\b|^Parálisis$/.test(e.nombre)],
-  ["inmovil", (e) => /^(Inmovilización|Encerrado|Aplastado)$/.test(e.nombre)],
-  ["confusion", (e) => /^(Confusión|Pánico|Decaimiento)$/.test(e.nombre)],
-  ["asfixia", (e) => e.nombre === "Asfixia" || (e.nombre === "Inmovilización" && e.origen === SUIRO)],
-];
-/** Los mismos efectos que ya salen en el panel, sin bonos ni contraataques. */
-export function estadosVisibles(p: Participante): EstadoVisible[] {
-  const suyos = p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque");
-  return [...ESTADOS.filter(([, es]) => suyos.some(es)).map(([nombre]) => nombre), ...(textoCayendo(p) ? ["cayendo" as const] : [])];
-}
-
 /** Mapa del escenario para el panel (posiciones.ts y trampas.ts; Ivan, 20-12-2026). */
 export interface MapaPanel {
   /** Terreno con números: obstáculos, agua, sombras marcadas, cuevas. */
@@ -283,7 +264,7 @@ export interface MapaPanel {
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** Rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
   /** Dónde está cada uno (menos los rivales que se han movido con un Hide sin que se les vea). */
   /** z: metros sobre el suelo, subido a algo; apoyo: a qué. */
-  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Con alas en el mapa (Ivan, 24-12-2026). */ vuela?: true; /** Lo que se le ve encima, para dibujarlo en su ficha. */ estados?: EstadoVisible[] }[];
+  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Con alas en el mapa (Ivan, 24-12-2026). */ vuela?: true; /** Lo que se le ve encima, para dibujarlo en su ficha: `chapas`, todos en orden; `estados`, los que conocen las apps sin actualizar. */ estados?: EstadoVisible[]; chapas?: Estado[] }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   /** hilo: tendido, salta al cruzarlo. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
@@ -551,6 +532,7 @@ function mapaPanel(c: Combate): MapaPanel {
         ...(p.sumergido || esferaEn(c, p.pos) ? { sumergido: true } : {}),
         ...(enVuelo(p) && !estaInconsciente(p) ? { vuela: true as const } : {}),
         ...(estadosVisibles(p).length ? { estados: estadosVisibles(p) } : {}),
+        ...(estadosDe(p).length ? { chapas: estadosDe(p) } : {}),
       })),
     trampas: (c.trampas ?? [])
       .map((t) => ({ t, dueño: buscarParticipante(c, t.dueño) }))

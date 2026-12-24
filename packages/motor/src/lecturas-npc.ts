@@ -81,6 +81,9 @@ export const EFECTO_NPC: Record<string, string> = {
   SUZU302E: "1 de Dolor compartido",
   EMAK302E: "[MCCKx1] de Velocidad - 0 de Inmovilización",
   NAGA201E: "[CCK/2] de Daño - 1 de Brazo incapacitado (Brazo) - [CCK/2] de Daño - 1 de Pierna incapacitada (Pierna)",
+  // Dejan sordo 2 turnos (combate/alterados.ts; Ivan, 24-12-2026).
+  SUZU102E: "[CCKx1] de Daño - [CCKx1] de Resistencia contra defensas y armaduras (Iya Naoto) - [CCKx1] de Daño - [MINTx1] de Reducción de Sigilo - 2 de Turnos de sordera (Nakigoe)",
+  SUZU301E: "[CCK/2] de Daño - [MINTx1] de Reducción de Sigilo - 2 de Turnos de sordera",
   // Seres con su Vida y sus golpes en el combate (combate/seres.ts).
   EMAK002R: "[CCKx1] de Vida del ser - [CCKx1] de Daño del ser",
   EMAK003R: "140 de Vida del ser - [CCKx1] de Daño del ser",

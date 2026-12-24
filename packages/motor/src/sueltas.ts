@@ -102,6 +102,8 @@ function comoPatron(parte: string): string[] {
   // Kōtei No Ikari (combate/aldea.ts): «Pulso de 30 m: [X] al primero, mitad al segundo».
   const pulso = /^(.*?):\s*(\[[^\]]+\]) (al primero, mitad al segundo.*)$/i.exec(parte);
   if (pulso) return [`${pulso[2]} de Daño`, pulso[3]!, pulso[1]!];
+  // Tsuya Akari («Destello que ciega 2 segundos a 4 m») y Futtosui («cegera de 3 segundos»): ciegan un turno (alterados.ts).
+  if (/^(Destello que ciega|cegera de) \d+ segundos\b/i.test(parte)) return ["10 de Reducción de Visión (2 turnos)", parte];
   // Elegida la inmovilización en «Daño o Inmovilización de 2 segundos».
   const quieto = /^(.*?):\s*(Inmovilización de \d+ segundos)$/i.exec(parte);
   if (quieto) return [quieto[2]!, quieto[1]!];

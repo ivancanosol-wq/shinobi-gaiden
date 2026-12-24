@@ -210,6 +210,7 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   MAKI202E: { rango: 25 },
   MAKI203E: { rango: 40 },
   PAKU202E: { rango: 30 },
+  PAKU302E: { radio: 5, usuario: true }, // «a todo lo que haya en 5 metros»
   SHIJ102E: { rango: 25 },
   SHIJ303E: { radio: 20, usuario: true },
   SHOK001R: { rango: 15 },
@@ -228,7 +229,7 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   SPGA301E: { variantes: { "Kawazu Naki": { rango: 30, cono: 30 } } },
   // De aldea (sueltas.ts): por variante o, sin ella, por el nivel al que se lanzan.
   KONFUU: { variantes: { "nivel 2": { rango: 20, cono: 45 }, "nivel 3": { rango: 30, radio: 2 }, "Fūjin No Jutsu": { rango: 15 } } },
-  KONNIN: { variantes: { "Chakra No Hari": { rango: 15 } } },
+  KONNIN: { variantes: { "Chakra No Hari": { rango: 15 }, "Tsuya Akari": { rango: 4 } } },
   KONTAI: { variantes: { "Ryūjin": { rango: 35, linea: 2 } } },
   KONKAT: { variantes: { "nivel 5": { rango: 35, radio: 5 } } },
   KONSUI: { variantes: { "nivel 3": { rango: 20 } } },

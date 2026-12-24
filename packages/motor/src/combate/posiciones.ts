@@ -40,6 +40,7 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros; si lo echa a un agujero o de una altura, cae (huecos.ts).
  */
+import { motivoAlterado } from "./alterados.js";
 import { loMuevenOtros, motivoControlado, motivoDePiedra } from "./cuerpo-ajeno.js";
 import { motivoLejosDelDueño } from "./seres.js";
 import { alcanceDeGoma } from "./materiales.js";
@@ -719,7 +720,7 @@ const quietaPorVariante = (nombre: string) => /karorisora/i.test(nombre); // Kya
 /** Por qué no puede moverse ahora (inmovilizado, atrapado, una técnica suya), o null. */
 export function motivoNoSeMueve(p: Participante): string | null {
   if (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || abrazoDe(p)) return `${p.nombre} está atrapado o inmovilizado: no se puede mover.`;
-  const piedra = motivoDePiedra(p);
+  const piedra = motivoDePiedra(p) ?? motivoAlterado(p);
   if (piedra) return piedra;
   const sin = p.efectos.find((e) => e.nombre === SIN_MOVERSE);
   if (sin) return `${p.nombre} no puede moverse todavía (${sin.tecnica}), aunque sí atacar.`;
@@ -732,7 +733,7 @@ export function motivoNoSeMueve(p: Participante): string | null {
 
 /** Atrapado o inmovilizado por otro: puede intentar liberarse (resistir_control con liberandose). */
 export const puedeLiberarse = (p: Participante): boolean =>
-  !p.agarradoPor && (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || !!abrazoDe(p)) && !motivoQuieto(p);
+  !p.agarradoPor && (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || !!abrazoDe(p)) && !motivoQuieto(p) && !motivoAlterado(p);
 
 /** Si una técnica suya no le deja moverse, el motivo. */
 export function motivoQuieto(p: Participante): string | null {
