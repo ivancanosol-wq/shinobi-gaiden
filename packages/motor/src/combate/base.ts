@@ -1,4 +1,5 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { Blanco, Delatados } from "./despiste.js";
 import type { Suelo } from "./suelos.js";
 import type { Baba } from "./babas.js";
 import type { Mapa, Punto } from "./posiciones.js";
@@ -84,6 +85,8 @@ export interface TecnicaLanzada {
   id: string;
   /** Daño que pierde porque a quien la lanza le han sofocado la agresividad (Fuka Kanjou; calmar). */
   calmada?: number;
+  /** Contra alguien con clones: a quién va (despiste.ts). */
+  blanco?: Blanco;
   /** Quiénes ya sufren sus efectos por perder la comparativa (confusion.ts). */
   sufrida?: string[];
   /** Técnicas de área (Ivan, 20-12-2026): sale del usuario y su Radio se cuenta desde él («a su alrededor»). */
@@ -385,6 +388,10 @@ export interface Participante {
   sorpresa?: { de: string; valor: number };
   /** Concentrado (concentrado.ts): segundos por cobrar; `espera`: el PJ, hasta recibir los ataques del turno siguiente. */
   concentrado?: { segundos: number; espera?: true };
+  /** De quién se ha ocultado (Hide o búsqueda) y en qué turno: no lo tiene a la vista (despiste.ts). */
+  ocultoDe?: Record<string, number>;
+  /** Los clones de cada uno que ya ha descubierto (despiste.ts). */
+  despiste?: Record<string, Delatados>;
   /** Clones ilusorios del Bunshin No Jutsu: solo cuántos quedan. Los sólidos son participantes (clones.ts). */
   clones?: { tecnica: string; cantidad: number; confusion?: number };
   /** Dragones menores de Suiryū No Haha (dragones.ts). */

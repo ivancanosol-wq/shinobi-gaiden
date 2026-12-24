@@ -16,6 +16,7 @@
  * el turno.
  */
 import { clonesDe, clonesLibres, motivoTecnicaDeClon, TOQUE_DE_CLON } from "./clones.js";
+import { seHaDespistado } from "./despiste.js";
 import { CLONES_CONCENTRADOS, CONCENTRARSE, motivoConcentrado, salirDeConcentracion } from "./concentrado.js";
 import { ALTO_OLA, enLaOla } from "./ola.js";
 import { motivoControlado, motivoNoAtaca, piernasPerdidas, soloTecnicas } from "./cuerpo-ajeno.js";
@@ -136,7 +137,7 @@ export const ataquesContraPJ = (c: Combate): Pendiente[] =>
     // De un cono pueden llegarle varios, uno tras otro.
     if (pj && x.tecnica.tiro?.cono) return enTrayectoria(c, x, pj);
     if (pj && x.cruzan?.includes(pj.nombre)) return !x.resueltoContra.includes(pj.nombre);
-    if (x.resueltoContra.length) return false;
+    if (x.resueltoContra.length || (pj && seHaDespistado(x, pj))) return false;
     return x.tecnica.tiro && pj?.pos ? enTrayectoria(c, x, pj) : !delBandoPJ(c, a);
   });
 

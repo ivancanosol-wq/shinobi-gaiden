@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { LuchadorPanel, PanelCombate as Datos } from '@/api/tipos';
-import { Barras } from '@/components/estado-de-otros';
+import { Barras, SinDistinguir } from '@/components/estado-de-otros';
 import { Mapa } from '@/components/junto-al-mapa';
 import { MapaCombate } from '@/components/mapa-combate';
 import { MoverPJ } from '@/components/mover-pj';
@@ -56,15 +56,15 @@ export function PanelCombate({ combate }: { combate: Datos }) {
           ) : null}
           {combate.contraTi.length ? (
             <Bloque titulo="Te viene encima">
-              {combate.contraTi.map((a) => (
-                <Text key={a} style={[texto.cuerpo, { color: paleta.sello }]}>
+              {combate.contraTi.map((a, i) => (
+                <Text key={i} style={[texto.cuerpo, { color: paleta.sello }]}>
                   • {a}
                 </Text>
               ))}
             </Bloque>
           ) : null}
-          {[...deBando(true), ...deBando(false)].map((l) => (
-            <Luchador key={l.nombre} l={l} />
+          {[...deBando(true), ...deBando(false)].map((l, i) => (
+            <Luchador key={`${l.nombre}${i}`} l={l} />
           ))}
           {combate.avisos.length ? (
             <Bloque titulo="Al cerrar el turno anterior">
@@ -103,6 +103,7 @@ function Luchador({ l }: { l: LuchadorPanel }) {
   ].filter((x): x is string => Boolean(x));
   return (
     <Bloque titulo={`${l.nombre} · ${quien}`}>
+      <SinDistinguir l={l} />
       <Barras l={l} />
       <Text style={[texto.suave, l.fuera ? { color: paleta.error } : null]}>
         {l.aspecto}

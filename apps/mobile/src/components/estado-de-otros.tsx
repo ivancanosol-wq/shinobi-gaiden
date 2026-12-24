@@ -5,6 +5,12 @@ import { BarraRecurso } from '@/components/barra-recurso';
 import { useTema } from '@/components/tema';
 import { espacio, radio } from '@/theme';
 
+/** Un rival y los clones que no distingues de él, en uno solo (Ivan, 24-12-2026). */
+export function SinDistinguir({ l }: { l: LuchadorPanel }) {
+  const { texto } = useTema();
+  return l.iguales ? <Text style={texto.suave}>Hay {l.iguales} iguales: no sabes cuál es el verdadero.</Text> : null;
+}
+
 /** Vida y Chakra de un luchador, una junto a otra; de un rival, en tanto por ciento. */
 export function Barras({ l }: { l: LuchadorPanel }) {
   const { paleta } = useTema();
@@ -21,11 +27,12 @@ export function Barras({ l }: { l: LuchadorPanel }) {
 export function EstadoDeOtros({ luchadores }: { luchadores: LuchadorPanel[] }) {
   const { paleta, texto } = useTema();
   const de = (bando: LuchadorPanel['bando']) => luchadores.filter((l) => l.bando === bando);
-  return [...de('rival'), ...de('aliado')].map((l) => (
-    <View key={l.nombre} style={[styles.caja, { borderColor: paleta.borde, backgroundColor: paleta.superficie }]}>
+  return [...de('rival'), ...de('aliado')].map((l, i) => (
+    <View key={`${l.nombre}${i}`} style={[styles.caja, { borderColor: paleta.borde, backgroundColor: paleta.superficie }]}>
       <Text style={[texto.cuerpo, { fontWeight: '700' }]}>
         {l.nombre} · {l.bando === 'rival' ? 'Rival' : 'Aliado'}
       </Text>
+      <SinDistinguir l={l} />
       {l.fuera ? <Text style={texto.suave}>{l.fuera}</Text> : <Barras l={l} />}
     </View>
   ));

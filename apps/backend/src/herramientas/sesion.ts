@@ -29,6 +29,10 @@ import {
   CENTRO_USUARIO,
   colocarEnMontaña,
   fijarCentro,
+  blancoDelCentro,
+  sacaClones,
+  textoBlanco,
+  originalDe,
   proyectilesFijos,
   puntoDelPlan,
   selloDelPlan,
@@ -824,6 +828,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const repartoS = repartirSuelta(suelta, usoS, (d as { blancos?: unknown }).blancos);
         const soloDefS = yoS && (motivoSoloDefensa(yoS, usoS.efectos) ?? motivoNoAtaca(yoS, modo !== 'mantener' && esOfensiva(lanzadaSuelta(suelta, usoS)), reaccionDe(d)));
         if (soloDefS) throw new ErrorHerramienta(soloDefS);
+        let clonesS: string | null = null;
         const conCampoS = costeEnCombate(combateS, yoS, lanzadaSuelta(suelta, usoS), modo === 'mantener' ? 0 : usoS.chakra + Math.max(0, masChakra));
         const coste = modo === 'mantener' ? (usoS.porTurno ?? 0) : conCampoS.coste;
         if (modo === 'mantener' && usoS.porTurno === null) throw new ErrorHerramienta(`«${suelta.nombre}» no tiene coste por turno.`);
@@ -842,6 +847,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: chakraS });
           f.chakraActual = chakraS;
           await recordarCuracion(ctx, f.nombre, usoS.efectos);
+          clonesS = await recordarClones(ctx, f.nombre, lanzadaSuelta(suelta, usoS));
         }
         return {
           tecnica: `${suelta.nombre} (${suelta.id})${usoS.variante ? `, variante ${usoS.variante}` : ''}`,
@@ -855,7 +861,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           ...(avisoS ? { restriccion: avisoS } : {}),
           ...(espS.length ? { especialidades: espS } : {}),
           ...(chakraS === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
-          ...(combateS ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
+          ...(combateS ? {} : { fueraDeCombate: clonesS ?? AVISO_SIN_COMBATE }),
         };
       }
       const t0 = await tecnicaParaUso(ctx.rutaDocs, texto(id, 'id'));
@@ -984,6 +990,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let espT: string[] = [];
       let espReparto: string | null = null;
       let gratis: string | null = null;
+      let clonesT: string | null = null;
       if (combate && yo) {
         const deTrampa = yo.trampaDisparada !== undefined;
         avisoT = accionEnCombate(yo, t.tecnica.id, reaccionDe(e), uso.nivel, false, yo, t.datos.naturaleza);
@@ -1013,6 +1020,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: nuevoChakra });
         f.chakraActual = nuevoChakra;
         await recordarCuracion(ctx, f.nombre, uso.efectos);
+        clonesT = await recordarClones(ctx, f.nombre, lanzada(t, { ...uso, mejoras: elegidas }));
       }
       return {
         tecnica: `${t.tecnica.nombre} (${t.tecnica.id})`,
@@ -1032,7 +1040,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         ...(notaCantidad ? { cantidad: notaCantidad } : {}),
         ...(armasPJ ? { objetos: { gastado: armasPJ.gasto, ...(armasPJ.notas.length ? { narrar: armasPJ.notas } : {}) } } : {}),
         ...(nuevoChakra === 0 ? { aviso: 'El PJ está inconsciente (normas 13.2). Si recibe daño con 0 PV, muere.' } : {}),
-        ...(combate ? {} : { fueraDeCombate: AVISO_SIN_COMBATE }),
+        ...(combate ? {} : { fueraDeCombate: clonesT ?? AVISO_SIN_COMBATE }),
       };
     },
   };
@@ -1111,7 +1119,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           despuesDeDeclarar(ctx, combateS, pS, reaccionDe(d));
           await guardarCombate(ctx, combateS);
         } else if (!combateS) await recordarCuracion(ctx, npc, usoS.efectos);
+        const clonesN = combateS ? null : await recordarClones(ctx, npc, lanzadaSuelta(suelta, usoS));
         return {
+          ...(clonesN ? { clones: clonesN } : {}),
           ...(cierreS ? { turnoCerrado: cierreS } : {}),
           npc,
           tecnica: `${suelta.nombre} (${suelta.id})${usoS.variante ? `, variante ${usoS.variante}` : ''}`,
@@ -1268,7 +1278,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       } else if (!combate && t.tecnica.id === 'TENR102E' && normalizar(t.variante ?? '') === 'tensei') {
         espP = [await tenseiSinCombate(ctx, guardado?.nombre ?? npc, numerosDe(guardado?.ficha.combate) ?? numerosDe(d.numeros), d.aliados)];
       } else if (!combate) await recordarCuracion(ctx, guardado?.nombre ?? npc, uso.efectos);
+      const clonesP = combate ? null : await recordarClones(ctx, guardado?.nombre ?? npc, lanzada(t, { ...uso, mejoras: elegidas }));
       return {
+        ...(clonesP ? { clones: clonesP } : {}),
         ...(cierreP ? { turnoCerrado: cierreP } : {}),
         npc: p?.nombre ?? npc,
         tecnica: `${t.tecnica.nombre} (${t.tecnica.id})`,
@@ -1702,7 +1714,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           },
           centro: {
             type: 'string',
-            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea; se queda en el primero que alcanza y, si lo esquiva, sigue. Varios a la vez salen en un cono de 20° hacia ahí, repartidos en líneas rectas: el motor dice a quién llega cada uno. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Varias áreas a la vez (Tsuba Haki): un punto o personaje para cada una, separados por «;»; sin separar, todas al mismo sitio. También dónde se levanta un muro (Doryūheki, Kōri No Tate…) o hacia qué lado. Las que dicen «a su alrededor» van centradas en el usuario solas.',
+            description: 'Solo en combate, proyectiles, técnicas de área (con Radio) que no salen del usuario, conos y líneas: dónde cae o hacia dónde apunta, un personaje (cuenta el punto donde está ahora) o un punto «x, y». Un proyectil sigue recto hasta su Rango y va contra todo el que esté en su línea; se queda en el primero que alcanza y, si lo esquiva, sigue. Varios a la vez salen en un cono de 20° hacia ahí, repartidos en líneas rectas: el motor dice a quién llega cada uno. Si el jugador lo eligió en las ventanas, lo pone el motor. El motor comprueba su Rango y luego solo deja resolverla contra quien esté dentro del Radio. Contra alguien con clones, di siempre aquí a quién cree atacar, sea cual sea la técnica: el motor tira para ver si lo distingue y dice contra quién va de verdad (`va_contra`). Varias áreas a la vez (Tsuba Haki): un punto o personaje para cada una, separados por «;»; sin separar, todas al mismo sitio. También dónde se levanta un muro (Doryūheki, Kōri No Tate…) o hacia qué lado. Las que dicen «a su alrededor» van centradas en el usuario solas.',
           },
           sello: {
             type: 'string',
@@ -1729,7 +1741,15 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
         // El punto que tocó el jugador en las ventanas del turno manda (Ivan, 22-12-2026).
         const elegido = c && yo && (yo.esPJ || yo.invocacion?.clon) && typeof d.id === 'string' ? puntoDelPlan(c, d.id.trim().toUpperCase(), yo.esPJ ? undefined : yo.nombre) : null;
-        const centro = elegido ?? (typeof d.centro === 'string' ? d.centro.trim() : '');
+        const pedido = elegido ?? (typeof d.centro === 'string' ? d.centro.trim() : '');
+        // Contra alguien con clones, el motor dice a cuál va (despiste.ts; Ivan, 24-12-2026).
+        const { centro, nota } = c && yo && pedido ? blancoDelCentro(c, yo, pedido) : { centro: pedido, nota: undefined };
+        const pendiente = c && yo ? (c.pendientes ?? []).find((x) => x.tecnica === yo.ultima) : undefined;
+        const sorteado = nota ?? (pendiente && (textoBlanco(pendiente) || pendiente.tecnica.tiro) ? pendiente.tecnica.blanco?.nota : undefined);
+        if (c && sorteado) {
+          await guardarCombate(ctx, c);
+          r = { ...(r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r }), va_contra: sorteado };
+        }
         const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
         if (c && yo && centro) {
           const f = fijarCentro(c, yo, centro);
@@ -1784,9 +1804,15 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const c = combateDe(ctx);
       const nombre = c ? quien(d) : null;
       if (!c?.mapa || !nombre) return { ...base, movimiento: 'No se mueve: no hay escenario de combate.' };
+      // Si se ha confundido de clon, va hacia ese.
+      const quienVa = c.participantes.find((x) => x.nombre === nombre);
+      const blanco = quienVa && !quienVa.esPJ ? quienVa.ultima?.blanco : undefined;
+      const pide = typeof m.hacia === 'string' ? m.hacia.trim() : '';
+      const alli = pide ? c.participantes.find((x) => x.nombre.toLowerCase() === pide.toLowerCase()) : undefined;
+      const hacia = blanco && !blanco.ve && !blanco.ilusorio && alli && originalDe(c, alli).nombre === blanco.de ? blanco.nombre : pide;
       const mov = moverMotor(c, nombre, {
         segundos: typeof m.segundos === 'number' ? m.segundos : 0,
-        ...(typeof m.hacia === 'string' && m.hacia.trim() ? { hacia: m.hacia.trim() } : {}),
+        ...(hacia ? { hacia } : {}),
         ...(typeof m.alejarse_de === 'string' && m.alejarse_de.trim() ? { alejarse_de: m.alejarse_de.trim() } : {}),
       });
       if ('motivo' in mov) return { ...base, movimiento: `No se mueve: ${mov.motivo}` };
@@ -1869,6 +1895,18 @@ async function recordarCuracion(ctx: ContextoHerramientas, usuario: string, efec
   if (!m || !tieneCuracion(efectos)) return;
   m.estado = { ...m.estado, curacion: { usuario, efectos } };
   await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+}
+
+/**
+ * Clones sacados sin combate (Ivan, 24-12-2026): un clon sin delatar pasa por el original. Se guardan por
+ * si empieza un combate con ellos fuera (empezar_combate, «clones»). Devuelve lo que ha de saber el narrador.
+ */
+async function recordarClones(ctx: ContextoHerramientas, usuario: string, t: TecnicaLanzada): Promise<string | null> {
+  const m = ctx.estado.mision;
+  if (!m || !sacaClones(t)) return null;
+  m.estado = { ...m.estado, clonesFuera: { ...((m.estado.clonesFuera as object | undefined) ?? {}), [usuario]: t } };
+  await ctx.sesion.actualizarMision(m.id, { estado: m.estado });
+  return `Clones de ${usuario} sin combate: quien vea a uno y no haya visto salir los clones lo toma por ${usuario}, le habla y lo trata igual, hasta que lo delate una tirada_sigilo (personaje: ${usuario}; buscador: quien lo tiene delante), una por escena con cada uno. Si no lo delata, no insinúes que es un clon${usuario === ctx.partida.ficha?.nombre ? "" : " tampoco al jugador"}. Si empieza un combate con ellos fuera, dilo en «clones» de empezar_combate.`;
 }
 
 /** ¿El arma arrojada se queda clavada con su sello en vez de estallar al llegar? */

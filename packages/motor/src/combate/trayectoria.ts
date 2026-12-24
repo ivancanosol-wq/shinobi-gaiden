@@ -23,6 +23,7 @@ import { describirOlaPendiente } from "./ola.js";
 import { esHilo, esSello, partesDeArma, quedanEnExplosion, sinHilo } from "./herramientas.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
 import { alturaDe, bordeEntre, enCupula, type Punto } from "./ruta.js";
+import { blancoAlDeclarar, textoBlanco } from "./despiste.js";
 import { describirAgua, porElAgua } from "./electricidad.js";
 import { rompible } from "./terreno.js";
 import { obstaculoPara, vuelaSola } from "./vuelo.js";
@@ -110,11 +111,15 @@ export function apuntar(p: Participante, t: TecnicaLanzada, hacia: Punto, aPerso
 }
 /** Al declararse sin decir a qué punto: donde está ahora su único rival posible. */
 export function apuntarAlDeclarar(c: Combate, p: Participante, t: TecnicaLanzada): void {
-  const o = p.pos && ((vaEnRecta(t) && (enCono(t) || !variosProyectiles(t)) && !t.tiro) || (t.forma && !t.centro)) ? objetivoDe(c, p, []) : null;
+  // Un rival con clones (despiste.ts): a cuál de ellos.
+  const blanco = blancoAlDeclarar(c, p, t);
+  if (blanco?.ilusorio) return;
+  const rival = () => (blanco && buscarParticipante(c, blanco.nombre)) || objetivoDe(c, p, []);
+  const o = p.pos && ((vaEnRecta(t) && (enCono(t) || !variosProyectiles(t)) && !t.tiro) || (t.forma && !t.centro)) ? rival() : null;
   if (p.pos && t.explosion && !t.vuelo) {
     // Con un sello que estalla al llegar: sale recta y explota en lo primero que encuentra.
     t.vuelo = { ...p.pos };
-    const r = objetivoDe(c, p, []);
+    const r = rival();
     if (r?.pos && !t.centro) t.centro = { ...r.pos };
   }
   if (!o?.pos) return;
@@ -333,7 +338,7 @@ const CUBRE = "ahora no hay nadie: cubre ese sitio y es un ataque contra quien e
 /** Para el narrador: hacia dónde va y a quién pilla. */
 export function describirTrayectoria(c: Combate, x: Pendiente): string {
   const agua = describirAgua(c, x);
-  return porDonde(c, x) + (agua ? ` (${agua.replace(/\.$/, "")})` : "");
+  return textoBlanco(x) + porDonde(c, x) + (agua ? ` (${agua.replace(/\.$/, "")})` : "");
 }
 function porDonde(c: Combate, x: Pendiente): string {
   const tiro = x.tecnica.tiro;

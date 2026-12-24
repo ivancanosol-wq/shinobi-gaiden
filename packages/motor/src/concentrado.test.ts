@@ -280,6 +280,9 @@ describe("Clones sólidos: personajes propios (Ivan, 24-12-2026)", () => {
     return clonesDe(c, p);
   };
   const pega = (c: Combate, a: string, o: string) => {
+    // Sabe a cuál le pega: el despiste, en despiste.test.ts.
+    for (const p of c.participantes) buscarParticipante(c, a)!.despiste = { ...buscarParticipante(c, a)!.despiste, [p.nombre]: { turno: c.turno, clones: clonesDe(c, p).map((x) => x.nombre), ilusiones: 9, nota: "" } };
+    for (const x of c.pendientes ?? []) delete x.tecnica.blanco;
     const r = resolverAtaque(c, a, o, "ninguna");
     if ("motivo" in r) throw new Error(r.motivo);
     return r;

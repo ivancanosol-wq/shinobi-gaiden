@@ -8,7 +8,7 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { gastarAccion } from "./acciones.js";
-import { clonesCaidos } from "./clones.js";
+import { clonesCaidos, nubeDeClon } from "./clones.js";
 import { presaDe } from "./agarres.js";
 import { estaInconsciente, liberar } from "./ataque.js";
 import { alQuitarSer, motivoGigantes, ordenarASer } from "./seres.js";
@@ -170,6 +170,7 @@ export function desinvocar(c: Combate, nombre: string): { resumen: string } | { 
 
 export function quitarInvocacion(c: Combate, p: Participante): void {
   c.participantes = c.participantes.filter((x) => x !== p);
+  nubeDeClon(c, p);
   const inv = p.invocador ? buscarParticipante(c, p.invocador) : undefined;
   if (inv) {
     inv.mantenidas = inv.mantenidas.filter((m) => m.id !== ID_INVOCACION(p.nombre));

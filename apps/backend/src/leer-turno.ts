@@ -143,7 +143,9 @@ export function rellenarFormulario(leido: TurnoLeido, o: OpcionesDeTurno, panel:
     const mejoras = (t.mejoras ?? []).filter((m) => v.mejoras.includes(codigoMejora(m)));
     const objetos = t.herramientas ? objetosDe(v, t, o, mejoras.length > 0) : [];
     const cantidad = f.unidad ? Math.min(v.cantidad, f.unidad.maximo) : 0;
-    const a = f.apunta ? panel.mapa?.posiciones.find((q) => !q.fuera && q.bando !== 'pj' && normalizar(q.nombre) === normalizar(v.hacia)) : undefined;
+    // Un rival y sus clones se llaman igual mientras no los distinga: que lo toque en el mapa.
+    const seLlaman = f.apunta ? (panel.mapa?.posiciones ?? []).filter((q) => !q.fuera && q.bando !== 'pj' && normalizar(q.nombre) === normalizar(v.hacia)) : [];
+    const a = seLlaman.length === 1 ? seLlaman[0] : undefined;
     return {
       id: t.id,
       nombre: t.nombre,
