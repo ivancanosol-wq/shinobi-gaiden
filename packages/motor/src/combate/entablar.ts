@@ -8,6 +8,7 @@ import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "..
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { conCritico, efectosAlCuerpo, estaInconsciente, recibir, type ResultadoAtaque } from "./ataque.js";
 import { type Combate, type Participante, type TecnicaLanzada } from "./base.js";
+import { motivoBlanco } from "./despiste.js";
 import { dañoDe } from "./medidores.js";
 import { atributosEnCombate, buscarParticipante, modDe, valorDe } from "./preparar.js";
 import { reglasDe } from "./tecnicas.js";
@@ -54,6 +55,9 @@ export function entablarTaijutsu(
     if (p.cooldowns[COOLDOWN_ENTABLAR]) return { motivo: `${p.nombre} rompió un entablado y no puede entablar hasta el turno siguiente (normas 13.5).` };
     if (p.entablado && p.entablado.toLowerCase() !== (p === a ? b : a).nombre.toLowerCase()) return { motivo: `${p.nombre} ya tiene entablado el Taijutsu con ${p.entablado}.` };
   }
+  const pend = (c.pendientes ?? []).find((x) => x.atacante === a.nombre && x.tecnica === a.ultima);
+  const otro = a.entablado ? null : motivoBlanco(c, a, b.nombre, pend);
+  if (otro) return { motivo: otro };
   if ((a.tamano === "gigante") !== (b.tamano === "gigante")) return { motivo: "Un Gigante solo puede Entablar Taijutsu con otro Gigante (normas 14)." };
   // Distancia (normas 13.5; Ivan, 20-12-2026): se mide al resolver, después de que el otro
   // haya reaccionado (alejarse con lo que le quede de movimiento). Alcance: lo que «a», quien

@@ -9,6 +9,7 @@ import { climaAlFinal } from "./clima.js";
 import { avisoDeTenrou } from "./clanes-npc.js";
 import { segundosQuePierde } from "./aldea.js";
 import { clonesCaidos } from "./clones.js";
+import { avisoDeClones, despisteDelTurno } from "./despiste.js";
 import { concentradosAlFinal, romperCadaTurno } from "./concentrado.js";
 import { aturdidosDelTurno, cuervosAlFinal } from "./aturdido.js";
 import { chakraDeAliado } from "./sueltas-npc.js";
@@ -277,7 +278,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...salirDelSello(c));
   c.turno += 1;
   dejarLibrarse(c);
-  avisos.push(...cuervosAlFinal(c), ...romperCadaTurno(c), ...aturdidosDelTurno(c), ...clonesCaidos(c));
+  avisos.push(...cuervosAlFinal(c), ...romperCadaTurno(c), ...aturdidosDelTurno(c), ...clonesCaidos(c), ...despisteDelTurno(c));
   for (const p of c.participantes) if (!p.cayendo) delete p.aterriza;
   for (const p of c.participantes) delete p.sorpresa;
   // Bonos de escena: nieblas y humos, la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).
@@ -289,7 +290,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
 
 /** Normas 13.1: estado breve del combate al final de cada turno. */
 export function estadoCombate(c: Combate, verRivales = true): string {
-  return c.participantes
+  const luchadores = c.participantes
     .map((p) => {
       const partes = [`${p.nombre}${p.esPJ ? " (PJ)" : ""}: ${p.vida}/${p.vidaMax} PV`];
       if (p.invocacion?.ser) partes.push(`ser de ${p.invocador}${p.invocacion.ordenes ? `, órdenes: ${p.invocacion.ordenes.join(", ")}` : ""}${p.invocacion.turnos ? `, le quedan ${p.invocacion.turnos} turnos` : ""}`);
@@ -327,6 +328,6 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       if (oculto.length && verRivales) partes.push(`el PJ no ha visto (no lo cuentes hasta que se resuelva): ${oculto.join(", ")}`);
       if (estaInconsciente(p)) partes.push("INCONSCIENTE");
       return `- ${partes.join(" · ")}`;
-    })
-    .join("\n");
+    });
+  return [...luchadores, ...avisoDeClones(c)].join("\n");
 }

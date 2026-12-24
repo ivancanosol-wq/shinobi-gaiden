@@ -1,4 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { motivoBlanco } from "./despiste.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
@@ -658,12 +659,16 @@ export function resolverAtaque(
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
   if (!a || !o || a === o) {
+    const otro = a && !o ? motivoBlanco(c, a, nombreObjetivo, pendienteDe(c, a, opciones.tecnica)) : null;
+    if (otro) return { motivo: otro };
     const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
     // Quien estuviera subido al muro que se rompe.
     const caidas = "motivo" in r ? "" : resolverCaidas(c).join(" ");
     return "motivo" in r || !caidas ? r : { ...r, resumen: `${r.resumen} ${caidas}` };
   }
   const p = pendienteDe(c, a, opciones.tecnica);
+  const otro = motivoBlanco(c, a, o.nombre, p);
+  if (otro) return { motivo: otro };
   const t = p?.tecnica ?? a.ultima;
   const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) ? defensa : null;
   if (defensa === "esquiva" && p && defendidoConTecnica(c, p, o)) {

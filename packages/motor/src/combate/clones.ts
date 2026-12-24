@@ -2,7 +2,8 @@
  * Clones ilusorios del Bunshin No Jutsu (GENBUN; Ivan, 18-12-2026: «el Sharingan ve si los clones
  * son falsos», «acotado a lo que he dicho»). El motor solo cuenta cuántos tiene cada uno:
  * - al lanzar el Bunshin, los de su nivel («2 clones», «5 clones»…), que sustituyen a los anteriores;
- * - el narrador ataca a uno con `resolver_ataque` y objetivo «clon de X»: el clon se desvanece y,
+ * - si quien ataca no distingue al original, el motor sortea a quién va (despiste.ts); contra una ilusión se
+ *   resuelve con `resolver_ataque` y objetivo «clon de X»: el clon se desvanece y,
  *   si el Bunshin lo dice («[MINTx1] de Confusión a quien ataque a uno de ellos»), el atacante sufre
  *   esa Confusión; el ataque se gasta;
  * - con el Sharingan activo no se ataca a un clon por error (su texto: «distingue los clones del
@@ -13,11 +14,12 @@
  * bando de su dueño, con una acción y 3 de movimiento por turno, se mueva o no el original. Vida y
  * Chakra: el 20 % de los de su dueño; atributos, los suyos −5; cuerpo, −3; las mismas técnicas. Se
  * deshacen a 0 de Vida o de Chakra, inconscientes o aturdidos, y con su dueño inconsciente (o sin Chakra).
- * Concentrados ganan Chakra para él (concentrado.ts). Lo que diga su técnica va por delante:
+ * Concentrados ganan Chakra para él (concentrado.ts) y despistan a quien lo ataca (despiste.ts). Lo que diga su técnica va por delante:
  * - de humo, papel: cualquier golpe los deshace; solo técnicas de su clan (también el de arena y el de aves);
  * - de arena: su Vida es su Resistencia; de pelo: aguanta dos golpes físicos, que no le quitan Vida, y
  *   [MCCKx2] de daño de jutsus; de aves: los únicos que regeneran su propio Chakra;
- * - de barro: se rehace una vez, y lo que hace el barro a quien lo deshace; de veneno: explota en 3 m;
+ * - de barro (Kage Bunshin): se rehace una vez, y lo que hace el barro a quien lo deshace; al desaparecer
+ *   deja 1 m de niebla densa un turno; de veneno: explota en 3 m;
  * - Iryo Kage Bushin: reparten la Vida y el Chakra entre todos, y al tocar corroen y se deshacen.
  */
 import { efectosAlCuerpo, estaInconsciente, recibir, type ResultadoAtaque } from "./ataque.js";
@@ -25,6 +27,7 @@ import { accionesLibres } from "./acciones.js";
 import { ATURDIDO } from "./aturdido.js";
 import { conPendiente, type Combate, type Participante, type TecnicaLanzada } from "./base.js";
 import { concentrarse } from "./concentrado.js";
+import { distinguir, mezclarse, olvidarClones } from "./despiste.js";
 import { ID_INVOCACION, quitarInvocacion } from "./invocaciones.js";
 import { MOVIMIENTOS } from "./plan.js";
 import { distanciaEntre, esCuerpoACuerpo } from "./posiciones.js";
@@ -32,6 +35,7 @@ import { atributosEnCombate, buscarParticipante, delBandoPJ, modDe, normal, nuev
 import { modoArmaDe } from "./resistencias.js";
 import { CLON_DE_ARENA } from "./satetsu.js";
 import { sitioJunto } from "./seres.js";
+import { ponerNube } from "./tecnicas.js";
 import type { DatosInvocacion } from "../invocaciones.js";
 
 export const CLONES_ILUSORIOS = ["GENBUN"];
@@ -74,17 +78,21 @@ export const SHARINGAN = ["UCHI101B", "UCHI102B"];
 
 // ---- Ilusorios ----
 
+/** ¿Esa técnica saca clones sólidos? */
+export const sacaClones = (t: Pick<TecnicaLanzada, "id" | "variante">): boolean => !!SOLIDOS[t.id] && normal(t.variante ?? "").trim() === (SOLIDOS[t.id]!.variante ?? "");
+
 /** Lanzar un Bunshin: apunta sus clones ilusorios, o saca al campo los sólidos. */
 export function crearClones(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
   const s = SOLIDOS[t.id];
-  if (s) return c && normal(t.variante ?? "").trim() === (s.variante ?? "") ? sacarClones(c, p, t, s) : [];
+  if (s) return c && sacaClones(t) ? sacarClones(c, p, t, s) : [];
   if (!CLONES_ILUSORIOS.includes(t.id.replace(/:.*$/, ""))) return [];
   const texto = t.efectos.map((e) => (e.valor !== null ? `${e.valor} ${e.tipo}` : e.tipo)).join(" - ");
   const cantidad = Number(/(\d+)\s+clones\b/i.exec(texto)?.[1] ?? 0);
   if (!cantidad) return [];
   const confusion = Number(/(\d+)\s+de\s+confusi[oó]n\s+a\s+quien\s+ataque/i.exec(texto)?.[1] ?? 0);
+  if (c) olvidarClones(c, p, "ilusiones");
   p.clones = { tecnica: t.nombre, cantidad, ...(confusion ? { confusion } : {}) };
-  return [`${p.nombre} tiene ${cantidad} clones ilusorios (${t.nombre}): quien no los distinga puede atacar a uno (resolver_ataque con objetivo «clon de ${p.nombre}»).`];
+  return [`${p.nombre} tiene ${cantidad} clones ilusorios (${t.nombre}): quien no los distinga puede atacar a uno (el motor dice a quién va; si es a una ilusión, resolver_ataque con objetivo «clon de ${p.nombre}»).`];
 }
 
 /** «clon de X» o «clones de X» como objetivo. */
@@ -207,6 +215,11 @@ function sacarClones(c: Combate, p: Participante, t: TecnicaLanzada, s: Solido):
     c.participantes.push(x);
     nuevos.push(x);
   }
+  // Los de un rival se mezclan con él, y el PJ intenta distinguirlo (despiste.ts).
+  const pj = c.participantes.find((q) => q.esPJ);
+  olvidarClones(c, p, nuevos.map((x) => x.nombre));
+  const visto = pj && !delBandoPJ(c, p) ? distinguir(c, pj, p) : null;
+  if (visto && !visto.ve) mezclarse(c, p);
   // Ya no es un ataque: lo que hace va en cada clon.
   t.efectos = [];
   delete t.golpes;
@@ -215,6 +228,7 @@ function sacarClones(c: Combate, p: Participante, t: TecnicaLanzada, s: Solido):
   const vida = s.fragil ? "cualquier golpe los deshace" : t.id === "INMO102E" ? `aguanta 2 golpes físicos y ${x.vida} de daño de jutsus` : `${x.vida} PV`;
   return [
     `${t.nombre}: ${nuevos.map((n) => n.nombre).join(", ")} (${vida}, ${x.chakra} de Chakra). Cada clon tiene 1 acción y ${MOVIMIENTOS} de movimiento por turno${p.esPJ ? ", y hace lo que diga el jugador" : ""}: tecnica_npc con su nombre en «npc», mover, o concentrarse para dar Chakra a ${p.nombre}${s.solo ? `. Solo usa técnicas ${s.solo.cuales}` : ""}${t.id === CLON_CORROSIVO ? ". Al tocar corroe y se deshace: invocacion «atacar»" : ""}`,
+    ...(visto ? [visto.nota] : []),
   ];
 }
 
@@ -291,7 +305,19 @@ export function deshacerClon(c: Combate, x: Participante, por?: { a: Participant
     return [`${x.nombre} se deshace en barro y se rehace, por única vez (${x.vida} PV).`, ...notas].join(" ");
   }
   quitarInvocacion(c, x);
+  if (DEJA_NUBE.includes(k.id) && x.pos) notas.push(`Deja una nube de niebla densa donde estaba (${RADIO_NUBE} m), hasta el final del turno siguiente.`);
   return [`${x.nombre} se deshace.`, ...notas].join(" ");
+}
+
+/** «Crea una nube solo en su posición de niebla densa, 1 turno» (Ivan, 24-12-2026): el Kage Bunshin. */
+const DEJA_NUBE = ["KONDOT"];
+const RADIO_NUBE = 1;
+/** Al desaparecer un clon, la nube que deja: hasta el final del turno siguiente. */
+export function nubeDeClon(c: Combate, x: Participante): void {
+  const id = x.invocacion?.clon?.id;
+  const dueño = x.invocador ? buscarParticipante(c, x.invocador) : undefined;
+  if (!id || !DEJA_NUBE.includes(id) || !x.pos || !dueño) return;
+  ponerNube(c, dueño, { tipo: "niebla", tecnica: "Kage Bunshin", origen: id, turnos: 2, centro: { ...x.pos }, radio: RADIO_NUBE });
 }
 
 /** Los que ya no se sostienen. */
