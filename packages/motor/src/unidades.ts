@@ -102,6 +102,9 @@ const FIJOS: Record<string, number> = {
 export const proyectilesFijos = (id: string, efectos: EfectoCalculado[]): number =>
   id === "AMAG202E" ? 3 + efectos.reduce((s, e) => s + (/^de agujas adicionales$/.test(normal(e.tipo)) ? (e.valor ?? 0) : 0), 0) : (FIJOS[id] ?? 0);
 
+/** Golpes que da siempre, uno tras otro. Renzokusen (ARAS302E): «dispara cinco rayos eléctricos»; con sellos, el Rayo Único. */
+export const golpesFijos = (id: string, variante?: string): number => (id === "ARAS302E" && variante === "Cinco rayos" ? 5 : 0);
+
 /** «30 de Chakra por Turno por Sol» (Kajosatsu) o «por turno y por serpiente» (Sen'Eijashu): mantenerla cuesta eso por cada una. */
 export const turnoPorUnidad = (costeTexto: string) => /por\s+turno\s+(?:y\s+)?por\s+\p{L}+/iu.test(costeTexto);
 

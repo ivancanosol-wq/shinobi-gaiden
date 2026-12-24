@@ -30,10 +30,15 @@ import {
   usoDeTecnica,
   usoTecnicaSuelta,
   CONGELADO,
+  COSTE_POR_CIENTO,
+  caerBajoControl,
+  costeEnCombate,
+  fijarCentro,
+  motivoLiberarse,
 } from '@shinobi/motor';
 import { conVariante, lanzada, lanzadaSuelta } from './herramientas/sesion.js';
 import { tecnicaSuelta } from './tecnicas-sueltas.js';
-import { tecnicaParaUso } from './uso-tecnica.js';
+import { segunSexo, tecnicaParaUso } from './uso-tecnica.js';
 
 // Técnicas que no encajaban con las normas o con lo nuevo (Ivan, 24-12-2026: «Vale a todo»).
 const rutaDocs = fileURLToPath(new URL('../../../docs/', import.meta.url));
@@ -295,5 +300,303 @@ describe('Sanpō Fūin', () => {
     expect([k.chakra, k.acciones]).toEqual([955, 1]);
     expect(conoceMonosEnFicha({ tecnicas: 'El Hokage le enseñó el pacto de los Monos' })).toBe(true);
     expect(conoceMonosEnFicha({ tecnicas: 'Pacto de los sapos' })).toBe(false);
+  });
+});
+
+describe('Segunda parte (Ivan, 24-12-2026: «Si»): daño y efectos que solo decía el texto', () => {
+  const efecto = (p: Participante, nombre: string) => p.efectos.find((e) => e.nombre === nombre);
+
+  it('las que no hacían su daño', async () => {
+    const casos: [string, string | undefined, number, string[]][] = [
+      ['RYOT102E', undefined, 80, ['Lesión']],
+      ['KIDO303E', 'Akuma Ryoushi Kinya', 82, ['Lesión']],
+      ['CHIN101E', 'Lanza', 20, []],
+      ['CHIN101E', 'Chorros', 20, []],
+      ['INAR202E', undefined, 40, [COSTE_POR_CIENTO]],
+      ['INLO202E', undefined, 40, [COSTE_POR_CIENTO]],
+      ['TAJU303E', 'Chou-No-Yō-Ni-Mae', 80, []],
+      ['ARAS302E', 'Rayo Único', 80, ['Lesión']],
+      ['HIGA202E', undefined, 40, ['Lesión']],
+      ['TENB202E', undefined, 40, ['Lesión']],
+      ['TENR001R', undefined, 20, ['Lesión']],
+    ];
+    for (const [id, variante, daño, efectos] of casos) {
+      const { s, r, lanza, da } = preparar([], 1.5);
+      await lanza(s, id, variante ? { variante } : {});
+      expect(da(s, 'Ren').daño, id).toBe(daño);
+      for (const e of efectos) expect(efecto(r, e), `${id} ${e}`).toBeDefined();
+    }
+  });
+
+  it('el Onigumo suma dos pares de brazos a la flecha', async () => {
+    const { s, lanza, da } = preparar();
+    s.mantenidas.push({ id: 'KIDO101B', nombre: 'Onigumo', porTurno: 10 });
+    await lanza(s, 'KIDO303E', { variante: 'Akuma Ryoushi Kinya' });
+    expect(da(s, 'Ren').daño).toBe(86);
+  });
+
+  it('Renzokusen son cinco rayos, uno tras otro', async () => {
+    const { s, lanza, da } = preparar();
+    await lanza(s, 'ARAS302E', { variante: 'Cinco rayos' });
+    for (let i = 0; i < 5; i++) expect(da(s, 'Ren').daño).toBe(20);
+    expect(() => da(s, 'Ren')).toThrow(/ya se han resuelto los 5 golpes/);
+  });
+
+  it('Juuteki Gokou derriba: pierde 1 segundo del turno siguiente', async () => {
+    const { s, r, lanza, da, turno } = preparar([], 1.5);
+    await lanza(s, 'INOS001R');
+    expect(da(s, 'Ren').daño).toBe(40);
+    turno();
+    expect(r.segundosPerdidos).toBe(1);
+  });
+
+  it('Yochu según el sexo: veneno 2 turnos, o drenar a todos menos a los Kamizuru', async () => {
+    const { s, r, k, c, da, turno } = preparar([], 1.5);
+    const t = await tecnicaParaUso(rutaDocs, 'KAMI102E', true);
+    if ('motivo' in t) throw new Error(t.motivo);
+    const usa = (sexo: 'masculino' | 'femenino') => {
+      const con = segunSexo(t, sexo);
+      if ('motivo' in con) throw new Error(con.motivo);
+      const uso = usoDeTecnica(con, [], 'activar', atributosEnCombate(s));
+      if ('motivo' in uso) throw new Error(uso.motivo);
+      registrarTecnica(s, lanzada(con, uso, atributosEnCombate(s)), { combate: c });
+      anotarDeclaracion(c, s);
+    };
+    usa('masculino');
+    expect(da(s, 'Ren').daño).toBe(40);
+    expect(efecto(r, 'Daño por Turno')).toMatchObject({ valor: 2, turnos: 2 });
+    turno();
+    s.cooldowns = {};
+    usa('femenino');
+    da(s, 'Ren');
+    expect(efecto(r, 'Chakra drenado')).toMatchObject({ valor: 20, porTurno: true });
+    k.recursos = { Enjambres: { valor: 2, max: 2 } };
+    expect(da(s, 'Kiba').resumen).toMatch(/es Kamizuru/);
+  });
+
+  it('Ratto Rendan: el impacto en su área y los golpes aéreos a quien se cruza en el salto', async () => {
+    const { c, s, lanza, da } = preparar([], 5);
+    await lanza(s, 'TAJU203E');
+    fijarCentro(c, s, '0, 18');
+    expect(da(s, 'Ren').daño).toBe(20);
+    const b = preparar([], 5);
+    await b.lanza(b.s, 'TAJU203E');
+    fijarCentro(b.c, b.s, '0, 8');
+    expect(b.da(b.s, 'Ren').daño).toBe(40);
+  });
+
+  it('Nukui y Hitoaka Sakebi quitan Velocidad y Esquiva; Manzen Shotto, Esquiva contra la flecha', async () => {
+    for (const id of ['INTO102E', 'INMO203E']) {
+      const { s, r, lanza } = preparar();
+      await lanza(s, id);
+      caerBajoControl(s, r, s.ultima, 'ilusion');
+      expect(r.cuerpoActual.velocidad, id).toBe(18);
+      expect(efecto(r, 'Reducción de Esquiva')?.valor, id).toBe(2);
+      s.ultima = null;
+    }
+    const { c, s, r, lanza } = preparar();
+    r.esquiva = { nivel: 5, potencial: 6 };
+    await lanza(s, 'YOIC301E');
+    await lanza(s, 'YOIC001R');
+    expect(s.ultima?.zigzag).toBe(2);
+    expect(resolverAtaque(c, 'Sala', 'Ren', 'esquiva')).toHaveProperty('motivo', expect.stringMatching(/2 menos por la Reducción de Esquiva/));
+  });
+
+  it('Akumu No Koe, Sakkaku y Kami No Ame llegan al rival', async () => {
+    const a = preparar();
+    await a.lanza(a.s, 'INMU301E');
+    a.da(a.s, 'Ren');
+    expect(efecto(a.r, 'Reducción de Velocidad')?.valor).toBe(2);
+    expect(efecto(a.r, 'Reducción de Destreza')?.valor).toBe(2);
+    const b = preparar();
+    await b.lanza(b.s, 'INGT201E');
+    caerBajoControl(b.s, b.r, b.s.ultima, 'ilusion');
+    expect(b.r.cuerpoActual.sigilo).toBe(18);
+    expect(motivoLiberarse(b.s, b.r)).toMatch(/no puede salir por sí mismo/);
+    b.turno();
+    b.turno();
+    expect(motivoLiberarse(b.s, b.r)).toBeNull();
+    const d = preparar();
+    await d.lanza(d.s, 'HIGA302E');
+    d.da(d.s, 'Ren');
+    expect(efecto(d.r, 'Daño por Turno')?.valor).toBe(4);
+    d.golpe(d.k, 'Ninjutsu');
+    expect(d.da(d.k, 'Ren').daño).toBe(12);
+  });
+
+  it('Seigen solo atrapa si su Control de Chakra supera la Fuerza', async () => {
+    const { s, r, lanza, da } = preparar();
+    await lanza(s, 'KONJ003R');
+    da(s, 'Ren');
+    expect(efecto(r, 'Reducción de Velocidad')?.valor).toBe(2);
+    const b = preparar();
+    b.r.atributos.FUE = 40;
+    await b.lanza(b.s, 'KONJ003R');
+    expect(b.da(b.s, 'Ren').resumen).toMatch(/se quita las cadenas/);
+    expect(efecto(b.r, 'Reducción de Velocidad')).toBeUndefined();
+  });
+
+  it('Rensa Nenshou quema con las técnicas de cadena, y a quien las lleva', async () => {
+    const { s, r, lanza, da } = preparar([], 1.5);
+    const t0 = await tecnicaParaUso(rutaDocs, 'KUSA102E', true);
+    if ('motivo' in t0) throw new Error(t0.motivo);
+    const t = conVariante(t0, 'Rensa Nenshou');
+    expect(t.datos.coste.porTurno).toBe(15);
+    registrarTecnica(s, { id: 'KUSA102E', nombre: 'Rensa Nenshou', naturaleza: 'Especialidad', nivel: 2, efectos: [{ valor: 2, tipo: 'de Lesión en golpes de cadena' }] }, { porTurno: 15 });
+    expect(efecto(s, 'Lesión')).toBeDefined();
+    await lanza(s, 'KUSA002R');
+    da(s, 'Ren');
+    expect(efecto(r, 'Lesión')?.valor).toBe(2);
+  });
+
+  it('Chishi Doku y Surudoi Ha: lo que viene después', async () => {
+    const { s, r, lanza, da, turno } = preparar([], 1.5);
+    await lanza(s, 'INAR002R');
+    expect(da(s, 'Ren').daño).toBe(40);
+    turno();
+    expect([r.vida, r.chakra]).toEqual([960, 1000]);
+    turno();
+    expect([r.vida, r.chakra]).toEqual([950, 990]);
+    turno();
+    expect([r.vida, r.chakra]).toEqual([950, 990]);
+    const b = preparar([], 1.5);
+    await b.lanza(b.s, 'INLO002R');
+    b.da(b.s, 'Ren');
+    for (let i = 0; i < 4; i++) b.turno();
+    expect(b.r.vida).toBe(1000 - 40 - 6);
+  });
+
+  it('Kuro Mibōjin drena por turno; Hoshoku y Dorobō No Hitto le pasan el Chakra a quien ataca', async () => {
+    const { s, r, lanza, da, turno } = preparar([], 1.5);
+    await lanza(s, 'INAR203E');
+    da(s, 'Ren');
+    turno();
+    expect(r.chakra).toBe(980);
+    for (const [id, variante, n] of [['KUJA103E', undefined, 4], ['SPLO301E', 'Dorobō No Hitto', 2]] as const) {
+      const b = preparar([], 1.5);
+      b.s.chakra = 500;
+      await b.lanza(b.s, id, variante ? { variante } : {});
+      b.da(b.s, 'Ren');
+      expect([b.s.chakra, b.r.chakra], id).toEqual([500 + n, 1000 - n]);
+    }
+  });
+
+  it('Saibou Kyuoin pasa Salud de la víctima al usuario, sin bajar de 1', async () => {
+    const { s, r, lanza, da, turno } = preparar([], 1.5);
+    s.cuerpoActual.salud = 10;
+    await lanza(s, 'TENB302E');
+    da(s, 'Ren');
+    turno();
+    expect([s.cuerpoActual.salud, r.cuerpoActual.salud]).toEqual([14, 16]);
+    r.cuerpoActual.salud = 3;
+    turno();
+    expect([s.cuerpoActual.salud, r.cuerpoActual.salud]).toEqual([16, 1]);
+  });
+
+  it('un 20 % más de Chakra el turno siguiente', () => {
+    const { c, s } = preparar();
+    s.efectos.push({ nombre: COSTE_POR_CIENTO, valor: 20, nivel: null, turnos: 2, tecnica: 'Kumo No Akumu' });
+    expect(costeEnCombate(c, s, { naturaleza: 'Yang' }, 45).coste).toBe(54);
+  });
+});
+
+describe('Armaduras que paran solas y se gastan', () => {
+  const queda = (p: Participante) => p.armaduras?.map((x) => x.valor) ?? [];
+  const golpea = (x: ReturnType<typeof preparar>, valor: number, naturaleza = 'Ninjutsu', mas: Partial<TecnicaLanzada> = {}) => {
+    x.golpe(x.r, naturaleza, { efectos: [{ valor, tipo: 'de Daño' }, { valor: 3, tipo: 'de Sangrado' }], ...mas });
+    return x.da();
+  };
+
+  it('cada una para lo suyo antes que la Vida, y con ella no entran los efectos', async () => {
+    for (const [id, variante, entera] of [
+      ['KONJ002R', undefined, 40], ['KONJ203E', undefined, 80], ['TOKA003R', undefined, 40], ['IBUR001R', undefined, 40], ['AKIM002R', 'Baika', 40], ['SHOK002R', undefined, 20],
+      ['RYOT301E', undefined, 40], ['SPLO003R', undefined, 20], ['SPSA003R', undefined, 20], ['SPMO003R', 'Resistencia', 20], ['RAKA002R', undefined, 40], ['RAKA203E', undefined, 20], ['MAKI103E', undefined, 20],
+    ] as const) {
+      const x = preparar();
+      await x.lanza(x.s, id, variante ? { variante } : {});
+      expect(queda(x.s), id).toEqual([entera]);
+      const g = golpea(x, 15);
+      expect(x.s.vida, id).toBe(1000);
+      expect(g.efectos, id).toEqual([]);
+      expect(queda(x.s), id).toEqual([entera - 15]);
+      golpea(x, entera);
+      expect(x.s.vida, id).toBe(985);
+      expect(queda(x.s), id).toEqual([]);
+      expect(x.s.efectos.some((e) => e.nombre === 'Sangrado'), id).toBe(true);
+    }
+  });
+
+  it('declararla contra el golpe es ponérsela: no cuenta dos veces', async () => {
+    const x = preparar();
+    x.golpe(x.r, 'Ninjutsu', { efectos: [{ valor: 60, tipo: 'de Daño' }] });
+    await x.lanza(x.s, 'KONJ002R');
+    expect(x.da(x.r, 'Sala', 'choque').manta).toMatch(/para 40 de daño y se rompe; pasan 20/);
+    expect(x.s.vida).toBe(980);
+    expect(x.s.mantenidas).toEqual([]);
+  });
+
+  it('el daño a defensas y armaduras las gasta sin quitar más Vida', async () => {
+    const x = preparar();
+    await x.lanza(x.s, 'KONJ002R');
+    golpea(x, 10, 'Ninjutsu', { efectos: [{ valor: 10, tipo: 'de Daño' }, { valor: 25, tipo: 'de Daño contra Barreras y Armaduras' }] });
+    expect([x.s.vida, ...queda(x.s)]).toEqual([1000, 5]);
+    golpea(x, 10, 'Ninjutsu', { efectos: [{ valor: 10, tipo: 'de Daño' }, { valor: 25, tipo: 'de Daño contra Barreras y Armaduras' }] });
+    expect([x.s.vida, ...queda(x.s)]).toEqual([995]);
+  });
+
+  it('Kerumi No Henka: ni golpes ni armas; el doble de Fuuton y la mitad de lo sólido', async () => {
+    const x = preparar([], 1.5);
+    await x.lanza(x.s, 'IBUR001R');
+    golpea(x, 60, 'Taijutsu');
+    expect([x.s.vida, ...queda(x.s)]).toEqual([1000, 40]);
+    golpea(x, 10, 'Fuuton', { elemento: 'Fuuton' });
+    expect(queda(x.s)).toEqual([20]);
+    golpea(x, 10, 'Doton', { elemento: 'Doton' });
+    expect(queda(x.s)).toEqual([15]);
+  });
+
+  it('Kame Koura, solo por la espalda; Hoshi No Tate, solo por delante; Samehada, solo lo físico', async () => {
+    for (const [id, atras, delante] of [['INTO001R', 6, 10], ['SHOK002R', 10, 0]] as const) {
+      for (const [mira, daño] of [[{ x: 0, y: -1 }, atras], [{ x: 0, y: 1 }, delante]] as const) {
+        const x = preparar();
+        await x.lanza(x.s, id);
+        x.s.mira = mira;
+        golpea(x, 10);
+        expect(1000 - x.s.vida, `${id} ${mira.y}`).toBe(daño);
+      }
+    }
+    const x = preparar([], 1.5);
+    await x.lanza(x.s, 'HOSH001R');
+    golpea(x, 10);
+    expect(x.s.vida).toBe(990);
+    golpea(x, 10, 'Taijutsu');
+    expect(x.s.vida).toBe(984);
+  });
+
+  it('Utsugi se rehace cada turno; sin mantenerla, se va', async () => {
+    const x = preparar();
+    await x.lanza(x.s, 'RAKA002R');
+    golpea(x, 30);
+    x.turno();
+    expect(queda(x.s)).toEqual([40]);
+    x.s.mantenidas = [];
+    x.turno();
+    expect(queda(x.s)).toEqual([]);
+  });
+
+  it('Numa No Dansu y Gōruden Ozaru suben la Esquiva; Chiri No Yoroi desgasta a quien la golpea', async () => {
+    const x = preparar([], 1.5);
+    x.s.esquiva = { nivel: 2, potencial: 4 };
+    await x.lanza(x.s, 'INSA301E');
+    expect([x.s.esquiva.potencial, ...queda(x.s)]).toEqual([6, 2]);
+    const o = preparar();
+    await o.lanza(o.s, 'INMO303E', { variante: 'Gōruden Ozaru' });
+    expect(queda(o.s)).toEqual([4]);
+    expect(o.s.cuerpoActual.sigilo).toBe(24);
+    expect(atributosEnCombate(o.s).FUE).toBe(34);
+    const y = preparar([], 1.5);
+    await y.lanza(y.s, 'RYOT301E');
+    golpea(y, 10, 'Taijutsu');
+    expect(y.r.vida).toBe(998);
   });
 });

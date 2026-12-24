@@ -1,4 +1,5 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { Armadura } from "./armaduras.js";
 import type { Blanco, Delatados } from "./despiste.js";
 import type { Suelo } from "./suelos.js";
 import type { Baba } from "./babas.js";
@@ -79,6 +80,8 @@ export interface Dragon {
 }
 
 export interface TecnicaLanzada {
+  /** Manzen Shotto: lo que resta a la Esquiva contra esta flecha (efectos-texto.ts). */
+  zigzag?: number;
   ola?: OlaLanzada;
   /** Qué dragón de Suiryū No Haha ataca y desde dónde (dragones.ts). */
   dragon?: { n: number; desde: { x: number; y: number } };
@@ -406,6 +409,8 @@ export interface Participante {
   satetsu?: { extra: number; usos: { clave: string; n: number; turno: number }[]; /** Turno en que ha comprimido la arena. */ comprimio?: number };
   /** Sabaku No Yoroi: la armadura de arena, lo que le queda y lo que tenía entera. */
   coraza?: { valor: number; entera: number };
+  /** Las armaduras que lleva puestas y lo que les queda (armaduras.ts). */
+  armaduras?: Armadura[];
   /** Kinobori No Waza a nivel 3 o más: la lava solo le deja la Quemadura (lava.ts). */
   pisaLava?: true;
   /** Último turno en que se quemó en la lava: una vez por turno. */

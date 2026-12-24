@@ -1,4 +1,4 @@
-import { DAÑO_DE_MANTENIDA, EFECTO_CON_FORMAS, FORMAS_DEL_TEXTO, EFECTO_NPC, costeNPC, leerCosteTecnica, efectoDeLineaDeDaño, leerDatosTecnica, parentesisDe, type ArbolPasivas, type DatosTecnica, type MejoraTecnica } from '@shinobi/motor';
+import { DAÑO_DE_MANTENIDA, EFECTO_CON_FORMAS, EFECTO_POR_SEXO, FORMAS_DEL_TEXTO, EFECTO_NPC, costeNPC, leerCosteTecnica, efectoDeLineaDeDaño, leerDatosTecnica, parentesisDe, type ArbolPasivas, type DatosTecnica, type MejoraTecnica } from '@shinobi/motor';
 
 import { opcionTecnica } from './creacion.js';
 import { DOC_NPC, normalizar, ramaDeNPC, tecnicasPJ, tecnicasSoloNPC, type Tecnica } from './documentos.js';
@@ -136,7 +136,7 @@ export async function tecnicaParaUso(rutaDocs: string, id: string, npc = false):
   const suyo = op.efecto && FORMAS_DEL_TEXTO[clave] ? `${op.efecto} - ${FORMAS_DEL_TEXTO[clave]}` : op.efecto;
   const leido = suyo || (datos.coste.porTurno === null || DAÑO_DE_MANTENIDA.includes(clave) ? efectoDeLineaDeDaño(tecnica.texto) : '');
   const efecto = clave === NIKUDAN ? dosFormas(leido) : leido;
-  return { tecnica, datos, efecto, elemento, documento, arbolAcademia, rama, mejorasRama, ...(op.efectoSexo ? { efectoSexo: op.efectoSexo } : {}) };
+  return { tecnica, datos, efecto, elemento, documento, arbolAcademia, rama, mejorasRama, ...(op.efectoSexo ? { efectoSexo: EFECTO_POR_SEXO[clave] ?? op.efectoSexo } : {}) };
 }
 
 /** Mejoras pedidas por su posición en la tabla de la rama (0-5). */

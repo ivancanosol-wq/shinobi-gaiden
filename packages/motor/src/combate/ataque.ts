@@ -1,4 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { llevaPuesta, pararConArmadura } from "./armaduras.js";
 import { motivoBlanco } from "./despiste.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -57,6 +58,7 @@ import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { golpeConFuego } from "./aceite-suelo.js";
 import { golpeConLava } from "./lava.js";
+import { MENOS_ESQUIVA, SALUD_ABSORBIDA, efectoDelTexto, menosEsquiva, golpeAereo, motivoDelTexto, robarChakra, turnosDeMasLatente } from "./efectos-texto.js";
 import { esDeHielo, hieloYAgua } from "./suelo-hielo.js";
 import { ajustarRyoiki } from "./yuki.js";
 import { apagarConSuiton, apagarSobreAgua, enFuego, esDeAgua, esDeFuego, vaporAlChocar } from "./vapor.js";
@@ -135,6 +137,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
   // si es instantánea, la Reducción dura hasta el final del turno siguiente.
   const ligada = mantenidaDe ? null : (TURNOS_DE_REDUCCION[origen ?? ""] ?? 2);
   const masLentos = efectos.reduce((s, e) => s + Number(/^\+(\d+) turnos? de ralentizacion$/.exec(normal(e.tipo).trim())?.[1] ?? 0), 0);
+  const latente = turnosDeMasLatente(efectos);
   for (const e of efectos) {
     const t = normal(e.tipo).replace(/^de\s+(nivel de\s+)?/, "");
     // Quemadura (Doku Mizumi): «+1 turno de ralentización» alarga su Reducción de Velocidad.
@@ -150,6 +153,21 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     const aturde = e.valor === null ? /^aturdido (\d+) turnos?$/.exec(t.trim()) : null;
     if (aturde) suma.set(ATURDIDO, { nombre: ATURDIDO, valor: 1, turnos: Number(aturde[1]) + 1 });
     // Congelación, sordera, silencio y espuma (alterados.ts).
+    const delTexto = efectoDelTexto(t, e.valor, efectos, !!mantenidaDe);
+    if (delTexto) {
+      suma.set(delTexto.nombre + (delTexto.porTurno ? " por turno" : ""), delTexto);
+      continue;
+    }
+    const presa = /pierde [−-](\d+) de velocidad un turno$/.exec(t.trim());
+    if (e.valor === null && presa) {
+      suma.set("Reducción de Velocidad", { nombre: "Reducción de Velocidad", valor: Number(presa[1]), turnos: 2 });
+      continue;
+    }
+    // Juuteki Gokou: levantarse cuesta 1 segundo de su movimiento (efectos-texto.ts).
+    if (e.valor === null && t.trim() === "derriba") {
+      suma.set(UNOS_SEGUNDOS, { nombre: UNOS_SEGUNDOS, valor: 1, turnos: null });
+      continue;
+    }
     const alterado = alteradoDe(t, e.valor);
     if (alterado) {
       suma.set(alterado.nombre, alterado);
@@ -171,7 +189,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       suma.set("Daño por Turno", {
         nombre: "Daño por Turno",
         valor: (previo?.valor ?? 0) + e.valor,
-        turnos: previo?.turnos ?? (n ? Number(n[1]) : 3),
+        turnos: previo?.turnos ?? (n ? Number(n[1]) : 3) + latente,
         ...(previo?.veneno || /veneno/.test(t) ? { veneno: true } : {}),
         ...(/desde el turno siguiente$/.test(t) ? { reciente: true } : {}),
       });
@@ -201,11 +219,12 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       };
       const partes = /\so\s/.test(` ${red[1]} `) ? [red[1]!] : red[1]!.split(/,\s*|\s+y\s+/).map((x) => x.trim());
       // Si alguna parte no la conoce el motor (Resistencia, «mitad de Chakra máximo»…), la lleva Claude entera.
-      const conocida = (x: string) => x === "vision" || x === "percepcion" || x === "dano" || !!estadisticasDe(x);
+      const conocida = (x: string) => x === "vision" || x === "percepcion" || x === "dano" || x === "esquiva" || !!estadisticasDe(x);
       if (!partes.every(conocida)) continue;
       for (const parte of partes) {
         if (parte === "vision" || parte === "percepcion") poner("Reducción de Visión");
         else if (parte === "dano") poner("Reducción de Daño");
+        else if (parte === "esquiva") poner(MENOS_ESQUIVA);
         else for (const k of estadisticasDe(parte) ?? []) poner(`Reducción de ${nombreEstadistica(k)}`);
       }
       continue;
@@ -229,8 +248,9 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       continue;
     }
     // Bakuonpa (clanes-npc.ts): lo que pierde de Resistencia, 2 turnos.
-    if (t === "resistencia perdida") {
-      suma.set(SIN_RESISTENCIA, { nombre: SIN_RESISTENCIA, valor: e.valor, turnos: 3 });
+    const sinResistencia = /^resistencia perdida(?: \((\d+) turnos\))?$/.exec(t);
+    if (sinResistencia) {
+      suma.set(SIN_RESISTENCIA, { nombre: SIN_RESISTENCIA, valor: e.valor, turnos: Number(sinResistencia[1] ?? 2) + 1 });
       continue;
     }
     // Con «2 turnos» se suelta solo al acabar esos turnos enteros (Kamu, Iwazaru; seres.ts).
@@ -282,7 +302,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     if (porIntensidad && !nivel) continue; // normas 14: 0 o menos no se aplica
     // Nagai Ude y Kubire: apresan aunque no sumen nada a quien retiene (agarres.ts).
     if (!porIntensidad && valor <= 0 && !(nombre === "Inmovilización" && AGARRES[origen ?? ""])) continue;
-    const ligar = mantenidaDe && ((nombre.startsWith("Reducción") && turnos === null) || nombre === "Inmovilización" || (nombre === "Parálisis" && turnos === null) || nombre === COSTE_EXTRA || porTurno);
+    const ligar = mantenidaDe && ((nombre.startsWith("Reducción") && turnos === null) || nombre === "Inmovilización" || (nombre === "Parálisis" && turnos === null) || nombre === COSTE_EXTRA || nombre === SALUD_ABSORBIDA || porTurno);
     res.push({
       nombre,
       valor,
@@ -537,19 +557,27 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     daño -= para;
   }
   // Henjinshiki: la manta para el golpe; si aguanta, no toca el cuerpo y no hay efectos.
+  const rompe = t && golpe ? dañoSi(t, "defensa") : 0;
   const m = t && daño > 0 ? mantaDe(p) : undefined;
   if (m) {
     const para = Math.min(m.valor, daño);
-    m.valor -= para;
+    // El daño de más «a defensas» la gasta, sin quitar más Vida.
+    m.valor = Math.max(0, m.valor - para - rompe);
     daño -= para;
     if (daño === 0) efectos = [];
     manta = `${m.tecnica} para ${para} de daño${m.valor > 0 ? ` (le quedan ${m.valor} de Resistencia)` : " y se rompe"}${daño ? `; pasan ${daño}` : ": no llega al cuerpo"}`;
   }
   // Sabaku No Yoroi: la armadura de arena, igual (satetsu.ts).
-  const arena = t ? pararConArena(p, daño) : null;
+  const arena = t ? pararConArena(p, daño, rompe) : null;
   if (arena) {
     daño = arena.daño;
     if (daño === 0) efectos = [];
+  }
+  // Las armaduras mantenidas (armaduras.ts): también las gasta el daño «a defensas» o «a armaduras».
+  const puesta = t ? pararConArmadura(p, t, daño, rompe, { espalda, sorpresa: !!p.sorpresa }) : null;
+  if (puesta) {
+    if (puesta.inmune || (daño > 0 && puesta.daño === 0)) efectos = [];
+    daño = puesta.daño;
   }
   // Bendición (Miko Okage): una ofensiva de daño necesita superarla para aplicar sus efectos.
   const bendicion = Math.max(0, ...p.efectos.filter((e) => e.nombre === "Bendición").map((e) => e.valor));
@@ -605,7 +633,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
     ...(dado !== undefined ? { dado } : {}),
     ...(critico ? { critico } : {}),
-    ...(transito || manta || arena || amortiguado || babosa || lobo || yamata || fantasma || arroja || elemento || hadae?.frase ? { manta: [elemento ?? "", transito ? `${t!.nombre} atraviesa a ${p.nombre}, deshecho en arena: no le hace nada` : "", arroja ? `A ${p.nombre} no le hacen nada las armas arrojadizas sin chakra` : "", fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, arena?.frase, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
+    ...(transito || manta || arena || puesta || amortiguado || babosa || lobo || yamata || fantasma || arroja || elemento || hadae?.frase ? { manta: [elemento ?? "", transito ? `${t!.nombre} atraviesa a ${p.nombre}, deshecho en arena: no le hace nada` : "", arroja ? `A ${p.nombre} no le hacen nada las armas arrojadizas sin chakra` : "", fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, arena?.frase, puesta?.frase, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
   };
 }
 
@@ -797,6 +825,18 @@ function resolverConReaccion(
         return "motivo" in r ? r : { ...r, resumen: `La descarga le llega a ${o.nombre} por el agua. ${r.resumen}` };
       });
     } finally {
+      p.tecnica = entera;
+    }
+  }
+  // Ratto Rendan: quien está entre el salto y la caída, fuera del impacto, recibe los golpes aéreos (efectos-texto.ts).
+  const aereo = p && defensa !== "fuera_de_alcance" ? golpeAereo(a, o, p.tecnica) : null;
+  if (p && aereo) {
+    const entera = p.tecnica;
+    p.tecnica = aereo;
+    try {
+      return conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
+    } finally {
+      entera.golpesDados = aereo.golpesDados;
       p.tecnica = entera;
     }
   }
@@ -1214,6 +1254,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const ajeno = golpeEnCuerpoAjeno(atq, obj, t, r, perdida);
   const tenrou = marcarConTenrou(obj, t, r);
   const marcado = marcarConArena(atq, obj, t, r);
+  const roba = robarChakra(c, atq, obj, t, r);
   const nekomata = drenar(atq, obj, r, perdida);
   // Iryo Kage Bushin: el clon que toca se deshace.
   gastarClon(atq, obj, t, defensa, r);
@@ -1234,7 +1275,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const desconcentra = desconcentrarAlGolpear(atq, obj, t, r, perdida);
   const clon = [...relevarCuerpo(c), deshacerClon(c, obj, { a: atq, t }), deshacerClon(c, atq)].filter(Boolean).join(" ");
   const alterado = [...trasAlterar(c, obj), ...(atq === obj ? [] : trasAlterar(c, atq))].join(" ");
-  const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
+  const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1368,7 +1409,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   }
   const gato = atq !== obj && defensa !== "fuera_de_alcance" ? evadeComoGato(c, obj, t) : null;
   if (gato) return { resumen: gato, daño: 0, receptor: null, efectos: [] };
-  const frio = defensa === "fuera_de_alcance" ? null : (motivoKaigan(obj, t) ?? motivoInmune(obj, t) ?? motivoUnaVez(obj, t));
+  const frio = defensa === "fuera_de_alcance" ? null : (motivoKaigan(obj, t) ?? motivoInmune(obj, t) ?? motivoUnaVez(obj, t) ?? motivoDelTexto(atq, obj, t));
   if (frio) return { resumen: frio, daño: 0, receptor: null, efectos: [] };
   const espalda = !!pos.espalda;
   // Patrón 10: daño extra contra quien ya sangra o tiene una Lesión.
@@ -1410,8 +1451,9 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     // Ataque sigiloso que pasó inadvertido (Ivan, 18-12-2026): resta la diferencia de las tiradas
     // de Sigilo al potencial de Esquiva disponible contra ese golpe. Sustituye a la resta por Reducción de Visión.
     const sorpresa = obj.sorpresa?.de === atq.nombre ? obj.sorpresa.valor : 0;
-    if (obj.esquiva.potencial - sorpresa < coste) {
-      return { motivo: `A ${obj.nombre} le quedan ${obj.esquiva.potencial} puntos de potencial de Esquiva${sorpresa ? `, ${sorpresa} menos porque no lo ve venir (Sigilo),` : ""} y hacen falta ${coste}: no puede esquivar.` };
+    const menos = menosEsquiva(obj, t);
+    if (obj.esquiva.potencial - sorpresa - menos < coste) {
+      return { motivo: `A ${obj.nombre} le quedan ${obj.esquiva.potencial} puntos de potencial de Esquiva${sorpresa ? `, ${sorpresa} menos porque no lo ve venir (Sigilo),` : ""}${menos ? `, ${menos} menos por la Reducción de Esquiva,` : ""} y hacen falta ${coste}: no puede esquivar.` };
     }
     obj.esquiva.potencial -= coste;
     return {
@@ -1453,7 +1495,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
 
   // Ponerse la manta (Henjinshiki) como reacción no es un choque: el golpe da en ella (recibir).
   const suyaChoque = obj.reaccion ?? obj.ultima;
-  if (defensa === "choque" && suyaChoque && (mantaDe(obj)?.origen === suyaChoque.id || esGoma(suyaChoque))) defensa = "ninguna";
+  if (defensa === "choque" && suyaChoque && (mantaDe(obj)?.origen === suyaChoque.id || llevaPuesta(obj, suyaChoque) || esGoma(suyaChoque))) defensa = "ninguna";
 
   if (defensa === "choque") {
     const suya = suyaChoque;

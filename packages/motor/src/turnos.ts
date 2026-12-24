@@ -1,3 +1,4 @@
+import { clavaODrena } from "./combate/efectos-texto.js";
 import type { Aspecto } from "./combate/terreno.js";
 import type { Hueco } from "./combate/base.js";
 import { METROS_POR_TURNO, textoCayendo } from "./combate/huecos.js";
@@ -112,7 +113,7 @@ import {
 /** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
 export function esOfensiva(t: TecnicaLanzada): boolean {
   if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI].includes(t.id) || confundeAlGolpear(t)) return false;
-  return dañoDe(t) > 0 || cegadora(t) || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
+  return dañoDe(t) > 0 || cegadora(t) || clavaODrena(t) || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 
 /**

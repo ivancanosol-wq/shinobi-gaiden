@@ -139,6 +139,11 @@ export const costeNPC = (id: string, texto: string): string => COSTE_NPC[id] ?? 
 
 /** Formas que cobran de una manera distinta cada una (por animal o por turno). */
 const COSTE_FORMA_NPC: Record<string, Record<string, string>> = {
+  TENR101E: { kaken: "45 de Chakra y 30 por turno", kadate: "30 de Chakra" },
+  // Gōruden Ozaru mejora el Ozaru «mientras ambas estén activas»: se pagan las dos cada turno.
+  INMO303E: { ozaru: "85 de Chakra y 60 por turno", "gōruden ozaru": "80 de Chakra y 120 por turno" },
+  // De clan, con la misma forma de cobrar: su texto da a Rensa Nenshou otro coste.
+  KUSA102E: { "rensa nenshou": "15 de Chakra por Turno por Cadena" },
   EMAK101B: { hiru: "20 de Chakra por animal", nezumi: "15 de Chakra por animal", sakana: "10 de Chakra por turno" },
 };
 export const costeFormaNPC = (id: string, variante: string): string | null => COSTE_FORMA_NPC[id]?.[variante.trim().toLowerCase()] ?? null;

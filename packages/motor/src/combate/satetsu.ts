@@ -243,11 +243,11 @@ function reparar(c: Combate, p: Participante, t: TecnicaLanzada): string[] {
 }
 
 /** La armadura para el daño antes que la Vida; si lo para todo, no entran los efectos. */
-export function pararConArena(p: Participante, daño: number): { daño: number; frase: string } | null {
+export function pararConArena(p: Participante, daño: number, rompe = 0): { daño: number; frase: string } | null {
   const k = p.coraza;
   if (!k || daño <= 0 || !mantiene(p, YOROI)) return null;
   const para = Math.min(k.valor, daño);
-  k.valor -= para;
+  k.valor -= para + rompe;
   if (k.valor <= 0) delete p.coraza;
   return { daño: daño - para, frase: `La armadura de arena para ${para} de daño${p.coraza ? ` (le quedan ${k.valor} de Resistencia)` : " y se quiebra"}${daño > para ? `; pasan ${daño - para}` : ""}` };
 }

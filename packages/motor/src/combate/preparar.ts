@@ -387,7 +387,8 @@ export const esDaño = (tipo: string) => {
  */
 export const DAÑO_SI = {
   choque: /^de dano (\(si choca\)|al chocar|en choques?|extra por choque)$/,
-  defensa: /^(de dano (a escudos|a defensas( \(.*\))?|contra defensas|contra barreras y armaduras)|contra defensas y armaduras)$/,
+  // «+[X] contra defensas» (Jūkenpō Ichigekishin), «de Daño contra Escudos» (Mitsubachi) y «de Resistencia contra defensas y armaduras» (Iya Naoto).
+  defensa: /^(de dano (a escudos|a defensas( \(.*\))?|contra (escudos|defensas)|contra barreras y armaduras)|(de resistencia )?contra defensas( y armaduras)?)$/,
   heridos: /^de dano contra heridos$/,
 };
 export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valorDe(t.efectos, DAÑO_SI[caso]);
@@ -403,7 +404,7 @@ export const dañoSi = (t: TecnicaLanzada, caso: keyof typeof DAÑO_SI) => valor
  * - «campo»: a todos los que luchan, los turnos que diga la técnica (Shakufu).
  * Solo suma a técnicas que hacen daño; con «resiste», también (o solo) Resistencia a las que defienden.
  */
-export type ClaseBono = "golpe blanco" | "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "hyōton" | "genjutsu" | "todos" | "ofensivas" | "clan" | "bastón" | "taijutsu o defensa" | "veneno" | "con chakra";
+export type ClaseBono = "cadena" | "golpe blanco" | "taijutsu" | "bukijutsu" | "cuerpo a cuerpo" | "katon" | "doton" | "fuuton" | "hyōton" | "genjutsu" | "todos" | "ofensivas" | "clan" | "bastón" | "taijutsu o defensa" | "veneno" | "con chakra";
 export type ParaBono = "propio" | "aliados" | "quien" | "campo";
 export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; turnos?: number; resiste?: "tambien" | "solo" }[] = [
   { re: /^de dano (a taijutsu( y golpes blancos)?|a golpes? (blancos|basicos?)( y taijutsus)?)$/, a: "taijutsu", para: "propio" },
@@ -412,6 +413,8 @@ export const BONOS: { re: RegExp; a: ClaseBono; para: ParaBono; usos?: number; t
   // Ressōshiki (YANG202E; Ivan, 16-12-2026): Sangrado o Lesión en sus golpes cuerpo a cuerpo.
   { re: /^de (sangrado|lesion) en ataques cuerpo a cuerpo$/, a: "cuerpo a cuerpo", para: "propio" },
   // Nagai Kugi (IZUN001R): las garras hacen sangrar en los golpes blancos, no en los demás Taijutsus.
+  // Rensa Nenshou: «todos los golpes y técnicas de cadena queman al objetivo».
+  { re: /^de lesion en golpes de cadena$/, a: "cadena", para: "propio" },
   { re: /^de sangrado en golpes blancos$/, a: "golpe blanco", para: "propio" },
   { re: /^de dano cuerpo a cuerpo$/, a: "cuerpo a cuerpo", para: "quien" },
   { re: /^de dano katon$/, a: "katon", para: "propio" },
@@ -461,6 +464,8 @@ export function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string, p?: Part
   const n = normal(t.naturaleza);
   const el = elementoLanzada(t);
   switch (a) {
+    case "cadena":
+      return arbolDeId(t.id) === "KUSA";
     case "golpe blanco":
       return /taijutsu/.test(n) && esGolpeBlanco(t);
     case "taijutsu":

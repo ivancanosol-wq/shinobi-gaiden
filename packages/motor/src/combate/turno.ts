@@ -1,4 +1,6 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { armadurasAlFinal, textoArmaduras } from "./armaduras.js";
+import { saludAlFinal } from "./efectos-texto.js";
 import { DORMIDO, desvelar, elementosDondeEsta, trasAlterar } from "./alterados.js";
 import { DECAIMIENTO, PANICO, PETRIFICADO, cuerpoAjenoAlFinal } from "./cuerpo-ajeno.js";
 import { CONCIENCIA, alVolverEnSi, cargasDeConciencia } from "./confusion.js";
@@ -239,7 +241,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...ahogarAlFinal(c));
   avisos.push(...satetsuAlFinal(c));
   // Kai Denpa y la piedra de Nitari y Aikou Ishi (cuerpo-ajeno.ts).
-  avisos.push(...cuerpoAjenoAlFinal(c));
+  avisos.push(...cuerpoAjenoAlFinal(c), ...saludAlFinal(c), ...armadurasAlFinal(c));
   for (const p of c.participantes) {
     cargasDeConciencia(p);
     const seHunde = hundirseEnBarro(c, p);
@@ -321,6 +323,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       const arena = p.esPJ || verRivales ? unidadesLibres(c, p) : null;
       if (arena) partes.push(`Satetsu ${arena.libres}/${arena.total} Unidades libres`);
       if (p.coraza) partes.push(`armadura de arena ${p.coraza.valor}`);
+      partes.push(...textoArmaduras(p));
       if (p.recursos && (p.esPJ || verRivales))
         for (const [n, r] of Object.entries(p.recursos)) partes.push(n === "Furor" ? `Furor ${r!.valor}` : `${n} ${r!.valor}/${r!.max}`);
       const cd = Object.keys(p.cooldowns);

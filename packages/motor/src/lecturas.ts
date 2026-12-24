@@ -28,6 +28,14 @@ const LECTURAS: Record<string, [RegExp, string] | [RegExp, string][]> = {
     [/^de dano extra por choque$/, "de Daño al estrellarse"],
   ],
   // Kara Hasamu: el choque es contra un obstáculo o una persona, no contra otro jutsu.
+  // Lo que dan estas armaduras a quien las lleva, no al rival (armaduras.ts).
+  RYOT301E: [/^de dano$/, "de Daño al contraatacar"],
+  HOSH001R: [/^de dano$/, "de Daño a golpes blancos y taijutsus"],
+  KONJ203E: [[/^de dano$/, "de Daño a golpes blancos y taijutsus"], [/^de reduccion de velocidad$/, "de Velocidad de menos"]],
+  RAKA203E: [/^de dano$/, "de Daño a golpes blancos y taijutsus"],
+  // Surudoi Ha y Chishi Doku: sus mejoras (efectos-texto.ts).
+  INLO002R: [[/^por turno al dano latente$/, "de Daño por Turno 3 turnos"], [/^de velocidad un turno$/, "de Reducción de Velocidad"]],
+  INAR002R: [/^metros de alcance$/, "de Rango"],
   TOKA002R: [/^de dano al chocar$/, "de Daño al estrellarse"],
   INMU002R: [/^de chakra( drenado)? por turno$/, "de Chakra que quita el virus"], // Gaidoku Kanshou (virus.ts)
   INTO002R: [/^de dano$/, "de Daño a golpes blancos y taijutsus"], // Tsume
@@ -75,6 +83,44 @@ export const FORMAS_DEL_TEXTO: Record<string, string> = {
  * los números son los de su línea de Efecto.
  */
 export const EFECTO_CON_FORMAS: Record<string, string> = {
+  // Lo que no se leía (Ivan, 24-12-2026: «Si» a los doce grupos del repaso). Los números son los de su texto.
+  RYOT102E: "[CCKx2] de Daño y Lesión grave",
+  // El nido, en gases.ts; la flecha, con lo que suma cada par de brazos (`brazos`).
+  KIDO303E: "[MCCKx10] de Radio - [MDESx3] de Telaraña por turno (Okufukai Nesuto) - [CCKx2] de Daño y Lesión grave - [MCCKx1] de más por Par de Brazos (Akuma Ryoushi Kinya)",
+  CHIN101E: "[CCK/2] de Daño (Lanza) - [CCK/2] de Daño (Chorros) - [CCK/2] de Resistencia (Escudo)",
+  INAR202E: "[CCKx1] de Daño - 20 de porcentaje de Chakra de más",
+  INOS001R: "[CCKx1] de Daño - Derriba",
+  TAJU303E: "[CCKx2] de Daño (Chou-No-Yō-Ni-Mae) - [CCKx2] de Daño - Lesión grave - [MDESx1] de Reducción de Visión (Densetsu Rendan)",
+  TAJU203E: "[CCKx1] de Daño - [MCCKx5] de Radio - [CCK/2] de golpes durante el salto",
+  ARAS302E: "[CCK/2] de Daño (Cinco rayos) - [CCKx2] de Daño y Lesión (Rayo Único)",
+  // Quemadura: Lesión por Quemadura (normas 14), con sus turnos si los dice.
+  TENR001R: "[CCK/2] de Daño - [MCCKx1] de Lesión por Quemadura",
+  TENR101E: "[CCK/2] de Daño - [MCCKx1] de Lesión por Quemadura (Kaken) - [CCK/2] de Resistencia - [MCCKx1] de Lesión al atacante cuerpo a cuerpo (Kadate)",
+  HIGA202E: "[CCKx1] de Daño - [MCCKx1] de Lesión por Quemadura (2 turnos)",
+  TENB202E: "[CCKx1] de Daño - [MCCKx1] de Lesión por Quemadura (3 turnos)",
+  KUSA102E: "[CCKx1] de Resistencia de las Cadenas (Katamaru) - [MCCKx1] de Lesión en golpes de cadena (Rensa Nenshou)",
+  // Armaduras y mejoras de Esquiva (armaduras.ts, efectos-texto.ts).
+  HOSH001R: "[MFUEx2] de Daño - [MFUEx2] de Resistencia",
+  INSA301E: "[MDESx1] de Esquiva - [MDESx1] de Resistencia",
+  INMO301E: "[MDESx2] de Esquiva - [MDESx2] de Sigilo",
+  INMO303E: "[MCCKx2] de Fuerza y Resistencia (Ozaru) - [MCCKx2] de Fuerza y Resistencia - [MDESx2] de Esquiva - [MDESx2] de Sigilo (Gōruden Ozaru)",
+  SPMO003R: "[MCCKx1] de Daño a golpes blancos y taijutsus (Daño) - [CCK/2] de Resistencia (Resistencia)",
+  // Penalizaciones al rival.
+  INTO102E: "[MDESx1] de Reducción de Velocidad - [MDESx1] de Reducción de Esquiva",
+  INMO203E: "[MDESx1] de Reducción de Velocidad - [MDESx1] de Reducción de Esquiva - [MDESx1] de Reducción de Sigilo",
+  INMU301E: "[MDESx1] de Reducción de Velocidad y Destreza",
+  INGT201E: "[MDESx1] de Reducción de Sigilo - 2 de turnos sin poder salir",
+  INSA102E: "[MDESx1] de freno en la ciénaga",
+  KONJ003R: "[MDESx1] de Reducción de Velocidad",
+  HIGA302E: "[MCCKx2] de Daño por Turno - [MCCKx1] de Resistencia perdida (3 turnos)",
+  // Lo que viene después.
+  INAR002R: "[CCKx1] de Daño - [CCK/4] de Vida al turno siguiente - [CCK/4] de Chakra al turno siguiente",
+  INLO202E: "[CCKx1] de Daño - 20 de porcentaje de Chakra de más",
+  INLO002R: "[CCKx1] de Daño - [MCCKx1] de Daño por Turno 3 turnos",
+  INAR203E: "[CCK/2] de Chakra Drenado por Turno - [MCCKx2] de Resistencia de la tela",
+  KUJA103E: "[MCCKx2] de Chakra que absorbe",
+  TENB302E: "[CCK/2] de Resistencia de la aguja - [MCCKx2] de Salud que absorbe por turno",
+  SPLO301E: "[CCK/2] de Daño - [MCCKx1] de Chakra que roba (Dorobō No Hitto) - [MCCKx2] de Daño a golpes blancos - [MDESx1] de Velocidad (Rōgafūfūken)",
   // Estados que solo dice el texto (combate/alterados.ts; Ivan, 24-12-2026). Cegar es 10 de Reducción de Visión.
   ICHI303E: "[CCKx2] de Daño - 2 de Turnos de congelación (Shimei No Banpan) - [CCKx2] de Daño - 1 de Turnos de congelación (Shimei No Banpan: apodo) - [CCKx1] de Daño + [CCK/2] por cada punto de [MINT] de Ventaja, hasta [CCKx2] (Shi)",
   PAKU302E: "[MCCKx1] de Radio - 10 de Reducción de Visión (2 turnos)",
@@ -87,6 +133,17 @@ export const EFECTO_CON_FORMAS: Record<string, string> = {
   JIKI003R: "[CCK/2] de Daño (Arma de arena) - [CCK/2] de Daño - [MCCKx1] de Proyectiles (Proyectiles de arena) - [MCCKx5] de Rango",
   JIKI301E: "[MCCKx2] de Resistencia de la Prisión - 0 de Inmovilización (Sabaku Kyū) - [MCCKx1] de Lesión (Sabaku Sōsō)",
   JIKI302E: "[CCKx1] de Daño - 0 de Inmovilización (Ryūsa Bakuryū) - [MCCKx2] de Lesión (Sabaku Taisō)",
+};
+
+/**
+ * Yochu No Jutsu (KAMI102E): el veneno del aguijón «dura 2 turnos» y no dice cuánto; el
+ * [MCCKx1] por turno de los demás venenos (decisión de Claude).
+ */
+export const EFECTO_POR_SEXO: Record<string, Record<string, string>> = {
+  KAMI102E: {
+    masculino: "[CCKx1] de Daño - [MCCKx1] de Daño por Turno (veneno) 2 turnos - 2 de Rango",
+    femenino: "[CCK/2] de Chakra Drenado por Turno - [MCCKx5] de Radio",
+  },
 };
 
 /** Mantenidas cuya línea «Daño:» también se lee: el motor sabe qué hacer con ella cada turno. */

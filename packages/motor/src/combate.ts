@@ -86,3 +86,4 @@ export { YOGYUU, murcielagosDelTurno } from "./combate/murcielagos.js";
 export { SHURYO, presaDeGatos } from "./combate/cascabeles.js";
 export { atraviesaAlFantasma } from "./combate/oso-fantasma.js";
 export { aOscuras, esHoguera, iluminado, LUZ_FUEGO, lucesDe, type Luz } from "./combate/luz.js";
+export { COSTE_POR_CIENTO, MENOS_ESQUIVA, SALUD_ABSORBIDA } from "./combate/efectos-texto.js";

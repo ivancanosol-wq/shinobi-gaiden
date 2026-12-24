@@ -1,4 +1,6 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { esArmadura, ponerArmadura } from "./armaduras.js";
+import { masEsquiva, prepararZigzag, sumarEsquiva, quemarseConCadenas, sumarBrazos } from "./efectos-texto.js";
 import { motivoSinVoz } from "./alterados.js";
 import { SHUNPO, ajustarRyoiki, prepararShunpo } from "./yuki.js";
 import { dejarDeSerGigante, esPalma, hacerseGigante } from "./gigante.js";
@@ -305,6 +307,9 @@ export function registrarTecnica(
     ...reforzarRocoso(p, t),
     ...usarForja(p, t),
     ...zarpazos(p, t),
+    ...sumarBrazos(p, t),
+    ...quemarseConCadenas(p, t),
+    ...prepararZigzag(p, t),
     ...sumarBonos(p, t, opciones.combate),
     ...aplicarMaterial(p, t, opciones.combate),
     ...evadirComoPapel(p, t),
@@ -314,6 +319,8 @@ export function registrarTecnica(
     ...darMejoras(p, t, !!opciones.porTurno, opciones.combate, aliados),
     ...prepararContraataques(p, t, !!opciones.porTurno),
     ...ponerManta(p, t),
+    ...ponerArmadura(p, t, !!opciones.porTurno),
+    ...sumarEsquiva(p, t, !!opciones.porTurno),
     ...hinoiri(opciones.combate, p),
     ...(t.id === CENIZA && (p.pos || t.variante) ? crearCeniza(opciones.combate, p, t) : nubeDeTecnica(opciones.combate, p, t, !!opciones.porTurno)),
     ...levantarPolvo(opciones.combate, p, t),
@@ -366,7 +373,7 @@ export function registrarTecnica(
   }
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
   const alDaño = valorDe(t.efectos, /^de (resistencia al dano (recibido|externo)|fuerza y resistencia)$/);
-  if (alDaño > 0 && !t.enMapa) {
+  if (alDaño > 0 && !t.enMapa && !esArmadura(t.id)) {
     p.escudo = (p.escudo ?? 0) + alDaño;
     notas.push(`${alDaño} de Resistencia al daño: para el daño antes que la Vida`);
   }
@@ -442,7 +449,7 @@ export function registrarTecnica(
   }
   if (t.id === ID_ESQUIVA) {
     // DEFE001R: nivel 1 de base, +1 por cada mejora «+1 Nivel» aplicada.
-    p.esquiva = { nivel: Math.max(1, t.nivel), potencial: potencialEsquiva(atributosEnCombate(p)) };
+    p.esquiva = { nivel: Math.max(1, t.nivel), potencial: potencialEsquiva(atributosEnCombate(p)) + masEsquiva(p) };
     if (p.tamano === "diminuto") delete p.cooldowns[t.id]; // normas 14: sin cooldown de Esquiva
   } else if (t.id === ID_BLOQUEO) {
     p.bloqueo = { resistencia: resistenciaDe(t) || enTempestad(opciones.combate, resistenciaBloqueo(atributosEnCombate(p))) };
