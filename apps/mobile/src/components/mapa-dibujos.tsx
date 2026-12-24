@@ -1035,8 +1035,14 @@ export const Noche = memo(function Noche({ luces, alcance, x, y, lado, alto }: N
 
 // ---- Los estados de cada uno ----
 
-/** El dibujo de una chapa de estado, en un cuadro de 20 × 20. */
-export function dibujoDeEstado(estado: EstadoVisible): { d: string; linea?: boolean } {
+/** Una llama con su lengua a un lado y el corazón, en un cuadro de 20 × 20: pequeña, la de `llama` parece una gota (Ivan, 24-12-2026). */
+export const LLAMA = {
+  fuera: 'M10.8 1C11.2 5 16 7 16 12.2C16 16.2 13.4 19 10 19C6.6 19 4 16.4 4 12.8C4 10 5.6 8.4 6.2 6C7.4 7 8.2 8.2 8.3 9.4C9.9 7.4 11 4.6 10.8 1z',
+  dentro: 'M10.4 9.8C10.8 12 13 12.8 13 15.2C13 17 11.7 18.2 10.1 18.2C8.4 18.2 7.1 17 7.1 15.2C7.1 13.6 8 13 8.4 11.8C9 12.2 9.4 12.6 9.5 13.2C10 12.2 10.5 11.2 10.4 9.8z',
+};
+
+/** El dibujo de una chapa de estado, en un cuadro de 20 × 20. `dentro`: lo que va encima, en otro color. */
+export function dibujoDeEstado(estado: EstadoVisible): { d: string; linea?: boolean; dentro?: { d: string; color: string } } {
   const gota = (x: number, y: number, s: number) => `M${n(x)} ${n(y - s)}C${n(x + s * 0.3)} ${n(y - s * 0.3)} ${n(x + s * 0.75)} ${n(y)} ${n(x + s * 0.75)} ${n(y + s * 0.4)}A${n(s * 0.75)} ${n(s * 0.75)} 0 0 1 ${n(x - s * 0.75)} ${n(y + s * 0.4)}C${n(x - s * 0.75)} ${n(y)} ${n(x - s * 0.3)} ${n(y - s * 0.3)} ${n(x)} ${n(y - s)}z`;
   switch (estado) {
     case 'veneno':
@@ -1044,7 +1050,7 @@ export function dibujoDeEstado(estado: EstadoVisible): { d: string; linea?: bool
     case 'sangrado':
       return { d: gota(10, 10, 6) };
     case 'quemadura':
-      return { d: llama(10, 10, 6) };
+      return { d: LLAMA.fuera, dentro: { d: LLAMA.dentro, color: FUEGO.fuera } };
     case 'lesion':
       return { d: caja(8.2, 4.4, 3.6, 11.2) + caja(4.4, 8.2, 11.2, 3.6) };
     case 'paralisis':
