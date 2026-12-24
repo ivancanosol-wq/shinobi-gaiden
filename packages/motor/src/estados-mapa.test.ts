@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { buscarParticipante, descubrirHilo, empezarCombate, prepararEscenario, type TecnicaLanzada } from "./combate.js";
+import { buscarParticipante, descubrirHilo, empezarCombate, estaInconsciente, finDeTurno, motivoInmovilizado, prepararEscenario, type TecnicaLanzada } from "./combate.js";
+import { aplicarEfecto } from "./combate/ataque.js";
 import { panelCombate } from "./turnos.js";
 
 // Ivan, 23-12-2026: «veneno en los estados»: cada uno lleva los suyos en su ficha del mapa.
@@ -116,5 +117,26 @@ describe("Las armas y sus hilos en el mapa", () => {
     const trampa = { dueño: "Kaito", x: 1, y: 1, radio: 1, activacion: "pisar" as const, sigilo: 10, desde: 1 };
     c.trampas = [{ ...trampa, id: 1, nombre: "La del camino", carga: "kit", lleva: "Kunai" }, { ...trampa, id: 2, nombre: "Púas", carga: "tetsubishi" }];
     expect(panelCombate(c).mapa!.trampas.map((t) => t.objeto)).toEqual(["Kunai", "Tetsubishi"]);
+  });
+});
+
+describe("Parálisis con la Velocidad a 0 (normas 6.2 y 14)", () => {
+  it("deja inmóvil, no inconsciente, y al acabarse devuelve la Velocidad", () => {
+    const c = empezarCombate({ nombre: "Kaito", atributos, cuerpo }, [{ nombre: "Ren", atributos, cuerpo }]);
+    const ren = buscarParticipante(c, "Ren")!;
+    aplicarEfecto(ren, { nombre: "Parálisis", valor: 25, nivel: null, turnos: 1 });
+    expect(ren.cuerpoActual.velocidad).toBe(0);
+    expect(estaInconsciente(ren)).toBe(false);
+    expect(motivoInmovilizado(ren)).toMatch(/paralizado del todo/);
+    finDeTurno(c);
+    expect(ren.cuerpoActual.velocidad).toBe(20);
+    expect(motivoInmovilizado(ren)).toBeNull();
+  });
+
+  it("otra cosa que deje la Velocidad a 0 sí deja inconsciente", () => {
+    const c = empezarCombate({ nombre: "Kaito", atributos, cuerpo }, [{ nombre: "Ren", atributos, cuerpo }]);
+    const ren = buscarParticipante(c, "Ren")!;
+    aplicarEfecto(ren, { nombre: "Reducción de Velocidad", valor: 25, nivel: null, turnos: 2 });
+    expect(estaInconsciente(ren)).toBe(true);
   });
 });

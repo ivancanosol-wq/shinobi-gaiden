@@ -187,6 +187,8 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 
 Todos los documentos de técnicas están resumidos al mismo estilo.
 
+**Decisión del 24 de diciembre (normas del jugador, de Ivan):** la sección 14 se ha vuelto a escribir, efecto por efecto y con los iconos del mapa, y hay una sección nueva, «El mapa del combate», que lleva dentro la 13.11.
+
 **Decisión del 23 de diciembre (Takeo Nara, de Ivan):** Genin de Konoha con ficha e historia en `personajes-del-mundo.md` 7; sale cuando el narrador quiera.
 
 **Decisión del 14 de diciembre (motor, resistencias):** al Veneno y al Sangrado restan al efecto; al daño recibido y contra ninjutsu elemental paran ese daño antes que la Vida (normas 14).

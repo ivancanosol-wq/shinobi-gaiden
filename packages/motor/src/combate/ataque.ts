@@ -11,7 +11,7 @@ import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Partic
   type Pendiente, type TecnicaLanzada } from "./base.js";
 import { quitarTorpeza, reflejar } from "./comparativas.js";
 import { cambiaLaLuz, darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
-import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
+import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, paralizadoDelTodo, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
@@ -397,7 +397,7 @@ export function estaInconsciente(p: Participante): boolean {
   const c = p.cuerpoActual;
   // Las invocaciones no tienen Chakra propio (usan el del invocador).
   if (p.efectos.some((e) => e.nombre === "Asfixia" || e.nombre === "Inconsciencia") || desmayadoPorToxina(p)) return true;
-  return p.vida <= 0 || (p.chakra <= 0 && (!p.invocador || reservaPropia(p))) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
+  return p.vida <= 0 || (p.chakra <= 0 && (!p.invocador || reservaPropia(p))) || c.salud <= 0 || (c.velocidad <= 0 && !paralizadoDelTodo(p)) || c.tenketsu <= 0 || c.sigilo <= 0;
 }
 
 /** Resta Vida. Con la Bendición de Miko Okage no baja de 1 (Ivan, 17-12-2026), salvo que ya estuviera a 0. */

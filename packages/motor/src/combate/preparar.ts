@@ -281,6 +281,7 @@ export function motivoInmovilizado(p: Participante, naturaleza?: string): string
   if (sapo) return `${p.nombre} está inmovilizado bajo el sapo de ${sapo.tecnica ?? "Yatai Kuzushi"}: no puede moverse ni actuar hasta que se vaya o lo derroten (objetivo «sapo de ${sapo.lanzador ?? p.nombre}»).`;
   const veneno = p.efectos.find((e) => e.nombre === PARALIZADO);
   if (veneno) return `${p.nombre} está paralizado por el veneno de ${veneno.tecnica}: este turno no puede moverse ni actuar, salvo que lo curen.`;
+  if (paralizadoDelTodo(p)) return `${p.nombre} está paralizado del todo (Velocidad 0): no puede moverse ni actuar hasta que se le pase.`;
   const presa = presaDe(p);
   if (presa) return `${p.nombre} está apresado por ${presa.tecnica ?? "un agarre"}: no puede moverse ni actuar. ${comoSeSuelta(presa)}`;
   const ajeno = motivoCuerpoAjeno(p, naturaleza);
@@ -288,6 +289,9 @@ export function motivoInmovilizado(p: Participante, naturaleza?: string): string
   const x = inmovilizacion(p);
   return x ? `${p.nombre} está inmovilizado (Inmovilización ${x}): no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (normas 13.8 y 14).` : null;
 }
+
+/** Normas 6.2 y 14: si la Parálisis deja la Velocidad a 0, no cae inconsciente: queda inmóvil, sin usar ni las manos. */
+export const paralizadoDelTodo = (p: Participante): boolean => p.cuerpoActual.velocidad <= 0 && p.efectos.some((e) => e.nombre === "Parálisis" && e.valor > 0);
 
 /** Normas 7: con PV por debajo del 20 %, Instinto de Supervivencia o Voluntad Vacilante. */
 export function rasgoActivo(p: Participante): string | null {

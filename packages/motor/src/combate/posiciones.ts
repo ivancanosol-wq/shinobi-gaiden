@@ -51,7 +51,7 @@ import { metrosDelante, radioDeArea } from "./ataque.js";
 import { APLASTADO, PARALIZADO, embisteA } from "./sapos-serpientes.js";
 import { alcanceDe } from "../alcances.js";
 import { SIN_MOVERSE } from "./pactos.js";
-import { motivoInmovilizado, abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
+import { motivoInmovilizado, paralizadoDelTodo, abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { ajustarEscena, nieblaDelLugar } from "./medidores.js";
 import { aOscuras, esHoguera, sobraEnEscenario, sombrasPorFuego } from "./luz.js";
 import { movimientosLibres } from "./plan.js";
@@ -724,7 +724,7 @@ export function motivoNoSeMueve(p: Participante): string | null {
   if (piedra) return piedra;
   const sin = p.efectos.find((e) => e.nombre === SIN_MOVERSE);
   if (sin) return `${p.nombre} no puede moverse todavía (${sin.tecnica}), aunque sí atacar.`;
-  if (p.efectos.some((e) => e.nombre === APLASTADO || e.nombre === PARALIZADO)) return motivoInmovilizado(p);
+  if (paralizadoDelTodo(p) || p.efectos.some((e) => e.nombre === APLASTADO || e.nombre === PARALIZADO)) return motivoInmovilizado(p);
   if (p.efectos.some((e) => e.nombre === "Encerrado")) return `${p.nombre} está encerrado en la carne: no se puede mover hasta romperla.`;
   if (p.cayendo && !p.cayendo.puede && !enVuelo(p)) return `${p.nombre} está cayendo: no se puede mover${p.cayendo.pared ? " hasta el turno siguiente, en el que puede agarrarse" : ""}. Con su acción puede usar una técnica que lo libre.`;
   if (p.agarradoPor) return `${p.nombre} está agarrado por ${p.agarradoPor} (Agarre del entablado): no se puede alejar.`;
