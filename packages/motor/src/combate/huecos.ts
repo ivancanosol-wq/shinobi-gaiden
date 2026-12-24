@@ -251,6 +251,8 @@ export function subidaDe(p: Participante, t: TecnicaLanzada): { alto: number; le
   switch (base(t.id)) {
     case "IWASUI": // Kanketsusen; Mujin Meisai no lanza géiseres
       return t.variante ? null : { alto: t.nivel >= 4 ? 10 : 5 };
+    case "ORIG001R": // Bachi: «5 metros hacia arriba»
+      return { alto: 5 };
     case "TAJU201E": // Kurēn Rendan
       return { alto: 5 };
     case "YOTS101E": // Shōjun Fukku: con el Raiton Chakura Mōdo lo remata en el aire

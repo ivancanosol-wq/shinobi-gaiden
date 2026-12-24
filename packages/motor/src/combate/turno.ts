@@ -37,7 +37,7 @@ import { chakraRegenerado } from "./comparativas.js";
 import { quienGasta, retirarInvocaciones } from "./invocaciones.js";
 import { ajustarEscena, aurasAlFinal, finDePildora, recursosAlFinal } from "./medidores.js";
 import { abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, rasgoActivo } from "./preparar.js";
-import { chakraDisponible, finDeTurnoSenjutsu, pagarChakra, textoSenjutsu } from "./senjutsu.js";
+import { chakraDisponible, finDeTurnoSenjutsu, meditarAlFinal, pagarChakra, textoSenjutsu } from "./senjutsu.js";
 import { desactivarMantenida, nubesAlFinal } from "./tecnicas.js";
 import { calorEnHielo, hieloAlFinal } from "./suelo-hielo.js";
 import { ajustarRyoiki } from "./yuki.js";
@@ -232,6 +232,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       }
     }
   }
+  meditarAlFinal(c);
   // Gamaguchi Shibari: daño, Velocidad y encierro a quien sigue en la carne (suelos.ts).
   avisos.push(...suelosAlFinal(c));
   // Suirō: el atrapado se ahoga.
@@ -297,7 +298,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
     .map((p) => {
       const partes = [`${p.nombre}${p.esPJ ? " (PJ)" : ""}: ${p.vida}/${p.vidaMax} PV`];
       if (p.invocacion?.ser) partes.push(`ser de ${p.invocador}${p.invocacion.ordenes ? `, órdenes: ${p.invocacion.ordenes.join(", ")}` : ""}${p.invocacion.turnos ? `, le quedan ${p.invocacion.turnos} turnos` : ""}`);
-      else if (p.invocacion?.clon) partes.push(`clon de ${p.invocador} (${p.invocacion.familia})`, `${p.chakra}/${p.chakraMax} de Chakra`, `${accionesLibres(p)} de 1 acción`);
+      else if (p.invocacion?.clon) partes.push(`clon de ${p.invocador} (${p.invocacion.familia})`, ...(p.invocacion.clon.medita ? [`medita, ${p.invocacion.clon.medita.puntos} de chakra natural reunidos`] : []), `${p.chakra}/${p.chakraMax} de Chakra`, `${accionesLibres(p)} de 1 acción`);
       else if (p.invocador) partes.push(`invocación de ${p.invocador}${p.escudo ? `, Resistencia ${p.escudo}` : ""}`);
       else if (p.esPJ || verRivales) partes.push(`${p.chakra}/${p.chakraMax} de Chakra`);
       if (p.esquiva) partes.push(`Esquiva nivel ${p.esquiva.nivel} (${p.esquiva.potencial} de potencial)`);

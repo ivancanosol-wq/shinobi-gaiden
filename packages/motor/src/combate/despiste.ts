@@ -18,13 +18,16 @@
  * - Si al original no se le ve (Hide, un obstáculo, la bruma) y a un clon sí, ese pasa por él: solo cuentan
  *   los que están a la vista («los npcs le tratarán como al original»; Ivan, 24-12-2026).
  *
+ * Zanzo Bunshin y Gōsuto Daibu no van con tirada: clones.ts.
+ *
  * Decisiones de Claude: un área no se despista con las ilusiones (están junto a él); entablado con el
  * original, no hay duda; al sacar clones, un rival se cruza con uno cercano.
  */
 import { estaInconsciente, radioDeArea, rectaSiApunta } from "./ataque.js";
 import { ventajaAlDescubrir } from "./aturdido.js";
 import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
-import { clonesDe, objetivoClon, SHARINGAN } from "./clones.js";
+import { clonesDe as solidosDe, distingueReplicas, objetivoClon, SHARINGAN, sinTirada, ZANZO } from "./clones.js";
+import { BUNRETSU } from "./copias.js";
 import { motivoNoLoVe } from "./clima.js";
 import { tiradaSigilo } from "./comparativas.js";
 import { esOla } from "./ola.js";
@@ -50,6 +53,9 @@ const BYAKUGAN = ["HYUG101B", "HYUG102B"];
 /** Hasta dónde se cruza el original con un clon suyo. */
 const SE_CRUZAN = 10;
 
+/** El segundo cuerpo de Bunretsu no engaña: «cualquiera es el original». */
+const clonesDe = (c: Combate, o: Participante) => solidosDe(c, o).filter((x) => x.invocacion!.clon!.id !== BUNRETSU);
+
 const controlaJugador = (c: Combate, p: Participante) => p.esPJ || !!(p.invocador && buscarParticipante(c, p.invocador)?.esPJ);
 /** El original de ese clon, o él mismo. */
 export const originalDe = (c: Combate, p: Participante): Participante => (p.invocacion?.clon && p.invocador && buscarParticipante(c, p.invocador)) || p;
@@ -71,8 +77,8 @@ export interface Delatados {
 }
 
 /** Los distingue sin tirar: por qué, o null. */
-const seguro = (a: Participante, o: Participante): string | null =>
-  a.mantenidas.some((m) => SHARINGAN.includes(m.id)) ? `${a.nombre} distingue al verdadero ${o.nombre} con el Sharingan.` : a.entablado === o.nombre ? `${a.nombre} tiene entablado al verdadero ${o.nombre}.` : null;
+const seguro = (c: Combate, a: Participante, o: Participante): string | null =>
+  distingueReplicas(a, o, reduccionDeteccion(a, c.turno, o)) ? `${a.nombre} distingue al verdadero ${o.nombre} de sus réplicas de niebla.` : a.mantenidas.some((m) => SHARINGAN.includes(m.id)) ? `${a.nombre} distingue al verdadero ${o.nombre} con el Sharingan.` : a.entablado === o.nombre ? `${a.nombre} tiene entablado al verdadero ${o.nombre}.` : null;
 
 /** ¿`a` tiene a la vista a `x`? Al jugador, lo que sale en su mapa. */
 export function aLaVista(c: Combate, a: Participante, x: Participante): boolean {
@@ -86,14 +92,14 @@ export function aLaVista(c: Combate, a: Participante, x: Participante): boolean 
 
 /** Los clones sólidos y las ilusiones de `o` que todavía engañan a `a`. */
 export function sinDelatar(c: Combate, a: Participante, o: Participante): { solidos: Participante[]; ilusiones: number } {
-  if (seguro(a, o)) return { solidos: [], ilusiones: 0 };
+  if (seguro(c, a, o)) return { solidos: [], ilusiones: 0 };
   const d = a.despiste?.[o.nombre];
   return { solidos: clonesDe(c, o).filter((x) => !d?.clones.includes(x.nombre)), ilusiones: Math.max(0, (o.clones?.cantidad ?? 0) - (d?.ilusiones ?? 0)) };
 }
 
 /** ¿Sabe quién es el original? Una tirada por turno contra cada uno: si la gana, delata a un clon. */
 export function distinguir(c: Combate, a: Participante, o: Participante): { ve: boolean; nota: string } {
-  const sin = seguro(a, o);
+  const sin = seguro(c, a, o);
   if (sin) return { ve: true, nota: sin };
   const quedan = () => {
     const q = sinDelatar(c, a, o);
@@ -106,7 +112,8 @@ export function distinguir(c: Combate, a: Participante, o: Participante): { ve: 
   // Solo se delata a quien se ve; las ilusiones van con el original.
   const todos = sinDelatar(c, a, o);
   const solidos = todos.solidos.filter((x) => aLaVista(c, a, x));
-  const ilusiones = aLaVista(c, a, o) ? todos.ilusiones : 0;
+  const ilusiones = aLaVista(c, a, o) && !sinTirada(o) ? todos.ilusiones : 0;
+  if (!solidos.length && !ilusiones && sinTirada(o)) return { ve: false, nota: `${a.nombre} no distingue al verdadero ${o.nombre} de sus ${o.clones!.id === ZANZO ? "imágenes residuales" : "réplicas de niebla"}.` };
   if (!solidos.length && !ilusiones) return { ve: false, nota: `${a.nombre} no tiene a la vista ningún clon de ${o.nombre}.` };
   const sabe: Delatados = { turno: c.turno, clones: antes?.clones ?? [], ilusiones: antes?.ilusiones ?? 0, nota: "" };
   a.despiste = { ...a.despiste, [o.nombre]: sabe };
@@ -154,6 +161,10 @@ function elegirBlanco(c: Combate, a: Participante, t: TecnicaLanzada, o: Partici
   const de = originalDe(c, o);
   // A propósito, contra un clon que ya ha descubierto.
   if (o !== de && !sinDelatar(c, a, de).solidos.includes(o)) return (t.blanco = { nombre: o.nombre, de: de.nombre, ve: true, nota: `${a.nombre} sabe que ${o.nombre} es un clon.` });
+  // Zanzo Bunshin: «al atacar a uno, el usuario decide si ha golpeado a él o a una proyección».
+  if (o === de && de.clones?.id === ZANZO && a.entablado !== de.nombre && (aUnSolo(t) || t.tiro)) {
+    return (t.blanco = { nombre: `clon de ${de.nombre}`, de: de.nombre, ilusorio: true, nota: `${de.nombre} hace que ${a.nombre} golpee una de sus imágenes residuales (Zanzo Bunshin).` });
+  }
   const antes = t.blanco;
   if (antes?.de === de.nombre && !antes.ve && enPie(c, antes)) return antes;
   const d = distinguir(c, a, de);
@@ -214,13 +225,15 @@ export function blancoDelCentro(c: Combate, a: Participante, centro: string): { 
 }
 
 /** Por qué ese ataque no se resuelve contra ese objetivo, o null. */
-export function motivoBlanco(c: Combate, a: Participante, objetivo: string, x: Pick<Pendiente, "tecnica" | "resueltoContra"> | undefined): string | null {
+export function motivoBlanco(c: Combate, a: Participante, objetivo: string, x: Pick<Pendiente, "tecnica" | "resueltoContra"> | undefined, defensa = "ninguna"): string | null {
   const t = x?.tecnica;
   if (!t || x.resueltoContra.length || alrededor(t) || !aUnSolo(t)) return null;
   const ilusion = buscarParticipante(c, objetivo) ? null : objetivoClon(objetivo);
   const o = buscarParticipante(c, ilusion ?? objetivo);
   if (!o || !rivales(c, a, o)) return null;
   const de = originalDe(c, o);
+  // Con Zanzo Bunshin, quien se defiende es que ha elegido ser él.
+  if (de.clones?.id === ZANZO && !ilusion && defensa !== "ninguna") return null;
   if (!despista(c, de) || (controlaJugador(c, a) && !de.clones)) return null;
   const b = elegirBlanco(c, a, t, o);
   if (b.ve || (b.ilusorio ? !!ilusion : !ilusion && b.nombre === o.nombre)) return null;

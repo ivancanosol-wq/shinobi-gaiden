@@ -107,6 +107,12 @@ export function prestarCeniza(c: Combate | undefined, p: Participante, t: Tecnic
 type Ceniza = Nube & Required<Pick<Nube, "centro" | "radio" | "carga">>;
 const cenizas = (c: Combate) => (c.nubes ?? []).filter((n): n is Ceniza => !!n.carga && !!n.centro);
 
+/** El rival más cercano que sigue en pie. */
+export const rivalCercano = (c: Combate, p: Participante): Participante | undefined =>
+  c.participantes
+    .filter((q) => q.pos && !q.escapado && !estaInconsciente(q) && delBandoPJ(c, q) !== delBandoPJ(c, p))
+    .sort((a, b) => distanciaEntre(a.pos!, p.pos!) - distanciaEntre(b.pos!, p.pos!))[0];
+
 /** El centro, sin que la nube deje de empezar donde está él. */
 function delanteDe(p: Participante, hacia: Punto, radio: number): Punto {
   const d = distanciaEntre(p.pos!, hacia);
@@ -119,9 +125,7 @@ function delanteDe(p: Participante, hacia: Punto, radio: number): Punto {
 export function crearCeniza(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
   const radio = radioDeArea(t);
   if (!c || t.id !== CENIZA || t.variante === FUJIN || !p.pos || radio <= 0) return [];
-  const rival = c.participantes
-    .filter((q) => q.pos && !q.escapado && !estaInconsciente(q) && delBandoPJ(c, q) !== delBandoPJ(c, p))
-    .sort((a, b) => distanciaEntre(a.pos!, p.pos!) - distanciaEntre(b.pos!, p.pos!))[0];
+  const rival = rivalCercano(c, p);
   const centro = rival ? delanteDe(p, rival.pos!, radio) : { x: p.pos.x, y: redondo(p.pos.y + radio + 0.5) };
   const carga = { nivel: t.nivel, efectos: t.efectos.filter((e) => !SIGILO.test(normal(e.tipo).trim())).map((e) => ({ ...e })), sigilo: valorDe(t.efectos, SIGILO) };
   t.efectos = t.efectos.filter((e) => /^de (radio|sigilo)$/.test(normal(e.tipo).trim()));

@@ -6,6 +6,8 @@ import {
   CLONES_CONCENTRADOS,
   CONCENTRARSE,
   motivoTecnicaDeClon,
+  motivoZanzo,
+  motivoSanpo,
   TOQUE_DE_CLON,
   motivoInmovilizado,
   motivoSinConcentracion,
@@ -201,6 +203,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   const cooldown = (id: string, naturaleza: string) => {
     const cargando = yo ? motivoCargando(yo, id, naturaleza) : null;
     if (cargando) return { motivo: cargando };
+    const aparte = yo ? (motivoZanzo(yo, { id, naturaleza }) ?? motivoSanpo(c, yo, id)) : null;
+    if (aparte) return { motivo: aparte };
     const m = yo && !(id === 'JIKI302E' && puedeTaiso(c, yo)) ? motivoCooldown(yo, id) : null;
     return m ? { motivo: 'En cooldown.' } : {};
   };

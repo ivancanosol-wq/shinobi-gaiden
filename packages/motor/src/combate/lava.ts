@@ -15,7 +15,7 @@
  *
  * Decisiones de Claude: «junto a la lava» es a 5 m o menos, hasta donde llega su luz, la pisen o no.
  * No le hace nada a quien vuela, está subido a algo o lleva la armadura de lava
- * (Shakugaikōken); a los demás sí, también a quien la lanza y a los suyos. La Quemadura es la de quien
+ * (Shakugaikōken), ni a quien está bajo tierra (Moguragakure); a los demás sí, también a quien la lanza y a los suyos. La Quemadura es la de quien
  * la lanza ([MCCKx1], como un Katon) y, en la del escenario, una Lesión media. La de un jutsu dura 3
  * turnos, como el terreno incendiado, y la de los globos del Yōgan Gurōbu, uno («tras unos segundos, se
  * solidifican»). La del escenario no se enfría. La niebla ocupa 5 m alrededor de donde se tocan; se
@@ -35,7 +35,8 @@ import { formulaDe } from "./tecnicas.js";
 import { finDeTiro, finesDeCono } from "./trayectoria.js";
 import { tocaLava } from "./suelo-hielo.js";
 import { apuntarVapor, solape } from "./vapor.js";
-import { enVuelo } from "./vuelo.js";
+import { bajoTierra, enVuelo } from "./vuelo.js";
+import { descongelar } from "./alterados.js";
 
 /** Parte de la Vida máxima que quita. */
 const PARTE_DE_VIDA = 10;
@@ -109,18 +110,20 @@ export function entraEnLava<T extends Forma>(lavas: T[], ruta: Punto[]): T | nul
 export const enLava = (c: Combate, p: Punto | undefined): boolean => !!p && lavasDe(c).some((l) => pisa(p, l.sitio));
 
 export function quemar(c: Combate, p: Participante, lava: Lava): string | null {
-  if (p.quemadoEnLava === c.turno || p.escapado || enVuelo(p) || p.mantenidas.some((m) => base(m.id) === ARMADURA)) return null;
+  if (p.quemadoEnLava === c.turno || p.escapado || enVuelo(p) || bajoTierra(p) || p.mantenidas.some((m) => base(m.id) === ARMADURA)) return null;
   p.quemadoEnLava = c.turno;
   const paga = quienGasta(c, p);
   const pies = !!p.pisaLava && chakraDisponible(paga) >= CHAKRA_KINOBORI;
   if (pies) pagarChakra(paga, CHAKRA_KINOBORI);
+  const deshiela = descongelar(p, "La lava");
   const yaA0 = p.vida <= 0;
   const daño = pies ? 0 : Math.max(1, Math.round(p.vidaMax / PARTE_DE_VIDA));
   recibir(p, daño, efectosAlCuerpo([{ valor: lava.quemadura, tipo: "de Lesión por Quemadura" }], "LAVA"));
   if (yaA0 && daño) return `${p.nombre} estaba a 0 PV y sigue en la lava: muere (normas 13.2${p.esPJ ? "; muerte_del_pj" : ""}).`;
-  return pies
+  const quema = pies
     ? `${p.nombre} pisa la lava con el Kinobori No Waza (${CHAKRA_KINOBORI} de Chakra): solo la Quemadura, ${lava.quemadura} de Lesión.`
     : `${p.nombre} se quema en la lava: ${daño} de Daño (${p.vida} / ${p.vidaMax} PV) y ${lava.quemadura} de Lesión por Quemadura.`;
+  return deshiela ? `${quema} ${deshiela}` : quema;
 }
 
 /** Al moverse o si lo empujan: la que cruza por el camino. */

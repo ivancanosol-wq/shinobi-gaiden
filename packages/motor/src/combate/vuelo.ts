@@ -57,6 +57,10 @@ export function quitarVolando(p: Participante, origen: string): void {
   p.efectos = p.efectos.filter((e) => !(e.nombre === VOLANDO && e.origen === origen));
 }
 
+/** Moguragakure No Jutsu: mientras lo mantiene está dentro de la tierra. */
+export const MOGURA = "DOTO003R";
+export const bajoTierra = (p: Participante): boolean => p.mantenidas.some((m) => m.id === MOGURA);
+
 /** Al lanzar una técnica de vuelo: «Volando» a quien la usa y a quienes lleve (`aliados`). */
 export function echarAVolar(p: Participante, t: TecnicaLanzada, mantenida: boolean, aliados?: Participante[]): string[] {
   const r = DE_VUELO[t.id];

@@ -58,6 +58,8 @@ import {
   esOfensivaDeBabosa,
   nombreDeBaba,
   enVuelo,
+  BUNRETSU,
+  ZANZO,
   fraseApoyo,
   saltoDe,
   alcanceConShunpo,
@@ -452,7 +454,7 @@ export function panelCombate(c: Combate): PanelCombate {
       defensas,
       mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && !/^Clon: /.test(m.nombre) && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
-      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...(textoCayendo(p) ? [textoCayendo(p)!] : []), ...arenaDe(c, p), ...(p.concentrado ? ["Concentrado"] : []), ...(p.clones ? [suyo ? `Clones: ${p.clones.cantidad}` : "Clones"] : []), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
+      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...(textoCayendo(p) ? [textoCayendo(p)!] : []), ...arenaDe(c, p), ...(p.concentrado ? ["Concentrado"] : []), ...(p.clones ? [suyo ? `${p.clones.id === ZANZO ? "Imágenes" : p.clones.id ? "Réplicas" : "Clones"}: ${p.clones.cantidad}` : "Clones"] : []), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
       ...(fuera ? { fuera } : {}),
     };
   });
@@ -539,7 +541,7 @@ function mapaPanel(c: Combate): MapaPanel {
         nombre: nombreALaVista(c, p),
         bando: p.esPJ ? "pj" : delBandoPJ(c, p) ? "aliado" : "rival",
         // Los de un rival, solo si el PJ los distingue (Ivan, 24-12-2026; despiste.ts).
-        ...(p.invocacion?.clon && pj && p.invocador === pj.nombre ? { clon: true as const } : clonDescubierto(c, p) ? { falso: true as const } : {}),
+        ...(p.invocacion?.clon && p.invocacion.clon.id !== BUNRETSU && pj && p.invocador === pj.nombre ? { clon: true as const } : clonDescubierto(c, p) ? { falso: true as const } : {}),
         x: p.pos!.x,
         y: p.pos!.y,
         ...(p.pos!.z ? { z: p.pos!.z, apoyo: p.cayendo ? `cayendo${p.cayendo.de ? ` por ${p.cayendo.de}` : ""}` : fraseApoyo(c, p.pos) } : {}),

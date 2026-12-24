@@ -15,7 +15,8 @@ import { alQuitarSer, motivoGigantes, ordenarASer } from "./seres.js";
 import { type Combate, type Participante } from "./base.js";
 import { abrazoDe, atributosEnCombate, buscarParticipante, cambiarTamano, motivoInmovilizado, normal, nuevoParticipante } from "./preparar.js";
 import { motivoCargando } from "./sapos-serpientes.js";
-import { pagarChakra } from "./senjutsu.js";
+import { BUNRETSU, juntarCuerpos } from "./copias.js";
+import { entregarNatural, pagarChakra } from "./senjutsu.js";
 import { METROS_DE_GIGANTE } from "./gigante.js";
 import { familiaQueVuela, ponerVolando, quitarVolando } from "./vuelo.js";
 // ---------------------------------------------------------------------------
@@ -164,11 +165,12 @@ export function abrazoDeInvocacion(c: Combate, nombre: string): { resumen: strin
 export function desinvocar(c: Combate, nombre: string): { resumen: string } | { motivo: string } {
   const p = buscarParticipante(c, nombre);
   if (!p?.invocador) return { motivo: `«${nombre}» no es una invocación del combate.` };
-  quitarInvocacion(c, p);
-  return { resumen: p.invocacion?.clon ? `${p.nombre} se deshace.` : `${p.nombre} se desinvoca y vuelve con los suyos.` };
+  const deja = quitarInvocacion(c, p);
+  return { resumen: p.invocacion?.clon ? (p.invocacion.clon.id === BUNRETSU ? deja! : [`${p.nombre} se deshace.`, deja].filter(Boolean).join(" ")) : `${p.nombre} se desinvoca y vuelve con los suyos.` };
 }
 
-export function quitarInvocacion(c: Combate, p: Participante): void {
+/** Devuelve lo que gana su dueño al irse, si gana algo. */
+export function quitarInvocacion(c: Combate, p: Participante): string | null {
   c.participantes = c.participantes.filter((x) => x !== p);
   nubeDeClon(c, p);
   const inv = p.invocador ? buscarParticipante(c, p.invocador) : undefined;
@@ -179,6 +181,7 @@ export function quitarInvocacion(c: Combate, p: Participante): void {
   // A quien tuviera agarrado (agarres.ts), lo suelta.
   for (const x of c.participantes) if (presaDe(x)?.lanzador === p.nombre) liberar(x);
   alQuitarSer(c, p, inv);
+  return juntarCuerpos(p, inv) ?? entregarNatural(p, inv);
 }
 
 /** Se desinvocan a 0 de Vida o cuando el invocador ya no las mantiene (sin Chakra, inconsciente o fuera). */
@@ -190,7 +193,8 @@ export function retirarInvocaciones(c: Combate): string[] {
     if (p.vida <= 0) avisos.push(`${p.nombre} ${p.invocacion?.ser ? "se deshace" : "llega a 0 de Vida y se desinvoca"}.`);
     else if (!inv || !mantenida || estaInconsciente(inv)) avisos.push(`${p.nombre} ${p.invocacion?.clon ? "se deshace" : "se desinvoca"}: ${p.invocador} ya no puede mantener${p.invocacion?.clon ? "lo" : "la"}.`);
     else continue;
-    quitarInvocacion(c, p);
+    const deja = quitarInvocacion(c, p);
+    if (deja) avisos.push(deja);
   }
   return avisos;
 }

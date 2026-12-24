@@ -613,7 +613,7 @@ Puedes aprender todas sus técnicas que quieras.
 **Chakra natural**
 - Lo reúnes **meditando**, inmóvil y con los ojos cerrados: **1 punto por turno, máximo 10**. En una Ciudad de Invocación reúnes el doble.
 - Si pasas de 10, pierdes el control y te conviertes en **estatua** de tu animal.
-- Con la especialidad Bunshin Meisō, hasta **3 Kage Bunshin** pueden meditar por ti y te dan sus puntos al ser destruidos.
+- Con la especialidad Bunshin Meisō, hasta **3 Kage Bunshin** pueden meditar por ti: salen al mapa, solo meditan y te dan sus puntos cuando los destruyen o los deshaces tú, [MCCKx1] como mucho cada uno.
 - Gastar **1 punto** potencia un jutsu con [MCCKx2] de daño.
 
 **Modos Sennin**
@@ -817,6 +817,7 @@ Durante un combate, «Ver mapa» te enseña el sitio desde arriba, con el norte 
 - **Arena:** el suelo de Suna y de su desierto es siempre de arena, y en playas y otros sitios hay zonas. Si no eres de Suna, avanzas sobre ella una cuarta parte menos. El fuego del suelo solo dura allí un turno, y quien usa jutsus de arena tiene +5 de Control de Chakra mientras la pisa. Volando, subido a algo o por el agua no cuenta.
 - **Barro:** lo dejan algunos jutsus, como Tsuchi Nurumashi o Yomi Numa, y frena a todo el que lo pisa, también a tus compañeros, menos a quien lo hizo. En el de Tsuchi Nurumashi sufres su Parálisis mientras sigas dentro: se sale andando, más despacio, porque siempre te queda al menos 1 de Velocidad, y la recuperas al acabar el turno en que sales; si la técnica no dice cuánto frena, avanzas una cuarta parte menos. El fuego, el agua, el hielo y el Raiton no lo cambian: queda debajo de lo que le caiga encima. Volando, subido a algo o por encima de agua o hielo no te frena.
 - **Lava:** la hay en la Montaña Roja de Iwa y la dejan algunos jutsus de los Kazan. Si la pisas, la cruzas, te empujan a ella o acabas el turno dentro, pierdes un 10 % de tu Vida y te deja una Quemadura, una vez por turno; el mapa te avisa antes de moverte. No quema si vuelas o estás subido a algo; con el Kinobori No Waza a nivel 3 la pisas por 5 de Chakra y solo te llevas la Quemadura. La de un jutsu se endurece sola a los pocos turnos, o antes con un Suiton. A oscuras alumbra 5 metros. Los Kazan tienen +5 de Control de Chakra cerca de ella. Donde se tocan el hielo y la lava se levanta niebla densa.
+- **Bajo tierra:** con Moguragakure No Jutsu solo te alcanza lo que mueve el suelo por dentro, como un Doton o el Raiden No Jutsu; el fuego y la lava de encima no te queman. El Raiden No Jutsu no alcanza a quien vuela o está cayendo.
 - **Suelo de hielo:** un Hyōton que cae en el agua, o un muro de hielo que la toca, la congela: entera si es pequeña (hasta 10 metros de radio) y, si no, la zona que toca y 2,5 metros más. Se anda por encima y deja de contar como agua. Los Yuki lo aprovechan con sus técnicas de hielo. El fuego y la lava lo derriten.
 - **Jutsus que cambian el terreno:** los muros, el fuego, el aceite, la arena o los cráteres que dejan los jutsus salen en el mapa. Un muro muestra la Resistencia que le queda; tapa desde que se levanta y recibe el daño del ataque. Lo que lo rompe sigue adelante con el daño que le sobra. Si el suelo arde donde estás, muévete: quema a quien siga dentro al acabar el turno.
 - **Cúpulas, columnas y colinas:** una cúpula cierra por todos lados a quien queda dentro, como una cueva pequeña: lo que viene de fuera la golpea a ella, y lo que lanzas desde dentro también, aunque sea tuya; para entrar o salir hay que romperla, salvo quien la hizo. Si unas cadenas se cierran a tu alrededor, ese turno todavía puedes salir moviéndote. La columna del Ganchūrō se queda en pie, tan alta como su Rango y con Resistencia: puedes subirte o cubrirte detrás, y si supera los 10 metros golpea también a quien vuela. Detrás de una colina o una montaña hecha con un jutsu te puedes esconder; para pasar al otro lado hay que rodearla. Sale debajo de quien la lanza y sube a quien pilla. Si la levantas tú, eliges dónde quedáis tú y los de tu bando a los que haya pillado: encima, detrás o delante.
@@ -896,7 +897,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 
 - <!-- estado: inmovil --> **Inmovilización:** no puedes moverte ni actuar, solo intentar liberarte (sección 13.8). Su número se suma a la comparativa de quien te retiene.
 - <!-- estado: paralisis --> **Parálisis:** resta Velocidad. Si te la deja a 0, quedas inmóvil, sin poder usar ni las manos. Dura 1 turno, salvo que la técnica diga otra cosa o se siga manteniendo; al acabarse recuperas la Velocidad.
-- <!-- estado: congelado --> **Congelado:** no puedes moverte ni actuar, ni liberarte por tu cuenta, los turnos que diga la técnica. Un golpe de fuego te descongela.
+- <!-- estado: congelado --> **Congelado:** no puedes moverte ni actuar, ni liberarte por tu cuenta, los turnos que diga la técnica. Un golpe de fuego, de lava o de Shakuton te descongela, y también pisar lava.
 - <!-- estado: dormido --> **Dormido:** no puedes moverte ni actuar los turnos que diga la técnica. Cualquier daño te despierta, también el del veneno.
 - <!-- estado: piedra --> **Petrificación:** tu cuerpo se vuelve de piedra. Primero las piernas: no te mueves ni esquivas. Después el torso: solo lanzas técnicas que no sean de Taijutsu ni de armas. Al final, todo: no puedes hacer nada. Si es una ilusión, puedes liberarte. La espuma que se endurece te petrifica entero de golpe.
 - <!-- estado: cayendo --> **Cayendo:** estás en el aire sin volar, porque te han lanzado, empujado o te has quedado sin suelo. Pasas un turno entero con 1 sola acción y 0 de movimiento, para usar una técnica que te libre o lo que quieras. Si después aún no has llegado abajo y hay pared, te agarras con 1 de movimiento. Si llegas abajo, recibes 1 de Daño por cada metro (sección 13.11). El estado dice cuántos te quedan.
@@ -933,7 +934,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 
 **Unos estados quitan otros:**
 
-- El fuego descongela.
+- El fuego, la lava y el Shakuton descongelan.
 - El hielo y el agua apagan a quien arde.
 - El daño despierta a quien duerme.
 - Si caes inconsciente, dejas de sufrir miedo y Confusión.
@@ -1068,6 +1069,10 @@ Son reservas de algunos clanes. La app las lleva en combate.
 - **Clones sólidos** (de barro, humo, papel, arena, aves, veneno, pelo, baba o tinta): cada uno es un luchador más, con 1 acción y 3 de movimiento por turno, te muevas tú o no, y hace lo que digas. Tiene el 20 % de tu Vida y de tu Chakra, tus atributos −5, tu cuerpo −3 y tus mismas técnicas, que paga con su Chakra. Desaparece aturdido, inconsciente o con la Vida o el Chakra a 0, y si tú quedas inconsciente o sin Chakra. Concentrado, te da 2 × su Tenketsu en Chakra al acabar el turno si sigue en pie. Si la técnica del clon dice otra cosa, manda la técnica. En el mapa los ves con tu avatar y los ojos en X. Los del Bunshin No Jutsu son ilusiones y no actúan, pero también despistan.
 - **Distinguir al original:** quien ataca a alguien con clones tira una vez por turno 1d20 + Sigilo contra 1d20 + el Sigilo del original. Cada tirada que iguala o gana delata a uno de los clones, que ya no le engaña más. Su ataque va al azar contra el original o uno de los clones sin delatar. El Sharingan los distingue todos; el Byakugan no. Contra un clon de tinta, quien detecte su chakra compara su Control de Chakra con el del usuario. Un ataque de área no se despista con las ilusiones. Si el rival con clones es otro, tiras tú cada turno: en el mapa todos se ven iguales y eliges a cuál atacar, y cada clon que se delata sale con los ojos en X.
 - **Pasar por el original:** solo cuentan los que se ven. Si tú estás oculto y a tu clon sí se le ve, puede hablar y actuar como si fuera tú, y los demás lo tratarán así hasta que lo delate una tirada de Sigilo, también fuera del combate. A ti te puede pasar lo mismo con los clones de otro.
+- **Zanzo Bunshin:** los ataques contra ti dan a una de tus imágenes, que no desaparece, salvo que decidas defenderte. Las áreas sí te dan. Golpeas desde cualquiera de ellas, hasta 10 metros más allá, pero no puedes hacer sellos.
+- **Mizukagami:** desde el nivel 3, la copia de agua del rival lucha por ti con 1 acción y 3 de movimiento. A nivel 5 usa además los jutsus que él haya enseñado en el combate.
+- **Bunretsu:** te divides en dos cuerpos, cada uno con la mitad de tu Vida y tu Chakra y −5 de cuerpo. Si cae uno, sigues en el otro. Al juntarlos sumas lo que les quede.
+- **Sanpō Fūin:** lo hacéis tres. Los otros dos pueden ser clones sólidos tuyos, de la técnica que sean, o aliados que hayan aprendido el pacto de los monos.
 - **Nube al desaparecer:** un Kage Bunshin deja niebla densa solo donde estaba (1 m), hasta el final del turno siguiente.
 
 ---

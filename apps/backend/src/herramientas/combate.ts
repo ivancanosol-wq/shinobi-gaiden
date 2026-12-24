@@ -86,6 +86,8 @@ import {
   motivoControl,
   motivoCuraSaibou,
   ordenarASer,
+  juntarTodos,
+  conoceMonosEnFicha,
   sinComparar,
   soltarDe,
   trasDesactivar,
@@ -276,6 +278,7 @@ async function recuperarArmas(ctx: ContextoHerramientas, c: Combate): Promise<st
 
 /** Termina el combate (normas 13.10): heridas que siguen, NPC como han quedado y armas que recupera el PJ. */
 export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Promise<{ estadoFinal: string; secuelasPJ: string | null; armas: string | null }> {
+  juntarTodos(c); // Bunretsu: los dos cuerpos vuelven a ser uno
   const final = estadoCombate(c);
   await guardarCombate(ctx, c); // copia la Vida y el Chakra del PJ
   const pj = c.participantes.find((p) => p.esPJ);
@@ -519,6 +522,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       for (const p of c.participantes.slice(1)) {
         const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
         if (typeof g?.ficha.pacto === 'string') p.pacto = g.ficha.pacto;
+        if (g && conoceMonosEnFicha(g.ficha)) p.conoceMonos = true;
       }
       for (const p of c.participantes.slice(1)) {
         const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
@@ -1404,7 +1408,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'senjutsu',
       description:
-        'Senjutsu en combate (normas 10.1), para quien lo tiene. accion: «meditar» (inmóvil y con los ojos cerrados: +1 punto de chakra natural, el doble en la Ciudad de Invocación con ciudad true; clones = Kage Bunshin que meditaban y se deshacen, hasta 3; con más de 10 puntos, estatua); «convertir» (una vez por turno, 50 de Chakra → 1 punto); «entrar_inicial», «entrar_imperfecto», «entrar_perfecto» (hacen falta 3, 5 o 10 puntos; Imperfecto +5 y Perfecto +10 a las estadísticas de cuerpo; el Perfecto gasta 5 puntos al final de cada turno); «salir» (no con más de 7 puntos en Inicial o Imperfecto); «recargar» (1 punto → 25 de Chakra en la reserva del modo: 100, 200 o 300; las técnicas la gastan antes que el Chakra); «potenciar» (1 punto → +[MCCKx2] de Daño a la última técnica lanzada, antes de resolver_ataque). Los Senpō exigen un Modo Sennin.',
+        'Senjutsu en combate (normas 10.1), para quien lo tiene. accion: «meditar» (inmóvil y con los ojos cerrados: +1 punto de chakra natural, el doble en la Ciudad de Invocación con ciudad true; con Bunshin Meisō, clones = cuántos Kage Bunshin salen a meditar, hasta 3: reúnen 1 punto por turno y se lo dan al deshacerse, con invocacion «desinvocar» o si los destruyen; con más de 10 puntos, estatua); «convertir» (una vez por turno, 50 de Chakra → 1 punto); «entrar_inicial», «entrar_imperfecto», «entrar_perfecto» (hacen falta 3, 5 o 10 puntos; Imperfecto +5 y Perfecto +10 a las estadísticas de cuerpo; el Perfecto gasta 5 puntos al final de cada turno); «salir» (no con más de 7 puntos en Inicial o Imperfecto); «recargar» (1 punto → 25 de Chakra en la reserva del modo: 100, 200 o 300; las técnicas la gastan antes que el Chakra); «potenciar» (1 punto → +[MCCKx2] de Daño a la última técnica lanzada, antes de resolver_ataque). Los Senpō exigen un Modo Sennin.',
       input_schema: esquema(
         {
           participante: { type: 'string' },
@@ -1430,7 +1434,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
               ? ({ tipo: acc } as AccionSenjutsu)
               : null;
       if (!accion || (accion.tipo === 'entrar' && !['inicial', 'imperfecto', 'perfecto'].includes(accion.modo))) throw new ErrorHerramienta('«accion» no válida');
-      const r = accionSenjutsu(p, accion);
+      const r = accionSenjutsu(p, accion, c);
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       await guardarCombate(ctx, c);
       return { resumen: r.resumen, estado: estadoCombate(c) };

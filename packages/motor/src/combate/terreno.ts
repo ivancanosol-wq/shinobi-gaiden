@@ -37,7 +37,7 @@ import { elementoLanzada } from "./resistencias.js";
 import { apoyoDe, asentar, derribable, enCupula, encimaDe, type Punto } from "./ruta.js";
 import { esEmbestida } from "./sapos-serpientes.js";
 import { dejaFuente, verterAgua } from "./fuentes.js";
-import { enVuelo } from "./vuelo.js";
+import { bajoTierra, enVuelo } from "./vuelo.js";
 import { fundirHielo } from "./lava.js";
 import { apagarSobreAgua, arde, dondeDa, vaporEnMuro } from "./vapor.js";
 import { formulaDe, rocosoDe } from "./tecnicas.js";
@@ -168,6 +168,8 @@ const SUELOS_AL_CAER: Record<string, DatosSuelo> = {
   TOKA203E: { aspecto: "crater", vale: (t) => !/presa/.test(normal(t.variante ?? "")) },
   TAJU203E: { aspecto: "crater" },
   ARAS303E: { aspecto: "crater" },
+  // Sanpō Fūin: «dejando un agujero triangular», de 6 m de lado: lo que ocupa, en redondo.
+  INMO202E: { aspecto: "crater", radio: 2.2 },
   // Rasengan a nivel 4: «deja un cráter», sin medidas.
   KONNIN: { aspecto: "crater", radio: (t) => (t.nivel === 4 && !t.variante ? 2.5 : 0) },
   // Chōyaku Kuchiku-Kan: «cráter de 1 m», «de 2 m» y «de 2,5 m», de radio.
@@ -176,6 +178,13 @@ const SUELOS_AL_CAER: Record<string, DatosSuelo> = {
   KONKAT: { aspecto: "grieta", grieta: { ancho: 10, largo: 1.5, hondo: 5 }, vale: (t) => t.variante === "Keshimakuga Hara" },
   KONDOT: { aspecto: "lodo", radio: (t) => (t.variante === "Yomi Numa" ? 25 : 0) },
 };
+
+/** Deja un cráter o una grieta. */
+export function abreElSuelo(t: TecnicaLanzada): boolean {
+  const d = SUELOS_AL_CAER[base(t.id)];
+  if (!d || !["crater", "grieta"].includes(d.aspecto) || (d.vale && !d.vale(t))) return false;
+  return typeof d.radio !== "function" || d.radio(t) > 0;
+}
 
 /** Gōryūka: «incendia el terreno en 8 m», «incendia 15 m de radio», «un mar de llamas de 10 m de radio». */
 const INCENDIA: Record<string, (t: TecnicaLanzada) => number> = {
@@ -751,7 +760,7 @@ export function sitioDeLlamas(t: TecnicaLanzada, atq: Participante, obj: Partici
 /** Quiénes están en las llamas: con escenario, según dónde estén; sin él, los que apuntó el motor. */
 export function enLasLlamas(c: Combate, z: NonNullable<Combate["zonas"]>[number]): string[] {
   if (!z.sitios?.length) return z.dentro ?? [];
-  return c.participantes.filter((q) => (q.pos ? !(q.pos.z ?? 0) && !q.escapado && z.sitios!.some((s) => arde(s, q.pos!)) : (z.dentro ?? []).includes(q.nombre))).map((q) => q.nombre);
+  return c.participantes.filter((q) => (q.pos ? !(q.pos.z ?? 0) && !q.escapado && !bajoTierra(q) && z.sitios!.some((s) => arde(s, q.pos!)) : (z.dentro ?? []).includes(q.nombre))).map((q) => q.nombre);
 }
 
 /** Al cerrar el turno: se va lo que ya no se mantiene o se acaba, el hielo se rehace y crece el lago. */

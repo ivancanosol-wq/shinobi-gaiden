@@ -40,8 +40,8 @@ const MINIMO_QUE_DESCONCENTRA = 5;
 const SIN_CONCENTRACION = "Sin concentración";
 const LE_CUESTA = "Le cuesta concentrarse";
 
-/** Mantenidas cuyo texto pide concentración: los rollos de los Maki, el coro de sapos, el dragón Kujaku y el ciclón de los Tatsumaki. */
-const exigeConcentracion = (m: Participante["mantenidas"][number]): boolean => !!m.genjutsu || /^MAKI/.test(m.id) || ["INGA303E", "KUJA203E", "TATS103E"].includes(m.id);
+/** Mantenidas cuyo texto pide concentración: los rollos de los Maki, el coro de sapos, el dragón Kujaku, el control de Shihai No Enshuu y el ciclón de los Tatsumaki. */
+const exigeConcentracion = (m: Participante["mantenidas"][number]): boolean => !!m.genjutsu || /^MAKI/.test(m.id) || ["INGA303E", "KUJA203E", "KUJA301E", "TATS103E"].includes(m.id);
 
 /** Chakra de cada segundo después del primero. */
 export const chakraPorSegundo = (p: Participante): number => 2 * Math.max(0, p.cuerpoActual.tenketsu);
@@ -63,6 +63,7 @@ export function concentrarse(p: Participante, segundos: number): { motivo: strin
   const no =
     (estaInconsciente(p) ? `${p.nombre} está inconsciente.` : null) ??
     (p.concentrado ? `${p.nombre} ya está concentrado.` : null) ??
+    (p.invocacion?.clon?.medita ? `${p.nombre} solo reúne chakra natural (Bunshin Meisō).` : null) ??
     motivoSinConcentracion(p) ??
     (p.aturdido || p.cayendo || p.enCaida ? `${p.nombre} está ${p.aturdido ? "aturdido" : "cayendo"}: no puede concentrarse.` : null) ??
     motivoInmovilizado(p);

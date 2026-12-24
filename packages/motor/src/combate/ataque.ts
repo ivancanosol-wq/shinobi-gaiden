@@ -42,6 +42,9 @@ import { atacarMurcielago, ataqueDeBandada, chuparSangre, objetivoMurcielago } f
 import { atraparConGatos, moverCascabeles, SHURYO } from "./cascabeles.js";
 import { atraviesaAlFantasma } from "./oso-fantasma.js";
 import { babosaPara } from "./babosas.js";
+import { SANPO } from "./sanpo.js";
+import { relevarCuerpo } from "./copias.js";
+import { esDePolvo, moverPolvo } from "./polvo.js";
 import { encenderCenizas, moverCeniza } from "./ceniza.js";
 import { atacarClon, conClonSolido, deshacerClon, gastarClon, golpeAlClon, objetivoClon } from "./clones.js";
 import { UNOS_SEGUNDOS, PELO, alAtravesar, esPelo, resistenciaDelPelo } from "./aldea.js";
@@ -693,7 +696,7 @@ export function resolverAtaque(
     return "motivo" in r || !caidas ? r : { ...r, resumen: `${r.resumen} ${caidas}` };
   }
   const p = pendienteDe(c, a, opciones.tecnica);
-  const otro = motivoBlanco(c, a, o.nombre, p);
+  const otro = motivoBlanco(c, a, o.nombre, p, defensa);
   if (otro) return { motivo: otro };
   const t = p?.tecnica ?? a.ultima;
   const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) ? defensa : null;
@@ -965,7 +968,8 @@ export const rectaSiApunta = (t: TecnicaLanzada): boolean => vaEnRecta(t) || (da
 export function vaEnRecta(t: TecnicaLanzada): boolean {
   if (t.tiro) return true;
   if (esOla(t)) return false;
-  if (VAN_SOLAS.includes(t.id)) return false;
+  // Sanpō Fūin estalla bajo los pies del objetivo.
+  if (VAN_SOLAS.includes(t.id) || t.id === SANPO) return false;
   if (t.forma || radioDeArea(t) > 0 || /taijutsu|genjutsu|yin|dojutsu/.test(normal(t.naturaleza)) || t.arma === "empuñada" || alcanceDe(t.id)?.cuerpo) return false;
   return !!t.proyectil || cuantosProyectiles(t) > 0 || t.arma === "arrojadiza" || (dañoDe(t) > 0 && rangoDe(t) > METROS_CUERPO + 1);
 }
@@ -1065,7 +1069,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   const recta = rectaSiApunta(t);
   const puertas = t.id === PUERTAS;
   const terreno = ponTerreno(c, p, t);
-  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !esDePolvo(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario && !t.salvoCono && !t.ola) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
   const q = m ? null : buscarParticipante(c, centro.trim());
@@ -1076,6 +1080,8 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   if (puertas) return { resumen: moverPuertas(c, p, t, punto) };
   const deTerreno = terreno ? moverTerreno(c, p, t, punto) : null;
   if (deTerreno) return deTerreno;
+  const polvo = moverPolvo(c, p, t, punto);
+  if (polvo && !recta) return polvo;
   const ceniza = moverCeniza(c, p, t, punto);
   if (ceniza) return ceniza;
   if (recta) {
@@ -1226,7 +1232,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
   // Lo último: ya se sabe si lo han dejado apresado o de piedra.
   const desconcentra = desconcentrarAlGolpear(atq, obj, t, r, perdida);
-  const clon = [deshacerClon(c, obj, { a: atq, t }), deshacerClon(c, atq)].filter(Boolean).join(" ");
+  const clon = [...relevarCuerpo(c), deshacerClon(c, obj, { a: atq, t }), deshacerClon(c, atq)].filter(Boolean).join(" ");
   const alterado = [...trasAlterar(c, obj), ...(atq === obj ? [] : trasAlterar(c, atq))].join(" ");
   const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
