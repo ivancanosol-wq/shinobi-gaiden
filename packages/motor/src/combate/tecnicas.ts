@@ -14,6 +14,7 @@ import { crearOla } from "./ola.js";
 import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
 import { CENIZA, HONO, crearCeniza, prestarCeniza, vientoYCeniza } from "./ceniza.js";
 import { DOKA, aplicarMaterial, evadirComoPapel, esOrdenDelTerreno, turnoDelTerreno } from "./materiales.js";
+import { dentroDelContorno } from "./electricidad.js";
 import { apuntarKorin, distanciaEntre, quedarseQuieto } from "./posiciones.js";
 import { prepararSelloDeSangre } from "./sangre.js";
 import { crearSuelo } from "./suelos.js";
@@ -438,7 +439,7 @@ export const reduccionVision = (p: Participante) => p.efectos.filter((e) => e.no
 
 /**
  * Visión por escena (Ivan, 18-12-2026): de noche, Reducción de Visión 5; con niebla o humo
- * denso, 10 (si coinciden, la mayor; decisión mía). Se libra quien tenga activo un dōjutsu
+ * denso, 10, y con niebla clara, 5 (Ivan, 24-12-2026; si coinciden, la mayor; decisión mía). Se libra quien tenga activo un dōjutsu
  * que vea a través: el Byakugan ve a través de todo y el Sharingan ve el chakra a bastantes
  * metros (Ivan); el Aokigan, en la niebla. La niebla de una técnica que diga que tapa el
  * Sharingan lo sigue tapando por su texto.
@@ -467,7 +468,8 @@ export function visionDeEscena(p: Participante): number {
   const v = p.visionEscena;
   if (!v?.length || !Array.isArray(v)) return 0;
   const ve = new Set([...(p.veEn ?? []), ...p.mantenidas.flatMap((m) => DOJUTSU_VEN[m.id.replace(/:.*$/, "")] ?? [])]);
-  return Math.max(0, ...v.filter((x) => !ve.has(x)).map((x) => (x === "noche" ? 5 : 10)));
+  // Quien ve en la niebla densa ve en la clara.
+  return Math.max(0, ...v.filter((x) => !ve.has(x === "niebla_clara" ? "niebla" : x)).map((x) => (x === "noche" || x === "niebla_clara" ? 5 : 10)));
 }
 
 /**
@@ -490,7 +492,8 @@ export const NUBES: Record<string, { tipo: Nube["tipo"]; turnos?: number | null;
   SARU002R: { tipo: "humo", turnos: 2 },
 };
 /** ¿Le afecta esa nube? Las que no tienen sitio llenan el campo; las demás, a quien está dentro. */
-export const enNube = (n: Nube, p: Participante): boolean => !n.centro || (!!p.pos && distanciaEntre(p.pos, n.centro) <= (n.radio ?? 0) + 0.05);
+export const enNube = (n: Nube, p: Participante): boolean =>
+  n.contorno ? !!p.pos && (p.pos.z ?? 0) <= (n.alto ?? 0) + 0.05 && dentroDelContorno(p.pos, n.contorno) : !n.centro || (!!p.pos && distanciaEntre(p.pos, n.centro) <= (n.radio ?? 0) + 0.05);
 
 export function ponerNube(c: Combate, p: Participante, nube: Omit<Nube, "de">): string[] {
   c.nubes = [...(c.nubes ?? []).filter((n) => !(n.origen === nube.origen && n.de === p.nombre && !n.centro)), { ...nube, de: p.nombre }];

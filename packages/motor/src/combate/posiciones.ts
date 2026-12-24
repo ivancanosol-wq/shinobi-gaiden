@@ -51,8 +51,8 @@ import { APLASTADO, PARALIZADO, embisteA } from "./sapos-serpientes.js";
 import { alcanceDe } from "../alcances.js";
 import { SIN_MOVERSE } from "./pactos.js";
 import { motivoInmovilizado, abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
-import { ajustarEscena } from "./medidores.js";
-import { aOscuras, esHoguera, sombrasPorFuego } from "./luz.js";
+import { ajustarEscena, nieblaDelLugar } from "./medidores.js";
+import { aOscuras, esHoguera, sobraEnEscenario, sombrasPorFuego } from "./luz.js";
 import { movimientosLibres } from "./plan.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
@@ -103,6 +103,8 @@ export interface Mapa {
   delLugar?: number;
   /** Todo el suelo es de arena: los lugares de Suna y su desierto (arena.ts; Ivan, 23-12-2026). */
   suelo?: "arena";
+  /** Un lugar de Kiri: su niebla es clara (medidores.ts, nieblaDelLugar; Ivan, 24-12-2026). */
+  deKiri?: true;
   /** Lo que un Gigante ha destruido del lugar (gigante.ts). */
   derribados?: string[];
 }
@@ -387,7 +389,7 @@ export function prepararEscenario(
 ): { motivo: string } | { resumen: string[] } {
   for (const x of datos.posiciones ?? []) if (!buscarParticipante(c, x.nombre)) return { motivo: `«${x.nombre}» no está en el combate.` };
   // Lo que han puesto los jutsus sigue ahí aunque cambie el terreno (terreno.ts).
-  const mapa: Mapa = { elementos: datos.elementos ? [...datos.elementos, ...(c.mapa?.elementos ?? []).filter((e) => e.jutsu)] : (c.mapa?.elementos ?? []), ...(c.mapa?.sol ? { sol: c.mapa.sol } : {}) };
+  const mapa: Mapa = { elementos: datos.elementos ? [...datos.elementos.filter((e) => !sobraEnEscenario(e)), ...(c.mapa?.elementos ?? []).filter((e) => e.jutsu)] : (c.mapa?.elementos ?? []), ...(c.mapa?.sol ? { sol: c.mapa.sol } : {}) };
   if (datos.elementos) {
     if (datos.lugar) {
       mapa.lugar = datos.lugar.nombre;
@@ -405,8 +407,11 @@ export function prepararEscenario(
   else if (datos.sol) mapa.sol = datos.sol;
   // En Kiri hay niebla al llegar al sitio; si el narrador la levanta después (cambiar_escena), no vuelve sola.
   if (c.mapa && datos.lugar && datos.lugar.nombre !== c.mapa.lugar) dejarSatetsu(c);
-  if (datos.niebla && !c.escena?.niebla && (!datos.lugar || datos.lugar.nombre !== c.mapa?.lugar)) c.escena = { ...c.escena, niebla: "niebla" };
+  if (datos.niebla && !c.escena?.niebla && (!datos.lugar || datos.lugar.nombre !== c.mapa?.lugar)) c.escena = { ...c.escena, niebla: "niebla_clara" };
+  if (datos.niebla || (!datos.elementos && c.mapa?.deKiri)) mapa.deKiri = true;
   c.mapa = mapa;
+  // La que ya había marcado el narrador es la misma.
+  if (c.escena?.niebla) c.escena = { ...c.escena, niebla: nieblaDelLugar(c, c.escena.niebla) };
   for (const x of datos.posiciones ?? []) {
     const p = buscarParticipante(c, x.nombre)!;
     p.pos = x.alto === undefined ? encimaDe(mapa.elementos, { x: x.x, y: x.y }) : x.alto > 0 ? asentar(mapa.elementos, { x: x.x, y: x.y, z: x.alto }) : { x: x.x, y: x.y };
@@ -417,8 +422,15 @@ export function prepararEscenario(
   // Si ha cambiado el terreno y ya no tiene dónde apoyarse, está en el suelo.
   if (datos.elementos) for (const p of c.participantes) if (p.pos?.z && !apoyoDe(mapa.elementos, p.pos)) p.pos = { x: p.pos.x, y: p.pos.y };
   const avisos = [...amainar(c), ...c.participantes.flatMap((p) => ajustarEscena(c, p))];
+  if (datos.elementos?.some(sobraEnEscenario)) avisos.push("En los escenarios no hay hogueras: no se ha puesto. No la narres.");
   return { resumen: [...describirEscenario(c), ...avisos] };
 }
+
+/** Una nube con la forma de lo que se toca (vapor.ts), por la caja que ocupa. */
+export const dondeEsta = (contorno: Punto[]): string => {
+  const [xs, ys] = [contorno.map((p) => p.x), contorno.map((p) => p.y)];
+  return `donde se tocan, entre (${Math.min(...xs)}, ${Math.min(...ys)}) y (${Math.max(...xs)}, ${Math.max(...ys)})`;
+};
 
 /**
  * Lo que el narrador ve del escenario: quién está dónde, a qué distancia del PJ y qué hay.
@@ -470,8 +482,8 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     ...(terreno.length ? [`Terreno${breve && c.mapa.lugar ? " añadido" : ""}: ${terreno.join("; ")}.`] : []),
     ...(sombras.length ? [`Sombras${c.mapa.sol && direccionDeSombra(c) ? ` del sol (${c.mapa.sol})` : " del fuego"}: ${sombras.join("; ")}.`] : []),
     ...(c.clavadas?.length ? [`Armas clavadas o en el suelo (herramienta: detonar, tirar_hilo, soltar_hilo, coger_hilo o recoger, con su número): ${c.clavadas.map((k) => `n.º ${k.id} ${describirClavada(k)}${k.hiloVisto === false ? " (con un hilo que el PJ no ha visto: no lo cuentes)" : ""}`).join("; ")}.`] : []),
-    ...(c.zonas ?? []).filter((z) => z.sitios?.length).map((z) => `${z.lava ? "Lava" : "En llamas"} (${z.tecnica}, ${z.turnos} turno${z.turnos > 1 ? "s" : ""} más): ${z.sitios!.map((s) => `${s.radio} m alrededor de (${redondo(s.x)}, ${redondo(s.y)})`).join("; ")}.`),
-    ...(c.nubes ?? []).filter((n) => n.centro).map((n) => `${n.tecnica}: ${n.tipo === "humo" ? "humo" : "niebla"} en ${n.radio} m alrededor de (${n.centro!.x}, ${n.centro!.y})${n.turnos === null ? "" : `, ${n.turnos} turno${n.turnos > 1 ? "s" : ""} más`}.`),
+    ...(c.zonas ?? []).filter((z) => z.sitios?.length).map((z) => `${z.lava ? "Lava" : z.aceite ? "Aceite en llamas" : "En llamas"} (${z.tecnica}, ${z.turnos} turno${z.turnos > 1 ? "s" : ""} más): ${z.sitios!.map((s) => `${s.radio} m alrededor de (${redondo(s.x)}, ${redondo(s.y)})${s.huecos ? `, apagado por el agua en ${s.huecos.length} sitio${s.huecos.length > 1 ? "s" : ""}: ${s.huecos.map((h) => (h.puntos ? "la franja que ha barrido" : `(${redondo(h.x)}, ${redondo(h.y)})`)).join(", ")}` : ""}`).join("; ")}.`),
+    ...(c.nubes ?? []).filter((n) => n.centro).map((n) => `${n.tecnica}: ${n.tipo === "humo" ? "humo" : n.tipo === "niebla_clara" ? "niebla clara" : "niebla densa"} ${n.contorno ? dondeEsta(n.contorno) : `en ${n.radio} m alrededor de (${n.centro!.x}, ${n.centro!.y})`}${n.turnos === null ? "" : `, ${n.turnos} turno${n.turnos > 1 ? "s" : ""} más`}.`),
     ...(trampas.length ? [`Trampas (solo tú las ves todas): ${trampas.join("; ")}.`] : []),
   ];
 }

@@ -26,12 +26,12 @@ import { esferasDeAgua } from "./agua.js";
 /** Lo que electriza el agua que toca. */
 export const electrifica = (t: TecnicaLanzada): boolean => elementoLanzada(t).includes("raiton") && !/genjutsu/.test(normal(t.naturaleza));
 
-const aguas = (c: Combate): ElementoMapa[] => [...(c.mapa?.elementos ?? []).filter((e) => e.tipo === "agua"), ...esferasDeAgua(c)];
-const inundado = (c: Combate) => (c.inundado ?? 0) >= 1;
+export const aguasDelCampo = (c: Combate): ElementoMapa[] => [...(c.mapa?.elementos ?? []).filter((e) => e.tipo === "agua"), ...esferasDeAgua(c)];
+export const inundado = (c: Combate) => (c.inundado ?? 0) >= 1;
 
 const esRecto = (e: ElementoMapa) => e.ancho !== undefined || e.largo !== undefined;
 /** El punto de esa agua más cercano a otro. */
-function cercaDe(e: ElementoMapa, p: Punto): Punto {
+export function cercaDe(e: ElementoMapa, p: Punto): Punto {
   if (esRecto(e)) {
     const m = [(e.ancho ?? 1) / 2, (e.largo ?? 1) / 2] as const;
     return { x: Math.max(e.x - m[0], Math.min(e.x + m[0], p.x)), y: Math.max(e.y - m[1], Math.min(e.y + m[1], p.y)) };
@@ -47,7 +47,7 @@ export function pegadas(a: ElementoMapa, b: ElementoMapa): boolean {
   return distanciaPlana(cercaDe(otra, redonda), redonda) <= (redonda.radio ?? 0.5) + 0.1;
 }
 
-const dentroDelContorno = (p: Punto, q: Punto[]): boolean =>
+export const dentroDelContorno = (p: Punto, q: Punto[]): boolean =>
   q.reduce((dentro, a, i) => {
     const b = q[(i + q.length - 1) % q.length]!;
     return a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x ? !dentro : dentro;
@@ -64,13 +64,30 @@ function puntosDe(contorno: Punto[]): Punto[] {
   return res;
 }
 
-/** Por dónde toca el agua ese ataque: [] si no la toca o aún no se sabe a quién va. */
-function contactos(c: Combate, x: Pendiente): Punto[] {
-  if (x.tocaAgua) return x.tocaAgua;
+/** Puntos repartidos por un círculo. */
+function circulo(q: Punto, radio: number): Punto[] {
+  const N = 12;
+  return Array.from({ length: (2 * N + 1) ** 2 }, (_, i) => ({ x: q.x + ((i % (2 * N + 1)) / N - 1) * radio, y: q.y + (Math.floor(i / (2 * N + 1)) / N - 1) * radio })).filter((p) => distanciaPlana(p, q) <= radio + 0.05);
+}
+
+/** Lo que un ataque puede tocar en el mapa: el agua o, para el vapor (vapor.ts), el fuego. */
+interface Superficie {
+  /** Lo que ya se sabe que ha tocado. */
+  ya: Punto[] | undefined;
+  sitios: ElementoMapa[];
+  /** Todo el campo inundado. */
+  campo: boolean;
+  en: (p: Punto) => boolean;
+  /** De un área, todo lo que toca y no solo lo más cercano (el vapor sigue su forma). */
+  entero?: true;
+}
+/** Por dónde la toca ese ataque: [] si no la toca o aún no se sabe a quién va. */
+export function contactosCon(c: Combate, x: Pendiente, s: Superficie): Punto[] {
+  if (s.ya) return s.ya;
   const a = buscarParticipante(c, x.atacante);
   const t = x.tecnica;
   if (!a?.pos) return [];
-  const moja = (p: Punto | undefined): Punto[] => (p && enAgua(c, p) ? [p] : []);
+  const moja = (p: Punto | undefined): Punto[] => (p && s.en(p) ? [p] : []);
   if (t.tiro) {
     const { desde, hacia, cono } = t.tiro;
     const camino = enSuCamino(c, x);
@@ -79,29 +96,32 @@ function contactos(c: Combate, x: Pendiente): Punto[] {
     if (t.parado) return parados;
     const primero = camino[0]?.pos;
     // Lo que se apunta al agua da en el agua, salvo que alguien esté antes.
-    if (enAgua(c, hacia) && !(primero && distanciaEntre(desde, primero) < distanciaEntre(desde, hacia))) return [hacia];
+    if (s.en(hacia) && !(primero && distanciaEntre(desde, primero) < distanciaEntre(desde, hacia))) return [hacia];
     return moja(primero ?? finDeTiro(c, t));
   }
   if (t.forma) {
     const d = dibujoDe(c, a, t, x.resueltoContra);
     const puntos = d && "puntos" in d ? puntosDe(d.puntos) : [];
-    return puntos.filter((p) => enAgua(c, p));
+    return puntos.filter(s.en);
   }
   const radio = radioDeArea(t);
   if (radio > 0) {
     const centro = centroDelArea(c, a, t, x.resueltoContra);
-    return (centro ? (t.centros ?? [centro]) : []).flatMap((q) => [...aguas(c).map((e) => cercaDe(e, q)).filter((p) => distanciaEntre(p, q) <= radio + 0.05), ...(inundado(c) && !enCueva(c, q) && ((q as Punto).z ?? 0) <= radio ? [{ x: q.x, y: q.y }] : [])]);
+    if (s.entero && centro) return ((t.centros ?? [centro]) as Punto[]).flatMap((q) => (q.z ?? 0) > radio ? [] : circulo(q, radio).filter(s.en));
+    return (centro ? (t.centros ?? [centro]) : []).flatMap((q) => [...s.sitios.map((e) => cercaDe(e, q)).filter((p) => distanciaEntre(p, q) <= radio + 0.05), ...(s.campo && !enCueva(c, q) && ((q as Punto).z ?? 0) <= radio ? [{ x: q.x, y: q.y }] : [])]);
   }
   return moja(objetivoDe(c, a, x.resueltoContra)?.pos);
 }
 
+const contactos = (c: Combate, x: Pendiente) => contactosCon(c, x, { ya: x.tocaAgua, sitios: aguasDelCampo(c), campo: inundado(c), en: (p) => enAgua(c, p) });
+
 /** El agua que electrifica ese ataque: todo el campo si está inundado, o esas aguas y las pegadas a ellas. */
 export function aguaElectrica(c: Combate, x: Pendiente): { campo: boolean; aguas: ElementoMapa[] } | null {
-  if (!c.mapa || x.alcanza || !electrifica(x.tecnica) || (!inundado(c) && !aguas(c).length)) return null;
+  if (!c.mapa || x.alcanza || !electrifica(x.tecnica) || (!inundado(c) && !aguasDelCampo(c).length)) return null;
   const toca = contactos(c, x);
   if (!toca.length) return null;
-  if (inundado(c) && toca.some((p) => !enCueva(c, p))) return { campo: true, aguas: aguas(c) };
-  const quedan = aguas(c);
+  if (inundado(c) && toca.some((p) => !enCueva(c, p))) return { campo: true, aguas: aguasDelCampo(c) };
+  const quedan = aguasDelCampo(c);
   const van = quedan.filter((e) => toca.some((p) => dentroDe(p, e, 0.05)));
   for (const e of van) for (const o of quedan) if (!van.includes(o) && pegadas(e, o)) van.push(o);
   return van.length ? { campo: false, aguas: van } : null;

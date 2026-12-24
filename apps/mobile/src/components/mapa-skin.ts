@@ -138,27 +138,29 @@ const JUTSUS: Record<AspectoMapa, Estilo & { nombre: string }> = {
   crater: { nombre: 'cráter', relleno: '#8A7354', opacidad: 0.8, borde: '#3F352A', grosor: 0.2 },
   carne: { nombre: 'carne', relleno: '#B5565A', opacidad: 0.4, borde: '#7A2E33', grosor: 0.15 },
   humo: { nombre: 'humo', relleno: '#6E6A66', opacidad: 0.3, borde: '#4A4744', grosor: 0.1, detalle: '#5F5B58' },
-  niebla: { nombre: 'niebla', relleno: '#C9D2D8', opacidad: 0.2, borde: '#8A979F', grosor: 0.1, detalle: '#EEF3F6' },
+  niebla: { nombre: 'niebla', relleno: '#C9D2D8', opacidad: 0.62, borde: '#8A979F', grosor: 0.1, detalle: '#EEF3F6' },
   tormenta: { nombre: 'tormenta de arena', relleno: '#D3A95C', opacidad: 0.34, borde: '#9C7B32', grosor: 0.1, detalle: '#EACB86' },
   aura: { nombre: 'aura', relleno: '#C9A93A', opacidad: 0.14, borde: '#C9A93A', grosor: 0.12, rayas: [0.3, 0.3] },
 };
 
 /** Cómo se pinta un trozo de terreno; el borde de lo que pone un rival va en rojo. */
-export function estiloTerreno(e: { tipo?: TipoTerreno; aspecto?: AspectoMapa; rival?: boolean }): Estilo {
+export function estiloTerreno(e: { tipo?: TipoTerreno; aspecto?: AspectoMapa; rival?: boolean; clara?: true }): Estilo {
   const deQue: Estilo = e.aspecto ? JUTSUS[e.aspecto] : TERRENO[e.tipo ?? 'suelo'];
   // Una cúpula deja ver a quien está dentro: casi solo su borde, más grueso.
-  const estilo = e.tipo === 'cupula' ? { ...deQue, opacidad: 0.28, grosor: 0.3 } : deQue;
+  const estilo = e.tipo === 'cupula' ? { ...deQue, opacidad: 0.28, grosor: 0.3 } : e.clara ? { ...deQue, opacidad: deQue.opacidad * 0.34 } : deQue;
   return e.aspecto && e.rival ? { ...estilo, borde: colores.error } : estilo;
 }
 
+const nombreDe = (a: AspectoMapa, clara?: true) => (a === 'niebla' ? `niebla ${clara ? 'clara' : 'densa'}` : JUTSUS[a].nombre);
+
 /** Lo que han puesto los jutsus, para la leyenda: «hielo, fuego». */
 export function leyendaDeJutsus(mapa: MapaPanel): string {
-  const hay = [...mapa.elementos, ...(mapa.areas ?? [])].flatMap((e) => (e.aspecto ? [JUTSUS[e.aspecto].nombre] : []));
+  const hay = [...mapa.elementos.map((e) => ({ ...e, clara: undefined })), ...(mapa.areas ?? [])].flatMap((e) => (e.aspecto ? [nombreDe(e.aspecto, e.clara)] : []));
   return [...new Set([...hay, ...(mapa.olas ? ['ola'] : []), ...(mapa.dragones ? ['dragones de agua'] : [])])].join(', ');
 }
 
 /** Lo que llena todo el campo, sea del lugar o de un jutsu. */
-export const nombreDelVelo = (mapa: MapaPanel) => (mapa.velo ? JUTSUS[mapa.velo].nombre : '');
+export const nombreDelVelo = (mapa: MapaPanel) => (mapa.velo ? nombreDe(mapa.velo, mapa.veloClaro) : '');
 
 /** Lo que no es terreno: fichas, ataques, trampas y tu alcance, con la paleta de la aldea. */
 export function skinMapa(paleta: Paleta) {

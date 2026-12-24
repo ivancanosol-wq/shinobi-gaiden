@@ -128,8 +128,8 @@ describe('Clima', () => {
     const { c, g, r } = preparar();
     r.aldea = 'kiri';
     prepararEscenario(c, { posiciones: [], elementos: [], lugar: { nombre: 'Puerto', elementos: 0 }, niebla: true });
-    expect(c.escena?.niebla).toBe('niebla');
-    expect([reduccionVision(g), reduccionVision(r)]).toEqual([10, 0]);
+    expect(c.escena?.niebla).toBe('niebla_clara');
+    expect([reduccionVision(g), reduccionVision(r)]).toEqual([5, 0]);
     c.escena = { niebla: 'humo' };
     finDeTurno(c);
     expect(reduccionVision(r)).toBe(10);

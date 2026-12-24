@@ -1,4 +1,5 @@
 import type { Aspecto } from "./combate/terreno.js";
+import type { Hueco } from "./combate/base.js";
 import { hayTormenta } from "./combate/arena.js";
 import { prisionesDe, unidadesLibres } from "./combate/satetsu.js";
 import { declararDragones, dragonesDe, dragonesDelTurno } from "./combate/dragones.js";
@@ -63,6 +64,7 @@ import {
   finDeTrayectorias,
   columnasAlFinal,
   lavaSinDar,
+  fuegoSinDar,
   aguaElectrica,
   ataquesContraPJ,
   esquivaEnElSitio,
@@ -166,7 +168,7 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   const pj = c.participantes.find((p) => p.esPJ);
   // Si el jugador eligió moverse al final del turno, va ahora (plan.ts).
   const alFinal = seguirPlan(c, { cierre: true });
-  const alAire = [...finDeTrayectorias(c), ...columnasAlFinal(c), ...lavaSinDar(c)];
+  const alAire = [...finDeTrayectorias(c), ...columnasAlFinal(c), ...lavaSinDar(c), ...fuegoSinDar(c)];
   const olas = olasAlFinal(c);
   const prendidas = cenizasPrendidas(c);
   const avisos = [...(alFinal ? [alFinal] : []), ...alAire, ...olas.avisos, ...finDeTurno(c)];
@@ -259,7 +261,7 @@ export function estadosVisibles(p: Participante): EstadoVisible[] {
 export interface MapaPanel {
   /** Terreno con números: obstáculos, agua, sombras marcadas, cuevas. */
   /** «suelo»: lo que deja un jutsu en el suelo. aspecto: de qué está hecho (la app elige el dibujo); resistencia, si se puede romper; rival, si lo ha puesto un rival. */
-  elementos: { nombre: string; tipo: "obstaculo" | "cupula" | "agua" | "sombra" | "cueva" | "suelo" | "arena" | "lava"; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: Aspecto; resistencia?: number; rival?: boolean; /** Una cúpula suya: entra y sale. */ tuya?: true }[];
+  elementos: { nombre: string; tipo: "obstaculo" | "cupula" | "agua" | "sombra" | "cueva" | "suelo" | "arena" | "lava"; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: Aspecto; resistencia?: number; rival?: boolean; /** Lo que el agua ha apagado de unas llamas (vapor.ts). */ huecos?: Hueco[]; /** Una cúpula suya: entra y sale. */ tuya?: true }[];
   /** La gran ola del Kaihō Suishō (Ivan, 23-12-2026): su cresta, de `ancho` m y hacia dónde va, o un anillo de `radio` m. */
   /** Dragones menores de Suiryū No Haha. */
   dragones?: { nombre: string; clase: "mediano" | "pequeño"; x: number; y: number; rival: boolean }[];
@@ -271,6 +273,8 @@ export interface MapaPanel {
   suelo?: "arena";
   /** Niebla, humo o tormenta de arena que llena todo el campo, el de la escena o el de un jutsu (Ivan, 23-12-2026). */
   velo?: "niebla" | "humo" | "tormenta";
+  /** El velo es de niebla clara (Ivan, 24-12-2026). Va aparte para no romper las apps sin actualizar. */
+  veloClaro?: true;
   /** De noche: los fuegos que alumbran, y cuántos metros llega su luz desde el borde (combate/luz.ts). */
   noche?: { luces: Luz[]; alcance: number };
   /** Sombras del sol (obstáculos y cuerpos), como segmentos. */
@@ -287,7 +291,7 @@ export interface MapaPanel {
   /** Áreas en juego (Ivan, 20-12-2026): técnicas de área sin resolver y zonas como Tentai Kage. */
   /** Radio 0: un cono o una franja (`puntos`, su contorno) o un proyectil (línea de x, y `hasta` donde llega). */
   /** `sombra`: la franja del Kagemane, mientras se extiende y mientras atrapa a alguien. */
-  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; aspecto?: Aspecto; /** Se dibuja como una cúpula, pero no tapa ni frena. */ burbuja?: true; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number }; /** El arma que va por el aire. */ objeto?: string }[];
+  areas: { nombre: string; x: number; y: number; radio: number; rival: boolean; aspecto?: Aspecto; /** Niebla clara. */ clara?: true; /** Con la forma de lo que se toca. */ contorno?: { x: number; y: number }[]; /** Se dibuja como una cúpula, pero no tapa ni frena. */ burbuja?: true; sombra?: true; puntos?: { x: number; y: number }[]; hasta?: { x: number; y: number }; /** El arma que va por el aire. */ objeto?: string }[];
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   /** salto y vuela: para calcular la ruta en la app con el mismo motor (ruta.ts). */
@@ -365,7 +369,7 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
   }
   for (const n of c.nubes ?? []) {
     const a = buscarParticipante(c, n.de);
-    if (a && n.centro) res.push({ nombre: n.tecnica, x: n.centro.x, y: n.centro.y, radio: n.radio ?? 0, rival: !delBandoPJ(c, a), aspecto: n.tipo === "humo" ? "humo" : "niebla" });
+    if (a && n.centro) res.push({ nombre: n.tecnica, x: n.centro.x, y: n.centro.y, radio: n.radio ?? 0, rival: !delBandoPJ(c, a), aspecto: n.tipo === "humo" ? "humo" : "niebla", ...(n.tipo === "niebla_clara" ? { clara: true as const } : {}), ...(n.contorno ? { contorno: n.contorno } : {}) });
   }
   for (const z of c.auras ?? []) {
     const a = buscarParticipante(c, z.de);
@@ -493,13 +497,15 @@ const enCorriente = (c: Combate): MapaPanel["elementos"] =>
     .flatMap((x) => (aguaElectrica(c, x)?.aguas ?? []).map(({ x: ex, y, radio, ancho, largo }) => ({ nombre: `Agua electrificada (${x.tecnica.nombre})`, tipo: "suelo" as const, x: ex, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), aspecto: "rayo" as const, rival: esDeRival(c, x.atacante) })));
 
 const enLlamas = (c: Combate): MapaPanel["elementos"] =>
-  (c.zonas ?? []).flatMap((z) => (z.sitios ?? []).map((s) => ({ nombre: `${z.lava ? "Lava" : "Llamas"} de ${z.tecnica}`, tipo: "suelo" as const, ...s, aspecto: z.lava ? ("lava" as const) : ("fuego" as const), rival: esDeRival(c, z.de) })));
+  (c.zonas ?? []).flatMap((z) => (z.sitios ?? []).map((s) => ({ nombre: `${z.lava ? "Lava" : z.aceite ? "Aceite en llamas" : "Llamas"} de ${z.tecnica}`, tipo: "suelo" as const, ...s, aspecto: z.lava ? ("lava" as const) : ("fuego" as const), rival: esDeRival(c, z.de) })));
 
 /** La niebla o el humo sin sitio propio cubren el campo; si hay de los dos, se ve el humo. */
-function veloDelCampo(c: Combate): Pick<MapaPanel, "velo"> {
-  const hay = [c.escena?.niebla, ...(c.nubes ?? []).filter((n) => !n.centro).map((n) => (n.tipo === "humo" ? "humo" : "niebla"))].filter(Boolean);
+function veloDelCampo(c: Combate): Pick<MapaPanel, "velo" | "veloClaro"> {
+  const hay = [c.escena?.niebla, ...(c.nubes ?? []).filter((n) => !n.centro).map((n) => n.tipo)].filter(Boolean);
   if (hayTormenta(c)) return { velo: "tormenta" };
-  return hay.length ? { velo: hay.includes("humo") ? "humo" : "niebla" } : {};
+  if (!hay.length) return {};
+  if (hay.includes("humo")) return { velo: "humo" };
+  return { velo: "niebla", ...(hay.every((n) => n === "niebla_clara") ? { veloClaro: true as const } : {}) };
 }
 
 /** La cresta de cada ola: dónde está al empezar el turno; lo que va a barrer sale en `areas`. */
