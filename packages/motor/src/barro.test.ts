@@ -79,6 +79,19 @@ describe("Lodo de Tsuchi Nurumashi", () => {
     expect(r.cuerpoActual.velocidad).toBe(20);
   });
 
+  it("deja siempre 1 de Velocidad para salir andando", () => {
+    const { c, r } = preparar([lodo("DOTO301E", 2)]);
+    r.cuerpo.velocidad = r.cuerpoActual.velocidad = 3;
+    finDeTurno(c);
+    expect(r.cuerpoActual.velocidad).toBe(1);
+    for (let i = 0; i < 2; i++) {
+      expect(mover(c, "Ren", { alejarse_de: "Kaito", segundos: 3 })).toHaveProperty("resumen");
+      finDeTurno(c);
+    }
+    expect(barroEn(c, r.pos)).toEqual([]);
+    expect(r.cuerpoActual.velocidad).toBe(3);
+  });
+
   it("a quien lo crea no le hace nada, tampoco dentro", () => {
     const { c, k } = preparar([]);
     registrarTecnica(k, { id: "DOTO301E", nombre: "Tsuchi Nurumashi", naturaleza: "Doton", nivel: 3, efectos: [{ valor: 4, tipo: "de Parálisis" }] }, { combate: c });

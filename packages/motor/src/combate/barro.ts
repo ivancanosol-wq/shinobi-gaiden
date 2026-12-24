@@ -6,7 +6,7 @@
  * - Manda lo que diga cada técnica: Tsuchi Nurumashi, [MCCKx2] de Parálisis a quien esté dentro, haya
  *   recibido el golpe o entrado después. El que no dice cuánto (Yomi Numa), una cuarta parte menos.
  *
- * Decisiones de Claude: la cuarta parte es la de la arena, y los dos frenos no se suman; frena
+ * Decisiones de Claude: esa Parálisis nunca deja la Velocidad por debajo de 1, para que se pueda salir andando; la cuarta parte es la de la arena, y los dos frenos no se suman; frena
  * también a los compañeros de quien lo hizo; no cuenta para quien vuela, está subido a algo o tiene encima del barro agua,
  * hielo o lava, que es lo que pisa. Al irse eso, el barro sigue ahí.
  */

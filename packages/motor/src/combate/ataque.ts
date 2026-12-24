@@ -357,6 +357,8 @@ export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = fals
         for (const previa of p.efectos.filter((x) => x.nombre === e.nombre && x.origen === e.origen)) quitarEfecto(p, previa);
         p.efectos = p.efectos.filter((x) => !(x.nombre === e.nombre && x.origen === e.origen));
       }
+      // El barro solo frena: siempre le queda 1 de Velocidad para salir andando (barro.ts).
+      if (e.origen === NURUMASHI) e = { ...e, valor: Math.min(e.valor, Math.max(0, c.velocidad - 1)) };
       c.velocidad -= e.valor;
       break;
     case "Bloqueo":
