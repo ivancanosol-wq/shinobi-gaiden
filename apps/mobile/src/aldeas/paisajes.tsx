@@ -53,7 +53,7 @@ export const Paisaje = memo(function Paisaje({
         <Rect x={X0} y={-200} width={X1 - X0} height={1020} fill={`url(#cielo${id})`} />
         <Escena c={c} />
         {vivo ? null : <Rect x={X0} y={-200} width={X1 - X0} height={1020} fill={`url(#velo${id})`} />}
-        {renegado && !vivo ? <Path d={ZARPAZOS} fill={paleta.sello} stroke={paleta.sello} strokeWidth={3} opacity={0.28} /> : null}
+        {renegado && tema !== 'COMUN' && !vivo ? <Path d={ZARPAZOS} fill={paleta.sello} stroke={paleta.sello} strokeWidth={3} opacity={0.28} /> : null}
       </Svg>
     </View>
   );

@@ -13,7 +13,8 @@ Temas (Ivan, 24-12-2026): un paisaje a todo color por aldea en `apps/mobile/src/
 `trazos.ts`, colores en `escenas` y `escenasRenegado` de `theme.ts`). `Paisaje` lo pone de fondo con un velo de papel para
 que se lea el texto (sin velo solo en el inicio) y `Estampa`, en la tarjeta del menú y las miniaturas de Ajustes; en
 pantalla ancha se abre el encuadre. `cenefa.tsx`: cinta bajo la cabecera; `ambiente.tsx`: hojas, bruma, arena… en movimiento,
-solo en inicio y menú. El acento como texto o icono es `acentoTinta`, no `acento` (el dorado de Kumo no se lee).
+solo en inicio y menú. De serie, el tema de la aldea del PJ (`ALDEA`); en Ajustes se elige ese o el original (azul y
+naranja, `COMUN`) siempre, y los de las otras aldeas con `temaLibre` (`TemaElegido` en `tema.tsx`). El acento como texto o icono es `acentoTinta`, no `acento` (el dorado de Kumo no se lee).
 
 ## Documentos de referencia (`docs/`)
 
