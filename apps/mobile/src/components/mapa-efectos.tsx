@@ -4,8 +4,8 @@ import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useRe
 import Svg, { Path } from 'react-native-svg';
 
 import type { AspectoMapa, EstadoVisible } from '@/api/tipos';
-import { dibujoDeEstado, motaDeCupula, type Movimiento } from '@/components/mapa-dibujos';
-import { ESTADOS } from '@/components/mapa-skin';
+import { dibujoDeEstado, LLAMA, motaDeCupula, type Movimiento } from '@/components/mapa-dibujos';
+import { ESTADOS, FUEGO } from '@/components/mapa-skin';
 
 /**
  * Lo que se mueve en el mapa de combate (Ivan, 23-12-2026): agua, fuego, humo y los estados de cada
@@ -121,8 +121,8 @@ export function EfectosDeCupula({ aspecto, x, y, radio }: { aspecto: AspectoMapa
   );
 }
 
-/** Hacia dónde va lo que sale de la ficha: burbujas y llamas suben, la sangre gotea. Los demás, solo la chapa. */
-const SALEN: Partial<Record<EstadoVisible, 1 | -1>> = { veneno: -1, quemadura: -1, asfixia: -1, sangrado: 1 };
+/** Hacia dónde va lo que sale de la ficha: las burbujas suben, la sangre gotea. Las llamas, aparte (`Llamarada`). Los demás, solo la chapa. */
+const SALEN: Partial<Record<EstadoVisible, 1 | -1>> = { veneno: -1, asfixia: -1, sangrado: 1 };
 const CUANTAS = 3;
 
 function Particula({ i, x, y, radio, color, sentido }: { i: number; x: number; y: number; radio: number; color: string; sentido: 1 | -1 }) {
@@ -141,23 +141,62 @@ function Particula({ i, x, y, radio, color, sentido }: { i: number; x: number; y
   );
 }
 
+/** Llamas que envuelven la ficha de quien se quema (Ivan, 24-12-2026): dónde nace cada una (radios desde el centro), su tamaño y su retraso. */
+const LLAMAS = [
+  { x: -0.95, y: 0.6, t: 1.15, r: 0 },
+  { x: 0.95, y: 0.6, t: 1.15, r: 0.5 },
+  { x: -0.5, y: 0.95, t: 0.95, r: 0.3 },
+  { x: 0.5, y: 0.95, t: 0.95, r: 0.8 },
+  { x: 0, y: 1.05, t: 0.85, r: 0.6 },
+];
+
+/** Crece, se mece y sube hasta apagarse. */
+function Llamarada({ en, x, y, radio }: { en: (typeof LLAMAS)[number]; x: number; y: number; radio: number }) {
+  const ms = 1300;
+  const { v, quieto } = useCiclo(ms, en.r * ms);
+  const t = Math.max(11, radio * en.t);
+  const estilo = useAnimatedStyle(() => {
+    const f = quieto ? 0.4 : v.get();
+    return {
+      opacity: interpolate(f, [0, 0.15, 0.65, 1], [0, 1, 0.95, 0]),
+      transform: [
+        { translateY: -f * radio * 0.9 },
+        { rotate: `${quieto ? 0 : 9 * Math.sin(f * 4 * Math.PI)}deg` },
+        { scaleX: interpolate(f, [0, 0.35, 1], [0.6, 1, 0.45]) },
+        { scaleY: interpolate(f, [0, 0.35, 1], [0.5, 1, 0.9]) },
+      ],
+    };
+  });
+  return (
+    <Animated.View pointerEvents="none" style={[styles.remolino, { left: x + en.x * radio - t / 2, top: y + en.y * radio - t, width: t, height: t }, estilo]}>
+      <Svg width="100%" height="100%" viewBox="0 0 20 20">
+        <Path d={LLAMA.fuera} fill={FUEGO.fuera} />
+        <Path d="M10.4 5.4C10.8 8.4 14.4 9.4 14.4 13C14.4 16 12.4 18 10 18C7.4 18 5.6 16 5.6 13.4C5.6 11.6 6.4 10.6 6.9 9.2C7.8 10 8.3 10.8 8.5 11.8C9.8 10 10.6 7.8 10.4 5.4z" fill={FUEGO.medio} />
+        <Path d={LLAMA.dentro} fill={FUEGO.dentro} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
 /** Chapas de los estados, debajo de la ficha, y lo que sale de ella. En píxeles del mapa. */
 export function EstadosDeFicha({ nombre, estados, x, y, radio }: { nombre: string; estados: EstadoVisible[]; x: number; y: number; radio: number }) {
-  const lado = 14;
+  const lado = 16;
   return (
     <>
+      {estados.includes('quemadura') ? LLAMAS.map((en, i) => <Llamarada key={`llama${i}`} en={en} x={x} y={y} radio={radio} />) : null}
       {estados.map((e) => {
         const sentido = SALEN[e];
         return sentido ? Array.from({ length: CUANTAS }, (_, i) => <Particula key={`${e}${i}`} i={i} x={x} y={y} radio={radio} color={ESTADOS[e].fondo} sentido={sentido} />) : null;
       })}
       <View pointerEvents="none" accessible accessibilityLabel={`${nombre}: ${estados.map((e) => ESTADOS[e].nombre).join(', ')}`} style={[styles.chapas, { left: x - (estados.length * (lado + 1)) / 2, top: y + radio + 1 }]}>
         {estados.map((e) => {
-          const { d, linea } = dibujoDeEstado(e);
+          const { d, linea, dentro } = dibujoDeEstado(e);
           const color = ESTADOS[e].dibujo;
           return (
             <View key={e} style={[styles.chapa, { width: lado, height: lado, borderRadius: lado / 2, backgroundColor: ESTADOS[e].fondo, borderColor: color }]}>
               <Svg width={lado - 2} height={lado - 2} viewBox="0 0 20 20">
                 <Path d={d} fill={linea ? 'none' : color} stroke={linea ? color : 'none'} strokeWidth={2} strokeLinecap="round" />
+                {dentro ? <Path d={dentro.d} fill={dentro.color} /> : null}
               </Svg>
             </View>
           );

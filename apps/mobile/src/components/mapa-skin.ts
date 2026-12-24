@@ -183,7 +183,7 @@ export function skinMapa(paleta: Paleta) {
 export const ESTADOS: Record<EstadoVisible, { nombre: string; fondo: string; dibujo: string }> = {
   veneno: { nombre: 'Veneno', fondo: '#4E8A2B', dibujo: '#D9F5A8' },
   sangrado: { nombre: 'Sangrado', fondo: '#A3201D', dibujo: '#FFD9D2' },
-  quemadura: { nombre: 'Daño por Turno', fondo: '#D9591A', dibujo: '#FFE08A' },
+  quemadura: { nombre: 'Daño por Turno', fondo: '#7A1F0C', dibujo: '#FFC43D' },
   lesion: { nombre: 'Lesión', fondo: '#7A4B3A', dibujo: '#FBE7DC' },
   paralisis: { nombre: 'Parálisis', fondo: '#B38600', dibujo: '#FFF3B0' },
   inmovil: { nombre: 'Inmovilización', fondo: '#4A4F5C', dibujo: '#E3E6EE' },
