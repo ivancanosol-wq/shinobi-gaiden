@@ -12,6 +12,9 @@
  * - Una montaña o una colina de jutsu no se cruza por encima: hay que rodearla (Ivan, 23-12-2026).
  *   Sí se puede ir hasta arriba, o bajar si ya se está en ella.
  * - Volando se va en línea recta.
+ * - Un agujero o una grieta (Ivan, 24-12-2026) es un obstáculo hacia abajo, con `hondo`: si cabe en su
+ *   salto se cruza de un salto; si no, se rodea o se baja y se sube por sus paredes. Dentro, «z» es
+ *   negativa. Un cráter es casi una cúpula al revés: baja en cuesta, se cruza andando y no hay caída.
  * Es geometría pura, sin el combate: la usa también la app para dibujar la ruta antes de moverse.
  */
 
@@ -31,6 +34,8 @@ export interface ElementoRuta {
   ancho?: number;
   largo?: number;
   altura?: number;
+  /** Agujeros, grietas y cráteres: metros hacia abajo. */
+  hondo?: number;
   /** De qué está hecho lo que pone un jutsu. */
   aspecto?: string;
 }
@@ -50,6 +55,8 @@ const PEGADO = 0.15;
 /** Hasta esta distancia de la planta se considera pegado. */
 const CERCA = 0.3;
 const HOLGURA = 0.2;
+/** Altura de una cabeza. */
+const CABEZA = 1.7;
 /** Metros de más por cruzar una montaña: siempre sale mejor rodearla. */
 const CRUZAR_MONTAÑA = 10000;
 const LADOS = 8;
@@ -73,6 +80,39 @@ function aPlanta(p: Punto, e: ElementoRuta): number {
 
 const obstaculos = (elementos: ElementoRuta[]) => elementos.filter((e) => e.tipo === "obstaculo");
 
+/** Un hueco con paredes, por el que se cae: un agujero o una grieta. */
+export const esHueco = (e: ElementoRuta): boolean => (e.aspecto === "agujero" || e.aspecto === "grieta") && (e.hondo ?? 0) > 0;
+const esCrater = (e: ElementoRuta): boolean => e.aspecto === "crater" && (e.hondo ?? 0) > 0;
+/** Lo que hay que subir o bajar al pasar por encima. */
+const nivelDe = (e: ElementoRuta) => (esHueco(e) ? -e.hondo! : alturaDe(e));
+
+/** El hueco en el que cae ese punto (el más hondo), si no hay nada construido encima. */
+export function huecoEn<T extends ElementoRuta>(elementos: T[], p: Punto): T | null {
+  const aqui = elementos.filter((e) => esHueco(e) && aPlanta(p, e) < 0);
+  return aqui.length && !bajo(elementos, p) ? aqui.reduce((a, b) => (b.hondo! > a.hondo! ? b : a)) : null;
+}
+
+/** Metros que baja el suelo del cráter en ese punto: nada en el borde, todo en el centro. Lo que lo llena, lo iguala. */
+function cuesta(elementos: ElementoRuta[], p: Punto): number {
+  if (elementos.some((e) => (e.tipo === "agua" || e.tipo === "lava") && aPlanta(p, e) <= 0)) return 0;
+  return Math.max(0, ...elementos.filter((e) => esCrater(e) && aPlanta(p, e) < 0).map((e) => e.hondo! * (1 - (plana(p, e) / (e.radio ?? 0.5)) ** 2)));
+}
+const enCuesta = (elementos: ElementoRuta[], p: Punto): Punto => {
+  const z = redondo(cuesta(elementos, p));
+  return { x: p.x, y: p.y, ...(z > 0.05 ? { z: -z } : {}) };
+};
+
+/** De un punto de dentro a la pared más cercana, y a cuántos metros la tiene. */
+export function paredCercana(e: ElementoRuta, p: Punto): { x: number; y: number; metros: number } {
+  const metros = Math.max(0, -aPlanta(p, e));
+  if (!esRect(e)) return { ...alBorde(p, e, -Math.min(PEGADO, (e.radio ?? 0.5) / 2)), metros };
+  const { mx, my } = medios(e);
+  const dx = p.x - e.x;
+  const dy = p.y - e.y;
+  const dentro = (m: number) => Math.max(0, m - PEGADO);
+  return mx - Math.abs(dx) < my - Math.abs(dy) ? { x: e.x + Math.sign(dx || 1) * dentro(mx), y: p.y, metros } : { x: p.x, y: e.y + Math.sign(dy || 1) * dentro(my), metros };
+}
+
 /** Dentro de una cúpula de jutsu: como en una cueva pequeña (Ivan, 23-12-2026). `base`: metros sobre el suelo a los que se levantó. */
 export const enCupula = (e: ElementoRuta & { base?: number }, p: Punto): boolean =>
   e.tipo === "cupula" && plana(p, e) < (e.radio ?? 0) && (p.z ?? 0) >= (e.base ?? 0) - 0.06 && (p.z ?? 0) < (e.base ?? 0) + alturaDe(e) - 0.06;
@@ -91,10 +131,12 @@ function bajo(elementos: ElementoRuta[], p: Punto): ElementoRuta | null {
   return alto;
 }
 
-/** Ese punto, encima de lo que haya ahí (o en el suelo). */
+/** Ese punto, encima de lo que haya ahí, en el suelo o en el fondo de un hueco. */
 export function encimaDe(elementos: ElementoRuta[], p: Punto): Punto {
   const e = bajo(elementos, p);
-  return e ? { x: p.x, y: p.y, z: alturaDe(e) } : { x: p.x, y: p.y };
+  if (e) return { x: p.x, y: p.y, z: alturaDe(e) };
+  const h = huecoEn(elementos, p);
+  return h ? { x: p.x, y: p.y, z: -h.hondo! } : enCuesta(elementos, p);
 }
 
 /** En qué se apoya alguien que no está en el suelo: encima de algo o agarrado a su pared. */
@@ -141,10 +183,17 @@ export function asentar(elementos: ElementoRuta[], punto: Punto): Punto {
     if (z >= alturaDe(e) - 0.06) return final(aPlanta(p, e) > -0.1 ? alBorde(p, e, -0.1) : p, alturaDe(e));
     p = alBorde(p, e, PEGADO);
   }
+  const hueco = z > 0.05 ? null : huecoEn(elementos, p);
+  if (hueco && z > -0.06) return final(alBorde(p, hueco, 0.1), 0); // en el aire no se queda: al borde
+  if (hueco) {
+    if (z <= -hueco.hondo! + 0.06) return { x: redondo(p.x), y: redondo(p.y), z: redondo(-hueco.hondo!) };
+    const pared = paredCercana(hueco, p);
+    return { x: redondo(pared.x), y: redondo(pared.y), z: redondo(z) };
+  }
   const cerca = obstaculos(elementos).filter((e) => aPlanta(p, e) <= CERCA && alturaDe(e) >= z - 0.06);
   const borde = cerca.find((e) => z > 0 && Math.abs(alturaDe(e) - z) < 0.06);
   if (borde) return final(alBorde(p, borde, -0.1), alturaDe(borde));
-  return final(p, cerca.length ? z : 0);
+  return cerca.length && z > 0.05 ? final(p, z) : enCuesta(elementos, { x: redondo(p.x), y: redondo(p.y) });
 }
 
 /** Tramo del segmento a-b (de 0 a 1) que pasa por la planta. */
@@ -184,9 +233,10 @@ function recta(solidos: ElementoRuta[], a: Punto, b: Punto, salto: number): Ruta
   const A = conZ(a);
   const B = conZ(b);
   const L = plana(A, B);
+  if (L < 1e-6) return { metros: Math.abs(A.z - B.z), puntos: [A, B] }; // por la pared, en vertical
   const cortes = solidos.flatMap((e) => {
     const t = corte(A, B, e);
-    return t ? [{ t, h: alturaDe(e) }] : [];
+    return t ? [{ t, h: nivelDe(e) }] : [];
   });
   const marcas = [...new Set([0, 1, ...cortes.flatMap((x) => x.t)])].sort((x, y) => x - y);
   const pasos: { de: number; a: number; h: number }[] = [];
@@ -194,7 +244,8 @@ function recta(solidos: ElementoRuta[], a: Punto, b: Punto, salto: number): Ruta
     const de = marcas[i - 1]!;
     const hasta = marcas[i]!;
     const medio = (de + hasta) / 2;
-    const h = Math.max(0, ...cortes.filter((x) => x.t[0] <= medio && medio <= x.t[1]).map((x) => x.h));
+    const aqui = cortes.filter((x) => x.t[0] <= medio && medio <= x.t[1]).map((x) => x.h);
+    const h = aqui.some((x) => x > 0) ? Math.max(...aqui) : Math.min(0, ...aqui);
     const antes = pasos[pasos.length - 1];
     if (antes && antes.h === h) antes.a = hasta;
     else pasos.push({ de, a: hasta, h });
@@ -220,6 +271,22 @@ function recta(solidos: ElementoRuta[], a: Punto, b: Punto, salto: number): Ruta
   for (const p of pasos) subir(...en(p.de), p.h);
   subir(B.x, B.y, B.z);
   return { metros, puntos };
+}
+
+/**
+ * El hueco o el cráter cuyo borde tapa la línea entre dos puntos: uno está dentro y el otro lo tendría
+ * que ver a través del suelo. Se mide de cabeza a cabeza.
+ */
+export function bordeEntre<T extends ElementoRuta>(elementos: T[], a: Punto, b: Punto): T | null {
+  for (const [p, q] of [[a, b], [b, a]] as const) {
+    if ((p.z ?? 0) >= 0) continue;
+    for (const e of elementos) {
+      if (!(esHueco(e) || esCrater(e)) || aPlanta(p, e) > 0 || aPlanta(q, e) <= 0) continue;
+      const sale = corte(p, q, e)?.[1] ?? 0;
+      if (p.z! + CABEZA + ((q.z ?? 0) - p.z!) * sale < 0) return e;
+    }
+  }
+  return null;
 }
 
 /** Puntos por los que se rodea un obstáculo, pegado a él. */
@@ -252,6 +319,10 @@ export function tocaRuta(e: ElementoRuta, puntos: Punto[]): boolean {
  * salto: metros de hueco que cruza sin bajar (Velocidad/4). vuela: en línea recta.
  */
 export function rutaEntre(elementos: ElementoRuta[], desde: Punto, hasta: Punto, opciones: { salto?: number; vuela?: boolean } = {}): Ruta {
+  // La cuesta de un cráter se anda como el llano.
+  const llano = (p: Punto): Punto => (p.z !== undefined && p.z < 0 && !huecoEn(elementos, p) ? { x: p.x, y: p.y } : p);
+  desde = llano(desde);
+  hasta = llano(hasta);
   if (opciones.vuela) {
     const puntos = [conZ(desde), conZ(hasta)];
     return { metros: Math.hypot(plana(desde, hasta), puntos[0]!.z - puntos[1]!.z), puntos };
@@ -259,7 +330,7 @@ export function rutaEntre(elementos: ElementoRuta[], desde: Punto, hasta: Punto,
   const salto = opciones.salto ?? 0;
   // Si está dentro de algo (una casa, narrado), sale sin trepar por ello.
   const z = desde.z ?? 0;
-  const solidos = obstaculos(elementos).filter((e) => !(aPlanta(desde, e) <= 0 && z < alturaDe(e) - 0.06));
+  const solidos = [...obstaculos(elementos).filter((e) => !(aPlanta(desde, e) <= 0 && z < alturaDe(e) - 0.06)), ...elementos.filter((e) => esHueco(e) && !(z > -0.06 && aPlanta(desde, e) < 0))];
   const directa = recta(solidos, desde, hasta, salto);
   const minimo = plana(desde, hasta) + Math.abs(z - (hasta.z ?? 0));
   if (directa.metros <= minimo + 0.01) return directa;

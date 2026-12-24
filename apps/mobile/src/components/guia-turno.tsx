@@ -95,6 +95,7 @@ function Situacion({ clave, combate, onCerrar }: { clave: string; combate: Panel
         <Contador numero={quedan(yo?.movimiento)} nombre="de movimiento" />
         {paraMoverse !== undefined ? <Contador numero={paraMoverse} nombre="para moverte o esquivar" alerta /> : null}
       </View>
+      {combate.mapa?.tu?.cayendo ? <Text style={texto.cuerpo}>{combate.mapa.tu.cayendo}</Text> : null}
       {combate.mapa ? (
         <Mapa>
           <MapaCombate mapa={combate.mapa} atacantes={(combate.ataques ?? []).map((a) => a.de)} />

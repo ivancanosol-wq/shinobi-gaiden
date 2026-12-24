@@ -239,6 +239,11 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   // Un turno de cooldown (13.1), salvo el Bukijutsu y los golpes que se encadenan.
   const repetida = lanzadas.find((t, i) => !/^(BUKI|TAIJ)/.test(t.id) && lanzadas.findIndex((y) => y.id === t.id) < i);
   if (repetida) return { motivo: `${repetida.nombre} tiene un turno de cooldown: solo puedes lanzarla una vez.` };
+  // Si cae, moverse empieza por agarrarse (huecos.ts).
+  if (p.cayendo && (limpio.mover || limpio.reacciones.some((r) => r.hacia))) {
+    gasto += 1;
+    moviendose += 1;
+  }
   const libres = movimientosSinGastar(p);
   const paraMoverse = movimientosLibres(p);
   if (gasto > libres) return { motivo: `Eso gasta ${gasto} acciones de movimiento y te quedan ${libres}.` };

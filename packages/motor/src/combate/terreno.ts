@@ -10,6 +10,7 @@
  * - Columnas (Ganchūrō): «son como árboles pero más altas y resistentes» (Ivan, 23-12-2026); y la
  *   colina del Tsuchi No Oka, un obstáculo sin Resistencia al que se puede quedar subido.
  * - Suelos: agua, llamas, lodo, aceite, arena, hilos y cráteres, cada uno con su sitio.
+ * - Agujeros y grietas (huecos.ts): el Doryūheki con Kōzō Sōzō, el Kajūgan a nivel 5 y Keshimakuga Hara.
  * - Llamas que se quedan (Enryūka y el Gōryūka que incendia el terreno): queman a quien esté dentro
  *   al cerrar el turno, según su posición.
  *
@@ -40,12 +41,13 @@ import { enVuelo } from "./vuelo.js";
 import { fundirHielo } from "./lava.js";
 import { apagarSobreAgua, arde, dondeDa, vaporEnMuro } from "./vapor.js";
 import { formulaDe, rocosoDe } from "./tecnicas.js";
+import { ELEVACION, abrirHueco, deTraves, dejarCaer, describirHueco, medidasDeHueco, fraseRecogidos, recogeA, soltarRecogidos } from "./huecos.js";
 
 /** De qué está hecho: la app lo pinta según esto (mapa-skin.ts). */
 export type Aspecto =
   | "roca" | "hielo" | "acero" | "goma" | "cera" | "papel" | "hilos" | "rayo" | "baba" | "serpientes" | "montaña"
   | "chakra" | "viento"
-  | "agua" | "fuego" | "lava" | "lodo" | "aceite" | "arena" | "telaraña" | "flores" | "crater" | "carne" | "humo" | "niebla" | "aura";
+  | "agua" | "fuego" | "lava" | "lodo" | "aceite" | "arena" | "telaraña" | "flores" | "crater" | "agujero" | "grieta" | "carne" | "humo" | "niebla" | "aura";
 
 interface DatosMuro {
   aspecto: Aspecto;
@@ -139,8 +141,14 @@ interface DatosSuelo {
   /** Metros por delante de quien la lanza (si no, él es el centro). */
   delante?: number;
   turnos?: number;
+  /** Cráteres: metros en el centro. */
+  hondo?: number | ((t: TecnicaLanzada) => number);
+  /** En vez de un círculo, una grieta. */
+  grieta?: { ancho: number; largo: number; hondo: number };
   vale?: (t: TecnicaLanzada) => boolean;
 }
+/** El del Erupción de los Yotsuki: «2 m de profundidad». Vale para los que no lo dicen. */
+const HONDO_CRATER = 2;
 const deNivel = (metros: Record<number, number>) => (t: TecnicaLanzada) => (t.variante ? 0 : (metros[t.nivel] ?? 0));
 
 /** Al lanzarla, alrededor de quien la lanza. */
@@ -160,6 +168,12 @@ const SUELOS_AL_CAER: Record<string, DatosSuelo> = {
   TOKA203E: { aspecto: "crater", vale: (t) => !/presa/.test(normal(t.variante ?? "")) },
   TAJU203E: { aspecto: "crater" },
   ARAS303E: { aspecto: "crater" },
+  // Rasengan a nivel 4: «deja un cráter», sin medidas.
+  KONNIN: { aspecto: "crater", radio: (t) => (t.nivel === 4 && !t.variante ? 2.5 : 0) },
+  // Chōyaku Kuchiku-Kan: «cráter de 1 m», «de 2 m» y «de 2,5 m», de radio.
+  KUMTAI: { aspecto: "crater", radio: deNivel({ 3: 1, 4: 2, 5: 2.5 }), hondo: deNivel({ 3: 0.5, 4: 1, 5: 1.2 }) },
+  // Keshimakuga Hara: «grieta ígnea bajo el objetivo».
+  KONKAT: { aspecto: "grieta", grieta: { ancho: 10, largo: 1.5, hondo: 5 }, vale: (t) => t.variante === "Keshimakuga Hara" },
   KONDOT: { aspecto: "lodo", radio: (t) => (t.variante === "Yomi Numa" ? 25 : 0) },
 };
 
@@ -194,19 +208,19 @@ export const deAhoraDe = (c: Combate, nombre: string) => (e: ElementoMapa): bool
 /** Un muro de jutsu que se puede romper. */
 export const rompible = (e: ElementoMapa): boolean => e.jutsu?.resistencia !== undefined;
 
-function nombreNuevo(c: Combate, nombre: string): string {
+export function nombreNuevo(c: Combate, nombre: string): string {
   const hay = new Set((c.mapa?.elementos ?? []).map((e) => e.nombre));
   let n = 1;
   while (hay.has(n > 1 ? `${nombre} ${n}` : nombre)) n++;
   return n > 1 ? `${nombre} ${n}` : nombre;
 }
 
-/** Quita elementos del mapa; quien estuviera encima o agarrado baja a lo que quede. */
+/** Quita elementos del mapa; quien estuviera encima o agarrado cae a lo que quede (huecos.ts). */
 export function quitarDelMapa(c: Combate, van: ElementoMapa[]): void {
   if (!c.mapa || !van.length) return;
-  const caen = c.participantes.filter((q) => q.pos?.z && van.some((e) => apoyoDe([e.tipo === "cupula" ? { ...e, tipo: "obstaculo" } : e], q.pos!)));
+  const caen = c.participantes.filter((q) => q.pos?.z && q.pos.z > 0 && van.some((e) => apoyoDe([e.tipo === "cupula" ? { ...e, tipo: "obstaculo" } : e], q.pos!)));
   c.mapa.elementos = c.mapa.elementos.filter((e) => !van.includes(e));
-  for (const q of caen) q.pos = encimaDe(c.mapa.elementos, { x: q.pos!.x, y: q.pos!.y });
+  dejarCaer(c, caen);
   if (van.some((e) => e.aspecto === "fuego")) cambiaLaLuz(c);
 }
 
@@ -251,6 +265,8 @@ function levantarMuro(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: 
     nombre: nombreNuevo(c, `${t.nombre} de ${p.nombre}`),
     tipo: "obstaculo",
     ...colocar(c, p, d, ancho, haciaDonde(c, p), false),
+    // Quien cae la levanta debajo de sí.
+    ...(p.cayendo ? { x: redondo(p.pos.x), y: redondo(p.pos.y) } : {}),
     altura: alto,
     aspecto: d.aspecto,
     jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}) },
@@ -260,9 +276,10 @@ function levantarMuro(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: 
     return [`${t.nombre}: ${asentarMontaña(c, p, e, d, null).resumen} Mide ${enMetros(ancho)} m de ancho y ${alto} de alto; ${resistencia} de Resistencia`];
   }
   c.mapa.elementos.push(e);
+  const recoge = fraseRecogidos(recogeA(c, e), e);
   if (e.aspecto === "fuego") cambiaLaLuz(c);
   t.enMapa = true;
-  return [`${t.nombre}: queda en el mapa, en (${e.x}, ${e.y}), ${enMetros(ancho)} m de ancho y ${alto} de alto, ${resistencia} de Resistencia${d.turnos ? `, ${d.turnos} turno${d.turnos > 1 ? "s" : ""}` : ""} (nombre: «${e.nombre}»)`];
+  return [`${t.nombre}: queda en el mapa, en (${e.x}, ${e.y}), ${enMetros(ancho)} m de ancho y ${alto} de alto, ${resistencia} de Resistencia${d.turnos ? `, ${d.turnos} turno${d.turnos > 1 ? "s" : ""}` : ""} (nombre: «${e.nombre}»)${recoge}`];
 }
 
 // ---- Cúpulas ----
@@ -345,16 +362,35 @@ function levantarColina(c: Combate, p: Participante, t: TecnicaLanzada): string[
   return [`Tsuchi No Oka: ${resumen} Mide ${enMetros(lado)} m de ancho y de alto; no tiene Resistencia ni hace daño`];
 }
 
+/** Chidōkaku (Kajūgan a nivel 5): «elevaciones de hasta 200 m». Se queda subido o, con `centro`, la levanta donde diga. */
+const ELEVACION_CHIDOKAKU: DatosMuro = { aspecto: "montaña", ancho: 50, alto: 200, grueso: 20, alcance: 250 };
+function levantarElevacion(c: Combate, p: Participante, t: TecnicaLanzada): string[] {
+  const d = ELEVACION_CHIDOKAKU;
+  const e: ElementoMapa = { nombre: nombreNuevo(c, `Montaña de ${p.nombre}`), tipo: "obstaculo", x: 0, y: 0, altura: 200, aspecto: "montaña", jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: null } };
+  const { resumen } = asentarMontaña(c, p, e, d, null);
+  t.efectos = [];
+  t.enMapa = true;
+  return [`${t.nombre}: ${resumen} Mide 50 m de ancho, 20 de fondo y 200 de alto`];
+}
+
 /**
  * Una montaña o colina sale debajo de quien la lanza (Ivan, 23-12-2026) o, con `centro`, donde diga.
  * A quien pille lo sube; de esos, su dueño coloca a los suyos con `colocarEnMontaña`.
  */
 function asentarMontaña(c: Combate, p: Participante, e: ElementoMapa, d: DatosMuro, punto: Punto | null, enPunto = false): { resumen: string } {
-  if (c.mapa!.elementos.includes(e)) quitarDelMapa(c, [e]);
+  // Al cambiarla de sitio no cae nadie: aún se está levantando.
+  if (c.mapa!.elementos.includes(e)) {
+    soltarRecogidos(c, e);
+    const caian = c.caen;
+    quitarDelMapa(c, [e]);
+    if (caian) c.caen = caian;
+    else delete c.caen;
+  }
   const debajo = !punto || distanciaPlana(p.pos!, punto) < 0.1;
   Object.assign(e, colocar(c, p, d, typeof d.ancho === "number" ? d.ancho : 0, debajo ? haciaDonde(c, p) : punto, !debajo && enPunto), debajo ? { x: redondo(p.pos!.x), y: redondo(p.pos!.y) } : {});
   c.mapa!.elementos.push(e);
-  const pilla = c.participantes.filter((q) => q.pos && !q.escapado && !enVuelo(q) && dentroDe(q.pos, e) && (q.pos.z ?? 0) < e.altura!);
+  const recoge = recogeA(c, e);
+  const pilla = c.participantes.filter((q) => q.pos && !q.escapado && !enVuelo(q) && (recoge.includes(q) || (dentroDe(q.pos, e) && (q.pos.z ?? 0) < e.altura!)));
   for (const q of pilla) q.pos = { x: q.pos!.x, y: q.pos!.y, z: e.altura! };
   e.jutsu!.pillados = pilla.map((q) => q.nombre);
   const suyos = pilla.filter((q) => delBandoPJ(c, q) === delBandoPJ(c, p)).map((q) => q.nombre);
@@ -410,15 +446,18 @@ function dejarColumna(c: Combate, p: Participante, t: TecnicaLanzada, obj: Parti
   const mira = miraA(c, p) ?? { x: 0, y: 1 };
   const hacia = obj?.pos ?? t.tiro?.hacia ?? t.centro ?? rival?.pos ?? { x: desde.x + mira.x, y: desde.y + mira.y };
   const l = distanciaPlana(desde, hacia);
-  if (l < 0.1) return null;
+  // Quien cae puede levantarla debajo de sí.
+  const debajo = !obj && !!p.cayendo && !!p.pos && distanciaPlana(p.pos, t.centro ?? hacia) < 1.5;
+  if (l < 0.1 && !debajo) return null;
   t.marcado = true;
-  const en = (d: number): Punto => ({ x: desde.x + ((hacia.x - desde.x) * d) / l, y: desde.y + ((hacia.y - desde.y) * d) / l });
+  const en = (d: number): Punto => ({ x: desde.x + ((hacia.x - desde.x) * d) / (l || 1), y: desde.y + ((hacia.y - desde.y) * d) / (l || 1) });
   let radio = 1;
   let d: number;
   if (obj) {
     radio = Math.max(0.3, Math.min(1, (l - 1) / 2));
     d = Math.max(l / 2, l - radio - 0.5);
-  } else {
+  } else if (debajo) d = 0;
+  else {
     // Hasta su Rango, o hasta lo que lo pare.
     d = Math.max(1.5, rangoDe(t) || l);
     while (d > 1.5 && obstaculoEntre(c, desde, en(d + 0.5))) d -= 0.5;
@@ -430,15 +469,14 @@ function dejarColumna(c: Combate, p: Participante, t: TecnicaLanzada, obj: Parti
   const e: ElementoMapa = {
     nombre: nombreNuevo(c, `Columna de ${p.nombre}`),
     tipo: "obstaculo",
-    x: redondo(en(d).x),
-    y: redondo(en(d).y),
+    ...(debajo ? { x: redondo(p.pos!.x), y: redondo(p.pos!.y) } : { x: redondo(en(d).x), y: redondo(en(d).y) }),
     radio: redondo(radio),
     altura,
     aspecto: "roca",
     jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: null, resistencia, entera: resistencia },
   };
   c.mapa.elementos.push(e);
-  return `Queda en pie «${e.nombre}» en (${e.x}, ${e.y}): ${enMetros(altura)} m de alto y ${resistencia} de Resistencia.`;
+  return `Queda en pie «${e.nombre}» en (${e.x}, ${e.y}): ${enMetros(altura)} m de alto y ${resistencia} de Resistencia.${fraseRecogidos(recogeA(c, e), e)}`;
 }
 
 /** Ryūsa Bakuryū: los 30 m que ha arrasado quedan cubiertos de arena, haya dado o no. */
@@ -474,7 +512,13 @@ export function moverTerreno(c: Combate, p: Participante, t: TecnicaLanzada, pun
   if (e.tipo === "cupula") return moverCupula(c, p, t, e, punto);
   if (base(t.id) === COLUMNA) return asentarMontaña(c, p, e, { aspecto: "montaña", ancho: e.altura!, alto: e.altura!, grueso: FONDO_COLINA }, punto);
   const lejos = distanciaPlana(p.pos, punto);
-  const d = MUROS[base(t.id)];
+  const h = medidasDeHueco(p, t);
+  if (h) {
+    if (lejos > h.alcance + 0.05) return { motivo: `${t.nombre} abre el suelo a ${enMetros(h.alcance)} m como mucho y ese punto está a ${enMetros(lejos)} m de ${p.nombre}.` };
+    Object.assign(e, deTraves(p, h, punto));
+    return { resumen: `${describirHueco(c, e)}.` };
+  }
+  const d = base(t.id) === "IWADOT" ? ELEVACION_CHIDOKAKU : MUROS[base(t.id)];
   if (!d) {
     const s = SUELOS_AL_LANZAR[base(t.id)];
     if (s && !s.delante) return null;
@@ -482,14 +526,16 @@ export function moverTerreno(c: Combate, p: Participante, t: TecnicaLanzada, pun
     Object.assign(e, { x: punto.x, y: punto.y });
     return { resumen: `${e.nombre} queda en (${e.x}, ${e.y}).` };
   }
-  if (lejos < 0.1 && d.aspecto !== "montaña") return { motivo: `${t.nombre} no puede levantarse encima de ${p.nombre}: di otro punto.` };
+  if (lejos < 0.1 && !p.cayendo && !e.jutsu!.recogidos?.some((r) => r.nombre === p.nombre) && d.aspecto !== "montaña") return { motivo: `${t.nombre} no puede levantarse encima de ${p.nombre}: di otro punto.` };
   const alcance = metros(d.alcance, p) ?? 1;
   // Los que salen pegados al usuario: el punto dice hacia dónde.
   if (alcance > 1 && lejos > alcance + 0.05) return { motivo: `${t.nombre} se levanta a ${enMetros(alcance)} m como mucho y ese punto está a ${enMetros(lejos)} m de ${p.nombre}.` };
   if (d.aspecto === "montaña") return asentarMontaña(c, p, e, d, punto, true);
   const ancho = Math.max(e.ancho!, e.largo!);
-  Object.assign(e, colocar(c, p, d, ancho, punto, alcance > 1));
-  return { resumen: `${e.nombre} se levanta en (${e.x}, ${e.y}), de cara a (${punto.x}, ${punto.y}).` };
+  const debajo = lejos < 0.1 && !!e.jutsu!.recogidos;
+  soltarRecogidos(c, e);
+  Object.assign(e, debajo ? { x: redondo(p.pos.x), y: redondo(p.pos.y) } : colocar(c, p, d, ancho, punto, alcance > 1));
+  return { resumen: `${e.nombre} se levanta en (${e.x}, ${e.y}), de cara a (${punto.x}, ${punto.y}).${fraseRecogidos(recogeA(c, e), e)}` };
 }
 
 /** Lo que le hace esa técnica: el daño «a defensas» cuenta, la cera sufre el doble con Katon y la embestida de Sanhebi rompe el doble. */
@@ -517,7 +563,7 @@ function muroEnMedio(c: Combate, a: Participante, o: Participante, t: TecnicaLan
  */
 export function chocarConMuros(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada): { gastado: number; frase: string; deshacer: () => void } | null {
   if (!c.mapa || a === o || !jutsus(c).some((e) => e.jutsu!.resistencia !== undefined)) return null;
-  const antes = { elementos: c.mapa.elementos, alturas: c.participantes.map((q) => q.pos), contra: t.contraMuros, vapor: c.vapor };
+  const antes = { elementos: c.mapa.elementos, alturas: c.participantes.map((q) => q.pos), contra: t.contraMuros, vapor: c.vapor, caen: c.caen };
   const resistencias = jutsus(c).map((e) => [e, e.jutsu!.resistencia] as const);
   const frases: string[] = [];
   // Lo que se dejó en los muros que ya ha roto; los que lo han parado siguen en pie.
@@ -546,6 +592,8 @@ export function chocarConMuros(c: Combate, a: Participante, o: Participante, t: 
       c.mapa!.elementos = antes.elementos;
       c.participantes.forEach((q, i) => (q.pos = antes.alturas[i]));
       for (const [e, r] of resistencias) if (r !== undefined) e.jutsu!.resistencia = r;
+      if (antes.caen) c.caen = antes.caen;
+      else delete c.caen;
       if (antes.vapor) c.vapor = antes.vapor;
       else delete c.vapor;
       if (antes.contra) t.contraMuros = antes.contra;
@@ -615,11 +663,13 @@ function repararMuralla(c: Combate, p: Participante): string[] {
 
 function ponerSuelo(c: Combate, p: Participante, t: TecnicaLanzada, d: DatosSuelo, centro: Punto, mantiene: boolean): string | null {
   if (!c.mapa || (d.vale && !d.vale(t))) return null;
+  if (d.grieta) return describirHueco(c, abrirHueco(c, p, t, { aspecto: "grieta", ...d.grieta }, centro));
   const radio = (typeof d.radio === "function" ? d.radio(t) : d.radio) ?? (radioDeArea(t) || t.efectos.reduce((s, e) => Math.max(s, /^de radio\b/.test(normal(e.tipo).trim()) ? (e.valor ?? 0) : 0), 0));
   if (radio <= 0) return null;
   if (d.aspecto !== "crater") quitarDelMapa(c, jutsus(c).filter((e) => e.jutsu!.de === p.nombre && e.jutsu!.id === t.id));
+  const hondo = d.aspecto === "crater" ? ((typeof d.hondo === "function" ? d.hondo(t) : d.hondo) ?? HONDO_CRATER) : 0;
   const nombre = nombreNuevo(c, `${d.aspecto === "crater" ? "Cráter de " : ""}${t.variante && d.aspecto === "lodo" ? t.variante : t.nombre} de ${p.nombre}`);
-  c.mapa.elementos.push({ nombre, tipo: "suelo", x: redondo(centro.x), y: redondo(centro.y), radio, aspecto: d.aspecto, jutsu: { de: p.nombre, id: t.id, turno: c.turno, nivel: t.nivel, turnos: d.turnos ?? null, ...(mantiene ? { mantenida: true as const } : {}) } });
+  c.mapa.elementos.push({ nombre, tipo: "suelo", x: redondo(centro.x), y: redondo(centro.y), radio, ...(hondo ? { hondo } : {}), aspecto: d.aspecto, jutsu: { de: p.nombre, id: t.id, turno: c.turno, nivel: t.nivel, turnos: d.turnos ?? null, ...(mantiene ? { mantenida: true as const } : {}) } });
   return `${nombre}: ${radio} m de radio en el mapa, alrededor de (${redondo(centro.x)}, ${redondo(centro.y)})`;
 }
 
@@ -630,6 +680,18 @@ export function cambiarTerreno(c: Combate | undefined, p: Participante, t: Tecni
   // El pulso de nivel 5 del Rainu Hariken es la cúpula, que estalla.
   if (id === HURACAN && t.nivel === 5) quitarDelMapa(c, jutsus(c).filter((e) => e.jutsu!.de === p.nombre && e.jutsu!.id === t.id));
   if (id === COLUMNA) return con.includes(COLINA) ? levantarColina(c, p, t) : [];
+  const hueco = medidasDeHueco(p, t);
+  if (hueco) {
+    // No levanta nada: ni Resistencia ni daño.
+    t.efectos = [];
+    t.enMapa = true;
+    const h = haciaDonde(c, p);
+    const l = distanciaPlana(p.pos, h) || 1;
+    // Sin `centro`, delante de él y sin pillarlo.
+    const m = Math.min(hueco.alcance, (hueco.radio ?? hueco.largo! / 2) + 1);
+    return [`${t.nombre}: ${describirHueco(c, abrirHueco(c, p, t, hueco, { x: p.pos.x + ((h.x - p.pos.x) / l) * m, y: p.pos.y + ((h.y - p.pos.y) / l) * m }))}`];
+  }
+  if (id === "IWADOT" && t.variante === ELEVACION) return levantarElevacion(c, p, t);
   const cupula = cupulaDe(t, con);
   if (cupula) return levantarCupula(c, p, t, mantiene, cupula, aliados.find((q) => q !== p));
   if (id === "DOTO102E") return repararMuralla(c, p);

@@ -57,6 +57,7 @@ export { AIKOU, KIOKU, KOSHI_TANDAN, PETRIFICADO, caerBajoControl, comparaInteli
 export { aguaElectrica, describirAgua, porElAgua } from "./combate/electricidad.js";
 export { estaInundado, motivoAgua, tamanoDelAgua } from "./combate/fuentes.js";
 export { HAHA, SUIRYUDAN, leerDragones, motivoDragones, repartosDeDragones } from "./combate/dragones.js";
+export { AGUJERO, ELEVACION, GRIETA, MURO, esFormaDeHueco, formasDeHueco, medidasDeHueco } from "./combate/huecos.js";
 export { ALTO_OLA, CHORRO, KAIHO, OLA_CIRCULAR, OLA_FRONTAL, alcanceDeVortice, enLaOla, esOla, formasDeOla, motivoOla } from "./combate/ola.js";
 export { motivoSuiro, trasDesactivar } from "./combate/agua.js";
 export { costeDeReparar, esReparar, esTaiso, motivoSatetsu, puedeTaiso, unidadesLibres } from "./combate/satetsu.js";

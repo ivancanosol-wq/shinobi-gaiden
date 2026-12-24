@@ -19,7 +19,8 @@ import { atributosEnCombate, buscarParticipante, cambiarTamano, motivoInmoviliza
 import { esferaEn } from "./agua.js";
 import { AGUA_GRANDE, tamanoDelAgua } from "./fuentes.js";
 import { enAgua, type ElementoMapa } from "./posiciones.js";
-import { apoyoDe, conCupulas, derribable, encimaDe, tocaRuta, type Punto } from "./ruta.js";
+import { dejarCaer } from "./huecos.js";
+import { apoyoDe, conCupulas, derribable, tocaRuta, type Punto } from "./ruta.js";
 import { desactivarMantenida } from "./tecnicas.js";
 import { enVuelo } from "./vuelo.js";
 
@@ -152,7 +153,9 @@ export const arrasa = (p: Participante): boolean => p.tamano === "gigante" && !e
 
 /** El terreno que cuenta para moverse. */
 export function terrenoDe(c: Combate, p: Participante): ElementoMapa[] {
-  const todo = conCupulas(c.mapa?.elementos ?? [], p.pos, (e) => e.jutsu?.de === p.nombre);
+  // Volando pasa por encima de agujeros, grietas y cráteres (huecos.ts).
+  const suelo = enVuelo(p) ? (c.mapa?.elementos ?? []).filter((e) => !e.hondo) : (c.mapa?.elementos ?? []);
+  const todo = conCupulas(suelo, p.pos, (e) => e.jutsu?.de === p.nombre);
   return arrasa(p) ? todo.filter((e) => !derribable(e)) : todo;
 }
 
@@ -169,13 +172,13 @@ export function derribarAlPasar(c: Combate, p: Participante, ruta: Punto[]): str
 export function derribar(c: Combate, caen: ElementoMapa[], menos?: Participante): string {
   if (!c.mapa) return "";
   const antes = c.mapa.elementos;
-  const encima = c.participantes.filter((q) => q !== menos && q.pos?.z && caen.some((e) => apoyoDe([e], q.pos!)));
+  const encima = c.participantes.filter((q) => q !== menos && q.pos?.z && q.pos.z > 0 && caen.some((e) => apoyoDe([e], q.pos!)));
   if (c.mapa.delLugar !== undefined) {
     const delLugar = antes.slice(0, c.mapa.delLugar);
     c.mapa.derribados = [...(c.mapa.derribados ?? []), ...caen.filter((e) => delLugar.includes(e)).map((e) => e.nombre)];
     c.mapa.delLugar = delLugar.filter((e) => !caen.includes(e)).length;
   }
   c.mapa.elementos = antes.filter((e) => !caen.includes(e));
-  for (const q of encima) q.pos = encimaDe(c.mapa.elementos, { x: q.pos!.x, y: q.pos!.y });
+  dejarCaer(c, encima);
   return `destruye ${caen.map((e) => e.nombre).join(", ")}.${encima.length ? ` ${encima.map((q) => q.nombre).join(" y ")}, que estaba encima, cae.` : ""}`;
 }

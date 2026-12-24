@@ -5,12 +5,12 @@ import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from '
 
 import { useEstadoPartida } from '@/api/consultas';
 import type { MapaPanel } from '@/api/tipos';
-import { entraEnLava, apoyoDe, conCupulas, derribable, encimaDe, esHilo, esSello, finalDeRuta, lineasDeCono, partesDeArma, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
+import { entraEnLava, apoyoDe, conCupulas, derribable, encimaDe, esHilo, esSello, finalDeRuta, huecoEn, lineasDeCono, partesDeArma, recortarRuta, rutaEntre, type Ruta } from '@shinobi/motor';
 import { Avatar } from '@/components/avatar';
 import { Boton } from '@/components/boton';
 import { BotonAtras } from '@/components/boton-atras';
 import { Herramienta, HILO } from '@/components/dibujos-objetos';
-import { conVida, CorrienteDeOla, DragonEnMapa, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, OlaGrandeEnMapa, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
+import { Cascadas, conVida, CorrienteDeOla, DragonEnMapa, EspiralDeCupula, Letrero, LuzDe, movimientoDe, Noche, OlaGrandeEnMapa, Suelo, TandaDe, Terreno, type Movimiento } from '@/components/mapa-dibujos';
 import { useLadoDelMapa } from '@/components/junto-al-mapa';
 import { Efecto, EfectosDeCupula, EstadosDeFicha, Remolino } from '@/components/mapa-efectos';
 import { estiloTerreno, leyendaDeJutsus, nombreDelVelo, skinMapa } from '@/components/mapa-skin';
@@ -53,13 +53,16 @@ export function rutaHasta(mapa: MapaPanel, p: Punto): { destino: Punto; ruta: Ru
   if (!tu || r <= 0) return null;
   // Un Gigante no trepa ni rodea árboles ni rocas: los destruye (Ivan, 23-12-2026).
   // Las cúpulas, desde fuera, se trepan o se rodean como lo demás.
-  const conTodo = conCupulas(mapa.elementos, tu, (e) => !!e.tuya);
+  // Volando, por encima de agujeros, grietas y cráteres.
+  const conTodo = conCupulas(tu.vuela ? mapa.elementos.filter((e) => !e.hondo) : mapa.elementos, tu, (e) => !!e.tuya);
   const terreno = tu.arrasa ? conTodo.filter((e) => !derribable(e)) : conTodo;
   const opciones = { salto: tu.salto ?? 0, vuela: !!tu.vuela };
   const entera = rutaEntre(terreno, tu, encimaDe(terreno, { x: p.x, y: p.y }), opciones);
   const llega = entera.metros <= r;
   const conApoyo = (destino: Punto, ruta: Ruta) => {
     const a = apoyoDe(terreno, destino);
+    const hueco = (destino.z ?? 0) < -0.05 ? huecoEn(terreno, destino) : null;
+    if (hueco) return { destino, ruta, llega, apoyo: `${-destino.z! >= hueco.hondo! - 0.06 ? 'En el fondo' : 'Agarrado a la pared'} de ${hueco.nombre}, a ${-destino.z!} m de profundidad` };
     return { destino, ruta, llega, apoyo: a ? `${a.encima ? 'Encima de' : 'Agarrado a'} ${a.elemento.nombre}, a ${destino.z} m de alto` : null };
   };
   // Al redondear la posición la ruta cambia unos centímetros: se busca la que cabe.
@@ -332,6 +335,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
           ))}
         </G>
         <Terreno elementos={mapa.elementos} tipos={POR_DEBAJO} g={g} />
+        <Cascadas elementos={mapa.elementos} g={g} />
       </Svg>
       {EN_EL_SUELO.map((c) => <Fragment key={c}>{capa(c, mapa.elementos)}</Fragment>)}
       <Svg {...lamina}>

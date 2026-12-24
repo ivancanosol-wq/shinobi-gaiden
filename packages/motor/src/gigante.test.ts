@@ -118,7 +118,7 @@ describe("Estado Gigante", () => {
     expect(aki.pos).toMatchObject({ x: 0, y: 10 });
     expect(c.mapa!.elementos.map((e) => e.nombre)).toEqual(["Pino"]);
     expect(c.mapa).toMatchObject({ delLugar: 1, derribados: ["Árbol", "Roca"] });
-    expect(kai.pos!.z ?? 0).toBe(0);
+    expect(kai.cayendo).toMatchObject({ suelo: { x: 0, y: 4 } });
   });
 
   it("un muro sí lo frena, y quien no es Gigante no destruye nada", () => {

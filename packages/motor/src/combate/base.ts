@@ -179,6 +179,8 @@ export interface TecnicaLanzada {
   contraMuros?: Record<string, number>;
   /** Es un muro que está en el mapa: tapa, no choca (terreno.ts). */
   enMapa?: true;
+  /** Su Empuje lanza hacia arriba (Aramijutsu, FUUT301E; huecos.ts). */
+  arriba?: true;
   /** Ya ha dejado su cráter, su pantano o su incendio (terreno.ts). */
   marcado?: true;
   /** Ya ha dejado su estanque (Taki Nobori). */
@@ -402,6 +404,10 @@ export interface Participante {
   veEn?: Visibilidad[];
   /** Ryotenbin (RYOT101B): en el aire tienen ventaja de Velocidad (posiciones.ts). */
   flota?: boolean;
+  /** Cae pegado a una pared: de dónde, los metros que lleva, a dónde llega y el turno que se pasa cayendo (huecos.ts). */
+  cayendo?: { de?: string; metros: number; suelo: { x: number; y: number; z?: number }; pared?: true; /** Ya ha pasado un turno: puede librarse. */ puede?: true };
+  /** Lo que lo protege de una caída hasta que se cierre el turno (Shichishou, Caída suave…; huecos.ts). */
+  aterriza?: { por: string; metros: number; mitad?: true; todo?: true };
   /** Dónde está en el plano del escenario, en metros (posiciones.ts). */
   pos?: Punto;
   /** Altura del cuerpo en metros para su sombra (1,7 si no se dice). */
@@ -517,6 +523,8 @@ export interface Combate {
   clima?: ClimaOtenki;
   /** Nieblas y humos que han puesto técnicas u objetos en el campo. */
   nubes?: Nube[];
+  /** Quienes se han quedado sin apoyo y los metros que han caído, sin contar aún su daño (huecos.ts). */
+  caen?: { nombre: string; metros: number }[];
   /** Dónde se han tocado este turno hielo y lava (lava.ts). */
   vapor?: { x: number; y: number; de: string; /** Contorno de lo que se toca, si es más que un punto. */ zona?: Punto[]; /** De agua y fuego: niebla clara. */ clara?: true }[];
   /** Zonas que van con quien las lanza (Tentai Kage, SHOK203E; Ivan, 20-12-2026). */

@@ -44,6 +44,7 @@ import { UNOS_SEGUNDOS, PELO, alAtravesar, esPelo, resistenciaDelPelo } from "./
 import { AIKOU, apuntarDolor, compartirDolor, estatuaDe, golpeEnCuerpoAjeno, motivoContraPiedra, motivoContraSuVida, motivoEspiritu, motivoSoloControl, PETRIFICADO, soltarPiedra } from "./cuerpo-ajeno.js";
 import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
 import { encimaDe } from "./ruta.js";
+import { resolverCaidas } from "./huecos.js";
 import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { golpeConFuego } from "./aceite-suelo.js";
@@ -628,7 +629,12 @@ export function resolverAtaque(
 ): ResultadoAtaque | { motivo: string } {
   const a = buscarParticipante(c, nombreAtacante);
   const o = buscarParticipante(c, nombreObjetivo);
-  if (!a || !o || a === o) return resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  if (!a || !o || a === o) {
+    const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+    // Quien estuviera subido al muro que se rompe.
+    const caidas = "motivo" in r ? "" : resolverCaidas(c).join(" ");
+    return "motivo" in r || !caidas ? r : { ...r, resumen: `${r.resumen} ${caidas}` };
+  }
   const p = pendienteDe(c, a, opciones.tecnica);
   const t = p?.tecnica ?? a.ultima;
   const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) ? defensa : null;
@@ -660,9 +666,10 @@ export function resolverAtaque(
   const fuego = [encenderBabas(c, a, o, t, defensa), encenderCenizas(c, a, o, t, defensa === "choque", defensa !== "fuera_de_alcance", opciones.respuesta)].filter(Boolean).join(" ");
   const sigue = o.esPJ ? seguirPlan(c) : null;
   // Kai Denpa, y la piedra de Aikou Ishi si acaba de caer quien la hizo.
+  const caidas = resolverCaidas(c).join(" ");
   const agua = p ? [describirAgua(c, p), apagarConSuiton(c, p)].filter(Boolean).join(" ") : "";
   const ajeno = [...compartirDolor(c), ...soltarPiedra(c), ...soltarCarceles(c), ...soltarPrisiones(c), ...salirDelSello(c)].join(" ");
-  const extra = [fuego, movido, sigue, agua, ajeno].filter(Boolean).join(" ");
+  const extra = [fuego, caidas, movido, sigue, agua, ajeno].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
 }
 
@@ -1447,7 +1454,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
  */
 function conEmpuje<R extends ResultadoAtaque>(c: Combate, de: Participante, a: Participante, t: TecnicaLanzada, r: R): R {
   const metros = empujeDe(t.efectos) + empujeHastaFuera(de, a, t.efectos);
-  const e = metros ? empujar(c, de, a, metros) : null;
+  const e = metros ? empujar(c, de, a, metros, t.arriba) : null;
   if (!e) return r;
   // Sekiryoku: «si choca contra algo, recibe daño extra».
   const extra = e.contra ? valorDe(t.efectos, /^de dano al estrellarse$/) : 0;

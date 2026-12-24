@@ -295,8 +295,14 @@ export interface MapaPanel {
   /** Lo que puede moverse el PJ este turno (para moverlo desde el mapa; Ivan, 20-12-2026). */
   /** liberable: atrapado por otro, puede elegir a dónde irá si se libera (destino). */
   /** salto y vuela: para calcular la ruta en la app con el mismo motor (ruta.ts). */
-  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; /** Gigante a pie: los árboles y las rocas no le frenan. */ arrasa?: boolean; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
+  tu?: { x: number; y: number; z?: number; porSegundo: number; segundos: number; salto?: number; vuela?: boolean; /** Gigante a pie: los árboles y las rocas no le frenan. */ arrasa?: boolean; /** Lo que le espera si está cayendo. */ cayendo?: string; motivo?: string; liberable?: boolean; destino?: { x: number; y: number; z?: number } };
 }
+
+const avisoDeCaida = (p: Participante): string => {
+  const k = p.cayendo!;
+  const total = Math.round(k.metros + (p.pos!.z ?? 0) - (k.suelo.z ?? 0));
+  return `Estás cayendo${k.de ? ` por ${k.de}` : ""}. ${k.puede ? "Guarda" : "El turno que viene, guarda"} 1 de movimiento para ${k.pared ? "agarrarte a la pared" : "caer bien"}, o usa una técnica: volar, o levantar algo sólido debajo. Si no, recibes 1 de Daño por metro (${total} m en total).`;
+};
 
 /** Las trampas que ve el jugador: las de su bando y las descubiertas. */
 const trampaALaVista = (c: Combate, t: NonNullable<Combate["trampas"]>[number]): boolean => {
@@ -519,7 +525,7 @@ function mapaPanel(c: Combate): MapaPanel {
   const m = c.mapa!;
   const pj = c.participantes.find((p) => p.esPJ);
   return {
-    elementos: [...m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura, aspecto, jutsu }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}), ...(aspecto ? { aspecto } : esHoguera({ nombre, tipo }) ? { aspecto: "fuego" as const } : {}), ...(tipo === "cupula" && jutsu?.de === pj?.nombre ? { tuya: true as const } : {}), ...(jutsu ? { rival: esDeRival(c, jutsu.de), ...(jutsu.resistencia !== undefined ? { resistencia: jutsu.resistencia } : {}) } : {}) })), ...enLlamas(c), ...enCorriente(c)],
+    elementos: [...m.elementos.map(({ nombre, tipo, x, y, radio, ancho, largo, altura, hondo, lleno, aspecto, jutsu }) => ({ nombre, tipo, x, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), ...(altura !== undefined ? { altura } : {}), ...(hondo !== undefined ? { hondo } : {}), ...(lleno ? { lleno: lleno.de } : {}), ...(aspecto ? { aspecto } : esHoguera({ nombre, tipo }) ? { aspecto: "fuego" as const } : {}), ...(tipo === "cupula" && jutsu?.de === pj?.nombre ? { tuya: true as const } : {}), ...(jutsu ? { rival: esDeRival(c, jutsu.de), ...(jutsu.resistencia !== undefined ? { resistencia: jutsu.resistencia } : {}) } : {}) })), ...enLlamas(c), ...enCorriente(c)],
     ...olasDelMapa(c),
     ...(c.participantes.some((p) => p.dragones) ? { dragones: dragonesDe(c) } : {}),
     ...(m.sol ? { sol: m.sol } : {}),
@@ -536,7 +542,7 @@ function mapaPanel(c: Combate): MapaPanel {
         bando: p.esPJ ? "pj" : delBandoPJ(c, p) ? "aliado" : "rival",
         x: p.pos!.x,
         y: p.pos!.y,
-        ...(p.pos!.z ? { z: p.pos!.z, apoyo: fraseApoyo(c, p.pos) } : {}),
+        ...(p.pos!.z ? { z: p.pos!.z, apoyo: p.cayendo ? `cayendo${p.cayendo.de ? ` por ${p.cayendo.de}` : ""}` : fraseApoyo(c, p.pos) } : {}),
         ...(estaInconsciente(p) ? { fuera: true } : {}),
         ...(p.sumergido || esferaEn(c, p.pos) ? { sumergido: true } : {}),
         ...(estadosVisibles(p).length ? { estados: estadosVisibles(p) } : {}),
@@ -564,7 +570,8 @@ function mapaPanel(c: Combate): MapaPanel {
             ...(enVuelo(pj) ? { vuela: true } : {}),
             ...(arrasa(pj) ? { arrasa: true } : {}),
             porSegundo: metrosPorSegundo(pj, c),
-            segundos: movimientosLibres(pj),
+            segundos: Math.max(0, movimientosLibres(pj) - (pj.cayendo ? 1 : 0)),
+            ...(pj.cayendo && !enVuelo(pj) ? { cayendo: avisoDeCaida(pj) } : {}),
             ...(motivoControlado(pj) || motivoNoSeMueve(pj) || motivoHuracan(c, pj) || estaInconsciente(pj) ? { motivo: motivoControlado(pj) ?? motivoNoSeMueve(pj) ?? motivoHuracan(c, pj) ?? "Estás inconsciente." } : {}),
             ...(!estaInconsciente(pj) && puedeLiberarse(pj) ? { liberable: true } : {}),
             ...(c.destinoPJ ? { destino: c.destinoPJ } : {}),
