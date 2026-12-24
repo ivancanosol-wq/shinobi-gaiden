@@ -189,7 +189,7 @@ function BotonHoja({
     >
       <Text
         style={{
-          color: secundario ? paleta.acento : paleta.acentoTexto,
+          color: secundario ? paleta.acentoTinta : paleta.acentoTexto,
           fontWeight: "700",
           fontSize: 15,
         }}

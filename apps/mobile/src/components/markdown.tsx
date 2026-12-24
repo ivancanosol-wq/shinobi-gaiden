@@ -193,7 +193,7 @@ function Enriquecido({ texto, antes = '' }: { texto: string; antes?: string }): 
       <Text
         key={`r${n++}`}
         onPress={() => extras.irA(destino)}
-        style={{ color: paleta.acento, fontWeight: '700', textDecorationLine: 'underline' }}
+        style={{ color: paleta.acentoTinta, fontWeight: '700', textDecorationLine: 'underline' }}
       >
         {m[0]}
       </Text>,
@@ -244,7 +244,7 @@ function PintaBloque({ bloque }: { bloque: Bloque }): ReactNode {
         <View style={styles.lista}>
           {bloque.items.map((it, k) => (
             <View key={k} style={[styles.item, { paddingLeft: it.nivel * 16 }]}>
-              <Text style={[styles.vineta, { color: paleta.acento }]}>{it.numero ?? (it.nivel ? '◦' : '•')}</Text>
+              <Text style={[styles.vineta, { color: paleta.acentoTinta }]}>{it.numero ?? (it.nivel ? '◦' : '•')}</Text>
               <Enlinea texto={it.texto} estilo={[texto.cuerpo, { flex: 1 }]} />
             </View>
           ))}
@@ -256,7 +256,7 @@ function PintaBloque({ bloque }: { bloque: Bloque }): ReactNode {
       return <DibujoNormas nombre={bloque.nombre} />;
     case 'cita': {
       const color =
-        bloque.clase === 'importante' ? paleta.sello : bloque.clase === 'ejemplo' ? paleta.acento : paleta.textoSuave;
+        bloque.clase === 'importante' ? paleta.sello : bloque.clase === 'ejemplo' ? paleta.acentoTinta : paleta.textoSuave;
       const etiqueta = bloque.clase === 'importante' ? 'IMPORTANTE' : bloque.clase === 'ejemplo' ? 'EJEMPLO' : null;
       return (
         <View
@@ -283,8 +283,8 @@ const negativo = (s: string) => /^[−-]\d/.test(s.trim());
 /** Virtudes (+2) en verde, defectos (−3) en rojo, el resto con el color de la aldea. */
 const VERDE = '#2F7A3B';
 const positivo = (s: string) => /^\+\d/.test(s.trim());
-const colorPlaca = (s: string, paleta: { sello: string; acento: string }) =>
-  negativo(s) ? paleta.sello : positivo(s) ? VERDE : paleta.acento;
+const colorPlaca = (s: string, paleta: { sello: string; acentoTinta: string }) =>
+  negativo(s) ? paleta.sello : positivo(s) ? VERDE : paleta.acentoTinta;
 
 const esCorto = (s: string) => s.replace(/\*/g, '').length <= 8;
 
@@ -331,7 +331,7 @@ function Tabla({ cabecera, filas }: { cabecera: string[]; filas: string[][] }) {
             { borderColor: paleta.acento, backgroundColor: pressed ? paleta.superficieAlta : 'transparent' },
           ]}
         >
-          <Text style={[styles.verMasTexto, { color: paleta.acento }]}>
+          <Text style={[styles.verMasTexto, { color: paleta.acentoTinta }]}>
             {abierta ? 'Ver menos' : `Ver las ${filas.length} filas`}
           </Text>
         </Pressable>
@@ -403,7 +403,7 @@ function TablaFilas({ cabecera, filas }: { cabecera: string[]; filas: string[][]
             tuya(f) && { borderColor: paleta.acento, borderWidth: 2, borderLeftWidth: 6, backgroundColor: paleta.superficieAlta },
           ]}
         >
-          {tuya(f) ? <Text style={[styles.tuyaEtiqueta, { color: paleta.acento }]}>TU PERSONAJE</Text> : null}
+          {tuya(f) ? <Text style={[styles.tuyaEtiqueta, { color: paleta.acentoTinta }]}>TU PERSONAJE</Text> : null}
           <View style={styles.tarjetaCabecera}>
             <Enlinea texto={f[0]} estilo={[styles.tarjetaTitulo, { color: paleta.texto }]} />
             {colPlaca > 0 && f[colPlaca] ? (

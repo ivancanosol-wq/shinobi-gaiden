@@ -9,6 +9,12 @@ no se ven siguen igual para no romper actualizaciones ni enlaces: repo, `slug`, 
 `appId` y carpeta de datos de Windows, y los nombres del APK y del instalador. El título (azul y naranja, con
 brillo) es `components/titulo-juego.tsx`; sus trazos los genera `apps/mobile/scripts/titulo.py`.
 
+Temas (Ivan, 24-12-2026): un paisaje a todo color por aldea en `apps/mobile/src/aldeas/escenas.tsx` (trazos en
+`trazos.ts`, colores en `escenas` y `escenasRenegado` de `theme.ts`). `Paisaje` lo pone de fondo con un velo de papel para
+que se lea el texto (sin velo solo en el inicio) y `Estampa`, en la tarjeta del menú y las miniaturas de Ajustes; en
+pantalla ancha se abre el encuadre. `cenefa.tsx`: cinta bajo la cabecera; `ambiente.tsx`: hojas, bruma, arena… en movimiento,
+solo en inicio y menú. El acento como texto o icono es `acentoTinta`, no `acento` (el dorado de Kumo no se lee).
+
 ## Documentos de referencia (`docs/`)
 
 - `app.md`: pantallas y qué hace Claude en cada una. Manda en el diseño.

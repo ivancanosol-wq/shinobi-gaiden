@@ -419,7 +419,7 @@ function VistaParte({
             onPress={() => setAbiertas(todasAbiertas ? new Set() : new Set(parte.secciones.map((_, k) => k)))}
             hitSlop={8}
           >
-            <Text style={[styles.abrirTodo, { color: paleta.acento }]}>{todasAbiertas ? 'Plegar todo' : 'Abrir todo'}</Text>
+            <Text style={[styles.abrirTodo, { color: paleta.acentoTinta }]}>{todasAbiertas ? 'Plegar todo' : 'Abrir todo'}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -480,7 +480,7 @@ function SeccionPlegable({
             </Text>
           ) : null}
         </View>
-        <Text style={[styles.flecha, { color: paleta.acento }]}>{abierta ? '−' : '+'}</Text>
+        <Text style={[styles.flecha, { color: paleta.acentoTinta }]}>{abierta ? '−' : '+'}</Text>
       </Pressable>
       {abierta ? <CuerpoSeccion cuerpo={seccion.cuerpo} /> : null}
       {abierta ? (
@@ -491,7 +491,7 @@ function SeccionPlegable({
             { borderColor: paleta.acento, backgroundColor: pressed ? paleta.superficieAlta : 'transparent' },
           ]}
         >
-          <Text style={[styles.preguntarTexto, { color: paleta.acento }]}>¿Dudas? Preguntar sobre esto</Text>
+          <Text style={[styles.preguntarTexto, { color: paleta.acentoTinta }]}>¿Dudas? Preguntar sobre esto</Text>
         </Pressable>
       ) : null}
     </View>
