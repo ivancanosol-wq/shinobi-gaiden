@@ -22,6 +22,8 @@ Cómo es la app donde se juega y qué hace Claude en cada pantalla. Las reglas d
 | Lista de técnicas | Consulta | Botones por categoría hasta la lista de técnicas (sección 8) |
 | Tienda | On-rol | Tienda automática, sin IA: catálogo y compra directa (sección 9) |
 
+**Adornos por rango** (Ivan, 24-12-2026): la tarjeta del menú enseña el rango del PJ y, conforme asciende, ganan adornos la tarjeta, el marco del medallón (también en la sesión y en la Ficha) y los botones del menú: aro de acero de Genin, bronce de Chūnin, kunais de Tokubetsu Jōnin, shuriken de plata de Jōnin, máscara y katanas de ANBU, oro y magatamas de Sannin, y sol de oro con el sombrero de su aldea de Kage (un renegado no lleva el sombrero). Es solo visual.
+
 La memoria del narrador (notas secretas y fichas de los NPC) es interna de Claude; el jugador solo ve su diario y los NPC que conoce en «Historia».
 
 **Mini tutorial:** la primera vez que el jugador llega al menú con su personaje creado, el guía ninja (Claude fuera de la partida: todo de negro, sin bandana, pelo blanco con puntas rojas) sale en una hoja abajo. Avisa de que es un rol narrativo, dice que leer las normas («Empieza aquí» y «Cómo se juega») es una ventaja para jugar mejor y que también se aprende jugando preguntándole en Normas y Ficha. Recomienda leer la ficha, sobre todo los orígenes y el perfil (personalidad e historia), para interpretar mejor al personaje. Por último, avisa de que «Entrar a la sesión» empieza la partida y que dentro de la sesión no se pueden consultar las normas ni la ficha, pero se puede volver atrás, consultarlas y seguir donde se dejó. Se puede saltar y no vuelve a salir.

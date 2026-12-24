@@ -1,12 +1,15 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Esquinas } from '@/components/adorno-rango';
 import { Icono, type NombreIcono } from '@/components/iconos';
 import { useTema } from '@/components/tema';
+import { adornoDe } from '@/rangos';
 import { espacio, fuentes, radio, sombra } from '@/theme';
 
 /**
  * Losa de menú: icono grande y nombre, en papel con borde. Bloqueada, sale
- * apagada con un candado y el motivo en pequeño. Van de dos en dos.
+ * apagada con un candado y el motivo en pequeño. Con el rango
+ * del PJ gana metal en el borde y en las esquinas. Van de dos en dos.
  */
 export function Losa({
   titulo,
@@ -21,7 +24,8 @@ export function Losa({
   bloqueado?: boolean;
   motivoBloqueo?: string;
 }) {
-  const { paleta } = useTema();
+  const { paleta, rango } = useTema();
+  const adorno = bloqueado ? null : adornoDe(rango);
   return (
     <Pressable
       onPress={onPress}
@@ -35,13 +39,14 @@ export function Losa({
         {
           backgroundColor: bloqueado ? paleta.superficieAlta : paleta.superficie,
           borderColor: paleta.borde,
-          borderBottomColor: bloqueado ? paleta.borde : paleta.acento,
+          borderBottomColor: bloqueado ? paleta.borde : (adorno?.metal[1] ?? paleta.acento),
         },
         !bloqueado && sombra,
         pressed && styles.pulsada,
       ]}
     >
-      <View style={[styles.circulo, { backgroundColor: bloqueado ? paleta.bloqueado : paleta.cabecera, borderColor: bloqueado ? paleta.borde : paleta.acento }]}>
+      {adorno ? <Esquinas adorno={adorno} tamano={adorno.esquinas === 'labradas' ? 34 : 28} /> : null}
+      <View style={[styles.circulo, { backgroundColor: bloqueado ? paleta.bloqueado : paleta.cabecera, borderColor: bloqueado ? paleta.borde : (adorno?.metal[1] ?? paleta.acento) }]}>
         <Icono nombre={bloqueado ? 'candado' : icono} tamano={26} color={bloqueado ? paleta.textoSuave : paleta.cabeceraTexto} />
       </View>
       <Text style={[styles.titulo, { color: bloqueado ? paleta.textoSuave : paleta.texto }]} numberOfLines={2}>

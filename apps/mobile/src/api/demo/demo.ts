@@ -153,6 +153,7 @@ function estado(): EstadoPartida {
     avatarUrl: f?.avatarUrl ?? null,
     nombrePJ: f?.nombre ?? null,
     aldea: f?.aldea ?? null,
+    rango: f ? 'ACADEMIA' : null,
     renegado: false,
     temaLibre: true,
     // Demo: entre el kunai y el jutsu de viento hay un combate con el rival: se ve el panel.
