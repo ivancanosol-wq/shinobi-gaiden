@@ -32,7 +32,7 @@ const SHUNSHIN = "YUKI201E";
 const RYOIKI = "YUKI202E";
 const DOMO = "YUKI302E";
 export const ESTRUCTURAS_RYOIKI = 5;
-const HELADO = "Suelo helado";
+export const SUELO_HELADO = "Suelo helado";
 
 const tiene = (p: Participante, id: string) => !!p.especialidades?.includes(id);
 const deHielo = (e: ElementoMapa) => (e.tipo === "obstaculo" || e.tipo === "cupula") && e.aspecto === "hielo";
@@ -125,7 +125,7 @@ export function ajustarRyoiki(c: Combate | undefined): string[] {
       if (pierde <= 0) continue;
       const aumento = { velocidad: -pierde };
       moverAumento(q, aumento, 1);
-      q.efectos.push({ nombre: HELADO, valor: pierde, nivel: null, turnos: null, origen: RYOIKI, tecnica: "Kōri No Ryōiki", lanzador: p.nombre, aumento });
+      q.efectos.push({ nombre: SUELO_HELADO, valor: pierde, nivel: null, turnos: null, origen: RYOIKI, tecnica: "Kōri No Ryōiki", lanzador: p.nombre, aumento });
       notas.push(`${q.nombre}: −${pierde} de Velocidad por el frío.`);
     }
   }

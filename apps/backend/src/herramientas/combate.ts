@@ -1,6 +1,9 @@
 import {
   PASIVA_RAKAN,
   motivoKaigan,
+  cansar,
+  motivoInmune,
+  trasAlterar,
   motivoUnaVez,
   resistenciasDeFicha,
   atributosEnCombate,
@@ -709,7 +712,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (!c.mapa) throw new ErrorHerramienta(SIN_ESCENARIO);
         // Un espíritu (Kuma Kutsemono) es inmune a los genjutsus.
         const inmune = d.tipo === 'ilusion' && !!o.invocacion?.fantasma;
-        const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : motivoKaigan(o, a.ultima, true) ?? motivoUnaVez(o, a.ultima) ?? motivoControl(a, o, a.ultima) ?? noLlega(c, a, o, a.ultima, posicionEntre(c, a, o));
+        const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : motivoKaigan(o, a.ultima, true) ?? motivoInmune(o, a.ultima) ?? motivoUnaVez(o, a.ultima) ?? motivoControl(a, o, a.ultima) ?? noLlega(c, a, o, a.ultima, posicionEntre(c, a, o));
         if (lejos) {
           const p = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => ({ lejos }));
           if ('motivo' in p) throw new ErrorHerramienta(p.motivo);
@@ -721,7 +724,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         // Sunekosuri entra «si supera su Inteligencia»; en un cuerpo que no puede moverse, sin comparar (cuerpo-ajeno.ts del motor).
         const mente = !liberandose && comparaInteligencia(a.ultima);
         const r = resistir(a, o, d.tipo as TipoResistencia, liberandose, { atacante: mente ? 'INT' : atr(d.atributo_atacante), defensor: mente ? 'INT' : atr(d.atributo_objetivo) });
-        return { lanzada: a.ultima, r: !liberandose && sinComparar(o, a.ultima) ? { ...r, gana: 'atacante' as const } : r };
+        const gana = liberandose ? null : sinComparar(o, a.ultima);
+        return { lanzada: a.ultima, r: gana ? { ...r, gana } : r };
       });
       if ('motivo' in pend) throw new ErrorHerramienta(pend.motivo);
       const { r, lanzada } = pend;
@@ -733,9 +737,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       } else if (liberandose) {
         ajeno = soltarDe(a, o);
         liberar(o);
-      } else o.atrapado = 0;
+      } else {
+        o.atrapado = 0;
+        ajeno = cansar(a, o, lanzada); // Senritsu: Morpheo
+      }
       // Mugon No Namekuji (Ivan, 22-12-2026): cae en la ilusión o sale de ella.
       const ilusion = d.tipo !== 'ilusion' ? null : r.gana === 'atacante' ? (liberandose ? null : caerEnIlusion(a, o, lanzada)) : liberandose ? salirDeIlusion(o) : null;
+      // Sordo, dormido o sin voz: lo que eso le quita (alterados.ts del motor).
+      const alterado = trasAlterar(c, o).join(' ');
       if (d.tipo === 'control_fisico') unirSombra(a, o, r.gana === 'atacante');
       // Si el jugador eligió en el mapa a dónde iría al liberarse, el motor lo mueve ahora.
       const planeado = o.esPJ && !liberandose ? seguirPlan(c) : null;
@@ -757,6 +766,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         ...(reflejo ? { reflejo } : {}),
         ...(ajeno ? { efecto: ajeno } : {}),
         ...(ilusion ? { ilusion } : {}),
+        ...(alterado ? { ademas: alterado } : {}),
         ...(alSoltarse || planeado ? { movimiento: [alSoltarse, planeado].filter(Boolean).join(' ') } : {}),
       };
     },

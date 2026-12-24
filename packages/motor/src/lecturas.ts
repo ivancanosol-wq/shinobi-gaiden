@@ -73,6 +73,12 @@ export const FORMAS_DEL_TEXTO: Record<string, string> = {
  * los números son los de su línea de Efecto.
  */
 export const EFECTO_CON_FORMAS: Record<string, string> = {
+  // Estados que solo dice el texto (combate/alterados.ts; Ivan, 24-12-2026). Cegar es 10 de Reducción de Visión.
+  ICHI303E: "[CCKx2] de Daño - 2 de Turnos de congelación (Shimei No Banpan) - [CCKx2] de Daño - 1 de Turnos de congelación (Shimei No Banpan: apodo) - [CCKx1] de Daño + [CCK/2] por cada punto de [MINT] de Ventaja, hasta [CCKx2] (Shi)",
+  PAKU302E: "[MCCKx1] de Radio - 10 de Reducción de Visión (2 turnos)",
+  SPSE303E: "[MDESx3] de Inmovilización 2 turnos - [MCCKx10] de Radio - [CCKx1] de Resistencia del Orbe - 10 de Reducción de Visión (3 turnos) - 2 de Turnos de sordera",
+  INGT202E: "[MDESx1] de Reducción de Sigilo (5 turnos) - 4 de Turnos de sordera",
+  INTO103E: "3 de Turnos de espuma",
   JIKI002R: "[CCKx1] de Resistencia (Armadura) - [CCKx1] de Resistencia (Escudo) - [CCKx1] de Resistencia (Cúpula) - 0 de Reparación (Reparar)",
   JIKI003R: "[CCK/2] de Daño (Arma de arena) - [CCK/2] de Daño - [MCCKx1] de Proyectiles (Proyectiles de arena) - [MCCKx5] de Rango",
   JIKI301E: "[MCCKx2] de Resistencia de la Prisión - 0 de Inmovilización (Sabaku Kyū) - [MCCKx1] de Lesión (Sabaku Sōsō)",

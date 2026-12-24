@@ -26,6 +26,7 @@ import { ATURDIDO, dañoDeLaViuda, trasElGolpe } from "./aturdido.js";
 import { FRAGIL, PUERTAS, aturdir, conFragilidad, dañoTrasLaTinta, moverPuertas } from "./sueltas-npc.js";
 import { golpeDeAceite } from "./aceite.js";
 import { conHadae, golpeDePactos } from "./pactos.js";
+import { alTocarle, alteradoDe, despertar, esAlterado, esDeOido, masLargo, motivoInmune, trasAlterar } from "./alterados.js";
 import { motivoEncerrado, moverSuelo } from "./suelos.js";
 import { AGARRES, apresar, atacarPresa, objetivoPresa } from "./agarres.js";
 import { COSTE_EXTRA, dejarPoza } from "./clima.js";
@@ -127,6 +128,12 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     if (seg) suma.set(UNOS_SEGUNDOS, { nombre: UNOS_SEGUNDOS, valor: Number(seg[1]), turnos: null });
     const aturde = e.valor === null ? /^aturdido (\d+) turnos?$/.exec(t.trim()) : null;
     if (aturde) suma.set(ATURDIDO, { nombre: ATURDIDO, valor: 1, turnos: Number(aturde[1]) + 1 });
+    // Congelación, sordera, silencio y espuma (alterados.ts).
+    const alterado = alteradoDe(t, e.valor);
+    if (alterado) {
+      suma.set(alterado.nombre, alterado);
+      continue;
+    }
     if (e.valor === null) continue;
     // Normas 14: Daño por Turno, al final de cada turno durante 3 turnos (o los que diga la técnica).
     // El que daña al propio usuario no se aplica al rival.
@@ -258,7 +265,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       valor,
       nivel,
       turnos,
-      ...((nombre === "Daño por Turno" || nombre === "Reducción de Visión" || nombre === APLASTADO || ligar) && origen ? { origen } : {}),
+      ...((nombre === "Daño por Turno" || nombre === "Reducción de Visión" || nombre === APLASTADO || esAlterado(nombre) || esDeOido(origen) || ligar) && origen ? { origen } : {}),
       ...(ligar ? { de: mantenidaDe } : {}),
       ...(nombre === "Abrazo" && origen ? { origen, tecnica: origen.replace(/^ABRAZO:/, "") } : {}),
       ...(porTurno ? { porTurno } : {}),
@@ -293,6 +300,7 @@ export function calmar(p: Participante, t: TecnicaLanzada): void {
 
 /** Aplica al cuerpo lo que restan los efectos al recibirlos (normas 14). */
 export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = false): void {
+  if (esAlterado(e.nombre) && !masLargo(p, e)) return;
   const c = p.cuerpoActual;
   switch (e.nombre) {
     case "Sangrado":
@@ -414,6 +422,7 @@ export function perderVida(p: Participante, cantidad: number): void {
   if (p.chakraEsVida) p.chakra = Math.min(p.chakra, p.vida);
   // Kai Denpa: lo que pierde lo siente su víctima (cuerpo-ajeno.ts).
   apuntarDolor(p, antes - p.vida);
+  if (p.vida < antes) despertar(p);
 }
 
 export function recibir(p: Participante, daño: number, efectos: EfectoActivo[], t?: TecnicaLanzada, espalda = false, golpe = !!t): Pick<ResultadoAtaque, "vidaReceptor" | "inconsciente" | "muerte" | "efectos" | "manta" | "dado" | "critico"> {
@@ -556,6 +565,8 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
   perderVida(p, daño);
   const otroGolpe = !!t?.golpeados?.includes(p.nombre);
   if (t?.golpes && efectos.length && !otroGolpe) t.golpeados = [...(t.golpeados ?? []), p.nombre];
+  // El fuego descongela; el hielo y el agua apagan (alterados.ts).
+  const elemento = t && golpe && !fantasma && !transito && !arroja && (daño > 0 || efectos.length) ? alTocarle(p, efectos, t) : null;
   for (const e of efectos) aplicarEfecto(p, e, otroGolpe);
   return {
     efectos,
@@ -564,7 +575,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
     ...(yaA0 && daño > 0 ? { muerte: true } : {}),
     ...(dado !== undefined ? { dado } : {}),
     ...(critico ? { critico } : {}),
-    ...(transito || manta || arena || amortiguado || babosa || lobo || yamata || fantasma || arroja || hadae?.frase ? { manta: [transito ? `${t!.nombre} atraviesa a ${p.nombre}, deshecho en arena: no le hace nada` : "", arroja ? `A ${p.nombre} no le hacen nada las armas arrojadizas sin chakra` : "", fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, arena?.frase, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
+    ...(transito || manta || arena || amortiguado || babosa || lobo || yamata || fantasma || arroja || elemento || hadae?.frase ? { manta: [elemento ?? "", transito ? `${t!.nombre} atraviesa a ${p.nombre}, deshecho en arena: no le hace nada` : "", arroja ? `A ${p.nombre} no le hacen nada las armas arrojadizas sin chakra` : "", fantasma ? `${t!.nombre} atraviesa a ${p.nombre}, que es fantasmal: no le hace nada` : "", hadae?.frase, amortiguado, manta, arena?.frase, babosa, lobo, yamata].filter(Boolean).join("; ") } : {}),
   };
 }
 
@@ -1184,7 +1195,8 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   // Lo último: ya se sabe si lo han dejado apresado o de piedra.
   const desconcentra = desconcentrarAlGolpear(atq, obj, t, r, perdida);
   const clon = [deshacerClon(c, obj, { a: atq, t }), deshacerClon(c, atq)].filter(Boolean).join(" ");
-  const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
+  const alterado = [...trasAlterar(c, obj), ...(atq === obj ? [] : trasAlterar(c, atq))].join(" ");
+  const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1318,7 +1330,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   }
   const gato = atq !== obj && defensa !== "fuera_de_alcance" ? evadeComoGato(c, obj, t) : null;
   if (gato) return { resumen: gato, daño: 0, receptor: null, efectos: [] };
-  const frio = defensa === "fuera_de_alcance" ? null : (motivoKaigan(obj, t) ?? motivoUnaVez(obj, t));
+  const frio = defensa === "fuera_de_alcance" ? null : (motivoKaigan(obj, t) ?? motivoInmune(obj, t) ?? motivoUnaVez(obj, t));
   if (frio) return { resumen: frio, daño: 0, receptor: null, efectos: [] };
   const espalda = !!pos.espalda;
   // Patrón 10: daño extra contra quien ya sangra o tiene una Lesión.

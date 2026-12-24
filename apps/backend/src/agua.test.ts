@@ -120,7 +120,7 @@ describe('Suirō (SUIT301E)', () => {
     expect(await encerrar()).toMatch(/pierde 3 de Velocidad.*Inteligencia de Kisa.*30 de Resistencia/);
     expect(r.cuerpoActual.velocidad).toBe(17);
     expect(burbujas(c)).toEqual([expect.objectContaining({ x: 0, y: 1.5, aspecto: 'agua' })]);
-    expect(panelCombate(c).mapa!.posiciones[1]!.estados).toEqual(expect.arrayContaining(['inmovil', 'asfixia']));
+    expect(panelCombate(c).mapa!.posiciones[1]!.chapas).toEqual(['asfixia', 'paralisis']);
     expect(mover(c, 'Ren', { punto: { x: 0, y: 5 }, segundos: 1 })).toHaveProperty('motivo');
     for (const n of [1, 2, 3, 4, 5]) {
       finDeTurno(c);

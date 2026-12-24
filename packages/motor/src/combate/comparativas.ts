@@ -106,6 +106,11 @@ export function resistir(
     const fuerza = atributosEnCombate(defensor).FUE + alLiberarse(defensor, "FUE") + mejorasDeResistencia(defensor, "FUE");
     return { atacante: gatos.valor, defensor: fuerza, gana: ganaComparativa(gatos.valor, fuerza) };
   }
+  // Shinjūzanshu: fuerza bruta contra lo que aguanta la tierra.
+  if (presa?.bruta) {
+    const fuerza = atributosEnCombate(defensor).FUE + alLiberarse(defensor, "FUE") + mejorasDeResistencia(defensor, "FUE");
+    return { atacante: presa.vida ?? 0, defensor: fuerza, gana: ganaComparativa(presa.vida ?? 0, fuerza), con: { atacante: "CCK" as const, defensor: "FUE" as const } };
+  }
   const valorAtq = (suya || atributosEnCombate(atacante)[con.atacante ?? porDefecto]) + (presa ? 0 : valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/)) + (liberandose ? inmovilizacion(defensor) : 0);
   const k = con.defensor ?? ATRIBUTO_RESISTE[tipo];
   const valorDef = atributosEnCombate(defensor)[k] + (liberandose ? 10 * defensor.atrapado + alLiberarse(defensor, k) : 0) + mejorasDeResistencia(defensor, k);

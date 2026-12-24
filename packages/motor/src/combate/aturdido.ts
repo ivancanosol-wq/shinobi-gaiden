@@ -18,12 +18,11 @@ import { aplicarEfecto, centroDelArea, estaInconsciente, quitarEfecto, type Resu
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { distanciaEntre, esCuerpoACuerpo } from "./posiciones.js";
 import { atributosEnCombate, delBandoPJ, modDe, valorDe } from "./preparar.js";
+import { SORDO } from "./alterados.js";
 import { romperConcentracion } from "./concentrado.js";
 import { desactivarMantenida } from "./tecnicas.js";
 
 export const ATURDIDO = "Aturdido";
-/** Lo pone la sordera; quien no oye no sufre el canto ni aprovecha el Gakki. */
-export const SORDERA = "Sordera";
 const OTAKEBI = "SUZU201E";
 const HOROBI = "INAV303E";
 const BAKUHA = "YOIC001R";
@@ -37,7 +36,8 @@ const VISION = "Reducción de Visión";
 const TURNOS_CUERVOS = 3;
 
 const mcck = (p: Participante) => modDe(atributosEnCombate(p), "CCK");
-const noOye = (p: Participante) => p.efectos.some((e) => e.nombre === SORDERA);
+/** Quien no oye no sufre el canto ni aprovecha el Gakki. */
+const noOye = (p: Participante) => p.efectos.some((e) => e.nombre === SORDO);
 const enTurnos = (n: number) => (n === 1 ? "1 turno" : `${n} turnos`);
 
 /** Queda aturdido esos turnos, desde el siguiente. */
@@ -60,7 +60,10 @@ export function trasElGolpe(c: Combate, atq: Participante, obj: Participante, t:
   const doble = t.id === AO && cerca;
   const valor = mcck(atq) * (doble ? 2 : 1);
   aplicarEfecto(obj, { nombre: VISION, valor, nivel: null, turnos: doble ? 3 : 2, origen: t.id, tecnica: t.nombre });
-  return `La explosión deja a ${obj.nombre} con ${valor} de ${VISION}, este turno y ${doble ? "los 2 siguientes" : "el siguiente"}.`;
+  // Y sordera (alterados.ts): Ao, a menos de 2 m, lo mismo que la vista; Bakuha, a menos de 5 m, 1 turno.
+  const sordo = t.id === AO ? (doble ? 2 : 0) : !centro || !obj.pos || distanciaEntre(centro, obj.pos) < 5 ? 1 : 0;
+  if (sordo) aplicarEfecto(obj, { nombre: SORDO, valor: sordo, nivel: null, turnos: sordo + 1, origen: t.id, tecnica: t.nombre });
+  return `La explosión deja a ${obj.nombre} con ${valor} de ${VISION}, este turno y ${doble ? "los 2 siguientes" : "el siguiente"}${sordo ? `, y sordo ${enTurnos(sordo)}` : ""}.`;
 }
 
 /** Al empezar el turno: quién lo pasa aturdido. */

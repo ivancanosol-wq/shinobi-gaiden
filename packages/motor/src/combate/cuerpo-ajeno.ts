@@ -20,6 +20,7 @@
  * más lenta, cuesta 1 menos de esquivar y tampoco se bloquea; la estatua y el sellado cuentan como
  * caídos para acabar el combate; de Shihai No Enshuu se sale como de un control físico.
  */
+import { MORPHEO, SHINKAN, callar, dormir, ganaSinComparar, motivoAlterado, motivoVozOSueño } from "./alterados.js";
 import { calcularFormula } from "../pasivas.js";
 import { aplicarEfecto, estaInconsciente, type ResultadoAtaque } from "./ataque.js";
 import type { TipoResistencia } from "./comparativas.js";
@@ -39,11 +40,11 @@ export const KAI_DENPA = "SUZU302E";
 export const KOSHI_TANDAN = "EMAK302E";
 
 export const PETRIFICADO = "Petrificación";
-const CONTROL_MENTAL = "Control Mental";
-const MARIONETA = "Marioneta";
-const POSESION = "Posesión";
-const AMNESIA = "Amnesia";
-const DOLOR = "Dolor ajeno";
+export const CONTROL_MENTAL = "Control Mental";
+export const MARIONETA = "Marioneta";
+export const POSESION = "Posesión";
+export const AMNESIA = "Amnesia";
+export const DOLOR = "Dolor ajeno";
 const BRAZO = "Brazo incapacitado";
 const PIERNA = "Pierna incapacitada";
 const TURNOS_CONTROL = 2;
@@ -60,8 +61,10 @@ export const DECAIMIENTO = "Decaimiento";
 /** Kiriri Kyōsatsu: al revelarse, Confusión según la diferencia de Sigilo. No queda pendiente: también puede atacar. */
 const KIRIRI = "TERU103E";
 
-const CONTROLES = [NITARI, HEBI, SHIHAI, SUNEKOSURI, KIOKU, KAI_DENPA, ONITSUKI, MENOR, "SUIT301E"];
-const ILUSIONES = [NITARI, KAI_DENPA, ONITSUKI, MENOR];
+/** Shinkan y Senritsu: Morpheo (alterados.ts). */
+const VOZ_Y_SUEÑO = ["ICHI002R", "SHIJ302E"];
+const CONTROLES = [NITARI, HEBI, SHIHAI, SUNEKOSURI, KIOKU, KAI_DENPA, ONITSUKI, MENOR, "SUIT301E", ...VOZ_Y_SUEÑO];
+const ILUSIONES = [NITARI, KAI_DENPA, ONITSUKI, MENOR, "SHIJ302E"];
 /** Va contra alguien aunque no haga daño: se resiste con resistir_control. */
 export const esControl = (t: Pick<TecnicaLanzada, "id">): boolean => CONTROLES.includes(t.id);
 export const motivoSoloControl = (t: TecnicaLanzada | undefined): string | null =>
@@ -78,7 +81,7 @@ const parte = (e: EfectoActivo) => (e.origen === NITARI ? ILUSORIAS : FASES)[e.v
 const ultimaFase = (e: EfectoActivo) => (e.origen === NITARI ? 3 : 4);
 
 /** Con el torso petrificado aún puede lanzar técnicas que no sean de cuerpo ni de armas. */
-export const soloTecnicas = (p: Participante): boolean => de(p, PETRIFICADO)?.valor === 2;
+export const soloTecnicas = (p: Participante): boolean => de(p, PETRIFICADO)?.valor === 2 && !motivoAlterado(p);
 
 /** Por qué no puede actuar (motivoInmovilizado). Sin `naturaleza`, pregunta por moverse o defenderse. */
 export function motivoCuerpoAjeno(p: Participante, naturaleza?: string): string | null {
@@ -135,14 +138,15 @@ export const motivoEspiritu = (p: Participante, t: TecnicaLanzada | undefined | 
 
 /** Lo que hace falta para que valga contra este, o null. */
 export function motivoControl(a: Participante, o: Participante, t: TecnicaLanzada | null): string | null {
+  if (t && VOZ_Y_SUEÑO.includes(t.id)) return motivoVozOSueño(a, o, t);
   if (t?.id !== SHIHAI) return null;
   if (!o.kujaku) return `${t.nombre} solo mueve a quien ya ha tocado un jutsu Kujaku, y a ${o.nombre} no le ha tocado ninguno.`;
   const quieto = estaInconsciente(o) || o.efectos.some((e) => e.nombre === "Parálisis") || !!motivoInmovilizado(o);
   return quieto ? null : `${t.nombre} solo mueve a quien está paralizado, inconsciente o inmovilizado, y ${o.nombre} no lo está.`;
 }
 
-/** Sin comparativa: Shihai No Enshuu ya exige que no pueda moverse; Sunekosuri entra en un cuerpo inconsciente. */
-export const sinComparar = (o: Participante, t: TecnicaLanzada | null): boolean => t?.id === SHIHAI || (t?.id === SUNEKOSURI && estaInconsciente(o));
+/** Sin comparativa, quién gana: Shihai No Enshuu ya exige que no pueda moverse; Sunekosuri entra en un cuerpo inconsciente. */
+export const sinComparar = (o: Participante, t: TecnicaLanzada | null): "atacante" | "defensor" | null => (t?.id === SHIHAI || (t?.id === SUNEKOSURI && estaInconsciente(o)) ? "atacante" : ganaSinComparar(o, t));
 /** «Si supera su Inteligencia». */
 export const comparaInteligencia = (t: TecnicaLanzada | null): boolean => t?.id === SUNEKOSURI;
 
@@ -163,6 +167,10 @@ export function caerBajoControl(a: Participante, o: Participante, t: TecnicaLanz
   };
   if (![NITARI, ONITSUKI, MENOR].includes(t.id)) o.atrapado = 0;
   switch (t.id) {
+    case SHINKAN:
+      return callar(a, o, t);
+    case MORPHEO:
+      return dormir(a, o, t);
     case SUIRO:
       return encerrarEnAgua(a, o, t);
     case NITARI:

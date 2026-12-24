@@ -102,6 +102,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   DOTO103E: {},
   // Tsuchi No Oka: en vez de la columna, una colina sin daño ni Resistencia (combate/terreno.ts).
   DOTO202E: { alDeclarar: { cond: { ids: ["DOTO002R"] }, sinDañoBase: true } },
+  // Shinjūzanshu: al atrapar a alguien con el Moguragakure lo deja enterrado (combate/agarres.ts).
+  DOTO303E: { alDeclarar: { cond: { ids: ["DOTO003R"] }, añade: "0 de Inmovilización" } },
   // Sawarabi No Mai: los jutsus Kaguya son Rocosos, y suma a todos los que lo son.
   KAGU103E: { rocoso: { formula: "MFUEx1", clan: "KAGU" } },
   // Doton: Tsuchi No Bō: «de forma pasiva, el efecto Rocoso aumenta la resistencia de todos los jutsus del usuario que lo usen».

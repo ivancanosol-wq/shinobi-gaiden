@@ -20,7 +20,7 @@
  * Decisiones de Claude: los números del Chakra; que cada punto de Akumu Kansen baje 1 el 20 % (5 % como
  * mínimo); que el aullido solo lo sufran los rivales, porque los aliados oyen la voz del usuario.
  */
-import { SORDERA } from "./aturdido.js";
+import { SORDO } from "./alterados.js";
 import { aplicarEfecto, estaInconsciente, type ResultadoAtaque } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { regenerarChakra } from "./comparativas.js";
@@ -174,7 +174,7 @@ export function romperDeLejos(c: Combate | undefined, p: Participante, t: Pick<T
   return c.participantes.flatMap((o) => {
     if (delBandoPJ(c, o) === delBandoPJ(c, p) || o.escapado || (p.pos && o.pos && distanciaEntre(p.pos, o.pos) > llega)) return [];
     if (t.id === BAKUNEN) return romperConcentracion(o, t.nombre, { nivel: 3 }) ?? [];
-    return o.efectos.some((e) => e.nombre === SORDERA) ? [] : (romperConcentracion(o, t.nombre) ?? []);
+    return o.efectos.some((e) => e.nombre === SORDO) ? [] : (romperConcentracion(o, t.nombre) ?? []);
   });
 }
 export const romperCadaTurno = (c: Combate): string[] => c.participantes.flatMap((p) => (estaInconsciente(p) ? [] : p.mantenidas.flatMap((m) => romperDeLejos(c, p, m))));

@@ -238,6 +238,11 @@ export interface EfectoActivo {
   porTurno?: boolean;
   /** Daño por Turno que es veneno (para la Resistencia al Veneno). */
   veneno?: boolean;
+  /** Daño por Turno de un jutsu de fuego, y segundos sin moverse por el hielo (alterados.ts). */
+  arde?: boolean;
+  hielo?: boolean;
+  /** Agarre del que se sale con Fuerza contra la Resistencia de lo que lo retiene (`vida`): Shinjūzanshu. */
+  bruta?: boolean;
   /** Babosa de Katsuyu Bunretsu: de quién es el canal (babosas.ts). */
   canalDe?: string;
   /** Dura hasta que se cure este otro efecto («Sangrado»: Kuroyuketsu, sangre.ts). */
@@ -445,6 +450,10 @@ export interface Participante {
   segundosMovidos?: number;
   /** Segundos en los que este turno no puede moverse ni esquivar, por una inmovilización breve (aldea.ts). */
   segundosPerdidos?: number;
+  /** Esos segundos son de hielo (alterados.ts). */
+  segundosDeHielo?: boolean;
+  /** Lo ha despertado un daño: falta contarlo (alterados.ts). */
+  desperto?: boolean;
   /** Suikōsen (terreno.ts): desde qué turno lo echa y si hace un lago (Suijin No Mizuumi). */
   chorro?: { desde: number; lago?: true };
   /** Koukiaru Taiyou: la llamarada que repite cada turno y cuántas le quedan (aldea.ts). */

@@ -31,7 +31,8 @@ import {
   type TecnicaLanzada,
   ventajaAlDescubrir,
 } from "./combate.js";
-import { anotarDeclaracion, cerrarTurno, estadosVisibles, panelCombate } from "./turnos.js";
+import { anotarDeclaracion, cerrarTurno, panelCombate } from "./turnos.js";
+import { estadosDe } from "./combate/estados.js";
 import "./pruebas-sin-critico.js";
 
 // Aturdido, Presencia, Concentrado y clones sólidos (Ivan, 24-12-2026). MCCK 2, Tenketsu 10.
@@ -66,7 +67,7 @@ describe("Aturdido", () => {
     for (let i = 0; i < 2; i++) {
       finDeTurno(c);
       expect([accionesMaximas(ren), movimientosMaximos(ren)]).toEqual([1, 1]);
-      expect(estadosVisibles(ren)).toContain("aturdido");
+      expect(estadosDe(ren)).toContain("aturdido");
       expect(gastarAccion(ren)).toBeNull();
       expect(gastarAccion(ren)).toMatch(/aturdido/);
     }
@@ -145,7 +146,7 @@ describe("Concentrado", () => {
       registrarTecnica(ren, tec(d === "esquiva" ? "DEFE001R" : "DEFE002R"), { combate: c });
       expect(resolverAtaque(c, "Yo", "Ren", d)).toEqual({ motivo: expect.stringContaining("concentrado") });
     }
-    expect(estadosVisibles(ren)).toContain("concentrado");
+    expect(estadosDe(ren)).toContain("concentrado");
     expect(estadoCombate(c)).toContain("concentrado");
   });
 
@@ -233,6 +234,15 @@ describe("Concentrado", () => {
     expect(planearPJ(c, { reacciones: [], acciones: [X, con(3)] })).toEqual({ motivo: expect.stringContaining("4 acciones") });
     expect(planearPJ(c, { reacciones: [], acciones: [X, con(2)] })).toHaveProperty("resumen");
     expect(describirPlan(c).join(" ")).toMatch(/se concentra 2 s/);
+  });
+});
+
+describe("Sordera de las flechas (alterados.ts)", () => {
+  it.each([["YOIC001R", 1, 2], ["YOIC101E", 2, 3]])("%s deja sordo a quien le estalla encima", (id, valor, turnos) => {
+    const { c, yo, ren, lanza } = campo();
+    lanza(yo, tec(id, [[10, "de Daño"]]));
+    resolverAtaque(c, "Yo", "Ren", "ninguna");
+    expect(ren.efectos.find((e) => e.nombre === "Sordera")).toMatchObject({ valor, turnos });
   });
 });
 

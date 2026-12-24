@@ -49,9 +49,11 @@ export { ID_SENRYAKU, accionesParaTrampa, activarTrampa, colocarTrampa, pisarTra
 export { accionesDeAtar, ALCANCE_RECOGER, atar, conLoAtado, ID_KOGU, ID_SHUNKAN, costeDeAtar, descubrirHilo, detonarClavada, esBombaDeHumo, esGranada, esHilo, esSello, humoAlLanzar, motivoAtar, pagarAtado, partesDeArma, prepararAntes, puedePreparar, sinHilo, recogerClavada, repartirAtado, seAta, sigiloDelHumo, tirarDelHilo, armasAlGanar, opcionDelHilo, soltarHilo, usosDeClavada } from "./combate/herramientas.js";
 export type { ActivacionTrampa, CargaTrampa, Salto, Trampa } from "./combate/trampas.js";
 export { FUJIN, HONO, cenizasPrendidas, efectoDeCeniza, formasDeCeniza, motivoHono, chasquido, estallarPrendidas, puedeChasquear, tapadoPorCeniza } from "./combate/ceniza.js";
-export { ATURDIDO, SORDERA, dejarAturdido, ventajaAlDescubrir } from "./combate/aturdido.js";
+export { ATURDIDO, dejarAturdido, ventajaAlDescubrir } from "./combate/aturdido.js";
 export { TURNOS_LLAMARADA, UNOS_SEGUNDOS, llamaradasDelTurno } from "./combate/aldea.js";
 export { ILUSION, caerEnIlusion, esOfensivaDeBabosa, limpiarBaba, nombreDeBaba, salirDeIlusion, type Baba } from "./combate/babas.js";
+export { CONGELADO, DORMIDO, ESPUMA, MORPHEO, SHINKAN, SILENCIO, SORDO, cansar, motivoAlterado, motivoInmune, motivoSinVoz, trasAlterar } from "./combate/alterados.js";
+export { estadosDe as estadosDelMapa } from "./combate/estados.js";
 export { motivoLiberarse, presaDe } from "./combate/agarres.js";
 export { CLIMAS, costeEnCombate, describirClima, metrosQueVe, motivoClima, motivoHuracan, motivoNoLoVe } from "./combate/clima.js";
 export { materialDe, motivoTerreno } from "./combate/materiales.js";
