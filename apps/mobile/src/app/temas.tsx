@@ -3,8 +3,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ALDEAS, EmblemaComun, LISTA_ALDEAS, SimboloAldea } from '@/aldeas';
 import { CabeceraSesion, PieSesion } from '@/components/cabecera-sesion';
 import { Panel } from '@/components/panel';
+import { EncabezadoPJ } from '@/components/encabezado-pj';
+import { Losa, Mosaico } from '@/components/mosaico';
 import { Boton } from '@/components/boton';
 import { useTema } from '@/components/tema';
+import { adornoDe, LISTA_RANGOS, nombreDeRango } from '@/rangos';
 import { espacio, fuentes, paletas, radio, type IdTema } from '@/theme';
 
 /**
@@ -12,7 +15,7 @@ import { espacio, fuentes, paletas, radio, type IdTema } from '@/theme';
  * el emblema del inicio). Elige una aldea y mira cómo quedan los elementos.
  */
 export default function Temas() {
-  const { tema, paleta, texto, setPrueba, renegado, setPruebaRenegado } = useTema();
+  const { tema, paleta, texto, setPrueba, renegado, setPruebaRenegado, rango, setPruebaRango } = useTema();
   const opciones: IdTema[] = ['COMUN', ...LISTA_ALDEAS];
   const datos = tema === 'COMUN' ? null : ALDEAS[tema];
   return (
@@ -54,6 +57,26 @@ export default function Temas() {
           onPress={() => setPruebaRenegado(!renegado)}
         />
       ) : null}
+
+      {/* Adornos de cada rango (src/rangos.ts). */}
+      <View style={styles.selector}>
+        {LISTA_RANGOS.map((r) => (
+          <Pressable
+            key={r}
+            onPress={() => setPruebaRango(r)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: r === rango }}
+            style={[styles.chip, { backgroundColor: paleta.superficie, borderColor: adornoDe(r)?.metal[1] ?? paleta.borde }, r === rango && { borderWidth: 3 }]}
+          >
+            <Text style={[styles.chipTexto, { color: paleta.texto, textAlign: 'center' }]}>{nombreDeRango(r, null, false)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <EncabezadoPJ nombre="Hikaru Nara" avatarUrl={null} />
+      <Mosaico>
+        <Losa titulo="Ficha de personaje" icono="ficha" />
+        <Losa titulo="Tienda" icono="tienda" bloqueado motivoBloqueo="Cerrada mientras tengas una misión a medias." />
+      </Mosaico>
 
       <View style={[styles.tarjeta, { backgroundColor: paleta.superficie, borderColor: paleta.borde }]}>
         {datos ? (
