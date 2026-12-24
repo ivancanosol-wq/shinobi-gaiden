@@ -36,10 +36,12 @@ const TERRENO: Record<TipoTerreno, Estilo> = {
 };
 
 /** El suelo de cada lugar: base, manchas oscuras y claras, trazos (hierba, ondas, grietas, juntas) y puntos (flores, chinas). */
-export type TipoSuelo = 'hierba' | 'arena' | 'calle' | 'roca' | 'rojo' | 'cueva' | 'hielo';
+export type TipoSuelo = 'hierba' | 'arena' | 'calle' | 'roca' | 'rojo' | 'cueva' | 'hielo' | 'nieve';
 export const SUELOS: Record<TipoSuelo, { base: string; oscuro: string; claro: string; trazo: string; punto: string }> = {
   hierba: { base: '#A9C27A', oscuro: '#94B067', claro: '#BDD28E', trazo: '#6F9148', punto: '#F6EDC2' },
   arena: { base: '#E6D3A0', oscuro: '#D8C088', claro: '#F1E3BB', trazo: '#C2A565', punto: '#B99C63' },
+  /** Las cumbres de Kumo (Ivan, 24-12-2026). */
+  nieve: { base: '#DCE5EA', oscuro: '#C5D3DC', claro: '#EFF5F8', trazo: '#A3B6C2', punto: '#FFFFFF' },
   calle: { base: '#D3C7AF', oscuro: '#C2B499', claro: '#DFD5C1', trazo: '#A3957A', punto: '#A3957A' },
   roca: { base: '#C4BCA9', oscuro: '#B0A792', claro: '#D3CCBC', trazo: '#8D8470', punto: '#8D8470' },
   /** Volcánico (Ivan, 24-12-2026): ceniza y roca quemada, con brasas. */
@@ -56,8 +58,9 @@ export function sueloDe(lugar?: string, suelo?: MapaPanel['suelo']): TipoSuelo {
   if (/cueva|mina|galeria|tunel|subterran/.test(t)) return 'cueva';
   if (/montana roja|volcan/.test(t)) return 'rojo';
   if (/desierto|oasis|desfiladero|especias/.test(t)) return 'arena';
+  if (/helada|glaciar|cordillera|escaleras de la montana/.test(t)) return 'nieve';
   if (/puerta|calle|comercial|residencial|fortaleza|puerto|canales|mercado|plaza|aldea|ciudad/.test(t)) return 'calle';
-  if (/montana|puentes de roca|escalera|cascada|estadio/.test(t)) return 'roca';
+  if (/montana|puentes de roca|canon de roca|cantera|escalera|cascada|estadio/.test(t)) return 'roca';
   return 'hierba';
 }
 
@@ -74,6 +77,8 @@ export const DIBUJO = {
   volcanica: { base: '#7C4A3A', claro: '#A0624C', oscuro: '#532C21', borde: '#3E1F17' },
   duna: { base: '#DCC083', claro: '#EFDCAB', oscuro: '#B99A5B', borde: '#B08F50' },
   /** Muros, columnas y colinas del Doton. */
+  /** Los picos de Kumo. */
+  nevada: { base: '#8E9CA8', claro: '#EDF4F8', oscuro: '#5E6C78', borde: '#434F5A' },
   tierra: { base: '#A07E55', claro: '#C2A077', oscuro: '#6B5033', borde: '#4A361F' },
   muralla: { base: '#B5AA96', claro: '#D0C7B5', oscuro: '#8C816D', borde: '#5D5444' },
   madera: { base: '#8A623B', claro: '#B48A5C', oscuro: '#7A5531', borde: '#4B321B' },
@@ -87,7 +92,7 @@ export const DIBUJO = {
 };
 
 /** Los muros de jutsu son todos el de tierra, cada uno con su skin (Ivan, 23-12-2026). */
-type Bloque = { base: string; claro: string; oscuro: string; borde: string; opacidad?: number };
+export type Bloque = { base: string; claro: string; oscuro: string; borde: string; opacidad?: number };
 export const MURO: Partial<Record<AspectoMapa, Bloque>> = {
   roca: DIBUJO.tierra,
   montaña: DIBUJO.tierra,
@@ -113,6 +118,9 @@ export const FUEGO = { punta: '#A81E08', fuera: '#E2440C', medio: '#FF8A1C', den
 export const LAVA = { orilla: '#2E1712', costra: '#4A2018', frio: '#A8260A', medio: '#E8520F', vivo: '#FF9A22', nucleo: '#FFDD6B' };
 /** El suelo de hielo (Ivan, 24-12-2026): la orilla escarchada, la placa, sus vetas y sus grietas. */
 export const HIELO = { orilla: '#F4FBFD', base: '#BFE3F0', hondo: '#9CCDE1', grieta: '#FFFFFF', filo: '#6FAAC3', brillo: '#FFFFFF' };
+
+/** Lo que baja del suelo (Ivan, 24-12-2026): el labio iluminado, la pared y el fondo. */
+export const HONDURA = { labio: '#CDB38B', pared: '#8A6B47', sombra: '#4A3623', fondo: '#17110D' };
 /** De noche: lo que oscurece el mapa y el calor de los fuegos. */
 export const NOCHE = { cielo: '#0F1838', opacidad: 0.62, luz: '#FF9A3C' };
 export const VENENO = { burbuja: '#CBE86B', vapor: '#8FC23A' };
@@ -141,6 +149,8 @@ const JUTSUS: Record<AspectoMapa, Estilo & { nombre: string }> = {
   telaraña: { nombre: 'telaraña', relleno: '#E9E9EC', opacidad: 0.45, borde: '#8C8C96', grosor: 0.12, rayas: [0.6, 0.2] },
   flores: { nombre: 'flores', relleno: '#D77FA8', opacidad: 0.25, borde: '#A34873', grosor: 0.12, rayas: [0.15, 0.3] },
   crater: { nombre: 'cráter', relleno: '#8A7354', opacidad: 0.8, borde: '#3F352A', grosor: 0.2 },
+  agujero: { nombre: 'agujero', relleno: '#3A2C1E', opacidad: 1, borde: '#5C452C', grosor: 0.2 },
+  grieta: { nombre: 'grieta', relleno: '#1B1511', opacidad: 1, borde: '#4A3826', grosor: 0.2 },
   carne: { nombre: 'carne', relleno: '#B5565A', opacidad: 0.4, borde: '#7A2E33', grosor: 0.15 },
   humo: { nombre: 'humo', relleno: '#6E6A66', opacidad: 0.3, borde: '#4A4744', grosor: 0.1, detalle: '#5F5B58' },
   niebla: { nombre: 'niebla', relleno: '#C9D2D8', opacidad: 0.62, borde: '#8A979F', grosor: 0.1, detalle: '#EEF3F6' },
@@ -158,9 +168,12 @@ export function estiloTerreno(e: { tipo?: TipoTerreno; aspecto?: AspectoMapa; ri
 
 const nombreDe = (a: AspectoMapa, clara?: true) => (a === 'niebla' ? `niebla ${clara ? 'clara' : 'densa'}` : JUTSUS[a].nombre);
 
+const DEL_LUGAR: AspectoMapa[] = ['montaña', 'hielo', 'agujero', 'grieta', 'crater'];
 /** Lo que han puesto los jutsus, para la leyenda: «hielo, fuego». */
 export function leyendaDeJutsus(mapa: MapaPanel): string {
-  const hay = [...mapa.elementos.map((e) => ({ ...e, clara: undefined })), ...(mapa.areas ?? [])].flatMap((e) => (e.aspecto ? [nombreDe(e.aspecto, e.clara)] : []));
+  // La roca, el hielo y los huecos del lugar no son de ningún jutsu.
+  const deJutsu = mapa.elementos.filter((e) => e.rival !== undefined || !e.aspecto || !DEL_LUGAR.includes(e.aspecto));
+  const hay = [...deJutsu.map((e) => ({ ...e, clara: undefined })), ...(mapa.areas ?? [])].flatMap((e) => (e.aspecto ? [nombreDe(e.aspecto, e.clara)] : []));
   return [...new Set([...hay, ...(mapa.olas ? ['ola'] : []), ...(mapa.dragones ? ['dragones de agua'] : [])])].join(', ');
 }
 

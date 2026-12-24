@@ -38,6 +38,7 @@ import { calorEnHielo, hieloAlFinal } from "./suelo-hielo.js";
 import { ajustarRyoiki } from "./yuki.js";
 import { hieloEnLava, lavaAlFinal } from "./lava.js";
 import { aguaYFuego, vaporAlFinal } from "./vapor.js";
+import { dejarLibrarse, huecosAlFinal, liquidosAlFinal, resolverCaidas, seguirCayendo } from "./huecos.js";
 import { aceiteAlFinal } from "./aceite-suelo.js";
 // ---------------------------------------------------------------------------
 // Final del turno y del combate
@@ -56,10 +57,11 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   // Sin lista, los que el motor tiene dentro de cada zona.
   // La lava, la del lugar y la de los jutsus, y el hielo que la toca (lava.ts).
   avisos.push(...hieloAlFinal(c));
+  avisos.push(...seguirCayendo(c), ...huecosAlFinal(c));
   hieloEnLava(c);
   avisos.push(...calorEnHielo(c));
   // El aceite del suelo que toca fuego o lava se prende (aceite-suelo.ts), y el agua apaga lo que toca (vapor.ts).
-  avisos.push(...aceiteAlFinal(c), ...aguaYFuego(c), ...lavaAlFinal(c));
+  avisos.push(...aceiteAlFinal(c), ...aguaYFuego(c), ...lavaAlFinal(c), ...liquidosAlFinal(c));
   if (c.zonas?.length) {
     const llamas = c.zonas.filter((z) => !z.lava);
     const porZona = enLlamas && llamas.length ? [{ z: llamas[llamas.length - 1]!, dentro: enLlamas }] : llamas.map((z) => ({ z, dentro: enLasLlamas(c, z) }));
@@ -258,11 +260,13 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
   }
   avisos.push(...climaAlFinal(c));
-  avisos.push(...terrenoAlFinal(c), ...aguaAlFinal(c), ...ajustarRyoiki(c));
+  avisos.push(...terrenoAlFinal(c), ...aguaAlFinal(c), ...ajustarRyoiki(c), ...resolverCaidas(c));
   avisos.push(...seresAlFinal(c));
   avisos.push(...retirarInvocaciones(c));
   avisos.push(...salirDelSello(c));
   c.turno += 1;
+  dejarLibrarse(c);
+  for (const p of c.participantes) if (!p.cayendo) delete p.aterriza;
   for (const p of c.participantes) delete p.sorpresa;
   // Bonos de escena: nieblas y humos, la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).
   avisos.push(...nubesAlFinal(c), ...vaporAlFinal(c));

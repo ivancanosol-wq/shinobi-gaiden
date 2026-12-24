@@ -5,6 +5,7 @@
  * se eligen al aprender el nivel indicado y sustituyen el efecto base, al coste
  * del nivel con que se lanza.
  */
+import { formasDeHueco } from "./combate/huecos.js";
 import { conAlcance } from "./alcances.js";
 import {
   calcularFormula,
@@ -208,7 +209,11 @@ export function usoTecnicaSuelta(
   // «Daño o Inmovilización»: «Inmovilización» sola o detrás de la variante, «Chakra No Hari (Inmovilización)». Si no lo dice, Daño.
   const eleccion = /^(.*?)\s*\(?(Daño|Inmovilización)\)?$/i.exec(pedido.variante?.trim() ?? "");
   const pedida = eleccion ? eleccion[1]! : pedido.variante;
-  if (pedida) {
+  // Chidōkaku (Kajūgan a nivel 5): elevación, agujero o grieta (combate/huecos.ts).
+  const formas = formasDeHueco(t.id, [], nivel);
+  const forma = formas.find((x) => x.toLowerCase() === (pedida ?? formas[0]!).toLowerCase());
+  if (forma) variante = forma;
+  else if (pedida) {
     const v = t.variantes.find((x) => x.nombre.toLowerCase() === pedida.toLowerCase());
     if (!v) return { motivo: `«${t.nombre}» no tiene la variante «${pedida}». Tiene: ${t.variantes.map((x) => x.nombre).join(', ') || 'ninguna'}.` };
     if (tiene && !(tiene.variantes ?? []).some((x) => x.toLowerCase() === v.nombre.toLowerCase())) {

@@ -34,6 +34,12 @@ const redondo = (nombre: string, tipo: ElementoMapa["tipo"], x: number, y: numbe
   radio,
   ...(altura ? { altura } : {}),
 });
+// Montañas de roca y de hielo, y lo que baja del suelo (combate/huecos.ts; Ivan, 24-12-2026).
+const monte = (nombre: string, x: number, y: number, ancho: number, largo: number, altura: number): ElementoMapa => ({ ...rect(nombre, "obstaculo", x, y, ancho, largo, altura), aspecto: "montaña" });
+const deHielo = (e: ElementoMapa): ElementoMapa => ({ ...e, aspecto: "hielo" });
+const grieta = (nombre: string, x: number, y: number, ancho: number, largo: number, hondo: number): ElementoMapa => ({ ...rect(nombre, "suelo", x, y, ancho, largo), aspecto: "grieta", hondo });
+const agujero = (nombre: string, x: number, y: number, radio: number, hondo: number): ElementoMapa => ({ ...redondo(nombre, "suelo", x, y, radio), aspecto: "agujero", hondo });
+const crater = (nombre: string, x: number, y: number, radio: number, hondo: number): ElementoMapa => ({ ...redondo(nombre, "suelo", x, y, radio), aspecto: "crater", hondo });
 const arboles = (nombre: string, puntos: [number, number][], radio = 1, altura = 10) =>
   puntos.map(([x, y], i) => redondo(`${nombre} ${i + 1}`, "obstaculo", x, y, radio, altura));
 
@@ -184,16 +190,52 @@ export const ESCENARIOS: Escenario[] = [
   {
     nombre: "Puentes de roca",
     aldea: "Iwa",
+    // Un barranco de 14 m de ancho que corta el mapa: se cruza por el puente del centro (4 m) o por el del este (3 m).
     elementos: [
-      redondo("Torre de roca", "obstaculo", -10, -8, 6, 30),
-      redondo("Torre de roca norte", "obstaculo", 0, 28, 6, 30),
-      redondo("Torre de roca este", "obstaculo", 24, 10, 6, 25),
+      grieta("Barranco oeste", -21, 13, 38, 14, 60),
+      grieta("Barranco del centro", 11, 13, 18, 14, 60),
+      grieta("Barranco este", 32.5, 13, 19, 14, 60),
+      redondo("Torre de roca", "obstaculo", -11, -8, 5, 30),
+      redondo("Torre de roca norte", "obstaculo", -10, 29, 6, 30),
+      redondo("Torre de roca este", "obstaculo", 14, 28, 5, 25),
+      monte("Montaña del norte", 0, 46, 84, 12, 60),
+      ...arboles("Roca", [[9, -4], [-5, 22]], 1.5, 3),
+    ],
+  },
+  {
+    nombre: "Cañón de roca",
+    aldea: "Iwa",
+    // Entre dos montañas, con una grieta que se estrecha: 3 m en el centro, 5 en los lados.
+    elementos: [
+      monte("Montaña oeste", -30, 10, 16, 80, 70),
+      monte("Montaña este", 30, 10, 16, 80, 70),
+      grieta("Grieta ancha oeste", -14, 9, 16, 5, 40),
+      grieta("Grieta", 0, 9, 12, 3, 40),
+      grieta("Grieta ancha este", 14, 9, 16, 5, 40),
+      ...arboles("Peñasco", [[-9, 2], [8, 3], [-6, 18], [11, 20], [2, 26]], 2, 5),
+      ...arboles("Aguja de roca", [[-15, -8], [15, 28], [-14, 30]], 2, 18),
+    ],
+  },
+  {
+    nombre: "Cantera",
+    aldea: "Iwa",
+    // Donde se entrena el Doton: pozos de sacar piedra, cráteres y bloques cortados.
+    elementos: [
+      agujero("Foso de la cantera", -9, 9, 4, 4),
+      agujero("Foso pequeño", 10, 4, 2, 3),
+      crater("Cráter grande", 7, 17, 6, 2.5),
+      crater("Cráter pequeño", -6, -9, 3, 1.5),
+      rect("Bloque de piedra 1", "obstaculo", -3, 5, 3, 2, 2),
+      rect("Bloque de piedra 2", "obstaculo", 4, 9, 2, 3, 2),
+      rect("Bloque de piedra 3", "obstaculo", -4, 18, 4, 2, 3),
+      monte("Pared de la cantera", 0, 32, 60, 10, 25),
+      monte("Escalón de roca", -24, 10, 10, 34, 8),
     ],
   },
   {
     nombre: "Minas",
     aldea: "Iwa",
-    elementos: [redondo("Galería", "cueva", 0, 0, 30), ...arboles("Pilar", [[-6, 6], [6, 6], [-6, -6], [6, -6]], 1, 4), rect("Vagonetas", "obstaculo", 12, 0, 2, 6, 1.5)],
+    elementos: [redondo("Galería", "cueva", 0, 0, 30), ...arboles("Pilar", [[-6, 6], [6, 6], [-6, -6], [6, -6]], 1, 4), agujero("Pozo de la mina", -13, 3, 3, 15), grieta("Grieta de la galería", 4, 14, 16, 2, 25), ...arboles("Roca", [[-3, 17], [14, 9]], 1.5, 2), rect("Vagonetas", "obstaculo", 12, 0, 2, 6, 1.5)],
   },
   {
     nombre: "Montaña Roja",
@@ -216,19 +258,55 @@ export const ESCENARIOS: Escenario[] = [
   {
     nombre: "Templo Heiwa",
     aldea: "Iwa",
-    elementos: [rect("Templo", "obstaculo", 0, 20, 20, 12, 10), ...arboles("Farol de piedra", [[-5, 8], [5, 8]], 0.5, 2), rect("Estanque", "agua", -14, 6, 6, 8)],
+    elementos: [rect("Templo", "obstaculo", 0, 20, 20, 12, 10), ...arboles("Farol de piedra", [[-5, 8], [5, 8]], 0.5, 2), rect("Estanque", "agua", -14, 6, 6, 8), monte("Montaña del templo", 0, 36, 70, 14, 50), ...arboles("Peñasco", [[16, 4], [-18, 18]], 2, 5)],
   },
 
   // --- Kumo ---
   {
     nombre: "Escaleras de la montaña",
     aldea: "Kumo",
-    elementos: [rect("Roca del oeste", "obstaculo", -8, 10, 6, 50, 30), rect("Torre de la aldea", "obstaculo", 10, 24, 10, 10, 30)],
+    elementos: [
+      monte("Roca nevada del oeste", -9, 10, 6, 50, 30),
+      rect("Torre de la aldea", "obstaculo", 10, 26, 8, 8, 30),
+      grieta("Precipicio", 21, 6, 8, 56, 80),
+      deHielo(redondo("Carámbano caído", "obstaculo", 9, 6, 1.5, 4)),
+      deHielo(redondo("Bloque de hielo", "obstaculo", -3, 18, 1.5, 3)),
+      monte("Pico nevado", 34, 6, 16, 60, 90),
+    ],
+  },
+  {
+    nombre: "Cumbres heladas",
+    aldea: "Kumo",
+    // Nieve y hielo: un lago entre picos y una grieta de glaciar que se salta por el centro (2 m).
+    elementos: [
+      redondo("Lago helado", "hielo", -13, 14, 6),
+      grieta("Grieta del glaciar oeste", -9, 6, 12, 3, 35),
+      grieta("Grieta del glaciar", 0, 6, 6, 2, 35),
+      grieta("Grieta del glaciar este", 11, 6, 16, 3.5, 35),
+      ...arboles("Aguja de hielo", [[6, 13], [-4, 18], [13, 20], [9, -6]], 1.5, 9).map(deHielo),
+      deHielo(rect("Pared de hielo", "obstaculo", 18, 13, 3, 10, 12)),
+      monte("Pico nevado oeste", -32, 10, 18, 60, 100),
+      monte("Pico nevado norte", 0, 36, 82, 14, 120),
+    ],
+  },
+  {
+    nombre: "Lago de la cordillera",
+    aldea: "Kumo",
+    // El lago baja por un río que cae en una garganta (cascada).
+    elementos: [
+      redondo("Lago de montaña", "agua", -14, 24, 11),
+      rect("Río de deshielo", "agua", 4, 22, 18, 5),
+      grieta("Garganta", 17, 15, 8, 40, 70),
+      ...arboles("Roca nevada", [[-6, 7], [6, 11], [-12, 2], [7, -7]], 2, 4),
+      deHielo(redondo("Bloque de hielo", "obstaculo", 1, 14, 1.5, 3)),
+      monte("Pico nevado norte", -2, 46, 70, 14, 90),
+      monte("Pico nevado este", 31, 12, 14, 56, 90),
+    ],
   },
   {
     nombre: "Cascada de la Verdad",
     aldea: "Kumo",
-    elementos: [rect("Poza", "agua", 0, 18, 30, 16), rect("Pared de la cascada", "obstaculo", 0, 30, 40, 6, 50), ...arboles("Roca", [[-8, 4], [8, 6]], 1.5, 2)],
+    elementos: [rect("Poza", "agua", 0, 18, 30, 16), { ...rect("Pared de la cascada", "obstaculo", 0, 30, 40, 6, 50), aspecto: "montaña" }, grieta("Garganta de la poza", 18, 16, 6, 24, 40), ...arboles("Roca", [[-8, 4], [8, 6]], 1.5, 2)],
   },
   {
     nombre: "Puerto Kaminari",
@@ -238,7 +316,7 @@ export const ESCENARIOS: Escenario[] = [
   {
     nombre: "Templo Miroku",
     aldea: "Kumo",
-    elementos: [rect("Templo", "obstaculo", 0, 20, 20, 12, 10), ...arboles("Campana", [[-6, 8]], 1, 3), ...arboles("Pino", [[10, 4], [-12, -4]], 1, 9)],
+    elementos: [rect("Templo", "obstaculo", 0, 20, 20, 12, 10), ...arboles("Campana", [[-6, 8]], 1, 3), ...arboles("Pino", [[10, 4], [-12, -4]], 1, 9), monte("Pico nevado del templo", 0, 38, 70, 16, 80), deHielo(redondo("Bloque de hielo", "obstaculo", -14, 12, 1.5, 3)), grieta("Barranco del templo", 20, 8, 6, 34, 50)],
   },
 
   {

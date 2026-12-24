@@ -6,6 +6,7 @@ import { motivoOlvidada } from "./cuerpo-ajeno.js";
 import { crearSeres, motivoSoloArbol } from "./seres.js";
 import { aliadosDeTecnica, avisoDeTenrou, cederEnergia, lanzarDeClanNPC, resucitarConTensei } from "./clanes-npc.js";
 import { cambiarTerreno } from "./terreno.js";
+import { prepararAterrizaje } from "./huecos.js";
 import { hacerseArena } from "./arena.js";
 import { YOROI, cuidarYoroi, usarSatetsu } from "./satetsu.js";
 import { ESFERA, crearEsfera } from "./agua.js";
@@ -195,6 +196,10 @@ export function aplicarDeclaradas(p: Participante, t: TecnicaLanzada, con: strin
       delete t.mejoraDaño;
       cambios.push(`daño repartido en ${partes} partes; llama a resolver_ataque una vez por cada una`);
     }
+    if (r.arriba && tieneEfecto(t.efectos, "rafaga")) {
+      t.arriba = true;
+      cambios.push("el Empuje lo lanza hacia arriba");
+    }
     if (r.unaVezPorCombate) p.gastadas = [...(p.gastadas ?? []), id];
     notas.push(`${id}: ${cambios.join(", ") || "declarada"}`);
   }
@@ -323,6 +328,7 @@ export function registrarTecnica(
     ...resucitarConTensei(p, t, opciones.aliados),
     ...mojarTerreno(opciones.combate, t),
     ...hacerseGoma(p, t),
+    ...prepararAterrizaje(p, t),
     ...cambiarClima(opciones.combate, p, t),
     ...echarAVolar(p, t, !!opciones.porTurno, opciones.aliados),
     ...hacerseGigante(p, t, !!opciones.porTurno, opciones.aliados),

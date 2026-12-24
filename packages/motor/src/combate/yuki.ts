@@ -4,7 +4,8 @@
  * vuelve hielo si hay 5 estructuras de hielo, incluye superficies heladas»; «y da la mejora»).
  *
  * - Kōri Shunpō (YUKI002R), hasta el final del turno: salta huecos de lo que corre en un segundo y, si sale
- *   desde el hielo, suma su Velocidad a ese desplazamiento. Sin cooldown.
+ *   desde el hielo, suma su Velocidad a ese desplazamiento. Sin cooldown. Lanzado mientras cae sobre hielo,
+ *   la caída le hace la mitad de daño (huecos.ts).
  * - Shunshin No Kōri (YUKI201E): con un salto normal (Velocidad/4) de hielo a hielo, si los rivales lo pierden
  *   de vista, su siguiente «moverse oculto» de ese turno no gasta acción.
  * - Kōri No Ryōiki (YUKI202E): con 5 estructuras, todo el suelo es de hielo. Él suma [MDESx1] de Velocidad al
@@ -14,7 +15,8 @@
  * de quien sean, a 1 m o menos. Para llegar a 5 cuentan las estructuras suyas (el Hyōgan Dōmu, [MCCKx2])
  * y cada suelo helado; no los bloques del lugar ni las de otros. El agua se hiela mientras dure y no
  * cuenta para mantenerlo; la lava, no se hiela. La Velocidad de los rivales no baja de 1. Un rival lo pierde
- * de vista si le queda a la espalda o detrás de un obstáculo.
+ * de vista si le queda a la espalda o detrás de un obstáculo. «Reduce un nivel la Lesión» al aterrizar pasa a
+ * ser la mitad del daño, porque caer ya no hace Lesión; con el Ryōiki, el fondo de un hueco también es de hielo.
  */
 import { estaInconsciente, quitarEfecto } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
@@ -37,7 +39,10 @@ const deHielo = (e: ElementoMapa) => (e.tipo === "obstaculo" || e.tipo === "cupu
 
 /** Pisa hielo o tiene al lado una estructura de hielo en la que apoyarse. */
 export const enSuperficieDeHielo = (c: Combate, p: Punto): boolean =>
-  enHielo(c, p) || (c.mapa?.elementos ?? []).some((e) => deHielo(e) && dentroDe(p, e, 1) && (p.z ?? 0) <= (e.altura ?? 2) + 0.1);
+  enHielo(c, p) || (c.mapa?.elementos ?? []).some((e) => deHielo(e) && dentroDe(p, e, 1) && (p.z ?? 0) >= 0 && (p.z ?? 0) <= (e.altura ?? 2) + 0.1);
+
+/** Donde va a caer es de hielo: con el Ryōiki, también el fondo de un hueco. */
+const caeEnHielo = (c: Combate, suelo: Punto): boolean => ((suelo.z ?? 0) < 0 ? !!c.mapa?.helado : enSuperficieDeHielo(c, suelo));
 
 // ---- Kōri Shunpō y lo que corre por el hielo ----
 
@@ -45,9 +50,11 @@ export const enSuperficieDeHielo = (c: Combate, p: Punto): boolean =>
 export function prepararShunpo(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
   if (t.id !== SHUNPO) return [];
   p.shunpo = valorDe(t.efectos, /^de velocidad$/);
+  const amortigua = !!c && !!p.cayendo && !p.aterriza && caeEnHielo(c, p.cayendo.suelo);
+  if (amortigua) p.aterriza = { por: t.nombre, metros: 0, mitad: true };
   // Si el jugador ya eligió a dónde va, va ahora (plan.ts).
   const va = c && p.esPJ ? seguirPlan(c) : null;
-  return [`Kōri Shunpō: hasta el final del turno salta tan lejos como corre y, si sale desde una superficie de hielo, +${p.shunpo} de Velocidad en ese desplazamiento`, ...(va ? [va] : [])];
+  return [`Kōri Shunpō: hasta el final del turno salta tan lejos como corre y, si sale desde una superficie de hielo, +${p.shunpo} de Velocidad en ese desplazamiento`, ...(amortigua ? ["cae sobre hielo: la mitad del daño de la caída"] : []), ...(va ? [va] : [])];
 }
 
 /** Velocidad de más al moverse desde donde está. */

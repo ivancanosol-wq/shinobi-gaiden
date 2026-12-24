@@ -47,7 +47,7 @@ describe("rutas: trepar o rodear (Ivan, 22-12-2026)", () => {
         for (let k = 0.05; k < 1; k += 0.05) {
           const p = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
           const z = a.z + (b.z - a.z) * k;
-          expect(z, `${e.nombre} ${JSON.stringify(p)}`).toBeGreaterThanOrEqual((a.x === b.x && a.y === b.y ? 0 : (encimaDe(e.elementos, p).z ?? 0)) - 0.01);
+          expect(z, `${e.nombre} ${JSON.stringify(p)}`).toBeGreaterThanOrEqual((a.x === b.x && a.y === b.y ? Math.min(0, a.z, b.z) : (encimaDe(e.elementos, p).z ?? 0)) - 0.01);
         }
       }
     }
@@ -125,8 +125,11 @@ describe("subirse a las cosas en combate", () => {
     const c = combate([{ ...arbol, altura: 8 }]);
     moverPJ(c, { x: 0, y: 6 });
     const [a, b] = [buscarParticipante(c, "Shikaku")!, buscarParticipante(c, "Ren")!];
-    expect(empujar(c, b, a, 5)).toEqual({ frase: "lo empuja 5 metros y cae 8 metros hasta el suelo", daño: 0 });
-    expect(a.pos).toEqual({ x: 0, y: 1 });
+    expect(empujar(c, b, a, 5)).toMatchObject({ frase: expect.stringMatching(/^lo empuja 5 metros y cae por .*8 m hasta el suelo/), daño: 0 });
+    finDeTurno(c);
+    finDeTurno(c); // se agarra al árbol
+    expect([a.pos!.z, a.vida]).toEqual([1, a.vidaMax]);
+    expect(a.pos).toMatchObject({ x: 0, y: 4.9 });
   });
   it("si desaparece lo que lo sostiene, está en el suelo; y dentro de una casa se dice con alto 0", () => {
     const c = combate([{ ...arbol, altura: 8 }]);

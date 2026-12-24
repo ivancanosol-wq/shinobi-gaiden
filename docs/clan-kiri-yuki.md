@@ -40,7 +40,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 ### Rama 2
 
 - **Hyōton: Kōri Shunpō** (Hyoton · Nivel cero · 5 de Chakra · YUKI002R)
-  - El usuario cubre sus pies con una fina capa de hielo que reduce la fricción y potencia su Salto: alcanza la misma distancia que recorrería corriendo. Si salta desde cualquier superficie de hielo (una estructura, un suelo helado o agua congelada), recibe una mejora pasiva de Velocidad durante el desplazamiento. Al aterrizar sobre una superficie de hielo puede amortiguar la caída y reducir un nivel la Lesión que causaría (de crítica a media, de media a básica, y anula la básica), pero para eso debe activar la técnica otra vez al descender. No requiere sellos, no tiene cooldown y puede repetirse cuantas veces haga falta.
+  - El usuario cubre sus pies con una fina capa de hielo que reduce la fricción y potencia su Salto: alcanza la misma distancia que recorrería corriendo. Si salta desde cualquier superficie de hielo (una estructura, un suelo helado o agua congelada), recibe una mejora pasiva de Velocidad durante el desplazamiento. Al aterrizar sobre una superficie de hielo puede amortiguar la caída y recibir solo la mitad de su daño, pero para eso debe activar la técnica otra vez al descender. No requiere sellos, no tiene cooldown y puede repetirse cuantas veces haga falta.
   - **Efecto:** [MDESx1] de Velocidad
 
 **Especialidades**

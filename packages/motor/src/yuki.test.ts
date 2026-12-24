@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { liquidosAlFinal, seguirCayendo } from "./combate/huecos.js";
 
 import { buscarParticipante, empezarCombate, estructurasDeHielo, finDeTurno, mover, motivoCooldown, prepararEscenario, registrarTecnica, type ElementoMapa, type TecnicaLanzada } from "./combate.js";
 import { enAgua, enHielo, metrosPorSegundo } from "./combate/posiciones.js";
@@ -59,6 +60,51 @@ describe("Kōri Shunpō", () => {
     t.efectos[0]!.valor = 6;
     expect(registrarTecnica(k, t, { combate: c }).join(" ")).toMatch(/39 m en 3 s/);
     expect(k.pos).toMatchObject({ x: 39, y: 0 });
+  });
+});
+
+describe("Hielo, huecos y caídas", () => {
+  const grieta: ElementoMapa = { nombre: "Grieta", tipo: "suelo", aspecto: "grieta", x: 0, y: 5, ancho: 40, largo: 9, hondo: 20 };
+  const cae = (elementos: ElementoMapa[], z = 0) => {
+    const x = campo([], elementos);
+    x.k.vida = x.k.vidaMax = 1000;
+    x.k.pos = { x: 0, y: 0, z: 10 };
+    x.k.cayendo = { metros: 10, suelo: { x: 0, y: 0, ...(z ? { z } : {}) }, puede: true };
+    x.k.defendidos = 3; // sin movimiento para caer de pie
+    return x;
+  };
+  it("lanzado mientras cae sobre hielo, la mitad del daño; en tierra o sin lanzarlo, todo", () => {
+    const daño = (elementos: ElementoMapa[], lanza: boolean) => {
+      const { c, k } = cae(elementos);
+      if (lanza) registrarTecnica(k, shunpo(), { combate: c });
+      seguirCayendo(c);
+      return 1000 - k.vida;
+    };
+    expect([daño([placa(1)], true), daño([], true), daño([placa(1)], false)]).toEqual([10, 20, 20]);
+  });
+  it("el fondo de un hueco solo es de hielo con el Ryōiki", () => {
+    const a = cae([grieta], -20);
+    registrarTecnica(a.k, shunpo(), { combate: a.c });
+    expect(a.k.aterriza).toBeUndefined();
+    a.c.mapa!.helado = ["Kaito"];
+    registrarTecnica(a.k, shunpo(), { combate: a.c });
+    expect(a.k.aterriza).toMatchObject({ mitad: true });
+  });
+  it("con el Kōri Shunpō salta una grieta que con su salto normal no puede", () => {
+    const salta = (lanza: boolean) => {
+      const { c, k } = campo([], [grieta]);
+      if (lanza) registrarTecnica(k, shunpo(), { combate: c });
+      return (mover(c, "Kaito", { punto: { x: 0, y: 10 }, segundos: 1 }) as { resumen?: string }).resumen !== undefined && Math.abs(k.pos!.y - 10) < 0.1;
+    };
+    expect([salta(true), salta(false)]).toEqual([true, false]);
+  });
+  it("el agua helada no cae en el hueco que toca; derretida, sí", () => {
+    const { c } = campo([], [{ ...grieta, x: 20 }]);
+    const lago: ElementoMapa = { nombre: "Charco", tipo: "hielo", deAgua: true, x: 20, y: 0, radio: 2, jutsu: { de: "Ren", id: "SUI", turno: 1, turnos: null } };
+    c.mapa!.elementos.push(lago);
+    expect(liquidosAlFinal(c)).toEqual([]);
+    lago.tipo = "agua";
+    expect(liquidosAlFinal(c).join(" ")).toMatch(/Charco cae en Grieta/);
   });
 });
 

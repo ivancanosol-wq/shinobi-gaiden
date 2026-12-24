@@ -51,6 +51,8 @@ export interface ReglaEspecialidad {
     /** Se puede repetir aunque la técnica esté en cooldown, y no la pone en cooldown (Rensoku Dageki). */
     ignoraCooldown?: boolean;
     unaVezPorCombate?: boolean;
+    /** El Empuje lanza hacia arriba: cae y recibe el daño de la caída (Aramijutsu). */
+    arriba?: boolean;
   };
   /** Técnicas que pasan a no costar Chakra ni tener cooldown. */
   sinCoste?: string[];
@@ -94,6 +96,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   // --- Elementos ---
   // Enkei Keisei: la muralla del Doryūheki sale en forma de cúpula (combate/terreno.ts).
   DOTO101E: { alDeclarar: { cond: { ids: ["DOTO001R"] } } },
+  // Kōzō Sōzō: el doble de ancho, a distancia y hacia abajo (combate/terreno.ts y huecos.ts).
+  DOTO103E: {},
   // Tsuchi No Oka: en vez de la columna, una colina sin daño ni Resistencia (combate/terreno.ts).
   DOTO202E: { alDeclarar: { cond: { ids: ["DOTO002R"] }, sinDañoBase: true } },
   // Sawarabi No Mai: los jutsus Kaguya son Rocosos, y suma a todos los que lo son.
@@ -112,8 +116,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   KATO202E: { zonaEnLlamas: "[MINTx1]" },
   // Gōka Fūyō: mejoras del Gōka Dan en cualquier técnica que cause Quemadura.
   KATO302E: { mejorasDe: { tecnica: "KATO003R", cond: { efecto: "quemadura" } } },
-  // Aramijutsu: mejoras del Tatsumaki en cualquier jutsu con Ráfaga.
-  FUUT301E: { mejorasDe: { tecnica: "FUUT003R", cond: { efecto: "rafaga" } } },
+  // Aramijutsu: mejoras del Tatsumaki en cualquier jutsu con Ráfaga; declarada, su Empuje va hacia arriba (huecos.ts).
+  FUUT301E: { alDeclarar: { cond: { efecto: "rafaga" }, arriba: true }, mejorasDe: { tecnica: "FUUT003R", cond: { efecto: "rafaga" } } },
   // Suijin No Mizuumi: el Suikōsen sin daño hace un lago mientras se mantiene (combate/terreno.ts).
   SUIT101E: { alDeclarar: { cond: { ids: ["SUIT001R"] }, sinDañoBase: true } },
   // Suiatsu Renkei: mejoras del Suikōsen en cualquier jutsu con Presión.

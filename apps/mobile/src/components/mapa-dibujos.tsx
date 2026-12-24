@@ -2,7 +2,7 @@ import { memo, type ReactNode } from 'react';
 import { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import type { AspectoMapa, EstadoVisible, MapaPanel } from '@/api/tipos';
-import { DIBUJO, FUEGO, HIELO, LAVA, MURO, NOCHE, SUELOS, VENENO, estiloTerreno, sueloDe, type TipoSuelo } from '@/components/mapa-skin';
+import { DIBUJO, FUEGO, HIELO, HONDURA, LAVA, MURO, NOCHE, SUELOS, VENENO, estiloTerreno, sueloDe, type Bloque, type TipoSuelo } from '@/components/mapa-skin';
 
 /**
  * Los dibujos del mapa de combate, estilo ilustrado (Ivan, 23-12-2026): hierba, tierra, árboles, rocas,
@@ -502,7 +502,6 @@ function Resplandor({ d, g, color, nucleo }: { d: string; g: number; color: stri
 /** El detalle que llevan encima, según de qué está hecho. */
 function detalleDeJutsu(e: Elemento, g: number): { d: string; relleno?: boolean } {
   const { x, y, w, h, cx, cy, r } = medidas(e);
-  const a = azar(cx, cy, w);
   const cuantos = Math.min(40, Math.max(5, ((esRect(e) ? w * h : Math.PI * r * r) / 6) * 1.2));
   const s = Math.max(g * 5, Math.min(1.2, r * 0.32));
   const con = (que: number, f: (px: number, py: number, t: number) => string) => esparcir(e, que).map(([px, py, t]) => f(px, py, t)).join('');
@@ -536,14 +535,6 @@ function detalleDeJutsu(e: Elemento, g: number): { d: string; relleno?: boolean 
       const aro = (k: number) => `M${lados.map((t) => `${n(cx + (w / 2) * k * Math.cos(t))} ${n(cy + (h / 2) * k * Math.sin(t))}`).join('L')}z`;
       return { d: lados.map((t) => raya(cx, cy, cx + (w / 2) * Math.cos(t), cy + (h / 2) * Math.sin(t))).join('') + [0.3, 0.55, 0.8].map(aro).join('') };
     }
-    case 'crater':
-      return {
-        d: Array.from({ length: 11 }, (_, i) => {
-          const t = (2 * Math.PI * i) / 11 + a() * 0.3;
-          const d = r * (0.55 + a() * 0.2);
-          return raya(cx + d * Math.cos(t), cy + d * Math.sin(t), cx + r * 0.97 * Math.cos(t + 0.1), cy + r * 0.97 * Math.sin(t + 0.1));
-        }).join(''),
-      };
     case 'acero':
     case 'papel':
     case 'goma': {
@@ -835,7 +826,7 @@ export function DragonEnMapa({ d, largo, g }: { d: NonNullable<MapaPanel['dragon
   );
 }
 
-const CHARCOS: AspectoMapa[] = ['lodo', 'aceite', 'baba', 'cera', 'arena', 'agua', 'crater'];
+const CHARCOS: AspectoMapa[] = ['lodo', 'aceite', 'baba', 'cera', 'arena', 'agua'];
 
 const esLava = (e: Elemento) => e.tipo === 'lava' || e.aspecto === 'lava';
 const orillaDeLava = (e: Elemento, g: number) => Math.min(medidas(e).r * 0.18, Math.max(0.35, g * 3));
@@ -932,15 +923,162 @@ function SinLoApagado({ e, capa, children }: { e: Elemento; capa: string; childr
   );
 }
 
+// ---- Lo que baja del suelo (Ivan, 24-12-2026) ----
+
+/** Un cráter: «casi una cúpula inversa». En cuesta: el lado del sol en sombra, el otro iluminado, y anillos cada vez más hondos. */
+function Crater({ e, g }: Trozo) {
+  const { cx, cy, r } = medidas(e);
+  const a = azar(cx, cy, r);
+  const id = `crater-${n(cx)}-${n(cy)}-${n(r)}`.replace(/[^\w-]/g, '_');
+  const surcos = Array.from({ length: 13 }, (_, i) => {
+    const t = (2 * Math.PI * i) / 13 + a() * 0.3;
+    const d = r * (0.45 + a() * 0.25);
+    return raya(cx + d * Math.cos(t), cy + d * Math.sin(t), cx + r * 0.9 * Math.cos(t), cy + r * 0.9 * Math.sin(t));
+  }).join('');
+  return (
+    <G>
+      <Defs>
+        <RadialGradient id={id} cx="54%" cy="56%" r="56%">
+          <Stop offset="0" stopColor={HONDURA.sombra} />
+          <Stop offset="0.45" stopColor={HONDURA.pared} />
+          <Stop offset="0.85" stopColor={HONDURA.labio} />
+          <Stop offset="1" stopColor={HONDURA.pared} />
+        </RadialGradient>
+      </Defs>
+      <Path d={mancha(cx, cy, r * 1.03, 16, 0.07, azar(cx, cy))} fill={`url(#${id})`} stroke={e.rival ? estiloTerreno(e).borde : HONDURA.labio} strokeWidth={g * 2.4} />
+      <Path d={`M${n(cx - r * 0.86)} ${n(cy + r * 0.2)}A${n(r * 0.88)} ${n(r * 0.88)} 0 0 1 ${n(cx + r * 0.3)} ${n(cy - r * 0.83)}`} fill="none" stroke={HONDURA.sombra} strokeWidth={r * 0.12} strokeOpacity={0.4} strokeLinecap="round" />
+      <Path d={surcos} stroke={HONDURA.sombra} strokeWidth={g * 1.2} strokeOpacity={0.55} strokeLinecap="round" />
+      <Path d={mancha(cx + r * 0.03, cy + r * 0.05, r * 0.32, 9, 0.2, a)} fill={HONDURA.fondo} fillOpacity={0.35} />
+    </G>
+  );
+}
+
+/** Una grieta que sigue en otra por alguna de sus puntas (oeste o norte, y este o sur): ahí no lleva pared. */
+type Seguida = Elemento & { sigue?: [boolean, boolean] };
+function grietasSeguidas(elementos: Elemento[]): Seguida[] {
+  const grietas = elementos.filter((e) => e.aspecto === 'grieta' && esRect(e));
+  return elementos.map((e): Seguida => {
+    if (!grietas.includes(e)) return e;
+    const { x, y, w, h } = medidas(e);
+    const toca = (px: number, py: number) => grietas.some((o) => {
+      const b = medidas(o);
+      return o !== e && px >= b.x - 0.05 && px <= b.x + b.w + 0.05 && py >= b.y - 0.05 && py <= b.y + b.h + 0.05;
+    });
+    return { ...e, sigue: w >= h ? [toca(x, y + h / 2), toca(x + w, y + h / 2)] : [toca(x + w / 2, y), toca(x + w / 2, y + h)] };
+  });
+}
+
+/** El contorno de una grieta: a picos por sus lados largos. `mete`: cuánto hacia dentro. */
+function raja(e: Seguida, mete: number): string {
+  const { x, y, w, h, cx, cy } = medidas(e);
+  const a = azar(cx, cy, w, h);
+  const [largo, corto] = [Math.max(w, h), Math.min(w, h)];
+  const tramos = Math.max(4, Math.round(largo / Math.max(1.2, corto * 0.7)));
+  const en = (d: number, t: number) => (w >= h ? `${n(x + d)} ${n(y + t)}` : `${n(x + t)} ${n(y + d)}`);
+  const picos = Array.from({ length: (tramos + 1) * 2 }, () => a() * corto * 0.14);
+  const lado = (i: number, vuelta: boolean) => {
+    const k = vuelta ? tramos - i : i;
+    const t = Math.min(corto / 2, picos[i + (vuelta ? tramos + 1 : 0)]! + mete);
+    const [de, a2] = [e.sigue?.[0] ? -0.1 : mete, e.sigue?.[1] ? largo + 0.1 : largo - mete];
+    return en(k === 0 ? de : k === tramos ? a2 : Math.min(a2, Math.max(de, (largo * k) / tramos)), vuelta ? corto - t : t);
+  };
+  const vuelta = [false, true].flatMap((v) => Array.from({ length: tramos + 1 }, (_, i) => lado(i, v)));
+  return `M${vuelta.join('L')}z`;
+}
+
+/** Agujero o grieta: el labio, la pared que se ve y el fondo negro; más hondo, menos pared. */
+function Hueco({ e, g, labio }: { e: Seguida; g: number; /** Solo el borde: va antes que todos los huecos, para que dos seguidos se vean como uno. */ labio?: boolean }) {
+  const { cx, cy, r } = medidas(e);
+  const borde = e.rival ? estiloTerreno(e).borde : HONDURA.labio;
+  const hondo = Math.min(1, (e.hondo ?? 2) / 20);
+  // Un hueco poco hondo enseña más pared y un fondo menos negro.
+  const pared = r * (0.34 - hondo * 0.14);
+  const redondo = (radio: number, semilla: number) => mancha(cx, cy, radio, 14, 0.08, azar(cx, cy, semilla));
+  const contorno = esRect(e) ? raja(e, 0) : redondo(r * 1.02, 1);
+  const dentro = esRect(e) ? raja(e, pared) : redondo(r - pared, 1);
+  const medio = esRect(e) ? raja(e, pared * 0.5) : redondo(r - pared * 0.5, 1);
+  const liquido = e.lleno === 'agua' ? DIBUJO.agua.base : e.lleno === 'lava' ? LAVA.medio : e.lleno === 'aceite' ? estiloTerreno({ aspecto: 'aceite' }).relleno : null;
+  // La luz viene del noroeste: esa pared queda en sombra y la de enfrente, clara.
+  const cae = pared * 0.35;
+  if (labio) return <Path d={contorno} fill={HONDURA.pared} stroke={borde} strokeWidth={g * 2.6} strokeLinejoin="round" />;
+  return (
+    <G>
+      <Path d={contorno} fill={HONDURA.pared} />
+      <Path d={medio} fill={HONDURA.sombra} />
+      <G transform={`translate(${n(-cae * 0.4)} ${n(-cae)})`}>
+        <Path d={dentro} fill={liquido ?? HONDURA.fondo} fillOpacity={liquido ? 0.9 : 0.62 + hondo * 0.38} />
+      </G>
+    </G>
+  );
+}
+
+/** Por dónde cae un líquido en un hueco: la franja de dentro, pegada a él, y hacia dónde baja. */
+interface Salto { x: number; y: number; w: number; h: number; dx: number; dy: number; lava: boolean }
+function saltosDe(elementos: Elemento[]): Salto[] {
+  const huecos = elementos.filter((e) => e.aspecto === 'agujero' || e.aspecto === 'grieta');
+  const liquidos = huecos.length ? elementos.filter((e) => e.tipo === 'agua' || esLava(e)) : [];
+  return huecos.flatMap((h) =>
+    liquidos.flatMap((l) => {
+      const [a, b] = [medidas(h), medidas(l)];
+      const x0 = Math.max(a.x, b.x);
+      const x1 = Math.min(a.x + a.w, b.x + b.w);
+      const y0 = Math.max(a.y, b.y);
+      const y1 = Math.min(a.y + a.h, b.y + b.h);
+      if (x1 - x0 < -0.2 || y1 - y0 < -0.2) return [];
+      // Lo redondo solo toca con parte de su lado.
+      const toca = esRect(l) ? 1 : 0.6;
+      const cuelga = Math.min(3, Math.min(a.w, a.h) * 0.6);
+      const deLado = x1 - x0 < y1 - y0;
+      const lava = esLava(l);
+      if (deLado) {
+        const alto = (y1 - y0) * toca * 0.86;
+        const este = b.cx > a.cx;
+        return alto < 0.4 ? [] : [{ x: este ? a.x + a.w - cuelga : a.x, y: (y0 + y1 - alto) / 2, w: cuelga, h: alto, dx: este ? -1 : 1, dy: 0, lava }];
+      }
+      const ancho = (x1 - x0) * toca * 0.86;
+      const sur = b.cy > a.cy;
+      return ancho < 0.4 ? [] : [{ x: (x0 + x1 - ancho) / 2, y: sur ? a.y + a.h - cuelga : a.y, w: ancho, h: cuelga, dx: 0, dy: sur ? -1 : 1, lava }];
+    }),
+  );
+}
+
+/** La lámina de agua o de lava que cae dentro, cada vez más oscura. */
+export const Cascadas = memo(function Cascadas({ elementos, g }: { elementos: Elemento[]; g: number }) {
+  return (
+    <G>
+      {saltosDe(elementos).map((s, i) => {
+        const id = `salto-${n(s.x)}-${n(s.y)}-${n(s.w)}`.replace(/[^\w-]/g, '_');
+        const [claro, base] = s.lava ? [LAVA.vivo, LAVA.frio] : [DIBUJO.agua.claro, DIBUJO.agua.oscuro];
+        const espuma = s.dx ? raya(s.dx > 0 ? s.x : s.x + s.w, s.y, s.dx > 0 ? s.x : s.x + s.w, s.y + s.h) : raya(s.x, s.dy > 0 ? s.y : s.y + s.h, s.x + s.w, s.dy > 0 ? s.y : s.y + s.h);
+        return (
+          <G key={i}>
+            <Defs>
+              <LinearGradient id={id} x1={s.dx < 0 ? '1' : '0'} y1={s.dy < 0 ? '1' : '0'} x2={s.dx > 0 ? '1' : '0'} y2={s.dy > 0 ? '1' : '0'}>
+                <Stop offset="0" stopColor={claro} stopOpacity={1} />
+                <Stop offset="0.6" stopColor={base} stopOpacity={0.85} />
+                <Stop offset="1" stopColor={base} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect x={s.x} y={s.y} width={s.w} height={s.h} fill={`url(#${id})`} />
+            <Path d={espuma} stroke={s.lava ? LAVA.nucleo : DIBUJO.brillo} strokeWidth={g * 3} strokeOpacity={0.85} strokeLinecap="round" />
+          </G>
+        );
+      })}
+    </G>
+  );
+});
+
 function Jutsu({ e, g }: Trozo) {
   if (e.huecos?.length) return <SinLoApagado e={e} capa="suelo"><Jutsu e={{ ...e, huecos: undefined }} g={g} /></SinLoApagado>;
   if (e.tipo === 'cupula') return <Cupula e={e} g={g} />;
   if (e.aspecto === 'lava') return <Lava e={e} g={g} />;
   const { x, y, w, h, cx, cy, r } = medidas(e);
   const s = estiloTerreno(e);
-  const bloque = e.tipo === 'obstaculo' || e.aspecto === 'roca' || e.aspecto === 'montaña' ? e.aspecto && MURO[e.aspecto] : undefined;
+  const bloque: Bloque | undefined = e.tipo === 'obstaculo' || e.aspecto === 'roca' || e.aspecto === 'montaña' ? e.aspecto && (e.aspecto === 'montaña' && /nevad|helad/.test(sinTildes(e.nombre)) ? DIBUJO.nevada : MURO[e.aspecto]) : undefined;
   if (bloque && esMuro(e)) return <Muro e={e} g={g} color={{ ...bloque, borde: e.rival ? (s.borde ?? bloque.borde) : bloque.borde }} />;
   if (bloque) return <G opacity={bloque.opacidad ?? 1}><Roca e={e} g={g * 1.4} color={{ ...bloque, borde: e.rival ? (s.borde ?? bloque.borde) : bloque.borde }} /></G>;
+  if (e.aspecto === 'crater') return <Crater e={e} g={g} />;
+  if (e.aspecto === 'agujero' || e.aspecto === 'grieta') return <Hueco e={e} g={g} />;
   const { d, relleno } = detalleDeJutsu(e, g);
   const detalle = s.detalle ?? s.borde;
   const borde = { stroke: s.borde, strokeWidth: g * 1.6, ...(s.rayas ? { strokeDasharray: s.rayas.map((v) => v * g * 8).join(' ') } : {}) };
@@ -958,7 +1096,6 @@ function Jutsu({ e, g }: Trozo) {
       ) : (
         <Circle cx={cx} cy={cy} r={r} fill={s.relleno} fillOpacity={s.opacidad} {...borde} />
       )}
-      {e.aspecto === 'crater' ? <Path d={mancha(cx, cy, r * 0.6, 10, 0.15, azar(cx, cy, 3))} fill={s.borde} fillOpacity={0.45} /> : null}
       {d && !seMueve(e) ? <Path d={d} fill={relleno ? detalle : 'none'} fillOpacity={0.8} stroke={relleno ? 'none' : detalle} strokeOpacity={0.75} strokeWidth={g} strokeLinecap="round" strokeLinejoin="round" /> : null}
     </G>
   );
@@ -973,10 +1110,10 @@ const MOVIMIENTOS: Partial<Record<AspectoMapa, Movimiento>> = { agua: 'olas', vi
 export const movimientoDe = (e: Pick<ConVida, 'tipo' | 'aspecto' | 'cae'>): Movimiento | null =>
   e.tipo === 'obstaculo' || e.tipo === 'cupula' ? null : e.cae ? 'cascada' : e.aspecto ? (MOVIMIENTOS[e.aspecto] ?? null) : e.tipo === 'agua' ? 'olas' : e.tipo === 'lava' ? 'lava' : null;
 /** `cae`: un muro de agua, que en vez de olas lleva agua cayendo por sus caras. */
-type ConVida = Elemento & { cae?: true };
+type ConVida = Elemento & { cae?: true; salto?: Salto };
 const seMueve = (e: Elemento) => !!e.aspecto && !!MOVIMIENTOS[e.aspecto];
 /** Muros de fuego, viento, agua o rayo: también se mueven, en una capa por encima de ellos. */
-export const conVida = (elementos: Elemento[]): ConVida[] => elementos.filter((e) => e.tipo === 'obstaculo' && seMueve(e)).map((e) => ({ ...e, tipo: 'suelo' as const, ...(esMuro(e) && e.aspecto === 'agua' ? { cae: true as const } : {}) }));
+export const conVida = (elementos: Elemento[]): ConVida[] => [...saltosDe(elementos).map((s): ConVida => ({ nombre: '', tipo: 'suelo', x: s.x, y: s.y, aspecto: s.lava ? 'lava' : 'agua', cae: true, salto: s })), ...elementos.filter((e) => e.tipo === 'obstaculo' && seMueve(e)).map((e) => ({ ...e, tipo: 'suelo' as const, ...(esMuro(e) && e.aspecto === 'agua' ? { cae: true as const } : {}) }))];
 
 /** El humo y la niebla: bocanadas de bordes suaves que cubren toda su zona. */
 function Bocanadas({ e: entera, tanda, color, opacidad }: { e: Elemento; tanda: number; color: string; opacidad: number }) {
@@ -1015,8 +1152,20 @@ function Bocanadas({ e: entera, tanda, color, opacidad }: { e: Elemento; tanda: 
 }
 
 /** El agua que cae por las caras de un muro de agua. */
-function Cascada({ e, g, tanda }: Trozo & { tanda: number }) {
+function Cascada({ e, g, tanda }: { e: ConVida; g: number; tanda: number }) {
   const a = azar(e.x, e.y, tanda * 31 + 7);
+  const s = e.salto;
+  if (s) {
+    // Hilos que bajan por la pared de la grieta.
+    const [ancho, baja] = s.dx ? [s.h, s.w] : [s.w, s.h];
+    const hilos = Array.from({ length: Math.min(24, Math.max(3, Math.round(ancho * 2.2))) }, () => {
+      const m = a() * ancho;
+      const de = a() * 0.5 * baja;
+      const en = (d: number) => (s.dx ? [s.dx > 0 ? s.x + d : s.x + s.w - d, s.y + m] : [s.x + m, s.dy > 0 ? s.y + d : s.y + s.h - d]) as [number, number];
+      return raya(...en(de), ...en(de + baja * 0.35));
+    }).join('');
+    return <Path d={hilos} stroke={s.lava ? LAVA.nucleo : DIBUJO.brillo} strokeOpacity={0.9} strokeWidth={g * 1.6} strokeLinecap="round" />;
+  }
   const d = bajadas(relieve(e, g), g * 9, () => {
     const de = a() * 0.55;
     return [a(), de, de + 0.35];
@@ -1264,9 +1413,10 @@ export const Terreno = memo(function Terreno({ elementos, tipos, g }: { elemento
   return (
     <G>
       {tipos.flatMap((tipo) => {
-        const suyos = elementos.filter((e) => e.tipo === tipo);
+        const suyos = grietasSeguidas(elementos.filter((e) => e.tipo === tipo));
         return [
           ...suyos.filter(esLava).map((e, i) => <OrillaDeLava key={`orilla${tipo}${i}`} e={e} g={g} />),
+          ...suyos.filter((e) => e.aspecto === 'grieta').map((e, i) => <Hueco key={`labio${tipo}${i}`} e={e} g={g} labio />),
           ...suyos.map((e, i) => <Dibujo key={`${tipo}${i}`} e={e} g={g} />),
         ];
       })}

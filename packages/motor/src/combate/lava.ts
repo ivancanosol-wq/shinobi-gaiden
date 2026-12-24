@@ -108,7 +108,7 @@ export function entraEnLava<T extends Forma>(lavas: T[], ruta: Punto[]): T | nul
 
 export const enLava = (c: Combate, p: Punto | undefined): boolean => !!p && lavasDe(c).some((l) => pisa(p, l.sitio));
 
-function quemar(c: Combate, p: Participante, lava: Lava): string | null {
+export function quemar(c: Combate, p: Participante, lava: Lava): string | null {
   if (p.quemadoEnLava === c.turno || p.escapado || enVuelo(p) || p.mantenidas.some((m) => base(m.id) === ARMADURA)) return null;
   p.quemadoEnLava = c.turno;
   const paga = quienGasta(c, p);

@@ -38,7 +38,7 @@
  *   Tsubasa, Kesshou No Sensen, Fujō de los Ryotenbin). Esa Velocidad (o su Reducción) solo
  *   cuenta entonces; las técnicas «Solo en vuelo» lo piden; los Ryotenbin en el aire tienen
  *   ventaja de Velocidad (RYOT101B).
- * - El Empuje aleja al golpeado esos metros.
+ * - El Empuje aleja al golpeado esos metros; si lo echa a un agujero o de una altura, cae (huecos.ts).
  */
 import { loMuevenOtros, motivoControlado, motivoDePiedra } from "./cuerpo-ajeno.js";
 import { motivoLejosDelDueño } from "./seres.js";
@@ -70,8 +70,9 @@ import { enLava, quemarAlPasar } from "./lava.js";
 import { ajustarRyoiki, saltarPorHielo, velocidadEnHielo } from "./yuki.js";
 import { dentroDelContorno } from "./electricidad.js";
 import { MURO_KANJI, amainar, enArena, frenoDeArena } from "./arena.js";
+import { caerAlHueco, empezarACaer, fraseHueco, librarseDeLaCaida, resolverCaidas } from "./huecos.js";
 import type { Aleatorio } from "../dados.js";
-import { alturaDe, enCupula, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Punto, type Ruta } from "./ruta.js";
+import { alturaDe, bordeEntre, enCupula, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, huecoEn, recortarRuta, rutaEntre, type Punto, type Ruta, paredCercana } from "./ruta.js";
 
 export type { Punto } from "./ruta.js";
 /** «suelo»: lo que un jutsu deja en el suelo (terreno.ts); ni tapa ni frena. «cupula»: cierra por todos lados a quien está dentro. */
@@ -94,12 +95,16 @@ export interface ElementoMapa {
   deRyoiki?: true;
   /** Obstáculos: altura en metros (para su sombra). */
   altura?: number;
+  /** Agujeros, grietas y cráteres: metros hacia abajo (huecos.ts; Ivan, 24-12-2026). */
+  hondo?: number;
+  /** Agujeros: el líquido que ha caído ya, en metros de radio. */
+  lleno?: { de: "agua" | "lava" | "aceite"; metros: number };
   /** Cúpulas: a cuántos metros del suelo se levantó (encima de un tejado). */
   base?: number;
   /** De qué está hecho lo que ha puesto un jutsu (terreno.ts). */
   aspecto?: Aspecto;
   /** Lo ha puesto un jutsu: de quién, cuál, desde qué turno, lo que le queda y, si se puede romper, su Resistencia. */
-  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true; /** Nivel con que se lanzó (arena.ts). */ nivel?: number; /** Cúpulas: el último ataque declarado antes de levantarla (lo que ya había salido no se para); se cierra sobre un rival. */ tras?: number; encierra?: true; /** Montañas: a quiénes pilló encima al levantarse. */ pillados?: string[] };
+  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true; /** Nivel con que se lanzó (arena.ts). */ nivel?: number; /** Cúpulas: el último ataque declarado antes de levantarla (lo que ya había salido no se para); se cierra sobre un rival. */ tras?: number; encierra?: true; /** Montañas: a quiénes pilló encima al levantarse. */ pillados?: string[]; /** Los que caían y ha recogido (huecos.ts). */ recogidos?: { nombre: string; pos: Punto; cayendo: NonNullable<Participante["cayendo"]> }[] };
 }
 export type DireccionSol = "norte" | "sur" | "este" | "oeste";
 export interface Mapa {
@@ -312,7 +317,8 @@ export function obstaculoEntre(c: Combate, a: Punto, b: Punto, sinContar?: (e: E
       if ((z <= 0 || z < alturaDe(e)) && dentroDe({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }, e)) return e;
     }
   }
-  return null;
+  // Dentro de un agujero, una grieta o un cráter tapa el borde.
+  return bordeEntre(sinContar ? (c.mapa?.elementos ?? []).filter((e) => !sinContar(e)) : (c.mapa?.elementos ?? []), a, b);
 }
 
 /** Las cúpulas de jutsu que tienen dentro ese punto. */
@@ -431,17 +437,20 @@ export function prepararEscenario(
   if (c.escena?.niebla) c.escena = { ...c.escena, niebla: nieblaDelLugar(c, c.escena.niebla) };
   for (const x of datos.posiciones ?? []) {
     const p = buscarParticipante(c, x.nombre)!;
-    p.pos = x.alto === undefined ? encimaDe(mapa.elementos, { x: x.x, y: x.y }) : x.alto > 0 ? asentar(mapa.elementos, { x: x.x, y: x.y, z: x.alto }) : { x: x.x, y: x.y };
+    p.pos = x.alto === undefined ? enElBorde(mapa.elementos, encimaDe(mapa.elementos, { x: x.x, y: x.y })) : x.alto > 0 ? asentar(mapa.elementos, { x: x.x, y: x.y, z: x.alto }) : { x: x.x, y: x.y };
     if (x.altura && x.altura > 0) p.altura = x.altura;
     delete p.mira;
     if (!enAgua(c, p.pos)) delete p.sumergido;
   }
   // Si ha cambiado el terreno y ya no tiene dónde apoyarse, está en el suelo.
-  if (datos.elementos) for (const p of c.participantes) if (p.pos?.z && !apoyoDe(mapa.elementos, p.pos)) p.pos = { x: p.pos.x, y: p.pos.y };
+  if (datos.elementos) for (const p of c.participantes) if (p.pos?.z && !apoyoDe(mapa.elementos, p.pos)) p.pos = p.pos.z < 0 ? asentar(mapa.elementos, p.pos) : { x: p.pos.x, y: p.pos.y };
   const avisos = [...amainar(c), ...ajustarRyoiki(c), ...c.participantes.flatMap((p) => ajustarEscena(c, p))];
   if (datos.elementos?.some(sobraEnEscenario)) avisos.push("En los escenarios no hay hogueras: no se ha puesto. No la narres.");
   return { resumen: [...describirEscenario(c), ...avisos] };
 }
+
+/** Nadie empieza dentro de un agujero o una grieta: queda en el borde. */
+const enElBorde = (elementos: ElementoMapa[], p: Punto): Punto => (huecoEn(elementos, p) ? asentar(elementos, { x: p.x, y: p.y }) : p);
 
 /** Una nube con la forma de lo que se toca (vapor.ts), por la caja que ocupa. */
 export const dondeEsta = (contorno: Punto[]): string => {
@@ -468,7 +477,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
       enLava(c, p.pos) && !enVuelo(p) ? "en la lava" : "",
       esferaEn(c, p.pos) ? `sumergido en la ${esferaEn(c, p.pos)!.nombre.replace(/^E/, "e")}` : enAgua(c, p.pos) ? `${p.sumergido ? "sumergido" : "sobre el agua"}${medidaDelAgua(c, p.pos)}` : "",
       sombra ? `en ${sombra}` : "",
-      fraseApoyo(c, p.pos),
+      p.cayendo && !enVuelo(p) ? `cayendo${p.cayendo.de ? ` por ${p.cayendo.de}` : ""}, lleva ${p.cayendo.metros} m` : fraseApoyo(c, p.pos),
       enVuelo(p) ? "volando" : "",
     ].filter(Boolean);
     const aPJ = pj?.pos && p !== pj ? `, a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre}` : "";
@@ -478,10 +487,11 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
   const kanji = c.mapa.elementos.filter((e) => e.nombre.startsWith(MURO_KANJI));
   // La lava de un lugar se repite siempre, para que nadie se meta en ella sin querer.
   const lava = breve && c.mapa.lugar ? c.mapa.elementos.slice(0, c.mapa.delLugar ?? 0).filter((e) => e.tipo === "lava") : [];
+  const huecos = breve && c.mapa.lugar ? c.mapa.elementos.slice(0, c.mapa.delLugar ?? 0).filter((e) => e.hondo) : [];
   const propios = (breve && c.mapa.lugar ? c.mapa.elementos.slice(c.mapa.delLugar ?? 0) : c.mapa.elementos).filter((e) => !kanji.includes(e));
   const terreno = propios.map(
     (e) =>
-      `${e.nombre} (${e.tipo}) en (${e.x}, ${e.y})${e.radio !== undefined ? `, radio ${e.radio}` : ""}${e.ancho !== undefined || e.largo !== undefined ? `, ${e.ancho ?? 1} × ${e.largo ?? 1}` : ""}${e.altura ? `, ${e.altura} m de alto` : ""}${e.jutsu?.resistencia !== undefined ? `, ${e.jutsu.resistencia} de Resistencia` : ""}${e.jutsu?.turnos ? `, ${e.jutsu.turnos} turno${e.jutsu.turnos > 1 ? "s" : ""} más` : ""}`,
+      `${e.nombre} (${e.tipo}) en (${e.x}, ${e.y})${e.radio !== undefined ? `, radio ${e.radio}` : ""}${e.ancho !== undefined || e.largo !== undefined ? `, ${e.ancho ?? 1} × ${e.largo ?? 1}` : ""}${e.altura ? `, ${e.altura} m de alto` : ""}${e.hondo ? `, ${e.aspecto}, ${e.hondo} m de profundidad` : ""}${e.jutsu?.resistencia !== undefined ? `, ${e.jutsu.resistencia} de Resistencia` : ""}${e.jutsu?.turnos ? `, ${e.jutsu.turnos} turno${e.jutsu.turnos > 1 ? "s" : ""} más` : ""}`,
   );
   const sombras = (breve ? [] : sombrasDelSol(c)).map((s) => `${s.cuerpo ? "cuerpo de " : ""}${s.de} hasta (${s.hasta.x}, ${s.hasta.y})`);
   if (!breve) sombras.push(...sombrasDeHilos(c).map((s) => `${s.de} de (${redondo(s.desde.x)}, ${redondo(s.desde.y)}) a (${redondo(s.hasta.x)}, ${redondo(s.hasta.y)})`));
@@ -492,6 +502,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
   return [
     ...lineas,
     ...(lava.length ? [`Lava (quema a quien la pisa o la cruza; rodéala con mover a un punto): ${lava.map((e) => `${e.nombre} en (${e.x}, ${e.y}), ${medidas(e)}`).join("; ")}.`] : []),
+    ...(huecos.length ? [`Huecos del suelo (se saltan si caben en Velocidad/4 m, se rodean o se baja por ellos; un Empuje puede tirar a alguien dentro): ${huecos.map((e) => `${e.nombre} en (${e.x}, ${e.y}), ${medidas(e)}, ${e.hondo} m de profundidad`).join("; ")}.`] : []),
     ...(c.mapa.lugar ? [`Lugar: ${c.mapa.lugar}${breve ? " (su terreno lo tiene el motor)" : ""}.`] : []),
     ...(c.mapa.helado ? [`Kōri No Ryōiki de ${c.mapa.helado.join(", ")}: todo el suelo es de hielo (las Velocidades las aplica el motor).`] : []),
     ...(c.mapa.suelo === "arena" ? ["Suelo de arena: a quien no es de Suna le frena (lo aplica el motor)."] : []),
@@ -509,6 +520,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
 
 /** «subido a Roca 1, a 3 m de alto» o «agarrado a Muralla oeste, a 7 m de alto»; vacío en el suelo. */
 export function fraseApoyo(c: Combate, p: Punto | undefined): string {
+  if (p?.z && p.z < 0) return fraseHueco(c.mapa?.elementos ?? [], p);
   const a = p ? apoyoDe(c.mapa?.elementos ?? [], p) : null;
   return a ? `${a.encima ? "subido a" : "agarrado a"} ${a.elemento.nombre}, a ${redondo(p!.z!)} m de alto` : p?.z ? `a ${redondo(p.z)} m de alto` : "";
 }
@@ -555,6 +567,16 @@ export function mover(
   const quieto = loMuevenOtros(p) ? null : motivoNoSeMueve(p) ?? motivoHuracan(c, p);
   if (quieto) return { motivo: quieto };
   const seg = Math.floor(datos.segundos);
+  // Cayendo, lo primero es agarrarse (huecos.ts); si luego no llega a donde quería, no ha gastado nada.
+  if (p.cayendo && !enVuelo(p) && !loMuevenOtros(p)) {
+    const antes = { pos: p.pos, cayendo: p.cayendo, defendidos: p.defendidos };
+    const seLibra = librarseDeLaCaida(p);
+    if (!seLibra) return { motivo: `${p.nombre} está cayendo y no le queda movimiento para agarrarse.` };
+    const r = mover(c, nombre, datos, rng);
+    if ("resumen" in r) return { resumen: `${seLibra} ${r.resumen}` };
+    Object.assign(p, antes);
+    return r;
+  }
   const libres = movimientosLibres(p);
   if (seg < 1 || seg > libres) return { motivo: `A ${p.nombre} le quedan ${libres} de las 3 acciones de movimiento del turno (moverse un segundo, esquivar y bloquear gastan 1 cada una${p.segundosPerdidos ? `; sigue inmovilizado ${p.segundosPerdidos} s` : ""}).` };
   const max = redondo(seg * metrosPorSegundo(p, c));
@@ -604,7 +626,7 @@ export function mover(
   // Tentai Kage va con quien la lanza: al moverse alguien, cambia quién queda dentro.
   if (c.auras?.length) for (const q of c.participantes) ajustarEscena(c, q);
   else if (p.deEscena || c.nubes?.some((n) => n.centro) || aOscuras(c, p.pos) || aOscuras(c, desde)) ajustarEscena(c, p);
-  const derriba = derribarAlPasar(c, p, ruta.puntos);
+  const derriba = [derribarAlPasar(c, p, ruta.puntos), ...resolverCaidas(c)].filter(Boolean).join(" ");
   // Trampas de rivales que pisa (trampas.ts); volando, pasa por encima.
   const alCruzar = enVuelo(p) ? [] : cruzarHilos(c, p, ruta.puntos, rng);
   const saltos = enVuelo(p) ? [] : [...alCruzar, ...pisarTrampas(c, p, desde, rng)];
@@ -697,6 +719,7 @@ export function motivoNoSeMueve(p: Participante): string | null {
   if (sin) return `${p.nombre} no puede moverse todavía (${sin.tecnica}), aunque sí atacar.`;
   if (p.efectos.some((e) => e.nombre === APLASTADO || e.nombre === PARALIZADO)) return motivoInmovilizado(p);
   if (p.efectos.some((e) => e.nombre === "Encerrado")) return `${p.nombre} está encerrado en la carne: no se puede mover hasta romperla.`;
+  if (p.cayendo && !p.cayendo.puede && !enVuelo(p)) return `${p.nombre} acaba de empezar a caer: no se puede mover hasta el turno siguiente, en el que puede agarrarse.`;
   if (p.agarradoPor) return `${p.nombre} está agarrado por ${p.agarradoPor} (Agarre del entablado): no se puede alejar.`;
   return motivoQuieto(p);
 }
@@ -737,7 +760,7 @@ export function moverPJ(c: Combate, punto: Punto, rng?: Aleatorio): { motivo: st
   // Atrapado: el destino queda para cuando se libere este turno (Ivan, 20-12-2026).
   const siSeLibera = puedeLiberarse(p);
   const porSegundo = metrosPorSegundo(p, c);
-  const quedan = movimientosLibres(p);
+  const quedan = movimientosLibres(p) - (p.cayendo ? 1 : 0);
   const elementos = terrenoDe(c, p);
   const destino = punto.z ? asentar(elementos, punto) : encimaDe(elementos, punto);
   const ruta = rutaDe(c, p, destino);
@@ -786,10 +809,18 @@ export function cargarTaiAtari(p: Participante, id: string, tecnica: string): st
 /**
  * Empuje: aleja al golpeado X metros de quien le golpea, en línea recta. Si choca con algo
  * sólido (un obstáculo del mapa: muro, árbol, roca), se para delante y recibe de daño los
- * metros que le faltaban (Ivan, 21-12-2026). Devuelve la frase, o null si no hay Empuje.
+ * metros que le faltaban (Ivan, 21-12-2026). Si llega a un agujero o una grieta, o sale de donde
+ * estaba subido, cae: 1 de Daño por metro, salvo que se agarre (Ivan, 24-12-2026; huecos.ts). Un
+ * empuje hacia arriba (Aramijutsu, FUUT301E) lo levanta esos metros y lo deja caer.
+ * Devuelve la frase, o null si no hay Empuje.
  */
-export function empujar(c: Combate, atq: Participante, obj: Participante, metros: number): { frase: string; daño: number; /** Se ha estrellado contra algo. */ contra?: true } | null {
+export function empujar(c: Combate, atq: Participante, obj: Participante, metros: number, arriba = false): { frase: string; daño: number; /** Se ha estrellado contra algo. */ contra?: true } | null {
   if (metros <= 0) return null;
+  if (arriba && !enVuelo(obj)) {
+    const { suelo, desde } = obj.cayendo ? { suelo: obj.cayendo.suelo, desde: obj.pos?.z ?? 0 } : { suelo: obj.pos, desde: obj.pos?.z ?? 0 };
+    if (!suelo) return { frase: `lo lanza ${metros} metros hacia arriba`, daño: 0 };
+    return { frase: `lo lanza ${metros} metros hacia arriba y ${empezarACaer(c, obj, { desde: desde + metros, suelo, baja: 0 })}`, daño: 0 };
+  }
   // Sin escenario, lo narra Claude con los metros.
   if (!atq.pos || !obj.pos) return { frase: `lo empuja ${metros} metros`, daño: 0 };
   const d = distanciaPlana(atq.pos, obj.pos);
@@ -803,22 +834,46 @@ export function empujar(c: Combate, atq: Participante, obj: Participante, metros
   const cupulas = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "cupula");
   const PASO = 0.1;
   let hecho = 0;
-  let contra: ElementoMapa | undefined;
+  let contra: Pick<ElementoMapa, "nombre"> | undefined;
+  const elementos = c.mapa?.elementos ?? [];
+  const vuela = enVuelo(obj);
+  // Desde dentro de un hueco lo paran sus paredes; a ras de suelo, el primero que pille se lo traga.
+  const dentro = (desde.z ?? 0) < -0.05 ? huecoEn(elementos, desde) : null;
+  const subido = (desde.z ?? 0) > 0.05 ? (apoyoDe(elementos, desde)?.elemento as ElementoMapa | undefined) : undefined;
+  let borde = desde;
+  let hueco: ElementoMapa | null = null;
   while (hecho < metros) {
     const s = Math.min(metros, hecho + PASO);
     const ahi = { x: desde.x + ux * s, y: desde.y + uy * s };
     contra = solidos.find((e) => dentroDe(ahi, e)) ?? cupulas.find((e) => enCupula(e, { ...ahi, z: desde.z }) !== dentroAlSalir.includes(e));
+    if (!contra && dentro && !dentroDe(ahi, dentro)) contra = { nombre: `la pared de ${dentro.nombre}` };
     if (contra) break;
     hecho = s;
+    if (subido && dentroDe(ahi, subido, 0.2)) borde = ahi;
+    hueco = vuela || dentro || subido ? null : huecoEn(elementos, ahi);
+    if (hueco) break;
   }
-  // Si lo saca de donde estaba subido, cae a lo que haya debajo; la caída no tiene daño en las normas.
+  // Si lo saca de donde estaba subido, cae a lo que haya debajo.
   const queda = { x: redondo(desde.x + ux * hecho), y: redondo(desde.y + uy * hecho) };
-  obj.pos = desde.z ? encimaDe(c.mapa?.elementos ?? [], queda) : queda;
-  const cae = redondo((desde.z ?? 0) - (obj.pos.z ?? 0));
-  const caida = cae > 0 ? ` y cae ${cae} metros${obj.pos.z ? "" : " hasta el suelo"}` : "";
-  const quema = quemarAlPasar(c, obj, [desde, ...(desde.z ? [{ ...queda, z: desde.z }] : []), obj.pos]);
+  let caida = "";
+  if (hueco) {
+    caida = ` y ${caerAlHueco(c, obj, hueco, queda)}`;
+  } else {
+    obj.pos = vuela ? queda : encimaDe(elementos, queda);
+    const cae = redondo((desde.z ?? 0) - (obj.pos.z ?? 0));
+    // Lo que baja rodando por la cuesta de un cráter no es una caída.
+    if (obj.cayendo && !vuela) {
+      // Ya caía: sigue, un poco más allá.
+      obj.cayendo.suelo = obj.pos;
+      obj.pos = { ...queda, z: Math.max(desde.z ?? 0, obj.pos.z ?? 0) };
+    } else if (cae > 0 && (subido || dentro)) {
+      const pared = subido ? asentar(elementos, { ...borde, z: Math.max(0.1, desde.z! - cae / 2) }) : paredCercana(dentro!, queda);
+      caida = ` y ${empezarACaer(c, obj, { desde: desde.z ?? 0, suelo: obj.pos, pared, de: (subido ?? dentro)!.nombre })}`;
+    }
+  }
+  const quema = quemarAlPasar(c, obj, [desde, ...((desde.z ?? 0) > 0 ? [{ ...queda, z: desde.z }] : []), obj.pos!]);
   const lava = quema ? `. ${quema.replace(/\.$/, "")}` : "";
-  if (!contra) return { frase: `lo empuja ${metros} metros${caida}${lava}`, daño: 0 };
+  if (!contra) return { frase: `lo empuja ${hueco ? redondo(hecho) : metros} metros${caida}${lava}`, daño: 0 };
   const daño = Math.round(metros - hecho);
   return { frase: `lo empuja ${redondo(hecho)} metros contra ${contra.nombre}${daño ? `, que le hace ${daño} de daño (los metros que le faltaban)` : ""}${caida}${lava}`, daño, contra: true };
 }

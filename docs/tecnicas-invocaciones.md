@@ -418,12 +418,12 @@ Las babosas son **soporte**: curan y ralentizan más que dañan. Su acción prop
 *Qué hace:* movimiento, sentidos, sigilo y curación. Jutsu de rama: **Shichishou**.
 
 - **Shichishou** (Yang, taijutsu · Nivel 1 · 20 de Chakra · INGT003R)
-  - El usuario aterriza de pie en cualquier superficie (si no está inconsciente) y puede reposicionarse en el aire si lo han empujado o lanzado.
-  - **Efecto:** --
+  - El usuario aterriza de pie en cualquier superficie (si no está inconsciente), triplica los metros de caída sin daño y puede reposicionarse en el aire si lo han empujado o lanzado.
+  - **Efecto:** ×3 a los metros de caída sin daño
 
 | Mejora | Nivel | Coste | Efecto |
 |---|---|---|---|
-| Aterrizaje de acero | CERO | 5 de Chakra | [1] de Velocidad al aterrizar |
+| Aterrizaje de acero | CERO | 5 de Chakra | Ignora el daño de caída hasta el triple, y la mitad del resto |
 | Salto felino | 1 | 10 de Chakra | +[MDESx1] metros de salto |
 | Giro en el aire | 1 | 10 de Chakra | +[MDESx1] de Esquiva al reposicionarse |
 | Arrastre | 2 | 15 de Chakra | Puede aterrizar y cargar a otra persona |
@@ -800,7 +800,7 @@ Las aves vuelan siempre. La ave grande puede cargar al invocador y a otra person
 | Vuelo largo | 1 | 10 de Chakra | +[MCCKx3] metros de altura máxima y reduce el coste por turno en 5 |
 | Alas doradas (Subarashī Fushichō No Hikō) | 4 | 25 de Chakra | Las alas brillan doradas: +[MDESx2] de Velocidad y Destreza a cualquier altura, y mejor puntería en jutsus |
 | Pasajero | 2 | 15 de Chakra | Puede llevar a otra persona |
-| Aterrizaje seguro | 1 | 10 de Chakra | [MDESx1] de Velocidad en vuelo |
+| Aterrizaje seguro | 1 | 10 de Chakra | Ignora daño de caída al volar |
 | Reducción de coste | 1 | 10 de Chakra | −5 de Chakra por turno |
 
 **Especialidades:**
@@ -1171,7 +1171,7 @@ Las aves vuelan siempre. La ave grande puede cargar al invocador y a otra person
 | Saru No Yō Ni | 1 | 15 de Chakra | Multiplica ×4 la distancia a recorrer y da +[MDESx1] de Esquiva al esquivar |
 | Salto triple | 2 | 15 de Chakra | Tres saltos por el mismo coste |
 | Piel curtida | 1 | 10 de Chakra | +[MCCKx1] de Resistencia durante los saltos |
-| Caída suave | 1 | 10 de Chakra | [1] de Sigilo al saltar (salto sin ruido) |
+| Caída suave | 1 | 10 de Chakra | Ignora daño de caída |
 | Reducción de coste | 1 | 10 de Chakra | −10 de Chakra |
 
 **Especialidades:**
