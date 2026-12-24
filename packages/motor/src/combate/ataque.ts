@@ -46,6 +46,7 @@ import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
 import { encimaDe } from "./ruta.js";
 import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
+import { golpeConFuego } from "./aceite-suelo.js";
 import { golpeConLava } from "./lava.js";
 import { TURNOS_FUEGO_EN_ARENA, atraviesaLaArena, enArena, esChoetsu, reaparecer } from "./arena.js";
 import { resolverDragon } from "./dragones.js";
@@ -1148,6 +1149,9 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   if (marca) r.resumen = `${r.resumen} ${marca}`;
   const lava = cae && !agotada ? golpeConLava(c, atq, t, donde, defensa === "choque" ? conQue : null) : null;
   if (lava) r.resumen = `${r.resumen} ${lava}`;
+  // El lago de Goemon y el aceite del suelo que prende un Katon.
+  const arde = cae && !agotada ? golpeConFuego(c, atq, t, donde) : null;
+  if (arde) r.resumen = `${r.resumen} ${arde}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
   const extra = [muertos, sangre, veneno, aceite, pactos, virus, aturde, confunde, sapo, presa, ajeno, tenrou, marcado, nekomata, clon, chupa, gatos, goma].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;

@@ -38,7 +38,7 @@ import { enVuelo } from "./vuelo.js";
 /** Parte de la Vida máxima que quita. */
 const PARTE_DE_VIDA = 10;
 /** Quemadura de la lava del escenario: Lesión media (normas 14). */
-const QUEMADURA_NATURAL = 15;
+export const QUEMADURA_NATURAL = 15;
 const TURNOS_LAVA = 3;
 /** Kinobori No Waza a nivel 3. */
 export const NIVEL_KINOBORI = 3;
@@ -223,16 +223,25 @@ export function golpeConLava(c: Combate, atq: Participante, t: TecnicaLanzada, d
 }
 const enPunto = (p: Punto): ElementoMapa => ({ nombre: "", tipo: "suelo", x: p.x, y: p.y, radio: 0.5 });
 
+/** Dónde cae, al cerrar el turno, una técnica que no ha dado a nadie. `porGolpe`: cada proyectil en su sitio. */
+export function dondeCaeSinDar(c: Combate, x: NonNullable<Combate["pendientes"]>[number], a: Participante, porGolpe = false): Punto[] {
+  const t = x.tecnica;
+  if (x.alcanza) return [];
+  if (t.tiro?.cono) return finesDeCono(c, t);
+  if (t.tiro) return t.parado ? [] : [porGolpe ? finDeTiro(c, t) : t.tiro.hacia];
+  if (x.resueltoContra.length) return [];
+  const area = centroDelArea(c, a, t, x.resueltoContra) ?? t.centro;
+  return area ? [area] : [];
+}
+
 /** Al cerrar el turno, lo que no ha dado a nadie: cae donde se apuntó. */
 export function lavaSinDar(c: Combate): string[] {
   return (c.pendientes ?? []).flatMap((x) => {
     const a = buscarParticipante(c, x.atacante);
     const t = x.tecnica;
-    if (!a?.pos || (!DEJAN_LAVA[base(t.id)] && !esSuiton(t) && !esHielo(t)) || x.alcanza) return [];
+    if (!a?.pos || (!DEJAN_LAVA[base(t.id)] && !esSuiton(t) && !esHielo(t))) return [];
     if (t.marcado && !DEJAN_LAVA[base(t.id)]?.porGolpe) return [];
-    const area = centroDelArea(c, a, t, x.resueltoContra);
-    const sitios: Punto[] = t.tiro?.cono ? finesDeCono(c, t) : t.tiro ? (t.parado ? [] : [DEJAN_LAVA[base(t.id)]?.porGolpe ? finDeTiro(c, t) : t.tiro.hacia]) : x.resueltoContra.length ? [] : area ? [area] : t.centro ? [t.centro] : [];
-    return [...new Set(sitios.flatMap((s) => golpeConLava(c, a, t, s, null) ?? []))];
+    return [...new Set(dondeCaeSinDar(c, x, a, !!DEJAN_LAVA[base(t.id)]?.porGolpe).flatMap((s) => golpeConLava(c, a, t, s, null) ?? []))];
   });
 }
 

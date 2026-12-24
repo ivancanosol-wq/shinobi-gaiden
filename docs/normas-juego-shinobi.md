@@ -981,6 +981,9 @@ Decisiones de Ivan del 19 de diciembre. Lo lleva el motor (`packages/motor/src/c
     - **Alumbra** 5 metros a oscuras, menos que un fuego (Ivan). Los Kazan tienen +5 de Control de Chakra a 5 metros o menos de ella (Ivan).
     - **De los jutsus:** Shakuryūhōgan (1 metro donde estalla y un reguero desde quien lo lanza), Funka No Hashira (3 metros), Yōkai No Jutsu (2) y cada globo del Yōgan Gurōbu (1). Dura 3 turnos, la de los globos 1, y se hace roca antes si le cae un Suiton o agua. Sobre el agua no llega a quedarse. La del escenario no se enfría.
     - **Con hielo** (Ivan: «crean 1 turno de niebla en la zona por turno interactuado»): por cada turno en que se tocan, 1 turno de niebla en 5 metros alrededor. Se tocan un muro o una cúpula de hielo y la lava, un Hyōton que cae en ella, una lava contra el hielo y las dos técnicas al chocar.
+  - **Aceite que arde** (Ivan, 24-12-2026; `packages/motor/src/combate/aceite-suelo.ts`): si un Katon cae en el aceite del suelo (Sukiyu Senkan), o lo tocan la lava o unas llamas, se prende entero, y con él el aceite que esté tocando.
+    - Arde 3 turnos, también en la arena, y quema más que un fuego normal (Ivan): [MCCKx2] de Lesión por Quemadura, de quien lo prende, a quien siga dentro al cerrar cada turno. Si lo prende la lava o el fuego del escenario, 30. También a quien lo prende y a los suyos. Al apagarse, el aceite se ha gastado.
+    - **Senpō: Goemon** deja su lago ya ardiendo, dé a alguien o no: su Radio, 3 turnos y la misma Quemadura.
   - **Satetsu de los Jiki** (Ivan, 23-12-2026; `packages/motor/src/combate/satetsu.ts`): el motor cuenta las Unidades, dos por defecto y una más por turno de Sabakuha mientras no se cambie de escenario. Cada técnica ocupa las suyas mientras dura; si no quedan, se sueltan las más antiguas, y si ni así llegan, no se puede usar.
     - **Sabaku No Yoroi:** una forma por lanzamiento (`variante`): Armadura, que para el daño antes que la Vida; Escudo y Cúpula, en el mapa como los de tierra. Se mantiene pagando por cada forma en pie. Reparar cuesta 1 de Chakra por punto.
     - **Sabaku Kyū:** encierra a un rival y se ve en el mapa como una cúpula de arena; cada Unidad de más (`cantidad`) suma 10 a lo que hay que superar para salir. Una prisión a la vez. Sabaku Sōsō comprime a quien está dentro.
@@ -1264,6 +1267,8 @@ Normas completas y revisadas, y todos los documentos de técnicas resumidos. Tar
 Decisión del 23 de diciembre (arena, 13.11 y 14, de Ivan): la arena es un terreno del mapa; Suna y su desierto la tienen siempre en el suelo y en otros sitios hay zonas. Frena una cuarta parte a quien no es de Suna, el fuego dura allí un turno y los jutsus de arena ganan 5 de Control de Chakra. La tormenta de arena solo se da en Suna; en Kiri hay niebla por defecto, que no afecta a los de Kiri. El motor cuenta las Unidades de Satetsu de los Jiki y lleva sus prisiones, muros y cúpulas.
 
 Decisión del 24 de diciembre (lava, 13.11, de Ivan): la lava es un terreno del mapa, mezcla de fuego y tierra. Quita un 10 % de la Vida y deja Quemadura una vez por turno, alumbra 5 metros, un Suiton hace roca la de un jutsu y los Kazan ganan 5 de Control de Chakra junto a ella. Hielo y lava levantan 1 turno de niebla por turno de contacto. La Montaña Roja de Iwa pasa a ser un campo de lava.
+
+Decisión del 24 de diciembre (aceite, 13.11, de Ivan): el aceite del suelo se prende con un Katon o con la lava, arde 3 turnos y quema más que un fuego normal. El Senpō: Goemon deja un lago que ya sale ardiendo.
 
 Decisión del 23 de diciembre (Takeo Nara, de Ivan): Genin de Konoha con ficha e historia en `personajes-del-mundo.md` 7, a partir de su partida de prueba; sale cuando el narrador quiera, si encaja en la historia del PJ.
 
