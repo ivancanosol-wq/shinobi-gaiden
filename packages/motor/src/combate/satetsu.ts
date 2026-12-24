@@ -16,6 +16,8 @@
  * de Raijinga se ataca con las Unidades del propio gigante; con más proyectiles de los que da su arena,
  * salen los que pueda; de la ola se sale como de la prisión (Fuerza contra Control de Chakra; Ivan).
  */
+import { clonesDe } from "./clones.js";
+import { quitarInvocacion } from "./invocaciones.js";
 import { presaDe } from "./agarres.js";
 import { efectosAlCuerpo, estaInconsciente, liberar, recibir, type ResultadoAtaque } from "./ataque.js";
 import { conPendiente, type Combate, type Participante, type TecnicaLanzada } from "./base.js";
@@ -63,7 +65,7 @@ function sigue(c: Combate, p: Participante, u: { clave: string; turno: number })
     if (!mantiene(p, YOROI)) return u.turno === c.turno;
     return u.clave.endsWith("armadura") ? !!p.coraza : c.mapa ? !!muroDeYoroi(c, p, u.clave) : true;
   }
-  if (u.clave === CLON_DE_ARENA) return !!p.clones?.arena;
+  if (u.clave === CLON_DE_ARENA) return clonesDe(c, p, CLON_DE_ARENA).length > 0;
   if (u.clave === OLA) return u.turno === c.turno || atrapados(c, p, OLA).length > 0;
   if ([DETECTA, SABAKUHA, PLATAFORMA, RAIJINGA, PRISION].includes(u.clave)) return mantiene(p, u.clave);
   return u.turno === c.turno;
@@ -141,7 +143,7 @@ function soltar(c: Combate, p: Participante, clave: string): void {
   if (clave.startsWith(YOROI)) {
     if (clave.endsWith("armadura")) delete p.coraza;
     else quitarDelMapa(c, (c.mapa?.elementos ?? []).filter((e) => e === muroDeYoroi(c, p, clave)));
-  } else if (clave === CLON_DE_ARENA) delete p.clones;
+  } else if (clave === CLON_DE_ARENA) for (const x of clonesDe(c, p, CLON_DE_ARENA)) quitarInvocacion(c, x);
   else if (clave === OLA) for (const q of atrapados(c, p, OLA)) liberar(q);
   else {
     desactivarMantenida(p, clave);

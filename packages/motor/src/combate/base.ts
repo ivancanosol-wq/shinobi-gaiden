@@ -383,8 +383,10 @@ export interface Participante {
   visionEscena?: Visibilidad[];
   /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
   sorpresa?: { de: string; valor: number };
-  /** Clones del Bunshin No Jutsu, o el de barro (clones.ts): solo cuántos quedan. `barro`: el daño al deshacerse. */
-  clones?: { tecnica: string; cantidad: number; confusion?: number; barro?: TecnicaLanzada; corrosivo?: true; /** Sabaku Bunshin (satetsu.ts): lo que aguanta. */ arena?: true; vida?: number };
+  /** Concentrado (concentrado.ts): segundos por cobrar; `espera`: el PJ, hasta recibir los ataques del turno siguiente. */
+  concentrado?: { segundos: number; espera?: true };
+  /** Clones ilusorios del Bunshin No Jutsu: solo cuántos quedan. Los sólidos son participantes (clones.ts). */
+  clones?: { tecnica: string; cantidad: number; confusion?: number };
   /** Dragones menores de Suiryū No Haha (dragones.ts). */
   dragones?: Dragon[];
   /** Unidades de arena metálica de los Jiki (satetsu.ts): las que ha ganado con Sabakuha y en qué usa cada una. */
@@ -413,6 +415,12 @@ export interface Participante {
   cayendo?: { de?: string; metros: number; suelo: { x: number; y: number; z?: number }; pared?: true; /** Está en su turno entero cayendo: 1 acción y 0 de movimiento. */ entero?: true; /** Ya ha pasado ese turno y cae junto a una pared: puede agarrarse. */ puede?: true };
   /** Cayendo (Ivan, 24-12-2026): hasta que pase su turno entero en el aire, sin movimiento y con estas acciones como mucho (huecos.ts). */
   enCaida?: { acciones: number };
+  /** Aturdido este turno: 1 acción y 1 de movimiento (aturdido.ts; Ivan, 24-12-2026). */
+  aturdido?: true;
+  /** Shijin (SHIJ101B): su oído le ayuda a descubrir un ataque oculto (aturdido.ts). */
+  gakki?: true;
+  /** Sanzengarasu No Jutsu: hasta qué turno, a cuántos metros y lo que resta (aturdido.ts). */
+  cuervos?: { hasta: number; radio: number; valor: number };
   /** Lo que lo protege de una caída hasta que se cierre el turno (Shichishou, Caída suave…; huecos.ts). */
   aterriza?: {
     por: string;
@@ -673,7 +681,7 @@ export interface Pendiente {
   oculto?: true;
   /** Contra quién se ha resuelto ya (una técnica de área, contra varios). */
   resueltoContra: string[];
-  /** Puede no usarse: no hace falta resolverlo para cerrar el turno (clones de Iryo Kage Bushin del jugador). */
+  /** Puede no usarse: no hace falta resolverlo para cerrar el turno (lo que el jugador puede no mandar). */
   opcional?: true;
   /** Una explosión: a quiénes pilla (herramientas.ts). Hay que resolverla contra cada uno. En una ola (ola.ts), vacío: pilla a quien esté donde pasa. */
   alcanza?: string[];

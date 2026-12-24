@@ -97,6 +97,10 @@ function comoPatron(parte: string): string[] {
   // Koukiaru Taiyou a nivel 2 (combate/aldea.ts): «Anillo de fuego: una llamarada por turno de [X] de Daño».
   const llamarada = /^(.*?):\s*(una llamarada por turno) de (\[[^\]]+\] de Daño)$/i.exec(parte);
   if (llamarada) return [llamarada[3]!, llamarada[2]!, llamarada[1]!];
+  // Ketsueki Onsen (KIRKAT): «Daño por Turno: [X]»; a nivel 3, ese mismo daño y Aturdido los tres turnos (Ivan, 24-12-2026).
+  const quema = /^Daño por Turno:? (\[[^\]]+\])( y desmayo posible)?$/i.exec(parte);
+  if (quema) return [`${quema[1]} de Daño por Turno`, (quema[2] ?? "").replace(/^ y /, "")];
+  if (/^Tres turnos seguidos: el objetivo queda Aturdido por el dolor$/i.test(parte)) return ["[CCK/2] de Daño por Turno", "Aturdido 3 turnos"];
   // Tenkkenro a nivel 2: sin moverse el turno siguiente (Ivan, 23-12-2026).
   if (/^Arena de \d+ m: Restricción o Inmovilización de 1 turno$/i.test(parte)) return ["Inmovilización de 3 segundos", parte];
   // Kōtei No Ikari (combate/aldea.ts): «Pulso de 30 m: [X] al primero, mitad al segundo».
@@ -229,6 +233,8 @@ export function usoTecnicaSuelta(
   }
   if (eleccion && !DAÑO_O.test(efecto)) return { motivo: `«${t.nombre}» no da a elegir entre Daño e Inmovilización así lanzada.` };
   efecto = efecto.replace(DAÑO_O, /^i/i.test(eleccion?.[2] ?? "") ? "$2" : "$1");
+  // Ketsueki Onsen: los niveles 4 y 5 siguen aturdiendo como el 3 (decisión de Claude).
+  if (t.id === "KIRKAT" && nivel > 3 && !variante) efecto = `${efecto.replace(/\.$/, "")}; Aturdido 3 turnos`;
   const golpes = golpesDe(efecto);
   const coste = costeConPasivas({ naturaleza: t.naturaleza, coste: fila.coste }, "activar", arboles);
   if ("motivo" in coste) return coste;

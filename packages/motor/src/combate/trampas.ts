@@ -24,6 +24,7 @@
  *   oculto: si lo descubre, empieza él; si falla, empieza el emboscado y su primer golpe es
  *   inadvertido.
  */
+import { noLoSorprende, seisOjos, ventajaAlDescubrir } from "./aturdido.js";
 import type { Aleatorio } from "../dados.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { ACCIONES, accionesMaximas } from "./acciones.js";
@@ -141,7 +142,7 @@ export interface Salto {
 /** Hace saltar una trampa sobre alguien: tira el Sigilo y prepara lo que pasa. */
 function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar = false, respuesta?: string, hecha?: Salto["tirada"]): Salto {
   const dueño = buscarParticipante(c, t.dueño);
-  const tirada = hecha ?? tiradaSigilo(t.sigilo, 0, rng, v.cuerpoActual.sigilo);
+  const tirada = hecha ?? tiradaSigilo(t.sigilo, 0, rng, v.cuerpoActual.sigilo + ventajaAlDescubrir(v, true).valor);
   const vista = t.vista || tirada.detectada;
   const partes = [`${v.nombre} ${vista ? "ve" : "no ve"} ${t.nombre} de ${t.dueño} (Sigilo ${tirada.busca} contra ${tirada.oculto}).`];
   if (t.carga === "tetsubishi") {
@@ -157,10 +158,12 @@ function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar
     if (gatos) saltanGatos(c, t, dueño);
     else if (dueño && !sola) dueño.trampaDisparada = t.id;
     // Golpe inadvertido (13.6): resta la diferencia de las tiradas a su Esquiva.
-    if (!vista && dueño && (!sola || (c.pendientes ?? []).at(-1)?.alcanza?.includes(v.nombre))) v.sorpresa = { de: dueño.nombre, valor: Math.max(1, tirada.oculto - tirada.busca) };
+    // Con Shūhenshiryoku, según el nivel de lo que lanza; si aún no se sabe, se mira al resolverlo.
+    const lanza = sola ? (c.pendientes ?? []).at(-1)?.tecnica : gatos ? t.tecnica : undefined;
+    if (!vista && dueño && !(lanza && noLoSorprende(v, lanza)) && (!sola || (c.pendientes ?? []).at(-1)?.alcanza?.includes(v.nombre))) v.sorpresa = { de: dueño.nombre, valor: Math.max(1, tirada.oculto - tirada.busca) };
     if (sola) partes.push(`Salta. ${sola}${v.sorpresa ? ` ${v.nombre} no lo vio venir: −${v.sorpresa.valor} a su Esquiva.` : ""}`);
-    else if (gatos) partes.push(`Saltan los gatos sobre ${v.nombre}: resuélvelo con resolver_ataque (atacante ${t.dueño}, tecnica «${t.tecnica!.id}»); no lo vio venir: −${v.sorpresa?.valor ?? 0} a su Esquiva.`);
-    else partes.push(`Salta: lanza ${t.lleva} de ${t.dueño} contra ${v.nombre} (usar_tecnica o tecnica_npc; no gasta acción) y resuélvelo con resolver_ataque${vista ? "" : `; no lo vio venir: −${v.sorpresa?.valor ?? 0} a su Esquiva`}.`);
+    else if (gatos) partes.push(`Saltan los gatos sobre ${v.nombre}: resuélvelo con resolver_ataque (atacante ${t.dueño}, tecnica «${t.tecnica!.id}»)${v.sorpresa ? `; no lo vio venir: −${v.sorpresa.valor} a su Esquiva` : ""}.`);
+    else partes.push(`Salta: lanza ${t.lleva} de ${t.dueño} contra ${v.nombre} (usar_tecnica o tecnica_npc; no gasta acción) y resuélvelo con resolver_ataque${vista ? "" : `; no lo vio venir: −${v.sorpresa?.valor ?? 0} a su Esquiva${seisOjos(v) ? " (nada si es de nivel 3 o menos: Shūhenshiryoku)" : ""}`}.`);
     c.trampas = (c.trampas ?? []).filter((x) => x !== t);
   }
   if (vista) t.vista = true;

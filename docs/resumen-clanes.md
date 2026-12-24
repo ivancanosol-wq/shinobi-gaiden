@@ -219,7 +219,7 @@ Detalle completo en los archivos `clan-suna-<clan>.md`.
 ### Shijin
 
 - **Afinidad elemental:** Ninguno
-- **Jutsu base: Gakki** (Pasiva). Instrumento con el que tocan melodías (Senritsu) que transmiten chakra y sentimientos; cuentan como expansión de chakra. *Efecto:* [MCCKx1] de Presencia por Ataque Sorpresa Escuchado - [MCCKx1] de Radio de Melodías
+- **Jutsu base: Gakki** (Pasiva). Instrumento con el que tocan melodías (Senritsu) que transmiten chakra y sentimientos; cuentan como expansión de chakra. *Efecto:* [MCCKx1] para Descubrir un Ataque Sorpresa Escuchado - [MCCKx1] de Radio de Melodías
 - **Rama 1: Senritsu: Disonante Agudo** (Ninjutsu · nivel 1 · 20 de Chakra). Ondas sonoras cortantes en cono. Especialidades: Disonante Grave, Hamelin, Extensión. *Efecto:* [CCK/2] de Daño - [MCCKx5] de Rango
 - **Rama 2: Senritsu: Presto** (Ninjutsu · nivel 1 · 10 de Chakra por Turno). Melodías de apoyo a aliados. Especialidades: Mayor, Brioso, Acompañamiento (nivel 4). *Efecto:* [MDESx1] de Velocidad y Destreza de Aliados - [MCCKx1] de Radio
 - **Rama 3: Senritsu: Adagio** (Genjutsu · nivel 1 · 35 de Chakra, 20 de Chakra por Turno). Genjutsus sonoros sobre los oponentes. Especialidades: Menor, Morpheo, Bis (nivel 5). *Efecto:* [MDESx1] de Reducción de Velocidad y Destreza

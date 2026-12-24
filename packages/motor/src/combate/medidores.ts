@@ -1,4 +1,5 @@
 /** Combate: medidores (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { tieneGakki } from "./aturdido.js";
 import { medidorQuieto } from "./gigante.js";
 import { aOscuras, iluminado } from "./luz.js";
 import { bajoElAguaDe, distanciaEntre, enCueva, momentoDe } from "./posiciones.js";
@@ -133,6 +134,7 @@ export function prepararEscena(p: Participante, bases: { id: string; efectos: Ef
   if (bases.some((x) => x.id === "IBUR101B")) p.veEn = ["humo"];
   // Jinton: Mōmoku (RYOT101B): los Ryotenbin en el aire ganan ventaja de Velocidad (posiciones.ts).
   if (bases.some((x) => x.id === "RYOT101B")) p.flota = true;
+  if (tieneGakki(bases)) p.gakki = true;
   if (de.length) p.deEscena = de.map((x) => ({ id: x.id, efectos: x.efectos }));
 }
 export const hayHiru = (m?: MomentoEscena) => m === "dia" || m === "amanecer" || m === "anochecer";

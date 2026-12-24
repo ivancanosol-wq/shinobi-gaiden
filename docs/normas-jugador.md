@@ -898,6 +898,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 - <!-- estado: dormido --> **Dormido:** no puedes moverte ni actuar los turnos que diga la técnica. Cualquier daño te despierta, también el del veneno.
 - <!-- estado: piedra --> **Petrificación:** tu cuerpo se vuelve de piedra. Primero las piernas: no te mueves ni esquivas. Después el torso: solo lanzas técnicas que no sean de Taijutsu ni de armas. Al final, todo: no puedes hacer nada. Si es una ilusión, puedes liberarte. La espuma que se endurece te petrifica entero de golpe.
 - <!-- estado: cayendo --> **Cayendo:** estás en el aire sin volar, porque te han lanzado, empujado o te has quedado sin suelo. Pasas un turno entero con 1 sola acción y 0 de movimiento, para usar una técnica que te libre o lo que quieras. Si después aún no has llegado abajo y hay pared, te agarras con 1 de movimiento. Si llegas abajo, recibes 1 de Daño por cada metro (sección 13.11). El estado dice cuántos te quedan.
+- <!-- estado: aturdido --> **Aturdido:** 1 acción y 1 de movimiento por turno, desde el turno siguiente al golpe. Si te aturden dos veces, cuenta lo que más dure.
 - <!-- estado: desarmado --> **Desarmado:** tu arma sale volando. Ese turno no puedes usar armas empuñadas, mientras la recoges.
 
 ### 14.5 Los que te debilitan
@@ -919,6 +920,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 - <!-- estado: controlado --> **Bajo control:** otro decide lo que hace tu cuerpo. No puedes atacar a quien te controla, salvo que la técnica diga otra cosa, y nunca te puede obligar a quitarte la vida.
 - <!-- estado: sordo --> **Sordo:** no oyes, y a cambio no te afectan los genjutsus que entran por el oído. También te libras de los que ya sufrías.
 - <!-- estado: silencio --> **En silencio:** no puedes usar ni mantener técnicas que necesiten la voz. El resto, igual que siempre.
+- <!-- estado: concentrado --> **Concentrado:** puedes concentrarte en cualquier turno tuyo. Cada segundo gasta 1 acción; el primero te da la regeneración normal del turno (4 × Tenketsu) y cada uno más, 2 × Tenketsu si nada te rompe la concentración. Mientras tanto no usas técnicas ni te mueves, y no puedes esquivar ni bloquear los ataques que te lleguen justo después. Se rompe si quedas aturdido, inmovilizado, inconsciente o cayendo, con un golpe que te quite el 20 % de tu Vida máxima o con técnicas como Horobi No Uta y Hauringuurufu. Lo mismo corta los genjutsus que mantengas y las técnicas mantenidas que piden concentración.
 
 ### 14.7 Cómo te libras y qué se anula
 
@@ -1058,6 +1060,10 @@ Son reservas de algunos clanes. La app las lleva en combate.
 - **Píldoras Akimichi:** van en orden, verde, amarilla y roja. Llenan la Gordura y dan su bono y una especialidad durante unos turnos. Al acabar te quedas sin Gordura y, tras la roja, inconsciente.
 - **Hidratación,** de los Hōzuki: empiezas con tu Tenketsu. La que inviertes se gasta, y te hidratas al regenerar Chakra. El Suika No Jutsu la gasta para amortiguar un golpe físico.
 - **Furor,** de los Shijin: cada Senritsu te da una carga. Un turno sin Senritsu las pierdes todas, y Bis las consume.
+
+### 14.14 Clones
+
+- **Clones sólidos** (de barro, humo, papel, arena, aves, veneno, pelo, baba o tinta): cada uno es un luchador más, con 1 acción y 3 de movimiento por turno, te muevas tú o no, y hace lo que digas. Tiene el 20 % de tu Vida y de tu Chakra, tus atributos −5, tu cuerpo −3 y tus mismas técnicas, que paga con su Chakra. Desaparece aturdido, inconsciente o con la Vida o el Chakra a 0, y si tú quedas inconsciente o sin Chakra. Concentrado, te da 2 × su Tenketsu en Chakra al acabar el turno si sigue en pie. Si la técnica del clon dice otra cosa, manda la técnica. En el mapa los ves con tu avatar y los ojos en X. Los del Bunshin No Jutsu son ilusiones y no actúan.
 
 ---
 

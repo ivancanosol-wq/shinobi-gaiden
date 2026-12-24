@@ -1,6 +1,7 @@
 import type { Aspecto } from "./combate/terreno.js";
 import type { Hueco } from "./combate/base.js";
 import { METROS_POR_TURNO, textoCayendo } from "./combate/huecos.js";
+import { cegadora, soltarCuervos } from "./combate/aturdido.js";
 import { estadosDe, estadosVisibles, type Estado, type EstadoVisible } from "./combate/estados.js";
 import { hayTormenta } from "./combate/arena.js";
 import { prisionesDe, unidadesLibres } from "./combate/satetsu.js";
@@ -37,6 +38,7 @@ import {
   metrosPorSegundo,
   motivoHuracan,
   motivoNoSeMueve,
+  trasConcentrarse,
   puedeLiberarse,
   centroDelArea,
   dibujoDe,
@@ -52,9 +54,7 @@ import {
   llamaradasDelTurno,
   dispararCargas,
   serpientesDelTurno,
-  clonesDelTurno,
   murcielagosDelTurno,
-  CLON_CORROSIVO,
   esOfensivaDeBabosa,
   nombreDeBaba,
   enVuelo,
@@ -104,7 +104,7 @@ import {
 /** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
 export function esOfensiva(t: TecnicaLanzada): boolean {
   if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI].includes(t.id) || confundeAlGolpear(t)) return false;
-  return dañoDe(t) > 0 || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
+  return dañoDe(t) > 0 || cegadora(t) || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 
 /**
@@ -122,9 +122,10 @@ export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reacc
     return;
   }
   if (!ofensiva) return;
+  soltarCuervos(c, p);
   apuntarAlDeclarar(c, p, t);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
-  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), ...(t.id === CLON_CORROSIVO && controlaJugador(c, p) ? { opcional: true as const } : {}), ...(t.ola ? { alcanza: [] } : {}), resueltoContra: [] }];
+  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), ...(t.ola ? { alcanza: [] } : {}), resueltoContra: [] }];
   declararDragones(c, p, opciones.respuesta);
 }
 
@@ -189,8 +190,6 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   avisos.push(...serpientesDelTurno(c, respuesta));
   // Suiryū No Haha: los dragones que siguen en pie.
   avisos.push(...dragonesDelTurno(c, respuesta));
-  // Iryo Kage Bushin: los clones que siguen en pie.
-  avisos.push(...clonesDelTurno(c, respuesta));
   // Yogyuu: los murciélagos que quedan.
   avisos.push(...murcielagosDelTurno(c, respuesta));
   c.ultimoCierre = { turno, avisos };
@@ -264,7 +263,7 @@ export interface MapaPanel {
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** Rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
   /** Dónde está cada uno (menos los rivales que se han movido con un Hide sin que se les vea). */
   /** z: metros sobre el suelo, subido a algo; apoyo: a qué. */
-  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Con alas en el mapa (Ivan, 24-12-2026). */ vuela?: true; /** Lo que se le ve encima, para dibujarlo en su ficha: `chapas`, todos en orden; `estados`, los que conocen las apps sin actualizar. */ estados?: EstadoVisible[]; chapas?: Estado[] }[];
+  posiciones: { nombre: string; bando: "pj" | "aliado" | "rival"; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Clon del PJ: su avatar con los ojos en X. */ clon?: true; /** Con alas en el mapa (Ivan, 24-12-2026). */ vuela?: true; /** Lo que se le ve encima, para dibujarlo en su ficha: `chapas`, todos en orden; `estados`, los que conocen las apps sin actualizar. */ estados?: EstadoVisible[]; chapas?: Estado[] }[];
   /** Trampas de tu bando y las de los rivales que ya se han visto. */
   /** hilo: tendido, salta al cruzarlo. */
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
@@ -437,9 +436,9 @@ export function panelCombate(c: Combate): PanelCombate {
       ...(suyo && (!p.invocador || !!p.invocacion?.jefe || !!p.invocacion?.acciones) ? { acciones: { usadas: p.acciones ?? 0, max: accionesMaximas(p), ...(p.accionExtra ? { extra: p.accionExtra } : {}) } } : {}),
       ...(suyo ? { movimiento: { usadas: movimientosMaximos(p) - movimientosSinGastar(p), max: movimientosMaximos(p), ...(p.segundosPerdidos ? { paraMoverse: movimientosLibres(p) } : {}) } } : {}),
       defensas,
-      mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && seVe(m.id)).map((m) => m.nombre),
+      mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && !/^Clon: /.test(m.nombre) && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
-      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...(textoCayendo(p) ? [textoCayendo(p)!] : []), ...arenaDe(c, p), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
+      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...(textoCayendo(p) ? [textoCayendo(p)!] : []), ...arenaDe(c, p), ...(p.concentrado ? ["Concentrado"] : []), ...(p.clones ? [suyo ? `Clones: ${p.clones.cantidad}` : "Clones"] : []), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
       ...(fuera ? { fuera } : {}),
     };
   });
@@ -525,6 +524,8 @@ function mapaPanel(c: Combate): MapaPanel {
       .map((p) => ({
         nombre: p.nombre,
         bando: p.esPJ ? "pj" : delBandoPJ(c, p) ? "aliado" : "rival",
+        // Solo los del PJ: de los de un rival no se dice que lo son (Ivan, 24-12-2026).
+        ...(p.invocacion?.clon && pj && p.invocador === pj.nombre ? { clon: true as const } : {}),
         x: p.pos!.x,
         y: p.pos!.y,
         ...(p.pos!.z ? { z: p.pos!.z, apoyo: p.cayendo ? `cayendo${p.cayendo.de ? ` por ${p.cayendo.de}` : ""}` : fraseApoyo(c, p.pos) } : {}),
@@ -560,7 +561,7 @@ function mapaPanel(c: Combate): MapaPanel {
             porSegundo: metrosPorSegundo(pj, c),
             segundos: Math.max(0, movimientosLibres(pj) - (pj.cayendo?.puede ? 1 : 0)),
             ...(pj.cayendo && !enVuelo(pj) ? { cayendo: avisoDeCaida(pj) } : {}),
-            ...(motivoControlado(pj) || motivoNoSeMueve(pj) || motivoHuracan(c, pj) || estaInconsciente(pj) ? { motivo: motivoControlado(pj) ?? motivoNoSeMueve(pj) ?? motivoHuracan(c, pj) ?? "Estás inconsciente." } : {}),
+            ...(motivoControlado(pj) || motivoNoSeMueve(trasConcentrarse(pj)) || motivoHuracan(c, pj) || estaInconsciente(pj) ? { motivo: motivoControlado(pj) ?? motivoNoSeMueve(trasConcentrarse(pj)) ?? motivoHuracan(c, pj) ?? "Estás inconsciente." } : {}),
             ...(!estaInconsciente(pj) && puedeLiberarse(pj) ? { liberable: true } : {}),
             ...(c.destinoPJ ? { destino: c.destinoPJ } : {}),
           },

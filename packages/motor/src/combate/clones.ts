@@ -8,39 +8,76 @@
  * - con el Sharingan activo no se ataca a un clon por error (su texto: «distingue los clones del
  *   original»): el golpe va al original. El Byakugan no los distingue (Ivan, 18-12-2026).
  * Ni Vida ni posición: no son participantes.
+ *
+ * Clones sólidos (Ivan, 24-12-2026), los de `SOLIDOS`: cada uno es un participante, en el mapa y en el
+ * bando de su dueño, con una acción y 3 de movimiento por turno, se mueva o no el original. Vida y
+ * Chakra: el 20 % de los de su dueño; atributos, los suyos −5; cuerpo, −3; las mismas técnicas. Se
+ * deshacen a 0 de Vida o de Chakra, inconscientes o aturdidos, y con su dueño inconsciente (o sin Chakra).
+ * Concentrados ganan Chakra para él (concentrado.ts). Lo que diga su técnica va por delante:
+ * - de humo, papel: cualquier golpe los deshace; solo técnicas de su clan (también el de arena y el de aves);
+ * - de arena: su Vida es su Resistencia; de pelo: aguanta dos golpes físicos, que no le quitan Vida, y
+ *   [MCCKx2] de daño de jutsus; de aves: los únicos que regeneran su propio Chakra;
+ * - de barro: se rehace una vez, y lo que hace el barro a quien lo deshace; de veneno: explota en 3 m;
+ * - Iryo Kage Bushin: reparten la Vida y el Chakra entre todos, y al tocar corroen y se deshacen.
  */
-import { efectosAlCuerpo, recibir, type ResultadoAtaque } from "./ataque.js";
+import { efectosAlCuerpo, estaInconsciente, recibir, type ResultadoAtaque } from "./ataque.js";
+import { accionesLibres } from "./acciones.js";
+import { ATURDIDO } from "./aturdido.js";
 import { conPendiente, type Combate, type Participante, type TecnicaLanzada } from "./base.js";
-import { CLON_CORROSIVO } from "./babas.js";
-import { dañoDe } from "./medidores.js";
+import { concentrarse } from "./concentrado.js";
+import { ID_INVOCACION, quitarInvocacion } from "./invocaciones.js";
+import { MOVIMIENTOS } from "./plan.js";
+import { distanciaEntre, esCuerpoACuerpo } from "./posiciones.js";
+import { atributosEnCombate, buscarParticipante, delBandoPJ, modDe, normal, nuevoParticipante, valorDe } from "./preparar.js";
+import { modoArmaDe } from "./resistencias.js";
 import { CLON_DE_ARENA } from "./satetsu.js";
-import { METROS_CUERPO } from "../alcances.js";
-import { esCuerpoACuerpo } from "./posiciones.js";
-import { buscarParticipante, valorDe } from "./preparar.js";
+import { sitioJunto } from "./seres.js";
+import type { DatosInvocacion } from "../invocaciones.js";
 
 export const CLONES_ILUSORIOS = ["GENBUN"];
+/** Iryo Kage Bushin. */
+export const CLON_CORROSIVO = "INBA102E";
+const CLON_DE_AVES = "INAV102E";
+/** En las ventanas del turno, el toque de un clon corrosivo. */
+export const TOQUE_DE_CLON = "TOQUE:CLON";
+
+interface Solido {
+  /** Cuántos salen al lanzarla. */
+  cuantos: (t: TecnicaLanzada) => number;
+  /** Cuántos puede tener a la vez. */
+  maximo?: (t: TecnicaLanzada) => number;
+  /** Solo con esta variante; sin ella, solo sin variante. */
+  variante?: string;
+  /** Solo hace técnicas cuyo ID empiece así. */
+  solo?: { de: RegExp; cuales: string };
+  /** Cualquier golpe con daño lo deshace. */
+  fragil?: true;
+}
+const porUso = (t: TecnicaLanzada) => Math.max(1, t.golpes ?? t.unidades ?? 1);
+const deBarro = (t: TecnicaLanzada) => (t.nivel >= 5 ? 5 : t.nivel >= 3 ? 3 : 1);
+const uno = () => 1;
+export const SOLIDOS: Record<string, Solido> = {
+  KONDOT: { cuantos: deBarro, maximo: deBarro }, // Doton: Kage Bunshin
+  IBUR301E: { cuantos: porUso, fragil: true, solo: { de: /^IBUR/, cuales: "del clan Iburi" } }, // Kerumi No Bunshin
+  ORIG201E: { cuantos: uno, fragil: true, solo: { de: /^ORIG/, cuales: "del clan Origami" } }, // Origami Bunshin
+  JIKI201E: { cuantos: uno, maximo: uno, solo: { de: /^JIKI/, cuales: "del clan Jiki" } }, // Sabaku Bunshin
+  INAV102E: { cuantos: porUso, maximo: () => 2, solo: { de: /^INAV/, cuales: "del pacto de las aves" } }, // Tori Bunshin
+  INSA103E: { cuantos: uno, maximo: uno }, // Doku Bunshin
+  INMO102E: { cuantos: uno, maximo: uno }, // Hari Bunshin
+  INBA102E: { cuantos: porUso, maximo: () => 2 }, // Iryo Kage Bushin
+  EMAK202E: { cuantos: uno, variante: "sumi bunshin" }, // Sumi Bunshin
+};
+/** «No lo pueden usar los clones» y el Gakki de los Shijin, que «no se duplica con los clones». */
+const SIN_CLONES = /^(INAV303E|SHIJ)/;
+
 export const SHARINGAN = ["UCHI101B", "UCHI102B"];
 
-/** Lanzar un Bunshin: apunta sus clones. */
-export function crearClones(p: Participante, t: TecnicaLanzada): string[] {
-  // Doton: Kage Bunshin a nivel 4 (KONDOT; Ivan, 22-12-2026): su clon daña al deshacerse a quien lo destruye de cerca.
-  const barro = valorDe(t.efectos, /^de dano al deshacerse$/);
-  if (barro > 0) {
-    p.clones = { tecnica: t.nombre, cantidad: 1, barro: { ...t, efectos: [{ valor: barro, tipo: "de Daño" }] } };
-    return [`${p.nombre} tiene un clon de barro (${t.nombre}): se ataca con resolver_ataque y objetivo «clon de ${p.nombre}»; quien lo destruya a ${METROS_CUERPO} m o menos recibe ${barro} de Daño.`];
-  }
-  // Iryo Kage Bushin (INBA102E, babas.ts): clones que corroen a quien tocan.
-  if (t.id === CLON_CORROSIVO) {
-    const cantidad = t.golpes ?? 1;
-    p.clones = { tecnica: t.nombre, cantidad, corrosivo: true, barro: { ...t, efectos: t.efectos.map((e) => ({ ...e })) } };
-    return [`${p.nombre} tiene ${cantidad} clon${cantidad > 1 ? "es" : ""} de ${t.nombre}: cada uno ataca con resolver_ataque (tecnica «${t.id}») y se deshace al tocar; el que no toque sigue en pie. A un clon se le ataca con objetivo «clon de ${p.nombre}»`];
-  }
-  // Sabaku Bunshin (JIKI201E, satetsu.ts): uno, con Resistencia propia.
-  if (t.id === CLON_DE_ARENA) {
-    const vida = valorDe(t.efectos, /^de resistencia del clon$/);
-    p.clones = { tecnica: t.nombre, cantidad: 1, arena: true, vida };
-    return [`${p.nombre} tiene un clon de arena con ${vida} de Resistencia (${t.nombre}): se ataca con objetivo «clon de ${p.nombre}»; solo usa jutsus del clan y de cerca (3 m) se ve que es de arena.`];
-  }
+// ---- Ilusorios ----
+
+/** Lanzar un Bunshin: apunta sus clones ilusorios, o saca al campo los sólidos. */
+export function crearClones(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
+  const s = SOLIDOS[t.id];
+  if (s) return c && normal(t.variante ?? "").trim() === (s.variante ?? "") ? sacarClones(c, p, t, s) : [];
   if (!CLONES_ILUSORIOS.includes(t.id.replace(/:.*$/, ""))) return [];
   const texto = t.efectos.map((e) => (e.valor !== null ? `${e.valor} ${e.tipo}` : e.tipo)).join(" - ");
   const cantidad = Number(/(\d+)\s+clones\b/i.exec(texto)?.[1] ?? 0);
@@ -63,43 +100,199 @@ export function atacarClon(
   const o = buscarParticipante(c, nombreDueño);
   if (!a || !o) return { motivo: `No encuentro a ${a ? nombreDueño : nombreAtacante} en el combate.` };
   if (!o.clones?.cantidad) return { motivo: `${o.nombre} no tiene clones.` };
-  // El de barro es sólido: con el Sharingan también se le puede atacar a propósito.
-  if (!o.clones.barro && !o.clones.arena && a.mantenidas.some((m) => SHARINGAN.includes(m.id))) {
+  if (a.mantenidas.some((m) => SHARINGAN.includes(m.id))) {
     return { motivo: `${a.nombre} tiene el Sharingan activo y distingue los clones del original: resuelve el ataque contra ${o.nombre}.` };
   }
   return conPendiente(c, a, o, opciones, () => {
     const t = a.ultima;
-    if (o.clones!.arena) {
-      const daño = t ? dañoDe(t) : 0;
-      const queda = (o.clones!.vida ?? 0) - daño;
-      if (queda > 0) o.clones!.vida = queda;
-      else delete o.clones;
-      return { resumen: `${a.nombre} golpea al clon de arena de ${o.nombre} con ${daño} de daño: ${queda > 0 ? `le quedan ${queda} de Resistencia` : "se deshace y su Unidad de Satetsu queda libre"}.`, daño: 0, receptor: null, efectos: [] };
-    }
     o.clones!.cantidad -= 1;
     const quedan = o.clones!.cantidad;
     const confusion = o.clones!.confusion ?? 0;
-    const barro = o.clones!.barro;
-    const corrosivo = o.clones!.corrosivo;
     if (quedan <= 0) delete o.clones;
     const efectos = confusion ? efectosAlCuerpo([{ valor: confusion, tipo: "de Confusión" }], "clon") : [];
     const r = efectos.length ? recibir(a, 0, efectos) : { efectos: [] };
-    const nombreT = t ? ` con ${t.nombre}` : "";
-    if (barro) {
-      const cerca = !!t && esCuerpoACuerpo(t);
-      const daño = cerca ? valorDe(barro.efectos, /^de dano$/) : 0;
-      return {
-        resumen: `${a.nombre} destruye ${corrosivo ? "un clon" : "el clon de barro"} de ${o.nombre}${nombreT}: ${cerca ? `${corrosivo ? "su baba corrosiva" : "al deshacerse"} le cae encima y recibe ${daño} de daño` : `se deshace lejos de ${a.nombre} y no le daña`}.`,
-        daño,
-        receptor: cerca ? a.nombre : null,
-        ...(cerca ? recibir(a, daño, [], barro) : { efectos: [] }),
-      } as ResultadoAtaque;
-    }
     return {
-      resumen: `${a.nombre} ataca a un clon de ${o.nombre}${nombreT}: se desvanece${confusion ? ` y ${a.nombre} queda confuso (${confusion} de Confusión)` : ""}. ${quedan > 0 ? `Le quedan ${quedan}.` : "No le quedan clones."}`,
+      resumen: `${a.nombre} ataca a un clon de ${o.nombre}${t ? ` con ${t.nombre}` : ""}: se desvanece${confusion ? ` y ${a.nombre} queda confuso (${confusion} de Confusión)` : ""}. ${quedan > 0 ? `Le quedan ${quedan}.` : "No le quedan clones."}`,
       daño: 0,
       receptor: efectos.length ? a.nombre : null,
       ...r,
     } as ResultadoAtaque;
   });
 }
+
+// ---- Sólidos ----
+
+const PARTE = 0.2;
+const MENOS_ATRIBUTOS = 5;
+const MENOS_CUERPO = 3;
+
+/** Los clones sólidos que tiene en pie, de una técnica o de todas. */
+export const clonesDe = (c: Combate, p: Participante, id?: string): Participante[] => c.participantes.filter((x) => x.invocador === p.nombre && x.invocacion?.clon && (!id || x.invocacion.clon.id === id));
+/** Los que aún tienen su acción. */
+export const clonesLibres = (c: Combate, p: Participante): Participante[] => (estaInconsciente(p) ? [] : clonesDe(c, p).filter((x) => !x.concentrado && accionesLibres(x) > 0));
+
+/** «clon de X» también vale para un clon sólido: el primero. */
+export function conClonSolido(c: Combate, nombre: string): string {
+  const dueño = buscarParticipante(c, nombre) ? null : objetivoClon(nombre);
+  const o = dueño ? buscarParticipante(c, dueño) : undefined;
+  return (o && !o.clones && clonesDe(c, o)[0]?.nombre) || nombre;
+}
+
+/** A los de un rival no se les llama clones: el mapa no dice cuál es el de verdad. */
+function nombreDeClon(c: Combate, p: Participante): string {
+  for (let n = 1; ; n++) {
+    const nombre = delBandoPJ(c, p) ? `Clon${n > 1 ? ` ${n}` : ""} de ${p.nombre}` : `${p.nombre} ${n + 1}`;
+    if (!buscarParticipante(c, nombre)) return nombre;
+  }
+}
+
+function menos<T extends object>(o: T, n: number): T {
+  return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" ? Math.max(1, v - n) : v])) as T;
+}
+
+/** Lo que pasa donde se deshace. */
+function alDeshacerse(p: Participante, t: TecnicaLanzada): NonNullable<DatosInvocacion["clon"]>["alDeshacerse"] {
+  const atr = atributosEnCombate(p);
+  const m = modDe(atr, "CCK");
+  // [MCCKx2] de Reducción de Velocidad desde el nivel 2, [CCK/2] de Daño desde el 4 y, a nivel 5, 10 m de barro.
+  if (t.id === "KONDOT" && t.nivel >= 2) {
+    const efectos = [...(t.nivel >= 4 ? [{ valor: Math.floor(atr.CCK / 2), tipo: "de Daño" }] : []), { valor: 2 * m, tipo: "de Reducción de Velocidad" }];
+    return { que: "el barro", efectos, ...(t.nivel >= 5 ? { radio: 10 } : {}) };
+  }
+  if (t.id === "INSA103E") return { que: "la onda de veneno", efectos: [{ valor: m, tipo: "de Daño por Turno 4 turnos" }], radio: 3, atodos: true };
+  if (t.id === CLON_CORROSIVO) return { que: "su baba corrosiva", efectos: t.efectos.filter((e) => /^de dano$/.test(normal(e.tipo).trim())) };
+  return undefined;
+}
+
+function sacarClones(c: Combate, p: Participante, t: TecnicaLanzada, s: Solido): string[] {
+  const maximo = s.maximo?.(t) ?? Infinity;
+  const cuantos = Math.min(s.cuantos(t), maximo);
+  // Si no caben, se van los más antiguos.
+  const antes = clonesDe(c, p, t.id);
+  for (const x of antes.slice(0, Math.max(0, antes.length + cuantos - maximo))) quitarInvocacion(c, x);
+  const deja = alDeshacerse(p, t);
+  const m = modDe(atributosEnCombate(p), "CCK");
+  const nuevos: Participante[] = [];
+  for (let i = 0; i < cuantos; i++) {
+    const nombre = nombreDeClon(c, p);
+    const x = nuevoParticipante({
+      nombre,
+      atributos: menos(p.atributos, MENOS_ATRIBUTOS),
+      cuerpo: menos(p.cuerpo, MENOS_CUERPO),
+      ...(p.especialidades ? { especialidades: p.especialidades } : {}),
+      ...(p.rasgos ? { rasgos: p.rasgos } : {}),
+      ...(p.primerElemento ? { primerElemento: p.primerElemento } : {}),
+    });
+    const parte = t.id === CLON_CORROSIVO ? 1 / (cuantos + 1) : PARTE;
+    const trozo = (n: number) => Math.max(1, Math.floor(n * parte + 1e-9));
+    x.vida = x.vidaMax = s.fragil ? 1 : t.id === CLON_DE_ARENA ? Math.max(1, valorDe(t.efectos, /^de resistencia( del clon)?$/)) : t.id === "INMO102E" ? 2 * m : trozo(p.vidaMax);
+    x.chakra = x.chakraMax = trozo(p.chakraMax);
+    // Lo que tiene por ser quien es: resistencias, aldea, pacto, contraataques de su jutsu base…
+    for (const k of ["resistencias", "aldea", "pacto", "rango", "conKaton", "conFuuton", "pisaLava", "kaigan"] as const) if (p[k] !== undefined) Object.assign(x, { [k]: structuredClone(p[k]) });
+    x.efectos = structuredClone(p.efectos.filter((e) => (e.bono || e.nombre === "Contraataque") && e.turnos === null && !e.de && !p.mantenidas.some((y) => y.id === e.origen)));
+    if (p.recursos) x.recursos = Object.fromEntries(Object.entries(p.recursos).map(([k, r]) => [k, { ...r, valor: trozo(r.valor), max: trozo(r.max) }])) as typeof p.recursos;
+    x.invocador = p.nombre;
+    x.invocacion = {
+      familia: t.nombre,
+      tamano: null,
+      arboles: [],
+      acciones: 1,
+      ...(s.fragil ? { porGolpes: true as const } : {}),
+      ...(t.id === CLON_CORROSIVO ? { hasta: 40, golpe: deja!.efectos.map((e) => ({ ...e })) } : {}),
+      clon: { id: t.id, ...(t.id === "KONDOT" ? { rehace: 1 } : {}), ...(t.id === "INMO102E" ? { golpes: 2 } : {}), ...(deja ? { alDeshacerse: deja } : {}) },
+    };
+    const pos = sitioJunto(c, p, clonesDe(c, p).length);
+    if (pos) x.pos = pos;
+    p.mantenidas.push({ id: ID_INVOCACION(nombre), nombre: `Clon: ${nombre}`, porTurno: 0 });
+    c.participantes.push(x);
+    nuevos.push(x);
+  }
+  // Ya no es un ataque: lo que hace va en cada clon.
+  t.efectos = [];
+  delete t.golpes;
+  delete t.mejoraDaño;
+  const x = nuevos[0]!;
+  const vida = s.fragil ? "cualquier golpe los deshace" : t.id === "INMO102E" ? `aguanta 2 golpes físicos y ${x.vida} de daño de jutsus` : `${x.vida} PV`;
+  return [
+    `${t.nombre}: ${nuevos.map((n) => n.nombre).join(", ")} (${vida}, ${x.chakra} de Chakra). Cada clon tiene 1 acción y ${MOVIMIENTOS} de movimiento por turno${p.esPJ ? ", y hace lo que diga el jugador" : ""}: tecnica_npc con su nombre en «npc», mover, o concentrarse para dar Chakra a ${p.nombre}${s.solo ? `. Solo usa técnicas ${s.solo.cuales}` : ""}${t.id === CLON_CORROSIVO ? ". Al tocar corroe y se deshace: invocacion «atacar»" : ""}`,
+  ];
+}
+
+/** Por qué ese clon no puede lanzar esa técnica, o null. */
+export function motivoTecnicaDeClon(x: Participante, id: string): string | null {
+  const k = x.invocacion?.clon;
+  if (!k) return null;
+  const solo = SOLIDOS[k.id]?.solo;
+  if (solo && !solo.de.test(id)) return `${x.nombre} es un clon de ${x.invocacion!.familia}: solo usa técnicas ${solo.cuales}.`;
+  return SIN_CLONES.test(id) || SOLIDOS[id] ? "Un clon no puede usar esa técnica." : null;
+}
+
+/** «Los clones regeneran Chakra» solo lo dice el Tori Bunshin; los demás lo ganan para su dueño, concentrados. */
+export const motivoClonNoRegenera = (p: Participante): string | null =>
+  p.invocacion?.clon && p.invocacion.clon.id !== CLON_DE_AVES ? `${p.nombre} es un clon: no regenera su Chakra; concentrado (concentrarse), lo gana para ${p.invocador}.` : null;
+
+/** Manda clones a concentrarse por él, los que tengan su acción. */
+export function concentrarClones(c: Combate, p: Participante, cuantos: number): { motivo: string } | { resumen: string } {
+  const libres = clonesLibres(c, p);
+  if (!Number.isInteger(cuantos) || cuantos < 1 || cuantos > libres.length) return { motivo: `Clones de ${p.nombre} que pueden concentrarse ahora: ${libres.length}${p.clones ? " (los ilusorios solo engañan)" : ""}.` };
+  const hecho: string[] = [];
+  for (const x of libres.slice(0, cuantos)) {
+    const r = concentrarse(x, 1);
+    if ("motivo" in r) return { motivo: [...hecho, r.motivo].join(" ") };
+    hecho.push(r.resumen);
+  }
+  return { resumen: hecho.join(" ") };
+}
+
+/** Hari Bunshin: un golpe físico no le quita Vida; aguanta dos. Devuelve el daño que entra. */
+export function golpeAlClon(p: Participante, t: TecnicaLanzada, daño: number): number {
+  const k = p.invocacion?.clon;
+  if (k?.golpes === undefined || daño <= 0 || !(modoArmaDe(t) || esCuerpoACuerpo(t))) return daño;
+  k.golpes -= 1;
+  return k.golpes < 0 ? Math.max(daño, p.vida) : 0;
+}
+
+/** El clon corrosivo que toca (o choca) se deshace; si lo esquivan o lo bloquean, sigue en pie. */
+export function gastarClon(atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: string, r: Pick<ResultadoAtaque, "receptor">): void {
+  if (atq.invocacion?.clon?.id !== CLON_CORROSIVO || !/^GOLPE:/.test(t.id) || !(r.receptor === obj.nombre || defensa === "choque")) return;
+  delete atq.invocacion.clon.alDeshacerse; // ya ha caído sobre quien ha tocado
+  atq.vida = 0;
+}
+
+/** ¿Se deshace? A 0 de Vida o de Chakra, inconsciente o aturdido. */
+const cae = (p: Participante): boolean => !!p.invocacion?.clon && (estaInconsciente(p) || !!p.aturdido || p.efectos.some((e) => e.nombre === ATURDIDO));
+
+/** Se deshace, con lo que deje su técnica. `por`: quién lo ha golpeado y con qué. */
+export function deshacerClon(c: Combate, x: Participante, por?: { a: Participante; t: TecnicaLanzada }): string | null {
+  if (!cae(x) || !c.participantes.includes(x)) return null;
+  const k = x.invocacion!.clon!;
+  const dueño = x.invocador ? buscarParticipante(c, x.invocador) : undefined;
+  const notas: string[] = [];
+  const d = k.alDeshacerse;
+  if (d) {
+    const toca = (q: Participante) => q !== x && q !== dueño && !q.escapado && (d.atodos || delBandoPJ(c, q) !== delBandoPJ(c, x));
+    const cerca = d.radio && x.pos ? c.participantes.filter((q) => toca(q) && q.pos && distanciaEntre(q.pos, x.pos!) <= d.radio! + 0.05) : por && por.a !== dueño && esCuerpoACuerpo(por.t) ? [por.a] : [];
+    const daño = valorDe(d.efectos, /^de dano$/);
+    const tecnica: TecnicaLanzada = { id: k.id, nombre: x.invocacion!.familia, naturaleza: "Ninjutsu", nivel: 1, efectos: d.efectos };
+    for (const q of cerca) {
+      const vida = q.vida;
+      recibir(q, daño, efectosAlCuerpo(d.efectos, k.id), tecnica);
+      notas.push(`A ${q.nombre} le alcanza ${d.que}: ${[...(daño ? [`${vida - q.vida} de daño (${q.vida} / ${q.vidaMax} PV)`] : []), ...d.efectos.filter((e) => !/^de dano$/.test(normal(e.tipo).trim())).map((e) => `${e.valor} ${e.tipo}`)].join(", ")}.`);
+    }
+  }
+  if (k.rehace && dueño && !estaInconsciente(dueño)) {
+    k.rehace -= 1;
+    x.vida = x.vidaMax;
+    x.chakra = x.chakraMax;
+    x.cuerpoActual = { ...x.cuerpo };
+    x.efectos = x.efectos.filter((e) => e.bono || e.nombre === "Contraataque");
+    delete x.aturdido;
+    delete x.concentrado;
+    return [`${x.nombre} se deshace en barro y se rehace, por única vez (${x.vida} PV).`, ...notas].join(" ");
+  }
+  quitarInvocacion(c, x);
+  return [`${x.nombre} se deshace.`, ...notas].join(" ");
+}
+
+/** Los que ya no se sostienen. */
+export const clonesCaidos = (c: Combate): string[] => c.participantes.filter(cae).flatMap((x) => deshacerClon(c, x) ?? []);

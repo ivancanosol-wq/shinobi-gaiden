@@ -16,6 +16,7 @@
 import { METROS_CUERPO } from "../alcances.js";
 import { efectosDe, type EfectoCalculado } from "../pasivas.js";
 import { gastarAccion } from "./acciones.js";
+import { SOLIDOS } from "./clones.js";
 import { MOVIMIENTOS } from "./plan.js";
 import { estaInconsciente } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
@@ -130,7 +131,7 @@ export function motivoSer(c: Combate, p: Participante, id: string, variante?: st
   }
   if (id === GENBUSOU && !dokiDe(c, p).length) return `Genbusou Kyoku refuerza a los Doki y ${p.nombre} no tiene ninguno en el campo.`;
   const gigantes = motivoGigantes(c, p);
-  if (gigantes && (creaSeres(id) || /^EMAK/.test(id))) return gigantes;
+  if (gigantes && (creaSeres(id) || SOLIDOS[id] || /^EMAK/.test(id))) return gigantes;
   if (id === GIGANTES) {
     const otro = c.participantes.find((x) => x.invocador === p.nombre && x.vida > 0);
     const halcon = p.mantenidas.find((m) => m.id === HALCON);
@@ -151,7 +152,7 @@ export const motivoGigantes = (c: Combate, p: Participante): string | null =>
 const unValor = (formula: string, p: Participante) => efectosDe(`[${formula}] de Vida`, atributosEnCombate(p), 1)[0]?.valor ?? Number(formula);
 
 /** Un hueco libre alrededor de su dueño, a 1 m. */
-function sitioJunto(c: Combate, p: Participante, i: number): Punto | undefined {
+export function sitioJunto(c: Combate, p: Participante, i: number): Punto | undefined {
   if (!p.pos) return undefined;
   const g = (i * Math.PI) / 2;
   return encimaDe(c.mapa?.elementos ?? [], { x: p.pos.x + Math.round(Math.cos(g)), y: p.pos.y + Math.round(Math.sin(g)) });

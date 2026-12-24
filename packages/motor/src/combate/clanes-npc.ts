@@ -96,7 +96,7 @@ function anularGenjutsus(c: Combate): string[] {
     const ilusion = p.efectos.find((e) => e.nombre === ILUSION);
     if (ilusion) notas.push(salirDeIlusion(p) ?? `${p.nombre} sale de ${ilusion.tecnica}`);
     notas.push(...anularIlusiones(p));
-    if (p.clones && !p.clones.barro) {
+    if (p.clones) {
       notas.push(`Se desvanecen los clones ilusorios de ${p.nombre}`);
       delete p.clones;
     }

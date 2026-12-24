@@ -136,6 +136,7 @@ import {
   type AlcanceActo,
   type GravedadActo,
   gastarAccion,
+  motivoTecnicaDeClon,
   castigoRestriccion,
   motivoCargando,
   motivoInmovilizado,
@@ -1040,7 +1041,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'tecnica_npc',
       description:
-        'Un NPC usa una técnica: el motor calcula con SU ficha (no la del PJ) el nivel, el Chakra y los efectos (daño, curación…). En combate le cobra el Chakra, le pone el cooldown y la deja lista para resolver_ataque. Úsala siempre antes de que un NPC haga daño, para no inventar los números. Los atributos salen del combate o de su ficha guardada; si no tiene, pásalos en «numeros». mejoras: posiciones (0-5) en la tabla de su rama que aplica; [] si ninguna. Las técnicas de tecnicas-npc.md no están: léelas con leer_documento. Técnicas de aldea y generales (ID como «KONNIN»): pasa «nivel» y, si quieres, «variante».',
+        'Un NPC usa una técnica: el motor calcula con SU ficha (no la del PJ) el nivel, el Chakra y los efectos (daño, curación…). En combate le cobra el Chakra, le pone el cooldown y la deja lista para resolver_ataque. Úsala siempre antes de que un NPC haga daño, para no inventar los números. Los atributos salen del combate o de su ficha guardada; si no tiene, pásalos en «numeros». mejoras: posiciones (0-5) en la tabla de su rama que aplica; [] si ninguna. Las técnicas de tecnicas-npc.md no están: léelas con leer_documento. Técnicas de aldea y generales (ID como «KONNIN»): pasa «nivel» y, si quieres, «variante». Con ella actúan también los clones sólidos, con el nombre del clon en «npc»: usan lo que sabe su dueño (los del PJ, la ficha y las armas del PJ) y gastan su propia acción y su propio Chakra.',
       input_schema: esquema(
         {
           npc: { type: 'string' },
@@ -1071,6 +1072,13 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (pS?.esPJ) throw new ErrorHerramienta('Para el PJ usa usar_tecnica.');
         // Su primera acción nueva de esta respuesta cierra antes el turno (Ivan, 18-12-2026).
         const cierreS = combateS && pS ? await antesDeDeclarar(ctx, combateS, pS, reaccionDe(d), suelta.id) : null;
+        // Un clon sólido (clones.ts): lo que sabe su dueño; si es del PJ, lo que tenga en su ficha.
+        const clonS = !!pS?.invocacion?.clon;
+        const noClon = pS ? motivoTecnicaDeClon(pS, suelta.id) : null;
+        if (noClon) throw new ErrorHerramienta(noClon);
+        const deClonPJ = clonS && quienPaga(combateS!, pS!).esPJ ? ctx.partida.ficha : null;
+        const tieneClon = deClonPJ ? sueltaEnFicha(deClonPJ.datos, suelta) : null;
+        if (deClonPJ && !tieneClon) throw new ErrorHerramienta(`El PJ no ha aprendido «${suelta.nombre}»: su clon tampoco la sabe.`);
         const guardadoS = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === npc.toLowerCase());
         const atrS = (pS && atributosEnCombate(pS)) ?? numerosDe(guardadoS?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
         if (!atrS) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
@@ -1080,9 +1088,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         }
         const usoS = usoTecnicaSuelta(
           suelta,
-          { nivel: d.nivel === undefined || d.nivel === null ? 1 : entero(d.nivel, 'nivel'), variante: typeof d.variante === 'string' && d.variante.trim() ? d.variante.trim() : null },
-          null,
+          { nivel: d.nivel === undefined || d.nivel === null ? (tieneClon?.nivel ?? 1) : entero(d.nivel, 'nivel'), variante: typeof d.variante === 'string' && d.variante.trim() ? d.variante.trim() : null },
+          tieneClon,
           atrS,
+          deClonPJ ? arbolesParaPasivas(deClonPJ.datos) : undefined,
+          deClonPJ ? nivelMaxTecnica(nivelPorExp(deClonPJ.exp)) : undefined,
         );
         if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
         const repartoS = repartirSuelta(suelta, usoS, (d as { blancos?: unknown }).blancos);
@@ -1091,7 +1101,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         let avisoN: string | null = null;
         let espN: string[] = [];
         if (combateS && pS) {
-          if (pS.invocacion) throw new ErrorHerramienta(`${pS.nombre} es una invocación: solo lanza técnicas de su árbol o de su ficha.`);
+          if (pS.invocacion && !clonS) throw new ErrorHerramienta(`${pS.nombre} es una invocación: solo lanza técnicas de su árbol o de su ficha.`);
           avisoN = accionEnCombate(pS, suelta.id, reaccionDe(d), usoS.nivel, false, pS, suelta.naturaleza);
           // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
           const conCampoN = costeEnCombate(combateS, pS, lanzadaSuelta(suelta, usoS), usoS.chakra);
@@ -1118,12 +1128,16 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       }
       const t0 = await tecnicaParaUso(ctx.rutaDocs, texto(d.id, 'id'), true);
       if ('motivo' in t0) throw new ErrorHerramienta(t0.motivo);
-      const fichaNPC = (ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === npc.toLowerCase())?.ficha ?? {}) as Record<string, unknown>;
-      const t1 = segunSexo(t0, sexoDe(fichaNPC.sexo) ?? sexoDe(fichaNPC.descripcion));
-      if ('motivo' in t1) throw new ErrorHerramienta(t1.motivo);
       const combate = combateDe(ctx);
       const p = combate ? buscarParticipante(combate, npc) : undefined;
-      const t = conVariante(t1, d.variante, p?.especialidades ?? (await especialidadesDeNPC(fichaNPC, ctx.rutaDocs)));
+      // Un clon sólido (clones.ts) lucha con lo que sabe su dueño: la ficha del NPC o la del PJ.
+      const dueñoClon = combate && p?.invocacion?.clon ? quienPaga(combate, p) : undefined;
+      const deClon = dueñoClon?.esPJ ? ctx.partida.ficha : null;
+      const conFicha = (dueñoClon?.nombre ?? npc).toLowerCase();
+      const fichaNPC = (ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === conFicha)?.ficha ?? {}) as Record<string, unknown>;
+      const t1 = segunSexo(t0, deClon ? sexoDe(((deClon.datos as { basicos?: { sexoGenero?: unknown } } | null)?.basicos ?? {}).sexoGenero) : (sexoDe(fichaNPC.sexo) ?? sexoDe(fichaNPC.descripcion)));
+      if ('motivo' in t1) throw new ErrorHerramienta(t1.motivo);
+      const t = conVariante(t1, d.variante, deClon ? await especialidadesDelPJ(deClon.datos, ctx.rutaDocs) : p?.especialidades ?? (await especialidadesDeNPC(fichaNPC, ctx.rutaDocs)));
       const elegidas = mejorasPedidas(t, enteros(d.mejoras, 'mejoras'));
       if ('motivo' in elegidas) throw new ErrorHerramienta(elegidas.motivo);
       if (p?.esPJ) throw new ErrorHerramienta('Para el PJ usa usar_tecnica.');
@@ -1140,6 +1154,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       // Invocaciones (Ivan, 14 y 16-12-2026): sus técnicas van ligadas a su ficha. Los jefes,
       // las ramas, especialidades y técnicas propias de ella y los Senpō de su familia; las normales, las de su árbol de invocación que tenga su invocador.
       const pagador = combate && p ? quienGasta(combate, p) : p;
+      const enFichaClon = deClon ? comprobarEnFicha(deClon.datos, t, elegidas.map((m) => m.indice)) : null;
+      const noEsDeClon = p ? motivoTecnicaDeClon(p, t.tecnica.id) : null;
+      if (noEsDeClon) throw new ErrorHerramienta(noEsDeClon);
+      if (enFichaClon && 'motivo' in enFichaClon) throw new ErrorHerramienta(enFichaClon.motivo);
       if (p?.invocacion) {
         const jefe = p.invocacion.jefe ? await fichaDeJefe(ctx.rutaDocs, p.invocacion.jefe) : undefined;
         const mal = motivoTecnicaDeInvocacion(
@@ -1148,7 +1166,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           jefe,
         );
         if (mal) throw new ErrorHerramienta(mal);
-        if (!p.invocacion.jefe && !p.invocacion.ser && pagador?.esPJ) {
+        if (!p.invocacion.jefe && !p.invocacion.ser && !p.invocacion.clon && pagador?.esPJ) {
           const enFicha = comprobarEnFicha(ctx.partida.ficha?.datos, t, elegidas.map((m) => m.indice));
           if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
         }
@@ -1165,7 +1183,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoAgua(combate!, p, t.tecnica.id) ?? motivoOla(combate!, p, t.tecnica.id, t.variante) ?? motivoDragones(combate!, p, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, p, t.tecnica.id, t.variante, typeof d.cantidad === 'number' ? d.cantidad : undefined) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
         if (req) throw new ErrorHerramienta(req);
       }
-      const uso = usoDeTecnica(t, elegidas, 'activar', atr, [], 0);
+      const topeClon = deClon ? nivelMaxTecnica(nivelPorExp(deClon.exp)) : undefined;
+      const uso = usoDeTecnica(t, elegidas, 'activar', atr, enFichaClon?.arboles ?? [], 0, topeClon);
       const mejoraN = 'motivo' in uso ? 0 : dañoDeMejoras(t, uso, atr, elegidas.length);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
       // Medidores de clan del NPC (Ivan, 18-12-2026), igual que los del PJ.
@@ -1196,14 +1215,19 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const objN = nombresDeObjetos(d.objetos);
       let armasN: Awaited<ReturnType<typeof armasDeUso>> | null = null;
       if (objN.length) {
-        armasN = await armasDeUso(ctx.rutaDocs, objN, t.tecnica.id, atr, uso.nivel, elegidas.length > 0, null, p?.especialidades ?? [], armasForjadas(p ?? undefined), selloClavado(d));
+        // El clon del PJ usa las armas que lleva el PJ.
+        const invClon = deClon ? (await compradorDe(ficha(ctx), ctx.rutaDocs)).inventario : null;
+        armasN = await armasDeUso(ctx.rutaDocs, objN, t.tecnica.id, atr, uso.nivel, elegidas.length > 0, invClon, p?.especialidades ?? [], armasForjadas(p ?? undefined), selloClavado(d) || (!!deClon && selloDelPlan(combate!, t.tecnica.id, p!.nombre) === 'clavado'));
         const desarmado = p ? motivoDesarmado(p, armasN.modo) : null;
         if (desarmado) throw new ErrorHerramienta(desarmado);
-        const sinTiempo = combate && p && p.trampaDisparada === undefined ? motivoAtar(p, armasN.conAtado) : null;
+        // Lo que su dueño lleva ya atado también lo usa el clon.
+        const conLoSuyo = p && dueñoClon ? { ...p, atadas: dueñoClon.atadas } : p;
+        const sinTiempo = combate && conLoSuyo && conLoSuyo.trampaDisparada === undefined ? motivoAtar(conLoSuyo, armasN.conAtado) : null;
         if (sinTiempo) throw new ErrorHerramienta(sinTiempo);
         uso.nivel += armasN.nivelExtra;
         if (uso.nivel > NIVEL_MAXIMO_JUTSU) throw new ErrorHerramienta(`Con tantas armas el jutsu sería de nivel ${uso.nivel}; el máximo es ${NIVEL_MAXIMO_JUTSU} (normas 13.3).`);
         uso.efectos = sumarEfectos([uso.efectos, armasN.efectos]);
+        if (deClon && armasN.inventario) await guardarInventario(ctx, ficha(ctx), armasN.inventario);
       }
       const soloDefP = p && (motivoSoloDefensa(p, uso.efectos) ?? motivoNoAtaca(p, esOfensiva(lanzada(t, uso)), reaccionDe(d)));
       if (soloDefP) throw new ErrorHerramienta(soloDefP);
@@ -1227,7 +1251,12 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (!repartoP) pagarChakra(pagador!, uso.chakra); // la normal gasta el Chakra de su invocador; el jefe, el suyo
         else espRepartoN = repartoP;
         espP = registrarTecnica(p, { ...lanzada(t, { ...uso, mejoras: elegidas, mejoraDaño: mejoraN, arma: armasN?.modo, clava: armasN?.clava, explosivo: armasN?.explosivo || t.tecnica.id === 'EMAK102E', ...loAtado(armasN), ...(armasN?.lanzadas ? { proyectiles: armasN.lanzadas.length, arrojadas: armasN.lanzadas } : {}), forjadas: armasN?.forjadas }, atributosEnCombate(p)), ...(nivelArbol ? { nivelArbol } : {}) }, { porTurno: turnoDe(t, d.cantidad), con: conN, combate, aliados: aliadosDe(combate, d.aliados) });
+        if (dueñoClon?.atadas) p.atadas = dueñoClon.atadas;
         const atado = armasN && !deTrampa ? pagarAtado(p, armasN.conAtado) : null;
+        if (dueñoClon) {
+          dueñoClon.atadas = p.atadas;
+          delete p.atadas;
+        }
         if (atado) espP = [...espP, atado];
         if (TAI_ATARI.test(t.efecto)) espP = [...espP, cargarTaiAtari(p, t.tecnica.id, t.tecnica.nombre)];
         if (espRepartoN) espP = [...espP, espRepartoN];
@@ -1699,7 +1728,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const c = combateDe(ctx);
         const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
         // El punto que tocó el jugador en las ventanas del turno manda (Ivan, 22-12-2026).
-        const elegido = c && yo?.esPJ && typeof d.id === 'string' ? puntoDelPlan(c, d.id.trim().toUpperCase()) : null;
+        const elegido = c && yo && (yo.esPJ || yo.invocacion?.clon) && typeof d.id === 'string' ? puntoDelPlan(c, d.id.trim().toUpperCase(), yo.esPJ ? undefined : yo.nombre) : null;
         const centro = elegido ?? (typeof d.centro === 'string' ? d.centro.trim() : '');
         const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
         if (c && yo && centro) {
