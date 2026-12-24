@@ -16,6 +16,9 @@ export interface MensajeChat {
 }
 
 /** Lo que necesita el menú y la pantalla de sesión. */
+/** Rango shinobi (normas 8.3), como lo guarda el servidor. */
+export type Rango = 'ACADEMIA' | 'GENIN' | 'CHUNIN' | 'TOKUBETSU_JONIN' | 'JONIN' | 'ANBU' | 'SANNIN' | 'KAGE';
+
 export interface EstadoPartida {
   /** La app es gratis: cada jugador usa su propia clave de Anthropic. */
   tieneClave: boolean;
@@ -43,6 +46,8 @@ export interface EstadoPartida {
   puntosSinRepartir?: boolean;
   /** Aldea del PJ: decide el tema visual. Null o ausente = tema común. */
   aldea?: Aldea | null;
+  /** Rango shinobi del PJ: decide los adornos del menú y del medallón (`src/rangos.ts`). */
+  rango?: Rango | null;
   /** El PJ es renegado de su aldea (normas 9.3): usa el tema de renegado. */
   renegado?: boolean;
   /**

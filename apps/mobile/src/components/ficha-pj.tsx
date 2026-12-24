@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance 
 
 import type { FichaPJ } from '@/api/tipos';
 import { ALDEAS } from '@/aldeas';
-import { Avatar } from '@/components/avatar';
+import { AvatarConRango } from '@/components/adorno-rango';
 import { BarraBingo } from '@/components/barra-bingo';
 import { BarraRecurso } from '@/components/barra-recurso';
 import { Boton } from '@/components/boton';
@@ -19,6 +19,7 @@ import {
 import { Panel } from '@/components/panel';
 import { Pergamino } from '@/components/pergamino';
 import { useTema } from '@/components/tema';
+import { adornoDe } from '@/rangos';
 import { espacio, fuentes, radio } from '@/theme';
 
 /** Secciones de la ficha, en el orden de la plantilla (normas 5.3). */
@@ -269,14 +270,14 @@ const numero = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits:
 
 /** Banda de tela de la aldea con el medallón, el nombre, el rango y la EXP. */
 function Cabecera({ ficha }: { ficha: FichaPJ }) {
-  const { paleta, renegado } = useTema();
+  const { paleta, renegado, rango } = useTema();
   const aldea = ALDEAS[ficha.aldea];
   const desde = ficha.expSiguiente ? ficha.exp : 1;
   const hasta = ficha.expSiguiente ?? 1;
   return (
     <View style={[styles.cabecera, { backgroundColor: paleta.cabecera }]}>
       <View style={styles.cabeceraFila}>
-        <Avatar url={ficha.avatarUrl} tamano={92} />
+        <AvatarConRango url={ficha.avatarUrl} tamano={adornoDe(rango) ? 80 : 92} />
         <View style={styles.cabeceraTextos}>
           <Text style={[styles.nombre, { color: paleta.cabeceraTexto }]}>{ficha.nombre}</Text>
           {ficha.apodo ? <Text style={[styles.apodo, { color: paleta.cabeceraTexto }]}>«{ficha.apodo}»</Text> : null}

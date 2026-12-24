@@ -16,6 +16,11 @@ pantalla ancha se abre el encuadre. `cenefa.tsx`: cinta bajo la cabecera; `ambie
 solo en inicio y menú. De serie, el tema de la aldea del PJ (`ALDEA`); en Ajustes se elige ese o el original (azul y
 naranja, `COMUN`) siempre, y los de las otras aldeas con `temaLibre` (`TemaElegido` en `tema.tsx`). El acento como texto o icono es `acentoTinta`, no `acento` (el dorado de Kumo no se lee).
 
+Adornos por rango shinobi (Ivan, 24-12-2026): `EstadoPartida.rango` → `useTema().rango`; el material de cada rango (madera, bronce,
+plata, oro para Tokubetsu y Jōnin, esmeralda, diamante y estelar; orden de Ivan), sus esquinas y brillos en
+`apps/mobile/src/rangos.ts` y dibujos en `components/adorno-rango.tsx` (`AvatarConRango`, `CintaRango`, `Esquinas`), y las insignias, una
+distinta por rango que se suman al ascender, en `components/insignias-rango.tsx`; el marco de la tarjeta, en `components/marco-tarjeta.tsx`; se prueban en `/temas`.
+
 ## Documentos de referencia (`docs/`)
 
 - `app.md`: pantallas y qué hace Claude en cada una. Manda en el diseño.

@@ -13,11 +13,14 @@ export function Avatar({
   url,
   tamano = 64,
   placa: conPlaca = true,
+  aro,
 }: {
   url: string | null | undefined;
   tamano?: number;
   /** false: sin la placa del símbolo (avatares pequeños, como en el chat). */
   placa?: boolean;
+  /** Color del aro; si no, el acento del tema. */
+  aro?: string;
 }) {
   const { simbolo, paleta, renegado } = useTema();
   const placa = Math.round(tamano * 0.38);
@@ -30,7 +33,7 @@ export function Avatar({
             width: tamano,
             height: tamano,
             borderRadius: tamano / 2,
-            borderColor: paleta.acento,
+            borderColor: aro ?? paleta.acento,
             backgroundColor: paleta.superficieAlta,
           },
         ]}

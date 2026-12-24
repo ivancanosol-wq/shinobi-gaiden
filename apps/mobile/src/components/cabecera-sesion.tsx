@@ -1,19 +1,21 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { EstadoPartida } from '@/api/tipos';
-import { Avatar } from '@/components/avatar';
+import { AvatarConRango } from '@/components/adorno-rango';
 import { BarraBingo } from '@/components/barra-bingo';
 import { BarraRecurso } from '@/components/barra-recurso';
 import { useTema } from '@/components/tema';
+import { adornoDe } from '@/rangos';
 import { espacio, fuentes } from '@/theme';
 
 /** Cabecera de la sesión (app.md 4): avatar en medallón, nombre y barras de Vida y Chakra. */
 export function CabeceraSesion({ estado }: { estado: EstadoPartida | undefined }) {
-  const { paleta } = useTema();
+  const { paleta, rango } = useTema();
   const b = estado?.barras;
   return (
     <View style={[styles.cabecera, { backgroundColor: paleta.superficie, borderBottomColor: paleta.borde }]}>
-      <Avatar url={estado?.avatarUrl} tamano={64} />
+      {/* Con el marco del rango, el medallón encoge un poco para no quitar sitio al chat. */}
+      <AvatarConRango url={estado?.avatarUrl} tamano={adornoDe(rango) ? 52 : 64} />
       <View style={styles.barras}>
         {estado?.nombrePJ ? (
           <Text style={[styles.nombre, { color: paleta.texto }]} numberOfLines={1}>
