@@ -25,13 +25,16 @@ import { repartirBabosas } from "./babosas.js";
 import { cubrirDeVeneno } from "./venenos.js";
 import { cargarBolas } from "./aceite.js";
 import { romperDeLejos } from "./concentrado.js";
-import { crearClones } from "./clones.js";
+import { borrarImagenes, crearClones } from "./clones.js";
 import { apuntarLimpieza, crearBaba } from "./babas.js";
 import { ponerCascabeles } from "./cascabeles.js";
 import { soltarMurcielagos } from "./murcielagos.js";
 import { invocarOsoFantasma } from "./oso-fantasma.js";
 import { prepararLlamaradas, sacudirBarreras } from "./aldea.js";
 import { lanzarSueltasNPC } from "./sueltas-npc.js";
+import { apuntarMostrada, crearCopias } from "./copias.js";
+import { lanzarSanpo } from "./sanpo.js";
+import { levantarPolvo } from "./polvo.js";
 import { usarForja, turnosSinPagar, zarpazos } from "./pactos.js";
 import { cargarVeneno, prepararSerpientes } from "./sapos-serpientes.js";
 import type { ModoArma } from "../armas.js";
@@ -313,6 +316,7 @@ export function registrarTecnica(
     ...ponerManta(p, t),
     ...hinoiri(opciones.combate, p),
     ...(t.id === CENIZA && (p.pos || t.variante) ? crearCeniza(opciones.combate, p, t) : nubeDeTecnica(opciones.combate, p, t, !!opciones.porTurno)),
+    ...levantarPolvo(opciones.combate, p, t),
     ...descubrirHilo(opciones.combate, p, t),
     ...crearClones(opciones.combate, p, t),
     ...alLanzarPresencia(opciones.combate, p, t),
@@ -333,6 +337,8 @@ export function registrarTecnica(
     ...ponerCascabeles(opciones.combate, p, t),
     ...invocarOsoFantasma(opciones.combate, p, t),
     ...crearSeres(opciones.combate, p, t, !!opciones.porTurno, opciones.aliados),
+    ...crearCopias(opciones.combate, p, t, opciones.aliados),
+    ...lanzarSanpo(opciones.combate, p, t, opciones.aliados),
     ...cederEnergia(p, t),
     ...resucitarConTensei(p, t, opciones.aliados),
     ...mojarTerreno(opciones.combate, t),
@@ -352,6 +358,7 @@ export function registrarTecnica(
     ...ajustarRyoiki(opciones.combate),
   ];
   p.ultima = t;
+  if (opciones.combate) apuntarMostrada(p, t);
   // La palma del Chō Harite es un golpe: ni se mantiene ni pasa de una vez por turno (gigante.ts).
   if (esPalma(p, t)) {
     p.cooldowns[t.id] = 1;
@@ -571,6 +578,7 @@ export function desactivarMantenida(p: Participante, id: string): boolean {
   p.mantenidas = p.mantenidas.filter((x) => x.id !== id);
   p.cooldowns[id] = 2;
   quitarVolando(p, id);
+  borrarImagenes(p, id);
   dejarDeSerGigante(p, id);
   if (id === ESFERA) delete p.esfera;
   if (id === ID_BLOQUEO) p.bloqueo = null;

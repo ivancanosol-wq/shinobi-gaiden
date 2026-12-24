@@ -20,6 +20,9 @@
  *   [MCCKx2] de daño de jutsus; de aves: los únicos que regeneran su propio Chakra;
  * - de barro (Kage Bunshin): se rehace una vez, y lo que hace el barro a quien lo deshace; al desaparecer
  *   deja 1 m de niebla densa un turno; de veneno: explota en 3 m;
+ * - Zanzo Bunshin (JINS203E) y Gōsuto Daibu (OTEN201E; Ivan, 24-12-2026): dos imágenes mientras se mantienen,
+ *   con su propia regla. En Zanzo elige el usuario si el golpe le da a él o a una imagen, que no desaparece, y
+ *   nada los distingue; las réplicas de niebla solo las distinguen los dōjutsus y lo sensorial, sin tirada.
  * - Iryo Kage Bushin: reparten la Vida y el Chakra entre todos, y al tocar corroen y se deshacen.
  */
 import { efectosAlCuerpo, estaInconsciente, recibir, type ResultadoAtaque } from "./ataque.js";
@@ -31,11 +34,12 @@ import { distinguir, mezclarse, olvidarClones } from "./despiste.js";
 import { ID_INVOCACION, quitarInvocacion } from "./invocaciones.js";
 import { MOVIMIENTOS } from "./plan.js";
 import { distanciaEntre, esCuerpoACuerpo } from "./posiciones.js";
-import { atributosEnCombate, buscarParticipante, delBandoPJ, modDe, normal, nuevoParticipante, valorDe } from "./preparar.js";
+import { atributosEnCombate, buscarParticipante, delBandoPJ, modDe, normal, nuevoParticipante, reduccionDeteccion, valorDe } from "./preparar.js";
 import { modoArmaDe } from "./resistencias.js";
 import { CLON_DE_ARENA } from "./satetsu.js";
 import { sitioJunto } from "./seres.js";
-import { ponerNube } from "./tecnicas.js";
+import { desactivarMantenida, ponerNube } from "./tecnicas.js";
+import { BUNRETSU, relevarCuerpo } from "./copias.js";
 import type { DatosInvocacion } from "../invocaciones.js";
 
 export const CLONES_ILUSORIOS = ["GENBUN"];
@@ -44,6 +48,24 @@ export const CLON_CORROSIVO = "INBA102E";
 const CLON_DE_AVES = "INAV102E";
 /** En las ventanas del turno, el toque de un clon corrosivo. */
 export const TOQUE_DE_CLON = "TOQUE:CLON";
+
+export const ZANZO = "JINS203E";
+const GOSUTO = "OTEN201E";
+/** «Máximo de 2 bunshin»; Gōsuto Daibu no dice cuántas, y van las mismas (decisión de Claude). */
+const IMAGENES = 2;
+/** Zanzo: «no pueden alejarse más de 10 metros entre sí» y los golpes salen de cualquiera. */
+export const alcanceDeZanzo = (p: Participante): number => (p.clones?.id === ZANZO ? 10 : 0);
+/** Los que no se distinguen con una tirada. */
+export const sinTirada = (p: Participante): boolean => p.clones?.id === ZANZO || p.clones?.id === GOSUTO;
+export const DOJUTSUS = /^(UCHI|HYUG|HEIZ)10[12]B$|^(CHIN|MIRO)101B$/;
+export const distingueReplicas = (a: Participante, o: Participante, detecta: number): boolean => o.clones?.id === GOSUTO && (detecta > 0 || a.mantenidas.some((m) => DOJUTSUS.test(m.id)));
+/** Zanzo: «no puede ejecutar técnicas que requieran sellos». Taijutsu, armas, defensa básica y las de su clan, sí (decisión de Claude). */
+export const motivoZanzo = (p: Participante, t: { id: string; naturaleza: string }): string | null =>
+  p.clones?.id === ZANZO && !/^(JINS|TAIJ|BUKI|DEFE)/.test(t.id) && !/taijutsu|bukijutsu/.test(normal(t.naturaleza)) ? `Mientras mantiene Zanzo Bunshin, ${p.nombre} no puede hacer sellos: solo Taijutsu, Bukijutsu, defensa y técnicas Jinsoku.` : null;
+/** Al dejar de mantenerlas. */
+export function borrarImagenes(p: Participante, id: string): void {
+  if (p.clones?.id === id) delete p.clones;
+}
 
 interface Solido {
   /** Cuántos salen al lanzarla. */
@@ -85,6 +107,15 @@ export const sacaClones = (t: Pick<TecnicaLanzada, "id" | "variante">): boolean 
 export function crearClones(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
   const s = SOLIDOS[t.id];
   if (s) return c && sacaClones(t) ? sacarClones(c, p, t, s) : [];
+  if (t.id === ZANZO || t.id === GOSUTO) {
+    if (c) olvidarClones(c, p, "ilusiones");
+    p.clones = { tecnica: t.nombre, cantidad: IMAGENES, id: t.id };
+    return [
+      t.id === ZANZO
+        ? `${p.nombre} se reparte en 3 imágenes: cuando atacan a una, él decide si es la de verdad. El motor cuenta que no, salvo que se defienda; las áreas sí le dan. Sus golpes salen de cualquiera, hasta 10 m`
+        : `${p.nombre} tiene ${IMAGENES} réplicas de niebla: solo las distinguen los dōjutsus y las técnicas sensoriales. No hacen daño`,
+    ];
+  }
   if (!CLONES_ILUSORIOS.includes(t.id.replace(/:.*$/, ""))) return [];
   const texto = t.efectos.map((e) => (e.valor !== null ? `${e.valor} ${e.tipo}` : e.tipo)).join(" - ");
   const cantidad = Number(/(\d+)\s+clones\b/i.exec(texto)?.[1] ?? 0);
@@ -108,7 +139,16 @@ export function atacarClon(
   const o = buscarParticipante(c, nombreDueño);
   if (!a || !o) return { motivo: `No encuentro a ${a ? nombreDueño : nombreAtacante} en el combate.` };
   if (!o.clones?.cantidad) return { motivo: `${o.nombre} no tiene clones.` };
-  if (a.mantenidas.some((m) => SHARINGAN.includes(m.id))) {
+  if (o.clones.id === ZANZO) {
+    return conPendiente(c, a, o, opciones, () => ({
+      resumen: `${a.nombre} golpea${a.ultima ? ` con ${a.ultima.nombre}` : ""} una imagen residual de ${o.nombre}: la atraviesa y sigue ahí.`,
+      daño: 0,
+      receptor: null,
+      efectos: [],
+    }) as ResultadoAtaque);
+  }
+  if (o.clones.id === GOSUTO ? distingueReplicas(a, o, reduccionDeteccion(a, c.turno, o)) : a.mantenidas.some((m) => SHARINGAN.includes(m.id))) {
+    if (o.clones.id === GOSUTO) return { motivo: `${a.nombre} distingue las réplicas de niebla: resuelve el ataque contra ${o.nombre}.` };
     return { motivo: `${a.nombre} tiene el Sharingan activo y distingue los clones del original: resuelve el ataque contra ${o.nombre}.` };
   }
   return conPendiente(c, a, o, opciones, () => {
@@ -116,7 +156,11 @@ export function atacarClon(
     o.clones!.cantidad -= 1;
     const quedan = o.clones!.cantidad;
     const confusion = o.clones!.confusion ?? 0;
-    if (quedan <= 0) delete o.clones;
+    if (quedan <= 0) {
+      const id = o.clones!.id;
+      delete o.clones;
+      if (id) desactivarMantenida(o, id);
+    }
     const efectos = confusion ? efectosAlCuerpo([{ valor: confusion, tipo: "de Confusión" }], "clon") : [];
     const r = efectos.length ? recibir(a, 0, efectos) : { efectos: [] };
     return {
@@ -137,7 +181,7 @@ const MENOS_CUERPO = 3;
 /** Los clones sólidos que tiene en pie, de una técnica o de todas. */
 export const clonesDe = (c: Combate, p: Participante, id?: string): Participante[] => c.participantes.filter((x) => x.invocador === p.nombre && x.invocacion?.clon && (!id || x.invocacion.clon.id === id));
 /** Los que aún tienen su acción. */
-export const clonesLibres = (c: Combate, p: Participante): Participante[] => (estaInconsciente(p) ? [] : clonesDe(c, p).filter((x) => !x.concentrado && accionesLibres(x) > 0));
+export const clonesLibres = (c: Combate, p: Participante): Participante[] => (estaInconsciente(p) ? [] : clonesDe(c, p).filter((x) => !x.concentrado && !x.invocacion!.clon!.medita && accionesLibres(x) > 0));
 
 /** «clon de X» también vale para un clon sólido: el primero. */
 export function conClonSolido(c: Combate, nombre: string): string {
@@ -172,7 +216,7 @@ function alDeshacerse(p: Participante, t: TecnicaLanzada): NonNullable<DatosInvo
   return undefined;
 }
 
-function sacarClones(c: Combate, p: Participante, t: TecnicaLanzada, s: Solido): string[] {
+export function sacarClones(c: Combate, p: Participante, t: TecnicaLanzada, s: Solido): string[] {
   const maximo = s.maximo?.(t) ?? Infinity;
   const cuantos = Math.min(s.cuantos(t), maximo);
   // Si no caben, se van los más antiguos.
@@ -236,6 +280,7 @@ function sacarClones(c: Combate, p: Participante, t: TecnicaLanzada, s: Solido):
 export function motivoTecnicaDeClon(x: Participante, id: string): string | null {
   const k = x.invocacion?.clon;
   if (!k) return null;
+  if (k.medita) return `${x.nombre} solo reúne chakra natural (Bunshin Meisō).`;
   const solo = SOLIDOS[k.id]?.solo;
   if (solo && !solo.de.test(id)) return `${x.nombre} es un clon de ${x.invocacion!.familia}: solo usa técnicas ${solo.cuales}.`;
   return SIN_CLONES.test(id) || SOLIDOS[id] ? "Un clon no puede usar esa técnica." : null;
@@ -274,7 +319,7 @@ export function gastarClon(atq: Participante, obj: Participante, t: TecnicaLanza
 }
 
 /** ¿Se deshace? A 0 de Vida o de Chakra, inconsciente o aturdido. */
-const cae = (p: Participante): boolean => !!p.invocacion?.clon && (estaInconsciente(p) || !!p.aturdido || p.efectos.some((e) => e.nombre === ATURDIDO));
+const cae = (p: Participante): boolean => !!p.invocacion?.clon && (estaInconsciente(p) || p.invocacion.clon.id !== BUNRETSU) && (estaInconsciente(p) || !!p.aturdido || p.efectos.some((e) => e.nombre === ATURDIDO));
 
 /** Se deshace, con lo que deje su técnica. `por`: quién lo ha golpeado y con qué. */
 export function deshacerClon(c: Combate, x: Participante, por?: { a: Participante; t: TecnicaLanzada }): string | null {
@@ -304,13 +349,14 @@ export function deshacerClon(c: Combate, x: Participante, por?: { a: Participant
     delete x.concentrado;
     return [`${x.nombre} se deshace en barro y se rehace, por única vez (${x.vida} PV).`, ...notas].join(" ");
   }
-  quitarInvocacion(c, x);
+  const entrega = quitarInvocacion(c, x);
+  if (entrega) notas.push(entrega);
   if (DEJA_NUBE.includes(k.id) && x.pos) notas.push(`Deja una nube de niebla densa donde estaba (${RADIO_NUBE} m), hasta el final del turno siguiente.`);
-  return [`${x.nombre} se deshace.`, ...notas].join(" ");
+  return [k.id === BUNRETSU ? `${x.nombre} cae.` : `${x.nombre} se deshace.`, ...notas].join(" ");
 }
 
 /** «Crea una nube solo en su posición de niebla densa, 1 turno» (Ivan, 24-12-2026): el Kage Bunshin. */
-const DEJA_NUBE = ["KONDOT"];
+const DEJA_NUBE = ["KONDOT", "SENJ201E"];
 const RADIO_NUBE = 1;
 /** Al desaparecer un clon, la nube que deja: hasta el final del turno siguiente. */
 export function nubeDeClon(c: Combate, x: Participante): void {
@@ -321,4 +367,4 @@ export function nubeDeClon(c: Combate, x: Participante): void {
 }
 
 /** Los que ya no se sostienen. */
-export const clonesCaidos = (c: Combate): string[] => c.participantes.filter(cae).flatMap((x) => deshacerClon(c, x) ?? []);
+export const clonesCaidos = (c: Combate): string[] => [...relevarCuerpo(c), ...c.participantes.filter(cae).flatMap((x) => deshacerClon(c, x) ?? [])];

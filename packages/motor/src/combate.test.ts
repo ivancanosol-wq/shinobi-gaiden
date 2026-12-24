@@ -552,10 +552,14 @@ describe("Senjutsu (normas 10.1)", () => {
     const yo = c.participantes[0]!;
     expect(accionSenjutsu(yo, { tipo: "meditar" })).toHaveProperty("motivo");
     yo.senjutsu = { puntos: 0, modo: null, reserva: 0 };
-    expect(accionSenjutsu(yo, { tipo: "meditar", clones: 1 })).toHaveProperty("motivo"); // sin Bunshin Meisō
+    expect(accionSenjutsu(yo, { tipo: "meditar", clones: 1 }, c)).toHaveProperty("motivo"); // sin Bunshin Meisō
     yo.especialidades = ["SENJ201E"];
-    accionSenjutsu(yo, { tipo: "meditar", ciudad: true, clones: 3 }); // 2 + 3
-    expect(yo.senjutsu.puntos).toBe(5);
+    // Los clones salen a meditar y no dan nada hasta que se deshacen (Ivan, 24-12-2026).
+    accionSenjutsu(yo, { tipo: "meditar", ciudad: true, clones: 3 }, c);
+    expect(yo.senjutsu.puntos).toBe(2);
+    expect(c.participantes.filter((x) => x.invocacion?.clon?.medita)).toHaveLength(3);
+    expect(accionSenjutsu(yo, { tipo: "meditar", clones: 1 }, c)).toHaveProperty("motivo");
+    yo.senjutsu.puntos = 5;
     expect(accionSenjutsu(yo, { tipo: "entrar", modo: "perfecto" })).toHaveProperty("motivo");
     accionSenjutsu(yo, { tipo: "entrar", modo: "imperfecto" });
     expect(yo.cuerpoActual.velocidad).toBe(15);

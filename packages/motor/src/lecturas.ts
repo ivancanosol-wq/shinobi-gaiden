@@ -27,6 +27,8 @@ const LECTURAS: Record<string, [RegExp, string] | [RegExp, string][]> = {
     [/^metros de empuje$/, "de Empuje"],
     [/^de dano extra por choque$/, "de Daño al estrellarse"],
   ],
+  // Kara Hasamu: el choque es contra un obstáculo o una persona, no contra otro jutsu.
+  TOKA002R: [/^de dano al chocar$/, "de Daño al estrellarse"],
   INMU002R: [/^de chakra( drenado)? por turno$/, "de Chakra que quita el virus"], // Gaidoku Kanshou (virus.ts)
   INTO002R: [/^de dano$/, "de Daño a golpes blancos y taijutsus"], // Tsume
   INSA003R: [/^(de dano|al dano de la tecnica)$/, "de Daño a golpes blancos y taijutsus"], // Yūdokuna Tatchi
@@ -79,6 +81,8 @@ export const EFECTO_CON_FORMAS: Record<string, string> = {
   SPSE303E: "[MDESx3] de Inmovilización 2 turnos - [MCCKx10] de Radio - [CCKx1] de Resistencia del Orbe - 10 de Reducción de Visión (3 turnos) - 2 de Turnos de sordera",
   INGT202E: "[MDESx1] de Reducción de Sigilo (5 turnos) - 4 de Turnos de sordera",
   INTO103E: "3 de Turnos de espuma",
+  // Kara Hasamu: «puede sostener la presa […] o lanzarla una decena de metros» (Ivan, 24-12-2026).
+  TOKA002R: "[CCK/2] de Daño - 10 de Empuje - [MCCKx1] de Daño al Chocar (Lanzar) - [CCK/2] de Daño - 0 de Inmovilización (Presa)",
   JIKI002R: "[CCKx1] de Resistencia (Armadura) - [CCKx1] de Resistencia (Escudo) - [CCKx1] de Resistencia (Cúpula) - 0 de Reparación (Reparar)",
   JIKI003R: "[CCK/2] de Daño (Arma de arena) - [CCK/2] de Daño - [MCCKx1] de Proyectiles (Proyectiles de arena) - [MCCKx5] de Rango",
   JIKI301E: "[MCCKx2] de Resistencia de la Prisión - 0 de Inmovilización (Sabaku Kyū) - [MCCKx1] de Lesión (Sabaku Sōsō)",

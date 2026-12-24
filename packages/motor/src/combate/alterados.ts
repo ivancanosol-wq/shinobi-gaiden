@@ -10,7 +10,7 @@
  *   y con [MINT] igual o superior al de la víctima; Ake No Kiwa (CHIN302E), 2 turnos.
  * - Petrificado en espuma: Kame Suihou (INTO103E), 3 turnos; deshace lo que mantenía y no se puede romper.
  *
- * Se anulan: el fuego descongela; el hielo y el agua apagan a quien arde; perder Vida despierta; quien cae
+ * Se anulan: el fuego, la lava y el Shakuton descongelan; el hielo y el agua apagan a quien arde; perder Vida despierta; quien cae
  * inconsciente deja de tener miedo, decaimiento y confusión; quien vuela y queda congelado, dormido o de
  * piedra, cae. Los que dejan quieto no se suman: cada uno lleva su cuenta y solo se enseña el que manda.
  *
@@ -22,13 +22,15 @@ import { RESTA_CONFUSION, aplicarEfecto, estaInconsciente, quitarEfecto } from "
 import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { DECAIMIENTO, PANICO, PETRIFICADO } from "./cuerpo-ajeno.js";
 import { dejarCaer, resolverCaidas } from "./huecos.js";
-import { atributosEnCombate, valorDe } from "./preparar.js";
+import { atributosEnCombate, normal, valorDe } from "./preparar.js";
 import { limpiarSinCausa } from "./sangre.js";
 import { esDeHielo } from "./suelo-hielo.js";
 import { desactivarMantenida } from "./tecnicas.js";
 import { UNOS_SEGUNDOS } from "./aldea.js";
 import { enFuego, esDeAgua, esDeFuego } from "./vapor.js";
-import { VOLANDO } from "./vuelo.js";
+import { VOLANDO, bajoTierra, enVuelo } from "./vuelo.js";
+import { enLava } from "./lava.js";
+import { elementoLanzada } from "./resistencias.js";
 
 export const CONGELADO = "Congelación";
 export const DORMIDO = "Sueño";
@@ -75,7 +77,7 @@ export function motivoAlterado(p: Participante): string | null {
   if (!e) return null;
   const queda = e.turnos === null ? "" : ` Le quedan ${turnosDe(e.turnos)}, contando este.`;
   if (e.nombre === ESPUMA) return `${p.nombre} está petrificado dentro de la espuma: no puede moverse, actuar ni mantener técnicas, y no se puede romper.${queda}`;
-  if (e.nombre === CONGELADO) return `${p.nombre} está congelado: no puede moverse ni actuar. Un golpe de fuego lo descongela.${queda}`;
+  if (e.nombre === CONGELADO) return `${p.nombre} está congelado: no puede moverse ni actuar. Un golpe de fuego, lava o Shakuton lo descongela.${queda}`;
   return `${p.nombre} está dormido: no puede moverse ni actuar. Cualquier daño lo despierta.${queda}`;
 }
 
@@ -155,12 +157,18 @@ export function desvelar(p: Participante, turnos: number): void {
 const deHielo = (e: EfectoActivo) => e.nombre === CONGELADO || (e.nombre === UNOS_SEGUNDOS && !!e.hielo);
 export const heladoUnosSegundos = (p: Participante): boolean => !!p.segundosPerdidos && !!p.segundosDeHielo;
 
-function descongelar(p: Participante): string | null {
+/** También la lava (Yōton) y el Shakuton descongelan, sin ser fuego para lo demás (Ivan, 24-12-2026). */
+const calorDe = (t: TecnicaLanzada): string | null => {
+  const e = elementoLanzada(t);
+  return esDeFuego(t) ? "El fuego" : /genjutsu/.test(normal(t.naturaleza)) ? null : /\byoton/.test(e) ? "La lava" : e.includes("shakuton") ? "El calor del Shakuton" : null;
+};
+
+export function descongelar(p: Participante, calor = "El fuego"): string | null {
   if (!p.efectos.some(deHielo) && !heladoUnosSegundos(p)) return null;
   p.efectos = p.efectos.filter((e) => !deHielo(e));
   if (heladoUnosSegundos(p)) delete p.segundosPerdidos;
   delete p.segundosDeHielo;
-  return `El fuego descongela a ${p.nombre}.`;
+  return `${calor} descongela a ${p.nombre}.`;
 }
 function apagar(p: Participante): string | null {
   if (!p.efectos.some((e) => e.arde)) return null;
@@ -175,7 +183,8 @@ export function alTocarle(p: Participante, efectos: EfectoActivo[], t: TecnicaLa
     if (fuego && e.nombre === "Daño por Turno" && !e.veneno) e.arde = true;
     if (hielo && e.nombre === UNOS_SEGUNDOS) e.hielo = true;
   }
-  return fuego ? descongelar(p) : hielo || esDeAgua(t) ? apagar(p) : null;
+  const calor = calorDe(t);
+  return calor ? descongelar(p, calor) : hielo || esDeAgua(t) ? apagar(p) : null;
 }
 
 /** Quien cae inconsciente no tiene miedo ni confusión; su Sigilo vuelve. */
@@ -222,7 +231,7 @@ export function trasAlterar(c: Combate, p: Participante): string[] {
 export function elementosDondeEsta(c: Combate): string[] {
   return c.participantes.flatMap((p) => {
     if (p.escapado) return [];
-    const a = p.sumergido ? apagar(p) : p.pos && c.mapa && enFuego(c, p.pos) ? descongelar(p) : null;
+    const a = p.sumergido ? apagar(p) : !p.pos || !c.mapa || bajoTierra(p) ? null : enFuego(c, p.pos) ? descongelar(p) : enLava(c, p.pos) && !enVuelo(p) ? descongelar(p, "La lava") : null;
     return a ? [a] : [];
   });
 }

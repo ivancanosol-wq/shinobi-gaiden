@@ -3,7 +3,7 @@
  * [X] de siempre (normas 13.8 y 14: +10 por turno atrapado y X para quien lo retiene), con la
  * comparativa que dice cada técnica:
  * - Ichidan Damu (NAGA002R): Fuerza contra Fuerza +10; desde nivel 3 asfixia, −10 a Fuerza.
- * - Nagai Ude (TENB002R): Fuerza contra Fuerza.
+ * - Nagai Ude (TENB002R) y Kara Hasamu sosteniendo la presa (TOKA002R): Fuerza contra Fuerza.
  * - Supotto Denki (DOKA201E): Fuerza contra Control de Chakra +10 (+20 con Moku); con Kongou no se
  *   puede liberar, pero la estructura se rompe.
  * - Kubire (KUJA201E): Fuerza contra Control de Chakra; también se rompe desde fuera. El daño por
@@ -29,6 +29,7 @@ import { dañoDe } from "./medidores.js";
 import { desactivarMantenida } from "./tecnicas.js";
 import { noLlega, posicionEntre } from "./posiciones.js";
 import { atributosEnCombate, buscarParticipante, valorDe } from "./preparar.js";
+import { MOGURA } from "./vuelo.js";
 
 interface Agarre {
   /** Atributo de quien agarra; sin él, no hay comparativa: solo se rompe. */
@@ -38,10 +39,10 @@ interface Agarre {
   /** «Con fuerza bruta»: su Fuerza contra esa Resistencia. */
   bruta?: true;
 }
-const MOGURA = "DOTO003R";
 export const AGARRES: Record<string, Agarre> = {
   NAGA002R: { atacante: "FUE" },
   TENB002R: { atacante: "FUE" },
+  TOKA002R: { atacante: "FUE" }, // Kara Hasamu, si sostiene la presa
   DOKA201E: { atacante: "CCK" },
   DOKA301E: { atacante: "CCK" },
   KUJA201E: { atacante: "CCK", resistencia: "CCKx1" },

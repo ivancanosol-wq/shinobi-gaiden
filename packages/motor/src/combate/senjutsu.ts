@@ -7,9 +7,10 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { estaInconsciente } from "./ataque.js";
-import { type ModoSennin, type Participante } from "./base.js";
+import { type Combate, type ModoSennin, type Participante } from "./base.js";
+import { clonesDe, sacarClones } from "./clones.js";
 import { quemarPorChakra } from "./clanes-npc.js";
-import { atributosEnCombate } from "./preparar.js";
+import { atributosEnCombate, modDe } from "./preparar.js";
 import { reglasDe } from "./tecnicas.js";
 // ---------------------------------------------------------------------------
 // Senjutsu (normas 10.1)
@@ -61,9 +62,46 @@ export type AccionSenjutsu =
   | { tipo: "recargar" }
   | { tipo: "potenciar" };
 
+/** Bunshin Meisō: «hasta 3 Kage Bunshin que solo reúnen chakra natural meditando». */
+export const MEISO = "SENJ201E";
+const CLONES_MEISO = 3;
+
+/**
+ * Salen meditando y siguen así, quietos, hasta que algo los deshace (o los deshace su dueño, con invocacion
+ * «desinvocar»): entonces le dan lo reunido (Ivan, 24-12-2026). Cada uno, 1 punto por turno (2 en la Ciudad
+ * de Invocación) y [MCCKx1] como mucho.
+ */
+function sacarMeiso(c: Combate, p: Participante, cuantos: number, ciudad: boolean): string {
+  const m = modDe(atributosEnCombate(p), "CCK");
+  const antes = clonesDe(c, p);
+  sacarClones(c, p, { id: MEISO, nombre: "Bunshin Meisō", naturaleza: "Ninjutsu", nivel: 3, efectos: [] }, { cuantos: () => cuantos });
+  const nuevos = clonesDe(c, p).filter((x) => !antes.includes(x));
+  for (const x of nuevos) x.invocacion!.clon!.medita = { puntos: 0, tope: m, porTurno: ciudad ? 2 : 1 };
+  return `Salen a meditar ${nuevos.map((x) => x.nombre).join(", ")}: cada uno reúne ${ciudad ? 2 : 1} de chakra natural por turno, ${m} como mucho, y se lo da a ${p.nombre} al deshacerse (invocacion «desinvocar», o si lo destruyen).`;
+}
+
+/** Al cerrar el turno. */
+export function meditarAlFinal(c: Combate): void {
+  for (const x of c.participantes) {
+    const m = x.invocacion?.clon?.medita;
+    if (m && !estaInconsciente(x)) m.puntos = Math.min(m.tope, m.puntos + m.porTurno);
+  }
+}
+
+/** Al deshacerse uno, sus puntos pasan a su dueño, que se vuelve estatua si se pasa. */
+export function entregarNatural(x: Participante, p: Participante | undefined): string | null {
+  const n = x.invocacion?.clon?.medita?.puntos ?? 0;
+  const s = p?.senjutsu;
+  if (!p || !s || !n || s.estatua) return null;
+  s.puntos += n;
+  if (s.puntos <= maxNatural(p)) return `${p.nombre} recibe ${n} de chakra natural de ${x.nombre} (${s.puntos}/${maxNatural(p)}).`;
+  s.estatua = true;
+  return `${p.nombre} recibe ${n} de chakra natural de ${x.nombre} y pasa de ${maxNatural(p)}: se convierte en estatua de su pacto (normas 10.1).`;
+}
+
 /**
  * Normas 10.1. meditar: +1 punto por turno (el doble en la Ciudad de
- * Invocación) más los de los Kage Bunshin que se deshacen (hasta 3); con más
+ * Invocación); con Bunshin Meisō, `clones` saca Kage Bunshin a meditar con él; con más
  * de 10, estatua. convertir: una vez por turno, 50 de Chakra → 1 punto.
  * entrar: con 3 (Inicial), 5 (Imperfecto) o 10 (Perfecto) puntos; Imperfecto y
  * Perfecto dan +5 y +10 a las estadísticas de cuerpo. salir: no con más de 7
@@ -71,27 +109,31 @@ export type AccionSenjutsu =
  * reserva del modo (100, 200 o 300). potenciar: 1 punto → +[MCCKx2] de Daño a
  * la última técnica que ha lanzado.
  */
-export function accionSenjutsu(p: Participante, a: AccionSenjutsu): { resumen: string } | { motivo: string } {
+export function accionSenjutsu(p: Participante, a: AccionSenjutsu, c?: Combate): { resumen: string } | { motivo: string } {
   const s = p.senjutsu;
   if (!s) return { motivo: `${p.nombre} no tiene Senjutsu (normas 10.1).` };
   if (s.estatua) return { motivo: `${p.nombre} es una estatua de su pacto.` };
   switch (a.tipo) {
     case "meditar": {
       if (estaInconsciente(p)) return { motivo: `${p.nombre} está inconsciente.` };
+      const clones = Math.max(0, Math.floor(a.clones ?? 0));
+      if (clones) {
+        // Kage Bunshin que meditan: solo con Bunshin Meisō (SENJ201E).
+        if (!reglasDe(p).some((r) => r.regla.senjutsu?.clones)) return { motivo: `${p.nombre} no tiene Bunshin Meisō (SENJ201E): sus clones no reúnen chakra natural.` };
+        if (p.invocador) return { motivo: "Un clon no puede usar esa técnica." };
+        const fuera = c ? clonesDe(c, p, MEISO).length : 0;
+        if (!c || fuera + clones > CLONES_MEISO) return { motivo: `Bunshin Meisō admite ${CLONES_MEISO} clones meditando y ${p.nombre} ya tiene ${fuera}.` };
+      }
       // Medita inmóvil (SENJ101B): no si ya se ha movido este turno, y luego no se mueve más.
       if ((p.segundosMovidos ?? 0) > 0) return { motivo: `${p.nombre} se ha movido este turno: para reunir chakra natural hay que meditar inmóvil (SENJ101B).` };
       p.quieto = "medita inmóvil para reunir chakra natural (SENJ101B)";
-      // Kage Bunshin que meditan: solo con Bunshin Meisō (SENJ201E).
-      const conClones = reglasDe(p).some((r) => r.regla.senjutsu?.clones);
-      if ((a.clones ?? 0) > 0 && !conClones) return { motivo: `${p.nombre} no tiene Bunshin Meisō (SENJ201E): sus clones no reúnen chakra natural.` };
-      const clones = Math.max(0, Math.min(3, Math.floor(a.clones ?? 0)));
-      const suma = (a.ciudad ? 2 : 1) + clones;
+      const suma = a.ciudad ? 2 : 1;
       s.puntos += suma;
       if (s.puntos > maxNatural(p)) {
         s.estatua = true;
         return { resumen: `${p.nombre} reúne demasiado chakra natural (${s.puntos}): pierde el control y se convierte en estatua de su pacto (normas 10.1).` };
       }
-      return { resumen: `${p.nombre} medita, inmóvil y con los ojos cerrados: +${suma} de chakra natural (${s.puntos}/${maxNatural(p)}).` };
+      return { resumen: `${p.nombre} medita, inmóvil y con los ojos cerrados: +${suma} de chakra natural (${s.puntos}/${maxNatural(p)}).${clones && c ? ` ${sacarMeiso(c, p, clones, !!a.ciudad)}` : ""}` };
     }
     case "convertir": {
       const maxConv = Math.max(1, ...reglasDe(p).map((r) => r.regla.senjutsu?.conversiones ?? 1));

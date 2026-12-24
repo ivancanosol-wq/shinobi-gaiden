@@ -187,6 +187,8 @@ Todo lo que está en los documentos está acordado con el usuario. Lo nuevo que 
 
 Todos los documentos de técnicas están resumidos al mismo estilo.
 
+**Decisión del 24 de diciembre (técnicas que no encajaban, de Ivan):** diez arreglos en el motor y Sanpō Fūin con clones de cualquier técnica o aliados que hayan aprendido el pacto (normas 10.1, 11, 13.11 y 14). Queda leer enteras, con el mismo criterio, las técnicas de los clanes, Suiton, Yin, Yang, academia, invocaciones, Senjutsu y NPC.
+
 **Decisión del 24 de diciembre (normas del jugador, de Ivan):** la sección 14 se ha vuelto a escribir, efecto por efecto y con los iconos del mapa, y hay una sección nueva, «El mapa del combate», que lleva dentro la 13.11.
 
 **Decisión del 24 de diciembre (Parálisis, 14, de Ivan):** si la técnica no dice cuánto dura, 1 turno, como la del Raiton. La de una técnica mantenida dura mientras se mantenga; la del lodo (Tsuchi Nurumashi), mientras siga dentro; la de Namida No Umi, 3 turnos, como su Daño por Turno, y la de Kugiri, los turnos que dice su texto.

@@ -393,7 +393,13 @@ export interface Participante {
   /** Los clones de cada uno que ya ha descubierto (despiste.ts). */
   despiste?: Record<string, Delatados>;
   /** Clones ilusorios del Bunshin No Jutsu: solo cuántos quedan. Los sólidos son participantes (clones.ts). */
-  clones?: { tecnica: string; cantidad: number; confusion?: number };
+  clones?: { tecnica: string; cantidad: number; confusion?: number; /** Zanzo Bunshin y Gōsuto Daibu, que tienen su propia regla. */ id?: string };
+  /** Bunretsu: lo que tenía antes de dividirse (copias.ts). */
+  partido?: { vidaMax: number; chakraMax: number; menos: Cuerpo };
+  /** Técnicas que ha lanzado en este combate: las que conserva una copia de Mizukagami a nivel 5. */
+  mostrados?: string[];
+  /** Le han enseñado el pacto de los monos, sin ser su titular (sanpo.ts). */
+  conoceMonos?: true;
   /** Dragones menores de Suiryū No Haha (dragones.ts). */
   dragones?: Dragon[];
   /** Unidades de arena metálica de los Jiki (satetsu.ts): las que ha ganado con Sabakuha y en qué usa cada una. */

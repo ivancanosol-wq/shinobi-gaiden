@@ -61,12 +61,14 @@ import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { motivoHuracan } from "./clima.js";
 import { derribarAlPasar, terrenoDe, velocidadDeGigante } from "./gigante.js";
-import { enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
+import { bajoTierra, enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
 import { cubiertoPorOla } from "./ola.js";
 import { SUIRO, esferaEn } from "./agua.js";
 import { dejarSatetsu } from "./satetsu.js";
 import { medidaDelAgua, motivoSumergirse } from "./fuentes.js";
-import { columnaBajoVuelo, deAhoraDe, rompible, type Aspecto } from "./terreno.js";
+import { elementoLanzada } from "./resistencias.js";
+import { alcanceDeZanzo } from "./clones.js";
+import { abreElSuelo, columnaBajoVuelo, deAhoraDe, rompible, type Aspecto } from "./terreno.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
 import { enLava, quemarAlPasar } from "./lava.js";
@@ -639,8 +641,8 @@ export function mover(
   else if (p.deEscena || c.nubes?.some((n) => n.centro) || aOscuras(c, p.pos) || aOscuras(c, desde)) ajustarEscena(c, p);
   const derriba = [derribarAlPasar(c, p, ruta.puntos), ...resolverCaidas(c)].filter(Boolean).join(" ");
   // Trampas de rivales que pisa (trampas.ts); volando, pasa por encima.
-  const alCruzar = enVuelo(p) ? [] : cruzarHilos(c, p, ruta.puntos, rng);
-  const saltos = enVuelo(p) ? [] : [...alCruzar, ...pisarTrampas(c, p, desde, rng)];
+  const alCruzar = enVuelo(p) || bajoTierra(p) ? [] : cruzarHilos(c, p, ruta.puntos, rng);
+  const saltos = enVuelo(p) || bajoTierra(p) ? [] : [...alCruzar, ...pisarTrampas(c, p, desde, rng)];
   // Proyectiles y franjas que cruza por el camino (Ivan, 22-12-2026).
   const cruza = cruzar(c, p, alCruzar.some((s) => !s.vista) ? hastaElHilo(ruta.puntos, p.pos) : ruta.puntos);
   const quema = quemarAlPasar(c, p, ruta.puntos.length > 1 ? hastaElHilo(ruta.puntos, p.pos) : ruta.puntos);
@@ -743,6 +745,7 @@ export const puedeLiberarse = (p: Participante): boolean =>
 /** Si una técnica suya no le deja moverse, el motivo. */
 export function motivoQuieto(p: Participante): string | null {
   if (p.concentrado) return motivoConcentrado(p);
+  if (p.invocacion?.clon?.medita) return `${p.nombre} medita y no se mueve (Bunshin Meisō).`;
   if (p.quieto) return `${p.nombre} no puede moverse este turno: ${p.quieto}.`;
   const m = p.mantenidas.find((x) => {
     const r = QUIETO_MIENTRAS_MANTIENE[x.id];
@@ -944,8 +947,21 @@ const alcanceDeBubun = (p: Participante, t: TecnicaLanzada): number => {
 /** Golpes que no dicen «Taijutsu» (alcances.ts). */
 const esGolpe = (t: TecnicaLanzada) => rangoDe(t) > 0 && !!alcanceDe(t.id)?.cuerpo;
 
+/** El Raiden No Jutsu «solo daña a quien esté en contacto con la superficie». */
+const RAIDEN = "RAIT002R";
+/** Quien vuela o cae no toca el suelo; a quien está dentro de él solo le llega lo que lo mueve (Ivan, 24-12-2026). */
+function fueraDelSuelo(atq: Participante, obj: Participante, t: TecnicaLanzada): string | null {
+  if (atq === obj) return null;
+  const id = t.id.replace(/:.*$/, "");
+  if (id === RAIDEN && (enVuelo(obj) || obj.cayendo)) return `${t.nombre} corre por el suelo y no alcanza a ${obj.nombre}, que ${enVuelo(obj) ? "vuela" : "está en el aire"}.`;
+  if (!bajoTierra(obj) || bajoTierra(atq) || id === RAIDEN || elementoLanzada(t).includes("doton") || abreElSuelo(t)) return null;
+  return `${t.nombre} no alcanza a ${obj.nombre}, que está bajo tierra: ahí solo llega lo que mueve el suelo por dentro (Doton, Raiden, lo que lo abre).`;
+}
+
 /** Si no llega: la frase de por qué (más lejos que su Rango o su alcance, o un obstáculo en medio). */
 export function noLlega(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, pos: Posicion): string | null {
+  const deCamino = fueraDelSuelo(atq, obj, t);
+  if (deCamino) return deCamino;
   if (pos.distancia === undefined || !atq.pos || !obj.pos || t.suelta) return null;
   // Ha cruzado su línea o su zona: le llega, esté donde esté ahora.
   if ((c.pendientes ?? []).some((p) => p.tecnica === t && (p.cruzan?.includes(obj.nombre) || t.tiro?.cono?.some((l) => l.cruzan?.includes(obj.nombre))))) return null;
@@ -964,7 +980,7 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : tapa(cupula);
   if (esCuerpoACuerpo(t)) {
     // Dōka, Gomu: sus golpes se estiran 5 o 10 m (materiales.ts).
-    if (pos.distancia > Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t))) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).`;
+    if (pos.distancia > alcanceDeZanzo(atq) + Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t))) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).`;
     // Los muros de jutsu también paran los golpes (terreno.ts).
     const muro = enVuelo(atq) ? null : obstaculoEntre(c, atq.pos, obj.pos, (e) => !rompible(e) || pasa(e));
     return tapa(muro ?? cupula);
@@ -980,6 +996,7 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   const centro = cerca ?? t.centro ?? (primero && primero !== obj.nombre ? buscarParticipante(c, primero)?.pos : null);
   const hasta = nara ? nara.camino.metros : t.forma ? (t.forma.atras ? Math.abs(metrosDelante(atq.pos, obj.pos, centro)) : metrosDelante(atq.pos, obj.pos, centro)) : pos.distancia;
   const caida = !t.centroUsuario && radioDeArea(t) > 0 && !!centro && distanciaEntre(atq.pos, centro) <= r + 0.05;
+  if (r > 0 && hasta > r && hasta <= r + alcanceDeZanzo(atq) && esGolpe(t)) return tapa(o ?? cupula);
   if (r > 0 && hasta > r && !caida && esGolpe(t)) return `${t.nombre} es cuerpo a cuerpo (${r} m) y ${obj.nombre} está a ${hasta} m: primero hay que acercarse (mover).`;
   if (r > 0 && hasta > r && !caida) {
     const { rodea, por } = nara?.camino ?? { rodea: [], por: [] };

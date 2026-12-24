@@ -108,6 +108,11 @@ function comoPatron(parte: string): string[] {
   if (pulso) return [`${pulso[2]} de Daño`, pulso[3]!, pulso[1]!];
   // Tsuya Akari («Destello que ciega 2 segundos a 4 m») y Futtosui («cegera de 3 segundos»): ciegan un turno (alterados.ts).
   if (/^(Destello que ciega|cegera de) \d+ segundos\b/i.test(parte)) return ["10 de Reducción de Visión (2 turnos)", parte];
+  // Shinshoku (IWAFUU): «Daño [CCKx1]» a nivel 3 y «Nube de polvo mayor y [CCKx1,5] de Daño» a nivel 5 (la nube, polvo.ts).
+  const alReves = /^Daño (\[[^\]]+\])$/i.exec(parte);
+  if (alReves) return [`${alReves[1]} de Daño`];
+  const polvo = /^(Nube de polvo mayor) y (\[[^\]]+\] de Daño)$/i.exec(parte);
+  if (polvo) return [polvo[2]!, polvo[1]!];
   // Elegida la inmovilización en «Daño o Inmovilización de 2 segundos».
   const quieto = /^(.*?):\s*(Inmovilización de \d+ segundos)$/i.exec(parte);
   if (quieto) return [quieto[2]!, quieto[1]!];
@@ -163,7 +168,11 @@ export function efectosSuelta(efecto: string, atr: Atr, nivel: number): EfectoCa
       .filter(Boolean)
       .flatMap(comoPatron)
       .filter(Boolean)
-      .map((p) => (p.includes("[") ? efectosDe(p, atr, nivel) : [{ valor: null, tipo: p }])),
+      .map((p) => {
+        // Un número ya hecho: «10 de Reducción de Visión (2 turnos)».
+        const fijo = /^(\d+) (de Reducción de .+)$/i.exec(p);
+        return fijo ? [{ valor: Number(fijo[1]), tipo: fijo[2]! }] : p.includes("[") ? efectosDe(p, atr, nivel) : [{ valor: null, tipo: p }];
+      }),
   );
 }
 

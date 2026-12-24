@@ -226,7 +226,7 @@ export interface DatosInvocacion {
   /** Acciones suyas por turno; con ellas gasta también su propio Chakra (Shishi Dojo). */
   acciones?: number;
   /** Clon sólido (clones.ts): la técnica que lo creó y lo que diga su texto. */
-  clon?: { id: string; /** Veces que se rehace. */ rehace?: number; /** Golpes físicos que aguanta. */ golpes?: number; alDeshacerse?: { que: string; efectos: EfectoCalculado[]; /** Sin radio, solo a quien lo deshace de cerca. */ radio?: number; /** También a los de su bando, menos a su dueño. */ atodos?: true } };
+  clon?: { id: string; /** Veces que se rehace. */ rehace?: number; /** Golpes físicos que aguanta. */ golpes?: number; alDeshacerse?: { que: string; efectos: EfectoCalculado[]; /** Sin radio, solo a quien lo deshace de cerca. */ radio?: number; /** También a los de su bando, menos a su dueño. */ atodos?: true }; /** Bunshin Meisō: puntos de chakra natural reunidos. */ medita?: { puntos: number; tope: number; porTurno: number } };
 }
 
 export interface InvocacionCalculada {
