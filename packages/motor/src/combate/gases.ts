@@ -271,4 +271,3 @@ export function lanzarIdo(c: Combate | undefined, p: Participante, t: TecnicaLan
   const r = moverNiebla(c, p, t, rival.pos!);
   return ["resumen" in r ? r.resumen.replace(/\.$/, " (con centro, hacia donde diga)") : r.motivo];
 }
-export const esOfensivaDeGas = (t: Pick<TecnicaLanzada, "efectos">): boolean => t.efectos.some((e) => /^de (gas|telarana) por turno$|^de freno en la cienaga$/.test(normal(e.tipo).trim()));

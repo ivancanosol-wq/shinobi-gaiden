@@ -146,6 +146,7 @@ const COSTE_FORMA_NPC: Record<string, Record<string, string>> = {
   // Gōruden Ozaru mejora el Ozaru «mientras ambas estén activas»: se pagan las dos cada turno.
   INMO303E: { ozaru: "85 de Chakra y 60 por turno", "gōruden ozaru": "80 de Chakra y 120 por turno" },
   SPMO303E: { "kongō rōheki": "100 de Chakra", "enyō fūsatsu": "80 de Chakra y 15 por turno" },
+  INUZ003R: { "gatsūga": "50 de Chakra, 30 de Chakra por Turno" },
   SPBA303E: { barrera: "100 de Chakra", reparar: "40 de Chakra" },
   ARAS002R: { kouten: "45 de Chakra", "reizāmaku, barrera": "60 de Chakra", "reizāmaku, cubo": "60 de Chakra" },
   SPSA303E: { "dokubutsu kyūnyū": "35 de Chakra por turno", "doku kikan no gisei": "100 de Chakra" },

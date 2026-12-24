@@ -1,4 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { desestabilizar } from "./ninken.js";
 import { llevaPuesta, pararConArmadura } from "./armaduras.js";
 import { motivoBlanco } from "./despiste.js";
 import type { ModoArma } from "../armas.js";
@@ -50,6 +51,7 @@ import { esDePolvo, moverPolvo } from "./polvo.js";
 import { encenderCenizas, moverCeniza } from "./ceniza.js";
 import { atacarClon, conClonSolido, deshacerClon, gastarClon, golpeAlClon, objetivoClon } from "./clones.js";
 import { UNOS_SEGUNDOS, PELO, alAtravesar, esPelo, resistenciaDelPelo } from "./aldea.js";
+import { apuntarNexo, compartirNexos, unirCorazones } from "./nexo.js";
 import { AIKOU, apuntarDolor, compartirDolor, estatuaDe, golpeEnCuerpoAjeno, motivoContraPiedra, motivoContraSuVida, motivoEspiritu, motivoSoloControl, PETRIFICADO, soltarPiedra } from "./cuerpo-ajeno.js";
 import { inmuneAArrojadizas, quitarGenbusou, salirDelSello } from "./seres.js";
 import { encimaDe } from "./ruta.js";
@@ -61,6 +63,7 @@ import { golpeConFuego } from "./aceite-suelo.js";
 import { golpeConLava } from "./lava.js";
 import { MENOS_ESQUIVA, SALUD_ABSORBIDA, efectoDelTexto, menosEsquiva, golpeAereo, motivoDelTexto, robarChakra, turnosDeMasLatente } from "./efectos-texto.js";
 import { esDeHielo, hieloYAgua } from "./suelo-hielo.js";
+import { metrosDeSalto, saltar } from "./desplazar.js";
 import { ajustarRyoiki } from "./yuki.js";
 import { apagarConSuiton, apagarSobreAgua, enFuego, esDeAgua, esDeFuego, vaporAlChocar } from "./vapor.js";
 import { TURNOS_FUEGO_EN_ARENA, atraviesaLaArena, enArena, esChoetsu, reaparecer } from "./arena.js";
@@ -473,6 +476,7 @@ export function perderVida(p: Participante, cantidad: number): void {
   if (p.chakraEsVida) p.chakra = Math.min(p.chakra, p.vida);
   // Kai Denpa: lo que pierde lo siente su víctima (cuerpo-ajeno.ts).
   apuntarDolor(p, antes - p.vida);
+  apuntarNexo(p, antes - p.vida);
   if (p.vida < antes) despertar(p);
 }
 
@@ -622,6 +626,7 @@ export function recibir(p: Participante, daño: number, efectos: EfectoActivo[],
   const critico = dado !== undefined && esCritico(dado) ? Math.floor(daño / 2) : 0;
   daño += critico;
   perderVida(p, daño);
+  if (t) desestabilizar(p, daño);
   const otroGolpe = !!t?.golpeados?.includes(p.nombre);
   if (t?.golpes && efectos.length && !otroGolpe) t.golpeados = [...(t.golpeados ?? []), p.nombre];
   // El fuego descongela; el hielo y el agua apagan (alterados.ts).
@@ -762,7 +767,7 @@ export function resolverAtaque(
   const caidas = resolverCaidas(c).join(" ");
   const agua = p ? [describirAgua(c, p), apagarConSuiton(c, p), hieloYAgua(c, p)].filter(Boolean).join(" ") : "";
   const ryoiki = ajustarRyoiki(c).join(" ");
-  const ajeno = [...compartirDolor(c), ...soltarPiedra(c), ...soltarCarceles(c), ...soltarPrisiones(c), ...salirDelSello(c)].join(" ");
+  const ajeno = [...compartirNexos(c), ...compartirDolor(c), ...soltarPiedra(c), ...soltarCarceles(c), ...soltarPrisiones(c), ...salirDelSello(c)].join(" ");
   const extra = [fuego, caidas, movido, sigue, agua, ajeno, ryoiki].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
 }
@@ -1121,7 +1126,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   const recta = rectaSiApunta(t);
   const puertas = t.id === PUERTAS;
   const terreno = ponTerreno(c, p, t);
-  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !esDePolvo(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
+  if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !metrosDeSalto(t) && !esDePolvo(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario && !t.salvoCono && !t.ola) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
   const q = m ? null : buscarParticipante(c, centro.trim());
@@ -1129,6 +1134,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
   if (t.ola) return moverOla(c, p, t, punto);
   if (esChoetsu(t)) return reaparecer(c, p, punto);
+  if (metrosDeSalto(t)) return saltar(c, p, t, punto);
   if (puertas) return { resumen: moverPuertas(c, p, t, punto) };
   const deTerreno = terreno ? moverTerreno(c, p, t, punto) : null;
   if (deTerreno) return deTerreno;
@@ -1263,7 +1269,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   // Agarres de los clanes de NPC y lo que chupa el Nekomata.
   const presa = apresar(atq, obj, t, r);
   // Aikou Ishi, y los golpes que rompen Nitari Ishi o echan a Sunekosuri.
-  const ajeno = golpeEnCuerpoAjeno(atq, obj, t, r, perdida);
+  const ajeno = [golpeEnCuerpoAjeno(atq, obj, t, r, perdida), unirCorazones(atq, obj, t, r.receptor === obj.nombre)].filter(Boolean).join(" ");
   const tenrou = marcarConTenrou(obj, t, r);
   const marcado = marcarConArena(atq, obj, t, r);
   const roba = robarChakra(c, atq, obj, t, r);

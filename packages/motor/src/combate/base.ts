@@ -1,4 +1,5 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { Bola } from "./cielo.js";
 import type { Armadura } from "./armaduras.js";
 import type { Blanco, Delatados } from "./despiste.js";
 import type { Suelo } from "./suelos.js";
@@ -81,6 +82,8 @@ export interface Dragon {
 }
 
 export interface TecnicaLanzada {
+  /** Ya ha reaparecido con ella (desplazar.ts). */
+  saltado?: true;
   /** Manzen Shotto: lo que resta a la Esquiva contra esta flecha (efectos-texto.ts). */
   zigzag?: number;
   ola?: OlaLanzada;
@@ -523,6 +526,8 @@ export interface Participante {
   kujaku?: true;
   /** Kai Denpa: lo que ha perdido y aún no han sentido sus víctimas (cuerpo-ajeno.ts). */
   dolor?: number;
+  /** Būdo Ūsureddo: lo que ha perdido y aún no ha pasado al otro (nexo.ts). */
+  dolorDeNexo?: number;
   /** Youkai (seres.ts): el Chakra que tiene sellado para cuando caiga. */
   sello?: { valor: number; tecnica: string };
   /** El ente del sello: el Chakra es su Vida y solo tiene técnicas de este árbol. */
@@ -588,6 +593,8 @@ export interface Combate {
   vapor?: { x: number; y: number; de: string; /** Contorno de lo que se toca, si es más que un punto. */ zona?: Punto[]; /** De agua y fuego: niebla clara. */ clara?: true }[];
   /** Zonas que van con quien las lanza (Tentai Kage, SHOK203E; Ivan, 20-12-2026). */
   auras?: Aura[];
+  /** Hiru To Yoru (cielo.ts): dónde es de noche siendo de día, o al revés. */
+  bolas?: Bola[];
   /** El escenario: terreno y sol (posiciones.ts, Ivan 19-12-2026). */
   mapa?: Mapa;
   /** Lo que el jugador ha movido a su PJ desde el mapa este turno (el narrador lo recibe hecho). */

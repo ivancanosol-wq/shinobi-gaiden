@@ -190,6 +190,8 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   ARAS003R: { rango: 20 },
   FUUM102E: { rango: 20 },
   FUUM103E: { rango: 40 },
+  FUUM303E: { rango: 20 }, // el nexo aguanta 20 m (nexo.ts)
+  ARAS301E: { radio: 2.5 }, // «una explosión de 5 metros de diámetro»
   HYOU101E: { rango: 25 },
   HYOU002R: { rango: 20 },
   HYOU201E: { rango: 25, linea: 3 },

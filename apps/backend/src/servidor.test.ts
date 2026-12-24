@@ -647,6 +647,37 @@ describe('servidor', () => {
     expect((await pedir('/creacion/terminar', token, 'POST', { borrador: borradorValido, datos })).statusCode).toBe(409);
   });
 
+  it('Creación de un Inuzuka: con su ficha se crea la de su Ninken, y se le cambia el nombre en la Ficha', async () => {
+    const datos = {
+      nombre: 'Hana',
+      apodo: '',
+      edad: 15,
+      estacionCumple: 'Otoño',
+      sexoGenero: 'Mujer',
+      estatura: '1,60 m',
+      peso: '50 kg',
+      personalidad: 'Leal',
+      apariencia: '',
+      imagen: null,
+      ninken: { nombre: 'Kuro', aspecto: 'Negro y grande' },
+    };
+    partidas.get('jugador-1')!.ficha = null;
+    const r = await pedir('/creacion/terminar', token, 'POST', { borrador: { ...borradorValido, clan: 'Inuzuka', ramasIniciales: { ...borradorValido.ramasIniciales, Clan: 1 } }, datos });
+    expect(r.json()).toMatchObject({ tieneFicha: true });
+    expect(JSON.stringify(peticionesRedactor.at(-2)!.contenido)).toContain('Su Ninken: Kuro, Negro y grande');
+    const guardada = fichasGuardadas.at(-1)!.ficha as { datos: Record<string, unknown> };
+    expect(guardada.datos.ninken).toEqual([{ nombre: 'Kuro', aspecto: 'Negro y grande' }]);
+    const p = partidas.get('jugador-1')!;
+    p.ficha = { ...fichaBase, nombre: 'Hana Inuzuka', clan: 'Inuzuka', datos: guardada.datos } as typeof p.ficha;
+    const f = (await pedir('/ficha', token)).json();
+    expect(f.ficha.ninken).toMatchObject({ maximo: 1, lista: [{ nombre: 'Kuro' }] });
+    expect(f.ficha.ninken.lista[0].vidaMax).toBe(Math.floor(f.ficha.vidaMax / 5));
+    expect(f.texto).toContain('NINKEN: Kuro (Negro y grande)');
+    const otro = await pedir('/ficha/ninken', token, 'PUT', { ninken: [{ nombre: 'Shiro', aspecto: '' }] });
+    expect(otro.json().ficha.ninken.lista[0].nombre).toBe('Shiro');
+    expect((await pedir('/ficha/ninken', token, 'PUT', { ninken: [{ nombre: 'Shiro' }, { nombre: 'Kuro' }] })).statusCode).toBe(422);
+  });
+
   it('mensaje demasiado largo: 400', async () => {
     const r = await pedir('/chat/NORMAS/mensajes', token, 'POST', { contenido: 'a'.repeat(4001) });
     expect(r.statusCode).toBe(400);

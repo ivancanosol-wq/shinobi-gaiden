@@ -1,4 +1,5 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { ajustarNinken } from "./ninken.js";
 import { armadurasAlFinal, textoArmaduras } from "./armaduras.js";
 import { saludAlFinal } from "./efectos-texto.js";
 import { DORMIDO, desvelar, elementosDondeEsta, trasAlterar } from "./alterados.js";
@@ -283,7 +284,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...climaAlFinal(c));
   avisos.push(...terrenoAlFinal(c), ...aguaAlFinal(c), ...ajustarRyoiki(c), ...resolverCaidas(c));
   avisos.push(...seresAlFinal(c));
-  avisos.push(...retirarInvocaciones(c));
+  avisos.push(...ajustarNinken(c), ...retirarInvocaciones(c));
   avisos.push(...salirDelSello(c));
   c.turno += 1;
   dejarLibrarse(c);

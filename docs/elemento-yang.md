@@ -69,7 +69,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 
 ### Rama 3
 
-- **Henge No Jutsu - Yang** (Yang · Nivel cero · 30 de Chakra, 20 de Chakra por Turno 10] · YANG003R)
+- **Henge No Jutsu - Yang** (Yang · Nivel cero · 30 de Chakra, 20 de Chakra por Turno · YANG003R)
   - Transformación física: el usuario toma la apariencia de otro ser parecido a él. Puede cambiar su estatura hasta 1 metro por encima o por debajo de la original y cambiar de género. Es tangible al tacto, pero tiene una penalización al sigilo cuando se la observa directamente, y se detecta con el sistema de Sigilo. Si el usuario tiene los árboles Yin y Yang, puede combinar las dos versiones del Henge en una transformación física e ilusoria a la vez, más difícil de detectar.
   - **Efecto:** [10-MCCK] de Sigilo a la Vista
 

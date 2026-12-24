@@ -40,6 +40,7 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros; si lo echa a un agujero o de una altura, cae (huecos.ts).
  */
+import { colocarNinken } from "./ninken.js";
 import { motivoConcentrado } from "./concentrado.js";
 import { noLoSorprende } from "./aturdido.js";
 import { motivoAlterado } from "./alterados.js";
@@ -76,6 +77,7 @@ import { enLava, quemarAlPasar } from "./lava.js";
 import { ajustarRyoiki, saltarPorHielo, velocidadEnHielo } from "./yuki.js";
 import { dentroDelContorno } from "./electricidad.js";
 import { barroEn, frenoDeBarro, hundirseEnBarro } from "./barro.js";
+import { momentoEn } from "./cielo.js";
 import { MURO_KANJI, amainar, enArena, frenoDeArena } from "./arena.js";
 import { caerAlHueco, empezarACaer, fraseHueco, librarseDeLaCaida, recolocarse, resolverCaidas } from "./huecos.js";
 import type { Aleatorio } from "../dados.js";
@@ -294,7 +296,8 @@ export function sombrasDelSol(c: Combate): SombraSol[] {
   const deCuerpos = c.participantes
     .filter((p) => p.pos && p.vida > 0 && !p.sumergido && !enCueva(c, p.pos))
     .map((p) => sombra(p.nombre, p.pos!.x, p.pos!.y, 0.3, p.altura ?? ALTURA_CUERPO, p.nombre, p.pos!.z));
-  return [...deObstaculos, ...deCuerpos, ...delFuego];
+  // Donde Hiru To Yoru hace de noche no hay sol (cielo.ts).
+  return [...[...deObstaculos, ...deCuerpos].filter((s) => momentoEn(c, s.desde) !== "noche"), ...delFuego];
 }
 
 /** ¿Está ese punto en una sombra (marcada o del sol)? Sin contar la del propio cuerpo. Devuelve su nombre. */
@@ -365,7 +368,7 @@ const noLePara = (c: Combate, atq: Participante, t: TecnicaLanzada) => {
 
 /** El momento del día para alguien: dentro de una cueva no hay cielo. */
 export const momentoDe = (c: Combate | undefined, p: Participante): MomentoEscena | undefined =>
-  c && enCueva(c, p.pos) ? "sin_cielo" : c?.escena?.momento;
+  c && enCueva(c, p.pos) ? "sin_cielo" : c && momentoEn(c, p.pos);
 /** Bajo el agua: toda la escena, o él si se ha sumergido. */
 export const bajoElAguaDe = (c: Combate | undefined, p: Participante): boolean => !!c?.escena?.bajoElAgua || !!p.sumergido || !!p.esfera || (!!c && !!esferaEn(c, p.pos));
 
@@ -449,6 +452,7 @@ export function prepararEscenario(
     delete p.mira;
     if (!enAgua(c, p.pos)) delete p.sumergido;
   }
+  colocarNinken(c, (datos.posiciones ?? []).map((x) => x.nombre));
   // Si ha cambiado el terreno y ya no tiene dónde apoyarse, está en el suelo.
   if (datos.elementos) for (const p of c.participantes) if (p.pos?.z && !apoyoDe(mapa.elementos, p.pos)) p.pos = p.pos.z < 0 ? asentar(mapa.elementos, p.pos) : { x: p.pos.x, y: p.pos.y };
   const avisos = [...amainar(c), ...ajustarRyoiki(c), ...c.participantes.flatMap((p) => ajustarEscena(c, p))];
@@ -962,6 +966,7 @@ function fueraDelSuelo(atq: Participante, obj: Participante, t: TecnicaLanzada):
 
 /** Si no llega: la frase de por qué (más lejos que su Rango o su alcance, o un obstáculo en medio). */
 export function noLlega(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, pos: Posicion): string | null {
+  if (obj.invocacion?.ninken?.fundido) return `${obj.nombre} está fundido con ${obj.invocador}: el objetivo es ${obj.invocador}.`;
   const deCamino = fueraDelSuelo(atq, obj, t);
   if (deCamino) return deCamino;
   if (pos.distancia === undefined || !atq.pos || !obj.pos || t.suelta) return null;

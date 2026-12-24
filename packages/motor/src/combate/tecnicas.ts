@@ -1,4 +1,5 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { prepararShikyaku, prepararTsuga, usarNinken } from "./ninken.js";
 import { esArmadura, ponerArmadura } from "./armaduras.js";
 import { masEsquiva, prepararZigzag, sumarEsquiva, quemarseConCadenas, sumarBrazos } from "./efectos-texto.js";
 import { motivoSinVoz } from "./alterados.js";
@@ -11,6 +12,8 @@ import { aliadosDeTecnica, avisoDeTenrou, cederEnergia, lanzarDeClanNPC, resucit
 import { cambiarTerreno } from "./terreno.js";
 import { frenarConLlamas, prepararAterrizaje } from "./huecos.js";
 import { hacerseArena } from "./arena.js";
+import { HIRU_TO_YORU, lanzarBola } from "./cielo.js";
+import { avisoDeSalto } from "./desplazar.js";
 import { YOROI, cuidarYoroi, usarSatetsu } from "./satetsu.js";
 import { ESFERA, crearEsfera } from "./agua.js";
 import { dejarAgua } from "./fuentes.js";
@@ -312,6 +315,8 @@ export function registrarTecnica(
     ...sumarBrazos(p, t),
     ...quemarseConCadenas(p, t),
     ...prepararZigzag(p, t),
+    ...prepararShikyaku(t),
+    ...prepararTsuga(opciones.combate, p, t),
     ...sumarBonos(p, t, opciones.combate),
     ...aplicarMaterial(p, t, opciones.combate),
     ...evadirComoPapel(p, t),
@@ -348,6 +353,7 @@ export function registrarTecnica(
     ...ponerCascabeles(opciones.combate, p, t),
     ...invocarOsoFantasma(opciones.combate, p, t),
     ...crearSeres(opciones.combate, p, t, !!opciones.porTurno, opciones.aliados),
+    ...usarNinken(opciones.combate, p, t, opciones.aliados),
     ...crearCopias(opciones.combate, p, t, opciones.aliados),
     ...lanzarSanpo(opciones.combate, p, t, opciones.aliados),
     ...cederEnergia(p, t),
@@ -359,6 +365,8 @@ export function registrarTecnica(
     ...echarAVolar(p, t, !!opciones.porTurno, opciones.aliados),
     ...hacerseGigante(p, t, !!opciones.porTurno, opciones.aliados),
     ...hacerseArena(p, t),
+    ...avisoDeSalto(t),
+    ...lanzarBola(opciones.combate, p, t),
     ...usarSatetsu(opciones.combate, p, t, !!opciones.porTurno),
     ...cambiarTerreno(opciones.combate, p, t, !!opciones.porTurno, con, aliados),
     ...dejarAgua(opciones.combate, p, t, !!opciones.porTurno),
@@ -469,6 +477,7 @@ export function registrarTecnica(
   }
   // El clima cambia estadísticas al ponerlo y al potenciarlo (clima.ts).
   if (t.id.startsWith("OTEN")) notas.push(...ajustarClima(opciones.combate));
+  if (t.id === HIRU_TO_YORU && opciones.combate) for (const q of opciones.combate.participantes) notas.push(...ajustarEscena(opciones.combate, q));
   return notas;
 }
 

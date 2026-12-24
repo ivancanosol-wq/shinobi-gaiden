@@ -8,6 +8,7 @@ import { buscarSeccion, seccionesDe } from './documentos.js';
 import { gastoMicro } from './gasto.js';
 import { comprobarBorrador, comprobarFicha, problemasPersonales, type Borrador } from './herramientas/ficha.js';
 import type { DatosSesion } from './datos-sesion.js';
+import { esInuzuka, leerNinken, ninkenDeFicha, type Ninken } from './ninken.js';
 import { proponerNpcsIniciales } from './npcs-iniciales.js';
 import type { Redactor } from './redactor.js';
 
@@ -31,6 +32,8 @@ export interface DatosFormulario {
   personalidad: string;
   /** Opcional: cómo es por fuera, si el jugador quiere decirlo. */
   apariencia: string;
+  /** Solo un Inuzuka: el nombre y el aspecto de su Ninken. */
+  ninken?: Ninken | null;
   /** Opcional: su propia imagen (referencia visual, normas 5.1). */
   imagen?: { tipo: 'image/jpeg' | 'image/png' | 'image/webp'; base64: string } | null;
 }
@@ -102,6 +105,9 @@ export async function terminarCreacion(ctx: {
 
   // Normas 5.1: el apellido es el del clan; el jugador solo escribe el nombre de pila.
   const nombre = nombreConClan(f.nombre, resumen.clan);
+  // Ivan, 24-12-2026: con la ficha de un Inuzuka se crea la de su Ninken.
+  const ninken = !esInuzuka(resumen.clan) ? null : f.ninken?.nombre?.trim() ? leerNinken([f.ninken], { nombre, clan: resumen.clan }) : { ninken: ninkenDeFicha({ nombre, clan: resumen.clan }) };
+  if (ninken && 'motivo' in ninken) throw new ErrorNarrador(400, ninken.motivo);
   const borradorTexto = textoBorrador(borrador, resumen, await opcionesCreacion(ctx.rutaDocs));
   const clan = buscarSeccion(await seccionesDe(ctx.rutaDocs, 'resumen-clanes.md'), resumen.clan)?.texto ?? resumen.clan;
   const sistema: Anthropic.TextBlockParam[] = [
@@ -118,6 +124,7 @@ export async function terminarCreacion(ctx: {
     `Edad: ${f.edad}. Estación de cumpleaños: ${f.estacionCumple}. Sexo o identidad de género: ${f.sexoGenero}. Estatura: ${f.estatura}. Peso: ${f.peso}.`,
     `Personalidad, en palabras del jugador: ${f.personalidad.trim()}`,
     f.apariencia?.trim() ? `Apariencia, en palabras del jugador: ${f.apariencia.trim()}` : 'El jugador no describe su apariencia.',
+    ...(ninken ? [`Su Ninken: ${ninken.ninken[0]!.nombre}${ninken.ninken[0]!.aspecto ? `, ${ninken.ninken[0]!.aspecto}` : ''}. Nómbralo en su historia.`] : []),
     f.imagen ? 'Te adjunta su propia imagen como referencia visual.' : 'No hay imagen: haz tú el retrato.',
   ].join('\n');
   const contenido: Anthropic.Beta.BetaContentBlockParam[] = [
@@ -169,6 +176,7 @@ export async function terminarCreacion(ctx: {
       ctx.rutaDocs,
     );
     if (ficha) {
+      if (ninken) (ficha.datos as Record<string, unknown>).ninken = ninken.ninken;
       if (f.imagen) {
         (ficha.datos.perfil as Record<string, unknown>).avatarImagen = `data:${f.imagen.tipo};base64,${f.imagen.base64}`;
       }

@@ -22,6 +22,8 @@ import {
   conPendiente,
   motivoBlanco,
   clonesDe,
+  maximoDeNinken,
+  sacarNinken,
   crearClones,
   type TecnicaLanzada,
   ajustarEscena,
@@ -161,6 +163,7 @@ import {
   type TamanoInvocacion,
 } from '@shinobi/motor';
 
+import { esInuzukaNPC, ninkenDeFicha } from '../ninken.js';
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import { calcularEstado, leerAtributos, leerCuerpo } from '../estado.js';
 import { especialidadesDeNPC, especialidadesDelPJ, primerElementoDeNPC, primerElementoDelPJ, tieneElementoNPC, tieneElementoPJ } from '../especialidades.js';
@@ -528,6 +531,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const g = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase());
         if (g && /senjutsu|sennin|senp[oō]/i.test(JSON.stringify(g.ficha))) p.senjutsu = { puntos: 0, modo: null, reserva: 0 };
       }
+      // El Ninken de cada Inuzuka, desde el principio y junto a él (Ivan, 24-12-2026; ninken.ts del motor).
+      const ninken = c.participantes.slice().flatMap((p) => {
+        if (p.esPJ) return sacarNinken(c, p, ninkenDeFicha(f, maximoDeNinken(p.atributos, p.especialidades)).map((n) => n.nombre));
+        return esInuzukaNPC(p.nombre, ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === p.nombre.toLowerCase())?.ficha) ? sacarNinken(c, p, [`Ninken de ${p.nombre}`]) : [];
+      });
+      for (const p of ninken) aplicarHeridasNPC(p, heridos[p.nombre.toLowerCase()]);
       // Clones que ya estaban fuera (Ivan, 24-12-2026): entran como luchadores, sin volver a pagarlos.
       const fuera = (ctx.estado.mision.estado.clonesFuera ?? {}) as Record<string, TecnicaLanzada>;
       const pedidos = (e as { clones?: unknown }).clones;
@@ -571,6 +580,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         [emb ? 'emboscada' : 'iniciativa']: tirada,
         empieza: ini.empieza,
         escena: avisosEscena,
+        ...(ninken.length ? { ninken: `Entran también ${ninken.map((p) => `${p.nombre} (de ${p.invocador})`).join(', ')}, junto a su dueño: 1 acción y 3 de movimiento por turno, con tecnica_npc y su nombre; el del PJ hace lo que diga el jugador.` } : {}),
         ...(conClones.length ? { clones: `Entran también ${conClones.join(', ')}: colócalos en escenario.` } : {}),
         // Las herramientas de combate llegan en la siguiente ronda de este mismo turno (chat.ts, fases).
         aviso: ini.empiezaPJ

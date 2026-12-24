@@ -25,6 +25,7 @@
  *   nada los distingue; las réplicas de niebla solo las distinguen los dōjutsus y lo sensorial, sin tirada.
  * - Iryo Kage Bushin: reparten la Vida y el Chakra entre todos, y al tocar corroen y se deshacen.
  */
+import { motivoTecnicaDeNinken } from "./ninken.js";
 import { efectosAlCuerpo, estaInconsciente, recibir, type ResultadoAtaque } from "./ataque.js";
 import { accionesLibres } from "./acciones.js";
 import { ATURDIDO } from "./aturdido.js";
@@ -279,7 +280,7 @@ export function sacarClones(c: Combate, p: Participante, t: TecnicaLanzada, s: S
 /** Por qué ese clon no puede lanzar esa técnica, o null. */
 export function motivoTecnicaDeClon(x: Participante, id: string): string | null {
   const k = x.invocacion?.clon;
-  if (!k) return null;
+  if (!k) return motivoTecnicaDeNinken(x, id);
   if (k.medita) return `${x.nombre} solo reúne chakra natural (Bunshin Meisō).`;
   const solo = SOLIDOS[k.id]?.solo;
   if (solo && !solo.de.test(id)) return `${x.nombre} es un clon de ${x.invocacion!.familia}: solo usa técnicas ${solo.cuales}.`;

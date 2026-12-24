@@ -9,6 +9,7 @@
  * que ponga Claude. Los 10 metros y el largo de las sombras, aprobados por Ivan (23-12-2026).
  * La lava alumbra menos, 5 metros (Ivan, 24-12-2026).
  */
+import { momentoEn } from "./cielo.js";
 import type { Combate } from "./base.js";
 import { dentroDe, enCueva, type ElementoMapa, type Punto } from "./posiciones.js";
 import { normal } from "./preparar.js";
@@ -62,7 +63,7 @@ function cerca(l: Luz, p: Punto): { x: number; y: number; metros: number } {
 }
 
 /** De noche o donde no entra la luz del cielo. */
-export const aOscuras = (c: Combate, p: Punto | undefined): boolean => c.escena?.momento === "noche" || enCueva(c, p);
+export const aOscuras = (c: Combate, p: Punto | undefined): boolean => momentoEn(c, p) === "noche" || enCueva(c, p);
 
 /** La misma cueva o cúpula de roca, o los dos al aire: la luz no atraviesa la roca. */
 function mismoSitio(c: Combate, a: Punto, b: Punto): boolean {

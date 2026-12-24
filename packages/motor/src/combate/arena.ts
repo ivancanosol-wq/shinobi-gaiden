@@ -20,7 +20,8 @@ import type { Combate, Escena, Participante, TecnicaLanzada } from "./base.js";
 import { dentroDe, distanciaEntre, enAgua, enCueva, enHielo, motivoNoSeMueve, type ElementoMapa } from "./posiciones.js";
 import { buscarParticipante, delBandoPJ, esGolpeBlanco, moverAumento, normal } from "./preparar.js";
 import { modoArmaDe } from "./resistencias.js";
-import { asentar, type Punto } from "./ruta.js";
+import { poner } from "./desplazar.js";
+import type { Punto } from "./ruta.js";
 import { enVuelo } from "./vuelo.js";
 
 /** Lo que avanza sobre arena quien no es de Suna, y los rivales en la del Tenkkenro. */
@@ -105,8 +106,7 @@ export function reaparecer(c: Combate, p: Participante, punto: Punto): { resumen
   const lejos = distanciaEntre(p.pos, punto);
   if (lejos > METROS_CHOETSU + 0.05) return { motivo: `Con Choetsu reaparece a ${METROS_CHOETSU} m como mucho, y ese punto está a ${Math.round(lejos * 10) / 10} m.` };
   if (c.participantes.some((q) => q !== p && q.pos && !q.escapado && distanciaEntre(q.pos, punto) < 0.5)) return { motivo: "Ahí ya hay alguien: di un punto libre a su lado." };
-  p.pos = asentar(c.mapa.elementos, punto);
-  delete p.entablado;
+  poner(c, p, punto);
   return { resumen: `${p.nombre} reaparece en (${p.pos.x}, ${p.pos.y}).` };
 }
 

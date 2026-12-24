@@ -22,6 +22,7 @@ import type {
   InfoClave,
   PanelAdmin,
   MensajeChat,
+  NinkenPedido,
   ModoChat,
   OpcionesReparto,
   OpcionesAprendizaje,
@@ -278,6 +279,15 @@ export function useTerminarCreacion() {
       cliente.setQueryData(claves.estado, estado);
       cliente.invalidateQueries({ queryKey: claves.ficha });
     },
+  });
+}
+
+/** El nombre y el aspecto de los Ninken de un Inuzuka. */
+export function useGuardarNinken() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (ninken: NinkenPedido[]) => api<{ ficha: FichaPJ; texto: string }>('/ficha/ninken', { method: 'PUT', body: JSON.stringify({ ninken }) }),
+    onSuccess: (r) => cliente.setQueryData([...claves.ficha, 'datos'], r),
   });
 }
 

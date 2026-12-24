@@ -16,6 +16,7 @@ import {
   Vacio,
   nombreFama,
 } from '@/components/ficha-partes';
+import { PanelNinken } from '@/components/panel-ninken';
 import { Panel } from '@/components/panel';
 import { Pergamino } from '@/components/pergamino';
 import { useTema } from '@/components/tema';
@@ -26,6 +27,7 @@ import { espacio, fuentes, radio } from '@/theme';
 const SECCIONES = [
   { id: 'estado', titulo: 'Estado' },
   { id: 'atributos', titulo: 'Atributos' },
+  { id: 'ninken', titulo: 'Ninken' },
   { id: 'origenes', titulo: 'Orígenes' },
   { id: 'rasgos', titulo: 'Virtudes' },
   { id: 'tecnicas', titulo: 'Pasivas' },
@@ -59,7 +61,7 @@ export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepart
       {/* Índice: se queda pegado arriba al bajar. */}
       <View style={[styles.indiceFondo, { backgroundColor: paleta.fondo }]}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.indice}>
-          {SECCIONES.map((s) => (
+          {SECCIONES.filter((s) => s.id !== 'ninken' || ficha.ninken).map((s) => (
             <Pressable
               key={s.id}
               onPress={() => ir(s.id)}
@@ -159,6 +161,12 @@ export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepart
           />
         </Panel>
       </Seccion>
+
+      {ficha.ninken ? (
+        <Seccion id="ninken" marcar={marcar}>
+          <PanelNinken ninken={ficha.ninken} />
+        </Seccion>
+      ) : null}
 
       <Seccion id="origenes" marcar={marcar}>
         <Panel titulo="Orígenes">

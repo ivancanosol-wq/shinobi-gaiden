@@ -3,6 +3,7 @@ import {
   atributosEnCombate,
   chakraPorSegundo,
   clonesLibres,
+  ninkenLibres,
   CLONES_CONCENTRADOS,
   CONCENTRARSE,
   motivoTecnicaDeClon,
@@ -37,6 +38,7 @@ import {
   motivoCargando,
   motivoCooldown,
   esChoetsu,
+  metrosDeSalto,
   puedeTaiso,
   unidadesLibres,
   accionesDeAtar,
@@ -163,6 +165,7 @@ function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: C
   // Las que guía él contra cada rival (Hachi Hebi, Yamata, clones) no se apuntan a un punto.
   // Choetsu: dónde reaparece, a 10 m como mucho.
   if (esChoetsu(t)) return { chakra, apunta: true, alcance: 10 };
+  if (metrosDeSalto(t)) return { chakra, apunta: true, alcance: metrosDeSalto(t) };
   const deLejos = !cuerpo && !VAN_SOLAS.includes(t.id) && (alcance > 0 || radio > 0 || !!t.forma || esOfensiva(t));
   return {
     chakra,
@@ -311,7 +314,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   tecnicas.push(...deClavadas(c));
   if (yo && puedeChasquear(c, yo)) tecnicas.push({ id: idDeClavada('chasquido', 0), nombre: 'Encender la ceniza con un chasquido', arbol: 'Ceniza', chakra: 0, apunta: false });
   if (yo) {
-    const clones = clonesLibres(c, yo).filter((x) => !motivoInmovilizado(x));
+    const clones = [...clonesLibres(c, yo), ...ninkenLibres(c, yo)].filter((x) => !motivoInmovilizado(x));
     for (const t of tecnicas) {
       const saben = /^CLAVADA:/.test(t.id) ? [] : clones.filter((x) => !motivoTecnicaDeClon(x, t.id) && !motivoCooldown(x, t.id));
       if (saben.length) t.clones = saben.map((x) => x.nombre);

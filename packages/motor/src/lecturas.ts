@@ -90,6 +90,13 @@ export const EFECTO_CON_FORMAS: Record<string, string> = {
   KODO001R: "[MDESx2] de Radio",
   SPSA302E: "[MCCKx1] de Gas por turno - 5 de Radio - [MDESx2] de Niebla en el gas - 50 de Rango",
   SPSA303E: "[MCCKx1] de Daño por Turno (Dokubutsu Kyūnyū) - [CCKx1] de Gas por turno (Doku Kikan No Gisei)",
+  // Seres (combate/seres.ts).
+  // Tsūga, él solo, o Gatsūga, con el Ninken (combate/ninken.ts).
+  INUZ003R: "[MFUEx2] de Velocidad - Solo (Tsūga) - Con el Ninken (Gatsūga)",
+  KUSA203E: "[CCKx1] de Daño del ser - [CCKx2] de Vida del ser - [MDESx1] de Reducción de Velocidad del ser",
+  INGT001R: "[CCKx1] de Daño del ser - [MCCKx2] de Vida del ser",
+  INMU001R: "[MFUEx2] de Daño del ser (Dos medianos) - [MFUEx3] de Daño del ser (Quiróptero Mayor)",
+  INLO102E: "[CCK/4] de Daño del ser - [MDESx2] de Reducción de Velocidad y Destreza del ser",
   // Lo que no se leía (Ivan, 24-12-2026: «Si» a los doce grupos del repaso). Los números son los de su texto.
   RYOT102E: "[CCKx2] de Daño y Lesión grave",
   // El nido, en gases.ts; la flecha, con lo que suma cada par de brazos (`brazos`).

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import cors from '@fastify/cors';
-import { ataquesContraPJ, moverPJ, panelCombate, planearPJ, prepararAntes, seguirPlan, soltarHilo, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
+import { ataquesContraPJ, maximoDeNinken, moverPJ, panelCombate, planearPJ, prepararAntes, seguirPlan, soltarHilo, type PlanPJ, nivelPorExp, tratoPorVinculo, type Combate } from '@shinobi/motor';
 import Fastify from 'fastify';
 
 import type { VerificarToken } from './auth.js';
@@ -16,7 +16,9 @@ import { leerTurno } from './leer-turno.js';
 import { ErrorNarrador, type Narrador } from './claude.js';
 import { MODOS, type Datos, type DatosJugador } from './datos.js';
 import { lanzarDelPlan, loQueLleva, opcionesDeTurno, tecnicaConMejoras, type ConMejoras, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
-import { calcularEstado, tienePuntosSinRepartir } from './estado.js';
+import { especialidadesDelPJ } from './especialidades.js';
+import { leerNinken } from './ninken.js';
+import { calcularEstado, leerAtributos, tienePuntosSinRepartir } from './estado.js';
 import { opcionesCreacion } from './creacion.js';
 import { terminarCreacion, type DatosFormulario } from './creacion-final.js';
 import type { Redactor } from './redactor.js';
@@ -665,6 +667,22 @@ export function construirServidor(depsRecibidas: Dependencias) {
       if (!cambios) throw new ErrorConMotivo(422, problemas.join('. '));
       await deps.sesion.actualizarFicha(partida.id, cambios);
       const ficha = { ...partida.ficha, ...cambios } as typeof partida.ficha;
+      return { ficha: await fichaParaApp(ficha, partida, deps.rutaDocs), texto: textoFicha(ficha, partida) };
+    });
+
+    /** El nombre y el aspecto de sus Ninken (Ivan, 24-12-2026); con Ninken Ikusei, los que críe. */
+    privado.put<{ Body: { ninken?: unknown } | undefined }>('/ficha/ninken', async (req) => {
+      const partida = await deps.datos.partidaDe(req.jugadorId);
+      if (!partida.ficha) throw new ErrorConMotivo(404, 'Todavía no tienes personaje');
+      for (const modo of ['SESION', 'APRENDIZAJE']) if (turnos.estado(`${partida.id}:${modo}`).estado === 'en_curso') throw new ErrorConMotivo(409, OCUPADO);
+      const { mision } = await deps.sesion.contexto(partida.id);
+      if ((mision?.estado as { combate?: unknown } | undefined)?.combate) throw new ErrorConMotivo(409, 'En pleno combate no se cambia: hazlo al terminar.');
+      const maximo = maximoDeNinken(leerAtributos(partida.ficha.atributos), await especialidadesDelPJ(partida.ficha.datos, deps.rutaDocs));
+      const r = leerNinken(req.body?.ninken, partida.ficha, maximo);
+      if ('motivo' in r) throw new ErrorConMotivo(422, r.motivo);
+      const datos = { ...((partida.ficha.datos ?? {}) as Record<string, unknown>), ninken: r.ninken };
+      await deps.sesion.actualizarFicha(partida.id, { datos });
+      const ficha = { ...partida.ficha, datos } as typeof partida.ficha;
       return { ficha: await fichaParaApp(ficha, partida, deps.rutaDocs), texto: textoFicha(ficha, partida) };
     });
 

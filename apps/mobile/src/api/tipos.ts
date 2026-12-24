@@ -407,6 +407,8 @@ export interface DatosFormulario {
   peso: string;
   personalidad: string;
   apariencia: string;
+  /** Solo un Inuzuka: su Ninken. */
+  ninken?: NinkenPedido;
   imagen: { tipo: 'image/jpeg' | 'image/png' | 'image/webp'; base64: string } | null;
 }
 
@@ -468,6 +470,18 @@ export interface ObjetoPJ {
   municion?: number;
 }
 
+export interface NinkenPedido {
+  nombre: string;
+  aspecto: string;
+}
+/** El Ninken de un Inuzuka: sus números salen de los del PJ y suben con él (Ivan, 24-12-2026). */
+export interface NinkenPJ extends NinkenPedido {
+  atributos: { FUE: number; DES: number; CCK: number; INT: number };
+  cuerpo: { salud: number; velocidad: number; tenketsu: number; sigilo: number };
+  vidaMax: number;
+  chakraMax: number;
+}
+
 export interface FichaPJ {
   nombre: string;
   apodo: string | null;
@@ -499,6 +513,8 @@ export interface FichaPJ {
   ryos: number;
   /** Lo que queda por repartir en el chat de la Ficha (app.md 4). */
   pendientes: { atributos: number; cuerpo: number; nivelesRama: number };
+  /** Solo los Inuzuka; `maximo`, cuántos puede llevar. */
+  ninken?: { maximo: number; lista: NinkenPJ[] };
   origenes: OrigenPJ[];
   virtudes: RasgoPJ[];
   defectos: RasgoPJ[];

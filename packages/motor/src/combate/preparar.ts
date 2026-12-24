@@ -1,4 +1,5 @@
 /** Combate: preparar (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { mantenidasDeSuDueno } from "./ninken.js";
 import { motivoAlterado } from "./alterados.js";
 import { motivoCuerpoAjeno } from "./cuerpo-ajeno.js";
 import type { ModoArma } from "../armas.js";
@@ -535,7 +536,7 @@ export function sumarBonos(p: Participante, t: TecnicaLanzada, c?: Combate): str
     t.efectos.push({ valor, tipo });
     notas.push(`${de}: +${valor} ${tipo}${a === "todos" || a === "ofensivas" ? "" : ` (${a})`}`);
   };
-  for (const m of p.mantenidas) {
+  for (const m of [...p.mantenidas, ...mantenidasDeSuDueno(c, p)]) {
     if (m.id === t.id) continue;
     for (const e of m.efectos ?? []) {
       const b = claseBono(e);

@@ -2,6 +2,9 @@ import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   accionSenjutsu,
+  ordenarASer,
+  cambiarEscena,
+  momentoDe,
   anotarDeclaracion,
   ataquesContraPJ,
   atributosEnCombate,
@@ -37,6 +40,11 @@ import {
   motivoLiberarse,
   motivoPiton,
   motivoReparar,
+  maximoDeNinken,
+  motivoFin,
+  motivoNinken,
+  motivoTecnicaDeNinken,
+  sacarNinken,
 } from '@shinobi/motor';
 import { conVariante, lanzada, lanzadaSuelta } from './herramientas/sesion.js';
 import { tecnicaSuelta } from './tecnicas-sueltas.js';
@@ -813,5 +821,206 @@ describe('Gases, ciénagas y nidos con sitio', () => {
     const f = fijarCentro(x.c, x.s, '0,20');
     expect('motivo' in f ? f.motivo : x.c.nubes![0]!.centro).toMatchObject({ x: 0, y: 9 });
     expect(reduccionVision(x.r)).toBe(0);
+  });
+});
+
+describe('Reaparecer en otro sitio', () => {
+  const muro: ElementoMapa = { nombre: 'Muro', tipo: 'obstaculo', x: 0, y: -5, ancho: 60, largo: 1, altura: 5 };
+  it.each([['IBUR102E', 20], ['RYOT203E', 20], ['ORIG203E', 20], ['JINS102E', 10], ['MAKI301E', 20]])('%s: hasta %i m, a través de un muro y sin gastar movimiento', async (id, metros) => {
+    const x = preparar([muro], 5);
+    const t = await x.lanza(x.s, id);
+    expect(fijarCentro(x.c, x.s, `0,${-metros - 1}`)).toMatchObject({ motivo: expect.stringContaining(`a ${metros} m como mucho`) });
+    expect(fijarCentro(x.c, x.s, `0,${-metros + 1}`)).toMatchObject({ resumen: expect.stringContaining('reaparece') });
+    expect(x.s.pos).toMatchObject({ x: 0, y: -metros + 1 });
+    expect(x.s.segundosMovidos ?? 0).toBe(0);
+    expect(fijarCentro(x.c, x.s, '0,0')).toMatchObject({ motivo: expect.stringContaining('ya ha reaparecido') });
+    expect(x.k.pos).toMatchObject(id === 'MAKI301E' ? { x: 2, y: -metros + 1 } : { x: 2, y: 0 });
+    expect(t.saltado).toBe(true);
+  });
+
+  it('Nunogakure no deja aparecer a menos de 10 m de un enemigo', async () => {
+    const x = preparar([], 5);
+    await x.lanza(x.s, 'MAKI301E');
+    expect(fijarCentro(x.c, x.s, '0,14')).toMatchObject({ motivo: expect.stringContaining('a menos de 10 m') });
+  });
+
+  it('Hiru To Yoru cambia la hora solo en su zona y mientras se mantiene', async () => {
+    const x = preparar([], 25);
+    cambiarEscena(x.c, { momento: 'dia' });
+    await x.lanza(x.s, 'SHOK003R');
+    expect([momentoDe(x.c, x.s), momentoDe(x.c, x.r)]).toEqual(['noche', 'dia']);
+    expect([reduccionVision(x.k), reduccionVision(x.r)]).toEqual([5, 0]);
+    expect(panelCombate(x.c).mapa!.areas).toContainEqual(expect.objectContaining({ nombre: 'Hiru To Yoru', radio: 20 }));
+    cambiarEscena(x.c, { momento: 'noche' });
+    expect([momentoDe(x.c, x.s), reduccionVision(x.s), reduccionVision(x.r)]).toEqual(['dia', 0, 5]);
+    x.s.mantenidas = [];
+    x.turno();
+    expect([momentoDe(x.c, x.s), reduccionVision(x.s)]).toEqual(['noche', 5]);
+  });
+});
+
+describe('Seres que no estaban en el combate', () => {
+  const ordena = (x: ReturnType<typeof preparar>, nombre: string, orden: string) => {
+    const r = ordenarASer(x.c, nombre, orden);
+    if ('motivo' in r) throw new Error(r.motivo);
+    const ser = x.c.participantes.find((p) => p.nombre === nombre)!;
+    ser.pos = { x: 0, y: x.r.pos!.y - 1 };
+    anotarDeclaracion(x.c, ser);
+    return x.da(ser, 'Ren');
+  };
+  const de = (x: ReturnType<typeof preparar>) => x.c.participantes.filter((p) => p.invocador === 'Sala');
+
+  it('Kusari Hebi: [CCKx2] de Vida, más lenta, y aplastar inmoviliza', async () => {
+    const x = preparar();
+    await x.lanza(x.s, 'KUSA203E');
+    const [h] = de(x) as [Participante];
+    expect([h.vida, h.cuerpoActual.velocidad]).toEqual([80, 18]);
+    expect(ordena(x, h.nombre, 'aplastar').daño).toBe(40);
+    x.turno();
+    expect(x.r.segundosPerdidos).toBe(3);
+    x.s.mantenidas = x.s.mantenidas.filter((m) => m.id !== 'KUSA203E');
+    x.turno();
+    expect(de(x)).toHaveLength(0);
+  });
+
+  it('Senshi No Neko: atributos −10 y [MCCKx2] de Resistencia', async () => {
+    const x = preparar();
+    await x.lanza(x.s, 'INGT001R');
+    const [g] = de(x) as [Participante];
+    expect([g.vida, g.atributos.FUE, ordena(x, g.nombre, 'katana').daño]).toEqual([4, 20, 30]);
+  });
+
+  it('Chiouken: dos medianos con la mitad de su Vida, o uno grande', async () => {
+    const x = preparar();
+    await x.lanza(x.s, 'INMU001R', { variante: 'Dos medianos' });
+    expect(de(x).map((p) => p.vida)).toEqual([200, 200]);
+    expect(ordena(x, 'Quiróptero', 'mordisco').daño).toBe(4);
+    const y = preparar();
+    await y.lanza(y.s, 'INMU001R', { variante: 'Quiróptero Mayor' });
+    expect(de(y).map((p) => p.vida)).toEqual([700]);
+  });
+
+  it('Ōkami No Mure: seis lobos, 4 turnos o un golpe', async () => {
+    const x = preparar();
+    await x.lanza(x.s, 'INLO102E');
+    expect(de(x)).toHaveLength(6);
+    expect([de(x)[0]!.cuerpoActual.velocidad, de(x)[0]!.atributos.DES]).toEqual([16, 26]);
+    expect(ordena(x, 'Lobo 1', 'golpe').daño).toBe(10);
+    de(x)[1]!.pos = { x: 0, y: 4 };
+    x.golpe(x.r);
+    x.da(x.r, 'Lobo 2');
+    x.turno();
+    expect(de(x)).toHaveLength(5);
+    for (let i = 0; i < 3; i++) x.turno();
+    expect(de(x)).toHaveLength(0);
+  });
+});
+
+describe('Ninken', () => {
+  const con = (especialidades: string[] = [], nombres = ['Kuro'], yRen = 5) => {
+    const x = preparar([], yRen);
+    x.s.especialidades = especialidades;
+    const [kuro, otro] = sacarNinken(x.c, x.s, nombres) as [Participante, Participante];
+    return { ...x, kuro, otro };
+  };
+
+  it('Entra junto a su dueño con su ficha: 20 % de la Vida y el Chakra, −5 y −3', () => {
+    const { kuro, s } = con();
+    expect([kuro.vida, kuro.chakra, kuro.atributos.FUE, kuro.cuerpoActual.velocidad, kuro.invocador]).toEqual([200, 200, 25, 17, 'Sala']);
+    expect(Math.hypot(kuro.pos!.x - s.pos!.x, kuro.pos!.y - s.pos!.y)).toBeLessThanOrEqual(2);
+    expect([maximoDeNinken(atributos), maximoDeNinken(atributos, ['INUZ202E'])]).toEqual([1, 2]);
+  });
+
+  it('Un golpe lo desestabiliza un turno entero, y al caer sigue en el combate', () => {
+    const { c, r, kuro, golpe, da, turno } = con();
+    expect(motivoTecnicaDeNinken(kuro, 'TAIJ001R')).toBeNull();
+    golpe(r, 'Ninjutsu');
+    da(r, 'Kuro');
+    expect(motivoTecnicaDeNinken(kuro, 'TAIJ001R')).toMatch(/desestabilizado/);
+    expect(motivoTecnicaDeNinken(kuro, 'INUZ201E')).toBeNull();
+    turno();
+    expect(motivoTecnicaDeNinken(kuro, 'TAIJ001R')).toMatch(/desestabilizado/);
+    turno();
+    expect(motivoTecnicaDeNinken(kuro, 'TAIJ001R')).toBeNull();
+    golpe(r, 'Ninjutsu', { efectos: [{ valor: 500, tipo: 'de Daño' }, { valor: 60, tipo: 'de Rango' }] });
+    da(r, 'Kuro');
+    turno();
+    expect(kuro.vida).toBe(0);
+    expect(c.participantes).toContain(kuro);
+  });
+
+  it('Solo usa lo suyo: ni ninjutsu ni las técnicas que hace el Inuzuka con él', () => {
+    const { kuro } = con();
+    expect(motivoTecnicaDeNinken(kuro, 'KATO001R')).toMatch(/solo usa/);
+    expect(motivoTecnicaDeNinken(kuro, 'BUKI001R')).toMatch(/INUZ102E/);
+    expect(motivoTecnicaDeNinken(kuro, 'INUZ102E')).toMatch(/la hace Sala/);
+    expect(motivoTecnicaDeNinken(kuro, 'INUZ003R')).toMatch(/Enshō/);
+    expect(motivoTecnicaDeNinken(con(['INUZ301E']).kuro, 'INUZ003R')).toBeNull();
+  });
+
+  it('Tsūga: Velocidad más Sangrado; en el Gatsūga se suma el del Ninken y gasta su acción', async () => {
+    const x = con();
+    const t = await x.lanza(x.s, 'INUZ003R', { variante: 'Tsūga' });
+    expect([t.coste, t.dañoBase]).toEqual([25, 24]);
+    const y = con();
+    const g = await y.lanza(y.s, 'INUZ003R', { variante: 'Gatsūga' });
+    expect([g.coste, g.dañoBase]).toEqual([50, 37]);
+    expect(motivoNinken(y.c, y.s, 'INUZ003R', 'Gatsūga')).toMatch(/Tsūga/);
+    y.turno();
+    expect(motivoNinken(y.c, y.s, 'INUZ003R', 'Gatsūga')).toBeNull();
+  });
+
+  it('Se transforma en copia de su dueño, y se funden y se separan', async () => {
+    const x = con(['INUZ102E']);
+    x.kuro.pos = { x: 10, y: 0 };
+    expect(motivoNinken(x.c, x.s, 'INUZ102E')).toMatch(/tocar/);
+    x.kuro.pos = { x: 1, y: 0 };
+    await x.lanza(x.s, 'INUZ102E');
+    expect(x.kuro.invocacion!.ninken!.copia).toBe(true);
+    const y = con(['INUZ103E']);
+    expect(motivoNinken(y.c, y.s, 'INUZ103E', 'Santoro')).toMatch(/tres/);
+    await y.lanza(y.s, 'INUZ103E', { variante: 'Sotoro' });
+    expect([y.kuro.invocacion!.ninken!.fundido, y.kuro.pos]).toEqual([true, undefined]);
+    y.s.mantenidas = [];
+    y.turno();
+    expect([y.kuro.invocacion!.ninken!.fundido, !!y.kuro.pos]).toEqual([undefined, true]);
+  });
+
+  it('Su bando no cae hasta que caen los dos', () => {
+    const { c, s, k, kuro } = con();
+    s.vida = 0;
+    k.vida = 0;
+    expect(motivoFin(c)).toBeNull();
+    kuro.vida = 0;
+    expect(motivoFin(c)).not.toBeNull();
+  });
+});
+
+describe('Būdo Ūsureddo une dos corazones', () => {
+  it('Lo que pierde uno lo pierde el otro, hasta que se separan más de 20 m', async () => {
+    const { c, s, r, lanza, golpe, da, turno } = preparar();
+    await lanza(s, 'FUUM303E');
+    expect(da(s, 'Ren').resumen).toMatch(/unen el corazón/);
+    golpe(s, 'Ninjutsu');
+    const suyo = da(s, 'Ren').daño;
+    expect(suyo).toBeGreaterThan(0);
+    expect([r.vida, s.vida]).toEqual([1000 - suyo, 1000 - suyo]);
+    golpe(r, 'Ninjutsu');
+    const mio = da(r).daño;
+    expect([r.vida, s.vida]).toEqual([1000 - suyo - mio, 1000 - suyo - mio]);
+    r.pos = { x: 0, y: 30 };
+    expect(turno()).toMatch(/se rompe: están a más de 20 m/);
+    golpe(r, 'Ninjutsu');
+    da(r);
+    expect(r.vida).toBeGreaterThan(s.vida);
+    expect(c.participantes.some((p) => p.dolorDeNexo)).toBe(false);
+  });
+
+  it('Si lo esquiva, no hay nexo', async () => {
+    const { r, s, lanza, da } = preparar();
+    await lanza(s, 'FUUM303E');
+    r.esquiva = { nivel: 5, potencial: 20 };
+    da(s, 'Ren', 'esquiva');
+    expect(r.efectos).toEqual([]);
   });
 });

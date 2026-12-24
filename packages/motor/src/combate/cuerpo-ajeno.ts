@@ -20,6 +20,7 @@
  * más lenta, cuesta 1 menos de esquivar y tampoco se bloquea; la estatua y el sellado cuentan como
  * caídos para acabar el combate; de Shihai No Enshuu se sale como de un control físico.
  */
+import { compartirNexos } from "./nexo.js";
 import { MORPHEO, SHINKAN, callar, dormir, ganaSinComparar, motivoAlterado, motivoVozOSueño } from "./alterados.js";
 import { calcularFormula } from "../pasivas.js";
 import { aplicarEfecto, estaInconsciente, type ResultadoAtaque } from "./ataque.js";
@@ -326,7 +327,7 @@ export function soltarPiedra(c: Combate): string[] {
 
 /** Al cerrar el turno: avanza la piedra. */
 export function cuerpoAjenoAlFinal(c: Combate): string[] {
-  const avisos = [...compartirDolor(c), ...soltarPiedra(c)];
+  const avisos = [...compartirNexos(c), ...compartirDolor(c), ...soltarPiedra(c)];
   for (const p of c.participantes) {
     const e = de(p, PETRIFICADO);
     if (!e) continue;

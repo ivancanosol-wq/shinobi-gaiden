@@ -50,7 +50,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 
 - **Zutsū Uchi** (Especialidad · Nivel 1 · 15 de Chakra · TAIJ201E)
   - El usuario dirige su Golpe Fuerte a la cabeza para causar Mareo. Solo fuera de Entablar Taijutsu y si el golpe entra limpio (sin bloqueo, desvío ni defensa que proteja la cabeza). El Mareo es inmediato y reduce el Sigilo del oponente durante el resto del combate.
-  - **Efecto:** [MFUEx1] de Mareo "
+  - **Efecto:** [MFUEx1] de Mareo
 - **Ichi-Ni** (Especialidad · Nivel cero · Sin coste indicado · TAIJ202E)
   - En Entablar Taijutsu, el usuario encadena un Golpe Fuerte justo después de un Golpe Rápido, ambos en el mismo Hide. El segundo golpe es un ataque completo, con su daño y sus comparativas, y va con una acción sigilosa. Solo llega si el Golpe Rápido previo impactó, y el rival puede defenderlo con normalidad si supera el Sigilo. Al impactar, el Golpe Fuerte rompe el entablado ese turno.
 - **Kansetsu Uchi** (Especialidad · Nivel cero · Sin coste indicado · TAIJ203E)
@@ -83,7 +83,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 - **Kansetsu Dageki** (Especialidad · Sin coste indicado · TAIJ302E)
   - Los Agarres del usuario hacen daño desde que se ejecutan y en los turnos siguientes, y pueden causar Lesión. En Entablar Taijutsu, tras un Agarre exitoso con ventaja, puede renunciar a la ventaja para causar una Lesión leve inmediata. Fuera del entablado, mientras mantiene el Agarre puede sacrificar el daño para aplicar Lesión, y su nivel se acumula turno tras turno sobre el mismo objetivo. Si el nivel de Lesión supera 35, pasa a ser una Lesión definitiva: una dislocación o un daño similar que inutiliza esa extremidad el resto de la misión.
   - **Efecto:** [FUE/2] de Daño - [MFUEx1] de Lesión
-- **Kōsoku Shime** (Especialidad · Nivel 1 · 15 de Chakra · TAIJ303E) — *en el foro aparece repetida como "Sekkō Inyō"; renombrada para la partida*
+- **Kōsoku Shime** (Especialidad · Nivel 1 · 15 de Chakra · TAIJ303E)
   - La primera vez que un oponente resiste un Agarre fuera de Entablar Taijutsu y va a liberarse, el usuario lo mantiene un turno más. Una vez por Agarre. Mientras el Agarre siga activo, puede pagar el coste extra de chakra de la técnica para causar una Lesión con torsiones y presión sobre articulaciones, músculos y huesos.
   - **Efecto:** [MFUEx1] de Lesión
 

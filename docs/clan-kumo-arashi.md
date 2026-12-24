@@ -78,7 +78,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 
 - **Raiga Hantingu** (Especialidad · Nivel 3 · 45 de Chakra, 35 de Chakra por Turno · ARAS301E)
   - El ninja conjura el Ranton para crear un tigre de 2 metros de tamaño que va hacia un objetivo y lo sigue hasta impactar. Al impactar libera una explosión de Ranton de 5 metros de diámetro.
-  - **Efecto:** [CCKx1] de Daño - [MCCKx5] de Radio
+  - **Efecto:** [CCKx1] de Daño
 - **Ranton: Renzokusen** (Especialidad · Nivel 5 · 120 de Chakra · ARAS302E)
   - Sin necesidad de sellos, el shinobi apunta a un objetivo con dos dedos y carga energía Ranton en la punta. Tras dos segundos de concentración, dispara cinco rayos eléctricos que siguen un recorrido rápido y recto, de hasta 80 metros, uno tras otro con medio segundo de diferencia; puede mover la mano siguiendo al objetivo sin moverse del sitio. Si hace sellos antes de la técnica, lanza en su lugar un único rayo más poderoso y concentrado.
   - **Efecto:** [CCK/2] de Daño - [CCKx2] de Daño y Lesión (Rayo Único)

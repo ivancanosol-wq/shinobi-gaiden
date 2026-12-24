@@ -1,0 +1,194 @@
+/**
+ * Combate: el Ninken de los Inuzuka (INUZ101B; Ivan, 24-12-2026). Está en el combate desde el principio, junto a
+ * su dueño y en su bando, con ficha propia en el mapa, su acción y su movimiento: 20 % de la Vida y el Chakra
+ * del Inuzuka, atributos −5 y cuerpo −3. Si cae, queda fuera de combate, pero ni desaparece ni muere.
+ *
+ * - No se separa más de [MDESx5] m de su dueño; con Enshō Tsūga (INUZ301E), [MDESx10]. Si el dueño cae, va donde quiera.
+ * - Solo técnicas del clan, Taijutsu y defensa; con Ninken Jūjin Bunshin (INUZ102E), también Bukijutsu.
+ * - Tras un golpe con daño queda desestabilizado: no hace Taijutsu hasta que pase un turno entero; del clan y defensas, sí.
+ * - El Inuzuka y él son una unidad: su bando no cae hasta que caen los dos.
+ * - INUZ102E lo transforma en una copia de su dueño, tocándolo; INUZ103E los funde en un lobo Gigante (Santōrō, con
+ *   tres copias: él y dos más). Shikyaku No Jutsu (INUZ001R): sus mejoras valen para los dos.
+ * - Tsūga / Gatsūga (INUZ003R): el daño es su Velocidad más su Nivel de Sangrado; en el Gatsūga se suman los del
+ *   Ninken y cuesta el doble. Con Enshō Tsūga puede hacer el Tsūga él solo.
+ *
+ * Decisiones de Claude: en un Gatsūga gasta también la acción del Ninken; los dos llevan el Sangrado de las mejoras; el
+ * lobo de Sōtōrō hace siempre Gatsūga; fundido no está en el mapa y al separarse aparece junto a su dueño; transformado
+ * no despista a los rivales, porque el texto no lo dice; el PJ ve en el mapa a su copia como a sus clones.
+ */
+import type { Atributos, Cuerpo } from "../atributos.js";
+import { accionesLibres, gastarAccion } from "./acciones.js";
+import { estaInconsciente } from "./ataque.js";
+import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
+import { clonesDe } from "./clones.js";
+import { distanciaEntre } from "./posiciones.js";
+import { buscarParticipante, modDe, normal, nuevoParticipante, valorDe } from "./preparar.js";
+import { sitioJunto } from "./seres.js";
+
+export const NINKEN = "INUZ101B";
+const SHIKYAKU = "INUZ001R";
+const COPIA = "INUZ102E";
+const SOTORO = "INUZ103E";
+export const TSUGA = "INUZ003R";
+const IKUSEI = "INUZ202E";
+const ENSHO = "INUZ301E";
+export const DESESTABILIZADO = "Desestabilizado";
+const PARTE = 0.2;
+const MENOS_ATRIBUTOS = 5;
+const MENOS_CUERPO = 3;
+/** Tocarlo: lo que se alcanza cuerpo a cuerpo. */
+const TOCAR = 2;
+
+const menos = <T extends object>(o: T, n: number): T => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" ? Math.max(1, v - n) : v])) as T;
+
+/** Los números de su ficha, que salen de los de su dueño: suben con él. */
+export function numerosDeNinken(d: { atributos: Atributos; cuerpo: Cuerpo; vidaMax: number; chakraMax: number }): { atributos: Atributos; cuerpo: Cuerpo; vidaMax: number; chakraMax: number } {
+  const parte = (n: number) => Math.max(1, Math.floor(n * PARTE + 1e-9));
+  return { atributos: menos(d.atributos, MENOS_ATRIBUTOS), cuerpo: menos(d.cuerpo, MENOS_CUERPO), vidaMax: parte(d.vidaMax), chakraMax: parte(d.chakraMax) };
+}
+
+/** Cuántos puede llevar: uno o, con Ninken Ikusei (INUZ202E), tantos como su modificador de Destreza. */
+export const maximoDeNinken = (atributos: Atributos, especialidades: string[] = []): number => (especialidades.includes(IKUSEI) ? Math.max(1, modDe(atributos, "DES")) : 1);
+
+export const esNinken = (p: Participante | undefined): boolean => !!p?.invocacion?.ninken;
+export const ninkenDe = (c: Combate, p: Participante): Participante[] => c.participantes.filter((x) => x.invocador === p.nombre && x.invocacion?.ninken);
+const duenoDe = (c: Combate | undefined, x: Participante): Participante | undefined => (c && x.invocador ? buscarParticipante(c, x.invocador) : undefined);
+const enPie = (x: Participante) => !x.escapado && !estaInconsciente(x) && !x.invocacion?.ninken?.fundido;
+/** Los que aún tienen su acción. */
+export const ninkenLibres = (c: Combate, p: Participante): Participante[] => ninkenDe(c, p).filter((x) => enPie(x) && !x.concentrado && accionesLibres(x) > 0);
+/** Clones y Ninken luchan con lo que sabe y lleva su dueño. */
+export const luchaConLoDeSuDueno = (p: Participante | undefined): boolean => !!p?.invocacion?.clon || esNinken(p);
+
+/** Al empezar el combate: entran con él. */
+export function sacarNinken(c: Combate, p: Participante, nombres: string[]): Participante[] {
+  const n = numerosDeNinken(p);
+  return nombres.map((pedido, i) => {
+    let nombre = pedido;
+    for (let k = 2; buscarParticipante(c, nombre); k++) nombre = `${pedido} ${k}`;
+    const x = nuevoParticipante({ nombre, atributos: n.atributos, cuerpo: n.cuerpo, ...(p.especialidades ? { especialidades: p.especialidades } : {}) });
+    x.vida = x.vidaMax = n.vidaMax;
+    x.chakra = x.chakraMax = n.chakraMax;
+    for (const k of ["aldea", "resistencias"] as const) if (p[k] !== undefined) Object.assign(x, { [k]: structuredClone(p[k]) });
+    x.invocador = p.nombre;
+    x.invocacion = { familia: "Ninken", tamano: null, arboles: [], acciones: 1, ninken: {}, hasta: modDe(p.atributos, "DES") * (p.especialidades?.includes(ENSHO) ? 10 : 5) };
+    const pos = sitioJunto(c, p, i);
+    if (pos) x.pos = pos;
+    c.participantes.push(x);
+    return x;
+  });
+}
+
+/** Al colocar el escenario: quien no tenga sitio, junto a su dueño. `dichos`, los que el narrador ha colocado. */
+export function colocarNinken(c: Combate, dichos: string[]): void {
+  const dicho = (p: Participante) => dichos.some((n) => buscarParticipante(c, n) === p);
+  for (const p of c.participantes.filter((x) => x.pos && !x.invocador))
+    ninkenDe(c, p).forEach((x, i) => {
+      if (x.invocacion!.ninken!.fundido || dicho(x) || (x.pos && !dicho(p))) return;
+      const pos = sitioJunto(c, p, i);
+      if (pos) x.pos = pos;
+    });
+}
+
+/** Por qué no puede lanzar esa técnica, o null. */
+export function motivoTecnicaDeNinken(x: Participante, id: string): string | null {
+  if (!esNinken(x)) return null;
+  if (x.invocacion!.ninken!.fundido) return `${x.nombre} está fundido con ${x.invocador}: actúan como uno solo.`;
+  if ([SHIKYAKU, COPIA, SOTORO, NINKEN, "INUZ002R"].includes(id)) return `Esa técnica la hace ${x.invocador}, no ${x.nombre}.`;
+  if (id === TSUGA && !x.especialidades?.includes(ENSHO)) return `${x.nombre} solo inicia el Tsūga con Enshō Tsūga (INUZ301E).`;
+  if (/^TAIJ/.test(id) && x.efectos.some((e) => e.nombre === DESESTABILIZADO)) return `${x.nombre} está desestabilizado por el golpe que ha recibido: no puede hacer Taijutsu durante un turno completo, aunque sí defenderse o usar jutsus del clan.`;
+  if (/^(INUZ|TAIJ|DEFE)/.test(id) || (/^BUKI/.test(id) && x.especialidades?.includes(COPIA))) return null;
+  return `${x.nombre} solo usa técnicas del clan Inuzuka, Taijutsu y defensa${/^BUKI/.test(id) ? "; para el Bukijutsu hace falta Ninken Jūjin Bunshin (INUZ102E)" : ""}.`;
+}
+
+/** Un golpe que le quita Vida lo desestabiliza lo que queda de turno y el siguiente. */
+export function desestabilizar(p: Participante, daño: number): void {
+  if (!esNinken(p) || daño <= 0) return;
+  const e: EfectoActivo = { nombre: DESESTABILIZADO, valor: 1, nivel: null, turnos: 2, origen: NINKEN, tecnica: "Inu No Nakama" };
+  p.efectos = [...p.efectos.filter((x) => x.nombre !== DESESTABILIZADO), e];
+}
+
+// ---- Transformarse y fundirse ----
+
+const aMano = (p: Participante, x: Participante) => !p.pos || !x.pos || distanciaEntre(p.pos, x.pos) <= TOCAR + 0.05;
+const esSantoro = (v: string | null | undefined) => /santoro/.test(normal(v ?? ""));
+const esGatsuga = (v: string | null | undefined) => /gatsuga/.test(normal(v ?? ""));
+const conAccion = (c: Combate, p: Participante) => ninkenDe(c, p).find((x) => (enPie(x) && accionesLibres(x) > 0) || (x.invocacion!.ninken!.fundido && !estaInconsciente(x)));
+
+/** Lo que piden sus técnicas de su Ninken antes de lanzarlas, o null. */
+export function motivoNinken(c: Combate, p: Participante, id: string, variante?: unknown): string | null {
+  const v = typeof variante === "string" ? variante : "";
+  if (id === TSUGA && esGatsuga(v)) return conAccion(c, p) ? null : `${p.nombre} no tiene a ningún Ninken en pie y con su acción libre: el Gatsūga es de los dos. Sin él, Tsūga.`;
+  if (id !== COPIA && id !== SOTORO) return null;
+  const x = ninkenDe(c, p).filter(enPie);
+  if (!x.length) return `${p.nombre} no tiene a ningún Ninken en pie en el combate.`;
+  if (!x.some((y) => aMano(p, y))) return `${p.nombre} tiene que tocar a ${x.map((y) => y.nombre).join(" o a ")}: acércalos a ${TOCAR} m (mover).`;
+  if (id === SOTORO && esSantoro(v) && x.length + clonesDe(c, p).length < 2) return "Santōrō exige tres copias en el campo: el usuario, su Ninken y otra más (otro Ninken o un clon).";
+  return null;
+}
+
+/** Al lanzarlas: transforma o funde a los suyos. */
+export function usarNinken(c: Combate | undefined, p: Participante, t: TecnicaLanzada, aliados?: Participante[]): string[] {
+  if (!c || (t.id !== COPIA && t.id !== SOTORO)) return [];
+  const cerca = ninkenDe(c, p).filter((x) => enPie(x) && aMano(p, x));
+  const van = t.id === SOTORO ? (esSantoro(t.variante) ? ninkenDe(c, p).filter(enPie).slice(0, 2) : cerca.slice(0, 1)) : [cerca.find((x) => aliados?.includes(x)) ?? cerca[0]].filter((x): x is Participante => !!x);
+  if (!van.length) return [];
+  for (const x of van) {
+    if (t.id === COPIA) x.invocacion!.ninken!.copia = true;
+    else {
+      x.invocacion!.ninken!.fundido = true;
+      delete x.pos;
+    }
+  }
+  const quienes = van.map((x) => x.nombre).join(" y ");
+  return [t.id === COPIA ? `${quienes} se transforma en una copia exacta de ${p.nombre}` : `${quienes} se funde con ${p.nombre}: son una sola criatura mientras la mantenga`];
+}
+
+/** Al dejar de mantenerlas (o caer su dueño): vuelve a su forma, junto a él si estaban fundidos. */
+export function ajustarNinken(c: Combate): string[] {
+  const notas: string[] = [];
+  for (const x of c.participantes.filter(esNinken)) {
+    const n = x.invocacion!.ninken!;
+    const p = duenoDe(c, x);
+    const sigue = (id: string) => !!p && !estaInconsciente(p) && p.mantenidas.some((m) => m.id === id);
+    if (n.copia && !sigue(COPIA)) {
+      delete n.copia;
+      notas.push(`${x.nombre} recupera su forma.`);
+    }
+    if (n.fundido && !sigue(SOTORO)) {
+      delete n.fundido;
+      const pos = p && sitioJunto(c, p, ninkenDe(c, p).indexOf(x));
+      if (pos) x.pos = pos;
+      notas.push(`${x.nombre} se separa de ${x.invocador} y queda a su lado.`);
+    }
+  }
+  return notas;
+}
+
+// ---- Shikyaku y Tsūga ----
+
+/** Las mejoras del Shikyaku No Jutsu van a sus golpes, no son un ataque. */
+export function prepararShikyaku(t: TecnicaLanzada): string[] {
+  if (t.id !== SHIKYAKU) return [];
+  t.efectos = t.efectos.map((e) => ({ ...e, tipo: e.tipo.replace(/^de Daño$/i, "de Daño a Taijutsu").replace(/^de Sangrado$/i, "de Sangrado en ataques cuerpo a cuerpo") }));
+  delete t.mejoraDaño;
+  return [];
+}
+/** Lo que mantiene su dueño y vale también para él. */
+export const mantenidasDeSuDueno = (c: Combate | undefined, p: Participante): Participante["mantenidas"] => (esNinken(p) ? (duenoDe(c, p)?.mantenidas.filter((m) => m.id === SHIKYAKU) ?? []) : []);
+
+/** Tsūga y Gatsūga: su daño, y la acción del Ninken. Antes de los bonos. */
+export function prepararTsuga(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
+  if (t.id !== TSUGA) return [];
+  const compañero = c && !esNinken(p) ? conAccion(c, p) : undefined;
+  const fundidos = !!compañero?.invocacion!.ninken!.fundido;
+  const dos = compañero && (esGatsuga(t.variante) || fundidos) ? compañero : undefined;
+  const mas = p.mantenidas.some((m) => m.id === TSUGA) ? 0 : valorDe(t.efectos, /^de velocidad$/);
+  const sangrado = valorDe(t.efectos, /^de sangrado$/);
+  const suya = p.cuerpoActual.velocidad + mas + sangrado;
+  const delOtro = dos ? dos.cuerpoActual.velocidad + sangrado : 0;
+  t.efectos = [...t.efectos.filter((e) => e.valor !== null), { valor: suya + delOtro, tipo: "de Daño" }];
+  t.dañoBase = suya + delOtro;
+  if (dos && !fundidos) gastarAccion(dos);
+  return [`${dos ? "Gatsūga" : "Tsūga"}: ${suya + delOtro} de Daño (Velocidad y Nivel de Sangrado${dos ? ` de ${p.nombre}, ${suya}, y de ${dos.nombre}, ${delOtro}` : ""})`];
+}
+

@@ -7,6 +7,7 @@ import { aspectoDeGas } from "./combate/gases.js";
 import { cegadora, soltarCuervos } from "./combate/aturdido.js";
 import { estadosDe, estadosVisibles, type Estado, type EstadoVisible } from "./combate/estados.js";
 import { hayTormenta } from "./combate/arena.js";
+import { bolasDe } from "./combate/cielo.js";
 import { prisionesDe, unidadesLibres } from "./combate/satetsu.js";
 import { declararDragones, dragonesDe, dragonesDelTurno } from "./combate/dragones.js";
 import { olasAlFinal, olasDelTurno, zonaDeOla } from "./combate/ola.js";
@@ -213,7 +214,8 @@ export function motivoFin(c: Combate): string | null {
   const pj = c.participantes.find((p) => p.esPJ);
   if (pj?.escapado) return `${pj.nombre} ha escapado.`;
   // Las invocaciones no sostienen un bando: caen con su invocador.
-  const luchan = c.participantes.filter((p) => !p.invocador);
+  // El Ninken, sí: él y su dueño son una unidad (INUZ101B).
+  const luchan = c.participantes.filter((p) => !p.invocador || p.invocacion?.ninken);
   // La estatua y el sellado en un lienzo cuentan como caídos (cuerpo-ajeno.ts).
   const sigue = (p: Participante) => enCombate(p) && !fueraPorSello(p);
   const rivales = luchan.filter((p) => !delBandoPJ(c, p));
@@ -384,6 +386,8 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     const a = buscarParticipante(c, z.de);
     if (a?.pos) res.push({ nombre: z.tecnica, x: a.pos.x, y: a.pos.y, radio: z.radio, rival: !delBandoPJ(c, a), aspecto: "aura" });
   }
+  // Hiru To Yoru (cielo.ts).
+  for (const b of bolasDe(c)) res.push({ nombre: b.tecnica, x: b.x, y: b.y, radio: b.radio, rival: !delBandoPJ(c, buscarParticipante(c, b.de)!), aspecto: "aura" });
   // Suiatsu No Ori y Suirō (agua.ts), y la prisión de arena (satetsu.ts).
   for (const b of [...burbujasDe(c).map((x) => ({ ...x, aspecto: "agua" as const })), ...prisionesDe(c).map((x) => ({ ...x, aspecto: "arena" as const }))]) {
     const a = buscarParticipante(c, b.de);
@@ -548,7 +552,7 @@ function mapaPanel(c: Combate): MapaPanel {
         nombre: nombreALaVista(c, p),
         bando: p.esPJ ? "pj" : delBandoPJ(c, p) ? "aliado" : "rival",
         // Los de un rival, solo si el PJ los distingue (Ivan, 24-12-2026; despiste.ts).
-        ...(p.invocacion?.clon && p.invocacion.clon.id !== BUNRETSU && pj && p.invocador === pj.nombre ? { clon: true as const } : clonDescubierto(c, p) ? { falso: true as const } : {}),
+        ...(((p.invocacion?.clon && p.invocacion.clon.id !== BUNRETSU) || p.invocacion?.ninken?.copia) && pj && p.invocador === pj.nombre ? { clon: true as const } : clonDescubierto(c, p) ? { falso: true as const } : {}),
         x: p.pos!.x,
         y: p.pos!.y,
         ...(p.pos!.z ? { z: p.pos!.z, apoyo: p.cayendo ? `cayendo${p.cayendo.de ? ` por ${p.cayendo.de}` : ""}` : fraseApoyo(c, p.pos) } : {}),

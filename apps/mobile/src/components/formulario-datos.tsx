@@ -28,13 +28,14 @@ export const DATOS_VACIOS: DatosFormulario = {
 };
 
 /** Lo que falta para poder crear la ficha (lo mismo que comprueba el backend). */
-export function faltaEnDatos(d: DatosFormulario): string | null {
+export function faltaEnDatos(d: DatosFormulario, clan = ''): string | null {
   if (!d.nombre.trim()) return 'Escribe su nombre.';
   if (!Number.isInteger(d.edad) || d.edad < 14) return 'La edad mínima es 14.';
   if (!d.estacionCumple) return 'Elige la estación de su cumpleaños.';
   if (!d.sexoGenero.trim()) return 'Escribe su sexo o identidad de género.';
   if (!d.estatura.trim() || !d.peso.trim()) return 'Escribe su estatura y su peso.';
   if (d.personalidad.trim().length < 3) return 'Escribe un par de rasgos de su personalidad.';
+  if (/inuzuka/i.test(clan) && !d.ninken?.nombre.trim()) return 'Ponle nombre a tu Ninken.';
   return null;
 }
 
@@ -139,6 +140,20 @@ export function FormularioDatos({
         multilinea
       />
 
+      {/inuzuka/i.test(clan) ? (
+        <>
+          <Text style={texto.subtitulo}>Tu Ninken</Text>
+          <Text style={texto.suave}>Tu compañero canino lucha a tu lado desde el primer día. Tiene su propia ficha y sube de nivel contigo.</Text>
+          <Campo etiqueta="Nombre de tu Ninken" valor={datos.ninken?.nombre ?? ''} onChange={(v) => poner('ninken', { aspecto: '', ...datos.ninken, nombre: v })} ejemplo="Kuro" />
+          <Campo
+            etiqueta="Cómo es (opcional)"
+            valor={datos.ninken?.aspecto ?? ''}
+            onChange={(v) => poner('ninken', { nombre: '', ...datos.ninken, aspecto: v })}
+            ejemplo="Perro negro y grande, con una oreja rota"
+          />
+        </>
+      ) : null}
+
       <Text style={texto.subtitulo}>Retrato</Text>
       <Text style={texto.suave}>
         Sube tu propia imagen o deja que Claude haga un retrato sencillo con lo que hayas contado.
@@ -166,7 +181,7 @@ export function FormularioDatos({
   );
 }
 
-function Campo({
+export function Campo({
   etiqueta,
   valor,
   onChange,
