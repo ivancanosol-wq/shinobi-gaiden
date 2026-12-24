@@ -67,7 +67,7 @@ export type AspectoMapa =
 
 /** Mapa del escenario (motor turnos.ts, MapaPanel): metros, «y» hacia el norte. */
 /** Lo que se le ve encima a alguien en el mapa (motor, turnos.ts). */
-export type EstadoVisible = 'veneno' | 'sangrado' | 'lesion' | 'quemadura' | 'paralisis' | 'inmovil' | 'confusion' | 'asfixia' | 'cayendo';
+export type EstadoVisible = 'veneno' | 'sangrado' | 'lesion' | 'quemadura' | 'paralisis' | 'inmovil' | 'confusion' | 'asfixia' | 'cayendo' | 'aturdido' | 'concentrado';
 export interface MapaPanel {
   /** suelo: lo que deja un jutsu en el suelo; aspecto: de qué está hecho (lo pinta mapa-skin.ts); resistencia: si se puede romper. */
   elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena' | 'lava' | 'hielo'; /** Suelo de hielo de una parte del agua. */ contorno?: { x: number; y: number }[]; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; /** Agujeros, grietas y cráteres: metros de profundidad, y el líquido que hay en el fondo. */ hondo?: number; lleno?: 'agua' | 'lava' | 'aceite'; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Lo que el agua ha apagado de unas llamas. */ huecos?: { x: number; y: number; radio?: number; ancho?: number; largo?: number; puntos?: { x: number; y: number }[] }[]; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
@@ -86,7 +86,7 @@ export interface MapaPanel {
   /** De noche: los fuegos que alumbran y cuántos metros llega su luz desde el borde de las llamas. */
   noche?: { luces: { x: number; y: number; radio?: number; ancho?: number; largo?: number; /** Si no alumbra lo mismo que un fuego (la lava). */ alcance?: number }[]; alcance: number };
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** De algo rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
-  posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Se le dibujan alas. */ vuela?: true; estados?: EstadoVisible[] }[];
+  posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Se le dibujan alas. */ vuela?: true; /** Un clon tuyo: tu avatar con los ojos en X. */ clon?: true; estados?: EstadoVisible[] }[];
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
   /** Armas arrojadas clavadas donde acabaron, sin dar a nadie. */
   /** `hilo`: dónde está la otra punta; `suelto`: clavada en el suelo; `decide`: lo que puedes hacer con ella, gratis. */
@@ -116,7 +116,9 @@ export interface LanzaPlan {
   sello?: 'al_llegar' | 'clavado';
   /** Acciones de más por atar. */
   atar?: number;
-  /** Cuántas mandas, si cobra cada una. */
+  /** El clon tuyo que la lanza, con su acción. */
+  clon?: string;
+  /** Cuántas mandas, si cobra cada una; al concentrarte, los segundos. */
   cantidad?: number;
 }
 export interface FormaDeLanzar {
@@ -142,6 +144,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   variantes?: (FormaDeLanzar & { nombre: string })[];
   /** Las que tienes compradas para ella y las que te presta una especialidad. */
   mejoras?: { indice: number; nombre: string; efecto: string; nivel: string; chakra: number; de?: string }[];
+  /** Los clones tuyos que pueden lanzarla. */
+  clones?: string[];
   motivo?: string;
 }
 /** `GET /combate/opciones`: lo que puedes usar este turno. `POST` con las mejoras que pones: esa técnica con ellas. */

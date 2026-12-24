@@ -5,6 +5,7 @@ import {
   ILUSION, SERPIENTE_YAMATA, aplicarCuracion, caerEnIlusion, cambiarRespiracion, empezarCombate, estaInconsciente, fijarCentro, limpiarBaba,
   registrarTecnica, resolverAtaque, salirDeIlusion, type Participante, type TecnicaLanzada,
 } from "./combate.js";
+import { clonesDe, golpeDeInvocacion } from "./combate.js";
 import { conAlcance, formaDe } from "./alcances.js";
 import { efectoDeLineaDeDaño } from "./lecturas.js";
 import { leerCosteTecnica, usoDeTecnica } from "./pasivas.js";
@@ -151,31 +152,31 @@ describe("Yamata: ocho cabezas y Vida compartida", () => {
 });
 
 describe("Iryo Kage Bushin: clones que corroen", () => {
-  it("el que toca hace 80 y se deshace; el esquivado sigue el turno siguiente", () => {
+  it("reparten Vida y Chakra; el que toca hace 80 y se deshace, el esquivado sigue", () => {
     const { c, s, r, lanzar } = combate();
     lanzar(s, usar("INBA102E", { golpes: 2 }));
+    const k = clonesDe(c, s);
+    expect(k.map((x) => x.vidaMax)).toEqual([Math.floor(s.vidaMax / 3), Math.floor(s.vidaMax / 3)]);
     r.esquiva = { nivel: 5, potencial: 20 };
-    expect(ok(resolverAtaque(c, "Sala", "Ren", "esquiva")).receptor).toBeNull();
-    expect(s.clones?.cantidad).toBe(2);
-    expect(ok(resolverAtaque(c, "Sala", "Kai", "ninguna")).daño).toBe(80);
-    expect(s.clones?.cantidad).toBe(1);
-    expect(resolverAtaque(c, "Sala", "Kai", "ninguna")).toHaveProperty("motivo"); // uno por clon y turno
-    expect(cerrarTurno(c).avisos.join(" ")).toContain("1 clon de");
-    // El jugador no está obligado a mandarlo.
-    expect(faltaPorResolver(c)).toBeNull();
-    lanzar(s, tec("DOTO002R", "Doton", 10));
-    expect(ok(resolverAtaque(c, "Sala", "Ren", "ninguna")).daño).toBe(10);
-    expect(ok(resolverAtaque(c, "Sala", "Ren", "ninguna", { tecnica: "INBA102E" })).daño).toBe(80);
-    expect(s.clones).toBeUndefined();
+    for (const [i, x] of k.entries()) {
+      x.pos = { x: r.pos!.x + 1, y: r.pos!.y };
+      expect(golpeDeInvocacion(c, x.nombre)).toHaveProperty("resumen");
+      anotarDeclaracion(c, x);
+      const g = ok(resolverAtaque(c, x.nombre, "Ren", i ? "ninguna" : "esquiva"));
+      expect(g.daño).toBe(i ? 80 : 0);
+    }
+    expect(clonesDe(c, s)).toEqual([k[0]]);
+    expect(golpeDeInvocacion(c, k[0]!.nombre)).toHaveProperty("motivo"); // una acción por turno
   });
   it("quien lo destruye de cerca también se quema", () => {
     const { c, s, r, lanzar } = combate();
     lanzar(s, usar("INBA102E", { golpes: 2 }));
     const vida = r.vida;
-    lanzar(r, tec("TAIJ001R", "Taijutsu", 10));
+    r.pos = { x: s.pos!.x, y: s.pos!.y + 1 };
+    lanzar(r, tec("TAIJ001R", "Taijutsu", 5000));
     expect(ok(resolverAtaque(c, "Ren", "clon de Sala", "ninguna")).resumen).toContain("corrosiva");
     expect(vida - r.vida).toBe(80);
-    expect(s.clones?.cantidad).toBe(1);
+    expect(clonesDe(c, s)).toHaveLength(1);
   });
 });
 

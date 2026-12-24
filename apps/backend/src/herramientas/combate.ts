@@ -42,6 +42,10 @@ import {
   ID_KAWARIMI,
   numeroDeNivel,
   regenerarChakra,
+  concentrarse,
+  concentrarClones,
+  romperSiNoPuede,
+  salirDeConcentracion,
   resistir,
   caerEnIlusion,
   limpiarBaba,
@@ -57,6 +61,7 @@ import {
   motivoNoLoVe,
   tapadoPorCeniza,
   reduccionVision,
+  ventajaAlDescubrir,
   desactivarTecnica,
   cambiarRespiracion,
   gastarAccion,
@@ -213,11 +218,14 @@ export function despuesDeDeclarar(ctx: ContextoHerramientas, c: Combate, p: Part
 export async function cerrarAlTerminar(ctx: ContextoHerramientas): Promise<string | null> {
   const r = ctx.respuesta;
   const c = combateDe(ctx);
+  // Nadie más ataca al PJ: si estaba concentrado, ya puede actuar (concentrado.ts).
+  if (r?.cerrar && r.cerrado && c && salirDeConcentracion(c)) await guardarCombate(ctx, c);
   if (!r?.cerrar || r.cerrado || !c) return null;
   const falta = faltaPorResolver(c, r.id);
   if (falta) return `${falta} Hazlo ahora con las herramientas y añade solo el resultado, sin repetir lo que ya has narrado.`;
   const cierre = cerrarTurno(c, r.id);
   r.cerrado = true;
+  salirDeConcentracion(c);
   if (cierre.fin) await acabarCombate(ctx, c);
   else await guardarCombate(ctx, c);
   if (cierre.muertePJ) return `Al cerrar el turno: ${cierre.avisos.join(' ')} El PJ ha muerto: llama a muerte_del_pj y nárralo en pocas líneas, sin repetir lo ya narrado.`;
@@ -721,7 +729,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if (r.gana === 'atacante') {
         o.atrapado += 1;
         // Petrificación, control mental, posesión, amnesia y dolor compartido (Ivan, 22-12-2026).
-        if (!liberandose) ajeno = caerBajoControl(a, o, lanzada, d.tipo as TipoResistencia);
+        if (!liberandose) ajeno = [caerBajoControl(a, o, lanzada, d.tipo as TipoResistencia), romperSiNoPuede(o)].filter(Boolean).join(' ') || null;
       } else if (liberandose) {
         ajeno = soltarDe(a, o);
         liberar(o);
@@ -806,6 +814,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador'), c.turno, participante(c, d.personaje, 'personaje')) : 0;
       // Reducción de Visión del buscador: resta a su tirada para descubrir; al ocultarse él, no cuenta (Ivan, 16-12-2026).
       const vision = c ? reduccionVision(participante(c, d.buscador, 'buscador')) : 0;
+      // Gakki y Kumoryū Uragiri: lo que suma a descubrir (Ivan, 24-12-2026).
+      const ventaja = c ? ventajaAlDescubrir(participante(c, d.buscador, 'buscador'), d.moverse !== true) : { valor: 0, notas: [] };
       // De frente o por la espalda, con la técnica que hace oculto (Ivan, 20-12-2026).
       const porPosicion = c ? sigiloPorPosicion(c, participante(c, d.personaje, 'personaje'), participante(c, d.buscador, 'buscador')) : { valor: 0, notas: [] };
       // Dentro del humo de una bomba, más Sigilo al ocultarse (objetos.md; Ivan, 22-12-2026).
@@ -819,7 +829,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         porPosicion.valor += deHumo;
         porPosicion.notas.push(`+${deHumo} por el humo`);
       }
-      const r = tiradaSigilo(oculto.valor + porPosicion.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision));
+      const r = tiradaSigilo(oculto.valor + porPosicion.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision) + ventaja.valor);
       // Byakugan: si falla, gasta sus puntos de visión en búsquedas adicionales (una por punto y turno).
       const extra = c && !r.detectada ? busquedaExtra(participante(c, d.buscador, 'buscador'), c.turno, r.oculto, r.sigiloBusca) : null;
       if (extra?.detectada) r.detectada = true;
@@ -835,7 +845,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       return {
         ...(c && !r.detectada ? { sorpresa: `Si ${oculto.nombre} golpea a ${busca.nombre} este turno, ${busca.nombre} tiene ${r.oculto - r.busca} menos de potencial de Esquiva contra ese golpe.` } : {}),
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo}${porPosicion.notas.length ? ` (${porPosicion.notas.join('; ')})` : ''}${r.criticoOculto ? ' + 5 (¡crítico!)' : ''} = ${r.oculto}`,
-        buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión)` : ''}${r.criticoBusca ? ' + 5 (¡crítico!)' : ''} = ${r.busca}`,
+        buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión${ventaja.valor ? `, ${ventaja.notas.join(', ')}` : ''})` : ventaja.valor ? ` (${ventaja.notas.join(', ')})` : ''}${r.criticoBusca ? ' + 5 (¡crítico!)' : ''} = ${r.busca}`,
         ...(extra?.dados.length ? { byakugan: `${busca.nombre} gasta ${extra.dados.length} punto${extra.dados.length > 1 ? 's' : ''} de visión en buscar otra vez: ${extra.dados.map((x) => totalSigilo(x, r.sigiloBusca)).join(', ')}${extra.detectada ? ' (le encuentra)' : ''}.` } : {}),
         ...(bruma ? { bruma } : {}),
         resultado: r.detectada ? 'Detectada' : 'Indetectable',
@@ -898,6 +908,35 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       await guardarCombate(ctx, c);
       return { participante: p.nombre, ...r, ...(sumadas.length ? { tecnicasSumadas: sumadas } : {}) };
+    },
+  };
+
+  const concentra: Herramienta = {
+    definicion: {
+      name: 'concentrarse',
+      description:
+        'Un participante entra en estado Concentrado (normas 14), o manda a sus clones a concentrarse por él. segundos (1 a 3): cada uno gasta 1 acción; el primero recupera su regeneración normal de Chakra y los demás, 2 × Tenketsu si nada le rompe la concentración. Mientras tanto no usa técnicas ni se mueve, esquiva o bloquea: lo que le ataquen se resuelve con «ninguna». clones: cuántos de sus clones sólidos se concentran, cada uno con su acción: al acabar el turno le dan a su dueño 2 × su Tenketsu si siguen en pie, y el dueño puede seguir luchando (para uno concreto, su nombre en participante y segundos 1). Cualquiera puede hacerlo, también los NPC. Para el PJ, solo si el jugador lo dice. El motor avisa cuando algo rompe la concentración.',
+      input_schema: esquema({ participante: { type: 'string' }, segundos: { type: 'integer' }, clones: { type: 'integer' } }, ['participante']),
+    },
+    async ejecutar(e) {
+      const c = enCombate(ctx);
+      const d = (e ?? {}) as Record<string, unknown>;
+      const p = participante(c, d.participante, 'participante');
+      const segundos = Number(d.segundos ?? 0);
+      const clones = Number(d.clones ?? 0);
+      if (!segundos && !clones) throw new ErrorHerramienta('Di «segundos» (1 a 3), «clones» o las dos cosas.');
+      const cierre = await antesDeDeclarar(ctx, c, p, false, 'CONCENTRARSE');
+      const hecho: string[] = [];
+      for (const r of [clones ? concentrarClones(c, p, clones) : null, segundos ? concentrarse(p, segundos) : null]) {
+        if (!r) continue;
+        if ('motivo' in r) {
+          if (hecho.length) await guardarCombate(ctx, c);
+          throw new ErrorHerramienta([...hecho, r.motivo].join(' '));
+        }
+        hecho.push(r.resumen);
+      }
+      await guardarCombate(ctx, c);
+      return { ...(cierre ? { turnoCerrado: cierre } : {}), participante: p.nombre, resultado: hecho.join(' ') };
     },
   };
 
@@ -1533,7 +1572,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     },
   };
 
-  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, tamano, entablar, escena, escenario, moverse, trampa, herramienta, terminar, senjutsu, situacion, invocacion];
+  return [empezar, ataque, curacion, resistencia, sigilo, desactivar, regenerar, concentra, tamano, entablar, escena, escenario, moverse, trampa, herramienta, terminar, senjutsu, situacion, invocacion];
 }
 
 /** Normas 10.1: el PJ tiene Senjutsu si aprendió su árbol («Senjutsu (Gama)»). */

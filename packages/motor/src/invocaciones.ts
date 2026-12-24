@@ -225,6 +225,8 @@ export interface DatosInvocacion {
   sinArrojadizas?: true;
   /** Acciones suyas por turno; con ellas gasta también su propio Chakra (Shishi Dojo). */
   acciones?: number;
+  /** Clon sólido (clones.ts): la técnica que lo creó y lo que diga su texto. */
+  clon?: { id: string; /** Veces que se rehace. */ rehace?: number; /** Golpes físicos que aguanta. */ golpes?: number; alDeshacerse?: { que: string; efectos: EfectoCalculado[]; /** Sin radio, solo a quien lo deshace de cerca. */ radio?: number; /** También a los de su bando, menos a su dueño. */ atodos?: true } };
 }
 
 export interface InvocacionCalculada {
@@ -392,6 +394,7 @@ export function motivoTecnicaDeInvocacion(d: DatosInvocacion, t: TecnicaDeInvoca
   const doc = normal(t.documento).replace(/\.md$/, "");
   const arbol = normal(t.arbol ?? "");
   const deSuFamilia = doc === "tecnicas-invocaciones" && arbol === normal(d.familia);
+  if (d.clon) return null; // las de su dueño (clones.ts, motivoTecnicaDeClon)
   if (d.ser) return d.tecnicas?.includes(t.id) ? null : d.tecnicas ? "Solo lanza " + d.tecnicas.join(" y ") + "." : "No lanza técnicas: ataca con invocacion «atacar» y ataque (" + (d.ordenes ?? []).join(", ") + ").";
   if (!d.jefe) return deSuFamilia ? null : "Una invocación sin ficha solo lanza técnicas de su árbol de invocación (" + d.familia + ").";
   if (!jefe) return "No encuentro la ficha de " + d.jefe + " en personajes-del-mundo.md.";

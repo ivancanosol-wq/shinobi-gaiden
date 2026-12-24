@@ -1345,6 +1345,7 @@ export const LLAMA = {
 /** El dibujo de una chapa de estado, en un cuadro de 20 × 20. `dentro`: lo que va encima, en otro color. */
 export function dibujoDeEstado(estado: EstadoVisible): { d: string; linea?: boolean; dentro?: { d: string; color: string } } {
   const gota = (x: number, y: number, s: number) => `M${n(x)} ${n(y - s)}C${n(x + s * 0.3)} ${n(y - s * 0.3)} ${n(x + s * 0.75)} ${n(y)} ${n(x + s * 0.75)} ${n(y + s * 0.4)}A${n(s * 0.75)} ${n(s * 0.75)} 0 0 1 ${n(x - s * 0.75)} ${n(y + s * 0.4)}C${n(x - s * 0.75)} ${n(y)} ${n(x - s * 0.3)} ${n(y - s * 0.3)} ${n(x)} ${n(y - s)}z`;
+  const estrella = (x: number, y: number, r: number) => `M${Array.from({ length: 10 }, (_, i) => { const [a, l] = [(i * Math.PI) / 5 - Math.PI / 2, i % 2 ? r * 0.45 : r]; return `${n(x + l * Math.cos(a))} ${n(y + l * Math.sin(a))}`; }).join('L')}z`;
   switch (estado) {
     case 'veneno':
       return { d: punto(8, 12, 3.6) + punto(13.6, 8, 2.4) + punto(8.6, 5.4, 1.6) };
@@ -1364,6 +1365,12 @@ export function dibujoDeEstado(estado: EstadoVisible): { d: string; linea?: bool
       return { d: `${onda(10, 7.4, 5)}${onda(10, 12.6, 5)}`, linea: true };
     case 'cayendo':
       return { d: 'M10 3.6V16M5.2 11.2L10 16L14.8 11.2', linea: true };
+    case 'concentrado':
+      // Sentado, meditando.
+      return { d: 'M10 3.4A2.3 2.3 0 1 1 10 8A2.3 2.3 0 1 1 10 3.4ZM7.2 9H12.8L14.4 13.4L17 15.2C16 17 12.6 16.8 10 15.8C7.4 16.8 4 17 3 15.2L5.6 13.4Z' };
+    case 'aturdido':
+      // Tres estrellas dando vueltas.
+      return { d: [[10, 5.6, 3.4], [5.6, 13, 2.8], [14.4, 13, 2.8]].map(([x, y, r]) => estrella(x!, y!, r!)).join('') };
   }
 }
 

@@ -1,4 +1,5 @@
 /** Combate: comparativas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { motivoClonNoRegenera } from "./clones.js";
 import { motivoReflejoNPC, reflejarNPC } from "./clanes-npc.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -10,6 +11,7 @@ import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocac
 import { enfrentarAtaque, estaInconsciente, quitarEfecto, type ResultadoAtaque } from "./ataque.js";
 import { type Combate, type Participante, type TecnicaLanzada } from "./base.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
+import { motivoConcentrado, motivoSinConcentracion } from "./concentrado.js";
 import { NOMBRE_ATR, abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, ganaComparativa, inmovilizacion, moverAumento, normal, valorDe } from "./preparar.js";
 import { presaDe } from "./agarres.js";
 import { presaDeGatos } from "./cascabeles.js";
@@ -324,6 +326,8 @@ export interface ResultadoRegenerar {
  */
 export function regenerarChakra(p: Participante, opciones: { extra?: number; doble?: boolean } = {}): ResultadoRegenerar {
   if (estaInconsciente(p)) throw new RangeError(`${p.nombre} está inconsciente y no puede regenerar Chakra (normas 13.2).`);
+  const sin = motivoClonNoRegenera(p) ?? motivoSinConcentracion(p) ?? motivoConcentrado(p);
+  if (sin) throw new RangeError(sin);
   if (p.regenerado) throw new RangeError(`${p.nombre} ya ha regenerado Chakra este turno (normas 14: una vez por turno).`);
   const base = 4 * p.cuerpoActual.tenketsu * (opciones.doble ? 2 : 1);
   const deMantenidas = p.mantenidas.reduce((s, m) => s + chakraRegenerado(m.efectos ?? []).alRegenerar, 0);

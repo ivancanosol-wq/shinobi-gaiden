@@ -1,5 +1,15 @@
 import {
+  accionesLibres,
   atributosEnCombate,
+  chakraPorSegundo,
+  clonesLibres,
+  CLONES_CONCENTRADOS,
+  CONCENTRARSE,
+  motivoTecnicaDeClon,
+  TOQUE_DE_CLON,
+  motivoInmovilizado,
+  motivoSinConcentracion,
+  trasConcentrarse,
   costePorUnidad,
   efectosDe,
   extraPorUso,
@@ -119,6 +129,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   variantes?: (FormaDeLanzar & { nombre: string })[];
   /** Las que puede ponerle: las compradas de su rama y las que le presta una especialidad. */
   mejoras?: MejoraCombate[];
+  /** Los clones suyos que pueden lanzarla, con su propia acción (Ivan, 24-12-2026). */
+  clones?: string[];
   /** Por qué no puede ahora (cooldown). */
   motivo?: string;
 }
@@ -294,6 +306,16 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   }
   tecnicas.push(...deClavadas(c));
   if (yo && puedeChasquear(c, yo)) tecnicas.push({ id: idDeClavada('chasquido', 0), nombre: 'Encender la ceniza con un chasquido', arbol: 'Ceniza', chakra: 0, apunta: false });
+  if (yo) {
+    const clones = clonesLibres(c, yo).filter((x) => !motivoInmovilizado(x));
+    for (const t of tecnicas) {
+      const saben = /^CLAVADA:/.test(t.id) ? [] : clones.filter((x) => !motivoTecnicaDeClon(x, t.id) && !motivoCooldown(x, t.id));
+      if (saben.length) t.clones = saben.map((x) => x.nombre);
+    }
+    const tocan = clones.filter((x) => x.invocacion?.golpe);
+    if (tocan.length) tecnicas.push({ id: TOQUE_DE_CLON, nombre: 'Un clon toca a un rival y se deshace sobre él', arbol: 'Clones', chakra: 0, apunta: false, clones: tocan.map((x) => x.nombre) });
+    tecnicas.push(...deConcentrarse(c, yo));
+  }
   const { inventario } = await inventarioDe(datos.inventario, rutaDocs);
   const lleva = Object.entries(inventario).flatMap(([categoria, l]) => l.map((o) => ({ nombre: o.nombre, categoria })));
   return {
@@ -301,6 +323,21 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     herramientas: [...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, o.nombre)), arroja: o.categoria === 'arrojadizas', ...(o.categoria === 'herramientas' ? {} : { arma: true as const }) })),
     ata,
   };
+}
+
+/** Concentrarse, él o sus clones (Ivan, 24-12-2026): en la lista como una técnica más, sin Chakra. */
+function deConcentrarse(c: Combate, yo: Combate['participantes'][number]): TecnicaCombate[] {
+  const base = { arbol: 'Concentración', chakra: 0, apunta: false };
+  // Puede haber entrado ya concentrado en el turno: sale al recibir lo que le llega.
+  const p = trasConcentrarse(yo);
+  const no = motivoSinConcentracion(p) ?? (p.aturdido ? 'Estás aturdido.' : p.cayendo || p.enCaida ? 'Estás cayendo.' : motivoInmovilizado(p));
+  const segundos = accionesLibres(p);
+  const clones = clonesLibres(c, yo);
+  const da = clones.length ? chakraPorSegundo(clones[0]!) : 0;
+  return [
+    { ...base, id: CONCENTRARSE, nombre: `Concentrarse (+${p.regenerado ? chakraPorSegundo(p) : 4 * p.cuerpoActual.tenketsu} de Chakra; +${chakraPorSegundo(p)} cada segundo más)`, ...(segundos > 1 ? { unidad: { nombre: 'segundos, 1 acción cada uno', chakra: 0, maximo: segundos, cono: false } } : {}), ...(no ? { motivo: no } : {}) },
+    ...(clones.length ? [{ ...base, id: CLONES_CONCENTRADOS, nombre: `Mandar clones a concentrarse (+${da} de Chakra cada uno)`, ...(clones.length > 1 ? { unidad: { nombre: 'clones', chakra: 0, maximo: clones.length, cono: false } } : {}) }] : []),
+  ];
 }
 
 const USOS_DE_CLAVADA = { detonar: 'Detonar', tirar_hilo: 'Tirar del hilo de', recoger: 'Recoger' } as const;
@@ -348,10 +385,13 @@ export function loQueAta(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[
 }
 
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
-export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string }): LanzaPlan | { motivo: string } {
+export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
   if (!t) return { motivo: 'No tienes esa técnica.' };
-  if (t.motivo) return { motivo: `${t.nombre}: ${t.motivo}` };
+  // Lo que a él no le deja (un cooldown), a su clon sí.
+  if (t.motivo && !v.clon) return { motivo: `${t.nombre}: ${t.motivo}` };
+  if (v.clon && !t.clones?.includes(v.clon)) return { motivo: `${v.clon} no puede lanzar ${t.nombre} ahora.` };
+  if (t.id === TOQUE_DE_CLON && !v.clon) return { motivo: 'Elige qué clon ataca.' };
   const variante = t.variantes?.find((x) => x.nombre === v.variante);
   if (t.variantes && !variante) return { motivo: `Elige cómo usas ${t.nombre}: ${t.variantes.map((x) => x.nombre).join(', ')}.` };
   const f = variante ?? t;
@@ -379,6 +419,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(variante ? { variante: variante.nombre } : {}),
     ...(f.alcance ? { alcance: f.alcance } : {}),
     ...(f.ofensiva ? { ofensiva: true as const } : {}),
+    ...(v.clon ? { clon: v.clon } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
     ...(f.unidad && (v.cantidad ?? 1) > 1 ? { cantidad: v.cantidad } : {}),
     ...(t.herramientas && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello) } : {}),

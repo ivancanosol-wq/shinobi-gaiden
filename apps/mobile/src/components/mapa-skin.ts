@@ -215,4 +215,6 @@ export const ESTADOS: Record<EstadoVisible, { nombre: string; fondo: string; dib
   confusion: { nombre: 'Confusión', fondo: '#7A4A9C', dibujo: '#F0DCFF' },
   asfixia: { nombre: 'Asfixia', fondo: '#2F6B8C', dibujo: '#D6EDF5' },
   cayendo: { nombre: 'Cayendo', fondo: '#8C3F14', dibujo: '#FFE6CC' },
+  aturdido: { nombre: 'Aturdido', fondo: '#5B4A86', dibujo: '#FFE27A' },
+  concentrado: { nombre: 'Concentrado', fondo: '#1F6F78', dibujo: '#D9FBF4' },
 };

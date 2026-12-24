@@ -51,7 +51,7 @@ export function ElegirTecnica({ clave, onElegir, onCancelar }: { clave: string; 
       {opciones.data && !lista.length ? <Text style={texto.suave}>No tienes ninguna técnica con ese nombre.</Text> : null}
       <View style={styles.fila}>
         {lista.map((t) => (
-          <Opcion key={t.id} titulo={t.nombre} detalle={`${t.arbol} · ${t.chakra} de Chakra`} motivo={t.motivo} elegida={false} onPress={() => onElegir({ id: t.id, nombre: t.nombre, apunta: t.apunta })} />
+          <Opcion key={t.id} titulo={t.nombre} detalle={/^(CONCENTRARSE|TOQUE)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra`} motivo={t.clones ? undefined : t.motivo} elegida={false} onPress={() => onElegir({ id: t.id, nombre: t.nombre, apunta: t.apunta })} />
         ))}
       </View>
       <Boton titulo="Volver" variante="secundario" onPress={onCancelar} />
@@ -59,8 +59,11 @@ export function ElegirTecnica({ clave, onElegir, onCancelar }: { clave: string; 
   );
 }
 
+/** Tú no puedes lanzarla ahora, o es cosa suya: solo un clon. */
+const soloClones = (t: TecnicaCombate) => !!t.motivo || t.id === 'TOQUE:CLON';
+
 /** Si hay algo que decidir de cómo se usa: variante, mejoras, con qué o cuántas. */
-export const seAjusta = (t: TecnicaCombate | undefined) => !!t && !!(t.variantes || t.mejoras || t.herramientas || (t.unidad?.maximo ?? 1) > 1);
+export const seAjusta = (t: TecnicaCombate | undefined) => !!t && !!(t.variantes || t.mejoras || t.herramientas || t.clones || (t.unidad?.maximo ?? 1) > 1);
 
 /** Cómo usa una técnica ya declarada: su variante, sus mejoras, con qué y cuántas manda. */
 export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave: string; base: TecnicaCombate; lanza: LanzaPlan; /** Acciones que le quedan para esta técnica, con la suya. */ libres: number; onListo: (t: LanzaPlan) => void }) {
@@ -69,6 +72,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
   const [mejoras, setMejoras] = useState<NonNullable<LanzaPlan['mejoras']>>(lanza.mejoras ?? []);
   const [objetos, setObjetos] = useState<string[]>(lanza.objetos ?? []);
   const [cuantasPide, setCantidad] = useState(lanza.cantidad ?? 1);
+  const [clon, setClon] = useState<string | undefined>(lanza.clon ?? (soloClones(base) ? base.clones?.[0] : undefined));
   const [sello, setSello] = useState<NonNullable<LanzaPlan['sello']>>(lanza.sello ?? 'al_llegar');
   const { ata, tecnica = base, forma = base, herramientas, arrojadas, error, calculando } = useForma(clave, { id: base.id, variante: variante ?? undefined, mejoras, cantidad: cuantasPide, objetos });
   /** Las que manda: algunas técnicas tienen un mínimo (Sen'Eijashu, 3). */
@@ -103,15 +107,17 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
           ? mejoras.length
             ? 'Con mejoras solo puedes arrojar un arma.'
             : `Puedes arrojar ${tecnica.maximoArmas} armas como mucho.`
-          : atar && 1 + atar > libres
-            ? `Atarlo y lanzarlo gasta ${1 + atar} acciones y te ${libres === 1 ? 'queda 1' : `quedan ${Math.max(0, libres)}`}.`
-            : null);
+          : atar && clon
+            ? 'Tu clon solo tiene una acción: no le da para atarlo.'
+            : atar && 1 + atar > libres
+              ? `Atarlo y lanzarlo gasta ${1 + atar} acciones y te ${libres === 1 ? 'queda 1' : `quedan ${Math.max(0, libres)}`}.`
+              : null);
   const metros = (n: number) => Math.round(n * 10) / 10;
 
   return (
     <>
       <Text style={[texto.cuerpo, { fontWeight: '700' }]}>
-        {forma.chakra + (forma.unidad?.chakra ?? 0) * manda} de Chakra
+        {/^(CONCENTRARSE|TOQUE)/.test(base.id) ? base.nombre : `${forma.chakra + (forma.unidad?.chakra ?? 0) * manda} de Chakra`}
       </Text>
       {forma.alcance || forma.radio ? (
         <Text style={texto.suave}>
@@ -181,6 +187,17 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
         </>
       ) : null}
       {forma.unidad && forma.unidad.maximo > 1 ? <Contador titulo={forma.unidad.chakra ? `Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)` : `Cuántas (${forma.unidad.nombre})`} valor={manda} minimo={forma.unidad.minimo} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
+      {base.clones ? (
+        <>
+          <Text style={texto.cuerpo}>¿Quién la lanza?</Text>
+          <View style={styles.fila}>
+            {soloClones(base) ? null : <Opcion titulo="Tú" detalle="Gasta tu acción" elegida={!clon} onPress={() => setClon(undefined)} />}
+            {base.clones.map((n) => (
+              <Opcion key={n} titulo={n} detalle="Gasta su acción y su Chakra" elegida={clon === n} onPress={() => setClon(n)} />
+            ))}
+          </View>
+        </>
+      ) : null}
       {error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{error.message}</Text> : null}
       <Boton
         titulo="Seguir"
@@ -197,6 +214,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
             ...(objetos.length ? { objetos } : {}),
             ...(atar ? { atar } : {}),
             ...(conSello ? { sello } : {}),
+            ...(clon ? { clon } : {}),
             ...(forma.unidad && manda > 1 ? { cantidad: manda } : {}),
             // Lo que ya había apuntado; si con esto no llega, se vuelve a tocar.
             ...(forma.apunta && lanza.hacia ? { hacia: lanza.hacia } : {}),
@@ -216,7 +234,9 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
   const [hacia, setHacia] = useState<Punto | null>(lanza.hacia ?? null);
   const { forma, herramientas, proyectiles, error } = useForma(clave, lanza);
   if (!forma || !mapa.tu) return error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{error.message}</Text> : <ActivityIndicator color={paleta.acento} />;
-  const tu = mapa.tu;
+  // Si la lanza un clon, sale de donde está él.
+  const deClon = lanza.clon ? mapa.posiciones.find((q) => q.nombre === lanza.clon) : undefined;
+  const tu = deClon ? { ...mapa.tu, x: deClon.x, y: deClon.y, z: deClon.z } : mapa.tu;
   /** Tocando un árbol o una roca, a lo alto. */
   const conAltura = (p: Punto): Punto => (p.z ? p : encimaDe(mapa.elementos, p));
   const lejos = hacia && forma.alcance ? Math.hypot(hacia.x - tu.x, hacia.y - tu.y, (conAltura(hacia).z ?? 0) - (tu.z ?? 0)) > forma.alcance + 0.05 : false;
@@ -237,7 +257,7 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
       </Text>
       <Mapa>
         <MapaCombate
-          mapa={mapa}
+          mapa={deClon ? { ...mapa, tu } : mapa}
           tiro={{ alcance: forma.alcance, radio: forma.radio, recta: forma.recta, proyectiles, objetos: lanza.objetos?.filter((n) => herramientas.find((h) => h.nombre === n)?.arroja) }}
           destino={hacia ?? undefined}
           atacantes={atacante ? [atacante] : undefined}

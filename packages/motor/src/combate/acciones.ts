@@ -7,6 +7,7 @@ import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
+import { motivoConcentrado } from "./concentrado.js";
 import { PANICO, brazosPerdidos } from "./cuerpo-ajeno.js";
 import { aplicarEfecto, estaInconsciente } from "./ataque.js";
 import { type Combate, type Participante } from "./base.js";
@@ -32,8 +33,8 @@ export const ACCIONES = 3;
 /** Normas 13.1 y 13.9: 3 acciones por turno; un grupo, 1 por miembro en pie (máximo 3). El crítico de iniciativa suma 1 en el primer turno; cada brazo incapacitado quita 1 (Hebikimo). */
 export function accionesMaximas(p: Participante): number {
   const max = (p.miembros ? Math.min(ACCIONES, enPie(p)) : p.invocacion?.acciones ?? ACCIONES) + (p.accionExtra ?? 0) - brazosPerdidos(p);
-  // Cayendo, solo le queda una (huecos.ts).
-  return p.enCaida ? Math.min(max, p.enCaida.acciones) : max;
+  // Cayendo (huecos.ts) o aturdido (aturdido.ts), solo le queda una.
+  return Math.min(max, p.enCaida?.acciones ?? max, p.aturdido ? 1 : max);
 }
 
 /** Acciones normales que le quedan este turno. */
@@ -45,9 +46,12 @@ export const accionesLibres = (p: Participante): number => Math.max(0, accionesM
  * gasta una acción y una de movimiento por ataque (plan.ts). Devuelve el motivo si ya no le quedan.
  */
 export function gastarAccion(p: Participante): string | null {
+  const concentrado = motivoConcentrado(p);
+  if (concentrado) return concentrado;
   const max = accionesMaximas(p);
   if ((p.acciones ?? 0) >= max) {
     if (p.enCaida) return `${p.nombre} ha caído este turno: solo tenía 1 acción, y ya la ha gastado (normas 14, Cayendo).`;
+    if (p.aturdido) return `${p.nombre} está aturdido: este turno solo tenía 1 acción, y ya la ha gastado (normas 14, Aturdido).`;
     return p.miembros
       ? `${p.nombre} ya ha hecho sus ${max} acciones este turno (1 por miembro en pie, normas 13.9).`
       : `${p.nombre} ya ha hecho sus ${max} acciones este turno (normas 13.1). Esquivar gasta movimiento, no acciones; bloquear, una de cada; chocar, la acción de la técnica.`;

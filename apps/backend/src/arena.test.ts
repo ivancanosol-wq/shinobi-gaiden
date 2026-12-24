@@ -1,3 +1,4 @@
+import { clonesDe } from '@shinobi/motor';
 import { fileURLToPath } from 'node:url';
 import {
   aldeaDelLugar,
@@ -277,11 +278,11 @@ describe('Clon, plataforma y objetivo marcado', () => {
   it('el clon y la plataforma tienen Resistencia', async () => {
     const { c, g, lanza, golpea, libres } = preparar();
     await lanza('JIKI201E');
-    expect(g.clones).toMatchObject({ arena: true, vida: 6 });
+    expect(clonesDe(c, g).map((x) => x.vida)).toEqual([6]);
     golpea(4, 'clon de Gaara');
-    expect(g.clones!.vida).toBe(2);
+    expect(clonesDe(c, g)[0]!.vida).toBe(2);
     golpea(4, 'clon de Gaara');
-    expect(g.clones).toBeUndefined();
+    expect(clonesDe(c, g)).toEqual([]);
     expect(libres().libres).toBe(2);
     await lanza('JIKI202E');
     expect(g.efectos.some((e) => e.nombre === 'Volando')).toBe(true);

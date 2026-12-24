@@ -77,7 +77,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 **Especialidades**
 
 - **Dokumo** (Especialidad · Nivel 3 · 20 de Chakra por Turno · KIDO301E)
-  - Gracias a su chakra, los miembros del clan crean una sustancia tóxica que se desprende de los poros de su piel. El veneno se aplica con los golpes físicos del usuario o sobre sus armas o proyectiles creados con la fibra dorada. Causa daño a lo largo de 5 turnos y nubla la visión de las víctimas, reduciendo su Presencia durante 2 turnos.
+  - Gracias a su chakra, los miembros del clan crean una sustancia tóxica que se desprende de los poros de su piel. El veneno se aplica con los golpes físicos del usuario o sobre sus armas o proyectiles creados con la fibra dorada. Causa daño a lo largo de 5 turnos y nubla la visión de las víctimas durante 2 turnos.
   - **Efecto:** [MCCKx1] de Daño por Turno - [MDESx1] de Reducción de Visión (2 turnos)
 - **Amagumo** (Especialidad · Nivel 4 · 80 de Chakra, 65 de Chakra por Turno · KIDO302E)
   - Desde el cielo, el shinobi hace caer una lluvia de arañas de chakra muy venenosas que atacan a los presentes en un área de 15 metros de radio con él siempre de epicentro. Dado lo numerosas y pequeñas, es casi imposible chocar este jutsu: se considera una técnica ambiental. Además del daño, aplican el veneno de Dokumo.
