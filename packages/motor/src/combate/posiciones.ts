@@ -52,7 +52,7 @@ import { alcanceDe } from "../alcances.js";
 import { SIN_MOVERSE } from "./pactos.js";
 import { motivoInmovilizado, abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { ajustarEscena, nieblaDelLugar } from "./medidores.js";
-import { aOscuras, esHoguera, sombrasPorFuego } from "./luz.js";
+import { aOscuras, esHoguera, sobraEnEscenario, sombrasPorFuego } from "./luz.js";
 import { movimientosLibres } from "./plan.js";
 import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
@@ -389,7 +389,7 @@ export function prepararEscenario(
 ): { motivo: string } | { resumen: string[] } {
   for (const x of datos.posiciones ?? []) if (!buscarParticipante(c, x.nombre)) return { motivo: `«${x.nombre}» no está en el combate.` };
   // Lo que han puesto los jutsus sigue ahí aunque cambie el terreno (terreno.ts).
-  const mapa: Mapa = { elementos: datos.elementos ? [...datos.elementos, ...(c.mapa?.elementos ?? []).filter((e) => e.jutsu)] : (c.mapa?.elementos ?? []), ...(c.mapa?.sol ? { sol: c.mapa.sol } : {}) };
+  const mapa: Mapa = { elementos: datos.elementos ? [...datos.elementos.filter((e) => !sobraEnEscenario(e)), ...(c.mapa?.elementos ?? []).filter((e) => e.jutsu)] : (c.mapa?.elementos ?? []), ...(c.mapa?.sol ? { sol: c.mapa.sol } : {}) };
   if (datos.elementos) {
     if (datos.lugar) {
       mapa.lugar = datos.lugar.nombre;
@@ -422,6 +422,7 @@ export function prepararEscenario(
   // Si ha cambiado el terreno y ya no tiene dónde apoyarse, está en el suelo.
   if (datos.elementos) for (const p of c.participantes) if (p.pos?.z && !apoyoDe(mapa.elementos, p.pos)) p.pos = { x: p.pos.x, y: p.pos.y };
   const avisos = [...amainar(c), ...c.participantes.flatMap((p) => ajustarEscena(c, p))];
+  if (datos.elementos?.some(sobraEnEscenario)) avisos.push("En los escenarios no hay hogueras: no se ha puesto. No la narres.");
   return { resumen: [...describirEscenario(c), ...avisos] };
 }
 
