@@ -9,29 +9,39 @@ export interface AdornoRango {
   nombre: string;
   /** Del brillo a la sombra. */
   metal: readonly [string, string, string];
+  /** Los colores del degradado del marco y del aro. */
+  tonos: readonly string[];
+  material: Material;
   /** Esquinas de la tarjeta y de las losas. */
   esquinas: 'ninguna' | 'lisas' | 'labradas';
-  /** Halo que gira detrás del medallón y brillo que cruza la tarjeta. */
-  vivo: boolean;
+  /** Brillo que cruza la tarjeta: 0, nada; 1, entero. */
+  brillo: number;
+  /** Destellos que se encienden en el marco (hasta 6). */
+  destellos: number;
 }
 
-const MADERA = ['#DDB27A', '#A8713C', '#573214'] as const;
-const ACERO = ['#F2F5F7', '#A9B4BD', '#56626C'] as const;
-const BRONCE = ['#F6CFA0', '#C07C3E', '#6B3C16'] as const;
-const PLATA = ['#FFFFFF', '#C3CEDA', '#66758A'] as const;
-const NEGRO = ['#8D93A3', '#474C5B', '#191B24'] as const;
-const ORO = ['#FFF0B0', '#E3AE35', '#855508'] as const;
+export type Material = 'madera' | 'bronce' | 'plata' | 'oro' | 'esmeralda' | 'diamante' | 'estelar';
 
-/** La Academia es de madera, como los troncos de entrenamiento (Ivan, 24-12-2026); el metal llega con la bandana. */
+const MATERIALES: Record<Material, Pick<AdornoRango, 'metal' | 'tonos' | 'material'>> = {
+  madera: { material: 'madera', metal: ['#DDB27A', '#A8713C', '#573214'], tonos: ['#C58E55', '#A8713C', '#8A5A2C', '#B47C46'] },
+  bronce: { material: 'bronce', metal: ['#F6CFA0', '#C07C3E', '#6B3C16'], tonos: ['#F0BE88', '#C07C3E', '#8A5424', '#D9975A', '#7A4519'] },
+  plata: { material: 'plata', metal: ['#FFFFFF', '#C3CEDA', '#5C6B80'], tonos: ['#FFFFFF', '#C3CEDA', '#8493A6', '#EEF3F8', '#7C8A9C'] },
+  oro: { material: 'oro', metal: ['#FFF0B0', '#E3AE35', '#855508'], tonos: ['#FFF0B0', '#E3AE35', '#B47C14', '#FFE083', '#A66E0E'] },
+  esmeralda: { material: 'esmeralda', metal: ['#C4FFE2', '#1FA86A', '#064D33'], tonos: ['#7BF0B8', '#22B573', '#0B7A4D', '#4FE0A0', '#086040'] },
+  diamante: { material: 'diamante', metal: ['#FFFFFF', '#A9DEF5', '#3A78A3'], tonos: ['#FFFFFF', '#B5E6FA', '#7CC0E4', '#F2FBFF', '#9CBCF2', '#FFFFFF'] },
+  estelar: { material: 'estelar', metal: ['#FFFFFF', '#B79CFF', '#35256E'], tonos: ['#5FE3F5', '#9C8CFF', '#FF8AD4', '#FFD67A', '#7DF5B8', '#6FB4FF', '#C58BFF'] },
+};
+
+/** El orden de los materiales es de Ivan (24-12-2026): de la madera de la Academia al marco estelar del Kage. */
 export const ADORNOS: Record<Rango, AdornoRango> = {
-  ACADEMIA: { nombre: 'Academia', metal: MADERA, esquinas: 'ninguna', vivo: false },
-  GENIN: { nombre: 'Genin', metal: ACERO, esquinas: 'ninguna', vivo: false },
-  CHUNIN: { nombre: 'Chūnin', metal: BRONCE, esquinas: 'lisas', vivo: false },
-  TOKUBETSU_JONIN: { nombre: 'Tokubetsu Jōnin', metal: BRONCE, esquinas: 'lisas', vivo: false },
-  JONIN: { nombre: 'Jōnin', metal: PLATA, esquinas: 'labradas', vivo: false },
-  ANBU: { nombre: 'ANBU', metal: NEGRO, esquinas: 'labradas', vivo: false },
-  SANNIN: { nombre: 'Sannin', metal: ORO, esquinas: 'labradas', vivo: true },
-  KAGE: { nombre: 'Kage', metal: ORO, esquinas: 'labradas', vivo: true },
+  ACADEMIA: { nombre: 'Academia', ...MATERIALES.madera, esquinas: 'ninguna', brillo: 0, destellos: 0 },
+  GENIN: { nombre: 'Genin', ...MATERIALES.bronce, esquinas: 'ninguna', brillo: 0.4, destellos: 0 },
+  CHUNIN: { nombre: 'Chūnin', ...MATERIALES.plata, esquinas: 'lisas', brillo: 0.6, destellos: 0 },
+  TOKUBETSU_JONIN: { nombre: 'Tokubetsu Jōnin', ...MATERIALES.oro, esquinas: 'lisas', brillo: 1, destellos: 3 },
+  JONIN: { nombre: 'Jōnin', ...MATERIALES.oro, esquinas: 'labradas', brillo: 1, destellos: 3 },
+  ANBU: { nombre: 'ANBU', ...MATERIALES.esmeralda, esquinas: 'labradas', brillo: 1, destellos: 4 },
+  SANNIN: { nombre: 'Sannin', ...MATERIALES.diamante, esquinas: 'labradas', brillo: 1, destellos: 5 },
+  KAGE: { nombre: 'Kage', ...MATERIALES.estelar, esquinas: 'labradas', brillo: 1, destellos: 6 },
 };
 
 export const LISTA_RANGOS: Rango[] = ['ACADEMIA', 'GENIN', 'CHUNIN', 'TOKUBETSU_JONIN', 'JONIN', 'ANBU', 'SANNIN', 'KAGE'];

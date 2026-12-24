@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ALDEAS, Estampa } from '@/aldeas';
 import { AvatarConRango, BrilloTarjeta, CintaRango, Esquinas } from '@/components/adorno-rango';
 import { FilaInsignias } from '@/components/insignias-rango';
+import { MarcoTarjeta } from '@/components/marco-tarjeta';
 import { useTema } from '@/components/tema';
 import { adornoDe } from '@/rangos';
 import { espacio, fuentes, radio, sombra } from '@/theme';
@@ -15,13 +16,13 @@ export function EncabezadoPJ({ nombre, avatarUrl }: { nombre: string | null; ava
   const { tema, simbolo, paleta, renegado, rango } = useTema();
   const aldea = simbolo ? ALDEAS[simbolo] : null;
   const adorno = adornoDe(rango);
-  const borde = adorno?.metal[1] ?? paleta.cabecera;
   return (
-    <View style={[styles.marco, sombra, { backgroundColor: paleta.cabecera, borderColor: borde }]}>
+    <View style={[styles.marco, sombra, { backgroundColor: paleta.cabecera, borderColor: paleta.cabecera }, adorno && styles.sinBorde]}>
       <View style={styles.tarjeta}>
         <Estampa tema={tema} paleta={paleta} renegado={renegado} alto={ALTO} />
-        <View style={[styles.filete, { borderColor: adorno?.metal[0] ?? paleta.cabeceraTexto }]} pointerEvents="none" />
-        {adorno?.vivo ? <BrilloTarjeta color={adorno.metal[0]} /> : null}
+        {adorno ? null : <View style={[styles.filete, { borderColor: paleta.cabeceraTexto }]} pointerEvents="none" />}
+        {adorno?.brillo ? <BrilloTarjeta color={adorno.metal[0]} fuerza={adorno.brillo} /> : null}
+        {adorno ? <MarcoTarjeta adorno={adorno} alto={ALTO} /> : null}
         {adorno ? <Esquinas adorno={adorno} tamano={adorno.esquinas === 'labradas' ? 54 : 44} /> : null}
         <View style={[styles.fila, adorno && styles.filaConMarco]}>
           <AvatarConRango url={avatarUrl} tamano={adorno ? 68 : 76} />
@@ -52,11 +53,13 @@ export function EncabezadoPJ({ nombre, avatarUrl }: { nombre: string | null; ava
 
 const styles = StyleSheet.create({
   marco: { borderRadius: radio.l, borderWidth: 2 },
+  // El marco del rango hace de borde.
+  sinBorde: { borderWidth: 0 },
   tarjeta: { height: ALTO, borderRadius: radio.l - 2, overflow: 'hidden', justifyContent: 'flex-end' },
   filete: { position: 'absolute', top: 5, left: 5, right: 5, bottom: 5, borderWidth: 1, borderRadius: radio.l - 6, opacity: 0.45 },
   fila: { flexDirection: 'row', alignItems: 'flex-end', gap: espacio.l, padding: espacio.l },
   // El marco del rango ya deja aire alrededor del medallón.
-  filaConMarco: { gap: espacio.s, paddingLeft: espacio.s, paddingBottom: espacio.s, alignItems: 'center' },
+  filaConMarco: { gap: espacio.s, paddingLeft: espacio.m, paddingBottom: espacio.l, alignItems: 'center' },
   textos: { flex: 1, gap: 2 },
   nombre: { fontFamily: fuentes.titulo, fontSize: 21 },
   aldea: { fontSize: 14 },

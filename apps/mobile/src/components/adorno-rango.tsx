@@ -1,19 +1,11 @@
-import { useEffect, useId } from 'react';
+import { useId } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  interpolate,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect } from 'react-native-svg';
 
 import type { Rango } from '@/api/tipos';
 import { Avatar } from '@/components/avatar';
+import { tonos, useVuelta } from '@/components/marco-tarjeta';
 import { useTema } from '@/components/tema';
 import { adornoDe, nombreDeRango, SOMBRERO, type AdornoRango } from '@/rangos';
 import { fuentes, radio } from '@/theme';
@@ -38,13 +30,11 @@ export function AvatarConRango({ url, tamano }: { url: string | null | undefined
   const margen = (caja - tamano) / 2;
   return (
     <View style={{ width: caja, height: caja }}>
-      {adorno.vivo ? <Halo caja={caja} adorno={adorno} kage={rango === 'KAGE'} /> : null}
+      {rango === 'SANNIN' || rango === 'KAGE' ? <Halo caja={caja} adorno={adorno} kage={rango === 'KAGE'} /> : null}
       <Svg width={caja} height={caja} viewBox="0 0 200 200" style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset={0} stopColor={adorno.metal[0]} />
-            <Stop offset={0.5} stopColor={adorno.metal[1]} />
-            <Stop offset={1} stopColor={adorno.metal[2]} />
+            {tonos(adorno.tonos)}
           </LinearGradient>
         </Defs>
         <Detras rango={rango} relleno={`url(#${id})`} filo={adorno.metal[2]} />
@@ -153,11 +143,25 @@ function Remaches({ rango, adorno }: { rango: Rango; adorno: AdornoRango }) {
       </G>
     );
   }
-  const joyas = rango === 'KAGE' || rango === 'SANNIN';
+  if (adorno.material === 'esmeralda' || adorno.material === 'diamante') {
+    // Talla de gema, como el marco de la tarjeta.
+    return (
+      <G transform="translate(100 100)">
+        {giros(16).map((g) => (
+          <G key={g} transform={`rotate(${g})`}>
+            <Path d="M-14 -71 L14 -71 L0 -66 Z" fill="#FFFFFF" opacity={0.4} />
+            <Path d="M-12 -61.5 L12 -61.5 L0 -66 Z" fill={oscuro} opacity={0.4} />
+            <Path d="M-14 -71 L0 -66 L14 -71 M-12 -61.5 L0 -66 L12 -61.5" fill="none" stroke={claro} strokeWidth={0.9} opacity={0.8} />
+          </G>
+        ))}
+      </G>
+    );
+  }
+  const joyas = rango === 'KAGE';
   return (
     <G transform="translate(100 100)">
       {giros(8, 22.5).map((g) => (
-        <Circle key={g} transform={`rotate(${g})`} cx={0} cy={-67} r={joyas ? 4 : 2.8} fill={joyas ? ROJO : claro} stroke={oscuro} strokeWidth={1.2} />
+        <Circle key={g} transform={`rotate(${g})`} cx={0} cy={-67} r={joyas ? 4 : 2.8} fill={claro} stroke={oscuro} strokeWidth={1.2} />
       ))}
     </G>
   );
@@ -193,18 +197,6 @@ function Sombrero({ color }: { color: string }) {
   );
 }
 
-/** De 0 a 1 en bucle; quieto si el móvil tiene quitadas las animaciones. */
-function useVuelta(ms: number) {
-  const quieto = useReducedMotion();
-  const v = useSharedValue(0);
-  useEffect(() => {
-    if (quieto) return;
-    v.set(withRepeat(withTiming(1, { duration: ms, easing: Easing.linear }), -1, false));
-    return () => cancelAnimation(v);
-  }, [ms, quieto, v]);
-  return v;
-}
-
 /** Sannin: magatamas en órbita. Kage: rayos de sol. Giran despacio detrás del medallón. */
 function Halo({ caja, adorno, kage }: { caja: number; adorno: AdornoRango; kage: boolean }) {
   const v = useVuelta(kage ? 40000 : 24000);
@@ -216,7 +208,7 @@ function Halo({ caja, adorno, kage }: { caja: number; adorno: AdornoRango; kage:
         <G transform="translate(100 100)" strokeLinejoin="round">
           {kage
             ? giros(16).map((g, i) => (
-                <Path key={g} transform={`rotate(${g})`} d={i % 2 ? 'M-7 -70 L0 -86 L7 -70 Z' : 'M-9 -70 L0 -98 L9 -70 Z'} fill={i % 2 ? claro : medio} stroke={oscuro} strokeWidth={1.2} />
+                <Path key={g} transform={`rotate(${g})`} d={i % 2 ? 'M-7 -70 L0 -86 L7 -70 Z' : 'M-9 -70 L0 -98 L9 -70 Z'} fill={i % 2 ? claro : adorno.tonos[(i / 2) % adorno.tonos.length]} stroke={oscuro} strokeWidth={1.2} />
               ))
             : (
               <>
@@ -256,6 +248,7 @@ const LABRADA = 'M2 58 L2 12 Q2 2 12 2 L58 2 C50 10 42 8 34 10 C40 14 38 22 31 2
 
 /** Cuatro esquinas de metal sobre una tarjeta o una losa. Va dentro de una caja con posición relativa. */
 export function Esquinas({ adorno, tamano }: { adorno: AdornoRango; tamano: number }) {
+  const id = `esquina-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   if (adorno.esquinas === 'ninguna') return null;
   const labrada = adorno.esquinas === 'labradas';
   const sitios = [
@@ -269,7 +262,12 @@ export function Esquinas({ adorno, tamano }: { adorno: AdornoRango; tamano: numb
       {sitios.map(({ rotate, ...sitio }) => (
         <View key={rotate} style={[{ position: 'absolute', transform: [{ rotate }] }, sitio]}>
           <Svg width={tamano} height={tamano} viewBox="0 0 60 60">
-            <Path d={labrada ? LABRADA : LISA} fill={adorno.metal[1]} stroke={adorno.metal[2]} strokeWidth={1.5} strokeLinejoin="round" />
+            <Defs>
+              <LinearGradient id={`${id}-${rotate}`} x1="0" y1="1" x2="1" y2="0">
+                {tonos(adorno.tonos)}
+              </LinearGradient>
+            </Defs>
+            <Path d={labrada ? LABRADA : LISA} fill={`url(#${id}-${rotate})`} stroke={adorno.metal[2]} strokeWidth={1.5} strokeLinejoin="round" />
             <Path d="M5 30 L5 13 Q5 5 13 5 L30 5" fill="none" stroke={adorno.metal[0]} strokeWidth={1.8} strokeLinecap="round" />
           </Svg>
         </View>
@@ -278,16 +276,16 @@ export function Esquinas({ adorno, tamano }: { adorno: AdornoRango; tamano: numb
   );
 }
 
-/** Brillo que cruza la tarjeta cada pocos segundos (Sannin y Kage). */
-export function BrilloTarjeta({ color }: { color: string }) {
+/** Brillo que cruza la tarjeta cada pocos segundos; en el bronce, flojo. */
+export function BrilloTarjeta({ color, fuerza }: { color: string; fuerza: number }) {
   const quieto = useReducedMotion();
   const v = useVuelta(7000);
   const cruza = useAnimatedStyle(() => ({ left: `${interpolate(v.get(), [0, 0.3, 1], [-40, 120, 120])}%` }));
   if (quieto) return null;
   return (
     <Animated.View pointerEvents="none" style={[styles.brillo, cruza]}>
-      <View style={[styles.banda, { width: 26, backgroundColor: color, opacity: 0.22 }]} />
-      <View style={[styles.banda, { width: 8, backgroundColor: color, opacity: 0.3 }]} />
+      <View style={[styles.banda, { width: 26, backgroundColor: color, opacity: 0.22 * fuerza }]} />
+      <View style={[styles.banda, { width: 8, backgroundColor: color, opacity: 0.3 * fuerza }]} />
     </Animated.View>
   );
 }
