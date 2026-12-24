@@ -518,7 +518,7 @@ export interface Combate {
   /** Nieblas y humos que han puesto técnicas u objetos en el campo. */
   nubes?: Nube[];
   /** Dónde se han tocado este turno hielo y lava (lava.ts). */
-  vapor?: { x: number; y: number; de: string; /** De agua y fuego: niebla clara. */ clara?: true }[];
+  vapor?: { x: number; y: number; de: string; /** Contorno de lo que se toca, si es más que un punto. */ zona?: Punto[]; /** De agua y fuego: niebla clara. */ clara?: true }[];
   /** Zonas que van con quien las lanza (Tentai Kage, SHOK203E; Ivan, 20-12-2026). */
   auras?: Aura[];
   /** El escenario: terreno y sol (posiciones.ts, Ivan 19-12-2026). */
@@ -580,6 +580,9 @@ export interface Nube {
   /** Si no llena el campo (bomba de humo; Ivan, 22-12-2026): dónde está y cuántos metros cubre. */
   centro?: Punto;
   radio?: number;
+  /** Con la forma de lo que se ha tocado (vapor.ts; Ivan, 24-12-2026), en vez del círculo, y hasta qué altura. */
+  contorno?: Punto[];
+  alto?: number;
   tipo: "niebla" | "niebla_clara" | "humo" | "niebla_kiri" | "niebla_heizu";
   tecnica: string;
   origen: string;

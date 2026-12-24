@@ -14,6 +14,7 @@ import { crearOla } from "./ola.js";
 import { ajustarClima, aplicarClima, cambiarClima, enTempestad } from "./clima.js";
 import { CENIZA, HONO, crearCeniza, prestarCeniza, vientoYCeniza } from "./ceniza.js";
 import { DOKA, aplicarMaterial, evadirComoPapel, esOrdenDelTerreno, turnoDelTerreno } from "./materiales.js";
+import { dentroDelContorno } from "./electricidad.js";
 import { apuntarKorin, distanciaEntre, quedarseQuieto } from "./posiciones.js";
 import { prepararSelloDeSangre } from "./sangre.js";
 import { crearSuelo } from "./suelos.js";
@@ -491,7 +492,8 @@ export const NUBES: Record<string, { tipo: Nube["tipo"]; turnos?: number | null;
   SARU002R: { tipo: "humo", turnos: 2 },
 };
 /** ¿Le afecta esa nube? Las que no tienen sitio llenan el campo; las demás, a quien está dentro. */
-export const enNube = (n: Nube, p: Participante): boolean => !n.centro || (!!p.pos && distanciaEntre(p.pos, n.centro) <= (n.radio ?? 0) + 0.05);
+export const enNube = (n: Nube, p: Participante): boolean =>
+  n.contorno ? !!p.pos && (p.pos.z ?? 0) <= (n.alto ?? 0) + 0.05 && dentroDelContorno(p.pos, n.contorno) : !n.centro || (!!p.pos && distanciaEntre(p.pos, n.centro) <= (n.radio ?? 0) + 0.05);
 
 export function ponerNube(c: Combate, p: Participante, nube: Omit<Nube, "de">): string[] {
   c.nubes = [...(c.nubes ?? []).filter((n) => !(n.origen === nube.origen && n.de === p.nombre && !n.centro)), { ...nube, de: p.nombre }];

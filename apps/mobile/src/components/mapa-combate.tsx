@@ -279,7 +279,7 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
   const skin = skinMapa(paleta);
   const g = k * 0.1; // grosor de línea de los dibujos
   /** Humo, niebla y auras con su sitio: se dibujan como lo demás de los jutsus. */
-  const nubes = (mapa.areas ?? []).flatMap((a) => (a.aspecto && !a.burbuja && !a.hasta && !a.puntos ? [{ nombre: a.nombre, tipo: 'suelo' as const, x: a.x, y: a.y, radio: a.radio, aspecto: a.aspecto, rival: a.rival, clara: a.clara }] : []));
+  const nubes = (mapa.areas ?? []).flatMap((a) => (a.aspecto && !a.burbuja && !a.hasta && !a.puntos ? [{ nombre: a.nombre, tipo: 'suelo' as const, x: a.x, y: a.y, radio: a.radio, aspecto: a.aspecto, rival: a.rival, clara: a.clara, contorno: a.contorno }] : []));
   /** Esfera y cárcel de agua (Ivan, 23-12-2026): como cúpulas, y siempre más grandes que la ficha de quien está dentro. */
   const burbujas = (mapa.areas ?? []).flatMap((a) => (a.burbuja ? [{ nombre: a.nombre, tipo: 'cupula' as const, x: a.x, y: a.y, radio: Math.max(a.radio, persona * 0.85), aspecto: a.aspecto, rival: a.rival }] : []));
   /** Niebla o humo en todo el campo (Ivan, 23-12-2026): cubre el mapa entero, por debajo de las fichas. */

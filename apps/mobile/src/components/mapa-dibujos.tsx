@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react';
-import { Circle, Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import type { AspectoMapa, EstadoVisible, MapaPanel } from '@/api/tipos';
 import { DIBUJO, FUEGO, LAVA, MURO, NOCHE, SUELOS, VENENO, estiloTerreno, sueloDe, type TipoSuelo } from '@/components/mapa-skin';
@@ -11,8 +11,8 @@ import { DIBUJO, FUEGO, LAVA, MURO, NOCHE, SUELOS, VENENO, estiloTerreno, sueloD
  * Todo sale siempre igual para el mismo sitio (azar con semilla) y junta los detalles en pocos trazos,
  * para que el móvil no sufra.
  */
-/** `clara`: la niebla clara. */
-type Elemento = MapaPanel['elementos'][number] & { clara?: true };
+/** `clara`: la niebla clara. `contorno`: la que tiene la forma de lo que se toca. */
+type Elemento = MapaPanel['elementos'][number] & { clara?: true; contorno?: { x: number; y: number }[] };
 /** Lo que se ve del plano, en coordenadas del SVG (la «y» hacia abajo). */
 export interface Vista {
   x: number;
@@ -161,6 +161,7 @@ const medidas = (e: Elemento) => {
   const h = e.largo ?? (e.radio ?? 0.5) * 2;
   return { w, h, x: e.x - w / 2, y: -e.y - h / 2, cx: e.x, cy: -e.y, r: Math.min(w, h) / 2 };
 };
+const trazoDe = (contorno: { x: number; y: number }[]) => `M${contorno.map((p) => `${n(p.x)} ${n(-p.y)}`).join('L')}z`;
 const esRect = (e: Elemento) => e.ancho !== undefined || e.largo !== undefined;
 
 function Arbol({ e, g, que }: Trozo & { que: 'arbol' | 'cerezo' | 'pino' | 'palmera' }) {
@@ -905,7 +906,9 @@ function Jutsu({ e, g }: Trozo) {
   const borde = { stroke: s.borde, strokeWidth: g * 1.6, ...(s.rayas ? { strokeDasharray: s.rayas.map((v) => v * g * 8).join(' ') } : {}) };
   return (
     <G>
-      {esRect(e) ? (
+      {e.contorno ? (
+        <Path d={trazoDe(e.contorno)} fill={s.relleno} fillOpacity={s.opacidad} {...borde} />
+      ) : esRect(e) ? (
         <>
           <Rect x={x + g * 2} y={y + g * 2.5} width={w} height={h} fill={DIBUJO.sombra} fillOpacity={e.tipo === 'obstaculo' ? 0.28 : 0} />
           <Rect x={x} y={y} width={w} height={h} rx={Math.min(0.3, r * 0.3)} fill={s.relleno} fillOpacity={s.opacidad} {...borde} />
@@ -936,7 +939,11 @@ const seMueve = (e: Elemento) => !!e.aspecto && !!MOVIMIENTOS[e.aspecto];
 export const conVida = (elementos: Elemento[]): ConVida[] => elementos.filter((e) => e.tipo === 'obstaculo' && seMueve(e)).map((e) => ({ ...e, tipo: 'suelo' as const, ...(esMuro(e) && e.aspecto === 'agua' ? { cae: true as const } : {}) }));
 
 /** El humo y la niebla: bocanadas de bordes suaves que cubren toda su zona. */
-function Bocanadas({ e, tanda, color, opacidad }: { e: Elemento; tanda: number; color: string; opacidad: number }) {
+function Bocanadas({ e: entera, tanda, color, opacidad }: { e: Elemento; tanda: number; color: string; opacidad: number }) {
+  // Con contorno, se reparten por la caja que ocupa y se recortan a su forma.
+  const forma = entera.contorno;
+  const [xs, ys] = [forma?.map((p) => p.x) ?? [], forma?.map((p) => p.y) ?? []];
+  const e: Elemento = forma ? { ...entera, radio: undefined, ancho: Math.max(...xs) - Math.min(...xs), largo: Math.max(...ys) - Math.min(...ys), x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 } : entera;
   const { x, y, w, h, cx, cy, r } = medidas(e);
   const a = azar(cx, cy, w, tanda * 17 + 3);
   const id = `bocanada-${e.aspecto}-${n(cx)}-${n(cy)}-${n(w)}-${tanda}`.replace(/[^\w-]/g, '_');
@@ -958,8 +965,11 @@ function Bocanadas({ e, tanda, color, opacidad }: { e: Elemento; tanda: number; 
           <Stop offset="0.55" stopColor={color} stopOpacity={opacidad * 0.6} />
           <Stop offset="1" stopColor={color} stopOpacity={0} />
         </RadialGradient>
+        {forma ? <ClipPath id={`${id}-forma`}><Path d={trazoDe(forma)} /></ClipPath> : null}
       </Defs>
-      {sitios.map(([px, py, radio], i) => <Circle key={i} cx={px} cy={py} r={radio} fill={`url(#${id})`} />)}
+      <G clipPath={forma ? `url(#${id}-forma)` : undefined}>
+        {sitios.map(([px, py, radio], i) => <Circle key={i} cx={px} cy={py} r={radio} fill={`url(#${id})`} />)}
+      </G>
     </G>
   );
 }
@@ -1103,7 +1113,7 @@ export const LuzDe = memo(function LuzDe({ elementos, clase }: { elementos: Elem
         if (clase === 'lava') return <Path key={i} d={esRect(e) ? cauce(e, orillaDeLava(e, 0)) : punto(e.x, -e.y, medidas(e).r * 0.8)} fill={LAVA.vivo} fillOpacity={0.28} />;
         const { x, y, w, h, cx, cy, r } = medidas(e);
         const luz = { fill: clase === 'llamas' ? FUEGO.dentro : estiloTerreno({ aspecto: e.aspecto }).borde, fillOpacity: 0.28 };
-        return <SinLoApagado key={i} e={e} capa="luz">{esRect(e) ? <Rect x={x} y={y} width={w} height={h} rx={Math.min(0.3, r * 0.3)} {...luz} /> : <Circle cx={cx} cy={cy} r={r} {...luz} />}</SinLoApagado>;
+        return <SinLoApagado key={i} e={e} capa="luz">{e.contorno ? <Path d={trazoDe(e.contorno)} {...luz} /> : esRect(e) ? <Rect x={x} y={y} width={w} height={h} rx={Math.min(0.3, r * 0.3)} {...luz} /> : <Circle cx={cx} cy={cy} r={r} {...luz} />}</SinLoApagado>;
       })}
     </G>
   );

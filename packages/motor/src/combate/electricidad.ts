@@ -64,6 +64,12 @@ function puntosDe(contorno: Punto[]): Punto[] {
   return res;
 }
 
+/** Puntos repartidos por un círculo. */
+function circulo(q: Punto, radio: number): Punto[] {
+  const N = 12;
+  return Array.from({ length: (2 * N + 1) ** 2 }, (_, i) => ({ x: q.x + ((i % (2 * N + 1)) / N - 1) * radio, y: q.y + (Math.floor(i / (2 * N + 1)) / N - 1) * radio })).filter((p) => distanciaPlana(p, q) <= radio + 0.05);
+}
+
 /** Lo que un ataque puede tocar en el mapa: el agua o, para el vapor (vapor.ts), el fuego. */
 interface Superficie {
   /** Lo que ya se sabe que ha tocado. */
@@ -72,6 +78,8 @@ interface Superficie {
   /** Todo el campo inundado. */
   campo: boolean;
   en: (p: Punto) => boolean;
+  /** De un área, todo lo que toca y no solo lo más cercano (el vapor sigue su forma). */
+  entero?: true;
 }
 /** Por dónde la toca ese ataque: [] si no la toca o aún no se sabe a quién va. */
 export function contactosCon(c: Combate, x: Pendiente, s: Superficie): Punto[] {
@@ -99,6 +107,7 @@ export function contactosCon(c: Combate, x: Pendiente, s: Superficie): Punto[] {
   const radio = radioDeArea(t);
   if (radio > 0) {
     const centro = centroDelArea(c, a, t, x.resueltoContra);
+    if (s.entero && centro) return ((t.centros ?? [centro]) as Punto[]).flatMap((q) => (q.z ?? 0) > radio ? [] : circulo(q, radio).filter(s.en));
     return (centro ? (t.centros ?? [centro]) : []).flatMap((q) => [...s.sitios.map((e) => cercaDe(e, q)).filter((p) => distanciaEntre(p, q) <= radio + 0.05), ...(s.campo && !enCueva(c, q) && ((q as Punto).z ?? 0) <= radio ? [{ x: q.x, y: q.y }] : [])]);
   }
   return moja(objetivoDe(c, a, x.resueltoContra)?.pos);

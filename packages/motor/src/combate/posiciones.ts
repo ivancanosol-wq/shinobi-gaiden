@@ -426,6 +426,12 @@ export function prepararEscenario(
   return { resumen: [...describirEscenario(c), ...avisos] };
 }
 
+/** Una nube con la forma de lo que se toca (vapor.ts), por la caja que ocupa. */
+export const dondeEsta = (contorno: Punto[]): string => {
+  const [xs, ys] = [contorno.map((p) => p.x), contorno.map((p) => p.y)];
+  return `donde se tocan, entre (${Math.min(...xs)}, ${Math.min(...ys)}) y (${Math.max(...xs)}, ${Math.max(...ys)})`;
+};
+
 /**
  * Lo que el narrador ve del escenario: quién está dónde, a qué distancia del PJ y qué hay.
  * breve (cada turno, para ahorrar): un lugar de la biblioteca va por su nombre y solo con lo
@@ -477,7 +483,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     ...(sombras.length ? [`Sombras${c.mapa.sol && direccionDeSombra(c) ? ` del sol (${c.mapa.sol})` : " del fuego"}: ${sombras.join("; ")}.`] : []),
     ...(c.clavadas?.length ? [`Armas clavadas o en el suelo (herramienta: detonar, tirar_hilo, soltar_hilo, coger_hilo o recoger, con su número): ${c.clavadas.map((k) => `n.º ${k.id} ${describirClavada(k)}${k.hiloVisto === false ? " (con un hilo que el PJ no ha visto: no lo cuentes)" : ""}`).join("; ")}.`] : []),
     ...(c.zonas ?? []).filter((z) => z.sitios?.length).map((z) => `${z.lava ? "Lava" : z.aceite ? "Aceite en llamas" : "En llamas"} (${z.tecnica}, ${z.turnos} turno${z.turnos > 1 ? "s" : ""} más): ${z.sitios!.map((s) => `${s.radio} m alrededor de (${redondo(s.x)}, ${redondo(s.y)})${s.huecos ? `, apagado por el agua en ${s.huecos.length} sitio${s.huecos.length > 1 ? "s" : ""}: ${s.huecos.map((h) => (h.puntos ? "la franja que ha barrido" : `(${redondo(h.x)}, ${redondo(h.y)})`)).join(", ")}` : ""}`).join("; ")}.`),
-    ...(c.nubes ?? []).filter((n) => n.centro).map((n) => `${n.tecnica}: ${n.tipo === "humo" ? "humo" : n.tipo === "niebla_clara" ? "niebla clara" : "niebla densa"} en ${n.radio} m alrededor de (${n.centro!.x}, ${n.centro!.y})${n.turnos === null ? "" : `, ${n.turnos} turno${n.turnos > 1 ? "s" : ""} más`}.`),
+    ...(c.nubes ?? []).filter((n) => n.centro).map((n) => `${n.tecnica}: ${n.tipo === "humo" ? "humo" : n.tipo === "niebla_clara" ? "niebla clara" : "niebla densa"} ${n.contorno ? dondeEsta(n.contorno) : `en ${n.radio} m alrededor de (${n.centro!.x}, ${n.centro!.y})`}${n.turnos === null ? "" : `, ${n.turnos} turno${n.turnos > 1 ? "s" : ""} más`}.`),
     ...(trampas.length ? [`Trampas (solo tú las ves todas): ${trampas.join("; ")}.`] : []),
   ];
 }

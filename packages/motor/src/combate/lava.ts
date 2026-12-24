@@ -33,7 +33,7 @@ import { elementoLanzada } from "./resistencias.js";
 import { chakraDisponible, pagarChakra } from "./senjutsu.js";
 import { formulaDe } from "./tecnicas.js";
 import { finDeTiro, finesDeCono } from "./trayectoria.js";
-import { apuntarVapor } from "./vapor.js";
+import { apuntarVapor, solape } from "./vapor.js";
 import { enVuelo } from "./vuelo.js";
 
 /** Parte de la Vida máxima que quita. */
@@ -216,7 +216,8 @@ export function golpeConLava(c: Combate, atq: Participante, t: TecnicaLanzada, d
   const centro = t.centroUsuario ? atq.pos : (t.centro ?? donde);
   if (!c.mapa || !centro) return null;
   if (respuesta && ((esDeLava(t) && esHielo(respuesta)) || (esHielo(t) && esDeLava(respuesta)))) apuntarVapor(c, centro, atq.nombre);
-  if (esHielo(t) && lavasDe(c).some((l) => pegadas({ ...enPunto(centro), radio: radioDe(t) }, l.sitio))) apuntarVapor(c, centro, atq.nombre);
+  const helado = { ...enPunto(centro), radio: radioDe(t) };
+  if (esHielo(t)) for (const l of lavasDe(c)) if (pegadas(helado, l.sitio)) apuntarVapor(c, solape(helado, l.sitio), atq.nombre);
   if (esSuiton(t)) return enfriarLava(c, centro, radioDe(t));
   return dejarLava(c, atq, t, donde);
 }
@@ -247,13 +248,13 @@ export function lavaSinDar(c: Combate): string[] {
 // ---- Hielo y lava ----
 
 /** Una técnica de lava que golpea un muro o una cúpula de hielo. */
-export function fundirHielo(c: Combate, t: TecnicaLanzada, e: ElementoMapa): void {
-  if (e.aspecto === "hielo" && esDeLava(t)) apuntarVapor(c, e, e.jutsu?.de ?? "");
+export function fundirHielo(c: Combate, t: TecnicaLanzada, e: ElementoMapa, donde: Punto): void {
+  if (e.aspecto === "hielo" && esDeLava(t)) apuntarVapor(c, donde, e.jutsu?.de ?? "");
 }
 
 /** Antes de que se vaya nada del mapa: el hielo que está tocando lava. */
 export function hieloEnLava(c: Combate): void {
   const lavas = lavasDe(c);
   if (!lavas.length) return;
-  for (const e of c.mapa!.elementos) if (e.aspecto === "hielo" && lavas.some((l) => pegadas(e, l.sitio))) apuntarVapor(c, e, e.jutsu?.de ?? "");
+  for (const e of c.mapa!.elementos) if (e.aspecto === "hielo") for (const l of lavas) if (pegadas(e, l.sitio)) apuntarVapor(c, solape(e, l.sitio), e.jutsu?.de ?? "");
 }
