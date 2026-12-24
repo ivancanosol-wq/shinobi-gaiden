@@ -17,6 +17,7 @@ export interface Vista {
   x: number;
   y: number;
   lado: number;
+  alto: number;
 }
 
 const n = (v: number) => Math.round(v * 100) / 100;
@@ -88,7 +89,7 @@ export const Suelo = memo(function Suelo({ lugar, suelo, ...vista }: { lugar?: s
   const trazos: string[] = [];
   const puntos: string[] = [];
   for (let i = Math.floor(vista.x / c); i * c < vista.x + vista.lado; i++) {
-    for (let j = Math.floor(vista.y / c); j * c < vista.y + vista.lado; j++) {
+    for (let j = Math.floor(vista.y / c); j * c < vista.y + vista.alto; j++) {
       const r = azar(i, j, c);
       const x = (i + r()) * c;
       const y = (j + r()) * c;
@@ -112,7 +113,7 @@ export const Suelo = memo(function Suelo({ lugar, suelo, ...vista }: { lugar?: s
   const grosor = vista.lado * 0.0028;
   return (
     <G>
-      <Rect x={vista.x} y={vista.y} width={vista.lado} height={vista.lado} fill={s.base} />
+      <Rect x={vista.x} y={vista.y} width={vista.lado} height={vista.alto} fill={s.base} />
       <Path d={manchas.join('')} fill={s.oscuro} fillOpacity={0.45} />
       <Path d={claras.join('')} fill={s.claro} fillOpacity={0.5} />
       <Path d={trazos.join('')} stroke={s.trazo} strokeWidth={grosor} strokeOpacity={tipo === 'calle' ? 0.45 : 0.7} strokeLinecap="round" fill="none" />
@@ -1007,7 +1008,7 @@ export const LuzDe = memo(function LuzDe({ elementos, clase }: { elementos: Elem
 });
 
 /** La noche sobre el mapa, con un claro cálido alrededor de cada fuego hasta donde llega su luz (Ivan, 23-12-2026). */
-export const Noche = memo(function Noche({ luces, alcance, x, y, lado }: NonNullable<MapaPanel['noche']> & Vista) {
+export const Noche = memo(function Noche({ luces, alcance, x, y, lado, alto }: NonNullable<MapaPanel['noche']> & Vista) {
   const claros = luces.map((l) => {
     const [rx, ry] = [(l.ancho !== undefined ? l.ancho / 2 : (l.radio ?? 0.5)) + alcance, (l.largo !== undefined ? l.largo / 2 : (l.radio ?? 0.5)) + alcance];
     return { cx: l.x, cy: -l.y, rx, ry };
@@ -1021,12 +1022,12 @@ export const Noche = memo(function Noche({ luces, alcance, x, y, lado }: NonNull
       <Defs>
         {degradado('claro', '#000000', [[0, 1], [0.6, 0.9], [0.92, 0.55], [1, 0]])}
         {degradado('calor', NOCHE.luz, [[0, 0.3], [0.6, 0.16], [1, 0]])}
-        <Mask id={`${id}-m`} maskUnits="userSpaceOnUse" x={x} y={y} width={lado} height={lado}>
-          <Rect x={x} y={y} width={lado} height={lado} fill="#FFFFFF" />
+        <Mask id={`${id}-m`} maskUnits="userSpaceOnUse" x={x} y={y} width={lado} height={alto}>
+          <Rect x={x} y={y} width={lado} height={alto} fill="#FFFFFF" />
           {claros.map((c, i) => <Ellipse key={i} {...c} fill={`url(#${id}-claro)`} />)}
         </Mask>
       </Defs>
-      <Rect x={x} y={y} width={lado} height={lado} fill={NOCHE.cielo} fillOpacity={NOCHE.opacidad} mask={`url(#${id}-m)`} />
+      <Rect x={x} y={y} width={lado} height={alto} fill={NOCHE.cielo} fillOpacity={NOCHE.opacidad} mask={`url(#${id}-m)`} />
       {claros.map((c, i) => <Ellipse key={i} {...c} fill={`url(#${id}-calor)`} />)}
     </G>
   );
