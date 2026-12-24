@@ -143,7 +143,7 @@ const JUTSUS: Record<AspectoMapa, Estilo & { nombre: string }> = {
   agua: { nombre: 'agua', relleno: '#5B9DBE', opacidad: 0.9, borde: '#2F6B8C', grosor: 0.12, detalle: '#D6EDF5' },
   fuego: { nombre: 'fuego', relleno: '#4A1C0C', opacidad: 0.62, borde: '#7A2A0C', grosor: 0.12, detalle: '#FF9A1F' },
   lava: { nombre: 'lava', relleno: '#E2440C', opacidad: 1, borde: '#2E1712', grosor: 0.12, detalle: '#FFDD6B' },
-  lodo: { nombre: 'lodo', relleno: '#6B4E2C', opacidad: 0.85, borde: '#3B2A16', grosor: 0.12 },
+  lodo: { nombre: 'barro', relleno: '#6B4E2C', opacidad: 0.85, borde: '#3B2A16', grosor: 0.12 },
   aceite: { nombre: 'aceite', relleno: '#3A3320', opacidad: 0.6, borde: '#8A6C1A', grosor: 0.12, detalle: '#E2C35A' },
   arena: { nombre: 'arena', relleno: '#E0C077', opacidad: 0.75, borde: '#9C7B32', grosor: 0.12 },
   telaraña: { nombre: 'telaraña', relleno: '#E9E9EC', opacidad: 0.45, borde: '#8C8C96', grosor: 0.12, rayas: [0.6, 0.2] },

@@ -70,6 +70,7 @@ import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
 import { enLava, quemarAlPasar } from "./lava.js";
 import { ajustarRyoiki, saltarPorHielo, velocidadEnHielo } from "./yuki.js";
 import { dentroDelContorno } from "./electricidad.js";
+import { barroEn, frenoDeBarro, hundirseEnBarro } from "./barro.js";
 import { MURO_KANJI, amainar, enArena, frenoDeArena } from "./arena.js";
 import { caerAlHueco, empezarACaer, fraseHueco, librarseDeLaCaida, recolocarse, resolverCaidas } from "./huecos.js";
 import type { Aleatorio } from "../dados.js";
@@ -474,6 +475,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
       ...cupulasDe(c, p.pos).map((e) => `dentro de ${e.nombre}`),
       (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p.pos!, e)) ? "en la cueva" : "",
       enArena(c, p.pos) && c.mapa!.suelo !== "arena" ? "sobre arena" : "",
+      barroEn(c, p.pos).length && !enVuelo(p) ? "en el barro" : "",
       enHielo(c, p.pos) && !enVuelo(p) ? "sobre el hielo" : "",
       enLava(c, p.pos) && !enVuelo(p) ? "en la lava" : "",
       esferaEn(c, p.pos) ? `sumergido en la ${esferaEn(c, p.pos)!.nombre.replace(/^E/, "e")}` : enAgua(c, p.pos) ? `${p.sumergido ? "sumergido" : "sobre el agua"}${medidaDelAgua(c, p.pos)}` : "",
@@ -542,12 +544,12 @@ function comoVa(ruta: Ruta): string {
   return partes.length ? `, ${partes.join(", ")}` : "";
 }
 
-/** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2); con el combate, según la arena que pise y lo que corra por el hielo (arena.ts, yuki.ts). */
-export const metrosPorSegundo = (p: Participante, c?: Combate) => frenoDeArena(c, p) * metrosEnFirme(p) + velocidadEnHielo(c, p) / 2;
+/** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2); con el combate, según la arena o el barro que pise y lo que corra por el hielo (arena.ts, barro.ts, yuki.ts). */
+export const metrosPorSegundo = (p: Participante, c?: Combate) => Math.min(frenoDeArena(c, p), frenoDeBarro(c, p)) * metrosEnFirme(p) + velocidadEnHielo(c, p) / 2;
 const metrosEnFirme = (p: Participante) =>
   p.invocacion?.metros ?? Math.max(0, velocidadDeGigante(p) ?? p.efectos.find((e) => e.nombre === VOLANDO && e.origen === PLATAFORMA)?.valor ?? p.cuerpoActual.velocidad) / 2;
 
-const enLaArena = (c: Combate, p: Participante) => (frenoDeArena(c, p) < 1 ? ", frenado por la arena" : velocidadEnHielo(c, p) ? `, +${velocidadEnHielo(c, p)} por el hielo` : "");
+const porElSuelo = (c: Combate, p: Participante) => (frenoDeBarro(c, p) < 1 && frenoDeBarro(c, p) <= frenoDeArena(c, p) ? ", frenado por el barro" : frenoDeArena(c, p) < 1 ? ", frenado por la arena" : velocidadEnHielo(c, p) ? `, +${velocidadEnHielo(c, p)} por el hielo` : "");
 
 /**
  * Mover a alguien: hacia otro (se queda a 1 m), lejos de otro, o a un punto. Gasta los
@@ -603,7 +605,7 @@ export function mover(
     const uy = d ? (ref.pos.y - p.pos.y) / d : 0;
     const signo = datos.hacia ? 1 : -1;
     const metros = datos.metros ?? max;
-    if (metros > max + 0.05) return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p, c))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2${enLaArena(c, p)}): en ${seg} s llega a ${max} m, no a ${redondo(metros)}.` };
+    if (metros > max + 0.05) return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p, c))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2${porElSuelo(c, p)}): en ${seg} s llega a ${max} m, no a ${redondo(metros)}.` };
     if (datos.hacia) {
       const entera = rutaDe(c, p, ref.pos);
       ruta = recortarRuta(entera, Math.min(metros, Math.max(0, entera.metros - 1)));
@@ -611,7 +613,7 @@ export function mover(
   } else return { motivo: "Di hacia quién (hacia), de quién se aleja (alejarse_de) o a qué punto." };
   const metros = ruta.metros;
   if (metros > max + 0.05) {
-    return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p, c))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2${enLaArena(c, p)}): en ${seg} s llega a ${max} m, no a ${redondo(metros)}${comoVa(ruta)}.` };
+    return { motivo: `${p.nombre} se mueve ${redondo(metrosPorSegundo(p, c))} m por segundo (Velocidad ${p.cuerpoActual.velocidad} / 2${porElSuelo(c, p)}): en ${seg} s llega a ${max} m, no a ${redondo(metros)}${comoVa(ruta)}.` };
   }
   const queda = finalDeRuta(elementos, ruta);
   const poca = datos.sumergirse ? motivoSumergirse(c, p, queda) : null;
@@ -640,6 +642,7 @@ export function mover(
   // Proyectiles y franjas que cruza por el camino (Ivan, 22-12-2026).
   const cruza = cruzar(c, p, alCruzar.some((s) => !s.vista) ? hastaElHilo(ruta.puntos, p.pos) : ruta.puntos);
   const quema = quemarAlPasar(c, p, ruta.puntos.length > 1 ? hastaElHilo(ruta.puntos, p.pos) : ruta.puntos);
+  const seHunde = hundirseEnBarro(c, p);
   // «Mientras permanece inmóvil» (Kakuremino): al moverse se pierde.
   const pierde = p.mantenidas.filter((m) => (m.efectos ?? []).some((e) => /mientras permanece inmovil/.test(normal(e.tipo))));
   for (const m of pierde) desactivarMantenida(p, m.id);
@@ -658,7 +661,7 @@ export function mover(
     rompe = ` Se rompe el entablado con ${pareja.nombre}: 1 turno sin poder entablar.`;
   }
   return {
-    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${porHielo ? ` ${porHielo}` : ""}${rompe}`,
+    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${seHunde ? ` ${seHunde}` : ""}${porHielo ? ` ${porHielo}` : ""}${rompe}`,
   };
 }
 

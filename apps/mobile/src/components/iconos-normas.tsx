@@ -52,6 +52,7 @@ const TERRENOS: Record<string, Elemento[]> = {
   agua: [de('agua')],
   hielo: [de('hielo')],
   arena: [de('arena')],
+  barro: [de('suelo', 'lodo')],
   fuego: [de('suelo', 'fuego')],
   lava: [de('lava')],
   aceite: [de('suelo', 'aceite')],

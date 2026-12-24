@@ -46,7 +46,7 @@ describe("Cuánto dura la Parálisis (normas 14)", () => {
   it("Tsuchi Nurumashi: mientras siga en el lodo", () => {
     const { c, ren } = duelo();
     prepararEscenario(c, { posiciones: [{ nombre: "Kaito", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 8 }], elementos: [] });
-    c.mapa!.elementos.push({ nombre: "Lodo", tipo: "suelo", x: 0, y: 8, radio: 2, jutsu: { id: "DOTO301E", de: "Kaito" } } as never);
+    c.mapa!.elementos.push({ nombre: "Lodo", tipo: "suelo", x: 0, y: 8, radio: 2, aspecto: "lodo", jutsu: { id: "DOTO301E", de: "Kaito" } } as never);
     aplicarEfecto(ren, una("de Parálisis", "DOTO301E"));
     finDeTurno(c);
     expect(ren.cuerpoActual.velocidad).toBe(16);
