@@ -234,7 +234,7 @@ Todos los lugares de Suna, también estos cuando están allí, y el desierto que
 
 **Suna:** Desfiladero de entrada (la grieta en la muralla de roca, la única entrada a la aldea), Mercado de especias (casas de adobe y toldos), Oasis (agua y palmeras).
 
-**Iwa:** Puentes de roca (torres de piedra unidas por puentes), Minas (galerías sin cielo con pilares y vagonetas), Montaña Roja (la montaña del clan Kazan: rocas volcánicas y la ladera), Templo Heiwa (el templo de los Ichigi, faroles de piedra y un estanque).
+**Iwa:** Puentes de roca (torres de piedra unidas por puentes), Minas (galerías sin cielo con pilares y vagonetas), Montaña Roja (la montaña del clan Kazan: ríos de lava con un paso de roca en medio, un lago y charcas de lava, basalto y la ladera), Templo Heiwa (el templo de los Ichigi, faroles de piedra y un estanque).
 
 **Kumo:** Escaleras de la montaña (escaleras talladas entre la roca y las torres de la aldea), Cascada de la Verdad (la poza bajo la cascada, en la isla de los jinchūriki), Puerto Kaminari (el puerto que defienden los Tajuken), Templo Miroku (templo con campana y pinos).
 

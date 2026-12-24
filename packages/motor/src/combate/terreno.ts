@@ -37,13 +37,14 @@ import { apoyoDe, asentar, derribable, enCupula, encimaDe, type Punto } from "./
 import { esEmbestida } from "./sapos-serpientes.js";
 import { dejaFuente, verterAgua } from "./fuentes.js";
 import { enVuelo } from "./vuelo.js";
+import { fundirHielo } from "./lava.js";
 import { formulaDe, rocosoDe } from "./tecnicas.js";
 
 /** De qué está hecho: la app lo pinta según esto (mapa-skin.ts). */
 export type Aspecto =
   | "roca" | "hielo" | "acero" | "goma" | "cera" | "papel" | "hilos" | "rayo" | "baba" | "serpientes" | "montaña"
   | "chakra" | "viento"
-  | "agua" | "fuego" | "lodo" | "aceite" | "arena" | "telaraña" | "flores" | "crater" | "carne" | "humo" | "niebla" | "aura";
+  | "agua" | "fuego" | "lava" | "lodo" | "aceite" | "arena" | "telaraña" | "flores" | "crater" | "carne" | "humo" | "niebla" | "aura";
 
 interface DatosMuro {
   aspecto: Aspecto;
@@ -113,6 +114,8 @@ const DE_ROCA: DatosCupula = { aspecto: "roca", radio: (_t, p) => formulaDe(p, "
 const CUPULAS: Record<string, DatosCupula> = {
   // Tentogomi: «muralla de fuego que se cierra en esfera de 3 m»; a cuántos metros, como la Suchīrudōmu (decisión de Claude).
   KIRKAT: { aspecto: "fuego", radio: 1.5, alto: 3, alcance: 10, encierra: true, resistencia: "CCKx2", vale: (t) => esVariante(t, /tentogomi/) },
+  // Gomudama: «esfera hueca de 2 metros de diámetro», alrededor suyo o de algo «a menos de 5 metros».
+  KAZA103E: { aspecto: "goma", radio: 1, alcance: 5 },
   // Bogo: «alrededor del usuario o hasta a 10 m»; el radio, el de las barreras de los Miroku (decisión de Claude).
   KUJA002R: { aspecto: "chakra", radio: 1.5, alcance: 10 },
   // Hyōgan Dōmu: «con una resistencia igual al daño del Kōri No Hakai».
@@ -513,7 +516,7 @@ function muroEnMedio(c: Combate, a: Participante, o: Participante, t: TecnicaLan
  */
 export function chocarConMuros(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada): { gastado: number; frase: string; deshacer: () => void } | null {
   if (!c.mapa || a === o || !jutsus(c).some((e) => e.jutsu!.resistencia !== undefined)) return null;
-  const antes = { elementos: c.mapa.elementos, alturas: c.participantes.map((q) => q.pos), contra: t.contraMuros };
+  const antes = { elementos: c.mapa.elementos, alturas: c.participantes.map((q) => q.pos), contra: t.contraMuros, vapor: c.vapor };
   const resistencias = jutsus(c).map((e) => [e, e.jutsu!.resistencia] as const);
   const frases: string[] = [];
   // Lo que se dejó en los muros que ya ha roto; los que lo han parado siguen en pie.
@@ -529,6 +532,7 @@ export function chocarConMuros(c: Combate, a: Participante, o: Participante, t: 
     const quita = Math.min(daño, e.jutsu!.resistencia!);
     t.contraMuros = { ...t.contraMuros, [e.nombre]: quita };
     gastado += quita;
+    fundirHielo(c, t, e);
     frases.push(`${t.nombre} choca contra ${e.nombre} con ${daño} de daño: ${gastar(c, e, daño)}.`);
   }
   if (!frases.length && !gastado) return null;
@@ -539,6 +543,8 @@ export function chocarConMuros(c: Combate, a: Participante, o: Participante, t: 
       c.mapa!.elementos = antes.elementos;
       c.participantes.forEach((q, i) => (q.pos = antes.alturas[i]));
       for (const [e, r] of resistencias) if (r !== undefined) e.jutsu!.resistencia = r;
+      if (antes.vapor) c.vapor = antes.vapor;
+      else delete c.vapor;
       if (antes.contra) t.contraMuros = antes.contra;
       else delete t.contraMuros;
     },
@@ -580,6 +586,7 @@ export function atacarMuro(c: Combate, nombreAtacante: string, e: ElementoMapa, 
     const daño = dañoAlMuro(e, t);
     if (daño <= 0) return { motivo: `${t.nombre} no hace Daño: no le quita Resistencia a ${e.nombre}.` };
     t.contraMuros = { ...t.contraMuros, [e.nombre]: Math.min(daño, e.jutsu!.resistencia!) };
+    fundirHielo(c, t, e);
     return { resumen: `${t.nombre} golpea ${e.nombre} con ${daño} de daño: ${gastar(c, e, daño)}.`, ...nada };
   });
 }

@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Circle, Defs, Ellipse, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import type { AspectoMapa, EstadoVisible, MapaPanel } from '@/api/tipos';
-import { DIBUJO, FUEGO, MURO, NOCHE, SUELOS, VENENO, estiloTerreno, sueloDe, type TipoSuelo } from '@/components/mapa-skin';
+import { DIBUJO, FUEGO, LAVA, MURO, NOCHE, SUELOS, VENENO, estiloTerreno, sueloDe, type TipoSuelo } from '@/components/mapa-skin';
 
 /**
  * Los dibujos del mapa de combate, estilo ilustrado (Ivan, 23-12-2026): hierba, tierra, árboles, rocas,
@@ -795,8 +795,80 @@ export function DragonEnMapa({ d, largo, g }: { d: NonNullable<MapaPanel['dragon
 
 const CHARCOS: AspectoMapa[] = ['lodo', 'aceite', 'baba', 'cera', 'arena', 'agua', 'crater'];
 
+const esLava = (e: Elemento) => e.tipo === 'lava' || e.aspecto === 'lava';
+const orillaDeLava = (e: Elemento, g: number) => Math.min(medidas(e).r * 0.18, Math.max(0.35, g * 3));
+
+/** Las orillas de roca quemada van antes que toda la lava, para que un reguero se vea seguido. */
+function OrillaDeLava({ e, g }: Trozo) {
+  const { x, y, w, h, cx, cy, r } = medidas(e);
+  const de = { fill: LAVA.orilla, ...(e.rival ? { stroke: estiloTerreno(e).borde, strokeWidth: g * 1.6 } : {}) };
+  return esRect(e) ? <Rect x={x} y={y} width={w} height={h} rx={Math.min(1, r * 0.4)} {...de} /> : <Circle cx={cx} cy={cy} r={r} {...de} />;
+}
+
+/** Un río: por dentro, con las dos orillas largas desiguales. */
+function cauce(e: Elemento, orilla: number): string {
+  const { x, y, w, h, cx, cy } = medidas(e);
+  const a = azar(cx, cy, w);
+  const largo = Math.max(w, h);
+  const corto = Math.min(w, h);
+  const tramos = Math.max(3, Math.round(largo / Math.max(1.5, corto * 0.6)));
+  const en = (d: number, t: number) => (w >= h ? `${n(x + d)} ${n(y + t)}` : `${n(x + t)} ${n(y + d)}`);
+  const entra = () => orilla * (0.5 + a()) + corto * 0.12 * a();
+  const lado = (t: () => number, vuelta: boolean) =>
+    Array.from({ length: tramos + 1 }, (_, i) => orilla + ((largo - orilla * 2) * (vuelta ? tramos - i : i)) / tramos).map((d) => [d, t()] as const);
+  const p = [...lado(entra, false), ...lado(() => corto - entra(), true)];
+  const medio = (i: number) => {
+    const [q, s] = [p[i % p.length]!, p[(i + 1) % p.length]!];
+    return en((q[0] + s[0]) / 2, (q[1] + s[1]) / 2);
+  };
+  return `M${medio(p.length - 1)}${p.map(([d, t], i) => `Q${en(d, t)} ${medio(i)}`).join('')}z`;
+}
+
+/** Lava (Ivan, 24-12-2026): más viva hacia el centro. Con su orilla, ocupa justo lo que mide. */
+function Lava({ e, g }: Trozo) {
+  const { w, h, cx, cy, r } = medidas(e);
+  const orilla = orillaDeLava(e, g);
+  const id = `lava-${n(cx)}-${n(cy)}-${n(w)}`.replace(/[^\w-]/g, '_');
+  const calor = (puntos: [number, string][]) => puntos.map(([o, color]) => <Stop key={o} offset={o} stopColor={color} />);
+  return (
+    <G>
+      <Defs>
+        {esRect(e) ? (
+          <LinearGradient id={id} x1="0" y1="0" x2={w >= h ? '0' : '1'} y2={w >= h ? '1' : '0'}>
+            {calor([[0, LAVA.frio], [0.22, LAVA.medio], [0.5, LAVA.vivo], [0.78, LAVA.medio], [1, LAVA.frio]])}
+          </LinearGradient>
+        ) : (
+          <RadialGradient id={id} cx="50%" cy="50%" r="50%">{calor([[0, LAVA.vivo], [0.55, LAVA.medio], [1, LAVA.frio]])}</RadialGradient>
+        )}
+      </Defs>
+      <Path d={esRect(e) ? cauce(e, orilla) : mancha(cx, cy, r - orilla * 0.7, 14, 0.09, azar(cx, cy))} fill={`url(#${id})`} />
+    </G>
+  );
+}
+
+/** Lo que se mueve de la lava: placas de costra a la deriva, con el borde al rojo, y vetas y burbujas más calientes. */
+function Corteza({ e, g, tanda }: Trozo & { tanda: number }) {
+  const { w, h, cx, cy, r } = medidas(e);
+  const a = azar(e.x, e.y, tanda * 23 + 11);
+  const s = Math.max(g * 3, Math.min(1.1, r * 0.3));
+  const sitios = esparcir(e, Math.min(26, Math.max(3, (w * h) / 7)), tanda + 1)
+    // Sin salirse de la orilla.
+    .map(([px, py, t]): [number, number, number] => (esRect(e) ? [w >= h ? px : cx + (px - cx) * 0.7, w >= h ? cy + (py - cy) * 0.7 : py, t] : [cx + (px - cx) * 0.8, cy + (py - cy) * 0.8, t]));
+  const placas = sitios.filter((_, i) => i % 3 !== 0).map(([px, py, t]) => mancha(px, py, s * (0.45 + t * 0.6), 6, 0.4, a, true)).join('');
+  const vetas = sitios.filter((_, i) => i % 3 === 0).map(([px, py, t]) => onda(px, py, s * (0.5 + t * 0.5))).join('');
+  const burbujas = sitios.filter((_, i) => i % 4 === 0).map(([px, py, t]) => punto(px + s * 0.7, py - s * 0.5, s * (0.1 + t * 0.14))).join('');
+  return (
+    <G>
+      <Path d={vetas} fill="none" stroke={LAVA.nucleo} strokeWidth={g * 2.2} strokeOpacity={0.9} strokeLinecap="round" />
+      <Path d={placas} fill={LAVA.costra} fillOpacity={0.9} stroke={LAVA.medio} strokeWidth={g * 1.2} strokeLinejoin="round" />
+      <Path d={burbujas} fill={LAVA.nucleo} />
+    </G>
+  );
+}
+
 function Jutsu({ e, g }: Trozo) {
   if (e.tipo === 'cupula') return <Cupula e={e} g={g} />;
+  if (e.aspecto === 'lava') return <Lava e={e} g={g} />;
   const { x, y, w, h, cx, cy, r } = medidas(e);
   const s = estiloTerreno(e);
   const bloque = e.tipo === 'obstaculo' || e.aspecto === 'roca' || e.aspecto === 'montaña' ? e.aspecto && MURO[e.aspecto] : undefined;
@@ -825,12 +897,12 @@ function Jutsu({ e, g }: Trozo) {
 
 // ---- Lo que se mueve ----
 
-/** Agua y viento, fuego, veneno, humo y niebla, y rayos (Ivan, 23-12-2026). */
-export type Movimiento = 'olas' | 'cascada' | 'llamas' | 'veneno' | 'humo' | 'rayos';
-const MOVIMIENTOS: Partial<Record<AspectoMapa, Movimiento>> = { agua: 'olas', viento: 'olas', fuego: 'llamas', baba: 'veneno', rayo: 'rayos', humo: 'humo', niebla: 'humo', tormenta: 'humo' };
+/** Agua y viento, fuego, lava, veneno, humo y niebla, y rayos (Ivan, 23-12-2026). */
+export type Movimiento = 'olas' | 'cascada' | 'llamas' | 'lava' | 'veneno' | 'humo' | 'rayos';
+const MOVIMIENTOS: Partial<Record<AspectoMapa, Movimiento>> = { agua: 'olas', viento: 'olas', fuego: 'llamas', lava: 'lava', baba: 'veneno', rayo: 'rayos', humo: 'humo', niebla: 'humo', tormenta: 'humo' };
 /** Los muros van por encima de esta capa (`conVida`); las cúpulas llevan su espiral. */
 export const movimientoDe = (e: Pick<ConVida, 'tipo' | 'aspecto' | 'cae'>): Movimiento | null =>
-  e.tipo === 'obstaculo' || e.tipo === 'cupula' ? null : e.cae ? 'cascada' : e.aspecto ? (MOVIMIENTOS[e.aspecto] ?? null) : e.tipo === 'agua' ? 'olas' : null;
+  e.tipo === 'obstaculo' || e.tipo === 'cupula' ? null : e.cae ? 'cascada' : e.aspecto ? (MOVIMIENTOS[e.aspecto] ?? null) : e.tipo === 'agua' ? 'olas' : e.tipo === 'lava' ? 'lava' : null;
 /** `cae`: un muro de agua, que en vez de olas lleva agua cayendo por sus caras. */
 type ConVida = Elemento & { cae?: true };
 const seMueve = (e: Elemento) => !!e.aspecto && !!MOVIMIENTOS[e.aspecto];
@@ -982,6 +1054,8 @@ export const TandaDe = memo(function TandaDe({ elementos, clase, g, tanda }: { e
             return <Cascada key={i} e={e} g={g} tanda={tanda} />;
           case 'llamas':
             return <Llamas key={i} e={e} g={g} tanda={tanda} />;
+          case 'lava':
+            return <Corteza key={i} e={e} g={g} tanda={tanda} />;
           case 'veneno':
             return <Burbujas key={i} e={e} g={g} tanda={tanda} />;
           case 'humo':
@@ -999,6 +1073,8 @@ export const LuzDe = memo(function LuzDe({ elementos, clase }: { elementos: Elem
   return (
     <G>
       {elementos.filter((e) => movimientoDe(e) === clase).map((e, i) => {
+        // La orilla de la lava no brilla.
+        if (clase === 'lava') return <Path key={i} d={esRect(e) ? cauce(e, orillaDeLava(e, 0)) : punto(e.x, -e.y, medidas(e).r * 0.8)} fill={LAVA.vivo} fillOpacity={0.28} />;
         const { x, y, w, h, cx, cy, r } = medidas(e);
         const luz = { fill: clase === 'llamas' ? FUEGO.dentro : estiloTerreno({ aspecto: e.aspecto }).borde, fillOpacity: 0.28 };
         return esRect(e) ? <Rect key={i} x={x} y={y} width={w} height={h} rx={Math.min(0.3, r * 0.3)} {...luz} /> : <Circle key={i} cx={cx} cy={cy} r={r} {...luz} />;
@@ -1010,7 +1086,7 @@ export const LuzDe = memo(function LuzDe({ elementos, clase }: { elementos: Elem
 /** La noche sobre el mapa, con un claro cálido alrededor de cada fuego hasta donde llega su luz (Ivan, 23-12-2026). */
 export const Noche = memo(function Noche({ luces, alcance, x, y, lado, alto }: NonNullable<MapaPanel['noche']> & Vista) {
   const claros = luces.map((l) => {
-    const [rx, ry] = [(l.ancho !== undefined ? l.ancho / 2 : (l.radio ?? 0.5)) + alcance, (l.largo !== undefined ? l.largo / 2 : (l.radio ?? 0.5)) + alcance];
+    const [rx, ry] = [(l.ancho !== undefined ? l.ancho / 2 : (l.radio ?? 0.5)) + (l.alcance ?? alcance), (l.largo !== undefined ? l.largo / 2 : (l.radio ?? 0.5)) + (l.alcance ?? alcance)];
     return { cx: l.x, cy: -l.y, rx, ry };
   });
   const id = `noche-${luces.length}-${n(x)}-${n(y)}-${n(lado)}`.replace(/[^\w-]/g, '_');
@@ -1070,6 +1146,7 @@ function Dibujo({ e, g }: Trozo) {
   if (e.aspecto) return <Jutsu e={e} g={g} />;
   // Una zona de arena del lugar: como la que dejan los jutsus.
   if (e.tipo === 'arena') return <Jutsu e={{ ...e, aspecto: 'arena' }} g={g} />;
+  if (e.tipo === 'lava') return <Lava e={e} g={g} />;
   if (e.tipo === 'agua') return <Agua e={e} g={g} />;
   if (e.tipo === 'cueva' || e.tipo === 'sombra' || e.tipo === 'suelo') {
     const { x, y, w, h, cx, cy, r } = medidas(e);
@@ -1099,7 +1176,7 @@ function Dibujo({ e, g }: Trozo) {
     case 'duna':
       return <Roca e={e} g={g} color={DIBUJO.duna} />;
     case 'roca':
-      return <Roca e={e} g={g} color={/volcanic|roja/.test(sinTildes(e.nombre)) ? DIBUJO.volcanica : DIBUJO.roca} />;
+      return <Roca e={e} g={g} color={/volcanic|roja|basalto/.test(sinTildes(e.nombre)) ? DIBUJO.volcanica : DIBUJO.roca} />;
     default:
       return <Trasto e={e} g={g} que={que} />;
   }
@@ -1109,7 +1186,13 @@ function Dibujo({ e, g }: Trozo) {
 export const Terreno = memo(function Terreno({ elementos, tipos, g }: { elementos: Elemento[]; tipos: readonly Elemento['tipo'][]; g: number }) {
   return (
     <G>
-      {tipos.flatMap((tipo) => elementos.filter((e) => e.tipo === tipo).map((e, i) => <Dibujo key={`${tipo}${i}`} e={e} g={g} />))}
+      {tipos.flatMap((tipo) => {
+        const suyos = elementos.filter((e) => e.tipo === tipo);
+        return [
+          ...suyos.filter(esLava).map((e, i) => <OrillaDeLava key={`orilla${tipo}${i}`} e={e} g={g} />),
+          ...suyos.map((e, i) => <Dibujo key={`${tipo}${i}`} e={e} g={g} />),
+        ];
+      })}
     </G>
   );
 });

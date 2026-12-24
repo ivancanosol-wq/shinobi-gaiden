@@ -29,6 +29,7 @@ import {
   seguirPlan,
   escenarioDe,
   aldeaDelLugar,
+  NIVEL_KINOBORI,
   motivoTormenta,
   listaDeEscenarios,
   controlaJugador,
@@ -152,6 +153,7 @@ import { especialidadesDeJefe, fichaDeJefe, tecnicasDeJefe } from '../jefes.js';
 import { comprobarEnFicha, tecnicaParaUso } from '../uso-tecnica.js';
 import { leerDoc } from '../prompts.js';
 import { aldeaDeNPC, usaTenkkenro, enjambresDeNPC, basesDeNPC, basesDelPJ, efectosDeTexto, esTenro, pasivasDelPJ, resistenciasDe } from '../pasivas.js';
+import { sueltaEnFicha } from '../tecnicas-sueltas.js';
 import { ficha, guardarInventario, type ContextoHerramientas } from './sesion.js';
 import { inventarioDe } from '../ficha-datos.js';
 import { catalogoTienda, compradorDe } from '../tienda.js';
@@ -431,6 +433,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         // La arena no frena a los de Suna ni la niebla estorba a los de Kiri (arena.ts).
         const aldea = i ? ctx.rutaDocs && (await aldeaDeNPC(p.nombre, ficha, ctx.rutaDocs)) : f.aldea?.toLowerCase();
         if (aldea) p.aldea = aldea;
+        // Kinobori No Waza a nivel 3: en la lava solo se quema (lava.ts).
+        if ((sueltaEnFicha(ficha, { nombre: 'Kinobori No Waza', clase: 'general' })?.nivel ?? 0) >= NIVEL_KINOBORI) p.pisaLava = true;
       }
       // El PJ, con los máximos de su ficha.
       const pj = c.participantes[0]!;
@@ -945,7 +949,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'escenario',
       description:
-        'Escenario del combate (Ivan, 19-12-2026). Llámala justo después de empezar_combate, antes de resolver nada, y otra vez si alguien cambia de sitio sin moverse por su pie (un salto con técnica, una caída, una invocación que aparece) o cambia el terreno. Plano en metros: el PJ en (0, 0) al empezar, «y» hacia delante (norte), «x» a la derecha (este). posiciones: dónde está cada participante (altura: solo si no mide 1,7 m: Gigante, animal, niño; alto: metros sobre el suelo: si su punto cae en un obstáculo está encima de él, y con alto 0, dentro, como en una casa). elementos: el terreno con números, todo de una vez (sustituye al anterior): obstaculo (árbol, roca, muro, con su altura: corta la línea de los ataques a distancia que no le pasan por encima, se trepa o se rodea, y con sol echa sombra), agua (río, lago: se camina por encima; se puede sumergir), arena (una zona de arena: frena a quien no es de Suna, el fuego dura allí un turno y refuerza los jutsus de arena), sombra (una que no sea del sol ni del fuego: Kagesō), cueva (sin cielo y Reducción de Visión 5). Redondos con radio; rectángulos con ancho (este-oeste) y largo (norte-sur), centrados en x, y. El resto del terreno no tiene números: nárralo. lugar: si la escena está en un lugar de la biblioteca (lore 8.7), pasa su nombre y el motor pone su terreno (el PJ en el centro, en 0, 0; elementos suma lo que haya de más). Los que valen para cualquier aldea son de la del PJ; si están en otra, ponla delante («Suna: Academia»). En los de Suna y en el Desierto todo el suelo es de arena y en los de Kiri hay niebla: los pone el motor. aldea: solo si la escena está en un sitio de Suna o de Kiri que no sale en la biblioteca. de_suna y de_kiri: quiénes son de esa aldea y el motor no lo sabe (el PJ y los de sus clanes ya cuentan): a los de Suna no les frena la arena y a los de Kiri no les estorba la niebla natural. Lugares: ' + listaDeEscenarios() + ' sol: hacia dónde está el sol (las sombras de obstáculos y cuerpos van al lado contrario; de noche y en cuevas, solo las del fuego: pon las hogueras, fogatas, antorchas y braseros como obstaculo con ese nombre; alumbran 10 m, quitan la Reducción de Visión de la noche y echan sombras). Con esto el motor sabe las distancias, el Rango de cada técnica, si un obstáculo tapa la línea, si un golpe llega por la espalda y las sombras para el Kagemane.',
+        'Escenario del combate (Ivan, 19-12-2026). Llámala justo después de empezar_combate, antes de resolver nada, y otra vez si alguien cambia de sitio sin moverse por su pie (un salto con técnica, una caída, una invocación que aparece) o cambia el terreno. Plano en metros: el PJ en (0, 0) al empezar, «y» hacia delante (norte), «x» a la derecha (este). posiciones: dónde está cada participante (altura: solo si no mide 1,7 m: Gigante, animal, niño; alto: metros sobre el suelo: si su punto cae en un obstáculo está encima de él, y con alto 0, dentro, como en una casa). elementos: el terreno con números, todo de una vez (sustituye al anterior): obstaculo (árbol, roca, muro, con su altura: corta la línea de los ataques a distancia que no le pasan por encima, se trepa o se rodea, y con sol echa sombra), agua (río, lago: se camina por encima; se puede sumergir), arena (una zona de arena: frena a quien no es de Suna, el fuego dura allí un turno y refuerza los jutsus de arena), lava (quema a quien la pisa, la cruza o es empujado a ella, alumbra 5 m a oscuras y refuerza a los Kazan: el motor lo aplica), sombra (una que no sea del sol ni del fuego: Kagesō), cueva (sin cielo y Reducción de Visión 5). Redondos con radio; rectángulos con ancho (este-oeste) y largo (norte-sur), centrados en x, y. El resto del terreno no tiene números: nárralo. lugar: si la escena está en un lugar de la biblioteca (lore 8.7), pasa su nombre y el motor pone su terreno (el PJ en el centro, en 0, 0; elementos suma lo que haya de más). Los que valen para cualquier aldea son de la del PJ; si están en otra, ponla delante («Suna: Academia»). En los de Suna y en el Desierto todo el suelo es de arena y en los de Kiri hay niebla: los pone el motor. aldea: solo si la escena está en un sitio de Suna o de Kiri que no sale en la biblioteca. de_suna y de_kiri: quiénes son de esa aldea y el motor no lo sabe (el PJ y los de sus clanes ya cuentan): a los de Suna no les frena la arena y a los de Kiri no les estorba la niebla natural. Lugares: ' + listaDeEscenarios() + ' sol: hacia dónde está el sol (las sombras de obstáculos y cuerpos van al lado contrario; de noche y en cuevas, solo las del fuego: pon las hogueras, fogatas, antorchas y braseros como obstaculo con ese nombre; alumbran 10 m, quitan la Reducción de Visión de la noche y echan sombras). Con esto el motor sabe las distancias, el Rango de cada técnica, si un obstáculo tapa la línea, si un golpe llega por la espalda y las sombras para el Kagemane.',
       input_schema: esquema(
         {
           posiciones: { type: 'array', items: esquema({ nombre: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, altura: { type: 'number' }, alto: { type: 'number' } }, ['nombre', 'x', 'y']) },
@@ -954,7 +958,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
             items: esquema(
               {
                 nombre: { type: 'string' },
-                tipo: { type: 'string', enum: ['obstaculo', 'agua', 'arena', 'sombra', 'cueva'] },
+                tipo: { type: 'string', enum: ['obstaculo', 'agua', 'arena', 'lava', 'sombra', 'cueva'] },
                 x: { type: 'number' },
                 y: { type: 'number' },
                 radio: { type: 'number' },
@@ -988,12 +992,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
             return { nombre: texto(o.nombre, 'nombre'), x: num(o.x, 'x'), y: num(o.y, 'y'), ...(typeof o.altura === 'number' && o.altura > 0 ? { altura: o.altura } : {}), ...(typeof o.alto === 'number' && o.alto >= 0 ? { alto: o.alto } : {}) };
           })
         : undefined;
-      const TIPOS = ['obstaculo', 'agua', 'arena', 'sombra', 'cueva'] as const;
+      const TIPOS = ['obstaculo', 'agua', 'arena', 'lava', 'sombra', 'cueva'] as const;
       const elementos = Array.isArray(d.elementos)
         ? d.elementos.map((x) => {
             const o = (x ?? {}) as Record<string, unknown>;
             const tipo = TIPOS.find((t) => t === o.tipo);
-            if (!tipo) throw new ErrorHerramienta('«tipo» es obstaculo, agua, arena, sombra o cueva.');
+            if (!tipo) throw new ErrorHerramienta('«tipo» es obstaculo, agua, arena, lava, sombra o cueva.');
             const opc = (k: 'radio' | 'ancho' | 'largo' | 'altura') => (typeof o[k] === 'number' && (o[k] as number) > 0 ? { [k]: o[k] as number } : {});
             return { nombre: texto(o.nombre, 'nombre'), tipo, x: num(o.x, 'x'), y: num(o.y, 'y'), ...opc('radio'), ...opc('ancho'), ...opc('largo'), ...opc('altura') };
           })
@@ -1375,7 +1379,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         resumen = r.resumen;
       } else if (d.accion === 'sin_aire' || d.accion === 'respira') resumen = cambiarRespiracion(p, d.accion === 'sin_aire');
       else if (d.accion === 'sale_de_llamas' || d.accion === 'entra_en_llamas') {
-        const z = c.zonas?.at(-1);
+        const z = c.zonas?.filter((x) => !x.lava).at(-1);
         if (!z) throw new ErrorHerramienta('No hay ninguna zona en llamas.');
         if (z.sitios?.length && p.pos) throw new ErrorHerramienta('Las llamas tienen su sitio en el mapa: el motor quema a quien esté dentro al cerrar el turno. Para salir o entrar, usa mover.');
         const fuera = (z.dentro ?? []).filter((n) => n !== p.nombre);

@@ -29,6 +29,7 @@ const TERRENO: Record<TipoTerreno, Estilo> = {
   sombra: { relleno: SOMBRA, opacidad: 0.3 },
   suelo: { relleno: '#8A7A5C', opacidad: 0.3 },
   arena: { relleno: '#E6D3A0', opacidad: 1, borde: '#C2A565' },
+  lava: { relleno: '#E2440C', opacidad: 1, borde: '#2E1712' },
   obstaculo: { relleno: '#7A5A3A', opacidad: 0.85 },
   cupula: { relleno: '#7A5A3A', opacidad: 0.25 },
 };
@@ -40,7 +41,8 @@ export const SUELOS: Record<TipoSuelo, { base: string; oscuro: string; claro: st
   arena: { base: '#E6D3A0', oscuro: '#D8C088', claro: '#F1E3BB', trazo: '#C2A565', punto: '#B99C63' },
   calle: { base: '#D3C7AF', oscuro: '#C2B499', claro: '#DFD5C1', trazo: '#A3957A', punto: '#A3957A' },
   roca: { base: '#C4BCA9', oscuro: '#B0A792', claro: '#D3CCBC', trazo: '#8D8470', punto: '#8D8470' },
-  rojo: { base: '#D3A587', oscuro: '#C08D6E', claro: '#E0B99F', trazo: '#9C6547', punto: '#8A5239' },
+  /** Volcánico (Ivan, 24-12-2026): ceniza y roca quemada, con brasas. */
+  rojo: { base: '#7A5A4E', oscuro: '#5F443B', claro: '#92705F', trazo: '#3F2C26', punto: '#E0662A' },
   cueva: { base: '#3F3932', oscuro: '#342F29', claro: '#4B443B', trazo: '#221E1A', punto: '#221E1A' },
 };
 
@@ -104,6 +106,8 @@ export const MURO: Partial<Record<AspectoMapa, Bloque>> = {
 
 /** Lo que se mueve: las lenguas de fuego, y las burbujas y el vapor del veneno. */
 export const FUEGO = { punta: '#A81E08', fuera: '#E2440C', medio: '#FF8A1C', dentro: '#FFCB45', blanco: '#FFF3C0' };
+/** La lava (Ivan, 24-12-2026): orilla de costra, de más frío a más caliente, y las placas que lleva encima. */
+export const LAVA = { orilla: '#2E1712', costra: '#4A2018', frio: '#A8260A', medio: '#E8520F', vivo: '#FF9A22', nucleo: '#FFDD6B' };
 /** De noche: lo que oscurece el mapa y el calor de los fuegos. */
 export const NOCHE = { cielo: '#0F1838', opacidad: 0.62, luz: '#FF9A3C' };
 export const VENENO = { burbuja: '#CBE86B', vapor: '#8FC23A' };
@@ -125,6 +129,7 @@ const JUTSUS: Record<AspectoMapa, Estilo & { nombre: string }> = {
   serpientes: { nombre: 'serpientes', relleno: '#5F7F4E', opacidad: 0.9, borde: '#2F4526', grosor: 0.15 },
   agua: { nombre: 'agua', relleno: '#5B9DBE', opacidad: 0.9, borde: '#2F6B8C', grosor: 0.12, detalle: '#D6EDF5' },
   fuego: { nombre: 'fuego', relleno: '#4A1C0C', opacidad: 0.62, borde: '#7A2A0C', grosor: 0.12, detalle: '#FF9A1F' },
+  lava: { nombre: 'lava', relleno: '#E2440C', opacidad: 1, borde: '#2E1712', grosor: 0.12, detalle: '#FFDD6B' },
   lodo: { nombre: 'lodo', relleno: '#6B4E2C', opacidad: 0.85, borde: '#3B2A16', grosor: 0.12 },
   aceite: { nombre: 'aceite', relleno: '#3A3320', opacidad: 0.6, borde: '#8A6C1A', grosor: 0.12, detalle: '#E2C35A' },
   arena: { nombre: 'arena', relleno: '#E0C077', opacidad: 0.75, borde: '#9C7B32', grosor: 0.12 },

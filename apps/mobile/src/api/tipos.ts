@@ -58,14 +58,14 @@ export interface EstadoPartida {
 /** De qué está hecho lo que pone un jutsu en el mapa (motor, combate/terreno.ts). */
 export type AspectoMapa =
   | 'roca' | 'hielo' | 'acero' | 'goma' | 'cera' | 'papel' | 'hilos' | 'rayo' | 'baba' | 'serpientes' | 'montaña'
-  | 'chakra' | 'viento' | 'agua' | 'fuego' | 'lodo' | 'aceite' | 'arena' | 'telaraña' | 'flores' | 'crater' | 'carne' | 'humo' | 'niebla' | 'tormenta' | 'aura';
+  | 'chakra' | 'viento' | 'agua' | 'fuego' | 'lodo' | 'aceite' | 'arena' | 'telaraña' | 'flores' | 'lava' | 'crater' | 'carne' | 'humo' | 'niebla' | 'tormenta' | 'aura';
 
 /** Mapa del escenario (motor turnos.ts, MapaPanel): metros, «y» hacia el norte. */
 /** Lo que se le ve encima a alguien en el mapa (motor, turnos.ts). */
 export type EstadoVisible = 'veneno' | 'sangrado' | 'lesion' | 'quemadura' | 'paralisis' | 'inmovil' | 'confusion' | 'asfixia';
 export interface MapaPanel {
   /** suelo: lo que deja un jutsu en el suelo; aspecto: de qué está hecho (lo pinta mapa-skin.ts); resistencia: si se puede romper. */
-  elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena'; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
+  elementos: { nombre: string; tipo: 'obstaculo' | 'cupula' | 'agua' | 'sombra' | 'cueva' | 'suelo' | 'arena' | 'lava'; x: number; y: number; radio?: number; ancho?: number; largo?: number; altura?: number; aspecto?: AspectoMapa; resistencia?: number; rival?: boolean; /** Una cúpula tuya: entras y sales. */ tuya?: true }[];
   /** La gran ola del Kaihō Suishō: su cresta, de `ancho` m y hacia dónde va, o un anillo de `radio` m. */
   olas?: { nombre: string; x: number; y: number; hacia?: { x: number; y: number }; ancho?: number; radio?: number; rival: boolean }[];
   /** Dragones menores de Suiryū No Haha. */
@@ -77,7 +77,7 @@ export interface MapaPanel {
   /** Niebla o humo en todo el campo. */
   velo?: 'niebla' | 'humo' | 'tormenta';
   /** De noche: los fuegos que alumbran y cuántos metros llega su luz desde el borde de las llamas. */
-  noche?: { luces: { x: number; y: number; radio?: number; ancho?: number; largo?: number }[]; alcance: number };
+  noche?: { luces: { x: number; y: number; radio?: number; ancho?: number; largo?: number; /** Si no alumbra lo mismo que un fuego (la lava). */ alcance?: number }[]; alcance: number };
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** De algo rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
   posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; estados?: EstadoVisible[] }[];
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];

@@ -8,7 +8,7 @@ import { desnivel } from '@shinobi/motor';
 import { Boton } from '@/components/boton';
 import { BotonAtras } from '@/components/boton-atras';
 import { JuntoAlMapa, Mapa, useLadoDelMapa } from '@/components/junto-al-mapa';
-import { MapaCombate, alcanceDe, rutaHasta } from '@/components/mapa-combate';
+import { MapaCombate, alcanceDe, avisoDeLava, rutaHasta } from '@/components/mapa-combate';
 import { useTema } from '@/components/tema';
 import { espacio, fuentes } from '@/theme';
 
@@ -63,7 +63,7 @@ export function MoverPJ({ mapa, visible, onCerrar }: { mapa: MapaPanel; visible:
               {sube ? `, trepas ${sube} m` : ''}
               {baja ? `, bajas ${baja} m` : ''}
               {elegido?.apoyo ? `. ${elegido.apoyo}` : ''}
-              {elegido && !elegido.llega ? '. No llegas más lejos este turno' : ''}.
+              {elegido && !elegido.llega ? '. No llegas más lejos este turno' : ''}.{avisoDeLava(mapa, elegido?.ruta)}
             </Text>
           ) : null}
           {mover.error ? <Text style={[texto.cuerpo, { color: paleta.sello }]}>{mover.error.message}</Text> : null}

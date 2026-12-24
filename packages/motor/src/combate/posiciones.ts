@@ -13,6 +13,7 @@
  *   Claude no dice otra cosa (decisión mía). A oscuras las echa el fuego (luz.ts; Ivan, 23-12-2026). Kōrin las usa para alargar el Kagemane, y el
  *   Kagemane tiene que llegar a la sombra del objetivo, no a sus pies.
  * - Arena: en Suna, todo el suelo; en otros sitios, por zonas (arena.ts; Ivan, 23-12-2026).
+ * - Lava: quema a quien la pisa y alumbra (lava.ts; Ivan, 24-12-2026).
  * - Cueva: dentro no hay cielo (Shoku) y se ve como de noche (Reducción de Visión 5).
  * El resto del terreno no tiene números (Ivan: «lo demás sin características»).
  *
@@ -65,13 +66,14 @@ import { medidaDelAgua, motivoSumergirse } from "./fuentes.js";
 import { columnaBajoVuelo, deAhoraDe, rompible, type Aspecto } from "./terreno.js";
 import { cruzar, describirClavada } from "./trayectoria.js";
 import { cruzarHilos, cuandoSalta, pisarTrampas } from "./trampas.js";
+import { enLava, quemarAlPasar } from "./lava.js";
 import { MURO_KANJI, amainar, enArena, frenoDeArena } from "./arena.js";
 import type { Aleatorio } from "../dados.js";
 import { alturaDe, enCupula, apoyoDe, asentar, desnivel, encimaDe, finalDeRuta, recortarRuta, rutaEntre, type Punto, type Ruta } from "./ruta.js";
 
 export type { Punto } from "./ruta.js";
 /** «suelo»: lo que un jutsu deja en el suelo (terreno.ts); ni tapa ni frena. «cupula»: cierra por todos lados a quien está dentro. */
-export type TipoElemento = "obstaculo" | "cupula" | "agua" | "arena" | "sombra" | "cueva" | "suelo";
+export type TipoElemento = "obstaculo" | "cupula" | "agua" | "arena" | "lava" | "sombra" | "cueva" | "suelo";
 export interface ElementoMapa {
   nombre: string;
   tipo: TipoElemento;
@@ -433,6 +435,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
       ...cupulasDe(c, p.pos).map((e) => `dentro de ${e.nombre}`),
       (c.mapa?.elementos ?? []).some((e) => e.tipo === "cueva" && dentroDe(p.pos!, e)) ? "en la cueva" : "",
       enArena(c, p.pos) && c.mapa!.suelo !== "arena" ? "sobre arena" : "",
+      enLava(c, p.pos) && !enVuelo(p) ? "en la lava" : "",
       esferaEn(c, p.pos) ? `sumergido en la ${esferaEn(c, p.pos)!.nombre.replace(/^E/, "e")}` : enAgua(c, p.pos) ? `${p.sumergido ? "sumergido" : "sobre el agua"}${medidaDelAgua(c, p.pos)}` : "",
       sombra ? `en ${sombra}` : "",
       fraseApoyo(c, p.pos),
@@ -443,6 +446,8 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
   });
   const breve = !!opciones.breve;
   const kanji = c.mapa.elementos.filter((e) => e.nombre.startsWith(MURO_KANJI));
+  // La lava de un lugar se repite siempre, para que nadie se meta en ella sin querer.
+  const lava = breve && c.mapa.lugar ? c.mapa.elementos.slice(0, c.mapa.delLugar ?? 0).filter((e) => e.tipo === "lava") : [];
   const propios = (breve && c.mapa.lugar ? c.mapa.elementos.slice(c.mapa.delLugar ?? 0) : c.mapa.elementos).filter((e) => !kanji.includes(e));
   const terreno = propios.map(
     (e) =>
@@ -453,8 +458,10 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
   const trampas = (c.trampas ?? []).map(
     (t) => `n.º ${t.id} ${t.nombre} de ${t.dueño} en (${t.x}, ${t.y}), radio ${t.radio}, ${cuandoSalta(t)}${t.vista ? ", a la vista" : ""}`,
   );
+  const medidas = (e: ElementoMapa) => (e.radio !== undefined ? `radio ${e.radio}` : `${e.ancho ?? 1} × ${e.largo ?? 1}`);
   return [
     ...lineas,
+    ...(lava.length ? [`Lava (quema a quien la pisa o la cruza; rodéala con mover a un punto): ${lava.map((e) => `${e.nombre} en (${e.x}, ${e.y}), ${medidas(e)}`).join("; ")}.`] : []),
     ...(c.mapa.lugar ? [`Lugar: ${c.mapa.lugar}${breve ? " (su terreno lo tiene el motor)" : ""}.`] : []),
     ...(c.mapa.suelo === "arena" ? ["Suelo de arena: a quien no es de Suna le frena (lo aplica el motor)."] : []),
     ...(kanji.length ? [`${kanji.length} muros con kanji de 10 m de alto, a 90 m alrededor de quien lanzó Tenkkenro.`] : []),
@@ -463,7 +470,7 @@ export function describirEscenario(c: Combate, opciones: { breve?: boolean } = {
     ...(terreno.length ? [`Terreno${breve && c.mapa.lugar ? " añadido" : ""}: ${terreno.join("; ")}.`] : []),
     ...(sombras.length ? [`Sombras${c.mapa.sol && direccionDeSombra(c) ? ` del sol (${c.mapa.sol})` : " del fuego"}: ${sombras.join("; ")}.`] : []),
     ...(c.clavadas?.length ? [`Armas clavadas o en el suelo (herramienta: detonar, tirar_hilo, soltar_hilo, coger_hilo o recoger, con su número): ${c.clavadas.map((k) => `n.º ${k.id} ${describirClavada(k)}${k.hiloVisto === false ? " (con un hilo que el PJ no ha visto: no lo cuentes)" : ""}`).join("; ")}.`] : []),
-    ...(c.zonas ?? []).filter((z) => z.sitios?.length).map((z) => `En llamas (${z.tecnica}, ${z.turnos} turno${z.turnos > 1 ? "s" : ""} más): ${z.sitios!.map((s) => `${s.radio} m alrededor de (${redondo(s.x)}, ${redondo(s.y)})`).join("; ")}.`),
+    ...(c.zonas ?? []).filter((z) => z.sitios?.length).map((z) => `${z.lava ? "Lava" : "En llamas"} (${z.tecnica}, ${z.turnos} turno${z.turnos > 1 ? "s" : ""} más): ${z.sitios!.map((s) => `${s.radio} m alrededor de (${redondo(s.x)}, ${redondo(s.y)})`).join("; ")}.`),
     ...(c.nubes ?? []).filter((n) => n.centro).map((n) => `${n.tecnica}: ${n.tipo === "humo" ? "humo" : "niebla"} en ${n.radio} m alrededor de (${n.centro!.x}, ${n.centro!.y})${n.turnos === null ? "" : `, ${n.turnos} turno${n.turnos > 1 ? "s" : ""} más`}.`),
     ...(trampas.length ? [`Trampas (solo tú las ves todas): ${trampas.join("; ")}.`] : []),
   ];
@@ -572,6 +579,7 @@ export function mover(
   const saltos = enVuelo(p) ? [] : [...alCruzar, ...pisarTrampas(c, p, desde, rng)];
   // Proyectiles y franjas que cruza por el camino (Ivan, 22-12-2026).
   const cruza = cruzar(c, p, alCruzar.some((s) => !s.vista) ? hastaElHilo(ruta.puntos, p.pos) : ruta.puntos);
+  const quema = quemarAlPasar(c, p, ruta.puntos.length > 1 ? hastaElHilo(ruta.puntos, p.pos) : ruta.puntos);
   // «Mientras permanece inmóvil» (Kakuremino): al moverse se pierde.
   const pierde = p.mantenidas.filter((m) => (m.efectos ?? []).some((e) => /mientras permanece inmovil/.test(normal(e.tipo))));
   for (const m of pierde) desactivarMantenida(p, m.id);
@@ -589,7 +597,7 @@ export function mover(
     rompe = ` Se rompe el entablado con ${pareja.nombre}: 1 turno sin poder entablar.`;
   }
   return {
-    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${rompe}`,
+    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${rompe}`,
   };
 }
 
@@ -776,9 +784,11 @@ export function empujar(c: Combate, atq: Participante, obj: Participante, metros
   obj.pos = desde.z ? encimaDe(c.mapa?.elementos ?? [], queda) : queda;
   const cae = redondo((desde.z ?? 0) - (obj.pos.z ?? 0));
   const caida = cae > 0 ? ` y cae ${cae} metros${obj.pos.z ? "" : " hasta el suelo"}` : "";
-  if (!contra) return { frase: `lo empuja ${metros} metros${caida}`, daño: 0 };
+  const quema = quemarAlPasar(c, obj, [desde, ...(desde.z ? [{ ...queda, z: desde.z }] : []), obj.pos]);
+  const lava = quema ? `. ${quema.replace(/\.$/, "")}` : "";
+  if (!contra) return { frase: `lo empuja ${metros} metros${caida}${lava}`, daño: 0 };
   const daño = Math.round(metros - hecho);
-  return { frase: `lo empuja ${redondo(hecho)} metros contra ${contra.nombre}${daño ? `, que le hace ${daño} de daño (los metros que le faltaban)` : ""}${caida}`, daño, contra: true };
+  return { frase: `lo empuja ${redondo(hecho)} metros contra ${contra.nombre}${daño ? `, que le hace ${daño} de daño (los metros que le faltaban)` : ""}${caida}${lava}`, daño, contra: true };
 }
 
 // ---------------------------------------------------------------------------
