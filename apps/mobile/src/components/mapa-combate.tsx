@@ -136,6 +136,8 @@ function aLaVista(clavadas: NonNullable<MapaPanel['clavadas']>, posiciones: Mapa
 
 /** De abajo arriba: cuevas, agua y suelos; después las sombras y, encima, lo que tiene altura. Las cúpulas, transparentes para ver a quien está dentro. */
 const POR_DEBAJO = ['cueva', 'arena', 'agua', 'hielo', 'lava', 'suelo', 'sombra'] as const;
+/** El trozo helado de un río o de un lago: va por encima de las olas, que se mueven en su propia capa. */
+const trozoHelado = (e: MapaPanel['elementos'][number]) => e.tipo === 'hielo' && !!e.contorno;
 const EN_EL_SUELO = ['olas', 'cascada', 'lava', 'llamas', 'veneno', 'rayos'] as const;
 const CLASES = [...EN_EL_SUELO, 'humo'] as const;
 const POR_ENCIMA = ['obstaculo', 'cupula'] as const;
@@ -331,10 +333,11 @@ function Plano({ mapa, destino, ruta, atacantes, tiro, onToque, onAmpliar, enter
             <Line key={`y${v}`} x1={minX} y1={Y(v)} x2={maxX} y2={Y(v)} stroke={skin.rejilla.color} strokeWidth={k * 0.08} />
           ))}
         </G>
-        <Terreno elementos={mapa.elementos} tipos={POR_DEBAJO} g={g} />
+        <Terreno elementos={mapa.elementos.filter((e) => !trozoHelado(e))} tipos={POR_DEBAJO} g={g} />
       </Svg>
       {EN_EL_SUELO.map((c) => <Fragment key={c}>{capa(c, mapa.elementos)}</Fragment>)}
       <Svg {...lamina}>
+        <Terreno elementos={mapa.elementos.filter(trozoHelado)} tipos={POR_DEBAJO} g={g} />
         {mapa.sombras.map((s, i) => s.puntos ? (
           <Polygon key={`s${i}`} points={s.puntos.map((p) => `${p.x},${Y(p.y)}`).join(' ')} fill={skin.sombra.color} fillOpacity={skin.sombra.opacidad} />
         ) : (
