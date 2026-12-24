@@ -23,6 +23,7 @@ Estas son las normas de la partida: un juego de rol narrativo entre tú, que lle
   - Invocaciones y Senjutsu
 - **Parte 5: Combate**
   - 13. Combate
+  - El mapa del combate
   - 14. Efectos y estadísticas de cuerpo en combate
 - **Parte 6: Objetos y Tienda**
   - 15. Inventario y objetos
@@ -739,39 +740,6 @@ Puedes aprender todas sus técnicas que quieras.
   - **Bingo:** rendirse no cambia el Bingo por sí solo; lo cambian sus consecuencias (por ejemplo, revelar secretos de la aldea en un interrogatorio).
   - **Los NPC:** se rinden o huyen según su carácter y su situación. El PJ decide si acepta su rendición; matar a quien se ha rendido puede cambiar el Bingo si se sabe, y hacia dónde depende de quién era y de cómo lo vea quien se entera (sección 9).
 
-### 13.11 Escenario y posiciones
-
-- Al empezar el combate, Claude coloca a todos en un plano en metros con el terreno que importa: árboles, rocas y muros cortan lo que se lanza a distancia y sirven para ocultarse; sobre el agua se camina y dentro se está bajo el agua; en una cueva no hay cielo y se ve como de noche; los obstáculos y los cuerpos echan sombra con el sol (más larga al amanecer y al anochecer). De noche o en una cueva, un fuego alumbra 10 metros: quien esté en su luz ve como de día, y lo que alumbra echa sombra hacia el otro lado.
-- **Moverse:** cada segundo del turno avanzas hasta Velocidad/2 metros, y cada segundo gasta 1 de tus 3 acciones de movimiento, las mismas que esquivar y bloquear (13.1). Te mueves a la vez que usas técnicas o herramientas. No te mueves si estás inmovilizado o atrapado, mientras mantienes una técnica que te deja quieto, ni en lo que queda de turno tras usar una que pide estar quieto (como el Kagemane mientras avanza la sombra); lo que solo vale quieto (Kakuremino) se pierde al moverte. Lo eliges en las ventanas del turno: primero cómo reaccionas a los ataques y después, con el movimiento que te queda, el mapa marca hasta dónde llegas y eliges si vas antes o después de actuar. Si estás atrapado, puedes elegir a dónde irás si te liberas; si no lo consigues, te quedas donde estás.
-- **Trepar y subirse:** no atraviesas árboles, rocas ni muros, pero caminas por ellos. Vas por lo más corto: por encima, contando los metros que subes y bajas, o rodeando. Si tocas uno en el mapa, te subes y te quedas encima; si no te llega el movimiento, quedas agarrado a la pared y sigues otro turno. Un hueco de hasta Velocidad/4 metros entre dos sitios altos lo saltas sin bajar. La altura cuenta como distancia: desde el suelo no alcanzas con un golpe a quien está en lo alto, y tus ataques a distancia pasan por encima de lo que es más bajo que la línea.
-- **Jutsus que cambian el terreno:** los muros, el fuego, el aceite, la arena o los cráteres que dejan los jutsus salen en el mapa. Un muro muestra la Resistencia que le queda; tapa desde que se levanta y recibe el daño del ataque. Lo que lo rompe sigue adelante con el daño que le sobra. Si el suelo arde donde estás, muévete: quema a quien siga dentro al acabar el turno.
-- **Agua en el mapa:** el agua que dejan tus jutsus Suiton se queda en el mapa. Cada fuente de agua es 1 metro de radio; si cae donde ya hay agua o la toca, se suman. Con 10 metros de radio el terreno está inundado: puedes sumergirte y usar las técnicas que lo piden.
-- **La gran ola:** con 5 metros de radio de agua donde estás, el Kaihō Suishō No Jutsu puede salir como una ola hacia delante; con el terreno inundado, en todas direcciones. Es un muro de agua que avanza su Rango cada turno, durante 3 turnos y cada vez con menos fuerza, sin gastarte más acciones ni Chakra. Golpea una vez a todo el que pille, también a los tuyos, y lo arrastra. Para librarte de una, sal de su frente, ponte detrás de un muro que aguante, vuela o sube a 4 metros o más.
-- **Los dragones del Suiryū No Haha:** al lanzar el Suiryūdan No Jutsu eliges en cuántos dragones menores lo divides. Cada uno está en el mapa y puede atacar una vez por turno desde donde está, sin gastarte acciones ni más Chakra. Gastan agua del terreno: 2 metros de radio el mediano y 1 el pequeño; un río, un lago o el mar no se gastan. Un dragón se deshace cuando golpea, lo bloquean o choca; si lo esquivan, sigue junto a quien lo esquivó. Con uno mediano no puedes moverte.
-- **Arena:** el suelo de Suna y de su desierto es siempre de arena, y en playas y otros sitios hay zonas. Si no eres de Suna, avanzas sobre ella una cuarta parte menos. El fuego del suelo solo dura allí un turno, y quien usa jutsus de arena tiene +5 de Control de Chakra mientras la pisa. Volando, subido a algo o por el agua no cuenta.
-- **Agujeros, grietas y cráteres:** un cráter baja en pendiente y se cruza andando; su borde te cubre. Un agujero es ancho y poco hondo, y una grieta, larga, estrecha y muy honda. Las dos tienen paredes: las saltas si caben en tu salto (Velocidad/4 metros), las rodeas, las sobrevuelas o bajas y subes por la pared. Si una se abre bajo tus pies, sal moviéndote o caerás al acabar el turno. El agua, la lava y el aceite llenan los agujeros y se pierden por las grietas.
-- **Caídas:** 1 de Daño por metro. Pasas un turno entero cayendo, con 1 acción y 0 de movimiento: puedes usarla en lo que quieras, también en una técnica que te libre (volar, una que quite el daño de caída o levantar debajo algo sólido: una montaña, una columna, un muro); un compañero también puede hacerlo por ti. Si al acabarlo has llegado abajo, recibes el daño. Si sigues cayendo junto a una pared, en el turno siguiente agarrarte gasta 1 de movimiento. Si te queda movimiento y no haces nada, te agarras al acabar el turno. Se caen 15 metros por turno.
-- **Lava:** la hay en la Montaña Roja de Iwa y la dejan algunos jutsus de los Kazan. Si la pisas, la cruzas, te empujan a ella o acabas el turno dentro, pierdes un 10 % de tu Vida y te deja una Quemadura, una vez por turno; el mapa te avisa antes de moverte. No quema si vuelas o estás subido a algo; con el Kinobori No Waza a nivel 3 la pisas por 5 de Chakra y solo te llevas la Quemadura. La de un jutsu se endurece sola a los pocos turnos, o antes con un Suiton. A oscuras alumbra 5 metros. Los Kazan tienen +5 de Control de Chakra cerca de ella. Donde se tocan el hielo y la lava se levanta niebla densa.
-- **Aceite:** el aceite que dejan en el suelo algunos jutsus se prende entero si le cae un Katon o lo tocan la lava o unas llamas. Arde 3 turnos y quema el doble que el terreno incendiado a quien siga dentro al acabar el turno, también a quien lo prendió. El lago del Senpō: Goemon sale ya ardiendo.
-- **Agua y fuego:** el agua apaga el suelo que arde, solo donde lo toca: vale la del mapa y la de un Suiton que caiga ahí. Donde se tocan el agua y el fuego, también si chocan un Katon y un Suiton, queda un turno de niebla clara en esa zona y 2,5 metros más allá.
-- **Suelo de hielo:** un Hyōton que cae en el agua, o un muro de hielo que la toca, la congela: entera si es pequeña (hasta 10 metros de radio) y, si no, la zona que toca y 2,5 metros más. Se anda por encima y deja de contar como agua. Los Yuki lo aprovechan con sus técnicas de hielo. El fuego y la lava lo derriten.
-- **Satetsu de los Jiki:** tus Unidades libres salen en el combate: dos por defecto y una más por turno de Sabakuha en el mismo sitio. Cada técnica ocupa las suyas mientras dura; si te faltan, se sueltan las más antiguas. De la prisión y de la ola se sale con Fuerza contra el Control de Chakra de quien la lanzó, o si un compañero la rompe. Los escudos y las cúpulas funcionan como los de tierra.
-- **Esfera y cárcel de agua:** la esfera del Suiatsu No Ori se mueve con quien la lanza y todo el que está dentro cuenta como sumergido; se puede entrar y salir. El Suirō encierra a alguien en una burbuja: no puede moverse y se ahoga un poco más cada turno. Se sale intentando liberarse (Fuerza contra Inteligencia, con +10 por turno atrapado) o si un compañero rompe la burbuja o tumba a quien la mantiene.
-- **Cúpulas, columnas y colinas:** una cúpula cierra por todos lados a quien queda dentro, como una cueva pequeña: lo que viene de fuera la golpea a ella, y lo que lanzas desde dentro también, aunque sea tuya; para entrar o salir hay que romperla, salvo quien la hizo. Si unas cadenas se cierran a tu alrededor, ese turno todavía puedes salir moviéndote. La columna del Ganchūrō se queda en pie, tan alta como su Rango y con Resistencia: puedes subirte o cubrirte detrás, y si supera los 10 metros golpea también a quien vuela. Detrás de una colina o una montaña hecha con un jutsu te puedes esconder; para pasar al otro lado hay que rodearla. Sale debajo de quien la lanza y sube a quien pilla. Si la levantas tú, eliges dónde quedáis tú y los de tu bando a los que haya pillado: encima, detrás o delante.
-- **Raiton en el agua:** si una técnica Raiton toca el agua, esa agua queda electrificada ese turno. Quien esté en ella recibe el ataque y se defiende por su cuenta, como en cualquier área: también tus aliados. A quien la lanza no le afecta nunca. Fuera del agua, volando o encima de algo no te alcanza.
-- **Volar:** si una técnica te hace volar tienes el efecto **Volando** mientras la mantengas: vas en línea recta por encima de obstáculos, hilos y trampas; un empuje sí te estampa contra ellos. Las abejas, insectos, aves y murciélagos que lances también pasan por encima; un proyectil corriente se para en lo que haya en medio.
-- **Alcance:** una técnica no llega más allá de su Rango, esté en su Efecto o en su descripción, y un golpe cuerpo a cuerpo (con el cuerpo o con el arma en la mano) necesita estar a 2 metros o menos. Algunas técnicas cambian con la distancia o si el golpe llega por la espalda.
-  - **Sombras Nara:** llegan hasta la sombra del objetivo. Avanzan gratis por cualquier sombra del mapa, también la de un hilo metálico, y solo gastas Rango fuera de ellas. Una roca o una pared en medio no las corta: pasan por su sombra, si la echa, o la rodean, y el rodeo cuenta para el Rango. El Kōrin alarga el Kagemane si empiezas en una sombra o tocas una, y con Kagesō varios Kōrin se suman. El Enkaku Enshū No Jin cubre su Radio Central a tu alrededor o, desde el extremo de tu Kagemane, la mitad.
-- **Técnicas de área:** salen de quien las lanza. Si dicen «a su alrededor», el área va centrada en él; si no, caen donde se apunta, dentro de su Rango. Solo alcanzan a quien esté dentro de su Radio, y cada uno reacciona por su cuenta. Los conos y las líneas salen de quien los lanza hacia donde apunta. Un cono abre 70° si la técnica no dice otra cosa. Puedes lanzar un kunai a donde no hay nadie para cubrir un sitio: si el rival esquiva hacia ahí o lo cruza, tiene que reaccionar también a ese. Un arma arrojada que no da a nadie se clava donde acaba su trayectoria, en el suelo o en lo que se encuentre, y el mapa la marca con un aspa y su número. Mientras están en el aire se ven en el mapa: un proyectil es una línea (varios, una línea cada uno, repartidas en un cono de 20°); un área en línea recta, una franja; un cono, un triángulo; la sombra del Kagemane, fuera de otras sombras, una franja oscura.
-
-- **Herramientas en tus armas:** atar un hilo metálico, un sello explosivo o una bomba de humo a un arma te cuesta 1 acción más al lanzarla. No te cuesta nada si la dejaste atada antes o tienes Kōgu No Ketsugō. Unir un sello y un hilo a la misma arma te lleva el turno completo; con Shunkan Riyō, 1 acción, pero gastas dos de cada uno.
-  - **Preparadas de antes:** con Kōgu No Ketsugō, al empezar el combate te preguntamos qué armas llevabas ya con herramientas atadas. Elige todas las que quieras de tu inventario: no gastas acciones.
-  - **Hilo metálico:** tu arma cuesta 1 nivel más de esquivar. Si se queda clavada, con 1 acción tiras del hilo y vuelve a tu mano en línea recta, golpeando a quien esté en medio. Mide [MDESx5] metros. Puedes llevarlo encima o soltarlo, y entonces queda clavado donde estás; elegirlo no gasta nada, y lo vuelves a coger a 2 metros o menos de esa punta. Suelto no puedes tirar de él. El de un rival solo sale en el mapa si lo descubres por Sigilo.
-  - **Sello explosivo:** eliges si estalla al llegar o si el arma se queda clavada. Clavada, la detonas con 1 acción desde el turno siguiente. La explosión alcanza a todos los que estén en su Radio, también a ti y a tus aliados.
-  - **Kunai Granada:** clavada y con hilo, le haces soltar las hojas una vez, con 1 acción; con un sello, la explosión es mayor.
-  - **Bomba de humo:** dentro de su Radio, durante 2 turnos, es como la niebla: Reducción de Visión 10 a quien no vea a través. Quien se oculta dentro suma su [MINTx1] al Sigilo. Quien tenga menos Destreza que quien la lanza no puede moverse ni esquivar durante 2 segundos.
-  - **Recoger** un arma clavada, también la de un rival, te cuesta 1 acción a 2 metros o menos. Si ganas el combate y sigues en pie, recuperas las tuyas que quepan en tu inventario.
-
 ### 13.12 Trampas y emboscadas
 
 - **Poner una trampa** cuesta un turno completo, tus 3 acciones (2 con Senryaku No Ura); las que preparas antes del combate ya están puestas al empezar. Puedes tener tantas como munición tenga tu Kit de Trampas; los Tetsubishi gastan 1. Si un rival te ve ponerla, se pierde.
@@ -780,55 +748,322 @@ Puedes aprender todas sus técnicas que quieras.
 - **Tetsubishi:** cada turno en su zona se clava uno más; cada uno hace [MINTx1] de Lesión por turno hasta que te lo quites (1 segundo cada uno).
 - **Emboscada:** no hay iniciativa. El que llega tira Sigilo contra el que espera oculto: si lo descubre, empieza él; si no, empieza el emboscado y su primer golpe pilla por sorpresa.
 
+## El mapa del combate
+
+> Qué es cada cosa que ves en el mapa, cómo se usa y qué reglas tiene el terreno.
+
+### Cómo se ve
+
+Durante un combate, «Ver mapa» te enseña el sitio desde arriba, con el norte en la parte de arriba. Cada cuadro mide 5 metros. Debajo pone dónde estáis y de dónde viene el sol. Este es un ejemplo:
+
+<!-- dibujo: mapa -->
+
+**Quién está:**
+
+- <!-- mapa: pj --> **Tú:** tu ficha es tu avatar.
+- <!-- mapa: aliado --> **Aliado:** ficha verde con la inicial de su nombre.
+- <!-- mapa: rival --> **Rival:** ficha roja con la inicial de su nombre. Si se oculta, no sale.
+- <!-- mapa: estados --> **Iconos junto a una ficha:** los estados que sufre (sección 14).
+- <!-- mapa: vuela --> **Alas:** esa persona vuela.
+- <!-- mapa: altura --> **Metros junto al nombre:** está subida a algo, a esa altura.
+
+**Lo que está pasando:**
+
+- <!-- mapa: alcance --> **Círculo a tu alrededor:** hasta dónde llegas con el movimiento que te queda o, si estás apuntando, con la técnica.
+- <!-- mapa: ataque --> **Línea roja discontinua:** ese rival te ataca.
+- <!-- mapa: proyectil --> **Un arma en una línea:** va por el aire en esa dirección. Si sale de un rival, la línea es roja.
+- <!-- mapa: area --> **Zona sombreada:** a quién alcanza una técnica de área que aún no se ha resuelto. Roja si es de un rival.
+- <!-- mapa: clavada --> **Arma con un número:** está clavada ahí y se puede recoger.
+- <!-- mapa: trampa --> **Círculo discontinuo con un objeto:** una trampa. Las tuyas las ves siempre; las de un rival, en rojo, solo si las descubres.
+- <!-- mapa: hilo --> **Línea fina de acero:** un hilo metálico tendido o atado a un arma.
+
+**El terreno:**
+
+- <!-- mapa: arbol --> **Árboles, rocas y edificios:** cortan lo que se lanza a distancia y sirven para ocultarse.
+- <!-- mapa: sombra --> **Sombra:** la que echa cada cosa con el sol o con el fuego. Los Nara la aprovechan.
+- <!-- mapa: agua --> **Agua:** se camina por encima o te metes dentro.
+- <!-- mapa: hielo --> **Hielo:** agua helada. Se anda por encima.
+- <!-- mapa: arena --> **Arena:** frena a quien no es de Suna.
+- <!-- mapa: fuego --> **Fuego:** quema a quien siga dentro al acabar el turno.
+- <!-- mapa: lava --> **Lava:** quema a quien la pisa.
+- <!-- mapa: aceite --> **Aceite:** arde si le toca el fuego.
+- <!-- mapa: niebla --> **Niebla y humo:** no dejan ver bien (sección 14.8).
+- <!-- mapa: agujero --> **Agujeros, grietas y cráteres:** los dos primeros tienen paredes y te puedes caer. El cráter baja en cuesta.
+- <!-- mapa: muro --> **Muro de un jutsu:** el número es la Resistencia que le queda. Los hay de tierra, hielo, agua y otros materiales.
+- <!-- mapa: cupula --> **Cúpula:** cierra por todos lados a quien está dentro.
+
+### Cómo se usa
+
+- **Ampliar:** en el móvil, toca el mapa o «Ampliar» y se abre a pantalla completa. Ahí pellizca para acercarte y arrastra para moverte por él. En el ordenador, usa la rueda del ratón. «Ver todo» vuelve al mapa entero.
+- **Moverte:** toca un punto dentro de tu círculo. La línea discontinua es el camino que vas a seguir, y debajo ves cuántos metros son y cuántos segundos tardas. Si tocas más lejos, te quedas donde se te acaba el movimiento.
+- **Subirte a algo:** toca el árbol, la roca o el muro.
+- **Apuntar:** toca hacia dónde lanzas la técnica. El mapa te enseña su línea o el círculo que cubre antes de confirmarlo.
+
+### 13.11 Escenario y posiciones
+
+- Al empezar el combate, Claude coloca a todos en un plano en metros con el terreno que importa: árboles, rocas y muros cortan lo que se lanza a distancia y sirven para ocultarse; sobre el agua se camina y dentro se está bajo el agua; en una cueva no hay cielo y se ve como de noche; los obstáculos y los cuerpos echan sombra con el sol (más larga al amanecer y al anochecer). De noche o en una cueva, un fuego alumbra 10 metros: quien esté en su luz ve como de día, y lo que alumbra echa sombra hacia el otro lado.
+
+#### Moverte
+
+- **Moverse:** cada segundo del turno avanzas hasta Velocidad/2 metros, y cada segundo gasta 1 de tus 3 acciones de movimiento, las mismas que esquivar y bloquear (13.1). Te mueves a la vez que usas técnicas o herramientas. No te mueves si estás inmovilizado o atrapado, mientras mantienes una técnica que te deja quieto, ni en lo que queda de turno tras usar una que pide estar quieto (como el Kagemane mientras avanza la sombra); lo que solo vale quieto (Kakuremino) se pierde al moverte. Lo eliges en las ventanas del turno: primero cómo reaccionas a los ataques y después, con el movimiento que te queda, el mapa marca hasta dónde llegas y eliges si vas antes o después de actuar. Si estás atrapado, puedes elegir a dónde irás si te liberas; si no lo consigues, te quedas donde estás.
+- **Trepar y subirse:** no atraviesas árboles, rocas ni muros, pero caminas por ellos. Vas por lo más corto: por encima, contando los metros que subes y bajas, o rodeando. Si tocas uno en el mapa, te subes y te quedas encima; si no te llega el movimiento, quedas agarrado a la pared y sigues otro turno. Un hueco de hasta Velocidad/4 metros entre dos sitios altos lo saltas sin bajar. La altura cuenta como distancia: desde el suelo no alcanzas con un golpe a quien está en lo alto, y tus ataques a distancia pasan por encima de lo que es más bajo que la línea.
+- **Volar:** si una técnica te hace volar tienes el efecto **Volando** mientras la mantengas: vas en línea recta por encima de obstáculos, hilos y trampas; un empuje sí te estampa contra ellos. Las abejas, insectos, aves y murciélagos que lances también pasan por encima; un proyectil corriente se para en lo que haya en medio.
+- **Caídas:** 1 de Daño por metro. Pasas un turno entero cayendo, con 1 acción y 0 de movimiento: puedes usarla en lo que quieras, también en una técnica que te libre (volar, una que quite el daño de caída o levantar debajo algo sólido: una montaña, una columna, un muro); un compañero también puede hacerlo por ti. Si al acabarlo has llegado abajo, recibes el daño. Si sigues cayendo junto a una pared, en el turno siguiente agarrarte gasta 1 de movimiento. Si te queda movimiento y no haces nada, te agarras al acabar el turno. Se caen 15 metros por turno.
+
+#### El terreno
+
+- **Agujeros, grietas y cráteres:** un cráter baja en pendiente y se cruza andando; su borde te cubre. Un agujero es ancho y poco hondo, y una grieta, larga, estrecha y muy honda. Las dos tienen paredes: las saltas si caben en tu salto (Velocidad/4 metros), las rodeas, las sobrevuelas o bajas y subes por la pared. Si una se abre bajo tus pies, sal moviéndote o caerás al acabar el turno. El agua, la lava y el aceite llenan los agujeros y se pierden por las grietas.
+- **Arena:** el suelo de Suna y de su desierto es siempre de arena, y en playas y otros sitios hay zonas. Si no eres de Suna, avanzas sobre ella una cuarta parte menos. El fuego del suelo solo dura allí un turno, y quien usa jutsus de arena tiene +5 de Control de Chakra mientras la pisa. Volando, subido a algo o por el agua no cuenta.
+- **Lava:** la hay en la Montaña Roja de Iwa y la dejan algunos jutsus de los Kazan. Si la pisas, la cruzas, te empujan a ella o acabas el turno dentro, pierdes un 10 % de tu Vida y te deja una Quemadura, una vez por turno; el mapa te avisa antes de moverte. No quema si vuelas o estás subido a algo; con el Kinobori No Waza a nivel 3 la pisas por 5 de Chakra y solo te llevas la Quemadura. La de un jutsu se endurece sola a los pocos turnos, o antes con un Suiton. A oscuras alumbra 5 metros. Los Kazan tienen +5 de Control de Chakra cerca de ella. Donde se tocan el hielo y la lava se levanta niebla densa.
+- **Suelo de hielo:** un Hyōton que cae en el agua, o un muro de hielo que la toca, la congela: entera si es pequeña (hasta 10 metros de radio) y, si no, la zona que toca y 2,5 metros más. Se anda por encima y deja de contar como agua. Los Yuki lo aprovechan con sus técnicas de hielo. El fuego y la lava lo derriten.
+- **Jutsus que cambian el terreno:** los muros, el fuego, el aceite, la arena o los cráteres que dejan los jutsus salen en el mapa. Un muro muestra la Resistencia que le queda; tapa desde que se levanta y recibe el daño del ataque. Lo que lo rompe sigue adelante con el daño que le sobra. Si el suelo arde donde estás, muévete: quema a quien siga dentro al acabar el turno.
+- **Cúpulas, columnas y colinas:** una cúpula cierra por todos lados a quien queda dentro, como una cueva pequeña: lo que viene de fuera la golpea a ella, y lo que lanzas desde dentro también, aunque sea tuya; para entrar o salir hay que romperla, salvo quien la hizo. Si unas cadenas se cierran a tu alrededor, ese turno todavía puedes salir moviéndote. La columna del Ganchūrō se queda en pie, tan alta como su Rango y con Resistencia: puedes subirte o cubrirte detrás, y si supera los 10 metros golpea también a quien vuela. Detrás de una colina o una montaña hecha con un jutsu te puedes esconder; para pasar al otro lado hay que rodearla. Sale debajo de quien la lanza y sube a quien pilla. Si la levantas tú, eliges dónde quedáis tú y los de tu bando a los que haya pillado: encima, detrás o delante.
+
+#### El agua
+
+- **Agua en el mapa:** el agua que dejan tus jutsus Suiton se queda en el mapa. Cada fuente de agua es 1 metro de radio; si cae donde ya hay agua o la toca, se suman. Con 10 metros de radio el terreno está inundado: puedes sumergirte y usar las técnicas que lo piden.
+- **Raiton en el agua:** si una técnica Raiton toca el agua, esa agua queda electrificada ese turno. Quien esté en ella recibe el ataque y se defiende por su cuenta, como en cualquier área: también tus aliados. A quien la lanza no le afecta nunca. Fuera del agua, volando o encima de algo no te alcanza.
+- **Agua y fuego:** el agua apaga el suelo que arde, solo donde lo toca: vale la del mapa y la de un Suiton que caiga ahí. Donde se tocan el agua y el fuego, también si chocan un Katon y un Suiton, queda un turno de niebla clara en esa zona y 2,5 metros más allá.
+- **La gran ola:** con 5 metros de radio de agua donde estás, el Kaihō Suishō No Jutsu puede salir como una ola hacia delante; con el terreno inundado, en todas direcciones. Es un muro de agua que avanza su Rango cada turno, durante 3 turnos y cada vez con menos fuerza, sin gastarte más acciones ni Chakra. Golpea una vez a todo el que pille, también a los tuyos, y lo arrastra. Para librarte de una, sal de su frente, ponte detrás de un muro que aguante, vuela o sube a 4 metros o más.
+- **Los dragones del Suiryū No Haha:** al lanzar el Suiryūdan No Jutsu eliges en cuántos dragones menores lo divides. Cada uno está en el mapa y puede atacar una vez por turno desde donde está, sin gastarte acciones ni más Chakra. Gastan agua del terreno: 2 metros de radio el mediano y 1 el pequeño; un río, un lago o el mar no se gastan. Un dragón se deshace cuando golpea, lo bloquean o choca; si lo esquivan, sigue junto a quien lo esquivó. Con uno mediano no puedes moverte.
+- **Esfera y cárcel de agua:** la esfera del Suiatsu No Ori se mueve con quien la lanza y todo el que está dentro cuenta como sumergido; se puede entrar y salir. El Suirō encierra a alguien en una burbuja: no puede moverse y se ahoga un poco más cada turno. Se sale intentando liberarse (Fuerza contra Inteligencia, con +10 por turno atrapado) o si un compañero rompe la burbuja o tumba a quien la mantiene.
+
+#### Aceite y arena metálica
+
+- **Aceite:** el aceite que dejan en el suelo algunos jutsus se prende entero si le cae un Katon o lo tocan la lava o unas llamas. Arde 3 turnos y quema el doble que el terreno incendiado a quien siga dentro al acabar el turno, también a quien lo prendió. El lago del Senpō: Goemon sale ya ardiendo.
+- **Satetsu de los Jiki:** tus Unidades libres salen en el combate: dos por defecto y una más por turno de Sabakuha en el mismo sitio. Cada técnica ocupa las suyas mientras dura; si te faltan, se sueltan las más antiguas. De la prisión y de la ola se sale con Fuerza contra el Control de Chakra de quien la lanzó, o si un compañero la rompe. Los escudos y las cúpulas funcionan como los de tierra.
+
+#### Hasta dónde llegan tus técnicas
+
+- **Alcance:** una técnica no llega más allá de su Rango, esté en su Efecto o en su descripción, y un golpe cuerpo a cuerpo (con el cuerpo o con el arma en la mano) necesita estar a 2 metros o menos. Algunas técnicas cambian con la distancia o si el golpe llega por la espalda.
+  - **Sombras Nara:** llegan hasta la sombra del objetivo. Avanzan gratis por cualquier sombra del mapa, también la de un hilo metálico, y solo gastas Rango fuera de ellas. Una roca o una pared en medio no las corta: pasan por su sombra, si la echa, o la rodean, y el rodeo cuenta para el Rango. El Kōrin alarga el Kagemane si empiezas en una sombra o tocas una, y con Kagesō varios Kōrin se suman. El Enkaku Enshū No Jin cubre su Radio Central a tu alrededor o, desde el extremo de tu Kagemane, la mitad.
+- **Técnicas de área:** salen de quien las lanza. Si dicen «a su alrededor», el área va centrada en él; si no, caen donde se apunta, dentro de su Rango. Solo alcanzan a quien esté dentro de su Radio, y cada uno reacciona por su cuenta. Los conos y las líneas salen de quien los lanza hacia donde apunta. Un cono abre 70° si la técnica no dice otra cosa. Puedes lanzar un kunai a donde no hay nadie para cubrir un sitio: si el rival esquiva hacia ahí o lo cruza, tiene que reaccionar también a ese. Un arma arrojada que no da a nadie se clava donde acaba su trayectoria, en el suelo o en lo que se encuentre, y el mapa la marca con un aspa y su número. Mientras están en el aire se ven en el mapa: un proyectil es una línea (varios, una línea cada uno, repartidas en un cono de 20°); un área en línea recta, una franja; un cono, un triángulo; la sombra del Kagemane, fuera de otras sombras, una franja oscura.
+- **Herramientas en tus armas:** atar un hilo metálico, un sello explosivo o una bomba de humo a un arma te cuesta 1 acción más al lanzarla. No te cuesta nada si la dejaste atada antes o tienes Kōgu No Ketsugō. Unir un sello y un hilo a la misma arma te lleva el turno completo; con Shunkan Riyō, 1 acción, pero gastas dos de cada uno.
+  - **Preparadas de antes:** con Kōgu No Ketsugō, al empezar el combate te preguntamos qué armas llevabas ya con herramientas atadas. Elige todas las que quieras de tu inventario: no gastas acciones.
+  - **Hilo metálico:** tu arma cuesta 1 nivel más de esquivar. Si se queda clavada, con 1 acción tiras del hilo y vuelve a tu mano en línea recta, golpeando a quien esté en medio. Mide [MDESx5] metros. Puedes llevarlo encima o soltarlo, y entonces queda clavado donde estás; elegirlo no gasta nada, y lo vuelves a coger a 2 metros o menos de esa punta. Suelto no puedes tirar de él. El de un rival solo sale en el mapa si lo descubres por Sigilo.
+  - **Sello explosivo:** eliges si estalla al llegar o si el arma se queda clavada. Clavada, la detonas con 1 acción desde el turno siguiente. La explosión alcanza a todos los que estén en su Radio, también a ti y a tus aliados.
+  - **Kunai Granada:** clavada y con hilo, le haces soltar las hojas una vez, con 1 acción; con un sello, la explosión es mayor.
+  - **Bomba de humo:** dentro de su Radio, durante 2 turnos, es como la niebla: Reducción de Visión 10 a quien no vea a través. Quien se oculta dentro suma su [MINTx1] al Sigilo. Quien tenga menos Destreza que quien la lanza no puede moverse ni esquivar durante 2 segundos.
+  - **Recoger** un arma clavada, también la de un rival, te cuesta 1 acción a 2 metros o menos. Si ganas el combate y sigues en pie, recuperas las tuyas que quepan en tu inventario.
+
 ## 14. Efectos y estadísticas de cuerpo en combate
 
-> Qué hacen los efectos de las técnicas en cada estadística de cuerpo.
+> Qué te hace cada efecto, cuánto dura, cómo te libras de él y con qué icono sale en el mapa.
 
-**Dos métodos de cálculo:**
-- **Intensidad:** el valor del efecto marca el nivel. Básico = 1 a 14; Medio = 15 a 22; Crítico = 23 o más. Los efectos de una misma ofensiva se suman. Si el valor final es 0 o menos, no se aplica.
-- **Directo:** resta un valor fijo a la estadística, sin niveles.
+### 14.1 Cómo se calculan
 
-| Estadística | Uso positivo | Efecto negativo | Efecto temporal |
+El número entre corchetes de una técnica es la fuerza de su efecto. Según el efecto, cuenta de una de estas dos formas:
+
+- **Directo:** resta ese número, sin más.
+- **Por Intensidad:** el número marca el nivel, y el nivel dice qué te pasa. Los de un mismo ataque se suman antes de mirarlo. Si el total es 0 o menos, no te hace nada.
+
+| Nivel | Fuerza |
+|---|---|
+| Básico | 1 a 14 |
+| Medio | 15 a 22 |
+| Crítico | 23 o más |
+
+Cuatro efectos van por Intensidad:
+
+| Efecto | Básico | Medio | Crítico |
 |---|---|---|---|
-| **Salud** | Curación: [SALx1] básica, [SALx5] media, [SALx10] crítica (PV recuperados) | Sangrado (Intensidad): básico −1 de Salud; medio −1 por turno; crítico −1 por turno acumulativo (+1 cada turno) | Infección (Directo): puntos de Salud infectados; se expulsa con una curación o sangrando (cada punto de sangrado resta uno de infección); si no, al final de cada turno quita tantos PV como puntos tiene y sube 1 |
-| **Velocidad** | Movimiento a Velocidad/2 m/s; salto Velocidad/4 m | Lesión (Intensidad): básica −1; media −3; crítica −5 de Velocidad | Parálisis (Directo): resta Velocidad; a 0 queda inmóvil (sin usar ni las manos); se puede acortar autolesionándose |
-| **Tenketsu** | Regenera 4 x Tenketsu de chakra por turno (1 segundo sin gastar chakra, 1 vez por turno, sin poder defenderse en ese segundo) | Bloqueo (Directo): puntos de tenketsu afectados | Restricción (Intensidad): nivel máximo de jutsu 4 (básica), 3 (media) o 1 (crítica); superarlo bloquea 1 Tenketsu por nivel excedido |
-| **Sigilo** | Ver sección 13.6 | Mareo (Directo): reduce Sigilo; a 0 cae inconsciente | Confusión (Intensidad): −5, −7 o −10 de Sigilo; recupera 1 por turno |
+| Sangrado | −1 de Salud | −1 por turno | −1, −2, −3… |
+| Lesión | −1 Velocidad | −3 Velocidad | −5 Velocidad |
+| Confusión | −5 Sigilo | −7 Sigilo | −10 Sigilo |
+| Restricción | Hasta nivel 4 | Hasta nivel 3 | Hasta nivel 1 |
 
-- **Efectos de las técnicas** (cuando la técnica no indica otra cosa):
-  - **Lesión grave:** es una Lesión crítica (−5 de Velocidad).
-  - **Daño por Turno** (veneno, corrosión, llamas que siguen ardiendo): se aplica al final de cada turno durante 3 turnos, o los que diga la técnica. Resta Vida y la Resistencia no lo para; si alcanza a alguien a 0 PV, muere (13.2). La misma técnica otra vez renueva el efecto, no lo suma; técnicas distintas sí se suman.
-  - **Macro-efectos de los elementos:** Quemadura causa Lesión; Ráfaga causa Sangrado; Electro causa Parálisis durante 1 turno; Presión empuja; Rocoso suma [CCK/2] de Resistencia a los jutsus Doton que ya la tienen y deja la estructura en el campo (jutsu base de cada elemento).
-  - **Inmovilización [X]:** el objetivo no puede moverse ni actuar. Para liberarse (sección 13.8), X se suma a la comparativa de quien lo retiene.
-  - **Congelado y dormido:** no puedes moverte ni actuar hasta que se acabe. Un golpe de fuego te descongela y cualquier daño te despierta.
-  - **Sordo:** no te afectan los genjutsus que entran por el oído. **En silencio:** no puedes usar técnicas que necesiten la voz. **Ciego:** 10 de Reducción de Visión.
-  - **Estados que se anulan:** el fuego descongela y el hielo y el agua apagan a quien arde. Quien cae inconsciente deja de sufrir pánico, decaimiento y confusión. Quien vuela y queda congelado, dormido o petrificado, cae. Si te dejan quieto varias cosas a la vez, no se suman: manda la más fuerte.
-  - **Empuje [X]:** X metros, alejándote de quien te golpea. Si chocas con algo sólido (un muro, un árbol, una roca), te paras ahí y recibes de daño los metros que te faltaban. Si te saca de donde estabas subido o te echa a un agujero o una grieta, caes (13.11).
-  - **Reducción de una estadística o atributo [X]:** resta X puntos mientras dure la técnica; si es instantánea, hasta el final del turno siguiente. Si dice «Fuerza o Destreza», quien la usa elige una, y sus mejoras van a esa misma.
-  - **Reducción de Visión [X]:** a quien ve peor le cuesta más descubrir a quien se oculta: resta X a su tirada para descubrir a otros (1d20 + Sigilo − X). No baja la Esquiva por sí misma: la baja el golpe sigiloso que no ve venir (13.6). No cambia su propio Sigilo: él se oculta igual de bien. De noche tienes 5, salvo a la luz de un fuego, y con niebla, humo denso o tormenta de arena (solo en Suna y su desierto), 10, salvo con el Byakugan o el Sharingan activos (el Aokigan, en la niebla; los Iburi, en el humo). La niebla clara, la que hay en Kiri y la que levantan el agua y el fuego, solo da 5. La niebla propia de Kiri no estorba a los de Kiri. Todos los dōjutsu ven el chakra a bastantes metros: el Aokigan, el Ketsuryugan y el Shiryokugan activos tampoco pierden visión de noche ni con niebla o humo. Además, de noche ven bien el Hi No Me de los Pakura y el Taka No Me de las aves. El Sharingan activo distingue los clones del original: no le engañan ni le confunde atacar a uno. El Byakugan, no, pero ve más lejos y detecta mejor: si no encuentra a quien se oculta, cada punto de visión le da otra tirada de búsqueda ese turno. Dura los turnos que diga la técnica (si no los dice, como cualquier Reducción).
-  - **Reducción de Daño [X]:** cada golpe que da el afectado hace X menos mientras dure.
-  - **Desarme:** el arma empuñada sale volando; ese turno no se pueden usar armas empuñadas, mientras se recoge.
-  - **Daño a Defensas [X]:** solo cuenta contra un Bloqueo o una técnica que crea una defensa física o de chakra (muro, barrera, escudo).
-  - **Resistencia [X]:** el daño que aguanta una defensa, una barrera o una creación antes de romperse (como el Bloqueo, sección 13.4).
-  - **Resistencia al Veneno o al Sangrado [X]:** resta X a ese efecto al recibirlo (al Daño por Turno del veneno; al Sangrado, antes de mirar su Intensidad). **Resistencia a Katon [X]** (pasiva de los Pakura): resta X a cada golpe de Katon. **Resistencia a Bukijutsu [X]** (Tajuken): resta X a cada golpe de Bukijutsu o con armas. **a Cortes y Clavadas [X]** (Konjiki): resta X a cada golpe que hace Sangrado o que corta, se clava o perfora (también senbon y flechas). **a Armas [X]** (Butsuri Yohishi, de los Maki): barrera que para X de daño de armas, empuñadas o arrojadas, hasta el final del turno; **a Proyectiles [X]** (Henkyaku, Kinuzu), lo mismo solo con lo arrojado. Cuentan como arrojadas las técnicas con el rasgo **Arrojadiza** en su ficha (lanzan proyectiles físicos; con «(forma)», solo en esa forma), y Kinuzu solo para las de su nivel o menos. Mientras la barrera aguante, no pasa ningún efecto de lo que para; si el daño la supera, pasa el daño que sobra. **Resistencia al daño recibido**, **a Aliados** (Miko Okage: a todo su bando, él incluido, o a quienes diga la técnica; mientras la mantiene, además, los efectos de una ofensiva solo les entran si su daño supera la Resistencia a Efectos Secundarios, y su Vida no baja de 1) y **contra ninjutsu elemental [X]:** paran ese daño antes que la Vida; la elemental, solo el de las técnicas de elementos (las de Katon, Suiton, Doton, Fuuton y Raiton, y las de clan o aldea que usan un elemento). Las demás («al Humo», «al Sellar»…) valen solo en la situación que explica su técnica.
-  - **Veneno [X]:** es Daño por Turno.
-  - **Gordura, Hidratación y Furor:** la app los lleva en combate. Gordura (Akimichi): empiezas con 20 + [MCCKx1]; la que inviertes en un jutsu del clan se gasta y suma 1 de Daño por punto; comer (Shokuji No Jutsu) la recupera. Hidratación (Hōzuki): empiezas con tu Tenketsu; la que inviertes se gasta y te hidratas al regenerar Chakra. Furor (Shijin): cada Senritsu da una carga; un turno sin Senritsu las pierde todas y Bis las consume. Las píldoras Akimichi van en orden (verde, amarilla, roja), llenan la Gordura y dan su bono y una especialidad durante unos turnos; al acabar te quedas sin Gordura y, tras la roja, inconsciente. El Suika No Jutsu amortigua un golpe físico gastando Hidratación.
-  - **Reflejos:** el Go-Banme (desde nivel 3) devuelve al atacante un Taijutsu de su nivel o menor, y desde nivel 4 también las armas arrojadas al doble. El Shidan Kagami (Senpō de las tortugas) refleja un ninjutsu de hasta su número de daño y lo puede desviar contra otro, nunca contra quien lo lanzó. Cada reflejo solo refleja el tipo de ataque que dice su técnica. El Uchiha con Gyakuten No Kagami y el Sharingan activo puede devolver una ilusión de la que se libra, pagando su coste.
-  - **Por unidades:** lo que va «por Enjambre», «por Clon» o «por Senbon» (daño y Chakra) se multiplica por los que mandas, hasta el máximo de tu ficha. Los enjambres y las abejas explosivas de los Kamizuru empiezan en 1 y suben 1 con cada nivel de su árbol, hasta 4 (sumando los niveles de sus ramas). Solo puedes mandar los enjambres que te quedan vivos: muere el que pierde un choque o recibe un ataque; si empata, impacta, lo bloquean o lo esquivan, vuelve contigo. Hachimitsu No Kaifuku los regenera. Las que cobran por abeja, esfera, globo, sol, red, haz, flecha, columna o serie cobran cada una que se manda, hasta el máximo de su texto. Si el daño es «repartido», es el total, y si van a varios blancos se divide entre ellos. Si no lo dice, el Efecto es el de **cada una**: cada red, haz, sol, flecha o serie es un golpe aparte, que se esquiva o se bloquea aparte; si se esquiva uno, los demás siguen. Las mejoras de Daño de la rama van en un solo golpe, el que elijas; si no lo dices, lo elige el narrador. El daño «repartido entre…» es el total: si va a varios blancos, se divide entre ellos.
-  - **Mejoras de varias estadísticas:** «Fuerza y Resistencia», «Control de Chakra y Velocidad» o «Velocidad y Percepción» dan X a cada una; esa Resistencia para el daño antes que la Vida. «Velocidad y Destreza de Aliados» (Presto) se la da a los aliados mientras se mantenga, también a las invocaciones de su bando; la jalea real, a quien la toma, 3 turnos.
-  - **Bonos de Daño a otras técnicas** («de Daño Katon», «al Doton», «a Taijutsu», «del Clan», «en todos los Jutsus», «de Aliados»…): se suman a las técnicas de ese tipo que hacen daño mientras dure la técnica que los da (si no se mantiene, los turnos que diga su texto; «en las próximas 3 Ofensivas», las 3 siguientes que hacen daño). Los de una pasiva valen todo el combate. «Daño o Resistencia del Clan» suma Daño a las técnicas del clan que atacan y Resistencia a las que defienden; «Resistencia en Defensas Jiton», solo a estas. **Daño Adicional Recibido:** la marca suma ese daño a lo que el marcado recibe de otras técnicas durante 3 turnos.
-  - **Contraataques** («Daño (Contraataque)», «al Contraatacar», «al Atacante Cuerpo a Cuerpo», «por Veneno al Agresor»): quien te golpea cuerpo a cuerpo (Taijutsu o Bukijutsu) y te alcanza recibe ese daño. El de reacción vale para ese golpe; el de una técnica mantenida, mientras la mantengas; el de veneno, una vez.
-  - **Daño o Resistencia** (o «Daño/Resistencia»): en una técnica que hace daño suma al Daño; en una que crea o defiende, a la Resistencia. «Daño y Resistencia» suma a los dos.
-  - **«(con [técnica])»:** ese efecto solo cuenta si mantienes esa técnica (Raiton Chakura Mōdo de los Yotsuki); si no, no se aplica o vale el número de fuera del paréntesis. **Daño extra al combinar con Katon:** se suma al siguiente Katon que se combine con él ese turno.
-  - **Radio, Alcance, Rango y Detección [X]:** X metros.
-- Empujes: se puede reducir la distancia moviéndose en sentido contrario.
-- **Control e Ilusión:** mientras el PJ esté bajo un control sin poder resistirse, no puede atacar a quien lo ejerce, salvo excepciones de la técnica.
-- **Gigante:** tamaño de 2 a 4 veces; +5 a las estadísticas de cuerpo; +1 a todos los modificadores; Escudo [FUE+CCK] que se regenera cada turno; no esquiva ofensivas de no gigantes; solo puede Entablar Taijutsu con otro gigante. Al moverse a pie, un Gigante no trepa ni rodea árboles ni rocas: va recto y los destruye; los muros, las casas y las paredes de roca siguen siendo obstáculos.
-- **Cayendo:** estás en el aire sin volar, porque te han lanzado, empujado o te has quedado sin suelo. Un turno entero tienes solo 1 acción y 0 de movimiento, para usar una técnica que te libre o lo que quieras; si después aún no has llegado abajo y hay pared, te agarras con 1 de movimiento. Si llegas abajo sin librarte, 1 de Daño por cada metro de la caída. El estado dice cuántos metros quedan.
-- **Aturdido:** 1 acción y 1 de movimiento por turno, desde el turno siguiente al golpe. Si te aturden dos veces, cuenta lo que más dure.
-- **Concentrado:** puedes concentrarte en cualquier turno tuyo. Cada segundo gasta 1 acción; el primero te da la regeneración normal del turno (4 × Tenketsu) y cada uno más, 2 × Tenketsu si nada te rompe la concentración. Mientras tanto no usas técnicas ni te mueves, y no puedes esquivar ni bloquear los ataques que te lleguen justo después. Se rompe si quedas aturdido, inmovilizado, inconsciente o cayendo, con un golpe que te quite el 20 % de tu Vida máxima o con técnicas como Horobi No Uta y Hauringuurufu. Lo mismo corta los genjutsus que mantengas y las técnicas mantenidas que piden concentración.
+> **Ejemplo:** un ataque con 10 de Sangrado y 6 más por una mejora suma 16: es Sangrado medio.
+
+> **Importante:** si un efecto te deja la Salud, la Velocidad, el Tenketsu o el Sigilo a 0, caes inconsciente. La Parálisis es la excepción: con la Velocidad a 0 te deja inmóvil.
+
+### 14.2 Los iconos del mapa
+
+Cada estado sale como un icono redondo abajo a la derecha de tu ficha, y de la de los demás. Van de más a menos importante. Si no caben todos, el último dice cuántos faltan, por ejemplo «+2»: están en el estado de cada uno, en «Ver mapa».
+
+Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan icono están en los apartados siguientes, con su dibujo al lado.
+
+### 14.3 Los que te quitan Vida
+
+- <!-- estado: quemadura --> **Daño por Turno:** llamas que siguen ardiendo, ácido y otros daños que duran. Pierdes esa Vida al acabar cada turno, durante 3 turnos o los que diga la técnica. La Resistencia no lo para, y si te alcanza con 0 PV, mueres (sección 13.2). La misma técnica otra vez vuelve a empezar la cuenta, sin sumarse; técnicas distintas sí se suman.
+- <!-- estado: veneno --> **Veneno:** es Daño por Turno, con las mismas reglas. La Resistencia al Veneno le resta su número.
+- <!-- estado: sangrado --> **Sangrado:** pierdes Salud. El básico te quita 1 al recibirlo. El medio, además, 1 al acabar cada turno. El crítico, cada turno 1 más que el anterior. No se va solo, ni siquiera al acabar el combate.
+- <!-- estado: infeccion --> **Infección:** al acabar cada turno pierdes tantos PV como puntos tengas de ella, y después sube 1. Varias se juntan en una. La quita cualquier técnica sanadora, y cada punto de Salud que pierdes por Sangrado se lleva uno de Infección.
+- <!-- estado: asfixia --> **Asfixia:** estás encerrado en una cárcel de agua o te has quedado sin aire en un agarre que ahoga. La cárcel te da Infección cada turno, y cuando iguala tu Salud caes inconsciente. Intenta liberarte cuanto antes (sección 13.8).
+
+### 14.4 Los que no te dejan moverte o actuar
+
+- <!-- estado: inmovil --> **Inmovilización:** no puedes moverte ni actuar, solo intentar liberarte (sección 13.8). Su número se suma a la comparativa de quien te retiene.
+- <!-- estado: paralisis --> **Parálisis:** resta Velocidad. Si te la deja a 0, quedas inmóvil, sin poder usar ni las manos. Dura 1 turno, salvo que la técnica diga otra cosa o se siga manteniendo; al acabarse recuperas la Velocidad.
+- <!-- estado: congelado --> **Congelado:** no puedes moverte ni actuar, ni liberarte por tu cuenta, los turnos que diga la técnica. Un golpe de fuego te descongela.
+- <!-- estado: dormido --> **Dormido:** no puedes moverte ni actuar los turnos que diga la técnica. Cualquier daño te despierta, también el del veneno.
+- <!-- estado: piedra --> **Petrificación:** tu cuerpo se vuelve de piedra. Primero las piernas: no te mueves ni esquivas. Después el torso: solo lanzas técnicas que no sean de Taijutsu ni de armas. Al final, todo: no puedes hacer nada. Si es una ilusión, puedes liberarte. La espuma que se endurece te petrifica entero de golpe.
+- <!-- estado: cayendo --> **Cayendo:** estás en el aire sin volar, porque te han lanzado, empujado o te has quedado sin suelo. Pasas un turno entero con 1 sola acción y 0 de movimiento, para usar una técnica que te libre o lo que quieras. Si después aún no has llegado abajo y hay pared, te agarras con 1 de movimiento. Si llegas abajo, recibes 1 de Daño por cada metro (sección 13.11). El estado dice cuántos te quedan.
+- <!-- estado: aturdido --> **Aturdido:** 1 acción y 1 de movimiento por turno, desde el turno siguiente al golpe. Si te aturden dos veces, cuenta lo que más dure.
+- <!-- estado: desarmado --> **Desarmado:** tu arma sale volando. Ese turno no puedes usar armas empuñadas, mientras la recoges.
+
+### 14.5 Los que te debilitan
+
+- <!-- estado: lesion --> **Lesión:** pierdes Velocidad. «Lesión grave» es una Lesión crítica. No se va sola, ni siquiera al acabar el combate. Un brazo o una pierna incapacitados llevan el mismo icono: te quitan 1 acción o 1 de movimiento por turno mientras duren.
+- <!-- estado: mareo --> **Mareo:** pierdes Sigilo.
+- <!-- estado: bloqueo --> **Tenketsu bloqueados:** pierdes Tenketsu, así que regeneras menos Chakra.
+- <!-- estado: restriccion --> **Restricción:** limita el nivel de los jutsus que puedes usar. Si te pasas, se te bloquea 1 Tenketsu por cada nivel de más.
+- <!-- estado: vision --> **Visión reducida:** te cuesta más descubrir a quien se oculta (sección 14.8). Quedarte ciego es tener 10.
+- <!-- estado: lento --> **Velocidad reducida:** pierdes ese número de Velocidad mientras dure la técnica o, si es instantánea, hasta el final del turno siguiente.
+- <!-- estado: debil --> **Atributos reducidos:** lo mismo con cualquier otro atributo o estadística. También es el icono de la Reducción de Daño: cada golpe que das hace ese número menos. Si una técnica dice «Fuerza o Destreza», quien la usa elige una, y sus mejoras van a esa misma.
+- <!-- estado: aceite --> **Aceite inflamable:** llevas aceite pegado. El próximo Katon que te alcance lo hace estallar.
+
+### 14.6 Los que afectan a tu mente y tus sentidos
+
+- <!-- estado: confusion --> **Confusión:** pierdes Sigilo de golpe y recuperas 1 al acabar cada turno.
+- <!-- estado: ilusion --> **Ilusión:** estás dentro de un genjutsu que te engaña, te hace olvidar una técnica o te hace sentir un dolor que no es tuyo. Se resiste con Control de Chakra (sección 13.8).
+- <!-- estado: miedo --> **Miedo:** no puedes atacar, solo defenderte, aunque sea chocando. Si es pánico, tampoco puedes huir.
+- <!-- estado: controlado --> **Bajo control:** otro decide lo que hace tu cuerpo. No puedes atacar a quien te controla, salvo que la técnica diga otra cosa, y nunca te puede obligar a quitarte la vida.
+- <!-- estado: sordo --> **Sordo:** no oyes, y a cambio no te afectan los genjutsus que entran por el oído. También te libras de los que ya sufrías.
+- <!-- estado: silencio --> **En silencio:** no puedes usar ni mantener técnicas que necesiten la voz. El resto, igual que siempre.
+- <!-- estado: concentrado --> **Concentrado:** puedes concentrarte en cualquier turno tuyo. Cada segundo gasta 1 acción; el primero te da la regeneración normal del turno (4 × Tenketsu) y cada uno más, 2 × Tenketsu si nada te rompe la concentración. Mientras tanto no usas técnicas ni te mueves, y no puedes esquivar ni bloquear los ataques que te lleguen justo después. Se rompe si quedas aturdido, inmovilizado, inconsciente o cayendo, con un golpe que te quite el 20 % de tu Vida máxima o con técnicas como Horobi No Uta y Hauringuurufu. Lo mismo corta los genjutsus que mantengas y las técnicas mantenidas que piden concentración.
+
+### 14.7 Cómo te libras y qué se anula
+
+- **Sangrado y Lesión:** un vendaje cura los básicos; una técnica sanadora, los de su nivel o menos; el hospital, todos (sección 13.10).
+- **Infección:** con cualquier técnica sanadora.
+- **Estar atrapado, una ilusión o un control:** ganando la comparativa para liberarte (sección 13.8). Muchas acaban también si quien las lanzó deja de mantenerlas.
+- **Lo que tiene turnos:** se acaba solo. Al terminar el combate se va todo menos el Sangrado y la Lesión.
+
+**Unos estados quitan otros:**
+
+- El fuego descongela.
+- El hielo y el agua apagan a quien arde.
+- El daño despierta a quien duerme.
+- Si caes inconsciente, dejas de sufrir miedo y Confusión.
+- Si vuelas y quedas congelado, dormido o petrificado, caes.
+- Si te dejan quieto varias cosas a la vez, no se suman: manda la más fuerte. El orden es petrificado, congelado, dormido e inmovilizado.
+
+**Curación:** va por Intensidad y te devuelve PV según tu Salud. La «Vida curada» son PV directos, y la «Salud Curada» te devuelve puntos de Salud.
+
+| Curación | PV que recuperas |
+|---|---|
+| Básica | Salud × 1 |
+| Media | Salud × 5 |
+| Crítica | Salud × 10 |
+
+**Regenerar Chakra:** una vez por turno recuperas 4 × Tenketsu. Tardas 1 segundo, en el que no gastas Chakra ni puedes defenderte.
+
+### 14.8 Ver y no ver
+
+La **Reducción de Visión** resta su número a tu tirada para descubrir a quien se oculta: 1d20 + tu Sigilo − ese número. No cambia tu propio Sigilo ni baja por sí sola tu Esquiva; la baja el golpe que no ves venir (sección 13.6).
+
+| Dónde estás | Reducción |
+|---|---|
+| De noche | 5 |
+| Niebla clara | 5 |
+| Niebla densa | 10 |
+| Humo denso | 10 |
+| Tormenta de arena | 10 |
+
+- **De noche,** no pierdes nada a la luz de un fuego.
+- **La niebla clara** es la que hay en Kiri y la que levantan el agua y el fuego. La propia de Kiri no estorba a los de Kiri.
+- **La tormenta de arena** solo se da en Suna y su desierto.
+
+**Quién ve igual:**
+
+- Con cualquier dōjutsu activo no pierdes visión de noche, ni con niebla o humo. La niebla del Kirigakure solo la atraviesan el Byakugan y el Aokigan.
+- Los Iburi ven en el humo.
+- De noche ven bien el Hi No Me de los Pakura y el Taka No Me de las aves.
+- El Sharingan distingue los clones del original, así que no le confunde atacar a uno. El Byakugan no, pero si no encuentra a quien se oculta, cada punto de visión le da otra tirada ese turno.
+
+### 14.9 Efectos de los elementos y empujes
+
+Todo jutsu de estos elementos trae su efecto:
+
+| Elemento | Efecto | Qué hace |
+|---|---|---|
+| Katon | Quemadura | Lesión |
+| Fuuton | Ráfaga | Sangrado |
+| Raiton | Electro | Parálisis 1 turno |
+| Suiton | Presión | Empuje |
+| Doton | Rocoso | Más Resistencia |
+
+El Rocoso suma [CCK/2] a los jutsus Doton que ya tienen Resistencia y deja la estructura en el campo.
+
+**Empuje [X]:** sales despedido X metros, alejándote de quien te golpea. Moverte en sentido contrario reduce la distancia. Si chocas con un muro, un árbol o una roca, te paras ahí y recibes de daño los metros que te faltaban. Si te saca de donde estabas subido o te echa a un agujero o una grieta, caes (sección 13.11).
+
+### 14.10 Lo que te protege
+
+**Resistencia [X]:** el daño que aguanta una defensa, una barrera o una creación antes de romperse, como el Bloqueo (sección 13.4). El **Daño a Defensas [X]** solo cuenta contra un Bloqueo o una defensa física o de Chakra, como un muro o un escudo.
+
+**Resistencias que restan X a cada golpe o efecto:**
+
+- **Al Veneno o al Sangrado:** a ese efecto al recibirlo; en el Sangrado, antes de mirar su nivel.
+- **A Katon,** de los Pakura: a los golpes de Katon.
+- **A Bukijutsu,** de Tajuken: a los de Bukijutsu o con armas.
+- **A Cortes y Clavadas,** de Konjiki: a los que causan Sangrado, cortan, se clavan o perforan, también senbon y flechas.
+
+**Barreras que paran X de daño en total:**
+
+- **A Armas,** Butsuri Yohishi de los Maki: armas empuñadas o arrojadas, hasta el final del turno.
+- **A Proyectiles,** Henkyaku y Kinuzu: solo lo arrojado. Kinuzu, solo con técnicas de su nivel o menos.
+- Cuentan como arrojadas las técnicas con el rasgo **Arrojadiza** en su ficha. Si pone «(forma)», solo en esa forma.
+- Mientras la barrera aguanta, no pasa ningún efecto de lo que para. Si el daño la supera, pasa lo que sobra.
+
+**Las que paran el daño antes que la Vida:**
+
+- **Al daño recibido:** cualquier daño.
+- **Contra ninjutsu elemental:** el de las técnicas de Katon, Suiton, Doton, Fuuton y Raiton, y las de clan o aldea que usan un elemento.
+- **A Aliados,** Miko Okage: a todo su bando, incluido quien la usa, o a quienes diga la técnica. Mientras la mantiene, los efectos de un ataque solo os entran si su daño supera la Resistencia a Efectos Secundarios, y vuestra Vida no baja de 1.
+
+Las demás, como «al Humo» o «al Sellar», valen solo en lo que explica su técnica.
+
+**Contraataques:** «Daño (Contraataque)», «al Contraatacar», «al Atacante Cuerpo a Cuerpo» o «por Veneno al Agresor». Quien te alcanza con Taijutsu o Bukijutsu cuerpo a cuerpo recibe ese daño. El de reacción vale para ese golpe; el de una técnica mantenida, mientras la mantengas; el de veneno, una vez.
+
+**Reflejos:** devuelven solo el tipo de ataque que dice su técnica.
+
+- **Go-Banme:** desde nivel 3 devuelve un Taijutsu de su nivel o menor, y desde nivel 4 también las armas arrojadas, al doble.
+- **Shidan Kagami,** Senpō de las tortugas: refleja un ninjutsu de hasta su número de daño, y puede desviarlo contra otro, nunca contra quien lo lanzó.
+- **Gyakuten No Kagami:** el Uchiha con el Sharingan activo puede devolver una ilusión de la que se libra, pagando su coste.
+
+### 14.11 Bonos y cómo leer una técnica
+
+- **Mejoras de varias estadísticas:** «Fuerza y Resistencia» o «Velocidad y Percepción» dan X a cada una. Esa Resistencia para el daño antes que la Vida. «Velocidad y Destreza de Aliados», del Presto, se la da a tus aliados mientras lo mantengas, también a las invocaciones de tu bando. La jalea real, a quien la toma, 3 turnos.
+- **Bonos de Daño a otras técnicas:** «de Daño Katon», «a Taijutsu», «del Clan»… Se suman a las técnicas de ese tipo que hacen daño, mientras dure la que los da. Si no se mantiene, los turnos que diga; «en las próximas 3 Ofensivas» son las 3 siguientes que hacen daño. Los de una pasiva valen todo el combate.
+- **Daño Adicional Recibido:** marca al objetivo, que recibe ese daño de más de otras técnicas durante 3 turnos.
+- **Daño o Resistencia:** suma al Daño si la técnica hace daño, y a la Resistencia si crea o defiende. «Daño y Resistencia» suma a los dos. «Daño o Resistencia del Clan» hace lo mismo con las técnicas de tu clan, y «Resistencia en Defensas Jiton», solo con esas defensas.
+- **«(con [técnica])»:** solo cuenta si mantienes esa técnica, como el Raiton Chakura Mōdo de los Yotsuki. Si no, vale el número de fuera del paréntesis, si lo hay.
+- **Daño extra al combinar con Katon:** se suma al siguiente Katon que se combine con él ese turno.
+- **Chakra drenado [X]:** pierdes X de Chakra. Si es «por turno», al acabar cada turno.
+- **Radio, Alcance, Rango y Detección [X]:** X metros.
+
+**Técnicas por unidades:** clones, enjambres, senbon, abejas, esferas, flechas…
+
+- El daño y el Chakra se multiplican por los que mandas, hasta el máximo de tu ficha o de su texto.
+- Cada unidad es un golpe aparte, que se esquiva o se bloquea aparte. Si se esquiva una, las demás siguen.
+- Si el daño es «repartido», es el total: si van a varios objetivos, se divide entre ellos.
+- Las mejoras de Daño de la rama van en un solo golpe, el que elijas. Si no lo dices, lo elige el narrador.
+- **Enjambres y abejas explosivas de los Kamizuru:** empiezas con 1 y ganas 1 con cada nivel de su árbol, hasta 4. Solo mandas los que te quedan vivos. Muere el que pierde un choque o recibe un ataque; si empata, impacta, lo bloquean o lo esquivan, vuelve contigo. Hachimitsu No Kaifuku los regenera.
+
+### 14.12 Gigante y Diminuto
+
+| Cambio | Gigante | Diminuto |
+|---|---|---|
+| Salud, Velocidad y Tenketsu | +5 | −5 |
+| Sigilo | +5 | +5 |
+| MFUE y MCCK | +1 | −1 |
+| MDES y MINT | +1 | +1 |
+
+- **Gigante:** mides de 2 a 4 veces más. Tienes un Escudo de [FUE+CCK] que se regenera cada turno. No esquivas ataques de quien no es gigante, y solo entablas Taijutsu con otro gigante. Al andar vas recto y destruyes árboles y rocas; los muros, las casas y las paredes de roca sí te frenan.
+- **Diminuto:** haces la mitad de daño. Puedes esquivar sin cooldown, pero no bloquear a quien no es diminuto.
+
+### 14.13 Gordura, Hidratación y Furor
+
+Son reservas de algunos clanes. La app las lleva en combate.
+
+- **Gordura,** de los Akimichi: empiezas con 20 + [MCCKx1]. La que inviertes en un jutsu del clan se gasta y suma 1 de Daño por punto. La recuperas comiendo, con el Shokuji No Jutsu.
+- **Píldoras Akimichi:** van en orden, verde, amarilla y roja. Llenan la Gordura y dan su bono y una especialidad durante unos turnos. Al acabar te quedas sin Gordura y, tras la roja, inconsciente.
+- **Hidratación,** de los Hōzuki: empiezas con tu Tenketsu. La que inviertes se gasta, y te hidratas al regenerar Chakra. El Suika No Jutsu la gasta para amortiguar un golpe físico.
+- **Furor,** de los Shijin: cada Senritsu te da una carga. Un turno sin Senritsu las pierdes todas, y Bis las consume.
+
+### 14.14 Clones
+
 - **Clones sólidos** (de barro, humo, papel, arena, aves, veneno, pelo, baba o tinta): cada uno es un luchador más, con 1 acción y 3 de movimiento por turno, te muevas tú o no, y hace lo que digas. Tiene el 20 % de tu Vida y de tu Chakra, tus atributos −5, tu cuerpo −3 y tus mismas técnicas, que paga con su Chakra. Desaparece aturdido, inconsciente o con la Vida o el Chakra a 0, y si tú quedas inconsciente o sin Chakra. Concentrado, te da 2 × su Tenketsu en Chakra al acabar el turno si sigue en pie. Si la técnica del clon dice otra cosa, manda la técnica. En el mapa los ves con tu avatar y los ojos en X. Los del Bunshin No Jutsu son ilusiones y no actúan.
-- **Diminuto:** +5 Sigilo; −5 al resto de estadísticas de cuerpo; +1 MDES y MINT; −1 MFUE y MCCK; su daño se calcula al 50%; sin cooldown de Esquiva; no puede bloquear daño de no diminutos.
 
 ---
 

@@ -181,7 +181,7 @@ function Llamarada({ en, x, y, radio }: { en: (typeof LLAMAS)[number]; x: number
 }
 
 /** Un ala con sus plumas, unida al cuerpo por la izquierda. */
-const ALA = {
+export const ALA = {
   d: 'M0 13C2 6 8 1 19 1C18.6 3.6 17.4 5.4 15.8 6.6C16 8.6 14.4 10.4 12.4 11C12.2 13 10.2 14.6 8 14.6C6.6 16.6 3 17 0 16z',
   plumas: 'M3.5 11.5C7 8 11 6.6 15.8 6.6M3 13.6C6 11.8 9 11 12.4 11M2.6 15.2C4.4 14.6 6 14.5 8 14.6',
 };

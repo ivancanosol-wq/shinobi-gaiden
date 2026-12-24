@@ -19,7 +19,7 @@
  */
 import { calcularFormula } from "../pasivas.js";
 import { esCritico } from "../dados.js";
-import { aplicarEfecto, efectosAlCuerpo, type ResultadoAtaque } from "./ataque.js";
+import { aplicarEfecto, conKugiri, efectosAlCuerpo, type ResultadoAtaque } from "./ataque.js";
 import type { EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { SHARINGAN } from "./clones.js";
 import { resistir } from "./comparativas.js";
@@ -82,7 +82,7 @@ export function caerEnSusEfectos(a: Participante, o: Participante, t: TecnicaLan
     return `La conciencia de ${o.nombre} queda encerrada en el cuerpo de ${a.nombre}: una carga de Confusión por turno, todas de golpe cuando acabe el Shintenshin.`;
   }
   const mantiene = a.mantenidas.some((m) => m.id === t.id) ? a.nombre : undefined;
-  const efectos = conResistencias(o, efectosAlCuerpo(t.efectos, t.id, mantiene), t);
+  const efectos = conResistencias(o, conKugiri(a, o, t, efectosAlCuerpo(t.efectos, t.id, mantiene)), t);
   for (const e of efectos) aplicarEfecto(o, e);
   if (efectos.length) frases.push(`${o.nombre} sufre ${efectos.map((e) => `${e.nombre} ${e.nivel ?? e.valor}`).join(", ")}: ya está puesto, no lo resuelvas también con resolver_ataque.`);
   if (ilusion && a.especialidades?.includes(KOSEI) && a.mantenidas.some((m) => SHARINGAN.includes(m.id)) && !efectos.some((e) => e.nombre === "Confusión")) {

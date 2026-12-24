@@ -11,7 +11,7 @@ import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Partic
   type Pendiente, type TecnicaLanzada } from "./base.js";
 import { quitarTorpeza, reflejar } from "./comparativas.js";
 import { cambiaLaLuz, darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
-import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
+import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, paralizadoDelTodo, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
 import { formulaDe, reduccionVision, registrarTecnica, reglasDe, tieneEfecto } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
@@ -65,7 +65,7 @@ import { quienGasta, reservaPropia } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { esDefensaActiva, gastarDefensa, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import type { Punto } from "./posiciones.js";
-import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, enHielo, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
+import { esCuerpoACuerpo, caparazon, dentroDe, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, enHielo, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
 // Enfrentar un ataque con la defensa del objetivo
 // ---------------------------------------------------------------------------
@@ -104,10 +104,32 @@ export const EFECTOS_INTENSIDAD = ["sangrado", "lesion", "confusion", "restricci
 export const EFECTOS_DIRECTOS = ["paralisis", "bloqueo", "mareo", "infeccion"];
 export const MACRO: Record<string, string> = { quemadura: "Lesión", rafaga: "Sangrado", electro: "Parálisis" };
 
-/** De los efectos de una técnica, los que se aplican al cuerpo (normas 14), sumando los de la ofensiva. */
 /** Técnicas cuyas Reducciones duran más de lo normal, según su texto (Yasui: «durante 3 turnos»). */
 const TURNOS_DE_REDUCCION: Record<string, number> = { ICHI201E: 3 };
 
+/** Normas 14 (Ivan, 24-12-2026): si la técnica no dice cuánto, la Parálisis dura 1 turno, como la del Raiton. */
+const TURNOS_PARALISIS = 1;
+/** Las que lo dicen en su texto. Namida No Umi: «los próximos turnos», los de su Daño por Turno. */
+const TURNOS_DE_PARALISIS: Record<string, number> = { HYOU202E: 3 };
+/** Tsuchi Nurumashi: «mientras siga atrapado» en el lodo (paralisisEnLodo). */
+const NURUMASHI = "DOTO301E";
+const KUGIRI = "ICHI003R";
+
+/** Kugiri: paralizado del todo 1 turno, +1 o −1 por cada punto de [MINT] de diferencia (mínimo 0). */
+export function conKugiri(a: Participante, o: Participante, t: TecnicaLanzada, efectos: EfectoActivo[]): EfectoActivo[] {
+  if (t.id !== KUGIRI) return efectos;
+  const mint = (p: Participante) => calcularFormula("MINTx1", atributosEnCombate(p)) ?? 0;
+  const turnos = 1 + mint(a) - mint(o);
+  return efectos.flatMap((e) => (e.nombre !== "Parálisis" ? [e] : turnos > 0 ? [{ ...e, valor: Math.max(1, o.cuerpoActual.velocidad), turnos }] : []));
+}
+
+/** Al cerrar el turno: la Parálisis del lodo sigue si no ha salido de él. */
+export function paralisisEnLodo(c: Combate, p: Participante): void {
+  const e = p.efectos.find((x) => x.nombre === "Parálisis" && x.origen === NURUMASHI && x.turnos === 0);
+  if (e && p.pos && c.mapa?.elementos.some((l) => l.jutsu?.id === NURUMASHI && dentroDe(p.pos!, l))) e.turnos = 1;
+}
+
+/** De los efectos de una técnica, los que se aplican al cuerpo (normas 14), sumando los de la ofensiva. */
 export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, mantenidaDe?: string): EfectoActivo[] {
   const suma = new Map<string, { nombre: string; valor: number; turnos: number | null; porTurno?: boolean; veneno?: boolean; reciente?: boolean; usos?: number }>();
   // Normas 14: lo que dura «mientras dure la técnica» va ligado a quien la mantiene;
@@ -244,8 +266,10 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       nombre = { sangrado: "Sangrado", lesion: "Lesión", confusion: "Confusión", restriccion: "Restricción", paralisis: "Parálisis", bloqueo: "Bloqueo", mareo: "Mareo", infeccion: "Infección" }[primera]!;
       const macro = Object.keys(MACRO).find((m) => resto.includes(m));
       if (macro === "electro") turnos = 1; // normas 14: Electro, Parálisis 1 turno
-      // «de Sangrado 5 turnos»: lo que diga su texto.
-      const dura = / (\d+) turnos?$/.exec(t);
+      // Mientras se mantiene la técnica, lo que dure ella.
+      else if (nombre === "Parálisis") turnos = mantenidaDe ? null : (TURNOS_DE_PARALISIS[origen ?? ""] ?? TURNOS_PARALISIS);
+      // «de Sangrado 5 turnos», «de Parálisis (2 turnos)»: lo que diga su texto.
+      const dura = /[ (](\d+) turnos?\)?$/.exec(t);
       if (dura) turnos = Number(dura[1]);
     }
     if (!nombre) continue;
@@ -259,13 +283,13 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     if (porIntensidad && !nivel) continue; // normas 14: 0 o menos no se aplica
     // Nagai Ude y Kubire: apresan aunque no sumen nada a quien retiene (agarres.ts).
     if (!porIntensidad && valor <= 0 && !(nombre === "Inmovilización" && AGARRES[origen ?? ""])) continue;
-    const ligar = mantenidaDe && ((nombre.startsWith("Reducción") && turnos === null) || nombre === "Inmovilización" || nombre === COSTE_EXTRA || porTurno);
+    const ligar = mantenidaDe && ((nombre.startsWith("Reducción") && turnos === null) || nombre === "Inmovilización" || (nombre === "Parálisis" && turnos === null) || nombre === COSTE_EXTRA || porTurno);
     res.push({
       nombre,
       valor,
       nivel,
       turnos,
-      ...((nombre === "Daño por Turno" || nombre === "Reducción de Visión" || nombre === APLASTADO || esAlterado(nombre) || esDeOido(origen) || ligar) && origen ? { origen } : {}),
+      ...((nombre === "Daño por Turno" || nombre === "Reducción de Visión" || nombre === APLASTADO || esAlterado(nombre) || esDeOido(origen) || (nombre === "Parálisis" && origen === NURUMASHI) || ligar) && origen ? { origen } : {}),
       ...(ligar ? { de: mantenidaDe } : {}),
       ...(nombre === "Abrazo" && origen ? { origen, tecnica: origen.replace(/^ABRAZO:/, "") } : {}),
       ...(porTurno ? { porTurno } : {}),
@@ -344,6 +368,11 @@ export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = fals
       c.sigilo -= RESTA_CONFUSION[e.nivel!];
       break;
     case "Parálisis":
+      // La de una técnica que se mantiene, o la del lodo: se renueva, no se suma.
+      if (e.origen) {
+        for (const previa of p.efectos.filter((x) => x.nombre === e.nombre && x.origen === e.origen)) quitarEfecto(p, previa);
+        p.efectos = p.efectos.filter((x) => !(x.nombre === e.nombre && x.origen === e.origen));
+      }
       c.velocidad -= e.valor;
       break;
     case "Bloqueo":
@@ -408,7 +437,7 @@ export function estaInconsciente(p: Participante): boolean {
   const c = p.cuerpoActual;
   // Las invocaciones no tienen Chakra propio (usan el del invocador).
   if (p.efectos.some((e) => e.nombre === "Asfixia" || e.nombre === "Inconsciencia") || desmayadoPorToxina(p)) return true;
-  return p.vida <= 0 || (p.chakra <= 0 && (!p.invocador || reservaPropia(p))) || c.salud <= 0 || c.velocidad <= 0 || c.tenketsu <= 0 || c.sigilo <= 0;
+  return p.vida <= 0 || (p.chakra <= 0 && (!p.invocador || reservaPropia(p))) || c.salud <= 0 || (c.velocidad <= 0 && !paralizadoDelTodo(p)) || c.tenketsu <= 0 || c.sigilo <= 0;
 }
 
 /** Resta Vida. Con la Bendición de Miko Okage no baja de 1 (Ivan, 17-12-2026), salvo que ya estuviera a 0. */
@@ -1343,7 +1372,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado + dañoTrasLaTinta(atq, obj) + dañoDeLaViuda(atq, obj) : 0) - (dañoDe(t) > 0 ? amansado : 0) - gastado);
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
-  const efectos = efectosAlCuerpo([...t.efectos, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined);
+  const efectos = conKugiri(atq, obj, t, efectosAlCuerpo([...t.efectos, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined));
   efectos.push(...efectosDeParo(t, sangra(obj)));
   if (atq.marca) {
     // La marca va con esta técnica: solo queda si llega al cuerpo, y se gasta igual si falla.

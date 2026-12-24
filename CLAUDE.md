@@ -28,7 +28,9 @@ distinta por rango que se suman al ascender, en `components/insignias-rango.tsx`
   trabajo por tareas (herramientas y remisiones); lo que calcula el motor queda en una línea con
   la remisión al archivo. Las tablas de esos cálculos están en `normas-jugador.md` (misma
   numeración) y en `packages/motor`.
-- `normas-jugador.md`: lo que la app enseña en «Normas del juego».
+- `normas-jugador.md`: lo que la app enseña en «Normas del juego». Una viñeta que empieza por `<!-- estado: congelado -->` o
+  `<!-- mapa: agua -->` lleva ese icono, el mismo del combate (`components/iconos-normas.tsx`; Ivan, 24-12-2026): un estado nuevo
+  se explica en su sección 14 y algo nuevo del mapa, en «El mapa del combate», que lleva dentro la 13.11.
 - Técnicas (`clan-*`, `elemento-*`, `tecnicas-*`), `objetos.md`,
   `resumen-clanes.md`, `personajes-del-mundo.md` (casos de prueba), `lore.md`.
 
