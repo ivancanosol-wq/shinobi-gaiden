@@ -8,6 +8,7 @@
  * Los jutsus hechos de criaturas que vuelan (abejas, insectos Aburame, aves, murciélagos) también pasan por encima;
  * los proyectiles corrientes, no: se paran en lo que haya en medio (decisión de Claude).
  */
+import { cuerpoParado } from "./alterados.js";
 import type { EfectoCalculado } from "../pasivas.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { atributosEnCombate, normal } from "./preparar.js";
@@ -44,8 +45,8 @@ export const PLATAFORMA = "JIKI202E";
 /** Familias de invocaciones que «vuelan siempre» (tecnicas-invocaciones.md). */
 export const familiaQueVuela = (familia: string): boolean => /^(murcielagos|aves)\b/.test(normal(familia).trim());
 
-/** Está volando: con el efecto, o porque es una criatura que vuela. */
-export const enVuelo = (p: Participante): boolean => !!p.invocacion?.vuela || p.efectos.some((e) => e.nombre === VOLANDO);
+/** Está volando: con el efecto, o porque es una criatura que vuela. Congelado, dormido o de piedra, no (alterados.ts). */
+export const enVuelo = (p: Participante): boolean => (!!p.invocacion?.vuela || p.efectos.some((e) => e.nombre === VOLANDO)) && !cuerpoParado(p);
 
 export function ponerVolando(q: Participante, de: { origen: string; tecnica: string; dueño?: string; turnos?: number; valor?: number }): void {
   quitarVolando(q, de.origen);

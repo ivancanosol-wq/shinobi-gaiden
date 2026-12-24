@@ -69,6 +69,7 @@ export type AspectoMapa =
 /** Lo que se le ve encima a alguien en el mapa (motor, turnos.ts). */
 export type EstadoVisible =
   | 'veneno' | 'sangrado' | 'lesion' | 'quemadura' | 'paralisis' | 'inmovil' | 'confusion' | 'asfixia' | 'cayendo'
+  | 'congelado' | 'dormido' | 'sordo' | 'silencio' | 'aturdido' | 'concentrado'
   | 'piedra' | 'paro' | 'miedo' | 'controlado' | 'ilusion' | 'infeccion' | 'mareo' | 'vision' | 'restriccion' | 'bloqueo' | 'desarmado' | 'aceite' | 'lento' | 'debil';
 export interface MapaPanel {
   /** suelo: lo que deja un jutsu en el suelo; aspecto: de qué está hecho (lo pinta mapa-skin.ts); resistencia: si se puede romper. */

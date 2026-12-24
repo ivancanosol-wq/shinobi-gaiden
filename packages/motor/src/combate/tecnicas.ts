@@ -1,4 +1,5 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { motivoSinVoz } from "./alterados.js";
 import { SHUNPO, ajustarRyoiki, prepararShunpo } from "./yuki.js";
 import { dejarDeSerGigante, esPalma, hacerseGigante } from "./gigante.js";
 import { echarAVolar, quitarVolando } from "./vuelo.js";
@@ -65,6 +66,8 @@ export function motivoDesarmado(p: Participante, arma: string | undefined): stri
 export function motivoCooldown(p: Participante, id: string): string | null {
   const olvidada = motivoOlvidada(p, id);
   if (olvidada) return olvidada;
+  const sinVoz = motivoSinVoz(p, id);
+  if (sinVoz) return sinVoz;
   const soloSuyas = motivoSoloArbol(p, id);
   if (soloSuyas) return soloSuyas;
   const c = p.cooldowns[id] ?? 0;

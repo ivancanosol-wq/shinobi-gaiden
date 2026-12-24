@@ -168,8 +168,10 @@ export const UNOS_SEGUNDOS = "Inmovilizado unos segundos";
 export function segundosQuePierde(p: Participante): string | null {
   const e = p.efectos.find((x) => x.nombre === UNOS_SEGUNDOS);
   delete p.segundosPerdidos;
+  delete p.segundosDeHielo;
   if (!e) return null;
   p.segundosPerdidos = Math.min(3, e.valor);
+  if (e.hielo) p.segundosDeHielo = true;
   p.efectos = p.efectos.filter((x) => x.nombre !== UNOS_SEGUNDOS);
   return `${p.nombre} sigue inmovilizado ${p.segundosPerdidos} s: este turno solo le quedan ${3 - p.segundosPerdidos} acciones de movimiento para moverse o esquivar; bloquear y atacar, como siempre.`;
 }

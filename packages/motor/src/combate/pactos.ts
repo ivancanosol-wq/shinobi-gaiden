@@ -119,6 +119,11 @@ export function golpeDePactos(atq: Participante, obj: Participante, t: TecnicaLa
     poner({ nombre: "Reducción de Visión", valor: VISION_CIEGO, turnos: 2, origen: ENJO, tecnica: "Enjō Nōryoku" });
     partes.push(`El veneno le llega a los ojos: ${obj.nombre} queda con ${VISION_CIEGO} de Reducción de Visión hasta el final del turno siguiente.`);
   }
+  // Toshutsu (INTO201E): «en la cara» ciega; en la cara, con un crítico (Ivan, 24-12-2026).
+  if (t.id === "INTO201E" && perdida > 0 && r.dado !== undefined && esCritico(r.dado)) {
+    poner({ nombre: "Reducción de Visión", valor: VISION_CIEGO, turnos: 2, origen: t.id, tecnica: t.nombre });
+    partes.push(`Le da en la cara: ${obj.nombre} queda con ${VISION_CIEGO} de Reducción de Visión hasta el final del turno siguiente.`);
+  }
   const tsume = /taijutsu/.test(normal(t.naturaleza)) ? atq.mantenidas.find((m) => m.id === TSUME) : undefined;
   if (tsume) {
     const tipos = (tsume.efectos ?? []).map((e) => normal(e.tipo));

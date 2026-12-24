@@ -123,7 +123,7 @@ describe('mandan en el cuerpo o la mente de otro (22-12-2026)', () => {
     expect(motivoControl(r, s, l)).toMatch(/paralizado/);
     s.efectos.push({ nombre: 'Parálisis', valor: 4, nivel: null, turnos: 1 });
     expect(motivoControl(r, s, l)).toBeNull();
-    expect(sinComparar(s, l)).toBe(true);
+    expect(sinComparar(s, l)).toBe('atacante');
     caerBajoControl(r, s, l);
     expect(motivoInmovilizado(s)).toMatch(/marioneta/);
     expect(motivoControl(r, k, l)).not.toBeNull();

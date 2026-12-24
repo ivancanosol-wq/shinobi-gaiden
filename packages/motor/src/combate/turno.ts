@@ -1,4 +1,5 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { DORMIDO, desvelar, elementosDondeEsta, trasAlterar } from "./alterados.js";
 import { DECAIMIENTO, PANICO, PETRIFICADO, cuerpoAjenoAlFinal } from "./cuerpo-ajeno.js";
 import { CONCIENCIA, alVolverEnSi, cargasDeConciencia } from "./confusion.js";
 import { salirDelSello, seresAlFinal } from "./seres.js";
@@ -61,6 +62,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   hieloEnLava(c);
   avisos.push(...calorEnHielo(c));
   // El aceite del suelo que toca fuego o lava se prende (aceite-suelo.ts), y el agua apaga lo que toca (vapor.ts).
+  avisos.push(...elementosDondeEsta(c));
   avisos.push(...aceiteAlFinal(c), ...aguaYFuego(c), ...lavaAlFinal(c), ...liquidosAlFinal(c));
   if (c.zonas?.length) {
     const llamas = c.zonas.filter((z) => !z.lava);
@@ -246,6 +248,11 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
         continue;
       }
       if (["Inmovilización", PETRIFICADO, PANICO, DECAIMIENTO].includes(e.nombre)) p.atrapado = 0;
+      if (e.nombre === DORMIDO) {
+        desvelar(p, 3);
+        avisos.push(`${p.nombre} se despierta.`);
+        continue;
+      }
       if (e.nombre === ILUSION) {
         const sale = salirDeIlusion(p, true);
         if (sale) avisos.push(sale);
@@ -259,6 +266,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     for (const k of Object.keys(p.cuerpoActual) as (keyof Cuerpo)[]) p.cuerpoActual[k] = Math.max(0, p.cuerpoActual[k]);
     if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
   }
+  for (const p of c.participantes) avisos.push(...trasAlterar(c, p));
   avisos.push(...climaAlFinal(c));
   avisos.push(...terrenoAlFinal(c), ...aguaAlFinal(c), ...ajustarRyoiki(c), ...resolverCaidas(c));
   avisos.push(...seresAlFinal(c));

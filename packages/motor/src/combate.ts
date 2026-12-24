@@ -50,6 +50,8 @@ export type { ActivacionTrampa, CargaTrampa, Salto, Trampa } from "./combate/tra
 export { FUJIN, HONO, cenizasPrendidas, efectoDeCeniza, formasDeCeniza, motivoHono, chasquido, estallarPrendidas, puedeChasquear, tapadoPorCeniza } from "./combate/ceniza.js";
 export { TURNOS_LLAMARADA, UNOS_SEGUNDOS, llamaradasDelTurno } from "./combate/aldea.js";
 export { CLON_CORROSIVO, ILUSION, caerEnIlusion, clonesDelTurno, esOfensivaDeBabosa, limpiarBaba, nombreDeBaba, salirDeIlusion, type Baba } from "./combate/babas.js";
+export { CONGELADO, DORMIDO, ESPUMA, MORPHEO, SHINKAN, SILENCIO, SORDO, cansar, motivoAlterado, motivoInmune, motivoSinVoz, trasAlterar } from "./combate/alterados.js";
+export { estadosDe as estadosDelMapa } from "./combate/estados.js";
 export { motivoLiberarse, presaDe } from "./combate/agarres.js";
 export { CLIMAS, costeEnCombate, describirClima, metrosQueVe, motivoClima, motivoHuracan, motivoNoLoVe } from "./combate/clima.js";
 export { materialDe, motivoTerreno } from "./combate/materiales.js";

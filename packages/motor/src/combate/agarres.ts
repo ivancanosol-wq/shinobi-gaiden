@@ -15,14 +15,18 @@
  * - Suirō (SUIT301E, agua.ts): Fuerza contra Inteligencia; también se rompe desde fuera.
  * - Sabaku Kyū (JIKI301E) y la ola que sepulta (JIKI302E; satetsu.ts): Fuerza contra Control de Chakra;
  *   la prisión también se rompe.
+ * - Shinjūzanshu (DOTO303E), declarada con el Moguragakure: Fuerza contra la Resistencia del Rocoso, que
+ *   también se rompe a golpes (Ivan, 24-12-2026).
  * Lo que se puede romper lleva su Resistencia en `vida`: objetivo «presa de X».
  */
+import { motivoAlterado } from "./alterados.js";
 import { calcularFormula } from "../pasivas.js";
 import { conPendiente, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
 import { aplicarEfecto, liberar, type ResultadoAtaque } from "./ataque.js";
 import { PETRIFICADO, motivoNoSeLibera, romperPiedra } from "./cuerpo-ajeno.js";
 import { materialDe } from "./materiales.js";
 import { dañoDe } from "./medidores.js";
+import { desactivarMantenida } from "./tecnicas.js";
 import { noLlega, posicionEntre } from "./posiciones.js";
 import { atributosEnCombate, buscarParticipante, valorDe } from "./preparar.js";
 
@@ -31,7 +35,10 @@ interface Agarre {
   atacante?: "FUE" | "CCK" | "INT";
   /** Resistencia de lo que lo retiene, si se puede romper a golpes. */
   resistencia?: string;
+  /** «Con fuerza bruta»: su Fuerza contra esa Resistencia. */
+  bruta?: true;
 }
+const MOGURA = "DOTO003R";
 export const AGARRES: Record<string, Agarre> = {
   NAGA002R: { atacante: "FUE" },
   TENB002R: { atacante: "FUE" },
@@ -49,6 +56,8 @@ export const AGARRES: Record<string, Agarre> = {
   JIKI301E: { atacante: "CCK" },
   JIKI302E: { atacante: "CCK" },
   SUIT301E: { atacante: "INT", resistencia: "CCK/2" },
+  // Moguragakure con Shinjūzanshu (DOTO303E): enterrado hasta el cuello, con la Resistencia del Rocoso.
+  [MOGURA]: { resistencia: "CCK/2", bruta: true },
 };
 
 export const presaDe = (p: Participante): EfectoActivo | undefined => p.efectos.find((e) => e.nombre === "Inmovilización" && !!e.origen && !!AGARRES[e.origen]);
@@ -64,6 +73,13 @@ export function apresar(atq: Participante, obj: Participante, t: TecnicaLanzada,
   e.tecnica = t.nombre;
   e.lanzador = atq.nombre;
   e.compara = kongou ? undefined : a.atacante;
+  if (a.bruta) e.bruta = true;
+  if (t.id === MOGURA) {
+    // Sale a la superficie y él se queda dentro: ya no depende de que siga bajo tierra.
+    delete e.de;
+    e.tecnica = "Shinjūzanshu";
+    desactivarMantenida(atq, t.id);
+  }
   const formula = kongou ? "CCKx1" : a.resistencia;
   if (formula) e.vida = calcularFormula(formula, atributosEnCombate(atq)) ?? 0;
   // Sabaku Kyū: la Resistencia de la Prisión, con sus mejoras.
@@ -81,11 +97,11 @@ export function apresar(atq: Participante, obj: Participante, t: TecnicaLanzada,
     obj.efectos = obj.efectos.filter((x) => !(x.nombre === "Reducción de Fuerza" && x.origen === t.id));
     aplicarEfecto(obj, { nombre: "Reducción de Fuerza", valor: 10, nivel: null, turnos: null, origen: t.id, tecnica: t.nombre, mientras: "Inmovilización" });
   }
-  return `${obj.nombre} queda apresado por ${t.nombre}${asfixia ? " y se asfixia: −10 de Fuerza" : ""}. ${comoSeSuelta(e)}`;
+  return `${obj.nombre} queda apresado por ${e.tecnica}${asfixia ? " y se asfixia: −10 de Fuerza" : ""}. ${comoSeSuelta(e)}`;
 }
 
 export function comoSeSuelta(e: EfectoActivo): string {
-  const lucha = e.compara ? `se suelta con resistir_control y liberandose (control físico): su Fuerza contra ${e.compara === "FUE" ? "la Fuerza" : e.compara === "INT" ? "la Inteligencia" : "el Control de Chakra"} de ${e.lanzador}${e.valor ? ` +${e.valor}` : ""}, y él +10 por turno atrapado` : "";
+  const lucha = e.bruta ? `se suelta con resistir_control y liberandose (control físico) si su Fuerza llega a ${e.vida}` : e.compara ? `se suelta con resistir_control y liberandose (control físico): su Fuerza contra ${e.compara === "FUE" ? "la Fuerza" : e.compara === "INT" ? "la Inteligencia" : "el Control de Chakra"} de ${e.lanzador}${e.valor ? ` +${e.valor}` : ""}, y él +10 por turno atrapado` : "";
   const rompe = e.vida !== undefined ? `${lucha ? "o " : ""}lo sueltan rompiendo lo que lo retiene (objetivo «presa de ${e.lanzador}», ${e.vida} de Resistencia)` : "";
   const s = [lucha, rompe].filter(Boolean).join(", ");
   return `${s[0]!.toUpperCase()}${s.slice(1)}.`;
@@ -93,10 +109,12 @@ export function comoSeSuelta(e: EfectoActivo): string {
 
 /** Por qué no vale este intento de liberarse, o null. */
 export function motivoLiberarse(a: Participante, o: Participante): string | null {
+  const parado = motivoAlterado(o);
+  if (parado) return parado;
   const e = presaDe(o);
   if (!e) return motivoNoSeLibera(o);
   if (e.lanzador !== a.nombre) return `A ${o.nombre} lo tiene apresado ${e.lanzador}: pásalo como atacante.`;
-  return e.compara ? null : `${o.nombre} no puede liberarse solo de ${e.tecnica}. ${comoSeSuelta(e)}`;
+  return e.compara || e.bruta ? null : `${o.nombre} no puede liberarse solo de ${e.tecnica}. ${comoSeSuelta(e)}`;
 }
 
 /** «presa de Ren»: por quien agarra o por quien está atrapado. */

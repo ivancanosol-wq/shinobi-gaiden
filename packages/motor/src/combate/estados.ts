@@ -12,11 +12,12 @@ import { AMNESIA, CONTROL_MENTAL, DECAIMIENTO, DOLOR, MARIONETA, PANICO, PETRIFI
 import { textoCayendo } from "./huecos.js";
 import { APLASTADO, PARALIZADO, PARO } from "./sapos-serpientes.js";
 import { ENCERRADO } from "./suelos.js";
+import { CONGELADO, DORMIDO, ESPUMA, SILENCIO, SORDO, heladoUnosSegundos } from "./alterados.js";
 import { SUELO_HELADO } from "./yuki.js";
 
 /** Los que ya conocían las apps del 24-12-2026: a esas no les puede llegar otro. */
 export type EstadoVisible = "veneno" | "sangrado" | "lesion" | "quemadura" | "paralisis" | "inmovil" | "confusion" | "asfixia" | "cayendo";
-export type EstadoNuevo = "piedra" | "paro" | "miedo" | "controlado" | "ilusion" | "infeccion" | "mareo" | "vision" | "restriccion" | "bloqueo" | "desarmado" | "aceite" | "lento" | "debil";
+export type EstadoNuevo = "congelado" | "dormido" | "sordo" | "silencio" | "aturdido" | "concentrado" | "piedra" | "paro" | "miedo" | "controlado" | "ilusion" | "infeccion" | "mareo" | "vision" | "restriccion" | "bloqueo" | "desarmado" | "aceite" | "lento" | "debil";
 export type Estado = EstadoVisible | EstadoNuevo;
 
 type Prueba = (e: EfectoActivo) => boolean;
@@ -31,10 +32,13 @@ const enSuiro: Prueba = (e) => e.nombre === "Inmovilización" && e.origen === SU
  * final lo que solo le resta. Función y no constante: los nombres son de otros archivos (imports circulares).
  */
 const estados = (): [Estado, Prueba][] => [
-  ["piedra", llamado(PETRIFICADO)],
+  ["piedra", llamado(PETRIFICADO, ESPUMA)],
+  ["congelado", (e) => e.nombre === CONGELADO || (e.nombre === UNOS_SEGUNDOS && !!e.hielo)],
   ["asfixia", (e) => e.nombre === "Asfixia" || enSuiro(e)],
   ["paro", llamado(PARO)],
-  ["inmovil", (e) => llamado("Inmovilización", ENCERRADO, APLASTADO, "Abrazo", UNOS_SEGUNDOS)(e) && !enSuiro(e)],
+  ["dormido", llamado(DORMIDO)],
+  ["inmovil", (e) => llamado("Inmovilización", ENCERRADO, APLASTADO, "Abrazo", UNOS_SEGUNDOS)(e) && !enSuiro(e) && !e.hielo],
+  ["aturdido", llamado("Aturdido")],
   ["controlado", llamado(CONTROL_MENTAL, MARIONETA, POSESION, CONCIENCIA, "Ugoki")],
   ["paralisis", llamado(PARALIZADO, "Parálisis")],
   // Daño por Turno que no es veneno: llamas, corrosión…
@@ -47,6 +51,8 @@ const estados = (): [Estado, Prueba][] => [
   ["ilusion", llamado(ILUSION, AMNESIA, DOLOR)],
   ["confusion", llamado("Confusión")],
   ["mareo", llamado("Mareo")],
+  ["silencio", llamado(SILENCIO)],
+  ["sordo", llamado(SORDO)],
   ["vision", llamado("Reducción de Visión")],
   ["restriccion", llamado("Restricción")],
   ["bloqueo", llamado("Bloqueo")],
@@ -56,11 +62,18 @@ const estados = (): [Estado, Prueba][] => [
   ["debil", (e) => /^Reducción de (?!Visión$|Velocidad$)/.test(e.nombre)],
 ];
 
-/** Lo que ya va dicho con otro: quien no puede moverse no necesita que se diga que va lento. */
+/**
+ * Lo que ya va dicho con otro: quien no puede moverse no necesita que se diga que va lento. De los que
+ * dejan quieto sale solo el que manda: piedra, congelado, dormido, inmovilizado y aturdido, en ese orden.
+ */
 const TAPA: Partial<Record<Estado, Estado[]>> = {
-  piedra: ["inmovil", "paralisis", "lento"],
-  asfixia: ["inmovil", "lento"],
-  inmovil: ["lento"],
+  piedra: ["congelado", "dormido", "inmovil", "aturdido", "paralisis", "lento", "concentrado"],
+  asfixia: ["dormido", "inmovil", "aturdido", "lento", "concentrado"],
+  congelado: ["dormido", "inmovil", "aturdido", "paralisis", "lento", "concentrado"],
+  dormido: ["inmovil", "aturdido", "lento", "concentrado"],
+  inmovil: ["aturdido", "lento", "concentrado"],
+  aturdido: ["concentrado"],
+  cayendo: ["concentrado"],
   paralisis: ["lento"],
 };
 
@@ -68,13 +81,13 @@ const TAPA: Partial<Record<Estado, Estado[]>> = {
 export function estadosDe(p: Participante): Estado[] {
   const suyos = p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque");
   // Unos segundos sin moverse (aldea.ts): el efecto se va al cerrar el turno, pero le quitan movimiento en este.
-  const tiene = ([nombre, es]: [Estado, Prueba]) => suyos.some(es) || (nombre === "inmovil" && !!p.segundosPerdidos);
-  const hay = [...(textoCayendo(p) ? ["cayendo" as const] : []), ...estados().filter(tiene).map(([nombre]) => nombre)];
+  const tiene = ([nombre, es]: [Estado, Prueba]) => suyos.some(es) || (nombre === "inmovil" && !!p.segundosPerdidos && !heladoUnosSegundos(p)) || (nombre === "congelado" && heladoUnosSegundos(p));
+  const hay = [...(textoCayendo(p) ? ["cayendo" as const] : []), ...estados().filter(tiene).map(([nombre]) => nombre), ...("concentrado" in p && p.concentrado ? ["concentrado" as const] : [])];
   return hay.filter((x) => !hay.some((y) => TAPA[y]?.includes(x)));
 }
 
 const CONOCIDOS: Estado[] = ["veneno", "sangrado", "lesion", "quemadura", "paralisis", "inmovil", "confusion", "asfixia", "cayendo"];
 /** Para las apps sin actualizar, que fallan con uno que no conocen: lo nuevo, con el que más se le parece. */
-const COMO: Partial<Record<Estado, EstadoVisible>> = { piedra: "inmovil", miedo: "confusion" };
+const COMO: Partial<Record<Estado, EstadoVisible>> = { piedra: "inmovil", congelado: "inmovil", dormido: "inmovil", miedo: "confusion" };
 export const estadosVisibles = (p: Participante): EstadoVisible[] =>
   [...new Set(estadosDe(p).map((e) => COMO[e] ?? e))].filter((e): e is EstadoVisible => CONOCIDOS.includes(e));

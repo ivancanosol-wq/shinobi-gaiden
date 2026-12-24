@@ -1378,6 +1378,18 @@ export function dibujoDeEstado(estado: EstadoVisible): { d: string; linea?: bool
       return { d: `${punto(10, 10, 3)}M10 3.4V7M10 13V16.6M3.4 10H7M13 10H16.6M5.4 5.4L7.8 7.8M12.2 12.2L14.6 14.6M14.6 5.4L12.2 7.8M7.8 12.2L5.4 14.6`, linea: true };
     case 'mareo': // estrellas dando vueltas
       return { d: 'M7 3.4L8.2 6.4L11.4 6.6L9 8.6L9.8 11.8L7 10L4.2 11.8L5 8.6L2.6 6.6L5.8 6.4zM14 9.6L14.8 11.8L17.2 12L15.4 13.4L16 15.8L14 14.4L12 15.8L12.6 13.4L10.8 12L13.2 11.8z' };
+    case 'congelado': // un copo de nieve
+      return { d: 'M10 2.8V17.2M3.8 6.4L16.2 13.6M16.2 6.4L3.8 13.6M7.8 4L10 6.2L12.2 4M7.8 16L10 13.8L12.2 16', linea: true };
+    case 'dormido': // zZ
+      return { d: 'M3.6 9.6H10L3.6 16.6H10.4M11.4 3.4H16.4L11.4 8.8H16.6', linea: true };
+    case 'sordo': // una oreja tachada
+      return { d: 'M6.6 8.4C6.6 5.4 8.4 3.6 10.8 3.6C13.2 3.6 14.8 5.4 14.8 7.8C14.8 10.8 11.8 11.2 11.6 13.8C11.4 15.8 10.2 16.6 9 16.4M9.4 8.4C9.4 7 10 6.4 10.8 6.4M3.8 4L16.4 16.4', linea: true };
+    case 'silencio': // un bocadillo tachado
+      return { d: 'M4 5H16V12.4H10.6L7.4 15.8V12.4H4zM4.2 16.8L16 3', linea: true };
+    case 'aturdido': // un golpe
+      return { d: 'M10 2.4L11.8 6.6L16 4.6L14.4 8.8L18 10.6L14 12L15.4 16.2L11.4 14L9.4 17.8L8 13.8L3.6 15.4L5.6 11.4L2 9.4L6 8L4.8 4L8.6 6.4z' };
+    case 'concentrado': // sentado en loto
+      return { d: `${punto(10, 5, 2.4)}M10 8.2C7.6 8.2 6.8 9.8 6.4 12.2L3.4 14.4C2.6 15.8 3.6 16.8 5 16.8H15C16.4 16.8 17.4 15.8 16.6 14.4L13.6 12.2C13.2 9.8 12.4 8.2 10 8.2z` };
     case 'vision': // un ojo tachado
       return { d: 'M3 10C5.6 6 14.4 6 17 10C14.4 14 5.6 14 3 10M4.6 15.6L15.4 4.4', linea: true };
     case 'restriccion': // un tope por arriba

@@ -1,4 +1,5 @@
 /** Combate: preparar (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { motivoAlterado } from "./alterados.js";
 import { motivoCuerpoAjeno } from "./cuerpo-ajeno.js";
 import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -269,6 +270,8 @@ export function inmovilizacion(p: Participante): number {
 export const abrazoDe = (p: Participante) => p.efectos.find((e) => e.nombre === "Abrazo");
 
 export function motivoInmovilizado(p: Participante, naturaleza?: string): string | null {
+  const parado = motivoAlterado(p);
+  if (parado) return parado;
   const ab = abrazoDe(p);
   // Ugoki: el control no es total; se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo.
   if (!ab && p.efectos.some((e) => e.nombre === "Ugoki"))
