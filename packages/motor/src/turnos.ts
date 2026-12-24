@@ -63,6 +63,7 @@ import {
   finDeTrayectorias,
   columnasAlFinal,
   lavaSinDar,
+  fuegoSinDar,
   aguaElectrica,
   ataquesContraPJ,
   esquivaEnElSitio,
@@ -166,7 +167,7 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   const pj = c.participantes.find((p) => p.esPJ);
   // Si el jugador eligió moverse al final del turno, va ahora (plan.ts).
   const alFinal = seguirPlan(c, { cierre: true });
-  const alAire = [...finDeTrayectorias(c), ...columnasAlFinal(c), ...lavaSinDar(c)];
+  const alAire = [...finDeTrayectorias(c), ...columnasAlFinal(c), ...lavaSinDar(c), ...fuegoSinDar(c)];
   const olas = olasAlFinal(c);
   const prendidas = cenizasPrendidas(c);
   const avisos = [...(alFinal ? [alFinal] : []), ...alAire, ...olas.avisos, ...finDeTurno(c)];
@@ -493,7 +494,7 @@ const enCorriente = (c: Combate): MapaPanel["elementos"] =>
     .flatMap((x) => (aguaElectrica(c, x)?.aguas ?? []).map(({ x: ex, y, radio, ancho, largo }) => ({ nombre: `Agua electrificada (${x.tecnica.nombre})`, tipo: "suelo" as const, x: ex, y, ...(radio !== undefined ? { radio } : {}), ...(ancho !== undefined ? { ancho } : {}), ...(largo !== undefined ? { largo } : {}), aspecto: "rayo" as const, rival: esDeRival(c, x.atacante) })));
 
 const enLlamas = (c: Combate): MapaPanel["elementos"] =>
-  (c.zonas ?? []).flatMap((z) => (z.sitios ?? []).map((s) => ({ nombre: `${z.lava ? "Lava" : "Llamas"} de ${z.tecnica}`, tipo: "suelo" as const, ...s, aspecto: z.lava ? ("lava" as const) : ("fuego" as const), rival: esDeRival(c, z.de) })));
+  (c.zonas ?? []).flatMap((z) => (z.sitios ?? []).map((s) => ({ nombre: `${z.lava ? "Lava" : z.aceite ? "Aceite en llamas" : "Llamas"} de ${z.tecnica}`, tipo: "suelo" as const, ...s, aspecto: z.lava ? ("lava" as const) : ("fuego" as const), rival: esDeRival(c, z.de) })));
 
 /** La niebla o el humo sin sitio propio cubren el campo; si hay de los dos, se ve el humo. */
 function veloDelCampo(c: Combate): Pick<MapaPanel, "velo"> {
