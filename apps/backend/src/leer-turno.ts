@@ -1,9 +1,9 @@
-import { ID_CHOQUE, seCopia, type LanzaPlan, type PanelCombate, type PlanPJ } from '@shinobi/motor';
+import { ID_CHOQUE, porElArma, seCopia, type LanzaPlan, type PanelCombate, type PlanPJ } from '@shinobi/motor';
 
 import { MODELO_CONSULTAS, type Uso, type Modelo } from './claude.js';
 import { normalizar } from './documentos.js';
 import type { Redactor } from './redactor.js';
-import { loDeMas, loQueAta, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
+import { canalDe, loDeMas, loQueAta, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
 
 /**
  * Declarar el turno escribiendo (Ivan, 22-12-2026): el jugador manda en el chat todo lo que quiere
@@ -102,6 +102,7 @@ function lineaTecnica(t: TecnicaCombate): string {
     t.variantes?.length ? `variantes: ${t.variantes.map((v) => v.nombre).join(' / ')}` : null,
     t.mejoras?.length ? `mejoras: ${t.mejoras.map((m) => `${codigoMejora(m)} ${m.nombre}`).join(' / ')}` : null,
     t.herramientas ? 'usa armas o herramientas' : null,
+    t.canaliza?.length ? `puede ir por su arma: ${t.canaliza.join(' / ')}` : null,
   ].filter(Boolean);
   return `${t.id} · ${t.nombre} (${t.arbol})${detalles.length ? ` · ${detalles.join(' · ')}` : ''}`;
 }
@@ -144,9 +145,10 @@ export function rellenarFormulario(leido: TurnoLeido, o: OpcionesDeTurno, panel:
     const clon = v.clon?.trim() ? t.clones?.find((x) => normalizar(x) === normalizar(v.clon!)) ?? t.clones?.[0] : undefined;
     if (t.motivo && !clon) return { duda: `${t.nombre}: ${t.motivo}`, parecidas: [] };
     const variante = t.variantes?.find((x) => normalizar(x.nombre) === normalizar(v.variante));
-    const f = variante ?? t;
+    const canal = canalDe(t, v.objetos.flatMap((x) => o.herramientas.find((y) => normalizar(y.nombre) === normalizar(x.nombre))?.nombre ?? []));
+    const f = canal ? porElArma(variante ?? t) : (variante ?? t);
     const mejoras = (t.mejoras ?? []).filter((m) => v.mejoras.includes(codigoMejora(m)));
-    const objetos = t.herramientas ? objetosDe(v, t, o, mejoras.length > 0) : [];
+    const objetos = t.herramientas ? objetosDe(v, t, o, mejoras.length > 0) : canal ? [canal] : [];
     const cantidad = f.unidad ? Math.min(v.cantidad, f.unidad.maximo) : 0;
     // Un rival y sus clones se llaman igual mientras no los distinga: que lo toque en el mapa.
     const seLlaman = f.apunta ? (panel.mapa?.posiciones ?? []).filter((q) => !q.fuera && q.bando !== 'pj' && normalizar(q.nombre) === normalizar(v.hacia)) : [];

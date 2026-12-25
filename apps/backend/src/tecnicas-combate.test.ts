@@ -44,6 +44,19 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     expect((await opcionesDeTurno(conMejoras, combate(), rutaDocs)).tecnicas.find((t) => t.id === 'KATO001R')).toMatchObject({ choca: true });
     expect(o.herramientas).toEqual([{ nombre: 'Kunai', cantidad: 3, arroja: true, arma: true, peso: 1 }]);
   });
+  it('Ōgata No Kiryū: un ninjutsu puede ir por el arma grande, y entonces ni se apunta ni choca (Ivan, 25-12-2026)', async () => {
+    const arboles = [...ficha.datos.arboles, { arbol: 'Bukijutsu', documento: 'tecnicas-academia', ramas: [{ rama: 1, nivel: 3, mejoras: [] }], especialidades: ['Ōgata No Kiryū'] }];
+    const f = { ...ficha, datos: { ...ficha.datos, arboles: arboles.filter((a) => a.arbol !== 'Bukijutsu' || 'especialidades' in a).map((a) => (a.arbol === 'Katon' ? { ...a, ramas: [{ rama: 3, nivel: 3, mejoras: [] }] } : a)), inventario: ['Kanabō no Samehada', 'Kunai'] } };
+    const o = await opcionesDeTurno(f, combate(), rutaDocs);
+    expect(o.tecnicas.find((t) => t.id === 'KATO003R')).toMatchObject({ apunta: true, canaliza: ['Kanabō no Samehada'] });
+    expect(o.tecnicas.find((t) => t.id === 'TAIJ001R')).not.toHaveProperty('canaliza');
+    const va = lanzarDelPlan(o, { id: 'KATO003R', objetos: ['Kanabō no Samehada'], hacia: { x: 0, y: 5 } });
+    expect(va).toMatchObject({ apunta: false, objetos: ['Kanabō no Samehada'] });
+    expect(va).not.toHaveProperty('hacia');
+    // Sin canalizarla, como siempre; un kunai no vale.
+    expect(lanzarDelPlan(o, { id: 'KATO003R', hacia: { x: 0, y: 5 } })).toMatchObject({ apunta: true, hacia: { x: 0, y: 5 } });
+    expect(lanzarDelPlan(o, { id: 'KATO003R', objetos: ['Kunai'], hacia: { x: 0, y: 5 } })).not.toHaveProperty('objetos');
+  });
   it('herramientas: atar cuesta 1 acción si no lo lleva preparado, el sello estalla al llegar y las clavadas salen en la lista', async () => {
     const c = combate();
     const conSello = { ...ficha, datos: { ...ficha.datos, inventario: ['Kunai', 'Sello explosivo'] } };

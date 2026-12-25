@@ -118,7 +118,8 @@ import {
 /** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
 export function esOfensiva(t: TecnicaLanzada): boolean {
   if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI, ID_CHOQUE].includes(t.id) || confundeAlGolpear(t)) return false;
-  return dañoDe(t) > 0 || esIlusion(t) || cegadora(t) || clavaODrena(t) || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
+  if (t.finta === "fuera") return false;
+  return dañoDe(t) > 0 || !!t.encadenado || !!t.finta || esIlusion(t) || cegadora(t) || clavaODrena(t) || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 
 /**
@@ -190,13 +191,15 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   const alFinal = seguirPlan(c, { cierre: true });
   // Un choque en el que el jugador aún puede reforzar su jutsu sigue el turno que viene (choque.ts).
   const forcejeos = (c.pendientes ?? []).filter((x) => esperaRefuerzoDelPJ(c, x, respuesta));
-  c.pendientes = (c.pendientes ?? []).filter((x) => !forcejeos.includes(x));
+  // Ichi-Ni de un NPC: el jugador aún no ha podido reaccionar.
+  const siguen = (c.pendientes ?? []).filter((x) => forcejeos.includes(x) || (x.tecnica.ichiNi && !x.resueltoContra.length && !!respuesta && x.respuesta === respuesta && !controlaJugador(c, buscarParticipante(c, x.atacante)!)));
+  c.pendientes = (c.pendientes ?? []).filter((x) => !siguen.includes(x));
   const alAire = [...finDeTrayectorias(c), ...columnasAlFinal(c), ...lavaSinDar(c), ...fuegoSinDar(c)];
   const olas = olasAlFinal(c);
   const prendidas = cenizasPrendidas(c);
   const avisos = [...(alFinal ? [alFinal] : []), ...alAire, ...olas.avisos, ...finDeTurno(c)];
   // Lo que quedaba sin resolver ya no llega (quien llama ha comprobado faltaPorResolver).
-  c.pendientes = forcejeos;
+  c.pendientes = siguen;
   marcarForcejeos(c);
   // Koukiaru Taiyou: la llamarada del turno que empieza (con su respuesta: el jugador aún tiene que reaccionar).
   avisos.push(...llamaradasDelTurno(c, respuesta));

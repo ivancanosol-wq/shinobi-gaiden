@@ -666,7 +666,7 @@ Cada turno, de unos **3 segundos**, tienes **3 acciones** y, aparte, **3 de movi
 | Poner una trampa | 3 acciones |
 | Activar la Esquiva o el Bloqueo, o mantener una técnica | Nada |
 
-- Una cadena de una especialidad, como Ichi-Ni o Rensoku Dageki, cuenta como una acción. Desenvainar o sacar un objeto va junto con la acción que lo usa.
+- Una cadena de una especialidad, como Ichi-Ni o Rensoku Dageki, cuenta como una acción, aunque cada golpe paga su Chakra. Desenvainar o sacar un objeto va junto con la acción que lo usa.
 - Puedes moverte y saltar mientras haces un jutsu (13.11).
 - Si no te queda lo que cuesta defenderte, recibes el ataque.
 - Si te defiendes de un ataque con una técnica, ese mismo ataque ya no lo puedes esquivar: recibes lo que la técnica no pare.
@@ -697,7 +697,7 @@ Cada turno, de unos **3 segundos**, tienes **3 acciones** y, aparte, **3 de movi
 #### Otras reglas
 
 - **Cooldown:** todos los jutsus tienen **1 turno de cooldown**, salvo el Bukijutsu, que gasta munición, y lo que una especialidad deja sin él, como los sellos Senju o los Golpes Rápidos encadenados con Rensoku Dageki. Un jutsu mantenido puede seguir activo todo lo que quieras; entra en cooldown al desactivarlo. Mientras está activo puedes subir o bajar su nivel pagando cada cambio.
-- **Manos:** lanzar un jutsu requiere las dos, salvo que la técnica diga lo contrario.
+- **Manos:** lanzar un jutsu requiere las dos, salvo que la técnica diga lo contrario. Con un brazo inutilizado no puedes lanzar los de los cinco elementos.
 - **Respiración:** aguantas **3 turnos** sin respirar, bajo el agua o en una nube de veneno. Desde el cuarto pierdes cada turno la décima parte de tu Vida máxima.
 - **Vida y Chakra máximos:** se fijan al empezar el combate y no cambian, aunque un efecto te baje un atributo o una estadística. Lo que sí baja es ese atributo o esa estadística, y si una de cuerpo llega a 0 quedas inconsciente (13.2).
 - **Las cuentas las lleva la app.** En «Ver mapa» está el **estado del combate**: tu Vida, Chakra, acciones, defensas, efectos y técnicas activas o en cooldown, los de tus aliados y lo que ves de tus enemigos, con su Vida y su Chakra en tanto por ciento.
@@ -746,11 +746,11 @@ Las conocen todos los ninjas.
 | Postura Defensiva | 35, y 25 por turno | Te prepara para el turno siguiente. |
 | Choque | 10 | Prepara tu siguiente ninjutsu para chocar con el del rival (13.7). |
 
-- **Esquiva:** tienes [MDES+MINT] de potencial, y cada ataque que esquivas gasta tanto como el nivel de tu Esquiva. Ese nivel es también el máximo que puedes esquivar: empieza en 1 y sube con sus mejoras. Un ataque de nivel 0 gasta 1, y uno con ventaja de Velocidad o de Destreza, 1 más. El potencial vuelve cuando la Esquiva sale del cooldown. Tienes que apartarte al menos 1 metro de su trayectoria.
+- **Esquiva:** tienes [MDES+MINT] de potencial, y cada ataque que esquivas gasta tanto como el nivel de tu Esquiva. Ese nivel es también el máximo que puedes esquivar: empieza en 1 y sube con sus mejoras. Un ataque de nivel 0 gasta 1, y uno con ventaja de Velocidad o de Destreza, 1 más. La Esquiva dura el turno en que la activas, salvo con Mugen Hanshoku, y el potencial vuelve cuando sale del cooldown. Tienes que apartarte al menos 1 metro de su trayectoria.
 
 > **Ejemplo:** Con 4 de potencial y la Esquiva a nivel 2, esquivas dos ataques de nivel 1 o 2, porque cada uno te gasta 2. Uno de nivel 3 no lo puedes esquivar. Con la Esquiva a nivel 1 esquivarías hasta cuatro ataques, pero solo de nivel 0 o 1, y tu movimiento te deja hacerlo tres veces por turno.
 
-- **Bloqueo:** el daño que paras va gastando su aguante, y lo que sobra te llega. Los efectos, como un veneno o una parálisis, se aplican si el ataque toca tu cuerpo.
+- **Bloqueo:** el daño que paras va gastando su aguante, y lo que sobra te llega. El aguante solo vuelve cuando el Bloqueo sale del cooldown: pagarlo otra vez no lo rellena. Los efectos, como un veneno o una parálisis, se aplican si el ataque toca tu cuerpo.
 - <!-- estado: postura --> **Postura Defensiva:** es un estado, y su icono sale junto a tu ficha mientras está activa.
   - **Al activarla** gastas 1 acción, y la Esquiva, el Bloqueo y Choque salen del cooldown: puedes volver a usarlos ya. El ninjutsu con el que chocaste sigue en el suyo.
   - **Desde el turno siguiente,** quien te ataca a escondidas tiene [MDESx1] menos de Sigilo y tú puedes usar el **Kawarimi**, que la necesita.
@@ -758,7 +758,7 @@ Las conocen todos los ninjas.
 
 ### 13.5 Entablar Taijutsu
 
-Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede esquivar ni bloquear.
+Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede esquivar ni bloquear, salvo con la especialidad Uke Nagashi.
 
 1. **Llegas a tu rival:** tiene que estar a lo que avanzas en un segundo, la mitad de tu Velocidad en metros. Se mira después de que reaccione: si se aleja a tiempo, fallas.
 2. **Cada uno elige un golpe sin que el otro lo sepa.** No gasta tu Hide del turno.
@@ -773,8 +773,8 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 | Golpe Fuerte | Golpe Rápido | [MFUEx2] |
 
 - **La ventaja no gana sola:** a quien vence en el piedra, papel o tijera se le suma [MFUEx1] a su comparativa, y gana el número más alto. Si empatan, los dos golpes se anulan.
-- **El mismo golpe:** con dos Golpes Rápidos o dos Golpes Fuertes gana el que más daño hace.
-- **Si gana un Agarre,** tienes esa misma ventaja en el siguiente golpe y el rival no puede alejarse.
+- **El mismo golpe:** con dos Golpes Rápidos o dos Golpes Fuertes gana el que más daño hace. Con dos Agarres, quien tenga más Fuerza. Las mejoras de comparativa no cuentan.
+- **Si gana un Agarre,** tienes esa misma ventaja en el siguiente golpe y el rival no puede alejarse hasta que acabe el turno siguiente.
 - **Mientras dura,** esos tres golpes no tienen cooldown.
 - **Se rompe** si uno se aleja más de lo que el otro avanza en un segundo. Entonces ninguno de los dos puede entablar durante 1 turno.
 
@@ -810,6 +810,11 @@ Choque es una técnica que conocen todos los ninjas. Sirve para que un ninjutsu 
 - También puedes lanzar Choque otra vez antes, con otra acción, para sumar las suyas.
 - Si te pones por delante, le toca al rival. El choque acaba cuando quien va perdiendo no lo refuerza.
 - La app te avisa si vas perdiendo y puedes reforzarlo en tu mensaje siguiente. Mientras dura, no puedes moverte.
+
+#### Proteger a un compañero
+
+- También puedes chocar con un jutsu que va contra un compañero, si el tuyo llega hasta él. Si lo paras, nadie recibe daño; si no, lo que sobra sigue hacia tu compañero.
+- Se resuelve al momento: no se puede reforzar después.
 
 #### Contra golpes y armas
 

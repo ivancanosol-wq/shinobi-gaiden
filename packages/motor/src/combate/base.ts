@@ -124,6 +124,22 @@ export interface TecnicaLanzada {
   proyectiles?: number;
   /** Va con Choque (choque.ts): choca con otro ninjutsu, con el Daño de sus mejoras. */
   choque?: { daño: number };
+  /** Maniobras de Taijutsu (maniobras.ts): encadenado con Rensoku, finta de Kensei, Uke Nagashi, a la cabeza (Zutsū Uchi), Agarre que da un sello e Ichi-Ni. */
+  encadenado?: true;
+  finta?: "dentro" | "fuera";
+  uke?: true;
+  cabeza?: true;
+  sello?: true;
+  ichiNi?: true;
+  /** Ōgata No Kiryū: el jutsu va por el arma grande con la que golpea. */
+  canalizada?: true;
+  /** Lo que suma a esa tirada (Tōmei Sōbi: armas x2). */
+  sigiloDeMas?: number;
+  /** Lo que la hace sigilosa: el motor tira el Sigilo al resolverla. */
+  sigilosa?: string;
+  soloContra?: string;
+  /** Contra quiénes ya se ha tirado. */
+  vistaPor?: string[];
   /** No es un ataque nuevo: refuerza el choque en el que está. */
   refuerzo?: true;
   /** En quién se ha parado ya el proyectil. */
@@ -308,6 +324,12 @@ export interface EfectoActivo {
   dificultad?: { propia: number; mas: number };
   doble?: true;
   mareo?: number;
+  /** Kōsoku Shime (maniobras.ts): el turno en que evitó que se soltara. */
+  aguantado?: number;
+  /** No se cura en toda la misión. */
+  definitivo?: true;
+  /** Bajo un control mental que no le hace obedecer: Futatsu (liberarse.ts). */
+  noObedece?: true;
   /** Kioku (cuerpo-ajeno.ts): el ID de la técnica que ha olvidado. */
   olvida?: string;
   /** Armas de veneno (Doku Heiki, pactos.ts): el veneno por turno de cada una. */
@@ -340,9 +362,11 @@ export interface Participante {
   chakra: number;
   chakraMax: number;
   /** Esquiva activa: nivel y potencial que le queda (DEFE001R). */
-  esquiva: { nivel: number; potencial: number } | null;
+  /** `segundo`: el segundo turno de Mugen Hanshoku (defensas.ts). */
+  esquiva: { nivel: number; potencial: number; segundo?: true } | null;
   /** Bloqueo activo: resistencia que le queda (DEFE002R). */
-  bloqueo: { resistencia: number } | null;
+  /** `renovable`: la Postura Defensiva deja lanzarlo otra vez entero. */
+  bloqueo: { resistencia: number; renovable?: true } | null;
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
@@ -398,6 +422,23 @@ export interface Participante {
   ventajaEntablado?: boolean;
   /** Lo tiene agarrado ese rival: no puede romper el entablado. */
   agarradoPor?: string | null;
+  /** Hasta qué turno: el siguiente al Agarre. */
+  agarradoHasta?: number;
+  /** Maniobras de Taijutsu (maniobras.ts): golpes encadenados tras un Golpe Rápido, a quién acaba de dar uno en el entablado,
+   * sellos reunidos con Sekkō Inyō y si el Agarre lesiona al cerrar el turno. */
+  cadena?: number;
+  trasRapido?: string;
+  sellos?: number;
+  sellosCaducan?: true;
+  torsion?: true;
+  /** Su acción siguiente es sigilosa (Kensei No Mōi, Kawarimi), hasta ese turno. */
+  siguienteSigilosa?: { como: string; hasta: number; /** Solo un Taijutsu contra este (Kōgeki No Kōtai). */ contra?: string };
+  /** Defensas (defensas.ts): esquiva con Kawarimi, daño que desvía Uchi Mawashi y potencial de Esquiva perdido con Mugen Hanshoku. */
+  kawarimi?: { nivel: number };
+  desvia?: number;
+  potencialPerdido?: number;
+  /** Se ha liberado con esta técnica: el turno siguiente, agotado (liberarse.ts). */
+  agotara?: string;
   /** Normas 10.1: Senjutsu, solo si lo tiene. */
   senjutsu?: EstadoSenjutsu;
   /** Normas 13.9: grupo de NPC olvidables iguales (miembros al empezar). */

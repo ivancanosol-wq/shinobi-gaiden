@@ -47,13 +47,14 @@ export const GRAVEDAD: Record<NivelIntensidad, number> = { básico: 1, medio: 2,
  */
 export function secuelasDelCombate(p: Participante): Secuelas | null {
   if (p.tamano) cambiarTamano(p, null);
-  const efectos = p.efectos.filter((e) => e.nivel && e.turnos === null && ESTADISTICA_DE[e.nombre]).map((e) => ({ ...e }));
+  const efectos = p.efectos.filter((e) => e.definitivo || (e.nivel && e.turnos === null && ESTADISTICA_DE[e.nombre])).map((e) => ({ ...e }));
   const veneno = p.vida > 0 ? p.efectos.find((e) => e.nombre === PARO) : undefined;
   const paro = veneno ? { paro: { turnos: veneno.valor, tecnica: veneno.tecnica ?? "" } } : {};
   if (!efectos.length && !veneno) return null;
   const resta: Partial<Cuerpo> = {};
   for (const e of efectos) {
-    const k = ESTADISTICA_DE[e.nombre]!;
+    const k = ESTADISTICA_DE[e.nombre];
+    if (!k) continue;
     const falta = p.cuerpo[k] - p.cuerpoActual[k];
     if (falta > 0) resta[k] = falta;
   }
@@ -73,7 +74,7 @@ export function textoSecuelas(s: Secuelas | null | undefined): string | null {
   if (!s) return null;
   const nombres: Record<keyof Cuerpo, string> = { salud: "Salud", velocidad: "Velocidad", tenketsu: "Tenketsu", sigilo: "Sigilo" };
   const restas = (Object.entries(s.resta) as [keyof Cuerpo, number][]).map(([k, v]) => `${nombres[k]} −${v}`);
-  const heridas = s.efectos.map((e) => `${e.nombre} ${e.nivel}`).join(", ");
+  const heridas = s.efectos.map((e) => (e.nivel ? `${e.nombre} ${e.nivel}` : `${e.nombre} para el resto de la misión`)).join(", ");
   const paro = s.paro ? `el veneno de ${s.paro.tecnica} camino del corazón (${s.paro.turnos} turno${s.paro.turnos > 1 ? "s" : ""}: si no lo curan enseguida una técnica sanadora o un hospital, muere)` : "";
   return `${heridas}${restas.length ? ` (${restas.join(", ")})` : ""}${paro ? `${heridas || restas.length ? " y " : ""}${paro}` : ""}`;
 }
@@ -93,8 +94,8 @@ export const CURA_TRATAMIENTO: Record<Tratamiento, NivelIntensidad> = { vendaje:
  */
 export function curarSecuelas(s: Secuelas, nivel: NivelIntensidad, saludCurada = 0): { quedan: Secuelas | null; curadas: EfectoActivo[] } {
   const tope = GRAVEDAD[nivel];
-  const curable = (k: keyof Cuerpo) => s.efectos.filter((e) => ESTADISTICA_DE[e.nombre] === k).every((e) => GRAVEDAD[e.nivel!] <= tope);
-  const curadas = s.efectos.filter((e) => curable(ESTADISTICA_DE[e.nombre]!));
+  const curable = (k: keyof Cuerpo | undefined) => !!k && s.efectos.filter((e) => ESTADISTICA_DE[e.nombre] === k).every((e) => GRAVEDAD[e.nivel!] <= tope);
+  const curadas = s.efectos.filter((e) => curable(ESTADISTICA_DE[e.nombre]));
   const sinCurar = s.efectos.filter((e) => !curable(ESTADISTICA_DE[e.nombre]!));
   const resta: Partial<Cuerpo> = {};
   for (const [k, v] of Object.entries(s.resta) as [keyof Cuerpo, number][]) {

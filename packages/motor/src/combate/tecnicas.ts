@@ -50,12 +50,15 @@ import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
 import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
+import { AGARRE, DAGEKI, prepararManiobra } from "./maniobras.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { mojarTerreno } from "./hielo.js";
 import { hacerseGoma } from "./goma.js";
 import { contraataque, ponerManta, prepararContraataques, quitarEfecto, resolverAtaque } from "./ataque.js";
-import { ID_BLOQUEO, ID_ESQUIVA, ID_POSTURA, type Combate, type Nube, type Participante, type TecnicaLanzada, type Visibilidad } from "./base.js";
+import { UCHI_MAWASHI, ponerEsquiva, prepararKawarimi, prepararUchi, quitarEsquiva } from "./defensas.js";
+import { activarInstinto } from "./liberarse.js";
+import { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, type Combate, type Nube, type Participante, type TecnicaLanzada, type Visibilidad } from "./base.js";
 import { UMBRAL, quitarTorpeza } from "./comparativas.js";
 import { descubrirHilo } from "./herramientas.js";
 import { alLanzarPresencia } from "./aturdido.js";
@@ -178,6 +181,9 @@ export function declaradaIgnoraCooldown(p: Participante, id: string, con: string
     return !!r?.ignoraCooldown && (p.especialidades ?? []).includes(leerDeclarada(d).id) && (!r.cond.ids || r.cond.ids.includes(id));
   });
 }
+
+/** Chakra de más de las que se declaran. */
+export const costeDeDeclaradas = (con: string[]): number => con.reduce((s, d) => s + (reglaEspecialidad(leerDeclarada(d).id)?.alDeclarar?.coste ?? 0), 0);
 
 /** Aplica a la técnica las especialidades declaradas (ya comprobadas con motivoDeclaradas). */
 export function aplicarDeclaradas(p: Participante, t: TecnicaLanzada, con: string[]): string[] {
@@ -311,6 +317,8 @@ export function registrarTecnica(
     ...aplicarModos(p, t),
     ...usarRecursos(p, t, !!opciones.porTurno),
     ...aplicarDeclaradas(p, t, con),
+    ...prepararManiobra(opciones.combate, p, t, con),
+    ...(t.id === ID_KAWARIMI ? prepararKawarimi(p, t) : t.id === UCHI_MAWASHI ? prepararUchi(p, t) : activarInstinto(p, t)),
     ...vientoYCeniza(p, t),
     ...reforzarPorEspecialidades(p, t),
     ...reforzarRocoso(p, t),
@@ -437,7 +445,8 @@ export function registrarTecnica(
   }
   if (opciones.porTurno) {
     moverAumento(p, p.mantenidas.find((m) => m.id === t.id)?.aumento, -1);
-    const aumento = aumentoDeMantenida(t.efectos);
+    // La Fuerza de las mejoras del Agarre es la del propio agarre (comparativaPropia).
+    const aumento = t.id === AGARRE ? {} : aumentoDeMantenida(t.efectos);
     // Un material pesado no deja la Velocidad a 0 (materiales.ts).
     if (t.id === DOKA && (aumento.velocidad ?? 0) < 0) aumento.velocidad = Math.max(aumento.velocidad!, Math.min(0, 1 - p.cuerpoActual.velocidad));
     moverAumento(p, aumento, 1);
@@ -464,6 +473,8 @@ export function registrarTecnica(
     !esOrdenDelTerreno(t) &&
     !seRepara(t.id) &&
     !declaradaIgnoraCooldown(p, t.id, con) &&
+    !t.finta &&
+    t.id !== DAGEKI &&
     // BUKI101B: «como el Bukijutsu usa armas con munición, no tiene cooldown entre turnos».
     normal(t.naturaleza).trim() !== "bukijutsu" &&
     // Kōri Shunpō: «no tiene cooldown y puede repetirse cuantas veces haga falta».
@@ -473,7 +484,7 @@ export function registrarTecnica(
   }
   if (t.id === ID_ESQUIVA) {
     // DEFE001R: nivel 1 de base, +1 por cada mejora «+1 Nivel» aplicada.
-    p.esquiva = { nivel: Math.max(1, t.nivel), potencial: potencialEsquiva(atributosEnCombate(p)) + masEsquiva(p) };
+    ponerEsquiva(p, t);
     if (p.tamano === "diminuto") delete p.cooldowns[t.id]; // normas 14: sin cooldown de Esquiva
   } else if (t.id === ID_BLOQUEO) {
     p.bloqueo = { resistencia: resistenciaDe(t) || enTempestad(opciones.combate, resistenciaBloqueo(atributosEnCombate(p))) };
@@ -481,8 +492,9 @@ export function registrarTecnica(
     // DEFE101B: «al activarla reinicia el cooldown de Esquiva, Bloqueo y Choque»: se pueden volver a usar ya.
     const reinicia = [ID_ESQUIVA, ID_BLOQUEO, ID_CHOQUE].filter((id) => p.cooldowns[id]);
     for (const id of reinicia) delete p.cooldowns[id];
-    if (reinicia.includes(ID_ESQUIVA)) p.esquiva = null;
+    if (reinicia.includes(ID_ESQUIVA)) quitarEsquiva(p);
     if (reinicia.includes(ID_BLOQUEO)) p.bloqueo = null;
+    if (p.bloqueo) p.bloqueo.renovable = true;
     if (reinicia.length) notas.push(`Postura Defensiva: reinicia el cooldown de ${reinicia.join(", ")}; se pueden volver a usar`);
   }
   // El clima cambia estadísticas al ponerlo y al potenciarlo (clima.ts).

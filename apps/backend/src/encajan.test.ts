@@ -18,7 +18,7 @@ import {
   juntarTodos,
   motivoCopias,
   motivoSanpo,
-  motivoZanzo,
+  motivoSellos,
   noLlega,
   panelCombate,
   posicionEntre,
@@ -195,8 +195,8 @@ describe('Imágenes con su propia regla', () => {
     turno();
     golpe(r, 'Ninjutsu', { id: 'AREA', efectos: [{ valor: 10, tipo: 'de Daño' }, { valor: 5, tipo: 'de Radio' }, { valor: 20, tipo: 'de Rango' }] });
     expect(da().daño).toBe(10);
-    expect(motivoZanzo(s, { id: 'KATO001R', naturaleza: 'Katon' })).toMatch(/sellos/);
-    expect(motivoZanzo(s, { id: 'TAIJ001R', naturaleza: 'Taijutsu' })).toBeNull();
+    expect(motivoSellos(s, { id: 'KATO001R', naturaleza: 'Katon' })).toMatch(/sellos/);
+    expect(motivoSellos(s, { id: 'TAIJ001R', naturaleza: 'Taijutsu' })).toBeNull();
   });
 
   it('Zanzo Bunshin: sus golpes salen de cualquier imagen, 10 m más allá', async () => {

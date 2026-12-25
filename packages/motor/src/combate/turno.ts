@@ -34,11 +34,14 @@ import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
 import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
+import { agarresAlFinal, maniobrasAlFinal } from "./maniobras.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { accionesLibres, accionesMaximas, enPie, sangrar } from "./acciones.js";
 import { efectosAlCuerpo, estaInconsciente, perderVida, quitarEfecto, recibir } from "./ataque.js";
-import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type EfectoActivo } from "./base.js";
+import { defensasAlFinal } from "./defensas.js";
+import { agotadosDelTurno } from "./liberarse.js";
+import { ID_BLOQUEO, type Combate, type EfectoActivo } from "./base.js";
 import { chakraRegenerado } from "./comparativas.js";
 import { quienGasta, retirarInvocaciones } from "./invocaciones.js";
 import { ajustarEscena, aurasAlFinal, finDePildora, recursosAlFinal } from "./medidores.js";
@@ -165,10 +168,10 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     // Técnicas mantenidas con «Chakra Regenerado por Turno»: se recupera solo.
     const solo = p.mantenidas.reduce((s, m) => s + chakraRegenerado(m.efectos ?? []).porTurno, 0) + chakraDeAliado(p);
     if (solo > 0 && !estaInconsciente(p)) p.chakra = Math.min(p.chakraMax, p.chakra + solo);
+    defensasAlFinal(p);
     for (const [id, n] of Object.entries(p.cooldowns)) {
       if (n <= 1) {
         delete p.cooldowns[id];
-        if (id === ID_ESQUIVA) p.esquiva = null;
         if (id === ID_BLOQUEO) p.bloqueo = null;
       } else p.cooldowns[id] = n - 1;
     }
@@ -294,6 +297,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     for (const k of Object.keys(p.cuerpoActual) as (keyof Cuerpo)[]) p.cuerpoActual[k] = Math.max(0, p.cuerpoActual[k]);
     if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
   }
+  avisos.push(...agarresAlFinal(c));
+  maniobrasAlFinal(c);
   contarAtrapados(c);
   for (const p of c.participantes) avisos.push(...trasAlterar(c, p));
   avisos.push(...climaAlFinal(c));
@@ -302,6 +307,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...ajustarNinken(c), ...retirarInvocaciones(c));
   avisos.push(...salirDelSello(c));
   c.turno += 1;
+  avisos.push(...agotadosDelTurno(c));
   dejarLibrarse(c);
   avisos.push(...cuervosAlFinal(c), ...romperCadaTurno(c), ...aturdidosDelTurno(c), ...clonesCaidos(c), ...perderDeVista(c, true), ...despisteDelTurno(c));
   for (const p of c.participantes) if (!p.cayendo) delete p.aterriza;

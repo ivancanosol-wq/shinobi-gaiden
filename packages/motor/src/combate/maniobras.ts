@@ -1,0 +1,298 @@
+/**
+ * Combate: las maniobras de Taijutsu de academia (tecnicas-academia.md; Ivan, 25-12-2026).
+ *
+ * - Rensoku Dageki: tras un Golpe Rápido, hasta [MDESx1] más. Toda la cadena gasta la acción del
+ *   primero (normas 13.1) y quien la da avanza con el rival al que empuja.
+ * - Kensei No Mōi: el Golpe Rápido es una finta, sin daño ni cooldown, y la acción siguiente, sigilosa.
+ * - Uke Nagashi: en el entablado para la ofensiva del rival con su Bloqueo o su Esquiva y contraataca.
+ * - Zutsū Uchi: el Golpe Fuerte va a la cabeza. Mareo, solo si entra limpio.
+ * - Ichi-Ni: tras un Golpe Rápido que ha dado en el entablado, un Golpe Fuerte sigiloso que lo rompe.
+ * - Sekkō Inyō: los Agarres del entablado dan sellos en vez de ventaja, y el jutsu de después no gasta acción.
+ * - Kansetsu Dageki: el Agarre daña al cogerlo y cada turno, o lesiona. Kōsoku Shime: aguanta un turno más.
+ *
+ * Decisiones de Claude: una Lesión definitiva inutiliza un brazo; el sello de Sekkō Inyō vale hasta el
+ * final del turno siguiente a romper el entablado; Uke Nagashi bloquea si el Bloqueo lo aguanta entero y,
+ * si no, esquiva si puede; un Agarre no se bloquea, solo se esquiva.
+ */
+import { calcularFormula } from "../pasivas.js";
+import { aplicarEfecto, liberar, recibir, type ResultadoAtaque, RESTA_LESION } from "./ataque.js";
+import { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
+import { BRAZO } from "./cuerpo-ajeno.js";
+import { romperEntablado } from "./entablar.js";
+import { GOLPE_FUERTE, GOLPE_RAPIDO } from "./golpes.js";
+import { CONTROL_FISICO } from "./ilusiones.js";
+import { UCHI_MAWASHI, motivoBloqueo, motivoUchi } from "./defensas.js";
+import { menosEsquiva } from "./efectos-texto.js";
+import { JIHI, RANHANSHA, motivoInstinto } from "./liberarse.js";
+import { gastarDefensa, motivoSinDefensa } from "./plan.js";
+import { ALCANCE_CUERPO, distanciaEntre } from "./posiciones.js";
+import { atributosEnCombate, buscarParticipante, delBandoPJ, nivelIntensidad, normal } from "./preparar.js";
+import { asentar } from "./ruta.js";
+import { desactivarMantenida, leerDeclarada } from "./tecnicas.js";
+import { esOfensiva } from "../turnos.js";
+
+export const AGARRE = "TAIJ003R";
+export const UKE = "TAIJ101E";
+export const KENSEI = "TAIJ102E";
+export const RENSOKU = "TAIJ103E";
+export const ZUTSU = "TAIJ201E";
+export const ICHI_NI = "TAIJ202E";
+export const SEKKO = "TAIJ301E";
+export const DAGEKI = "TAIJ302E";
+export const KOSOKU = "TAIJ303E";
+/** De más, la Lesión de Kansetsu Dageki es definitiva. */
+const LESION_DEFINITIVA = 35;
+
+const formula = (p: Participante, f: string) => Math.max(0, calcularFormula(f, atributosEnCombate(p)) ?? 0);
+const ids = (con: string[]) => con.map((d) => leerDeclarada(d).id);
+
+/** Las que no se lanzan solas: van en «con» de su golpe. */
+const VA_CON: Record<string, string> = {
+  [UKE]: `Golpe Rápido (${GOLPE_RAPIDO})`,
+  [KENSEI]: `Golpe Rápido (${GOLPE_RAPIDO})`,
+  [RENSOKU]: `Golpe Rápido (${GOLPE_RAPIDO})`,
+  [ZUTSU]: `Golpe Fuerte (${GOLPE_FUERTE})`,
+  [ICHI_NI]: `Golpe Fuerte (${GOLPE_FUERTE})`,
+  [SEKKO]: `Agarre (${AGARRE})`,
+};
+export const vaConOtra = (id: string): boolean => id in VA_CON;
+
+// ---------------------------------------------------------------------------
+// Agarre fuera del entablado
+// ---------------------------------------------------------------------------
+
+const suAgarre = (a: Participante, o: Participante): EfectoActivo | undefined => o.efectos.find((e) => e.nombre === CONTROL_FISICO && e.origen === AGARRE && e.lanzador === a.nombre);
+/** A quién tiene agarrado ahora. */
+export const agarrados = (c: Combate, a: Participante): Participante[] => (a.mantenidas.some((m) => m.id === AGARRE) ? c.participantes.filter((o) => suAgarre(a, o)) : []);
+
+/** Kansetsu Dageki, al coger a alguien: hace daño desde que se ejecuta. */
+export function dañoAlAgarrar(a: Participante, o: Participante): string | null {
+  const e = suAgarre(a, o);
+  if (!e || !a.especialidades?.includes(DAGEKI)) return null;
+  e.reciente = true; // el del turno en que lo coge ya está hecho
+  return apretar(a, o, e);
+}
+
+function apretar(a: Participante, o: Participante, e: EfectoActivo): string {
+  if (e.reciente || !a.torsion) {
+    const daño = formula(a, "FUE/2");
+    const r = recibir(o, daño, [], undefined, false, true);
+    return `Kansetsu Dageki: el Agarre de ${a.nombre} hace ${daño + (r.critico ?? 0)} de Daño a ${o.nombre} (${r.vidaReceptor} PV).${r.muerte ? ` ${o.nombre} estaba a 0 PV y muere${o.esPJ ? " (muerte_del_pj)" : ""}.` : ""}`;
+  }
+  return lesionar(a, o);
+}
+
+/** La Lesión que se acumula sobre el mismo. */
+function lesionar(a: Participante, o: Participante): string {
+  const previa = o.efectos.find((x) => x.nombre === "Lesión" && x.origen === DAGEKI);
+  const valor = (previa?.valor ?? 0) + formula(a, "MFUEx1");
+  const nivel = nivelIntensidad(valor);
+  if (!nivel) return `Kansetsu Dageki: ${a.nombre} no tiene Fuerza para lesionar a ${o.nombre}.`;
+  if (previa) {
+    o.cuerpoActual.velocidad = Math.max(0, o.cuerpoActual.velocidad + RESTA_LESION[previa.nivel!] - RESTA_LESION[nivel]);
+    Object.assign(previa, { valor, nivel });
+  } else aplicarEfecto(o, { nombre: "Lesión", valor, nivel, turnos: null, origen: DAGEKI, tecnica: "Kansetsu Dageki" });
+  const rompe = valor > LESION_DEFINITIVA && !o.efectos.some((x) => x.nombre === BRAZO && x.origen === DAGEKI);
+  if (rompe) o.efectos.push({ nombre: BRAZO, valor: 1, nivel: null, turnos: null, origen: DAGEKI, tecnica: "Kansetsu Dageki", definitivo: true });
+  return `Kansetsu Dageki: ${a.nombre} fuerza la articulación de ${o.nombre}, Lesión ${nivel === "básico" ? "básica" : nivel === "medio" ? "media" : "crítica"} (${valor}).${rompe ? ` Pasa de ${LESION_DEFINITIVA}: le inutiliza un brazo el resto de la misión.` : ""}`;
+}
+
+/** Al cerrar el turno: lo que hace el Agarre que sigue. */
+export function agarresAlFinal(c: Combate): string[] {
+  const avisos: string[] = [];
+  for (const a of c.participantes) {
+    if (!a.especialidades?.includes(DAGEKI)) continue;
+    let forzado = false;
+    for (const o of agarrados(c, a)) {
+      const e = suAgarre(a, o)!;
+      if (e.reciente) delete e.reciente;
+      else {
+        avisos.push(apretar(a, o, e));
+        forzado = true;
+      }
+    }
+    if (forzado || !agarrados(c, a).length) delete a.torsion;
+  }
+  return avisos;
+}
+
+/** Kōsoku Shime: la primera vez que se iba a soltar, lo aguanta un turno más. */
+export function aguantarAgarre(c: Combate, a: Participante, o: Participante): string | null {
+  const e = suAgarre(a, o);
+  if (!e || e.aguantado !== undefined || !a.especialidades?.includes(KOSOKU)) return null;
+  e.aguantado = c.turno;
+  return `${o.nombre} iba a soltarse, pero Kōsoku Shime mantiene el Agarre de ${a.nombre} un turno más: puede volver a intentarlo el turno siguiente.`;
+}
+export function motivoAguantado(c: Combate, a: Participante, o: Participante): string | null {
+  const e = suAgarre(a, o);
+  return e?.aguantado === c.turno ? `Kōsoku Shime mantiene el Agarre de ${a.nombre} hasta el turno siguiente: ${o.nombre} no puede volver a intentarlo ahora.` : null;
+}
+
+/** Un Golpe Fuerte al que tiene agarrado lo lanza al suelo y lo suelta. */
+function soltarConGolpe(a: Participante, o: Participante, t: TecnicaLanzada): string | null {
+  if (t.id !== GOLPE_FUERTE || !suAgarre(a, o)) return null;
+  liberar(o);
+  desactivarMantenida(a, AGARRE);
+  return `Lo lanza al suelo y rompe el Agarre.`;
+}
+
+// ---------------------------------------------------------------------------
+// Al lanzar
+// ---------------------------------------------------------------------------
+
+/** Por qué no puede usar así la maniobra, o null. */
+export function motivoManiobra(c: Combate, p: Participante, id: string, con: string[]): string | null {
+  const defensa = motivoBloqueo(p, id) ?? motivoUchi(p, id) ?? motivoInstinto(p, id);
+  if (defensa) return defensa;
+  if (VA_CON[id]) return `${id} no se lanza sola: va en «con» al usar ${VA_CON[id]}.`;
+  if (id === DAGEKI && !(p.entablado ? p.ventajaEntablado : agarrados(c, p).length)) return `Kansetsu Dageki solo se fuerza con un Agarre: en el entablado, si ${p.nombre} tiene la ventaja; fuera, si tiene a alguien agarrado.`;
+  if (id === KOSOKU && !agarrados(c, p).length) return `Kōsoku Shime solo lesiona a quien ${p.nombre} tiene agarrado fuera del entablado.`;
+  for (const x of ids(con)) {
+    if (x === RENSOKU) {
+      const max = Math.max(1, formula(p, "MDESx1"));
+      if (p.cadena === undefined) return `Rensoku Dageki encadena golpes justo después de un Golpe Rápido: ${p.nombre} tiene que dar antes uno.`;
+      if (p.cadena >= max) return `${p.nombre} ya ha encadenado ${max} golpe${max > 1 ? "s" : ""} con Rensoku Dageki ([MDESx1]).`;
+    }
+    if (x === KENSEI && !p.entablado && p.pos && !c.participantes.some((o) => delBandoPJ(c, o) !== delBandoPJ(c, p) && o.pos && distanciaEntre(o.pos, p.pos!) <= ALCANCE_CUERPO + 0.05)) return `Kensei No Mōi finge un Golpe Rápido y ${p.nombre} no tiene a ningún rival a su alcance.`;
+    if (x === UKE && !p.bloqueo && !p.esquiva) return `Uke Nagashi para la ofensiva con el Bloqueo o la Esquiva: ${p.nombre} tiene que activar antes una (${ID_BLOQUEO} o ${ID_ESQUIVA}).`;
+    if (x === ICHI_NI && !p.trasRapido) return `Ichi-Ni va justo después de un Golpe Rápido que ha dado en el entablado.`;
+  }
+  return null;
+}
+
+/** Un jutsu de sellos: ninjutsu o genjutsu. */
+const conSellos = (t: { id: string; naturaleza: string }) => !/^(TAIJ|BUKI|DEFE|RESI)/.test(t.id) && !/taijutsu|bukijutsu/.test(normal(t.naturaleza));
+/** Sellos que hay que reunir con Sekkō Inyō. */
+const sellosMinimos = (p: Participante) => Math.max(1, formula(p, "7-MDES"));
+
+/** Lo que no gasta acción, con su nota (null: gasta la suya). Gasta los sellos reunidos. */
+export function sinAccion(p: Participante, t: { id: string; naturaleza: string }, con: string[]): string | null {
+  const x = ids(con);
+  if (x.includes(RENSOKU) || x.includes(ICHI_NI)) return "Va en la misma cadena que el golpe anterior: no gasta otra acción.";
+  if (t.id === DAGEKI) return "Forma parte del Agarre: no gasta acción.";
+  if (t.id === ID_KAWARIMI) return "Es su forma de esquivar: no gasta acción, solo el movimiento al esquivar.";
+  if (t.id === UCHI_MAWASHI) return "Va con el Bloqueo: no gasta acción aparte.";
+  if (t.id === JIHI || t.id === RANHANSHA) return "Es instantáneo: no gasta acción.";
+  if (!p.entablado && p.sellos && p.sellos >= sellosMinimos(p) && p.especialidades?.includes(SEKKO) && conSellos(t)) {
+    delete p.sellos;
+    return "Sekkō Inyō: ya llevaba hechos los sellos, no gasta acción.";
+  }
+  return null;
+}
+
+/** Un NPC las declara como parte de lo que ya estaba haciendo: no cierran el turno. */
+export const sigueEnLoSuyo = (id: string, con: string[]): boolean => ids(con).includes(ICHI_NI) || id === DAGEKI;
+
+// Función: al cargar el módulo aún no están las constantes de los que se importan entre sí.
+const noSonLaSiguiente = () => [ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI, DAGEKI, UCHI_MAWASHI, JIHI, RANHANSHA];
+
+/** La acción siguiente de quien se ha perdido de vista (Kensei No Mōi, Kawarimi): sigilosa. */
+export function siguienteEsSigilosa(p: Participante, como: string, hasta: number, contra?: string): void {
+  p.siguienteSigilosa = { como, hasta, ...(contra ? { contra } : {}) };
+}
+
+/** Al registrarla: la cadena, la finta y lo demás que se declara con ella. */
+export function prepararManiobra(c: Combate | undefined, p: Participante, t: TecnicaLanzada, con: string[]): string[] {
+  const x = ids(con);
+  const notas: string[] = [];
+  const s = p.siguienteSigilosa;
+  if (s && !noSonLaSiguiente().includes(t.id)) {
+    delete p.siguienteSigilosa;
+    if (s.contra) {
+      // Kōgeki No Kōtai: solo el contragolpe, y a quien le ha golpeado.
+      if (/taijutsu/.test(normal(t.naturaleza)) && esOfensiva(t)) Object.assign(t, { sigilosa: s.como, soloContra: s.contra });
+    } else if (esOfensiva(t) && !x.includes(KENSEI)) {
+      t.sigilosa = s.como;
+      notas.push(`${s.como}: este ataque es sigiloso; el motor tira el Sigilo al resolverlo`);
+    } else {
+      p.hides = (p.hides ?? 0) - 1;
+      notas.push(`${s.como}: puede hacerlo sin que se vea (tirada_sigilo) y no gasta su Hide del turno`);
+    }
+  }
+  delete p.trasRapido;
+  if (t.id === GOLPE_RAPIDO && !p.entablado) {
+    p.cadena = x.includes(RENSOKU) ? (p.cadena ?? 0) + 1 : 0;
+    if (x.includes(RENSOKU)) {
+      t.encadenado = true;
+      notas.push(`Rensoku Dageki: golpe ${p.cadena} de ${Math.max(1, formula(p, "MDESx1"))} encadenados; ${p.nombre} avanza con el rival al empujarlo`);
+    }
+  } else delete p.cadena;
+  if (x.includes(KENSEI)) {
+    t.finta = p.entablado ? "dentro" : "fuera";
+    if (t.finta === "fuera") {
+      siguienteEsSigilosa(p, "Kensei No Mōi", c?.turno ?? 0);
+      notas.push("Kensei No Mōi: finta sin daño; no se resuelve. Su acción inmediata, este turno, es sigilosa");
+    }
+  }
+  if (x.includes(UKE)) t.uke = true;
+  if (x.includes(ZUTSU)) t.cabeza = true;
+  if (x.includes(SEKKO)) t.sello = true;
+  if (x.includes(ICHI_NI)) {
+    t.ichiNi = true;
+    t.sigilosa = "Ichi-Ni";
+  }
+  if (t.id === DAGEKI && c) {
+    t.efectos = [];
+    const o = p.entablado ? buscarParticipante(c, p.entablado) : undefined;
+    if (o) {
+      p.ventajaEntablado = false;
+      notas.push(`${lesionar(p, o)} Renuncia a la ventaja del siguiente intercambio.`);
+    } else {
+      p.torsion = true;
+      notas.push(`Kansetsu Dageki: el siguiente cierre de turno, el Agarre lesiona en vez de hacer daño`);
+    }
+  }
+  return notas;
+}
+
+/** Después de cada golpe: suelta el Agarre y rompe el entablado. */
+export function trasManiobra(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, r: ResultadoAtaque): string | null {
+  if (r.receptor !== obj.nombre || !r.daño) return null;
+  const rompe = t.ichiNi && atq.entablado === obj.nombre ? romperEntablado(c, atq.nombre) : null;
+  return [soltarConGolpe(atq, obj, t), rompe && "resumen" in rompe ? rompe.resumen : null].filter(Boolean).join(" ") || null;
+}
+
+/** Rensoku Dageki: quien empuja avanza lo mismo que el rival. */
+export function avanzarConElRival(c: Combate, de: Participante, a: Participante, t: TecnicaLanzada, antes: { x: number; y: number } | undefined): void {
+  if (!t.encadenado || !antes || !de.pos || !a.pos || a.cayendo) return;
+  de.pos = asentar(c.mapa?.elementos ?? [], { x: de.pos.x + a.pos.x - antes.x, y: de.pos.y + a.pos.y - antes.y });
+}
+
+// ---------------------------------------------------------------------------
+// En el entablado (entablar.ts)
+// ---------------------------------------------------------------------------
+
+/** Uke Nagashi: ha perdido el intercambio y para la ofensiva. Devuelve lo que le llega, o null si no puede. */
+export function pararConUke(c: Combate, p: Participante, suya: TecnicaLanzada, t: TecnicaLanzada, daño: number): { daño: number; efectos: boolean; frase: string } | null {
+  if (!suya.uke) return null;
+  const b = p.bloqueo && t.id !== AGARRE && !motivoSinDefensa(p, "bloqueo", t) ? p.bloqueo : null;
+  const gasto = t.nivel === 0 ? 1 : (p.esquiva?.nivel ?? 0);
+  const esquiva = p.esquiva && p.esquiva.nivel >= t.nivel && p.esquiva.potencial - menosEsquiva(p, t) >= gasto && !motivoSinDefensa(p, "esquiva", t) ? p.esquiva : null;
+  if (esquiva && !(b && b.resistencia >= daño)) {
+    esquiva.potencial -= gasto;
+    p.defendidos = (p.defendidos ?? 0) + 1;
+    return { daño: 0, efectos: false, frase: `${p.nombre} la esquiva con Uke Nagashi (gasta ${gasto} de potencial; le quedan ${esquiva.potencial})` };
+  }
+  if (!b) return null;
+  const pasa = Math.max(0, daño - b.resistencia);
+  b.resistencia = Math.max(0, b.resistencia - daño);
+  gastarDefensa(c, p, "bloqueo", undefined, t);
+  return { daño: pasa, efectos: pasa > 0, frase: `${p.nombre} la bloquea con Uke Nagashi${pasa ? `, pero le llegan ${pasa} de daño` : ` (le quedan ${b.resistencia} de resistencia)`}` };
+}
+
+/** Al cerrar el turno: lo que solo duraba este. */
+export function maniobrasAlFinal(c: Combate): void {
+  for (const p of c.participantes) {
+    delete p.cadena;
+    delete p.trasRapido;
+    if (p.siguienteSigilosa && p.siguienteSigilosa.hasta <= c.turno) delete p.siguienteSigilosa;
+    if (p.agarradoPor && c.turno >= (p.agarradoHasta ?? 0)) p.agarradoPor = null;
+    if (!p.agarradoPor) delete p.agarradoHasta;
+    if (p.sellos && !p.entablado) {
+      if (p.sellosCaducan) {
+        delete p.sellos;
+        delete p.sellosCaducan;
+      } else p.sellosCaducan = true;
+    } else delete p.sellosCaducan;
+  }
+}

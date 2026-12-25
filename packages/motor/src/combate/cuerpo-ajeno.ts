@@ -30,6 +30,7 @@ import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base
 import { atributosEnCombate, buscarParticipante, motivoInmovilizado, normal, valorDe } from "./preparar.js";
 import { CONCIENCIA, alVolverEnSi, caerEnSusEfectos } from "./confusion.js";
 import { limpiarSinCausa } from "./sangre.js";
+import { AGOTADO, margenMental, motivoFutatsu, segundaMente } from "./liberarse.js";
 import { SIN_ALIENTO, SUIRO, encerrarEnAgua } from "./agua.js";
 
 const NITARI = "NAGA301E";
@@ -47,7 +48,7 @@ export const MARIONETA = "Marioneta";
 export const POSESION = "Posesión";
 export const AMNESIA = "Amnesia";
 export const DOLOR = "Dolor ajeno";
-const BRAZO = "Brazo incapacitado";
+export const BRAZO = "Brazo incapacitado";
 const PIERNA = "Pierna incapacitada";
 const TURNOS_CONTROL = 2;
 
@@ -94,7 +95,7 @@ export function motivoCuerpoAjeno(p: Participante, naturaleza?: string): string 
     return `${p.nombre} tiene ${e.origen === NITARI ? "la sensación de tener " : ""}de piedra ${parte(e)} (${e.tecnica}): ${e.valor === 2 ? "solo puede lanzar técnicas que no sean de Taijutsu ni de armas" : "no puede moverse ni actuar"}. ${sale}`;
   }
   const m = de(p, MARIONETA);
-  return m ? `${m.lanzador} mueve el cuerpo de ${p.nombre} como una marioneta (${m.tecnica}): no puede actuar; solo intentar liberarse con resistir_control (control_fisico, liberandose).` : null;
+  return m ? `${m.lanzador} mueve el cuerpo de ${p.nombre} como una marioneta (${m.tecnica}): no puede actuar; solo intentar liberarse con resistir_control (control_fisico, liberandose).` : motivoFutatsu(p);
 }
 
 /** Las piernas de piedra no se mueven ni esquivan. */
@@ -122,6 +123,8 @@ export const piernasPerdidas = (p: Participante): number => cuantos(p, PIERNA);
 /** Con Pánico o Decaimiento no lanza ofensivas, salvo como reacción para chocar con lo que le viene. */
 export function motivoNoAtaca(p: Participante, ofensiva: boolean, reaccion = false): string | null {
   const e = ofensiva && !reaccion ? (de(p, PANICO) ?? de(p, DECAIMIENTO)) : undefined;
+  const agotado = de(p, AGOTADO);
+  if (ofensiva && agotado) return `${p.nombre} está agotado tras ${agotado.tecnica}: este turno solo puede moverse o defenderse.`;
   if (ofensiva && de(p, SIN_ALIENTO)) return `${p.nombre} recupera el aliento tras el Suirō: este turno solo puede moverse o defenderse.`;
   return e ? `${p.nombre} está bajo ${e.tecnica} (${e.nombre}): no puede atacar, solo defenderse, también chocando con un ataque que le venga (reaccion), o liberarse de la ilusión con resistir_control (ilusion, liberandose).` : null;
 }
@@ -179,9 +182,12 @@ export function caerBajoControl(a: Participante, o: Participante, t: TecnicaLanz
       if (de(o, PETRIFICADO)) return null;
       poner({ nombre: PETRIFICADO, valor: 1, de: a.nombre, vida: atr.INT, reciente: true });
       return `${o.nombre} siente que las piernas se le hacen de piedra: no puede moverse ni esquivar. El turno que viene, igual; después el torso y después todo el cuerpo. Sale con un golpe que le haga más de ${atr.INT} de Daño o liberándose de la ilusión.`;
-    case HEBI:
+    case HEBI: {
+      const mente = segundaMente(a, o, t, margenMental(a, o), TURNOS_CONTROL + 1);
+      if (mente) return mente;
       poner({ nombre: CONTROL_MENTAL, valor: 1, turnos: TURNOS_CONTROL + 1 });
       return `${a.nombre} controla a ${o.nombre} este turno y los 2 siguientes: decide lo que hace, con las acciones y el Chakra de ${o.nombre}, y nunca contra su vida. No puede liberarse antes.`;
+    }
     case SHIHAI:
       poner({ nombre: MARIONETA, valor: 1, de: a.nombre });
       return `${a.nombre} mueve el cuerpo de ${o.nombre} (mover), pero no puede hacerle atacar ni usar técnicas, mientras lo mantenga.`;

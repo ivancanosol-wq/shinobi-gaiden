@@ -53,6 +53,8 @@ export interface ReglaEspecialidad {
     /** Se puede repetir aunque la técnica esté en cooldown, y no la pone en cooldown (Rensoku Dageki). */
     ignoraCooldown?: boolean;
     unaVezPorCombate?: boolean;
+    /** Chakra que se paga además del de la técnica (Zutsū Uchi). */
+    coste?: number;
     /** El Empuje lanza hacia arriba: cae y recibe el daño de la caída (Aramijutsu). */
     arriba?: boolean;
     /** Resta metros de su caída: solo mientras cae (Kaen Suishin; huecos.ts). */
@@ -86,7 +88,6 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   // --- Academia ---
   // Kansetsu Uchi: Golpes Fuertes con ventaja y directos causan Lesión.
   TAIJ203E: { entablarConVentaja: { maniobra: "TAIJ002R", añade: "[MFUEx1] de Lesión" } },
-  // Uke Nagashi: en Entablar Taijutsu, bloquea y contraataca con un Golpe Rápido que gana a la comparativa.
   // Genjutsus (ilusiones.ts; Ivan, 25-12-2026)
   YIN101E: { alDeclarar: { cond: { ids: ["YIN001R"] }, añade: "[MCCKx5] de Rango" } },
   YIN103E: { alDeclarar: { cond: { ids: ["YIN001R"] } } },
@@ -94,11 +95,16 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   YIN302E: { alDeclarar: { cond: {}, enIlusion: true } },
   KODO101E: { alDeclarar: { cond: { ids: ["KODO001R"] } } },
   RESI303E: { alDeclarar: { cond: { ids: ["RESI003R"] } } },
+  // Las maniobras de Taijutsu, en combate/maniobras.ts. Uke Nagashi: para la ofensiva y contraataca con ventaja.
   TAIJ101E: { alDeclarar: { cond: { ids: ["TAIJ001R"], enEntablado: true }, añade: "[MDESx1] de Comparativa en Entablar Taijutsu" } },
   // Rensoku Dageki: Golpes Rápidos encadenados fuera del entablado, sin daño base, con Empuje.
   TAIJ103E: { alDeclarar: { cond: { ids: ["TAIJ001R"], fueraDeEntablado: true }, sinDañoBase: true, añade: "[MFUEx1] de Empuje", ignoraCooldown: true } },
-  // Kansetsu Dageki: los Agarres hacen daño y Lesión (fuera del entablado, donde el Agarre no daña).
-  TAIJ302E: { alLanzar: { cond: { ids: ["TAIJ003R"], fueraDeEntablado: true }, añade: "[FUE/2] de Daño - [MFUEx1] de Lesión" } },
+  // Kensei No Mōi, Ichi-Ni y Sekkō Inyō: finta, golpe que sigue a otro y sellos en los Agarres.
+  TAIJ102E: { alDeclarar: { cond: { ids: ["TAIJ001R"] } } },
+  TAIJ202E: { alDeclarar: { cond: { ids: ["TAIJ002R"], enEntablado: true } } },
+  TAIJ301E: { alDeclarar: { cond: { ids: ["TAIJ003R"] } } },
+  // Zutsū Uchi: el Golpe Fuerte a la cabeza, pagando los dos costes.
+  TAIJ201E: { alDeclarar: { cond: { ids: ["TAIJ002R"], fueraDeEntablado: true }, añade: "[MFUEx1] de Mareo", coste: 15 } },
   // Kōgeki Sakidori: Choque también contra Taijutsu y armas (combate/choque.ts).
   DEFE301E: {},
   // Ippan No Chikara: en su primer elemento, ventaja también contra ese mismo elemento.

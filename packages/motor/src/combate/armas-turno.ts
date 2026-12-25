@@ -42,8 +42,15 @@ export function motivoDesarmado(p: Participante, arma: ModoArma | undefined, gas
   return libres >= 2 ? null : `${p.nombre} está desarmado: volver a empuñar su arma cuesta 1 acción, además de la del ataque, y le quedan ${libres}.`;
 }
 
+type ArmaQueSuelta = { cuerpo?: boolean; /** Valor de Tamaño. */ peso?: number };
+/** Si con esas armas le hace falta volver a empuñar: ni las de su cuerpo ni la pequeña que lleva oculta con Tōmei Sōbi (Ivan, 25-12-2026). */
+export const seSueltan = (armas: ArmaQueSuelta[], especialidades: readonly string[] = []): boolean => {
+  const suyas = armas.filter((o) => !o.cuerpo);
+  return suyas.length > 0 && !(especialidades.includes(TOMEI) && suyas.length === 1 && suyas[0]!.peso === 1);
+};
+
 /** En las ventanas del turno: la acción de más que gasta por estar desarmado. Lo que es parte de su cuerpo no lo ha soltado. */
-export const accionDeEmpunar = (desarmado: boolean | undefined, tecnica: string, armas: { cuerpo?: boolean }[]): number => (desarmado && [EMPUNADO, TOMEI, RYUHA].includes(tecnica) && armas.some((o) => !o.cuerpo) ? 1 : 0);
+export const accionDeEmpunar = (desarmado: boolean | undefined, tecnica: string, armas: ArmaQueSuelta[], especialidades: readonly string[] = []): number => (desarmado && ([EMPUNADO, TOMEI, RYUHA].includes(tecnica) || !tecnica.startsWith("BUKI")) && seSueltan(armas, especialidades) ? 1 : 0);
 
 /** Vuelve a empuñar: gasta la acción y se acaba el Desarme. */
 export function volverAEmpunar(p: Participante, arma: ModoArma | undefined, gasta: Participante = p): string | null {

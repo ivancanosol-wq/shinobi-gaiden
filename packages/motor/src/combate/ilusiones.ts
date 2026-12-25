@@ -22,6 +22,7 @@ import { devolverSigilo } from "./alterados.js";
 import { aplicarEfecto, estaInconsciente, quitarEfecto, recibir } from "./ataque.js";
 import { ILUSION, caerEnIlusion, salirDeIlusion } from "./babas.js";
 import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
+import { cansarseAlLiberarse, motivoFutatsu } from "./liberarse.js";
 import { alLiberarse, mejorasDeResistencia, type TipoResistencia } from "./comparativas.js";
 import { desconcentrarAlGolpear, romperSiNoPuede } from "./concentrado.js";
 import { caerBajoControl, esControl, golpeEnCuerpoAjeno } from "./cuerpo-ajeno.js";
@@ -303,7 +304,7 @@ const sinSalida = (o: Participante, m: EfectoActivo) => o.efectos.some((e) => e.
 export function intentarSalir(a: Participante, o: Participante, rng?: Aleatorio) {
   const m = marcaDe(o, a)!;
   const r = tirarOtraVez(a, o, m, true, rng);
-  const sale = r.gana === "defensor" ? [`${o.nombre} sale de ${m.tecnica}.`, quitarIlusion(o, m)].filter(Boolean).join(" ") : null;
+  const sale = r.gana === "defensor" ? [`${o.nombre} sale de ${m.tecnica}.`, quitarIlusion(o, m), cansarseAlLiberarse(o, "ilusion")].filter(Boolean).join(" ") : null;
   return { ...r, tecnica: m.tecnica!, sale };
 }
 
@@ -327,7 +328,7 @@ export function ilusionesAlFinal(c: Combate, rng?: Aleatorio): string[] {
       if (r.gana === "defensor") {
         const g = m.origen === YUGEN ? nubeDe(c, o, m) : undefined;
         if (g) g.libres = [...(g.libres ?? []), o.nombre];
-        avisos.push([`${o.nombre} resiste ${m.tecnica} y sale de la ilusión: ${cuenta(r)}.`, quitarIlusion(o, m, true)].filter(Boolean).join(" "));
+        avisos.push([`${o.nombre} resiste ${m.tecnica} y sale de la ilusión: ${cuenta(r)}.`, quitarIlusion(o, m, true), cansarseAlLiberarse(o, "ilusion")].filter(Boolean).join(" "));
       } else {
         m.valor += 1;
         avisos.push(`${o.nombre} sigue en ${m.tecnica}: ${cuenta(r)}. El turno que viene suma ${10 * m.valor}.`);
@@ -366,7 +367,7 @@ export const clavado = (p: Participante): EfectoActivo | undefined =>
   p.efectos.find((e) => e.nombre === ABSORTO || e.nombre === CONTROL_FISICO || (e.nombre === BAJO_CONTROL && OCUPAN.test(e.origen ?? "")));
 export function motivoClavado(p: Participante): string | null {
   const e = clavado(p);
-  return e ? `${p.nombre} está atrapado en ${e.tecnica}: no se puede mover.` : null;
+  return e ? `${p.nombre} está atrapado en ${e.tecnica}: no se puede mover.` : motivoFutatsu(p);
 }
 /** Meisō No Toriko sobre el Sōtaishiki: tras romper el control físico, también el mental. */
 export function mentalPendiente(a: Participante, o: Participante, alAtributo: keyof Atributos = "DES"): string | null {

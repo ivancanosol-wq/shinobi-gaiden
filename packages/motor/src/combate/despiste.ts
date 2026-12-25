@@ -119,7 +119,7 @@ function nubeEntre(c: Combate, a: Participante, x: Participante): boolean {
   });
 }
 /** `a` no puede seguir a `x` con la vista. También para el jugador, aunque su mapa lo enseñe. */
-function tapado(c: Combate, a: Participante, x: Participante): boolean {
+export function tapado(c: Combate, a: Participante, x: Participante): boolean {
   if (!aLaVista(c, a, x) || nubeEntre(c, a, x)) return true;
   if (!a.pos || !x.pos) return false;
   return !!motivoNoLoVe(c, a, x) || (!a.mantenidas.some((m) => BYAKUGAN.includes(m.id)) && !!obstaculoEntre(c, a.pos, x.pos));

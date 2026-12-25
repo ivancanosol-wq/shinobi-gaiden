@@ -39,7 +39,9 @@ import { atacarMuro, chocarConMuros, marcarTerreno, moverTerreno, objetivoMuro, 
 import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { SIN_RESISTENCIA, empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
-import { cancelarConGolpeRapido, sigiloDeKageShuriken, sigiloTrasGolpeFuerte, trasGolpeFuerte } from "./golpes.js";
+import { avanzarConElRival, trasManiobra } from "./maniobras.js";
+import { alBloquear, alcanceDeEsquiva, desaparecer, menosEmpuje, potencialMaximo, quienLoProtege, reaccionarAlSigilo, suavizar, trasBloquear } from "./defensas.js";
+import { cancelarConGolpeRapido, sigiloDeKageShuriken, sigiloDeManiobra, sigiloTrasGolpeFuerte, trasGolpeFuerte } from "./golpes.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desconcentrarAlGolpear } from "./concentrado.js";
 import { dispersarGases, esDeGases, moverGases } from "./gases.js";
@@ -742,8 +744,10 @@ export function resolverAtaque(
   const p = pendienteDe(c, a, opciones.tecnica);
   const otro = motivoBlanco(c, a, o.nombre, p, defensa);
   if (otro) return { motivo: otro };
+  if (!p && a.ultima?.finta) return { motivo: `El Golpe Rápido de ${a.nombre} era una finta (Kensei No Mōi): no hay nada que resolver.` };
   if (p?.forcejeo) return acabarForcejeo(c, p, o, defensa, opciones.respuesta, () => resolverAtaque(c, a.nombre, o.nombre, "choque", { ...opciones, tecnica: p.tecnica.id }));
-  const pulso = defensa === "choque" && p ? abrirForcejeo(c, a, o, p, opciones) : null;
+  const protege = defensa === "choque" ? quienLoProtege(c, a, o) : undefined;
+  const pulso = defensa === "choque" && p && !protege ? abrirForcejeo(c, a, o, p, opciones) : null;
   if (pulso) return pulso;
   const t = p?.tecnica ?? a.ultima;
   const nada = (defensa === "fuera_de_alcance" ? null : motivoSoloResistir(t, o)) ?? motivoContraQuienControla(a, o);
@@ -771,6 +775,11 @@ export function resolverAtaque(
   const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
   if (r.receptor === o.nombre) avisarInstinto(o, a.nombre, t);
+  if (protege) {
+    // Ese ninjutsu ya ha chocado: no protege a nadie más.
+    protege.reaccion = null;
+    r.resumen = `${protege.nombre} se cruza para proteger a ${o.nombre}. ${r.resumen}`;
+  }
   if (cancelado) r.resumen = `${cancelado.resumen} ${r.resumen}`;
   // Raiton, Katon y Suiton: dónde han tocado el agua o el fuego queda fijado en cuanto dan a alguien o los paran.
   if (p && !p.tocaAgua && !p.tocaFuego && (electrifica(p.tecnica) || esDeFuego(p.tecnica) || esDeAgua(p.tecnica) || esDeHielo(p.tecnica)) && !p.tecnica.forma && !radioDeArea(p.tecnica) && !p.tecnica.tiro?.cono) {
@@ -795,12 +804,13 @@ export function resolverAtaque(
   // Sansei Ame: un Katon que toque la nube la enciende.
   const fuego = [dispersarGases(c, a, o, t, defensa !== "fuera_de_alcance"), dispersarGases(c, o, a, defensa === "choque" ? (o.reaccion ?? o.ultima) : null, true), encenderBabas(c, a, o, t, defensa), encenderCenizas(c, a, o, t, defensa === "choque", defensa !== "fuera_de_alcance", opciones.respuesta)].filter(Boolean).join(" ");
   const sigue = o.esPJ ? seguirPlan(c) : null;
+  const kawarimi = defensa === "esquiva" && o.kawarimi && r.receptor === null && !r.falla ? desaparecer(c, o, a) : null;
   // Kai Denpa, y la piedra de Aikou Ishi si acaba de caer quien la hizo.
   const caidas = resolverCaidas(c).join(" ");
   const agua = p ? [describirAgua(c, p), apagarConSuiton(c, p), hieloYAgua(c, p)].filter(Boolean).join(" ") : "";
   const ryoiki = ajustarRyoiki(c).join(" ");
   const ajeno = [...compartirNexos(c), ...compartirDolor(c), ...soltarPiedra(c), ...soltarCarceles(c), ...soltarPrisiones(c), ...salirDelSello(c), ...soltarIlusiones(c)].join(" ");
-  const extra = [fuego, caidas, movido, sigue, agua, ajeno, ryoiki].filter(Boolean).join(" ");
+  const extra = [fuego, caidas, movido, sigue, kawarimi, agua, ajeno, ryoiki].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
 }
 
@@ -1258,7 +1268,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const t = atq?.ultima;
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
   if (t && obj?.sorpresa?.de === nombreAtacante && noLoSorprende(obj, t)) delete obj.sorpresa;
-  const trasFuerte = t && atq && obj ? (sigiloTrasGolpeFuerte(c, atq, obj, defensa) ?? sigiloDeKageShuriken(c, atq, obj, t, defensa)) : null;
+  const trasFuerte = t && atq && obj ? (sigiloDeManiobra(c, atq, obj, t, defensa) ?? sigiloTrasGolpeFuerte(c, atq, obj, defensa) ?? sigiloDeKageShuriken(c, atq, obj, t, defensa)) : null;
   const sangraba = !!obj && sangra(obj);
   const vida = obj?.vida ?? 0;
   // Los muros de jutsu que tenga en medio (terreno.ts): si los rompe, sigue con lo que le sobra.
@@ -1309,6 +1319,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const marcado = marcarConArena(atq, obj, t, r);
   const roba = robarChakra(c, atq, obj, t, r);
   const fuerte = r.receptor === obj.nombre ? trasGolpeFuerte(c, atq, obj, t, defensa, perdida) : null;
+  const maniobra = trasManiobra(c, atq, obj, t, r);
   const nekomata = drenar(atq, obj, r, perdida);
   // Iryo Kage Bushin: el clon que toca se deshace.
   gastarClon(atq, obj, t, defensa, r);
@@ -1329,7 +1340,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const desconcentra = desconcentrarAlGolpear(atq, obj, t, r, perdida);
   const clon = [...relevarCuerpo(c), deshacerClon(c, obj, { a: atq, t }), deshacerClon(c, atq)].filter(Boolean).join(" ");
   const alterado = [...trasAlterar(c, obj), ...(atq === obj ? [] : trasAlterar(c, atq))].join(" ");
-  const extra = [fuerte, muertos, sangre, veneno, aceite, pactos, virus, aturde, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
+  const extra = [fuerte, maniobra, muertos, sangre, veneno, aceite, pactos, virus, aturde, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }
@@ -1475,7 +1486,9 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   const bruto = Math.max(0, dañoDe(t) + (herido ? dañoSi(t, "heridos") : 0) + (dañoDe(t) > 0 ? marcado + dañoTrasLaTinta(atq, obj) + dañoDeLaViuda(atq, obj) : 0) - (dañoDe(t) > 0 ? amansado : 0) - gastado);
   // Normas 14: el daño de un Diminuto se calcula al 50 %.
   const daño = atq.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
-  const efectos = conKugiri(atq, obj, t, efectosAlCuerpo([...t.efectos, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined));
+  // Zutsū Uchi: con cualquier defensa por medio, el golpe no llega limpio a la cabeza.
+  const suyosT = t.cabeza && defensa !== "ninguna" ? t.efectos.filter((e) => !/mareo/i.test(e.tipo)) : t.efectos;
+  const efectos = conKugiri(atq, obj, t, efectosAlCuerpo([...suyosT, ...efectosPorPosicion(t, pos, daño)], t.id, atq.mantenidas.some((m) => m.id === t.id) ? atq.nombre : undefined));
   efectos.push(...efectosDeParo(t, sangra(obj)));
   if (atq.marca) {
     // La marca va con esta técnica: solo queda si llega al cuerpo, y se gasta igual si falla.
@@ -1495,23 +1508,26 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     // Yokushi Gainen (UCHI302E): sus jutsus ofensivos cuentan más nivel contra la Esquiva, sin pasar de 5.
     const masNivel = dañoDe(t) > 0 ? reglasDe(atq).reduce((s, r) => s + (r.regla.nivelContraEsquiva ?? 0), 0) : 0;
     const nivelT = Math.min(5, t.nivel + masNivel + (t.hilo ? 1 : 0));
-    if (nivelT > obj.esquiva.nivel) {
-      return { motivo: `La Esquiva de ${obj.nombre} es de nivel ${obj.esquiva.nivel} y ${t.nombre} es de nivel ${nivelT}${masNivel ? " (Yokushi Gainen)" : t.hilo ? " (+1 por el hilo metálico)" : ""}: no puede esquivarla (normas 13.4).` };
+    const alcance = alcanceDeEsquiva(obj, t.nivel === 0 ? 0 : nivelT);
+    if (nivelT > alcance.nivel) {
+      return { motivo: `${obj.kawarimi ? "El Kawarimi" : "La Esquiva"} de ${obj.nombre} es de nivel ${alcance.nivel} y ${t.nombre} es de nivel ${nivelT}${masNivel ? " (Yokushi Gainen)" : t.hilo ? " (+1 por el hilo metálico)" : ""}: no puede esquivarla (normas 13.4).` };
     }
     // DEFE001R: cuesta el nivel actual de la Esquiva; un jutsu de nivel 0 cuesta 1. Normas 13.8: +1 con ventaja.
-    const costeNormal = (t.nivel === 0 ? 1 : obj.esquiva.nivel) + (tieneVentajaVelocidad(t) || ventajaPorPosicion(atq, t, pos) || marcadoPor(atq, obj, t) ? 1 : 0);
+    const costeNormal = alcance.coste + (tieneVentajaVelocidad(t) || ventajaPorPosicion(atq, t, pos) || marcadoPor(atq, obj, t) ? 1 : 0);
     // La onda de Aikou Ishi va más lenta: «velocidad −[MCCKx1]» (cuerpo-ajeno.ts).
     const coste = t.id === AIKOU ? Math.max(1, costeNormal - 1) : costeNormal;
     // Ataque sigiloso que pasó inadvertido (Ivan, 18-12-2026): resta la diferencia de las tiradas
     // de Sigilo al potencial de Esquiva disponible contra ese golpe. Sustituye a la resta por Reducción de Visión.
     const sorpresa = obj.sorpresa?.de === atq.nombre ? obj.sorpresa.valor : 0;
     const menos = menosEsquiva(obj, t);
-    if (obj.esquiva.potencial - sorpresa - menos < coste) {
+    const mugen = sorpresa && obj.esquiva.potencial - menos >= coste && obj.esquiva.potencial - sorpresa - menos < coste ? reaccionarAlSigilo(obj, sorpresa) : null;
+    if (!mugen && obj.esquiva.potencial - sorpresa - menos < coste) {
       return { motivo: `A ${obj.nombre} le quedan ${obj.esquiva.potencial} puntos de potencial de Esquiva${sorpresa ? `, ${sorpresa} menos porque no lo ve venir (Sigilo),` : ""}${menos ? `, ${menos} menos por la Reducción de Esquiva,` : ""} y hacen falta ${coste}: no puede esquivar.` };
     }
     obj.esquiva.potencial -= coste;
+    if (mugen) obj.esquiva.potencial = Math.min(obj.esquiva.potencial, potencialMaximo(obj));
     return {
-      resumen: `${obj.nombre} esquiva ${t.nombre} (gasta ${coste} de potencial; le quedan ${obj.esquiva.potencial}).`,
+      resumen: `${mugen ? `${mugen} ` : ""}${obj.nombre} esquiva ${t.nombre}${obj.kawarimi ? " con el Kawarimi" : ""} (gasta ${coste} de potencial; le quedan ${obj.esquiva.potencial}).`,
       daño: 0,
       receptor: null,
       efectos: [],
@@ -1524,31 +1540,35 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     // La embestida de Sanhebi: una defensa física le aguanta la mitad.
     const aguanta = aguanteContra(t, null, obj.bloqueo.resistencia);
     // Patrón 9: el daño «a escudos / a defensas / contra barreras» cuenta contra el Bloqueo.
-    const contraDefensa = daño + dañoSi(t, "defensa");
+    const { desviado, directo } = alBloquear(obj, t, daño);
+    const contraDefensa = daño - desviado - directo + dañoSi(t, "defensa");
     obj.bloqueo.resistencia = Math.max(0, aguanta - contraDefensa) * (esEmbestida(t) ? 2 : 1);
-    const excedente = Math.max(0, contraDefensa - aguanta);
+    const roto = Math.max(0, contraDefensa - aguanta);
+    const excedente = roto + directo;
     // DEFE002R: el excedente pasa al usuario; los efectos, si el ataque toca su cuerpo.
-    const alCuerpo = excedente > 0 ? efectos : [];
+    const alCuerpo = roto > 0 ? suavizar(obj, efectos) : [];
     const golpe = {
       resumen:
-        excedente > 0
+        roto > 0
           ? `${obj.nombre} bloquea ${t.nombre}, pero el Bloqueo se rompe y le llegan ${excedente} de daño.`
-          : `${obj.nombre} bloquea ${t.nombre} entero (al Bloqueo le quedan ${obj.bloqueo.resistencia} de resistencia).`,
+          : `${obj.nombre} bloquea ${t.nombre} entero (al Bloqueo le quedan ${obj.bloqueo.resistencia} de resistencia)${directo ? `; ${directo} de daño le llegan directos, sin gastarlo (Kōgeki No Kōtai)` : ""}.`,
       daño: excedente,
       receptor: obj.nombre,
       ...recibir(obj, excedente, alCuerpo, t, espalda),
     };
     // Si el Bloqueo se rompe, el golpe llega y empuja.
-    if (excedente > 0) Object.assign(golpe, conEmpuje(c, atq, obj, t, golpe));
-    const contactoB = excedente > 0 ? alContacto(atq, obj, t) : null;
+    if (roto > 0) Object.assign(golpe, conEmpuje(c, atq, obj, t, golpe, menosEmpuje(obj)));
+    const contactoB = [roto > 0 ? alContacto(atq, obj, t) : null, trasBloquear(c, obj, atq, t, desviado, roto <= 0)].filter(Boolean).join(" ");
     return contactoB ? { ...golpe, resumen: `${golpe.resumen} ${contactoB}` } : golpe;
   }
 
   // Un muro en el mapa tapa, no choca (Ivan, 23-12-2026): lo que lo rompe o no pasa por él llega sin otra defensa.
-  if (defensa === "choque" && c.mapa && (obj.reaccion ?? obj.ultima)?.enMapa) defensa = "ninguna";
+  // Quien ha lanzado Choque para proteger a otro choca por él; lo que sobra sigue hacia el otro (normas 13.7).
+  const choca = (defensa === "choque" && quienLoProtege(c, atq, obj)) || obj;
+  if (defensa === "choque" && c.mapa && (choca.reaccion ?? choca.ultima)?.enMapa) defensa = "ninguna";
 
   // Ponerse la manta (Henjinshiki) como reacción no es un choque: el golpe da en ella (recibir).
-  const suyaChoque = obj.reaccion ?? obj.ultima;
+  const suyaChoque = choca.reaccion ?? choca.ultima;
   if (defensa === "choque" && suyaChoque && (mantaDe(obj)?.origen === suyaChoque.id || llevaPuesta(obj, suyaChoque) || esGoma(suyaChoque))) defensa = "ninguna";
 
   if (defensa === "choque") {
@@ -1559,7 +1579,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     if (suya.id === ID_CHOQUE) return { motivo: `${obj.nombre} ha lanzado Choque, pero no el ninjutsu que tiene que chocar: tiene que lanzarlo antes (normas 13.7).` };
     // Un arma no para un ninjutsu, salvo una Chakura Tō con esa ventaja (normas 15.4) o un arma creada de su tipo.
     // Dos ninjutsus no chocan si nadie ha lanzado Choque, ni un golpe con un ninjutsu sin Kōgeki Sakidori (choque.ts).
-    const sinParar = noPara(suya, t) ?? motivoNoChocan(atq, t, obj, suya);
+    const sinParar = noPara(suya, t) ?? motivoNoChocan(atq, t, choca, suya);
     if (sinParar) {
       const llega = enfrentar(c, nombreAtacante, nombreObjetivo, "ninguna", gastado);
       return "motivo" in llega ? llega : { ...llega, resumen: `${sinParar} ${llega.resumen}` };
@@ -1572,17 +1592,17 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     // (muros, barreras, escudos) también son defensas para el daño «a defensas».
     // Sen'Eijashu vale la mitad; la embestida de Sanhebi ignora lo no físico y rompe el doble.
     let a = enChoque(t, daño) * contraArmas(t, suya) + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : dañoDeChoque(t, suya));
-    let d = defensiva ? aguanteContra(t, suya, resiste) : enChoque(suya, obj.tamano === "diminuto" ? Math.floor(sinSello(suya) / 2) : sinSello(suya)) * contraArmas(suya, t) + dañoSi(suya, "choque") + dañoDeChoque(suya, t);
+    let d = defensiva ? aguanteContra(t, suya, resiste) : enChoque(suya, choca.tamano === "diminuto" ? Math.floor(sinSello(suya) / 2) : sinSello(suya)) * contraArmas(suya, t) + dañoSi(suya, "choque") + dañoDeChoque(suya, t);
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
     // Ippan No Chikara (DEFE302E): en su primer elemento, también contra ese mismo elemento.
     const [elT, elSuya] = [elementoLanzada(t), elementoLanzada(suya)];
     const mismo = (p: Participante) =>
       elT !== "" && normal(elT) === normal(elSuya) && normal(p.primerElemento ?? "") === normal(elT) && reglasDe(p).some((r) => r.regla.choque?.mismoElemento);
     if (tieneVentajaElemental(elT, elSuya) || t.ventajaContra?.includes(elSuya) || mismo(atq)) a += bonoVentajaElemental(atributosEnCombate(atq));
-    if (tieneVentajaElemental(elSuya, elT) || suya.ventajaContra?.includes(elT) || mismo(obj)) d += bonoVentajaElemental(atributosEnCombate(obj));
+    if (tieneVentajaElemental(elSuya, elT) || suya.ventajaContra?.includes(elT) || mismo(choca)) d += bonoVentajaElemental(atributosEnCombate(choca));
     // Taimetsu Bunseki (UCHI303E): el jutsu que choca contra uno suyo pierde daño.
     const reduce = (p: Participante) => reglasDe(p).reduce((s, r) => s + (r.regla.choque?.reduceRival ? formulaDe(p, r.regla.choque.reduceRival) : 0), 0);
-    if (!defensiva) a = Math.max(0, a - reduce(obj));
+    if (!defensiva) a = Math.max(0, a - reduce(choca));
     d = Math.max(0, d - reduce(atq));
     // Utsushi No Kage (DEFE303E): quien gana el choque arrastra los efectos del jutsu vencido.
     const arrastra = (p: Participante) => reglasDe(p).some((r) => r.regla.choque?.arrastraEfectos);
@@ -1607,9 +1627,9 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     if (defensiva || comoBloqueo) {
       return { resumen: `${suya.nombre} (${d}) aguanta ${t.nombre} (${a}).`, daño: 0, receptor: null, efectos: [] };
     }
-    const suyos = [...efectosAlCuerpo(suya.efectos, suya.id), ...(arrastra(obj) ? efectos : [])];
-    return conEmpuje(c, obj, atq, suya, {
-      resumen: `${suya.nombre} (${d}) gana el choque a ${t.nombre} (${a}) y sigue con ${resto} de daño contra ${atq.nombre}${arrastra(obj) ? `, con los efectos de ${t.nombre} (Utsushi No Kage)` : ""}.`,
+    const suyos = [...efectosAlCuerpo(suya.efectos, suya.id), ...(arrastra(choca) ? efectos : [])];
+    return conEmpuje(c, choca, atq, suya, {
+      resumen: `${suya.nombre} (${d}) gana el choque a ${t.nombre} (${a}) y sigue con ${resto} de daño contra ${atq.nombre}${arrastra(choca) ? `, con los efectos de ${t.nombre} (Utsushi No Kage)` : ""}.`,
       daño: resto,
       receptor: atq.nombre,
       ...fuerzas,
@@ -1666,10 +1686,12 @@ function enElAire(c: Combate, atq: Participante, obj: Participante, t: TecnicaLa
  * Normas 14: el Empuje de un golpe que llega al cuerpo (sin defensa, tras romper el Bloqueo o
  * ganando el choque). Contra algo sólido se para y recibe de daño los metros que faltaban (Ivan, 21-12-2026).
  */
-function conEmpuje<R extends ResultadoAtaque>(c: Combate, de: Participante, a: Participante, t: TecnicaLanzada, r: R): R {
+function conEmpuje<R extends ResultadoAtaque>(c: Combate, de: Participante, a: Participante, t: TecnicaLanzada, r: R, menos = 0): R {
   const sube = subidaDe(de, t);
-  const metros = sube?.sinEmpuje ? 0 : empujeDe(t.efectos) + (sube?.lejos ?? 0) + empujeHastaFuera(de, a, t.efectos);
+  const metros = sube?.sinEmpuje ? 0 : Math.max(0, empujeDe(t.efectos) - menos) + (sube?.lejos ?? 0) + empujeHastaFuera(de, a, t.efectos);
+  const antes = a.pos && { ...a.pos };
   const lleva = metros ? empujar(c, de, a, metros, t.arriba) : null;
+  avanzarConElRival(c, de, a, t, antes);
   // Las que además lo levantan del suelo: cae desde ahí (huecos.ts).
   const alza = sube && !a.cayendo && !enVuelo(a) ? empujar(c, de, a, sube.alto, true) : null;
   const e = lleva && alza ? { ...lleva, frase: `${lleva.frase} y ${alza.frase}` } : (lleva ?? alza);

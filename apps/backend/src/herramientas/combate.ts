@@ -49,6 +49,9 @@ import {
   ID_BLOQUEO,
   ID_ESQUIVA,
   ID_KAWARIMI,
+  UCHI_MAWASHI,
+  cansarseAlLiberarse,
+  segundaMente,
   numeroDeNivel,
   regenerarChakra,
   concentrarse,
@@ -66,6 +69,9 @@ import {
   intentarHuir,
   liberar,
   motivoLiberarse,
+  aguantarAgarre,
+  dañoAlAgarrar,
+  motivoAguantado,
   reduccionDeteccion,
   motivoNoLoVe,
   tapadoPorCeniza,
@@ -209,7 +215,7 @@ import { catalogoDeUso, catalogoTienda, compradorDe } from '../tienda.js';
 export async function antesDeDeclarar(ctx: ContextoHerramientas, c: Combate, p: Participante, reaccion: boolean, id: string): Promise<object | null> {
   const r = ctx.respuesta;
   if (!r?.cerrar || r.cerrado || controlaJugador(c, p)) return null;
-  if (reaccion || refuerzaCon(p, id) || [ID_ESQUIVA, ID_BLOQUEO, ID_KAWARIMI].includes(id)) return null;
+  if (reaccion || refuerzaCon(p, id) || [ID_ESQUIVA, ID_BLOQUEO, ID_KAWARIMI, UCHI_MAWASHI].includes(id)) return null;
   return cerrarYa(ctx, c);
 }
 
@@ -635,7 +641,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta el ataque pendiente del atacante, salvo los genjutsus, que van con resistir_control (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces; Hachi Hebi, «INSE201E:3» manda 3 serpientes a este objetivo; Yamata, «INSE203E:embestida» o «:mordisco»). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»; una serpiente de Hachi Hebi, «serpiente de X»; un murciélago de Yogyuu, «murciélago de X»; lo que retiene a un apresado que se puede romper desde fuera, «presa de X»; un muro de jutsu en pie, su nombre en el escenario o «muro de X»; si está en medio, el motor ya lo hace chocar contra él): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; si el objetivo tiene clones, el motor sortea a cuál va quien no distingue al verdadero y rechaza cualquier otro, y con el Sharingan activo no deja atacar a una ilusión. Lo demás, en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver (un proyectil que cubre un sitio vacío no se resuelve hasta que alguien pase por ahí), y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes; si esquiva un NPC, hacia: el punto «x, y» al que se aparta, de 1 metro a Velocidad/2, según lo que él ve; si por ahí pasa otro ataque, tendrá que reaccionar también a ese), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado la técnica con la que lo para; dos ninjutsus solo chocan si uno de los dos ha lanzado antes Choque, DEFE003R, y contra un golpe o un arma hace falta además Kōgeki Sakidori: si no, el motor lo dice y el ataque llega; si siguen empujando, quien va perdiendo puede reforzar su jutsu, y se acaba con otro «choque»; un muro que queda en el mapa no choca, tapa: si se ha levantado, defensa «ninguna» y el motor le hace el daño al muro; la diferencia sigue y cuenta la ventaja elemental; un Golpe Rápido, TAIJ001R, lanzado como reacción a 2 m de quien lanza un jutsu a distancia, lo cancela para todos) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
+        'Enfrenta el ataque pendiente del atacante, salvo los genjutsus, que van con resistir_control (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces; Hachi Hebi, «INSE201E:3» manda 3 serpientes a este objetivo; Yamata, «INSE203E:embestida» o «:mordisco»). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»; una serpiente de Hachi Hebi, «serpiente de X»; un murciélago de Yogyuu, «murciélago de X»; lo que retiene a un apresado que se puede romper desde fuera, «presa de X»; un muro de jutsu en pie, su nombre en el escenario o «muro de X»; si está en medio, el motor ya lo hace chocar contra él): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; si el objetivo tiene clones, el motor sortea a cuál va quien no distingue al verdadero y rechaza cualquier otro, y con el Sharingan activo no deja atacar a una ilusión. Lo demás, en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver (un proyectil que cubre un sitio vacío no se resuelve hasta que alguien pase por ahí), y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes; si esquiva un NPC, hacia: el punto «x, y» al que se aparta, de 1 metro a Velocidad/2, según lo que él ve; si por ahí pasa otro ataque, tendrá que reaccionar también a ese; Kawarimi No Jutsu, DEFE101E, se lanza antes con «reaccion» y se resuelve con «esquiva»), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado la técnica con la que lo para; dos ninjutsus solo chocan si uno de los dos ha lanzado antes Choque, DEFE003R, y contra un golpe o un arma hace falta además Kōgeki Sakidori: si no, el motor lo dice y el ataque llega; si siguen empujando, quien va perdiendo puede reforzar su jutsu, y se acaba con otro «choque»; para proteger a un compañero, «objetivo» es él, y quien lo protege ha lanzado Choque y su ninjutsu con «reaccion»; un muro que queda en el mapa no choca, tapa: si se ha levantado, defensa «ninguna» y el motor le hace el daño al muro; la diferencia sigue y cuenta la ventaja elemental; un Golpe Rápido, TAIJ001R, lanzado como reacción a 2 m de quien lanza un jutsu a distancia, lo cancela para todos) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
       input_schema: esquema(
         {
           atacante: { type: 'string' },
@@ -783,7 +789,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const deIlusion = liberandose && tipo === 'ilusion';
       // Normas 13.8: liberarse cuesta una de las 3 acciones.
       if (liberandose) {
-        const no = motivoLiberarse(a, o) ?? (deIlusion ? motivoSinIlusion(a, o) : null);
+        const no = motivoLiberarse(a, o) ?? motivoAguantado(c, a, o) ?? (deIlusion ? motivoSinIlusion(a, o) : null);
         if (no) throw new ErrorHerramienta(no);
         const m = gastarAccion(o);
         if (m) throw new ErrorHerramienta(m);
@@ -829,7 +835,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         // Las ilusiones, con 1d20 en cada lado (Ivan, 25-12-2026).
         if (tipo === 'ilusion' && !liberandose) return { lanzada: a.ultima, r: conDados({ ...base, defensor: base.defensor + gastarKai(o) }) };
         // Instinto De Supervivencia: ve venir un golpe y quien lo controla pierde Inteligencia.
-        const menos = liberandose ? menosPorInstinto(o) : 0;
+        const menos = liberandose && (!base.conSuTecnica || base.conInteligencia) ? menosPorInstinto(o) : 0;
         return { lanzada: a.ultima, r: menos ? { ...base, atacante: base.atacante - menos, gana: ganaComparativa(base.atacante - menos, base.defensor) } : base };
       });
       if ('motivo' in pend) throw new ErrorHerramienta(pend.motivo);
@@ -840,17 +846,22 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         // Un genjutsu entra entero: su daño, sus efectos y la marca para volver a tirar cada turno (ilusiones.ts del motor).
         if (!liberandose && lanzada && esIlusion(lanzada)) ajeno = caerEnLaIlusion(c, a, o, lanzada, r.atacante - r.defensor);
         // Petrificación, control mental, posesión, amnesia y dolor compartido (Ivan, 22-12-2026).
-        else if (!liberandose) {
+        // Futatsu: el control mental entra, pero no manda.
+        else if (!liberandose && tipo === 'control_mental' && (ajeno = segundaMente(a, o, lanzada, r.atacante - r.defensor))) {
+          /* sin más efectos */
+        } else if (!liberandose) {
           ajeno = [caerBajoControl(a, o, lanzada, tipo), romperSiNoPuede(o)].filter(Boolean).join(' ') || null;
           if (!('ugoki' in r)) ponerControl(a, o, lanzada, tipo);
+          // Kansetsu Dageki: el Agarre hace daño desde que se ejecuta.
+          ajeno = [ajeno, dañoAlAgarrar(a, o)].filter(Boolean).join(' ') || null;
         }
       } else if (liberandose) {
-        const mental = tipo === 'control_fisico' ? mentalPendiente(a, o) : null;
+        const mental = tipo === 'control_fisico' ? (mentalPendiente(a, o) ?? aguantarAgarre(c, a, o)) : null;
         if (mental) {
           ajeno = mental;
           r = { ...r, gana: 'atacante' };
         } else {
-          ajeno = soltarDe(a, o);
+          ajeno = [soltarDe(a, o), cansarseAlLiberarse(o, tipo)].filter(Boolean).join(' ') || null;
           liberar(o);
         }
       } else {
@@ -876,7 +887,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const DEF = { control_fisico: 'FUE', control_mental: 'DES', ilusion: 'CCK' } as const;
       return {
         ...r,
-        comparan: `${r.conSuTecnica ? `La comparativa de ${a.ultima!.nombre}` : NOMBRE[r.con?.atacante ?? atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[r.con?.defensor ?? atr(d.atributo_objetivo) ?? DEF[tipo]]} de ${o.nombre}${'dados' in r ? ', con 1d20 cada uno' : ''}`,
+        comparan: `${r.conSuTecnica ? `La comparativa de ${r.conSuTecnica}` : NOMBRE[r.con?.atacante ?? atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[r.con?.defensor ?? atr(d.atributo_objetivo) ?? DEF[tipo]]} de ${o.nombre}${'dados' in r ? ', con 1d20 cada uno' : ''}`,
         resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
         ...(reflejo ? { reflejo } : {}),
         ...(ajeno ? { efecto: ajeno } : {}),

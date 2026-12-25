@@ -150,6 +150,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   nombre: string;
   arbol: string;
   herramientas?: true;
+  /** Ōgata No Kiryū: armas grandes por las que puedes canalizarla, si quieres. */
+  canaliza?: string[];
   /** Cuántas armas puedes arrojar a la vez. */
   maximoArmas?: number;
   /** Tienes Kage Shuriken: cuánto peso admite. */

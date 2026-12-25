@@ -129,8 +129,8 @@ export interface CosteCalculado {
   pasivas: PasivaAplicada[];
 }
 
-/** Especialidades «Sin coste indicado» que se lanzan: Kyōyū Kankaku con un Nara y un Akimichi (gigante.ts) y Kage Shuriken, que cobra lo del primer lanzamiento (armas-turno.ts). */
-const SE_LANZAN_GRATIS = ["YAMA303E", "BUKI202E"];
+/** Especialidades «Sin coste indicado» que se lanzan: Kyōyū Kankaku con un Nara y un Akimichi (gigante.ts) Kage Shuriken, que cobra lo del primer lanzamiento (armas-turno.ts), el Kawarimi (defensas.ts), la presión de Kansetsu Dageki (maniobras.ts), Jihi y Ranhansha (liberarse.ts). */
+export const SE_LANZAN_GRATIS = ["YAMA303E", "BUKI202E", "DEFE101E", "TAIJ302E", "RESI103E", "RESI203E"];
 
 /**
  * Coste final de usar o mantener una técnica.
@@ -567,6 +567,9 @@ export interface UsoTecnica {
   efectos: EfectoCalculado[];
 }
 
+/** «Las mejoras de Velocidad no suben el nivel de jutsu esquivable ni gastan potencial» (Esquiva, DEFE001R). */
+const subeNivel = (id: string | undefined, m: MejoraTecnica) => id !== "DEFE001R" || !/de velocidad/i.test(m.efecto);
+
 /**
  * Usar una técnica con las mejoras que el usuario aplica esta vez (normas 13.3:
  * él decide el nivel; a más mejoras, más Chakra). Al activar se paga la técnica
@@ -583,7 +586,7 @@ export function usoDeTecnica(
   /** Normas 10: nivel máximo de técnica según el nivel del usuario (nivelMaxTecnica). */
   tope = NIVEL_MAXIMO_JUTSU,
 ): UsoTecnica | { motivo: string } {
-  const nivel = numeroDeNivel(tecnica.datos.nivel) + mejoras.reduce((s, m) => s + numeroDeNivel(m.nivel), 0);
+  const nivel = numeroDeNivel(tecnica.datos.nivel) + mejoras.reduce((s, m) => s + (subeNivel(tecnica.tecnica?.id, m) ? numeroDeNivel(m.nivel) : 0), 0);
   if (nivel > NIVEL_MAXIMO_JUTSU) {
     return { motivo: `Con esas mejoras el jutsu sería de nivel ${nivel}; el máximo es ${NIVEL_MAXIMO_JUTSU} (normas 13.3).` };
   }
