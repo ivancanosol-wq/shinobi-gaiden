@@ -89,6 +89,19 @@ describe("armas y herramientas en una ofensiva (Bukijutsu)", () => {
     if ("motivo" in area) throw new Error(area.motivo);
     expect(area.efectos.filter((e) => /Sangrado|Lesión/.test(e.tipo))).toEqual([{ valor: 4, tipo: "de Lesión" }]);
   });
+  it("un sello explosivo no se lanza suelto: va unido a un arma o se coloca (Ivan, 25-12-2026)", () => {
+    const hilo: ObjetoEnUso = { nombre: "Hilo metálico", categoria: "herramientas", tamano: 1, efectos: ["[MDESx5] de Rango"] };
+    const humo: ObjetoEnUso = { nombre: "Bomba de humo", categoria: "herramientas", tamano: 1, efectos: ["[MDESx2] de Radio"] };
+    const f = (objetos: ObjetoEnUso[], t: string) => usoDeArmas(t, objetos, atr, 1, false);
+    for (const t of ["BUKI002R", "BUKI201E", "BUKI202E", "BUKI001R", "TAIJ001R"]) expect(f([sello], t)).toEqual({ motivo: expect.stringContaining("no se lanza suelto") });
+    expect(f([hilo], "BUKI002R")).toEqual({ motivo: expect.stringContaining("no se arroja suelto") });
+    expect(f([humo], "BUKI002R")).toMatchObject({ humo: true });
+    expect(f([kunai, sello], "BUKI002R")).toMatchObject({ explosivo: true });
+    // Colocado no hace daño: gasta el sello y espera.
+    const puesto = f([sello], "BUKI003R");
+    expect(puesto).toMatchObject({ sellos: 1, efectos: [], gasto: [{ nombre: "Sello explosivo", cantidad: 1 }], notas: [expect.stringContaining("al detonarlo")] });
+    expect(puesto).not.toHaveProperty("explosivo");
+  });
   it("un kunai empuñado no se gasta", () => {
     expect(usoDeArmas("BUKI001R", [kunai], atr, 1, false)).toMatchObject({ gasto: [] });
   });

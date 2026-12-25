@@ -308,7 +308,7 @@ function clavar(c: Combate, x: Pick<Pendiente, "atacante" | "tecnica">, nombre: 
 }
 const arrojaVarias = (t: TecnicaLanzada) => (t.arrojadas?.length ?? 0) > 1;
 /** Sin el hilo que el PJ no ha visto: estas frases también le llegan a él. */
-export const describirClavada = (k: ArmaClavada): string => `${k.hiloVisto === false ? sinHilo(k.nombre) : k.nombre} de ${k.de}, ${k.aLosPies ? `a los pies de ${k.en}` : k.desviada ? "en el suelo" : `clavado en ${k.en ?? "el suelo"}`}, en (${k.x}, ${k.y})${k.suelto && k.hiloVisto !== false ? `, con el hilo suelto y clavado en (${k.suelto.x}, ${k.suelto.y})` : ""}`;
+export const describirClavada = (k: ArmaClavada): string => `${k.hiloVisto === false ? sinHilo(k.nombre) : k.nombre} de ${k.de}, ${k.aLosPies ? `a los pies de ${k.en}` : k.colocado ? "colocado" : k.desviada ? "en el suelo" : `clavado en ${k.en ?? "el suelo"}`}, en (${k.x}, ${k.y})${k.suelto && k.hiloVisto !== false ? `, con el hilo suelto y clavado en (${k.suelto.x}, ${k.suelto.y})` : ""}`;
 
 /** Un punto está en la franja de un área en línea recta. */
 function enFranja(a: Participante, t: TecnicaLanzada, p: Punto): boolean {

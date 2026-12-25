@@ -70,6 +70,9 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     const lanza = { id: 'BUKI002R', objetos: ['Kunai', 'Sello explosivo'], hacia: { x: 0, y: 5 } };
     expect(lanzarDelPlan(o, lanza)).toMatchObject({ atar: 1, sello: 'al_llegar' });
     expect(lanzarDelPlan(o, { ...lanza, sello: 'clavado' })).toMatchObject({ sello: 'clavado' });
+    // Suelto no se lanza: se coloca, a 2 m (Ivan, 25-12-2026).
+    expect(lanzarDelPlan(o, { ...lanza, objetos: ['Sello explosivo'] })).toEqual({ motivo: expect.stringContaining('no se lanza suelto') });
+    expect(lanzarDelPlan(o, { ...lanza, id: 'BUKI003R', objetos: ['Sello explosivo'] })).toMatchObject({ alcance: 2, apunta: true });
     c.participantes[0]!.atadas = ['Kunai con Sello explosivo'];
     expect(lanzarDelPlan(await opcionesDeTurno(conSello, c, rutaDocs), lanza)).not.toHaveProperty('atar');
   });
