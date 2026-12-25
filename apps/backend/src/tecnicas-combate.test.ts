@@ -37,8 +37,11 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     for (const id of ['DEFE001R', 'DEFE002R', 'DEFE103E']) expect(de(id)).toBeUndefined();
     // Choque se lanza como una técnica más (Ivan, 25-12-2026); un ninjutsu lo pide para defenderse con él, un golpe no.
     expect(de('DEFE003R')).toMatchObject({ apunta: false });
-    expect(de('KATO001R')).toMatchObject({ choca: true });
     expect(de('TAIJ001R')).not.toHaveProperty('choca');
+    // El Hōenka solo hace daño con sus mejoras: si las tiene, puede chocar.
+    expect(de('KATO001R')).not.toHaveProperty('choca');
+    const conMejoras = { ...ficha, datos: { ...ficha.datos, arboles: ficha.datos.arboles.map((a) => (a.arbol === 'Katon' ? { ...a, ramas: [{ rama: 1, nivel: 3, mejoras: [0, 1, 2, 3, 4, 5].map((indice) => ({ indice })) }] } : a)) } };
+    expect((await opcionesDeTurno(conMejoras, combate(), rutaDocs)).tecnicas.find((t) => t.id === 'KATO001R')).toMatchObject({ choca: true });
     expect(o.herramientas).toEqual([{ nombre: 'Kunai', cantidad: 3, arroja: true, arma: true }]);
   });
   it('herramientas: atar cuesta 1 acción si no lo lleva preparado, el sello estalla al llegar y las clavadas salen en la lista', async () => {

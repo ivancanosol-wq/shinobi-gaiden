@@ -94,6 +94,7 @@ import {
   movimientosLibres,
   movimientosSinGastar,
   seguirPlan,
+  esIlusion,
   type DefensaActiva,
   type Pendiente,
   type PlanPJ,
@@ -117,7 +118,7 @@ import {
 /** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
 export function esOfensiva(t: TecnicaLanzada): boolean {
   if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI, ID_CHOQUE].includes(t.id) || confundeAlGolpear(t)) return false;
-  return dañoDe(t) > 0 || cegadora(t) || clavaODrena(t) || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
+  return dañoDe(t) > 0 || esIlusion(t) || cegadora(t) || clavaODrena(t) || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 
 /**
@@ -412,7 +413,7 @@ export interface PanelCombate {
   /** Los mismos ataques que contraTi, con su número, para las ventanas del turno (Ivan, 22-12-2026). */
   /** enElSitio: puede esquivarlo sin moverse (Kawamawari); sinEsquiva: por qué no puede esquivarlo. */
   /** conChoque: ya hay un Choque lanzado (del rival o suyo), así que un ninjutsu del PJ choca sin lanzarlo él; noChoca: por qué no puede chocar con él. */
-  ataques: { id: number; de: string; tecnica: string; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null }[];
+  ataques: { id: number; de: string; tecnica: string; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true }[];
   /** Quién ganó la iniciativa. */
   empieza?: string;
   /** Por qué no puede bloquear ni chocar (null: puede). La esquiva va con cada ataque. */
@@ -485,7 +486,7 @@ export function panelCombate(c: Combate): PanelCombate {
   const choques = (c.pendientes ?? []).flatMap((x) => (x.forcejeo ? [describirForcejeo(c, x, true)] : [])).filter((x) => x !== null);
   return {
     ...(choques.length ? { choques: choques.map((x) => textoALaVista(c, x)) } : {}),
-    ataques: ataques.flatMap((x) => (x.id === undefined ? [] : [{ id: x.id, de: textoALaVista(c, x.atacante), tecnica: x.tecnica.nombre, ...(pj ? choqueContra(pj, x.tecnica) : {}), ...(pj && esquivaEnElSitio(pj, x.tecnica) ? { enElSitio: true as const } : {}), ...areaDe(c, x), sinEsquiva: pj ? sinEsquiva(pj, x.tecnica) : null }])),
+    ataques: ataques.flatMap((x) => (x.id === undefined ? [] : [{ id: x.id, de: textoALaVista(c, x.atacante), tecnica: x.tecnica.nombre, ...(pj ? choqueContra(pj, x.tecnica) : {}), ...(pj && esquivaEnElSitio(pj, x.tecnica) ? { enElSitio: true as const } : {}), ...areaDe(c, x), sinEsquiva: pj ? sinEsquiva(pj, x.tecnica) : null, ...(esIlusion(x.tecnica) ? { ilusion: true as const } : {}) }])),
     ...(c.iniciativa ? { empieza: c.iniciativa.empieza } : {}),
     ...(pj ? { defensa: defensaDelPJ(pj) } : {}),
     ...(c.planPJ ? { plan: c.planPJ } : {}),

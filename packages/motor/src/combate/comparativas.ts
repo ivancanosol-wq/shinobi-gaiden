@@ -1,4 +1,5 @@
 /** Combate: comparativas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { caerEnLaIlusion, conDados, type Dados } from "./ilusiones.js";
 import { alRecuperarChakra } from "./remedios.js";
 import { clonesDe, motivoClonNoRegenera, SOLIDOS } from "./clones.js";
 import { olvidarClones } from "./despiste.js";
@@ -49,8 +50,9 @@ export const comparativaPropia = (t: TecnicaLanzada | null, tipo: TipoResistenci
  * respuestas, salvo Taijutsu cuerpo a cuerpo (decisión mía: la Velocidad baja solo así).
  */
 export const UMBRAL = /^de umbral$/;
+/** Meikaku (RESI302E) también dice «Umbral», pero es para percibir: no afloja un control. */
 export function umbralUgoki(p: Participante): { umbral: number; velocidad: number } {
-  const m = p.mantenidas.find((x) => valorDe(x.efectos ?? [], UMBRAL) > 0);
+  const m = p.mantenidas.find((x) => x.id !== "RESI302E" && valorDe(x.efectos ?? [], UMBRAL) > 0);
   return m ? { umbral: valorDe(m.efectos!, UMBRAL), velocidad: valorDe(m.efectos!, /^de velocidad( perdida)?$/) } : { umbral: 0, velocidad: 0 };
 }
 /** Se mueve con torpeza bajo el control (Ugoki): resta su Velocidad hasta liberarse o dejar de mantenerlo. */
@@ -235,7 +237,7 @@ export function reflejar(c: Combate, atq: Participante | undefined, obj: Partici
  * Genjutsu, puede devolverlo a quien lo lanzó, hasta [MINTx1] de nivel, pagando su
  * coste completo. El lanzador resiste entonces su propia ilusión.
  */
-export function reflejarGenjutsu(atacante: Participante, uchiha: Participante): { motivo: string } | { pagado: number; resistencia: ReturnType<typeof resistir> } {
+export function reflejarGenjutsu(c: Combate, atacante: Participante, uchiha: Participante, rng?: Aleatorio): { motivo: string } | { pagado: number; resistencia: ReturnType<typeof resistir> & { dados: Dados }; cae: string | null } {
   const t = atacante.ultima;
   if (!t) return { motivo: `${atacante.nombre} no ha lanzado ninguna técnica.` };
   if (!(uchiha.especialidades ?? []).includes("UCHI103E")) return { motivo: `${uchiha.nombre} no tiene Gyakuten No Kagami (UCHI103E).` };
@@ -245,11 +247,12 @@ export function reflejarGenjutsu(atacante: Participante, uchiha: Participante): 
   const coste = t.coste ?? 0;
   pagarChakra(uchiha, coste);
   const propia = uchiha.ultima;
-  uchiha.ultima = { ...t, efectos: [...t.efectos] };
-  const resistencia = resistir(uchiha, atacante, "ilusion");
-  if (resistencia.gana === "atacante") atacante.atrapado += 1;
-  else uchiha.ultima = propia;
-  return { pagado: coste, resistencia };
+  const devuelta = { ...t, efectos: [...t.efectos], sufrida: [] };
+  uchiha.ultima = devuelta;
+  const resistencia = conDados(resistir(uchiha, atacante, "ilusion"), rng);
+  uchiha.ultima = propia;
+  const cae = resistencia.gana === "atacante" ? caerEnLaIlusion(c, uchiha, atacante, devuelta, resistencia.atacante - resistencia.defensor) : null;
+  return { pagado: coste, resistencia, cae };
 }
 
 export function marcarSorpresa(c: Combate, oculto: string, buscador: string, margen: number): void {

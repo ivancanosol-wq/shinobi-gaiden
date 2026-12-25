@@ -193,7 +193,7 @@ export interface LecturaTurno {
 
 export interface PanelCombate {
   /** Ataques contra ti con su número (los mismos que contraTi). enElSitio: Kawamawari; area: hay que salir de ella; conChoque: ya hay un Choque lanzado y un ninjutsu tuyo choca sin lanzar otro; noChoca: por qué no puedes chocar. */
-  ataques?: { id: number; de: string; tecnica: string; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null }[];
+  ataques?: { id: number; de: string; tecnica: string; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true }[];
   /** Los choques que siguen: cómo va cada uno. */
   choques?: string[];
   /** Quién ganó la iniciativa. */

@@ -22,6 +22,7 @@ import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js
 import { esPalma } from "./gigante.js";
 import { dañoDe, resistenciaDe } from "./medidores.js";
 import { buscarParticipante, delBandoPJ, motivoInmovilizado, normal } from "./preparar.js";
+import { esIlusion } from "./ilusiones.js";
 import { esElemental, modoArmaDe } from "./resistencias.js";
 import { chakraDisponible } from "./senjutsu.js";
 
@@ -37,7 +38,8 @@ export const pideChoque = (t: TecnicaLanzada): boolean => dañoDe(t) > 0 && resi
 
 /** Lo que le pasa a un ninjutsu suyo contra ese ataque, para las ventanas (plan.ts): si le hace falta Choque y si aun así no puede. */
 export function choqueContra(p: Participante, t: TecnicaLanzada): { conChoque?: true; noChoca?: string } {
-  if (!chocaComoNinjutsu(t)) return p.especialidades?.includes(ID_SAKIDORI) ? {} : { noChoca: `${t.nombre} no es un ninjutsu: para chocar con él hace falta Kōgeki Sakidori.` };
+  if (esIlusion(t)) return { noChoca: `${t.nombre} es una ilusión: no choca, se resiste.` };
+  if (!chocaComoNinjutsu(t) && !p.especialidades?.includes(ID_SAKIDORI)) return { noChoca: `${t.nombre} no es un ninjutsu: para chocar con él hace falta Kōgeki Sakidori.` };
   return t.choque || p.choque ? { conChoque: true } : {};
 }
 /** Para defenderse con ella hay que lanzar antes Choque. */

@@ -216,6 +216,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
             id: base.id,
             nombre: base.nombre,
             apunta: forma.apunta,
+            ...(forma.choca ? { choca: true } : {}),
             ...(variante ? { variante } : {}),
             ...(mejoras.length ? { mejoras } : {}),
             ...(objetos.length ? { objetos } : {}),

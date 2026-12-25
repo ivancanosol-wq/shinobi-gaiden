@@ -48,6 +48,9 @@ export interface Gas {
   valor: number;
   /** Reducción de Visión dentro. */
   vision?: number;
+  /** Yūgen No Kiri (ilusiones.ts): quien está dentro no quiere salir; `libres`, los que ya lo han resistido. */
+  mente?: true;
+  libres?: string[];
   /** Turnos seguidos que lleva dentro cada uno. */
   dentro: Record<string, number>;
 }
@@ -91,7 +94,7 @@ function zonasDe(c: Combate | undefined, p: Participante, t: TecnicaLanzada): Om
       const v = miraA(c, p) ?? { x: 0, y: 1 };
       const l = Math.hypot(v.x, v.y) || 1;
       const m = { x: v.x / l, y: v.y / l };
-      return [{ clase: "lento", x: redondo(aqui.x + m.x * (radio + 0.5)), y: redondo(aqui.y + m.y * (radio + 0.5)), radio, turnos: Math.max(1, formulaDe(p, "MINTx1")), valor: 1 }];
+      return [{ clase: "lento", x: redondo(aqui.x + m.x * (radio + 0.5)), y: redondo(aqui.y + m.y * (radio + 0.5)), radio, turnos: Math.max(1, formulaDe(p, "MINTx1")), valor: 1, ...(t.como === "KODO101E" ? { mente: true as const } : {}) }];
     }
     case ESFERAS: {
       const valor = valorDe(t.efectos, /^de gas por turno$/);

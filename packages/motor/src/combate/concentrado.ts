@@ -20,6 +20,7 @@
  * Decisiones de Claude: los números del Chakra; que cada punto de Akumu Kansen baje 1 el 20 % (5 % como
  * mínimo); que el aullido solo lo sufran los rivales, porque los aliados oyen la voz del usuario.
  */
+import { cerrarCampo } from "./ilusiones.js";
 import { alRecuperarChakra } from "./remedios.js";
 import { SORDO } from "./alterados.js";
 import { aplicarEfecto, estaInconsciente, type ResultadoAtaque } from "./ataque.js";
@@ -138,10 +139,11 @@ export function salirDeConcentracion(c: Combate): string | null {
 export function romperConcentracion(p: Participante, por: string, soloTecnicas?: { nivel: number }): string | null {
   const cortadas = p.mantenidas.filter((m) => exigeConcentracion(m) && (!soloTecnicas || (m.porTurno > 0 && (m.nivel ?? 0) <= soloTecnicas.nivel)));
   const estaba = !soloTecnicas && !!p.concentrado;
-  if (!estaba && !cortadas.length) return null;
+  const campo = !soloTecnicas && cerrarCampo(p);
+  if (!estaba && !cortadas.length && !campo) return null;
   if (estaba) delete p.concentrado;
   for (const m of cortadas) desactivarMantenida(p, m.id);
-  return `${p.nombre} pierde la concentración (${por})${cortadas.length ? `: se corta ${cortadas.map((m) => m.nombre).join(" y ")}` : ""}.`;
+  return `${p.nombre} pierde la concentración (${por})${cortadas.length ? `: se corta ${cortadas.map((m) => m.nombre).join(" y ")}` : ""}${campo ? "; el pergamino de Genso Tekina Hogo cae" : ""}.`;
 }
 
 /** Inconsciente, cayendo (huecos.ts) o inmovilizado no se sostiene. */

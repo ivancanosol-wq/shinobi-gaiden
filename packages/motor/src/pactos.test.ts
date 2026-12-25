@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
-import { ARMAS_FORJADAS, SIN_MOVERSE, armasForjadas, empezarCombate, finDeTurno, motivoNoSeMueve, registrarTecnica, resolverAtaque, type TecnicaLanzada } from "./combate.js";
+import { ARMAS_FORJADAS, SIN_MOVERSE, armasForjadas, caerEnLaIlusion, empezarCombate, finDeTurno, motivoNoSeMueve, quitarIlusiones, registrarTecnica, resolverAtaque, type TecnicaLanzada } from "./combate.js";
 import { efectoDeLineaDeDaño } from "./lecturas.js";
 import { leerCosteTecnica, usoDeTecnica } from "./pasivas.js";
 
@@ -39,9 +39,14 @@ describe("salamandra", () => {
     expect(pegar(usar("INSA002R", ["+[MCCKx1] de Daño", "+1 turno de ralentización"]))).toBe(44);
     expect(efecto(r, "Reducción de Velocidad")).toMatchObject({ valor: 2, turnos: 3 });
     expect(efecto(r, "Reducción de Visión")).toBeUndefined();
+    // Sanshoo No Kakurega: la Velocidad la pierde al salir de la ilusión (Ivan, 25-12-2026).
     const k = combate();
-    k.pegar(usar("INSA303E"));
-    expect(efecto(k.r, "Reducción de Velocidad")).toMatchObject({ valor: 2, turnos: 2 });
+    const t = usar("INSA303E");
+    registrarTecnica(k.s, t, { combate: k.c });
+    caerEnLaIlusion(k.c, k.s, k.r, t);
+    expect(efecto(k.r, "Reducción de Velocidad")).toBeUndefined();
+    quitarIlusiones(k.r);
+    expect(efecto(k.r, "Reducción de Velocidad")).toMatchObject({ valor: 2, turnos: 3 });
   });
 
   it("Yūdokuna Tatchi: a golpes y taijutsus; con «Veneno en armas», a las que cortan", () => {

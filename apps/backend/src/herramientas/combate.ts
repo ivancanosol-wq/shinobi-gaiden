@@ -109,6 +109,20 @@ import {
   type Defensa,
   type Participante,
   type TipoResistencia,
+  BAJO_CONTROL,
+  caerEnLaIlusion,
+  conDados,
+  esIlusion,
+  fueraDelArea,
+  ganaComparativa,
+  gastarKai,
+  intentarSalir,
+  marcaDe,
+  menosPorInstinto,
+  mentalPendiente,
+  motivoCampo,
+  motivoSinIlusion,
+  ponerControl,
   buscarFamilia,
   bonoDeMejora,
   calcularInvocacion,
@@ -621,7 +635,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta el ataque pendiente del atacante (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces; Hachi Hebi, «INSE201E:3» manda 3 serpientes a este objetivo; Yamata, «INSE203E:embestida» o «:mordisco»). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»; una serpiente de Hachi Hebi, «serpiente de X»; un murciélago de Yogyuu, «murciélago de X»; lo que retiene a un apresado que se puede romper desde fuera, «presa de X»; un muro de jutsu en pie, su nombre en el escenario o «muro de X»; si está en medio, el motor ya lo hace chocar contra él): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; si el objetivo tiene clones, el motor sortea a cuál va quien no distingue al verdadero y rechaza cualquier otro, y con el Sharingan activo no deja atacar a una ilusión. Lo demás, en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver (un proyectil que cubre un sitio vacío no se resuelve hasta que alguien pase por ahí), y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes; si esquiva un NPC, hacia: el punto «x, y» al que se aparta, de 1 metro a Velocidad/2, según lo que él ve; si por ahí pasa otro ataque, tendrá que reaccionar también a ese), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado la técnica con la que lo para; dos ninjutsus solo chocan si uno de los dos ha lanzado antes Choque, DEFE003R, y contra un golpe o un arma hace falta además Kōgeki Sakidori: si no, el motor lo dice y el ataque llega; si siguen empujando, quien va perdiendo puede reforzar su jutsu, y se acaba con otro «choque»; un muro que queda en el mapa no choca, tapa: si se ha levantado, defensa «ninguna» y el motor le hace el daño al muro; la diferencia sigue y cuenta la ventaja elemental; un Golpe Rápido, TAIJ001R, lanzado como reacción a 2 m de quien lanza un jutsu a distancia, lo cancela para todos) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
+        'Enfrenta el ataque pendiente del atacante, salvo los genjutsus, que van con resistir_control (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces; Hachi Hebi, «INSE201E:3» manda 3 serpientes a este objetivo; Yamata, «INSE203E:embestida» o «:mordisco»). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»; una serpiente de Hachi Hebi, «serpiente de X»; un murciélago de Yogyuu, «murciélago de X»; lo que retiene a un apresado que se puede romper desde fuera, «presa de X»; un muro de jutsu en pie, su nombre en el escenario o «muro de X»; si está en medio, el motor ya lo hace chocar contra él): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; si el objetivo tiene clones, el motor sortea a cuál va quien no distingue al verdadero y rechaza cualquier otro, y con el Sharingan activo no deja atacar a una ilusión. Lo demás, en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver (un proyectil que cubre un sitio vacío no se resuelve hasta que alguien pase por ahí), y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes; si esquiva un NPC, hacia: el punto «x, y» al que se aparta, de 1 metro a Velocidad/2, según lo que él ve; si por ahí pasa otro ataque, tendrá que reaccionar también a ese), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado la técnica con la que lo para; dos ninjutsus solo chocan si uno de los dos ha lanzado antes Choque, DEFE003R, y contra un golpe o un arma hace falta además Kōgeki Sakidori: si no, el motor lo dice y el ataque llega; si siguen empujando, quien va perdiendo puede reforzar su jutsu, y se acaba con otro «choque»; un muro que queda en el mapa no choca, tapa: si se ha levantado, defensa «ninguna» y el motor le hace el daño al muro; la diferencia sigue y cuenta la ventaja elemental; un Golpe Rápido, TAIJ001R, lanzado como reacción a 2 m de quien lanza un jutsu a distancia, lo cancela para todos) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
       input_schema: esquema(
         {
           atacante: { type: 'string' },
@@ -744,7 +758,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. liberandose: true si el objetivo ya está atrapado o inmovilizado e intenta liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; cuesta una acción; si gana, queda libre). Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Nitari Ishi, Kai Denpa, Onitsuki y Senritsu: Menor (ilusion), Shihai No Enshuu (control_fisico), Hebi Aikyou, Sunekosuri, Kioku y el terror de Kiriri Kyōsatsu (control_mental, uno por afectado) no hacen daño: se resuelven aquí y el motor dice en «efecto» lo que le pasa y cuánto dura; quien controla decide lo que hace la víctima, con sus acciones y su Chakra, nunca contra su vida. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo. Si el objetivo está más lejos que el Rango de la técnica (Kagemane…) o tras un obstáculo, no llega (lo saca el motor del escenario). reflejar: true solo si el objetivo es un Uchiha con Gyakuten No Kagami y el Sharingan activo, la técnica es una ilusión y el jugador (o tú, con un NPC) quiere devolverla si se libra: si resiste, el motor le cobra el coste de la ilusión y el atacante la resiste.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. Todo genjutsu (también con daño) va aquí con tipo ilusion, nunca con resolver_ataque: no se esquiva, bloquea ni choca. En las ilusiones cada lado suma 1d20, que tira el motor; quien pierde sufre a la vez su daño y sus efectos («efecto»), y al cerrar cada turno el motor repite la tirada solo, con +10 por turno dentro, y dice si sale: no la repitas tú. Solo deja sin moverse la ilusión que lo diga. liberandose: true si el objetivo ya está atrapado o inmovilizado y gasta una acción en liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; si gana, queda libre); en una ilusión es una tirada de más. Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Nitari Ishi, Kai Denpa, Onitsuki y Senritsu: Menor (ilusion), Shihai No Enshuu (control_fisico), Hebi Aikyou, Sunekosuri, Kioku y el terror de Kiriri Kyōsatsu (control_mental, uno por afectado) no hacen daño: también se resuelven aquí y el motor dice en «efecto» lo que le pasa y cuánto dura; quien controla decide lo que hace la víctima, con sus acciones y su Chakra, nunca contra su vida. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo. Si el objetivo está más lejos que el Rango de la técnica (Kagemane…) o tras un obstáculo, no llega (lo saca el motor del escenario). reflejar: true solo si el objetivo es un Uchiha con Gyakuten No Kagami y el Sharingan activo, la técnica es una ilusión y el jugador (o tú, con un NPC) quiere devolverla si se libra: si resiste, el motor le cobra el coste de la ilusión y el atacante la resiste.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -762,22 +776,43 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const a = participante(c, d.atacante, 'atacante');
       const o = participante(c, d.objetivo, 'objetivo');
       const liberandose = d.liberandose === true;
+      const previsto = pendienteDe(c, a);
+      const suya = liberandose ? null : (previsto?.tecnica ?? a.ultima);
+      // Un genjutsu va siempre como ilusión; de uno que ya sufre, la marca dice que lo es (Ivan, 25-12-2026).
+      const tipo: TipoResistencia = esIlusion(suya) || (liberandose && d.tipo === 'control_mental' && !o.efectos.some((x) => x.nombre === BAJO_CONTROL && x.lanzador === a.nombre) && marcaDe(o, a)) ? 'ilusion' : (d.tipo as TipoResistencia);
+      const deIlusion = liberandose && tipo === 'ilusion';
       // Normas 13.8: liberarse cuesta una de las 3 acciones.
       if (liberandose) {
-        const no = motivoLiberarse(a, o);
+        const no = motivoLiberarse(a, o) ?? (deIlusion ? motivoSinIlusion(a, o) : null);
         if (no) throw new ErrorHerramienta(no);
         const m = gastarAccion(o);
         if (m) throw new ErrorHerramienta(m);
       }
-      const otro = liberandose ? null : motivoBlanco(c, a, o.nombre, pendienteDe(c, a));
+      if (deIlusion) {
+        const r = intentarSalir(a, o);
+        const alterado = trasAlterar(c, o).join(' ');
+        const movimiento = r.sale ? alLiberarse(c, o) : null;
+        await guardarCombate(ctx, c);
+        return {
+          atacante: r.atacante,
+          defensor: r.defensor,
+          gana: r.gana,
+          dados: r.dados,
+          comparan: `${r.tecnica}: 1d20 + Inteligencia de ${a.nombre} contra 1d20 + Control de Chakra de ${o.nombre}`,
+          resultado: r.sale ?? `${o.nombre} sigue en ${r.tecnica}${'mente' in r ? ': no rompe el Control Mental que lleva dentro' : ''}.`,
+          ...(alterado ? { ademas: alterado } : {}),
+          ...(movimiento ? { movimiento } : {}),
+        };
+      }
+      const otro = liberandose ? null : motivoBlanco(c, a, o.nombre, previsto);
       if (otro) throw new ErrorHerramienta(otro);
       const atr = (v: unknown) => (v === 'FUE' || v === 'DES' || v === 'CCK' || v === 'INT' ? v : undefined);
       // Rango (Kagemane y demás; Ivan, 19-12-2026): al lanzar el control, el escenario decide si llega.
-      if (!liberandose && a.ultima) {
+      if (suya) {
         if (!c.mapa) throw new ErrorHerramienta(SIN_ESCENARIO);
         // Un espíritu (Kuma Kutsemono) es inmune a los genjutsus.
-        const inmune = d.tipo === 'ilusion' && !!o.invocacion?.fantasma;
-        const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : motivoKaigan(o, a.ultima, true) ?? motivoInmune(o, a.ultima) ?? motivoUnaVez(o, a.ultima) ?? motivoControl(a, o, a.ultima) ?? noLlega(c, a, o, a.ultima, posicionEntre(c, a, o));
+        const inmune = tipo === 'ilusion' && !!o.invocacion?.fantasma;
+        const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : motivoKaigan(o, suya, true) ?? motivoInmune(o, suya) ?? motivoUnaVez(o, suya) ?? motivoCampo(c, o, suya) ?? motivoControl(a, o, suya) ?? fueraDelArea(c, a, o, suya, previsto?.resueltoContra ?? []) ?? noLlega(c, a, o, suya, posicionEntre(c, a, o));
         if (lejos) {
           const p = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => ({ lejos }));
           if ('motivo' in p) throw new ErrorHerramienta(p.motivo);
@@ -788,45 +823,60 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const pend = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => {
         // Sunekosuri entra «si supera su Inteligencia»; en un cuerpo que no puede moverse, sin comparar (cuerpo-ajeno.ts del motor).
         const mente = !liberandose && comparaInteligencia(a.ultima);
-        const r = resistir(a, o, d.tipo as TipoResistencia, liberandose, { atacante: mente ? 'INT' : atr(d.atributo_atacante), defensor: mente ? 'INT' : atr(d.atributo_objetivo) });
+        const base = resistir(a, o, tipo, liberandose, { atacante: mente ? 'INT' : atr(d.atributo_atacante), defensor: mente ? 'INT' : atr(d.atributo_objetivo) });
         const gana = liberandose ? null : sinComparar(o, a.ultima);
-        return { lanzada: a.ultima, r: gana ? { ...r, gana } : r };
+        if (gana) return { lanzada: a.ultima, r: { ...base, gana } };
+        // Las ilusiones, con 1d20 en cada lado (Ivan, 25-12-2026).
+        if (tipo === 'ilusion' && !liberandose) return { lanzada: a.ultima, r: conDados({ ...base, defensor: base.defensor + gastarKai(o) }) };
+        // Instinto De Supervivencia: ve venir un golpe y quien lo controla pierde Inteligencia.
+        const menos = liberandose ? menosPorInstinto(o) : 0;
+        return { lanzada: a.ultima, r: menos ? { ...base, atacante: base.atacante - menos, gana: ganaComparativa(base.atacante - menos, base.defensor) } : base };
       });
       if ('motivo' in pend) throw new ErrorHerramienta(pend.motivo);
-      const { r, lanzada } = pend;
+      const { lanzada } = pend;
+      let r: typeof pend.r = pend.r;
       let ajeno: string | null = null;
       if (r.gana === 'atacante') {
-        o.atrapado += 1;
+        // Un genjutsu entra entero: su daño, sus efectos y la marca para volver a tirar cada turno (ilusiones.ts del motor).
+        if (!liberandose && lanzada && esIlusion(lanzada)) ajeno = caerEnLaIlusion(c, a, o, lanzada, r.atacante - r.defensor);
         // Petrificación, control mental, posesión, amnesia y dolor compartido (Ivan, 22-12-2026).
-        if (!liberandose) ajeno = [caerBajoControl(a, o, lanzada, d.tipo as TipoResistencia), romperSiNoPuede(o)].filter(Boolean).join(' ') || null;
+        else if (!liberandose) {
+          ajeno = [caerBajoControl(a, o, lanzada, tipo), romperSiNoPuede(o)].filter(Boolean).join(' ') || null;
+          if (!('ugoki' in r)) ponerControl(a, o, lanzada, tipo);
+        }
       } else if (liberandose) {
-        ajeno = soltarDe(a, o);
-        liberar(o);
+        const mental = tipo === 'control_fisico' ? mentalPendiente(a, o) : null;
+        if (mental) {
+          ajeno = mental;
+          r = { ...r, gana: 'atacante' };
+        } else {
+          ajeno = soltarDe(a, o);
+          liberar(o);
+        }
       } else {
-        o.atrapado = 0;
         ajeno = cansar(a, o, lanzada); // Senritsu: Morpheo
       }
-      // Mugon No Namekuji (Ivan, 22-12-2026): cae en la ilusión o sale de ella.
-      const ilusion = d.tipo !== 'ilusion' ? null : r.gana === 'atacante' ? (liberandose ? null : caerEnIlusion(a, o, lanzada)) : liberandose ? salirDeIlusion(o) : null;
+      // Lo que el narrador resuelve como ilusión sin que lo sea para el motor (Mugon No Namekuji: Ivan, 22-12-2026).
+      const ilusion = tipo !== 'ilusion' || (lanzada && esIlusion(lanzada)) ? null : r.gana === 'atacante' ? (liberandose ? null : caerEnIlusion(a, o, lanzada)) : liberandose ? salirDeIlusion(o) : null;
       // Sordo, dormido o sin voz: lo que eso le quita (alterados.ts del motor).
       const alterado = trasAlterar(c, o).join(' ');
-      if (d.tipo === 'control_fisico') unirSombra(a, o, r.gana === 'atacante');
+      if (tipo === 'control_fisico') unirSombra(a, o, r.gana === 'atacante');
       // Si el jugador eligió en el mapa a dónde iría al liberarse, el motor lo mueve ahora.
       const planeado = o.esPJ && !liberandose ? seguirPlan(c) : null;
       const alSoltarse = r.gana !== 'atacante' && liberandose ? alLiberarse(c, o) : null;
       // Gyakuten No Kagami (Ivan, 18-12-2026): si se libra de una ilusión, puede devolverla.
       let reflejo: string | undefined;
-      if (d.reflejar === true && d.tipo === 'ilusion' && r.gana !== 'atacante') {
-        const g = reflejarGenjutsu(a, o);
+      if (d.reflejar === true && tipo === 'ilusion' && r.gana !== 'atacante') {
+        const g = reflejarGenjutsu(c, a, o);
         if ('motivo' in g) reflejo = `No la refleja: ${g.motivo}`;
-        else reflejo = `${o.nombre} devuelve la ilusión con Gyakuten No Kagami (paga ${g.pagado} de Chakra): ${o.nombre} ${g.resistencia.atacante} contra ${a.nombre} ${g.resistencia.defensor}; ${g.resistencia.gana === 'atacante' ? `${a.nombre} queda bajo su propia ilusión.` : `${a.nombre} la resiste.`}`;
+        else reflejo = `${o.nombre} devuelve la ilusión con Gyakuten No Kagami (paga ${g.pagado} de Chakra): ${o.nombre} ${g.resistencia.atacante} contra ${a.nombre} ${g.resistencia.defensor}; ${g.resistencia.gana === 'atacante' ? `${a.nombre} queda bajo su propia ilusión. ${g.cae ?? ''}`.trim() : `${a.nombre} la resiste.`}`;
       }
       await guardarCombate(ctx, c);
       const NOMBRE = { FUE: 'Fuerza', DES: 'Destreza', CCK: 'Control de Chakra', INT: 'Inteligencia' } as const;
       const DEF = { control_fisico: 'FUE', control_mental: 'DES', ilusion: 'CCK' } as const;
       return {
         ...r,
-        comparan: `${r.conSuTecnica ? `La comparativa de ${a.ultima!.nombre}` : NOMBRE[r.con?.atacante ?? atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[r.con?.defensor ?? atr(d.atributo_objetivo) ?? DEF[d.tipo as TipoResistencia]]} de ${o.nombre}`,
+        comparan: `${r.conSuTecnica ? `La comparativa de ${a.ultima!.nombre}` : NOMBRE[r.con?.atacante ?? atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[r.con?.defensor ?? atr(d.atributo_objetivo) ?? DEF[tipo]]} de ${o.nombre}${'dados' in r ? ', con 1d20 cada uno' : ''}`,
         resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
         ...(reflejo ? { reflejo } : {}),
         ...(ajeno ? { efecto: ajeno } : {}),

@@ -1,4 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { BAJO_CONTROL, CONTROL_FISICO, avisarInstinto, motivoContraQuienControla, motivoSoloResistir, soltarIlusiones } from "./ilusiones.js";
 import { desestabilizar } from "./ninken.js";
 import { llevaPuesta, pararConArmadura } from "./armaduras.js";
 import { motivoBlanco } from "./despiste.js";
@@ -458,6 +459,7 @@ export function liberar(p: Participante): boolean {
   const antes = p.efectos.length;
   delete p.enSombraDe;
   p.efectos = p.efectos.filter((e) => e.nombre !== "Inmovilización" && e.nombre !== "Abrazo" && e.origen !== SHURYO);
+  p.efectos = p.efectos.filter((e) => e.nombre !== CONTROL_FISICO && e.nombre !== BAJO_CONTROL);
   p.atrapado = 0;
   // Lo que duraba mientras siguiera atrapado (agarres.ts).
   for (const e of p.efectos.filter((x) => x.mientras === "Inmovilización")) quitarEfecto(p, e);
@@ -744,6 +746,8 @@ export function resolverAtaque(
   const pulso = defensa === "choque" && p ? abrirForcejeo(c, a, o, p, opciones) : null;
   if (pulso) return pulso;
   const t = p?.tecnica ?? a.ultima;
+  const nada = (defensa === "fuera_de_alcance" ? null : motivoSoloResistir(t, o)) ?? motivoContraQuienControla(a, o);
+  if (nada) return { motivo: nada };
   const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) ? defensa : null;
   if (defensa === "esquiva" && p && defendidoConTecnica(c, p, o)) {
     return { motivo: `${o.nombre} ya se ha defendido de ${p.tecnica.nombre} con una técnica: ese ataque no lo puede esquivar después (normas 13.1). Si su técnica lo intercepta, «choque»; si no, «ninguna».` };
@@ -766,6 +770,7 @@ export function resolverAtaque(
   const estaba = o.pos && { ...o.pos };
   const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
+  if (r.receptor === o.nombre) avisarInstinto(o, a.nombre, t);
   if (cancelado) r.resumen = `${cancelado.resumen} ${r.resumen}`;
   // Raiton, Katon y Suiton: dónde han tocado el agua o el fuego queda fijado en cuanto dan a alguien o los paran.
   if (p && !p.tocaAgua && !p.tocaFuego && (electrifica(p.tecnica) || esDeFuego(p.tecnica) || esDeAgua(p.tecnica) || esDeHielo(p.tecnica)) && !p.tecnica.forma && !radioDeArea(p.tecnica) && !p.tecnica.tiro?.cono) {
@@ -794,7 +799,7 @@ export function resolverAtaque(
   const caidas = resolverCaidas(c).join(" ");
   const agua = p ? [describirAgua(c, p), apagarConSuiton(c, p), hieloYAgua(c, p)].filter(Boolean).join(" ") : "";
   const ryoiki = ajustarRyoiki(c).join(" ");
-  const ajeno = [...compartirNexos(c), ...compartirDolor(c), ...soltarPiedra(c), ...soltarCarceles(c), ...soltarPrisiones(c), ...salirDelSello(c)].join(" ");
+  const ajeno = [...compartirNexos(c), ...compartirDolor(c), ...soltarPiedra(c), ...soltarCarceles(c), ...soltarPrisiones(c), ...salirDelSello(c), ...soltarIlusiones(c)].join(" ");
   const extra = [fuego, caidas, movido, sigue, agua, ajeno, ryoiki].filter(Boolean).join(" ");
   return extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
 }

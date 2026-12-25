@@ -41,6 +41,8 @@ export interface ReglaEspecialidad {
    */
   alDeclarar?: {
     cond: CondicionEsp;
+    /** Solo con una ilusión (ilusiones.ts). */
+    enIlusion?: true;
     añade?: string;
     /** Pierde el daño base del jutsu (conserva el de las mejoras). */
     sinDañoBase?: boolean;
@@ -85,6 +87,13 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   // Kansetsu Uchi: Golpes Fuertes con ventaja y directos causan Lesión.
   TAIJ203E: { entablarConVentaja: { maniobra: "TAIJ002R", añade: "[MFUEx1] de Lesión" } },
   // Uke Nagashi: en Entablar Taijutsu, bloquea y contraataca con un Golpe Rápido que gana a la comparativa.
+  // Genjutsus (ilusiones.ts; Ivan, 25-12-2026)
+  YIN101E: { alDeclarar: { cond: { ids: ["YIN001R"] }, añade: "[MCCKx5] de Rango" } },
+  YIN103E: { alDeclarar: { cond: { ids: ["YIN001R"] } } },
+  YIN201E: { alDeclarar: { cond: { ids: ["YIN002R"] }, añade: "[MINTx1] de Confusión" } },
+  YIN302E: { alDeclarar: { cond: {}, enIlusion: true } },
+  KODO101E: { alDeclarar: { cond: { ids: ["KODO001R"] } } },
+  RESI303E: { alDeclarar: { cond: { ids: ["RESI003R"] } } },
   TAIJ101E: { alDeclarar: { cond: { ids: ["TAIJ001R"], enEntablado: true }, añade: "[MDESx1] de Comparativa en Entablar Taijutsu" } },
   // Rensoku Dageki: Golpes Rápidos encadenados fuera del entablado, sin daño base, con Empuje.
   TAIJ103E: { alDeclarar: { cond: { ids: ["TAIJ001R"], fueraDeEntablado: true }, sinDañoBase: true, añade: "[MFUEx1] de Empuje", ignoraCooldown: true } },

@@ -169,7 +169,7 @@ const DE_RADIO = /^de radio( central| al impactar| de area|\/rango)?$/;
 /** Se eligen en las ventanas aparte. */
 const APARTE = [ID_ESQUIVA, ID_BLOQUEO];
 
-function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: Combate['participantes'][number]): FormaDeLanzar {
+function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: Combate['participantes'][number], conDaño = false): FormaDeLanzar {
   // Un agujero, una grieta o una montaña: dónde se abre o se levanta (huecos.ts del motor).
   const hueco = yo ? medidasDeHueco(yo, t) : null;
   if (hueco) return { chakra, apunta: true, alcance: hueco.alcance, ...(hueco.radio ? { radio: hueco.radio } : {}) };
@@ -189,7 +189,7 @@ function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: C
     // Reforzar el jutsu de un choque no va a ningún sitio nuevo.
     apunta: !(yo && refuerzaCon(yo, t.id)) && (herramientas || (!t.centroUsuario && deLejos)),
     ...(esOfensiva(t) ? { ofensiva: true as const } : {}),
-    ...(yo && necesitaChoque(yo, t) ? { choca: true as const } : {}),
+    ...(yo && necesitaChoque(yo, conDaño ? { ...t, efectos: [...t.efectos, { valor: 1, tipo: 'de Daño' }] } : t) ? { choca: true as const } : {}),
     ...(alcance ? { alcance } : {}),
     ...(radio ? { radio } : {}),
     ...(rectaSiApunta(t) && enCono(t) ? { proyectiles: cuantosProyectiles(t) } : {}),
@@ -267,7 +267,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         const vortice = alcanceDeVortice(yo);
         return { chakra: uso.chakra, ofensiva: true, apunta: l.variante === OLA_FRONTAL || vortice > 0, ...(l.variante !== OLA_FRONTAL && vortice ? { alcance: vortice } : {}) };
       }
-      const f = comoVa(l, uso.chakra, herramientas, yo);
+      const f = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);
       const varias = VARIAS_A_LA_VEZ[x.tecnica.id];
