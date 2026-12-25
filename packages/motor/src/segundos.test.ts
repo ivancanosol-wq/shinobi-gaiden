@@ -91,6 +91,15 @@ describe("el orden al declarar", () => {
 });
 
 describe("segundo a segundo", () => {
+  it("un golpe con 0 de Daño también es un ataque: queda pendiente y hay que resolverlo", () => {
+    const { c, de, lanza, da } = duelo(["Ren", "Kaito", "Aiko"]);
+    de("Ren").pos = { x: 6, y: 0 };
+    ok(declararMovimiento(c, "Ren", { hacia: "Kaito", segundos: 1 }));
+    lanza("Ren", tec("TAIJ001R", [[0, "de Daño"]], { naturaleza: "Taijutsu" }), "Kaito");
+    expect(c.pendientes).toHaveLength(1);
+    expect(faltaPorResolver(c, "r2")).toMatch(/TAIJ001R/);
+    expect(ok(da("Ren", "Kaito"))).toMatchObject({ daño: 0 });
+  });
   it("cada acción va en su segundo; esperar deja pasar una, y se resuelve por segundos", () => {
     const { da, lanza, segundos } = duelo();
     lanza("Aiko", kunai("A1"), "Ren");

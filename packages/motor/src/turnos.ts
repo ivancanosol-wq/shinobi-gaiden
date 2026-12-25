@@ -14,10 +14,10 @@ import { olasAlFinal, olasDelTurno, zonaDeOla } from "./combate/ola.js";
 import { burbujasDe, esferaEn } from "./combate/agua.js";
 import { arrasa } from "./combate/gigante.js";
 import { interrumpe } from "./combate/interrumpir.js";
+import { esDaño } from "./combate/preparar.js";
 import { ID_CHOQUE, anotarRefuerzo, choqueContra, describirForcejeo, esperaRefuerzoDelPJ, marcarForcejeos } from "./combate/choque.js";
 import {
   accionesMaximas,
-  dañoDe,
   delBandoPJ,
   efectosAlCuerpo,
   estaInconsciente,
@@ -125,11 +125,14 @@ import {
  * - Si un bando entero cae o huye, el combate termina solo.
  */
 
+/** Lleva Daño, aunque con los atributos de quien lo lanza salga 0: un golpe flojo sigue siendo un ataque. */
+const golpea = (t: TecnicaLanzada): boolean => t.efectos.some((e) => e.valor !== null && esDaño(e.tipo));
+
 /** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
 export function esOfensiva(t: TecnicaLanzada): boolean {
   if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI, ID_CHOQUE].includes(t.id) || confundeAlGolpear(t)) return false;
   if (t.finta === "fuera") return false;
-  return dañoDe(t) > 0 || !!t.encadenado || !!t.finta || esIlusion(t) || cegadora(t) || interrumpe(t) || clavaODrena(t) || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
+  return golpea(t) || !!t.encadenado || !!t.finta || esIlusion(t) || cegadora(t) || interrumpe(t) || clavaODrena(t) || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 
 /**
