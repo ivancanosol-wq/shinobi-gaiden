@@ -303,7 +303,6 @@ describe('Lo que las corta', () => {
   });
   it('Instinto De Supervivencia: ver venir un golpe baja la Inteligencia de quien lo atrapa', async () => {
     const { c, r, k, s, lanza, cae } = preparar();
-    r.especialidades = ['RESI101B'];
     cae(await lanza(s, 'NAGA001R'));
     salen(10);
     const antes = intentarSalir(s, r).atacante;
