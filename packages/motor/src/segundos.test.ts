@@ -354,19 +354,22 @@ describe("un arma que no ha visto venir (Ivan, 25-12-2026)", () => {
     ok(da("Ren", "Kaito", "ninguna", "R2"));
     expect(de("Kaito").sorpresa).toBeUndefined();
   });
-  it("tampoco se puede bloquear, ni con la Postura Defensiva", () => {
+  it("tampoco se puede bloquear ni esquivar, ni con la Postura Defensiva", () => {
     const { c, de, lanza, postura, activa, da } = duelo(["Ren", "Kaito", "Aiko"]);
     const prepara = () => {
       lanza("Ren", arma("R"), "Kaito");
-      marcarSorpresa(c, "Ren", "Kaito", 50);
+      marcarSorpresa(c, "Ren", "Kaito", 1);
     };
     activa("Kaito", "DEFE002R");
     prepara();
-    expect(da("Ren", "Kaito", "bloqueo")).toEqual({ motivo: expect.stringMatching(/no puede bloquearlo/) });
+    expect(da("Ren", "Kaito", "bloqueo")).toEqual({ motivo: expect.stringMatching(/no puede esquivarlo, bloquearlo/) });
+    de("Kaito").esquiva = { nivel: 3, potencial: 30 };
+    expect(da("Ren", "Kaito", "esquiva")).toEqual({ motivo: expect.stringMatching(/no puede esquivarlo/) });
+    de("Kaito").esquiva = null;
     expect(movimientosLibres(de("Kaito"))).toBe(3);
     expect(ok(da("Ren", "Kaito")).daño).toBe(10);
     postura("Kaito");
     prepara();
-    expect(ok(da("Ren", "Kaito"))).toMatchObject({ daño: 10, resumen: expect.stringMatching(/^Kaito no ha visto venir .*no puede bloquearlo/) });
+    expect(ok(da("Ren", "Kaito"))).toMatchObject({ daño: 10, resumen: expect.stringMatching(/^Kaito no ha visto venir .*no puede esquivarlo/) });
   });
 });

@@ -1,7 +1,7 @@
 /**
  * Postura Defensiva (DEFE101B; Ivan, 25-12-2026): gasta 2 acciones y dura el turno en que se activa,
  * desde el segundo 1. Contra cada ataque usa sola la Esquiva básica, sin mejoras; si no puede
- * esquivarlo o ya no le queda potencial, activa el Bloqueo, salvo contra lo que no ha visto venir. No gasta acciones ni movimiento, así que
+ * esquivarlo o ya no le queda potencial, activa el Bloqueo. De lo que no ha visto venir no defiende. No gasta acciones ni movimiento, así que
  * quien declara el primero también puede reaccionar.
  *
  * Decisiones de Claude: la Esquiva y el Bloqueo cuestan su Chakra normal, y no se activan si dejarían

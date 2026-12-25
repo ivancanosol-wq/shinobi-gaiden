@@ -494,7 +494,7 @@ export interface Participante {
   deEscena?: { id: string; efectos: EfectoCalculado[] }[];
   /** Lo que la escena le quita de visión (noche, niebla o humo), sin contar su dōjutsu. */
   visionEscena?: Visibilidad[];
-  /** Un golpe sigiloso que no ha visto venir: resta a su Esquiva contra ese golpe (Ivan, 18-12-2026). */
+  /** Un golpe sigiloso que no ha visto venir: no puede defenderse de él (Ivan, 25-12-2026). `valor`: la diferencia de las tiradas. */
   sorpresa?: { de: string; valor: number; /** Cuál de sus ataques es (Pendiente.id); sin él, el siguiente. */ ataque?: number };
   /** Dio un Golpe Fuerte: su siguiente ataque contra ese rival es sigiloso (golpes.ts). */
   trasGolpeFuerte?: { contra: string; hasta: number };
