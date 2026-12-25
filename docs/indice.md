@@ -189,6 +189,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 24 de diciembre (técnicas que no encajaban, de Ivan):** diez arreglos en el motor y Sanpō Fūin con clones de cualquier técnica o aliados que hayan aprendido el pacto (normas 10.1, 11, 13.11 y 14). Queda leer enteras, con el mismo criterio, las técnicas de los clanes, Suiton, Yin, Yang, academia, invocaciones, Senjutsu y NPC.
 
+**Decisión del 25 de diciembre (Ninken y Kaiten, de Ivan):** el Ninken transformado despista como un clon y el Jūken refuerza y alarga el Hakkeshō Kaiten (normas 14 y 20).
+
 **Decisión del 24 de diciembre (técnicas que no encajaban, segunda parte, y Ninken, de Ivan):** doce grupos de arreglos en el motor y el Ninken de los Inuzuka con ficha propia, en combate y en la pantalla de Ficha (normas 14 y 20); textos corregidos en `tecnicas-academia.md`, `elemento-yang.md`, `clan-kumo-arashi.md` y `tecnicas-invocaciones.md`.
 
 **Decisión del 24 de diciembre (normas del jugador, de Ivan):** la sección 14 se ha vuelto a escribir, efecto por efecto y con los iconos del mapa, y hay una sección nueva, «El mapa del combate», que lleva dentro la 13.11.

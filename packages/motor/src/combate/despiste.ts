@@ -18,6 +18,9 @@
  * - Si al original no se le ve (Hide, un obstáculo, la bruma) y a un clon sí, ese pasa por él: solo cuentan
  *   los que están a la vista («los npcs le tratarán como al original»; Ivan, 24-12-2026).
  *
+ * El Ninken transformado en copia de su dueño (INUZ102E) despista igual (Ivan, 25-12-2026); delatado, se ve que es el
+ * Ninken. Fundido o caído, no.
+ *
  * Zanzo Bunshin y Gōsuto Daibu no van con tirada: clones.ts.
  *
  * Decisiones de Claude: un área no se despista con las ilusiones (están junto a él); entablado con el
@@ -54,11 +57,14 @@ const BYAKUGAN = ["HYUG101B", "HYUG102B"];
 const SE_CRUZAN = 10;
 
 /** El segundo cuerpo de Bunretsu no engaña: «cualquiera es el original». */
-const clonesDe = (c: Combate, o: Participante) => solidosDe(c, o).filter((x) => x.invocacion!.clon!.id !== BUNRETSU);
+const clonesDe = (c: Combate, o: Participante) => [...solidosDe(c, o).filter((x) => x.invocacion!.clon!.id !== BUNRETSU), ...c.participantes.filter((x) => x.invocador === o.nombre && esNinkenCopia(x) && !estaInconsciente(x))];
+const esNinkenCopia = (p: Participante): boolean => !!p.invocacion?.ninken?.copia && !p.invocacion.ninken.fundido;
+/** Se ve igual que su dueño: un clon sólido o su Ninken transformado. */
+const esReplica = (p: Participante): boolean => !!p.invocacion?.clon || esNinkenCopia(p);
 
 const controlaJugador = (c: Combate, p: Participante) => p.esPJ || !!(p.invocador && buscarParticipante(c, p.invocador)?.esPJ);
 /** El original de ese clon, o él mismo. */
-export const originalDe = (c: Combate, p: Participante): Participante => (p.invocacion?.clon && p.invocador && buscarParticipante(c, p.invocador)) || p;
+export const originalDe = (c: Combate, p: Participante): Participante => (esReplica(p) && p.invocador && buscarParticipante(c, p.invocador)) || p;
 export const despista = (c: Combate, o: Participante): boolean => !!o.clones?.cantidad || clonesDe(c, o).length > 0;
 const rivales = (c: Combate, a: Participante, o: Participante) => delBandoPJ(c, a) !== delBandoPJ(c, o);
 /** Va contra uno: ni proyectil, ni área, ni cono, ni explosión. */
@@ -119,7 +125,7 @@ export function distinguir(c: Combate, a: Participante, o: Participante): { ve: 
   a.despiste = { ...a.despiste, [o.nombre]: sabe };
   let hecho: string;
   let cuenta: string;
-  if (detecta > 0 && !o.clones && solidos.every((x) => x.invocacion!.clon!.id === SUMI)) {
+  if (detecta > 0 && !o.clones && solidos.every((x) => x.invocacion!.clon?.id === SUMI)) {
     const [suyo, contra] = [atributosEnCombate(a).CCK, atributosEnCombate(o).CCK];
     const gana = ganaComparativa(suyo, contra) === "atacante";
     if (gana) sabe.clones = [...sabe.clones, ...solidos.map((x) => x.nombre)];
@@ -194,7 +200,7 @@ function alAire(t: TecnicaLanzada): void {
 /** Al declararse, si solo hay un rival posible y tiene clones: a quién va. */
 export function blancoAlDeclarar(c: Combate, a: Participante, t: TecnicaLanzada): Blanco | null {
   if (alrededor(t)) return null;
-  const hay = c.participantes.filter((p) => !p.invocacion?.clon && !p.escapado && !estaInconsciente(p) && rivales(c, a, p));
+  const hay = c.participantes.filter((p) => !esReplica(p) && !p.escapado && !estaInconsciente(p) && rivales(c, a, p));
   const o = hay[0];
   if (!o || hay.length > 1 || !despista(c, o) || (controlaJugador(c, a) && clonesDe(c, o).length)) return null;
   return elegirBlanco(c, a, t, o);
@@ -255,16 +261,16 @@ export const textoBlanco = (x: Pick<Pendiente, "tecnica" | "resueltoContra">): s
 
 const engana = (c: Combate, p: Participante): boolean | null => {
   const pj = c.participantes.find((x) => x.esPJ);
-  return p.invocacion?.clon && pj && !delBandoPJ(c, p) ? sinDelatar(c, pj, originalDe(c, p)).solidos.includes(p) : null;
+  return esReplica(p) && pj && !delBandoPJ(c, p) ? sinDelatar(c, pj, originalDe(c, p)).solidos.includes(p) : null;
 };
 /** Clon de un rival que el PJ toma por el original. */
 export const enganaAlPJ = (c: Combate, p: Participante): boolean => engana(c, p) === true;
 /** Clon de un rival que el PJ sabe que lo es. */
-export const clonDescubierto = (c: Combate, p: Participante): boolean => engana(c, p) === false;
+export const clonDescubierto = (c: Combate, p: Participante): boolean => !!p.invocacion?.clon && engana(c, p) === false;
 /** Mientras no se delaten, todos se llaman como el original; después, «Clon de Ren», «Clon 2 de Ren»… */
 export function nombreALaVista(c: Combate, p: Participante): string {
   const e = engana(c, p);
-  if (e === null) return p.nombre;
+  if (e === null || (!e && !p.invocacion?.clon)) return p.nombre;
   const de = originalDe(c, p).nombre;
   const n = Number(/ (\d+)$/.exec(p.nombre)?.[1] ?? 2) - 1;
   return e ? de : `Clon${n > 1 ? ` ${n}` : ""} de ${de}`;
@@ -281,7 +287,7 @@ export function textoALaVista(c: Combate, texto: string): string {
  */
 export function igualesALaVista(c: Combate, o: Participante): number {
   const pj = c.participantes.find((p) => p.esPJ);
-  if (!pj || o.invocacion?.clon || delBandoPJ(c, o)) return 0;
+  if (!pj || esReplica(o) || delBandoPJ(c, o)) return 0;
   const n = [o, ...clonesDe(c, o).filter((x) => enganaAlPJ(c, x))].filter((x) => aLaVista(c, pj, x)).length;
   return n > 1 ? n : 0;
 }
@@ -290,7 +296,7 @@ export function igualesALaVista(c: Combate, o: Participante): number {
 export function avisoDeClones(c: Combate): string[] {
   const deRivales = c.participantes.flatMap((o) => {
     const suyos = delBandoPJ(c, o) ? [] : clonesDe(c, o);
-    const delatados = suyos.filter((x) => clonDescubierto(c, x)).map((x) => `${x.nombre} («${nombreALaVista(c, x)}» para él)`);
+    const delatados = suyos.filter((x) => !enganaAlPJ(c, x)).map((x) => (x.invocacion?.clon ? `${x.nombre} («${nombreALaVista(c, x)}» para él)` : `${x.nombre}, el Ninken transformado`));
     return [
       ...(suyos.some((x) => enganaAlPJ(c, x)) ? [`El PJ no distingue al verdadero ${o.nombre} de los clones que aún no se han delatado: al narrar, llámalos a todos ${o.nombre}, di dónde está cada uno y no insinúes cuál es. Si solo ve a uno, ese habla y actúa como si fuera ${o.nombre}, y no digas que hay clones. A cuál ataca lo dice el jugador (o el punto que ha tocado en el mapa); si no lo dice, al azar.`] : []),
       ...(delatados.length ? [`El PJ ya sabe que son clones: ${delatados.join(", ")}.`] : []),
@@ -298,9 +304,9 @@ export function avisoDeClones(c: Combate): string[] {
   });
   const engañados = c.participantes
     .filter((a) => !delBandoPJ(c, a) && !a.invocador && !a.escapado && !estaInconsciente(a))
-    .flatMap((a) => c.participantes.filter((o) => delBandoPJ(c, o) && !o.invocacion?.clon).map((o) => ({ a, o, solidos: sinDelatar(c, a, o).solidos })))
+    .flatMap((a) => c.participantes.filter((o) => delBandoPJ(c, o) && !esReplica(o)).map((o) => ({ a, o, solidos: sinDelatar(c, a, o).solidos })))
     .filter((x) => x.solidos.length)
-    .map(({ a, o, solidos }) => `Para ${a.nombre}, ${solidos.map((x) => x.nombre).join(" y ")} ${solidos.length > 1 ? "pueden ser" : "puede ser"} ${o.nombre}: que lo trate como al original (le habla, le responde, le ataca)${aLaVista(c, a, o) ? "" : `, y no sabe dónde está el de verdad`}.`);
+    .map(({ a, o, solidos }) => `Para ${a.nombre}, ${solidos.map((x) => x.nombre).join(" y ")} ${solidos.length > 1 ? "pueden ser" : "puede ser"} ${o.nombre}: que lo trate como al original (le habla, le responde, le ataca)${aLaVista(c, a, o) ? "" : `, y no sabe dónde está el de verdad`}.${solidos.some(esNinkenCopia) ? " El Ninken transformado no habla." : ""}`);
   return [...deRivales, ...engañados];
 }
 

@@ -14,15 +14,16 @@
  *
  * Decisiones de Claude: en un Gatsūga gasta también la acción del Ninken; los dos llevan el Sangrado de las mejoras; el
  * lobo de Sōtōrō hace siempre Gatsūga; fundido no está en el mapa y al separarse aparece junto a su dueño; transformado
- * no despista a los rivales, porque el texto no lo dice; el PJ ve en el mapa a su copia como a sus clones.
+ * despista como un clon (Ivan, 25-12-2026; despiste.ts), y si cae recupera su forma; el PJ ve en el mapa a su copia como a sus clones.
  */
 import type { Atributos, Cuerpo } from "../atributos.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { estaInconsciente } from "./ataque.js";
 import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { clonesDe } from "./clones.js";
+import { distinguir, mezclarse, olvidarClones } from "./despiste.js";
 import { distanciaEntre } from "./posiciones.js";
-import { buscarParticipante, modDe, normal, nuevoParticipante, valorDe } from "./preparar.js";
+import { buscarParticipante, delBandoPJ, modDe, normal, nuevoParticipante, valorDe } from "./preparar.js";
 import { sitioJunto } from "./seres.js";
 
 export const NINKEN = "INUZ101B";
@@ -139,6 +140,12 @@ export function usarNinken(c: Combate | undefined, p: Participante, t: TecnicaLa
       delete x.pos;
     }
   }
+  // Como un clon: hay que distinguirlo de su dueño (despiste.ts).
+  if (t.id === COPIA) {
+    const pj = c.participantes.find((q) => q.esPJ);
+    olvidarClones(c, p, van.map((x) => x.nombre));
+    if (pj && !delBandoPJ(c, p) && !distinguir(c, pj, p).ve) mezclarse(c, p);
+  }
   const quienes = van.map((x) => x.nombre).join(" y ");
   return [t.id === COPIA ? `${quienes} se transforma en una copia exacta de ${p.nombre}` : `${quienes} se funde con ${p.nombre}: son una sola criatura mientras la mantenga`];
 }
@@ -150,7 +157,7 @@ export function ajustarNinken(c: Combate): string[] {
     const n = x.invocacion!.ninken!;
     const p = duenoDe(c, x);
     const sigue = (id: string) => !!p && !estaInconsciente(p) && p.mantenidas.some((m) => m.id === id);
-    if (n.copia && !sigue(COPIA)) {
+    if (n.copia && (!sigue(COPIA) || estaInconsciente(x))) {
       delete n.copia;
       notas.push(`${x.nombre} recupera su forma.`);
     }

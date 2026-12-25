@@ -35,6 +35,7 @@ import { efectosAlCuerpo, objetivoDe, perderVida, radioDeArea, recibir, type Res
 import { cambiaLaLuz, dañoDe, resistenciaDe } from "./medidores.js";
 import { ALCANCE_CUERPO, dentroDe, esCuerpoACuerpo, distanciaEntre, distanciaPlana, empujar, miraA, motivoNoSeMueve, noLlega, obstaculoEntre, rangoDe, posicionEntre, type ElementoMapa } from "./posiciones.js";
 import { OLA } from "./satetsu.js";
+import { puntosDeVision } from "./comparativas.js";
 import { buscarParticipante, dañoSi, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
 import { apoyoDe, asentar, derribable, enCupula, encimaDe, type Punto } from "./ruta.js";
@@ -121,6 +122,20 @@ const MUROS: Record<string, DatosMuro> = {
   TENR302E: { aspecto: "montaña", ancho: 100, alto: 20, grueso: 10, alcance: 100, vale: (t) => !/tunel/.test(normal(t.variante ?? "")) },
 };
 
+/**
+ * Hakkeshō Kaiten (Ivan, 25-12-2026: que el Jūken lo alargue y lo refuerce): dura 1 segundo más por cada punto de
+ * visión sobre el usuario, y el efecto del Jūken ([MDESx1], con sus niveles de efecto) se suma a su Resistencia.
+ * Decisiones de Claude: al girar lleva sobre sí todos los puntos que no haya gastado en buscar ese turno; como el
+ * motor va por turnos de 3 segundos, cada tramo de 3 empezado es un turno entero.
+ */
+const SEGUNDOS = 3;
+function turnosDelKaiten(c: Combate, p: Participante): number {
+  return Math.ceil((1 + puntosDeVision(p, c.turno)) / SEGUNDOS);
+}
+function juukenEnKaiten(t: TecnicaLanzada, p: Participante): number {
+  return formulaDe(p, "MDESx1") + valorDe(t.efectos, /^de nivel de efecto del juken$/);
+}
+
 interface DatosCupula {
   aspecto: Aspecto | ((p: Participante) => Aspecto);
   radio: number | ((t: TecnicaLanzada, p: Participante) => number);
@@ -130,7 +145,9 @@ interface DatosCupula {
   resistencia?: string;
   /** A cuántos metros; sin él, siempre alrededor de quien la lanza. */
   alcance?: number | ((p: Participante) => number);
-  turnos?: number;
+  turnos?: number | ((c: Combate, p: Participante) => number);
+  /** Resistencia que se suma a la suya. */
+  mas?: (t: TecnicaLanzada, p: Participante) => number;
   /** Va alrededor de un rival, que se queda dentro. */
   encierra?: true;
   /** Se cierra al momento: no da tiempo a salir. */
@@ -171,7 +188,7 @@ const CUPULAS: Record<string, DatosCupula> = {
   // Reizāmaku en «un cubo de 2x2 que se cierra tras dos segundos».
   ARAS002R: { aspecto: "rayo", radio: 1, alto: 2, vale: (t) => esVariante(t, /cubo/) },
   // Hakkeshō Kaiten: gira lo que dura el turno y se rehace tras cada golpe.
-  [KAITEN]: { aspecto: "chakra", radio: 2, turnos: 1, seRehace: true },
+  [KAITEN]: { aspecto: "chakra", radio: 2, turnos: turnosDelKaiten, mas: juukenEnKaiten, seRehace: true },
   // Kadate: «esfera de 1 m de radio»; quien se acerca se quema.
   [KADATE]: { aspecto: "fuego", radio: 1, alto: 2, turnos: 1, vale: (t) => esVariante(t, /kadate/) },
   // Nanairo Bogyo: columna alrededor de él y de «hasta 2 personas pegadas».
@@ -360,7 +377,9 @@ function rodear(c: Combate, p: Participante, d: DatosCupula, radio: number, cent
 }
 
 function levantarCupula(c: Combate, p: Participante, t: TecnicaLanzada, mantiene: boolean, d: DatosCupula, aliado: Participante | undefined): string[] {
-  const resistencia = resistenciaDe(t) || (d.resistencia ? formulaDe(p, d.resistencia) : 0);
+  const suya = resistenciaDe(t) || (d.resistencia ? formulaDe(p, d.resistencia) : 0);
+  const resistencia = suya > 0 ? suya + (d.mas?.(t, p) ?? 0) : 0;
+  const turnos = (typeof d.turnos === "function" ? d.turnos(c, p) : d.turnos) ?? null;
   const radio = typeof d.radio === "function" ? d.radio(t, p) : d.radio;
   if (!c.mapa || !p.pos || resistencia <= 0 || radio <= 0) return [];
   const notas: string[] = [];
@@ -381,13 +400,13 @@ function levantarCupula(c: Combate, p: Participante, t: TecnicaLanzada, mantiene
     tipo: "cupula",
     ...rodear(c, p, d, radio, centro),
     aspecto: typeof d.aspecto === "function" ? d.aspecto(p) : d.aspecto,
-    jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos: d.turnos ?? null, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}), tras: c.ultimoAtaque ?? 0, ...(d.encierra && !d.cercado ? { encierra: true as const } : {}), ...(d.seRehace ? { seRehace: true as const } : {}) },
+    jutsu: { de: p.nombre, id: t.id, turno: c.turno, turnos, resistencia, entera: resistencia, ...(mantiene ? { mantenida: true as const } : {}), tras: c.ultimoAtaque ?? 0, ...(d.encierra && !d.cercado ? { encierra: true as const } : {}), ...(d.seRehace ? { seRehace: true as const } : {}) },
   };
   c.mapa.elementos.push(e);
   if (e.aspecto === "fuego") cambiaLaLuz(c);
   t.enMapa = true;
   if (t.id === SOURAN) notas.push(...ensordecerDomos(c));
-  return [...notas, describirCupula(c, e)];
+  return [...notas, `${describirCupula(c, e)}${turnos && turnos > 1 ? `. Dura ${turnos} turnos` : ""}`];
 }
 
 const describirCupula = (c: Combate, e: ElementoMapa): string => {

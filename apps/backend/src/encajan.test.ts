@@ -623,7 +623,7 @@ describe('Barreras, cúpulas y prisiones en el mapa', () => {
       ['ONIK202E', undefined, 'obstaculo', 1, 40], ['ARAS002R', 'Reizāmaku, barrera', 'obstaculo', 3, 40], ['ARAS002R', 'Reizāmaku, cubo', 'cupula', 1, 40],
       ['OTEN202E', 'Muro', 'obstaculo', 3, 40], ['SUZU201E', undefined, 'obstaculo', 3, 40], ['SPMO303E', 'Kongō Rōheki', 'cupula', 2, 80],
       ['HYOT203E', 'Nivel 2', 'cupula', 1.5, 20], ['HYOT203E', 'Nivel 5', 'cupula', 1.5, 80], ['TENR101E', 'Kadate', 'cupula', 1, 20],
-      ['SPBA303E', 'Barrera', 'cupula', 50, 80], ['SPMU303E', undefined, 'cupula', 125, 80], ['HYUG101E', undefined, 'cupula', 2, 40], ['INOS103E', undefined, 'cupula', 3, 8],
+      ['SPBA303E', 'Barrera', 'cupula', 50, 80], ['SPMU303E', undefined, 'cupula', 125, 80], ['HYUG101E', undefined, 'cupula', 2, 42], ['INOS103E', undefined, 'cupula', 3, 8],
     ] as const) {
       const x = preparar([], 5);
       await x.lanza(x.s, id, variante ? { variante } : {});
@@ -651,10 +651,26 @@ describe('Barreras, cúpulas y prisiones en el mapa', () => {
     const x = preparar([], 1.5);
     await x.lanza(x.s, 'HYUG101E');
     golpea(x, 30, 'Taijutsu');
-    expect([x.s.vida, x.r.vida, muroDe(x, 'HYUG101E')!.jutsu!.resistencia]).toEqual([1000, 990, 40]);
+    expect([x.s.vida, x.r.vida, muroDe(x, 'HYUG101E')!.jutsu!.resistencia]).toEqual([1000, 988, 42]); // [CCKx1] y el Jūken, [MDESx1]
     golpea(x, 55);
-    expect([x.s.vida, muroDe(x, 'HYUG101E')]).toEqual([985, undefined]);
+    expect([x.s.vida, muroDe(x, 'HYUG101E')]).toEqual([987, undefined]);
     await x.lanza(x.s, 'HYUG101E');
+    x.turno();
+    expect(muroDe(x, 'HYUG101E')).toBeUndefined();
+  });
+
+  it('Kaiten dura un segundo más por cada punto de visión: con 3, llega al turno siguiente', async () => {
+    const x = preparar([], 5);
+    const puntos = (n: number) => (x.s.mantenidas = [{ id: 'HYUG101B', nombre: 'Byakugan', porTurno: 10, efectos: [{ valor: n, tipo: 'de Puntos de Visión' }] }]);
+    puntos(2);
+    await x.lanza(x.s, 'HYUG101E');
+    x.turno();
+    expect(muroDe(x, 'HYUG101E')).toBeUndefined();
+    puntos(3);
+    x.s.cooldowns = {};
+    await x.lanza(x.s, 'HYUG101E');
+    x.turno();
+    expect(muroDe(x, 'HYUG101E')!.jutsu!.resistencia).toBe(42);
     x.turno();
     expect(muroDe(x, 'HYUG101E')).toBeUndefined();
   });
@@ -984,6 +1000,35 @@ describe('Ninken', () => {
     y.s.mantenidas = [];
     y.turno();
     expect([y.kuro.invocacion!.ninken!.fundido, !!y.kuro.pos]).toEqual([undefined, true]);
+  });
+
+  it('Transformado despista como un clon hasta que lo delatan, y al caer recupera su forma', async () => {
+    const { c, s, r, kuro, lanza, turno } = con(['INUZ102E']);
+    expect(sinDelatar(c, r, s).solidos).toEqual([]);
+    await lanza(s, 'INUZ102E');
+    expect(sinDelatar(c, r, s).solidos).toEqual([kuro]);
+    r.despiste = { Sala: { turno: 0, clones: ['Kuro'], ilusiones: 0, nota: '' } };
+    expect(sinDelatar(c, r, s).solidos).toEqual([]);
+    delete r.despiste;
+    r.mantenidas.push({ id: 'UCHI101B', nombre: 'Sharingan', porTurno: 0 });
+    expect(sinDelatar(c, r, s).solidos).toEqual([]);
+    r.mantenidas = [];
+    kuro.vida = 0;
+    expect(sinDelatar(c, r, s).solidos).toEqual([]);
+    turno();
+    expect(kuro.invocacion!.ninken!.copia).toBeUndefined();
+  });
+
+  it('El de un rival: el PJ ve a dos iguales y, al delatarlo, a su Ninken', async () => {
+    const { c, s, r, lanza } = preparar();
+    r.especialidades = ['INUZ102E'];
+    const [aka] = sacarNinken(c, r, ['Aka']) as [Participante];
+    await lanza(r, 'INUZ102E');
+    s.despiste = { Ren: { turno: c.turno, clones: [], ilusiones: 0, nota: '' } };
+    expect(panelCombate(c).mapa!.posiciones.map((p) => p.nombre).sort()).toEqual(['Kiba', 'Ren', 'Ren', 'Sala']);
+    expect(panelCombate(c).luchadores.find((l) => l.nombre === 'Ren')!.iguales).toBe(2);
+    s.despiste.Ren!.clones = [aka.nombre];
+    expect(panelCombate(c).mapa!.posiciones.map((p) => p.nombre).sort()).toEqual(['Aka', 'Kiba', 'Ren', 'Sala']);
   });
 
   it('Su bando no cae hasta que caen los dos', () => {
