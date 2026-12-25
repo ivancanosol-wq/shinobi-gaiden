@@ -3,6 +3,7 @@
  *
  * - Golpe Rápido como reacción a un jutsu a distancia: si llega a quien lo lanza, el jutsu se
  *   cancela para todos y él recibe el golpe. No vale contra lo que ya estaba en marcha.
+ *   Hacen lo mismo las técnicas que interrumpen (interrumpir.ts; Ivan, 25-12-2026).
  * - Golpe Fuerte que da sin que lo paren: el siguiente ataque contra ese rival es sigiloso, con
  *   su tirada (13.6). Dura hasta el final del turno siguiente.
  *
@@ -18,6 +19,9 @@ import { sigiloDelHumo } from "./herramientas.js";
 import { KAGE_SHURIKEN } from "../armas.js";
 import { esCuerpoACuerpo, noLlega, posicionEntre, sigiloPorPosicion } from "./posiciones.js";
 import { reduccionDeteccion } from "./preparar.js";
+import { chocaComoNinjutsu } from "./choque.js";
+import { interrumpe, sePrepara } from "./interrumpir.js";
+import { dañoDe } from "./medidores.js";
 import { modoArmaDe } from "./resistencias.js";
 import { reduccionVision } from "./tecnicas.js";
 
@@ -31,7 +35,17 @@ function seCancela(c: Combate, a: Participante, t: TecnicaLanzada): boolean {
   return !m || (m.desde ?? c.turno) >= c.turno;
 }
 
-/** «o» responde con un Golpe Rápido al jutsu «p» de «a». null si no es el caso: fuera de alcance no hace nada y el jutsu llega (choque.ts). */
+/**
+ * Con lo que se corta ese jutsu: un Golpe Rápido, una técnica que interrumpe (interrumpir.ts) o, si
+ * aún se prepara, un golpe o un arma que le rompa la concentración.
+ */
+function corta(c: Combate, a: Participante, t: TecnicaLanzada, suya: TecnicaLanzada): "siempre" | "si lo desconcentra" | null {
+  if (suya.choque && chocaComoNinjutsu(suya)) return null;
+  if ((suya.id === GOLPE_RAPIDO || interrumpe(suya)) && seCancela(c, a, t)) return "siempre";
+  return sePrepara(t) && (interrumpe(suya) || (dañoDe(suya) > 0 && !chocaComoNinjutsu(suya))) ? "si lo desconcentra" : null;
+}
+
+/** «o» responde con un Golpe Rápido u otra que corta al jutsu «p» de «a». null si no es el caso: fuera de alcance no hace nada y el jutsu llega (choque.ts). */
 export function cancelarConGolpeRapido(
   c: Combate,
   a: Participante,
@@ -41,7 +55,8 @@ export function cancelarConGolpeRapido(
 ): ResultadoAtaque | { motivo: string } | null {
   const suya = o.reaccion ?? o.ultima;
   const t = p.tecnica;
-  if (suya?.id !== GOLPE_RAPIDO || !seCancela(c, a, t) || noLlega(c, o, a, suya, posicionEntre(c, o, a))) return null;
+  const como = suya && corta(c, a, t, suya);
+  if (!suya || !como || p.resueltoContra.length || noLlega(c, o, a, suya, posicionEntre(c, o, a))) return null;
   const r = conPendiente(c, a, o, opciones, () => {
     const previa = o.ultima;
     o.ultima = suya;
@@ -55,7 +70,11 @@ export function cancelarConGolpeRapido(
   if (r.receptor !== a.nombre) {
     // No le da: el jutsu le llega igual (resolverAtaque lo enfrenta sin defensa).
     p.resueltoContra = p.resueltoContra.filter((n) => n !== o.nombre);
-    return { ...r, resumen: `El Golpe Rápido de ${o.nombre} no da a ${a.nombre}. ${r.resumen}`, falla: true };
+    return { ...r, resumen: `${suya.id === GOLPE_RAPIDO ? "El Golpe Rápido" : suya.nombre} de ${o.nombre} no da a ${a.nombre}. ${r.resumen}`, falla: true };
+  }
+  if (como === "si lo desconcentra" && c.pendientes?.includes(p)) {
+    p.resueltoContra = p.resueltoContra.filter((n) => n !== o.nombre);
+    return { ...r, resumen: `${r.resumen} ${a.nombre} aguanta la concentración y ${t.nombre} sale.`, falla: true };
   }
   c.pendientes = (c.pendientes ?? []).filter((x) => x !== p);
   a.mantenidas = a.mantenidas.filter((m) => m.id !== t.id);

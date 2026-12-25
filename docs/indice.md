@@ -189,6 +189,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 24 de diciembre (técnicas que no encajaban, de Ivan):** diez arreglos en el motor y Sanpō Fūin con clones de cualquier técnica o aliados que hayan aprendido el pacto (normas 10.1, 11, 13.11 y 14). Queda leer enteras, con el mismo criterio, las técnicas de los clanes, Suiton, Yin, Yang, academia, invocaciones, Senjutsu y NPC.
 
+**Decisión del 25 de diciembre (interrumpir, de Ivan):** las técnicas que interrumpen cancelan el jutsu recién lanzado y rompen la concentración; los de 2 segundos o más de preparación se pueden cortar (normas 13.4).
+
 **Decisión del 25 de diciembre (sellos y brazos, de Ivan):** los sellos van en la misma acción que el jutsu y piden los dos brazos; quien inutiliza una extremidad elige cuál; la amputación de Mimesis es para siempre (normas 13.1).
 
 **Decisión del 25 de diciembre (Choque, de Ivan):** es una técnica en sí; se lanza antes del ninjutsu que va a chocar, o que se cree que va a chocar, y gasta su propia acción, así que chocar son 2 acciones; dos ninjutsus sin Choque no chocan; contra Taijutsu y armas hace falta Kōgeki Sakidori; quien va perdiendo puede reforzar su jutsu (normas 13.1, 13.4 y 13.7; `tecnicas-academia.md`).
