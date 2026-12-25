@@ -639,14 +639,17 @@ Puedes aprender todas sus técnicas que quieras.
 
 #### Cómo va un turno
 
-- **Quién empieza:** al empezar el combate se tira **1d20 + Velocidad** tuya contra la del rival más rápido. Si ganas, la app te dice «Empiezas tú»; si gana el rival, te cuenta lo que hace y tú reaccionas. En empate empieza quien tenga más Velocidad, y si también empatan, tú.
-- **Un turno son dos mensajes:** el tuyo y la respuesta de Claude. Cada uno primero reacciona a lo que le viene encima y después declara lo nuevo. Con la respuesta de Claude, el turno se cierra solo.
-- **Lo que lanzas es un intento:** se resuelve cuando el otro reacciona. Un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque, lo pare con una técnica defensiva o quede fuera de su alcance. Si impacta, sus efectos se aplican solos, con las estadísticas de quien lo lanzó.
-- **Todo pasa en el orden en que se escribe:** si lanzas un kunai y luego un jutsu, el rival reacciona primero al kunai y después al jutsu. Tú, igual con lo suyo.
-- **Los NPC no juegan con ventaja:** Claude decide lo que hacen solo con lo que sabían al empezar el turno. Lo que declaras lo usan para reaccionar, y solo si pueden percibirlo. Claude lleva también a tus compañeros NPC, que gastan sus acciones en ayudarte.
+- **Un turno son 3 segundos.** En cada segundo tienes 1 acción y 1 de movimiento, que van a la vez. Tu primera acción va en el segundo 1, la segunda en el 2 y la tercera en el 3. Si quieres esperar, dejas pasar una acción.
+- **Quién declara antes:** al empezar el combate, cada uno tira **1d20 + Velocidad**. Quien menos saca declara primero y quien más saca, el último, que es lo mejor: ve lo que han declarado los demás y puede reaccionar. En empate declara después quien tenga más Velocidad, y si también empatan, tú.
+- **Primero declaran todos y después se resuelve:** el segundo 1, luego el 2 y luego el 3. Lo que pasa en uno cambia los siguientes: si te duermen en el 1, lo que ibas a hacer en el 2 no sale.
+- **Lo del mismo segundo pasa a la vez:** si te llega un kunai mientras lanzas una bola de fuego, el kunai te da y la bola sale. Lo que te llega en el mismo segundo lo paras con **una sola defensa**: un muro, un Bloqueo o una Esquiva que te saque de todo.
+- **Reaccionar:** solo reaccionas a lo que lanzan quienes declaran antes que tú. De quien declara después te defiende la **Postura Defensiva** (13.4), que esquiva o bloquea sola.
+- **Lo que lanzas es un intento:** impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque, lo pare con una técnica defensiva o quede fuera de su alcance. Si impacta, sus efectos se aplican solos, con las estadísticas de quien lo lanzó.
+- **Moverte te quita de en medio después, no en el momento:** si te vas en el segundo 1, lo que lancen a ese sitio en el 2 falla. De lo que llega en el mismo segundo en que te mueves solo te libra esquivar.
+- **Los NPC no juegan con ventaja:** los que declaran antes que tú deciden sin saber lo que harás. Los que declaran después usan lo que han visto, nunca lo que haces a escondidas sin que te descubran. Claude lleva también a tus compañeros NPC, que gastan sus acciones en ayudarte.
 - **Dónde empieza cada uno:** Claude os coloca en el mapa según la escena: una emboscada, un encuentro, un duelo. Tú dices dónde está tu PJ si la escena lo permite.
 
-> **Ejemplo:** Ren te lanza una bola de fuego y un shuriken. En tu mensaje esquivas la bola, bloqueas el shuriken y le lanzas un kunai: gastas 2 de movimiento, los de defenderte, y 2 acciones, la del Bloqueo y la del kunai. Te quedan 1 acción y 1 de movimiento, así que lanzas también un jutsu y te alejas un segundo. Claude responde con lo que hace Ren contra tu kunai y tu jutsu, el turno se cierra y te cuenta lo que Ren hace ahora.
+> **Ejemplo:** Ren declara antes que tú: te lanza una bola de fuego en el segundo 1 y un shuriken en el 2. Esquivas la bola, bloqueas el shuriken y le lanzas un kunai y un jutsu. Gastas 2 de movimiento, los de defenderte, y 3 acciones: la del Bloqueo, la del kunai y la del jutsu. Te queda 1 de movimiento, así que te alejas un segundo. Ren ya había declarado: si no está en Postura Defensiva, no puede reaccionar a lo tuyo.
 
 #### Qué gasta cada cosa
 
@@ -661,6 +664,7 @@ Cada turno, de unos **3 segundos**, tienes **3 acciones** y, aparte, **3 de movi
 | Defenderte con otra técnica | 1 acción |
 | Moverte un segundo | 1 de movimiento |
 | Moverte oculto con un Hide | 1 acción |
+| Activar la Postura Defensiva | 2 acciones |
 | Concentrarte un segundo | 1 acción |
 | Liberarte, huir o rendirte | 1 acción |
 | Poner una trampa | 3 acciones |
@@ -670,13 +674,13 @@ Cada turno, de unos **3 segundos**, tienes **3 acciones** y, aparte, **3 de movi
 - Puedes moverte y saltar mientras haces un jutsu (13.11).
 - Si no te queda lo que cuesta defenderte, recibes el ataque.
 - Si te defiendes de un ataque con una técnica, ese mismo ataque ya no lo puedes esquivar: recibes lo que la técnica no pare.
-- **Inmovilizado o atrapado** por otro, no puedes defenderte, moverte ni atacar. Si estás quieto por una técnica tuya, puedes bloquear, pero no moverte ni esquivar.
+- **Inmovilizado** tienes 0 de movimiento: ni te mueves, ni esquivas, ni bloqueas. Tus acciones las conservas, salvo que la técnica que te retiene diga otra cosa (14). Si estás quieto por una técnica tuya, puedes bloquear, pero no moverte ni esquivar.
 - **Kawamawari** esquiva sin moverte y no gasta movimiento. Contra un ataque de área no sirve: necesitas la Esquiva normal, que tiene que sacarte de toda el área.
 
 #### Las ventanas del turno
 
 1. La app te enseña con cuántas acciones cuentas y el mapa. Cierra la ventana.
-2. Escribe en el chat, a tu manera, todo lo que quieres hacer: cómo reaccionas a cada ataque, qué técnicas lanzas y si te mueves antes o después.
+2. Escribe en el chat, a tu manera, todo lo que quieres hacer: cómo reaccionas a cada ataque, qué técnicas lanzas, si esperas a algún segundo y si te mueves.
 3. Si algo no queda claro, la app te lo pregunta. También te avisa si no te llegan las acciones, y entonces se queda fuera lo último que hayas escrito, o si no dices cómo te defiendes de un ataque, y entonces lo recibes.
 4. Después sale una ventana pequeña por cada cosa que falte por concretar: hacia dónde esquivas, a dónde vas, con qué mejoras o armas usas cada técnica y hacia dónde la apuntas.
 5. Cuando lo resuelves todo, tu mensaje llega al narrador.
@@ -743,7 +747,7 @@ Las conocen todos los ninjas.
 |---|---|---|
 | Esquiva | 20 | Evita ataques enteros mientras te quede potencial. |
 | Bloqueo | 25, y 15 por turno | Aguanta [FUE+CCK] de daño. |
-| Postura Defensiva | 35, y 25 por turno | Te prepara para el turno siguiente. |
+| Postura Defensiva | 35 | Esquiva o bloquea sola lo que te llegue ese turno. |
 | Choque | 10 | Prepara tu siguiente ninjutsu para chocar con el del rival (13.7). |
 
 - **Esquiva:** tienes [MDES+MINT] de potencial, y cada ataque que esquivas gasta tanto como el nivel de tu Esquiva. Ese nivel es también el máximo que puedes esquivar: empieza en 1 y sube con sus mejoras. Un ataque de nivel 0 gasta 1, y uno con ventaja de Velocidad o de Destreza, 1 más. La Esquiva dura el turno en que la activas, salvo con Mugen Hanshoku, y el potencial vuelve cuando sale del cooldown. Tienes que apartarte al menos 1 metro de su trayectoria.
@@ -752,8 +756,10 @@ Las conocen todos los ninjas.
 
 - **Bloqueo:** el daño que paras va gastando su aguante, y lo que sobra te llega. El aguante solo vuelve cuando el Bloqueo sale del cooldown: pagarlo otra vez no lo rellena. Los efectos, como un veneno o una parálisis, se aplican si el ataque toca tu cuerpo.
 - <!-- estado: postura --> **Postura Defensiva:** es un estado, y su icono sale junto a tu ficha mientras está activa.
-  - **Al activarla** gastas 1 acción, y la Esquiva, el Bloqueo y Choque salen del cooldown: puedes volver a usarlos ya. El ninjutsu con el que chocaste sigue en el suyo.
-  - **Desde el turno siguiente,** quien te ataca a escondidas tiene [MDESx1] menos de Sigilo y tú puedes usar el **Kawarimi**, que la necesita.
+  - **Protege desde el segundo 1 y solo el turno en que la activas.** Contra cada ataque usa la Esquiva básica, de nivel 1 y sin mejoras. Si no te queda potencial o el ataque es de más nivel, usa el Bloqueo. No gasta más acciones ni movimiento, pero la Esquiva y el Bloqueo que active cuestan su Chakra. Si te dejarían sin Chakra, no los activa.
+  - **No sirve** si estás inmovilizado, ni contra los genjutsus, que se resisten como siempre.
+  - **Al activarla** gastas 2 acciones, y la Esquiva, el Bloqueo y Choque salen del cooldown: puedes volver a usarlos ya. El ninjutsu con el que chocaste sigue en el suyo.
+  - **Ese turno,** quien te ataca a escondidas tiene [MDESx1] menos de Sigilo y tú puedes usar el **Kawarimi**, que la necesita.
   - Puedes activarla con un Hide para que no te la vean.
 
 ### 13.5 Entablar Taijutsu
@@ -878,7 +884,7 @@ Choque es una técnica que conocen todos los ninjas. Sirve para que un ninjutsu 
 - **Al pisarla**, la víctima tira Sigilo contra la trampa (tu Sigilo, más [MINTx1] con el Kit): si la ve, no la pisa; si no, salta y lo que lleva la trampa la golpea sin que lo vea venir. Las que se activan a distancia funcionan desde el turno siguiente.
 - **Con un hilo tendido:** gastas un Hilo metálico (mide [MDESx5] metros como mucho) y la trampa salta cuando un rival lo cruza sin verlo. El hilo le da [MINTx1] de Sigilo más. Si lo ve, lo atraviesa sin que salte. Tus aliados lo cruzan sin tirar.
 - **Tetsubishi:** cada turno en su zona se clava uno más; cada uno hace [MINTx1] de Lesión por turno hasta que te lo quites (1 segundo cada uno).
-- **Emboscada:** no hay iniciativa. El que llega tira Sigilo contra el que espera oculto: si lo descubre, empieza él; si no, empieza el emboscado y su primer golpe pilla por sorpresa.
+- **Emboscada:** no hay iniciativa: quien empieza declara primero ese turno y, desde el siguiente, se declara de menos a más Velocidad. El que llega tira Sigilo contra el que espera oculto: si lo descubre, empieza él; si no, empieza el emboscado y su primer golpe pilla por sorpresa.
 
 ## El mapa del combate
 
@@ -938,7 +944,7 @@ Durante un combate, «Ver mapa» te enseña el sitio desde arriba, con el norte 
 
 #### Moverte
 
-- **Moverse:** cada segundo del turno avanzas hasta Velocidad/2 metros, y cada segundo gasta 1 de tus 3 acciones de movimiento, las mismas que esquivar y bloquear (13.1). Te mueves a la vez que usas técnicas o herramientas. No te mueves si estás inmovilizado o atrapado, mientras mantienes una técnica que te deja quieto, ni en lo que queda de turno tras usar una que pide estar quieto (como el Kagemane mientras avanza la sombra); lo que solo vale quieto (Kakuremino) se pierde al moverte. Lo eliges en las ventanas del turno: primero cómo reaccionas a los ataques y después, con el movimiento que te queda, el mapa marca hasta dónde llegas y eliges si vas antes o después de actuar. Si estás atrapado, puedes elegir a dónde irás si te liberas; si no lo consigues, te quedas donde estás.
+- **Moverse:** cada segundo del turno avanzas hasta Velocidad/2 metros, y cada segundo gasta 1 de tus 3 acciones de movimiento, las mismas que esquivar y bloquear (13.1). Te mueves a la vez que usas técnicas o herramientas. No te mueves si estás inmovilizado o atrapado, mientras mantienes una técnica que te deja quieto, ni en lo que queda de turno tras usar una que pide estar quieto (como el Kagemane mientras avanza la sombra); lo que solo vale quieto (Kakuremino) se pierde al moverte. Lo eliges en las ventanas del turno: primero cómo reaccionas a los ataques y después, con el movimiento que te queda, el mapa marca hasta dónde llegas y eliges si vas desde el principio del turno o al final. Si estás atrapado, puedes elegir a dónde irás si te liberas; si no lo consigues, te quedas donde estás.
 - **Trepar y subirse:** no atraviesas árboles, rocas ni muros, pero caminas por ellos. Vas por lo más corto: por encima, contando los metros que subes y bajas, o rodeando. Si tocas uno en el mapa, te subes y te quedas encima; si no te llega el movimiento, quedas agarrado a la pared y sigues otro turno. Un hueco de hasta Velocidad/4 metros entre dos sitios altos lo saltas sin bajar. La altura cuenta como distancia: desde el suelo no alcanzas con un golpe a quien está en lo alto, y tus ataques a distancia pasan por encima de lo que es más bajo que la línea.
 - **Volar:** si una técnica te hace volar tienes el efecto **Volando** mientras la mantengas: vas en línea recta por encima de obstáculos, hilos y trampas; un empuje sí te estampa contra ellos. Las abejas, insectos, aves y murciélagos que lances también pasan por encima; un proyectil corriente se para en lo que haya en medio.
 - **Caídas:** 1 de Daño por metro. Pasas un turno entero cayendo, con 1 acción y 0 de movimiento: puedes usarla en lo que quieras, también en una técnica que te libre (volar, una que quite el daño de caída o levantar debajo algo sólido: una montaña, una columna, un muro); un compañero también puede hacerlo por ti. Si al acabarlo has llegado abajo, recibes el daño. Si sigues cayendo junto a una pared, en el turno siguiente agarrarte gasta 1 de movimiento. Si te queda movimiento y no haces nada, te agarras al acabar el turno. Se caen 15 metros por turno.
@@ -1027,7 +1033,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 
 ### 14.4 Los que no te dejan moverte o actuar
 
-- <!-- estado: inmovil --> **Inmovilización:** no puedes moverte ni actuar, solo intentar liberarte (sección 13.8). Su número se suma a la comparativa de quien te retiene.
+- <!-- estado: inmovil --> **Inmovilización:** tienes 0 de movimiento: no te mueves, no esquivas y no bloqueas. Conservas tus acciones, para lo que quieras o para liberarte (sección 13.8). Si la técnica pone otra cosa, manda lo que ponga: el Suirō te deja también con 0 acciones. Su número se suma a la comparativa de quien te retiene.
 - <!-- estado: paralisis --> **Parálisis:** resta Velocidad. Si te la deja a 0, quedas inmóvil, sin poder usar ni las manos. Dura 1 turno, salvo que la técnica diga otra cosa o se siga manteniendo; al acabarse recuperas la Velocidad.
 - <!-- estado: congelado --> **Congelado:** no puedes moverte ni actuar, ni liberarte por tu cuenta, los turnos que diga la técnica. Un golpe de fuego, de lava o de Shakuton te descongela, y también pisar lava.
 - <!-- estado: dormido --> **Dormido:** no puedes moverte ni actuar los turnos que diga la técnica. Cualquier daño te despierta, también el del veneno.
@@ -1127,7 +1133,7 @@ El Rocoso suma [CCK/2] a los jutsus Doton que ya tienen Resistencia y deja la es
 
 **Resistencia [X]:** el daño que aguanta una defensa, una barrera o una creación antes de romperse, como el Bloqueo (sección 13.4). El **Daño a Defensas [X]** solo cuenta contra un Bloqueo o una defensa física o de Chakra, como un muro o un escudo.
 
-**Postura Defensiva:** te cuesta menos descubrir a quien te ataca a escondidas y puedes usar el Kawarimi (sección 13.4).
+**Postura Defensiva:** el turno en que la activas esquiva o bloquea sola lo que te llegue, te cuesta menos descubrir a quien te ataca a escondidas y puedes usar el Kawarimi (sección 13.4).
 
 **Resistencias que restan X a cada golpe o efecto:**
 

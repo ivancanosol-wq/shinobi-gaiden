@@ -106,8 +106,8 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 
 ### Jutsu base del árbol
 
-- **Postura Defensiva** (Taijutsu · Nivel 1 · 35 de Chakra, 25 de Chakra por Turno · DEFE101B)
-  - Postura de concentración total para detectar cualquier ataque, incluso por la espalda. Debe activarse al menos un turno antes de recibir la ofensiva. Al activarla reinicia el cooldown de Esquiva, Bloqueo y Choque, y reduce el sigilo de los ataques dirigidos directamente al usuario. Puede ocultarse con un Hide.
+- **Postura Defensiva** (Taijutsu · Nivel 1 · 35 de Chakra · DEFE101B)
+  - Postura de concentración total para detectar cualquier ataque, incluso por la espalda. Gasta 2 acciones, protege desde el segundo 1 y dura solo el turno en que se activa. Contra cada ataque usa sola la Esquiva básica, sin mejoras; si no queda potencial o no se puede esquivar, activa el Bloqueo. No gasta más acciones ni movimiento; la Esquiva y el Bloqueo pagan su Chakra. Al activarla reinicia el cooldown de Esquiva, Bloqueo y Choque, y reduce el sigilo de los ataques dirigidos directamente al usuario. Puede ocultarse con un Hide.
   - **Efecto:** [MDESx1] de Disminución de Sigilo Oponente
 
 ### Rama 1
@@ -119,7 +119,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 **Especialidades**
 
 - **Kawarimi No Jutsu** (Especialidad · Nivel cero · Sin coste indicado · DEFE101E)
-  - El usuario sustituye su cuerpo por un objeto del entorno (un tronco, una piedra) para evadir un ataque. Requiere haber activado la Postura Defensiva el turno anterior y poder esquivar el ataque con las reglas normales de Esquiva: no evita técnicas por encima del nivel que permite su efecto. Llega a ese nivel aunque la Esquiva sea menor, y entonces gasta tanto potencial como el nivel del ataque. No gasta acción. El objeto es narrativo y puede ser cualquiera coherente con el entorno. Funciona como una Esquiva, pero se puede hacer en el aire y el punto al que se traslada queda oculto. Si el usuario queda fuera de la vista del oponente, su siguiente acción es sigilosa; si no hay distancia (10 metros) o cobertura para ocultarse, no.
+  - El usuario sustituye su cuerpo por un objeto del entorno (un tronco, una piedra) para evadir un ataque. Requiere haber activado la Postura Defensiva este mismo turno y poder esquivar el ataque con las reglas normales de Esquiva: no evita técnicas por encima del nivel que permite su efecto. Llega a ese nivel aunque la Esquiva sea menor, y entonces gasta tanto potencial como el nivel del ataque. No gasta acción. El objeto es narrativo y puede ser cualquiera coherente con el entorno. Funciona como una Esquiva, pero se puede hacer en el aire y el punto al que se traslada queda oculto. Si el usuario queda fuera de la vista del oponente, su siguiente acción es sigilosa; si no hay distancia (10 metros) o cobertura para ocultarse, no.
   - **Efecto:** [MINTx1] de Nivel Máximo
 - **Mugen Hanshoku** (Especialidad · Nivel cero · Sin coste indicado · DEFE102E)
   - La Esquiva dura el turno en que se activa; con esta especialidad, el usuario puede repartir sus esquivas entre dos turnos consecutivos antes de entrar en cooldown, o gastarlas todas en uno. Además puede reaccionar a ofensivas sigilosas: si no ve venir un ataque, el usuario paga tanto Potencial de Esquiva como la diferencia entre las dos tiradas de Sigilo y puede esquivarla con las reglas normales. Solo sirve para esquivar. Si le llega el potencial para esquivarla sin ese pago, no paga nada; si paga, ese potencial se pierde durante el resto del combate.
