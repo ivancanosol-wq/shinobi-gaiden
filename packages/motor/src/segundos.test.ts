@@ -7,6 +7,8 @@ import {
   empezarCombate,
   esperarHasta,
   gastarAccion,
+  marcarSorpresa,
+  motivoReaccion,
   movimientosLibres,
   ordenAlDeclarar,
   planearPJ,
@@ -313,5 +315,41 @@ describe("las armas que se desvían al chocar caen al suelo (Ivan, 25-12-2026)",
   it("si las líneas se cortan, donde se cortan", () => {
     expect(dondeSeCruzan({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 6, y: 6 }, { x: 6, y: 0 })).toEqual({ x: 6, y: 0 });
     expect(dondeSeCruzan({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 0 })).toEqual({ x: 5, y: 0 });
+  });
+});
+
+describe("un arma que no ha visto venir (Ivan, 25-12-2026)", () => {
+  const arma = (id: string): TecnicaLanzada => ({ ...kunai(id), tamanos: [1], arrojadas: ["Kunai"] });
+  it("no se puede desviar, ni como reacción ni con lo que ya había lanzado; si la detecta, sí", () => {
+    for (const visto of [false, true]) {
+      const { c, de, lanza, da } = duelo(["Ren", "Kaito", "Aiko"]);
+      lanza("Ren", arma("R"), "Kaito");
+      if (!visto) marcarSorpresa(c, "Ren", "Kaito", 5);
+      const no = motivoReaccion(c, de("Kaito"), arma("K"));
+      lanza("Kaito", arma("K"), "Ren");
+      const r = da("Ren", "Kaito", "choque");
+      if (visto) {
+        expect(no).toBeNull();
+        expect(ok(r).resumen).toMatch(/se desvían todas/);
+        continue;
+      }
+      expect(no).toMatch(/no ha visto venir R de Ren/);
+      expect(r).toEqual({ motivo: expect.stringMatching(/no ha visto venir R de Ren.*«ninguna»/) });
+      expect(ok(da("Ren", "Kaito")).daño).toBe(10);
+      expect(ok(da("Kaito", "Ren")).daño).toBe(10);
+    }
+  });
+  it("la sorpresa es del ataque oculto, no de otro que sí se ve", () => {
+    const { c, de, lanza, da } = duelo(["Ren", "Kaito", "Aiko"]);
+    lanza("Ren", arma("R1"), "Kaito");
+    lanza("Ren", arma("R2"), "Kaito");
+    marcarSorpresa(c, "Ren", "Kaito", 5);
+    lanza("Kaito", arma("K1"), "Ren");
+    lanza("Kaito", arma("K2"), "Ren");
+    expect(ok(da("Ren", "Kaito", "choque", "R1")).resumen).toMatch(/se desvían todas/);
+    expect(de("Kaito").sorpresa).toBeDefined();
+    expect(da("Ren", "Kaito", "choque", "R2")).toHaveProperty("motivo");
+    ok(da("Ren", "Kaito", "ninguna", "R2"));
+    expect(de("Kaito").sorpresa).toBeUndefined();
   });
 });

@@ -789,7 +789,7 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 ### 13.6 Sigilo y Hide
 
 - **Acción sigilosa:** quien se oculta tira 1d20 + su Sigilo, y el rival, 1d20 + el suyo. Si el rival saca **menos**, no se entera; si **iguala o supera**, lo descubre. En combate todos están atentos: tira aquel contra quien va la acción, sin que tenga que buscar.
-- **Golpe que no se ve venir:** si el rival no lo descubre, tiene contra ese golpe tanto menos potencial de Esquiva como la diferencia entre las dos tiradas. Vale para un golpe y hasta el final del turno.
+- **Golpe que no se ve venir:** si el rival no lo descubre, tiene contra ese golpe tanto menos potencial de Esquiva como la diferencia entre las dos tiradas, y no puede chocar con él ni desviarlo. Vale para un golpe y hasta el final del turno.
 - **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Puedes hacer uno por turno, cuenta como una de tus 3 acciones y su Chakra se paga al declararlo. Si fallas la tirada, se revela.
 - **Hide de un NPC:** Claude te cuenta todo lo que hacen los NPC, menos lo que hagan con un Hide que supere tu tirada: eso lo descubres cuando se resuelve.
 - **Buscar:** al final de su turno, quien sospeche que hay alguien oculto hace la misma tirada; si iguala o supera, lo descubre.
