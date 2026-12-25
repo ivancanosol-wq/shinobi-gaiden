@@ -1684,12 +1684,12 @@ describe("Reflejos (Ivan, 18-12-2026)", () => {
     const c = empezarCombate(pj, [ren]);
     const [t, r] = c.participantes;
     registrarTecnica(r!, { ...tec("GENJ001R", "Ilusión", "Genjutsu", 2, []), coste: 30 }, { combate: c });
-    expect(reflejarGenjutsu(r!, t!)).toMatchObject({ motivo: expect.stringContaining("UCHI103E") });
+    expect(reflejarGenjutsu(c, r!, t!)).toMatchObject({ motivo: expect.stringContaining("UCHI103E") });
     t!.especialidades = ["UCHI103E"];
-    expect(reflejarGenjutsu(r!, t!)).toMatchObject({ motivo: expect.stringContaining("Sharingan") });
+    expect(reflejarGenjutsu(c, r!, t!)).toMatchObject({ motivo: expect.stringContaining("Sharingan") });
     t!.mantenidas.push({ id: "UCHI101B", nombre: "Sharingan", porTurno: 30 });
     const chakra = t!.chakra;
-    const g = reflejarGenjutsu(r!, t!);
+    const g = reflejarGenjutsu(c, r!, t!);
     expect(g).toMatchObject({ pagado: 30 });
     expect(t!.chakra).toBe(chakra - 30);
   });

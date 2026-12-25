@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  caerEnLaIlusion,
   accionSenjutsu,
   ordenarASer,
   cambiarEscena,
@@ -322,8 +323,6 @@ describe('Segunda parte (Ivan, 24-12-2026: «Si»): daño y efectos que solo dec
       ['KIDO303E', 'Akuma Ryoushi Kinya', 82, ['Lesión']],
       ['CHIN101E', 'Lanza', 20, []],
       ['CHIN101E', 'Chorros', 20, []],
-      ['INAR202E', undefined, 40, [COSTE_POR_CIENTO]],
-      ['INLO202E', undefined, 40, [COSTE_POR_CIENTO]],
       ['TAJU303E', 'Chou-No-Yō-Ni-Mae', 80, []],
       ['ARAS302E', 'Rayo Único', 80, ['Lesión']],
       ['HIGA202E', undefined, 40, ['Lesión']],
@@ -335,6 +334,17 @@ describe('Segunda parte (Ivan, 24-12-2026: «Si»): daño y efectos que solo dec
       await lanza(s, id, variante ? { variante } : {});
       expect(da(s, 'Ren').daño, id).toBe(daño);
       for (const e of efectos) expect(efecto(r, e), `${id} ${e}`).toBeDefined();
+    }
+  });
+
+  it('Kumo No Akumu y Jigoku No Wāgu: ilusiones que dañan y encarecen el Chakra', async () => {
+    for (const id of ['INAR202E', 'INLO202E']) {
+      const { c, s, r, lanza } = preparar([], 1.5);
+      await lanza(s, id);
+      const antes = r.vida;
+      caerEnLaIlusion(c, s, r, s.ultima!);
+      expect(antes - r.vida, id).toBe(40);
+      expect(efecto(r, COSTE_POR_CIENTO), id).toBeDefined();
     }
   });
 

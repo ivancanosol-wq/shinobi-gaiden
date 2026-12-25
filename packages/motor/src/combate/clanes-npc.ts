@@ -15,6 +15,7 @@
  * nivel 0; mantener otra técnica no rompe la postura de Suto Rakki, pero lanzar una sí; la Quemadura
  * es la Lesión del motor.
  */
+import { esGenjutsu, quitarIlusiones } from "./ilusiones.js";
 import type { EfectoCalculado } from "../pasivas.js";
 import { aplicarEfecto, estaInconsciente, perderVida, quitarEfecto, RESTA_LESION, type ResultadoAtaque } from "./ataque.js";
 import { ILUSION, salirDeIlusion } from "./babas.js";
@@ -93,6 +94,7 @@ export function lanzarDeClanNPC(c: Combate | undefined, p: Participante, t: Tecn
 function anularGenjutsus(c: Combate): string[] {
   const notas: string[] = [];
   for (const p of c.participantes) {
+    notas.push(...quitarIlusiones(p));
     const ilusion = p.efectos.find((e) => e.nombre === ILUSION);
     if (ilusion) notas.push(salirDeIlusion(p) ?? `${p.nombre} sale de ${ilusion.tecnica}`);
     notas.push(...anularIlusiones(p));
@@ -105,8 +107,8 @@ function anularGenjutsus(c: Combate): string[] {
       notas.push(`${m.nombre} de ${p.nombre} se anula`);
     }
   }
-  for (const x of (c.pendientes ?? []).filter((y) => /genjutsu/.test(normal(y.tecnica.naturaleza)))) notas.push(`${x.tecnica.nombre} de ${x.atacante} se anula`);
-  if (c.pendientes) c.pendientes = c.pendientes.filter((y) => !/genjutsu/.test(normal(y.tecnica.naturaleza)));
+  for (const x of (c.pendientes ?? []).filter((y) => esGenjutsu(y.tecnica))) notas.push(`${x.tecnica.nombre} de ${x.atacante} se anula`);
+  if (c.pendientes) c.pendientes = c.pendientes.filter((y) => !esGenjutsu(y.tecnica));
   return notas.length ? notas : ["No hay ningún genjutsu en el campo"];
 }
 

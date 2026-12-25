@@ -1,4 +1,5 @@
 /** Combate: preparar (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { esGenjutsu } from "./ilusiones.js";
 import { mantenidasDeSuDueno } from "./ninken.js";
 import { motivoAlterado } from "./alterados.js";
 import { motivoCuerpoAjeno } from "./cuerpo-ajeno.js";
@@ -484,7 +485,7 @@ export function encajaBono(a: ClaseBono, t: TecnicaLanzada, de: string, p?: Part
     case "hyōton":
       return el.includes("hyoton");
     case "genjutsu":
-      return /genjutsu/.test(n);
+      return esGenjutsu(t);
     case "bastón":
       return modoArmaDe(t) === "empuñada";
     case "veneno":

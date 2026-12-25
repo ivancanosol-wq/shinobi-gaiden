@@ -40,6 +40,7 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros; si lo echa a un agujero o de una altura, cae (huecos.ts).
  */
+import { EN_ILUSION, clavado, motivoClavado, motivoNoSaleDeLaNiebla } from "./ilusiones.js";
 import { RYUHA_NO_CHUKEI } from "../armas.js";
 import { colocarNinken } from "./ninken.js";
 import { motivoConcentrado } from "./concentrado.js";
@@ -632,6 +633,8 @@ export function mover(
   // Una cúpula cierra por todos lados: solo pasa quien la hizo. La que se echa sobre un rival acaba de cerrarse al terminar el turno.
   const cierra = cupulasDe(c, p.pos).find((e) => e.jutsu?.de !== p.nombre && !(e.jutsu?.encierra && e.jutsu.turno === c.turno) && [...ruta.puntos, queda].some((q) => !enCupula(e, q)));
   if (cierra) return { motivo: `${p.nombre} está dentro de ${cierra.nombre}: para salir tiene que romperla (objetivo «${cierra.nombre}», le quedan ${cierra.jutsu?.resistencia} de Resistencia).` };
+  const niebla = loMuevenOtros(p) ? null : motivoNoSaleDeLaNiebla(c, p, queda);
+  if (niebla) return { motivo: niebla };
   const lejos = motivoLejosDelDueño(c, p, queda);
   if (lejos) return { motivo: lejos };
   const desde = p.pos;
@@ -703,7 +706,7 @@ function obstaculoLlamado(c: Combate, nombre: string, desde: Punto): ElementoMap
 // ---------------------------------------------------------------------------
 // Técnicas que dejan quieto (Ivan, 19-12-2026: «las técnicas que inmovilicen o requieran
 // estar quieto se deberían aplicar»). A quien las sufre ya lo para el motor (Inmovilización,
-// un control que le gana —atrapado—, el Abrazo; la Parálisis le baja la Velocidad). Aquí, a
+// un control que le gana, el Abrazo; la Parálisis le baja la Velocidad). Aquí, a
 // quien las usa, según su texto.
 // ---------------------------------------------------------------------------
 
@@ -737,7 +740,9 @@ const quietaPorVariante = (nombre: string) => /karorisora/i.test(nombre); // Kya
 
 /** Por qué no puede moverse ahora (inmovilizado, atrapado, una técnica suya), o null. */
 export function motivoNoSeMueve(p: Participante): string | null {
-  if (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || abrazoDe(p)) return `${p.nombre} está atrapado o inmovilizado: no se puede mover.`;
+  if (p.efectos.some((e) => e.nombre === "Inmovilización") || abrazoDe(p)) return `${p.nombre} está atrapado o inmovilizado: no se puede mover.`;
+  const enIlusion = motivoClavado(p);
+  if (enIlusion) return enIlusion;
   const piedra = motivoDePiedra(p) ?? motivoAlterado(p);
   if (piedra) return piedra;
   const sin = p.efectos.find((e) => e.nombre === SIN_MOVERSE);
@@ -751,7 +756,7 @@ export function motivoNoSeMueve(p: Participante): string | null {
 
 /** Atrapado o inmovilizado por otro: puede intentar liberarse (resistir_control con liberandose). */
 export const puedeLiberarse = (p: Participante): boolean =>
-  !p.agarradoPor && (p.efectos.some((e) => e.nombre === "Inmovilización") || p.atrapado > 0 || !!abrazoDe(p)) && !motivoQuieto(p) && !motivoAlterado(p);
+  !p.agarradoPor && (p.efectos.some((e) => e.nombre === "Inmovilización") || !!clavado(p) || !!abrazoDe(p) || p.efectos.some((e) => e.nombre === EN_ILUSION && !!motivoDePiedra(p))) && !motivoQuieto(p) && !motivoAlterado(p);
 
 /** Si una técnica suya no le deja moverse, el motivo. */
 export function motivoQuieto(p: Participante): string | null {
@@ -760,7 +765,7 @@ export function motivoQuieto(p: Participante): string | null {
   if (p.quieto) return `${p.nombre} no puede moverse este turno: ${p.quieto}.`;
   const m = p.mantenidas.find((x) => {
     const r = QUIETO_MIENTRAS_MANTIENE[x.id];
-    return (r && (r.hasta === undefined || (x.nivel ?? 0) <= r.hasta)) || quietaPorVariante(x.nombre);
+    return (r && !x.como && (r.hasta === undefined || (x.nivel ?? 0) <= r.hasta)) || quietaPorVariante(x.nombre);
   });
   return m ? `${p.nombre} mantiene ${m.nombre}, que no le deja moverse: tiene que deshacerla antes (desactivar_tecnica).` : null;
 }

@@ -1,4 +1,5 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { abrirCampo, declararIlusion, esGenjutsu, esIlusion, kaiAOtros, sumarALaIlusion } from "./ilusiones.js";
 import { apuntarCreada, reforzarArmas } from "./armas-creadas.js";
 import { prepararShikyaku, prepararTsuga, usarNinken } from "./ninken.js";
 import { esArmadura, ponerArmadura } from "./armaduras.js";
@@ -155,6 +156,8 @@ export function motivoDeclaradas(p: Participante, t: { id: string; naturaleza: s
     if (!regla) return `${id} no es una especialidad que se declare al usar una técnica.`;
     if (!(p.especialidades ?? []).includes(id)) return `${p.nombre} no tiene la especialidad ${id}.`;
     if (!cumpleCondicion(p, { ...t, efectos: [] }, { ...regla.cond, efecto: undefined })) return `${id} no se puede usar con esa técnica${regla.cond.enEntablado ? " (solo en Entablar Taijutsu)" : regla.cond.fueraDeEntablado ? " (solo fuera de Entablar Taijutsu)" : ""}.`;
+    // Yūkei No Jutsu, con cualquier ilusión; las que van sobre otra especialidad cuentan con ella.
+    if (regla.enIlusion && !esIlusion(t) && !con.some((x) => ["YIN101E", "YIN201E"].includes(leerDeclarada(x).id))) return `${id} solo se usa con un genjutsu.`;
     if (regla.frenaCaida && !p.cayendo) return `${id} solo la aplica el motor mientras ${p.nombre} está cayendo.`;
     if (regla.unaVezPorCombate && p.gastadas?.includes(id)) return `${p.nombre} ya usó ${id} en este combate (una vez por combate).`;
     if (regla.partesHasta) {
@@ -211,6 +214,8 @@ export function aplicarDeclaradas(p: Participante, t: TecnicaLanzada, con: strin
       cambios.push("el Empuje lo lanza hacia arriba");
     }
     if (r.frenaCaida) cambios.push(frenarConLlamas(p, t));
+    const enSuMente = declararIlusion(p, t, id);
+    if (enSuMente) cambios.push(enSuMente);
     if (r.unaVezPorCombate) p.gastadas = [...(p.gastadas ?? []), id];
     notas.push(`${id}: ${cambios.join(", ") || "declarada"}`);
   }
@@ -345,6 +350,9 @@ export function registrarTecnica(
     ...sacudirBarreras(opciones.combate, p, t),
     ...cargarVeneno(p, t),
     ...soltarMurcielagos(p, t),
+    ...sumarALaIlusion(opciones.combate, p, t),
+    ...kaiAOtros(opciones.combate, p, t, opciones.aliados),
+    ...abrirCampo(opciones.combate, p, t),
     ...ponerCascabeles(opciones.combate, p, t),
     ...invocarOsoFantasma(opciones.combate, p, t),
     ...crearSeres(opciones.combate, p, t, !!opciones.porTurno, opciones.aliados),
@@ -437,7 +445,8 @@ export function registrarTecnica(
         nivel: t.nivel,
         ...(t.variante ? { forma: t.variante } : {}),
         ...(turnosSinPagar(t) ? { gratis: turnosSinPagar(t) } : {}),
-        ...(/genjutsu/.test(normal(t.naturaleza)) ? { genjutsu: true as const } : {}),
+        ...(esGenjutsu(t) ? { genjutsu: true as const } : {}),
+        ...(t.como ? { como: t.como } : {}),
         ...(Object.keys(aumento).length ? { aumento } : {}),
         // Desde qué turno está activa (la Postura Defensiva vale el turno siguiente, Ivan 18-12-2026).
         ...(opciones.combate ? { desde: p.mantenidas.find((m) => m.id === t.id)?.desde ?? opciones.combate.turno } : {}),

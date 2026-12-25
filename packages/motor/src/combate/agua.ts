@@ -14,6 +14,7 @@
  * turno) o rompiéndola desde fuera con lo que aguanta el Mizu Dōmu, [CCK/2] y sus mejoras de
  * Resistencia (y el Suichū Teikō); si no atrapa a nadie, se deshace al cerrar el turno.
  */
+import { soltarIlusiones } from "./ilusiones.js";
 import { ajustarNinken } from "./ninken.js";
 import { AGARRES, comoSeSuelta, presaDe } from "./agarres.js";
 import { aplicarEfecto, estaInconsciente, liberar } from "./ataque.js";
@@ -99,7 +100,7 @@ export function soltarCarceles(c: Combate): string[] {
 }
 
 /** Al dejar de mantener una técnica: se van sus burbujas y lo que daba estar dentro. */
-export const trasDesactivar = (c: Combate): string[] => [...ajustarNinken(c), ...soltarCarceles(c), ...soltarPrisiones(c), ...c.participantes.flatMap((p) => ajustarEscena(c, p))];
+export const trasDesactivar = (c: Combate): string[] => [...ajustarNinken(c), ...soltarIlusiones(c), ...soltarCarceles(c), ...soltarPrisiones(c), ...c.participantes.flatMap((p) => ajustarEscena(c, p))];
 
 /** Al cerrar el turno, antes de cobrar lo mantenido: la burbuja sin nadie dentro se deshace. */
 export function carcelesVacias(c: Combate): string[] {

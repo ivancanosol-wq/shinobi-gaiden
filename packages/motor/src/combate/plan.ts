@@ -15,6 +15,7 @@
  * escrito y el motor lo mueve: al esquivar, a donde dijo; lo demás, tras reaccionar o al cerrar
  * el turno.
  */
+import { esIlusion, motivoSoloResistir } from "./ilusiones.js";
 import { ninkenDe, ninkenLibres } from "./ninken.js";
 import { clonesDe, clonesLibres, motivoTecnicaDeClon, TOQUE_DE_CLON } from "./clones.js";
 import { seHaDespistado } from "./despiste.js";
@@ -61,7 +62,7 @@ export const esquivaEnElSitio = (p: Participante, t: TecnicaLanzada | null | und
 /** Por qué no puede defenderse así ahora (de esa técnica), o null. */
 export function motivoSinDefensa(p: Participante, defensa: DefensaActiva, t?: TecnicaLanzada | null, quien: Participante = p): string | null {
   // quien: de quién son las acciones (una invocación normal gasta las de su invocador).
-  const concentrado = motivoConcentrado(p);
+  const concentrado = motivoConcentrado(p) ?? motivoSoloResistir(t, p);
   if (concentrado) return concentrado;
   if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return motivoInmovilizado(p);
   if (p.enCaida) return `${p.nombre} está cayendo: este turno no tiene movimiento para ${COMO[defensa]}. Se resuelve con «ninguna», o usa su acción en una técnica que lo defienda.`;
@@ -350,7 +351,7 @@ export function describirPlan(c: Combate): string[] {
   const lineas = plan.reacciones.flatMap((r) => {
     const x = (c.pendientes ?? []).find((y) => y.id === r.ataque && !y.resueltoContra.some((n) => buscarParticipante(c, n)?.esPJ));
     if (!x) return [];
-    const que = r.defensa === "ninguna" ? "no se defiende" : r.defensa === "tecnica" ? `se defiende con ${como(r.lanza!)}${r.lanza!.id === "TAIJ001R" ? " (reaccion y «choque»: si le alcanza y es un jutsu a distancia, lo cancela)" : ""}` : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
+    const que = r.defensa === "ninguna" ? (esIlusion(x.tecnica) ? "la resiste, sin gastar nada (resistir_control, ilusion)" : "no se defiende") : r.defensa === "tecnica" ? `se defiende con ${como(r.lanza!)}${r.lanza!.id === "TAIJ001R" ? " (reaccion y «choque»: si le alcanza y es un jutsu a distancia, lo cancela)" : ""}` : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
     return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: ${que}.`];
   });
   if (plan.mover) lineas.push(`Se mueve a ${punto(plan.mover)} ${plan.cuando === "despues" ? "al final del turno" : "después de reaccionar y antes de actuar"}.`);

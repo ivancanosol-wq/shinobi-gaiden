@@ -2,6 +2,7 @@
  * Los estados que se ven en la ficha de cada uno en el mapa (Ivan, 23 y 24-12-2026): cuáles salen, en
  * qué orden y cuáles tapan a otros. No cambia nada del combate: lo que hace cada efecto está en su archivo.
  */
+import { ABSORTO, BAJO_CONTROL, CONTROL_FISICO, EN_ILUSION } from "./ilusiones.js";
 import { ID_POSTURA, type EfectoActivo, type Participante } from "./base.js";
 import { ACEITE } from "./aceite.js";
 import { SUIRO } from "./agua.js";
@@ -38,9 +39,9 @@ const estados = (): [Estado, Prueba][] => [
   ["asfixia", (e) => e.nombre === "Asfixia" || enSuiro(e)],
   ["paro", llamado(PARO)],
   ["dormido", llamado(DORMIDO)],
-  ["inmovil", (e) => llamado("Inmovilización", ENCERRADO, APLASTADO, "Abrazo", UNOS_SEGUNDOS)(e) && !enSuiro(e) && !e.hielo],
+  ["inmovil", (e) => llamado("Inmovilización", ENCERRADO, APLASTADO, "Abrazo", UNOS_SEGUNDOS, ABSORTO, CONTROL_FISICO)(e) && !enSuiro(e) && !e.hielo],
   ["aturdido", llamado("Aturdido")],
-  ["controlado", llamado(CONTROL_MENTAL, MARIONETA, POSESION, CONCIENCIA, "Ugoki")],
+  ["controlado", llamado(CONTROL_MENTAL, MARIONETA, POSESION, CONCIENCIA, BAJO_CONTROL, "Ugoki")],
   ["paralisis", llamado(PARALIZADO, "Parálisis")],
   // Daño por Turno que no es veneno: llamas, corrosión…
   ["quemadura", (e) => e.nombre === "Daño por Turno" && !e.veneno],
@@ -49,7 +50,7 @@ const estados = (): [Estado, Prueba][] => [
   ["infeccion", llamado("Infección", INFECCION_CONTROLADA)],
   ["lesion", (e) => /^(Lesión|Brazo incapacitado|Pierna incapacitada)$/.test(e.nombre)],
   ["miedo", llamado(PANICO, DECAIMIENTO)],
-  ["ilusion", llamado(ILUSION, AMNESIA, DOLOR)],
+  ["ilusion", llamado(ILUSION, EN_ILUSION, AMNESIA, DOLOR)],
   ["confusion", llamado("Confusión")],
   ["mareo", llamado("Mareo")],
   ["silencio", llamado(SILENCIO)],
