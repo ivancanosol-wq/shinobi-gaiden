@@ -259,7 +259,7 @@ export function caerEnLaIlusion(c: Combate, a: Participante, o: Participante, t:
   }
   if (t.yukei) {
     o.sorpresa = { de: a.nombre, valor: Math.max(1, margen) };
-    frases.push(`Yūkei No Jutsu: ${a.nombre} se funde con la ilusión y su próximo ataque de este turno contra ${o.nombre} es sigiloso (−${Math.max(1, margen)} a su Esquiva).`);
+    frases.push(`Yūkei No Jutsu: ${a.nombre} se funde con la ilusión y su próximo ataque de este turno contra ${o.nombre} es sigiloso: no puede defenderse de él.`);
   }
   frases.push(romperSiNoPuede(o));
   return frases.filter(Boolean).join(" ") || null;

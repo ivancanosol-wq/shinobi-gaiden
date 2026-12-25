@@ -40,7 +40,7 @@ import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { SIN_RESISTENCIA, empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
 import { avanzarConElRival, trasManiobra } from "./maniobras.js";
-import { alBloquear, alcanceDeEsquiva, desaparecer, menosEmpuje, potencialMaximo, quienLoProtege, reaccionarAlSigilo, suavizar, trasBloquear } from "./defensas.js";
+import { alBloquear, alcanceDeEsquiva, desaparecer, esquivaLoOculto, menosEmpuje, potencialMaximo, quienLoProtege, reaccionarAlSigilo, suavizar, trasBloquear } from "./defensas.js";
 import { cancelarConGolpeRapido, sigiloDeKageShuriken, sigiloDeManiobra, sigiloTrasGolpeFuerte, trasGolpeFuerte } from "./golpes.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desconcentrarAlGolpear } from "./concentrado.js";
@@ -839,7 +839,7 @@ function resolverSinCortar(
     return { motivo: `${(protege ?? o).nombre} declaró antes que ${a.nombre}: no puede reaccionar a ${p!.tecnica.nombre} (normas 13.1). Solo se defiende si está en Postura Defensiva, y entonces lo hace sola; resuélvelo con «ninguna».` };
   }
   const ciego = !guardia && p && noLoVeVenir(o, p) && (defensa === "bloqueo" || (defensa === "choque" && !protege && !(c.mapa && (o.reaccion ?? o.ultima)?.enMapa)));
-  if (ciego) return { motivo: `${motivoNoLoVeVenir(o, p, defensa)} Resuélvelo con «ninguna».` };
+  if (ciego) return { motivo: `${motivoNoLoVeVenir(o, p)} Resuélvelo con «ninguna».` };
   if (guardia) defensa = "ninguna";
   const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) && !yaDefendido(c, p, o, defensa) ? defensa : null;
   if (defensa === "esquiva" && p && defendidoConTecnica(c, p, o)) {
@@ -863,7 +863,7 @@ function resolverSinCortar(
   const estaba = o.pos && { ...o.pos };
   const sola = guardia ? defenderEnPostura(c, o, p!, (d) => resolverConReaccion(c, nombreAtacante, nombreObjetivo, d, opciones)) : null;
   if (sola) defensa = p!.defensas![o.nombre]!;
-  const sinVerlo = guardia && !sola && noLoVeVenir(o, p!) ? motivoNoLoVeVenir(o, p!, "bloqueo") : "";
+  const sinVerlo = guardia && !sola && noLoVeVenir(o, p!) ? motivoNoLoVeVenir(o, p!) : "";
   const r = sola ?? resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
   if (sinVerlo) r.resumen = `${sinVerlo} ${r.resumen}`;
@@ -1381,7 +1381,7 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   // Lo que va oculto sin un Hide (Kage Shuriken, tras un Golpe Fuerte…) tira su Sigilo aquí.
   const responde = !!obj && !!atq && (defensa === "bloqueo" || (defensa === "choque" && !obj.reaccion?.enMapa && !quienLoProtege(c, atq, obj)));
   if (trasFuerte && responde && t && obj.sorpresa?.de === atq.nombre) {
-    return { motivo: `${trasFuerte} ${motivoNoLoVeVenir(obj, { atacante: atq.nombre, tecnica: t }, defensa)} Resuélvelo con «ninguna».` };
+    return { motivo: `${trasFuerte} ${motivoNoLoVeVenir(obj, { atacante: atq.nombre, tecnica: t })} Resuélvelo con «ninguna».` };
   }
   const sangraba = !!obj && sangra(obj);
   const vida = obj?.vida ?? 0;
@@ -1631,9 +1631,10 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     const costeNormal = alcance.coste + (tieneVentajaVelocidad(t) || ventajaPorPosicion(atq, t, pos) || marcadoPor(atq, obj, t) ? 1 : 0);
     // La onda de Aikou Ishi va más lenta: «velocidad −[MCCKx1]» (cuerpo-ajeno.ts).
     const coste = t.id === AIKOU ? Math.max(1, costeNormal - 1) : costeNormal;
-    // Ataque sigiloso que pasó inadvertido (Ivan, 18-12-2026): resta la diferencia de las tiradas
-    // de Sigilo al potencial de Esquiva disponible contra ese golpe. Sustituye a la resta por Reducción de Visión.
+    // Lo que no ha visto venir no se esquiva (Ivan, 25-12-2026: «Sin esquiva»; sustituye a la resta del 18-12),
+    // salvo con Mugen Hanshoku: si no le llega el potencial con la diferencia de las tiradas de menos, la paga.
     const sorpresa = obj.sorpresa?.de === atq.nombre ? obj.sorpresa.valor : 0;
+    if (sorpresa && !esquivaLoOculto(obj)) return { motivo: `${motivoNoLoVeVenir(obj, { atacante: atq.nombre, tecnica: t })} Resuélvelo con «ninguna».` };
     const menos = menosEsquiva(obj, t);
     const mugen = sorpresa && obj.esquiva.potencial - menos >= coste && obj.esquiva.potencial - sorpresa - menos < coste ? reaccionarAlSigilo(obj, sorpresa) : null;
     if (!mugen && obj.esquiva.potencial - sorpresa - menos < coste) {

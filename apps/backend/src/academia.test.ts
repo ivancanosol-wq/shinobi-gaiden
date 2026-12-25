@@ -338,7 +338,7 @@ describe('Defensivo de academia', () => {
       s.yo.sorpresa = { de: 'Yami', valor: 8 };
       return s;
     };
-    await expect(esquivar(await prueba([]))).rejects.toThrow(/no lo ve venir/);
+    await expect(esquivar(await prueba([]))).rejects.toThrow(/no ha visto venir/);
     const s = await prueba(['Mugen Hanshoku']);
     expect((await esquivar(s)).resumen).toMatch(/pierde 8 de potencial/);
     expect(s.yo.potencialPerdido).toBe(8);

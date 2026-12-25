@@ -1052,14 +1052,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // La bruma de los Otenki: a quien no alcanza a ver, no le descubre (clima.ts; Ivan, 22-12-2026).
       const bruma = c ? motivoNoLoVe(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) ?? ceniza?.motivo ?? null : null;
       if (bruma) r.detectada = false;
-      // Si pasa inadvertido, el buscador tiene la diferencia menos de Esquiva contra su siguiente golpe (Ivan, 18-12-2026).
+      // Si pasa inadvertido, el buscador no puede defenderse de su siguiente golpe (Ivan, 25-12-2026).
       if (c && !r.detectada) marcarSorpresa(c, oculto.nombre, busca.nombre, r.oculto - r.busca, d.moverse !== true);
       // Lo único que no se narra de un rival: lo que hace con Hide y no se le ve (Ivan, 22-12-2026).
       const callar = c && !r.detectada ? pasaInadvertido(c, oculto.nombre, busca.nombre, d.moverse === true) : false;
       const delRival = c ? !delBandoPJ(c, participante(c, d.personaje, 'personaje')) : false;
       if (c) await guardarCombate(ctx, c);
       return {
-        ...(c && !r.detectada ? { sorpresa: `Si ${oculto.nombre} golpea a ${busca.nombre} este turno, ${busca.nombre} tiene ${r.oculto - r.busca} menos de potencial de Esquiva contra ese golpe y no puede bloquearlo, chocar con él ni desviarlo; su Postura Defensiva solo puede esquivarlo.` } : {}),
+        ...(c && !r.detectada ? { sorpresa: `Si ${oculto.nombre} golpea a ${busca.nombre} este turno, ${busca.nombre} no puede esquivar ese golpe, bloquearlo, chocar con él ni desviarlo, ni con la Postura Defensiva: resuélvelo con «ninguna».` } : {}),
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo}${porPosicion.notas.length ? ` (${porPosicion.notas.join('; ')})` : ''}${r.criticoOculto ? ' + 5 (¡crítico!)' : ''} = ${r.oculto}`,
         buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión${ventaja.valor ? `, ${ventaja.notas.join(', ')}` : ''})` : ventaja.valor ? ` (${ventaja.notas.join(', ')})` : ''}${r.criticoBusca ? ' + 5 (¡crítico!)' : ''} = ${r.busca}`,
         ...(extra?.dados.length ? { byakugan: `${busca.nombre} gasta ${extra.dados.length} punto${extra.dados.length > 1 ? 's' : ''} de visión en buscar otra vez: ${extra.dados.map((x) => totalSigilo(x, r.sigiloBusca)).join(', ')}${extra.detectada ? ' (le encuentra)' : ''}.` } : {}),

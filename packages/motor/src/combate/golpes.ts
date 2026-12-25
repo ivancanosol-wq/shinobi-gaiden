@@ -120,5 +120,5 @@ function tirarSinVerse(c: Combate, atq: Participante, obj: Participante, como: s
   );
   const visto = !motivoNoLoVe(c, obj, atq) && (r.detectada || busquedaExtra(obj, c.turno, r.oculto, r.sigiloBusca).detectada);
   if (!visto) marcarSorpresa(c, atq.nombre, obj.nombre, Math.max(1, r.oculto - r.busca));
-  return `${como}, ${atq.nombre} ataca sin que se le vea venir: Sigilo ${r.oculto} contra ${r.busca}, ${visto ? `${obj.nombre} lo ve` : `${obj.nombre} no lo ve (−${obj.sorpresa?.valor ?? 0} de potencial de Esquiva)`}.`;
+  return `${como}, ${atq.nombre} ataca sin que se le vea venir: Sigilo ${r.oculto} contra ${r.busca}, ${visto ? `${obj.nombre} lo ve` : `${obj.nombre} no lo ve y no puede defenderse de ese golpe`}.`;
 }

@@ -1103,11 +1103,11 @@ describe("Reducción de Visión, Ressōshiki y Henjinshiki (Ivan, 16-12-2026)", 
     expect("motivo" in a ? [] : a.efectos).toMatchObject([{ nombre: "Reducción de Visión", valor: 3, turnos: 1 }]);
     expect(reduccionVision(t)).toBe(3);
     expect(atributosEnCombate(t).DES).toBe(30);
-    // Desde el 18-12-2026 la Visión no baja la Esquiva: la baja un golpe sigiloso inadvertido.
-    t.esquiva = { nivel: 1, potencial: 3 };
+    // La Visión no baja la Esquiva (18-12-2026); un golpe que no ve venir no se esquiva (25-12-2026).
+    t.esquiva = { nivel: 1, potencial: 30 };
     registrarTecnica(r, tec("TAIJ002R", "Golpe Fuerte", "Taijutsu", 1, [[20, "de Daño"]]));
     marcarSorpresa(c, "Ren", "Takeo", 3);
-    expect(resolverAtaque(c, "Ren", "Takeo", "esquiva")).toMatchObject({ motivo: expect.stringContaining("3 menos porque no lo ve venir") });
+    expect(resolverAtaque(c, "Ren", "Takeo", "esquiva")).toMatchObject({ motivo: expect.stringContaining("no puede esquivarlo") });
     expect(resolverAtaque(c, "Ren", "Takeo", "ninguna")).not.toHaveProperty("motivo");
     expect(t.sorpresa).toBeUndefined(); // la sorpresa era para un golpe
     finDeTurno(c);
