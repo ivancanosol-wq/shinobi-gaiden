@@ -1,4 +1,5 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { contarAtrapados, ilusionesAlFinal } from "./ilusiones.js";
 import { controladaAlFinal } from "./remedios.js";
 import { ajustarNinken } from "./ninken.js";
 import { armadurasAlFinal, textoArmaduras } from "./armaduras.js";
@@ -256,6 +257,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...satetsuAlFinal(c));
   // Kai Denpa y la piedra de Nitari y Aikou Ishi (cuerpo-ajeno.ts).
   avisos.push(...cuerpoAjenoAlFinal(c), ...saludAlFinal(c), ...armadurasAlFinal(c));
+  // La tirada de cada turno contra las ilusiones (ilusiones.ts; Ivan, 25-12-2026).
+  avisos.push(...ilusionesAlFinal(c));
   for (const p of c.participantes) {
     cargasDeConciencia(p);
     const seHunde = hundirseEnBarro(c, p);
@@ -290,6 +293,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     for (const k of Object.keys(p.cuerpoActual) as (keyof Cuerpo)[]) p.cuerpoActual[k] = Math.max(0, p.cuerpoActual[k]);
     if (estaInconsciente(p)) avisos.push(`${p.nombre} está inconsciente (normas 13.2).`);
   }
+  contarAtrapados(c);
   for (const p of c.participantes) avisos.push(...trasAlterar(c, p));
   avisos.push(...climaAlFinal(c));
   avisos.push(...terrenoAlFinal(c), ...aguaAlFinal(c), ...ajustarRyoiki(c), ...resolverCaidas(c));

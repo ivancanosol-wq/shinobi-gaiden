@@ -189,7 +189,7 @@ export interface LecturaTurno {
 
 export interface PanelCombate {
   /** Ataques contra ti con su número (los mismos que contraTi). enElSitio: Kawamawari; area: hay que salir de ella. */
-  ataques?: { id: number; de: string; tecnica: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null }[];
+  ataques?: { id: number; de: string; tecnica: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true }[];
   /** Quién ganó la iniciativa. */
   empieza?: string;
   /** Por qué no puedes bloquear (null: puedes). */

@@ -803,15 +803,23 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 |---|---|---|
 | Un control físico | Tu Fuerza | Su Inteligencia |
 | Un control mental | Tu Destreza | Su Inteligencia |
-| Una ilusión | Tu Control de Chakra | Su Inteligencia |
+| Una ilusión | 1d20 + tu Control de Chakra | 1d20 + su Inteligencia |
 
 - Los controles del clan Nara usan su Control de Chakra en lugar de su Inteligencia. Si una técnica trae su propia comparativa, como el Agarre, el Hakke, el Kyōdai Enketsu o el Kotaro, se usa esa.
 - **Ventaja de Velocidad o de Destreza:** esquivar una ofensiva que la tiene cuesta **1 punto más** de potencial. En una disputa de quién llega antes, quien la tiene gana el empate.
 
+#### Ilusiones
+
+- Un genjutsu no se esquiva, no se bloquea y no se puede chocar contra él. O lo resistes o te entra entero, con su daño y sus efectos.
+- Los dos tiráis 1d20 y sumáis vuestros bonos. Un 20 suma 5 más, y si empatáis, resistes. La tirada no gasta acciones.
+- Si caes, al final de cada turno siguiente se tira otra vez sola, con **10 más por cada turno** que lleves dentro. Si quieres, gasta 1 acción para tener otra tirada, con tus mejoras de Resistencia Ilusoria.
+- Al salir se va lo que te hacía la ilusión, menos el Sangrado, la Lesión, la Infección y el Mareo. También sales si quien la lanzó deja de mantenerla, cae o huye.
+- Dentro de una ilusión puedes moverte y actuar, salvo que ella diga lo contrario. Si te deja clavado en el sitio, no andas ni esquivas, pero sí puedes atacar y bloquear.
+
 #### Liberarte
 
-- Cuesta 1 acción y se repite la misma comparativa. Sumas **10 más por cada turno** que lleves atrapado, salvo que la técnica diga otro número.
-- También suman las mejoras de Resistencia Física, Mental o Ilusoria, el Onigumo de los Kidō y lo que ganan por cada turno atrapado Tekkō, Tōsō o Gōryū.
+- De un control o una Inmovilización: cuesta 1 acción y se repite la misma comparativa. Sumas **10 más por cada turno** que lleves atrapado, salvo que la técnica diga otro número.
+- También suman las mejoras de Resistencia Física o Mental, el Onigumo de los Kidō y lo que ganan por cada turno atrapado Tekkō, Tōsō o Gōryū.
 
 #### Ugoki
 
@@ -1008,7 +1016,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 ### 14.6 Los que afectan a tu mente y tus sentidos
 
 - <!-- estado: confusion --> **Confusión:** pierdes Sigilo de golpe y recuperas 1 al acabar cada turno.
-- <!-- estado: ilusion --> **Ilusión:** estás dentro de un genjutsu que te engaña, te hace olvidar una técnica o te hace sentir un dolor que no es tuyo. Se resiste con Control de Chakra (sección 13.8).
+- <!-- estado: ilusion --> **Ilusión:** estás dentro de un genjutsu que te engaña, te hace olvidar una técnica o te hace sentir un dolor que no es tuyo. Al final de cada turno se tira sola para salir, con tu Control de Chakra (sección 13.8).
 - <!-- estado: miedo --> **Miedo:** no puedes atacar, solo defenderte, aunque sea chocando. Si es pánico, tampoco puedes huir.
 - <!-- estado: controlado --> **Bajo control:** otro decide lo que hace tu cuerpo. No puedes atacar a quien te controla, salvo que la técnica diga otra cosa, y nunca te puede obligar a quitarte la vida.
 - <!-- estado: sordo --> **Sordo:** no oyes, y a cambio no te afectan los genjutsus que entran por el oído. También te libras de los que ya sufrías.
@@ -1019,7 +1027,8 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 
 - **Sangrado y Lesión:** un vendaje cura los básicos; una técnica sanadora, los de su nivel o menos; el hospital, todos (sección 13.10).
 - **Infección:** con cualquier técnica sanadora.
-- **Estar atrapado, una ilusión o un control:** ganando la comparativa para liberarte (sección 13.8). Muchas acaban también si quien las lanzó deja de mantenerlas.
+- **Una ilusión:** ganando la tirada de cada turno (sección 13.8).
+- **Estar atrapado o bajo un control:** ganando la comparativa para liberarte (sección 13.8). Muchas acaban también si quien las lanzó deja de mantenerlas.
 - **Lo que tiene turnos:** se acaba solo. Al terminar el combate se va todo menos el Sangrado y la Lesión.
 
 **Unos estados quitan otros:**

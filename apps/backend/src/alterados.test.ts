@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import {
-  CONGELADO, DORMIDO, ESPUMA, SILENCIO, SORDO, atributosEnCombate, caerBajoControl, cansar, empezarCombate, esOfensiva, estadosDelMapa, finDeTurno, motivoControl, motivoCooldown, motivoInmovilizado, motivoLiberarse,
+  CONGELADO, DORMIDO, EN_ILUSION, caerEnLaIlusion, motivoInmune, ESPUMA, SILENCIO, SORDO, atributosEnCombate, caerBajoControl, cansar, empezarCombate, esOfensiva, estadosDelMapa, finDeTurno, motivoControl, motivoCooldown, motivoInmovilizado, motivoLiberarse,
   motivoNoSeMueve, motivoSinVoz, enVuelo, registrarTecnica, resistir, resolverAtaque, sinComparar, trasAlterar, usoDeTecnica, type Atr, type Participante, type TecnicaLanzada,
 } from '@shinobi/motor';
 import { describe, expect, it, vi } from 'vitest';
@@ -165,16 +165,16 @@ describe('Sordo', () => {
     expect(tiene(SORDO)).toMatchObject({ turnos: n + 1 });
   });
   it('no le entra lo que se oye y se libra de lo que ya sufría', async () => {
-    const { c, s, r, lanza, da, tiene } = preparar();
-    await lanza(r, 'SHIJ003R');
+    const { c, s, r, lanza, tiene } = preparar();
+    const t = await lanza(r, 'SHIJ003R');
     const antes = s.cuerpoActual.velocidad;
-    da();
+    caerEnLaIlusion(c, r, s, t);
     expect(s.cuerpoActual.velocidad).toBeLessThan(antes);
     s.efectos.push({ nombre: SORDO, valor: 2, nivel: null, turnos: 3 });
-    expect(trasAlterar(c, s).join()).toMatch(/se libra de Reducción de Velocidad/);
+    expect(trasAlterar(c, s).join()).toMatch(/se libra de Senritsu: Adagio/);
     expect(s.cuerpoActual.velocidad).toBe(antes);
-    await lanza(r, 'SHIJ003R');
-    expect(da().resumen).toMatch(/está sordo/);
+    expect(tiene(EN_ILUSION)).toBeUndefined();
+    expect(motivoInmune(s, await lanza(r, 'SHIJ003R'))).toMatch(/está sordo/);
     expect(tiene('Reducción de Velocidad')).toBeUndefined();
   });
 });
@@ -198,11 +198,11 @@ describe('En silencio', () => {
     expect(tiene(SILENCIO)).toBeUndefined();
   });
   it('Ake No Kiwa: 2 turnos, y corta la voz que mantenía', async () => {
-    const { s, r, lanza, da, tiene } = preparar();
+    const { c, s, r, lanza, tiene } = preparar();
     await lanza(s, 'SUZU202E');
     expect(s.mantenidas).toHaveLength(1);
-    await lanza(r, 'CHIN302E');
-    expect(da().resumen).toMatch(/no puede seguir manteniendo/);
+    caerEnLaIlusion(c, r, s, await lanza(r, 'CHIN302E'));
+    expect(trasAlterar(c, s).join()).toMatch(/no puede seguir manteniendo/);
     expect(tiene(SILENCIO)).toMatchObject({ turnos: 3 });
     expect(motivoSinVoz(s, 'ICHI101B')).not.toBeNull();
     expect(s.mantenidas).toHaveLength(0);

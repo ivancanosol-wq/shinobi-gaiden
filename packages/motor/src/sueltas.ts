@@ -103,6 +103,9 @@ function comoPatron(parte: string): string[] {
   if (/^Tres turnos seguidos: el objetivo queda Aturdido por el dolor$/i.test(parte)) return ["[CCK/2] de Daño por Turno", "Aturdido 3 turnos"];
   // Tenkkenro a nivel 2: sin moverse el turno siguiente (Ivan, 23-12-2026).
   if (/^Arena de \d+ m: Restricción o Inmovilización de 1 turno$/i.test(parte)) return ["Inmovilización de 3 segundos", parte];
+  // Gōmon O Otosu (Kiri) y Sandāgoddosutoraiku a nivel 4 (Ivan, 25-12-2026); a nivel 5, Gōmon llega al cuello (ilusiones.ts).
+  if (/^Aura asesina con la mirada: parálisis de cintura para abajo 4 segundos/i.test(parte)) return ["Inmovilización de 4 segundos", parte];
+  if (/^Inmovilización de 1 turno si no se interrumpe$/i.test(parte)) return ["Inmovilización de 3 segundos", parte];
   // Kōtei No Ikari (combate/aldea.ts): «Pulso de 30 m: [X] al primero, mitad al segundo».
   const pulso = /^(.*?):\s*(\[[^\]]+\]) (al primero, mitad al segundo.*)$/i.exec(parte);
   if (pulso) return [`${pulso[2]} de Daño`, pulso[3]!, pulso[1]!];

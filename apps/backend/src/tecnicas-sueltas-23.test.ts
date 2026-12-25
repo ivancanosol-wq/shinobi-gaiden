@@ -1,6 +1,7 @@
 import { clonesDe } from '@shinobi/motor';
 import { fileURLToPath } from 'node:url';
 import {
+  caerEnLaIlusion,
   accionesMaximas,
   anotarDeclaracion,
   caerBajoControl,
@@ -85,15 +86,15 @@ const efecto = (p: Participante, n: string) => p.efectos.find((e) => e.nombre ==
 
 describe('Kaigan (TENR101B)', () => {
   it('las técnicas de miedo y emociones no le hacen nada; al resto, sí', async () => {
-    const { r, k, s, lanza, pegar } = preparar();
+    const { c, r, k, s, lanza, pegar } = preparar();
     r.kaigan = true;
     const { l: onitsuki } = await lanza(s, 'ONIK203E');
     expect(motivoKaigan(r, onitsuki, true)).toMatch(/Ren tiene Kaigan: el pánico de Onitsuki/);
-    await lanza(s, 'YIN303E');
-    expect(pegar(s, r).resumen).toMatch(/Kaigan/);
-    expect(topeRestriccion(r)).toBeNull();
-    await lanza(s, 'YIN303E');
-    expect(pegar(s, k).resumen).toMatch(/impacta/);
+    // Iatsu No Kao, sobre el Henge: cada uno la resiste como una ilusión (Ivan, 25-12-2026).
+    await lanza(s, 'YIN003R');
+    const { l: iatsu } = await lanza(s, 'YIN303E');
+    expect(motivoKaigan(r, iatsu, true)).toMatch(/Kaigan/);
+    caerEnLaIlusion(c, s, k, iatsu);
     expect(topeRestriccion(k)).toBe(4);
     const { l: menor } = await lanza(s, 'SHIJ301E');
     expect(motivoKaigan(r, menor, true)).toMatch(/tristeza/);
@@ -106,8 +107,11 @@ describe('Kaigan (TENR101B)', () => {
     expect(motivoKaigan(r, kiriri, true)).toMatch(/terror/);
     expect(motivoKaigan(r, kiriri)).toBeNull();
     // Shironitsune No Shin hace su daño: su texto no habla de miedo.
-    await lanza(s, 'INOS203E');
-    expect(pegar(s, r).perdida).toBe(40);
+    const { l: miedo } = await lanza(s, 'INOS203E');
+    expect(motivoKaigan(r, miedo, true)).toBeNull();
+    const antes = r.vida;
+    caerEnLaIlusion(c, s, r, miedo);
+    expect(antes - r.vida).toBe(40);
   });
 
   it('lo tiene todo Tenrō, por su apellido, su clan o una técnica de su ficha', () => {
@@ -189,7 +193,7 @@ describe('miedo, emociones y Confusión (Ivan, 23-12-2026)', () => {
     await lanza(s, 'SHII001R');
     expect(cae(s, r)).toMatch(/Confusión básico, Reducción de Velocidad 3/);
     expect(r.cuerpoActual).toMatchObject({ sigilo: 15, velocidad: 17 });
-    expect(resolverAtaque(c, 'Sala', 'Ren', 'ninguna')).toMatchObject({ motivo: expect.stringMatching(/ya sufre/) });
+    expect(resolverAtaque(c, 'Sala', 'Ren', 'ninguna')).toMatchObject({ motivo: expect.stringMatching(/es una ilusión/) });
     expect(cae(s, r)).toBeNull();
     expect(r.cuerpoActual.sigilo).toBe(15);
   });

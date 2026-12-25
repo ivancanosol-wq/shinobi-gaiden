@@ -12,7 +12,7 @@
  *   se resiste solo (Inteligencia contra Destreza, 13.8).
  * - Jikan No Kōsei (UCHI102E): las ilusiones hechas con el Sharingan añaden la Confusión básica.
  * - Shinten Kugutsu Jūin (YAMA202E): una carga por turno, todas de golpe al acabar.
- * - Sasayaki No Mure (YIN201E) y Oshoke (YANG302E): una vez por combate a cada uno.
+ * - Sekai No Ishi (YIN101E), Sasayaki No Mure (YIN201E) y Oshoke (YANG302E): una vez por combate a cada uno.
  *
  * Decisiones de Claude: donde el texto no da número, [MINTx1], que es lo que lleva cualquier técnica
  * de Confusión sin mejoras; un golpe «desde el estado Oculto» es el que el rival no ha visto venir.
@@ -33,7 +33,8 @@ const TENKA = "TERU102E";
 const KOSEI = "UCHI102E";
 const JUIN = "YAMA202E";
 const SHINTENSHIN = "YAMA101B";
-const UNA_VEZ = ["YIN201E", "YANG302E"];
+const UNA_VEZ = ["YIN101E", "YIN201E", "YANG302E"];
+const comoId = (t: TecnicaLanzada) => t.como ?? t.id;
 export const CONCIENCIA = "Conciencia encerrada";
 const DE_CONFUSION = /^de confusion$/;
 
@@ -51,9 +52,9 @@ export const confundeAlGolpear = (t: Pick<TecnicaLanzada, "id">): boolean => t.i
 
 /** «Solo una vez por combate a cada objetivo». */
 export const motivoUnaVez = (o: Participante, t: TecnicaLanzada | null | undefined): string | null =>
-  t && o.yaConfundido?.includes(t.id) ? `${t.nombre} ya afectó a ${o.nombre} en este combate: no le hace nada otra vez.` : null;
+  t && o.yaConfundido?.includes(comoId(t)) ? `${t.nombre} ya afectó a ${o.nombre} en este combate: no le hace nada otra vez.` : null;
 export function apuntarUnaVez(o: Participante, t: TecnicaLanzada): void {
-  if (UNA_VEZ.includes(t.id)) o.yaConfundido = [...new Set([...(o.yaConfundido ?? []), t.id])];
+  if (UNA_VEZ.includes(comoId(t))) o.yaConfundido = [...new Set([...(o.yaConfundido ?? []), comoId(t)])];
 }
 
 /** Tras un golpe resuelto. `oculto`: el rival no lo ha visto venir; `espalda`: desde un punto ciego. */
@@ -73,7 +74,7 @@ export function confundirAlGolpear(atq: Participante, obj: Participante, t: Tecn
 
 /** Pierde la comparativa contra una ilusión o un control mental: lo que deja en el cuerpo. */
 export function caerEnSusEfectos(a: Participante, o: Participante, t: TecnicaLanzada | null, ilusion: boolean): string | null {
-  if (!t || dañoDe(t) > 0 || t.sufrida?.includes(o.nombre)) return null;
+  if (!t || (!ilusion && dañoDe(t) > 0) || t.sufrida?.includes(o.nombre)) return null;
   t.sufrida = [...(t.sufrida ?? []), o.nombre];
   apuntarUnaVez(o, t);
   const frases: string[] = [];

@@ -96,6 +96,15 @@ export interface TecnicaLanzada {
   blanco?: Blanco;
   /** Quiénes ya sufren sus efectos por perder la comparativa (confusion.ts). */
   sufrida?: string[];
+  /** La especialidad declarada que la convierte en ilusión, o en niebla alucinógena (ilusiones.ts). */
+  como?: string;
+  /** La mantenida que la sostiene, si no es ella misma (Iatsu No Kao sobre el Henge). */
+  sostiene?: string;
+  /** Lo que suman las que se añaden a una ilusión (ilusiones.ts): a la tirada, Mareo por turno, Control Mental a la vez y ataque oculto en ella. */
+  dificultad?: number;
+  mareo?: number;
+  doble?: true;
+  yukei?: true;
   /** Técnicas de área (Ivan, 20-12-2026): sale del usuario y su Radio se cuenta desde él («a su alrededor»). */
   centroUsuario?: boolean;
   /** Cono (grados) o línea (metros de ancho) desde el usuario hacia donde apunta (alcances.ts). */
@@ -287,6 +296,14 @@ export interface EfectoActivo {
   alSalir?: number;
   /** Solo mientras esté dentro de un gas o una ciénaga (gases.ts). */
   enGas?: true;
+  /** Ilusiones (ilusiones.ts): de cuál es este efecto («ID|quien la lanzó»); se va con ella. */
+  ilusion?: string;
+  /** En la marca de la ilusión: dejó efectos y acaba con ellos, lo que le queda al salir, y su tirada. */
+  conEfectos?: true;
+  secuelas?: EfectoActivo[];
+  dificultad?: { propia: number; mas: number };
+  doble?: true;
+  mareo?: number;
   /** Kioku (cuerpo-ajeno.ts): el ID de la técnica que ha olvidado. */
   olvida?: string;
   /** Armas de veneno (Doku Heiki, pactos.ts): el veneno por turno de cada una. */
@@ -325,7 +342,7 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number; /** Suiki Sōsei: las armas que ya ha moldeado (armas-creadas.ts). */ moldeadas?: { nombre: string; tamano: number }[] }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Lanzada como ilusión (ilusiones.ts). */ como?: string; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number; /** Suiki Sōsei: las armas que ya ha moldeado (armas-creadas.ts). */ moldeadas?: { nombre: string; tamano: number }[] }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
   /** Mordeduras de murciélagos con el virus estimulado (virus.ts). */
@@ -342,8 +359,11 @@ export interface Participante {
   choques?: string[];
   /** Escapó del combate (13.10): ya no está en la escena. */
   escapado?: boolean;
-  /** Turnos que lleva atrapado (normas 13.8: +10 por turno al liberarse). */
+  /** Turnos enteros que lleva retenido (normas 13.8: +10 por turno al liberarse); los de una ilusión van en su marca (ilusiones.ts). */
   atrapado: number;
+  /** Ha visto venir un ataque de verdad (Instinto De Supervivencia) y lo que suma el Hoshi Kai a su próxima tirada (ilusiones.ts). */
+  alerta?: boolean;
+  kai?: number;
   /** Nara cuya sombra lo tiene atrapado (sombras.ts): el mapa la enseña mientras mantenga el Kagemane. */
   enSombraDe?: string;
   /** Ya ha regenerado Chakra por Tenketsu este turno (normas 14: una vez por turno). */
