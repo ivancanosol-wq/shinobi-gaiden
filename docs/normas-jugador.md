@@ -1247,7 +1247,7 @@ Amplían el inventario para guardar objetos extra. Hay tres tipos (empuñados, a
 
 ### 15.4 Chakura Tō
 
-Armas que canalizan chakra (pueden tener cualquier forma). En una ofensiva, pagando **20 de chakra extra**, se elige una ventaja: +[MCCKx1] a uno de los efectos del arma, anular uno de sus efectos negativos o poder chocar contra ninjutsus. Solo una por ofensiva. Algunas técnicas exigen una Chakura Tō. Dilo al atacar («con la ventaja de mi Chakura Tō, más Sangrado»). Sin ella, un arma normal no puede chocar contra un ninjutsu.
+Armas que canalizan chakra (pueden tener cualquier forma). En una ofensiva, pagando **20 de chakra extra**, se elige una ventaja: +[MCCKx1] a uno de los efectos del arma, anular uno de sus efectos negativos o poder chocar contra ninjutsus. Solo una por ofensiva. Algunas técnicas exigen una Chakura Tō. Escríbelo en tu turno («con la ventaja de mi Chakura Tō, más Sangrado») o elígelo en la ventana del ataque. Sin ella, un arma normal no puede chocar contra un ninjutsu.
 
 ### 15.5 Catálogo de objetos
 

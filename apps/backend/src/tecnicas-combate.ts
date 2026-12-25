@@ -9,6 +9,11 @@ import {
   idDeRemedio,
   motivoRemedio,
   motivoSinEfecto,
+  motivoSombra,
+  sombraDe,
+  ventajasCon,
+  ventajasDeArma,
+  KAGE_SHURIKEN,
   objetoDeRemedio,
   seArroja,
   USOS_DE_REMEDIO,
@@ -83,9 +88,11 @@ import {
   motivoOla,
   repartosDeDragones,
   motivoHono,
+  type ArmaConVentajas,
   type Combate,
   type LanzaPlan,
   type MejoraTecnica,
+  type Sombra,
   type TecnicaLanzada,
 } from '@shinobi/motor';
 
@@ -146,6 +153,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   herramientas?: true;
   /** Cuántas armas puede arrojar a la vez, si son pequeñas. */
   maximoArmas?: number;
+  /** Puede repetirlo en su sombra: tiene Kage Shuriken (Ivan, 25-12-2026). */
+  sombra?: Sombra;
   /** Si tiene variantes, la forma de cada una. */
   variantes?: (FormaDeLanzar & { nombre: string })[];
   /** Las que puede ponerle: las compradas de su rama y las que le presta una especialidad. */
@@ -158,7 +167,7 @@ export interface TecnicaCombate extends FormaDeLanzar {
 export interface OpcionesDeTurno {
   tecnicas: TecnicaCombate[];
   /** Armas y herramientas que lleva encima. */
-  herramientas: { nombre: string; cantidad: number; arroja: boolean; /** Es un arma: a ella se atan el hilo, el sello o la bomba de humo. */ arma?: true; /** Sale de su cuerpo: no se la pueden quitar. */ cuerpo?: true }[];
+  herramientas: { nombre: string; cantidad: number; arroja: boolean; /** Es un arma: a ella se atan el hilo, el sello o la bomba de humo. */ arma?: true; /** Sale de su cuerpo: no se la pueden quitar. */ cuerpo?: true; /** Valor de Tamaño al arrojarla. */ peso?: number; ventajas?: ArmaConVentajas['ventajas']; soloEmpunada?: true }[];
   /** Lo que ya lleva atado y si atar le sale gratis (Kōgu No Ketsugō): cuánto le cuesta lo demás. */
   ata: { atadas: string[]; especialidades: string[]; /** Atacar con un arma empuñada le cuesta 1 acción más: volver a empuñarla. */ desarmado?: true };
 }
@@ -307,6 +316,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(base.unidad ? { unidad: base.unidad } : {}),
       // Cada arma de más sube 1 el nivel del lanzamiento, y varias no llevan mejoras (BUKI002R).
       ...(doc.id === ID_ATAQUE_ARROJADIZO ? { maximoArmas: con?.mejoras.length || con?.prestadas.length ? 1 : Math.max(1, Math.min(modificador(atr.DES), Math.min(tope, NIVEL_MAXIMO_JUTSU) + 1)) } : {}),
+      ...(doc.id === ID_ATAQUE_ARROJADIZO && yo && especialidades.includes(KAGE_SHURIKEN) ? { sombra: sombraDe(yo) } : {}),
       ...(herramientas ? { herramientas: true as const } : {}),
       ...(variantes.length ? { variantes } : {}),
       ...(mejoras.length ? { mejoras } : {}),
@@ -348,13 +358,21 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   const catalogo = await catalogoDeUso(rutaDocs);
   const quien = { clan: clanDe(f.nombre ?? yo?.nombre ?? ''), especialidades };
   const comoSeUsa = (nombre: string) => buscarArma(catalogo, nombre, quien);
+  // Los Kodon mandan senbon que son su Chakura Tō y gastan sus shurikens (15.4).
+  if (quien.clan === 'kodon' && lleva.some((o) => o.nombre === 'Shuriken')) lleva.push({ nombre: 'Chakura Tō: Senbon', categoria: 'arrojadizas' });
+  const budoin = !!yo?.mantenidas.some((m) => m.id === 'SNJU001R');
+  const comoArma = (nombre: string) => {
+    const o = comoSeUsa(nombre);
+    if (!o || o.categoria === 'herramientas') return {};
+    return { peso: /flechas/i.test(o.uso ?? '') ? 1 : o.tamano, ...(o.chakura || budoin ? { ventajas: ventajasDeArma(o) } : {}), ...(!o.chakura && budoin ? { soloEmpunada: true as const } : {}) };
+  };
   if (yo) tecnicas.push(...deRemedios(c, yo, (n) => unidadesDe(inventario, n)));
   // Las que puede sacar ahora de sus técnicas (Ivan, 25-12-2026).
   const armas = (l: { nombre: string; categoria: string; tamano: number }[]) => l.filter((o) => o.categoria !== 'herramientas');
   const creadas = yo ? armasCreadasAhora(yo, c.turno, armas(lleva.flatMap((o) => comoSeUsa(o.nombre) ?? [])), armas(catalogo)) : [];
   return {
     tecnicas,
-    herramientas: [...creadas.map((o) => ({ ...o, arroja: false, arma: true as const })), ...[...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, o.nombre)), arroja: o.categoria !== 'herramientas' && !!comoSeUsa(o.nombre) && seArroja(comoSeUsa(o.nombre)!, quien.clan === 'sarutobi'), ...(o.categoria === 'herramientas' ? {} : { arma: true as const }) }))],
+    herramientas: [...creadas.map((o) => ({ ...o, arroja: false, arma: true as const })), ...[...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, comoSeUsa(o.nombre)?.gasta ?? o.nombre)), arroja: o.categoria !== 'herramientas' && !!comoSeUsa(o.nombre) && seArroja(comoSeUsa(o.nombre)!, quien.clan === 'sarutobi'), ...(o.categoria === 'herramientas' ? {} : { arma: true as const, ...comoArma(o.nombre) }) }))],
     ata,
   };
 }
@@ -434,8 +452,21 @@ export function loQueAta(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[
   return { ...(atar + empuna ? { atar: atar + empuna } : {}), ...(t.recta && armas.some((n) => de(n)?.arroja) && objetos.some(esSello) ? { sello: sello === 'clavado' ? 'clavado' : 'al_llegar' } : {}) };
 }
 
+/** Kage Shuriken y la ventaja de la Chakura Tō, solo si puede; lo demás se deja fuera (al leer el mensaje) o se rechaza (`motivoDeMas`). */
+export function loDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v: { sombra?: boolean; ventaja?: string }): Pick<LanzaPlan, 'sombra' | 'ventaja'> {
+  const ventaja = v.ventaja ? ventajasCon(t.id, objetos, o.herramientas).find((x) => normalizar(x) === normalizar(v.ventaja!)) : undefined;
+  return { ...(v.sombra && t.sombra && !motivoSombra(t.sombra, objetos, o.herramientas) ? { sombra: true as const } : {}), ...(ventaja ? { ventaja } : {}) };
+}
+function motivoDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v: { sombra?: boolean; ventaja?: string; clon?: string }): string | null {
+  if (v.sombra && !t.sombra) return 'No tienes Kage Shuriken para esa técnica.';
+  if (v.sombra && v.clon) return 'Tu clon solo tiene una acción: no le da para repetirlo.';
+  const no = v.sombra ? motivoSombra(t.sombra!, objetos, o.herramientas) : null;
+  if (no) return no;
+  return v.ventaja && !loDeMas(o, t, objetos, v).ventaja ? 'Ninguna de esas armas es una Chakura Tō con esa ventaja.' : null;
+}
+
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
-export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string }): LanzaPlan | { motivo: string } {
+export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string; sombra?: boolean; ventaja?: string }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
   if (!t) return { motivo: 'No tienes esa técnica.' };
   // Lo que a él no le deja (un cooldown), a su clon sí.
@@ -464,6 +495,8 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(v.prestadas ?? []).map((i) => t.mejoras?.find((m) => m.indice === i && m.de)),
   ];
   if (elegidas.some((m) => !m)) return { motivo: `No tienes esa mejora para ${t.nombre}.` };
+  const deMas = motivoDeMas(o, t, v.objetos ?? [], v);
+  if (deMas) return { motivo: deMas };
   return {
     id: t.id,
     nombre: t.nombre,
@@ -476,6 +509,6 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(v.clon ? { clon: v.clon } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
     ...(f.unidad && (v.cantidad ?? 1) > 1 ? { cantidad: v.cantidad } : {}),
-    ...(t.herramientas && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello) } : {}),
+    ...(t.herramientas && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello), ...loDeMas(o, t, v.objetos, v) } : {}),
   };
 }

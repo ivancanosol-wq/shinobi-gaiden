@@ -42,7 +42,7 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     expect(de('KATO001R')).not.toHaveProperty('choca');
     const conMejoras = { ...ficha, datos: { ...ficha.datos, arboles: ficha.datos.arboles.map((a) => (a.arbol === 'Katon' ? { ...a, ramas: [{ rama: 1, nivel: 3, mejoras: [0, 1, 2, 3, 4, 5].map((indice) => ({ indice })) }] } : a)) } };
     expect((await opcionesDeTurno(conMejoras, combate(), rutaDocs)).tecnicas.find((t) => t.id === 'KATO001R')).toMatchObject({ choca: true });
-    expect(o.herramientas).toEqual([{ nombre: 'Kunai', cantidad: 3, arroja: true, arma: true }]);
+    expect(o.herramientas).toEqual([{ nombre: 'Kunai', cantidad: 3, arroja: true, arma: true, peso: 1 }]);
   });
   it('herramientas: atar cuesta 1 acción si no lo lleva preparado, el sello estalla al llegar y las clavadas salen en la lista', async () => {
     const c = combate();
@@ -59,6 +59,24 @@ describe('técnicas de las ventanas del turno (Ivan, 22-12-2026)', () => {
     expect(lanzarDelPlan(o, { ...lanza, sello: 'clavado' })).toMatchObject({ sello: 'clavado' });
     c.participantes[0]!.atadas = ['Kunai con Sello explosivo'];
     expect(lanzarDelPlan(await opcionesDeTurno(conSello, c, rutaDocs), lanza)).not.toHaveProperty('atar');
+  });
+  it('Kage Shuriken y la ventaja de la Chakura Tō se eligen en las ventanas (Ivan, 25-12-2026)', async () => {
+    const c = combate();
+    c.participantes[0]!.atributos.DES = 25;
+    const suya = (inventario: unknown[], especialidades: string[] = []) => ({ ...ficha, datos: { ...ficha.datos, inventario, arboles: ficha.datos.arboles.map((a) => (a.arbol === 'Bukijutsu' ? { ...a, ramas: [{ rama: 2, nivel: 2, mejoras: [] }], especialidades } : a)) } });
+    const o = await opcionesDeTurno(suya(['Kunai', { nombre: 'Chakura Tō: Katana', categoria: 'empunadas', tamano: 2, municion: 1 }, 'Sello explosivo'], ['Kage Shuriken No Jutsu']), c, rutaDocs);
+    const kunai = { id: 'BUKI002R', objetos: ['Kunai'], hacia: { x: 0, y: 5 } };
+    expect(lanzarDelPlan(o, { ...kunai, sombra: true })).toMatchObject({ sombra: true });
+    expect(lanzarDelPlan(o, { ...kunai, objetos: ['Kunai', 'Kunai'], sombra: true })).toEqual({ motivo: expect.stringContaining('doble') });
+    expect(lanzarDelPlan(o, { ...kunai, objetos: ['Kunai', 'Sello explosivo'], sombra: true })).toEqual({ motivo: expect.stringContaining('atado') });
+    expect(lanzarDelPlan(o, { ...kunai, ventaja: 'Sangrado' })).toHaveProperty('motivo');
+    const corte = { id: 'BUKI001R', objetos: ['Chakura Tō: Katana'], hacia: { x: 0, y: 1 } };
+    for (const ventaja of ['Daño', 'Sangrado', 'Lesión', 'ninjutsu']) expect(lanzarDelPlan(o, { ...corte, ventaja })).toMatchObject({ ventaja });
+    expect(lanzarDelPlan(o, { ...corte, ventaja: 'Veneno' })).toHaveProperty('motivo');
+    // Sin la especialidad, no; ni si pesan demasiado.
+    expect(lanzarDelPlan(await opcionesDeTurno(suya(['Kunai']), c, rutaDocs), { ...kunai, sombra: true })).toHaveProperty('motivo');
+    c.participantes[0]!.atributos.DES = 10;
+    expect(lanzarDelPlan(await opcionesDeTurno(suya(['Kunai'], ['Kage Shuriken No Jutsu']), c, rutaDocs), { ...kunai, sombra: true })).toEqual({ motivo: expect.stringContaining('Valor de Tamaño') });
   });
   it('concentrarse sale en la lista con sus segundos, y con clones sólidos, lo que pueden hacer ellos (Ivan, 24-12-2026)', async () => {
     const c = combate();

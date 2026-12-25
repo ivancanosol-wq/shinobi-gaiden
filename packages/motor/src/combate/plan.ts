@@ -101,6 +101,10 @@ export interface LanzaPlan {
   sello?: "al_llegar" | "clavado";
   /** Acciones de más por atar las herramientas a las armas. */
   atar?: number;
+  /** Lo repite en su sombra: Kage Shuriken, 1 acción más y otra vez su Chakra y sus armas (Ivan, 25-12-2026). */
+  sombra?: true;
+  /** Ventaja de su Chakura Tō, por 20 de Chakra: el efecto que sube o «ninjutsu» (normas 15.4). */
+  ventaja?: string;
   /** El clon suyo que la lanza, con su propia acción (clones.ts). */
   clon?: string;
   /** Cuántas manda, si cobra cada una (esferas, soles, senbon…); al concentrarse, los segundos o los clones. */
@@ -113,8 +117,8 @@ const leerRemedio = (id: string) => /^REMEDIO:(\w+):(\w+):(\d+)$/.exec(id);
 const accionesDeRemedioId = (id: string): number | null => (leerRemedio(id) ? Number(leerRemedio(id)![3]) : null);
 
 /** Acciones que gasta su dueño: la de la técnica y las de atar, un segundo cada una al concentrarse y ninguna si la hace un clon. */
-export const accionesDeLanza = (t: Pick<LanzaPlan, "id" | "atar" | "cantidad" | "clon">): number =>
-  t.clon || t.id === CLONES_CONCENTRADOS ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? 1 + (t.atar ?? 0));
+export const accionesDeLanza = (t: Pick<LanzaPlan, "id" | "atar" | "sombra" | "cantidad" | "clon">): number =>
+  t.clon || t.id === CLONES_CONCENTRADOS ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? 1 + (t.atar ?? 0) + (t.sombra ? 1 : 0));
 /** Clones que gasta. */
 export const clonesDeLanza = (t: Pick<LanzaPlan, "id" | "cantidad" | "clon">): number => (t.clon ? 1 : t.id === CLONES_CONCENTRADOS ? (t.cantidad ?? 1) : 0);
 
@@ -196,6 +200,7 @@ function motivoNoLanza(c: Combate, p: Participante, t: LanzaPlan, desde: Punto |
     const x = [...clonesDe(c, p), ...ninkenDe(c, p)].find((y) => y.nombre === t.clon);
     if (!x) return `No tienes ningún clon llamado «${t.clon}».`;
     if (![...clonesLibres(c, p), ...ninkenLibres(c, p)].includes(x)) return `${x.nombre} ya ha hecho su acción este turno.`;
+    if (t.sombra) return `${x.nombre} solo tiene una acción: no le da para repetirlo con Kage Shuriken.`;
     if (t.atar) return `${x.nombre} solo tiene una acción: no le da para atar nada al arma. Llévala ya preparada.`;
     return (t.id === TOQUE_DE_CLON ? (x.invocacion?.golpe ? null : `${x.nombre} no ataca al tocar.`) : motivoTecnicaDeClon(x, t.id)) ?? motivoNoLanza(c, x, { ...t, clon: undefined }, x.pos);
   }
@@ -341,7 +346,7 @@ const como = (t: LanzaPlan) => {
   return uso ? `${t.nombre} (herramienta: ${uso}, numero ${numero})` : comoLanza(t);
 };
 const comoLanza = (t: LanzaPlan) =>
-  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.clon ? ` con ${t.clon} (tecnica_npc, npc «${t.clon}»)` : ""}${conMejoras(t)}${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.sello ? (t.sello === "clavado" ? ", sello clavado (no estalla al llegar)" : ", sello al_llegar") : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}`;
+  `${t.nombre} (${t.id}${t.variante ? `, ${t.variante}` : ""})${t.clon ? ` con ${t.clon} (tecnica_npc, npc «${t.clon}»)` : ""}${conMejoras(t)}${t.cantidad ? `, cantidad ${t.cantidad}` : ""}${t.objetos?.length ? ` con ${contar(t.objetos)}` : ""}${t.sello ? (t.sello === "clavado" ? ", sello clavado (no estalla al llegar)" : ", sello al_llegar") : ""}${t.ventaja ? `, con «Chakura Tō:${t.ventaja}»` : ""}${t.hacia ? ` hacia ${punto(t.hacia)}` : ""}${t.sombra ? ", y justo después lo repite en su sombra (usar_tecnica BUKI202E, con los mismos «objetos»)" : ""}`;
 
 /** A qué punto apuntó en las ventanas esa técnica (y la da por lanzada), o null. */
 export function puntoDelPlan(c: Combate, id: string, clon?: string): string | null {
@@ -356,6 +361,12 @@ export function puntoDelPlan(c: Combate, id: string, clon?: string): string | nu
 export function selloDelPlan(c: Combate, id: string, clon?: string): LanzaPlan["sello"] | null {
   const plan = c.planPJ;
   return [...(plan?.reacciones ?? []).map((r) => r.lanza), ...(plan?.acciones ?? [])].find((x) => x?.id === id && x.clon === clon && !x.lanzada)?.sello ?? null;
+}
+
+/** La ventaja de su Chakura Tō que eligió en las ventanas para esa técnica. */
+export function ventajaDelPlan(c: Combate, id: string, clon?: string): string | undefined {
+  const plan = c.planPJ;
+  return [...(plan?.reacciones ?? []).map((r) => r.lanza), ...(plan?.acciones ?? [])].find((x) => x?.id === id && x.clon === clon && !x.lanzada)?.ventaja;
 }
 
 /** El plan, para el narrador. */

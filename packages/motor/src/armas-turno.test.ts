@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ObjetoEnUso } from "./armas.js";
 import { buscarArma, esChakuraTo, separarVentajas, ventajaDeChakuraTo } from "./chakura-to.js";
 import {
+  accionesDeLanza,
   armaCreada,
   atributosEnCombate,
   empezarCombate,
@@ -12,6 +13,7 @@ import {
   motivoDesarmado,
   motivoInmovilizado,
   motivoRemedio,
+  motivoSombra,
   registrarTecnica,
   regenerarChakra,
   resolverAtaque,
@@ -223,6 +225,16 @@ describe("parar con armas creadas y sellos (Ivan, 25-12-2026)", () => {
     const solo = { id: "BUKI003R", arma: undefined, armasDe: undefined, explosivo: true, dañoSello: 50 };
     expect(choca("Taijutsu", 30, solo).res).toMatchObject({ receptor: "Ren", daño: 30 });
     expect(choca("Taijutsu", 30, { armasDe: undefined, explosivo: true, dañoSello: 40 }).res).toMatchObject({ receptor: "Ren", daño: 20 });
+  });
+});
+
+describe("Kage Shuriken en las ventanas (Ivan, 25-12-2026)", () => {
+  it("el doble de armas y de peso; con Kōshoku, un arma aunque pese", () => {
+    const lleva = [{ nombre: "Fūma Shuriken", cantidad: 2, arma: true as const, peso: 3 }];
+    expect(motivoSombra({ maximo: 4 }, ["Fūma Shuriken"], lleva)).toMatch(/suman 6/);
+    expect(motivoSombra({ maximo: 4, porFuerza: true }, ["Fūma Shuriken"], lleva)).toBeNull();
+    expect(motivoSombra({ maximo: 6 }, ["Fūma Shuriken"], lleva)).toBeNull();
+    expect(accionesDeLanza({ id: "BUKI002R", sombra: true })).toBe(2);
   });
 });
 

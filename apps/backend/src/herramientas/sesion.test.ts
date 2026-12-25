@@ -1143,6 +1143,17 @@ describe('armas por el motor (Ivan, 25-12-2026)', () => {
     expect(await usa('BUKI001R', ['Tantō'], { con: ['Chakura Tō:Sangrado'] })).toMatchObject({ coste: 20 });
   });
 
+  it('la ventaja que eligió en las ventanas se aplica aunque el narrador no la diga; Kage Shuriken repite su coste', async () => {
+    const { usa, c, h } = await sala([o('Shuriken', 'arrojadizas', 1, 5)], ['Kage Shuriken No Jutsu']);
+    await h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'Chakura Tō: Kunai', cantidad: 1, motivo: 'x' });
+    const plan = { id: 'BUKI002R', nombre: 'Ataque Arrojadizo', apunta: true, objetos: ['Chakura Tō: Kunai'], hacia: { x: 0, y: 1 }, sombra: true as const, ventaja: 'Sangrado' };
+    c.planPJ = { reacciones: [], acciones: [plan] };
+    expect(describirPlan(c).join()).toMatch(/Chakura Tō:Sangrado.*repite en su sombra \(usar_tecnica BUKI202E/);
+    expect(await usa('BUKI002R', ['Chakura Tō: Kunai'])).toMatchObject({ coste: 20 });
+    expect(await usa('BUKI202E', ['Chakura Tō: Kunai'])).toMatchObject({ coste: 20 });
+    expect(c.participantes.find((p) => p.esPJ)!.acciones).toBe(2);
+  });
+
   it('un arma creada no está en el inventario; el Bō llega más lejos', async () => {
     const { usa, yo, ren, h } = await sala([o('Bō', 'empunadas', 2)]);
     await expect(usa('BUKI001R', ['Akehabai: Katana'])).rejects.toThrow(/no tiene activa/);

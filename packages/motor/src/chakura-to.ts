@@ -78,6 +78,23 @@ export function separarVentajas(con: string[]): { con: string[]; ventaja?: strin
   return r;
 }
 
+/** Un arma en las ventanas del turno: qué puede subir si es una Chakura Tō. */
+export interface ArmaConVentajas {
+  nombre: string;
+  ventajas?: string[];
+  /** Solo lo es empuñada (Budōin de un Senju). */
+  soloEmpunada?: true;
+}
+/** Los efectos del arma que la ventaja puede subir. */
+export const ventajasDeArma = (o: Pick<ObjetoEnUso, "efectos">): string[] => ["Daño", ...["Sangrado", "Lesión"].filter((v) => o.efectos.some((e) => n(e).includes(`de ${n(v)}`)))];
+/** Las ventajas que puede elegir con esas armas; ninguna si no lleva una Chakura Tō. */
+export function ventajasCon(tecnica: string, objetos: string[], lleva: ArmaConVentajas[]): string[] {
+  if (tecnica === "BUKI003R") return [];
+  const arroja = tecnica === "BUKI002R" || tecnica === "BUKI201E";
+  const suyas = lleva.filter((h) => h.ventajas && objetos.includes(h.nombre) && !(arroja && h.soloEmpunada));
+  return suyas.length ? [...new Set(suyas.flatMap((h) => h.ventajas!)), "ninjutsu"] : [];
+}
+
 /** Lo que da la ventaja que elige, por 20 de Chakra. */
 export function ventajaDeChakuraTo(
   pide: string,

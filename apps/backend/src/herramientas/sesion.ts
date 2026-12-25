@@ -64,6 +64,7 @@ import {
   proyectilesFijos,
   puntoDelPlan,
   selloDelPlan,
+  ventajaDelPlan,
   humoAlLanzar,
   costeDeAtar,
   motivoAtar,
@@ -1085,7 +1086,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (nombresObj.length) {
         const inv = (await compradorDe(f as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs)).inventario;
         llevaPJ = (h) => unidadesDe(inv, h);
-        armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv, await especialidadesDelPJ(f.datos, ctx.rutaDocs), armasForjadas(yo ?? undefined), selloClavado(e) || (!!combate && selloDelPlan(combate, t.tecnica.id) === 'clavado'), { nombre: f.nombre, p: yo, ...(combate ? { turno: combate.turno } : {}), ...ventajas });
+        armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv, await especialidadesDelPJ(f.datos, ctx.rutaDocs), armasForjadas(yo ?? undefined), selloClavado(e) || (!!combate && selloDelPlan(combate, t.tecnica.id) === 'clavado'), { nombre: f.nombre, p: yo, ...(combate ? { turno: combate.turno } : {}), ...ventajas, ...(ventajas.ventaja || !combate ? {} : { ventaja: ventajaDelPlan(combate, t.tecnica.id) }) });
         comprobarArmas(combate, yo, yo, t.tecnica.id, reaccionDe(e), armasPJ);
         const sinTiempo = combate && yo && yo.trampaDisparada === undefined ? motivoAtar(yo, armasPJ.conAtado, llevaPJ) : null;
         if (sinTiempo) throw new ErrorHerramienta(sinTiempo);
@@ -1348,7 +1349,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (objN.length) {
         // El clon del PJ usa las armas que lleva el PJ.
         const invClon = deClon ? (await compradorDe(ficha(ctx), ctx.rutaDocs)).inventario : null;
-        armasN = await armasDeUso(ctx.rutaDocs, objN, t.tecnica.id, atr, uso.nivel, elegidas.length > 0, invClon, p?.especialidades ?? [], armasForjadas(p ?? undefined), selloClavado(d) || (!!deClon && selloDelPlan(combate!, t.tecnica.id, p!.nombre) === 'clavado'), { nombre: deClon ? deClon.nombre : (p?.nombre ?? npc), p, ...(combate ? { turno: combate.turno } : {}), ...ventajasN });
+        armasN = await armasDeUso(ctx.rutaDocs, objN, t.tecnica.id, atr, uso.nivel, elegidas.length > 0, invClon, p?.especialidades ?? [], armasForjadas(p ?? undefined), selloClavado(d) || (!!deClon && selloDelPlan(combate!, t.tecnica.id, p!.nombre) === 'clavado'), { nombre: deClon ? deClon.nombre : (p?.nombre ?? npc), p, ...(combate ? { turno: combate.turno } : {}), ...ventajasN, ...(ventajasN.ventaja || !deClon ? {} : { ventaja: ventajaDelPlan(combate!, t.tecnica.id, p!.nombre) }) });
         comprobarArmas(combate, p, pagador, t.tecnica.id, reaccionDe(d), armasN);
         // Lo que su dueño lleva ya atado también lo usa el clon.
         const conLoSuyo = p && dueñoClon ? { ...p, atadas: dueñoClon.atadas } : p;
