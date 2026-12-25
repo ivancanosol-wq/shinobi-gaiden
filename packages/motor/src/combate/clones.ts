@@ -36,7 +36,7 @@ import { ID_INVOCACION, quitarInvocacion } from "./invocaciones.js";
 import { MOVIMIENTOS } from "./plan.js";
 import { distanciaEntre, esCuerpoACuerpo } from "./posiciones.js";
 import { atributosEnCombate, buscarParticipante, delBandoPJ, modDe, normal, nuevoParticipante, reduccionDeteccion, valorDe } from "./preparar.js";
-import { brazosPerdidos } from "./cuerpo-ajeno.js";
+import { sinManos } from "./manos.js";
 import { modoArmaDe } from "./resistencias.js";
 import { CLON_DE_ARENA } from "./satetsu.js";
 import { sitioJunto } from "./seres.js";
@@ -61,12 +61,9 @@ export const alcanceDeZanzo = (p: Participante): number => (p.clones?.id === ZAN
 export const sinTirada = (p: Participante): boolean => p.clones?.id === ZANZO || p.clones?.id === GOSUTO;
 export const DOJUTSUS = /^(UCHI|HYUG|HEIZ)10[12]B$|^(CHIN|MIRO)101B$/;
 export const distingueReplicas = (a: Participante, o: Participante, detecta: number): boolean => o.clones?.id === GOSUTO && (detecta > 0 || a.mantenidas.some((m) => DOJUTSUS.test(m.id)));
-/** Lanzar un jutsu pide las dos manos (normas 13.1; Ōgata No Kiryū lo recuerda): con un brazo inutilizado, ninguno de los elementos (Ivan, 25-12-2026). */
-const sinManos = (p: Participante, t: { id: string }): string | null =>
-  !(p.miembros && p.miembros > 1) && brazosPerdidos(p) > 0 && /^(KATO|SUIT|FUUT|DOTO|RAIT)/.test(t.id) ? `${p.nombre} tiene un brazo inutilizado y lanzar ese jutsu pide las dos manos (normas 13.1).` : null;
 /** Por qué no puede hacer los sellos de esa técnica, o null. Zanzo: «no puede ejecutar técnicas que requieran sellos». Taijutsu, armas, defensa básica y las de su clan, sí (decisión de Claude). */
-export const motivoSellos = (p: Participante, t: { id: string; naturaleza: string }): string | null =>
-  p.clones?.id === ZANZO && !/^(JINS|TAIJ|BUKI|DEFE)/.test(t.id) && !/taijutsu|bukijutsu/.test(normal(t.naturaleza)) ? `Mientras mantiene Zanzo Bunshin, ${p.nombre} no puede hacer sellos: solo Taijutsu, Bukijutsu, defensa y técnicas Jinsoku.` : sinManos(p, t);
+export const motivoSellos = (p: Participante, t: { id: string; naturaleza: string; variante?: string }, con: string[] = [], turno?: number): string | null =>
+  p.clones?.id === ZANZO && !/^(JINS|TAIJ|BUKI|DEFE)/.test(t.id) && !/taijutsu|bukijutsu/.test(normal(t.naturaleza)) ? `Mientras mantiene Zanzo Bunshin, ${p.nombre} no puede hacer sellos: solo Taijutsu, Bukijutsu, defensa y técnicas Jinsoku.` : sinManos(p, t, con, turno);
 /** Al dejar de mantenerlas. */
 export function borrarImagenes(p: Participante, id: string): void {
   if (p.clones?.id === id) delete p.clones;

@@ -328,6 +328,8 @@ export interface EfectoActivo {
   aguantado?: number;
   /** No se cura en toda la misión. */
   definitivo?: true;
+  /** Amputado: ni siquiera después (manos.ts). */
+  amputado?: true;
   /** Bajo un control mental que no le hace obedecer: Futatsu (liberarse.ts). */
   noObedece?: true;
   /** Kioku (cuerpo-ajeno.ts): el ID de la técnica que ha olvidado. */
@@ -430,7 +432,7 @@ export interface Participante {
   trasRapido?: string;
   sellos?: number;
   sellosCaducan?: true;
-  torsion?: true;
+  torsion?: string;
   /** Su acción siguiente es sigilosa (Kensei No Mōi, Kawarimi), hasta ese turno. */
   siguienteSigilosa?: { como: string; hasta: number; /** Solo un Taijutsu contra este (Kōgeki No Kōtai). */ contra?: string };
   /** Defensas (defensas.ts): esquiva con Kawarimi, daño que desvía Uchi Mawashi y potencial de Esquiva perdido con Mugen Hanshoku. */

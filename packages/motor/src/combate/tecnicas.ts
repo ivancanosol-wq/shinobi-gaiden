@@ -51,6 +51,7 @@ import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo 
 import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { AGARRE, DAGEKI, prepararManiobra } from "./maniobras.js";
+import { amputar } from "./manos.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { mojarTerreno } from "./hielo.js";
@@ -331,6 +332,7 @@ export function registrarTecnica(
     ...prepararTsuga(opciones.combate, p, t),
     ...reforzarArmas(opciones.combate, p, t),
     ...sumarBonos(p, t, opciones.combate),
+    ...amputar(p, t, con),
     ...aplicarMaterial(p, t, opciones.combate),
     ...evadirComoPapel(p, t),
     ...aplicarClima(opciones.combate, t),

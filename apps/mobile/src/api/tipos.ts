@@ -532,6 +532,8 @@ export interface FichaPJ {
   origenes: OrigenPJ[];
   virtudes: RasgoPJ[];
   defectos: RasgoPJ[];
+  /** «Le falta un brazo»: amputaciones, para siempre. */
+  amputaciones?: string;
   arboles: ArbolPJ[];
   /** Pasivas de sus árboles con los números ya calculados por el motor (backend pasivas.ts). */
   pasivas?: { arbol: string; nombre: string; id: string; efecto: string; descripcion: string; resumen?: string }[];

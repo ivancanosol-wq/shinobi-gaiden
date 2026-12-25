@@ -112,6 +112,9 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   // Utsushi No Kage: al ganar un choque suma los efectos del jutsu vencido.
   DEFE303E: { choque: { arrastraEfectos: true } },
 
+  // Mimesis: Lesión extrema, por la boca (Dominio, 5 de Chakra; combate/manos.ts).
+  TERU302E: { alDeclarar: { cond: { naturalezas: ["Suiton"] }, coste: 5, unaVezPorCombate: true } },
+
   // --- Elementos ---
   // Enkei Keisei: la muralla del Doryūheki sale en forma de cúpula (combate/terreno.ts).
   DOTO101E: { alDeclarar: { cond: { ids: ["DOTO001R"] } } },

@@ -196,6 +196,7 @@ export function FichaPersonaje({ ficha, alRepartir }: { ficha: FichaPJ; alRepart
           ) : (
             <Vacio>Ninguno</Vacio>
           )}
+          {ficha.amputaciones ? <Text style={[texto.suave, { color: paleta.error }]}>{ficha.amputaciones} para siempre.</Text> : null}
           <View style={[styles.suma, { borderTopColor: paleta.borde }]}>
             <Text style={texto.suave}>Suma total</Text>
             <Text style={[styles.sumaValor, { color: sumaRasgos === 0 ? paleta.texto : paleta.error }]}>

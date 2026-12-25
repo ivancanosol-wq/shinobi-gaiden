@@ -45,6 +45,8 @@ async function sala(esp: string[] = [], opciones: { npc?: string[]; inventario?:
   delete yami.accionExtra;
   yami.especialidades = opciones.npc ?? [];
   return {
+    ficha,
+    estado,
     c,
     yo,
     yami,
@@ -548,6 +550,22 @@ describe('Bukijutsu de academia', () => {
     await s.usa('TAIJ001R');
   });
 
+  it('Kansetsu Dageki a la pierna: inutiliza la pierna, no el brazo', async () => {
+    const s = await sala(['Kansetsu Dageki']);
+    s.yami.atributos.FUE = 10;
+    await s.usa('TAIJ003R');
+    await s.agarra();
+    s.turno();
+    s.turno();
+    for (let i = 1; i <= 9; i++) {
+      await s.usa('TAIJ302E', { variante: 'Pierna' });
+      s.turno();
+    }
+    expect(de(s.yami, 'Pierna incapacitada')).toMatchObject([{ definitivo: true }]);
+    expect(de(s.yami, 'Brazo incapacitado')).toEqual([]);
+    await expect(s.usa('TAIJ302E', { variante: 'Cuello' })).rejects.toThrow(/Brazo, Pierna/);
+  });
+
   it('Uso De Herramientas: sus mejoras dan Sigilo y dejan usar una cosa más', async () => {
     const s = await sala([], lleva(['Sello explosivo', 'herramientas', 5], ['Bomba de humo', 'herramientas', 5]));
     await expect(s.usa('BUKI003R', { objetos: ['Sello explosivo', 'Bomba de humo'] })).rejects.toThrow(/aquí caben 1/);
@@ -556,5 +574,23 @@ describe('Bukijutsu de academia', () => {
     await t.usa('BUKI003R', { objetos: ['Sello explosivo'], mejoras: [0, 1] });
     // De frente, [MINT-10] = −6, y +2 de las mejoras.
     expect(await t.h('tirada_sigilo', { personaje: 'Hinoka', buscador: 'Yami', reduccion: 0 })).toMatchObject({ oculto: expect.stringMatching(/\+2.*−?-6|-6.*\+2/) });
+  });
+});
+
+describe('Amputación (Mimesis, TERU302E)', () => {
+  it('la del PJ queda en su ficha y sigue en el combate siguiente', async () => {
+    const s = await sala([], { npc: ['TERU302E', 'SUIT202E'] });
+    Object.assign(s.yami.atributos, { CCK: 100, DES: 100 });
+    await s.el('SUIT002R', { mejoras: [0, 2], con: ['TERU302E'] });
+    expect(s.yami.ultima!.efectos.map((e) => e.tipo)).toContain('de Brazo incapacitado amputada');
+    s.yo.chakra = 9000;
+    await s.ataca('ninguna', s.yami, s.yo);
+    await expect(s.usa('KATO003R')).rejects.toThrow(/las dos manos/);
+    await s.h('terminar_combate', { motivo: 'tregua' });
+    expect((s.ficha.datos as { amputaciones?: unknown }).amputaciones).toEqual({ brazos: 1 });
+    delete s.estado.mision!.estado.secuelasPJ;
+    await s.h('empezar_combate', { rivales: [{ nombre: 'Yami', miembros: 1, ...ATR, ...CUERPO }] });
+    const otro = (s.estado.mision!.estado.combate as Combate).participantes.find((p) => p.esPJ)!;
+    expect(de(otro, 'Brazo incapacitado')).toMatchObject([{ amputado: true }]);
   });
 });

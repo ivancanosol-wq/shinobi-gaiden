@@ -18,6 +18,7 @@ import { calcularFormula } from "../pasivas.js";
 import { aplicarEfecto, liberar, recibir, type ResultadoAtaque, RESTA_LESION } from "./ataque.js";
 import { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
 import { BRAZO } from "./cuerpo-ajeno.js";
+import { extremidadDe } from "./manos.js";
 import { romperEntablado } from "./entablar.js";
 import { GOLPE_FUERTE, GOLPE_RAPIDO } from "./golpes.js";
 import { CONTROL_FISICO } from "./ilusiones.js";
@@ -79,11 +80,11 @@ function apretar(a: Participante, o: Participante, e: EfectoActivo): string {
     const r = recibir(o, daño, [], undefined, false, true);
     return `Kansetsu Dageki: el Agarre de ${a.nombre} hace ${daño + (r.critico ?? 0)} de Daño a ${o.nombre} (${r.vidaReceptor} PV).${r.muerte ? ` ${o.nombre} estaba a 0 PV y muere${o.esPJ ? " (muerte_del_pj)" : ""}.` : ""}`;
   }
-  return lesionar(a, o);
+  return lesionar(a, o, a.torsion);
 }
 
 /** La Lesión que se acumula sobre el mismo. */
-function lesionar(a: Participante, o: Participante): string {
+function lesionar(a: Participante, o: Participante, que: string): string {
   const previa = o.efectos.find((x) => x.nombre === "Lesión" && x.origen === DAGEKI);
   const valor = (previa?.valor ?? 0) + formula(a, "MFUEx1");
   const nivel = nivelIntensidad(valor);
@@ -92,9 +93,9 @@ function lesionar(a: Participante, o: Participante): string {
     o.cuerpoActual.velocidad = Math.max(0, o.cuerpoActual.velocidad + RESTA_LESION[previa.nivel!] - RESTA_LESION[nivel]);
     Object.assign(previa, { valor, nivel });
   } else aplicarEfecto(o, { nombre: "Lesión", valor, nivel, turnos: null, origen: DAGEKI, tecnica: "Kansetsu Dageki" });
-  const rompe = valor > LESION_DEFINITIVA && !o.efectos.some((x) => x.nombre === BRAZO && x.origen === DAGEKI);
-  if (rompe) o.efectos.push({ nombre: BRAZO, valor: 1, nivel: null, turnos: null, origen: DAGEKI, tecnica: "Kansetsu Dageki", definitivo: true });
-  return `Kansetsu Dageki: ${a.nombre} fuerza la articulación de ${o.nombre}, Lesión ${nivel === "básico" ? "básica" : nivel === "medio" ? "media" : "crítica"} (${valor}).${rompe ? ` Pasa de ${LESION_DEFINITIVA}: le inutiliza un brazo el resto de la misión.` : ""}`;
+  const rompe = valor > LESION_DEFINITIVA && !o.efectos.some((x) => x.definitivo && x.origen === DAGEKI);
+  if (rompe) o.efectos.push({ nombre: que, valor: 1, nivel: null, turnos: null, origen: DAGEKI, tecnica: "Kansetsu Dageki", definitivo: true });
+  return `Kansetsu Dageki: ${a.nombre} fuerza la articulación de ${o.nombre}, Lesión ${nivel === "básico" ? "básica" : nivel === "medio" ? "media" : "crítica"} (${valor}).${rompe ? ` Pasa de ${LESION_DEFINITIVA}: le inutiliza ${que === BRAZO ? "un brazo" : "una pierna"} el resto de la misión.` : ""}`;
 }
 
 /** Al cerrar el turno: lo que hace el Agarre que sigue. */
@@ -236,9 +237,9 @@ export function prepararManiobra(c: Combate | undefined, p: Participante, t: Tec
     const o = p.entablado ? buscarParticipante(c, p.entablado) : undefined;
     if (o) {
       p.ventajaEntablado = false;
-      notas.push(`${lesionar(p, o)} Renuncia a la ventaja del siguiente intercambio.`);
+      notas.push(`${lesionar(p, o, extremidadDe(t.variante))} Renuncia a la ventaja del siguiente intercambio.`);
     } else {
-      p.torsion = true;
+      p.torsion = extremidadDe(t.variante);
       notas.push(`Kansetsu Dageki: el siguiente cierre de turno, el Agarre lesiona en vez de hacer daño`);
     }
   }

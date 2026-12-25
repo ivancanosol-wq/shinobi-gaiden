@@ -1,4 +1,4 @@
-import { etiquetaDeFama, expParaSiguienteNivel, modificador, nivelPorExp, expAcumuladaParaNivel } from '@shinobi/motor';
+import { textoAmputaciones, etiquetaDeFama, expParaSiguienteNivel, modificador, nivelPorExp, expAcumuladaParaNivel } from '@shinobi/motor';
 
 import { ninkenDeFicha, ninkenParaApp } from './ninken.js';
 import { calcularEstado, leerAtributos, leerCuerpo, leerRasgos } from './estado.js';
@@ -132,6 +132,7 @@ export function textoFicha(ficha: FichaParaTexto, fecha: FechaMundo): string {
     '',
     'VIRTUDES / DEFECTOS',
     rasgos || '- ',
+    ...(textoAmputaciones(datos.amputaciones) ? [`${textoAmputaciones(datos.amputaciones)} para siempre (amputación).`] : []),
     '',
     'ÁRBOLES DE HABILIDAD',
     textoArboles(datos.arboles),

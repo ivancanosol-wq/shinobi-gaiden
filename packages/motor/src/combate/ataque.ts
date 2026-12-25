@@ -81,6 +81,7 @@ import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricida
 import { quienGasta, reservaPropia } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { esDefensaActiva, gastarDefensa, movimientosLibres, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
+import { amputada } from "./manos.js";
 import type { Punto } from "./posiciones.js";
 import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, enHielo, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
@@ -145,6 +146,7 @@ export function conKugiri(a: Participante, o: Participante, t: TecnicaLanzada, e
 
 /** De los efectos de una técnica, los que se aplican al cuerpo (normas 14), sumando los de la ofensiva. */
 export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, mantenidaDe?: string): EfectoActivo[] {
+  const amputados: EfectoActivo[] = [];
   const suma = new Map<string, { nombre: string; valor: number; turnos: number | null; porTurno?: boolean; veneno?: boolean; reciente?: boolean; usos?: number }>();
   // Normas 14: lo que dura «mientras dure la técnica» va ligado a quien la mantiene;
   // si es instantánea, la Reducción dura hasta el final del turno siguiente.
@@ -277,10 +279,11 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       suma.set(PETRIFICADO, { nombre: PETRIFICADO, valor: 1, turnos: null, reciente: true });
       continue;
     }
-    const miembro = /^(brazo incapacitado|pierna incapacitada)( 1 turno)?$/.exec(t);
+    const miembro = /^(brazo incapacitado|pierna incapacitada)( 1 turno| amputada)?$/.exec(t);
     if (miembro) {
       const nombre = `${t[0]!.toUpperCase()}${miembro[1]!.slice(1)}`;
-      suma.set(nombre, { nombre, valor: 1, turnos: miembro[2] ? 2 : 3 });
+      if (miembro[2] === " amputada") amputados.push(amputada(nombre));
+      else suma.set(nombre, { nombre, valor: e.valor, turnos: miembro[2] ? 2 : 3 });
       continue;
     }
     // Ai Samui (sueltas-npc.ts): la zona tocada recibe más daño.
@@ -307,7 +310,7 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
     const previo = suma.get(nombre);
     suma.set(nombre, { nombre, valor: (previo?.valor ?? 0) + e.valor, turnos: previo?.turnos ?? turnos });
   }
-  const res: EfectoActivo[] = [];
+  const res: EfectoActivo[] = [...amputados];
   for (const { nombre, valor, turnos, porTurno, veneno, reciente, usos } of suma.values()) {
     const porIntensidad = ["Sangrado", "Lesión", "Confusión", "Restricción"].includes(nombre);
     const nivel = porIntensidad ? nivelIntensidad(valor) : null;

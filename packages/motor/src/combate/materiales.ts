@@ -13,6 +13,7 @@
  */
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { secarCampo } from "./clima.js";
+import { extremidadDe } from "./manos.js";
 import { distanciaPlana, enAgua } from "./posiciones.js";
 import { moverAumento, normal, valorDe } from "./preparar.js";
 import { formulaDe } from "./tecnicas.js";
@@ -77,7 +78,8 @@ const POR_MATERIAL: Record<string, Record<string, [string | number, string][]>> 
   DOKA001R: { Kami: [[5, "de Velocidad"]], Sekkai: [["MCCKx1", "de Daño a defensas"]], Gomu: [[10, "de Rango"]], Kongou: [["MCCKx1", "de Daño"]] },
   DOKA101E: { Kami: [[5, "de Velocidad"]], Sekkai: [["MCCKx1", "de Daño"]], Tetsu: [["MCCKx1", "de Daño a defensas"]] },
   DOKA102E: { Kami: [["MCCKx1", "de Sangrado"]], Kongou: [[0, "Desarme"]] },
-  DOKA201E: { Kami: [[15, "de Velocidad"]], Moku: [[10, "de Inmovilización"]], Sekkai: [["MCCKx1", "de Daño"]], Tetsu: [["MCCKx1", "de Sangrado"]] },
+  // Gomu «deja brazos incapaces»: los dos, 2 turnos, como Hebikimo (Ivan, 25-12-2026).
+  DOKA201E: { Kami: [[15, "de Velocidad"]], Moku: [[10, "de Inmovilización"]], Sekkai: [["MCCKx1", "de Daño"]], Gomu: [[2, "de Brazo incapacitado"]], Tetsu: [["MCCKx1", "de Sangrado"]] },
   DOKA003R: { Kami: [[10, "de Velocidad"]], Sekkai: [["MCCKx1", "de Daño"]], Gomu: [[15, "de Radio"]], Tetsu: [["MCCKx1", "de Daño a defensas"]], Kongou: [[0, "Inmovilización de 3 segundos"]] },
 };
 /**
@@ -118,6 +120,8 @@ export function aplicarMaterial(p: Participante, t: TecnicaLanzada, c?: Combate)
   const notas: string[] = [];
   const extra = [...(POR_MATERIAL[t.id]?.[m.nombre] ?? []), ...(t.id === TERRENO ? ORDENES[normal(t.variante ?? "")]?.[m.nombre] ?? [] : [])];
   if (t.id === "DOKA101E" && m.nombre === "Moku" && c && enAgua(c, p.pos)) extra.push([10, "de Velocidad"]);
+  // Tetsu «entumece una extremidad»: la que elija, 2 turnos (Ivan, 25-12-2026).
+  if (t.id === "DOKA102E" && m.nombre === "Tetsu") extra.push([1, `de ${extremidadDe(t.variante)}`]);
   for (const [x, tipo] of extra) {
     const valor = typeof x === "number" ? x : formulaDe(p, x);
     if (x === 0) t.efectos.push({ valor: null, tipo });
