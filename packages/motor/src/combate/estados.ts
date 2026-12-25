@@ -13,6 +13,7 @@ import { textoCayendo } from "./huecos.js";
 import { APLASTADO, PARALIZADO, PARO } from "./sapos-serpientes.js";
 import { ENCERRADO } from "./suelos.js";
 import { CONGELADO, DORMIDO, ESPUMA, SILENCIO, SORDO, heladoUnosSegundos } from "./alterados.js";
+import { INFECCION_CONTROLADA } from "./remedios.js";
 import { SUELO_HELADO } from "./yuki.js";
 
 /** Los que ya conocían las apps del 24-12-2026: a esas no les puede llegar otro. */
@@ -45,7 +46,7 @@ const estados = (): [Estado, Prueba][] => [
   ["quemadura", (e) => e.nombre === "Daño por Turno" && !e.veneno],
   ["veneno", (e) => !!e.veneno || /^Veneno\b/.test(e.nombre)],
   ["sangrado", llamado("Sangrado")],
-  ["infeccion", llamado("Infección")],
+  ["infeccion", llamado("Infección", INFECCION_CONTROLADA)],
   ["lesion", (e) => /^(Lesión|Brazo incapacitado|Pierna incapacitada)$/.test(e.nombre)],
   ["miedo", llamado(PANICO, DECAIMIENTO)],
   ["ilusion", llamado(ILUSION, AMNESIA, DOLOR)],

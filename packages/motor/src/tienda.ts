@@ -63,7 +63,8 @@ export const ESPADAS = ["Katana", "Tantō", "Espadas Kunai", "Ōishi no ha"];
  * inventario (15.1), con precio y sin «No comprable» ni «No se vende en
  * tienda» (15.5). «Otros» es equipo por rango o recompensas (15.2).
  */
-export function leerCatalogo(md: string): ObjetoCatalogo[] {
+/** `deUso`: también las armas que no se venden (Ōishi no ha, Kōketsu), para saber qué hacen en combate. */
+export function leerCatalogo(md: string, { deUso = false }: { deUso?: boolean } = {}): ObjetoCatalogo[] {
   const objetos: ObjetoCatalogo[] = [];
   let categoria: CategoriaTienda | null = null;
   const lineas = md.split(/\r?\n/);
@@ -75,7 +76,9 @@ export function leerCatalogo(md: string): ObjetoCatalogo[] {
       continue;
     }
     const nom = /^### (.+)$/.exec(l);
-    if (!nom || !categoria) continue;
+    // El Kōketsu está en «Otros», pero es un arma empuñada (clan-kiri-akizu.md).
+    const suya: CategoriaTienda | null = categoria ?? (deUso && nom?.[1]?.startsWith("Chakura Tō") ? "empunadas" : null);
+    if (!nom || !suya) continue;
     // Bloque del objeto: hasta el siguiente encabezado.
     let j = i + 1;
     const bloque: string[] = [];
@@ -89,21 +92,21 @@ export function leerCatalogo(md: string): ObjetoCatalogo[] {
     const municionTxt = partes.find((p) => p.startsWith("Munición:"));
     const noVenta = /No comprable|No se vende/i.test(meta);
     const precioCatalogo = precioNum ? Number(precioNum[1]!.replace(/\./g, "")) : 0;
-    if (!tamano || noVenta || precioCatalogo <= 0) continue;
+    if (!tamano || (!deUso && (noVenta || precioCatalogo <= 0))) continue;
     const efectosLinea = texto.find((t) => t.startsWith("**Efectos:**")) ?? "";
     const municion = municionTxt ? Number(municionTxt.replace(/\D/g, "")) || 1 : 1;
-    const uso = partes.find((p) => p.startsWith("Uso:"))?.slice(4).trim();
+    const uso = partes.find((p) => p.startsWith("Uso:"))?.slice(4).trim() ?? (categoria ? undefined : "Empuñar y Taijutsu");
     objetos.push({
       nombre: nom[1]!.trim(),
       ...(uso ? { uso } : {}),
-      categoria,
+      categoria: suya,
       tamano,
       municion,
       // Acumulable: trae munición (> 1) y no es un arma empuñada.
-      acumulable: categoria !== "empunadas" && municion > 1,
+      acumulable: suya !== "empunadas" && municion > 1,
       maximo: 1,
       precioCatalogo,
-      precio: precioTienda(precioCatalogo),
+      precio: precioCatalogo ? precioTienda(precioCatalogo) : 0,
       descripcion: texto
         .slice(1)
         .filter((t) => !t.startsWith("**Efectos:**"))

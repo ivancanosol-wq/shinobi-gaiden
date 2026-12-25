@@ -1,4 +1,5 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { controladaAlFinal } from "./remedios.js";
 import { ajustarNinken } from "./ninken.js";
 import { armadurasAlFinal, textoArmaduras } from "./armaduras.js";
 import { saludAlFinal } from "./efectos-texto.js";
@@ -137,6 +138,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       delete p.accionExtraHasta;
     }
     p.hides = 0;
+    delete p.armasUsadas;
+    delete p.haLanzado;
     delete p.inadvertido;
     p.segundosMovidos = 0;
     const quieto = segundosQuePierde(p);
@@ -211,6 +214,13 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
       perderVida(p, inf.valor);
       avisos.push(`${p.nombre} pierde ${inf.valor} PV por la Infección (${p.vida} / ${p.vidaMax} PV).`);
       inf.valor += 1;
+    }
+    // Analgésicos: su Infección controlada resta Vida igual, pero baja 1 cada turno (remedios.ts).
+    const controlada = controladaAlFinal(p);
+    if (controlada) {
+      if (p.vida <= 0) avisos.push(`${p.nombre} estaba a 0 PV y la Infección le sigue dañando: muere (normas 13.2${p.esPJ ? "; muerte_del_pj" : ""}).`);
+      perderVida(p, controlada.pierde);
+      avisos.push(`${p.nombre} pierde ${controlada.pierde} PV por la Infección controlada de los analgésicos (${p.vida} / ${p.vidaMax} PV)${controlada.sigue ? "" : ", que se le pasa"}.`);
     }
     // Respiración (13.1; decisión de Ivan, 13-12-2026): aguanta 3 turnos; desde el 4.º pierde el 10 % de su Vida máxima por turno.
     if (p.sinAire !== undefined && p.sinAire !== null) {

@@ -992,7 +992,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 - <!-- estado: piedra --> **Petrificación:** tu cuerpo se vuelve de piedra. Primero las piernas: no te mueves ni esquivas. Después el torso: solo lanzas técnicas que no sean de Taijutsu ni de armas. Al final, todo: no puedes hacer nada. Si es una ilusión, puedes liberarte. La espuma que se endurece te petrifica entero de golpe.
 - <!-- estado: cayendo --> **Cayendo:** estás en el aire sin volar, porque te han lanzado, empujado o te has quedado sin suelo. Pasas un turno entero con 1 sola acción y 0 de movimiento, para usar una técnica que te libre o lo que quieras. Si después aún no has llegado abajo y hay pared, te agarras con 1 de movimiento. Si llegas abajo, recibes 1 de Daño por cada metro (sección 13.11). El estado dice cuántos te quedan.
 - <!-- estado: aturdido --> **Aturdido:** 1 acción y 1 de movimiento por turno, desde el turno siguiente al golpe. Si te aturden dos veces, cuenta lo que más dure.
-- <!-- estado: desarmado --> **Desarmado:** tu arma sale volando. Ese turno no puedes usar armas empuñadas, mientras la recoges.
+- <!-- estado: desarmado --> **Desarmado:** tu arma sale volando. Para atacar con un arma empuñada gastas antes 1 acción en volver a empuñar. Las armas que son parte de tu cuerpo no te las pueden quitar.
 
 ### 14.5 Los que te debilitan
 
@@ -1183,7 +1183,12 @@ Son reservas de algunos clanes. La app las lleva en combate.
 - Tamaño de los objetos: pequeño = 1 punto; mediano = 2; grande = 3.
 - El inventario está en tu ficha; el juego no deja llevar más de lo que cabe.
 - **Al atacar con armas o herramientas**, di cuáles usas. Las cuentas las hace el juego: si caben en tu Modificador de Fuerza (empuñadas) o de Destreza (arrojadizas), el daño por tamaño, los efectos del arma y la munición que gastas.
-- **Empuñar o arrojar:** el «Uso» de cada arma dice cómo se ataca con ella. Un kunai se empuña o se arroja; un shuriken, solo se arroja. La hoz cuenta como mediana al arrojarla; cada flecha del Arco y Flechas cuenta como arma chica y se gasta. Un arma empuñada que lanzas queda donde caiga hasta que la recojas.
+- **Empuñar o arrojar:** el «Uso» de cada arma dice cómo se ataca con ella. Un kunai se empuña o se arroja; un shuriken, solo se arroja. Solo se arrojan las armas arrojadizas y las flechas; cada flecha cuenta como arma chica y se gasta. Empuñar y arrojar no cuestan Chakra.
+- **Una vez por turno:** cada arma empuñada ataca una sola vez por turno, y necesitas manos libres para todas (el Bō y las dos Espadas Kunai piden las dos).
+- **Armas que chocan en el aire:** cuenta su tamaño. Las iguales se desvían; a una mayor solo la desvían varias más pequeñas que sumen más que ella. Lo que no se desvía sigue su camino.
+- **Armas de tus técnicas:** si una técnica tuya crea un arma, puedes atacar con ella empuñada mientras siga activa, sin gastar otra acción en sacarla. Con ella puedes bloquear ninjutsus de su tipo o de aquel al que gana (un arma de agua, Suiton y Katon): gasta además 1 de movimiento.
+- **Sello explosivo:** no para ningún ataque.
+- **Botiquín y analgésicos:** piden el turno entero, sin nadie encima. El Botiquín te da Vida, Salud o Velocidad, o para el Sangrado. Los analgésicos te devuelven puntos de una estadística de cuerpo a cambio de una Infección que baja sola.
 
 ### 15.2 Equipamiento militar (gratis por rango, se reclama una sola vez)
 
@@ -1204,7 +1209,7 @@ Amplían el inventario para guardar objetos extra. Hay tres tipos (empuñados, a
 
 ### 15.4 Chakura Tō
 
-Armas que canalizan chakra (pueden tener cualquier forma). En una ofensiva, pagando **20 de chakra extra**, se elige una ventaja: +[MCCKx1] a uno de los efectos del arma, anular uno de sus efectos negativos o poder chocar contra ninjutsus. Solo una por ofensiva. Algunas técnicas exigen una Chakura Tō.
+Armas que canalizan chakra (pueden tener cualquier forma). En una ofensiva, pagando **20 de chakra extra**, se elige una ventaja: +[MCCKx1] a uno de los efectos del arma, anular uno de sus efectos negativos o poder chocar contra ninjutsus. Solo una por ofensiva. Algunas técnicas exigen una Chakura Tō. Dilo al atacar («con la ventaja de mi Chakura Tō, más Sangrado»). Sin ella, un arma normal no puede chocar contra un ninjutsu.
 
 ### 15.5 Catálogo de objetos
 

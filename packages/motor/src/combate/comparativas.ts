@@ -1,4 +1,5 @@
 /** Combate: comparativas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { alRecuperarChakra } from "./remedios.js";
 import { clonesDe, motivoClonNoRegenera, SOLIDOS } from "./clones.js";
 import { olvidarClones } from "./despiste.js";
 import { motivoReflejoNPC, reflejarNPC } from "./clanes-npc.js";
@@ -349,5 +350,6 @@ export function regenerarChakra(p: Participante, opciones: { extra?: number; dob
   p.regenerado = true;
   // Mizu Junkan (HOZU101B): hidratarse comparte ciclo con la regeneración de Chakra: +[MCCKx1] de Hidratación.
   if (p.recursos?.Hidratación) recuperarRecurso(p, "Hidratación", calcularFormula("MCCKx1", atributosEnCombate(p)) ?? 0);
+  alRecuperarChakra(p);
   return { base, tecnicas, ganado, chakra: `${p.chakra} / ${p.chakraMax}` };
 }

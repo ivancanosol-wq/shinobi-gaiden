@@ -20,6 +20,7 @@
  * Decisiones de Claude: los números del Chakra; que cada punto de Akumu Kansen baje 1 el 20 % (5 % como
  * mínimo); que el aullido solo lo sufran los rivales, porque los aliados oyen la voz del usuario.
  */
+import { alRecuperarChakra } from "./remedios.js";
 import { SORDO } from "./alterados.js";
 import { aplicarEfecto, estaInconsciente, type ResultadoAtaque } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
@@ -83,6 +84,7 @@ export function concentrarse(p: Participante, segundos: number): { motivo: strin
     const antes = p.chakra;
     p.chakra = Math.min(p.chakraMax, p.chakra + chakraPorSegundo(p));
     ganado = p.chakra - antes;
+    alRecuperarChakra(p);
   } else ganado = regenerarChakra(p).ganado;
   p.concentrado = { segundos: segundos - 1 };
   const porLlegar = (segundos - 1) * chakraPorSegundo(p);
@@ -107,6 +109,7 @@ function terminar(c: Combate, p: Participante): string | null {
   }
   const antes = p.chakra;
   p.chakra = Math.min(p.chakraMax, p.chakra + k.segundos * chakraPorSegundo(p));
+  alRecuperarChakra(p, k.segundos);
   return p.chakra > antes ? `${p.nombre} sale de su concentración con ${p.chakra - antes} de Chakra más (${p.chakra} / ${p.chakraMax}).` : null;
 }
 

@@ -1,4 +1,5 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { apuntarCreada, reforzarArmas } from "./armas-creadas.js";
 import { prepararShikyaku, prepararTsuga, usarNinken } from "./ninken.js";
 import { esArmadura, ponerArmadura } from "./armaduras.js";
 import { masEsquiva, prepararZigzag, sumarEsquiva, quemarseConCadenas, sumarBrazos } from "./efectos-texto.js";
@@ -44,7 +45,6 @@ import { lanzarSanpo } from "./sanpo.js";
 import { levantarPolvo } from "./polvo.js";
 import { usarForja, turnosSinPagar, zarpazos } from "./pactos.js";
 import { cargarVeneno, prepararSerpientes } from "./sapos-serpientes.js";
-import type { ModoArma } from "../armas.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
 import { tirarDado, type Aleatorio } from "../dados.js";
@@ -69,12 +69,6 @@ import { DURACION_BONO, aplicarModos, atributosEnCombate, aumentoDeMantenida, bu
  * Normas 13.1: todo jutsu tiene 1 turno de cooldown; un mantenido entra en
  * cooldown al desactivarlo. Devuelve el motivo si no se puede usar.
  */
-/** Desarmado (Busō Kaijo): mientras dura no puede golpear con un arma empuñada. */
-export function motivoDesarmado(p: Participante, arma: string | undefined): string | null {
-  if (arma !== "empuñada" || !p.efectos.some((e) => e.nombre === "Desarmado")) return null;
-  return `${p.nombre} está desarmado: su arma salió volando y no puede usar armas empuñadas hasta que la recoja (este turno).`;
-}
-
 export function motivoCooldown(p: Participante, id: string): string | null {
   const olvidada = motivoOlvidada(p, id);
   if (olvidada) return olvidada;
@@ -317,6 +311,7 @@ export function registrarTecnica(
     ...prepararZigzag(p, t),
     ...prepararShikyaku(t),
     ...prepararTsuga(opciones.combate, p, t),
+    ...reforzarArmas(opciones.combate, p, t),
     ...sumarBonos(p, t, opciones.combate),
     ...aplicarMaterial(p, t, opciones.combate),
     ...evadirComoPapel(p, t),
@@ -374,6 +369,7 @@ export function registrarTecnica(
     ...crearDragones(opciones.combate, p, t),
     ...crearEsfera(opciones.combate, p, t, !!opciones.porTurno),
     ...prepararShunpo(opciones.combate, p, t),
+    ...apuntarCreada(opciones.combate, p, t),
     ...ajustarRyoiki(opciones.combate),
   ];
   p.ultima = t;

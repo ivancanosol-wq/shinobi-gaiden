@@ -12,7 +12,7 @@ import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocac
 import { sangrar } from "./acciones.js";
 import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante,
   type Pendiente, type TecnicaLanzada } from "./base.js";
-import { quitarTorpeza, reflejar } from "./comparativas.js";
+import { esNinjutsu, quitarTorpeza, reflejar } from "./comparativas.js";
 import { cambiaLaLuz, darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
 import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, paralizadoDelTodo, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
@@ -37,7 +37,7 @@ import { atacarMuro, chocarConMuros, marcarTerreno, moverTerreno, objetivoMuro, 
 import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { SIN_RESISTENCIA, empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
-import { cancelarConGolpeRapido, sigiloTrasGolpeFuerte, trasGolpeFuerte } from "./golpes.js";
+import { cancelarConGolpeRapido, sigiloDeKageShuriken, sigiloTrasGolpeFuerte, trasGolpeFuerte } from "./golpes.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desconcentrarAlGolpear } from "./concentrado.js";
 import { dispersarGases, esDeGases, moverGases } from "./gases.js";
@@ -61,6 +61,8 @@ import { enVuelo } from "./vuelo.js";
 import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { golpeConFuego } from "./aceite-suelo.js";
+import { creadaPara } from "./armas-creadas.js";
+import { DESARMADO, chocanEnElAire, chocarEnElAire, clavarConArmaGrande, loQueSigue, noSeDesarma } from "./armas-turno.js";
 import { golpeConLava } from "./lava.js";
 import { MENOS_ESQUIVA, SALUD_ABSORBIDA, efectoDelTexto, menosEsquiva, golpeAereo, motivoDelTexto, robarChakra, turnosDeMasLatente } from "./efectos-texto.js";
 import { esDeHielo, hieloYAgua } from "./suelo-hielo.js";
@@ -74,7 +76,7 @@ import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
-import { esDefensaActiva, gastarDefensa, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
+import { esDefensaActiva, gastarDefensa, movimientosLibres, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import type { Punto } from "./posiciones.js";
 import { esCuerpoACuerpo, caparazon, distanciaEntre, distanciaPlana, efectosPorPosicion, enAgua, enHielo, obstaculoEntre, empujar, miraA, mirarA, noLlega, posicionEntre, rangoDe, ventajaPorPosicion } from "./posiciones.js";
 // ---------------------------------------------------------------------------
@@ -146,10 +148,9 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
   for (const e of efectos) {
     const t = normal(e.tipo).replace(/^de\s+(nivel de\s+)?/, "");
     // Quemadura (Doku Mizumi): «+1 turno de ralentización» alarga su Reducción de Velocidad.
-    // Desarme (Busō Kaijo, YOTS303E): el arma empuñada sale volando; un turno para recogerla
-    // (decisión mía, como la Parálisis de 1 turno del Electro).
+    // Desarme: el arma empuñada sale volando; dura hasta que gasta 1 acción en volver a empuñar (Ivan, 25-12-2026).
     if (t === "desarme") {
-      suma.set("Desarmado", { nombre: "Desarmado", valor: 1, turnos: 1 });
+      suma.set(DESARMADO, { nombre: DESARMADO, valor: 1, turnos: null });
       continue;
     }
     // «Inmovilización de 2 segundos» (aldea.ts): los pierde de su movimiento en el turno siguiente.
@@ -363,6 +364,9 @@ export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = fals
       }
       break;
     }
+    case DESARMADO:
+      if (noSeDesarma(p) || p.efectos.some((x) => x.nombre === DESARMADO)) return;
+      break;
     case PARO:
       // Doku Outsu: otro disparo no alarga ni acorta la cuenta.
       if (p.efectos.some((x) => x.nombre === PARO)) return;
@@ -750,6 +754,9 @@ export function resolverAtaque(
     return despues ? { ...cancelado, resumen: `${cancelado.resumen} ${despues}` } : cancelado;
   }
   if (cancelado) defensa = "ninguna";
+  // Parar un ninjutsu con un arma creada cuenta como bloquear: 1 de movimiento, además de la acción del golpe.
+  const conArma = defensa === "choque" && !!t && bloqueaConArma(o.reaccion ?? o.ultima, t) && !p?.defendidoPor?.includes(o.nombre);
+  if (conArma && movimientosLibres(o) < 1) return { motivo: `A ${o.nombre} no le quedan acciones de movimiento: parar un ninjutsu con un arma creada cuenta como bloquear (normas 15.1). Se resuelve con «ninguna».` };
   const estaba = o.pos && { ...o.pos };
   const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
@@ -768,6 +775,10 @@ export function resolverAtaque(
   // Bloquear algo que al final no pasa por donde está no gasta nada.
   if (activa && !(activa === "bloqueo" && r.falla)) {
     movido = gastarDefensa(c, o, activa, p, t, quienGasta(c, o), opciones.hacia);
+    if (p) p.defendidoPor = [...(p.defendidoPor ?? []), o.nombre];
+  }
+  if (conArma && !r.falla) {
+    o.defendidos = (o.defendidos ?? 0) + 1;
     if (p) p.defendidoPor = [...(p.defendidoPor ?? []), o.nombre];
   }
   // Sansei Ame: un Katon que toque la nube la enciende.
@@ -1236,7 +1247,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   const t = atq?.ultima;
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
   if (t && obj?.sorpresa?.de === nombreAtacante && noLoSorprende(obj, t)) delete obj.sorpresa;
-  const trasFuerte = t && atq && obj ? sigiloTrasGolpeFuerte(c, atq, obj, defensa) : null;
+  const trasFuerte = t && atq && obj ? (sigiloTrasGolpeFuerte(c, atq, obj, defensa) ?? sigiloDeKageShuriken(c, atq, obj, t, defensa)) : null;
   const sangraba = !!obj && sangra(obj);
   const vida = obj?.vida ?? 0;
   // Los muros de jutsu que tenga en medio (terreno.ts): si los rompe, sigue con lo que le sobra.
@@ -1280,7 +1291,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   // Yatai Kuzushi: el sapo se queda encima.
   const sapo = caerSapo(atq, obj, r);
   // Agarres de los clanes de NPC y lo que chupa el Nekomata.
-  const presa = apresar(atq, obj, t, r);
+  const presa = apresar(atq, obj, t, r) ?? clavarConArmaGrande(atq, obj, t, r);
   // Aikou Ishi, y los golpes que rompen Nitari Ishi o echan a Sunekosuri.
   const ajeno = [golpeEnCuerpoAjeno(atq, obj, t, r, perdida), unirCorazones(atq, obj, t, r.receptor === obj.nombre)].filter(Boolean).join(" ");
   const tenrou = marcarConTenrou(obj, t, r);
@@ -1532,14 +1543,23 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   if (defensa === "choque") {
     const suya = suyaChoque;
     if (!suya || suya === t) return { motivo: `${obj.nombre} no ha lanzado ninguna técnica con la que chocar: primero úsala.` };
+    // Dos lanzamientos de armas (BUKI002R): cuenta su Valor de Tamaño, no el daño.
+    if (chocanEnElAire(t, suya)) return enElAire(c, atq, obj, t, suya, espalda);
+    // Un arma no para un ninjutsu, salvo una Chakura Tō con esa ventaja (normas 15.4) o un arma creada de su tipo.
+    const sinParar = noPara(suya, t);
+    if (sinParar) {
+      const llega = enfrentar(c, nombreAtacante, nombreObjetivo, "ninguna", gastado);
+      return "motivo" in llega ? llega : { ...llega, resumen: `${sinParar} ${llega.resumen}` };
+    }
     const resiste = resistenciaDelPelo(suya, t) ?? resistenciaDe(suya);
     const defensiva = dañoDe(suya) === 0 && (resiste > 0 || esPelo(suya));
+    const comoBloqueo = bloqueaConArma(suya, t);
     // Patrón 8: el daño que solo cuenta al chocar.
     // Patrón 9 (Ivan, 20-12-2026): las técnicas que crean una defensa física o de chakra
     // (muros, barreras, escudos) también son defensas para el daño «a defensas».
     // Sen'Eijashu vale la mitad; la embestida de Sanhebi ignora lo no físico y rompe el doble.
     let a = enChoque(t, daño) * contraArmas(t, suya) + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : 0);
-    let d = defensiva ? aguanteContra(t, suya, resiste) : enChoque(suya, obj.tamano === "diminuto" ? Math.floor(dañoDe(suya) / 2) : dañoDe(suya)) * contraArmas(suya, t) + dañoSi(suya, "choque");
+    let d = defensiva ? aguanteContra(t, suya, resiste) : enChoque(suya, obj.tamano === "diminuto" ? Math.floor(sinSello(suya) / 2) : sinSello(suya)) * contraArmas(suya, t) + dañoSi(suya, "choque");
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
     // Ippan No Chikara (DEFE302E): en su primer elemento, también contra ese mismo elemento.
     const [elT, elSuya] = [elementoLanzada(t), elementoLanzada(suya)];
@@ -1568,7 +1588,8 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
       });
     }
     const resto = d - a;
-    if (defensiva) {
+    // Un arma creada para el ninjutsu como un Bloqueo: no devuelve nada (Ivan, 25-12-2026).
+    if (defensiva || comoBloqueo) {
       return { resumen: `${suya.nombre} (${d}) aguanta ${t.nombre} (${a}).`, daño: 0, receptor: null, efectos: [] };
     }
     const suyos = [...efectosAlCuerpo(suya.efectos, suya.id), ...(arrastra(obj) ? efectos : [])];
@@ -1591,6 +1612,38 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
   const llamas = dejarEnLlamas(c, atq, t, obj);
   const extra = [contacto, llamas].filter(Boolean).join(" ");
   return extra ? { ...res, resumen: `${res.resumen} ${extra}` } : res;
+}
+
+/** Lo que hace sin sus sellos explosivos, que no paran nada (Ivan, 25-12-2026). */
+const sinSello = (t: TecnicaLanzada) => Math.max(0, dañoDe(t) - (t.dañoSello ?? 0));
+
+/** Un golpe de Bukijutsu contra un ninjutsu. */
+const armaContraNinjutsu = (suya: TecnicaLanzada, t: TecnicaLanzada) => !!suya.arma && suya.id.startsWith("BUKI") && resistenciaDe(suya) === 0 && esNinjutsu(t);
+const bloqueaConArma = (suya: TecnicaLanzada | null | undefined, t: TecnicaLanzada) => !!suya && armaContraNinjutsu(suya, t) && !suya.contraNinjutsu && creadaPara(suya, t);
+
+/** Por qué no puede parar ese ataque, o null (Ivan, 25-12-2026). */
+function noPara(suya: TecnicaLanzada, t: TecnicaLanzada): string | null {
+  if (suya.id === "BUKI003R" && suya.explosivo && !suya.arma) return "Un sello explosivo no para ningún ataque (normas 15.1).";
+  if (!armaContraNinjutsu(suya, t) || suya.contraNinjutsu || creadaPara(suya, t)) return null;
+  return suya.armasDe?.length
+    ? `El arma creada por una técnica solo para ninjutsus de su tipo o de aquel al que gana (normas 15.1).`
+    : `${suya.nombre} no puede chocar contra un ninjutsu sin una Chakura Tō con esa ventaja (normas 15.4).`;
+}
+
+/** Armas contra armas en el aire (armas-turno.ts): lo que no se desvía sigue hacia quien iba. */
+function enElAire(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, suya: TecnicaLanzada, espalda: boolean): ResultadoAtaque {
+  const { a, b } = chocarEnElAire(t.tamanos!, suya.tamanos!);
+  const choque = `Las armas de ${atq.nombre} (tamaño ${t.tamanos!.join(" + ")}) y las de ${obj.nombre} (${suya.tamanos!.join(" + ")}) chocan en el aire`;
+  if (!a.length && !b.length) return { resumen: `${choque} y se desvían todas.`, daño: 0, receptor: null, efectos: [], empate: true };
+  const [de, contra, va] = a.length ? [atq, obj, loQueSigue(t, a)] : [obj, atq, loQueSigue(suya, b)];
+  const daño = de.tamano === "diminuto" ? Math.floor(dañoDe(va) / 2) : dañoDe(va);
+  const siguen = va.tamanos!.length;
+  return conEmpuje(c, de, contra, va, {
+    resumen: `${choque}: ${siguen === 1 ? "sigue 1" : `siguen ${siguen}`} de ${de.nombre} y ${contra.nombre} recibe ${daño} de daño.`,
+    daño,
+    receptor: contra.nombre,
+    ...recibir(contra, daño, efectosAlCuerpo(va.efectos, va.id), va, de === atq && espalda),
+  });
 }
 
 /**

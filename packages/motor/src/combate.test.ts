@@ -984,10 +984,13 @@ describe("daño que solo cuenta en un caso (patrones 8 a 11)", () => {
     registrarTecnica(t!, tec("X004R", "Perfora", "Raiton", 1, [[10, "de Daño"], [20, "contra Defensas y Armaduras"]]));
     registrarTecnica(r!, tec("Y002R", "Muro", "Ninjutsu", 1, [[25, "de Resistencia"]]));
     expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ receptor: "Ren", daño: 5 });
-    // Busō Kaijo: Desarme deja al rival sin arma empuñada este turno.
+    // Busō Kaijo: volver a empuñar cuesta 1 acción más (Ivan, 25-12-2026).
     registrarTecnica(t!, tec("YOTS303E", "Jigokuzuki / Busō Kaijo (Busō Kaijo)", "Especialidad", 5, [[10, "de Daño"], [null, "Desarme"]]));
     resolverAtaque(c, "Takeo", "Ren", "ninguna");
+    r!.acciones = 2;
     expect(motivoDesarmado(r!, "empuñada")).toMatch(/desarmado/);
+    r!.acciones = 1;
+    expect(motivoDesarmado(r!, "empuñada")).toBeNull();
     expect(motivoDesarmado(r!, "arrojadiza")).toBeNull();
     // Contra heridos.
     registrarTecnica(t!, tec("X003R", "Zarpa", "Taijutsu", 1, [[10, "de Daño"], [7, "de Daño contra heridos"]]));

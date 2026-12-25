@@ -41,6 +41,8 @@ interface Agarre {
   bruta?: true;
 }
 export const AGARRES: Record<string, Agarre> = {
+  // Kōshoku No Sōjutsu: un arma grande que lo deja clavado (armas-turno.ts).
+  BUKI203E: { atacante: "FUE" },
   NAGA002R: { atacante: "FUE" },
   TENB002R: { atacante: "FUE" },
   TOKA002R: { atacante: "FUE" }, // Kara Hasamu, si sostiene la presa

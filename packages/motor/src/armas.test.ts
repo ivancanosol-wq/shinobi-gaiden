@@ -39,8 +39,8 @@ describe("armas y herramientas en una ofensiva (Bukijutsu)", () => {
   it("cada arma, a su uso: un kunai se empuña o se arroja; un shuriken solo se arroja (Ivan, 17-12-2026)", () => {
     const f = (objetos: ObjetoEnUso[], t: string, esp: string[] = [], a = atr) => usoDeArmas(t, objetos, a, 1, false, esp);
     const shuriken: ObjetoEnUso = { nombre: "Shuriken", uso: "Arrojar", categoria: "arrojadizas", tamano: 1, efectos: ["[MDESx1] de Sangrado"] };
-    const hoz: ObjetoEnUso = { nombre: "Hoz", uso: "Empuñar y arrojar", categoria: "empunadas", tamano: 1, efectos: ["[MDESx2] de Sangrado", "Se considera proyectil mediano al ser arrojada"] };
-    const nudillera: ObjetoEnUso = { nombre: "Nudillera Kunai", uso: "Arrojar y Taijutsu", categoria: "empunadas", tamano: 1, efectos: [] };
+    const hoz: ObjetoEnUso = { nombre: "Hoz", uso: "Empuñar", categoria: "empunadas", tamano: 1, efectos: ["[MDESx2] de Sangrado"] };
+    const nudillera: ObjetoEnUso = { nombre: "Nudillera Kunai", uso: "Taijutsu", categoria: "empunadas", tamano: 1, efectos: [] };
     const arco: ObjetoEnUso = { nombre: "Arco y Flechas", uso: "Disparar flechas (empuñar o arrojar)", categoria: "empunadas", tamano: 2, efectos: ["[MDESx5] de Rango", "[MFUEx1] de Lesión"] };
     const granada: ObjetoEnUso = { nombre: "Kunai Granada", uso: "Arrojar (empuñar solo con un enlace)", categoria: "arrojadizas", tamano: 3, efectos: [] };
     expect(f([kunai], "BUKI001R")).toMatchObject({ modo: "empuñada" });
@@ -49,13 +49,11 @@ describe("armas y herramientas en una ofensiva (Bukijutsu)", () => {
     expect(f([shuriken], "BUKI002R")).toMatchObject({ modo: "arrojadiza" });
     expect(f([shuriken], "TAIJ001R")).toMatchObject({ modo: "arrojadiza" });
     expect(f([nudillera], "BUKI001R")).toHaveProperty("motivo");
-    expect(f([nudillera], "BUKI002R")).toMatchObject({ modo: "arrojadiza", gasto: [] });
-    // La hoz lanzada cuenta como mediana (DES 25 → 2) y no se gasta.
-    expect(f([hoz, hoz], "BUKI002R")).toHaveProperty("motivo");
+    // Solo se arrojan las arrojadizas y las flechas (Ivan, 25-12-2026); los Sarutobi, sus nudilleras, que se gastan.
+    expect(f([nudillera], "BUKI002R")).toHaveProperty("motivo");
+    expect(usoDeArmas("BUKI002R", [nudillera], atr, 1, false, [], false, { sarutobi: true })).toMatchObject({ modo: "arrojadiza", gasto: [{ nombre: "Nudillera Kunai", cantidad: 1 }] });
+    expect(f([hoz], "BUKI002R")).toMatchObject({ motivo: expect.stringContaining("no se arroja") });
     expect(f([hoz, hoz], "BUKI001R")).toMatchObject({ modo: "empuñada" });
-    const lanzada = f([hoz], "BUKI002R");
-    if ("motivo" in lanzada) throw new Error(lanzada.motivo);
-    expect(lanzada.notas.join()).toContain("recogerla");
     // Dos flechas: chicas, se gastan, y el alcance del arco una sola vez.
     const flechas = f([arco, arco], "BUKI002R");
     if ("motivo" in flechas) throw new Error(flechas.motivo);
@@ -80,5 +78,18 @@ describe("armas y herramientas en una ofensiva (Bukijutsu)", () => {
     expect(r.efectos.some((e) => e.tipo === "de Radio")).toBe(true);
     expect(r.gasto).toContainEqual({ nombre: "Sello explosivo", cantidad: 1 });
     expect(r.nivelExtra).toBe(0);
+  });
+  it("el alcance del arma empuñada alarga el golpe, y Ryūha aplica un solo efecto (Ivan, 25-12-2026)", () => {
+    const bo: ObjetoEnUso = { nombre: "Bō", uso: "Empuñar", categoria: "empunadas", tamano: 2, efectos: ["[MDESx1] de Rango", "[MFUEx2] de Lesión"] };
+    const golpe = usoDeArmas("BUKI001R", [bo], atr, 1, false);
+    if ("motivo" in golpe) throw new Error(golpe.motivo);
+    expect(golpe.alcance).toBe(2);
+    expect(golpe.efectos.some((e) => e.tipo === "de Rango")).toBe(false);
+    const area = usoDeArmas("BUKI102E", [katana], atr, 1, false, [], false, { efecto: "Lesión" });
+    if ("motivo" in area) throw new Error(area.motivo);
+    expect(area.efectos.filter((e) => /Sangrado|Lesión/.test(e.tipo))).toEqual([{ valor: 4, tipo: "de Lesión" }]);
+  });
+  it("un kunai empuñado no se gasta", () => {
+    expect(usoDeArmas("BUKI001R", [kunai], atr, 1, false)).toMatchObject({ gasto: [] });
   });
 });

@@ -1070,3 +1070,70 @@ describe('herramientas del narrador', () => {
     await expect(h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'Espada legendaria', cantidad: 1, motivo: 'x' })).rejects.toThrow('objetos.md');
   });
 });
+
+describe('armas por el motor (Ivan, 25-12-2026)', () => {
+  const o = (nombre: string, categoria: string, tamano: number, municion = 1) => ({ nombre, categoria, tamano, municion });
+  const sala = async (inventario: ReturnType<typeof o>[], especialidades: string[] = []) => {
+    const x = preparar({ arboles: [{ arbol: 'Bukijutsu', documento: 'tecnicas-academia', ramas: [{ rama: 2, nivel: 2, mejoras: [] }], especialidades }], inventario });
+    Object.assign(x.partida.ficha!, { atributos: { FUE: 50, DES: 75, CCK: 40, INT: 30 }, exp: 5000 });
+    await x.h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await x.h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 50, DES: 50, CCK: 10, INT: 10, salud: 20, velocidad: 9, tenketsu: 9, sigilo: 9 }] });
+    const c = x.estado.mision!.estado.combate as Combate;
+    const [yo, ren] = [c.participantes.find((p) => p.esPJ)!, c.participantes.find((p) => p.nombre === 'Ren')!];
+    const lleva = () => Object.fromEntries((x.partida.ficha!.datos as { inventario: { nombre: string; municion?: number }[] }).inventario.map((y) => [y.nombre, y.municion]));
+    const usa = (id: string, objetos: string[], mas: object = {}) => x.h('usar_tecnica').ejecutar({ id, modo: 'activar', mejoras: [], extra: 0, motivo: 'x', objetos, ...mas });
+    return { ...x, c, yo, ren, lleva, usa };
+  };
+
+  it('empuñar cuesta 0 de Chakra, no gasta el kunai y cada arma ataca una vez', async () => {
+    const { usa, lleva, yo, c, h } = await sala([o('Kunai', 'arrojadizas', 1, 1), o('Katana', 'empunadas', 2)]);
+    expect(await usa('BUKI001R', ['Kunai'])).toMatchObject({ coste: 0 });
+    expect(lleva()).toMatchObject({ Kunai: 1 });
+    await expect(usa('BUKI001R', ['Kunai'])).rejects.toThrow(/una sola vez por turno/);
+    yo.efectos.push({ nombre: 'Desarmado', valor: 1, nivel: null, turnos: null });
+    expect(await usa('BUKI001R', ['Katana'])).toMatchObject({ especialidades: expect.arrayContaining([expect.stringContaining('volver a empuñar')]) });
+    expect(yo.acciones).toBe(3);
+    expect(c.pendientes).toHaveLength(2);
+    await expect(h('tecnica_npc').ejecutar({ npc: 'Ren', id: 'BUKI002R', mejoras: [], objetos: ['Hoz'] })).rejects.toThrow(/no se arroja/);
+  });
+
+  it('Kage Shuriken repite el lanzamiento y gasta otra vez', async () => {
+    const { usa, lleva, c } = await sala([o('Shuriken', 'arrojadizas', 1, 5)], ['Kage Shuriken No Jutsu']);
+    await expect(usa('BUKI202E', ['Shuriken'])).rejects.toThrow(/primero hay que hacer/);
+    const uno = (await usa('BUKI002R', ['Shuriken'], { centro: '0, 1' })) as { efectos: string[] };
+    expect(await usa('BUKI202E', ['Shuriken'])).toMatchObject({ efectos: uno.efectos });
+    await expect(usa('BUKI202E', ['Shuriken'])).rejects.toThrow();
+    expect(lleva()).toMatchObject({ Shuriken: 3 });
+    expect(c.pendientes!.map((x) => x.tecnica.id)).toEqual(['BUKI002R', 'BUKI202E']);
+    expect(c.pendientes![1]!.tecnica.tiro?.hacia).toEqual(c.pendientes![0]!.tecnica.tiro?.hacia);
+  });
+
+  it('Chakura Tō: 20 de Chakra por la ventaja, y solo con una', async () => {
+    const { usa, h, lleva } = await sala([o('Katana', 'empunadas', 2)]);
+    await expect(usa('BUKI001R', ['Katana'], { con: ['Chakura Tō:Sangrado'] })).rejects.toThrow(/Ninguna de esas armas/);
+    await h('cambiar_inventario').ejecutar({ accion: 'recibir', objeto: 'Chakura Tō: Tantō', cantidad: 1, motivo: 'x' });
+    expect(lleva()).toHaveProperty('Chakura Tō: Tantō');
+    expect(await usa('BUKI001R', ['Tantō'], { con: ['Chakura Tō:Sangrado'] })).toMatchObject({ coste: 20 });
+  });
+
+  it('un arma creada no está en el inventario; el Bō llega más lejos', async () => {
+    const { usa, yo, ren, h } = await sala([o('Bō', 'empunadas', 2)]);
+    await expect(usa('BUKI001R', ['Akehabai: Katana'])).rejects.toThrow(/no tiene activa/);
+    yo.mantenidas.push({ id: 'CHIN102E', nombre: 'Akehabai', porTurno: 0 });
+    await usa('BUKI001R', ['Akehabai: Katana']);
+    expect(yo.ultima).toMatchObject({ arma: 'empuñada', armasDe: ['CHIN102E'] });
+    await h('resolver_ataque').ejecutar({ atacante: 'Hinoka', objetivo: 'Ren', defensa: 'ninguna' });
+    yo.pos = { x: 0, y: 0 };
+    ren.pos = { x: 0, y: 3.5 };
+    await usa('BUKI001R', ['Bō']);
+    expect(await h('resolver_ataque').ejecutar({ atacante: 'Hinoka', objetivo: 'Ren', defensa: 'ninguna' })).toMatchObject({ receptor: 'Ren' });
+  });
+
+  it('Botiquín: gasta un uso y el turno', async () => {
+    const { h, lleva, yo } = await sala([o('Botiquin', 'herramientas', 2, 5)]);
+    yo.vida -= 50;
+    expect(await h('herramienta').ejecutar({ accion: 'botiquin', personaje: 'Hinoka', para: 'vida' })).toMatchObject({ resumen: expect.stringContaining('recupera') });
+    expect(lleva()).toMatchObject({ Botiquin: 4 });
+    expect(yo.acciones).toBe(3);
+  });
+});

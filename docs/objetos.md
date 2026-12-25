@@ -90,11 +90,11 @@ Arma Grande: si porta ambas Espadas Kunai, con o sin las cadenas puestas. Ademá
 **Efectos:** [MDESx2] de Sangrado · [MFUEx2] de Lesión · [MDESx2] de Rango por Enlace
 
 ### Hoz
-Chico · Precio: 2.450 ryos · Munición: 1 · Uso: Empuñar y arrojar
+Chico · Precio: 2.450 ryos · Munición: 1 · Uso: Empuñar
 
-Arma de filo curvo con corte interno, tradicionalmente diseñada para enganchar, desgarrar y cortar con movimientos amplios y precisos. Su forma permite bloquear o desviar ataques, así como ejecutar tajos envolventes que pueden alcanzar zonas difíciles del cuerpo enemigo, lo que la hace especialmente peligrosa en combate cercano. Su filo está diseñado para desgarrar más que perforar, causando heridas difíciles de tratar. Además de su uso cuerpo a cuerpo, la hoz puede ser arrojada como un proyectil de tamaño mediano, manteniendo su letalidad en movimiento. Al ser lanzada, provoca sangrado y lesiones moderadas, gracias al filo curvo que gira en el aire y corta con fuerza al impactar. Aunque su efectividad máxima se da a corta distancia, su versatilidad la convierte en un arma útil tanto en ataques directos como en ofensivas sorpresivas a media distancia.
+Arma de filo curvo con corte interno, tradicionalmente diseñada para enganchar, desgarrar y cortar con movimientos amplios y precisos. Su forma permite bloquear o desviar ataques, así como ejecutar tajos envolventes que pueden alcanzar zonas difíciles del cuerpo enemigo, lo que la hace especialmente peligrosa en combate cercano. Su filo está diseñado para desgarrar más que perforar, causando heridas difíciles de tratar.
 
-**Efectos:** [MDESx2] de Sangrado · [MFUEx2] de Lesión · Se considera proyectil mediano al ser arrojada
+**Efectos:** [MDESx2] de Sangrado · [MFUEx2] de Lesión
 
 ### Kanabō no Samehada
 Grande · Precio: 4.410 ryos · Munición: 1 · Uso: Empuñar
@@ -111,9 +111,9 @@ Espada de hoja curva y afilada, con una longitud aproximada de 70 a 80 cm, dise�
 **Efectos:** [MFUEx1] de Sangrado · [MDESx2] de Sangrado · [MDESx2] de Lesión
 
 ### Nudillera Kunai
-Chico · Precio: 2.450 ryos · Munición: 1 · Uso: Arrojar y Taijutsu
+Chico · Precio: 2.450 ryos · Munición: 1 · Uso: Taijutsu
 
-Las Nudillera Kunai, son kunais modificados adaptados para utilizarse como nudilleras con filo, colocándose directamente sobre los dedos para integrarse de forma natural al combate cuerpo a cuerpo, su diseño permite que cada golpe de taijutsu no solo impacte, sino que también provoque sangrado y aumente la gravedad de las lesiones al desgarrar la carne con cada contacto, potenciando así el daño progresivo del usuario. No funcionan como un arma empuñada convencional, ya que están pensadas específicamente para el combate físico directo, aunque pueden ser arrojadas si la situación lo requiere.
+Las Nudillera Kunai, son kunais modificados adaptados para utilizarse como nudilleras con filo, colocándose directamente sobre los dedos para integrarse de forma natural al combate cuerpo a cuerpo, su diseño permite que cada golpe de taijutsu no solo impacte, sino que también provoque sangrado y aumente la gravedad de las lesiones al desgarrar la carne con cada contacto, potenciando así el daño progresivo del usuario. No funcionan como un arma empuñada convencional, ya que están pensadas específicamente para el combate físico directo. Solo los Sarutobi, que las llevan como Chakura Tō, las empuñan y las arrojan.
 
 **Efectos:** [MDESx2] de Sangrado · [MFUEx2] de Lesión · Compatible con golpes de Taijutsu
 

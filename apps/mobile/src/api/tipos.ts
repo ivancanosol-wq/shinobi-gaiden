@@ -154,9 +154,9 @@ export interface TecnicaCombate extends FormaDeLanzar {
 /** `GET /combate/opciones`: lo que puedes usar este turno. `POST` con las mejoras que pones: esa técnica con ellas. */
 export interface OpcionesDeTurno {
   tecnicas: TecnicaCombate[];
-  herramientas: { nombre: string; cantidad: number; arroja: boolean; arma?: true }[];
+  herramientas: { nombre: string; cantidad: number; arroja: boolean; arma?: true; /** Sale de tu cuerpo: no te la pueden quitar. */ cuerpo?: true }[];
   /** Lo que ya llevas atado y si atar te sale gratis. */
-  ata: { atadas: string[]; especialidades: string[] };
+  ata: { atadas: string[]; especialidades: string[]; /** Atacar con un arma empuñada le cuesta 1 acción más: volver a empuñarla. */ desarmado?: true };
 }
 
 /** Lo que el jugador elige en las ventanas del turno (motor combate/plan.ts; Ivan, 22-12-2026). */

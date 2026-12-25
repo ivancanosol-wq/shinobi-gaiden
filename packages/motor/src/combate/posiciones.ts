@@ -40,6 +40,7 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros; si lo echa a un agujero o de una altura, cae (huecos.ts).
  */
+import { RYUHA_NO_CHUKEI } from "../armas.js";
 import { colocarNinken } from "./ninken.js";
 import { motivoConcentrado } from "./concentrado.js";
 import { noLoSorprende } from "./aturdido.js";
@@ -989,9 +990,9 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   // Raitoningu Sutorēto: con el Raiton Chakura Mōdo se desplaza desde 5 metros.
   const max = t.id === "YOTS201E" && atq.mantenidas.some((m) => m.id === "YOTS101B") ? 5 : DISTANCIA_MAXIMA[t.id];
   if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : tapa(cupula);
-  if (esCuerpoACuerpo(t)) {
+  if (esCuerpoACuerpo(t) && !(t.id === RYUHA_NO_CHUKEI && t.centroUsuario)) {
     // Dōka, Gomu: sus golpes se estiran 5 o 10 m (materiales.ts).
-    if (pos.distancia > alcanceDeZanzo(atq) + Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t))) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).`;
+    if (pos.distancia > alcanceDeZanzo(atq) + Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t)) + (t.alcanceArma ?? 0)) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).`;
     // Los muros de jutsu también paran los golpes (terreno.ts).
     const muro = enVuelo(atq) ? null : obstaculoEntre(c, atq.pos, obj.pos, (e) => !rompible(e) || pasa(e));
     return tapa(muro ?? cupula);

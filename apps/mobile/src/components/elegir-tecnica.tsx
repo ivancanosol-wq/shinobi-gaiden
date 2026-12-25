@@ -1,4 +1,4 @@
-import { accionesDeAtar, encimaDe, enLinea, esSello, lineasDeCono, partesDeArma, seCopia } from '@shinobi/motor';
+import { accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, lineasDeCono, partesDeArma, seCopia } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -51,7 +51,7 @@ export function ElegirTecnica({ clave, onElegir, onCancelar }: { clave: string; 
       {opciones.data && !lista.length ? <Text style={texto.suave}>No tienes ninguna técnica con ese nombre.</Text> : null}
       <View style={styles.fila}>
         {lista.map((t) => (
-          <Opcion key={t.id} titulo={t.nombre} detalle={/^(CONCENTRARSE|TOQUE)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra`} motivo={t.clones ? undefined : t.motivo} elegida={false} onPress={() => onElegir({ id: t.id, nombre: t.nombre, apunta: t.apunta })} />
+          <Opcion key={t.id} titulo={t.nombre} detalle={/^(CONCENTRARSE|TOQUE|REMEDIO)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra`} motivo={t.clones ? undefined : t.motivo} elegida={false} onPress={() => onElegir({ id: t.id, nombre: t.nombre, apunta: t.apunta })} />
         ))}
       </View>
       <Boton titulo="Volver" variante="secundario" onPress={onCancelar} />
@@ -81,9 +81,12 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
   const esArma = (n: string) => !!herramientas.find((h) => h.nombre === n)?.arma;
   const armas = objetos.filter(esArma);
   /** Acciones de más por atar el hilo, el sello o la bomba de humo (el motor lo vuelve a contar). */
-  const { acciones: atar, dobles } = ata
+  const { acciones: porAtar, dobles } = ata
     ? accionesDeAtar(ata, armas, objetos.filter((n) => !esArma(n)), (n) => herramientas.find((h) => h.nombre === n)?.cantidad ?? 0)
     : { acciones: 0, dobles: [] };
+  /** Desarmado: volver a empuñar cuesta otra (Ivan, 25-12-2026). */
+  const porEmpunar = accionDeEmpunar(ata?.desarmado, tecnica.id, armas.map((n) => ({ cuerpo: !!herramientas.find((h) => h.nombre === n)?.cuerpo })));
+  const atar = porAtar + porEmpunar;
   const conSello = !!forma.recta && objetos.some(esSello) && armas.some((n) => herramientas.find((h) => h.nombre === n)?.arroja);
 
   /** Las que ya llevas atadas: de un toque, el arma y lo suyo. */
@@ -110,14 +113,14 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
           : atar && clon
             ? 'Tu clon solo tiene una acción: no le da para atarlo.'
             : atar && 1 + atar > libres
-              ? `Atarlo y lanzarlo gasta ${1 + atar} acciones y te ${libres === 1 ? 'queda 1' : `quedan ${Math.max(0, libres)}`}.`
+              ? `${porEmpunar ? 'Volver a empuñar y atacar' : 'Atarlo y lanzarlo'} gasta ${1 + atar} acciones y te ${libres === 1 ? 'queda 1' : `quedan ${Math.max(0, libres)}`}.`
               : null);
   const metros = (n: number) => Math.round(n * 10) / 10;
 
   return (
     <>
       <Text style={[texto.cuerpo, { fontWeight: '700' }]}>
-        {/^(CONCENTRARSE|TOQUE)/.test(base.id) ? base.nombre : `${forma.chakra + (forma.unidad?.chakra ?? 0) * manda} de Chakra`}
+        {/^(CONCENTRARSE|TOQUE|REMEDIO)/.test(base.id) ? base.nombre : `${forma.chakra + (forma.unidad?.chakra ?? 0) * manda} de Chakra`}
       </Text>
       {forma.alcance || forma.radio ? (
         <Text style={texto.suave}>
@@ -176,7 +179,8 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
           <Text style={texto.suave}>No llevas armas ni herramientas.</Text>
         )
       ) : null}
-      {atar ? <Text style={texto.suave}>Atarlo te cuesta {atar === 1 ? '1 acción más' : `${atar} acciones más`}.{dobles.length ? ` Con Shunkan Riyō gastas uno más de ${dobles.join(' y ')}.` : ''}</Text> : null}
+      {porEmpunar ? <Text style={texto.suave}>Te han desarmado: volver a empuñar te cuesta 1 acción más.</Text> : null}
+      {porAtar ? <Text style={texto.suave}>Atarlo te cuesta {porAtar === 1 ? '1 acción más' : `${porAtar} acciones más`}.{dobles.length ? ` Con Shunkan Riyō gastas uno más de ${dobles.join(' y ')}.` : ''}</Text> : null}
       {conSello ? (
         <>
           <Text style={texto.cuerpo}>¿Cuándo estalla el sello?</Text>

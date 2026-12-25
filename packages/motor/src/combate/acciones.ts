@@ -1,4 +1,5 @@
 /** Combate: acciones (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { INFECCION_CONTROLADA } from "./remedios.js";
 import type { ModoArma } from "../armas.js";
 import { SIN_MOVERSE } from "./pactos.js";
 import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
@@ -85,12 +86,16 @@ export function castigoRestriccion(p: Participante, nivel: number): string | nul
   return `${p.nombre} lanza a nivel ${nivel} con Restricción (máximo ${tope}): se le bloquean ${exceso} Tenketsu (normas 14).`;
 }
 
+/** También la controlada de los analgésicos (remedios.ts). */
+const esInfeccion = (e: { nombre: string }) => e.nombre === "Infección" || e.nombre === INFECCION_CONTROLADA;
+
 /** Pierde Salud por Sangrado; cada punto expulsa uno de Infección (normas 14). */
 export function sangrar(p: Participante, n: number): void {
   p.cuerpoActual.salud -= n;
-  const inf = p.efectos.find((x) => x.nombre === "Infección");
-  if (inf) {
-    inf.valor -= n;
+  for (const inf of p.efectos.filter((x) => esInfeccion(x))) {
+    const van = Math.min(n, inf.valor);
+    inf.valor -= van;
+    n -= van;
     if (inf.valor <= 0) p.efectos = p.efectos.filter((x) => x !== inf);
   }
 }
@@ -98,7 +103,7 @@ export function sangrar(p: Participante, n: number): void {
 /** Normas 14: la ayuda médica expulsa la Infección. */
 export function expulsarInfeccion(p: Participante): boolean {
   const antes = p.efectos.length;
-  p.efectos = p.efectos.filter((x) => x.nombre !== "Infección");
+  p.efectos = p.efectos.filter((x) => !esInfeccion(x));
   return p.efectos.length < antes;
 }
 

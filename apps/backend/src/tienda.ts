@@ -49,6 +49,11 @@ export async function catalogoTienda(rutaDocs: string): Promise<ObjetoCatalogo[]
   return leerCatalogo(await leerDoc(rutaDocs, 'objetos.md'));
 }
 
+/** Todas las armas y herramientas con las que se lucha, también las que no se venden (Ōishi no ha, Kōketsu). */
+export async function catalogoDeUso(rutaDocs: string): Promise<ObjetoCatalogo[]> {
+  return leerCatalogo(await leerDoc(rutaDocs, 'objetos.md'), { deUso: true });
+}
+
 export async function compradorDe(ficha: FichaParaEstado & { ryos: number }, rutaDocs: string): Promise<Comprador> {
   const { inventario } = await inventarioDe((ficha.datos as Record<string, unknown> | null)?.inventario, rutaDocs);
   return { ryos: ficha.ryos, inventario, rasgos: leerRasgos(ficha.datos).map((r) => r.nombre), capacidad: CAPACIDAD_POR_CATEGORIA };
