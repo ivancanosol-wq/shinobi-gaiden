@@ -27,7 +27,7 @@ import { estaInconsciente, type ResultadoAtaque } from "./ataque.js";
 import { ID_BLOQUEO, ID_ESQUIVA, ID_POSTURA, conPendiente, type Combate, type EfectoActivo, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
 import { dañoDe } from "./medidores.js";
 import { noLlega, posicionEntre } from "./posiciones.js";
-import { atributosEnCombate, buscarParticipante, motivoInmovilizado, normal, valorDe } from "./preparar.js";
+import { atributosEnCombate, buscarParticipante, motivoNoActua, normal, valorDe } from "./preparar.js";
 import { elementoLanzada } from "./resistencias.js";
 import { desactivarMantenida } from "./tecnicas.js";
 
@@ -155,8 +155,8 @@ export function serpientesDelTurno(c: Combate, respuesta?: string): string[] {
       delete p.serpientes;
       continue;
     }
-    if (motivoInmovilizado(p)) {
-      avisos.push(`${p.nombre} está inmovilizado: este turno sus serpientes (${t.nombre}) no muerden.`);
+    if (motivoNoActua(p)) {
+      avisos.push(`${p.nombre} no puede actuar: este turno sus serpientes (${t.nombre}) no muerden.`);
       continue;
     }
     declararSinAccion(c, p, copia(t), respuesta);
@@ -293,7 +293,7 @@ export function dispararCargas(c: Combate, respuesta?: string): string[] {
     const t = p.carga;
     if (!t) continue;
     delete p.carga;
-    if (p.escapado || estaInconsciente(p) || motivoInmovilizado(p)) {
+    if (p.escapado || estaInconsciente(p) || motivoNoActua(p)) {
       avisos.push(`${p.nombre} no puede ${t.id === KOSHI_TANDAN ? `soltar el tigre de ${t.nombre}: se pierde el lienzo` : `disparar ${t.nombre}: pierde el veneno que había acumulado`}.`);
       continue;
     }

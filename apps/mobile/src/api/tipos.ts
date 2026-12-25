@@ -125,6 +125,8 @@ export interface LanzaPlan {
   sombra?: true;
   /** La ventaja de tu Chakura Tō, por 20 de Chakra: el efecto que sube o «ninjutsu». */
   ventaja?: string;
+  /** Espera a ese segundo del turno: las acciones que deja pasar se pierden. */
+  segundo?: number;
   /** El clon tuyo que la lanza, con su acción. */
   clon?: string;
   /** Cuántas mandas, si cobra cada una; al concentrarte, los segundos. */
@@ -201,10 +203,16 @@ export interface LecturaTurno {
 
 export interface PanelCombate {
   /** Ataques contra ti con su número (los mismos que contraTi). enElSitio: Kawamawari; area: hay que salir de ella; conChoque: ya hay un Choque lanzado y un ninjutsu tuyo choca sin lanzar otro; noChoca: por qué no puedes chocar. */
-  ataques?: { id: number; de: string; tecnica: string; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true }[];
+  ataques?: { id: number; de: string; tecnica: string; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true; /** En qué segundo del turno llega: los del mismo se paran con una sola defensa. */ segundo?: number; /** Lo ha lanzado alguien que declara después que tú: solo te defiende la Postura Defensiva. */ tarde?: true }[];
+  /** Quienes luchan, en el orden en que declaran: de menos a más iniciativa. */
+  orden?: string[];
+  /** Rivales que declaran después que tú: contra lo suyo solo te defiende la Postura Defensiva. */
+  despuesDeTi?: string[];
+  /** Ataques que has visto lanzar y no van contra ti, con su segundo. */
+  enMarcha?: string[];
   /** Los choques que siguen: cómo va cada uno. */
   choques?: string[];
-  /** Quién ganó la iniciativa. */
+  /** Quién declara primero. */
   empieza?: string;
   /** Por qué no puedes bloquear (null: puedes). */
   defensa?: { bloqueo: string | null };

@@ -1,4 +1,4 @@
-import { ID_CHOQUE, porElArma, seCopia, type LanzaPlan, type PanelCombate, type PlanPJ } from '@shinobi/motor';
+import { ID_CHOQUE, SEGUNDOS, porElArma, seCopia, type LanzaPlan, type PanelCombate, type PlanPJ } from '@shinobi/motor';
 
 import { MODELO_CONSULTAS, type Uso, type Modelo } from './claude.js';
 import { normalizar } from './documentos.js';
@@ -15,10 +15,10 @@ import { canalDe, loDeMas, loQueAta, type OpcionesDeTurno, type TecnicaCombate }
 
 const INSTRUCCIONES = `Lees lo que el jugador declara en su turno de combate y lo pasas a una lista. No narras, no decides resultados y no aconsejas.
 
-1. Reacciones: para cada ataque pendiente, di cómo reacciona: "esquiva", "bloqueo", "tecnica" (y el código de cuál) o "ninguna" si dice que lo recibe, que no se defiende o, contra un genjutsu, que lo resiste sin nombrar una técnica. Si no lo dice, "sin_decir". Si habla de esquivar o bloquear sin decir cuál y hay varios ataques, vale para todos.
+1. Reacciones: para cada ataque pendiente, di cómo reacciona: "esquiva", "bloqueo", "tecnica" (y el código de cuál) o "ninguna" si dice que lo recibe, que no se defiende o, contra un genjutsu, que lo resiste sin nombrar una técnica. Si no lo dice, "sin_decir". Si habla de esquivar o bloquear sin decir cuál y hay varios ataques, vale para todos. Si unos llegan en el mismo segundo y dice una sola defensa, también con una técnica, ponla en cada uno de ellos. Entrar en Postura Defensiva es una acción, no una reacción: si solo dice eso, "sin_decir".
 2. Acciones: las técnicas que lanza, en el orden en que las escribe. Una técnica con la que se defiende de un ataque va en ese ataque, no aquí. Usa solo códigos de <tecnicas>; los que empiezan por CLAVADA son lo que puede hacer con un arma suya que está clavada (detonarla, tirar del hilo) o recogerla, o encender su ceniza (chasquido). DEFE003R es Choque, que se lanza antes de un ninjutsu para que choque con el del rival: ponlo solo si dice que lanza Choque o que va a chocar por adelantado; si se defiende de un ataque chocando con un jutsu, pon solo ese jutsu en el ataque. Si refuerza un choque de <choques_en_curso>, es una acción con ese jutsu suyo. CONCENTRARSE es concentrarse, meditar o quedarse recuperando Chakra ("cantidad": los segundos, si los dice); CONCENTRARSE:CLON, mandar a sus clones a hacerlo por él ("cantidad": cuántos clones). Si la describe sin nombrarla y solo encaja una de la lista, es esa.
 3. Dudas: si nombra o describe una técnica que no está en la lista, o encajan varias, ponla en su sitio con "codigo" vacío, sus palabras en "texto" y en "parecidas" los códigos que más se parecen (o ninguno). Si está clara, "texto" y "parecidas" van vacíos.
-4. Moverse: "antes" o "despues" de actuar, o "no". Esquivar no es moverse. Si se mueve y no dice cuándo, sigue el orden en que lo escribe.
+4. Moverse: "antes" o "despues" de actuar, o "no". Esquivar no es moverse. Si se mueve y no dice cuándo, sigue el orden en que lo escribe. Un turno son 3 segundos y cada acción va en uno, seguidas desde el primero: "segundo" va a 0, salvo que diga que espera («espero a que le llegue el kunai de Ren», «en el segundo 3 lanzo…»); entonces, el segundo en que la lanza: el siguiente al de lo que espera, según <ataques_en_marcha>, o el que diga.
 5. Detalles de cada técnica, solo si los menciona: "variante" con el nombre exacto de la lista, "mejoras" con sus códigos, "objetos" con el nombre exacto de <lleva_encima> y cuántos (si usa una de las que pone «Ya preparada», su arma y cada herramienta que lleva, por separado), "sello" si arroja un arma con sello explosivo y dice cuándo estalla: "clavado" si quiere que se quede clavado para detonarlo después, "al_llegar" si estalla al impactar; "sombra" true si repite el lanzamiento escondido en la sombra del primero (Kage Shuriken): va en el Ataque Arrojadizo que repite, no es otra acción; "ventaja" si carga de chakra su Chakura Tō en ese golpe: "Sangrado", "Lesión" o "Daño" si quiere subir ese efecto, o "ninjutsu" si es para chocar contra un ninjutsu; "clon" con el nombre del clon suyo que la lanza, tal como sale en <combate> (si dice «un clon» sin más, uno que no haya usado ya); "cantidad" si dice cuántas veces o cuántos proyectiles, y "hacia" con el nombre de la persona de <combate> a la que apunta. Lo que no mencione va vacío ("" , [], 0 o false).
 6. "orden": numera desde 1 todo lo que hace (reacciones, acciones y "orden_mover"), según el orden en que lo escribe. 0 si no lo dice.
 7. Lo demás (hablar, mirar, esconderse, contar cómo se siente) no lo apuntes: lo lee el narrador.
@@ -42,6 +42,7 @@ const TECNICA = {
   clon: { type: 'string' },
   cantidad: { type: 'integer' },
   hacia: texto,
+  segundo: { type: 'integer' },
 };
 
 /** Los códigos van como texto y se comprueban aquí: con el mismo esquema para todos, la API lo tiene ya preparado. */
@@ -67,6 +68,8 @@ interface TecnicaLeida {
   clon?: string;
   cantidad: number;
   hacia: string;
+  /** 0: seguida de la anterior. */
+  segundo?: number;
 }
 export interface TurnoLeido {
   reacciones: { ataque: number; orden: number; defensa: 'esquiva' | 'bloqueo' | 'tecnica' | 'ninguna' | 'sin_decir'; tecnica: TecnicaLeida[] }[];
@@ -109,12 +112,13 @@ function lineaTecnica(t: TecnicaCombate): string {
 
 /** Lo que lee Haiku: ni historia, ni normas, ni nada de los rivales que el jugador no vea en su panel. */
 export function contenidoTurno(mensaje: string, o: OpcionesDeTurno, panel: PanelCombate): string {
-  const ataques = (panel.ataques ?? []).map((a) => `${a.id} · ${a.de} lanza ${a.tecnica}`);
+  const ataques = (panel.ataques ?? []).map((a) => `${a.id} · ${a.de} lanza ${a.tecnica}${a.segundo ? `, en el segundo ${a.segundo}` : ''}`);
   return [
     `<tecnicas>\n${o.tecnicas.map(lineaTecnica).join('\n')}\n</tecnicas>`,
     `<lleva_encima>\n${o.herramientas.map((h) => h.nombre).join('\n') || 'Nada'}${o.ata.atadas.map((x) => `\nYa preparada: ${x}`).join('')}\n</lleva_encima>`,
     `<combate>\n${panel.luchadores.map((l) => `${l.nombre} (${l.bando === 'pj' ? 'el personaje del jugador' : panel.mapa?.posiciones.some((q) => q.clon && q.nombre === l.nombre) ? 'clon del personaje del jugador' : l.bando})`).join('\n')}\n</combate>`,
     `<ataques_pendientes>\n${ataques.join('\n') || 'Ninguno'}\n</ataques_pendientes>`,
+    ...(panel.enMarcha?.length ? [`<ataques_en_marcha>\n${panel.enMarcha.join('\n')}\n</ataques_en_marcha>`] : []),
     ...(panel.choques?.length ? [`<choques_en_curso>\n${panel.choques.join('\n')}\n</choques_en_curso>`] : []),
     `<mensaje_del_jugador>\n${mensaje}\n</mensaje_del_jugador>`,
   ].join('\n\n');
@@ -163,6 +167,7 @@ export function rellenarFormulario(leido: TurnoLeido, o: OpcionesDeTurno, panel:
       ...(objetos.length ? { objetos, ...loQueAta(o, t, objetos, v.sello), ...loDeMas(o, t, objetos, { ...v, sombra: v.sombra && !clon }) } : {}),
       ...(cantidad > 1 ? { cantidad } : {}),
       ...(clon ? { clon } : {}),
+      ...(v.segundo && v.segundo > 1 && v.segundo <= SEGUNDOS && panel.orden ? { segundo: v.segundo } : {}),
       // A donde está ahora, no a la persona: aún se puede mover. El jugador lo confirma en el mapa.
       ...(a ? { hacia: { x: a.x, y: a.y, ...(a.z ? { z: a.z } : {}) } } : {}),
     };

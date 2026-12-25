@@ -22,6 +22,7 @@ import { buscarParticipante, esDaño, normal, valorDe } from "./preparar.js";
 import { desactivarMantenida } from "./tecnicas.js";
 import { sacudirMuros } from "./terreno.js";
 import { apuntarAlDeclarar } from "./trayectoria.js";
+import { ponerEnSuSegundo } from "./segundos.js";
 
 const narrado = (t: TecnicaLanzada, re: RegExp) => t.efectos.some((e) => e.valor === null && re.test(normal(e.tipo).trim()));
 
@@ -41,7 +42,8 @@ export function prepararLlamaradas(p: Participante, t: TecnicaLanzada): string[]
 export function declararSinAccion(c: Combate, p: Participante, tecnica: TecnicaLanzada, respuesta?: string, opcional = false): void {
   apuntarAlDeclarar(c, p, tecnica);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
-  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica, ...(respuesta ? { respuesta } : {}), ...(opcional ? { opcional: true as const } : {}), resueltoContra: [] }];
+  c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica, ...(respuesta ? { respuesta } : {}), ...(opcional ? { opcional: true as const } : {}), sola: true, resueltoContra: [] }];
+  ponerEnSuSegundo(c, 1);
 }
 
 /** Al empezar un turno: la llamarada de cada anillo encendido, como ataque pendiente. */

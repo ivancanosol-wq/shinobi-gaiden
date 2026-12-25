@@ -21,7 +21,7 @@ import { accionesLibres } from "./acciones.js";
 import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { esPalma } from "./gigante.js";
 import { dañoDe, resistenciaDe } from "./medidores.js";
-import { buscarParticipante, delBandoPJ, motivoInmovilizado, normal } from "./preparar.js";
+import { buscarParticipante, delBandoPJ, motivoNoActua, normal } from "./preparar.js";
 import { esIlusion } from "./ilusiones.js";
 import { esElemental, modoArmaDe } from "./resistencias.js";
 import { chakraDisponible } from "./senjutsu.js";
@@ -181,7 +181,7 @@ export function abrirForcejeo(c: Combate, a: Participante, o: Participante, x: P
   const pierde = van && van.a < van.d ? a : o;
   const conQue = pierde === a ? t : suya;
   // El PJ contesta en su mensaje siguiente, con las acciones del turno nuevo.
-  const puede = !pierde.invocador && !motivoInmovilizado(pierde) && chakraDisponible(pierde) >= (conQue.coste ?? 0) && (pierde.esPJ || accionesLibres(pierde) > 0);
+  const puede = !pierde.invocador && !motivoNoActua(pierde) && chakraDisponible(pierde) >= (conQue.coste ?? 0) && (pierde.esPJ || accionesLibres(pierde) > 0);
   if (!van || van.a === van.d || !puede || opciones.sinRefuerzo?.includes(pierde.nombre)) {
     delete x.forcejeo;
     return null;

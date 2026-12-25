@@ -41,7 +41,7 @@ import { accionesLibres, accionesMaximas, enPie, sangrar } from "./acciones.js";
 import { efectosAlCuerpo, estaInconsciente, perderVida, quitarEfecto, recibir } from "./ataque.js";
 import { defensasAlFinal } from "./defensas.js";
 import { agotadosDelTurno } from "./liberarse.js";
-import { ID_BLOQUEO, type Combate, type EfectoActivo } from "./base.js";
+import { ID_BLOQUEO, ID_POSTURA, type Combate, type EfectoActivo } from "./base.js";
 import { chakraRegenerado } from "./comparativas.js";
 import { quienGasta, retirarInvocaciones } from "./invocaciones.js";
 import { ajustarEscena, aurasAlFinal, finDePildora, recursosAlFinal } from "./medidores.js";
@@ -128,10 +128,15 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   // Satetsu: la prisión vacía y lo que cuesta cada forma del Yoroi (satetsu.ts).
   avisos.push(...arenaAntesDeCobrar(c));
   delete c.movidoPJ;
+  delete c.segundo;
+  delete c.movimientos;
   delete c.destinoPJ;
   delete c.planPJ;
   for (const p of c.participantes) {
     p.regenerado = false;
+    delete p.enElSegundo;
+    // Solo dura el turno en que se activa (Ivan, 25-12-2026).
+    p.mantenidas = p.mantenidas.filter((m) => m.id !== ID_POSTURA);
     p.reaccion = null;
     delete p.choque; // Choque solo prepara un ninjutsu de este turno
     delete p.escudoArmas; // las barreras contra armas duran 1 turno

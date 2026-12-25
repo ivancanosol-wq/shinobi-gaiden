@@ -13,7 +13,7 @@ import { estaInconsciente } from "./ataque.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { clonesDe, motivoTecnicaDeClon } from "./clones.js";
 import { distanciaPlana } from "./posiciones.js";
-import { delBandoPJ, motivoInmovilizado, normal } from "./preparar.js";
+import { delBandoPJ, motivoNoActua, normal } from "./preparar.js";
 import { pagarChakra } from "./senjutsu.js";
 
 export const SANPO = "INMO202E";
@@ -39,7 +39,7 @@ function trio(c: Combate, p: Participante, aliados?: Participante[]): Participan
         ? `${x.nombre} no conoce el pacto de los monos: se lo tiene que haber enseñado un maestro que lo conozca`
         : esSuyo(p, x) && motivoTecnicaDeClon(x, SANPO)
           ? motivoTecnicaDeClon(x, SANPO)!.replace(/\.$/, "")
-          : estaInconsciente(x) || x.escapado || x.concentrado || motivoInmovilizado(x) || accionesLibres(x) < 1
+          : estaInconsciente(x) || x.escapado || x.concentrado || motivoNoActua(x) || accionesLibres(x) < 1
             ? `${x.nombre} no puede actuar ahora`
             : !juntos(p, x)
               ? `${x.nombre} está a más de ${LADO} m de ${p.nombre}`

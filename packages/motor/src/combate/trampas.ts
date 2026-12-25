@@ -32,6 +32,7 @@ import { recibir } from "./ataque.js";
 import { saltanGatos } from "./cascabeles.js";
 import { tiradaSigilo } from "./comparativas.js";
 import { buscarParticipante, delBandoPJ } from "./preparar.js";
+import { ordenAlDeclarar } from "./segundos.js";
 import { asentar, encimaDe } from "./ruta.js";
 import { esBombaDeHumo, esGranada, esSello, explotar, largoDelHilo, soltarHumo } from "./herramientas.js";
 import { ALTURA_CUERPO, distanciaEntre, distanciaPlana, type Punto } from "./posiciones.js";
@@ -335,7 +336,10 @@ export function tirarEmboscada(c: Combate, ocultos: "pj" | "rivales", rng?: Alea
   // Los emboscadores que el PJ no ve no salen en el mapa.
   if (empiezanOcultos && ocultos === "rivales") for (const x of esconden) x.inadvertido = { posicion: true };
   if (empiezanOcultos) for (const x of llegan) x.sorpresa = { de: o.nombre, valor: Math.max(1, t.oculto - t.busca) };
-  const empiezaPJ = ocultos === "pj" ? empiezanOcultos : !empiezanOcultos;
+  // Sin tirada de iniciativa: en el primer turno declara antes el bando que abre; después, por su Velocidad (segundos.ts).
+  c.iniciativas = {};
+  c.abren = (empiezanOcultos ? esconden : llegan).map((p) => p.nombre);
+  const empiezaPJ = !!ordenAlDeclarar(c)[0]?.esPJ;
   return {
     empiezaPJ,
     resumen: `Emboscada: ${b.nombre} busca (${t.busca}) a ${o.nombre} oculto (${t.oculto}): ${t.detectada ? `lo descubre y empieza su bando` : `no lo ve; empiezan los emboscados y su primer golpe es inadvertido (−${t.oculto - t.busca} a la Esquiva)`}.`,

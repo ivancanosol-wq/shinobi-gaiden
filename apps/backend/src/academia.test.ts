@@ -4,6 +4,7 @@ import { cerrarTurno, type Combate, type Participante } from '@shinobi/motor';
 
 import type { PartidaCargada } from './datos.js';
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
+import { cerrarAlTerminar } from './herramientas/combate.js';
 import { herramientasSesion } from './herramientas/sesion.js';
 import type { ContextoHerramientas } from './herramientas/sesion.js';
 
@@ -23,7 +24,7 @@ const ATR = { FUE: 75, DES: 75, CCK: 75, INT: 75 };
 const CUERPO = { salud: 30, velocidad: 20, tenketsu: 60, sigilo: 20 };
 
 /** Hinoka y Yami, iguales, a 1 metro; modificador 4 en todo (75). */
-async function sala(esp: string[] = [], opciones: { npc?: string[]; inventario?: object[]; yami?: object; respuesta?: ContextoHerramientas['respuesta'] } = {}) {
+async function sala(esp: string[] = [], opciones: { npc?: string[]; inventario?: object[]; yami?: object; respuesta?: ContextoHerramientas['respuesta']; orden?: true } = {}) {
   let n = 0;
   const sesion = new Proxy({}, { get: (_o, k) => async (...a: unknown[]) => (k === 'empezarMision' ? { id: `m${++n}`, tipo: a[1], rangoInicial: a[2], rangoFinal: a[2], estado: {} } : k === 'hechosDe' ? [] : { id: `x${++n}` }) }) as DatosSesion;
   const arboles = [
@@ -33,11 +34,14 @@ async function sala(esp: string[] = [], opciones: { npc?: string[]; inventario?:
   const ficha = { nombre: 'Hinoka', aldea: 'KONOHA', clan: 'Hyūga', rango: 'ACADEMIA', exp: 20000, ryos: 0, bingo: 0, vidaActual: 500, chakraActual: 500, atributos: ATR, cuerpo: CUERPO, datos: { arboles, inventario: opciones.inventario ?? [] } };
   const partida = { id: 'p1', contadorAprendizaje: 0, diaMundo: 1, estacionMundo: 'PRIMAVERA', anioMundo: 100, misionActiva: null, borradorCreacion: null, ficha } as unknown as PartidaCargada;
   const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
-  const hs = herramientasSesion({ sesion, partida, estado, rutaDocs, respuesta: opciones.respuesta });
+  const ctx: ContextoHerramientas = { sesion, partida, estado, rutaDocs, respuesta: opciones.respuesta };
+  const hs = herramientasSesion(ctx);
   const h = (nombre: string, e: object) => hs.find((x) => x.definicion.name === nombre)!.ejecutar(e) as Promise<Record<string, unknown>>;
   await h('empezar_mision', { tipo: 'ACADEMIA', rango: 'E' });
   await h('empezar_combate', { rivales: [{ nombre: 'Yami', miembros: 1, ...ATR, ...CUERPO, ...opciones.yami }] });
   const c = estado.mision!.estado.combate as Combate;
+  // Aquí se prueba cada técnica, no el orden al declarar: cada uno reacciona a todo (eso, al final, con `orden`).
+  if (!opciones.orden) delete c.iniciativas;
   await h('escenario', { posiciones: [{ nombre: 'Hinoka', x: 0, y: 0 }, { nombre: 'Yami', x: 0, y: 1 }], elementos: [] });
   const [yo, yami] = [c.participantes.find((p) => p.esPJ)!, c.participantes.find((p) => !p.esPJ)!];
   for (const p of [yo, yami]) Object.assign(p, { vida: 5000, vidaMax: 5000, chakra: 9000, chakraMax: 9000 });
@@ -47,6 +51,7 @@ async function sala(esp: string[] = [], opciones: { npc?: string[]; inventario?:
   return {
     ficha,
     estado,
+    ctx,
     c,
     yo,
     yami,
@@ -285,12 +290,12 @@ describe('Defensivo de academia', () => {
     const s = await sala(['Kawarimi No Jutsu']);
     await expect(s.usa('DEFE101E')).rejects.toThrow(/Postura Defensiva/);
     await s.usa('DEFE101B');
-    s.turno();
+    expect(s.yo.acciones).toBe(2); // la Postura gasta 2 (Ivan, 25-12-2026)
     await s.el('TAIJ002R', { mejoras: [3, 4] }); // nivel 3
     const chakra = s.yo.chakra;
     await s.usa('DEFE101E', { reaccion: true });
     expect(s.yo.chakra).toBe(chakra);
-    expect(s.yo.acciones).toBe(0);
+    expect(s.yo.acciones).toBe(2);
     s.yo.pos = { x: 0, y: -12 };
     s.yami.pos = { x: 0, y: -11 };
     const r = await esquivar(s);
@@ -300,7 +305,6 @@ describe('Defensivo de academia', () => {
     // De lejos, desaparece.
     const l = await sala(['Kawarimi No Jutsu']);
     await l.usa('DEFE101B');
-    l.turno();
     l.yami.pos = { x: 0, y: 14 };
     await l.el('KATO001R', { centro: 'Hinoka' });
     await l.usa('DEFE101E', { reaccion: true });
@@ -592,5 +596,62 @@ describe('Amputación (Mimesis, TERU302E)', () => {
     await s.h('empezar_combate', { rivales: [{ nombre: 'Yami', miembros: 1, ...ATR, ...CUERPO }] });
     const otro = (s.estado.mision!.estado.combate as Combate).participantes.find((p) => p.esPJ)!;
     expect(de(otro, 'Brazo incapacitado')).toMatchObject([{ amputado: true }]);
+  });
+});
+
+describe('El turno, segundo a segundo (Ivan, 25-12-2026)', () => {
+  const enRespuesta = (id: string, cerrar = true) => ({ id, cerrar, cerrado: false });
+
+  it('quien declara después que el jugador ve lo suyo, reacciona, y todo se resuelve en esa respuesta', async () => {
+    const respuesta = enRespuesta('r1', false);
+    const s = await sala([], { orden: true, respuesta: respuesta as never });
+    s.c.iniciativas = { Hinoka: 5, Yami: 30 };
+    s.yami.pos = { x: 0, y: 12 };
+    // En la respuesta que abre el combate todavía no declara.
+    await expect(s.el('KATO001R', { centro: 'Hinoka' })).rejects.toThrow(/declara después que el jugador/);
+    Object.assign(respuesta, enRespuesta('r2'));
+    await s.usa('DEFE101B');
+    await s.usa('KATO001R', { centro: 'Yami' });
+    expect(s.c.pendientes).toMatchObject([{ atacante: 'Hinoka', segundo: 3 }]);
+    await s.el('KATO001R', { centro: 'Hinoka' });
+    expect(s.c.pendientes!.map((x) => [x.atacante, x.segundo])).toEqual([['Yami', 1], ['Hinoka', 3]]);
+    await expect(s.ataca('ninguna')).rejects.toThrow(/segundo a segundo: antes va/);
+    // Hinoka ya había declarado: no elige defensa, pero su Postura esquiva sola y sin gastar movimiento.
+    const vida = s.yo.vida;
+    expect((await s.ataca('ninguna', s.yami, s.yo)).resumen).toMatch(/en Postura Defensiva, (esquiva|bloquea) solo/);
+    expect([s.yo.vida, s.yo.defendidos ?? 0]).toEqual([vida, 0]);
+    await s.ataca('ninguna');
+    expect(await cerrarAlTerminar(s.ctx)).toBeNull();
+    expect([s.c.turno, s.yo.mantenidas.some((m) => m.id === 'DEFE101B')]).toEqual([2, false]);
+  });
+
+  it('quien declara antes que el jugador deja lo suyo pendiente; sin Postura, no reacciona a lo del jugador', async () => {
+    const respuesta = enRespuesta('r1', false);
+    const s = await sala([], { orden: true, respuesta: respuesta as never });
+    s.c.iniciativas = { Hinoka: 30, Yami: 5 };
+    s.yami.pos = { x: 0, y: 12 };
+    // Espera al segundo 2 y se mueve en el 1: sale desde donde esté entonces.
+    await s.el('KATO001R', { centro: 'Hinoka', segundo: 2, mover: { hacia: 'Hinoka', segundos: 1 } });
+    expect([s.c.pendientes![0]!.segundo, s.yami.acciones, s.c.movimientos]).toMatchObject([2, 2, [{ quien: 'Yami', segundo: 1 }]]);
+    await expect(s.ataca('ninguna', s.yami, s.yo)).rejects.toThrow(/todavía no ha reaccionado/);
+    Object.assign(respuesta, enRespuesta('r2'));
+    await s.usa('KATO001R', { centro: 'Yami' });
+    await expect(s.ataca('bloqueo')).rejects.toThrow(/declaró antes que Hinoka/);
+    await expect(s.el('DOTO001R', { reaccion: true })).rejects.toThrow(/declaró antes que sus rivales/);
+    const r = await s.ataca('ninguna');
+    expect(r.resumen).toMatch(/Yami se mueve/);
+    await s.ataca('ninguna', s.yami, s.yo);
+    const nueva = await s.el('TAIJ001R');
+    expect(nueva.turnoCerrado).toMatchObject({ turno: 1 });
+    expect(s.c.turno).toBe(2);
+  });
+
+  it('la Postura pide 2 acciones, y lo que falla no gasta la espera', async () => {
+    const s = await sala([], { orden: true });
+    s.c.iniciativas = { Hinoka: 30, Yami: 5 };
+    await expect(s.usa('KATO001R', { segundo: 3, mejoras: [99] })).rejects.toThrow();
+    expect(s.yo.acciones ?? 0).toBe(0);
+    await s.usa('KATO001R', { segundo: 2, centro: 'Yami' });
+    await expect(s.usa('DEFE101B')).rejects.toThrow(/gasta 2 acciones y a Hinoka le queda 1/);
   });
 });

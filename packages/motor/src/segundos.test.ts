@@ -1,0 +1,253 @@
+import { describe, expect, it } from "vitest";
+import {
+  buscarParticipante,
+  conPendiente,
+  declaraDespues,
+  declararMovimiento,
+  empezarCombate,
+  esperarHasta,
+  gastarAccion,
+  movimientosLibres,
+  ordenAlDeclarar,
+  planearPJ,
+  prepararEscenario,
+  registrarTecnica,
+  resolverAtaque,
+  tirarEmboscada,
+  type Defensa,
+  type TecnicaLanzada,
+} from "./combate.js";
+import { anotarDeclaracion, cerrarTurno, faltaPorResolver, panelCombate } from "./turnos.js";
+import "./pruebas-sin-critico.js";
+
+/** Ivan, 25-12-2026: 1 segundo = 1 acción y 1 de movimiento; se declara de menos a más iniciativa y se resuelve segundo a segundo. */
+const at = { FUE: 14, DES: 14, CCK: 14, INT: 14 };
+const cu = { velocidad: 10, sigilo: 10, salud: 40, tenketsu: 40 };
+type E = [number, string][];
+const tec = (id: string, efectos: E = [[10, "de Daño"]], mas: Partial<TecnicaLanzada> = {}): TecnicaLanzada => ({ id, nombre: id, naturaleza: "Ninjutsu", nivel: 1, efectos: efectos.map(([valor, tipo]) => ({ valor, tipo })), ...mas });
+const kunai = (id: string, efectos?: E) => tec(id, efectos, { naturaleza: "Bukijutsu", arma: "arrojadiza", nivel: 0 });
+
+/** Aiko (aliada) y Ren (rival), a 10 m del PJ y entre sí. `orden`: de quien declara primero al último. */
+function duelo(orden = ["Aiko", "Ren", "Kaito"]) {
+  const c = empezarCombate({ nombre: "Kaito", atributos: at, cuerpo: cu }, [{ nombre: "Ren", atributos: at, cuerpo: cu }, { nombre: "Aiko", atributos: at, cuerpo: cu, aliado: true }]);
+  prepararEscenario(c, { posiciones: [{ nombre: "Kaito", x: 0, y: 0 }, { nombre: "Ren", x: 10, y: 0 }, { nombre: "Aiko", x: 10, y: 10 }] });
+  c.iniciativas = Object.fromEntries(orden.map((n, i) => [n, 10 + i]));
+  const de = (n: string) => buscarParticipante(c, n)!;
+  const lanza = (n: string, t: TecnicaLanzada, a?: string, o: { segundo?: number; respuesta?: string } = {}) => {
+    const p = de(n);
+    if (o.segundo) expect(esperarHasta(c, p, o.segundo)).not.toHaveProperty("motivo");
+    expect(gastarAccion(p)).toBeNull();
+    if (a) t.tiro = { desde: { ...p.pos! }, hacia: { ...de(a).pos! } };
+    registrarTecnica(p, t, { combate: c });
+    anotarDeclaracion(c, p, { respuesta: o.respuesta });
+  };
+  const postura = (n: string) => {
+    gastarAccion(de(n));
+    gastarAccion(de(n));
+    registrarTecnica(de(n), { id: "DEFE101B", nombre: "Postura Defensiva", naturaleza: "Taijutsu", nivel: 1, efectos: [] }, { combate: c, porTurno: 25 });
+  };
+  const activa = (n: string, id: "DEFE001R" | "DEFE002R") => registrarTecnica(de(n), { id, nombre: id, naturaleza: "Taijutsu", nivel: 1, efectos: [] }, { combate: c });
+  const da = (a: string, o: string, d: Defensa = "ninguna", tecnica?: string, mas = {}) => resolverAtaque(c, a, o, d, { tecnica, ...mas });
+  const segundos = () => (c.pendientes ?? []).map((x) => [x.tecnica.id, x.segundo]);
+  return { c, de, lanza, postura, activa, da, segundos };
+}
+const ok = <T extends object>(r: T | { motivo: string }): T => {
+  expect(r).not.toHaveProperty("motivo");
+  return r as T;
+};
+
+describe("el orden al declarar", () => {
+  it("declara primero quien menos saca, y las invocaciones van con su dueño", () => {
+    const { c, de } = duelo(["Ren", "Kaito", "Aiko"]);
+    expect(ordenAlDeclarar(c).map((p) => p.nombre)).toEqual(["Ren", "Kaito", "Aiko"]);
+    expect(declaraDespues(c, de("Kaito"), de("Ren"))).toBe(true);
+    c.participantes.push({ ...structuredClone(de("Ren")), nombre: "Sapo", invocador: "Ren" });
+    expect(declaraDespues(c, de("Kaito"), de("Sapo"))).toBe(true);
+    expect(declaraDespues(c, de("Sapo"), de("Ren"))).toBe(false);
+    expect(panelCombate(c)).toMatchObject({ orden: ["Ren", "Kaito", "Aiko"], despuesDeTi: [] });
+  });
+  it("emboscada: abre un bando el primer turno; después, por la Velocidad", () => {
+    const { c, de } = duelo();
+    de("Ren").cuerpo.velocidad = 14;
+    tirarEmboscada(c, "rivales", (() => { const d = [0.9, 0]; return () => d.shift()!; })());
+    expect(ordenAlDeclarar(c)[0]!.nombre).toBe("Ren");
+    expect(ordenAlDeclarar(c, 2).at(-1)!.nombre).toBe("Ren");
+  });
+  it("lo de un NPC que declara antes espera al jugador; lo del que declara después se resuelve ya", () => {
+    const { c, de, lanza } = duelo(["Aiko", "Kaito", "Ren"]);
+    lanza("Aiko", kunai("K1"), "Ren", { respuesta: "r1" });
+    lanza("Ren", kunai("K2"), "Kaito", { respuesta: "r1" });
+    expect(conPendiente(c, de("Aiko"), de("Ren"), { respuesta: "r1" }, () => ({}))).toHaveProperty("motivo");
+    expect(faltaPorResolver(c, "r1")).toMatch(/K2/);
+    expect(faltaPorResolver(c, "r1")).not.toMatch(/K1/);
+    ok(resolverAtaque(c, "Ren", "Kaito", "ninguna", { respuesta: "r1" }));
+    expect(faltaPorResolver(c, "r1")).toBeNull();
+  });
+});
+
+describe("segundo a segundo", () => {
+  it("cada acción va en su segundo; esperar deja pasar una, y se resuelve por segundos", () => {
+    const { da, lanza, segundos } = duelo();
+    lanza("Aiko", kunai("A1"), "Ren");
+    lanza("Aiko", kunai("A2"), "Ren");
+    lanza("Kaito", kunai("K2"), "Ren", { segundo: 2 });
+    lanza("Ren", tec("KATO001R"), "Kaito");
+    expect(segundos()).toEqual([["A1", 1], ["KATO001R", 1], ["A2", 2], ["K2", 2]]);
+    expect(da("Kaito", "Ren")).toEqual({ motivo: expect.stringMatching(/segundo a segundo: antes va A1/) });
+  });
+  it("esperar gasta la acción que deja pasar; con menos de 3, elige el segundo", () => {
+    const { c, de, lanza, segundos } = duelo();
+    lanza("Kaito", kunai("K"), "Ren", { segundo: 3 });
+    expect(gastarAccion(de("Kaito"))).toMatch(/ya ha hecho sus 3/);
+    de("Ren").aturdido = true;
+    lanza("Ren", kunai("R"), "Kaito", { segundo: 2 });
+    expect(segundos()).toEqual([["R", 2], ["K", 3]]);
+    expect(esperarHasta(c, de("Aiko"), 4)).toHaveProperty("motivo");
+  });
+  it("«si bloquea, bloquearía los dos»: lo del mismo segundo se para con una defensa; lo de otro, con otra", () => {
+    const { de, lanza, activa, da } = duelo(["Aiko", "Kaito", "Ren"]);
+    lanza("Aiko", kunai("A1"), "Ren");
+    lanza("Kaito", kunai("K1"), "Ren");
+    lanza("Kaito", kunai("K2"), "Ren");
+    activa("Ren", "DEFE002R");
+    ok(da("Aiko", "Ren", "bloqueo"));
+    ok(da("Kaito", "Ren", "bloqueo", "K1"));
+    expect([de("Ren").acciones, movimientosLibres(de("Ren"))]).toEqual([1, 2]);
+    ok(da("Kaito", "Ren", "bloqueo", "K2"));
+    expect([de("Ren").acciones, movimientosLibres(de("Ren"))]).toEqual([2, 1]);
+  });
+  it("en el mismo segundo salen los dos: el kunai lo tumba y su bola de fuego sale; lo del siguiente, no", () => {
+    const { c, de, lanza, da } = duelo(["Ren", "Kaito", "Aiko"]);
+    lanza("Ren", tec("KATO001R"), "Kaito");
+    lanza("Ren", tec("KATO002R"), "Kaito");
+    lanza("Kaito", kunai("K", [[9999, "de Daño"]]), "Ren");
+    const [fuego, k, otro] = c.pendientes!;
+    c.pendientes = [k!, fuego!, otro!];
+    const r = ok(da("Kaito", "Ren"));
+    expect(r.resumen).toMatch(/KATO002R de Ren no llega a salir/);
+    expect(c.pendientes!.filter((x) => x.atacante === "Ren").map((x) => x.tecnica.id)).toEqual(["KATO001R"]);
+    expect(faltaPorResolver(c)).toMatch(/KATO001R/);
+    expect(ok(da("Ren", "Kaito")).daño).toBe(10);
+    expect(de("Kaito").vida).toBe(de("Kaito").vidaMax - 10);
+  });
+});
+
+describe("el movimiento, a la vez", () => {
+  it("«si te inmovilizan en el 1 y te mueves en el 2 no te llegas a mover; al revés, sí». Sus acciones siguen", () => {
+    const red: E = [[30, "de Inmovilización"]];
+    const uno = duelo(["Ren", "Kaito", "Aiko"]);
+    uno.lanza("Ren", tec("X1"), "Kaito");
+    uno.lanza("Ren", tec("X2"), "Kaito");
+    ok(declararMovimiento(uno.c, "Ren", { punto: { x: 10, y: -4 }, segundos: 1, desde: 2 }));
+    uno.lanza("Aiko", tec("RED", red));
+    uno.c.pendientes = [uno.c.pendientes!.find((x) => x.tecnica.id === "RED")!, ...uno.c.pendientes!.filter((x) => x.tecnica.id !== "RED")];
+    ok(uno.da("Aiko", "Ren"));
+    ok(uno.da("Ren", "Kaito", "ninguna", "X1"));
+    expect(uno.de("Ren").pos).toMatchObject({ x: 10, y: 0 });
+    expect(uno.c.pendientes!.map((x) => x.tecnica.id)).toContain("X2");
+    ok(uno.da("Ren", "Kaito", "ninguna", "X2"));
+    const dos = duelo(["Ren", "Kaito", "Aiko"]);
+    ok(declararMovimiento(dos.c, "Ren", { punto: { x: 10, y: -4 }, segundos: 1 }));
+    dos.lanza("Aiko", tec("RED", red), undefined, { segundo: 2 });
+    ok(dos.da("Aiko", "Ren"));
+    expect(dos.de("Ren").pos).toMatchObject({ x: 10, y: -4 });
+  });
+  it("andar no libra de lo que llega en ese segundo; de lo del siguiente, sí", () => {
+    const a = duelo(["Ren", "Kaito", "Aiko"]);
+    a.lanza("Kaito", kunai("K"), "Ren");
+    ok(declararMovimiento(a.c, "Ren", { punto: { x: 10, y: -4 }, segundos: 1 }));
+    expect(ok(a.da("Kaito", "Ren")).daño).toBe(10);
+    expect(a.de("Ren").pos).toMatchObject({ x: 10, y: -4 });
+    const b = duelo(["Ren", "Kaito", "Aiko"]);
+    b.lanza("Kaito", kunai("K"), "Ren", { segundo: 2 });
+    ok(declararMovimiento(b.c, "Ren", { punto: { x: 10, y: -4 }, segundos: 1 }));
+    expect(faltaPorResolver(b.c)).toBeNull();
+    expect(cerrarTurno(b.c).avisos.join(" ")).toMatch(/Segundo 1: Ren se mueve hasta \(10, -4\)/);
+    expect(b.de("Ren").vida).toBe(b.de("Ren").vidaMax);
+  });
+  it("lo que lanza sale de donde está en ese segundo; cruzar una línea cuenta si es en su segundo", () => {
+    const { c, de, lanza } = duelo(["Ren", "Kaito", "Aiko"]);
+    lanza("Kaito", kunai("K"), "Ren");
+    planearPJ(c, { reacciones: [], mover: { x: 0, y: 4 }, cuando: "antes" });
+    lanza("Aiko", kunai("Q"), "Ren", { segundo: 2 });
+    ok(resolverAtaque(c, "Kaito", "Ren", "ninguna"));
+    expect(c.pendientes!.find((x) => x.tecnica.id === "K")!.tecnica.tiro!.desde).toMatchObject({ x: 0, y: 4 });
+    expect(de("Kaito").pos).toMatchObject({ x: 0, y: 4 });
+    // Dos en la misma línea: pasa por ella en el 1 (sin riesgo) o en el 2 (se lo cruza).
+    for (const [desde, cruza] of [[1, false], [2, true]] as const) {
+      const x = duelo(["Ren", "Kaito", "Aiko"]);
+      x.lanza("Kaito", kunai("K"), "Ren", { segundo: 2 });
+      x.de("Aiko").pos = { x: 5, y: 2 };
+      ok(declararMovimiento(x.c, "Aiko", { punto: { x: 5, y: -2.5 }, segundos: 1, desde }));
+      if (cruza) expect(faltaPorResolver(x.c)).toMatch(/contra Aiko/);
+      else ok(x.da("Kaito", "Ren"));
+      expect(!!x.c.pendientes?.[0]?.cruzan?.includes("Aiko")).toBe(cruza);
+    }
+  });
+  it("el plan del jugador reparte sus segundos: los que no usa para defenderse", () => {
+    const { c, lanza, activa } = duelo(["Ren", "Kaito", "Aiko"]);
+    lanza("Ren", tec("X"), "Kaito");
+    activa("Kaito", "DEFE001R");
+    const id = c.pendientes![0]!.id!;
+    ok(planearPJ(c, { reacciones: [{ ataque: id, defensa: "esquiva", hacia: { x: 0, y: 3 } }], mover: { x: 0, y: 12 }, cuando: "antes" }));
+    expect(c.movimientos!.map((m) => m.segundo)).toEqual([2, 3]);
+    ok(planearPJ(c, { reacciones: [], mover: { x: 0, y: 4 }, cuando: "despues" }));
+    expect(c.movimientos!.map((m) => m.segundo)).toEqual([3]);
+    // Esperar deja pasar acciones.
+    const t = (segundo?: number) => ({ id: "BUKI002R", nombre: "Kunai", apunta: false, ...(segundo ? { segundo } : {}) });
+    ok(planearPJ(c, { reacciones: [], acciones: [t(3)] }));
+    expect(c.movimientos).toBeUndefined();
+    expect(planearPJ(c, { reacciones: [], acciones: [t(3), t()] })).toEqual({ motivo: "Eso gasta 4 acciones y te quedan 3." });
+  });
+});
+
+describe("Postura Defensiva", () => {
+  it("quien declara antes no puede reaccionar; en Postura, esquiva solo sin gastar acciones ni movimiento", () => {
+    const { de, lanza, postura, activa, da } = duelo(["Kaito", "Ren", "Aiko"]);
+    activa("Kaito", "DEFE001R");
+    lanza("Ren", kunai("R"), "Kaito");
+    expect(da("Ren", "Kaito", "esquiva")).toEqual({ motivo: expect.stringMatching(/Kaito declaró antes que Ren/) });
+    Object.assign(de("Kaito"), { cooldowns: {}, esquiva: null });
+    postura("Kaito");
+    const { chakra, pos } = structuredClone(de("Kaito"));
+    const r = ok(da("Ren", "Kaito"));
+    expect(r).toMatchObject({ daño: 0, resumen: expect.stringMatching(/en Postura Defensiva, esquiva solo/) });
+    expect([de("Kaito").acciones, movimientosLibres(de("Kaito"))]).toEqual([2, 3]);
+    expect(de("Kaito").chakra).toBe(chakra - 20);
+    expect(de("Kaito").pos).not.toEqual(pos);
+  });
+  it("sin potencial, o si no puede esquivarlo, bloquea solo; y así cada ataque del turno", () => {
+    const { de, lanza, postura, da } = duelo(["Kaito", "Ren", "Aiko"]);
+    postura("Kaito");
+    const potencial = 4; // MDES + MINT con 14
+    const golpe = (id: string) => tec(id, [[20, "de Daño"]], { nivel: 1 });
+    lanza("Ren", { ...golpe("F"), nivel: 3 }, "Kaito");
+    expect(ok(da("Ren", "Kaito", "ninguna", "F")).resumen).toMatch(/bloquea solo/);
+    expect(de("Kaito").esquiva).toBeNull();
+    de("Kaito").pos = { x: 0, y: 0 };
+    lanza("Ren", golpe("G"), "Kaito");
+    expect(ok(da("Ren", "Kaito", "ninguna", "G")).resumen).toMatch(/esquiva solo/);
+    expect(de("Kaito").esquiva!.potencial).toBeLessThanOrEqual(potencial);
+    de("Kaito").esquiva!.potencial = 0;
+    lanza("Ren", golpe("H"), "Kaito");
+    expect(ok(da("Ren", "Kaito", "ninguna", "H")).resumen).toMatch(/bloquea solo/);
+    expect([de("Kaito").acciones, movimientosLibres(de("Kaito"))]).toEqual([2, 3]);
+  });
+  it("inmovilizado no se defiende, y al turno siguiente ya no está", () => {
+    const { c, de, lanza, postura, da } = duelo(["Kaito", "Ren", "Aiko"]);
+    postura("Kaito");
+    de("Kaito").efectos.push({ nombre: "Inmovilización", valor: 5, nivel: null, turnos: null });
+    lanza("Ren", kunai("R"), "Kaito");
+    expect(ok(da("Ren", "Kaito")).daño).toBe(10);
+    cerrarTurno(c);
+    expect(de("Kaito").mantenidas).toEqual([]);
+  });
+  it("también puede usarla quien declara el último, y elegir otra defensa", () => {
+    const { de, lanza, postura, activa, da } = duelo(["Ren", "Aiko", "Kaito"]);
+    lanza("Ren", kunai("R"), "Kaito");
+    postura("Kaito");
+    activa("Kaito", "DEFE002R");
+    expect(ok(da("Ren", "Kaito", "bloqueo")).resumen).not.toMatch(/solo/);
+    expect(de("Kaito").acciones).toBe(3);
+  });
+});

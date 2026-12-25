@@ -23,13 +23,14 @@ import { CLONES_CONCENTRADOS, CONCENTRARSE, motivoConcentrado, salirDeConcentrac
 import { ALTO_OLA, enLaOla } from "./ola.js";
 import { motivoControlado, motivoNoAtaca, piernasPerdidas, soloTecnicas } from "./cuerpo-ajeno.js";
 import type { Aleatorio } from "../dados.js";
-import { buscarParticipante, delBandoPJ, motivoInmovilizado } from "./preparar.js";
+import { buscarParticipante, delBandoPJ, motivoInmovilizado, motivoNoActua } from "./preparar.js";
 import { centroDelArea, estaInconsciente, radioDeArea, type Defensa } from "./ataque.js";
-import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
+import { ID_POSTURA, type Combate, type MovimientoDeclarado, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
 import { motivoHuracan } from "./clima.js";
 import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type ElementoMapa } from "./posiciones.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { ID_CHOQUE, choqueContra, refuerzaCon } from "./choque.js";
+import { SEGUNDOS, juntosCon, porSegundos, sigueAlcanzado, sitioPrevisto, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { formulaDe, motivoCooldown } from "./tecnicas.js";
 import { SHUNPO } from "./yuki.js";
 import { enLinea, enTrayectoria } from "./trayectoria.js";
@@ -43,7 +44,7 @@ export const esDefensaActiva = (d: Defensa): d is DefensaActiva => d === "esquiv
 
 export const MOVIMIENTOS = 3;
 /** Cada pierna incapacitada quita una (Hebikimo, cuerpo-ajeno.ts). */
-export const movimientosMaximos = (p: Participante): number => (p.enCaida ? 0 : Math.min(p.aturdido ? 1 : MOVIMIENTOS, MOVIMIENTOS - piernasPerdidas(p)));
+export const movimientosMaximos = (p: Participante): number => (p.enCaida || motivoInmovilizado(p) ? 0 : Math.min(p.aturdido ? 1 : MOVIMIENTOS, MOVIMIENTOS - piernasPerdidas(p)));
 /** Acciones de movimiento sin gastar este turno: con todas ellas puede bloquear. */
 export const movimientosSinGastar = (p: Participante): number => Math.max(0, movimientosMaximos(p) - (p.segundosMovidos ?? 0) - (p.defendidos ?? 0));
 /**
@@ -105,6 +106,8 @@ export interface LanzaPlan {
   sombra?: true;
   /** Ventaja de su Chakura Tō, por 20 de Chakra: el efecto que sube o «ninjutsu» (normas 15.4). */
   ventaja?: string;
+  /** Espera a ese segundo del turno: las acciones que deja pasar se pierden (segundos.ts; Ivan, 25-12-2026). */
+  segundo?: number;
   /** El clon suyo que la lanza, con su propia acción (clones.ts). */
   clon?: string;
   /** Cuántas manda, si cobra cada una (esferas, soles, senbon…); al concentrarse, los segundos o los clones. */
@@ -120,7 +123,7 @@ const accionesDeRemedioId = (id: string): number | null => (leerRemedio(id) ? Nu
 const SIN_ACCION = ["DEFE101E", "DEFE202E", "TAIJ302E", "RESI103E", "RESI203E"];
 /** Acciones que gasta su dueño: la de la técnica y las de atar, un segundo cada una al concentrarse y ninguna si la hace un clon. */
 export const accionesDeLanza = (t: Pick<LanzaPlan, "id" | "atar" | "sombra" | "cantidad" | "clon">): number =>
-  t.clon || t.id === CLONES_CONCENTRADOS || SIN_ACCION.includes(t.id) ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? 1 + (t.atar ?? 0) + (t.sombra ? 1 : 0));
+  t.clon || t.id === CLONES_CONCENTRADOS || SIN_ACCION.includes(t.id) ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? (t.id === ID_POSTURA ? 2 : 1) + (t.atar ?? 0) + (t.sombra ? 1 : 0));
 /** Clones que gasta. */
 export const clonesDeLanza = (t: Pick<LanzaPlan, "id" | "cantidad" | "clon">): number => (t.clon ? 1 : t.id === CLONES_CONCENTRADOS ? (t.cantidad ?? 1) : 0);
 
@@ -132,6 +135,8 @@ export interface ReaccionPlan {
   lanza?: LanzaPlan;
   /** Al esquivar, hacia dónde: como mucho lo que avanza en un segundo. */
   hacia?: Punto;
+  /** Llega a la vez que este otro (Pendiente.id) y la misma defensa vale para los dos: no gasta nada (segundos.ts). */
+  con?: number;
 }
 export interface PlanPJ {
   reacciones: ReaccionPlan[];
@@ -161,7 +166,7 @@ const sitio = (c: Combate, p: Punto): Punto => {
   const e: ElementoMapa[] = c.mapa?.elementos ?? [];
   return p.z ? asentar(e, p) : encimaDe(e, p);
 };
-const segundosHasta = (c: Combate, p: Participante, desde: Punto, hasta: Punto): number => {
+export const segundosHasta = (c: Combate, p: Participante, desde: Punto, hasta: Punto): number => {
   const q = { ...p, pos: desde };
   const m = rutaDe(c, q, hasta).metros;
   return m < 0.1 ? 0 : metrosPorSegundo(q, c) > 0 ? Math.ceil(m / metrosPorSegundo(q, c) - 1e-9) : Infinity;
@@ -173,7 +178,7 @@ const lanzaShunpo = (plan: PlanPJ): LanzaPlan | undefined => [...plan.reacciones
 const shunpoDelPlan = (p: Participante, t: LanzaPlan): number => (t.mejoras ?? []).reduce((s, m) => s + Number(/(\d+) de Velocidad/i.exec(m.nombre)?.[1] ?? 0), formulaDe(p, "MDESx1"));
 
 /** DEFE001R: al menos 1 metro fuera de la trayectoria; de un área, fuera de todo su alcance. */
-function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): string | null {
+export function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): string | null {
   const a = buscarParticipante(c, x.atacante);
   if (x.tecnica.ola && enLaOla(x.tecnica.ola, hacia)) return `Ahí te pilla igual ${x.tecnica.nombre}: sal de su frente, ponte detrás o sube a ${ALTO_OLA} m o más.`;
   const radio = radioDeArea(x.tecnica);
@@ -186,7 +191,7 @@ function noSale(c: Combate, x: Pendiente, desde: Punto, hacia: Punto): string | 
 
 /** Un NPC que esquiva dice hacia dónde (Ivan, 22-12-2026), con lo mismo que se le pide al jugador: así sirve cubrir un sitio. */
 export function motivoEsquivaHacia(c: Combate, p: Participante, x: Pendiente | undefined, hacia: Punto | undefined): string | null {
-  if (!p.pos || !x || x.defendidoPor?.includes(p.nombre) || (x.tecnica.tiro && !enTrayectoria(c, x, p) && !porElAgua(c, x).includes(p))) return null;
+  if (!p.pos || !x || x.defendidoPor?.includes(p.nombre) || yaDefendido(c, x, p, "esquiva") || (x.tecnica.tiro && !enTrayectoria(c, x, p) && !porElAgua(c, x).includes(p))) return null;
   if (!hacia) return esquivaEnElSitio(p, x.tecnica) ? null : `Di en «hacia» a qué punto «x, y» esquiva ${p.nombre}: está en (${p.pos.x}, ${p.pos.y}) y se aparta entre 1 y ${Math.round(metrosPorSegundo(p, c) * 10) / 10} m.`;
   const h = sitio(c, hacia);
   if (segundosHasta(c, p, p.pos, h) > 1) return `Al esquivar ${x.tecnica.nombre}, ${p.nombre} se mueve un segundo: ${Math.round(metrosPorSegundo(p, c) * 10) / 10} m como mucho.`;
@@ -207,7 +212,7 @@ function motivoNoLanza(c: Combate, p: Participante, t: LanzaPlan, desde: Punto |
     return (t.id === TOQUE_DE_CLON ? (x.invocacion?.golpe ? null : `${x.nombre} no ataca al tocar.`) : motivoTecnicaDeClon(x, t.id)) ?? motivoNoLanza(c, x, { ...t, clon: undefined }, x.pos);
   }
   // Con solo el torso de piedra, al lanzarla se mira su naturaleza.
-  const inm = (soloTecnicas(p) ? null : motivoInmovilizado(p)) ?? motivoCooldown(p, t.id);
+  const inm = (soloTecnicas(p) ? null : motivoNoActua(p)) ?? motivoCooldown(p, t.id);
   if (inm) return inm;
   if (!t.apunta || !c.mapa || !desde) return null;
   if (!t.hacia) return `Toca en el mapa hacia dónde lanzas ${t.nombre}.`;
@@ -228,6 +233,26 @@ function motivoSinChoque(p: Participante, x: Pendiente, t: LanzaPlan, plan: Plan
 
 /** Guarda lo que ha elegido el jugador, si cabe en sus acciones y en su movimiento. Sustituye al plan anterior. */
 export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resumen: string } {
+  const antes = c.movimientos;
+  const pj = c.participantes.find((x) => x.esPJ)?.nombre;
+  c.movimientos = antes?.filter((m) => m.quien !== pj);
+  const r = calcularPlan(c, plan);
+  if ("motivo" in r) c.movimientos = antes;
+  if (!c.movimientos?.length) delete c.movimientos;
+  return r;
+}
+
+/**
+ * Los segundos del turno en los que se mueve: los primeros que no usa para defenderse o, si va al final,
+ * los últimos (segundos.ts).
+ */
+function segundosDeMoverse(c: Combate, plan: PlanPJ, seg: number, alFinal: boolean): number[] {
+  const usa = plan.reacciones.filter((r) => esDefensaActiva(r.defensa as Defensa) && r.con === undefined).map((r) => (c.pendientes ?? []).find((x) => x.id === r.ataque)?.segundo ?? 1);
+  const libres = Array.from({ length: SEGUNDOS }, (_, i) => i + 1).filter((s) => !usa.includes(s));
+  return alFinal ? libres.slice(-seg) : libres.slice(0, seg);
+}
+
+function calcularPlan(c: Combate, plan: PlanPJ): { motivo: string } | { resumen: string } {
   const p = c.participantes.find((x) => x.esPJ);
   if (!p) return { motivo: "No estás en el combate." };
   if (estaInconsciente(p)) return { motivo: "Estás inconsciente." };
@@ -240,6 +265,8 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   let moviendose = 0;
   /** Acciones normales: bloqueos y técnicas. */
   let acciones = 0;
+  /** De esas, las que ya llevan técnicas: dicen en qué segundo va la siguiente. */
+  let cola = 0;
   const lanzadas: LanzaPlan[] = [];
   let desde = p.pos;
   // En el orden en que llegan, que es como se resuelven.
@@ -250,6 +277,17 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
       limpio.reacciones.push({ ataque: r.ataque, defensa: "ninguna" });
       continue;
     }
+    if (yaHabiaDeclarado(c, x, p)) return { motivo: `${x.atacante} declara después que tú: contra ${x.tecnica.nombre} solo te defiende la Postura Defensiva.` };
+    // Los que llegan a la vez se paran con una sola defensa (segundos.ts).
+    const misma = limpio.reacciones.find((y) => y.con === undefined && y.defensa === r.defensa && juntosCon(c, x).some((q) => q.id === y.ataque) && (r.defensa !== "tecnica" || (y.lanza?.id === r.lanza?.id && y.lanza?.clon === r.lanza?.clon)));
+    if (misma && (r.defensa !== "esquiva" || !sigueAlcanzado(c, x, { ...p, pos: desde }))) {
+      limpio.reacciones.push({ ataque: r.ataque, defensa: r.defensa, con: misma.ataque });
+      continue;
+    }
+    if (misma && !r.hacia && desde) {
+      const otro = ataques.find((y) => y.id === misma.ataque)!;
+      return { motivo: `${x.tecnica.nombre} llega a la vez que ${otro.tecnica.nombre} y ahí te da igual: apártate de los dos, o defiéndete de otra forma.` };
+    }
     if (r.defensa === "tecnica") {
       const no = r.lanza?.clon ? null : motivoConcentrado(p);
       if (no) return { motivo: no };
@@ -257,6 +295,7 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
       const mal = motivoNoLanza(c, p, r.lanza, desde) ?? motivoSinChoque(p, x, r.lanza, plan);
       if (mal) return { motivo: mal };
       acciones += accionesDeLanza(r.lanza);
+      cola += accionesDeLanza(r.lanza);
       lanzadas.push(r.lanza);
       limpio.reacciones.push({ ataque: r.ataque, defensa: "tecnica", lanza: r.lanza });
       continue;
@@ -288,13 +327,18 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
       moviendose += seg;
       limpio.mover = hasta;
       limpio.cuando = plan.cuando === "despues" ? "despues" : "antes";
+      if (porSegundos(c)) c.movimientos = [...(c.movimientos ?? []), ...segundosDeMoverse(c, limpio, seg, limpio.cuando === "despues").map((segundo): MovimientoDeclarado => ({ quien: p.nombre, segundo, punto: hasta }))];
     }
   }
   const tira = limpio.mover && limpio.cuando === "antes" ? limpio.mover : desde;
   for (const t of plan.acciones ?? []) {
-    const mal = motivoNoLanza(c, p, t, tira) ?? motivoNoAtaca(p, !!t.ofensiva);
+    // Esperar deja pasar acciones; lo que lanza sale de donde esté en ese segundo.
+    const gasta = accionesDeLanza(t) + (t.clon ? 0 : Math.max(0, (t.segundo ?? 0) - 1 - cola));
+    cola += gasta;
+    const enSuSegundo = porSegundos(c) ? sitioPrevisto(c, { ...p, pos: desde }, t.clon ? (t.segundo ?? 1) : cola) : tira;
+    const mal = motivoNoLanza(c, p, t, enSuSegundo) ?? motivoNoAtaca(p, !!t.ofensiva);
     if (mal) return { motivo: mal };
-    acciones += accionesDeLanza(t);
+    acciones += gasta;
     lanzadas.push(t);
   }
   if (plan.acciones?.length) limpio.acciones = plan.acciones;
@@ -359,6 +403,12 @@ export function puntoDelPlan(c: Combate, id: string, clon?: string): string | nu
   return t.hacia ? `${t.hacia.x}, ${t.hacia.y}` : null;
 }
 
+/** En qué segundo dijo en las ventanas que la lanza, si esperaba. */
+export function segundoDelPlan(c: Combate, id: string, clon?: string): number | undefined {
+  const plan = c.planPJ;
+  return [...(plan?.reacciones ?? []).map((r) => r.lanza), ...(plan?.acciones ?? [])].find((x) => x?.id === id && x.clon === clon && !x.lanzada)?.segundo;
+}
+
 /** Si en las ventanas eligió que el sello estalle al llegar o se quede clavado. */
 export function selloDelPlan(c: Combate, id: string, clon?: string): LanzaPlan["sello"] | null {
   const plan = c.planPJ;
@@ -386,12 +436,16 @@ export function describirPlan(c: Combate): string[] {
   const lineas = plan.reacciones.flatMap((r) => {
     const x = (c.pendientes ?? []).find((y) => y.id === r.ataque && !y.resueltoContra.some((n) => buscarParticipante(c, n)?.esPJ));
     if (!x) return [];
+    const otro = r.con === undefined ? undefined : (c.pendientes ?? []).find((y) => y.id === r.con);
+    if (otro) return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: la misma defensa que contra ${otro.tecnica.nombre} de ${otro.atacante} (${r.defensa === "tecnica" ? "la misma técnica" : r.defensa}), porque llegan a la vez; no gasta nada más.`];
     const que = r.defensa === "ninguna" ? (esIlusion(x.tecnica) ? "la resiste, sin gastar nada (resistir_control, ilusion)" : "no se defiende") : r.defensa === "tecnica" ? `${antesDe(r.lanza!)}se defiende con ${como(r.lanza!)}${r.lanza!.choca ? " (reaccion y «choque»)" : ""}${r.lanza!.id === "TAIJ001R" ? " (reaccion y «choque»: si le alcanza y es un jutsu a distancia, lo cancela)" : ""}` : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
     return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: ${que}.`];
   });
-  if (plan.mover) lineas.push(`Se mueve a ${punto(plan.mover)} ${plan.cuando === "despues" ? "al final del turno" : "después de reaccionar y antes de actuar"}.`);
+  const suyos = (c.movimientos ?? []).filter((m) => m.quien === c.participantes.find((x) => x.esPJ)?.nombre).map((m) => m.segundo);
+  if (plan.mover && porSegundos(c)) lineas.push(`Se mueve a ${punto(plan.mover)}${suyos.length ? ` en ${suyos.length > 1 ? `los segundos ${suyos.join(", ")}` : `el segundo ${suyos[0]}`}` : ""}, a la vez que actúa: lo mueve el motor, no uses mover.`);
+  else if (plan.mover) lineas.push(`Se mueve a ${punto(plan.mover)} ${plan.cuando === "despues" ? "al final del turno" : "después de reaccionar y antes de actuar"}.`);
   const pj = c.participantes.find((x) => x.esPJ);
-  plan.acciones?.filter((t) => t !== choque).forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|TOQUE|REMEDIO)/.test(t.id) ? "" : "lanza "}${como(t)}${pj && refuerzaCon(pj, t.id) ? " (con reaccion: refuerza el choque en el que está)" : ""}.`));
+  plan.acciones?.filter((t) => t !== choque).forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|TOQUE|REMEDIO)/.test(t.id) ? "" : "lanza "}${como(t)}${t.segundo ? `, en el segundo ${t.segundo} (espera: «segundo» ${t.segundo})` : ""}${pj && refuerzaCon(pj, t.id) ? " (con reaccion: refuerza el choque en el que está)" : ""}.`));
   return lineas;
 }
 
@@ -404,7 +458,8 @@ export function seguirPlan(c: Combate, opciones: { cierre?: boolean } = {}, rng?
   const p = c.participantes.find((x) => x.esPJ);
   const sale = salirDeConcentracion(c);
   if (sale) c.movidoPJ = [...(c.movidoPJ ?? []), sale];
-  if (!plan?.mover || !p?.pos || estaInconsciente(p)) return null;
+  // Con los segundos, su movimiento ya va en ellos (segundos.ts).
+  if (porSegundos(c) || !plan?.mover || !p?.pos || estaInconsciente(p)) return null;
   if (!opciones.cierre && (plan.cuando === "despues" || ataquesContraPJ(c).length || (p.shunpo === undefined && lanzaShunpo(plan)))) return null;
   const hasta = plan.mover;
   delete plan.mover;

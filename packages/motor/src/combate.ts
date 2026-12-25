@@ -10,9 +10,9 @@
 
 export { MUGEN, UCHI_MAWASHI } from "./combate/defensas.js";
 export { activaInstinto, cansarseAlLiberarse, segundaMente } from "./combate/liberarse.js";
-export { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, conPendiente, controlaJugador, pendienteDe, tirarIniciativa } from "./combate/base.js";
+export { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, conPendiente, controlaJugador, esperaAlJugador, pendienteDe, tirarIniciativa } from "./combate/base.js";
 export type { Combate, EfectoActivo, Escena, EstadoSenjutsu, Iniciativa, ModoSennin, MomentoEscena, Nube, Participante, Pendiente, TamanoCombate, TecnicaLanzada, Visibilidad } from "./combate/base.js";
-export { DAÑO, abrazoDe, aplicarPasivasPermanentes, atributosEnCombate, aumentoDeMantenida, bonoVentajaElemental, bonosDeFicha, buscarParticipante, cambiarTamano, dañoSi, delBandoPJ, empezarCombate, ganaComparativa, inmovilizacion, motivoInmovilizado, motivoKawarimi, motivoSoloDefensa, nivelIntensidad, nuevoParticipante, posturaVale, potencialEsquiva, rasgoActivo, reduccionDeteccion, resistenciaBloqueo, tieneVentajaElemental } from "./combate/preparar.js";
+export { DAÑO, abrazoDe, aplicarPasivasPermanentes, atributosEnCombate, aumentoDeMantenida, bonoVentajaElemental, bonosDeFicha, buscarParticipante, cambiarTamano, dañoSi, delBandoPJ, empezarCombate, ganaComparativa, inmovilizacion, motivoInmovilizado, motivoNoActua, motivoKawarimi, motivoSoloDefensa, nivelIntensidad, nuevoParticipante, posturaVale, potencialEsquiva, rasgoActivo, reduccionDeteccion, resistenciaBloqueo, tieneVentajaElemental } from "./combate/preparar.js";
 export type { ClaseBono, DatosLuchador, NivelIntensidad } from "./combate/preparar.js";
 export { COLORES_PILDORA, PASIVAS_DE_ESCENA, LIMITE_KEISHO, ajustarEscena, ajustarVoluntad, cambiarEscena, dañoDe, gastarRecurso, motivoPildora, prepararEscena, prepararRecursos, vecesHiNoIshi, recuperarRecurso, resistenciaDe, tieneVentajaVelocidad, tomarPildora, aurasSobre, delatadoPorAstros, TENTAI_KAGE } from "./combate/medidores.js";
 export type { NombreRecurso } from "./combate/medidores.js";
@@ -24,7 +24,9 @@ export { busquedaExtra, chakraRegenerado, marcarSorpresa, pasaInadvertido, punto
 export type { ResultadoRegenerar, TipoResistencia } from "./combate/comparativas.js";
 export { apuntarAlDeclarar, CONO_DE_PROYECTILES, cruzar, cuantosProyectiles, cubre, enCono, describirTrayectoria, enLinea, lineasDeCono, sinCono, enTrayectoria, faltanEnCamino, finDeTrayectorias, finesDeCono , apuntar } from "./combate/trayectoria.js";
 export { CLONES_CONCENTRADOS, CONCENTRARSE, GOLPE_QUE_DESCONCENTRA, chakraPorSegundo, concentrarse, motivoConcentrado, motivoSinConcentracion, romperConcentracion, romperSiNoPuede, salirDeConcentracion } from "./combate/concentrado.js";
-export { accionesDeLanza, clonesDeLanza, trasConcentrarse, idDeClavada, idDeRemedio, loQueNoLlega, motivoEsquivaHacia, puntoDelPlan, selloDelPlan, ventajaDelPlan, ataquesContraPJ, esquivaEnElSitio, ID_KAWAMAWARI, describirPlan, MOVIMIENTOS, movimientosMaximos, motivoSinDefensa, movimientosLibres, movimientosSinGastar, planearPJ, seguirPlan } from "./combate/plan.js";
+export { SEGUNDOS, avanzar, cortarFila, declaraDespues, declararMovimiento, esperarHasta, fotoDeFila, juntosCon, loHecho, ordenAlDeclarar, ponerDondeLePilla, ponerEnSuSegundo, ponerEnSuSitio, porSegundos, segundoDe, sitioPrevisto, yaHabiaDeclarado } from "./combate/segundos.js";
+export { enGuardia } from "./combate/postura.js";
+export { accionesDeLanza, clonesDeLanza, trasConcentrarse, idDeClavada, idDeRemedio, loQueNoLlega, motivoEsquivaHacia, puntoDelPlan, segundoDelPlan, selloDelPlan, ventajaDelPlan, ataquesContraPJ, esquivaEnElSitio, ID_KAWAMAWARI, describirPlan, MOVIMIENTOS, movimientosMaximos, motivoSinDefensa, movimientosLibres, movimientosSinGastar, planearPJ, seguirPlan } from "./combate/plan.js";
 export type { DefensaActiva, GastoDeclarado, LanzaPlan, PlanPJ, ReaccionPlan } from "./combate/plan.js";
 export { ID_CHOQUE, chocaComoNinjutsu, describirForcejeo, necesitaChoque, motivoReaccion, motivoRefuerzo, refuerzaCon } from "./combate/choque.js";
 export { estadoCombate, finDeTurno } from "./combate/turno.js";
@@ -66,7 +68,7 @@ export { ABSORTO, BAJO_CONTROL, CONTROL_FISICO, EN_ILUSION, caerEnLaIlusion, con
 export { motivoLiberarse, presaDe } from "./combate/agarres.js";
 export { CLIMAS, costeEnCombate, describirClima, metrosQueVe, motivoClima, motivoHuracan, motivoNoLoVe } from "./combate/clima.js";
 export { materialDe, motivoTerreno } from "./combate/materiales.js";
-export { AIKOU, KIOKU, KOSHI_TANDAN, PETRIFICADO, caerBajoControl, comparaInteligencia, esControl, fueraPorSello, motivoControl, motivoNoAtaca, motivoControlado, motivoEspiritu, motivoOlvidada, sinComparar, soltarDe, soloTecnicas } from "./combate/cuerpo-ajeno.js";
+export { loMuevenOtros, AIKOU, KIOKU, KOSHI_TANDAN, PETRIFICADO, caerBajoControl, comparaInteligencia, esControl, fueraPorSello, motivoControl, motivoNoAtaca, motivoControlado, motivoEspiritu, motivoOlvidada, sinComparar, soltarDe, soloTecnicas } from "./combate/cuerpo-ajeno.js";
 export { aguaElectrica, describirAgua, porElAgua } from "./combate/electricidad.js";
 export { estaInundado, motivoAgua, tamanoDelAgua } from "./combate/fuentes.js";
 export { HAHA, SUIRYUDAN, leerDragones, motivoDragones, repartosDeDragones } from "./combate/dragones.js";

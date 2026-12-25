@@ -1,5 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { BAJO_CONTROL, CONTROL_FISICO, avisarInstinto, motivoContraQuienControla, motivoSoloResistir, soltarIlusiones } from "./ilusiones.js";
+import { BAJO_CONTROL, CONTROL_FISICO, avisarInstinto, motivoContraQuienControla, motivoSoloResistir, soltarIlusiones, esIlusion } from "./ilusiones.js";
 import { desestabilizar } from "./ninken.js";
 import { llevaPuesta, pararConArmadura } from "./armaduras.js";
 import { motivoBlanco } from "./despiste.js";
@@ -11,7 +11,7 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { sangrar } from "./acciones.js";
-import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante,
+import { esperaAlJugador, conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante,
   type Pendiente, type TecnicaLanzada } from "./base.js";
 import { ID_CHOQUE, abrirForcejeo, acabarForcejeo, chocaComoNinjutsu, dañoDeChoque, motivoNoChocan } from "./choque.js";
 import { esNinjutsu, quitarTorpeza, reflejar } from "./comparativas.js";
@@ -80,6 +80,8 @@ import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
+import { avanzar, cortarFila, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
+import { defenderEnPostura, enGuardia } from "./postura.js";
 import { esDefensaActiva, gastarDefensa, movimientosLibres, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import { amputada } from "./manos.js";
 import type { Punto } from "./posiciones.js";
@@ -724,8 +726,36 @@ export function quitarMantaRota(p: Participante | undefined): void {
 const defendidoConTecnica = (c: Combate, p: Pendiente, o: Participante): boolean =>
   !!p.conTecnica?.includes(o.nombre) || (!!o.esPJ && !!c.planPJ?.reacciones.some((r) => r.ataque === p.id && r.defensa === "tecnica" && r.lanza?.lanzada));
 
-/** Un ataque contra alguien, con su reacción. Defenderse gasta 1 acción de movimiento (plan.ts; Ivan, 22-12-2026). */
+/** Un ataque contra alguien, con su reacción, en su segundo, y lo que ese golpe corta de lo que viene detrás (segundos.ts; Ivan, 25-12-2026). */
 export function resolverAtaque(
+  c: Combate,
+  nombreAtacante: string,
+  nombreObjetivo: string,
+  defensa: Defensa,
+  opciones: Parameters<typeof resolverSinCortar>[4] = {},
+): ResultadoAtaque | { motivo: string } {
+  const a = buscarParticipante(c, nombreAtacante);
+  // Lo que aún espera al jugador no se resuelve: el turno no avanza (lo rechaza conPendiente).
+  const espera = a && pendienteDe(c, a, opciones.tecnica);
+  if (espera && esperaAlJugador(c, espera, opciones.respuesta)) return resolverSinCortar(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  avanzar(c);
+  const o = buscarParticipante(c, conClonSolido(c, nombreObjetivo));
+  const x = a ? pendienteDe(c, a, opciones.tecnica) : undefined;
+  const foto = fotoDeFila(c, x);
+  const aSuSitio = ponerDondeLePilla(x, o);
+  const r = resolverSinCortar(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  aSuSitio("receptor" in r && r.receptor === o?.nombre);
+  if ("motivo" in r) return r;
+  const cortado = cortarFila(c, foto);
+  // Lo que sigue: hasta el siguiente ataque, moviéndose quien lo hubiera declarado.
+  const antes = loHecho(c);
+  avanzar(c);
+  const mas = [...cortado, ...loHecho(c)].join(" ");
+  return antes.length || mas ? { ...r, resumen: [...antes, r.resumen, mas].filter(Boolean).join(" ") } : r;
+}
+
+/** Defenderse gasta 1 acción de movimiento (plan.ts; Ivan, 22-12-2026). */
+function resolverSinCortar(
   c: Combate,
   nombreAtacante: string,
   nombreObjetivo: string,
@@ -755,7 +785,14 @@ export function resolverAtaque(
   const t = p?.tecnica ?? a.ultima;
   const nada = (defensa === "fuera_de_alcance" ? null : motivoSoloResistir(t, o)) ?? motivoContraQuienControla(a, o);
   if (nada) return { motivo: nada };
-  const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) ? defensa : null;
+  // Declaró antes que el ataque: solo tiene la Postura Defensiva (segundos.ts y postura.ts).
+  const tarde = !!p && yaHabiaDeclarado(c, p, protege ?? o) && !(o.choque && defensa === "choque");
+  const guardia = !!p && enGuardia(c, o) && !esIlusion(p.tecnica) && (defensa === "ninguna" || (esDefensaActiva(defensa) && (tarde || (!o.kawarimi && !(defensa === "esquiva" ? o.esquiva : o.bloqueo)))));
+  if (tarde && !guardia && defensa !== "ninguna" && defensa !== "fuera_de_alcance") {
+    return { motivo: `${(protege ?? o).nombre} declaró antes que ${a.nombre}: no puede reaccionar a ${p!.tecnica.nombre} (normas 13.1). Solo se defiende si está en Postura Defensiva, y entonces lo hace sola; resuélvelo con «ninguna».` };
+  }
+  if (guardia) defensa = "ninguna";
+  const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) && !yaDefendido(c, p, o, defensa) ? defensa : null;
   if (defensa === "esquiva" && p && defendidoConTecnica(c, p, o)) {
     return { motivo: `${o.nombre} ya se ha defendido de ${p.tecnica.nombre} con una técnica: ese ataque no lo puede esquivar después (normas 13.1). Si su técnica lo intercepta, «choque»; si no, «ninguna».` };
   }
@@ -775,7 +812,9 @@ export function resolverAtaque(
   const conArma = defensa === "choque" && !!t && bloqueaConArma(o.reaccion ?? o.ultima, t) && !p?.defendidoPor?.includes(o.nombre);
   if (conArma && movimientosLibres(o) < 1) return { motivo: `A ${o.nombre} no le quedan acciones de movimiento: parar un ninjutsu con un arma creada cuenta como bloquear (normas 15.1). Se resuelve con «ninguna».` };
   const estaba = o.pos && { ...o.pos };
-  const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  const sola = guardia ? defenderEnPostura(c, o, p!, (d) => resolverConReaccion(c, nombreAtacante, nombreObjetivo, d, opciones)) : null;
+  if (sola) defensa = p!.defensas![o.nombre]!;
+  const r = sola ?? resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
   if (r.receptor === o.nombre) avisarInstinto(o, a.nombre, t);
   if (protege) {
@@ -798,7 +837,10 @@ export function resolverAtaque(
   // Bloquear algo que al final no pasa por donde está no gasta nada.
   if (activa && !(activa === "bloqueo" && r.falla)) {
     movido = gastarDefensa(c, o, activa, p, t, quienGasta(c, o), opciones.hacia);
-    if (p) p.defendidoPor = [...(p.defendidoPor ?? []), o.nombre];
+    if (p) {
+      p.defendidoPor = [...(p.defendidoPor ?? []), o.nombre];
+      p.defensas = { ...p.defensas, [o.nombre]: activa };
+    }
   }
   if (conArma && !r.falla) {
     o.defendidos = (o.defendidos ?? 0) + 1;

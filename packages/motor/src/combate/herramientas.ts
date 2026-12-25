@@ -31,7 +31,7 @@ import { tiradaSigilo } from "./comparativas.js";
 import type { Aleatorio } from "../dados.js";
 import { explosionEnCeniza } from "./ceniza.js";
 import { fueraPorSello } from "./cuerpo-ajeno.js";
-import { atributosEnCombate, buscarParticipante, delBandoPJ, motivoInmovilizado, normal } from "./preparar.js";
+import { atributosEnCombate, buscarParticipante, delBandoPJ, motivoNoActua, normal } from "./preparar.js";
 import { distanciaEntre, type Punto } from "./posiciones.js";
 import { enNube, formulaDe, ponerNube, reduccionVision } from "./tecnicas.js";
 import { cubre } from "./trayectoria.js";
@@ -174,7 +174,7 @@ const fraseDobles = (dobles: string[]) => (dobles.length ? ` Con Shunkan Riyō g
 export function atar(p: Participante, arma: string, herramientas: string[], lleva?: CuantasLleva): { motivo: string } | { resumen: string; dobles: string[] } {
   const no = herramientas.find((h) => !seAta(h));
   if (no) return { motivo: `${no} no se ata a un arma: hilo metálico, sello explosivo o bomba de humo.` };
-  const inm = motivoInmovilizado(p);
+  const inm = motivoNoActua(p);
   if (inm) return { motivo: inm };
   // Lo que ya va atado a otras armas y lo que pone ahora no sobra.
   const sobran: CuantasLleva = (h) => (lleva ? lleva(h) - enArmas(p.atadas ?? [], h) - 1 : Infinity);
@@ -217,7 +217,7 @@ export function prepararAntes(c: Combate, armas: { arma: string; lleva: string[]
 // ---------------------------------------------------------------------------
 
 /** Por qué no puede usar ahora un arma clavada suya, o null. */
-const noActua = (p: Participante) => (estaInconsciente(p) ? `${p.nombre} está inconsciente.` : motivoInmovilizado(p));
+const noActua = (p: Participante) => (estaInconsciente(p) ? `${p.nombre} está inconsciente.` : motivoNoActua(p));
 
 /** A quiénes de los que pilló la explosión les falta reaccionar. Quien ya ha salido de su Radio no la recibe. */
 export function quedanEnExplosion(c: Combate, x: Pendiente): string[] {

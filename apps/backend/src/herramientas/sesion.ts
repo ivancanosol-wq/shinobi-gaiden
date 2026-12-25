@@ -191,7 +191,17 @@ import {
   costeDeSanpo,
   castigoRestriccion,
   motivoCargando,
-  motivoInmovilizado,
+  SEGUNDOS,
+  accionesLibres,
+  delBandoPJ,
+  declararMovimiento,
+  esperarHasta,
+  ponerEnSuSitio,
+  porSegundos,
+  segundoDelPlan,
+  yaHabiaDeclarado,
+  ID_POSTURA,
+  motivoNoActua,
   ID_ESQUIVA,
   ID_BLOQUEO,
   type Participante,
@@ -238,7 +248,7 @@ import { fichaDeJefe } from '../jefes.js';
 import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnicas-sueltas.js';
 import { catalogoDeUso, compradorDe } from '../tienda.js';
 import { inventarioDe } from '../ficha-datos.js';
-import { antesDeDeclarar, combateDe, despuesDeDeclarar, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe } from './combate.js';
+import { antesDeDeclarar, combateDe, despuesDeDeclarar, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe, vaPorSegundos } from './combate.js';
 
 /**
  * Herramientas del narrador en la Sesión (CLAUDE.md, Reparto entre código y
@@ -1857,7 +1867,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
   };
 
   // Moverse a la vez que se usa la técnica (Ivan, 20-12-2026: ahorra una llamada a mover).
-  const conMovimiento = (h: Herramienta, quien: (d: Record<string, unknown>) => string | null): Herramienta => ({
+  const conMovimiento = (h: Herramienta, quien: (d: Record<string, unknown>) => string | null, conTodo = conMas(quien)): Herramienta => ({
     definicion: {
       ...h.definicion,
       input_schema: {
@@ -1867,8 +1877,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           mover: {
             type: 'object',
             description:
-              'Solo en combate, si se mueve en este turno a la vez que la usa (para el PJ, solo si el jugador lo ha dicho): hacia (a quién se acerca, queda a 1 m, o el obstáculo al que se sube) o alejarse_de, y segundos (1 a 3). Se hace después de lanzarla; lo comprueba el motor como mover (no se mueve quien está inmovilizado, agarrado o quieto). A un punto, con mover.',
-            properties: { hacia: { type: 'string' }, alejarse_de: { type: 'string' }, segundos: { type: 'integer' } },
+              'Solo en combate, si se mueve en este turno a la vez que la usa (para el PJ, solo si el jugador lo ha dicho): hacia (a quién se acerca, queda a 1 m, o el obstáculo al que se sube) o alejarse_de, segundos (1 a 3) y, si no empieza ya, desde (en qué segundo). Va a la vez que sus acciones: lo mueve el motor al llegar a cada segundo, y lo comprueba como mover (no se mueve quien está inmovilizado, agarrado o quieto). A un punto, con mover, antes de lanzarla si la lanza desde allí.',
+            properties: { hacia: { type: 'string' }, alejarse_de: { type: 'string' }, segundos: { type: 'integer' }, desde: { type: 'integer' } },
             required: ['segundos'],
             additionalProperties: false,
           },
@@ -1885,6 +1895,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
             type: 'string',
             description: 'Solo si levanta una montaña o colina (Tsuchi No Oka, Enkatsu Jiban): sale debajo de quien la lanza (con «centro» en otro punto, ahí) y sube a quien pilla. Dónde quedan los de su bando a los que ha pillado, él incluido: «Ren: detrás; Aiko: encima» (encima, detrás o delante). Para el PJ, lo que haya dicho el jugador; a quien no nombre, se queda encima. No gasta acción ni movimientos.',
           },
+          segundo: {
+            type: 'integer',
+            description: 'Solo en combate, si espera: el segundo del turno (1 a 3) en que la lanza. Sin esto, su siguiente acción: la primera va en el segundo 1, la segunda en el 2 y la tercera en el 3. Esperar deja pasar las acciones de antes. Lo que llega a alguien en el mismo segundo se para con una sola defensa. Si el jugador lo eligió en las ventanas, lo pone el motor.',
+          },
           sobre: {
             type: 'string',
             description: 'Solo con Tsubun / Fuyashi (ICHI301E) en combate: quién lanzó el jutsu sin resolver que cambia la palabra (Tsubun, el de un rival, como reacción; Fuyashi, el propio o el de un aliado).',
@@ -1893,8 +1907,37 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       } as typeof h.definicion.input_schema,
     },
     async ejecutar(e, ...resto) {
-      let r = await h.ejecutar(e, ...resto);
       const d = (e ?? {}) as Record<string, unknown>;
+      const c = combateDe(ctx);
+      const nombre = c ? quien(d) : null;
+      const yo = c?.participantes.find((x) => x.nombre === nombre);
+      if (!c || !yo || !porSegundos(c) || d.modo === 'mantener') return conTodo(d, () => h.ejecutar(e, ...resto));
+      // Segundo a segundo (Ivan, 25-12-2026; segundos.ts del motor): lo que lanza sale en su segundo y desde donde esté entonces.
+      const id = typeof d.id === 'string' ? d.id.trim().toUpperCase() : '';
+      const reaccion = reaccionDe(d);
+      const tarde = reaccion ? motivoTarde(c, yo, id) : null;
+      if (tarde) throw new ErrorHerramienta(tarde);
+      const cierre = await antesDeDeclarar(ctx, c, yo, reaccion || d.variante === HONO || sigueEnLoSuyo(id, separarVentajas(declaradas(d.con)).con), id);
+      const pedido = (yo.esPJ || luchaConLoDeSuDueno(yo) ? segundoDelPlan(c, id, yo.esPJ ? undefined : yo.nombre) : undefined) ?? (typeof d.segundo === 'number' ? d.segundo : 0);
+      const espera = reaccion ? { deshacer: () => {} } : esperarHasta(c, yo, pedido);
+      if ('motivo' in espera) throw new ErrorHerramienta(espera.motivo);
+      const volver = ponerEnSuSitio(c, yo, reaccion ? (c.segundo ?? 1) : Math.max(pedido, c.segundo ?? 1, Math.min(SEGUNDOS, (quienGasta(c, yo).acciones ?? 0) + 1)));
+      try {
+        const r = await conTodo(d, () => h.ejecutar(e, ...resto));
+        return cierre && r && typeof r === 'object' && !Array.isArray(r) ? { turnoCerrado: cierre, ...r } : r;
+      } catch (error) {
+        espera.deshacer();
+        if (cierre && error instanceof ErrorHerramienta) throw new ErrorHerramienta(`${error.message} (El motor ya ha cerrado el turno anterior: empieza el ${c.turno}.${c.ultimoCierre?.avisos.length ? ` Al cerrarlo: ${c.ultimoCierre.avisos.join(' ')}` : ''})`);
+        throw error;
+      } finally {
+        volver();
+        if (combateDe(ctx) === c) await guardarCombate(ctx, c);
+      }
+    },
+  });
+  /** Lanza la técnica y, detrás, lo que va con ella: a dónde apunta, la montaña, el humo y el movimiento. */
+  const conMas = (quien: (d: Record<string, unknown>) => string | null) => async (d: Record<string, unknown>, lanzar: () => Promise<unknown>): Promise<unknown> => {
+      let r = await lanzar();
       // Técnicas de área: dónde cae (Ivan, 20-12-2026), antes de moverse.
       {
         const c = combateDe(ctx);
@@ -1958,7 +2001,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           }
         }
       }
-      const m = d.mover as { hacia?: unknown; alejarse_de?: unknown; segundos?: unknown } | undefined;
+      const m = d.mover as { hacia?: unknown; alejarse_de?: unknown; segundos?: unknown; desde?: unknown } | undefined;
       if (!m || typeof m !== 'object') return r;
       const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
       const c = combateDe(ctx);
@@ -1970,18 +2013,24 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const pide = typeof m.hacia === 'string' ? m.hacia.trim() : '';
       const alli = pide ? c.participantes.find((x) => x.nombre.toLowerCase() === pide.toLowerCase()) : undefined;
       const hacia = blanco && !blanco.ve && !blanco.ilusorio && alli && originalDe(c, alli).nombre === blanco.de ? blanco.nombre : pide;
-      const mov = moverMotor(c, nombre, {
+      const datosMover = {
         segundos: typeof m.segundos === 'number' ? m.segundos : 0,
         ...(hacia ? { hacia } : {}),
         ...(typeof m.alejarse_de === 'string' && m.alejarse_de.trim() ? { alejarse_de: m.alejarse_de.trim() } : {}),
-      });
+      };
+      if (quienVa && vaPorSegundos(c, quienVa)) {
+        const ya = declararMovimiento(c, nombre, { ...datosMover, ...(typeof m.desde === 'number' ? { desde: m.desde } : {}) });
+        if ('motivo' in ya) return { ...base, movimiento: `No se mueve: ${ya.motivo}` };
+        await guardarCombate(ctx, c);
+        return { ...base, movimiento: ya.resumen };
+      }
+      const mov = moverMotor(c, nombre, datosMover);
       if ('motivo' in mov) return { ...base, movimiento: `No se mueve: ${mov.motivo}` };
       const p = c.participantes.find((x) => x.nombre === nombre);
       const avisos = p ? ajustarEscenaMotor(c, p) : [];
       await guardarCombate(ctx, c);
       return { ...base, movimiento: [mov.resumen, ...avisos].join(' ') };
-    },
-  });
+  };
   const usarTecnicaM = conMovimiento(usarTecnica, () => combateDe(ctx)?.participantes.find((p) => p.esPJ)?.nombre ?? null);
   const tecnicaNpcM = conMovimiento(tecnicaNpc, (d) => {
     const n = typeof d.npc === 'string' ? d.npc.trim().toLowerCase() : '';
@@ -2079,6 +2128,13 @@ function reaccionDe(e: unknown): boolean {
   return ((e ?? {}) as { reaccion?: unknown }).reaccion === true;
 }
 
+/** Quien declaró antes que todo lo que viene no reacciona con técnicas (segundos.ts del motor; Ivan, 25-12-2026). */
+function motivoTarde(c: Combate, p: Participante, id: string): string | null {
+  if (p.choque || refuerzaCon(p, id)) return null;
+  const vienen = (c.pendientes ?? []).filter((x) => !x.pasado && !x.forcejeo && c.participantes.some((a) => a.nombre === x.atacante && delBandoPJ(c, a) !== delBandoPJ(c, p)));
+  return vienen.length && vienen.every((x) => yaHabiaDeclarado(c, x, p)) ? `${p.nombre} declaró antes que sus rivales: no puede reaccionar a lo que viene este turno (normas 13.1). Solo le defiende la Postura Defensiva, si la activó.` : null;
+}
+
 /** Choques (motor choque.ts; Ivan, 25-12-2026), antes de pagar: reforzar pide mejoras, y dos ninjutsus no chocan sin Choque. */
 function motivoChoque(c: Combate, p: Participante, t: TecnicaLanzada, reaccion: boolean, mejora: number): string | null {
   if (refuerzaCon(p, t.id)) return motivoRefuerzo(p, t.id, mejora);
@@ -2093,7 +2149,7 @@ function motivoChoque(c: Combate, p: Participante, t: TecnicaLanzada, reaccion: 
  */
 function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean, quienActua: Participante = p, naturaleza = '', con: string[] = []): string | null {
   // Jihi y Ranhansha se usan estando atrapado.
-  const inm = activaInstinto(id) ? null : (motivoInmovilizado(p, naturaleza) ?? motivoCargando(p, id, naturaleza));
+  const inm = activaInstinto(id) ? null : (motivoNoActua(p, naturaleza) ?? motivoCargando(p, id, naturaleza));
   if (inm && !mantener) throw new ErrorHerramienta(inm);
   // Lo que lanza una trampa al saltar no gasta acción (trampas.ts, 19-12-2026).
   if (!mantener && !reaccion && quienActua.trampaDisparada !== undefined) {
@@ -2105,7 +2161,9 @@ function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: 
     const gratis = sinAccion(p, { id, naturaleza }, con);
     if (gratis) return [gratis, castigoRestriccion(p, nivel)].filter(Boolean).join(' ');
     // Una invocación actúa con las acciones de su invocador (tecnicas-invocaciones.md).
-    const m = gastarAccion(quienActua);
+    // La Postura Defensiva gasta 2 (Ivan, 25-12-2026).
+    if (id === ID_POSTURA && accionesLibres(quienActua) < 2) throw new ErrorHerramienta(`La Postura Defensiva gasta 2 acciones y a ${quienActua.nombre} ${accionesLibres(quienActua) === 1 ? 'le queda 1' : 'no le queda ninguna'}.`);
+    const m = gastarAccion(quienActua) ?? (id === ID_POSTURA ? gastarAccion(quienActua) : null);
     if (m) throw new ErrorHerramienta(m);
   }
   return castigoRestriccion(p, nivel);

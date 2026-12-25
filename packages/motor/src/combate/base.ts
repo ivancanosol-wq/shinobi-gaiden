@@ -19,6 +19,7 @@ import { contraataque, estaInconsciente } from "./ataque.js";
 import { invocar, quienPaga } from "./invocaciones.js";
 import { type NombreRecurso } from "./medidores.js";
 import { cubre } from "./trayectoria.js";
+import { declaraDespues, ordenAlDeclarar, porSegundos } from "./segundos.js";
 import { buscarParticipante, delBandoPJ, type ClaseBono, type NivelIntensidad } from "./preparar.js";
 
 export const ID_ESQUIVA = "DEFE001R";
@@ -117,7 +118,7 @@ export interface TecnicaLanzada {
   /** Varias áreas a la vez (Tsuba Haki): dónde cae cada una; `centro` es la primera. */
   centros?: Punto[];
   /** En línea recta: de dónde salió y a qué punto va (trayectoria.ts; Ivan, 22-12-2026). */
-  tiro?: { desde: Punto; hacia: Punto; cono?: LineaDeCono[] };
+  tiro?: { desde: Punto; hacia: Punto; /** Se apuntó a una persona. */ aPersona?: true; cono?: LineaDeCono[] };
   /** Fushichō No Hikō con la mejora «Pasajero» (vuelo.ts): puede llevar a otro. */
   pasajero?: true;
   /** Cuántos proyectiles manda a la vez, si su Efecto no lo dice (armas arrojadas, esferas, senbon…). */
@@ -454,6 +455,8 @@ export interface Participante {
   /** Acciones de más este turno: 1 por un crítico en la iniciativa, solo su primer turno (Ivan, 22-12-2026). */
   accionExtra?: number;
   /** Último turno en que vale: el rival que no empieza declara lo suyo en el turno 2 (turnos.ts). */
+  /** En qué segundo va lo que está declarando, si no lo dicen sus acciones: un grupo, o quien tiene menos de 3. */
+  enElSegundo?: number;
   accionExtraHasta?: number;
   hides?: number;
   /**
@@ -656,9 +659,30 @@ export interface EstadoSenjutsu {
 
 export type TamanoCombate = "gigante" | "diminuto";
 
+/** Un segundo de movimiento declarado: lo hace el motor cuando llega ese segundo. */
+export interface MovimientoDeclarado {
+  quien: string;
+  segundo: number;
+  hacia?: string;
+  alejarse_de?: string;
+  punto?: Punto;
+  metros?: number;
+  sumergirse?: boolean;
+}
+
 export interface Combate {
   turno: number;
   participantes: Participante[];
+  /** Lo que ha sacado cada uno en la iniciativa: declaran de menos a más (segundos.ts; Ivan, 25-12-2026). */
+  iniciativas?: Record<string, number>;
+  /** Una emboscada: quienes declaran antes que nadie en el primer turno. */
+  abren?: string[];
+  /** Segundo del turno que se está resolviendo; sin él, todavía se está declarando. */
+  segundo?: number;
+  /** Lo que se va a mover cada uno, segundo a segundo. */
+  movimientos?: MovimientoDeclarado[];
+  /** Lo que ha pasado al avanzar los segundos y aún no se ha contado. */
+  hecho?: string[];
   /** El jugador ya ha dicho qué herramientas llevaba preparadas antes del combate (herramientas.ts). */
   preparadoPJ?: true;
   /** Bonos de Daño del campo (Shakufu, PAKU003R): suman a las técnicas de todos los que luchan. */
@@ -807,8 +831,20 @@ export interface Pendiente {
   id?: number;
   /** Quién ha gastado ya movimiento en defenderse de él (varios golpes, una sola vez). */
   defendidoPor?: string[];
+  /** Con qué ha gastado cada uno: vale también para los que llegan en el mismo segundo (segundos.ts). */
+  defensas?: Record<string, "esquiva" | "bloqueo">;
   /** Quién se ha defendido ya de él con una técnica: no lo esquiva después (Ivan, 22-12-2026). */
   conTecnica?: string[];
+  /** En qué segundo del turno sale y llega (segundos.ts; Ivan, 25-12-2026). */
+  segundo?: number;
+  /** Dónde estaban quienes se movían en ese segundo: ahí les pilla. */
+  estaban?: Record<string, Punto>;
+  /** Su segundo ya ha pasado: no puede dar a nadie más. */
+  pasado?: true;
+  /** Sale aunque quien lo lanzó haya caído: iba en el mismo segundo que el golpe que lo tumbó. */
+  sale?: true;
+  /** Lo declara el motor, sin acción (serpientes, llamaradas…): ya estaba en marcha. */
+  sola?: true;
   atacante: string;
   tecnica: TecnicaLanzada;
   /** Respuesta del narrador en la que se declaró. */
@@ -855,23 +891,26 @@ export function pendienteDe(c: Combate, atq: Participante, id?: string): Pendien
 
 /**
  * Resuelve algo contra el ataque pendiente del atacante (resolver_ataque, resistir_control):
- * mientras dura, su «última técnica» es la pendiente. Un NPC no puede resolver contra el PJ
- * el ataque que acaba de declarar: el jugador todavía no ha dicho cómo reacciona.
+ * mientras dura, su «última técnica» es la pendiente. Un NPC no puede resolver el ataque que
+ * acaba de declarar: el jugador todavía no ha dicho cómo reacciona ni qué hace. Si declara después que el jugador, sí (segundos.ts).
  */
 export function conPendiente<T extends object>(
   c: Combate,
   atq: Participante,
   obj: Participante,
-  opciones: { tecnica?: string; respuesta?: string },
+  opciones: { tecnica?: string; respuesta?: string; liberandose?: boolean },
   resolver: () => T | { motivo: string },
 ): T | { motivo: string } {
   const p = pendienteDe(c, atq, opciones.tecnica);
   if (opciones.tecnica && !p && atq.ultima?.id !== opciones.tecnica.trim().toUpperCase()) {
     return { motivo: `${atq.nombre} no tiene ningún ataque pendiente con ${opciones.tecnica}.` };
   }
-  if (p && opciones.respuesta && p.respuesta === opciones.respuesta && !controlaJugador(c, atq) && controlaJugador(c, obj)) {
+  // Ivan, 25-12-2026: tampoco contra otro NPC. Quien se libera de alguien no enfrenta lo que ese acaba de lanzar.
+  if (p && esperaAlJugador(c, p, opciones.respuesta) && (controlaJugador(c, obj) || !opciones.liberandose)) {
     return {
-      motivo: `${p.tecnica.nombre} de ${atq.nombre} se acaba de declarar: ${obj.nombre} todavía no ha reaccionado. Cuéntale al jugador lo que le viene encima y termina tu respuesta; lo resuelves en la siguiente con la reacción que declare.`,
+      motivo: controlaJugador(c, obj)
+        ? `${p.tecnica.nombre} de ${atq.nombre} se acaba de declarar: ${obj.nombre} todavía no ha reaccionado. Cuéntale al jugador lo que le viene encima y termina tu respuesta; lo resuelves en la siguiente con la reacción que declare.`
+        : `${p.tecnica.nombre} de ${atq.nombre} se acaba de declarar y va de camino: se resuelve en tu próxima respuesta, cuando el jugador haya dicho lo que hace (puede sumarse, esperar o adelantarse). Cuenta que lo lanza, no cómo acaba.`,
     };
   }
   // Las cosas pasan en el orden en que se narran (Ivan, 19-12-2026): quien reacciona lo hace
@@ -881,12 +920,12 @@ export function conPendiente<T extends object>(
     const antes = lista.slice(0, lista.indexOf(p)).find((q) => {
       if (q.resueltoContra.length || q.opcional || q.forcejeo || cubre(c, q)) return false;
       const a = buscarParticipante(c, q.atacante);
-      if (!a || a.escapado || estaInconsciente(a)) return false;
-      return !(opciones.respuesta && q.respuesta === opciones.respuesta && !controlaJugador(c, a));
+      if (!a || a.escapado || (estaInconsciente(a) && !q.sale)) return false;
+      return !esperaAlJugador(c, q, opciones.respuesta);
     });
     if (antes) {
       return {
-        motivo: `Las cosas pasan en el orden en que se narran: antes va ${antes.tecnica.nombre} (${antes.tecnica.id}) de ${antes.atacante}. Resuélvelo primero contra su objetivo (atacante ${antes.atacante}, tecnica «${antes.tecnica.id}»): cada defensor reacciona a los ataques en ese mismo orden.`,
+        motivo: `${porSegundos(c) ? `El turno se resuelve segundo a segundo: antes va ${antes.tecnica.nombre} (${antes.tecnica.id}) de ${antes.atacante}, en el segundo ${antes.segundo ?? 1}` : `Las cosas pasan en el orden en que se narran: antes va ${antes.tecnica.nombre} (${antes.tecnica.id}) de ${antes.atacante}`}. Resuélvelo primero contra su objetivo (atacante ${antes.atacante}, tecnica «${antes.tecnica.id}»): cada defensor reacciona a los ataques en ese mismo orden.`,
       };
     }
   }
@@ -901,41 +940,58 @@ export function conPendiente<T extends object>(
   }
 }
 
+/** Lo acaba de declarar un NPC y el jugador aún tiene que hablar; lo de quien declara después que él se resuelve ya. */
+export function esperaAlJugador(c: Combate, x: Pendiente, respuesta: string | undefined): boolean {
+  const a = buscarParticipante(c, x.atacante);
+  const pj = c.participantes.find((p) => p.esPJ);
+  if (!respuesta || x.respuesta !== respuesta || !a || controlaJugador(c, a)) return false;
+  return !!x.sola || !pj || !declaraDespues(c, a, pj);
+}
+
+export interface TiradaDeIniciativa {
+  nombre: string;
+  tirada: number;
+  velocidad: number;
+  total: number;
+}
 export interface Iniciativa {
-  pj: { tirada: number; velocidad: number; total: number };
-  rival: { nombre: string; tirada: number; velocidad: number; total: number };
+  /** En el orden en que declaran: de menos a más. */
+  tiradas: TiradaDeIniciativa[];
   /** Quienes han sacado un crítico: una acción más en el primer turno. */
   criticos: string[];
-  /** «PJ» o el nombre del rival que empieza. */
+  /** Quien declara primero. */
   empieza: string;
   empiezaPJ: boolean;
 }
 
 /**
- * Quién empieza el combate (decisión de Ivan, 13-12-2026): 1d20 + Velocidad
- * del PJ contra 1d20 + Velocidad del rival más rápido. En empate empieza
- * quien tenga más Velocidad (ventaja de Velocidad, 13.8); si también empatan,
- * el PJ. Un crítico, del PJ o del rival, da una acción más en el primer turno, empiece quien
- * empiece (Ivan, 22-12-2026).
+ * Iniciativa (Ivan, 25-12-2026; antes, 13-12-2026): 1d20 + Velocidad cada uno. Quien menos saca
+ * declara primero y quien más, el último, que ve lo que han declarado los demás. En empate declara
+ * después quien tenga más Velocidad y, si también empatan, el PJ. Un crítico da una acción más en el
+ * primer turno (Ivan, 22-12-2026). Las invocaciones, los clones y el Ninken van con su dueño.
  */
 export function tirarIniciativa(c: Combate, rng?: Aleatorio): Iniciativa {
-  const pj = c.participantes.find((p) => p.esPJ)!;
-  const rivales = c.participantes.filter((p) => !delBandoPJ(c, p));
-  const r = rivales.reduce((a, b) => (b.cuerpoActual.velocidad > a.cuerpoActual.velocidad ? b : a), rivales[0]!);
-  const tp = tirarDado(20, rng);
-  const tr = tirarDado(20, rng);
-  const a = { tirada: tp, velocidad: pj.cuerpoActual.velocidad, total: tp + pj.cuerpoActual.velocidad };
-  const b = { nombre: r.nombre, tirada: tr, velocidad: r.cuerpoActual.velocidad, total: tr + r.cuerpoActual.velocidad };
-  const empiezaPJ = a.total !== b.total ? a.total > b.total : a.velocidad >= b.velocidad;
   const criticos: string[] = [];
-  for (const [p, d] of [[pj, tp], [r, tr]] as const) {
-    if (!esCritico(d)) continue;
-    p.accionExtra = 1;
-    // Si empieza el PJ, el rival no declara hasta que se cierra el turno 1: su primer turno es el 2.
-    p.accionExtraHasta = c.turno + (p === r && empiezaPJ ? 1 : 0);
-    criticos.push(p.nombre);
-  }
-  const ini = { pj: a, rival: b, criticos, empieza: empiezaPJ ? pj.nombre : r.nombre, empiezaPJ };
+  const tiradas = c.participantes
+    .filter((p) => !p.invocador)
+    .map((p): TiradaDeIniciativa => {
+      const tirada = tirarDado(20, rng);
+      const velocidad = p.cuerpoActual.velocidad;
+      if (esCritico(tirada)) {
+        p.accionExtra = 1;
+        p.accionExtraHasta = c.turno;
+        criticos.push(p.nombre);
+      }
+      return { nombre: p.nombre, tirada, velocidad, total: tirada + velocidad };
+    });
+  c.iniciativas = Object.fromEntries(tiradas.map((t) => [t.nombre, t.total]));
+  const orden = ordenAlDeclarar(c);
+  const ini: Iniciativa = {
+    tiradas: orden.flatMap((p) => tiradas.filter((t) => t.nombre === p.nombre)),
+    criticos,
+    empieza: orden[0]!.nombre,
+    empiezaPJ: orden[0]!.esPJ,
+  };
   c.iniciativa = ini;
   return ini;
 }

@@ -15,7 +15,7 @@
  */
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { estaInconsciente } from "./ataque.js";
-import { atributosEnCombate, buscarParticipante, cambiarTamano, motivoInmovilizado, normal } from "./preparar.js";
+import { atributosEnCombate, buscarParticipante, cambiarTamano, motivoNoActua, normal } from "./preparar.js";
 import { esferaEn } from "./agua.js";
 import { AGUA_GRANDE, tamanoDelAgua } from "./fuentes.js";
 import { enAgua, type ElementoMapa } from "./posiciones.js";
@@ -136,7 +136,7 @@ export function atacaComoGigante(c: Combate, p: Participante): boolean {
   const siguen = (e.sostienen ?? []).every((n, i) => {
     const q = buscarParticipante(c, n);
     // El primero es el Yamanaka: si la mantiene, dura lo que la mantenga.
-    return !!q && (i > 0 || !e.de || q.mantenidas.some((m) => m.id === KYOYU)) && !q.escapado && !estaInconsciente(q) && !motivoInmovilizado(q);
+    return !!q && (i > 0 || !e.de || q.mantenidas.some((m) => m.id === KYOYU)) && !q.escapado && !estaInconsciente(q) && !motivoNoActua(q);
   });
   if (!siguen) p.efectos = p.efectos.filter((x) => x !== e);
   return siguen;

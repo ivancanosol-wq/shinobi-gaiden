@@ -605,20 +605,20 @@ describe("Senjutsu (normas 10.1)", () => {
 });
 
 describe("iniciativa (decisión de Ivan, 13-12-2026)", () => {
-  it("1d20 + Velocidad contra el rival más rápido; empate, más Velocidad y luego el PJ", async () => {
+  it("tiran todos y declaran de menos a más; empate, después el de más Velocidad y luego el PJ (Ivan, 25-12-2026)", async () => {
     const { tirarIniciativa } = await import("./combate.js");
     const rapido = { nombre: "Kaze", atributos: ren.atributos, cuerpo: { ...cuerpo, velocidad: 14 } };
     const c = empezarCombate(pj, [ren, rapido]);
-    const tiradas = [0.5, 0.2]; // PJ 11, rival 5
+    const tiradas = [0.5, 0.7, 0.2]; // PJ 11, Ren 15, Kaze 5
     const ini = tirarIniciativa(c, () => tiradas.shift()!);
-    expect(ini).toMatchObject({ pj: { tirada: 11, velocidad: 10, total: 21 }, rival: { nombre: "Kaze", tirada: 5, total: 19 }, empiezaPJ: true, empieza: "Takeo" });
-    // 17 + 10 = 27 contra 13 + 14 = 27: empata y gana Kaze por Velocidad.
-    const t2 = [0.8, 0.6];
-    expect(tirarIniciativa(c, () => t2.shift()!)).toMatchObject({ empiezaPJ: false, empieza: "Kaze" });
-    expect(c.iniciativa!.empieza).toBe("Kaze");
-    // Misma Velocidad y mismo total: el PJ.
+    expect(ini.tiradas.map((t) => [t.nombre, t.total])).toEqual([["Kaze", 19], ["Takeo", 21], ["Ren", 25]]);
+    expect(ini).toMatchObject({ empieza: "Kaze", empiezaPJ: false });
+    // 17 + 10 = 27 contra 13 + 14 = 27: empatan y Kaze, más rápido, declara después.
+    const t2 = [0.8, 0.9, 0.6];
+    expect(tirarIniciativa(c, () => t2.shift()!)).toMatchObject({ empiezaPJ: true, empieza: "Takeo" });
+    // Misma Velocidad y mismo total: el PJ, el último.
     const c2 = empezarCombate(pj, [ren]);
-    expect(tirarIniciativa(c2, () => 0.5).empiezaPJ).toBe(true);
+    expect(tirarIniciativa(c2, () => 0.5).empieza).toBe("Ren");
   });
   it("crítico: quien saca un 20 tiene 4 acciones, solo el primer turno, PJ o rival (Ivan, 22-12-2026)", async () => {
     const { tirarIniciativa, gastarAccion, accionesMaximas } = await import("./combate.js");
@@ -638,25 +638,22 @@ describe("iniciativa (decisión de Ivan, 13-12-2026)", () => {
     const d2 = [0.2, 0.99];
     expect(tirarIniciativa(c2, () => d2.shift()!).criticos).toEqual(["Ren"]);
     expect(accionesMaximas(c2.participantes[1]!)).toBe(4);
-    cerrarTurno(c2); // empezaba el rival: ya ha tenido su primer turno
+    cerrarTurno(c2);
     expect(accionesMaximas(c2.participantes[1]!)).toBe(3);
-    // Los dos sacan un 20 y empieza el PJ: el rival declara tras cerrarse el turno 1 y la tiene en el 2.
+    // Los dos sacan un 20: los dos declaran en el turno 1 y la tienen ese turno.
     const c3 = empezarCombate(pj, [ren]);
-    const ini3 = tirarIniciativa(c3, () => 0.99);
-    expect(ini3.criticos).toHaveLength(2);
-    expect(ini3.empiezaPJ).toBe(true);
-    cerrarTurno(c3);
-    expect(c3.participantes.map(accionesMaximas)).toEqual([3, 4]);
+    expect(tirarIniciativa(c3, () => 0.99).criticos).toHaveLength(2);
+    expect(c3.participantes.map(accionesMaximas)).toEqual([4, 4]);
     cerrarTurno(c3);
     expect(c3.participantes.map(accionesMaximas)).toEqual([3, 3]);
   });
-  it("un compañero NPC va en el bando del PJ: no cuenta para la iniciativa (Ivan, 16-12-2026)", async () => {
+  it("un compañero NPC va en el bando del PJ: pero tira su iniciativa como todos (Ivan, 16 y 25-12-2026)", async () => {
     const { tirarIniciativa, delBandoPJ } = await import("./combate.js");
     const kaze = { nombre: "Kaze", atributos: ren.atributos, cuerpo: { ...cuerpo, velocidad: 14 }, aliado: true };
     const c = empezarCombate(pj, [ren, kaze]);
     expect(delBandoPJ(c, buscarParticipante(c, "Kaze")!)).toBe(true);
     expect(delBandoPJ(c, buscarParticipante(c, "Ren")!)).toBe(false);
-    expect(tirarIniciativa(c, () => 0.5).rival.nombre).toBe("Ren");
+    expect(tirarIniciativa(c, () => 0.5).tiradas.map((t) => t.nombre)).toEqual(["Ren", "Takeo", "Kaze"]);
     expect(() => empezarCombate(pj, [kaze])).toThrow(/al menos un rival/);
   });
 });

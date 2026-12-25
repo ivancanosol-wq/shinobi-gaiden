@@ -236,26 +236,24 @@ export function moverAumento(p: Participante, aumento: Record<string, number> | 
  */
 export function reduccionDeteccion(p: Participante, turno?: number, oculto?: Participante): number {
   const esp = reglasDe(p).reduce((s, r) => s + (r.regla.reduceSigilo ? formulaDe(p, r.regla.reduceSigilo) : 0), 0);
-  // Postura Defensiva: solo cuenta si se activó un turno antes (Ivan, 18-12-2026).
+  // Postura Defensiva: solo el turno en que se activa (Ivan, 25-12-2026).
   const valen = p.mantenidas.filter((m) => m.id !== ID_POSTURA || turno === undefined || posturaVale(p, turno)).filter((m) => !fueraDelCampo(p, oculto, m.id));
   return reduccionDeteccionDe(valen.flatMap((m) => m.efectos ?? [])) + esp;
 }
 
 /**
- * Postura Defensiva (DEFE101B, «debe activarse al menos un turno antes de recibir la ofensiva»):
- * vale si está activa y no se activó este mismo turno (Ivan, 18-12-2026). También para el Kawarimi.
+ * Postura Defensiva (DEFE101B; Ivan, 25-12-2026): vale solo el turno en que se activa, desde el
+ * segundo 1. También para el Kawarimi.
  */
 export function posturaVale(p: Participante, turno: number): boolean {
   const m = p.mantenidas.find((x) => x.id === ID_POSTURA);
-  return !!m && (m.desde === undefined || m.desde < turno);
+  return !!m && (m.desde === undefined || m.desde === turno);
 }
 
-/** Kawarimi (DEFE101E): necesita la Postura Defensiva activada en un turno anterior. */
+/** Kawarimi (DEFE101E): necesita la Postura Defensiva activada este turno. */
 export function motivoKawarimi(p: Participante, turno: number): string | null {
   if (posturaVale(p, turno)) return !p.esquiva && p.cooldowns[ID_ESQUIVA] ? `${p.nombre} tiene la Esquiva en cooldown: el Kawarimi es una forma de esquivar y también la espera.` : null;
-  return p.mantenidas.some((x) => x.id === ID_POSTURA)
-    ? `${p.nombre} ha activado la Postura Defensiva este turno: el Kawarimi necesita tenerla desde un turno antes.`
-    : `${p.nombre} no tiene activa la Postura Defensiva: el Kawarimi necesita haberla activado un turno antes.`;
+  return `${p.nombre} no tiene activa la Postura Defensiva: el Kawarimi necesita haberla activado este mismo turno.`;
 }
 
 export function reduccionDeteccionDe(efectos: EfectoCalculado[]): number {
@@ -264,7 +262,7 @@ export function reduccionDeteccionDe(efectos: EfectoCalculado[]): number {
     .reduce((s, e) => s + e.valor!, 0);
 }
 
-/** Normas 14: Inmovilización [X]: no puede moverse ni actuar hasta liberarse (13.8). */
+/** Normas 14: Inmovilización [X]: sin acciones de movimiento hasta liberarse (13.8). */
 export function inmovilizacion(p: Participante): number {
   return p.efectos.filter((e) => e.nombre === "Inmovilización").reduce((s, e) => Math.max(s, e.valor), 0);
 }
@@ -272,7 +270,14 @@ export function inmovilizacion(p: Participante): number {
 /** Abrazo que sufre (Hebi Hime): quién lo tiene agarrado y los turnos que le quedan antes de asfixiarse. */
 export const abrazoDe = (p: Participante) => p.efectos.find((e) => e.nombre === "Abrazo");
 
-export function motivoInmovilizado(p: Participante, naturaleza?: string): string | null {
+/** Presas que además no dejan actuar: la burbuja del Suirō, enterrado hasta el cuello y sellado en el lienzo. */
+const SIN_ACTUAR = ["SUIT301E", "DOTO003R", "EMAK302E"];
+
+/**
+ * Por qué no puede usar sus acciones. La Inmovilización no las quita: solo deja sin movimiento
+ * (Ivan, 25-12-2026: «si estás inmovilizado pierdes los puntos de movimiento»).
+ */
+export function motivoNoActua(p: Participante, naturaleza?: string): string | null {
   const parado = motivoAlterado(p);
   if (parado) return parado;
   const ab = abrazoDe(p);
@@ -286,11 +291,18 @@ export function motivoInmovilizado(p: Participante, naturaleza?: string): string
   if (veneno) return `${p.nombre} está paralizado por el veneno de ${veneno.tecnica}: este turno no puede moverse ni actuar, salvo que lo curen.`;
   if (paralizadoDelTodo(p)) return `${p.nombre} está paralizado del todo (Velocidad 0): no puede moverse ni actuar hasta que se le pase.`;
   const presa = presaDe(p);
-  if (presa) return `${p.nombre} está apresado por ${presa.tecnica ?? "un agarre"}: no puede moverse ni actuar. ${comoSeSuelta(presa)}`;
-  const ajeno = motivoCuerpoAjeno(p, naturaleza);
-  if (ajeno) return ajeno;
+  if (presa && SIN_ACTUAR.includes(presa.origen!)) return `${p.nombre} está apresado por ${presa.tecnica ?? "un agarre"}: no puede moverse ni actuar. ${comoSeSuelta(presa)}`;
+  return motivoCuerpoAjeno(p, naturaleza);
+}
+
+/** Por qué no puede moverse, esquivar ni bloquear: lo anterior o una Inmovilización. */
+export function motivoInmovilizado(p: Participante, naturaleza?: string): string | null {
+  const nada = motivoNoActua(p, naturaleza);
+  if (nada || (p.efectos.some((e) => e.nombre === "Ugoki") && !abrazoDe(p))) return nada;
+  const presa = presaDe(p);
+  if (presa) return `${p.nombre} está apresado por ${presa.tecnica ?? "un agarre"}: no tiene acciones de movimiento (ni moverse, ni esquivar, ni bloquear), aunque sí puede actuar. ${comoSeSuelta(presa)}`;
   const x = inmovilizacion(p);
-  return x ? `${p.nombre} está inmovilizado (Inmovilización ${x}): no puede moverse ni actuar; solo intentar liberarse con resistir_control y liberandose (normas 13.8 y 14).` : null;
+  return x ? `${p.nombre} está inmovilizado (Inmovilización ${x}): no tiene acciones de movimiento (ni moverse, ni esquivar, ni bloquear). Sí puede actuar, o intentar liberarse con resistir_control y liberandose (normas 13.8 y 14).` : null;
 }
 
 /** Normas 6.2 y 14: si la Parálisis deja la Velocidad a 0, no cae inconsciente: queda inmóvil, sin usar ni las manos. */
