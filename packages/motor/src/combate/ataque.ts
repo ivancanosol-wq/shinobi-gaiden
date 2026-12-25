@@ -67,7 +67,7 @@ import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { golpeConFuego } from "./aceite-suelo.js";
 import { creadaPara } from "./armas-creadas.js";
-import { DESARMADO, chocanEnElAire, chocarEnElAire, clavarConArmaGrande, loQueSigue, noSeDesarma } from "./armas-turno.js";
+import { DESARMADO, chocanEnElAire, chocarEnElAire, clavarConArmaGrande, lasQueCaen, loQueSigue, noSeDesarma } from "./armas-turno.js";
 import { golpeConLava } from "./lava.js";
 import { MENOS_ESQUIVA, SALUD_ABSORBIDA, efectoDelTexto, menosEsquiva, golpeAereo, motivoDelTexto, robarChakra, turnosDeMasLatente } from "./efectos-texto.js";
 import { esDeHielo, hieloYAgua } from "./suelo-hielo.js";
@@ -80,7 +80,7 @@ import { esOla, moverOla, resolverOla } from "./ola.js";
 import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
-import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
+import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, dejarCaer, dondeSeCruzan, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { avanzar, cortarFila, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { defenderEnPostura, enGuardia } from "./postura.js";
 import { esDefensaActiva, gastarDefensa, movimientosLibres, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
@@ -120,6 +120,8 @@ export interface ResultadoAtaque {
   fuerzas?: { a: number; d: number };
   /** El choque ha quedado en empate. */
   empate?: true;
+  /** Armas que se desvían al chocar en el aire, por su Valor de Tamaño: `resolverAtaque` las deja en el suelo. */
+  desviadas?: { suya: TecnicaLanzada; deAtacante: number[]; deObjetivo: number[] };
 }
 
 /** Efectos de la normas 14 que se apuntan: nombre de la estadística o del efecto. */
@@ -748,7 +750,9 @@ export function resolverAtaque(
   const cruce = a && o && x && defensa === "choque" ? conLoQueYaLanzo(c, x, quienLoProtege(c, a, o) ?? o) : null;
   if (cruce && "motivo" in cruce) return cruce;
   const aSuSitio = ponerDondeLePilla(x, o);
-  const r = resolverSinCortar(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  const salen = [a?.pos, o?.pos].map((q) => q && { ...q });
+  const dado = resolverSinCortar(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  const r = "motivo" in dado || !dado.desviadas ? dado : alSuelo(c, a!, o!, x?.tecnica ?? a!.ultima!, dado, dado.desviadas, salen);
   cruce?.acabar(!("motivo" in r), a!);
   aSuSitio("receptor" in r && r.receptor === o?.nombre);
   if ("motivo" in r) return r;
@@ -758,6 +762,16 @@ export function resolverAtaque(
   avanzar(c);
   const mas = [...cortado, ...loHecho(c)].join(" ");
   return antes.length || mas ? { ...r, resumen: [...antes, r.resumen, mas].filter(Boolean).join(" ") } : r;
+}
+
+/** Las armas que se desvían al chocar caen donde se cruzan y se pueden recoger (Ivan, 25-12-2026). */
+function alSuelo(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada, { desviadas: _d, ...r }: ResultadoAtaque, d: NonNullable<ResultadoAtaque["desviadas"]>, [deA, deO]: (Punto | undefined)[]): ResultadoAtaque {
+  const desde = t.tiro?.desde ?? deA;
+  const suyo = d.suya.tiro?.desde ?? deO;
+  if (!desde || !suyo) return r;
+  const sitio = dondeSeCruzan(desde, t.tiro?.hacia ?? suyo, suyo, d.suya.tiro?.hacia ?? desde);
+  const caen = [...dejarCaer(c, a, t, d.deAtacante, sitio), ...dejarCaer(c, o, d.suya, d.deObjetivo, sitio)];
+  return caen.length ? { ...r, resumen: `${r.resumen} ${caen.join(". ")}.` } : r;
 }
 
 /**
@@ -1748,8 +1762,9 @@ function noPara(suya: TecnicaLanzada, t: TecnicaLanzada): string | null {
 /** Armas contra armas en el aire (armas-turno.ts): lo que no se desvía sigue hacia quien iba. */
 function enElAire(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, suya: TecnicaLanzada, espalda: boolean): ResultadoAtaque {
   const { a, b } = chocarEnElAire(t.tamanos!, suya.tamanos!);
+  const desviadas = { suya, deAtacante: lasQueCaen(t.tamanos!, a), deObjetivo: lasQueCaen(suya.tamanos!, b) };
   const choque = `Las armas de ${atq.nombre} (tamaño ${t.tamanos!.join(" + ")}) y las de ${obj.nombre} (${suya.tamanos!.join(" + ")}) chocan en el aire`;
-  if (!a.length && !b.length) return { resumen: `${choque} y se desvían todas.`, daño: 0, receptor: null, efectos: [], empate: true };
+  if (!a.length && !b.length) return { resumen: `${choque} y se desvían todas.`, daño: 0, receptor: null, efectos: [], empate: true, desviadas };
   const [de, contra, va] = a.length ? [atq, obj, loQueSigue(t, a)] : [obj, atq, loQueSigue(suya, b)];
   const daño = de.tamano === "diminuto" ? Math.floor(dañoDe(va) / 2) : dañoDe(va);
   const siguen = va.tamanos!.length;
@@ -1757,6 +1772,7 @@ function enElAire(c: Combate, atq: Participante, obj: Participante, t: TecnicaLa
     resumen: `${choque}: ${siguen === 1 ? "sigue 1" : `siguen ${siguen}`} de ${de.nombre} y ${contra.nombre} recibe ${daño} de daño.`,
     daño,
     receptor: contra.nombre,
+    desviadas,
     ...recibir(contra, daño, efectosAlCuerpo(va.efectos, va.id), va, de === atq && espalda),
   });
 }

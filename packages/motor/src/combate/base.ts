@@ -38,6 +38,8 @@ export interface ArmaClavada {
   golpe?: TecnicaLanzada;
   /** A los pies de quien recibió el golpe. */
   aLosPies?: true;
+  /** Se desvió al chocar en el aire con otra: está suelta en el suelo. */
+  desviada?: true;
   /** De un rival: si el PJ ha visto su hilo. Sin verlo, ni él ni su sombra salen en el mapa. */
   hiloVisto?: boolean;
   /** Dónde ha dejado su dueño la otra punta del hilo, clavada en el suelo (soltarHilo); sin esto, la lleva en la mano. */
@@ -188,6 +190,8 @@ export interface TecnicaLanzada {
   contraNinjutsu?: true;
   /** Las que arroja, por su nombre y con lo que lleven atado, una por unidad: donde acaben quedan clavadas (trayectoria.ts). */
   arrojadas?: string[];
+  /** Cuáles de ellas se han desviado al chocar en el aire: ya están en el suelo. */
+  caidas?: number[];
   /** De un rival: si el PJ ha visto el hilo que lleva atado (herramientas.ts, descubrirHilo). */
   hiloVisto?: boolean;
   /** Alguna lleva hilo metálico: +1 nivel para esquivarla (herramientas.ts). */

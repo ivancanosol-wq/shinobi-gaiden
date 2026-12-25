@@ -987,7 +987,7 @@ Durante un combate, «Ver mapa» te enseña el sitio desde arriba, con el norte 
   - **Sello explosivo:** eliges si estalla al llegar o si el arma se queda clavada. Clavada, la detonas con 1 acción desde el turno siguiente. La explosión alcanza a todos los que estén en su Radio, también a ti y a tus aliados.
   - **Kunai Granada:** clavada y con hilo, le haces soltar las hojas una vez, con 1 acción; con un sello, la explosión es mayor.
   - **Bomba de humo:** dentro de su Radio, durante 2 turnos, es como la niebla: Reducción de Visión 10 a quien no vea a través. Quien se oculta dentro suma su [MINTx1] al Sigilo. Quien tenga menos Destreza que quien la lanza no puede moverse ni esquivar durante 2 segundos.
-  - **Recoger** un arma clavada, también la de un rival, te cuesta 1 acción a 2 metros o menos. Si ganas el combate y sigues en pie, recuperas las tuyas que quepan en tu inventario.
+  - **Recoger** un arma clavada, también la de un rival, te cuesta 1 acción a 2 metros o menos. Dos armas arrojadas solo chocan en el aire si dices que paras una con otra; las que se desvían caen ahí al suelo y también se recogen. Si ganas el combate y sigues en pie, recuperas las tuyas que quepan en tu inventario.
 
 ## 14. Efectos y estadísticas de cuerpo en combate
 
