@@ -85,6 +85,22 @@ describe('Taijutsu de academia', () => {
     expect(await con('TAIJ003R')).toMatchObject({ comparan: expect.stringMatching(/Agarre/) });
   });
 
+  it('atrapado en el Kagemane solo copia lo que arroja o golpea quien lo atrapa, gratis, o se libera (Ivan, 25-12-2026)', async () => {
+    const s = await sala([], { orden: true });
+    s.c.iniciativas = { Hinoka: 20, Yami: 10 };
+    s.yo.mantenidas.push({ id: 'NARA101B', nombre: 'Kagemane No Jutsu', porTurno: 15 });
+    s.yami.efectos.push({ nombre: 'Control físico', valor: 1, nivel: null, turnos: null, origen: 'NARA101B', tecnica: 'Kagemane No Jutsu', lanzador: 'Hinoka', de: 'Hinoka' });
+    await expect(s.el('TAIJ001R')).rejects.toThrow(/solo imita sus movimientos/);
+    expect(await s.usa('TAIJ001R', { segundo: 2 })).toMatchObject({ imitan: expect.stringMatching(/Yami imita a Hinoka: si puede hacer lo mismo/) });
+    await expect(s.el('TAIJ002R')).rejects.toThrow(/solo imita/);
+    expect(await s.el('TAIJ001R')).not.toHaveProperty('imitan');
+    expect([s.yami.acciones ?? 0, s.yami.imitando, s.c.pendientes!.map((x) => [x.atacante, x.segundo])]).toEqual([0, undefined, [['Yami', 2], ['Hinoka', 2]]]);
+    await expect(s.el('TAIJ001R')).rejects.toThrow(/cooldown/);
+    // Liberarse no gasta lo que le han lanzado.
+    await s.agarra(s.yo, s.yami, true);
+    expect([s.yami.acciones, s.c.pendientes!.map((x) => x.resueltoContra)]).toEqual([1, [[], []]]);
+  });
+
   it('Rensoku Dageki: tras un Golpe Rápido, 4 golpes como mucho en una sola acción, avanzando con el rival', async () => {
     const s = await sala(['Rensoku Dageki']);
     await expect(s.usa('TAIJ001R', { con: ['TAIJ103E'] })).rejects.toThrow(/dar antes uno/);

@@ -26,6 +26,7 @@ import type { Combate, MovimientoDeclarado, Participante, Pendiente } from "./ba
 import { motivoSellos } from "./clones.js";
 import { ajustarEscena } from "./medidores.js";
 import { motivoNoAtaca } from "./cuerpo-ajeno.js";
+import { apuntarCopias, avisoDeCopia, imitaA, pasaACopia, tieneImitadores } from "./imitar.js";
 import { quienGasta, quienPaga } from "./invocaciones.js";
 import { accionesMaximas } from "./acciones.js";
 import { movimientosLibres, type DefensaActiva } from "./plan.js";
@@ -63,7 +64,7 @@ export const ordenAlDeclarar = (c: Combate, turno = c.turno): Participante[] =>
 /** Ya había declarado cuando se lanzó ese ataque: no puede reaccionar a él, salvo con la Postura Defensiva. */
 export function yaHabiaDeclarado(c: Combate, x: Pendiente, o: Participante): boolean {
   const a = buscarParticipante(c, x.atacante);
-  return !!a && !x.sola && !x.forcejeo && !x.forcejeado && declaraDespues(c, a, o);
+  return !!a && !x.sola && x.imita === undefined && !x.forcejeo && !x.forcejeado && declaraDespues(c, a, o);
 }
 
 // ---------------------------------------------------------------------------
@@ -75,7 +76,13 @@ export function ponerEnSuSegundo(c: Combate, segundo: number): void {
   if (!porSegundos(c) || !c.pendientes?.length) return;
   const s = Math.max(c.segundo ?? 1, Math.min(SEGUNDOS, Math.max(1, segundo)));
   for (const x of c.pendientes) x.segundo ??= x.sola ? 1 : s;
-  c.pendientes = c.pendientes.map((x, i) => ({ x, i })).sort((a, b) => a.x.segundo! - b.x.segundo! || a.i - b.i).map(({ x }) => x);
+  ordenar(c);
+  apuntarCopias(c);
+}
+/** Por segundos y, en cada uno, en el orden en que se declaró. Lo de un Nara con alguien en su sombra, lo último: si esquiva, el otro lo copia (imitar.ts). */
+function ordenar(c: Combate): void {
+  const lugar = (x: Pendiente) => (tieneImitadores(c, x.atacante) ? 1 : 0);
+  c.pendientes = (c.pendientes ?? []).map((x, i) => ({ x, i })).sort((a, b) => (a.x.segundo ?? 1) - (b.x.segundo ?? 1) || lugar(a.x) - lugar(b.x) || a.i - b.i).map(({ x }) => x);
 }
 /** El segundo de lo último que ha hecho: el de la última acción que ha gastado. */
 export const segundoDe = (c: Combate, p: Participante): number => p.enElSegundo ?? quienGasta(c, p).acciones ?? 1;
@@ -219,6 +226,7 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   // Lo de antes ya ha pasado: nadie más se lo cruza.
   for (const x of lista) if ((x.segundo ?? 1) < s && !x.forcejeo) x.pasado = true;
   c.segundo = s;
+  ordenar(c);
   const ahora = lista.filter((x) => x.segundo === s);
   const van = (c.movimientos ?? []).filter((m) => m.segundo === s);
   c.movimientos = (c.movimientos ?? []).filter((m) => m.segundo > s);
@@ -227,8 +235,12 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   const mueve = (m: MovimientoDeclarado) => {
     const p = buscarParticipante(c, m.quien);
     if (!p?.pos || estaInconsciente(p) || p.escapado) return;
-    const antes = { ...p.pos };
-    const leLlegan = ahora.filter((x) => x.atacante !== p.nombre && !x.resueltoContra.includes(p.nombre) && (x.tecnica.tiro || radioDeArea(x.tecnica) > 0 ? sigueAlcanzado(c, x, p) : true));
+    // También quien está en su sombra y le copia los pasos (imitar.ts).
+    const seMueven = [p, ...c.participantes.filter((q) => q.pos && imitaA(q) === p.nombre)].map((q) => ({
+      q,
+      antes: { ...q.pos! },
+      leLlegan: ahora.filter((x) => x.atacante !== q.nombre && !x.resueltoContra.includes(q.nombre) && (x.tecnica.tiro || radioDeArea(x.tecnica) > 0 ? sigueAlcanzado(c, x, q) : true)),
+    }));
     const r = movimientosLibres(p) < 1 && !motivoNoSeMueve(p) ? { motivo: "ya no le queda movimiento." } : mover(c, p.nombre, { segundos: 1, ...(m.hacia ? { hacia: m.hacia } : {}), ...(m.alejarse_de ? { alejarse_de: m.alejarse_de } : {}), ...(m.punto ? { punto: pasoDe(c, p, m.punto) } : {}), ...(m.metros !== undefined ? { metros: Math.min(m.metros, metrosPorSegundo(p, c)) } : {}), ...(m.sumergirse !== undefined ? { sumergirse: m.sumergirse } : {}) }, rng);
     if ("motivo" in r) {
       frases.push(`${p.nombre} no llega a moverse: ${r.motivo}`);
@@ -240,7 +252,7 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
     ajustarEscena(c, p);
     if (p.esPJ) c.movidoPJ = [...(c.movidoPJ ?? []), r.resumen];
     // Lo que llega en este segundo le pilla igual: para librarse hay que esquivar.
-    if (distanciaEntre(antes, p.pos) > 0.05) for (const x of leLlegan) x.estaban = { ...x.estaban, [p.nombre]: antes };
+    for (const { q, antes, leLlegan } of seMueven) if (distanciaEntre(antes, q.pos!) > 0.05) for (const x of leLlegan) x.estaban = { ...x.estaban, [q.nombre]: antes };
   };
   const ataca = (m: MovimientoDeclarado) => ahora.some((x) => x.atacante === m.quien);
   for (const m of van.filter(ataca)) mueve(m);
@@ -251,6 +263,7 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
     if (t.tiro && !t.tiro.clavada && distanciaEntre(t.tiro.desde, p.pos) > 0.05) apuntar(p, t, t.tiro.hacia, t.tiro.aPersona);
     if (t.vuelo) t.vuelo = { ...p.pos };
   }
+  apuntarCopias(c);
   for (const m of van.filter((y) => !ataca(y))) mueve(m);
   if (frases.length) c.hecho = [...(c.hecho ?? []), `Segundo ${s}: ${frases.join(" ")}`];
 }
@@ -328,8 +341,13 @@ export function cortarFila(c: Combate, foto: FotoDeFila | null): string[] {
       x.sale = true;
       continue;
     }
+    // Atrapado en el Kagemane: si el Nara hace lo mismo en ese segundo, lo suyo sale como copia.
+    if (pasaACopia(c, a, x)) continue;
     c.pendientes = c.pendientes.filter((y) => y !== x);
     avisos.push(`${x.tecnica.nombre} de ${a.nombre} no llega a salir: ${no}`);
   }
-  return avisos;
+  if (avisos.length || foto.detras.length) ordenar(c);
+  const nara = buscarParticipante(c, foto.causa.atacante);
+  const copia = nara ? avisoDeCopia(c, nara) : "";
+  return copia ? [...avisos, copia] : avisos;
 }

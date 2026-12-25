@@ -15,6 +15,7 @@
  * escrito y el motor lo mueve: al esquivar, a donde dijo; lo demás, tras reaccionar o al cerrar
  * el turno.
  */
+import { esquivarConLosSuyos, esquivarEnElSitioConLosSuyos } from "./imitar.js";
 import { esIlusion, motivoSoloResistir } from "./ilusiones.js";
 import { ninkenDe, ninkenLibres } from "./ninken.js";
 import { clonesDe, clonesLibres, motivoTecnicaDeClon, TOQUE_DE_CLON } from "./clones.js";
@@ -476,14 +477,14 @@ export function seguirPlan(c: Combate, opciones: { cierre?: boolean } = {}, rng?
  * varios golpes. Si se sabe hacia dónde esquiva (el jugador, en las ventanas; un NPC, `hacia`), ese segundo lo lleva allí.
  */
 export function gastarDefensa(c: Combate, p: Participante, defensa: DefensaActiva, ataque: Pendiente | undefined, t: TecnicaLanzada | null | undefined, quien: Participante = p, hacia?: Punto, rng?: Aleatorio): string | null {
-  const a = defensa !== "esquiva" ? undefined : p.esPJ ? c.planPJ?.reacciones.find((r) => r.ataque === ataque?.id && r.hacia)?.hacia : hacia && sitio(c, hacia);
+  const a = defensa !== "esquiva" ? undefined : (p.esPJ ? c.planPJ?.reacciones.find((r) => r.ataque === ataque?.id && r.hacia)?.hacia : undefined) ?? (hacia && (!p.esPJ || ataque?.imita !== undefined) ? sitio(c, hacia) : undefined);
   if (a && p.pos && segundosHasta(c, p, p.pos, a) === 1) {
-    const r = mover(c, p.nombre, { punto: a, segundos: 1 }, rng);
+    const r = esquivarConLosSuyos(c, p, () => mover(c, p.nombre, { punto: a, segundos: 1 }, rng));
     if ("resumen" in r) return r.resumen;
   }
   // El Kawarimi también se hace en el aire, sin nada en lo que apoyarse.
   if (defensa === "esquiva" && p.kawarimi && p.enCaida) return null;
-  if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return `${p.nombre} esquiva sin moverse del sitio (Kawamawari).`;
+  if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return [`${p.nombre} esquiva sin moverse del sitio (Kawamawari).`, esquivarEnElSitioConLosSuyos(c, p)].filter(Boolean).join(" ");
   if (defensa === "bloqueo") {
     gastarAccion(quien);
     p.bloqueados = (p.bloqueados ?? 0) + 1;

@@ -403,6 +403,8 @@ export interface Participante {
   kai?: number;
   /** Nara cuya sombra lo tiene atrapado (sombras.ts): el mapa la enseña mientras mantenga el Kagemane. */
   enSombraDe?: string;
+  /** Está copiando ese ataque del Nara (imitar.ts), solo mientras se declara. */
+  imitando?: number;
   /** Ya ha regenerado Chakra por Tenketsu este turno (normas 14: una vez por turno). */
   regenerado?: boolean;
   /** Virtudes y defectos que cambian números en combate (normas 7). */
@@ -847,6 +849,10 @@ export interface Pendiente {
   pasado?: true;
   /** Sale aunque quien lo lanzó haya caído: iba en el mismo segundo que el golpe que lo tumbó. */
   sale?: true;
+  /** Copia ese ataque (su número) del Nara que lo tiene en su sombra (imitar.ts). */
+  imita?: number;
+  /** A quiénes ya no les da: han copiado una esquiva en el sitio (imitar.ts). */
+  libra?: string[];
   /** Lo declara el motor, sin acción (serpientes, llamaradas…): ya estaba en marcha. */
   sola?: true;
   atacante: string;
@@ -907,7 +913,7 @@ export function conPendiente<T extends object>(
   opciones: { tecnica?: string; respuesta?: string; liberandose?: boolean },
   resolver: () => T | { motivo: string },
 ): T | { motivo: string } {
-  const p = pendienteDe(c, atq, opciones.tecnica);
+  let p = pendienteDe(c, atq, opciones.tecnica);
   if (opciones.tecnica && !p && atq.ultima?.id !== opciones.tecnica.trim().toUpperCase()) {
     return { motivo: `${atq.nombre} no tiene ningún ataque pendiente con ${opciones.tecnica}.` };
   }
@@ -921,6 +927,8 @@ export function conPendiente<T extends object>(
         : `${p.tecnica.nombre} de ${atq.nombre} se acaba de declarar y va de camino: se resuelve en tu próxima respuesta, cuando el jugador haya dicho lo que hace (puede sumarse, esperar o adelantarse). Cuenta que lo lanza, no cómo acaba.`,
     };
   }
+  // Liberarse no gasta ni espera a lo que tenga lanzado quien lo retiene.
+  if (opciones.liberandose) p = undefined;
   // Las cosas pasan en el orden en que se narran (Ivan, 19-12-2026): quien reacciona lo hace
   // a cada ataque en ese orden, así que no se resuelve uno mientras quede otro anterior.
   if (p && !p.resueltoContra.length) {
@@ -956,7 +964,8 @@ export const motivoChocado = (p: Pendiente | undefined): string | null =>
 export function esperaAlJugador(c: Combate, x: Pendiente, respuesta: string | undefined): boolean {
   const a = buscarParticipante(c, x.atacante);
   const pj = c.participantes.find((p) => p.esPJ);
-  if (!respuesta || x.respuesta !== respuesta || !a || controlaJugador(c, a)) return false;
+  // Lo que copia de un Nara va a la vez que lo de este (imitar.ts).
+  if (x.imita !== undefined || !respuesta || x.respuesta !== respuesta || !a || controlaJugador(c, a)) return false;
   return !!x.sola || !pj || !declaraDespues(c, a, pj);
 }
 

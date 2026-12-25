@@ -196,6 +196,8 @@ import {
   delBandoPJ,
   declararMovimiento,
   esperarHasta,
+  avisoDeCopia,
+  gestoQueImita,
   ponerEnSuSitio,
   porSegundos,
   segundoDelPlan,
@@ -1919,20 +1921,31 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const reaccion = reaccionDe(d);
       const tarde = reaccion ? motivoTarde(c, yo, id) : null;
       if (tarde) throw new ErrorHerramienta(tarde);
-      const cierre = await antesDeDeclarar(ctx, c, yo, reaccion || d.variante === HONO || sigueEnLoSuyo(id, separarVentajas(declaradas(d.con)).con), id);
+      // Atrapado en el Kagemane, copia lo que arroja o golpea el Nara, en su segundo y sin gastar acción (imitar.ts del motor).
+      const copia = reaccion ? null : gestoQueImita(c, yo, id, typeof d.segundo === 'number' ? d.segundo : undefined);
+      const cierre = await antesDeDeclarar(ctx, c, yo, reaccion || !!copia || d.variante === HONO || sigueEnLoSuyo(id, separarVentajas(declaradas(d.con)).con), id);
       const pedido = (yo.esPJ || luchaConLoDeSuDueno(yo) ? segundoDelPlan(c, id, yo.esPJ ? undefined : yo.nombre) : undefined) ?? (typeof d.segundo === 'number' ? d.segundo : 0);
-      const espera = reaccion ? { deshacer: () => {} } : esperarHasta(c, yo, pedido);
+      const espera = reaccion || copia ? { deshacer: () => {} } : esperarHasta(c, yo, pedido);
       if ('motivo' in espera) throw new ErrorHerramienta(espera.motivo);
-      const volver = ponerEnSuSitio(c, yo, reaccion ? (c.segundo ?? 1) : Math.max(pedido, c.segundo ?? 1, Math.min(SEGUNDOS, (quienGasta(c, yo).acciones ?? 0) + 1)));
+      const volver = ponerEnSuSitio(c, yo, copia ? (copia.segundo ?? 1) : reaccion ? (c.segundo ?? 1) : Math.max(pedido, c.segundo ?? 1, Math.min(SEGUNDOS, (quienGasta(c, yo).acciones ?? 0) + 1)));
+      if (copia) {
+        yo.imitando = copia.id;
+        yo.enElSegundo = copia.segundo ?? 1;
+      }
       try {
         const r = await conTodo(d, () => h.ejecutar(e, ...resto));
-        return cierre && r && typeof r === 'object' && !Array.isArray(r) ? { turnoCerrado: cierre, ...r } : r;
+        const imitan = avisoDeCopia(c, yo);
+        return (cierre || imitan) && r && typeof r === 'object' && !Array.isArray(r) ? { ...(cierre ? { turnoCerrado: cierre } : {}), ...r, ...(imitan ? { imitan } : {}) } : r;
       } catch (error) {
         espera.deshacer();
         if (cierre && error instanceof ErrorHerramienta) throw new ErrorHerramienta(`${error.message} (El motor ya ha cerrado el turno anterior: empieza el ${c.turno}.${c.ultimoCierre?.avisos.length ? ` Al cerrarlo: ${c.ultimoCierre.avisos.join(' ')}` : ''})`);
         throw error;
       } finally {
         volver();
+        if (copia) {
+          delete yo.imitando;
+          delete yo.enElSegundo;
+        }
         if (combateDe(ctx) === c) await guardarCombate(ctx, c);
       }
     },
@@ -2158,6 +2171,8 @@ function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: 
     delete quienActua.trampaDisparada;
     return castigoRestriccion(p, nivel);
   }
+  // Ni lo que copia del Nara que lo tiene en su sombra (imitar.ts).
+  if (p.imitando !== undefined) return castigoRestriccion(p, nivel);
   if (!mantener && id !== ID_ESQUIVA && id !== ID_BLOQUEO) {
     // Las cadenas de golpes, el jutsu de Sekkō Inyō… (maniobras.ts del motor).
     const gratis = sinAccion(p, { id, naturaleza }, con);
