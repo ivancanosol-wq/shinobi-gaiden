@@ -93,6 +93,7 @@ import {
   alcanceDeVortice,
   esOla,
   ELEVACION,
+  formasDeExtremidad,
   formasDeHueco,
   formasDeOla,
   medidasDeHueco,
@@ -261,7 +262,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     if (cargando) return { motivo: cargando };
     const maniobra = yo ? (motivoManiobra(c, yo, id, []) ?? (id === ID_KAWARIMI ? motivoKawarimi(yo, c.turno) : null)) : null;
     if (maniobra) return { motivo: maniobra };
-    const aparte = yo ? (motivoSellos(yo, { id, naturaleza }) ?? motivoSanpo(c, yo, id)) : null;
+    const aparte = yo ? (motivoSellos(yo, { id, naturaleza }, [], c.turno) ?? motivoSanpo(c, yo, id)) : null;
     if (aparte) return { motivo: aparte };
     const m = yo && !(id === 'JIKI302E' && puedeTaiso(c, yo)) ? motivoCooldown(yo, id) : null;
     return m ? { motivo: 'En cooldown.' } : {};
@@ -320,7 +321,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     };
     const formas = formasDeCeniza(doc.id, especialidades).filter((nombre) => nombre !== HONO || (yo && !motivoHono(c, yo)));
     formas.push(...formasDeOla(doc.id).filter((nombre) => !motivoOla(c, yo ?? c.participantes[0]!, doc.id, nombre)));
-    formas.push(...formasDeHueco(doc.id, especialidades));
+    formas.push(...formasDeHueco(doc.id, especialidades), ...formasDeExtremidad(doc.id));
     if (yo) formas.push(...repartosDeDragones(c, yo, doc.id));
     const variantes = (formas.length > 1 ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades));

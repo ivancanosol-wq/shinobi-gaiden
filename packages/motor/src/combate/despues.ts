@@ -10,6 +10,7 @@ import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocac
 import { expulsarInfeccion } from "./acciones.js";
 import { curarToxina } from "./babas.js";
 import { curarVirus } from "./virus.js";
+import { BRAZO } from "./cuerpo-ajeno.js";
 import { PARO, curarParo } from "./sapos-serpientes.js";
 import { limpiarSinCausa } from "./sangre.js";
 import { RESTA_LESION, contraataque, curar, efectosAlCuerpo, empujeDe } from "./ataque.js";
@@ -74,7 +75,7 @@ export function textoSecuelas(s: Secuelas | null | undefined): string | null {
   if (!s) return null;
   const nombres: Record<keyof Cuerpo, string> = { salud: "Salud", velocidad: "Velocidad", tenketsu: "Tenketsu", sigilo: "Sigilo" };
   const restas = (Object.entries(s.resta) as [keyof Cuerpo, number][]).map(([k, v]) => `${nombres[k]} −${v}`);
-  const heridas = s.efectos.map((e) => (e.nivel ? `${e.nombre} ${e.nivel}` : `${e.nombre} para el resto de la misión`)).join(", ");
+  const heridas = s.efectos.map((e) => (e.nivel ? `${e.nombre} ${e.nivel}` : e.amputado ? `${e.nombre === BRAZO ? "un brazo amputado" : "una pierna amputada"} para siempre` : `${e.nombre} para el resto de la misión`)).join(", ");
   const paro = s.paro ? `el veneno de ${s.paro.tecnica} camino del corazón (${s.paro.turnos} turno${s.paro.turnos > 1 ? "s" : ""}: si no lo curan enseguida una técnica sanadora o un hospital, muere)` : "";
   return `${heridas}${restas.length ? ` (${restas.join(", ")})` : ""}${paro ? `${heridas || restas.length ? " y " : ""}${paro}` : ""}`;
 }

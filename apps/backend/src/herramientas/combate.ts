@@ -104,7 +104,11 @@ import {
   curarSecuelas,
   tieneCuracion,
   type EfectoCalculado,
+  INVOCAR,
+  amputacionesDe,
+  aplicarAmputaciones,
   aplicarSecuelas,
+  motivoSellos,
   heridasDeRivales,
   secuelasDelCombate,
   type HeridasNPC,
@@ -315,6 +319,25 @@ async function recuperarArmas(ctx: ContextoHerramientas, c: Combate): Promise<st
   return [vuelven.length ? `El PJ recoge del suelo lo suyo, ya en su inventario: ${vuelven.join(', ')}.` : '', noCaben.length ? `No le cabe y se queda allí: ${noCaben.join(', ')}.` : ''].filter(Boolean).join(' ');
 }
 
+/** Una amputación es para siempre (Ivan, 25-12-2026): se guarda en la ficha, no en la misión. */
+async function guardarAmputaciones(ctx: ContextoHerramientas, c: Combate): Promise<void> {
+  for (const p of c.participantes) {
+    const amputaciones = amputacionesDe(p);
+    if (!amputaciones || p.invocador) continue;
+    if (p.esPJ) {
+      const f = ficha(ctx);
+      const datos = { ...((f.datos as Record<string, unknown> | null) ?? {}), amputaciones };
+      await ctx.sesion.actualizarFicha(ctx.partida.id, { datos });
+      f.datos = datos;
+      continue;
+    }
+    const n = ctx.estado.npcs.find((x) => x.nombre === p.nombre);
+    if (!n) continue;
+    n.ficha = { ...n.ficha, amputaciones };
+    await ctx.sesion.actualizarNpc(n.id, { ficha: n.ficha });
+  }
+}
+
 /** Termina el combate (normas 13.10): heridas que siguen, NPC como han quedado y armas que recupera el PJ. */
 export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Promise<{ estadoFinal: string; secuelasPJ: string | null; armas: string | null }> {
   juntarTodos(c); // Bunretsu: los dos cuerpos vuelven a ser uno
@@ -322,6 +345,7 @@ export async function acabarCombate(ctx: ContextoHerramientas, c: Combate): Prom
   await guardarCombate(ctx, c); // copia la Vida y el Chakra del PJ
   const pj = c.participantes.find((p) => p.esPJ);
   const secuelas = pj ? secuelasDelCombate(pj) : null;
+  await guardarAmputaciones(ctx, c);
   const rivales = heridasDeRivales(c);
   const armas = await recuperarArmas(ctx, c);
   await guardarCombate(ctx, null);
@@ -513,9 +537,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Normas 13.10: entra con los efectos medios y críticos de un combate anterior de la misión.
       const secuelas = ctx.estado.mision.estado.secuelasPJ as Secuelas | undefined;
       aplicarSecuelas(pj, secuelas);
+      // Lo que le amputaron en otra misión sigue sin tenerlo (manos.ts del motor; Ivan, 25-12-2026).
+      aplicarAmputaciones(pj, (f.datos as { amputaciones?: unknown } | null)?.amputaciones);
       // Lo mismo vale para los NPC: si ya lucharon en esta misión, vuelven como quedaron.
       const heridos = (ctx.estado.mision.estado.heridasNPC as Record<string, HeridasNPC> | undefined) ?? {};
-      for (const p of c.participantes.slice(1)) aplicarHeridasNPC(p, heridos[p.nombre.toLowerCase()]);
+      for (const p of c.participantes.slice(1)) {
+        aplicarHeridasNPC(p, heridos[p.nombre.toLowerCase()]);
+        aplicarAmputaciones(p, ctx.estado.npcs.find((n) => n.nombre === p.nombre)?.ficha.amputaciones);
+      }
       // Normas 10.1: Senjutsu para quien lo tiene (el PJ con el árbol; los NPC guardados que lo nombran en su ficha).
       if (tieneSenjutsuPJ(f.datos)) pj.senjutsu = { puntos: 0, modo: null, reserva: 0 };
       // Pacto de invocación: el PJ, por su árbol; los NPC guardados, por su ficha.
@@ -1638,6 +1667,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       if (!ctx.rutaDocs) throw new ErrorHerramienta('No se pueden leer los documentos de técnicas');
       const inv = participante(c, d.invocador ?? 'PJ', 'invocador');
+      const sellos = motivoSellos(inv, { id: INVOCAR, naturaleza: 'Ninjutsu' }, [], c.turno);
+      if (sellos) throw new ErrorHerramienta(sellos);
       await antesDeDeclarar(ctx, c, inv, false, 'INVOCAR');
       const familias = await familiasDeInvocacion(ctx.rutaDocs);
       const claveFamilia = inv.pacto ?? (inv.esPJ ? null : typeof d.familia === 'string' ? d.familia : null);

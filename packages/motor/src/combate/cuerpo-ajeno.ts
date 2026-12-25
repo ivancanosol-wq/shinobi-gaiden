@@ -49,7 +49,7 @@ export const POSESION = "Posesión";
 export const AMNESIA = "Amnesia";
 export const DOLOR = "Dolor ajeno";
 export const BRAZO = "Brazo incapacitado";
-const PIERNA = "Pierna incapacitada";
+export const PIERNA = "Pierna incapacitada";
 const TURNOS_CONTROL = 2;
 
 /**
@@ -116,7 +116,7 @@ export function motivoControlado(p: Participante): string | null {
 export const motivoContraSuVida = (a: Participante, o: Participante): string | null =>
   a === o && motivoControlado(a) ? `Quien controla a ${a.nombre} no puede hacer que atente contra su propia vida.` : null;
 
-const cuantos = (p: Participante, nombre: string) => Math.min(2, p.efectos.filter((e) => e.nombre === nombre).length);
+const cuantos = (p: Participante, nombre: string) => Math.min(2, p.efectos.filter((e) => e.nombre === nombre).reduce((n, e) => n + e.valor, 0));
 export const brazosPerdidos = (p: Participante): number => cuantos(p, BRAZO);
 export const piernasPerdidas = (p: Participante): number => cuantos(p, PIERNA);
 

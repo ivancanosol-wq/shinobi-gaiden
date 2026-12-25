@@ -7,6 +7,7 @@ import {
   expParaSiguienteNivel,
   mejoraDeRango,
   nivelPorExp,
+  textoAmputaciones,
   type Cuerpo,
   type RangoShinobi,
 } from '@shinobi/motor';
@@ -65,6 +66,8 @@ export interface FichaParaApp {
   origenes: { bloque: string; nombre: string; significado: string }[];
   virtudes: { nombre: string; valor: number }[];
   defectos: { nombre: string; valor: number }[];
+  /** «Le falta un brazo»: lo que le han amputado (Ivan, 25-12-2026). */
+  amputaciones?: string;
   /** Pasivas de sus árboles con los números calculados (pasivas.ts). */
   pasivas: PasivaPJ[];
   arboles: { nombre: string; tipo: TipoArbol; base: string; ramas: { nombre: string; nivel: number; mejoras: string[] }[]; especialidades: string[] }[];
@@ -343,6 +346,7 @@ export async function fichaParaApp(
     // Normas 7: virtudes en positivo, defectos en negativo.
     virtudes: rasgos.filter((r) => r.valor > 0),
     defectos: rasgos.filter((r) => r.valor < 0),
+    ...(textoAmputaciones(datos.amputaciones) ? { amputaciones: textoAmputaciones(datos.amputaciones)! } : {}),
     arboles,
     pasivas: await pasivasDelPJ(ficha, rutaDocs),
     elementos: lista(datos.elementos).map(cadena).filter(Boolean),

@@ -697,7 +697,7 @@ Cada turno, de unos **3 segundos**, tienes **3 acciones** y, aparte, **3 de movi
 #### Otras reglas
 
 - **Cooldown:** todos los jutsus tienen **1 turno de cooldown**, salvo el Bukijutsu, que gasta munición, y lo que una especialidad deja sin él, como los sellos Senju o los Golpes Rápidos encadenados con Rensoku Dageki. Un jutsu mantenido puede seguir activo todo lo que quieras; entra en cooldown al desactivarlo. Mientras está activo puedes subir o bajar su nivel pagando cada cambio.
-- **Manos:** lanzar un jutsu requiere las dos, salvo que la técnica diga lo contrario. Con un brazo inutilizado no puedes lanzar los de los cinco elementos.
+- **Sellos y manos:** los sellos van en la misma acción que el jutsu y piden las dos manos, salvo que la técnica diga que no los necesita. Con un brazo inutilizado, o mientras una técnica te ocupa las manos (garras, guadañas o aguijones), no puedes lanzar los jutsus de los cinco elementos, los que digan que llevan sellos ni invocar. Taijutsu, armas y lo que no lleva sellos, sí.
 - **Respiración:** aguantas **3 turnos** sin respirar, bajo el agua o en una nube de veneno. Desde el cuarto pierdes cada turno la décima parte de tu Vida máxima.
 - **Vida y Chakra máximos:** se fijan al empezar el combate y no cambian, aunque un efecto te baje un atributo o una estadística. Lo que sí baja es ese atributo o esa estadística, y si una de cuerpo llega a 0 quedas inconsciente (13.2).
 - **Las cuentas las lleva la app.** En «Ver mapa» está el **estado del combate**: tu Vida, Chakra, acciones, defensas, efectos y técnicas activas o en cooldown, los de tus aliados y lo que ves de tus enemigos, con su Vida y su Chakra en tanto por ciento.
@@ -1038,7 +1038,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 
 ### 14.5 Los que te debilitan
 
-- <!-- estado: lesion --> **Lesión:** pierdes Velocidad. «Lesión grave» es una Lesión crítica. No se va sola, ni siquiera al acabar el combate. Un brazo o una pierna incapacitados llevan el mismo icono: te quitan 1 acción o 1 de movimiento por turno mientras duren.
+- <!-- estado: lesion --> **Lesión:** pierdes Velocidad. «Lesión grave» es una Lesión crítica. No se va sola, ni siquiera al acabar el combate. Un brazo o una pierna incapacitados llevan el mismo icono: te quitan 1 acción o 1 de movimiento por turno mientras duren, y sin un brazo no puedes hacer sellos. Una amputación es para siempre: sale en tu ficha y ni el hospital la cura.
 - <!-- estado: mareo --> **Mareo:** pierdes Sigilo.
 - <!-- estado: bloqueo --> **Tenketsu bloqueados:** pierdes Tenketsu, así que regeneras menos Chakra.
 - <!-- estado: restriccion --> **Restricción:** limita el nivel de los jutsus que puedes usar. Si te pasas, se te bloquea 1 Tenketsu por cada nivel de más.
