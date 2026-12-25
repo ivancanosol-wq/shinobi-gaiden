@@ -26,7 +26,8 @@ const sesion = new Proxy({}, { get: (_o, k) => async (...a: any[]) => (k === 'em
 const partida = previo?.partida ?? { id: 'p1', contadorAprendizaje: 0, diaMundo: 1, estacionMundo: 'PRIMAVERA', anioMundo: 100, misionActiva: null, borradorCreacion: null, ficha };
 const estado: any = previo?.estado ?? { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
 const combate = (): Combate | undefined => estado.mision?.estado.combate;
-const respuesta: any = { id: `r${++n}`, cerrar: !!combate(), cerrado: false };
+// Sin «fin», la respuesta queda abierta y la siguiente llamada la continúa.
+const respuesta: any = previo?.abierta ?? { id: `r${++n}`, cerrar: !!combate(), cerrado: false };
 const ctx = { sesion, partida, estado, rutaDocs, respuesta } as any;
 const hs = herramientasSesion(ctx);
 for (const { h, ...e } of JSON.parse(readFileSync(pedido!, 'utf8'))) {
@@ -46,4 +47,4 @@ if (c) {
   console.log(c.participantes.map((x) => `${x.nombre}: Vida ${x.vida}/${x.vidaMax}, Chakra ${x.chakra}/${x.chakraMax}, pos ${JSON.stringify(x.pos)}`).join('\n'));
   writeFileSync('/tmp/mapa.json', JSON.stringify(p.mapa ?? null));
 }
-writeFileSync(archivo!, JSON.stringify({ n, partida, estado }));
+writeFileSync(archivo!, JSON.stringify({ n, partida, estado, ...(process.argv[4] === 'fin' || !respuesta.cerrar ? {} : { abierta: respuesta }) }));
