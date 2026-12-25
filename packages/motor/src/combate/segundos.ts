@@ -199,7 +199,8 @@ export function avanzar(c: Combate, opciones: { fin?: boolean; cierre?: boolean 
   while ((c.segundo ?? 0) < SEGUNDOS) {
     const s = c.segundo ?? 0;
     // Moverse puede meter a alguien en el camino de otro ataque: se vuelve a mirar en cada segundo.
-    const quedan = (c.pendientes ?? []).filter((x) => porResolver(c, x)).map((x) => x.segundo ?? 1);
+    // A quién alcanza lo que aún no ha salido no se sabe hasta su segundo: antes se mueven.
+    const quedan = (c.pendientes ?? []).filter((x) => (!x.pasado && !x.opcional && !x.resueltoContra.length && (x.segundo ?? 1) > s) || porResolver(c, x)).map((x) => x.segundo ?? 1);
     if (!opciones.cierre && (quedan.length ? Math.min(...quedan) <= s : !opciones.fin)) return;
     pasarAlSegundo(c, s + 1, rng);
   }
@@ -240,16 +241,13 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
     if (distanciaEntre(antes, p.pos) > 0.05) for (const x of leLlegan) x.estaban = { ...x.estaban, [p.nombre]: antes };
   };
   const ataca = (m: MovimientoDeclarado) => ahora.some((x) => x.atacante === m.quien);
-  for (const m of van.filter(ataca)) {
-    mueve(m);
-    // Lo que lanza sale de donde está ahora, hacia el mismo punto.
-    const p = buscarParticipante(c, m.quien);
-    for (const x of ahora) {
-      const t = x.tecnica;
-      if (x.atacante !== m.quien || !p?.pos) continue;
-      if (t.tiro && distanciaEntre(t.tiro.desde, p.pos) > 0.05) apuntar(p, t, t.tiro.hacia, t.tiro.aPersona);
-      if (t.vuelo) t.vuelo = { ...p.pos };
-    }
+  for (const m of van.filter(ataca)) mueve(m);
+  // Lo que se lanza sale de donde está de verdad quien lo lanza, hacia el mismo punto: al declararlo solo se preveía.
+  for (const { atacante, tecnica: t, sola } of ahora) {
+    const p = buscarParticipante(c, atacante);
+    if (!p?.pos || sola) continue;
+    if (t.tiro && !t.tiro.clavada && distanciaEntre(t.tiro.desde, p.pos) > 0.05) apuntar(p, t, t.tiro.hacia, t.tiro.aPersona);
+    if (t.vuelo) t.vuelo = { ...p.pos };
   }
   for (const m of van.filter((y) => !ataca(y))) mueve(m);
   if (frases.length) c.hecho = [...(c.hecho ?? []), `Segundo ${s}: ${frases.join(" ")}`];

@@ -10,6 +10,7 @@ import {
   movimientosLibres,
   ordenAlDeclarar,
   planearPJ,
+  ponerEnSuSitio,
   prepararEscenario,
   registrarTecnica,
   resolverAtaque,
@@ -249,5 +250,38 @@ describe("Postura Defensiva", () => {
     activa("Kaito", "DEFE002R");
     expect(ok(da("Ren", "Kaito", "bloqueo")).resumen).not.toMatch(/solo/);
     expect(de("Kaito").acciones).toBe(3);
+  });
+});
+
+describe("fallos de los combates de prueba (25-12-2026)", () => {
+  it("lo que se queda corto al declararse se mide en su segundo, cuando ya se han movido los dos", () => {
+    const { c, de, lanza, da } = duelo(["Ren", "Kaito", "Aiko"]);
+    ok(declararMovimiento(c, "Kaito", { hacia: "Ren", segundos: 1 }));
+    ok(declararMovimiento(c, "Ren", { hacia: "Kaito", segundos: 1 }));
+    const corto = (id: string) => kunai(id, [[10, "de Daño"], [4, "de Rango"]]);
+    const declara = (a: string, o: string) => {
+      const volver = ponerEnSuSitio(c, de(a), 2);
+      lanza(a, corto(a), o, { segundo: 2 });
+      volver();
+    };
+    declara("Kaito", "Ren");
+    declara("Ren", "Kaito");
+    expect(ok(da("Kaito", "Ren"))).toMatchObject({ daño: 10, receptor: "Ren" });
+    expect(ok(da("Ren", "Kaito"))).toMatchObject({ daño: 10, receptor: "Kaito" });
+    expect(de("Kaito").pos!.x).toBeGreaterThan(0);
+  });
+  it("dos armas que chocan en el aire se gastan las dos, y solo si van en el mismo segundo", () => {
+    const { lanza, da, de, c } = duelo(["Ren", "Kaito", "Aiko"]);
+    const arma = (id: string) => ({ ...kunai(id), tamanos: [1] });
+    lanza("Ren", arma("R1"), "Kaito");
+    lanza("Ren", arma("R2"), "Kaito");
+    lanza("Kaito", arma("K1"), "Ren");
+    expect(ok(da("Ren", "Kaito", "choque", "R1")).resumen).toMatch(/se desvían todas/);
+    expect(da("Kaito", "Ren")).toEqual({ motivo: expect.stringMatching(/ya ha chocado/) });
+    lanza("Kaito", arma("K3"), "Ren", { segundo: 3 });
+    expect(da("Ren", "Kaito", "choque", "R2")).toEqual({ motivo: expect.stringMatching(/sale en el segundo 3 y R2 llega en el 2/) });
+    expect(ok(da("Ren", "Kaito", "ninguna", "R2")).daño).toBe(10);
+    ok(da("Kaito", "Ren"));
+    expect([de("Ren").vida, faltaPorResolver(c)]).toEqual([de("Ren").vidaMax - 10, null]);
   });
 });

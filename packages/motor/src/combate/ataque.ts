@@ -11,7 +11,7 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { sangrar } from "./acciones.js";
-import { esperaAlJugador, conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante,
+import { esperaAlJugador, motivoChocado, conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante,
   type Pendiente, type TecnicaLanzada } from "./base.js";
 import { ID_CHOQUE, abrirForcejeo, acabarForcejeo, chocaComoNinjutsu, dañoDeChoque, motivoNoChocan } from "./choque.js";
 import { esNinjutsu, quitarTorpeza, reflejar } from "./comparativas.js";
@@ -743,8 +743,13 @@ export function resolverAtaque(
   const o = buscarParticipante(c, conClonSolido(c, nombreObjetivo));
   const x = a ? pendienteDe(c, a, opciones.tecnica) : undefined;
   const foto = fotoDeFila(c, x);
+  const gastado = motivoChocado(x);
+  if (gastado) return { motivo: gastado };
+  const cruce = a && o && x && defensa === "choque" ? conLoQueYaLanzo(c, x, quienLoProtege(c, a, o) ?? o) : null;
+  if (cruce && "motivo" in cruce) return cruce;
   const aSuSitio = ponerDondeLePilla(x, o);
   const r = resolverSinCortar(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  cruce?.acabar(!("motivo" in r), a!);
   aSuSitio("receptor" in r && r.receptor === o?.nombre);
   if ("motivo" in r) return r;
   const cortado = cortarFila(c, foto);
@@ -753,6 +758,33 @@ export function resolverAtaque(
   avanzar(c);
   const mas = [...cortado, ...loHecho(c)].join(" ");
   return antes.length || mas ? { ...r, resumen: [...antes, r.resumen, mas].filter(Boolean).join(" ") } : r;
+}
+
+/**
+ * Choca con algo que había lanzado como ataque, no como reacción: tiene que ir en el mismo segundo, y
+ * al chocar se gasta (lo que sigue de él ya lo cuenta el choque). null si no es el caso.
+ */
+function conLoQueYaLanzo(c: Combate, x: Pendiente, choca: Participante): { motivo: string } | { acabar: (hecho: boolean, atq: Participante) => void } | null {
+  if (choca.reaccion || x.forcejeo) return null;
+  const suyos = (c.pendientes ?? []).filter((y) => y !== x && y.atacante === choca.nombre && !y.pasado && !y.resueltoContra.length && !y.forcejeo && !y.sola);
+  const ultimo = suyos.find((y) => y.tecnica === choca.ultima || (y.tecnica.id === choca.ultima?.id && y === suyos.at(-1)));
+  if (!ultimo) return null;
+  const y = ultimo.segundo === x.segundo ? ultimo : suyos.find((z) => z.segundo === x.segundo);
+  if (!y) return { motivo: `${ultimo.tecnica.nombre} de ${choca.nombre} sale en el segundo ${ultimo.segundo} y ${x.tecnica.nombre} llega en el ${x.segundo}: no se cruzan (normas 13.1).` };
+  const antes = choca.ultima;
+  choca.ultima = y.tecnica;
+  return {
+    acabar: (hecho, atq) => {
+      if (choca.ultima === y.tecnica) choca.ultima = antes;
+      if (!hecho) return;
+      // Se queda ahí hasta que acabe el turno, por si llevaba algo atado (finDeTrayectorias).
+      y.chocado = atq.nombre;
+      y.resueltoContra.push(atq.nombre);
+      y.tocaAgua = [];
+      if (y.tecnica.tiro) y.tecnica.parado = atq.nombre;
+      for (const l of y.tecnica.tiro?.cono ?? []) l.parado ??= atq.nombre;
+    },
+  };
 }
 
 /** Defenderse gasta 1 acción de movimiento (plan.ts; Ivan, 22-12-2026). */

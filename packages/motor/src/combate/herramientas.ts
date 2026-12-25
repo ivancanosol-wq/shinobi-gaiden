@@ -367,7 +367,7 @@ export function tirarDelHilo(c: Combate, p: Participante, numero: number, respue
       ...k.golpe,
       nombre: `${objetos[0]} de vuelta`,
       efectos: [...k.golpe.efectos.filter((e) => !/^de (rango|radio)$/i.test(e.tipo)).map((e) => ({ ...e })), { valor: Math.ceil(metros), tipo: "de Rango" }],
-      tiro: { desde, hacia: { ...p.pos } },
+      tiro: { desde, hacia: { ...p.pos }, clavada: true },
     };
     declararSinAccion(c, p, vuelta, respuesta);
     const x = c.pendientes!.at(-1)!;

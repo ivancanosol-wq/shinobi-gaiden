@@ -118,7 +118,7 @@ export interface TecnicaLanzada {
   /** Varias áreas a la vez (Tsuba Haki): dónde cae cada una; `centro` es la primera. */
   centros?: Punto[];
   /** En línea recta: de dónde salió y a qué punto va (trayectoria.ts; Ivan, 22-12-2026). */
-  tiro?: { desde: Punto; hacia: Punto; /** Se apuntó a una persona. */ aPersona?: true; cono?: LineaDeCono[] };
+  tiro?: { desde: Punto; hacia: Punto; /** Se apuntó a una persona. */ aPersona?: true; /** Un arma clavada que vuelve tirando de su hilo: no sale de quien la usa. */ clavada?: true; cono?: LineaDeCono[] };
   /** Fushichō No Hikō con la mejora «Pasajero» (vuelo.ts): puede llevar a otro. */
   pasajero?: true;
   /** Cuántos proyectiles manda a la vez, si su Efecto no lo dice (armas arrojadas, esferas, senbon…). */
@@ -859,6 +859,8 @@ export interface Pendiente {
   alcanza?: string[];
   /** Raiton que ya ha dado (electricidad.ts): por dónde ha tocado el agua; vacío si no la tocó. */
   tocaAgua?: Punto[];
+  /** Se gastó al chocar con el ataque de ese rival: ya no llega a nadie. */
+  chocado?: string;
   /** Lo mismo con un Suiton y las llamas (vapor.ts); un Katon guarda en `tocaAgua` el agua. */
   tocaFuego?: Punto[];
   /** Un Katon: por dónde ha tocado el suelo de hielo; y si un Hyōton o un Katon ya lo ha congelado o derretido (suelo-hielo.ts). */
@@ -905,6 +907,8 @@ export function conPendiente<T extends object>(
   if (opciones.tecnica && !p && atq.ultima?.id !== opciones.tecnica.trim().toUpperCase()) {
     return { motivo: `${atq.nombre} no tiene ningún ataque pendiente con ${opciones.tecnica}.` };
   }
+  const gastado = motivoChocado(p);
+  if (gastado) return { motivo: gastado };
   // Ivan, 25-12-2026: tampoco contra otro NPC. Quien se libera de alguien no enfrenta lo que ese acaba de lanzar.
   if (p && esperaAlJugador(c, p, opciones.respuesta) && (controlaJugador(c, obj) || !opciones.liberandose)) {
     return {
@@ -939,6 +943,10 @@ export function conPendiente<T extends object>(
     if (p) atq.ultima = previa;
   }
 }
+
+/** Se gastó en un choque: ya no llega a nadie. */
+export const motivoChocado = (p: Pendiente | undefined): string | null =>
+  p?.chocado ? `${p.tecnica.nombre} de ${p.atacante} ya ha chocado con el ataque de ${p.chocado}: no llega a nadie más. Lo que quedaba está en el resultado del choque.` : null;
 
 /** Lo acaba de declarar un NPC y el jugador aún tiene que hablar; lo de quien declara después que él se resuelve ya. */
 export function esperaAlJugador(c: Combate, x: Pendiente, respuesta: string | undefined): boolean {
