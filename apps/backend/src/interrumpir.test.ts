@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  PREPARAN,
   anotarDeclaracion,
   aplicarCuracion,
   atributosEnCombate,
@@ -13,7 +14,9 @@ import {
   ponerAlas,
   registrarTecnica,
   resolverAtaque,
+  sePrepara,
   usoDeTecnica,
+  variantesDe,
   type Participante,
 } from '@shinobi/motor';
 
@@ -86,6 +89,15 @@ describe('interrumpir cancela el jutsu recién lanzado', () => {
 });
 
 describe('jutsus de 2 segundos o más de preparación', () => {
+  it('los de la tabla existen y se reconocen con sus formas', async () => {
+    for (const id of Object.keys(PREPARAN)) {
+      const t = await tecnicaParaUso(rutaDocs, id, true);
+      if ('motivo' in t) throw new Error(t.motivo);
+      const formas = variantesDe(t.efecto);
+      expect(formas.length ? formas.some((variante) => sePrepara({ id, variante })) : sePrepara({ id }), id).toBe(true);
+    }
+  });
+
   it('se pierden si un golpe rompe la concentración; si es flojo, salen', async () => {
     const x = preparar({ vida: 100 });
     await x.lanza(x.r, 'YOIC103E', undefined, true);

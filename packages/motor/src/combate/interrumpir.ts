@@ -50,7 +50,7 @@ export const PREPARAN: Record<string, RegExp | null> = {
   TATS302E: null, // Kirikiri Mai
   YOIC103E: null, // Ame No Ya
   [MECANISMO]: null,
-  RAKA303E: /kannon/, // Hyakushiki Kannon
+  RAKA303E: null, // Hyakushiki Kannon
   KUJA001R: null, // Kujaku Myōhō, Juudan
   TENB102E: null, // Funshashiki Kasoku Kōgeki
   TENB202E: null, // Juudan Kakki
