@@ -20,6 +20,7 @@
  * más lenta, cuesta 1 menos de esquivar y tampoco se bloquea; la estatua y el sellado cuentan como
  * caídos para acabar el combate; de Shihai No Enshuu se sale como de un control físico.
  */
+import { salirPorDaño } from "./ilusiones.js";
 import { compartirNexos } from "./nexo.js";
 import { MORPHEO, SHINKAN, callar, dormir, ganaSinComparar, motivoAlterado, motivoVozOSueño } from "./alterados.js";
 import { calcularFormula } from "../pasivas.js";
@@ -256,6 +257,7 @@ export function golpeEnCuerpoAjeno(atq: Participante, obj: Participante, t: Tecn
       frases.push(`A ${obj.nombre} se le vuelven de piedra las piernas: no puede moverse ni esquivar. En 2 turnos el torso, después los brazos y después entero. Se libra si cae ${atq.nombre}.`);
     }
   }
+  frases.push(salirPorDaño(obj, perdida) ?? "");
   if (perdida > 0) {
     const ilusion = obj.efectos.find((x) => x.nombre === PETRIFICADO && x.origen === NITARI);
     if (ilusion && perdida > (ilusion.vida ?? 0)) {

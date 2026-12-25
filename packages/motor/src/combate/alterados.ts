@@ -23,6 +23,7 @@ import type { Combate, EfectoActivo, Participante, TecnicaLanzada } from "./base
 import { DECAIMIENTO, PANICO, PETRIFICADO } from "./cuerpo-ajeno.js";
 import { dejarCaer, resolverCaidas } from "./huecos.js";
 import { atributosEnCombate, normal, valorDe } from "./preparar.js";
+import { marcas, quitarIlusion } from "./ilusiones.js";
 import { limpiarSinCausa } from "./sangre.js";
 import { esDeHielo } from "./suelo-hielo.js";
 import { desactivarMantenida } from "./tecnicas.js";
@@ -85,7 +86,7 @@ export function motivoAlterado(p: Participante): string | null {
 export const cuerpoParado = (p: Participante): boolean => !!motivoAlterado(p) || (de(p, PETRIFICADO)?.valor ?? 0) >= 2;
 
 /** Genjutsus que entran por el oído. */
-const DE_OIDO = ["SHIJ003R", "SHIJ301E", MORPHEO, "YIN201E", "KUMGEN", "INMO203E", "INGA303E", "SUZU101B", "SUZU003R", "SUZU302E", "NAGA001R", "SHII101B", "SHII102E", "SHII103E"];
+const DE_OIDO = ["SHIJ003R", "SHIJ301E", MORPHEO, "YIN201E", "KUMGEN", "INMO203E", "INGA303E", "SUZU101B", "SUZU003R", "SUZU302E", "NAGA001R", "SHII001R", "SHII101B", "SHII102E", "SHII103E"];
 export const esDeOido = (id: string | undefined): boolean => !!id && DE_OIDO.includes(id);
 
 /** Técnicas que necesitan la voz de quien las usa. */
@@ -187,15 +188,20 @@ export function alTocarle(p: Participante, efectos: EfectoActivo[], t: TecnicaLa
   return calor ? descongelar(p, calor) : hielo || esDeAgua(t) ? apagar(p) : null;
 }
 
+/** Lo que restaban al Sigilo unas Confusiones que ya se han quitado, sin pasar de lo que dejan los demás efectos. */
+export function devolverSigilo(p: Participante, quitados: EfectoActivo[]): void {
+  const otras = p.efectos.reduce((s, e) => s + (e.nombre === "Reducción de Sigilo" || e.nombre === "Mareo" ? e.valor : 0), 0);
+  const tope = Math.max(p.cuerpoActual.sigilo, p.cuerpo.sigilo - otras);
+  for (const e of quitados) if (e.nombre === "Confusión" && e.nivel) p.cuerpoActual.sigilo = Math.min(tope, p.cuerpoActual.sigilo + RESTA_CONFUSION[e.nivel]);
+}
+
 /** Quien cae inconsciente no tiene miedo ni confusión; su Sigilo vuelve. */
 function sinMente(p: Participante): string | null {
   // Si ha caído por quedarse sin Sigilo, quitarle la Confusión lo levantaría.
   const fuera = p.efectos.filter((e) => e.nombre === PANICO || e.nombre === DECAIMIENTO || (e.nombre === "Confusión" && p.cuerpoActual.sigilo > 0));
   if (!fuera.length) return null;
   p.efectos = p.efectos.filter((e) => !fuera.includes(e));
-  const otras = p.efectos.reduce((s, e) => s + (e.nombre === "Reducción de Sigilo" || e.nombre === "Mareo" ? e.valor : 0), 0);
-  const tope = Math.max(p.cuerpoActual.sigilo, p.cuerpo.sigilo - otras);
-  for (const e of fuera) if (e.nombre === "Confusión" && e.nivel) p.cuerpoActual.sigilo = Math.min(tope, p.cuerpoActual.sigilo + RESTA_CONFUSION[e.nivel]);
+  devolverSigilo(p, fuera);
   limpiarSinCausa(p);
   return `Inconsciente, ${p.nombre} deja de sufrir ${[...new Set(fuera.map((e) => e.nombre))].join(" y ")}.`;
 }
@@ -209,7 +215,9 @@ export function trasAlterar(c: Combate, p: Participante): string[] {
   }
   if (de(p, SORDO)) {
     const oia = p.efectos.filter((e) => esDeOido(e.origen) && ![DORMIDO, DESVELADO].includes(e.nombre));
-    for (const e of oia) quitarEfecto(p, e);
+    const ilusiones = marcas(p).filter((m) => oia.includes(m));
+    for (const m of ilusiones) quitarIlusion(p, m);
+    for (const e of oia) if (p.efectos.includes(e)) quitarEfecto(p, e);
     p.efectos = p.efectos.filter((e) => !oia.includes(e));
     limpiarSinCausa(p);
     if (oia.length) avisos.push(`Sordo, ${p.nombre} se libra de ${[...new Set(oia.map((e) => e.tecnica ?? e.nombre))].join(", ")}.`);

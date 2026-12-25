@@ -985,8 +985,35 @@ describe('herramientas del narrador', () => {
     // Mugon No Namekuji: la ilusión se resuelve con resistir_control.
     expect(await usa('Suji', 'INBA301E')).toMatchObject({ coste: 55 });
     const r = (await h('resistir_control').ejecutar({ atacante: 'Suji', objetivo: pj.nombre, tipo: 'ilusion' })) as Record<string, unknown>;
-    expect(r.ilusion).toMatch(/lluvia ácida/);
+    expect(r.efecto).toMatch(/lluvia ácida/);
     await expect(h('huir_o_respirar').ejecutar({ participante: pj.nombre, accion: 'limpiar_baba' })).rejects.toThrow(/no lleva encima/);
+  });
+
+  it('genjutsus: solo se resisten, con dado, y entran enteros (Ivan, 25-12-2026)', async () => {
+    const { h, estado, fin } = preparar();
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const rival = (nombre: string) => ({ nombre, miembros: 1, FUE: 10, DES: 10, CCK: 80, INT: 60, salud: 90, velocidad: 10, tenketsu: 90, sigilo: 10 });
+    await h('empezar_combate').ejecutar({ rivales: ['Kumo', 'Uzu'].map(rival) });
+    const c = estado.mision!.estado.combate as Combate;
+    const pj = c.participantes.find((p) => p.esPJ)!;
+    pj.vida = pj.vidaMax = pj.chakra = pj.chakraMax = 5000;
+    await h('tecnica_npc').ejecutar({ npc: 'Kumo', id: 'INAR202E', mejoras: [] });
+    await expect(h('resolver_ataque').ejecutar({ atacante: 'Kumo', objetivo: pj.nombre, defensa: 'esquiva' })).rejects.toThrow(/es una ilusión/);
+    // Aunque pida otro tipo, un genjutsu va como ilusión.
+    const r = (await h('resistir_control').ejecutar({ atacante: 'Kumo', objetivo: pj.nombre, tipo: 'control_mental' })) as Record<string, unknown>;
+    expect(r).toMatchObject({ gana: 'atacante', comparan: expect.stringMatching(/Control de Chakra.*1d20/), dados: { atacante: expect.any(Number), defensor: expect.any(Number) } });
+    expect(pj.vida).toBe(4920);
+    // Uzugensou lo clava; con su acción puede intentarlo otra vez y el motor lo repite cada turno.
+    await h('tecnica_npc').ejecutar({ npc: 'Uzu', id: 'KONGEN', mejoras: [], nivel: 5 });
+    await h('resistir_control').ejecutar({ atacante: 'Uzu', objetivo: pj.nombre, tipo: 'ilusion' });
+    await expect(h('mover').ejecutar({ personaje: pj.nombre, alejarse_de: 'Uzu', segundos: 1 })).rejects.toThrow(/Uzugensou/);
+    expect(await h('resistir_control').ejecutar({ atacante: 'Uzu', objetivo: pj.nombre, tipo: 'ilusion', liberandose: true })).toMatchObject({ gana: 'atacante' });
+    expect(pj.acciones).toBe(1);
+    fin();
+    expect(fin().avisos.join(' ')).toMatch(/sigue en Uzugensou/);
+    pj.atributos.CCK = 300;
+    expect(await h('resistir_control').ejecutar({ atacante: 'Uzu', objetivo: pj.nombre, tipo: 'ilusion', liberandose: true })).toMatchObject({ resultado: expect.stringMatching(/sale de Uzugensou/) });
+    await expect(h('resistir_control').ejecutar({ atacante: 'Uzu', objetivo: pj.nombre, tipo: 'ilusion', liberandose: true })).rejects.toThrow(/no está en ninguna ilusión/);
   });
 
   it('murciélagos, gatos, lobos y oso fantasma (Ivan, 22-12-2026)', async () => {
@@ -1006,7 +1033,7 @@ describe('herramientas del narrador', () => {
     expect(c.trampas).toMatchObject([{ dueño: 'Neko', carga: 'gatos' }]);
     await usa('Loba', 'INLO203E');
     const r = (await h('resistir_control').ejecutar({ atacante: 'Loba', objetivo: pj.nombre, tipo: 'ilusion' })) as Record<string, unknown>;
-    expect(r.ilusion).toMatch(/40 de Chakra menos/);
+    expect(r.efecto).toMatch(/40 de Chakra menos/);
     expect(pj.chakra).toBe(4960);
     expect(await usa('Osa', 'INOS102E')).toMatchObject({ coste: 100 });
     const m = (await h('invocacion').ejecutar({ accion: 'mordisco', nombre: 'Oso Fantasma' })) as Record<string, unknown>;

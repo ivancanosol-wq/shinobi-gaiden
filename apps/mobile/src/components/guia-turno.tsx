@@ -270,7 +270,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
       ...(fuera.length ? [`No te da para todo. Se queda fuera lo último que has escrito: ${fuera.map(nombre).join('; ')}.`] : []),
       ...(lectura?.sinReaccion ?? []).flatMap((x) => {
         const a = ataques.find((y) => y.id === x.ataque);
-        return a && !x.duda ? [`No has dicho cómo te defiendes de ${a.tecnica}, de ${a.de}: lo recibes.`] : [];
+        return a && !x.duda ? [`No has dicho cómo te defiendes de ${a.tecnica}, de ${a.de}: ${a.ilusion ? 'tiras para resistirlo.' : 'lo recibes.'}`] : [];
       }),
       ...(lectura?.sinMover ? [lectura.sinMover] : []),
       ...(sinUsar.length ? [`No has usado ${sinUsar.join(' ni ')}: se ${sinUsar.length > 1 || !/^1 /.test(sinUsar[0]!) ? 'pierden' : 'pierde'}.`] : []),
@@ -398,13 +398,13 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
         if (eligiendo)
           return (
             <>
-              <Text style={texto.cuerpo}>¿Con qué te defiendes? Ese ataque ya no lo podrás esquivar.</Text>
+              <Text style={texto.cuerpo}>{ataque.ilusion ? '¿Con qué te ayudas a resistirla?' : '¿Con qué te defiendes? Ese ataque ya no lo podrás esquivar.'}</Text>
               {buscar((t) => ponerTecnica(ataque, t))}
             </>
           );
         return (
           <>
-            <Text style={texto.cuerpo}>{leida?.duda ?? '¿Qué haces?'}</Text>
+            <Text style={texto.cuerpo}>{leida?.duda ?? (ataque.ilusion ? 'Es una ilusión: no se esquiva ni se bloquea. ¿Qué haces?' : '¿Qué haces?')}</Text>
             {leida?.parecidas.length ? <View style={styles.opciones}>{parecidas(leida.parecidas, ataque)}</View> : null}
             <Reaccionar
               ataque={ataque}
@@ -591,12 +591,12 @@ function Reaccionar({ ataque, defensa, quedan, elegida, onElegir }: { ataque: At
     esquiva: ataque.enElSitio ? 'Sin gastar (Kawamawari)' : '1 de movimiento',
     bloqueo: '1 acción y 1 de movimiento',
     tecnica: elegida?.lanza ? describir(elegida.lanza) : '1 acción',
-    ninguna: 'Recibes el golpe',
+    ninguna: ataque.ilusion ? 'Tiras contra ella, sin gastar nada' : 'Recibes el golpe',
   };
   return (
       <View style={styles.opciones}>
-        {(['esquiva', 'bloqueo', 'tecnica', 'ninguna'] as const).map((d) => (
-          <Opcion key={d} titulo={NOMBRE[d]} detalle={detalles[d]} motivo={motivos[d]} elegida={elegida?.defensa === d} onPress={() => onElegir(d)} />
+        {(ataque.ilusion ? (['ninguna', 'tecnica'] as const) : (['esquiva', 'bloqueo', 'tecnica', 'ninguna'] as const)).map((d) => (
+          <Opcion key={d} titulo={ataque.ilusion && d === 'ninguna' ? 'Resistirla' : NOMBRE[d]} detalle={detalles[d]} motivo={motivos[d]} elegida={elegida?.defensa === d} onPress={() => onElegir(d)} />
         ))}
       </View>
   );

@@ -15,7 +15,7 @@ import { loDeMas, loQueAta, type OpcionesDeTurno, type TecnicaCombate } from './
 
 const INSTRUCCIONES = `Lees lo que el jugador declara en su turno de combate y lo pasas a una lista. No narras, no decides resultados y no aconsejas.
 
-1. Reacciones: para cada ataque pendiente, di cómo reacciona: "esquiva", "bloqueo", "tecnica" (y el código de cuál) o "ninguna" si dice que lo recibe o que no se defiende. Si no lo dice, "sin_decir". Si habla de esquivar o bloquear sin decir cuál y hay varios ataques, vale para todos.
+1. Reacciones: para cada ataque pendiente, di cómo reacciona: "esquiva", "bloqueo", "tecnica" (y el código de cuál) o "ninguna" si dice que lo recibe, que no se defiende o, contra un genjutsu, que lo resiste sin nombrar una técnica. Si no lo dice, "sin_decir". Si habla de esquivar o bloquear sin decir cuál y hay varios ataques, vale para todos.
 2. Acciones: las técnicas que lanza, en el orden en que las escribe. Una técnica con la que se defiende de un ataque va en ese ataque, no aquí. Usa solo códigos de <tecnicas>; los que empiezan por CLAVADA son lo que puede hacer con un arma suya que está clavada (detonarla, tirar del hilo) o recogerla, o encender su ceniza (chasquido). CONCENTRARSE es concentrarse, meditar o quedarse recuperando Chakra ("cantidad": los segundos, si los dice); CONCENTRARSE:CLON, mandar a sus clones a hacerlo por él ("cantidad": cuántos clones). Si la describe sin nombrarla y solo encaja una de la lista, es esa.
 3. Dudas: si nombra o describe una técnica que no está en la lista, o encajan varias, ponla en su sitio con "codigo" vacío, sus palabras en "texto" y en "parecidas" los códigos que más se parecen (o ninguno). Si está clara, "texto" y "parecidas" van vacíos.
 4. Moverse: "antes" o "despues" de actuar, o "no". Esquivar no es moverse. Si se mueve y no dice cuándo, sigue el orden en que lo escribe.
@@ -178,7 +178,7 @@ export function rellenarFormulario(leido: TurnoLeido, o: OpcionesDeTurno, panel:
       else reacciones.push({ ataque: a.id, defensa: 'tecnica', lanza: l });
       continue;
     }
-    const motivo = r.defensa === 'esquiva' ? a.sinEsquiva : r.defensa === 'bloqueo' ? panel.defensa?.bloqueo : null;
+    const motivo = r.defensa === 'esquiva' ? a.sinEsquiva : r.defensa === 'bloqueo' ? (a.ilusion ? `${a.tecnica} es una ilusión: solo puedes resistirla, y el dado se tira solo.` : panel.defensa?.bloqueo) : null;
     if (motivo) sinReaccion.push({ ataque: a.id, duda: `No puedes ${r.defensa === 'esquiva' ? 'esquivarlo' : 'bloquearlo'}: ${motivo}`, parecidas: [] });
     else reacciones.push({ ataque: a.id, defensa: r.defensa });
   }
