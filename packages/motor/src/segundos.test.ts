@@ -12,6 +12,7 @@ import {
   planearPJ,
   ponerEnSuSitio,
   prepararEscenario,
+  recogerClavada,
   registrarTecnica,
   resolverAtaque,
   tirarEmboscada,
@@ -19,6 +20,7 @@ import {
   type TecnicaLanzada,
 } from "./combate.js";
 import { anotarDeclaracion, cerrarTurno, faltaPorResolver, panelCombate } from "./turnos.js";
+import { dondeSeCruzan } from "./combate/trayectoria.js";
 import "./pruebas-sin-critico.js";
 
 /** Ivan, 25-12-2026: 1 segundo = 1 acción y 1 de movimiento; se declara de menos a más iniciativa y se resuelve segundo a segundo. */
@@ -283,5 +285,33 @@ describe("fallos de los combates de prueba (25-12-2026)", () => {
     expect(ok(da("Ren", "Kaito", "ninguna", "R2")).daño).toBe(10);
     ok(da("Kaito", "Ren"));
     expect([de("Ren").vida, faltaPorResolver(c)]).toEqual([de("Ren").vidaMax - 10, null]);
+  });
+});
+
+describe("las armas que se desvían al chocar caen al suelo (Ivan, 25-12-2026)", () => {
+  const arma = (id: string, arrojadas: string[], tamanos = arrojadas.map(() => 1)): TecnicaLanzada => ({ ...kunai(id), tamanos, arrojadas });
+  it("de frente, a medio camino; se pueden recoger y no caen otra vez al cerrar el turno", () => {
+    const { c, de, lanza, da } = duelo(["Ren", "Kaito", "Aiko"]);
+    lanza("Ren", arma("R", ["Kunai con Hilo metálico"]), "Kaito");
+    lanza("Kaito", arma("K", ["Shuriken"]), "Ren");
+    expect(ok(da("Ren", "Kaito", "choque"))).toMatchObject({ daño: 0, resumen: expect.stringMatching(/se desvían todas\. Kunai con Hilo metálico de Ren, en el suelo, en \(5, 0\)\. Shuriken de Kaito, en el suelo, en \(5, 0\)\./) });
+    cerrarTurno(c);
+    expect(c.clavadas).toMatchObject([{ de: "Ren", x: 5, y: 0 }, { de: "Kaito", x: 5, y: 0 }]);
+    de("Kaito").pos = { x: 4, y: 0 };
+    ok(recogerClavada(c, de("Kaito"), 1));
+    expect(c.clavadas).toHaveLength(1);
+  });
+  it("como reacción también, y la que sigue y da no cae", () => {
+    const { c, de, lanza, da } = duelo(["Ren", "Kaito", "Aiko"]);
+    lanza("Ren", arma("R", ["Fūma Shuriken"], [3]), "Kaito");
+    registrarTecnica(de("Kaito"), arma("K", ["Kunai", "Shuriken"]), { combate: c });
+    anotarDeclaracion(c, de("Kaito"), { reaccion: true });
+    expect(ok(da("Ren", "Kaito", "choque"))).toMatchObject({ receptor: "Kaito", daño: 10 });
+    cerrarTurno(c);
+    expect(c.clavadas!.map((k) => k.nombre)).toEqual(["Kunai", "Shuriken"]);
+  });
+  it("si las líneas se cortan, donde se cortan", () => {
+    expect(dondeSeCruzan({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 6, y: 6 }, { x: 6, y: 0 })).toEqual({ x: 6, y: 0 });
+    expect(dondeSeCruzan({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 0 })).toEqual({ x: 5, y: 0 });
   });
 });

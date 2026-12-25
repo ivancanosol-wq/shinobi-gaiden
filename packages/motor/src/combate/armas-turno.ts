@@ -199,6 +199,13 @@ export function chocarEnElAire(unas: number[], otras: number[]): { a: number[]; 
   return { a, b };
 }
 
+/** Los tamaños de las que no siguen. */
+export function lasQueCaen(todas: number[], siguen: number[]): number[] {
+  const caen = [...todas];
+  for (const x of siguen) caen.splice(caen.indexOf(x), 1);
+  return caen;
+}
+
 /** Las dos son armas arrojadas: se miran por tamaño. */
 export const chocanEnElAire = (t: TecnicaLanzada, suya: TecnicaLanzada): boolean => t.arma === "arrojadiza" && suya.arma === "arrojadiza" && !!t.tamanos?.length && !!suya.tamanos?.length;
 
