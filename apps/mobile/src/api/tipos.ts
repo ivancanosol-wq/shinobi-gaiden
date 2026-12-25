@@ -119,6 +119,10 @@ export interface LanzaPlan {
   sello?: 'al_llegar' | 'clavado';
   /** Acciones de más por atar. */
   atar?: number;
+  /** Lo repites en su sombra (Kage Shuriken): 1 acción más y otra vez su Chakra y sus armas. */
+  sombra?: true;
+  /** La ventaja de tu Chakura Tō, por 20 de Chakra: el efecto que sube o «ninjutsu». */
+  ventaja?: string;
   /** El clon tuyo que la lanza, con su acción. */
   clon?: string;
   /** Cuántas mandas, si cobra cada una; al concentrarte, los segundos. */
@@ -144,6 +148,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   herramientas?: true;
   /** Cuántas armas puedes arrojar a la vez. */
   maximoArmas?: number;
+  /** Tienes Kage Shuriken: cuánto peso admite. */
+  sombra?: { maximo: number; porFuerza?: true };
   variantes?: (FormaDeLanzar & { nombre: string })[];
   /** Las que tienes compradas para ella y las que te presta una especialidad. */
   mejoras?: { indice: number; nombre: string; efecto: string; nivel: string; chakra: number; de?: string }[];
@@ -154,7 +160,7 @@ export interface TecnicaCombate extends FormaDeLanzar {
 /** `GET /combate/opciones`: lo que puedes usar este turno. `POST` con las mejoras que pones: esa técnica con ellas. */
 export interface OpcionesDeTurno {
   tecnicas: TecnicaCombate[];
-  herramientas: { nombre: string; cantidad: number; arroja: boolean; arma?: true; /** Sale de tu cuerpo: no te la pueden quitar. */ cuerpo?: true }[];
+  herramientas: { nombre: string; cantidad: number; arroja: boolean; arma?: true; /** Sale de tu cuerpo: no te la pueden quitar. */ cuerpo?: true; /** Valor de Tamaño al arrojarla. */ peso?: number; /** Chakura Tō: lo que puede subir. */ ventajas?: string[]; soloEmpunada?: true }[];
   /** Lo que ya llevas atado y si atar te sale gratis. */
   ata: { atadas: string[]; especialidades: string[]; /** Atacar con un arma empuñada le cuesta 1 acción más: volver a empuñarla. */ desarmado?: true };
 }

@@ -1,4 +1,4 @@
-import { accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, lineasDeCono, partesDeArma, seCopia } from '@shinobi/motor';
+import { accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, lineasDeCono, motivoSombra, partesDeArma, seCopia, ventajasCon, COSTE_CHAKURA_TO } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -74,6 +74,8 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
   const [cuantasPide, setCantidad] = useState(lanza.cantidad ?? 1);
   const [clon, setClon] = useState<string | undefined>(lanza.clon ?? (soloClones(base) ? base.clones?.[0] : undefined));
   const [sello, setSello] = useState<NonNullable<LanzaPlan['sello']>>(lanza.sello ?? 'al_llegar');
+  const [repite, setRepite] = useState(!!lanza.sombra);
+  const [pideVentaja, setVentaja] = useState<string | undefined>(lanza.ventaja);
   const { ata, tecnica = base, forma = base, herramientas, arrojadas, error, calculando } = useForma(clave, { id: base.id, variante: variante ?? undefined, mejoras, cantidad: cuantasPide, objetos });
   /** Las que manda: algunas técnicas tienen un mínimo (Sen'Eijashu, 3). */
   const manda = Math.max(Math.min(cuantasPide, forma.unidad?.maximo ?? 1), forma.unidad?.minimo ?? 1);
@@ -87,6 +89,11 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
   /** Desarmado: volver a empuñar cuesta otra (Ivan, 25-12-2026). */
   const porEmpunar = accionDeEmpunar(ata?.desarmado, tecnica.id, armas.map((n) => ({ cuerpo: !!herramientas.find((h) => h.nombre === n)?.cuerpo })));
   const atar = porAtar + porEmpunar;
+  /** Kage Shuriken: el mismo lanzamiento otra vez, en su sombra (Ivan, 25-12-2026). */
+  const sinSombra = tecnica.sombra ? (clon ? 'Tu clon solo tiene una acción.' : motivoSombra(tecnica.sombra, objetos, herramientas)) : null;
+  const sombra = repite && !!tecnica.sombra && !sinSombra;
+  const ventajas = tecnica.herramientas ? ventajasCon(tecnica.id, objetos, herramientas) : [];
+  const ventaja = pideVentaja && ventajas.includes(pideVentaja) ? pideVentaja : undefined;
   const conSello = !!forma.recta && objetos.some(esSello) && armas.some((n) => herramientas.find((h) => h.nombre === n)?.arroja);
 
   /** Las que ya llevas atadas: de un toque, el arma y lo suyo. */
@@ -114,13 +121,15 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
             ? 'Tu clon solo tiene una acción: no le da para atarlo.'
             : atar && 1 + atar > libres
               ? `${porEmpunar ? 'Volver a empuñar y atacar' : 'Atarlo y lanzarlo'} gasta ${1 + atar} acciones y te ${libres === 1 ? 'queda 1' : `quedan ${Math.max(0, libres)}`}.`
-              : null);
+              : sombra && 2 + atar > libres
+                ? `Lanzarlo y repetirlo gasta ${2 + atar} acciones y te ${libres === 1 ? 'queda 1' : `quedan ${Math.max(0, libres)}`}.`
+                : null);
   const metros = (n: number) => Math.round(n * 10) / 10;
 
   return (
     <>
       <Text style={[texto.cuerpo, { fontWeight: '700' }]}>
-        {/^(CONCENTRARSE|TOQUE|REMEDIO)/.test(base.id) ? base.nombre : `${forma.chakra + (forma.unidad?.chakra ?? 0) * manda} de Chakra`}
+        {/^(CONCENTRARSE|TOQUE|REMEDIO)/.test(base.id) ? base.nombre : `${(forma.chakra + (forma.unidad?.chakra ?? 0) * manda + (ventaja ? COSTE_CHAKURA_TO : 0)) * (sombra ? 2 : 1)} de Chakra`}
       </Text>
       {forma.alcance || forma.radio ? (
         <Text style={texto.suave}>
@@ -190,6 +199,26 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
           </View>
         </>
       ) : null}
+      {tecnica.sombra ? (
+        <>
+          <Text style={texto.cuerpo}>¿Lo repites en su sombra?</Text>
+          <View style={styles.fila}>
+            <Opcion titulo="Un solo lanzamiento" elegida={!sombra} onPress={() => setRepite(false)} />
+            <Opcion titulo="Kage Shuriken" detalle="Otro igual, oculto tras el primero: 1 acción más, y otra vez su Chakra y sus armas" motivo={sinSombra ?? undefined} elegida={sombra} onPress={() => setRepite(true)} />
+          </View>
+        </>
+      ) : null}
+      {ventajas.length ? (
+        <>
+          <Text style={texto.cuerpo}>¿Cargas de chakra tu Chakura Tō? (+{COSTE_CHAKURA_TO} de Chakra)</Text>
+          <View style={styles.fila}>
+            <Opcion titulo="No" elegida={!ventaja} onPress={() => setVentaja(undefined)} />
+            {ventajas.map((v) => (
+              <Opcion key={v} titulo={v === 'ninjutsu' ? 'Contra ninjutsu' : `Más ${v}`} detalle={v === 'ninjutsu' ? 'Este golpe puede chocar contra un ninjutsu' : undefined} elegida={ventaja === v} onPress={() => setVentaja(v)} />
+            ))}
+          </View>
+        </>
+      ) : null}
       {forma.unidad && forma.unidad.maximo > 1 ? <Contador titulo={forma.unidad.chakra ? `Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)` : `Cuántas (${forma.unidad.nombre})`} valor={manda} minimo={forma.unidad.minimo} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
       {base.clones ? (
         <>
@@ -218,6 +247,8 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
             ...(objetos.length ? { objetos } : {}),
             ...(atar ? { atar } : {}),
             ...(conSello ? { sello } : {}),
+            ...(sombra ? { sombra: true as const } : {}),
+            ...(ventaja ? { ventaja } : {}),
             ...(clon ? { clon } : {}),
             ...(forma.unidad && manda > 1 ? { cantidad: manda } : {}),
             // Lo que ya había apuntado; si con esto no llega, se vuelve a tocar.

@@ -213,6 +213,24 @@ export function apuntarLanzamiento(c: Combate, p: Participante, t: TecnicaLanzad
   p.haLanzado = { turno: c.turno, objetos: objetos.map((o) => o.nombre).sort(), peso: suma(objetos.filter((o) => o.categoria !== "herramientas").map((o) => (/flechas/i.test(o.uso ?? "") ? 1 : o.tamano))), coste, tecnica: structuredClone(t) };
 }
 
+/** Kage Shuriken en las ventanas del turno: cuánto peso admite y si lanza por Fuerza. */
+export interface Sombra {
+  maximo: number;
+  porFuerza?: true;
+}
+export const sombraDe = (p: Participante): Sombra => ({ maximo: modificador(atributosEnCombate(p).DES), ...(p.especialidades?.includes(KOSHOKU) ? { porFuerza: true as const } : {}) });
+/** Por qué no puede repetir en su sombra un lanzamiento con esas armas, o null. */
+export function motivoSombra(s: Sombra, objetos: string[], lleva: { nombre: string; cantidad: number; arma?: true; peso?: number }[]): string | null {
+  const de = (x: string) => lleva.find((h) => h.nombre === x);
+  if (!objetos.length) return "Elige antes qué arrojas.";
+  // Decisión de Claude (25-12-2026): lo atado habría que volver a atarlo; en las ventanas, sin nada atado.
+  if (objetos.some((x) => !de(x)?.arma)) return "Con algo atado al arma no puedes repetirlo aquí.";
+  const falta = objetos.find((x) => (de(x)?.cantidad ?? 0) < 2 * objetos.filter((y) => y === x).length);
+  if (falta) return `Necesitas el doble de ${falta} para los dos lanzamientos.`;
+  const peso = 2 * suma(objetos.map((x) => ({ tamano: de(x)?.peso ?? 1 })).map((x) => x.tamano));
+  return peso > s.maximo && !(s.porFuerza && objetos.length === 1) ? `Los dos lanzamientos suman ${peso} de Valor de Tamaño y puedes con ${s.maximo}.` : null;
+}
+
 /** Por qué no puede hacer ahora el segundo lanzamiento, o null. */
 export function motivoKageShuriken(c: Combate | null | undefined, p: Participante | undefined, tecnica: string, objetos: string[]): string | null {
   if (tecnica !== KAGE_SHURIKEN) return null;
