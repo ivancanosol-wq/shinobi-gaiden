@@ -8,13 +8,15 @@
  * las técnicas y las normas. El estado del combate se guarda en la misión.
  */
 
+export { MUGEN, UCHI_MAWASHI } from "./combate/defensas.js";
+export { activaInstinto, cansarseAlLiberarse, segundaMente } from "./combate/liberarse.js";
 export { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, conPendiente, controlaJugador, pendienteDe, tirarIniciativa } from "./combate/base.js";
 export type { Combate, EfectoActivo, Escena, EstadoSenjutsu, Iniciativa, ModoSennin, MomentoEscena, Nube, Participante, Pendiente, TamanoCombate, TecnicaLanzada, Visibilidad } from "./combate/base.js";
 export { DAÑO, abrazoDe, aplicarPasivasPermanentes, atributosEnCombate, aumentoDeMantenida, bonoVentajaElemental, bonosDeFicha, buscarParticipante, cambiarTamano, dañoSi, delBandoPJ, empezarCombate, ganaComparativa, inmovilizacion, motivoInmovilizado, motivoKawarimi, motivoSoloDefensa, nivelIntensidad, nuevoParticipante, posturaVale, potencialEsquiva, rasgoActivo, reduccionDeteccion, resistenciaBloqueo, tieneVentajaElemental } from "./combate/preparar.js";
 export type { ClaseBono, DatosLuchador, NivelIntensidad } from "./combate/preparar.js";
 export { COLORES_PILDORA, PASIVAS_DE_ESCENA, LIMITE_KEISHO, ajustarEscena, ajustarVoluntad, cambiarEscena, dañoDe, gastarRecurso, motivoPildora, prepararEscena, prepararRecursos, vecesHiNoIshi, recuperarRecurso, resistenciaDe, tieneVentajaVelocidad, tomarPildora, aurasSobre, delatadoPorAstros, TENTAI_KAGE } from "./combate/medidores.js";
 export type { NombreRecurso } from "./combate/medidores.js";
-export { cumpleCondicion, declaradaIgnoraCooldown, desactivarMantenida, desactivarTecnica, gratisPorEspecialidad, motivoCooldown, motivoDeclaradas, ponerNube, reduccionVision, reforzarPorEspecialidades, registrarTecnica, reglasDe, visionDeEscena } from "./combate/tecnicas.js";
+export { costeDeDeclaradas, cumpleCondicion, declaradaIgnoraCooldown, desactivarMantenida, desactivarTecnica, gratisPorEspecialidad, motivoCooldown, motivoDeclaradas, ponerNube, reduccionVision, reforzarPorEspecialidades, registrarTecnica, reglasDe, visionDeEscena } from "./combate/tecnicas.js";
 export { ANCHO_SOMBRA, extiendeSombra, franjasDeSombra, sombraExtendiendose, unirSombra, unidosPorSombra } from "./combate/sombras.js";
 export { atacarEnjambres, calmar, contraataquesDeFicha, curar, efectosAlCuerpo, empujeDe, estaInconsciente, liberar, resolverAtaque, CENTRO_USUARIO, centroDelArea, fijarCentro, fueraDelArea, dibujoDe, rectaSiApunta, objetivoDe, radioDeArea, RADIO_DE_AREA } from "./combate/ataque.js";
 export type { Defensa, ResultadoAtaque } from "./combate/ataque.js";
@@ -24,9 +26,10 @@ export { apuntarAlDeclarar, CONO_DE_PROYECTILES, cruzar, cuantosProyectiles, cub
 export { CLONES_CONCENTRADOS, CONCENTRARSE, GOLPE_QUE_DESCONCENTRA, chakraPorSegundo, concentrarse, motivoConcentrado, motivoSinConcentracion, romperConcentracion, romperSiNoPuede, salirDeConcentracion } from "./combate/concentrado.js";
 export { accionesDeLanza, clonesDeLanza, trasConcentrarse, idDeClavada, idDeRemedio, loQueNoLlega, motivoEsquivaHacia, puntoDelPlan, selloDelPlan, ventajaDelPlan, ataquesContraPJ, esquivaEnElSitio, ID_KAWAMAWARI, describirPlan, MOVIMIENTOS, movimientosMaximos, motivoSinDefensa, movimientosLibres, movimientosSinGastar, planearPJ, seguirPlan } from "./combate/plan.js";
 export type { DefensaActiva, GastoDeclarado, LanzaPlan, PlanPJ, ReaccionPlan } from "./combate/plan.js";
-export { ID_CHOQUE, describirForcejeo, necesitaChoque, motivoReaccion, motivoRefuerzo, refuerzaCon } from "./combate/choque.js";
+export { ID_CHOQUE, chocaComoNinjutsu, describirForcejeo, necesitaChoque, motivoReaccion, motivoRefuerzo, refuerzaCon } from "./combate/choque.js";
 export { estadoCombate, finDeTurno } from "./combate/turno.js";
 export { entablarTaijutsu, romperEntablado } from "./combate/entablar.js";
+export { aguantarAgarre, dañoAlAgarrar, motivoAguantado, motivoManiobra, sigueEnLoSuyo, sinAccion, vaConOtra } from "./combate/maniobras.js";
 export { CURA_TRATAMIENTO, aplicarCuracion, aplicarHeridasNPC, aplicarSecuelas, cambiarRecursos, curacionDe, curarSecuelas, heridasDeRivales, nocheParaNPC, quienAplica, secuelasDelCombate, textoSecuelas, tieneCuracion, tratarSecuelas } from "./combate/despues.js";
 export type { Curacion, HeridasNPC, Secuelas, Tratamiento } from "./combate/despues.js";
 export { MAX_CHAKRA_NATURAL, accionSenjutsu, chakraDisponible, maxNatural, pagarChakra, textoSenjutsu } from "./combate/senjutsu.js";
@@ -41,7 +44,7 @@ export { ARMAS_FORJADAS, DOKU_HEIKI, ES_FORJABLE, SIN_MOVERSE, armasForjadas, go
 export { APLASTADO, PARALIZADO, PARO, SERPIENTE_YAMATA, VAN_SOLAS, dispararCargas, motivoCargando, serpientesDelTurno } from "./combate/sapos-serpientes.js";
 export { VENENO_QUE_ESCALA, cubrirDeVeneno, golpeDeVeneno, otrosVenenos } from "./combate/venenos.js";
 export { aLaVista, igualesALaVista, blancoAlDeclarar, blancoDelCentro, clonDescubierto, despista, despisteDelTurno, distinguir, enganaAlPJ, motivoBlanco, nombreALaVista, originalDe, seHaDespistado, sinDelatar, textoALaVista, textoBlanco, type Blanco, type Delatados } from "./combate/despiste.js";
-export { atacarClon, CLON_CORROSIVO, clonesCaidos, clonesDe, clonesLibres, concentrarClones, crearClones, motivoTecnicaDeClon, objetivoClon, sacaClones, motivoZanzo, SOLIDOS, TOQUE_DE_CLON, ZANZO } from "./combate/clones.js";
+export { atacarClon, CLON_CORROSIVO, clonesCaidos, clonesDe, clonesLibres, concentrarClones, crearClones, motivoTecnicaDeClon, objetivoClon, sacaClones, motivoSellos, SOLIDOS, TOQUE_DE_CLON, ZANZO } from "./combate/clones.js";
 export { BUNRETSU, juntarTodos, motivoCopias } from "./combate/copias.js";
 export { conoceMonosEnFicha, costeDeSanpo, motivoSanpo } from "./combate/sanpo.js";
 export { SELLO_DE_SANGRE, esSelloDeSangre, golpeDeSangre, motivoSelloDeSangre, sangra } from "./combate/sangre.js";
@@ -86,7 +89,7 @@ export { ESTRUCTURAS_RYOIKI, SHUNPO, ajustarRyoiki, alcanceConShunpo, enSuperfic
 export { barroEn, frenoDeBarro } from "./combate/barro.js";
 export { NINKEN, esNinken, luchaConLoDeSuDueno, maximoDeNinken, motivoNinken, motivoTecnicaDeNinken, ninkenDe, ninkenLibres, numerosDeNinken, sacarNinken } from "./combate/ninken.js";
 export { armaCreada, armasCreadasAhora, moldear, motivoCantidadCreada, type ArmaCreada } from "./combate/armas-creadas.js";
-export { DESARMADO, accionDeEmpunar, apuntarLanzamiento, motivoArmas, motivoDesarmado, motivoKageShuriken, motivoSombra, recuperarMunicion, segundoLanzamiento, sombraDe, usarArmas, volverAEmpunar, type ArmaEnMano, type Sombra, type UsoEnTurno } from "./combate/armas-turno.js";
+export { DESARMADO, accionDeEmpunar, apuntarLanzamiento, motivoArmas, motivoDesarmado, motivoKageShuriken, motivoSombra, recuperarMunicion, segundoLanzamiento, seSueltan, sombraDe, usarArmas, volverAEmpunar, type ArmaEnMano, type Sombra, type UsoEnTurno } from "./combate/armas-turno.js";
 export { ANALGESICOS, BOTIQUIN, USOS_DE_REMEDIO, costeDeRemedio, motivoRemedio, motivoSinEfecto, objetoDeRemedio, usarRemedio, type Remedio } from "./combate/remedios.js";
 export { HIRU_TO_YORU, momentoEn } from "./combate/cielo.js";
 export { metrosDeSalto } from "./combate/desplazar.js";

@@ -11,7 +11,8 @@ import { type Combate, type Participante, type TecnicaLanzada } from "./base.js"
 import { motivoBlanco } from "./despiste.js";
 import { dañoDe } from "./medidores.js";
 import { atributosEnCombate, buscarParticipante, modDe, valorDe } from "./preparar.js";
-import { reglasDe } from "./tecnicas.js";
+import { AGARRE, pararConUke, siguienteEsSigilosa } from "./maniobras.js";
+import { desactivarMantenida, reglasDe } from "./tecnicas.js";
 import { derribarAlPasar, terrenoDe } from "./gigante.js";
 import { finalDeRuta, recortarRuta } from "./ruta.js";
 import { cupulaEntre, distanciaEntre, metrosPorSegundo, rutaDe } from "./posiciones.js";
@@ -35,8 +36,8 @@ export const COOLDOWN_ENTABLAR = "ENTABLAR";
  * técnicas que la suben); quien vence en el piedra, papel o tijera suma
  * [MFUEx1], y también quien ganó el anterior con Agarre. Con la misma maniobra,
  * Golpe Rápido y Golpe Fuerte comparan el daño (tecnicas-academia.md) y Agarre
- * la comparativa. Empate: se anulan. Quien gana aplica su Taijutsu sin
- * esquiva ni bloqueo. Las maniobras no gastan cooldown mientras dura.
+ * la Fuerza. Empate: se anulan. Quien gana aplica su Taijutsu sin
+ * esquiva ni bloqueo, salvo con Uke Nagashi (maniobras.ts). Las maniobras no gastan cooldown mientras dura.
  */
 export function entablarTaijutsu(
   c: Combate,
@@ -84,8 +85,11 @@ export function entablarTaijutsu(
   const daño = (p: Participante, t: TecnicaLanzada) => (p.tamano === "diminuto" ? Math.floor(dañoDe(t) / 2) : dañoDe(t));
   const comp = (t: TecnicaLanzada) => valorDe(t.efectos, /^de comparativa en entablar taijutsu$/);
   const misma = ta.id === tb.id;
-  let va = misma && ta.id !== "TAIJ003R" ? daño(a, ta) : comp(ta) + (extra.a ?? 0);
-  let vb = misma && tb.id !== "TAIJ003R" ? daño(b, tb) : comp(tb) + (extra.b ?? 0);
+  // Con el mismo golpe no cuentan las mejoras de comparativa; la ventaja de Uke Nagashi, sí.
+  const igual = (p: Participante, t: TecnicaLanzada) =>
+    t.id === AGARRE ? atributosEnCombate(p).FUE + valorDe(t.efectos, /^de fuerza$/) : daño(p, t) + (t.uke ? modDe(atributosEnCombate(p), "DES") : 0);
+  let va = misma ? igual(a, ta) : comp(ta) + (extra.a ?? 0);
+  let vb = misma ? igual(b, tb) : comp(tb) + (extra.b ?? 0);
   if (VENCE_A[ta.id] === tb.id) va += modDe(atributosEnCombate(a), "FUE");
   if (VENCE_A[tb.id] === ta.id) vb += modDe(atributosEnCombate(b), "FUE");
   const ventajaA = !!a.ventajaEntablado;
@@ -95,6 +99,10 @@ export function entablarTaijutsu(
   for (const p of [a, b]) {
     p.ventajaEntablado = false;
     p.agarradoPor = null;
+    // Empieza un entablado: los sellos de otro ya no valen, y su Agarre de dentro no se mantiene.
+    if (!p.entablado) delete p.sellos;
+    if (p.ultima!.id === AGARRE) desactivarMantenida(p, AGARRE);
+    delete p.cadena;
     for (const id of MANIOBRAS) delete p.cooldowns[id];
   }
   a.entablado = b.nombre;
@@ -103,7 +111,14 @@ export function entablarTaijutsu(
   const texto = `${a.nombre}, ${NOMBRE_MANIOBRA[ta.id]} (${va}), contra ${b.nombre}, ${NOMBRE_MANIOBRA[tb.id]} (${vb})`;
   if (va === vb) return { resumen: `${acerca}${texto}: empatan y se anulan.`, daño: 0, receptor: null, efectos: [], comparativas };
   const [gana, pierde, t] = va > vb ? [a, b, ta] : [b, a, tb];
-  const d = daño(gana, t);
+  const suya = gana === a ? tb : ta;
+  if (t.finta) {
+    siguienteEsSigilosa(gana, "Kensei No Mōi", c.turno);
+    return { resumen: `${acerca}${texto}: gana ${gana.nombre}, pero era una finta (Kensei No Mōi): no hace daño y su acción inmediata es sigilosa. Si quiere, puede romper ahora el entablado (accion «romper»).`, daño: 0, receptor: null, efectos: [], comparativas };
+  }
+  const uke = pararConUke(c, pierde, suya, t, daño(gana, t));
+  if (uke && !uke.daño) return { resumen: `${acerca}${texto}: gana ${gana.nombre}, pero ${uke.frase}.`, daño: 0, receptor: null, efectos: [], comparativas };
+  const d = uke ? uke.daño : daño(gana, t);
   // Kansetsu Uchi (TAIJ203E): su Golpe Fuerte ganado con ventaja y directo causa además Lesión.
   const conVentaja = VENCE_A[t.id] === (gana === a ? tb : ta).id || (gana === a ? ventajaA : ventajaB);
   const extraEsp = conVentaja
@@ -111,11 +126,15 @@ export function entablarTaijutsu(
     : [];
   const efectos = efectosAlCuerpo([...t.efectos, ...extraEsp], t.id);
   if (t.id === "TAIJ003R") {
-    gana.ventajaEntablado = true;
+    // Sekkō Inyō: un sello en vez de la ventaja.
+    if (t.sello) gana.sellos = (gana.sellos ?? 0) + 1;
+    else gana.ventajaEntablado = true;
     pierde.agarradoPor = gana.nombre;
+    pierde.agarradoHasta = c.turno + 1;
   }
+  if (t.id === "TAIJ001R") gana.trasRapido = pierde.nombre;
   return conCritico({
-    resumen: `${acerca}${texto}: gana ${gana.nombre}${d ? ` y hace ${d} de daño` : ""}${t.id === "TAIJ003R" ? `; tiene agarrado a ${pierde.nombre} (ventaja en la siguiente maniobra y no puede romper el entablado)` : ""}.`,
+    resumen: `${acerca}${texto}: gana ${gana.nombre}${uke ? `; ${uke.frase}` : d ? ` y hace ${d} de daño` : ""}${t.id === "TAIJ003R" ? `; tiene agarrado a ${pierde.nombre} (${t.sello ? `Sekkō Inyō: ${gana.sellos} sello${gana.sellos! > 1 ? "s" : ""}, sin la ventaja` : "ventaja en la siguiente maniobra"}; no puede romper el entablado hasta que acabe el turno siguiente)` : ""}.`,
     daño: d,
     receptor: pierde.nombre,
     comparativas,

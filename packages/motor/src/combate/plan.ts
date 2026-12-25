@@ -65,7 +65,7 @@ export function motivoSinDefensa(p: Participante, defensa: DefensaActiva, t?: Te
   // quien: de quién son las acciones (una invocación normal gasta las de su invocador).
   const concentrado = motivoConcentrado(p) ?? motivoSoloResistir(t, p);
   if (concentrado) return concentrado;
-  if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return motivoInmovilizado(p);
+  if (defensa === "esquiva" && (esquivaEnElSitio(p, t) || (p.kawarimi && p.enCaida))) return motivoInmovilizado(p);
   if (p.enCaida) return `${p.nombre} está cayendo: este turno no tiene movimiento para ${COMO[defensa]}. Se resuelve con «ninguna», o usa su acción en una técnica que lo defienda.`;
   const quieto = defensa === "esquiva" ? motivoNoSeMueve(p) : motivoInmovilizado(p);
   if (quieto) return quieto;
@@ -116,9 +116,11 @@ export const idDeRemedio = (remedio: string, para: string, acciones: number) => 
 const leerRemedio = (id: string) => /^REMEDIO:(\w+):(\w+):(\d+)$/.exec(id);
 const accionesDeRemedioId = (id: string): number | null => (leerRemedio(id) ? Number(leerRemedio(id)![3]) : null);
 
+/** Las que van con una defensa, un Agarre o al liberarse (maniobras.ts, defensas.ts y liberarse.ts). */
+const SIN_ACCION = ["DEFE101E", "DEFE202E", "TAIJ302E", "RESI103E", "RESI203E"];
 /** Acciones que gasta su dueño: la de la técnica y las de atar, un segundo cada una al concentrarse y ninguna si la hace un clon. */
 export const accionesDeLanza = (t: Pick<LanzaPlan, "id" | "atar" | "sombra" | "cantidad" | "clon">): number =>
-  t.clon || t.id === CLONES_CONCENTRADOS ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? 1 + (t.atar ?? 0) + (t.sombra ? 1 : 0));
+  t.clon || t.id === CLONES_CONCENTRADOS || SIN_ACCION.includes(t.id) ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? 1 + (t.atar ?? 0) + (t.sombra ? 1 : 0));
 /** Clones que gasta. */
 export const clonesDeLanza = (t: Pick<LanzaPlan, "id" | "cantidad" | "clon">): number => (t.clon ? 1 : t.id === CLONES_CONCENTRADOS ? (t.cantidad ?? 1) : 0);
 
@@ -424,6 +426,8 @@ export function gastarDefensa(c: Combate, p: Participante, defensa: DefensaActiv
     const r = mover(c, p.nombre, { punto: a, segundos: 1 }, rng);
     if ("resumen" in r) return r.resumen;
   }
+  // El Kawarimi también se hace en el aire, sin nada en lo que apoyarse.
+  if (defensa === "esquiva" && p.kawarimi && p.enCaida) return null;
   if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return `${p.nombre} esquiva sin moverse del sitio (Kawamawari).`;
   if (defensa === "bloqueo") {
     gastarAccion(quien);

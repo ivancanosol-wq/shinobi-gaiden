@@ -1063,6 +1063,8 @@ export function sigiloPorPosicion(c: Combate, oculto: Participante, busca: Parti
     valor += v;
     notas.push(`${nota}: ${v > 0 ? "+" : ""}${v}`);
   };
+  // Las mejoras de Sigilo de Uso De Herramientas cuentan de frente y por la espalda.
+  if (t.id === "BUKI003R") sumar(t.efectos.reduce((s, e) => s + (normal(e.tipo) === "de sigilo" ? (e.valor ?? 0) : 0), 0), `mejoras de ${t.nombre}`);
   if (!espalda) {
     for (const e of t.efectos) if (e.valor !== null && /^de sigilo al usarlo de frente$/.test(normal(e.tipo))) sumar(e.valor, `${t.nombre} de frente`);
     if (t.id === "FUUT001R" && (oculto.especialidades ?? []).includes("FUUT103E")) sumar(formulaDe(oculto, "MDES-6"), "Kaze No Kage: le ven ejecutarlo de frente");

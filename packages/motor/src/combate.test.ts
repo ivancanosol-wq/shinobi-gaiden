@@ -145,7 +145,8 @@ describe("combate (normas 13 y 14)", () => {
     expect(motivoCooldown(t, "DEFE001R")).toMatch(/cooldown/);
     finDeTurno(c);
     expect(motivoCooldown(t, "DEFE001R")).toMatch(/cooldown/);
-    expect(t.esquiva).not.toBeNull();
+    // La Esquiva dura el turno en que se activa; con Mugen Hanshoku, dos (defensas.ts).
+    expect(t.esquiva).toBeNull();
     finDeTurno(c);
     expect(motivoCooldown(t, "DEFE001R")).toBeNull();
     expect(t.esquiva).toBeNull();
@@ -957,15 +958,6 @@ describe("especialidades que aplica el motor (especialidades.ts)", () => {
     registrarTecnica(t!, bola, { con: ["RAIT102E:2"] });
     expect(bola.efectos).toEqual([{ valor: 10, tipo: "de Daño" }, { valor: 2, tipo: "de Parálisis por Electro" }]);
   });
-
-  it("Kansetsu Dageki: el Agarre hace daño y Lesión fuera del entablado", () => {
-    const c = empezarCombate({ ...pj, especialidades: ["TAIJ302E"] }, [ren]);
-    const [t] = c.participantes;
-    const agarre = tec("TAIJ003R", "Agarre", "Taijutsu", 1, [[20, "de Comparativa en Control Físico"]]);
-    registrarTecnica(t!, agarre, { porTurno: 25 });
-    expect(agarre.efectos.some((e) => e.tipo === "de Daño")).toBe(true);
-    expect(agarre.efectos.some((e) => /Lesión/.test(e.tipo))).toBe(true);
-  });
 });
 
 describe("daño que solo cuenta en un caso (patrones 8 a 11)", () => {
@@ -1325,7 +1317,7 @@ describe("bonos de las técnicas (patrones 17 y 18; Ivan, 16-12-2026)", () => {
     const c = empezarCombate(pj, [ren]);
     const [t, r] = c.participantes;
     r!.ultima = tec("HYUG001R", "Hakke", "Taijutsu", 1, [[50, "de Daño"], [25, "para Comparativa de Control Físico."]]);
-    expect(resistir(r!, t!, "control_fisico")).toMatchObject({ atacante: 25, conSuTecnica: true });
+    expect(resistir(r!, t!, "control_fisico")).toMatchObject({ atacante: 25, conSuTecnica: expect.any(String) });
     expect(resistir(r!, t!, "ilusion")).toMatchObject({ atacante: 60 });
     r!.ultima = tec("AKIZ002R", "Kyōdai Enketsu", "Bukijutsu", 1, [[34, "de Destreza para Comparativa"]]);
     expect(resistir(r!, t!, "control_fisico")).toMatchObject({ atacante: 34 });

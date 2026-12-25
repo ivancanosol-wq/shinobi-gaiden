@@ -1,5 +1,7 @@
 /** Combate: comparativas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { caerEnLaIlusion, conDados, type Dados } from "./ilusiones.js";
+import { BAJO_CONTROL, CONTROL_FISICO, caerEnLaIlusion, conDados, type Dados } from "./ilusiones.js";
+import { FUTATSU } from "./liberarse.js";
+import { AGARRE } from "./maniobras.js";
 import { alRecuperarChakra } from "./remedios.js";
 import { clonesDe, motivoClonNoRegenera, SOLIDOS } from "./clones.js";
 import { olvidarClones } from "./despiste.js";
@@ -40,7 +42,16 @@ export const ATRIBUTO_RESISTE: Record<TipoResistencia, keyof Atributos> = { cont
  */
 export const comparativaPropia = (t: TecnicaLanzada | null, tipo: TipoResistencia): number =>
   valorDe(t?.efectos ?? [], /^de (destreza|inteligencia) para comparativa$/) +
-  (tipo === "control_fisico" ? valorDe(t?.efectos ?? [], /^(de comparativa en|para comparativa de) control fisico\.?$/) : 0);
+  (tipo === "control_fisico" ? valorDe(t?.efectos ?? [], /^(de comparativa en|para comparativa de) control fisico\.?$/) + (t?.id === AGARRE ? valorDe(t.efectos, /^de fuerza$/) : 0) : 0);
+
+/** Al soltarse: la técnica que lo retiene, aunque quien lo tiene haya usado otra después (golpearlo mientras lo agarra). */
+function queRetiene(a: Participante, o: Participante, tipo: TipoResistencia): TecnicaLanzada | null {
+  const nombre = tipo === "control_fisico" ? CONTROL_FISICO : tipo === "control_mental" ? BAJO_CONTROL : "";
+  const e = o.efectos.find((x) => x.nombre === nombre && x.lanzador === a.nombre);
+  if (!e || a.ultima?.id === e.origen) return a.ultima;
+  const m = a.mantenidas.find((x) => x.id === e.origen);
+  return m ? { id: m.id, nombre: m.nombre, naturaleza: "", nivel: m.nivel ?? 0, efectos: m.efectos ?? [] } : a.ultima;
+}
 
 /**
  * Ugoki (RESI102E): «[MFUEx2] de Umbral - [MFUEx2] de Velocidad Perdida». Mientras lo mantiene,
@@ -50,9 +61,9 @@ export const comparativaPropia = (t: TecnicaLanzada | null, tipo: TipoResistenci
  * respuestas, salvo Taijutsu cuerpo a cuerpo (decisión mía: la Velocidad baja solo así).
  */
 export const UMBRAL = /^de umbral$/;
-/** Meikaku (RESI302E) también dice «Umbral», pero es para percibir: no afloja un control. */
+/** Meikaku (RESI302E) y Futatsu también dicen «Umbral», pero para percibir y contra un control mental: no aflojan uno físico. */
 export function umbralUgoki(p: Participante): { umbral: number; velocidad: number } {
-  const m = p.mantenidas.find((x) => x.id !== "RESI302E" && valorDe(x.efectos ?? [], UMBRAL) > 0);
+  const m = p.mantenidas.find((x) => x.id !== "RESI302E" && x.id !== FUTATSU && valorDe(x.efectos ?? [], UMBRAL) > 0);
   return m ? { umbral: valorDe(m.efectos!, UMBRAL), velocidad: valorDe(m.efectos!, /^de velocidad( perdida)?$/) } : { umbral: 0, velocidad: 0 };
 }
 /** Se mueve con torpeza bajo el control (Ugoki): resta su Velocidad hasta liberarse o dejar de mantenerlo. */
@@ -101,9 +112,10 @@ export function resistir(
   // Agarres de los clanes de NPC (agarres.ts): Fuerza contra lo que dice la técnica.
   const presa = liberandose ? presaDe(defensor) : undefined;
   if (presa?.compara) con = { atacante: presa.compara, defensor: "FUE" };
-  const porDefecto: keyof Atributos = atacante.ultima?.id.startsWith("NARA") ? "CCK" : "INT";
+  const lanzada = liberandose ? queRetiene(atacante, defensor, tipo) : atacante.ultima;
+  const porDefecto: keyof Atributos = lanzada?.id.startsWith("NARA") ? "CCK" : "INT";
   // Patrón 18 (Ivan, 16-12-2026): si la técnica dice con qué se compara, vale eso con sus mejoras.
-  const suya = presa || ab?.tecnica === atacante.nombre ? 0 : comparativaPropia(atacante.ultima, tipo);
+  const suya = presa || ab?.tecnica === atacante.nombre ? 0 : comparativaPropia(lanzada, tipo);
   // Ninpō: Shuryō: la Fuerza del atrapado contra la de los gatos, que ya lleva lo que sube por turno.
   const gatos = liberandose ? presaDeGatos(defensor) : undefined;
   if (gatos) {
@@ -115,7 +127,7 @@ export function resistir(
     const fuerza = atributosEnCombate(defensor).FUE + alLiberarse(defensor, "FUE") + mejorasDeResistencia(defensor, "FUE");
     return { atacante: presa.vida ?? 0, defensor: fuerza, gana: ganaComparativa(presa.vida ?? 0, fuerza), con: { atacante: "CCK" as const, defensor: "FUE" as const } };
   }
-  const valorAtq = (suya || atributosEnCombate(atacante)[con.atacante ?? porDefecto]) + (presa ? 0 : valorDe(atacante.ultima?.efectos ?? [], /^de comparativa$/)) + (liberandose ? inmovilizacion(defensor) : 0);
+  const valorAtq = (suya || atributosEnCombate(atacante)[con.atacante ?? porDefecto]) + (presa ? 0 : valorDe(lanzada?.efectos ?? [], /^de comparativa$/)) + (liberandose ? inmovilizacion(defensor) : 0);
   const k = con.defensor ?? ATRIBUTO_RESISTE[tipo];
   const valorDef = atributosEnCombate(defensor)[k] + (liberandose ? 10 * defensor.atrapado + alLiberarse(defensor, k) : 0) + mejorasDeResistencia(defensor, k);
   const gana = ganaComparativa(valorAtq, valorDef);
@@ -127,7 +139,7 @@ export function resistir(
     atacante: valorAtq,
     defensor: valorDef,
     gana,
-    ...(suya ? { conSuTecnica: true } : {}),
+    ...(suya ? { conSuTecnica: lanzada!.nombre, ...(valorDe(lanzada!.efectos, /^de inteligencia para comparativa$/) ? { conInteligencia: true as const } : {}) } : {}),
     ...(presa?.compara ? { con: { atacante: presa.compara, defensor: "FUE" as const } } : {}),
     ...(torpe
       ? { ugoki: `Ugoki: el control no es total (diferencia ${valorAtq - valorDef}, umbral ${u.umbral}). ${defensor.nombre} se mueve con torpeza (−${u.velocidad} de Velocidad) y no puede defenderse, atacar ni usar técnicas o respuestas, salvo Taijutsu cuerpo a cuerpo.` }

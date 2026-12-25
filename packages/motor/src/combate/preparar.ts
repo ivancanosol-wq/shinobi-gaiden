@@ -11,7 +11,7 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { recibir } from "./ataque.js";
-import { ID_POSTURA, type Combate, type EfectoActivo, type Participante, type TamanoCombate, type TecnicaLanzada } from "./base.js";
+import { ID_ESQUIVA, ID_POSTURA, type Combate, type EfectoActivo, type Participante, type TamanoCombate, type TecnicaLanzada } from "./base.js";
 import { UMBRAL } from "./comparativas.js";
 import { dañoDe, prepararEscena, resistenciaDe } from "./medidores.js";
 import { velocidadEnVuelo } from "./posiciones.js";
@@ -252,7 +252,7 @@ export function posturaVale(p: Participante, turno: number): boolean {
 
 /** Kawarimi (DEFE101E): necesita la Postura Defensiva activada en un turno anterior. */
 export function motivoKawarimi(p: Participante, turno: number): string | null {
-  if (posturaVale(p, turno)) return null;
+  if (posturaVale(p, turno)) return !p.esquiva && p.cooldowns[ID_ESQUIVA] ? `${p.nombre} tiene la Esquiva en cooldown: el Kawarimi es una forma de esquivar y también la espera.` : null;
   return p.mantenidas.some((x) => x.id === ID_POSTURA)
     ? `${p.nombre} ha activado la Postura Defensiva este turno: el Kawarimi necesita tenerla desde un turno antes.`
     : `${p.nombre} no tiene activa la Postura Defensiva: el Kawarimi necesita haberla activado un turno antes.`;

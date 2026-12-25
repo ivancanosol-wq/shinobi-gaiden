@@ -1,5 +1,12 @@
 import {
+  ID_USO_HERRAMIENTAS,
+  OGATA_NO_KIRYU,
+  TOMEI_SOBI,
   accionDeEmpunar,
+  extraDe,
+  motivoCosas,
+  porElArma,
+  usosDe,
   accionesLibres,
   armasCreadasAhora,
   buscarArma,
@@ -24,7 +31,7 @@ import {
   CLONES_CONCENTRADOS,
   CONCENTRARSE,
   motivoTecnicaDeClon,
-  motivoZanzo,
+  motivoSellos,
   motivoSanpo,
   TOQUE_DE_CLON,
   motivoInmovilizado,
@@ -52,6 +59,10 @@ import {
   ID_BLOQUEO,
   ID_ESQUIVA,
   ID_KAWARIMI,
+  SE_LANZAN_GRATIS,
+  motivoKawarimi,
+  motivoManiobra,
+  vaConOtra,
   motivoCargando,
   motivoCooldown,
   necesitaChoque,
@@ -99,7 +110,7 @@ import {
 import { especialidadesDelPJ, prestamoDeMejoras } from './especialidades.js';
 import { leerAtributos } from './estado.js';
 import { inventarioDe } from './ficha-datos.js';
-import { conVariante, lanzada, lanzadaSuelta } from './herramientas/sesion.js';
+import { conVariante, lanzada, lanzadaSuelta, seCanaliza } from './herramientas/sesion.js';
 import { catalogoDeUso } from './tienda.js';
 import { normalizar, tecnicasPJ } from './documentos.js';
 import { sueltaEnFicha, tecnicasSueltas } from './tecnicas-sueltas.js';
@@ -151,6 +162,8 @@ export interface TecnicaCombate extends FormaDeLanzar {
   arbol: string;
   /** Usa armas o herramientas (Bukijutsu): se eligen cuáles. */
   herramientas?: true;
+  /** Ōgata No Kiryū: armas grandes por las que puede canalizarla, si quiere (Ivan, 25-12-2026). */
+  canaliza?: string[];
   /** Cuántas armas puede arrojar a la vez, si son pequeñas. */
   maximoArmas?: number;
   /** Puede repetirlo en su sombra: tiene Kage Shuriken (Ivan, 25-12-2026). */
@@ -176,6 +189,8 @@ type FichaCombate = { nombre?: string; exp: number; atributos: unknown; datos: u
 const DE_DISTANCIA = /^de (rango|alcance)( maximo)?$/;
 const DE_RADIO = /^de radio( central| al impactar| de area|\/rango)?$/;
 /** Se eligen en las ventanas aparte. */
+/** Kyōyū Kankaku se hace con otros dos y Kage Shuriken es la «sombra» de un lanzamiento. */
+const APARTE_GRATIS = ['YAMA303E', 'BUKI202E'];
 const APARTE = [ID_ESQUIVA, ID_BLOQUEO];
 
 function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: Combate['participantes'][number], conDaño = false): FormaDeLanzar {
@@ -212,6 +227,16 @@ function paraElegir(m: MejoraTecnica, atr: Parameters<typeof efectosDe>[1], nive
   return { indice: m.indice, nombre: m.nombre.includes('[') ? efecto : m.nombre, efecto, nivel: m.nivel, chakra: leerCosteTecnica(m.coste).activacion ?? 0, ...(de ? { de } : {}) };
 }
 
+/** Las armas grandes que lleva y puede empuñar. */
+async function armasGrandes(inventarioFicha: unknown, rutaDocs: string): Promise<string[]> {
+  const { inventario } = await inventarioDe(inventarioFicha, rutaDocs);
+  const catalogo = await catalogoDeUso(rutaDocs);
+  return [...new Set(inventario.empunadas.map((o) => o.nombre))].filter((n) => {
+    const o = buscarArma(catalogo, n);
+    return !!o && o.tamano === 3 && usosDe(o).empunar;
+  });
+}
+
 /** Lo que puede lanzar, sin mejoras. */
 export async function opcionesDeTurno(f: FichaCombate, c: Combate, rutaDocs: string): Promise<OpcionesDeTurno> {
   return calcular(f, c, rutaDocs, null) as Promise<OpcionesDeTurno>;
@@ -234,19 +259,22 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   const cooldown = (id: string, naturaleza: string) => {
     const cargando = yo ? motivoCargando(yo, id, naturaleza) : null;
     if (cargando) return { motivo: cargando };
-    const aparte = yo ? (motivoZanzo(yo, { id, naturaleza }) ?? motivoSanpo(c, yo, id)) : null;
+    const maniobra = yo ? (motivoManiobra(c, yo, id, []) ?? (id === ID_KAWARIMI ? motivoKawarimi(yo, c.turno) : null)) : null;
+    if (maniobra) return { motivo: maniobra };
+    const aparte = yo ? (motivoSellos(yo, { id, naturaleza }) ?? motivoSanpo(c, yo, id)) : null;
     if (aparte) return { motivo: aparte };
     const m = yo && !(id === 'JIKI302E' && puedeTaiso(c, yo)) ? motivoCooldown(yo, id) : null;
     return m ? { motivo: 'En cooldown.' } : {};
   };
   const especialidades = await especialidadesDelPJ(f.datos, rutaDocs);
+  const grandes = especialidades.includes(OGATA_NO_KIRYU) ? await armasGrandes(datos.inventario, rutaDocs) : [];
   for (const doc of (await tecnicasPJ(rutaDocs)).values()) {
     if (con && doc.id !== con.id) continue;
     if (!suyos.has(doc.documento) || APARTE.includes(doc.id)) continue;
     const t0 = await tecnicaParaUso(rutaDocs, doc.id);
     if ('motivo' in t0) continue;
-    // Sin coste indicado: es una pasiva o se declara con otra técnica (el Kawarimi sí se lanza).
-    if (t0.datos.coste.activacion === null && doc.id !== ID_KAWARIMI) continue;
+    // Sin coste indicado: es una pasiva o se declara con otra técnica (el Kawarimi, Jihi y otras sí se lanzan).
+    if ((t0.datos.coste.activacion === null && (!SE_LANZAN_GRATIS.includes(doc.id) || APARTE_GRATIS.includes(doc.id))) || vaConOtra(doc.id)) continue;
     const enFicha = comprobarEnFicha(f.datos, t0, con?.mejoras ?? []);
     const t = segunSexo(t0, sexoDe(datos.basicos?.sexoGenero));
     if (con && 'motivo' in enFicha) return enFicha;
@@ -318,12 +346,13 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(doc.id === ID_ATAQUE_ARROJADIZO ? { maximoArmas: con?.mejoras.length || con?.prestadas.length ? 1 : Math.max(1, Math.min(modificador(atr.DES), Math.min(tope, NIVEL_MAXIMO_JUTSU) + 1)) } : {}),
       ...(doc.id === ID_ATAQUE_ARROJADIZO && yo && especialidades.includes(KAGE_SHURIKEN) ? { sombra: sombraDe(yo) } : {}),
       ...(herramientas ? { herramientas: true as const } : {}),
+      ...(grandes.length && base.ofensiva && !herramientas && seCanaliza(t) ? { canaliza: grandes } : {}),
       ...(variantes.length ? { variantes } : {}),
       ...(mejoras.length ? { mejoras } : {}),
       ...cooldown(doc.id, t.datos.naturaleza),
     });
   }
-  const ata = { atadas: yo?.atadas ?? [], especialidades: especialidades.filter((x) => x === ID_KOGU || x === ID_SHUNKAN), ...(yo?.efectos.some((e) => e.nombre === DESARMADO) ? { desarmado: true as const } : {}) };
+  const ata = { atadas: yo?.atadas ?? [], especialidades: especialidades.filter((x) => x === ID_KOGU || x === ID_SHUNKAN || x === TOMEI_SOBI), ...(yo?.efectos.some((e) => e.nombre === DESARMADO) ? { desarmado: true as const } : {}) };
   if (con) return { tecnicas, herramientas: [], ata };
   // Técnicas de aldea y generales (normas 10.2 y 10.3), al nivel que tiene.
   for (const t of (await tecnicasSueltas(rutaDocs)).values()) {
@@ -443,12 +472,15 @@ export function loQueLleva(o: OpcionesDeTurno | null, pedido: unknown): { armas:
   return { armas };
 }
 
+/** El arma grande por la que canaliza la técnica, si la ha elegido (Ōgata No Kiryū). */
+export const canalDe = (t: Pick<TecnicaCombate, 'canaliza'>, objetos: string[] | undefined): string | undefined => (objetos?.length === 1 ? t.canaliza?.find((n) => n === objetos[0]) : undefined);
+
 /** Atar cuesta acciones, y un sello atado a lo que arroja estalla al llegar o se queda clavado (Ivan, 22-12-2026). */
 export function loQueAta(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], sello?: string): Pick<LanzaPlan, 'atar' | 'sello'> {
   const de = (n: string) => o.herramientas.find((x) => x.nombre === n);
   const armas = objetos.filter((n) => de(n)?.arma);
   const { acciones: atar } = accionesDeAtar(o.ata, armas, objetos.filter((n) => !de(n)?.arma), (h) => de(h)?.cantidad ?? 0);
-  const empuna = accionDeEmpunar(o.ata.desarmado, t.id, armas.map((n) => ({ cuerpo: !!de(n)?.cuerpo })));
+  const empuna = accionDeEmpunar(o.ata.desarmado, t.id, armas.map((n) => ({ cuerpo: !!de(n)?.cuerpo, peso: de(n)?.peso })), o.ata.especialidades);
   return { ...(atar + empuna ? { atar: atar + empuna } : {}), ...(t.recta && armas.some((n) => de(n)?.arroja) && objetos.some(esSello) ? { sello: sello === 'clavado' ? 'clavado' : 'al_llegar' } : {}) };
 }
 
@@ -475,7 +507,8 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
   if (t.id === TOQUE_DE_CLON && !v.clon) return { motivo: 'Elige qué clon ataca.' };
   const variante = t.variantes?.find((x) => x.nombre === v.variante);
   if (t.variantes && !variante) return { motivo: `Elige cómo usas ${t.nombre}: ${t.variantes.map((x) => x.nombre).join(', ')}.` };
-  const f = variante ?? t;
+  const canal = canalDe(t, v.objetos);
+  const f = canal ? porElArma(variante ?? t) : (variante ?? t);
   for (const n of new Set(v.objetos ?? [])) {
     const h = o.herramientas.find((x) => x.nombre === n);
     if (!h) return { motivo: `No llevas «${n}».` };
@@ -497,6 +530,8 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
   if (elegidas.some((m) => !m)) return { motivo: `No tienes esa mejora para ${t.nombre}.` };
   const deMas = motivoDeMas(o, t, v.objetos ?? [], v);
   if (deMas) return { motivo: deMas };
+  const cosas = t.id === ID_USO_HERRAMIENTAS ? motivoCosas((v.objetos ?? []).map((n) => ({ arma: !!o.herramientas.find((x) => x.nombre === n)?.arma })), extraDe(elegidas.map((m) => m!))) : null;
+  if (cosas) return { motivo: cosas };
   return {
     id: t.id,
     nombre: t.nombre,
@@ -509,6 +544,6 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(v.clon ? { clon: v.clon } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
     ...(f.unidad && (v.cantidad ?? 1) > 1 ? { cantidad: v.cantidad } : {}),
-    ...(t.herramientas && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello), ...loDeMas(o, t, v.objetos, v) } : {}),
+    ...((t.herramientas || canal) && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello), ...loDeMas(o, t, v.objetos, v) } : {}),
   };
 }

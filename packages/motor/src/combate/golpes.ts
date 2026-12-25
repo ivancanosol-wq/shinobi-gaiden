@@ -64,7 +64,7 @@ export function cancelarConGolpeRapido(
 
 /** Un Golpe Fuerte que ha dado sin que lo paren. */
 export function trasGolpeFuerte(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa, perdida: number): string | null {
-  if (t.id !== GOLPE_FUERTE || defensa !== "ninguna" || perdida <= 0 || atq === obj) return null;
+  if (t.id !== GOLPE_FUERTE || atq.entablado || defensa !== "ninguna" || perdida <= 0 || atq === obj) return null;
   atq.trasGolpeFuerte = { contra: obj.nombre, hasta: c.turno + 1 };
   return `${obj.nombre} pierde de vista a ${atq.nombre} un instante: su siguiente ataque contra ${obj.nombre} es sigiloso (el motor tira el Sigilo solo).`;
 }
@@ -85,9 +85,16 @@ export function sigiloDeKageShuriken(c: Combate, atq: Participante, obj: Partici
   return tirarSinVerse(c, atq, obj, "Oculto en la sombra del primer lanzamiento");
 }
 
-function tirarSinVerse(c: Combate, atq: Participante, obj: Participante, como: string): string {
+/** Ichi-Ni, o el ataque que sigue a una finta o a un Kawarimi (maniobras.ts). */
+export function sigiloDeManiobra(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa): string | null {
+  if (!t.sigilosa || defensa === "fuera_de_alcance" || obj.sorpresa?.de === atq.nombre || atq === obj || t.vistaPor?.includes(obj.nombre) || (t.soloContra && t.soloContra !== obj.nombre)) return null;
+  t.vistaPor = [...(t.vistaPor ?? []), obj.nombre];
+  return tirarSinVerse(c, atq, obj, t.sigilosa, t.sigiloDeMas);
+}
+
+function tirarSinVerse(c: Combate, atq: Participante, obj: Participante, como: string, deMas = 0): string {
   const r = tiradaSigilo(
-    atq.cuerpoActual.sigilo + sigiloPorPosicion(c, atq, obj).valor + sigiloDelHumo(c, atq),
+    atq.cuerpoActual.sigilo + deMas + sigiloPorPosicion(c, atq, obj).valor + sigiloDelHumo(c, atq),
     reduccionDeteccion(obj, c.turno, atq),
     undefined,
     Math.max(0, obj.cuerpoActual.sigilo - reduccionVision(obj)) + ventajaAlDescubrir(obj, true).valor,

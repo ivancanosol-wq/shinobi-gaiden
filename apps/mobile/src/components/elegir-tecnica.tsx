@@ -1,4 +1,4 @@
-import { ID_CHOQUE, accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, lineasDeCono, motivoSombra, partesDeArma, seCopia, ventajasCon, COSTE_CHAKURA_TO } from '@shinobi/motor';
+import { ID_CHOQUE, ID_USO_HERRAMIENTAS, accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, extraDe, lineasDeCono, motivoCosas, motivoSombra, partesDeArma, porElArma, seCopia, ventajasCon, COSTE_CHAKURA_TO } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -20,7 +20,8 @@ function useForma(clave: string, t: Pick<LanzaPlan, 'id' | 'variante' | 'mejoras
   const mejorada = useTecnicaConMejoras(clave, t.id, t.mejoras);
   const suelta = opciones.data?.tecnicas.find((x) => x.id === t.id);
   const tecnica = t.mejoras?.length ? (mejorada.data ?? suelta) : suelta;
-  const forma: FormaDeLanzar | undefined = tecnica?.variantes?.find((v) => v.nombre === t.variante) ?? tecnica;
+  const suya: FormaDeLanzar | undefined = tecnica?.variantes?.find((v) => v.nombre === t.variante) ?? tecnica;
+  const forma = suya && tecnica?.canaliza && t.objetos?.length ? porElArma(suya) : suya;
   const herramientas = opciones.data?.herramientas ?? [];
   const arrojadas = tecnica?.maximoArmas ? (t.objetos ?? []).filter((n) => herramientas.find((h) => h.nombre === n)?.arroja).length : 0;
   /** Cuántos proyectiles salen: los de la técnica, los que eliges o las armas que arrojas. */
@@ -66,7 +67,7 @@ export function ElegirTecnica({ clave, contra, quedan = 3, onElegir, onCancelar 
 const soloClones = (t: TecnicaCombate) => !!t.motivo || t.id === 'TOQUE:CLON';
 
 /** Si hay algo que decidir de cómo se usa: variante, mejoras, con qué o cuántas. */
-export const seAjusta = (t: TecnicaCombate | undefined) => !!t && !!(t.variantes || t.mejoras || t.herramientas || t.clones || (t.unidad?.maximo ?? 1) > 1);
+export const seAjusta = (t: TecnicaCombate | undefined) => !!t && !!(t.variantes || t.mejoras || t.herramientas || t.canaliza || t.clones || (t.unidad?.maximo ?? 1) > 1);
 
 /** Cómo usa una técnica ya declarada: su variante, sus mejoras, con qué y cuántas manda. */
 export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave: string; base: TecnicaCombate; lanza: LanzaPlan; /** Acciones que le quedan para esta técnica, con la suya. */ libres: number; onListo: (t: LanzaPlan) => void }) {
@@ -90,13 +91,15 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
     ? accionesDeAtar(ata, armas, objetos.filter((n) => !esArma(n)), (n) => herramientas.find((h) => h.nombre === n)?.cantidad ?? 0)
     : { acciones: 0, dobles: [] };
   /** Desarmado: volver a empuñar cuesta otra (Ivan, 25-12-2026). */
-  const porEmpunar = accionDeEmpunar(ata?.desarmado, tecnica.id, armas.map((n) => ({ cuerpo: !!herramientas.find((h) => h.nombre === n)?.cuerpo })));
+  const porEmpunar = accionDeEmpunar(ata?.desarmado, tecnica.id, armas.map((n) => ({ cuerpo: !!herramientas.find((h) => h.nombre === n)?.cuerpo, peso: herramientas.find((h) => h.nombre === n)?.peso })), ata?.especialidades);
   const atar = porAtar + porEmpunar;
   /** Kage Shuriken: el mismo lanzamiento otra vez, en su sombra (Ivan, 25-12-2026). */
   const sinSombra = tecnica.sombra ? (clon ? 'Tu clon solo tiene una acción.' : motivoSombra(tecnica.sombra, objetos, herramientas)) : null;
   const sombra = repite && !!tecnica.sombra && !sinSombra;
   const ventajas = tecnica.herramientas ? ventajasCon(tecnica.id, objetos, herramientas) : [];
   const ventaja = pideVentaja && ventajas.includes(pideVentaja) ? pideVentaja : undefined;
+  /** Uso De Herramientas: una cada vez, y una más por cada mejora (Ivan, 25-12-2026). */
+  const cosas = tecnica.id === ID_USO_HERRAMIENTAS ? motivoCosas(objetos.map((n) => ({ arma: esArma(n) })), extraDe(mejoras)) : null;
   const conSello = !!forma.recta && objetos.some(esSello) && armas.some((n) => herramientas.find((h) => h.nombre === n)?.arroja);
 
   /** Las que ya llevas atadas: de un toque, el arma y lo suyo. */
@@ -116,6 +119,8 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
       ? 'Elige cómo la usas.'
       : tecnica.herramientas && herramientas.length && !objetos.length
         ? 'Elige con qué.'
+        : cosas
+          ? cosas
         : tecnica.maximoArmas && arrojadas > tecnica.maximoArmas
           ? mejoras.length
             ? 'Con mejoras solo puedes arrojar un arma.'
@@ -190,6 +195,17 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
         ) : (
           <Text style={texto.suave}>No llevas armas ni herramientas.</Text>
         )
+      ) : null}
+      {tecnica.canaliza ? (
+        <>
+          <Text style={texto.cuerpo}>¿La canalizas por tu arma?</Text>
+          <View style={styles.fila}>
+            <Opcion titulo="No" elegida={!objetos.length} onPress={() => setObjetos([])} />
+            {tecnica.canaliza.map((n) => (
+              <Opcion key={n} titulo={n} detalle="Llega lo que el arma, y suma sus efectos" elegida={objetos.includes(n)} onPress={() => setObjetos([n])} />
+            ))}
+          </View>
+        </>
       ) : null}
       {porEmpunar ? <Text style={texto.suave}>Te han desarmado: volver a empuñar te cuesta 1 acción más.</Text> : null}
       {porAtar ? <Text style={texto.suave}>Atarlo te cuesta {porAtar === 1 ? '1 acción más' : `${porAtar} acciones más`}.{dobles.length ? ` Con Shunkan Riyō gastas uno más de ${dobles.join(' y ')}.` : ''}</Text> : null}
