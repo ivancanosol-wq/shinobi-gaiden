@@ -14,7 +14,7 @@ import { sangrar } from "./acciones.js";
 import { esperaAlJugador, motivoChocado, conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante,
   type Pendiente, type TecnicaLanzada } from "./base.js";
 import { ID_CHOQUE, abrirForcejeo, acabarForcejeo, chocaComoNinjutsu, dañoDeChoque, motivoNoChocan } from "./choque.js";
-import { esNinjutsu, quitarTorpeza, reflejar } from "./comparativas.js";
+import { esNinjutsu, motivoNoLoVeVenir, noLoVeVenir, quitarTorpeza, reflejar } from "./comparativas.js";
 import { cambiaLaLuz, darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
 import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, paralizadoDelTodo, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
@@ -838,6 +838,8 @@ function resolverSinCortar(
   if (tarde && !guardia && defensa !== "ninguna" && defensa !== "fuera_de_alcance") {
     return { motivo: `${(protege ?? o).nombre} declaró antes que ${a.nombre}: no puede reaccionar a ${p!.tecnica.nombre} (normas 13.1). Solo se defiende si está en Postura Defensiva, y entonces lo hace sola; resuélvelo con «ninguna».` };
   }
+  const ciego = defensa === "choque" && !guardia && p && !protege && noLoVeVenir(o, p) && !(c.mapa && (o.reaccion ?? o.ultima)?.enMapa);
+  if (ciego) return { motivo: `${motivoNoLoVeVenir(o, p)} Resuélvelo con «ninguna».` };
   if (guardia) defensa = "ninguna";
   const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) && !yaDefendido(c, p, o, defensa) ? defensa : null;
   if (defensa === "esquiva" && p && defendidoConTecnica(c, p, o)) {
@@ -1355,12 +1357,29 @@ export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetiv
 }
 
 function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa, dados: number): ResultadoAtaque | { motivo: string } {
+  // La sorpresa de otro ataque suyo espera a que llegue ese.
+  const o = buscarParticipante(c, nombreObjetivo);
+  const a = buscarParticipante(c, nombreAtacante);
+  const x = a && c.pendientes?.find((y) => y.tecnica === a.ultima);
+  const otra = o?.sorpresa;
+  if (!o || !x || otra?.de !== a.nombre || otra.ataque === undefined || otra.ataque === x.id) return resolverElGolpe(c, nombreAtacante, nombreObjetivo, defensa, dados);
+  delete o.sorpresa;
+  const r = resolverElGolpe(c, nombreAtacante, nombreObjetivo, defensa, dados);
+  o.sorpresa ??= otra;
+  return r;
+}
+
+function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa, dados: number): ResultadoAtaque | { motivo: string } {
   const atq = buscarParticipante(c, nombreAtacante);
   const obj = buscarParticipante(c, nombreObjetivo);
   const t = atq?.ultima;
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
   if (t && obj?.sorpresa?.de === nombreAtacante && noLoSorprende(obj, t)) delete obj.sorpresa;
   const trasFuerte = t && atq && obj ? (sigiloDeManiobra(c, atq, obj, t, defensa) ?? sigiloTrasGolpeFuerte(c, atq, obj, defensa) ?? sigiloDeKageShuriken(c, atq, obj, t, defensa)) : null;
+  // Lo que va oculto sin un Hide (Kage Shuriken, tras un Golpe Fuerte…) tira su Sigilo aquí.
+  if (trasFuerte && defensa === "choque" && t && atq && obj && !obj.reaccion?.enMapa && !quienLoProtege(c, atq, obj) && obj.sorpresa?.de === atq.nombre) {
+    return { motivo: `${trasFuerte} ${motivoNoLoVeVenir(obj, { atacante: atq.nombre, tecnica: t })} Resuélvelo con «ninguna».` };
+  }
   const sangraba = !!obj && sangra(obj);
   const vida = obj?.vida ?? 0;
   // Los muros de jutsu que tenga en medio (terreno.ts): si los rompe, sigue con lo que le sobra.
