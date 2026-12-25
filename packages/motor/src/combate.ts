@@ -69,7 +69,7 @@ export { ABSORTO, BAJO_CONTROL, CONTROL_FISICO, EN_ILUSION, caerEnLaIlusion, con
 export { motivoLiberarse, presaDe } from "./combate/agarres.js";
 export { CLIMAS, costeEnCombate, describirClima, metrosQueVe, motivoClima, motivoHuracan, motivoNoLoVe } from "./combate/clima.js";
 export { materialDe, motivoTerreno } from "./combate/materiales.js";
-export { loMuevenOtros, AIKOU, KIOKU, KOSHI_TANDAN, PETRIFICADO, caerBajoControl, comparaInteligencia, esControl, fueraPorSello, motivoControl, motivoNoAtaca, motivoControlado, motivoEspiritu, motivoOlvidada, sinComparar, soltarDe, soloTecnicas } from "./combate/cuerpo-ajeno.js";
+export { loMuevenOtros, AIKOU, KIOKU, KOSHI_TANDAN, PETRIFICADO, caerBajoControl, comparaInteligencia, esControl, seResiste, sujeta, fueraPorSello, motivoControl, motivoNoAtaca, motivoControlado, motivoEspiritu, motivoOlvidada, sinComparar, soltarDe, soloTecnicas } from "./combate/cuerpo-ajeno.js";
 export { aguaElectrica, describirAgua, porElAgua } from "./combate/electricidad.js";
 export { estaInundado, motivoAgua, tamanoDelAgua } from "./combate/fuentes.js";
 export { HAHA, SUIRYUDAN, leerDragones, motivoDragones, repartosDeDragones } from "./combate/dragones.js";

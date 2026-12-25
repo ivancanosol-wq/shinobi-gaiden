@@ -29,7 +29,7 @@ import { motivoNoAtaca } from "./cuerpo-ajeno.js";
 import { quienGasta, quienPaga } from "./invocaciones.js";
 import { accionesMaximas } from "./acciones.js";
 import { movimientosLibres, type DefensaActiva } from "./plan.js";
-import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover, rutaDe } from "./posiciones.js";
+import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover, obstaculoLlamado, rutaDe } from "./posiciones.js";
 import { buscarParticipante, motivoNoActua } from "./preparar.js";
 import { finalDeRuta, recortarRuta, type Punto } from "./ruta.js";
 import { apuntar, cubre, enTrayectoria, faltanEnCamino } from "./trayectoria.js";
@@ -127,6 +127,8 @@ export function declararMovimiento(c: Combate, nombre: string, datos: Omit<Movim
   if (quieto) return { motivo: quieto };
   const { segundos, desde, metros, sumergirse, ...a } = datos;
   if (!a.hacia && !a.alejarse_de && !a.punto) return { motivo: "Di hacia quién (hacia), de quién se aleja (alejarse_de) o a qué punto." };
+  const otro = a.punto ? undefined : (a.hacia ?? a.alejarse_de);
+  if (otro && !buscarParticipante(c, otro)?.pos && !(a.hacia && obstaculoLlamado(c, a.hacia, p.pos))) return { motivo: `«${otro}» no es nadie colocado en el combate ni nada del mapa. A un punto se va con x e y.` };
   const suyos = (c.movimientos ?? []).filter((m) => m.quien === p.nombre);
   const seg = Math.floor(segundos);
   const libres = movimientosLibres(p) - suyos.length;
