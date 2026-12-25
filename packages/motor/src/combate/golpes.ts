@@ -15,6 +15,7 @@ import { conPendiente, type Combate, type Participante, type Pendiente, type Tec
 import { motivoNoLoVe } from "./clima.js";
 import { busquedaExtra, marcarSorpresa, tiradaSigilo } from "./comparativas.js";
 import { sigiloDelHumo } from "./herramientas.js";
+import { KAGE_SHURIKEN } from "../armas.js";
 import { esCuerpoACuerpo, noLlega, posicionEntre, sigiloPorPosicion } from "./posiciones.js";
 import { reduccionDeteccion } from "./preparar.js";
 import { modoArmaDe } from "./resistencias.js";
@@ -75,6 +76,16 @@ export function sigiloTrasGolpeFuerte(c: Combate, atq: Participante, obj: Partic
   delete atq.trasGolpeFuerte;
   // Si ya se había ocultado con un Hide, vale esa tirada.
   if (g.contra !== obj.nombre || c.turno > g.hasta || obj.sorpresa?.de === atq.nombre) return null;
+  return tirarSinVerse(c, atq, obj, "Tras el Golpe Fuerte");
+}
+
+/** Kage Shuriken: el segundo lanzamiento va oculto en la sombra del primero. */
+export function sigiloDeKageShuriken(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, defensa: Defensa): string | null {
+  if (t.id !== KAGE_SHURIKEN || defensa === "fuera_de_alcance" || obj.sorpresa?.de === atq.nombre || atq === obj) return null;
+  return tirarSinVerse(c, atq, obj, "Oculto en la sombra del primer lanzamiento");
+}
+
+function tirarSinVerse(c: Combate, atq: Participante, obj: Participante, como: string): string {
   const r = tiradaSigilo(
     atq.cuerpoActual.sigilo + sigiloPorPosicion(c, atq, obj).valor + sigiloDelHumo(c, atq),
     reduccionDeteccion(obj, c.turno, atq),
@@ -83,5 +94,5 @@ export function sigiloTrasGolpeFuerte(c: Combate, atq: Participante, obj: Partic
   );
   const visto = !motivoNoLoVe(c, obj, atq) && (r.detectada || busquedaExtra(obj, c.turno, r.oculto, r.sigiloBusca).detectada);
   if (!visto) marcarSorpresa(c, atq.nombre, obj.nombre, Math.max(1, r.oculto - r.busca));
-  return `Tras el Golpe Fuerte, ${atq.nombre} ataca sin que se le vea venir: Sigilo ${r.oculto} contra ${r.busca}, ${visto ? `${obj.nombre} lo ve` : `${obj.nombre} no lo ve (−${obj.sorpresa?.valor ?? 0} de potencial de Esquiva)`}.`;
+  return `${como}, ${atq.nombre} ataca sin que se le vea venir: Sigilo ${r.oculto} contra ${r.busca}, ${visto ? `${obj.nombre} lo ve` : `${obj.nombre} no lo ve (−${obj.sorpresa?.valor ?? 0} de potencial de Esquiva)`}.`;
 }

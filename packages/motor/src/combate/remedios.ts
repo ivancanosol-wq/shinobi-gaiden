@@ -1,0 +1,124 @@
+/**
+ * Combate: Botiquín y Kit de Analgésicos (objetos.md; Uso De Herramientas, BUKI003R; Ivan, 25-12-2026).
+ *
+ * - Botiquín: «la totalidad de ese turno» y uno de sus beneficios: Vida ([MDESx2] de Curación, por su
+ *   Intensidad), Velocidad perdida por Lesión o Salud ([MDESx1]) o parar el Sangrado: el básico y el
+ *   medio se van; el crítico se queda en 1 de Salud por turno, sin subir.
+ * - Analgésicos: [MINTx1] de Infección y los mismos puntos en una estadística de cuerpo; cada segundo que
+ *   dedique después a recuperar Chakra le da 1 punto más. Esa Infección es controlada: baja 1 cada turno.
+ * - Con Shunkan Riyō (BUKI301E), 1 acción en vez de 3, gastando dos usos.
+ *
+ * Decisiones de Claude: vale para uno mismo o para alguien a 2 m; no, entablado o con un ataque encima
+ * sin resolver («ni bajo presión»). Mientras dura, la Infección controlada resta Vida como la otra.
+ */
+import type { Cuerpo } from "../atributos.js";
+import { accionesLibres } from "./acciones.js";
+import { curar, estaInconsciente } from "./ataque.js";
+import type { Combate, Participante } from "./base.js";
+import { curacionDe } from "./despues.js";
+import { ID_SHUNKAN } from "./herramientas.js";
+import { distanciaEntre } from "./posiciones.js";
+import { motivoInmovilizado } from "./preparar.js";
+import { ataquesContraPJ } from "./plan.js";
+import { formulaDe } from "./tecnicas.js";
+
+export const BOTIQUIN = "Botiquin";
+export const ANALGESICOS = "Kit de Analgésicos";
+export const INFECCION_CONTROLADA = "Infección controlada";
+const ACCIONES_DEL_TURNO = 3;
+const ALCANCE = 2;
+
+export type Remedio = "botiquin" | "analgesico";
+export const USOS_DE_REMEDIO: Record<Remedio, readonly string[]> = {
+  botiquin: ["vida", "velocidad", "salud", "sangrado"],
+  analgesico: ["salud", "velocidad", "tenketsu", "sigilo"],
+};
+export const objetoDeRemedio = (r: Remedio): string => (r === "botiquin" ? BOTIQUIN : ANALGESICOS);
+
+/** Lo que cuesta: con Shunkan Riyō y dos usos, 1 acción. */
+export function costeDeRemedio(p: Pick<Participante, "especialidades">, usos: number): { acciones: number; usos: number } {
+  return p.especialidades?.includes(ID_SHUNKAN) && usos >= 2 ? { acciones: 1, usos: 2 } : { acciones: ACCIONES_DEL_TURNO, usos: 1 };
+}
+
+const le = (p: Participante, k: keyof Cuerpo) => Math.max(0, p.cuerpo[k] - p.cuerpoActual[k]);
+
+/** Por qué ese remedio no le haría nada, o null. */
+export function motivoSinEfecto(o: Participante, r: Remedio, para: string): string | null {
+  if (r === "botiquin" && para === "vida") return o.vida >= o.vidaMax ? `${o.nombre} tiene la Vida al máximo.` : null;
+  if (r === "botiquin" && para === "sangrado") return o.efectos.some((e) => e.nombre === "Sangrado") ? null : `${o.nombre} no está sangrando.`;
+  return le(o, para as keyof Cuerpo) ? null : `A ${o.nombre} no le falta ${para === "salud" ? "Salud" : para === "velocidad" ? "Velocidad" : para === "sigilo" ? "Sigilo" : "Tenketsu"}.`;
+}
+
+/** Por qué no puede usarlo ahora, o null. */
+export function motivoRemedio(c: Combate, p: Participante, o: Participante, r: Remedio, para: string, usos: number): string | null {
+  if (!USOS_DE_REMEDIO[r].includes(para)) return `«para» es ${USOS_DE_REMEDIO[r].join(", ")}.`;
+  if (usos < 1) return `${p.nombre} no lleva ${objetoDeRemedio(r)}.`;
+  if (estaInconsciente(p)) return `${p.nombre} está inconsciente.`;
+  const inm = motivoInmovilizado(p);
+  if (inm) return inm;
+  if (p.entablado) return `${p.nombre} está en un cuerpo a cuerpo: no puede usar ${objetoDeRemedio(r)} bajo presión.`;
+  if (o !== p && p.pos && o.pos && distanciaEntre(p.pos, o.pos) > ALCANCE + 0.05) return `${o.nombre} está a más de ${ALCANCE} m: primero hay que acercarse.`;
+  if (p.esPJ && ataquesContraPJ(c).length) return `A ${p.nombre} le viene un ataque encima: primero tiene que resolverse.`;
+  const coste = costeDeRemedio(p, usos).acciones;
+  const libres = accionesLibres(p);
+  if (coste > libres) return `Usar ${objetoDeRemedio(r)} pide el turno completo, ${coste} acciones (1 con Shunkan Riyō y dos usos), y a ${p.nombre} le quedan ${libres}.`;
+  return motivoSinEfecto(o, r, para);
+}
+
+const recuperar = (o: Participante, k: keyof Cuerpo, n: number): number => {
+  const van = Math.min(n, le(o, k));
+  o.cuerpoActual[k] += van;
+  return van;
+};
+const NOMBRES: Record<keyof Cuerpo, string> = { salud: "Salud", velocidad: "Velocidad", tenketsu: "Tenketsu", sigilo: "Sigilo" };
+
+/** Lo usa: gasta las acciones. `gastados`: los usos que consume. */
+export function usarRemedio(c: Combate, p: Participante, o: Participante, r: Remedio, para: string, usos: number): { motivo: string } | { resumen: string; gastados: number } {
+  const no = motivoRemedio(c, p, o, r, para, usos);
+  if (no) return { motivo: no };
+  const coste = costeDeRemedio(p, usos);
+  p.acciones = (p.acciones ?? 0) + coste.acciones;
+  const quien = `${p.nombre} usa ${r === "botiquin" ? "el Botiquín" : "los analgésicos"}${o === p ? "" : ` con ${o.nombre}`}`;
+  let que: string;
+  if (r === "botiquin" && para === "vida") {
+    const n = curar(o, curacionDe([{ valor: formulaDe(p, "[MDESx2]"), tipo: "de Curación" }], o.cuerpoActual.salud).pv);
+    que = `recupera ${n} PV (${o.vida} / ${o.vidaMax})`;
+  } else if (r === "botiquin" && para === "sangrado") {
+    const fuertes = o.efectos.filter((e) => e.nombre === "Sangrado" && e.nivel === "crítico");
+    o.efectos = o.efectos.filter((e) => e.nombre !== "Sangrado" || fuertes[0] === e);
+    if (fuertes[0]) {
+      // Estabilizado: 1 de Salud por turno, como el medio.
+      fuertes[0].nivel = "medio";
+      delete fuertes[0].acumulado;
+    }
+    que = fuertes.length ? "el Sangrado crítico queda estabilizado: 1 de Salud por turno, sin empeorar" : "el Sangrado se detiene";
+  } else {
+    const k = para as keyof Cuerpo;
+    const puntos = formulaDe(p, r === "botiquin" ? "[MDESx1]" : "[MINTx1]");
+    que = `recupera ${recuperar(o, k, puntos)} de ${NOMBRES[k]} (${o.cuerpoActual[k]} / ${o.cuerpo[k]})`;
+    if (r === "analgesico" && puntos > 0) {
+      const previa = o.efectos.find((e) => e.nombre === INFECCION_CONTROLADA);
+      o.efectos = o.efectos.filter((e) => e !== previa);
+      o.efectos.push({ nombre: INFECCION_CONTROLADA, valor: (previa?.valor ?? 0) + puntos, nivel: null, turnos: null, tecnica: ANALGESICOS, trata: k });
+      que += `, con ${(previa?.valor ?? 0) + puntos} de Infección controlada, que baja 1 cada turno; mientras dure, cada segundo que dedique a recuperar Chakra le da 1 punto más`;
+    }
+  }
+  return { resumen: `${quien}: ${que}. Le cuesta ${coste.acciones} ${coste.acciones === 1 ? "acción y dos usos (Shunkan Riyō)" : "acciones"}.`, gastados: coste.usos };
+}
+
+/** Un segundo recuperando Chakra con analgésicos en el cuerpo: 1 punto de lo que tratan. */
+export function alRecuperarChakra(p: Participante, segundos = 1): string | null {
+  const e = p.efectos.find((x) => x.nombre === INFECCION_CONTROLADA && x.trata);
+  const n = e ? recuperar(p, e.trata!, segundos) : 0;
+  return n ? `los analgésicos le devuelven ${n} de ${NOMBRES[e!.trata!]}` : null;
+}
+
+/** Al cerrar el turno: resta Vida y baja 1. */
+export function controladaAlFinal(p: Participante): { pierde: number; sigue: boolean } | null {
+  const e = p.efectos.find((x) => x.nombre === INFECCION_CONTROLADA);
+  if (!e) return null;
+  const pierde = e.valor;
+  e.valor -= 1;
+  if (e.valor <= 0) p.efectos = p.efectos.filter((x) => x !== e);
+  return { pierde, sigue: e.valor > 0 };
+}

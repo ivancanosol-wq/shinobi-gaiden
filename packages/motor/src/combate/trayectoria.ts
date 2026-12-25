@@ -100,7 +100,7 @@ export function parteDelCono(t: TecnicaLanzada, k: number): TecnicaLanzada {
     if (t.id === "KATO001R" && /quemadura/.test(normal(e.tipo))) return { ...e, valor: e.valor * k };
     return reparte.test(normal(e.tipo).trim()) ? { ...e, valor: parte(e.valor) } : e;
   });
-  return { ...t, efectos, ...(t.dañoBase ? { dañoBase: parte(t.dañoBase) } : {}) };
+  return { ...t, efectos, ...(t.tamanos && Number.isInteger(k) ? { tamanos: [...t.tamanos].sort((x, y) => y - x).slice(0, k) } : {}), ...(t.dañoBase ? { dañoBase: parte(t.dañoBase) } : {}) };
 }
 
 /** Fija hacia dónde va lo que acaba de lanzar en recta: un punto, no una persona. */

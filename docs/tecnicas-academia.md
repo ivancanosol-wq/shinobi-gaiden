@@ -209,7 +209,7 @@ Los cuatro árboles con los que empiezan todos los personajes: Taijutsu, Defensi
 
 ### Rama 1
 
-- **Ataque Empuñado** (Bukijutsu · Nivel 1 · 15 de Chakra · BUKI001R)
+- **Ataque Empuñado** (Bukijutsu · Nivel 1 · 0 de Chakra · BUKI001R)
   - El usuario empuña tantas armas como cubra su Modificador de Fuerza, pagando el Valor de Tamaño de cada una (1 pequeña, 2 mediana, 3 grande), con el límite de sus manos libres. Si no le alcanza para dos a la vez, puede alternarlas pero atacar solo con una. Desenfundar tarda 1 segundo. En una acometida con varias armas, el daño por Valor de Tamaño y los efectos de todas se aplican a la vez y se suman al daño final. Si ataca con un arma en cada mano por separado, cada ataque ocurre en un segundo distinto, paga su coste y se mejora por separado. Cada turno elige entre una acometida con varias armas o varios ataques simples; en ambos casos, cada arma ataca una sola vez por turno.
   - **Efecto:** [FUEx1] de Daño - [MFUEx1] de Fuerza para Valor de Tamaño
 

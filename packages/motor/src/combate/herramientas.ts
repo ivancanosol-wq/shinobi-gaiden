@@ -21,6 +21,7 @@
  * - Un arma clavada la recoge cualquiera con 1 acción a 2 metros o menos. Al ganar, el PJ recupera
  *   las suyas (`armasAlGanar`; Ivan, 23-12-2026).
  */
+import { recuperarMunicion } from "./armas-turno.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { UNOS_SEGUNDOS, declararSinAccion } from "./aldea.js";
 import { aplicarEfecto, efectosAlCuerpo, estaInconsciente, recibir } from "./ataque.js";
@@ -342,6 +343,7 @@ function enLaMano(c: Combate, p: Participante, k: ArmaClavada): string[] {
   const { arma, lleva } = partesDeArma(k.nombre);
   const atado = lleva.filter(seAta).map((h) => conLoAtado(arma, [h]));
   if (atado.length) p.atadas = [...(p.atadas ?? []), ...atado];
+  recuperarMunicion(p, [arma, ...lleva]);
   return [arma, ...lleva];
 }
 

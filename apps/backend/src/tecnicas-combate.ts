@@ -1,5 +1,17 @@
 import {
+  accionDeEmpunar,
   accionesLibres,
+  armasCreadasAhora,
+  buscarArma,
+  clanDe,
+  costeDeRemedio,
+  DESARMADO,
+  idDeRemedio,
+  motivoRemedio,
+  motivoSinEfecto,
+  objetoDeRemedio,
+  seArroja,
+  USOS_DE_REMEDIO,
   atributosEnCombate,
   chakraPorSegundo,
   clonesLibres,
@@ -79,6 +91,7 @@ import { especialidadesDelPJ, prestamoDeMejoras } from './especialidades.js';
 import { leerAtributos } from './estado.js';
 import { inventarioDe } from './ficha-datos.js';
 import { conVariante, lanzada, lanzadaSuelta } from './herramientas/sesion.js';
+import { catalogoDeUso } from './tienda.js';
 import { normalizar, tecnicasPJ } from './documentos.js';
 import { sueltaEnFicha, tecnicasSueltas } from './tecnicas-sueltas.js';
 import { arbolesParaPasivas, comprobarEnFicha, mejorasCompradas, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from './uso-tecnica.js';
@@ -141,11 +154,11 @@ export interface TecnicaCombate extends FormaDeLanzar {
 export interface OpcionesDeTurno {
   tecnicas: TecnicaCombate[];
   /** Armas y herramientas que lleva encima. */
-  herramientas: { nombre: string; cantidad: number; arroja: boolean; /** Es un arma: a ella se atan el hilo, el sello o la bomba de humo. */ arma?: true }[];
+  herramientas: { nombre: string; cantidad: number; arroja: boolean; /** Es un arma: a ella se atan el hilo, el sello o la bomba de humo. */ arma?: true; /** Sale de su cuerpo: no se la pueden quitar. */ cuerpo?: true }[];
   /** Lo que ya lleva atado y si atar le sale gratis (Kōgu No Ketsugō): cuánto le cuesta lo demás. */
-  ata: { atadas: string[]; especialidades: string[] };
+  ata: { atadas: string[]; especialidades: string[]; /** Atacar con un arma empuñada le cuesta 1 acción más: volver a empuñarla. */ desarmado?: true };
 }
-type FichaCombate = { exp: number; atributos: unknown; datos: unknown };
+type FichaCombate = { nombre?: string; exp: number; atributos: unknown; datos: unknown };
 
 const DE_DISTANCIA = /^de (rango|alcance)( maximo)?$/;
 const DE_RADIO = /^de radio( central| al impactar| de area|\/rango)?$/;
@@ -293,7 +306,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...cooldown(doc.id, t.datos.naturaleza),
     });
   }
-  const ata = { atadas: yo?.atadas ?? [], especialidades: especialidades.filter((x) => x === ID_KOGU || x === ID_SHUNKAN) };
+  const ata = { atadas: yo?.atadas ?? [], especialidades: especialidades.filter((x) => x === ID_KOGU || x === ID_SHUNKAN), ...(yo?.efectos.some((e) => e.nombre === DESARMADO) ? { desarmado: true as const } : {}) };
   if (con) return { tecnicas, herramientas: [], ata };
   // Técnicas de aldea y generales (normas 10.2 y 10.3), al nivel que tiene.
   for (const t of (await tecnicasSueltas(rutaDocs)).values()) {
@@ -316,7 +329,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   if (yo) {
     const clones = [...clonesLibres(c, yo), ...ninkenLibres(c, yo)].filter((x) => !motivoInmovilizado(x));
     for (const t of tecnicas) {
-      const saben = /^CLAVADA:/.test(t.id) ? [] : clones.filter((x) => !motivoTecnicaDeClon(x, t.id) && !motivoCooldown(x, t.id));
+      const saben = /^(CLAVADA|REMEDIO):/.test(t.id) ? [] : clones.filter((x) => !motivoTecnicaDeClon(x, t.id) && !motivoCooldown(x, t.id));
       if (saben.length) t.clones = saben.map((x) => x.nombre);
     }
     const tocan = clones.filter((x) => x.invocacion?.golpe);
@@ -325,9 +338,16 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   }
   const { inventario } = await inventarioDe(datos.inventario, rutaDocs);
   const lleva = Object.entries(inventario).flatMap(([categoria, l]) => l.map((o) => ({ nombre: o.nombre, categoria })));
+  const catalogo = await catalogoDeUso(rutaDocs);
+  const quien = { clan: clanDe(f.nombre ?? yo?.nombre ?? ''), especialidades };
+  const comoSeUsa = (nombre: string) => buscarArma(catalogo, nombre, quien);
+  if (yo) tecnicas.push(...deRemedios(c, yo, (n) => unidadesDe(inventario, n)));
+  // Las que puede sacar ahora de sus técnicas (Ivan, 25-12-2026).
+  const armas = (l: { nombre: string; categoria: string; tamano: number }[]) => l.filter((o) => o.categoria !== 'herramientas');
+  const creadas = yo ? armasCreadasAhora(yo, c.turno, armas(lleva.flatMap((o) => comoSeUsa(o.nombre) ?? [])), armas(catalogo)) : [];
   return {
     tecnicas,
-    herramientas: [...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, o.nombre)), arroja: o.categoria === 'arrojadizas', ...(o.categoria === 'herramientas' ? {} : { arma: true as const }) })),
+    herramientas: [...creadas.map((o) => ({ ...o, arroja: false, arma: true as const })), ...[...new Map(lleva.map((o) => [o.nombre, o])).values()].map((o) => ({ nombre: o.nombre, cantidad: Math.max(1, unidadesDe(inventario, o.nombre)), arroja: o.categoria !== 'herramientas' && !!comoSeUsa(o.nombre) && seArroja(comoSeUsa(o.nombre)!, quien.clan === 'sarutobi'), ...(o.categoria === 'herramientas' ? {} : { arma: true as const }) }))],
     ata,
   };
 }
@@ -345,6 +365,21 @@ function deConcentrarse(c: Combate, yo: Combate['participantes'][number]): Tecni
     { ...base, id: CONCENTRARSE, nombre: `Concentrarse (+${p.regenerado ? chakraPorSegundo(p) : 4 * p.cuerpoActual.tenketsu} de Chakra; +${chakraPorSegundo(p)} cada segundo más)`, ...(segundos > 1 ? { unidad: { nombre: 'segundos, 1 acción cada uno', chakra: 0, maximo: segundos, cono: false } } : {}), ...(no ? { motivo: no } : {}) },
     ...(clones.length ? [{ ...base, id: CLONES_CONCENTRADOS, nombre: `Mandar clones a concentrarse (+${da} de Chakra cada uno)`, ...(clones.length > 1 ? { unidad: { nombre: 'clones', chakra: 0, maximo: clones.length, cono: false } } : {}) }] : []),
   ];
+}
+
+const PARA = { vida: 'recuperar Vida', salud: 'recuperar Salud', velocidad: 'recuperar Velocidad', sangrado: 'parar el Sangrado', tenketsu: 'recuperar Tenketsu', sigilo: 'recuperar Sigilo' } as Record<string, string>;
+/** Curarse con el Botiquín o los analgésicos: solo lo que le serviría ahora (Ivan, 25-12-2026). */
+function deRemedios(c: Combate, yo: Combate['participantes'][number], lleva: (nombre: string) => number): TecnicaCombate[] {
+  return (['botiquin', 'analgesico'] as const).flatMap((r) => {
+    const usos = lleva(objetoDeRemedio(r));
+    if (!usos) return [];
+    const { acciones } = costeDeRemedio(yo, usos);
+    return USOS_DE_REMEDIO[r].flatMap((para) => {
+      if (motivoSinEfecto(yo, r, para)) return [];
+      const no = motivoRemedio(c, yo, yo, r, para, usos);
+      return { id: idDeRemedio(r, para, acciones), nombre: `${r === 'botiquin' ? 'Botiquín' : 'Analgésicos'}: ${PARA[para]} (${acciones} ${acciones === 1 ? 'acción' : 'acciones'})`, arbol: 'Botiquín y analgésicos', chakra: 0, apunta: false, ...(no ? { motivo: no } : {}) };
+    });
+  });
 }
 
 const USOS_DE_CLAVADA = { detonar: 'Detonar', tirar_hilo: 'Tirar del hilo de', recoger: 'Recoger' } as const;
@@ -388,7 +423,8 @@ export function loQueAta(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[
   const de = (n: string) => o.herramientas.find((x) => x.nombre === n);
   const armas = objetos.filter((n) => de(n)?.arma);
   const { acciones: atar } = accionesDeAtar(o.ata, armas, objetos.filter((n) => !de(n)?.arma), (h) => de(h)?.cantidad ?? 0);
-  return { ...(atar ? { atar } : {}), ...(t.recta && armas.some((n) => de(n)?.arroja) && objetos.some(esSello) ? { sello: sello === 'clavado' ? 'clavado' : 'al_llegar' } : {}) };
+  const empuna = accionDeEmpunar(o.ata.desarmado, t.id, armas.map((n) => ({ cuerpo: !!de(n)?.cuerpo })));
+  return { ...(atar + empuna ? { atar: atar + empuna } : {}), ...(t.recta && armas.some((n) => de(n)?.arroja) && objetos.some(esSello) ? { sello: sello === 'clavado' ? 'clavado' : 'al_llegar' } : {}) };
 }
 
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
@@ -408,6 +444,9 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     const pide = v.objetos!.filter((x) => x === n).length;
     if (pide > h.cantidad) return { motivo: `Solo te quedan ${h.cantidad} de ${n}.` };
   }
+  const armasPedidas = (v.objetos ?? []).filter((n) => o.herramientas.find((x) => x.nombre === n)?.arma);
+  const noSeArroja = t.id === ID_ATAQUE_ARROJADIZO ? armasPedidas.find((n) => !o.herramientas.find((x) => x.nombre === n)?.arroja) : undefined;
+  if (noSeArroja) return { motivo: `${noSeArroja} no se arroja: solo las armas arrojadizas y las flechas.` };
   const otra = (v.objetos ?? []).find((n) => o.herramientas.find((x) => x.nombre === n)?.arma && !seCopia(t.id, n));
   if (otra) return { motivo: `${t.nombre} solo copia shurikens: ${otra} no vale.` };
   const arroja = (v.objetos ?? []).filter((n) => o.herramientas.find((x) => x.nombre === n)?.arroja).length;

@@ -103,9 +103,14 @@ export interface LanzaPlan {
   cantidad?: number;
 }
 
+/** Botiquín o analgésicos en las ventanas, como una técnica más: «REMEDIO:botiquin:vida:3», con las acciones que cuesta (remedios.ts). */
+export const idDeRemedio = (remedio: string, para: string, acciones: number) => `REMEDIO:${remedio}:${para}:${acciones}`;
+const leerRemedio = (id: string) => /^REMEDIO:(\w+):(\w+):(\d+)$/.exec(id);
+const accionesDeRemedioId = (id: string): number | null => (leerRemedio(id) ? Number(leerRemedio(id)![3]) : null);
+
 /** Acciones que gasta su dueño: la de la técnica y las de atar, un segundo cada una al concentrarse y ninguna si la hace un clon. */
 export const accionesDeLanza = (t: Pick<LanzaPlan, "id" | "atar" | "cantidad" | "clon">): number =>
-  t.clon || t.id === CLONES_CONCENTRADOS ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : 1 + (t.atar ?? 0);
+  t.clon || t.id === CLONES_CONCENTRADOS ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? 1 + (t.atar ?? 0));
 /** Clones que gasta. */
 export const clonesDeLanza = (t: Pick<LanzaPlan, "id" | "cantidad" | "clon">): number => (t.clon ? 1 : t.id === CLONES_CONCENTRADOS ? (t.cantidad ?? 1) : 0);
 
@@ -315,6 +320,8 @@ const como = (t: LanzaPlan) => {
   if (t.id === CONCENTRARSE) return `se concentra ${t.cantidad ?? 1} s (concentrarse, segundos ${t.cantidad ?? 1})`;
   if (t.id === CLONES_CONCENTRADOS) return `manda ${t.cantidad ?? 1} de sus clones a concentrarse (concentrarse, clones ${t.cantidad ?? 1})`;
   if (t.id === TOQUE_DE_CLON) return `${t.clon} se lanza a tocar a un rival (invocacion «atacar», nombre «${t.clon}»)`;
+  const [, remedio, para] = leerRemedio(t.id) ?? [];
+  if (remedio) return `${t.nombre} (herramienta: ${remedio}, para ${para})`;
   const [, uso, numero] = /^CLAVADA:(\w+):(\d+)$/.exec(t.id) ?? [];
   return uso ? `${t.nombre} (herramienta: ${uso}, numero ${numero})` : comoLanza(t);
 };
@@ -347,7 +354,7 @@ export function describirPlan(c: Combate): string[] {
     return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: ${que}.`];
   });
   if (plan.mover) lineas.push(`Se mueve a ${punto(plan.mover)} ${plan.cuando === "despues" ? "al final del turno" : "después de reaccionar y antes de actuar"}.`);
-  plan.acciones?.forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|TOQUE)/.test(t.id) ? "" : "lanza "}${como(t)}.`));
+  plan.acciones?.forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|TOQUE|REMEDIO)/.test(t.id) ? "" : "lanza "}${como(t)}.`));
   return lineas;
 }
 

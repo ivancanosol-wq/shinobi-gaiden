@@ -145,6 +145,15 @@ export interface TecnicaLanzada {
   libres?: string[];
   /** Va con armas: empuñadas o arrojadas (armas.ts). */
   arma?: ModoArma;
+  /** Metros de más que da el arma que empuña (el Bō, el Kanabō no Samehada). */
+  alcanceArma?: number;
+  /** Valor de Tamaño de cada arma que arroja (armas-turno.ts: choques en el aire). */
+  tamanos?: number[];
+  /** Las armas con las que va, por su nombre, y las técnicas de las que salen (armas-creadas.ts). */
+  armas?: string[];
+  armasDe?: string[];
+  /** Con qué ataca o choca: una Chakura Tō con la ventaja de chocar contra ninjutsu (normas 15.4). */
+  contraNinjutsu?: true;
   /** Las que arroja, por su nombre y con lo que lleven atado, una por unidad: donde acaben quedan clavadas (trayectoria.ts). */
   arrojadas?: string[];
   /** De un rival: si el PJ ha visto el hilo que lleva atado (herramientas.ts, descubrirHilo). */
@@ -255,6 +264,8 @@ export interface EfectoActivo {
   hielo?: boolean;
   /** Agarre del que se sale con Fuerza contra la Resistencia de lo que lo retiene (`vida`): Shinjūzanshu. */
   bruta?: boolean;
+  /** Analgésicos: la estadística que tratan (remedios.ts). */
+  trata?: keyof Cuerpo;
   /** Babosa de Katsuyu Bunretsu: de quién es el canal (babosas.ts). */
   canalDe?: string;
   /** Dura hasta que se cure este otro efecto («Sangrado»: Kuroyuketsu, sangre.ts). */
@@ -280,6 +291,16 @@ export interface EfectoActivo {
   dañoPorTurno?: number;
 }
 
+/** Un Ataque Arrojadizo, para repetirlo oculto en su sombra (Kage Shuriken, armas-turno.ts). */
+export interface LanzamientoPrevio {
+  turno: number;
+  objetos: string[];
+  peso: number;
+  coste: number;
+  tecnica: TecnicaLanzada;
+  /** Ya ha hecho el segundo. */
+  repetido?: true;
+}
 export interface Participante {
   nombre: string;
   esPJ: boolean;
@@ -302,7 +323,7 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number; /** Suiki Sōsei: las armas que ya ha moldeado (armas-creadas.ts). */ moldeadas?: { nombre: string; tamano: number }[] }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
   /** Mordeduras de murciélagos con el virus estimulado (virus.ts). */
@@ -500,6 +521,16 @@ export interface Participante {
   shunpo?: number;
   /** Shunshin No Kōri: ha saltado de hielo a hielo fuera de la vista; su siguiente «moverse oculto» no gasta acción. */
   saltoDeHielo?: true;
+  /** Lo que ha atacado este turno con cada arma que empuña: cada una, una vez (armas-turno.ts). */
+  armasUsadas?: Record<string, number>;
+  /** Un NPC: unidades que le quedan de lo que ha sacado y cuántos paquetes lleva de cada cosa (armas-turno.ts). */
+  municion?: Record<string, { quedan: number; paquetes: number; puntos: number; categoria: string }>;
+  /** Armas creadas que no se mantienen: hasta qué turno valen; null, todo el combate (armas-creadas.ts). */
+  armasCreadas?: Record<string, number | null>;
+  /** Último turno en que Kiri Buki ha puesto su Bloqueo en un ataque con armas. */
+  kiriBuki?: number;
+  /** Con qué armas ha hecho el Ataque Arrojadizo de este turno (Kage Shuriken). */
+  haLanzado?: LanzamientoPrevio;
   /** Armas con una herramienta ya atada, listas para lanzar: «Kunai con Hilo metálico» (herramientas.ts). */
   atadas?: string[];
   /** Ha saltado una trampa suya: lo que lleva lo lanza sin gastar acción (trampas.ts). */

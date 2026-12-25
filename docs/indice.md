@@ -189,6 +189,8 @@ Todos los documentos de técnicas están resumidos al mismo estilo.
 
 **Decisión del 24 de diciembre (técnicas que no encajaban, de Ivan):** diez arreglos en el motor y Sanpō Fūin con clones de cualquier técnica o aliados que hayan aprendido el pacto (normas 10.1, 11, 13.11 y 14). Queda leer enteras, con el mismo criterio, las técnicas de los clanes, Suiton, Yin, Yang, academia, invocaciones, Senjutsu y NPC.
 
+**Decisión del 25 de diciembre (armas, de Ivan):** empuñar y arrojar a 0 de Chakra, solo se arrojan arrojadizas y flechas, el Desarme dura hasta gastar 1 acción en volver a empuñar, y armas creadas por técnicas, Chakura Tō, choques en el aire, Botiquín y analgésicos por el motor (normas 14, 15.1, 15.4 y 20; `tecnicas-academia.md` y `objetos.md`).
+
 **Decisión del 25 de diciembre (clones, de Ivan):** si el original y sus clones se pierden de vista en el humo o tras algo que los tape, los delatados vuelven a despistar (normas 14 y 20).
 
 **Decisión del 25 de diciembre (Ninken y Kaiten, de Ivan):** el Ninken transformado despista como un clon y el Jūken refuerza y alarga el Hakkeshō Kaiten (normas 14 y 20).

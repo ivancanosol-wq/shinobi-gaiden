@@ -50,8 +50,8 @@ export function gastarUnidades(inv: Inventario, nombre: string, cantidad: number
     const tiene = lista[i]!.municion ?? 1;
     const usa = Math.min(tiene, falta);
     falta -= usa;
-    // Un arma empuñada no desaparece al quedarse sin munición (el arco sin flechas).
-    if (tiene - usa === 0 && b.categoria !== "empunadas") vacios.add(i);
+    // El arco no desaparece al quedarse sin flechas.
+    if (tiene - usa === 0 && normal(nombre) !== "arco y flechas") vacios.add(i);
     else lista[i]!.municion = tiene - usa;
   }
   return { ...inv, [b.categoria]: lista.filter((_, i) => !vacios.has(i)) };

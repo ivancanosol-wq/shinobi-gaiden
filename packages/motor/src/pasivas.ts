@@ -129,8 +129,8 @@ export interface CosteCalculado {
   pasivas: PasivaAplicada[];
 }
 
-/** Especialidades «Sin coste indicado» que se lanzan: Kyōyū Kankaku con un Nara y un Akimichi (gigante.ts). */
-const SE_LANZAN_GRATIS = ["YAMA303E"];
+/** Especialidades «Sin coste indicado» que se lanzan: Kyōyū Kankaku con un Nara y un Akimichi (gigante.ts) y Kage Shuriken, que cobra lo del primer lanzamiento (armas-turno.ts). */
+const SE_LANZAN_GRATIS = ["YAMA303E", "BUKI202E"];
 
 /**
  * Coste final de usar o mantener una técnica.

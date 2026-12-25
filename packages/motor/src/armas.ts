@@ -38,16 +38,23 @@ export function usosDe(o: Pick<ObjetoEnUso, "categoria" | "uso">): { empunar: bo
 /** Las flechas son armas arrojadizas chicas (objetos.md, Arco y Flechas): cada «Arco y Flechas» es una flecha. */
 const esArco = (o: Pick<ObjetoEnUso, "uso">) => /flechas/i.test(o.uso ?? "");
 
+/**
+ * Solo se arrojan las armas arrojadizas y las flechas (Ivan, 25-12-2026). Los Sarutobi arrojan
+ * además sus Nudilleras Kunai: lo dicen sus técnicas (Yaiba No Kiseki y siguientes).
+ */
+export const seArroja = (o: Pick<ObjetoEnUso, "nombre" | "categoria" | "uso">, sarutobi = false): boolean =>
+  esArco(o) || (o.categoria === "arrojadizas" && usosDe(o).arrojar) || (sarutobi && /nudilleras? kunai/.test(n(o.nombre)));
+
 /** Objetos.md: se clavan, pero hacen Lesión y no Sangrado. */
 const SE_CLAVAN = /^(senbon|senbons diminutas|arco y flechas)$/i;
 
 /** Especialidades de Bukijutsu que cambian cuánto puede empuñar o arrojar. */
 const TOMEI_SOBI = "BUKI101E";
-const RYUHA_NO_CHUKEI = "BUKI102E";
+export const RYUHA_NO_CHUKEI = "BUKI102E";
 const SHURIKEN_KAGE_BUNSHIN = "BUKI201E";
 /** Shuriken Kage Bunshin solo copia shurikens (Ivan, 22-12-2026); el Fūma Shuriken también lo es. */
 export const seCopia = (tecnica: string, arma: string): boolean => tecnica !== SHURIKEN_KAGE_BUNSHIN || /shurikens?\b/i.test(arma);
-const KAGE_SHURIKEN = "BUKI202E";
+export const KAGE_SHURIKEN = "BUKI202E";
 const KOSHOKU_NO_SOJUTSU = "BUKI203E";
 
 export interface UsoDeArmas {
@@ -55,7 +62,7 @@ export interface UsoDeArmas {
   efectos: EfectoCalculado[];
   /** Niveles que suben (BUKI002R: +1 por cada arma de más en el lanzamiento). */
   nivelExtra: number;
-  /** Munición que se gasta de cada objeto (arrojadizas y herramientas; las empuñadas no). */
+  /** Munición que se gasta de cada objeto (lo que se arroja y las herramientas; lo que se empuña, no). */
   gasto: { nombre: string; cantidad: number }[];
   /** Lleva un sello explosivo (Dankai-1: Ganbari lo cuenta como arma convencional). */
   explosivo?: boolean;
@@ -69,8 +76,30 @@ export interface UsoDeArmas {
   modo?: ModoArma;
   /** Alguna se clava sin hacer Sangrado. */
   clava?: boolean;
+  /** Metros de más que da el arma empuñada (el Bō, el Kanabō no Samehada): se suman al cuerpo a cuerpo. */
+  alcance?: number;
+  /** Valor de Tamaño de cada arma que arroja, para los choques en el aire (BUKI002R). */
+  tamanos?: number[];
   /** Efectos del objeto sin número o con condición, para que los narre Claude. */
   notas: string[];
+}
+
+export interface OpcionesDeArmas {
+  /** Es del clan Sarutobi: arroja sus Nudilleras Kunai. */
+  sarutobi?: boolean;
+  /** Ryūha No Chūkei: el efecto especial del arma que quiere («Sangrado» o «Lesión»); si no, el mayor. */
+  efecto?: string;
+}
+
+/** Los efectos especiales de las armas. */
+const ESPECIAL = /^de (sangrado|lesion)$/;
+/** De los efectos especiales de unas armas, el total del que se pide o del mayor. */
+function efectoEspecial(efectos: EfectoCalculado[], pedido?: string): EfectoCalculado | null {
+  const suma = new Map<string, number>();
+  for (const e of efectos) if (e.valor !== null && ESPECIAL.test(n(e.tipo).trim())) suma.set(e.tipo.trim(), (suma.get(e.tipo.trim()) ?? 0) + e.valor);
+  const orden = [...suma].sort((a, b) => b[1] - a[1]);
+  const [tipo, valor] = (pedido && orden.find(([t]) => n(t).endsWith(n(pedido)))) || orden[0] || [];
+  return tipo && valor ? { tipo, valor } : null;
 }
 
 const n = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -110,6 +139,7 @@ export function usoDeArmas(
   especialidades: readonly string[] = [],
   /** El sello atado no estalla al llegar: el arma queda clavada con él para detonarla después (Ivan, 22-12-2026). */
   selloClavado = false,
+  opciones: OpcionesDeArmas = {},
 ): UsoDeArmas | { motivo: string } {
   if (!objetos.length) return { efectos: [], nivelExtra: 0, gasto: [], notas: [] };
   const armas = objetos.filter((o) => o.categoria !== "herramientas");
@@ -118,12 +148,15 @@ export function usoDeArmas(
   let nivelExtra = 0;
   const empunando = tecnica === ID_ATAQUE_EMPUNADO || tecnica === TOMEI_SOBI || tecnica === RYUHA_NO_CHUKEI;
   const arrojando = tecnica === ID_ATAQUE_ARROJADIZO || tecnica === SHURIKEN_KAGE_BUNSHIN || tecnica === KAGE_SHURIKEN;
-  // Objetos.md: las flechas cuentan como chicas; la hoz, como mediana al arrojarla.
-  const tamanoDe = (o: ObjetoEnUso): 1 | 2 | 3 => (esArco(o) ? 1 : arrojando && o.efectos.some((e) => /proyectil mediano al ser arrojad/i.test(e)) ? 2 : o.tamano);
+  // Objetos.md: las flechas cuentan como chicas.
+  const tamanoDe = (o: ObjetoEnUso): 1 | 2 | 3 => (esArco(o) ? 1 : o.tamano);
   const vt = armas.reduce((s, o) => s + tamanoDe(o), 0);
   // Kōshoku No Sōjutsu: un arma cada vez, con 25 de Fuerza si es mediana y 75 si es grande.
   const porFuerza = especialidades.includes(KOSHOKU_NO_SOJUTSU) && armas.length === 1 && atr.FUE >= { 1: 0, 2: 25, 3: 75 }[tamanoDe(armas[0]!)];
 
+  // Una flecha siempre se dispara, aunque se haga con el Ataque Empuñado.
+  const flechas = armas.filter(esArco).length;
+  if (empunando && flechas && (flechas < armas.length || tecnica === RYUHA_NO_CHUKEI)) return { motivo: "Las flechas se disparan: no se combinan con armas empuñadas ni con Ryūha No Chūkei." };
   if (empunando) {
     const no = armas.find((o) => !usosDe(o).empunar);
     if (no) return { motivo: `${no.nombre} no se puede empuñar (objetos.md: ${no.uso ?? "Arrojar"}).` };
@@ -132,8 +165,8 @@ export function usoDeArmas(
     if (vt > max && !porFuerza) return { motivo: `Empuñar esas armas suma ${vt} de Valor de Tamaño y su Modificador de ${conDestreza ? "Destreza" : "Fuerza"} es ${max} (${conDestreza ? TOMEI_SOBI : ID_ATAQUE_EMPUNADO}).` };
     for (const o of armas) if (usosDe(o).enlace) notas.push(`${o.nombre}: solo se empuña con un enlace (cadenas); comprueba que lo lleva.`);
   } else if (arrojando) {
-    const no = armas.find((o) => !usosDe(o).arrojar);
-    if (no) return { motivo: `${no.nombre} no se lanza (objetos.md: ${no.uso ?? "Empuñar"}).` };
+    const no = armas.find((o) => !seArroja(o, opciones.sarutobi));
+    if (no) return { motivo: `${no.nombre} no se arroja: solo las armas arrojadizas y las flechas (Ivan, 25-12-2026).` };
     const otra = armas.find((o) => !seCopia(tecnica, o.nombre));
     if (otra) return { motivo: `Shuriken Kage Bunshin solo copia shurikens: ${otra.nombre} no vale (${SHURIKEN_KAGE_BUNSHIN}).` };
     const max = modificador(atr.DES);
@@ -150,16 +183,38 @@ export function usoDeArmas(
     notas.push("Armas con otra técnica: el motor suma sus efectos; que la técnica lo permita lo decide Claude (p. ej. Ōgata No Kiryū, o las armas de Uso «Taijutsu» en sus golpes).");
   }
   // Con otra técnica, un arma que solo se arroja va arrojada; las demás, en la mano.
-  const modo: ModoArma | undefined = !armas.length ? undefined : arrojando || (!empunando && armas.every((o) => !usosDe(o).empunar && !usosDe(o).taijutsu)) ? "arrojadiza" : "empuñada";
+  const modo: ModoArma | undefined = !armas.length ? undefined : arrojando || flechas === armas.length || (!empunando && armas.every((o) => !usosDe(o).empunar && !usosDe(o).taijutsu)) ? "arrojadiza" : "empuñada";
 
-  const efectos: EfectoCalculado[] = [];
+  // Kage Shuriken, de forma pasiva: las medianas arrojadas cuentan 1 más, sin pesar más.
+  const alVolar = (o: ObjetoEnUso): 1 | 2 | 3 => (modo === "arrojadiza" && especialidades.includes(KAGE_SHURIKEN) && tamanoDe(o) === 2 ? 3 : tamanoDe(o));
+  let efectos: EfectoCalculado[] = [];
   for (const [i, o] of armas.entries()) {
     // Shuriken Kage Bunshin duplica el Valor de Tamaño: también su bono de daño.
-    for (let k = 0; k < (tecnica === SHURIKEN_KAGE_BUNSHIN ? 2 : 1); k++) efectos.push(...efectosDe(DAÑO_POR_TAMANO[tamanoDe(o)], atr, nivel));
+    for (let k = 0; k < (tecnica === SHURIKEN_KAGE_BUNSHIN ? 2 : 1); k++) efectos.push(...efectosDe(DAÑO_POR_TAMANO[alVolar(o)], atr, nivel));
     // Kunai Granada: su Radio es el de las hojas, que salen al detonarla; el arma vuela como cualquier otra.
     const suyos = efectosDelObjeto(o, empunando, atr, nivel, notas).filter((e) => !(esGranada(o.nombre) && /^de radio$/i.test(e.tipo)));
     // El alcance lo da el arco, no cada flecha.
     efectos.push(...(esArco(o) && armas.findIndex(esArco) !== i ? suyos.filter((e) => !/^de rango$/i.test(e.tipo)) : suyos));
+  }
+  const metros = (l: EfectoCalculado[]) => Math.max(0, ...l.filter((e) => /^de rango$/i.test(e.tipo.trim())).map((e) => e.valor ?? 0));
+  const alcance = modo === "empuñada" ? metros(efectos) : 0;
+  // El Rango de lo empuñado alarga el cuerpo a cuerpo: no convierte el golpe en un proyectil.
+  if (alcance) efectos = efectos.filter((e) => !/^de rango$/i.test(e.tipo.trim()));
+  if (tecnica === RYUHA_NO_CHUKEI && armas.length) {
+    // Un solo efecto especial en el área; su Radio, al menos lo que llega un golpe, más el alcance del arma.
+    const uno = efectoEspecial(efectos, opciones.efecto);
+    efectos = efectos.filter((e) => !ESPECIAL.test(n(e.tipo).trim()));
+    if (uno) efectos.push(uno);
+    const mas = Math.max(0, 2 - modificador(atr.DES)) + alcance;
+    if (mas) efectos.push({ valor: mas, tipo: "de Radio" });
+  }
+  // Ryūha, de forma pasiva: con una única arma mediana empuñada repite uno de sus efectos.
+  if (modo === "empuñada" && (empunando || tecnica === RYUHA_NO_CHUKEI) && armas.length === 1 && armas[0]!.tamano === 2 && especialidades.includes(RYUHA_NO_CHUKEI)) {
+    const otra = efectoEspecial(efectos, opciones.efecto);
+    if (otra) {
+      efectos.push({ ...otra });
+      notas.push(`Ryūha No Chūkei: repite ${otra.valor} ${otra.tipo} de ${armas[0]!.nombre}.`);
+    }
   }
   const explosion: EfectoCalculado[] = [];
   for (const h of herramientas) {
@@ -179,6 +234,7 @@ export function usoDeArmas(
   }
 
   const gasto = new Map<string, number>();
-  for (const o of objetos) if (o.categoria !== "empunadas" || esArco(o)) gasto.set(o.nombre, (gasto.get(o.nombre) ?? 0) + 1);
-  return { efectos, nivelExtra, gasto: [...gasto].map(([nombre, cantidad]) => ({ nombre, cantidad })), notas, ...(modo ? { modo } : {}), ...(armas.some((o) => SE_CLAVAN.test(o.nombre)) ? { clava: true } : {}), ...(herramientas.some((o) => esSello(o.nombre)) && !(selloClavado && arrojando) ? { explosivo: true } : {}), ...(explosion.length ? { explosion } : {}), ...(armas.length && herramientas.some((o) => esHilo(o.nombre)) ? { hilo: true } : {}), ...(herramientas.some((o) => esBombaDeHumo(o.nombre)) ? { humo: true } : {}) };
+  for (const o of objetos) if (o.categoria === "herramientas" || modo === "arrojadiza") gasto.set(o.nombre, (gasto.get(o.nombre) ?? 0) + 1);
+  const tamanos = modo === "arrojadiza" ? armas.flatMap((o) => Array<number>(tecnica === SHURIKEN_KAGE_BUNSHIN ? 2 : 1).fill(alVolar(o))) : [];
+  return { ...(alcance ? { alcance } : {}), ...(tamanos.length ? { tamanos } : {}), efectos, nivelExtra, gasto: [...gasto].map(([nombre, cantidad]) => ({ nombre, cantidad })), notas, ...(modo ? { modo } : {}), ...(armas.some((o) => SE_CLAVAN.test(o.nombre)) ? { clava: true } : {}), ...(herramientas.some((o) => esSello(o.nombre)) && !(selloClavado && arrojando) ? { explosivo: true } : {}), ...(explosion.length ? { explosion } : {}), ...(armas.length && herramientas.some((o) => esHilo(o.nombre)) ? { hilo: true } : {}), ...(herramientas.some((o) => esBombaDeHumo(o.nombre)) ? { humo: true } : {}) };
 }

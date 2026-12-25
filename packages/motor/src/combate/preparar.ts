@@ -567,6 +567,18 @@ export function aplicarModos(p: Participante, t: TecnicaLanzada): string[] {
   const quedan: EfectoCalculado[] = [];
   for (const e of t.efectos) {
     const m = /^(.*?)\s*\((?:(\d+)\s+|(.+?),\s*)?con ([^)]+)\)$/i.exec(e.tipo);
+    // «Desarme (con …)» y «Lesión grave (con …)» no llevan número: van o no van (Erubō, Rariatto).
+    if (m && e.valor === null && m[2] === undefined && !m[3]) {
+      const sin = normal(m[1]!).trim();
+      if (/^(de )?desarme$/.test(sin) || /^(de )?lesion grave$/.test(sin)) {
+        if (activa(m[4]!)) {
+          // La Lesión grave es una Lesión crítica (normas 14).
+          quedan.push(/desarme/.test(sin) ? { valor: null, tipo: m[1]! } : { valor: 23, tipo: "de Lesión" });
+          notas.push(`${m[4]}: ${m[1]}`);
+        }
+        continue;
+      }
+    }
     if (!m || e.valor === null) {
       quedan.push(e);
       continue;

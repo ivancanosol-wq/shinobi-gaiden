@@ -161,6 +161,14 @@ import {
   gastarUnidades,
   unidadesDe,
   type TamanoInvocacion,
+  buscarArma,
+  clanDe,
+  enInventario,
+  motivoArmas,
+  objetoDeRemedio,
+  usarArmas,
+  usarRemedio,
+  type ArmaDeUso,
 } from '@shinobi/motor';
 
 import { esInuzukaNPC, ninkenDeFicha } from '../ninken.js';
@@ -174,7 +182,7 @@ import { aldeaDeNPC, usaTenkkenro, enjambresDeNPC, basesDeNPC, basesDelPJ, efect
 import { sueltaEnFicha } from '../tecnicas-sueltas.js';
 import { ficha, guardarInventario, type ContextoHerramientas } from './sesion.js';
 import { inventarioDe } from '../ficha-datos.js';
-import { catalogoTienda, compradorDe } from '../tienda.js';
+import { catalogoDeUso, catalogoTienda, compradorDe } from '../tienda.js';
 
 /**
  * Turnos por el motor (decisión de Ivan, 18-12-2026; motor turnos.ts). En cada respuesta
@@ -244,16 +252,22 @@ export async function cerrarAlTerminar(ctx: ContextoHerramientas): Promise<strin
   return null;
 }
 
+/** Con el nombre con que la lleva, si es una Chakura Tō o sale de otra (los senbon de un Kodon). */
+function vuelve(c: CompradorPJ, o: ArmaDeUso): ArmaDeUso {
+  const suya = enInventario(c.inventario, o);
+  return suya ? { ...o, nombre: suya } : o;
+}
+
 type CompradorPJ = Awaited<ReturnType<typeof compradorDe>>;
 /** Un arma y lo que lleva atado, de vuelta al inventario; si algo no cabe, su nombre. */
 function devolverArma(catalogo: Awaited<ReturnType<typeof catalogoTienda>>, comprador: CompradorPJ, nombre: string): CompradorPJ | string {
   const { arma, lleva } = partesDeArma(nombre);
   let c = comprador;
   for (const n of [arma, ...lleva]) {
-    const o = buscarObjeto(catalogo, n === 'Flecha' ? 'Arco y Flechas' : n);
+    const o = buscarArma(catalogo, n === 'Flecha' ? 'Arco y Flechas' : n);
     // Una flecha suelta, sin el arco, no se guarda.
     if (!o || (n === 'Flecha' && !unidadesDe(c.inventario, o.nombre))) continue;
-    const mas = recuperarUnidad(c, o);
+    const mas = recuperarUnidad(c, vuelve(c, o));
     if (!mas) return o.nombre;
     c = mas;
   }
@@ -264,7 +278,7 @@ function devolverArma(catalogo: Awaited<ReturnType<typeof catalogoTienda>>, comp
 async function recuperarArmas(ctx: ContextoHerramientas, c: Combate): Promise<string | null> {
   const armas = armasAlGanar(c);
   if (!armas.length || !ctx.rutaDocs) return null;
-  const catalogo = await catalogoTienda(ctx.rutaDocs);
+  const catalogo = await catalogoDeUso(ctx.rutaDocs);
   let comprador = await compradorDe(ficha(ctx) as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs);
   const [vuelven, noCaben]: [string[], string[]] = [[], []];
   for (const k of armas) {
@@ -1272,14 +1286,16 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'herramienta',
       description:
-        'Herramientas de Bukijutsu en combate (Ivan, 22-12-2026); cada una gasta 1 acción de personaje, menos soltar o coger el hilo. «atar»: deja preparada un arma con hilo metálico, sello explosivo o bomba de humo (arma y herramienta; varias, separadas por comas) para lanzarla después sin pagar la acción de atar (con Kōgu No Ketsugō no gasta). Unir sello explosivo e hilo metálico a la misma arma cuesta las 3 acciones del turno, también con esa especialidad (1 acción con Shunkan Riyō, y el motor gasta dos de cada uno; si no le llegan, las 3); un NPC que la tenga ya las trae hechas y el PJ lo dice al empezar el combate («lleva preparado» en el estado). Sobre un arma clavada (numero, el n.º que sale en el escenario): «detonar» la suya con sello, desde el turno siguiente a clavarse, o soltar las hojas de su Kunai Granada con el hilo; «tirar_hilo», si lleva hilo que llegue: vuelve en línea recta a su mano y es un ataque contra quien esté en medio; «soltar_hilo»: deja la punta del hilo clavada donde está, y «coger_hilo», a 2 m o menos de ella, la vuelve a llevar; no gastan nada y el jugador lo elige en la app o escribiéndolo. «recoger», a 2 m o menos, también la de un rival. «chasquido»: el Sarutobi con Katon enciende su nube de ceniza (Haisekishō), sin numero. El motor aplica todo: lo que diga que pilla a alguien se resuelve con resolver_ataque contra cada uno, con su reacción. Si el jugador lo eligió en las ventanas del turno, sale en su plan: hazlo tal cual.',
+        'Herramientas de Bukijutsu en combate (Ivan, 22-12-2026); cada una gasta 1 acción de personaje, menos soltar o coger el hilo. «atar»: deja preparada un arma con hilo metálico, sello explosivo o bomba de humo (arma y herramienta; varias, separadas por comas) para lanzarla después sin pagar la acción de atar (con Kōgu No Ketsugō no gasta). Unir sello explosivo e hilo metálico a la misma arma cuesta las 3 acciones del turno, también con esa especialidad (1 acción con Shunkan Riyō, y el motor gasta dos de cada uno; si no le llegan, las 3); un NPC que la tenga ya las trae hechas y el PJ lo dice al empezar el combate («lleva preparado» en el estado). Sobre un arma clavada (numero, el n.º que sale en el escenario): «detonar» la suya con sello, desde el turno siguiente a clavarse, o soltar las hojas de su Kunai Granada con el hilo; «tirar_hilo», si lleva hilo que llegue: vuelve en línea recta a su mano y es un ataque contra quien esté en medio; «soltar_hilo»: deja la punta del hilo clavada donde está, y «coger_hilo», a 2 m o menos de ella, la vuelve a llevar; no gastan nada y el jugador lo elige en la app o escribiéndolo. «recoger», a 2 m o menos, también la de un rival. «chasquido»: el Sarutobi con Katon enciende su nube de ceniza (Haisekishō), sin numero. «botiquin» y «analgesico»: pide el turno entero (3 acciones; 1 con Shunkan Riyō y dos usos), sin estar entablado ni con un ataque encima, en él o en «objetivo» a 2 m. «para»: con el botiquín, vida, salud, velocidad o sangrado; con los analgésicos, salud, velocidad, tenketsu o sigilo (a cambio de una Infección que baja sola). El motor aplica todo: lo que diga que pilla a alguien se resuelve con resolver_ataque contra cada uno, con su reacción. Si el jugador lo eligió en las ventanas del turno, sale en su plan: hazlo tal cual.',
       input_schema: esquema(
         {
-          accion: { type: 'string', enum: ['atar', 'detonar', 'tirar_hilo', 'soltar_hilo', 'coger_hilo', 'recoger', 'chasquido'] },
+          accion: { type: 'string', enum: ['atar', 'detonar', 'tirar_hilo', 'soltar_hilo', 'coger_hilo', 'recoger', 'chasquido', 'botiquin', 'analgesico'] },
           personaje: { type: 'string' },
           numero: { type: 'integer' },
           arma: { type: 'string' },
           herramienta: { type: 'string' },
+          para: { type: 'string', enum: ['vida', 'salud', 'velocidad', 'sangrado', 'tenketsu', 'sigilo'] },
+          objetivo: { type: 'string' },
         },
         ['accion', 'personaje'],
       ),
@@ -1290,11 +1306,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const d = (e ?? {}) as Record<string, unknown>;
       const p = participante(c, d.personaje, 'personaje');
       const cierre = await antesDeDeclarar(ctx, c, p, false, 'BUKI003R');
-      const catalogo = await catalogoTienda(ctx.rutaDocs!);
+      const catalogo = await catalogoDeUso(ctx.rutaDocs!);
       const comprador = p.esPJ ? await compradorDe(ficha(ctx) as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs!) : null;
       let r: { motivo: string } | { resumen: string };
       if (d.accion === 'atar') {
-        const arma = buscarObjeto(catalogo, texto(d.arma, 'arma'));
+        const pedida = buscarArma(catalogo, texto(d.arma, 'arma'), { clan: clanDe(p.nombre), especialidades: p.especialidades ?? [] });
+        const arma = pedida && comprador ? vuelve(comprador, pedida) : pedida;
         const hs = texto(d.herramienta, 'herramienta').split(/,| y /).map((x) => buscarObjeto(catalogo, x.trim()));
         if (!arma || arma.categoria === 'herramientas') throw new ErrorHerramienta('«arma» es un arma de objetos.md.');
         if (!hs.every((h) => h && seAta(h.nombre))) throw new ErrorHerramienta('«herramienta» es Hilo metálico, Sello explosivo o Bomba de humo.');
@@ -1303,6 +1320,19 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         r = atado;
         // Shunkan Riyō (BUKI301E): lo que gasta de más, ya; lo que va atado, al lanzarla.
         if (comprador && 'dobles' in atado && atado.dobles.length) await guardarInventario(ctx, ficha(ctx), atado.dobles.reduce((inv, h) => gastarUnidades(inv, h, 1), comprador.inventario));
+      } else if (d.accion === 'botiquin' || d.accion === 'analgesico') {
+        const objeto = objetoDeRemedio(d.accion);
+        const o = d.objetivo === undefined ? p : participante(c, d.objetivo, 'objetivo');
+        const usa = buscarObjeto(catalogo, objeto)!;
+        const de = (n: number) => ({ tecnica: 'BUKI003R', objetos: Array(n).fill(usa), reaccion: false });
+        // Un NPC lleva lo que le cabe (armas-turno.ts).
+        const usos = comprador ? unidadesDe(comprador.inventario, objeto) : motivoArmas(p, de(2)) ? (motivoArmas(p, de(1)) ? 0 : 1) : 2;
+        const hecho = usarRemedio(c, p, o, d.accion, texto(d.para, 'para'), usos);
+        r = hecho;
+        if ('gastados' in hecho) {
+          if (comprador) await guardarInventario(ctx, ficha(ctx), gastarUnidades(comprador.inventario, objeto, hecho.gastados));
+          else usarArmas(p, de(hecho.gastados));
+        }
       } else if (d.accion === 'chasquido') {
         r = chasquido(c, p, ctx.respuesta?.id);
       } else {
@@ -1317,7 +1347,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           r = d.accion === 'recoger' ? recogerClavada(c, p, d.numero) : tirarDelHilo(c, p, d.numero, id);
           if (!('motivo' in r) && despues) await guardarInventario(ctx, ficha(ctx), despues.inventario);
         } else if (d.accion === 'soltar_hilo' || d.accion === 'coger_hilo') r = soltarHilo(c, p, d.numero, d.accion === 'soltar_hilo');
-        else throw new ErrorHerramienta('«accion» es atar, detonar, tirar_hilo, soltar_hilo, coger_hilo, recoger o chasquido.');
+        else throw new ErrorHerramienta('«accion» es atar, detonar, tirar_hilo, soltar_hilo, coger_hilo, recoger, chasquido, botiquin o analgesico.');
       }
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       await guardarCombate(ctx, c);
