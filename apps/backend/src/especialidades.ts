@@ -31,15 +31,23 @@ export async function especialidadesDelPJ(datos: unknown, rutaDocs: string): Pro
   return [...ids];
 }
 
-/** En la ficha de un NPC: IDs de especialidad escritos tal cual o nombres de las que aplica el motor. */
+/**
+ * En la ficha de un NPC: IDs de especialidad escritos tal cual o sus nombres. El nombre va suelto, no
+ * dentro del de otra técnica («Yūgō» en «Same No Yūgō»): se miran primero los más largos.
+ */
 export async function especialidadesDeNPC(ficha: unknown, rutaDocs: string): Promise<string[]> {
-  const textoFicha = JSON.stringify(ficha ?? {});
-  const ids = new Set((textoFicha.match(/\b[A-Z]{3,4}\d{3}E\b/g) ?? []).filter((id) => REGLAS_ESPECIALIDAD[id]));
   const indice = await tecnicasPJ(rutaDocs);
-  const enTexto = normal(textoFicha);
-  for (const id of Object.keys(REGLAS_ESPECIALIDAD)) {
-    const t = indice.get(id);
-    if (t && enTexto.includes(normal(t.nombre))) ids.add(id);
+  const textoFicha = JSON.stringify(ficha ?? {}).replace(/\\[nrt]/g, ' ');
+  const ids = new Set((textoFicha.match(/\b[A-Z]{3,4}\d{3}E\b/g) ?? []).filter((id) => indice.has(id)));
+  let enTexto = normal(textoFicha);
+  const porNombre = new Map<string, string[]>();
+  for (const t of indice.values()) porNombre.set(normal(t.nombre), [...(porNombre.get(normal(t.nombre)) ?? []), t.id]);
+  for (const nombre of [...porNombre.keys()].sort((a, b) => b.length - a.length)) {
+    if (!nombre || !enTexto.includes(nombre)) continue;
+    const suelto = new RegExp(`(?<![a-z0-9])${nombre.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(?![a-z0-9])`, 'g');
+    if (!suelto.test(enTexto)) continue;
+    for (const id of porNombre.get(nombre)!) if (/\d{3}E$/.test(id)) ids.add(id);
+    enTexto = enTexto.replace(suelto, '·');
   }
   return [...ids];
 }

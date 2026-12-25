@@ -61,7 +61,6 @@ const RINSHO = "SPGA301E";
 const KARASU = "INAV203E";
 const CORO = "INGA303E";
 const GOMON = "KIRGEN";
-const INSTINTO = "RESI101B";
 
 // ---- Cuáles lo son ----
 
@@ -109,8 +108,8 @@ export function conDados<R extends { atacante: number; defensor: number; gana: "
   return { ...r, atacante, defensor, gana: ganaComparativa(atacante, defensor), dados };
 }
 
-/** Instinto De Supervivencia (RESI101B): ve venir un ataque de verdad y quien lo tiene atrapado pierde Inteligencia. */
-export const menosPorInstinto = (o: Participante): number => (o.alerta && o.especialidades?.includes(INSTINTO) && !marcas(o).some((m) => m.doble) ? Math.max(0, calcularFormula("MINTx5", atributosEnCombate(o)) ?? 0) : 0);
+/** Instinto De Supervivencia (RESI101B, base de un árbol de academia: lo tiene todo ninja): ve venir un ataque de verdad y quien lo tiene atrapado pierde Inteligencia. */
+export const menosPorInstinto = (o: Participante): number => (o.alerta && !o.invocacion && !marcas(o).some((m) => m.doble) ? Math.max(0, calcularFormula("MINTx5", atributosEnCombate(o)) ?? 0) : 0);
 /** Un ataque con daño que no lo sorprende, mientras está bajo un jutsu Yin. */
 export function avisarInstinto(o: Participante, atacante: string, t: TecnicaLanzada | null | undefined): void {
   if (t && dañoDe(t) > 0 && !esIlusion(t) && o.sorpresa?.de !== atacante && (marcas(o).length || bajoControl(o))) o.alerta = true;

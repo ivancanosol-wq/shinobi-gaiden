@@ -4,8 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { PartidaCargada } from '../datos.js';
 import type { CambiosFicha, ContextoSesion, DatosSesion, MisionSesion, NpcSesion } from '../datos-sesion.js';
-import { atributosEnCombate, cerrarTurno, clonesDe, registrarTecnica, type Combate, describirPlan, panelCombate, planearPJ } from '@shinobi/motor';
+import { accionesParaTrampa, atributosEnCombate, cerrarTurno, clonesDe, registrarTecnica, type Combate, describirPlan, panelCombate, planearPJ } from '@shinobi/motor';
 
+import { tecnicasPJ } from '../documentos.js';
+import { especialidadesDeNPC } from '../especialidades.js';
 import { cerrarAlTerminar } from './combate.js';
 import { cambiarVinculo, guardarNotas, herramientasSesion, type RespuestaEnCurso } from './sesion.js';
 
@@ -1239,5 +1241,60 @@ describe('Choque: una técnica que se lanza antes del ninjutsu (normas 13.7; Iva
     expect(planearPJ(c, { reacciones })).toMatchObject({ motivo: expect.stringMatching(/antes Choque/) });
     expect(planearPJ(c, { reacciones, acciones: [{ id: 'DEFE003R', nombre: 'Choque', apunta: false }] })).not.toHaveProperty('motivo');
     expect(describirPlan(c)?.join(' ')).toMatch(/antes lanza Choque.*después se defiende con Hōenka/);
+  });
+});
+
+describe('Las especialidades llegan al combate desde la ficha (25-12-2026)', () => {
+  // Las que se miran por su ID en el archivo de su mecánica, sin regla en REGLAS_ESPECIALIDAD: antes se perdían al empezar.
+  const POR_ID = ['BUKI203E', 'BUKI301E', 'BUKI302E', 'BUKI303E', 'DEFE103E', 'FUUT103E', 'SUIT103E', 'SUIT201E', 'SUIT203E', 'SUIT302E', 'HOSH102E', 'HOZU301E', 'NARA102E', 'SARU202E', 'TERU102E', 'TERU203E', 'UCHI102E', 'UCHI103E', 'YUKI201E', 'YUKI202E', 'HEIZ201E', 'JIKI101E', 'AKIZ202E', 'FUNA203E'];
+  const RIVAL = { miembros: 1, FUE: 30, DES: 30, CCK: 30, INT: 30, salud: 60, velocidad: 20, tenketsu: 40, sigilo: 10 };
+  const DE_ACADEMIA = ['Defensivo', 'Bukijutsu'];
+  const entrar = async (especialidades: string[], inventario: object[] = []) => {
+    const x = preparar({ inventario, arboles: DE_ACADEMIA.map((arbol) => ({ arbol, documento: 'tecnicas-academia', ramas: [], especialidades })) });
+    await x.h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await x.h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', ...RIVAL }] });
+    const c = x.estado.mision!.estado.combate as Combate;
+    return { ...x, c, yo: c.participantes.find((p) => p.esPJ)! };
+  };
+
+  it('las del PJ, todas', async () => {
+    const indice = await tecnicasPJ(rutaDocs);
+    for (const id of POR_ID) {
+      const t = indice.get(id)!;
+      const documento = t.documento.replace('.md', '');
+      const x = preparar({ inventario: [], arboles: [{ arbol: documento === 'tecnicas-academia' ? t.lugar.split('›')[1]!.trim() : documento, documento, ramas: [], especialidades: [t.nombre] }] });
+      await x.h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+      await x.h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', ...RIVAL }] });
+      const yo = (x.estado.mision!.estado.combate as Combate).participantes.find((p) => p.esPJ)!;
+      expect(yo.especialidades, `${id} ${t.nombre}`).toContain(id);
+    }
+  });
+
+  it('las de un NPC, por ID o por nombre, sin confundirlas con parte de otro', async () => {
+    const indice = await tecnicasPJ(rutaDocs);
+    for (const id of POR_ID) expect(await especialidadesDeNPC({ tecnicas: `Domina\n${indice.get(id)!.nombre}.` }, rutaDocs), id).toContain(id);
+    expect(await especialidadesDeNPC({ tecnicas: ['NARA102E'] }, rutaDocs)).toEqual(['NARA102E']);
+    // «Yūgō» (FUNA303E) es otra; aquí solo está Same No Yūgō.
+    expect(await especialidadesDeNPC({ tecnicas: ['Same No Yūgō'] }, rutaDocs)).toEqual(['HOSH102E']);
+  });
+
+  it('Kawamawari no gasta movimiento, y Shunkan Riyō y Senryaku No Ura ahorran acciones', async () => {
+    const k = await entrar(['Kawamawari']);
+    await k.h('usar_tecnica').ejecutar({ id: 'DEFE001R', modo: 'activar', mejoras: [], extra: 0, motivo: 'esquivar' });
+    await k.h('tecnica_npc').ejecutar({ npc: 'Ren', id: 'TAIJ001R', mejoras: [] });
+    expect(await k.h('resolver_ataque').ejecutar({ atacante: 'Ren', objetivo: 'Hinoka', defensa: 'esquiva' })).toMatchObject({ daño: 0, resumen: expect.stringMatching(/sin moverse del sitio/) });
+    expect(k.yo.defendidos ?? 0).toBe(0);
+
+    const botiquin = [{ nombre: 'Botiquin', categoria: 'herramientas', tamano: 2, municion: 5 }];
+    const s = await entrar(['Shunkan Riyō'], botiquin);
+    s.yo.vida = 50;
+    await s.h('herramienta').ejecutar({ accion: 'botiquin', personaje: 'Hinoka', para: 'vida' });
+    expect(s.yo.acciones).toBe(1);
+    const sin = await entrar([], botiquin);
+    sin.yo.vida = 50;
+    await sin.h('herramienta').ejecutar({ accion: 'botiquin', personaje: 'Hinoka', para: 'vida' });
+    expect(sin.yo.acciones).toBe(3);
+
+    expect(accionesParaTrampa((await entrar(['Senryaku No Ura'])).yo)).toBe(2);
   });
 });

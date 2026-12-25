@@ -8,7 +8,7 @@ import { TECNICAS_QUE_CORTAN, VARIANTE_QUE_CORTA } from "../cortes.js";
 import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo } from "../atributos.js";
 import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
-import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
+import { type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { recibir } from "./ataque.js";
 import { ID_POSTURA, type Combate, type EfectoActivo, type Participante, type TamanoCombate, type TecnicaLanzada } from "./base.js";
@@ -70,7 +70,8 @@ export function nuevoParticipante(d: DatosLuchador, esPJ = false): Participante 
     atrapado: 0,
     ...(miembros > 1 ? { miembros } : {}),
     ...(d.rasgos?.length ? { rasgos: d.rasgos.filter((r) => RASGOS_COMBATE.includes(r)) } : {}),
-    ...(d.especialidades?.some((e) => reglaEspecialidad(e)) ? { especialidades: d.especialidades.filter((e) => reglaEspecialidad(e)) } : {}),
+    // Todas las que tiene: muchas no están en REGLAS_ESPECIALIDAD y se miran por su ID en el archivo de su mecánica.
+    ...(d.especialidades?.length ? { especialidades: [...d.especialidades] } : {}),
     ...(d.primerElemento ? { primerElemento: d.primerElemento } : {}),
   };
 }
