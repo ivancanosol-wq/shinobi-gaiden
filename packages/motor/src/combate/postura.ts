@@ -8,6 +8,7 @@
  * sin Chakra a quien se defiende; el motor elige dónde aparta a quien esquiva; inmovilizado, no
  * defiende; un genjutsu se resiste, como siempre.
  */
+import { esquivarConLosSuyos } from "./imitar.js";
 import type { Defensa, ResultadoAtaque } from "./ataque.js";
 import { estaInconsciente } from "./ataque.js";
 import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type Participante, type Pendiente } from "./base.js";
@@ -81,7 +82,7 @@ export function defenderEnPostura(c: Combate, o: Participante, x: Pendiente, res
 function apartar(c: Combate, p: Participante, sitio: Punto): string {
   const antes = { segundosMovidos: p.segundosMovidos, defendidos: p.defendidos };
   Object.assign(p, { segundosMovidos: 0, defendidos: 0 });
-  const r = mover(c, p.nombre, { punto: sitio, segundos: 1 });
+  const r = esquivarConLosSuyos(c, p, () => mover(c, p.nombre, { punto: sitio, segundos: 1 }));
   Object.assign(p, antes);
   return "resumen" in r ? r.resumen : "";
 }

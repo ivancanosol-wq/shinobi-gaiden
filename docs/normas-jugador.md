@@ -850,6 +850,13 @@ Choque es una técnica que conocen todos los ninjas. Sirve para que un ninjutsu 
 - Los controles del clan Nara usan su Control de Chakra en lugar de su Inteligencia. Si una técnica trae su propia comparativa, como el Agarre, el Hakke, el Kyōdai Enketsu o el Kotaro, se usa esa.
 - **Ventaja de Velocidad o de Destreza:** esquivar una ofensiva que la tiene cuesta **1 punto más** de potencial. En una disputa de quién llega antes, quien la tiene gana el empate.
 
+#### Atrapado en el Kagemane
+
+- Quien está en la sombra de un Nara solo lo imita: no actúa, no se mueve ni se defiende por su cuenta. Puede gastar acciones en liberarse.
+- Copia el gesto como si os mirarais de frente. Si el Nara avanza, el atrapado avanza hacia él; si el Nara va a su derecha, el atrapado va a la suya.
+- Si una pared, un árbol u otra cosa le corta el paso, se queda ahí. Vale también para las esquivas: si puede copiar la tuya, se libra de lo que le llega en ese segundo; si el terreno se lo impide, le da.
+- Si el Nara arroja un arma o golpea y el atrapado puede hacer lo mismo, lo hace a la vez. Cuenta con esquivarlo y di hacia dónde. Los jutsus no los copia.
+
 #### Ilusiones
 
 - Un genjutsu no se esquiva, no se bloquea y no se puede chocar contra él. O lo resistes o te entra entero, con su daño y sus efectos.

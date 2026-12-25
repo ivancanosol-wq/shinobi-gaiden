@@ -1,4 +1,5 @@
 /** Combate: preparar (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { motivoImita } from "./imitar.js";
 import { esGenjutsu } from "./ilusiones.js";
 import { mantenidasDeSuDueno } from "./ninken.js";
 import { motivoAlterado } from "./alterados.js";
@@ -292,7 +293,7 @@ export function motivoNoActua(p: Participante, naturaleza?: string): string | nu
   if (paralizadoDelTodo(p)) return `${p.nombre} está paralizado del todo (Velocidad 0): no puede moverse ni actuar hasta que se le pase.`;
   const presa = presaDe(p);
   if (presa && SIN_ACTUAR.includes(presa.origen!)) return `${p.nombre} está apresado por ${presa.tecnica ?? "un agarre"}: no puede moverse ni actuar. ${comoSeSuelta(presa)}`;
-  return motivoCuerpoAjeno(p, naturaleza);
+  return motivoCuerpoAjeno(p, naturaleza) ?? motivoImita(p);
 }
 
 /** Por qué no puede moverse, esquivar ni bloquear: lo anterior o una Inmovilización. */

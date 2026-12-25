@@ -1,4 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { imitaA } from "./imitar.js";
 import { BAJO_CONTROL, CONTROL_FISICO, avisarInstinto, motivoContraQuienControla, motivoSoloResistir, soltarIlusiones, esIlusion } from "./ilusiones.js";
 import { desestabilizar } from "./ninken.js";
 import { llevaPuesta, pararConArmadura } from "./armaduras.js";
@@ -847,7 +848,7 @@ function resolverSinCortar(
   }
   const no = activa ? motivoSinDefensa(o, activa, t, quienGasta(c, o)) : null;
   if (no) return { motivo: no };
-  const mal = activa === "esquiva" && !o.esPJ && opciones.hacia ? motivoEsquivaHacia(c, o, p, opciones.hacia) : null;
+  const mal = activa === "esquiva" && (!o.esPJ || p?.imita !== undefined) && opciones.hacia ? motivoEsquivaHacia(c, o, p, opciones.hacia) : null;
   if (mal) return { motivo: mal };
   // Un Golpe Rápido, o una técnica que interrumpe, como respuesta a un jutsu lo cancela (golpes.ts).
   const cancelado = defensa === "choque" && p ? cancelarConGolpeRapido(c, a, o, p, opciones) : null;
@@ -991,6 +992,8 @@ function resolverConReaccion(
   if (fuera) return { motivo: fuera };
   // Quien atraviesa la zona de un área en línea recta recibe su daño (Ivan, 22-12-2026).
   if (p?.tecnica.forma && p.cruzan?.includes(o.nombre) && defensa === "esquiva") return { motivo: `${o.nombre} ha atravesado la zona de ${p.tecnica.nombre}: recibe su daño, no puede esquivarlo.` };
+  // Ha copiado la esquiva en el sitio del Nara que lo tiene en su sombra (imitar.ts).
+  if (p?.libra?.includes(o.nombre)) return conPendiente<ResultadoAtaque>(c, a, o, opciones, () => ({ resumen: `${o.nombre} copia el giro con el que esquiva ${imitaA(o) ?? "el Nara"}: ${p.tecnica.nombre} no le da.`, daño: 0, receptor: null, efectos: [], falla: true }));
   // Proyectiles (trayectoria.ts; Ivan, 22-12-2026): van a un punto y dan a quien esté en la línea.
   // Un choque lo intercepta también quien no está en ella (13.7).
   if (p && vaEnRecta(p.tecnica) && defensa !== "choque" && defensa !== "fuera_de_alcance") {
