@@ -40,6 +40,13 @@ describe('declarar el turno escribiendo (Ivan, 22-12-2026)', () => {
     expect(x).toContain('7 · Ren lanza Karyūdan');
     expect(x).toContain('<mensaje_del_jugador>\nLe tiro fuego\n');
   });
+  it('Kage Shuriken y la ventaja de la Chakura Tō, solo si puede (Ivan, 25-12-2026)', () => {
+    const o: OpcionesDeTurno = { ...opciones, tecnicas: opciones.tecnicas.map((x) => (x.id === 'BUKI002R' ? { ...x, sombra: { maximo: 2 } } : x)), herramientas: [{ nombre: 'Kunai', cantidad: 5, arroja: true, arma: true, peso: 1, ventajas: ['Daño', 'Sangrado'] }] };
+    const lee = (cuantos: number, mas: object) => rellenarFormulario(leido({ acciones: [t('BUKI002R', { objetos: [{ nombre: 'Kunai', cuantos }], ...mas })] }), o, panel).acciones[0];
+    expect(lee(1, { sombra: true, ventaja: 'sangrado' })).toMatchObject({ sombra: true, ventaja: 'Sangrado' });
+    expect(lee(2, { sombra: true })).not.toHaveProperty('sombra');
+    expect(lee(1, { ventaja: 'Lesión' })).not.toHaveProperty('ventaja');
+  });
   it('rellena reacciones, técnicas con sus sugerencias y cuándo se mueve', () => {
     const r = rellenarFormulario(
       leido({

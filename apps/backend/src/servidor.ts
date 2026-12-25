@@ -866,7 +866,7 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
     return { x, y, ...(typeof z === 'number' && Number.isFinite(z) && z > 0 ? { z } : {}) };
   };
   const lanza = async (v: unknown) => {
-    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown; sello?: unknown; clon?: unknown };
+    const t = (v ?? {}) as { id?: unknown; variante?: unknown; hacia?: unknown; objetos?: unknown; cantidad?: unknown; sello?: unknown; clon?: unknown; sombra?: unknown; ventaja?: unknown };
     if (typeof t.id !== 'string' || !opciones) throw new ErrorConMotivo(400, 'Esa técnica no vale.');
     const hacia = punto(t.hacia);
     const con = leerMejoras(v)!;
@@ -881,6 +881,8 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
       ...(typeof t.variante === 'string' ? { variante: t.variante } : {}),
       ...(hacia ? { hacia } : {}),
       ...(typeof t.sello === 'string' ? { sello: t.sello } : {}),
+      ...(t.sombra === true ? { sombra: true as const } : {}),
+      ...(typeof t.ventaja === 'string' && t.ventaja ? { ventaja: t.ventaja } : {}),
       ...(typeof t.cantidad === 'number' ? { cantidad: t.cantidad } : {}),
       ...(typeof t.clon === 'string' && t.clon ? { clon: t.clon } : {}),
       ...(Array.isArray(t.objetos) ? { objetos: t.objetos.filter((x): x is string => typeof x === 'string').slice(0, 10) } : {}),
