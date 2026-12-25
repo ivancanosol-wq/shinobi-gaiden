@@ -4,7 +4,7 @@
  *
  * Cada uno tiene 3 acciones y, aparte, 3 de movimiento. Las de movimiento sirven para moverse
  * (una por segundo) y para defenderse: esquivar o bloquear gasta 1 por cada ataque;
- * bloquear gasta además 1 acción. Chocar solo gasta la acción de la técnica que se lanza. Los cooldowns no cambian. Inmovilizado o atrapado por otro no se puede usar ninguna; quien se
+ * bloquear gasta además 1 acción. Chocar gasta 2 acciones, la de Choque y la del ninjutsu (choque.ts; Ivan, 25-12-2026). Los cooldowns no cambian. Inmovilizado o atrapado por otro no se puede usar ninguna; quien se
  * queda quieto por una técnica suya puede bloquear y chocar, pero no moverse ni esquivar.
  *
  * Excepción (Ivan, 22-12-2026): Kawamawari (DEFE103E) esquiva en el sitio, sin gastar movimiento y
@@ -29,6 +29,7 @@ import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js
 import { motivoHuracan } from "./clima.js";
 import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type ElementoMapa } from "./posiciones.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
+import { ID_CHOQUE, choqueContra, refuerzaCon } from "./choque.js";
 import { formulaDe, motivoCooldown } from "./tecnicas.js";
 import { SHUNPO } from "./yuki.js";
 import { enLinea, enTrayectoria } from "./trayectoria.js";
@@ -90,6 +91,8 @@ export interface LanzaPlan {
   hacia?: Punto;
   /** Ataca: con Pánico o Decaimiento solo vale para defenderse. */
   ofensiva?: true;
+  /** Es un ninjutsu: para defenderse con él hay que lanzar antes Choque (choque.ts). */
+  choca?: true;
   /** Ya lanzada: el siguiente uso de la misma técnica toma el otro punto. */
   lanzada?: true;
   /** Armas y herramientas que usa; cada una, tantas veces como lanza. */
@@ -142,7 +145,7 @@ export const ataquesContraPJ = (c: Combate): Pendiente[] =>
   (c.pendientes ?? []).filter((x) => {
     const a = buscarParticipante(c, x.atacante);
     const pj = c.participantes.find((y) => y.esPJ);
-    if (x.oculto || !a || a === pj) return false;
+    if (x.oculto || x.forcejeo || !a || a === pj) return false;
     if (x.alcanza) return !!pj && quedanEnExplosion(c, x).includes(pj.nombre);
     if (pj && porElAgua(c, x).includes(pj)) return true;
     // De un cono pueden llegarle varios, uno tras otro.
@@ -210,6 +213,17 @@ function motivoNoLanza(c: Combate, p: Participante, t: LanzaPlan, desde: Punto |
   return t.alcance && m > t.alcance + 0.05 ? `${t.nombre} llega a ${t.alcance} m y ese punto está a ${Math.round(m * 10) / 10} m.` : null;
 }
 
+/** Normas 13.7: defenderse con un ninjutsu es chocar, y pide lanzar antes Choque. */
+function motivoSinChoque(p: Participante, x: Pendiente, t: LanzaPlan, plan: PlanPJ): string | null {
+  if (t.id === ID_CHOQUE) return `Choque va antes de un ninjutsu: elige también con cuál chocas con ${x.tecnica.nombre}.`;
+  if (!t.choca) return null;
+  const { conChoque, noChoca } = choqueContra(p, x.tecnica);
+  if (noChoca) return noChoca;
+  if (conChoque) return null;
+  if (t.clon) return `${t.clon} solo tiene una acción: no puede lanzar Choque y ${t.nombre}.`;
+  return plan.acciones?.some((y) => y.id === ID_CHOQUE && !y.clon) ? null : `Para parar ${x.tecnica.nombre} con ${t.nombre} tienes que lanzar antes Choque, que gasta su propia acción.`;
+}
+
 /** Guarda lo que ha elegido el jugador, si cabe en sus acciones y en su movimiento. Sustituye al plan anterior. */
 export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resumen: string } {
   const p = c.participantes.find((x) => x.esPJ);
@@ -238,7 +252,7 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
       const no = r.lanza?.clon ? null : motivoConcentrado(p);
       if (no) return { motivo: no };
       if (!r.lanza) return { motivo: `Elige con qué técnica te defiendes de ${x.tecnica.nombre}.` };
-      const mal = motivoNoLanza(c, p, r.lanza, desde);
+      const mal = motivoNoLanza(c, p, r.lanza, desde) ?? motivoSinChoque(p, x, r.lanza, plan);
       if (mal) return { motivo: mal };
       acciones += accionesDeLanza(r.lanza);
       lanzadas.push(r.lanza);
@@ -359,14 +373,23 @@ export function ventajaDelPlan(c: Combate, id: string, clon?: string): string | 
 export function describirPlan(c: Combate): string[] {
   const plan = c.planPJ;
   if (!plan) return [];
+  // Choque va delante del ninjutsu con el que se defiende (choque.ts).
+  const choque = plan.reacciones.some((r) => r.lanza?.choca) ? plan.acciones?.find((t) => t.id === ID_CHOQUE && !t.clon) : undefined;
+  let falta = choque && !choque.lanzada ? `antes lanza ${como(choque)} y después ` : "";
+  const antesDe = (t: LanzaPlan) => {
+    const frase = t.choca ? falta : "";
+    if (t.choca) falta = "";
+    return frase;
+  };
   const lineas = plan.reacciones.flatMap((r) => {
     const x = (c.pendientes ?? []).find((y) => y.id === r.ataque && !y.resueltoContra.some((n) => buscarParticipante(c, n)?.esPJ));
     if (!x) return [];
-    const que = r.defensa === "ninguna" ? (esIlusion(x.tecnica) ? "la resiste, sin gastar nada (resistir_control, ilusion)" : "no se defiende") : r.defensa === "tecnica" ? `se defiende con ${como(r.lanza!)}${r.lanza!.id === "TAIJ001R" ? " (reaccion y «choque»: si le alcanza y es un jutsu a distancia, lo cancela)" : ""}` : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
+    const que = r.defensa === "ninguna" ? (esIlusion(x.tecnica) ? "la resiste, sin gastar nada (resistir_control, ilusion)" : "no se defiende") : r.defensa === "tecnica" ? `${antesDe(r.lanza!)}se defiende con ${como(r.lanza!)}${r.lanza!.choca ? " (reaccion y «choque»)" : ""}${r.lanza!.id === "TAIJ001R" ? " (reaccion y «choque»: si le alcanza y es un jutsu a distancia, lo cancela)" : ""}` : COMO[r.defensa] + (r.hacia ? ` hacia ${punto(r.hacia)}` : "");
     return [`Contra ${x.tecnica.nombre} (${x.tecnica.id}) de ${x.atacante}: ${que}.`];
   });
   if (plan.mover) lineas.push(`Se mueve a ${punto(plan.mover)} ${plan.cuando === "despues" ? "al final del turno" : "después de reaccionar y antes de actuar"}.`);
-  plan.acciones?.forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|TOQUE|REMEDIO)/.test(t.id) ? "" : "lanza "}${como(t)}.`));
+  const pj = c.participantes.find((x) => x.esPJ);
+  plan.acciones?.filter((t) => t !== choque).forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|TOQUE|REMEDIO)/.test(t.id) ? "" : "lanza "}${como(t)}${pj && refuerzaCon(pj, t.id) ? " (con reaccion: refuerza el choque en el que está)" : ""}.`));
   return lineas;
 }
 

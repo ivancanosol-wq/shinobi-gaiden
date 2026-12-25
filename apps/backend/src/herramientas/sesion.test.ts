@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { PartidaCargada } from '../datos.js';
 import type { CambiosFicha, ContextoSesion, DatosSesion, MisionSesion, NpcSesion } from '../datos-sesion.js';
-import { atributosEnCombate, cerrarTurno, clonesDe, describirPlan, registrarTecnica, type Combate } from '@shinobi/motor';
+import { atributosEnCombate, cerrarTurno, clonesDe, registrarTecnica, type Combate, describirPlan, panelCombate, planearPJ } from '@shinobi/motor';
 
 import { cerrarAlTerminar } from './combate.js';
 import { cambiarVinculo, guardarNotas, herramientasSesion, type RespuestaEnCurso } from './sesion.js';
@@ -1173,5 +1173,71 @@ describe('armas por el motor (Ivan, 25-12-2026)', () => {
     expect(await h('herramienta').ejecutar({ accion: 'botiquin', personaje: 'Hinoka', para: 'vida' })).toMatchObject({ resumen: expect.stringContaining('recupera') });
     expect(lleva()).toMatchObject({ Botiquin: 4 });
     expect(yo.acciones).toBe(3);
+  });
+});
+
+describe('Choque: una técnica que se lanza antes del ninjutsu (normas 13.7; Ivan, 25-12-2026)', () => {
+  const dos = { mejoras: [0, 1] };
+  const todas = [0, 1, 2, 3, 4, 5].map((indice) => ({ indice }));
+  /** Ren abre con un Gōka Dan contra Hinoka, que contesta en la respuesta siguiente. */
+  const pelea = async (especialidades: string[] = [], suTecnica = 'KATO003R') => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.45);
+    const r: RespuestaEnCurso = { id: 'r1', cerrar: false, cerrado: false };
+    const ramas = [1, 2, 3].map((rama) => ({ rama, nivel: 3, mejoras: todas }));
+    const x = preparar({ inventario: [], arboles: [{ arbol: 'Defensivo', documento: 'tecnicas-academia', ramas, especialidades }, { arbol: 'Katon', documento: 'elemento-katon', ramas, especialidades: [] }] }, r);
+    Object.assign(x.partida.ficha!, { atributos: { FUE: 75, DES: 75, CCK: 75, INT: 75 }, exp: 20000, cuerpo: { salud: 30, velocidad: 20, tenketsu: 60, sigilo: 20 } });
+    await x.h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    await x.h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', miembros: 1, FUE: 75, DES: 75, CCK: 75, INT: 75, salud: 60, velocidad: 20, tenketsu: 60, sigilo: 20 }] });
+    const c = x.estado.mision!.estado.combate as Combate;
+    for (const p of c.participantes) p.vida = p.vidaMax = p.chakra = p.chakraMax = 5000;
+    await x.h('tecnica_npc').ejecutar({ npc: 'Ren', id: suTecnica, ...dos });
+    Object.assign(r, { id: 'r2', cerrar: true, cerrado: false });
+    const usa = (id: string, mas: object = { reaccion: true }) => x.h('usar_tecnica').ejecutar({ id, modo: 'activar', extra: 0, motivo: 'chocar', ...dos, ...mas });
+    const choca = () => x.h('resolver_ataque').ejecutar({ atacante: 'Ren', objetivo: 'Hinoka', defensa: 'choque' });
+    return { ...x, r, usa, choca, yo: c.participantes.find((p) => p.esPJ)! };
+  };
+
+  it('sin Choque se rechaza antes de cobrar; con él, el pulso espera al jugador y refuerza en su mensaje siguiente', async () => {
+    const { yo, usa, choca, r, ctx } = await pelea();
+    await expect(usa('KATO001R')).rejects.toThrow(/lanza antes Choque/);
+    expect(yo.chakra).toBe(5000);
+    await usa('DEFE003R');
+    await usa('KATO001R');
+    expect(yo.acciones).toBe(2);
+    expect(await choca()).toMatchObject({ daño: 0, resumen: expect.stringMatching(/Hinoka va perdiendo por 55/) });
+    expect(await cerrarAlTerminar(ctx)).toBeNull();
+
+    Object.assign(r, { id: 'r3', cerrar: true, cerrado: false });
+    await expect(usa('KATO001R', { mejoras: [], reaccion: true })).rejects.toThrow(/con mejoras de Daño/);
+    expect(await usa('KATO001R')).toMatchObject({ especialidades: [expect.stringMatching(/va perdiendo por 47/)] });
+    expect(yo.acciones).toBe(1);
+    expect(await cerrarAlTerminar(ctx)).toBeNull();
+
+    // No lo refuerza más: recibe lo que sobra.
+    Object.assign(r, { id: 'r4', cerrar: true, cerrado: false });
+    expect(await cerrarAlTerminar(ctx)).toMatch(/KATO003R/);
+    expect(await choca()).toMatchObject({ receptor: 'Hinoka', daño: 47 });
+  });
+
+  it('un golpe solo lo para un ninjutsu con Kōgeki Sakidori, que llega al combate desde la ficha', async () => {
+    const sin = await pelea([], 'TAIJ002R');
+    await sin.usa('DEFE003R');
+    await expect(sin.usa('KATO001R')).rejects.toThrow(/Kōgeki Sakidori/);
+    const con = await pelea(['Kōgeki Sakidori'], 'TAIJ002R');
+    await con.usa('DEFE003R');
+    await con.usa('KATO001R');
+    // Al instante y sin las mejoras de Choque: 8 contra lo suyo.
+    expect(await con.choca()).toMatchObject({ receptor: 'Hinoka', resumen: expect.stringMatching(/Hōenka No Jutsu \(8\)/) });
+  });
+
+  it('el plan de las ventanas exige Choque y se lo da al narrador delante', async () => {
+    const { estado } = await pelea();
+    const c = estado.mision!.estado.combate as Combate;
+    const ataque = panelCombate(c).ataques[0]!.id;
+    const lanza = { id: 'KATO001R', nombre: 'Hōenka No Jutsu', apunta: false, choca: true as const };
+    const reacciones = [{ ataque, defensa: 'tecnica' as const, lanza }];
+    expect(planearPJ(c, { reacciones })).toMatchObject({ motivo: expect.stringMatching(/antes Choque/) });
+    expect(planearPJ(c, { reacciones, acciones: [{ id: 'DEFE003R', nombre: 'Choque', apunta: false }] })).not.toHaveProperty('motivo');
+    expect(describirPlan(c)?.join(' ')).toMatch(/antes lanza Choque.*después se defiende con Hōenka/);
   });
 });

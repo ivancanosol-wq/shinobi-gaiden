@@ -25,6 +25,10 @@ import {
   buscarParticipante,
   gastarRecurso,
   motivoCooldown,
+  motivoReaccion,
+  motivoRefuerzo,
+  refuerzaCon,
+  ID_CHOQUE,
   motivoDesarmado,
   motivoArmas,
   motivoCantidadCreada,
@@ -879,7 +883,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           motivo: { type: 'string' },
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
           variante: { type: 'string', description: 'Técnicas de aldea y generales: variante aprendida que usa. Si su efecto es «Daño o Inmovilización» y elige inmovilizar, «Inmovilización» (o «Variante (Inmovilización)»). Técnicas con varias formas en su Efecto («(Pequeño)», «(Musoku Ryu)»…): la forma que usa; si falta, el motor dice cuáles hay. Si la ficha dice «Arrojadiza (forma)» y usa esa forma, su nombre. Sanshoku No Ganyaku (AKIM301E): el color de la píldora, y en «con» la especialidad que le da. Haisekishō (SARU002R) de quien tenga la especialidad: «Fūjin No Jutsu» (en línea recta) u «Honō No Renkei» (sus mejoras pasan al Katon que un compañero, en `aliados`, ya ha lanzado y está sin resolver). Kaihō Suishō (SUIT002R): «Chorro» (si no se dice), «Ola frontal» (5 m de radio de agua; `centro` es hacia dónde va) u «Ola en todas direcciones» (terreno inundado): el motor la hace avanzar cada turno. Doryūheki (DOTO001R) con Kōzō Sōzō: «Muro» (si no se dice), «Agujero» o «Grieta», que abren el suelo en `centro`. Kajūgan a nivel 5: «Elevación» (si no se dice), «Agujero» o «Grieta». Suiryūdan (TERU002R) con Suiryū No Haha: en cuántos dragones lo divide, «1 mediano y 2 pequeños».' },
-          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): gasta 1 acción, la de lanzarla, y nada de movimiento.' },
+          reaccion: { type: 'boolean', description: 'true si responde a un ataque (chocar, 13.7, un Golpe Rápido que cancela, una defensa) o refuerza un choque en el que está: gasta 1 acción y nada de movimiento. Un ninjutsu solo choca con otro si uno de los dos lleva Choque (DEFE003R): lánzalo antes, también con reaccion; gasta su propia acción.' },
           prestadas: {
             type: 'array',
             items: { type: 'integer' },
@@ -929,7 +933,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         );
         if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
         const repartoS = repartirSuelta(suelta, usoS, (d as { blancos?: unknown }).blancos);
-        const soloDefS = yoS && (motivoSoloDefensa(yoS, usoS.efectos) ?? motivoNoAtaca(yoS, modo !== 'mantener' && esOfensiva(lanzadaSuelta(suelta, usoS)), reaccionDe(d)));
+        const soloDefS = yoS && (motivoChoque(combateS!, yoS, lanzadaSuelta(suelta, usoS), reaccionDe(d), 0) ?? motivoSoloDefensa(yoS, usoS.efectos) ?? motivoNoAtaca(yoS, modo !== 'mantener' && esOfensiva(lanzadaSuelta(suelta, usoS)), reaccionDe(d)));
         if (soloDefS) throw new ErrorHerramienta(soloDefS);
         let clonesS: string | null = null;
         const conCampoS = costeEnCombate(combateS, yoS, lanzadaSuelta(suelta, usoS), modo === 'mantener' ? 0 : usoS.chakra + Math.max(0, masChakra));
@@ -1096,7 +1100,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (repite) Object.assign(uso, { nivel: repite.nivel, efectos: repite.efectos, chakra: repite.coste });
         if (armasPJ.inventario) await guardarInventario(ctx, f, armasPJ.inventario);
       } else if (modo === 'activar') sinArmas(t.tecnica.id, ventajas.ventaja);
-      const soloDef = yo && (motivoSoloDefensa(yo, uso.efectos) ?? motivoNoAtaca(yo, esOfensiva(lanzada(t, uso)), reaccionDe(e)));
+      const soloDef = yo && (motivoChoque(combate!, yo, lanzada(t, { ...uso, arma: armasPJ?.modo }), reaccionDe(e), mejoraT) ?? motivoSoloDefensa(yo, uso.efectos) ?? motivoNoAtaca(yo, esOfensiva(lanzada(t, uso)), reaccionDe(e)));
       if (soloDef) throw new ErrorHerramienta(soloDef);
       const { barras } = calcularEstado({ ...ctx.partida, misionActiva: null });
       let nuevoChakra = Math.max(0, Math.min(barras!.chakraMax, f.chakraActual - uso.chakra));
@@ -1173,7 +1177,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           numeros: ESQUEMA_NUMEROS,
           nivel: { type: 'integer', description: 'Solo técnicas de aldea y generales: nivel con que la lanza.' },
           variante: { type: 'string', description: 'Técnicas de aldea y generales, o la forma que usa si su Efecto tiene varias («(Pequeño)», «(Musoku Ryu)»…) o si la ficha dice «Arrojadiza (forma)». Haisekishō: «Fūjin No Jutsu» u «Honō No Renkei», como en usar_tecnica. Kaihō Suishō: «Ola frontal» u «Ola en todas direcciones», igual; Suiryūdan con Suiryū No Haha, sus dragones. Kioku (SHII103E): el ID de la técnica que hace olvidar.' },
-          reaccion: { type: 'boolean', description: 'true si es un choque (reacción, 13.7): gasta 1 acción, la de lanzarla.' },
+          reaccion: { type: 'boolean', description: 'Como en usar_tecnica: true si responde a un ataque o refuerza un choque. Para chocar con un ninjutsu, antes Choque (DEFE003R), con su propia acción.' },
           con: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_CON },
           objetos: { type: 'array', items: { type: 'string' }, description: DESCRIPCION_OBJETOS },
           cantidad: { type: 'integer', description: DESCRIPCION_CANTIDAD },
@@ -1219,7 +1223,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         );
         if ('motivo' in usoS) throw new ErrorHerramienta(usoS.motivo);
         const repartoS = repartirSuelta(suelta, usoS, (d as { blancos?: unknown }).blancos);
-        const soloDefN = pS && (motivoSoloDefensa(pS, usoS.efectos) ?? motivoNoAtaca(pS, esOfensiva(lanzadaSuelta(suelta, usoS)), reaccionDe(d)));
+        const soloDefN = pS && (motivoChoque(combateS!, pS, lanzadaSuelta(suelta, usoS), reaccionDe(d), 0) ?? motivoSoloDefensa(pS, usoS.efectos) ?? motivoNoAtaca(pS, esOfensiva(lanzadaSuelta(suelta, usoS)), reaccionDe(d)));
         if (soloDefN) throw new ErrorHerramienta(soloDefN);
         let avisoN: string | null = null;
         let espN: string[] = [];
@@ -1359,7 +1363,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (repiteN) Object.assign(uso, { nivel: repiteN.nivel, efectos: repiteN.efectos, chakra: repiteN.coste });
         if (deClon && armasN.inventario) await guardarInventario(ctx, ficha(ctx), armasN.inventario);
       } else sinArmas(t.tecnica.id, ventajasN.ventaja);
-      const soloDefP = p && (motivoSoloDefensa(p, uso.efectos) ?? motivoNoAtaca(p, esOfensiva(lanzada(t, uso)), reaccionDe(d)));
+      const soloDefP = p && (motivoChoque(combate!, p, lanzada(t, { ...uso, arma: armasN?.modo }), reaccionDe(d), mejoraN) ?? motivoSoloDefensa(p, uso.efectos) ?? motivoNoAtaca(p, esOfensiva(lanzada(t, uso)), reaccionDe(d)));
       if (soloDefP) throw new ErrorHerramienta(soloDefP);
       let avisoP: string | null = null;
       let espP: string[] = [];
@@ -2035,9 +2039,16 @@ function selloClavado(e: unknown): boolean {
   return ((e ?? {}) as { sello?: unknown }).sello === 'clavado';
 }
 
-/** ¿Lanza la técnica como reacción (choque)? */
+/** ¿Lanza la técnica como reacción a un ataque (13.7)? */
 function reaccionDe(e: unknown): boolean {
   return ((e ?? {}) as { reaccion?: unknown }).reaccion === true;
+}
+
+/** Choques (motor choque.ts; Ivan, 25-12-2026), antes de pagar: reforzar pide mejoras, y dos ninjutsus no chocan sin Choque. */
+function motivoChoque(c: Combate, p: Participante, t: TecnicaLanzada, reaccion: boolean, mejora: number): string | null {
+  if (refuerzaCon(p, t.id)) return motivoRefuerzo(p, t.id, mejora);
+  const no = reaccion ? motivoReaccion(c, p, t) : null;
+  return no && `${no} No se ha pagado nada: ${/Choque/.test(no) && !/hace falta/.test(no) ? `lanza antes Choque (${ID_CHOQUE}), que gasta su acción, o ` : ''}usa otra defensa, o lánzala sin «reaccion» como un ataque.`;
 }
 
 /**

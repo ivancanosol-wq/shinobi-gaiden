@@ -63,6 +63,15 @@ export function PanelCombate({ combate }: { combate: Datos }) {
               ))}
             </Bloque>
           ) : null}
+          {combate.choques?.length ? (
+            <Bloque titulo="Choques en curso">
+              {combate.choques.map((x) => (
+                <Text key={x} style={texto.cuerpo}>
+                  • {x}
+                </Text>
+              ))}
+            </Bloque>
+          ) : null}
           {[...deBando(true), ...deBando(false)].map((l, i) => (
             <Luchador key={`${l.nombre}${i}`} l={l} />
           ))}

@@ -99,6 +99,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   TAIJ103E: { alDeclarar: { cond: { ids: ["TAIJ001R"], fueraDeEntablado: true }, sinDañoBase: true, añade: "[MFUEx1] de Empuje", ignoraCooldown: true } },
   // Kansetsu Dageki: los Agarres hacen daño y Lesión (fuera del entablado, donde el Agarre no daña).
   TAIJ302E: { alLanzar: { cond: { ids: ["TAIJ003R"], fueraDeEntablado: true }, añade: "[FUE/2] de Daño - [MFUEx1] de Lesión" } },
+  // Kōgeki Sakidori: Choque también contra Taijutsu y armas (combate/choque.ts).
+  DEFE301E: {},
   // Ippan No Chikara: en su primer elemento, ventaja también contra ese mismo elemento.
   DEFE302E: { choque: { mismoElemento: true } },
   // Utsushi No Kage: al ganar un choque suma los efectos del jutsu vencido.
@@ -180,6 +182,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   SNJU301E: { sinCoste: ["SNJU003R"] },
   // Raikyū: el daño del Denkō Tama se reparte entre varias esferas (hasta [MDESx1]); cada una lleva el Electro entero.
   RAIT102E: { alDeclarar: { cond: { ids: ["RAIT001R"] }, partesHasta: "[MDESx1]" } },
+  // Jūkenpō Ichigekishin: sus golpes chocan con ninjutsus sin lanzar Choque (combate/choque.ts).
+  HYUG301E: {},
   // Jūkenhō Ōgi: Kaiten: Hakke Kūshō a dos palmas, daño base doble, una vez por combate.
   HYUG201E: { alDeclarar: { cond: { ids: ["HYUG002R"] }, dobleDañoBase: true, unaVezPorCombate: true } },
   // Bunshin Meisō: hasta 3 Kage Bunshin que meditan y entregan su chakra natural.

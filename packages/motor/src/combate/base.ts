@@ -122,6 +122,10 @@ export interface TecnicaLanzada {
   pasajero?: true;
   /** Cuántos proyectiles manda a la vez, si su Efecto no lo dice (armas arrojadas, esferas, senbon…). */
   proyectiles?: number;
+  /** Va con Choque (choque.ts): choca con otro ninjutsu, con el Daño de sus mejoras. */
+  choque?: { daño: number };
+  /** No es un ataque nuevo: refuerza el choque en el que está. */
+  refuerzo?: true;
   /** En quién se ha parado ya el proyectil. */
   parado?: string;
   nombre: string;
@@ -355,8 +359,10 @@ export interface Participante {
   ultima: TecnicaLanzada | null;
   /** Técnica que acaba de lanzar como choque (reacción, 13.7): la que intercepta en resolver_ataque. Se borra al cerrar el turno. */
   reaccion?: TecnicaLanzada | null;
-  /** Técnicas usadas como choque que siguen en cooldown (la Postura Defensiva las reinicia). */
-  choques?: string[];
+  /** Ha lanzado Choque (choque.ts): el Daño de sus mejoras, para el siguiente ninjutsu de este turno. */
+  choque?: { daño: number };
+  /** Está en un choque que sigue; `refuerza`: va perdiendo y puede volver a lanzar ese jutsu para reforzarlo. */
+  forcejea?: { refuerza?: string };
   /** Escapó del combate (13.10): ya no está en la escena. */
   escapado?: boolean;
   /** Turnos enteros que lleva retenido (normas 13.8: +10 por turno al liberarse); los de una ilusión van en su marca (ilusiones.ts). */
@@ -779,6 +785,10 @@ export interface Pendiente {
   /** Un Katon: por dónde ha tocado el suelo de hielo; y si un Hyōton o un Katon ya lo ha congelado o derretido (suelo-hielo.ts). */
   tocaHielo?: Punto[];
   tocoHielo?: true;
+  /** Choca con otro ninjutsu y quien va perdiendo puede reforzar (choque.ts). `respuesta`: la última en la que cambió. */
+  forcejeo?: { con: string; suya: TecnicaLanzada; pierde: string; diferencia: number; respuesta?: string; sinRefuerzo?: string[] };
+  /** El forcejeo ya ha acabado: se resuelve sin abrir otro. */
+  forcejeado?: true;
   /** Quienes han cruzado su línea o su zona al moverse (trayectoria.ts): también va contra ellos. */
   cruzan?: string[];
 }
@@ -796,7 +806,8 @@ export function pendienteDe(c: Combate, atq: Participante, id?: string): Pendien
   const mias = (c.pendientes ?? []).filter((p) => p.atacante === atq.nombre && (!id || p.tecnica.id === id.trim().toUpperCase()));
   // Lo opcional (los clones), solo si se pide por su ID o no hay otra cosa.
   const sin = mias.filter((p) => !p.resueltoContra.length && (!p.opcional || !!id));
-  return sin.find((p) => !cubre(c, p)) ?? sin[0] ?? mias.filter((p) => !p.opcional || p.resueltoContra.length).at(-1) ?? mias.at(-1);
+  // Un choque que sigue, después: se acaba con su ID o cuando no queda otra cosa.
+  return sin.find((p) => !cubre(c, p) && !p.forcejeo) ?? sin[0] ?? mias.filter((p) => !p.opcional || p.resueltoContra.length).at(-1) ?? mias.at(-1);
 }
 
 /**
@@ -825,7 +836,7 @@ export function conPendiente<T extends object>(
   if (p && !p.resueltoContra.length) {
     const lista = c.pendientes ?? [];
     const antes = lista.slice(0, lista.indexOf(p)).find((q) => {
-      if (q.resueltoContra.length || q.opcional || cubre(c, q)) return false;
+      if (q.resueltoContra.length || q.opcional || q.forcejeo || cubre(c, q)) return false;
       const a = buscarParticipante(c, q.atacante);
       if (!a || a.escapado || estaInconsciente(a)) return false;
       return !(opciones.respuesta && q.respuesta === opciones.respuesta && !controlaJugador(c, a));

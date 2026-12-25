@@ -54,6 +54,8 @@ import {
   ID_KAWARIMI,
   motivoCargando,
   motivoCooldown,
+  necesitaChoque,
+  refuerzaCon,
   esChoetsu,
   metrosDeSalto,
   puedeTaiso,
@@ -122,6 +124,8 @@ export interface FormaDeLanzar {
   proyectiles?: number;
   /** Ataca (motor: esOfensiva). */
   ofensiva?: true;
+  /** Un ninjutsu: para defenderse con él hay que lanzar antes Choque (normas 13.7). */
+  choca?: true;
   /** El jugador dice cuántos manda, de `minimo` (Sen'Eijashu) a `maximo`; chakra 0 si el coste no va por cada uno. */
   unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean };
 }
@@ -171,10 +175,10 @@ type FichaCombate = { nombre?: string; exp: number; atributos: unknown; datos: u
 
 const DE_DISTANCIA = /^de (rango|alcance)( maximo)?$/;
 const DE_RADIO = /^de radio( central| al impactar| de area|\/rango)?$/;
-/** Se eligen en las ventanas aparte (Esquiva, Bloqueo) o no se lanzan solas (Choque: es la técnica con la que se choca). */
-const APARTE = [ID_ESQUIVA, ID_BLOQUEO, 'DEFE003R'];
+/** Se eligen en las ventanas aparte. */
+const APARTE = [ID_ESQUIVA, ID_BLOQUEO];
 
-function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: Combate['participantes'][number]): FormaDeLanzar {
+function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: Combate['participantes'][number], conDaño = false): FormaDeLanzar {
   // Un agujero, una grieta o una montaña: dónde se abre o se levanta (huecos.ts del motor).
   const hueco = yo ? medidasDeHueco(yo, t) : null;
   if (hueco) return { chakra, apunta: true, alcance: hueco.alcance, ...(hueco.radio ? { radio: hueco.radio } : {}) };
@@ -191,8 +195,10 @@ function comoVa(t: TecnicaLanzada, chakra: number, herramientas: boolean, yo?: C
   const deLejos = !cuerpo && !VAN_SOLAS.includes(t.id) && (alcance > 0 || radio > 0 || !!t.forma || esOfensiva(t));
   return {
     chakra,
-    apunta: herramientas || (!t.centroUsuario && deLejos),
+    // Reforzar el jutsu de un choque no va a ningún sitio nuevo.
+    apunta: !(yo && refuerzaCon(yo, t.id)) && (herramientas || (!t.centroUsuario && deLejos)),
     ...(esOfensiva(t) ? { ofensiva: true as const } : {}),
+    ...(yo && necesitaChoque(yo, conDaño ? { ...t, efectos: [...t.efectos, { valor: 1, tipo: 'de Daño' }] } : t) ? { choca: true as const } : {}),
     ...(alcance ? { alcance } : {}),
     ...(radio ? { radio } : {}),
     ...(rectaSiApunta(t) && enCono(t) ? { proyectiles: cuantosProyectiles(t) } : {}),
@@ -270,7 +276,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         const vortice = alcanceDeVortice(yo);
         return { chakra: uso.chakra, ofensiva: true, apunta: l.variante === OLA_FRONTAL || vortice > 0, ...(l.variante !== OLA_FRONTAL && vortice ? { alcance: vortice } : {}) };
       }
-      const f = comoVa(l, uso.chakra, herramientas, yo);
+      const f = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);
       const varias = VARIAS_A_LA_VEZ[x.tecnica.id];
@@ -304,6 +310,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(base.alcance ? { alcance: base.alcance } : {}),
       ...(base.radio ? { radio: base.radio } : {}),
       ...(base.ofensiva ? { ofensiva: true as const } : {}),
+      ...(base.choca ? { choca: true as const } : {}),
       ...(base.recta ? { recta: true as const } : {}),
       ...(base.proyectiles ? { proyectiles: base.proyectiles } : {}),
       ...(base.unidad ? { unidad: base.unidad } : {}),
@@ -498,6 +505,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(variante ? { variante: variante.nombre } : {}),
     ...(f.alcance ? { alcance: f.alcance } : {}),
     ...(f.ofensiva ? { ofensiva: true as const } : {}),
+    ...(f.choca ? { choca: true as const } : {}),
     ...(v.clon ? { clon: v.clon } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
     ...(f.unidad && (v.cantidad ?? 1) > 1 ? { cantidad: v.cantidad } : {}),

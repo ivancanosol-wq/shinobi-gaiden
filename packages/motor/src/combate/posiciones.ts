@@ -745,6 +745,7 @@ export function motivoNoSeMueve(p: Participante): string | null {
   if (enIlusion) return enIlusion;
   const piedra = motivoDePiedra(p) ?? motivoAlterado(p);
   if (piedra) return piedra;
+  if (p.forcejea) return `${p.nombre} está empujando en un choque de jutsus: no se puede mover hasta que acabe (normas 13.7).`;
   const sin = p.efectos.find((e) => e.nombre === SIN_MOVERSE);
   if (sin) return `${p.nombre} no puede moverse todavía (${sin.tecnica}), aunque sí atacar.`;
   if (paralizadoDelTodo(p) || p.efectos.some((e) => e.nombre === APLASTADO || e.nombre === PARALIZADO)) return motivoInmovilizado(p);

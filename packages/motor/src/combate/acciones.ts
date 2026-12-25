@@ -43,7 +43,7 @@ export const accionesLibres = (p: Participante): number => Math.max(0, accionesM
 
 /**
  * Cuenta una acción del turno. Esquivar no cuenta: gasta movimiento; chocar
- * gasta la de la técnica que se lanza (13.7); bloquear
+ * gasta la de Choque y la del ninjutsu, al lanzarlos (13.7); bloquear
  * gasta una acción y una de movimiento por ataque (plan.ts). Devuelve el motivo si ya no le quedan.
  */
 export function gastarAccion(p: Participante): string | null {
@@ -55,7 +55,7 @@ export function gastarAccion(p: Participante): string | null {
     if (p.aturdido) return `${p.nombre} está aturdido: este turno solo tenía 1 acción, y ya la ha gastado (normas 14, Aturdido).`;
     return p.miembros
       ? `${p.nombre} ya ha hecho sus ${max} acciones este turno (1 por miembro en pie, normas 13.9).`
-      : `${p.nombre} ya ha hecho sus ${max} acciones este turno (normas 13.1). Esquivar gasta movimiento, no acciones; bloquear, una de cada; chocar, la acción de la técnica.`;
+      : `${p.nombre} ya ha hecho sus ${max} acciones este turno (normas 13.1). Esquivar gasta movimiento, no acciones; bloquear, una de cada; chocar, dos acciones: Choque y el ninjutsu.`;
   }
   p.acciones = (p.acciones ?? 0) + 1;
   return null;

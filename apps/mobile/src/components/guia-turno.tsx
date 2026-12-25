@@ -1,4 +1,4 @@
-import { SHUNPO, accionesDeLanza, desnivel, loQueNoLlega, partesDeArma } from '@shinobi/motor';
+import { ID_CHOQUE, SHUNPO, accionesDeLanza, desnivel, loQueNoLlega, partesDeArma } from '@shinobi/motor';
 import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -23,7 +23,7 @@ type Reaccion = { defensa: Defensa; hacia?: Punto; lanza?: LanzaPlan };
 const NOMBRE: Record<Defensa, string> = { esquiva: 'Esquivar', bloqueo: 'Bloquear', tecnica: 'Usar una técnica', ninguna: 'No defenderme' };
 
 /** Qué turno es: cambia con el turno y con los ataques que te llegan. */
-const claveDe = (c: PanelCombate) => `${c.turno}:${(c.ataques ?? []).map((a) => a.id).join(',')}`;
+const claveDe = (c: PanelCombate) => `${c.turno}:${(c.ataques ?? []).map((a) => a.id).join(',')}${(c.choques ?? []).join()}`;
 
 /**
  * El turno del jugador en combate (Ivan, 22-12-2026). Al empezar, una ventana que solo enseña las
@@ -95,6 +95,7 @@ function Situacion({ clave, combate, onCerrar }: { clave: string; combate: Panel
         <Contador numero={quedan(yo?.movimiento)} nombre="de movimiento" />
         {paraMoverse !== undefined ? <Contador numero={paraMoverse} nombre="para moverte o esquivar" alerta /> : null}
       </View>
+      {combate.choques?.map((x) => <Text key={x} style={texto.cuerpo}>{x}</Text>)}
       {combate.mapa?.tu?.cayendo ? <Text style={texto.cuerpo}>{combate.mapa.tu.cayendo}</Text> : null}
       {combate.mapa ? (
         <Mapa>
@@ -156,7 +157,10 @@ function Contador({ numero, nombre, alerta }: { numero: number; nombre: string; 
 
 type Ataque = NonNullable<PanelCombate['ataques']>[number];
 /** Una técnica de este turno; sin `t`, no se lanza (o aún no se sabe cuál es: `duda`). */
-type Accion = { t?: LanzaPlan; duda?: DudaTecnica };
+type Accion = { t?: LanzaPlan; duda?: DudaTecnica; /** El Choque que pide el ninjutsu con el que se defiende (normas 13.7): se quita si cambia de defensa. */ puesta?: true };
+const esChoque = (x: Accion) => x.t?.id === ID_CHOQUE && !x.t.clon;
+/** Añade Choque si se defiende con un ninjutsu y no lo había puesto. */
+const conChoque = (lista: Accion[], hace: boolean): Accion[] => (hace && !lista.some(esChoque) ? [...lista, { t: { id: ID_CHOQUE, nombre: 'Choque' }, puesta: true }] : lista);
 /** Una ventanita. `de`: el ataque del que se defiende o el número de su acción. */
 type Paso = { clave: string } & (
   | { tipo: 'aMano' | 'mover' }
@@ -189,7 +193,9 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
         ...(lectura?.reacciones ?? []).map(({ ataque, ...r }): [number, Reaccion] => [ataque, r]),
       ]),
   );
-  const [susAcciones, setAcciones] = useState<Accion[]>(() => (lectura?.acciones ?? []).map((x) => ('duda' in x ? { duda: x } : { t: x })));
+  /** Defenderse así de ese ataque pide lanzar antes Choque. */
+  const pideChoque = (a: Ataque, r?: Reaccion) => r?.defensa === 'tecnica' && !!r.lanza?.choca && !a.conChoque;
+  const [susAcciones, setAcciones] = useState<Accion[]>(() => conChoque((lectura?.acciones ?? []).map((x) => ('duda' in x ? { duda: x } : { t: x })), ataques.some((a) => pideChoque(a, susReacciones.get(a.id)))));
   const [suMovimiento, setCuando] = useState<'antes' | 'despues' | null>(lectura?.cuando ?? null);
   const [mover, setMover] = useState<Punto | null>(null);
   /** Las ventanitas ya resueltas, en orden: «Volver» deshace la última. */
@@ -203,13 +209,15 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const libresAccion = yo?.acciones ? yo.acciones.max - yo.acciones.usadas : 3;
 
   /** Si no llega para todo, sobra lo último que ha escrito (motor, loQueNoLlega). */
+  /** El primer ataque con el que choca: Choque se cuenta con él, no aparte. */
+  const choca = ataques.find((a) => pideChoque(a, susReacciones.get(a.id)));
   const gastos = [
     ...ataques.map((a) => {
       const r = susReacciones.get(a.id);
       const moverse = r?.defensa === 'esquiva' && (!!r.hacia || !a.enElSitio);
-      return { clave: `ataque${a.id}`, acciones: r?.defensa === 'tecnica' ? gastaDe(r.lanza) : r?.defensa === 'bloqueo' ? 1 : 0, movimiento: moverse || r?.defensa === 'bloqueo' ? 1 : 0, moverse };
+      return { clave: `ataque${a.id}`, acciones: r?.defensa === 'tecnica' ? gastaDe(r.lanza) + (a === choca ? 1 : 0) : r?.defensa === 'bloqueo' ? 1 : 0, movimiento: moverse || r?.defensa === 'bloqueo' ? 1 : 0, moverse };
     }),
-    ...susAcciones.map((x, i) => ({ clave: `accion${i}`, acciones: x.t ? gastaDe(x.t) : 0, movimiento: 0 })),
+    ...susAcciones.map((x, i) => ({ clave: `accion${i}`, acciones: x.t && !(esChoque(x) && (choca || x.puesta)) ? gastaDe(x.t) : 0, movimiento: 0 })),
     { clave: 'mover', acciones: 0, movimiento: suMovimiento ? 1 : 0, moverse: true },
   ];
   const lugar = (k: string) => {
@@ -219,7 +227,8 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const enOrden = lectura ? gastos.map((g, i) => ({ g, i })).sort((a, b) => (lugar(a.g.clave) === lugar(b.g.clave) ? a.i - b.i : lugar(a.g.clave) - lugar(b.g.clave))).map((x) => x.g) : gastos;
   const fuera = loQueNoLlega(enOrden, { acciones: libresAccion, movimiento: libres, paraMoverse });
   const reacciones = new Map([...susReacciones].map(([id, r]): [number, Reaccion] => [id, fuera.includes(`ataque${id}`) ? { defensa: 'ninguna' } : r]));
-  const acciones = susAcciones.map((x, i): Accion => (fuera.includes(`accion${i}`) ? { ...x, t: undefined } : x));
+  const sigueChocando = ataques.some((a) => pideChoque(a, reacciones.get(a.id)));
+  const acciones = susAcciones.map((x, i): Accion => (fuera.includes(`accion${i}`) || (x.puesta && !sigueChocando) ? { ...x, t: undefined } : x));
   const cuando = fuera.includes('mover') ? null : suMovimiento;
 
   /** Lo que gasta y dónde deja al PJ lo que hace contra esos ataques. */
@@ -255,6 +264,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const total = cuenta(ataques);
   /** Acciones que gasta lo que lanza. */
   const lanzadas = acciones.reduce((s, x) => s + (x.t ? gastaDe(x.t) : 0), 0);
+  const antesChoque = choca && susAcciones.some((x) => x.puesta) && sigueChocando;
   /** Lo que se queda fuera y lo que pierde por no usarlo: se avisa, no se elige. */
   const avisos = (): string[] => {
     const nombre = (k: string) => {
@@ -272,6 +282,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
         const a = ataques.find((y) => y.id === x.ataque);
         return a && !x.duda ? [`No has dicho cómo te defiendes de ${a.tecnica}, de ${a.de}: ${a.ilusion ? 'tiras para resistirlo.' : 'lo recibes.'}`] : [];
       }),
+      ...(antesChoque ? [`Para chocar con ${choca.tecnica} lanzas antes Choque, que gasta 1 acción más.`] : []),
       ...(lectura?.sinMover ? [lectura.sinMover] : []),
       ...(sinUsar.length ? [`No has usado ${sinUsar.join(' ni ')}: se ${sinUsar.length > 1 || !/^1 /.test(sinUsar[0]!) ? 'pierden' : 'pierde'}.`] : []),
     ];
@@ -350,14 +361,18 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const ponerAccion = (de: number, x: Accion) => setAcciones(susAcciones.map((y, i) => (i === de ? { ...y, t: x.t } : y)));
   const ponerTecnica = (de: Ataque | number, t: LanzaPlan) => {
     if (typeof de === 'number') ponerAccion(de, { t });
-    else reaccionar(de, { defensa: 'tecnica', lanza: t });
+    else {
+      const r: Reaccion = { defensa: 'tecnica', lanza: t };
+      reaccionar(de, r);
+      setAcciones(conChoque(susAcciones, pideChoque(de, r)));
+    }
     hecho();
   };
   const parecidas = (ids: string[], de: Ataque | number) =>
     (opciones.data?.tecnicas ?? [])
       .filter((t) => ids.includes(t.id))
-      .map((t) => <Opcion key={t.id} titulo={t.nombre} detalle={/^(CONCENTRARSE|REMEDIO)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra`} motivo={t.motivo} elegida={false} onPress={() => ponerTecnica(de, { id: t.id, nombre: t.nombre, apunta: t.apunta })} />);
-  const buscar = (onElegir: (t: LanzaPlan) => void) => <ElegirTecnica clave={clave} onCancelar={() => setEligiendo(false)} onElegir={onElegir} />;
+      .map((t) => <Opcion key={t.id} titulo={t.nombre} detalle={/^(CONCENTRARSE|REMEDIO)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra`} motivo={t.motivo} elegida={false} onPress={() => ponerTecnica(de, { id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true } : {}) })} />);
+  const buscar = (onElegir: (t: LanzaPlan) => void, contra?: Ataque) => <ElegirTecnica clave={clave} contra={contra} quedan={contra && cuenta(ataques.filter((x) => x !== contra)).acciones - lanzadas} onCancelar={() => setEligiendo(false)} onElegir={onElegir} />;
 
   if (!ahora)
     return guardar.error ? (
@@ -398,8 +413,8 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
         if (eligiendo)
           return (
             <>
-              <Text style={texto.cuerpo}>{ataque.ilusion ? '¿Con qué te ayudas a resistirla?' : '¿Con qué te defiendes? Ese ataque ya no lo podrás esquivar.'}</Text>
-              {buscar((t) => ponerTecnica(ataque, t))}
+              <Text style={texto.cuerpo}>{ataque.ilusion ? '¿Con qué te ayudas a resistirla?' : '¿Con qué te defiendes? Ese ataque ya no lo podrás esquivar.'}{ataque.ilusion || ataque.conChoque || ataque.noChoca ? '' : ' Para chocar con un ninjutsu se lanza antes Choque, que gasta otra acción.'}</Text>
+              {buscar((t) => ponerTecnica(ataque, t), ataque)}
             </>
           );
         return (

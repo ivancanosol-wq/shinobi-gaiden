@@ -114,6 +114,8 @@ export interface LanzaPlan {
   hacia?: { x: number; y: number; z?: number };
   /** Las que le pones, por su posición en la rama; `de`: la técnica que te la presta. */
   mejoras?: { indice: number; nombre: string; de?: string }[];
+  /** Un ninjutsu: para defenderte con él hay que lanzar antes Choque. */
+  choca?: true;
   objetos?: string[];
   /** Con sello explosivo en lo que arrojas: estalla al llegar o se queda clavado. */
   sello?: 'al_llegar' | 'clavado';
@@ -138,6 +140,8 @@ export interface FormaDeLanzar {
   recta?: true;
   /** Manda siempre varios proyectiles: salen en cono hacia el punto. */
   proyectiles?: number;
+  /** Un ninjutsu: para defenderte con él hay que lanzar antes Choque. */
+  choca?: true;
   /** Cobra cada uno: eliges cuántos. */
   unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean };
 }
@@ -194,8 +198,10 @@ export interface LecturaTurno {
 }
 
 export interface PanelCombate {
-  /** Ataques contra ti con su número (los mismos que contraTi). enElSitio: Kawamawari; area: hay que salir de ella. */
-  ataques?: { id: number; de: string; tecnica: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true }[];
+  /** Ataques contra ti con su número (los mismos que contraTi). enElSitio: Kawamawari; area: hay que salir de ella; conChoque: ya hay un Choque lanzado y un ninjutsu tuyo choca sin lanzar otro; noChoca: por qué no puedes chocar. */
+  ataques?: { id: number; de: string; tecnica: string; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true }[];
+  /** Los choques que siguen: cómo va cada uno. */
+  choques?: string[];
   /** Quién ganó la iniciativa. */
   empieza?: string;
   /** Por qué no puedes bloquear (null: puedes). */

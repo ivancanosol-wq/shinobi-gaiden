@@ -92,14 +92,16 @@ describe("turnos por el motor (Ivan, 18-12-2026)", () => {
     expect(motivoFin(d)).toMatch(/escapado/);
   });
 
-  it("Postura Defensiva: reinicia Esquiva y choques, y vale desde el turno siguiente (también para el Kawarimi)", () => {
+  it("Postura Defensiva: reinicia Esquiva y Choque, y vale desde el turno siguiente (también para el Kawarimi)", () => {
     const c = empezarCombate(pj, [ren]);
     const t = c.participantes[0]!;
     lanza(c, 0, esquiva);
-    lanza(c, 0, katon, undefined, true); // choque
-    expect(t.cooldowns).toMatchObject({ DEFE001R: 2, KATO001R: 2 });
+    lanza(c, 0, tec("DEFE003R", "Choque", "Taijutsu", 1, []));
+    lanza(c, 0, katon, undefined, true);
+    expect(t.cooldowns).toMatchObject({ DEFE001R: 2, DEFE003R: 2, KATO001R: 2 });
     registrarTecnica(t, postura, { combate: c, porTurno: 25 });
-    expect(t.cooldowns).toEqual({});
+    // El ninjutsu con el que chocó sigue en el suyo (Ivan, 25-12-2026).
+    expect(t.cooldowns).toEqual({ KATO001R: 2 });
     expect(t.esquiva).toBeNull();
     expect(motivoKawarimi(t, c.turno)).toMatch(/este turno/);
     expect(reduccionDeteccion(t, c.turno)).toBe(0);

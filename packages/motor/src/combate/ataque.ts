@@ -13,6 +13,7 @@ import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocac
 import { sangrar } from "./acciones.js";
 import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante,
   type Pendiente, type TecnicaLanzada } from "./base.js";
+import { ID_CHOQUE, abrirForcejeo, acabarForcejeo, chocaComoNinjutsu, dañoDeChoque, motivoNoChocan } from "./choque.js";
 import { esNinjutsu, quitarTorpeza, reflejar } from "./comparativas.js";
 import { cambiaLaLuz, darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
 import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, paralizadoDelTodo, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
@@ -109,6 +110,8 @@ export interface ResultadoAtaque {
   critico?: number;
   /** El proyectil no pasa por donde está (trayectoria.ts). */
   falla?: true;
+  /** Las fuerzas de dos ninjutsus que chocan (choque.ts). */
+  fuerzas?: { a: number; d: number };
   /** El choque ha quedado en empate. */
   empate?: true;
 }
@@ -723,7 +726,7 @@ export function resolverAtaque(
   nombreObjetivo: string,
   defensa: Defensa,
   /** forma: cuántas serpientes (Hachi Hebi) o con qué ataque (Yamata). */
-  opciones: { tecnica?: string; respuesta?: string; forma?: string; hacia?: Punto } = {},
+  opciones: { tecnica?: string; respuesta?: string; forma?: string; hacia?: Punto; /** Quienes no tienen mejoras con las que reforzar un choque. */ sinRefuerzo?: string[] } = {},
 ): ResultadoAtaque | { motivo: string } {
   nombreObjetivo = conClonSolido(c, nombreObjetivo);
   const a = buscarParticipante(c, nombreAtacante);
@@ -739,6 +742,9 @@ export function resolverAtaque(
   const p = pendienteDe(c, a, opciones.tecnica);
   const otro = motivoBlanco(c, a, o.nombre, p, defensa);
   if (otro) return { motivo: otro };
+  if (p?.forcejeo) return acabarForcejeo(c, p, o, defensa, opciones.respuesta, () => resolverAtaque(c, a.nombre, o.nombre, "choque", { ...opciones, tecnica: p.tecnica.id }));
+  const pulso = defensa === "choque" && p ? abrirForcejeo(c, a, o, p, opciones) : null;
+  if (pulso) return pulso;
   const t = p?.tecnica ?? a.ultima;
   const nada = (defensa === "fuera_de_alcance" ? null : motivoSoloResistir(t, o)) ?? motivoContraQuienControla(a, o);
   if (nada) return { motivo: nada };
@@ -1258,7 +1264,7 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   // Los muros de jutsu que tenga en medio (terreno.ts): si los rompe, sigue con lo que le sobra.
   const muros = atq && obj && t && defensa !== "fuera_de_alcance" ? chocarConMuros(c, atq, obj, t) : null;
   const donde = obj?.pos ? { ...obj.pos } : undefined;
-  const conQue = obj?.ultima ?? obj?.reaccion ?? null;
+  const conQue = obj?.reaccion ?? obj?.ultima ?? null;
   const cae = !!atq && !!obj && !!t && defensa !== "fuera_de_alcance" && !noLlega(c, atq, obj, t, posicionEntre(c, atq, obj));
   const agotada = cae && !!muros && muros.gastado >= dañoDe(t);
   const r = agotada
@@ -1550,8 +1556,10 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     if (!suya || suya === t) return { motivo: `${obj.nombre} no ha lanzado ninguna técnica con la que chocar: primero úsala.` };
     // Dos lanzamientos de armas (BUKI002R): cuenta su Valor de Tamaño, no el daño.
     if (chocanEnElAire(t, suya)) return enElAire(c, atq, obj, t, suya, espalda);
+    if (suya.id === ID_CHOQUE) return { motivo: `${obj.nombre} ha lanzado Choque, pero no el ninjutsu que tiene que chocar: tiene que lanzarlo antes (normas 13.7).` };
     // Un arma no para un ninjutsu, salvo una Chakura Tō con esa ventaja (normas 15.4) o un arma creada de su tipo.
-    const sinParar = noPara(suya, t);
+    // Dos ninjutsus no chocan si nadie ha lanzado Choque, ni un golpe con un ninjutsu sin Kōgeki Sakidori (choque.ts).
+    const sinParar = noPara(suya, t) ?? motivoNoChocan(atq, t, obj, suya);
     if (sinParar) {
       const llega = enfrentar(c, nombreAtacante, nombreObjetivo, "ninguna", gastado);
       return "motivo" in llega ? llega : { ...llega, resumen: `${sinParar} ${llega.resumen}` };
@@ -1563,8 +1571,8 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     // Patrón 9 (Ivan, 20-12-2026): las técnicas que crean una defensa física o de chakra
     // (muros, barreras, escudos) también son defensas para el daño «a defensas».
     // Sen'Eijashu vale la mitad; la embestida de Sanhebi ignora lo no físico y rompe el doble.
-    let a = enChoque(t, daño) * contraArmas(t, suya) + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : 0);
-    let d = defensiva ? aguanteContra(t, suya, resiste) : enChoque(suya, obj.tamano === "diminuto" ? Math.floor(sinSello(suya) / 2) : sinSello(suya)) * contraArmas(suya, t) + dañoSi(suya, "choque");
+    let a = enChoque(t, daño) * contraArmas(t, suya) + dañoSi(t, "choque") + (defensiva ? dañoSi(t, "defensa") : dañoDeChoque(t, suya));
+    let d = defensiva ? aguanteContra(t, suya, resiste) : enChoque(suya, obj.tamano === "diminuto" ? Math.floor(sinSello(suya) / 2) : sinSello(suya)) * contraArmas(suya, t) + dañoSi(suya, "choque") + dañoDeChoque(suya, t);
     // Normas 12: ventaja elemental en un choque directo, [MCCKx10] de quien la tiene.
     // Ippan No Chikara (DEFE302E): en su primer elemento, también contra ese mismo elemento.
     const [elT, elSuya] = [elementoLanzada(t), elementoLanzada(suya)];
@@ -1578,8 +1586,9 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     d = Math.max(0, d - reduce(atq));
     // Utsushi No Kage (DEFE303E): quien gana el choque arrastra los efectos del jutsu vencido.
     const arrastra = (p: Participante) => reglasDe(p).some((r) => r.regla.choque?.arrastraEfectos);
+    const fuerzas = !defensiva && chocaComoNinjutsu(t) && chocaComoNinjutsu(suya) ? { fuerzas: { a, d } } : {};
     if (a === d) {
-      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [], empate: true };
+      return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [], empate: true, ...fuerzas };
     }
     if (a > d) {
       const zanka = reglasDe(atq).find((r) => r.regla.choque?.dañoCompletoCon && tieneEfecto(t.efectos, r.regla.choque.dañoCompletoCon));
@@ -1589,6 +1598,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
         resumen: `${t.nombre} (${a}) gana el choque a ${suya.nombre} (${d}) y sigue con ${resto} de daño${zanka ? " (Zanka: todo su daño)" : ""} contra ${obj.nombre}${conArrastre !== efectos ? `, con los efectos de ${suya.nombre} (Utsushi No Kage)` : ""}.`,
         daño: resto,
         receptor: obj.nombre,
+        ...fuerzas,
         ...recibir(obj, resto, conArrastre, t, espalda),
       });
     }
@@ -1602,6 +1612,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
       resumen: `${suya.nombre} (${d}) gana el choque a ${t.nombre} (${a}) y sigue con ${resto} de daño contra ${atq.nombre}${arrastra(obj) ? `, con los efectos de ${t.nombre} (Utsushi No Kage)` : ""}.`,
       daño: resto,
       receptor: atq.nombre,
+      ...fuerzas,
       ...recibir(atq, resto, suyos, suya),
     });
   }

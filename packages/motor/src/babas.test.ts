@@ -85,7 +85,7 @@ describe("Hachi Hebi: ocho serpientes", () => {
   it("en un choque valen la mitad y, si pierden, no vuelven", () => {
     const { c, s, r, lanzar } = combate();
     lanzar(s, usar("INSE201E"), 45);
-    registrarTecnica(r, tec("DOTO002R", "Doton", 30), { combate: c });
+    registrarTecnica(r, { ...tec("DOTO002R", "Doton", 30), choque: { daño: 0 } }, { combate: c });
     const x = ok(resolverAtaque(c, "Sala", "Ren", "choque", { forma: "5" }));
     expect(x).toMatchObject({ daño: 20, receptor: "Sala" });
     expect(x.resumen).toContain("le quedan 3");

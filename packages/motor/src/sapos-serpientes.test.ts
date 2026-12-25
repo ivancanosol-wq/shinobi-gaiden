@@ -263,7 +263,7 @@ describe("Sen'Eijashu: serpientes de las muñecas", () => {
   it("en un choque valen la mitad", () => {
     const { c, s, r, lanzar } = combate();
     lanzar(s, usar("INSE303E", { golpes: 3 }));
-    registrarTecnica(r, tec("KATO001R", "Katon", 15), { combate: c });
+    registrarTecnica(r, { ...tec("KATO001R", "Katon", 15), choque: { daño: 0 } }, { combate: c });
     expect(ok(resolverAtaque(c, "Sala", "Ren", "choque")).daño).toBe(5);
   });
 });

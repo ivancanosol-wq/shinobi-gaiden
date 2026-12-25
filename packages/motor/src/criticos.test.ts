@@ -62,8 +62,8 @@ describe("crítico en los ataques (Ivan, 22-12-2026)", () => {
   it("choque: el que gana, por lo que le sobra", () => {
     const { c, pj, ren } = preparar();
     dado(20);
-    registrarTecnica(pj, golpe(60));
-    registrarTecnica(ren, golpe(20));
+    registrarTecnica(pj, golpe(60, { naturaleza: "Ninjutsu" }));
+    registrarTecnica(ren, golpe(20, { naturaleza: "Ninjutsu", choque: { daño: 0 } }));
     expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ receptor: "Ren", daño: 60, critico: 20 });
   });
   it("un efecto sin daño no tira dado", () => {
