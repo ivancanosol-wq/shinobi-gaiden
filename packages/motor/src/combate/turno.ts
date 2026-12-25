@@ -12,7 +12,7 @@ import { climaAlFinal } from "./clima.js";
 import { avisoDeTenrou } from "./clanes-npc.js";
 import { segundosQuePierde } from "./aldea.js";
 import { clonesCaidos } from "./clones.js";
-import { avisoDeClones, despisteDelTurno } from "./despiste.js";
+import { avisoDeClones, despisteDelTurno, perderDeVista } from "./despiste.js";
 import { concentradosAlFinal, romperCadaTurno } from "./concentrado.js";
 import { aturdidosDelTurno, cuervosAlFinal } from "./aturdido.js";
 import { chakraDeAliado } from "./sueltas-npc.js";
@@ -288,7 +288,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...salirDelSello(c));
   c.turno += 1;
   dejarLibrarse(c);
-  avisos.push(...cuervosAlFinal(c), ...romperCadaTurno(c), ...aturdidosDelTurno(c), ...clonesCaidos(c), ...despisteDelTurno(c));
+  avisos.push(...cuervosAlFinal(c), ...romperCadaTurno(c), ...aturdidosDelTurno(c), ...clonesCaidos(c), ...perderDeVista(c, true), ...despisteDelTurno(c));
   for (const p of c.participantes) if (!p.cayendo) delete p.aterriza;
   for (const p of c.participantes) delete p.sorpresa;
   // Bonos de escena: nieblas y humos, la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).

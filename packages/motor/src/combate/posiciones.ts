@@ -66,6 +66,7 @@ import { derribarAlPasar, terrenoDe, velocidadDeGigante } from "./gigante.js";
 import { bajoTierra, enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
 import { cubiertoPorOla } from "./ola.js";
 import { SUIRO, esferaEn } from "./agua.js";
+import { perderDeVista } from "./despiste.js";
 import { dejarSatetsu } from "./satetsu.js";
 import { medidaDelAgua, motivoSumergirse } from "./fuentes.js";
 import { elementoLanzada } from "./resistencias.js";
@@ -670,8 +671,11 @@ export function mover(
     }
     rompe = ` Se rompe el entablado con ${pareja.nombre}: 1 turno sin poder entablar.`;
   }
+  const llega = { ...p.pos };
+  // Entre el humo o tras un obstáculo, los clones delatados vuelven a engañar (despiste.ts).
+  const pierden = perderDeVista(c);
   return {
-    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${seHunde ? ` ${seHunde}` : ""}${porHielo ? ` ${porHielo}` : ""}${rompe}`,
+    resumen: `${p.nombre} se mueve hasta (${llega.x}, ${llega.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, llega) ? ` Queda ${fraseApoyo(c, llega)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${seHunde ? ` ${seHunde}` : ""}${porHielo ? ` ${porHielo}` : ""}${rompe}${pierden.length ? ` ${pierden.join(" ")}` : ""}`,
   };
 }
 
