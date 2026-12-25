@@ -15,6 +15,7 @@
  * - Suirō (SUIT301E, agua.ts): Fuerza contra Inteligencia; también se rompe desde fuera.
  * - Sabaku Kyū (JIKI301E) y la ola que sepulta (JIKI302E; satetsu.ts): Fuerza contra Control de Chakra;
  *   la prisión también se rompe.
+ * - Nanoshibari (MAKI202E): Fuerza contra Control de Chakra (Ivan, 25-12-2026).
  * - Shinjūzanshu (DOTO303E), declarada con el Moguragakure: Fuerza contra la Resistencia del Rocoso, que
  *   también se rompe a golpes (Ivan, 24-12-2026).
  * Lo que se puede romper lleva su Resistencia en `vida`: objetivo «presa de X».
@@ -55,6 +56,8 @@ export const AGARRES: Record<string, Agarre> = {
   // Kamu de la bestia Kujaku e Iwazaru (seres.ts): dos turnos como mucho.
   "SER:KUJA003R:KAMU": { atacante: "CCK" },
   SHII301E: { atacante: "CCK" },
+  // Nanoshibari: la tela lo momifica; el Chakra que le drena dura lo mismo.
+  MAKI202E: { atacante: "CCK" },
   // Suirō (agua.ts): control físico sin comparativa propia, la de las normas (13.8).
   // Sabaku Kyū y Ryūsa Bakuryū (satetsu.ts).
   JIKI301E: { atacante: "CCK" },
@@ -95,6 +98,7 @@ export function apresar(atq: Participante, obj: Participante, t: TecnicaLanzada,
       x.turnos = null;
       x.mientras = "Inmovilización";
     }
+  if (t.id === "MAKI202E") for (const x of obj.efectos) if (x.nombre === "Chakra drenado" && r.efectos.includes(x)) x.mientras = "Inmovilización";
   if (e.turnos !== null) for (const x of obj.efectos) if (x.nombre === "Daño por Turno" && r.efectos.includes(x)) x.mientras = "Inmovilización";
   const asfixia = t.id === "NAGA002R" && t.nivel >= 3;
   if (asfixia) {

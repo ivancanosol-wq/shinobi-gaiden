@@ -548,7 +548,9 @@ export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: stri
   // Una variante con coste propio no hereda el mantenimiento de otra (Kuroyuketsu, SPMU302E).
   const porTurno = porTurnoDeVariante(t.datos.coste.texto, v, t.datos.coste.porTurno);
   const datos = coste === null && porTurno === t.datos.coste.porTurno ? t.datos : { ...t.datos, coste: { ...t.datos.coste, ...(coste === null ? {} : { activacion: coste }), porTurno } };
-  return { ...t, datos, efecto, mejorasRama, variante: v };
+  // Mecanismo Elemental: el cañón es del elemento con el que se carga.
+  const elemento = t.tecnica.id === 'HIGA102E' ? { elemento: ['Katon', 'Suiton', 'Fuuton', 'Doton'].find((x) => normalizar(x) === normalizar(v)) ?? t.elemento } : {};
+  return { ...t, ...elemento, datos, efecto, mejorasRama, variante: v };
 }
 
 /** Nombres de objetos que usa la técnica («objetos»). */

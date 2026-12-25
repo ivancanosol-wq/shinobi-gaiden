@@ -21,6 +21,7 @@
  * mínimo); que el aullido solo lo sufran los rivales, porque los aliados oyen la voz del usuario.
  */
 import { cerrarCampo } from "./ilusiones.js";
+import { interrumpe, perderPreparacion } from "./interrumpir.js";
 import { alRecuperarChakra } from "./remedios.js";
 import { SORDO } from "./alterados.js";
 import { aplicarEfecto, estaInconsciente, type ResultadoAtaque } from "./ataque.js";
@@ -151,7 +152,7 @@ export const romperSiNoPuede = (p: Participante): string | null =>
   estaInconsciente(p) ? romperConcentracion(p, "inconsciente") : p.cayendo ? romperConcentracion(p, "está cayendo") : motivoInmovilizado(p) ? romperConcentracion(p, "inmovilizado") : null;
 
 /** Tras cada golpe: el que quita mucha Vida, el que inmoviliza y los que lo dicen. */
-export function desconcentrarAlGolpear(atq: Participante, obj: Participante, t: TecnicaLanzada, r: ResultadoAtaque, perdida: number): string | null {
+export function desconcentrarAlGolpear(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, r: ResultadoAtaque, perdida: number): string | null {
   const notas: (string | null)[] = [];
   if (r.receptor === obj.nombre && t.id === "YOTS102E" && atq.mantenidas.some((m) => /raiton chakura modo/.test(normal(m.nombre)))) {
     aplicarEfecto(obj, { nombre: SIN_CONCENTRACION, valor: 1, nivel: null, turnos: 3, origen: t.id, tecnica: t.nombre });
@@ -159,8 +160,13 @@ export function desconcentrarAlGolpear(atq: Participante, obj: Participante, t: 
   }
   const menos = Math.max(0, ...obj.efectos.filter((e) => e.nombre === LE_CUESTA).map((e) => e.valor));
   const hace = Math.max(MINIMO_QUE_DESCONCENTRA, GOLPE_QUE_DESCONCENTRA - menos);
-  if (perdida * 100 >= hace * obj.vidaMax) notas.push(romperConcentracion(obj, "por el golpe"));
+  const corta = r.receptor === obj.nombre && atq !== obj && interrumpe(t);
+  const fuerte = perdida > 0 && perdida * 100 >= hace * obj.vidaMax;
+  if (corta || fuerte) notas.push(romperConcentracion(obj, corta ? t.nombre : "por el golpe"));
   notas.push(romperSiNoPuede(obj));
+  // Lo que aún preparaba se pierde con lo mismo que rompe la concentración (interrumpir.ts).
+  const aturdido = obj.efectos.some((e) => e.nombre === "Aturdido" && e.origen === t.id) && r.receptor === obj.nombre;
+  if (corta || fuerte || aturdido || obj.efectos.some((e) => e.nombre === SIN_CONCENTRACION) || estaInconsciente(obj) || obj.cayendo || motivoInmovilizado(obj)) notas.push(perderPreparacion(c, obj));
   return notas.filter(Boolean).join(" ") || null;
 }
 
@@ -180,7 +186,7 @@ export function romperDeLejos(c: Combate | undefined, p: Participante, t: Pick<T
   return c.participantes.flatMap((o) => {
     if (delBandoPJ(c, o) === delBandoPJ(c, p) || o.escapado || (p.pos && o.pos && distanciaEntre(p.pos, o.pos) > llega)) return [];
     if (t.id === BAKUNEN) return romperConcentracion(o, t.nombre, { nivel: 3 }) ?? [];
-    return o.efectos.some((e) => e.nombre === SORDO) ? [] : (romperConcentracion(o, t.nombre) ?? []);
+    return o.efectos.some((e) => e.nombre === SORDO) ? [] : [romperConcentracion(o, t.nombre), perderPreparacion(c, o)].filter((x) => x !== null);
   });
 }
 export const romperCadaTurno = (c: Combate): string[] => c.participantes.flatMap((p) => (estaInconsciente(p) ? [] : p.mantenidas.flatMap((m) => romperDeLejos(c, p, m))));

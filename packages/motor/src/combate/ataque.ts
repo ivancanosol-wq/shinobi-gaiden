@@ -44,6 +44,7 @@ import { alBloquear, alcanceDeEsquiva, desaparecer, menosEmpuje, potencialMaximo
 import { cancelarConGolpeRapido, sigiloDeKageShuriken, sigiloDeManiobra, sigiloTrasGolpeFuerte, trasGolpeFuerte } from "./golpes.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desconcentrarAlGolpear } from "./concentrado.js";
+import { trasInterrumpir } from "./interrumpir.js";
 import { dispersarGases, esDeGases, moverGases } from "./gases.js";
 import { desmayadoPorToxina, encenderBabas, moverBaba } from "./babas.js";
 import { atacarMurcielago, ataqueDeBandada, chuparSangre, objetivoMurcielago } from "./murcielagos.js";
@@ -281,11 +282,11 @@ export function efectosAlCuerpo(efectos: EfectoCalculado[], origen?: string, man
       suma.set(PETRIFICADO, { nombre: PETRIFICADO, valor: 1, turnos: null, reciente: true });
       continue;
     }
-    const miembro = /^(brazo incapacitado|pierna incapacitada)( 1 turno| amputada)?$/.exec(t);
+    const miembro = /^(brazo incapacitado|pierna incapacitada)( \d turnos?| amputada)?$/.exec(t);
     if (miembro) {
       const nombre = `${t[0]!.toUpperCase()}${miembro[1]!.slice(1)}`;
       if (miembro[2] === " amputada") amputados.push(amputada(nombre));
-      else suma.set(nombre, { nombre, valor: e.valor, turnos: miembro[2] ? 2 : 3 });
+      else suma.set(nombre, { nombre, valor: e.valor, turnos: miembro[2] ? parseInt(miembro[2]) + 1 : 3 });
       continue;
     }
     // Ai Samui (sueltas-npc.ts): la zona tocada recibe más daño.
@@ -800,7 +801,7 @@ function resolverSinCortar(
   if (no) return { motivo: no };
   const mal = activa === "esquiva" && !o.esPJ && opciones.hacia ? motivoEsquivaHacia(c, o, p, opciones.hacia) : null;
   if (mal) return { motivo: mal };
-  // Un Golpe Rápido como respuesta a un jutsu a distancia lo cancela (golpes.ts).
+  // Un Golpe Rápido, o una técnica que interrumpe, como respuesta a un jutsu lo cancela (golpes.ts).
   const cancelado = defensa === "choque" && p ? cancelarConGolpeRapido(c, a, o, p, opciones) : null;
   if (cancelado && ("motivo" in cancelado || !cancelado.falla)) {
     if ("motivo" in cancelado) return cancelado;
@@ -1382,10 +1383,11 @@ function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: strin
   if (arde) r.resumen = `${r.resumen} ${arde}`;
   const gatos = atraparConGatos(atq, obj, t, defensa, r);
   // Lo último: ya se sabe si lo han dejado apresado o de piedra.
-  const desconcentra = desconcentrarAlGolpear(atq, obj, t, r, perdida);
+  const interrumpido = trasInterrumpir(c, atq, obj, t, r, perdida);
+  const desconcentra = desconcentrarAlGolpear(c, atq, obj, t, r, perdida);
   const clon = [...relevarCuerpo(c), deshacerClon(c, obj, { a: atq, t }), deshacerClon(c, atq)].filter(Boolean).join(" ");
   const alterado = [...trasAlterar(c, obj), ...(atq === obj ? [] : trasAlterar(c, atq))].join(" ");
-  const extra = [fuerte, maniobra, muertos, sangre, veneno, aceite, pactos, virus, aturde, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
+  const extra = [fuerte, maniobra, muertos, sangre, veneno, aceite, pactos, virus, aturde, interrumpido, desconcentra, confunde, sapo, presa, ajeno, tenrou, marcado, roba, nekomata, clon, chupa, gatos, goma, alterado].filter(Boolean).join(" ");
   const res = extra ? { ...r, resumen: `${r.resumen} ${extra}` } : r;
   return contra ? { ...res, contraataque: contra } : res;
 }

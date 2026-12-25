@@ -28,6 +28,7 @@ export { SEGUNDOS, avanzar, cortarFila, declaraDespues, declararMovimiento, espe
 export { enGuardia } from "./combate/postura.js";
 export { accionesDeLanza, clonesDeLanza, trasConcentrarse, idDeClavada, idDeRemedio, loQueNoLlega, motivoEsquivaHacia, puntoDelPlan, segundoDelPlan, selloDelPlan, ventajaDelPlan, ataquesContraPJ, esquivaEnElSitio, ID_KAWAMAWARI, describirPlan, MOVIMIENTOS, movimientosMaximos, motivoSinDefensa, movimientosLibres, movimientosSinGastar, planearPJ, seguirPlan } from "./combate/plan.js";
 export type { DefensaActiva, GastoDeclarado, LanzaPlan, PlanPJ, ReaccionPlan } from "./combate/plan.js";
+export { PREPARAN, interrumpe, ponerAlas, sePrepara } from "./combate/interrumpir.js";
 export { ID_CHOQUE, chocaComoNinjutsu, describirForcejeo, necesitaChoque, motivoReaccion, motivoRefuerzo, refuerzaCon } from "./combate/choque.js";
 export { estadoCombate, finDeTurno } from "./combate/turno.js";
 export { entablarTaijutsu, romperEntablado } from "./combate/entablar.js";

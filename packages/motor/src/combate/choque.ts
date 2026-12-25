@@ -23,6 +23,7 @@ import { esPalma } from "./gigante.js";
 import { dañoDe, resistenciaDe } from "./medidores.js";
 import { buscarParticipante, delBandoPJ, motivoNoActua, normal } from "./preparar.js";
 import { esIlusion } from "./ilusiones.js";
+import { interrumpe, sePrepara } from "./interrumpir.js";
 import { esElemental, modoArmaDe } from "./resistencias.js";
 import { chakraDisponible } from "./senjutsu.js";
 
@@ -43,7 +44,7 @@ export function choqueContra(p: Participante, t: TecnicaLanzada): { conChoque?: 
   return t.choque || p.choque ? { conChoque: true } : {};
 }
 /** Para defenderse con ella hay que lanzar antes Choque. */
-export const necesitaChoque = (p: Participante, t: TecnicaLanzada): boolean => pideChoque(t) && !chocaSolo(p, t, { id: "KATO001R", nombre: "", naturaleza: "Katon", nivel: 1, efectos: [] });
+export const necesitaChoque = (p: Participante, t: TecnicaLanzada): boolean => pideChoque(t) && !interrumpe(t) && !chocaSolo(p, t, { id: "KATO001R", nombre: "", naturaleza: "Katon", nivel: 1, efectos: [] });
 
 /** Las que chocan sin lanzar Choque porque lo dice su texto. */
 function chocaSolo(p: Participante, t: TecnicaLanzada, contra: TecnicaLanzada): boolean {
@@ -75,11 +76,11 @@ export function motivoNoChocan(atq: Participante, t: TecnicaLanzada, obj: Partic
 
 /** Al lanzarla como reacción, antes de pagarla: por qué no puede chocar con nada de lo que le viene, o null. */
 export function motivoReaccion(c: Combate, p: Participante, t: TecnicaLanzada): string | null {
-  if (t.id === ID_CHOQUE || t.id === "TAIJ001R" || dañoDe(t) <= 0) return null;
+  if (t.id === ID_CHOQUE || t.id === "TAIJ001R" || interrumpe(t) || dañoDe(t) <= 0) return null;
   const con: TecnicaLanzada = p.choque && chocaComoNinjutsu(t) ? { ...t, choque: { daño: p.choque.daño } } : t;
   const vienen = (c.pendientes ?? []).flatMap((x) => {
     const a = buscarParticipante(c, x.atacante);
-    return a && a !== p && !x.forcejeo && !x.resueltoContra.includes(p.nombre) && delBandoPJ(c, a) !== delBandoPJ(c, p) ? [motivoNoChocan(a, x.tecnica, p, con)] : [];
+    return a && a !== p && !x.forcejeo && !x.resueltoContra.includes(p.nombre) && delBandoPJ(c, a) !== delBandoPJ(c, p) ? [sePrepara(x.tecnica) && !chocaComoNinjutsu(t) ? null : motivoNoChocan(a, x.tecnica, p, con)] : [];
   });
   return vienen.length && vienen.every(Boolean) ? vienen[0]! : null;
 }
