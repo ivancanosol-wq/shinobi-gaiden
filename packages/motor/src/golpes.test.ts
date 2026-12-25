@@ -34,12 +34,12 @@ describe("Golpe Rápido como respuesta", () => {
     expect(c.pendientes).toEqual([]);
   });
 
-  it("de lejos no llega: choca como cualquier técnica", () => {
+  it("de lejos no llega: no hace nada y el jutsu le da entero (Ivan, 25-12-2026)", () => {
     const { c, kaito, ren, lanzar } = duelo(10);
     lanzar("Ren", bola());
     lanzar("Kaito", rapido(), true);
-    expect(resumen(resolverAtaque(c, "Ren", "Kaito", "choque"))).toMatch(/gana el choque/);
-    expect(kaito.vida).toBe(kaito.vidaMax - 50);
+    expect(resumen(resolverAtaque(c, "Ren", "Kaito", "choque"))).toMatch(/no choca con Gōkakyū.*impacta a Kaito con 60/);
+    expect(kaito.vida).toBe(kaito.vidaMax - 60);
     expect(ren.vida).toBe(ren.vidaMax);
   });
 
@@ -48,7 +48,7 @@ describe("Golpe Rápido como respuesta", () => {
     lanzar("Ren", bola());
     ren.mantenidas.push({ id: "KATO001R", nombre: "Gōkakyū", porTurno: 0, desde: c.turno - 1 });
     lanzar("Kaito", rapido(), true);
-    expect(resumen(resolverAtaque(c, "Ren", "Kaito", "choque"))).toMatch(/gana el choque/);
+    expect(resumen(resolverAtaque(c, "Ren", "Kaito", "choque"))).toMatch(/no choca con/);
     const otro = duelo();
     otro.lanzar("Ren", tec("BUKI002R", "Kunai", "Bukijutsu", 15, { arma: "arrojadiza" } as Partial<TecnicaLanzada>));
     otro.lanzar("Kaito", rapido(), true);

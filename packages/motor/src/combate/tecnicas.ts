@@ -58,6 +58,7 @@ import { ID_BLOQUEO, ID_ESQUIVA, ID_POSTURA, type Combate, type Nube, type Parti
 import { UMBRAL, quitarTorpeza } from "./comparativas.js";
 import { descubrirHilo } from "./herramientas.js";
 import { alLanzarPresencia } from "./aturdido.js";
+import { ID_CHOQUE, llevarChoque, prepararChoque, reforzarChoque, refuerzaCon } from "./choque.js";
 import { MANIOBRAS } from "./entablar.js";
 import { ajustarEscena, aplicarEscena, darBonos, hinoiri, resistenciaDe, usarRecursos } from "./medidores.js";
 import { DURACION_BONO, aplicarModos, atributosEnCombate, aumentoDeMantenida, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, partesDeMejora, potencialEsquiva, resistenciaBloqueo, sumarBonos, valorDe } from "./preparar.js";
@@ -76,6 +77,8 @@ export function motivoCooldown(p: Participante, id: string): string | null {
   if (sinVoz) return sinVoz;
   const soloSuyas = motivoSoloArbol(p, id);
   if (soloSuyas) return soloSuyas;
+  // Quien va perdiendo un choque lo refuerza sin esperar (choque.ts).
+  if (refuerzaCon(p, id)) return null;
   const c = p.cooldowns[id] ?? 0;
   return c > 0 ? `${p.nombre} tiene esa técnica en cooldown (${c} turno${c > 1 ? "s" : ""}, normas 13.1).` : null;
 }
@@ -284,6 +287,8 @@ export function registrarTecnica(
   opciones: { porTurno?: number | null; mantener?: boolean; con?: string[]; combate?: Combate; aliados?: Participante[] } = {},
 ): string[] {
   if (opciones.mantener) return []; // pagar un turno más no cambia nada más
+  if (t.id === ID_CHOQUE) return prepararChoque(p, t);
+  if (opciones.combate && refuerzaCon(p, t.id)) return reforzarChoque(opciones.combate, p, t);
   const con = opciones.con ?? [];
   const aliados = aliadosDeTecnica(opciones.combate, p, t, opciones.aliados);
   if (t.id === CENIZA && t.variante === HONO) {
@@ -372,6 +377,7 @@ export function registrarTecnica(
     ...apuntarCreada(opciones.combate, p, t),
     ...ajustarRyoiki(opciones.combate),
   ];
+  notas.push(...llevarChoque(p, t));
   p.ultima = t;
   if (opciones.combate) apuntarMostrada(p, t);
   // La palma del Chō Harite es un golpe: ni se mantiene ni pasa de una vez por turno (gigante.ts).
@@ -464,11 +470,10 @@ export function registrarTecnica(
     p.bloqueo = { resistencia: resistenciaDe(t) || enTempestad(opciones.combate, resistenciaBloqueo(atributosEnCombate(p))) };
   } else if (t.id === ID_POSTURA) {
     // DEFE101B: «al activarla reinicia el cooldown de Esquiva, Bloqueo y Choque»: se pueden volver a usar ya.
-    const reinicia = [ID_ESQUIVA, ID_BLOQUEO, ...(p.choques ?? [])].filter((id) => p.cooldowns[id]);
+    const reinicia = [ID_ESQUIVA, ID_BLOQUEO, ID_CHOQUE].filter((id) => p.cooldowns[id]);
     for (const id of reinicia) delete p.cooldowns[id];
     if (reinicia.includes(ID_ESQUIVA)) p.esquiva = null;
     if (reinicia.includes(ID_BLOQUEO)) p.bloqueo = null;
-    p.choques = [];
     if (reinicia.length) notas.push(`Postura Defensiva: reinicia el cooldown de ${reinicia.join(", ")}; se pueden volver a usar`);
   }
   // El clima cambia estadísticas al ponerlo y al potenciarlo (clima.ts).

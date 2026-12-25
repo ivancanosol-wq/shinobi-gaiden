@@ -1,9 +1,9 @@
-import { accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, lineasDeCono, partesDeArma, seCopia } from '@shinobi/motor';
+import { ID_CHOQUE, accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, lineasDeCono, partesDeArma, seCopia } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useOpcionesDeTurno, useTecnicaConMejoras } from '@/api/consultas';
-import type { FormaDeLanzar, LanzaPlan, MapaPanel, TecnicaCombate } from '@/api/tipos';
+import type { FormaDeLanzar, LanzaPlan, MapaPanel, PanelCombate, TecnicaCombate } from '@/api/tipos';
 import { Boton } from '@/components/boton';
 import { Mapa } from '@/components/junto-al-mapa';
 import { MapaCombate, type Punto } from '@/components/mapa-combate';
@@ -32,11 +32,14 @@ function useForma(clave: string, t: Pick<LanzaPlan, 'id' | 'variante' | 'mejoras
  * Declarar una técnica en la primera ventana del turno (Ivan, 22-12-2026), para defenderse o para
  * atacar: solo cuál. Cómo la usa (AjustarTecnica) y hacia dónde (ApuntarTecnica) se preguntan después.
  */
-export function ElegirTecnica({ clave, onElegir, onCancelar }: { clave: string; onElegir: (t: LanzaPlan) => void; onCancelar: () => void }) {
+export function ElegirTecnica({ clave, contra, quedan = 3, onElegir, onCancelar }: { clave: string; /** El ataque del que se defiende con ella y las acciones que le quedan: un ninjutsu pide lanzar antes Choque. */ contra?: NonNullable<PanelCombate['ataques']>[number]; quedan?: number; onElegir: (t: LanzaPlan) => void; onCancelar: () => void }) {
   const { paleta, texto } = useTema();
   const opciones = useOpcionesDeTurno(clave);
   const [busca, setBusca] = useState('');
-  const lista = (opciones.data?.tecnicas ?? []).filter((t) => sinTildes(`${t.nombre} ${t.arbol}`).includes(sinTildes(busca.trim())));
+  const lista = (opciones.data?.tecnicas ?? []).filter((t) => !(contra && t.id === ID_CHOQUE) && sinTildes(`${t.nombre} ${t.arbol}`).includes(sinTildes(busca.trim())));
+  const conChoque = (t: TecnicaCombate) => !!contra && !!t.choca && !contra.conChoque && !contra.noChoca;
+  const detalle = (t: TecnicaCombate) => (/^(CONCENTRARSE|TOQUE|REMEDIO)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra${conChoque(t) ? ' · antes, Choque: 2 acciones' : ''}`);
+  const motivo = (t: TecnicaCombate) => (contra && t.choca && contra.noChoca ? contra.noChoca : conChoque(t) && quedan < 2 ? 'Antes hay que lanzar Choque y solo te queda 1 acción.' : t.clones ? undefined : t.motivo);
   return (
     <>
       <TextInput
@@ -51,7 +54,7 @@ export function ElegirTecnica({ clave, onElegir, onCancelar }: { clave: string; 
       {opciones.data && !lista.length ? <Text style={texto.suave}>No tienes ninguna técnica con ese nombre.</Text> : null}
       <View style={styles.fila}>
         {lista.map((t) => (
-          <Opcion key={t.id} titulo={t.nombre} detalle={/^(CONCENTRARSE|TOQUE|REMEDIO)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra`} motivo={t.clones ? undefined : t.motivo} elegida={false} onPress={() => onElegir({ id: t.id, nombre: t.nombre, apunta: t.apunta })} />
+          <Opcion key={t.id} titulo={t.nombre} detalle={detalle(t)} motivo={motivo(t)} elegida={false} onPress={() => onElegir({ id: t.id, nombre: t.nombre, apunta: t.apunta, ...(t.choca ? { choca: true } : {}) })} />
         ))}
       </View>
       <Boton titulo="Volver" variante="secundario" onPress={onCancelar} />

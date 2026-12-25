@@ -13,6 +13,7 @@ import { declararDragones, dragonesDe, dragonesDelTurno } from "./combate/dragon
 import { olasAlFinal, olasDelTurno, zonaDeOla } from "./combate/ola.js";
 import { burbujasDe, esferaEn } from "./combate/agua.js";
 import { arrasa } from "./combate/gigante.js";
+import { ID_CHOQUE, anotarRefuerzo, choqueContra, describirForcejeo, esperaRefuerzoDelPJ, marcarForcejeos } from "./combate/choque.js";
 import {
   accionesMaximas,
   dañoDe,
@@ -115,7 +116,7 @@ import {
 
 /** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
 export function esOfensiva(t: TecnicaLanzada): boolean {
-  if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI].includes(t.id) || confundeAlGolpear(t)) return false;
+  if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI, ID_CHOQUE].includes(t.id) || confundeAlGolpear(t)) return false;
   return dañoDe(t) > 0 || cegadora(t) || clavaODrena(t) || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 
@@ -125,12 +126,12 @@ export function esOfensiva(t: TecnicaLanzada): boolean {
  */
 export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reaccion?: boolean; respuesta?: string } = {}): void {
   const t = p.ultima;
-  if (!t) return;
+  if (!t || t.id === ID_CHOQUE) return;
+  if (t.refuerzo) return anotarRefuerzo(c, p, opciones.respuesta);
   const ofensiva = esOfensiva(t);
   calmar(p, t);
   if (opciones.reaccion) {
     p.reaccion = t;
-    p.choques = [...new Set([...(p.choques ?? []), t.id])];
     return;
   }
   if (!ofensiva) return;
@@ -154,7 +155,9 @@ export function faltaPorResolver(c: Combate, respuesta?: string): string | null 
     const a = buscarParticipante(c, p.atacante);
     return a && enCombate(a);
   });
+  marcarForcejeos(c);
   const faltan = c.pendientes.filter((p) => {
+    if (esperaRefuerzoDelPJ(c, p, respuesta)) return false;
     if (p.opcional || (p.resueltoContra.length && !faltanEnCamino(c, p).length) || cubre(c, p)) return false;
     const a = buscarParticipante(c, p.atacante)!;
     return controlaJugador(c, a) || !respuesta || p.respuesta !== respuesta;
@@ -184,12 +187,16 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   const pj = c.participantes.find((p) => p.esPJ);
   // Si el jugador eligió moverse al final del turno, va ahora (plan.ts).
   const alFinal = seguirPlan(c, { cierre: true });
+  // Un choque en el que el jugador aún puede reforzar su jutsu sigue el turno que viene (choque.ts).
+  const forcejeos = (c.pendientes ?? []).filter((x) => esperaRefuerzoDelPJ(c, x, respuesta));
+  c.pendientes = (c.pendientes ?? []).filter((x) => !forcejeos.includes(x));
   const alAire = [...finDeTrayectorias(c), ...columnasAlFinal(c), ...lavaSinDar(c), ...fuegoSinDar(c)];
   const olas = olasAlFinal(c);
   const prendidas = cenizasPrendidas(c);
   const avisos = [...(alFinal ? [alFinal] : []), ...alAire, ...olas.avisos, ...finDeTurno(c)];
   // Lo que quedaba sin resolver ya no llega (quien llama ha comprobado faltaPorResolver).
-  c.pendientes = [];
+  c.pendientes = forcejeos;
+  marcarForcejeos(c);
   // Koukiaru Taiyou: la llamarada del turno que empieza (con su respuesta: el jugador aún tiene que reaccionar).
   avisos.push(...llamaradasDelTurno(c, respuesta));
   // Kaihō Suishō: la gran ola sigue avanzando.
@@ -404,7 +411,8 @@ export interface PanelCombate {
   avisos: string[];
   /** Los mismos ataques que contraTi, con su número, para las ventanas del turno (Ivan, 22-12-2026). */
   /** enElSitio: puede esquivarlo sin moverse (Kawamawari); sinEsquiva: por qué no puede esquivarlo. */
-  ataques: { id: number; de: string; tecnica: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null }[];
+  /** conChoque: ya hay un Choque lanzado (del rival o suyo), así que un ninjutsu del PJ choca sin lanzarlo él; noChoca: por qué no puede chocar con él. */
+  ataques: { id: number; de: string; tecnica: string; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null }[];
   /** Quién ganó la iniciativa. */
   empieza?: string;
   /** Por qué no puede bloquear ni chocar (null: puede). La esquiva va con cada ataque. */
@@ -417,6 +425,8 @@ export interface PanelCombate {
   preparadas?: string[];
   /** Ataques que esperan la reacción del PJ. */
   contraTi: string[];
+  /** Los choques del PJ que siguen, y si puede reforzar su jutsu (choque.ts). */
+  choques?: string[];
 }
 
 function aspectoDe(p: Participante): string {
@@ -472,8 +482,10 @@ export function panelCombate(c: Combate): PanelCombate {
   const ataques = ataquesContraPJ(c);
   const contraTi = ataques.map((x) => textoALaVista(c, `${x.atacante}: ${x.tecnica.nombre}`));
   const pj = c.participantes.find((p) => p.esPJ);
+  const choques = (c.pendientes ?? []).flatMap((x) => (x.forcejeo ? [describirForcejeo(c, x, true)] : [])).filter((x) => x !== null);
   return {
-    ataques: ataques.flatMap((x) => (x.id === undefined ? [] : [{ id: x.id, de: textoALaVista(c, x.atacante), tecnica: x.tecnica.nombre, ...(pj && esquivaEnElSitio(pj, x.tecnica) ? { enElSitio: true as const } : {}), ...areaDe(c, x), sinEsquiva: pj ? sinEsquiva(pj, x.tecnica) : null }])),
+    ...(choques.length ? { choques: choques.map((x) => textoALaVista(c, x)) } : {}),
+    ataques: ataques.flatMap((x) => (x.id === undefined ? [] : [{ id: x.id, de: textoALaVista(c, x.atacante), tecnica: x.tecnica.nombre, ...(pj ? choqueContra(pj, x.tecnica) : {}), ...(pj && esquivaEnElSitio(pj, x.tecnica) ? { enElSitio: true as const } : {}), ...areaDe(c, x), sinEsquiva: pj ? sinEsquiva(pj, x.tecnica) : null }])),
     ...(c.iniciativa ? { empieza: c.iniciativa.empieza } : {}),
     ...(pj ? { defensa: defensaDelPJ(pj) } : {}),
     ...(c.planPJ ? { plan: c.planPJ } : {}),

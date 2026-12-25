@@ -129,6 +129,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   for (const p of c.participantes) {
     p.regenerado = false;
     p.reaccion = null;
+    delete p.choque; // Choque solo prepara un ninjutsu de este turno
     delete p.escudoArmas; // las barreras contra armas duran 1 turno
     delete p.amortigua; // Suika No Jutsu: solo el turno en que reacciona
     p.acciones = 0;

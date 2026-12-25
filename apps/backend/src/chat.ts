@@ -28,7 +28,7 @@ import {
   peticionConversacion,
   type ConversacionTerminada,
 } from './conversacion.js';
-import { describirEscenario, describirClima, describirPlan, describirTrayectoria, faltanEnCamino, estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
+import { describirEscenario, describirClima, describirPlan, describirForcejeo, describirTrayectoria, faltanEnCamino, estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
 
 /**
  * Un turno de chat: monta el prompt del modo, llama a Claude y guarda el
@@ -485,7 +485,9 @@ export function textoCombateParaNarrador(c: Combate): string {
   if (c.movidoPJ?.length) partes.push(`El jugador ya ha movido a su PJ desde el mapa este turno (no uses mover para eso):\n${c.movidoPJ.join('\n')}`);
   if (c.clima) partes.push(`Clima ${c.clima.nombre} de ${c.clima.de} (${c.clima.turnos === null ? 'todo el combate' : `quedan ${c.clima.turnos} turnos`}; el motor lo aplica): ${describirClima(c)}`);
   if (c.ultimoCierre?.avisos.length) partes.push(`Al cerrar el turno ${c.ultimoCierre.turno}: ${c.ultimoCierre.avisos.join(' ')}`);
-  const pendientes = (c.pendientes ?? []).filter((p) => !p.resueltoContra.length || faltanEnCamino(c, p).length);
+  const pendientes = (c.pendientes ?? []).filter((p) => !p.forcejeo && (!p.resueltoContra.length || faltanEnCamino(c, p).length));
+  const choques = (c.pendientes ?? []).flatMap((p) => (p.forcejeo ? (describirForcejeo(c, p) ?? []) : []));
+  if (choques.length) partes.push(`Choques que siguen (13.7; resuélvelos antes de que los NPC declaren lo nuevo): ${choques.join('. ')}.`);
   if (pendientes.length) {
     partes.push(
       `Ataques pendientes (resuélvelos ahora con la reacción que declara el jugador, antes de que los NPC declaren lo nuevo): ${pendientes.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}${describirTrayectoria(c, p)}`).join('; ')}.`,

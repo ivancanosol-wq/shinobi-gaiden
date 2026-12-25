@@ -119,7 +119,7 @@ describe("combate (normas 13 y 14)", () => {
     const c = empezarCombate(pj, [ren]);
     const [t, r] = c.participantes;
     registrarTecnica(r!, katon); // 40 + 30 (Ren, M3) = 70
-    registrarTecnica(t!, fuuton); // 45
+    registrarTecnica(t!, { ...fuuton, choque: { daño: 0 } }); // 45
     const res = resolverAtaque(c, "Ren", "Takeo", "choque");
     expect(res).toMatchObject({ daño: 25, receptor: "Takeo" });
   });
@@ -129,7 +129,7 @@ describe("combate (normas 13 y 14)", () => {
     const choque = (primerRen: string, especialidadesPj: string[] = []) => {
       const c = empezarCombate({ ...pj, primerElemento: "Katon", especialidades: especialidadesPj }, [{ ...ren, primerElemento: primerRen, especialidades: ["DEFE302E"] }]);
       registrarTecnica(c.participantes[1]!, katon); // 40, +30 con la ventaja (Ren, M3)
-      registrarTecnica(c.participantes[0]!, otro); // 45
+      registrarTecnica(c.participantes[0]!, { ...otro, choque: { daño: 0 } }); // 45
       return resolverAtaque(c, "Ren", "Takeo", "choque");
     };
     expect(choque("Katon")).toMatchObject({ daño: 25, receptor: "Takeo" });
@@ -974,7 +974,7 @@ describe("daño que solo cuenta en un caso (patrones 8 a 11)", () => {
     const [t, r] = c.participantes;
     // Choque: 20 + 15 al chocar contra 30.
     registrarTecnica(t!, tec("X001R", "Golpe", "Katon", 1, [[20, "de Daño"], [15, "de Daño al chocar"]]));
-    registrarTecnica(r!, tec("Y001R", "Agua", "Doton", 1, [[30, "de Daño"]]));
+    registrarTecnica(r!, { ...tec("Y001R", "Agua", "Doton", 1, [[30, "de Daño"]]), choque: { daño: 0 } });
     expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ receptor: "Ren", daño: 5 });
     // Contra defensas: 10 + 20 contra un Bloqueo de 25.
     r!.bloqueo = { resistencia: 25 };
@@ -1413,13 +1413,13 @@ describe("medidores de clan (Ivan, 16-12-2026)", () => {
     const [t, r] = c.participantes;
     prepararRecursos(t!, ["KAMI"], 3);
     expect(t!.recursos?.Enjambres).toEqual({ valor: 3, max: 3 });
-    const enjambre = (n: number): TecnicaLanzada => ({ ...tec("KAMI101B", "Hachi No Jutsu", "Ninjutsu", 0, [[10, "de Daño"]]), enjambres: n });
+    const enjambre = (n: number): TecnicaLanzada => ({ ...tec("KAMI101B", "Hachi No Jutsu", "Ninjutsu", 0, [[10, "de Daño"]]), enjambres: n, choque: { daño: 0 } });
     registrarTecnica(t!, enjambre(2));
-    registrarTecnica(r!, katon);
+    registrarTecnica(r!, { ...katon, choque: { daño: 0 } });
     expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ resumen: expect.stringContaining("Mueren 2 enjambres") });
     expect(t!.recursos!.Enjambres!.valor).toBe(1);
     registrarTecnica(t!, { ...tec("KAMI101B", "Hachi No Jutsu", "Ninjutsu", 0, [[40, "de Daño"]]), enjambres: 1 });
-    registrarTecnica(r!, katon);
+    registrarTecnica(r!, { ...katon, choque: { daño: 0 } });
     expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ empate: true });
     expect(t!.recursos!.Enjambres!.valor).toBe(1); // con empate no muere
     registrarTecnica(t!, enjambre(1));
@@ -1427,13 +1427,13 @@ describe("medidores de clan (Ivan, 16-12-2026)", () => {
     expect(t!.recursos!.Enjambres!.valor).toBe(1);
     // Empate: no muere (Ivan, 17-12-2026).
     registrarTecnica(t!, enjambre(1));
-    registrarTecnica(r!, tec("X001R", "Golpe igual", "Ninjutsu", 0, [[10, "de Daño"]]));
+    registrarTecnica(r!, { ...tec("X001R", "Golpe igual", "Ninjutsu", 0, [[10, "de Daño"]]), choque: { daño: 0 } });
     expect(resolverAtaque(c, "Takeo", "Ren", "choque")).toMatchObject({ empate: true, receptor: null });
     expect(t!.recursos!.Enjambres!.valor).toBe(1);
     // También muere si defiende chocando y pierde.
     t!.recursos!.Enjambres!.valor = 2;
     registrarTecnica(t!, enjambre(1));
-    registrarTecnica(r!, katon);
+    registrarTecnica(r!, { ...katon, choque: { daño: 0 } });
     expect(resolverAtaque(c, "Ren", "Takeo", "choque")).toMatchObject({ resumen: expect.stringContaining("Mueren 1 enjambre de Takeo") });
     expect(t!.recursos!.Enjambres!.valor).toBe(1);
     expect(atacarEnjambres(c, "Ren", "Takeo", 5)).toMatchObject({ resumen: expect.stringContaining("acaba con 1 enjambre") });

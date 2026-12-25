@@ -6,7 +6,7 @@
  * - Golpe Fuerte que da sin que lo paren: el siguiente ataque contra ese rival es sigiloso, con
  *   su tirada (13.6). Dura hasta el final del turno siguiente.
  *
- * Decisiones de Claude: si el rival está lejos, el Golpe Rápido choca como cualquier técnica; las
+ * Decisiones de Claude: si el rival está lejos, el Golpe Rápido no hace nada; las
  * armas arrojadas no son un jutsu; atacar antes a otro pierde el sigilo del Golpe Fuerte.
  */
 import { resolverUltima, type Defensa, type ResultadoAtaque } from "./ataque.js";
@@ -31,7 +31,7 @@ function seCancela(c: Combate, a: Participante, t: TecnicaLanzada): boolean {
   return !m || (m.desde ?? c.turno) >= c.turno;
 }
 
-/** «o» responde con un Golpe Rápido al jutsu «p» de «a». null si no es el caso y sigue como un choque normal. */
+/** «o» responde con un Golpe Rápido al jutsu «p» de «a». null si no es el caso: fuera de alcance no hace nada y el jutsu llega (choque.ts). */
 export function cancelarConGolpeRapido(
   c: Combate,
   a: Participante,

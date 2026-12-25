@@ -132,7 +132,7 @@ describe("Raiton en el agua", () => {
   it("un choque que la para no deja que llegue al agua", () => {
     const { c, lanzar, de } = preparar();
     const x = lanzar("Kaito", tec());
-    registrarTecnica(de("Ren"), tec({ id: "SUIT002R", nombre: "Suiton", naturaleza: "Suiton" }, [[90, "de Daño"], [40, "de Rango"]]), { combate: c });
+    registrarTecnica(de("Ren"), tec({ id: "SUIT002R", nombre: "Suiton", naturaleza: "Suiton", choque: { daño: 0 } }, [[90, "de Daño"], [40, "de Rango"]]), { combate: c });
     bien(resolverAtaque(c, "Kaito", "Ren", "choque"));
     expect(aguaElectrica(c, x)).toBeNull();
   });

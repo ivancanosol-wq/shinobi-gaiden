@@ -66,7 +66,7 @@ Estas son las normas de la partida: un juego de rol narrativo entre tú, que lle
 - **Árbol:** un grupo de técnicas con un jutsu base y 3 ramas (sección 10).
 - **Misión de aprendizaje:** la misión con la que se aprende una técnica (sección 11).
 - **Comparativa:** un atributo contra otro para ver quién gana; en empate gana quien se defiende (sección 13.8).
-- **Choque:** parar una técnica rival con otra tuya (sección 13.7).
+- **Choque:** técnica que se lanza antes de un ninjutsu para que choque con el del rival (sección 13.7).
 - **Cooldown:** el turno de espera antes de poder repetir un jutsu (sección 13.1).
 - **Hide:** una acción oculta que los NPC no conocen hasta que se revela (sección 13.6).
 - **Off-rol:** fuera del juego, como en «Preguntar» o en «Ficha de personaje» (sección 2).
@@ -579,7 +579,7 @@ Aprender la especialidad que le falta a una rama de academia no cuenta como comp
 
 <!-- dibujo: elementos -->
 
-- **Bono por ventaja:** en un choque directo entre jutsus, el que tiene ventaja suma [MCCKx10] de daño, sin gasto de chakra. No se aplica si el jutsu solo golpea al enemigo.
+- **Bono por ventaja:** en un choque entre ninjutsus, o contra una técnica defensiva, el que tiene ventaja suma [MCCKx10] de daño, sin gasto de chakra. No se aplica si el jutsu solo golpea al enemigo.
 - **Macro-efectos por elemento:** Suiton = Presión; Doton = Rocoso; Raiton = Electro; Katon = Quemadura; Fuuton = Ráfaga. Cada uno está definido en el jutsu base de su elemento, y otros jutsus pueden usarlo o modificarlo.
 
 ## Invocaciones y Senjutsu
@@ -641,7 +641,7 @@ Puedes aprender todas sus técnicas que quieras.
 
 - **Quién empieza:** al empezar el combate se tira **1d20 + Velocidad** tuya contra la del rival más rápido. Si ganas, la app te dice «Empiezas tú»; si gana el rival, te cuenta lo que hace y tú reaccionas. En empate empieza quien tenga más Velocidad, y si también empatan, tú.
 - **Un turno son dos mensajes:** el tuyo y la respuesta de Claude. Cada uno primero reacciona a lo que le viene encima y después declara lo nuevo. Con la respuesta de Claude, el turno se cierra solo.
-- **Lo que lanzas es un intento:** se resuelve cuando el otro reacciona. Un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque o quede fuera de su alcance. Si impacta, sus efectos se aplican solos, con las estadísticas de quien lo lanzó.
+- **Lo que lanzas es un intento:** se resuelve cuando el otro reacciona. Un ataque impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque, lo pare con una técnica defensiva o quede fuera de su alcance. Si impacta, sus efectos se aplican solos, con las estadísticas de quien lo lanzó.
 - **Todo pasa en el orden en que se escribe:** si lanzas un kunai y luego un jutsu, el rival reacciona primero al kunai y después al jutsu. Tú, igual con lo suyo.
 - **Los NPC no juegan con ventaja:** Claude decide lo que hacen solo con lo que sabían al empezar el turno. Lo que declaras lo usan para reaccionar, y solo si pueden percibirlo. Claude lleva también a tus compañeros NPC, que gastan sus acciones en ayudarte.
 - **Dónde empieza cada uno:** Claude os coloca en el mapa según la escena: una emboscada, un encuentro, un duelo. Tú dices dónde está tu PJ si la escena lo permite.
@@ -657,7 +657,8 @@ Cada turno, de unos **3 segundos**, tienes **3 acciones** y, aparte, **3 de movi
 | Usar una técnica o un objeto | 1 acción |
 | Esquivar un ataque | 1 de movimiento |
 | Bloquear un ataque | 1 acción y 1 de movimiento |
-| Chocar o defenderte con otra técnica | 1 acción |
+| Chocar | 2 acciones: Choque y tu ninjutsu |
+| Defenderte con otra técnica | 1 acción |
 | Moverte un segundo | 1 de movimiento |
 | Moverte oculto con un Hide | 1 acción |
 | Concentrarte un segundo | 1 acción |
@@ -732,7 +733,7 @@ Las conocen todos los ninjas.
 | Agarre | 35, y 25 por turno | Control físico con [FUEx1] de comparativa (13.8). |
 | Ataque Arrojadizo | Nada | [FUE/2] de daño, a [MFUEx5] metros. |
 
-- **Golpe Rápido para cancelar un jutsu:** si un rival que está cuerpo a cuerpo contigo te lanza un jutsu a distancia, puedes responder con un Golpe Rápido. Si le da, recibe el daño y su jutsu se cancela para todos. No vale contra un jutsu mantenido que ya estaba en marcha ni contra armas arrojadas.
+- **Golpe Rápido para cancelar un jutsu:** si un rival que está cuerpo a cuerpo contigo te lanza un jutsu a distancia, puedes responder con un Golpe Rápido. Si le da, recibe el daño y su jutsu se cancela para todos. No vale contra un jutsu mantenido que ya estaba en marcha ni contra armas arrojadas. Si el rival no está a tu alcance, no hace nada.
 - **Golpe Fuerte:** si da sin que lo paren, tu siguiente ataque contra ese rival es sigiloso, sin gastar un Hide. La app tira el Sigilo sola (13.6). Lo pierdes si antes atacas a otro o si pasa el turno siguiente.
 - **Varias armas a la vez:** puedes lanzar varias si la suma de sus tamaños no supera [MDES]. Una pequeña vale 1, una mediana 2 y una grande 3. Cada arma extra sube 1 el nivel del lanzamiento.
 
@@ -743,6 +744,7 @@ Las conocen todos los ninjas.
 | Esquiva | 20 | Evita ataques enteros mientras te quede potencial. |
 | Bloqueo | 25, y 15 por turno | Aguanta [FUE+CCK] de daño. |
 | Postura Defensiva | 35, y 25 por turno | Te prepara para el turno siguiente. |
+| Choque | 10 | Prepara tu siguiente ninjutsu para chocar con el del rival (13.7). |
 
 - **Esquiva:** tienes [MDES+MINT] de potencial, y cada ataque que esquivas gasta tanto como el nivel de tu Esquiva. Ese nivel es también el máximo que puedes esquivar: empieza en 1 y sube con sus mejoras. Un ataque de nivel 0 gasta 1, y uno con ventaja de Velocidad o de Destreza, 1 más. El potencial vuelve cuando la Esquiva sale del cooldown. Tienes que apartarte al menos 1 metro de su trayectoria.
 
@@ -750,7 +752,7 @@ Las conocen todos los ninjas.
 
 - **Bloqueo:** el daño que paras va gastando su aguante, y lo que sobra te llega. Los efectos, como un veneno o una parálisis, se aplican si el ataque toca tu cuerpo.
 - <!-- estado: postura --> **Postura Defensiva:** es un estado, y su icono sale junto a tu ficha mientras está activa.
-  - **Al activarla** gastas 1 acción, y la Esquiva, el Bloqueo y las técnicas con las que has chocado salen del cooldown: puedes volver a usarlas ya.
+  - **Al activarla** gastas 1 acción, y la Esquiva, el Bloqueo y Choque salen del cooldown: puedes volver a usarlos ya. El ninjutsu con el que chocaste sigue en el suyo.
   - **Desde el turno siguiente,** quien te ataca a escondidas tiene [MDESx1] menos de Sigilo y tú puedes usar el **Kawarimi**, que la necesita.
   - Puedes activarla con un Hide para que no te la vean.
 
@@ -787,12 +789,39 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 
 ### 13.7 Choque
 
-- **Qué es:** usar una técnica tuya para interceptar una del rival. Cuenta como lanzarla: gasta 1 acción, su Chakra y su cooldown.
-- **Quién gana:** se compara el daño de las dos. Si una es defensiva, cuenta su Resistencia. Gana la mayor y **la diferencia sigue su camino** contra el objetivo. Si empatan, las dos se anulan.
-- **Ventaja elemental:** suma [MCCKx10] de daño a quien la tiene (sección 12).
-- **Los efectos** de la técnica ganadora solo se aplican si llega al cuerpo.
+Choque es una técnica que conocen todos los ninjas. Sirve para que un ninjutsu tuyo se enfrente al del rival y lo pare.
 
-> **Ejemplo:** Ren te lanza un jutsu de 60 de daño y tú lo chocas con uno de 45. Gana el suyo y te llegan los 15 que sobran.
+#### Cómo se usa
+
+1. **Lanzas Choque.** Gasta 1 acción y 10 de Chakra, más lo que cuesten las mejoras que le pongas.
+2. **Lanzas después tu ninjutsu,** con su acción y su Chakra de siempre. Va preparado para chocar.
+3. **Se compara el daño de los dos.** Gana el mayor y **la diferencia sigue su camino**. Si empatan, los dos se anulan.
+
+- **Suman al daño** las mejoras de Choque y la ventaja elemental, que son [MCCKx10] (sección 12).
+- **Los efectos** del jutsu que gana solo se aplican si llega al cuerpo.
+- **Basta con uno:** si tú o tu rival habéis lanzado Choque, los dos ninjutsus chocan. Si no lo ha lanzado nadie, se cruzan y cada uno sigue hacia quien iba.
+- **También por adelantado:** puedes lanzar Choque antes de atacar, si crees que el rival va a contestar con otro ninjutsu. Si no lo hace, pierdes la acción y el Chakra de Choque, y tu ninjutsu sigue como un ataque normal.
+
+> **Ejemplo:** Ren te lanza un jutsu de 60 de daño. Lanzas Choque con una mejora de 10 y después un jutsu tuyo de 45. Tu lado suma 55, gana el de Ren y te llegan los 5 que sobran. Has gastado 2 acciones.
+
+#### Reforzar el jutsu
+
+- Si vas perdiendo el choque, puedes volver a lanzar el mismo jutsu con mejoras para empujar más. Pagas otra vez todo su Chakra y 1 acción, y se suma el daño de las mejoras. No espera al cooldown.
+- También puedes lanzar Choque otra vez antes, con otra acción, para sumar las suyas.
+- Si te pones por delante, le toca al rival. El choque acaba cuando quien va perdiendo no lo refuerza.
+- La app te avisa si vas perdiendo y puedes reforzarlo en tu mensaje siguiente. Mientras dura, no puedes moverte.
+
+#### Contra golpes y armas
+
+- Un ninjutsu solo choca con un Taijutsu o un arma si tienes la especialidad **Kōgeki Sakidori** y has lanzado antes Choque. Se resuelve al momento y las mejoras de Choque no cuentan.
+- Sin ella, esquiva, bloquea o defiéndete de otra forma. Golpe contra golpe se resuelve al entablar Taijutsu (13.5).
+
+#### Lo que no necesita Choque
+
+- **Defenderte con una técnica que tiene Resistencia:** se compara el daño del ataque con su Resistencia. Los muros y las cúpulas tapan lo que tienen detrás.
+- **Parar con un arma** otra arma o un golpe. Un ninjutsu solo lo paran una Chakura Tō o un arma creada con chakra (sección 15).
+- **El Golpe Rápido** que cancela un jutsu (13.4).
+- **Las técnicas que ya chocan solas** porque lo dice su texto, como Bubun Baika No Jutsu o Jūkenpō Ichigekishin.
 
 ### 13.8 Ventajas y comparativas
 
