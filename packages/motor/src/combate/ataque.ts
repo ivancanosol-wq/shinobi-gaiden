@@ -838,8 +838,8 @@ function resolverSinCortar(
   if (tarde && !guardia && defensa !== "ninguna" && defensa !== "fuera_de_alcance") {
     return { motivo: `${(protege ?? o).nombre} declaró antes que ${a.nombre}: no puede reaccionar a ${p!.tecnica.nombre} (normas 13.1). Solo se defiende si está en Postura Defensiva, y entonces lo hace sola; resuélvelo con «ninguna».` };
   }
-  const ciego = defensa === "choque" && !guardia && p && !protege && noLoVeVenir(o, p) && !(c.mapa && (o.reaccion ?? o.ultima)?.enMapa);
-  if (ciego) return { motivo: `${motivoNoLoVeVenir(o, p)} Resuélvelo con «ninguna».` };
+  const ciego = !guardia && p && noLoVeVenir(o, p) && (defensa === "bloqueo" || (defensa === "choque" && !protege && !(c.mapa && (o.reaccion ?? o.ultima)?.enMapa)));
+  if (ciego) return { motivo: `${motivoNoLoVeVenir(o, p, defensa)} Resuélvelo con «ninguna».` };
   if (guardia) defensa = "ninguna";
   const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) && !yaDefendido(c, p, o, defensa) ? defensa : null;
   if (defensa === "esquiva" && p && defendidoConTecnica(c, p, o)) {
@@ -863,8 +863,10 @@ function resolverSinCortar(
   const estaba = o.pos && { ...o.pos };
   const sola = guardia ? defenderEnPostura(c, o, p!, (d) => resolverConReaccion(c, nombreAtacante, nombreObjetivo, d, opciones)) : null;
   if (sola) defensa = p!.defensas![o.nombre]!;
+  const sinVerlo = guardia && !sola && noLoVeVenir(o, p!) ? motivoNoLoVeVenir(o, p!, "bloqueo") : "";
   const r = sola ?? resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
+  if (sinVerlo) r.resumen = `${sinVerlo} ${r.resumen}`;
   if (r.receptor === o.nombre) avisarInstinto(o, a.nombre, t);
   if (protege) {
     // Ese ninjutsu ya ha chocado: no protege a nadie más.
@@ -1377,8 +1379,9 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   if (t && obj?.sorpresa?.de === nombreAtacante && noLoSorprende(obj, t)) delete obj.sorpresa;
   const trasFuerte = t && atq && obj ? (sigiloDeManiobra(c, atq, obj, t, defensa) ?? sigiloTrasGolpeFuerte(c, atq, obj, defensa) ?? sigiloDeKageShuriken(c, atq, obj, t, defensa)) : null;
   // Lo que va oculto sin un Hide (Kage Shuriken, tras un Golpe Fuerte…) tira su Sigilo aquí.
-  if (trasFuerte && defensa === "choque" && t && atq && obj && !obj.reaccion?.enMapa && !quienLoProtege(c, atq, obj) && obj.sorpresa?.de === atq.nombre) {
-    return { motivo: `${trasFuerte} ${motivoNoLoVeVenir(obj, { atacante: atq.nombre, tecnica: t })} Resuélvelo con «ninguna».` };
+  const responde = !!obj && !!atq && (defensa === "bloqueo" || (defensa === "choque" && !obj.reaccion?.enMapa && !quienLoProtege(c, atq, obj)));
+  if (trasFuerte && responde && t && obj.sorpresa?.de === atq.nombre) {
+    return { motivo: `${trasFuerte} ${motivoNoLoVeVenir(obj, { atacante: atq.nombre, tecnica: t }, defensa)} Resuélvelo con «ninguna».` };
   }
   const sangraba = !!obj && sangra(obj);
   const vida = obj?.vida ?? 0;

@@ -295,6 +295,8 @@ describe("las armas que se desvían al chocar caen al suelo (Ivan, 25-12-2026)",
   it("de frente, a medio camino; se pueden recoger y no caen otra vez al cerrar el turno", () => {
     const { c, de, lanza, da } = duelo(["Ren", "Kaito", "Aiko"]);
     lanza("Ren", arma("R", ["Kunai con Hilo metálico"]), "Kaito");
+    // Kaito tira Sigilo para ver el hilo: aquí lo ve siempre.
+    de("Ren").ultima!.hiloVisto = true;
     lanza("Kaito", arma("K", ["Shuriken"]), "Ren");
     expect(ok(da("Ren", "Kaito", "choque"))).toMatchObject({ daño: 0, resumen: expect.stringMatching(/se desvían todas\. Kunai con Hilo metálico de Ren, en el suelo, en \(5, 0\)\. Shuriken de Kaito, en el suelo, en \(5, 0\)\./) });
     cerrarTurno(c);
@@ -351,5 +353,20 @@ describe("un arma que no ha visto venir (Ivan, 25-12-2026)", () => {
     expect(da("Ren", "Kaito", "choque", "R2")).toHaveProperty("motivo");
     ok(da("Ren", "Kaito", "ninguna", "R2"));
     expect(de("Kaito").sorpresa).toBeUndefined();
+  });
+  it("tampoco se puede bloquear, ni con la Postura Defensiva", () => {
+    const { c, de, lanza, postura, activa, da } = duelo(["Ren", "Kaito", "Aiko"]);
+    const prepara = () => {
+      lanza("Ren", arma("R"), "Kaito");
+      marcarSorpresa(c, "Ren", "Kaito", 50);
+    };
+    activa("Kaito", "DEFE002R");
+    prepara();
+    expect(da("Ren", "Kaito", "bloqueo")).toEqual({ motivo: expect.stringMatching(/no puede bloquearlo/) });
+    expect(movimientosLibres(de("Kaito"))).toBe(3);
+    expect(ok(da("Ren", "Kaito")).daño).toBe(10);
+    postura("Kaito");
+    prepara();
+    expect(ok(da("Ren", "Kaito"))).toMatchObject({ daño: 10, resumen: expect.stringMatching(/^Kaito no ha visto venir .*no puede bloquearlo/) });
   });
 });

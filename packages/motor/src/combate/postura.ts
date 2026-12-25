@@ -1,7 +1,7 @@
 /**
  * Postura Defensiva (DEFE101B; Ivan, 25-12-2026): gasta 2 acciones y dura el turno en que se activa,
  * desde el segundo 1. Contra cada ataque usa sola la Esquiva básica, sin mejoras; si no puede
- * esquivarlo o ya no le queda potencial, activa el Bloqueo. No gasta acciones ni movimiento, así que
+ * esquivarlo o ya no le queda potencial, activa el Bloqueo, salvo contra lo que no ha visto venir. No gasta acciones ni movimiento, así que
  * quien declara el primero también puede reaccionar.
  *
  * Decisiones de Claude: la Esquiva y el Bloqueo cuestan su Chakra normal, y no se activan si dejarían
@@ -11,6 +11,7 @@
 import type { Defensa, ResultadoAtaque } from "./ataque.js";
 import { estaInconsciente } from "./ataque.js";
 import { ID_BLOQUEO, ID_ESQUIVA, type Combate, type Participante, type Pendiente } from "./base.js";
+import { noLoVeVenir } from "./comparativas.js";
 import { motivoConcentrado } from "./concentrado.js";
 import { ponerEsquiva, quitarEsquiva } from "./defensas.js";
 import { esquivaEnElSitio, movimientosMaximos, noSale, segundosHasta } from "./plan.js";
@@ -50,6 +51,7 @@ export function defenderEnPostura(c: Combate, o: Participante, x: Pendiente, res
     const activa = esquiva ? o.esquiva : o.bloqueo;
     if (!activa && (o.cooldowns[id] || o.chakra <= CHAKRA[id])) return null;
     if (!esquiva && activa && o.bloqueo!.resistencia <= 0) return null;
+    if (!esquiva && noLoVeVenir(o, x)) return null;
     const quieto = esquiva && !esquivaEnElSitio(o, x.tecnica);
     if (quieto && (motivoNoSeMueve(o) || o.segundosPerdidos)) return null;
     const sitio = quieto && o.pos ? dondeSeAparta(c, o, x) : null;
