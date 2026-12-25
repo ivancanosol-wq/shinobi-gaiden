@@ -65,6 +65,7 @@ import {
   puntoDelPlan,
   selloDelPlan,
   ventajaDelPlan,
+  colocarSellos,
   humoAlLanzar,
   costeDeAtar,
   motivoAtar,
@@ -335,8 +336,8 @@ function dañoDeMejoras(t: TecnicaParaUso, uso: { nivel: number; efectos: Tecnic
 }
 
 /** Lo que lleva atado lo que lanza: la explosión de su sello, hilo metálico o bomba de humo (Ivan, 22-12-2026). */
-type LoAtado = Pick<TecnicaLanzada, 'explosion' | 'hilo' | 'humo'>;
-const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: boolean } | null): LoAtado => ({ ...(x?.explosion ? { explosion: x.explosion } : {}), ...(x?.hilo ? { hilo: true } : {}), ...(x?.humo ? { humo: true } : {}) });
+type LoAtado = Pick<TecnicaLanzada, 'explosion' | 'hilo' | 'humo' | 'sellos'>;
+const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: boolean; sellos?: number } | null): LoAtado => ({ ...(x?.explosion ? { explosion: x.explosion } : {}), ...(x?.hilo ? { hilo: true } : {}), ...(x?.humo ? { humo: true } : {}), ...(x?.sellos ? { sellos: x.sellos } : {}) });
 
 /** Lo que sabe el motor de las armas con las que va. */
 type DeArmas = Partial<Pick<TecnicaLanzada, 'armas' | 'armasDe' | 'alcanceArma' | 'tamanos' | 'dañoSello' | 'contraNinjutsu' | 'centroUsuario' | 'canalizada' | 'sigilosa' | 'sigiloDeMas'>>;
@@ -677,6 +678,7 @@ const modoQueSeSuelta = (p: Participante, a: ArmasDeUso) => (seSueltan(a.objetos
 function comprobarArmas(c: Combate | null, p: Participante | null | undefined, gasta: Participante | null | undefined, tecnica: string, reaccion: boolean, a: ArmasDeUso): void {
   if (!c || !p) return;
   const mal =
+    (a.sellos && !p.pos ? 'Para colocar un sello explosivo hace falta el escenario: ponlo antes con «escenario».' : null) ??
     motivoKageShuriken(c, p, tecnica, a.objetos.map((o) => o.nombre)) ??
     motivoDesarmado(p, modoQueSeSuelta(p, a), gasta ?? p) ??
     motivoArmas(p, { tecnica, modo: a.modo, objetos: a.objetos, reaccion, ...(a.lleva ? { lleva: a.lleva } : {}) });
@@ -713,7 +715,7 @@ function declaradas(v: unknown): string[] {
 }
 
 const DESCRIPCION_OBJETOS =
-  'Armas y herramientas de objetos.md que usa en esta ofensiva, una vez por unidad («Kunai», «Kunai», «Sello explosivo»): con Ataque Empuñado (BUKI001R), Ataque Arrojadizo (BUKI002R) o Uso De Herramientas (BUKI003R). El motor comprueba si el arma se empuña o se arroja (su «Uso» en objetos.md: un kunai, las dos; un shuriken, solo arrojado) y el Valor de Tamaño, suma el daño por tamaño y los efectos del objeto y gasta la munición (las empuñadas no se gastan; del Arco y Flechas, una flecha por cada vez que lo nombres). Hilo metálico, sello explosivo o bomba de humo van atados a las armas, uno por arma en el orden en que los dices: atar cada uno cuesta 1 acción más, salvo si ya lo dejó preparado (herramienta «atar») o tiene Kōgu No Ketsugō. El hilo da +1 nivel para esquivarla. Lo que se clava sin dar a nadie se usa luego con la herramienta «herramienta». Uso De Herramientas: una herramienta por uso, y una cosa más por cada mejora «Herramienta o arma extra». Ōgata No Kiryū (BUKI103E): un ninjutsu con un arma grande en «objetos» sale como un golpe con ella. Cada arma empuñada ataca una vez por turno; solo se arrojan las arrojadizas y las flechas. Las que saca de una técnica activa, por su nombre y el del arma: «Suiki Sōsei: Katana». Una Chakura Tō: «Chakura Tō: Katana» (un NPC, solo si su ficha dice que la lleva).';
+  'Armas y herramientas de objetos.md que usa en esta ofensiva, una vez por unidad («Kunai», «Kunai», «Sello explosivo»): con Ataque Empuñado (BUKI001R), Ataque Arrojadizo (BUKI002R) o Uso De Herramientas (BUKI003R). El motor comprueba si el arma se empuña o se arroja (su «Uso» en objetos.md: un kunai, las dos; un shuriken, solo arrojado) y el Valor de Tamaño, suma el daño por tamaño y los efectos del objeto y gasta la munición (las empuñadas no se gastan; del Arco y Flechas, una flecha por cada vez que lo nombres). Hilo metálico, sello explosivo o bomba de humo van atados a las armas, uno por arma en el orden en que los dices: atar cada uno cuesta 1 acción más, salvo si ya lo dejó preparado (herramienta «atar») o tiene Kōgu No Ketsugō. El hilo da +1 nivel para esquivarla. Un sello explosivo solo se lanza unido a un arma; suelto se coloca: BUKI003R con «Sello explosivo» y, en «centro», dónde, a 2 m o menos (sin él, a sus pies); se detona desde el turno siguiente con «herramienta». Lo que se clava sin dar a nadie se usa luego con la herramienta «herramienta». Uso De Herramientas: una herramienta por uso, y una cosa más por cada mejora «Herramienta o arma extra». Ōgata No Kiryū (BUKI103E): un ninjutsu con un arma grande en «objetos» sale como un golpe con ella. Cada arma empuñada ataca una vez por turno; solo se arrojan las arrojadizas y las flechas. Las que saca de una técnica activa, por su nombre y el del arma: «Suiki Sōsei: Katana». Una Chakura Tō: «Chakura Tō: Katana» (un NPC, solo si su ficha dice que la lleva).';
 
 const DESCRIPCION_CON =
   'Especialidades que declara en este uso y que tiene: con Golpe Rápido, Rensoku Dageki (TAIJ103E, justo después de otro Golpe Rápido, fuera del entablado: no gasta acción), Kensei No Mōi (TAIJ102E, es una finta: sin daño, y su acción siguiente es sigilosa) y Uke Nagashi (TAIJ101E, en el entablado, con el Bloqueo o la Esquiva ya activados: para la ofensiva y contraataca); con Golpe Fuerte, Zutsū Uchi (TAIJ201E, a la cabeza: Mareo) e Ichi-Ni (TAIJ202E, en el entablado, tras un Golpe Rápido que ha dado: sigiloso, sin gastar acción y se resuelve con resolver_ataque); con Agarre, Sekkō Inyō (TAIJ301E, un sello en vez de la ventaja), Kaiten (HYUG201E, una vez por combate), Raikyū con el número de esferas («RAIT102E:3»), Suijin No Mizuumi (SUIT101E, el Suikōsen hace un lago), Enkei Keisei (DOTO101E, el Doryūheki sale como cúpula alrededor del usuario), Tsuchi No Oka (DOTO202E, el Ganchūrō levanta una colina sin daño debajo del usuario; en_montana dice dónde queda él y los suyos), Aramijutsu (FUUT301E, el Empuje por Ráfaga lanza al rival hacia arriba: cae y recibe 1 de Daño por metro), Kaen Suishin (KATO203E, el Enshōka mientras cae: sus metros de alcance de más se restan de la caída), Sekai No Ishi (YIN101E, el Sōtaishiki sale como ilusión a distancia), Meisō No Toriko (YIN103E, el Sōtaishiki con Control Mental), Sasayaki No Mure (YIN201E, el Genmongan como ilusión), Yūkei No Jutsu (YIN302E, con cualquier genjutsu: su siguiente ataque a quien caiga es sigiloso), Yūgen No Kiri (KODO101E, el Dokugiri Kotaro alucinógeno), Mimesis (TERU302E, con un ninjutsu Suiton por la boca, una vez por combate: si con el empuje llega a 30 de Lesión, amputa para siempre; «TERU302E:pierna» para una pierna; si no, un brazo), Hoshi Kai (RESI303E, con Resistencia Ilusoria: +10 a su próxima tirada; con aliados, los saca a ellos si los toca). Con una Chakura Tō en «objetos», la ventaja que elige por 20 de Chakra: «Chakura Tō:Sangrado» (o el efecto que sume), «Chakura Tō:anular» o «Chakura Tō:ninjutsu» (para chocar contra ninjutsu). Ryūha No Chūkei, qué efecto del arma aplica: «Ryūha:Lesión». Solo en combate.';
@@ -1969,7 +1971,12 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           r = { ...(r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r }), va_contra: sorteado };
         }
         const base = r && typeof r === 'object' && !Array.isArray(r) ? (r as Record<string, unknown>) : { resultado: r };
-        if (c && yo && centro) {
+        // Un sello explosivo suelto no se lanza: se coloca (Ivan, 25-12-2026).
+        const puesto = c && yo ? colocarSellos(c, yo, centro) : null;
+        if (c && puesto) {
+          await guardarCombate(ctx, c);
+          r = { ...base, sello: puesto };
+        } else if (c && yo && centro) {
           const f = fijarCentro(c, yo, centro);
           if ('motivo' in f) r = { ...base, area: `Sin centro: ${f.motivo}` };
           else {

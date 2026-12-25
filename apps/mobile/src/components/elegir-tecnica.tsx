@@ -1,4 +1,4 @@
-import { ID_CHOQUE, ID_USO_HERRAMIENTAS, accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, extraDe, lineasDeCono, motivoCosas, motivoSombra, partesDeArma, porElArma, seCopia, ventajasCon, COSTE_CHAKURA_TO } from '@shinobi/motor';
+import { ALCANCE_RECOGER, ID_CHOQUE, ID_USO_HERRAMIENTAS, accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, extraDe, lineasDeCono, motivoCosas, motivoSinArma, motivoSombra, partesDeArma, porElArma, seCopia, soloColoca, ventajasCon, COSTE_CHAKURA_TO } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -21,12 +21,14 @@ function useForma(clave: string, t: Pick<LanzaPlan, 'id' | 'variante' | 'mejoras
   const suelta = opciones.data?.tecnicas.find((x) => x.id === t.id);
   const tecnica = t.mejoras?.length ? (mejorada.data ?? suelta) : suelta;
   const suya: FormaDeLanzar | undefined = tecnica?.variantes?.find((v) => v.nombre === t.variante) ?? tecnica;
-  const forma = suya && tecnica?.canaliza && t.objetos?.length ? porElArma(suya) : suya;
   const herramientas = opciones.data?.herramientas ?? [];
+  /** Un sello explosivo suelto no se lanza: se coloca al lado (Ivan, 25-12-2026). */
+  const coloca = soloColoca(t.id, (t.objetos ?? []).map((nombre) => ({ nombre, arma: !!herramientas.find((h) => h.nombre === nombre)?.arma })));
+  const forma = suya && tecnica?.canaliza && t.objetos?.length ? porElArma(suya) : suya && coloca ? { ...suya, alcance: ALCANCE_RECOGER, recta: undefined } : suya;
   const arrojadas = tecnica?.maximoArmas ? (t.objetos ?? []).filter((n) => herramientas.find((h) => h.nombre === n)?.arroja).length : 0;
   /** Cuántos proyectiles salen: los de la técnica, los que eliges o las armas que arrojas. */
   const proyectiles = !forma?.recta ? 1 : Math.max(1, forma.proyectiles ?? 1, forma.unidad?.cono ? (t.cantidad ?? 1) : 1, arrojadas);
-  return { ata: opciones.data?.ata, tecnica, forma, herramientas, arrojadas, proyectiles, error: opciones.error ?? (t.mejoras?.length ? mejorada.error : null), calculando: opciones.isPending || (!!t.mejoras?.length && mejorada.isFetching) };
+  return { ata: opciones.data?.ata, tecnica, coloca, forma, herramientas, arrojadas, proyectiles, error: opciones.error ?? (t.mejoras?.length ? mejorada.error : null), calculando: opciones.isPending || (!!t.mejoras?.length && mejorada.isFetching) };
 }
 
 /**
@@ -99,7 +101,8 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
   const ventajas = tecnica.herramientas ? ventajasCon(tecnica.id, objetos, herramientas) : [];
   const ventaja = pideVentaja && ventajas.includes(pideVentaja) ? pideVentaja : undefined;
   /** Uso De Herramientas: una cada vez, y una más por cada mejora (Ivan, 25-12-2026). */
-  const cosas = tecnica.id === ID_USO_HERRAMIENTAS ? motivoCosas(objetos.map((n) => ({ arma: esArma(n) })), extraDe(mejoras)) : null;
+  const pedidos = objetos.map((nombre) => ({ nombre, arma: esArma(nombre) }));
+  const cosas = (tecnica.herramientas ? motivoSinArma(tecnica.id, pedidos) : null) ?? (tecnica.id === ID_USO_HERRAMIENTAS ? motivoCosas(pedidos, extraDe(mejoras)) : null);
   const conSello = !!forma.recta && objetos.some(esSello) && armas.some((n) => herramientas.find((h) => h.nombre === n)?.arroja);
 
   /** Las que ya llevas atadas: de un toque, el arma y lo suyo. */
@@ -287,15 +290,15 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
 export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { clave: string; mapa: MapaPanel; /** Al defenderse, de quién viene el ataque. */ atacante?: string; lanza: LanzaPlan; onApuntar: (hacia: Punto) => void }) {
   const { paleta, texto } = useTema();
   const [hacia, setHacia] = useState<Punto | null>(lanza.hacia ?? null);
-  const { forma, herramientas, proyectiles, error } = useForma(clave, lanza);
+  const { forma, coloca, herramientas, proyectiles, error } = useForma(clave, lanza);
   if (!forma || !mapa.tu) return error ? <Text style={[texto.cuerpo, { color: paleta.error }]}>{error.message}</Text> : <ActivityIndicator color={paleta.acento} />;
   // Si la lanza un clon, sale de donde está él.
   const deClon = lanza.clon ? mapa.posiciones.find((q) => q.nombre === lanza.clon) : undefined;
   const tu = deClon ? { ...mapa.tu, x: deClon.x, y: deClon.y, z: deClon.z } : mapa.tu;
   /** Tocando un árbol o una roca, a lo alto. */
-  const conAltura = (p: Punto): Punto => (p.z ? p : encimaDe(mapa.elementos, p));
+  const conAltura = (p: Punto): Punto => (coloca ? { x: p.x, y: p.y, ...(tu.z ? { z: tu.z } : {}) } : p.z ? p : encimaDe(mapa.elementos, p));
   const lejos = hacia && forma.alcance ? Math.hypot(hacia.x - tu.x, hacia.y - tu.y, (conAltura(hacia).z ?? 0) - (tu.z ?? 0)) > forma.alcance + 0.05 : false;
-  const falta = !hacia ? 'Toca en el mapa hacia dónde la lanzas.' : lejos ? `No llega: su alcance es ${Math.round(forma.alcance! * 10) / 10} m.` : null;
+  const falta = !hacia ? (coloca ? 'Toca en el mapa dónde lo colocas.' : 'Toca en el mapa hacia dónde la lanzas.') : lejos ? `No llega: su alcance es ${Math.round(forma.alcance! * 10) / 10} m.` : null;
   const lineas = hacia && forma.recta ? lineasDeCono(tu, conAltura(hacia), proyectiles) : [];
   /** Los que pasan por alguien; quién se lleva cada uno lo decide su reacción. */
   const pasan = (q: Punto) => lineas.filter((l) => enLinea(tu, l, q, forma.alcance)).length;
@@ -308,7 +311,7 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
   return (
     <>
       <Text style={texto.cuerpo}>
-        Toca hacia dónde la lanzas{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {proyectiles > 1 ? `Los ${proyectiles} salen en cono hacia ahí, repartidos en líneas rectas. Cada uno se queda en el primero que alcance.` : forma.recta ? 'Sigue recto y se queda en el primero que alcance; si lo esquiva, sigue.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
+        {coloca ? 'Toca dónde colocas el sello explosivo' : 'Toca hacia dónde la lanzas'}{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {coloca ? 'Se queda ahí sin estallar: lo detonas desde el turno siguiente, con 1 acción.' : proyectiles > 1 ? `Los ${proyectiles} salen en cono hacia ahí, repartidos en líneas rectas. Cada uno se queda en el primero que alcance.` : forma.recta ? 'Sigue recto y se queda en el primero que alcance; si lo esquiva, sigue.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
       </Text>
       <Mapa>
         <MapaCombate
@@ -321,7 +324,7 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
         />
       </Mapa>
       {pillaA ? <Text style={[texto.cuerpo, { textAlign: 'center' }]}>{pillaA.length ? `Ahora mismo pilla a ${pillaA.join(' y a ')}.` : 'Ahora mismo no pilla a nadie.'}</Text> : null}
-      <Boton titulo="Lanzarla ahí" bloqueado={!!falta} motivoBloqueo={falta ?? undefined} onPress={() => onApuntar(conAltura(hacia!))} />
+      <Boton titulo={coloca ? 'Colocarlo ahí' : 'Lanzarla ahí'} bloqueado={!!falta} motivoBloqueo={falta ?? undefined} onPress={() => onApuntar(conAltura(hacia!))} />
     </>
   );
 }

@@ -1223,6 +1223,14 @@ export function fueraDelArea(c: Combate, a: Participante, o: Participante, t: Te
   return `${o.nombre} está fuera del área de ${t.nombre}: a ${Math.round(d * 10) / 10} m de su centro (${desde}), y su Radio es ${radio} m.`;
 }
 
+/** Un personaje del combate, donde está ahora, o un punto «x, y». */
+export function puntoPedido(c: Combate, texto: string): { punto?: Punto; persona?: Participante } {
+  const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(texto);
+  if (m) return { punto: encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) };
+  const persona = buscarParticipante(c, texto.trim());
+  return persona ? { persona, ...(persona.pos ? { punto: persona.pos } : {}) } : {};
+}
+
 /**
  * El narrador dice dónde cae una técnica de área (`centro`: un personaje o «x, y»). Tiene que
  * estar a su alcance si la técnica tiene Rango o Alcance; las que salen del usuario no lo necesitan.
@@ -1269,9 +1277,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   const terreno = ponTerreno(c, p, t);
   if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !metrosDeSalto(t) && !esDePolvo(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario && !t.salvoCono && !t.ola) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
-  const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
-  const q = m ? null : buscarParticipante(c, centro.trim());
-  const punto = m ? encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) : q?.pos;
+  const { punto, persona: q } = puntoPedido(c, centro);
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
   if (t.ola) return moverOla(c, p, t, punto);
   if (esChoetsu(t)) return reaparecer(c, p, punto);
@@ -1315,9 +1321,7 @@ export const LADOS_HAKKEI = 3;
 function centroEnkaku(c: Combate, p: Participante, t: TecnicaLanzada, centro: string): { resumen: string } | { motivo: string } {
   const kage = p.mantenidas.find((m) => m.id === "NARA101B");
   if (!kage) return { motivo: `${t.nombre} solo sale del extremo de una sombra ya extendida: ${p.nombre} no tiene el Kagemane activo. Sin centro, sale de ${p.nombre} con su Radio Central.` };
-  const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
-  const q = m ? null : buscarParticipante(c, centro.trim());
-  const punto = m ? encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) : q?.pos;
+  const { punto, persona: q } = puntoPedido(c, centro);
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
   const rango = valorDe(kage.efectos ?? [], /^de (rango|alcance)$/);
   // Por las sombras del mapa avanza sin gastar Rango (camino-sombra.ts).
@@ -1778,7 +1782,7 @@ const bloqueaConArma = (suya: TecnicaLanzada | null | undefined, t: TecnicaLanza
 
 /** Por qué no puede parar ese ataque, o null (Ivan, 25-12-2026). */
 function noPara(suya: TecnicaLanzada, t: TecnicaLanzada): string | null {
-  if (suya.id === "BUKI003R" && suya.explosivo && !suya.arma) return "Un sello explosivo no para ningún ataque (normas 15.1).";
+  if (suya.id === "BUKI003R" && (suya.explosivo || suya.sellos !== undefined) && !suya.arma) return "Un sello explosivo no para ningún ataque (normas 15.1).";
   if (!armaContraNinjutsu(suya, t) || suya.contraNinjutsu || creadaPara(suya, t)) return null;
   return suya.armasDe?.length
     ? `El arma creada por una técnica solo para ninjutsus de su tipo o de aquel al que gana (normas 15.1).`

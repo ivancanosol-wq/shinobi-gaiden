@@ -13,6 +13,8 @@
  *   estén en su Radio, sean del bando que sean, y también a quien la provoca.
  * - Kunai Granada: con hilo o sello, clavada, se detona. Sin sello suelta las hojas en su Radio y se
  *   queda ahí, ya sin hojas; con sello suma sus efectos y su Radio a la explosión y se destruye.
+ * - Un sello explosivo solo se lanza unido a un arma. Suelto se coloca (Uso De Herramientas, 1 acción) a
+ *   2 m o menos, y desde ahí es como un arma clavada con sello: se detona o se recoge (Ivan, 25-12-2026).
  * - Bomba de humo: 2 turnos de humo en [MDESx2]. Dentro es humo denso como el de la escena (Ivan,
  *   22-12-2026: «sería como la niebla»): Reducción de Visión 10 a quien no vea a través. Quien está dentro suma su [MINTx1] a su Sigilo al
  *   ocultarse; quien tenga menos Destreza que el que la lanza pierde 2 segundos.
@@ -24,7 +26,7 @@
 import { recuperarMunicion } from "./armas-turno.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { UNOS_SEGUNDOS, declararSinAccion } from "./aldea.js";
-import { aplicarEfecto, efectosAlCuerpo, estaInconsciente, recibir } from "./ataque.js";
+import { aplicarEfecto, efectosAlCuerpo, estaInconsciente, puntoPedido, recibir } from "./ataque.js";
 import { quedanEnOla } from "./ola.js";
 import type { ArmaClavada, Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { tiradaSigilo } from "./comparativas.js";
@@ -44,6 +46,7 @@ const ID_HERRAMIENTAS = "BUKI003R";
 export const ALCANCE_RECOGER = 2;
 /** Turnos que dura el humo de la bomba (objetos.md: dos rondas). */
 export const TURNOS_HUMO = 2;
+const SELLO = "Sello explosivo";
 const BOMBA_DE_HUMO = "OBJETO:bomba-de-humo";
 
 export const esHilo = (n: string) => /^hilo metalico$/.test(normal(n).trim());
@@ -310,7 +313,7 @@ export function usosDeClavada(c: Combate, p: Participante, k: ArmaClavada): ("de
   const cerca = distanciaEntre(p.pos, k);
   const conHilo = lleva.some(esHilo) && !k.suelto && cerca <= largoDelHilo(p) + 0.05;
   return [
-    ...(suya && c.turno >= k.desde && (lleva.some(esSello) || (esGranada(arma) && !k.sinHojas && conHilo)) ? (["detonar"] as const) : []),
+    ...(suya && c.turno >= k.desde && ([arma, ...lleva].some(esSello) || (esGranada(arma) && !k.sinHojas && conHilo)) ? (["detonar"] as const) : []),
     ...(suya && conHilo ? (["tirar_hilo"] as const) : []),
     ...(cerca <= ALCANCE_RECOGER + 0.05 ? (["recoger"] as const) : []),
   ];
@@ -321,9 +324,9 @@ export function detonarClavada(c: Combate, p: Participante, numero: number, resp
   const k = clavadaNumero(c, numero);
   if (!k || k.de !== p.nombre) return { motivo: `${p.nombre} no tiene clavada el arma n.º ${numero}.` };
   const { arma, lleva } = partesDeArma(k.nombre);
-  const sellos = lleva.filter(esSello).length;
+  const sellos = [arma, ...lleva].filter(esSello).length;
   if (!sellos && !esGranada(arma)) return { motivo: `${k.nombre} no lleva sello explosivo.` };
-  if (c.turno < k.desde) return { motivo: `${k.nombre} se acaba de clavar: se detona desde el turno siguiente.` };
+  if (c.turno < k.desde) return { motivo: `${k.nombre} se acaba de ${k.colocado ? "colocar" : "clavar"}: se detona desde el turno siguiente.` };
   if (!usosDeClavada(c, p, k).includes("detonar")) return { motivo: k.sinHojas ? `${arma} ya ha soltado las hojas.` : `Para soltar las hojas de ${arma} hace falta un hilo atado, en la mano y que llegue (${largoDelHilo(p)} m).` };
   const no = noActua(p) ?? gastarAccion(p);
   if (no) return { motivo: no };
@@ -333,6 +336,30 @@ export function detonarClavada(c: Combate, p: Participante, numero: number, resp
   }
   k.sinHojas = true;
   return { resumen: `${p.nombre} tira del hilo y ${arma} suelta las hojas. ${soltarHojas(c, p, k, respuesta)}` };
+}
+
+/**
+ * Coloca los sellos sueltos de lo último que ha usado, en el suelo o pegados a lo que haya: donde diga
+ * («x, y» o un personaje) si está a ALCANCE_RECOGER o menos; si no, lo más cerca que llega; sin decirlo, a
+ * sus pies (Ivan, 25-12-2026: sueltos, «solo colocar»). No estallan hasta que los detone, desde el turno siguiente.
+ */
+export function colocarSellos(c: Combate, p: Participante, donde = ""): string | null {
+  const t = p.ultima;
+  const cuantos = t?.sellos ?? 0;
+  if (!t || !cuantos || !p.pos) return null;
+  t.sellos = 0;
+  const { x, y, z } = p.pos;
+  const punto = (donde && puntoPedido(c, donde).punto) || p.pos;
+  const metros = Math.hypot(punto.x - x, punto.y - y);
+  const parte = metros > ALCANCE_RECOGER ? ALCANCE_RECOGER / metros : 1;
+  const r = (n: number) => Math.round(n * 10) / 10;
+  const sitio = { x: r(x + (punto.x - x) * parte), y: r(y + (punto.y - y) * parte), ...(z ? { z } : {}) };
+  const puestos: ArmaClavada[] = Array.from({ length: cuantos }, () => {
+    c.ultimaClavada = (c.ultimaClavada ?? 0) + 1;
+    return { id: c.ultimaClavada, desde: c.turno + 1, nombre: SELLO, de: p.nombre, colocado: true, ...sitio };
+  });
+  c.clavadas = [...(c.clavadas ?? []), ...puestos];
+  return `${p.nombre} coloca ${cuantos > 1 ? `${cuantos} sellos explosivos` : "un sello explosivo"} (${puestos.map((k) => `n.º ${k.id}`).join(", ")}) en (${sitio.x}, ${sitio.y})${parte < 1 ? `, a ${ALCANCE_RECOGER} m, lo más lejos que llega` : ""}. No estalla hasta que lo detone, desde el turno siguiente, con 1 acción (herramienta, «detonar»).`;
 }
 
 /** Lo que vuelve a la mano de alguien, por sus nombres; `resumen` para el narrador. */

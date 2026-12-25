@@ -38,6 +38,8 @@ export interface ArmaClavada {
   golpe?: TecnicaLanzada;
   /** A los pies de quien recibió el golpe. */
   aLosPies?: true;
+  /** Un sello explosivo suelto, colocado y no arrojado (Ivan, 25-12-2026). */
+  colocado?: true;
   /** Se desvió al chocar en el aire con otra: está suelta en el suelo. */
   desviada?: true;
   /** De un rival: si el PJ ha visto su hilo. Sin verlo, ni él ni su sombra salen en el mapa. */
@@ -198,6 +200,8 @@ export interface TecnicaLanzada {
   hilo?: true;
   /** Lleva una bomba de humo que aún no ha estallado. */
   humo?: true;
+  /** Sellos explosivos sueltos que coloca y aún no ha dejado en su sitio (Uso De Herramientas); 0, ya puestos. */
+  sellos?: number;
   /** Con un sello que estalla al llegar: de dónde salió. Va recta y explota en lo primero que encuentra hasta su centro. */
   vuelo?: Punto;
   /** Lo que suma el sello: a quien solo pilla la explosión no le da el arma. */
