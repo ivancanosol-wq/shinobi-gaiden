@@ -213,7 +213,7 @@ export function caerEnLaIlusion(c: Combate, a: Participante, o: Participante, t:
   if (previa) quitarIlusion(o, { ...previa, secuelas: undefined });
   if (previa) o.efectos = o.efectos.filter((e) => !(e.nombre === EN_ILUSION && e.ilusion === suya));
   const seMantiene = mantiene(a, id);
-  const frases: (string | null)[] = [golpeDeIlusion(a, o, t)];
+  const frases: (string | null)[] = [golpeDeIlusion(c, a, o, t)];
   const alSalir = AL_SALIR[id];
   const guarda = alSalir && (!alSalir.si || alSalir.si.test(normal(t.variante ?? ""))) ? t.efectos.filter((e) => e.valor && /^de (reduccion de )?velocidad$/.test(normal(e.tipo).trim())) : [];
   const antes = new Set(o.efectos);
@@ -266,7 +266,7 @@ export function caerEnLaIlusion(c: Combate, a: Participante, o: Participante, t:
 }
 
 /** El daño entra entero: en la mente no hay barreras ni armaduras. */
-function golpeDeIlusion(a: Participante, o: Participante, t: TecnicaLanzada): string | null {
+function golpeDeIlusion(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada): string | null {
   const menos = a.efectos.filter((e) => e.nombre === "Reducción de Daño").reduce((s, e) => s + e.valor, 0);
   const bruto = dañoDe(t) > 0 ? Math.max(0, dañoDe(t) - menos) : 0;
   const daño = a.tamano === "diminuto" ? Math.floor(bruto / 2) : bruto;
@@ -278,7 +278,7 @@ function golpeDeIlusion(a: Participante, o: Participante, t: TecnicaLanzada): st
   const total = { receptor: o.nombre, daño, resumen: "", ...r, efectos: [] };
   return [
     `${o.nombre} sufre ${daño + (r.critico ?? 0)} de Daño${r.critico ? ` (¡crítico!, ${r.critico} de más)` : ""} (${r.vidaReceptor} PV)${r.muerte ? `; estaba a 0 PV y muere${o.esPJ ? " (muerte_del_pj)" : ""}` : r.inconsciente ? ": cae inconsciente" : ""}.`,
-    desconcentrarAlGolpear(a, o, t, total, antes - o.vida),
+    desconcentrarAlGolpear(c, a, o, t, total, antes - o.vida),
     golpeEnCuerpoAjeno(a, o, t, total, antes - o.vida),
   ].filter(Boolean).join(" ");
 }

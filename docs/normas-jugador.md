@@ -734,6 +734,8 @@ Las conocen todos los ninjas.
 | Ataque Arrojadizo | Nada | [FUE/2] de daño, a [MFUEx5] metros. |
 
 - **Golpe Rápido para cancelar un jutsu:** si un rival que está cuerpo a cuerpo contigo te lanza un jutsu a distancia, puedes responder con un Golpe Rápido. Si le da, recibe el daño y su jutsu se cancela para todos. No vale contra un jutsu mantenido que ya estaba en marcha ni contra armas arrojadas. Si el rival no está a tu alcance, no hace nada.
+- **Técnicas que interrumpen:** Senkou, Nanoshibari, Maki No Uzu y el Mecanismo Elemental con Suiton también cancelan el jutsu que te acaban de lanzar si respondes con ellas y aciertas, a la distancia que alcance cada una. Además rompen la concentración.
+- **Jutsus que se preparan:** los de ataque que piden 2 segundos o más de preparación cuestan 1 acción, pero se pierden si te rompen la concentración antes de que salgan. Contra uno así puedes responder con un golpe o un arma: si no le rompes la concentración, el jutsu sale igual.
 - **Golpe Fuerte:** si da sin que lo paren, tu siguiente ataque contra ese rival es sigiloso, sin gastar un Hide. La app tira el Sigilo sola (13.6). Lo pierdes si antes atacas a otro o si pasa el turno siguiente.
 - **Varias armas a la vez:** puedes lanzar varias si la suma de sus tamaños no supera [MDES]. Una pequeña vale 1, una mediana 2 y una grande 3. Cada arma extra sube 1 el nivel del lanzamiento.
 

@@ -140,6 +140,11 @@ export const EFECTO_CON_FORMAS: Record<string, string> = {
   PAKU302E: "[MCCKx1] de Radio - 10 de Reducción de Visión (2 turnos)",
   SPSE303E: "[MDESx3] de Inmovilización 2 turnos - [MCCKx10] de Radio - [CCKx1] de Resistencia del Orbe - 10 de Reducción de Visión (3 turnos) - 2 de Turnos de sordera",
   INGT202E: "[MDESx1] de Reducción de Sigilo (5 turnos) - 4 de Turnos de sordera",
+  // Interrumpen o paralizan una zona (combate/interrumpir.ts; Ivan, 25-12-2026).
+  MAKI202E: "[CCK/2] de Chakra Drenado por Turno - 0 de Inmovilización",
+  HIGA102E: "[CCK/2] de Daño (Katon) - [CCK/2] de Daño - 10 de Empuje (Suiton) - [CCK/2] de Daño (Fuuton) - [CCK/2] de Daño (Doton)",
+  INBA302E: "1 de Brazo incapacitado 3 turnos (Brazo) - 1 de Pierna incapacitada 3 turnos (Pierna)",
+  ARAS102E: "[CCK/2] de Daño - 1 de Brazo incapacitado 1 turno (Brazo) - [CCK/2] de Daño - 1 de Pierna incapacitada 1 turno (Pierna)",
   INTO103E: "3 de Turnos de espuma",
   // Kara Hasamu: «puede sostener la presa […] o lanzarla una decena de metros» (Ivan, 24-12-2026).
   TOKA002R: "[CCK/2] de Daño - 10 de Empuje - [MCCKx1] de Daño al Chocar (Lanzar) - [CCK/2] de Daño - 0 de Inmovilización (Presa)",
