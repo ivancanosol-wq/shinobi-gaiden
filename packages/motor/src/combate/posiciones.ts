@@ -693,7 +693,7 @@ function hastaElHilo(puntos: Punto[], en: Punto): Punto[] {
 }
 
 /** El obstáculo con ese nombre; si varios empiezan así («Árbol»), el más cercano. */
-function obstaculoLlamado(c: Combate, nombre: string, desde: Punto): ElementoMapa | null {
+export function obstaculoLlamado(c: Combate, nombre: string, desde: Punto): ElementoMapa | null {
   const n = normal(nombre).trim();
   const todos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo");
   return (

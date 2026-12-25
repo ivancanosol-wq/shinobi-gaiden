@@ -124,6 +124,7 @@ import {
   caerEnLaIlusion,
   conDados,
   esIlusion,
+  seResiste,
   fueraDelArea,
   ganaComparativa,
   gastarKai,
@@ -831,7 +832,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. Todo genjutsu (también con daño) va aquí con tipo ilusion, nunca con resolver_ataque: no se esquiva, bloquea ni choca. En las ilusiones cada lado suma 1d20, que tira el motor; quien pierde sufre a la vez su daño y sus efectos («efecto»), y al cerrar cada turno el motor repite la tirada solo, con +10 por turno dentro, y dice si sale: no la repitas tú. Solo deja sin moverse la ilusión que lo diga. liberandose: true si el objetivo ya está atrapado o inmovilizado y gasta una acción en liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; si gana, queda libre); en una ilusión es una tirada de más. Un inmovilizado no tiene acciones de movimiento (ni moverse, ni esquivar, ni bloquear), pero sí sus 3 acciones. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Nitari Ishi, Kai Denpa, Onitsuki y Senritsu: Menor (ilusion), Shihai No Enshuu (control_fisico), Hebi Aikyou, Sunekosuri, Kioku y el terror de Kiriri Kyōsatsu (control_mental, uno por afectado) no hacen daño: también se resuelven aquí y el motor dice en «efecto» lo que le pasa y cuánto dura; quien controla decide lo que hace la víctima, con sus acciones y su Chakra, nunca contra su vida. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo. Si el objetivo está más lejos que el Rango de la técnica (Kagemane…) o tras un obstáculo, no llega (lo saca el motor del escenario). reflejar: true solo si el objetivo es un Uchiha con Gyakuten No Kagami y el Sharingan activo, la técnica es una ilusión y el jugador (o tú, con un NPC) quiere devolverla si se libra: si resiste, el motor le cobra el coste de la ilusión y el atacante la resiste.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra el control que el atacante tenga pendiente, en su segundo (tecnica: su ID si ha lanzado varias cosas): control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. Todo genjutsu (también con daño) va aquí con tipo ilusion, nunca con resolver_ataque: no se esquiva, bloquea ni choca. En las ilusiones cada lado suma 1d20, que tira el motor; quien pierde sufre a la vez su daño y sus efectos («efecto»), y al cerrar cada turno el motor repite la tirada solo, con +10 por turno dentro, y dice si sale: no la repitas tú. Solo deja sin moverse la ilusión que lo diga. liberandose: true si el objetivo ya está atrapado o inmovilizado y gasta una acción en liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; si gana, queda libre); en una ilusión es una tirada de más. Un inmovilizado no tiene acciones de movimiento (ni moverse, ni esquivar, ni bloquear), pero sí sus 3 acciones. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Nitari Ishi, Kai Denpa, Onitsuki y Senritsu: Menor (ilusion), Shihai No Enshuu (control_fisico), Hebi Aikyou, Sunekosuri, Kioku y el terror de Kiriri Kyōsatsu (control_mental, uno por afectado) no hacen daño: también se resuelven aquí y el motor dice en «efecto» lo que le pasa y cuánto dura; quien controla decide lo que hace la víctima, con sus acciones y su Chakra, nunca contra su vida. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo. Si el objetivo está más lejos que el Rango de la técnica (Kagemane…) o tras un obstáculo, no llega (lo saca el motor del escenario). reflejar: true solo si el objetivo es un Uchiha con Gyakuten No Kagami y el Sharingan activo, la técnica es una ilusión y el jugador (o tú, con un NPC) quiere devolverla si se libra: si resiste, el motor le cobra el coste de la ilusión y el atacante la resiste.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -840,8 +841,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         atributo_atacante: { type: 'string', enum: ['FUE', 'DES', 'CCK', 'INT'] },
         atributo_objetivo: { type: 'string', enum: ['FUE', 'DES', 'CCK', 'INT'] },
         reflejar: { type: 'boolean' },
-      }),
-      strict: true,
+        tecnica: { type: 'string' },
+      }, ['atacante', 'objetivo', 'tipo', 'liberandose']),
+      strict: false,
     },
     async ejecutar(e) {
       const c = enCombate(ctx);
@@ -849,7 +851,11 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const a = participante(c, d.atacante, 'atacante');
       const o = participante(c, d.objetivo, 'objetivo');
       const liberandose = d.liberandose === true;
-      const previsto = pendienteDe(c, a);
+      const pedida = typeof d.tecnica === 'string' && d.tecnica.trim() ? d.tecnica.trim().toUpperCase() : undefined;
+      // Sin decir cuál, lo primero suyo sin resolver que se resiste; si no hay, su primer ataque.
+      const control = liberandose || pedida ? undefined : c.pendientes?.find((x) => x.atacante === a.nombre && !x.resueltoContra.includes(o.nombre) && (seResiste(x.tecnica) || esIlusion(x.tecnica)));
+      const cual = pedida ?? control?.tecnica.id;
+      const previsto = pendienteDe(c, a, cual);
       const suya = liberandose ? null : (previsto?.tecnica ?? a.ultima);
       // Un genjutsu va siempre como ilusión; de uno que ya sufre, la marca dice que lo es (Ivan, 25-12-2026).
       const tipo: TipoResistencia = esIlusion(suya) || (liberandose && d.tipo === 'control_mental' && !o.efectos.some((x) => x.nombre === BAJO_CONTROL && x.lanzador === a.nombre) && marcaDe(o, a)) ? 'ilusion' : (d.tipo as TipoResistencia);
@@ -890,7 +896,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const inmune = tipo === 'ilusion' && !!o.invocacion?.fantasma;
         const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : motivoKaigan(o, suya, true) ?? motivoInmune(o, suya) ?? motivoUnaVez(o, suya) ?? motivoCampo(c, o, suya) ?? motivoControl(a, o, suya) ?? fueraDelArea(c, a, o, suya, previsto?.resueltoContra ?? []) ?? noLlega(c, a, o, suya, posicionEntre(c, a, o));
         if (lejos) {
-          const p = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => ({ lejos }));
+          const p = conPendiente(c, a, o, { tecnica: cual, respuesta: ctx.respuesta?.id }, () => ({ lejos }));
           aSuSitio();
           if ('motivo' in p) throw new ErrorHerramienta(p.motivo);
           avanzar(c);
@@ -900,7 +906,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         }
       }
       const fila = liberandose ? null : fotoDeFila(c, previsto);
-      const pend = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id, liberandose }, () => {
+      const pend = conPendiente(c, a, o, { ...(liberandose ? {} : { tecnica: cual }), respuesta: ctx.respuesta?.id, liberandose }, () => {
         // Sunekosuri entra «si supera su Inteligencia»; en un cuerpo que no puede moverse, sin comparar (cuerpo-ajeno.ts del motor).
         const mente = !liberandose && comparaInteligencia(a.ultima);
         const base = resistir(a, o, tipo, liberandose, { atacante: mente ? 'INT' : atr(d.atributo_atacante), defensor: mente ? 'INT' : atr(d.atributo_objetivo) });
@@ -967,7 +973,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const DEF = { control_fisico: 'FUE', control_mental: 'DES', ilusion: 'CCK' } as const;
       return {
         ...r,
-        comparan: `${r.conSuTecnica ? `La comparativa de ${r.conSuTecnica}` : NOMBRE[r.con?.atacante ?? atr(d.atributo_atacante) ?? (a.ultima?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[r.con?.defensor ?? atr(d.atributo_objetivo) ?? DEF[tipo]]} de ${o.nombre}${'dados' in r ? ', con 1d20 cada uno' : ''}`,
+        comparan: `${r.conSuTecnica ? `La comparativa de ${r.conSuTecnica}` : NOMBRE[r.con?.atacante ?? atr(d.atributo_atacante) ?? ((lanzada ?? a.ultima)?.id.startsWith('NARA') ? 'CCK' : 'INT')]} de ${a.nombre} contra ${NOMBRE[r.con?.defensor ?? atr(d.atributo_objetivo) ?? DEF[tipo]]} de ${o.nombre}${'dados' in r ? ', con 1d20 cada uno' : ''}`,
         resultado: r.gana === 'atacante' ? `${o.nombre} queda bajo la técnica de ${a.nombre}.` : liberandose ? `${o.nombre} se libera.` : `${o.nombre} resiste.`,
         ...(reflejo ? { reflejo } : {}),
         ...(ajeno ? { efecto: ajeno } : {}),

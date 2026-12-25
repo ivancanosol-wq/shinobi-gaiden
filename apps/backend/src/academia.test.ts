@@ -69,6 +69,22 @@ beforeEach(() => void vi.spyOn(Math, 'random').mockReturnValue(0.45));
 const de = (p: Participante, nombre: string) => p.efectos.filter((e) => e.nombre === nombre);
 
 describe('Taijutsu de academia', () => {
+  it('resistir_control resuelve el control pendiente, no lo último que se ha lanzado', async () => {
+    const lanza = async () => {
+      const s = await sala();
+      await s.usa('TAIJ003R');
+      await s.usa('TAIJ001R');
+      return s;
+    };
+    const s = await lanza();
+    expect(await s.agarra()).toMatchObject({ comparan: expect.stringMatching(/La comparativa de Agarre/) });
+    expect(s.c.pendientes!.map((x) => [x.tecnica.id, x.resueltoContra])).toEqual([['TAIJ003R', ['Yami']], ['TAIJ001R', []]]);
+    const p = await lanza();
+    const con = (tecnica: string) => p.h('resistir_control', { atacante: 'Hinoka', objetivo: 'Yami', tipo: 'control_fisico', liberandose: false, tecnica });
+    await expect(con('NARA101B')).rejects.toThrow(/no tiene ningún ataque pendiente con NARA101B/);
+    expect(await con('TAIJ003R')).toMatchObject({ comparan: expect.stringMatching(/Agarre/) });
+  });
+
   it('Rensoku Dageki: tras un Golpe Rápido, 4 golpes como mucho en una sola acción, avanzando con el rival', async () => {
     const s = await sala(['Rensoku Dageki']);
     await expect(s.usa('TAIJ001R', { con: ['TAIJ103E'] })).rejects.toThrow(/dar antes uno/);

@@ -91,6 +91,20 @@ describe("el orden al declarar", () => {
 });
 
 describe("segundo a segundo", () => {
+  it("los controles sin daño (Kagemane, Agarre…) también ocupan su segundo y hay que resolverlos", () => {
+    for (const [id, naturaleza] of [["NARA101B", "Yin"], ["TAIJ003R", "Taijutsu"], ["YIN001R", "Yin"], ["YAMA101B", "Yin"]] as const) {
+      const { c, lanza, segundos } = duelo(["Ren", "Kaito", "Aiko"]);
+      lanza("Ren", tec(id, [], { naturaleza }), "Kaito", { segundo: 2 });
+      lanza("Ren", kunai("K"), "Kaito");
+      expect(segundos()).toEqual([[id, 2], ["K", 3]]);
+      expect(faltaPorResolver(c, "r2")).toMatch(id);
+    }
+  });
+  it("no acepta moverse hacia algo que no existe", () => {
+    const { c } = duelo();
+    expect(declararMovimiento(c, "Ren", { hacia: "7.1, 7.7", segundos: 1 })).toEqual({ motivo: expect.stringMatching(/no es nadie/) });
+    expect(c.movimientos ?? []).toEqual([]);
+  });
   it("un golpe con 0 de Daño también es un ataque: queda pendiente y hay que resolverlo", () => {
     const { c, de, lanza, da } = duelo(["Ren", "Kaito", "Aiko"]);
     de("Ren").pos = { x: 6, y: 0 };

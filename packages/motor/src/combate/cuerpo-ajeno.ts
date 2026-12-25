@@ -70,6 +70,14 @@ const CONTROLES = [NITARI, HEBI, SHIHAI, SUNEKOSURI, KIOKU, KAI_DENPA, ONITSUKI,
 const ILUSIONES = [NITARI, KAI_DENPA, ONITSUKI, MENOR, "SHIJ302E"];
 /** Va contra alguien aunque no haga daño: se resiste con resistir_control. */
 export const esControl = (t: Pick<TecnicaLanzada, "id">): boolean => CONTROLES.includes(t.id);
+/**
+ * Controles que no hacen daño y que resistir_control resuelve con la comparativa de siempre: Kagemane, Agarre,
+ * Sōtaishiki, Genmongan, Kanshō Tomoe y Shintenshin. Ocupan su segundo y hay que resolverlos, como un ataque.
+ */
+const SUJETAN = ["NARA101B", "TAIJ003R", "YIN001R", "YIN002R", "UCHI002R", "YAMA101B"];
+export const sujeta = (t: Pick<TecnicaLanzada, "id">): boolean => SUJETAN.includes(t.id);
+/** Lo que se enfrenta con resistir_control, si quien la llama no dice cuál. */
+export const seResiste = (t: TecnicaLanzada): boolean => esControl(t) || sujeta(t);
 export const motivoSoloControl = (t: TecnicaLanzada | undefined): string | null =>
   t && esControl(t) ? `${t.nombre} no es un golpe: resuélvela con resistir_control (tipo ${ILUSIONES.includes(t.id) ? "ilusion" : t.id === SHIHAI || t.id === SUIRO ? "control_fisico" : "control_mental"}).` : null;
 
