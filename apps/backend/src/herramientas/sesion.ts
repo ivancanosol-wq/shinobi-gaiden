@@ -311,7 +311,7 @@ type LoAtado = Pick<TecnicaLanzada, 'explosion' | 'hilo' | 'humo'>;
 const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: boolean } | null): LoAtado => ({ ...(x?.explosion ? { explosion: x.explosion } : {}), ...(x?.hilo ? { hilo: true } : {}), ...(x?.humo ? { humo: true } : {}) });
 
 /** Lo que sabe el motor de las armas con las que va. */
-type DeArmas = Partial<Pick<TecnicaLanzada, 'armas' | 'armasDe' | 'alcanceArma' | 'tamanos' | 'contraNinjutsu' | 'centroUsuario'>>;
+type DeArmas = Partial<Pick<TecnicaLanzada, 'armas' | 'armasDe' | 'alcanceArma' | 'tamanos' | 'dañoSello' | 'contraNinjutsu' | 'centroUsuario'>>;
 
 export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; unidades?: number; arma?: ModoArma; deArmas?: DeArmas; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
   const golpes = uso.golpes ?? golpesFijos(t.tecnica.id, t.variante);
@@ -607,6 +607,7 @@ async function armasDeUso(
     ...(armasDe.length ? { armasDe } : {}),
     ...(uso.alcance ? { alcanceArma: uso.alcance } : {}),
     ...(uso.tamanos ? { tamanos: uso.tamanos } : {}),
+    ...(uso.dañoSello ? { dañoSello: uso.dañoSello } : {}),
     ...(ventaja?.contraNinjutsu ? { contraNinjutsu: true } : {}),
     ...(tecnica === RYUHA_NO_CHUKEI && armas.length ? { centroUsuario: true } : {}),
   };

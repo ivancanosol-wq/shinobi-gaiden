@@ -68,6 +68,8 @@ export interface UsoDeArmas {
   explosivo?: boolean;
   /** De esos efectos, los del sello que estalla al llegar: a quien solo pilla la explosión no le da el arma. */
   explosion?: EfectoCalculado[];
+  /** El daño que ponen los sellos explosivos. */
+  dañoSello?: number;
   /** Lleva hilo metálico: +1 nivel para esquivarla (objetos.md). */
   hilo?: boolean;
   /** Lleva una bomba de humo: el humo es una zona aparte (combate/herramientas.ts). */
@@ -217,6 +219,7 @@ export function usoDeArmas(
     }
   }
   const explosion: EfectoCalculado[] = [];
+  let dañoSello = 0;
   for (const h of herramientas) {
     const sello = esSello(h.nombre);
     if (sello && selloClavado && arrojando) continue;
@@ -225,6 +228,8 @@ export function usoDeArmas(
     const suyos = efectosDelObjeto(h, false, atr, nivel, notas);
     efectos.push(...suyos);
     if (sello && arrojando) explosion.push(...suyos);
+    // Al chocar no cuenta: un sello no para nada (Ivan, 25-12-2026).
+    if (sello) dañoSello += suyos.filter((e) => e.tipo === "de Daño").reduce((n, e) => n + (e.valor ?? 0), 0);
   }
   // Con el sello, la granada suma sus efectos y su Radio a la explosión (objetos.md).
   if (explosion.length && armas.some((o) => esGranada(o.nombre))) {
@@ -236,5 +241,5 @@ export function usoDeArmas(
   const gasto = new Map<string, number>();
   for (const o of objetos) if (o.categoria === "herramientas" || modo === "arrojadiza") gasto.set(o.nombre, (gasto.get(o.nombre) ?? 0) + 1);
   const tamanos = modo === "arrojadiza" ? armas.flatMap((o) => Array<number>(tecnica === SHURIKEN_KAGE_BUNSHIN ? 2 : 1).fill(alVolar(o))) : [];
-  return { ...(alcance ? { alcance } : {}), ...(tamanos.length ? { tamanos } : {}), efectos, nivelExtra, gasto: [...gasto].map(([nombre, cantidad]) => ({ nombre, cantidad })), notas, ...(modo ? { modo } : {}), ...(armas.some((o) => SE_CLAVAN.test(o.nombre)) ? { clava: true } : {}), ...(herramientas.some((o) => esSello(o.nombre)) && !(selloClavado && arrojando) ? { explosivo: true } : {}), ...(explosion.length ? { explosion } : {}), ...(armas.length && herramientas.some((o) => esHilo(o.nombre)) ? { hilo: true } : {}), ...(herramientas.some((o) => esBombaDeHumo(o.nombre)) ? { humo: true } : {}) };
+  return { ...(alcance ? { alcance } : {}), ...(tamanos.length ? { tamanos } : {}), efectos, nivelExtra, gasto: [...gasto].map(([nombre, cantidad]) => ({ nombre, cantidad })), notas, ...(modo ? { modo } : {}), ...(armas.some((o) => SE_CLAVAN.test(o.nombre)) ? { clava: true } : {}), ...(herramientas.some((o) => esSello(o.nombre)) && !(selloClavado && arrojando) ? { explosivo: true } : {}), ...(explosion.length ? { explosion } : {}), ...(dañoSello ? { dañoSello } : {}), ...(armas.length && herramientas.some((o) => esHilo(o.nombre)) ? { hilo: true } : {}), ...(herramientas.some((o) => esBombaDeHumo(o.nombre)) ? { humo: true } : {}) };
 }

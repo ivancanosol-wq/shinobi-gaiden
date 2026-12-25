@@ -149,6 +149,8 @@ export interface TecnicaLanzada {
   alcanceArma?: number;
   /** Valor de Tamaño de cada arma que arroja (armas-turno.ts: choques en el aire). */
   tamanos?: number[];
+  /** Daño de sus sellos explosivos: no cuenta para parar un ataque (Ivan, 25-12-2026). */
+  dañoSello?: number;
   /** Las armas con las que va, por su nombre, y las técnicas de las que salen (armas-creadas.ts). */
   armas?: string[];
   armasDe?: string[];

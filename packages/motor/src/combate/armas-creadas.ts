@@ -15,8 +15,8 @@ import type { ObjetoEnUso } from "../armas.js";
 import type { EfectoCalculado } from "../pasivas.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { gastarRecurso } from "./medidores.js";
-import { normal } from "./preparar.js";
-import { modoArmaDe } from "./resistencias.js";
+import { normal, tieneVentajaElemental } from "./preparar.js";
+import { elementoLanzada, modoArmaDe } from "./resistencias.js";
 import { formulaDe } from "./tecnicas.js";
 
 const SUIKI = "HOZU202E";
@@ -46,6 +46,8 @@ interface Creada {
   nivel?: number;
   /** No se mantiene: vale hasta el final del turno siguiente o todo el combate. */
   suelta?: "dos turnos" | "combate";
+  /** De qué está hecha: para los ninjutsus de su tipo y los de aquel al que gana (Ivan, 25-12-2026). Sin tipo, ninguno. */
+  tipo?: "suiton" | "katon" | "fuuton" | "yang";
   /** Tamaños que puede tomar. */
   tamanos?: number[];
 }
@@ -54,21 +56,21 @@ const propia = (nombre: string, tamano: 1 | 2 | 3, efectos: string[] = []): Obje
 
 const CREADAS: Record<string, Creada> = {
   // Presión no empuja: potencia el Sangrado o la Lesión del arma (reforzar, abajo).
-  [SUIKI]: { nombre: "Suiki Sōsei", arma: "inventario", cuerpo: true },
-  [TSUBAKI]: { nombre: "Tsubaki No Mai", arma: "inventario", cuerpo: true, suelta: "combate" },
+  [SUIKI]: { nombre: "Suiki Sōsei", arma: "inventario", cuerpo: true, tipo: "suiton" },
+  [TSUBAKI]: { nombre: "Tsubaki No Mai", tipo: "yang", arma: "inventario", cuerpo: true, suelta: "combate" },
   // Una hoja de niebla: no corta ni hiere; el Bloqueo lo pone reforzarArmas, como a las armas que recubre.
-  [KIRI_BUKI]: { nombre: "Kiri Buki", arma: { nombre: "Arma de niebla", cuantas: 1 }, propia: propia("Arma de niebla", 2) },
+  [KIRI_BUKI]: { nombre: "Kiri Buki", tipo: "yang", arma: { nombre: "Arma de niebla", cuantas: 1 }, propia: propia("Arma de niebla", 2) },
   CHIN102E: { nombre: "Akehabai", arma: { nombre: "Katana", cuantas: 2 } },
   [YOCHU]: { nombre: "Yochu No Jutsu", arma: { nombre: "Katana", cuantas: 2 }, cuerpo: true, suelta: "dos turnos" },
   // «Cortan como un ninjato», que no está en objetos.md: mediana, con los efectos de la Katana.
   IBUR101E: { nombre: "Kerumi Nakami", arma: { nombre: "Katana", cuantas: 2 }, cuerpo: true, suelta: "dos turnos", forma: /kerumi/i },
   // «El daño de una Odachi»: no está en objetos.md; grande, con los cortes de una espada.
-  TATS301E: { nombre: "Tamashī No Kyōmei", arma: { nombre: "Guadaña espectral", cuantas: 1 }, propia: propia("Guadaña espectral", 3, ["[MFUEx1] de Sangrado", "[MDESx2] de Sangrado", "[MDESx2] de Lesión"]) },
+  TATS301E: { nombre: "Tamashī No Kyōmei", tipo: "fuuton", arma: { nombre: "Guadaña espectral", cuantas: 1 }, propia: propia("Guadaña espectral", 3, ["[MFUEx1] de Sangrado", "[MDESx2] de Sangrado", "[MDESx2] de Lesión"]) },
   // La Katana de fuego: +15 de Daño y la Quemadura.
-  [KAKEN]: { nombre: "Tenrou Kaken", arma: { nombre: "Katana", cuantas: 1 }, forma: /kaken/i, suma: ["15 de Daño", "[MCCKx1] de Lesión por Quemadura"] },
-  [ENBUBUKI]: { nombre: "Enbubuki", arma: { nombre: "Arma de agua", cuantas: 1 }, propia: propia("Arma de agua", 1, ["[CCK/2] de Daño", "[MCCKx1] de Sangrado"]), con: "SUIT003R", cuerpo: true },
-  [HENKA]: { nombre: "Henka Busōshiki", arma: "catalogo", con: "YANG003R", cuerpo: true, tamanos: [2, 3] },
-  INMO001R: { nombre: "Henge: Kongōnyoi", arma: { nombre: "Bō", cuantas: 1 } },
+  [KAKEN]: { nombre: "Tenrou Kaken", tipo: "katon", arma: { nombre: "Katana", cuantas: 1 }, forma: /kaken/i, suma: ["15 de Daño", "[MCCKx1] de Lesión por Quemadura"] },
+  [ENBUBUKI]: { nombre: "Enbubuki", tipo: "suiton", arma: { nombre: "Arma de agua", cuantas: 1 }, propia: propia("Arma de agua", 1, ["[CCK/2] de Daño", "[MCCKx1] de Sangrado"]), con: "SUIT003R", cuerpo: true },
+  [HENKA]: { nombre: "Henka Busōshiki", tipo: "yang", arma: "catalogo", con: "YANG003R", cuerpo: true, tamanos: [2, 3] },
+  INMO001R: { nombre: "Henge: Kongōnyoi", tipo: "yang", arma: { nombre: "Bō", cuantas: 1 } },
   [GOUROSOKU]: { nombre: "Gourosoku", arma: "catalogo", nivel: 4, cuerpo: true },
 };
 
@@ -129,6 +131,15 @@ export function armaCreada(p: Participante | undefined, pedido: string, turno: n
 }
 /** Sale con el nombre de su técnica: no se confunde con una igual del inventario. */
 const conExtras = (k: Creada, o: ObjetoEnUso, nombre: string): ObjetoEnUso => ({ ...o, nombre: `${k.nombre}: ${nombre}`, categoria: "empunadas", uso: "Empuñar", efectos: [...o.efectos, ...(k.suma ?? [])] });
+
+/** Golpea con un arma creada que para ese ninjutsu: de su tipo o de aquel al que gana (Ivan, 25-12-2026). */
+export function creadaPara(suya: TecnicaLanzada, t: TecnicaLanzada): boolean {
+  const contra = elementoLanzada(t) || normal(t.naturaleza).trim();
+  return !!suya.armasDe?.some((id) => {
+    const tipo = CREADAS[id]?.tipo;
+    return !!tipo && (tipo === contra || tieneVentajaElemental(tipo, contra));
+  });
+}
 
 /** Cuántas puede usar a la vez de las que saca una técnica, o null si no hay más tope que sus manos. */
 export function motivoCantidadCreada(armas: { de: string }[]): string | null {

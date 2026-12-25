@@ -194,6 +194,38 @@ describe("Chakura Tō (normas 15.4)", () => {
   });
 });
 
+describe("parar con armas creadas y sellos (Ivan, 25-12-2026)", () => {
+  const jutsu = (naturaleza: string, daño: number) => ({ id: "X001R", nombre: "Jutsu", naturaleza, nivel: 1, efectos: [{ valor: daño, tipo: "de Daño" }] });
+  const agua = (mas: Partial<TecnicaLanzada> = {}): TecnicaLanzada => ({ id: "BUKI001R", nombre: "Ataque Empuñado", naturaleza: "Bukijutsu", nivel: 1, arma: "empuñada", armasDe: ["HOZU202E"], efectos: [{ valor: 50, tipo: "de Daño" }], ...mas });
+  const choca = (de: string, daño: number, mas: Partial<TecnicaLanzada> = {}, movidos = 0) => {
+    const { c, s, r } = sala();
+    registrarTecnica(s, jutsu(de, daño), { combate: c });
+    registrarTecnica(r, agua(mas), { combate: c });
+    r.defendidos = movidos;
+    return { r, s, res: resolverAtaque(c, "Sala", "Ren", "choque") };
+  };
+  it("un arma de agua para Suiton y Katon, como un Bloqueo: no devuelve daño y gasta movimiento", () => {
+    for (const x of ["Suiton", "Katon"]) {
+      const { r, s, res } = choca(x, 30);
+      expect(res).toMatchObject({ daño: 0, receptor: null });
+      expect(s.vida).toBe(1000);
+      expect(r.defendidos).toBe(1);
+    }
+    expect(choca("Suiton", 70).res).toMatchObject({ receptor: "Ren", daño: 20 });
+    expect(choca("Suiton", 30, {}, 3).res).toHaveProperty("motivo");
+  });
+  it("los demás ninjutsus le llegan enteros; las armas sin tipo no paran ninguno", () => {
+    for (const x of ["Doton", "Raiton", "Fuuton", "Yang"]) expect(choca(x, 30).res).toMatchObject({ receptor: "Ren", daño: 30 });
+    expect(choca("Suiton", 30, { armasDe: ["CHIN102E"] }).res).toMatchObject({ receptor: "Ren", daño: 30 });
+    expect(choca("Yang", 30, { armasDe: ["KAGU003R"] }).res).toMatchObject({ daño: 0 });
+  });
+  it("un sello explosivo no para nada, ni suma al arma que lo lleva", () => {
+    const solo = { id: "BUKI003R", arma: undefined, armasDe: undefined, explosivo: true, dañoSello: 50 };
+    expect(choca("Taijutsu", 30, solo).res).toMatchObject({ receptor: "Ren", daño: 30 });
+    expect(choca("Taijutsu", 30, { armasDe: undefined, explosivo: true, dañoSello: 40 }).res).toMatchObject({ receptor: "Ren", daño: 20 });
+  });
+});
+
 describe("Botiquín y analgésicos (objetos.md)", () => {
   it("el Botiquín pide el turno entero y da una sola cosa", () => {
     const { c, s } = sala();

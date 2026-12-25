@@ -1186,7 +1186,8 @@ Son reservas de algunos clanes. La app las lleva en combate.
 - **Empuñar o arrojar:** el «Uso» de cada arma dice cómo se ataca con ella. Un kunai se empuña o se arroja; un shuriken, solo se arroja. Solo se arrojan las armas arrojadizas y las flechas; cada flecha cuenta como arma chica y se gasta. Empuñar y arrojar no cuestan Chakra.
 - **Una vez por turno:** cada arma empuñada ataca una sola vez por turno, y necesitas manos libres para todas (el Bō y las dos Espadas Kunai piden las dos).
 - **Armas que chocan en el aire:** cuenta su tamaño. Las iguales se desvían; a una mayor solo la desvían varias más pequeñas que sumen más que ella. Lo que no se desvía sigue su camino.
-- **Armas de tus técnicas:** si una técnica tuya crea un arma, puedes atacar con ella empuñada mientras siga activa, sin gastar otra acción en sacarla.
+- **Armas de tus técnicas:** si una técnica tuya crea un arma, puedes atacar con ella empuñada mientras siga activa, sin gastar otra acción en sacarla. Con ella puedes bloquear ninjutsus de su tipo o de aquel al que gana (un arma de agua, Suiton y Katon): gasta además 1 de movimiento.
+- **Sello explosivo:** no para ningún ataque.
 - **Botiquín y analgésicos:** piden el turno entero, sin nadie encima. El Botiquín te da Vida, Salud o Velocidad, o para el Sangrado. Los analgésicos te devuelven puntos de una estadística de cuerpo a cambio de una Infección que baja sola.
 
 ### 15.2 Equipamiento militar (gratis por rango, se reclama una sola vez)
@@ -1208,7 +1209,7 @@ Amplían el inventario para guardar objetos extra. Hay tres tipos (empuñados, a
 
 ### 15.4 Chakura Tō
 
-Armas que canalizan chakra (pueden tener cualquier forma). En una ofensiva, pagando **20 de chakra extra**, se elige una ventaja: +[MCCKx1] a uno de los efectos del arma, anular uno de sus efectos negativos o poder chocar contra ninjutsus. Solo una por ofensiva. Algunas técnicas exigen una Chakura Tō. Dilo al atacar («con la ventaja de mi Chakura Tō, más Sangrado»). Sin ella, un arma no puede chocar contra un ninjutsu.
+Armas que canalizan chakra (pueden tener cualquier forma). En una ofensiva, pagando **20 de chakra extra**, se elige una ventaja: +[MCCKx1] a uno de los efectos del arma, anular uno de sus efectos negativos o poder chocar contra ninjutsus. Solo una por ofensiva. Algunas técnicas exigen una Chakura Tō. Dilo al atacar («con la ventaja de mi Chakura Tō, más Sangrado»). Sin ella, un arma normal no puede chocar contra un ninjutsu.
 
 ### 15.5 Catálogo de objetos
 
