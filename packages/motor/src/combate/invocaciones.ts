@@ -165,6 +165,7 @@ export function abrazoDeInvocacion(c: Combate, nombre: string): { resumen: strin
 export function desinvocar(c: Combate, nombre: string): { resumen: string } | { motivo: string } {
   const p = buscarParticipante(c, nombre);
   if (!p?.invocador) return { motivo: `«${nombre}» no es una invocación del combate.` };
+  if (p.invocacion?.ninken) return { motivo: `${p.nombre} es un Ninken, no una invocación: no se desinvoca.` };
   const deja = quitarInvocacion(c, p);
   return { resumen: p.invocacion?.clon ? (p.invocacion.clon.id === BUNRETSU ? deja! : [`${p.nombre} se deshace.`, deja].filter(Boolean).join(" ")) : `${p.nombre} se desinvoca y vuelve con los suyos.` };
 }
@@ -187,7 +188,8 @@ export function quitarInvocacion(c: Combate, p: Participante): string | null {
 /** Se desinvocan a 0 de Vida o cuando el invocador ya no las mantiene (sin Chakra, inconsciente o fuera). */
 export function retirarInvocaciones(c: Combate): string[] {
   const avisos: string[] = clonesCaidos(c);
-  for (const p of c.participantes.filter((x) => x.invocador)) {
+  // El Ninken no es una invocación: ni desaparece al caer ni cuando cae su dueño (ninken.ts).
+  for (const p of c.participantes.filter((x) => x.invocador && !x.invocacion?.ninken)) {
     const inv = buscarParticipante(c, p.invocador!);
     const mantenida = inv?.mantenidas.some((m) => m.id === ID_INVOCACION(p.nombre));
     if (p.vida <= 0) avisos.push(`${p.nombre} ${p.invocacion?.ser ? "se deshace" : "llega a 0 de Vida y se desinvoca"}.`);

@@ -40,6 +40,7 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros; si lo echa a un agujero o de una altura, cae (huecos.ts).
  */
+import { colocarNinken } from "./ninken.js";
 import { motivoConcentrado } from "./concentrado.js";
 import { noLoSorprende } from "./aturdido.js";
 import { motivoAlterado } from "./alterados.js";
@@ -53,6 +54,7 @@ import { metrosDelante, radioDeArea } from "./ataque.js";
 import { APLASTADO, PARALIZADO, embisteA } from "./sapos-serpientes.js";
 import { alcanceDe } from "../alcances.js";
 import { SIN_MOVERSE } from "./pactos.js";
+import { alMoverse } from "./gases.js";
 import { motivoInmovilizado, paralizadoDelTodo, abrazoDe, buscarParticipante, delBandoPJ, normal, valorDe } from "./preparar.js";
 import { ajustarEscena, nieblaDelLugar } from "./medidores.js";
 import { aOscuras, esHoguera, sobraEnEscenario, sombrasPorFuego } from "./luz.js";
@@ -64,6 +66,7 @@ import { derribarAlPasar, terrenoDe, velocidadDeGigante } from "./gigante.js";
 import { bajoTierra, enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
 import { cubiertoPorOla } from "./ola.js";
 import { SUIRO, esferaEn } from "./agua.js";
+import { perderDeVista } from "./despiste.js";
 import { dejarSatetsu } from "./satetsu.js";
 import { medidaDelAgua, motivoSumergirse } from "./fuentes.js";
 import { elementoLanzada } from "./resistencias.js";
@@ -75,6 +78,7 @@ import { enLava, quemarAlPasar } from "./lava.js";
 import { ajustarRyoiki, saltarPorHielo, velocidadEnHielo } from "./yuki.js";
 import { dentroDelContorno } from "./electricidad.js";
 import { barroEn, frenoDeBarro, hundirseEnBarro } from "./barro.js";
+import { momentoEn } from "./cielo.js";
 import { MURO_KANJI, amainar, enArena, frenoDeArena } from "./arena.js";
 import { caerAlHueco, empezarACaer, fraseHueco, librarseDeLaCaida, recolocarse, resolverCaidas } from "./huecos.js";
 import type { Aleatorio } from "../dados.js";
@@ -110,7 +114,7 @@ export interface ElementoMapa {
   /** De qué está hecho lo que ha puesto un jutsu (terreno.ts). */
   aspecto?: Aspecto;
   /** Lo ha puesto un jutsu: de quién, cuál, desde qué turno, lo que le queda y, si se puede romper, su Resistencia. */
-  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true; /** Nivel con que se lanzó (arena.ts). */ nivel?: number; /** Cúpulas: el último ataque declarado antes de levantarla (lo que ya había salido no se para); se cierra sobre un rival. */ tras?: number; encierra?: true; /** Montañas: a quiénes pilló encima al levantarse. */ pillados?: string[]; /** Los que caían y ha recogido (huecos.ts). */ recogidos?: { nombre: string; pos: Punto; cayendo: NonNullable<Participante["cayendo"]> }[] };
+  jutsu?: { de: string; id: string; turno: number; turnos: number | null; resistencia?: number; entera?: number; mantenida?: true; /** Para entero el primer golpe y se rompe; vuelve entera tras cada golpe; turno en que la han reparado (terreno.ts). */ unGolpe?: true; seRehace?: true; reparada?: number; /** Nivel con que se lanzó (arena.ts). */ nivel?: number; /** Cúpulas: el último ataque declarado antes de levantarla (lo que ya había salido no se para); se cierra sobre un rival. */ tras?: number; encierra?: true; /** Montañas: a quiénes pilló encima al levantarse. */ pillados?: string[]; /** Los que caían y ha recogido (huecos.ts). */ recogidos?: { nombre: string; pos: Punto; cayendo: NonNullable<Participante["cayendo"]> }[] };
 }
 export type DireccionSol = "norte" | "sur" | "este" | "oeste";
 export interface Mapa {
@@ -293,7 +297,8 @@ export function sombrasDelSol(c: Combate): SombraSol[] {
   const deCuerpos = c.participantes
     .filter((p) => p.pos && p.vida > 0 && !p.sumergido && !enCueva(c, p.pos))
     .map((p) => sombra(p.nombre, p.pos!.x, p.pos!.y, 0.3, p.altura ?? ALTURA_CUERPO, p.nombre, p.pos!.z));
-  return [...deObstaculos, ...deCuerpos, ...delFuego];
+  // Donde Hiru To Yoru hace de noche no hay sol (cielo.ts).
+  return [...[...deObstaculos, ...deCuerpos].filter((s) => momentoEn(c, s.desde) !== "noche"), ...delFuego];
 }
 
 /** ¿Está ese punto en una sombra (marcada o del sol)? Sin contar la del propio cuerpo. Devuelve su nombre. */
@@ -364,7 +369,7 @@ const noLePara = (c: Combate, atq: Participante, t: TecnicaLanzada) => {
 
 /** El momento del día para alguien: dentro de una cueva no hay cielo. */
 export const momentoDe = (c: Combate | undefined, p: Participante): MomentoEscena | undefined =>
-  c && enCueva(c, p.pos) ? "sin_cielo" : c?.escena?.momento;
+  c && enCueva(c, p.pos) ? "sin_cielo" : c && momentoEn(c, p.pos);
 /** Bajo el agua: toda la escena, o él si se ha sumergido. */
 export const bajoElAguaDe = (c: Combate | undefined, p: Participante): boolean => !!c?.escena?.bajoElAgua || !!p.sumergido || !!p.esfera || (!!c && !!esferaEn(c, p.pos));
 
@@ -448,6 +453,7 @@ export function prepararEscenario(
     delete p.mira;
     if (!enAgua(c, p.pos)) delete p.sumergido;
   }
+  colocarNinken(c, (datos.posiciones ?? []).map((x) => x.nombre));
   // Si ha cambiado el terreno y ya no tiene dónde apoyarse, está en el suelo.
   if (datos.elementos) for (const p of c.participantes) if (p.pos?.z && !apoyoDe(mapa.elementos, p.pos)) p.pos = p.pos.z < 0 ? asentar(mapa.elementos, p.pos) : { x: p.pos.x, y: p.pos.y };
   const avisos = [...amainar(c), ...ajustarRyoiki(c), ...c.participantes.flatMap((p) => ajustarEscena(c, p))];
@@ -637,6 +643,7 @@ export function mover(
   const pj = c.participantes.find((x) => x.esPJ);
   const aPJ = pj?.pos && pj !== p ? ` (a ${redondo(distanciaEntre(p.pos, pj.pos))} m de ${pj.nombre})` : "";
   // Tentai Kage va con quien la lanza: al moverse alguien, cambia quién queda dentro.
+  alMoverse(c);
   if (c.auras?.length) for (const q of c.participantes) ajustarEscena(c, q);
   else if (p.deEscena || c.nubes?.some((n) => n.centro) || aOscuras(c, p.pos) || aOscuras(c, desde)) ajustarEscena(c, p);
   const derriba = [derribarAlPasar(c, p, ruta.puntos), ...resolverCaidas(c)].filter(Boolean).join(" ");
@@ -664,8 +671,11 @@ export function mover(
     }
     rompe = ` Se rompe el entablado con ${pareja.nombre}: 1 turno sin poder entablar.`;
   }
+  const llega = { ...p.pos };
+  // Entre el humo o tras un obstáculo, los clones delatados vuelven a engañar (despiste.ts).
+  const pierden = perderDeVista(c);
   return {
-    resumen: `${p.nombre} se mueve hasta (${p.pos.x}, ${p.pos.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, p.pos) ? ` Queda ${fraseApoyo(c, p.pos)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${seHunde ? ` ${seHunde}` : ""}${porHielo ? ` ${porHielo}` : ""}${rompe}`,
+    resumen: `${p.nombre} se mueve hasta (${llega.x}, ${llega.y})${aPJ}${p.sumergido ? ", sumergido" : ""}, ${redondo(metros)} m en ${seg} s${comoVa(ruta)}.${fraseApoyo(c, llega) ? ` Queda ${fraseApoyo(c, llega)}.` : ""} Le quedan ${movimientosLibres(p)} s de movimiento este turno.${pierde.length ? ` Al moverse deshace ${pierde.map((m) => m.nombre).join(", ")} (solo vale quieto).` : ""}${derriba ? ` ${derriba}` : ""}${saltos.length ? ` ${saltos.map((s) => s.resumen).join(" ")}` : ""}${cruza.length ? ` ${cruza.join(" ")}` : ""}${quema ? ` ${quema}` : ""}${seHunde ? ` ${seHunde}` : ""}${porHielo ? ` ${porHielo}` : ""}${rompe}${pierden.length ? ` ${pierden.join(" ")}` : ""}`,
   };
 }
 
@@ -960,6 +970,7 @@ function fueraDelSuelo(atq: Participante, obj: Participante, t: TecnicaLanzada):
 
 /** Si no llega: la frase de por qué (más lejos que su Rango o su alcance, o un obstáculo en medio). */
 export function noLlega(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, pos: Posicion): string | null {
+  if (obj.invocacion?.ninken?.fundido) return `${obj.nombre} está fundido con ${obj.invocador}: el objetivo es ${obj.invocador}.`;
   const deCamino = fueraDelSuelo(atq, obj, t);
   if (deCamino) return deCamino;
   if (pos.distancia === undefined || !atq.pos || !obj.pos || t.suelta) return null;

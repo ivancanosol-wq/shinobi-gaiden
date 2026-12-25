@@ -1,9 +1,13 @@
+import { clavaODrena } from "./combate/efectos-texto.js";
 import type { Aspecto } from "./combate/terreno.js";
 import type { Hueco } from "./combate/base.js";
 import { METROS_POR_TURNO, textoCayendo } from "./combate/huecos.js";
+import { textoArmaduras } from "./combate/armaduras.js";
+import { aspectoDeGas } from "./combate/gases.js";
 import { cegadora, soltarCuervos } from "./combate/aturdido.js";
 import { estadosDe, estadosVisibles, type Estado, type EstadoVisible } from "./combate/estados.js";
 import { hayTormenta } from "./combate/arena.js";
+import { bolasDe } from "./combate/cielo.js";
 import { prisionesDe, unidadesLibres } from "./combate/satetsu.js";
 import { declararDragones, dragonesDe, dragonesDelTurno } from "./combate/dragones.js";
 import { olasAlFinal, olasDelTurno, zonaDeOla } from "./combate/ola.js";
@@ -112,7 +116,7 @@ import {
 /** Ataca a alguien: hace daño o deja algún efecto en el cuerpo. Las defensas y la Postura no. */
 export function esOfensiva(t: TecnicaLanzada): boolean {
   if ([ID_ESQUIVA, ID_BLOQUEO, ID_POSTURA, ID_KAWARIMI].includes(t.id) || confundeAlGolpear(t)) return false;
-  return dañoDe(t) > 0 || cegadora(t) || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
+  return dañoDe(t) > 0 || cegadora(t) || clavaODrena(t) || esOfensivaDeBabosa(t) || esControl(t) || efectosAlCuerpo(t.efectos, t.id).length > 0 || (t.golpes ?? 0) > 0;
 }
 
 /**
@@ -210,7 +214,8 @@ export function motivoFin(c: Combate): string | null {
   const pj = c.participantes.find((p) => p.esPJ);
   if (pj?.escapado) return `${pj.nombre} ha escapado.`;
   // Las invocaciones no sostienen un bando: caen con su invocador.
-  const luchan = c.participantes.filter((p) => !p.invocador);
+  // El Ninken, sí: él y su dueño son una unidad (INUZ101B).
+  const luchan = c.participantes.filter((p) => !p.invocador || p.invocacion?.ninken);
   // La estatua y el sellado en un lienzo cuentan como caídos (cuerpo-ajeno.ts).
   const sigue = (p: Participante) => enCombate(p) && !fueraPorSello(p);
   const rivales = luchan.filter((p) => !delBandoPJ(c, p));
@@ -369,6 +374,10 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     const a = buscarParticipante(c, b.de);
     if (a) res.push({ nombre: nombreDeBaba(b), x: b.x, y: b.y, radio: b.radio, rival: !delBandoPJ(c, a), aspecto: "baba" });
   }
+  for (const g of c.gases ?? []) {
+    const a = buscarParticipante(c, g.de);
+    if (a) res.push({ nombre: g.tecnica, x: g.x, y: g.y, radio: g.radio, rival: !delBandoPJ(c, a), aspecto: aspectoDeGas(g) });
+  }
   for (const n of c.nubes ?? []) {
     const a = buscarParticipante(c, n.de);
     if (a && n.centro) res.push({ nombre: n.tecnica, x: n.centro.x, y: n.centro.y, radio: n.radio ?? 0, rival: !delBandoPJ(c, a), aspecto: n.tipo === "humo" ? "humo" : "niebla", ...(n.tipo === "niebla_clara" ? { clara: true as const } : {}), ...(n.contorno ? { contorno: n.contorno } : {}) });
@@ -377,6 +386,8 @@ function areasDelMapa(c: Combate): MapaPanel["areas"] {
     const a = buscarParticipante(c, z.de);
     if (a?.pos) res.push({ nombre: z.tecnica, x: a.pos.x, y: a.pos.y, radio: z.radio, rival: !delBandoPJ(c, a), aspecto: "aura" });
   }
+  // Hiru To Yoru (cielo.ts).
+  for (const b of bolasDe(c)) res.push({ nombre: b.tecnica, x: b.x, y: b.y, radio: b.radio, rival: !delBandoPJ(c, buscarParticipante(c, b.de)!), aspecto: "aura" });
   // Suiatsu No Ori y Suirō (agua.ts), y la prisión de arena (satetsu.ts).
   for (const b of [...burbujasDe(c).map((x) => ({ ...x, aspecto: "agua" as const })), ...prisionesDe(c).map((x) => ({ ...x, aspecto: "arena" as const }))]) {
     const a = buscarParticipante(c, b.de);
@@ -454,7 +465,7 @@ export function panelCombate(c: Combate): PanelCombate {
       defensas,
       mantenidas: p.mantenidas.filter((m) => m.id !== ID_POSTURA && !/^Clon: /.test(m.nombre) && seVe(m.id)).map((m) => m.nombre),
       cooldowns: suyo ? Object.entries(p.cooldowns).map(([id, n]) => ({ nombre: nombreDe(c, p, id), turnos: n })) : [],
-      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...(textoCayendo(p) ? [textoCayendo(p)!] : []), ...arenaDe(c, p), ...(p.concentrado ? ["Concentrado"] : []), ...(p.clones ? [suyo ? `${p.clones.id === ZANZO ? "Imágenes" : p.clones.id ? "Réplicas" : "Clones"}: ${p.clones.cantidad}` : "Clones"] : []), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
+      efectos: [...(p.tamano ? [p.tamano === "gigante" ? "Gigante" : "Diminuto"] : []), ...(p.invocacion?.vuela ? ["Volando"] : []), ...(textoCayendo(p) ? [textoCayendo(p)!] : []), ...arenaDe(c, p), ...(suyo ? textoArmaduras(p) : []), ...(p.concentrado ? ["Concentrado"] : []), ...(p.clones ? [suyo ? `${p.clones.id === ZANZO ? "Imágenes" : p.clones.id ? "Réplicas" : "Clones"}: ${p.clones.cantidad}` : "Clones"] : []), ...p.efectos.filter((e) => !e.bono && e.nombre !== "Contraataque").map((e) => `${e.nombre === "Daño por Turno" && e.veneno ? "Veneno" : e.nombre}${e.nivel ? ` ${e.nivel}` : ""}`)],
       ...(fuera ? { fuera } : {}),
     };
   });
@@ -541,7 +552,7 @@ function mapaPanel(c: Combate): MapaPanel {
         nombre: nombreALaVista(c, p),
         bando: p.esPJ ? "pj" : delBandoPJ(c, p) ? "aliado" : "rival",
         // Los de un rival, solo si el PJ los distingue (Ivan, 24-12-2026; despiste.ts).
-        ...(p.invocacion?.clon && p.invocacion.clon.id !== BUNRETSU && pj && p.invocador === pj.nombre ? { clon: true as const } : clonDescubierto(c, p) ? { falso: true as const } : {}),
+        ...(((p.invocacion?.clon && p.invocacion.clon.id !== BUNRETSU) || p.invocacion?.ninken?.copia) && pj && p.invocador === pj.nombre ? { clon: true as const } : clonDescubierto(c, p) ? { falso: true as const } : {}),
         x: p.pos!.x,
         y: p.pos!.y,
         ...(p.pos!.z ? { z: p.pos!.z, apoyo: p.cayendo ? `cayendo${p.cayendo.de ? ` por ${p.cayendo.de}` : ""}` : fraseApoyo(c, p.pos) } : {}),

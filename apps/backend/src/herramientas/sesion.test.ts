@@ -241,6 +241,18 @@ describe('herramientas del narrador', () => {
     await expect(h('resolver_ataque').ejecutar({ atacante: 'Ren', objetivo: 'Hinoka', defensa: 'ninguna' })).rejects.toThrow(/No hay ningún combate/);
   });
 
+  it('el Ninken de cada Inuzuka entra en el combate con su dueño (Ivan, 24-12-2026)', async () => {
+    const { h, estado, partida } = preparar({ ninken: [{ nombre: 'Kuro', aspecto: 'negro' }] });
+    Object.assign(partida.ficha!, { clan: 'Inuzuka' });
+    await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
+    const datos = { miembros: 1, FUE: 10, DES: 10, CCK: 50, INT: 60, salud: 10, velocidad: 10, tenketsu: 10, sigilo: 10 };
+    const r = (await h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Tsume Inuzuka', ...datos }, { nombre: 'Ren', ...datos }] })) as { ninken: string };
+    expect(r.ninken).toContain('Kuro (de Hinoka), Ninken de Tsume Inuzuka (de Tsume Inuzuka)');
+    const c = estado.mision!.estado.combate as Combate;
+    expect(c.participantes.map((p) => [p.nombre, p.invocador])).toEqual([['Hinoka', undefined], ['Tsume Inuzuka', undefined], ['Ren', undefined], ['Kuro', 'Hinoka'], ['Ninken de Tsume Inuzuka', 'Tsume Inuzuka']]);
+    expect(c.participantes[3]!.vidaMax).toBe(39);
+  });
+
   it('turnos por el motor: el NPC espera la reacción del PJ y el turno se cierra solo (Ivan, 18-12-2026)', async () => {
     const datos = {
       arboles: [{ arbol: 'Defensivo', documento: 'tecnicas-academia', ramas: [{ rama: 1, nivel: 1, mejoras: [{ indice: 0 }] }, { rama: 2, nivel: 0, mejoras: [] }] }],

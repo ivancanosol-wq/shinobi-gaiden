@@ -16,6 +16,8 @@ import { normalizar, tecnicasDe } from './documentos.js';
 import { calcularEstado, leerAtributos, leerCuerpo, leerRasgos, type FichaParaEstado } from './estado.js';
 import { NOMBRE_ESTACION, NOMBRE_RANGO, type FechaMundo, type FichaParaTexto } from './ficha-texto.js';
 import { ARBOLES_ACADEMIA } from './herramientas/ficha.js';
+import { especialidadesDelPJ } from './especialidades.js';
+import { ninkenParaApp, type NinkenParaApp } from './ninken.js';
 import { pasivasDelPJ, type PasivaPJ } from './pasivas.js';
 import { leerDoc } from './prompts.js';
 
@@ -58,6 +60,8 @@ export interface FichaParaApp {
   bingo: number;
   ryos: number;
   pendientes: { atributos: number; cuerpo: number; nivelesRama: number };
+  /** Solo los Inuzuka. */
+  ninken?: NinkenParaApp;
   origenes: { bloque: string; nombre: string; significado: string }[];
   virtudes: { nombre: string; valor: number }[];
   defectos: { nombre: string; valor: number }[];
@@ -297,6 +301,7 @@ export async function fichaParaApp(
   const pend = obj(ficha.pendientes);
   const arboles = await arbolesDe(datos.arboles, rutaDocs);
   const extras = cadena(datos.extras);
+  const ninken = ninkenParaApp(ficha, await especialidadesDelPJ(ficha.datos, rutaDocs));
 
   return {
     nombre: ficha.nombre,
@@ -330,6 +335,7 @@ export async function fichaParaApp(
     bingo: ficha.bingo,
     ryos: ficha.ryos,
     pendientes: { atributos: entero(pend.atributo), cuerpo: entero(pend.cuerpo), nivelesRama: entero(pend.ramaGratis) },
+    ...(ninken ? { ninken } : {}),
     origenes: lista(datos.origenes)
       .map((x) => obj(x))
       .map((x) => ({ bloque: cadena(x.bloque), nombre: cadena(x.nombre), significado: cadena(x.significado) }))

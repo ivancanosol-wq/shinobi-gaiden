@@ -127,7 +127,7 @@ export function AsistenteCreacion() {
   const eleccionHecha = sinElementos || elegidos.length === eleccion?.cuantos;
   const tipos = new Set(rasgos.map((r) => r.tipo));
   const rasgosOk = suma === 0 && tipos.has('virtud') && tipos.has('defecto');
-  const faltaDatos = faltaEnDatos(datos);
+  const faltaDatos = faltaEnDatos(datos, clanElegido?.nombre);
   const origenesOk = op.origenes.every((b) => origenes[b.bloque]);
   const listo = [aldea !== null, clan !== null, origenesOk, rasgosOk, eleccionHecha, ramasCompletas, !faltaDatos, true][paso];
   const motivo = [

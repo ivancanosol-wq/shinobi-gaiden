@@ -110,6 +110,8 @@ export const MURO: Partial<Record<AspectoMapa, Bloque>> = {
   baba: { base: '#A9C24A', claro: '#D9EC8C', oscuro: '#6B7F22', borde: '#5A6C1B', opacidad: 0.9 },
   serpientes: { base: '#5F7F4E', claro: '#93B57C', oscuro: '#2F4526', borde: '#2F4526' },
   hilos: { base: '#A5A5AE', claro: '#E4E4EA', oscuro: '#5E5E68', borde: '#5E5E68', opacidad: 0.6 },
+  niebla: { base: '#C9D6DC', claro: '#F4F8FA', oscuro: '#8399A4', borde: '#8399A4', opacidad: 0.75 },
+  humo: { base: '#8E8A84', claro: '#C4C0B9', oscuro: '#55514B', borde: '#55514B', opacidad: 0.8 },
 };
 
 /** Lo que se mueve: las lenguas de fuego, y las burbujas y el vapor del veneno. */

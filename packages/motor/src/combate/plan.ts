@@ -15,6 +15,7 @@
  * escrito y el motor lo mueve: al esquivar, a donde dijo; lo demás, tras reaccionar o al cerrar
  * el turno.
  */
+import { ninkenDe, ninkenLibres } from "./ninken.js";
 import { clonesDe, clonesLibres, motivoTecnicaDeClon, TOQUE_DE_CLON } from "./clones.js";
 import { seHaDespistado } from "./despiste.js";
 import { CLONES_CONCENTRADOS, CONCENTRARSE, motivoConcentrado, salirDeConcentracion } from "./concentrado.js";
@@ -183,9 +184,9 @@ export const trasConcentrarse = (p: Participante): Participante => (p.concentrad
 /** Por qué no puede lanzarla así desde ahí, o null. */
 function motivoNoLanza(c: Combate, p: Participante, t: LanzaPlan, desde: Punto | undefined): string | null {
   if (t.clon) {
-    const x = clonesDe(c, p).find((y) => y.nombre === t.clon);
+    const x = [...clonesDe(c, p), ...ninkenDe(c, p)].find((y) => y.nombre === t.clon);
     if (!x) return `No tienes ningún clon llamado «${t.clon}».`;
-    if (!clonesLibres(c, p).includes(x)) return `${x.nombre} ya ha hecho su acción este turno.`;
+    if (![...clonesLibres(c, p), ...ninkenLibres(c, p)].includes(x)) return `${x.nombre} ya ha hecho su acción este turno.`;
     if (t.atar) return `${x.nombre} solo tiene una acción: no le da para atar nada al arma. Llévala ya preparada.`;
     return (t.id === TOQUE_DE_CLON ? (x.invocacion?.golpe ? null : `${x.nombre} no ataca al tocar.`) : motivoTecnicaDeClon(x, t.id)) ?? motivoNoLanza(c, x, { ...t, clon: undefined }, x.pos);
   }
@@ -274,7 +275,7 @@ export function planearPJ(c: Combate, plan: PlanPJ): { motivo: string } | { resu
   const conClones = lanzadas.filter((t) => clonesDeLanza(t) > 0);
   const doble = conClones.find((t, i) => t.clon && conClones.findIndex((y) => y.clon === t.clon) < i);
   if (doble) return { motivo: `${doble.clon} solo tiene una acción por turno.` };
-  const usan = conClones.reduce((s, t) => s + clonesDeLanza(t), 0);
+  const usan = conClones.filter((t) => !t.clon || !ninkenDe(c, p).some((x) => x.nombre === t.clon)).reduce((s, t) => s + clonesDeLanza(t), 0);
   const conAccion = usan ? clonesLibres(c, p).length : 0;
   if (usan > conAccion) return { motivo: `Eso necesita ${usan} clones y te quedan ${conAccion} con su acción sin usar.` };
   const cuandoSeConcentra = lanzadas.findIndex((t) => t.id === CONCENTRARSE);

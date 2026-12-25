@@ -18,6 +18,7 @@
  * Lo narra Claude: los sellos «2 niveles más lentos» del Nevado (el motor no mide sellos) y las réplicas
  * de Gōsuto Daibu.
  */
+import { COSTE_POR_CIENTO } from "./efectos-texto.js";
 import { calcularFormula } from "../pasivas.js";
 import type { Atributos, Cuerpo } from "../atributos.js";
 import type { ClimaOtenki, Combate, Participante, TecnicaLanzada } from "./base.js";
@@ -235,6 +236,11 @@ export function costeEnCombate(c: Combate | null | undefined, p: Participante | 
   for (const e of p.efectos.filter((x) => x.nombre === COSTE_EXTRA)) {
     suma += e.valor;
     notas.push(`${e.tecnica ?? "Chakra alterado"}: +${e.valor} de Chakra`);
+  }
+  for (const e of p.efectos.filter((x) => x.nombre === COSTE_POR_CIENTO)) {
+    const mas = Math.ceil((coste * e.valor) / 100);
+    suma += mas;
+    notas.push(`${e.tecnica ?? "Pesadilla"}: un ${e.valor} % más, +${mas} de Chakra`);
   }
   if (c.clima) {
     const d = CLIMAS[c.clima.nombre]!;

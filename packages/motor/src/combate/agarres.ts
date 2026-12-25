@@ -19,6 +19,7 @@
  *   también se rompe a golpes (Ivan, 24-12-2026).
  * Lo que se puede romper lleva su Resistencia en `vida`: objetivo «presa de X».
  */
+import { SIN_SALIDA } from "./efectos-texto.js";
 import { motivoAlterado } from "./alterados.js";
 import { calcularFormula } from "../pasivas.js";
 import { conPendiente, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
@@ -113,6 +114,8 @@ export function motivoLiberarse(a: Participante, o: Participante): string | null
   const parado = motivoAlterado(o);
   if (parado) return parado;
   const e = presaDe(o);
+  const sin = o.efectos.find((x) => x.nombre === SIN_SALIDA);
+  if (!e && sin) return `${o.nombre} no puede salir por sí mismo del genjutsu de ${a.nombre}: le quedan ${sin.turnos} turnos.`;
   if (!e) return motivoNoSeLibera(o);
   if (e.lanzador !== a.nombre) return `A ${o.nombre} lo tiene apresado ${e.lanzador}: pásalo como atacante.`;
   return e.compara || e.bruta ? null : `${o.nombre} no puede liberarse solo de ${e.tecnica}. ${comoSeSuelta(e)}`;

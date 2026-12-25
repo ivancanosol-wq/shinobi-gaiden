@@ -1,4 +1,7 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { prepararShikyaku, prepararTsuga, usarNinken } from "./ninken.js";
+import { esArmadura, ponerArmadura } from "./armaduras.js";
+import { masEsquiva, prepararZigzag, sumarEsquiva, quemarseConCadenas, sumarBrazos } from "./efectos-texto.js";
 import { motivoSinVoz } from "./alterados.js";
 import { SHUNPO, ajustarRyoiki, prepararShunpo } from "./yuki.js";
 import { dejarDeSerGigante, esPalma, hacerseGigante } from "./gigante.js";
@@ -9,6 +12,8 @@ import { aliadosDeTecnica, avisoDeTenrou, cederEnergia, lanzarDeClanNPC, resucit
 import { cambiarTerreno } from "./terreno.js";
 import { frenarConLlamas, prepararAterrizaje } from "./huecos.js";
 import { hacerseArena } from "./arena.js";
+import { HIRU_TO_YORU, lanzarBola } from "./cielo.js";
+import { avisoDeSalto } from "./desplazar.js";
 import { YOROI, cuidarYoroi, usarSatetsu } from "./satetsu.js";
 import { ESFERA, crearEsfera } from "./agua.js";
 import { dejarAgua } from "./fuentes.js";
@@ -26,6 +31,8 @@ import { cubrirDeVeneno } from "./venenos.js";
 import { cargarBolas } from "./aceite.js";
 import { romperDeLejos } from "./concentrado.js";
 import { borrarImagenes, crearClones } from "./clones.js";
+import { seRepara } from "./terreno.js";
+import { crearGases, esShikan, lanzarIdo } from "./gases.js";
 import { apuntarLimpieza, crearBaba } from "./babas.js";
 import { ponerCascabeles } from "./cascabeles.js";
 import { soltarMurcielagos } from "./murcielagos.js";
@@ -305,6 +312,11 @@ export function registrarTecnica(
     ...reforzarRocoso(p, t),
     ...usarForja(p, t),
     ...zarpazos(p, t),
+    ...sumarBrazos(p, t),
+    ...quemarseConCadenas(p, t),
+    ...prepararZigzag(p, t),
+    ...prepararShikyaku(t),
+    ...prepararTsuga(opciones.combate, p, t),
     ...sumarBonos(p, t, opciones.combate),
     ...aplicarMaterial(p, t, opciones.combate),
     ...evadirComoPapel(p, t),
@@ -314,6 +326,8 @@ export function registrarTecnica(
     ...darMejoras(p, t, !!opciones.porTurno, opciones.combate, aliados),
     ...prepararContraataques(p, t, !!opciones.porTurno),
     ...ponerManta(p, t),
+    ...ponerArmadura(p, t, !!opciones.porTurno),
+    ...sumarEsquiva(p, t, !!opciones.porTurno),
     ...hinoiri(opciones.combate, p),
     ...(t.id === CENIZA && (p.pos || t.variante) ? crearCeniza(opciones.combate, p, t) : nubeDeTecnica(opciones.combate, p, t, !!opciones.porTurno)),
     ...levantarPolvo(opciones.combate, p, t),
@@ -327,6 +341,8 @@ export function registrarTecnica(
     ...prepararSelloDeSangre(p, t),
     ...crearSuelo(opciones.combate, p, t),
     ...crearBaba(opciones.combate, p, t),
+    ...crearGases(opciones.combate, p, t),
+    ...lanzarIdo(opciones.combate, p, t),
     ...apuntarLimpieza(opciones.combate, p, t),
     ...repartirBabosas(opciones.combate, p, t, opciones.aliados),
     ...cubrirDeVeneno(opciones.combate, p, t, opciones.aliados),
@@ -337,6 +353,7 @@ export function registrarTecnica(
     ...ponerCascabeles(opciones.combate, p, t),
     ...invocarOsoFantasma(opciones.combate, p, t),
     ...crearSeres(opciones.combate, p, t, !!opciones.porTurno, opciones.aliados),
+    ...usarNinken(opciones.combate, p, t, opciones.aliados),
     ...crearCopias(opciones.combate, p, t, opciones.aliados),
     ...lanzarSanpo(opciones.combate, p, t, opciones.aliados),
     ...cederEnergia(p, t),
@@ -348,6 +365,8 @@ export function registrarTecnica(
     ...echarAVolar(p, t, !!opciones.porTurno, opciones.aliados),
     ...hacerseGigante(p, t, !!opciones.porTurno, opciones.aliados),
     ...hacerseArena(p, t),
+    ...avisoDeSalto(t),
+    ...lanzarBola(opciones.combate, p, t),
     ...usarSatetsu(opciones.combate, p, t, !!opciones.porTurno),
     ...cambiarTerreno(opciones.combate, p, t, !!opciones.porTurno, con, aliados),
     ...dejarAgua(opciones.combate, p, t, !!opciones.porTurno),
@@ -366,7 +385,7 @@ export function registrarTecnica(
   }
   // Resistencia al daño recibido / externo: escudo; contra ninjutsu elemental: solo para ese daño (Ivan, 14-12-2026).
   const alDaño = valorDe(t.efectos, /^de (resistencia al dano (recibido|externo)|fuerza y resistencia)$/);
-  if (alDaño > 0 && !t.enMapa) {
+  if (alDaño > 0 && !t.enMapa && !esArmadura(t.id)) {
     p.escudo = (p.escudo ?? 0) + alDaño;
     notas.push(`${alDaño} de Resistencia al daño: para el daño antes que la Vida`);
   }
@@ -432,6 +451,7 @@ export function registrarTecnica(
     !(p.entablado && MANIOBRAS.includes(t.id)) &&
     !gratisPorEspecialidad(p, t.id) &&
     !esOrdenDelTerreno(t) &&
+    !seRepara(t.id) &&
     !declaradaIgnoraCooldown(p, t.id, con) &&
     // BUKI101B: «como el Bukijutsu usa armas con munición, no tiene cooldown entre turnos».
     normal(t.naturaleza).trim() !== "bukijutsu" &&
@@ -442,7 +462,7 @@ export function registrarTecnica(
   }
   if (t.id === ID_ESQUIVA) {
     // DEFE001R: nivel 1 de base, +1 por cada mejora «+1 Nivel» aplicada.
-    p.esquiva = { nivel: Math.max(1, t.nivel), potencial: potencialEsquiva(atributosEnCombate(p)) };
+    p.esquiva = { nivel: Math.max(1, t.nivel), potencial: potencialEsquiva(atributosEnCombate(p)) + masEsquiva(p) };
     if (p.tamano === "diminuto") delete p.cooldowns[t.id]; // normas 14: sin cooldown de Esquiva
   } else if (t.id === ID_BLOQUEO) {
     p.bloqueo = { resistencia: resistenciaDe(t) || enTempestad(opciones.combate, resistenciaBloqueo(atributosEnCombate(p))) };
@@ -457,6 +477,7 @@ export function registrarTecnica(
   }
   // El clima cambia estadísticas al ponerlo y al potenciarlo (clima.ts).
   if (t.id.startsWith("OTEN")) notas.push(...ajustarClima(opciones.combate));
+  if (t.id === HIRU_TO_YORU && opciones.combate) for (const q of opciones.combate.participantes) notas.push(...ajustarEscena(opciones.combate, q));
   return notas;
 }
 
@@ -531,7 +552,8 @@ export function ponerNube(c: Combate, p: Participante, nube: Omit<Nube, "de">): 
 export function nubeDeTecnica(c: Combate | undefined, p: Participante, t: TecnicaLanzada, porTurno: boolean): string[] {
   const id = t.id.replace(/:.*$/, "");
   const n = NUBES[id];
-  if (!n || !c) return [];
+  // Con mapa, la del Shikan Bakudan sale donde da (gases.ts).
+  if (!n || !c || (esShikan(t) && c.mapa)) return [];
   const conTurnos = t.efectos.find((e) => e.valor !== null && /^de turnos con niebla$/.test(normal(e.tipo)))?.valor;
   const mantenida = porTurno && !n.estela;
   const turnos = mantenida ? null : n.turnos !== undefined ? n.turnos : conTurnos ?? 3;

@@ -18,10 +18,18 @@
  * - Si al original no se le ve (Hide, un obstáculo, la bruma) y a un clon sí, ese pasa por él: solo cuentan
  *   los que están a la vista («los npcs le tratarán como al original»; Ivan, 24-12-2026).
  *
+ * El Ninken transformado en copia de su dueño (INUZ102E) despista igual (Ivan, 25-12-2026); delatado, se ve que es el
+ * Ninken. Fundido o caído, no.
+ *
+ * Si se les pierde de vista, vuelven a engañar (`perderDeVista`; Ivan, 25-12-2026: «si los clones entran en una nube de
+ * humo o algo que impida la visión, al salir se reinicie»). Tiene que perderse de vista el clon delatado y, a la vez y
+ * cerca, el original u otro sin delatar; mientras no se les vea, tampoco se les puede delatar.
+ *
  * Zanzo Bunshin y Gōsuto Daibu no van con tirada: clones.ts.
  *
  * Decisiones de Claude: un área no se despista con las ilusiones (están junto a él); entablado con el
- * original, no hay duda; al sacar clones, un rival se cruza con uno cercano.
+ * original, no hay duda; al sacar clones, un rival se cruza con uno cercano. Tapan el humo y la niebla densa con sitio
+ * (no los que llenan todo el campo, de los que no se sale, ni la niebla clara), un obstáculo, la bruma y ocultarse.
  */
 import { estaInconsciente, radioDeArea, rectaSiApunta } from "./ataque.js";
 import { ventajaAlDescubrir } from "./aturdido.js";
@@ -32,6 +40,7 @@ import { motivoNoLoVe } from "./clima.js";
 import { tiradaSigilo } from "./comparativas.js";
 import { esOla } from "./ola.js";
 import { distanciaEntre, obstaculoEntre, rangoDe } from "./posiciones.js";
+import { DOJUTSU_VEN, enNube } from "./tecnicas.js";
 import { atributosEnCombate, buscarParticipante, delBandoPJ, ganaComparativa, reduccionDeteccion } from "./preparar.js";
 import { reduccionVision } from "./tecnicas.js";
 import { tirarDado } from "../dados.js";
@@ -54,11 +63,14 @@ const BYAKUGAN = ["HYUG101B", "HYUG102B"];
 const SE_CRUZAN = 10;
 
 /** El segundo cuerpo de Bunretsu no engaña: «cualquiera es el original». */
-const clonesDe = (c: Combate, o: Participante) => solidosDe(c, o).filter((x) => x.invocacion!.clon!.id !== BUNRETSU);
+const clonesDe = (c: Combate, o: Participante) => [...solidosDe(c, o).filter((x) => x.invocacion!.clon!.id !== BUNRETSU), ...c.participantes.filter((x) => x.invocador === o.nombre && esNinkenCopia(x) && !estaInconsciente(x))];
+const esNinkenCopia = (p: Participante): boolean => !!p.invocacion?.ninken?.copia && !p.invocacion.ninken.fundido;
+/** Se ve igual que su dueño: un clon sólido o su Ninken transformado. */
+const esReplica = (p: Participante): boolean => !!p.invocacion?.clon || esNinkenCopia(p);
 
 const controlaJugador = (c: Combate, p: Participante) => p.esPJ || !!(p.invocador && buscarParticipante(c, p.invocador)?.esPJ);
 /** El original de ese clon, o él mismo. */
-export const originalDe = (c: Combate, p: Participante): Participante => (p.invocacion?.clon && p.invocador && buscarParticipante(c, p.invocador)) || p;
+export const originalDe = (c: Combate, p: Participante): Participante => (esReplica(p) && p.invocador && buscarParticipante(c, p.invocador)) || p;
 export const despista = (c: Combate, o: Participante): boolean => !!o.clones?.cantidad || clonesDe(c, o).length > 0;
 const rivales = (c: Combate, a: Participante, o: Participante) => delBandoPJ(c, a) !== delBandoPJ(c, o);
 /** Va contra uno: ni proyectil, ni área, ni cono, ni explosión. */
@@ -90,6 +102,29 @@ export function aLaVista(c: Combate, a: Participante, x: Participante): boolean 
   return a.mantenidas.some((m) => BYAKUGAN.includes(m.id)) || !obstaculoEntre(c, a.pos, x.pos);
 }
 
+/** El humo o la niebla densa de un sitio, en medio o con uno de los dos dentro, si `a` no ve a través. */
+function nubeEntre(c: Combate, a: Participante, x: Participante): boolean {
+  if (!a.pos || !x.pos) return false;
+  const ve = new Set<string>([...(a.veEn ?? []), ...a.mantenidas.flatMap((m) => DOJUTSU_VEN[m.id.replace(/:.*$/, "")] ?? [])]);
+  const nubes = (c.nubes ?? []).filter((n) => {
+    const de = buscarParticipante(c, n.de);
+    return (n.centro || n.contorno) && n.tipo !== "niebla_clara" && !ve.has(n.tipo) && !(n.libraBando && de && delBandoPJ(c, de) === delBandoPJ(c, a));
+  });
+  if (!nubes.length) return false;
+  const [p, q] = [a.pos, x.pos];
+  const pasos = Math.max(1, Math.ceil(distanciaEntre(p, q) / 0.5));
+  return Array.from({ length: pasos + 1 }, (_, i) => i / pasos).some((k) => {
+    const pos = { x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, z: (p.z ?? 0) + ((q.z ?? 0) - (p.z ?? 0)) * k };
+    return nubes.some((n) => enNube(n, { ...x, pos }));
+  });
+}
+/** `a` no puede seguir a `x` con la vista. También para el jugador, aunque su mapa lo enseñe. */
+function tapado(c: Combate, a: Participante, x: Participante): boolean {
+  if (!aLaVista(c, a, x) || nubeEntre(c, a, x)) return true;
+  if (!a.pos || !x.pos) return false;
+  return !!motivoNoLoVe(c, a, x) || (!a.mantenidas.some((m) => BYAKUGAN.includes(m.id)) && !!obstaculoEntre(c, a.pos, x.pos));
+}
+
 /** Los clones sólidos y las ilusiones de `o` que todavía engañan a `a`. */
 export function sinDelatar(c: Combate, a: Participante, o: Participante): { solidos: Participante[]; ilusiones: number } {
   if (seguro(c, a, o)) return { solidos: [], ilusiones: 0 };
@@ -111,15 +146,15 @@ export function distinguir(c: Combate, a: Participante, o: Participante): { ve: 
   const detecta = reduccionDeteccion(a, c.turno, o);
   // Solo se delata a quien se ve; las ilusiones van con el original.
   const todos = sinDelatar(c, a, o);
-  const solidos = todos.solidos.filter((x) => aLaVista(c, a, x));
-  const ilusiones = aLaVista(c, a, o) && !sinTirada(o) ? todos.ilusiones : 0;
+  const solidos = todos.solidos.filter((x) => !tapado(c, a, x));
+  const ilusiones = !tapado(c, a, o) && !sinTirada(o) ? todos.ilusiones : 0;
   if (!solidos.length && !ilusiones && sinTirada(o)) return { ve: false, nota: `${a.nombre} no distingue al verdadero ${o.nombre} de sus ${o.clones!.id === ZANZO ? "imágenes residuales" : "réplicas de niebla"}.` };
   if (!solidos.length && !ilusiones) return { ve: false, nota: `${a.nombre} no tiene a la vista ningún clon de ${o.nombre}.` };
   const sabe: Delatados = { turno: c.turno, clones: antes?.clones ?? [], ilusiones: antes?.ilusiones ?? 0, nota: "" };
   a.despiste = { ...a.despiste, [o.nombre]: sabe };
   let hecho: string;
   let cuenta: string;
-  if (detecta > 0 && !o.clones && solidos.every((x) => x.invocacion!.clon!.id === SUMI)) {
+  if (detecta > 0 && !o.clones && solidos.every((x) => x.invocacion!.clon?.id === SUMI)) {
     const [suyo, contra] = [atributosEnCombate(a).CCK, atributosEnCombate(o).CCK];
     const gana = ganaComparativa(suyo, contra) === "atacante";
     if (gana) sabe.clones = [...sabe.clones, ...solidos.map((x) => x.nombre)];
@@ -149,6 +184,28 @@ export function olvidarClones(c: Combate, o: Participante, nuevos: string[] | "i
     if (nuevos === "ilusiones") d.ilusiones = 0;
     else d.clones = d.clones.filter((n) => !nuevos.includes(n));
   }
+}
+
+/**
+ * Quien pierde de vista a la vez al original (o a un clon que aún le engaña) y a uno que ya había delatado, y están
+ * cerca, deja de saber cuál es cuál. Las ilusiones van con el original. Si es el PJ, el rival y sus clones se cruzan.
+ */
+export function perderDeVista(c: Combate, cruzarse = false): string[] {
+  return c.participantes.flatMap((a) =>
+    Object.entries(a.despiste ?? {}).flatMap(([nombre, d]) => {
+      const o = buscarParticipante(c, nombre);
+      if (!o || (!d.clones.length && !d.ilusiones) || a.escapado || estaInconsciente(a) || o.escapado || estaInconsciente(o) || !rivales(c, a, o) || seguro(c, a, o)) return [];
+      const noVe = [o, ...clonesDe(c, o)].filter((x) => tapado(c, a, x));
+      const vuelven = noVe.filter((x) => d.clones.includes(x.nombre) && noVe.some((y) => y !== x && !d.clones.includes(y.nombre) && (!x.pos || !y.pos || distanciaEntre(x.pos, y.pos) <= SE_CRUZAN)));
+      const ilusiones = !!d.ilusiones && !!o.clones?.cantidad && noVe.includes(o);
+      if (!vuelven.length && !ilusiones) return [];
+      d.clones = d.clones.filter((n) => !vuelven.some((x) => x.nombre === n));
+      if (ilusiones) d.ilusiones = 0;
+      // Solo al cerrar el turno: antes hay ataques en el aire que ya van a un sitio.
+      if (a.esPJ && cruzarse && vuelven.length && noVe.includes(o)) mezclarse(c, o, noVe);
+      return [`${a.nombre} pierde de vista a ${o.nombre} y a sus clones: ya no sabe cuál es cuál, y los que había delatado vuelven a despistarle.`];
+    }),
+  );
 }
 
 const enPie = (c: Combate, b: Blanco) => {
@@ -194,7 +251,7 @@ function alAire(t: TecnicaLanzada): void {
 /** Al declararse, si solo hay un rival posible y tiene clones: a quién va. */
 export function blancoAlDeclarar(c: Combate, a: Participante, t: TecnicaLanzada): Blanco | null {
   if (alrededor(t)) return null;
-  const hay = c.participantes.filter((p) => !p.invocacion?.clon && !p.escapado && !estaInconsciente(p) && rivales(c, a, p));
+  const hay = c.participantes.filter((p) => !esReplica(p) && !p.escapado && !estaInconsciente(p) && rivales(c, a, p));
   const o = hay[0];
   if (!o || hay.length > 1 || !despista(c, o) || (controlaJugador(c, a) && clonesDe(c, o).length)) return null;
   return elegirBlanco(c, a, t, o);
@@ -255,16 +312,16 @@ export const textoBlanco = (x: Pick<Pendiente, "tecnica" | "resueltoContra">): s
 
 const engana = (c: Combate, p: Participante): boolean | null => {
   const pj = c.participantes.find((x) => x.esPJ);
-  return p.invocacion?.clon && pj && !delBandoPJ(c, p) ? sinDelatar(c, pj, originalDe(c, p)).solidos.includes(p) : null;
+  return esReplica(p) && pj && !delBandoPJ(c, p) ? sinDelatar(c, pj, originalDe(c, p)).solidos.includes(p) : null;
 };
 /** Clon de un rival que el PJ toma por el original. */
 export const enganaAlPJ = (c: Combate, p: Participante): boolean => engana(c, p) === true;
 /** Clon de un rival que el PJ sabe que lo es. */
-export const clonDescubierto = (c: Combate, p: Participante): boolean => engana(c, p) === false;
+export const clonDescubierto = (c: Combate, p: Participante): boolean => !!p.invocacion?.clon && engana(c, p) === false;
 /** Mientras no se delaten, todos se llaman como el original; después, «Clon de Ren», «Clon 2 de Ren»… */
 export function nombreALaVista(c: Combate, p: Participante): string {
   const e = engana(c, p);
-  if (e === null) return p.nombre;
+  if (e === null || (!e && !p.invocacion?.clon)) return p.nombre;
   const de = originalDe(c, p).nombre;
   const n = Number(/ (\d+)$/.exec(p.nombre)?.[1] ?? 2) - 1;
   return e ? de : `Clon${n > 1 ? ` ${n}` : ""} de ${de}`;
@@ -281,7 +338,7 @@ export function textoALaVista(c: Combate, texto: string): string {
  */
 export function igualesALaVista(c: Combate, o: Participante): number {
   const pj = c.participantes.find((p) => p.esPJ);
-  if (!pj || o.invocacion?.clon || delBandoPJ(c, o)) return 0;
+  if (!pj || esReplica(o) || delBandoPJ(c, o)) return 0;
   const n = [o, ...clonesDe(c, o).filter((x) => enganaAlPJ(c, x))].filter((x) => aLaVista(c, pj, x)).length;
   return n > 1 ? n : 0;
 }
@@ -290,7 +347,7 @@ export function igualesALaVista(c: Combate, o: Participante): number {
 export function avisoDeClones(c: Combate): string[] {
   const deRivales = c.participantes.flatMap((o) => {
     const suyos = delBandoPJ(c, o) ? [] : clonesDe(c, o);
-    const delatados = suyos.filter((x) => clonDescubierto(c, x)).map((x) => `${x.nombre} («${nombreALaVista(c, x)}» para él)`);
+    const delatados = suyos.filter((x) => !enganaAlPJ(c, x)).map((x) => (x.invocacion?.clon ? `${x.nombre} («${nombreALaVista(c, x)}» para él)` : `${x.nombre}, el Ninken transformado`));
     return [
       ...(suyos.some((x) => enganaAlPJ(c, x)) ? [`El PJ no distingue al verdadero ${o.nombre} de los clones que aún no se han delatado: al narrar, llámalos a todos ${o.nombre}, di dónde está cada uno y no insinúes cuál es. Si solo ve a uno, ese habla y actúa como si fuera ${o.nombre}, y no digas que hay clones. A cuál ataca lo dice el jugador (o el punto que ha tocado en el mapa); si no lo dice, al azar.`] : []),
       ...(delatados.length ? [`El PJ ya sabe que son clones: ${delatados.join(", ")}.`] : []),
@@ -298,16 +355,16 @@ export function avisoDeClones(c: Combate): string[] {
   });
   const engañados = c.participantes
     .filter((a) => !delBandoPJ(c, a) && !a.invocador && !a.escapado && !estaInconsciente(a))
-    .flatMap((a) => c.participantes.filter((o) => delBandoPJ(c, o) && !o.invocacion?.clon).map((o) => ({ a, o, solidos: sinDelatar(c, a, o).solidos })))
+    .flatMap((a) => c.participantes.filter((o) => delBandoPJ(c, o) && !esReplica(o)).map((o) => ({ a, o, solidos: sinDelatar(c, a, o).solidos })))
     .filter((x) => x.solidos.length)
-    .map(({ a, o, solidos }) => `Para ${a.nombre}, ${solidos.map((x) => x.nombre).join(" y ")} ${solidos.length > 1 ? "pueden ser" : "puede ser"} ${o.nombre}: que lo trate como al original (le habla, le responde, le ataca)${aLaVista(c, a, o) ? "" : `, y no sabe dónde está el de verdad`}.`);
+    .map(({ a, o, solidos }) => `Para ${a.nombre}, ${solidos.map((x) => x.nombre).join(" y ")} ${solidos.length > 1 ? "pueden ser" : "puede ser"} ${o.nombre}: que lo trate como al original (le habla, le responde, le ataca)${aLaVista(c, a, o) ? "" : `, y no sabe dónde está el de verdad`}.${solidos.some(esNinkenCopia) ? " El Ninken transformado no habla." : ""}`);
   return [...deRivales, ...engañados];
 }
 
 /** El original y un clon cambian de sitio: a la vista, nadie sabe quién es quién. */
-export function mezclarse(c: Combate, o: Participante): void {
+export function mezclarse(c: Combate, o: Participante, entre?: Participante[]): void {
   if (!o.pos || o.entablado || o.agarradoPor || o.cayendo || o.quieto) return;
-  const cerca = clonesDe(c, o).filter((x) => x.pos && !x.entablado && !x.agarradoPor && !x.cayendo && distanciaEntre(x.pos, o.pos!) <= SE_CRUZAN);
+  const cerca = clonesDe(c, o).filter((x) => (!entre || entre.includes(x)) && x.pos && !x.quieto && !x.entablado && !x.agarradoPor && !x.cayendo && distanciaEntre(x.pos, o.pos!) <= SE_CRUZAN);
   const x = cerca.length ? [null, ...cerca][tirarDado(cerca.length + 1) - 1] : null;
   if (x) [o.pos, x.pos] = [x.pos!, o.pos];
 }

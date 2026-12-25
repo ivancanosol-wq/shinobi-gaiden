@@ -1,7 +1,10 @@
 /** Combate: base (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import type { Bola } from "./cielo.js";
+import type { Armadura } from "./armaduras.js";
 import type { Blanco, Delatados } from "./despiste.js";
 import type { Suelo } from "./suelos.js";
 import type { Baba } from "./babas.js";
+import type { Gas } from "./gases.js";
 import type { Mapa, Punto } from "./posiciones.js";
 import type { Trampa } from "./trampas.js";
 import type { PlanPJ } from "./plan.js";
@@ -79,6 +82,10 @@ export interface Dragon {
 }
 
 export interface TecnicaLanzada {
+  /** Ya ha reaparecido con ella (desplazar.ts). */
+  saltado?: true;
+  /** Manzen Shotto: lo que resta a la Esquiva contra esta flecha (efectos-texto.ts). */
+  zigzag?: number;
   ola?: OlaLanzada;
   /** Qué dragón de Suiryū No Haha ataca y desde dónde (dragones.ts). */
   dragon?: { n: number; desde: { x: number; y: number } };
@@ -182,6 +189,8 @@ export interface TecnicaLanzada {
   contraMuros?: Record<string, number>;
   /** Es un muro que está en el mapa: tapa, no choca (terreno.ts). */
   enMapa?: true;
+  /** Kiri Idō: la nube que mueve y dónde estaba al lanzarlo (gases.ts). */
+  niebla?: { nube: Punto; desde: Punto };
   /** Su Empuje lanza hacia arriba (Aramijutsu, FUUT301E; huecos.ts). */
   arriba?: true;
   /** Ya ha dejado su cráter, su pantano o su incendio (terreno.ts). */
@@ -263,6 +272,8 @@ export interface EfectoActivo {
   reciente?: boolean;
   /** Mugon No Namekuji (babas.ts): la Velocidad que pierde al salir de la ilusión. */
   alSalir?: number;
+  /** Solo mientras esté dentro de un gas o una ciénaga (gases.ts). */
+  enGas?: true;
   /** Kioku (cuerpo-ajeno.ts): el ID de la técnica que ha olvidado. */
   olvida?: string;
   /** Armas de veneno (Doku Heiki, pactos.ts): el veneno por turno de cada una. */
@@ -408,6 +419,8 @@ export interface Participante {
   satetsu?: { extra: number; usos: { clave: string; n: number; turno: number }[]; /** Turno en que ha comprimido la arena. */ comprimio?: number };
   /** Sabaku No Yoroi: la armadura de arena, lo que le queda y lo que tenía entera. */
   coraza?: { valor: number; entera: number };
+  /** Las armaduras que lleva puestas y lo que les queda (armaduras.ts). */
+  armaduras?: Armadura[];
   /** Kinobori No Waza a nivel 3 o más: la lava solo le deja la Quemadura (lava.ts). */
   pisaLava?: true;
   /** Último turno en que se quemó en la lava: una vez por turno. */
@@ -515,6 +528,8 @@ export interface Participante {
   kujaku?: true;
   /** Kai Denpa: lo que ha perdido y aún no han sentido sus víctimas (cuerpo-ajeno.ts). */
   dolor?: number;
+  /** Būdo Ūsureddo: lo que ha perdido y aún no ha pasado al otro (nexo.ts). */
+  dolorDeNexo?: number;
   /** Youkai (seres.ts): el Chakra que tiene sellado para cuando caiga. */
   sello?: { valor: number; tecnica: string };
   /** El ente del sello: el Chakra es su Vida y solo tiene técnicas de este árbol. */
@@ -551,6 +566,8 @@ export interface Combate {
   suelos?: Suelo[];
   /** Nubes y charcos de baba (Sansei Ame y Jūyōna Kenshutsu, babas.ts). */
   babas?: Baba[];
+  /** Gases venenosos, ciénagas y nidos de telaraña (gases.ts). */
+  gases?: Gas[];
   zonas?: { de: string; tecnica: string; quemadura: number; turnos: number; /** Aceite ardiendo (aceite-suelo.ts). */ aceite?: true; /** Lava de un jutsu (lava.ts), y el turno en que cayó. */ lava?: true; turno?: number; dentro?: string[]; /** Dónde arde, si hay escenario: manda sobre `dentro` (terreno.ts). */ sitios?: SitioEnLlamas[] }[];
   /** Quién empieza (decisión de Ivan, 13-12-2026). */
   iniciativa?: Iniciativa;
@@ -578,6 +595,8 @@ export interface Combate {
   vapor?: { x: number; y: number; de: string; /** Contorno de lo que se toca, si es más que un punto. */ zona?: Punto[]; /** De agua y fuego: niebla clara. */ clara?: true }[];
   /** Zonas que van con quien las lanza (Tentai Kage, SHOK203E; Ivan, 20-12-2026). */
   auras?: Aura[];
+  /** Hiru To Yoru (cielo.ts): dónde es de noche siendo de día, o al revés. */
+  bolas?: Bola[];
   /** El escenario: terreno y sol (posiciones.ts, Ivan 19-12-2026). */
   mapa?: Mapa;
   /** Lo que el jugador ha movido a su PJ desde el mapa este turno (el narrador lo recibe hecho). */

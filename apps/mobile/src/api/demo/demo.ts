@@ -13,7 +13,9 @@ import datos from '@/api/demo/datos-demo.json';
 import {
   aplicarAprendizaje,
   calcularEfecto,
+  maximoDeNinken,
   nivelesDeArbol,
+  numerosDeNinken,
   resumenPasiva,
   unidadesDeFicha,
   comprobarPedido,
@@ -295,7 +297,10 @@ function conPasivas(f: FichaPJ): FichaPJ {
     base && /^Pasiva\b/.test(base.meta)
       ? [{ arbol: f.clan, nombre: base.nombre, id: base.nombre, efecto: [calcularEfecto(base.efecto, f.atributos), unidadesDeFicha(base.descripcion, niveles)].filter(Boolean).join(' - '), descripcion: base.descripcion, resumen: resumenPasiva(base.nombre) }]
       : [];
-  return { ...f, pasivas };
+  // El Ninken de un Inuzuka sube con él (Ivan, 24-12-2026).
+  if (!f.ninken) return { ...f, pasivas };
+  const maximo = maximoDeNinken(f.atributos, f.arboles.flatMap((a) => a.especialidades));
+  return { ...f, pasivas, ninken: { maximo, lista: f.ninken.lista.map((n) => ({ ...n, ...numerosDeNinken(f) })) } };
 }
 
 function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
@@ -332,8 +337,12 @@ function crearFicha(b: Borrador, d: DatosFormulario): FichaPJ {
     : [];
   const resumen = comprobar(b).resumen!;
   const imagen = d.imagen ? `data:${d.imagen.tipo};base64,${d.imagen.base64}` : null;
+  const numerosNinken = () => numerosDeNinken({ atributos: b.atributos, cuerpo: b.cuerpo, vidaMax: resumen.vida, chakraMax: resumen.chakra });
   return {
     nombre: nombreConClan(d.nombre, b.clan),
+    ...(/inuzuka/i.test(b.clan)
+      ? { ninken: { maximo: 1, lista: [{ nombre: d.ninken?.nombre.trim() || `Ninken de ${d.nombre}`, aspecto: d.ninken?.aspecto.trim() ?? '', ...numerosNinken() }] } }
+      : {}),
     apodo: d.apodo || null,
     avatarUrl: imagen,
     edad: d.edad,
@@ -844,6 +853,14 @@ export function respuestaDemo(metodo: string, ruta: string, cuerpo?: any): Resul
     }
     s.ficha = f;
     return { datos: { ficha: conPasivas(f), texto: textoFicha(f) } };
+  }
+  if (ruta === '/ficha/ninken') {
+    if (!s.ficha?.ninken) return { codigo: 422, motivo: 'Solo los Inuzuka tienen un Ninken.' };
+    const pedido = (cuerpo?.ninken ?? []) as { nombre: string; aspecto: string }[];
+    const { maximo } = conPasivas(s.ficha).ninken!;
+    if (!pedido.length || pedido.length > maximo) return { codigo: 422, motivo: `Puedes llevar ${maximo} Ninken como mucho.` };
+    s.ficha = { ...s.ficha, ninken: { maximo, lista: pedido.map((n) => ({ ...n, ...numerosDeNinken(s.ficha!) })) } };
+    return { datos: { ficha: conPasivas(s.ficha), texto: textoFicha(s.ficha) } };
   }
   if (ruta === '/ficha') {
     if (!s.ficha) return { datos: { ficha: null, texto: 'Aún no tienes ficha.' } };

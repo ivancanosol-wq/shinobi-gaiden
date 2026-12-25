@@ -84,10 +84,10 @@ El sapo usa los **atributos del invocador** (FUE, DES, CCK, INT), como el Ninken
 
 **Especialidades:**
 - **Kuchiyose: Fukasaku** (Yang · Nivel 5 · 90 de Chakra y 45 por turno · INGA101E). Invoca a Fukasaku, un sapo anciano (30 cm) de cejas y barba canosas, muy inteligente y olvidadizo, uno de los dos Nidaisengama.
-  - **Ficha propia:** actúa con su ficha completa (en `personajes-del-mundo.md`, nivel 17), no con tus estadísticas. Gasta tu Chakra en sus técnicas. **El equilibrio de su poder se compensa con el coste en Chakra**: invocarlo y mantenerlo es caro, y no se limita su nivel al del invocador. Actúa en tu turno, gastando una de tus 3 acciones.
+  - **Ficha propia:** actúa con su ficha completa (en `personajes-del-mundo.md`, nivel 17), no con tus estadísticas. Actúa en tu turno con sus propias 3 acciones y paga sus técnicas con su propio Chakra. **El equilibrio de su poder se compensa con lo que cuesta tenerlo**: invocarlo y mantenerlo lo pagas tú y es caro, y no se limita su nivel al del invocador.
   - **Técnicas:** Suiton y Fuuton hasta rango B. Con el Modo Sennin del invocador, usa por su cuenta las técnicas Senpō de Gama (Senjutsu).
 - **Kuchiyose: Shima** (Yang · Nivel 5 · 90 de Chakra y 45 por turno · INGA102E). Invoca a Shima, una sapa anciana (30 cm) de color violeta y rulos, de corazón abierto y respetada como «Madre del Camino del Sapo».
-  - **Ficha propia:** como Fukasaku, con su ficha completa en `personajes-del-mundo.md` (nivel 17).
+  - **Ficha propia:** como Fukasaku (sus 3 acciones y su Chakra), con su ficha completa en `personajes-del-mundo.md` (nivel 17).
   - **Técnicas:** Suiton y Fuuton hasta rango B, y los Senpō propios con Modo Sennin.
 - **Kuchiyose: Yatai Kuzushi** (Yang · Nivel 4 · 55 de Chakra · INGA103E). Invoca un sapo gigante de 18 metros que **cae del cielo** sobre un objetivo.
   - **Daño:** [CCKx1]. Inmoviliza al objetivo **2 turnos**.

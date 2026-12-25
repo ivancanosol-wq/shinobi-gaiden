@@ -1,4 +1,7 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { ajustarNinken } from "./ninken.js";
+import { armadurasAlFinal, textoArmaduras } from "./armaduras.js";
+import { saludAlFinal } from "./efectos-texto.js";
 import { DORMIDO, desvelar, elementosDondeEsta, trasAlterar } from "./alterados.js";
 import { DECAIMIENTO, PANICO, PETRIFICADO, cuerpoAjenoAlFinal } from "./cuerpo-ajeno.js";
 import { CONCIENCIA, alVolverEnSi, cargasDeConciencia } from "./confusion.js";
@@ -9,7 +12,7 @@ import { climaAlFinal } from "./clima.js";
 import { avisoDeTenrou } from "./clanes-npc.js";
 import { segundosQuePierde } from "./aldea.js";
 import { clonesCaidos } from "./clones.js";
-import { avisoDeClones, despisteDelTurno } from "./despiste.js";
+import { avisoDeClones, despisteDelTurno, perderDeVista } from "./despiste.js";
 import { concentradosAlFinal, romperCadaTurno } from "./concentrado.js";
 import { aturdidosDelTurno, cuervosAlFinal } from "./aturdido.js";
 import { chakraDeAliado } from "./sueltas-npc.js";
@@ -18,6 +21,7 @@ import { trampasAlFinal } from "./trampas.js";
 import { giganteAlFinal } from "./gigante.js";
 import { sinSuCausa } from "./sangre.js";
 import { gatosAlFinal } from "./cascabeles.js";
+import { gasesAlFinal } from "./gases.js";
 import { ILUSION, babasAlFinal, ilusionAlFinal, salirDeIlusion } from "./babas.js";
 import { compartirConYamata, paroAlFinal } from "./sapos-serpientes.js";
 import { suelosAlFinal } from "./suelos.js";
@@ -86,6 +90,8 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...trampasAlFinal(c));
   // Sansei Ame y Jūyōna Kenshutsu: quien respira el gas queda envenenado (babas.ts).
   avisos.push(...babasAlFinal(c));
+  // Gases, ciénagas y nidos con sitio (gases.ts).
+  avisos.push(...gasesAlFinal(c));
   if (c.campo?.length) {
     for (const b of c.campo) if (b.turnos !== null) b.turnos -= 1;
     c.campo = c.campo.filter((b) => b.turnos === null || b.turnos > 0);
@@ -239,7 +245,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...ahogarAlFinal(c));
   avisos.push(...satetsuAlFinal(c));
   // Kai Denpa y la piedra de Nitari y Aikou Ishi (cuerpo-ajeno.ts).
-  avisos.push(...cuerpoAjenoAlFinal(c));
+  avisos.push(...cuerpoAjenoAlFinal(c), ...saludAlFinal(c), ...armadurasAlFinal(c));
   for (const p of c.participantes) {
     cargasDeConciencia(p);
     const seHunde = hundirseEnBarro(c, p);
@@ -278,11 +284,11 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   avisos.push(...climaAlFinal(c));
   avisos.push(...terrenoAlFinal(c), ...aguaAlFinal(c), ...ajustarRyoiki(c), ...resolverCaidas(c));
   avisos.push(...seresAlFinal(c));
-  avisos.push(...retirarInvocaciones(c));
+  avisos.push(...ajustarNinken(c), ...retirarInvocaciones(c));
   avisos.push(...salirDelSello(c));
   c.turno += 1;
   dejarLibrarse(c);
-  avisos.push(...cuervosAlFinal(c), ...romperCadaTurno(c), ...aturdidosDelTurno(c), ...clonesCaidos(c), ...despisteDelTurno(c));
+  avisos.push(...cuervosAlFinal(c), ...romperCadaTurno(c), ...aturdidosDelTurno(c), ...clonesCaidos(c), ...perderDeVista(c, true), ...despisteDelTurno(c));
   for (const p of c.participantes) if (!p.cayendo) delete p.aterriza;
   for (const p of c.participantes) delete p.sorpresa;
   // Bonos de escena: nieblas y humos, la Velocidad bajo el agua y Hinoiri (Ivan, 18-12-2026).
@@ -321,6 +327,7 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       const arena = p.esPJ || verRivales ? unidadesLibres(c, p) : null;
       if (arena) partes.push(`Satetsu ${arena.libres}/${arena.total} Unidades libres`);
       if (p.coraza) partes.push(`armadura de arena ${p.coraza.valor}`);
+      partes.push(...textoArmaduras(p));
       if (p.recursos && (p.esPJ || verRivales))
         for (const [n, r] of Object.entries(p.recursos)) partes.push(n === "Furor" ? `Furor ${r!.valor}` : `${n} ${r!.valor}/${r!.max}`);
       const cd = Object.keys(p.cooldowns);

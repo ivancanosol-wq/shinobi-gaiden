@@ -55,11 +55,13 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   KONJ102E: { cuerpo: true, rango: 3 }, // «su alcance aumenta 1 metro»
   TAJU202E: { variantes: { "Senpū Rendan": { cuerpo: true } } },
   SPGT301E: { variantes: { Hikaku: { cuerpo: true }, Kedama: { rango: 30 } } },
+  TENB302E: { cuerpo: true },
   SPLO301E: { variantes: { "Dorobō No Hitto": { cuerpo: true }, "Rōgafūfūken": { cuerpo: true } } },
   SPOS303E: { variantes: { Kousou: { cuerpo: true } } },
   // Iwa
   ICHI103E: { rango: 25 },
   KAMI001R: { rango: 20 },
+  KAMI102E: { usuario: true }, // las larvas; los aguijones, en EFECTO_POR_SEXO
   KAMI103E: { usuario: true },
   KAMI003R: { radio: 20, usuario: true },
   KAZA101B: { rango: 20 },
@@ -92,7 +94,7 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   ARAS202E: { rango: 25 },
   ARAS302E: { rango: 80 },
   CHIN001R: { rango: 10 },
-  CHIN101E: { rango: 25 },
+  CHIN101E: { variantes: { Lanza: { rango: 10 }, Chorros: { rango: 25 } } },
   CHIN102E: { rango: 40, radio: 10 },
   CHIN103E: { rango: 15 },
   CHIN201E: { rango: 10 },
@@ -188,6 +190,8 @@ export const ALCANCES: Record<string, Alcance | PorVariante> = {
   ARAS003R: { rango: 20 },
   FUUM102E: { rango: 20 },
   FUUM103E: { rango: 40 },
+  FUUM303E: { rango: 20 }, // el nexo aguanta 20 m (nexo.ts)
+  ARAS301E: { radio: 2.5 }, // «una explosión de 5 metros de diámetro»
   HYOU101E: { rango: 25 },
   HYOU002R: { rango: 20 },
   HYOU201E: { rango: 25, linea: 3 },

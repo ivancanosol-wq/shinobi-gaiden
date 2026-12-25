@@ -87,11 +87,12 @@ const POR_MATERIAL: Record<string, Record<string, [string | number, string][]>> 
  * se atrapa igual, porque el texto no dice cuánta Parálisis causa.
  */
 export const TERRENO = "DOKA301E";
-export const EFECTO_TERRENO = "50 de Metros de terreno (Despertar) - [CCKx2] de Daño (Atacar) - [CCKx1,5] de Resistencia (Muro) - 20 de Inmovilización (Atrapar)";
-export const COSTE_TERRENO = "110 de Chakra (Despertar) · 60 de Chakra por turno (Despertar) · 15 de Chakra (Atacar) · 15 de Chakra (Muro) · 15 de Chakra (Atrapar)";
+export const EFECTO_TERRENO = "50 de Metros de terreno (Despertar) - [CCKx2] de Daño (Atacar) - [CCKx1,5] de Resistencia (Muro) - [CCKx1,5] de Resistencia (Cúpula) - 20 de Inmovilización (Atrapar)";
+export const COSTE_TERRENO = "110 de Chakra (Despertar) · 60 de Chakra por turno (Despertar) · 15 de Chakra (Atacar) · 15 de Chakra (Muro) · 15 de Chakra (Cúpula) · 15 de Chakra (Atrapar)";
 const ORDENES: Record<string, Record<string, [string | number, string][]>> = {
   atacar: { Kami: [[20, "de Velocidad"]], Sekkai: [["MCCKx1", "de Daño"]], Tetsu: [[LESION_GRAVE, "de Lesión"]] },
   muro: { Sekkai: [["MCCKx1", "de Resistencia"]], Tetsu: [["CCKx1,5", "de Daño (Contraataque)"]], Kongou: [["MCCKx3", "de Resistencia"]] },
+  cupula: { Sekkai: [["MCCKx1", "de Resistencia"]], Tetsu: [["CCKx1,5", "de Daño (Contraataque)"]], Kongou: [["MCCKx3", "de Resistencia"]] },
   atrapar: { Kami: [[20, "de Velocidad"]], Kongou: [["MCCKx2", "de Daño por Turno"]] },
 };
 export const esOrdenDelTerreno = (t: Pick<TecnicaLanzada, "id" | "variante">) => t.id === TERRENO && normal(t.variante ?? "") in ORDENES;
@@ -99,7 +100,7 @@ export function motivoTerreno(p: Participante, id: string, variante?: string): s
   if (id !== TERRENO) return null;
   const activo = p.mantenidas.some((m) => m.id === TERRENO);
   if (esOrdenDelTerreno({ id, variante })) return activo ? null : `${p.nombre} no tiene el terreno convertido: antes, Kakusei Seikaku con la variante «Despertar».`;
-  if (activo) return `${p.nombre} ya tiene el terreno convertido: usa «Atacar», «Muro» o «Atrapar».`;
+  if (activo) return `${p.nombre} ya tiene el terreno convertido: usa «Atacar», «Muro», «Cúpula» o «Atrapar».`;
   return materialDe(p) ? null : `${p.nombre} necesita un material activo (Dōka Ninpō, ${DOKA}).`;
 }
 /** Moku: mantener el terreno cuesta 20 de Chakra menos por turno. */

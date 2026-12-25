@@ -153,6 +153,8 @@ export function quienAplica(tipo: string): string | null {
   const e: EfectoCalculado[] = [{ valor: 20, tipo }];
   const t = normal(tipo).replace(/^de\s+/, "");
   if (esDaño(tipo)) return "daño";
+  // Los números de un ser que saca la técnica (seres.ts).
+  if (/ del ser$/.test(t)) return "ser";
   if (tipoNoDaño(tipo)) return / en (ataques|golpes) /i.test(tipo) ? "bono" : "contraataque";
   if (/^resistencia$/.test(t)) return "resistencia";
   if (/^resistencia a aliados$/.test(t)) return "resistencia a aliados";
@@ -239,7 +241,7 @@ export interface HeridasNPC {
 /** Al terminar el combate: Vida, Chakra y heridas de cada rival, por nombre. */
 export function heridasDeRivales(c: Combate): Record<string, HeridasNPC> {
   const res: Record<string, HeridasNPC> = {};
-  for (const p of c.participantes.filter((x) => !x.esPJ && !x.invocador)) {
+  for (const p of c.participantes.filter((x) => !x.esPJ && (!x.invocador || x.invocacion?.ninken))) {
     const secuelas = secuelasDelCombate(p);
     if (p.vida < p.vidaMax || p.chakra < p.chakraMax || secuelas) res[p.nombre.toLowerCase()] = { vida: p.vida, chakra: p.chakra, secuelas };
   }

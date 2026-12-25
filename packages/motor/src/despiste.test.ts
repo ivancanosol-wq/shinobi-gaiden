@@ -15,6 +15,7 @@ import {
   prepararEscenario,
   registrarTecnica,
   resolverAtaque,
+  mover,
   sinDelatar,
   type Combate,
   type Participante,
@@ -287,5 +288,77 @@ describe("Los clones de un rival, a la vista del jugador", () => {
     expect(yo.ultima!.blanco).toBeUndefined();
     yo.pos = { ...ren.pos!, y: ren.pos!.y - 1 };
     expect(resolverAtaque(c, "Yo", "Ren", "ninguna")).toMatchObject({ receptor: "Ren" });
+  });
+});
+
+describe("Perderlos de vista (Ivan, 25-12-2026)", () => {
+  const deHumo = (c: Combate, x: number, y: number, radio = 3) => (c.nubes = [{ tipo: "humo", tecnica: "Bomba de humo", origen: "HUMO", de: "Yo", turnos: 3, centro: { x, y }, radio }]);
+  function delatados(sitio = { x: 0, y: 1 }) {
+    const { c, yo, ren, lanza } = campo();
+    ren.pos = { x: 0, y: 12 };
+    dados(tirada(10));
+    lanza(yo, barro());
+    clonesDe(c, yo).forEach((k, i) => (k.pos = { x: sitio.x + i / 10, y: sitio.y }));
+    sabe(c, ren, "Yo", true);
+    return { c, yo, ren, engañan: () => sinDelatar(c, ren, yo).solidos.length };
+  }
+
+  it("si el original y sus clones entran en el humo, los delatados vuelven a despistar", () => {
+    const { c, ren, yo, engañan } = delatados();
+    expect(engañan()).toBe(0);
+    deHumo(c, 0, 0);
+    // Dentro no se les puede delatar, aunque gane la tirada.
+    dados(0.999);
+    expect(finDeTurno(c).join(" ")).toContain("Ren pierde de vista a Yo");
+    expect(engañan()).toBe(3);
+    expect(distinguir(c, ren, yo).ve).toBe(false);
+    expect(engañan()).toBe(3);
+    // Al salir, hay que volver a delatarlos.
+    c.nubes = [];
+    finDeTurno(c);
+    ren.cuerpoActual.sigilo = 60;
+    distinguir(c, ren, yo);
+    expect(engañan()).toBe(2);
+  });
+
+  it("si solo entra un clon delatado y al original se le ve, se sabe quién es", () => {
+    const { c, engañan } = delatados({ x: 8, y: 0 });
+    deHumo(c, 8, 0, 2);
+    finDeTurno(c);
+    expect(engañan()).toBe(0);
+  });
+
+  it("con entrar moviéndose basta, y el muro tapa igual; quien ve en el humo no los pierde", () => {
+    const a = delatados();
+    deHumo(a.c, 0, 1, 1.5);
+    a.yo.pos = { x: 6, y: 1 };
+    expect(mover(a.c, "Yo", { punto: { x: 1, y: 1 }, segundos: 1 })).toMatchObject({ resumen: expect.stringContaining("pierde de vista") });
+    expect(a.engañan()).toBe(3);
+
+    const m = delatados();
+    m.c.mapa!.elementos.push({ nombre: "Muro", tipo: "obstaculo", x: 0, y: 5, ancho: 10, largo: 1 });
+    finDeTurno(m.c);
+    expect(m.engañan()).toBe(3);
+
+    const b = delatados();
+    deHumo(b.c, 0, 0);
+    b.ren.veEn = ["humo"];
+    finDeTurno(b.c);
+    expect(b.engañan()).toBe(0);
+  });
+
+  it("al PJ le pasa lo mismo con los de un rival, y la niebla de todo el campo o la clara no cuentan", () => {
+    const { c, yo, ren, lanza } = campo();
+    dados(tirada(10));
+    lanza(ren, barro());
+    sabe(c, yo, "Ren", true);
+    dados(0.001);
+    c.nubes = [{ tipo: "niebla", tecnica: "Niebla", origen: "X", de: "Ren", turnos: 3 }, { tipo: "niebla_clara", tecnica: "Vapor", origen: "Y", de: "Ren", turnos: 3, centro: { x: 0, y: 5 }, radio: 9 }];
+    finDeTurno(c);
+    expect(sinDelatar(c, yo, ren).solidos).toHaveLength(0);
+    deHumo(c, ren.pos!.x, ren.pos!.y, 6);
+    finDeTurno(c);
+    expect(sinDelatar(c, yo, ren).solidos).toHaveLength(3);
+    expect(panelCombate(c).luchadores.filter((l) => l.nombre.includes("Clon"))).toEqual([]);
   });
 });

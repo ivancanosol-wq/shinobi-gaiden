@@ -56,7 +56,7 @@ export const CONO_DE_PROYECTILES = 20;
  * Mandan varias cosas, pero no salen en cono: van solas a por su rival (abejas, insectos, anguilas,
  * haces que persiguen), las mueve el usuario, caen o se colocan donde quiere, o salen de una en una.
  */
-const SIN_CONO = /^(KAMI|ABUR|KIRRAI$|AMAG201E$|MIRO10[12]E$|KAZA101E$|SHOK101E$|SUZU203E$|YOIC|SPAR302E$|INGA201E$|INSE303E$)/;
+const SIN_CONO = /^(KAMI|ABUR|KIRRAI$|AMAG201E$|MIRO10[12]E$|KAZA101E$|SHOK101E$|SUZU203E$|YOIC|ARAS302E$|SPAR302E$|INGA201E$|INSE303E$)/;
 export const sinCono = (id: string): boolean => SIN_CONO.test(id);
 /** Varios proyectiles que salen en cono. */
 export const enCono = (t: TecnicaLanzada): boolean => variosProyectiles(t) && !sinCono(t.id) && vaEnRecta(t);

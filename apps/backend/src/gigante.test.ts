@@ -78,8 +78,10 @@ describe('Nikudan Sensha: sus dos partes', () => {
     registrarTecnica(r, { id: 'X001R', nombre: 'Golpe', naturaleza: 'Katon', nivel: 1, efectos: [{ valor: 100, tipo: 'de Daño' }] }, { combate: c });
     const { l } = await lanza(s, 'AKIM002R', 'Baika');
     expect(esOfensiva(l)).toBe(false);
-    const x = resolverAtaque(c, 'Ren', 'Sala', 'choque');
-    expect('motivo' in x ? x.motivo : x.daño).toBe(20);
+    // Declararlo contra el golpe es ponérselo: para 80 de los 100 (armaduras.ts).
+    const vida = s.vida;
+    resolverAtaque(c, 'Ren', 'Sala', 'choque');
+    expect(vida - s.vida).toBe(20);
   });
 
   it('sin decir la forma, pide cuál', async () => {

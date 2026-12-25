@@ -8,7 +8,12 @@
  * - Kujaku Myōhō, Youkai (KUJA303E): si el usuario cae, un ente igual a él con el Chakra que selló, que
  *   también es su Vida, y solo técnicas Kujaku.
  *
- * Decisiones de Claude: la bestia Kemono aguanta un golpe y el dragón Kujaku tres (cae con el cuarto);
+ * - Kusari Hebi (KUSA203E), Senshi No Neko (INGT001R), Chiouken (INMU001R) y Ōkami No Mure (INLO102E); Ivan, 24-12-2026.
+ *
+ * Decisiones de Claude: el guerrero de Senshi No Neko pega con su propio Control de Chakra (−10); los murciélagos de
+ * Chiouken llevan la mitad de la Vida de su tamaño (20 % cada mediano; el grande, su 70 % entero) y su Velocidad y
+ * Sigilo de la tabla; ninguno de los dos cuesta mantenerlo, porque la técnica no lo dice; los lobos se ven como lobos
+ * en el mapa, aunque tomen la apariencia de quien los llama; aplastar de Kusari Hebi inmoviliza 1 turno. La bestia Kemono aguanta un golpe y el dragón Kujaku tres (cae con el cuarto);
  * la bestia Gou tiene además [CCKx1] de Vida; los seres pegan a 2 m; lo que crean las mejoras de Daño y
  * de Resistencia de su rama va a sus ataques y a su Vida; solo cabe un ser de cada técnica a la vez,
  * salvo dos leones («máximo 2») y dos serpientes («hasta 2»).
@@ -55,6 +60,12 @@ interface Ser {
   nombres: string[];
   /** Vida: la Resistencia de su texto; uno por nombre, o el mismo para todos. */
   vida: string[];
+  /** Vida: tanto por ciento de la máxima de su dueño. */
+  vidaPct?: number;
+  /** Lo que resta a los atributos de su dueño. */
+  menosAtributos?: number;
+  /** Lo que resta a su Velocidad y su Sigilo, o a su Velocidad y su Destreza. */
+  cambia?: { velocidad?: string; sigilo?: string; DES?: string };
   /** Turnos que dura, contando el que aparece. */
   turnos?: number;
   /** Su Vida cuenta golpes, no puntos. */
@@ -113,6 +124,23 @@ const SERES: Record<string, Ser> = {
   // Shishi Dojo (Doton: Tenkkenro a nivel 5; Ivan, 23-12-2026): «una acción propia y 3 de movimiento», «las técnicas de
   // academia de taijutsu y defensivas» y «todo entre 2» de lo del usuario. Los 3 turnos se le propusieron y no los cambió.
   "SUNDOT:shishi dojo": { nombres: [1, 2, 3, 4, 5].map((n) => `Guerrero ${n}`), vida: [], mitad: true, turnos: 3, acciones: 1, tecnicas: ["TAIJ001R", "TAIJ002R", "TAIJ003R", "DEFE001R", "DEFE002R", "DEFE003R"] },
+  KUSA203E: {
+    nombres: ["Serpiente de cadenas"],
+    vida: ["CCKx2"],
+    cambia: { velocidad: "-MDESx1" },
+    ordenes: { "*": { cola: { efecto: "[CCKx1] de Daño" }, mordisco: { efecto: "[CCKx1] de Daño" }, aplastar: { efecto: "[CCKx1] de Daño - Inmovilización de 3 segundos" } } },
+  },
+  INGT001R: { nombres: ["Gato guerrero"], vida: ["MCCKx2"], menosAtributos: 10, ordenes: { "*": { katana: { efecto: "[CCKx1] de Daño" } } } },
+  "INMU001R:dos medianos": { nombres: ["Quiróptero", "Quiróptero 2"], vida: [], vidaPct: 20, vuela: true, cambia: { sigilo: "1" }, ordenes: { "*": { garra: { efecto: "[MFUEx2] de Daño" }, mordisco: { efecto: "[MFUEx2] de Daño" } } } },
+  "INMU001R:quiroptero mayor": { nombres: ["Quiróptero mayor"], vida: [], vidaPct: 70, vuela: true, cambia: { velocidad: "-2", sigilo: "-3" }, ordenes: { "*": { picado: { efecto: "[MFUEx3] de Daño" }, garra: { efecto: "[MFUEx3] de Daño" } } } },
+  INLO102E: {
+    nombres: [1, 2, 3, 4, 5, 6].map((n) => `Lobo ${n}`),
+    vida: ["1"],
+    porGolpes: true,
+    turnos: 4,
+    cambia: { velocidad: "-MDESx2", DES: "-MDESx2" },
+    ordenes: { "*": { golpe: { efecto: "[CCK/4] de Daño" }, mordisco: { efecto: "[CCK/4] de Daño" } } },
+  },
   NAGA202E: { nombres: ["Aokuchinawa"], vida: ["CCKx1"], maximo: 2, ordenes: { "*": { mordisco: { efecto: "[CCKx1,5] de Daño - [MCCKx1] de Reducción de Velocidad, Destreza y Sigilo" } } } },
 };
 
@@ -168,6 +196,14 @@ function partirPorDos(x: Participante, p: Participante): void {
   x.chakra = x.chakraMax = mitad(p.chakraMax);
 }
 
+const menosTodo = <T extends object>(o: T, n: number): T => (n ? (Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" ? Math.max(1, v - n) : v])) as T) : o);
+/** Su Velocidad, su Sigilo y su Destreza, si su texto o su tabla los cambia. */
+function cambiarSer(x: Participante, p: Participante, s: Ser): void {
+  const n = (f: string | undefined) => (f ? (f.startsWith("-") ? -unValor(f.slice(1), p) : unValor(f, p)) : 0);
+  for (const k of ["velocidad", "sigilo"] as const) x.cuerpo[k] = x.cuerpoActual[k] = Math.max(1, x.cuerpo[k] + n(s.cambia?.[k]));
+  x.atributos.DES = Math.max(1, x.atributos.DES + n(s.cambia?.DES));
+}
+
 /** Al lanzar la técnica: entran en el combate. */
 export function crearSeres(c: Combate | undefined, p: Participante, t: TecnicaLanzada, mantenida: boolean, aliados?: Participante[]): string[] {
   if (t.id === YOUKAI) {
@@ -179,8 +215,10 @@ export function crearSeres(c: Combate | undefined, p: Participante, t: TecnicaLa
   const notas = dejarDeTocar(c, p, t);
   if (t.id === KUJAKU_BESTIA) for (const x of suyos(c, p, t.id)) quitarInvocacion(c, x);
   // Mejoras de su rama: la Resistencia, a su Vida; el Daño y los demás efectos, a sus golpes.
+  // Lo que las mejoras de una invocación llaman «del guerrero» o «de la invocación» es del ser.
+  for (const e of t.efectos) e.tipo = e.tipo.replace(/ (del guerrero|de la invocaci[oó]n)$/i, "");
   const masVida = valorDe(t.efectos, /^de resistencia$/);
-  const extra = t.efectos.filter((e): e is EfectoCalculado => e.valor !== null && !/ del ser$|^de (rango|alcance|radio|velocidad|resistencia)$/.test(normal(e.tipo).trim()));
+  const extra = t.efectos.filter((e): e is EfectoCalculado => e.valor !== null && !/ del ser$|^%|vida a la invocacion|^de (rango|alcance|radio|velocidad|resistencia)$/.test(normal(e.tipo).trim()));
   const cuantos = Math.min(t.golpes ?? 1, (s.maximo ?? 1) - suyos(c, p, t.id).length);
   const nombres = s.nombres.length > 1 ? s.nombres : Array.from({ length: Math.max(1, cuantos) }, () => s.nombres[0]!);
   const atr = atributosEnCombate(p);
@@ -188,8 +226,10 @@ export function crearSeres(c: Combate | undefined, p: Participante, t: TecnicaLa
   nombres.forEach((clase, i) => {
     let nombre = clase;
     for (let n = 2; buscarParticipante(c, nombre); n++) nombre = `${clase} ${n}`;
-    const x = nuevoParticipante({ nombre, atributos: { ...p.atributos, ...atr, CCK: atr.CCK + (s.cck ?? 0) }, cuerpo: { ...p.cuerpo } });
-    x.vida = x.vidaMax = (s.mitad ? 0 : unValor(s.vida[i] ?? s.vida[0]!, p)) + (s.porGolpes ? 0 : masVida);
+    const base = { ...p.atributos, ...atr, CCK: atr.CCK + (s.cck ?? 0) };
+    const x = nuevoParticipante({ nombre, atributos: menosTodo(base, s.menosAtributos ?? 0), cuerpo: { ...p.cuerpo } });
+    cambiarSer(x, p, s);
+    x.vida = x.vidaMax = (s.mitad ? 0 : s.vidaPct ? Math.max(1, Math.floor((p.vidaMax * s.vidaPct) / 100)) : unValor(s.vida[i] ?? s.vida[0]!, p)) + (s.porGolpes ? 0 : masVida);
     x.chakra = x.chakraMax = 0;
     if (s.mitad) partirPorDos(x, p);
     x.invocador = p.nombre;
@@ -200,7 +240,7 @@ export function crearSeres(c: Combate | undefined, p: Participante, t: TecnicaLa
       ser: { id: t.id, clase, mantenida, ...(t.variante ? { variante: t.variante } : {}), ...(extra.length ? { extra } : {}) },
       ...(s.turnos ? { turnos: s.turnos } : {}),
       ...(s.porGolpes ? { porGolpes: true } : {}),
-      ...(s.vuela ? { vuela: true, metros: VUELO } : {}),
+      ...(s.vuela ? { vuela: true, ...(s.vidaPct ? {} : { metros: VUELO }) } : {}),
       ...(s.hasta ? { hasta: s.hasta } : {}),
       ...(s.sinArrojadizas ? { sinArrojadizas: true } : {}),
       ...(s.tecnicas ? { tecnicas: s.tecnicas } : {}),
@@ -325,7 +365,7 @@ export function ordenarASer(c: Combate, nombre: string, orden?: string): { resum
 export function motivoLejosDelDueño(c: Combate, p: Participante, pos: Punto | undefined): string | null {
   const max = p.invocacion?.hasta;
   const dueño = max ? buscarParticipante(c, p.invocador ?? "") : undefined;
-  if (!max || !pos || !dueño?.pos || distanciaPlana(pos, dueño.pos) <= max + 0.05) return null;
+  if (!max || !pos || !dueño?.pos || (p.invocacion?.ninken && estaInconsciente(dueño)) || distanciaPlana(pos, dueño.pos) <= max + 0.05) return null;
   return `${p.nombre} no se separa más de ${max} m de ${dueño.nombre}, y ahí estaría a ${Math.round(distanciaPlana(pos, dueño.pos) * 10) / 10}.`;
 }
 

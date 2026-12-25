@@ -33,6 +33,7 @@ import {
   sacaClones,
   textoBlanco,
   originalDe,
+  golpesFijos,
   proyectilesFijos,
   puntoDelPlan,
   selloDelPlan,
@@ -49,6 +50,9 @@ import {
   registrarTecnica,
   gratisPorEspecialidad,
   motivoDeclaradas,
+  motivoIdo,
+  motivoPiton,
+  motivoReparar,
   motivoPildora,
   tomarPildora,
   unidadDe,
@@ -141,6 +145,8 @@ import {
   type GravedadActo,
   gastarAccion,
   motivoTecnicaDeClon,
+  luchaConLoDeSuDueno,
+  motivoNinken,
   motivoZanzo,
   motivoCopias,
   motivoSanpo,
@@ -282,9 +288,10 @@ type LoAtado = Pick<TecnicaLanzada, 'explosion' | 'hilo' | 'humo'>;
 const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: boolean } | null): LoAtado => ({ ...(x?.explosion ? { explosion: x.explosion } : {}), ...(x?.hilo ? { hilo: true } : {}), ...(x?.humo ? { humo: true } : {}) });
 
 export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; unidades?: number; arma?: ModoArma; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
+  const golpes = uso.golpes ?? golpesFijos(t.tecnica.id, t.variante);
   const proyectiles = uso.proyectiles ?? proyectilesFijos(t.tecnica.id, uso.efectos);
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
-  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) && t.tecnica.id !== KAIHO ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.unidades ? { unidades: uso.unidades } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 ? { proyectiles } : {}) };
+  return { ...(CENTRO_USUARIO.test(t.tecnica.texto) && t.tecnica.id !== KAIHO ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(golpes ? { golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.unidades ? { unidades: uso.unidades } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 ? { proyectiles } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -875,6 +882,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const t = conVariante(t1, (e as { variante?: unknown })?.variante, await especialidadesDelPJ(f.datos, ctx.rutaDocs));
       const enFicha = comprobarEnFicha(f.datos, t, modo === 'activar' ? indices : []);
       if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
+      // Chiouken (INMU001R): el grande, solo con su mejora «Quiróptero Mayor» (la cuarta).
+      if (t.tecnica.id === 'INMU001R' && /mayor/i.test(t.variante ?? '')) {
+        const mayor = comprobarEnFicha(f.datos, t, [3]);
+        if ('motivo' in mayor) throw new ErrorHerramienta(mayor.motivo);
+      }
       const elegidas = mejorasPedidas(t, modo === 'activar' ? indices : []);
       if ('motivo' in elegidas) throw new ErrorHerramienta(elegidas.motivo);
       // Mejoras prestadas por una especialidad del PJ (Gōka Fūyō, Aramijutsu…).
@@ -931,7 +943,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoAgua(combate!, yo, t.tecnica.id) ?? motivoOla(combate!, yo, t.tecnica.id, t.variante) ?? motivoDragones(combate!, yo, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, yo, t.tecnica.id, t.variante, (e as { cantidad?: number })?.cantidad ?? undefined) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoZanzo(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza }) ?? motivoSanpo(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoReparar(combate!, yo, t.tecnica.id, t.variante) ?? motivoIdo(combate!, yo, t.tecnica.id) ?? motivoNinken(combate!, yo, t.tecnica.id, t.variante) ?? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoAgua(combate!, yo, t.tecnica.id) ?? motivoOla(combate!, yo, t.tecnica.id, t.variante) ?? motivoDragones(combate!, yo, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, yo, t.tecnica.id, t.variante, (e as { cantidad?: number })?.cantidad ?? undefined) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoZanzo(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza }) ?? motivoSanpo(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -939,6 +951,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const uso = usoDeTecnica(t, elegidas, modo, atrPJ, enFicha.arboles, masChakra, tope);
       const mejoraT = 'motivo' in uso ? 0 : dañoDeMejoras(t, uso, atrPJ, elegidas.length);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
+      const piton = yo && modo === 'activar' ? motivoPiton(yo, t.tecnica.id, elegidas.map((m) => m.nombre)) : null;
+      if (piton) throw new ErrorHerramienta(piton);
       const unidadesU = unidadDe(t.datos.coste.texto, uso.efectos);
       // Medidores de clan (decisión de Ivan, 16-12-2026): la Hidratación que invierte se gasta;
       // la Gordura invertida en un jutsu Akimichi suma 1 de Daño por punto (Karorī Kontorōru) y se gasta.
@@ -1085,7 +1099,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         // Su primera acción nueva de esta respuesta cierra antes el turno (Ivan, 18-12-2026).
         const cierreS = combateS && pS ? await antesDeDeclarar(ctx, combateS, pS, reaccionDe(d), suelta.id) : null;
         // Un clon sólido (clones.ts): lo que sabe su dueño; si es del PJ, lo que tenga en su ficha.
-        const clonS = !!pS?.invocacion?.clon;
+        const clonS = luchaConLoDeSuDueno(pS);
         const noClon = pS ? motivoTecnicaDeClon(pS, suelta.id) : null;
         if (noClon) throw new ErrorHerramienta(noClon);
         const deClonPJ = clonS && quienPaga(combateS!, pS!).esPJ ? ctx.partida.ficha : null;
@@ -1145,7 +1159,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const combate = combateDe(ctx);
       const p = combate ? buscarParticipante(combate, npc) : undefined;
       // Un clon sólido (clones.ts) lucha con lo que sabe su dueño: la ficha del NPC o la del PJ.
-      const dueñoClon = combate && p?.invocacion?.clon ? quienPaga(combate, p) : undefined;
+      const dueñoClon = combate && p && luchaConLoDeSuDueno(p) ? quienPaga(combate, p) : undefined;
       const deClon = dueñoClon?.esPJ ? ctx.partida.ficha : null;
       const conFicha = (dueñoClon?.nombre ?? npc).toLowerCase();
       const fichaNPC = (ctx.estado.npcs.find((x) => x.nombre.toLowerCase() === conFicha)?.ficha ?? {}) as Record<string, unknown>;
@@ -1180,7 +1194,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           jefe,
         );
         if (mal) throw new ErrorHerramienta(mal);
-        if (!p.invocacion.jefe && !p.invocacion.ser && !p.invocacion.clon && pagador?.esPJ) {
+        if (!p.invocacion.jefe && !p.invocacion.ser && !luchaConLoDeSuDueno(p) && pagador?.esPJ) {
           const enFicha = comprobarEnFicha(ctx.partida.ficha?.datos, t, elegidas.map((m) => m.indice));
           if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
         }
@@ -1194,13 +1208,15 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoAgua(combate!, p, t.tecnica.id) ?? motivoOla(combate!, p, t.tecnica.id, t.variante) ?? motivoDragones(combate!, p, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, p, t.tecnica.id, t.variante, typeof d.cantidad === 'number' ? d.cantidad : undefined) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoZanzo(p, { id: t.tecnica.id, naturaleza: t.datos.naturaleza }) ?? motivoSanpo(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoReparar(combate!, p, t.tecnica.id, t.variante) ?? motivoIdo(combate!, p, t.tecnica.id) ?? motivoNinken(combate!, p, t.tecnica.id, t.variante) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoAgua(combate!, p, t.tecnica.id) ?? motivoOla(combate!, p, t.tecnica.id, t.variante) ?? motivoDragones(combate!, p, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, p, t.tecnica.id, t.variante, typeof d.cantidad === 'number' ? d.cantidad : undefined) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoZanzo(p, { id: t.tecnica.id, naturaleza: t.datos.naturaleza }) ?? motivoSanpo(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
         if (req) throw new ErrorHerramienta(req);
       }
       const topeClon = deClon ? nivelMaxTecnica(nivelPorExp(deClon.exp)) : undefined;
       const uso = usoDeTecnica(t, elegidas, 'activar', atr, enFichaClon?.arboles ?? [], 0, topeClon);
       const mejoraN = 'motivo' in uso ? 0 : dañoDeMejoras(t, uso, atr, elegidas.length);
       if ('motivo' in uso) throw new ErrorHerramienta(uso.motivo);
+      const piton = p ? motivoPiton(p, t.tecnica.id, elegidas.map((m) => m.nombre)) : null;
+      if (piton) throw new ErrorHerramienta(piton);
       // Medidores de clan del NPC (Ivan, 18-12-2026), igual que los del PJ.
       let notaCantidadN: string | null = null;
       const unidadesN = unidadDe(t.datos.coste.texto, uso.efectos);
@@ -1744,7 +1760,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const c = combateDe(ctx);
         const yo = c ? (c.participantes.find((x) => x.nombre === quien(d)) ?? null) : null;
         // El punto que tocó el jugador en las ventanas del turno manda (Ivan, 22-12-2026).
-        const elegido = c && yo && (yo.esPJ || yo.invocacion?.clon) && typeof d.id === 'string' ? puntoDelPlan(c, d.id.trim().toUpperCase(), yo.esPJ ? undefined : yo.nombre) : null;
+        const elegido = c && yo && (yo.esPJ || luchaConLoDeSuDueno(yo)) && typeof d.id === 'string' ? puntoDelPlan(c, d.id.trim().toUpperCase(), yo.esPJ ? undefined : yo.nombre) : null;
         const pedido = elegido ?? (typeof d.centro === 'string' ? d.centro.trim() : '');
         // Contra alguien con clones, el motor dice a cuál va (despiste.ts; Ivan, 24-12-2026).
         const { centro, nota } = c && yo && pedido ? blancoDelCentro(c, yo, pedido) : { centro: pedido, nota: undefined };
