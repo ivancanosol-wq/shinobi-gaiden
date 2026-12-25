@@ -92,7 +92,7 @@ describe("turnos por el motor (Ivan, 18-12-2026)", () => {
     expect(motivoFin(d)).toMatch(/escapado/);
   });
 
-  it("Postura Defensiva: reinicia Esquiva y Choque, y vale desde el turno siguiente (también para el Kawarimi)", () => {
+  it("Postura Defensiva: reinicia Esquiva y Choque, y vale solo ese turno, también para el Kawarimi (Ivan, 25-12-2026)", () => {
     const c = empezarCombate(pj, [ren]);
     const t = c.participantes[0]!;
     lanza(c, 0, esquiva);
@@ -103,11 +103,13 @@ describe("turnos por el motor (Ivan, 18-12-2026)", () => {
     // El ninjutsu con el que chocó sigue en el suyo (Ivan, 25-12-2026).
     expect(t.cooldowns).toEqual({ KATO001R: 2 });
     expect(t.esquiva).toBeNull();
-    expect(motivoKawarimi(t, c.turno)).toMatch(/este turno/);
-    expect(reduccionDeteccion(t, c.turno)).toBe(0);
-    finDeTurno(c);
     expect(motivoKawarimi(t, c.turno)).toBeNull();
     expect(reduccionDeteccion(t, c.turno)).toBe(2);
+    const chakra = t.chakra;
+    finDeTurno(c);
+    expect([t.chakra, t.mantenidas]).toEqual([chakra, []]);
+    expect(motivoKawarimi(t, c.turno)).toMatch(/este mismo turno/);
+    expect(reduccionDeteccion(t, c.turno)).toBe(0);
   });
 
   it("zona en llamas: quema sola a quien alcanzó, hasta que sale", () => {

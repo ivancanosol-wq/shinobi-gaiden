@@ -116,7 +116,7 @@ export function ventajaAlDescubrir(p: Participante, ataque: boolean): { valor: n
 export const seisOjos = (p: Participante): boolean => p.mantenidas.some((m) => m.id === SEIS_OJOS);
 /**
  * «No puede ser sorprendido por técnicas de nivel 3 o inferior» (Ivan, 24-12-2026): aunque pierda la
- * tirada de Sigilo contra un ataque o una trampa, no sufre lo que añade la sorpresa (menos Esquiva y Daño extra).
+ * tirada de Sigilo contra un ataque o una trampa, no sufre lo que añade la sorpresa (no poder defenderse y Daño extra).
  */
 export const noLoSorprende = (p: Participante, t: Pick<TecnicaLanzada, "nivel">): boolean => seisOjos(p) && t.nivel <= 3;
 

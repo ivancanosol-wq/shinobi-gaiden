@@ -18,7 +18,7 @@ import type { Combate, Participante } from "./base.js";
 import { curacionDe } from "./despues.js";
 import { ID_SHUNKAN } from "./herramientas.js";
 import { distanciaEntre } from "./posiciones.js";
-import { motivoInmovilizado } from "./preparar.js";
+import { motivoNoActua } from "./preparar.js";
 import { ataquesContraPJ } from "./plan.js";
 import { formulaDe } from "./tecnicas.js";
 
@@ -54,7 +54,7 @@ export function motivoRemedio(c: Combate, p: Participante, o: Participante, r: R
   if (!USOS_DE_REMEDIO[r].includes(para)) return `«para» es ${USOS_DE_REMEDIO[r].join(", ")}.`;
   if (usos < 1) return `${p.nombre} no lleva ${objetoDeRemedio(r)}.`;
   if (estaInconsciente(p)) return `${p.nombre} está inconsciente.`;
-  const inm = motivoInmovilizado(p);
+  const inm = motivoNoActua(p);
   if (inm) return inm;
   if (p.entablado) return `${p.nombre} está en un cuerpo a cuerpo: no puede usar ${objetoDeRemedio(r)} bajo presión.`;
   if (o !== p && p.pos && o.pos && distanciaEntre(p.pos, o.pos) > ALCANCE + 0.05) return `${o.nombre} está a más de ${ALCANCE} m: primero hay que acercarse.`;

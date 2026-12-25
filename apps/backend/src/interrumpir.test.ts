@@ -195,3 +195,18 @@ describe('lo que decía su texto', () => {
     expect(s.vida).toBe(antes);
   });
 });
+
+describe('con el combate segundo a segundo', () => {
+  it('un golpe en el segundo 1 quita lo que preparaba para el 2, y solo se cuenta una vez', async () => {
+    const { c, s, r, lanza, da } = preparar({ vida: 60 });
+    c.iniciativas = { Ren: 5, Sala: 20 };
+    r.acciones = 2;
+    await lanza(r, 'YOIC103E', undefined, true);
+    s.acciones = 1;
+    await lanza(s, 'TAIJ001R', undefined, true);
+    expect(c.pendientes!.map((x) => [x.atacante, x.segundo])).toEqual([['Sala', 1], ['Ren', 2]]);
+    const texto = da(s, r);
+    expect(texto.match(/Ame No Ya/g)).toHaveLength(1);
+    expect(c.pendientes!.some((x) => x.atacante === 'Ren')).toBe(false);
+  });
+});

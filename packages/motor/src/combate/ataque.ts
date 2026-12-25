@@ -1,5 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { BAJO_CONTROL, CONTROL_FISICO, avisarInstinto, motivoContraQuienControla, motivoSoloResistir, soltarIlusiones } from "./ilusiones.js";
+import { BAJO_CONTROL, CONTROL_FISICO, avisarInstinto, motivoContraQuienControla, motivoSoloResistir, soltarIlusiones, esIlusion } from "./ilusiones.js";
 import { desestabilizar } from "./ninken.js";
 import { llevaPuesta, pararConArmadura } from "./armaduras.js";
 import { motivoBlanco } from "./despiste.js";
@@ -11,10 +11,10 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { sangrar } from "./acciones.js";
-import { conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante,
+import { esperaAlJugador, motivoChocado, conPendiente, pendienteDe, type Combate, type EfectoActivo, type Participante,
   type Pendiente, type TecnicaLanzada } from "./base.js";
 import { ID_CHOQUE, abrirForcejeo, acabarForcejeo, chocaComoNinjutsu, dañoDeChoque, motivoNoChocan } from "./choque.js";
-import { esNinjutsu, quitarTorpeza, reflejar } from "./comparativas.js";
+import { esNinjutsu, motivoNoLoVeVenir, noLoVeVenir, quitarTorpeza, reflejar } from "./comparativas.js";
 import { cambiaLaLuz, darBonos, dañoDe, resistenciaDe, tieneVentajaVelocidad } from "./medidores.js";
 import { delBandoPJ, NOMBRE_CUERPO, atributosEnCombate, bonoVentajaElemental, buscarParticipante, dañoSi, esDaño, valorDe, estadisticasDe, inmovilizacion, mejoraActual, motivoInmovilizado, moverAumento, nivelIntensidad, nombreEstadistica, normal, paralizadoDelTodo, tieneVentajaElemental, tipoNoDaño, type NivelIntensidad } from "./preparar.js";
 import { conResistencias, cortaOClava, elementoLanzada, esBukijutsu, esElemental, modoArmaDe } from "./resistencias.js";
@@ -40,7 +40,7 @@ import { contraArmas, dañoSegunMaterial } from "./materiales.js";
 import { devolverGoma, esGoma, reflejoDeGoma } from "./goma.js";
 import { SIN_RESISTENCIA, empujeHastaFuera, evadeComoGato, marcarConTenrou } from "./clanes-npc.js";
 import { avanzarConElRival, trasManiobra } from "./maniobras.js";
-import { alBloquear, alcanceDeEsquiva, desaparecer, menosEmpuje, potencialMaximo, quienLoProtege, reaccionarAlSigilo, suavizar, trasBloquear } from "./defensas.js";
+import { alBloquear, alcanceDeEsquiva, desaparecer, esquivaLoOculto, menosEmpuje, potencialMaximo, quienLoProtege, reaccionarAlSigilo, suavizar, trasBloquear } from "./defensas.js";
 import { cancelarConGolpeRapido, sigiloDeKageShuriken, sigiloDeManiobra, sigiloTrasGolpeFuerte, trasGolpeFuerte } from "./golpes.js";
 import { APLASTADO, PARO, aguanteContra, VAN_SOLAS, atacarSapo, atacarSerpiente, caerSapo, compartirConYamata, conCabezas, efectosDeParo, enChoque, esEmbestida, objetivoSapo, objetivoSerpiente } from "./sapos-serpientes.js";
 import { desconcentrarAlGolpear } from "./concentrado.js";
@@ -67,7 +67,7 @@ import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { golpeConFuego } from "./aceite-suelo.js";
 import { creadaPara } from "./armas-creadas.js";
-import { DESARMADO, chocanEnElAire, chocarEnElAire, clavarConArmaGrande, loQueSigue, noSeDesarma } from "./armas-turno.js";
+import { DESARMADO, chocanEnElAire, chocarEnElAire, clavarConArmaGrande, lasQueCaen, loQueSigue, noSeDesarma } from "./armas-turno.js";
 import { golpeConLava } from "./lava.js";
 import { MENOS_ESQUIVA, SALUD_ABSORBIDA, efectoDelTexto, menosEsquiva, golpeAereo, motivoDelTexto, robarChakra, turnosDeMasLatente } from "./efectos-texto.js";
 import { esDeHielo, hieloYAgua } from "./suelo-hielo.js";
@@ -80,7 +80,9 @@ import { esOla, moverOla, resolverOla } from "./ola.js";
 import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
-import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
+import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, dejarCaer, dondeSeCruzan, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
+import { avanzar, cortarFila, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
+import { defenderEnPostura, enGuardia } from "./postura.js";
 import { esDefensaActiva, gastarDefensa, movimientosLibres, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import { amputada } from "./manos.js";
 import type { Punto } from "./posiciones.js";
@@ -118,6 +120,8 @@ export interface ResultadoAtaque {
   fuerzas?: { a: number; d: number };
   /** El choque ha quedado en empate. */
   empate?: true;
+  /** Armas que se desvían al chocar en el aire, por su Valor de Tamaño: `resolverAtaque` las deja en el suelo. */
+  desviadas?: { suya: TecnicaLanzada; deAtacante: number[]; deObjetivo: number[] };
 }
 
 /** Efectos de la normas 14 que se apuntan: nombre de la estadística o del efecto. */
@@ -725,8 +729,80 @@ export function quitarMantaRota(p: Participante | undefined): void {
 const defendidoConTecnica = (c: Combate, p: Pendiente, o: Participante): boolean =>
   !!p.conTecnica?.includes(o.nombre) || (!!o.esPJ && !!c.planPJ?.reacciones.some((r) => r.ataque === p.id && r.defensa === "tecnica" && r.lanza?.lanzada));
 
-/** Un ataque contra alguien, con su reacción. Defenderse gasta 1 acción de movimiento (plan.ts; Ivan, 22-12-2026). */
+/** Un ataque contra alguien, con su reacción, en su segundo, y lo que ese golpe corta de lo que viene detrás (segundos.ts; Ivan, 25-12-2026). */
 export function resolverAtaque(
+  c: Combate,
+  nombreAtacante: string,
+  nombreObjetivo: string,
+  defensa: Defensa,
+  opciones: Parameters<typeof resolverSinCortar>[4] = {},
+): ResultadoAtaque | { motivo: string } {
+  const a = buscarParticipante(c, nombreAtacante);
+  // Lo que aún espera al jugador no se resuelve: el turno no avanza (lo rechaza conPendiente).
+  const espera = a && pendienteDe(c, a, opciones.tecnica);
+  if (espera && esperaAlJugador(c, espera, opciones.respuesta)) return resolverSinCortar(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  avanzar(c);
+  const o = buscarParticipante(c, conClonSolido(c, nombreObjetivo));
+  const x = a ? pendienteDe(c, a, opciones.tecnica) : undefined;
+  const foto = fotoDeFila(c, x);
+  const gastado = motivoChocado(x);
+  if (gastado) return { motivo: gastado };
+  const cruce = a && o && x && defensa === "choque" ? conLoQueYaLanzo(c, x, quienLoProtege(c, a, o) ?? o) : null;
+  if (cruce && "motivo" in cruce) return cruce;
+  const aSuSitio = ponerDondeLePilla(x, o);
+  const salen = [a?.pos, o?.pos].map((q) => q && { ...q });
+  const dado = resolverSinCortar(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  const r = "motivo" in dado || !dado.desviadas ? dado : alSuelo(c, a!, o!, x?.tecnica ?? a!.ultima!, dado, dado.desviadas, salen);
+  cruce?.acabar(!("motivo" in r), a!);
+  aSuSitio("receptor" in r && r.receptor === o?.nombre);
+  if ("motivo" in r) return r;
+  const cortado = cortarFila(c, foto);
+  // Lo que sigue: hasta el siguiente ataque, moviéndose quien lo hubiera declarado.
+  const antes = loHecho(c);
+  avanzar(c);
+  const mas = [...cortado, ...loHecho(c)].join(" ");
+  return antes.length || mas ? { ...r, resumen: [...antes, r.resumen, mas].filter(Boolean).join(" ") } : r;
+}
+
+/** Las armas que se desvían al chocar caen donde se cruzan y se pueden recoger (Ivan, 25-12-2026). */
+function alSuelo(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada, { desviadas: _d, ...r }: ResultadoAtaque, d: NonNullable<ResultadoAtaque["desviadas"]>, [deA, deO]: (Punto | undefined)[]): ResultadoAtaque {
+  const desde = t.tiro?.desde ?? deA;
+  const suyo = d.suya.tiro?.desde ?? deO;
+  if (!desde || !suyo) return r;
+  const sitio = dondeSeCruzan(desde, t.tiro?.hacia ?? suyo, suyo, d.suya.tiro?.hacia ?? desde);
+  const caen = [...dejarCaer(c, a, t, d.deAtacante, sitio), ...dejarCaer(c, o, d.suya, d.deObjetivo, sitio)];
+  return caen.length ? { ...r, resumen: `${r.resumen} ${caen.join(". ")}.` } : r;
+}
+
+/**
+ * Choca con algo que había lanzado como ataque, no como reacción: tiene que ir en el mismo segundo, y
+ * al chocar se gasta (lo que sigue de él ya lo cuenta el choque). null si no es el caso.
+ */
+function conLoQueYaLanzo(c: Combate, x: Pendiente, choca: Participante): { motivo: string } | { acabar: (hecho: boolean, atq: Participante) => void } | null {
+  if (choca.reaccion || x.forcejeo) return null;
+  const suyos = (c.pendientes ?? []).filter((y) => y !== x && y.atacante === choca.nombre && !y.pasado && !y.resueltoContra.length && !y.forcejeo && !y.sola);
+  const ultimo = suyos.find((y) => y.tecnica === choca.ultima || (y.tecnica.id === choca.ultima?.id && y === suyos.at(-1)));
+  if (!ultimo) return null;
+  const y = ultimo.segundo === x.segundo ? ultimo : suyos.find((z) => z.segundo === x.segundo);
+  if (!y) return { motivo: `${ultimo.tecnica.nombre} de ${choca.nombre} sale en el segundo ${ultimo.segundo} y ${x.tecnica.nombre} llega en el ${x.segundo}: no se cruzan (normas 13.1).` };
+  const antes = choca.ultima;
+  choca.ultima = y.tecnica;
+  return {
+    acabar: (hecho, atq) => {
+      if (choca.ultima === y.tecnica) choca.ultima = antes;
+      if (!hecho) return;
+      // Se queda ahí hasta que acabe el turno, por si llevaba algo atado (finDeTrayectorias).
+      y.chocado = atq.nombre;
+      y.resueltoContra.push(atq.nombre);
+      y.tocaAgua = [];
+      if (y.tecnica.tiro) y.tecnica.parado = atq.nombre;
+      for (const l of y.tecnica.tiro?.cono ?? []) l.parado ??= atq.nombre;
+    },
+  };
+}
+
+/** Defenderse gasta 1 acción de movimiento (plan.ts; Ivan, 22-12-2026). */
+function resolverSinCortar(
   c: Combate,
   nombreAtacante: string,
   nombreObjetivo: string,
@@ -756,7 +832,16 @@ export function resolverAtaque(
   const t = p?.tecnica ?? a.ultima;
   const nada = (defensa === "fuera_de_alcance" ? null : motivoSoloResistir(t, o)) ?? motivoContraQuienControla(a, o);
   if (nada) return { motivo: nada };
-  const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) ? defensa : null;
+  // Declaró antes que el ataque: solo tiene la Postura Defensiva (segundos.ts y postura.ts).
+  const tarde = !!p && yaHabiaDeclarado(c, p, protege ?? o) && !(o.choque && defensa === "choque");
+  const guardia = !!p && enGuardia(c, o) && !esIlusion(p.tecnica) && (defensa === "ninguna" || (esDefensaActiva(defensa) && (tarde || (!o.kawarimi && !(defensa === "esquiva" ? o.esquiva : o.bloqueo)))));
+  if (tarde && !guardia && defensa !== "ninguna" && defensa !== "fuera_de_alcance") {
+    return { motivo: `${(protege ?? o).nombre} declaró antes que ${a.nombre}: no puede reaccionar a ${p!.tecnica.nombre} (normas 13.1). Solo se defiende si está en Postura Defensiva, y entonces lo hace sola; resuélvelo con «ninguna».` };
+  }
+  const ciego = !guardia && p && noLoVeVenir(o, p) && (defensa === "bloqueo" || (defensa === "choque" && !protege && !(c.mapa && (o.reaccion ?? o.ultima)?.enMapa)));
+  if (ciego) return { motivo: `${motivoNoLoVeVenir(o, p)} Resuélvelo con «ninguna».` };
+  if (guardia) defensa = "ninguna";
+  const activa = esDefensaActiva(defensa) && !p?.defendidoPor?.includes(o.nombre) && !yaDefendido(c, p, o, defensa) ? defensa : null;
   if (defensa === "esquiva" && p && defendidoConTecnica(c, p, o)) {
     return { motivo: `${o.nombre} ya se ha defendido de ${p.tecnica.nombre} con una técnica: ese ataque no lo puede esquivar después (normas 13.1). Si su técnica lo intercepta, «choque»; si no, «ninguna».` };
   }
@@ -776,8 +861,12 @@ export function resolverAtaque(
   const conArma = defensa === "choque" && !!t && bloqueaConArma(o.reaccion ?? o.ultima, t) && !p?.defendidoPor?.includes(o.nombre);
   if (conArma && movimientosLibres(o) < 1) return { motivo: `A ${o.nombre} no le quedan acciones de movimiento: parar un ninjutsu con un arma creada cuenta como bloquear (normas 15.1). Se resuelve con «ninguna».` };
   const estaba = o.pos && { ...o.pos };
-  const r = resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
+  const sola = guardia ? defenderEnPostura(c, o, p!, (d) => resolverConReaccion(c, nombreAtacante, nombreObjetivo, d, opciones)) : null;
+  if (sola) defensa = p!.defensas![o.nombre]!;
+  const sinVerlo = guardia && !sola && noLoVeVenir(o, p!) ? motivoNoLoVeVenir(o, p!) : "";
+  const r = sola ?? resolverConReaccion(c, nombreAtacante, nombreObjetivo, defensa, opciones);
   if ("motivo" in r) return r;
+  if (sinVerlo) r.resumen = `${sinVerlo} ${r.resumen}`;
   if (r.receptor === o.nombre) avisarInstinto(o, a.nombre, t);
   if (protege) {
     // Ese ninjutsu ya ha chocado: no protege a nadie más.
@@ -799,7 +888,10 @@ export function resolverAtaque(
   // Bloquear algo que al final no pasa por donde está no gasta nada.
   if (activa && !(activa === "bloqueo" && r.falla)) {
     movido = gastarDefensa(c, o, activa, p, t, quienGasta(c, o), opciones.hacia);
-    if (p) p.defendidoPor = [...(p.defendidoPor ?? []), o.nombre];
+    if (p) {
+      p.defendidoPor = [...(p.defendidoPor ?? []), o.nombre];
+      p.defensas = { ...p.defensas, [o.nombre]: activa };
+    }
   }
   if (conArma && !r.falla) {
     o.defendidos = (o.defendidos ?? 0) + 1;
@@ -1267,12 +1359,30 @@ export function resolverUltima(c: Combate, nombreAtacante: string, nombreObjetiv
 }
 
 function resolverGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa, dados: number): ResultadoAtaque | { motivo: string } {
+  // La sorpresa de otro ataque suyo espera a que llegue ese.
+  const o = buscarParticipante(c, nombreObjetivo);
+  const a = buscarParticipante(c, nombreAtacante);
+  const x = a && c.pendientes?.find((y) => y.tecnica === a.ultima);
+  const otra = o?.sorpresa;
+  if (!o || !x || otra?.de !== a.nombre || otra.ataque === undefined || otra.ataque === x.id) return resolverElGolpe(c, nombreAtacante, nombreObjetivo, defensa, dados);
+  delete o.sorpresa;
+  const r = resolverElGolpe(c, nombreAtacante, nombreObjetivo, defensa, dados);
+  o.sorpresa ??= otra;
+  return r;
+}
+
+function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: string, defensa: Defensa, dados: number): ResultadoAtaque | { motivo: string } {
   const atq = buscarParticipante(c, nombreAtacante);
   const obj = buscarParticipante(c, nombreObjetivo);
   const t = atq?.ultima;
   if (defensa === "reflejo") return reflejar(c, atq, obj, t ?? undefined, dados);
   if (t && obj?.sorpresa?.de === nombreAtacante && noLoSorprende(obj, t)) delete obj.sorpresa;
   const trasFuerte = t && atq && obj ? (sigiloDeManiobra(c, atq, obj, t, defensa) ?? sigiloTrasGolpeFuerte(c, atq, obj, defensa) ?? sigiloDeKageShuriken(c, atq, obj, t, defensa)) : null;
+  // Lo que va oculto sin un Hide (Kage Shuriken, tras un Golpe Fuerte…) tira su Sigilo aquí.
+  const responde = !!obj && !!atq && (defensa === "bloqueo" || (defensa === "choque" && !obj.reaccion?.enMapa && !quienLoProtege(c, atq, obj)));
+  if (trasFuerte && responde && t && obj.sorpresa?.de === atq.nombre) {
+    return { motivo: `${trasFuerte} ${motivoNoLoVeVenir(obj, { atacante: atq.nombre, tecnica: t })} Resuélvelo con «ninguna».` };
+  }
   const sangraba = !!obj && sangra(obj);
   const vida = obj?.vida ?? 0;
   // Los muros de jutsu que tenga en medio (terreno.ts): si los rompe, sigue con lo que le sobra.
@@ -1521,9 +1631,10 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     const costeNormal = alcance.coste + (tieneVentajaVelocidad(t) || ventajaPorPosicion(atq, t, pos) || marcadoPor(atq, obj, t) ? 1 : 0);
     // La onda de Aikou Ishi va más lenta: «velocidad −[MCCKx1]» (cuerpo-ajeno.ts).
     const coste = t.id === AIKOU ? Math.max(1, costeNormal - 1) : costeNormal;
-    // Ataque sigiloso que pasó inadvertido (Ivan, 18-12-2026): resta la diferencia de las tiradas
-    // de Sigilo al potencial de Esquiva disponible contra ese golpe. Sustituye a la resta por Reducción de Visión.
+    // Lo que no ha visto venir no se esquiva (Ivan, 25-12-2026: «Sin esquiva»; sustituye a la resta del 18-12),
+    // salvo con Mugen Hanshoku: si no le llega el potencial con la diferencia de las tiradas de menos, la paga.
     const sorpresa = obj.sorpresa?.de === atq.nombre ? obj.sorpresa.valor : 0;
+    if (sorpresa && !esquivaLoOculto(obj)) return { motivo: `${motivoNoLoVeVenir(obj, { atacante: atq.nombre, tecnica: t })} Resuélvelo con «ninguna».` };
     const menos = menosEsquiva(obj, t);
     const mugen = sorpresa && obj.esquiva.potencial - menos >= coste && obj.esquiva.potencial - sorpresa - menos < coste ? reaccionarAlSigilo(obj, sorpresa) : null;
     if (!mugen && obj.esquiva.potencial - sorpresa - menos < coste) {
@@ -1674,8 +1785,9 @@ function noPara(suya: TecnicaLanzada, t: TecnicaLanzada): string | null {
 /** Armas contra armas en el aire (armas-turno.ts): lo que no se desvía sigue hacia quien iba. */
 function enElAire(c: Combate, atq: Participante, obj: Participante, t: TecnicaLanzada, suya: TecnicaLanzada, espalda: boolean): ResultadoAtaque {
   const { a, b } = chocarEnElAire(t.tamanos!, suya.tamanos!);
+  const desviadas = { suya, deAtacante: lasQueCaen(t.tamanos!, a), deObjetivo: lasQueCaen(suya.tamanos!, b) };
   const choque = `Las armas de ${atq.nombre} (tamaño ${t.tamanos!.join(" + ")}) y las de ${obj.nombre} (${suya.tamanos!.join(" + ")}) chocan en el aire`;
-  if (!a.length && !b.length) return { resumen: `${choque} y se desvían todas.`, daño: 0, receptor: null, efectos: [], empate: true };
+  if (!a.length && !b.length) return { resumen: `${choque} y se desvían todas.`, daño: 0, receptor: null, efectos: [], empate: true, desviadas };
   const [de, contra, va] = a.length ? [atq, obj, loQueSigue(t, a)] : [obj, atq, loQueSigue(suya, b)];
   const daño = de.tamano === "diminuto" ? Math.floor(dañoDe(va) / 2) : dañoDe(va);
   const siguen = va.tamanos!.length;
@@ -1683,6 +1795,7 @@ function enElAire(c: Combate, atq: Participante, obj: Participante, t: TecnicaLa
     resumen: `${choque}: ${siguen === 1 ? "sigue 1" : `siguen ${siguen}`} de ${de.nombre} y ${contra.nombre} recibe ${daño} de daño.`,
     daño,
     receptor: contra.nombre,
+    desviadas,
     ...recibir(contra, daño, efectosAlCuerpo(va.efectos, va.id), va, de === atq && espalda),
   });
 }

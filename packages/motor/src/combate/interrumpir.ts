@@ -70,7 +70,7 @@ export const sePrepara = (t: Pick<TecnicaLanzada, "id" | "variante">): boolean =
 
 /** Le han roto la concentración: lo que preparaba y aún no ha dado a nadie se pierde. */
 export function perderPreparacion(c: Combate | undefined, p: Participante): string | null {
-  const suyas = (c?.pendientes ?? []).filter((x) => x.atacante === p.nombre && !x.resueltoContra.length && !x.forcejeo && sePrepara(x.tecnica));
+  const suyas = (c?.pendientes ?? []).filter((x) => x.atacante === p.nombre && !x.pasado && !x.resueltoContra.length && !x.forcejeo && sePrepara(x.tecnica));
   if (!c || !suyas.length) return null;
   c.pendientes = c.pendientes!.filter((x) => !suyas.includes(x));
   for (const x of suyas) if (p.mantenidas.some((m) => m.id === x.tecnica.id)) desactivarMantenida(p, x.tecnica.id);

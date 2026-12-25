@@ -28,7 +28,7 @@ import {
   peticionConversacion,
   type ConversacionTerminada,
 } from './conversacion.js';
-import { describirEscenario, describirClima, describirPlan, describirForcejeo, describirTrayectoria, faltanEnCamino, estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
+import { describirEscenario, describirClima, describirPlan, describirForcejeo, juntosCon, declaraDespues, enGuardia, ordenAlDeclarar, porSegundos, describirTrayectoria, faltanEnCamino, estadoCombate, textoObjetivo, textoSecuelas, type Secuelas, tratoPorVinculo, type Combate, type ObjetivoAprendizaje } from '@shinobi/motor';
 
 /**
  * Un turno de chat: monta el prompt del modo, llama a Claude y guarda el
@@ -469,6 +469,26 @@ async function peticionSesion(
   };
 }
 
+/** Quién declara cuándo, quién está en Postura y quién se va a mover (segundos.ts del motor; Ivan, 25-12-2026). */
+function comoVaElTurno(c: Combate): string[] {
+  const pj = c.participantes.find((p) => p.esPJ)!;
+  const nombres = (l: { nombre: string }[]) => l.map((p) => p.nombre).join(', ');
+  const despues = ordenAlDeclarar(c).filter((p) => declaraDespues(c, p, pj));
+  const luego = ordenAlDeclarar(c, c.turno + 1).filter((p) => !p.esPJ && declaraDespues(c, pj, p, c.turno + 1));
+  const guardia = c.participantes.filter((p) => enGuardia(c, p));
+  const seMueven = (c.movimientos ?? []).filter((m) => m.quien !== pj.nombre);
+  return [
+    `Orden al declarar este turno, de menos a más iniciativa: ${nombres(ordenAlDeclarar(c))}. En esta respuesta: ${[
+      'primero lanza todo lo que hace el jugador (usar_tecnica), sin resolver nada',
+      despues.length ? `luego declara lo que hacen ${nombres(despues)} este turno (van después que el jugador: ven lo que ya está declarado, salvo lo sigiloso, y pueden reaccionar a ello)` : null,
+      'después resuelve todo segundo a segundo',
+      luego.length ? `y al final declara lo que hacen ${nombres(luego)} en el turno nuevo, que queda pendiente para el jugador` : 'y acaba preguntando al jugador qué hace en el turno nuevo',
+    ].filter(Boolean).join('; ')}. Solo una defensa con técnica se lanza justo antes de resolver el ataque que para.`,
+    ...(guardia.length ? [`En Postura Defensiva este turno: ${nombres(guardia)}. Contra cada ataque, defensa «ninguna»: el motor esquiva o bloquea solo.`] : []),
+    ...(seMueven.length ? [`Van a moverse (los mueve el motor): ${seMueven.map((m) => `${m.quien}, en el segundo ${m.segundo}`).join('; ')}.`] : []),
+  ];
+}
+
 /**
  * El combate tal como lo lee el narrador (no se escribe en el chat: la app tiene su panel,
  * Ivan 18-12-2026): el estado, lo que pasó al cerrar el turno anterior y lo que espera la
@@ -489,10 +509,10 @@ export function textoCombateParaNarrador(c: Combate): string {
   const choques = (c.pendientes ?? []).flatMap((p) => (p.forcejeo ? (describirForcejeo(c, p) ?? []) : []));
   if (choques.length) partes.push(`Choques que siguen (13.7; resuélvelos antes de que los NPC declaren lo nuevo): ${choques.join('. ')}.`);
   if (pendientes.length) {
-    partes.push(
-      `Ataques pendientes (resuélvelos ahora con la reacción que declara el jugador, antes de que los NPC declaren lo nuevo): ${pendientes.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}${describirTrayectoria(c, p)}`).join('; ')}.`,
-    );
+    const lista = pendientes.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}${describirTrayectoria(c, p)}${porSegundos(c) ? `, en el segundo ${p.segundo ?? 1}` : ''}${juntosCon(c, p).length ? ` (a la vez que ${juntosCon(c, p).map((x) => `${x.tecnica.nombre} de ${x.atacante}`).join(' y ')}: una sola defensa)` : ''}`).join('; ');
+    partes.push(`Ataques pendientes (resuélvelos ahora${porSegundos(c) ? ', segundo a segundo,' : ''} con la reacción que declara el jugador o la que decidas para cada NPC, antes de que los NPC declaren lo del turno nuevo): ${lista}.`);
   }
+  if (porSegundos(c)) partes.push(...comoVaElTurno(c));
   return partes.join('\n');
 }
 

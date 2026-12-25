@@ -21,7 +21,8 @@ import { accionesLibres } from "./acciones.js";
 import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { esPalma } from "./gigante.js";
 import { dañoDe, resistenciaDe } from "./medidores.js";
-import { buscarParticipante, delBandoPJ, motivoInmovilizado, normal } from "./preparar.js";
+import { buscarParticipante, delBandoPJ, motivoNoActua, normal } from "./preparar.js";
+import { motivoNoLoVeVenir, noLoVeVenir } from "./comparativas.js";
 import { esIlusion } from "./ilusiones.js";
 import { interrumpe, sePrepara } from "./interrumpir.js";
 import { esElemental, modoArmaDe } from "./resistencias.js";
@@ -76,6 +77,11 @@ export function motivoNoChocan(atq: Participante, t: TecnicaLanzada, obj: Partic
 
 /** Al lanzarla como reacción, antes de pagarla: por qué no puede chocar con nada de lo que le viene, o null. */
 export function motivoReaccion(c: Combate, p: Participante, t: TecnicaLanzada): string | null {
+  const contra = (c.pendientes ?? []).filter((x) => {
+    const a = buscarParticipante(c, x.atacante);
+    return a && a !== p && !x.forcejeo && !x.pasado && !x.resueltoContra.includes(p.nombre) && delBandoPJ(c, a) !== delBandoPJ(c, p);
+  });
+  if ((t.id === ID_CHOQUE || dañoDe(t) > 0) && contra.length && contra.every((x) => noLoVeVenir(p, x))) return motivoNoLoVeVenir(p, contra[0]!);
   if (t.id === ID_CHOQUE || t.id === "TAIJ001R" || interrumpe(t) || dañoDe(t) <= 0) return null;
   const con: TecnicaLanzada = p.choque && chocaComoNinjutsu(t) ? { ...t, choque: { daño: p.choque.daño } } : t;
   const vienen = (c.pendientes ?? []).flatMap((x) => {
@@ -182,7 +188,7 @@ export function abrirForcejeo(c: Combate, a: Participante, o: Participante, x: P
   const pierde = van && van.a < van.d ? a : o;
   const conQue = pierde === a ? t : suya;
   // El PJ contesta en su mensaje siguiente, con las acciones del turno nuevo.
-  const puede = !pierde.invocador && !motivoInmovilizado(pierde) && chakraDisponible(pierde) >= (conQue.coste ?? 0) && (pierde.esPJ || accionesLibres(pierde) > 0);
+  const puede = !pierde.invocador && !motivoNoActua(pierde) && chakraDisponible(pierde) >= (conQue.coste ?? 0) && (pierde.esPJ || accionesLibres(pierde) > 0);
   if (!van || van.a === van.d || !puede || opciones.sinRefuerzo?.includes(pierde.nombre)) {
     delete x.forcejeo;
     return null;

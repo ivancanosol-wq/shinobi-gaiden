@@ -13,7 +13,7 @@ import { presaDe } from "./agarres.js";
 import { estaInconsciente, liberar } from "./ataque.js";
 import { alQuitarSer, motivoGigantes, ordenarASer } from "./seres.js";
 import { type Combate, type Participante } from "./base.js";
-import { abrazoDe, atributosEnCombate, buscarParticipante, cambiarTamano, motivoInmovilizado, normal, nuevoParticipante } from "./preparar.js";
+import { abrazoDe, atributosEnCombate, buscarParticipante, cambiarTamano, motivoNoActua, normal, nuevoParticipante } from "./preparar.js";
 import { motivoCargando } from "./sapos-serpientes.js";
 import { BUNRETSU, juntarCuerpos } from "./copias.js";
 import { entregarNatural, pagarChakra } from "./senjutsu.js";
@@ -59,7 +59,7 @@ export function invocar(
   if (gigantes) return { motivo: gigantes };
   if (inv.invocador) return { motivo: "Una invocación no invoca." };
   if (buscarParticipante(c, nombre)) return { motivo: `Ya hay alguien llamado «${nombre}» en el combate.` };
-  const inm = motivoInmovilizado(inv) ?? motivoCargando(inv);
+  const inm = motivoNoActua(inv) ?? motivoCargando(inv);
   if (inm) return { motivo: inm };
   if (!opciones.sinAccion) {
     const m = gastarAccion(inv);
@@ -122,7 +122,7 @@ export function golpeDeInvocacion(c: Combate, nombre: string, ataque: "golpe" | 
   const golpe = p.invocacion[ataque];
   if (ataque === "mordisco" && !golpe) return { motivo: `${p.nombre} no tiene un mordisco aparte: usa «atacar».` };
   if (!golpe?.length) return { motivo: `${p.nombre} lucha con su ficha: sus ataques son sus técnicas (tecnica_npc).` };
-  const inm = motivoInmovilizado(p);
+  const inm = motivoNoActua(p);
   if (inm) return { motivo: inm };
   const m = gastarAccion(quienGasta(c, p));
   if (m) return { motivo: m };
@@ -151,7 +151,7 @@ export function caparazonDeInvocacion(c: Combate, nombre: string): { resumen: st
 export function abrazoDeInvocacion(c: Combate, nombre: string): { resumen: string } | { motivo: string } {
   const p = buscarParticipante(c, nombre);
   if (!p?.invocacion?.abrazo) return { motivo: `«${nombre}» no tiene el Abrazo en su ficha.` };
-  const inm = motivoInmovilizado(p);
+  const inm = motivoNoActua(p);
   if (inm) return { motivo: inm };
   if (c.participantes.some((x) => abrazoDe(x)?.tecnica === p.nombre)) return { motivo: `${p.nombre} ya tiene a alguien atrapado en su Abrazo.` };
   const m = gastarAccion(quienGasta(c, p));

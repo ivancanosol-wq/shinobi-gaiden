@@ -58,6 +58,9 @@ export function alcanceDeEsquiva(p: Participante, nivelT: number): { nivel: numb
   return { nivel, coste: nivelT === 0 ? 1 : nivelT > suyo && nivelT <= nivel ? nivelT : suyo };
 }
 
+/** Solo Mugen Hanshoku puede esquivar un ataque que no se ha visto venir (normas 13.6). */
+export const esquivaLoOculto = (p: Participante): boolean => tiene(p, MUGEN);
+
 /** Mugen Hanshoku: esquiva lo que no ha visto venir gastando la diferencia para el resto del combate. */
 export function reaccionarAlSigilo(p: Participante, diferencia: number): string | null {
   if (!tiene(p, MUGEN) || diferencia <= 0 || potencialMaximo(p) < diferencia) return null;

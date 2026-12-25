@@ -47,6 +47,13 @@ describe('declarar el turno escribiendo (Ivan, 22-12-2026)', () => {
     expect(lee(2, { sombra: true })).not.toHaveProperty('sombra');
     expect(lee(1, { ventaja: 'Lesión' })).not.toHaveProperty('ventaja');
   });
+  it('esperar a un segundo, solo en los combates segundo a segundo (Ivan, 25-12-2026)', () => {
+    const lee = (segundo: number, p: PanelCombate) => rellenarFormulario(leido({ acciones: [t('BUKI002R', { objetos: [{ nombre: 'Kunai', cuantos: 1 }], segundo })] }), opciones, p).acciones[0];
+    const conOrden = { ...panel, orden: ['Ren', 'Kenta'], ataques: panel.ataques!.map((a) => ({ ...a, segundo: 2 })) } as PanelCombate;
+    expect(lee(2, conOrden)).toMatchObject({ segundo: 2 });
+    for (const x of [lee(0, conOrden), lee(1, conOrden), lee(4, conOrden), lee(2, panel)]) expect(x).not.toHaveProperty('segundo');
+    expect(contenidoTurno('Espero y le tiro un kunai', opciones, conOrden)).toContain('Ren lanza Karyūdan, en el segundo 2');
+  });
   it('rellena reacciones, técnicas con sus sugerencias y cuándo se mueve', () => {
     const r = rellenarFormulario(
       leido({

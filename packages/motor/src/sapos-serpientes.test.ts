@@ -166,12 +166,17 @@ describe("Doku Outsu: el veneno al corazón", () => {
     expect(tiene(r, PARO)).toBe(false); // no sangraba
     expect(cerrarTurno(c).avisos.join(" ")).not.toContain("dispara");
   });
-  it("si lo inmovilizan mientras carga, pierde el veneno", () => {
+  it("si al dispararlo no puede actuar, pierde el veneno; una Inmovilización sola no se lo quita (Ivan, 25-12-2026)", () => {
     const { c, s, lanzar } = combate();
     lanzar(s, usar("INSE202E"));
-    s.efectos.push({ nombre: "Inmovilización", valor: 5, nivel: null, turnos: null });
+    s.cuerpoActual.velocidad = 0;
+    s.efectos.push({ nombre: "Parálisis", valor: 99, nivel: null, turnos: null });
     expect(cerrarTurno(c).avisos.join(" ")).toContain("pierde el veneno");
     expect(c.pendientes).toHaveLength(0);
+    const b = combate();
+    b.lanzar(b.s, usar("INSE202E"));
+    b.s.efectos.push({ nombre: "Inmovilización", valor: 5, nivel: null, turnos: null });
+    expect(cerrarTurno(b.c).avisos.join(" ")).toContain("dispara el veneno");
   });
   it("si ya sangraba: paralizado el turno siguiente y muerto al acabar el tercero", () => {
     const { c, r } = herido();
@@ -250,12 +255,15 @@ describe("Sen'Eijashu: serpientes de las muñecas", () => {
       expect(b.c.pendientes).toHaveLength(0);
       expect(b.s.serpientes).toBeUndefined();
     });
-    it("inmovilizado, ese turno no; después siguen", () => {
+    it("sin poder actuar, ese turno no; después siguen. Inmovilizado, sí (Ivan, 25-12-2026)", () => {
       const { c, s } = mantener();
-      s.efectos.push({ nombre: "Inmovilización", valor: 5, nivel: null, turnos: null });
+      const v = s.cuerpoActual.velocidad;
+      s.cuerpoActual.velocidad = 0;
+      s.efectos.push({ nombre: "Parálisis", valor: 99, nivel: null, turnos: null });
       cerrarTurno(c);
       expect(c.pendientes).toHaveLength(0);
-      s.efectos = [];
+      s.cuerpoActual.velocidad = v;
+      s.efectos = [{ nombre: "Inmovilización", valor: 5, nivel: null, turnos: null }];
       cerrarTurno(c);
       expect(c.pendientes).toHaveLength(1);
     });

@@ -14,7 +14,8 @@ import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../p
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { enfrentarAtaque, estaInconsciente, quitarEfecto, type ResultadoAtaque } from "./ataque.js";
-import { type Combate, type Participante, type TecnicaLanzada } from "./base.js";
+import { type Combate, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
+import { noLoSorprende } from "./aturdido.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
 import { motivoConcentrado, motivoSinConcentracion } from "./concentrado.js";
 import { NOMBRE_ATR, abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, ganaComparativa, inmovilizacion, moverAumento, normal, valorDe } from "./preparar.js";
@@ -267,11 +268,19 @@ export function reflejarGenjutsu(c: Combate, atacante: Participante, uchiha: Par
   return { pagado: coste, resistencia, cae };
 }
 
-export function marcarSorpresa(c: Combate, oculto: string, buscador: string, margen: number): void {
+/** `ataque`: la tirada es por lo último que ha lanzado, no por moverse sin que lo vean. */
+export function marcarSorpresa(c: Combate, oculto: string, buscador: string, margen: number, ataque = true): void {
   const o = buscarParticipante(c, oculto);
   const b = buscarParticipante(c, buscador);
-  if (o && b && margen > 0) b.sorpresa = { de: o.nombre, valor: margen };
+  const x = ataque ? c.pendientes?.find((y) => y.tecnica === o?.ultima && !y.resueltoContra.includes(b?.nombre ?? "")) : undefined;
+  if (o && b && margen > 0) b.sorpresa = { de: o.nombre, valor: margen, ...(x?.id !== undefined ? { ataque: x.id } : {}) };
 }
+
+/** No ha visto venir ese ataque: no puede chocar con él, desviarlo, bloquearlo ni esquivarlo (Ivan, 25-12-2026: «Si lo detecta lo desvía; si no, no puede», «Sin esquiva»). Solo lo esquiva quien tiene Mugen Hanshoku (defensas.ts). */
+export const noLoVeVenir = (o: Participante, x: Pick<Pendiente, "id" | "atacante" | "tecnica">): boolean =>
+  o.sorpresa?.de === x.atacante && (o.sorpresa.ataque === undefined || o.sorpresa.ataque === x.id) && !noLoSorprende(o, x.tecnica);
+export const motivoNoLoVeVenir = (o: Participante, x: Pick<Pendiente, "atacante" | "tecnica">): string =>
+  `${o.nombre} no ha visto venir ${x.tecnica.nombre} de ${x.atacante} (Sigilo, normas 13.6): no puede esquivarlo, bloquearlo, chocar con él ni desviarlo.`;
 
 /**
  * Byakugan (HYUG101B, HYUG102B; Ivan, 18-12-2026: «ve más lejos y detecta»): cada punto de visión

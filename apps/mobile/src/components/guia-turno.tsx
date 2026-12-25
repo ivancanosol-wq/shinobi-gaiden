@@ -1,4 +1,4 @@
-import { ID_CHOQUE, SHUNPO, accionesDeLanza, desnivel, loQueNoLlega, partesDeArma } from '@shinobi/motor';
+import { ID_CHOQUE, ID_POSTURA, SEGUNDOS, SHUNPO, accionesDeLanza, desnivel, finalDeRuta, loQueNoLlega, partesDeArma, recortarRuta } from '@shinobi/motor';
 import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -95,6 +95,14 @@ function Situacion({ clave, combate, onCerrar }: { clave: string; combate: Panel
         <Contador numero={quedan(yo?.movimiento)} nombre="de movimiento" />
         {paraMoverse !== undefined ? <Contador numero={paraMoverse} nombre="para moverte o esquivar" alerta /> : null}
       </View>
+      {combate.orden && combate.orden.length > 1 ? <Text style={texto.suave}>Declaráis en este orden: {combate.orden.map((n) => (n === yo?.nombre ? 'tú' : n)).join(', ')}.</Text> : null}
+      {combate.despuesDeTi?.length ? (
+        <Text style={texto.cuerpo}>
+          {combate.despuesDeTi.join(' y ')} {combate.despuesDeTi.length > 1 ? 'declaran' : 'declara'} después que tú: contra lo que te lance{combate.despuesDeTi.length > 1 ? 'n' : ''} este turno solo te defiende la Postura Defensiva, que gasta 2 acciones.
+        </Text>
+      ) : null}
+      {(combate.ataques ?? []).filter((a) => a.segundo).map((a) => <Text key={a.id} style={texto.cuerpo}>{`Segundo ${a.segundo}: te llega ${a.tecnica}, de ${a.de}.`}</Text>)}
+      {combate.enMarcha?.length ? <Text style={texto.suave}>También van por el aire: {combate.enMarcha.join('; ')}.</Text> : null}
       {combate.choques?.map((x) => <Text key={x} style={texto.cuerpo}>{x}</Text>)}
       {combate.mapa?.tu?.cayendo ? <Text style={texto.cuerpo}>{combate.mapa.tu.cayendo}</Text> : null}
       {combate.mapa ? (
@@ -208,16 +216,36 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const paraMoverse = yo?.movimiento?.paraMoverse;
   const libresAccion = yo?.acciones ? yo.acciones.max - yo.acciones.usadas : 3;
 
+  /** El de antes que llega a la vez y del que ya se defiende igual: esa defensa vale para los dos (motor, segundos.ts). */
+  const conElDe = (a: Ataque, lista: Map<number, Reaccion>, r = lista.get(a.id)): Ataque | undefined =>
+    a.segundo === undefined || !r || r.defensa === 'ninguna'
+      ? undefined
+      : ataques.slice(0, ataques.indexOf(a)).find((x) => {
+          const suya = lista.get(x.id);
+          return x.segundo === a.segundo && suya?.defensa === r.defensa && (r.defensa !== 'tecnica' || (suya.lanza?.id === r.lanza?.id && suya.lanza?.clon === r.lanza?.clon));
+        });
+
   /** Si no llega para todo, sobra lo último que ha escrito (motor, loQueNoLlega). */
   /** El primer ataque con el que choca: Choque se cuenta con él, no aparte. */
   const choca = ataques.find((a) => pideChoque(a, susReacciones.get(a.id)));
+  /** Lo que gasta cada acción, con las que deja pasar si espera a un segundo (motor, plan.ts), y en qué segundo va. */
+  const conEsperas = (lista: Accion[], defensas: Map<number, Reaccion>) => {
+    let cola = ataques.reduce((s, a) => s + (conElDe(a, defensas) || defensas.get(a.id)?.defensa !== 'tecnica' ? 0 : gastaDe(defensas.get(a.id)!.lanza)), 0);
+    return lista.map((x) => {
+      if (!x.t) return { gasta: 0, segundo: 1 };
+      const gasta = gastaDe(x.t) + (x.t.clon ? 0 : Math.max(0, (x.t.segundo ?? 0) - 1 - cola));
+      cola += gasta;
+      return { gasta, segundo: x.t.clon ? (x.t.segundo ?? 1) : cola };
+    });
+  };
+  const suyas = conEsperas(susAcciones, susReacciones);
   const gastos = [
     ...ataques.map((a) => {
-      const r = susReacciones.get(a.id);
+      const r = conElDe(a, susReacciones) ? undefined : susReacciones.get(a.id);
       const moverse = r?.defensa === 'esquiva' && (!!r.hacia || !a.enElSitio);
       return { clave: `ataque${a.id}`, acciones: r?.defensa === 'tecnica' ? gastaDe(r.lanza) + (a === choca ? 1 : 0) : r?.defensa === 'bloqueo' ? 1 : 0, movimiento: moverse || r?.defensa === 'bloqueo' ? 1 : 0, moverse };
     }),
-    ...susAcciones.map((x, i) => ({ clave: `accion${i}`, acciones: x.t && !(esChoque(x) && (choca || x.puesta)) ? gastaDe(x.t) : 0, movimiento: 0 })),
+    ...susAcciones.map((x, i) => ({ clave: `accion${i}`, acciones: x.t && !(esChoque(x) && (choca || x.puesta)) ? suyas[i]!.gasta : 0, movimiento: 0 })),
     { clave: 'mover', acciones: 0, movimiento: suMovimiento ? 1 : 0, moverse: true },
   ];
   const lugar = (k: string) => {
@@ -225,7 +253,9 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
     return i < 0 ? Infinity : i;
   };
   const enOrden = lectura ? gastos.map((g, i) => ({ g, i })).sort((a, b) => (lugar(a.g.clave) === lugar(b.g.clave) ? a.i - b.i : lugar(a.g.clave) - lugar(b.g.clave))).map((x) => x.g) : gastos;
-  const fuera = loQueNoLlega(enOrden, { acciones: libresAccion, movimiento: libres, paraMoverse });
+  const noLlega = loQueNoLlega(enOrden, { acciones: libresAccion, movimiento: libres, paraMoverse });
+  /** Si se cae una defensa, también para los que llegaban a la vez. */
+  const fuera = [...noLlega, ...ataques.filter((a) => noLlega.includes(`ataque${conElDe(a, susReacciones)?.id}`)).map((a) => `ataque${a.id}`)];
   const reacciones = new Map([...susReacciones].map(([id, r]): [number, Reaccion] => [id, fuera.includes(`ataque${id}`) ? { defensa: 'ninguna' } : r]));
   const sigueChocando = ataques.some((a) => pideChoque(a, reacciones.get(a.id)));
   const acciones = susAcciones.map((x, i): Accion => (fuera.includes(`accion${i}`) || (x.puesta && !sigueChocando) ? { ...x, t: undefined } : x));
@@ -241,7 +271,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
     let sitio: Punto | null = combate.mapa?.tu ?? null;
     for (const a of lista) {
       const r = reacciones.get(a.id);
-      if (!r || r.defensa === 'ninguna') continue;
+      if (!r || r.defensa === 'ninguna' || conElDe(a, reacciones)) continue;
       if (r.defensa === 'tecnica') {
         usadas += gastaDe(r.lanza);
         continue;
@@ -263,7 +293,10 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   };
   const total = cuenta(ataques);
   /** Acciones que gasta lo que lanza. */
-  const lanzadas = acciones.reduce((s, x) => s + (x.t ? gastaDe(x.t) : 0), 0);
+  const enSegundos = conEsperas(acciones, reacciones);
+  const lanzadas = enSegundos.reduce((s, x) => s + x.gasta, 0);
+  /** Entra en Postura Defensiva: esquiva o bloquea sola todo lo que le llegue este turno. */
+  const enPostura = acciones.some((x) => x.t?.id === ID_POSTURA);
   const antesChoque = choca && susAcciones.some((x) => x.puesta) && sigueChocando;
   /** Lo que se queda fuera y lo que pierde por no usarlo: se avisa, no se elige. */
   const avisos = (): string[] => {
@@ -280,8 +313,13 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
       ...(fuera.length ? [`No te da para todo. Se queda fuera lo último que has escrito: ${fuera.map(nombre).join('; ')}.`] : []),
       ...(lectura?.sinReaccion ?? []).flatMap((x) => {
         const a = ataques.find((y) => y.id === x.ataque);
-        return a && !x.duda ? [`No has dicho cómo te defiendes de ${a.tecnica}, de ${a.de}: ${a.ilusion ? 'tiras para resistirlo.' : 'lo recibes.'}`] : [];
+        return a && !x.duda ? [`No has dicho cómo te defiendes de ${a.tecnica}, de ${a.de}: ${a.ilusion ? 'tiras para resistirlo.' : enPostura ? 'lo hace sola tu Postura Defensiva.' : a.tarde ? 'declaraste antes que él, así que lo recibes.' : 'lo recibes.'}`] : [];
       }),
+      ...ataques.flatMap((a) => {
+        const otro = conElDe(a, reacciones);
+        return otro ? [`${a.tecnica}, de ${a.de}, llega en el mismo segundo que ${otro.tecnica}, de ${otro.de}: la misma defensa vale para los dos.`] : [];
+      }),
+      ...acciones.flatMap((x, i) => (x.t?.segundo && enSegundos[i]!.gasta > gastaDe(x.t) ? [`Esperas al segundo ${x.t.segundo} para ${x.t.nombre}.`] : [])),
       ...(antesChoque ? [`Para chocar con ${choca.tecnica} lanzas antes Choque, que gasta 1 acción más.`] : []),
       ...(lectura?.sinMover ? [lectura.sinMover] : []),
       ...(sinUsar.length ? [`No has usado ${sinUsar.join(' ni ')}: se ${sinUsar.length > 1 || !/^1 /.test(sinUsar[0]!) ? 'pierden' : 'pierde'}.`] : []),
@@ -310,6 +348,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
     // Lo que hay que concretar, en el orden en que pasa.
     ...ataques.flatMap((ataque): Paso[] => {
       const r = reacciones.get(ataque.id);
+      if (conElDe(ataque, reacciones)) return [];
       if (r?.defensa === 'esquiva' && enMapa && !quieto) return [{ clave: `esquiva${ataque.id}`, tipo: 'esquiva', ataque }];
       return r?.defensa === 'tecnica' && r.lanza ? concretarTecnica(r.lanza, ataque) : [];
     }),
@@ -351,10 +390,23 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   });
 
   /** El mapa con el PJ donde estará en ese momento y los segundos que puede gastar. */
-  const mapaPara = (ataque: Ataque | null, moviendose = false): MapaPanel => {
+  const mapaPara = (ataque: Ataque | null, moviendose = false, segundo = 1): MapaPanel => {
     const m = moviendose ? conShunpo(combate.mapa!, [...reacciones.values()].flatMap((r) => r.lanza ?? []).concat(acciones.flatMap((x) => x.t ?? []))) : combate.mapa!;
     if (ataque) return conPJen(m, cuenta(ataques.slice(0, ataques.indexOf(ataque))).sitio!, 1);
-    return conPJen(m, !moviendose && cuando === 'antes' && mover ? mover : total.sitio!, total.quedanMover);
+    if (moviendose || !mover || !cuando) return conPJen(m, total.sitio!, total.quedanMover);
+    if (!combate.orden) return conPJen(m, cuando === 'antes' ? mover : total.sitio!, total.quedanMover);
+    return conPJen(m, dondeEstara(conPJen(m, total.sitio!, total.quedanMover), segundo), total.quedanMover);
+  };
+  /** Dónde estará en ese segundo, si se mueve: va a la vez que lo que hace (motor, segundosDeMoverse). */
+  const dondeEstara = (m: MapaPanel, segundo: number): Punto => {
+    const r = rutaHasta(m, mover!);
+    const paso = m.tu!.porSegundo;
+    if (!r || !(paso > 0)) return total.sitio!;
+    const ocupados = ataques.filter((a) => ['esquiva', 'bloqueo'].includes(reacciones.get(a.id)?.defensa ?? '')).map((a) => a.segundo ?? 1);
+    const suyos = Array.from({ length: SEGUNDOS }, (_, i) => i + 1).filter((s) => !ocupados.includes(s));
+    const cuantos = Math.ceil(r.ruta.metros / paso - 1e-9);
+    const andados = (cuando === 'despues' ? suyos.slice(-cuantos) : suyos.slice(0, cuantos)).filter((s) => s <= segundo).length;
+    return andados >= cuantos ? mover! : andados ? finalDeRuta(m.elementos, recortarRuta(r.ruta, andados * paso)) : total.sitio!;
   };
   const lanzaDe = (de: Ataque | number) => (typeof de === 'number' ? acciones[de]!.t! : reacciones.get(de.id)!.lanza!);
   const reaccionar = (a: Ataque, r: Reaccion) => setReacciones(new Map(susReacciones).set(a.id, r));
@@ -388,7 +440,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
   const titulo = (): string => {
     switch (ahora.tipo) {
       case 'reaccion':
-        return `${ahora.ataque.de} va a por ti con ${ahora.ataque.tecnica}`;
+        return `${ahora.ataque.de} va a por ti con ${ahora.ataque.tecnica}${ahora.ataque.segundo ? ` (segundo ${ahora.ataque.segundo})` : ''}`;
       case 'duda':
         return '¿Qué técnica usas?';
       case 'aMano':
@@ -426,6 +478,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
               defensa={combate.defensa}
               // Lo que queda sin contar lo que ya gasta esta misma reacción.
               quedan={{ ...cuenta(ataques.filter((x) => x !== ataque)), lanzas: lanzadas }}
+              gratis={(d) => d !== 'tecnica' && !!conElDe(ataque, reacciones, { defensa: d })}
               elegida={reacciones.get(ataque.id)}
               onElegir={(d) => {
                 if (d === 'tecnica') return setEligiendo(true);
@@ -472,7 +525,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
             <Text style={texto.cuerpo}>¿Te mueves?</Text>
             <View style={styles.opciones}>
               {([null, 'antes', 'despues'] as const).map((c) => (
-                <Opcion key={c ?? 'no'} titulo={c === null ? 'No' : c === 'antes' ? 'Antes de actuar' : 'Después de actuar'} motivo={c ? motivoSinMover(combate.mapa ?? null, total.quedanMover) : null} elegida={cuando === c} onPress={() => setCuando(c)} />
+                <Opcion key={c ?? 'no'} titulo={c === null ? 'No' : combate.orden ? (c === 'antes' ? 'Desde ya' : 'Al final del turno') : c === 'antes' ? 'Antes de actuar' : 'Después de actuar'} motivo={c ? motivoSinMover(combate.mapa ?? null, total.quedanMover) : null} elegida={cuando === c} onPress={() => setCuando(c)} />
               ))}
             </View>
             <Boton titulo="Seguir" onPress={hecho} />
@@ -524,7 +577,7 @@ function GuiaTurno({ clave, combate, escrito, lectura, motivo, onAcabar }: { cla
       case 'apuntar': {
         const { de } = ahora;
         const ataque = typeof de === 'number' ? null : de;
-        return <ApuntarTecnica clave={clave} mapa={mapaPara(ataque)} atacante={ataque?.de} lanza={lanzaDe(de)} onApuntar={(hacia) => ponerTecnica(de, { ...lanzaDe(de), hacia })} />;
+        return <ApuntarTecnica clave={clave} mapa={mapaPara(ataque, false, typeof de === 'number' ? enSegundos[de]!.segundo : 1)} atacante={ataque?.de} lanza={lanzaDe(de)} onApuntar={(hacia) => ponerTecnica(de, { ...lanzaDe(de), hacia })} />;
       }
     }
   };
@@ -591,15 +644,16 @@ function faltaEsquiva(ataque: Ataque, desde: Punto, hacia?: Punto): string | nul
 const gastaDe = (t?: LanzaPlan) => (t ? accionesDeLanza(t) : 1);
 
 const describir = (t: LanzaPlan) =>
-  `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.clon ? `, con ${t.clon}` : ''}${t.mejoras?.length ? ` + ${t.mejoras.map((m) => m.nombre).join(' + ')}` : ''}${t.cantidad ? ` × ${t.cantidad}` : ''}${t.objetos?.length ? ` con ${[...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${k} ${n}` : n; }).join(', ')}` : ''}${t.sello === 'clavado' ? ', para que quede clavado' : ''}${t.ventaja ? (t.ventaja === 'ninjutsu' ? ', cargada contra ninjutsu' : `, cargada para más ${t.ventaja}`) : ''}${t.sombra ? ', y otra vez en su sombra' : ''}${t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
+  `${t.nombre}${t.variante ? ` (${t.variante})` : ''}${t.clon ? `, con ${t.clon}` : ''}${t.mejoras?.length ? ` + ${t.mejoras.map((m) => m.nombre).join(' + ')}` : ''}${t.cantidad ? ` × ${t.cantidad}` : ''}${t.objetos?.length ? ` con ${[...new Set(t.objetos)].map((n) => { const k = t.objetos!.filter((x) => x === n).length; return k > 1 ? `${k} ${n}` : n; }).join(', ')}` : ''}${t.sello === 'clavado' ? ', para que quede clavado' : ''}${t.ventaja ? (t.ventaja === 'ninjutsu' ? ', cargada contra ninjutsu' : `, cargada para más ${t.ventaja}`) : ''}${t.sombra ? ', y otra vez en su sombra' : ''}${t.segundo ? `, en el segundo ${t.segundo}` : ''}${t.hacia ? ` hacia (${Math.round(t.hacia.x)}, ${Math.round(t.hacia.y)})` : ''}`;
 
 /** Un ataque contra ti y cómo reaccionas: una sola defensa por ataque. */
-function Reaccionar({ ataque, defensa, quedan, elegida, onElegir }: { ataque: Ataque; defensa: PanelCombate['defensa']; quedan: { quedan: number; quedanMover: number; acciones: number; lanzas: number }; elegida?: Reaccion; onElegir: (d: Defensa) => void }) {
+function Reaccionar({ ataque, defensa, quedan, gratis, elegida, onElegir }: { ataque: Ataque; defensa: PanelCombate['defensa']; quedan: { quedan: number; quedanMover: number; acciones: number; lanzas: number }; /** Ya se defiende así de otro que llega a la vez. */ gratis: (d: Defensa) => boolean; elegida?: Reaccion; onElegir: (d: Defensa) => void }) {
   const sinAcciones = quedan.acciones - quedan.lanzas < 1 ? 'No te quedan acciones.' : null;
+  const tarde = ataque.tarde && !ataque.ilusion ? `${ataque.de} declara después que tú: solo te defiende la Postura Defensiva.` : null;
   const motivos: Record<Defensa, string | null> = {
-    esquiva: ataque.sinEsquiva ?? (ataque.enElSitio ? null : quedan.quedanMover < 1 ? 'No te queda movimiento para esquivar.' : null),
-    bloqueo: defensa?.bloqueo ?? (quedan.quedan < 1 ? 'No te queda movimiento.' : sinAcciones),
-    tecnica: sinAcciones,
+    esquiva: tarde ?? ataque.sinEsquiva ?? (ataque.enElSitio ? null : quedan.quedanMover < 1 ? 'No te queda movimiento para esquivar.' : null),
+    bloqueo: tarde ?? defensa?.bloqueo ?? (quedan.quedan < 1 ? 'No te queda movimiento.' : sinAcciones),
+    tecnica: tarde ?? sinAcciones,
     ninguna: null,
   };
   const detalles: Record<Defensa, string> = {
@@ -611,7 +665,7 @@ function Reaccionar({ ataque, defensa, quedan, elegida, onElegir }: { ataque: At
   return (
       <View style={styles.opciones}>
         {(ataque.ilusion ? (['ninguna', 'tecnica'] as const) : (['esquiva', 'bloqueo', 'tecnica', 'ninguna'] as const)).map((d) => (
-          <Opcion key={d} titulo={ataque.ilusion && d === 'ninguna' ? 'Resistirla' : NOMBRE[d]} detalle={detalles[d]} motivo={motivos[d]} elegida={elegida?.defensa === d} onPress={() => onElegir(d)} />
+          <Opcion key={d} titulo={ataque.ilusion && d === 'ninguna' ? 'Resistirla' : NOMBRE[d]} detalle={gratis(d) ? 'La misma defensa, sin gastar más' : detalles[d]} motivo={gratis(d) ? null : motivos[d]} elegida={elegida?.defensa === d} onPress={() => onElegir(d)} />
         ))}
       </View>
   );

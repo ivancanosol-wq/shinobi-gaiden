@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ErrorHerramienta, type Herramienta } from '../claude.js';
 import type { PartidaCargada } from '../datos.js';
 import type { CambiosFicha, ContextoSesion, DatosSesion, MisionSesion, NpcSesion } from '../datos-sesion.js';
-import { accionesParaTrampa, atributosEnCombate, cerrarTurno, clonesDe, registrarTecnica, type Combate, describirPlan, panelCombate, planearPJ } from '@shinobi/motor';
+import { accionesParaTrampa, atributosEnCombate, avanzar, loHecho, cerrarTurno, clonesDe, registrarTecnica, type Combate, describirPlan, panelCombate, planearPJ } from '@shinobi/motor';
 
 import { tecnicasPJ } from '../documentos.js';
 import { especialidadesDeNPC } from '../especialidades.js';
@@ -45,6 +45,11 @@ export function sesionFalsa() {
   };
   return { sesion, registro };
 }
+
+/** Fija la iniciativa, que se tira al azar: de menos a más, declaran (Ivan, 25-12-2026). */
+const iniciativas = (estado: ContextoSesion, valores: Record<string, number>) => {
+  (estado.mision!.estado.combate as Combate).iniciativas = valores;
+};
 
 const rutaDocs = fileURLToPath(new URL('../../../../docs', import.meta.url));
 
@@ -226,6 +231,7 @@ describe('herramientas del narrador', () => {
     expect(ini.estado).toContain(`Ren: 400/400 PV`);
     expect(ini.estado).toContain('Hinoka (PJ): 195/195 PV');
 
+    iniciativas(estado, { Ren: 1, Hinoka: 30 });
     // Ren lanza una técnica Katon con su CCK (M3).
     const katon = (await h('tecnica_npc').ejecutar({ npc: 'Ren', id: 'KATO001R', mejoras: [] })) as { efectos: string[] };
     expect(katon.efectos.length).toBeGreaterThan(0);
@@ -267,6 +273,7 @@ describe('herramientas del narrador', () => {
     // Si empieza el PJ, la respuesta se corta con «Empiezas tú».
     expect(Boolean(r.corte)).toBe(ini.empieza === 'Hinoka');
     if (r.corte) expect(r.corte).toMatch(/Empiezas tú/);
+    iniciativas(estado, { Ren: 1, Hinoka: 30 });
     // Ren declara: no se resuelve contra el PJ en la misma respuesta.
     await h('tecnica_npc').ejecutar({ npc: 'Ren', id: 'KATO001R', mejoras: [] });
     await expect(h('resolver_ataque').ejecutar({ atacante: 'Ren', objetivo: 'Hinoka', defensa: 'ninguna' })).rejects.toThrow(/todavía no ha reaccionado/);
@@ -386,7 +393,7 @@ describe('herramientas del narrador', () => {
     azar.mockRestore();
     expect(r.va_contra).toContain(`va contra ${clon.nombre}`);
     expect(r.area).toBeUndefined();
-    expect(ino.pos!.x).toBeGreaterThan(0);
+    expect(c.movimientos).toMatchObject([{ quien: 'Ino', hacia: clon.nombre, segundo: 1 }]);
     await expect(h('resolver_ataque').ejecutar({ atacante: 'Ino', objetivo: 'Hinoka', defensa: 'ninguna' })).rejects.toThrow(clon.nombre);
   });
 
@@ -413,7 +420,9 @@ describe('herramientas del narrador', () => {
     expect(r.escenario.join('\n')).toContain('Árbol gigante 1');
     expect(c().mapa!.lugar).toBe('Bosque de la Muerte');
     const t = (await h('tecnica_npc').ejecutar({ npc: 'Ino', id: 'KATO001R', mejoras: [], mover: { alejarse_de: 'Hinoka', segundos: 1 } })) as { movimiento: string };
-    expect(t.movimiento).toMatch(/Ino se mueve/);
+    // Lo declara, y va cuando le toca (Ivan, 25-12-2026).
+    expect(t.movimiento).toMatch(/Ino se moverá/);
+    avanzar(c(), { fin: true, cierre: true });
     expect(c().participantes.find((p) => p.nombre === 'Ino')!.pos!.y).toBeGreaterThan(6);
   });
 
@@ -613,6 +622,7 @@ describe('herramientas del narrador', () => {
     await h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     const rival = { nombre: 'Bandido', miembros: 1, rasgos: [], FUE: 10, DES: 50, CCK: 10, INT: 50, salud: 30, velocidad: 10, tenketsu: 10, sigilo: 10 };
     await h('empezar_combate').ejecutar({ rivales: [rival] });
+    iniciativas(estado, { Hinoka: 1, Bandido: 30 });
     type P = { nombre: string; vida: number; chakra: number; esquiva: { nivel: number; potencial: number } | null; cuerpoActual: { velocidad: number }; mantenidas: { id: string; porTurno: number }[]; cooldowns: Record<string, number> };
     const [yo, malo] = (estado.mision!.estado.combate as { participantes: P[] }).participantes as [P, P];
     const chakra = yo.chakra;
@@ -896,7 +906,9 @@ describe('herramientas del narrador', () => {
     await expect(h('trampa').ejecutar({ ...trampa, y: 9, hilo_x: -3, hilo_y: 9, hilo_x2: 3, hilo_y2: 9 })).rejects.toThrow(/no lleva Sello explosivo/);
     c.trampas![0]!.sigilo = 60; // no lo ve
     c.participantes.find((p) => p.nombre === 'Ren')!.pos = { x: 0, y: 7 };
-    expect(await h('mover').ejecutar({ personaje: 'Ren', x: 0, y: 3, segundos: 1 })).toMatchObject({ resumen: expect.stringMatching(/cruza el hilo.*Pilla a Ren/) });
+    await h('mover').ejecutar({ personaje: 'Ren', x: 0, y: 3, segundos: 1 });
+    avanzar(c, { fin: true });
+    expect(loHecho(c).join(' ')).toMatch(/cruza el hilo.*Pilla a Ren/);
   });
 
   it('trampa: límite = munición del Kit; los Tetsubishi se gastan; emboscada sin iniciativa (Ivan, 19-12-2026)', async () => {
@@ -1253,6 +1265,7 @@ describe('Las especialidades llegan al combate desde la ficha (25-12-2026)', () 
     const x = preparar({ inventario, arboles: DE_ACADEMIA.map((arbol) => ({ arbol, documento: 'tecnicas-academia', ramas: [], especialidades })) });
     await x.h('empezar_mision').ejecutar({ tipo: 'ACADEMIA', rango: 'E' });
     await x.h('empezar_combate').ejecutar({ rivales: [{ nombre: 'Ren', ...RIVAL }] });
+    iniciativas(x.estado, { Ren: 1, Hinoka: 30 });
     const c = x.estado.mision!.estado.combate as Combate;
     return { ...x, c, yo: c.participantes.find((p) => p.esPJ)! };
   };

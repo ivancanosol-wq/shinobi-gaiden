@@ -42,6 +42,14 @@ documentos del proyecto «App De Shinobi Gaiden» de claude.ai y los ponga ahí.
 
 - `packages/motor`: reglas deterministas en TypeScript puro, con pruebas
   (Vitest). Cada regla cita su sección de las normas en un comentario.
+  El combate va segundo a segundo (Ivan, 25-12-2026; `combate/segundos.ts`): todos tiran iniciativa
+  (`Combate.iniciativas`; sin ella, combates de antes, todo va por orden, `porSegundos`) y declaran de menos a más
+  (`declaraDespues`, `ordenAlDeclarar`); después `avanzar` lleva el turno por los segundos 1 a 3 (`Pendiente.segundo`),
+  mueve a quien lo haya declarado (`declararMovimiento`, `Combate.movimientos`) y `fotoDeFila` + `cortarFila` quitan lo
+  que ya no llega a salir. Los NPC que ganan al jugador declaran en la respuesta en que se resuelve; los demás, al final,
+  para el turno nuevo (`antesDeDeclarar`, `esperaAlJugador`). Postura Defensiva, en `combate/postura.ts`: 2 acciones, solo
+  ese turno, esquiva o bloquea sola. Inmovilizado no se mueve ni se defiende, pero actúa (`motivoInmovilizado`); sin
+  acciones, `motivoNoActua` (una técnica nueva que las quite va en `SIN_ACTUAR`).
   El combate (`combate.ts`) solo reexporta: el código está en `src/combate/`, un archivo por
   mecánica (base, preparar, choque —Choque (DEFE003R) es una técnica que se lanza antes del ninjutsu y gasta su acción: sin él dos ninjutsus no chocan (`pideChoque`, `motivoReaccion`; `LanzaPlan.choca` en las ventanas, que lo ponen solas); contra Taijutsu o armas, además, Kōgeki Sakidori; quien va perdiendo refuerza (`Pendiente.forcejeo`, `refuerzaCon`, `PanelCombate.choques`); Ivan, 25-12-2026—, medidores —recursos, escena, píldoras—, tecnicas, ataque,
   comparativas —sigilo, reflejos—, turno, entablar, despues, senjutsu, acciones, invocaciones,

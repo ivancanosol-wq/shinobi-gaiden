@@ -28,7 +28,7 @@ import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { ID_ESQUIVA } from "./base.js";
 import { ID_INVOCACION, quienPaga, quitarInvocacion } from "./invocaciones.js";
 import { distanciaPlana, type Punto } from "./posiciones.js";
-import { atributosEnCombate, buscarParticipante, delBandoPJ, motivoInmovilizado, normal, nuevoParticipante, sumarBonos, valorDe } from "./preparar.js";
+import { atributosEnCombate, buscarParticipante, delBandoPJ, motivoNoActua, normal, nuevoParticipante, sumarBonos, valorDe } from "./preparar.js";
 import { encimaDe } from "./ruta.js";
 import { pagarChakra } from "./senjutsu.js";
 import { desactivarMantenida, registrarTecnica } from "./tecnicas.js";
@@ -327,7 +327,7 @@ export function ordenarASer(c: Combate, nombre: string, orden?: string): { resum
   const o = lista[cual];
   if (!o) return { motivo: `Di en «ataque» qué hace ${p.nombre}: ${nombres.join(", ")}.` };
   if (estaInconsciente(p)) return { motivo: `${p.nombre} ya está deshecho.` };
-  const inm = motivoInmovilizado(p);
+  const inm = motivoNoActua(p);
   if (inm) return { motivo: inm };
   const dueño = quienPaga(c, p);
   const lejos = motivoLejosDelDueño(c, p, p.pos);

@@ -445,7 +445,9 @@ export function registrarTecnica(
     p.escudoElemental = (p.escudoElemental ?? 0) + elemental;
     notas.push(`${elemental} de Resistencia contra ninjutsu elemental`);
   }
-  if (opciones.porTurno) {
+  // La Postura Defensiva dura solo este turno, y no se cobra más (Ivan, 25-12-2026).
+  const porTurno = t.id === ID_POSTURA ? 0 : opciones.porTurno;
+  if (opciones.porTurno || t.id === ID_POSTURA) {
     moverAumento(p, p.mantenidas.find((m) => m.id === t.id)?.aumento, -1);
     // La Fuerza de las mejoras del Agarre es la del propio agarre (comparativaPropia).
     const aumento = t.id === AGARRE ? {} : aumentoDeMantenida(t.efectos);
@@ -457,7 +459,7 @@ export function registrarTecnica(
       .concat({
         id: t.id,
         nombre: t.nombre,
-        porTurno: turnoDelTerreno(p, t, opciones.porTurno),
+        porTurno: turnoDelTerreno(p, t, porTurno ?? 0),
         efectos: t.efectos,
         nivel: t.nivel,
         ...(t.variante ? { forma: t.variante } : {}),
@@ -465,10 +467,10 @@ export function registrarTecnica(
         ...(esGenjutsu(t) ? { genjutsu: true as const } : {}),
         ...(t.como ? { como: t.como } : {}),
         ...(Object.keys(aumento).length ? { aumento } : {}),
-        // Desde qué turno está activa (la Postura Defensiva vale el turno siguiente, Ivan 18-12-2026).
-        ...(opciones.combate ? { desde: p.mantenidas.find((m) => m.id === t.id)?.desde ?? opciones.combate.turno } : {}),
+        // Desde qué turno está activa.
+        ...(opciones.combate ? { desde: (t.id === ID_POSTURA ? undefined : p.mantenidas.find((m) => m.id === t.id)?.desde) ?? opciones.combate.turno } : {}),
       });
-    if (t.id === YOROI) cuidarYoroi(opciones.combate, p, opciones.porTurno);
+    if (t.id === YOROI) cuidarYoroi(opciones.combate, p, opciones.porTurno ?? 0);
   } else if (
     !(p.entablado && MANIOBRAS.includes(t.id)) &&
     !gratisPorEspecialidad(p, t.id) &&

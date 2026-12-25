@@ -24,6 +24,15 @@ import {
   finDeTurno,
   buscarParticipante,
   controlaJugador,
+  esperaAlJugador,
+  avanzar,
+  loHecho,
+  porSegundos,
+  ponerEnSuSegundo,
+  segundoDe,
+  declaraDespues,
+  ordenAlDeclarar,
+  yaHabiaDeclarado,
   ID_BLOQUEO,
   ID_ESQUIVA,
   ID_KAWARIMI,
@@ -142,6 +151,8 @@ export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reacc
   apuntarAlDeclarar(c, p, t);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
   c.pendientes = [...(c.pendientes ?? []), { id: c.ultimoAtaque, atacante: p.nombre, tecnica: t, ...(opciones.respuesta ? { respuesta: opciones.respuesta } : {}), ...(t.ola ? { alcanza: [] } : {}), resueltoContra: [] }];
+  ponerEnSuSegundo(c, segundoDe(c, p));
+  delete p.enElSegundo;
   declararDragones(c, p, opciones.respuesta);
 }
 
@@ -156,14 +167,15 @@ export const enCombate = (p: Participante) => !p.escapado && !estaInconsciente(p
 export function faltaPorResolver(c: Combate, respuesta?: string): string | null {
   c.pendientes = (c.pendientes ?? []).filter((p) => {
     const a = buscarParticipante(c, p.atacante);
-    return a && enCombate(a);
+    return a && (enCombate(a) || (p.sale && !a.escapado));
   });
   marcarForcejeos(c);
+  // Los segundos que quedan: moverse puede cruzar a alguien con otro ataque.
+  avanzar(c, { fin: true });
   const faltan = c.pendientes.filter((p) => {
     if (esperaRefuerzoDelPJ(c, p, respuesta)) return false;
     if (p.opcional || (p.resueltoContra.length && !faltanEnCamino(c, p).length) || cubre(c, p)) return false;
-    const a = buscarParticipante(c, p.atacante)!;
-    return controlaJugador(c, a) || !respuesta || p.respuesta !== respuesta;
+    return !esperaAlJugador(c, p, respuesta);
   });
   if (!faltan.length) return null;
   const lista = faltan.map((p) => `${p.tecnica.nombre} (${p.tecnica.id}) de ${p.atacante}${textoBlanco(p)}${faltanEnCamino(c, p).length ? ` contra ${faltanEnCamino(c, p).join(" y ")}` : ""}`).join(", ");
@@ -189,18 +201,21 @@ export function cerrarTurno(c: Combate, respuesta?: string): CierreTurno {
   const turno = c.turno;
   const pj = c.participantes.find((p) => p.esPJ);
   // Si el jugador eligió moverse al final del turno, va ahora (plan.ts).
+  avanzar(c, { cierre: true });
+  const segundos = loHecho(c);
   const alFinal = seguirPlan(c, { cierre: true });
   // Un choque en el que el jugador aún puede reforzar su jutsu sigue el turno que viene (choque.ts).
   const forcejeos = (c.pendientes ?? []).filter((x) => esperaRefuerzoDelPJ(c, x, respuesta));
   // Ichi-Ni de un NPC: el jugador aún no ha podido reaccionar.
-  const siguen = (c.pendientes ?? []).filter((x) => forcejeos.includes(x) || (x.tecnica.ichiNi && !x.resueltoContra.length && !!respuesta && x.respuesta === respuesta && !controlaJugador(c, buscarParticipante(c, x.atacante)!)));
+  const siguen = (c.pendientes ?? []).filter((x) => forcejeos.includes(x) || (x.tecnica.ichiNi && !x.resueltoContra.length && esperaAlJugador(c, x, respuesta)));
   c.pendientes = (c.pendientes ?? []).filter((x) => !siguen.includes(x));
   const alAire = [...finDeTrayectorias(c), ...columnasAlFinal(c), ...lavaSinDar(c), ...fuegoSinDar(c)];
   const olas = olasAlFinal(c);
   const prendidas = cenizasPrendidas(c);
-  const avisos = [...(alFinal ? [alFinal] : []), ...alAire, ...olas.avisos, ...finDeTurno(c)];
+  const avisos = [...segundos, ...(alFinal ? [alFinal] : []), ...alAire, ...olas.avisos, ...finDeTurno(c)];
   // Lo que quedaba sin resolver ya no llega (quien llama ha comprobado faltaPorResolver).
   c.pendientes = siguen;
+  if (porSegundos(c)) for (const x of siguen) x.segundo = 1;
   marcarForcejeos(c);
   // Koukiaru Taiyou: la llamarada del turno que empieza (con su respuesta: el jugador aún tiene que reaccionar).
   avisos.push(...llamaradasDelTurno(c, respuesta));
@@ -417,9 +432,15 @@ export interface PanelCombate {
   /** Los mismos ataques que contraTi, con su número, para las ventanas del turno (Ivan, 22-12-2026). */
   /** enElSitio: puede esquivarlo sin moverse (Kawamawari); sinEsquiva: por qué no puede esquivarlo. */
   /** conChoque: ya hay un Choque lanzado (del rival o suyo), así que un ninjutsu del PJ choca sin lanzarlo él; noChoca: por qué no puede chocar con él. */
-  ataques: { id: number; de: string; tecnica: string; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true }[];
-  /** Quién ganó la iniciativa. */
+  ataques: { id: number; de: string; tecnica: string; conChoque?: true; noChoca?: string; enElSitio?: true; area?: { x: number; y: number; radio: number }; sinEsquiva: string | null; /** Un genjutsu: solo se resiste. */ ilusion?: true; /** En qué segundo del turno llega: los del mismo se paran con una sola defensa. */ segundo?: number; /** Había declarado antes que él: solo le defiende la Postura Defensiva. */ tarde?: true }[];
+  /** Quién declara primero (el que menos sacó en la iniciativa). */
   empieza?: string;
+  /** Todos, en el orden en que declaran este turno (Ivan, 25-12-2026). */
+  orden?: string[];
+  /** Quienes declaran después que el PJ: contra lo que lancen solo le defiende la Postura Defensiva. */
+  despuesDeTi?: string[];
+  /** Los ataques que ha visto lanzar y no van contra él, con su segundo: para esperar a que lleguen. */
+  enMarcha?: string[];
   /** Por qué no puede bloquear ni chocar (null: puede). La esquiva va con cada ataque. */
   defensa?: { bloqueo: string | null };
   /** Lo que ya ha elegido este turno en las ventanas. */
@@ -465,7 +486,7 @@ export function panelCombate(c: Combate): PanelCombate {
     const defensas = [
       ...(p.esquiva && seVe(ID_ESQUIVA) ? [`Esquiva nivel ${p.esquiva.nivel}${suyo ? ` (${p.esquiva.potencial} de potencial)` : ""}`] : []),
       ...(p.bloqueo && seVe(ID_BLOQUEO) ? [suyo ? `Bloqueo ${p.bloqueo.resistencia}` : "Bloqueo"] : []),
-      ...(p.mantenidas.some((m) => m.id === ID_POSTURA) && seVe(ID_POSTURA) ? [posturaVale(p, c.turno) ? "Postura Defensiva" : "Postura Defensiva (vale desde el turno que viene)"] : []),
+      ...(p.mantenidas.some((m) => m.id === ID_POSTURA) && seVe(ID_POSTURA) ? ["Postura Defensiva"] : []),
     ];
     return {
       nombre: nombreALaVista(c, p),
@@ -490,8 +511,17 @@ export function panelCombate(c: Combate): PanelCombate {
   const choques = (c.pendientes ?? []).flatMap((x) => (x.forcejeo ? [describirForcejeo(c, x, true)] : [])).filter((x) => x !== null);
   return {
     ...(choques.length ? { choques: choques.map((x) => textoALaVista(c, x)) } : {}),
-    ataques: ataques.flatMap((x) => (x.id === undefined ? [] : [{ id: x.id, de: textoALaVista(c, x.atacante), tecnica: x.tecnica.nombre, ...(pj ? choqueContra(pj, x.tecnica) : {}), ...(pj && esquivaEnElSitio(pj, x.tecnica) ? { enElSitio: true as const } : {}), ...areaDe(c, x), sinEsquiva: pj ? sinEsquiva(pj, x.tecnica) : null, ...(esIlusion(x.tecnica) ? { ilusion: true as const } : {}) }])),
+    ataques: ataques.flatMap((x) => (x.id === undefined ? [] : [{ id: x.id, de: textoALaVista(c, x.atacante), tecnica: x.tecnica.nombre, ...(pj ? choqueContra(pj, x.tecnica) : {}), ...(pj && esquivaEnElSitio(pj, x.tecnica) ? { enElSitio: true as const } : {}), ...areaDe(c, x), sinEsquiva: pj ? sinEsquiva(pj, x.tecnica) : null, ...(esIlusion(x.tecnica) ? { ilusion: true as const } : {}), ...(x.segundo ? { segundo: x.segundo } : {}), ...(pj && yaHabiaDeclarado(c, x, pj) ? { tarde: true as const } : {}) }])),
     ...(c.iniciativa ? { empieza: c.iniciativa.empieza } : {}),
+    ...(pj && porSegundos(c)
+      ? {
+          enMarcha: (c.pendientes ?? []).flatMap((x) => {
+            const a = buscarParticipante(c, x.atacante);
+            return ataques.includes(x) || !a || a.esPJ || a.inadvertido?.tecnicas?.includes(x.tecnica.id) ? [] : [textoALaVista(c, `${x.tecnica.nombre} de ${x.atacante}, en el segundo ${x.segundo ?? 1}`)];
+          }),
+        }
+      : {}),
+    ...(pj && porSegundos(c) ? { orden: ordenAlDeclarar(c).map((p) => nombreALaVista(c, p)), despuesDeTi: ordenAlDeclarar(c).filter((p) => !delBandoPJ(c, p) && declaraDespues(c, p, pj)).map((p) => nombreALaVista(c, p)) } : {}),
     ...(pj ? { defensa: defensaDelPJ(pj) } : {}),
     ...(c.planPJ ? { plan: c.planPJ } : {}),
     ...(puedePreparar(c) ? { preparar: true as const } : {}),

@@ -182,7 +182,7 @@ function detonar(c: Combate, n: Ceniza, respuesta?: string): string {
     if (r.detectada) continue;
     const margen = Math.max(1, r.oculto - r.busca);
     marcarSorpresa(c, de.nombre, v.nombre, margen);
-    noLaVen.push(`${v.nombre} no la ve venir: −${margen} a su Esquiva.`);
+    noLaVen.push(`${v.nombre} no la ve venir y no puede defenderse de ella.`);
   }
   return [resumen, ...noLaVen].join(" ");
 }

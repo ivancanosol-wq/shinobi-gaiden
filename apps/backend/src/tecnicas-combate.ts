@@ -34,7 +34,7 @@ import {
   motivoSellos,
   motivoSanpo,
   TOQUE_DE_CLON,
-  motivoInmovilizado,
+  motivoInmovilizado, motivoNoActua,
   motivoSinConcentracion,
   trasConcentrarse,
   costePorUnidad,
@@ -374,7 +374,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   tecnicas.push(...deClavadas(c));
   if (yo && puedeChasquear(c, yo)) tecnicas.push({ id: idDeClavada('chasquido', 0), nombre: 'Encender la ceniza con un chasquido', arbol: 'Ceniza', chakra: 0, apunta: false });
   if (yo) {
-    const clones = [...clonesLibres(c, yo), ...ninkenLibres(c, yo)].filter((x) => !motivoInmovilizado(x));
+    const clones = [...clonesLibres(c, yo), ...ninkenLibres(c, yo)].filter((x) => !motivoNoActua(x));
     for (const t of tecnicas) {
       const saben = /^(CLAVADA|REMEDIO):/.test(t.id) ? [] : clones.filter((x) => !motivoTecnicaDeClon(x, t.id) && !motivoCooldown(x, t.id));
       if (saben.length) t.clones = saben.map((x) => x.nombre);

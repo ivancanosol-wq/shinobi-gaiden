@@ -174,6 +174,18 @@ import {
   esSello,
   partesDeArma,
   ID_CHOQUE,
+  cortarFila,
+  avanzar,
+  loHecho,
+  ponerDondeLePilla,
+  ponerEnSuSitio,
+  porSegundos,
+  declaraDespues,
+  declararMovimiento,
+  loMuevenOtros,
+  esperaAlJugador,
+  ordenAlDeclarar,
+  fotoDeFila,
   refuerzaCon,
   recogerClavada,
   recuperarUnidad,
@@ -219,10 +231,21 @@ import { catalogoDeUso, catalogoTienda, compradorDe } from '../tienda.js';
  */
 export async function antesDeDeclarar(ctx: ContextoHerramientas, c: Combate, p: Participante, reaccion: boolean, id: string): Promise<object | null> {
   const r = ctx.respuesta;
-  if (!r?.cerrar || r.cerrado || controlaJugador(c, p)) return null;
+  if (!r || controlaJugador(c, p)) return null;
   if (reaccion || refuerzaCon(p, id) || [ID_ESQUIVA, ID_BLOQUEO, ID_KAWARIMI, UCHI_MAWASHI].includes(id)) return null;
-  return cerrarYa(ctx, c);
+  // Quien ganó al jugador en la iniciativa declara después que él: lo suyo es de este turno, que sigue abierto (Ivan, 25-12-2026).
+  const despues = () => declaraDespues(c, p, c.participantes.find((x) => x.esPJ)!);
+  if (despues()) {
+    if (!r.cerrar || r.cerrado) throw new ErrorHerramienta(aunNoDeclara(p));
+    return null;
+  }
+  if (!r.cerrar || r.cerrado) return null;
+  const cierre = await cerrarYa(ctx, c);
+  // Tras una emboscada, el orden cambia en el segundo turno.
+  if (despues()) throw new ErrorHerramienta(`El motor ha cerrado el turno. ${aunNoDeclara(p)}`);
+  return cierre;
 }
+const aunNoDeclara = (p: Participante) => `${p.nombre} declara después que el jugador (sacó más en la iniciativa): no ha hecho nada todavía. Lo que haga lo decides en tu próxima respuesta, cuando el jugador haya declarado, y se resuelve en esa misma.`;
 
 /** El punto «x, y» al que esquiva un NPC. */
 function puntoEsquiva(v: unknown): { x: number; y: number } | undefined {
@@ -252,6 +275,8 @@ async function cerrarYa(ctx: ContextoHerramientas, c: Combate): Promise<object> 
   };
 }
 
+/** Su movimiento se declara y va en su segundo; a quien cae o mueven otros, se le mueve ya. */
+export const vaPorSegundos = (c: Combate, p: Participante): boolean => porSegundos(c) && !p.cayendo && !loMuevenOtros(p);
 /** Tras lanzar una técnica en combate: reacción o ataque pendiente (motor turnos.ts). */
 export function despuesDeDeclarar(ctx: ContextoHerramientas, c: Combate, p: Participante, reaccion: boolean): void {
   anotarDeclaracion(c, p, { reaccion, respuesta: ctx.respuesta?.id });
@@ -275,6 +300,10 @@ export async function cerrarAlTerminar(ctx: ContextoHerramientas): Promise<strin
   salirDeConcentracion(c);
   if (cierre.fin) await acabarCombate(ctx, c);
   else await guardarCombate(ctx, c);
+  // Quienes en este turno declaraban después que el jugador y en el nuevo van antes (tras una emboscada).
+  const pj = c.participantes.find((x) => x.esPJ)!;
+  const ahora = cierre.fin || cierre.muertePJ ? [] : ordenAlDeclarar(c).filter((x) => !x.esPJ && declaraDespues(c, x, pj, cierre.turno) && declaraDespues(c, pj, x));
+  if (ahora.length) return `El motor ha cerrado el turno ${cierre.turno}. En el ${c.turno} ${ahora.map((x) => x.nombre).join(' y ')} ${ahora.length > 1 ? 'declaran' : 'declara'} antes que el jugador: hazlo ahora con tecnica_npc y añade solo eso.`;
   if (cierre.muertePJ) return `Al cerrar el turno: ${cierre.avisos.join(' ')} El PJ ha muerto: llama a muerte_del_pj y nárralo en pocas líneas, sin repetir lo ya narrado.`;
   return null;
 }
@@ -471,7 +500,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'empezar_combate',
       description:
-        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa (1d20 + Velocidad) y te dice quién empieza; un 20 es crítico y da a quien lo saca una acción más en el primer turno. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc. momento (dia, noche, amanecer, anochecer, o sin_cielo si no se ve el cielo, como bajo tierra) y medio (al_aire, bajo_el_agua, niebla o humo si hay niebla o humo denso en el campo, lluvia o nieve si llueve o nieva, o tormenta_de_arena, solo en Suna y su desierto) son la escena: el motor aplica los bonos que dependen de ella (Hiru y Yoru de los Shoku, Hoshigaki bajo el agua, el Control de Nieve de Yukigakure con lluvia o nieve). De noche se ve peor (Reducción de Visión 5) y en niebla o humo denso, mucho peor (10), salvo con un dōjutsu activo que vea a través. Si la escena cambia, pásala en cambiar_escena. emboscada: solo si un bando espera oculto a que llegue el otro («rivales» si emboscan al PJ, «pj» si es él quien embosca): no se tira iniciativa; quien llega tira Sigilo contra el oculto y, si lo descubre, empieza su bando; si no, empiezan los ocultos y su primer golpe es inadvertido (Ivan, 19-12-2026). clones: quién ya tenía fuera clones que sacó antes del combate con su técnica y siguen en pie (nombres; [] o nada si nadie). Justo después, el escenario (escenario), con ellos.',
+        'Empieza un combate dentro de la misión (normas 13). Llámala en cuanto haya combate, antes de resolver nada: el motor tira la iniciativa de cada uno (1d20 + Velocidad) y te dice en qué orden se declara, de menos a más: quien más saca declara el último y puede reaccionar; un 20 es crítico y da a quien lo saca una acción más en el primer turno. El PJ entra con su ficha, su Vida y su Chakra actuales. Cada rival entra con su propia ficha: si es un NPC guardado con sus números (guardar_npc con «combate»), se usan los guardados; si no, pasa sus atributos y su cuerpo. miembros > 1 para un grupo de NPC olvidables iguales (normas 13.9); 1 si es uno solo. aliado: true si ese NPC lucha en el bando del PJ (compañero de equipo, maestro…): no cuenta para la iniciativa ni persigue al PJ si huye, y le llegan los bonos a aliados; false para los rivales. Hace falta al menos un rival. El motor calcula Vida y Chakra con la fórmula 6.3. rasgos: Instinto de Supervivencia o Voluntad Vacilante si el rival lo tiene (normas 7; [] si no); los del PJ salen de su ficha. Con menos del 20 % de Vida, el motor cambia sus atributos y solo le deja acciones defensivas. Las especialidades que aplica el motor salen de la ficha de cada uno (del NPC guardado, por su ID o su nombre): guárdalas en su ficha con guardar_npc. momento (dia, noche, amanecer, anochecer, o sin_cielo si no se ve el cielo, como bajo tierra) y medio (al_aire, bajo_el_agua, niebla o humo si hay niebla o humo denso en el campo, lluvia o nieve si llueve o nieva, o tormenta_de_arena, solo en Suna y su desierto) son la escena: el motor aplica los bonos que dependen de ella (Hiru y Yoru de los Shoku, Hoshigaki bajo el agua, el Control de Nieve de Yukigakure con lluvia o nieve). De noche se ve peor (Reducción de Visión 5) y en niebla o humo denso, mucho peor (10), salvo con un dōjutsu activo que vea a través. Si la escena cambia, pásala en cambiar_escena. emboscada: solo si un bando espera oculto a que llegue el otro («rivales» si emboscan al PJ, «pj» si es él quien embosca): no se tira iniciativa; quien llega tira Sigilo contra el oculto y, si lo descubre, empieza su bando; si no, empiezan los ocultos y su primer golpe es inadvertido (Ivan, 19-12-2026). clones: quién ya tenía fuera clones que sacó antes del combate con su técnica y siguen en pie (nombres; [] o nada si nadie). Justo después, el escenario (escenario), con ellos.',
       input_schema: esquema({
         rivales: {
           type: 'array',
@@ -640,29 +669,36 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           ? (() => {
               const r = tirarEmboscada(c, emb);
               const rival = c.participantes.find((p) => !p.esPJ)!;
-              return { empiezaPJ: r.empiezaPJ, empieza: r.empiezaPJ ? f.nombre : rival.nombre, texto: r.resumen };
+              return { empiezaPJ: r.empiezaPJ, empieza: ordenAlDeclarar(c)[0]?.nombre ?? rival.nombre, texto: r.resumen };
             })()
           : (() => {
               const i = tirarIniciativa(c);
-              return { empiezaPJ: i.empiezaPJ, empieza: i.empieza, texto: `${f.nombre}: 1d20 (${i.pj.tirada}) + Velocidad ${i.pj.velocidad} = ${i.pj.total} · ${i.rival.nombre}: 1d20 (${i.rival.tirada}) + Velocidad ${i.rival.velocidad} = ${i.rival.total}${i.criticos.map((n) => ` · ¡Crítico! ${n} tiene una acción más en el primer turno`).join('')}` };
+              return { empiezaPJ: i.empiezaPJ, empieza: i.empieza, texto: `${i.tiradas.map((t) => `${t.nombre}: 1d20 (${t.tirada}) + Velocidad ${t.velocidad} = ${t.total}`).join(' · ')}${i.criticos.map((n) => ` · ¡Crítico! ${n} tiene una acción más en el primer turno`).join('')}` };
             })();
       await guardarCombate(ctx, c);
       const tirada = ini.texto;
+      const orden = ordenAlDeclarar(c);
+      const yo = orden.find((p) => p.esPJ)!;
+      // Declara primero: solo la Postura le defiende de lo que hagan los demás (Ivan, 25-12-2026).
+      const primeros = 'Declaras antes que los demás: de lo que te lancen este turno solo te defiende la Postura Defensiva. ';
+      const antes = orden.filter((p) => declaraDespues(c, yo, p)).map((p) => p.nombre);
+      const despues = orden.filter((p) => declaraDespues(c, p, yo)).map((p) => p.nombre);
       // Gana el PJ (Ivan, 18-12-2026): la respuesta se corta con un mensaje fijo, sin otra ronda de Claude,
       // en cuanto esté puesto el escenario (19-12-2026).
-      if (ini.empiezaPJ && ctx.respuesta) ctx.respuesta.corteTrasEscenario = `**${emb ? 'Emboscada' : 'Iniciativa'}** · ${tirada}.\n\n**Empiezas tú.** ¿Qué hace tu personaje?`;
+      if (ini.empiezaPJ && ctx.respuesta) ctx.respuesta.corteTrasEscenario = `**${emb ? 'Emboscada' : 'Iniciativa'}** · ${tirada}.\n\n**Empiezas tú.** ${primeros}¿Qué hace tu personaje?`;
       return {
         turno: c.turno,
         estado: estadoCombate(c),
         [emb ? 'emboscada' : 'iniciativa']: tirada,
         empieza: ini.empieza,
+        orden: orden.map((p) => p.nombre),
         escena: avisosEscena,
         ...(ninken.length ? { ninken: `Entran también ${ninken.map((p) => `${p.nombre} (de ${p.invocador})`).join(', ')}, junto a su dueño: 1 acción y 3 de movimiento por turno, con tecnica_npc y su nombre; el del PJ hace lo que diga el jugador.` } : {}),
         ...(conClones.length ? { clones: `Entran también ${conClones.join(', ')}: colócalos en escenario.` } : {}),
         // Las herramientas de combate llegan en la siguiente ronda de este mismo turno (chat.ts, fases).
         aviso: ini.empiezaPJ
-          ? 'Combate empezado y empieza el PJ. Pon ahora el escenario con escenario (posiciones y terreno; las trampas preparadas, con trampa); en cuanto esté, el motor cierra tu respuesta con la tirada y «Empiezas tú». No lances ni resuelvas nada más.'
-          : `Combate empezado y empieza ${ini.empieza}. Pon ahora el escenario con escenario (posiciones y terreno; las trampas preparadas, con trampa). Enséñale al jugador la tirada y describe dónde está cada uno (13.1, turno 1). Ya tienes las herramientas de combate: decide ahora lo que hacen los NPC (enemigos y aliados) y lanza sus técnicas con tecnica_npc; lo que va contra el PJ queda pendiente: no lo resuelvas todavía. Cuéntale al jugador lo que le viene encima y pregúntale cómo reacciona y qué hace. En tu próxima respuesta lo resuelves con su reacción; el turno lo cierra el motor.`,
+          ? 'Combate empezado y el PJ declara primero. Pon ahora el escenario con escenario (posiciones y terreno; las trampas preparadas, con trampa); en cuanto esté, el motor cierra tu respuesta con la tirada y «Empiezas tú». No lances ni resuelvas nada más.'
+          : `Combate empezado: se declara de menos a más iniciativa. Pon ahora el escenario con escenario (posiciones y terreno; las trampas preparadas, con trampa). Enséñale al jugador la tirada y describe dónde está cada uno (13.1, turno 1). Declara ahora solo lo que hacen ${antes.join(', ')}, que van antes que el PJ, con tecnica_npc y mover; todo queda pendiente: no lo resuelvas todavía. Cuéntale al jugador lo que ve venir y pregúntale cómo reacciona y qué hace.${despues.length ? ` ${despues.join(', ')} ${despues.length > 1 ? 'declaran' : 'declara'} después que él, en tu próxima respuesta: di que se ${despues.length > 1 ? 'preparan' : 'prepara'}, no lo que hará.` : ''}`,
       };
     },
   };
@@ -671,7 +707,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resolver_ataque',
       description:
-        'Enfrenta el ataque pendiente del atacante, salvo los genjutsus, que van con resistir_control (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces; Hachi Hebi, «INSE201E:3» manda 3 serpientes a este objetivo; Yamata, «INSE203E:embestida» o «:mordisco»). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»; una serpiente de Hachi Hebi, «serpiente de X»; un murciélago de Yogyuu, «murciélago de X»; lo que retiene a un apresado que se puede romper desde fuera, «presa de X»; un muro de jutsu en pie, su nombre en el escenario o «muro de X»; si está en medio, el motor ya lo hace chocar contra él): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; si el objetivo tiene clones, el motor sortea a cuál va quien no distingue al verdadero y rechaza cualquier otro, y con el Sharingan activo no deja atacar a una ilusión. Lo demás, en el orden en que se narró: el motor rechaza uno mientras quede otro anterior sin resolver (un proyectil que cubre un sitio vacío no se resuelve hasta que alguien pase por ahí), y el defensor reacciona a cada uno en ese orden. con la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes; si esquiva un NPC, hacia: el punto «x, y» al que se aparta, de 1 metro a Velocidad/2, según lo que él ve; si por ahí pasa otro ataque, tendrá que reaccionar también a ese; Kawarimi No Jutsu, DEFE101E, se lanza antes con «reaccion» y se resuelve con «esquiva»), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado la técnica con la que lo para; dos ninjutsus solo chocan si uno de los dos ha lanzado antes Choque, DEFE003R, y contra un golpe o un arma hace falta además Kōgeki Sakidori: si no, el motor lo dice y el ataque llega; si siguen empujando, quien va perdiendo puede reforzar su jutsu, y se acaba con otro «choque»; para proteger a un compañero, «objetivo» es él, y quien lo protege ha lanzado Choque y su ninjutsu con «reaccion»; un muro que queda en el mapa no choca, tapa: si se ha levantado, defensa «ninguna» y el motor le hace el daño al muro; la diferencia sigue y cuenta la ventaja elemental; un Golpe Rápido, TAIJ001R, lanzado como reacción a 2 m de quien lanza un jutsu a distancia, lo cancela para todos; igual las que interrumpen: Senkou, Nanoshibari, Maki No Uzu y Mecanismo Elemental con Suiton, a su alcance; y un golpe o un arma, un jutsu de 2 s o más de preparación si le rompe la concentración) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
+        'Enfrenta el ataque pendiente del atacante, salvo los genjutsus, que van con resistir_control (el primero que lanzó con usar_tecnica o tecnica_npc y aún no se ha resuelto; tecnica: su ID si lo mandó varias veces; Hachi Hebi, «INSE201E:3» manda 3 serpientes a este objetivo; Yamata, «INSE203E:embestida» o «:mordisco»). Si ataca a un clon ilusorio del Bunshin No Jutsu, objetivo «clon de X» (el sapo de Yatai Kuzushi, «sapo de X»; una serpiente de Hachi Hebi, «serpiente de X»; un murciélago de Yogyuu, «murciélago de X»; lo que retiene a un apresado que se puede romper desde fuera, «presa de X»; un muro de jutsu en pie, su nombre en el escenario o «muro de X»; si está en medio, el motor ya lo hace chocar contra él): el clon se desvanece y el atacante sufre la Confusión que diga el Bunshin; si el objetivo tiene clones, el motor sortea a cuál va quien no distingue al verdadero y rechaza cualquier otro, y con el Sharingan activo no deja atacar a una ilusión. Lo demás, en su orden: el motor rechaza uno mientras quede otro anterior sin resolver (un proyectil que cubre un sitio vacío no se resuelve hasta que alguien pase por ahí), y el defensor reacciona a cada uno en ese orden; lo que acaba de declarar un NPC que va antes que el jugador, también contra otro NPC, espera a tu próxima respuesta; lo de quien declara después que él se resuelve en la misma. El turno va segundo a segundo: el motor dice cuál toca, mueve a cada uno en su segundo y rechaza lo que se salte; los que llegan en el mismo segundo se paran con una sola defensa: pon la misma en cada uno y el motor la cobra una vez. Quien declaró antes que el atacante no puede reaccionar: «ninguna», y si está en Postura Defensiva el motor esquiva o bloquea solo. La defensa es la reacción del objetivo, con las normas 13: «ninguna» (impacta siempre, 13.1), esquivar y bloquear gastan 1 de las 3 acciones de movimiento del turno por ataque (bloquear, además 1 de las 3 acciones normales: la cobra el motor aquí), aparte de su cooldown, y el motor no deja si no le quedan; «esquiva» (necesita la Esquiva activa con nivel y potencial suficientes; si esquiva un NPC, hacia: el punto «x, y» al que se aparta, de 1 metro a Velocidad/2, según lo que él ve; si por ahí pasa otro ataque, tendrá que reaccionar también a ese; Kawarimi No Jutsu, DEFE101E, se lanza antes con «reaccion» y se resuelve con «esquiva»), «bloqueo» (necesita el Bloqueo activo; el excedente pasa), «choque» (el objetivo ya ha lanzado la técnica con la que lo para; dos ninjutsus solo chocan si uno de los dos ha lanzado antes Choque, DEFE003R, y contra un golpe o un arma hace falta además Kōgeki Sakidori: si no, el motor lo dice y el ataque llega; si siguen empujando, quien va perdiendo puede reforzar su jutsu, y se acaba con otro «choque»; para proteger a un compañero, «objetivo» es él, y quien lo protege ha lanzado Choque y su ninjutsu con «reaccion»; un muro que queda en el mapa no choca, tapa: si se ha levantado, defensa «ninguna» y el motor le hace el daño al muro; la diferencia sigue y cuenta la ventaja elemental; un Golpe Rápido, TAIJ001R, lanzado como reacción a 2 m de quien lanza un jutsu a distancia, lo cancela para todos; igual las que interrumpen: Senkou, Nanoshibari, Maki No Uzu y Mecanismo Elemental con Suiton, a su alcance; y un golpe o un arma, un jutsu de 2 s o más de preparación si le rompe la concentración) o «fuera_de_alcance», o «reflejo» (el objetivo acaba de lanzar como reacción el Go-Banme: desde nivel 3 refleja Taijutsu de su nivel o menor y desde nivel 4 también armas arrojadas al doble, y el golpe le llega al atacante; o el Shidan Kagami, que refleja ninjutsu hasta su número y lo puede desviar contra otro que no sea el atacante. El motor comprueba si puede). La reacción del PJ es la que el jugador ha declarado; la de un NPC la decides tú sin saber lo que hará el PJ. Si el golpe deja a alguien sin poder actuar, el motor quita lo que tenía en los segundos siguientes y lo dice: no lo resuelvas; lo del mismo segundo sale igual. El motor resta la Vida y aplica los efectos al cuerpo (también Reducción de estadísticas y atributos, Chakra drenado, Inmovilización, y dice los metros de Empuje). Lo que dura «mientras dure la técnica» acaba cuando el atacante deja de mantenerla. Llámala una vez por objetivo; si manda varias redes, haces, soles, flechas o series, una vez por cada una, con la defensa de cada una.  Posiciones: el motor las saca del escenario (antes, escenario y, para acercarse, mover): si el objetivo está más lejos que el Rango de la técnica, a más de 2 m en un golpe cuerpo a cuerpo o tras un obstáculo en un ataque a distancia, no llega; también sabe si llega por la espalda y aleja con el Empuje. Enjambres Kamizuru: si su enjambre pierde un choque, muere (lo resta el motor); si el ataque va contra los enjambres de «objetivo» y no contra su cuerpo, pasa en contra_enjambres cuántos alcanza: mueren y su dueño no recibe daño.',
       input_schema: esquema(
         {
           atacante: { type: 'string' },
@@ -795,7 +831,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'resistir_control',
       description:
-        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. Todo genjutsu (también con daño) va aquí con tipo ilusion, nunca con resolver_ataque: no se esquiva, bloquea ni choca. En las ilusiones cada lado suma 1d20, que tira el motor; quien pierde sufre a la vez su daño y sus efectos («efecto»), y al cerrar cada turno el motor repite la tirada solo, con +10 por turno dentro, y dice si sale: no la repitas tú. Solo deja sin moverse la ilusión que lo diga. liberandose: true si el objetivo ya está atrapado o inmovilizado y gasta una acción en liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; si gana, queda libre); en una ilusión es una tirada de más. Un inmovilizado no puede hacer nada más. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Nitari Ishi, Kai Denpa, Onitsuki y Senritsu: Menor (ilusion), Shihai No Enshuu (control_fisico), Hebi Aikyou, Sunekosuri, Kioku y el terror de Kiriri Kyōsatsu (control_mental, uno por afectado) no hacen daño: también se resuelven aquí y el motor dice en «efecto» lo que le pasa y cuánto dura; quien controla decide lo que hace la víctima, con sus acciones y su Chakra, nunca contra su vida. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo. Si el objetivo está más lejos que el Rango de la técnica (Kagemane…) o tras un obstáculo, no llega (lo saca el motor del escenario). reflejar: true solo si el objetivo es un Uchiha con Gyakuten No Kagami y el Sharingan activo, la técnica es una ilusión y el jugador (o tú, con un NPC) quiere devolverla si se libra: si resiste, el motor le cobra el coste de la ilusión y el atacante la resiste.',
+        'Comparativa de resistencia por defecto (normas 13.8) contra la última técnica del atacante: control físico con Fuerza, control mental con Destreza, ilusión con Control de Chakra, contra la Inteligencia del atacante (Control de Chakra si es una técnica Nara; si la técnica trae su propia comparativa, como Agarre o Hakke, el motor usa esa). En empate gana quien resiste. Todo genjutsu (también con daño) va aquí con tipo ilusion, nunca con resolver_ataque: no se esquiva, bloquea ni choca. En las ilusiones cada lado suma 1d20, que tira el motor; quien pierde sufre a la vez su daño y sus efectos («efecto»), y al cerrar cada turno el motor repite la tirada solo, con +10 por turno dentro, y dice si sale: no la repitas tú. Solo deja sin moverse la ilusión que lo diga. liberandose: true si el objetivo ya está atrapado o inmovilizado y gasta una acción en liberarse (+10 por turno atrapado; la Inmovilización suma su valor al atacante; si gana, queda libre); en una ilusión es una tirada de más. Un inmovilizado no tiene acciones de movimiento (ni moverse, ni esquivar, ni bloquear), pero sí sus 3 acciones. Si el texto de la técnica indica otra comparativa (por ejemplo, Maki: «compara su Fuerza con el Control de Chakra del usuario»), pasa esos atributos en atributo_atacante y atributo_objetivo; si no dice nada, no los pases. Nitari Ishi, Kai Denpa, Onitsuki y Senritsu: Menor (ilusion), Shihai No Enshuu (control_fisico), Hebi Aikyou, Sunekosuri, Kioku y el terror de Kiriri Kyōsatsu (control_mental, uno por afectado) no hacen daño: también se resuelven aquí y el motor dice en «efecto» lo que le pasa y cuánto dura; quien controla decide lo que hace la víctima, con sus acciones y su Chakra, nunca contra su vida. Si el objetivo mantiene Ugoki y el control le gana por no más que su Umbral, el motor lo dice en «ugoki»: se mueve con torpeza y solo puede hacer Taijutsu cuerpo a cuerpo. Si el objetivo está más lejos que el Rango de la técnica (Kagemane…) o tras un obstáculo, no llega (lo saca el motor del escenario). reflejar: true solo si el objetivo es un Uchiha con Gyakuten No Kagami y el Sharingan activo, la técnica es una ilusión y el jugador (o tú, con un NPC) quiere devolverla si se libra: si resiste, el motor le cobra el coste de la ilusión y el atacante la resiste.',
       input_schema: esquema({
         atacante: { type: 'string' },
         objetivo: { type: 'string' },
@@ -843,6 +879,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       const otro = liberandose ? null : motivoBlanco(c, a, o.nombre, previsto);
       if (otro) throw new ErrorHerramienta(otro);
+      // En su segundo, y donde le pilla (segundos.ts del motor).
+      if (!liberandose && !(previsto && esperaAlJugador(c, previsto, ctx.respuesta?.id))) avanzar(c);
+      const aSuSitio = liberandose ? () => {} : ponerDondeLePilla(previsto, o);
       const atr = (v: unknown) => (v === 'FUE' || v === 'DES' || v === 'CCK' || v === 'INT' ? v : undefined);
       // Rango (Kagemane y demás; Ivan, 19-12-2026): al lanzar el control, el escenario decide si llega.
       if (suya) {
@@ -852,12 +891,16 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : motivoKaigan(o, suya, true) ?? motivoInmune(o, suya) ?? motivoUnaVez(o, suya) ?? motivoCampo(c, o, suya) ?? motivoControl(a, o, suya) ?? fueraDelArea(c, a, o, suya, previsto?.resueltoContra ?? []) ?? noLlega(c, a, o, suya, posicionEntre(c, a, o));
         if (lejos) {
           const p = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => ({ lejos }));
+          aSuSitio();
           if ('motivo' in p) throw new ErrorHerramienta(p.motivo);
+          avanzar(c);
+          const pasa = loHecho(c);
           await guardarCombate(ctx, c);
-          return { resultado: lejos };
+          return { resultado: lejos, ...(pasa.length ? { ademas: pasa.join(' ') } : {}) };
         }
       }
-      const pend = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id }, () => {
+      const fila = liberandose ? null : fotoDeFila(c, previsto);
+      const pend = conPendiente(c, a, o, { respuesta: ctx.respuesta?.id, liberandose }, () => {
         // Sunekosuri entra «si supera su Inteligencia»; en un cuerpo que no puede moverse, sin comparar (cuerpo-ajeno.ts del motor).
         const mente = !liberandose && comparaInteligencia(a.ultima);
         const base = resistir(a, o, tipo, liberandose, { atacante: mente ? 'INT' : atr(d.atributo_atacante), defensor: mente ? 'INT' : atr(d.atributo_objetivo) });
@@ -869,7 +912,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const menos = liberandose && (!base.conSuTecnica || base.conInteligencia) ? menosPorInstinto(o) : 0;
         return { lanzada: a.ultima, r: menos ? { ...base, atacante: base.atacante - menos, gana: ganaComparativa(base.atacante - menos, base.defensor) } : base };
       });
-      if ('motivo' in pend) throw new ErrorHerramienta(pend.motivo);
+      if ('motivo' in pend) {
+        aSuSitio();
+        throw new ErrorHerramienta(pend.motivo);
+      }
       const { lanzada } = pend;
       let r: typeof pend.r = pend.r;
       let ajeno: string | null = null;
@@ -901,7 +947,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Lo que el narrador resuelve como ilusión sin que lo sea para el motor (Mugon No Namekuji: Ivan, 22-12-2026).
       const ilusion = tipo !== 'ilusion' || (lanzada && esIlusion(lanzada)) ? null : r.gana === 'atacante' ? (liberandose ? null : caerEnIlusion(a, o, lanzada)) : liberandose ? salirDeIlusion(o) : null;
       // Sordo, dormido o sin voz: lo que eso le quita (alterados.ts del motor).
-      const alterado = trasAlterar(c, o).join(' ');
+      const cambios = [...trasAlterar(c, o), ...cortarFila(c, fila)];
+      aSuSitio(r.gana === 'atacante' && tipo !== 'ilusion');
+      if (!liberandose) avanzar(c);
+      const alterado = [...cambios, ...loHecho(c)].join(' ');
       if (tipo === 'control_fisico') unirSombra(a, o, r.gana === 'atacante');
       // Si el jugador eligió en el mapa a dónde iría al liberarse, el motor lo mueve ahora.
       const planeado = o.esPJ && !liberandose ? seguirPlan(c) : null;
@@ -933,7 +982,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'tirada_sigilo',
       description:
-        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. En combate, con escenario, el motor mira la última técnica de «personaje» (lánzala antes) y si el buscador le ve de frente o de espaldas: Uso De Herramientas y Kaze No Kage restan de frente; Reikyori Mizudeppō suma por la espalda a quemarropa. moverse: true si lo que hace oculto es moverse, sin técnica: en combate gasta 1 de sus 3 acciones (Ivan, 18-12-2026); con técnica, la acción ya la gasta la técnica. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 es crítico: suma +5 al resultado de quien lo saca). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu o sensorial del buscador que no esté ya mantenido en el combate (lo mantenido y la Postura Defensiva activada un turno antes los suma el motor); 0 si nada.',
+        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. En combate, con escenario, el motor mira la última técnica de «personaje» (lánzala antes) y si el buscador le ve de frente o de espaldas: Uso De Herramientas y Kaze No Kage restan de frente; Reikyori Mizudeppō suma por la espalda a quemarropa. moverse: true si lo que hace oculto es moverse, sin técnica: en combate gasta 1 de sus 3 acciones (Ivan, 18-12-2026); con técnica, la acción ya la gasta la técnica. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 es crítico: suma +5 al resultado de quien lo saca). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu o sensorial del buscador que no esté ya mantenido en el combate (lo mantenido y la Postura Defensiva activada este turno los suma el motor); 0 si nada.',
       input_schema: esquema({ personaje: { type: 'string' }, buscador: { type: 'string' }, reduccion: { type: 'integer' }, moverse: { type: 'boolean' } }, ['personaje', 'buscador', 'reduccion']),
       strict: true,
     },
@@ -1003,14 +1052,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // La bruma de los Otenki: a quien no alcanza a ver, no le descubre (clima.ts; Ivan, 22-12-2026).
       const bruma = c ? motivoNoLoVe(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) ?? ceniza?.motivo ?? null : null;
       if (bruma) r.detectada = false;
-      // Si pasa inadvertido, el buscador tiene la diferencia menos de Esquiva contra su siguiente golpe (Ivan, 18-12-2026).
-      if (c && !r.detectada) marcarSorpresa(c, oculto.nombre, busca.nombre, r.oculto - r.busca);
+      // Si pasa inadvertido, el buscador no puede defenderse de su siguiente golpe (Ivan, 25-12-2026).
+      if (c && !r.detectada) marcarSorpresa(c, oculto.nombre, busca.nombre, r.oculto - r.busca, d.moverse !== true);
       // Lo único que no se narra de un rival: lo que hace con Hide y no se le ve (Ivan, 22-12-2026).
       const callar = c && !r.detectada ? pasaInadvertido(c, oculto.nombre, busca.nombre, d.moverse === true) : false;
       const delRival = c ? !delBandoPJ(c, participante(c, d.personaje, 'personaje')) : false;
       if (c) await guardarCombate(ctx, c);
       return {
-        ...(c && !r.detectada ? { sorpresa: `Si ${oculto.nombre} golpea a ${busca.nombre} este turno, ${busca.nombre} tiene ${r.oculto - r.busca} menos de potencial de Esquiva contra ese golpe.` } : {}),
+        ...(c && !r.detectada ? { sorpresa: `Si ${oculto.nombre} golpea a ${busca.nombre} este turno, ${busca.nombre} no puede esquivar ese golpe, bloquearlo, chocar con él ni desviarlo, ni con la Postura Defensiva: resuélvelo con «ninguna».` } : {}),
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo}${porPosicion.notas.length ? ` (${porPosicion.notas.join('; ')})` : ''}${r.criticoOculto ? ' + 5 (¡crítico!)' : ''} = ${r.oculto}`,
         buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión${ventaja.valor ? `, ${ventaja.notas.join(', ')}` : ''})` : ventaja.valor ? ` (${ventaja.notas.join(', ')})` : ''}${r.criticoBusca ? ' + 5 (¡crítico!)' : ''} = ${r.busca}`,
         ...(extra?.dados.length ? { byakugan: `${busca.nombre} gasta ${extra.dados.length} punto${extra.dados.length > 1 ? 's' : ''} de visión en buscar otra vez: ${extra.dados.map((x) => totalSigilo(x, r.sigiloBusca)).join(', ')}${extra.detectada ? ' (le encuentra)' : ''}.` } : {}),
@@ -1246,7 +1295,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'mover',
       description:
-        'Alguien se mueve por el escenario (Ivan, 19-12-2026). Cada segundo del turno avanza hasta Velocidad/2 metros (normas 6.2); en un turno hay 3 acciones de movimiento, aparte de las 3 acciones: moverse gasta una por segundo (segundos: 1 a 3) y esquivar o bloquear, una por ataque (bloquear, además, 1 acción). Se mueve a la vez que usa técnicas o herramientas. Los obstáculos no se atraviesan: el motor los trepa o los rodea, lo más corto, y cuenta esos metros (también los de subir y bajar). hacia: se acerca a ese personaje (se queda a 1 m, cuerpo a cuerpo) o, con el nombre de un obstáculo («Árbol 3»), se sube a él y se queda encima; si no llega, queda agarrado a la pared y sigue otro turno; alejarse_de: se aleja; o x, y: va a ese punto. metros: cuántos, si no son todos los que puede. sumergirse: true para meterse bajo el agua (solo dentro de un elemento agua), false para salir. Un golpe cuerpo a cuerpo necesita estar a 2 m o menos: mueve antes de resolverlo. El motor no deja moverse a quien está inmovilizado o mantiene o acaba de usar una técnica que le deja quieto (normas 13.11).',
+        'Alguien se mueve por el escenario (Ivan, 19-12-2026). Cada segundo del turno avanza hasta Velocidad/2 metros (normas 6.2); en un turno hay 3 acciones de movimiento, aparte de las 3 acciones: moverse gasta una por segundo (segundos: 1 a 3) y esquivar o bloquear, una por ataque (bloquear, además, 1 acción). Va a la vez que sus acciones: lo declaras y el motor lo mueve al llegar a cada segundo, empezando por el primero que tenga libre o por «desde» (1 a 3). Lo que le llegue en ese mismo segundo le pilla igual, salvo que esquive; lo de segundos siguientes, no, si ya no está ahí. Los obstáculos no se atraviesan: el motor los trepa o los rodea, lo más corto, y cuenta esos metros (también los de subir y bajar). hacia: se acerca a ese personaje (se queda a 1 m, cuerpo a cuerpo) o, con el nombre de un obstáculo («Árbol 3»), se sube a él y se queda encima; si no llega, queda agarrado a la pared y sigue otro turno; alejarse_de: se aleja; o x, y: va a ese punto. metros: cuántos, si no son todos los que puede. sumergirse: true para meterse bajo el agua (solo dentro de un elemento agua), false para salir. Un golpe cuerpo a cuerpo necesita estar a 2 m o menos: declara el movimiento antes de lanzarlo. El motor no deja moverse a quien está inmovilizado o mantiene o acaba de usar una técnica que le deja quieto (normas 13.11).',
       input_schema: esquema(
         {
           personaje: { type: 'string' },
@@ -1256,6 +1305,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           x: { type: 'number' },
           y: { type: 'number' },
           metros: { type: 'number' },
+          desde: { type: 'integer' },
           sumergirse: { type: 'boolean' },
         },
         ['personaje', 'segundos'],
@@ -1268,14 +1318,24 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const d = (e ?? {}) as Record<string, unknown>;
       const p = participante(c, d.personaje, 'personaje');
       const punto = typeof d.x === 'number' && typeof d.y === 'number' ? { x: d.x, y: d.y } : undefined;
-      const r = mover(c, p.nombre, {
+      const datos = {
         segundos: typeof d.segundos === 'number' ? d.segundos : 0,
         ...(typeof d.hacia === 'string' && d.hacia.trim() ? { hacia: d.hacia.trim() } : {}),
         ...(typeof d.alejarse_de === 'string' && d.alejarse_de.trim() ? { alejarse_de: d.alejarse_de.trim() } : {}),
         ...(punto ? { punto } : {}),
         ...(typeof d.metros === 'number' && d.metros >= 0 ? { metros: d.metros } : {}),
         ...(typeof d.sumergirse === 'boolean' ? { sumergirse: d.sumergirse } : {}),
-      });
+      };
+      // Segundo a segundo (segundos.ts del motor; Ivan, 25-12-2026): se declara y el motor lo mueve al llegar.
+      if (vaPorSegundos(c, p)) {
+        if (p.esPJ && c.planPJ?.mover) throw new ErrorHerramienta('El jugador ya eligió en las ventanas a dónde va: lo mueve el motor.');
+        const cierre = await antesDeDeclarar(ctx, c, p, false, 'MOVER');
+        const ya = declararMovimiento(c, p.nombre, { ...datos, ...(typeof d.desde === 'number' ? { desde: d.desde } : {}) });
+        if ('motivo' in ya) throw new ErrorHerramienta(`${ya.motivo}${cierre ? ` (El motor ya ha cerrado el turno anterior: empieza el ${c.turno}.)` : ''}`);
+        await guardarCombate(ctx, c);
+        return { ...(cierre ? { turnoCerrado: cierre } : {}), resumen: ya.resumen };
+      }
+      const r = mover(c, p.nombre, datos);
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       const avisos = ajustarEscena(c, p);
       await guardarCombate(ctx, c);
@@ -1412,6 +1472,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const d = (e ?? {}) as Record<string, unknown>;
       const p = participante(c, d.personaje, 'personaje');
       const cierre = await antesDeDeclarar(ctx, c, p, false, 'BUKI003R');
+      // Desde donde esté en ese segundo (segundos.ts del motor).
+      const volver = ponerEnSuSitio(c, p, Math.min(3, Math.max(c.segundo ?? 1, (p.acciones ?? 0) + 1)));
+      try {
       const catalogo = await catalogoDeUso(ctx.rutaDocs!);
       const comprador = p.esPJ ? await compradorDe(ficha(ctx) as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs!) : null;
       let r: { motivo: string } | { resumen: string };
@@ -1456,8 +1519,11 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         else throw new ErrorHerramienta('«accion» es atar, detonar, tirar_hilo, soltar_hilo, coger_hilo, recoger, chasquido, botiquin o analgesico.');
       }
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
-      await guardarCombate(ctx, c);
       return { ...(cierre ? { turnoCerrado: cierre } : {}), resumen: r.resumen };
+      } finally {
+        volver();
+        await guardarCombate(ctx, c);
+      }
     },
   };
 
@@ -1538,15 +1604,19 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         }
         return suma;
       };
-      const r = entablarTaijutsu(c, a.nombre, b.nombre, { a: await extra(a, d.tecnicasA), b: await extra(b, d.tecnicasB) });
+      const suma = { a: await extra(a, d.tecnicasA), b: await extra(b, d.tecnicasB) };
+      if (!c.pendientes?.some((x) => esperaAlJugador(c, x, ctx.respuesta?.id))) avanzar(c);
+      const r = entablarTaijutsu(c, a.nombre, b.nombre, suma);
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       // Las dos maniobras quedan resueltas (turnos por el motor).
       for (const [x, y] of [[a, b], [b, a]] as const) {
         const pend = pendienteDe(c, x);
         if (pend && !pend.resueltoContra.includes(y.nombre)) pend.resueltoContra.push(y.nombre);
       }
+      avanzar(c);
+      const pasa = loHecho(c);
       await guardarCombate(ctx, c);
-      return { ...r, estado: estadoCombate(c) };
+      return { ...r, ...(pasa.length ? { ademas: pasa.join(' ') } : {}), estado: estadoCombate(c) };
     },
   };
 
