@@ -208,7 +208,7 @@ function motivoCono(c: Combate, x: Pendiente, o: Participante, cono: LineaDeCono
 export const finesDeCono = (c: Combate, t: TecnicaLanzada): (Punto & { i: number })[] => (t.tiro?.cono ?? []).flatMap((l, i) => (l.parado ? [] : [{ ...finDeTiro(c, t, l.hacia), i }]));
 
 /** El primer obstáculo que encuentra en línea recta, y a cuántos metros. */
-function topeDe(c: Combate, t: TecnicaLanzada, desde: Punto, hacia: Punto, largo: number): { d: number; en: ElementoMapa } | null {
+export function topeDe(c: Combate, t: TecnicaLanzada, desde: Punto, hacia: Punto, largo: number): { d: number; en: ElementoMapa } | null {
   if (vuelaSola(t)) return null;
   const l = distanciaEntre(desde, hacia);
   const obstaculos = (c.mapa?.elementos ?? []).filter((e) => e.tipo === "obstaculo" && !dentroDe(desde, e));

@@ -93,7 +93,7 @@ export interface TecnicaLanzada {
   /** Gatsūga: el Ninken que ataca con él (ninken.ts). */
   conNinken?: string;
   /** Tsūga: los segundos que avanza, y si ya está al final de su línea (tsuga.ts). */
-  taladro?: { segundos: number; /** Metros que corre si nada lo corta. */ largo: number; llegado?: true };
+  taladro?: { segundos: number; /** Metros que corre si nada lo corta. */ largo: number; llegado?: true; /** Dónde lo ha parado un arma o un jutsu. */ fin?: Punto; /** Ya ha chocado con lo que le venía de frente. */ cruzado?: true };
   /** Ya ha reaparecido con ella (desplazar.ts). */
   saltado?: true;
   /** Manzen Shotto: lo que resta a la Esquiva contra esta flecha (efectos-texto.ts). */

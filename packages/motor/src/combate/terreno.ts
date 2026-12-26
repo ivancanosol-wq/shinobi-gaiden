@@ -778,6 +778,25 @@ export function chocarConMuros(c: Combate, a: Participante, o: Participante, t: 
   };
 }
 
+/**
+ * Tsūga (tsuga.ts): los muros de jutsu que encuentra en su línea sin nadie detrás contra quien resolverlo. Si los rompe, sigue
+ * con lo que le sobra; si no, se queda ante él.
+ */
+export function embestirMuros(c: Combate, a: Participante, t: TecnicaLanzada, delante: () => ElementoMapa | undefined): string[] {
+  const frases: string[] = [];
+  for (let i = 0; i < 8; i++) {
+    const e = delante();
+    if (!e?.jutsu || !rompible(e) || t.contraMuros?.[e.nombre] !== undefined) break;
+    const enPie = new Set(c.mapa!.elementos.map((x) => x.nombre));
+    const daño = Math.max(0, dañoAlMuro(e, t) - Object.entries(t.contraMuros ?? {}).reduce((s, [n, v]) => s + (enPie.has(n) ? 0 : v), 0));
+    if (daño <= 0) break;
+    const quedaba = e.jutsu.resistencia!;
+    t.contraMuros = { ...t.contraMuros, [e.nombre]: e.jutsu.unGolpe ? daño : Math.min(daño, quedaba) };
+    frases.push(`${t.nombre} choca contra ${e.nombre} con ${daño} de daño: ${gastar(c, e, daño)}.${alTocarMuro(c, a, e, t, quedaba, daño)}`);
+  }
+  return frases;
+}
+
 /** Objetivo: un muro por su nombre, o «muro de X» (el último que levantó). */
 export function objetivoMuro(c: Combate, nombre: string): ElementoMapa | null {
   if (buscarParticipante(c, nombre)) return null;

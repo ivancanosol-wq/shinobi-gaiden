@@ -477,6 +477,83 @@ describe('Tsūga y Gatsūga', () => {
     expect(c.pendientes).toHaveLength(1);
   });
 
+  describe('lo que se le cruza: gana el más fuerte y sigue con lo que le sobra', () => {
+    const muro = (y: number, resistencia: number, nombre = 'Doryūheki') => ({ nombre, tipo: 'obstaculo', x: 0, y, ancho: 8, largo: 1, altura: 5, jutsu: { id: 'DOTO001R', de: 'Yami', resistencia, entera: resistencia } }) as never;
+    const lanza = async (x: Awaited<ReturnType<typeof linea>>) => {
+      await x.usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });
+      return x.yo.ultima!.dañoBase!;
+    };
+
+    it('un muro de jutsu: si lo rompe, golpea al de detrás con lo que sobra; si no, se queda ante él', async () => {
+      const x = await linea();
+      x.c.mapa!.elementos.push(muro(3, 5));
+      const daño = await lanza(x);
+      const r = await x.h('resolver_ataque', { atacante: YO, objetivo: 'Yami', defensa: 'ninguna' });
+      expect(String(r.resumen)).toMatch(/Doryūheki se rompe/);
+      expect(r.daño).toBe(daño - 5);
+      x.c.pendientes = x.c.pendientes!.filter((y) => y.atacante === YO);
+      x.turno();
+      expect(x.yo.pos!.y).toBeGreaterThan(20);
+
+      const z = await linea();
+      z.c.mapa!.elementos.push(muro(3, 900));
+      await lanza(z);
+      await z.h('resolver_ataque', { atacante: YO, objetivo: 'Yami', defensa: 'ninguna' });
+      expect([z.yami.vida, z.c.pendientes![0]!.tecnica.parado]).toEqual([5000, 'Doryūheki']);
+      z.turno();
+      expect(z.yo.pos!.y).toBeLessThan(2.6);
+    });
+
+    it('sin nadie detrás, el muro también se rompe o lo para', async () => {
+      for (const [resistencia, pasa] of [[5, true], [900, false]] as const) {
+        const x = await linea();
+        x.yami.pos = { x: 20, y: 0 };
+        x.otro.pos = { x: 25, y: 0 };
+        x.c.mapa!.elementos.push(muro(5, resistencia));
+        await lanza(x);
+        const avisos = x.turno().avisos.join(' ');
+        expect(avisos).toMatch(pasa ? /Doryūheki se rompe/ : /le quedan/);
+        expect(x.yo.pos!.y > 20).toBe(pasa);
+      }
+    });
+
+    it('un Bloqueo que aguanta lo para; si se rompe, sigue hacia el siguiente con menos', async () => {
+      for (const [resistencia, pasa] of [[5, true], [900, false]] as const) {
+        const x = await linea();
+        const daño = await lanza(x);
+        x.yami.bloqueo = { resistencia } as never;
+        await x.h('resolver_ataque', { atacante: YO, objetivo: 'Yami', defensa: 'bloqueo' });
+        if (pasa) expect((await x.h('resolver_ataque', { atacante: YO, objetivo: 'Ren', defensa: 'ninguna' })).daño).toBe(daño - 5);
+        else {
+          x.turno();
+          expect([x.otro.vida, x.yo.pos!.y > 4, x.yo.pos!.y < 5.1]).toEqual([5000, true, true]);
+        }
+      }
+    });
+
+    it('un jutsu que le viene de frente en su mismo segundo choca solo, sin Choque', async () => {
+      for (const [fuerza, gana] of [[10, true], [900, false]] as const) {
+        const x = await linea();
+        x.c.iniciativas = [{ nombre: 'Yami', total: 5 }, { nombre: 'Ren', total: 6 }, { nombre: YO, total: 20 }] as never;
+        const daño = await lanza(x);
+        const bola = { id: 'KATO002R', nombre: 'Gōkakyū', naturaleza: 'Katon', elemento: 'Katon', nivel: 2, efectos: [{ valor: fuerza, tipo: 'de Daño' }, { valor: 30, tipo: 'de Rango' }], tiro: { desde: { ...x.yami.pos! }, hacia: { ...x.yo.pos! } } };
+        x.c.pendientes!.push({ id: 90, atacante: 'Yami', tecnica: bola as never, segundo: 1, resueltoContra: [] });
+        x.yami.ultima = bola as never;
+        const vida = x.yo.vida;
+        const h = (a: string, objetivo: string) => x.h('resolver_ataque', { atacante: a, objetivo, defensa: 'ninguna' });
+        if (gana) {
+          expect((await h(YO, 'Yami')).daño).toBe(daño - fuerza);
+          await expect(h('Yami', YO)).rejects.toThrow(/ya ha chocado/);
+        } else {
+          await h('Yami', YO);
+          expect([vida - x.yo.vida, x.yami.vida]).toEqual([fuerza - daño, 5000]);
+          x.turno();
+          expect(x.yo.pos!.y).toBeLessThan(3.1);
+        }
+      }
+    });
+  });
+
   it('sin rastro baja de nivel para la Esquiva, hasta el 1; con rastro o con Sōretsu, no', async () => {
     const nivel = async (especialidades: string[], marca: boolean) => {
       const x = await linea(especialidades);

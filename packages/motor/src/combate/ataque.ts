@@ -1,5 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { apuntarLineas, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
+import { anteEl, apuntarLineas, chocarDeFrente, frenar, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
 import { dañoDeShuryo, guardarOlor } from "./rastro.js";
 import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
 import { imitaA } from "./imitar.js";
@@ -754,8 +754,10 @@ export function resolverAtaque(
   const o = buscarParticipante(c, conClonSolido(c, nombreObjetivo));
   const x = a ? pendienteDe(c, a, opciones.tecnica) : undefined;
   const foto = fotoDeFila(c, x);
+  const deFrente = chocarDeFrente(c);
+  if (deFrente.length) c.hecho = [...(c.hecho ?? []), ...deFrente];
   const gastado = motivoChocado(x);
-  if (gastado) return { motivo: gastado };
+  if (gastado) return { motivo: [...loHecho(c), gastado].join(" ") };
   // Avisó al arrojar la suya de que desviaría esta (Ivan, 26-12-2026).
   const avisada = a && o && a !== o && x && defensa !== "fuera_de_alcance" ? armaAvisada(c, x, o) : undefined;
   if (avisada) defensa = "choque";
@@ -807,7 +809,8 @@ function conLoQueYaLanzo(c: Combate, x: Pendiente, choca: Participante, avisada?
   return {
     acabar: (hecho, atq) => {
       if (choca.ultima === y.tecnica) choca.ultima = antes;
-      if (!hecho) return;
+      // El Tsūga que gana sigue por su línea.
+      if (!hecho || (y.tecnica.taladro && !y.tecnica.parado)) return;
       // Se queda ahí hasta que acabe el turno, por si llevaba algo atado (finDeTrayectorias).
       y.chocado = atq.nombre;
       y.resueltoContra.push(atq.nombre);
@@ -1077,6 +1080,9 @@ function resolverConReaccion(
   if (p?.tecnica.ola) return resolverOla(c, a, o, p, defensa, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
   if (p?.tecnica.tiro?.cono && defensa !== "fuera_de_alcance") return resolverCono(c, a, o, p, defensa, opciones);
   const r = conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
+  // El Tsūga que no rompe un muro de jutsu se queda ante él.
+  const enPie = p?.tecnica.taladro && !("motivo" in r) ? c.mapa?.elementos.find((e) => p.tecnica.contraMuros?.[e.nombre] !== undefined) : undefined;
+  if (enPie) p!.tecnica.parado = enPie.nombre;
   // Las dos líneas de un Gatsūga (tsuga.ts): un solo impacto a cada uno.
   if (p?.aLaVez !== undefined && !("motivo" in r) && (r.receptor === o.nombre || ["bloqueo", "choque", "reflejo"].includes(defensa))) yaImpactado(c, p, o);
   // Se para en quien le da o lo para; si lo esquivan, sigue su trayectoria.
@@ -1710,6 +1716,7 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     obj.bloqueo.resistencia = Math.max(0, aguanta - contraDefensa) * (esEmbestida(t) ? 2 : 1);
     const roto = Math.max(0, contraDefensa - aguanta);
     const excedente = roto + directo;
+    frenar(t, aguanta, `el Bloqueo de ${obj.nombre}`, anteEl(t, obj), contraDefensa);
     // DEFE002R: el excedente pasa al usuario; los efectos, si el ataque toca su cuerpo.
     const alCuerpo = roto > 0 ? suavizar(obj, efectos) : [];
     const golpe = {
@@ -1772,6 +1779,11 @@ function enfrentar(c: Combate, nombreAtacante: string, nombreObjetivo: string, d
     // Utsushi No Kage (DEFE303E): quien gana el choque arrastra los efectos del jutsu vencido.
     const arrastra = (p: Participante) => reglasDe(p).some((r) => r.regla.choque?.arrastraEfectos);
     const fuerzas = !defensiva && chocaComoNinjutsu(t) && chocaComoNinjutsu(suya) ? { fuerzas: { a, d } } : {};
+    frenar(t, d, suya.nombre, anteEl(t, choca), a);
+    if (suya.taladro) {
+      frenar(suya, a, t.nombre, anteEl(suya, atq), d);
+      if (d > a) return { resumen: `${suya.nombre} (${d}) gana el choque a ${t.nombre} (${a}) y sigue por su línea con ${dañoDe(suya)} de Daño.`, daño: 0, receptor: null, efectos: [] };
+    }
     if (a === d) {
       return { resumen: `${t.nombre} y ${suya.nombre} chocan con la misma fuerza (${a}) y se anulan.`, daño: 0, receptor: null, efectos: [], empate: true, ...fuerzas };
     }

@@ -4,6 +4,8 @@
  * - Avanza en línea recta «todo lo que corres en el turno»: la mitad de su Velocidad por cada segundo que le quede, y
  *   gasta el movimiento de todos ellos. Ese turno ya no se mueve ni esquiva.
  * - Golpea a todo el que pille en su línea, una vez a cada uno: no se para en el primero, como un proyectil.
+ * - Un arma, un jutsu o un muro de jutsu en su línea: se compara su Daño con el del otro o con la Resistencia. Si gana, sigue
+ *   con lo que le sobra; si pierde o empata, se para ahí (`frenar`, `chocarDeFrente`; en terreno.ts, `embestirMuros`).
  * - Cada turno que lo mantiene puede volver a embestir hacia donde elija: 1 acción, y de Chakra solo lo que ya cuesta mantenerlo.
  * - Mientras dura, solo jutsus del clan.
  * - Si su Ninken no rastrea al objetivo, el nivel baja [6-MDES] (mínimo 1), solo para que lo esquiven; con Sōretsu Gatsūga
@@ -14,17 +16,22 @@
  * Decisiones de Claude: los golpes llegan en el segundo en que lo lanza y al pasar ese segundo está al final de la línea; se
  * para delante del primer obstáculo del escenario; ni él ni sus Ninken se golpean entre sí; en el Gatsūga, el Ninken acaba a su lado; las embestidas
  * siguientes llevan las mejoras y la forma (Tsūga o Gatsūga) con que se lanzó; la línea del Ninken sale de donde está él y mide lo
- * que corre él; quien esquiva una línea aún puede recibir la otra; un Ninken unido, fundido o que no puede moverse va con su dueño.
+ * que corre él; quien esquiva una línea aún puede recibir la otra; un Ninken unido, fundido o que no puede moverse va con su dueño;
+ * lo que le lanzan de frente en su mismo segundo choca solo, sin Choque ni Kōgeki Sakidori; un Bloqueo cuenta como un muro.
  */
 import { estaInconsciente } from "./ataque.js";
 import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
+import { esIlusion } from "./ilusiones.js";
+import { dañoDe } from "./medidores.js";
+import type { Punto } from "./ruta.js";
+import { embestirMuros } from "./terreno.js";
 import { conAccion, esNinken, llevarAlLado, TSUGA } from "./ninken.js";
 import { movimientosLibres } from "./plan.js";
 import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover } from "./posiciones.js";
-import { buscarParticipante, modDe, normal } from "./preparar.js";
+import { buscarParticipante, delBandoPJ, modDe, normal } from "./preparar.js";
 import { quienLoRastrea } from "./rastro.js";
 import { porSegundos, SEGUNDOS, segundoDe } from "./segundos.js";
-import { apuntar, finDeTiro } from "./trayectoria.js";
+import { apuntar, enTrayectoria, finDeTiro, lineasQueLlegan, respectoALinea, topeDe } from "./trayectoria.js";
 
 const SORETSU = "INUZ303E";
 const redondo = (n: number) => Math.round(n * 10) / 10 + 0;
@@ -151,6 +158,66 @@ export function apuntarLineas(c: Combate, p: Participante, centro: string, fijar
   return { resumen: `${p.nombre}: ${mia.resumen} ${suyo.nombre}: ${deEl.resumen}${corto}${corto ? " Mira en los ataques pendientes a quién pilla cada una." : ""}` };
 }
 
+/** Lo que se deja en algo que se le cruza: con menos o el mismo Daño, se para ahí; si no, pierde lo que valía. */
+export function frenar(t: TecnicaLanzada, fuerza: number, contra: string, donde?: Punto, daño = dañoDe(t)): void {
+  if (!t.taladro) return;
+  if (daño > fuerza) t.calmada = (t.calmada ?? 0) + fuerza;
+  else {
+    t.parado = contra;
+    if (donde) t.taladro.fin = { x: redondo(donde.x), y: redondo(donde.y) };
+  }
+}
+/** El punto a `m` metros de `b`, yendo desde `a`. */
+const antesDe = (a: Punto, b: Punto, m: number): Punto => {
+  const l = distanciaEntre(a, b);
+  const k = l > m ? (l - m) / l : 0;
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+};
+/** Contra quien lo para con un jutsu, un arma o un Bloqueo: se queda a un metro. */
+export const anteEl = (t: TecnicaLanzada, o: Participante): Punto | undefined => (t.tiro && o.pos ? antesDe(t.tiro.desde, o.pos, 1) : undefined);
+
+/** Antes de que nada de ese segundo llegue: cada Tsūga choca con las armas y los jutsus que le vienen de frente. */
+export function chocarDeFrente(c: Combate): string[] {
+  if (!porSegundos(c)) return [];
+  const frases: string[] = [];
+  const ahora = (c.pendientes ?? []).filter((x) => x.segundo === (c.segundo ?? 1) && !x.pasado && !x.resueltoContra.length && x.tecnica.tiro && !x.tecnica.parado);
+  for (const x of ahora) {
+    const t = x.tecnica;
+    const p = buscarParticipante(c, x.atacante);
+    if (!t.taladro || t.taladro.cruzado || !p?.pos) continue;
+    t.taladro.cruzado = true;
+    for (const y of ahora) {
+      const a = buscarParticipante(c, y.atacante);
+      const suya = y.tecnica;
+      if (t.parado) break;
+      if (y === x || !a || suya.parado || y.forcejeo || delBandoPJ(c, a) === delBandoPJ(c, p) || dañoDe(suya) <= 0 || esIlusion(suya) || !enTrayectoria(c, y, p)) continue;
+      const { desde, cono } = suya.tiro!;
+      if (respectoALinea(t.tiro!.desde, t.tiro!.hacia, desde).delante <= 0) continue;
+      // Varios en cono: uno a uno, los que van hacia él.
+      const lineas = cono ? lineasQueLlegan(c, y, p) : [null];
+      const fuerza = cono && (suya.golpes ?? 1) <= 1 ? Math.ceil(dañoDe(suya) / cono.length) : dañoDe(suya);
+      const cruce = antesDe(t.tiro!.desde, desde, distanciaEntre(t.tiro!.desde, desde) / 2);
+      for (const l of lineas) {
+        const mio = dañoDe(t);
+        frenar(t, fuerza, suya.nombre, cruce, mio);
+        // Lo que gana sigue con lo que le sobra; lo que pierde se queda ahí.
+        if (mio < fuerza) suya.calmada = (suya.calmada ?? 0) + mio;
+        else if (l) l.parado = p.nombre;
+        else if (suya.taladro) frenar(suya, mio, t.nombre, cruce);
+        else {
+          suya.parado = p.nombre;
+          y.chocado = p.nombre;
+          y.resueltoContra.push(p.nombre);
+          y.tocaAgua = [];
+        }
+        frases.push(mio > fuerza ? `${t.nombre} de ${p.nombre} (${mio}) rompe ${suya.nombre} de ${a.nombre} (${fuerza}) y sigue con ${mio - fuerza} de Daño.` : mio === fuerza ? `${t.nombre} de ${p.nombre} y ${suya.nombre} de ${a.nombre} chocan con la misma fuerza (${mio}) y se paran los dos.` : `${suya.nombre} de ${a.nombre} (${fuerza}) para ${t.nombre} de ${p.nombre} (${mio}) y sigue con lo que le sobra.`);
+        if (t.parado) break;
+      }
+    }
+  }
+  return frases;
+}
+
 /** Ya ha golpeado: queda donde acaba su línea, con lo que se cruce por el camino (hilos, trampas, lava…). */
 export function llegarConTsuga(c: Combate, x: Pendiente): string[] {
   const { taladro, tiro, nombre, conNinken } = x.tecnica;
@@ -159,7 +226,8 @@ export function llegarConTsuga(c: Combate, x: Pendiente): string[] {
   const p = buscarParticipante(c, x.atacante);
   if (!p?.pos || !tiro || p.escapado || estaInconsciente(p)) return [];
   const { desde } = tiro;
-  const fin = finDeTiro(c, x.tecnica);
+  const muros = taladro.fin ? [] : embestirMuros(c, p, x.tecnica, () => topeDe(c, x.tecnica, desde, tiro.hacia, taladro.largo)?.en);
+  const fin = taladro.fin ?? finDeTiro(c, x.tecnica);
   const largo = distanciaEntre(desde, fin);
   // El movimiento ya está gastado: mover lo vuelve a contar.
   p.segundosMovidos = Math.max(0, (p.segundosMovidos ?? 0) - taladro.segundos);
@@ -174,7 +242,7 @@ export function llegarConTsuga(c: Combate, x: Pendiente): string[] {
   }
   p.segundosMovidos = antes + taladro.segundos;
   if (conNinken && x.aLaVez === undefined) llevarAlLado(c, p);
-  return frase ? [frase] : [];
+  return [...muros, ...(frase ? [frase] : [])];
 }
 
 /** Lo gasta mientras lo mantiene: «no puede usar jutsus que no sean del clan». */
