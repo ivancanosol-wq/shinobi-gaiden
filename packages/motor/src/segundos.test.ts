@@ -193,6 +193,25 @@ describe("el movimiento, a la vez", () => {
     expect(cerrarTurno(b.c).avisos.join(" ")).toMatch(/Segundo 1: Ren se mueve hasta \(10, -4\)/);
     expect(b.de("Ren").vida).toBe(b.de("Ren").vidaMax);
   });
+  it("dos golpes en el mismo segundo: a quien se le viene encima le alcanza; quien se va recibe el que ya le llegaba", () => {
+    const golpe = (id: string) => tec(id, [[6, "de Daño"]], { naturaleza: "Taijutsu" });
+    const prueba = (x: number, hacia: string) => {
+      const { c, de, lanza, da } = duelo(["Ren", "Kaito", "Aiko"]);
+      de("Ren").pos = { x, y: 0 };
+      lanza("Ren", golpe("TAIJ001R"));
+      lanza("Kaito", golpe("TAIJ002R"));
+      ok(declararMovimiento(c, "Kaito", { segundos: 1, ...(hacia ? { hacia } : { alejarse_de: "Ren" }) }));
+      return { c, de, da };
+    };
+    const cerca = prueba(4, "Ren");
+    ok(cerca.da("Ren", "Kaito", "ninguna", "TAIJ001R"));
+    ok(cerca.da("Kaito", "Ren", "ninguna", "TAIJ002R"));
+    expect(cerca.de("Kaito").vida).toBeLessThan(cerca.de("Kaito").vidaMax);
+    expect(cerca.de("Ren").vida).toBeLessThan(cerca.de("Ren").vidaMax);
+    const lejos = prueba(1.5, "");
+    ok(lejos.da("Ren", "Kaito", "ninguna", "TAIJ001R"));
+    expect(lejos.de("Kaito").vida).toBeLessThan(lejos.de("Kaito").vidaMax);
+  });
   it("lo que lanza sale de donde está en ese segundo; cruzar una línea cuenta si es en su segundo", () => {
     const { c, de, lanza } = duelo(["Ren", "Kaito", "Aiko"]);
     lanza("Kaito", kunai("K"), "Ren");
