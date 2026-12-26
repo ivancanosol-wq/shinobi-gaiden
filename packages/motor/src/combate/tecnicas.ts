@@ -67,6 +67,7 @@ import { alLanzarPresencia } from "./aturdido.js";
 import { ID_CHOQUE, llevarChoque, prepararChoque, reforzarChoque, refuerzaCon } from "./choque.js";
 import { MANIOBRAS } from "./entablar.js";
 import { devolverGordura } from "./gordura.js";
+import { BUBUN } from "../bubun.js";
 import { ajustarEscena, aplicarEscena, darBonos, hinoiri, resistenciaDe, usarRecursos } from "./medidores.js";
 import { DURACION_BONO, aplicarModos, atributosEnCombate, aumentoDeMantenida, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, partesDeMejora, potencialEsquiva, resistenciaBloqueo, sumarBonos, valorDe } from "./preparar.js";
 import { segundoDe } from "./segundos.js";
@@ -466,6 +467,7 @@ export function registrarTecnica(
   else if (mantiene || t.id === ID_POSTURA) {
     moverAumento(p, p.mantenidas.find((m) => m.id === t.id)?.aumento, -1);
     devolverGordura(p, t.id);
+    const pagado = t.id === BUBUN ? (p.mantenidas.find((m) => m.id === t.id)?.pagado ?? 0) + (t.coste ?? 0) : 0;
     // La Fuerza de las mejoras del Agarre es la del propio agarre (comparativaPropia).
     const aumento = t.id === AGARRE ? {} : aumentoDeMantenida(t.efectos);
     // Un material pesado no deja la Velocidad a 0 (materiales.ts).
@@ -479,6 +481,7 @@ export function registrarTecnica(
         porTurno: turnoDelTerreno(p, t, porTurno ?? 0),
         efectos: t.efectos,
         nivel: t.nivel,
+        ...(pagado ? { pagado } : {}),
         ...(t.gordura ? { gordura: t.gordura } : {}),
         ...(t.gorduraDeMas ? { gorduraDeMas: t.gorduraDeMas } : {}),
         ...(t.variante ? { forma: t.variante } : {}),

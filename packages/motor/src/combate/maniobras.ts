@@ -14,6 +14,7 @@
  * final del turno siguiente a romper el entablado; Uke Nagashi bloquea si el Bloqueo lo aguanta entero y,
  * si no, esquiva si puede; un Agarre no se bloquea, solo se esquiva.
  */
+import { BUBUN, BUBUN_SOSA } from "../bubun.js";
 import { calcularFormula } from "../pasivas.js";
 import { aplicarEfecto, liberar, recibir, type ResultadoAtaque, RESTA_LESION } from "./ataque.js";
 import { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
@@ -176,6 +177,7 @@ export function sinAccion(p: Participante, t: { id: string; naturaleza: string }
   if (t.id === ID_KAWARIMI) return "Es su forma de esquivar: no gasta acción, solo el movimiento al esquivar.";
   if (t.id === UCHI_MAWASHI) return "Va con el Bloqueo: no gasta acción aparte.";
   if (t.id === JIHI || t.id === RANHANSHA) return "Es instantáneo: no gasta acción.";
+  if (t.id === BUBUN && p.especialidades?.includes(BUBUN_SOSA)) return "Bubun Sōsa: es instantáneo, no gasta acción.";
   if (!p.entablado && p.sellos && p.sellos >= sellosMinimos(p) && p.especialidades?.includes(SEKKO) && conSellos(t)) {
     delete p.sellos;
     return "Sekkō Inyō: ya llevaba hechos los sellos, no gasta acción.";

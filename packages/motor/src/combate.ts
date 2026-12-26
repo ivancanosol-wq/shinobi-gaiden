@@ -79,7 +79,8 @@ export { ALTO_OLA, CHORRO, KAIHO, OLA_CIRCULAR, OLA_FRONTAL, alcanceDeVortice, e
 export { motivoSuiro, trasDesactivar } from "./combate/agua.js";
 export { costeDeReparar, esReparar, esTaiso, motivoSatetsu, puedeTaiso, unidadesLibres } from "./combate/satetsu.js";
 export { motivoVirus } from "./combate/virus.js";
-export { conChoBubun, gorduraDeMas, gorduraPara, invertirGordura } from "./combate/gordura.js";
+export { formasDeBubun, PARA_MOVERSE, UNA_EXTREMIDAD, vecesBubun } from "./bubun.js";
+export { conChoBubun, costeRedistribuido, gorduraDeMas, gorduraPara, invertirGordura } from "./combate/gordura.js";
 export { atacaComoGigante, esPalma, motivoGigante } from "./combate/gigante.js";
 export { creaSeres, esOrdenDeEscudo, motivoSer, ordenarASer } from "./combate/seres.js";
 export { confundeAlGolpear, motivoUnaVez } from "./combate/confusion.js";

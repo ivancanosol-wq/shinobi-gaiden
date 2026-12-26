@@ -90,6 +90,9 @@ import {
   motivoManiobra,
   vaConOtra,
   conChoBubun,
+  costeRedistribuido,
+  formasDeBubun,
+  vecesBubun,
   conDominio,
   costeDeDeclaradas,
   motivoCargando,
@@ -387,11 +390,12 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       }
       const f = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
       // La Gordura que invierte en un jutsu Akimichi, de 0 a lo que admite (gordura.ts del motor).
+      const conSosa = (n: number) => (yo ? costeRedistribuido(yo, x.tecnica.id, n) : n);
       const base = l.efectos.find((e) => /^de gordura m[aá]xima/i.test(e.tipo))?.valor ?? 0;
-      const admite = yo?.recursos?.Gordura ? Math.min(base + gorduraDeMas(yo, x.tecnica.id, base), gorduraPara(yo, x.tecnica.id)) : 0;
+      const admite = yo?.recursos?.Gordura ? Math.min(base + gorduraDeMas(yo, x.tecnica.id, base, x.variante), gorduraPara(yo, x.tecnica.id)) : 0;
       // Lo que pasa de la base va con Chō Bubun Baika, que se cobra aparte.
-      const deMas = admite > base ? { deMas: { desde: base, chakra: costeDeDeclaradas(conChoBubun([], 1)), nombre: 'Chō Bubun Baika' } } : {};
-      if (admite > 0 && !esPalma(yo!, x.tecnica)) return { ...f, unidad: { nombre: 'puntos de Gordura', chakra: 0, minimo: 0, maximo: admite, cono: false, ...deMas } };
+      const deMas = admite > base ? { deMas: { desde: base, chakra: conSosa(uso.chakra + costeDeDeclaradas(conChoBubun([], 1)) * vecesBubun(x.tecnica.id, x.variante)) - conSosa(uso.chakra), nombre: 'Chō Bubun Baika' } } : {};
+      if (admite > 0 && !esPalma(yo!, x.tecnica)) return { ...f, chakra: conSosa(uso.chakra), unidad: { nombre: 'puntos de Gordura', chakra: 0, minimo: 0, maximo: admite, cono: false, ...deMas } };
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);
       const varias = VARIAS_A_LA_VEZ[x.tecnica.id];
@@ -407,7 +411,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     };
     const formas = formasDeCeniza(doc.id, especialidades).filter((nombre) => nombre !== HONO || (yo && !motivoHono(c, yo)));
     formas.push(...formasDeOla(doc.id).filter((nombre) => !motivoOla(c, yo ?? c.participantes[0]!, doc.id, nombre)));
-    formas.push(...formasDeHueco(doc.id, especialidades), ...formasDeExtremidad(doc.id));
+    formas.push(...formasDeHueco(doc.id, especialidades), ...formasDeExtremidad(doc.id), ...formasDeBubun(doc.id, especialidades));
     // Kirisaku No Inuzuka: solo las que puede ahora.
     const posturas = formasDeShikyaku(doc.id, especialidades);
     const posibles = posturas.filter((nombre) => !yo || !motivoNinken(c, yo, doc.id, nombre));

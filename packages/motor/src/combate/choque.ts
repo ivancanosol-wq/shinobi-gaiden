@@ -20,6 +20,7 @@ import { resolverAtaque, type Defensa, type ResultadoAtaque } from "./ataque.js"
 import { accionesLibres } from "./acciones.js";
 import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { esPalma } from "./gigante.js";
+import { golpeaAgrandado } from "./gordura.js";
 import { TSUGA } from "./ninken.js";
 import { dañoDe, resistenciaDe } from "./medidores.js";
 import { buscarParticipante, delBandoPJ, motivoNoActua, normal } from "./preparar.js";
@@ -62,7 +63,7 @@ function chocaSolo(p: Participante, t: TecnicaLanzada, contra: TecnicaLanzada): 
   if (t.choqueArmas && modoArmaDe(contra)) return true;
   // Bubun Baika («con la masa del cuerpo») y Jūkenpō Ichigekishin («con puro Taijutsu»), contra ninjutsus.
   const golpe = /\btaijutsu/.test(normal(t.naturaleza)) || t.id.startsWith("TAIJ");
-  return chocaComoNinjutsu(contra) && ((golpe && (!!p.especialidades?.includes("HYUG301E") || p.mantenidas.some((m) => m.id === "AKIM001R"))) || t.id === "AKIM001R");
+  return chocaComoNinjutsu(contra) && ((golpe && (!!p.especialidades?.includes("HYUG301E") || golpeaAgrandado(p))) || t.id === "AKIM001R");
 }
 
 /** Por qué `suya` no choca con `t`, o null. */

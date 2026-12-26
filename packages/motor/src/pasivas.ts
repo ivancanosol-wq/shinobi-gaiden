@@ -8,6 +8,7 @@
  * su coste en los documentos y el motor aplica las pasivas (decisión del
  * usuario, 8-12-2026: «las técnicas pasivas, que vayan por motor»).
  */
+import { efectosDeBubun, vecesBubun } from "./bubun.js";
 import { nivelesDeArbol } from "./unidades.js";
 import { conAlcance } from "./alcances.js";
 import { aumentoAlVolar, lecturaDe } from "./lecturas.js";
@@ -606,5 +607,7 @@ export function usoDeTecnica(
   // El Rango y el Radio que solo dice su texto (alcances.ts).
   const propios = dañoOResistencia(conAlcance(id, tecnica.variante, deBase, sumados, (f) => calcularFormula(f, atr)));
   const efectos = [...conRocoso(tecnica.datos.naturaleza, propios, atr), ...efectoElemental(tecnica.datos.naturaleza, propios, atr)];
-  return { ...coste, nivel, efectos };
+  const veces = vecesBubun(id, tecnica.variante);
+  const total = veces > 1 ? { ...coste, chakra: coste.chakra * veces, sinPasivas: coste.sinPasivas * veces } : coste;
+  return { ...total, nivel, efectos: efectosDeBubun(id, tecnica.variante, efectos) };
 }

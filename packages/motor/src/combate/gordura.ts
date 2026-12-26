@@ -8,15 +8,16 @@
  * - Chō Bubun Baika: con ella el Bubun admite más, hasta [MFUEx1] y nunca más que la base, por 10 de
  *   Chakra. Si lo superan solo pierde la base. Una extremidad de más de 5 metros golpea como la de un
  *   Gigante; el cuerpo sigue siendo normal (Ivan).
+ * - Bubun Sōsa: dos extremidades o Gordura para moverse, sin gastar acción (../bubun.ts).
  * - En el mapa, los Gigantes también se dibujan más grandes: su altura no es su anchura (`ANCHO_POR_ALTO`).
  */
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
+import { BUBUN, BUBUN_SOSA, DOS_EXTREMIDADES, PARA_MOVERSE, vecesBubun } from "../bubun.js";
 import { formulaDe } from "./tecnicas.js";
-import { normal, valorDe } from "./preparar.js";
+import { moverAumento, normal, valorDe } from "./preparar.js";
 import { distanciaPlana, miraA, type Punto } from "./posiciones.js";
 import { desactivarMantenida } from "./tecnicas.js";
 
-const BUBUN = "AKIM001R";
 const NIKUDAN = "AKIM002R";
 const CHO_BUBUN = "AKIM102E";
 /** Metros a partir de los que una extremidad del Chō Bubun golpea como la de un Gigante. */
@@ -34,8 +35,18 @@ export const gorduraApartada = (p: Participante): number => p.mantenidas.reduce(
 export const gorduraPara = (p: Participante, id: string): number => (p.recursos?.Gordura?.valor ?? 0) + gorduraEn(p, id);
 
 /** La que admite de más un Bubun Baika con Chō Bubun, sobre la `base` del jutsu. */
-export const gorduraDeMas = (p: Participante, id: string, base: number): number =>
-  id === BUBUN && p.especialidades?.includes(CHO_BUBUN) ? Math.max(0, Math.min(base, formulaDe(p, "MFUEx1"))) : 0;
+export const gorduraDeMas = (p: Participante, id: string, base: number, variante?: string): number =>
+  id === BUBUN && p.especialidades?.includes(CHO_BUBUN) ? Math.max(0, Math.min(base, formulaDe(p, "MFUEx1") * vecesBubun(id, variante))) : 0;
+
+/**
+ * Bubun Sōsa redistribuye durante la misma transformación: al cambiar de forma solo cobra lo que
+ * cueste de más que lo ya pagado.
+ */
+export const costeRedistribuido = (p: Participante, id: string, chakra: number): number =>
+  id === BUBUN && p.especialidades?.includes(BUBUN_SOSA) ? Math.max(0, chakra - (mantenida(p, id)?.pagado ?? 0)) : chakra;
+
+/** Tiene una extremidad agrandada para golpear o defenderse, no para moverse. */
+export const golpeaAgrandado = (p: Participante): boolean => p.mantenidas.some((m) => m.id === BUBUN && m.forma !== PARA_MOVERSE);
 
 /** Lo que declara al lanzarlo: el Chō Bubun va solo, con su coste, cuando invierte de más. */
 export const conChoBubun = (con: string[], deMas: number): string[] => [...con.filter((x) => x.trim().toUpperCase() !== CHO_BUBUN), ...(deMas > 0 ? [CHO_BUBUN] : [])];
@@ -75,8 +86,13 @@ export function perderGordura(p: Participante, id: string, toda = false): number
     delete m.gordura;
     delete m.gorduraDeMas;
   }
+  if (m.forma === PARA_MOVERSE) {
+    const menos = { velocidad: Math.min(habia - queda, m.aumento?.velocidad ?? 0) };
+    moverAumento(p, menos, -1);
+    if (m.aumento) m.aumento = { ...m.aumento, velocidad: (m.aumento.velocidad ?? 0) - menos.velocidad };
+  }
   // La Gordura entra la última, después de lo que da el jutsu.
-  const i = (m.efectos ?? []).map((e) => e.valor === habia && /^de (dano|resistencia)/.test(normal(e.tipo))).lastIndexOf(true);
+  const i = (m.efectos ?? []).map((e) => e.valor === habia && /^de (dano|resistencia|velocidad)/.test(normal(e.tipo))).lastIndexOf(true);
   if (i >= 0) m.efectos = m.efectos!.flatMap((e, j) => (j !== i ? [e] : queda ? [{ ...e, valor: queda }] : []));
   return habia - queda;
 }
@@ -89,7 +105,7 @@ export function gorduraTrasChoque(pierde: Participante, suya: TecnicaLanzada | n
   if (!suya) return null;
   const id = suya.id === NIKUDAN && suya.nombre !== "Chō Harite" ? NIKUDAN : suya.id === BUBUN || /taijutsu/.test(normal(suya.naturaleza)) ? BUBUN : null;
   const m = id && mantenida(pierde, id);
-  if (!m) return null;
+  if (!m || (id === BUBUN && !golpeaAgrandado(pierde))) return null;
   const n = perderGordura(pierde, m.id);
   if (id === NIKUDAN) desactivarMantenida(pierde, id);
   const frases = [n ? `${pierde.nombre} pierde los ${n} de Gordura que había puesto` : "", id === NIKUDAN ? `${m.nombre} termina` : ""].filter(Boolean);
@@ -97,7 +113,12 @@ export function gorduraTrasChoque(pierde: Participante, suya: TecnicaLanzada | n
 }
 
 /** Metros que llega más lejos con la extremidad agrandada: su Gordura y las mejoras de Rango. */
-export const alargaElBrazo = (p: Participante): number => gorduraEn(p, BUBUN) + valorDe(mantenida(p, BUBUN)?.efectos ?? [], /^de metros de alcance cuerpo a cuerpo$/);
+export function alargaElBrazo(p: Participante): number {
+  const m = mantenida(p, BUBUN);
+  if (!m || !golpeaAgrandado(p)) return 0;
+  // Con dos extremidades (Bubun Sōsa) la Gordura va a partes iguales y vale la más larga.
+  return Math.ceil((m.gordura ?? 0) / (m.forma === DOS_EXTREMIDADES ? 2 : 1)) + valorDe(m.efectos ?? [], /^de metros de alcance cuerpo a cuerpo$/);
+}
 
 /** Metros que su cuerpo sobresale de más, a cada lado: con eso le dan y con eso llega. */
 export function bulto(p: Participante): number {

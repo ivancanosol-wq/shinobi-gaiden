@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { cambiarTamano, cerrarTurno, dañoDe, panelCombate, registrarTecnica, resolverAtaque, type Combate } from '@shinobi/motor';
+import { accionesDeLanza, cambiarTamano, cerrarTurno, dañoDe, panelCombate, registrarTecnica, resolverAtaque, type Combate, type LanzaPlan } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -204,6 +204,62 @@ describe('Chō Bubun Baika', () => {
   it('en las ventanas se ve cuánta admite de más y lo que cuesta', async () => {
     const o = await (await sala(CHO)).opciones();
     expect(o.tecnicas.find((t) => t.id === BUBUN)!.unidad).toMatchObject({ maximo: 8, deMas: { desde: 4, chakra: 10 } });
+  });
+});
+
+describe('Bubun Sōsa', () => {
+  const SOSA = ['Bubun Sōsa'];
+  it('dos extremidades: paga los dos costes y suman en cada golpe; el alcance es el de la más larga', async () => {
+    const golpe = async (mas: object) => {
+      const s = await sala(SOSA);
+      await s.usa(BUBUN, mas);
+      const paga = 9000 - s.yo.chakra;
+      const { porTurno } = s.yo.mantenidas[0]!;
+      const { brazo } = s.enElMapa();
+      await s.usa('TAIJ001R');
+      return { paga, porTurno, brazo, daño: s.pega().daño, gordura: s.gordura() };
+    };
+    const una = await golpe({ cantidad: 4 });
+    const dos = await golpe({ cantidad: 8, variante: 'Dos extremidades' });
+    expect(dos).toEqual({ paga: una.paga * 2, porTurno: una.porTurno * 2, brazo: una.brazo, daño: una.daño + 12, gordura: 16 });
+    await expect(golpe({ cantidad: 9, variante: 'Dos extremidades' })).rejects.toThrow(/como mucho 8/);
+  });
+
+  it('para moverse, +1 de Velocidad por punto; cambiar de forma solo cobra lo de más', async () => {
+    const { yo, gordura, usa, enElMapa, acaba } = await sala(SOSA);
+    const v = yo.cuerpoActual.velocidad;
+    await usa(BUBUN, { cantidad: 4 });
+    const una = 9000 - yo.chakra;
+    await usa(BUBUN, { cantidad: 3, variante: 'Para moverse' });
+    expect([9000 - yo.chakra, yo.cuerpoActual.velocidad, gordura(), enElMapa().brazo]).toEqual([una, v + 3, 21, undefined]);
+    await usa(BUBUN, { cantidad: 8, variante: 'Dos extremidades' });
+    expect([9000 - yo.chakra, yo.cuerpoActual.velocidad]).toEqual([una * 2, v]);
+    await usa(BUBUN, { cantidad: 4 });
+    expect(9000 - yo.chakra).toBe(una * 2);
+    await acaba(BUBUN);
+    expect([gordura(), yo.acciones ?? 0]).toEqual([24, 0]);
+  });
+
+  it('es instantáneo, también con el Taijutsu entablado', async () => {
+    const { yo, yami, usa, opciones } = await sala(SOSA);
+    Object.assign(yo, { entablado: 'Yami' });
+    Object.assign(yami, { entablado: yo.nombre });
+    await usa(BUBUN, { cantidad: 4 });
+    expect(yo.acciones ?? 0).toBe(0);
+    expect(accionesDeLanza(lanzarDelPlan(await opciones(), { id: BUBUN, variante: 'Dos extremidades' }) as LanzaPlan)).toBe(0);
+    const sin = await sala();
+    await sin.usa(BUBUN);
+    expect(sin.yo.acciones).toBe(1);
+  });
+
+  it('con Chō Bubun, cada extremidad paga lo suyo; en las ventanas salen las tres formas', async () => {
+    const { yo, usa, opciones } = await sala([...SOSA, 'Chō Bubun Baika No Jutsu']);
+    const formas = async () => (await opciones()).tecnicas.find((t) => t.id === BUBUN)!.variantes!;
+    const antes = await formas();
+    expect(antes.map((x) => [x.nombre, x.unidad!.maximo, x.unidad!.deMas!.chakra])).toEqual([['Una extremidad', 8, 10], ['Dos extremidades', 16, 20], ['Para moverse', 8, 10]]);
+    await usa(BUBUN, { cantidad: 16, variante: 'Dos extremidades' });
+    expect(9000 - yo.chakra).toBe(antes[1]!.chakra + 20);
+    expect((await formas()).map((x) => x.chakra + x.unidad!.deMas!.chakra)).toEqual([0, 0, 0]);
   });
 });
 

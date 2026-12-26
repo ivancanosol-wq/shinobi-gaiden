@@ -25,6 +25,11 @@ import {
   buscarParticipante,
   gastarRecurso,
   conChoBubun,
+  costeRedistribuido,
+  formasDeBubun,
+  PARA_MOVERSE,
+  UNA_EXTREMIDAD,
+  vecesBubun,
   gorduraDeMas,
   invertirGordura,
   motivoCooldown,
@@ -340,7 +345,7 @@ function repartirSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta, vBlancos: unknown
 const variasDe = (id: string, v: unknown): number | null => (VARIAS_A_LA_VEZ[id] ? (typeof v === 'number' ? v : VARIAS_A_LA_VEZ[id]!.minimo) : null);
 /** Chakra por turno de mantenerla; «por Turno por Sol», por cada una que manda (Kajosatsu). */
 function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
-  const uno = t.datos.coste.porTurno;
+  const uno = t.datos.coste.porTurno === null ? null : t.datos.coste.porTurno * vecesBubun(t.tecnica.id, t.variante);
   cantidad = variasDe(t.tecnica.id, cantidad) ?? cantidad;
   return uno !== null && turnoPorUnidad(t.datos.coste.texto) && typeof cantidad === 'number' ? uno * cantidad : uno;
 }
@@ -350,15 +355,18 @@ const tipoDeGordura = (efectos: EfectoCalculado[]) =>
   // Bubun Baika: al bono que da a sus otros golpes y defensas.
   efectos.find((e) => e.tipo === BONO_BUBUN)?.tipo ?? (valorEfecto(efectos, /^de resistencia$/) && !valorEfecto(efectos, /^de dano$/) ? 'de Resistencia' : 'de Daño');
 
+/** El Chō Bubun de la segunda extremidad (Bubun Sōsa: «pagando ambos costes»); el de la primera va con las declaradas. */
+const costeChoBubun = (con: string[], t: TecnicaParaUso): number => costeDeDeclaradas(con.filter((x) => x === 'AKIM102E')) * (vecesBubun(t.tecnica.id, t.variante) - 1);
+
 /** Aparta la Gordura que invierte en un jutsu Akimichi y suma 1 de Daño o Resistencia por punto (Karorī Kontorōru). */
-function ponerGordura(p: Combate['participantes'][number], id: string, uso: { efectos: EfectoCalculado[]; gordura?: number; gorduraDeMas?: number }, n: number): { nota: string; deMas: number } {
+function ponerGordura(p: Combate['participantes'][number], id: string, uso: { efectos: EfectoCalculado[]; gordura?: number; gorduraDeMas?: number }, n: number, variante?: string): { nota: string; deMas: number } {
   const base = valorEfecto(uso.efectos, /^de gordura maxima/) ?? 0;
-  const tope = base + gorduraDeMas(p, id, base);
+  const tope = base + gorduraDeMas(p, id, base, variante);
   if (n < 1) throw new ErrorHerramienta('«cantidad» (Gordura invertida) tiene que ser 1 o más.');
   if (base && n > tope) throw new ErrorHerramienta(`Esa técnica admite como mucho ${tope} de Gordura.`);
   const mal = invertirGordura(p, id, n);
   if (mal) throw new ErrorHerramienta(mal);
-  const tipo = tipoDeGordura(uso.efectos);
+  const tipo = variante === PARA_MOVERSE ? 'de Velocidad' : tipoDeGordura(uso.efectos);
   uso.efectos = [...uso.efectos, { valor: n, tipo }];
   uso.gordura = n;
   const deMas = base ? Math.max(0, n - base) : 0;
@@ -570,6 +578,13 @@ export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: stri
     if (cual === posturas[0]) return t0;
     const humana = cual === POSTURA_HUMANA;
     return { ...t0, tecnica: { ...t0.tecnica, nombre: cual }, datos: { ...t0.datos, coste: { ...t0.datos.coste, activacion: 0, porTurno: humana ? null : 0 } }, ...(humana ? { mejorasRama: [] } : {}), variante: cual };
+  }
+  // El Bubun Baika con Bubun Sōsa: una extremidad, dos o para moverse (bubun.ts del motor).
+  const extremidades = formasDeBubun(t0.tecnica.id, especialidades);
+  if (extremidades.length && typeof v === 'string' && v.trim()) {
+    const cual = extremidades.find((x) => normalizar(x) === normalizar(v));
+    if (!cual) throw new ErrorHerramienta(`«${t0.tecnica.nombre}» puede ir como: ${extremidades.join(', ')}.`);
+    return cual === UNA_EXTREMIDAD ? t0 : { ...t0, variante: cual };
   }
   // Kansetsu Dageki y Kouseitani Soeki: a qué extremidad (manos.ts del motor).
   const partes = formasDeExtremidad(t0.tecnica.id);
@@ -1167,7 +1182,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const gordura = modo === 'activar' && t.tecnica.id.startsWith('AKIM') && cantidadU !== undefined && cantidadU !== null ? yo?.recursos?.Gordura : undefined;
       let notaCantidad: string | null = null;
       if (gordura) {
-        const g = ponerGordura(yo!, t.tecnica.id, uso, entero(cantidadU, 'cantidad'));
+        const g = ponerGordura(yo!, t.tecnica.id, uso, entero(cantidadU, 'cantidad'), t.variante);
         con = conChoBubun(con, g.deMas);
         notaCantidad = g.nota;
       } else if (modo === 'activar') {
@@ -1216,7 +1231,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (combate && yo) {
         const deTrampa = yo.trampaDisparada !== undefined;
         avisoT = accionEnCombate(yo, t.tecnica.id, reaccionDe(e), uso.nivel, false, yo, t.datos.naturaleza, con);
-        uso.chakra += costeDeDeclaradas(con);
+        uso.chakra = costeRedistribuido(yo, t.tecnica.id, uso.chakra + costeChoBubun(con, t) + costeDeDeclaradas(con));
         // Especialidades del PJ que dejan la técnica sin coste (Senju: el sello pasa a ser pasivo).
         gratis = gratisPorEspecialidad(yo, t.tecnica.id);
         if (gratis || sigueGirando(yo, t.tecnica.id)) uso.chakra = 0;
@@ -1438,7 +1453,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const unidadesN = unidadDe(t.datos.coste.texto, uso.efectos);
       const gordN = p && combate && t.tecnica.id.startsWith('AKIM') && d.cantidad !== undefined && d.cantidad !== null ? p.recursos?.Gordura : undefined;
       if (gordN) {
-        const g = ponerGordura(p!, t.tecnica.id, uso, entero(d.cantidad, 'cantidad'));
+        const g = ponerGordura(p!, t.tecnica.id, uso, entero(d.cantidad, 'cantidad'), t.variante);
         conN = conChoBubun(conN, g.deMas);
         notaCantidadN = g.nota;
       } else {
@@ -1482,7 +1497,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (combate && p) {
         const deTrampa = p.trampaDisparada !== undefined;
         avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false, pagador!, t.datos.naturaleza, conN);
-        uso.chakra += costeDeDeclaradas(conN);
+        uso.chakra = costeRedistribuido(p, t.tecnica.id, uso.chakra + costeChoBubun(conN, t) + costeDeDeclaradas(conN));
         // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
         if (gratisP || sigueGirando(p, t.tecnica.id)) uso.chakra = 0;
