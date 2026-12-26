@@ -31,6 +31,7 @@ import { centroDelArea, estaInconsciente, radioDeArea, type Defensa } from "./at
 import { type Combate, type MovimientoDeclarado, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
 import { motivoHuracan } from "./clima.js";
 import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type ElementoMapa } from "./posiciones.js";
+import { BUBUN } from "../bubun.js";
 import { accionesLibres, gastarAlBloquear, motivoSinAccionParaBloquear } from "./acciones.js";
 import { ID_CHOQUE, choqueContra, refuerzaCon } from "./choque.js";
 import { SEGUNDOS, juntosCon, porSegundos, sigueAlcanzado, sitioPrevisto, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
@@ -116,6 +117,8 @@ export interface LanzaPlan {
   atar?: number;
   /** Lo repite en su sombra: Kage Shuriken, 1 acción más y otra vez su Chakra y sus armas (Ivan, 25-12-2026). */
   sombra?: true;
+  /** Nikudan Sensha sin estar en el Baika: 1 acción más para expandirse (nikudan.ts). */
+  expande?: true;
   /** Ventaja de su Chakura Tō, por 20 de Chakra: el efecto que sube o «ninjutsu» (normas 15.4). */
   ventaja?: string;
   /** Espera a ese segundo del turno: las acciones que deja pasar se pierden (segundos.ts; Ivan, 25-12-2026). */
@@ -133,15 +136,18 @@ const accionesDeRemedioId = (id: string): number | null => (leerRemedio(id) ? Nu
 
 /** Las que van con una defensa, un Agarre o al liberarse (maniobras.ts, defensas.ts y liberarse.ts). */
 const SIN_ACCION = ["DEFE101E", "DEFE202E", "TAIJ302E", "RESI103E", "RESI203E"];
-/** Acciones que gasta su dueño: la de la técnica y las de atar, un segundo cada una al concentrarse y ninguna si la hace un clon. */
-export const accionesDeLanza = (t: Pick<LanzaPlan, "id" | "atar" | "sombra" | "cantidad" | "clon">): number =>
-  t.clon || t.id === CLONES_CONCENTRADOS || SIN_ACCION.includes(t.id) ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? 1 + (t.atar ?? 0) + (t.sombra ? 1 : 0));
+/**
+ * Acciones que gasta su dueño: la de la técnica y las de atar, un segundo cada una al concentrarse y ninguna si la hace un clon.
+ * El Bubun Baika solo lleva variante con Bubun Sōsa, que lo hace instantáneo (bubun.ts).
+ */
+export const accionesDeLanza = (t: Pick<LanzaPlan, "id" | "variante" | "atar" | "sombra" | "expande" | "cantidad" | "clon">): number =>
+  t.clon || (t.id === BUBUN && t.variante) || t.id === CLONES_CONCENTRADOS || SIN_ACCION.includes(t.id) ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? 1 + (t.atar ?? 0) + (t.sombra ? 1 : 0) + (t.expande ? 1 : 0));
 /**
  * En qué segundos van, una detrás de otra (Ivan, 25 y 26-12-2026). `desde` y `segundo`, el primero y el último de los suyos;
  * `gasta`, sus acciones y las que deja pasar al esperar. En los segundos en que bloquea no cabe ninguna, y solo se
  * concentra cuando ya no le queda nada que bloquear.
  */
-export function enSuSegundo(lista: Pick<LanzaPlan, "id" | "atar" | "sombra" | "cantidad" | "clon" | "segundo">[], bloquea: number[] = []): { gasta: number; desde: number; segundo: number }[] {
+export function enSuSegundo(lista: Pick<LanzaPlan, "id" | "variante" | "atar" | "sombra" | "expande" | "cantidad" | "clon" | "segundo">[], bloquea: number[] = []): { gasta: number; desde: number; segundo: number }[] {
   let cola = 0;
   return lista.map((t) => {
     if (t.clon) return { gasta: 0, desde: t.segundo ?? 1, segundo: t.segundo ?? 1 };

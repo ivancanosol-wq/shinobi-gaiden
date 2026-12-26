@@ -3,7 +3,7 @@ import { ID_CHOQUE, SEGUNDOS, porElArma, seCopia, type LanzaPlan, type PanelComb
 import { MODELO_CONSULTAS, type Uso, type Modelo } from './claude.js';
 import { normalizar } from './documentos.js';
 import type { Redactor } from './redactor.js';
-import { canalDe, loDeMas, loQueAta, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
+import { canalDe, cantidadPara, loDeMas, loQueAta, type OpcionesDeTurno, type TecnicaCombate } from './tecnicas-combate.js';
 
 /**
  * Declarar el turno escribiendo (Ivan, 22-12-2026): el jugador manda en el chat todo lo que quiere
@@ -104,6 +104,7 @@ function lineaTecnica(t: TecnicaCombate): string {
   const detalles = [
     t.variantes?.length ? `variantes: ${t.variantes.map((v) => v.nombre).join(' / ')}` : null,
     t.mejoras?.length ? `mejoras: ${t.mejoras.map((m) => `${codigoMejora(m)} ${m.nombre}`).join(' / ')}` : null,
+    (t.unidad ?? t.variantes?.[0]?.unidad)?.nombre === 'puntos de Gordura' ? 'cantidad: puntos de Gordura que invierte, 0 si no lo dice' : null,
     t.herramientas ? 'usa armas o herramientas' : null,
     t.canaliza?.length ? `puede ir por su arma: ${t.canaliza.join(' / ')}` : null,
   ].filter(Boolean);
@@ -153,7 +154,7 @@ export function rellenarFormulario(leido: TurnoLeido, o: OpcionesDeTurno, panel:
     const f = canal ? porElArma(variante ?? t) : (variante ?? t);
     const mejoras = (t.mejoras ?? []).filter((m) => v.mejoras.includes(codigoMejora(m)));
     const objetos = t.herramientas ? objetosDe(v, t, o, mejoras.length > 0) : canal ? [canal] : [];
-    const cantidad = f.unidad ? Math.min(v.cantidad, f.unidad.maximo) : 0;
+    const cantidad = f.unidad ? Math.max(v.cantidad ? (f.unidad.minimo ?? 0) : 0, Math.min(v.cantidad, f.unidad.maximo)) : 0;
     // Un rival y sus clones se llaman igual mientras no los distinga: que lo toque en el mapa.
     const seLlaman = f.apunta ? (panel.mapa?.posiciones ?? []).filter((q) => !q.fuera && q.bando !== 'pj' && normalizar(q.nombre) === normalizar(v.hacia)) : [];
     const a = seLlaman.length === 1 ? seLlaman[0] : undefined;
@@ -165,7 +166,7 @@ export function rellenarFormulario(leido: TurnoLeido, o: OpcionesDeTurno, panel:
       ...(variante ? { variante: variante.nombre } : {}),
       ...(mejoras.length ? { mejoras: mejoras.map((m) => ({ indice: m.indice, nombre: m.nombre, ...(m.de ? { de: m.de } : {}) })) } : {}),
       ...(objetos.length ? { objetos, ...loQueAta(o, t, objetos, v.sello), ...loDeMas(o, t, objetos, { ...v, sombra: v.sombra && !clon }) } : {}),
-      ...(cantidad > 1 ? { cantidad } : {}),
+      ...cantidadPara(f.unidad, cantidad),
       ...(clon ? { clon } : {}),
       ...(v.segundo && v.segundo > 1 && v.segundo <= SEGUNDOS && panel.orden ? { segundo: v.segundo } : {}),
       // A donde está ahora, no a la persona: aún se puede mover. El jugador lo confirma en el mapa.

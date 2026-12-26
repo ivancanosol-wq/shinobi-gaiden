@@ -113,6 +113,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   DEFE303E: { choque: { arrastraEfectos: true } },
 
   // Mimesis: Lesión extrema, por la boca (Dominio, 5 de Chakra; combate/manos.ts).
+  // Chō Bubun Baika: Gordura de más en el Bubun Baika; el motor la pone sola (combate/gordura.ts).
+  AKIM102E: { alDeclarar: { cond: { ids: ["AKIM001R"] }, coste: 10 } },
   TERU302E: { alDeclarar: { cond: { naturalezas: ["Suiton"] }, coste: 5 } },
   // Dominio De La Forma Del Agua: el jutsu por la boca (`motivoBoca` en combate/manos.ts dice cuáles).
   TERU003R: { alDeclarar: { cond: {}, coste: 5 } },
@@ -177,8 +179,8 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   // --- Konoha ---
   // Kikaichū No Gekido: las técnicas con enjambres ganan daño (por enjambre: el narrador suma los demás).
   ABUR101E: { alLanzar: { cond: { ids: ["ABUR001R", "ABUR002R", "ABUR003R"] }, añade: "[MCCKx1] de Daño" } },
-  // Chō Nikudan Sensha: +1 de daño por punto de Velocidad.
-  AKIM202E: { alLanzar: { cond: { ids: ["AKIM002R"], efecto: "dano" }, dañoPorVelocidad: true } },
+  // Chō Nikudan Sensha: +1 de daño por punto de Velocidad y [MFUEx1] de Lesión (Ivan, 26-12-2026).
+  AKIM202E: { alLanzar: { cond: { ids: ["AKIM002R"], efecto: "dano" }, añade: "[MFUEx1] de Lesión", dañoPorVelocidad: true } },
   // Garōga Kaidō: el Tsūga suma la Fuerza del usuario.
   INUZ302E: { alLanzar: { cond: { ids: ["INUZ003R"] }, añade: "[FUE/2] de Daño" } },
   // Hien No Tsubame: su Ráfaga gana Empuje.

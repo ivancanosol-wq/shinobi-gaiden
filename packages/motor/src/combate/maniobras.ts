@@ -14,6 +14,7 @@
  * final del turno siguiente a romper el entablado; Uke Nagashi bloquea si el Bloqueo lo aguanta entero y,
  * si no, esquiva si puede; un Agarre no se bloquea, solo se esquiva.
  */
+import { BUBUN, BUBUN_SOSA } from "../bubun.js";
 import { calcularFormula } from "../pasivas.js";
 import { aplicarEfecto, liberar, recibir, type ResultadoAtaque, RESTA_LESION } from "./ataque.js";
 import { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, type Combate, type EfectoActivo, type Participante, type TecnicaLanzada } from "./base.js";
@@ -30,6 +31,7 @@ import { ALCANCE_CUERPO, distanciaEntre } from "./posiciones.js";
 import { atributosEnCombate, buscarParticipante, delBandoPJ, nivelIntensidad, normal } from "./preparar.js";
 import { asentar } from "./ruta.js";
 import { desactivarMantenida, leerDeclarada } from "./tecnicas.js";
+import { motivoSeComeSolo } from "./shokuji.js";
 import { esOfensiva } from "../turnos.js";
 
 export const AGARRE = "TAIJ003R";
@@ -147,6 +149,8 @@ function soltarConGolpe(a: Participante, o: Participante, t: TecnicaLanzada): st
 export function motivoManiobra(c: Combate, p: Participante, id: string, con: string[]): string | null {
   const defensa = motivoBloqueo(p, id) ?? motivoUchi(p, id) ?? motivoInstinto(p, id);
   if (defensa) return defensa;
+  const sola = motivoSeComeSolo(id);
+  if (sola) return sola;
   if (VA_CON[id]) return `${id} no se lanza sola: va en «con» al usar ${VA_CON[id]}.`;
   if (id === DAGEKI && !(p.entablado ? p.ventajaEntablado : agarrados(c, p).length)) return `Kansetsu Dageki solo se fuerza con un Agarre: en el entablado, si ${p.nombre} tiene la ventaja; fuera, si tiene a alguien agarrado.`;
   if (id === KOSOKU && !agarrados(c, p).length) return `Kōsoku Shime solo lesiona a quien ${p.nombre} tiene agarrado fuera del entablado.`;
@@ -176,6 +180,7 @@ export function sinAccion(p: Participante, t: { id: string; naturaleza: string }
   if (t.id === ID_KAWARIMI) return "Es su forma de esquivar: no gasta acción, solo el movimiento al esquivar.";
   if (t.id === UCHI_MAWASHI) return "Va con el Bloqueo: no gasta acción aparte.";
   if (t.id === JIHI || t.id === RANHANSHA) return "Es instantáneo: no gasta acción.";
+  if (t.id === BUBUN && p.especialidades?.includes(BUBUN_SOSA)) return "Bubun Sōsa: es instantáneo, no gasta acción.";
   if (!p.entablado && p.sellos && p.sellos >= sellosMinimos(p) && p.especialidades?.includes(SEKKO) && conSellos(t)) {
     delete p.sellos;
     return "Sekkō Inyō: ya llevaba hechos los sellos, no gasta acción.";

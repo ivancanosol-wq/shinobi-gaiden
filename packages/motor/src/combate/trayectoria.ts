@@ -19,6 +19,7 @@
 import { estaInconsciente, metrosDelante, objetivoDe, RADIO_DE_AREA, vaEnRecta } from "./ataque.js";
 import type { ArmaClavada, Combate, LineaDeCono, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { dentroDe, distanciaEntre, rangoDe, salioAntes, type ElementoMapa } from "./posiciones.js";
+import { bulto } from "./gordura.js";
 import { describirOlaPendiente } from "./ola.js";
 import { esHilo, esSello, partesDeArma, quedanEnExplosion, sinHilo } from "./herramientas.js";
 import { buscarParticipante, normal, valorDe } from "./preparar.js";
@@ -156,7 +157,7 @@ export function enTrayectoria(c: Combate, x: EnElAire, o: Participante): boolean
   if (x.cruzan?.includes(o.nombre)) return true;
   const tiro = x.tecnica.tiro;
   const pos = dondeLePilla(x, o);
-  return !!tiro && !!pos && enLinea(tiro.desde, tiro.hacia, pos, largoDe(x.tecnica), ladoDe(x.tecnica)) && !tapado(c, x.tecnica, tiro.desde, pos);
+  return !!tiro && !!pos && enLinea(tiro.desde, tiro.hacia, pos, largoDe(x.tecnica) + bulto(o), ladoDe(x.tecnica) + bulto(o)) && !tapado(c, x.tecnica, tiro.desde, pos);
 }
 
 /** Los que tienen un proyectil encima y aún no han reaccionado, del más cercano al más lejano. */

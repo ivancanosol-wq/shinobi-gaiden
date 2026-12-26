@@ -210,7 +210,7 @@ const LA_PERMITE: Record<string, string[]> = { INUZ102E: ['Jinjū Konbi Henge: S
  * tiene el árbol, la rama activa (salvo academia, que conoce sus tres ramas,
  * normas 10) y ha comprado esas mejoras. Devuelve sus árboles para las pasivas.
  */
-export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: number[]): { arboles: ArbolPasivas[] } | { motivo: string } {
+export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: number[], prestadas: string[] = []): { arboles: ArbolPasivas[] } | { motivo: string } {
   const arboles = arbolesParaPasivas(datos);
   if (!DE_ARBOL.test(t.documento)) {
     // Técnicas de aldea y generales: van sueltas, sin árbol ni mejoras de rama.
@@ -218,6 +218,8 @@ export function comprobarEnFicha(datos: unknown, t: TecnicaParaUso, indices: num
   }
   const arbol = arbolDe(datos, t);
   if (!arbol) return { motivo: `El PJ no tiene el árbol de «${t.tecnica.nombre}» (${t.tecnica.lugar}).` };
+  // La que le presta una píldora Akimichi (pildoras.ts): vale mientras dure, sin su rama ni mejoras.
+  if (prestadas.includes(t.tecnica.id)) return indices.length ? { motivo: 'La especialidad de una píldora no lleva mejoras.' } : { arboles };
   // Una especialidad solo la usa quien la ha aprendido (Ivan, 13-12-2026).
   const permiten = [t.tecnica.nombre, ...(LA_PERMITE[t.tecnica.id] ?? [])].map(normalizar);
   if (/^[A-Z]{3,4}\d{3}E$/.test(t.tecnica.id) && !lista(arbol.especialidades).some((x) => permiten.includes(normalizar(cadena(x))))) {

@@ -40,6 +40,7 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros; si lo echa a un agujero o de una altura, cae (huecos.ts).
  */
+import { motivoExpandido } from "../nikudan.js";
 import { dondeLoCree, moverseOculto } from "./oculto.js";
 import { imitarPasos } from "./imitar.js";
 import { EN_ILUSION, clavado, motivoClavado, motivoNoSaleDeLaNiebla } from "./ilusiones.js";
@@ -51,6 +52,7 @@ import { motivoAlterado } from "./alterados.js";
 import { loMuevenOtros, motivoControlado, motivoDePiedra } from "./cuerpo-ajeno.js";
 import { motivoLejosDelDueño } from "./seres.js";
 import { alcanceDeGoma } from "./materiales.js";
+import { alargaElBrazo, bulto } from "./gordura.js";
 import { repartoAlAtravesar } from "./aldea.js";
 import type { EfectoCalculado } from "../pasivas.js";
 import type { Combate, MomentoEscena, Participante, TecnicaLanzada } from "./base.js";
@@ -773,6 +775,8 @@ export const puedeLiberarse = (p: Participante): boolean =>
 export function motivoQuieto(p: Participante): string | null {
   if (p.concentrado) return motivoConcentrado(p);
   if (p.invocacion?.clon?.medita) return `${p.nombre} medita y no se mueve (Bunshin Meisō).`;
+  const expandido = motivoExpandido(p);
+  if (expandido) return expandido;
   if (p.quieto) return `${p.nombre} no puede moverse este turno: ${p.quieto}.`;
   const m = p.mantenidas.find((x) => {
     const r = QUIETO_MIENTRAS_MANTIENE[x.id];
@@ -965,9 +969,9 @@ export function puntoDeRodeo(c: Combate, a: Punto, b: Punto, o: ElementoMapa): P
   return metros(por(1)) <= metros(por(-1)) ? por(1) : por(-1);
 }
 
-/** Bubun Baika con mejoras de Rango: sus Taijutsus llegan esos metros más allá de los 2 de un golpe. */
+/** Bubun Baika: sus Taijutsus llegan más allá de los 2 metros de un golpe, 1 por punto de Gordura y lo de sus mejoras de Rango (gordura.ts). */
 const alcanceDeBubun = (p: Participante, t: TecnicaLanzada): number => {
-  const m = /taijutsu/.test(normal(t.naturaleza)) ? valorDe(p.mantenidas.find((x) => x.id === "AKIM001R")?.efectos ?? [], /^de metros de alcance cuerpo a cuerpo$/) : 0;
+  const m = /taijutsu/.test(normal(t.naturaleza)) ? alargaElBrazo(p) : 0;
   return m ? ALCANCE_CUERPO + m : 0;
 };
 
@@ -999,16 +1003,20 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
     pos = { ...pos, distancia: redondo(distanciaEntre(t.tiro.desde, obj.pos)) };
   }
   if (!atq.pos || pos.distancia === undefined) return null;
+  // Un Akimichi agrandado sobresale: se cuenta desde su borde (gordura.ts).
+  const ancho = bulto(obj) + (t.tiro ? 0 : bulto(atq));
+  const distancia = ancho ? redondo(Math.max(0, pos.distancia - ancho)) : pos.distancia;
+  pos = { ...pos, distancia };
   if (columnaBajoVuelo(t) && enVuelo(obj)) return `${t.nombre} no alcanza a ${obj.nombre}, que vuela: la columna mide ${rangoDe(t)} m y tiene que superar los 10.`;
   const pasa = noLePara(c, atq, t);
   const cupula = cupulaEntre(c, atq.pos, obj.pos, pasa);
   const tapa = (e: ElementoMapa | null) => (e ? `${t.nombre} no llega a ${obj.nombre}: ${e.nombre} se interpone en la línea.` : null);
   // Raitoningu Sutorēto: con el Raiton Chakura Mōdo se desplaza desde 5 metros.
   const max = t.id === "YOTS201E" && atq.mantenidas.some((m) => m.id === "YOTS101B") ? 5 : DISTANCIA_MAXIMA[t.id];
-  if (max !== undefined) return pos.distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${pos.distancia}.` : tapa(cupula);
+  if (max !== undefined) return distancia > max ? `${t.nombre} solo llega a ${max} metros y ${obj.nombre} está a ${distancia}.` : tapa(cupula);
   if (esCuerpoACuerpo(t) && !t.taladro && !(t.id === RYUHA_NO_CHUKEI && t.centroUsuario)) {
     // Dōka, Gomu: sus golpes se estiran 5 o 10 m (materiales.ts).
-    if (pos.distancia > alcanceDeZanzo(atq) + Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t)) + (t.alcanceArma ?? 0)) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${pos.distancia} m: primero hay que acercarse (mover).`;
+    if (distancia > alcanceDeZanzo(atq) + Math.max(ALCANCE_CUERPO, alcanceDeGoma(atq), alcanceDeBubun(atq, t)) + (t.alcanceArma ?? 0)) return `${t.nombre} es cuerpo a cuerpo y ${obj.nombre} está a ${distancia} m: primero hay que acercarse (mover).`;
     // Los muros de jutsu también paran los golpes (terreno.ts).
     const muro = enVuelo(atq) ? null : obstaculoEntre(c, atq.pos, obj.pos, (e) => !rompible(e) || pasa(e));
     return tapa(muro ?? cupula);
@@ -1022,7 +1030,7 @@ export function noLlega(c: Combate, atq: Participante, obj: Participante, t: Tec
   // Con varias áreas, la que le cae más cerca.
   const cerca = t.centros && obj.pos ? [...t.centros].sort((x, y) => distanciaEntre(x, obj.pos!) - distanciaEntre(y, obj.pos!))[0] : undefined;
   const centro = cerca ?? t.centro ?? (primero && primero !== obj.nombre ? buscarParticipante(c, primero)?.pos : null);
-  const hasta = nara ? nara.camino.metros : t.forma ? (t.forma.atras ? Math.abs(metrosDelante(atq.pos, obj.pos, centro)) : metrosDelante(atq.pos, obj.pos, centro)) : pos.distancia;
+  const hasta = nara ? nara.camino.metros : t.forma ? (t.forma.atras ? Math.abs(metrosDelante(atq.pos, obj.pos, centro)) : metrosDelante(atq.pos, obj.pos, centro)) : distancia;
   const caida = !t.centroUsuario && radioDeArea(t) > 0 && !!centro && distanciaEntre(atq.pos, centro) <= r + 0.05;
   if (r > 0 && hasta > r && hasta <= r + alcanceDeZanzo(atq) && esGolpe(t)) return tapa(o ?? cupula);
   if (r > 0 && hasta > r && !caida && esGolpe(t)) return `${t.nombre} es cuerpo a cuerpo (${r} m) y ${obj.nombre} está a ${hasta} m: primero hay que acercarse (mover).`;

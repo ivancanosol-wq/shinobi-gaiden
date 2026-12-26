@@ -11,6 +11,7 @@
  * sorpresa; los ninjutsus «sólidos» de los que el humo del Kerumi No Henka recibe la mitad son los de tierra,
  * metal, hielo, madera, hueso, papel o cristal y los proyectiles.
  */
+import { perderGordura } from "./gordura.js";
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { esGolpeBlanco, normal, valorDe } from "./preparar.js";
 import { cortaOClava, elementoLanzada, esBukijutsu } from "./resistencias.js";
@@ -92,7 +93,7 @@ export function ponerArmadura(p: Participante, t: TecnicaLanzada, mantiene: bool
   if (!r || (!mantiene && !r.suelta) || (t.id === KOUTEN && !/kouten/.test(normal(t.variante ?? "")))) return [];
   if (t.id === PITON) p.gastadas = [...(p.gastadas ?? []), PITON];
   const otras = (p.armaduras ?? []).filter((x) => x.id !== t.id);
-  const valor = valorDe(t.efectos, RESISTENCIA);
+  const valor = Math.min(valorDe(t.efectos, RESISTENCIA), t.resistenciaBaika ?? Infinity);
   p.armaduras = otras;
   if (valor <= 0) return [];
   const regenera = valorDe(t.efectos, /^de resistencia regenerada por turno$/);
@@ -157,7 +158,10 @@ function romper(p: Participante, x: Armadura): void {
   p.armaduras = (p.armaduras ?? []).filter((y) => y !== x);
   if (!p.armaduras.length) delete p.armaduras;
   // Baika: «si el jutsu es superado en daño, termina».
-  if (!REGLAS[x.id]!.sigue) desactivarMantenida(p, x.id);
+  if (!REGLAS[x.id]!.sigue) {
+    perderGordura(p, x.id);
+    desactivarMantenida(p, x.id);
+  }
 }
 
 /** Al cerrar el turno: las que ya no se mantienen se van y las que se rehacen, se rehacen. */

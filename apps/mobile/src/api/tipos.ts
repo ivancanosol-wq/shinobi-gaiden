@@ -89,7 +89,7 @@ export interface MapaPanel {
   /** De noche: los fuegos que alumbran y cuántos metros llega su luz desde el borde de las llamas. */
   noche?: { luces: { x: number; y: number; radio?: number; ancho?: number; largo?: number; /** Si no alumbra lo mismo que un fuego (la lava). */ alcance?: number }[]; alcance: number };
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** De algo rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
-  posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Se le dibujan alas. */ vuela?: true; /** Un clon tuyo: tu avatar con los ojos en X. */ clon?: true; /** Un clon o Ninken tuyo que puedes mover, y cuánto. */ anda?: { porSegundo: number; segundos: number; salto: number; vuela?: true }; /** Clon de un rival que has distinguido: ojos en X. */ falso?: true; /** Todos, en orden: el que más importa, primero. */ chapas?: EstadoVisible[]; estados?: EstadoVisible[] }[];
+  posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Se le dibujan alas. */ vuela?: true; /** Metros más ancha que es su ficha (Akimichi, Gigantes). */ crece?: number; /** Hasta dónde llega el brazo del Bubun Baika. */ brazo?: { x: number; y: number }; /** Un clon tuyo: tu avatar con los ojos en X. */ clon?: true; /** Un clon o Ninken tuyo que puedes mover, y cuánto. */ anda?: { porSegundo: number; segundos: number; salto: number; vuela?: true }; /** Clon de un rival que has distinguido: ojos en X. */ falso?: true; /** Todos, en orden: el que más importa, primero. */ chapas?: EstadoVisible[]; estados?: EstadoVisible[] }[];
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
   /** Armas arrojadas clavadas donde acabaron, sin dar a nadie. */
   /** `hilo`: dónde está la otra punta; `suelto`: clavada en el suelo; `decide`: lo que puedes hacer con ella, gratis. */
@@ -118,6 +118,8 @@ export interface LanzaPlan {
   mejoras?: { indice: number; nombre: string; de?: string }[];
   /** Un ninjutsu: para defenderte con él hay que lanzar antes Choque. */
   choca?: true;
+  /** Nikudan Sensha sin estar en el Baika: 1 acción más para expandirse. */
+  expande?: true;
   objetos?: string[];
   /** Con sello explosivo en lo que arrojas: estalla al llegar o se queda clavado. */
   sello?: 'al_llegar' | 'clavado';
@@ -156,8 +158,11 @@ export interface FormaDeLanzar {
   porClon?: Record<string, { chakra: number; alcance: number; ninkens?: { nombre: string; alcance: number }[]; juntos?: true }>;
   /** Un ninjutsu: para defenderte con él hay que lanzar antes Choque. */
   choca?: true;
+  /** Nikudan Sensha sin estar en el Baika: 1 acción más para expandirse. */
+  expande?: true;
   /** Cobra cada uno: eliges cuántos. */
-  unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean };
+  /** `minimo` 0: puede no poner ninguna (la Gordura de los Akimichi). */
+  unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean; /** Pasando de `desde`, cuesta ese Chakra de más (Chō Bubun Baika). */ deMas?: { desde: number; chakra: number; nombre: string }; /** Nikudan Sensha: metros de más de alcance y a cada lado, por punto. */ porUnidad?: { alcance: number; ancho?: number } };
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;

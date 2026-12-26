@@ -43,6 +43,10 @@ import {
   conSuTrayectoria,
   formaDeGiro,
   sigueGirando,
+  anchoAlRodar,
+  esRodar,
+  mismoNikudan,
+  seExpandeAntes,
   pagaAMedias,
   parteDelGatsuga,
   losQueEmbisten,
@@ -53,6 +57,9 @@ import {
   maximoJuntos,
   vaFundido,
   motivoTsuga,
+  esPalma,
+  gorduraDeMas,
+  gorduraPara,
   idDeOlfatear,
   porMarcar,
   radioDeMarca,
@@ -86,6 +93,11 @@ import {
   motivoKawarimi,
   motivoManiobra,
   vaConOtra,
+  conChoBubun,
+  costeRedistribuido,
+  enChoModo,
+  formasDeBubun,
+  vecesBubun,
   conDominio,
   costeDeDeclaradas,
   motivoCargando,
@@ -134,6 +146,9 @@ import {
   type Sombra,
   type TecnicaLanzada,
   SEGUNDOS,
+  costeDeComer,
+  especialidadesPrestadas,
+  motivoSeComeSolo,
 } from '@shinobi/motor';
 
 import { especialidadesDelPJ, prestamoDeMejoras } from './especialidades.js';
@@ -142,6 +157,7 @@ import { inventarioDe } from './ficha-datos.js';
 import { conVariante, lanzada, lanzadaSuelta, seCanaliza } from './herramientas/sesion.js';
 import { catalogoDeUso } from './tienda.js';
 import { normalizar, tecnicasPJ } from './documentos.js';
+import { esPildora, formasDePildora, SIN_MEJORAS } from './pildoras.js';
 import { sueltaEnFicha, tecnicasSueltas } from './tecnicas-sueltas.js';
 import { arbolesParaPasivas, comprobarEnFicha, mejorasCompradas, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from './uso-tecnica.js';
 
@@ -176,8 +192,10 @@ export interface FormaDeLanzar {
   ofensiva?: true;
   /** Un ninjutsu: para defenderse con él hay que lanzar antes Choque (normas 13.7). */
   choca?: true;
+  /** Nikudan Sensha sin estar en el Baika: 1 acción más para expandirse. */
+  expande?: true;
   /** El jugador dice cuántos manda, de `minimo` (Sen'Eijashu) a `maximo`; chakra 0 si el coste no va por cada uno. */
-  unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean };
+  unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean; /** Pasando de `desde`, cuesta ese Chakra de más (Chō Bubun Baika). */ deMas?: { desde: number; chakra: number; nombre: string }; /** Nikudan Sensha: metros de más de alcance y a cada lado, por punto. */ porUnidad?: { alcance: number; ancho?: number } };
 }
 /** Una mejora que el PJ tiene comprada y puede poner a la técnica (normas 13.3). */
 export interface MejoraCombate {
@@ -305,7 +323,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     const m = yo && !(id === 'JIKI302E' && puedeTaiso(c, yo)) ? motivoCooldown(yo, id) : null;
     return m ? { motivo: 'En cooldown.' } : {};
   };
-  const especialidades = await especialidadesDelPJ(f.datos, rutaDocs);
+  const prestadasAhora = especialidadesPrestadas(yo);
+  const especialidades = [...(await especialidadesDelPJ(f.datos, rutaDocs)), ...prestadasAhora];
   const grandes = especialidades.includes(OGATA_NO_KIRYU) ? await armasGrandes(datos.inventario, rutaDocs) : [];
   for (const doc of (await tecnicasPJ(rutaDocs)).values()) {
     if (con && doc.id !== con.id) continue;
@@ -313,8 +332,9 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     const t0 = await tecnicaParaUso(rutaDocs, doc.id);
     if ('motivo' in t0) continue;
     // Sin coste indicado: es una pasiva o se declara con otra técnica (el Kawarimi, Jihi y otras sí se lanzan).
-    if ((t0.datos.coste.activacion === null && (!SE_LANZAN_GRATIS.includes(doc.id) || APARTE_GRATIS.includes(doc.id))) || vaConOtra(doc.id)) continue;
-    const enFicha = comprobarEnFicha(f.datos, t0, con?.mejoras ?? []);
+    if ((t0.datos.coste.activacion === null && (!SE_LANZAN_GRATIS.includes(doc.id) || APARTE_GRATIS.includes(doc.id))) || vaConOtra(doc.id) || motivoSeComeSolo(doc.id)) continue;
+    const enFicha = comprobarEnFicha(f.datos, t0, con?.mejoras ?? [], prestadasAhora);
+    if (esPildora(doc.id) && con?.mejoras.length) return { motivo: SIN_MEJORAS };
     const t = segunSexo(t0, sexoDe(datos.basicos?.sexoGenero));
     if (con && 'motivo' in enFicha) return enFicha;
     if ('motivo' in enFicha || 'motivo' in t) continue;
@@ -336,7 +356,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         return null;
       }
       // Un Terumi: el jutsu que sale de la boca lleva su Dominio, con su coste.
-      if (yo) uso.chakra += costeDeDeclaradas(conDominio(yo, x.tecnica.id, []));
+      if (yo) uso.chakra = costeDeComer(yo, x.tecnica.id, uso.chakra, con?.mejoras.length ?? 0) + costeDeDeclaradas(conDominio(yo, x.tecnica.id, []));
       // Honō No Renkei no va a ningún punto: refuerza el Katon de un compañero.
       if (x.variante === HONO) return { chakra: uso.chakra, apunta: false };
       const l = lanzada(x, uso);
@@ -382,6 +402,31 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         };
       }
       const f = comoVa(l, uso.chakra, herramientas, yo, mejoras.some((m) => /\bde daño/i.test(m.efecto)));
+      // La Gordura que invierte en un jutsu Akimichi, de 0 a lo que admite (gordura.ts del motor).
+      const conSosa = (n: number) => (yo ? costeRedistribuido(yo, x.tecnica.id, n) : n);
+      const base = l.efectos.find((e) => /^de gordura m[aá]xima/i.test(e.tipo))?.valor ?? 0;
+      const libre = enChoModo(yo);
+      const admite = yo?.recursos?.Gordura ? Math.min(base + gorduraDeMas(yo, x.tecnica.id, base, x.variante), libre ? Infinity : gorduraPara(yo, x.tecnica.id)) : 0;
+      // Lo que pasa de la base va con Chō Bubun Baika, que se cobra aparte.
+      const deMas = admite > base ? { deMas: { desde: base, chakra: conSosa(uso.chakra + costeDeDeclaradas(conChoBubun([], 1)) * vecesBubun(x.tecnica.id, x.variante)) - conSosa(uso.chakra), nombre: 'Chō Bubun Baika' } } : {};
+      // El Nikudan Sensha rueda en línea recta; la Gordura le da Velocidad y anchura (nikudan.ts del motor).
+      if (yo && x.tecnica.id === 'AKIM002R' && !esPalma(yo, x.tecnica)) {
+        const sigue = mismoNikudan(yo, x.tecnica.id, x.variante);
+        const rueda = yo.pos && esRodar(yo, { id: x.tecnica.id, variante: x.variante });
+        const puesta = yo.mantenidas.find((m) => m.id === x.tecnica.id);
+        const suya = sigue ? (puesta?.gordura ?? 0) : 0;
+        const expande = seExpandeAntes(yo, { id: x.tecnica.id, variante: x.variante });
+        const avance = (n: number) => avanceDeTsuga(c, yo, n, (yo.acciones ?? 0) + (expande ? 2 : 1));
+        const yaCorre = sigueGirando(yo, x.tecnica.id) ? 0 : sigue ? (suya || (puesta?.gorduraLibre ?? 0)) : 0;
+        const elige = !sigue && admite > 0;
+        return {
+          chakra: sigue ? 0 : uso.chakra,
+          ...(rueda ? { ofensiva: true as const, apunta: true, recta: true as const, alcance: avance(yaCorre), ...(anchoAlRodar(suya) ? { ancho: anchoAlRodar(suya) } : {}) } : { ...f, chakra: sigue ? 0 : uso.chakra }),
+          ...(expande ? { expande: true as const } : {}),
+          ...(elige ? { unidad: { nombre: 'puntos de Gordura', chakra: 0, minimo: libre ? base : 0, maximo: admite, cono: false, ...(rueda ? { porUnidad: { alcance: (avance(admite) - avance(0)) / admite, ...(libre ? {} : { ancho: 0.5 }) } } : {}) } } : {}),
+        };
+      }
+      if (admite > 0 && !esPalma(yo!, x.tecnica)) return { ...f, chakra: conSosa(uso.chakra), unidad: { nombre: 'puntos de Gordura', chakra: 0, minimo: libre ? base : 0, maximo: admite, cono: false, ...deMas } };
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);
       const varias = VARIAS_A_LA_VEZ[x.tecnica.id];
@@ -397,7 +442,11 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     };
     const formas = formasDeCeniza(doc.id, especialidades).filter((nombre) => nombre !== HONO || (yo && !motivoHono(c, yo)));
     formas.push(...formasDeOla(doc.id).filter((nombre) => !motivoOla(c, yo ?? c.participantes[0]!, doc.id, nombre)));
-    formas.push(...formasDeHueco(doc.id, especialidades), ...formasDeExtremidad(doc.id));
+    formas.push(...formasDeHueco(doc.id, especialidades), ...formasDeExtremidad(doc.id), ...formasDeBubun(doc.id, especialidades));
+    // Las píldoras Akimichi: la que toca, con la especialidad que da.
+    const pildoras = yo && esPildora(doc.id) ? await formasDePildora(yo, rutaDocs) : [];
+    formas.push(...pildoras);
+    if (esPildora(doc.id) && !pildoras.length) continue;
     // Kirisaku No Inuzuka: solo las que puede ahora.
     const posturas = formasDeShikyaku(doc.id, especialidades);
     const posibles = posturas.filter((nombre) => !yo || !motivoNinken(c, yo, doc.id, nombre));
@@ -406,7 +455,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     const motivoDeForma = yo && !posibles.length ? motivoNinken(c, yo, doc.id, posturas[1]) : null;
     if (yo) formas.push(...repartosDeDragones(c, yo, doc.id));
     // Girando en pleno Tsūga embiste con la forma y las mejoras con que lo lanzó.
-    const gira = sigueGirando(yo, doc.id) ? formaDeGiro(yo) : undefined;
+    const gira = doc.id === 'INUZ003R' && sigueGirando(yo, doc.id) ? formaDeGiro(yo) : undefined;
     if (gira) formas.splice(0, formas.length, gira);
     // Fundidos en Sōtōrō, solo Gatsūga.
     else if (doc.id === 'INUZ003R' && vaFundido(c, yo)) formas.push('Gatsūga');
@@ -416,7 +465,9 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       const mas = Array.from({ length: Math.max(0, maximoDeGatsuga(yo) - 2) }, (_, i) => gatsugaDe(i + 3)).filter((v) => inician.some((n) => !motivoNinken(c, n, doc.id, v)));
       if (mas.length) formas.push(...variantesDe(t.efecto), ...mas);
     }
-    const variantes = (gira || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length ? formas : variantesDe(t.efecto)).flatMap((nombre) => {
+    // Sin acciones o sin movimiento no puede rodar, pero sí expandirse.
+    const caben = (nombre: string) => !yo || doc.id !== 'AKIM002R' || !motivoTsuga(c, yo, doc.id, nombre);
+    const variantes = (gira || pildoras.length || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length ? formas : variantesDe(t.efecto)).filter(caben).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades, vaFundido(c, yo)));
       return x ? [{ nombre, ...x }] : [];
     });
@@ -443,7 +494,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(herramientas ? { herramientas: true as const } : {}),
       ...(grandes.length && base.ofensiva && !herramientas && seCanaliza(t) ? { canaliza: grandes } : {}),
       ...(variantes.length ? { variantes } : {}),
-      ...(mejoras.length && !sigueGirando(yo, doc.id) ? { mejoras } : {}),
+      ...(mejoras.length && !esPildora(doc.id) && !sigueGirando(yo, doc.id) && !mismoNikudan(yo, doc.id, 'Nikudan Sensha') ? { mejoras } : {}),
       ...cooldown(doc.id, t.datos.naturaleza),
       ...(motivoDeForma ? { motivo: motivoDeForma } : {}),
     });
@@ -602,6 +653,9 @@ function motivoDeMas(o: OpcionesDeTurno, t: TecnicaCombate, objetos: string[], v
   return v.ventaja && !loDeMas(o, t, objetos, v).ventaja ? 'Ninguna de esas armas es una Chakura Tō con esa ventaja.' : null;
 }
 
+/** Cuántas manda, si hay que decirlo: una es lo normal, salvo la Gordura, que puede ser ninguna. */
+export const cantidadPara = (unidad: { minimo?: number } | undefined, n: number | undefined): { cantidad?: number } => (unidad && n && (n > 1 || unidad.minimo === 0) ? { cantidad: n } : {});
+
 /** Lo que pide la app, comprobado con lo que tiene el PJ; el alcance y el nombre los pone el servidor. */
 export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: string; hacia?: LanzaPlan['hacia']; haciaNinken?: LanzaPlan['haciaNinken']; objetos?: string[]; cantidad?: number; mejoras?: number[]; prestadas?: number[]; sello?: string; clon?: string; sombra?: boolean; ventaja?: string; segundo?: number }): LanzaPlan | { motivo: string } {
   const t = o.tecnicas.find((x) => x.id === v.id);
@@ -644,7 +698,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
   const cosas = motivoSinArma(t.id, pedidos) ?? (t.id === ID_USO_HERRAMIENTAS ? motivoCosas(pedidos, extraDe(elegidas.map((m) => m!))) : null);
   if (cosas) return { motivo: cosas };
   // Un sello suelto se coloca al lado (Ivan, 25-12-2026).
-  const alcance = soloColoca(t.id, pedidos) ? ALCANCE_RECOGER : f.alcance;
+  const alcance = soloColoca(t.id, pedidos) ? ALCANCE_RECOGER : f.alcance && f.alcance + (f.unidad?.porUnidad?.alcance ?? 0) * (v.cantidad ?? f.unidad?.minimo ?? 0);
   return {
     id: t.id,
     nombre: t.nombre,
@@ -654,12 +708,13 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
     ...(alcance ? { alcance } : {}),
     ...(f.ofensiva ? { ofensiva: true as const } : {}),
     ...(f.choca ? { choca: true as const } : {}),
+    ...(f.expande ? { expande: true as const } : {}),
     ...(v.clon ? { clon: v.clon } : {}),
     // «Espero al segundo 3»: las acciones que deja pasar las cuenta el motor (plan.ts).
     ...(v.segundo && Number.isInteger(v.segundo) && v.segundo > 0 && v.segundo <= SEGUNDOS ? { segundo: v.segundo } : {}),
     ...(f.apunta && v.hacia ? { hacia: v.hacia } : {}),
     ...(f.ninkens && v.hacia && v.haciaNinken ? { haciaNinken: v.haciaNinken } : {}),
-    ...(f.unidad && (v.cantidad ?? 1) > 1 ? { cantidad: v.cantidad } : {}),
+    ...cantidadPara(f.unidad, v.cantidad),
     ...((t.herramientas || canal) && v.objetos?.length ? { objetos: v.objetos, ...loQueAta(o, t, v.objetos, v.sello), ...loDeMas(o, t, v.objetos, v) } : {}),
   };
 }

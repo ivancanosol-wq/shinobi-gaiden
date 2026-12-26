@@ -5,7 +5,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 ### Jutsu base del árbol
 
 - **Karorī Kontorōru** (Pasiva · Nivel cero · Sin coste indicado · AKIM101B)
-  - Base del poder Akimichi: el usuario tiene 20 puntos de Gordura base. La Gordura aumenta el daño de cada jutsu Akimichi que use. Si su Gordura llega a 0, pierde ese bono de daño durante el resto del combate, hasta recuperarla con el Shokuji No Jutsu.
+  - El Akimichi lucha con su Gordura: agranda un brazo, una pierna o el cuerpo entero para golpear más fuerte, llegar más lejos y aguantar más. Empieza cada combate con 20 puntos, y más cuanto mayor es su Control de Chakra. Cada punto que mete en un jutsu del clan suma 1 de Daño o de Resistencia y lo hace crecer 1 metro. Al acabar el jutsu los recupera; si se lo superan, los pierde. Con el Shokuji No Jutsu los recupera comiendo en pleno combate.
   - **Efecto:** [1] de Daño por Punto de Gordura - [MCCKx1] de Gordura Base
 
 ### Rama 1
@@ -47,7 +47,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 - **Chō Baika No Jutsu: Chō Harite** (Especialidad · Nivel 1 · 30 de Chakra, 20 de Chakra por Turno · AKIM201E)
   - El usuario gasta todos sus puntos de Gordura (mínimo 5) en una transformación completa: crece 1 metro por punto y pasa a ser un Gigante, con las normas de los Gigantes. Puede usar Taijutsu sin restricciones, pero no el Nikudan Sensha; en su lugar tiene el Chō Harite una vez por turno: un golpe con la palma envuelta en chakra, con los mismos efectos destructivos, que puede chocar contra Ninjutsus y Taijutsus. Mientras dura pierde 1 punto de Gordura al final de cada turno y 1 más cada vez que su Resistencia es superada; esa Gordura no se recupera durante la transformación.
 - **Chō Nikudan Sensha** (Especialidad · Nivel cero · Sin coste indicado · AKIM202E)
-  - El Nikudan Sensha gana el efecto Impacto: el objetivo sufre Lesión adicional por el choque. Además, su daño aumenta +1 por cada punto de Velocidad del usuario en el momento del impacto, contando la Velocidad base y la ganada por la Gordura invertida.
+  - El Nikudan Sensha gana el efecto Impacto: el objetivo sufre [MFUEx1] de Lesión adicional por el choque. Además, su daño aumenta +1 por cada punto de Velocidad del usuario en el momento del impacto, contando la Velocidad base y la ganada por la Gordura invertida.
 - **Shintai Kanri** (Especialidad · Nivel cero · Sin coste indicado · AKIM203E)
   - El usuario conserva el uso de manos y piernas durante el Baika No Jutsu: puede hacer sellos, manipular objetos y movimientos precisos, aunque sigue sin poder desplazarse durante la expansión. Además puede pasar al Nikudan Sensha en el mismo instante en que ejecuta el Baika.
 
@@ -85,7 +85,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 
 | Mejora | Nivel | Coste | Efecto |
 |---|---|---|---|
-| [MCCKx1] Resistencia | CERO | 10 de Chakara | [MCCKx1] de Resistencia |
+| [MCCKx1] Resistencia | CERO | 10 de Chakra | [MCCKx1] de Resistencia |
 | [MCCKx2] Resistencia | 1 | 15 de Chakra | [MCCKx2] de Resistencia |
 | [MCCKx3] Resistencia | 1 | 20 de Chakra | [MCCKx3] de Resistencia |
 | [MCCKx1] Curación | 1 | 15 de Chakra | [MCCKx1] de Curación |

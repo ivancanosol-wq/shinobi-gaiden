@@ -65,6 +65,9 @@ export function sueloDe(lugar?: string, suelo?: MapaPanel['suelo']): TipoSuelo {
 }
 
 /** Lo que se dibuja: base, cara a la luz, parte oscura y contorno. */
+/** El puño del Bubun Baika. */
+export const COLOR_PUNO = '#E8B98C';
+
 export const DIBUJO = {
   sombra: '#1E1A16',
   brillo: '#FFFBEF',

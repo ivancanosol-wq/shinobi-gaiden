@@ -66,9 +66,13 @@ import { descubrirHilo } from "./herramientas.js";
 import { alLanzarPresencia } from "./aturdido.js";
 import { ID_CHOQUE, llevarChoque, prepararChoque, reforzarChoque, refuerzaCon } from "./choque.js";
 import { MANIOBRAS } from "./entablar.js";
+import { acabarChoModo, devolverGordura } from "./gordura.js";
+import { BUBUN } from "../bubun.js";
 import { ajustarEscena, aplicarEscena, darBonos, hinoiri, resistenciaDe, usarRecursos } from "./medidores.js";
 import { DURACION_BONO, aplicarModos, atributosEnCombate, aumentoDeMantenida, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, partesDeMejora, potencialEsquiva, resistenciaBloqueo, sumarBonos, valorDe } from "./preparar.js";
 import { segundoDe } from "./segundos.js";
+import { motivoSinCuerpo, velocidadAlRodar } from "./nikudan.js";
+import { comeSinEsperar } from "./shokuji.js";
 // ---------------------------------------------------------------------------
 // Usar técnicas dentro del combate
 // ---------------------------------------------------------------------------
@@ -84,10 +88,10 @@ export function motivoCooldown(p: Participante, id: string): string | null {
   if (sinVoz) return sinVoz;
   const soloSuyas = motivoSoloArbol(p, id);
   if (soloSuyas) return soloSuyas;
-  const cuatroPatas = motivoCuatroPatas(p, id) ?? motivoGirando(p, id);
+  const cuatroPatas = motivoCuatroPatas(p, id) ?? motivoGirando(p, id) ?? motivoSinCuerpo(p, id);
   if (cuatroPatas) return cuatroPatas;
   // Quien va perdiendo un choque lo refuerza sin esperar (choque.ts).
-  if (refuerzaCon(p, id)) return null;
+  if (refuerzaCon(p, id) || comeSinEsperar(p, id)) return null;
   const c = p.cooldowns[id] ?? 0;
   return c > 0 ? `${p.nombre} tiene esa técnica en cooldown (${c} turno${c > 1 ? "s" : ""}, normas 13.1).` : null;
 }
@@ -127,7 +131,7 @@ export function reforzarPorEspecialidades(p: Participante, t: TecnicaLanzada): s
     if (a.añade) t.efectos.push(...efectosDe(a.añade, atr, t.nivel));
     if (a.duplica) t.efectos.push(...t.efectos.filter((e) => new RegExp(`\\b${a.duplica}\\b`).test(normal(e.tipo))).map((e) => ({ ...e })));
     if (a.dañoPorVelocidad) {
-      const v = p.cuerpoActual.velocidad;
+      const v = p.cuerpoActual.velocidad + velocidadAlRodar(p, t);
       if (v > 0) t.efectos.push({ valor: v, tipo: "de Daño" });
     }
     if (t.efectos.length > antes) notas.push(`${id}: ${t.efectos.slice(antes).map((e) => (e.valor === null ? e.tipo : `${e.valor} ${e.tipo}`)).join(", ")}`);
@@ -464,6 +468,8 @@ export function registrarTecnica(
   if (t.id === SHIKYAKU && t.variante === POSTURA_HUMANA) desactivarMantenida(p, SHIKYAKU);
   else if (mantiene || t.id === ID_POSTURA) {
     moverAumento(p, p.mantenidas.find((m) => m.id === t.id)?.aumento, -1);
+    devolverGordura(p, t.id);
+    const pagado = t.id === BUBUN ? (p.mantenidas.find((m) => m.id === t.id)?.pagado ?? 0) + (t.coste ?? 0) : 0;
     // La Fuerza de las mejoras del Agarre es la del propio agarre (comparativaPropia).
     const aumento = t.id === AGARRE ? {} : aumentoDeMantenida(t.efectos);
     // Un material pesado no deja la Velocidad a 0 (materiales.ts).
@@ -477,8 +483,13 @@ export function registrarTecnica(
         porTurno: turnoDelTerreno(p, t, porTurno ?? 0),
         efectos: t.efectos,
         nivel: t.nivel,
+        ...(pagado ? { pagado } : {}),
+        ...(t.gordura ? { gordura: t.gordura } : {}),
+        ...(t.gorduraLibre ? { gorduraLibre: t.gorduraLibre } : {}),
+        ...(t.gorduraDeMas ? { gorduraDeMas: t.gorduraDeMas } : {}),
         ...(t.variante ? { forma: t.variante } : {}),
         ...(giro ? { lanzada: giro } : {}),
+        ...(t.resistenciaBaika !== undefined ? { resistencia: t.resistenciaBaika } : {}),
         ...(opciones.combate && t.conNinken?.length && !vaFundido(opciones.combate, p) ? { medias: t.conNinken } : {}),
         ...(turnosSinPagar(t) ? { gratis: turnosSinPagar(t) } : {}),
         ...(esGenjutsu(t) ? { genjutsu: true as const } : {}),
@@ -639,8 +650,10 @@ export function desactivarMantenida(p: Participante, id: string): boolean {
   const m = p.mantenidas.find((x) => x.id === id);
   if (!m) return false;
   moverAumento(p, m.aumento, -1);
+  devolverGordura(p, id);
   if (valorDe(m.efectos ?? [], UMBRAL) > 0) quitarTorpeza(p);
   p.mantenidas = p.mantenidas.filter((x) => x.id !== id);
+  acabarChoModo(p, m);
   p.cooldowns[id] = 2;
   enfriarShikyaku(p, m);
   quitarVolando(p, id);

@@ -1,5 +1,6 @@
 /**
- * Combate: el avance del Tsūga y el Gatsūga (INUZ003R; Ivan, 26-12-2026).
+ * Combate: el avance del Tsūga y el Gatsūga (INUZ003R; Ivan, 26-12-2026), y el del Nikudan Sensha, que rueda igual
+ * (lo suyo, en nikudan.ts).
  *
  * - Avanza en línea recta «todo lo que corres en el turno»: la mitad de su Velocidad por cada segundo que le quede, y
  *   gasta el movimiento de todos ellos. Ese turno ya no se mueve ni esquiva.
@@ -28,6 +29,7 @@ import { estaInconsciente } from "./ataque.js";
 import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
 import { esIlusion } from "./ilusiones.js";
 import { dañoDe } from "./medidores.js";
+import { NIKUDAN, rodando } from "../nikudan.js";
 import type { Punto } from "./ruta.js";
 import { embestirMuros } from "./terreno.js";
 import { conAccion, esNinken, llevarAlLado, motivoUnido, ninkenDe, maximoJuntos, radioDeGaroga, SORETSU, TSUGA } from "./ninken.js";
@@ -36,19 +38,21 @@ import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover } from "./posi
 import { buscarParticipante, delBandoPJ, modDe, normal } from "./preparar.js";
 import { quienLoRastrea } from "./rastro.js";
 import { porSegundos, SEGUNDOS, segundoDe } from "./segundos.js";
-import { apuntar, enTrayectoria, finDeTiro, lineasQueLlegan, respectoALinea, topeDe } from "./trayectoria.js";
+import { apuntar, enTrayectoria, finDeTiro, lineasQueLlegan, MARGEN_PROYECTIL, respectoALinea, topeDe } from "./trayectoria.js";
+import { bulto } from "./gordura.js";
+import { esRodar, motivoExpandirse, retomarNikudan, seExpandeAntes, sinBaika, volverAlBaika } from "./nikudan.js";
 
 const redondo = (n: number) => Math.round(n * 10) / 10 + 0;
 
 const girando = (p: Participante) => p.mantenidas.find((m) => m.id === TSUGA);
 /** Ya lo mantiene: volver a lanzarlo es la embestida de este turno, sin más Chakra que el de mantenerlo. */
-export const sigueGirando = (p: Participante | undefined, id: string): boolean => id === TSUGA && !!p && !!girando(p);
+export const sigueGirando = (p: Participante | undefined, id: string): boolean => !!p && ((id === TSUGA && !!girando(p)) || (id === NIKUDAN && rodando(p)));
 /** La forma con la que gira, o undefined. */
 export const formaDeGiro = (p: Participante | undefined): string | undefined => p && girando(p)?.forma;
 
 /** Lo primero al lanzarlo: apunta cómo sale o, si ya gira, embiste igual que salió. Devuelve lo que guarda la mantenida. */
 export function retomarTsuga(p: Participante, t: TecnicaLanzada): Participante["mantenidas"][number]["lanzada"] {
-  if (t.id !== TSUGA) return undefined;
+  if (t.id !== TSUGA) return retomarNikudan(p, t);
   const antes = girando(p)?.lanzada;
   const copia = (x: NonNullable<typeof antes>) => ({ nivel: x.nivel, efectos: x.efectos.map((e) => ({ ...e })), ...(x.mejoraDaño ? { mejoraDaño: x.mejoraDaño } : {}) });
   if (!antes) return copia(t);
@@ -68,6 +72,12 @@ export const avanceDeTsuga = (c: Combate, p: Participante, mas = 0, s = (p.accio
 
 /** Por qué no puede avanzar, o null. */
 export function motivoTsuga(c: Combate, p: Participante, id: string, variante?: string | null): string | null {
+  if (esRodar(p, { id, variante })) {
+    const expande = motivoExpandirse(p, { id, variante });
+    if (expande || !p.pos) return expande;
+    const van = (p.acciones ?? 0) + (seExpandeAntes(p, { id, variante }) ? 2 : 1);
+    return motivoNoSeMueve(sinBaika(p)) ?? (segundosDeAvance(c, p, van) < 1 ? `A ${p.nombre} no le queda movimiento este turno, y el Nikudan Sensha avanza rodando.` : null);
+  }
   if (id !== TSUGA) return null;
   const forma = formaDeGiro(p);
   if (forma && variante && normal(variante) !== normal(forma)) return `${p.nombre} ya gira en ${forma}: sigue con esa forma o déjalo antes.`;
@@ -79,12 +89,16 @@ export function motivoTsuga(c: Combate, p: Participante, id: string, variante?: 
   return motivoUnido(p) ?? motivoNoSeMueve(p) ?? (segundosDeAvance(c, p, (p.acciones ?? 0) + 1) < 1 ? `A ${p.nombre} no le queda movimiento este turno, y el Tsūga avanza corriendo.` : null);
 }
 
+/** Metros que golpea a cada lado de su línea con esa Gordura; sin ella, como un cuerpo normal. */
+export const anchoAlRodar = (gordura: number): number => (gordura ? redondo(MARGEN_PROYECTIL + gordura / 2) : 0);
+
 /** Al declararlo: cuánto avanza, y gasta ese movimiento. */
 export function arrancarTsuga(c: Combate, p: Participante, t: TecnicaLanzada, s = segundoDe(c, p)): void {
-  if (t.id !== TSUGA || !p.pos) return;
+  const rueda = esRodar(p, t);
+  if ((t.id !== TSUGA && !rueda) || !p.pos) return;
   const segundos = segundosDeAvance(c, p, s);
   const largo = redondo(segundos * metrosPorSegundo(p, c));
-  const radio = radioDeGaroga(c, p, t.conNinken?.length ?? 0);
+  const radio = rueda ? anchoAlRodar(2 * bulto(p)) : radioDeGaroga(c, p, t.conNinken?.length ?? 0);
   t.taladro = { segundos, largo, ...(radio ? { radio } : {}) };
   t.efectos.push({ valor: largo, tipo: "de Rango" });
   p.segundosMovidos = (p.segundosMovidos ?? 0) + segundos;
@@ -283,7 +297,8 @@ export function llegarConTsuga(c: Combate, x: Pendiente): string[] {
   const p = buscarParticipante(c, x.atacante);
   if (!p?.pos || !tiro || p.escapado || estaInconsciente(p)) return [];
   const { desde } = tiro;
-  const muros = taladro.fin ? [] : embestirMuros(c, p, x.tecnica, () => topeDe(c, x.tecnica, desde, tiro.hacia, taladro.largo)?.en);
+  const topa = () => topeDe(c, x.tecnica, desde, tiro.hacia, taladro.largo)?.en;
+  const muros = taladro.fin ? [] : embestirMuros(c, p, x.tecnica, topa);
   const fin = taladro.fin ?? finDeTiro(c, x.tecnica);
   const largo = distanciaEntre(desde, fin);
   // El movimiento ya está gastado: mover lo vuelve a contar.
@@ -300,7 +315,8 @@ export function llegarConTsuga(c: Combate, x: Pendiente): string[] {
   p.segundosMovidos = antes + taladro.segundos;
   // Los que no llevan su propia línea acaban a su lado.
   llevarAlLado(c, p, taladro.lleva ?? (x.aLaVez === undefined ? (conNinken ?? []) : []));
-  return [...muros, ...(frase ? [frase] : [])];
+  const frenado = x.tecnica.id === NIKUDAN && (x.tecnica.parado || taladro.fin || topa()) ? volverAlBaika(p) : null;
+  return [...muros, ...(frase ? [frase] : []), ...(frenado ? [frenado] : [])];
 }
 
 /** Lo gasta mientras lo mantiene: «no puede usar jutsus que no sean del clan». */

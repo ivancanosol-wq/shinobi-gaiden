@@ -183,6 +183,14 @@ export interface TecnicaLanzada {
    * «si la elige el jugador manda, si no elige tú»): el primero que se resuelve.
    */
   mejoraDaño?: number;
+  /** Gordura Akimichi que ha invertido (gordura.ts). */
+  gordura?: number;
+  /** La que le presta el Chō Mōdo, sin gastarla. */
+  gorduraLibre?: number;
+  /** De esa, la que admite de más con Chō Bubun Baika. */
+  gorduraDeMas?: number;
+  /** Al volver al Baika, la Resistencia que le quedaba (nikudan.ts). */
+  resistenciaBaika?: number;
   /** El Sarutobi que le ha pasado las mejoras de su ceniza (Honō No Renkei, ceniza.ts). */
   conCeniza?: string;
   /** Golpes ya resueltos contra cada objetivo. */
@@ -400,7 +408,7 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Tsūga: cómo se lanzó, para las embestidas de los turnos siguientes (tsuga.ts). */ lanzada?: Pick<TecnicaLanzada, "efectos" | "nivel" | "mejoraDaño">; /** Gatsūga: los Ninken que pagan su parte de cada turno (ninken.ts). */ medias?: string[]; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Lanzada como ilusión (ilusiones.ts). */ como?: string; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number; /** Kagemane: ya ha atrapado a alguien, y el turno en que se soltó el último con Kageshibari (sombras.ts). */ atrapo?: true; suelta?: number; /** Suiki Sōsei: las armas que ya ha moldeado (armas-creadas.ts). */ moldeadas?: { nombre: string; tamano: number }[] }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; /** Gordura Akimichi apartada en ella (gordura.ts). */ gordura?: number; /** La que le presta el Chō Mōdo, sin gastarla. */ gorduraLibre?: number; /** Turnos que lleva el Chō Mōdo. */ turnosChoModo?: number; /** De esa, la del Chō Bubun Baika: no se pierde si lo superan. */ gorduraDeMas?: number; /** Chakra pagado al lanzarla y al cambiarla de forma (Bubun Sōsa). */ pagado?: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Nikudan Sensha: la Resistencia que le queda para cuando vuelva al Baika (nikudan.ts). */ resistencia?: number; /** Tsūga y Nikudan Sensha: cómo se lanzó, para las embestidas de los turnos siguientes (tsuga.ts). */ lanzada?: Pick<TecnicaLanzada, "efectos" | "nivel" | "mejoraDaño">; /** Gatsūga: los Ninken que pagan su parte de cada turno (ninken.ts). */ medias?: string[]; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Lanzada como ilusión (ilusiones.ts). */ como?: string; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number; /** Kagemane: ya ha atrapado a alguien, y el turno en que se soltó el último con Kageshibari (sombras.ts). */ atrapo?: true; suelta?: number; /** Suiki Sōsei: las armas que ya ha moldeado (armas-creadas.ts). */ moldeadas?: { nombre: string; tamano: number }[] }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
   /** Mordeduras de murciélagos con el virus estimulado (virus.ts). */
@@ -434,6 +442,10 @@ export interface Participante {
   reaccionaEn?: number;
   /** Ya ha regenerado Chakra por Tenketsu este turno (normas 14: una vez por turno). */
   regenerado?: boolean;
+  /** Ha comido con la Gordura al máximo: este turno regenera el doble de Chakra (shokuji.ts). */
+  comioLleno?: true;
+  /** De su `escudo`, lo que puso la última comida (shokuji.ts): al volver a comer se renueva, no se suma. */
+  escudoComida?: number;
   /** Virtudes y defectos que cambian números en combate (normas 7). */
   rasgos?: string[];
   /** Especialidades con efecto en el motor (especialidades.ts). */

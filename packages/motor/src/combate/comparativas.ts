@@ -362,7 +362,7 @@ export interface ResultadoRegenerar {
  * 1 acción y ese segundo no se defiende (regenerarEnSuSegundo, en segundos.ts). Cuenta el Tenketsu actual, así
  * que el efecto Bloqueo la reduce. Suman las técnicas mantenidas con «Chakra
  * Regenerado» y el extra (pasivas, técnicas que el motor no lleva); «doble»,
- * cuando una técnica dice que ese turno regenera el doble.
+ * cuando una técnica dice que ese turno regenera el doble (comer lleno lo pone solo: shokuji.ts).
  */
 export function regenerarChakra(p: Participante, opciones: { extra?: number; doble?: boolean; fuente?: boolean } = {}): ResultadoRegenerar {
   if (estaInconsciente(p)) throw new RangeError(`${p.nombre} está inconsciente y no puede regenerar Chakra (normas 13.2).`);
@@ -376,7 +376,7 @@ export function regenerarChakra(p: Participante, opciones: { extra?: number; dob
     p.regenerado = true;
     return { base: 0, tecnicas: 0, ganado: 0, chakra: `${p.chakra} / ${p.chakraMax}`, fuentes: r.fuentes };
   }
-  const base = 4 * p.cuerpoActual.tenketsu * (opciones.doble ? 2 : 1);
+  const base = 4 * p.cuerpoActual.tenketsu * (opciones.doble || p.comioLleno ? 2 : 1);
   const deMantenidas = p.mantenidas.reduce((s, m) => s + chakraRegenerado(m.efectos ?? []).alRegenerar, 0);
   const tecnicas = deMantenidas + Math.max(0, Math.floor(opciones.extra ?? 0));
   const ganado = Math.max(0, Math.min(base + tecnicas, p.chakraMax - p.chakra));

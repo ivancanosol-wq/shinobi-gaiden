@@ -24,6 +24,16 @@ import {
   recompensaMision,
   buscarParticipante,
   gastarRecurso,
+  conChoBubun,
+  costeRedistribuido,
+  enChoModo,
+  esPalma,
+  formasDeBubun,
+  PARA_MOVERSE,
+  UNA_EXTREMIDAD,
+  vecesBubun,
+  gorduraDeMas,
+  invertirGordura,
   motivoCooldown,
   motivoReaccion,
   motivoRefuerzo,
@@ -86,7 +96,8 @@ import {
   motivoIdo,
   motivoPiton,
   motivoReparar,
-  motivoPildora,
+  costeDeComer,
+  especialidadesPrestadas,
   tomarPildora,
   unidadDe,
   costePorUnidad,
@@ -191,6 +202,8 @@ import {
   luchaConLoDeSuDueno,
   motivoNinken,
   motivoTsuga,
+  mismoNikudan,
+  seExpandeAntes,
   sigueGirando,
   pagaAMedias,
   parteDelGatsuga,
@@ -265,6 +278,7 @@ import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnic
 import { catalogoDeUso, compradorDe } from '../tienda.js';
 import { inventarioDe } from '../ficha-datos.js';
 import { academiaDe, devolverKunais } from '../leccion.js';
+import { esPildora, leerPildora, SIN_MEJORAS } from '../pildoras.js';
 import { antesDeDeclarar, combateDe, despuesDeDeclarar, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe, vaPorSegundos } from './combate.js';
 
 /**
@@ -337,7 +351,7 @@ function repartirSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta, vBlancos: unknown
 const variasDe = (id: string, v: unknown): number | null => (VARIAS_A_LA_VEZ[id] ? (typeof v === 'number' ? v : VARIAS_A_LA_VEZ[id]!.minimo) : null);
 /** Chakra por turno de mantenerla; «por Turno por Sol», por cada una que manda (Kajosatsu). */
 function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
-  const uno = t.datos.coste.porTurno;
+  const uno = t.datos.coste.porTurno === null ? null : t.datos.coste.porTurno * vecesBubun(t.tecnica.id, t.variante);
   cantidad = variasDe(t.tecnica.id, cantidad) ?? cantidad;
   return uno !== null && turnoPorUnidad(t.datos.coste.texto) && typeof cantidad === 'number' ? uno * cantidad : uno;
 }
@@ -346,6 +360,42 @@ function turnoDe(t: TecnicaParaUso, cantidad: unknown): number | null {
 const tipoDeGordura = (efectos: EfectoCalculado[]) =>
   // Bubun Baika: al bono que da a sus otros golpes y defensas.
   efectos.find((e) => e.tipo === BONO_BUBUN)?.tipo ?? (valorEfecto(efectos, /^de resistencia$/) && !valorEfecto(efectos, /^de dano$/) ? 'de Resistencia' : 'de Daño');
+
+/** Con Chō Mōdo sus jutsus llevan Gordura aunque no lo diga; la palma del Chō Harite no la lleva. */
+const pideGordura = (p: Combate['participantes'][number] | undefined, t: TecnicaParaUso, efectos: EfectoCalculado[]): boolean =>
+  !!p && enChoModo(p) && !esPalma(p, t.tecnica) && valorEfecto(efectos, /^de gordura maxima/) > 0;
+
+/** La píldora Akimichi que declara, comprobada (pildoras.ts). */
+async function pildoraDe(ctx: ContextoHerramientas, p: Participante | undefined, variante: unknown, con: string[], mejoras: number): Promise<{ color: string; especialidad?: string }> {
+  if (!p) throw new ErrorHerramienta('Las píldoras Akimichi solo se toman en combate.');
+  if (mejoras) throw new ErrorHerramienta(SIN_MEJORAS);
+  const r = await leerPildora(p, variante, con, ctx.rutaDocs!);
+  if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+  return r;
+}
+
+/** El Chō Bubun de la segunda extremidad (Bubun Sōsa: «pagando ambos costes»); el de la primera va con las declaradas. */
+const costeChoBubun = (con: string[], t: TecnicaParaUso): number => costeDeDeclaradas(con.filter((x) => x === 'AKIM102E')) * (vecesBubun(t.tecnica.id, t.variante) - 1);
+
+/** Aparta la Gordura que invierte en un jutsu Akimichi y suma 1 de Daño o Resistencia por punto (Karorī Kontorōru). */
+function ponerGordura(p: Combate['participantes'][number], id: string, uso: { efectos: EfectoCalculado[]; gordura?: number; gorduraLibre?: number; gorduraDeMas?: number }, pide: number, variante?: string): { nota: string; deMas: number } {
+  const base = valorEfecto(uso.efectos, /^de gordura maxima/) ?? 0;
+  const tope = base + gorduraDeMas(p, id, base, variante);
+  // Con Chō Mōdo, siempre la máxima y sin gastarla.
+  const libre = enChoModo(p) && base > 0;
+  const n = libre ? Math.max(base, pide) : pide;
+  if (n < 1) throw new ErrorHerramienta('«cantidad» (Gordura invertida) tiene que ser 1 o más.');
+  if (base && n > tope) throw new ErrorHerramienta(`Esa técnica admite como mucho ${tope} de Gordura.`);
+  const mal = libre ? null : invertirGordura(p, id, n);
+  if (mal) throw new ErrorHerramienta(mal);
+  const tipo = variante === PARA_MOVERSE ? 'de Velocidad' : tipoDeGordura(uso.efectos);
+  uso.efectos = [...uso.efectos, { valor: n, tipo }];
+  if (libre) uso.gorduraLibre = n;
+  else uso.gordura = n;
+  const deMas = base ? Math.max(0, n - base) : 0;
+  if (deMas) uso.gorduraDeMas = deMas;
+  return { nota: `${n} de Gordura ${libre ? 'con Chō Mōdo' : 'invertida'}: +${n} ${tipo} (${libre ? 'no gasta la suya' : `le quedan ${p.recursos!.Gordura!.valor}`})${deMas ? `; ${deMas} con Chō Bubun Baika` : ''}`, deMas };
+}
 
 /** Daño que suman las mejoras elegidas (sin armas ni Gordura): con varios golpes, solo va en uno. */
 function dañoDeMejoras(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos'] }, atr: Atr, mejoras: number): number {
@@ -361,14 +411,14 @@ const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: b
 /** Lo que sabe el motor de las armas con las que va. */
 type DeArmas = Partial<Pick<TecnicaLanzada, 'armas' | 'armasDe' | 'alcanceArma' | 'tamanos' | 'dañoSello' | 'contraNinjutsu' | 'centroUsuario' | 'canalizada' | 'sigilosa' | 'sigiloDeMas'>>;
 
-export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; golpes?: number; enjambres?: number; unidades?: number; arma?: ModoArma; deArmas?: DeArmas; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
+export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; gordura?: number; gorduraLibre?: number; gorduraDeMas?: number; golpes?: number; enjambres?: number; unidades?: number; arma?: ModoArma; deArmas?: DeArmas; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
   const golpes = uso.golpes ?? golpesFijos(t.tecnica.id, t.variante);
   const proyectiles = uso.proyectiles ?? proyectilesFijos(t.tecnica.id, uso.efectos);
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
   // Ōgata No Kiryū (BUKI103E): sale por el arma, sin su Rango, su Radio ni su forma.
   const porElArma = !!uso.deArmas?.canalizada;
   if (porElArma) uso = { ...uso, efectos: uso.efectos.filter((e) => !/^de (rango|radio)$/i.test(e.tipo.trim())) };
-  return { ...(porElArma ? {} : { ...(CENTRO_USUARIO.test(t.tecnica.texto) && t.tecnica.id !== KAIHO ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante) }), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(golpes ? { golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(t.proyectil && !porElArma ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...uso.deArmas, ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.unidades ? { unidades: uso.unidades } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 && !porElArma ? { proyectiles } : {}) };
+  return { ...(porElArma ? {} : { ...(CENTRO_USUARIO.test(t.tecnica.texto) && t.tecnica.id !== KAIHO ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante) }), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(golpes ? { golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(uso.gordura ? { gordura: uso.gordura } : {}), ...(uso.gorduraLibre ? { gorduraLibre: uso.gorduraLibre } : {}), ...(uso.gorduraDeMas ? { gorduraDeMas: uso.gorduraDeMas } : {}), ...(t.proyectil && !porElArma ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...uso.deArmas, ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.unidades ? { unidades: uso.unidades } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 && !porElArma ? { proyectiles } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -551,6 +601,13 @@ export function conVariante(t0: TecnicaParaUso, v: unknown, especialidades: stri
     if (cual === posturas[0]) return t0;
     const humana = cual === POSTURA_HUMANA;
     return { ...t0, tecnica: { ...t0.tecnica, nombre: cual }, datos: { ...t0.datos, coste: { ...t0.datos.coste, activacion: 0, porTurno: humana ? null : 0 } }, ...(humana ? { mejorasRama: [] } : {}), variante: cual };
+  }
+  // El Bubun Baika con Bubun Sōsa: una extremidad, dos o para moverse (bubun.ts del motor).
+  const extremidades = formasDeBubun(t0.tecnica.id, especialidades);
+  if (extremidades.length && typeof v === 'string' && v.trim()) {
+    const cual = extremidades.find((x) => normalizar(x) === normalizar(v));
+    if (!cual) throw new ErrorHerramienta(`«${t0.tecnica.nombre}» puede ir como: ${extremidades.join(', ')}.`);
+    return cual === UNA_EXTREMIDAD ? t0 : { ...t0, variante: cual };
   }
   // Kansetsu Dageki y Kouseitani Soeki: a qué extremidad (manos.ts del motor).
   const partes = formasDeExtremidad(t0.tecnica.id);
@@ -1065,8 +1122,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if ('motivo' in t0) throw new ErrorHerramienta(t0.motivo);
       const t1 = segunSexo(t0, sexoDe(((f.datos as { basicos?: { sexoGenero?: unknown } } | null)?.basicos ?? {}).sexoGenero));
       if ('motivo' in t1) throw new ErrorHerramienta(t1.motivo);
-      const t = conVariante(t1, (e as { variante?: unknown })?.variante, await especialidadesDelPJ(f.datos, ctx.rutaDocs), vaFundido(combateDe(ctx) ?? undefined, combateDe(ctx)?.participantes.find((x) => x.esPJ)));
-      const enFicha = comprobarEnFicha(f.datos, t, modo === 'activar' ? indices : []);
+      // Lo que ha aprendido y lo que le presta una píldora Akimichi.
+      const prestadasAhora = especialidadesPrestadas(combateDe(ctx)?.participantes.find((x) => x.esPJ));
+      const suyas = [...(await especialidadesDelPJ(f.datos, ctx.rutaDocs)), ...prestadasAhora];
+      const t = conVariante(t1, (e as { variante?: unknown })?.variante, suyas, vaFundido(combateDe(ctx) ?? undefined, combateDe(ctx)?.participantes.find((x) => x.esPJ)));
+      const enFicha = comprobarEnFicha(f.datos, t, modo === 'activar' ? indices : [], prestadasAhora);
       if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
       // Chiouken (INMU001R): el grande, solo con su mejora «Quiróptero Mayor» (la cuarta).
       if (t.tecnica.id === 'INMU001R' && /mayor/i.test(t.variante ?? '')) {
@@ -1079,7 +1139,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const prestadas = modo === 'activar' && (e as { prestadas?: unknown })?.prestadas ? enteros((e as { prestadas?: unknown }).prestadas, 'prestadas') : [];
       let prestamo: string | null = null;
       if (prestadas.length) {
-        const pres = prestamoDeMejoras(await especialidadesDelPJ(f.datos, ctx.rutaDocs), { id: t.tecnica.id, naturaleza: t.datos.naturaleza, efecto: t.efecto });
+        const pres = prestamoDeMejoras(suyas, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, efecto: t.efecto });
         if (!pres) throw new ErrorHerramienta(`El PJ no tiene ninguna especialidad que le preste mejoras para «${t.tecnica.nombre}».`);
         const donante = await tecnicaParaUso(ctx.rutaDocs, pres.tecnica);
         if ('motivo' in donante) throw new ErrorHerramienta(donante.motivo);
@@ -1097,24 +1157,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const { con: conPJ, ...ventajas } = separarVentajas(modo === 'activar' ? declaradas((e as { con?: unknown })?.con) : []);
       let con = modo === 'activar' && !(e as { objetos?: unknown[] })?.objetos?.length ? conDominio(yo, t.tecnica.id, conPJ) : conPJ;
       // Sanshoku No Ganyaku (Ivan, 18-12-2026): el color va en «variante» y la especialidad que da, en «con».
-      const pildora = modo === 'activar' && t.tecnica.id === 'AKIM301E';
-      let espPildora: string | undefined;
-      if (pildora) {
-        if (!yo) throw new ErrorHerramienta('Las píldoras Akimichi solo se toman en combate.');
-        const color = (e as { variante?: unknown })?.variante;
-        const malP = motivoPildora(yo, typeof color === 'string' ? color : '');
-        if (malP) throw new ErrorHerramienta(malP);
-        if (con.length > 1) throw new ErrorHerramienta('Cada píldora da una sola especialidad: pásala sola en «con».');
-        espPildora = con[0]?.trim().toUpperCase();
-        con = [];
-        if (espPildora) {
-          if (!/^[A-Z]+\d{3}E$/.test(espPildora)) throw new ErrorHerramienta(`«${espPildora}» no es el ID de una especialidad.`);
-          if (/^AKIM3\d{2}E$/.test(espPildora)) throw new ErrorHerramienta('La especialidad de la píldora no puede ser de la rama del Shokuji No Jutsu.');
-          const existe = await tecnicaParaUso(ctx.rutaDocs, espPildora);
-          if ('motivo' in existe) throw new ErrorHerramienta(existe.motivo);
-          if ((yo.especialidades ?? []).includes(espPildora)) throw new ErrorHerramienta(`${yo.nombre} ya tiene ${espPildora}: elige una que no tenga.`);
-        }
-      }
+      const pildora = modo === 'activar' && esPildora(t.tecnica.id) ? await pildoraDe(ctx, yo, (e as { variante?: unknown })?.variante, con, elegidas.length) : null;
+      if (pildora) con = [];
       if (con.length && !yo) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       if (yo) {
         // Invocar en combate mete en él a la invocación con su tabla o su ficha.
@@ -1145,17 +1189,12 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       // la Gordura invertida en un jutsu Akimichi suma 1 de Daño por punto (Karorī Kontorōru) y se gasta.
       const cantidadU = (e as { cantidad?: unknown })?.cantidad;
       const hidratacion = unidadesU === 'punto de hidratacion' ? yo?.recursos?.Hidratación : undefined;
-      const gordura = modo === 'activar' && t.tecnica.id.startsWith('AKIM') && cantidadU !== undefined && cantidadU !== null ? yo?.recursos?.Gordura : undefined;
+      const gordura = modo === 'activar' && !mismoNikudan(yo, t.tecnica.id, t.variante) && t.tecnica.id.startsWith('AKIM') && ((cantidadU !== undefined && cantidadU !== null) || pideGordura(yo, t, uso.efectos)) ? yo?.recursos?.Gordura : undefined;
       let notaCantidad: string | null = null;
       if (gordura) {
-        const n = entero(cantidadU, 'cantidad');
-        const tope = valorEfecto(uso.efectos, /^de gordura maxima/);
-        if (n < 1) throw new ErrorHerramienta('«cantidad» (Gordura invertida) tiene que ser 1 o más.');
-        if (tope && n > tope) throw new ErrorHerramienta(`Esa técnica admite como mucho ${tope} de Gordura.`);
-        const mal = gastarRecurso(yo!, 'Gordura', n);
-        if (mal) throw new ErrorHerramienta(mal);
-        uso.efectos = [...uso.efectos, { valor: n, tipo: tipoDeGordura(uso.efectos) }];
-        notaCantidad = `${n} de Gordura invertida: +${n} ${tipoDeGordura(uso.efectos)} (le quedan ${gordura.valor})`;
+        const g = ponerGordura(yo!, t.tecnica.id, uso, entero(cantidadU ?? 1, 'cantidad'), t.variante);
+        con = conChoBubun(con, g.deMas);
+        notaCantidad = g.nota;
       } else if (modo === 'activar') {
         // Kamizuru: solo manda los enjambres que le quedan vivos (Ivan, 17-12-2026).
         const vivos = unidadesU === 'enjambre' ? yo?.recursos?.Enjambres : undefined;
@@ -1176,7 +1215,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (nombresObj.length) {
         const inv = (await compradorDe(f as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs)).inventario;
         llevaPJ = (h) => unidadesDe(inv, h);
-        armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv, await especialidadesDelPJ(f.datos, ctx.rutaDocs), armasForjadas(yo ?? undefined), selloClavado(e) || (!!combate && selloDelPlan(combate, t.tecnica.id) === 'clavado'), { nombre: f.nombre, p: yo, ...deLaTecnica(t, uso.efectos), ...(combate ? { turno: combate.turno } : {}), ...ventajas, ...(ventajas.ventaja || !combate ? {} : { ventaja: ventajaDelPlan(combate, t.tecnica.id) }) });
+        armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv, suyas, armasForjadas(yo ?? undefined), selloClavado(e) || (!!combate && selloDelPlan(combate, t.tecnica.id) === 'clavado'), { nombre: f.nombre, p: yo, ...deLaTecnica(t, uso.efectos), ...(combate ? { turno: combate.turno } : {}), ...ventajas, ...(ventajas.ventaja || !combate ? {} : { ventaja: ventajaDelPlan(combate, t.tecnica.id) }) });
         comprobarArmas(combate, yo, yo, t.tecnica.id, reaccionDe(e), armasPJ);
         const sinTiempo = combate && yo && yo.trampaDisparada === undefined ? motivoAtar(yo, armasPJ.conAtado, llevaPJ) : null;
         if (sinTiempo) throw new ErrorHerramienta(sinTiempo);
@@ -1201,11 +1240,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let clonesT: string | null = null;
       if (combate && yo) {
         const deTrampa = yo.trampaDisparada !== undefined;
-        avisoT = accionEnCombate(yo, t.tecnica.id, reaccionDe(e), uso.nivel, false, yo, t.datos.naturaleza, con);
-        uso.chakra += costeDeDeclaradas(con);
+        avisoT = accionEnCombate(yo, t.tecnica.id, reaccionDe(e), uso.nivel, false, yo, t.datos.naturaleza, con, t.variante);
+        uso.chakra = costeRedistribuido(yo, t.tecnica.id, costeDeComer(yo, t.tecnica.id, uso.chakra, elegidas.length) + costeChoBubun(con, t) + costeDeDeclaradas(con));
         // Especialidades del PJ que dejan la técnica sin coste (Senju: el sello pasa a ser pasivo).
         gratis = gratisPorEspecialidad(yo, t.tecnica.id);
-        if (gratis || sigueGirando(yo, t.tecnica.id)) uso.chakra = 0;
+        if (gratis || sigueGirando(yo, t.tecnica.id) || mismoNikudan(yo, t.tecnica.id, t.variante)) uso.chakra = 0;
         if (esReparar(t.tecnica.id, t.variante)) (uso as { unidades?: number }).unidades = uso.chakra = costeDeReparar(combate, yo, (uso as { unidades?: number }).unidades);
         // Clima de un Otenki y venenos que encarecen sus técnicas (Ivan, 22-12-2026).
         const conCampo = costeEnCombate(combate, yo, { naturaleza: t.datos.naturaleza, ...(t.elemento ? { elemento: t.elemento } : {}) }, costeDeSanpo(combate, yo, t.tecnica.id, uso.chakra, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)));
@@ -1231,7 +1270,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         espT = [...conCampo.notas, ...espT];
         despuesDeDeclarar(ctx, combate, yo, reaccionDe(e));
         if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
-        if (pildora) espT = [...espT, ...tomarPildora(yo, String((e as { variante?: unknown }).variante), espPildora)];
+        if (pildora) espT = [...espT, ...tomarPildora(yo, pildora.color, pildora.especialidad)];
         await guardarCombate(ctx, combate);
       } else {
         await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: nuevoChakra });
@@ -1379,7 +1418,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const atr = (p && atributosEnCombate(p)) ?? numerosDe(guardado?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
       if (!atr) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
       const { con: conD, ...ventajasN } = separarVentajas(declaradas(d.con));
-      const conN = (d.objetos as unknown[] | undefined)?.length ? conD : conDominio(p, t.tecnica.id, conD);
+      let conN = (d.objetos as unknown[] | undefined)?.length ? conD : conDominio(p, t.tecnica.id, conD);
+      const pildoraN = esPildora(t.tecnica.id) ? await pildoraDe(ctx, p ?? undefined, d.variante, conN, elegidas.length) : null;
+      if (pildoraN) conN = [];
       if (conN.length && !p) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       // Invocaciones (Ivan, 14 y 16-12-2026): sus técnicas van ligadas a su ficha. Los jefes,
       // las ramas, especialidades y técnicas propias de ella y los Senpō de su familia; las normales, las de su árbol de invocación que tenga su invocador.
@@ -1422,16 +1463,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       // Medidores de clan del NPC (Ivan, 18-12-2026), igual que los del PJ.
       let notaCantidadN: string | null = null;
       const unidadesN = unidadDe(t.datos.coste.texto, uso.efectos);
-      const gordN = p && combate && t.tecnica.id.startsWith('AKIM') && d.cantidad !== undefined && d.cantidad !== null ? p.recursos?.Gordura : undefined;
+      const gordN = p && combate && !mismoNikudan(p, t.tecnica.id, t.variante) && t.tecnica.id.startsWith('AKIM') && ((d.cantidad !== undefined && d.cantidad !== null) || pideGordura(p, t, uso.efectos)) ? p.recursos?.Gordura : undefined;
       if (gordN) {
-        const n = entero(d.cantidad, 'cantidad');
-        const topeG = valorEfecto(uso.efectos, /^de gordura maxima/);
-        if (n < 1) throw new ErrorHerramienta('«cantidad» (Gordura invertida) tiene que ser 1 o más.');
-        if (topeG && n > topeG) throw new ErrorHerramienta(`Esa técnica admite como mucho ${topeG} de Gordura.`);
-        const malG = gastarRecurso(p!, 'Gordura', n);
-        if (malG) throw new ErrorHerramienta(malG);
-        uso.efectos = [...uso.efectos, { valor: n, tipo: tipoDeGordura(uso.efectos) }];
-        notaCantidadN = `${n} de Gordura invertida: +${n} ${tipoDeGordura(uso.efectos)} (le quedan ${gordN.valor})`;
+        const g = ponerGordura(p!, t.tecnica.id, uso, entero(d.cantidad ?? 1, 'cantidad'), t.variante);
+        conN = conChoBubun(conN, g.deMas);
+        notaCantidadN = g.nota;
       } else {
         const hidN = combate && unidadesN === 'punto de hidratacion' ? p?.recursos?.Hidratación : undefined;
         const vivosN = combate && unidadesN === 'enjambre' ? p?.recursos?.Enjambres : undefined;
@@ -1472,11 +1508,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let gratisP: string | null = null;
       if (combate && p) {
         const deTrampa = p.trampaDisparada !== undefined;
-        avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false, pagador!, t.datos.naturaleza, conN);
-        uso.chakra += costeDeDeclaradas(conN);
+        avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false, pagador!, t.datos.naturaleza, conN, t.variante);
+        uso.chakra = costeRedistribuido(p, t.tecnica.id, costeDeComer(p, t.tecnica.id, uso.chakra, elegidas.length) + costeChoBubun(conN, t) + costeDeDeclaradas(conN));
         // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
-        if (gratisP || sigueGirando(p, t.tecnica.id)) uso.chakra = 0;
+        if (gratisP || sigueGirando(p, t.tecnica.id) || mismoNikudan(p, t.tecnica.id, t.variante)) uso.chakra = 0;
         if (esReparar(t.tecnica.id, t.variante)) (uso as { unidades?: number }).unidades = uso.chakra = costeDeReparar(combate, p, (uso as { unidades?: number }).unidades);
         const conCampoP = costeEnCombate(combate, p, { naturaleza: t.datos.naturaleza, ...(t.elemento ? { elemento: t.elemento } : {}) }, costeDeSanpo(combate, p, t.tecnica.id, uso.chakra, aliadosDe(combate, d.aliados)));
         uso.chakra = conCampoP.coste;
@@ -1507,6 +1543,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         espP = [...conCampoP.notas, ...espP];
         despuesDeDeclarar(ctx, combate, p, reaccionDe(d));
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
+        if (pildoraN) espP = [...espP, ...tomarPildora(p, pildoraN.color, pildoraN.especialidad)];
         if (p.muerto) await marcarMuerto(ctx, p.nombre);
         await guardarCombate(ctx, combate);
       } else if (!combate && t.tecnica.id === 'TENR102E' && normalizar(t.variante ?? '') === 'tensei') {
@@ -2265,7 +2302,7 @@ function motivoChoque(c: Combate, p: Participante, t: TecnicaLanzada, reaccion: 
  * Esquiva y Bloqueo (que cobran al defenderse, plan.ts) y mantener, y aplica la Restricción
  * (14). Devuelve el aviso de la Restricción, si lo hay.
  */
-function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean, quienActua: Participante = p, naturaleza = '', con: string[] = []): string | null {
+function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean, quienActua: Participante = p, naturaleza = '', con: string[] = [], variante?: string): string | null {
   // Jihi y Ranhansha se usan estando atrapado.
   const inm = activaInstinto(id) ? null : (motivoNoActua(p, naturaleza) ?? motivoCargando(p, id, naturaleza));
   if (inm && !mantener) throw new ErrorHerramienta(inm);
@@ -2281,8 +2318,11 @@ function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: 
     const gratis = sinAccion(p, { id, naturaleza }, con);
     if (gratis) return [gratis, castigoRestriccion(p, nivel)].filter(Boolean).join(' ');
     // Una invocación actúa con las acciones de su invocador (tecnicas-invocaciones.md).
-    const m = gastarAccion(quienActua, p.reaccionaEn);
-    if (m) throw new ErrorHerramienta(m);
+    // Rodar sin estar en el Baika: una para expandirse y otra para girar (nikudan.ts del motor).
+    for (let i = seExpandeAntes(p, { id, variante }) ? 2 : 1; i > 0; i--) {
+      const m = gastarAccion(quienActua, p.reaccionaEn);
+      if (m) throw new ErrorHerramienta(m);
+    }
   }
   return castigoRestriccion(p, nivel);
 }
