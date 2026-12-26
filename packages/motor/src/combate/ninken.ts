@@ -17,7 +17,7 @@
  * - Kirisaku No Inuzuka (INUZ101E; Ivan, 26-12-2026): el Shikyaku es pasivo. Cambiar de postura gasta 1 acción, una vez por
  *   turno, y nada de Chakra salvo las mejoras; en la humana conserva el Sangrado. Activándolo de la forma normal, [MFUEx1] más.
  * - Yoshi No Ko (INUZ002R): unidos, el Ninken va con su dueño, que gana [MDESx1] de Velocidad con uno mediano, [MDESx2]
- *   con uno grande y nada con uno pequeño (Ivan, 26-12-2026).
+ *   con uno grande y nada con uno pequeño, y a sus golpes el Sangrado del Ninken (Ivan, 26-12-2026).
  * - Tsūga / Gatsūga (INUZ003R): el daño es su Velocidad más su Nivel de Sangrado; en el Gatsūga se suman los del
  *   Ninken y cuesta el doble. Con Enshō Tsūga puede hacer el Tsūga él solo.
  *
@@ -313,12 +313,17 @@ export function motivoNoEntabla(p: Participante): string | null {
 export function morder(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
   if (!/^TAIJ/.test(t.id) || dañoDe(t) <= 0) return [];
   const garras = p.especialidades?.includes(KIRISAKU);
+  // Unidos (Yoshi No Ko), «las mejoras ofensivas del Ninken»: su Sangrado, que se suma al propio (Ivan, 26-12-2026).
+  const unido = c && !esNinken(p) && p.mantenidas.some((m) => m.id === YOSHI) ? ninkenDe(c, p).find((x) => x.invocacion!.ninken!.unido && !estaInconsciente(x)) : undefined;
+  const suyo = unido ? modDe(p.atributos, "DES") : 0;
+  if (unido) t.efectos.push({ valor: suyo, tipo: "de Sangrado" });
+  const deUnidos = unido ? [`Colmillos y garras de ${unido.nombre}, unido a ${p.nombre}: +${suyo} de Sangrado`] : [];
   const dueño = esNinken(p) ? duenoDe(c, p) : aCuatroPatas(p) || garras ? p : undefined;
-  if (!dueño) return [];
+  if (!dueño) return deUnidos;
   const activo = dueño === p && garras && p.mantenidas.some((m) => m.id === SHIKYAKU && !esPosturaAnimal(m.id, m.forma));
   const valor = modDe(dueño.atributos, "DES") + (activo ? modDe(p.atributos, "FUE") : 0);
   t.efectos.push({ valor, tipo: "de Sangrado" });
-  return [`Colmillos y garras de ${p.nombre}: +${valor} de Sangrado`];
+  return [...deUnidos, `Colmillos y garras de ${p.nombre}: +${valor} de Sangrado`];
 }
 
 /** Sōtōrō y Santōrō, mientras duran. */

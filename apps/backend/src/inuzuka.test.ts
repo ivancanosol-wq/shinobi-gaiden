@@ -172,6 +172,19 @@ describe('Yoshi No Ko', () => {
     expect(dañoDe(yo.ultima!) - dañoDe(sola.yo.ultima!)).toBe(3);
   });
 
+  it('sus golpes llevan el Sangrado del Ninken, que se suma al del Shikyaku', async () => {
+    const x = await unidos('mediano');
+    const sangrado = async () => {
+      await x.usa('TAIJ001R');
+      return x.yo.ultima!.efectos.filter((e) => /^de Sangrado$/.test(e.tipo)).reduce((s, e) => s + e.valor!, 0);
+    };
+    expect(await sangrado()).toBe(3);
+    x.turno();
+    x.turno();
+    await x.usa(SHIKYAKU);
+    expect(await sangrado()).toBe(6);
+  });
+
   it('van juntos: el Ninken se mueve con su dueño y no por su cuenta, y si cae se acaba', async () => {
     const { c, yo, perro, turno, formas } = await unidos('grande');
     expect(mover(c, perro.nombre, { punto: { x: 3, y: 0 }, segundos: 1 })).toMatchObject({ motivo: expect.stringMatching(/va unido/) });
