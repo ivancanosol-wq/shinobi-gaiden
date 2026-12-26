@@ -20,7 +20,7 @@ import type { Combate, Participante } from "./base.js";
 import { esNinken, ninkenDe } from "./ninken.js";
 import { distanciaEntre } from "./posiciones.js";
 import { ocultoPara } from "./oculto.js";
-import { buscarParticipante, delBandoPJ } from "./preparar.js";
+import { buscarParticipante, delBandoPJ, modDe } from "./preparar.js";
 import { SEGUNDOS, segundoDe } from "./segundos.js";
 import { reduccionVision, visionDeEscena } from "./tecnicas.js";
 
@@ -29,6 +29,9 @@ const SHURYO = "INUZ203E";
 const OLER = 2;
 /** En las ventanas del turno, como una técnica más de su Ninken: «OLFATEAR:Ren». */
 export const idDeOlfatear = (rival: string): string => `OLFATEAR:${rival}`;
+
+/** Marcar con Shuryō Mark, en las ventanas: como oler, pero a todos los que alcance. */
+export const ID_MARCAR = "OLFATEAR:*";
 
 /** El olor que sigue un Ninken. `listo`: segundo del combate en que acaba de memorizarlo. */
 export interface Rastro {
@@ -83,6 +86,43 @@ export function olfatear(c: Combate, x: Participante, o: Participante, lleva?: s
   n.rastro = { de: o.nombre, listo: reloj(c.turno, s) };
   const cuando = s > SEGUNDOS ? `en el segundo ${s - SEGUNDOS} del turno siguiente` : `en el segundo ${s}`;
   return { resumen: `${x.nombre} huele ${lleva ? `${lleva} de ${o.nombre}` : `a ${o.nombre}`}: tendrá su rastro ${cuando}.${antes ? ` Pierde el de ${antes}: solo sigue uno.` : ""}` };
+}
+
+const ninkenEnPie = (c: Combate, a: Participante): Participante[] => ninkenDe(c, (a.invocador && buscarParticipante(c, a.invocador)) || a).filter((x) => !x.escapado && !estaInconsciente(x));
+
+/** ¿Lo tiene marcado alguno de los Ninken de `a` (o de su dueño)? */
+export const marcado = (c: Combate, a: Participante, o: Participante): boolean => ninkenEnPie(c, a).some((x) => x.invocacion!.ninken!.marcados?.includes(o.nombre));
+
+/** Radio de la marca: [MDESx5] m alrededor del Ninken. */
+export const radioDeMarca = (c: Combate, x: Participante): number => 5 * modDe((buscarParticipante(c, x.invocador!) ?? x).atributos, "DES");
+
+/**
+ * A quiénes marcaría ahora, del más cercano al más lejano y sin pasar de los que caben: [MDESx1] a la vez entre todos los
+ * Ninken de un mismo dueño. No marca a quien no ve (oculto.ts). Los que caen o huyen dejan sitio (decisiones de Claude).
+ */
+export function porMarcar(c: Combate, x: Participante): Participante[] {
+  if (!esNinken(x) || !x.especialidades?.includes(SHURYO)) return [];
+  const rivales = c.participantes.filter((o) => !o.invocador && !o.escapado && !estaInconsciente(o) && delBandoPJ(c, o) !== delBandoPJ(c, x));
+  const libres = modDe(buscarParticipante(c, x.invocador!)!.atributos, "DES") - rivales.filter((o) => marcado(c, x, o)).length;
+  const lejos = (o: Participante) => (x.pos && o.pos ? distanciaEntre(x.pos, o.pos) : 0);
+  return rivales
+    .filter((o) => !marcado(c, x, o) && !ocultoPara(x, o) && lejos(o) <= radioDeMarca(c, x) + 0.05)
+    .sort((a, b) => lejos(a) - lejos(b))
+    .slice(0, Math.max(0, libres));
+}
+
+/** Shuryō Mark: «con una acción marca a los que estén en el radio de la técnica» (Ivan, 26-12-2026); la acción es del Ninken. */
+export function marcar(c: Combate, x: Participante): { motivo: string } | { resumen: string } {
+  if (!esNinken(x)) return { motivo: `${x.nombre} no es un Ninken: marca el Ninken.` };
+  if (!x.especialidades?.includes(SHURYO)) return { motivo: `Marcar a distancia es de Shuryō Mark (${SHURYO}): el dueño de ${x.nombre} no la tiene.` };
+  if (estaInconsciente(x)) return { motivo: `${x.nombre} está inconsciente.` };
+  const les = porMarcar(c, x);
+  if (!les.length) return { motivo: `${x.nombre} no tiene a quién marcar: ningún rival nuevo a la vista a ${radioDeMarca(c, x)} m o menos, o ya lleva todos los que puede a la vez.` };
+  const no = gastarAccion(x);
+  if (no) return { motivo: no };
+  const n = x.invocacion!.ninken!;
+  n.marcados = [...(n.marcados ?? []), ...les.map((o) => o.nombre)];
+  return { resumen: `${x.nombre} marca a ${les.map((o) => o.nombre).join(", ")} (Shuryō Mark).` };
 }
 
 /** El Sigilo con que se oculta `o` de `a`: con su rastro, sin nada que lo suba (`mas` son los modificadores). */

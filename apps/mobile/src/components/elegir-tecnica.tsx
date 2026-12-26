@@ -244,7 +244,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
       {forma.unidad && forma.unidad.maximo > 1 ? <Contador titulo={forma.unidad.chakra ? `Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)` : `Cuántas (${forma.unidad.nombre})`} valor={manda} minimo={forma.unidad.minimo} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
       {base.clones ? (
         <>
-          <Text style={texto.cuerpo}>{/^OLFATEAR:/.test(base.id) ? '¿Quién lo huele?' : '¿Quién la lanza?'}</Text>
+          <Text style={texto.cuerpo}>{/^OLFATEAR:/.test(base.id) ? '¿Qué Ninken lo hace?' : '¿Quién la lanza?'}</Text>
           <View style={styles.fila}>
             {soloClones(base) ? null : <Opcion titulo="Tú" detalle="Gasta tu acción" elegida={!clon} onPress={() => setClon(undefined)} />}
             {base.clones.map((n) => (

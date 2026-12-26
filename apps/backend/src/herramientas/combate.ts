@@ -80,7 +80,9 @@ import {
   motivoNoLoVe,
   tapadoPorCeniza,
   quienLoRastrea,
+  ID_MARCAR,
   idDeOlfatear,
+  marcar,
   olfatear,
   rastrosDelCombate,
   recuperarRastro,
@@ -1519,10 +1521,10 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'herramienta',
       description:
-        'Herramientas de Bukijutsu en combate (Ivan, 22-12-2026); cada una gasta 1 acción de personaje, menos soltar o coger el hilo. «atar»: deja preparada un arma con hilo metálico, sello explosivo o bomba de humo (arma y herramienta; varias, separadas por comas) para lanzarla después sin pagar la acción de atar (con Kōgu No Ketsugō no gasta). Unir sello explosivo e hilo metálico a la misma arma cuesta las 3 acciones del turno, también con esa especialidad (1 acción con Shunkan Riyō, y el motor gasta dos de cada uno; si no le llegan, las 3); un NPC que la tenga ya las trae hechas y el PJ lo dice al empezar el combate («lleva preparado» en el estado). Sobre un arma clavada o un sello explosivo colocado suelto (BUKI003R) (numero, el n.º que sale en el escenario): «detonar» la suya con sello, desde el turno siguiente a clavarse, o soltar las hojas de su Kunai Granada con el hilo; «tirar_hilo», si lleva hilo que llegue: vuelve en línea recta a su mano y es un ataque contra quien esté en medio; «soltar_hilo»: deja la punta del hilo clavada donde está, y «coger_hilo», a 2 m o menos de ella, la vuelve a llevar; no gastan nada y el jugador lo elige en la app o escribiéndolo. «recoger», a 2 m o menos, también la de un rival. «olfatear»: un Ninken (personaje) memoriza el olor de «objetivo» para seguir su rastro, si su dueño tiene Yoshi No Ko; en combate gasta su acción, y vale tenerlo a 2 m, un arma suya a 2 m o haberlo mordido. «herramienta»: solo si lleva encima una muestra (ropa, sangre u otro objeto suyo) que ya haya salido en la historia. Fuera de combate no gasta nada. Dura la misión. «chasquido»: el Sarutobi con Katon enciende su nube de ceniza (Haisekishō), sin numero. «botiquin» y «analgesico»: pide el turno entero (3 acciones; 1 con Shunkan Riyō y dos usos), sin estar entablado ni con un ataque encima, en él o en «objetivo» a 2 m. «para»: con el botiquín, vida, salud, velocidad o sangrado; con los analgésicos, salud, velocidad, tenketsu o sigilo (a cambio de una Infección que baja sola). El motor aplica todo: lo que diga que pilla a alguien se resuelve con resolver_ataque contra cada uno, con su reacción. Si el jugador lo eligió en las ventanas del turno, sale en su plan: hazlo tal cual.',
+        'Herramientas de Bukijutsu en combate (Ivan, 22-12-2026); cada una gasta 1 acción de personaje, menos soltar o coger el hilo. «atar»: deja preparada un arma con hilo metálico, sello explosivo o bomba de humo (arma y herramienta; varias, separadas por comas) para lanzarla después sin pagar la acción de atar (con Kōgu No Ketsugō no gasta). Unir sello explosivo e hilo metálico a la misma arma cuesta las 3 acciones del turno, también con esa especialidad (1 acción con Shunkan Riyō, y el motor gasta dos de cada uno; si no le llegan, las 3); un NPC que la tenga ya las trae hechas y el PJ lo dice al empezar el combate («lleva preparado» en el estado). Sobre un arma clavada o un sello explosivo colocado suelto (BUKI003R) (numero, el n.º que sale en el escenario): «detonar» la suya con sello, desde el turno siguiente a clavarse, o soltar las hojas de su Kunai Granada con el hilo; «tirar_hilo», si lleva hilo que llegue: vuelve en línea recta a su mano y es un ataque contra quien esté en medio; «soltar_hilo»: deja la punta del hilo clavada donde está, y «coger_hilo», a 2 m o menos de ella, la vuelve a llevar; no gastan nada y el jugador lo elige en la app o escribiéndolo. «recoger», a 2 m o menos, también la de un rival. «olfatear»: un Ninken (personaje) memoriza el olor de «objetivo» para seguir su rastro, si su dueño tiene Yoshi No Ko; en combate gasta su acción, y vale tenerlo a 2 m, un arma suya a 2 m o haberlo mordido. «herramienta»: solo si lleva encima una muestra (ropa, sangre u otro objeto suyo) que ya haya salido en la historia. Fuera de combate no gasta nada. Dura la misión. «marcar»: el Ninken (personaje) de quien tenga Shuryō Mark gasta su acción y marca a todos los rivales que vea en su radio, sin objetivo. «chasquido»: el Sarutobi con Katon enciende su nube de ceniza (Haisekishō), sin numero. «botiquin» y «analgesico»: pide el turno entero (3 acciones; 1 con Shunkan Riyō y dos usos), sin estar entablado ni con un ataque encima, en él o en «objetivo» a 2 m. «para»: con el botiquín, vida, salud, velocidad o sangrado; con los analgésicos, salud, velocidad, tenketsu o sigilo (a cambio de una Infección que baja sola). El motor aplica todo: lo que diga que pilla a alguien se resuelve con resolver_ataque contra cada uno, con su reacción. Si el jugador lo eligió en las ventanas del turno, sale en su plan: hazlo tal cual.',
       input_schema: esquema(
         {
-          accion: { type: 'string', enum: ['atar', 'detonar', 'tirar_hilo', 'soltar_hilo', 'coger_hilo', 'recoger', 'chasquido', 'botiquin', 'analgesico', 'olfatear'] },
+          accion: { type: 'string', enum: ['atar', 'detonar', 'tirar_hilo', 'soltar_hilo', 'coger_hilo', 'recoger', 'chasquido', 'botiquin', 'analgesico', 'olfatear', 'marcar'] },
           personaje: { type: 'string' },
           numero: { type: 'integer' },
           arma: { type: 'string' },
@@ -1542,7 +1544,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const p = participante(c, d.personaje, 'personaje');
       const cierre = await antesDeDeclarar(ctx, c, p, false, 'BUKI003R');
       // Desde donde esté en ese segundo (segundos.ts del motor).
-      const pedido = (d.accion === 'olfatear' && typeof d.objetivo === 'string' ? segundoDelPlan(c, idDeOlfatear(participante(c, d.objetivo, 'objetivo').nombre), p.nombre) : undefined) ?? (p.esPJ && typeof d.numero === 'number' ? segundoDelPlan(c, idDeClavada(String(d.accion), d.numero)) : undefined) ?? (typeof d.segundo === 'number' ? d.segundo : 0);
+      const pedido = (d.accion === 'marcar' ? segundoDelPlan(c, ID_MARCAR, p.nombre) : undefined) ?? (d.accion === 'olfatear' && typeof d.objetivo === 'string' ? segundoDelPlan(c, idDeOlfatear(participante(c, d.objetivo, 'objetivo').nombre), p.nombre) : undefined) ?? (p.esPJ && typeof d.numero === 'number' ? segundoDelPlan(c, idDeClavada(String(d.accion), d.numero)) : undefined) ?? (typeof d.segundo === 'number' ? d.segundo : 0);
       // Soltar o coger el hilo no gasta acción: no deja pasar ninguna.
       const espera = d.accion === 'soltar_hilo' || d.accion === 'coger_hilo' ? { deshacer: () => {} } : esperarHasta(c, p, pedido);
       if ('motivo' in espera) throw new ErrorHerramienta(espera.motivo);
@@ -1579,6 +1581,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         const dueño = p.invocador ? participante(c, p.invocador, 'personaje') : p;
         if (dueño.esPJ && !tieneYoshi(ctx)) throw new ErrorHerramienta(SIN_YOSHI);
         r = olfatear(c, p, participante(c, d.objetivo, 'objetivo'), typeof d.herramienta === 'string' && d.herramienta.trim() ? d.herramienta.trim() : undefined);
+      } else if (d.accion === 'marcar') {
+        r = marcar(c, p);
       } else if (d.accion === 'chasquido') {
         r = chasquido(c, p, ctx.respuesta?.id);
       } else {
@@ -1593,7 +1597,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           r = d.accion === 'recoger' ? recogerClavada(c, p, d.numero) : tirarDelHilo(c, p, d.numero, id);
           if (!('motivo' in r) && despues) await guardarInventario(ctx, ficha(ctx), despues.inventario);
         } else if (d.accion === 'soltar_hilo' || d.accion === 'coger_hilo') r = soltarHilo(c, p, d.numero, d.accion === 'soltar_hilo');
-        else throw new ErrorHerramienta('«accion» es atar, detonar, tirar_hilo, soltar_hilo, coger_hilo, recoger, chasquido, botiquin, analgesico u olfatear.');
+        else throw new ErrorHerramienta('«accion» es atar, detonar, tirar_hilo, soltar_hilo, coger_hilo, recoger, chasquido, botiquin, analgesico, olfatear o marcar.');
       }
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       return { ...(cierre ? { turnoCerrado: cierre } : {}), resumen: r.resumen };

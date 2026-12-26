@@ -15,6 +15,7 @@
  * escrito y el motor lo mueve: al esquivar, a donde dijo; lo demás, tras reaccionar o al cerrar
  * el turno.
  */
+import { ID_MARCAR } from "./rastro.js";
 import { esquivarConLosSuyos, esquivarEnElSitioConLosSuyos } from "./imitar.js";
 import { esIlusion, motivoSoloResistir } from "./ilusiones.js";
 import { ninkenDe, ninkenLibres } from "./ninken.js";
@@ -516,6 +517,7 @@ const como = (t: LanzaPlan) => {
   if (t.id === CONCENTRARSE) return `se concentra ${t.cantidad ?? 1} s (concentrarse, segundos ${t.cantidad ?? 1})`;
   if (t.id === CLONES_CONCENTRADOS) return `manda ${t.cantidad ?? 1} de sus clones a concentrarse (concentrarse, clones ${t.cantidad ?? 1})`;
   if (t.id === TOQUE_DE_CLON) return `${t.clon} se lanza a tocar a un rival (invocacion «atacar», nombre «${t.clon}»)`;
+  if (t.id === ID_MARCAR) return `${t.clon} marca a los rivales que tenga en su radio (herramienta: marcar, personaje «${t.clon}»)`;
   const olor = /^OLFATEAR:(.+)$/.exec(t.id)?.[1];
   if (olor) return `${t.clon} memoriza el olor de ${olor} (herramienta: olfatear, personaje «${t.clon}», objetivo «${olor}»)`;
   const [, remedio, para] = leerRemedio(t.id) ?? [];

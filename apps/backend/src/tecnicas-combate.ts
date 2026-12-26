@@ -38,7 +38,10 @@ import {
   motivoSanpo,
   TOQUE_DE_CLON,
   aLaVista,
+  ID_MARCAR,
   idDeOlfatear,
+  porMarcar,
+  radioDeMarca,
   puedeOlfatear,
   motivoInmovilizado, motivoNoActua,
   motivoSinConcentracion,
@@ -405,8 +408,10 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     if (tecnicas.some((t) => t.id === 'INUZ002R')) {
       for (const o of c.participantes.filter((x) => aLaVista(c, yo, x))) {
         const huelen = ninkenLibres(c, yo).filter((x) => !motivoNoActua(x) && puedeOlfatear(c, x).includes(o));
-        if (huelen.length) tecnicas.push({ id: idDeOlfatear(o.nombre), nombre: `Memorizar el olor de ${o.nombre} (a 2 m de él o de un arma suya, o tras morderlo)`, arbol: 'Rastro del Ninken', chakra: 0, apunta: false, clones: huelen.map((x) => x.nombre) });
+        if (huelen.length) tecnicas.push({ id: idDeOlfatear(o.nombre), nombre: `Memorizar el olor de ${o.nombre} (cerca de él o de un arma suya, o tras morderlo)`, arbol: 'Rastro del Ninken', chakra: 0, apunta: false, clones: huelen.map((x) => x.nombre) });
       }
+      const marcan = ninkenLibres(c, yo).filter((x) => !motivoNoActua(x) && porMarcar(c, x).length);
+      if (marcan.length) tecnicas.push({ id: ID_MARCAR, nombre: `Marcar a los rivales a ${radioDeMarca(c, marcan[0]!)} m o menos de tu Ninken (Shuryō Mark)`, arbol: 'Rastro del Ninken', chakra: 0, apunta: false, clones: marcan.map((x) => x.nombre) });
     }
     tecnicas.push(...deConcentrarse(c, yo));
   }

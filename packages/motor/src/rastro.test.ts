@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cambiarEscena, distinguir, empezarCombate, finDeTurno, ocultoPara, olfatear, ponerNube, prepararEscenario, quienLoRastrea, sacarNinken, sigiloAnte, visionAnte } from "./combate.js";
+import { cambiarEscena, porMarcar, marcado, marcar, distinguir, empezarCombate, finDeTurno, ocultoPara, olfatear, ponerNube, prepararEscenario, quienLoRastrea, sacarNinken, sigiloAnte, visionAnte } from "./combate.js";
 import { mirarElHumo } from "./combate/en-el-humo.js";
 import "./pruebas-sin-critico.js";
 
@@ -74,5 +74,36 @@ describe("el rastro del Ninken", () => {
     // «La noche tampoco sirve» (Ivan, 26-12-2026).
     kiba.visionEscena = ["noche", "niebla"];
     expect(visionAnte(c, kiba, ren)).toBe(0);
+  });
+});
+
+describe("Shuryō Mark: marcar a distancia", () => {
+  it("una acción del Ninken marca a todos los de su radio, hasta el Mod. de Destreza del dueño, los más cercanos", () => {
+    const fuerte = { ...at, DES: 34 };
+    const c = empezarCombate({ nombre: "Kiba", atributos: fuerte, cuerpo: cu, especialidades: ["INUZ203E"] }, ["Ren", "Sora", "Taro", "Jin"].map((nombre) => ({ nombre, atributos: at, cuerpo: cu })));
+    const kiba = c.participantes[0]!;
+    const [perro] = sacarNinken(c, kiba, ["Akamaru"]);
+    prepararEscenario(c, { posiciones: [{ nombre: "Kiba", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 9 }, { nombre: "Sora", x: 0, y: 5 }, { nombre: "Taro", x: 5, y: 0 }, { nombre: "Jin", x: 0, y: 30 }], elementos: [] });
+    perro!.pos = { x: 0, y: 0 };
+    // Destreza 34: Mod. 2, 10 m y dos a la vez.
+    expect(marcar(c, perro!)).toMatchObject({ resumen: expect.stringMatching(/marca a Sora, Taro/) });
+    expect(perro!.acciones).toBe(1);
+    const de = (n: string) => c.participantes.find((p) => p.nombre === n)!;
+    expect(["Ren", "Sora", "Taro", "Jin"].map((n) => marcado(c, kiba, de(n)))).toEqual([false, true, true, false]);
+    finDeTurno(c);
+    expect(marcar(c, perro!)).toMatchObject({ motivo: expect.stringMatching(/no tiene a quién marcar/) });
+    de("Sora").vida = 0;
+    expect(porMarcar(c, perro!).map((o) => o.nombre)).toEqual(["Ren"]);
+  });
+
+  it("sin la especialidad no marca, ni a quien no ve", () => {
+    const sin = campo();
+    expect(marcar(sin.c, sin.perro)).toMatchObject({ motivo: expect.stringMatching(/Shuryō Mark/) });
+    // Destreza alta para que tenga radio.
+    const { c, kiba, ren, perro } = campo(["INUZ203E"]);
+    kiba.atributos = { ...at, DES: 34 };
+    expect(porMarcar(c, perro)).toEqual([ren]);
+    ren.ocultoDe = { Akamaru: { x: 0, y: 8 } } as never;
+    expect(porMarcar(c, perro)).toEqual([]);
   });
 });
