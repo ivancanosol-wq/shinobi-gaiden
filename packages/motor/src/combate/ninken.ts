@@ -31,7 +31,7 @@ import { clonesDe } from "./clones.js";
 import { distinguir, mezclarse, olvidarClones } from "./despiste.js";
 import { dañoDe } from "./medidores.js";
 import { distanciaEntre } from "./posiciones.js";
-import { buscarParticipante, delBandoPJ, modDe, normal, nuevoParticipante, valorDe } from "./preparar.js";
+import { buscarParticipante, CAMBIO_TAMANO, delBandoPJ, modDe, normal, nuevoParticipante, valorDe } from "./preparar.js";
 import { sitioJunto } from "./seres.js";
 
 export const NINKEN = "INUZ101B";
@@ -251,6 +251,25 @@ export function morder(c: Combate | undefined, p: Participante, t: TecnicaLanzad
   const valor = modDe(dueño.atributos, "DES") + (activo ? modDe(p.atributos, "FUE") : 0);
   t.efectos.push({ valor, tipo: "de Sangrado" });
   return [`Colmillos y garras de ${p.nombre}: +${valor} de Sangrado`];
+}
+
+/** Sōtōrō y Santōrō, mientras duran. */
+const lobo = (p: Participante) => p.mantenidas.find((m) => m.id === SOTORO);
+/** «Se mueve siempre con su Velocidad máxima»: las reducciones que lleve no cuentan. */
+export const velocidadDeLobo = (p: Participante): number | null =>
+  lobo(p) ? p.cuerpo.velocidad + [...p.mantenidas, ...p.efectos].reduce((s, x) => s + Math.max(0, x.aumento?.velocidad ?? 0), 0) : null;
+/**
+ * Su forma no es un ataque: el Sangrado va a sus golpes. A cada Taijutsu le suma su Velocidad base más la que da la
+ * forma; al Gatsūga no, que ya es Velocidad (Ivan, 26-12-2026).
+ */
+export function prepararSotoro(p: Participante, t: TecnicaLanzada): string[] {
+  if (t.id === SOTORO) t.efectos = t.efectos.map((e) => ({ ...e, tipo: e.tipo.replace(/^de Sangrado$/i, "de Sangrado en ataques cuerpo a cuerpo") }));
+  const m = /^TAIJ/.test(t.id) && dañoDe(t) > 0 ? lobo(p) : undefined;
+  if (!m) return [];
+  const base = p.cuerpo.velocidad - (p.tamano ? CAMBIO_TAMANO[p.tamano].velocidad : 0);
+  const valor = base + valorDe(m.efectos ?? [], /^de velocidad$/);
+  t.efectos.push({ valor, tipo: "de Daño" });
+  return [`${m.nombre}: +${valor} de Daño (su Velocidad base y la que gana)`];
 }
 
 /** El Shikyaku No Jutsu da la Velocidad de un Ninken ([MDESx1]; Ivan, 26-12-2026), y sus mejoras van a sus golpes: no es un ataque. */

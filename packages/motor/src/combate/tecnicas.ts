@@ -1,7 +1,7 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { abrirCampo, declararIlusion, esGenjutsu, esIlusion, kaiAOtros, sumarALaIlusion } from "./ilusiones.js";
 import { apuntarCreada, reforzarArmas } from "./armas-creadas.js";
-import { enfriarShikyaku, esPosturaAnimal, morder, POSTURA_HUMANA, SHIKYAKU, motivoCuatroPatas, prepararShikyaku, prepararTsuga, usarNinken } from "./ninken.js";
+import { enfriarShikyaku, esPosturaAnimal, morder, POSTURA_HUMANA, SHIKYAKU, motivoCuatroPatas, prepararShikyaku, prepararSotoro, prepararTsuga, usarNinken } from "./ninken.js";
 import { esArmadura, ponerArmadura } from "./armaduras.js";
 import { masEsquiva, prepararZigzag, sumarEsquiva, quemarseConCadenas, sumarBrazos } from "./efectos-texto.js";
 import { motivoSinVoz } from "./alterados.js";
@@ -339,6 +339,7 @@ export function registrarTecnica(
     ...prepararZigzag(p, t),
     ...morder(opciones.combate, p, t),
     ...prepararShikyaku(p, t, opciones.combate?.turno),
+    ...prepararSotoro(p, t),
     ...prepararTsuga(opciones.combate, p, t),
     ...reforzarArmas(opciones.combate, p, t),
     ...sumarBonos(p, t, opciones.combate),

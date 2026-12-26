@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { cerrarTurno, ninkenDe, type Combate } from '@shinobi/motor';
+import { cerrarTurno, metrosPorSegundo, ninkenDe, type Combate } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -100,5 +100,28 @@ describe('Kirisaku No Inuzuka', () => {
     expect((await formas(SHIKYAKU)).variantes).toBeUndefined();
     expect(sangra(await usa('TAIJ001R', { mejoras: [0] }))).toEqual([]);
     expect(yo.ultima!.efectos.some((e) => e.tipo === 'de Sangrado')).toBe(false);
+  });
+});
+
+describe('Jinjū Konbi Henge: Sōtōrō', () => {
+  it('no es un ataque; suma a los Taijutsu su Velocidad base más la que gana, y Sangrado; las reducciones no la frenan', async () => {
+    const { c, yo, usa } = await sala(['Jinjū Konbi Henge: Sōtōrō']);
+    await usa('INUZ103E', { variante: 'Sotoro' });
+    expect(c.pendientes ?? []).toEqual([]);
+    // 10 de base, 6 de la forma ([MDESx2]) y 5 por ser Gigante.
+    expect([yo.tamano, metrosPorSegundo(yo)]).toEqual(['gigante', 10.5]);
+    yo.cuerpoActual.velocidad -= 8;
+    expect(metrosPorSegundo(yo)).toBe(10.5);
+    await usa('TAIJ001R');
+    expect(yo.ultima!.efectos).toEqual(expect.arrayContaining([{ valor: 16, tipo: 'de Daño' }, { valor: 6, tipo: 'de Sangrado' }]));
+  });
+
+  it('el Gatsūga no suma otra vez la Velocidad', async () => {
+    const { yo, usa, perro } = await sala(['Jinjū Konbi Henge: Sōtōrō']);
+    await usa('INUZ103E', { variante: 'Sotoro' });
+    await usa('INUZ003R', { variante: 'Gatsūga' });
+    const daño = yo.ultima!.efectos.filter((e) => e.tipo === 'de Daño').reduce((s, e) => s + (e.valor ?? 0), 0);
+    expect(daño).toBe(yo.ultima!.dañoBase);
+    expect(perro.invocacion!.ninken!.fundido).toBe(true);
   });
 });

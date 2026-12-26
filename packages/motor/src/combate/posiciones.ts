@@ -67,6 +67,7 @@ import { desactivarMantenida, formulaDe } from "./tecnicas.js";
 import { alcanceDeSombra, sombrasDeHilos } from "./camino-sombra.js";
 import { motivoHuracan } from "./clima.js";
 import { derribarAlPasar, terrenoDe, velocidadDeGigante } from "./gigante.js";
+import { velocidadDeLobo } from "./ninken.js";
 import { bajoTierra, enVuelo, obstaculoPara, PLATAFORMA, velocidadEnVuelo, ventajaVolando, VOLANDO } from "./vuelo.js";
 import { cubiertoPorOla } from "./ola.js";
 import { SUIRO, esferaEn } from "./agua.js";
@@ -563,7 +564,7 @@ function comoVa(ruta: Ruta): string {
 /** Metros que se mueve en un segundo: Velocidad/2 (normas 6.2); con el combate, según la arena o el barro que pise y lo que corra por el hielo (arena.ts, barro.ts, yuki.ts). */
 export const metrosPorSegundo = (p: Participante, c?: Combate) => Math.min(frenoDeArena(c, p), frenoDeBarro(c, p)) * metrosEnFirme(p) + velocidadEnHielo(c, p) / 2;
 const metrosEnFirme = (p: Participante) =>
-  p.invocacion?.metros ?? Math.max(0, velocidadDeGigante(p) ?? p.efectos.find((e) => e.nombre === VOLANDO && e.origen === PLATAFORMA)?.valor ?? p.cuerpoActual.velocidad) / 2;
+  p.invocacion?.metros ?? Math.max(0, velocidadDeGigante(p) ?? velocidadDeLobo(p) ?? p.efectos.find((e) => e.nombre === VOLANDO && e.origen === PLATAFORMA)?.valor ?? p.cuerpoActual.velocidad) / 2;
 
 const porElSuelo = (c: Combate, p: Participante) => (frenoDeBarro(c, p) < 1 && frenoDeBarro(c, p) <= frenoDeArena(c, p) ? ", frenado por el barro" : frenoDeArena(c, p) < 1 ? ", frenado por la arena" : velocidadEnHielo(c, p) ? `, +${velocidadEnHielo(c, p)} por el hielo` : "");
 
