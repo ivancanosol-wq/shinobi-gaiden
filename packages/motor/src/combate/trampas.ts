@@ -34,10 +34,11 @@ import { tiradaSigilo } from "./comparativas.js";
 import { buscarParticipante, delBandoPJ } from "./preparar.js";
 import { ordenAlDeclarar } from "./segundos.js";
 import { asentar, encimaDe } from "./ruta.js";
-import { esBombaDeHumo, esGranada, esSello, explotar, largoDelHilo, soltarHumo } from "./herramientas.js";
+import { efectosDeSellos, esBombaDeHumo, esGranada, esSello, explotar, largoDelHilo, soltarHumo } from "./herramientas.js";
 import { ALTURA_CUERPO, distanciaEntre, distanciaPlana, type Punto } from "./posiciones.js";
 import { formulaDe } from "./tecnicas.js";
 import { bajoTierra, enVuelo } from "./vuelo.js";
+import { encadenar } from "./cadena.js";
 
 export type CargaTrampa = "kit" | "tetsubishi" | "tecnica" | "gatos";
 export type ActivacionTrampa = "pisar" | "distancia" | "hilo";
@@ -154,6 +155,7 @@ function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar
   } else if (alPisar && vista) {
     // La ve antes de pisarla: no salta y queda a la vista (pisarTrampas lo para fuera).
   } else {
+    const antes = c.ultimoAtaque;
     const sola = dueño && t.lleva ? saltaSola(c, t, dueño, respuesta) : null;
     const gatos = t.carga === "gatos" && !!dueño;
     if (gatos) saltanGatos(c, t, dueño);
@@ -166,14 +168,23 @@ function saltar(c: Combate, t: Trampa, v: Participante, rng?: Aleatorio, alPisar
     else if (gatos) partes.push(`Saltan los gatos sobre ${v.nombre}: resuélvelo con resolver_ataque (atacante ${t.dueño}, tecnica «${t.tecnica!.id}»)${v.sorpresa ? `; no lo vio venir y no puede defenderse` : ""}.`);
     else partes.push(`Salta: lanza ${t.lleva} de ${t.dueño} contra ${v.nombre} (usar_tecnica o tecnica_npc; no gasta acción) y resuélvelo con resolver_ataque${vista ? "" : `; no lo vio venir y no puede defenderse${seisOjos(v) ? " (sí puede si es de nivel 3 o menos: Shūhenshiryoku)" : ""}`}.`);
     c.trampas = (c.trampas ?? []).filter((x) => x !== t);
+    // Sus sellos encienden los que tengan al alcance (cadena.ts).
+    const sellos = sola && dueño ? cosasDeTrampa(t) : [];
+    if (dueño && sellos.some(esSello)) {
+      const x = c.ultimoAtaque === antes ? undefined : (c.pendientes ?? []).find((y) => y.id === c.ultimoAtaque);
+      const radio = efectosDeSellos(dueño, 1, sellos.some(esGranada)).find((e) => e.tipo === "de Radio")!.valor!;
+      const cadena = encadenar(c, dueño, { sitio: { x: t.x, y: t.y, ...(t.z ? { z: t.z } : {}) }, radio }, x, respuesta);
+      if (cadena) partes.push(cadena);
+    }
   }
   if (vista) t.vista = true;
   return { trampa: t, victima: v.nombre, vista, tirada, resumen: partes.join(" ") };
 }
 
+const cosasDeTrampa = (t: Trampa) => t.lleva!.split(/,| y | con /).map((x) => x.trim());
 /** Lo que no hace falta lanzar: la explosión y el humo salen de donde está la trampa. */
 function saltaSola(c: Combate, t: Trampa, dueño: Participante, respuesta?: string): string | null {
-  const cosas = t.lleva!.split(/,| y | con /).map((x) => x.trim());
+  const cosas = cosasDeTrampa(t);
   const sellos = cosas.filter(esSello).length;
   const humo = cosas.some(esBombaDeHumo);
   // Con un arma además, la lanza el narrador como siempre.
