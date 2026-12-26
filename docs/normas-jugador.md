@@ -861,6 +861,7 @@ Choque es una técnica que conocen todos los ninjas. Sirve para que un ninjutsu 
 - Copia el gesto como si os mirarais de frente. Si el Nara avanza, el atrapado avanza hacia él; si el Nara va a su derecha, el atrapado va a la suya.
 - Si una pared, un árbol u otra cosa le corta el paso, se queda ahí. Vale también para las esquivas: si puede copiar la tuya, se libra de lo que le llega en ese segundo; si el terreno se lo impide, le da.
 - Si el Nara arroja un arma o golpea y el atrapado puede hacer lo mismo, lo hace a la vez. Cuenta con esquivarlo y di hacia dónde. Los jutsus no los copia.
+- Cuando se suelta el último atrapado, el Kagemane se acaba solo y deja de gastar Chakra. Con el Kage Nui activo sigue, y con Kageshibari aguanta un turno más.
 
 #### Ilusiones
 

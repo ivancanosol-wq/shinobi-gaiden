@@ -18,7 +18,7 @@ export type { ClaseBono, DatosLuchador, NivelIntensidad } from "./combate/prepar
 export { COLORES_PILDORA, PASIVAS_DE_ESCENA, LIMITE_KEISHO, ajustarEscena, ajustarVoluntad, cambiarEscena, dañoDe, gastarRecurso, motivoPildora, prepararEscena, prepararRecursos, vecesHiNoIshi, recuperarRecurso, resistenciaDe, tieneVentajaVelocidad, tomarPildora, aurasSobre, delatadoPorAstros, TENTAI_KAGE } from "./combate/medidores.js";
 export type { NombreRecurso } from "./combate/medidores.js";
 export { costeDeDeclaradas, cumpleCondicion, declaradaIgnoraCooldown, desactivarMantenida, desactivarTecnica, gratisPorEspecialidad, motivoCooldown, motivoDeclaradas, ponerNube, reduccionVision, reforzarPorEspecialidades, registrarTecnica, reglasDe, visionDeEscena } from "./combate/tecnicas.js";
-export { ANCHO_SOMBRA, extiendeSombra, franjasDeSombra, sombraExtendiendose, unirSombra, unidosPorSombra } from "./combate/sombras.js";
+export { ANCHO_SOMBRA, extiendeSombra, franjasDeSombra, recogerSombras, sombraExtendiendose, unirSombra, unidosPorSombra } from "./combate/sombras.js";
 export { atacarEnjambres, calmar, contraataquesDeFicha, curar, efectosAlCuerpo, empujeDe, estaInconsciente, liberar, resolverAtaque, CENTRO_USUARIO, centroDelArea, fijarCentro, fueraDelArea, dibujoDe, rectaSiApunta, objetivoDe, radioDeArea, RADIO_DE_AREA } from "./combate/ataque.js";
 export type { Defensa, ResultadoAtaque } from "./combate/ataque.js";
 export { busquedaExtra, chakraRegenerado, marcarSorpresa, pasaInadvertido, puntosDeVision, motivoReflejo, reflejarGenjutsu, regenerarChakra, resistir, tiradaSigilo, totalSigilo, umbralUgoki } from "./combate/comparativas.js";

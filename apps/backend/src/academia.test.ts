@@ -102,6 +102,46 @@ describe('Taijutsu de academia', () => {
     expect([s.yami.acciones, s.c.pendientes!.map((x) => x.resueltoContra)]).toEqual([1, [[], []]]);
   });
 
+  it('el Kagemane se acaba solo cuando se suelta el último atrapado (Ivan, 26-12-2026)', async () => {
+    const con = async (...mas: string[]) => {
+      const s = await sala();
+      s.yo.mantenidas.push({ id: 'NARA101B', nombre: 'Kagemane No Jutsu', porTurno: 15 }, ...mas.map((id) => ({ id, nombre: id, porTurno: 5 })));
+      s.yami.efectos.push({ nombre: 'Control físico', valor: 1, nivel: null, turnos: null, origen: 'NARA101B', tecnica: 'Kagemane No Jutsu', lanzador: 'Hinoka', de: 'Hinoka' });
+      s.yami.atributos.FUE = 1000;
+      return s;
+    };
+    const ids = (p: Participante) => p.mantenidas.map((m) => m.id);
+    // Con las manos de sombra, que se van con él; y ya no cobra.
+    const s = await con('NARA002R');
+    expect(await s.agarra(s.yo, s.yami, true)).toMatchObject({ resultado: 'Yami se libera.', ademas: expect.stringMatching(/Kagemane No Jutsu se acaba/) });
+    expect(ids(s.yo)).toEqual([]);
+    const antes = s.yo.chakra;
+    s.turno();
+    expect(s.yo.chakra).toBe(antes);
+    // Con otro dentro, sigue.
+    const d = await con();
+    d.c.participantes.push({ ...structuredClone(d.yami), nombre: 'Otro' });
+    await d.agarra(d.yo, d.yami, true);
+    expect(ids(d.yo)).toEqual(['NARA101B']);
+    // El Kage Nui usa la misma sombra.
+    const k = await con('NARA003R');
+    await k.agarra(k.yo, k.yami, true);
+    expect(ids(k.yo)).toEqual(['NARA101B', 'NARA003R']);
+    // Kageshibari: un turno más.
+    const e = await con();
+    e.yo.especialidades = ['NARA202E'];
+    await e.agarra(e.yo, e.yami, true);
+    e.turno();
+    expect(ids(e.yo)).toEqual(['NARA101B']);
+    e.turno();
+    expect(ids(e.yo)).toEqual([]);
+    // Quien no ha atrapado a nadie sigue con la sombra extendida.
+    const n = await con();
+    n.yami.efectos = [];
+    n.turno();
+    expect(ids(n.yo)).toEqual(['NARA101B']);
+  });
+
   it('Rensoku Dageki: tras un Golpe Rápido, 4 golpes como mucho en una sola acción, avanzando con el rival', async () => {
     const s = await sala(['Rensoku Dageki']);
     await expect(s.usa('TAIJ001R', { con: ['TAIJ103E'] })).rejects.toThrow(/dar antes uno/);
