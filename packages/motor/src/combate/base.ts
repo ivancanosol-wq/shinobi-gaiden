@@ -41,6 +41,8 @@ export interface ArmaClavada {
   aLosPies?: true;
   /** Un sello explosivo suelto, colocado y no arrojado (Ivan, 25-12-2026). */
   colocado?: true;
+  /** Pegado al cuerpo de alguien: va donde va él (Ivan, 26-12-2026). */
+  pegado?: string;
   /** Se desvió al chocar en el aire con otra: está suelta en el suelo. */
   desviada?: true;
   /** De un rival: si el PJ ha visto su hilo. Sin verlo, ni él ni su sombra salen en el mapa. */
@@ -209,6 +211,10 @@ export interface TecnicaLanzada {
   humo?: true;
   /** Sellos explosivos sueltos que coloca y aún no ha dejado en su sitio (Uso De Herramientas); 0, ya puestos. */
   sellos?: number;
+  /** Va a pegarle a alguien estos sellos con la mano; se quita al resolverse (herramientas.ts; Ivan, 26-12-2026). */
+  pega?: number;
+  /** Explosión de un sello que esa persona lleva pegado: sale de donde esté y ella no la esquiva. */
+  pegadoA?: string;
   /** Con un sello que estalla al llegar: de dónde salió. Va recta y explota en lo primero que encuentra hasta su centro. */
   vuelo?: Punto;
   /** Lo que suma el sello: a quien solo pilla la explosión no le da el arma. */
@@ -388,7 +394,7 @@ export interface Participante {
   /** ID de técnica → turnos de cooldown que quedan (normas 13.1: 1 turno). */
   cooldowns: Record<string, number>;
   /** Técnicas mantenidas: se pagan al final de cada turno. */
-  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Lanzada como ilusión (ilusiones.ts). */ como?: string; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number; /** Suiki Sōsei: las armas que ya ha moldeado (armas-creadas.ts). */ moldeadas?: { nombre: string; tamano: number }[] }[];
+  mantenidas: { id: string; nombre: string; porTurno: number; efectos?: EfectoCalculado[]; aumento?: Record<string, number>; desde?: number; nivel?: number; /** Variante con la que la mantiene (materiales.ts). */ forma?: string; /** Es un genjutsu (Sousai No Ne lo anula). */ genjutsu?: true; /** Lanzada como ilusión (ilusiones.ts). */ como?: string; /** Turnos que aún no paga (Yūdokuna Tatchi, «Duradero»). */ gratis?: number; /** Sabaku No Yoroi: lo que cuesta cada forma (satetsu.ts). */ porForma?: number; /** Kagemane: ya ha atrapado a alguien, y el turno en que se soltó el último con Kageshibari (sombras.ts). */ atrapo?: true; suelta?: number; /** Suiki Sōsei: las armas que ya ha moldeado (armas-creadas.ts). */ moldeadas?: { nombre: string; tamano: number }[] }[];
   /** Técnica que lo deja quieto lo que queda de turno (posiciones.ts, `QUIETO_AL_USARLA`); se borra al cerrar el turno. */
   quieto?: string;
   /** Mordeduras de murciélagos con el virus estimulado (virus.ts). */

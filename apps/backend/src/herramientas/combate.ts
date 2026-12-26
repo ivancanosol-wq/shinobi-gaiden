@@ -87,6 +87,7 @@ import {
   gastarHide,
   tirarEmboscada,
   tirarIniciativa,
+  recogerSombras,
   unirSombra,
   accionSenjutsu,
   type AccionSenjutsu,
@@ -950,6 +951,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           r = { ...r, gana: 'atacante' };
         } else {
           ajeno = [soltarDe(a, o), cansarseAlLiberarse(o, tipo)].filter(Boolean).join(' ') || null;
+          recogerSombras(c); // apunta que lo tenía, por si es el último
           liberar(o);
         }
       } else {
@@ -961,8 +963,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const cambios = [...trasAlterar(c, o), ...cortarFila(c, fila)];
       aSuSitio(r.gana === 'atacante' && tipo !== 'ilusion');
       if (!liberandose) avanzar(c);
-      const alterado = [...cambios, ...loHecho(c)].join(' ');
       if (tipo === 'control_fisico') unirSombra(a, o, r.gana === 'atacante');
+      // El Kagemane que se queda sin nadie se acaba (sombras.ts del motor; Ivan, 26-12-2026).
+      const alterado = [...cambios, ...loHecho(c), ...recogerSombras(c)].join(' ');
       // Si el jugador eligió en el mapa a dónde iría al liberarse, el motor lo mueve ahora.
       const planeado = o.esPJ && !liberandose ? seguirPlan(c) : null;
       const alSoltarse = r.gana !== 'atacante' && liberandose ? alLiberarse(c, o) : null;

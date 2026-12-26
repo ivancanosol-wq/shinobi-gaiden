@@ -21,7 +21,7 @@ import { alasAlFinal } from "./interrumpir.js";
 import { concentradosAlFinal, romperCadaTurno } from "./concentrado.js";
 import { aturdidosDelTurno, cuervosAlFinal } from "./aturdido.js";
 import { chakraDeAliado } from "./sueltas-npc.js";
-import { unidosPorSombra } from "./sombras.js";
+import { recogerSombras, unidosPorSombra } from "./sombras.js";
 import { trampasAlFinal } from "./trampas.js";
 import { giganteAlFinal } from "./gigante.js";
 import { sinSuCausa } from "./sangre.js";
@@ -125,6 +125,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   // La sombra del Kagemane suelta a quien tenía si el Nara ya no la mantiene.
   const unidos = new Set(unidosPorSombra(c).map((u) => u.obj));
   for (const p of c.participantes) if (p.enSombraDe && !unidos.has(p)) delete p.enSombraDe;
+  avisos.push(...recogerSombras(c));
   avisos.push(...gatosAlFinal(c));
   // Suirō: la burbuja que ya no sostiene nadie o no tiene a nadie dentro (agua.ts).
   avisos.push(...carcelesVacias(c));
