@@ -146,6 +146,9 @@ import {
   type Sombra,
   type TecnicaLanzada,
   SEGUNDOS,
+  costeDeComer,
+  especialidadesPrestadas,
+  motivoSeComeSolo,
 } from '@shinobi/motor';
 
 import { especialidadesDelPJ, prestamoDeMejoras } from './especialidades.js';
@@ -154,6 +157,7 @@ import { inventarioDe } from './ficha-datos.js';
 import { conVariante, lanzada, lanzadaSuelta, seCanaliza } from './herramientas/sesion.js';
 import { catalogoDeUso } from './tienda.js';
 import { normalizar, tecnicasPJ } from './documentos.js';
+import { esPildora, formasDePildora } from './pildoras.js';
 import { sueltaEnFicha, tecnicasSueltas } from './tecnicas-sueltas.js';
 import { arbolesParaPasivas, comprobarEnFicha, mejorasCompradas, mejorasPedidas, segunSexo, sexoDe, tecnicaParaUso, type TecnicaParaUso } from './uso-tecnica.js';
 
@@ -319,7 +323,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     const m = yo && !(id === 'JIKI302E' && puedeTaiso(c, yo)) ? motivoCooldown(yo, id) : null;
     return m ? { motivo: 'En cooldown.' } : {};
   };
-  const especialidades = await especialidadesDelPJ(f.datos, rutaDocs);
+  const prestadasAhora = especialidadesPrestadas(yo);
+  const especialidades = [...(await especialidadesDelPJ(f.datos, rutaDocs)), ...prestadasAhora];
   const grandes = especialidades.includes(OGATA_NO_KIRYU) ? await armasGrandes(datos.inventario, rutaDocs) : [];
   for (const doc of (await tecnicasPJ(rutaDocs)).values()) {
     if (con && doc.id !== con.id) continue;
@@ -327,8 +332,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     const t0 = await tecnicaParaUso(rutaDocs, doc.id);
     if ('motivo' in t0) continue;
     // Sin coste indicado: es una pasiva o se declara con otra técnica (el Kawarimi, Jihi y otras sí se lanzan).
-    if ((t0.datos.coste.activacion === null && (!SE_LANZAN_GRATIS.includes(doc.id) || APARTE_GRATIS.includes(doc.id))) || vaConOtra(doc.id)) continue;
-    const enFicha = comprobarEnFicha(f.datos, t0, con?.mejoras ?? []);
+    if ((t0.datos.coste.activacion === null && (!SE_LANZAN_GRATIS.includes(doc.id) || APARTE_GRATIS.includes(doc.id))) || vaConOtra(doc.id) || motivoSeComeSolo(doc.id)) continue;
+    const enFicha = comprobarEnFicha(f.datos, t0, con?.mejoras ?? [], prestadasAhora);
     const t = segunSexo(t0, sexoDe(datos.basicos?.sexoGenero));
     if (con && 'motivo' in enFicha) return enFicha;
     if ('motivo' in enFicha || 'motivo' in t) continue;
@@ -350,7 +355,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         return null;
       }
       // Un Terumi: el jutsu que sale de la boca lleva su Dominio, con su coste.
-      if (yo) uso.chakra += costeDeDeclaradas(conDominio(yo, x.tecnica.id, []));
+      if (yo) uso.chakra = costeDeComer(yo, x.tecnica.id, uso.chakra, con?.mejoras.length ?? 0) + costeDeDeclaradas(conDominio(yo, x.tecnica.id, []));
       // Honō No Renkei no va a ningún punto: refuerza el Katon de un compañero.
       if (x.variante === HONO) return { chakra: uso.chakra, apunta: false };
       const l = lanzada(x, uso);
@@ -437,6 +442,10 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     const formas = formasDeCeniza(doc.id, especialidades).filter((nombre) => nombre !== HONO || (yo && !motivoHono(c, yo)));
     formas.push(...formasDeOla(doc.id).filter((nombre) => !motivoOla(c, yo ?? c.participantes[0]!, doc.id, nombre)));
     formas.push(...formasDeHueco(doc.id, especialidades), ...formasDeExtremidad(doc.id), ...formasDeBubun(doc.id, especialidades));
+    // Las píldoras Akimichi: la que toca, con la especialidad que da.
+    const pildoras = yo && esPildora(doc.id) ? await formasDePildora(yo, rutaDocs) : [];
+    formas.push(...pildoras);
+    if (esPildora(doc.id) && !pildoras.length) continue;
     // Kirisaku No Inuzuka: solo las que puede ahora.
     const posturas = formasDeShikyaku(doc.id, especialidades);
     const posibles = posturas.filter((nombre) => !yo || !motivoNinken(c, yo, doc.id, nombre));
@@ -457,7 +466,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     }
     // Sin acciones o sin movimiento no puede rodar, pero sí expandirse.
     const caben = (nombre: string) => !yo || doc.id !== 'AKIM002R' || !motivoTsuga(c, yo, doc.id, nombre);
-    const variantes = (gira || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length ? formas : variantesDe(t.efecto)).filter(caben).flatMap((nombre) => {
+    const variantes = (gira || pildoras.length || formas.length > 1 || (doc.id === 'INUZ003R' && formas.length) || posturas.length ? formas : variantesDe(t.efecto)).filter(caben).flatMap((nombre) => {
       const x = forma(conVariante(t, nombre, especialidades, vaFundido(c, yo)));
       return x ? [{ nombre, ...x }] : [];
     });

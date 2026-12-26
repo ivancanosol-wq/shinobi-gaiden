@@ -96,7 +96,8 @@ import {
   motivoIdo,
   motivoPiton,
   motivoReparar,
-  motivoPildora,
+  costeDeComer,
+  especialidadesPrestadas,
   tomarPildora,
   unidadDe,
   costePorUnidad,
@@ -277,6 +278,7 @@ import { sueltaEnFicha, tecnicaSuelta, type TecnicaSueltaLeida } from '../tecnic
 import { catalogoDeUso, compradorDe } from '../tienda.js';
 import { inventarioDe } from '../ficha-datos.js';
 import { academiaDe, devolverKunais } from '../leccion.js';
+import { esPildora, leerPildora } from '../pildoras.js';
 import { antesDeDeclarar, combateDe, despuesDeDeclarar, ESQUEMA_NUMEROS, guardarCombate, herramientasCombate, numerosDe, vaPorSegundos } from './combate.js';
 
 /**
@@ -362,6 +364,14 @@ const tipoDeGordura = (efectos: EfectoCalculado[]) =>
 /** Con Chō Mōdo sus jutsus llevan Gordura aunque no lo diga; la palma del Chō Harite no la lleva. */
 const pideGordura = (p: Combate['participantes'][number] | undefined, t: TecnicaParaUso, efectos: EfectoCalculado[]): boolean =>
   !!p && enChoModo(p) && !esPalma(p, t.tecnica) && valorEfecto(efectos, /^de gordura maxima/) > 0;
+
+/** La píldora Akimichi que declara, comprobada (pildoras.ts). */
+async function pildoraDe(ctx: ContextoHerramientas, p: Participante | undefined, variante: unknown, con: string[]): Promise<{ color: string; especialidad?: string }> {
+  if (!p) throw new ErrorHerramienta('Las píldoras Akimichi solo se toman en combate.');
+  const r = await leerPildora(p, variante, con, ctx.rutaDocs!);
+  if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
+  return r;
+}
 
 /** El Chō Bubun de la segunda extremidad (Bubun Sōsa: «pagando ambos costes»); el de la primera va con las declaradas. */
 const costeChoBubun = (con: string[], t: TecnicaParaUso): number => costeDeDeclaradas(con.filter((x) => x === 'AKIM102E')) * (vecesBubun(t.tecnica.id, t.variante) - 1);
@@ -1111,8 +1121,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if ('motivo' in t0) throw new ErrorHerramienta(t0.motivo);
       const t1 = segunSexo(t0, sexoDe(((f.datos as { basicos?: { sexoGenero?: unknown } } | null)?.basicos ?? {}).sexoGenero));
       if ('motivo' in t1) throw new ErrorHerramienta(t1.motivo);
-      const t = conVariante(t1, (e as { variante?: unknown })?.variante, await especialidadesDelPJ(f.datos, ctx.rutaDocs), vaFundido(combateDe(ctx) ?? undefined, combateDe(ctx)?.participantes.find((x) => x.esPJ)));
-      const enFicha = comprobarEnFicha(f.datos, t, modo === 'activar' ? indices : []);
+      // Lo que ha aprendido y lo que le presta una píldora Akimichi.
+      const prestadasAhora = especialidadesPrestadas(combateDe(ctx)?.participantes.find((x) => x.esPJ));
+      const suyas = [...(await especialidadesDelPJ(f.datos, ctx.rutaDocs)), ...prestadasAhora];
+      const t = conVariante(t1, (e as { variante?: unknown })?.variante, suyas, vaFundido(combateDe(ctx) ?? undefined, combateDe(ctx)?.participantes.find((x) => x.esPJ)));
+      const enFicha = comprobarEnFicha(f.datos, t, modo === 'activar' ? indices : [], prestadasAhora);
       if ('motivo' in enFicha) throw new ErrorHerramienta(enFicha.motivo);
       // Chiouken (INMU001R): el grande, solo con su mejora «Quiróptero Mayor» (la cuarta).
       if (t.tecnica.id === 'INMU001R' && /mayor/i.test(t.variante ?? '')) {
@@ -1125,7 +1138,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const prestadas = modo === 'activar' && (e as { prestadas?: unknown })?.prestadas ? enteros((e as { prestadas?: unknown }).prestadas, 'prestadas') : [];
       let prestamo: string | null = null;
       if (prestadas.length) {
-        const pres = prestamoDeMejoras(await especialidadesDelPJ(f.datos, ctx.rutaDocs), { id: t.tecnica.id, naturaleza: t.datos.naturaleza, efecto: t.efecto });
+        const pres = prestamoDeMejoras(suyas, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, efecto: t.efecto });
         if (!pres) throw new ErrorHerramienta(`El PJ no tiene ninguna especialidad que le preste mejoras para «${t.tecnica.nombre}».`);
         const donante = await tecnicaParaUso(ctx.rutaDocs, pres.tecnica);
         if ('motivo' in donante) throw new ErrorHerramienta(donante.motivo);
@@ -1143,24 +1156,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const { con: conPJ, ...ventajas } = separarVentajas(modo === 'activar' ? declaradas((e as { con?: unknown })?.con) : []);
       let con = modo === 'activar' && !(e as { objetos?: unknown[] })?.objetos?.length ? conDominio(yo, t.tecnica.id, conPJ) : conPJ;
       // Sanshoku No Ganyaku (Ivan, 18-12-2026): el color va en «variante» y la especialidad que da, en «con».
-      const pildora = modo === 'activar' && t.tecnica.id === 'AKIM301E';
-      let espPildora: string | undefined;
-      if (pildora) {
-        if (!yo) throw new ErrorHerramienta('Las píldoras Akimichi solo se toman en combate.');
-        const color = (e as { variante?: unknown })?.variante;
-        const malP = motivoPildora(yo, typeof color === 'string' ? color : '');
-        if (malP) throw new ErrorHerramienta(malP);
-        if (con.length > 1) throw new ErrorHerramienta('Cada píldora da una sola especialidad: pásala sola en «con».');
-        espPildora = con[0]?.trim().toUpperCase();
-        con = [];
-        if (espPildora) {
-          if (!/^[A-Z]+\d{3}E$/.test(espPildora)) throw new ErrorHerramienta(`«${espPildora}» no es el ID de una especialidad.`);
-          if (/^AKIM3\d{2}E$/.test(espPildora)) throw new ErrorHerramienta('La especialidad de la píldora no puede ser de la rama del Shokuji No Jutsu.');
-          const existe = await tecnicaParaUso(ctx.rutaDocs, espPildora);
-          if ('motivo' in existe) throw new ErrorHerramienta(existe.motivo);
-          if ((yo.especialidades ?? []).includes(espPildora)) throw new ErrorHerramienta(`${yo.nombre} ya tiene ${espPildora}: elige una que no tenga.`);
-        }
-      }
+      const pildora = modo === 'activar' && esPildora(t.tecnica.id) ? await pildoraDe(ctx, yo, (e as { variante?: unknown })?.variante, con) : null;
+      if (pildora) con = [];
       if (con.length && !yo) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       if (yo) {
         // Invocar en combate mete en él a la invocación con su tabla o su ficha.
@@ -1217,7 +1214,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (nombresObj.length) {
         const inv = (await compradorDe(f as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs)).inventario;
         llevaPJ = (h) => unidadesDe(inv, h);
-        armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv, await especialidadesDelPJ(f.datos, ctx.rutaDocs), armasForjadas(yo ?? undefined), selloClavado(e) || (!!combate && selloDelPlan(combate, t.tecnica.id) === 'clavado'), { nombre: f.nombre, p: yo, ...deLaTecnica(t, uso.efectos), ...(combate ? { turno: combate.turno } : {}), ...ventajas, ...(ventajas.ventaja || !combate ? {} : { ventaja: ventajaDelPlan(combate, t.tecnica.id) }) });
+        armasPJ = await armasDeUso(ctx.rutaDocs, nombresObj, t.tecnica.id, atrPJ, uso.nivel, elegidas.length > 0, inv, suyas, armasForjadas(yo ?? undefined), selloClavado(e) || (!!combate && selloDelPlan(combate, t.tecnica.id) === 'clavado'), { nombre: f.nombre, p: yo, ...deLaTecnica(t, uso.efectos), ...(combate ? { turno: combate.turno } : {}), ...ventajas, ...(ventajas.ventaja || !combate ? {} : { ventaja: ventajaDelPlan(combate, t.tecnica.id) }) });
         comprobarArmas(combate, yo, yo, t.tecnica.id, reaccionDe(e), armasPJ);
         const sinTiempo = combate && yo && yo.trampaDisparada === undefined ? motivoAtar(yo, armasPJ.conAtado, llevaPJ) : null;
         if (sinTiempo) throw new ErrorHerramienta(sinTiempo);
@@ -1243,7 +1240,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (combate && yo) {
         const deTrampa = yo.trampaDisparada !== undefined;
         avisoT = accionEnCombate(yo, t.tecnica.id, reaccionDe(e), uso.nivel, false, yo, t.datos.naturaleza, con, t.variante);
-        uso.chakra = costeRedistribuido(yo, t.tecnica.id, uso.chakra + costeChoBubun(con, t) + costeDeDeclaradas(con));
+        uso.chakra = costeRedistribuido(yo, t.tecnica.id, costeDeComer(yo, t.tecnica.id, uso.chakra, elegidas.length) + costeChoBubun(con, t) + costeDeDeclaradas(con));
         // Especialidades del PJ que dejan la técnica sin coste (Senju: el sello pasa a ser pasivo).
         gratis = gratisPorEspecialidad(yo, t.tecnica.id);
         if (gratis || sigueGirando(yo, t.tecnica.id) || mismoNikudan(yo, t.tecnica.id, t.variante)) uso.chakra = 0;
@@ -1272,7 +1269,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         espT = [...conCampo.notas, ...espT];
         despuesDeDeclarar(ctx, combate, yo, reaccionDe(e));
         if (gratis) for (const m of yo.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
-        if (pildora) espT = [...espT, ...tomarPildora(yo, String((e as { variante?: unknown }).variante), espPildora)];
+        if (pildora) espT = [...espT, ...tomarPildora(yo, pildora.color, pildora.especialidad)];
         await guardarCombate(ctx, combate);
       } else {
         await ctx.sesion.actualizarFicha(ctx.partida.id, { chakraActual: nuevoChakra });
@@ -1421,6 +1418,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (!atr) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
       const { con: conD, ...ventajasN } = separarVentajas(declaradas(d.con));
       let conN = (d.objetos as unknown[] | undefined)?.length ? conD : conDominio(p, t.tecnica.id, conD);
+      const pildoraN = esPildora(t.tecnica.id) ? await pildoraDe(ctx, p ?? undefined, d.variante, conN) : null;
+      if (pildoraN) conN = [];
       if (conN.length && !p) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       // Invocaciones (Ivan, 14 y 16-12-2026): sus técnicas van ligadas a su ficha. Los jefes,
       // las ramas, especialidades y técnicas propias de ella y los Senpō de su familia; las normales, las de su árbol de invocación que tenga su invocador.
@@ -1509,7 +1508,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       if (combate && p) {
         const deTrampa = p.trampaDisparada !== undefined;
         avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false, pagador!, t.datos.naturaleza, conN, t.variante);
-        uso.chakra = costeRedistribuido(p, t.tecnica.id, uso.chakra + costeChoBubun(conN, t) + costeDeDeclaradas(conN));
+        uso.chakra = costeRedistribuido(p, t.tecnica.id, costeDeComer(p, t.tecnica.id, uso.chakra, elegidas.length) + costeChoBubun(conN, t) + costeDeDeclaradas(conN));
         // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
         if (gratisP || sigueGirando(p, t.tecnica.id) || mismoNikudan(p, t.tecnica.id, t.variante)) uso.chakra = 0;
@@ -1543,6 +1542,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         espP = [...conCampoP.notas, ...espP];
         despuesDeDeclarar(ctx, combate, p, reaccionDe(d));
         if (gratisP) for (const m of p.mantenidas) if (m.id === t.tecnica.id) m.porTurno = 0; // tampoco cuesta mantenerla
+        if (pildoraN) espP = [...espP, ...tomarPildora(p, pildoraN.color, pildoraN.especialidad)];
         if (p.muerto) await marcarMuerto(ctx, p.nombre);
         await guardarCombate(ctx, combate);
       } else if (!combate && t.tecnica.id === 'TENR102E' && normalizar(t.variante ?? '') === 'tensei') {

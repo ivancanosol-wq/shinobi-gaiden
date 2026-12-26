@@ -44,6 +44,8 @@ async function sala(especialidades: string[] = [], lejos = 1) {
     yami,
     gordura: () => yo.recursos!.Gordura!.valor,
     usa: (id: string, mas: object = {}) => h('usar_tecnica', { id, modo: 'activar', mejoras: [], extra: 0, motivo: 'x', ...mas }),
+    regenera: () => h('regenerar_chakra', { participante: yo.nombre, tecnicas: [], doble: false }),
+    cura: () => h('aplicar_curacion', { usuario: yo.nombre, objetivo: yo.nombre }),
     acaba: (id: string) => h('desactivar_tecnica', { usuario: yo.nombre, id }),
     /** Un fuego de Yami con ese daño. */
     fuego: (valor: number, mas: object = {}) => registrarTecnica(yami, { id: 'KATO001R', nombre: 'Fuego', naturaleza: 'Katon', nivel: 1, efectos: [{ valor, tipo: 'de Daño' }], ...mas }, { combate: c }),
@@ -472,5 +474,132 @@ describe('Nikudan Sensha: rueda en línea recta y golpea a todos los de esa lín
     expect(await de()).toMatchObject({ chakra: 0, alcance: 21, ancho: 3 });
     yo.segundosMovidos = 3;
     expect(await de()).toBeUndefined();
+  });
+});
+
+const SHOKUJI = 'AKIM003R';
+const PILDORA = 'AKIM301E';
+
+describe('Shokuji No Jutsu: comer en combate', () => {
+  it('recupera la Gordura perdida; con ella al máximo, ese turno regenera el doble', async () => {
+    const { yo, gordura, usa, turno, regenera } = await sala();
+    yo.recursos!.Gordura!.valor = 3;
+    await usa(SHOKUJI);
+    expect(gordura()).toBe(24);
+    yo.chakra = 1000;
+    await regenera();
+    expect(yo.chakra).toBe(1240);
+    turno();
+    turno();
+    yo.chakra = 1000;
+    await usa(SHOKUJI);
+    await regenera();
+    expect(yo.chakra).toBe(990 + 480);
+    turno();
+    yo.chakra = 1000;
+    await regenera();
+    expect(yo.chakra).toBe(1240);
+  });
+
+  it('si ya había regenerado, al comer lleno recupera la otra mitad; la metida en un jutsu no está perdida', async () => {
+    const { yo, usa, regenera } = await sala();
+    await usa(BUBUN, { cantidad: 4 });
+    yo.chakra = 1000;
+    await regenera();
+    await usa(SHOKUJI);
+    expect(yo.chakra).toBe(1000 + 240 - 10 + 240);
+  });
+
+  it('Kuishinbō: 10 de Chakra más y [MCCKx1] de Salud dos turnos; al volver a comer se renueva', async () => {
+    const { yo, usa, turno } = await sala(['Kuishinbō', 'Sokuseki']);
+    await usa(SHOKUJI);
+    expect(yo.chakra).toBe(8990);
+    expect(yo.cuerpoActual.salud).toBe(34);
+    turno();
+    expect(yo.cuerpoActual.salud).toBe(34);
+    await usa(SHOKUJI);
+    expect(yo.cuerpoActual.salud).toBe(34);
+    turno();
+    expect(yo.cuerpoActual.salud).toBe(34);
+    turno();
+    expect(yo.cuerpoActual.salud).toBe(30);
+  });
+
+  it('Sokuseki: más Gordura, comer sin mejoras es gratis y sin esperar el cooldown cuesta 10', async () => {
+    const { yo, gordura, usa, turno } = await sala(['Sokuseki']);
+    expect(gordura()).toBe(28);
+    await usa(SHOKUJI);
+    expect(yo.chakra).toBe(9000);
+    turno();
+    await usa(SHOKUJI);
+    expect(yo.chakra).toBe(8990);
+    turno();
+    turno();
+    await usa(SHOKUJI, { mejoras: [0] });
+    expect(yo.chakra).toBe(8970);
+  });
+
+  it('sin Sokuseki espera el cooldown; Kuishinbō y Sokuseki no se lanzan', async () => {
+    const { usa, turno, opciones } = await sala(['Kuishinbō', 'Sokuseki']);
+    await expect(usa('AKIM302E')).rejects.toThrow(/actúa sola/);
+    await expect(usa('AKIM303E')).rejects.toThrow(/actúa sola/);
+    expect((await opciones()).tecnicas.filter((t) => /^AKIM30[23]E$/.test(t.id))).toEqual([]);
+    const otra = await sala();
+    await otra.usa(SHOKUJI);
+    otra.turno();
+    await expect(otra.usa(SHOKUJI)).rejects.toThrow(/cooldown/);
+    turno();
+  });
+
+  it('con las mejoras de Curación, comer también cura', async () => {
+    const { yo, usa, cura } = await sala();
+    yo.vida = 100;
+    await usa(SHOKUJI, { mejoras: [3] });
+    await cura();
+    expect(yo.vida).toBeGreaterThan(100);
+  });
+
+  it('en las ventanas sale lo que cuesta', async () => {
+    const { usa, turno, opciones } = await sala(['Kuishinbō', 'Sokuseki']);
+    const cuesta = async () => (await opciones()).tecnicas.find((t) => t.id === SHOKUJI);
+    expect(await cuesta()).toMatchObject({ chakra: 10 });
+    await usa(SHOKUJI);
+    turno();
+    expect(await cuesta()).toMatchObject({ chakra: 20 });
+    expect((await cuesta())!.motivo).toBeUndefined();
+  });
+});
+
+describe('Sanshoku No Ganyaku: las tres píldoras', () => {
+  it('en las ventanas se elige la especialidad que da la que toca', async () => {
+    const { yo, usa, opciones } = await sala(['Sanshoku No Ganyaku', 'Chō Mōdo']);
+    const formas = async () => (await opciones()).tecnicas.find((t) => t.id === PILDORA)?.variantes?.map((v) => v.nombre);
+    expect(await formas()).toEqual(['Verde · Chō Bubun Baika No Jutsu', 'Verde · Bubun Sōsa', 'Verde · Chō Baika No Jutsu: Chō Harite', 'Verde · Chō Nikudan Sensha', 'Verde · Shintai Kanri']);
+    await usa(PILDORA, { variante: 'Verde · Bubun Sōsa' });
+    expect(yo.especialidades).toContain('AKIM103E');
+    expect((await formas())![0]).toBe('Amarilla · Chō Bubun Baika No Jutsu');
+    expect((await opciones()).tecnicas.find((t) => t.id === BUBUN)!.variantes).toHaveLength(3);
+  });
+
+  it('la especialidad prestada se lanza, y se acaba con la píldora', async () => {
+    const { yo, gordura, usa, turno, opciones } = await sala(['Sanshoku No Ganyaku']);
+    await expect(usa('AKIM101E')).rejects.toThrow(/no ha aprendido/);
+    await usa(PILDORA, { variante: 'verde', con: ['AKIM101E'] });
+    expect((await opciones()).tecnicas.some((t) => t.id === 'AKIM101E')).toBe(true);
+    await usa('AKIM101E');
+    const puesta = () => yo.mantenidas.some((m) => m.id === 'AKIM101E');
+    expect(puesta()).toBe(true);
+    for (let i = 0; i < 4; i++) turno();
+    expect(puesta()).toBe(false);
+    expect(gordura()).toBeLessThanOrEqual(0);
+    await expect(usa('AKIM101E')).rejects.toThrow(/no ha aprendido/);
+  });
+
+  it('no vale una de la rama del Shokuji ni de otro árbol, y hay que decir cuál', async () => {
+    const { usa } = await sala(['Sanshoku No Ganyaku']);
+    await expect(usa(PILDORA, { variante: 'verde' })).rejects.toThrow(/qué especialidad/);
+    await expect(usa(PILDORA, { variante: 'verde', con: ['AKIM302E'] })).rejects.toThrow(/no sea de la rama/);
+    await expect(usa(PILDORA, { variante: 'verde', con: ['TAIJ101E'] })).rejects.toThrow(/Akimichi/);
+    await expect(usa(PILDORA, { variante: 'roja · Chō Mōdo' })).rejects.toThrow(/orden/);
   });
 });

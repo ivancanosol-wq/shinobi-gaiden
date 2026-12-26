@@ -142,6 +142,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
   delete c.planPJ;
   for (const p of c.participantes) {
     p.regenerado = false;
+    delete p.comioLleno;
     delete p.regeneraEn;
     delete p.saltados;
     delete p.enElSegundo;

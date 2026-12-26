@@ -85,7 +85,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 
 | Mejora | Nivel | Coste | Efecto |
 |---|---|---|---|
-| [MCCKx1] Resistencia | CERO | 10 de Chakara | [MCCKx1] de Resistencia |
+| [MCCKx1] Resistencia | CERO | 10 de Chakra | [MCCKx1] de Resistencia |
 | [MCCKx2] Resistencia | 1 | 15 de Chakra | [MCCKx2] de Resistencia |
 | [MCCKx3] Resistencia | 1 | 20 de Chakra | [MCCKx3] de Resistencia |
 | [MCCKx1] Curación | 1 | 15 de Chakra | [MCCKx1] de Curación |

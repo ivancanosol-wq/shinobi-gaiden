@@ -72,6 +72,7 @@ import { ajustarEscena, aplicarEscena, darBonos, hinoiri, resistenciaDe, usarRec
 import { DURACION_BONO, aplicarModos, atributosEnCombate, aumentoDeMantenida, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, partesDeMejora, potencialEsquiva, resistenciaBloqueo, sumarBonos, valorDe } from "./preparar.js";
 import { segundoDe } from "./segundos.js";
 import { motivoSinCuerpo, velocidadAlRodar } from "./nikudan.js";
+import { comeSinEsperar } from "./shokuji.js";
 // ---------------------------------------------------------------------------
 // Usar técnicas dentro del combate
 // ---------------------------------------------------------------------------
@@ -90,7 +91,7 @@ export function motivoCooldown(p: Participante, id: string): string | null {
   const cuatroPatas = motivoCuatroPatas(p, id) ?? motivoGirando(p, id) ?? motivoSinCuerpo(p, id);
   if (cuatroPatas) return cuatroPatas;
   // Quien va perdiendo un choque lo refuerza sin esperar (choque.ts).
-  if (refuerzaCon(p, id)) return null;
+  if (refuerzaCon(p, id) || comeSinEsperar(p, id)) return null;
   const c = p.cooldowns[id] ?? 0;
   return c > 0 ? `${p.nombre} tiene esa técnica en cooldown (${c} turno${c > 1 ? "s" : ""}, normas 13.1).` : null;
 }

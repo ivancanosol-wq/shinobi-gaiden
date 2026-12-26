@@ -22,6 +22,7 @@ import { elementoLanzada, modoArmaDe } from "./resistencias.js";
 import { nieblaExtrema } from "./clima.js";
 import { desactivarMantenida, enNube, formulaDe, visionDeEscena } from "./tecnicas.js";
 import { finDeTurno } from "./turno.js";
+import { comer, maximoDeGordura } from "./shokuji.js";
 // ---------------------------------------------------------------------------
 // Medidores de clan: Gordura, Hidratación y Furor (decisión de Ivan, 16-12-2026)
 // ---------------------------------------------------------------------------
@@ -30,14 +31,14 @@ export type NombreRecurso = "Gordura" | "Hidratación" | "Furor" | "Enjambres" |
 
 /**
  * Medidores al empezar el combate, por los clanes del luchador (prefijo de los IDs de su
- * jutsu base): Akimichi, Gordura 20 + [MCCKx1] (Karorī Kontorōru; Ivan); Hōzuki,
+ * jutsu base): Akimichi, Gordura 20 + [MCCKx1] (Karorī Kontorōru; Ivan) y lo de Sokuseki; Hōzuki,
  * Hidratación = su Tenketsu (Mizu Junkan); Shijin, Furor 0 (Bis).
  */
 export function prepararRecursos(p: Participante, clanes: string[], enjambres?: number | null): void {
   const atr = atributosEnCombate(p);
   const r: Participante["recursos"] = {};
   if (clanes.includes("AKIM")) {
-    const g = 20 + (calcularFormula("MCCKx1", atr) ?? 0);
+    const g = maximoDeGordura(p);
     r.Gordura = { valor: g, max: g };
   }
   if (clanes.includes("HOZU")) r.Hidratación = { valor: p.cuerpoActual.tenketsu, max: p.cuerpoActual.tenketsu };
@@ -74,7 +75,7 @@ export function recuperarRecurso(p: Participante, nombre: NombreRecurso, n: numb
  *   todas: «Daño con 6 Cargas» solo con 6 o más, «Daño por Carga Extra desde 10» por cada
  *   carga desde la 10.ª (10 cargas = 1).
  * - Hidratación: «[-1] de Hidratación» la gasta al activarla (y cada turno, en finDeTurno).
- * - Gordura: «Gordura Regenerada» (Shokuji No Jutsu) recupera la perdida.
+ * - Gordura: «Gordura Regenerada» (Shokuji No Jutsu) recupera la perdida (shokuji.ts).
  */
 export function usarRecursos(p: Participante, t: TecnicaLanzada, mantiene: boolean): string[] {
   const notas: string[] = [];
@@ -112,10 +113,7 @@ export function usarRecursos(p: Participante, t: TecnicaLanzada, mantiene: boole
       notas.push(motivo ?? `−${coste} de Hidratación (${r.Hidratación.valor}${mantiene ? "; 1 más por turno" : ""})`);
     }
   }
-  if (r.Gordura && valorDe(t.efectos, /^de gordura regenerada$/) > 0) {
-    const g = recuperarRecurso(p, "Gordura", "todo");
-    notas.push(`Recupera ${g} de Gordura (${r.Gordura.valor})`);
-  }
+  if (valorDe(t.efectos, /^de gordura regenerada$/) > 0) notas.push(...comer(p));
   return notas;
 }
 
@@ -399,18 +397,21 @@ export function tomarPildora(p: Participante, color: string, especialidad?: stri
   if (!especialidad) notas.push("La píldora da también una especialidad que no tenga: la elige el jugador; si no dice, elígela tú y pásala en «con».");
   return notas;
 }
+/** La especialidad que le presta ahora una píldora: la usa como si la hubiera aprendido. */
+export const especialidadesPrestadas = (p: Participante | undefined): string[] => p?.efectos.flatMap((e) => (e.nombre === "Píldora" && e.especialidad ? [e.especialidad] : [])) ?? [];
 /** Quita lo que da una píldora (sin la Gordura ni la inconsciencia, que van al acabar). */
 export function quitarPildora(p: Participante, e: EfectoActivo): void {
   if (e.aumento) moverAumento(p, e.aumento, -1);
   if (e.tecnica === "Píldora roja" && p.escudo) p.escudo = Math.max(0, p.escudo - e.valor);
+  if (e.especialidad) desactivarMantenida(p, e.especialidad);
   if (e.especialidad) p.especialidades = (p.especialidades ?? []).filter((x) => x !== e.especialidad);
   delete e.aumento;
 }
 export function finDePildora(p: Participante, e: EfectoActivo): string[] {
   quitarPildora(p, e);
   const avisos = [`Se acaba la ${e.tecnica} de ${p.nombre}: pierde toda la Gordura${e.especialidad ? ` y la especialidad ${e.especialidad}` : ""}.`];
-  if (p.recursos?.Gordura) p.recursos.Gordura.valor = 0;
   for (const m of p.mantenidas) perderGordura(p, m.id, true);
+  if (p.recursos?.Gordura) p.recursos.Gordura.valor = Math.min(0, p.recursos.Gordura.valor);
   if (e.tecnica === "Píldora roja") {
     p.efectos.push({ nombre: "Inconsciencia", valor: 1, nivel: null, turnos: null, origen: "AKIM301E", tecnica: "Píldora roja" });
     avisos.push(`${p.nombre} pierde el conocimiento tras la tercera píldora.`);

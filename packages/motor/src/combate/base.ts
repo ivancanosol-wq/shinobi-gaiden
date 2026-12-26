@@ -442,6 +442,8 @@ export interface Participante {
   reaccionaEn?: number;
   /** Ya ha regenerado Chakra por Tenketsu este turno (normas 14: una vez por turno). */
   regenerado?: boolean;
+  /** Ha comido con la Gordura al máximo: este turno regenera el doble de Chakra (shokuji.ts). */
+  comioLleno?: true;
   /** Virtudes y defectos que cambian números en combate (normas 7). */
   rasgos?: string[];
   /** Especialidades con efecto en el motor (especialidades.ts). */
