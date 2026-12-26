@@ -10,7 +10,7 @@ import { conCritico, efectosAlCuerpo, estaInconsciente, recibir, type ResultadoA
 import { type Combate, type Participante, type TecnicaLanzada } from "./base.js";
 import { motivoBlanco } from "./despiste.js";
 import { dañoDe } from "./medidores.js";
-import { esNinken } from "./ninken.js";
+import { motivoNoEntabla } from "./ninken.js";
 import { atributosEnCombate, buscarParticipante, modDe, valorDe } from "./preparar.js";
 import { AGARRE, pararConUke, siguienteEsSigilosa } from "./maniobras.js";
 import { desactivarMantenida, reglasDe } from "./tecnicas.js";
@@ -53,7 +53,8 @@ export function entablarTaijutsu(
   if (a === b) return { motivo: "Hacen falta dos participantes distintos." };
   for (const p of [a, b]) {
     if (estaInconsciente(p)) return { motivo: `${p.nombre} está inconsciente.` };
-    if (esNinken(p)) return { motivo: `${p.nombre} es un Ninken: no entabla Taijutsu, ataca a mordiscos y zarpazos (objetos.md). Su golpe se resuelve con resolver_ataque.` };
+    const no = motivoNoEntabla(p);
+    if (no) return { motivo: no };
     if (!p.ultima || !MANIOBRAS.includes(p.ultima.id)) return { motivo: `${p.nombre} tiene que usar antes Golpe Rápido, Golpe Fuerte o Agarre (TAIJ001R, TAIJ002R, TAIJ003R).` };
     if (p.cooldowns[COOLDOWN_ENTABLAR]) return { motivo: `${p.nombre} rompió un entablado y no puede entablar hasta el turno siguiente (normas 13.5).` };
     if (p.entablado && p.entablado.toLowerCase() !== (p === a ? b : a).nombre.toLowerCase()) return { motivo: `${p.nombre} ya tiene entablado el Taijutsu con ${p.entablado}.` };

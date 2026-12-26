@@ -1026,6 +1026,7 @@ describe('Ninken', () => {
     await lanza(s, 'TAIJ001R');
     da(s, 'Ren');
     expect(r.efectos.filter((e) => /^Sangrado/.test(e.nombre)).map((e) => e.valor)).toEqual([2]);
+    expect(entablarTaijutsu(c, 'Sala', 'Ren')).toEqual({ motivo: expect.stringMatching(/cuatro patas.*no entabla/) });
     desactivarTecnica(s, 'INUZ001R');
     expect([s.cuerpoActual.velocidad, motivoCooldown(s, 'KATO001R')]).toEqual([antes, null]);
   });
