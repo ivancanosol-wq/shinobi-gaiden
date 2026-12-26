@@ -1115,8 +1115,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'regenerar_chakra',
       description:
-        'Un participante regenera Chakra por Tenketsu (normas 14): 4 × su Tenketsu actual (el efecto Bloqueo lo reduce), una vez por turno, en un segundo en el que no gasta Chakra ni puede defenderse: tenlo en cuenta al narrar y al resolver los ataques de ese segundo. El motor suma solo las técnicas mantenidas con «Chakra Regenerado». tecnicas: IDs de otras técnicas que tenga y que sumen «Chakra Regenerado» al regenerar (por ejemplo el Oni Keitaigaku de los Onikuma, «ONIK101B»); el motor calcula su número con los atributos de quien regenera; [] si ninguna. doble: true solo si una técnica dice que ese turno regenera el doble y se cumple su condición (por ejemplo, comer con la Gordura al máximo, AKIM003R).',
-      input_schema: esquema({ participante: { type: 'string' }, tecnicas: { type: 'array', items: { type: 'string' } }, doble: { type: 'boolean' } }),
+        'Un participante regenera Chakra por Tenketsu (normas 14): 4 × su Tenketsu actual (el efecto Bloqueo lo reduce), una vez por turno, en un segundo en el que no gasta Chakra ni puede defenderse: tenlo en cuenta al narrar y al resolver los ataques de ese segundo. El motor suma solo las técnicas mantenidas con «Chakra Regenerado». tecnicas: IDs de otras técnicas que tenga y que sumen «Chakra Regenerado» al regenerar (por ejemplo el Oni Keitaigaku de los Onikuma, «ONIK101B»); el motor calcula su número con los atributos de quien regenera; [] si ninguna. doble: true solo si una técnica dice que ese turno regenera el doble y se cumple su condición (por ejemplo, comer con la Gordura al máximo, AKIM003R). fuente: true solo si un Terumi con el Dominio De La Forma Del Agua (TERU003R) renuncia a ese Chakra para recuperar 1 fuente de agua dentro del cuerpo; si no, false.',
+      input_schema: esquema({ participante: { type: 'string' }, tecnicas: { type: 'array', items: { type: 'string' } }, doble: { type: 'boolean' }, fuente: { type: 'boolean' } }),
       strict: true,
     },
     async ejecutar(e) {
@@ -1137,7 +1137,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       let r;
       try {
-        r = regenerarChakra(p, { extra, doble: d.doble === true });
+        r = regenerarChakra(p, { extra, doble: d.doble === true, fuente: d.fuente === true });
       } catch (err) {
         throw new ErrorHerramienta((err as Error).message);
       }

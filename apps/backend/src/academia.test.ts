@@ -1,9 +1,10 @@
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cerrarTurno, type Combate, type Participante } from '@shinobi/motor';
+import { cerrarTurno, motivoDeclaradas, type Combate, type Participante } from '@shinobi/motor';
 
 import type { PartidaCargada } from './datos.js';
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
+import { especialidadesDeNPC, especialidadesDelPJ } from './especialidades.js';
 import { cerrarAlTerminar } from './herramientas/combate.js';
 import { herramientasSesion } from './herramientas/sesion.js';
 import type { ContextoHerramientas } from './herramientas/sesion.js';
@@ -647,6 +648,130 @@ describe('Amputación (Mimesis, TERU302E)', () => {
     await s.h('empezar_combate', { rivales: [{ nombre: 'Yami', miembros: 1, ...ATR, ...CUERPO }] });
     const otro = (s.estado.mision!.estado.combate as Combate).participantes.find((p) => p.esPJ)!;
     expect(de(otro, 'Brazo incapacitado')).toMatchObject([{ amputado: true }]);
+  });
+});
+
+describe('Fuentes de dentro de los Terumi (Ivan, 26-12-2026)', () => {
+  const FUENTES = 'Fuentes de agua';
+  /** Yami con 100 de Control de Chakra: 5 fuentes. */
+  const terumi = async () => {
+    const s = await sala([], { yami: { CCK: 100, DES: 100 }, npc: ['TERU302E', 'SUIT202E'] });
+    delete s.yami.recursos;
+    s.yami.vida = s.yo.vida = 5000;
+    return s;
+  };
+  const siguiente = (s: Awaited<ReturnType<typeof terumi>>) => {
+    s.c.pendientes = [];
+    const avisos = s.turno();
+    s.yami.cooldowns = {};
+    return JSON.stringify(avisos);
+  };
+
+  it('las gasta todas y sin 3 no se puede; recupera 1 por turno en vez del Chakra', async () => {
+    const s = await terumi();
+    await s.el('SUIT002R', { mejoras: [0, 2], con: ['TERU302E'] });
+    const max = s.yami.recursos![FUENTES]!.max;
+    expect(max).toBeGreaterThanOrEqual(3);
+    for (let n = 0; n < 3; n++) {
+      siguiente(s);
+      await expect(s.el('SUIT002R', { mejoras: [0, 2], con: ['TERU302E'] })).rejects.toThrow(new RegExp(`necesita 3 fuentes de agua.*le quedan ${n} de ${max}`));
+      const chakra = s.yami.chakra;
+      expect(await s.h('regenerar_chakra', { participante: 'Yami', tecnicas: [], doble: false, fuente: true })).toMatchObject({ ganado: 0, fuentes: `${n + 1} / ${max}` });
+      expect(s.yami.chakra).toBe(chakra);
+      await expect(s.h('regenerar_chakra', { participante: 'Yami', tecnicas: [], doble: false, fuente: false })).rejects.toThrow(/ya ha regenerado/);
+    }
+    siguiente(s);
+    await s.el('SUIT002R', { mejoras: [0, 2], con: ['TERU302E'] });
+    expect(s.yami.recursos![FUENTES]!.valor).toBe(0);
+  });
+
+  it('Naizai Rensei: cada fuente suma [MCCKx1] de Daño y cubre el agua que pide el jutsu', async () => {
+    const daño = (s: Awaited<ReturnType<typeof terumi>>) => s.yami.ultima!.efectos.filter((e) => /^de daño$/i.test(e.tipo)).reduce((t, e) => t + (e.valor ?? 0), 0);
+    const s = await terumi();
+    s.yami.especialidades = ['TERU301E', 'TERU302E'];
+    await s.el('SUIT002R');
+    const base = daño(s);
+    siguiente(s);
+    await expect(s.el('SUIT002R', { con: ['TERU301E'] })).rejects.toThrow(/di cuántas fuentes/);
+    await expect(s.el('SUIT002R', { con: ['TERU301E:6'] })).rejects.toThrow(/necesita 6 fuentes.*le quedan 5 de 5/);
+    await expect(s.el('SUIT002R', { con: ['TERU301E:3', 'TERU302E'] })).rejects.toThrow(/Mimesis y Naizai Rensei necesitan 6/);
+    await expect(s.el('TAIJ001R', { con: ['TERU301E:1'] })).rejects.toThrow(/no se puede usar con esa técnica/);
+    await s.el('SUIT002R', { con: ['TERU301E:2'] });
+    expect([daño(s) - base, s.yami.recursos![FUENTES]!.valor]).toEqual([10, 3]);
+
+    const o = await terumi();
+    o.yami.especialidades = ['TERU301E'];
+    await expect(o.el('SUIT002R', { variante: 'Ola frontal', con: ['TERU301E:4'] })).rejects.toThrow(/necesita 5 m de radio/);
+    await expect(o.el('TERU002R')).rejects.toThrow(/Suiryūdan necesita agua/);
+    await o.el('SUIT002R', { variante: 'Ola frontal', con: ['TERU301E:5'] });
+    expect(o.yami.ultima!.ola).toMatchObject({ ancho: 10 });
+    expect(o.yami.recursos![FUENTES]!.valor).toBe(0);
+    const d = await terumi();
+    d.yami.especialidades = ['TERU301E'];
+    await d.el('TERU002R', { con: ['TERU301E:5'] });
+    expect(d.yami.ultima!.fuentes).toBe(5);
+  });
+
+  it('Dominio De La Forma Del Agua: por la boca suma [MCCKx1] de Lesión por 5 de Chakra', async () => {
+    const lesion = (s: Awaited<ReturnType<typeof terumi>>) => s.yami.ultima!.efectos.filter((e) => e.tipo === 'de Lesión').map((e) => e.valor);
+    const gasto = async (s: Awaited<ReturnType<typeof terumi>>, id: string, con?: string[]) => {
+      s.yami.chakra = s.yami.chakraMax = 5000;
+      s.yami.acciones = 0;
+      await s.el(id, con ? { con } : {});
+      return 5000 - s.yami.chakra;
+    };
+    const s = await terumi();
+    s.yami.especialidades = ['TERU003R'];
+    const sin = await gasto(s, 'SUIT002R');
+    expect(lesion(s)).toEqual([]);
+    siguiente(s);
+    expect(await gasto(s, 'SUIT002R', ['TERU003R'])).toBe(sin + 5);
+    expect(lesion(s)).toEqual([5]);
+    siguiente(s);
+    await expect(s.el('DOTO002R', { con: ['TERU003R'] })).rejects.toThrow(/con Naizai Rensei/);
+    await expect(s.el('TAIJ001R', { con: ['TERU003R'] })).rejects.toThrow(/solo vale con ninjutsus Suiton/);
+    await expect(s.el('TERU003R')).rejects.toThrow(/TERU003R|Dominio/);
+    // Las fuentes de dentro cubren el agua que pide el dragón.
+    await expect(s.el('TERU002R', { con: ['TERU003R:4'] })).rejects.toThrow(/necesita agua/);
+    await s.el('TERU002R', { con: ['TERU003R:5'] });
+    expect([lesion(s), s.yami.recursos![FUENTES]!.valor]).toEqual([[5], 0]);
+
+    // El Suikōsen ya sale de la boca; con Mimesis no se paga ni se suma dos veces.
+    const b = await terumi();
+    b.yami.especialidades = [];
+    const chorro = await gasto(b, 'SUIT001R');
+    const c = await terumi();
+    c.yami.especialidades = ['TERU003R', 'TERU302E'];
+    expect(await gasto(c, 'SUIT001R')).toBe(chorro + 5);
+    expect(lesion(c)).toEqual([5]);
+    const m = await terumi();
+    m.yami.especialidades = ['TERU003R', 'TERU302E'];
+    expect(await gasto(m, 'SUIT001R', ['TERU302E'])).toBe(chorro + 5);
+    expect(lesion(m)).toEqual([5]);
+  });
+
+  it('también con los Suiton de aldea', async () => {
+    const s = await terumi();
+    s.yami.especialidades = ['TERU003R'];
+    await s.el('KIRSUI', { nivel: 2, con: ['TERU003R'] });
+    expect(s.yami.ultima!.porLaBoca).toBe(true);
+    siguiente(s);
+    await expect(s.el('KIRDOT', { nivel: 2, con: ['TERU003R'] })).rejects.toThrow(/con Naizai Rensei/);
+  });
+
+  it('el Dominio lo da la rama 3 de los Terumi', async () => {
+    const con = (nivel: number) => especialidadesDelPJ({ arboles: [{ arbol: 'Terumi', documento: 'clan-kiri-terumi', ramas: [{ rama: 3, nivel }], especialidades: [] }] }, rutaDocs);
+    expect([await con(1), await con(0)]).toEqual([['TERU003R'], []]);
+    expect(await especialidadesDeNPC({ tecnicas: 'Suikōsen y Dominio De La Forma Del Agua' }, rutaDocs)).toEqual(['TERU003R']);
+  });
+
+  it('sin Mimesis no hay medidor ni se cambia el Chakra por fuentes; con ella, entra en el combate con todas', async () => {
+    const s = await sala();
+    await expect(s.h('regenerar_chakra', { participante: 'Hinoka', tecnicas: [], doble: false, fuente: true })).rejects.toThrow(/no tiene el Dominio/);
+    expect(s.yo.recursos?.[FUENTES]).toBeUndefined();
+    const lleno = (await terumi()).yami;
+    expect(motivoDeclaradas(lleno, { id: 'SUIT002R', naturaleza: 'Suiton' }, ['TERU302E'])).toBeNull();
+    expect(lleno.recursos![FUENTES]!.valor).toBe(lleno.recursos![FUENTES]!.max);
   });
 });
 

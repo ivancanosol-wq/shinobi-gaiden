@@ -65,6 +65,8 @@ import {
   motivoKawarimi,
   motivoManiobra,
   vaConOtra,
+  conDominio,
+  costeDeDeclaradas,
   motivoCargando,
   motivoCooldown,
   necesitaChoque,
@@ -299,6 +301,8 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
         motivo = uso.motivo;
         return null;
       }
+      // Un Terumi: el jutsu que sale de la boca lleva su Dominio, con su coste.
+      if (yo) uso.chakra += costeDeDeclaradas(conDominio(yo, x.tecnica.id, []));
       // Honō No Renkei no va a ningún punto: refuerza el Katon de un compañero.
       if (x.variante === HONO) return { chakra: uso.chakra, apunta: false };
       const l = lanzada(x, uso);
