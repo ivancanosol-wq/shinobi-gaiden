@@ -728,6 +728,13 @@ describe('servidor', () => {
     const bien = await enviar({ reacciones: [], mover: { x: 8, y: 0 }, cuando: 'despues' });
     expect(bien.statusCode).toBe(200);
     expect(c.planPJ).toMatchObject({ mover: { x: 8, y: 0 }, cuando: 'despues' });
+    // Un destino por segundo (Ivan, 26-12-2026).
+    c.iniciativas = { Kenta: 10, Ren: 20 };
+    expect((await enviar({ reacciones: [], pasos: [{ segundo: 1 }] })).statusCode).toBe(400);
+    expect((await enviar({ reacciones: [], pasos: [{ segundo: 1, hacia: { x: 4, y: 0 } }, { segundo: 3, hacia: { x: 4, y: 4 } }] })).statusCode).toBe(200);
+    expect(c.planPJ).toMatchObject({ pasos: [{ segundo: 1, hacia: { x: 4, y: 0 } }, { segundo: 3, hacia: { x: 4, y: 4 } }] });
+    delete c.iniciativas;
+    delete c.movimientos;
     // Técnicas: solo las suyas, y hacia un punto.
     partidas.get('jugador-1')!.ficha = { ...fichaBase, datos: { ...(fichaBase.datos as object), arboles: [{ arbol: 'Bukijutsu', documento: 'tecnicas-academia', ramas: [] }], inventario: ['Kunai'] } } as never;
     const op = await pedir('/combate/opciones', token);

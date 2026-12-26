@@ -89,7 +89,7 @@ export interface MapaPanel {
   /** De noche: los fuegos que alumbran y cuántos metros llega su luz desde el borde de las llamas. */
   noche?: { luces: { x: number; y: number; radio?: number; ancho?: number; largo?: number; /** Si no alumbra lo mismo que un fuego (la lava). */ alcance?: number }[]; alcance: number };
   sombras: { desde: { x: number; y: number }; hasta: { x: number; y: number }; ancho: number; /** De algo rectangular: sus esquinas. */ puntos?: { x: number; y: number }[] }[];
-  posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Se le dibujan alas. */ vuela?: true; /** Un clon tuyo: tu avatar con los ojos en X. */ clon?: true; /** Clon de un rival que has distinguido: ojos en X. */ falso?: true; /** Todos, en orden: el que más importa, primero. */ chapas?: EstadoVisible[]; estados?: EstadoVisible[] }[];
+  posiciones: { nombre: string; bando: 'pj' | 'aliado' | 'rival'; x: number; y: number; z?: number; apoyo?: string; fuera?: boolean; sumergido?: boolean; /** Se le dibujan alas. */ vuela?: true; /** Un clon tuyo: tu avatar con los ojos en X. */ clon?: true; /** Un clon o Ninken tuyo que puedes mover, y cuánto. */ anda?: { porSegundo: number; segundos: number; salto: number; vuela?: true }; /** Clon de un rival que has distinguido: ojos en X. */ falso?: true; /** Todos, en orden: el que más importa, primero. */ chapas?: EstadoVisible[]; estados?: EstadoVisible[] }[];
   trampas: { nombre: string; x: number; y: number; radio: number; tuya: boolean; /** Lo que lleva, para dibujarlo. */ objeto?: string; hilo?: { desde: { x: number; y: number }; hasta: { x: number; y: number } } }[];
   /** Armas arrojadas clavadas donde acabaron, sin dar a nadie. */
   /** `hilo`: dónde está la otra punta; `suelto`: clavada en el suelo; `decide`: lo que puedes hacer con ella, gratis. */
@@ -180,6 +180,8 @@ export interface PlanTurno {
   acciones?: LanzaPlan[];
   mover?: { x: number; y: number; z?: number };
   cuando?: 'antes' | 'despues';
+  /** Un destino por segundo, tuyo o de un clon, en vez de `mover`: en los combates por segundos (`PanelCombate.orden`). */
+  pasos?: { segundo: number; hacia: { x: number; y: number; z?: number }; clon?: string }[];
 }
 
 /** Una técnica que no está clara o no puedes usar; `parecidas`: ids de las que podrían ser. */

@@ -858,7 +858,7 @@ function leerMejoras(cuerpo: unknown): ConMejoras | null {
 
 /** El plan que manda la app: se comprueba la forma; si cabe en el turno, lo dice el motor. */
 async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMejoras: (con: ConMejoras) => Promise<TecnicaCombate | { motivo: string }>): Promise<PlanPJ> {
-  const d = (cuerpo ?? {}) as { reacciones?: unknown; mover?: unknown; cuando?: unknown; acciones?: unknown };
+  const d = (cuerpo ?? {}) as { reacciones?: unknown; mover?: unknown; cuando?: unknown; pasos?: unknown; acciones?: unknown };
   const punto = (v: unknown) => {
     if (v === undefined || v === null) return undefined;
     const { x, y, z } = v as { x?: unknown; y?: unknown; z?: unknown };
@@ -900,8 +900,14 @@ async function leerPlan(cuerpo: unknown, opciones: OpcionesDeTurno | null, conMe
     return { ataque: r.ataque, defensa, ...(hacia ? { hacia } : {}) };
   }));
   const mover = punto(d.mover);
+  const pasos = (Array.isArray(d.pasos) ? d.pasos.slice(0, 60) : []).map((v) => {
+    const x = (v ?? {}) as { segundo?: unknown; hacia?: unknown; clon?: unknown };
+    const hacia = punto(x.hacia);
+    if (typeof x.segundo !== 'number' || !hacia) throw new ErrorConMotivo(400, 'Ese movimiento no vale.');
+    return { segundo: x.segundo, hacia, ...(typeof x.clon === 'string' && x.clon ? { clon: x.clon } : {}) };
+  });
   const acciones = await Promise.all((Array.isArray(d.acciones) ? d.acciones.slice(0, 10) : []).map(lanza));
-  return { reacciones, ...(acciones.length ? { acciones } : {}), ...(mover ? { mover, cuando: d.cuando === 'despues' ? ('despues' as const) : ('antes' as const) } : {}) };
+  return { reacciones, ...(acciones.length ? { acciones } : {}), ...(pasos.length ? { pasos } : {}), ...(mover ? { mover, cuando: d.cuando === 'despues' ? ('despues' as const) : ('antes' as const) } : {}) };
 }
 
 /** Al enviar el mensaje, si no hay ataques a los que reaccionar, el PJ se mueve ya a donde eligió. */

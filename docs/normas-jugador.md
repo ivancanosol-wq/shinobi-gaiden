@@ -680,9 +680,12 @@ Cada turno, de unos **3 segundos**, tienes **3 acciones** y, aparte, **3 de movi
 #### Las ventanas del turno
 
 1. La app te enseña con cuántas acciones cuentas y el mapa. Cierra la ventana.
-2. Escribe en el chat, a tu manera, todo lo que quieres hacer: cómo reaccionas a cada ataque, qué técnicas lanzas, si esperas a algún segundo y si te mueves.
+2. Escribe en el chat, a tu manera, todo lo que quieres hacer: cómo reaccionas a cada ataque, qué técnicas lanzas y si esperas a algún segundo. A dónde te mueves lo eliges después en el mapa.
 3. Si algo no queda claro, la app te lo pregunta. También te avisa si no te llegan las acciones, y entonces se queda fuera lo último que hayas escrito, o si no dices cómo te defiendes de un ataque, y entonces lo recibes.
-4. Después sale una ventana pequeña por cada cosa que falte por concretar: hacia dónde esquivas, a dónde vas, con qué mejoras o armas usas cada técnica y hacia dónde la apuntas.
+4. Después sale una ventana pequeña por cada cosa que falte por concretar: con qué mejoras o armas usas cada técnica, hacia dónde esquivas y hacia dónde apuntas.
+   - **Una ventana por segundo:** en cada segundo en que te quede movimiento, la app te enseña lo que haces en él y tocas en el mapa a dónde vas, aunque no hayas escrito que te mueves. Puedes seguir sin moverte. Tus clones también se mueven ahí.
+   - **Cada segundo** empieza donde acabaste el anterior. Si en uno gastas tu movimiento en esquivar o bloquear, en ese no andas.
+   - **Las acciones, por escrito:** en estas ventanas no puedes añadir ninguna que no hayas escrito.
 5. Cuando lo resuelves todo, tu mensaje llega al narrador.
 
 #### Apuntar
@@ -954,7 +957,7 @@ Durante un combate, «Ver mapa» te enseña el sitio desde arriba, con el norte 
 
 #### Moverte
 
-- **Moverse:** cada segundo del turno avanzas hasta Velocidad/2 metros, y cada segundo gasta 1 de tus 3 acciones de movimiento, las mismas que esquivar y bloquear (13.1). Te mueves a la vez que usas técnicas o herramientas. No te mueves si estás inmovilizado o atrapado, mientras mantienes una técnica que te deja quieto, ni en lo que queda de turno tras usar una que pide estar quieto (como el Kagemane mientras avanza la sombra); lo que solo vale quieto (Kakuremino) se pierde al moverte. Lo eliges en las ventanas del turno: primero cómo reaccionas a los ataques y después, con el movimiento que te queda, el mapa marca hasta dónde llegas y eliges si vas desde el principio del turno o al final. Si estás atrapado, puedes elegir a dónde irás si te liberas; si no lo consigues, te quedas donde estás.
+- **Moverse:** cada segundo del turno avanzas hasta Velocidad/2 metros, y cada segundo gasta 1 de tus 3 acciones de movimiento, las mismas que esquivar y bloquear (13.1). Te mueves a la vez que usas técnicas o herramientas. No te mueves si estás inmovilizado o atrapado, mientras mantienes una técnica que te deja quieto, ni en lo que queda de turno tras usar una que pide estar quieto (como el Kagemane mientras avanza la sombra); lo que solo vale quieto (Kakuremino) se pierde al moverte. Lo eliges en las ventanas del turno: primero cómo reaccionas a los ataques y después, segundo a segundo, tocas en el mapa a dónde vas. Si estás atrapado, puedes elegir a dónde irás si te liberas; si no lo consigues, te quedas donde estás.
 - **Trepar y subirse:** no atraviesas árboles, rocas ni muros, pero caminas por ellos. Vas por lo más corto: por encima, contando los metros que subes y bajas, o rodeando. Si tocas uno en el mapa, te subes y te quedas encima; si no te llega el movimiento, quedas agarrado a la pared y sigues otro turno. Un hueco de hasta Velocidad/4 metros entre dos sitios altos lo saltas sin bajar. La altura cuenta como distancia: desde el suelo no alcanzas con un golpe a quien está en lo alto, y tus ataques a distancia pasan por encima de lo que es más bajo que la línea.
 - **Volar:** si una técnica te hace volar tienes el efecto **Volando** mientras la mantengas: vas en línea recta por encima de obstáculos, hilos y trampas; un empuje sí te estampa contra ellos. Las abejas, insectos, aves y murciélagos que lances también pasan por encima; un proyectil corriente se para en lo que haya en medio.
 - **Caídas:** 1 de Daño por metro. Pasas un turno entero cayendo, con 1 acción y 0 de movimiento: puedes usarla en lo que quieras, también en una técnica que te libre (volar, una que quite el daño de caída o levantar debajo algo sólido: una montaña, una columna, un muro); un compañero también puede hacerlo por ti. Si al acabarlo has llegado abajo, recibes el daño. Si sigues cayendo junto a una pared, en el turno siguiente agarrarte gasta 1 de movimiento. Si te queda movimiento y no haces nada, te agarras al acabar el turno. Se caen 15 metros por turno.
