@@ -18,6 +18,7 @@
  * segundo 1 y cualquiera puede defenderse de ello. Sin iniciativa tirada (combates de antes), todo
  * va en el orden en que se declara.
  */
+import { dondeLoCree, ocultoPara } from "./oculto.js";
 import type { Aleatorio } from "../dados.js";
 import { motivoSinVoz } from "./alterados.js";
 import { centroDelArea, estaInconsciente, radioDeArea } from "./ataque.js";
@@ -163,7 +164,8 @@ function pasoDe(c: Combate, p: Participante, punto: Punto): Punto {
 function casillaTras(c: Combate, p: Participante, lista: MovimientoDeclarado[]): Punto {
   const q = { ...p };
   for (const m of [...lista].sort((a, b) => a.segundo - b.segundo)) {
-    const otro = m.punto ?? buscarParticipante(c, m.hacia ?? m.alejarse_de ?? "")?.pos;
+    const quien = buscarParticipante(c, m.hacia ?? m.alejarse_de ?? "");
+    const otro = m.punto ?? (quien && dondeLoCree(p, quien));
     if (!otro || !q.pos) continue;
     const l = distanciaEntre(q.pos, otro);
     const max = metrosPorSegundo(q, c);
@@ -183,8 +185,9 @@ export const sitioPrevisto = (c: Combate, p: Participante, segundo: number): Pun
  * y le ha visto declarar su carrera, donde estará en el segundo en que le llega.
  */
 export function dondeLoEspera(c: Combate, p: Participante, o: Participante, segundo = segundoDe(c, p)): Punto | undefined {
-  const oculto = o.inadvertido?.posicion || o.ocultoDe?.[p.nombre] === c.turno;
-  return !oculto && declaraDespues(c, p, o) ? sitioPrevisto(c, o, segundo) : o.pos;
+  // A quien no ha descubierto, donde lo vio por última vez (oculto.ts).
+  if (ocultoPara(p, o)) return dondeLoCree(p, o);
+  return !o.inadvertido?.posicion && declaraDespues(c, p, o) ? sitioPrevisto(c, o, segundo) : o.pos;
 }
 /** Lo pone ahí mientras declara, para lo que mira distancias. Devuelve cómo dejarlo otra vez donde está. */
 export function ponerEnSuSitio(c: Combate, p: Participante, segundo: number): () => void {

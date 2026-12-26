@@ -8,6 +8,7 @@
  * las técnicas y las normas. El estado del combate se guarda en la misión.
  */
 
+export { aCiegas, descubrir, dondeLoCree, motivoBuscar, moverseOculto, ocultarse, ocultoPara, textoOculto } from "./combate/oculto.js";
 export { MUGEN, UCHI_MAWASHI } from "./combate/defensas.js";
 export { activaInstinto, cansarseAlLiberarse, segundaMente } from "./combate/liberarse.js";
 export { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, conPendiente, controlaJugador, esperaAlJugador, pendienteDe, tirarIniciativa } from "./combate/base.js";

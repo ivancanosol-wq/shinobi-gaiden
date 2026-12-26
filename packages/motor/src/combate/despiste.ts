@@ -31,6 +31,7 @@
  * original, no hay duda; al sacar clones, un rival se cruza con uno cercano. Tapan el humo y la niebla densa con sitio
  * (no los que llenan todo el campo, de los que no se sale, ni la niebla clara), un obstáculo, la bruma y ocultarse.
  */
+import { ocultoPara } from "./oculto.js";
 import { estaInconsciente, radioDeArea, rectaSiApunta } from "./ataque.js";
 import { ventajaAlDescubrir } from "./aturdido.js";
 import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
@@ -95,8 +96,7 @@ const seguro = (c: Combate, a: Participante, o: Participante): string | null =>
 /** ¿`a` tiene a la vista a `x`? Al jugador, lo que sale en su mapa. */
 export function aLaVista(c: Combate, a: Participante, x: Participante): boolean {
   if (rivales(c, a, x) && !delBandoPJ(c, x) && x.inadvertido?.posicion) return false;
-  // Se ha ocultado de él este turno o el anterior: el rival ataca en el siguiente mensaje.
-  if ((x.ocultoDe?.[a.nombre] ?? -Infinity) >= c.turno - 1) return false;
+  if (ocultoPara(a, x)) return false;
   if (controlaJugador(c, a) || !a.pos || !x.pos) return true;
   if (motivoNoLoVe(c, a, x)) return false;
   return a.mantenidas.some((m) => BYAKUGAN.includes(m.id)) || !obstaculoEntre(c, a.pos, x.pos);

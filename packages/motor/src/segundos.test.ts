@@ -11,6 +11,7 @@ import {
   marcarSorpresa,
   motivoReaccion,
   movimientosLibres,
+  ocultarse,
   ordenAlDeclarar,
   planearPJ,
   ponerEnSuSitio,
@@ -199,7 +200,7 @@ describe("el movimiento, a la vez", () => {
       const { c, de, lanza, da } = duelo(orden);
       de("Kaito").pos = { x: 0, y: 8 };
       ok(declararMovimiento(c, "Kaito", { segundos: 2, punto: { x: 0, y: 1 } }));
-      if (mas.oculto) de("Kaito").ocultoDe = { Ren: c.turno };
+      if (mas.oculto) ocultarse(c, de("Kaito"), de("Ren"));
       de("Aiko").pos = { x: -30, y: 30 };
       de("Aiko").escapado = true;
       lanza("Ren", kunai("K"), undefined, { segundo: 2 });

@@ -151,6 +151,7 @@ export function anotarDeclaracion(c: Combate, p: Participante, opciones: { reacc
     return;
   }
   if (!ofensiva) return;
+  if (p.ocultoDe) p.seRevela = true;
   soltarCuervos(c, p);
   apuntarAlDeclarar(c, p, t);
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;

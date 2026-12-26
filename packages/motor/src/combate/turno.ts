@@ -1,4 +1,5 @@
 /** Combate: turno (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { ocultoAlFinal, textoOculto } from "./oculto.js";
 import { contarAtrapados, ilusionesAlFinal } from "./ilusiones.js";
 import { controladaAlFinal } from "./remedios.js";
 import { ajustarNinken } from "./ninken.js";
@@ -151,7 +152,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     p.hides = 0;
     delete p.armasUsadas;
     delete p.haLanzado;
-    delete p.inadvertido;
+    ocultoAlFinal(c, p);
     p.segundosMovidos = 0;
     const quieto = segundosQuePierde(p);
     if (quieto) avisos.push(quieto);
@@ -363,6 +364,8 @@ export function estadoCombate(c: Combate, verRivales = true): string {
       const c0 = p.cuerpoActual;
       partes.push(`cuerpo S${c0.salud} V${c0.velocidad} T${c0.tenketsu} Si${c0.sigilo}`);
       const oculto = [...(p.inadvertido?.posicion ? ["dónde está"] : []), ...(p.inadvertido?.tecnicas ?? [])];
+      const escondido = verRivales ? textoOculto(p) : null;
+      if (escondido) partes.push(escondido);
       if (oculto.length && verRivales) partes.push(`el PJ no ha visto (no lo cuentes hasta que se resuelva): ${oculto.join(", ")}`);
       if (estaInconsciente(p)) partes.push("INCONSCIENTE");
       return `- ${partes.join(" · ")}`;

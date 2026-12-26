@@ -33,6 +33,9 @@ import {
   posicionEntre,
   prepararEscenario,
   sigiloPorPosicion,
+  aCiegas,
+  descubrir,
+  motivoBuscar,
   delatadoPorAstros,
   alLiberarse,
   seguirPlan,
@@ -896,7 +899,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
         if (!c.mapa) throw new ErrorHerramienta(SIN_ESCENARIO);
         // Un espíritu (Kuma Kutsemono) es inmune a los genjutsus.
         const inmune = tipo === 'ilusion' && !!o.invocacion?.fantasma;
-        const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : motivoKaigan(o, suya, true) ?? motivoInmune(o, suya) ?? motivoUnaVez(o, suya) ?? motivoCampo(c, o, suya) ?? motivoControl(a, o, suya) ?? fueraDelArea(c, a, o, suya, previsto?.resueltoContra ?? []) ?? noLlega(c, a, o, suya, posicionEntre(c, a, o));
+        const lejos = a === o ? null : inmune ? `${o.nombre} es fantasmal: las ilusiones no le afectan.` : motivoKaigan(o, suya, true) ?? motivoInmune(o, suya) ?? motivoUnaVez(o, suya) ?? (liberandose ? null : aCiegas(c, a, o, suya, previsto)) ?? motivoCampo(c, o, suya) ?? motivoControl(a, o, suya) ?? fueraDelArea(c, a, o, suya, previsto?.resueltoContra ?? []) ?? noLlega(c, a, o, suya, posicionEntre(c, a, o));
         if (lejos) {
           const p = conPendiente(c, a, o, { tecnica: cual, respuesta: ctx.respuesta?.id }, () => ({ lejos }));
           aSuSitio();
@@ -990,8 +993,8 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
     definicion: {
       name: 'tirada_sigilo',
       description:
-        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. En combate, con escenario, el motor mira la última técnica de «personaje» (lánzala antes) y si el buscador le ve de frente o de espaldas: Uso De Herramientas y Kaze No Kage restan de frente; Reikyori Mizudeppō suma por la espalda a quemarropa. moverse: true si lo que hace oculto es moverse, sin técnica: en combate gasta 1 de sus 3 acciones (Ivan, 18-12-2026); con técnica, la acción ya la gasta la técnica. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 es crítico: suma +5 al resultado de quien lo saca). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu o sensorial del buscador que no esté ya mantenido en el combate (lo mantenido y la Postura Defensiva activada este turno los suma el motor); 0 si nada.',
-      input_schema: esquema({ personaje: { type: 'string' }, buscador: { type: 'string' }, reduccion: { type: 'integer' }, moverse: { type: 'boolean' } }, ['personaje', 'buscador', 'reduccion']),
+        'Tirada de Sigilo (normas 13.6, Sigilo contra Sigilo): una acción sigilosa o una búsqueda. En combate, con escenario, el motor mira la última técnica de «personaje» (lánzala antes) y si el buscador le ve de frente o de espaldas: Uso De Herramientas y Kaze No Kage restan de frente; Reikyori Mizudeppō suma por la espalda a quemarropa. moverse: true si lo que hace oculto es moverse, sin técnica: en combate gasta 1 de sus 3 acciones (Ivan, 18-12-2026); con técnica, la acción ya la gasta la técnica. Quien gana con moverse queda oculto: los rivales no saben dónde está hasta que lo descubran o ataque, y moverse otro turno pide otra tirada (normas 13.6). buscar: true si es un rival que intenta descubrir, al final de su turno, a quien ya está oculto: una vez por turno, sin gastar nada ninguno de los dos. «personaje» es quien se oculta y «buscador» quien puede descubrirlo. En combate todos están atentos sin tener que buscar: el buscador es el rival al que va la acción (si la pueden notar varios, el de más Sigilo). Fuera de combate, quien vigila o busca. Cada uno tira 1d20 + su Sigilo; si el buscador iguala o supera, lo detecta (un 20 es crítico: suma +5 al resultado de quien lo saca). En combate valen los participantes; fuera, el PJ y los NPC guardados con «combate» (si el buscador no tiene ficha, guárdalo antes con guardar_npc). reduccion: lo que resta al que se oculta un dōjutsu o sensorial del buscador que no esté ya mantenido en el combate (lo mantenido y la Postura Defensiva activada este turno los suma el motor); 0 si nada.',
+      input_schema: esquema({ personaje: { type: 'string' }, buscador: { type: 'string' }, reduccion: { type: 'integer' }, moverse: { type: 'boolean' }, buscar: { type: 'boolean' } }, ['personaje', 'buscador', 'reduccion']),
       strict: true,
     },
     async ejecutar(e) {
@@ -1016,7 +1019,11 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const oculto = sigiloDe('personaje');
       const busca = sigiloDe('buscador');
       // Normas 13.6: en combate, un Hide por personaje y turno.
-      if (c) {
+      const buscar = !!c && d.buscar === true;
+      if (c && buscar) {
+        const m = motivoBuscar(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje'));
+        if (m) throw new ErrorHerramienta(m);
+      } else if (c) {
         const oculta = participante(c, d.personaje, 'personaje');
         const m = gastarHide(oculta);
         if (m) throw new ErrorHerramienta(m);
@@ -1031,6 +1038,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Tentai Kage de noche (SHOK203E): en la zona de un rival no se puede ocultar.
       const astros = c ? delatadoPorAstros(c, participante(c, d.personaje, 'personaje')) : null;
       if (c && astros) {
+        descubrir(participante(c, d.personaje, 'personaje'));
         await guardarCombate(ctx, c);
         return { resultado: 'Detectada', motivo: astros };
       }
@@ -1061,13 +1069,14 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const bruma = c ? motivoNoLoVe(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) ?? ceniza?.motivo ?? null : null;
       if (bruma) r.detectada = false;
       // Si pasa inadvertido, el buscador no puede defenderse de su siguiente golpe (Ivan, 25-12-2026).
-      if (c && !r.detectada) marcarSorpresa(c, oculto.nombre, busca.nombre, r.oculto - r.busca, d.moverse !== true);
+      if (c && r.detectada) descubrir(participante(c, d.personaje, 'personaje'));
+      if (c && !r.detectada && !buscar) marcarSorpresa(c, oculto.nombre, busca.nombre, r.oculto - r.busca, d.moverse !== true);
       // Lo único que no se narra de un rival: lo que hace con Hide y no se le ve (Ivan, 22-12-2026).
-      const callar = c && !r.detectada ? pasaInadvertido(c, oculto.nombre, busca.nombre, d.moverse === true) : false;
+      const callar = c && !r.detectada && !buscar ? pasaInadvertido(c, oculto.nombre, busca.nombre, d.moverse === true) : false;
       const delRival = c ? !delBandoPJ(c, participante(c, d.personaje, 'personaje')) : false;
       if (c) await guardarCombate(ctx, c);
       return {
-        ...(c && !r.detectada ? { sorpresa: `Si ${oculto.nombre} golpea a ${busca.nombre} este turno, ${busca.nombre} no puede esquivar ese golpe, bloquearlo, chocar con él ni desviarlo, ni con la Postura Defensiva: resuélvelo con «ninguna».` } : {}),
+        ...(c && !r.detectada && !buscar ? { sorpresa: `Si ${oculto.nombre} golpea a ${busca.nombre} este turno, ${busca.nombre} no puede esquivar ese golpe, bloquearlo, chocar con él ni desviarlo, ni con la Postura Defensiva: resuélvelo con «ninguna».` } : {}),
         oculto: `${oculto.nombre}: ${r.dadoOculto} + Sigilo ${r.sigilo}${porPosicion.notas.length ? ` (${porPosicion.notas.join('; ')})` : ''}${r.criticoOculto ? ' + 5 (¡crítico!)' : ''} = ${r.oculto}`,
         buscador: `${busca.nombre}: ${r.dadoBusca} + Sigilo ${r.sigiloBusca}${vision ? ` (${busca.valor} − ${vision} por Reducción de Visión${ventaja.valor ? `, ${ventaja.notas.join(', ')}` : ''})` : ventaja.valor ? ` (${ventaja.notas.join(', ')})` : ''}${r.criticoBusca ? ' + 5 (¡crítico!)' : ''} = ${r.busca}`,
         ...(extra?.dados.length ? { byakugan: `${busca.nombre} gasta ${extra.dados.length} punto${extra.dados.length > 1 ? 's' : ''} de visión en buscar otra vez: ${extra.dados.map((x) => totalSigilo(x, r.sigiloBusca)).join(', ')}${extra.detectada ? ' (le encuentra)' : ''}.` } : {}),

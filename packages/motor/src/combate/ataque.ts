@@ -1,4 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
 import { imitaA } from "./imitar.js";
 import { BAJO_CONTROL, CONTROL_FISICO, avisarInstinto, motivoContraQuienControla, motivoSoloResistir, soltarIlusiones, esIlusion } from "./ilusiones.js";
 import { desestabilizar } from "./ninken.js";
@@ -758,6 +759,8 @@ export function resolverAtaque(
   cruce?.acabar(!("motivo" in r), a!);
   aSuSitio("receptor" in r && r.receptor === o?.nombre);
   if ("motivo" in r) return r;
+  // Lo ha alcanzado o ha tenido que defenderse: ya saben dónde está (oculto.ts).
+  if (a && o && a !== o && !r.falla && (r.receptor === o.nombre || ["esquiva", "bloqueo", "choque"].includes(defensa)) && descubrir(o)) r.resumen += ` Ya se ve dónde está ${o.nombre}.`;
   const cortado = cortarFila(c, foto);
   // Lo que sigue: hasta el siguiente ataque, moviéndose quien lo hubiera declarado.
   const antes = loHecho(c);
@@ -989,6 +992,9 @@ function resolverConReaccion(
   // Técnicas de área (Ivan, 20-12-2026: «que el motor sepa de dónde sale y adónde va»): solo
   // alcanzan a quien esté dentro de su Radio, desde el usuario («a su alrededor»), desde el
   // centro que dijo el narrador o, si no lo dijo, desde el primer objetivo.
+  // Contra quien no ha descubierto (oculto.ts; Ivan, 26-12-2026).
+  const ciegas = defensa === "fuera_de_alcance" ? null : aCiegas(c, a, o, p?.tecnica ?? a.ultima, p);
+  if (ciegas) return conPendiente<ResultadoAtaque>(c, a, o, opciones, () => ({ resumen: ciegas, daño: 0, receptor: null, efectos: [], falla: true }));
   const fuera = fueraDelArea(c, a, o, p?.tecnica ?? a.ultima, p?.resueltoContra ?? []);
   // Si se han ido todos, «fuera_de_alcance» lo cierra; si queda alguien dentro, se resuelve contra él.
   const vacia = defensa === "fuera_de_alcance" && !!p && !c.participantes.some((x) => x !== a && x.pos && !x.escapado && !estaInconsciente(x) && !fueraDelArea(c, a, x, p.tecnica, p.resueltoContra));
@@ -1286,7 +1292,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   if (t.centroUsuario && !t.salvoCono && !t.ola) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
   const pedido = puntoPedido(c, centro);
   const q = pedido.persona;
-  let punto = pedido.punto;
+  let punto = q ? dondeLoCree(p, q) : pedido.punto;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
   if (t.ola) return moverOla(c, p, t, punto);
   if (esChoetsu(t)) return reaparecer(c, p, punto);
@@ -1300,7 +1306,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   if (ceniza) return ceniza;
   // Contra alguien que corre, donde ve que va a estar cuando le llegue (segundos.ts).
   const segundo = (c.pendientes ?? []).find((x) => x.tecnica === t)?.segundo;
-  const donde = (x: Participante) => (segundo ? dondeLoEspera(c, p, x, segundo) : x.pos);
+  const donde = (x: Participante) => (segundo ? dondeLoEspera(c, p, x, segundo) : dondeLoCree(p, x));
   if (q) punto = donde(q) ?? punto;
   if (recta) {
     apuntar(p, t, punto, !!q);
