@@ -294,7 +294,7 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   }
   apuntarCopias(c);
   for (const m of van.filter((y) => !ataca(y))) mueve(m);
-  // Quien se ha metido en el humo se tapa antes de que le llegue nada (Ivan, 26-12-2026).
+  // Quien ya estaba en el humo se tapa; a quien entra ahora, lo de este segundo le alcanza (Ivan, 26-12-2026).
   frases.push(...mirarElHumo(c, s, venian));
   // A quien se cubre en ese segundo le alcanza antes (Ivan, 26-12-2026): el tiro va a donde estaba.
   for (const { atacante, tecnica: t } of ahora) {
