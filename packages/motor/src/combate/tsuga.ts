@@ -12,6 +12,8 @@
  *   (INUZ303E), no.
  * - Sōretsu Gatsūga: en el Gatsūga se elige la trayectoria del Inuzuka y la de su Ninken, y pueden cruzarse. Cada línea hace el
  *   daño del Gatsūga entero, pero entre las dos cada objetivo recibe un solo impacto por turno.
+ * - Enshō Tsūga (INUZ301E): lo inicia un Ninken, con sus atributos; otro Ninken puede unirse y hacen Gatsūga, y el dueño queda
+ *   libre. Nunca dos Tsūga a la vez entre los suyos.
  *
  * Decisiones de Claude: los golpes llegan en el segundo en que lo lanza y al pasar ese segundo está al final de la línea; se
  * para delante del primer obstáculo del escenario; ni él ni sus Ninken se golpean entre sí; en el Gatsūga, el Ninken acaba a su lado; las embestidas
@@ -25,7 +27,7 @@ import { esIlusion } from "./ilusiones.js";
 import { dañoDe } from "./medidores.js";
 import type { Punto } from "./ruta.js";
 import { embestirMuros } from "./terreno.js";
-import { conAccion, esNinken, llevarAlLado, TSUGA } from "./ninken.js";
+import { conAccion, esNinken, llevarAlLado, motivoUnido, ninkenDe, TSUGA } from "./ninken.js";
 import { movimientosLibres } from "./plan.js";
 import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover } from "./posiciones.js";
 import { buscarParticipante, delBandoPJ, modDe, normal } from "./preparar.js";
@@ -67,8 +69,12 @@ export function motivoTsuga(c: Combate, p: Participante, id: string, variante?: 
   if (id !== TSUGA) return null;
   const forma = formaDeGiro(p);
   if (forma && variante && normal(variante) !== normal(forma)) return `${p.nombre} ya gira en ${forma}: sigue con esa forma o déjalo antes.`;
+  // «No permite mantener varios Tsūga a la vez» (INUZ301E): ni el dueño ni otro de los suyos.
+  const dueño = esNinken(p) ? buscarParticipante(c, p.invocador!) : p;
+  const otro = dueño && [dueño, ...ninkenDe(c, dueño)].find((x) => x !== p && girando(x));
+  if (otro) return `${otro.nombre} ya está en pleno Tsūga: no se mantienen varios a la vez (Enshō Tsūga). Antes tiene que dejarlo.`;
   if (!p.pos) return null;
-  return motivoNoSeMueve(p) ?? (segundosDeAvance(c, p, (p.acciones ?? 0) + 1) < 1 ? `A ${p.nombre} no le queda movimiento este turno, y el Tsūga avanza corriendo.` : null);
+  return motivoUnido(p) ?? motivoNoSeMueve(p) ?? (segundosDeAvance(c, p, (p.acciones ?? 0) + 1) < 1 ? `A ${p.nombre} no le queda movimiento este turno, y el Tsūga avanza corriendo.` : null);
 }
 
 /** Al declararlo: cuánto avanza, y gasta ese movimiento. */
@@ -98,7 +104,7 @@ export function separarGatsuga(c: Combate, p: Participante, x: Pendiente, s: num
   arrancarTsuga(c, suyo, tecnica, s);
   if (tiro) apuntar(suyo, tecnica, tiro.hacia, tiro.aPersona);
   suyo.ultima = tecnica;
-  sinSepararse(c, suyo, t, tecnica);
+  acortar(c, p, suyo, t, tecnica);
   x.aLaVez = x.id!;
   c.ultimoAtaque = (c.ultimoAtaque ?? 0) + 1;
   c.pendientes!.push({ id: c.ultimoAtaque, atacante: suyo.nombre, tecnica, ...(x.respuesta ? { respuesta: x.respuesta } : {}), aLaVez: x.id!, resueltoContra: [] });
@@ -130,6 +136,27 @@ function sinSepararse(c: Combate, suyo: Participante, mia: TecnicaLanzada, deEl:
   poner(Math.max(1, k - 1) / PASOS);
   return ` Se paran antes, para no separarse más de ${max} m.`;
 }
+/** Un Tsūga que lleva un Ninken sin su dueño (Enshō Tsūga): su línea acaba donde se alejaría de él más de lo que puede. */
+export function atarASuDueno(c: Combate, x: Participante, t: TecnicaLanzada): string {
+  const max = x.invocacion?.hasta;
+  const dueño = esNinken(x) ? buscarParticipante(c, x.invocador!) : undefined;
+  if (t.id !== TSUGA || max === undefined || !dueño?.pos || estaInconsciente(dueño) || !t.taladro || !t.tiro) return "";
+  const rango = t.efectos.find((e) => e.tipo === "de Rango");
+  if (!rango) return "";
+  rango.valor = t.taladro.largo;
+  const { desde } = t.tiro;
+  const fin = finDeTiro(c, t);
+  const l = distanciaEntre(desde, fin);
+  const a = (m: number) => ({ x: desde.x + ((fin.x - desde.x) * m) / l, y: desde.y + ((fin.y - desde.y) * m) / l });
+  if (l < 0.1 || distanciaEntre(a(l), dueño.pos) <= max) return "";
+  let m = redondo(l);
+  while (m > 1 && distanciaEntre(a(m), dueño.pos) > max) m = redondo(m - 0.1);
+  rango.valor = m;
+  return ` Se para antes, a ${m} m, para no alejarse más de ${max} m de ${dueño.nombre}.`;
+}
+/** Las dos líneas: del dueño y su Ninken, sin separarse; de dos Ninken, cada uno atado a su dueño. */
+const acortar = (c: Combate, p: Participante, suyo: Participante, mia: TecnicaLanzada, deEl: TecnicaLanzada): string =>
+  esNinken(p) ? atarASuDueno(c, p, mia) + atarASuDueno(c, suyo, deEl) : sinSepararse(c, suyo, mia, deEl);
 /** Las demás líneas del mismo Gatsūga. */
 export const otrasLineas = (c: Combate, x: Pendiente | undefined): Pendiente[] => (x?.aLaVez === undefined ? [] : (c.pendientes ?? []).filter((y) => y !== x && y.aLaVez === x.aLaVez));
 /** «Cada objetivo solo puede ser impactado una vez por turno por cada par»: las otras líneas ya no van contra él. */
@@ -143,7 +170,7 @@ export function apuntarLineas(c: Combate, p: Participante, centro: string, fijar
   const puntos = centro.split(";").map((x) => x.trim()).filter(Boolean);
   const x = (c.pendientes ?? []).find((y) => y.tecnica === t);
   const [otra] = otrasLineas(c, x).filter((y) => y.atacante !== p.nombre);
-  const suyo = otra && !esNinken(p) ? buscarParticipante(c, otra.atacante) : undefined;
+  const suyo = otra ? buscarParticipante(c, otra.atacante) : undefined;
   if (!suyo) {
     if (puntos.length < 2) return null;
     const una = fijar(p, puntos[0]!);
@@ -154,7 +181,7 @@ export function apuntarLineas(c: Combate, p: Participante, centro: string, fijar
   if ("motivo" in mia) return mia;
   const deEl = fijar(suyo, puntos[1] ?? puntos[0]!);
   if ("motivo" in deEl) return deEl;
-  const corto = sinSepararse(c, suyo, t, otra!.tecnica);
+  const corto = acortar(c, p, suyo, t, otra!.tecnica);
   return { resumen: `${p.nombre}: ${mia.resumen} ${suyo.nombre}: ${deEl.resumen}${corto}${corto ? " Mira en los ataques pendientes a quién pilla cada una." : ""}` };
 }
 
@@ -241,7 +268,7 @@ export function llegarConTsuga(c: Combate, x: Pendiente): string[] {
     else if (motivoNoSeMueve(p)) frase = `${nombre} se corta: ${r.motivo}`;
   }
   p.segundosMovidos = antes + taladro.segundos;
-  if (conNinken && x.aLaVez === undefined) llevarAlLado(c, p);
+  if (conNinken && x.aLaVez === undefined) llevarAlLado(c, p, conNinken);
   return [...muros, ...(frase ? [frase] : [])];
 }
 

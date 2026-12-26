@@ -156,6 +156,8 @@ export interface FormaDeLanzar {
   proyectiles?: number;
   /** Gatsūga con Sōretsu: el Ninken que lleva su propia trayectoria, los metros que avanza y lo más que pueden separarse. */
   ninken?: { nombre: string; alcance: number; separa?: number };
+  /** Enshō Tsūga: si lo inicia un Ninken, lo que avanza él y, en su Gatsūga con Sōretsu, el otro Ninken. */
+  porClon?: Record<string, { chakra: number; alcance: number; ninken?: { nombre: string; alcance: number; separa?: number } }>;
   /** Ataca (motor: esOfensiva). */
   ofensiva?: true;
   /** Un ninjutsu: para defenderse con él hay que lanzar antes Choque (normas 13.7). */
@@ -332,13 +334,24 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       // El Tsūga va en línea recta hacia donde diga, tan lejos como corra lo que queda de turno (tsuga.ts del motor).
       if (yo?.pos && x.tecnica.id === 'INUZ003R') {
         const gira = sigueGirando(yo, x.tecnica.id);
-        const suyo = /gats/i.test(x.variante ?? '') ? conSuTrayectoria(c, yo) : undefined;
+        const dos = /gats/i.test(x.variante ?? '');
+        const suyo = dos ? conSuTrayectoria(c, yo) : undefined;
+        // Con Enshō Tsūga lo puede iniciar un Ninken, con sus números.
+        const inician = ninkenLibres(c, yo).filter((n) => !motivoTecnicaDeClon(n, x.tecnica.id) && !motivoNinken(c, n, x.tecnica.id, x.variante) && !motivoTsuga(c, n, x.tecnica.id, x.variante));
+        const porClon = Object.fromEntries(
+          inician.map((n) => {
+            const suGiro = sigueGirando(n, x.tecnica.id);
+            const otro = dos ? conSuTrayectoria(c, n) : undefined;
+            return [n.nombre, { chakra: suGiro ? 0 : uso.chakra, alcance: avanceDeTsuga(c, n, suGiro ? 0 : 2 * modificador(n.atributos.FUE)), ...(otro ? { ninken: { nombre: otro.nombre, alcance: avanceDeTsuga(c, otro, 0, (n.acciones ?? 0) + 1) } } : {}) }];
+          }),
+        );
         return {
           chakra: gira ? 0 : uso.chakra,
           ofensiva: true,
           apunta: true,
           recta: true,
           alcance: avanceDeTsuga(c, yo, gira ? 0 : (l.efectos.find((e) => /^de velocidad$/i.test(e.tipo))?.valor ?? 0)),
+          ...(inician.length ? { porClon } : {}),
           ...(suyo ? { ninken: { nombre: suyo.nombre, alcance: avanceDeTsuga(c, suyo, 0, (yo.acciones ?? 0) + 1), ...(suyo.invocacion?.hasta ? { separa: suyo.invocacion.hasta } : {}) } } : {}),
         };
       }
@@ -389,6 +402,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       ...(base.ofensiva ? { ofensiva: true as const } : {}),
       ...(base.choca ? { choca: true as const } : {}),
       ...(base.recta ? { recta: true as const } : {}),
+      ...(base.porClon ? { porClon: base.porClon } : {}),
       ...(base.proyectiles ? { proyectiles: base.proyectiles } : {}),
       ...(base.unidad ? { unidad: base.unidad } : {}),
       // Cada arma de más sube 1 el nivel del lanzamiento, y varias no llevan mejoras (BUKI002R).
@@ -425,7 +439,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
   if (yo) {
     const clones = [...clonesLibres(c, yo), ...ninkenLibres(c, yo)].filter((x) => !motivoNoActua(x));
     for (const t of tecnicas) {
-      const saben = /^(CLAVADA|REMEDIO):/.test(t.id) ? [] : clones.filter((x) => !motivoTecnicaDeClon(x, t.id) && !motivoCooldown(x, t.id));
+      const saben = /^(CLAVADA|REMEDIO):/.test(t.id) ? [] : clones.filter((x) => !motivoTecnicaDeClon(x, t.id) && !motivoCooldown(x, t.id) && !motivoTsuga(c, x, t.id));
       if (saben.length) t.clones = saben.map((x) => x.nombre);
     }
     const tocan = clones.filter((x) => x.invocacion?.golpe);
@@ -568,7 +582,10 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
   const variante = t.variantes?.find((x) => x.nombre === v.variante);
   if (t.variantes && !variante) return { motivo: `Elige cómo usas ${t.nombre}: ${t.variantes.map((x) => x.nombre).join(', ')}.` };
   const canal = canalDe(t, v.objetos);
-  const f = canal ? porElArma(variante ?? t) : (variante ?? t);
+  const deTodos = canal ? porElArma(variante ?? t) : (variante ?? t);
+  const suya = v.clon ? deTodos.porClon?.[v.clon] : undefined;
+  if (v.clon && deTodos.porClon && !suya) return { motivo: `${v.clon} no puede hacer ${variante?.nombre ?? t.nombre} ahora.` };
+  const f = suya ? { ...deTodos, ninken: undefined, ...suya } : deTodos;
   for (const n of new Set(v.objetos ?? [])) {
     const h = o.herramientas.find((x) => x.nombre === n);
     if (!h) return { motivo: `No llevas «${n}».` };

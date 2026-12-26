@@ -155,12 +155,18 @@ export function desestabilizar(p: Participante, daño: number): void {
 const aMano = (p: Participante, x: Participante) => !p.pos || !x.pos || distanciaEntre(p.pos, x.pos) <= TOCAR + 0.05;
 const esSantoro = (v: string | null | undefined) => /santoro/.test(normal(v ?? ""));
 const esGatsuga = (v: string | null | undefined) => /gatsuga/.test(normal(v ?? ""));
-export const conAccion = (c: Combate, p: Participante) => ninkenDe(c, p).find((x) => (enPie(x) && accionesLibres(x) > 0) || (x.invocacion!.ninken!.fundido && !estaInconsciente(x)));
+/** Con quién haría el Gatsūga. Si lo inicia un Ninken (Enshō Tsūga), con otro suelto del mismo dueño, que queda libre. */
+export const conAccion = (c: Combate, p: Participante): Participante | undefined => {
+  const dueño = esNinken(p) ? duenoDe(c, p) : undefined;
+  if (dueño) return ninkenLibres(c, dueño).find((x) => x !== p && !x.invocacion!.ninken!.unido);
+  return conSuNinken(c, p);
+};
+const conSuNinken = (c: Combate, p: Participante) => ninkenDe(c, p).find((x) => (enPie(x) && accionesLibres(x) > 0) || (x.invocacion!.ninken!.fundido && !estaInconsciente(x)));
 
 /** Lo que piden sus técnicas de su Ninken antes de lanzarlas, o null. */
 export function motivoNinken(c: Combate, p: Participante, id: string, variante?: unknown): string | null {
   const v = typeof variante === "string" ? variante : "";
-  if (id === TSUGA && esGatsuga(v)) return conAccion(c, p) ? null : `${p.nombre} no tiene a ningún Ninken en pie y con su acción libre: el Gatsūga es de los dos. Sin él, Tsūga.`;
+  if (id === TSUGA && esGatsuga(v)) return conAccion(c, p) ? null : esNinken(p) ? `No hay otro Ninken de ${p.invocador} suelto, en pie y con su acción libre: ${p.nombre} solo puede hacer Tsūga.` : `${p.nombre} no tiene a ningún Ninken en pie y con su acción libre: el Gatsūga es de los dos. Sin él, Tsūga.`;
   if (id === SHIKYAKU) return motivoPostura(c, p, v);
   if (id === SOTORO && p.entablado) return `${p.nombre} tiene entablado el Taijutsu con ${p.entablado}: antes tiene que romperlo.`;
   if (id !== COPIA && id !== SOTORO && id !== YOSHI) return null;
@@ -241,7 +247,14 @@ export function llevarUnidos(c: Combate, p: Participante): void {
   });
 }
 /** Tras el Gatsūga acaban juntos. */
-export function llevarAlLado(c: Combate, p: Participante): void {
+export function llevarAlLado(c: Combate, p: Participante, con?: string): void {
+  // Gatsūga de dos Ninken: el dueño no va, solo el otro.
+  if (esNinken(p)) {
+    const x = con ? buscarParticipante(c, con) : undefined;
+    const pos = x && enPie(x) && x.pos && sitioJunto(c, p, 0);
+    if (pos) x.pos = pos;
+    return;
+  }
   ninkenDe(c, p).forEach((x, i) => {
     const pos = enPie(x) && x.pos && sitioJunto(c, p, i);
     if (pos) x.pos = pos;
@@ -413,7 +426,7 @@ export const mantenidasDeSuDueno = (c: Combate | undefined, p: Participante): Pa
 /** Tsūga y Gatsūga: su daño, y la acción del Ninken. Antes de los bonos. */
 export function prepararTsuga(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
   if (t.id !== TSUGA) return [];
-  const compañero = c && !esNinken(p) ? conAccion(c, p) : undefined;
+  const compañero = c ? conAccion(c, p) : undefined;
   const fundidos = !!compañero?.invocacion!.ninken!.fundido;
   const dos = compañero && (esGatsuga(t.variante) || fundidos) ? compañero : undefined;
   const mas = p.mantenidas.some((m) => m.id === TSUGA) ? 0 : valorDe(t.efectos, /^de velocidad$/);

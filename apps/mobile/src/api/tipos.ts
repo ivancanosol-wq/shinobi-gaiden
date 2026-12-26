@@ -146,6 +146,8 @@ export interface FormaDeLanzar {
   proyectiles?: number;
   /** Gatsūga con Sōretsu: el Ninken que lleva su propia trayectoria. */
   ninken?: { nombre: string; alcance: number; separa?: number };
+  /** Enshō Tsūga: si lo inicia un Ninken, lo que avanza él y, en su Gatsūga con Sōretsu, el otro Ninken. */
+  porClon?: Record<string, { chakra: number; alcance: number; ninken?: { nombre: string; alcance: number; separa?: number } }>;
   /** Un ninjutsu: para defenderte con él hay que lanzar antes Choque. */
   choca?: true;
   /** Cobra cada uno: eliges cuántos. */

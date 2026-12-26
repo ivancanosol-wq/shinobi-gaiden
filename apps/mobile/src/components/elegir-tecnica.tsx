@@ -15,12 +15,15 @@ import { espacio, radio } from '@/theme';
 const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** Cómo va una técnica declarada: con sus mejoras, su variante y lo que lleva. */
-function useForma(clave: string, t: Pick<LanzaPlan, 'id' | 'variante' | 'mejoras' | 'cantidad' | 'objetos'>) {
+function useForma(clave: string, t: Pick<LanzaPlan, 'id' | 'variante' | 'mejoras' | 'cantidad' | 'objetos' | 'clon'>) {
   const opciones = useOpcionesDeTurno(clave);
   const mejorada = useTecnicaConMejoras(clave, t.id, t.mejoras);
   const suelta = opciones.data?.tecnicas.find((x) => x.id === t.id);
   const tecnica = t.mejoras?.length ? (mejorada.data ?? suelta) : suelta;
-  const suya: FormaDeLanzar | undefined = tecnica?.variantes?.find((v) => v.nombre === t.variante) ?? tecnica;
+  const deTodos: FormaDeLanzar | undefined = tecnica?.variantes?.find((v) => v.nombre === t.variante) ?? tecnica;
+  /** Enshō Tsūga: la inicia un Ninken, con lo que corre él. */
+  const delNinken = t.clon ? deTodos?.porClon?.[t.clon] : undefined;
+  const suya: FormaDeLanzar | undefined = deTodos && delNinken ? { ...deTodos, ninken: undefined, ...delNinken } : deTodos;
   const herramientas = opciones.data?.herramientas ?? [];
   /** Un sello explosivo suelto no se lanza: se coloca al lado (Ivan, 25-12-2026). */
   const coloca = soloColoca(t.id, (t.objetos ?? []).map((nombre) => ({ nombre, arma: !!herramientas.find((h) => h.nombre === nombre)?.arma })));
@@ -82,7 +85,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
   const [sello, setSello] = useState<NonNullable<LanzaPlan['sello']>>(lanza.sello ?? 'al_llegar');
   const [repite, setRepite] = useState(!!lanza.sombra);
   const [pideVentaja, setVentaja] = useState<string | undefined>(lanza.ventaja);
-  const { ata, tecnica = base, forma = base, herramientas, arrojadas, error, calculando } = useForma(clave, { id: base.id, variante: variante ?? undefined, mejoras, cantidad: cuantasPide, objetos });
+  const { ata, tecnica = base, forma = base, herramientas, arrojadas, error, calculando } = useForma(clave, { id: base.id, variante: variante ?? undefined, mejoras, cantidad: cuantasPide, objetos, clon });
   /** Las que manda: algunas técnicas tienen un mínimo (Sen'Eijashu, 3). */
   const manda = Math.max(Math.min(cuantasPide, forma.unidad?.maximo ?? 1), forma.unidad?.minimo ?? 1);
 
@@ -319,7 +322,7 @@ export function ApuntarTecnica({ clave, mapa, atacante, lanza, onApuntar }: { cl
   return (
     <>
       <Text style={texto.cuerpo}>
-        {coloca ? 'Toca dónde colocas el sello explosivo' : mia ? `Ahora toca hacia dónde va ${ninken?.nombre}` : ninken ? 'Toca hacia dónde vas tú' : 'Toca hacia dónde la lanzas'}{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {coloca ? 'Se queda ahí sin estallar: lo detonas desde el turno siguiente, con 1 acción.' : proyectiles > 1 ? `Los ${proyectiles} salen en cono hacia ahí, repartidos en líneas rectas. Cada uno se queda en el primero que alcance.` : lanza.id === 'INUZ003R' ? 'Avanza recto hasta ahí o más allá y golpea a todos los que pille en su línea.' + (ninken?.separa ? ` Si os vais a separar más de ${ninken.separa} m, los dos os paráis antes.` : '') : forma.recta ? 'Sigue recto y se queda en el primero que alcance; si lo esquiva, sigue.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
+        {coloca ? 'Toca dónde colocas el sello explosivo' : mia ? `Ahora toca hacia dónde va ${ninken?.nombre}` : ninken ? (lanza.clon ? `Toca hacia dónde va ${lanza.clon}` : 'Toca hacia dónde vas tú') : 'Toca hacia dónde la lanzas'}{forma.alcance ? ` (llega a ${Math.round(forma.alcance * 10) / 10} m)` : ''}. {coloca ? 'Se queda ahí sin estallar: lo detonas desde el turno siguiente, con 1 acción.' : proyectiles > 1 ? `Los ${proyectiles} salen en cono hacia ahí, repartidos en líneas rectas. Cada uno se queda en el primero que alcance.` : lanza.id === 'INUZ003R' ? 'Avanza recto hasta ahí o más allá y golpea a todos los que pille en su línea.' + (ninken?.separa ? ` Si os vais a separar más de ${ninken.separa} m, los dos os paráis antes.` : '') : forma.recta ? 'Sigue recto y se queda en el primero que alcance; si lo esquiva, sigue.' : 'Va a ese punto, aunque quien esté ahí se mueva.'}
       </Text>
       <Mapa>
         <MapaCombate

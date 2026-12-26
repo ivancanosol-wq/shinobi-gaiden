@@ -623,4 +623,84 @@ describe('Tsūga y Gatsūga', () => {
     expect(await nivel([], true)).toMatch(/es de nivel 5/);
     expect(await nivel(['Sōretsu Gatsūga'], false)).toMatch(/es de nivel 5/);
   });
+
+  describe('Enshō Tsūga: lo inicia un Ninken', () => {
+    /** Con un segundo Ninken, los dos lejos del dueño. */
+    const jauria = async (mas: string[] = []) => {
+      const x = await linea(['Enshō Tsūga', ...mas]);
+      x.perro.pos = { x: 0, y: 2 };
+      const kuro = structuredClone(x.perro);
+      Object.assign(kuro, { nombre: 'Kuro', pos: { x: 4, y: 0 } });
+      x.c.participantes.push(kuro);
+      const deEl = (variante: string, centro = '0, 20', npc = 'Akamaru') => x.h('tecnica_npc', { npc, id: 'INUZ003R', modo: 'activar', mejoras: [], nivel: 1, variante, centro });
+      return { ...x, kuro, deEl };
+    };
+
+    it('con sus números y su acción, y el dueño queda libre', async () => {
+      const x = await jauria();
+      x.perro.chakra = x.perro.chakraMax = 500;
+      await x.deEl('Tsūga');
+      const t = x.perro.ultima!;
+      // Su Velocidad y sus colmillos, no los del dueño.
+      expect(t.dañoBase).toBe(x.perro.cuerpoActual.velocidad + 3);
+      expect([500 - x.perro.chakra, 9000 - x.yo.chakra, t.conNinken, x.yo.acciones ?? 0, x.yo.segundosMovidos ?? 0, x.kuro.acciones ?? 0]).toEqual([25, 0, undefined, 0, 0, 0]);
+      // Puede moverse y usar otros jutsus; el Tsūga sigue en el Ninken.
+      expect([motivoCooldown(x.yo, 'TAIJ001R'), x.perro.mantenidas.map((m) => m.id)]).toEqual([null, ['INUZ003R']]);
+      await x.h('resolver_ataque', { atacante: 'Akamaru', objetivo: 'Yami', defensa: 'ninguna' });
+      expect(x.yami.vida).toBeLessThan(5000);
+    });
+
+    it('otro Ninken se une y hacen Gatsūga, por el doble; sin otro, solo Tsūga', async () => {
+      const x = await jauria();
+      x.perro.chakra = x.perro.chakraMax = 500;
+      await x.deEl('Gatsūga');
+      const v = (p: typeof x.perro) => p.cuerpoActual.velocidad + 3;
+      expect([x.perro.ultima!.dañoBase, x.perro.ultima!.conNinken, 500 - x.perro.chakra, x.kuro.acciones, x.yo.acciones ?? 0]).toEqual([v(x.perro) + v(x.kuro), 'Kuro', 50, 1, 0]);
+      for (const objetivo of ['Yami', 'Ren']) await x.h('resolver_ataque', { atacante: 'Akamaru', objetivo, defensa: 'ninguna' });
+      x.turno();
+      expect([Math.hypot(x.kuro.pos!.x - x.perro.pos!.x, x.kuro.pos!.y - x.perro.pos!.y) <= 2.1, x.yo.pos]).toEqual([true, { x: 0, y: 0 }]);
+      const y = await jauria();
+      y.c.participantes = y.c.participantes.filter((p) => p !== y.kuro);
+      await expect(y.deEl('Gatsūga')).rejects.toThrow(/No hay otro Ninken/);
+    });
+
+    it('nunca dos Tsūga a la vez', async () => {
+      const x = await jauria();
+      await x.deEl('Tsūga');
+      await expect(x.usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' })).rejects.toThrow(/Akamaru ya está en pleno Tsūga/);
+      await expect(x.deEl('Tsūga', '4, 20', 'Kuro')).rejects.toThrow(/Akamaru ya está en pleno Tsūga/);
+      const y = await jauria();
+      await y.usa('INUZ003R', { variante: 'Tsūga', centro: '0, 20' });
+      await expect(y.deEl('Tsūga')).rejects.toThrow(/Kiba Inuzuka ya está en pleno Tsūga/);
+    });
+
+    it('su línea acaba donde se alejaría demasiado de su dueño', async () => {
+      const x = await jauria();
+      x.perro.invocacion!.hasta = 8;
+      const r = await x.deEl('Tsūga');
+      expect(JSON.stringify(r)).toMatch(/para no alejarse más de 8 m de Kiba Inuzuka/);
+      // Yami está a 6 m del dueño; Ren, a 12.
+      expect((await x.h('resolver_ataque', { atacante: 'Akamaru', objetivo: 'Ren', defensa: 'ninguna' })).resumen).toMatch(/no alcanza a Ren/);
+      x.c.pendientes = x.c.pendientes!.filter((y) => y.atacante === 'Akamaru');
+      x.turno();
+      expect([x.perro.pos!.y > 6.5, x.perro.pos!.y <= 8]).toEqual([true, true]);
+    });
+
+    it('con Sōretsu, cada Ninken lleva su línea', async () => {
+      const x = await jauria(['Sōretsu Gatsūga']);
+      await x.deEl('Gatsūga', '0, 20; 4, 20');
+      expect(x.c.pendientes!.map((y) => [y.atacante, y.tecnica.tiro!.hacia])).toEqual([['Akamaru', { x: 0, y: 20 }], ['Kuro', { x: 4, y: 20 }]]);
+    });
+
+    it('en las ventanas del turno, con lo que corre el Ninken', async () => {
+      const x = await jauria();
+      const t = await x.formas('INUZ003R');
+      expect(t.clones).toEqual(['Akamaru', 'Kuro']);
+      const suyo = t.variantes!.find((v) => v.nombre === 'Gatsūga')!.porClon!.Akamaru!;
+      await x.deEl('Gatsūga');
+      expect([suyo.chakra, suyo.alcance]).toEqual([50, x.perro.ultima!.taladro!.largo]);
+      // Ya gira: solo él puede seguir, y ha gastado su acción.
+      expect((await x.formas('INUZ003R')).clones).toBeUndefined();
+    });
+  });
 });

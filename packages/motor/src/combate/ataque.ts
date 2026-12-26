@@ -1,5 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
-import { anteEl, apuntarLineas, chocarDeFrente, frenar, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
+import { anteEl, apuntarLineas, atarASuDueno, chocarDeFrente, frenar, menosNivelDeTsuga, yaImpactado } from "./tsuga.js";
 import { dañoDeShuryo, guardarOlor } from "./rastro.js";
 import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
 import { imitaA } from "./imitar.js";
@@ -972,7 +972,10 @@ function resolverConReaccion(
   const p = pendienteDe(c, a, opciones.tecnica);
   if (p?.tecnica.taladro && p.resueltoContra.includes(o.nombre)) return { motivo: `${p.tecnica.nombre} golpea a cada uno una sola vez por turno, y a ${o.nombre} ya lo ha golpeado.` };
   // Un Tsūga sin punto, con varios rivales: va hacia el primero contra el que se resuelve.
-  if (p?.tecnica.taladro && !p.tecnica.tiro && o.pos) apuntar(a, p.tecnica, o.pos, true);
+  if (p?.tecnica.taladro && !p.tecnica.tiro && o.pos) {
+    apuntar(a, p.tecnica, o.pos, true);
+    if (p.aLaVez === undefined) atarASuDueno(c, a, p.tecnica);
+  }
   // Bajo control, de piedra o sellado (cuerpo-ajeno.ts).
   const lanzo = p?.tecnica ?? a.ultima;
   // Lo que aún se carga (Doku Outsu, Koshi Tandan) no golpea hasta el turno siguiente.
@@ -1338,7 +1341,8 @@ function fijarUno(c: Combate, p: Participante, centro: string): { resumen: strin
   if (recta) {
     apuntar(p, t, punto, !!q);
     const x = (c.pendientes ?? []).find((q) => q.tecnica === t);
-    return { resumen: `${t.nombre} va hacia (${punto.x}, ${punto.y})${x ? describirTrayectoria(c, x).replace(/^ hacia \([^)]*\)/, "") : ""}.` };
+    const corto = x?.aLaVez === undefined ? atarASuDueno(c, p, t) : "";
+    return { resumen: `${t.nombre} va hacia (${punto.x}, ${punto.y})${x ? describirTrayectoria(c, x).replace(/^ hacia \([^)]*\)/, "") : ""}.${corto}` };
   }
   if (t.salvoCono && p.pos) {
     if (distanciaEntre(p.pos, punto) < 0.1) return { motivo: `Con ${t.nombre}, «centro» es hacia dónde mira ${p.nombre}: di otro punto.` };

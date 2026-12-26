@@ -18,7 +18,8 @@
 import { ID_MARCAR } from "./rastro.js";
 import { esquivarConLosSuyos, esquivarEnElSitioConLosSuyos } from "./imitar.js";
 import { esIlusion, motivoSoloResistir } from "./ilusiones.js";
-import { ninkenDe, ninkenLibres } from "./ninken.js";
+import { motivoTsuga } from "./tsuga.js";
+import { esNinken, motivoNinken, ninkenDe, ninkenLibres } from "./ninken.js";
 import { clonesDe, clonesLibres, motivoTecnicaDeClon, TOQUE_DE_CLON } from "./clones.js";
 import { seHaDespistado } from "./despiste.js";
 import { CLONES_CONCENTRADOS, CONCENTRARSE, motivoConcentrado, salirDeConcentracion } from "./concentrado.js";
@@ -251,7 +252,7 @@ function motivoNoLanza(c: Combate, p: Participante, t: LanzaPlan, desde: Punto |
     if (t.atar) return `${x.nombre} solo tiene una acción: no le da para atar nada al arma. Llévala ya preparada.`;
     // Oler no es una técnica: si llega a la muestra se mira al hacerlo, cuando ya se haya movido (rastro.ts).
     if (/^OLFATEAR:/.test(t.id)) return motivoNoActua(x);
-    return (t.id === TOQUE_DE_CLON ? (x.invocacion?.golpe ? null : `${x.nombre} no ataca al tocar.`) : motivoTecnicaDeClon(x, t.id)) ?? motivoNoLanza(c, x, { ...t, clon: undefined }, porSegundos(c) ? sitioPrevisto(c, x, t.segundo ?? 1) : x.pos);
+    return (t.id === TOQUE_DE_CLON ? (x.invocacion?.golpe ? null : `${x.nombre} no ataca al tocar.`) : motivoTecnicaDeClon(x, t.id)) ?? (esNinken(x) ? motivoNinken(c, x, t.id, t.variante) ?? motivoTsuga(c, x, t.id, t.variante) : null) ?? motivoNoLanza(c, x, { ...t, clon: undefined }, porSegundos(c) ? sitioPrevisto(c, x, t.segundo ?? 1) : x.pos);
   }
   // Con solo el torso de piedra, al lanzarla se mira su naturaleza.
   const inm = (soloTecnicas(p) ? null : motivoNoActua(p)) ?? motivoCooldown(p, t.id);
