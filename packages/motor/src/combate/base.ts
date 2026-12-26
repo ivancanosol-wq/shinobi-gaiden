@@ -519,6 +519,8 @@ export interface Participante {
   ocultoDe?: Record<string, Oculto>;
   /** Ha atacado estando oculto: lo ven al resolverse o al cerrar el turno (oculto.ts). */
   seRevela?: true;
+  /** Está dentro de un humo o una niebla densa con sitio, y ya ha tirado Sigilo al entrar; «otra»: se ha movido dentro en otro turno y tira de nuevo (en-el-humo.ts). */
+  enHumo?: true | "otra";
   /** Los clones de cada uno que ya ha descubierto (despiste.ts). */
   despiste?: Record<string, Delatados>;
   /** Clones ilusorios del Bunshin No Jutsu: solo cuántos quedan. Los sólidos son participantes (clones.ts). */
@@ -813,6 +815,8 @@ export interface Nube {
   /** Turnos que le quedan; null = mientras se mantenga o hasta el final del combate. */
   turnos: number | null;
   mantenida?: boolean;
+  /** En qué segundo de qué turno se ha lanzado: tapa desde el siguiente (en-el-humo.ts). */
+  puesta?: { turno: number; segundo: number };
   /** Su bando la atraviesa (Kirigakure No Jutsu de los Terumi: guía a los suyos). */
   libraBando?: boolean;
   /** Nivel de la técnica que la puso (Tentai Kage disipa las de nivel 2 o menor). */

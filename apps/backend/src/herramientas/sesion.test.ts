@@ -1006,7 +1006,8 @@ describe('herramientas del narrador', () => {
     const antes = [pj.chakra, pj.acciones];
     await expect(h('tecnica_npc').ejecutar({ npc, id: 'RAIT001R', mejoras: [] })).rejects.toThrow();
     await h('tecnica_npc').ejecutar({ npc, id: 'KATO001R', mejoras: [], centro: 'Ren' });
-    expect(clon.chakra).toBeLessThan(200);
+    expect(clon.chakraMax).toBe(800);
+    expect(clon.chakra).toBeLessThan(clon.chakraMax);
     expect([pj.chakra, pj.acciones]).toEqual(antes);
     expect(c.pendientes!.at(-1)).toMatchObject({ atacante: npc });
     expect(clon.acciones).toBe(1);

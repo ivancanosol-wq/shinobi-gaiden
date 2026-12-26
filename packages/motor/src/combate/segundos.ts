@@ -25,6 +25,7 @@ import { motivoSinVoz } from "./alterados.js";
 import { centroDelArea, estaInconsciente, radioDeArea } from "./ataque.js";
 import { ATURDIDO } from "./aturdido.js";
 import type { Combate, MovimientoDeclarado, Participante, Pendiente } from "./base.js";
+import { mirarElHumo } from "./en-el-humo.js";
 import { motivoSellos } from "./clones.js";
 import { ajustarEscena } from "./medidores.js";
 import { motivoNoAtaca } from "./cuerpo-ajeno.js";
@@ -293,6 +294,8 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
   }
   apuntarCopias(c);
   for (const m of van.filter((y) => !ataca(y))) mueve(m);
+  // Quien se ha metido en el humo se tapa antes de que le llegue nada (Ivan, 26-12-2026).
+  frases.push(...mirarElHumo(c, s, venian));
   // A quien se cubre en ese segundo le alcanza antes (Ivan, 26-12-2026): el tiro va a donde estaba.
   for (const { atacante, tecnica: t } of ahora) {
     const p = buscarParticipante(c, atacante);

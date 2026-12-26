@@ -11,8 +11,8 @@
  * Ni Vida ni posición: no son participantes.
  *
  * Clones sólidos (Ivan, 24-12-2026), los de `SOLIDOS`: cada uno es un participante, en el mapa y en el
- * bando de su dueño, con una acción y 3 de movimiento por turno, se mueva o no el original. Vida y
- * Chakra: el 20 % de los de su dueño; atributos, los suyos −5; cuerpo, −3; las mismas técnicas. Se
+ * bando de su dueño, con una acción y 3 de movimiento por turno, se mueva o no el original. Vida, el
+ * 20 % de la de su dueño; Chakra, el 80 %; atributos, los suyos −5; cuerpo, −3; las mismas técnicas. Se
  * deshacen a 0 de Vida o de Chakra, inconscientes o aturdidos, y con su dueño inconsciente (o sin Chakra).
  * Concentrados ganan Chakra para él (concentrado.ts) y despistan a quien lo ataca (despiste.ts). Lo que diga su técnica va por delante:
  * - de humo, papel: cualquier golpe los deshace; solo técnicas de su clan (también el de arena y el de aves);
@@ -176,7 +176,9 @@ export function atacarClon(
 
 // ---- Sólidos ----
 
+/** Vida, el 20 % de la de su dueño; Chakra, el 80 % (Ivan, 26-12-2026: «hay que ponerles 80 % del chakra del original»; «vida no»). */
 const PARTE = 0.2;
+const PARTE_CHAKRA = 0.8;
 const MENOS_ATRIBUTOS = 5;
 const MENOS_CUERPO = 3;
 
@@ -237,10 +239,11 @@ export function sacarClones(c: Combate, p: Participante, t: TecnicaLanzada, s: S
       ...(p.rasgos ? { rasgos: p.rasgos } : {}),
       ...(p.primerElemento ? { primerElemento: p.primerElemento } : {}),
     });
-    const parte = t.id === CLON_CORROSIVO ? 1 / (cuantos + 1) : PARTE;
-    const trozo = (n: number) => Math.max(1, Math.floor(n * parte + 1e-9));
+    // Los de Iryo Kage Bushin se reparten la Vida y el Chakra con él: lo dice su texto.
+    const reparte = t.id === CLON_CORROSIVO ? 1 / (cuantos + 1) : null;
+    const trozo = (n: number, parte = PARTE) => Math.max(1, Math.floor(n * (reparte ?? parte) + 1e-9));
     x.vida = x.vidaMax = s.fragil ? 1 : t.id === CLON_DE_ARENA ? Math.max(1, valorDe(t.efectos, /^de resistencia( del clon)?$/)) : t.id === "INMO102E" ? 2 * m : trozo(p.vidaMax);
-    x.chakra = x.chakraMax = trozo(p.chakraMax);
+    x.chakra = x.chakraMax = trozo(p.chakraMax, PARTE_CHAKRA);
     // Lo que tiene por ser quien es: resistencias, aldea, pacto, contraataques de su jutsu base…
     for (const k of ["resistencias", "aldea", "pacto", "rango", "conKaton", "conFuuton", "pisaLava", "kaigan"] as const) if (p[k] !== undefined) Object.assign(x, { [k]: structuredClone(p[k]) });
     x.efectos = structuredClone(p.efectos.filter((e) => (e.bono || e.nombre === "Contraataque") && e.turnos === null && !e.de && !p.mantenidas.some((y) => y.id === e.origen)));
@@ -365,7 +368,7 @@ export function nubeDeClon(c: Combate, x: Participante): void {
   const id = x.invocacion?.clon?.id;
   const dueño = x.invocador ? buscarParticipante(c, x.invocador) : undefined;
   if (!id || !DEJA_NUBE.includes(id) || !x.pos || !dueño) return;
-  ponerNube(c, dueño, { tipo: "niebla", tecnica: "Kage Bunshin", origen: id, turnos: 2, centro: { ...x.pos }, radio: RADIO_NUBE });
+  ponerNube(c, dueño, { tipo: "niebla", tecnica: "Kage Bunshin", origen: id, turnos: 2, centro: { ...x.pos }, radio: RADIO_NUBE, puesta: { turno: c.turno, segundo: c.segundo ?? 1 } });
 }
 
 /** Los que ya no se sostienen. */

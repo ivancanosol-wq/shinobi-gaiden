@@ -20,6 +20,10 @@ export interface Oculto {
   visto?: Punto;
   /** El último ataque declarado antes de ocultarse: hasta ese, lo tenía a la vista. */
   desde: number;
+  /** Lo ha perdido de vista al meterse en el humo: al salir, lo ve (en-el-humo.ts). */
+  humo?: true;
+  /** Lo que ese rival había lanzado antes de ocultarse él, pero le llega después: también va a ciegas. */
+  ciegos?: number[];
   /** El turno en que ese rival lo ha buscado. */
   buscado?: number;
 }
@@ -32,16 +36,18 @@ const quienesNoLoVen = (c: Combate, o: Participante, b: Participante): Participa
 export function ocultarse(c: Combate, o: Participante, b: Participante): void {
   delete o.seRevela;
   for (const x of quienesNoLoVen(c, o, b)) {
-    const antes = o.ocultoDe?.[x.nombre];
-    const visto = antes ? antes.visto : o.pos && { ...o.pos };
-    o.ocultoDe = { ...o.ocultoDe, [x.nombre]: { ...antes, turno: c.turno, desde: antes?.desde ?? c.ultimoAtaque ?? 0, ...(visto ? { visto } : {}) } };
+    // Una tirada ganada al moverse vale también fuera del humo.
+    const { humo: _h, ...antes } = o.ocultoDe?.[x.nombre] ?? ({} as Partial<Oculto>);
+    const yaLoEra = !!o.ocultoDe?.[x.nombre];
+    const visto = yaLoEra ? antes.visto : o.pos && { ...o.pos };
+    o.ocultoDe = { ...o.ocultoDe, [x.nombre]: { ...antes, turno: c.turno, desde: antes.desde ?? c.ultimoAtaque ?? 0, ...(visto ? { visto } : {}) } };
   }
 }
 
 /** Lo que sabe `a` de dónde está `o`, si no lo ha descubierto. `x`: lo lanzado antes de que se ocultara iba contra alguien a la vista. */
 export function ocultoPara(a: Participante, o: Participante, x?: Pendiente): Oculto | null {
   const e = o.ocultoDe?.[a.nombre];
-  return e && !(x && (x.id ?? 0) <= e.desde) ? e : null;
+  return e && !(x && (x.id ?? 0) <= e.desde && !e.ciegos?.includes(x.id ?? 0)) ? e : null;
 }
 
 /** Donde cree que está. */
@@ -50,6 +56,7 @@ export const dondeLoCree = (a: Participante, o: Participante): Punto | undefined
 /** Ya saben dónde está. Devuelve si alguien no lo sabía. */
 export function descubrir(o: Participante): boolean {
   const estaba = !!o.ocultoDe;
+  if (o.enHumo) o.enHumo = true;
   delete o.ocultoDe;
   delete o.seRevela;
   if (estaba && o.inadvertido?.posicion) {
@@ -60,8 +67,15 @@ export function descubrir(o: Participante): boolean {
 }
 
 /** Se ha movido: si no ha tirado Sigilo este turno, lo ven. */
-export const moverseOculto = (c: Combate, p: Participante): string | null =>
-  p.ocultoDe && Object.values(p.ocultoDe).every((e) => e.turno !== c.turno) && descubrir(p) ? `${p.nombre} se mueve sin tirar Sigilo: ya se le ve.` : null;
+export function moverseOculto(c: Combate, p: Participante): string | null {
+  if (!p.ocultoDe || Object.values(p.ocultoDe).some((e) => e.turno === c.turno)) return null;
+  if (p.enHumo) {
+    // Dentro del humo tira otra vez, sin gastar nada (en-el-humo.ts).
+    p.enHumo = "otra";
+    return null;
+  }
+  return descubrir(p) ? `${p.nombre} se mueve sin tirar Sigilo: ya se le ve.` : null;
+}
 
 /** Al cerrar el turno: quien ha atacado deja de estar oculto; el rival que el PJ no ha descubierto sigue sin salir en el mapa. */
 export function ocultoAlFinal(c: Combate, p: Participante): void {
