@@ -1211,7 +1211,7 @@ Las demás, como «al Humo» o «al Sellar», valen solo en lo que explica su t�
 - **Gigante:** mides de 2 a 4 veces más. Tienes un Escudo de [FUE+CCK] que se regenera cada turno. No esquivas ataques de quien no es gigante, y solo entablas Taijutsu con otro gigante. Al andar vas recto y destruyes árboles y rocas; los muros, las casas y las paredes de roca sí te frenan.
 - **Diminuto:** haces la mitad de daño. Puedes esquivar sin cooldown, pero no bloquear a quien no es diminuto.
 
-### 14.13 Gordura, Hidratación y Furor
+### 14.13 Gordura, Hidratación, Furor y fuentes de agua
 
 Son reservas de algunos clanes. La app las lleva en combate.
 
@@ -1219,6 +1219,7 @@ Son reservas de algunos clanes. La app las lleva en combate.
 - **Píldoras Akimichi:** van en orden, verde, amarilla y roja. Llenan la Gordura y dan su bono y una especialidad durante unos turnos. Al acabar te quedas sin Gordura y, tras la roja, inconsciente.
 - **Hidratación,** de los Hōzuki: empiezas con tu Tenketsu. La que inviertes se gasta, y te hidratas al regenerar Chakra. El Suika No Jutsu la gasta para amortiguar un golpe físico.
 - **Furor,** de los Shijin: cada Senritsu te da una carga. Un turno sin Senritsu las pierdes todas, y Bis las consume.
+- **Fuentes de agua,** de los Terumi con Dominio De La Forma Del Agua: llevas [MCCKx1] dentro del cuerpo y empiezas el combate con todas. Un ninjutsu Suiton que lances por la boca suma [MCCKx1] de Lesión por 5 de Chakra, y puedes gastar fuentes para cubrir el agua que pida: cada una vale por 1 metro de radio. El Suikōsen, el Enshōka y el Gōka Dan siempre salen por la boca. Mimesis pide 3, gasta 1 más por cada turno que la mantengas y al terminar pierdes las que te queden. Con Naizai Rensei gastas las que digas en un ninjutsu elemental: cada una suma [MCCKx1] de Daño y vale por 1 metro de radio del agua que pida el jutsu. Recuperas 1 cada turno que renuncies a regenerar Chakra.
 
 ### 14.14 Clones y Ninken
 

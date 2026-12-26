@@ -11,10 +11,12 @@ import {
   aplicarSecuelas,
   atributosEnCombate,
   curarSecuelas,
+  desactivarTecnica,
   empezarCombate,
   finDeTurno,
   motivoDeclaradas,
   motivoSellos,
+  regenerarChakra,
   registrarTecnica,
   resolverAtaque,
   secuelasDelCombate,
@@ -164,7 +166,7 @@ describe('Mimesis', () => {
     expect(de(r, 'Lesión')).toMatchObject([{ nivel: 'crítico' }]);
     expect(de(r, 'Sangrado')).toMatchObject([{ nivel: 'crítico' }]);
     expect(de(r, 'Mareo')).toEqual([]);
-    expect(motivoDeclaradas(s, { id: 'SUIT002R', naturaleza: 'Suiton' }, ['TERU302E'])).toMatch(/una vez por combate/);
+    expect(motivoDeclaradas(s, { id: 'SUIT002R', naturaleza: 'Suiton' }, ['TERU302E'])).toMatch(/necesita 3 fuentes de agua.*le quedan 0 de 4/);
     const quedan = curarSecuelas(secuelasDelCombate(r)!, 'crítico').quedan!;
     expect(textoSecuelas(quedan)).toBe('un brazo amputado para siempre');
     // En otra misión: de la ficha, y sin contarlo dos veces si también venía de la misión.
@@ -173,6 +175,26 @@ describe('Mimesis', () => {
     aplicarAmputaciones(y, amputacionesDe(r));
     expect(amputacionesDe(y)).toEqual({ brazos: 1 });
     expect(textoAmputaciones(amputacionesDe(y))).toBe('Le falta un brazo');
+  });
+
+  it('mantenido gasta 1 fuente más por turno, se corta al acabarse y al terminar pierde las que queden', () => {
+    for (const deja of [true, false]) {
+      const { c, s } = preparar();
+      s.especialidades = ['TERU302E'];
+      const t = { id: 'SUIT001R', nombre: 'Suikōsen', naturaleza: 'Suiton', nivel: 1, efectos: [{ valor: 40, tipo: 'de Daño' }, { valor: 40, tipo: 'de Empuje' }] };
+      expect(registrarTecnica(s, t, { con: ['TERU302E'], porTurno: 35 }).join(' ')).toMatch(/le quedan 1/);
+      const f = s.recursos!['Fuentes de agua']!;
+      expect(() => regenerarChakra(s, { fuente: true })).toThrow(/sigue con Mimesis/);
+      if (deja) {
+        desactivarTecnica(s, 'SUIT001R');
+        expect(finDeTurno(c).join(' ')).toMatch(/se queda sin fuentes/);
+      } else {
+        expect(finDeTurno(c).join(' ')).toMatch(/gasta 1 fuente de agua más/);
+        expect(f.valor).toBe(0);
+        expect(finDeTurno(c).join(' ')).toMatch(/no tiene más fuentes de agua: Suikōsen se corta/);
+      }
+      expect([f.valor, s.mantenidas.length, s.mimesis]).toEqual([0, 0, undefined]);
+    }
   });
 
   it('si no llega a 30, sale normal y no se gasta; se puede elegir la pierna', () => {

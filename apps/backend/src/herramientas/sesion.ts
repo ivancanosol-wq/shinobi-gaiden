@@ -105,6 +105,8 @@ import {
   esReparar,
   esTaiso,
   puedeTaiso,
+  conDominio,
+  fuentesQueGasta,
   motivoAgua,
   motivoVirus,
   motivoSumar,
@@ -306,6 +308,9 @@ export function lanzadaSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta): TecnicaLan
   const elemento = elementoPropio(t.naturaleza, t.nombre);
   return { ...formaDe(t.id, formaDeSuelta(uso.variante, uso.nivel)), id: t.id, nombre: uso.variante ? `${t.nombre} (${uso.variante})` : t.nombre, naturaleza: t.naturaleza, ...(uso.variante ? { variante: uso.variante } : {}), ...(typeof (uso as { chakra?: unknown }).chakra === 'number' ? { coste: (uso as { chakra: number }).chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(elemento ? { elemento } : {}), ...(uso.arrojadiza ? { proyectil: true } : {}), ...(uso.golpes ? { golpes: uso.golpes } : {}) };
 }
+
+/** Su elemento, si lo tiene (en la cabecera va detrás de Yin o Yang: «Yang · Suiton»). */
+const naturalezaDeSuelta = (t: TecnicaSueltaLeida): string => (/katon|suiton|fuu?ton|doton|raiton/i.test(t.tipo) ? t.tipo : t.naturaleza);
 
 /** «Daño total» de una técnica suelta (Shinkūgyoku): con varios blancos, el motor lo divide. */
 function repartirSuelta(t: TecnicaSueltaLeida, uso: UsoSuelta, vBlancos: unknown): string | null {
@@ -720,7 +725,7 @@ const DESCRIPCION_OBJETOS =
   'Armas y herramientas de objetos.md que usa en esta ofensiva, una vez por unidad («Kunai», «Kunai», «Sello explosivo»): con Ataque Empuñado (BUKI001R), Ataque Arrojadizo (BUKI002R) o Uso De Herramientas (BUKI003R). El motor comprueba si el arma se empuña o se arroja (su «Uso» en objetos.md: un kunai, las dos; un shuriken, solo arrojado) y el Valor de Tamaño, suma el daño por tamaño y los efectos del objeto y gasta la munición (las empuñadas no se gastan; del Arco y Flechas, una flecha por cada vez que lo nombres). Hilo metálico, sello explosivo o bomba de humo van atados a las armas, uno por arma en el orden en que los dices: atar cada uno cuesta 1 acción más, salvo si ya lo dejó preparado (herramienta «atar») o tiene Kōgu No Ketsugō. El hilo da +1 nivel para esquivarla. Un sello explosivo solo se lanza unido a un arma; suelto se coloca: BUKI003R con «Sello explosivo» y, en «centro», dónde, a 2 m o menos (sin él, a sus pies); se detona desde el turno siguiente con «herramienta». Lo que se clava sin dar a nadie se usa luego con la herramienta «herramienta». Uso De Herramientas: una herramienta por uso, y una cosa más por cada mejora «Herramienta o arma extra». Ōgata No Kiryū (BUKI103E): un ninjutsu con un arma grande en «objetos» sale como un golpe con ella. Cada arma empuñada ataca una vez por turno; solo se arrojan las arrojadizas y las flechas. Las que saca de una técnica activa, por su nombre y el del arma: «Suiki Sōsei: Katana». Una Chakura Tō: «Chakura Tō: Katana» (un NPC, solo si su ficha dice que la lleva).';
 
 const DESCRIPCION_CON =
-  'Especialidades que declara en este uso y que tiene: con Golpe Rápido, Rensoku Dageki (TAIJ103E, justo después de otro Golpe Rápido, fuera del entablado: no gasta acción), Kensei No Mōi (TAIJ102E, es una finta: sin daño, y su acción siguiente es sigilosa) y Uke Nagashi (TAIJ101E, en el entablado, con el Bloqueo o la Esquiva ya activados: para la ofensiva y contraataca); con Golpe Fuerte, Zutsū Uchi (TAIJ201E, a la cabeza: Mareo) e Ichi-Ni (TAIJ202E, en el entablado, tras un Golpe Rápido que ha dado: sigiloso, sin gastar acción y se resuelve con resolver_ataque); con Agarre, Sekkō Inyō (TAIJ301E, un sello en vez de la ventaja), Kaiten (HYUG201E, una vez por combate), Raikyū con el número de esferas («RAIT102E:3»), Suijin No Mizuumi (SUIT101E, el Suikōsen hace un lago), Enkei Keisei (DOTO101E, el Doryūheki sale como cúpula alrededor del usuario), Tsuchi No Oka (DOTO202E, el Ganchūrō levanta una colina sin daño debajo del usuario; en_montana dice dónde queda él y los suyos), Aramijutsu (FUUT301E, el Empuje por Ráfaga lanza al rival hacia arriba: cae y recibe 1 de Daño por metro), Kaen Suishin (KATO203E, el Enshōka mientras cae: sus metros de alcance de más se restan de la caída), Sekai No Ishi (YIN101E, el Sōtaishiki sale como ilusión a distancia), Meisō No Toriko (YIN103E, el Sōtaishiki con Control Mental), Sasayaki No Mure (YIN201E, el Genmongan como ilusión), Yūkei No Jutsu (YIN302E, con cualquier genjutsu: su siguiente ataque a quien caiga es sigiloso), Yūgen No Kiri (KODO101E, el Dokugiri Kotaro alucinógeno), Mimesis (TERU302E, con un ninjutsu Suiton por la boca, una vez por combate: si con el empuje llega a 30 de Lesión, amputa para siempre; «TERU302E:pierna» para una pierna; si no, un brazo), Hoshi Kai (RESI303E, con Resistencia Ilusoria: +10 a su próxima tirada; con aliados, los saca a ellos si los toca). Con una Chakura Tō en «objetos», la ventaja que elige por 20 de Chakra: «Chakura Tō:Sangrado» (o el efecto que sume), «Chakura Tō:anular» o «Chakura Tō:ninjutsu» (para chocar contra ninjutsu). Ryūha No Chūkei, qué efecto del arma aplica: «Ryūha:Lesión». Solo en combate.';
+  'Especialidades que declara en este uso y que tiene: con Golpe Rápido, Rensoku Dageki (TAIJ103E, justo después de otro Golpe Rápido, fuera del entablado: no gasta acción), Kensei No Mōi (TAIJ102E, es una finta: sin daño, y su acción siguiente es sigilosa) y Uke Nagashi (TAIJ101E, en el entablado, con el Bloqueo o la Esquiva ya activados: para la ofensiva y contraataca); con Golpe Fuerte, Zutsū Uchi (TAIJ201E, a la cabeza: Mareo) e Ichi-Ni (TAIJ202E, en el entablado, tras un Golpe Rápido que ha dado: sigiloso, sin gastar acción y se resuelve con resolver_ataque); con Agarre, Sekkō Inyō (TAIJ301E, un sello en vez de la ventaja), Kaiten (HYUG201E, una vez por combate), Raikyū con el número de esferas («RAIT102E:3»), Suijin No Mizuumi (SUIT101E, el Suikōsen hace un lago), Enkei Keisei (DOTO101E, el Doryūheki sale como cúpula alrededor del usuario), Tsuchi No Oka (DOTO202E, el Ganchūrō levanta una colina sin daño debajo del usuario; en_montana dice dónde queda él y los suyos), Aramijutsu (FUUT301E, el Empuje por Ráfaga lanza al rival hacia arriba: cae y recibe 1 de Daño por metro), Kaen Suishin (KATO203E, el Enshōka mientras cae: sus metros de alcance de más se restan de la caída), Sekai No Ishi (YIN101E, el Sōtaishiki sale como ilusión a distancia), Meisō No Toriko (YIN103E, el Sōtaishiki con Control Mental), Sasayaki No Mure (YIN201E, el Genmongan como ilusión), Yūkei No Jutsu (YIN302E, con cualquier genjutsu: su siguiente ataque a quien caiga es sigiloso), Yūgen No Kiri (KODO101E, el Dokugiri Kotaro alucinógeno), Mimesis (TERU302E, con un ninjutsu Suiton por la boca y 3 fuentes de agua dentro del cuerpo, que gasta todas al terminar: si con el empuje llega a 30 de Lesión, amputa para siempre; «TERU302E:pierna» para una pierna; si no, un brazo), Dominio De La Forma Del Agua (TERU003R, un Terumi con su rama 3 lanza por la boca un ninjutsu Suiton, o Katon y Doton si tiene Naizai Rensei: suma Lesión por 5 de Chakra; «TERU003R:3» gasta además 3 fuentes de dentro para cubrir el agua que pida; el Suikōsen, el Enshōka y el Gōka Dan ya lo llevan solos), Naizai Rensei (TERU301E, con cualquier ninjutsu elemental y cuántas de sus fuentes de dentro gasta, «TERU301E:3»: más Daño por cada una y cubren el agua que pida el jutsu), Hoshi Kai (RESI303E, con Resistencia Ilusoria: +10 a su próxima tirada; con aliados, los saca a ellos si los toca). Con una Chakura Tō en «objetos», la ventaja que elige por 20 de Chakra: «Chakura Tō:Sangrado» (o el efecto que sume), «Chakura Tō:anular» o «Chakura Tō:ninjutsu» (para chocar contra ninjutsu). Ryūha No Chūkei, qué efecto del arma aplica: «Ryūha:Lesión». Solo en combate.';
 
 function texto(v: unknown, nombre: string): string {
   if (typeof v !== 'string' || !v.trim()) throw new ErrorHerramienta(`Falta «${nombre}»`);
@@ -968,9 +973,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const nivelPedido = d.nivel === undefined || d.nivel === null ? tiene.nivel : entero(d.nivel, 'nivel');
         const combateS = combateDe(ctx);
         const yoS = combateS?.participantes.find((p) => p.esPJ);
+        const conS = modo === 'activar' ? declaradas((e as { con?: unknown }).con) : [];
+        if (conS.length && !yoS) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
         if (yoS) {
           if (modo === 'mantener') throw new ErrorHerramienta('En combate las técnicas mantenidas se cobran solas al cerrar el turno.');
-          const cd = motivoCooldown(yoS, suelta.id) ?? motivoSer(combateS!, yoS, suelta.id, String(d.variante ?? '')) ?? motivoSellos(yoS, { id: suelta.id, naturaleza: suelta.naturaleza }, [], combateS!.turno) ?? motivoCopias(yoS, suelta.id, String(d.variante ?? ''));
+          const cd = motivoDeclaradas(yoS, { id: suelta.id, naturaleza: naturalezaDeSuelta(suelta) }, conS) ?? motivoCooldown(yoS, suelta.id) ?? motivoSer(combateS!, yoS, suelta.id, String(d.variante ?? '')) ?? motivoSellos(yoS, { id: suelta.id, naturaleza: suelta.naturaleza }, [], combateS!.turno) ?? motivoCopias(yoS, suelta.id, String(d.variante ?? ''));
           if (cd) throw new ErrorHerramienta(cd);
         }
         const usoS = usoTecnicaSuelta(
@@ -986,7 +993,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const soloDefS = yoS && (motivoChoque(combateS!, yoS, lanzadaSuelta(suelta, usoS), reaccionDe(d), 0) ?? motivoSoloDefensa(yoS, usoS.efectos) ?? motivoNoAtaca(yoS, modo !== 'mantener' && esOfensiva(lanzadaSuelta(suelta, usoS)), reaccionDe(d)));
         if (soloDefS) throw new ErrorHerramienta(soloDefS);
         let clonesS: string | null = null;
-        const conCampoS = costeEnCombate(combateS, yoS, lanzadaSuelta(suelta, usoS), modo === 'mantener' ? 0 : usoS.chakra + Math.max(0, masChakra));
+        const conCampoS = costeEnCombate(combateS, yoS, lanzadaSuelta(suelta, usoS), modo === 'mantener' ? 0 : usoS.chakra + costeDeDeclaradas(conS) + Math.max(0, masChakra));
         const coste = modo === 'mantener' ? (usoS.porTurno ?? 0) : conCampoS.coste;
         if (modo === 'mantener' && usoS.porTurno === null) throw new ErrorHerramienta(`«${suelta.nombre}» no tiene coste por turno.`);
         const { barras: b } = calcularEstado({ ...ctx.partida, misionActiva: null });
@@ -997,7 +1004,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           avisoS = accionEnCombate(yoS, suelta.id, reaccionDe(d), usoS.nivel, modo === 'mantener', yoS, suelta.naturaleza);
           pagarChakra(yoS, coste); // primero la reserva del Modo Sennin (normas 10.1)
           chakraS = yoS.chakra;
-          espS = [...conCampoS.notas, ...registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) })];
+          espS = [...conCampoS.notas, ...registrarTecnica(yoS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, con: conS, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) })];
           despuesDeDeclarar(ctx, combateS, yoS, reaccionDe(e));
           await guardarCombate(ctx, combateS);
         } else {
@@ -1055,7 +1062,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const hono = t.variante === HONO ? motivoHono(combate, yo, aliadosDe(combate, (e as { aliados?: unknown })?.aliados), elegidas.length) : null;
       if (hono) throw new ErrorHerramienta(hono);
       const { con: conPJ, ...ventajas } = separarVentajas(modo === 'activar' ? declaradas((e as { con?: unknown })?.con) : []);
-      let con = conPJ;
+      let con = modo === 'activar' && !(e as { objetos?: unknown[] })?.objetos?.length ? conDominio(yo, t.tecnica.id, conPJ) : conPJ;
       // Sanshoku No Ganyaku (Ivan, 18-12-2026): el color va en «variante» y la especialidad que da, en «con».
       const pildora = modo === 'activar' && t.tecnica.id === 'AKIM301E';
       let espPildora: string | undefined;
@@ -1090,7 +1097,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = modo === 'activar' && TAI_ATARI.test(t.efecto) ? motivoTaiAtari(yo) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoReparar(combate!, yo, t.tecnica.id, t.variante) ?? motivoIdo(combate!, yo, t.tecnica.id) ?? motivoNinken(combate!, yo, t.tecnica.id, t.variante) ?? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoSumar(combate!, yo, t.tecnica.id) ?? motivoAgua(combate!, yo, t.tecnica.id) ?? motivoOla(combate!, yo, t.tecnica.id, t.variante) ?? motivoDragones(combate!, yo, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, yo, t.tecnica.id, t.variante, (e as { cantidad?: number })?.cantidad ?? undefined) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoSellos(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, variante: t.variante }, con, combate!.turno) ?? motivoSanpo(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
+        const req = motivoRequisito(yo, t.datos.requisito, t.tecnica.nombre) ?? (modo === 'activar' ? motivoReparar(combate!, yo, t.tecnica.id, t.variante) ?? motivoIdo(combate!, yo, t.tecnica.id) ?? motivoNinken(combate!, yo, t.tecnica.id, t.variante) ?? motivoVirus(combate!, yo, t.tecnica.id) ?? motivoSumar(combate!, yo, t.tecnica.id) ?? motivoAgua(combate!, yo, t.tecnica.id, fuentesQueGasta(con)) ?? motivoOla(combate!, yo, t.tecnica.id, t.variante, fuentesQueGasta(con)) ?? motivoDragones(combate!, yo, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, yo, t.tecnica.id, t.variante, (e as { cantidad?: number })?.cantidad ?? undefined) ?? motivoGigante(combate!, yo, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoSelloDeSangre(yo, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, yo, t.tecnica.id) ?? motivoNieve(combate!, yo, t.tecnica.id) ?? motivoClima(combate!, yo, t.tecnica.id) ?? motivoSer(combate!, yo, t.tecnica.id, t.variante) ?? motivoSellos(yo, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, variante: t.variante }, con, combate!.turno) ?? motivoSanpo(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) ?? motivoNiji(combate!, yo, t.tecnica.id, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)) : null);
         if (req) throw new ErrorHerramienta(req);
       }
       const atrPJ = yo ? atributosEnCombate(yo) : leerAtributos(f.atributos);
@@ -1260,8 +1267,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         const guardadoS = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === npc.toLowerCase());
         const atrS = (pS && atributosEnCombate(pS)) ?? numerosDe(guardadoS?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
         if (!atrS) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
+        const conS = declaradas(d.con);
+        if (conS.length && !pS) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
         if (pS) {
-          const cd = motivoCooldown(pS, suelta.id) ?? motivoSer(combateS!, pS, suelta.id, String(d.variante ?? '')) ?? motivoSellos(pS, { id: suelta.id, naturaleza: suelta.naturaleza }, [], combateS!.turno) ?? motivoCopias(pS, suelta.id, String(d.variante ?? ''));
+          const cd = motivoDeclaradas(pS, { id: suelta.id, naturaleza: naturalezaDeSuelta(suelta) }, conS) ?? motivoCooldown(pS, suelta.id) ?? motivoSer(combateS!, pS, suelta.id, String(d.variante ?? '')) ?? motivoSellos(pS, { id: suelta.id, naturaleza: suelta.naturaleza }, [], combateS!.turno) ?? motivoCopias(pS, suelta.id, String(d.variante ?? ''));
           if (cd) throw new ErrorHerramienta(cd);
         }
         const usoS = usoTecnicaSuelta(
@@ -1282,10 +1291,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
           if (pS.invocacion && !clonS && !(pS.invocacion.ser && pS.invocacion.tecnicas?.includes(suelta.id))) throw new ErrorHerramienta(`${pS.nombre} es una invocación: solo lanza técnicas de su árbol o de su ficha.`);
           avisoN = accionEnCombate(pS, suelta.id, reaccionDe(d), usoS.nivel, false, pS, suelta.naturaleza);
           // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
-          const conCampoN = costeEnCombate(combateS, pS, lanzadaSuelta(suelta, usoS), usoS.chakra);
+          const conCampoN = costeEnCombate(combateS, pS, lanzadaSuelta(suelta, usoS), usoS.chakra + costeDeDeclaradas(conS));
           usoS.chakra = conCampoN.coste;
           pagarChakra(pS, usoS.chakra);
-          espN = [...conCampoN.notas, ...registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) })];
+          espN = [...conCampoN.notas, ...registrarTecnica(pS, lanzadaSuelta(suelta, usoS), { porTurno: usoS.porTurno, con: conS, combate: combateS, aliados: aliadosDe(combateS, (d as { aliados?: unknown }).aliados) })];
           despuesDeDeclarar(ctx, combateS, pS, reaccionDe(d));
           await guardarCombate(ctx, combateS);
         } else if (!combateS) await recordarCuracion(ctx, npc, usoS.efectos);
@@ -1329,7 +1338,8 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       const guardado = ctx.estado.npcs.find((n) => n.nombre.toLowerCase() === npc.toLowerCase());
       const atr = (p && atributosEnCombate(p)) ?? numerosDe(guardado?.ficha.combate)?.atributos ?? numerosDe(d.numeros)?.atributos;
       if (!atr) throw new ErrorHerramienta(`No tengo la ficha de «${npc}»: pasa sus atributos y su cuerpo en «numeros».`);
-      const { con: conN, ...ventajasN } = separarVentajas(declaradas(d.con));
+      const { con: conD, ...ventajasN } = separarVentajas(declaradas(d.con));
+      const conN = (d.objetos as unknown[] | undefined)?.length ? conD : conDominio(p, t.tecnica.id, conD);
       if (conN.length && !p) throw new ErrorHerramienta('Las especialidades que se declaran («con») solo cuentan en combate.');
       // Invocaciones (Ivan, 14 y 16-12-2026): sus técnicas van ligadas a su ficha. Los jefes,
       // las ramas, especialidades y técnicas propias de ella y los Senpō de su familia; las normales, las de su árbol de invocación que tenga su invocador.
@@ -1360,7 +1370,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
         if (kw) throw new ErrorHerramienta(kw);
         const sprint = TAI_ATARI.test(t.efecto) ? motivoTaiAtari(p) : null;
         if (sprint) throw new ErrorHerramienta(sprint);
-        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoReparar(combate!, p, t.tecnica.id, t.variante) ?? motivoIdo(combate!, p, t.tecnica.id) ?? motivoNinken(combate!, p, t.tecnica.id, t.variante) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoSumar(combate!, p, t.tecnica.id) ?? motivoAgua(combate!, p, t.tecnica.id) ?? motivoOla(combate!, p, t.tecnica.id, t.variante) ?? motivoDragones(combate!, p, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, p, t.tecnica.id, t.variante, typeof d.cantidad === 'number' ? d.cantidad : undefined) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoSellos(p, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, variante: t.variante }, conN, combate!.turno) ?? motivoSanpo(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
+        const req = motivoRequisito(p, t.datos.requisito, t.tecnica.nombre) ?? motivoReparar(combate!, p, t.tecnica.id, t.variante) ?? motivoIdo(combate!, p, t.tecnica.id) ?? motivoNinken(combate!, p, t.tecnica.id, t.variante) ?? motivoVirus(combate!, p, t.tecnica.id) ?? motivoSumar(combate!, p, t.tecnica.id) ?? motivoAgua(combate!, p, t.tecnica.id, fuentesQueGasta(conN)) ?? motivoOla(combate!, p, t.tecnica.id, t.variante, fuentesQueGasta(conN)) ?? motivoDragones(combate!, p, t.tecnica.id, t.variante) ?? motivoSatetsu(combate!, p, t.tecnica.id, t.variante, typeof d.cantidad === 'number' ? d.cantidad : undefined) ?? motivoGigante(combate!, p, { id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza }, aliadosDe(combate, d.aliados)) ?? motivoSelloDeSangre(p, t.efecto, t.tecnica.nombre) ?? motivoAbura(combate!, p, t.tecnica.id) ?? motivoNieve(combate!, p, t.tecnica.id) ?? motivoClima(combate!, p, t.tecnica.id) ?? motivoTerreno(p, t.tecnica.id, t.variante) ?? motivoSer(combate!, p, t.tecnica.id, t.variante) ?? motivoSellos(p, { id: t.tecnica.id, naturaleza: t.datos.naturaleza, variante: t.variante }, conN, combate!.turno) ?? motivoSanpo(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoNiji(combate!, p, t.tecnica.id, aliadosDe(combate, d.aliados)) ?? motivoTensei(p, t.tecnica.id, t.variante, aliadosDe(combate, d.aliados));
         if (req) throw new ErrorHerramienta(req);
       }
       const topeClon = deClon ? nivelMaxTecnica(nivelPorExp(deClon.exp)) : undefined;
