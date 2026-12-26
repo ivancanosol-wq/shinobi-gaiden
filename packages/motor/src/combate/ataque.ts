@@ -82,7 +82,7 @@ import { esOla, moverOla, resolverOla } from "./ola.js";
 import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
-import { alcanzarAlResto, llevarPegados, pegarSellos } from "./herramientas.js";
+import { alcanzaAlDueño, alcanzarAlResto, llevarPegados, pegarSellos } from "./herramientas.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, dejarCaer, dondeSeCruzan, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
 import { avanzar, cortarFila, dondeLoEspera, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { defenderEnPostura, enGuardia } from "./postura.js";
@@ -766,6 +766,7 @@ export function resolverAtaque(
   aSuSitio("receptor" in r && r.receptor === o?.nombre);
   if ("motivo" in r) return r;
   if (a && o && x?.tecnica.pega) r.resumen += ` ${pegarSellos(c, a, o, x.tecnica, r.receptor === o.nombre)}`;
+  if (a && x?.tecnica.pegadoA) r.resumen = [r.resumen, alcanzaAlDueño(c, a, x)].filter(Boolean).join(" ");
   // Lo ha alcanzado o ha tenido que defenderse: ya saben dónde está (oculto.ts).
   if (a && o && a !== o && !r.falla && (r.receptor === o.nombre || ["esquiva", "bloqueo", "choque"].includes(defensa)) && descubrir(o)) r.resumen += ` Ya se ve dónde está ${o.nombre}.`;
   const cortado = cortarFila(c, foto);

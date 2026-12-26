@@ -256,14 +256,22 @@ export function alcanzarAlResto(c: Combate, dueño: Participante, x: Pendiente, 
   return frases.map((f) => ` ${f}`).join("");
 }
 
+/** El sello pegado a otro acaba de estallar: si quien lo detona está dentro del Radio, le pilla. */
+export function alcanzaAlDueño(c: Combate, dueño: Participante, x: Pendiente): string {
+  const { pegadoA, centro, efectos } = x.tecnica;
+  const radio = efectos.find((e) => e.tipo === "de Radio")?.valor ?? 0;
+  return pegadoA && centro && x.resueltoContra.length === 1 && dueño.pos && distanciaEntre(dueño.pos, centro) <= radio + 0.05 ? leEstalla(dueño, x.tecnica) : "";
+}
+
 /** Algo estalla en un punto: daña a quien lo provoca si está dentro y queda pendiente contra los demás. */
-export function estallar(c: Combate, dueño: Participante, punto: Punto, t: Pick<TecnicaLanzada, "nombre" | "nivel" | "efectos" | "explosivo"> & Partial<Pick<TecnicaLanzada, "id" | "naturaleza">>, respuesta?: string): string {
+export function estallar(c: Combate, dueño: Participante, punto: Punto, t: Pick<TecnicaLanzada, "nombre" | "nivel" | "efectos" | "explosivo"> & Partial<Pick<TecnicaLanzada, "id" | "naturaleza" | "pegadoA">>, respuesta?: string): string {
   const radio = t.efectos.find((e) => e.tipo === "de Radio")!.valor!;
   const tecnica: TecnicaLanzada = { id: ID_HERRAMIENTAS, naturaleza: "Bukijutsu", suelta: true, centro: { ...punto }, ...t };
   const pilla = c.participantes.filter((p) => p.pos && !p.escapado && !estaInconsciente(p) && distanciaEntre(p.pos, punto) <= radio + 0.05);
   const frases = [`${t.nombre} en (${punto.x}, ${punto.y}), ${radio} m de Radio.`];
-  if (pilla.includes(dueño)) frases.push(leEstalla(dueño, tecnica));
   const otros = pilla.filter((p) => p !== dueño).map((p) => p.nombre);
+  // Pegado a alguien, no se sabe dónde estalla hasta su segundo (alcanzaAlDueño).
+  if (pilla.includes(dueño) && !(t.pegadoA && otros.length)) frases.push(leEstalla(dueño, tecnica));
   if (otros.length) {
     declararSinAccion(c, dueño, tecnica, respuesta).alcanza = otros;
     frases.push(`Pilla a ${otros.join(" y a ")}: resuélvela contra cada uno, con su reacción (resolver_ataque, atacante ${dueño.nombre}, tecnica ${tecnica.id}).`);
@@ -273,7 +281,7 @@ export function estallar(c: Combate, dueño: Participante, punto: Punto, t: Pick
 }
 
 /** Estallan `sellos` sellos en un punto, con la Kunai Granada si la llevan. */
-export function explotar(c: Combate, dueño: Participante, punto: Punto, sellos = 1, granada = false, respuesta?: string): string {
+export function explotar(c: Combate, dueño: Participante, punto: Punto, sellos = 1, granada = false, respuesta?: string, pegadoA?: string): string {
   const f = (x: string) => formulaDe(dueño, x);
   return estallar(
     c,
@@ -283,6 +291,7 @@ export function explotar(c: Combate, dueño: Participante, punto: Punto, sellos 
       nombre: granada ? "Kunai Granada con sello explosivo" : "Sello explosivo",
       nivel: 0,
       explosivo: true,
+      ...(pegadoA ? { pegadoA } : {}),
       efectos: [
         // El 75 % desde el 26-12-2026 (Ivan): lo mismo que dice objetos.md.
         { valor: f("[CCKx0,75]") * sellos, tipo: "de Daño" },
@@ -363,11 +372,10 @@ export function detonarClavada(c: Combate, p: Participante, numero: number, resp
   const suya = () => (c.ultimoAtaque === antes ? undefined : c.pendientes?.find((x) => x.id === c.ultimoAtaque && x.alcanza));
   if (sellos) {
     quitarClavada(c, k);
-    const estalla = explotar(c, p, k, sellos, esGranada(arma) && !k.sinHojas, respuesta);
+    const estalla = explotar(c, p, k, sellos, esGranada(arma) && !k.sinHojas, respuesta, k.pegado);
     const x = suya();
     if (x) {
       x.detona = k;
-      if (k.pegado) x.tecnica.pegadoA = k.pegado;
       enSuAccion(c, p, x);
     }
     return { resumen: `${p.nombre} detona ${k.nombre}${k.pegado ? `, pegado a ${k.pegado}` : ""}. ${estalla}` };
