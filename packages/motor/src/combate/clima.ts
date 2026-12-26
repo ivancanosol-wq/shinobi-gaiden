@@ -18,6 +18,7 @@
  * Lo narra Claude: los sellos «2 niveles más lentos» del Nevado (el motor no mide sellos) y las réplicas
  * de Gōsuto Daibu.
  */
+import { quienLoRastrea } from "./rastro.js";
 import { COSTE_POR_CIENTO } from "./efectos-texto.js";
 import { calcularFormula } from "../pasivas.js";
 import type { Atributos, Cuerpo } from "../atributos.js";
@@ -144,6 +145,8 @@ export function metrosQueVe(c: Combate, p: Participante): number {
 /** Por qué no puede ver a otro que se oculta (la bruma), o null. */
 export function motivoNoLoVe(c: Combate, busca: Participante, oculto: Participante): string | null {
   const ve = metrosQueVe(c, busca);
+  // La bruma es niebla: el rastro de un Ninken la atraviesa (rastro.ts).
+  if (quienLoRastrea(c, busca, oculto)) return null;
   if (!busca.pos || !oculto.pos || distanciaEntre(busca.pos, oculto.pos) <= ve + 0.05) return null;
   return `Con la bruma, ${busca.nombre} no ve a más de ${ve} m y ${oculto.nombre} está más lejos.`;
 }

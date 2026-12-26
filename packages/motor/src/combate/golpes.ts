@@ -10,6 +10,7 @@
  * Decisiones de Claude: si el rival está lejos, el Golpe Rápido no hace nada; las
  * armas arrojadas no son un jutsu; atacar antes a otro pierde el sigilo del Golpe Fuerte.
  */
+import { sigiloAnte, visionAnte } from "./rastro.js";
 import { resolverUltima, type Defensa, type ResultadoAtaque } from "./ataque.js";
 import { juntosCon } from "./segundos.js";
 import { esOfensiva } from "../turnos.js";
@@ -25,7 +26,6 @@ import { chocaComoNinjutsu } from "./choque.js";
 import { interrumpe, sePrepara } from "./interrumpir.js";
 import { dañoDe } from "./medidores.js";
 import { modoArmaDe } from "./resistencias.js";
-import { reduccionVision } from "./tecnicas.js";
 
 export const GOLPE_RAPIDO = "TAIJ001R";
 export const GOLPE_FUERTE = "TAIJ002R";
@@ -127,10 +127,10 @@ export function sigiloDeKawamawari(c: Combate, atq: Participante, obj: Participa
 
 function tirarSinVerse(c: Combate, atq: Participante, obj: Participante, como: string, deMas = 0): string {
   const r = tiradaSigilo(
-    atq.cuerpoActual.sigilo + deMas + sigiloPorPosicion(c, atq, obj).valor + sigiloDelHumo(c, atq),
+    sigiloAnte(c, obj, atq, deMas + sigiloPorPosicion(c, atq, obj).valor + sigiloDelHumo(c, atq)),
     reduccionDeteccion(obj, c.turno, atq),
     undefined,
-    Math.max(0, obj.cuerpoActual.sigilo - reduccionVision(obj)) + ventajaAlDescubrir(obj, true).valor,
+    Math.max(0, obj.cuerpoActual.sigilo - visionAnte(c, obj, atq)) + ventajaAlDescubrir(obj, true).valor,
   );
   const visto = !motivoNoLoVe(c, obj, atq) && (r.detectada || busquedaExtra(obj, c.turno, r.oculto, r.sigiloBusca).detectada);
   if (!visto) marcarSorpresa(c, atq.nombre, obj.nombre, Math.max(1, r.oculto - r.busca));

@@ -24,6 +24,7 @@ import { delatadoPorAstros } from "./medidores.js";
 import { descubrir, ocultoPara } from "./oculto.js";
 import { distanciaEntre } from "./posiciones.js";
 import { delBandoPJ, reduccionDeteccion, buscarParticipante } from "./preparar.js";
+import { quienLoRastrea, verPorElRastro } from "./rastro.js";
 import type { Punto } from "./ruta.js";
 import { sitioPrevisto } from "./segundos.js";
 import { DOJUTSU_VEN, enNube, reduccionVision, visionDeEscena } from "./tecnicas.js";
@@ -38,6 +39,7 @@ const nubesQueTapan = (c: Combate, segundo?: number): Nube[] =>
 
 /** `r` ve a través de esa nube, o tiene sujeto a `q` y sabe dónde está. */
 function loVeIgual(c: Combate, r: Participante, q: Participante, nubes: Nube[]): boolean {
+  if (quienLoRastrea(c, r, q)) return true;
   if (imitaA(q) === r.nombre || q.entablado === r.nombre || q.agarradoPor === r.nombre) return true;
   const ve = new Set<string>([...(r.veEn ?? []), ...r.mantenidas.flatMap((m) => DOJUTSU_VEN[m.id.replace(/:.*$/, "")] ?? [])]);
   return nubes.every((n) => {
@@ -95,7 +97,7 @@ function entrar(c: Combate, q: Participante, nubes: Nube[], antes: Punto, segund
   if (delatadoPorAstros(c, q)) return null;
   const rivales = c.participantes.filter((r) => delBandoPJ(c, r) !== delBandoPJ(c, q) && !r.escapado);
   // Los clones y las invocaciones saben lo que sabe su dueño.
-  const buscan = rivales.filter((r) => !r.invocador && !estaInconsciente(r) && (otra ? !!ocultoPara(r, q) : !loVeIgual(c, r, q, nubes) && !ocultoPara(r, q)));
+  const buscan = rivales.filter((r) => !r.invocador && !estaInconsciente(r) && (otra ? !!ocultoPara(r, q) && !quienLoRastrea(c, r, q) : !loVeIgual(c, r, q, nubes) && !ocultoPara(r, q)));
   if (!buscan.length) return null;
   const dado = tirarDado(20);
   const visto = ultimoSitio(nubes, q, antes);
@@ -151,7 +153,7 @@ function entrar(c: Combate, q: Participante, nubes: Nube[], antes: Punto, segund
 export function mirarElHumo(c: Combate, segundo?: number, venian: Map<string, Punto> = new Map()): string[] {
   if (!c.iniciativas) return [];
   const tapan = nubesQueTapan(c, segundo);
-  const frases: string[] = [];
+  const frases: string[] = verPorElRastro(c);
   for (const q of c.participantes) {
     if (!q.pos || q.escapado) continue;
     const nubes = tapan.filter((n) => enNube(n, q));

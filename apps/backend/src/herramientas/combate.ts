@@ -79,7 +79,9 @@ import {
   reduccionDeteccion,
   motivoNoLoVe,
   tapadoPorCeniza,
-  reduccionVision,
+  quienLoRastrea,
+  sigiloAnte,
+  visionAnte,
   ventajaAlDescubrir,
   desactivarTecnica,
   esPosturaAnimal,
@@ -1056,7 +1058,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Normas 13.6: las técnicas mantenidas del buscador (dōjutsu, sensoriales) restan solas.
       const auto = c ? reduccionDeteccion(participante(c, d.buscador, 'buscador'), c.turno, participante(c, d.personaje, 'personaje')) : 0;
       // Reducción de Visión del buscador: resta a su tirada para descubrir; al ocultarse él, no cuenta (Ivan, 16-12-2026).
-      const vision = c ? reduccionVision(participante(c, d.buscador, 'buscador')) : 0;
+      const vision = c ? visionAnte(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : 0;
       // Gakki y Kumoryū Uragiri: lo que suma a descubrir (Ivan, 24-12-2026).
       const ventaja = c ? ventajaAlDescubrir(participante(c, d.buscador, 'buscador'), !sinTecnica) : { valor: 0, notas: [] };
       // De frente o por la espalda, con la técnica que hace oculto (Ivan, 20-12-2026).
@@ -1072,6 +1074,13 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       if (deHumo) {
         porPosicion.valor += deHumo;
         porPosicion.notas.push(`+${deHumo} por el humo`);
+      }
+      // Con su rastro, un Ninken quita todo lo que suba su Sigilo (Yoshi No Ko; Ivan, 26-12-2026).
+      const rastrea = c ? quienLoRastrea(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : undefined;
+      if (c && rastrea) {
+        oculto.valor = sigiloAnte(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje'));
+        porPosicion.valor = 0;
+        porPosicion.notas = [`${rastrea.nombre} sigue su rastro: sin modificadores`];
       }
       const r = tiradaSigilo(oculto.valor + porPosicion.valor, (typeof d.reduccion === 'number' ? d.reduccion : 0) + auto, undefined, Math.max(0, busca.valor - vision) + ventaja.valor);
       // Byakugan: si falla, gasta sus puntos de visión en búsquedas adicionales (una por punto y turno).

@@ -40,6 +40,7 @@ import { BUNRETSU } from "./copias.js";
 import { motivoNoLoVe } from "./clima.js";
 import { tiradaSigilo } from "./comparativas.js";
 import { esOla } from "./ola.js";
+import { quienLoRastrea } from "./rastro.js";
 import { distanciaEntre, obstaculoEntre, rangoDe } from "./posiciones.js";
 import { dondeLoEspera, porSegundos } from "./segundos.js";
 import { DOJUTSU_VEN, enNube } from "./tecnicas.js";
@@ -90,9 +91,14 @@ export interface Delatados {
   nota: string;
 }
 
+/** Yoshi No Ko: «el rastro marca cuál es el verdadero» (Ivan, 26-12-2026). */
+const porElRastro = (c: Combate, a: Participante, o: Participante): string | null => {
+  const x = quienLoRastrea(c, a, o);
+  return x ? `${x.nombre} sigue el rastro del verdadero ${o.nombre}: sus clones no engañan a ${a.nombre}.` : null;
+};
 /** Los distingue sin tirar: por qué, o null. */
-const seguro = (c: Combate, a: Participante, o: Participante): string | null =>
-  distingueReplicas(a, o, reduccionDeteccion(a, c.turno, o)) ? `${a.nombre} distingue al verdadero ${o.nombre} de sus réplicas de niebla.` : a.mantenidas.some((m) => SHARINGAN.includes(m.id)) ? `${a.nombre} distingue al verdadero ${o.nombre} con el Sharingan.` : a.entablado === o.nombre ? `${a.nombre} tiene entablado al verdadero ${o.nombre}.` : null;
+const seguro = (c: Combate, a: Participante, o: Participante): string | null => porElRastro(c, a, o) ??
+  (distingueReplicas(a, o, reduccionDeteccion(a, c.turno, o)) ? `${a.nombre} distingue al verdadero ${o.nombre} de sus réplicas de niebla.` : a.mantenidas.some((m) => SHARINGAN.includes(m.id)) ? `${a.nombre} distingue al verdadero ${o.nombre} con el Sharingan.` : a.entablado === o.nombre ? `${a.nombre} tiene entablado al verdadero ${o.nombre}.` : null);
 
 /** ¿`a` tiene a la vista a `x`? Al jugador, lo que sale en su mapa. */
 export function aLaVista(c: Combate, a: Participante, x: Participante): boolean {
@@ -105,7 +111,7 @@ export function aLaVista(c: Combate, a: Participante, x: Participante): boolean 
 
 /** El humo o la niebla densa de un sitio, en medio o con uno de los dos dentro, si `a` no ve a través. */
 function nubeEntre(c: Combate, a: Participante, x: Participante): boolean {
-  if (!a.pos || !x.pos) return false;
+  if (!a.pos || !x.pos || quienLoRastrea(c, a, x)) return false;
   const ve = new Set<string>([...(a.veEn ?? []), ...a.mantenidas.flatMap((m) => DOJUTSU_VEN[m.id.replace(/:.*$/, "")] ?? [])]);
   const nubes = (c.nubes ?? []).filter((n) => {
     const de = buscarParticipante(c, n.de);

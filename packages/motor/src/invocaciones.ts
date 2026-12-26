@@ -226,7 +226,7 @@ export interface DatosInvocacion {
   /** Acciones suyas por turno; con ellas gasta también su propio Chakra (Shishi Dojo). */
   acciones?: number;
   /** Ninken de un Inuzuka (ninken.ts): su tamaño, y si está transformado en su copia o fundido con él. */
-  ninken?: { tamano?: "pequeño" | "mediano" | "grande"; copia?: true; fundido?: true; /** Yoshi No Ko: va unido a su dueño. */ unido?: true };
+  ninken?: { tamano?: "pequeño" | "mediano" | "grande"; copia?: true; fundido?: true; /** Yoshi No Ko: va unido a su dueño. */ unido?: true; /** El olor que sigue (rastro.ts). */ rastro?: { de: string; listo: number } };
   /** Clon sólido (clones.ts): la técnica que lo creó y lo que diga su texto. */
   clon?: { id: string; /** Veces que se rehace. */ rehace?: number; /** Golpes físicos que aguanta. */ golpes?: number; alDeshacerse?: { que: string; efectos: EfectoCalculado[]; /** Sin radio, solo a quien lo deshace de cerca. */ radio?: number; /** También a los de su bando, menos a su dueño. */ atodos?: true }; /** Bunshin Meisō: puntos de chakra natural reunidos. */ medita?: { puntos: number; tope: number; porTurno: number } };
 }
