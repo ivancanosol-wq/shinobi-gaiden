@@ -17,6 +17,7 @@ import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocac
 import { enfrentarAtaque, estaInconsciente, quitarEfecto, type ResultadoAtaque } from "./ataque.js";
 import { type Combate, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
 import { noLoSorprende } from "./aturdido.js";
+import { recuperarFuente } from "./manos.js";
 import { dañoDe, recuperarRecurso } from "./medidores.js";
 import { motivoConcentrado, motivoSinConcentracion } from "./concentrado.js";
 import { NOMBRE_ATR, abrazoDe, atributosEnCombate, buscarParticipante, delBandoPJ, ganaComparativa, inmovilizacion, moverAumento, normal, valorDe } from "./preparar.js";
@@ -353,6 +354,8 @@ export interface ResultadoRegenerar {
   /** Lo que de verdad recupera, sin pasar del máximo. */
   ganado: number;
   chakra: string;
+  /** Si ha recuperado una fuente de agua en vez de Chakra (Mimesis). */
+  fuentes?: string;
 }
 
 /**
@@ -362,11 +365,18 @@ export interface ResultadoRegenerar {
  * Regenerado» y el extra (pasivas, técnicas que el motor no lleva); «doble»,
  * cuando una técnica dice que ese turno regenera el doble.
  */
-export function regenerarChakra(p: Participante, opciones: { extra?: number; doble?: boolean } = {}): ResultadoRegenerar {
+export function regenerarChakra(p: Participante, opciones: { extra?: number; doble?: boolean; fuente?: boolean } = {}): ResultadoRegenerar {
   if (estaInconsciente(p)) throw new RangeError(`${p.nombre} está inconsciente y no puede regenerar Chakra (normas 13.2).`);
   const sin = motivoClonNoRegenera(p) ?? motivoSinConcentracion(p) ?? motivoConcentrado(p);
   if (sin) throw new RangeError(sin);
   if (p.regenerado) throw new RangeError(`${p.nombre} ya ha regenerado Chakra este turno (normas 14: una vez por turno).`);
+  // Mimesis: renuncia al Chakra de este turno y recupera una fuente de agua (manos.ts).
+  if (opciones.fuente) {
+    const r = recuperarFuente(p);
+    if ("motivo" in r) throw new RangeError(r.motivo);
+    p.regenerado = true;
+    return { base: 0, tecnicas: 0, ganado: 0, chakra: `${p.chakra} / ${p.chakraMax}`, fuentes: r.fuentes };
+  }
   const base = 4 * p.cuerpoActual.tenketsu * (opciones.doble ? 2 : 1);
   const deMantenidas = p.mantenidas.reduce((s, m) => s + chakraRegenerado(m.efectos ?? []).alRegenerar, 0);
   const tecnicas = deMantenidas + Math.max(0, Math.floor(opciones.extra ?? 0));

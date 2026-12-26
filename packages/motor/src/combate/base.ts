@@ -92,6 +92,10 @@ export interface TecnicaLanzada {
   saltado?: true;
   /** Manzen Shotto: lo que resta a la Esquiva contra esta flecha (efectos-texto.ts). */
   zigzag?: number;
+  /** Naizai Rensei: fuentes de dentro del cuerpo que ha gastado (manos.ts). */
+  fuentes?: number;
+  /** Un Terumi la lanza por la boca y ya lleva su Lesión (manos.ts). */
+  porLaBoca?: true;
   ola?: OlaLanzada;
   /** Qué dragón de Suiryū No Haha ataca y desde dónde (dragones.ts). */
   dragon?: { n: number; desde: { x: number; y: number } };
@@ -495,8 +499,10 @@ export interface Participante {
   escudoArmas?: { valor: number; soloArrojadizas: boolean; tecnica: string; nivel?: number }[];
   /** Resistencia contra ninjutsu elemental: para ese daño antes que la Vida. */
   escudoElemental?: number;
-  /** Medidores de clan (decisión de Ivan, 16-12-2026): Gordura (Akimichi), Hidratación (Hōzuki), Furor (Shijin). */
+  /** Medidores de clan (decisión de Ivan, 16-12-2026): Gordura (Akimichi), Hidratación (Hōzuki), Furor (Shijin). Las fuentes de agua de Mimesis, en manos.ts. */
   recursos?: Partial<Record<NombreRecurso, { valor: number; max: number }>>;
+  /** El jutsu que mantiene con Mimesis: al terminar pierde sus fuentes de agua (manos.ts). */
+  mimesis?: string;
   /** Daño de Taijutsu que su cuerpo de goma va a devolver tras el golpe (goma.ts). */
   reflejado?: number;
   /** Pasivas de su jutsu base que dependen de la escena (Hoshigaki, Shoku, Yukigakure), con sus números. */

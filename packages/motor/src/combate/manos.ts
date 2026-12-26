@@ -10,9 +10,20 @@
  * - Mimesis (TERU302E): con 30 o más de Lesión, contando el empuje, amputa. Se declara con «con», y quien la
  *   lanza dice qué extremidad («TERU302E:pierna»; si no, un brazo). Una amputación es para siempre.
  *
- * Decisiones de Claude: Mimesis, una vez por combate, porque al terminar pierde todas las fuentes de agua que
- * lleva dentro (el motor no las cuenta) y no vuelven solas; Lesión extrema suma la de lanzar por la boca
- * (Dominio De La Forma Del Agua, con su coste).
+ *   Las fuentes de agua que pide las crea el Terumi en su cuerpo (Dominio De La Forma Del Agua): hacen falta 3,
+ *   cada turno de más que mantenga el jutsu gasta 1 y al terminar pierde las que le queden. No vuelven solas:
+ *   recupera 1 cada vez que renuncia a regenerar Chakra (Ivan, 26-12-2026: que no se pueda sin ellas).
+ * - Dominio De La Forma Del Agua (TERU003R, el jutsu de la rama 3; 26-12-2026): un ninjutsu lanzado por la boca suma
+ *   [MCCKx1] de Lesión por 5 de Chakra. Valen los Suiton, los que su texto dice que salen de la boca (`DE_LA_BOCA`,
+ *   que lo llevan solos: `conDominio`) y, con Naizai Rensei, los Katon y los Doton. «TERU003R:N» gasta además N
+ *   fuentes para cubrir el agua que pida.
+ * - Naizai Rensei (TERU301E; Ivan, 26-12-2026): esas mismas fuentes son de Chakra y se gastan en cualquier ninjutsu
+ *   elemental: «TERU301E:3», +[MCCKx1] de Daño cada una, y cubren el agua que pida el jutsu (1 fuente = 1 m de
+ *   radio; fuentes.ts y ola.ts).
+ *
+ * Decisiones de Claude: con Naizai Rensei, las fuentes de dentro se suman al agua que haya; lleva dentro [MCCKx1] fuentes («limitadas por su Control de Chakra») y empieza el
+ * combate con todas; si no llega a la Lesión extrema no las gasta; si se acaban, el jutsu mantenido se corta;
+ * Lesión extrema suma la de lanzar por la boca (Dominio, con su coste).
  */
 import type { EfectoActivo, Participante, TecnicaLanzada } from "./base.js";
 import { BRAZO, PIERNA, brazosPerdidos } from "./cuerpo-ajeno.js";
@@ -98,21 +109,124 @@ export const extremidadDe = (variante: string | undefined): string => (variante 
 // ---- Mimesis ----
 
 export const MIMESIS = "TERU302E";
+const FUENTES = "Fuentes de agua";
+export const NAIZAI = "TERU301E";
+export const DOMINIO = "TERU003R";
 const LESION_EXTREMA = 30;
 const LESION = /^de lesion$/;
 
+const FUENTES_MINIMAS = 3;
+
+/** Las fuentes que lleva dentro un Terumi con la rama 3 (o con una de sus especialidades). */
+export function fuentesDentro(p: Participante): { valor: number; max: number } | null {
+  if (!p.especialidades?.some((x) => x === DOMINIO || x === MIMESIS || x === NAIZAI)) return null;
+  if (!p.recursos?.[FUENTES]) {
+    const max = calcularFormula("MCCKx1", atributosEnCombate(p)) ?? 0;
+    p.recursos = { ...p.recursos, [FUENTES]: { valor: max, max } };
+  }
+  return p.recursos![FUENTES]!;
+}
+
+const cuantas = (con: string[], id: string): number => Number(con.map((x) => x.trim().toUpperCase().split(":")).find(([x, n]) => x === id && /^\d+$/.test(n ?? ""))?.[1] ?? 0);
+/** Fuentes que gasta en este uso con Naizai Rensei («TERU301E:3») y con el Dominio («TERU003R:3»). */
+export const fuentesQueGasta = (con: string[]): number => cuantas(con, NAIZAI) + cuantas(con, DOMINIO);
+
+/** Su texto ya dice que salen de la boca: Suikōsen, Enshōka y Gōka Dan. */
+const DE_LA_BOCA = ["SUIT001R", "KATO002R", "KATO003R"];
+
+/** Por qué no puede lanzar ese jutsu por la boca, o null. */
+export function motivoBoca(p: Participante, t: { id: string; naturaleza: string }): string | null {
+  if (DE_LA_BOCA.includes(t.id) || /suiton/.test(normal(t.naturaleza))) return null;
+  if (/katon|doton/.test(normal(t.naturaleza))) return p.especialidades?.includes(NAIZAI) ? null : `${p.nombre} solo lanza por la boca jutsus Katon y Doton con Naizai Rensei (${NAIZAI}).`;
+  return "Dominio De La Forma Del Agua solo vale con ninjutsus Suiton o que salgan de la boca (Katon y Doton, con Naizai Rensei).";
+}
+
+/** Los jutsus que ya salen de la boca llevan el Dominio de quien lo tiene sin declararlo. */
+export const conDominio = (p: Participante | undefined, id: string, con: string[]): string[] =>
+  p?.especialidades?.includes(DOMINIO) && DE_LA_BOCA.includes(id) && !con.some((x) => x.trim().toUpperCase().startsWith(DOMINIO)) ? [...con, DOMINIO] : con;
+
+/** Mimesis ya paga lo que cuesta lanzar por la boca: no se cobra dos veces. */
+export const yaPorLaBoca = (con: string[]): boolean => [DOMINIO, MIMESIS].every((id) => con.some((x) => x.trim().toUpperCase().startsWith(id)));
+
+/** Por la boca: suma su Lesión, una vez, si el jutsu hace daño, y gasta las fuentes que cubren el agua. */
+export function lanzarPorLaBoca(p: Participante, t: TecnicaLanzada, n: number): string {
+  const lesion = !t.porLaBoca && t.efectos.some((e) => (e.valor ?? 0) > 0 && esDaño(e.tipo)) ? (calcularFormula("MCCKx1", atributosEnCombate(p)) ?? 0) : 0;
+  t.porLaBoca = true;
+  if (lesion) t.efectos.push({ valor: lesion, tipo: "de Lesión" });
+  const f = n > 0 ? fuentesDentro(p) : null;
+  if (f) {
+    f.valor = Math.max(0, f.valor - n);
+    t.fuentes = (t.fuentes ?? 0) + n;
+  }
+  return ["por la boca", lesion ? `+${lesion} de Lesión` : "", f ? `gasta ${n} fuente${n > 1 ? "s" : ""} de agua (le quedan ${f.valor})` : ""].filter(Boolean).join(", ");
+}
+
+/** Por qué no puede declarar Mimesis, Naizai Rensei o el Dominio con las fuentes que le quedan. */
+export function motivoFuentes(p: Participante, con: string[]): string | null {
+  const naizai = con.some((x) => x.trim().toUpperCase().startsWith(NAIZAI));
+  const mimesis = con.some((x) => x.trim().toUpperCase().startsWith(MIMESIS));
+  const boca = cuantas(con, DOMINIO);
+  const f = naizai || mimesis || boca ? fuentesDentro(p) : null;
+  if (!f) return null;
+  const n = fuentesQueGasta(con);
+  if (naizai && cuantas(con, NAIZAI) < 1) return `Con Naizai Rensei di cuántas fuentes gasta: «${NAIZAI}:N», con N de 1 a ${f.valor}.`;
+  const quienes = [mimesis ? "Mimesis" : "", naizai ? "Naizai Rensei" : "", boca ? "lanzarlo por la boca" : ""].filter(Boolean);
+  const pide = n + (mimesis ? FUENTES_MINIMAS : 0);
+  return f.valor < pide
+    ? `${quienes.join(" y ")} necesita${quienes.length > 1 ? "n" : ""} ${pide} fuente${pide === 1 ? "" : "s"} de agua dentro del cuerpo y a ${p.nombre} le quedan ${f.valor} de ${f.max}. Recupera 1 cada turno que renuncie a regenerar Chakra (regenerar_chakra con «fuente»).`
+    : null;
+}
+
+/** Naizai Rensei: gasta las fuentes y suma su Daño, si el jutsu hace. */
+export function gastarFuentes(p: Participante, t: TecnicaLanzada, n: number): string {
+  const f = fuentesDentro(p);
+  if (!f || n < 1) return "";
+  f.valor = Math.max(0, f.valor - n);
+  t.fuentes = (t.fuentes ?? 0) + n;
+  const daño = t.efectos.some((e) => (e.valor ?? 0) > 0 && esDaño(e.tipo)) ? n * (calcularFormula("MCCKx1", atributosEnCombate(p)) ?? 0) : 0;
+  if (daño) t.efectos.push({ valor: daño, tipo: "de Daño" });
+  return `${daño ? `+${daño} de Daño con ` : "gasta "}${n} fuente${n > 1 ? "s" : ""} de Chakra (le quedan ${f.valor})`;
+}
+
+/** Renuncia a regenerar Chakra este turno y recupera una fuente. */
+export function recuperarFuente(p: Participante): { motivo: string } | { fuentes: string } {
+  const f = fuentesDentro(p);
+  if (!f) return { motivo: `${p.nombre} no tiene el Dominio De La Forma Del Agua de los Terumi: no lleva la cuenta de sus fuentes de agua.` };
+  if (p.mimesis) return { motivo: `${p.nombre} sigue con Mimesis: hasta que termine no recupera fuentes de agua.` };
+  if (f.valor >= f.max) return { motivo: `${p.nombre} ya tiene todas sus fuentes de agua (${f.max}).` };
+  f.valor++;
+  return { fuentes: `${f.valor} / ${f.max}` };
+}
+
+/** Al cerrar el turno: seguir con el jutsu gasta 1 fuente más; si ha terminado, pierde las que queden. */
+export function fuentesAlFinal(p: Participante, cortar: (id: string) => void): string[] {
+  const f = p.mimesis ? fuentesDentro(p) : null;
+  if (!f) return [];
+  const m = p.mantenidas.find((x) => x.id === p.mimesis);
+  if (m && f.valor > 0) {
+    f.valor--;
+    return [`${p.nombre} gasta 1 fuente de agua más en mantener Mimesis (le quedan ${f.valor}).`];
+  }
+  if (m) cortar(m.id);
+  delete p.mimesis;
+  f.valor = 0;
+  return [m ? `${p.nombre} no tiene más fuentes de agua: ${m.nombre} se corta.` : `${p.nombre} termina la Mimesis y se queda sin fuentes de agua.`];
+}
+
 /** Mimesis: el empuje pasa a Lesión y, si llega a 30, solo quedan el daño, la Lesión, el Sangrado crítico y la extremidad que se lleva. */
-export function amputar(p: Participante, t: TecnicaLanzada, con: string[]): string[] {
+export function amputar(p: Participante, t: TecnicaLanzada, con: string[], mantiene = false): string[] {
   const d = con.find((x) => x.startsWith(MIMESIS));
   if (!d) return [];
-  const lesion = valorDe(t.efectos, LESION) + empujeDe(t.efectos) + (calcularFormula("MCCKx1", atributosEnCombate(p)) ?? 0);
-  if (lesion < LESION_EXTREMA) {
-    p.gastadas = p.gastadas?.filter((x) => x !== MIMESIS);
-    return [`Mimesis: con el empuje solo suma ${lesion} de Lesión, y la Lesión extrema pide ${LESION_EXTREMA}: sale como un jutsu normal`];
+  const lesion = valorDe(t.efectos, LESION) + empujeDe(t.efectos);
+  if (lesion < LESION_EXTREMA) return [`Mimesis: con el empuje solo suma ${lesion} de Lesión, y la Lesión extrema pide ${LESION_EXTREMA}: sale como un jutsu normal y no gasta fuentes de agua`];
+  const f = fuentesDentro(p);
+  if (f) {
+    f.valor = mantiene ? Math.max(0, f.valor - FUENTES_MINIMAS) : 0;
+    if (mantiene) p.mimesis = t.id;
   }
   const que = /pierna/i.test(d) ? PIERNA : BRAZO;
   t.efectos = [...t.efectos.filter((e) => e.valor !== null && esDaño(e.tipo)), { valor: lesion, tipo: "de Lesión" }, { valor: 23, tipo: "de Sangrado" }, { valor: 1, tipo: `de ${que} amputada` }];
-  return [`Mimesis: ${lesion} de Lesión extrema; si llega al cuerpo, amputa ${que === PIERNA ? "una pierna" : "un brazo"} para siempre y deja Sangrado crítico`];
+  return [`Mimesis: ${lesion} de Lesión extrema; si llega al cuerpo, amputa ${que === PIERNA ? "una pierna" : "un brazo"} para siempre y deja Sangrado crítico${f ? `. Fuentes de agua: le quedan ${f.valor}` : ""}`];
 }
 
 // ---- Amputaciones: siguen tras la misión ----

@@ -51,7 +51,7 @@ import { calcularChakra, calcularVida, modificador, type Atributos, type Cuerpo 
 import { tirarDado, type Aleatorio } from "../dados.js";
 import { calcularFormula, efectosDe, type Atr, type EfectoCalculado } from "../pasivas.js";
 import { AGARRE, DAGEKI, prepararManiobra } from "./maniobras.js";
-import { amputar } from "./manos.js";
+import { DOMINIO, MIMESIS, NAIZAI, amputar, gastarFuentes, lanzarPorLaBoca, motivoBoca, motivoFuentes, yaPorLaBoca } from "./manos.js";
 import { reglaEspecialidad, type CondicionEsp, type ReglaEspecialidad } from "../especialidades.js";
 import type { DatosInvocacion, InvocacionCalculada, FichaJefe } from "../invocaciones.js";
 import { mojarTerreno } from "./hielo.js";
@@ -163,6 +163,8 @@ export function motivoDeclaradas(p: Participante, t: { id: string; naturaleza: s
     if (!regla) return `${id} no es una especialidad que se declare al usar una técnica.`;
     if (!(p.especialidades ?? []).includes(id)) return `${p.nombre} no tiene la especialidad ${id}.`;
     if (!cumpleCondicion(p, { ...t, efectos: [] }, { ...regla.cond, efecto: undefined })) return `${id} no se puede usar con esa técnica${regla.cond.enEntablado ? " (solo en Entablar Taijutsu)" : regla.cond.fueraDeEntablado ? " (solo fuera de Entablar Taijutsu)" : ""}.`;
+    const boca = id === DOMINIO ? motivoBoca(p, t) : null;
+    if (boca) return boca;
     // Yūkei No Jutsu, con cualquier ilusión; las que van sobre otra especialidad cuentan con ella.
     if (regla.enIlusion && !esIlusion(t) && !con.some((x) => ["YIN101E", "YIN201E"].includes(leerDeclarada(x).id))) return `${id} solo se usa con un genjutsu.`;
     if (regla.frenaCaida && !p.cayendo) return `${id} solo la aplica el motor mientras ${p.nombre} está cayendo.`;
@@ -172,7 +174,7 @@ export function motivoDeclaradas(p: Participante, t: { id: string; naturaleza: s
       if (partes === null || partes < 1 || partes > max) return `Con ${id} di en cuántas partes se reparte: «${id}:N», con N de 1 a ${max}.`;
     }
   }
-  return null;
+  return motivoFuentes(p, con);
 }
 
 /** Alguna especialidad declarada deja repetir la técnica aunque esté en cooldown (Rensoku Dageki). */
@@ -184,7 +186,7 @@ export function declaradaIgnoraCooldown(p: Participante, id: string, con: string
 }
 
 /** Chakra de más de las que se declaran. */
-export const costeDeDeclaradas = (con: string[]): number => con.reduce((s, d) => s + (reglaEspecialidad(leerDeclarada(d).id)?.alDeclarar?.coste ?? 0), 0);
+export const costeDeDeclaradas = (con: string[]): number => con.reduce((s, d) => s + (reglaEspecialidad(leerDeclarada(d).id)?.alDeclarar?.coste ?? 0), 0) - (yaPorLaBoca(con) ? reglaEspecialidad(DOMINIO)!.alDeclarar!.coste! : 0);
 
 /** Aplica a la técnica las especialidades declaradas (ya comprobadas con motivoDeclaradas). */
 export function aplicarDeclaradas(p: Participante, t: TecnicaLanzada, con: string[]): string[] {
@@ -223,6 +225,8 @@ export function aplicarDeclaradas(p: Participante, t: TecnicaLanzada, con: strin
       t.arriba = true;
       cambios.push("el Empuje lo lanza hacia arriba");
     }
+    if (id === DOMINIO || id === MIMESIS) cambios.push(lanzarPorLaBoca(p, t, id === DOMINIO ? (partes ?? 0) : 0));
+    if (id === NAIZAI) cambios.push(gastarFuentes(p, t, partes ?? 0));
     if (r.frenaCaida) cambios.push(frenarConLlamas(p, t));
     const enSuMente = declararIlusion(p, t, id);
     if (enSuMente) cambios.push(enSuMente);
@@ -332,7 +336,7 @@ export function registrarTecnica(
     ...prepararTsuga(opciones.combate, p, t),
     ...reforzarArmas(opciones.combate, p, t),
     ...sumarBonos(p, t, opciones.combate),
-    ...amputar(p, t, con),
+    ...amputar(p, t, con, !!opciones.porTurno),
     ...aplicarMaterial(p, t, opciones.combate),
     ...evadirComoPapel(p, t),
     ...aplicarClima(opciones.combate, t),

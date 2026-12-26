@@ -113,7 +113,12 @@ export const REGLAS_ESPECIALIDAD: Record<string, ReglaEspecialidad> = {
   DEFE303E: { choque: { arrastraEfectos: true } },
 
   // Mimesis: Lesión extrema, por la boca (Dominio, 5 de Chakra; combate/manos.ts).
-  TERU302E: { alDeclarar: { cond: { naturalezas: ["Suiton"] }, coste: 5, unaVezPorCombate: true } },
+  TERU302E: { alDeclarar: { cond: { naturalezas: ["Suiton"] }, coste: 5 } },
+  // Dominio De La Forma Del Agua: el jutsu por la boca (`motivoBoca` en combate/manos.ts dice cuáles).
+  TERU003R: { alDeclarar: { cond: {}, coste: 5 } },
+
+  // Naizai Rensei: fuentes de Chakra de dentro del cuerpo, «TERU301E:N» (combate/manos.ts).
+  TERU301E: { alDeclarar: { cond: { naturalezas: ["Katon", "Fuuton", "Raiton", "Doton", "Suiton", "Yōton", "Futton"] } } },
 
   // --- Elementos ---
   // Enkei Keisei: la muralla del Doryūheki sale en forma de cúpula (combate/terreno.ts).
