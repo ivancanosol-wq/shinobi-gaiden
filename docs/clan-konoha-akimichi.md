@@ -5,7 +5,7 @@ Formato: nombre (tipo · nivel · coste en chakra · ID). El nivel 1 de una rama
 ### Jutsu base del árbol
 
 - **Karorī Kontorōru** (Pasiva · Nivel cero · Sin coste indicado · AKIM101B)
-  - Base del poder Akimichi: el usuario tiene 20 puntos de Gordura base. La Gordura aumenta el daño de cada jutsu Akimichi que use. Si su Gordura llega a 0, pierde ese bono de daño durante el resto del combate, hasta recuperarla con el Shokuji No Jutsu.
+  - El Akimichi lucha con su Gordura: agranda un brazo, una pierna o el cuerpo entero para golpear más fuerte, llegar más lejos y aguantar más. Empieza cada combate con 20 puntos, y más cuanto mayor es su Control de Chakra. Cada punto que mete en un jutsu del clan suma 1 de Daño o de Resistencia y lo hace crecer 1 metro. Al acabar el jutsu los recupera; si se lo superan, los pierde. Con el Shokuji No Jutsu los recupera comiendo en pleno combate.
   - **Efecto:** [1] de Daño por Punto de Gordura - [MCCKx1] de Gordura Base
 
 ### Rama 1
