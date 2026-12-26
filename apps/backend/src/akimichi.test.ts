@@ -437,9 +437,11 @@ describe('Nikudan Sensha: rueda en línea recta y golpea a todos los de esa lín
   });
 
   it('Chō Nikudan Sensha: +1 de Daño por punto de Velocidad, con la de la Gordura, también en la siguiente embestida', async () => {
-    const { c, yo, usa } = await linea(['Chō Nikudan Sensha']);
+    const { c, yo, yami, usa, contra } = await linea(['Chō Nikudan Sensha']);
     await usa(NIKUDAN, { variante: RUEDA, cantidad: 4, centro: '0, 20' });
     expect(dañoDe(yo.ultima!)).toBe(79 + 14);
+    expect(contra('Yami').daño).toBe(93);
+    expect(yami.efectos.find((e) => e.nombre === 'Lesión')).toMatchObject({ valor: 4 });
     c.pendientes = [];
     cerrarTurno(c);
     await usa(NIKUDAN, { variante: RUEDA, centro: '0, 0' });
