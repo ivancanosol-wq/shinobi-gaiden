@@ -12,7 +12,8 @@
  * - Tras un golpe con daño queda desestabilizado: no hace Taijutsu hasta que pase un turno entero; del clan y defensas, sí.
  * - El Inuzuka y él son una unidad: su bando no cae hasta que caen los dos.
  * - INUZ102E lo transforma en una copia de su dueño, tocándolo; INUZ103E los funde en un lobo Gigante (Santōrō, con
- *   tres copias: él y dos más). Shikyaku No Jutsu (INUZ001R): sus mejoras valen para los dos.
+ *   tres copias: él y dos más). Shikyaku No Jutsu (INUZ001R): su dueño lucha como él
+ *   (Velocidad, Sangrado y solo lo que puede usar un Ninken, más Bukijutsu), y sus mejoras valen para los dos.
  * - Tsūga / Gatsūga (INUZ003R): el daño es su Velocidad más su Nivel de Sangrado; en el Gatsūga se suman los del
  *   Ninken y cuesta el doble. Con Enshō Tsūga puede hacer el Tsūga él solo.
  *
@@ -199,20 +200,28 @@ export function ajustarNinken(c: Combate): string[] {
 
 // ---- Mordiscos, Shikyaku y Tsūga ----
 
-/** objetos.md: «aplicando sangrado en cada acometida», [MDESx1] de su dueño. */
+/** Va a cuatro patas, con garras y colmillos: con las ventajas y las limitaciones de su Ninken. */
+export const aCuatroPatas = (p: Participante): boolean => !esNinken(p) && p.mantenidas.some((m) => m.id === SHIKYAKU);
+/** «Solo puede usar técnicas del clan, Taijutsu y defensa, aunque conserva las especialidades y el Bukijutsu». */
+export const motivoCuatroPatas = (p: Participante, id: string): string | null =>
+  aCuatroPatas(p) && !/^(INUZ|TAIJ|DEFE|BUKI)/.test(id) ? `${p.nombre} va a cuatro patas (Shikyaku No Jutsu): solo puede usar técnicas del clan Inuzuka, Taijutsu, defensa y Bukijutsu. Para otra, antes tiene que desactivarlo.` : null;
+
+/** objetos.md: «aplicando sangrado en cada acometida», [MDESx1] de su dueño; con el Shikyaku, también su dueño (Ivan, 26-12-2026). */
 export function morder(c: Combate | undefined, p: Participante, t: TecnicaLanzada): string[] {
-  const dueño = esNinken(p) && /^TAIJ/.test(t.id) && dañoDe(t) > 0 ? duenoDe(c, p) : undefined;
+  if (!/^TAIJ/.test(t.id) || dañoDe(t) <= 0) return [];
+  const dueño = esNinken(p) ? duenoDe(c, p) : aCuatroPatas(p) ? p : undefined;
   if (!dueño) return [];
   const valor = modDe(dueño.atributos, "DES");
   t.efectos.push({ valor, tipo: "de Sangrado" });
   return [`Colmillos y garras de ${p.nombre}: +${valor} de Sangrado`];
 }
 
-/** Las mejoras del Shikyaku No Jutsu van a sus golpes, no son un ataque. */
-export function prepararShikyaku(t: TecnicaLanzada): string[] {
+/** El Shikyaku No Jutsu da la Velocidad de un Ninken ([MDESx1]; Ivan, 26-12-2026), y sus mejoras van a sus golpes: no es un ataque. */
+export function prepararShikyaku(p: Participante, t: TecnicaLanzada): string[] {
   if (t.id !== SHIKYAKU) return [];
   t.efectos = t.efectos.map((e) => ({ ...e, tipo: e.tipo.replace(/^de Daño$/i, "de Daño a Taijutsu").replace(/^de Sangrado$/i, "de Sangrado en ataques cuerpo a cuerpo") }));
   delete t.mejoraDaño;
+  t.efectos.push({ valor: modDe(p.atributos, "DES"), tipo: "de Velocidad" });
   return [];
 }
 /** Lo que mantiene su dueño y vale también para él. */

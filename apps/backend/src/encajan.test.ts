@@ -44,6 +44,8 @@ import {
   maximoDeNinken,
   motivoFin,
   entablarTaijutsu,
+  motivoCooldown,
+  desactivarTecnica,
   motivoNinken,
   motivoTecnicaDeNinken,
   tamanoDeNinken,
@@ -1010,7 +1012,22 @@ describe('Ninken', () => {
     await lanza(kuro, 'TAIJ001R');
     da(kuro, 'Ren');
     expect(r.efectos.filter((e) => /^Sangrado/.test(e.nombre)).map((e) => e.valor)).toEqual([4]);
-    expect((await lanza(s, 'TAIJ001R')).efectos.filter((e) => e.tipo === 'de Sangrado').map((e) => e.valor)).toEqual([2]);
+    expect((await lanza(s, 'TAIJ001R')).efectos.filter((e) => e.tipo === 'de Sangrado').map((e) => e.valor)).toEqual([2, 2]);
+  });
+
+  it('Shikyaku: a cuatro patas gana Velocidad y Sangrado, y solo usa lo del clan, Taijutsu, defensa y Bukijutsu', async () => {
+    const { c, s, r, lanza, da } = con([], ['Kuro'], 1);
+    expect(motivoCooldown(s, 'KATO001R')).toBeNull();
+    const antes = s.cuerpoActual.velocidad;
+    await lanza(s, 'INUZ001R');
+    expect([s.cuerpoActual.velocidad - antes, c.pendientes ?? []]).toEqual([2, []]);
+    for (const id of ['KATO001R', 'KONFUU', 'YANG001R']) expect(motivoCooldown(s, id), id).toMatch(/cuatro patas/);
+    for (const id of ['INUZ002R', 'TAIJ001R', 'DEFE001R', 'BUKI001R', 'TAIJ103E']) expect(motivoCooldown(s, id), id).toBeNull();
+    await lanza(s, 'TAIJ001R');
+    da(s, 'Ren');
+    expect(r.efectos.filter((e) => /^Sangrado/.test(e.nombre)).map((e) => e.valor)).toEqual([2]);
+    desactivarTecnica(s, 'INUZ001R');
+    expect([s.cuerpoActual.velocidad, motivoCooldown(s, 'KATO001R')]).toEqual([antes, null]);
   });
 
   it('Tsūga: Velocidad más Sangrado; en el Gatsūga se suma el del Ninken y gasta su acción', async () => {

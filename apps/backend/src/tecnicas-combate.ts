@@ -32,6 +32,7 @@ import {
   ninkenLibres,
   CLONES_CONCENTRADOS,
   CONCENTRARSE,
+  motivoCuatroPatas,
   motivoTecnicaDeClon,
   motivoSellos,
   motivoSanpo,
@@ -267,7 +268,7 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     if (cargando) return { motivo: cargando };
     const maniobra = yo ? (motivoManiobra(c, yo, id, []) ?? (id === ID_KAWARIMI ? motivoKawarimi(yo, c.turno) : null)) : null;
     if (maniobra) return { motivo: maniobra };
-    const aparte = yo ? (motivoSellos(yo, { id, naturaleza }, [], c.turno) ?? motivoSanpo(c, yo, id)) : null;
+    const aparte = yo ? (motivoCuatroPatas(yo, id) ?? motivoSellos(yo, { id, naturaleza }, [], c.turno) ?? motivoSanpo(c, yo, id)) : null;
     if (aparte) return { motivo: aparte };
     const m = yo && !(id === 'JIKI302E' && puedeTaiso(c, yo)) ? motivoCooldown(yo, id) : null;
     return m ? { motivo: 'En cooldown.' } : {};

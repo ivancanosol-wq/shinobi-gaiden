@@ -1,7 +1,7 @@
 /** Combate: tecnicas (parte de combate.ts, dividido por mecánica el 19-12-2026). */
 import { abrirCampo, declararIlusion, esGenjutsu, esIlusion, kaiAOtros, sumarALaIlusion } from "./ilusiones.js";
 import { apuntarCreada, reforzarArmas } from "./armas-creadas.js";
-import { morder, prepararShikyaku, prepararTsuga, usarNinken } from "./ninken.js";
+import { morder, motivoCuatroPatas, prepararShikyaku, prepararTsuga, usarNinken } from "./ninken.js";
 import { esArmadura, ponerArmadura } from "./armaduras.js";
 import { masEsquiva, prepararZigzag, sumarEsquiva, quemarseConCadenas, sumarBrazos } from "./efectos-texto.js";
 import { motivoSinVoz } from "./alterados.js";
@@ -83,6 +83,8 @@ export function motivoCooldown(p: Participante, id: string): string | null {
   if (sinVoz) return sinVoz;
   const soloSuyas = motivoSoloArbol(p, id);
   if (soloSuyas) return soloSuyas;
+  const cuatroPatas = motivoCuatroPatas(p, id);
+  if (cuatroPatas) return cuatroPatas;
   // Quien va perdiendo un choque lo refuerza sin esperar (choque.ts).
   if (refuerzaCon(p, id)) return null;
   const c = p.cooldowns[id] ?? 0;
@@ -334,7 +336,7 @@ export function registrarTecnica(
     ...quemarseConCadenas(p, t),
     ...prepararZigzag(p, t),
     ...morder(opciones.combate, p, t),
-    ...prepararShikyaku(t),
+    ...prepararShikyaku(p, t),
     ...prepararTsuga(opciones.combate, p, t),
     ...reforzarArmas(opciones.combate, p, t),
     ...sumarBonos(p, t, opciones.combate),
