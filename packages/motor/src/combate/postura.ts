@@ -20,7 +20,8 @@ import { distanciaEntre, metrosPorSegundo, motivoNoSeMueve, mover } from "./posi
 import { atributosEnCombate, buscarParticipante, motivoInmovilizado, posturaVale, resistenciaBloqueo } from "./preparar.js";
 import type { Punto } from "./ruta.js";
 
-const CHAKRA = { [ID_ESQUIVA]: 20, [ID_BLOQUEO]: 25 } as const;
+// Función: al cargar el módulo aún no están las constantes de los que se importan entre sí.
+const chakraDe = (id: typeof ID_ESQUIVA | typeof ID_BLOQUEO): number => (id === ID_ESQUIVA ? 20 : 25);
 
 /** Está en Postura y puede defenderse. */
 export const enGuardia = (c: Combate, p: Participante): boolean => posturaVale(p, c.turno) && !estaInconsciente(p) && movimientosMaximos(p) > 0 && !motivoInmovilizado(p) && !motivoConcentrado(p);
@@ -50,7 +51,7 @@ export function defenderEnPostura(c: Combate, o: Participante, x: Pendiente, res
   const intenta = (id: typeof ID_ESQUIVA | typeof ID_BLOQUEO): ResultadoAtaque | null => {
     const esquiva = id === ID_ESQUIVA;
     const activa = esquiva ? o.esquiva : o.bloqueo;
-    if (!activa && (o.cooldowns[id] || o.chakra <= CHAKRA[id])) return null;
+    if (!activa && (o.cooldowns[id] || o.chakra <= chakraDe(id))) return null;
     if (!esquiva && activa && o.bloqueo!.resistencia <= 0) return null;
     if (!esquiva && noLoVeVenir(o, x)) return null;
     const quieto = esquiva && !esquivaEnElSitio(o, x.tecnica);
@@ -69,7 +70,7 @@ export function defenderEnPostura(c: Combate, o: Participante, x: Pendiente, res
       return "motivo" in r ? null : r;
     }
     if (!activa) {
-      o.chakra -= CHAKRA[id];
+      o.chakra -= chakraDe(id);
       o.cooldowns[id] = 2;
     }
     x.defensas = { ...x.defensas, [o.nombre]: esquiva ? "esquiva" : "bloqueo" };

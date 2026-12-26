@@ -848,6 +848,8 @@ export interface Pendiente {
   defendidoPor?: string[];
   /** Con qué ha gastado cada uno: vale también para los que llegan en el mismo segundo (segundos.ts). */
   defensas?: Record<string, "esquiva" | "bloqueo">;
+  /** Quién lo ha evadido sin moverse del sitio: lo que le lance a su atacante en ese mismo segundo es sigiloso (Kawamawari). */
+  evadidoEnElSitio?: string[];
   /** Quién se ha defendido ya de él con una técnica: no lo esquiva después (Ivan, 22-12-2026). */
   conTecnica?: string[];
   /** Una detonación: el arma clavada o el sello que estalla, por si lo anulan antes (cortar.ts). */
