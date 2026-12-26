@@ -204,8 +204,11 @@ export function usarNinken(c: Combate | undefined, p: Participante, t: TecnicaLa
   return [t.id === COPIA ? `${quienes} se transforma en una copia exacta de ${p.nombre}` : `${quienes} se funde con ${p.nombre}: son una sola criatura mientras la mantenga`];
 }
 
-/** El que se une a él: el primero que tenga a mano (todos son del mismo tamaño: sale de su Destreza). */
-const paraUnirse = (c: Combate, p: Participante) => ninkenDe(c, p).find((x) => enPie(x) && aMano(p, x));
+/** El que se une a él: el Alfa si lo tiene a mano; si no, el primero (todos son del mismo tamaño: sale de su Destreza). */
+const paraUnirse = (c: Combate, p: Participante) => {
+  const cerca = ninkenDe(c, p).filter((x) => enPie(x) && aMano(p, x));
+  return cerca.find((x) => x.invocacion!.ninken!.alfa) ?? cerca[0];
+};
 
 /**
  * Yoshi No Ko: «el pequeño va posado sobre el usuario y usa la Velocidad base de este; el mediano, con la Velocidad del
@@ -220,7 +223,8 @@ export function prepararYoshi(c: Combate | undefined, p: Participante, t: Tecnic
   t.efectos = t.efectos.filter((e) => !/en ninken grande/i.test(e.tipo)).map((e) => ({ ...e, tipo: e.tipo.replace(/^de Daño$/i, "de Daño a Taijutsu") }));
   delete t.mejoraDaño;
   const veces = n.tamano === "grande" ? 2 : n.tamano === "mediano" ? 1 : 0;
-  const valor = modDe(p.atributos, "DES") * veces;
+  // Unidos, la mejora del Alfa le sirve también a su dueño (Ivan, 26-12-2026).
+  const valor = modDe(p.atributos, "DES") * (veces + (tieneAlfa(x, "velocidad") ? 1 : 0));
   if (valor) t.efectos.push({ valor, tipo: "de Velocidad" });
   llevarUnidos(c!, p);
   const como = veces === 2 ? `${p.nombre} monta a ${x.nombre}` : veces ? `${x.nombre} corre al lado de ${p.nombre}` : `${x.nombre} va posado sobre ${p.nombre}`;
@@ -321,9 +325,14 @@ export function morder(c: Combate | undefined, p: Participante, t: TecnicaLanzad
   const garras = p.especialidades?.includes(KIRISAKU);
   // Unidos (Yoshi No Ko), «las mejoras ofensivas del Ninken»: su Sangrado, que se suma al propio (Ivan, 26-12-2026).
   const unido = c && !esNinken(p) && p.mantenidas.some((m) => m.id === YOSHI) ? ninkenDe(c, p).find((x) => x.invocacion!.ninken!.unido && !estaInconsciente(x)) : undefined;
-  const suyo = unido ? modDe(p.atributos, "DES") : 0;
+  const suyo = unido ? modDe(p.atributos, "DES") * (tieneAlfa(unido, "sangrado") ? 2 : 1) : 0;
   if (unido) t.efectos.push({ valor: suyo, tipo: "de Sangrado" });
   const deUnidos = unido ? [`Colmillos y garras de ${unido.nombre}, unido a ${p.nombre}: +${suyo} de Sangrado`] : [];
+  if (unido && tieneAlfa(unido, "mandibula")) {
+    const muerde = 2 * modDe(p.atributos, "DES");
+    t.efectos.push({ valor: muerde, tipo: "de Daño" });
+    deUnidos.push(`Mandíbula de ${unido.nombre} (Ōkami No Alfa): +${muerde} de Daño`);
+  }
   const dueño = esNinken(p) ? duenoDe(c, p) : aCuatroPatas(p) || garras ? p : undefined;
   if (!dueño) return deUnidos;
   const activo = dueño === p && garras && p.mantenidas.some((m) => m.id === SHIKYAKU && !esPosturaAnimal(m.id, m.forma));

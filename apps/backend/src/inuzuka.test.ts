@@ -265,6 +265,20 @@ describe('Ōkami No Alfa', () => {
     expect(await muerde(await sala(ALFA, 'mandibula'))).toEqual({ ...golpe, daño: golpe.daño + 6 });
   });
 
+  it('unidos en Yoshi No Ko, también le sirve a su dueño', async () => {
+    const unido = async (alfa?: MejoraAlfa) => {
+      const x = await sala(ALFA, alfa);
+      await x.usa('INUZ002R');
+      await x.usa('TAIJ001R');
+      const t = x.yo.ultima!;
+      return [x.yo.cuerpoActual.velocidad, dañoDe(t), t.efectos.filter((e) => /^de Sangrado$/.test(e.tipo)).reduce((s, e) => s + e.valor!, 0)];
+    };
+    const [v, d, s] = (await unido()) as [number, number, number];
+    expect(await unido('velocidad')).toEqual([v + 3, d, s]);
+    expect(await unido('sangrado')).toEqual([v, d, s + 3]);
+    expect(await unido('mandibula')).toEqual([v, d + 6, s]);
+  });
+
   it('Rastreo huele a 10 m, y con Aguante un golpe no lo desestabiliza', async () => {
     const lejos = async (alfa?: MejoraAlfa) => {
       const x = await sala(ALFA, alfa);

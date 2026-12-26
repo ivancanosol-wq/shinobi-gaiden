@@ -2,6 +2,7 @@
  * Ōkami No Alfa (INUZ201E): el Ninken tiene «una mejora pasiva única, propia de un animal de caza», registrada como
  * rasgo suyo. Sale de esta lista y el jugador le pone el nombre y la descripción que quiera (Ivan, 26-12-2026: «Lista,
  * con nombre a tu gusto»; «Esas tres y dos más»). Solo un Alfa: dar otra mejora pide comprar otra vez la especialidad.
+ * Le sirve a él y, unidos en Yoshi No Ko, también a su dueño («Al Alfa, y a ti si vais unidos»); a los demás Ninken, no.
  */
 import type { Participante } from "./base.js";
 
