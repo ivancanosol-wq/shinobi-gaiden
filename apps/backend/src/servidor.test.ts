@@ -218,12 +218,13 @@ describe('servidor', () => {
     },
   };
 
-  let lento = 0;
+  /** El narrador no contesta hasta que se cumpla: sin relojes, para que no dependa de lo cargado que vaya el ordenador. */
+  let frenado: Promise<void> | null = null;
   /** Respuestas preparadas, en orden; si no hay, la de prueba. */
   const guion: ((p: PeticionNarrador) => Promise<RespuestaNarrador>)[] = [];
   const narrador: Narrador = async (p) => {
     peticiones.push(p);
-    if (lento) await new Promise((r) => setTimeout(r, lento));
+    if (frenado) await frenado;
     if (fallo) throw fallo;
     const preparada = guion.shift();
     if (preparada) return preparada(p);
@@ -244,7 +245,10 @@ describe('servidor', () => {
     depsBase = {
       rutaDocs,
       datos,
-      esperaTurnoMs: 30,
+      // Corta solo con el narrador frenado: si no, un ordenador cargado contestaría «pendiente» a un turno normal.
+      get esperaTurnoMs() {
+        return frenado ? 30 : 4_000;
+      },
       narradorPara: (clave) => {
         clavesUsadas.push(clave);
         return narrador;
@@ -577,7 +581,8 @@ describe('servidor', () => {
 
   it('si el narrador tarda: 202 pendiente, el reenvío no repite el turno y se pregunta con /turno', async () => {
     const antes = peticiones.length;
-    lento = 120;
+    let soltar = () => {};
+    frenado = new Promise((r) => (soltar = r));
     const r = await pedir('/chat/NORMAS/mensajes', token, 'POST', { contenido: 'Pregunta lenta', id: 'envio-1' });
     expect(r.statusCode).toBe(202);
     expect(r.json()).toMatchObject({ pendiente: true, id: 'envio-1' });
@@ -586,9 +591,9 @@ describe('servidor', () => {
     // Otro mensaje mientras tanto: 409.
     expect((await pedir('/chat/NORMAS/mensajes', token, 'POST', { contenido: 'Otra', id: 'envio-2' })).statusCode).toBe(409);
     expect((await pedir('/chat/NORMAS/turno', token)).json()).toMatchObject({ estado: 'en_curso', id: 'envio-1' });
-    await new Promise((res) => setTimeout(res, 200));
-    lento = 0;
-    expect((await pedir('/chat/NORMAS/turno', token)).json()).toEqual({ estado: 'terminado', id: 'envio-1' });
+    frenado = null;
+    soltar();
+    await expect.poll(async () => (await pedir('/chat/NORMAS/turno', token)).json()).toEqual({ estado: 'terminado', id: 'envio-1' });
     expect(peticiones.length).toBe(antes + 1);
     expect(guardados.get('p-jugador-1/NORMAS')!.at(-1)!.contenido).toBe('Respuesta de prueba');
   });
