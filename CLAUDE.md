@@ -150,7 +150,8 @@ necesita; usa caché de prompt para la parte fija (normas y técnicas).
   para los ids de `ADMINISTRADORES`): `GET /admin` → `PanelAdmin` (clave del servidor, usuarios de
   `neon_auth.user` con su correo unidos a `Jugador`, totales); `POST /admin/saldo { codigo, euros }`
   (negativo para quitar, máximo 200), `POST /admin/jugador { codigo, sinTope?, bloqueado?, quitarClave? }`
-  (`Jugador.bloqueado`: no juega, 403; a un administrador no se le pausa; administrador = `Jugador.administrador`, puesto en la base de datos, o `ADMINISTRADORES`; va por cuenta, no por PJ) y `PUT|DELETE /admin/clave`:
+  (`Jugador.bloqueado`: no juega, 403; a un administrador no se le pausa; administrador = `Jugador.administrador`, puesto en la base de datos, o `ADMINISTRADORES`; va por cuenta, no por PJ) y `PUT|DELETE /admin/clave`,
+  y `POST /admin/monedero { dolares }` (Ivan, 26-12-2026: Anthropic no da por la API el saldo de la cuenta; se apunta el de la consola y `PanelAdmin.monedero` le resta lo gastado desde entonces):
   la clave del servidor puesta desde la app se guarda cifrada en la tabla `Ajuste` y manda sobre
   `ANTHROPIC_API_KEY` (`claveDelServidor`).
 - `EstadoPartida` lleva también `aldea`, `renegado` (normas 9.3, de `datos.renegado` de la ficha) y `temaLibre` (recompensa off-rol: un PJ llegó a nivel 10; columna `Jugador.temaLibre`, se conserva aunque el PJ muera).

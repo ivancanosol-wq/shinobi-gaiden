@@ -221,7 +221,9 @@ export function useCambioAdmin() {
       | { tipo: 'saldo'; codigo: string; euros: number }
       | { tipo: 'jugador'; codigo: string; sinTope?: boolean; bloqueado?: boolean; quitarClave?: boolean }
       | { tipo: 'clave'; clave: string | null }
-      | { tipo: 'cambio'; eurosPorDolar: number }) => {
+      | { tipo: 'cambio'; eurosPorDolar: number }
+      | { tipo: 'monedero'; dolares: number }) => {
+      if (c.tipo === 'monedero') return api<PanelAdmin>('/admin/monedero', { method: 'POST', body: JSON.stringify({ dolares: c.dolares }) });
       if (c.tipo === 'cambio') return api<PanelAdmin>('/admin/cambio', { method: 'POST', body: JSON.stringify({ eurosPorDolar: c.eurosPorDolar }) });
       if (c.tipo === 'saldo') return api<PanelAdmin>('/admin/saldo', { method: 'POST', body: JSON.stringify({ codigo: c.codigo, euros: c.euros }) });
       if (c.tipo === 'jugador') {

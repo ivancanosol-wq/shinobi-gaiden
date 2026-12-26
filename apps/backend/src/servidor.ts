@@ -72,6 +72,8 @@ declare module 'fastify' {
 const AJUSTE_CLAVE = 'clave_servidor';
 /** Euros por dólar: el saldo va en euros y Anthropic cobra en dólares (Ivan, 23-12-2026). Se cambia en Administración. */
 const AJUSTE_CAMBIO = 'euros_por_dolar';
+/** Lo último apuntado del monedero de la API: dólares, gasto acumulado en ese momento y fecha. */
+const AJUSTE_MONEDERO = 'monedero_api';
 export const CAMBIO_INICIAL = 0.86;
 
 /** Nivel del PJ que desbloquea elegir el tema de la app. */
@@ -215,11 +217,32 @@ export function construirServidor(depsRecibidas: Dependencias) {
     };
   }
 
+  /**
+   * Monedero de la API (Ivan, 26-12-2026): Anthropic no da el saldo por la API, así que se calcula con el que
+   * apunta el administrador (en dólares, como en la consola) menos lo que ha gastado el juego desde entonces.
+   */
+  async function monedero(gastoMicroTotal: number, eurosPorDolar: number) {
+    const texto = await deps.datos.ajuste(AJUSTE_MONEDERO);
+    if (!texto) return null;
+    const apunte = JSON.parse(texto) as { dolares: number; gastoMicro: number; fecha: string };
+    const gastado = (gastoMicroTotal - apunte.gastoMicro) / 1e6;
+    const quedan = apunte.dolares - gastado;
+    return {
+      dolares: quedan,
+      euros: quedan * eurosPorDolar,
+      apuntadoDolares: apunte.dolares,
+      gastadoDolares: gastado,
+      fecha: apunte.fecha,
+    };
+  }
+  const gastoTotal = (lista: { gastoMicro: number }[]) => lista.reduce((t, j) => t + j.gastoMicro, 0);
+
   /** Todo lo de la pantalla de administración (Ivan, 23-12-2026). */
   async function panelAdmin() {
     const servidor = await claveDelServidor();
     const eurosPorDolar = await cambio();
-    const jugadores = (await deps.datos.listaJugadores()).map((j) => ({
+    const lista = await deps.datos.listaJugadores();
+    const jugadores = lista.map((j) => ({
       codigo: codigoDe(j.id),
       correo: j.correo ?? null,
       nombre: j.nombre ?? null,
@@ -238,6 +261,7 @@ export function construirServidor(depsRecibidas: Dependencias) {
       claveServidor: servidor ? { origen: servidor.origen, final: servidor.clave.slice(-4) } : null,
       jugadores,
       eurosPorDolar,
+      monedero: await monedero(gastoTotal(lista), eurosPorDolar),
       totales: {
         jugadores: jugadores.length,
         gastoEuros: jugadores.reduce((t, j) => t + j.gastoEuros, 0),
@@ -390,6 +414,16 @@ export function construirServidor(depsRecibidas: Dependencias) {
       if (!Number.isFinite(n) || n < 0.5 || n > 1.5) throw new ErrorConMotivo(400, 'El cambio va entre 0,5 y 1,5 euros por dólar.');
       await deps.datos.guardarAjuste(AJUSTE_CAMBIO, String(n));
       cambioGuardado = n;
+      return panelAdmin();
+    });
+
+    /** Apuntar el saldo que enseña la consola de Anthropic, en dólares. */
+    privado.post<{ Body: { dolares?: unknown } | undefined }>('/admin/monedero', async (req) => {
+      await soloAdministrador(req.jugadorId);
+      const dolares = typeof req.body?.dolares === 'number' ? req.body.dolares : NaN;
+      if (!Number.isFinite(dolares) || dolares < 0 || dolares > 10_000) throw new ErrorConMotivo(400, 'El saldo va en dólares, entre 0 y 10.000.');
+      const gastoMicroAhora = gastoTotal(await deps.datos.listaJugadores());
+      await deps.datos.guardarAjuste(AJUSTE_MONEDERO, JSON.stringify({ dolares, gastoMicro: gastoMicroAhora, fecha: new Date().toISOString() }));
       return panelAdmin();
     });
 

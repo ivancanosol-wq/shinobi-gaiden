@@ -303,6 +303,8 @@ export interface PanelAdmin {
   jugadores: JugadorAdmin[];
   /** Euros por dólar: Anthropic cobra en dólares y el saldo va en euros. */
   eurosPorDolar: number;
+  /** Lo que queda en el monedero de la API: lo último apuntado menos lo gastado desde entonces (null: sin apuntar). */
+  monedero: { dolares: number; euros: number; apuntadoDolares: number; gastadoDolares: number; fecha: string } | null;
   totales: { jugadores: number; gastoEuros: number; saldoEuros: number };
 }
 
