@@ -9,6 +9,9 @@
  *   Chakra. Si lo superan solo pierde la base. Una extremidad de más de 5 metros golpea como la de un
  *   Gigante; el cuerpo sigue siendo normal (Ivan).
  * - Bubun Sōsa: dos extremidades o Gordura para moverse, sin gastar acción (../bubun.ts).
+ * - Chō Mōdo: vuela, y sus jutsus Akimichi van con toda la Gordura que admiten sin gastarla ni cambiar
+ *   de tamaño (`gorduraLibre`: el alcance sigue, el dibujo no). Al acabar pierde 1 por turno que duró, y
+ *   lo que lanzó con ella se queda sin esa Gordura; en negativo, pierde Salud (`gorduraAlFinal`).
  * - En el mapa, los Gigantes también se dibujan más grandes: su altura no es su anchura (`ANCHO_POR_ALTO`).
  */
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
@@ -19,6 +22,7 @@ import { distanciaPlana, miraA, type Punto } from "./posiciones.js";
 import { desactivarMantenida } from "./tecnicas.js";
 
 const NIKUDAN = "AKIM002R";
+const CHO_MODO = "AKIM101E";
 const CHO_BUBUN = "AKIM102E";
 /** Metros a partir de los que una extremidad del Chō Bubun golpea como la de un Gigante. */
 const EXTREMIDAD_GIGANTE = 5;
@@ -55,6 +59,26 @@ export const conChoBubun = (con: string[], deMas: number): string[] => [...con.f
 export const golpeDeExtremidadGigante = (p: Participante, t: Pick<TecnicaLanzada, "id" | "naturaleza">): boolean =>
   !!mantenida(p, BUBUN)?.gorduraDeMas && alargaElBrazo(p) > EXTREMIDAD_GIGANTE && (t.id === BUBUN || /taijutsu/.test(normal(t.naturaleza)));
 
+/** Con el Chō Mōdo activo la Gordura de sus jutsus no sale de la suya. */
+export const enChoModo = (p: Participante | undefined): boolean => !!p?.mantenidas.some((m) => m.id === CHO_MODO);
+
+/** Al acabar el Chō Mōdo: la Gordura que cuesta, y sus jutsus se quedan sin la que les prestaba. */
+export function acabarChoModo(p: Participante, m: { id: string; turnosChoModo?: number }): void {
+  if (m.id !== CHO_MODO) return;
+  if (p.recursos?.Gordura) p.recursos.Gordura.valor -= m.turnosChoModo ?? 0;
+  for (const x of p.mantenidas) if (x.gorduraLibre) quitarGordura(p, x, x.gorduraLibre, 0);
+}
+
+/** Al cerrar el turno: cuenta los del Chō Mōdo y quita Salud a quien tenga la Gordura en negativo. */
+export function gorduraAlFinal(p: Participante): string[] {
+  const modo = mantenida(p, CHO_MODO);
+  if (modo) modo.turnosChoModo = (modo.turnosChoModo ?? 0) + 1;
+  const g = p.recursos?.Gordura?.valor ?? 0;
+  if (g >= 0 || p.cuerpoActual.salud <= 0) return [];
+  p.cuerpoActual.salud -= 1;
+  return [`${p.nombre} tiene la Gordura en negativo (${g}): pierde 1 de Salud (${p.cuerpoActual.salud}).`];
+}
+
 /** Al acabar un jutsu, su Gordura vuelve. */
 export function devolverGordura(p: Participante, id: string): void {
   const m = mantenida(p, id);
@@ -81,6 +105,13 @@ export function perderGordura(p: Participante, id: string, toda = false): number
   const habia = m?.gordura ?? 0;
   const queda = toda ? 0 : (m?.gorduraDeMas ?? 0);
   if (!m || habia <= queda) return 0;
+  quitarGordura(p, m, habia, queda);
+  return habia - queda;
+}
+
+/** Le quita al jutsu la Gordura que `habia`, menos la que `queda`, y lo que sumaba. */
+function quitarGordura(p: Participante, m: Participante["mantenidas"][number], habia: number, queda: number): void {
+  delete m.gorduraLibre;
   if (queda) m.gordura = queda;
   else {
     delete m.gordura;
@@ -94,7 +125,6 @@ export function perderGordura(p: Participante, id: string, toda = false): number
   // La Gordura entra la última, después de lo que da el jutsu.
   const i = (m.efectos ?? []).map((e) => e.valor === habia && /^de (dano|resistencia|velocidad)/.test(normal(e.tipo))).lastIndexOf(true);
   if (i >= 0) m.efectos = m.efectos!.flatMap((e, j) => (j !== i ? [e] : queda ? [{ ...e, valor: queda }] : []));
-  return habia - queda;
 }
 
 /**
@@ -117,7 +147,7 @@ export function alargaElBrazo(p: Participante): number {
   const m = mantenida(p, BUBUN);
   if (!m || !golpeaAgrandado(p)) return 0;
   // Con dos extremidades (Bubun Sōsa) la Gordura va a partes iguales y vale la más larga.
-  return Math.ceil((m.gordura ?? 0) / (m.forma === DOS_EXTREMIDADES ? 2 : 1)) + valorDe(m.efectos ?? [], /^de metros de alcance cuerpo a cuerpo$/);
+  return Math.ceil((m.gordura ?? m.gorduraLibre ?? 0) / (m.forma === DOS_EXTREMIDADES ? 2 : 1)) + valorDe(m.efectos ?? [], /^de metros de alcance cuerpo a cuerpo$/);
 }
 
 /** Metros que su cuerpo sobresale de más, a cada lado: con eso le dan y con eso llega. */
@@ -129,7 +159,8 @@ export function bulto(p: Participante): number {
 /** Para dibujarlo: metros más ancha que es su ficha y hasta dónde llega su brazo. */
 export function tamanoEnElMapa(c: Combate, p: Participante): { crece?: number; brazo?: Punto } {
   const crece = Math.max(2 * bulto(p), p.tamano === "gigante" ? Math.max(2, ((p.altura ?? 0) - ALTO_NORMAL) * ANCHO_POR_ALTO) : 0);
-  const largo = alargaElBrazo(p);
+  // Con Chō Mōdo son golpes de chakra: llegan igual, pero el brazo no crece.
+  const largo = mantenida(p, BUBUN)?.gorduraLibre ? 0 : alargaElBrazo(p);
   const hacia = largo > 0 && p.pos ? miraA(c, p) : null;
   const l = hacia ? distanciaPlana({ x: 0, y: 0 }, hacia) : 0;
   const redondo = (n: number) => Math.round(n * 10) / 10;

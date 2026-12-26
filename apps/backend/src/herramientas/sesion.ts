@@ -26,6 +26,8 @@ import {
   gastarRecurso,
   conChoBubun,
   costeRedistribuido,
+  enChoModo,
+  esPalma,
   formasDeBubun,
   PARA_MOVERSE,
   UNA_EXTREMIDAD,
@@ -355,23 +357,31 @@ const tipoDeGordura = (efectos: EfectoCalculado[]) =>
   // Bubun Baika: al bono que da a sus otros golpes y defensas.
   efectos.find((e) => e.tipo === BONO_BUBUN)?.tipo ?? (valorEfecto(efectos, /^de resistencia$/) && !valorEfecto(efectos, /^de dano$/) ? 'de Resistencia' : 'de Daño');
 
+/** Con Chō Mōdo sus jutsus llevan Gordura aunque no lo diga; la palma del Chō Harite no la lleva. */
+const pideGordura = (p: Combate['participantes'][number] | undefined, t: TecnicaParaUso, efectos: EfectoCalculado[]): boolean =>
+  !!p && enChoModo(p) && !esPalma(p, t.tecnica) && valorEfecto(efectos, /^de gordura maxima/) > 0;
+
 /** El Chō Bubun de la segunda extremidad (Bubun Sōsa: «pagando ambos costes»); el de la primera va con las declaradas. */
 const costeChoBubun = (con: string[], t: TecnicaParaUso): number => costeDeDeclaradas(con.filter((x) => x === 'AKIM102E')) * (vecesBubun(t.tecnica.id, t.variante) - 1);
 
 /** Aparta la Gordura que invierte en un jutsu Akimichi y suma 1 de Daño o Resistencia por punto (Karorī Kontorōru). */
-function ponerGordura(p: Combate['participantes'][number], id: string, uso: { efectos: EfectoCalculado[]; gordura?: number; gorduraDeMas?: number }, n: number, variante?: string): { nota: string; deMas: number } {
+function ponerGordura(p: Combate['participantes'][number], id: string, uso: { efectos: EfectoCalculado[]; gordura?: number; gorduraLibre?: number; gorduraDeMas?: number }, pide: number, variante?: string): { nota: string; deMas: number } {
   const base = valorEfecto(uso.efectos, /^de gordura maxima/) ?? 0;
   const tope = base + gorduraDeMas(p, id, base, variante);
+  // Con Chō Mōdo, siempre la máxima y sin gastarla.
+  const libre = enChoModo(p) && base > 0;
+  const n = libre ? Math.max(base, pide) : pide;
   if (n < 1) throw new ErrorHerramienta('«cantidad» (Gordura invertida) tiene que ser 1 o más.');
   if (base && n > tope) throw new ErrorHerramienta(`Esa técnica admite como mucho ${tope} de Gordura.`);
-  const mal = invertirGordura(p, id, n);
+  const mal = libre ? null : invertirGordura(p, id, n);
   if (mal) throw new ErrorHerramienta(mal);
   const tipo = variante === PARA_MOVERSE ? 'de Velocidad' : tipoDeGordura(uso.efectos);
   uso.efectos = [...uso.efectos, { valor: n, tipo }];
-  uso.gordura = n;
+  if (libre) uso.gorduraLibre = n;
+  else uso.gordura = n;
   const deMas = base ? Math.max(0, n - base) : 0;
   if (deMas) uso.gorduraDeMas = deMas;
-  return { nota: `${n} de Gordura invertida: +${n} ${tipo} (le quedan ${p.recursos!.Gordura!.valor})${deMas ? `; ${deMas} con Chō Bubun Baika` : ''}`, deMas };
+  return { nota: `${n} de Gordura ${libre ? 'con Chō Mōdo' : 'invertida'}: +${n} ${tipo} (${libre ? 'no gasta la suya' : `le quedan ${p.recursos!.Gordura!.valor}`})${deMas ? `; ${deMas} con Chō Bubun Baika` : ''}`, deMas };
 }
 
 /** Daño que suman las mejoras elegidas (sin armas ni Gordura): con varios golpes, solo va en uno. */
@@ -388,14 +398,14 @@ const loAtado = (x: { explosion?: LoAtado['explosion']; hilo?: boolean; humo?: b
 /** Lo que sabe el motor de las armas con las que va. */
 type DeArmas = Partial<Pick<TecnicaLanzada, 'armas' | 'armasDe' | 'alcanceArma' | 'tamanos' | 'dañoSello' | 'contraNinjutsu' | 'centroUsuario' | 'canalizada' | 'sigilosa' | 'sigiloDeMas'>>;
 
-export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; gordura?: number; gorduraDeMas?: number; golpes?: number; enjambres?: number; unidades?: number; arma?: ModoArma; deArmas?: DeArmas; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
+export function lanzada(t: TecnicaParaUso, uso: { nivel: number; efectos: TecnicaLanzada['efectos']; chakra?: number; mejoraDaño?: number; gordura?: number; gorduraLibre?: number; gorduraDeMas?: number; golpes?: number; enjambres?: number; unidades?: number; arma?: ModoArma; deArmas?: DeArmas; arrojadas?: string[]; clava?: boolean; explosivo?: boolean; forjadas?: number; proyectiles?: number; mejoras?: { nombre: string }[] } & LoAtado, atr?: Atr): TecnicaLanzada {
   const golpes = uso.golpes ?? golpesFijos(t.tecnica.id, t.variante);
   const proyectiles = uso.proyectiles ?? proyectilesFijos(t.tecnica.id, uso.efectos);
   const base = atr ? dañoDe({ id: '', nombre: '', naturaleza: '', nivel: uso.nivel, efectos: efectosDe(t.efecto, atr, uso.nivel) }) : 0;
   // Ōgata No Kiryū (BUKI103E): sale por el arma, sin su Rango, su Radio ni su forma.
   const porElArma = !!uso.deArmas?.canalizada;
   if (porElArma) uso = { ...uso, efectos: uso.efectos.filter((e) => !/^de (rango|radio)$/i.test(e.tipo.trim())) };
-  return { ...(porElArma ? {} : { ...(CENTRO_USUARIO.test(t.tecnica.texto) && t.tecnica.id !== KAIHO ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante) }), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(golpes ? { golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(uso.gordura ? { gordura: uso.gordura } : {}), ...(uso.gorduraDeMas ? { gorduraDeMas: uso.gorduraDeMas } : {}), ...(t.proyectil && !porElArma ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...uso.deArmas, ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.unidades ? { unidades: uso.unidades } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 && !porElArma ? { proyectiles } : {}) };
+  return { ...(porElArma ? {} : { ...(CENTRO_USUARIO.test(t.tecnica.texto) && t.tecnica.id !== KAIHO ? { centroUsuario: true } : {}), ...formaDe(t.tecnica.id, t.variante) }), id: t.tecnica.id, nombre: t.tecnica.nombre, naturaleza: t.datos.naturaleza, ...(t.variante ? { variante: t.variante } : {}), ...(typeof uso.chakra === 'number' ? { coste: uso.chakra } : {}), nivel: uso.nivel, efectos: uso.efectos, ...(base ? { dañoBase: base } : {}), ...(t.elemento ? { elemento: t.elemento } : {}), ...(golpes ? { golpes } : {}), ...(uso.mejoraDaño ? { mejoraDaño: uso.mejoraDaño } : {}), ...(uso.gordura ? { gordura: uso.gordura } : {}), ...(uso.gorduraLibre ? { gorduraLibre: uso.gorduraLibre } : {}), ...(uso.gorduraDeMas ? { gorduraDeMas: uso.gorduraDeMas } : {}), ...(t.proyectil && !porElArma ? { proyectil: true } : {}), ...(uso.arma ? { arma: uso.arma } : {}), ...uso.deArmas, ...(uso.arrojadas?.length ? { arrojadas: uso.arrojadas } : {}), ...(uso.clava ? { clava: true } : {}), ...(uso.explosivo ? { explosivo: true } : {}), ...loAtado(uso), ...(uso.forjadas ? { forjadas: uso.forjadas } : {}), ...(uso.enjambres ? { enjambres: uso.enjambres } : {}), ...(uso.unidades ? { unidades: uso.unidades } : {}), ...(uso.mejoras?.some((m) => m.nombre === 'Pasajero') ? { pasajero: true } : {}), ...(proyectiles > 1 && !porElArma ? { proyectiles } : {}) };
 }
 
 const DESCRIPCION_ALIADOS =
@@ -1179,10 +1189,10 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       // la Gordura invertida en un jutsu Akimichi suma 1 de Daño por punto (Karorī Kontorōru) y se gasta.
       const cantidadU = (e as { cantidad?: unknown })?.cantidad;
       const hidratacion = unidadesU === 'punto de hidratacion' ? yo?.recursos?.Hidratación : undefined;
-      const gordura = modo === 'activar' && t.tecnica.id.startsWith('AKIM') && cantidadU !== undefined && cantidadU !== null ? yo?.recursos?.Gordura : undefined;
+      const gordura = modo === 'activar' && t.tecnica.id.startsWith('AKIM') && ((cantidadU !== undefined && cantidadU !== null) || pideGordura(yo, t, uso.efectos)) ? yo?.recursos?.Gordura : undefined;
       let notaCantidad: string | null = null;
       if (gordura) {
-        const g = ponerGordura(yo!, t.tecnica.id, uso, entero(cantidadU, 'cantidad'), t.variante);
+        const g = ponerGordura(yo!, t.tecnica.id, uso, entero(cantidadU ?? 1, 'cantidad'), t.variante);
         con = conChoBubun(con, g.deMas);
         notaCantidad = g.nota;
       } else if (modo === 'activar') {
@@ -1451,9 +1461,9 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       // Medidores de clan del NPC (Ivan, 18-12-2026), igual que los del PJ.
       let notaCantidadN: string | null = null;
       const unidadesN = unidadDe(t.datos.coste.texto, uso.efectos);
-      const gordN = p && combate && t.tecnica.id.startsWith('AKIM') && d.cantidad !== undefined && d.cantidad !== null ? p.recursos?.Gordura : undefined;
+      const gordN = p && combate && t.tecnica.id.startsWith('AKIM') && ((d.cantidad !== undefined && d.cantidad !== null) || pideGordura(p, t, uso.efectos)) ? p.recursos?.Gordura : undefined;
       if (gordN) {
-        const g = ponerGordura(p!, t.tecnica.id, uso, entero(d.cantidad, 'cantidad'), t.variante);
+        const g = ponerGordura(p!, t.tecnica.id, uso, entero(d.cantidad ?? 1, 'cantidad'), t.variante);
         conN = conChoBubun(conN, g.deMas);
         notaCantidadN = g.nota;
       } else {

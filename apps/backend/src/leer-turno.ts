@@ -104,7 +104,7 @@ function lineaTecnica(t: TecnicaCombate): string {
   const detalles = [
     t.variantes?.length ? `variantes: ${t.variantes.map((v) => v.nombre).join(' / ')}` : null,
     t.mejoras?.length ? `mejoras: ${t.mejoras.map((m) => `${codigoMejora(m)} ${m.nombre}`).join(' / ')}` : null,
-    (t.unidad ?? t.variantes?.[0]?.unidad)?.minimo === 0 ? 'cantidad: puntos de Gordura que invierte, 0 si no lo dice' : null,
+    (t.unidad ?? t.variantes?.[0]?.unidad)?.nombre === 'puntos de Gordura' ? 'cantidad: puntos de Gordura que invierte, 0 si no lo dice' : null,
     t.herramientas ? 'usa armas o herramientas' : null,
     t.canaliza?.length ? `puede ir por su arma: ${t.canaliza.join(' / ')}` : null,
   ].filter(Boolean);
@@ -154,7 +154,7 @@ export function rellenarFormulario(leido: TurnoLeido, o: OpcionesDeTurno, panel:
     const f = canal ? porElArma(variante ?? t) : (variante ?? t);
     const mejoras = (t.mejoras ?? []).filter((m) => v.mejoras.includes(codigoMejora(m)));
     const objetos = t.herramientas ? objetosDe(v, t, o, mejoras.length > 0) : canal ? [canal] : [];
-    const cantidad = f.unidad ? Math.min(v.cantidad, f.unidad.maximo) : 0;
+    const cantidad = f.unidad ? Math.max(v.cantidad ? (f.unidad.minimo ?? 0) : 0, Math.min(v.cantidad, f.unidad.maximo)) : 0;
     // Un rival y sus clones se llaman igual mientras no los distinga: que lo toque en el mapa.
     const seLlaman = f.apunta ? (panel.mapa?.posiciones ?? []).filter((q) => !q.fuera && q.bando !== 'pj' && normalizar(q.nombre) === normalizar(v.hacia)) : [];
     const a = seLlaman.length === 1 ? seLlaman[0] : undefined;

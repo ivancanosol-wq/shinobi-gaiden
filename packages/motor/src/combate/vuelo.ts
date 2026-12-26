@@ -28,6 +28,7 @@ export function velocidadEnVuelo(e: EfectoCalculado): number | null {
 
 /** Técnicas que hacen volar sin decir «Velocidad en Vuelo» en su Efecto, y a cuántos llevan además del usuario. */
 const DE_VUELO: Record<string, { variante?: RegExp; nombre?: RegExp; nivel?: number; turnos?: number; pasajeros?: number; soloAliado?: true }> = {
+  AKIM101E: {}, // Chō Mōdo: sus alas de mariposa (Ivan, 26-12-2026)
   HEIZ303E: {}, // Kiri Hishō
   JIKI202E: { pasajeros: Infinity }, // Sabaku Fuyū
   TOKA303E: { variante: /musoku/ }, // Musoku Ryu

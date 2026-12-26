@@ -24,6 +24,7 @@ import { chakraDeAliado } from "./sueltas-npc.js";
 import { recogerSombras, soltarPorRango, unidosPorSombra } from "./sombras.js";
 import { trampasAlFinal } from "./trampas.js";
 import { giganteAlFinal } from "./gigante.js";
+import { gorduraAlFinal } from "./gordura.js";
 import { sinSuCausa } from "./sangre.js";
 import { gatosAlFinal } from "./cascabeles.js";
 import { gasesAlFinal } from "./gases.js";
@@ -174,6 +175,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     delete p.trampaDisparada;
     avisos.push(...finDeTurnoSenjutsu(p));
     avisos.push(...recursosAlFinal(p));
+    avisos.push(...gorduraAlFinal(p));
     avisos.push(...giganteAlFinal(c, p));
     if (p.tamano === "gigante") {
       const g = atributosEnCombate(p);

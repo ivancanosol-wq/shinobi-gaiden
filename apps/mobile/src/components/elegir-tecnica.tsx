@@ -244,7 +244,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
           </View>
         </>
       ) : null}
-      {forma.unidad && forma.unidad.maximo > (forma.unidad.minimo === 0 ? 0 : 1) ? <Contador titulo={forma.unidad.minimo === 0 ? `Gordura que inviertes (vuelve al acabar el jutsu, si no te superan)${forma.unidad.deMas ? `. Con más de ${forma.unidad.deMas.desde}, ${forma.unidad.deMas.nombre}: ${forma.unidad.deMas.chakra} de Chakra más` : ''}` : forma.unidad.chakra ? `Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)` : `Cuántas (${forma.unidad.nombre})`} valor={manda} minimo={forma.unidad.minimo} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
+      {forma.unidad && forma.unidad.maximo > (forma.unidad.minimo ?? 1) ? <Contador titulo={forma.unidad.nombre === 'puntos de Gordura' ? `Gordura que inviertes (${forma.unidad.minimo ? 'con Chō Mōdo, la máxima y sin gastarla' : 'vuelve al acabar el jutsu, si no te superan'})${forma.unidad.deMas ? `. Con más de ${forma.unidad.deMas.desde}, ${forma.unidad.deMas.nombre}: ${forma.unidad.deMas.chakra} de Chakra más` : ''}` : forma.unidad.chakra ? `Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)` : `Cuántas (${forma.unidad.nombre})`} valor={manda} minimo={forma.unidad.minimo} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
       {base.clones ? (
         <>
           <Text style={texto.cuerpo}>{/^OLFATEAR:/.test(base.id) ? '¿Qué Ninken lo hace?' : '¿Quién la lanza?'}</Text>

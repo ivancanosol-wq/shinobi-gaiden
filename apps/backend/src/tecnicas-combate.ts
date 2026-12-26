@@ -91,6 +91,7 @@ import {
   vaConOtra,
   conChoBubun,
   costeRedistribuido,
+  enChoModo,
   formasDeBubun,
   vecesBubun,
   conDominio,
@@ -392,10 +393,11 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
       // La Gordura que invierte en un jutsu Akimichi, de 0 a lo que admite (gordura.ts del motor).
       const conSosa = (n: number) => (yo ? costeRedistribuido(yo, x.tecnica.id, n) : n);
       const base = l.efectos.find((e) => /^de gordura m[aá]xima/i.test(e.tipo))?.valor ?? 0;
-      const admite = yo?.recursos?.Gordura ? Math.min(base + gorduraDeMas(yo, x.tecnica.id, base, x.variante), gorduraPara(yo, x.tecnica.id)) : 0;
+      const libre = enChoModo(yo);
+      const admite = yo?.recursos?.Gordura ? Math.min(base + gorduraDeMas(yo, x.tecnica.id, base, x.variante), libre ? Infinity : gorduraPara(yo, x.tecnica.id)) : 0;
       // Lo que pasa de la base va con Chō Bubun Baika, que se cobra aparte.
       const deMas = admite > base ? { deMas: { desde: base, chakra: conSosa(uso.chakra + costeDeDeclaradas(conChoBubun([], 1)) * vecesBubun(x.tecnica.id, x.variante)) - conSosa(uso.chakra), nombre: 'Chō Bubun Baika' } } : {};
-      if (admite > 0 && !esPalma(yo!, x.tecnica)) return { ...f, chakra: conSosa(uso.chakra), unidad: { nombre: 'puntos de Gordura', chakra: 0, minimo: 0, maximo: admite, cono: false, ...deMas } };
+      if (admite > 0 && !esPalma(yo!, x.tecnica)) return { ...f, chakra: conSosa(uso.chakra), unidad: { nombre: 'puntos de Gordura', chakra: 0, minimo: libre ? base : 0, maximo: admite, cono: false, ...deMas } };
       const cada = costePorUnidad(x.datos.coste.texto);
       const nombre = nombreDeUnidad(x.datos.coste.texto);
       const varias = VARIAS_A_LA_VEZ[x.tecnica.id];

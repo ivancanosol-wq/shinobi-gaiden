@@ -66,7 +66,7 @@ import { descubrirHilo } from "./herramientas.js";
 import { alLanzarPresencia } from "./aturdido.js";
 import { ID_CHOQUE, llevarChoque, prepararChoque, reforzarChoque, refuerzaCon } from "./choque.js";
 import { MANIOBRAS } from "./entablar.js";
-import { devolverGordura } from "./gordura.js";
+import { acabarChoModo, devolverGordura } from "./gordura.js";
 import { BUBUN } from "../bubun.js";
 import { ajustarEscena, aplicarEscena, darBonos, hinoiri, resistenciaDe, usarRecursos } from "./medidores.js";
 import { DURACION_BONO, aplicarModos, atributosEnCombate, aumentoDeMantenida, buscarParticipante, claseBono, delBandoPJ, esDaño, moverAumento, normal, partesDeMejora, potencialEsquiva, resistenciaBloqueo, sumarBonos, valorDe } from "./preparar.js";
@@ -483,6 +483,7 @@ export function registrarTecnica(
         nivel: t.nivel,
         ...(pagado ? { pagado } : {}),
         ...(t.gordura ? { gordura: t.gordura } : {}),
+        ...(t.gorduraLibre ? { gorduraLibre: t.gorduraLibre } : {}),
         ...(t.gorduraDeMas ? { gorduraDeMas: t.gorduraDeMas } : {}),
         ...(t.variante ? { forma: t.variante } : {}),
         ...(giro ? { lanzada: giro } : {}),
@@ -649,6 +650,7 @@ export function desactivarMantenida(p: Participante, id: string): boolean {
   devolverGordura(p, id);
   if (valorDe(m.efectos ?? [], UMBRAL) > 0) quitarTorpeza(p);
   p.mantenidas = p.mantenidas.filter((x) => x.id !== id);
+  acabarChoModo(p, m);
   p.cooldowns[id] = 2;
   enfriarShikyaku(p, m);
   quitarVolando(p, id);

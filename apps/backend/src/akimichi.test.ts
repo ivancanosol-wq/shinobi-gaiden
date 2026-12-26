@@ -263,6 +263,62 @@ describe('Bubun Sōsa', () => {
   });
 });
 
+describe('Chō Mōdo', () => {
+  const MODO = 'AKIM101E';
+  it('vuela, y sus jutsus van con la Gordura máxima sin gastarla ni cambiar de tamaño', async () => {
+    const { yo, gordura, usa, pega, enElMapa } = await sala(['Chō Mōdo'], 6);
+    await usa(MODO);
+    expect(enElMapa().vuela).toBe(true);
+    await usa(BUBUN);
+    expect([gordura(), enElMapa().brazo]).toEqual([24, undefined]);
+    await usa('TAIJ001R');
+    expect(pega().daño).toBe(49);
+    yo.acciones = 0;
+    await usa(NIKUDAN, { variante: 'Baika' });
+    expect([gordura(), enElMapa().crece, yo.mantenidas.find((m) => m.id === NIKUDAN)!.gorduraLibre]).toEqual([24, undefined, 4]);
+  });
+
+  it('al acabar pierde 1 por turno que duró, y sus jutsus la Gordura prestada', async () => {
+    const { yo, gordura, usa, turno, acaba, enElMapa } = await sala(['Chō Mōdo']);
+    await usa(MODO);
+    await usa(BUBUN);
+    turno();
+    turno();
+    expect(gordura()).toBe(24);
+    await acaba(MODO);
+    expect([gordura(), enElMapa().vuela]).toEqual([22, undefined]);
+    expect(yo.mantenidas[0]!.efectos!.filter((e) => /^de Daño a Taijutsu/.test(e.tipo)).map((e) => e.valor)).toEqual([8]);
+    await acaba(BUBUN);
+    expect(gordura()).toBe(22);
+  });
+
+  it('en negativo pierde Salud cada turno hasta recuperarla', async () => {
+    const { yo, gordura, usa, turno, acaba } = await sala(['Chō Mōdo']);
+    yo.recursos!.Gordura!.valor = 1;
+    await usa(MODO);
+    for (let i = 0; i < 3; i += 1) turno();
+    await acaba(MODO);
+    expect(gordura()).toBe(-2);
+    const salud = yo.cuerpoActual.salud;
+    turno();
+    expect(yo.cuerpoActual.salud).toBe(salud - 1);
+    await usa('AKIM003R');
+    turno();
+    expect([gordura() >= 0, yo.cuerpoActual.salud]).toEqual([true, salud - 1]);
+  });
+
+  it('en las ventanas, la Gordura solo se elige si puede poner de más', async () => {
+    const unidad = async (esp: string[]) => {
+      const s = await sala(esp);
+      s.yo.recursos!.Gordura!.valor = 2;
+      await s.usa(MODO);
+      return (await s.opciones()).tecnicas.find((t) => t.id === BUBUN)!.unidad;
+    };
+    expect(await unidad(['Chō Mōdo'])).toMatchObject({ minimo: 4, maximo: 4 });
+    expect(await unidad(['Chō Mōdo', 'Chō Bubun Baika No Jutsu'])).toMatchObject({ minimo: 4, maximo: 8 });
+  });
+});
+
 it('en las ventanas se elige cuánta Gordura, de ninguna a la que admite', async () => {
   const { yo, usa, opciones } = await sala();
   const de = async (id: string) => {
