@@ -8,6 +8,7 @@
  * las técnicas y las normas. El estado del combate se guarda en la misión.
  */
 
+export { aCiegas, descubrir, dondeLoCree, motivoBuscar, moverseOculto, ocultarse, ocultoPara, textoOculto } from "./combate/oculto.js";
 export { MUGEN, UCHI_MAWASHI } from "./combate/defensas.js";
 export { activaInstinto, cansarseAlLiberarse, segundaMente } from "./combate/liberarse.js";
 export { ID_BLOQUEO, ID_ESQUIVA, ID_KAWARIMI, ID_POSTURA, conPendiente, controlaJugador, esperaAlJugador, pendienteDe, tirarIniciativa } from "./combate/base.js";
@@ -57,7 +58,7 @@ export { ALCANCE_CUERPO, ALTURA_CUERPO, apuntarKorin, bajoElAguaDe, caparazon, d
 export type { Colocacion, DireccionSol, ElementoMapa, Mapa, Posicion, Punto, TipoElemento } from "./combate/posiciones.js";
 export { alcanceDeSombra, caminoDeSombra, manoDelHilo, sombrasDeHilos } from "./combate/camino-sombra.js";
 export { ID_SENRYAKU, accionesParaTrampa, activarTrampa, colocarTrampa, pisarTrampas, quitarTetsubishi, sigiloDeTrampa, trampaDescubierta, trampasAlFinal, tirarEmboscada } from "./combate/trampas.js";
-export { accionesDeAtar, ALCANCE_RECOGER, atar, conLoAtado, ID_KOGU, ID_SHUNKAN, costeDeAtar, descubrirHilo, detonarClavada, esBombaDeHumo, esGranada, esHilo, esSello, humoAlLanzar, motivoAtar, pagarAtado, partesDeArma, prepararAntes, puedePreparar, sinHilo, recogerClavada, repartirAtado, seAta, sigiloDelHumo, tirarDelHilo, armasAlGanar, opcionDelHilo, soltarHilo, usosDeClavada } from "./combate/herramientas.js";
+export { accionesDeAtar, ALCANCE_RECOGER, atar, colocarSellos, conLoAtado, ID_KOGU, ID_SHUNKAN, costeDeAtar, descubrirHilo, detonarClavada, esBombaDeHumo, esGranada, esHilo, esSello, humoAlLanzar, motivoAtar, pagarAtado, partesDeArma, prepararAntes, puedePreparar, sinHilo, recogerClavada, repartirAtado, seAta, sigiloDelHumo, tirarDelHilo, armasAlGanar, opcionDelHilo, soltarHilo, usosDeClavada } from "./combate/herramientas.js";
 export type { ActivacionTrampa, CargaTrampa, Salto, Trampa } from "./combate/trampas.js";
 export { FUJIN, HONO, cenizasPrendidas, efectoDeCeniza, formasDeCeniza, motivoHono, chasquido, estallarPrendidas, puedeChasquear, tapadoPorCeniza } from "./combate/ceniza.js";
 export { ATURDIDO, dejarAturdido, ventajaAlDescubrir } from "./combate/aturdido.js";
@@ -69,7 +70,7 @@ export { ABSORTO, BAJO_CONTROL, CONTROL_FISICO, EN_ILUSION, caerEnLaIlusion, con
 export { motivoLiberarse, presaDe } from "./combate/agarres.js";
 export { CLIMAS, costeEnCombate, describirClima, metrosQueVe, motivoClima, motivoHuracan, motivoNoLoVe } from "./combate/clima.js";
 export { materialDe, motivoTerreno } from "./combate/materiales.js";
-export { loMuevenOtros, AIKOU, KIOKU, KOSHI_TANDAN, PETRIFICADO, caerBajoControl, comparaInteligencia, esControl, fueraPorSello, motivoControl, motivoNoAtaca, motivoControlado, motivoEspiritu, motivoOlvidada, sinComparar, soltarDe, soloTecnicas } from "./combate/cuerpo-ajeno.js";
+export { loMuevenOtros, AIKOU, KIOKU, KOSHI_TANDAN, PETRIFICADO, caerBajoControl, comparaInteligencia, esControl, seResiste, sujeta, fueraPorSello, motivoControl, motivoNoAtaca, motivoControlado, motivoEspiritu, motivoOlvidada, sinComparar, soltarDe, soloTecnicas } from "./combate/cuerpo-ajeno.js";
 export { aguaElectrica, describirAgua, porElAgua } from "./combate/electricidad.js";
 export { estaInundado, motivoAgua, tamanoDelAgua } from "./combate/fuentes.js";
 export { HAHA, SUIRYUDAN, leerDragones, motivoDragones, repartosDeDragones } from "./combate/dragones.js";
@@ -93,7 +94,8 @@ export { ESTRUCTURAS_RYOIKI, SHUNPO, ajustarRyoiki, alcanceConShunpo, enSuperfic
 export { barroEn, frenoDeBarro } from "./combate/barro.js";
 export { NINKEN, esNinken, luchaConLoDeSuDueno, maximoDeNinken, motivoNinken, motivoTecnicaDeNinken, ninkenDe, ninkenLibres, numerosDeNinken, sacarNinken } from "./combate/ninken.js";
 export { armaCreada, armasCreadasAhora, moldear, motivoCantidadCreada, type ArmaCreada } from "./combate/armas-creadas.js";
-export { DESARMADO, accionDeEmpunar, apuntarLanzamiento, motivoArmas, motivoDesarmado, motivoKageShuriken, motivoSombra, recuperarMunicion, segundoLanzamiento, seSueltan, sombraDe, usarArmas, volverAEmpunar, type ArmaEnMano, type Sombra, type UsoEnTurno } from "./combate/armas-turno.js";
+export { apuntarACortar, cortar, leerCorte, sitioDelCorte } from "./combate/cortar.js";
+export { DESARMADO, accionDeEmpunar, apuntarLanzamiento, avisarDesvio, motivoArmas, motivoDesarmado, motivoKageShuriken, motivoSombra, recuperarMunicion, segundoLanzamiento, seSueltan, sombraDe, usarArmas, volverAEmpunar, type ArmaEnMano, type Sombra, type UsoEnTurno } from "./combate/armas-turno.js";
 export { ANALGESICOS, BOTIQUIN, USOS_DE_REMEDIO, costeDeRemedio, motivoRemedio, motivoSinEfecto, objetoDeRemedio, usarRemedio, type Remedio } from "./combate/remedios.js";
 export { HIRU_TO_YORU, momentoEn } from "./combate/cielo.js";
 export { metrosDeSalto } from "./combate/desplazar.js";
@@ -104,3 +106,4 @@ export { SHURYO, presaDeGatos } from "./combate/cascabeles.js";
 export { atraviesaAlFantasma } from "./combate/oso-fantasma.js";
 export { aOscuras, esHoguera, iluminado, LUZ_FUEGO, lucesDe, type Luz } from "./combate/luz.js";
 export { COSTE_POR_CIENTO, MENOS_ESQUIVA, SALUD_ABSORBIDA } from "./combate/efectos-texto.js";
+export { avisoDeCopia, gestoQueImita, imitaA } from "./combate/imitar.js";

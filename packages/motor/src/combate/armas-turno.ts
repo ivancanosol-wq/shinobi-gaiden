@@ -16,11 +16,13 @@ import { CAPACIDAD_POR_CATEGORIA } from "../ryos.js";
 import { modificador } from "../atributos.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
 import { apresar } from "./agarres.js";
-import { aplicarEfecto, type ResultadoAtaque } from "./ataque.js";
-import type { Combate, Participante, TecnicaLanzada } from "./base.js";
+import { aplicarEfecto, estaInconsciente, type ResultadoAtaque } from "./ataque.js";
+import type { Combate, Participante, Pendiente, TecnicaLanzada } from "./base.js";
+import { noLoVeVenir } from "./comparativas.js";
 import { brazosPerdidos } from "./cuerpo-ajeno.js";
 import { atributosEnCombate, normal } from "./preparar.js";
-import { parteDelCono } from "./trayectoria.js";
+import { ordenar } from "./segundos.js";
+import { enLinea, enSuCamino, parteDelCono } from "./trayectoria.js";
 
 export const DESARMADO = "Desarmado";
 const EMPUNADO = "BUKI001R";
@@ -208,6 +210,28 @@ export function lasQueCaen(todas: number[], siguen: number[]): number[] {
 
 /** Las dos son armas arrojadas: se miran por tamaño. */
 export const chocanEnElAire = (t: TecnicaLanzada, suya: TecnicaLanzada): boolean => t.arma === "arrojadiza" && suya.arma === "arrojadiza" && !!t.tamanos?.length && !!suya.tamanos?.length;
+
+/**
+ * Al arrojar un arma puede avisar de que con ella desvía la que le lancen en ese mismo segundo, sin
+ * gastar nada más: vale aunque declare antes que quien se la lance (Ivan, 26-12-2026). Si nadie le
+ * lanza un arma, la suya sigue como un ataque normal.
+ */
+export function avisarDesvio(c: Combate, p: Participante): { motivo: string } | { resumen: string } {
+  const x = (c.pendientes ?? []).find((y) => y.atacante === p.nombre && y.tecnica === p.ultima && !y.resueltoContra.length);
+  if (!x || x.tecnica.arma !== "arrojadiza" || !x.tecnica.tamanos?.length) return { motivo: "Solo se avisa el desvío al arrojar un arma." };
+  x.desvia = true;
+  ordenar(c);
+  return { resumen: `Si a ${p.nombre} le lanzan un arma${x.segundo ? ` en el segundo ${x.segundo}` : ""}, la desvía con esta: resuelve antes ese ataque, y el motor las hace chocar. Si no, la suya sigue hacia donde iba.` };
+}
+
+/** El arma con la que avisó que desviaría ese ataque, si le llega un arma en su segundo y la ve venir. */
+export function armaAvisada(c: Combate, x: Pendiente, o: Participante): Pendiente | undefined {
+  if (o.reaccion || estaInconsciente(o) || noLoVeVenir(o, x) || x.resueltoContra.includes(o.nombre)) return undefined;
+  const { tiro, vuelo, centro } = x.tecnica;
+  // Con un sello que estalla al llegar, la explosión sale de donde le da.
+  if (tiro ? !enSuCamino(c, x).includes(o) : vuelo && centro && o.pos && !enLinea(vuelo, centro, o.pos)) return undefined;
+  return (c.pendientes ?? []).find((y) => y.desvia && y !== x && y.atacante === o.nombre && y.segundo === x.segundo && !y.pasado && !y.resueltoContra.length && chocanEnElAire(x.tecnica, y.tecnica));
+}
 
 /** La parte de un lanzamiento que sigue tras chocar. */
 export function loQueSigue(t: TecnicaLanzada, siguen: number[]): TecnicaLanzada {

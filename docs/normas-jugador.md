@@ -645,7 +645,7 @@ Puedes aprender todas sus técnicas que quieras.
 - **Lo del mismo segundo pasa a la vez:** si te llega un kunai mientras lanzas una bola de fuego, el kunai te da y la bola sale. Lo que te llega en el mismo segundo lo paras con **una sola defensa**: un muro, un Bloqueo o una Esquiva que te saque de todo.
 - **Reaccionar:** solo reaccionas a lo que lanzan quienes declaran antes que tú. De quien declara después te defiende la **Postura Defensiva** (13.4), que esquiva o bloquea sola.
 - **Lo que lanzas es un intento:** impacta siempre, salvo que el objetivo lo esquive, lo bloquee, lo choque, lo pare con una técnica defensiva o quede fuera de su alcance. Si impacta, sus efectos se aplican solos, con las estadísticas de quien lo lanzó.
-- **Moverte te quita de en medio después, no en el momento:** si te vas en el segundo 1, lo que lancen a ese sitio en el 2 falla. De lo que llega en el mismo segundo en que te mueves solo te libra esquivar.
+- **Moverte te quita de en medio después, no en el momento:** si te vas en el segundo 1, lo que lancen a ese sitio en el 2 falla. De lo que llega en el mismo segundo en que te mueves solo te libra esquivar, aunque acabes detrás de algo: para que te cubra, tienes que estar ya detrás al empezar el segundo.
 - **Los NPC no juegan con ventaja:** los que declaran antes que tú deciden sin saber lo que harás. Los que declaran después usan lo que han visto, nunca lo que haces a escondidas sin que te descubran. Claude lleva también a tus compañeros NPC, que gastan sus acciones en ayudarte.
 - **Dónde empieza cada uno:** Claude os coloca en el mapa según la escena: una emboscada, un encuentro, un duelo. Tú dices dónde está tu PJ si la escena lo permite.
 
@@ -664,7 +664,7 @@ Cada turno, de unos **3 segundos**, tienes **3 acciones** y, aparte, **3 de movi
 | Defenderte con otra técnica | 1 acción |
 | Moverte un segundo | 1 de movimiento |
 | Moverte oculto con un Hide | 1 acción |
-| Activar la Postura Defensiva | 2 acciones |
+| Activar la Postura Defensiva | 1 acción |
 | Concentrarte un segundo | 1 acción |
 | Liberarte, huir o rendirte | 1 acción |
 | Poner una trampa | 3 acciones |
@@ -792,6 +792,7 @@ Es una pelea cuerpo a cuerpo a piedra, papel o tijera. Es opcional y no se puede
 - **Golpe que no se ve venir:** si el rival no lo descubre, no puede esquivarlo, bloquearlo, chocar con él ni desviarlo, ni siquiera en Postura Defensiva. Solo Mugen Hanshoku deja esquivarlo. A ti te pasa lo mismo. Vale para un golpe y hasta el final del turno.
 - **Tu Hide:** declaras que tienes una acción oculta y la escribes marcada como [HIDE]. Claude juega a sus NPC como si no la conocieran hasta que se revele. Puedes hacer uno por turno, cuenta como una de tus 3 acciones y su Chakra se paga al declararlo. Si fallas la tirada, se revela.
 - **Hide de un NPC:** Claude te cuenta todo lo que hacen los NPC, menos lo que hagan con un Hide que supere tu tirada: eso lo descubres cuando se resuelve.
+- **Moverte oculto:** si nadie te descubre, los rivales no saben dónde estás. Lo que te lancen va al último sitio donde te vieron, y te da si sigues en esa línea o en ese Radio. Un golpe cuerpo a cuerpo a ciegas te da si te tienen al alcance, y puedes defenderte. Las sombras y los genjutsus que necesitan verte no pueden ir contra ti. Sigues oculto hasta que te descubren, atacas, te dan o tienes que defenderte, y moverte otro turno pide otra tirada. Te pasa lo mismo con un rival oculto.
 - **Buscar:** al final de su turno, quien sospeche que hay alguien oculto hace la misma tirada; si iguala o supera, lo descubre.
 - **Lo que cambia la tirada:** los dōjutsu, las técnicas sensoriales y la Postura Defensiva del rival restan Sigilo a quien se oculta. Algunas técnicas cuentan si te ven de frente o por la espalda: Uso De Herramientas y Kaze No Kage restan de frente, y Reikyori Mizudeppō suma de cerca contra quien te da la espalda.
 
@@ -849,6 +850,13 @@ Choque es una técnica que conocen todos los ninjas. Sirve para que un ninjutsu 
 
 - Los controles del clan Nara usan su Control de Chakra en lugar de su Inteligencia. Si una técnica trae su propia comparativa, como el Agarre, el Hakke, el Kyōdai Enketsu o el Kotaro, se usa esa.
 - **Ventaja de Velocidad o de Destreza:** esquivar una ofensiva que la tiene cuesta **1 punto más** de potencial. En una disputa de quién llega antes, quien la tiene gana el empate.
+
+#### Atrapado en el Kagemane
+
+- Quien está en la sombra de un Nara solo lo imita: no actúa, no se mueve ni se defiende por su cuenta. Puede gastar acciones en liberarse.
+- Copia el gesto como si os mirarais de frente. Si el Nara avanza, el atrapado avanza hacia él; si el Nara va a su derecha, el atrapado va a la suya.
+- Si una pared, un árbol u otra cosa le corta el paso, se queda ahí. Vale también para las esquivas: si puede copiar la tuya, se libra de lo que le llega en ese segundo; si el terreno se lo impide, le da.
+- Si el Nara arroja un arma o golpea y el atrapado puede hacer lo mismo, lo hace a la vez. Cuenta con esquivarlo y di hacia dónde. Los jutsus no los copia.
 
 #### Ilusiones
 
@@ -985,6 +993,8 @@ Durante un combate, «Ver mapa» te enseña el sitio desde arriba, con el norte 
   - **Preparadas de antes:** con Kōgu No Ketsugō, al empezar el combate te preguntamos qué armas llevabas ya con herramientas atadas. Elige todas las que quieras de tu inventario: no gastas acciones.
   - **Hilo metálico:** tu arma cuesta 1 nivel más de esquivar. Si se queda clavada, con 1 acción tiras del hilo y vuelve a tu mano en línea recta, golpeando a quien esté en medio. Mide [MDESx5] metros. Puedes llevarlo encima o soltarlo, y entonces queda clavado donde estás; elegirlo no gasta nada, y lo vuelves a coger a 2 metros o menos de esa punta. Suelto no puedes tirar de él. El de un rival solo sale en el mapa si lo descubres por Sigilo.
   - **Sello explosivo:** eliges si estalla al llegar o si el arma se queda clavada. Clavada, la detonas con 1 acción desde el turno siguiente. La explosión alcanza a todos los que estén en su Radio, también a ti y a tus aliados.
+  - **Sello explosivo suelto:** no puedes lanzarlo si no va unido a un arma. Sí colocarlo, con Uso De Herramientas y 1 acción, a 2 metros o menos de ti. Se queda ahí sin estallar y lo detonas desde el turno siguiente, con 1 acción.
+  - **Cortar hilos y anular sellos:** arroja un kunai u otra arma arrojadiza a un hilo que hayas descubierto y lo dejas inutilizado: la trampa ya no salta, o el rival ya no tira de su arma. A un sello explosivo colocado o en un arma clavada le haces lo mismo y no explota. Te cuesta 1 acción y tiene que llegar, sin nadie en medio. A un kunai con sello que viene volando solo lo desvías: cae al suelo y su dueño aún puede detonarlo.
   - **Kunai Granada:** clavada y con hilo, le haces soltar las hojas una vez, con 1 acción; con un sello, la explosión es mayor.
   - **Bomba de humo:** dentro de su Radio, durante 2 turnos, es como la niebla: Reducción de Visión 10 a quien no vea a través. Quien se oculta dentro suma su [MINTx1] al Sigilo. Quien tenga menos Destreza que quien la lanza no puede moverse ni esquivar durante 2 segundos.
   - **Recoger** un arma clavada, también la de un rival, te cuesta 1 acción a 2 metros o menos. Dos armas arrojadas solo chocan en el aire si dices que paras una con otra; las que se desvían caen ahí al suelo y también se recogen. Si ganas el combate y sigues en pie, recuperas las tuyas que quepan en tu inventario.
@@ -1010,7 +1020,7 @@ Cuatro efectos van por Intensidad:
 
 | Efecto | Básico | Medio | Crítico |
 |---|---|---|---|
-| Sangrado | −1 de Salud | −1 por turno | −1, −2, −3… |
+| Sangrado | −1 de Salud, y 1 más por cada Sangrado abierto | Además, −1 por turno | Además, −1, −2, −3… por turno |
 | Lesión | −1 Velocidad | −3 Velocidad | −5 Velocidad |
 | Confusión | −5 Sigilo | −7 Sigilo | −10 Sigilo |
 | Restricción | Hasta nivel 4 | Hasta nivel 3 | Hasta nivel 1 |
@@ -1029,7 +1039,7 @@ Si un estado ya dice lo mismo que otro, solo sale el que manda. Los que llevan i
 
 - <!-- estado: quemadura --> **Daño por Turno:** llamas que siguen ardiendo, ácido y otros daños que duran. Pierdes esa Vida al acabar cada turno, durante 3 turnos o los que diga la técnica. La Resistencia no lo para, y si te alcanza con 0 PV, mueres (sección 13.2). La misma técnica otra vez vuelve a empezar la cuenta, sin sumarse; técnicas distintas sí se suman.
 - <!-- estado: veneno --> **Veneno:** es Daño por Turno, con las mismas reglas. La Resistencia al Veneno le resta su número.
-- <!-- estado: sangrado --> **Sangrado:** pierdes Salud. El básico te quita 1 al recibirlo. El medio, además, 1 al acabar cada turno. El crítico, cada turno 1 más que el anterior. No se va solo, ni siquiera al acabar el combate.
+- <!-- estado: sangrado --> **Sangrado:** pierdes Salud. Se acumula: el primero te quita 1 al recibirlo, el segundo 2, el tercero 3, y así. Cuentan los que sigas teniendo, de cualquier nivel; si te los curan, vuelve a empezar. Con 10 de Salud, el cuarto te deja inconsciente. El medio, además, te quita 1 al acabar cada turno. El crítico, cada turno 1 más que el anterior. No se va solo, ni siquiera al acabar el combate.
 - <!-- estado: infeccion --> **Infección:** al acabar cada turno pierdes tantos PV como puntos tengas de ella, y después sube 1. Varias se juntan en una. La quita cualquier técnica sanadora, y cada punto de Salud que pierdes por Sangrado se lleva uno de Infección.
 - <!-- estado: asfixia --> **Asfixia:** estás encerrado en una cárcel de agua o te has quedado sin aire en un agarre que ahoga. La cárcel te da Infección cada turno, y cuando iguala tu Salud caes inconsciente. Intenta liberarte cuanto antes (sección 13.8).
 
@@ -1236,7 +1246,7 @@ Son reservas de algunos clanes. La app las lleva en combate.
 - **Al atacar con armas o herramientas**, di cuáles usas. Las cuentas las hace el juego: si caben en tu Modificador de Fuerza (empuñadas) o de Destreza (arrojadizas), el daño por tamaño, los efectos del arma y la munición que gastas.
 - **Empuñar o arrojar:** el «Uso» de cada arma dice cómo se ataca con ella. Un kunai se empuña o se arroja; un shuriken, solo se arroja. Solo se arrojan las armas arrojadizas y las flechas; cada flecha cuenta como arma chica y se gasta. Empuñar y arrojar no cuestan Chakra.
 - **Una vez por turno:** cada arma empuñada ataca una sola vez por turno, y necesitas manos libres para todas (el Bō y las dos Espadas Kunai piden las dos).
-- **Armas que chocan en el aire:** cuenta su tamaño. Las iguales se desvían; a una mayor solo la desvían varias más pequeñas que sumen más que ella. Lo que no se desvía sigue su camino.
+- **Armas que chocan en el aire:** cuenta su tamaño. Las iguales se desvían; a una mayor solo la desvían varias más pequeñas que sumen más que ella. Lo que no se desvía sigue su camino. Si declaras antes que tu rival, puedes avisarlo al arrojar la tuya: «si me lanza un kunai, lo desvío con el mío». Vale solo en ese segundo y no te cuesta nada más; si no te lanza nada, tu arma sigue hacia él.
 - **Armas de tus técnicas:** si una técnica tuya crea un arma, puedes atacar con ella empuñada mientras siga activa, sin gastar otra acción en sacarla. Con ella puedes bloquear ninjutsus de su tipo o de aquel al que gana (un arma de agua, Suiton y Katon): gasta además 1 de movimiento.
 - **Sello explosivo:** no para ningún ataque.
 - **Botiquín y analgésicos:** piden el turno entero, sin nadie encima. El Botiquín te da Vida, Salud o Velocidad, o para el Sangrado. Los analgésicos te devuelven puntos de una estadística de cuerpo a cambio de una Infección que baja sola.

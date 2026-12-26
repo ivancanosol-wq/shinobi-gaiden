@@ -69,6 +69,38 @@ beforeEach(() => void vi.spyOn(Math, 'random').mockReturnValue(0.45));
 const de = (p: Participante, nombre: string) => p.efectos.filter((e) => e.nombre === nombre);
 
 describe('Taijutsu de academia', () => {
+  it('resistir_control resuelve el control pendiente, no lo último que se ha lanzado', async () => {
+    const lanza = async () => {
+      const s = await sala();
+      await s.usa('TAIJ003R');
+      await s.usa('TAIJ001R');
+      return s;
+    };
+    const s = await lanza();
+    expect(await s.agarra()).toMatchObject({ comparan: expect.stringMatching(/La comparativa de Agarre/) });
+    expect(s.c.pendientes!.map((x) => [x.tecnica.id, x.resueltoContra])).toEqual([['TAIJ003R', ['Yami']], ['TAIJ001R', []]]);
+    const p = await lanza();
+    const con = (tecnica: string) => p.h('resistir_control', { atacante: 'Hinoka', objetivo: 'Yami', tipo: 'control_fisico', liberandose: false, tecnica });
+    await expect(con('NARA101B')).rejects.toThrow(/no tiene ningún ataque pendiente con NARA101B/);
+    expect(await con('TAIJ003R')).toMatchObject({ comparan: expect.stringMatching(/Agarre/) });
+  });
+
+  it('atrapado en el Kagemane solo copia lo que arroja o golpea quien lo atrapa, gratis, o se libera (Ivan, 25-12-2026)', async () => {
+    const s = await sala([], { orden: true });
+    s.c.iniciativas = { Hinoka: 20, Yami: 10 };
+    s.yo.mantenidas.push({ id: 'NARA101B', nombre: 'Kagemane No Jutsu', porTurno: 15 });
+    s.yami.efectos.push({ nombre: 'Control físico', valor: 1, nivel: null, turnos: null, origen: 'NARA101B', tecnica: 'Kagemane No Jutsu', lanzador: 'Hinoka', de: 'Hinoka' });
+    await expect(s.el('TAIJ001R')).rejects.toThrow(/solo imita sus movimientos/);
+    expect(await s.usa('TAIJ001R', { segundo: 2 })).toMatchObject({ imitan: expect.stringMatching(/Yami imita a Hinoka: si puede hacer lo mismo/) });
+    await expect(s.el('TAIJ002R')).rejects.toThrow(/solo imita/);
+    expect(await s.el('TAIJ001R')).not.toHaveProperty('imitan');
+    expect([s.yami.acciones ?? 0, s.yami.imitando, s.c.pendientes!.map((x) => [x.atacante, x.segundo])]).toEqual([0, undefined, [['Yami', 2], ['Hinoka', 2]]]);
+    await expect(s.el('TAIJ001R')).rejects.toThrow(/cooldown/);
+    // Liberarse no gasta lo que le han lanzado.
+    await s.agarra(s.yo, s.yami, true);
+    expect([s.yami.acciones, s.c.pendientes!.map((x) => x.resueltoContra)]).toEqual([1, [[], []]]);
+  });
+
   it('Rensoku Dageki: tras un Golpe Rápido, 4 golpes como mucho en una sola acción, avanzando con el rival', async () => {
     const s = await sala(['Rensoku Dageki']);
     await expect(s.usa('TAIJ001R', { con: ['TAIJ103E'] })).rejects.toThrow(/dar antes uno/);
@@ -290,12 +322,12 @@ describe('Defensivo de academia', () => {
     const s = await sala(['Kawarimi No Jutsu']);
     await expect(s.usa('DEFE101E')).rejects.toThrow(/Postura Defensiva/);
     await s.usa('DEFE101B');
-    expect(s.yo.acciones).toBe(2); // la Postura gasta 2 (Ivan, 25-12-2026)
+    expect(s.yo.acciones).toBe(1); // la Postura gasta 1 (Ivan, 26-12-2026)
     await s.el('TAIJ002R', { mejoras: [3, 4] }); // nivel 3
     const chakra = s.yo.chakra;
     await s.usa('DEFE101E', { reaccion: true });
     expect(s.yo.chakra).toBe(chakra);
-    expect(s.yo.acciones).toBe(2);
+    expect(s.yo.acciones).toBe(1);
     s.yo.pos = { x: 0, y: -12 };
     s.yami.pos = { x: 0, y: -11 };
     const r = await esquivar(s);
@@ -579,6 +611,25 @@ describe('Bukijutsu de academia', () => {
     // De frente, [MINT-10] = −6, y +2 de las mejoras.
     expect(await t.h('tirada_sigilo', { personaje: 'Hinoka', buscador: 'Yami', reduccion: 0 })).toMatchObject({ oculto: expect.stringMatching(/\+2.*−?-6|-6.*\+2/) });
   });
+
+  it('moverse oculto no arrastra la herramienta usada antes, y buscar no gasta nada (13.6)', async () => {
+    const t = await sala([], lleva(['Sello explosivo', 'herramientas', 5]));
+    await t.usa('BUKI003R', { objetos: ['Sello explosivo'], mejoras: [0, 1] });
+    t.yo.cuerpoActual.sigilo = 90;
+    const r = (await t.h('tirada_sigilo', { personaje: 'Hinoka', buscador: 'Yami', reduccion: 0, moverse: true })) as { oculto: string; resultado: string };
+    expect(r.oculto).toMatch(/Sigilo 90( \+ 5.*)? = /);
+    expect(r.resultado).toBe('Indetectable');
+    expect(t.yo.ocultoDe).toHaveProperty('Yami');
+    const gastadas = t.yo.acciones;
+    const b = { personaje: 'Hinoka', buscador: 'Yami', reduccion: 0, buscar: true };
+    expect(await t.h('tirada_sigilo', b)).toMatchObject({ oculto: expect.stringMatching(/Sigilo 90( \+ 5.*)? = /) });
+    expect(t.yo.acciones).toBe(gastadas);
+    await expect(t.h('tirada_sigilo', b)).rejects.toThrow(/ya ha buscado/);
+    t.turno();
+    t.yo.cuerpoActual.sigilo = -90;
+    expect(await t.h('tirada_sigilo', b)).toMatchObject({ resultado: 'Detectada' });
+    expect(t.yo.ocultoDe).toBeUndefined();
+  });
 });
 
 describe('Amputación (Mimesis, TERU302E)', () => {
@@ -612,9 +663,9 @@ describe('El turno, segundo a segundo (Ivan, 25-12-2026)', () => {
     Object.assign(respuesta, enRespuesta('r2'));
     await s.usa('DEFE101B');
     await s.usa('KATO001R', { centro: 'Yami' });
-    expect(s.c.pendientes).toMatchObject([{ atacante: 'Hinoka', segundo: 3 }]);
+    expect(s.c.pendientes).toMatchObject([{ atacante: 'Hinoka', segundo: 2 }]);
     await s.el('KATO001R', { centro: 'Hinoka' });
-    expect(s.c.pendientes!.map((x) => [x.atacante, x.segundo])).toEqual([['Yami', 1], ['Hinoka', 3]]);
+    expect(s.c.pendientes!.map((x) => [x.atacante, x.segundo])).toEqual([['Yami', 1], ['Hinoka', 2]]);
     await expect(s.ataca('ninguna')).rejects.toThrow(/segundo a segundo: antes va/);
     // Hinoka ya había declarado: no elige defensa, pero su Postura esquiva sola y sin gastar movimiento.
     const vida = s.yo.vida;
@@ -646,12 +697,13 @@ describe('El turno, segundo a segundo (Ivan, 25-12-2026)', () => {
     expect(s.c.turno).toBe(2);
   });
 
-  it('la Postura pide 2 acciones, y lo que falla no gasta la espera', async () => {
+  it('la Postura gasta 1 acción, la última si hace falta, y lo que falla no gasta la espera', async () => {
     const s = await sala([], { orden: true });
     s.c.iniciativas = { Hinoka: 30, Yami: 5 };
     await expect(s.usa('KATO001R', { segundo: 3, mejoras: [99] })).rejects.toThrow();
     expect(s.yo.acciones ?? 0).toBe(0);
     await s.usa('KATO001R', { segundo: 2, centro: 'Yami' });
-    await expect(s.usa('DEFE101B')).rejects.toThrow(/gasta 2 acciones y a Hinoka le queda 1/);
+    await s.usa('DEFE101B');
+    expect(s.yo.acciones).toBe(3);
   });
 });

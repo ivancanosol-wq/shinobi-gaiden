@@ -15,6 +15,7 @@
  * escrito y el motor lo mueve: al esquivar, a donde dijo; lo demás, tras reaccionar o al cerrar
  * el turno.
  */
+import { esquivarConLosSuyos, esquivarEnElSitioConLosSuyos } from "./imitar.js";
 import { esIlusion, motivoSoloResistir } from "./ilusiones.js";
 import { ninkenDe, ninkenLibres } from "./ninken.js";
 import { clonesDe, clonesLibres, motivoTecnicaDeClon, TOQUE_DE_CLON } from "./clones.js";
@@ -25,7 +26,7 @@ import { motivoControlado, motivoNoAtaca, piernasPerdidas, soloTecnicas } from "
 import type { Aleatorio } from "../dados.js";
 import { buscarParticipante, delBandoPJ, motivoInmovilizado, motivoNoActua } from "./preparar.js";
 import { centroDelArea, estaInconsciente, radioDeArea, type Defensa } from "./ataque.js";
-import { ID_POSTURA, type Combate, type MovimientoDeclarado, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
+import { type Combate, type MovimientoDeclarado, type Participante, type Pendiente, type TecnicaLanzada } from "./base.js";
 import { motivoHuracan } from "./clima.js";
 import { distanciaEntre, metrosPorSegundo, mover, motivoNoSeMueve, rutaDe, type ElementoMapa } from "./posiciones.js";
 import { accionesLibres, gastarAccion } from "./acciones.js";
@@ -123,7 +124,7 @@ const accionesDeRemedioId = (id: string): number | null => (leerRemedio(id) ? Nu
 const SIN_ACCION = ["DEFE101E", "DEFE202E", "TAIJ302E", "RESI103E", "RESI203E"];
 /** Acciones que gasta su dueño: la de la técnica y las de atar, un segundo cada una al concentrarse y ninguna si la hace un clon. */
 export const accionesDeLanza = (t: Pick<LanzaPlan, "id" | "atar" | "sombra" | "cantidad" | "clon">): number =>
-  t.clon || t.id === CLONES_CONCENTRADOS || SIN_ACCION.includes(t.id) ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? (t.id === ID_POSTURA ? 2 : 1) + (t.atar ?? 0) + (t.sombra ? 1 : 0));
+  t.clon || t.id === CLONES_CONCENTRADOS || SIN_ACCION.includes(t.id) ? 0 : t.id === CONCENTRARSE ? (t.cantidad ?? 1) : (accionesDeRemedioId(t.id) ?? 1 + (t.atar ?? 0) + (t.sombra ? 1 : 0));
 /** Clones que gasta. */
 export const clonesDeLanza = (t: Pick<LanzaPlan, "id" | "cantidad" | "clon">): number => (t.clon ? 1 : t.id === CLONES_CONCENTRADOS ? (t.cantidad ?? 1) : 0);
 
@@ -476,14 +477,14 @@ export function seguirPlan(c: Combate, opciones: { cierre?: boolean } = {}, rng?
  * varios golpes. Si se sabe hacia dónde esquiva (el jugador, en las ventanas; un NPC, `hacia`), ese segundo lo lleva allí.
  */
 export function gastarDefensa(c: Combate, p: Participante, defensa: DefensaActiva, ataque: Pendiente | undefined, t: TecnicaLanzada | null | undefined, quien: Participante = p, hacia?: Punto, rng?: Aleatorio): string | null {
-  const a = defensa !== "esquiva" ? undefined : p.esPJ ? c.planPJ?.reacciones.find((r) => r.ataque === ataque?.id && r.hacia)?.hacia : hacia && sitio(c, hacia);
+  const a = defensa !== "esquiva" ? undefined : (p.esPJ ? c.planPJ?.reacciones.find((r) => r.ataque === ataque?.id && r.hacia)?.hacia : undefined) ?? (hacia && (!p.esPJ || ataque?.imita !== undefined) ? sitio(c, hacia) : undefined);
   if (a && p.pos && segundosHasta(c, p, p.pos, a) === 1) {
-    const r = mover(c, p.nombre, { punto: a, segundos: 1 }, rng);
+    const r = esquivarConLosSuyos(c, p, () => mover(c, p.nombre, { punto: a, segundos: 1 }, rng));
     if ("resumen" in r) return r.resumen;
   }
   // El Kawarimi también se hace en el aire, sin nada en lo que apoyarse.
   if (defensa === "esquiva" && p.kawarimi && p.enCaida) return null;
-  if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return `${p.nombre} esquiva sin moverse del sitio (Kawamawari).`;
+  if (defensa === "esquiva" && esquivaEnElSitio(p, t)) return [`${p.nombre} esquiva sin moverse del sitio (Kawamawari).`, esquivarEnElSitioConLosSuyos(c, p)].filter(Boolean).join(" ");
   if (defensa === "bloqueo") {
     gastarAccion(quien);
     p.bloqueados = (p.bloqueados ?? 0) + 1;

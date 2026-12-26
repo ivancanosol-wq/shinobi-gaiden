@@ -1,4 +1,6 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
+import { imitaA } from "./imitar.js";
 import { BAJO_CONTROL, CONTROL_FISICO, avisarInstinto, motivoContraQuienControla, motivoSoloResistir, soltarIlusiones, esIlusion } from "./ilusiones.js";
 import { desestabilizar } from "./ninken.js";
 import { llevaPuesta, pararConArmadura } from "./armaduras.js";
@@ -67,7 +69,7 @@ import { atacaComoGigante } from "./gigante.js";
 import { atacarPlataforma, marcadoPor, marcarConArena, objetivoPlataforma, pararConArena, soltarPrisiones } from "./satetsu.js";
 import { golpeConFuego } from "./aceite-suelo.js";
 import { creadaPara } from "./armas-creadas.js";
-import { DESARMADO, chocanEnElAire, chocarEnElAire, clavarConArmaGrande, lasQueCaen, loQueSigue, noSeDesarma } from "./armas-turno.js";
+import { DESARMADO, armaAvisada, chocanEnElAire, chocarEnElAire, clavarConArmaGrande, lasQueCaen, loQueSigue, noSeDesarma } from "./armas-turno.js";
 import { golpeConLava } from "./lava.js";
 import { MENOS_ESQUIVA, SALUD_ABSORBIDA, efectoDelTexto, menosEsquiva, golpeAereo, motivoDelTexto, robarChakra, turnosDeMasLatente } from "./efectos-texto.js";
 import { esDeHielo, hieloYAgua } from "./suelo-hielo.js";
@@ -80,8 +82,9 @@ import { esOla, moverOla, resolverOla } from "./ola.js";
 import { salirDelAgua, soltarCarceles } from "./agua.js";
 import { descargaDe, describirAgua, electrifica, porElAgua } from "./electricidad.js";
 import { quienGasta, reservaPropia } from "./invocaciones.js";
+import { alcanzarAlResto } from "./herramientas.js";
 import { apuntar, describirTrayectoria, enCono, enSuCamino, finDeTiro, cuantosProyectiles, dejarCaer, dondeSeCruzan, lineasQueLlegan, MARGEN_PROYECTIL, motivoTrayectoria, parteDelCono, puntoDeExplosion, variosProyectiles } from "./trayectoria.js";
-import { avanzar, cortarFila, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
+import { avanzar, cortarFila, dondeLoEspera, fotoDeFila, loHecho, ponerDondeLePilla, yaDefendido, yaHabiaDeclarado } from "./segundos.js";
 import { defenderEnPostura, enGuardia } from "./postura.js";
 import { esDefensaActiva, gastarDefensa, movimientosLibres, motivoEsquivaHacia, motivoSinDefensa, seguirPlan } from "./plan.js";
 import { amputada } from "./manos.js";
@@ -367,7 +370,9 @@ export function aplicarEfecto(p: Participante, e: EfectoActivo, otroGolpe = fals
   const c = p.cuerpoActual;
   switch (e.nombre) {
     case "Sangrado":
-      sangrar(p, 1); // básico: −1; medio y crítico, además, por turno (finDeTurno)
+      // Normas 14.1 (Ivan, 26-12-2026): al recibirlo, 1 de Salud y 1 más por cada Sangrado que siga abierto.
+      // El medio y el crítico, además, por turno (finDeTurno).
+      sangrar(p, 1 + p.efectos.filter((x) => x.nombre === "Sangrado").length);
       break;
     case "Infección": {
       // Normas 14: los puntos de Infección se suman en uno solo.
@@ -747,7 +752,10 @@ export function resolverAtaque(
   const foto = fotoDeFila(c, x);
   const gastado = motivoChocado(x);
   if (gastado) return { motivo: gastado };
-  const cruce = a && o && x && defensa === "choque" ? conLoQueYaLanzo(c, x, quienLoProtege(c, a, o) ?? o) : null;
+  // Avisó al arrojar la suya de que desviaría esta (Ivan, 26-12-2026).
+  const avisada = a && o && a !== o && x && defensa !== "fuera_de_alcance" ? armaAvisada(c, x, o) : undefined;
+  if (avisada) defensa = "choque";
+  const cruce = a && o && x && defensa === "choque" ? conLoQueYaLanzo(c, x, (avisada ? undefined : quienLoProtege(c, a, o)) ?? o, avisada) : null;
   if (cruce && "motivo" in cruce) return cruce;
   const aSuSitio = ponerDondeLePilla(x, o);
   const salen = [a?.pos, o?.pos].map((q) => q && { ...q });
@@ -756,6 +764,8 @@ export function resolverAtaque(
   cruce?.acabar(!("motivo" in r), a!);
   aSuSitio("receptor" in r && r.receptor === o?.nombre);
   if ("motivo" in r) return r;
+  // Lo ha alcanzado o ha tenido que defenderse: ya saben dónde está (oculto.ts).
+  if (a && o && a !== o && !r.falla && (r.receptor === o.nombre || ["esquiva", "bloqueo", "choque"].includes(defensa)) && descubrir(o)) r.resumen += ` Ya se ve dónde está ${o.nombre}.`;
   const cortado = cortarFila(c, foto);
   // Lo que sigue: hasta el siguiente ataque, moviéndose quien lo hubiera declarado.
   const antes = loHecho(c);
@@ -778,10 +788,10 @@ function alSuelo(c: Combate, a: Participante, o: Participante, t: TecnicaLanzada
  * Choca con algo que había lanzado como ataque, no como reacción: tiene que ir en el mismo segundo, y
  * al chocar se gasta (lo que sigue de él ya lo cuenta el choque). null si no es el caso.
  */
-function conLoQueYaLanzo(c: Combate, x: Pendiente, choca: Participante): { motivo: string } | { acabar: (hecho: boolean, atq: Participante) => void } | null {
+function conLoQueYaLanzo(c: Combate, x: Pendiente, choca: Participante, avisada?: Pendiente): { motivo: string } | { acabar: (hecho: boolean, atq: Participante) => void } | null {
   if (choca.reaccion || x.forcejeo) return null;
   const suyos = (c.pendientes ?? []).filter((y) => y !== x && y.atacante === choca.nombre && !y.pasado && !y.resueltoContra.length && !y.forcejeo && !y.sola);
-  const ultimo = suyos.find((y) => y.tecnica === choca.ultima || (y.tecnica.id === choca.ultima?.id && y === suyos.at(-1)));
+  const ultimo = avisada ?? suyos.find((y) => y.tecnica === choca.ultima || (y.tecnica.id === choca.ultima?.id && y === suyos.at(-1)));
   if (!ultimo) return null;
   const y = ultimo.segundo === x.segundo ? ultimo : suyos.find((z) => z.segundo === x.segundo);
   if (!y) return { motivo: `${ultimo.tecnica.nombre} de ${choca.nombre} sale en el segundo ${ultimo.segundo} y ${x.tecnica.nombre} llega en el ${x.segundo}: no se cruzan (normas 13.1).` };
@@ -833,7 +843,7 @@ function resolverSinCortar(
   const nada = (defensa === "fuera_de_alcance" ? null : motivoSoloResistir(t, o)) ?? motivoContraQuienControla(a, o);
   if (nada) return { motivo: nada };
   // Declaró antes que el ataque: solo tiene la Postura Defensiva (segundos.ts y postura.ts).
-  const tarde = !!p && yaHabiaDeclarado(c, p, protege ?? o) && !(o.choque && defensa === "choque");
+  const tarde = !!p && yaHabiaDeclarado(c, p, protege ?? o) && !(defensa === "choque" && (o.choque || armaAvisada(c, p, o)));
   const guardia = !!p && enGuardia(c, o) && !esIlusion(p.tecnica) && (defensa === "ninguna" || (esDefensaActiva(defensa) && (tarde || (!o.kawarimi && !(defensa === "esquiva" ? o.esquiva : o.bloqueo)))));
   if (tarde && !guardia && defensa !== "ninguna" && defensa !== "fuera_de_alcance") {
     return { motivo: `${(protege ?? o).nombre} declaró antes que ${a.nombre}: no puede reaccionar a ${p!.tecnica.nombre} (normas 13.1). Solo se defiende si está en Postura Defensiva, y entonces lo hace sola; resuélvelo con «ninguna».` };
@@ -847,7 +857,7 @@ function resolverSinCortar(
   }
   const no = activa ? motivoSinDefensa(o, activa, t, quienGasta(c, o)) : null;
   if (no) return { motivo: no };
-  const mal = activa === "esquiva" && !o.esPJ && opciones.hacia ? motivoEsquivaHacia(c, o, p, opciones.hacia) : null;
+  const mal = activa === "esquiva" && (!o.esPJ || p?.imita !== undefined) && opciones.hacia ? motivoEsquivaHacia(c, o, p, opciones.hacia) : null;
   if (mal) return { motivo: mal };
   // Un Golpe Rápido, o una técnica que interrumpe, como respuesta a un jutsu lo cancela (golpes.ts).
   const cancelado = defensa === "choque" && p ? cancelarConGolpeRapido(c, a, o, p, opciones) : null;
@@ -987,10 +997,17 @@ function resolverConReaccion(
   // Técnicas de área (Ivan, 20-12-2026: «que el motor sepa de dónde sale y adónde va»): solo
   // alcanzan a quien esté dentro de su Radio, desde el usuario («a su alrededor»), desde el
   // centro que dijo el narrador o, si no lo dijo, desde el primer objetivo.
+  // Contra quien no ha descubierto (oculto.ts; Ivan, 26-12-2026).
+  const ciegas = defensa === "fuera_de_alcance" ? null : aCiegas(c, a, o, p?.tecnica ?? a.ultima, p);
+  if (ciegas) return conPendiente<ResultadoAtaque>(c, a, o, opciones, () => ({ resumen: ciegas, daño: 0, receptor: null, efectos: [], falla: true }));
   const fuera = fueraDelArea(c, a, o, p?.tecnica ?? a.ultima, p?.resueltoContra ?? []);
-  if (fuera) return { motivo: fuera };
+  // Si se han ido todos, «fuera_de_alcance» lo cierra; si queda alguien dentro, se resuelve contra él.
+  const vacia = defensa === "fuera_de_alcance" && !!p && !c.participantes.some((x) => x !== a && x.pos && !x.escapado && !estaInconsciente(x) && !fueraDelArea(c, a, x, p.tecnica, p.resueltoContra));
+  if (fuera && !vacia) return { motivo: fuera };
   // Quien atraviesa la zona de un área en línea recta recibe su daño (Ivan, 22-12-2026).
   if (p?.tecnica.forma && p.cruzan?.includes(o.nombre) && defensa === "esquiva") return { motivo: `${o.nombre} ha atravesado la zona de ${p.tecnica.nombre}: recibe su daño, no puede esquivarlo.` };
+  // Ha copiado la esquiva en el sitio del Nara que lo tiene en su sombra (imitar.ts).
+  if (p?.libra?.includes(o.nombre)) return conPendiente<ResultadoAtaque>(c, a, o, opciones, () => ({ resumen: `${o.nombre} copia el giro con el que esquiva ${imitaA(o) ?? "el Nara"}: ${p.tecnica.nombre} no le da.`, daño: 0, receptor: null, efectos: [], falla: true }));
   // Proyectiles (trayectoria.ts; Ivan, 22-12-2026): van a un punto y dan a quien esté en la línea.
   // Un choque lo intercepta también quien no está en ella (13.7).
   if (p && vaEnRecta(p.tecnica) && defensa !== "choque" && defensa !== "fuera_de_alcance") {
@@ -1016,12 +1033,13 @@ function resolverConReaccion(
     }
   }
   // Un sello que estalla al llegar (herramientas.ts): el arma solo da al que está donde estalla; a los demás, la explosión.
-  if (p?.tecnica.explosion && p.tecnica.centro && o.pos && defensa !== "fuera_de_alcance") {
+  if (p?.tecnica.explosion && p.tecnica.centro && o.pos) {
     const entera = p.tecnica;
     const punto = centroDelArea(c, a, entera, [])!;
     const leDa = distanciaEntre(o.pos, punto) < MARGEN_PROYECTIL;
     const { arma: _a, clava: _c, hilo: _h, ...sinArma } = entera;
-    p.tecnica = leDa ? entera : { ...sinArma, nombre: `Explosión de ${entera.nombre}`, efectos: entera.explosion! };
+    const explosion = { ...sinArma, nombre: `Explosión de ${entera.nombre}`, efectos: entera.explosion! };
+    p.tecnica = leDa ? entera : explosion;
     const r = (() => {
       try {
         return conPendiente(c, a, o, opciones, () => resolverUltima(c, nombreAtacante, nombreObjetivo, defensa));
@@ -1030,8 +1048,11 @@ function resolverConReaccion(
       }
     })();
     if (!("motivo" in r)) {
+      const estalla = !!entera.vuelo;
       entera.centro = punto;
       delete entera.vuelo;
+      // Si la paran por el camino, no llega a estallar contra nadie más.
+      if (estalla && !["choque", "reflejo"].includes(defensa)) return { ...r, resumen: r.resumen + alcanzarAlResto(c, a, p, explosion) };
     }
     return r;
   }
@@ -1220,6 +1241,14 @@ export function fueraDelArea(c: Combate, a: Participante, o: Participante, t: Te
   return `${o.nombre} está fuera del área de ${t.nombre}: a ${Math.round(d * 10) / 10} m de su centro (${desde}), y su Radio es ${radio} m.`;
 }
 
+/** Un personaje del combate, donde está ahora, o un punto «x, y». */
+export function puntoPedido(c: Combate, texto: string): { punto?: Punto; persona?: Participante } {
+  const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(texto);
+  if (m) return { punto: encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) };
+  const persona = buscarParticipante(c, texto.trim());
+  return persona ? { persona, ...(persona.pos ? { punto: persona.pos } : {}) } : {};
+}
+
 /**
  * El narrador dice dónde cae una técnica de área (`centro`: un personaje o «x, y»). Tiene que
  * estar a su alcance si la técnica tiene Rango o Alcance; las que salen del usuario no lo necesitan.
@@ -1266,9 +1295,9 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   const terreno = ponTerreno(c, p, t);
   if (radio <= 0 && !t.forma && !recta && !puertas && !terreno && !t.ola && !esChoetsu(t) && !metrosDeSalto(t) && !esDePolvo(t)) return { motivo: `${t.nombre} no es de área (no tiene Radio).` };
   if (t.centroUsuario && !t.salvoCono && !t.ola) return { resumen: `${t.nombre} sale de ${p.nombre}: su área (${radio} m) va a su alrededor.` };
-  const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
-  const q = m ? null : buscarParticipante(c, centro.trim());
-  const punto = m ? encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) : q?.pos;
+  const pedido = puntoPedido(c, centro);
+  const q = pedido.persona;
+  let punto = q ? dondeLoCree(p, q) : pedido.punto;
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
   if (t.ola) return moverOla(c, p, t, punto);
   if (esChoetsu(t)) return reaparecer(c, p, punto);
@@ -1280,6 +1309,10 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   if (polvo && !recta) return polvo;
   const ceniza = moverCeniza(c, p, t, punto);
   if (ceniza) return ceniza;
+  // Contra alguien que corre, donde ve que va a estar cuando le llegue (segundos.ts).
+  const segundo = (c.pendientes ?? []).find((x) => x.tecnica === t)?.segundo;
+  const donde = (x: Participante) => (segundo ? dondeLoEspera(c, p, x, segundo) : dondeLoCree(p, x));
+  if (q) punto = donde(q) ?? punto;
   if (recta) {
     apuntar(p, t, punto, !!q);
     const x = (c.pendientes ?? []).find((q) => q.tecnica === t);
@@ -1303,7 +1336,7 @@ export function fijarCentro(c: Combate, p: Participante, centro: string): { resu
   if (suelo) moverSuelo(c, p, t, punto);
   moverBaba(c, p, t, punto);
   moverCascabeles(c, p, t, punto);
-  const dentro = c.participantes.filter((x) => x !== p && x.pos && !x.escapado && distanciaEntre(punto, x.pos) <= radio + 0.05).map((x) => x.nombre);
+  const dentro = c.participantes.filter((x) => x !== p && x.pos && !x.escapado && distanciaEntre(punto, donde(x)!) <= radio + 0.05).map((x) => x.nombre);
   return { resumen: `${t.nombre} cae en (${punto.x}, ${punto.y}), ${radio} m de Radio: dentro ${dentro.length ? dentro.join(", ") : "nadie"}.` };
 }
 export const LADOS_HAKKEI = 3;
@@ -1312,9 +1345,7 @@ export const LADOS_HAKKEI = 3;
 function centroEnkaku(c: Combate, p: Participante, t: TecnicaLanzada, centro: string): { resumen: string } | { motivo: string } {
   const kage = p.mantenidas.find((m) => m.id === "NARA101B");
   if (!kage) return { motivo: `${t.nombre} solo sale del extremo de una sombra ya extendida: ${p.nombre} no tiene el Kagemane activo. Sin centro, sale de ${p.nombre} con su Radio Central.` };
-  const m = /^\s*\(?\s*(-?\d+(?:[.,]\d+)?)\s*[,;]\s*(-?\d+(?:[.,]\d+)?)\s*\)?\s*$/.exec(centro);
-  const q = m ? null : buscarParticipante(c, centro.trim());
-  const punto = m ? encimaDe(c.mapa?.elementos ?? [], { x: Number(m[1]!.replace(",", ".")), y: Number(m[2]!.replace(",", ".")) }) : q?.pos;
+  const { punto, persona: q } = puntoPedido(c, centro);
   if (!punto) return { motivo: `No sé dónde está «${centro}»: di un personaje del combate o un punto «x, y».` };
   const rango = valorDe(kage.efectos ?? [], /^de (rango|alcance)$/);
   // Por las sombras del mapa avanza sin gastar Rango (camino-sombra.ts).
@@ -1775,7 +1806,7 @@ const bloqueaConArma = (suya: TecnicaLanzada | null | undefined, t: TecnicaLanza
 
 /** Por qué no puede parar ese ataque, o null (Ivan, 25-12-2026). */
 function noPara(suya: TecnicaLanzada, t: TecnicaLanzada): string | null {
-  if (suya.id === "BUKI003R" && suya.explosivo && !suya.arma) return "Un sello explosivo no para ningún ataque (normas 15.1).";
+  if (suya.id === "BUKI003R" && (suya.explosivo || suya.sellos !== undefined) && !suya.arma) return "Un sello explosivo no para ningún ataque (normas 15.1).";
   if (!armaContraNinjutsu(suya, t) || suya.contraNinjutsu || creadaPara(suya, t)) return null;
   return suya.armasDe?.length
     ? `El arma creada por una técnica solo para ninjutsus de su tipo o de aquel al que gana (normas 15.1).`

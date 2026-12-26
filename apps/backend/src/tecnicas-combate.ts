@@ -1,5 +1,7 @@
 import {
   ID_USO_HERRAMIENTAS,
+  motivoSinArma,
+  soloColoca,
   OGATA_NO_KIRYU,
   TOMEI_SOBI,
   accionDeEmpunar,
@@ -531,15 +533,18 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
   if (elegidas.some((m) => !m)) return { motivo: `No tienes esa mejora para ${t.nombre}.` };
   const deMas = motivoDeMas(o, t, v.objetos ?? [], v);
   if (deMas) return { motivo: deMas };
-  const cosas = t.id === ID_USO_HERRAMIENTAS ? motivoCosas((v.objetos ?? []).map((n) => ({ arma: !!o.herramientas.find((x) => x.nombre === n)?.arma })), extraDe(elegidas.map((m) => m!))) : null;
+  const pedidos = (v.objetos ?? []).map((nombre) => ({ nombre, arma: !!o.herramientas.find((x) => x.nombre === nombre)?.arma }));
+  const cosas = motivoSinArma(t.id, pedidos) ?? (t.id === ID_USO_HERRAMIENTAS ? motivoCosas(pedidos, extraDe(elegidas.map((m) => m!))) : null);
   if (cosas) return { motivo: cosas };
+  // Un sello suelto se coloca al lado (Ivan, 25-12-2026).
+  const alcance = soloColoca(t.id, pedidos) ? ALCANCE_RECOGER : f.alcance;
   return {
     id: t.id,
     nombre: t.nombre,
     apunta: f.apunta,
     ...(elegidas.length ? { mejoras: elegidas.map((m) => ({ indice: m!.indice, nombre: m!.nombre, ...(m!.de ? { de: m!.de } : {}) })) } : {}),
     ...(variante ? { variante: variante.nombre } : {}),
-    ...(f.alcance ? { alcance: f.alcance } : {}),
+    ...(alcance ? { alcance } : {}),
     ...(f.ofensiva ? { ofensiva: true as const } : {}),
     ...(f.choca ? { choca: true as const } : {}),
     ...(v.clon ? { clon: v.clon } : {}),
