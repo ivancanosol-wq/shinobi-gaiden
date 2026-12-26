@@ -420,6 +420,8 @@ export interface Participante {
   kai?: number;
   /** Nara cuya sombra lo tiene atrapado (sombras.ts): el mapa la enseña mientras mantenga el Kagemane. */
   enSombraDe?: string;
+  /** Hasta dónde llega esa sombra: el Rango con el que lo atrapó, con sus mejoras, y el Kōrin de entonces. */
+  rangoDeSombra?: { rango: number; korin: number };
   /** Está copiando ese ataque del Nara (imitar.ts), solo mientras se declara. */
   imitando?: number;
   /** Ya ha regenerado Chakra por Tenketsu este turno (normas 14: una vez por turno). */

@@ -194,13 +194,14 @@ export function caminoDeSombra(c: Combate, nara: Participante, obj: Participante
 
 /**
  * Hasta dónde se estira la técnica y por dónde. El Kōrin (NARA001R) de este turno suma su Rango
- * si la sombra empieza en una sombra externa o llega a tocar una con el suyo.
+ * si la sombra empieza en una sombra externa o llega a tocar una con el suyo. `unido`: el Rango y el
+ * Kōrin con los que ya tiene atrapado a `obj` (sombras.ts).
  */
-export function alcanceDeSombra(c: Combate, nara: Participante, obj: Participante | Punto, t: TecnicaLanzada): { rango: number; camino: CaminoDeSombra; korin: number } | null {
+export function alcanceDeSombra(c: Combate, nara: Participante, obj: Participante | Punto, t: TecnicaLanzada | null, unido?: { rango: number; korin: number }): { rango: number; camino: CaminoDeSombra; korin: number } | null {
   const camino = caminoDeSombra(c, nara, obj);
   if (!camino) return null;
-  const rango = rangoDe(t);
-  const extra = t.id !== "NARA001R" && nara.korin?.turno === c.turno ? nara.korin.rango : 0;
+  const rango = unido?.rango ?? (t ? rangoDe(t) : 0);
+  const extra = Math.max(unido?.korin ?? 0, t?.id !== "NARA001R" && nara.korin?.turno === c.turno ? nara.korin.rango : 0);
   if (extra && (camino.metros > rango || !rango)) {
     const con = camino.por.length ? camino : caminoDeSombra(c, nara, obj, true);
     if (con && con.hastaLaPrimera <= rango + 0.05 && con.metros <= rango + extra) return { rango: rango + extra, camino: con, korin: extra };
