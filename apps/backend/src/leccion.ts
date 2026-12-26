@@ -13,12 +13,13 @@ import type { OpcionesDeTurno } from './tecnicas-combate.js';
  * El examen de la academia (Ivan, 26-12-2026): la misión de academia es a la vez tutorial.
  *
  * 1. Presentación: la cuenta el narrador (normas 4.1).
- * 2. Lección: Claude sensei enseña a luchar contra un muñeco de paja en seis pasos. SIN IA: las frases
+ * 2. Lección: Claude sensei enseña a luchar contra un muñeco de paja en siete pasos. SIN IA: las frases
  *    son fijas, lo que escribe el jugador se lee aquí y los números los pone el motor. Si no hace lo que
  *    se le pide, el sensei se lo repite y el turno no pasa.
  * 3. Examen: el servidor pone el campo con sus trampas; lo cuenta el narrador («Guía: examen de la academia»).
  *
- * Decisiones de Claude: 4 m en la lección, porque un arma arrojada llega a 5 a nivel 1; los dos vuelven a su
+ * Primero hay que acercarse (Ivan, 26-12-2026). Decisiones de Claude: empieza a 12 m y el resto de la lección va
+ * a 4, porque un arma arrojada llega a 5 a nivel 1; los dos vuelven a su
  * marca antes de cada paso; tras el turno sin defensa, el sensei venda la herida; los kunais son prestados.
  */
 
@@ -33,7 +34,7 @@ const KUNAIS_PRESTADOS = 9;
 export type FaseAcademia = 'presentacion' | 'leccion' | 'examen';
 export interface Academia {
   fase: FaseAcademia;
-  /** Paso de la lección, de 1 a 6. */
+  /** Paso de la lección, de 1 a 7. */
   paso?: number;
 }
 type ConEstado = { tipo: string; estado: MisionSesion['estado'] } | null | undefined;
@@ -41,7 +42,7 @@ export const academiaDe = (m: ConEstado): Academia | null => (m?.tipo === 'ACADE
 export const enLeccion = (m: ConEstado): boolean => academiaDe(m)?.fase === 'leccion';
 
 // ---------------------------------------------------------------------------
-// Los seis pasos
+// Los siete pasos
 // ---------------------------------------------------------------------------
 
 /** Lo que ha pasado al resolver el turno. */
@@ -74,7 +75,7 @@ interface Paso {
 }
 
 /** «no lanzo», «no me muevo»: dice que no lo hace. */
-const NIEGA = /\b(no|sin|ni)( (lo|la|los|me|te|le|voy a|quiero|pienso|puedo))* (lanz|tir|arroj|desvi|esquiv|bloque|muev|mov|pon|entr|activ|us)/;
+const NIEGA = /\b(no|sin|ni)( (lo|la|los|me|te|le|voy a|quiero|pienso|puedo))* (lanz|tir|arroj|desvi|esquiv|bloque|muev|mov|pon|entr|activ|us|acerc|avanz|aproxim)/;
 const LANZA = /\b(lanz|tir|arroj|dispar|clav)/;
 const KUNAI = /\bkunais?\b|ataque arrojadizo/;
 
@@ -96,19 +97,37 @@ const alMuneco = (t: LanzaPlan | undefined, c: Combate): boolean => {
   const m = buscarParticipante(c, MUNECO);
   return !t?.hacia || !m?.pos || distanciaEntre(t.hacia, m.pos) <= 1;
 };
-const motivoQuieto = (p: PlanPJ): string | null => (p.pasos?.length || p.mover ? 'No te muevas de tu marca todavía: a eso llegaremos.' : null);
+/** Lo que alcanza un kunai suyo, en metros (normas 13.11, nivel 1). */
+const ALCANCE_KUNAI = 5;
+const motivoQuieto = (p: PlanPJ): string | null => (p.pasos?.length || p.mover ? 'En este ejercicio no te muevas de tu marca.' : null);
 
 export const PASOS: Paso[] = [
   {
     pide:
       'Ese de ahí es tu rival: un muñeco de paja con un brazo de madera que lanza kunais. No te rías, ha suspendido a más de uno.\n\n' +
-      'Empezamos por lo más simple. Te presto nueve kunais. Escribe lo que hace tu personaje, por ejemplo: «Lanzo un kunai al muñeco».\n\n' +
-      'Después salen unas ventanitas para concretarlo: mejoras, a dónde te mueves en cada segundo… Hoy pulsa «Seguir» en ellas. Cuando te pregunte hacia dónde lo lanzas, toca al muñeco en el mapa y pulsa «Lanzarla ahí».',
+      'Te presto nueve kunais, pero desde aquí no le das: está a 12 metros y un kunai tuyo llega a 5. Mira el mapa, cada cuadro son 5 metros. Así que lo primero es acercarse. Escribe: «Me acerco al muñeco».\n\n' +
+      'Después sale una ventanita por cada segundo del turno. Toca en el mapa a dónde vas en ese segundo, dentro del círculo, y pulsa «Mover y seguir». Cuando ya estés cerca, pulsa «Seguir» sin moverte.',
+    insiste: 'Acércate al muñeco hasta quedarte a 5 metros o menos. Escribe «Me acerco al muñeco» y, en la ventana de cada segundo, toca en el mapa a dónde vas.',
+    lanza: [],
+    lee: (t) => (/acerc|aproxim|avanz|\b(corr|camin|muev|movi|and|voy|paso).*(munec|hacia|delante|cerca)/.test(t) && !NIEGA.test(t) && !LANZA.test(t) ? { acciones: [] } : null),
+    falla: (p, c) => {
+      if (p.acciones?.length) return 'Todavía no lances nada: primero, acércate.';
+      const fin = (p.pasos ?? []).filter((x) => !x.clon).sort((a, b) => a.segundo - b.segundo).at(-1)?.hacia;
+      if (!fin) return 'No te has movido.';
+      const quedan = distanciaEntre(fin, buscarParticipante(c, MUNECO)!.pos!);
+      return quedan > ALCANCE_KUNAI ? `Te quedarías a ${Math.ceil(quedan)} metros, y desde ahí no le das. Usa más segundos para moverte.` : null;
+    },
+    cuenta: () => 'Ya lo tienes a tiro. Moverte gasta 1 de movimiento por cada segundo que andas. Tienes 3 cada turno, aparte de tus 3 acciones, así que puedes andar y atacar a la vez.\n\nQuédate en esta marca, a 4 metros.',
+  },
+  {
+    pide:
+      'Ahora, a lanzar. Escribe: «Lanzo un kunai al muñeco».\n\n' +
+      'Saldrán más ventanitas: mejoras, movimiento… Esta vez pulsa «Seguir» en ellas. Cuando te pregunte hacia dónde lo lanzas, toca al muñeco en el mapa y pulsa «Lanzarla ahí».',
     insiste: 'Lanza un kunai al muñeco. Escríbelo así, si quieres: «Lanzo un kunai al muñeco».',
     lanza: [],
     lee: (t) => (KUNAI.test(t) && LANZA.test(t) && !NIEGA.test(t) ? { acciones: [kunai(1)] } : null),
     falla: (p, c) => motivoQuieto(p) ?? motivoKunais(p, c, [1, 1]),
-    cuenta: (r) => `¡Clavado! Le has quitado ${r.alMuneco} de Vida. Un arma que corta deja además Sangrado y Lesión: mira los iconos junto al muñeco en el mapa.\n\nHas gastado 1 de tus 3 acciones; las otras dos se han perdido. Cada turno tienes 3 acciones para atacar y 3 de movimiento.`,
+    cuenta: (r) => `¡Clavado! Le has quitado ${r.alMuneco} de Vida. Un arma que corta deja además Sangrado y Lesión: mira los iconos junto al muñeco en el mapa.\n\nHas gastado 1 de tus 3 acciones; las otras dos se han perdido. Lo que no usas en un turno no se guarda.`,
   },
   {
     pide:
@@ -232,7 +251,8 @@ export async function devolverKunais(ctx: ContextoHerramientas): Promise<void> {
   if (Array.isArray(ctx.estado.mision?.estado.kunaisPropios)) await prestarKunais(ctx, 0);
 }
 
-async function ponerCampo(ctx0: ContextoHerramientas, distancia: number, elementos: object[]): Promise<Combate> {
+/** `salida` y `distancia`: a qué altura del patio empiezan el PJ y el muñeco. */
+async function ponerCampo(ctx0: ContextoHerramientas, salida: number, distancia: number, elementos: object[]): Promise<Combate> {
   // Fuera de la respuesta del narrador: ni corta ni cierra turnos.
   const ctx: ContextoHerramientas = { ...ctx0, respuesta: undefined };
   await usar(ctx, 'empezar_combate', { rivales: [{ nombre: MUNECO, miembros: 1, ...NUMEROS_MUNECO }], momento: 'dia', medio: 'al_aire' });
@@ -240,7 +260,7 @@ async function ponerCampo(ctx0: ContextoHerramientas, distancia: number, element
   // Uno contra uno: el Ninken mira desde la valla.
   c.participantes = c.participantes.filter((p) => !p.invocador);
   const pj = c.participantes.find((p) => p.esPJ)!;
-  await usar(ctx, 'escenario', { sol: 'este', posiciones: [{ nombre: pj.nombre, x: 0, y: 0 }, { nombre: MUNECO, x: 0, y: distancia }], elementos });
+  await usar(ctx, 'escenario', { sol: 'este', posiciones: [{ nombre: pj.nombre, x: 0, y: salida }, { nombre: MUNECO, x: 0, y: distancia }], elementos });
   // El muñeco declara siempre el primero, para que el jugador pueda reaccionar.
   c.iniciativas = { [pj.nombre]: 20, [MUNECO]: 10 };
   for (const p of c.participantes) delete p.accionExtra;
@@ -266,7 +286,7 @@ const ponerFase = (ctx: ContextoHerramientas, academia: Academia): void => {
 async function empezarLeccion(ctx: ContextoHerramientas): Promise<string> {
   ponerFase(ctx, { fase: 'leccion', paso: 1 });
   await prestarKunais(ctx);
-  const c = await ponerCampo(ctx, 4, [{ nombre: 'Edificio de la Academia', tipo: 'obstaculo', x: 0, y: 11, ancho: 14, largo: 4, altura: 8 }, ...LINDES]);
+  const c = await ponerCampo(ctx, -8, 4, [{ nombre: 'Edificio de la Academia', tipo: 'obstaculo', x: 0, y: 11, ancho: 14, largo: 4, altura: 8 }, ...LINDES]);
   await guardarCombate(ctx, c);
   return PASOS[0]!.pide;
 }
@@ -276,7 +296,7 @@ async function empezarExamen(ctx: ContextoHerramientas): Promise<void> {
   ponerFase(ctx, { fase: 'examen' });
   await descansar(ctx);
   await prestarKunais(ctx);
-  const c = await ponerCampo(ctx, 10, [
+  const c = await ponerCampo(ctx, 0, 10, [
     { nombre: 'Edificio de la Academia', tipo: 'obstaculo', x: 0, y: 17, ancho: 14, largo: 4, altura: 8 },
     { nombre: 'Biombo de madera', tipo: 'obstaculo', x: -4, y: 4, ancho: 2, largo: 0.4, altura: 2 },
     { nombre: 'Biombo de madera', tipo: 'obstaculo', x: 4, y: 4, ancho: 2, largo: 0.4, altura: 2 },

@@ -79,12 +79,15 @@ function planDe(l: LecturaTurno, c: Combate): PlanPJ {
     acciones: l.acciones.map((t) => (!('duda' in t) && t.apunta ? apunta(t) : t)) as PlanPJ['acciones'],
   };
 }
-const BIEN = ['Lanzo un kunai al muñeco', 'Lanzo un kunai para desviar el suyo', 'Me pongo en Postura Defensiva y lanzo dos kunais al muñeco', 'No me defiendo', 'Esquivo el primero y bloqueo el segundo', 'En el segundo 1 lanzo un kunai, en el segundo 2 me muevo y en el segundo 3 lanzo otro kunai'];
+const BIEN = ['Me acerco al muñeco', 'Lanzo un kunai al muñeco', 'Lanzo un kunai para desviar el suyo', 'Me pongo en Postura Defensiva y lanzo dos kunais al muñeco', 'No me defiendo', 'Esquivo el primero y bloqueo el segundo', 'En el segundo 1 lanzo un kunai, en el segundo 2 me muevo y en el segundo 3 lanzo otro kunai'];
+/** Lo que se toca en el mapa: en el paso 1, dos segundos hasta 4 m. */
+const acercarse = (p: PlanPJ) => void (p.pasos = [{ segundo: 1, hacia: { x: 0, y: -4 } }, { segundo: 2, hacia: { x: 0, y: 0 } }]);
 const pasoDos = (p: PlanPJ) => void (p.pasos = [{ segundo: 2, hacia: { x: -2, y: 1 } }]);
+const toca = (n: number) => (n === 1 ? acercarse : n === 7 ? pasoDos : undefined);
 const enPaso = async (n: number, ...a: Parameters<typeof mesa>) => {
   const t = mesa(...a);
   await t.empezar();
-  for (let i = 0; i < n - 1; i++) await t.decir(BIEN[i]!);
+  for (let i = 0; i < n - 1; i++) await t.decir(BIEN[i]!, toca(i + 1));
   return t;
 };
 
@@ -94,18 +97,18 @@ describe('lección de Claude sensei, sin IA (Ivan, 26-12-2026)', () => {
     ['sin Fuerza ni Control de Chakra', [1, 15, 1, 1], [3, 3, 3, 3]],
     ['solo Control de Chakra', [1, 1, 15, 1], [2, 2, 1, 2]],
     ['solo Fuerza', [15, 1, 1, 1], [1, 2, 1, 1]],
-  ])('los seis pasos salen con las frases de ejemplo: %s', async (_n, atr, ramas) => {
+  ])('los siete pasos salen con las frases de ejemplo: %s', async (_n, atr, ramas) => {
     const t = mesa(atr, ramas);
     const r = await t.empezar();
     expect(r.corte).toBe('');
-    expect(r.sensei).toContain('Lanzo un kunai al muñeco');
-    for (let i = 0; i < 5; i++) {
+    expect(r.sensei).toContain('Me acerco al muñeco');
+    for (let i = 0; i < 6; i++) {
       expect(academiaDe(t.estado.mision as never)).toEqual({ fase: 'leccion', paso: i + 1 });
-      const dicho = await t.decir(BIEN[i]!);
+      const dicho = await t.decir(BIEN[i]!, toca(i + 1));
       expect(dicho.startsWith(VOZ_SENSEI)).toBe(true);
       expect(dicho).toContain(PASOS[i + 1]!.pide);
     }
-    const fin = await t.decir(BIEN[5]!, pasoDos);
+    const fin = await t.decir(BIEN[6]!, pasoDos);
     expect(fin).toContain('examen de graduación');
     expect(academiaDe(t.estado.mision as never)).toEqual({ fase: 'examen' });
     expect(enLeccion(t.estado.mision as never)).toBe(false);
@@ -119,27 +122,31 @@ describe('lección de Claude sensei, sin IA (Ivan, 26-12-2026)', () => {
   it('cada paso cuenta lo que ha pasado de verdad', async () => {
     const t = mesa();
     await t.empezar();
-    expect(await t.decir(BIEN[0]!)).toMatch(/Le has quitado \d+ de Vida/);
-    expect(await t.decir(BIEN[1]!)).toContain('chocan en el aire');
-    expect(await t.decir(BIEN[2]!)).toMatch(/le has clavado 2 kunais/);
+    expect(await t.decir(BIEN[0]!, acercarse)).toContain('Ya lo tienes a tiro');
+    expect(await t.decir(BIEN[1]!)).toMatch(/Le has quitado \d+ de Vida/);
+    expect(await t.decir(BIEN[2]!)).toContain('chocan en el aire');
+    expect(await t.decir(BIEN[3]!)).toMatch(/le has clavado 2 kunais/);
     const vida = t.ficha.vidaActual;
-    expect(await t.decir(BIEN[3]!)).toMatch(/Te ha quitado \d+ de Vida/);
+    expect(await t.decir(BIEN[4]!)).toMatch(/Te ha quitado \d+ de Vida/);
     expect(t.ficha.vidaActual).toBeLessThan(vida);
-    expect(await t.decir(BIEN[4]!)).toMatch(/Uno pasa de largo|ha atravesado/);
-    expect(await t.decir(BIEN[5]!, pasoDos)).toContain('los dos clavados');
+    expect(await t.decir(BIEN[5]!)).toMatch(/Uno pasa de largo|ha atravesado/);
+    expect(await t.decir(BIEN[6]!, pasoDos)).toContain('los dos clavados');
   });
 
   it.each([
     [1, 'Me voy a casa a dormir'],
-    [1, 'Le lanzo una bola de fuego'],
-    [1, 'No lanzo el kunai'],
-    [2, 'Esquivo el kunai'],
-    [2, 'Lanzo un kunai al muñeco'],
-    [3, 'Lanzo tres kunais'],
-    [4, 'Esquivo hacia la derecha'],
-    [4, 'Le lanzo un kunai'],
-    [5, 'Esquivo los dos'],
-    [6, 'Lanzo dos kunais'],
+    [1, 'Lanzo un kunai al muñeco'],
+    [1, 'No me acerco'],
+    [2, 'Me voy a casa a dormir'],
+    [2, 'Le lanzo una bola de fuego'],
+    [2, 'No lanzo el kunai'],
+    [3, 'Esquivo el kunai'],
+    [3, 'Lanzo un kunai al muñeco'],
+    [4, 'Lanzo tres kunais'],
+    [5, 'Esquivo hacia la derecha'],
+    [5, 'Le lanzo un kunai'],
+    [6, 'Esquivo los dos'],
+    [7, 'Lanzo dos kunais'],
   ])('paso %i, «%s»: el sensei lo repite y el turno no pasa', async (n, texto) => {
     const t = await enPaso(n);
     const antes = structuredClone({ c: t.combate(), vida: t.ficha.vidaActual, chakra: t.ficha.chakraActual });
@@ -149,24 +156,28 @@ describe('lección de Claude sensei, sin IA (Ivan, 26-12-2026)', () => {
     expect(ataquesContraPJ(t.combate()).length).toBe(PASOS[n - 1]!.lanza.length);
     expect([t.ficha.vidaActual, t.ficha.chakraActual]).toEqual([antes.vida, antes.chakra]);
     // Y después sale igual.
-    expect(await t.decir(BIEN[n - 1]!, n === 6 ? pasoDos : undefined)).not.toContain(PASOS[n - 1]!.insiste);
+    expect(await t.decir(BIEN[n - 1]!, toca(n))).not.toContain(PASOS[n - 1]!.insiste);
   });
 
   it('si en las ventanas cambia lo que se le pidió, también insiste', async () => {
-    const t = await enPaso(6);
-    expect(await t.decir(BIEN[5]!)).toContain('moverte en el segundo 2');
-    const u = await enPaso(1);
-    expect(await u.decir(BIEN[0]!, (p) => void (p.acciones![0]!.hacia = { x: 3, y: 0 }))).toContain('Apunta al muñeco');
+    const cerca = await enPaso(1);
+    expect(await cerca.decir(BIEN[0]!)).toContain('No te has movido');
+    expect(await cerca.decir(BIEN[0]!, (p) => void (p.pasos = [{ segundo: 1, hacia: { x: 0, y: -4 } }]))).toContain('a 8 metros');
+    expect(cerca.combate().participantes[0]!.pos).toMatchObject({ x: 0, y: -8 });
+    const t = await enPaso(7);
+    expect(await t.decir(BIEN[6]!)).toContain('moverte en el segundo 2');
+    const u = await enPaso(2);
+    expect(await u.decir(BIEN[1]!, (p) => void (p.acciones![0]!.hacia = { x: 3, y: 0 }))).toContain('Apunta al muñeco');
     expect(u.combate().planPJ).toBeUndefined();
   });
 
   it('entiende otras maneras de decirlo', async () => {
-    const t = await enPaso(5);
+    const t = await enPaso(6);
     const de = async (x: string) => (await t.leer(x)).reacciones.map((r) => r.defensa);
     expect(await de('bloqueo el primero y esquivo el segundo')).toEqual(['bloqueo', 'esquiva']);
     expect(await de('esquivo el segundo y bloqueo el primero')).toEqual(['bloqueo', 'esquiva']);
     expect(await de('Primero esquivo, luego bloqueo')).toEqual(['esquiva', 'bloqueo']);
-    const u = await enPaso(6);
+    const u = await enPaso(7);
     expect((await u.leer('segundo 1 kunai, segundo 2 corro a la izquierda, segundo 3 kunai')).acciones).toHaveLength(2);
   });
 });
