@@ -319,9 +319,10 @@ function pasarAlSegundo(c: Combate, s: number, rng?: Aleatorio): void {
 /**
  * Mientras se resuelve ese ataque, su objetivo está donde le pilló: en ese segundo se estaba yendo de
  * ahí. Devuelve cómo ponerlo otra vez a donde iba, salvo que el golpe lo haya llevado a otro sitio.
+ * Del sello que lleva pegado no se libra andando: va con él (herramientas.ts; Ivan, 26-12-2026).
  */
 export function ponerDondeLePilla(x: Pendiente | undefined, o: Participante | null | undefined): (golpeado?: boolean) => void {
-  const antes = o && x?.estaban?.[o.nombre];
+  const antes = o && x?.tecnica.pegadoA !== o.nombre && x?.estaban?.[o.nombre];
   if (!antes || !o.pos) return () => {};
   const luego = o.pos;
   const ahi = { ...antes };

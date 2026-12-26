@@ -971,6 +971,19 @@ describe('herramientas del narrador', () => {
       expect(ren.vida).toBe(vida - 30);
     }
     expect(yo.acciones).toBe(2);
+    // Por segundos: se aparta en el 1 y detona en el 2; que Ren corra en ese segundo no lo libra de su sello, y a quien persigue le pilla.
+    fin();
+    c.iniciativas = { Hinoka: 20, Ren: 10 };
+    c.clavadas = [{ id: 9, desde: 1, nombre: 'Sello explosivo', de: 'Hinoka', colocado: true, pegado: 'Ren', x: 0, y: 0 }];
+    yo.pos = { x: 0, y: 0 };
+    ren.pos = { x: 0, y: 5 };
+    const [antes, mia] = [ren.vida, yo.vida];
+    c.movimientos = [2].map((segundo) => ({ quien: 'Ren', segundo, punto: { x: 0, y: 1 } }));
+    await h('herramienta').ejecutar({ accion: 'detonar', personaje: 'PJ', numero: 9, segundo: 2 });
+    expect([yo.acciones, c.pendientes!.map((x) => x.segundo), yo.vida]).toEqual([2, [2], mia]);
+    expect(await toca()).toMatchObject({ receptor: 'Ren', resumen: expect.stringMatching(/Le pilla a Hinoka/) });
+    expect(ren.pos.y).toBeLessThan(5);
+    expect([ren.vida, yo.vida < mia]).toEqual([antes - 30, true]);
   });
 
   it('trampa con hilo tendido: gasta el hilo y el sello, y salta al cruzarlo (Ivan, 22-12-2026)', async () => {

@@ -174,6 +174,10 @@ import {
   atar,
   chasquido,
   detonarClavada,
+  esperarHasta,
+  idDeClavada,
+  quienGasta,
+  segundoDelPlan,
   esBombaDeHumo,
   esGranada,
   esSello,
@@ -1484,6 +1488,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
           herramienta: { type: 'string' },
           para: { type: 'string', enum: ['vida', 'salud', 'velocidad', 'sangrado', 'tenketsu', 'sigilo'] },
           objetivo: { type: 'string' },
+          segundo: { type: 'integer', description: 'Si espera: el segundo del turno (1 a 3) en que lo hace, como en usar_tecnica. Sin esto, su siguiente acción.' },
         },
         ['accion', 'personaje'],
       ),
@@ -1495,7 +1500,11 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       const p = participante(c, d.personaje, 'personaje');
       const cierre = await antesDeDeclarar(ctx, c, p, false, 'BUKI003R');
       // Desde donde esté en ese segundo (segundos.ts del motor).
-      const volver = ponerEnSuSitio(c, p, Math.min(3, Math.max(c.segundo ?? 1, (p.acciones ?? 0) + 1)));
+      const pedido = (p.esPJ && typeof d.numero === 'number' ? segundoDelPlan(c, idDeClavada(String(d.accion), d.numero)) : undefined) ?? (typeof d.segundo === 'number' ? d.segundo : 0);
+      // Soltar o coger el hilo no gasta acción: no deja pasar ninguna.
+      const espera = d.accion === 'soltar_hilo' || d.accion === 'coger_hilo' ? { deshacer: () => {} } : esperarHasta(c, p, pedido);
+      if ('motivo' in espera) throw new ErrorHerramienta(espera.motivo);
+      const volver = ponerEnSuSitio(c, p, Math.min(3, Math.max(pedido, c.segundo ?? 1, (quienGasta(c, p).acciones ?? 0) + 1)));
       try {
       const catalogo = await catalogoDeUso(ctx.rutaDocs!);
       const comprador = p.esPJ ? await compradorDe(ficha(ctx) as unknown as Parameters<typeof compradorDe>[0], ctx.rutaDocs!) : null;
@@ -1542,6 +1551,9 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       }
       if ('motivo' in r) throw new ErrorHerramienta(r.motivo);
       return { ...(cierre ? { turnoCerrado: cierre } : {}), resumen: r.resumen };
+      } catch (error) {
+        espera.deshacer();
+        throw error;
       } finally {
         volver();
         await guardarCombate(ctx, c);
