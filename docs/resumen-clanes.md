@@ -30,9 +30,9 @@ Referencia rápida. Aquí solo hay el resumen de cada clan; el detalle completo 
 
 - **Afinidad elemental:** Ninguno
 - **Jutsu base: Karorī Kontorōru** (Pasiva). El Akimichi lucha con su Gordura: cada punto que mete en un jutsu del clan suma 1 de Daño o de Resistencia y lo hace crecer 1 metro. Al acabar los recupera; si le superan el jutsu, los pierde. *Efecto:* [1] de Daño por Punto de Gordura - [MCCKx1] de Gordura Base
-- **Rama 1: Bubun Baika No Jutsu** (Yang · nivel 1 · 15 de Chakra, 5 de Chakra por Turno). El Bubun Baika no Jutsu permite al usuario expandir selectivamente una de sus extremidades, aumentando su alcance en proporción a la Gordura invertida en la técnica. *Efecto:* [MCCKx1] de Gordura Máxima - [MCCKx2] de Daño o Resistencia
-- **Rama 2: Baika No Jutsu: Nikudan Sensha** (Yang · nivel 1 · 25 de Chakra, 15 de Chakra por Turno). El Baika no Jutsu: Nikudan Sensha se ejecuta en dos partes: primero, el usuario aplica el Baika no Jutsu para expandir su cuerpo y aumentar su masa según la Gordura invertida; durante esta expansión, no puede usar manos ni piernas, pero posee resistencia equiv… *Efecto:* [CCKx1] de Resistencia/Daño - [MCCKx1] de Gordura Máxima por Expansión
-- **Rama 3: Shokuji No Jutsu** (Yang · nivel 0 · 10 de Chakra). El Shokuji no Jutsu permite al usuario recuperar Gordura perdida durante el combate consumiendo alimentos (narrativos o Herramientas Ninjas comestibles). *Efecto:* [1] de Gordura Regenerada
+- **Rama 1: Bubun Baika No Jutsu** (Yang · nivel 1 · 15 de Chakra, 5 de Chakra por Turno). Agranda un brazo o una pierna: llega más lejos y golpea o defiende más cuanta más Gordura invierte. *Efecto:* [MCCKx1] de Gordura Máxima - [MCCKx2] de Daño o Resistencia
+- **Rama 2: Baika No Jutsu: Nikudan Sensha** (Yang · nivel 1 · 25 de Chakra, 15 de Chakra por Turno). Infla el cuerpo para parar daño y después rueda en línea recta, golpeando y empujando a todos los que pilla. *Efecto:* [CCKx1] de Resistencia/Daño - [MCCKx1] de Gordura Máxima por Expansión
+- **Rama 3: Shokuji No Jutsu** (Yang · nivel 0 · 10 de Chakra). Come en pleno combate y recupera la Gordura perdida; si no le faltaba nada, ese turno regenera el doble de Chakra. *Efecto:* [1] de Gordura Regenerada
 
 ### Hyūga
 
