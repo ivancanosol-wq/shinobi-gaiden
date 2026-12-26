@@ -94,6 +94,8 @@ export interface TecnicaLanzada {
   zigzag?: number;
   /** Naizai Rensei: fuentes de dentro del cuerpo que ha gastado (manos.ts). */
   fuentes?: number;
+  /** Un Terumi la lanza por la boca y ya lleva su Lesión (manos.ts). */
+  porLaBoca?: true;
   ola?: OlaLanzada;
   /** Qué dragón de Suiryū No Haha ataca y desde dónde (dragones.ts). */
   dragon?: { n: number; desde: { x: number; y: number } };

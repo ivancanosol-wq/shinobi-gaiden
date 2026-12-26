@@ -55,6 +55,8 @@ const VA_CON: Record<string, string> = {
   [ZUTSU]: `Golpe Fuerte (${GOLPE_FUERTE})`,
   [ICHI_NI]: `Golpe Fuerte (${GOLPE_FUERTE})`,
   [SEKKO]: `Agarre (${AGARRE})`,
+  // Dominio De La Forma Del Agua (manos.ts).
+  TERU003R: "el ninjutsu que lance por la boca",
 };
 export const vaConOtra = (id: string): boolean => id in VA_CON;
 

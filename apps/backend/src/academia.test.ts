@@ -4,6 +4,7 @@ import { cerrarTurno, motivoDeclaradas, type Combate, type Participante } from '
 
 import type { PartidaCargada } from './datos.js';
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
+import { especialidadesDeNPC, especialidadesDelPJ } from './especialidades.js';
 import { cerrarAlTerminar } from './herramientas/combate.js';
 import { herramientasSesion } from './herramientas/sesion.js';
 import type { ContextoHerramientas } from './herramientas/sesion.js';
@@ -711,9 +712,62 @@ describe('Fuentes de dentro de los Terumi (Ivan, 26-12-2026)', () => {
     expect(d.yami.ultima!.fuentes).toBe(5);
   });
 
+  it('Dominio De La Forma Del Agua: por la boca suma [MCCKx1] de Lesión por 5 de Chakra', async () => {
+    const lesion = (s: Awaited<ReturnType<typeof terumi>>) => s.yami.ultima!.efectos.filter((e) => e.tipo === 'de Lesión').map((e) => e.valor);
+    const gasto = async (s: Awaited<ReturnType<typeof terumi>>, id: string, con?: string[]) => {
+      s.yami.chakra = s.yami.chakraMax = 5000;
+      s.yami.acciones = 0;
+      await s.el(id, con ? { con } : {});
+      return 5000 - s.yami.chakra;
+    };
+    const s = await terumi();
+    s.yami.especialidades = ['TERU003R'];
+    const sin = await gasto(s, 'SUIT002R');
+    expect(lesion(s)).toEqual([]);
+    siguiente(s);
+    expect(await gasto(s, 'SUIT002R', ['TERU003R'])).toBe(sin + 5);
+    expect(lesion(s)).toEqual([5]);
+    siguiente(s);
+    await expect(s.el('DOTO002R', { con: ['TERU003R'] })).rejects.toThrow(/con Naizai Rensei/);
+    await expect(s.el('TAIJ001R', { con: ['TERU003R'] })).rejects.toThrow(/solo vale con ninjutsus Suiton/);
+    await expect(s.el('TERU003R')).rejects.toThrow(/TERU003R|Dominio/);
+    // Las fuentes de dentro cubren el agua que pide el dragón.
+    await expect(s.el('TERU002R', { con: ['TERU003R:4'] })).rejects.toThrow(/necesita agua/);
+    await s.el('TERU002R', { con: ['TERU003R:5'] });
+    expect([lesion(s), s.yami.recursos![FUENTES]!.valor]).toEqual([[5], 0]);
+
+    // El Suikōsen ya sale de la boca; con Mimesis no se paga ni se suma dos veces.
+    const b = await terumi();
+    b.yami.especialidades = [];
+    const chorro = await gasto(b, 'SUIT001R');
+    const c = await terumi();
+    c.yami.especialidades = ['TERU003R', 'TERU302E'];
+    expect(await gasto(c, 'SUIT001R')).toBe(chorro + 5);
+    expect(lesion(c)).toEqual([5]);
+    const m = await terumi();
+    m.yami.especialidades = ['TERU003R', 'TERU302E'];
+    expect(await gasto(m, 'SUIT001R', ['TERU302E'])).toBe(chorro + 5);
+    expect(lesion(m)).toEqual([5]);
+  });
+
+  it('también con los Suiton de aldea', async () => {
+    const s = await terumi();
+    s.yami.especialidades = ['TERU003R'];
+    await s.el('KIRSUI', { nivel: 2, con: ['TERU003R'] });
+    expect(s.yami.ultima!.porLaBoca).toBe(true);
+    siguiente(s);
+    await expect(s.el('KIRDOT', { nivel: 2, con: ['TERU003R'] })).rejects.toThrow(/con Naizai Rensei/);
+  });
+
+  it('el Dominio lo da la rama 3 de los Terumi', async () => {
+    const con = (nivel: number) => especialidadesDelPJ({ arboles: [{ arbol: 'Terumi', documento: 'clan-kiri-terumi', ramas: [{ rama: 3, nivel }], especialidades: [] }] }, rutaDocs);
+    expect([await con(1), await con(0)]).toEqual([['TERU003R'], []]);
+    expect(await especialidadesDeNPC({ tecnicas: 'Suikōsen y Dominio De La Forma Del Agua' }, rutaDocs)).toEqual(['TERU003R']);
+  });
+
   it('sin Mimesis no hay medidor ni se cambia el Chakra por fuentes; con ella, entra en el combate con todas', async () => {
     const s = await sala();
-    await expect(s.h('regenerar_chakra', { participante: 'Hinoka', tecnicas: [], doble: false, fuente: true })).rejects.toThrow(/no tiene Mimesis/);
+    await expect(s.h('regenerar_chakra', { participante: 'Hinoka', tecnicas: [], doble: false, fuente: true })).rejects.toThrow(/no tiene el Dominio/);
     expect(s.yo.recursos?.[FUENTES]).toBeUndefined();
     const lleno = (await terumi()).yami;
     expect(motivoDeclaradas(lleno, { id: 'SUIT002R', naturaleza: 'Suiton' }, ['TERU302E'])).toBeNull();

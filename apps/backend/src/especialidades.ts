@@ -1,4 +1,4 @@
-import { ELEMENTOS_BASICOS, REGLAS_ESPECIALIDAD, type CondicionEsp } from '@shinobi/motor';
+import { DOMINIO, ELEMENTOS_BASICOS, REGLAS_ESPECIALIDAD, type CondicionEsp } from '@shinobi/motor';
 
 import { tecnicasPJ } from './documentos.js';
 
@@ -7,6 +7,7 @@ import { tecnicasPJ } from './documentos.js';
  * solo las suyas (petición del usuario, 13-12-2026: «pero solo las que posea
  * ese PJ»). El PJ las guarda por nombre en cada árbol
  * (datos.arboles[].especialidades); un NPC, por ID o por nombre en su ficha.
+ * Con ellas va el Dominio De La Forma Del Agua (TERU003R), un rasgo de los Terumi que da el jutsu de su rama 3.
  */
 const ACADEMIA = ['Taijutsu', 'Defensivo', 'Bukijutsu', 'Resistencia'];
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -20,6 +21,7 @@ export async function especialidadesDelPJ(datos: unknown, rutaDocs: string): Pro
     const o = (x ?? {}) as Record<string, unknown>;
     const arbol = cadena(o.arbol) || cadena(o.nombre);
     const documento = `${cadena(o.documento)}.md`;
+    if (documento === 'clan-kiri-terumi.md' && lista(o.ramas).some((r) => Number((r as { rama?: unknown })?.rama) === 3 && Number((r as { nivel?: unknown }).nivel) >= 1)) ids.add(DOMINIO);
     const suyas = new Set(lista(o.especialidades).map((e) => normal(cadena(e))).filter(Boolean));
     if (!suyas.size) continue;
     for (const t of indice.values()) {
@@ -38,7 +40,7 @@ export async function especialidadesDelPJ(datos: unknown, rutaDocs: string): Pro
 export async function especialidadesDeNPC(ficha: unknown, rutaDocs: string): Promise<string[]> {
   const indice = await tecnicasPJ(rutaDocs);
   const textoFicha = JSON.stringify(ficha ?? {}).replace(/\\[nrt]/g, ' ');
-  const ids = new Set((textoFicha.match(/\b[A-Z]{3,4}\d{3}E\b/g) ?? []).filter((id) => indice.has(id)));
+  const ids = new Set((textoFicha.match(/\b(?:[A-Z]{3,4}\d{3}E|TERU003R)\b/g) ?? []).filter((id) => indice.has(id)));
   let enTexto = normal(textoFicha);
   const porNombre = new Map<string, string[]>();
   for (const t of indice.values()) porNombre.set(normal(t.nombre), [...(porNombre.get(normal(t.nombre)) ?? []), t.id]);
@@ -46,7 +48,7 @@ export async function especialidadesDeNPC(ficha: unknown, rutaDocs: string): Pro
     if (!nombre || !enTexto.includes(nombre)) continue;
     const suelto = new RegExp(`(?<![a-z0-9])${nombre.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(?![a-z0-9])`, 'g');
     if (!suelto.test(enTexto)) continue;
-    for (const id of porNombre.get(nombre)!) if (/\d{3}E$/.test(id)) ids.add(id);
+    for (const id of porNombre.get(nombre)!) if (/\d{3}E$/.test(id) || id === DOMINIO) ids.add(id);
     enTexto = enTexto.replace(suelto, '·');
   }
   return [...ids];
