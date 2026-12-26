@@ -96,8 +96,8 @@ function Monedero({ monedero }: { monedero: PanelAdmin['monedero'] }) {
       ) : (
         <Text style={texto.cuerpo}>Abre la consola, mira el saldo que te queda y apúntalo aquí. A partir de ahí la app le va restando lo que gasta el juego.</Text>
       )}
-      <Boton titulo="Abrir la consola de Anthropic" onPress={() => void Linking.openURL(CONSOLA)} />
-      <Campo valor={valor} cambiar={setValor} pista="Saldo de la consola en dólares, por ejemplo 25,40" numero />
+      <Boton titulo="Abrir la consola" onPress={() => void Linking.openURL(CONSOLA)} />
+      <Campo valor={valor} cambiar={setValor} pista="Saldo en dólares, como 25,40" numero />
       {cambio.isError ? <Text style={{ color: paleta.error }}>{cambio.error.message}</Text> : null}
       <Boton
         titulo="Apuntar el saldo"
