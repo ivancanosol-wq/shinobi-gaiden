@@ -13,6 +13,7 @@ const campo = (especialidades: string[] = []) => {
   prepararEscenario(c, { posiciones: [{ nombre: "Kiba", x: 0, y: 0 }, { nombre: "Ren", x: 0, y: 8 }], elementos: [] });
   c.iniciativas = { Kiba: 10, Ren: 20 };
   c.segundo = 1;
+  perro!.pos = { x: 0, y: 7 };
   return { c, kiba, ren, perro: perro! };
 };
 afterEach(() => vi.restoreAllMocks());

@@ -1,4 +1,5 @@
 /** Combate: ataque (parte de combate.ts, dividido por mecánica el 19-12-2026). */
+import { guardarOlor } from "./rastro.js";
 import { aCiegas, descubrir, dondeLoCree } from "./oculto.js";
 import { imitaA } from "./imitar.js";
 import { BAJO_CONTROL, CONTROL_FISICO, avisarInstinto, motivoContraQuienControla, motivoSoloResistir, soltarIlusiones, esIlusion } from "./ilusiones.js";
@@ -1450,6 +1451,7 @@ function resolverElGolpe(c: Combate, nombreAtacante: string, nombreObjetivo: str
   quitarMantaRota(obj);
   const muertos = enjambresMuertos(atq, t, obj, defensa, r);
   // Chi No Meiyaku y Kuroyuketsu (SPMU302E): lo que hace la sangre tras el golpe.
+  guardarOlor(atq, obj, r.daño);
   const sangre = golpeDeSangre(c, atq, obj, r, sangraba);
   // Hyaku-Biki No Doku Kumo (INAR201E): el veneno de las armas escala con los otros venenos.
   const veneno = golpeDeVeneno(c, atq, obj, t, r);

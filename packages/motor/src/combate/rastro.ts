@@ -4,6 +4,8 @@
  *
  * - En combate, olerla gasta la acción del Ninken y queda lista 2 segundos después; 1 con Shuryō Mark (INUZ203E) (Ivan,
  *   26-12-2026: «Una acción, listo 2 segundos después»).
+ * - La muestra: tener al rival, o un arma suya, a 2 m, o haberlo mordido (Ivan, 26-12-2026: «Basta con acercarse al rival»); o la
+ *   ropa, la sangre o un objeto suyo que lleve encima, que lo dice el narrador. Fuera de combate no gasta nada.
  * - «Dejar un rastro implica que si el usuario hace clones, el rastro marca cuál es el verdadero. El portador del rastro
  *   es visible en humo denso, niebla o niebla clara; cualquier modificador de sigilo no se aplica»; «la noche tampoco sirve» (Ivan, 26-12-2026).
  *
@@ -15,12 +17,17 @@ import { gastarAccion } from "./acciones.js";
 import { estaInconsciente } from "./ataque.js";
 import type { Combate, Participante } from "./base.js";
 import { esNinken, ninkenDe } from "./ninken.js";
+import { distanciaEntre } from "./posiciones.js";
 import { ocultoPara } from "./oculto.js";
 import { buscarParticipante, delBandoPJ } from "./preparar.js";
 import { SEGUNDOS, segundoDe } from "./segundos.js";
 import { reduccionVision, visionDeEscena } from "./tecnicas.js";
 
 const SHURYO = "INUZ203E";
+/** Hasta dónde huele a alguien o un arma suya. */
+const OLER = 2;
+/** En las ventanas del turno, como una técnica más de su Ninken: «OLFATEAR:Ren». */
+export const idDeOlfatear = (rival: string): string => `OLFATEAR:${rival}`;
 
 /** El olor que sigue un Ninken. `listo`: segundo del combate en que acaba de memorizarlo. */
 export interface Rastro {
@@ -42,21 +49,38 @@ export function quienLoRastrea(c: Combate, a: Participante, o: Participante): Pa
   });
 }
 
-/** Huele la muestra de `o`: gasta su acción. Si seguía otro rastro, lo pierde. */
-export function olfatear(c: Combate, x: Participante, o: Participante): { motivo: string } | { resumen: string } {
+/** Ha mordido o arañado a `o`: ya tiene con qué memorizar su olor. */
+export function guardarOlor(a: Participante, o: Participante, daño: number): void {
+  const n = a.invocacion?.ninken;
+  if (n && daño > 0 && !o.invocador && !n.mordidos?.includes(o.nombre)) n.mordidos = [...(n.mordidos ?? []), o.nombre];
+}
+
+/** Por qué no tiene de dónde sacar el olor de `o`, o null. */
+function motivoSinMuestra(c: Combate, x: Participante, o: Participante): string | null {
+  if (!x.pos || !o.pos || x.invocacion!.ninken!.mordidos?.includes(o.nombre)) return null;
+  if (distanciaEntre(x.pos, o.pos) <= OLER + 0.05 || (c.clavadas ?? []).some((k) => k.de === o.nombre && distanciaEntre(x.pos!, k) <= OLER + 0.05)) return null;
+  return `${x.nombre} no tiene una muestra de olor de ${o.nombre}: acércalo a ${OLER} m de él o de un arma que haya lanzado (mover).`;
+}
+
+/** Rivales a la vista cuyo olor puede memorizar ahora ese Ninken. */
+export const puedeOlfatear = (c: Combate, x: Participante): Participante[] =>
+  c.participantes.filter((o) => !o.invocador && !o.escapado && !estaInconsciente(o) && delBandoPJ(c, o) !== delBandoPJ(c, x) && x.invocacion?.ninken?.rastro?.de !== o.nombre);
+
+/** Huele la muestra de `o`: gasta su acción. `lleva`: una muestra que ya tiene encima. Si seguía otro rastro, lo pierde. */
+export function olfatear(c: Combate, x: Participante, o: Participante, lleva?: string): { motivo: string } | { resumen: string } {
   if (!esNinken(x)) return { motivo: `${x.nombre} no es un Ninken: solo un Ninken memoriza un olor.` };
   if (estaInconsciente(x)) return { motivo: `${x.nombre} está inconsciente.` };
   if (o.invocador || delBandoPJ(c, o) === delBandoPJ(c, x)) return { motivo: `${o.nombre} no es un rival con olor propio: el rastro es del original.` };
   const n = x.invocacion!.ninken!;
   if (n.rastro?.de === o.nombre) return { motivo: `${x.nombre} ya ${listo(c, n.rastro) ? "tiene" : "está memorizando"} el rastro de ${o.nombre}.` };
-  const no = gastarAccion(x);
+  const no = (lleva ? null : motivoSinMuestra(c, x, o)) ?? gastarAccion(x);
   if (no) return { motivo: no };
   const tarda = x.especialidades?.includes(SHURYO) ? 1 : 2;
   const antes = n.rastro?.de;
   const s = Math.max(segundoDe(c, x), c.segundo ?? 0) + tarda;
   n.rastro = { de: o.nombre, listo: reloj(c.turno, s) };
   const cuando = s > SEGUNDOS ? `en el segundo ${s - SEGUNDOS} del turno siguiente` : `en el segundo ${s}`;
-  return { resumen: `${x.nombre} huele la muestra de ${o.nombre}: tendrá su rastro ${cuando}.${antes ? ` Pierde el de ${antes}: solo sigue uno.` : ""}` };
+  return { resumen: `${x.nombre} huele ${lleva ? `${lleva} de ${o.nombre}` : `a ${o.nombre}`}: tendrá su rastro ${cuando}.${antes ? ` Pierde el de ${antes}: solo sigue uno.` : ""}` };
 }
 
 /** El Sigilo con que se oculta `o` de `a`: con su rastro, sin nada que lo suba (`mas` son los modificadores). */
@@ -85,4 +109,12 @@ export function verPorElRastro(c: Combate): string[] {
     }
     return [`${quienLoRastrea(c, ven[0]!, o)!.nombre} sigue el rastro de ${o.nombre}: ni el humo ni la niebla lo esconden de ${ven.map((a) => a.nombre).join(" ni de ")}.`];
   });
+}
+
+/** Para después del combate: a quién sigue cada Ninken. «Dura la misión en que se obtuvo.» */
+export const rastrosDelCombate = (c: Combate): Record<string, string> =>
+  Object.fromEntries(c.participantes.flatMap((x) => (x.invocacion?.ninken?.rastro ? [[x.nombre, x.invocacion.ninken.rastro.de]] : [])));
+/** Al empezar otro combate de la misión: el que ya tenía. */
+export function recuperarRastro(x: Participante, de: string | undefined): void {
+  if (de && x.invocacion?.ninken) x.invocacion.ninken.rastro = { de, listo: 0 };
 }

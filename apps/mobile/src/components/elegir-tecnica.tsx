@@ -41,7 +41,7 @@ export function ElegirTecnica({ clave, contra, quedan = 3, onElegir, onCancelar 
   const [busca, setBusca] = useState('');
   const lista = (opciones.data?.tecnicas ?? []).filter((t) => !(contra && t.id === ID_CHOQUE) && sinTildes(`${t.nombre} ${t.arbol}`).includes(sinTildes(busca.trim())));
   const conChoque = (t: TecnicaCombate) => !!contra && !!t.choca && !contra.conChoque && !contra.noChoca;
-  const detalle = (t: TecnicaCombate) => (/^(CONCENTRARSE|TOQUE|REMEDIO)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra${conChoque(t) ? ' · antes, Choque: 2 acciones' : ''}`);
+  const detalle = (t: TecnicaCombate) => (/^(CONCENTRARSE|TOQUE|REMEDIO|OLFATEAR)/.test(t.id) ? t.arbol : `${t.arbol} · ${t.chakra} de Chakra${conChoque(t) ? ' · antes, Choque: 2 acciones' : ''}`);
   const motivo = (t: TecnicaCombate) => (contra && t.choca && contra.noChoca ? contra.noChoca : conChoque(t) && quedan < 2 ? 'Antes hay que lanzar Choque y solo te queda 1 acción.' : t.clones ? undefined : t.motivo);
   return (
     <>
@@ -66,7 +66,7 @@ export function ElegirTecnica({ clave, contra, quedan = 3, onElegir, onCancelar 
 }
 
 /** Tú no puedes lanzarla ahora, o es cosa suya: solo un clon. */
-const soloClones = (t: TecnicaCombate) => !!t.motivo || t.id === 'TOQUE:CLON';
+const soloClones = (t: TecnicaCombate) => !!t.motivo || /^(TOQUE:CLON$|OLFATEAR:)/.test(t.id);
 
 /** Si hay algo que decidir de cómo se usa: variante, mejoras, con qué o cuántas. */
 export const seAjusta = (t: TecnicaCombate | undefined) => !!t && !!(t.variantes || t.mejoras || t.herramientas || t.canaliza || t.clones || (t.unidad?.maximo ?? 1) > 1);
@@ -140,7 +140,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
   return (
     <>
       <Text style={[texto.cuerpo, { fontWeight: '700' }]}>
-        {/^(CONCENTRARSE|TOQUE|REMEDIO)/.test(base.id) ? base.nombre : `${(forma.chakra + (forma.unidad?.chakra ?? 0) * manda + (ventaja ? COSTE_CHAKURA_TO : 0)) * (sombra ? 2 : 1)} de Chakra`}
+        {/^(CONCENTRARSE|TOQUE|REMEDIO|OLFATEAR)/.test(base.id) ? base.nombre : `${(forma.chakra + (forma.unidad?.chakra ?? 0) * manda + (ventaja ? COSTE_CHAKURA_TO : 0)) * (sombra ? 2 : 1)} de Chakra`}
       </Text>
       {forma.alcance || forma.radio ? (
         <Text style={texto.suave}>
@@ -244,11 +244,11 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
       {forma.unidad && forma.unidad.maximo > 1 ? <Contador titulo={forma.unidad.chakra ? `Cuántas (${forma.unidad.nombre}, ${forma.unidad.chakra} de Chakra cada una)` : `Cuántas (${forma.unidad.nombre})`} valor={manda} minimo={forma.unidad.minimo} maximo={forma.unidad.maximo} onCambio={setCantidad} /> : null}
       {base.clones ? (
         <>
-          <Text style={texto.cuerpo}>¿Quién la lanza?</Text>
+          <Text style={texto.cuerpo}>{/^OLFATEAR:/.test(base.id) ? '¿Quién lo huele?' : '¿Quién la lanza?'}</Text>
           <View style={styles.fila}>
             {soloClones(base) ? null : <Opcion titulo="Tú" detalle="Gasta tu acción" elegida={!clon} onPress={() => setClon(undefined)} />}
             {base.clones.map((n) => (
-              <Opcion key={n} titulo={n} detalle="Gasta su acción y su Chakra" elegida={clon === n} onPress={() => setClon(n)} />
+              <Opcion key={n} titulo={n} detalle={/^OLFATEAR:/.test(base.id) ? 'Gasta su acción' : 'Gasta su acción y su Chakra'} elegida={clon === n} onPress={() => setClon(n)} />
             ))}
           </View>
         </>

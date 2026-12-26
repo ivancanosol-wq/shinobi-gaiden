@@ -37,6 +37,9 @@ import {
   motivoSellos,
   motivoSanpo,
   TOQUE_DE_CLON,
+  aLaVista,
+  idDeOlfatear,
+  puedeOlfatear,
   motivoInmovilizado, motivoNoActua,
   motivoSinConcentracion,
   trasConcentrarse,
@@ -398,6 +401,13 @@ async function calcular(f: FichaCombate, c: Combate, rutaDocs: string, con: ConM
     }
     const tocan = clones.filter((x) => x.invocacion?.golpe);
     if (tocan.length) tecnicas.push({ id: TOQUE_DE_CLON, nombre: 'Un clon toca a un rival y se deshace sobre él', arbol: 'Clones', chakra: 0, apunta: false, clones: tocan.map((x) => x.nombre) });
+    // El rastro de Yoshi No Ko, solo con esa rama (Ivan, 26-12-2026).
+    if (tecnicas.some((t) => t.id === 'INUZ002R')) {
+      for (const o of c.participantes.filter((x) => aLaVista(c, yo, x))) {
+        const huelen = ninkenLibres(c, yo).filter((x) => !motivoNoActua(x) && puedeOlfatear(c, x).includes(o));
+        if (huelen.length) tecnicas.push({ id: idDeOlfatear(o.nombre), nombre: `Memorizar el olor de ${o.nombre} (a 2 m de él o de un arma suya, o tras morderlo)`, arbol: 'Rastro del Ninken', chakra: 0, apunta: false, clones: huelen.map((x) => x.nombre) });
+      }
+    }
     tecnicas.push(...deConcentrarse(c, yo));
   }
   const { inventario } = await inventarioDe(datos.inventario, rutaDocs);
@@ -523,6 +533,7 @@ export function lanzarDelPlan(o: OpcionesDeTurno, v: { id: string; variante?: st
   if (t.motivo && !v.clon) return { motivo: `${t.nombre}: ${t.motivo}` };
   if (v.clon && !t.clones?.includes(v.clon)) return { motivo: `${v.clon} no puede lanzar ${t.nombre} ahora.` };
   if (t.id === TOQUE_DE_CLON && !v.clon) return { motivo: 'Elige qué clon ataca.' };
+  if (/^OLFATEAR:/.test(t.id) && !v.clon) return { motivo: 'Elige qué Ninken lo huele.' };
   const variante = t.variantes?.find((x) => x.nombre === v.variante);
   if (t.variantes && !variante) return { motivo: `Elige cómo usas ${t.nombre}: ${t.variantes.map((x) => x.nombre).join(', ')}.` };
   const canal = canalDe(t, v.objetos);

@@ -246,6 +246,8 @@ function motivoNoLanza(c: Combate, p: Participante, t: LanzaPlan, desde: Punto |
     if (![...clonesLibres(c, p), ...ninkenLibres(c, p)].includes(x)) return `${x.nombre} ya ha hecho su acción este turno.`;
     if (t.sombra) return `${x.nombre} solo tiene una acción: no le da para repetirlo con Kage Shuriken.`;
     if (t.atar) return `${x.nombre} solo tiene una acción: no le da para atar nada al arma. Llévala ya preparada.`;
+    // Oler no es una técnica: si llega a la muestra se mira al hacerlo, cuando ya se haya movido (rastro.ts).
+    if (/^OLFATEAR:/.test(t.id)) return motivoNoActua(x);
     return (t.id === TOQUE_DE_CLON ? (x.invocacion?.golpe ? null : `${x.nombre} no ataca al tocar.`) : motivoTecnicaDeClon(x, t.id)) ?? motivoNoLanza(c, x, { ...t, clon: undefined }, porSegundos(c) ? sitioPrevisto(c, x, t.segundo ?? 1) : x.pos);
   }
   // Con solo el torso de piedra, al lanzarla se mira su naturaleza.
@@ -514,6 +516,8 @@ const como = (t: LanzaPlan) => {
   if (t.id === CONCENTRARSE) return `se concentra ${t.cantidad ?? 1} s (concentrarse, segundos ${t.cantidad ?? 1})`;
   if (t.id === CLONES_CONCENTRADOS) return `manda ${t.cantidad ?? 1} de sus clones a concentrarse (concentrarse, clones ${t.cantidad ?? 1})`;
   if (t.id === TOQUE_DE_CLON) return `${t.clon} se lanza a tocar a un rival (invocacion «atacar», nombre «${t.clon}»)`;
+  const olor = /^OLFATEAR:(.+)$/.exec(t.id)?.[1];
+  if (olor) return `${t.clon} memoriza el olor de ${olor} (herramienta: olfatear, personaje «${t.clon}», objetivo «${olor}»)`;
   const [, remedio, para] = leerRemedio(t.id) ?? [];
   if (remedio) return `${t.nombre} (herramienta: ${remedio}, para ${para})`;
   const [, uso, numero] = /^CLAVADA:(\w+):(\d+)$/.exec(t.id) ?? [];
@@ -575,7 +579,7 @@ export function describirPlan(c: Combate): string[] {
   if (plan.mover && porSegundos(c)) lineas.push(`Se mueve a ${punto(plan.mover)}${suyos.length ? ` en ${suyos.length > 1 ? `los segundos ${suyos.join(", ")}` : `el segundo ${suyos[0]}`}` : ""}, a la vez que actúa: lo mueve el motor, no uses mover.`);
   else if (plan.mover) lineas.push(`Se mueve a ${punto(plan.mover)} ${plan.cuando === "despues" ? "al final del turno" : "después de reaccionar y antes de actuar"}.`);
   const pj = c.participantes.find((x) => x.esPJ);
-  plan.acciones?.filter((t) => t !== choque).forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|TOQUE|REMEDIO)/.test(t.id) ? "" : "lanza "}${como(t)}${t.segundo ? `, en el segundo ${t.segundo} (espera: «segundo» ${t.segundo})` : ""}${pj && refuerzaCon(pj, t.id) ? " (con reaccion: refuerza el choque en el que está)" : ""}.`));
+  plan.acciones?.filter((t) => t !== choque).forEach((t, i) => lineas.push(`Acción ${i + 1}: ${/^(CLAVADA|CONCENTRARSE|TOQUE|REMEDIO|OLFATEAR)/.test(t.id) ? "" : "lanza "}${como(t)}${t.segundo ? `, en el segundo ${t.segundo} (espera: «segundo» ${t.segundo})` : ""}${pj && refuerzaCon(pj, t.id) ? " (con reaccion: refuerza el choque en el que está)" : ""}.`));
   return lineas;
 }
 

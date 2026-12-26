@@ -43,6 +43,7 @@ async function sala(especialidades: string[] = []) {
     yami,
     perro: ninkenDe(c, yo)[0]!,
     h,
+    combate: () => estado.mision!.estado.combate as Combate,
     usa: (id: string, mas: object = {}) => h('usar_tecnica', { id, modo: 'activar', mejoras: [], extra: 0, motivo: 'x', ...mas }),
     turno: () => {
       c.pendientes = [];
@@ -195,5 +196,51 @@ describe('Yoshi No Ko', () => {
     turno();
     expect([yo.mantenidas.some((m) => m.id === 'INUZ002R'), yo.cuerpoActual.velocidad]).toEqual([false, 10]);
     expect((await formas('INUZ002R')).motivo).toMatch(/ningún Ninken en pie/);
+  });
+});
+
+describe('El rastro de Yoshi No Ko', () => {
+  const oler = { accion: 'olfatear', personaje: 'Akamaru', objetivo: 'Yami' };
+
+  it('hay que tener al rival o un arma suya a 2 m, o haberlo mordido; o llevar una muestra', async () => {
+    const { h, perro, yami, turno } = await sala();
+    yami.pos = { x: 0, y: 12 };
+    await expect(h('herramienta', oler)).rejects.toThrow(/no tiene una muestra/);
+    expect((await h('herramienta', { ...oler, herramienta: 'un trozo de su capa' })).resumen).toMatch(/un trozo de su capa de Yami/);
+    delete perro.invocacion!.ninken!.rastro;
+    turno();
+    perro.invocacion!.ninken!.mordidos = ['Yami'];
+    expect((await h('herramienta', oler)).resumen).toMatch(/tendrá su rastro/);
+    expect(perro.acciones).toBe(1);
+  });
+
+  it('al morder se queda con su olor', async () => {
+    const { h, perro, c, yo } = await sala();
+    perro.pos = { x: 1, y: 1 };
+    await h('tecnica_npc', { npc: 'Akamaru', id: 'TAIJ001R', modo: 'activar', mejoras: [], nivel: 1 });
+    await h('resolver_ataque', { atacante: 'Akamaru', objetivo: 'Yami', defensa: 'ninguna' });
+    expect(perro.invocacion!.ninken!.mordidos).toEqual(['Yami']);
+    expect([c.participantes.includes(perro), yo.nombre]).toEqual([true, 'Kiba Inuzuka']);
+  });
+
+  it('sale en las ventanas del turno, solo para el Ninken, y deja de salir al tenerlo', async () => {
+    const { formas, h } = await sala();
+    expect(await formas('OLFATEAR:Yami')).toMatchObject({ clones: ['Akamaru'], chakra: 0, apunta: false });
+    await h('herramienta', oler);
+    expect(await formas('OLFATEAR:Yami')).toBeUndefined();
+  });
+
+  it('dura la misión: se guarda al terminar el combate y vuelve en el siguiente; fuera de combate no gasta nada', async () => {
+    const x = await sala();
+    await x.h('herramienta', oler);
+    await x.h('terminar_combate', { motivo: 'tregua' });
+    const otra = async () => {
+      await x.h('empezar_combate', { rivales: [{ nombre: 'Yami', miembros: 1, ...ATR, ...CUERPO }] });
+      return x.combate().participantes.find((p) => p.nombre === 'Akamaru')!.invocacion!.ninken!.rastro;
+    };
+    expect(await otra()).toEqual({ de: 'Yami', listo: 0 });
+    await x.h('terminar_combate', { motivo: 'tregua' });
+    expect((await x.h('herramienta', { ...oler, objetivo: 'Ren', herramienta: 'su bufanda' })).resumen).toMatch(/memoriza el olor de Ren/);
+    expect(await otra()).toEqual({ de: 'Ren', listo: 0 });
   });
 });

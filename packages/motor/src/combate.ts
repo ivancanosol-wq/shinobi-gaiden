@@ -92,7 +92,7 @@ export { fuegoSinDar } from "./combate/aceite-suelo.js";
 export { BONO_LAVA, NIVEL_KINOBORI, enLava, entraEnLava, lavaSinDar } from "./combate/lava.js";
 export { ESTRUCTURAS_RYOIKI, SHUNPO, ajustarRyoiki, alcanceConShunpo, enSuperficieDeHielo, estructurasDeHielo } from "./combate/yuki.js";
 export { barroEn, frenoDeBarro } from "./combate/barro.js";
-export { olfatear, quienLoRastrea, sigiloAnte, visionAnte } from "./combate/rastro.js";
+export { idDeOlfatear, olfatear, puedeOlfatear, quienLoRastrea, rastrosDelCombate, recuperarRastro, sigiloAnte, visionAnte } from "./combate/rastro.js";
 export { esPosturaAnimal, formasDeShikyaku, NINKEN, POSTURA_ANIMAL, POSTURA_HUMANA, esNinken, luchaConLoDeSuDueno, maximoDeNinken, motivoCuatroPatas, motivoNinken, motivoTecnicaDeNinken, ninkenDe, ninkenLibres, numerosDeNinken, sacarNinken, tamanoDeNinken } from "./combate/ninken.js";
 export { armaCreada, armasCreadasAhora, moldear, motivoCantidadCreada, type ArmaCreada } from "./combate/armas-creadas.js";
 export { apuntarACortar, cortar, leerCorte, sitioDelCorte } from "./combate/cortar.js";
