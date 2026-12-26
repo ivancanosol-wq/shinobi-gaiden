@@ -180,6 +180,7 @@ export function finDeTurno(c: Combate, enLlamas?: string[]): string[] {
     avisos.push(...giganteAlFinal(c, p));
     if (p.tamano === "gigante") {
       const g = atributosEnCombate(p);
+      delete p.escudoComida;
       p.escudo = g.FUE + g.CCK; // normas 14: el Escudo se regenera cada turno
     }
     // Técnicas mantenidas con «Chakra Regenerado por Turno»: se recupera solo.

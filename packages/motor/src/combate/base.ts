@@ -444,6 +444,8 @@ export interface Participante {
   regenerado?: boolean;
   /** Ha comido con la Gordura al máximo: este turno regenera el doble de Chakra (shokuji.ts). */
   comioLleno?: true;
+  /** De su `escudo`, lo que puso la última comida (shokuji.ts): al volver a comer se renueva, no se suma. */
+  escudoComida?: number;
   /** Virtudes y defectos que cambian números en combate (normas 7). */
   rasgos?: string[];
   /** Especialidades con efecto en el motor (especialidades.ts). */

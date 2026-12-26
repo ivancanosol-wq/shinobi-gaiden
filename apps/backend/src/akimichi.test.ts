@@ -551,6 +551,20 @@ describe('Shokuji No Jutsu: comer en combate', () => {
     turno();
   });
 
+  it('con las mejoras de Resistencia, para el daño hasta que se gasta; al volver a comer se renueva', async () => {
+    const { yo, usa, turno, fuego, recibe } = await sala(['Sokuseki']);
+    await usa(SHOKUJI, { mejoras: [1] });
+    expect(yo.escudo).toBe(8);
+    turno();
+    await usa(SHOKUJI, { mejoras: [1] });
+    expect(yo.escudo).toBe(8);
+    const vida = yo.vida;
+    fuego(30);
+    recibe('ninguna');
+    expect(yo.vida).toBe(vida - 22);
+    expect(yo.escudo).toBe(0);
+  });
+
   it('con las mejoras de Curación, comer también cura', async () => {
     const { yo, usa, cura } = await sala();
     yo.vida = 100;

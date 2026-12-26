@@ -3,6 +3,7 @@
  *
  * - Shokuji (AKIM003R): recupera la Gordura perdida. Si no le faltaba nada, contando la que tiene metida en
  *   jutsus que aún duran, ese turno regenera el doble de Chakra (`Participante.comioLleno`), antes o después de comer.
+ *   Con sus mejoras de Resistencia, un escudo hasta que se gaste; al volver a comer se renueva, no se suma.
  * - Kuishinbō (AKIM302E): cada vez que come, [MCCKx1] de Salud este turno y el siguiente; no se acumula, se renueva.
  *   Cuesta 10 de Chakra cada vez.
  * - Sokuseki (AKIM303E): come en cualquier turno, sin esperar el cooldown, por 10 de Chakra si no había pasado;
@@ -44,7 +45,7 @@ export function costeDeComer(p: Participante | undefined, id: string, chakra: nu
 }
 
 /** Come: la Gordura, el doble de Chakra si ya estaba lleno y la Salud de Kuishinbō. */
-export function comer(p: Participante): string[] {
+export function comer(p: Participante, resistencia = 0): string[] {
   const r = p.recursos?.Gordura;
   if (!r) return [];
   const notas: string[] = [];
@@ -55,6 +56,7 @@ export function comer(p: Participante): string[] {
     notas.push(`Recupera ${g} de Gordura (${r.valor})`);
   }
   if (tiene(p, KUISHINBO)) notas.push(alimentar(p));
+  if (resistencia > 0) notas.push(protegerse(p, resistencia));
   return notas;
 }
 
@@ -66,6 +68,13 @@ function comerLleno(p: Participante): string[] {
   const ganado = Math.max(0, Math.min(4 * p.cuerpoActual.tenketsu, p.chakraMax - p.chakra));
   p.chakra += ganado;
   return [`Come con la Gordura al máximo: el Chakra que ha regenerado este turno se dobla, +${ganado} (${p.chakra} / ${p.chakraMax})`];
+}
+
+/** Sus mejoras de Resistencia: para el daño antes que la Vida, hasta que se gaste. */
+function protegerse(p: Participante, n: number): string {
+  p.escudo = Math.max(0, (p.escudo ?? 0) - (p.escudoComida ?? 0)) + n;
+  p.escudoComida = n;
+  return `${n} de Resistencia: para el daño antes que la Vida hasta que se gaste`;
 }
 
 function alimentar(p: Participante): string {

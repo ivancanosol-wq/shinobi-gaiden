@@ -113,7 +113,7 @@ export function usarRecursos(p: Participante, t: TecnicaLanzada, mantiene: boole
       notas.push(motivo ?? `−${coste} de Hidratación (${r.Hidratación.valor}${mantiene ? "; 1 más por turno" : ""})`);
     }
   }
-  if (valorDe(t.efectos, /^de gordura regenerada$/) > 0) notas.push(...comer(p));
+  if (valorDe(t.efectos, /^de gordura regenerada$/) > 0) notas.push(...comer(p, valorDe(t.efectos, /^de resistencia$/)));
   return notas;
 }
 
