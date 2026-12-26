@@ -130,7 +130,7 @@ function tirarSinVerse(c: Combate, atq: Participante, obj: Participante, como: s
     sigiloAnte(c, obj, atq, deMas + sigiloPorPosicion(c, atq, obj).valor + sigiloDelHumo(c, atq)),
     reduccionDeteccion(obj, c.turno, atq),
     undefined,
-    Math.max(0, obj.cuerpoActual.sigilo - visionAnte(c, obj, atq)) + ventajaAlDescubrir(obj, true).valor,
+    Math.max(0, obj.cuerpoActual.sigilo - visionAnte(c, obj, atq)) + ventajaAlDescubrir(obj, true, { c, o: atq }).valor,
   );
   const visto = !motivoNoLoVe(c, obj, atq) && (r.detectada || busquedaExtra(obj, c.turno, r.oculto, r.sigiloBusca).detectada);
   if (!visto) marcarSorpresa(c, atq.nombre, obj.nombre, Math.max(1, r.oculto - r.busca));

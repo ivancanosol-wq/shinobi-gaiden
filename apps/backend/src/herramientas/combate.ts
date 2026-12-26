@@ -84,6 +84,7 @@ import {
   idDeOlfatear,
   marcar,
   marcasDelCombate,
+  recordarOlores,
   olfatear,
   rastrosDelCombate,
   recuperarRastro,
@@ -687,6 +688,12 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // El rastro «dura la misión en que se obtuvo» (Yoshi No Ko).
       const rastros = (ctx.estado.mision.estado.rastros ?? {}) as Record<string, string>;
       for (const p of ninken) recuperarRastro(p, rastros[p.nombre], ((ctx.estado.mision.estado.marcas ?? {}) as Record<string, string[]>)[p.nombre]);
+      // Shuryō Mark: el Ninken recuerda a quienes su dueño ya conocía (Ivan, 26-12-2026).
+      const conocidos = new Set(ctx.estado.npcs.filter((n) => n.ficha.conocido !== false).map((n) => n.nombre.toLowerCase()));
+      for (const x of ninken) {
+        const esMio = c.participantes.some((p) => p.esPJ && p.nombre === x.invocador);
+        recordarOlores(x, c.participantes.filter((p) => !p.invocador && (esMio ? conocidos.has(p.nombre.toLowerCase()) : !!p.esPJ && conocidos.has(x.invocador!.toLowerCase()))).map((p) => p.nombre));
+      }
       // Clones que ya estaban fuera (Ivan, 24-12-2026): entran como luchadores, sin volver a pagarlos.
       const fuera = (ctx.estado.mision.estado.clonesFuera ?? {}) as Record<string, TecnicaLanzada>;
       const pedidos = (e as { clones?: unknown }).clones;
@@ -1091,7 +1098,7 @@ export function herramientasCombate(ctx: ContextoHerramientas): Herramienta[] {
       // Reducción de Visión del buscador: resta a su tirada para descubrir; al ocultarse él, no cuenta (Ivan, 16-12-2026).
       const vision = c ? visionAnte(c, participante(c, d.buscador, 'buscador'), participante(c, d.personaje, 'personaje')) : 0;
       // Gakki y Kumoryū Uragiri: lo que suma a descubrir (Ivan, 24-12-2026).
-      const ventaja = c ? ventajaAlDescubrir(participante(c, d.buscador, 'buscador'), !sinTecnica) : { valor: 0, notas: [] };
+      const ventaja = c ? ventajaAlDescubrir(participante(c, d.buscador, 'buscador'), !sinTecnica, { c, o: participante(c, d.personaje, 'personaje') }) : { valor: 0, notas: [] };
       // De frente o por la espalda, con la técnica que hace oculto (Ivan, 20-12-2026).
       // Moverse o seguir oculto no usa la última técnica: ni su resta de frente ni sus mejoras (26-12-2026).
       const porPosicion = c && !sinTecnica ? sigiloPorPosicion(c, participante(c, d.personaje, 'personaje'), participante(c, d.buscador, 'buscador')) : { valor: 0, notas: [] };

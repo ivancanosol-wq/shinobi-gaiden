@@ -93,7 +93,7 @@ export { BONO_LAVA, NIVEL_KINOBORI, enLava, entraEnLava, lavaSinDar } from "./co
 export { ESTRUCTURAS_RYOIKI, SHUNPO, ajustarRyoiki, alcanceConShunpo, enSuperficieDeHielo, estructurasDeHielo } from "./combate/yuki.js";
 export { barroEn, frenoDeBarro } from "./combate/barro.js";
 export { esMejoraAlfa, ID_ALFA, MEJORAS_ALFA, OLER_ALFA, tieneAlfa, type MejoraAlfa } from "./combate/alfa.js";
-export { ID_MARCAR, idDeOlfatear, marcado, marcar, marcasDelCombate, olfatear, porMarcar, radioDeMarca, puedeOlfatear, quienLoRastrea, rastrosDelCombate, recuperarRastro, sigiloAnte, visionAnte } from "./combate/rastro.js";
+export { ID_MARCAR, idDeOlfatear, marcado, marcar, marcasDelCombate, olorConocido, recordarOlores, olfatear, porMarcar, radioDeMarca, puedeOlfatear, quienLoRastrea, rastrosDelCombate, recuperarRastro, sigiloAnte, visionAnte } from "./combate/rastro.js";
 export { esPosturaAnimal, formasDeShikyaku, NINKEN, POSTURA_ANIMAL, POSTURA_HUMANA, esNinken, luchaConLoDeSuDueno, maximoDeNinken, motivoCuatroPatas, motivoNinken, motivoTecnicaDeNinken, conAlfa, ninkenDe, ninkenLibres, numerosDeNinken, sacarNinken, tamanoDeNinken } from "./combate/ninken.js";
 export { armaCreada, armasCreadasAhora, moldear, motivoCantidadCreada, type ArmaCreada } from "./combate/armas-creadas.js";
 export { apuntarACortar, cortar, leerCorte, sitioDelCorte } from "./combate/cortar.js";

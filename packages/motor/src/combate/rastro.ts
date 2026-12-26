@@ -138,6 +138,20 @@ export function dañoDeShuryo(c: Combate, atq: Participante, obj: Participante, 
   return esNinken(atq) || t.conNinken || (/^(TAIJ|INUZ)/.test(t.id) && juntos()) ? modDe(dueño.atributos, "DES") : 0;
 }
 
+/**
+ * Shuryō Mark: «registra el olor de todas las personas con las que trata fuera de combate, lo que le da ventaja en
+ * sigilo». Contra quien se esconde, se mueve a escondidas o se mete en humo, y no contra disfraces, que el motor no
+ * conoce (Ivan, 26-12-2026): [MDESx1] a la tirada para descubrirlo del Ninken y de su dueño.
+ */
+export function olorConocido(c: Combate, a: Participante, o: Participante): number {
+  const dueño = (a.invocador && buscarParticipante(c, a.invocador)) || a;
+  return dueño.especialidades?.includes(SHURYO) && ninkenEnPie(c, a).some((x) => x.invocacion!.ninken!.conoce?.includes(o.nombre)) ? modDe(dueño.atributos, "DES") : 0;
+}
+/** Al empezar el combate: a quiénes conoce ya su dueño. */
+export function recordarOlores(x: Participante, conocidos: string[]): void {
+  if (x.invocacion?.ninken && x.especialidades?.includes(SHURYO) && conocidos.length) x.invocacion.ninken.conoce = [...conocidos];
+}
+
 /** El Sigilo con que se oculta `o` de `a`: con su rastro, sin nada que lo suba (`mas` son los modificadores). */
 export const sigiloAnte = (c: Combate, a: Participante, o: Participante, mas = 0): number =>
   quienLoRastrea(c, a, o) ? Math.min(o.cuerpo.sigilo, o.cuerpoActual.sigilo) : o.cuerpoActual.sigilo + mas;

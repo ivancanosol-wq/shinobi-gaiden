@@ -113,7 +113,7 @@ function entrar(c: Combate, q: Participante, nubes: Nube[], antes: Punto, segund
     };
     const ceniza = tapadoPorCeniza(c, r, q);
     const vision = reduccionVision(r) - visionDeEscena(r) + Math.max(VISION_DE_LA_NUBE, visionDeEscena(r));
-    const t = tiradaSigilo(q.cuerpoActual.sigilo + sigiloDelHumo(c, q) + (ceniza?.sigilo ?? 0), reduccionDeteccion(r, c.turno, q), rng, Math.max(0, r.cuerpoActual.sigilo - vision) + ventajaAlDescubrir(r, false).valor);
+    const t = tiradaSigilo(q.cuerpoActual.sigilo + sigiloDelHumo(c, q) + (ceniza?.sigilo ?? 0), reduccionDeteccion(r, c.turno, q), rng, Math.max(0, r.cuerpoActual.sigilo - vision) + ventajaAlDescubrir(r, false, { c, o: q }).valor);
     const detecta = !ceniza && !motivoNoLoVe(c, r, q) && (t.detectada || busquedaExtra(r, c.turno, t.oculto, t.sigiloBusca).detectada);
     suyo = `${t.oculto}`;
     cuentas.push(`${r.nombre} ${t.busca}${detecta && !t.detectada ? " y sus puntos de visión" : ""}: ${detecta ? "lo ve" : "no sabe dónde está"}`);

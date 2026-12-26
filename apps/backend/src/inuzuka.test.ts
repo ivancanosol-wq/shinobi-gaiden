@@ -15,7 +15,7 @@ const TODAS = [0, 1, 2, 3, 4, 5].map((indice) => ({ indice }));
 const ATR = { FUE: 75, DES: 50, CCK: 75, INT: 75 };
 const CUERPO = { salud: 30, velocidad: 10, tenketsu: 60, sigilo: 20 };
 
-async function sala(especialidades: string[] = [], alfa?: MejoraAlfa) {
+async function sala(especialidades: string[] = [], alfa?: MejoraAlfa, npcs: object[] = []) {
   let n = 0;
   const sesion = new Proxy({}, { get: (_o, k) => async (...a: unknown[]) => (k === 'empezarMision' ? { id: `m${++n}`, tipo: a[1], rangoInicial: a[2], rangoFinal: a[2], estado: {} } : k === 'hechosDe' ? [] : { id: `x${++n}` }) }) as DatosSesion;
   const ramas = [1, 2, 3].map((rama) => ({ rama, nivel: 3, mejoras: TODAS }));
@@ -25,7 +25,7 @@ async function sala(especialidades: string[] = [], alfa?: MejoraAlfa) {
   ];
   const ficha = { nombre: 'Kiba Inuzuka', aldea: 'KONOHA', clan: 'Inuzuka', rango: 'ACADEMIA', exp: 20000, ryos: 0, bingo: 0, vidaActual: 500, chakraActual: 500, atributos: ATR, cuerpo: CUERPO, datos: { arboles, inventario: [], ninken: [{ nombre: 'Akamaru', aspecto: '', ...(alfa ? { alfa: { mejora: alfa, nombre: 'Lobo gris', descripcion: '' } } : {}) }] } };
   const partida = { id: 'p1', contadorAprendizaje: 0, diaMundo: 1, estacionMundo: 'PRIMAVERA', anioMundo: 100, misionActiva: null, borradorCreacion: null, ficha } as unknown as PartidaCargada;
-  const estado: ContextoSesion = { mision: null, npcs: [], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
+  const estado: ContextoSesion = { mision: null, npcs: npcs as ContextoSesion['npcs'], diario: [], historia: [], marcaBingo: 0, antecedentes: null };
   const ctx: ContextoHerramientas = { sesion, partida, estado, rutaDocs };
   const hs = herramientasSesion(ctx);
   const h = (nombre: string, e: object) => hs.find((x) => x.definicion.name === nombre)!.ejecutar(e) as Promise<Record<string, unknown>>;
@@ -263,6 +263,17 @@ describe('El rastro de Yoshi No Ko', () => {
     expect(await mas(yo, 'TAIJ001R', ['INUZ002R'])).toBe(3);
     expect(await mas(yo, 'INUZ003R', [], { variante: 'Tsūga' })).toBe(0);
     expect(await mas(yo, 'INUZ003R', [], { variante: 'Gatsūga' })).toBe(3);
+  });
+
+  it('Shuryō Mark: contra quien ya conoce, el Mod. de Destreza a la tirada para descubrirlo', async () => {
+    const busca = async (especialidades: string[], conocido: boolean, buscador = 'Kiba Inuzuka') => {
+      const x = await sala(especialidades, undefined, [{ id: 'n1', nombre: 'Yami', vinculo: 0, ficha: { conocido } }]);
+      return String((await x.h('tirada_sigilo', { personaje: 'Yami', buscador, reduccion: 0, moverse: true })).buscador);
+    };
+    expect(await busca(['Shuryō Mark'], true)).toMatch(/\+3 por Shuryō Mark/);
+    expect(await busca(['Shuryō Mark'], true, 'Akamaru')).toMatch(/\+3 por Shuryō Mark/);
+    expect(await busca(['Shuryō Mark'], false)).not.toMatch(/Shuryō/);
+    expect(await busca([], true)).not.toMatch(/Shuryō/);
   });
 
   it('dura la misión: se guarda al terminar el combate y vuelve en el siguiente; fuera de combate no gasta nada', async () => {
