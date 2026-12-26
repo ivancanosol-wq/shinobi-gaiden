@@ -150,7 +150,7 @@ export function distinguir(c: Combate, a: Participante, o: Participante): { ve: 
   const solidos = todos.solidos.filter((x) => !tapado(c, a, x));
   const ilusiones = !tapado(c, a, o) && !sinTirada(o) ? todos.ilusiones : 0;
   if (!solidos.length && !ilusiones && sinTirada(o)) return { ve: false, nota: `${a.nombre} no distingue al verdadero ${o.nombre} de sus ${o.clones!.id === ZANZO ? "imágenes residuales" : "réplicas de niebla"}.` };
-  if (!solidos.length && !ilusiones) return { ve: false, nota: `${a.nombre} no tiene a la vista ningún clon de ${o.nombre}.` };
+  if (!solidos.length && !ilusiones) return { ve: false, nota: tapado(c, a, o) ? `${a.nombre} no ve ni a ${o.nombre} ni a sus clones: no puede distinguirlos.` : `${a.nombre} no tiene a la vista ningún clon de ${o.nombre}.` };
   const sabe: Delatados = { turno: c.turno, clones: antes?.clones ?? [], ilusiones: antes?.ilusiones ?? 0, nota: "" };
   a.despiste = { ...a.despiste, [o.nombre]: sabe };
   let hecho: string;

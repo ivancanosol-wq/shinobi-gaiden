@@ -293,7 +293,7 @@ describe("Clones sólidos: personajes propios (Ivan, 24-12-2026)", () => {
     const k = sacar(c, yo, barro());
     expect(k.map((x) => x.nombre)).toEqual(["Clon de Yo", "Clon 2 de Yo", "Clon 3 de Yo"]);
     const x = k[0]!;
-    expect([x.vidaMax, x.chakraMax]).toEqual([Math.floor(yo.vidaMax * 0.2), Math.floor(yo.chakraMax * 0.2)]);
+    expect([x.vidaMax, x.chakraMax]).toEqual([Math.floor(yo.vidaMax * 0.2), Math.floor(yo.chakraMax * 0.8)]);
     expect([x.atributos.FUE, x.cuerpo.tenketsu]).toEqual([yo.atributos.FUE - 5, yo.cuerpo.tenketsu - 3]);
     expect([accionesLibres(x), movimientosLibres(x)]).toEqual([1, 3]);
     yo.quieto = "algo lo deja quieto";
