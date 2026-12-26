@@ -865,7 +865,7 @@ describe('herramientas del narrador', () => {
     ren.pos = { ...c.clavadas![0]! };
     expect(await h('herramienta').ejecutar({ accion: 'detonar', personaje: 'PJ', numero: 1 })).toMatchObject({ resumen: expect.stringContaining('Pilla a Ren') });
     await h('resolver_ataque').ejecutar({ atacante: 'Hinoka', objetivo: 'Ren', defensa: 'ninguna', tecnica: 'BUKI003R' });
-    expect(ren.vida).toBe(ren.vidaMax - 20);
+    expect(ren.vida).toBe(ren.vidaMax - 30);
     ren.pos = { x: 0, y: 40 };
     // El que dejó atado: solo la acción de lanzarlo. Y vuelve, con su hilo, al inventario.
     await lanza({ objetos: ['Kunai', 'Hilo metálico'], centro: '0, 5' });
@@ -917,7 +917,7 @@ describe('herramientas del narrador', () => {
     ren.pos = { x: 0, y: 3 };
     expect(await h('herramienta').ejecutar({ accion: 'detonar', personaje: 'PJ', numero: 1 })).toMatchObject({ resumen: expect.stringContaining('Pilla a Ren') });
     await h('resolver_ataque').ejecutar({ atacante: 'Hinoka', objetivo: 'Ren', defensa: 'ninguna', tecnica: 'BUKI003R' });
-    expect(ren.vida).toBe(ren.vidaMax - 20);
+    expect(ren.vida).toBe(ren.vidaMax - 30);
     expect(c.clavadas).toEqual([]);
     // Sin decir dónde, a sus pies; y se recoge, de vuelta al inventario.
     fin();
