@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { accionesDeLanza, cambiarTamano, cerrarTurno, dañoDe, panelCombate, registrarTecnica, resolverAtaque, type Combate, type LanzaPlan } from '@shinobi/motor';
+import { accionesDeLanza, cambiarTamano, cerrarTurno, dañoDe, mover, panelCombate, registrarTecnica, resolverAtaque, type Combate, type LanzaPlan } from '@shinobi/motor';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContextoSesion, DatosSesion } from './datos-sesion.js';
@@ -335,4 +335,125 @@ it('en las ventanas se elige cuánta Gordura, de ninguna a la que admite', async
   yo.recursos!.Gordura!.valor = 0;
   expect(await de(BUBUN)).toBe(4);
   expect(dañoDe(yo.ultima!)).toBe(0);
+});
+
+describe('Nikudan Sensha: rueda en línea recta y golpea a todos los de esa línea', () => {
+  const RUEDA = 'Nikudan Sensha';
+  /** Yami a 6 m, Ren a 12 y Aoi a 5 de la línea. */
+  const linea = async (especialidades: string[] = []) => {
+    const x = await sala(especialidades, 6);
+    const otro = (nombre: string, pos: { x: number; y: number }) => {
+      const p = Object.assign(structuredClone(x.yami), { nombre, pos });
+      x.c.participantes.push(p);
+      return p;
+    };
+    const contra = (quien: string, defensa: 'ninguna' | 'bloqueo' = 'ninguna') => resolverAtaque(x.c, x.yo.nombre, quien, defensa) as { daño: number; resumen: string; motivo?: string };
+    const bloquea = (resistencia: number) => (x.yami.bloqueo = { resistencia } as never);
+    const parte = () => x.yo.mantenidas.find((m) => m.id === NIKUDAN)?.forma;
+    return { ...x, ren: otro('Ren', { x: 0, y: 12 }), aoi: otro('Aoi', { x: 2.5, y: 8 }), contra, bloquea, parte };
+  };
+
+  it('la Gordura le da Velocidad y ensancha la línea; acaba al final y sigue rodando', async () => {
+    const { c, yo, usa, contra, turno, parte } = await linea();
+    await usa(NIKUDAN, { variante: RUEDA, cantidad: 4, centro: '0, 20' });
+    // Velocidad 10 + 4: 7 m por segundo; expandirse gasta otra acción.
+    expect([yo.cuerpoActual.velocidad, yo.acciones, yo.ultima!.taladro]).toEqual([14, 2, expect.objectContaining({ segundos: 3, largo: 21, radio: 3 })]);
+    expect([contra('Yami').daño, contra('Aoi').daño, contra('Ren').daño]).toEqual([79, 79, 79]);
+    expect(contra('Yami').motivo).toMatch(/una sola vez/);
+    cerrarTurno(c);
+    expect([yo.pos!.y > 20, parte(), yo.cuerpoActual.velocidad]).toEqual([true, RUEDA, 14]);
+    turno();
+  });
+
+  it('sin Gordura, la línea es la de un cuerpo normal', async () => {
+    const { usa, contra } = await linea();
+    await usa(NIKUDAN, { variante: RUEDA, centro: '0, 20' });
+    expect(contra('Aoi').daño ?? 0).toBe(0);
+  });
+
+  it('mantenido, embiste otra vez con lo mismo: 1 acción, sin más Chakra ni Gordura', async () => {
+    const { c, yo, usa, gordura, contra } = await linea();
+    await usa(NIKUDAN, { variante: RUEDA, cantidad: 4, centro: '0, 20' });
+    for (const q of ['Yami', 'Aoi', 'Ren']) contra(q);
+    cerrarTurno(c);
+    const chakra = yo.chakra;
+    await usa(NIKUDAN, { variante: RUEDA, centro: '0, 0' });
+    expect([yo.chakra, gordura(), yo.acciones, yo.cuerpoActual.velocidad]).toEqual([chakra, 20, 1, 14]);
+    expect(['Ren', 'Aoi', 'Yami'].map((q) => contra(q).daño)).toEqual([79, 79, 79]);
+  });
+
+  it('desde el Baika, o con Shintai Kanri, 1 acción; y no se paga dos veces', async () => {
+    const { yo, usa, gordura } = await linea();
+    await usa(NIKUDAN, { variante: 'Baika', cantidad: 4 });
+    const chakra = yo.chakra;
+    await usa(NIKUDAN, { variante: RUEDA, centro: '0, 20' });
+    expect([yo.chakra, yo.acciones, gordura(), dañoDe(yo.ultima!), yo.armaduras ?? []]).toEqual([chakra, 2, 20, 79, []]);
+    const con = await linea(['Shintai Kanri']);
+    await con.usa(NIKUDAN, { variante: RUEDA, centro: '0, 20' });
+    expect(con.yo.acciones).toBe(1);
+  });
+
+  it('quien lo bloquea recibe un segundo impacto con la mitad; si aguanta, lo frena y vuelve al Baika', async () => {
+    const { c, yo, yami, usa, contra, bloquea, parte, gordura } = await linea();
+    bloquea(500);
+    await usa(NIKUDAN, { variante: RUEDA, cantidad: 4, centro: '0, 20' });
+    expect(contra('Yami', 'bloqueo')).toMatchObject({ daño: 39, resumen: expect.stringMatching(/segundo impacto/) });
+    expect(yami.vida).toBe(5000 - 39);
+    cerrarTurno(c);
+    expect([parte(), yo.cuerpoActual.velocidad, gordura(), yo.armaduras?.[0]?.valor, yo.pos!.y < 6]).toEqual(['Baika', 10, 20, 79, true]);
+  });
+
+  it('si rompe el Bloqueo, le llega lo que sobra y la mitad, y sigue con lo que le queda', async () => {
+    const { usa, contra, bloquea, parte } = await linea();
+    bloquea(20);
+    await usa(NIKUDAN, { variante: RUEDA, cantidad: 4, centro: '0, 20' });
+    expect(contra('Yami', 'bloqueo').daño).toBe(59 + 39);
+    expect([contra('Aoi').daño, contra('Ren').daño, parte()]).toEqual([59, 59, RUEDA]);
+  });
+
+  it('al volver al Baika tiene la Resistencia que le quedaba', async () => {
+    const { yo, usa, fuego, recibe } = await linea();
+    await usa(NIKUDAN, { variante: 'Baika', cantidad: 4 });
+    fuego(30);
+    recibe('ninguna');
+    await usa(NIKUDAN, { variante: RUEDA, centro: '0, 20' });
+    await usa(NIKUDAN, { variante: 'Baika' });
+    expect(yo.armaduras?.[0]?.valor).toBe(49);
+  });
+
+  it('Chō Nikudan Sensha: +1 de Daño por punto de Velocidad, con la de la Gordura, también en la siguiente embestida', async () => {
+    const { c, yo, usa } = await linea(['Chō Nikudan Sensha']);
+    await usa(NIKUDAN, { variante: RUEDA, cantidad: 4, centro: '0, 20' });
+    expect(dañoDe(yo.ultima!)).toBe(79 + 14);
+    c.pendientes = [];
+    cerrarTurno(c);
+    await usa(NIKUDAN, { variante: RUEDA, centro: '0, 0' });
+    expect(dañoDe(yo.ultima!)).toBe(79 + 14);
+  });
+
+  it('en el Baika ni se desplaza ni usa manos ni piernas; con Shintai Kanri, solo no se desplaza', async () => {
+    const { c, yo, usa } = await linea();
+    await usa(NIKUDAN, { variante: 'Baika' });
+    await expect(usa('TAIJ001R')).rejects.toThrow(/manos ni piernas/);
+    await expect(usa('DEFE002R')).rejects.toThrow(/manos ni piernas/);
+    expect(mover(c, yo.nombre, { hacia: 'Yami', segundos: 1 })).toEqual({ motivo: expect.stringMatching(/no se puede desplazar/) });
+    const con = await linea(['Shintai Kanri']);
+    await con.usa(NIKUDAN, { variante: 'Baika' });
+    await con.usa('TAIJ001R');
+    expect(mover(con.c, con.yo.nombre, { hacia: 'Yami', segundos: 1 })).toHaveProperty('motivo');
+    await con.usa(NIKUDAN, { variante: RUEDA, centro: '0, 20' });
+    await expect(con.usa('TAIJ001R')).rejects.toThrow(/manos ni piernas/);
+  });
+
+  it('en las ventanas: hacia dónde, hasta dónde y con qué ancho según la Gordura', async () => {
+    const { yo, usa, opciones } = await linea();
+    const de = async () => (await opciones()).tecnicas.find((t) => t.id === NIKUDAN)!.variantes!.find((v) => v.nombre === RUEDA);
+    expect(await de()).toMatchObject({ apunta: true, recta: true, expande: true, alcance: 15, unidad: { minimo: 0, maximo: 4, porUnidad: { alcance: 1.5, ancho: 0.5 } } });
+    const plan = lanzarDelPlan(await opciones(), { id: NIKUDAN, variante: RUEDA, cantidad: 4, hacia: { x: 0, y: 14 } }) as LanzaPlan;
+    expect([plan.alcance, accionesDeLanza(plan)]).toEqual([21, 2]);
+    await usa(NIKUDAN, { variante: 'Baika', cantidad: 4 });
+    expect(await de()).toMatchObject({ chakra: 0, alcance: 21, ancho: 3 });
+    yo.segundosMovidos = 3;
+    expect(await de()).toBeUndefined();
+  });
 });

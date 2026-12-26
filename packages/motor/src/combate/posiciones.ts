@@ -40,6 +40,7 @@
  *   ventaja de Velocidad (RYOT101B).
  * - El Empuje aleja al golpeado esos metros; si lo echa a un agujero o de una altura, cae (huecos.ts).
  */
+import { motivoExpandido } from "../nikudan.js";
 import { dondeLoCree, moverseOculto } from "./oculto.js";
 import { imitarPasos } from "./imitar.js";
 import { EN_ILUSION, clavado, motivoClavado, motivoNoSaleDeLaNiebla } from "./ilusiones.js";
@@ -774,6 +775,8 @@ export const puedeLiberarse = (p: Participante): boolean =>
 export function motivoQuieto(p: Participante): string | null {
   if (p.concentrado) return motivoConcentrado(p);
   if (p.invocacion?.clon?.medita) return `${p.nombre} medita y no se mueve (Bunshin Meisō).`;
+  const expandido = motivoExpandido(p);
+  if (expandido) return expandido;
   if (p.quieto) return `${p.nombre} no puede moverse este turno: ${p.quieto}.`;
   const m = p.mantenidas.find((x) => {
     const r = QUIETO_MIENTRAS_MANTIENE[x.id];

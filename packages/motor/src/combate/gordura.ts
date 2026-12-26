@@ -16,12 +16,12 @@
  */
 import type { Combate, Participante, TecnicaLanzada } from "./base.js";
 import { BUBUN, BUBUN_SOSA, DOS_EXTREMIDADES, PARA_MOVERSE, vecesBubun } from "../bubun.js";
+import { NIKUDAN } from "../nikudan.js";
 import { formulaDe } from "./tecnicas.js";
 import { moverAumento, normal, valorDe } from "./preparar.js";
 import { distanciaPlana, miraA, type Punto } from "./posiciones.js";
 import { desactivarMantenida } from "./tecnicas.js";
 
-const NIKUDAN = "AKIM002R";
 const CHO_MODO = "AKIM101E";
 const CHO_BUBUN = "AKIM102E";
 /** Metros a partir de los que una extremidad del Chō Bubun golpea como la de un Gigante. */
@@ -117,13 +117,16 @@ function quitarGordura(p: Participante, m: Participante["mantenidas"][number], h
     delete m.gordura;
     delete m.gorduraDeMas;
   }
-  if (m.forma === PARA_MOVERSE) {
+  if (m.forma === PARA_MOVERSE || m.id === NIKUDAN) {
     const menos = { velocidad: Math.min(habia - queda, m.aumento?.velocidad ?? 0) };
     moverAumento(p, menos, -1);
     if (m.aumento) m.aumento = { ...m.aumento, velocidad: (m.aumento.velocidad ?? 0) - menos.velocidad };
   }
   // La Gordura entra la última, después de lo que da el jutsu.
   const i = (m.efectos ?? []).map((e) => e.valor === habia && /^de (dano|resistencia|velocidad)/.test(normal(e.tipo))).lastIndexOf(true);
+  // Lo que se guardó al lanzarlo también la llevaba.
+  const k = m.lanzada && !queda ? m.lanzada.efectos.map((e) => e.valor === habia && /^de (dano|resistencia)$/.test(normal(e.tipo))).lastIndexOf(true) : -1;
+  if (k >= 0) m.lanzada!.efectos = m.lanzada!.efectos.filter((_, j) => j !== k);
   if (i >= 0) m.efectos = m.efectos!.flatMap((e, j) => (j !== i ? [e] : queda ? [{ ...e, valor: queda }] : []));
 }
 

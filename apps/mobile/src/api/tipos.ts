@@ -118,6 +118,8 @@ export interface LanzaPlan {
   mejoras?: { indice: number; nombre: string; de?: string }[];
   /** Un ninjutsu: para defenderte con él hay que lanzar antes Choque. */
   choca?: true;
+  /** Nikudan Sensha sin estar en el Baika: 1 acción más para expandirse. */
+  expande?: true;
   objetos?: string[];
   /** Con sello explosivo en lo que arrojas: estalla al llegar o se queda clavado. */
   sello?: 'al_llegar' | 'clavado';
@@ -156,9 +158,11 @@ export interface FormaDeLanzar {
   porClon?: Record<string, { chakra: number; alcance: number; ninkens?: { nombre: string; alcance: number }[]; juntos?: true }>;
   /** Un ninjutsu: para defenderte con él hay que lanzar antes Choque. */
   choca?: true;
+  /** Nikudan Sensha sin estar en el Baika: 1 acción más para expandirse. */
+  expande?: true;
   /** Cobra cada uno: eliges cuántos. */
   /** `minimo` 0: puede no poner ninguna (la Gordura de los Akimichi). */
-  unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean; /** Pasando de `desde`, cuesta ese Chakra de más (Chō Bubun Baika). */ deMas?: { desde: number; chakra: number; nombre: string } };
+  unidad?: { nombre: string; chakra: number; minimo?: number; maximo: number; cono: boolean; /** Pasando de `desde`, cuesta ese Chakra de más (Chō Bubun Baika). */ deMas?: { desde: number; chakra: number; nombre: string }; /** Nikudan Sensha: metros de más de alcance y a cada lado, por punto. */ porUnidad?: { alcance: number; ancho?: number } };
 }
 export interface TecnicaCombate extends FormaDeLanzar {
   id: string;

@@ -23,7 +23,7 @@ export { atacarEnjambres, calmar, contraataquesDeFicha, curar, efectosAlCuerpo, 
 export type { Defensa, ResultadoAtaque } from "./combate/ataque.js";
 export { busquedaExtra, chakraRegenerado, marcarSorpresa, pasaInadvertido, puntosDeVision, motivoReflejo, reflejarGenjutsu, regenerarChakra, resistir, tiradaSigilo, totalSigilo, umbralUgoki } from "./combate/comparativas.js";
 export type { ResultadoRegenerar, TipoResistencia } from "./combate/comparativas.js";
-export { apuntarAlDeclarar, CONO_DE_PROYECTILES, cruzar, cuantosProyectiles, cubre, enCono, describirTrayectoria, enLinea, lineasDeCono, sinCono, enTrayectoria, faltanEnCamino, finDeTrayectorias, finesDeCono , apuntar } from "./combate/trayectoria.js";
+export { apuntarAlDeclarar, CONO_DE_PROYECTILES, cruzar, cuantosProyectiles, cubre, enCono, describirTrayectoria, enLinea, MARGEN_PROYECTIL, lineasDeCono, sinCono, enTrayectoria, faltanEnCamino, finDeTrayectorias, finesDeCono , apuntar } from "./combate/trayectoria.js";
 export { CLONES_CONCENTRADOS, CONCENTRARSE, GOLPE_QUE_DESCONCENTRA, chakraPorSegundo, concentrarse, motivoConcentrado, motivoSinConcentracion, romperConcentracion, romperSiNoPuede, salirDeConcentracion } from "./combate/concentrado.js";
 export { SEGUNDOS, avanzar, cortarFila, declaraDespues, declararMovimiento, esperarHasta, fotoDeFila, juntosCon, loHecho, ordenAlDeclarar, ponerDondeLePilla, ponerEnSuSegundo, ponerEnSuSitio, porSegundos, regenerarEnSuSegundo, segundoDe, sitioPrevisto, yaHabiaDeclarado } from "./combate/segundos.js";
 export { enGuardia } from "./combate/postura.js";
@@ -95,7 +95,9 @@ export { BONO_LAVA, NIVEL_KINOBORI, enLava, entraEnLava, lavaSinDar } from "./co
 export { ESTRUCTURAS_RYOIKI, SHUNPO, ajustarRyoiki, alcanceConShunpo, enSuperficieDeHielo, estructurasDeHielo } from "./combate/yuki.js";
 export { barroEn, frenoDeBarro } from "./combate/barro.js";
 export { esMejoraAlfa, ID_ALFA, MEJORAS_ALFA, OLER_ALFA, tieneAlfa, type MejoraAlfa } from "./combate/alfa.js";
-export { avanceDeTsuga, conSuTrayectoria, formaDeGiro, motivoTsuga, sigueGirando } from "./combate/tsuga.js";
+export { esRodar, mismoNikudan, seExpandeAntes } from "./combate/nikudan.js";
+export { enBaika, rodando } from "./nikudan.js";
+export { anchoAlRodar, avanceDeTsuga, conSuTrayectoria, formaDeGiro, motivoTsuga, sigueGirando } from "./combate/tsuga.js";
 export { ID_MARCAR, idDeOlfatear, marcado, marcar, marcasDelCombate, olorConocido, recordarOlores, olfatear, porMarcar, radioDeMarca, puedeOlfatear, quienLoRastrea, rastrosDelCombate, recuperarRastro, sigiloAnte, visionAnte } from "./combate/rastro.js";
 export { esPosturaAnimal, formasDeShikyaku, NINKEN, POSTURA_ANIMAL, POSTURA_HUMANA, esNinken, luchaConLoDeSuDueno, maximoDeNinken, motivoCuatroPatas, motivoNinken, motivoTecnicaDeNinken, conAlfa, ninkenDe, ninkenLibres, numerosDeNinken, pagaAMedias, parteDelGatsuga, losQueEmbisten, radioDeGaroga, GAROGA, SORETSU, gatsugaDe, participantesDe, maximoJuntos, maximoDeGatsuga, sacarNinken, tamanoDeNinken, vaFundido } from "./combate/ninken.js";
 export { armaCreada, armasCreadasAhora, moldear, motivoCantidadCreada, type ArmaCreada } from "./combate/armas-creadas.js";

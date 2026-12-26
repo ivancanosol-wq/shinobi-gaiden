@@ -85,7 +85,7 @@ function sinSellos(p: Participante, id: string, con: string[]): boolean {
   );
 }
 
-const llevaSellos = (t: { id: string; variante?: string }) => ELEMENTOS.test(t.id) || CON_SELLOS.has(t.id) || !!(t.variante && CON_SELLOS_SEGUN[t.id]?.test(normal(t.variante)));
+export const llevaSellos = (t: { id: string; variante?: string }) => ELEMENTOS.test(t.id) || CON_SELLOS.has(t.id) || !!(t.variante && CON_SELLOS_SEGUN[t.id]?.test(normal(t.variante)));
 
 /** Por qué no tiene las dos manos para los sellos de esa técnica, o null. */
 export function sinManos(p: Participante, t: { id: string; variante?: string }, con: string[] = [], turno?: number): string | null {

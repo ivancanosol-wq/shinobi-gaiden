@@ -93,7 +93,7 @@ export function ponerArmadura(p: Participante, t: TecnicaLanzada, mantiene: bool
   if (!r || (!mantiene && !r.suelta) || (t.id === KOUTEN && !/kouten/.test(normal(t.variante ?? "")))) return [];
   if (t.id === PITON) p.gastadas = [...(p.gastadas ?? []), PITON];
   const otras = (p.armaduras ?? []).filter((x) => x.id !== t.id);
-  const valor = valorDe(t.efectos, RESISTENCIA);
+  const valor = Math.min(valorDe(t.efectos, RESISTENCIA), t.resistenciaBaika ?? Infinity);
   p.armaduras = otras;
   if (valor <= 0) return [];
   const regenera = valorDe(t.efectos, /^de resistencia regenerada por turno$/);

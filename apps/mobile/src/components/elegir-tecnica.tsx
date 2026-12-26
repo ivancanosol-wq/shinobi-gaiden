@@ -1,4 +1,4 @@
-import { ALCANCE_RECOGER, ID_CHOQUE, ID_USO_HERRAMIENTAS, accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, extraDe, lineasDeCono, motivoCosas, motivoSinArma, motivoSombra, partesDeArma, porElArma, seCopia, soloColoca, ventajasCon, COSTE_CHAKURA_TO } from '@shinobi/motor';
+import { ALCANCE_RECOGER, ID_CHOQUE, ID_USO_HERRAMIENTAS, MARGEN_PROYECTIL, accionDeEmpunar, accionesDeAtar, encimaDe, enLinea, esSello, extraDe, lineasDeCono, motivoCosas, motivoSinArma, motivoSombra, partesDeArma, porElArma, seCopia, soloColoca, ventajasCon, COSTE_CHAKURA_TO } from '@shinobi/motor';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -27,11 +27,17 @@ function useForma(clave: string, t: Pick<LanzaPlan, 'id' | 'variante' | 'mejoras
   const herramientas = opciones.data?.herramientas ?? [];
   /** Un sello explosivo suelto no se lanza: se coloca al lado (Ivan, 25-12-2026). */
   const coloca = soloColoca(t.id, (t.objetos ?? []).map((nombre) => ({ nombre, arma: !!herramientas.find((h) => h.nombre === nombre)?.arma })));
-  const forma = suya && tecnica?.canaliza && t.objetos?.length ? porElArma(suya) : suya && coloca ? { ...suya, alcance: ALCANCE_RECOGER, recta: undefined } : suya;
+  const forma = suya && tecnica?.canaliza && t.objetos?.length ? porElArma(suya) : suya?.unidad?.porUnidad ? conUnidades(suya, t.cantidad ?? suya.unidad.minimo ?? 0) : suya && coloca ? { ...suya, alcance: ALCANCE_RECOGER, recta: undefined } : suya;
   const arrojadas = tecnica?.maximoArmas ? (t.objetos ?? []).filter((n) => herramientas.find((h) => h.nombre === n)?.arroja).length : 0;
   /** Cuántos proyectiles salen: los de la técnica, los que eliges o las armas que arrojas. */
   const proyectiles = !forma?.recta ? 1 : Math.max(1, forma.proyectiles ?? 1, forma.unidad?.cono ? (t.cantidad ?? 1) : 1, arrojadas);
   return { ata: opciones.data?.ata, tecnica, coloca, forma, herramientas, arrojadas, proyectiles, error: opciones.error ?? (t.mejoras?.length ? mejorada.error : null), calculando: opciones.isPending || (!!t.mejoras?.length && mejorada.isFetching) };
+}
+
+/** Nikudan Sensha: con la Gordura que inviertes rueda más lejos y más ancho. */
+function conUnidades(f: FormaDeLanzar, n: number): FormaDeLanzar {
+  const { alcance = 0, ancho = 0 } = f.unidad!.porUnidad!;
+  return { ...f, ...(f.alcance ? { alcance: Math.round((f.alcance + alcance * n) * 10) / 10 } : {}), ...(ancho && n ? { ancho: MARGEN_PROYECTIL + ancho * n } : {}) };
 }
 
 /**
@@ -268,6 +274,7 @@ export function AjustarTecnica({ clave, base, lanza, libres, onListo }: { clave:
             nombre: base.nombre,
             apunta: forma.apunta,
             ...(forma.choca ? { choca: true } : {}),
+            ...(forma.expande ? { expande: true as const } : {}),
             ...(variante ? { variante } : {}),
             ...(mejoras.length ? { mejoras } : {}),
             ...(objetos.length ? { objetos } : {}),

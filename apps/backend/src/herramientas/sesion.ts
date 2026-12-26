@@ -201,6 +201,8 @@ import {
   luchaConLoDeSuDueno,
   motivoNinken,
   motivoTsuga,
+  mismoNikudan,
+  seExpandeAntes,
   sigueGirando,
   pagaAMedias,
   parteDelGatsuga,
@@ -1189,7 +1191,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       // la Gordura invertida en un jutsu Akimichi suma 1 de Daño por punto (Karorī Kontorōru) y se gasta.
       const cantidadU = (e as { cantidad?: unknown })?.cantidad;
       const hidratacion = unidadesU === 'punto de hidratacion' ? yo?.recursos?.Hidratación : undefined;
-      const gordura = modo === 'activar' && t.tecnica.id.startsWith('AKIM') && ((cantidadU !== undefined && cantidadU !== null) || pideGordura(yo, t, uso.efectos)) ? yo?.recursos?.Gordura : undefined;
+      const gordura = modo === 'activar' && !mismoNikudan(yo, t.tecnica.id, t.variante) && t.tecnica.id.startsWith('AKIM') && ((cantidadU !== undefined && cantidadU !== null) || pideGordura(yo, t, uso.efectos)) ? yo?.recursos?.Gordura : undefined;
       let notaCantidad: string | null = null;
       if (gordura) {
         const g = ponerGordura(yo!, t.tecnica.id, uso, entero(cantidadU ?? 1, 'cantidad'), t.variante);
@@ -1240,11 +1242,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let clonesT: string | null = null;
       if (combate && yo) {
         const deTrampa = yo.trampaDisparada !== undefined;
-        avisoT = accionEnCombate(yo, t.tecnica.id, reaccionDe(e), uso.nivel, false, yo, t.datos.naturaleza, con);
+        avisoT = accionEnCombate(yo, t.tecnica.id, reaccionDe(e), uso.nivel, false, yo, t.datos.naturaleza, con, t.variante);
         uso.chakra = costeRedistribuido(yo, t.tecnica.id, uso.chakra + costeChoBubun(con, t) + costeDeDeclaradas(con));
         // Especialidades del PJ que dejan la técnica sin coste (Senju: el sello pasa a ser pasivo).
         gratis = gratisPorEspecialidad(yo, t.tecnica.id);
-        if (gratis || sigueGirando(yo, t.tecnica.id)) uso.chakra = 0;
+        if (gratis || sigueGirando(yo, t.tecnica.id) || mismoNikudan(yo, t.tecnica.id, t.variante)) uso.chakra = 0;
         if (esReparar(t.tecnica.id, t.variante)) (uso as { unidades?: number }).unidades = uso.chakra = costeDeReparar(combate, yo, (uso as { unidades?: number }).unidades);
         // Clima de un Otenki y venenos que encarecen sus técnicas (Ivan, 22-12-2026).
         const conCampo = costeEnCombate(combate, yo, { naturaleza: t.datos.naturaleza, ...(t.elemento ? { elemento: t.elemento } : {}) }, costeDeSanpo(combate, yo, t.tecnica.id, uso.chakra, aliadosDe(combate, (e as { aliados?: unknown })?.aliados)));
@@ -1461,7 +1463,7 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       // Medidores de clan del NPC (Ivan, 18-12-2026), igual que los del PJ.
       let notaCantidadN: string | null = null;
       const unidadesN = unidadDe(t.datos.coste.texto, uso.efectos);
-      const gordN = p && combate && t.tecnica.id.startsWith('AKIM') && ((d.cantidad !== undefined && d.cantidad !== null) || pideGordura(p, t, uso.efectos)) ? p.recursos?.Gordura : undefined;
+      const gordN = p && combate && !mismoNikudan(p, t.tecnica.id, t.variante) && t.tecnica.id.startsWith('AKIM') && ((d.cantidad !== undefined && d.cantidad !== null) || pideGordura(p, t, uso.efectos)) ? p.recursos?.Gordura : undefined;
       if (gordN) {
         const g = ponerGordura(p!, t.tecnica.id, uso, entero(d.cantidad ?? 1, 'cantidad'), t.variante);
         conN = conChoBubun(conN, g.deMas);
@@ -1506,11 +1508,11 @@ export function herramientasSesion(ctx: ContextoHerramientas): Herramienta[] {
       let gratisP: string | null = null;
       if (combate && p) {
         const deTrampa = p.trampaDisparada !== undefined;
-        avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false, pagador!, t.datos.naturaleza, conN);
+        avisoP = accionEnCombate(p, t.tecnica.id, reaccionDe(d), uso.nivel, false, pagador!, t.datos.naturaleza, conN, t.variante);
         uso.chakra = costeRedistribuido(p, t.tecnica.id, uso.chakra + costeChoBubun(conN, t) + costeDeDeclaradas(conN));
         // Decisión de Ivan (13-12-2026): sin Chakra suficiente se lanza igual y cae inconsciente.
         gratisP = gratisPorEspecialidad(p, t.tecnica.id);
-        if (gratisP || sigueGirando(p, t.tecnica.id)) uso.chakra = 0;
+        if (gratisP || sigueGirando(p, t.tecnica.id) || mismoNikudan(p, t.tecnica.id, t.variante)) uso.chakra = 0;
         if (esReparar(t.tecnica.id, t.variante)) (uso as { unidades?: number }).unidades = uso.chakra = costeDeReparar(combate, p, (uso as { unidades?: number }).unidades);
         const conCampoP = costeEnCombate(combate, p, { naturaleza: t.datos.naturaleza, ...(t.elemento ? { elemento: t.elemento } : {}) }, costeDeSanpo(combate, p, t.tecnica.id, uso.chakra, aliadosDe(combate, d.aliados)));
         uso.chakra = conCampoP.coste;
@@ -2299,7 +2301,7 @@ function motivoChoque(c: Combate, p: Participante, t: TecnicaLanzada, reaccion: 
  * Esquiva y Bloqueo (que cobran al defenderse, plan.ts) y mantener, y aplica la Restricción
  * (14). Devuelve el aviso de la Restricción, si lo hay.
  */
-function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean, quienActua: Participante = p, naturaleza = '', con: string[] = []): string | null {
+function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: number, mantener: boolean, quienActua: Participante = p, naturaleza = '', con: string[] = [], variante?: string): string | null {
   // Jihi y Ranhansha se usan estando atrapado.
   const inm = activaInstinto(id) ? null : (motivoNoActua(p, naturaleza) ?? motivoCargando(p, id, naturaleza));
   if (inm && !mantener) throw new ErrorHerramienta(inm);
@@ -2315,8 +2317,11 @@ function accionEnCombate(p: Participante, id: string, reaccion: boolean, nivel: 
     const gratis = sinAccion(p, { id, naturaleza }, con);
     if (gratis) return [gratis, castigoRestriccion(p, nivel)].filter(Boolean).join(' ');
     // Una invocación actúa con las acciones de su invocador (tecnicas-invocaciones.md).
-    const m = gastarAccion(quienActua, p.reaccionaEn);
-    if (m) throw new ErrorHerramienta(m);
+    // Rodar sin estar en el Baika: una para expandirse y otra para girar (nikudan.ts del motor).
+    for (let i = seExpandeAntes(p, { id, variante }) ? 2 : 1; i > 0; i--) {
+      const m = gastarAccion(quienActua, p.reaccionaEn);
+      if (m) throw new ErrorHerramienta(m);
+    }
   }
   return castigoRestriccion(p, nivel);
 }
